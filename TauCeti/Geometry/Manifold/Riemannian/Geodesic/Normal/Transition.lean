@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Segment.Basic
 public import TauCeti.Analysis.Calculus.ContDiff.TendstoAt
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
-import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
@@ -46,7 +45,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 local notation "Frames" => OrthonormalFrameBundle ℝ E (TangentSpace I : M → Type _) V
 local notation "TB" => TangentBundle I M
@@ -57,7 +56,7 @@ local notation "Triv" => Trivialization E (TotalSpace.proj : TB → M)
 def normalFrameTransition (a b : Frames) (r : ℝ) (v : V) : V :=
   b.frame.symm (riemannianLog I M b.proj (ball 0 r) (riemannianExp I M a.proj (a.frame v)))
 
-omit [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ V] in
+omit [I.Boundaryless] [T2Space M] in
 /-- Read the exponential image of the first frame's vector in the second normal chart. -/
 theorem normalFrameTransition_apply (a b : Frames) (r : ℝ) (v : V) :
     normalFrameTransition a b r v =
@@ -65,7 +64,7 @@ theorem normalFrameTransition_apply (a b : Frames) (r : ℝ) (v : V) :
         (riemannianExp I M a.proj (a.frame v))) := by
   rw [normalFrameTransition]
 
-omit [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ V] in
+omit [I.Boundaryless] [T2Space M] in
 /-- Exponentiating the vector in the second frame gives the same point on the overlap. -/
 @[simp] theorem riemannianExp_normalFrameTransition {a b : Frames} {r : ℝ} {v : V}
     (himg : riemannianExp I M a.proj (a.frame v) ∈ riemannianExp I M b.proj '' ball 0 r) :
@@ -74,7 +73,7 @@ omit [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ V] in
   rw [normalFrameTransition_apply, LinearIsometryEquiv.apply_symm_apply,
     riemannianExp_riemannianLog himg]
 
-omit [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ V] in
+omit [I.Boundaryless] [T2Space M] in
 /-- The coordinates of a point in the second normal chart have norm less than its radius. -/
 theorem norm_normalFrameTransition_lt {a b : Frames} {r : ℝ} {v : V}
     (himg : riemannianExp I M a.proj (a.frame v) ∈ riemannianExp I M b.proj '' ball 0 r) :
@@ -82,7 +81,7 @@ theorem norm_normalFrameTransition_lt {a b : Frames} {r : ℝ} {v : V}
   rw [normalFrameTransition_apply, LinearIsometryEquiv.norm_map]
   exact mem_ball_zero_iff.1 (riemannianLog_mem himg)
 
-omit [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ V] in
+omit [I.Boundaryless] [T2Space M] in
 /-- On the overlap, composing transitions through an intermediate frame gives the direct change
 of coordinates. -/
 theorem normalFrameTransition_comp_apply {a b c : Frames} {r s : ℝ} {v : V}
@@ -92,7 +91,7 @@ theorem normalFrameTransition_comp_apply {a b c : Frames} {r s : ℝ} {v : V}
   rw [normalFrameTransition_apply b c, riemannianExp_normalFrameTransition himg,
     normalFrameTransition_apply]
 
-omit [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ V] in
+omit [I.Boundaryless] [T2Space M] in
 /-- The transition from a normal frame to itself fixes coordinates of norm less than the radius. -/
 @[simp] theorem normalFrameTransition_self {a : Frames} {r : ℝ} {v : V}
     (hU : IsNormalDomain I M a.proj (ball 0 r)) (hv : ‖v‖ < r) :
@@ -102,7 +101,7 @@ omit [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ V] in
   rw [normalFrameTransition_apply, hU.riemannianLog_riemannianExp hmem,
     LinearIsometryEquiv.symm_apply_apply]
 
-omit [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ V] in
+omit [I.Boundaryless] [T2Space M] in
 /-- On the overlap, the reverse transition recovers the original normal coordinates. -/
 theorem normalFrameTransition_inv_apply {a b : Frames} {r s : ℝ} {v : V}
     (himg : riemannianExp I M a.proj (a.frame v) ∈ riemannianExp I M b.proj '' ball 0 r)
@@ -110,7 +109,6 @@ theorem normalFrameTransition_inv_apply {a b : Frames} {r s : ℝ} {v : V}
     normalFrameTransition b a s (normalFrameTransition a b r v) = v :=
   (normalFrameTransition_comp_apply himg).trans (normalFrameTransition_self hU hv)
 
-omit [FiniteDimensional ℝ V] in
 /-- The transition is smooth at any point in the first exponential domain whose image is in
 the second normal chart. -/
 theorem contDiffAt_normalFrameTransition {a b : Frames} {r : ℝ} {v : V}
@@ -140,7 +138,7 @@ centre, read from the coordinates of a pair of frames. -/
 private def transitionPair (τa : Triv) [MemTrivializationAtlas τa] (q : Par × V) : M × M :=
   (q.1.2.1, riemannianExp I M q.1.1.1 (τa.symmL ℝ q.1.1.1 (q.1.1.2 q.2)))
 
-omit [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ V] in
+omit [I.Boundaryless] [T2Space M] in
 private theorem transitionPair_transitionParams (τa τb : Triv) [MemTrivializationAtlas τa]
     [MemTrivializationAtlas τb]
     {e f : Frames} (he : e.proj ∈ τa.baseSet) (v : V) :
@@ -149,7 +147,6 @@ private theorem transitionPair_transitionParams (τa τb : Triv) [MemTrivializat
   dsimp only [transitionPair, transitionParams]
   rw [OrthonormalFrameBundle.symmL_coord τa e he]
 
-omit [FiniteDimensional ℝ V] in
 private theorem contMDiffAt_transitionPair (τa τb : Triv) [MemTrivializationAtlas τa]
     [MemTrivializationAtlas τb] {a₀ b₀ : Frames} {v₀ : V} (hτa : a₀.proj ∈ τa.baseSet)
     (hdom : a₀.frame v₀ ∈ expDomain I M a₀.proj) :
@@ -167,7 +164,6 @@ private theorem contMDiffAt_transitionPair (τa τb : Triv) [MemTrivializationAt
   exact contMDiffAt_fst.snd.fst.prodMk ((contMDiffAt_exp_in_trivialization τa hτa hx).comp q₀
     (hq.prodMk (hA.clm_apply (contMDiffAt_snd (I := C)))))
 
-omit [FiniteDimensional ℝ V] in
 /-- The coordinate representative of the transition is jointly smooth in the parameters and the
 coordinate vector, for any smooth map `L` in place of the logarithm at the limiting pair. -/
 private theorem contMDiffAt_transitionRep (τa : Triv) [MemTrivializationAtlas τa] {a₀ b₀ : Frames}
@@ -197,15 +193,15 @@ private theorem contMDiffAt_transitionRep (τa : Triv) [MemTrivializationAtlas �
     hτ.comp (transitionParams τa τb a₀ b₀, v₀) (hL'.comp (transitionParams τa τb a₀ b₀, v₀) hpair)
   exact contMDiffAt_fst.snd.snd.clm_apply hread
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
+omit [I.Boundaryless] [T2Space M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 private theorem tendsto_transitionParams {ι : Type*} {l : Filter ι} {a b : ι → Frames}
     {a₀ b₀ : Frames} (ha : Tendsto a l (𝓝 a₀)) (hb : Tendsto b l (𝓝 b₀)) :
     Tendsto (fun i ↦ transitionParams (trivializationAt E (TangentSpace I : M → Type _) a₀.proj)
       (trivializationAt E (TangentSpace I : M → Type _) b₀.proj) (a i) (b i)) l
       (𝓝 (transitionParams (trivializationAt E (TangentSpace I : M → Type _) a₀.proj)
         (trivializationAt E (TangentSpace I : M → Type _) b₀.proj) a₀ b₀)) := by
-  let : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+  have : FiniteDimensional ℝ V := a₀.finiteDimensional
   have hcoord (e : Frames) :
       ContinuousAt (OrthonormalFrameBundle.coord
         (trivializationAt E (TangentSpace I : M → Type _) e.proj)) e :=
@@ -219,7 +215,7 @@ private theorem tendsto_transitionParams {ι : Type*} {l : Filter ι} {a b : ι 
     (((OrthonormalFrameBundle.continuous_proj.tendsto b₀).comp hb).prodMk_nhds
       (hinv.continuousAt.tendsto.comp ((hcoord b₀).tendsto.comp hb)))
 
-omit [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ V] in
+omit [I.Boundaryless] [T2Space M] in
 private theorem transitionRep_eq (τa τb : Triv) [MemTrivializationAtlas τa]
     [MemTrivializationAtlas τb] {L : M × M → TB} {r : ℝ} {e f : Frames} {v : V}
     (hf : f.proj ∈ τb.baseSet)
