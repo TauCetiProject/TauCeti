@@ -45,13 +45,13 @@ there is no finiteness assumption on the Cartan datum.
 * `TauCeti.QuantizedEnvelopingAlgebra.saitoBraidOperator_kashiwaraEquiv_negativeHalf`: if
   `Tᵢ(x⁻) = y⁻`, then `Tᵢ^S(Φ(x⁻)) = Φ(y⁻)`, where `Φ = kashiwaraEquiv D q` and
   `x⁻ = negativeHalf D q x`.
-* `TauCeti.QuantizedEnvelopingAlgebra.saitoBraidOperator_kashiwaraEmbedding_eq_iff`: for Kashiwara's
-  embedding `κ : f → U`, `Tᵢ^S(κ(x)) = κ(y)` if and only if `Tᵢ(x⁻) = y⁻`, where now
+* `saitoBraidOperator_kashiwaraEmbedding_eq_kashiwaraEmbedding_iff`, in the same namespace: for
+  Kashiwara's embedding `κ : f → U`, `Tᵢ^S(κ(x)) = κ(y)` if and only if `Tᵢ(x⁻) = y⁻`, where now
   `x⁻ = negativeHalfInv D hq x`.
-* `TauCeti.QuantizedEnvelopingAlgebra.saitoBraidOperator_kashiwaraEmbedding_mem_range_iff`,
-  `TauCeti.QuantizedEnvelopingAlgebra.saitoBraidOperator_symm_kashiwaraEmbedding_mem_range_iff`:
-  `Tᵢ^S` (respectively its inverse) sends `κ(x)` into the image of `κ` if and only if the right
-  (respectively left) skew derivative of `x` vanishes.
+* `saitoBraidOperator_kashiwaraEmbedding_mem_range_kashiwaraEmbedding_iff`,
+  `saitoBraidOperator_symm_kashiwaraEmbedding_mem_range_kashiwaraEmbedding_iff`, in the same
+  namespace: `Tᵢ^S` (respectively its inverse) sends `κ(x)` into the image of `κ` if and only if the
+  right (respectively left) skew derivative of `x` vanishes.
 * `TauCeti.QuantizedEnvelopingAlgebra.prod_map_saitoBraidOperator_eq_iff`: two words in the `Tᵢ^S`
   agree if and only if the same words in the `Tᵢ` agree.
 
@@ -116,7 +116,7 @@ variable (hq : q ≠ 0) {i : ι} {x y : Half (cartanBraiding D q⁻¹) (cartanBr
 algebra of the bicharacter `q^(-(αᵢ, αⱼ))`, let `κ : f → U` be Kashiwara's embedding `θᵢ ↦ Fᵢ Kᵢ`,
 and let `x⁻ = negativeHalfInv D hq x` be the image of `x` under `θᵢ ↦ Fᵢ`. Then
 `Tᵢ^S(κ(x)) = κ(y)` if and only if `Tᵢ(x⁻) = y⁻`. -/
-theorem saitoBraidOperator_kashiwaraEmbedding_eq_iff :
+theorem saitoBraidOperator_kashiwaraEmbedding_eq_kashiwaraEmbedding_iff :
     saitoBraidOperator hgen i (kashiwaraEmbedding D hq x) = kashiwaraEmbedding D hq y ↔
       braidOperator hgen i (negativeHalfInv D hq x) = negativeHalfInv D hq y := by
   rw [← kashiwaraEquiv_negativeHalfInv, ← kashiwaraEquiv_negativeHalfInv,
@@ -124,7 +124,7 @@ theorem saitoBraidOperator_kashiwaraEmbedding_eq_iff :
 
 /-- For `x` in the half algebra `f` of the bicharacter `q^(-(αᵢ, αⱼ))`, `Tᵢ^S` sends `κ(x)` into the
 image of Kashiwara's embedding `κ` if and only if the right skew derivative of `x` vanishes. -/
-theorem saitoBraidOperator_kashiwaraEmbedding_mem_range_iff :
+theorem saitoBraidOperator_kashiwaraEmbedding_mem_range_kashiwaraEmbedding_iff :
     saitoBraidOperator hgen i (kashiwaraEmbedding D hq x) ∈ (kashiwaraEmbedding D hq).range ↔
       halfRemoveRight _ (cartanBraiding_symm D q⁻¹) i x = 0 := by
   obtain ⟨x, rfl⟩ := (halfEquivInv (cartanBraiding_symm D q) (cartanBraiding_symm D q⁻¹)
@@ -135,7 +135,7 @@ theorem saitoBraidOperator_kashiwaraEmbedding_mem_range_iff :
 
 /-- For `x` in the half algebra `f` of the bicharacter `q^(-(αᵢ, αⱼ))`, `(Tᵢ^S)⁻¹` sends `κ(x)` into
 the image of Kashiwara's embedding `κ` if and only if the left skew derivative of `x` vanishes. -/
-theorem saitoBraidOperator_symm_kashiwaraEmbedding_mem_range_iff :
+theorem saitoBraidOperator_symm_kashiwaraEmbedding_mem_range_kashiwaraEmbedding_iff :
     (saitoBraidOperator hgen i).symm (kashiwaraEmbedding D hq x) ∈
         (kashiwaraEmbedding D hq).range ↔
       halfRemove _ (cartanBraiding_symm D q⁻¹) i x = 0 := by
