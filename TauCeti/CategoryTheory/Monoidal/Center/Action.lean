@@ -220,6 +220,21 @@ variable {M} in
   (Functor.LeftLinear.ofLaxLeftLinear_δₗ (C := C) (actionLeft M X) c m).trans
     (IsIso.inv_eq_of_hom_inv_id (actionLineator_hom_inv b c m))
 
+/-- A morphism commuting with half-braidings induces a left-linear transformation of action
+functors, for any monoidal left action. -/
+theorem isLeftLinear_curriedAction_map {Y : C} (b' : HalfBraiding Y) (f : X ⟶ Y)
+    (hf : ∀ U, f ▷ U ≫ (b'.β U).hom = (b.β U).hom ≫ U ◁ f) :
+    letI := actionLeftLeftLinear M b
+    letI := actionLeftLeftLinear M b'
+    NatTrans.IsLeftLinear (F₁ := actionLeft M X) (F₂ := actionLeft M Y)
+      ((curriedAction C M).map f) C :=
+  letI := actionLeftLeftLinear M b
+  letI := actionLeftLeftLinear M b'
+  ⟨fun c m => by
+    rw [curriedAction_map_app, curriedAction_map_app, actionLeftLeftLinear_μₗ,
+      actionLeftLeftLinear_μₗ]
+    exact actionLineator_comp_actionHomLeft b b' f hf c m⟩
+
 end LeftLinear
 
 end CategoryTheory.HalfBraiding
@@ -263,21 +278,12 @@ variable {C M} in
       (αₗ Z.1 c m).inv ≫ (Z.2.β c).hom ⊵ₗ m ≫ (αₗ c Z.1 m).hom :=
   HalfBraiding.actionLeftLeftLinear_δₗ Z.2 c m
 
-variable {C} in
-/-- A centre morphism induces a left-linear transformation of action functors. -/
-theorem isLeftLinear_curriedAction_map {Z Z' : Center C} (f : Z ⟶ Z') :
-    NatTrans.IsLeftLinear (F₁ := (actionModuleFunctor R M Z).toFunctor)
-      (F₂ := (actionModuleFunctor R M Z').toFunctor) ((curriedAction C M).map f.f) C :=
-  ⟨fun c m => by
-    rw [curriedAction_map_app, curriedAction_map_app, actionModuleFunctor_μₗ,
-      actionModuleFunctor_μₗ]
-    exact HalfBraiding.actionLineator_comp_actionHomLeft Z.2 Z'.2 f.f f.comm c m⟩
-
 /-- The functor from the Drinfeld centre to the module endofunctors of `M`, sending `Z` to the
 action of `Z.1` and a morphism of the centre to the induced transformation of action functors. -/
 @[expose] noncomputable def actionFunctor : Center C ⥤ ModuleFunctor R C M M where
   obj Z := actionModuleFunctor R M Z
-  map f := ⟨(curriedAction C M).map f.f, isLeftLinear_curriedAction_map R M f⟩
+  map {Z Z'} f := ⟨(curriedAction C M).map f.f,
+    HalfBraiding.isLeftLinear_curriedAction_map M Z.2 Z'.2 f.f f.comm⟩
   map_id Z := ModuleFunctor.hom_ext ((curriedAction C M).map_id Z.1)
   map_comp f g := ModuleFunctor.hom_ext ((curriedAction C M).map_comp f.f g.f)
 
