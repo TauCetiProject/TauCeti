@@ -33,7 +33,9 @@ algebra coactions to actions on affine schemes by a monoidal spectrum functor.
 Equivariance along a morphism of monoid objects `φ : M ⟶ N`, the equation `(φ ⊗ f) ≫ γ = γ ≫ f`
 for a morphism `f` between objects with an action of `M` and of `N`, is preserved by lax monoidal
 functors (`CategoryTheory.Functor.tensorHom_map_comp_smul`) and composes
-(`CategoryTheory.ModObj.tensorHom_comp_comp_smul`).
+(`CategoryTheory.ModObj.tensorHom_comp_comp_smul`), with additive counterparts
+`CategoryTheory.Functor.tensorHom_map_comp_vadd` and
+`CategoryTheory.AddModObj.tensorHom_comp_comp_vadd` for actions of additive monoid objects.
 
 An action of a monoid object `M` on a family of objects `X j` induces an action on `X'` along a
 jointly monic family `p : ∀ j, X' ⟶ X j` given a compatible morphism `v : M ⊙ₗ X' ⟶ X'`
@@ -197,6 +199,9 @@ variable {C D : Type*} [Category C] [Category D] [MonoidalCategory C] [MonoidalC
 /-- A lax monoidal functor preserves equivariance along a morphism of monoid objects: if
 `(φ ⊗ f) ≫ γ = γ ≫ f`, then the same holds for `F.map φ` and `F.map f` and the transported
 actions. -/
+@[to_additive /-- A lax monoidal functor preserves equivariance along a morphism of additive
+monoid objects: if `(φ ⊗ f) ≫ δ = δ ≫ f`, then the same holds for `F.map φ` and `F.map f` and the
+transported additive actions. -/]
 theorem tensorHom_map_comp_smul {φ : M ⟶ N} {f : X ⟶ Y}
     (h : (φ ⊗ₘ f) ≫ γ[N,Y] = γ[M,X] ≫ f) :
     letI := F.modObjObj M X
@@ -215,6 +220,8 @@ variable {C : Type*} [Category C] [MonoidalCategory C] {M₁ M₂ M₃ X₁ X₂
 
 /-- Equivariance along morphisms of monoid objects composes: if `f₁` is equivariant along `φ₁`
 and `f₂` along `φ₂`, then `f₁ ≫ f₂` is equivariant along `φ₁ ≫ φ₂`. -/
+@[to_additive /-- Equivariance along morphisms of additive monoid objects composes: if `f₁` is
+equivariant along `φ₁` and `f₂` along `φ₂`, then `f₁ ≫ f₂` is equivariant along `φ₁ ≫ φ₂`. -/]
 theorem tensorHom_comp_comp_smul {φ₁ : M₁ ⟶ M₂} {φ₂ : M₂ ⟶ M₃} {f₁ : X₁ ⟶ X₂} {f₂ : X₂ ⟶ X₃}
     (h₁ : (φ₁ ⊗ₘ f₁) ≫ γ[M₂,X₂] = γ[M₁,X₁] ≫ f₁) (h₂ : (φ₂ ⊗ₘ f₂) ≫ γ[M₃,X₃] = γ[M₂,X₂] ≫ f₂) :
     ((φ₁ ≫ φ₂) ⊗ₘ (f₁ ≫ f₂)) ≫ γ[M₃,X₃] = γ[M₁,X₁] ≫ f₁ ≫ f₂ := by
