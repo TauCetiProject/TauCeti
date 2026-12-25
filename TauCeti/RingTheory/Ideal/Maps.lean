@@ -51,6 +51,9 @@ transported element, and its annihilator to the annihilator of that ideal. The p
 result applies to ideals extended from a common commutative semiring, without assuming the algebras
 commutative.
 
+A ring isomorphism induces a multiplicative equivalence of ideals,
+`RingEquiv.idealMapMulEquiv`.
+
 An algebra homomorphism induces a linear map `AlgHom.idealMap` between extensions of a fixed ideal.
 An algebra equivalence `e` restricts to a linear equivalence `AlgEquiv.idealMapEquiv` from an
 ideal `I` of the source ring onto its image `I.map e`.
@@ -655,6 +658,28 @@ theorem RingHom.ker_isPrime_of_dvd_total {R B : Type*} [CommSemiring R] [CommSem
     rcases hf y x with h | h
     · exact .inl (hsq hmul h)
     · exact .inr (hsq (mul_comm (f x) (f y) ▸ hmul) h)
+
+namespace RingEquiv
+
+variable {R R' : Type*} [CommSemiring R] [CommSemiring R']
+
+/-- The multiplicative equivalence of ideals induced by a ring isomorphism. -/
+def idealMapMulEquiv (e : R ≃+* R') : Ideal R ≃* Ideal R' :=
+  { e.idealComapOrderIso.symm.toEquiv with map_mul' := Ideal.map_mul (e : R →+* R') }
+
+/-- The induced equivalence sends an ideal to its image. -/
+@[simp]
+theorem idealMapMulEquiv_apply (e : R ≃+* R') (I : Ideal R) :
+    e.idealMapMulEquiv I = I.map (e : R →+* R') :=
+  e.idealComapOrderIso_symm_apply I
+
+/-- The inverse of the induced equivalence sends an ideal to its preimage. -/
+@[simp]
+theorem idealMapMulEquiv_symm_apply (e : R ≃+* R') (J : Ideal R') :
+    e.idealMapMulEquiv.symm J = J.comap (e : R →+* R') := by
+  rfl
+
+end RingEquiv
 
 /-- An algebra isomorphism restricts to a linear isomorphism from an ideal to its image. -/
 noncomputable def AlgEquiv.idealMapEquiv {k R S : Type*} [CommSemiring k] [Semiring R] [Semiring S]
