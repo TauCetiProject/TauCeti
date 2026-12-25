@@ -191,27 +191,6 @@ instance isIso_pluckerEmbedding_zero : IsIso (pluckerEmbedding E 0) := by
     infer_instance
   exact IsIso.of_isIso_comp_right _ (projectiveBundle.projection X ((exteriorPower 0).obj E))
 
-/-- **The Plücker morphism in degree one** is the isomorphism `G(1, E) ⟶ G(1, ⋀¹ E)` induced by
-`⋀¹ E ≅ E`. -/
-theorem grassmannianPlucker_one :
-    grassmannianPlucker E 1 = E.exteriorPowerOneIso.hom.grassmannianComap 1 := by
-  let e := eqToIso (FiniteLocallyFreeSheaf.exteriorPower_obj_obj 1
-    (grassmannianUniversalQuotient E 1)) ≪≫
-      (grassmannianUniversalQuotient E 1).obj.exteriorPowerOneIso
-  have he : ((E.pullbackExteriorPowerIso (grassmannianToBase E 1) 1).hom ≫
-      (grassmannianUniversalQuotientπ E 1).exteriorPowerFiniteLocallyFree 1) ≫ e.hom =
-      (pullback (grassmannianToBase E 1)).map E.exteriorPowerOneIso.hom ≫
-        grassmannianUniversalQuotientπ E 1 := by
-    refine (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·)
-      (Hom.exteriorPowerFiniteLocallyFree_one_comp_exteriorPowerOneIso_hom _)).trans ?_)
-    exact pullbackExteriorPowerIso_hom_comp_exteriorPowerOneIso_hom_assoc _ E _
-  have h := Hom.grassmannianClassifyingHom_grassmannianComap E.exteriorPowerOneIso.hom
-    (grassmannianUniversalQuotientπ E 1) (rank_grassmannianUniversalQuotient E 1)
-  rw [grassmannianClassifyingHom_grassmannianUniversalQuotientπ, Category.id_comp] at h
-  rw [grassmannianPlucker_eq_grassmannianClassifyingHom, h]
-  simp only [← he, Hom.grassmannianClassifyingHom_def]
-  exact congrArg (· ≫ _) (Hom.grassmannianSection_comp_iso _ _ e _).symm
-
 /-- **The Plücker embedding in degree one is `G(1, E) ≅ P(E)`**, through the isomorphism
 `P(E) ⟶ P(⋀¹ E)` induced by `⋀¹ E ≅ E`. -/
 theorem pluckerEmbedding_one :
