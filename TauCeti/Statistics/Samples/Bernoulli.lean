@@ -45,11 +45,8 @@ theorem hasDensity_pi_bernoulliMeasure {ι : Type*} [Fintype ι] (p : I) :
         (1 - p : ℝ) ^ (Fintype.card ι - #{i | x i = true})) := by
   let P := Measure.pi fun _ : ι ↦ Ber(true, false, p)
   have hmass (x : ι → Bool) : P.real {x} =
-      (p : ℝ) ^ #{i | x i = true} * (1 - p : ℝ) ^ (Fintype.card ι - #{i | x i = true}) := by
-    rw [Probability.measureReal_pi_bernoulliMeasure_singleton, prod_ite, prod_const, prod_const]
-    have h := card_filter_add_card_filter_not (s := univ) (fun i ↦ x i = true)
-    rw [card_univ] at h
-    rw [← h, Nat.add_sub_cancel_left]
+      (p : ℝ) ^ #{i | x i = true} * (1 - p : ℝ) ^ (Fintype.card ι - #{i | x i = true}) :=
+    Probability.measureReal_pi_bernoulliMeasure_singleton_eq_pow p x
   refine ⟨measurable_of_countable _, ae_of_all _ fun x ↦ ?_, ?_⟩
   · dsimp only
     rw [← hmass]
@@ -164,12 +161,8 @@ theorem isCompleteStatistic_card_filter_pi_bernoulliMeasure [DecidableEq α] (a 
     simpa [integral_dirac' _ _ hg.stronglyMeasurable] using (hzero θ).2
   have hmap (θ : Θ) :
       (Measure.pi fun _ : ι ↦ Ber(a, b, p θ)).map (fun x ↦ #{i | x i = a}) =
-        binomial (Fintype.card ι) (p θ) := by
-    have hlaw := Probability.hasLaw_card_filter_mem_pi (fun _ : ι ↦ Ber(a, b, p θ))
-      (s := fun _ ↦ {a}) (fun _ ↦ ha.nullMeasurableSet)
-    simpa only [bernoulliMeasure_real_apply_of_mem_of_notMem _ ha (Set.mem_singleton a)
-      (Ne.symm hab), Subtype.coe_eta, Probability.poissonBinomialMeasure_const,
-      Set.mem_singleton_iff] using hlaw.map_eq
+        binomial (Fintype.card ι) (p θ) :=
+    (Probability.hasLaw_card_filter_pi_bernoulliMeasure hab ha (p θ)).map_eq
   simpa only [hmap] using isCompleteStatistic_id_binomial hcard
 
 end TauCeti
