@@ -86,7 +86,7 @@ theorem finrank_ker_aeval_pow_of_linearEquiv [DecidableEq (MonicIrreducible K)] 
     finrank K (LinearMap.ker (aeval g f.val ^ i)) =
       f.val.natDegree * ∑ j with p j = f, min i (e j) := by
   have (j : ι) : FiniteDimensional K (K[X] ⧸ Ideal.span {(p j).val ^ e j}) :=
-    (AdjoinRoot.powerBasis (pow_ne_zero _ (p j).property.1.ne_zero)).finite
+    ((p j).property.1.pow (e j)).finite_quotient
   have (j : ι) : FiniteDimensional K
       (Submodule.torsionBy K[X] (K[X] ⧸ Ideal.span {(p j).val ^ e j}) (f.val ^ i)) :=
     .of_injective ((Submodule.torsionBy K[X] _ _).subtype.restrictScalars K) Subtype.val_injective

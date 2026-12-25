@@ -49,7 +49,9 @@ theorem finrank_torsionBy_quotient_span_singleton [DecidableEq K] {a : K[X]} (ha
     finrank K (Submodule.torsionBy K[X] (K[X] ⧸ Ideal.span {a}) b) =
       (EuclideanDomain.gcd a b).natDegree := by
   let M := K[X] ⧸ Ideal.span {a}
-  have : FiniteDimensional K M := (AdjoinRoot.powerBasis ha).finite
+  have : FiniteDimensional K M := by
+    have := (monic_normalize ha).finite_quotient
+    rwa [Ideal.span_singleton_eq_span_singleton.2 (normalize_associated a)] at this
   -- The torsion is the kernel of multiplication by `b`, whose cokernel is `K[X] ⧸ (a, b)`.
   let T : End K M := Algebra.lsmul K K M b
   let J := (Ideal.span {b}).map (Ideal.Quotient.mk (Ideal.span {a}))

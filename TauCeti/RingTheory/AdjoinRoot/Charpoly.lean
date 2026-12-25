@@ -78,11 +78,8 @@ theorem Module.AEval'.charpoly_eq_prod_of_linearEquiv {R M ι : Type*} [CommRing
     [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M] [Fintype ι]
     {g : Module.End R M} {q : ι → R[X]} (hq : ∀ j, (q j).Monic)
     (φ : Module.AEval' g ≃ₗ[R[X]] ∀ j, R[X] ⧸ Ideal.span {q j}) : g.charpoly = ∏ j, q j := by
-  have hfree (j : ι) := (hq j).free_adjoinRoot
-  have hfin (j : ι) := (hq j).finite_adjoinRoot
-  -- `AdjoinRoot (q j)` is by definition `R[X] ⧸ (q j)`.
-  have (j : ι) : Module.Free R (R[X] ⧸ Ideal.span {q j}) := hfree j
-  have (j : ι) : Module.Finite R (R[X] ⧸ Ideal.span {q j}) := hfin j
+  have (j : ι) : Module.Free R (R[X] ⧸ Ideal.span {q j}) := (hq j).free_quotient
+  have (j : ι) : Module.Finite R (R[X] ⧸ Ideal.span {q j}) := (hq j).finite_quotient
   have : Module.Free R (Module.AEval' g) := .of_equiv (Module.AEval'.of g)
   have : Module.Finite R (Module.AEval' g) := .equiv (Module.AEval'.of g)
   -- Conjugating by `AEval'.of g` turns `g` into the action of `X`, which `φ` makes coordinatewise.
@@ -94,6 +91,8 @@ theorem Module.AEval'.charpoly_eq_prod_of_linearEquiv {R M ι : Type*} [CommRing
     ← LinearEquiv.charpoly_conj (φ.restrictScalars R), φ.conj_lsmul_eq_piMap,
     LinearMap.charpoly_piMap]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
+  have := (hq j).free_adjoinRoot
+  have := (hq j).finite_adjoinRoot
   -- The action of `X` on `R[X] ⧸ (q j)` is multiplication by the class of `X`, which is by
   -- definition the root of `AdjoinRoot (q j)`.
   have hX : Algebra.lsmul R R (R[X] ⧸ Ideal.span {q j}) (X : R[X]) =
