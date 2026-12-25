@@ -12,7 +12,6 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Vandermonde
-public import TauCeti.LinearAlgebra.Matrix.LU
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.RingTheory.Artinian.Module
@@ -141,14 +140,6 @@ theorem submatrix_hankel_eq_hankelMatrix (m : ℕ → R) (n : ℕ) :
     (Matrix.of fun i j : ℕ => m (i + j)).submatrix (fun i : Fin n => (i : ℕ))
       (fun i : Fin n => (i : ℕ)) = hankelMatrix m n :=
   (rfl)
-
-/-- The leading principal block of order `k` of a Hankel section is the Hankel section of
-size `k`. -/
-@[simp]
-theorem leadingBlock_hankelMatrix (m : ℕ → R) {k n : ℕ} (hk : k ≤ n) :
-    (hankelMatrix m n).leadingBlock k hk = hankelMatrix m k := by
-  ext i j
-  simp
 
 @[simp]
 theorem hankelMatrix_map {S : Type*} (m : ℕ → R) (n : ℕ) (f : R → S) :
