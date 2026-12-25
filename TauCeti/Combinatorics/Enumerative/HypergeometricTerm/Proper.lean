@@ -109,13 +109,10 @@ theorem eval_linearForm (x : Fin 2 → K) (abc : ℤ × ℤ × K) :
 
 /-- The affine form `a n + b k + c` has degree at most `1` in each variable. -/
 theorem degreeOf_linearForm_le (i : Fin 2) (abc : ℤ × ℤ × K) : (linearForm abc).degreeOf i ≤ 1 := by
-  have hX (m : ℤ) (j : Fin 2) : ((m : MvPolynomial (Fin 2) K) * X j).degreeOf i ≤ 1 := by
-    rw [← map_intCast (C : K →+* MvPolynomial (Fin 2) K)]
-    exact (degreeOf_C_mul_le _ i _).trans
-      ((degreeOf_le_totalDegree _ i).trans (totalDegree_X_le j))
+  have h := degreeOf_sum_C_mul_X_le Finset.univ ![(abc.1 : K), (abc.2.1 : K)] id i
+  simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, id, map_intCast] at h
   rw [linearForm]
-  exact (degreeOf_add_le i _ _).trans (max_le ((degreeOf_add_le i _ _).trans
-    (max_le (hX _ _) (hX _ _))) (by rw [degreeOf_C]; exact zero_le_one))
+  exact (degreeOf_add_le i _ _).trans (max_le h (by rw [degreeOf_C]; exact zero_le_one))
 
 /-- Shifting `ℓ = a n + b k + c` by `(s, t)` adds `a s + b t`. -/
 @[simp]
