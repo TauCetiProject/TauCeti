@@ -10,7 +10,9 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.FreeModule.Basic
+public import Mathlib.LinearAlgebra.Quotient.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
+public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Operations
 
 import TauCeti.RingTheory.Ideal.Maps
@@ -23,6 +25,7 @@ import Mathlib.LinearAlgebra.Basis.Prod
 import Mathlib.LinearAlgebra.Finsupp.Span
 import Mathlib.RingTheory.Finiteness.Prod
 import Mathlib.LinearAlgebra.Pi
+import Mathlib.LinearAlgebra.Quotient.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Fin.Tuple.Basic
 
@@ -42,6 +45,8 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
 * `Ideal.exists_pow_le_pow` and `Ideal.exists_pow_le_trans`: power cofinality of left ideals
   passes to arbitrary powers and is transitive.
 * `Ideal.toAddSubgroup_mul_eq_closure_mul`: additive generators of a product of ideals.
+* `Ideal.smul_top_eq_map_mkQ`: the action of a two-sided ideal `J` on `R ⧸ I` is the image of
+  `J`.
 * `Ideal.smul_top_eq_top_of_surjective`: an ideal that expands the whole of a module expands the
   whole of the target of any surjective linear map out of it, for instance of every factor of a
   product.
@@ -50,6 +55,8 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
   to the same ideal multiple in a finite free module.
 * `Ideal.image_fintypeLinearCombination_pi`: linear combinations with coefficients in an ideal
   give precisely the ideal multiple of the span.
+* `Ideal.list_prod_mem_pow`, `Ideal.multiset_prod_mem_pow`: a product of `n` elements of an
+  ideal `I` lies in `I ^ n`.
 * `Ideal.pow_card_mul_prod_induction`: a property of pairs of an ideal and an element, stable
   under multiplication, passes from the factors of a finite product to the product with any
   cofactor, at the power `J ^ card ι`.
@@ -82,7 +89,8 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
 * `Module.Basis.mem_smul_top_iff`: for a module with a basis, `I • M` consists of the vectors
   whose coordinates all lie in `I`.
 * `Ideal.mem_smul_top_pi_iff`: in a finite product, `I • ∏ i, N i` consists of the families whose
-  components lie in `I • N i`.
+  components lie in `I • N i`; for `R ^ ι` this says that all entries lie in `I`
+  (`Ideal.mem_smul_top_pi_self_iff`).
 * `Module.Basis.mem_smul_top_linearMap_iff`: for `M` with a finite basis, `I • Hom(M, N)` consists
   of the linear maps whose values on the basis lie in `I • N`.
 * `Ideal.span_insert_eq_top_of_subset`: a generating set `S` may be replaced by a set `S'`, both
@@ -127,6 +135,9 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
   (products of) spanned ideals on a submodule by checking generators.
 * `Submodule.map_subtype_smul_top_inf_comap`: for submodules `N₀` and `L` and a left ideal `J`,
   pushing `J • ⊤ ⊓ L.comap N₀.subtype` forward along the inclusion `N₀ → M` gives `J • N₀ ⊓ L`.
+* `Submodule.smul_top_le_comap_smul_topₛₗ`, `Submodule.pow_smul_top_le_comap_pow_smul_topₛₗ`: if
+  `φ` maps `I` into `J`, then a `φ`-semilinear map `M → N` maps `I • M` into `J • N`, and
+  `I ^ n • M` into `J ^ n • N`.
 * `Submodule.comap_subtype_smul`: inside a submodule `N`, the preimage of `I • N` is `I • ⊤`.
 * `Subalgebra.toSubmodule_sup_pow_restrictScalars_eq_top`: if a subalgebra and a principal left
   ideal additively span the ambient algebra, and the subalgebra contains a generator of the
@@ -154,6 +165,12 @@ theorem toAddSubgroup_mul_eq_closure_mul
     ← Submodule.toAddSubgroup_toAddSubmonoid I, ← Submodule.toAddSubgroup_toAddSubmonoid J,
     hI, hJ, ← _root_.AddSubgroup.mul_toAddSubmonoid,
     AddSubgroup.closure_mul_closure]
+
+/-- For a two-sided ideal `J`, `J` times `R ⧸ I` is the image of `J` in `R ⧸ I`. -/
+theorem smul_top_eq_map_mkQ (I J : Ideal R) [J.IsTwoSided] :
+    (J • ⊤ : Submodule R (R ⧸ I)) = Submodule.map I.mkQ J := by
+  rw [← Submodule.range_mkQ, ← Submodule.map_top, ← Submodule.map_smul'', Ideal.smul_eq_mul,
+    Ideal.mul_top]
 
 section Mul
 
@@ -220,6 +237,14 @@ theorem mul_mem_pow_add {I : Ideal R} {i j : ℕ} {x y : R} (hx : x ∈ I ^ i) (
     x * y ∈ I ^ (i + j) := by
   rw [pow_add]
   exact mul_mem_mul hx hy
+
+/-- A product of a multiset of elements of an ideal lies in the power indexed by the number of
+factors. -/
+theorem multiset_prod_mem_pow {I : Ideal R} {s : Multiset R} (h : ∀ a ∈ s, a ∈ I) :
+    s.prod ∈ I ^ Multiset.card s := by
+  obtain ⟨l, rfl⟩ : ∃ l : List R, (l : Multiset R) = s := Quot.exists_rep s
+  simpa only [Multiset.prod_coe, Multiset.coe_card] using
+    list_prod_mem_pow fun a ha ↦ h a (Multiset.mem_coe.mpr ha)
 
 /-- Every element lies in `I ^ 0 = ⊤`. -/
 theorem mem_pow_zero (I : Ideal R) (r : R) : r ∈ I ^ 0 := by
@@ -542,6 +567,28 @@ theorem comap_subtype_smul (I : Ideal R) (N : Submodule R M) :
 
 end Submodule
 
+namespace Submodule
+
+variable {R S M N : Type*} [Semiring R] [Semiring S] [AddCommMonoid M] [AddCommMonoid N]
+  [Module R M] [Module S N] {φ : R →+* S} {I : Ideal R} {J : Ideal S}
+
+/-- If `φ` maps the ideal `I` into the ideal `J`, then a `φ`-semilinear map `f : M → N` maps `I M`
+into `J N`. For linear maps and `I = J` this is `Submodule.smul_top_le_comap_smul_top`. -/
+theorem smul_top_le_comap_smul_topₛₗ (h : I.map φ ≤ J) (f : M →ₛₗ[φ] N) :
+    (I • ⊤ : Submodule R M) ≤ (J • ⊤ : Submodule S N).comap f :=
+  smul_le.2 fun c hc x _ => by
+    rw [mem_comap, map_smulₛₗ]
+    exact smul_mem_smul (h (Ideal.mem_map_of_mem φ hc)) mem_top
+
+/-- If `φ` maps the ideal `I` into the ideal `J`, then a `φ`-semilinear map `f : M → N` maps
+`I ^ n M` into `J ^ n N`. -/
+theorem pow_smul_top_le_comap_pow_smul_topₛₗ (h : I.map φ ≤ J) (f : M →ₛₗ[φ] N) (n : ℕ) :
+    (I ^ n • ⊤ : Submodule R M) ≤ (J ^ n • ⊤ : Submodule S N).comap f :=
+  smul_top_le_comap_smul_topₛₗ (Ideal.map_le_iff_le_comap.2 <|
+    Ideal.pow_le_comap_pow_of_le_comap φ (Ideal.map_le_iff_le_comap.1 h) n) f
+
+end Submodule
+
 namespace IsSMulRegular
 
 variable {R : Type*} [Semiring R] {a b : R}
@@ -713,6 +760,12 @@ theorem mem_smul_top_pi_iff (I : Ideal R) [Finite ι] {v : ∀ i, N i} :
   · rw [← Finset.univ_sum_single v]
     exact Submodule.sum_mem _ fun i _ ↦
       Submodule.smul_top_le_comap_smul_top I (LinearMap.single R N i) (hv i)
+
+/-- A vector of `R ^ ι`, with `ι` finite, lies in `I • R ^ ι` exactly when all its entries lie in
+the two-sided ideal `I`. -/
+theorem mem_smul_top_pi_self_iff (I : Ideal R) [I.IsTwoSided] [Finite ι] {v : ι → R} :
+    v ∈ I • (⊤ : Submodule R (ι → R)) ↔ ∀ i, v i ∈ I := by
+  simp_rw [mem_smul_top_pi_iff, smul_eq_mul, Ideal.mul_top]
 
 end Ideal
 

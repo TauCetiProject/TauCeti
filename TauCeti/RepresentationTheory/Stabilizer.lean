@@ -49,11 +49,14 @@ For a vector `v : V`, the **orbit map** `G ⧸ stabilizer ρ v → V`, `[g] ↦ 
 (`Representation.orbitMap`), is well defined because `ρ g v` depends only on the coset
 `g (stabilizer ρ v)`. It is equivariant for the action of `G` on the cosets by left multiplication
 (`Representation.orbitMap_smul`), injective (`Representation.orbitMap_injective`), and its range is
-the orbit `{ρ g v | g ∈ G}` of `v` (`Representation.range_orbitMap`). For a vector fixed by
+the orbit `{ρ g v | g ∈ G}` of `v` (`Representation.range_orbitMap`), which is also the orbit of
+each of its points (`Representation.range_orbitMap_eq_of_mem_range`). For a vector fixed by
 every element of `G`, as in a trivial representation, it is constant
 (`Representation.orbitMap_eq_self_of_forall`, `Representation.orbitMap_eq_self`) on a single coset
 (`Representation.subsingleton_quotient_stabilizer_of_forall`,
-`Representation.subsingleton_quotient_stabilizer`). The coadjoint orbit `G ⧸ G_ν` of a Lie group,
+`Representation.subsingleton_quotient_stabilizer`), and the orbit is the point `v`
+(`Representation.range_orbitMap_eq_singleton_of_forall`,
+`Representation.range_orbitMap_eq_singleton`). The coadjoint orbit `G ⧸ G_ν` of a Lie group,
 with the orbit map of the coadjoint representation, is the main instance.
 
 Let a group `G` act linearly on an `R`-module `M` through `ρ`. Every element fixing a set `s`
@@ -79,8 +82,15 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
   invariant exactly when it is invariant in the ambient representation.
 * `Representation.IntertwiningMap.stabilizer_apply_of_injective`
 * `Representation.Equiv.stabilizer_apply`
+* `Representation.IntertwiningMap.bijOn_invariants`: an injective intertwining map whose image
+  contains the invariants of a subgroup restricts to a bijection between these invariants.
 * `Representation.stabilizer_eq_top_iff_mem_invariants`: the vectors with stabilizer `⊤` are the
   invariants.
+* `Representation.stabilizer_ofDistribMulAction`,
+  `Representation.mem_invariants_ofDistribMulAction_iff`,
+  `Representation.stabilizer_eq_top_iff_mem_invariants_ofDistribMulAction`: for the representation
+  of a distributive action, stabilizers are those of the action, and the invariants are the
+  vectors fixed by every element, equivalently with full stabilizer.
 * `Representation.stabilizer_prod`, `Representation.stabilizer_pi`, and
   `Representation.stabilizer_pi_ofMulAction_quotient_basepoint`
 * `Representation.stabilizer_directSum`, `Representation.stabilizer_directSum_eq_iInf_support`:
@@ -102,7 +112,9 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
 * `Representation.le_stabilizer_ofMulAction`
 * `Representation.le_stabilizer_dual`
 * `Representation.orbitMap_smul`, `Representation.orbitMap_injective`,
-  `Representation.range_orbitMap`, `Representation.finsum_mem_range_eq_finsum_out` and
+  `Representation.range_orbitMap`, `Representation.range_orbitMap_eq_of_mem_range`,
+  `Representation.range_orbitMap_eq_singleton_of_forall`,
+  `Representation.finsum_mem_range_eq_finsum_out` and
   `Representation.natCard_range_eq_index_stabilizer`: the orbit is in bijection with the cosets of
   the stabilizer.
 * `Representation.biInf_stabilizer_span`: pointwise stabilizer of `Submodule.span R s`.
@@ -203,6 +215,13 @@ theorem Equiv.stabilizer_apply (e : Equiv ρ σ) (v : V) : σ.stabilizer (e v) =
 /-- A vector fixed by every element of `G` has stabilizer `⊤`. -/
 theorem stabilizer_eq_top_of_forall {v : V} (hv : ∀ g, ρ g v = v) : ρ.stabilizer v = ⊤ :=
   eq_top_iff.2 fun g _ ↦ mem_stabilizer.2 (hv g)
+
+/-- The stabilizer of a vector under `Representation.ofDistribMulAction A G V` is its stabilizer
+for the action of `G` on `V`. -/
+@[simp]
+theorem stabilizer_ofDistribMulAction [DistribMulAction G V] [SMulCommClass G A V] (v : V) :
+    (ofDistribMulAction A G V).stabilizer v = MulAction.stabilizer G v :=
+  rfl
 
 /-- Adding a vector fixed by every element of `G` does not change the stabilizer. -/
 theorem stabilizer_add_of_forall [IsRightCancelAdd V] {ν : V} (hν : ∀ g, ρ g ν = ν) (v : V) :
@@ -386,6 +405,34 @@ theorem stabilizer_eq_top_iff_mem_invariants {v : V} :
   rw [eq_top_iff, mem_invariants]
   exact ⟨fun h g ↦ mem_stabilizer.1 (h (Subgroup.mem_top g)), fun h g _ ↦ mem_stabilizer.2 (h g)⟩
 
+/-- An injective `G`-map whose image contains the `K`-invariants restricts to a bijection between
+the `K`-invariants. -/
+theorem IntertwiningMap.bijOn_invariants {W : Type*} [AddCommGroup W] [Module A W]
+    {τ : Representation A G W} {Φ : IntertwiningMap ρ τ}
+    (hΦ : Function.Injective Φ) {K : Subgroup G}
+    (h : ∀ w ∈ invariants (τ.comp K.subtype), ∃ v, Φ v = w) :
+    Set.BijOn Φ (invariants (ρ.comp K.subtype)) (invariants (τ.comp K.subtype)) := by
+  have hK (v : V) : Φ v ∈ invariants (τ.comp K.subtype) ↔ v ∈ invariants (ρ.comp K.subtype) := by
+    rw [mem_invariants_comp_subtype_iff, mem_invariants_comp_subtype_iff,
+      Φ.stabilizer_apply_of_injective hΦ]
+  refine ⟨fun v hv ↦ (hK v).2 hv, hΦ.injOn, fun w hw ↦ ?_⟩
+  obtain ⟨v, rfl⟩ := h w hw
+  exact ⟨v, (hK v).1 hw, rfl⟩
+
+/-- A vector is invariant under `Representation.ofDistribMulAction A G V` exactly when every
+element of `G` fixes it. -/
+theorem mem_invariants_ofDistribMulAction_iff [DistribMulAction G V] [SMulCommClass G A V]
+    {v : V} : v ∈ (ofDistribMulAction A G V).invariants ↔ ∀ g : G, g • v = v :=
+  Iff.rfl
+
+/-- A vector is invariant under `Representation.ofDistribMulAction A G V` exactly when its
+stabilizer for the action of `G` on `V` is all of `G`. -/
+theorem stabilizer_eq_top_iff_mem_invariants_ofDistribMulAction [DistribMulAction G V]
+    [SMulCommClass G A V] {v : V} :
+    MulAction.stabilizer G v = ⊤ ↔ v ∈ (ofDistribMulAction A G V).invariants := by
+  rw [← stabilizer_ofDistribMulAction (A := A)]
+  exact stabilizer_eq_top_iff_mem_invariants
+
 /-- The invariants of the restriction to a subgroup shrink as the subgroup grows. -/
 theorem invariants_comp_subtype_antitone :
     Antitone fun H : Subgroup G ↦ invariants (ρ.comp H.subtype) := fun _ _ hHK _ hv ↦
@@ -517,6 +564,36 @@ instance subsingleton_quotient_stabilizer [ρ.IsTrivial] : Subsingleton (G ⧸ �
 /-- The range of the orbit map is the orbit `{ρ g v | g ∈ G}` of `v`. -/
 theorem range_orbitMap : Set.range (ρ.orbitMap v) = Set.range fun g : G ↦ ρ g v :=
   (QuotientGroup.mk_surjective.range_comp (ρ.orbitMap v)).symm
+
+variable {ρ v} in
+/-- The orbit of a vector `v` fixed by every element of `G` is the point `v`. -/
+theorem range_orbitMap_eq_singleton_of_forall (hv : ∀ g, ρ g v = v) :
+    Set.range (ρ.orbitMap v) = {v} :=
+  Set.eq_singleton_iff_unique_mem.2 ⟨⟨(1 : G), orbitMap_eq_self_of_forall hv _⟩,
+    fun _ ⟨x, hx⟩ ↦ hx ▸ orbitMap_eq_self_of_forall hv x⟩
+
+/-- In a trivial representation the orbit of `v` is the point `v`. -/
+@[simp]
+theorem range_orbitMap_eq_singleton [ρ.IsTrivial] : Set.range (ρ.orbitMap v) = {v} :=
+  range_orbitMap_eq_singleton_of_forall fun g ↦ isTrivial_apply ρ g v
+
+/-- The orbit of `v` is invariant: `ρ g w` lies on it exactly when `w` does. -/
+theorem apply_mem_range_orbitMap_iff (g : G) (w : V) :
+    ρ g w ∈ Set.range (ρ.orbitMap v) ↔ w ∈ Set.range (ρ.orbitMap v) := by
+  refine ⟨fun ⟨x, hx⟩ ↦ ⟨g⁻¹ • x, ?_⟩, fun ⟨x, hx⟩ ↦ ⟨g • x, ?_⟩⟩
+  · simp [orbitMap_smul, hx, ← mul_apply_eq_comp, ← map_mul]
+  · rw [orbitMap_smul, hx]
+
+variable {ρ v} in
+/-- The orbit of a point `w` on the orbit of `v` is the orbit of `v`. -/
+theorem range_orbitMap_eq_of_mem_range {w : V} (hw : w ∈ Set.range (ρ.orbitMap v)) :
+    Set.range (ρ.orbitMap w) = Set.range (ρ.orbitMap v) := by
+  obtain ⟨x, rfl⟩ := hw
+  induction x using QuotientGroup.induction_on with | H g =>
+  rw [orbitMap_mk, range_orbitMap, range_orbitMap]
+  -- `ρ h (ρ g v) = ρ (h g) v`, and `ρ h v = ρ (h g⁻¹) (ρ g v)`.
+  refine Set.ext fun u ↦ ⟨fun ⟨h, hh⟩ ↦ ⟨h * g, ?_⟩, fun ⟨h, hh⟩ ↦ ⟨h * g⁻¹, ?_⟩⟩ <;>
+    rw [← hh] <;> simp [← mul_apply_eq_comp, ← map_mul]
 
 /-- The sum over the orbit of `v` is the sum over the cosets of its stabilizer. -/
 theorem finsum_mem_range_eq_finsum_out :

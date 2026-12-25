@@ -68,6 +68,8 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
 ## Main results
 
 * `TauCeti.WeilData.im_embedding_j`: `Im Φ_w(j) = |j|_w`, so it is positive.
+* `TauCeti.WeilData.upsilon_ofInfiniteIdele_mul_ofFiniteIdele`: `υ` at an idele with infinite
+  part `a` and finite part `b` is the product of the phases of `a` and `υ_f(b)`.
 * `TauCeti.WeilData.traceOne_add_star`: `c₀ + conj c₀ = 1`.
 * `TauCeti.WeilData.toFractionalIdeal_scaleIdele`: `j α (conj α)` generates `𝔇⁻¹`.
 * `TauCeti.WeilData.toFractionalIdeal_mul_star_eq_dual` and
@@ -91,6 +93,8 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
 * `TauCeti.WeilData.semichar_sq_of_forall_mem`, `TauCeti.WeilData.semichar_add_of_forall_mem`: on
   `Ôⁿ` the semicharacter takes the values `±1` and satisfies
   `semi(a + b) = semi(a) semi(b) ψ₀(½ b* a)`.
+* `TauCeti.WeilData.semichar_sumElim_comp_symm`: the semicharacter is multiplicative along a
+  splitting `n₁ ⊕ n₂ ≃ n` of the coordinates.
 * `TauCeti.WeilData.finitePart_adelicChar_apply`,
   `TauCeti.WeilData.integralUnits_le_ker_finitePart_adelicChar`,
   `TauCeti.WeilData.norm_finitePart_adelicChar_sq` and
@@ -298,6 +302,12 @@ theorem star_coe_scaleIdele :
   rw [coe_scaleIdele, star_mul, star_mul, star_star, ← algebraMap_star_comm, W.star_j, map_neg]
   ring
 
+/-- `t⁻¹` is purely imaginary too: `conj t⁻¹ = −t⁻¹`. -/
+theorem star_coe_scaleIdele_inv :
+    star (↑W.scaleIdele⁻¹ : FiniteAdeleRing (𝓞 E) E) = -↑W.scaleIdele⁻¹ := by
+  have h : star W.scaleIdele = -W.scaleIdele := Units.ext W.star_coe_scaleIdele
+  rw [← Units.coe_star_inv, h, inv_neg, Units.val_neg]
+
 /-- `ψ₀` is trivial on the elements `z + conj z`: `t = j α (conj α)` is purely imaginary, so
 `t (z + conj z)` is purely imaginary, and `ψ_f` is trivial on purely imaginary finite adeles. -/
 theorem selfDualAddChar_add_star (z : FiniteAdeleRing (𝓞 E) E) :
@@ -339,6 +349,26 @@ theorem isUnit_of_forall_map_selfDualAddChar_eq {σ : ℂ →+* ℂ} {b : Finite
     fun z ↦ by
       rw [← Circle.coe_inj, ← h, Circle.coe_one, map_eq_one_iff σ σ.injective,
         Circle.coe_eq_one]
+
+/-- Scaling the self-dual character forces every component of `b * star b` to be a local unit. -/
+theorem valued_mul_star_eq_one_of_forall_map_selfDualAddChar_eq {σ : ℂ →+* ℂ} {b : 𝔸ᶠ[E]}
+    (h : ∀ z, σ (W.selfDualAddChar z) = W.selfDualAddChar (b * star b * z)) :
+    ∀ w, Valued.v ((b * star b) w) = 1 := by
+  obtain ⟨hc, a, ha⟩ := exists_isUnit_of_forall_mul_mem_integralAdeles_iff
+    (c := b * star b) fun z ↦ by
+      rw [← W.forall_selfDualAddChar_mul_eq_one_iff, ← W.forall_selfDualAddChar_mul_eq_one_iff]
+      simp_rw [mul_assoc (b * star b), ← Circle.coe_eq_one, ← h,
+        map_eq_one_iff σ σ.injective]
+  let v : 𝔸ᶠ[E]ˣ := Units.map (integralAdeles (𝓞 E) E).val.toRingHom a
+  have hv : v ∈ integralUnits (𝓞 E) E := by
+    rw [← range_units_map_val_eq_integralUnits]
+    exact ⟨a, rfl⟩
+  have hvb : (v : 𝔸ᶠ[E]) = b * star b := by
+    unfold v
+    rw [Units.coe_map]
+    exact congrArg Subtype.val ha
+  rw [← hvb]
+  exact mem_integralUnits_iff.mp hv
 
 /-- **`ψ₀` separates the finite adeles.** A nonzero finite adele `x` has a multiple `c x` with
 `ψ₀(c x) ≠ 1`, since `Ô` is self-dual for `ψ₀`. -/
@@ -395,6 +425,11 @@ theorem realScale_sq (w : InfinitePlace E) : W.realScale w ^ 2 = (2 * π * w W.j
   rw [realScale_eq, ← Real.rpow_natCast, ← Real.rpow_mul h.le]
   norm_num [Real.rpow_neg_one]
 
+/-- The inverse real scale is `√(2π |j|_w)`. -/
+theorem inv_realScale (w : InfinitePlace E) : (W.realScale w)⁻¹ = √(2 * π * w W.j) := by
+  rw [realScale_eq, Real.rpow_neg (by positivity), inv_inv, Real.sqrt_eq_rpow]
+  norm_num
+
 /-- `|j|_w κ_w² = (2π)⁻¹`: the real scales normalise the infinite datum. -/
 theorem apply_j_mul_realScale_sq (w : InfinitePlace E) :
     w W.j * W.realScale w ^ 2 = (2 * π)⁻¹ := by
@@ -440,6 +475,12 @@ theorem finitePart_adelicChar_apply (x : 𝔸ᶠ[E]ˣ) :
 theorem integralUnits_le_ker_finitePart_adelicChar :
     integralUnits (𝓞 E) E ≤ W.adelicChar.finitePart.toMonoidHom.ker :=
   W.isSplitting.integralUnits_le_ker_finitePart_mul_normPow _
+
+/-- `χ_𝔸(x) = 1` for a unit `x` of `Ô`, as a finite idele with infinite part `1`. -/
+theorem finitePart_adelicChar_eq_one_of_mem_integralUnits {x : 𝔸ᶠ[E]ˣ}
+    (hx : x ∈ integralUnits (𝓞 E) E) :
+    W.adelicChar.finitePart x = 1 :=
+  MonoidHom.mem_ker.1 (W.integralUnits_le_ker_finitePart_adelicChar hx)
 
 /-- `|χ_𝔸(x)|² = [x]` on finite ideles. -/
 theorem norm_finitePart_adelicChar_sq (x : 𝔸ᶠ[E]ˣ) :
@@ -564,6 +605,14 @@ theorem semichar_eq_finiteAdeleAddChar (z : n → 𝔸ᶠ[E]) :
 theorem semichar_zero : W.semichar (0 : n → FiniteAdeleRing (𝓞 E) E) = 1 := by
   simp [semichar]
 
+/-- The semicharacter of a join is the product of the semicharacters. -/
+theorem semichar_sumElim_comp_symm {n₁ n₂ : Type*} [Fintype n₁] [Fintype n₂]
+    {e : n₁ ⊕ n₂ ≃ n} (z₁ : n₁ → 𝔸ᶠ[E]) (z₂ : n₂ → 𝔸ᶠ[E]) :
+    W.semichar (Sum.elim z₁ z₂ ∘ e.symm) = W.semichar z₁ * W.semichar z₂ := by
+  simp only [semichar_apply, ← AddChar.map_add_eq_mul, ← mul_add, Function.comp_apply]
+  rw [Equiv.sum_comp e.symm fun i ↦ star (Sum.elim z₁ z₂ i) * Sum.elim z₁ z₂ i]
+  simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
+
 /-- The semicharacter is continuous. -/
 @[fun_prop, continuity]
 theorem continuous_semichar : Continuous (W.semichar (n := n)) :=
@@ -633,6 +682,20 @@ theorem forall_selfDualAddChar_star_dotProduct_eq_one_iff (y : n → FiniteAdele
       by_cases hk : k = i <;> simp [hk, hu]
   simpa only [dotProduct_single, Pi.star_apply] using h _ hz
 
+/-- **`υ` on the infinite and the finite part.** At the idele with infinite part `a` and finite
+part `b`, `υ` is the product over the infinite places `w` of the phases `Φ_w(a_w) / |a_w|` times
+the finite restriction `υ_f(b)`. -/
+theorem upsilon_ofInfiniteIdele_mul_ofFiniteIdele (a : (InfiniteAdeleRing E)ˣ)
+    (b : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    (W.υ (IdeleGroup.ofInfiniteIdele (𝓞 E) E a * IdeleGroup.ofFiniteIdele (𝓞 E) E b) : ℂ) =
+      (∏ w : InfinitePlace E, Φ.completionEmbedding w
+          (w.ideleInfiniteCoord (IdeleGroup.ofInfiniteIdele (𝓞 E) E a)) /
+        ‖(w.ideleInfiniteCoord (IdeleGroup.ofInfiniteIdele (𝓞 E) E a) : w.Completion)‖) *
+        W.υ.finitePart b := by
+  rw [map_mul, Units.val_mul, W.isSplitting.apply_of_mem_integralUnits _
+    (by rw [IdeleGroup.toFiniteIdele_ofInfiniteIdele]; exact one_mem _),
+    CMType.coe_idelePhase_apply, GlobalNumberFields.HeckeCharacter.finitePart_apply]
+
 end WeilData
 
 end TauCeti
@@ -666,6 +729,15 @@ theorem frobeniusValue_def (ν : normOneIdeles (maximalRealSubfield E) E →ₜ*
           (Real.sqrt (Nat.card (𝓞 E ⧸ w.asIdeal))) ^ m :=
   (rfl)
 
+/-- The Frobenius value of the trivial character in rank `n` is `υ_w(ϖ)^{-n} q^{n/2}`. -/
+theorem frobeniusValue_one (n : ℕ) (w : HeightOneSpectrum (𝓞 E))
+    (ϖ : {u : (w.adicCompletion E)ˣ //
+      (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰).IsUniformizer (u : w.adicCompletion E)}) :
+    D.frobeniusValue 1 n w ϖ =
+      ((D.υ.finiteComponent w ϖ.val : ℂˣ) : ℂ)⁻¹ ^ n *
+        (Real.sqrt (Nat.card (𝓞 E ⧸ w.asIdeal)) : ℂ) ^ n := by
+  rw [D.frobeniusValue_def, _root_.one_apply, Circle.coe_one, one_mul]
+
 /-- A Frobenius value is nonzero: each of its three factors is. -/
 theorem frobeniusValue_ne_zero (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle) (m : ℕ)
     (w : HeightOneSpectrum (𝓞 E)) (ϖ : {u : (w.adicCompletion E)ˣ //
@@ -673,7 +745,6 @@ theorem frobeniusValue_ne_zero (ν : normOneIdeles (maximalRealSubfield E) E →
     D.frobeniusValue ν m w ϖ ≠ 0 := by
   rw [frobeniusValue_def]
   exact mul_ne_zero (mul_ne_zero (Circle.coe_ne_zero _)
-    (pow_ne_zero _ (inv_ne_zero (Units.ne_zero _)))) (pow_ne_zero _ (Complex.ofReal_ne_zero.mpr
-      (Real.sqrt_ne_zero'.mpr (Nat.cast_pos.mpr (Nat.pos_of_ne_zero w.natCard_quotient_ne_zero)))))
+    (pow_ne_zero _ (inv_ne_zero (Units.ne_zero _)))) (pow_ne_zero _ w.sqrt_natCard_quotient_ne_zero)
 
 end TauCeti.WeilData

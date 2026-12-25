@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Algebra.Equiv
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.Topology.Algebra.RestrictedProduct.Away.Decomposition
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+import TauCeti.Topology.Algebra.RestrictedProduct.Away.Glue
+import TauCeti.Topology.Algebra.Group.Units
 
 /-!
 # The finite adele ring split along a finite set of places
@@ -30,14 +33,49 @@ coordinate, and whose inverse is continuous because the local integers are open.
 * `IsDedekindDomain.FiniteAdeleRing.Away R K S`: the finite adele ring away from `S`.
 * `IsDedekindDomain.FiniteAdeleRing.restrictAway K S`: the continuous `K`-algebra map
   `𝔸_{K,f} → 𝔸_{K,f}^S` forgetting the coordinates at `S`.
+* `IsDedekindDomain.FiniteAdeleRing.glueAway a b`: for any set `S`, the finite adele with the
+  coordinates of `a` at the places of `S` and those of `b : 𝔸_{K,f}^S` at the other places. For
+  fixed `a` it is a continuous section of `restrictAway K S`.
 * `IsDedekindDomain.FiniteAdeleRing.Away.integers`: the open subring integral at every place
   outside `S`.
+* `IsDedekindDomain.FiniteAdeleRing.Away.integersSubalgebra`: the same subring, as a subalgebra
+  over the `S'`-integers for `S' ⊆ S`.
 * `IsDedekindDomain.FiniteAdeleRing.awayEquiv R K hS`: the isomorphism of topological
   `K`-algebras `𝔸_{K,f} ≃ (∏_{v ∈ S} K_v) × 𝔸_{K,f}^S` for a finite set `S`.
 * `IsDedekindDomain.FiniteAdeleRing.extendByZero hS`: extension by zero `𝔸_{K,f}^S → 𝔸_{K,f}`,
   the additive section `y ↦ (awayEquiv R K hS).symm (0, y)` of `restrictAway K S`.
+* `IsDedekindDomain.FiniteAdeleRing.piIntegers K S`: the integers `∏_{v ∈ S} 𝒪_v` of
+  `∏_{v ∈ S} K_v`.
+* `IsDedekindDomain.FiniteAdeleRing.restrictAt K S`: the restriction `𝔸_{K,f} → ∏_{v ∈ S} K_v`,
+  for any set `S`, and `IsDedekindDomain.FiniteAdeleRing.extendByZeroAt hS` its additive section
+  `y ↦ (awayEquiv R K hS).symm (y, 0)` for finite `S`.
+* `IsDedekindDomain.FiniteAdeleRing.extendByOneUnits hS`: the finite idele with given components
+  at the places of a finite set `S` and `1` elsewhere.
+* `IsDedekindDomain.FiniteAdeleRing.extendByOneIntegralUnits K S`: extension of local integral
+  units by one to an integral adelic unit, for an arbitrary set `S`.
+
+## Main results
+
+* `IsDedekindDomain.FiniteAdeleRing.Away.isOpen_integers`,
+  `IsDedekindDomain.FiniteAdeleRing.Away.isCompact_integers`: the integers of `𝔸_{K,f}^S` are open,
+  and compact when the local integers are.
+* `IsDedekindDomain.FiniteAdeleRing.extendByOneUnits_mem_integralUnits`: if the components of `t`
+  are units of the local integers, `extendByOneUnits hS t` is an everywhere-integral finite idele.
+* `IsDedekindDomain.FiniteAdeleRing.extendByOneIntegralUnits_injective` and
+  `continuous_extendByOneIntegralUnits`: extension of integral units is injective and continuous.
+  For finite `S`, `unitsMap_extendByOneIntegralUnits_eq_extendByOneUnits` identifies its image
+  in the finite ideles with the extension by `extendByOneUnits`.
 
 ## References
+
+`piIntegers`, `restrictAt` and `extendByZeroAt` play the roles of `New.evalPlaces` and
+`New.adeleOfLocal` behind `New.Exchange.SplitTameChar.readsAt` in
+`src/Lib/ClassField/HeckeCharacter/SplitTameCharacters.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean); here they come from the decomposition
+`awayEquiv`. The coordinate lemmas for `extendByOneUnits` are adapted from the factorisation
+`u = x · ext(u_S) · conj ext((conj u)_S)` in `New.Exchange.lineFinFactor_mul_finPart`, in
+`src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of the same repository and commit.
 
 * A. Borel, *Some finiteness properties of adele groups over number fields*, Publ. Math. IHÉS 16
   (1963), §1.2, p. 7.
@@ -136,6 +174,26 @@ theorem isOpen_integers :
     IsOpen (↑(integers : Subring (Away R K S)) : Set (Away R K S)) :=
   RestrictedProduct.isOpen_forall_mem (fun _ ↦ Valued.isOpen_valuationSubring _)
 
+instance instT2Space : T2Space (Away R K S) := inferInstanceAs <| T2Space <|
+  Πʳ v : {v : HeightOneSpectrum R // v ∉ S},
+    [v.val.adicCompletion K, v.val.adicCompletionIntegers K]
+
+/-- The integers in the away ring are compact when every local integer ring is compact, for
+instance for the ring of integers of a number field. -/
+theorem isCompact_integers
+    [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)] :
+    IsCompact (↑(integers : Subring (Away R K S)) : Set (Away R K S)) := by
+  have hrange : (↑(integers : Subring (Away R K S)) : Set (Away R K S)) =
+      Set.range (RestrictedProduct.structureMap
+        (fun v : {v : HeightOneSpectrum R // v ∉ S} ↦ v.val.adicCompletion K)
+        (fun v ↦ (v.val.adicCompletionIntegers K : Set (v.val.adicCompletion K)))
+        Filter.cofinite) := by
+    ext x
+    rw [RestrictedProduct.range_structureMap, SetLike.mem_coe, Away.mem_integers]
+    exact ⟨fun h v ↦ h ⟨v.val, v.property⟩, fun h v ↦ h ⟨v.val, v.property⟩⟩
+  rw [hrange]
+  exact isCompact_range RestrictedProduct.isEmbedding_structureMap.continuous
+
 end Away
 
 /-- Forgetting the coordinates at `S`, as a ring homomorphism. It is upgraded to the continuous
@@ -161,6 +219,33 @@ theorem Away.algebraMap_apply (x : K) (v : {v : HeightOneSpectrum R // v ∉ S})
     algebraMap K (Away R K S) x v = (x : v.val.adicCompletion K) :=
   (rfl)
 
+variable {R K S} in
+/-- For `S' ⊆ S`, the integers of the finite adele ring away from `S` as a subalgebra over the
+`S'`-integers: an `S'`-integer is integral at every place outside `S`. This is the away analogue of
+`IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegersSubalgebra`. -/
+def Away.integersSubalgebra {S' : Set (HeightOneSpectrum R)} (h : S' ⊆ S) :
+    Subalgebra (S'.integer K) (Away R K S) where
+  toSubsemiring := Away.integers.toSubsemiring
+  algebraMap_mem' x := Away.mem_integers.2 fun v ↦ by
+    rw [IsScalarTower.algebraMap_apply (S'.integer K) K (Away R K S), Away.algebraMap_apply]
+    exact (algebraMap_mem_adicCompletionIntegers_iff _ _).2
+      (x.property v.val fun hv ↦ v.property (h hv))
+
+variable {R K S} in
+/-- Membership in `Away.integersSubalgebra` is membership in the integers of the away ring. -/
+@[simp]
+theorem Away.mem_integersSubalgebra {S' : Set (HeightOneSpectrum R)} (h : S' ⊆ S)
+    {x : Away R K S} : x ∈ Away.integersSubalgebra h ↔ x ∈ Away.integers :=
+  Iff.rfl
+
+variable {R K S} in
+/-- The underlying set of `Away.integersSubalgebra` is that of the integers of the away ring. -/
+@[simp]
+theorem Away.coe_integersSubalgebra {S' : Set (HeightOneSpectrum R)} (h : S' ⊆ S) :
+    (Away.integersSubalgebra (K := K) h : Set (Away R K S)) =
+      ↑(Away.integers : Subring (Away R K S)) :=
+  (rfl)
+
 variable {R} in
 /-- Forgetting the coordinates at `S`: the continuous `K`-algebra map `𝔸_{K,f} → 𝔸_{K,f}^S`. -/
 def restrictAway : FiniteAdeleRing R K →A[K] Away R K S where
@@ -184,6 +269,48 @@ theorem restrictAway_mem_integers_iff {x : FiniteAdeleRing R K} :
     restrictAway K S x ∈ Away.integers ↔ x ∈ sIntegralAdeles R K S := by
   simp only [Away.mem_integers, restrictAway_apply, mem_sIntegralAdeles, Subtype.forall,
     Set.mem_compl_iff]
+
+/-! ### Replacing the coordinates away from a set of places -/
+
+section Glue
+
+variable {R K S}
+
+/-- The finite adele with the coordinates of `a` at the places of `S` and the coordinates of `b` at
+the other places. No finiteness of `S` is needed. -/
+def glueAway (a : FiniteAdeleRing R K) (b : Away R K S) : FiniteAdeleRing R K :=
+  TauCeti.glueAway S a b
+
+/-- At the places of `S`, the coordinates of `glueAway a b` are those of `a`. -/
+@[simp]
+theorem glueAway_apply_of_mem (a : FiniteAdeleRing R K) (b : Away R K S)
+    {v : HeightOneSpectrum R} (hv : v ∈ S) : glueAway a b v = a v :=
+  TauCeti.glueAway_apply_of_mem _ _ hv
+
+/-- At the places outside `S`, the coordinates of `glueAway a b` are those of `b`. -/
+@[simp]
+theorem glueAway_apply_of_notMem (a : FiniteAdeleRing R K) (b : Away R K S)
+    {v : HeightOneSpectrum R} (hv : v ∉ S) : glueAway a b v = b ⟨v, hv⟩ :=
+  TauCeti.glueAway_apply_of_notMem _ _ hv
+
+/-- The finite adele `glueAway a b` depends continuously on `b`. -/
+@[fun_prop]
+theorem continuous_glueAway (a : FiniteAdeleRing R K) : Continuous (glueAway (S := S) a) :=
+  TauCeti.continuous_glueAway a
+
+/-- Gluing is a section of the restriction to the places outside `S`. -/
+@[simp]
+theorem restrictAway_glueAway (a : FiniteAdeleRing R K) (b : Away R K S) :
+    restrictAway K S (glueAway a b) = b :=
+  Away.ext fun v ↦ by rw [restrictAway_apply, glueAway_apply_of_notMem _ _ v.property]
+
+/-- Gluing a finite adele to its own restriction gives it back. -/
+@[simp]
+theorem glueAway_restrictAway (a : FiniteAdeleRing R K) :
+    glueAway a (restrictAway K S a) = a :=
+  FiniteAdeleRing.ext K fun v ↦ by by_cases hv : v ∈ S <;> simp [hv]
+
+end Glue
 
 /-! ### The splitting along a finite set of places -/
 
@@ -310,5 +437,231 @@ theorem restrictAway_extendByZero (y : Away R K S) : restrictAway K S (extendByZ
   rw [extendByZero_apply, ← awayEquiv_apply_snd R K hS, ContinuousAlgEquiv.apply_symm_apply]
 
 end extendByZero
+
+section restrictAt
+
+variable {R} (S)
+
+/-- The integers `∏_{v ∈ S} 𝒪_v` of the product of the completions at a set `S` of places. -/
+def piIntegers : Subring (∀ v : S, v.val.adicCompletion K) where
+  carrier := {y | ∀ v, y v ∈ v.val.adicCompletionIntegers K}
+  mul_mem' hy hz v := mul_mem (hy v) (hz v)
+  one_mem' _ := one_mem _
+  add_mem' hy hz v := add_mem (hy v) (hz v)
+  zero_mem' _ := zero_mem _
+  neg_mem' hy v := neg_mem (hy v)
+
+variable {K S} in
+/-- An element of `∏_{v ∈ S} K_v` lies in `∏_{v ∈ S} 𝒪_v` exactly when every component is
+integral. -/
+@[simp]
+theorem mem_piIntegers {y : ∀ v : S, v.val.adicCompletion K} :
+    y ∈ piIntegers K S ↔ ∀ v, y v ∈ v.val.adicCompletionIntegers K :=
+  Iff.rfl
+
+/-- `∏_{v ∈ S} 𝒪_v` is the product of the sets `𝒪_v`. -/
+theorem coe_piIntegers_eq_pi : (piIntegers K S : Set (∀ v : S, v.val.adicCompletion K)) =
+    Set.univ.pi fun v : S ↦ (v.val.adicCompletionIntegers K : Set (v.val.adicCompletion K)) := by
+  ext x
+  simp
+
+/-- The restriction `𝔸_f → ∏_{v ∈ S} K_v` to the components at a set `S` of places. -/
+def restrictAt : FiniteAdeleRing R K →+* ∀ v : S, v.val.adicCompletion K :=
+  RingHom.pi fun v ↦ RestrictedProduct.evalRingHom _ v.val
+
+variable {K S} in
+/-- The component of the restriction to `S` at `v ∈ S` is the component at `v`. -/
+@[simp]
+theorem restrictAt_apply (x : FiniteAdeleRing R K) (v : S) : restrictAt K S x v = x v :=
+  (rfl)
+
+/-- The restriction to a set of places is continuous. -/
+@[fun_prop]
+theorem continuous_restrictAt : Continuous (restrictAt K S) :=
+  continuous_pi fun v ↦ RestrictedProduct.continuous_eval v.val
+
+variable {K S}
+
+/-- The first component of the decomposition `awayEquiv` along a finite set `S` is the
+restriction to `S`. -/
+theorem awayEquiv_apply_fst_eq_restrictAt (x : FiniteAdeleRing R K) :
+    (awayEquiv R K hS x).1 = restrictAt K S x :=
+  funext fun v ↦ awayEquiv_apply_fst R K hS x v
+
+/-- Restricting `(awayEquiv R K hS).symm y` to the finite set `S` recovers the first component
+of `y`. -/
+@[simp]
+theorem restrictAt_awayEquiv_symm
+    (y : (∀ v : S, v.val.adicCompletion K) × Away R K S) :
+    restrictAt K S ((awayEquiv R K hS).symm y) = y.1 := by
+  rw [← awayEquiv_apply_fst_eq_restrictAt hS, ContinuousAlgEquiv.apply_symm_apply]
+
+/-- Extension by zero `∏_{v ∈ S} K_v → 𝔸_f` from a finite set `S`,
+`y ↦ (awayEquiv R K hS).symm (y, 0)`, as a non-unital ring homomorphism. -/
+def extendByZeroAt : (∀ v : S, v.val.adicCompletion K) →ₙ+* FiniteAdeleRing R K where
+  toFun y := (awayEquiv R K hS).symm (y, 0)
+  map_mul' y z := by rw [← map_mul, Prod.mk_mul_mk, zero_mul]
+  map_zero' := by rw [Prod.mk_zero_zero, map_zero]
+  map_add' y z := by rw [← map_add, Prod.mk_add_mk, add_zero]
+
+/-- The defining formula `extendByZeroAt hS y = (awayEquiv R K hS).symm (y, 0)`. -/
+@[simp]
+theorem extendByZeroAt_apply (y : ∀ v : S, v.val.adicCompletion K) :
+    extendByZeroAt hS y = (awayEquiv R K hS).symm (y, 0) :=
+  (rfl)
+
+/-- At a place `v ∈ S`, the extension by zero of `y` has the component of `y`. -/
+theorem extendByZeroAt_apply_of_mem (y : ∀ v : S, v.val.adicCompletion K)
+    {v : HeightOneSpectrum R} (hv : v ∈ S) :
+    extendByZeroAt hS y v = y ⟨v, hv⟩ :=
+  awayEquiv_symm_apply_of_mem R K hS _ v hv
+
+/-- At a place `v ∉ S`, the extension by zero of `y` has component `0`. -/
+theorem extendByZeroAt_apply_of_notMem (y : ∀ v : S, v.val.adicCompletion K)
+    {v : HeightOneSpectrum R} (hv : v ∉ S) :
+    extendByZeroAt hS y v = 0 :=
+  awayEquiv_symm_apply_of_notMem R K hS _ v hv
+
+/-- Extension by zero from `S` is continuous. -/
+@[fun_prop]
+theorem continuous_extendByZeroAt : Continuous (extendByZeroAt (K := K) hS) := by
+  simp_rw [funext (extendByZeroAt_apply hS)]
+  fun_prop
+
+/-- Extension by zero from `S` is a section of `restrictAt`. -/
+theorem restrictAt_extendByZeroAt (y : ∀ v : S, v.val.adicCompletion K) :
+    restrictAt K S (extendByZeroAt hS y) = y :=
+  restrictAt_awayEquiv_symm hS (y, 0)
+
+/-- The finite idele with components `t` at the places of a finite set `S` and `1` elsewhere. -/
+def extendByOneUnits : (∀ v : S, v.val.adicCompletion K)ˣ →* (FiniteAdeleRing R K)ˣ :=
+  Units.map ((awayEquiv R K hS).symm.toAlgEquiv.toRingHom.toMonoidHom.comp (MonoidHom.inl _ _))
+
+/-- The finite idele `extendByOneUnits hS t` is the finite adele with components `(t, 1)` in the
+decomposition `awayEquiv`. -/
+theorem coe_extendByOneUnits (t : (∀ v : S, v.val.adicCompletion K)ˣ) :
+    (extendByOneUnits hS t : FiniteAdeleRing R K) =
+      (awayEquiv R K hS).symm ((t : ∀ v : S, v.val.adicCompletion K), 1) :=
+  (rfl)
+
+/-- The finite idele `extendByOneUnits hS t` has component `t v` at a place `v ∈ S`. -/
+@[simp]
+theorem extendByOneUnits_apply_of_mem (t : (∀ v : S, v.val.adicCompletion K)ˣ)
+    {v : HeightOneSpectrum R} (hv : v ∈ S) :
+    (extendByOneUnits hS t : FiniteAdeleRing R K) v =
+      (t : ∀ v : S, v.val.adicCompletion K) ⟨v, hv⟩ := by
+  rw [coe_extendByOneUnits, awayEquiv_symm_apply_of_mem R K hS _ v hv]
+
+/-- The finite idele `extendByOneUnits hS t` has component `1` at a place `v ∉ S`. -/
+@[simp]
+theorem extendByOneUnits_apply_of_notMem (t : (∀ v : S, v.val.adicCompletion K)ˣ)
+    {v : HeightOneSpectrum R} (hv : v ∉ S) :
+    (extendByOneUnits hS t : FiniteAdeleRing R K) v = 1 := by
+  rw [coe_extendByOneUnits, awayEquiv_symm_apply_of_notMem R K hS _ v hv, Away.one_apply]
+
+/-- Restricting `extendByOneUnits hS t` to `S` recovers `t`. -/
+@[simp]
+theorem restrictAt_extendByOneUnits (t : (∀ v : S, v.val.adicCompletion K)ˣ) :
+    restrictAt K S (extendByOneUnits hS t : FiniteAdeleRing R K) = t :=
+  funext fun v ↦ by rw [restrictAt_apply, extendByOneUnits_apply_of_mem hS t v.property]
+
+/-- The coordinate of `extendByOneUnits hS t` at a place `v ∉ S` is `1`. -/
+@[simp]
+theorem unitsProj_extendByOneUnits_of_notMem (t : (∀ v : S, v.val.adicCompletion K)ˣ)
+    {v : HeightOneSpectrum R} (hv : v ∉ S) : unitsProj K v (extendByOneUnits hS t) = 1 :=
+  Units.ext (by rw [coe_unitsProj_apply, extendByOneUnits_apply_of_notMem hS t hv, Units.val_one])
+
+/-- The coordinate of `extendByOneUnits hS t` at a place `v ∈ S` is the component of `t` at
+`v`. -/
+@[simp]
+theorem unitsProj_extendByOneUnits_of_mem (t : (∀ v : S, v.val.adicCompletion K)ˣ)
+    {v : HeightOneSpectrum R} (hv : v ∈ S) :
+    unitsProj K v (extendByOneUnits hS t) =
+      Units.map (Pi.evalMonoidHom (fun w : S ↦ w.val.adicCompletion K) ⟨v, hv⟩) t :=
+  Units.ext (by
+    rw [coe_unitsProj_apply, extendByOneUnits_apply_of_mem hS t hv, Units.coe_map,
+      Pi.evalMonoidHom_apply])
+
+/-- If every component of `t` is a unit of the local integers, the finite idele
+`extendByOneUnits hS t` is everywhere integral. -/
+theorem extendByOneUnits_mem_integralUnits {t : (∀ v : S, v.val.adicCompletion K)ˣ}
+    (ht : ∀ v : S, Valued.v ((t : ∀ v : S, v.val.adicCompletion K) v) = 1) :
+    extendByOneUnits hS t ∈ integralUnits R K := by
+  refine mem_integralUnits_iff.2 fun v ↦ ?_
+  by_cases hv : v ∈ S
+  · rw [extendByOneUnits_apply_of_mem hS t hv]
+    exact ht ⟨v, hv⟩
+  · rw [extendByOneUnits_apply_of_notMem hS t hv, map_one]
+
+variable (K S) in
+open scoped Classical in
+/-- Extend a tuple of local integral units by one outside an arbitrary set of places. -/
+def extendByOneIntegralUnits :
+    (∀ v : S, (v.val.adicCompletionIntegers K)ˣ) →* (integralAdeles R K)ˣ :=
+  (Units.map (integralAdelesEquivPi K).symm.toMonoidHom).comp <|
+    MulEquiv.piUnits.symm.toMonoidHom.comp <| MonoidHom.pi fun v ↦
+      if h : v ∈ S then
+        Pi.evalMonoidHom (fun w : S ↦ (w.val.adicCompletionIntegers K)ˣ) ⟨v, h⟩
+      else 1
+
+/-- At a place in `S`, extension preserves the given component. -/
+@[simp]
+theorem extendByOneIntegralUnits_apply_of_mem (u : ∀ v : S, (v.val.adicCompletionIntegers K)ˣ)
+    {v : HeightOneSpectrum R} (h : v ∈ S) :
+    ((extendByOneIntegralUnits K S u).val : FiniteAdeleRing R K) v = (u ⟨v, h⟩).val.val := by
+  rw [← coe_integralProj_apply]
+  simp [extendByOneIntegralUnits, Units.coe_map, MulEquiv.val_piUnits_symm_apply, h]
+
+/-- Outside `S`, the extended tuple has value one. -/
+@[simp]
+theorem extendByOneIntegralUnits_apply_of_notMem (u : ∀ v : S, (v.val.adicCompletionIntegers K)ˣ)
+    {v : HeightOneSpectrum R} (h : v ∉ S) :
+    ((extendByOneIntegralUnits K S u).val : FiniteAdeleRing R K) v = 1 := by
+  rw [← coe_integralProj_apply]
+  simp [extendByOneIntegralUnits, Units.coe_map, MulEquiv.val_piUnits_symm_apply, h]
+
+/-- On a finite set the integral extension gives the usual finite idele. -/
+theorem unitsMap_extendByOneIntegralUnits_eq_extendByOneUnits
+    (u : ∀ v : S, (v.val.adicCompletionIntegers K)ˣ) :
+    Units.map ((integralAdeles R K).val : integralAdeles R K →* FiniteAdeleRing R K)
+      (extendByOneIntegralUnits K S u) =
+      extendByOneUnits hS (MulEquiv.piUnits.symm fun v : S ↦
+        Units.map (v.val.adicCompletionIntegers K).subtype (u v)) := by
+  apply Units.ext
+  ext1 v
+  by_cases hv : v ∈ S
+  · rw [extendByOneUnits_apply_of_mem _ _ hv]
+    simp [MulEquiv.val_piUnits_symm_apply, Units.coe_map, hv]
+  · rw [extendByOneUnits_apply_of_notMem _ _ hv]
+    simp [Units.coe_map, hv]
+
+/-- Extension by one distinguishes local integral unit tuples. -/
+theorem extendByOneIntegralUnits_injective : Function.Injective (extendByOneIntegralUnits K S) := by
+  intro u w h
+  funext v
+  apply Units.ext
+  apply Subtype.ext
+  rw [← extendByOneIntegralUnits_apply_of_mem u v.property, h,
+    extendByOneIntegralUnits_apply_of_mem _ v.property]
+
+/-- Extension by one is continuous as a map into the integral adeles. -/
+private theorem continuous_val_extendByOneIntegralUnits :
+    Continuous fun u ↦ (extendByOneIntegralUnits K S u).val := by
+  simp only [extendByOneIntegralUnits, MonoidHom.comp_apply, Units.coe_map,
+    MulEquiv.coe_toMonoidHom]
+  apply continuous_integralAdelesEquivPi_symm.comp'
+  refine continuous_pi fun v ↦ ?_
+  simp only [MulEquiv.val_piUnits_symm_apply, MonoidHom.pi_apply]
+  by_cases hv : v ∈ S <;> simp only [hv]
+  · exact Units.continuous_val.comp (continuous_apply (⟨v, hv⟩ : S))
+  · exact continuous_const
+
+/-- Extension by one is continuous for the topology on integral adelic units. -/
+@[continuity, fun_prop]
+theorem continuous_extendByOneIntegralUnits : Continuous (extendByOneIntegralUnits K S) :=
+  (extendByOneIntegralUnits K S).continuous_iff_continuous_val.mpr
+    continuous_val_extendByOneIntegralUnits
+
+end restrictAt
 
 end IsDedekindDomain.FiniteAdeleRing

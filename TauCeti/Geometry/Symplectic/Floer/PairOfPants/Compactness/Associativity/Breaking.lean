@@ -94,10 +94,10 @@ open Floer
 
 variable {E E' M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace E'] {I : ModelWithCorners ℝ E E'} [TopologicalSpace M]
-  [ChartedSpace E' M] [IsManifold I ⊤ M] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [ChartedSpace E' M] [IsManifold I (⊤ : ℕ∞) M] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {ω : SmoothTwoForm I M} {H : Fin 3 → ℝ → M → ℝ} {Hout G G' : ℝ → M → ℝ} {L : ℝ} {e : M → F}
 
-omit [FiniteDimensional ℝ E] [IsManifold I ⊤ M] in
+omit [FiniteDimensional ℝ E] [IsManifold I (⊤ : ℕ∞) M] in
 /-- **The input end `i` of the associativity family beyond `max T₀ 2`.** Let `L > 2` and `τ ∈ ℝ`.
 Read through `w ↦ c τ i + a τ i w`, whose scale `a τ i` is nonzero, the datum `K_τ` is `H_i(t) dt`
 beyond the height `max T₀ 2` of the end `0`; structures `J` that are `J_i(t)` beyond `T₀` on the
@@ -332,7 +332,7 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_realChart_associativityPe
   simpa only [realChart_add_mul_positiveEndChart_zero,
     positiveEndHamiltonian_of_endSign_eq_one (fun _ ↦ H i) Puncture.endSign_zero] using h'
 
-omit [FiniteDimensional ℝ E] [IsManifold I ⊤ M] in
+omit [FiniteDimensional ℝ E] [IsManifold I (⊤ : ℕ∞) M] in
 /-- **The output end of the associativity family beyond `max T₀ 2`.** Let `L > 2` and `τ ∈ ℝ`.
 Read through the identity `w ↦ 0 + 1 w`, the datum `K_τ` is `Hout(t) dt` beyond the height
 `max T₀ 2` of the end `∞`; structures `J` that are `J_∞(t)` beyond `T₀` on the output end, read

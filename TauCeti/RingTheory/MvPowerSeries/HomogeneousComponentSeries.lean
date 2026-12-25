@@ -28,7 +28,8 @@ degree, having infinitely many nonzero components in general.
 
 * `MvPowerSeries.homogeneousComponentSeries_of_isHomogeneous`: it sends a homogeneous power series
   `f` of degree `n` to `f tⁿ`.
-* `MvPowerSeries.homogeneousComponentSeries_X`: it sends `xᵢ` to `xᵢ t`.
+* `MvPowerSeries.homogeneousComponentSeries_X`, `MvPowerSeries.homogeneousComponentSeries_X_mul_X`:
+  it sends `xᵢ` to `xᵢ t` and `xᵢ xⱼ` to `xᵢ xⱼ t²`.
 * `MvPowerSeries.homogeneousComponentSeries_injective`: it is injective.
 -/
 
@@ -92,6 +93,13 @@ theorem homogeneousComponentSeries_X (i : σ) :
   have hX : (X i : MvPowerSeries σ R).IsHomogeneous 1 :=
     isHomogeneous_iff_eq_homogeneousComponent.mpr (homogeneousComponent_one_X i).symm
   rw [homogeneousComponentSeries_of_isHomogeneous hX, PowerSeries.monomial_eq_C_mul_X_pow, pow_one]
+
+/-- The series of homogeneous components of the product `xᵢ xⱼ` is `xᵢ xⱼ t²`. -/
+theorem homogeneousComponentSeries_X_mul_X (i j : σ) :
+    homogeneousComponentSeries σ R (X i * X j) =
+      PowerSeries.C (X i * X j) * PowerSeries.X ^ 2 := by
+  simp only [map_mul, homogeneousComponentSeries_X]
+  ring
 
 /-- **A power series is determined by its series of homogeneous components.** -/
 theorem homogeneousComponentSeries_injective :

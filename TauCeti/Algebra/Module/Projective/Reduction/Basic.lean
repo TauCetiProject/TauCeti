@@ -9,9 +9,14 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.LinearAlgebra.TensorProduct.Projective
+import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import Mathlib.RingTheory.Artinian.Module
+import Mathlib.RingTheory.TensorProduct.Finite
+import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Algebra.Module.ProjectiveCover.Basic
 import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Jacobson.Semiprimary
 import TauCeti.RingTheory.Semisimple.Multiplicity
 
@@ -25,7 +30,10 @@ is a projective cover, and uniqueness of projective covers identifies the two pr
 
 This is the algebraic lifting step used when integral projective modules are compared through a
 residue-field calculation.  The result applies to noncommutative rings and does not require the
-ideal itself to be the whole Jacobson radical.
+ideal itself to be the whole Jacobson radical. Over a commutative ring, comparing with a free
+module of the same rank shows that a finitely generated projective module whose reduction is free
+is itself free; the same holds for base changes along a quotient map with kernel in the Jacobson
+radical.
 
 When the radical quotient `R ⧸ J` of the ring is finite, as for a finite ring or for the group
 algebra of a finite group over `ℤ_p`, the radical quotient `P ⧸ J • P` of a finitely generated
@@ -40,6 +48,11 @@ module.
 * `Ideal.nonempty_linearEquiv_of_quotient_smul_top`: two projective modules with coatomic
   submodule lattices (e.g. finitely generated ones) and isomorphic quotients by an ideal in the
   Jacobson radical are isomorphic.
+* `Module.free_of_free_tensorProduct_of_ker_le_jacobson`: a finitely generated projective module
+  whose reduction modulo an ideal in the Jacobson radical is free is free.
+* `Module.free_tensorProduct_of_ker_le_jacobson`: the base change of a finitely generated
+  projective module to `C` is free when its base change to a quotient of `C` by an ideal in the
+  Jacobson radical is.
 * `TauCeti.finite_quotient_jacobson_smul_top`: over a ring with finite radical quotient, the
   radical quotient of a finitely generated module is finite.
 * `TauCeti.nonempty_linearEquiv_of_projective_of_natCard_linearMap_eq`: over a ring with finite
@@ -89,6 +102,62 @@ theorem nonempty_linearEquiv_of_quotient_smul_top (hI : I ≤ Ring.jacobson R)
   exact ⟨(hMcover.exists_linearEquiv hNcover).choose⟩
 
 end Ideal
+
+namespace Module
+
+open TensorProduct
+
+/-- **Freeness lifts along a radical quotient.** Let `S` be a quotient of a commutative ring `R` by
+an ideal in the Jacobson radical. A finitely generated projective `R`-module `P` whose reduction
+`S ⊗[R] P` is free over `S` is free over `R`. -/
+theorem free_of_free_tensorProduct_of_ker_le_jacobson {R S P : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [AddCommGroup P] [Module R P] [Module.Finite R P] [Module.Projective R P]
+    (hS : Function.Surjective (algebraMap R S))
+    (hker : RingHom.ker (algebraMap R S) ≤ Ring.jacobson R) [Module.Free S (S ⊗[R] P)] :
+    Module.Free R P := by
+  rcases subsingleton_or_nontrivial S with _ | _
+  · -- Over the zero quotient the kernel is the whole ring, so `R` is the zero ring.
+    have : Subsingleton (R ⧸ RingHom.ker (algebraMap R S)) :=
+      (RingHom.quotientKerEquivOfSurjective hS).toEquiv.subsingleton
+    have := Ideal.subsingleton_of_le_jacobson hker
+    exact Module.Free.of_subsingleton' R P
+  let ι := Module.Free.ChooseBasisIndex S (S ⊗[R] P)
+  have : Finite ι := Module.Finite.finite_basis (Module.Free.chooseBasis S (S ⊗[R] P))
+  -- The hypotheses are about `algebraMap R S`; the quotient API wants the algebra map
+  -- `Algebra.ofId R S`, whose underlying ring hom is `algebraMap R S` (`Algebra.toRingHom_ofId`).
+  let I := RingHom.ker (Algebra.ofId R S : R →+* S)
+  have hI : I ≤ Ring.jacobson R := by simpa only [I, Algebra.toRingHom_ofId] using hker
+  have hS' : Function.Surjective (Algebra.ofId R S) := by
+    rwa [← AlgHom.coe_toRingHom, Algebra.toRingHom_ofId]
+  -- The reduction `M ⧸ I • ⊤` of an `R`-module `M` is `S ⊗[R] M`.
+  let q := (Ideal.quotientKerAlgEquivOfSurjective (f := Algebra.ofId R S) hS').toLinearEquiv
+  let eP : (P ⧸ I • (⊤ : Submodule R P)) ≃ₗ[R] S ⊗[R] P :=
+    (quotTensorEquivQuotSMul P I).symm ≪≫ₗ congr q (.refl R P)
+  let eQ : ((ι →₀ R) ⧸ I • (⊤ : Submodule R (ι →₀ R))) ≃ₗ[R] S ⊗[R] (ι →₀ R) :=
+    (quotTensorEquivQuotSMul (ι →₀ R) I).symm ≪≫ₗ congr q (.refl R (ι →₀ R))
+  -- The reductions of `P` and of `ι →₀ R` are free over `S` on the same index set.
+  let f : S ⊗[R] P ≃ₗ[S] S ⊗[R] (ι →₀ R) :=
+    (Module.Free.chooseBasis S (S ⊗[R] P)).equiv
+      (Algebra.TensorProduct.basis S (Finsupp.basisSingleOne (R := R) (ι := ι))) (.refl ι)
+  obtain ⟨g⟩ := Ideal.nonempty_linearEquiv_of_quotient_smul_top I P (ι →₀ R) hI
+    ⟨eP ≪≫ₗ f.restrictScalars R ≪≫ₗ eQ.symm⟩
+  exact Module.Free.of_equiv g.symm
+
+/-- **Freeness of a base change lifts along a radical quotient.** Let `C → S` be a surjection of
+commutative `B`-algebras whose kernel lies in the Jacobson radical of `C`. If `P` is a finitely
+generated projective `B`-module whose base change `S ⊗[B] P` is free over `S`, then its base change
+`C ⊗[B] P` is free over `C`. -/
+theorem free_tensorProduct_of_ker_le_jacobson {B C S P : Type*} [CommRing B] [CommRing C]
+    [CommRing S] [Algebra B C] [Algebra C S] [Algebra B S] [IsScalarTower B C S] [AddCommGroup P]
+    [Module B P] [Module.Finite B P] [Module.Projective B P]
+    (hS : Function.Surjective (algebraMap C S))
+    (hker : RingHom.ker (algebraMap C S) ≤ Ring.jacobson C) [Module.Free S (S ⊗[B] P)] :
+    Module.Free C (C ⊗[B] P) := by
+  have : Module.Free S (S ⊗[C] (C ⊗[B] P)) :=
+    .of_equiv (AlgebraTensorModule.cancelBaseChange B C S S P).symm
+  exact free_of_free_tensorProduct_of_ker_le_jacobson hS hker
+
+end Module
 
 namespace TauCeti
 
@@ -142,7 +211,7 @@ theorem nonempty_linearEquiv_of_projective_of_natCard_linearMap_eq
   refine Nat.pow_right_injective (Module.End.one_lt_natCard (R := R) (M := S)) ?_
   simp only [← natCard_linearMap_eq_pow_jordanHolderMultiplicity,
     Nat.card_congr
-      (linearMapQuotientSMulTopEquiv _ (IsSemisimpleModule.jacobson_le_annihilator R S)).toEquiv]
+      (linearMapQuotientSMulTopEquiv ℕ _ (IsSemisimpleModule.jacobson_le_annihilator R S)).toEquiv]
   exact h S
 
 end TauCeti

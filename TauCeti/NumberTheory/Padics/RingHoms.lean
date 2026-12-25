@@ -45,8 +45,10 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
   homomorphism, so a `p`-adic integer is a unit exactly when its residue modulo `p ^ n` is
   (`isUnit_map_iff`).
 * `PadicInt.dist_le_pow_iff_toZModPow_eq`: two `p`-adic integers lie within `p ^ (-n)` exactly
-  when they have the same truncation modulo `p ^ n`; `PadicInt.tendsto_of_forall_toZModPow_eq`:
-  a sequence agreeing with `a` modulo `p ^ k` at step `k` converges to `a`.
+  when they have the same truncation modulo `p ^ n`; `PadicInt.dist_val_cast_val_le`: so the
+  representatives of a residue and of its reduction modulo `p ^ n` lie within `p ^ (-n)`;
+  `PadicInt.tendsto_of_forall_toZModPow_eq`: a sequence agreeing with `a` modulo `p ^ k` at step
+  `k` converges to `a`.
 * `PadicInt.continuous_toZModPow`, `PadicInt.continuous_toZMod`: truncation modulo `p ^ n` and
   reduction modulo `p` are continuous, `ZMod (p ^ n)` and `ZMod p` carrying the discrete
   topology.
@@ -103,11 +105,12 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
   `PadicInt.natCard_quotient_span`, `PadicInt.isAddCyclic_quotient_span`: a nonzero `x` generates
   the same ideal as `p ^ v` for `v` its valuation, so `ℤ_[p] ⧸ (x)` is `ZMod (p ^ v)`, a finite
   ring of cardinality `p ^ v` whose additive group is cyclic.
-* `PadicInt.valuation_natCast`, `PadicInt.valuation_eq_zero_of_isUnit`,
-  `PadicInt.one_le_valuation_of_dvd`: the valuation of a natural number is its `p`-adic
-  valuation, units have valuation `0`, and a nonzero multiple of `p` has valuation at least `1`.
+* `PadicInt.valuation_natCast`, `PadicInt.one_le_valuation_of_dvd`: the valuation of a natural
+  number is its `p`-adic valuation, and a nonzero multiple of `p` has valuation at least `1`.
 * `PadicInt.index_range_nsmul`: `n ℤ_p` has index `p ^ v_p(n)` in `ℤ_p` for `n ≠ 0`.
 * `PadicInt.dvd_pow_valuation`: a nonzero `x` divides `p ^ v` for `v` its valuation.
+* `PadicInt.exists_natCast_dvd_natCast_pow`: in any `ℤ_[p]`-algebra, every positive integer
+  divides a power of `p`.
 * `PadicInt.addVal_eq_valuation`: on nonzero elements, the additive valuation of the discrete
   valuation ring `ℤ_[p]` is `PadicInt.valuation`.
 * `PadicInt.quotientSpanToZMod`, `PadicInt.quotientSpanToZModPow`: for `p ∣ q`, respectively
@@ -186,6 +189,13 @@ theorem dist_le_pow_iff_toZModPow_eq (n : ℕ) {x y : ℤ_[p]} :
     dist x y ≤ (p : ℝ) ^ (-(n : ℤ)) ↔ toZModPow n x = toZModPow n y := by
   rw [dist_eq_norm, norm_le_pow_iff_mem_span_pow, ← ker_toZModPow, RingHom.mem_ker, map_sub,
     sub_eq_zero]
+
+/-- The representatives in `ℕ` of a residue `b` modulo `p ^ m` and of its reduction modulo `p ^ n`
+lie in the same residue class modulo `p ^ n`, so within distance `p ^ (-n)` of each other. -/
+theorem dist_val_cast_val_le {m : ℕ} (n : ℕ) (b : ZMod (p ^ m)) :
+    dist (b.val : ℤ_[p]) ((ZMod.cast b : ZMod (p ^ n)).val : ℤ_[p]) ≤ (p : ℝ) ^ (-(n : ℤ)) := by
+  rw [dist_le_pow_iff_toZModPow_eq, map_natCast, map_natCast, ZMod.natCast_zmod_val,
+    ← ZMod.cast_eq_val]
 
 /-- A sequence in `ℤ_[p]` agreeing with `a` modulo `p ^ k` at step `k` converges to `a`. -/
 theorem tendsto_of_forall_toZModPow_eq {f : ℕ → ℤ_[p]} {a : ℤ_[p]}
@@ -618,13 +628,6 @@ theorem index_range_nsmul {n : ℕ} (hn : n ≠ 0) :
   -- the ideal quotient `ℤ_[p] ⧸ I` is by definition the additive quotient by `I.toAddSubgroup`
   exact AddSubgroup.index_eq_card _
 
-/-- A unit of `ℤ_[p]` has valuation `0`. -/
-theorem valuation_eq_zero_of_isUnit {x : ℤ_[p]} (hx : IsUnit x) : x.valuation = 0 := by
-  have h := isUnit_iff.1 hx
-  rwa [norm_eq_zpow_neg_valuation hx.ne_zero,
-    zpow_eq_one_iff_right₀ (Nat.cast_nonneg p) (by exact_mod_cast hp.out.ne_one), neg_eq_zero,
-    Nat.cast_eq_zero] at h
-
 /-- A nonzero `p`-adic integer divisible by `p` has valuation at least `1`. -/
 theorem one_le_valuation_of_dvd {x : ℤ_[p]} (hx : x ≠ 0) (h : (p : ℤ_[p]) ∣ x) :
     1 ≤ x.valuation := by
@@ -635,6 +638,13 @@ theorem one_le_valuation_of_dvd {x : ℤ_[p]} (hx : x ≠ 0) (h : (p : ℤ_[p]) 
 theorem dvd_pow_valuation {x : ℤ_[p]} (hx : x ≠ 0) : x ∣ (p : ℤ_[p]) ^ x.valuation := by
   nth_rewrite 1 [unitCoeff_spec hx]
   exact Units.mul_left_dvd.mpr dvd_rfl
+
+/-- In a `ℤ_[p]`-algebra, every nonzero natural number `m` divides a power of `p`, the image of
+`PadicInt.dvd_pow_valuation`. -/
+theorem exists_natCast_dvd_natCast_pow {R : Type*} [Semiring R] [Algebra ℤ_[p] R] {m : ℕ}
+    (hm : m ≠ 0) : ∃ k : ℕ, (m : R) ∣ (p : R) ^ k :=
+  ⟨_, by simpa only [map_natCast, map_pow] using
+    map_dvd (algebraMap ℤ_[p] R) (dvd_pow_valuation (Nat.cast_ne_zero.mpr hm))⟩
 
 /-- On nonzero elements, the additive valuation of the discrete valuation ring `ℤ_[p]` is the
 natural-number valuation `PadicInt.valuation`. (At `0` the former is `⊤` and the latter `0`.) -/

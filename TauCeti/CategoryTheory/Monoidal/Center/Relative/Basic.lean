@@ -106,6 +106,28 @@ theorem ext {X : D} {b b' : F.RelativeHalfBraiding X} (h : ∀ U, (b.β U).hom =
   obtain rfl : β = β' := funext fun U ↦ Iso.ext (h U)
   rfl
 
+/-- The inverses of a half-braiding relative to `F` are natural. -/
+@[reassoc (attr := simp)]
+theorem naturality_inv {X : D} (b : F.RelativeHalfBraiding X) {U U' : C} (f : U ⟶ U') :
+    F.map f ▷ X ≫ (b.β U').inv = (b.β U).inv ≫ X ◁ F.map f := by
+  simp [Iso.comp_inv_eq]
+
+/-- The inverses of a half-braiding relative to `F` are compatible with the tensorator: applying
+`μ` and then moving `X` back past `F.obj (U ⊗ U')` agrees with moving it back past `F.obj U'` and
+then past `F.obj U` and then applying `μ`. -/
+@[reassoc]
+theorem monoidal_inv {X : D} (b : F.RelativeHalfBraiding X) (U U' : C) :
+    μ F U U' ▷ X ≫ (b.β (U ⊗ U')).inv =
+      (α_ _ _ _).hom ≫ F.obj U ◁ (b.β U').inv ≫ (α_ _ _ _).inv ≫ (b.β U).inv ▷ F.obj U' ≫
+        (α_ _ _ _).hom ≫ X ◁ μ F U U' := by
+  simp [Iso.comp_inv_eq, b.monoidal]
+
+/-- The inverses of a half-braiding relative to `F` are compatible with the unit of `F`. -/
+@[reassoc]
+theorem unit_inv {X : D} (b : F.RelativeHalfBraiding X) :
+    ε F ▷ X ≫ (b.β (𝟙_ C)).inv = (λ_ X).hom ≫ (ρ_ X).inv ≫ X ◁ ε F := by
+  simp [Iso.comp_inv_eq, b.unit]
+
 /-- The half-braiding relative to `F` on `X ⊗ Y` built from half-braidings on `X` and `Y`: it
 moves `Y` and then `X`. -/
 def tensor {X Y : D} (bX : F.RelativeHalfBraiding X) (bY : F.RelativeHalfBraiding Y) :
@@ -212,6 +234,12 @@ structure Hom (X Y : F.RelativeCenter) where
     cat_disch
 
 attribute [reassoc (attr := simp)] Hom.comm
+
+/-- A morphism in the centre of `F` commutes with the inverses of the half-braidings. -/
+@[reassoc (attr := simp)]
+theorem Hom.comm_inv {X Y : F.RelativeCenter} (f : Hom X Y) (U : C) :
+    F.obj U ◁ f.f ≫ (Y.halfBraiding.β U).inv = (X.halfBraiding.β U).inv ≫ f.f ▷ F.obj U := by
+  rw [Iso.comp_inv_eq, Category.assoc, f.comm, Iso.inv_hom_id_assoc]
 
 instance : Quiver F.RelativeCenter where
   Hom := Hom

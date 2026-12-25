@@ -115,6 +115,18 @@ theorem ne_of_cartan_eq_neg_one {i j : I} (h : A.cartan i j = -1) : i ≠ j := b
   rintro rfl
   simp at h
 
+/-- A zero entry of the generalized Cartan matrix lies off the diagonal. -/
+theorem ne_of_cartan_eq_zero {i j : I} (h : A.cartan i j = 0) : i ≠ j := by
+  rintro rfl
+  simp at h
+
+/-- If `a i j = a j i ≠ 0`, then `d i = d j`. -/
+theorem symmetrizer_eq_of_cartan_eq {i j : I} (h : A.cartan i j = A.cartan j i)
+    (h0 : A.cartan i j ≠ 0) : A.symmetrizer i = A.symmetrizer j := by
+  have hs := A.symmetrizes i j
+  rw [← h] at hs
+  exact_mod_cast mul_right_cancel₀ h0 hs
+
 /-! ### The symmetrized matrix -/
 
 /-- The symmetrized matrix `B = (d i * a i j)` of a symmetrizable datum. -/
