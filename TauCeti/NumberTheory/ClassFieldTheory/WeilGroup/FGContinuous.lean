@@ -39,8 +39,8 @@ open Representation
 
 variable (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] {R Λ M : Type*} [Semiring R] [TopologicalSpace R] [Semiring Λ]
-  [SMul R Λ] [AddCommMonoid M] [Module R M] [Module Λ M] [IsScalarTower R Λ M]
-  [SMulCommClass Λ R M] {ρ : Representation Λ (WeilGroup K) M}
+  [AddCommMonoid M] [Module R M] [Module Λ M] [SMulCommClass Λ R M]
+  {ρ : Representation Λ (WeilGroup K) M}
 
 /-- A representation of the Weil group is FG-continuous exactly when its restriction to the inertia
 group is. -/

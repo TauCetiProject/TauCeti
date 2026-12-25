@@ -13,10 +13,10 @@ import Mathlib.Topology.Separation.Connected
 
 Let `R` be a topological ring, `Λ` an `R`-algebra and `S` a topological space. For a `Λ`-module `M`,
 the FG-continuous functions `S → M` (`TauCeti.FGContinuous`) form a module over the ring of
-FG-continuous functions `S → Λ`. Write `M_S` and `Λ_S` for these two. This file computes the linear
-maps between such modules: if `R` is noetherian and profinite, such as `ℤ_ℓ`, and `M` is finitely
-generated over `Λ`, then a `Λ_S`-linear map `M_S → N_S` is the same as an FG-continuous family of
-`Λ`-linear maps `M → N`, and so
+FG-continuous functions `S → Λ` (`TauCeti.instModuleFGContinuousSubmodule`). Write `M_S` and `Λ_S`
+for these two. This file computes the linear maps between such modules: if `R` is noetherian and
+profinite, such as `ℤ_ℓ`, and `M` is finitely generated over `Λ`, then a `Λ_S`-linear map
+`M_S → N_S` is the same as an FG-continuous family of `Λ`-linear maps `M → N`, and so
 
 `Hom_{Λ_S}(M_S, N_S) = Hom_Λ(M, N) ⊗[R] C(S, R)`.
 
@@ -29,7 +29,6 @@ perfect.
 
 ## Main definitions
 
-* `TauCeti.instModuleFGContinuousSubmodule`: the module structure of `M_S` over `Λ_S`.
 * `TauCeti.fgContinuousHomToLinearMap`: an FG-continuous family of linear maps `M → N` acts on the
   FG-continuous functions.
 * `TauCeti.fgContinuousHomEquiv`: for a finitely generated module `M`, over a noetherian profinite
@@ -39,8 +38,6 @@ perfect.
 
 ## Main results
 
-* `TauCeti.span_range_constFGContinuousLinearMap`: over a noetherian profinite ring, `M_S` is
-  generated over `Λ_S` by the constant functions.
 * `TauCeti.fgContinuousHomToLinearMap_id`, `TauCeti.fgContinuousHomToLinearMap_comp`: families act
   compatibly with identities and composition.
 * `TauCeti.fgContinuousSubmoduleComap_fgContinuousHomToLinearMap`,
@@ -59,87 +56,11 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-/-! ### FG-continuous families of linear maps -/
-
-namespace FGContinuous
-
-variable {R S Λ M N : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
-  [TopologicalSpace S] [Semiring Λ] [AddCommGroup N] [Module R N] [Module Λ N]
-
-/-- Evaluation of an FG-continuous family of linear maps at an FG-continuous function. -/
-@[fun_prop]
-theorem linearMap_apply [AddCommGroup M] [Module R M] [Module Λ M] [SMul R Λ] [IsScalarTower R Λ M]
-    [IsScalarTower R Λ N] [SMulCommClass Λ R N] {f : S → M →ₗ[Λ] N} {m : S → M}
-    (hf : FGContinuous R f) (hm : FGContinuous R m) : FGContinuous R fun s ↦ f s (m s) := by
-  simpa using hf.map₂ hm (LinearMap.restrictScalarsₗ R Λ M N R)
-
-/-- Pointwise composition of FG-continuous families of linear maps. -/
-@[fun_prop]
-theorem linearMap_comp [SMul R Λ] [IsScalarTower R Λ N] [SMulCommClass Λ R N] [AddCommMonoid M]
-    [Module Λ M] {P : Type*} [AddCommGroup P] [Module R P] [Module Λ P] [IsScalarTower R Λ P]
-    [SMulCommClass Λ R P] {g : S → N →ₗ[Λ] P} {f : S → M →ₗ[Λ] N} (hg : FGContinuous R g)
-    (hf : FGContinuous R f) : FGContinuous R fun s ↦ g s ∘ₗ f s :=
-  hg.map₂ hf (LinearMap.mk₂ R (fun g f ↦ g ∘ₗ f) (fun _ _ _ ↦ LinearMap.add_comp ..)
-    (fun _ _ _ ↦ LinearMap.smul_comp ..) (fun _ _ _ ↦ LinearMap.comp_add ..)
-    fun _ _ _ ↦ LinearMap.comp_smul ..)
-
-end FGContinuous
-
 variable {R S Λ M N P : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
   [TopologicalSpace S] [Ring Λ] [Algebra R Λ]
   [AddCommGroup M] [Module R M] [Module Λ M] [IsScalarTower R Λ M]
   [AddCommGroup N] [Module R N] [Module Λ N] [IsScalarTower R Λ N]
   [AddCommGroup P] [Module R P] [Module Λ P] [IsScalarTower R Λ P]
-
-/-! ### The module of FG-continuous functions over the ring of FG-continuous functions -/
-
-/-- FG-continuous functions to `Λ` act pointwise on those to a `Λ`-module. -/
-instance instSMulFGContinuousSubmodule :
-    SMul (fgContinuousSubalgebra R S Λ) (fgContinuousSubmodule R S M) where
-  smul a m := ⟨fun s ↦ (a : S → Λ) s • (m : S → M) s, mem_fgContinuousSubmodule.2
-    ((mem_fgContinuousSubalgebra.1 a.property).smul (mem_fgContinuousSubmodule.1 m.property))⟩
-
-@[simp]
-theorem fgContinuousSubmodule_smul_apply (a : fgContinuousSubalgebra R S Λ)
-    (m : fgContinuousSubmodule R S M) (s : S) :
-    ((a • m : fgContinuousSubmodule R S M) : S → M) s = (a : S → Λ) s • (m : S → M) s := (rfl)
-
-/-- The FG-continuous functions to a `Λ`-module form a module over the ring of those to `Λ`. -/
-instance instModuleFGContinuousSubmodule :
-    Module (fgContinuousSubalgebra R S Λ) (fgContinuousSubmodule R S M) :=
-  Subtype.val_injective.module _ (fgContinuousSubmodule R S M).subtype.toAddMonoidHom
-    fun _ _ ↦ rfl
-
-instance : IsScalarTower R (fgContinuousSubalgebra R S Λ) (fgContinuousSubmodule R S M) where
-  smul_assoc _ _ _ := by ext; simp
-
-/-- Restriction along a continuous map `π : T → S` is semilinear with respect to the restriction
-map `TauCeti.fgContinuousComap R Λ π` on the FG-continuous functions to `Λ`. -/
-theorem fgContinuousSubmoduleComap_smul {T : Type*} [TopologicalSpace T] (π : C(T, S))
-    (a : fgContinuousSubalgebra R S Λ) (m : fgContinuousSubmodule R S M) :
-    fgContinuousSubmoduleComap R M π (a • m) =
-      fgContinuousComap R Λ π a • fgContinuousSubmoduleComap R M π m := by
-  ext; simp
-
-/-- The constant functions form a semilinear map for the constant functions to `Λ`. -/
-theorem constFGContinuousLinearMap_smul (a : Λ) (m : M) :
-    constFGContinuousLinearMap R S M (a • m) =
-      constFGContinuous R S Λ a • constFGContinuousLinearMap R S M m := by
-  ext; simp
-
-/-- Over a noetherian profinite ring `R`, the FG-continuous functions to a `Λ`-module are generated
-by the constant functions, over the ring of FG-continuous functions to `Λ`. -/
-theorem span_range_constFGContinuousLinearMap [CompactSpace R] [TotallyDisconnectedSpace R]
-    [IsNoetherianRing R] :
-    Submodule.span (fgContinuousSubalgebra R S Λ)
-      (Set.range (constFGContinuousLinearMap R S M)) = ⊤ := by
-  refine eq_top_iff.2 fun f _ ↦ ?_
-  obtain ⟨n, m, c, h⟩ := fgContinuous_iff_exists_sum_smul.1 (mem_fgContinuousSubmodule.1 f.property)
-  have : f = ∑ i, ofContinuousMapFGContinuous R S Λ (c i) •
-      constFGContinuousLinearMap R S M (m i) := by
-    ext s
-    simp [h]
-  exact this ▸ sum_mem fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨m i, rfl⟩)
 
 /-! ### The action of a family of linear maps -/
 

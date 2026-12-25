@@ -136,7 +136,7 @@ instance IsFGContinuous.prod {N : Type*} [AddCommMonoid N] [Module Λ N] [Module
 
 end Defs
 
-/-! ### Equivalences and restriction to an open subgroup -/
+/-! ### Equivalences -/
 
 section Tower
 
@@ -161,34 +161,38 @@ theorem Equiv.isFGContinuous_iff [Monoid W] {N : Type*} [AddCommMonoid N] [Modul
     {σ : Representation Λ W N} (e : ρ.Equiv σ) : IsFGContinuous R ρ ↔ IsFGContinuous R σ :=
   ⟨fun hρ ↦ hρ.of_equiv e, fun hσ ↦ hσ.of_equiv e.symm⟩
 
+end Tower
+
+/-! ### Restriction to an open subgroup -/
+
 /-- FG-continuity can be tested on an open subgroup, because a compact subset of the group meets
 only finitely many cosets of the subgroup. -/
-theorem isFGContinuous_comp_iff_of_isOpenEmbedding [Group W] [SeparatelyContinuousMul W]
+theorem isFGContinuous_comp_iff_of_isOpenEmbedding {R Λ W M : Type*} [Semiring R]
+    [TopologicalSpace R] [Semiring Λ] [Group W] [TopologicalSpace W] [SeparatelyContinuousMul W]
+    [AddCommMonoid M] [Module R M] [Module Λ M] [SMulCommClass Λ R M]
     {ρ : Representation Λ W M} {H : Type*} [Group H] [TopologicalSpace H] {φ : H →* W}
-    (hφ : IsOpenEmbedding φ) :
-    IsFGContinuous R (ρ.comp φ) ↔ IsFGContinuous R ρ := by
+    (hφ : IsOpenEmbedding φ) : IsFGContinuous R (ρ.comp φ) ↔ IsFGContinuous R ρ := by
   refine ⟨fun hρ ↦ ⟨fun C hC ↦ ?_⟩, fun hρ ↦ hρ.comp hφ.continuous⟩
   have := isCompact_iff_compactSpace.1 hC
-  let V (g : W) : Set C := {x | g⁻¹ * x ∈ Set.range φ}
+  let V (g : W) : Set C := {x | (x : W) * g⁻¹ ∈ Set.range φ}
   have hVo (g : W) : IsOpen (V g) := hφ.isOpen_range.preimage (by fun_prop)
   have hVc (g : W) : IsClosed (V g) := by
-    refine IsClosed.preimage (by fun_prop : Continuous fun x : C ↦ g⁻¹ * (x : W)) ?_
+    refine IsClosed.preimage (by fun_prop : Continuous fun x : C ↦ (x : W) * g⁻¹) ?_
     exact MonoidHom.coe_range φ ▸ Subgroup.isClosed_of_isOpen _ hφ.isOpen_range
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover V hVo fun x _ ↦
     Set.mem_iUnion.2 ⟨x, 1, by simp⟩
   refine .of_iUnion_isOpen (U := fun g : t ↦ V g) (fun g ↦ hVo g)
     (Set.eq_univ_of_univ_subset (by simpa [Set.iUnion_subtype] using ht)) fun g ↦ ?_
   have := (hVc g).isClosedEmbedding_subtypeVal.compactSpace
-  -- On `C ∩ g φ(H)` the action of `x = g φ(h)` is `ρ g ∘ ρ (φ h)`, and `h` depends continuously
+  -- On `C ∩ φ(H) g` the action of `x = φ(h) g` is `ρ (φ h) ∘ ρ g`, and `h` depends continuously
   -- on `x`.
   choose h hh using fun x : V g ↦ x.property
   have hc : Continuous h := hφ.isEmbedding.continuous_iff.2 <| by
-    simpa only [Function.comp_def, hh] using (by fun_prop : Continuous fun x : V g ↦ (g : W)⁻¹ * x)
-  have hx (x : V g) : ρ x = ρ g ∘ₗ ρ.comp φ (h x) := by
-    rw [MonoidHom.comp_apply, hh, ← Module.End.mul_eq_comp, ← map_mul, mul_inv_cancel_left]
-  simpa [hx] using (hρ.comp_continuous hc).map (.compRight R (ρ g))
-
-end Tower
+    simpa only [Function.comp_def, hh] using
+      (by fun_prop : Continuous fun x : V g ↦ (x : W) * (g : W)⁻¹)
+  have hx (x : V g) : ρ x = ρ.comp φ (h x) ∘ₗ ρ g := by
+    rw [MonoidHom.comp_apply, hh, ← Module.End.mul_eq_comp, ← map_mul, inv_mul_cancel_right]
+  simpa [hx, LinearMap.lcomp_apply'] using (hρ.comp_continuous hc).map (.lcomp R M (ρ g))
 
 /-! ### Orbit maps and intertwining maps -/
 
