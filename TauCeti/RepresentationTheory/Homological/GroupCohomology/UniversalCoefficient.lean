@@ -179,8 +179,7 @@ theorem extToGroupCohomology_extClass_comp_mk₀
       X.toBoundaries (n + 1) n ≫ β := by
     refine (ConcreteCategory.congr_hom (cyclesMap_i D (n + 1)) κ).trans
       (ModuleCat.hom_ext (Finsupp.lhom_ext fun g (a : A) ↦ ?_))
-    exact ((A.inhomogeneousCochainsDualIso_hom_f_apply N (n + 1) _ (Finsupp.single g a)).trans
-      (Finsupp.sum_single_index (map_zero _))).trans (hκ g a)
+    exact (A.inhomogeneousCochainsDualIso_hom_f_single N (n + 1) _ g a).trans (hκ g a)
   refine (LinearEquiv.symm_apply_eq _).2 ?_
   rw [groupCohomologyDualEquiv_apply]
   exact (TauCeti.ChainComplex.extToHomology_extClass_comp_mk₀ (n + 1) n β _ hφ).trans
@@ -317,11 +316,9 @@ theorem trivialCochainsDualIso_hom_f_apply (n : ℕ) (κ : (Fin n → G) → N)
     rw [trivialCochainsDualIso_hom, HomologicalComplex.comp_f, ← hκ]
     exact ConcreteCategory.comp_apply _ _ _
   rw [h]
-  -- By definition, the inverse of `MonoidalClosed.unitIsoSelf` is a component of
-  -- `MonoidalClosed.unitNatIso.hom`.
   exact ((Rep.trivial k G k).inhomogeneousCochainsDualIso_hom_f_apply N n κ' c).trans <|
     Finsupp.sum_congr fun g _ ↦
-      Rep.unitNatIso_hom_app_hom_apply (Rep.trivial k G N) (κ g) (c g)
+      Rep.unitIsoSelf_inv_hom_apply (Rep.trivial k G N) (κ g) (c g)
 
 variable {k G N} in
 /-- The linear form of a cochain `κ` sends `r [g]` to `r • κ g`. -/
@@ -372,10 +369,8 @@ private theorem iCocycles_cocyclesMap_unitIsoSelf_inv_apply (n : ℕ)
       (MonoidalClosed.unitIsoSelf (X := Rep.trivial k G N)).inv) n) κ).trans <|
     (ConcreteCategory.comp_apply _ _ _).trans <|
     cochainsMap_unitIsoSelf_inv_f_apply n (iCocycles (Rep.trivial k G N) n κ)
-  -- By definition, the inverse of `MonoidalClosed.unitIsoSelf` is a component of
-  -- `MonoidalClosed.unitNatIso.hom`.
   exact (congrArg (fun c : (Fin n → G) → (k →ₗ[k] N) ↦ c g r) h).trans
-    (Rep.unitNatIso_hom_app_hom_apply (Rep.trivial k G N) (iCocycles (Rep.trivial k G N) n κ g) r)
+    (Rep.unitIsoSelf_inv_hom_apply (Rep.trivial k G N) (iCocycles (Rep.trivial k G N) n κ g) r)
 
 private theorem unitEquiv_π (n : ℕ) (κ : cocycles (Rep.trivial k G N) n) :
     unitEquiv k G N n (π _ n κ) =

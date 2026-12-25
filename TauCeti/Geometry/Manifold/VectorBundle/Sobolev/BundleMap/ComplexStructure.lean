@@ -107,7 +107,7 @@ theorem besselPotentialToDistribution_besselPotentialComplexStructureL_of_eq_ofS
     A.besselPotentialToDistribution s p (A.besselPotentialComplexStructureL s hp hp_top u) =
       BundleDistribution.ofSection I F fun x ↦ Complex.I • φ x := by
   rw [besselPotentialToDistribution_besselPotentialComplexStructureL, hu,
-    BundleDistribution.mapCLM_ofSection _ hφ]
+    BundleDistribution.mapCLM_ofSection _ (hφ.locallyIntegrableSection I)]
   simp
 
 /-- **`J ∘ J = -1`.** Multiplying an element of `H^{s,p}` twice by `i` negates it. -/

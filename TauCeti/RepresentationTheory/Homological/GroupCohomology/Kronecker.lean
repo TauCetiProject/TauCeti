@@ -199,6 +199,17 @@ theorem inhomogeneousCochainsDualIso_hom_f_apply (n : ℕ)
   -- which is the left side of `inhomogeneousCochainsIhomIso_hom_f_apply`.
   A.inhomogeneousCochainsIhomIso_hom_f_apply N n κ c
 
+/-- The linear form of a cochain `κ` sends the chain `a [g]` to `κ g a`. -/
+-- `simp↓`: the lemma is tried before `simp` rewrites the types of the chain complexes in it.
+@[simp↓]
+theorem inhomogeneousCochainsDualIso_hom_f_single (n : ℕ)
+    (κ : (Fin n → G) → (Rep.ihom A).obj (Rep.trivial k G N)) (g : Fin n → G) (a : A) :
+    ConcreteCategory.hom (X := (groupHomology.inhomogeneousChains A).X n)
+        (Y := ModuleCat.of k N) ((A.inhomogeneousCochainsDualIso N).hom.f n κ)
+          (Finsupp.single g a) = DFunLike.coe (F := A →ₗ[k] N) (κ g) a :=
+  (A.inhomogeneousCochainsDualIso_hom_f_apply N n κ _).trans
+    (Finsupp.sum_single_index (map_zero (F := A →ₗ[k] N) (κ g)))
+
 /-- The pairing of group cohomology with group homology is the Kronecker map of the complex of
 inhomogeneous chains. -/
 theorem groupCohomologyKronecker_eq_kronecker (n : ℕ)
