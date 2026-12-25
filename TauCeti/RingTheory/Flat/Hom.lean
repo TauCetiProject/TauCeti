@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.FinitePresentation
+public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.Algebra.FiveLemma
-import Mathlib.LinearAlgebra.Contraction
 import Mathlib.LinearAlgebra.LeftExact
 
 /-!
@@ -20,6 +20,8 @@ For every `R`-module `Q`, the canonical map `P ⊗[R] (M →ₗ[R] Q) → (M →
 (`TensorProduct.lTensorHomToHomLTensor_bijective`). Mathlib has the case of a finite projective
 `M` and an arbitrary `P` (`TensorProduct.lTensorHomEquivHomLTensor`), and the analogous statement
 for scalar extension along a flat algebra (`Module.FinitePresentation.isBaseChange_map`).
+Specializing to `Q = R` yields bijectivity of `dualTensorHom R M N` for finitely presented `M`
+and flat `N` (`dualTensorHom_bijective_of_finitePresentation_of_flat`).
 
 A finite presentation `R^k → R^m → M → 0` gives left exact sequences
 `0 → Hom(M, Q) → Hom(R^m, Q) → Hom(R^k, Q)`, which stay left exact after tensoring with the flat
@@ -74,3 +76,21 @@ theorem lTensorHomToHomLTensor_bijective [Module.FinitePresentation R M] [Module
     (Module.Flat.lTensor_preserves_injective_linearMap _ hπQ) hπPQ
 
 end TensorProduct
+
+open scoped TensorProduct in
+/-- For a finitely presented module `M` and a flat module `N`, the canonical map
+`Module.Dual R M ⊗[R] N → (M →ₗ[R] N)` (`dualTensorHom R M N`) is bijective. -/
+theorem dualTensorHom_bijective_of_finitePresentation_of_flat {R : Type*} [CommRing R]
+    (M N : Type*) [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    [Module.FinitePresentation R M] [Module.Flat R N] :
+    Function.Bijective (dualTensorHom R M N) := by
+  let e : (M →ₗ[R] N ⊗[R] R) ≃ₗ[R] (M →ₗ[R] N) :=
+    LinearEquiv.arrowCongr (LinearEquiv.refl R M) (TensorProduct.rid R N)
+  have hcomp : dualTensorHom R M N =
+      (e.toLinearMap.comp (TensorProduct.lTensorHomToHomLTensor (RingHom.id R) M N R)).comp
+        (TensorProduct.comm R (Module.Dual R M) N).toLinearMap := by
+    ext f n m
+    simp [e, dualTensorHom_apply]
+  rw [hcomp]
+  exact (e.bijective.comp (TensorProduct.lTensorHomToHomLTensor_bijective M N R)).comp
+    (TensorProduct.comm R (Module.Dual R M) N).bijective

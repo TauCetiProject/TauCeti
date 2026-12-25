@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.RingTheory.Etale.Kaehler
 import TauCeti.RingTheory.Derivation.Retraction
+import TauCeti.RingTheory.Flat.Hom
 
 /-!
 # Derivations along formally étale extensions
@@ -187,31 +188,14 @@ theorem span_range_extendOfFormallyEtale_eq_top_of_surjective
   exact Submodule.sum_mem _ fun p _ ↦
     Submodule.smul_mem _ _ (Submodule.subset_span ⟨p.1.compDer (KaehlerDifferential.D R S), rfl⟩)
 
-open scoped TensorProduct in
 /-- If `T` is flat and formally étale over `S` and `Ω[S⁄R]` is finitely presented over `S`, the
 extensions to `T` of the `R`-derivations of `S` span the `R`-derivations of `T` over `T`. -/
 theorem span_range_extendOfFormallyEtale_eq_top [Module.Flat S T]
     [Module.FinitePresentation S Ω[S⁄R]] :
     Submodule.span T (Set.range fun D : Derivation R S S ↦
-      ((Algebra.linearMap S T).compDer D).extendOfFormallyEtale T) = ⊤ := by
-  refine span_range_extendOfFormallyEtale_eq_top_of_surjective fun f ↦ ?_
-  have hbc := Module.FinitePresentation.isBaseChange_map S Ω[S⁄R] S T
-  let g : (T ⊗[S] Ω[S⁄R]) →ₗ[T] (T ⊗[S] S) :=
-    (TensorProduct.AlgebraTensorModule.rid S T T).symm.toLinearMap.comp
-      (f.liftBaseChange T)
-  obtain ⟨ξ, hξ⟩ := hbc.equiv.surjective g
-  refine ⟨TensorProduct.comm S T (Module.Dual S Ω[S⁄R]) ξ, LinearMap.ext fun ω ↦ ?_⟩
-  have hval : ∀ z : T ⊗[S] Module.Dual S Ω[S⁄R],
-      dualTensorHom S Ω[S⁄R] T (TensorProduct.comm S T (Module.Dual S Ω[S⁄R]) z) ω =
-        TensorProduct.AlgebraTensorModule.rid S T T (hbc.equiv z (1 ⊗ₜ[S] ω)) := by
-    intro z
-    induction z using TensorProduct.inductionOn with
-    | tmul t φ =>
-      simp [dualTensorHom_apply, IsBaseChange.equiv_tmul, LinearMap.baseChangeHom_apply,
-        Algebra.smul_def, mul_comm]
-    | add x y hx hy => simp [hx, hy]
-  rw [hval, hξ]
-  simp [g]
+      ((Algebra.linearMap S T).compDer D).extendOfFormallyEtale T) = ⊤ :=
+  span_range_extendOfFormallyEtale_eq_top_of_surjective
+    (dualTensorHom_bijective_of_finitePresentation_of_flat Ω[S⁄R] T).surjective
 
 /-- If `Ω[S⁄R]` is finite projective, the extensions to a formally étale `S`-algebra `T` of the
 `R`-derivations of `S` span the `R`-derivations of `T` over `T` (without assuming flatness). -/
