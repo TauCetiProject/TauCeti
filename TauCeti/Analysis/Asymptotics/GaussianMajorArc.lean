@@ -10,7 +10,6 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import TauCeti.Algebra.Order.Field.Basic
-import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Real.Sqrt
@@ -132,7 +131,8 @@ private theorem norm_majorArcKernel_le {β : ℝ} {h : ℂ → ℂ} {t s u M : �
   -- `‖w^β‖ = ‖w‖^β ≤ 2^|β|`.
   have h1 : ‖w ^ (β : ℂ)‖ ≤ 2 ^ |β| := by
     rw [Complex.norm_cpow_real]
-    exact Real.rpow_le_rpow_abs (norm_nonneg w) (v.norm_one_add_mul_I_le.trans (by linarith))
+    have hw : ‖w‖ ≤ 1 + |v| := by simpa [w] using Complex.norm_le_abs_re_add_abs_im w
+    exact Real.rpow_le_rpow_abs (norm_nonneg w) (hw.trans (by linarith))
       ((inv_le_one_of_one_le₀ hw1).trans one_le_two) β
   -- `Re(-u²/w) = -u²/(1 + v²) ≤ -u²/2`.
   have h2 : ‖cexp (-(u : ℂ) ^ 2 / w)‖ ≤ Real.exp (-u ^ 2 / 2) := by
@@ -230,13 +230,14 @@ private theorem tendsto_integral_majorArcKernel {β : ℝ} {h : ℂ → ℂ} {c 
       · rw [dist_eq_norm] at hz
         linarith [norm_le_norm_add_norm_sub' (h (t n * (1 + (u / s n : ℝ) * I))) c]
       · rw [dist_zero_right, norm_mul, norm_real, Real.norm_of_nonneg htn.le]
-        nlinarith [(u / s n).norm_one_add_mul_I_le]
+        have hw := Complex.norm_le_abs_re_add_abs_im (1 + (u / s n : ℝ) * I)
+        simp [-ofReal_div] at hw
+        nlinarith
     · rw [Set.indicator_of_notMem hu, norm_zero]
       positivity
   · refine ((integrable_exp_neg_mul_sq (by norm_num : (0 : ℝ) < 1 / 2)).const_mul
       (2 ^ |β| * M)).congr (Eventually.of_forall fun u ↦ ?_)
-    simp only
-    ring_nf
+    simp only; ring_nf
   · refine Eventually.of_forall fun u ↦ ?_
     have hmem : ∀ᶠ n in atTop, u ∈ Set.Ioc (-s n) (s n) := by
       filter_upwards [hs.eventually_gt_atTop |u|] with n hn
