@@ -27,7 +27,7 @@ The definition makes sense for a preorder `P`, where only the strict order has t
 
 ## Main results
 
-* `TauCeti.LinExt.nonempty`: a finite partial order has a linear extension.
+* `TauCeti.LinExt.nonempty`: a finite preorder has a linear extension.
 
 ## References
 
@@ -63,16 +63,20 @@ theorem incompRel_iff_not_lt [PartialOrder P] (w : LinExt P n) {a b : Fin n} (ha
     hab.not_gt (w.lt_of_apply_lt (hle.lt_of_ne (w.val.injective.ne hab.ne')))
   exact ⟨IncompRel.not_lt, (not_le_iff_lt_or_incompRel.1 hnle).resolve_left⟩
 
-/-- **A finite partial order has a linear extension.** -/
-theorem nonempty [PartialOrder P] [Fintype P] (hn : Fintype.card P = n) :
+/-- **A finite preorder has a linear extension.** Only its strict order has to be respected. -/
+theorem nonempty [Preorder P] [Fintype P] (hn : Fintype.card P = n) :
     Nonempty (LinExt P n) := by
-  -- list the elements in the order of Mathlib's linear order `LinearExtension P` on `P`
-  let e : P ≃ LinearExtension P := Equiv.refl P
-  let : Fintype (LinearExtension P) := Fintype.ofEquiv P e
-  let o : Fin n ≃o LinearExtension P :=
-    Fintype.orderIsoFinOfCardEq _ ((Fintype.card_congr e).symm.trans hn)
-  exact ⟨⟨o.toEquiv.trans e.symm, fun s t hst => o.symm.strictMono
-    (toLinearExtension.monotone.strictMono_of_injective e.injective hst)⟩⟩
+  have key (Q : Type _) [PartialOrder Q] [Fintype Q] (hQ : Fintype.card Q = n) :
+      Nonempty (LinExt Q n) := by
+    -- list the elements in the order of Mathlib's linear order `LinearExtension Q` on `Q`
+    let e : Q ≃ LinearExtension Q := Equiv.refl Q
+    let : Fintype (LinearExtension Q) := Fintype.ofEquiv Q e
+    let o : Fin n ≃o LinearExtension Q :=
+      Fintype.orderIsoFinOfCardEq _ ((Fintype.card_congr e).symm.trans hQ)
+    exact ⟨⟨o.toEquiv.trans e.symm, fun s t hst => o.symm.strictMono
+      (toLinearExtension.monotone.strictMono_of_injective e.injective hst)⟩⟩
+  -- a linear extension only sees `<`, which is also the strict order of a partial order on `P`
+  exact @key P (partialOrderOfSO (· < ·)) _ hn
 
 end LinExt
 

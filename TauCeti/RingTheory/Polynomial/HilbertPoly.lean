@@ -112,14 +112,9 @@ theorem leadingCoeff_preHilbertPoly_comp_C_mul_X (d k : ℕ) {c : F} (hc : c ≠
     (monic_ascPochhammer F d).leadingCoeff, one_mul, ascPochhammer_natDegree,
     leadingCoeff_linear hc]
 
-/-- Composing a rising factorial polynomial with `q` is evaluating the rising factorial at `q`. -/
-private theorem ascPochhammer_comp_eq_eval {R : Type*} [CommSemiring R] (d : ℕ) (q : R[X]) :
-    (ascPochhammer R d).comp q = (ascPochhammer R[X] d).eval q := by
-  rw [comp, ← ascPochhammer_map C, eval_map]
-
-/-- **Reflection of the basic Hilbert polynomials**: `preHilbertPoly F d k`, whose value at large
-`n` is `C(n + d - k, d)`, becomes `(-1)ᵈ preHilbertPoly F d l` under `X ↦ -X`, where
-`k + l = d + 1`. -/
+/-- **Reflection of the basic Hilbert polynomials**: over any field, `preHilbertPoly F d k` becomes
+`(-1)ᵈ preHilbertPoly F d l` under `X ↦ -X`, where `k + l = d + 1`. In characteristic zero, the
+value of `preHilbertPoly F d k` at large `n` is `C(n + d - k, d)`. -/
 theorem preHilbertPoly_comp_neg_X {d k l : ℕ} (h : k + l = d + 1) :
     (preHilbertPoly F d k).comp (-X) = (-1) ^ d * preHilbertPoly F d l := by
   have harg : (-X - C (k : F) + 1 : F[X]) = -(X - C (l : F) + 1) - (d : F[X]) + 1 := by
@@ -128,7 +123,7 @@ theorem preHilbertPoly_comp_neg_X {d k l : ℕ} (h : k + l = d + 1) :
     linear_combination -h'
   rw [preHilbertPoly, preHilbertPoly, smul_comp, comp_assoc, mul_smul_comm]
   simp only [add_comp, sub_comp, X_comp, C_comp, one_comp]
-  rw [harg, ascPochhammer_comp_eq_eval, ascPochhammer_comp_eq_eval,
+  rw [harg, comp, comp, ← ascPochhammer_eval₂, ← ascPochhammer_eval₂,
     TauCeti.ascPochhammer_eval_neg_sub_add_one]
 
 end Degree
@@ -250,7 +245,7 @@ theorem ringChoose_X_eq_preHilbertPoly (F : Type*) [Field F] [CharZero F] [Binom
   have hfac : (d.factorial : F) ≠ 0 := Nat.cast_ne_zero.mpr d.factorial_ne_zero
   rw [← nsmul_right_inj d.factorial_ne_zero, Ring.choose,
     Ring.factorial_nsmul_multichoose_eq_ascPochhammer, ascPochhammer_smeval_eq_eval,
-    preHilbertPoly, ← Nat.cast_smul_eq_nsmul F, smul_inv_smul₀ hfac, ascPochhammer_comp_eq_eval,
+    preHilbertPoly, ← Nat.cast_smul_eq_nsmul F, smul_inv_smul₀ hfac, comp, ← ascPochhammer_eval₂,
     C_eq_natCast]
 
 end Polynomial
