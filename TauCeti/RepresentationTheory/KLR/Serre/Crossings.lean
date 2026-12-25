@@ -15,23 +15,24 @@ public import Mathlib.Tactic.NoncommRing
 
 This file contains the computations in an arbitrary ring behind the Serre decomposition for quiver
 Hecke algebras. The crossings `p 0, …, p (m - 1)` of `m + 1` strands enter only through their
-relations, collected in `TauCeti.KLR.SerreCrossings`: one strand has a distinguished colour, `ε k`
+relations, collected in `TauCeti.KLR.IsSerreCrossings`: one strand has a distinguished colour, `ε k`
 is the idempotent of the sequence with this strand in position `k`, and `E k` is an idempotent under
 `ε k` which behaves like a divided-power idempotent for the crossings of the other strands. These
 relations are symmetric under reading the strands from right to left
-(`TauCeti.KLR.SerreCrossings.reverse`), so each statement on the descending products
+(`TauCeti.KLR.IsSerreCrossings.reverse`), so each statement on the descending products
 `p k * ⋯ * p 0` has a mirror image for the ascending products `p k * ⋯ * p (m - 1)`.
 
 ## Main results
 
-* `TauCeti.KLR.SerreCrossings.mul_descendingProd_mul` and
-  `TauCeti.KLR.SerreCrossings.mul_ascendingProd_mul`: `E k * (p k ⋯ p 0)` absorbs `E (k + 1)` on
+* `TauCeti.KLR.IsSerreCrossings.mul_descendingProd_mul` and
+  `TauCeti.KLR.IsSerreCrossings.mul_ascendingProd_mul`: `E k * (p k ⋯ p 0)` absorbs `E (k + 1)` on
   the right, and `E (k + 1) * (p k ⋯ p (m - 1))` absorbs `E k`.
-* `TauCeti.KLR.SerreCrossings.mul_descendingProd_mul_descendingProd` and
-  `TauCeti.KLR.SerreCrossings.mul_ascendingProd_mul_ascendingProd`: two consecutive such products
+* `TauCeti.KLR.IsSerreCrossings.mul_descendingProd_mul_descendingProd` and
+  `TauCeti.KLR.IsSerreCrossings.mul_ascendingProd_mul_ascendingProd`: two consecutive such products
   compose to zero.
-* `TauCeti.KLR.SerreCrossings.descendingProd_ascendingProd_sub`: the two composites of a descending
-  and an ascending product at an interior position differ by the failure of the braid relation.
+* `TauCeti.KLR.IsSerreCrossings.descendingProd_ascendingProd_sub`: the two composites of a
+  descending and an ascending product at an interior position differ by the failure of the
+  braid relation.
 * `TauCeti.KLR.mul_pow_mul_descendingProd`, `TauCeti.KLR.mul_pow_mul_ascendingProd` and
   `TauCeti.KLR.mul_pow_mul_pow_mul_descendingProd_mul_ascendingProd`: the evaluation of powers of
   dots between such an idempotent and a product of crossings.
@@ -122,7 +123,7 @@ theorem mul_pow_mul_descendingProd {p q κ : ℕ → R} {σ D : R} {N : ℕ} (h�
 the sequence idempotents `ε k` in which this strand is the one numbered `k`, and idempotents
 `E k` under `ε k` for which all crossings of the other strands act as for a divided power. A
 crossing `p s` involves the distinguished strand of `ε k` when `s = k` or `s + 1 = k`. -/
-structure SerreCrossings (m : ℕ) (p ε E : ℕ → R) : Prop where
+structure IsSerreCrossings (m : ℕ) (p ε E : ℕ → R) : Prop where
   /-- Distant crossings commute. -/
   distant : ∀ {r s}, r + 2 ≤ s → s < m → Commute (p r) (p s)
   /-- Crossings away from the distinguished strand preserve its position. -/
@@ -147,13 +148,13 @@ structure SerreCrossings (m : ℕ) (p ε E : ℕ → R) : Prop where
   absorb : ∀ {k x}, k ≤ m → (x * E k = x ↔
     x * ε k = x ∧ ∀ s < m, s ≠ k → s + 1 ≠ k → x * p s = 0)
 
-namespace SerreCrossings
+namespace IsSerreCrossings
 
 variable {m : ℕ} {p ε E : ℕ → R}
 
 /-- Reading the strands from right to left. -/
-theorem reverse (h : SerreCrossings m p ε E) :
-    SerreCrossings m (fun s => p (m - 1 - s)) (fun k => ε (m - k)) (fun k => E (m - k)) where
+theorem reverse (h : IsSerreCrossings m p ε E) :
+    IsSerreCrossings m (fun s => p (m - 1 - s)) (fun k => ε (m - k)) (fun k => E (m - k)) where
   distant hr hs := (h.distant (by omega) (by omega)).symm
   commute hk hs h₀ h₁ := h.commute (by omega) (by omega) (by omega) (by omega)
   square hk hs h₀ h₁ := h.square (by omega) (by omega) (by omega) (by omega)
@@ -179,10 +180,10 @@ theorem reverse (h : SerreCrossings m p ε E) :
     simpa [show m - 1 - (m - 1 - s) = s by omega] using
       H (m - 1 - s) (by omega) (by omega) (by omega)
 
-variable (h : SerreCrossings m p ε E)
+variable (h : IsSerreCrossings m p ε E)
 include h
 
-theorem mul_right {k : ℕ} (hk : k ≤ m) : E k * ε k = E k :=
+theorem mul_seq {k : ℕ} (hk : k ≤ m) : E k * ε k = E k :=
   ((h.absorb hk).mp h.idem).1
 
 theorem mul_crossing {k s : ℕ} (hk : k ≤ m) (hs : s < m) (h₀ : s ≠ k) (h₁ : s + 1 ≠ k) :
@@ -243,7 +244,7 @@ private theorem seq_mul_descendingProd {k : ℕ} (hk : k < m) :
 theorem mul_descendingProd_mul {k : ℕ} (hk : k < m) :
     E k * descendingProd p (k + 1) * E (k + 1) = E k * descendingProd p (k + 1) := by
   have hε : E k * descendingProd p (k + 1) * ε (k + 1) = E k * descendingProd p (k + 1) := by
-    rw [mul_assoc, ← h.seq_mul_descendingProd hk, ← mul_assoc, h.mul_right hk.le]
+    rw [mul_assoc, ← h.seq_mul_descendingProd hk, ← mul_assoc, h.mul_seq hk.le]
   refine (h.absorb hk).mpr ⟨hε, fun s hs h₀ h₁ => ?_⟩
   -- Bring the crossing `p s` next to `E k`, or to the bottom of the descending product.
   rw [← hε, mul_assoc, ← (h.commute hk hs h₀ h₁).eq, mul_assoc]
@@ -269,7 +270,7 @@ theorem mul_descendingProd_mul_descendingProd {k : ℕ} (hk : k + 2 ≤ m) :
         simp only [mul_assoc, h.left]
     _ = 0 := by rw [hz, mul_zero, zero_mul]
 
-end SerreCrossings
+end IsSerreCrossings
 
 /-- The ascending product `p k * p (k + 1) * ⋯ * p (m - 1)`. -/
 def ascendingProd (p : ℕ → R) (m k : ℕ) : R := descendingProd (fun s => p (m - 1 - s)) (m - k)
@@ -290,9 +291,9 @@ theorem commute_ascendingProd {p : ℕ → R} {m k : ℕ} {c : R}
     (h : ∀ s < m, k ≤ s → Commute c (p s)) : Commute c (ascendingProd p m k) :=
   commute_descendingProd fun s hs => h _ (by omega) (by omega)
 
-namespace SerreCrossings
+namespace IsSerreCrossings
 
-variable {m : ℕ} {p ε E : ℕ → R} (h : SerreCrossings m p ε E)
+variable {m : ℕ} {p ε E : ℕ → R} (h : IsSerreCrossings m p ε E)
 include h
 
 /-- The element `E (k + 1) * (p k ⋯ p (m - 1))` absorbs `E k` on the right. -/
@@ -343,7 +344,7 @@ theorem descendingProd_ascendingProd_sub {k : ℕ} (hk : k + 1 < m) :
       h.shift (by omega)]
     simp only [mul_assoc]
   rw [sub_mul, ← h₁, ← h₂, mul_sub, sub_mul, ← mul_assoc (E _), ← mul_assoc (E _),
-    h.mul_right hk.le, ascendingProd_of_lt p hk, ascendingProd_of_lt p (k := k) (by omega),
+    h.mul_seq hk.le, ascendingProd_of_lt p hk, ascendingProd_of_lt p (k := k) (by omega),
     ascendingProd_of_lt p hk, descendingProd_succ, descendingProd_succ]
   simp only [mul_assoc, hd.left_comm, hu.left_comm, hdu.eq]
 
@@ -352,7 +353,7 @@ theorem descendingProd_ascendingProd_zero (hm : 0 < m) :
     E 0 * descendingProd p 1 * ascendingProd p m 0 =
       E 0 * (p 0 * p 0 * ε 0) * ascendingProd p m 1 := by
   rw [ascendingProd_of_lt p hm, mul_assoc (p 0), ← h.shift' hm, ← mul_assoc (p 0), ← h.shift hm]
-  simp only [← mul_assoc, h.mul_right (Nat.zero_le m), descendingProd_succ, descendingProd_zero,
+  simp only [← mul_assoc, h.mul_seq (Nat.zero_le m), descendingProd_succ, descendingProd_zero,
     mul_one]
 
 /-- At the right end only one composite of a descending and an ascending product occurs. -/
@@ -363,9 +364,9 @@ theorem ascendingProd_descendingProd_last {n : ℕ} (hm : m = n + 1) :
   have hn := Nat.lt_succ_self n
   rw [ascendingProd_of_lt p hn, ascendingProd_self, descendingProd_succ, mul_one,
     mul_assoc (p n), ← h.shift hn, ← mul_assoc (p n), ← h.shift' hn]
-  simp only [← mul_assoc, h.mul_right le_rfl]
+  simp only [← mul_assoc, h.mul_seq le_rfl]
 
-end SerreCrossings
+end IsSerreCrossings
 
 /-- The mirror image of `mul_pow_mul_descendingProd` for the ascending product
 `p r * p (r + 1) * ⋯ * p (m - 1)`. -/

@@ -20,8 +20,8 @@ Read as right multiplications, `a₀ : Ae₀ → Ae₁` and `a₁ : Ae₁ → Ae
 `0 → Ae₀ → Ae₁ → Ae₂ → 0` and `b₀`, `b₁` a contracting homotopy of it. Then `e₀`, `e₁`, `e₂` are
 idempotent (`TauCeti.isIdempotentElem_of_splitting_left`,
 `TauCeti.isIdempotentElem_of_splitting_middle` and `TauCeti.isIdempotentElem_of_splitting_right`),
-and `TauCeti.prodSpanSingletonLinearEquiv` identifies `Ae₀ × Ae₂` with `Ae₁`, by
-`(x, z) ↦ x a₀ + z b₁`, with inverse `w ↦ (w b₀, w a₁)`. Equivalently, `e₁` is the sum of the
+and `TauCeti.evenOddSpanSingletonLinearEquiv` gives the even–odd splitting of such complexes.
+Here `e₁` is the sum of the
 orthogonal idempotents `b₀ a₀` and `a₁ b₁`, which are equivalent to `e₀` and `e₂`. The four
 elements are then also absorbed on the left, so `a₀ ∈ e₀Ae₁`, `b₀ ∈ e₁Ae₀`, `a₁ ∈ e₁Ae₂` and
 `b₁ ∈ e₂Ae₁` (`TauCeti.mul_left_differential_of_splitting` and its three companions).
@@ -99,61 +99,6 @@ include hb₁ h₂ h₁ hb in
 so `b₁ ∈ e₂Ae₁`. -/
 theorem mul_right_homotopy_of_splitting : e₂ * b₁ = b₁ :=
   mul_left_differential_of_splitting hb₁ h₂ ((add_comm _ _).trans h₁) hb
-
-end
-
-section
-
-variable [Semiring A]
-
-variable (ha₀ : a₀ * e₁ = a₀) (hb₀ : b₀ * e₀ = b₀) (ha₁ : a₁ * e₂ = a₁) (hb₁ : b₁ * e₁ = b₁)
-  (h₀ : a₀ * b₀ = e₀) (h₂ : b₁ * a₁ = e₂) (h₁ : b₀ * a₀ + a₁ * b₁ = e₁)
-  (ha : a₀ * a₁ = 0) (hb : b₁ * b₀ = 0)
-
-/-- **Splitting `Ae₁` as `Ae₀ ⊕ Ae₂`.** Given `a₀ ∈ Ae₁`, `b₀ ∈ Ae₀`, `a₁ ∈ Ae₂` and `b₁ ∈ Ae₁`
-with `a₀ b₀ = e₀`, `b₁ a₁ = e₂`, `b₀ a₀ + a₁ b₁ = e₁`, `a₀ a₁ = 0` and `b₁ b₀ = 0`, the map
-`(x, z) ↦ x a₀ + z b₁` is an isomorphism of left modules `Ae₀ × Ae₂ ≃ Ae₁`, with inverse
-`w ↦ (w b₀, w a₁)`. -/
-def prodSpanSingletonLinearEquiv :
-    ((Ideal.span {e₀} : Ideal A) × (Ideal.span {e₂} : Ideal A)) ≃ₗ[A]
-      (Ideal.span {e₁} : Ideal A) where
-  toFun x := ⟨x.1 * a₀ + x.2 * b₁, Ideal.add_mem _
-    (Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton'.2 ⟨a₀, ha₀⟩))
-    (Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton'.2 ⟨b₁, hb₁⟩))⟩
-  map_add' x x' := Subtype.ext (by simp [add_mul, add_add_add_comm])
-  map_smul' c x := Subtype.ext (by simp [mul_add, mul_assoc])
-  invFun w := (⟨w * b₀, Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton'.2 ⟨b₀, hb₀⟩)⟩,
-    ⟨w * a₁, Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton'.2 ⟨a₁, ha₁⟩)⟩)
-  left_inv x := by
-    have hx₁ := (mem_span_singleton_iff_mul_eq_self
-      (isIdempotentElem_of_splitting_left ha₀ h₀ h₁ ha)).1 x.1.property
-    have hx₂ := (mem_span_singleton_iff_mul_eq_self
-      (isIdempotentElem_of_splitting_right hb₁ h₂ h₁ hb)).1 x.2.property
-    ext
-    · simp [add_mul, mul_assoc, h₀, hb, hx₁]
-    · simp [add_mul, mul_assoc, ha, h₂, hx₂]
-  right_inv w := by
-    have hw := (mem_span_singleton_iff_mul_eq_self
-      (isIdempotentElem_of_splitting_middle ha₀ hb₁ h₁)).1 w.property
-    ext
-    simp [mul_assoc, ← mul_add, h₁, hw]
-
-@[simp]
-theorem coe_prodSpanSingletonLinearEquiv_apply
-    (x : (Ideal.span {e₀} : Ideal A) × (Ideal.span {e₂} : Ideal A)) :
-    (prodSpanSingletonLinearEquiv ha₀ hb₀ ha₁ hb₁ h₀ h₂ h₁ ha hb x : A) =
-      (x.1 : A) * a₀ + (x.2 : A) * b₁ :=
-  (rfl)
-
-@[simp]
-theorem coe_prodSpanSingletonLinearEquiv_symm_apply_fst (w : (Ideal.span {e₁} : Ideal A)) :
-    ((prodSpanSingletonLinearEquiv ha₀ hb₀ ha₁ hb₁ h₀ h₂ h₁ ha hb).symm w).1 = (w : A) * b₀ :=
-  (rfl)
-
-@[simp]
-theorem coe_prodSpanSingletonLinearEquiv_symm_apply_snd (w : (Ideal.span {e₁} : Ideal A)) :
-    ((prodSpanSingletonLinearEquiv ha₀ hb₀ ha₁ hb₁ h₀ h₂ h₁ ha hb).symm w).2 = (w : A) * a₁ :=
-  (rfl)
 
 end
 

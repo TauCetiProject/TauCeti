@@ -52,32 +52,6 @@ namespace Parameters
 variable {I k : Type*} [CommRing k] {A : SymmetrizableDatum I} (P : Parameters A k)
   {B : Type*} [Ring B] [Algebra k B]
 
-/-- If `a_ij = -1`, then `Q_ij(u, v) = t_ij u + Q_ij(0, v)`, in any algebra: the variable `u`
-occurs only in the leading term. -/
-theorem orderedProdEval_Q_eq_smul_add_of_cartan_eq_neg_one {i j : I} (hij : A.cartan i j = -1)
-    (u v : B) :
-    orderedProdEval ![u, v] (P.Q i j) =
-      (P.t i j (A.ne_of_cartan_eq_neg_one hij) : k) • u + orderedProdEval ![0, v] (P.Q i j) := by
-  have h := A.ne_of_cartan_eq_neg_one hij
-  have hdeg := edgeDegree_eq_one_of_cartan_eq_neg_one A hij
-  have hp (p : Fin (edgeDegree A i j)) : (p : ℕ) = 0 := Nat.lt_one_iff.mp (hdeg ▸ p.isLt)
-  rw [Q_of_cartan_ne_zero P h (by omega)]
-  simp [hdeg, hp, C_mul_X_pow_eq_monomial, C_mul_X_eq_monomial]
-  abel
-
-/-- If `a_ij = -1`, then `Q_ji(u, v) = Q_ji(u, 0) + t_ij v`, in any algebra: the variable `v`
-occurs only in the leading term. -/
-theorem orderedProdEval_Q_eq_add_smul_of_cartan_eq_neg_one {i j : I} (hij : A.cartan i j = -1)
-    (u v : B) :
-    orderedProdEval ![u, v] (P.Q j i) =
-      orderedProdEval ![u, 0] (P.Q j i) + (P.t i j (A.ne_of_cartan_eq_neg_one hij) : k) • v := by
-  have h := A.ne_of_cartan_eq_neg_one hij
-  have hdeg := edgeDegree_eq_one_of_cartan_eq_neg_one A hij
-  have hq (q : Fin (edgeDegree A i j)) : (q : ℕ) = 0 := Nat.lt_one_iff.mp (hdeg ▸ q.isLt)
-  rw [Q_of_cartan_ne_zero P (Ne.symm h)
-    (fun h0 => by simp [(A.isGeneralizedCartan.zero_comm i j).mpr h0] at hij)]
-  simp [hdeg, hq, C_mul_X_pow_eq_monomial, C_mul_X_eq_monomial]
-
 /-- Exchanging both the colours of `Q` and its two arguments leaves its evaluation unchanged, in
 any algebra, provided the two arguments commute. -/
 theorem orderedProdEval_Q_swap {u v : B} (h : Commute u v) (i j : I) :

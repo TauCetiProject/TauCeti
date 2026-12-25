@@ -34,16 +34,14 @@ variable {k : Type uk} {A : Type uA} [CommRing k] [Ring A] [Algebra k A]
 
 /-- An isomorphism of finite graded direct sums, from a linear equivalence of the products of the
 underlying modules which preserves and reflects componentwise degrees. -/
-def directSumIsoMk : directSumObj M ≅ directSumObj N :=
-  isoMk (((DirectSum.linearEquivFunOnFintype A J fun j ↦ M j).trans Φ).trans
-    (DirectSum.linearEquivFunOnFintype A J' fun j ↦ N j).symm) fun p x ↦ by
-      rw [InternalGrading.directSum_piece, InternalGrading.directSum_piece,
-        InternalGrading.mem_directSumPiece_iff, InternalGrading.mem_directSumPiece_iff]
-      refine (hΦ p (DirectSum.linearEquivFunOnFintype A J (fun j ↦ M j) x)).trans
-        (forall_congr' fun j' ↦ ?_)
-      have h := congrFun ((DirectSum.linearEquivFunOnFintype A J' fun j ↦ N j).apply_symm_apply
-        (Φ (DirectSum.linearEquivFunOnFintype A J (fun j ↦ M j) x))) j'
-      exact iff_of_eq (congrArg (· ∈ (N j').grading.piece p) h.symm)
+def directSumIsoMk : directSumObj M ≅ directSumObj N := by
+  let e := (((DirectSum.linearEquivFunOnFintype A J fun j ↦ M j).trans Φ).trans
+    (DirectSum.linearEquivFunOnFintype A J' fun j ↦ N j).symm)
+  refine isoMk e fun p x ↦ ?_
+  have he (j' : J') : (e x) j' = Φ (fun j ↦ x j) j' := rfl
+  rw [InternalGrading.directSum_piece, InternalGrading.directSum_piece,
+    InternalGrading.mem_directSumPiece_iff, InternalGrading.mem_directSumPiece_iff]
+  simpa only [he] using hΦ p (fun j ↦ x j)
 
 @[simp]
 theorem directSumIsoMk_hom_apply (x : directSumObj M) (j' : J') :

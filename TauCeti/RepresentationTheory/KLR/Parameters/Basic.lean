@@ -49,6 +49,12 @@ theorem natCast_edgeDegree (A : SymmetrizableDatum I) {i j : I} (h : i ≠ j) :
   rw [edgeDegree_def]
   exact Int.toNat_of_nonneg (neg_nonneg.mpr (A.isGeneralizedCartan.offDiag_nonpos i j h))
 
+/-- For a Cartan entry `1 - m`, the leading exponent is `m - 1`. -/
+theorem edgeDegree_eq_sub_one_of_cartan_eq_one_sub (A : SymmetrizableDatum I) {i j : I} {m : ℕ}
+    (h : A.cartan i j = 1 - m) : edgeDegree A i j = m - 1 := by
+  have := natCast_edgeDegree A (A.ne_of_cartan_eq_one_sub h)
+  omega
+
 /-- For distinct colours, the crossing degree is the symmetrizer times the edge degree. -/
 theorem crossingDegree_eq_symmetrizer_mul_edgeDegree (A : SymmetrizableDatum I) {i j : I}
     (h : i ≠ j) : A.crossingDegree i j = (A.symmetrizer i * edgeDegree A i j : ℕ) := by
@@ -84,12 +90,6 @@ theorem edgeDegree_eq_one (A : SymmetrizableDatum I) (hA : A.cartan.IsSimplyLace
   rcases hA h with hz' | hz'
   · exact absurd hz' hz
   · omega
-
-/-- A Cartan entry `-1` has leading exponent `1`. -/
-theorem edgeDegree_eq_one_of_cartan_eq_neg_one (A : SymmetrizableDatum I) {i j : I}
-    (h : A.cartan i j = -1) : edgeDegree A i j = 1 := by
-  rw [edgeDegree_def, h]
-  rfl
 
 /-- The two leading monomials have equal symmetrizer weight. -/
 theorem symmetrizer_mul_edgeDegree (A : SymmetrizableDatum I) (i j : I) :

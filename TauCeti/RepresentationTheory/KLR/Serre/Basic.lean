@@ -43,9 +43,9 @@ commutative ring, for every finite colour set and all parameters; `m = 1` is the
 disconnected colours.
 
 The two vanishing products hold for all colours and every `m`: they only use the relations of
-`TauCeti.KLR.SerreCrossings`. For the homotopy identities, the square of a crossing at an end of the
-complex is `Q_ij` in two dots, and the failure of the braid relation at the strand `j` inside the
-complex is a divided difference of `Q_ij` in three dots. Next to `E_l` the remaining crossings
+`TauCeti.KLR.IsSerreCrossings`. For the homotopy identities, the square of a crossing at an end of
+the complex is `Q_ij` in two dots, and the failure of the braid relation at the strand `j` inside
+the complex is a divided difference of `Q_ij` in three dots. Next to `E_l` the remaining crossings
 annihilate every monomial in the dots of too small a degree in the strands of colour `i`, and only
 the leading term `t u^(m-1)` survives.
 
@@ -55,8 +55,8 @@ with `E_l = 0` for `l > m` and `d_l = η_l = 0` for `l ≥ m`.
 ## Main definitions
 
 * `TauCeti.KLR.QuiverHeckeAlgebra.serreIdempotent`: the idempotents `E_l`; see
-  `TauCeti.KLR.QuiverHeckeAlgebra.blockMap_dividedPowerWordIdempotent` for the comparison with the
-  idempotents of words with divided powers.
+  `TauCeti.KLR.QuiverHeckeAlgebra.blockMap_dividedPowerWordIdempotent_eq_serreIdempotent` for the
+  comparison with the idempotents of words with divided powers.
 * `TauCeti.KLR.QuiverHeckeAlgebra.serreDifferential`,
   `TauCeti.KLR.QuiverHeckeAlgebra.serreHomotopy` and
   `TauCeti.KLR.QuiverHeckeAlgebra.serreNormalizedHomotopy`: the elements `d_l`, `η_l` and
@@ -99,6 +99,11 @@ def crossingAt (m s : ℕ) : QuiverHeckeAlgebra P (m + 1) := if h : s < m then p
 @[simp]
 theorem crossingAt_of_lt {m s : ℕ} (h : s < m) : crossingAt P m s = psi ⟨s, h⟩ :=
   dite_eq_left h
+
+/-- A crossing at an out-of-range index is zero. -/
+@[simp]
+theorem crossingAt_of_le {m s : ℕ} (h : m ≤ s) : crossingAt P m s = 0 :=
+  dite_eq_right (not_lt.mpr h)
 
 /-- The sequence `i ⋯ i j i ⋯ i` of `m + 1` colours with `j` in position `l`, counted from zero. -/
 def serreSequence (m : ℕ) (i j : I) (l : ℕ) : Fin (m + 1) → I := fun r => if r.val = l then j else i
@@ -177,42 +182,44 @@ private theorem serreIdempotent_blocks {l : ℕ} (h : l ≤ m) {B B' : QuiverHec
     commute_blockMap_e_of_const (c := i) (fun r => by simp; omega) _,
     commute_blockMap_e_of_const (c := i) (fun r => by simp; omega) _⟩
 
-variable (P) in
-/-- The Serre idempotent `E_l` is the divided-power idempotent of the word `i^(l) j i^(m-l)`, read
-on `m + 1` strands. -/
-theorem blockMap_dividedPowerWordIdempotent {l : ℕ} (hl : l ≤ m)
-    (h : 0 + dividedPowerWordLength [(i, l), (j, 1), (i, m - l)] ≤ m + 1) :
-    blockMap P 0 _ (m + 1) h (dividedPowerWordIdempotent P [(i, l), (j, 1), (i, m - l)]) =
-      serreIdempotent P m i j l := by
-  -- The sequence idempotents of the three blocks multiply to that of the whole sequence.
-  have hε : blockMap P 0 l (m + 1) (by omega) (e fun _ => i) *
+/-- The sequence idempotents of the three blocks multiply to that of the whole sequence. -/
+private theorem blockMap_e_mul_serreSequence {l : ℕ} (hl : l ≤ m) :
+    blockMap P 0 l (m + 1) (by omega) (e fun _ => i) *
       (blockMap P l 1 (m + 1) (by omega) (e fun _ => j) *
         blockMap P (l + 1) (m - l) (m + 1) (by omega) (e fun _ => i)) =
       e (serreSequence m i j l) := by
-    refine eq_of_forall_mul_e_eq fun s => ?_
-    rw [mul_assoc, mul_assoc, blockMap_e_mul_e, e_mul_e]
-    rcases eq_or_ne (serreSequence m i j l) s with rfl | hs
-    · have h₁ : (fun r : Fin l => serreSequence m i j l ⟨0 + r, by omega⟩) = fun _ => i :=
-        funext fun r => by simp; omega
-      have h₂ : (fun r : Fin 1 => serreSequence m i j l ⟨l + r, by omega⟩) = fun _ => j :=
-        funext fun r => by simp
-      have h₃ : (fun r : Fin (m - l) => serreSequence m i j l ⟨l + 1 + r, by omega⟩) =
-          fun _ => i := funext fun r => by simp; omega
-      rw [ite_eq_left h₃, blockMap_e_mul_e, ite_eq_left h₂, blockMap_e_mul_e, ite_eq_left h₁,
-        ite_eq_left rfl]
-    · rw [ite_eq_right hs]
-      split_ifs with h₃
-      · rw [blockMap_e_mul_e]
-        split_ifs with h₂
-        · rw [blockMap_e_mul_e, ite_eq_right fun h₁ => hs (funext fun r => ?_)]
-          rw [serreSequence_apply]
-          rcases lt_trichotomy r.val l with hr | hr | hr
-          · simpa [hr.ne] using (congrFun h₁ ⟨r, hr⟩).symm
-          · simpa [← hr] using (congrFun h₂ 0).symm
-          · simpa [hr.ne', show l + 1 + (r.val - (l + 1)) = r by omega] using
-              (congrFun h₃ ⟨r - (l + 1), by omega⟩).symm
-        · rw [mul_zero]
-      · rw [mul_zero, mul_zero]
+  refine eq_of_forall_mul_e_eq fun s => ?_
+  rw [mul_assoc, mul_assoc, blockMap_e_mul_e, e_mul_e]
+  rcases eq_or_ne (serreSequence m i j l) s with rfl | hs
+  · have h₁ : (fun r : Fin l => serreSequence m i j l ⟨0 + r, by omega⟩) = fun _ => i :=
+      funext fun r => by simp; omega
+    have h₂ : (fun r : Fin 1 => serreSequence m i j l ⟨l + r, by omega⟩) = fun _ => j :=
+      funext fun r => by simp
+    have h₃ : (fun r : Fin (m - l) => serreSequence m i j l ⟨l + 1 + r, by omega⟩) =
+        fun _ => i := funext fun r => by simp; omega
+    rw [ite_eq_left h₃, blockMap_e_mul_e, ite_eq_left h₂, blockMap_e_mul_e, ite_eq_left h₁,
+      ite_eq_left rfl]
+  · rw [ite_eq_right hs]
+    split_ifs with h₃
+    · rw [blockMap_e_mul_e]
+      split_ifs with h₂
+      · rw [blockMap_e_mul_e, ite_eq_right fun h₁ => hs (funext fun r => ?_)]
+        rw [serreSequence_apply]
+        rcases lt_trichotomy r.val l with hr | hr | hr
+        · simpa [hr.ne] using (congrFun h₁ ⟨r, hr⟩).symm
+        · simpa [← hr] using (congrFun h₂ 0).symm
+        · simpa [hr.ne', show l + 1 + (r.val - (l + 1)) = r by omega] using
+            (congrFun h₃ ⟨r - (l + 1), by omega⟩).symm
+      · rw [mul_zero]
+    · rw [mul_zero, mul_zero]
+
+variable (P) in
+/-- The Serre idempotent `E_l` is the divided-power idempotent of the word `i^(l) j i^(m-l)`, read
+on `m + 1` strands. -/
+theorem blockMap_dividedPowerWordIdempotent_eq_serreIdempotent {l : ℕ} (hl : l ≤ m)
+    (h : 0 + dividedPowerWordLength [(i, l), (j, 1), (i, m - l)] ≤ m + 1) :
+    blockMap P 0 _ (m + 1) h (dividedPowerWordIdempotent P [(i, l), (j, 1), (i, m - l)]) =
+      serreIdempotent P m i j l := by
   obtain ⟨-, -, -, -, -, hε'⟩ := serreIdempotent_blocks (P := P) i j hl rfl rfl
   simp only [blockMap_dividedPowerWordIdempotent_cons, dividedPowerWordIdempotent_nil, map_one,
     mul_one, Nat.zero_add, dividedPowerIdempotent_of_le_one P 1 j le_rfl]
@@ -224,7 +231,8 @@ theorem blockMap_dividedPowerWordIdempotent {l : ℕ} (hl : l ≤ m)
       blockMap P (l + 1) (m - l) (m + 1) (by omega) (dividedPowerIdempotent P (m - l) i) =
       blockMap P (l + 1) (m - l) (m + 1) (by omega) (dividedPowerIdempotent P (m - l) i) := by
     rw [← map_mul, e_mul_dividedPowerIdempotent]
-  rw [serreIdempotent_of_le P i j hl, mul_assoc, hε'.eq, ← hε, mul_assoc, mul_assoc, hB',
+  rw [serreIdempotent_of_le P i j hl, mul_assoc, hε'.eq,
+    ← blockMap_e_mul_serreSequence (P := P) i j hl, mul_assoc, mul_assoc, hB',
     ← mul_assoc _ (blockMap P 0 l _ _ _), hB]
 
 /-- The Serre idempotents are idempotent. -/
@@ -270,22 +278,23 @@ private theorem exists_serreIdempotent_eq_mul_crossingAt {l s : ℕ} (hl : l ≤
     rw [hE, mul_assoc, hε'.eq, hw]
     simp [crossingAt_of_lt P hs, mul_assoc, show l + 1 + (s - (l + 1)) = s by omega]
 
-private theorem serreIdempotent_mul_crossingAt {l s : ℕ} (hl : l ≤ m) (hs : s < m)
+/-- A crossing away from the distinguished strand annihilates the Serre idempotent on the right. -/
+theorem serreIdempotent_mul_crossingAt {l s : ℕ} (hl : l ≤ m) (hs : s < m)
     (h₀ : s ≠ l) (h₁ : s + 1 ≠ l) : serreIdempotent P m i j l * crossingAt P m s = 0 := by
-  obtain ⟨hE, -, -, hc, hε, hε'⟩ := serreIdempotent_blocks (P := P) i j hl rfl rfl
-  rcases Nat.lt_or_ge s l with h | h
-  · have hz := congrArg (blockMap P 0 l (m + 1) (by omega))
-      (dividedPowerIdempotent_mul_psi P l i ⟨s, by omega⟩)
-    simp only [map_mul, blockMap_psi, map_zero, Nat.zero_add] at hz
-    rw [hE, mul_assoc (blockMap P 0 l _ _ _), (hc.mul_right hε).eq, crossingAt_of_lt P hs,
-      mul_assoc, hz, mul_zero]
-  · have hz := congrArg (blockMap P (l + 1) (m - l) (m + 1) (by omega))
-      (dividedPowerIdempotent_mul_psi P (m - l) i ⟨s - (l + 1), by omega⟩)
-    simp only [map_mul, blockMap_psi, map_zero, show l + 1 + (s - (l + 1)) = s by omega] at hz
-    rw [hE, mul_assoc (blockMap P 0 l _ _ _), hε'.eq, crossingAt_of_lt P hs, mul_assoc, mul_assoc,
-      hz, mul_zero, mul_zero]
+  obtain ⟨w, hw⟩ := exists_serreIdempotent_eq_mul_crossingAt (P := P) i j hl hs h₀ h₁
+  have hc := commute_psi_e_of_eq (P := P) (n := m + 1) ⟨s, hs⟩
+    (i := serreSequence m i j l) (by simp [h₀, h₁])
+  calc
+    _ = serreIdempotent P m i j l * e (serreSequence m i j l) * crossingAt P m s := by
+      rw [serreIdempotent_mul_e]
+    _ = w * (psi ⟨s, hs⟩ * psi ⟨s, hs⟩ * e (serreSequence m i j l)) := by
+      rw [mul_assoc, crossingAt_of_lt P hs, ← hc.eq, ← mul_assoc, hw, crossingAt_of_lt P hs]
+      simp only [mul_assoc]
+    _ = 0 := by rw [psi_mul_self_mul_e_of_eq _ (by simp [h₀, h₁]), mul_zero]
 
-private theorem mul_serreIdempotent_eq_self_iff {l : ℕ} (hl : l ≤ m)
+/-- Right absorption by the Serre idempotent is equivalent to sequence support and annihilation
+by all crossings away from the distinguished strand. -/
+theorem mul_serreIdempotent_eq_self_iff {l : ℕ} (hl : l ≤ m)
     {x : QuiverHeckeAlgebra P (m + 1)} :
     x * serreIdempotent P m i j l = x ↔
       x * e (serreSequence m i j l) = x ∧
@@ -304,7 +313,7 @@ private theorem mul_serreIdempotent_eq_self_iff {l : ℕ} (hl : l ≤ m)
 variable (P) in
 /-- The crossings, sequence idempotents and Serre idempotents satisfy the relations from which the
 Serre complex is built. -/
-private theorem serreCrossings : SerreCrossings m (crossingAt P m)
+theorem isSerreCrossings : IsSerreCrossings m (crossingAt P m)
     (fun l => e (serreSequence m i j l)) (serreIdempotent P m i j) where
   distant {r s} hr hs := by
     rw [crossingAt_of_lt P hs, crossingAt_of_lt P (by omega)]
@@ -332,7 +341,7 @@ private theorem serreCrossings : SerreCrossings m (crossingAt P m)
     rw [crossingAt_of_lt P hs, psi_mul_e, serreSequence_comp_swap i j hs]
   idem {l} := (isIdempotentElem_serreIdempotent i j l).eq
   left {l} := e_mul_serreIdempotent i j l
-  factor hl hs h₀ h₁ := exists_serreIdempotent_eq_mul_crossingAt i j hl hs h₀ h₁
+  factor hl hs h₀ h₁ := exists_serreIdempotent_eq_mul_crossingAt (P := P) i j hl hs h₀ h₁
   absorb hl := mul_serreIdempotent_eq_self_iff i j hl
 
 variable (P) in
@@ -431,12 +440,6 @@ private theorem serreIdempotent_mul_dotAt_ascendingProd {l a : ℕ} (hl : l + 1 
 /-! ### The leading term of the parameter polynomials -/
 
 omit [Fintype I] [DecidableEq I] in
-private theorem edgeDegree_eq (hij : i ≠ j) (ha : A.cartan i j = 1 - m) :
-    edgeDegree A i j = m - 1 := by
-  have := natCast_edgeDegree A hij
-  omega
-
-omit [Fintype I] [DecidableEq I] in
 /-- A linear map on two-variable polynomials which sees only the exponent `m - 1` of the first
 variable, among exponents at most `m - 1`, picks out the leading unit of `Q_ij`. -/
 private theorem map_Q_eq_smul {M : Type*} [AddCommGroup M] [Module k M]
@@ -444,7 +447,7 @@ private theorem map_Q_eq_smul {M : Type*} [AddCommGroup M] [Module k M]
     (ha : A.cartan i j = 1 - m)
     (hΦ : ∀ a b, a ≤ m - 1 → Φ (X 0 ^ a * X 1 ^ b) = if a = m - 1 then z b else 0) :
     Φ (P.Q i j) = (P.t i j hij : k) • z 0 := by
-  have hdeg := edgeDegree_eq i j hij ha
+  have hdeg := edgeDegree_eq_sub_one_of_cartan_eq_one_sub A ha
   rcases Nat.eq_or_lt_of_le (show 1 ≤ m from hm) with rfl | hm₁
   · have h := hΦ 0 0 le_rfl
     rw [P.Q_of_cartan_eq_zero hij (by simpa using ha), ← mul_one (C _), ← smul_eq_C_mul, map_smul]
@@ -470,7 +473,7 @@ private theorem map_braidPolynomial_eq_smul {M : Type*} [AddCommGroup M] [Module
     (hΦ : ∀ q c b, b + c + 2 ≤ m →
       Φ (X 2 ^ q * (X 1 ^ c * X 0 ^ b)) = if b = l ∧ c = m - (l + 2) then z q else 0) :
     Φ (P.braidPolynomial i j) = (P.t i j hij : k) • z 0 := by
-  have hdeg := edgeDegree_eq i j hij ha
+  have hdeg := edgeDegree_eq_sub_one_of_cartan_eq_one_sub A ha
   rw [P.braidPolynomial_of_cartan_ne_zero hij (by omega)]
   simp only [← smul_eq_C_mul, smul_mul_assoc, map_add, map_sum, map_smul, hdeg, Finset.mul_sum]
   refine (congrArg₂ (· + ·) ?_ (Finset.sum_eq_zero fun p _ => Finset.sum_eq_zero fun q _ =>
@@ -542,14 +545,14 @@ theorem serreHomotopy_mul_serreIdempotent (l : ℕ) :
   simp only [serreHomotopy, mul_assoc, (isIdempotentElem_serreIdempotent i j l).eq]
 
 /-- The right-hand idempotent of a Serre differential is redundant. -/
-theorem serreDifferential_eq {l : ℕ} (h : l < m) : serreDifferential P m i j l =
+theorem serreDifferential_eq_mul_descendingProd {l : ℕ} (h : l < m) : serreDifferential P m i j l =
     serreIdempotent P m i j l * descendingProd (crossingAt P m) (l + 1) :=
-  (serreCrossings P i j).mul_descendingProd_mul h
+  (isSerreCrossings P i j).mul_descendingProd_mul h
 
 /-- The right-hand idempotent of a Serre homotopy is redundant. -/
-theorem serreHomotopy_eq {l : ℕ} (h : l < m) : serreHomotopy P m i j l =
+theorem serreHomotopy_eq_mul_ascendingProd {l : ℕ} (h : l < m) : serreHomotopy P m i j l =
     serreIdempotent P m i j (l + 1) * ascendingProd (crossingAt P m) m l :=
-  (serreCrossings P i j).mul_ascendingProd_mul h
+  (isSerreCrossings P i j).mul_ascendingProd_mul h
 
 /-- The Serre differentials form a complex: `d_l d_(l+1) = 0`. -/
 @[simp]
@@ -557,8 +560,9 @@ theorem serreDifferential_mul_serreDifferential (l : ℕ) :
     serreDifferential P m i j l * serreDifferential P m i j (l + 1) = 0 := by
   rcases Nat.lt_or_ge (l + 1) m with h | h
   · rw [serreDifferential_def i j (l + 1), ← mul_assoc, ← mul_assoc,
-      serreDifferential_mul_serreIdempotent, serreDifferential_eq i j (by omega), mul_assoc]
-    exact (serreCrossings P i j).mul_descendingProd_mul_descendingProd h
+      serreDifferential_mul_serreIdempotent, serreDifferential_eq_mul_descendingProd i j (by omega),
+      mul_assoc]
+    exact (isSerreCrossings P i j).mul_descendingProd_mul_descendingProd h
   · rw [serreDifferential_of_le i j h, mul_zero]
 
 /-- The Serre homotopies compose to zero: `η_(l+1) η_l = 0`. -/
@@ -567,8 +571,8 @@ theorem serreHomotopy_mul_serreHomotopy (l : ℕ) :
     serreHomotopy P m i j (l + 1) * serreHomotopy P m i j l = 0 := by
   rcases Nat.lt_or_ge (l + 1) m with h | h
   · rw [serreHomotopy_def i j l, ← mul_assoc, ← mul_assoc,
-      serreHomotopy_mul_serreIdempotent, serreHomotopy_eq i j h, mul_assoc]
-    exact (serreCrossings P i j).mul_ascendingProd_mul_ascendingProd h
+      serreHomotopy_mul_serreIdempotent, serreHomotopy_eq_mul_ascendingProd i j h, mul_assoc]
+    exact (isSerreCrossings P i j).mul_ascendingProd_mul_ascendingProd h
   · rw [serreHomotopy_of_le i j h, zero_mul]
 
 private theorem serreDifferential_mul_serreHomotopy_eq {l : ℕ} (h : l < m) :
@@ -576,23 +580,18 @@ private theorem serreDifferential_mul_serreHomotopy_eq {l : ℕ} (h : l < m) :
       serreIdempotent P m i j l * descendingProd (crossingAt P m) (l + 1) *
         ascendingProd (crossingAt P m) m l * serreIdempotent P m i j l := by
   rw [serreHomotopy, ← mul_assoc, ← mul_assoc, serreDifferential_mul_serreIdempotent,
-    serreDifferential_eq i j h]
+    serreDifferential_eq_mul_descendingProd i j h]
 
 private theorem serreHomotopy_mul_serreDifferential_eq {l : ℕ} (h : l < m) :
     serreHomotopy P m i j l * serreDifferential P m i j l =
       serreIdempotent P m i j (l + 1) * ascendingProd (crossingAt P m) m l *
         descendingProd (crossingAt P m) (l + 1) * serreIdempotent P m i j (l + 1) := by
   rw [serreDifferential, ← mul_assoc, ← mul_assoc, serreHomotopy_mul_serreIdempotent,
-    serreHomotopy_eq i j h]
+    serreHomotopy_eq_mul_ascendingProd i j h]
 
 /-! ### The homotopy identities -/
 
 section Homotopy
-
-omit [Fintype I] [DecidableEq I] in
-private theorem pos_of_cartan_eq {i j : I} (hij : i ≠ j) (ha : A.cartan i j = 1 - m) : 0 < m := by
-  have := A.isGeneralizedCartan.offDiag_nonpos i j hij
-  omega
 
 private theorem smul_neg_one_pow_mul (c : k) (n : ℕ) (x : QuiverHeckeAlgebra P (m + 1)) :
     c • ((-1) ^ n * x) = ((-1) ^ n * c) • x := by
@@ -619,12 +618,28 @@ private theorem serreIdempotent_mul_orderedProdEval_mul_e {N : ℕ} (l : ℕ) (�
 
 variable {i j}
 
+/-- In the endpoint computations only the leading power of the dot on the repeated colour
+survives between the idempotent and the crossing product. -/
+private theorem mul_orderedProdEval_Q_mul_of_commute {E X z : QuiverHeckeAlgebra P (m + 1)}
+    {r s : ℕ} (hij : i ≠ j) (ha : A.cartan i j = 1 - m) (hc : Commute (dotAt P m s) X)
+    (hz : ∀ a ≤ m - 1, E * dotAt P m r ^ a * X = if a = m - 1 then z else 0) :
+    E * orderedProdEval (fun t => dotAt P m (![r, s] t)) (P.Q i j) * X =
+      (P.t i j hij : k) • z := by
+  have hΦ := map_Q_eq_smul (P := P) i j
+    (evalBetween E X fun t => dotAt P m (![r, s] t))
+    (fun b => z * dotAt P m s ^ b) hij (A.pos_of_cartan_eq_one_sub ha) ha
+    fun a b hab => by
+      rw [evalBetween_apply, orderedProdEval_mul_of_pairwise_commute fun _ _ _ => commute_dotAt _ _]
+      simp only [orderedProdEval_X_pow, Matrix.cons_val_zero, Matrix.cons_val_one]
+      rw [← mul_assoc, mul_assoc, (hc.pow_left b).eq, ← mul_assoc, hz a hab, ite_mul, zero_mul]
+  simpa only [evalBetween_apply, pow_zero, mul_one] using hΦ
+
 /-- At the left end of the Serre complex, `d_0 η_0 = (-1)^(m-1) t_ij E_0`. -/
 theorem serreDifferential_zero_mul_serreHomotopy_zero (hij : i ≠ j)
     (ha : A.cartan i j = 1 - m) :
     serreDifferential P m i j 0 * serreHomotopy P m i j 0 =
       ((-1) ^ (m - 1) * P.t i j hij : k) • serreIdempotent P m i j 0 := by
-  have hm := pos_of_cartan_eq hij ha
+  have hm := A.pos_of_cartan_eq_one_sub ha
   have hQ : crossingAt P m 0 * crossingAt P m 0 * e (serreSequence m i j 0) =
       orderedProdEval (fun t => dotAt P m (![1, 0] t)) (P.Q i j) * e (serreSequence m i j 0) := by
     have h := psi_mul_self_mul_e (P := P) (n := m + 1) ⟨0, hm⟩ (serreSequence m i j 0)
@@ -635,18 +650,10 @@ theorem serreDifferential_zero_mul_serreHomotopy_zero (hij : i ≠ j)
     fin_cases t <;> simp [dotAt, hm]
   have hc : Commute (dotAt P m 0) (ascendingProd (crossingAt P m) m 1) :=
     commute_ascendingProd fun s hs h₁ => commute_dotAt_crossingAt 0 s hs (by omega) (by omega)
-  have hΦ := map_Q_eq_smul i j (P := P)
-    (evalBetween (serreIdempotent P m i j 0) (ascendingProd (crossingAt P m) m 1)
-      fun t => dotAt P m (![1, 0] t))
-    (fun b => (-1) ^ (m - 1) * serreIdempotent P m i j 0 * dotAt P m 0 ^ b) hij hm ha
-    fun a b hab => by
-      rw [evalBetween_apply, orderedProdEval_mul_of_pairwise_commute fun _ _ _ => commute_dotAt _ _]
-      simp only [orderedProdEval_X_pow, Matrix.cons_val_zero, Matrix.cons_val_one]
-      rw [← mul_assoc, mul_assoc, (hc.pow_left b).eq, ← mul_assoc,
-        serreIdempotent_mul_dotAt_ascendingProd i j hm hab, ite_mul, zero_mul]
   rw [serreDifferential_mul_serreHomotopy_eq i j hm,
-    (serreCrossings P i j).descendingProd_ascendingProd_zero hm, hQ,
-    serreIdempotent_mul_orderedProdEval_mul_e, ← evalBetween_apply, hΦ, pow_zero, mul_one,
+    (isSerreCrossings P i j).descendingProd_ascendingProd_zero hm, hQ,
+    serreIdempotent_mul_orderedProdEval_mul_e, mul_orderedProdEval_Q_mul_of_commute hij ha hc
+      (fun a hab => serreIdempotent_mul_dotAt_ascendingProd i j hm hab),
     smul_mul_assoc, mul_assoc, (isIdempotentElem_serreIdempotent i j 0).eq, smul_neg_one_pow_mul]
 
 /-- At the right end of the Serre complex, `η_(m-1) d_(m-1) = t_ij E_m`. -/
@@ -669,22 +676,13 @@ theorem serreHomotopy_mul_serreDifferential_last {n : ℕ} (hij : i ≠ j)
   have hc : Commute (dotAt P (n + 1) (n + 1)) (descendingProd (crossingAt P (n + 1)) n) :=
     commute_descendingProd fun s hs =>
       commute_dotAt_crossingAt _ s (by omega) (by omega) (by omega)
-  have hΦ := map_Q_eq_smul i j (P := P)
-    (evalBetween (serreIdempotent P (n + 1) i j (n + 1)) (descendingProd (crossingAt P (n + 1)) n)
-      fun t => dotAt P (n + 1) (![n, n + 1] t))
-    (fun b => serreIdempotent P (n + 1) i j (n + 1) * dotAt P (n + 1) (n + 1) ^ b) hij
-    (Nat.succ_pos n) ha
-    fun a b hab => by
-      rw [evalBetween_apply, orderedProdEval_mul_of_pairwise_commute fun _ _ _ => commute_dotAt _ _]
-      simp only [orderedProdEval_X_pow, Matrix.cons_val_zero, Matrix.cons_val_one]
-      rw [← mul_assoc, mul_assoc, (hc.pow_left b).eq, ← mul_assoc]
-      have := serreIdempotent_mul_dotAt_descendingProd (P := P) i j (l := n + 1) le_rfl hab
-      simp only [Nat.add_sub_cancel, Nat.succ_eq_add_one] at this ⊢
-      rw [this, ite_mul, zero_mul]
   rw [serreHomotopy_mul_serreDifferential_eq i j hn,
-    (serreCrossings P i j).ascendingProd_descendingProd_last rfl, hQ,
-    serreIdempotent_mul_orderedProdEval_mul_e, ← evalBetween_apply, hΦ, pow_zero, mul_one,
+    (isSerreCrossings P i j).ascendingProd_descendingProd_last rfl, hQ,
+    serreIdempotent_mul_orderedProdEval_mul_e, mul_orderedProdEval_Q_mul_of_commute hij ha hc,
     smul_mul_assoc, (isIdempotentElem_serreIdempotent i j _).eq]
+  intro a hab
+  simpa only [Nat.add_sub_cancel] using
+    serreIdempotent_mul_dotAt_descendingProd (P := P) i j (l := n + 1) le_rfl hab
 
 /-- The failure of the braid relation at the strand of colour `j`, in terms of the braid
 polynomial of `i` and `j`. -/
@@ -727,7 +725,7 @@ theorem serreDifferential_mul_serreHomotopy_sub {l : ℕ} (hij : i ≠ j)
       have hd := mul_pow_mul_pow_mul_descendingProd_mul_ascendingProd
         (p := crossingAt P m) (q := dotAt P m) (κ := sameColorAt P m)
         (D := serreIdempotent P m i j (l + 1)) hl commute_dotAt commute_dotAt_sameColorAt
-        commute_dotAt_crossingAt (fun r s hr hs => (serreCrossings P i j).distant hr hs)
+        commute_dotAt_crossingAt (fun r s hr hs => (isSerreCrossings P i j).distant hr hs)
         dotAt_succ_mul_crossingAt dotAt_mul_crossingAt
         (fun s hs h₀ h₁ => serreIdempotent_mul_crossingAt i j hl.le hs h₁ (by omega))
         (fun s hs h₀ h₁ => serreIdempotent_mul_sameColorAt i j hs h₁ (by omega)) hbc
@@ -741,7 +739,7 @@ theorem serreDifferential_mul_serreHomotopy_sub {l : ℕ} (hij : i ≠ j)
         ← mul_assoc _ _ (dotAt P m (l + 1) ^ q), mul_assoc _ (dotAt P m (l + 1) ^ q),
         (hc.pow_left q).eq, ← mul_assoc, ← mul_assoc (serreIdempotent P m i j (l + 1)), hd, ite_mul,
         zero_mul]
-  have hX := (serreCrossings P i j).descendingProd_ascendingProd_sub hl
+  have hX := (isSerreCrossings P i j).descendingProd_ascendingProd_sub hl
   rw [braid_mul_e_serreSequence hl, serreIdempotent_mul_orderedProdEval_mul_e, ← evalBetween_apply,
     hΦ, pow_zero, mul_one] at hX
   rw [serreDifferential_mul_serreHomotopy_eq i j hl,
@@ -763,6 +761,19 @@ theorem serreNormalizedHomotopy_mul_serreIdempotent (hij : i ≠ j) (l : ℕ) :
       serreNormalizedHomotopy P m hij l := by
   rw [serreNormalizedHomotopy, smul_mul_assoc, serreHomotopy_mul_serreIdempotent]
 
+/-- The normalized homotopy is supported on the Serre idempotent at `l + 1` on the left. -/
+@[simp]
+theorem serreIdempotent_mul_serreNormalizedHomotopy (hij : i ≠ j) (l : ℕ) :
+    serreIdempotent P m i j (l + 1) * serreNormalizedHomotopy P m hij l =
+      serreNormalizedHomotopy P m hij l := by
+  rw [serreNormalizedHomotopy_def, mul_smul_comm, serreIdempotent_mul_serreHomotopy]
+
+/-- The normalized homotopy vanishes outside the Serre complex. -/
+@[simp]
+theorem serreNormalizedHomotopy_of_le (hij : i ≠ j) {l : ℕ} (h : m ≤ l) :
+    serreNormalizedHomotopy P m hij l = 0 := by
+  rw [serreNormalizedHomotopy_def, serreHomotopy_of_le i j h, smul_zero]
+
 /-- The normalized homotopies compose to zero. -/
 @[simp]
 theorem serreNormalizedHomotopy_mul_serreNormalizedHomotopy (hij : i ≠ j) (l : ℕ) :
@@ -775,7 +786,7 @@ theorem serreDifferential_zero_mul_serreNormalizedHomotopy_zero (hij : i ≠ j)
     (ha : A.cartan i j = 1 - m) :
     serreDifferential P m i j 0 * serreNormalizedHomotopy P m hij 0 =
       serreIdempotent P m i j 0 := by
-  have hm := pos_of_cartan_eq hij ha
+  have hm := A.pos_of_cartan_eq_one_sub ha
   have hs : (-1 : k) ^ (0 + m + 1) * (-1) ^ (m - 1) = 1 := by
     rw [← pow_add]
     exact Even.neg_one_pow ⟨m, by omega⟩

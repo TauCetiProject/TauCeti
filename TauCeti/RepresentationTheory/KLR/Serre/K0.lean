@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.KLR.Serre.Grading
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Induction
 
+import TauCeti.Algebra.BigOperators.Intervals
+
 /-!
 # The Serre relation on graded projective classes
 
@@ -49,22 +51,6 @@ universe u v
 
 variable {I : Type u} {k : Type v} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) [Fact P.IsHomogeneous] {m : ℕ} {i j : I}
-
-/-- An alternating sum over `0, …, m` is the difference of the sums over the even and the odd
-positions. -/
-private theorem sum_neg_one_pow_mul_smul_eq_sub {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
-    (c : ℕ → R) (x : ℕ → M) :
-    ∑ l ∈ Finset.range (m + 1), ((-1) ^ l * c l) • x l =
-      ∑ a : {a : Fin (m + 1) // Even (a : ℕ)}, c a • x a -
-        ∑ b : {b : Fin (m + 1) // Odd (b : ℕ)}, c b • x b := by
-  rw [← Fin.sum_univ_eq_sum_range (fun l => ((-1) ^ l * c l) • x l),
-    ← Finset.sum_filter_add_sum_filter_not _ fun l : Fin (m + 1) => Even (l : ℕ),
-    Finset.sum_subtype (p := fun l : Fin (m + 1) => Even (l : ℕ)) _ (by simp),
-    Finset.sum_subtype (p := fun l : Fin (m + 1) => Odd (l : ℕ)) _ (by simp),
-    sub_eq_add_neg, ← Finset.sum_neg_distrib]
-  exact congrArg₂ (· + ·)
-    (Finset.sum_congr rfl fun a _ => by rw [a.property.neg_one_pow, one_mul])
-    (Finset.sum_congr rfl fun b _ => by rw [b.property.neg_one_pow, neg_one_mul, neg_smul])
 
 /-- The classes of the normalized Serre projectives in even positions have the same sum as those in
 odd positions. -/
@@ -113,7 +99,7 @@ theorem sum_neg_one_pow_laurentK0_serreIdempotent (ha : A.cartan i j = 1 - m) :
       LaurentK0.of.{max u v} (gradedFiniteProjectiveModulesExactStructure (gradedPiece P (m + 1)))
         (gradedIdempotentProjective (isIdempotentElem_serreIdempotent (P := P) (m := m) i j l)
           (serreIdempotent_mem_gradedPiece i j l)) = 0 := by
-  rw [sum_neg_one_pow_mul_smul_eq_sub (fun l => T (serreShift A m i l)) fun l =>
+  rw [Finset.sum_neg_one_pow_mul_smul_eq_sub (m + 1) (fun l => T (serreShift A m i l)) fun l =>
     LaurentK0.of.{max u v} (gradedFiniteProjectiveModulesExactStructure (gradedPiece P (m + 1)))
       (gradedIdempotentProjective (isIdempotentElem_serreIdempotent (P := P) (m := m) i j l)
         (serreIdempotent_mem_gradedPiece i j l)), sum_even_eq_sum_odd P ha, sub_self]

@@ -127,6 +127,11 @@ theorem ne_of_cartan_eq_one_sub {i j : I} {m : ℕ} (h : A.cartan i j = 1 - m) :
   simp at h
   omega
 
+/-- A Cartan entry `1 - m` has positive Serre exponent `m`. -/
+theorem pos_of_cartan_eq_one_sub {i j : I} {m : ℕ} (h : A.cartan i j = 1 - m) : 0 < m := by
+  have := A.isGeneralizedCartan.offDiag_nonpos i j (A.ne_of_cartan_eq_one_sub h)
+  omega
+
 /-- If `a i j = a j i ≠ 0`, then `d i = d j`. -/
 theorem symmetrizer_eq_of_cartan_eq {i j : I} (h : A.cartan i j = A.cartan j i)
     (h0 : A.cartan i j ≠ 0) : A.symmetrizer i = A.symmetrizer j := by

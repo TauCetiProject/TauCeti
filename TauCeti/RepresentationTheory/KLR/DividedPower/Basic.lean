@@ -171,7 +171,7 @@ theorem mul_map_dividedPowerIdempotent_eq_self_iff {B F : Type*} [Ring B]
         (((isIdempotentElem_e P n fun _ => c).cornerValLinearMap (R := k)).toAddMonoidHom.comp
           (cornerNilHeckeEquiv P n c).symm.toLinearMap.toAddMonoidHom))
     have hZ (z) : Z z = x * φ ((cornerNilHeckeEquiv P n c).symm z).val := by simp [Z]
-    have h := NilHeckeAlgebra.map_dividedPowerIdempotent Z fun r a => by
+    have h := NilHeckeAlgebra.map_dividedPowerIdempotent_eq_map_one Z fun r a => by
       rw [hZ, val_cornerNilHeckeEquiv_symm_mul, val_cornerNilHeckeEquiv_symm_d, map_mul,
         map_neg, map_mul, neg_mul, mul_neg, ← mul_assoc, ← mul_assoc, he, hψ, zero_mul, neg_zero]
     rw [hZ, hZ, map_one, IsIdempotentElem.Corner.val_one, he, ← dividedPowerIdempotent_def] at h

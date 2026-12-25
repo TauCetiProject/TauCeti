@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Algebra.Group.Nat.Even
+public import Mathlib.Algebra.Module.Defs
 public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.Nat.Dist
@@ -529,6 +530,22 @@ theorem sum_range_sub_id (n : ℕ) : ∑ j ∈ range n, (n - j) = n * (n + 1) / 
     rw [sum_range_succ']
     simp only [Nat.add_sub_add_right, Nat.sub_zero, ih]
     grind
+
+/-- An alternating sum over `0, …, n - 1` is the difference of the sums over the even and the odd
+positions. -/
+theorem sum_neg_one_pow_mul_smul_eq_sub {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (n : ℕ) (c : ℕ → R) (x : ℕ → M) :
+    ∑ l ∈ Finset.range n, ((-1) ^ l * c l) • x l =
+      ∑ a : {a : Fin n // Even (a : ℕ)}, c a • x a -
+        ∑ b : {b : Fin n // Odd (b : ℕ)}, c b • x b := by
+  rw [← Fin.sum_univ_eq_sum_range (fun l => ((-1) ^ l * c l) • x l),
+    ← Finset.sum_filter_add_sum_filter_not _ fun l : Fin n => Even (l : ℕ),
+    Finset.sum_subtype (p := fun l : Fin n => Even (l : ℕ)) _ (by simp),
+    Finset.sum_subtype (p := fun l : Fin n => Odd (l : ℕ)) _ (by simp),
+    sub_eq_add_neg, ← Finset.sum_neg_distrib]
+  exact congrArg₂ (· + ·)
+    (Finset.sum_congr rfl fun a _ => by rw [a.property.neg_one_pow, one_mul])
+    (Finset.sum_congr rfl fun b _ => by rw [b.property.neg_one_pow, neg_one_mul, neg_smul])
 
 /-- The partial sums `∑_{1 ≤ k ≤ n} (-1) ^ (k + 1)` of the alternating sequence `1, -1, 1, …` are
 `0` for even `n` and `1` for odd `n`; this is Mathlib's `neg_one_geom_sum` with the index shifted

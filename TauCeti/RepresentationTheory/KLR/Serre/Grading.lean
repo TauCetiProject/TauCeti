@@ -92,6 +92,19 @@ private theorem crossingAt_mul_e_self_mem_gradedPiece (ha : A.cartan i j = 1 - m
     ring
   simpa [hd] using h
 
+/-- Homogeneity on a sequence idempotent is preserved by multiplication when the second factor
+commutes with the idempotent. -/
+private theorem mul_mul_e_mem_gradedPiece {x y : QuiverHeckeAlgebra P (m + 1)}
+    {ν : Fin (m + 1) → I} {d d' : ℤ} (hy : Commute y (e ν))
+    (hx : x * e ν ∈ gradedPiece P (m + 1) d)
+    (hy' : y * e ν ∈ gradedPiece P (m + 1) d') :
+    x * y * e ν ∈ gradedPiece P (m + 1) (d + d') := by
+  have h := SetLike.mul_mem_graded hx hy'
+  have he : (x * e ν) * (y * e ν) = x * y * e ν := by
+    rw [mul_assoc x, ← mul_assoc (e ν), ← hy.eq, mul_assoc y, ← mul_assoc x,
+      (isIdempotentElem_e P _ ν).eq]
+  rwa [he] at h
+
 /-- A descending product of crossings which commute with an idempotent and have the same degree on
 it is homogeneous on the idempotent. -/
 private theorem descendingProd_mul_mem_gradedPiece {p : ℕ → QuiverHeckeAlgebra P (m + 1)}
@@ -104,19 +117,11 @@ private theorem descendingProd_mul_mem_gradedPiece {p : ℕ → QuiverHeckeAlgeb
     have ht := ih (fun s hs => hc s (by omega)) fun s hs => hp s (by omega)
     have hcomm : Commute (descendingProd p t) (e l) :=
       (commute_descendingProd fun s hs => (hc s (by omega)).symm).symm
-    have h := SetLike.mul_mem_graded (hp t (Nat.lt_succ_self t)) ht
-    have heq : p t * e l * (descendingProd p t * e l) = descendingProd p (t + 1) * e l := by
-      rw [hcomm.eq, mul_assoc, ← mul_assoc (e l), (isIdempotentElem_e P _ l).eq, ← hcomm.eq,
-        descendingProd_succ, mul_assoc]
-    rw [heq] at h
+    have h := mul_mul_e_mem_gradedPiece hcomm (hp t (Nat.lt_succ_self t)) ht
+    rw [descendingProd_succ]
     convert h using 2
     push_cast
     ring
-
-private theorem commute_crossingAt_e {l s : ℕ} (hs : s < m) (h₀ : s ≠ l) (h₁ : s + 1 ≠ l) :
-    Commute (crossingAt P m s) (e (serreSequence m i j l)) := by
-  rw [crossingAt_of_lt P hs]
-  exact commute_psi_e_of_eq _ (by simp [h₀, h₁])
 
 /-- The Serre differential `d_l` has degree `dᵢ(m - 1 - 2l)`. -/
 theorem serreDifferential_mem_gradedPiece (ha : A.cartan i j = 1 - m) (l : ℕ) :
@@ -125,21 +130,19 @@ theorem serreDifferential_mem_gradedPiece (ha : A.cartan i j = 1 - m) (l : ℕ) 
   rcases Nat.lt_or_ge l m with hl | hl
   · have h₁ := descendingProd_mul_mem_gradedPiece (P := P) (m := m) (t := l)
       (p := crossingAt P m)
-      (fun s hs => commute_crossingAt_e (P := P) (i := i) (j := j) (l := l + 1)
-        (by omega) (by omega) (by omega))
+      (fun s hs => (isSerreCrossings P i j).commute (k := l + 1) (s := s)
+        (by omega) (by omega) (by omega) (by omega))
       (fun s hs => crossingAt_mul_e_mem_gradedPiece (by omega) (by omega) (by omega))
-    have h₂ := SetLike.mul_mem_graded (serreIdempotent_mem_gradedPiece i j l)
-      (SetLike.mul_mem_graded (crossingAt_mul_e_succ_mem_gradedPiece (P := P) ha hl) h₁)
     have hc : Commute (descendingProd (crossingAt P m) l) (e (serreSequence m i j (l + 1))) :=
       (commute_descendingProd fun s hs =>
-        (commute_crossingAt_e (by omega) (by omega) (by omega)).symm).symm
-    have h₃ := SetLike.mul_mem_graded h₂ (serreIdempotent_mem_gradedPiece (P := P) i j (l + 1))
+        ((isSerreCrossings P i j).commute (by omega) (by omega) (by omega) (by omega)).symm).symm
+    have h₂ := mul_mul_e_mem_gradedPiece hc (crossingAt_mul_e_succ_mem_gradedPiece ha hl) h₁
+    have h₃ := SetLike.mul_mem_graded (serreIdempotent_mem_gradedPiece i j l)
+      (SetLike.mul_mem_graded h₂ (serreIdempotent_mem_gradedPiece i j (l + 1)))
     convert h₃ using 1
     · congr 1
       ring
-    · rw [serreDifferential_def, descendingProd_succ, hc.eq, mul_assoc (crossingAt P m l),
-        ← mul_assoc (e _) (e _), (isIdempotentElem_e P _ _).eq, ← hc.eq]
-      simp only [mul_assoc, e_mul_serreIdempotent]
+    · simp only [serreDifferential_def, descendingProd_succ, mul_assoc, e_mul_serreIdempotent]
   · rw [serreDifferential_of_le i j hl]
     exact zero_mem _
 
@@ -150,23 +153,21 @@ theorem serreHomotopy_mem_gradedPiece (ha : A.cartan i j = 1 - m) (l : ℕ) :
   rcases Nat.lt_or_ge l m with hl | hl
   · have h₁ := descendingProd_mul_mem_gradedPiece (t := m - (l + 1))
       (p := fun s => crossingAt P m (m - 1 - s))
-      (fun s hs => commute_crossingAt_e (P := P) (i := i) (j := j) (l := l)
-        (by omega) (by omega) (by omega))
+      (fun s hs => (isSerreCrossings P i j).commute (k := l) (s := m - 1 - s)
+        hl.le (by omega) (by omega) (by omega))
       (fun s hs => crossingAt_mul_e_mem_gradedPiece (by omega) (by omega) (by omega))
     rw [← ascendingProd_def] at h₁
-    have h₂ := SetLike.mul_mem_graded (serreIdempotent_mem_gradedPiece i j (l + 1))
-      (SetLike.mul_mem_graded (crossingAt_mul_e_self_mem_gradedPiece (P := P) ha hl) h₁)
     have hc : Commute (ascendingProd (crossingAt P m) m (l + 1)) (e (serreSequence m i j l)) :=
       (commute_ascendingProd fun s hs hls =>
-        (commute_crossingAt_e hs (by omega) (by omega)).symm).symm
-    have h₃ := SetLike.mul_mem_graded h₂ (serreIdempotent_mem_gradedPiece (P := P) i j l)
+        ((isSerreCrossings P i j).commute hl.le hs (by omega) (by omega)).symm).symm
+    have h₂ := mul_mul_e_mem_gradedPiece hc (crossingAt_mul_e_self_mem_gradedPiece ha hl) h₁
+    have h₃ := SetLike.mul_mem_graded (serreIdempotent_mem_gradedPiece i j (l + 1))
+      (SetLike.mul_mem_graded h₂ (serreIdempotent_mem_gradedPiece i j l))
     convert h₃ using 1
     · congr 1
       push_cast [Nat.cast_sub hl]
       ring
-    · rw [serreHomotopy_def, ascendingProd_of_lt _ hl, hc.eq, mul_assoc (crossingAt P m l),
-        ← mul_assoc (e _) (e _), (isIdempotentElem_e P _ _).eq, ← hc.eq]
-      simp only [mul_assoc, e_mul_serreIdempotent]
+    · simp only [serreHomotopy_def, ascendingProd_of_lt _ hl, mul_assoc, e_mul_serreIdempotent]
   · rw [serreHomotopy_of_le i j hl]
     exact zero_mem _
 
