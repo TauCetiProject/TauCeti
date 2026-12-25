@@ -248,7 +248,8 @@ instance isFinitelyPresentableEmptyCat : IsFinitelyPresentable.{v} emptyCat.{v} 
 instance isFinitelyPresentablePointCat : IsFinitelyPresentable.{v} pointCat.{v} :=
   isFinitelyPresentable_of_finCategory _
 
-instance isFinitelyPresentableTwoPointDiscreteCat : IsFinitelyPresentable.{v} twoPointDiscreteCat.{v} :=
+instance isFinitelyPresentableTwoPointDiscreteCat :
+    IsFinitelyPresentable.{v} twoPointDiscreteCat.{v} :=
   isFinitelyPresentable_of_finCategory _
 
 instance isFinitelyPresentableArrowCat : IsFinitelyPresentable.{v} arrowCat.{v} :=
