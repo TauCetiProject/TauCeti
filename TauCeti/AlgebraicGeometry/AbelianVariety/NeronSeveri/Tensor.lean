@@ -12,11 +12,11 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.NeronSeveri
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 
+import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.Algebra.Module.LinearMap.Defs
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
 import TauCeti.Geometry.Convex.Cone.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
 /-!
 # The rational and real Néron–Severi spaces, the ample cone and the Picard number
@@ -94,7 +94,7 @@ theorem toRational_apply (x : Additive (NeronSeveri A)) : toRational A x = (1 : 
 
 /-- **`NS(A) → NS(A)_ℚ` is injective**, since `NS(A)` is torsion-free. -/
 theorem toRational_injective : Function.Injective (toRational A) :=
-  TauCeti.one_tmul_injective
+  Module.Flat.tensorProduct_mk_injective ℤ _ ℚ
 
 end Rational
 
@@ -112,7 +112,7 @@ theorem toReal_apply (x : Additive (NeronSeveri A)) : toReal A x = (1 : ℝ) ⊗
 
 /-- **`NS(A) → NS(A)_ℝ` is injective**, since `NS(A)` is torsion-free. -/
 theorem toReal_injective : Function.Injective (toReal A) :=
-  TauCeti.one_tmul_injective
+  Module.Flat.tensorProduct_mk_injective ℤ _ ℝ
 
 /-- The **ample cone** of `A`: the convex cone in `NS(A)_ℝ` spanned by the classes of ample line
 bundles on `A`. Its elements are the positive real linear combinations of ample classes
