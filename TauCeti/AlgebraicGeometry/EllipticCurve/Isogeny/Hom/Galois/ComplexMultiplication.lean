@@ -105,12 +105,12 @@ theorem galoisConj_eq_self_iff {f : Hom (W⁄K).toAffine (W⁄K).toAffine} {σ :
 theorem galoisConj_eq_or_eq_dual (f : Hom (W⁄K).toAffine (W⁄K).toAffine) (σ : K ≃ₐ[F] K) :
     f.galoisConj W W σ = f ∨ f.galoisConj W W σ = f.dual := by
   have : CharZero K := charZero_of_injective_algebraMap (algebraMap F K).injective
-  set t := QuadraticMap.polar (fun h : Hom (W⁄K).toAffine (W⁄K).toAffine ↦ (h.degree : ℤ)) f 1
   have hroot := congrArg (endDifferentialRingHom (W⁄K)) (mul_self_eq_polar_smul_sub_degree f)
   have hdual := congrArg (endDifferentialRingHom (W⁄K)) (dual_eq_polar_smul_one_sub f)
   simp only [zsmul_eq_mul, mul_one, _root_.map_mul, _root_.map_sub, _root_.map_intCast]
     at hroot hdual
-  -- `σ [f]` is a root of the same quadratic `X² - t X + deg f` as `[f]`, and `[f] + [f̂] = t`
+  -- `σ [f]` is a root of the same quadratic `X² - t X + deg f` as `[f]`, and `[f] + [f̂] = t`, for
+  -- the trace `t` of `f`
   have hσ := congrArg σ hroot
   simp only [_root_.map_mul, _root_.map_sub, _root_.map_intCast] at hσ
   have h : (σ (endDifferentialRingHom (W⁄K) f) - endDifferentialRingHom (W⁄K) f) *

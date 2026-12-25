@@ -22,7 +22,8 @@ An endomorphism `f` of an `R`-module with `(f - ρ₁ • 1) * (f - ρ₂ • 1)
 eigenvalue unless `f = ρ₂ • 1`: otherwise `f - ρ₁ • 1` would be injective and force
 `f - ρ₂ • 1 = 0`. Over a domain, acting on a torsion-free module, every eigenvalue of such an `f`
 is `ρ₁` or `ρ₂`. So when `f` is neither `ρ₁ • 1` nor `ρ₂ • 1`, its eigenvalues are exactly `ρ₁`
-and `ρ₂`.
+and `ρ₂`. Over any commutative ring, if `ρ₁ - ρ₂` is a unit, the module is the direct sum of the
+`ρ₁`- and `ρ₂`-eigenspaces of `f`.
 
 ## Main results
 
@@ -37,8 +38,9 @@ and `ρ₂`.
   of such an `f` is `ρ₁` or `ρ₂`.
 * `Module.End.hasEigenvalue_iff_of_sub_smul_one_mul_eq_zero`: if moreover `f` is neither `ρ₁ • 1`
   nor `ρ₂ • 1`, its eigenvalues are exactly `ρ₁` and `ρ₂`.
-* `Module.End.isCompl_eigenspace_of_sub_smul_one_mul_eq_zero`: if moreover `ρ₁ - ρ₂` is a unit,
-  the `ρ₁`- and `ρ₂`-eigenspaces of `f` are complementary.
+* `Module.End.isCompl_eigenspace_of_sub_smul_one_mul_eq_zero`: over any commutative ring, if
+  `(f - ρ₁ • 1) * (f - ρ₂ • 1) = 0` and `ρ₁ - ρ₂` is a unit, the `ρ₁`- and `ρ₂`-eigenspaces of `f`
+  are complementary.
 * `Module.End.exists_eigenvector_of_apply_apply_eq_sq_smul`: if `f (f v) = c ^ 2 • v` for a
   nonzero `v`, then any submodule containing `v` and `f v` contains a nonzero eigenvector of `f`
   for `c` or `-c`.

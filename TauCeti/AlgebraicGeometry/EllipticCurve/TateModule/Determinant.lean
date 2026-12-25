@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Determinant
 -- Proof-only: an isogeny scales the Weil pairing by its degree.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.WeilPairing
 import TauCeti.LinearAlgebra.Determinant.Basic
-import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 
 /-!
 # Determinants on the Tate module of an elliptic curve
@@ -60,7 +59,6 @@ theorem det_eq_of_tateModuleWeilPairing_eq_smul {K : Type*} [Field K] [IsSepClos
     {f : TateModule ℓ W.toAffine.Point →ₗ[ℤ_[ℓ]] TateModule ℓ W.toAffine.Point} {d : ℤ_[ℓ]}
     (hf : ∀ x y, W.tateModuleWeilPairing hℓ (f x) (f y) = d • W.tateModuleWeilPairing hℓ x y) :
     LinearMap.det f = d := by
-  let : NeZero (ℓ : K) := ⟨hℓ⟩
   let b := (Pi.basisFun ℤ_[ℓ] (Fin 2)).map (W.nonempty_linearEquiv_tateModule hℓ).some.symm
   refine LinearMap.det_eq_of_compl₁₂_self_eq_smul_of_separatingLeft b
     (W.tateModuleWeilPairing_self hℓ) (fun _ ↦ W.tateModuleWeilPairing_nondegenerate hℓ)
@@ -86,7 +84,6 @@ theorem det_tateModuleGaloisRepresentation (hℓ : (ℓ : K) ≠ 0) (σ : K ≃�
   -- The Weil pairing API is stated with classical decidable equality on `K`.
   obtain rfl : ‹DecidableEq K› = fun a b ↦ Classical.propDecidable (a = b) := Subsingleton.elim _ _
   classical
-  let : NeZero (ℓ : K) := ⟨hℓ⟩
   exact (W⁄K).det_eq_of_tateModuleWeilPairing_eq_smul hℓ fun x y ↦
     (WeierstrassCurve.tateModuleWeilPairing_galoisRepresentation hℓ W σ x y).trans
       (PadicTateTwist.galoisRepresentation_apply_eq_smul σ _)

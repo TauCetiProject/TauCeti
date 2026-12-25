@@ -27,7 +27,8 @@ induced from `H` intrinsically, as data inside `V`: `ρ ≅ Ind_H^G σ` for some
 with the same image in `GL(V)`, where the induced representations themselves live on different
 spaces.
 
-The map `Ind_H^G W → V`, and the criterion for `H` of index two, which needs no finiteness, are in
+The map `Ind_H^G W → V`, the criterion that `V` is the direct sum of the translates of `W` over
+`G ⧸ H`, for any subgroup and over any commutative ring, and its case of index two are in
 `TauCeti.RepresentationTheory.Induction.Imprimitivity`.
 
 ## Main statements

@@ -58,12 +58,12 @@ theorem mem_range_intCast_of_endDifferentialRingHom_mem_range {F K : Type*} [Fie
     {f : Hom W.toAffine W.toAffine} (hf : endDifferentialRingHom W f ∈ Set.range (algebraMap F K)) :
     f ∈ Set.range ((↑) : ℤ → Hom W.toAffine W.toAffine) := by
   obtain ⟨a, ha⟩ := hf
-  set t := QuadraticMap.polar (fun h : Hom W.toAffine W.toAffine ↦ (h.degree : ℤ)) f 1
+  set t := QuadraticMap.polar (fun h : Hom W.toAffine W.toAffine ↦ (h.degree : ℤ)) f 1 with ht
   -- `u = f - f̂` is anti-self-dual, with scalar `[u] = 2a - t ∈ F`
   have hu := Hom.mul_self_eq_neg_degree_of_dual_eq_neg (x := f - f.dual)
     (by rw [Hom.dual_sub, Hom.dual_dual, neg_sub])
   have hsu : endDifferentialRingHom W (f - f.dual) = algebraMap F K (2 * a - t) := by
-    rw [Hom.dual_eq_polar_smul_one_sub f]
+    rw [Hom.dual_eq_polar_smul_one_sub f, ← ht]
     simp only [map_sub, map_mul, map_ofNat, map_intCast, ha, zsmul_eq_mul, mul_one]
     ring
   have hK := congrArg (endDifferentialRingHom W) hu

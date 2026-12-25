@@ -147,6 +147,12 @@ theorem tateModuleMapRingHom_apply (W : WeierstrassCurve.Affine K) [W.IsElliptic
     (f : Hom W W) : tateModuleMapRingHom ℓ W f = f.tateModuleMap ℓ :=
   (rfl)
 
+/-- The action on Tate modules preserves powers of endomorphisms. -/
+@[simp]
+theorem tateModuleMap_pow (f : Hom W₁ W₁) (n : ℕ) :
+    (f ^ n).tateModuleMap ℓ = f.tateModuleMap ℓ ^ n :=
+  (tateModuleMapRingHom ℓ W₁).map_pow f n
+
 end Field
 
 section Galois

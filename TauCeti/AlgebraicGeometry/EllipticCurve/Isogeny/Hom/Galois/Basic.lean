@@ -320,6 +320,12 @@ theorem galoisAction_apply (σ : K ≃ₐ[F] K) (f : Hom (W⁄K).toAffine (W⁄K
     galoisAction K W σ f = f.galoisConj W W σ :=
   (rfl)
 
+/-- Conjugation preserves powers of endomorphisms. -/
+@[simp]
+theorem galoisConj_pow (f : Hom (W⁄K).toAffine (W⁄K).toAffine) (n : ℕ) (σ : K ≃ₐ[F] K) :
+    (f ^ n).galoisConj W W σ = f.galoisConj W W σ ^ n := by
+  simp only [← galoisAction_apply, _root_.map_pow]
+
 /-- An automorphism acts trivially on the endomorphism ring exactly when it fixes every
 endomorphism. -/
 theorem mem_ker_galoisAction {σ : K ≃ₐ[F] K} :
