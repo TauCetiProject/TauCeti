@@ -16,12 +16,12 @@ import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.Projection
 import Mathlib.RingTheory.Finiteness.Projective
 import Mathlib.RingTheory.Flat.Equalizer
-import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Idempotent
 import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Jacobson.TNilpotent
 import TauCeti.RingTheory.QuotSMulTop
 
 /-!
@@ -288,26 +288,18 @@ theorem LinearMap.bijective_of_baseChange_bijective {R S M N : Type*} [CommRing 
     [Module.Flat R N] (hS : Function.Surjective (algebraMap R S))
     (hker : IsNilpotent (RingHom.ker (algebraMap R S))) (f : M →ₗ[R] N)
     (hf : Function.Bijective (f.baseChange S)) : Function.Bijective f := by
-  obtain ⟨n, hn⟩ := hker
   have hsurj : Function.Surjective f := by
-    have h : LinearMap.range f ⊔ RingHom.ker (algebraMap R S) • ⊤ = ⊤ := by
-      refine eq_top_iff.mpr fun y _ ↦ ?_
-      obtain ⟨t, ht⟩ := hf.surjective (1 ⊗ₜ y)
-      obtain ⟨x, rfl⟩ := TensorProduct.mk_surjective R M S hS t
-      rw [← TensorProduct.ker_mk_one_of_surjective hS, ← add_sub_cancel (f x) y]
-      refine Submodule.add_mem_sup (LinearMap.mem_range_self f x) (LinearMap.mem_ker.mpr ?_)
-      rw [map_sub, sub_eq_zero, TensorProduct.mk_apply, TensorProduct.mk_apply, ← ht,
-        TensorProduct.mk_apply, LinearMap.baseChange_tmul]
-    simpa [hn, LinearMap.range_eq_top] using Submodule.sup_pow_smul_top_eq_top h n
-  refine ⟨LinearMap.ker_eq_bot.mp ?_, hsurj⟩
-  have h : (⊥ : Submodule R (LinearMap.ker f)) ⊔ RingHom.ker (algebraMap R S) • ⊤ = ⊤ := by
-    refine eq_top_iff.mpr fun x _ ↦ ?_
-    rw [bot_sup_eq, ← TensorProduct.ker_mk_one_of_surjective hS, LinearMap.mem_ker]
-    apply LinearMap.lTensor_injective_of_exact_of_flat f hsurj (LinearMap.ker f).subtype
-      (LinearMap.ker f).injective_subtype (LinearMap.exact_subtype_ker_map f) S
-    apply hf.injective
-    simp
-  have hbot : (⊥ : Submodule R (LinearMap.ker f)) = ⊤ := by
-    simpa [hn] using Submodule.sup_pow_smul_top_eq_top h n
-  exact Submodule.subsingleton_iff_eq_bot.mp
-    ((Submodule.subsingleton_iff R).mp (subsingleton_iff_bot_eq_top.mp hbot))
+    have hsup : TauCeti.IsSuperfluous (LinearMap.ker (TensorProduct.mk R S N 1)) :=
+      TensorProduct.ker_mk_one_of_surjective (M := N) hS ▸
+        TauCeti.isSuperfluous_smul_top_of_isNilpotent hker
+    refine hsup.surjective_of_surjective_comp ?_
+    rw [← LinearMap.lTensor_comp_mk, LinearMap.coe_comp, ← LinearMap.baseChange_eq_lTensor]
+    exact hf.surjective.comp (TensorProduct.mk_surjective R M S hS)
+  refine ⟨LinearMap.ker_eq_bot.mp <| Submodule.subsingleton_iff_eq_bot.mp <|
+    (TauCeti.IsLeftTNilpotent.of_isNilpotent hker).subsingleton_of_smul_top_eq_top <|
+      eq_top_iff.mpr fun x _ ↦ ?_, hsurj⟩
+  rw [← TensorProduct.ker_mk_one_of_surjective hS, LinearMap.mem_ker]
+  apply LinearMap.lTensor_injective_of_exact_of_flat f hsurj (LinearMap.ker f).subtype
+    (LinearMap.ker f).injective_subtype (LinearMap.exact_subtype_ker_map f) S
+  apply hf.injective
+  simp

@@ -129,16 +129,9 @@ theorem exists_lift_of_two_affine_opens (i : X ⟶ S) [IsClosedImmersion i]
     X.homOfLE (i.preimage_mono inf_le_left)
   let b' : (i ⁻¹ᵁ (U ⊓ V)).toScheme ⟶ (i ⁻¹ᵁ V).toScheme :=
     X.homOfLE (i.preimage_mono inf_le_right)
-  have hOverlap : IsPullback a' b' (i ⁻¹ᵁ U).ι (i ⁻¹ᵁ V).ι := by
-    let e := X.isoOfEq (i.preimage_inf (U := U) (V := V))
-    refine (isPullback_opens_inf (i ⁻¹ᵁ U) (i ⁻¹ᵁ V)).of_iso' e
-      (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_ (by simp) (by simp)
-    · apply (cancel_mono (i ⁻¹ᵁ U).ι).1
-      simp only [a', e, Iso.refl_hom, Category.comp_id, Category.assoc, Scheme.homOfLE_ι,
-        Scheme.isoOfEq_hom_ι]
-    · apply (cancel_mono (i ⁻¹ᵁ V).ι).1
-      simp only [b', e, Iso.refl_hom, Category.comp_id, Category.assoc, Scheme.homOfLE_ι,
-        Scheme.isoOfEq_hom_ι]
+  -- `i ⁻¹ᵁ (U ⊓ V)` is `i ⁻¹ᵁ U ⊓ i ⁻¹ᵁ V` by definition (`Scheme.Hom.preimage_inf`).
+  have hOverlap : IsPullback a' b' (i ⁻¹ᵁ U).ι (i ⁻¹ᵁ V).ι :=
+    isPullback_opens_inf (i ⁻¹ᵁ U) (i ⁻¹ᵁ V)
   exact exists_lift_of_pair (hnilRestrict U) (hnilRestrict V) (hnilRestrict (U ⊓ V))
     (isPullback_opens_inf U V) hOverlap
     (Scheme.zariskiTopology_le_fpqcTopology S (Scheme.ofTwoArrows_mem_zariskiTopology hcover))
