@@ -72,8 +72,8 @@ theorem continuousOn_indicator_domainOpens [NeZero d] {M : SimplicialMesh d}
   -- By continuity `g i` represents `f` at all points of the closed cell inside the region.
   have hgf (i : Fin M.numCells) : EqOn f (g i) ((M.cell i).closedInterior ∩ M.domainOpens) :=
     eqOn_closedInterior_inter_domainOpens hf (hg i) (hfg i)
-  -- Zeros pass from a cell to its neighbour: the points of the common facet inside the region, where
-  -- both extensions are `f`, are dense in it.
+  -- Zeros pass from a cell to its neighbour: the points of the common facet inside the region,
+  -- where both extensions are `f`, are dense in it.
   have hstep {a b : Fin M.numCells} (hab : M.SharesFacet a b) {x : EuclideanSpace ℝ (Fin d)}
       (hxa : x ∈ (M.cell a).closedInterior) (hxb : x ∈ (M.cell b).closedInterior)
       (h0 : g b x = 0) : g a x = 0 := by
