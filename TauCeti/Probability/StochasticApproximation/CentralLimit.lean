@@ -11,6 +11,7 @@ public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Probability.Moments.Covariance.Basic
 public import TauCeti.Probability.StochasticApproximation.AsymptoticLinearity
 import TauCeti.Probability.CentralLimitTheorem.LinearImage
+import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Martingale.Difference.Independent
 
 /-!
@@ -84,10 +85,8 @@ theorem tendstoInDistribution_sqrt_smul_averagedIterate_sub (hA : A.IsPositively
       atTop Z (fun _ ↦ P) P' := by
   -- Replace the noise and the start by measurable versions, and the iterates by those `x'` they
   -- drive.
-  set ξ' : ℕ → Ω → EuclideanSpace ℝ n := fun t ↦ (hident t).aemeasurable_fst.mk (ξ t)
-  have hξξ' (t : ℕ) : ξ t =ᵐ[P] ξ' t := (hident t).aemeasurable_fst.ae_eq_mk
-  have hident' (t : ℕ) : IdentDistrib (ξ' t) (ξ 0) P P :=
-    (hident t).aemeasurable_fst.identDistrib_mk.symm.trans (hident t)
+  obtain ⟨ξ', hξ'm, hξξ', hindep', -, hid'⟩ := hindep.exists_measurable_ae_eq_of_identDistrib hident
+  have hident' (t : ℕ) : IdentDistrib (ξ' t) (ξ 0) P P := (hid' t).trans (hident t)
   let x' : ℕ → Ω → EuclideanSpace ℝ n := fun t ↦
     Nat.rec (hx₀.mk (x 0)) (fun t y ω ↦ y ω - γ t • (R (y ω) + ξ' t ω)) t
   have hxx' : ∀ᵐ ω ∂P, ∀ t, x' t ω = x t ω := ae_all_iff.2 fun t ↦ by
@@ -98,8 +97,8 @@ theorem tendstoInDistribution_sqrt_smul_averagedIterate_sub (hA : A.IsPositively
       simp only [x', hrec, ← h₁, h₂]
   -- The noise is a martingale difference sequence for the filtration of its strict past.
   have hmean' (t : ℕ) : P[ξ' t] = 0 := (hident' t).integral_eq.trans hmean
-  obtain ⟨ℱ, hℱ, hc⟩ := (hindep.congr hξξ').exists_filtration_condExp_eq_zero
-    (fun t ↦ (hident t).aemeasurable_fst.measurable_mk.stronglyMeasurable) hmean'
+  obtain ⟨ℱ, hℱ, hc⟩ :=
+    hindep'.exists_filtration_condExp_eq_zero (fun t ↦ (hξ'm t).stronglyMeasurable) hmean'
   have hξ₂ (t : ℕ) : MemLp (ξ' t) 2 P := (hident' t).memLp_iff.mpr hL2
   have hbdd : ∃ C, ∀ t, ∫ ω, ‖ξ' t ω‖ ^ 2 ∂P ≤ C :=
     ⟨_, fun t ↦ (hident' t).norm.sq.integral_eq.le⟩
@@ -115,8 +114,8 @@ theorem tendstoInDistribution_sqrt_smul_averagedIterate_sub (hA : A.IsPositively
     (by rw [hmean, map_zero])
     (by simpa only [Matrix.neg_mul, Matrix.transpose_neg, Matrix.mul_neg, neg_neg] using hZ)
   have hx (t : ℕ) : AEMeasurable (x t) P :=
-    ⟨x' t, measurable_of_stochasticApproximation_recursion hx₀.measurable_mk hR
-      (fun t ↦ (hident t).aemeasurable_fst.measurable_mk) (fun _ _ ↦ rfl) t,
+    ⟨x' t, measurable_of_stochasticApproximation_recursion hx₀.measurable_mk hR hξ'm
+      (fun _ _ ↦ rfl) t,
       hxx'.mono fun ω h ↦ (h t).symm⟩
   refine tendstoInDistribution_of_tendstoInMeasure_sub _ Z hclt ?_ fun t ↦
     (((aestronglyMeasurable_averagedIterate (fun i ↦ (hx (i + 1)).aestronglyMeasurable) t).sub
