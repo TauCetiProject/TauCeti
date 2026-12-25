@@ -57,7 +57,8 @@ the strip is empty.
 ## Implementation notes
 
 The strip is `ℝ × Set.Icc a b`. For `ℓ ≠ 0`, the inverse of a positive twist lift twists
-negatively by the one-dimensional argument of `TauCeti.deviatesRight_of_strictMono`, which applies
+negatively, and that of a negative one positively, by the one-dimensional argument of
+`TauCeti.deviatesRight_of_strictMono` and `TauCeti.deviatesRight_symm_of_strictAnti`, which applies
 to every strip with a lower boundary line.
 -/
 
@@ -185,22 +186,16 @@ theorem isTwistLift_symm_iff (hℓ : ℓ ≠ 0) :
     · simpa using snd_symm_apply_of_forall_eq hℓ h.apply_add_period h.snd_apply_of_eq_right p hp
     · simpa using h.strictAnti_fst_symm_apply hℓ x
   · rintro ⟨hd, hl, hr, hanti⟩
-    -- Conjugate by the reflection `(x, y) ↦ (-x, y)` to obtain a positive twist lift.
-    set G := (stripReflection (Icc a b)).trans (F.trans (stripReflection (Icc a b)))
-    have hdn := apply_add_int_mul_of_apply_add hd (-1)
-    have hG : IsTwistLift ℓ G := by
-      refine ⟨fun p => ?_, fun p hp => ?_, fun p hp => ?_, fun x => ?_⟩
-      · have := hdn (-p.1) p.2
-        rw [show -p.1 + ((-1 : ℤ) : ℝ) * ℓ = -(p.1 + ℓ) by push_cast; ring] at this
-        simp only [G, Homeomorph.trans_apply, stripReflection_apply, this]
-        exact Prod.ext (by push_cast; ring) rfl
-      · simpa [G, stripReflection_apply] using hl (-p.1, p.2) hp
-      · simpa [G, stripReflection_apply] using hr (-p.1, p.2) hp
-      · simpa [G, stripReflection_apply, Function.comp_def] using (hanti (-x)).neg
     refine ⟨symm_apply_add_of_apply_add hd, snd_symm_apply_of_forall_eq hℓ hd hl,
       snd_symm_apply_of_forall_eq hℓ hd hr, fun x => ?_⟩
-    · have := (hG.strictAnti_fst_symm_apply hℓ (-x)).neg
-      simpa [G, stripReflection_symm, stripReflection_apply, Function.comp_def] using this
+    rcases isEmpty_or_nonempty (Icc a b) with h | ⟨⟨y₀, hy₀⟩⟩
+    · intro y
+      exact h.elim y
+    have : Fact (a ≤ b) := ⟨hy₀.1.trans hy₀.2⟩
+    have hbot := Set.Icc.coe_bot a b
+    exact (deviatesRight_symm_of_strictAnti (j := OrderEmbedding.subtype _)
+      (by rw [OrderEmbedding.coe_subtype, Subtype.range_coe]; exact ordConnected_Icc) hℓ hd
+      (fun x => Subtype.ext ((hl (x, ⊥) hbot).trans hbot.symm)) hanti).strictMono_fst_apply x
 
 /-! ### Conjugation by a fibre reversal -/
 

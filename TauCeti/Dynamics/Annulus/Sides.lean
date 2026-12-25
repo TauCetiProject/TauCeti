@@ -9,7 +9,6 @@ public import Mathlib.Basic.Real.Basic
 public import TauCeti.Dynamics.Annulus.RotationalInvariantCurve
 public import TauCeti.Topology.JordanCurve.Sides
 import Mathlib.Analysis.Convex.Contractible
-import Mathlib.Analysis.Normed.Module.Ball.RadialEquiv
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
@@ -19,6 +18,7 @@ import TauCeti.Analysis.Complex.PlaneSeparation.Sides
 import TauCeti.Analysis.Convex.Contractible
 import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.Normed.Module.FilledHull
+import TauCeti.Dynamics.Annulus.PolarMap
 import TauCeti.LinearAlgebra.Complex.Finrank
 import TauCeti.Topology.Order.OrderEmbedding
 
@@ -62,7 +62,8 @@ the boundary is the hypothesis that no point of `C` has minimal or maximal heigh
 
 ## Implementation notes
 
-The annulus is embedded in the plane by `(x, y) ↦ exp (j y) · exp (2πix/ℓ)`. If `0` were outside
+The annulus is embedded in the plane by `(x, y) ↦ exp (j y) · exp (2πix/ℓ)`
+(`TauCeti.polarMap`). If `0` were outside
 the image of `C`, that is, in the unbounded component of its complement, then `z` would have a
 continuous logarithm on the image of `C`; its imaginary part lifts the first coordinate of the curve
 to `ℝ`, and the curve would be null-homotopic. So `0` is inside. The lower side is the preimage of
@@ -120,17 +121,6 @@ section PolarMap
 
 variable {ℓ : ℝ} {Y : Type*} [LinearOrder Y] {j : Y ↪o ℝ}
 
-/-- The map `(x, y) ↦ exp (j y) · exp (2πix/ℓ)` of an annulus to the plane. -/
-private noncomputable def polarMap (ℓ : ℝ) (j : Y ↪o ℝ) (p : AddCircle ℓ × Y) : ℂ :=
-  Real.exp (j p.2) * (AddCircle.toCircle p.1 : ℂ)
-
-private theorem norm_polarMap (p : AddCircle ℓ × Y) : ‖polarMap ℓ j p‖ = Real.exp (j p.2) := by
-  simp [polarMap]
-
-private theorem polarMap_ne_zero (p : AddCircle ℓ × Y) : polarMap ℓ j p ≠ 0 := by
-  rw [← norm_pos_iff, norm_polarMap]
-  exact Real.exp_pos _
-
 /-- The retraction of the punctured plane to the closed annulus `a ≤ y ≤ b`: the angle, and the
 logarithm of the modulus clamped to `[j a, j b]`. -/
 private theorem exists_retraction [TopologicalSpace Y] [OrderTopology Y] (hℓ : ℓ ≠ 0)
@@ -160,7 +150,7 @@ private theorem exists_retraction [TopologicalSpace Y] [OrderTopology Y] (hℓ :
     exact continuous_norm.continuousOn.log fun z hz ↦ by simpa using hz
   · exact fun z _ ↦ congrArg Subtype.val (hemb.toHomeomorph.apply_symm_apply (c (Real.log ‖z‖)))
   · intro z hz h
-    simp only [polarMap] at h ⊢
+    simp only [polarMap_apply] at h ⊢
     rw [← h, Real.exp_log (norm_pos_iff.2 hz), ← AddCircle.homeomorphCircle_apply hℓ,
       Homeomorph.apply_symm_apply, hu z hz]
     exact mul_div_cancel₀ _ (by simpa using hz)
@@ -169,20 +159,8 @@ private theorem exists_retraction [TopologicalSpace Y] [OrderTopology Y] (hℓ :
     simp only
     rw [Homeomorph.symm_apply_eq, AddCircle.homeomorphCircle_apply hℓ]
     ext1
-    rw [hu _ (polarMap_ne_zero p), norm_polarMap, polarMap]
+    rw [hu _ (polarMap_ne_zero p), norm_polarMap, polarMap_apply]
     exact mul_div_cancel_left₀ _ (by simp)
-
-private theorem isEmbedding_polarMap [TopologicalSpace Y] [OrderTopology Y] (hℓ : ℓ ≠ 0)
-    (hj : (range j).OrdConnected) : IsEmbedding (polarMap ℓ j) := by
-  have hemb : IsEmbedding j := j.isEmbedding_of_ordConnected hj
-  have h1 : IsEmbedding (Prod.map (AddCircle.homeomorphCircle hℓ)
-      (Real.expOrderIso.toHomeomorph ∘ j)) :=
-    (Homeomorph.isEmbedding _).prodMap ((Homeomorph.isEmbedding _).comp hemb)
-  have h2 := (IsEmbedding.subtypeVal.comp (homeomorphUnitSphereProd ℂ).symm.isEmbedding).comp
-    (((Circle.homeomorphSphere.prodCongr (Homeomorph.refl _)).isEmbedding).comp h1)
-  convert h2 using 1
-  ext1 p
-  simp [polarMap, AddCircle.homeomorphCircle_apply]
 
 /-- The range of the polar map is a neighbourhood of the image of every interior point. -/
 private theorem range_polarMap_mem_nhds [TopologicalSpace Y] [OrderTopology Y] (hℓ : ℓ ≠ 0)
@@ -246,7 +224,7 @@ private theorem eq_circleExp_im_of_exp_eq {w : ℂ} {p : AddCircle ℓ × Y}
     rw [← Complex.norm_exp, h, norm_polarMap]
   have h1 : (Real.exp w.re : ℂ) * (Circle.exp w.im : ℂ) =
       (Real.exp w.re : ℂ) * (AddCircle.toCircle p.1 : ℂ) := by
-    rw [Circle.coe_exp, Complex.ofReal_exp, ← Complex.exp_add, Complex.re_add_im, h, polarMap,
+    rw [Circle.coe_exp, Complex.ofReal_exp, ← Complex.exp_add, Complex.re_add_im, h, polarMap_apply,
       ← hre, Complex.ofReal_exp]
   exact Circle.ext (mul_left_cancel₀ (by simp) h1).symm
 

@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Order.Hom.Basic
+public import TauCeti.Topology.Instances.AddCircle.Annulus
 import TauCeti.Algebra.Order.Archimedean.Basic
-import TauCeti.Topology.Instances.AddCircle.Annulus
 import TauCeti.Topology.Order.OrderEmbedding
 
 /-!
@@ -23,14 +23,15 @@ upper boundary line.
 
 ## Main definitions
 
-* `TauCeti.stripReflection Y`: the reflection `(x, y) ↦ (-x, y)` of the strip.
 * `TauCeti.DeviatesRight F`: `F` deviates the verticals to the right.
 
 ## Main results
 
 * `TauCeti.deviatesRight_of_strictMono`: for a homeomorphism commuting with a nonzero deck
-  translation `(x, y) ↦ (x + ℓ, y)`, the condition on `F⁻¹` follows from the condition on `F`.
-* `TauCeti.deviatesRight_symm_of_strictAnti`: if the first coordinate decreases along the images of
+  translation `(x, y) ↦ (x + ℓ, y)` and preserving the bottom line, the condition on `F⁻¹` follows
+  from the condition on `F`.
+* `TauCeti.deviatesRight_symm_of_strictAnti`: for a homeomorphism `F` commuting with a nonzero deck
+  translation and preserving the bottom line, if the first coordinate decreases along the images of
   the verticals under `F`, then `F⁻¹` deviates them to the right.
 * `TauCeti.DeviatesRight.symm_conj_stripReflection`: conjugating `F⁻¹` by the reflection gives a
   homeomorphism that deviates the verticals to the right again.
@@ -48,29 +49,6 @@ public section
 open Function Set
 
 namespace TauCeti
-
-section Reflection
-
-variable {Y : Type*} [TopologicalSpace Y]
-
-/-- The reflection `(x, y) ↦ (-x, y)` of the strip `ℝ × Y`. -/
-def stripReflection (Y : Type*) [TopologicalSpace Y] : ℝ × Y ≃ₜ ℝ × Y :=
-  (Homeomorph.neg ℝ).prodCongr (Homeomorph.refl Y)
-
-@[simp]
-theorem stripReflection_apply (p : ℝ × Y) : stripReflection Y p = (-p.1, p.2) := (rfl)
-
-@[simp]
-theorem stripReflection_symm : (stripReflection Y).symm = stripReflection Y :=
-  Homeomorph.ext fun p ↦ by rw [Homeomorph.symm_apply_eq]; simp
-
-/-- The reflection is an involution. -/
-theorem preimage_preimage_stripReflection (U : Set (ℝ × Y)) :
-    stripReflection Y ⁻¹' (stripReflection Y ⁻¹' U) = U := by
-  ext p
-  simp
-
-end Reflection
 
 variable {Y : Type*} [LinearOrder Y] [TopologicalSpace Y] [OrderBot Y] {F : ℝ × Y ≃ₜ ℝ × Y}
 
@@ -172,8 +150,9 @@ theorem deviatesRight_of_strictMono (hj : (range j).OrdConnected) (hℓ : ℓ �
     hg.continuousOn ⟨hle, (hlt y₂ (hy₁.trans hy)).le⟩
   exact (hz.2.trans_lt hy).ne (hinj h)
 
-/-- If the first coordinate decreases along the image of every vertical under `F`, then `F⁻¹`
-deviates the verticals to the right. -/
+/-- For a homeomorphism `F` of the strip commuting with a nonzero deck translation and preserving
+the bottom line, if the first coordinate decreases along the image of every vertical under `F`, then
+`F⁻¹` deviates the verticals to the right. -/
 theorem deviatesRight_symm_of_strictAnti (hj : (range j).OrdConnected) (hℓ : ℓ ≠ 0)
     (hd : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2))
     (hbot : ∀ x, (F (x, ⊥)).2 = ⊥) (hanti : ∀ x, StrictAnti fun y ↦ (F (x, y)).1) :

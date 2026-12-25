@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Annulus.InvariantRegion.Verticals
+public import TauCeti.Dynamics.TwistMap.DeviatesRight
 import Mathlib.Topology.Algebra.Group.Order
 import Mathlib.Topology.Order.DenselyOrdered
+import TauCeti.Order.Hom.OrdConnected
 import TauCeti.Topology.Order.OrderEmbedding
 
 /-!

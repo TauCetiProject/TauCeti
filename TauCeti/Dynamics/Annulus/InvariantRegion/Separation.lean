@@ -23,7 +23,7 @@ The proof compares the logarithm with the two principal branches of the argument
 `p` is continuous on every set that does not meet the column at `x`, and the branch cut along the
 vertical above `p` is continuous on the bottom line. A preconnected set joining the two sides would
 make the two branches differ by the same constant on both sides of `x`, but these constants differ
-by `2π` (`TauCeti.not_mk_bot_mem_of_hasContinuousLogOn`).
+by `2π` (`TauCeti.mk_bot_notMem_of_hasContinuousLogOn`).
 
 ## Main definitions
 
@@ -62,25 +62,12 @@ theorem continuous_stripSub (hj : (range j).OrdConnected) (p : ℝ × Y) :
     ((continuous_fst.sub continuous_const).prodMk
       ((hjc.comp continuous_snd).sub continuous_const))
 
-/-- Two logarithms of functions with constant quotient differ by a constant on a preconnected
-set. -/
-private theorem sub_eq_sub_of_exp_eq {X : Type*} [TopologicalSpace X] {K : Set X}
-    (hK : IsPreconnected K) {f g : X → ℂ} (hf : ContinuousOn f K) (hg : ContinuousOn g K) {c : ℂ}
-    (hc : c ≠ 0) (h : ∀ z ∈ K, Complex.exp (f z) = c * Complex.exp (g z)) {z w : X} (hz : z ∈ K)
-    (hw : w ∈ K) : f z - g z = f w - g w := by
-  have hP := hK.image (fun z ↦ f z - g z - Complex.log c) ((hf.sub hg).sub continuousOn_const)
-  refine sub_left_injective (eq_of_isPreconnected_of_forall_exp_eq_one hP ?_
-    (mem_image_of_mem _ hz) (mem_image_of_mem _ hw))
-  rintro _ ⟨z, hz, rfl⟩
-  rw [Complex.exp_sub, Complex.exp_sub, h z hz, Complex.exp_log hc,
-    mul_div_cancel_right₀ _ (Complex.exp_ne_zero _), div_self hc]
-
 variable [OrderBot Y]
 
 /-- Let `p` be a point above the bottom line, and `K` a preconnected set that does not meet the
 vertical below `p`. If `z ↦ z - p` has a continuous logarithm on a set containing `K` and the bottom
 line, then `K` does not contain points of the bottom line on both sides of `p`. -/
-theorem not_mk_bot_mem_of_hasContinuousLogOn (hj : (range j).OrdConnected) (hp : ⊥ < p.2)
+theorem mk_bot_notMem_of_hasContinuousLogOn (hj : (range j).OrdConnected) (hp : ⊥ < p.2)
     {K E : Set (ℝ × Y)} (hK : IsPreconnected K) (hKE : K ⊆ E) (hKp : ∀ q ∈ K, q.1 = p.1 → p.2 < q.2)
     (hlog : HasContinuousLogOn (stripSub j p) E) {t t' : ℝ} (ht : t < p.1) (ht' : p.1 < t')
     (hE : Icc t t' ×ˢ {⊥} ⊆ E) (htK : (t, ⊥) ∈ K) : (t', ⊥) ∉ K := by
@@ -95,7 +82,7 @@ theorem not_mk_bot_mem_of_hasContinuousLogOn (hj : (range j).OrdConnected) (hp :
     by_cases h : q.1 = p.1
     · exact .inl (by simpa using hKp q hq h)
     · exact .inr (by simpa [sub_eq_zero, eq_comm] using h)
-  have h₁ := sub_eq_sub_of_exp_eq hK (hL.mono hKE)
+  have h₁ := sub_eq_sub_of_exp_eq_mul_exp hK (hL.mono hKE)
     ((hsm (-Complex.I)).clog hs) Complex.I_ne_zero
     (fun q hq ↦ by
       rw [hexp q (hKE hq), Complex.exp_log (Complex.slitPlane_ne_zero (hs q hq)), ← mul_assoc]
@@ -105,8 +92,8 @@ theorem not_mk_bot_mem_of_hasContinuousLogOn (hj : (range j).OrdConnected) (hp :
   have hs' : ∀ q ∈ Icc t t' ×ˢ ({⊥} : Set Y), Complex.I * stripSub j p q ∈ Complex.slitPlane := by
     rintro ⟨x, y⟩ ⟨-, rfl⟩
     exact Complex.mem_slitPlane_iff.2 (.inl (by simpa using hp'))
-  have h₂ := sub_eq_sub_of_exp_eq (isPreconnected_Icc.prod isPreconnected_singleton) (hL.mono hE)
-    ((hsm Complex.I).clog hs') (neg_ne_zero.2 Complex.I_ne_zero)
+  have h₂ := sub_eq_sub_of_exp_eq_mul_exp (isPreconnected_Icc.prod isPreconnected_singleton)
+    (hL.mono hE) ((hsm Complex.I).clog hs') (neg_ne_zero.2 Complex.I_ne_zero)
     (fun q hq ↦ by
       rw [hexp q (hE hq), Complex.exp_log (Complex.slitPlane_ne_zero (hs' q hq)), ← mul_assoc]
       simp) (z := (t, ⊥)) (w := (t', ⊥)) ⟨⟨le_rfl, (ht.trans ht').le⟩, rfl⟩
@@ -137,16 +124,7 @@ theorem isVerticalRegion_of_hasContinuousLogOn (hj : (range j).OrdConnected) (hU
     obtain ⟨K, hKU, hKc, hqK, t, ht, htK⟩ := mem_leftSide_iff.1 hql
     obtain ⟨K', hKU', hKc', hqK', t', ht', htK'⟩ := mem_rightSide_iff.1 hqr
     -- The lowest point outside `U` on the vertical at `x`.
-    obtain ⟨y₀, hy₀, hmin⟩ : ∃ y₀, (x, y₀) ∉ U ∧ ∀ y < y₀, (x, y) ∈ U := by
-      obtain ⟨y₁, hy₁⟩ := hne x
-      have hcl : IsClosed {y | (x, y) ∉ U} :=
-        (hUo.preimage (by fun_prop : Continuous fun y : Y ↦ (x, y))).isClosed_compl
-      have hcomp : IsCompact (Iic y₁) := by
-        rw [← Icc_bot]
-        exact j.isCompact_Icc_of_ordConnected hj ⊥ y₁
-      obtain ⟨y₀, ⟨hy₀₁, hy₀⟩, h⟩ :=
-        (hcomp.inter_right hcl).exists_isLeast ⟨y₁, self_mem_Iic, hy₁⟩
-      exact ⟨y₀, hy₀, fun y hy ↦ of_not_not fun hyU ↦ hy.not_ge (h ⟨hy.le.trans hy₀₁, hyU⟩)⟩
+    obtain ⟨y₀, hy₀, hmin⟩ := exists_mk_notMem_forall_lt_mem hj hUo (hne x)
     -- A set avoiding the column at `x` meets the vertical at `x` only above `y₀`.
     have hK : ∀ r ∈ K ∪ K', r.1 = x → y₀ < r.2 := by
       rintro ⟨_, y⟩ hr rfl
@@ -155,7 +133,7 @@ theorem isVerticalRegion_of_hasContinuousLogOn (hj : (range j).OrdConnected) (hU
         ⟨mem_verticalPart_iff.2 fun z hz ↦ hmin z (hz.trans_lt h), rfl⟩)) ?_
       rintro rfl
       exact hy₀ hr'.1
-    refine not_mk_bot_mem_of_hasContinuousLogOn hj (p := (x, y₀)) (E := U)
+    refine mk_bot_notMem_of_hasContinuousLogOn hj (p := (x, y₀)) (E := U)
       (bot_lt_iff_ne_bot.2 (by rintro rfl; exact hy₀ (hbot x))) (hKc.union q hqK hqK' hKc')
       ((union_subset hKU hKU').trans sdiff_subset) hK (hlog _ hy₀) ht ht' ?_ (.inl htK) (.inr htK')
     rintro ⟨s, _⟩ ⟨-, rfl⟩

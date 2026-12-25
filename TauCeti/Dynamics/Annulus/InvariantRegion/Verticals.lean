@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.TwistMap.DeviatesRight
+public import Mathlib.Topology.Order.Hom.Basic
+public import TauCeti.Topology.Instances.AddCircle.Annulus
 import Mathlib.Topology.Order.DenselyOrdered
 import TauCeti.Topology.Order.OrderEmbedding
 
@@ -81,6 +82,7 @@ points reached from the bottom line by vertical segments in `U`. -/
 def verticalPart (U : Set (ℝ × Y)) : Set (ℝ × Y) :=
   {p | ∀ y ≤ p.2, (p.1, y) ∈ U}
 
+@[simp]
 theorem mem_verticalPart_iff : p ∈ verticalPart U ↔ ∀ y ≤ p.2, (p.1, y) ∈ U := Iff.rfl
 
 /-- The vertical part of `U` is contained in `U`. -/
@@ -94,19 +96,33 @@ theorem mk_mem_verticalPart_of_le {y y' : Y} (h : (x, y) ∈ verticalPart U) (hy
 def verticalColumn (U : Set (ℝ × Y)) (x : ℝ) : Set (ℝ × Y) :=
   {p | p ∈ verticalPart U ∧ p.1 = x}
 
+@[simp]
 theorem mem_verticalColumn_iff : p ∈ verticalColumn U x ↔ p ∈ verticalPart U ∧ p.1 = x := Iff.rfl
 
 variable [TopologicalSpace Y] [OrderBot Y]
 
+/-- The points of `U` lying, with a point `(t, ⊥)` of the bottom line with `t ∈ S`, in a
+preconnected subset of `U` that does not meet the column at `x`. The two sides of the column are the
+cases `S = Iio x` and `S = Ioi x`. -/
+private def side (U : Set (ℝ × Y)) (x : ℝ) (S : Set ℝ) : Set (ℝ × Y) :=
+  {p | ∃ K ⊆ U \ verticalColumn U x, IsPreconnected K ∧ p ∈ K ∧ ∃ t ∈ S, (t, ⊥) ∈ K}
+
+private theorem side_subset {S : Set ℝ} : side U x S ⊆ U \ verticalColumn U x :=
+  fun _ ⟨_, hK, _, hp, _⟩ ↦ hK hp
+
+private theorem subset_side {S : Set ℝ} {K : Set (ℝ × Y)} (hK : IsPreconnected K)
+    (hKU : K ⊆ U \ verticalColumn U x) (hpK : p ∈ K) (hp : p ∈ side U x S) : K ⊆ side U x S := by
+  obtain ⟨K', hK'U, hK', hpK', t, ht, htK'⟩ := hp
+  exact fun q hq ↦ ⟨K ∪ K', union_subset hKU hK'U, hK.union p hpK hpK' hK', .inl hq, t, ht,
+    .inr htK'⟩
+
 /-- The points of `U` **on the left** of the column at `x`: those lying, with a point `(t, ⊥)` of
 the bottom line with `t < x`, in a preconnected subset of `U` that does not meet the column. -/
-def leftSide (U : Set (ℝ × Y)) (x : ℝ) : Set (ℝ × Y) :=
-  {p | ∃ K ⊆ U \ verticalColumn U x, IsPreconnected K ∧ p ∈ K ∧ ∃ t < x, (t, ⊥) ∈ K}
+def leftSide (U : Set (ℝ × Y)) (x : ℝ) : Set (ℝ × Y) := side U x (Iio x)
 
 /-- The points of `U` **on the right** of the column at `x`: those lying, with a point `(t, ⊥)` of
 the bottom line with `x < t`, in a preconnected subset of `U` that does not meet the column. -/
-def rightSide (U : Set (ℝ × Y)) (x : ℝ) : Set (ℝ × Y) :=
-  {p | ∃ K ⊆ U \ verticalColumn U x, IsPreconnected K ∧ p ∈ K ∧ ∃ t > x, (t, ⊥) ∈ K}
+def rightSide (U : Set (ℝ × Y)) (x : ℝ) : Set (ℝ × Y) := side U x (Ioi x)
 
 theorem mem_leftSide_iff : p ∈ leftSide U x ↔
     ∃ K ⊆ U \ verticalColumn U x, IsPreconnected K ∧ p ∈ K ∧ ∃ t < x, (t, ⊥) ∈ K := Iff.rfl
@@ -114,28 +130,21 @@ theorem mem_leftSide_iff : p ∈ leftSide U x ↔
 theorem mem_rightSide_iff : p ∈ rightSide U x ↔
     ∃ K ⊆ U \ verticalColumn U x, IsPreconnected K ∧ p ∈ K ∧ ∃ t > x, (t, ⊥) ∈ K := Iff.rfl
 
-theorem leftSide_subset : leftSide U x ⊆ U \ verticalColumn U x := fun _ ⟨_, hK, _, hp, _⟩ ↦ hK hp
+theorem leftSide_subset : leftSide U x ⊆ U \ verticalColumn U x := side_subset
 
-theorem rightSide_subset : rightSide U x ⊆ U \ verticalColumn U x :=
-  fun _ ⟨_, hK, _, hp, _⟩ ↦ hK hp
+theorem rightSide_subset : rightSide U x ⊆ U \ verticalColumn U x := side_subset
 
 /-- A preconnected subset of `U` that does not meet the column at `x` and contains a point on its
 left lies on its left. -/
 theorem subset_leftSide {K : Set (ℝ × Y)} (hK : IsPreconnected K)
     (hKU : K ⊆ U \ verticalColumn U x) (hpK : p ∈ K) (hp : p ∈ leftSide U x) :
-    K ⊆ leftSide U x := by
-  obtain ⟨K', hK'U, hK', hpK', t, ht, htK'⟩ := hp
-  exact fun q hq ↦ ⟨K ∪ K', union_subset hKU hK'U, hK.union p hpK hpK' hK', .inl hq, t, ht,
-    .inr htK'⟩
+    K ⊆ leftSide U x := subset_side hK hKU hpK hp
 
 /-- A preconnected subset of `U` that does not meet the column at `x` and contains a point on its
 right lies on its right. -/
 theorem subset_rightSide {K : Set (ℝ × Y)} (hK : IsPreconnected K)
     (hKU : K ⊆ U \ verticalColumn U x) (hpK : p ∈ K) (hp : p ∈ rightSide U x) :
-    K ⊆ rightSide U x := by
-  obtain ⟨K', hK'U, hK', hpK', t, ht, htK'⟩ := hp
-  exact fun q hq ↦ ⟨K ∪ K', union_subset hKU hK'U, hK.union p hpK hpK' hK', .inl hq, t, ht,
-    .inr htK'⟩
+    K ⊆ rightSide U x := subset_side hK hKU hpK hp
 
 /-- The **right part** of `U`: the points of `U` outside its vertical part which hang to the right
 of a column. They are on the right of the columns at every `x < c` and on the left of the column at
@@ -209,43 +218,35 @@ theorem verticalPart_preimage_stripReflection :
 
 variable [OrderBot Y]
 
-private theorem leftSide_preimage_subset (U : Set (ℝ × Y)) (x : ℝ) :
-    leftSide (stripReflection Y ⁻¹' U) x ⊆ stripReflection Y ⁻¹' rightSide U (-x) := by
+private theorem side_preimage_subset (U : Set (ℝ × Y)) (x : ℝ) {S S' : Set ℝ}
+    (hS : ∀ t ∈ S, -t ∈ S') :
+    side (stripReflection Y ⁻¹' U) x S ⊆ stripReflection Y ⁻¹' side U (-x) S' := by
   rintro p ⟨K, hKU, hK, hpK, t, ht, htK⟩
   refine ⟨stripReflection Y '' K, ?_, hK.image _ (stripReflection Y).continuous.continuousOn,
-    mem_image_of_mem _ hpK, -t, neg_lt_neg ht, (t, ⊥), htK, by simp⟩
+    mem_image_of_mem _ hpK, -t, hS t ht, (t, ⊥), htK, by simp⟩
   rintro _ ⟨q, hq, rfl⟩
   refine ⟨(hKU hq).1, fun h ↦ (hKU hq).2 ⟨?_, ?_⟩⟩
   · rw [verticalPart_preimage_stripReflection]
     exact h.1
   · simpa using h.2
 
-private theorem rightSide_preimage_subset (U : Set (ℝ × Y)) (x : ℝ) :
-    rightSide (stripReflection Y ⁻¹' U) x ⊆ stripReflection Y ⁻¹' leftSide U (-x) := by
-  rintro p ⟨K, hKU, hK, hpK, t, ht, htK⟩
-  refine ⟨stripReflection Y '' K, ?_, hK.image _ (stripReflection Y).continuous.continuousOn,
-    mem_image_of_mem _ hpK, -t, neg_lt_neg ht, (t, ⊥), htK, by simp⟩
-  rintro _ ⟨q, hq, rfl⟩
-  refine ⟨(hKU hq).1, fun h ↦ (hKU hq).2 ⟨?_, ?_⟩⟩
-  · rw [verticalPart_preimage_stripReflection]
-    exact h.1
-  · simpa using h.2
+private theorem side_preimage_stripReflection (U : Set (ℝ × Y)) (x : ℝ) {S S' : Set ℝ}
+    (hS : ∀ t ∈ S, -t ∈ S') (hS' : ∀ t ∈ S', -t ∈ S) :
+    side (stripReflection Y ⁻¹' U) x S = stripReflection Y ⁻¹' side U (-x) S' := by
+  refine (side_preimage_subset U x hS).antisymm fun p hp ↦ ?_
+  have := side_preimage_subset (stripReflection Y ⁻¹' U) (-x) hS'
+    (by rwa [preimage_preimage_stripReflection]) (a := stripReflection Y p)
+  simpa using this
 
 /-- The reflection exchanges the two sides of a column. -/
 theorem leftSide_preimage_stripReflection (U : Set (ℝ × Y)) (x : ℝ) :
-    leftSide (stripReflection Y ⁻¹' U) x = stripReflection Y ⁻¹' rightSide U (-x) := by
-  refine (leftSide_preimage_subset U x).antisymm fun p hp ↦ ?_
-  have := rightSide_preimage_subset (stripReflection Y ⁻¹' U) (-x)
-    (by rwa [preimage_preimage_stripReflection]) (a := stripReflection Y p)
-  simpa using this
+    leftSide (stripReflection Y ⁻¹' U) x = stripReflection Y ⁻¹' rightSide U (-x) :=
+  side_preimage_stripReflection U x (fun _ ↦ neg_lt_neg) fun _ ↦ neg_lt.1
 
 /-- The reflection exchanges the two sides of a column. -/
 theorem rightSide_preimage_stripReflection (U : Set (ℝ × Y)) (x : ℝ) :
-    rightSide (stripReflection Y ⁻¹' U) x = stripReflection Y ⁻¹' leftSide U (-x) := by
-  refine (rightSide_preimage_subset U x).antisymm fun p hp ↦ ?_
-  have := leftSide_preimage_subset (stripReflection Y ⁻¹' U) (-x)
-    (by rwa [preimage_preimage_stripReflection]) (a := stripReflection Y p)
-  simpa using this
+    rightSide (stripReflection Y ⁻¹' U) x = stripReflection Y ⁻¹' leftSide U (-x) :=
+  side_preimage_stripReflection U x (fun _ ↦ neg_lt_neg) fun _ ↦ lt_neg.1
 
 /-- The reflection `(x, y) ↦ (-x, y)` exchanges the right part and the left part. -/
 theorem rightPart_preimage_stripReflection (U : Set (ℝ × Y)) :
@@ -267,6 +268,18 @@ theorem leftPart_preimage_stripReflection (U : Set (ℝ × Y)) :
   rw [preimage_preimage_stripReflection] at h
   rw [h, preimage_preimage_stripReflection]
 
+/-- A preconnected subset of `U` that misses the vertical part and contains a point of the left part
+is contained in the left part, the mirror image of `TauCeti.subset_rightPart`. -/
+theorem subset_leftPart {K : Set (ℝ × Y)} (hK : IsPreconnected K) (hKU : K ⊆ U)
+    (hKV : Disjoint K (verticalPart U)) (hpK : p ∈ K) (hp : p ∈ leftPart U) : K ⊆ leftPart U := by
+  have h := subset_rightPart ((stripReflection Y).isPreconnected_preimage.2 hK)
+    (preimage_mono hKU)
+    (by rw [verticalPart_preimage_stripReflection]; exact hKV.preimage _)
+    (p := stripReflection Y p) (by simpa using hpK)
+    (by rw [rightPart_preimage_stripReflection]; simpa using hp)
+  rw [rightPart_preimage_stripReflection] at h
+  exact (stripReflection Y).surjective.preimage_subset_preimage_iff.1 h
+
 /-- The reflection of a region with separating verticals has separating verticals. -/
 theorem IsVerticalRegion.preimage_stripReflection (hU : IsVerticalRegion U) :
     IsVerticalRegion (stripReflection Y ⁻¹' U) where
@@ -287,24 +300,20 @@ private theorem image_add_diff_subset (hUa : ∀ p : ℝ × Y, (p.1 + a, p.2) �
   refine ⟨(hUa q).2 (hKU hq).1, fun h ↦ (hKU hq).2 ⟨fun y hy ↦ ?_, add_right_cancel h.2⟩⟩
   exact (hUa (q.1, y)).1 (h.1 y hy)
 
-private theorem mk_add_mem_leftSide (hUa : ∀ p : ℝ × Y, (p.1 + a, p.2) ∈ U ↔ p ∈ U)
-    (hp : p ∈ leftSide U x) : (p.1 + a, p.2) ∈ leftSide U (x + a) := by
+private theorem mk_add_mem_side (hUa : ∀ p : ℝ × Y, (p.1 + a, p.2) ∈ U ↔ p ∈ U) {S S' : Set ℝ}
+    (hS : ∀ t ∈ S, t + a ∈ S') (hp : p ∈ side U x S) : (p.1 + a, p.2) ∈ side U (x + a) S' := by
   obtain ⟨K, hKU, hK, hpK, t, ht, htK⟩ := hp
   exact ⟨_, image_add_diff_subset hUa hKU, hK.image _ (by fun_prop),
-    ⟨p, hpK, rfl⟩, t + a, by linarith, (t, ⊥), htK, rfl⟩
-
-private theorem mk_add_mem_rightSide (hUa : ∀ p : ℝ × Y, (p.1 + a, p.2) ∈ U ↔ p ∈ U)
-    (hp : p ∈ rightSide U x) : (p.1 + a, p.2) ∈ rightSide U (x + a) := by
-  obtain ⟨K, hKU, hK, hpK, t, ht, htK⟩ := hp
-  exact ⟨_, image_add_diff_subset hUa hKU, hK.image _ (by fun_prop),
-    ⟨p, hpK, rfl⟩, t + a, by linarith, (t, ⊥), htK, rfl⟩
+    ⟨p, hpK, rfl⟩, t + a, hS t ht, (t, ⊥), htK, rfl⟩
 
 private theorem mk_add_mem_rightPart (hUa : ∀ p : ℝ × Y, (p.1 + a, p.2) ∈ U ↔ p ∈ U)
     (hp : p ∈ rightPart U) : (p.1 + a, p.2) ∈ rightPart U := by
   obtain ⟨hpU, hpV, c, hc, h⟩ := hp
   refine ⟨(hUa p).2 hpU, fun hV ↦ hpV fun y hy ↦ (hUa (p.1, y)).1 (hV y hy), c + a,
-    mk_add_mem_leftSide hUa hc, fun x hx ↦ ?_⟩
-  simpa using mk_add_mem_rightSide hUa (h (x - a) (by linarith))
+    mk_add_mem_side hUa (fun _ ht ↦ add_lt_add_left ht a) hc, fun x hx ↦ ?_⟩
+  have := mk_add_mem_side (S' := Ioi (x - a + a)) hUa (fun _ ht ↦ add_lt_add_left ht a)
+    (h (x - a) (by linarith))
+  rwa [sub_add_cancel] at this
 
 /-- A horizontal translation that preserves the region preserves its right part. -/
 theorem mk_add_mem_rightPart_iff (hUa : ∀ p : ℝ × Y, (p.1 + a, p.2) ∈ U ↔ p ∈ U) :
@@ -357,13 +366,28 @@ private theorem isPreconnected_box (hj : (range j).OrdConnected) {I : Set ℝ} {
 
 variable [OrderBot Y]
 
+/-- If a vertical is not contained in an open subset `U` of the strip, it has a lowest point outside
+`U`. -/
+theorem exists_mk_notMem_forall_lt_mem (hj : (range j).OrdConnected) (hU : IsOpen U)
+    (h : ∃ y, (x, y) ∉ U) : ∃ y₀, (x, y₀) ∉ U ∧ ∀ y < y₀, (x, y) ∈ U := by
+  obtain ⟨y₁, hy₁⟩ := h
+  have := j.compactIccSpace_of_ordConnected hj
+  have hcl : IsClosed {y | (x, y) ∉ U} :=
+    (hU.preimage (by fun_prop : Continuous fun y : Y ↦ (x, y))).isClosed_compl
+  obtain ⟨y₀, ⟨hy₀₁, hy₀⟩, h⟩ :=
+    ((isCompact_Icc (a := ⊥) (b := y₁)).inter_right hcl).exists_isLeast
+      ⟨y₁, ⟨bot_le, le_rfl⟩, hy₁⟩
+  exact ⟨y₀, hy₀, fun y hy ↦ of_not_not fun hyU ↦
+    hy.not_ge (h ⟨⟨bot_le, hy.le.trans hy₀₁.2⟩, hyU⟩)⟩
+
 /-- The vertical part of an open region is open. -/
 theorem isOpen_verticalPart (hj : (range j).OrdConnected) (hU : IsOpen U) :
     IsOpen (verticalPart U) := by
   refine isOpen_iff_mem_nhds.2 fun p hp ↦ ?_
   have hcomp : IsCompact (Iic p.2) := by
+    have := j.compactIccSpace_of_ordConnected hj
     rw [← Icc_bot]
-    exact j.isCompact_Icc_of_ordConnected hj ⊥ p.2
+    exact isCompact_Icc
   obtain ⟨A, B, hA, hB, hpA, hpB, hAB⟩ := generalized_tube_lemma isCompact_singleton hcomp hU
     (s := {p.1}) (by rintro ⟨x, y⟩ ⟨rfl, hy⟩; exact hp y hy)
   obtain ⟨ε, hε, M, hMo, hM, hpM, hMB⟩ := exists_box hj
@@ -500,13 +524,9 @@ theorem leftSide_subset_leftSide (hx : x ≤ x') : leftSide U x ⊆ leftSide U x
 
 /-- A point on the right of a column is on the right of every column further left. -/
 theorem rightSide_subset_rightSide (hx : x ≤ x') : rightSide U x' ⊆ rightSide U x := by
-  rcases hx.eq_or_lt with rfl | hx
-  · exact subset_rfl
-  rintro p ⟨K, hKU, hK, hpK, t, ht, htK⟩
-  have hKr : K ⊆ rightSide U x' := fun q hq ↦ ⟨K, hKU, hK, hq, t, ht, htK⟩
-  refine ⟨K, fun q hq ↦ ⟨(hKU hq).1, fun h ↦ ?_⟩, hK, hpK, t, hx.trans ht, htK⟩
-  exact disjoint_right.1 (hU.disjoint_sides x') (hKr hq)
-    (hU.mem_leftSide_of_mem_verticalPart hj h.1 (h.2 ▸ hx))
+  have h := hU.preimage_stripReflection.leftSide_subset_leftSide hj (neg_le_neg hx)
+  simp only [leftSide_preimage_stripReflection, neg_neg] at h
+  exact (stripReflection Y).surjective.preimage_subset_preimage_iff.1 h
 
 /-- Every point of `U` is on the left of some column. -/
 theorem exists_mem_leftSide (hp : p ∈ U) : ∃ x, p ∈ leftSide U x := by

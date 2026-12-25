@@ -7,12 +7,12 @@ module
 
 public import TauCeti.Dynamics.Annulus.InvariantRegion.Verticals
 public import TauCeti.Dynamics.NonwanderingSet
+public import TauCeti.Dynamics.TwistMap.DeviatesRight
 public import TauCeti.Topology.Instances.AddCircle.Annulus
-import Mathlib.Topology.Order.DenselyOrdered
-import TauCeti.Algebra.AddCircle
 import TauCeti.Dynamics.Annulus.InvariantRegion.HalfOpenAnnulus
 import TauCeti.Dynamics.Annulus.InvariantRegion.Twist
-import TauCeti.Topology.Order.OrderEmbedding
+import TauCeti.Order.Hom.OrdConnected
+import TauCeti.Topology.Order.LocalExtr
 
 /-!
 # The Birkhoff–Fathi theorem on invariant regions
@@ -55,44 +55,8 @@ open Function Set Filter Topology
 
 namespace TauCeti
 
-section Graph
-
-variable {X Y : Type*} [TopologicalSpace X] [LinearOrder Y] [TopologicalSpace Y] [OrderTopology Y]
-  [DenselyOrdered Y] [OrderBot Y]
-
-/-- The frontier of the region strictly below the graph of a continuous function with values above
-the least element is the graph. -/
-theorem frontier_setOfPred_snd_lt_of_bot_lt {ψ : X → Y} (hψ : Continuous ψ) (h : ∀ x, ⊥ < ψ x) :
-    frontier {z : X × Y | z.2 < ψ z.1} = {z | z.2 = ψ z.1} := by
-  have hsub : frontier {z : X × Y | z.2 < ψ z.1} ⊆ {z | z.2 = ψ z.1} :=
-    frontier_lt_subset_eq continuous_snd (hψ.comp continuous_fst)
-  refine hsub.antisymm ?_
-  rintro ⟨x, y⟩ (rfl : y = ψ x)
-  have hopen : IsOpen {z : X × Y | z.2 < ψ z.1} :=
-    isOpen_lt continuous_snd (hψ.comp continuous_fst)
-  rw [hopen.frontier_eq]
-  have : (𝓝[<] ψ x).NeBot := nhdsLT_neBot_of_exists_lt ⟨⊥, h x⟩
-  have ht : Tendsto (fun y ↦ (x, y)) (𝓝[<] ψ x) (𝓝 (x, ψ x)) :=
-    ((by fun_prop : Continuous fun y : Y ↦ (x, y)).tendsto _).mono_left nhdsWithin_le_nhds
-  exact ⟨mem_closure_of_tendsto ht self_mem_nhdsWithin, lt_irrefl (ψ x)⟩
-
-end Graph
-
 variable {Y : Type*} [LinearOrder Y] [TopologicalSpace Y] [OrderBot Y] {j : Y ↪o ℝ} {ℓ : ℝ}
   {F : ℝ × Y ≃ₜ ℝ × Y} {U : Set (AddCircle ℓ × Y)}
-
-omit [LinearOrder Y] [OrderBot Y] [TopologicalSpace Y] in
-/-- A subset of the strip preserved by the deck translation contains, with a point, all the points
-of the strip with the same class in the annulus. -/
-private theorem mem_of_map_eq_map {P : Set (ℝ × Y)}
-    (hPd : ∀ p : ℝ × Y, (p.1 + ℓ, p.2) ∈ P ↔ p ∈ P) {p p' : ℝ × Y}
-    (h : Prod.map ((↑) : ℝ → AddCircle ℓ) id p = Prod.map (↑) id p') (hp : p ∈ P) : p' ∈ P := by
-  obtain ⟨n, hn⟩ := AddCircle.coe_eq_coe_iff_exists_zsmul.1 (congrArg Prod.fst h).symm
-  have hper : Periodic (fun x ↦ (x, p.2) ∈ P) ℓ := fun x ↦ propext (hPd (x, p.2))
-  have h2 : p' = (p.1 + n • ℓ, p.2) :=
-    Prod.ext (by simp only [hn, add_sub_cancel]) (congrArg Prod.snd h).symm
-  rw [h2]
-  exact (hper.zsmul n p.1).symm ▸ hp
 
 omit [LinearOrder Y] [OrderBot Y] in
 /-- **Wandering points.** Let `P` be a subset of the strip preserved by the deck translation and
@@ -118,7 +82,7 @@ private theorem eq_empty_of_disjoint_image
   rw [← (hsemi.iterate_right _).eq, iterate_succ_apply'] at h
   have hπy' : π (F^[m] y) = π (F.symm y') := by
     rw [hsymm.eq, h, ← hsymm.eq, F.symm_apply_apply]
-  have hy'P : F.symm y' ∈ P := mem_of_map_eq_map hPd hπy' (hFP.iterate m (hOP hy))
+  have hy'P : F.symm y' ∈ P := mem_of_prodMap_coe_eq hPd hπy' (hFP.iterate m (hOP hy))
   exact hOF _ hy'P (by rwa [F.apply_symm_apply])
 
 omit [LinearOrder Y] [OrderBot Y] in
@@ -223,14 +187,9 @@ theorem IsVerticalRegion.exists_continuousMap_eq_setOfPred_lt (hne : ∀ θ, ∃
   -- The lowest point outside `U` on each vertical.
   have hmin (θ : AddCircle ℓ) : ∃ y₀, ∀ y, (θ, y) ∈ U ↔ y < y₀ := by
     obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective θ
-    obtain ⟨y₁, hy₁⟩ := hne x
-    have hcl : IsClosed {y | (x, y) ∉ π ⁻¹' U} :=
-      (hU.isOpen.preimage (by fun_prop : Continuous fun y : Y ↦ (x, y))).isClosed_compl
-    obtain ⟨y₀, ⟨hy₀₁, hy₀⟩, h⟩ := ((j.isCompact_Icc_of_ordConnected hj ⊥ y₁).inter_right
-      hcl).exists_isLeast ⟨y₁, ⟨bot_le, le_rfl⟩, hy₁⟩
-    refine ⟨y₀, fun y ↦ ⟨fun hy ↦ lt_of_not_ge fun hle ↦
-      hy₀ (mem_verticalPart_iff.1 (hUV (a := (x, y)) hy) y₀ hle),
-      fun hy ↦ of_not_not fun hyU ↦ hy.not_ge (h ⟨⟨bot_le, hy.le.trans hy₀₁.2⟩, hyU⟩)⟩⟩
+    obtain ⟨y₀, hy₀, h⟩ := exists_mk_notMem_forall_lt_mem hj hU.isOpen (hne x)
+    exact ⟨y₀, fun y ↦ ⟨fun hy ↦ lt_of_not_ge fun hle ↦
+      hy₀ (mem_verticalPart_iff.1 (hUV (a := (x, y)) hy) y₀ hle), h y⟩⟩
   choose ψ hψ using hmin
   have hcont : Continuous ψ := by
     have := j.denselyOrdered_of_ordConnected hj
@@ -282,7 +241,7 @@ theorem exists_continuousMap_frontier_eq_graph (hj : (range j).OrdConnected) (h�
     exact (F.annulusHomeomorphOfLift hd).injective.mem_set_image
   suffices h : ∃ ψ : C(AddCircle ℓ, Y), (∀ θ, ⊥ < ψ θ) ∧ U = {z | z.2 < ψ z.1} by
     obtain ⟨ψ, hψ, rfl⟩ := h
-    exact ⟨ψ, hψ, rfl, frontier_setOfPred_snd_lt_of_bot_lt ψ.continuous hψ⟩
+    exact ⟨ψ, hψ, rfl, frontier_setOfPred_snd_lt ψ.continuous fun θ ↦ ⟨⊥, hψ θ⟩⟩
   rcases hF with hF | hF
   · exact hreg.exists_continuousMap_eq_setOfPred_lt
       (deviatesRight_of_strictMono hj hℓ hd hbot hF) hj hd hHU' hnw hne

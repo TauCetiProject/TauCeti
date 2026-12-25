@@ -8,26 +8,28 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Dynamics.Annulus.InvariantRegion.BirkhoffFathi
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
-import TauCeti.Topology.Order.OrderEmbedding
+import TauCeti.Order.Hom.OrdConnected
+import TauCeti.Topology.Order.LocalExtr
 
 /-!
 # Checks for the Birkhoff–Fathi theorem on invariant regions
 
-Checks for `TauCeti.exists_continuousMap_Ioo_frontier_eq_graph` on the half-open annulus
-`AddCircle 1 × [0, 2)`:
+Checks for `TauCeti.exists_continuousMap_Ioo_frontier_eq_graph`. The first, second and fourth are
+on the half-open annulus `AddCircle 1 × [0, 2)` or its strip, and the third is on
+`AddCircle 1 × ℝ`:
 
 * for the shear `(x, y) ↦ (x + y, y)` and the region `y < 1` all the hypotheses hold, and the
   frontier of the region is the graph of the constant `1`;
 * relative compactness cannot be dropped: the whole half-open annulus is an open connected set
   invariant under the shear, with empty frontier;
-* the twist condition cannot be dropped: the curve
-  `t ↦ (t + sin (8πt) / 10, 1 + sin (8πt) / 10)` is invariant under the rotation `x ↦ x + 1/4`, and
-  it is not a graph;
+* the curve `t ↦ (t + sin (8πt) / 10, 1 + sin (8πt) / 10)` in `AddCircle 1 × ℝ` is invariant under
+  the rotation `x ↦ x + 1/4`, which does not twist the verticals, and it is not a graph;
 * the lift condition excludes the homeomorphism `(x, y) ↦ (-x - y, y)`, which reverses the
   orientation: its lift does not commute with the deck translation.
 
-The region below the curve of the third item is not constructed here; only the curve itself is
-checked.
+The third item is not a counterexample to the theorem without the twist condition: that would need
+the region below the curve, and the other hypotheses of the theorem for it, which are not formalized
+here.
 -/
 
 public section
@@ -126,9 +128,9 @@ example : frontier lowRegion = {z | (z.2 : ℝ) = 1} := by
   have : Fact ((0 : ℝ) < 2) := ⟨two_pos⟩
   have := (OrderEmbedding.subtype (· ∈ Ico (0 : ℝ) 2)).denselyOrdered_of_ordConnected
     (by rw [OrderEmbedding.coe_subtype, Subtype.range_coe]; exact ordConnected_Ico)
-  have h := frontier_setOfPred_snd_lt_of_bot_lt (X := AddCircle (1 : ℝ)) (Y := Ico (0 : ℝ) 2)
+  have h := frontier_setOfPred_snd_lt (X := AddCircle (1 : ℝ)) (Y := Ico (0 : ℝ) 2)
     (ψ := fun _ ↦ ⟨1, zero_le_one, one_lt_two⟩) continuous_const
-    fun _ ↦ Subtype.mk_lt_mk.2 one_pos
+    fun _ ↦ ⟨⟨0, le_rfl, two_pos⟩, Subtype.mk_lt_mk.2 one_pos⟩
   refine Eq.trans h (ext fun z ↦ Subtype.ext_iff)
 
 /-- Relative compactness cannot be dropped: the whole annulus is invariant, open, and all its points

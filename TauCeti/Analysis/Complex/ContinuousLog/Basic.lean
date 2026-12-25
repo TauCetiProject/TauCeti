@@ -111,6 +111,8 @@ source of the enclosure hypothesis `Conformal/Crosscut/Inside.lean` consumes.
   principal logarithm.
 * `TauCeti.eq_of_isPreconnected_of_forall_exp_eq_one` — a preconnected set of logarithms of `1` is
   a single point.
+* `TauCeti.sub_eq_sub_of_exp_eq_mul_exp` — on a preconnected set, continuous logarithms of two
+  functions with constant quotient differ by a constant.
 * `TauCeti.HasContinuousLogOn.union` — **gluing**: logarithms on two closed sets with preconnected
   overlap combine into one on the union.
 * `TauCeti.hasContinuousLogOn_sub_div_sub_of_norm_lt` — the Borsuk map of two points closer to each
@@ -259,6 +261,20 @@ theorem eq_of_isPreconnected_of_forall_exp_eq_one {P : Set ℂ} (hP : IsPreconne
       subst hz
       exact ⟨mem_ball_self Real.pi_pos, hy⟩
   exact hP.constant_of_mapsTo hdisc continuousOn_id (fun w hw => h w hw) h₁ h₂
+
+/-- **Continuous logarithms of functions with constant quotient differ by a constant.** If `f` and
+`g` are continuous on a preconnected set `K` and `exp ∘ f` is a nonzero constant multiple of
+`exp ∘ g` there, then `f - g` is constant on `K`. -/
+theorem sub_eq_sub_of_exp_eq_mul_exp {K : Set X} (hK : IsPreconnected K) {f g : X → ℂ}
+    (hf : ContinuousOn f K) (hg : ContinuousOn g K) {c : ℂ} (hc : c ≠ 0)
+    (h : ∀ z ∈ K, Complex.exp (f z) = c * Complex.exp (g z)) {z w : X} (hz : z ∈ K) (hw : w ∈ K) :
+    f z - g z = f w - g w := by
+  have hP := hK.image (fun z ↦ f z - g z - Complex.log c) ((hf.sub hg).sub continuousOn_const)
+  refine sub_left_injective (eq_of_isPreconnected_of_forall_exp_eq_one hP ?_
+    (mem_image_of_mem _ hz) (mem_image_of_mem _ hw))
+  rintro _ ⟨z, hz, rfl⟩
+  rw [Complex.exp_sub, Complex.exp_sub, h z hz, Complex.exp_log hc,
+    mul_div_cancel_right₀ _ (Complex.exp_ne_zero _), div_self hc]
 
 /-- **Two continuous logarithms differ by a constant multiple of `2πi`.** On a preconnected space,
 two continuous functions with the same exponential differ by `k * (2 * π * I)` for a single
