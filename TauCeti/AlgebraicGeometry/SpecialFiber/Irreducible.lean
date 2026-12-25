@@ -26,8 +26,9 @@ fibres, such as the projective line over a discrete valuation ring.
 * If `X_s` is moreover reduced, the reduced component is the scheme-theoretic special fibre: its
   vanishing ideal is the ideal sheaf of `X_s`
   (`AlgebraicGeometry.Scheme.Hom.vanishingIdeal_closure_eq_ker_specialFiberι`).
-* Consequently, at a point of `X_s` where both `X_s` and `X` have regular local rings, the
-  component has order one: a local equation of it is part of a regular system of parameters
+* At a point where `X_s` has a regular local ring and `X`, say, a Noetherian one, the closure of
+  any point of `X_s` specializing to it, such as the component, has order one; the special fibre
+  need not be irreducible here
   (`AlgebraicGeometry.Scheme.Hom.stalkOrder_vanishingIdeal_closure_specialFiberι_eq_one`).
 
 These are the inputs that the intersection theory of a regular model with irreducible special
@@ -49,8 +50,11 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 universe u
 
-variable {R : Type u} [CommRing R] [IsLocalRing R] [Ring.DimensionLEOne R]
-  {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) [IsIntegral X] [IsLocallyNoetherian X]
+variable {R : Type u} [CommRing R] [IsLocalRing R] {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R))
+
+section IrreducibleFiber
+
+variable [Ring.DimensionLEOne R] [IsIntegral X] [IsLocallyNoetherian X]
   [IrreducibleSpace (specialFiber R toBase).left]
   (hη : toBase (genericPoint X) ≠ closedPoint R)
 
@@ -109,30 +113,37 @@ theorem vanishingIdeal_closure_eq_ker_specialFiberι (x : CodimensionOnePoint X)
   exact (toBase.closure_eq_preimage_closedPoint_of_irreducibleSpace hη x hx).trans
     ((isClosed_singleton_closedPoint R).preimage toBase.continuous).closure_eq.symm
 
-include hη in
-/-- **The component of an irreducible reduced special fibre has order one at regular points.**
-Let the special fibre be irreducible and reduced, and let `z` be a point of it at which both the
-special fibre and `X` have regular local rings. Then the component of the special fibre has order
-one at `z`: its local equation lies in the maximal ideal of `𝒪_{X,z}` but not in its square. -/
-theorem stalkOrder_vanishingIdeal_closure_specialFiberι_eq_one (x : CodimensionOnePoint X)
-    (hx : toBase x = closedPoint R) (z : (specialFiber R toBase).left)
-    [IsRegularLocalRing (X.presheaf.stalk (specialFiberι R toBase z))]
-    [IsRegularLocalRing ((specialFiber R toBase).left.presheaf.stalk z)] :
-    (vanishingIdeal ⟨closure {(x : X)}, isClosed_closure⟩).stalkOrder
-      (specialFiberι R toBase z) = 1 := by
-  rw [toBase.vanishingIdeal_closure_eq_ker_specialFiberι hη x hx]
+end IrreducibleFiber
+
+/-- **The components of the special fibre have order one at its regular points.** Let `z` be a point
+of the special fibre at which the special fibre has a regular local ring and its ideal in `𝒪_{X,z}`
+is finitely generated, as it is when `𝒪_{X,z}` is Noetherian. Suppose that `z` is a specialization
+of some point `η` outside the special fibre, such as the generic point of an irreducible `X`. Then
+the closure, with its reduced structure, of any point `x` of the special fibre specializing to `z`
+has order one at `z`: its ideal in `𝒪_{X,z}` is contained in the maximal ideal but not in its
+square. This applies to the component of an irreducible special fibre, by
+`AlgebraicGeometry.Scheme.Hom.closure_eq_preimage_closedPoint_of_irreducibleSpace`. -/
+theorem stalkOrder_vanishingIdeal_closure_specialFiberι_eq_one {η x : X}
+    (hη : toBase η ≠ closedPoint R) (hx : toBase x = closedPoint R)
+    {z : (specialFiber R toBase).left} (hηz : η ⤳ specialFiberι R toBase z)
+    (hxz : x ⤳ specialFiberι R toBase z)
+    [IsRegularLocalRing ((specialFiber R toBase).left.presheaf.stalk z)]
+    (hfg : ((specialFiberι R toBase).ker.stalkIdeal (specialFiberι R toBase z)).FG) :
+    (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).stalkOrder (specialFiberι R toBase z) = 1 := by
   have := isClosedImmersion_specialFiberι R toBase
-  refine (specialFiberι R toBase).stalkOrder_ker_apply_eq_one_of_isRegularLocalRing z ?_
-  -- The ideal sheaf of the special fibre is nonzero: its support misses the generic point.
-  rw [ne_eq, IdealSheafData.stalkIdeal_eq_bot_iff]
-  intro h
-  have hg : genericPoint X ∈ (specialFiberι R toBase).ker.support := by
-    rw [h, IdealSheafData.support_bot]
-    trivial
-  have hsub : ((specialFiberι R toBase).ker.support : Set X) ⊆ toBase ⁻¹' {closedPoint R} := by
-    rw [support_ker, range_specialFiberι R toBase]
-    exact closure_minimal subset_rfl
-      ((isClosed_singleton_closedPoint R).preimage toBase.continuous)
-  exact hη (hsub hg)
+  refine le_antisymm ?_ ?_
+  · refine (IdealSheafData.stalkOrder_anti
+      (toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton hx) _).trans_eq
+      ((specialFiberι R toBase).stalkOrder_ker_apply_eq_one_of_isRegularLocalRing z hfg
+        fun h ↦ hη ?_)
+    -- If the ideal of the special fibre vanished at `z`, it would vanish at `η`.
+    have hg : η ∈ (specialFiberι R toBase).ker.support := by
+      rw [IdealSheafData.mem_support_iff_stalkIdeal_ne_top,
+        ← IdealSheafData.map_stalkSpecializes_stalkIdeal _ hηz, h, Ideal.map_bot]
+      exact bot_ne_top
+    exact ker_specialFiberι_le_vanishingIdeal_iff.mp
+      (IdealSheafData.le_support_iff_le_vanishingIdeal.mp le_rfl) hg
+  · rw [IdealSheafData.one_le_stalkOrder_iff, IdealSheafData.support_vanishingIdeal]
+    exact hxz.mem_closure
 
 end AlgebraicGeometry.Scheme.Hom
