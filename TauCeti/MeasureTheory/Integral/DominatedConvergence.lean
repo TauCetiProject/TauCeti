@@ -51,6 +51,9 @@ the integral of the paired sum.
   to one on `ball 0 (R i)` with `R i → ∞` tend to the integral over the whole space.
 * `TauCeti.tendsto_setIntegral_compl_ball`: the integral of an integrable function outside
   `ball x R` tends to zero as `R → ∞`.
+* `TauCeti.exists_pos_eventually_setIntegral_compl_ball_lt`: if integrals converge in total and on
+  every ball to those of an integrable function, then for every `ε > 0` they are eventually less
+  than `ε` outside some ball. For nonnegative functions this says that no mass escapes to infinity.
 * `TauCeti.tendsto_setIntegral_setOf_le`: the integral of an integrable function over the
   superlevel set `{R ≤ ν}` of a measurable function `ν` tends to zero as `R → ∞`.
 * `TauCeti.tendsto_integral_abs_gt`: removing a shrinking neighbourhood of zero recovers the
@@ -482,6 +485,27 @@ theorem tendsto_setIntegral_compl_ball {X F : Type*} [PseudoMetricSpace X] [Meas
     simp
   simpa only [hset] using tendsto_setIntegral_setOf_le (ν := fun y ↦ dist y x) hg
     (continuous_id.dist continuous_const).measurable
+
+/-- **Integrals outside a large ball.** Let `f i` be integrable real functions whose integrals tend
+to that of an integrable `ρ`, and whose integrals over every ball `ball x R` tend to that of `ρ`.
+Then for every `ε > 0` there is a ball about `x` outside which the integrals of the `f i` are
+eventually less than `ε`. For nonnegative `f i` this says that no mass escapes to infinity. -/
+theorem exists_pos_eventually_setIntegral_compl_ball_lt {X ι : Type*} [PseudoMetricSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} {l : Filter ι} {f : ι → X → ℝ}
+    {ρ : X → ℝ} (hf : ∀ i, Integrable (f i) μ) (hρ : Integrable ρ μ)
+    (hfρ : Tendsto (fun i ↦ ∫ y, f i y ∂μ) l (𝓝 (∫ y, ρ y ∂μ))) (x : X)
+    (hball : ∀ R, Tendsto (fun i ↦ ∫ y in ball x R, f i y ∂μ) l (𝓝 (∫ y in ball x R, ρ y ∂μ)))
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ R > 0, ∀ᶠ i in l, ∫ y in (ball x R)ᶜ, f i y ∂μ < ε := by
+  -- Outside a large ball `ρ` has integral less than `ε / 2`.
+  obtain ⟨R, hR, hR0⟩ := (((tendsto_setIntegral_compl_ball hρ x).eventually
+    (gt_mem_nhds (half_pos hε))).and (eventually_gt_atTop 0)).exists
+  have hρR := integral_add_compl (measurableSet_ball (x := x) (ε := R)) hρ
+  refine ⟨R, hR0, ?_⟩
+  filter_upwards [(hball R).eventually (lt_mem_nhds (by linarith :
+      ∫ y, ρ y ∂μ - ε / 2 < ∫ y in ball x R, ρ y ∂μ)),
+    hfρ.eventually (gt_mem_nhds (by linarith : ∫ y, ρ y ∂μ < ∫ y, ρ y ∂μ + ε / 2))] with i h1 h2
+  linarith [integral_add_compl (measurableSet_ball (x := x) (ε := R)) (hf i)]
 
 /-- **Dominated convergence for bounded continuous functions of converging maps.** Let
 `Φ : ℝ × V → E` be continuous, and let the maps `y i : ℝ → V` be eventually continuous on
