@@ -30,6 +30,8 @@ are arbitrary.
 
 * `TauCeti.halfGenerator_sub_smul_mul`, `TauCeti.halfGenerator_mul_sub_smul`: the relations of `t`,
   if `[2]_(qᵢ)! ≠ 0`, respectively `[2]_(qⱼ)! ≠ 0`.
+* `TauCeti.halfGenerator_mul_sub_smul_left`: the second relation if `[2]_(qᵢ)! ≠ 0`, for
+  `aᵢⱼ = aⱼᵢ = -1`.
 * `TauCeti.quantumDividedPower_halfGenerator_mul_mul`: the equality of the two products, for all
   parameters.
 
@@ -75,6 +77,15 @@ theorem halfGenerator_mul_sub_smul (hji : D.cartan j i = -1)
     D q (D.toSymmetrizableDatum.ne_of_cartan_eq_neg_one (by simpa using hji))
     (by rwa [D.serreLength_def, hji]))
 
+/-- If `aᵢⱼ = aⱼᵢ = -1`, `[2]_(qᵢ)! ≠ 0` and `u + u⁻¹ = qᵢ + qᵢ⁻¹`, then `t = θⱼ θᵢ - u θᵢ θⱼ`
+satisfies `θⱼ t = u⁻¹ t θⱼ`. This is `halfGenerator_mul_sub_smul`, stated with `qᵢ`, which is equal
+to `qⱼ` here. -/
+theorem halfGenerator_mul_sub_smul_left (hij : D.cartan i j = -1) (hji : D.cartan j i = -1)
+    (h2 : quantumFactorial qᵢ 2 ≠ 0) {u : K} (hu : u + u⁻¹ = qᵢ + qᵢ⁻¹) :
+    θ j * (θ j * θ i - u • (θ i * θ j)) = u⁻¹ • ((θ j * θ i - u • (θ i * θ j)) * θ j) := by
+  rw [D.symmetrizer_eq_of_cartan_eq (hij.trans hji.symm) (by simp [hij])] at h2 hu
+  exact halfGenerator_mul_sub_smul hji h2 hu
+
 /-- **The two families of monomials in type `A₂` agree on their boundary.** If `aᵢⱼ = aⱼᵢ = -1`,
 then `θᵢ^(l) θⱼ^(l + n) θᵢ^(n) = θⱼ^(n) θᵢ^(l + n) θⱼ^(l)`, for all `q`, `l` and `n`. If the quantum
 factorial of `l + n` at `qᵢ` is zero, both sides are zero. -/
@@ -91,12 +102,9 @@ theorem quantumDividedPower_halfGenerator_mul_mul (hij : D.cartan i j = -1)
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
   have h2 : quantumFactorial qᵢ 2 ≠ 0 := quantumFactorial_ne_zero_of_le (by omega) h
-  have hd : D.symmetrizer i = D.symmetrizer j := by
-    simpa using D.toSymmetrizableDatum.symmetrizer_eq_of_cartan_eq (i := i) (j := j)
-      (by simp [hij, hji]) (by simp [hij])
   exact quantumDividedPower_mul_mul_quantumDividedPower_of_mul_eq_smul_mul_add
     (t := θ j * θ i - qᵢ • (θ i * θ j)) (by abel) (halfGenerator_sub_smul_mul hij h2 rfl)
-    (halfGenerator_mul_sub_smul hji (hd ▸ h2) (by rw [hd])) l n
+    (halfGenerator_mul_sub_smul_left hij hji h2 rfl) l n
 
 end Half
 
