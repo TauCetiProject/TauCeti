@@ -75,6 +75,10 @@ this is a morphism of filtered algebras.
   bialgebras, with `BialgHom.distributionAlgebraMap_id`, `BialgHom.distributionAlgebraMap_comp`,
   `BialgHom.distributionAlgebraMap_mem_distributions` and
   `BialgHom.distributionAlgebraMap_injective`.
+* `BialgHom.distributionAlgebraMap_mem_distributions_iff`,
+  `BialgHom.mem_range_distributionAlgebraMap_iff`: along a surjective morphism of bialgebras,
+  that is, along a closed immersion of monoid schemes, the push-forward reflects the order, and
+  its image consists of the distributions vanishing on the kernel of the morphism.
 * `AlgHom.toConv_comp_mem_distributions`: precomposition with a morphism of algebras that
   commutes with the counits, such as the antipode of a Hopf algebra, preserves the order.
 
@@ -372,6 +376,13 @@ noncomputable def distributionAlgebraMap (f : A →ₐc[R] B) :
       obtain ⟨n, hn⟩ := mem_distributionAlgebra_iff.1 μ.property
       exact mem_distributionAlgebra_iff.2 ⟨n, f.convPrecomp_mem_distributions hn⟩
 
+/-- The push-forward of a distribution `μ` along `f` is, as a functional, the precomposition of
+`μ` with `f`. -/
+-- Not a `simp` lemma: `ofConv_distributionAlgebraMap_apply` evaluates the left-hand side.
+theorem coe_distributionAlgebraMap (f : A →ₐc[R] B) (μ : distributionAlgebra R B) :
+    (f.distributionAlgebraMap μ : ConvolutionDual R A) = CoalgHom.convPrecomp f.toCoalgHom μ := by
+  rw [distributionAlgebraMap, AlgHom.coe_codRestrict, AlgHom.comp_apply, Subalgebra.val_apply]
+
 /-- The push-forward of a distribution `μ` along `f` takes `a` to the value of `μ` at `f a`. -/
 @[simp]
 theorem ofConv_distributionAlgebraMap_apply (f : A →ₐc[R] B) (μ : distributionAlgebra R B)
@@ -404,5 +415,48 @@ distributions on the ambient monoid. -/
 theorem distributionAlgebraMap_injective {f : A →ₐc[R] B} (hf : Function.Surjective f) :
     Function.Injective f.distributionAlgebraMap := fun _ _ h ↦
   Subtype.ext <| CoalgHom.convPrecomp_injective (h := f.toCoalgHom) hf (congrArg Subtype.val h)
+
+/-- Along a surjective morphism of bialgebras `f : A →ₐc[R] B`, that is, along a closed immersion
+of monoid schemes, the push-forward reflects the order of distributions: a functional on `B` is a
+distribution of order at most `n` exactly when its push-forward is one on `A`. -/
+theorem convPrecomp_mem_distributions_iff {f : A →ₐc[R] B} (hf : Function.Surjective f) {n : ℕ}
+    {μ : ConvolutionDual R B} :
+    CoalgHom.convPrecomp f.toCoalgHom μ ∈ distributions R A n ↔ μ ∈ distributions R B n := by
+  refine ⟨fun h ↦ mem_distributions_iff.2 fun x hx ↦ ?_, f.convPrecomp_mem_distributions⟩
+  rw [← map_augmentationIdeal_of_surjective hf, ← Ideal.map_pow] at hx
+  obtain ⟨a, ha, rfl⟩ := (Ideal.mem_map_iff_of_surjective (f : A →+* B) hf).1 hx
+  have h' := mem_distributions_iff.1 h a ha
+  rwa [CoalgHom.convPrecomp_apply_ofConv, LinearMap.comp_apply] at h'
+
+/-- The push-forward along a surjective morphism of bialgebras reflects the order filtration. -/
+theorem distributionAlgebraMap_mem_distributions_iff {f : A →ₐc[R] B}
+    (hf : Function.Surjective f) {n : ℕ} {μ : distributionAlgebra R B} :
+    (f.distributionAlgebraMap μ : ConvolutionDual R A) ∈ distributions R A n ↔
+      (μ : ConvolutionDual R B) ∈ distributions R B n := by
+  rw [coe_distributionAlgebraMap, convPrecomp_mem_distributions_iff hf]
+
+/-- **The distributions on a closed submonoid are the distributions on the ambient monoid that
+vanish on its ideal.** A distribution on `A` is the push-forward of a distribution along a
+surjective morphism of bialgebras `f : A →ₐc[R] B` exactly when it vanishes on the kernel of
+`f`. -/
+theorem mem_range_distributionAlgebraMap_iff {f : A →ₐc[R] B} (hf : Function.Surjective f)
+    {μ : distributionAlgebra R A} :
+    μ ∈ f.distributionAlgebraMap.range ↔
+      ∀ a, f a = 0 → (μ : ConvolutionDual R A).ofConv a = 0 := by
+  refine ⟨fun hμ a ha ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨ν, rfl⟩ := (AlgHom.mem_range _).1 hμ
+    rw [ofConv_distributionAlgebraMap_apply, ha, map_zero]
+  · have hμ : (μ : ConvolutionDual R A).ofConv ∈ LinearMap.range f.toLinearMap.dualMap := by
+      rw [LinearMap.range_dualMap_eq_dualAnnihilator_ker_of_surjective _ hf]
+      exact (Submodule.mem_dualAnnihilator _).2 fun a ha ↦ h a (LinearMap.mem_ker.1 ha)
+    obtain ⟨ν, hν⟩ := hμ
+    have hpre : CoalgHom.convPrecomp f.toCoalgHom (toConv ν) = μ :=
+      WithConv.ext <| by
+        rw [CoalgHom.convPrecomp_apply_ofConv, ofConv_toConv, ← CoalgHom.toLinearMap_eq_ofClass,
+          ← LinearMap.dualMap_apply', hν]
+    obtain ⟨n, hn⟩ := mem_distributionAlgebra_iff.1 μ.property
+    rw [← hpre, convPrecomp_mem_distributions_iff hf] at hn
+    exact ⟨⟨toConv ν, mem_distributionAlgebra_iff.2 ⟨n, hn⟩⟩,
+      Subtype.ext <| (f.coe_distributionAlgebraMap _).trans hpre⟩
 
 end BialgHom
