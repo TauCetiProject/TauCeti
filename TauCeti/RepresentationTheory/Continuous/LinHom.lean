@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Continuous.Character
+import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.RepresentationTheory.LinHom.Irreducible
 
 /-!
@@ -58,6 +59,9 @@ this one along `LinearMap.toContinuousLinearMap`.
 ## Main statements
 
 * `ContRepresentation.dual_apply_apply`: evaluation is `ℓ (π g⁻¹ v)`.
+* `ContRepresentation.dual_eq_linHom`: the dual is the Hom representation into the trivial line.
+* `ContRepresentation.continuous_dual`: continuity of the operator-valued action passes to the
+  dual.
 * `ContRepresentation.continuous_linHom` and `ContRepresentation.continuous_biLinHom`: the Hom
   representation of two representations with continuous operator-valued action again has one, and
   likewise for the two-sided form.
@@ -136,6 +140,10 @@ noncomputable def dual (π : ContRepresentation 𝕜 G V) :
     ContRepresentation 𝕜 G (StrongDual 𝕜 V) :=
   linHom π (trivial 𝕜 G 𝕜)
 
+/-- The dual is the Hom representation into the trivial scalar representation. -/
+theorem dual_eq_linHom : π.dual = linHom π (trivial 𝕜 G 𝕜) :=
+  (rfl)
+
 /-- Evaluation of the contragredient action at a functional and vector is `ell (π g⁻¹ v)`. -/
 @[simp]
 theorem dual_apply_apply (π : ContRepresentation 𝕜 G V) (g : G)
@@ -143,14 +151,28 @@ theorem dual_apply_apply (π : ContRepresentation 𝕜 G V) (g : G)
     π.dual g ell v = ell (π g⁻¹ v) := by
   simp [dual]
 
-variable [TopologicalSpace G] [IsTopologicalGroup G]
+variable [TopologicalSpace G]
 
-/-- **The Hom representation has a continuous operator-valued action.** Conjugation is the
-composition of the two contractions of `ContinuousLinearMap.compL` by the separate actions, and
-inversion is continuous on a topological group. -/
-theorem continuous_linHom (hπ : Continuous π) (hρ : Continuous ρ) : Continuous (linHom π ρ) :=
-  ((ContinuousLinearMap.compL 𝕜 V W W).continuous.comp hρ).clm_comp
-    ((ContinuousLinearMap.compL 𝕜 V V W).flip.continuous.comp (hπ.comp continuous_inv))
+/-- **The Hom representation has a continuous operator-valued action.** The inverse family
+is continuous because every operator in the action is invertible. -/
+theorem continuous_linHom (hπ : Continuous π) (hρ : Continuous ρ) : Continuous (linHom π ρ) := by
+  have hInv (g : G) : (π g).IsInvertible :=
+    ContinuousLinearMap.isInvertible_iff_isUnit.mpr ((Group.isUnit g).map π)
+  have hInverse : Continuous (fun g : G ↦ π g⁻¹) := by
+    apply (hπ.clm_inverse hInv).congr
+    intro g
+    symm
+    apply (hInv g).eq_inverse_of_comp_eq_id_left
+    rw [← ContinuousLinearMap.mul_def, ← map_mul, inv_mul_cancel, map_one,
+      ContinuousLinearMap.one_def]
+  exact ((ContinuousLinearMap.compL 𝕜 V W W).continuous.comp hρ).clm_comp
+    ((ContinuousLinearMap.compL 𝕜 V V W).flip.continuous.comp hInverse)
+
+/-- The contragredient action is continuous when the original operator-valued action is
+continuous. -/
+theorem continuous_dual (hπ : Continuous π) : Continuous π.dual := by
+  rw [dual_eq_linHom]
+  exact continuous_linHom π _ hπ continuous_const
 
 end Definition
 
@@ -306,7 +328,7 @@ theorem conj_linHom (g : G) :
 end
 
 variable {𝕜 G V W : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [Group G]
-  [TopologicalSpace G] [IsTopologicalGroup G]
+  [TopologicalSpace G]
   [NormedAddCommGroup V] [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]
   [NormedAddCommGroup W] [NormedSpace 𝕜 W] [FiniteDimensional 𝕜 W]
   (π : ContRepresentation 𝕜 G V) (ρ : ContRepresentation 𝕜 G W)

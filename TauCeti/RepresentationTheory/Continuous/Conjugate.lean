@@ -42,6 +42,8 @@ downstream, which only need one conjugate to exist.
   representation.
 * `ContRepresentation.IsUnitary.conjugateEquivDual_apply_apply`: evaluation at `v` and `w` is
   `⟪e.conjugation v, w⟫_𝕜`, with the test vector `w` in the linear second argument.
+* `ContRepresentation.IsUnitary.inner_conjugation_conjugateEquivDual_symm_apply`: the inverse
+  evaluated by the same pairing recovers the original functional.
 * `OrthonormalBasis.star_matrixCoeff_eq_matrixCoeff_conjugate`: the conjugate of a matrix
   coefficient of `π` is a matrix coefficient of the conjugate of `π`.
 
@@ -146,6 +148,14 @@ theorem conjugateEquivDual_apply_apply (v w : V) :
   let _ : FiniteDimensional 𝕜 V := Module.Finite.of_basis e.toBasis
   let _ : CompleteSpace V := FiniteDimensional.completeSpace 𝕜 V
   simp [conjugateEquivDual]
+
+/-- The vector obtained by the inverse conjugate-to-dual equivalence represents `ℓ` under
+the pairing `⟪e.conjugation ·, w⟫_𝕜`. -/
+@[simp]
+theorem inner_conjugation_conjugateEquivDual_symm_apply (ℓ : StrongDual 𝕜 V) (w : V) :
+    ⟪e.conjugation ((hπ.conjugateEquivDual e).symm ℓ), w⟫_𝕜 = ℓ w := by
+  rw [← hπ.conjugateEquivDual_apply_apply e ((hπ.conjugateEquivDual e).symm ℓ) w,
+    ContRepresentation.Equiv.apply_symm_apply]
 
 end IsUnitary
 

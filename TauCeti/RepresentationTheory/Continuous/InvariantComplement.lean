@@ -12,6 +12,7 @@ public import Mathlib.RepresentationTheory.Submodule
 public import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.RepresentationTheory.Continuous.Transport
 
 /-!
 # Invariant complements of unitary continuous representations
@@ -260,13 +261,6 @@ theorem quotientEquivOrthogonal_symm_apply (hπ : IsUnitary π)
   rw [quotientEquivOrthogonal_symm_apply_eq]
   exact W.quotientEquivOrthogonal_symm_eq_mk v v.property
 
-/-- The quotient/complement equivalence intertwines the native descended action. -/
-theorem quotientEquivOrthogonal_map (hπ : IsUnitary π)
-    (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) (g : G) (x : V ⧸ W) :
-    hπ.quotientEquivOrthogonal hW ((π.quotient W hW) g x) =
-      hπ.orthogonalRepresentation hW g (hπ.quotientEquivOrthogonal hW x) :=
-  (hπ.quotientEquivOrthogonal hW).toIntertwiningMap.isIntertwining _ _ g x
-
 /-- The equivariant quotient/complement identification preserves the quotient norm. -/
 theorem norm_quotientEquivOrthogonal_apply (hπ : IsUnitary π)
     (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) (x : V ⧸ W) :
@@ -280,22 +274,16 @@ theorem isometry_quotientEquivOrthogonal (hπ : IsUnitary π)
     Isometry (hπ.quotientEquivOrthogonal hW) :=
   AddMonoidHomClass.isometry_of_norm _ (hπ.norm_quotientEquivOrthogonal_apply hW)
 
-/-- The native descended action preserves the canonical quotient inner product. -/
-theorem inner_quotient_map_map (hπ : IsUnitary π) (hW : ∀ g, ∀ v ∈ W, π g v ∈ W)
-    (g : G) (x y : V ⧸ W) :
-    ⟪(π.quotient W hW) g x, (π.quotient W hW) g y⟫_𝕜 = ⟪x, y⟫_𝕜 := by
-  rw [Submodule.inner_quotient_eq, Submodule.inner_quotient_eq]
-  simp only [← hπ.quotientEquivOrthogonal_apply hW]
-  rw [hπ.quotientEquivOrthogonal_map hW, hπ.quotientEquivOrthogonal_map hW]
-  exact (hπ.subrepresentation (hπ.apply_mem_orthogonal hW)).inner_map_map g _ _
-
 /-- For an invariant `W` with `W.HasOrthogonalProjection`, the quotient of a unitary group
 representation is unitary for its canonical quotient inner product. No finite-dimensionality or
 ambient completeness argument is required. -/
 theorem isUnitary_quotient (hπ : IsUnitary π) (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) :
     (π.quotient W hW).IsUnitary := by
-  refine (isUnitary_iff_norm_map _).mpr fun g ↦ ?_
-  exact (LinearMap.norm_map_iff_inner_map_map _).mpr (hπ.inner_quotient_map_map hW g)
+  refine (hπ.subrepresentation (hπ.apply_mem_orthogonal hW)).of_linearIsometryEquiv_apply_eq
+    W.quotientEquivOrthogonal.symm fun g v ↦ ?_
+  simpa only [ContRepresentation.Equiv.coe_toContIntertwiningMap,
+    quotientEquivOrthogonal_symm_apply_eq] using
+    (hπ.quotientEquivOrthogonal hW).symm.toContIntertwiningMap.isIntertwining g v
 
 end Quotient
 

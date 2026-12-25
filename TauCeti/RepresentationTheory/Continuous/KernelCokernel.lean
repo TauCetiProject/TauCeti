@@ -235,7 +235,8 @@ theorem cokerEquivOrthogonalRange_symm_apply (hρ : ρ.IsUnitary)
     (T.cokerEquivOrthogonalRange hρ).symm v = e.toLinearEquiv.symm v := by
       simp only [cokerEquivOrthogonalRange, ContRepresentation.Equiv.mk_symm,
         ContRepresentation.Equiv.mk_apply]
-      rfl
+      exact (congrFun (ContinuousLinearEquiv.coe_symm_toLinearEquiv e.toContinuousLinearEquiv)
+        v).symm
     _ = e.symm v := congrFun (ContRepresentation.Equiv.coe_symm e) v
     _ = Submodule.Quotient.mk (v : F) :=
       hρ.quotientEquivOrthogonal_symm_apply (W := T.toContinuousLinearMap.range)
