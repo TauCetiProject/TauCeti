@@ -196,10 +196,27 @@ def sliceProdLeft : (M × N) ≃ₘ^n⟮J.prod J', J.prod J'⟯ (M × N) where
 theorem sliceProdLeft_apply (p : M × N) : Φ.sliceProdLeft hτ p = (Φ (τ p.2, p.1), p.2) :=
   (rfl)
 
-@[simp]
 theorem sliceProdLeft_symm_apply (p : M × N) :
     (Φ.sliceProdLeft hτ).symm p = (Φ.symm (τ p.2, p.1), p.2) :=
   (rfl)
+
+/-- The inverse of a sliced motion is the sliced inverse motion. -/
+@[simp]
+theorem sliceProdLeft_symm : (Φ.sliceProdLeft hτ).symm = Φ.symm.sliceProdLeft hτ :=
+  _root_.Diffeomorph.ext fun _ ↦ rfl
+
+/-- Slicing the constant diffeotopy gives the identity. -/
+@[simp]
+theorem refl_sliceProdLeft : (refl J n M).sliceProdLeft hτ = _root_.Diffeomorph.refl _ _ _ :=
+  _root_.Diffeomorph.ext fun _ ↦ by simp only [sliceProdLeft_apply, refl_apply,
+    _root_.Diffeomorph.coe_refl, id]
+
+/-- Slicing commutes with pointwise composition of diffeotopies. -/
+@[simp]
+theorem sliceProdLeft_trans (Φ' : Diffeotopy J n M) :
+    (Φ.sliceProdLeft hτ).trans (Φ'.sliceProdLeft hτ) = (Φ.trans Φ').sliceProdLeft hτ :=
+  _root_.Diffeomorph.ext fun _ ↦ by simp only [_root_.Diffeomorph.coe_trans, Function.comp_apply,
+    sliceProdLeft_apply, trans_apply]
 
 /-- `Φ.sliceProdLeft hτ` fixes the points over which `τ` vanishes. -/
 theorem sliceProdLeft_apply_of_eq_zero {p : M × N} (hp : τ p.2 = 0) :
@@ -233,10 +250,27 @@ def sliceProdRight : (M × N) ≃ₘ^n⟮J.prod J', J.prod J'⟯ (M × N) where
 theorem sliceProdRight_apply (p : M × N) : Ψ.sliceProdRight hρ p = (p.1, Ψ (ρ p.1, p.2)) :=
   (rfl)
 
-@[simp]
 theorem sliceProdRight_symm_apply (p : M × N) :
     (Ψ.sliceProdRight hρ).symm p = (p.1, Ψ.symm (ρ p.1, p.2)) :=
   (rfl)
+
+/-- The inverse of a sliced motion is the sliced inverse motion. -/
+@[simp]
+theorem sliceProdRight_symm : (Ψ.sliceProdRight hρ).symm = Ψ.symm.sliceProdRight hρ :=
+  _root_.Diffeomorph.ext fun _ ↦ rfl
+
+/-- Slicing the constant diffeotopy gives the identity. -/
+@[simp]
+theorem refl_sliceProdRight : (refl J' n N).sliceProdRight hρ = _root_.Diffeomorph.refl _ _ _ :=
+  _root_.Diffeomorph.ext fun _ ↦ by simp only [sliceProdRight_apply, refl_apply,
+    _root_.Diffeomorph.coe_refl, id]
+
+/-- Slicing commutes with pointwise composition of diffeotopies. -/
+@[simp]
+theorem sliceProdRight_trans (Ψ' : Diffeotopy J' n N) :
+    (Ψ.sliceProdRight hρ).trans (Ψ'.sliceProdRight hρ) = (Ψ.trans Ψ').sliceProdRight hρ :=
+  _root_.Diffeomorph.ext fun _ ↦ by simp only [_root_.Diffeomorph.coe_trans, Function.comp_apply,
+    sliceProdRight_apply, trans_apply]
 
 /-- `Ψ.sliceProdRight hρ` fixes the points over which `ρ` vanishes. -/
 theorem sliceProdRight_apply_of_eq_zero {p : M × N} (hp : ρ p.1 = 0) :
