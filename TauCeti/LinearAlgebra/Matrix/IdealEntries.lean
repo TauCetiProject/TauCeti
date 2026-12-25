@@ -28,10 +28,10 @@ entries of the original matrices.
 
 Nothing here needs invertibility or a square shape outside the statements about powers and
 about `I • M_n(R)` — only that the products are conformable — so the other statements are
-rectangular. Everything except the quotient statements `Matrix.map_mk_eq_map_mk_iff` and
-`Ideal.Quotient.ker_mapMatrix_mkₐ`, which need a `CommRing`, and the description of `I • M_n(R)`
-and the principal-kernel criterion `Matrix.map_eq_zero_iff_exists_eq_smul`, which need a
-`CommSemiring`, holds over any `Semiring`;
+rectangular. Everything except the statements `Matrix.map_mk_eq_map_mk_iff`,
+`Matrix.exists_eq_add_smul_of_map_eq` and `Ideal.Quotient.ker_mapMatrix_mkₐ`, which need a
+`CommRing`, and the description of `I • M_n(R)` and the principal-kernel criterion
+`Matrix.map_eq_zero_iff_exists_eq_smul`, which need a `CommSemiring`, holds over any `Semiring`;
 the two-sided product statement asks the ideal to be two-sided (`Ideal.IsTwoSided`), which is
 automatic over a commutative semiring. These are the membership computations a defining-ideal
 closure proof performs when it propagates a relation through a matrix identity.
@@ -61,6 +61,8 @@ closure proof performs when it propagates a relation through a matrix identity.
 * `Ideal.Quotient.ker_mapMatrix_mkₐ`: entrywise reduction modulo `I` has kernel `I • M_n(R)`.
 * `Matrix.map_mk_eq_map_mk_iff`: two matrices agree modulo `r` exactly when they differ by `r`
   times a matrix.
+* `Matrix.exists_eq_add_smul_of_map_eq`: two matrices with the same image under a ring homomorphism
+  with kernel inside `(r)` differ by `r` times a matrix.
 * `Matrix.map_eq_zero_iff_exists_eq_smul`: a matrix vanishes under a ring homomorphism with
   kernel `(r)` exactly when it is `r` times a matrix.
 * `Matrix.pow_apply_mem_pow`, `Matrix.isNilpotent_of_forall_apply_mem`: the `k`-th power of a
@@ -216,6 +218,14 @@ theorem map_mk_eq_map_mk_iff [CommRing S] {r : S} {A A' : Matrix m n S} :
   · rintro ⟨C, rfl⟩
     ext i j
     simp [Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self r)]
+
+/-- Two matrices with the same image under a ring homomorphism whose kernel is contained in `(r)`
+differ by `r` times a matrix. -/
+theorem exists_eq_add_smul_of_map_eq [CommRing S] {T : Type*} [Ring T] {f : S →+* T} {r : S}
+    (hf : RingHom.ker f ≤ Ideal.span {r}) {A A' : Matrix m n S} (h : A'.map f = A.map f) :
+    ∃ C : Matrix m n S, A' = A + r • C :=
+  map_mk_eq_map_mk_iff.mp <| ext fun i j ↦ Ideal.Quotient.eq.mpr <|
+    hf <| (RingHom.sub_mem_ker_iff f).mpr (congr_fun₂ h i j)
 
 /-- **A matrix killed by a ring homomorphism with principal kernel.** If `ker f = (r)`, a matrix
 vanishes under `f` exactly when it is `r` times a matrix. -/

@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.Bandit.HalvingSchedule
 public import TauCeti.Probability.Bandit.Policy
 public import Mathlib.MeasureTheory.Measure.DiracProba
+import TauCeti.Data.Fin.Crossing
+import TauCeti.MeasureTheory.Integral.Bochner.ExceptionalSet
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
 import TauCeti.MeasureTheory.Measure.Real
@@ -215,6 +217,21 @@ theorem pullCount_mono : Monotone fun t ↦ pullCount a t ω :=
 theorem pullCount_eq_sum : pullCount a t ω = ∑ s ∈ range t, if (ω s).1 = a then 1 else 0 := by
   rw [pullCount_eq_phaseCount, phaseCount_def, card_filter, range_eq_Ico]
 
+/-- An arm is played at most once per round. -/
+theorem pullCount_le : pullCount a t ω ≤ t := by
+  simpa only [pullCount_eq_phaseCount, Nat.sub_zero] using phaseCount_le_sub a 0 t ω
+
+/-- If the arm `a` has more than `u` plays before round `n`, some round `t < n` plays `a` after
+exactly `u` earlier plays of it: the pull count increases by at most one per round. -/
+theorem exists_arm_eq_and_pullCount_eq_of_lt_pullCount {u n : ℕ} (h : u < pullCount a n ω) :
+    ∃ t < n, (ω t).1 = a ∧ pullCount a t ω = u := by
+  obtain ⟨t, ht, htu⟩ := Fin.exists_castSucc_le_and_lt_succ (fun i : Fin (n + 1) ↦ pullCount a i ω)
+    (by simp) h
+  simp only [Fin.val_castSucc, Fin.val_succ, pullCount_succ] at ht htu
+  split_ifs at htu with ha
+  · exact ⟨t, t.isLt, ha, by omega⟩
+  · omega
+
 /-- With finitely many arms, the pull counts before round `t` add up to `t`. -/
 @[simp]
 theorem sum_pullCount [Fintype ι] : ∑ a, pullCount a t ω = t := by
@@ -309,6 +326,17 @@ theorem _root_.MeasureTheory.Measure.sum_integral_pullCount [Fintype ι] [Measur
         sum_congr rfl fun t _ ↦ sum_measureReal_preimage_singleton_eq_one fun a ↦
           (measurableSet_singleton a).preimage (measurable_fst.comp (measurable_pi_apply t))
     _ = n := by simp
+
+/-- If, almost surely outside a set `E` of trajectories, the arm `a` has at most `u` plays before
+round `n`, then its expected pull count before round `n` is at most `u + n * P(E)`. The set `E`
+need not be measurable. -/
+theorem integral_pullCount_le_add_mul_measureReal [MeasurableSpace ι]
+    {μ : Measure (ℕ → ι × ℝ)} [IsProbabilityMeasure μ] {n u : ℕ} {E : Set (ℕ → ι × ℝ)}
+    (h : ∀ᵐ ω ∂μ, ω ∉ E → pullCount a n ω ≤ u) :
+    ∫ ω, (pullCount a n ω : ℝ) ∂μ ≤ u + n * μ.real E :=
+  integral_le_add_mul_measureReal (.of_forall fun _ ↦ Nat.cast_nonneg _)
+    (.of_forall fun _ ↦ le_add_of_nonneg_of_le (Nat.cast_nonneg _) (Nat.cast_le.2 pullCount_le))
+    (by filter_upwards [h] with ω hω hωE using Nat.cast_le.2 (hω hωE))
 
 end Count
 
