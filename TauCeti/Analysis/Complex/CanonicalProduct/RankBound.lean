@@ -10,7 +10,8 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Real
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.DiscreteSubset
 import Mathlib.Analysis.PSeries
-import TauCeti.Analysis.Complex.CanonicalProduct.Genus
+import TauCeti.Analysis.Complex.CanonicalProduct.PrimaryProduct
+import TauCeti.Analysis.Normed.Group.SummableNormInvRpow
 import TauCeti.Analysis.PSeries
 
 /-!
@@ -98,7 +99,7 @@ theorem hasRankBound_range_iff {ι : Type*} {a : ι → ℂ} (ha : Function.Inje
 every real `R`, the convergence hypothesis of the genus-`p` primary product. -/
 theorem HasRankBound.summable_div_pow (h : Λ.HasRankBound p) (R : ℝ) :
     Summable fun w : ↥(Λ \ {0}) ↦ (R / ‖(w : ℂ)‖) ^ (p + 1) :=
-  Complex.summable_div_norm_pow (hasRankBound_def.mp h) R
+  (hasRankBound_def.mp h).div_norm_pow R
 
 /-- A rank bound passes to subsets. -/
 theorem HasRankBound.subset (h : Λ.HasRankBound p) (hΛ : Λ' ⊆ Λ) : Λ'.HasRankBound p := by
@@ -109,7 +110,7 @@ theorem HasRankBound.subset (h : Λ.HasRankBound p) (hΛ : Λ' ⊆ Λ) : Λ'.Has
 /-- A rank bound passes to every larger exponent: the finitely many points of norm below one do
 not affect summability, and beyond them the summands decrease with the exponent. -/
 theorem HasRankBound.mono_exponent (h : Λ.HasRankBound p) (hpq : p ≤ q) : Λ.HasRankBound q :=
-  hasRankBound_def.mpr (Complex.summable_norm_pow_inv_of_le (hasRankBound_def.mp h) hpq)
+  hasRankBound_def.mpr ((hasRankBound_def.mp h).norm_pow_inv_of_le hpq)
 
 /-- Every finite set has every rank bound. -/
 theorem _root_.Set.Finite.hasRankBound (hΛ : Λ.Finite) : Λ.HasRankBound p :=

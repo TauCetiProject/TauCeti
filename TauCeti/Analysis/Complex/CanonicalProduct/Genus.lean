@@ -61,23 +61,6 @@ namespace Complex
 
 variable {ι κ : Type*} {a : ι → ℂ} {p q : ℕ}
 
-/-! ### Summability of inverse powers -/
-
-/-- Summability of `‖a i‖ ^ -(p + 1)` passes to every larger exponent. -/
-theorem summable_norm_pow_inv_of_le (h : Summable fun i ↦ (‖a i‖ ^ (p + 1))⁻¹) (hpq : p ≤ q) :
-    Summable fun i ↦ (‖a i‖ ^ (q + 1))⁻¹ := by
-  have hconv (n : ℕ) (i : ι) :
-      ((1 : ℕ) : ℝ) * ‖a i‖⁻¹ ^ ((n + 1 : ℕ) : ℝ) = (‖a i‖ ^ (n + 1))⁻¹ := by
-    rw [Nat.cast_one, one_mul, Real.rpow_natCast, inv_pow]
-  simpa only [hconv] using (h.congr fun i ↦ (hconv p i).symm).natCast_mul_inv_rpow_of_le
-    (by positivity) (σ := ((q + 1 : ℕ) : ℝ)) (by exact_mod_cast Nat.succ_le_succ hpq)
-
-/-- Summability of `‖a i‖ ^ -(p + 1)` gives summability of `(R / ‖a i‖) ^ (p + 1)` for every
-real `R`, the convergence hypothesis of the primary products of constant genus `p`. -/
-theorem summable_div_norm_pow (h : Summable fun i ↦ (‖a i‖ ^ (p + 1))⁻¹) (R : ℝ) :
-    Summable fun i ↦ (R / ‖a i‖) ^ (p + 1) :=
-  (h.mul_left (R ^ (p + 1))).congr fun i ↦ by rw [div_pow, div_eq_mul_inv]
-
 /-! ### The genus -/
 
 /-- The genus of a family `a : ι → ℂ` of zeros listed with multiplicity: the least `p : ℕ` for
@@ -95,7 +78,7 @@ theorem canonicalProductGenus_le_iff :
   have hle : ((p + 1 : ℕ) : ℕ∞) ≤ canonicalProductGenus a := le_iInf₂ fun q hq ↦ by
     by_contra! hlt
     have hqp : q < p + 1 := by exact_mod_cast hlt
-    exact hs (summable_norm_pow_inv_of_le hq (by omega))
+    exact hs (hq.norm_pow_inv_of_le (by omega))
   have hp : p + 1 ≤ p := by exact_mod_cast hle.trans h
   omega
 
@@ -170,7 +153,7 @@ theorem summableUniformlyOn_norm_weierstrassFactor_div_sub_one_of_summable
     (h : Summable fun i ↦ (‖a i‖ ^ (p + 1))⁻¹) {K : Set ℂ} (hK : IsCompact K) :
     SummableUniformlyOn (fun i z ↦ ‖weierstrassFactor p (z / a i) - 1‖) K :=
   summableUniformlyOn_norm_weierstrassFactor_div_sub_one (p := fun _ ↦ p)
-    (fun R _ ↦ summable_div_norm_pow h R) hK
+    (fun R _ ↦ h.div_norm_pow R) hK
 
 /-- If the deviations `‖E_p (z / a i) - 1‖` are uniformly summable on some neighbourhood of the
 origin, then `∑ i, ‖a i‖ ^ -(p + 1)` converges. -/
