@@ -520,7 +520,7 @@ variable {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] {m : MeasurableSpace Ω}
 theorem posVariationProcess (hA : IsStronglyPredictable ℱ A)
     (hV : IsStronglyPredictable ℱ (TauCeti.variationProcess A ⊥)) :
     IsStronglyPredictable ℱ (TauCeti.posVariationProcess A) := by
-  have hbot := isStronglyPredictable_const_bot hA.stronglyMeasurable_bot
+  have hbot := isStronglyPredictable_const_bot (hA.stronglyMeasurable_apply ⊥)
   convert (hV.add (hA.sub hbot)).const_mul 2⁻¹ using 3 with t ω
   rw [TauCeti.posVariationProcess_apply, div_eq_inv_mul]
 
@@ -528,7 +528,7 @@ theorem posVariationProcess (hA : IsStronglyPredictable ℱ A)
 theorem negVariationProcess (hA : IsStronglyPredictable ℱ A)
     (hV : IsStronglyPredictable ℱ (TauCeti.variationProcess A ⊥)) :
     IsStronglyPredictable ℱ (TauCeti.negVariationProcess A) := by
-  have hbot := isStronglyPredictable_const_bot hA.stronglyMeasurable_bot
+  have hbot := isStronglyPredictable_const_bot (hA.stronglyMeasurable_apply ⊥)
   convert (hV.sub (hA.sub hbot)).const_mul 2⁻¹ using 3 with t ω
   rw [TauCeti.negVariationProcess_apply, div_eq_inv_mul]
 
