@@ -143,19 +143,6 @@ theorem gerstenhaberBracket_mem_hochschildBimoduleCoboundaries_of_right (h : p +
       rw [hochschildBimoduleCoboundary_gerstenhaberBracket, hf, gerstenhaberBracket_zero_left,
         smul_zero, sub_zero]
 
-/-- Integer multiples of Hochschild coboundaries are coboundaries. Over a semiring `R` this is not
-an instance of `zsmul_mem`, since a submodule need not be closed under negation. -/
-private theorem zsmul_mem_hochschildBimoduleCoboundaries (z : ℤ) {f : (Fin n → A) →ₘₗ[R] A}
-    (hf : f ∈ hochschildBimoduleCoboundaries R A A n) :
-    z • f ∈ hochschildBimoduleCoboundaries R A A n := by
-  cases n with
-  | zero =>
-    rw [hochschildBimoduleCoboundaries_zero, Submodule.mem_bot] at hf ⊢
-    rw [hf, smul_zero]
-  | succ n =>
-    obtain ⟨φ, rfl⟩ := mem_hochschildBimoduleCoboundaries_succ_iff.1 hf
-    exact mem_hochschildBimoduleCoboundaries_succ_iff.2 ⟨z • φ, map_zsmul _ z φ⟩
-
 /-- The Gerstenhaber bracket of a Hochschild coboundary with a cocycle is a coboundary:
 `{δf, g} = -(-1)^q δ{f, g}` for a `q`-cocycle `g`. -/
 theorem gerstenhaberBracket_mem_hochschildBimoduleCoboundaries_of_left (h : p + q = n + 1)
@@ -163,9 +150,9 @@ theorem gerstenhaberBracket_mem_hochschildBimoduleCoboundaries_of_left (h : p + 
     (hf : f ∈ hochschildBimoduleCoboundaries R A A p)
     (hg : g ∈ hochschildBimoduleCocycles R A A q) :
     f.gerstenhaberBracket g h ∈ hochschildBimoduleCoboundaries R A A n := by
-  rw [gerstenhaberBracket_swap g f ((Nat.add_comm q p).trans h), ← neg_smul]
-  exact zsmul_mem_hochschildBimoduleCoboundaries _
-    (gerstenhaberBracket_mem_hochschildBimoduleCoboundaries_of_right _ hg hf)
+  rw [gerstenhaberBracket_swap g f ((Nat.add_comm q p).trans h)]
+  exact neg_mem_hochschildBimoduleCoboundaries <| zsmul_mem_hochschildBimoduleCoboundaries
+    (gerstenhaberBracket_mem_hochschildBimoduleCoboundaries_of_right _ hg hf) _
 
 end Cochain
 
