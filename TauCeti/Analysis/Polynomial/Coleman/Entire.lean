@@ -102,7 +102,7 @@ theorem isEntire_colemanDEntire (hB : B.IsEntire) (hF : F.IsEntire)
     (hB₀ : coeff 0 B = 0) (hF₀ : coeff 0 F = 1) : (colemanDEntire B F).IsEntire := by
   obtain ⟨ρ, hρ₀, hρ, hlim, hbound⟩ := hF.exists_newtonMajorant (by simp [hF₀])
   exact isEntire_of_norm_coeff_le_prod
-    (tendsto_colemanMajorant (hB.isRestricted 1) zero_lt_one (fun i ↦ (hρ₀ i).le) hlim)
+    (tendsto_colemanMajorant B hlim)
     (norm_coeff_colemanDEntire_le (fun i ↦ (hρ₀ i).le) hρ hbound (fun i ↦ hB.isRestricted _) hB₀
       hF₀)
 
@@ -115,9 +115,8 @@ theorem tendsto_gaussNorm_colemanDBounded_trunc_sub_colemanDEntire
         colemanDEntire B F).gaussNorm norm r) atTop (𝓝 0) := by
   obtain ⟨ρ, hρ₀, hρ, hlim, hbound⟩ := hF.exists_newtonMajorant (by simp [hF₀])
   let β : ℕ → ℝ := fun i ↦ colemanMajorant B (ρ i)
-  have hβ₀ (i) : 0 ≤ β i := colemanMajorant_nonneg _ (hρ₀ i).le
-  have hβ : Tendsto β atTop (𝓝 0) :=
-    tendsto_colemanMajorant (hB.isRestricted 1) zero_lt_one (fun i ↦ (hρ₀ i).le) hlim
+  have hβ₀ (i) : 0 ≤ β i := colemanMajorant_nonneg B (ρ i)
+  have hβ : Tendsto β atTop (𝓝 0) := tendsto_colemanMajorant B hlim
   -- The series with coefficients equal to the common product bounds is entire too.
   have hprod : (mk fun k ↦ (∏ i ∈ range k, β i : ℝ)).IsEntire :=
     isEntire_of_norm_coeff_le_prod hβ (fun k ↦ by

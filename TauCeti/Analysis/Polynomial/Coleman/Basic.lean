@@ -400,8 +400,9 @@ theorem norm_coeff_colemanDBounded_trunc_le {F B : R⟦X⟧} {ρ : ℕ → ℝ} 
     ‖(Polynomial.colemanDBounded (trunc a B) (trunc b F) n m).coeff k‖ ≤
       ∏ i ∈ range k, colemanMajorant B (ρ i) := by
   exact Polynomial.norm_coeff_colemanDBounded_le (by simp [coeff_trunc, hB₀]) hρ₀ hρ
-    (fun j _ ↦ norm_coeff_trunc_le_prod hρ₀ hF b j)
-    (fun t j ↦ norm_coeff_trunc_succ_mul_pow_le_colemanMajorant (hB t) (hρ₀ t) a j) k
+    (fun j _ ↦ norm_coeff_trunc_le_prod hF b j)
+    (fun t j ↦ norm_coeff_trunc_succ_mul_pow_le_colemanMajorant
+      (TauCeti.PowerSeries.hasGaussNorm_of_isRestricted (hB t)) a j) k
 
 /-- **Continuity of Coleman's transform in the truncations.** Let `ρ` be a nonnegative antitone
 Newton majorant of a power series `F`, and let `B` be restricted at every radius `ρ i` with
@@ -427,12 +428,15 @@ theorem norm_coeff_colemanDBounded_trunc_sub_le {F B : R⟦X⟧} {ρ : ℕ → �
     rw [coeff_trunc]
     split_ifs
     · have hj : ¬j + 1 < L + 1 := by omega
-      simpa [coeff_trunc, hj] using norm_coeff_succ_mul_pow_le_colemanMajorant (htail t) j
-    · simpa using colemanMajorant_nonneg _ (hρ₀ t)
+      simpa [coeff_trunc, hj] using norm_coeff_succ_mul_pow_le_colemanMajorant
+        (TauCeti.PowerSeries.hasGaussNorm_of_isRestricted (htail t)) j
+    · simp
   exact Polynomial.norm_coeff_colemanDBounded_sub_le (by simp [coeff_trunc, hB₀]) hρ₀ hρ
-    (fun j _ ↦ norm_coeff_trunc_le_prod hρ₀ hF b j) (fun j _ ↦ norm_coeff_trunc_le_prod hρ₀ hF b' j)
-    (fun t j ↦ norm_coeff_trunc_succ_mul_pow_le_colemanMajorant (hB t) (hρ₀ t) a j)
-    (fun t j ↦ norm_coeff_trunc_succ_mul_pow_le_colemanMajorant (hB t) (hρ₀ t) a' j) hγ hγ
+    (fun j _ ↦ norm_coeff_trunc_le_prod hF b j) (fun j _ ↦ norm_coeff_trunc_le_prod hF b' j)
+    (fun t j ↦ norm_coeff_trunc_succ_mul_pow_le_colemanMajorant
+      (TauCeti.PowerSeries.hasGaussNorm_of_isRestricted (hB t)) a j)
+    (fun t j ↦ norm_coeff_trunc_succ_mul_pow_le_colemanMajorant
+      (TauCeti.PowerSeries.hasGaussNorm_of_isRestricted (hB t)) a' j) hγ hγ
     (fun l hl ↦ by simp [coeff_trunc, show l < a by omega, show l < a' by omega])
     (fun j hj ↦ by simp [coeff_trunc, show j < b by omega, show j < b' by omega])
 
@@ -492,8 +496,6 @@ theorem dist_coeff_colemanDBounded_trunc_mul_le {F B : R⟦X⟧} {ρ : ℕ → �
   have hprod₀ (j : ℕ) : 0 ≤ ∏ i ∈ range j, c * ρ i := prod_nonneg fun i _ ↦ hcρ i
   have hpow (t j : ℕ) : c ^ j * (c * ρ t) ^ j = (c ^ 2 * ρ t) ^ j := by
     rw [← mul_pow, ← mul_assoc, sq]
-  have hβ₀ (t : ℕ) : 0 ≤ colemanMajorant B (c ^ 2 * ρ t) :=
-    colemanMajorant_nonneg B (mul_nonneg (pow_nonneg hc₀ 2) (hρ₀ t))
   refine Polynomial.dist_coeff_colemanDBounded_mul_le (ρ := fun i ↦ c * ρ i)
     (by simp [coeff_trunc, hB₀]) (by simp [coeff_trunc, hB₀]) hcρ
     (fun i j hij ↦ mul_le_mul_of_nonneg_left (hρ hij) hc₀) (one_le_pow₀ hc)
@@ -513,22 +515,24 @@ theorem dist_coeff_colemanDBounded_trunc_mul_le {F B : R⟦X⟧} {ρ : ℕ → �
     · simpa using hprod₀ j
   · rw [coeff_trunc]
     split_ifs
-    · refine le_trans ?_ (norm_coeff_succ_mul_pow_le_colemanMajorant (hB t) j)
+    · refine le_trans ?_ (norm_coeff_succ_mul_pow_le_colemanMajorant
+        (TauCeti.PowerSeries.hasGaussNorm_of_isRestricted (hB t)) j)
       rw [← hpow]
       exact mul_le_mul_of_nonneg_left
         (le_mul_of_one_le_left (pow_nonneg (hcρ t) _) (one_le_pow₀ hc)) (norm_nonneg _)
-    · simpa using hβ₀ t
+    · simp
   · rw [Polynomial.coeff_sub, coeff_trunc, coeff_trunc]
     split_ifs with h' h
-    · simpa using hβ₀ t
+    · simp
     · rw [sub_zero, mul_assoc]
-      refine le_trans ?_ (norm_coeff_succ_mul_pow_le_colemanMajorant (hB t) j)
+      refine le_trans ?_ (norm_coeff_succ_mul_pow_le_colemanMajorant
+        (TauCeti.PowerSeries.hasGaussNorm_of_isRestricted (hB t)) j)
       rw [← hpow]
       exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right
         (pow_le_pow_right₀ hc ((min_le_left a b).trans (not_lt.1 h))) (pow_nonneg (hcρ t) _))
         (norm_nonneg _)
     · omega
-    · simpa using hβ₀ t
+    · simp
 
 /-- Let `ρ` be a nonnegative antitone sequence dominating the convolution of the coefficient norms
 of `F` and `G`, let `c ≥ 1`, and let `B` be restricted at every radius `c ρ i` with `B(0) = 0`.
@@ -566,8 +570,9 @@ theorem dist_coeff_colemanDBounded_trunc_mul_trunc_le {F G B : R⟦X⟧} {ρ : �
     (by simp [coeff_trunc, hB₀]) (by simp [coeff_trunc, hB₀]) hcρ
     (fun i j hij ↦ mul_le_mul_of_nonneg_left (hρ hij) hc₀) (one_le_pow₀ hc)
     (fun j _ ↦ ?_) (fun j _ ↦ ?_)
-    (fun t j ↦ norm_coeff_trunc_succ_mul_pow_le_colemanMajorant (hB t) (hcρ t) a j)
-    (fun t j ↦ by simpa using colemanMajorant_nonneg B (hcρ t)) k
+    (fun t j ↦ norm_coeff_trunc_succ_mul_pow_le_colemanMajorant
+      (TauCeti.PowerSeries.hasGaussNorm_of_isRestricted (hB t)) a j)
+    (fun t j ↦ by simp) k
   · rw [hprod]
     exact (hP j).trans (le_mul_of_one_le_left (prod_nonneg fun i _ ↦ hρ₀ i) (one_le_pow₀ hc))
   · rw [Polynomial.coeff_sub]
