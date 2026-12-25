@@ -75,6 +75,7 @@ products. Consequently `ρ(x* x) = det(ρ x)` on `W^ε`.
   adjugate, and `CliffordAlgebra.evenHalfSpinAction_reverseEven_mul_self`: `x* x` acts by
   `det (ρ x)`; `CliffordAlgebra.map_star_apply_of_mem_even` and
   `CliffordAlgebra.map_star_mul_self_apply_of_mem_even` state both on vectors.
+* `CliffordAlgebra.map_chirality_involutive`: `Γ` acts as an involution.
 * `CliffordAlgebra.map_ι_apply_mem_eigenspace_chirality_neg`: `c(v)` maps the `ε`-eigenspace of
   `Γ` into the `-ε`-eigenspace.
 * `Orientation.ι_apply_bivectorExterior_apply_of_hodgeStar_eq_self`:
@@ -426,6 +427,12 @@ theorem finrank_eigenspace_chirality_neg (ε : ℂ) :
     exact (halfSpinCliffordMulEquiv o ρ ε hv).finrank_eq.symm
 
 variable (ρ) in
+/-- The chirality `Γ` acts as an involution of a complex Clifford module, since `Γ² = 1` when
+`Q v = -‖v‖²`. -/
+theorem map_chirality_involutive : Function.Involutive (ρ (chirality Q o)) := fun z ↦ by
+  rw [← mul_apply_eq_comp, ← map_mul, chirality_mul_self o hQ, map_one, one_apply_eq_self]
+
+variable (ρ) in
 /-- **Every nontrivial complex Clifford module has a nonzero half-spinor** in the `ε`-eigenspace
 of `Γ` for `ε = ±1` (`hε : ε ^ 2 = 1`), when `Q v = -‖v‖²`. -/
 theorem exists_ne_zero_eigenspace_chirality [Nontrivial W] {ε : ℂ} (hε : ε ^ 2 = 1) :
@@ -433,10 +440,8 @@ theorem exists_ne_zero_eigenspace_chirality [Nontrivial W] {ε : ℂ} (hε : ε 
   have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ V = 4)
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   have hQv : Q v ≠ 0 := by simpa [hQ] using hv
-  have hΓ : Function.Involutive (ρ (chirality Q o)) := by
-    intro z
-    rw [← mul_apply_eq_comp, ← map_mul, chirality_mul_self o hQ, map_one, one_apply_eq_self]
-  rcases hasEigenvalue_or_neg_of_involutive hΓ (by simpa [sq] using hε) with h | h
+  rcases hasEigenvalue_or_neg_of_involutive (map_chirality_involutive o hQ ρ)
+    (by simpa [sq] using hε) with h | h
   · obtain ⟨w, hw, hw₀⟩ := h.exists_hasEigenvector
     exact ⟨⟨w, hw⟩, hw₀⟩
   · obtain ⟨w, hw, hw₀⟩ := h.exists_hasEigenvector

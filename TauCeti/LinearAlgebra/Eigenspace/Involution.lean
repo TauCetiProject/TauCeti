@@ -40,6 +40,8 @@ identity.
   has no nonzero fixed vector exactly when it is `-1`.
 * `Module.End.hasEigenvalue_or_neg_of_involutive`: hence one of these eigenspaces is nonzero if
   `Y` is nontrivial, with no hypothesis on `2`.
+* `Module.End.eigenspace_eq_bot_of_involutive`: an involution has no eigenvectors for `μ` with
+  `μ * μ - 1` a non-zero-divisor on `Y`.
 * `Module.End.finrank_eigenspace_eq_one_of_involutive_of_finrank_eq_two`: on a plane over a
   field, every `μ`-eigenspace of an involution that is not a scalar is a line, in every
   characteristic.
@@ -140,6 +142,21 @@ theorem eq_neg_smul_one_of_eigenspace_eq_bot (hg : Function.Involutive g) {μ : 
   simp only [smul_add, smul_smul, hμ, one_smul, smul_zero] at h'
   rw [LinearMap.smul_apply, one_apply_eq_self, neg_smul]
   exact eq_neg_of_add_eq_zero_right h'
+
+omit [Invertible (2 : k)] in
+/-- **An involution has no eigenvalues other than square roots of `1`**: if `μ * μ - 1` is a
+non-zero-divisor on `Y`, the `μ`-eigenspace of an involution `g` is trivial, since a
+`μ`-eigenvector `y` satisfies `y = g (g y) = μ² y`. Over a field this applies to every `μ` with
+`μ * μ ≠ 1`. -/
+theorem eigenspace_eq_bot_of_involutive (hg : Function.Involutive g) {μ : k}
+    (hμ : IsSMulRegular Y (μ * μ - 1)) : g.eigenspace μ = ⊥ := by
+  refine (Submodule.eq_bot_iff _).2 fun y hy ↦ ?_
+  have hy' := mem_eigenspace_iff.1 hy
+  have h := hg y
+  rw [hy', map_smul, hy', smul_smul] at h
+  refine hμ ?_
+  dsimp only
+  rw [sub_smul, one_smul, h, sub_self, smul_zero]
 
 omit [Invertible (2 : k)] in
 /-- **The eigenspaces of an involution that are trivial**: if `μ * μ = 1` and `2` is a

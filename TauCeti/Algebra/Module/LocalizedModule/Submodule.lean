@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Localization.Basic
 public import Mathlib.RingTheory.Localization.Finiteness
 public import Mathlib.RingTheory.Ideal.Colon
+import TauCeti.Algebra.Module.Submodule.Saturation
 
 /-!
 # Submodules over a localization
@@ -113,22 +114,10 @@ generated `R`-submodule `N` contained in the `F`-span of an `R`-submodule `M` is
 multiplication by a single element of `S`. -/
 theorem FG.exists_smul_mem_of_le_span {N : Submodule R E} (hN : N.FG)
     (hle : (N : Set E) ⊆ span F (M : Set E)) : ∃ r ∈ S, ∀ v ∈ N, r • v ∈ M := by
-  induction N, hN using fg_induction with
-  | singleton x =>
-    obtain ⟨⟨r, hr⟩, hrx⟩ := multiple_mem_span_of_mem_localization_span S F (M : Set E) x
-      (hle (mem_span_singleton_self x))
-    rw [Submonoid.mk_smul, span_eq] at hrx
-    refine ⟨r, hr, fun v hv => ?_⟩
-    obtain ⟨c, rfl⟩ := mem_span_singleton.1 hv
-    rw [smul_comm]
-    exact smul_mem _ c hrx
-  | sup N₁ N₂ _ _ h₁ h₂ =>
-    obtain ⟨r₁, hr₁, h₁⟩ := h₁ fun v hv => hle (mem_sup_left hv)
-    obtain ⟨r₂, hr₂, h₂⟩ := h₂ fun v hv => hle (mem_sup_right hv)
-    refine ⟨r₂ * r₁, mul_mem hr₂ hr₁, fun v hv => ?_⟩
-    obtain ⟨v₁, hv₁, v₂, hv₂, rfl⟩ := mem_sup.1 hv
-    rw [smul_add, mul_smul, mul_comm, mul_smul]
-    exact add_mem (smul_mem _ r₂ (h₁ v₁ hv₁)) (smul_mem _ r₁ (h₂ v₂ hv₂))
+  refine hN.exists_smul_mem_of_le_saturation fun x hx ↦ ?_
+  obtain ⟨⟨r, hr⟩, hrx⟩ := multiple_mem_span_of_mem_localization_span S F (M : Set E) x (hle hx)
+  rw [Submonoid.mk_smul, span_eq] at hrx
+  exact mem_saturation_iff.2 ⟨r, hr, hrx⟩
 
 /-- Over the localization `F` of `R` at `S`, an `R`-submodule `M` spans the ambient `F`-module
 exactly when every vector has a multiple by an element of `S` in `M`. -/
