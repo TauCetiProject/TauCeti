@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Neron.Model
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
+import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
 import TauCeti.AlgebraicGeometry.Fibers.GenericExtension
 import TauCeti.AlgebraicGeometry.Limits.SpreadingOut
 import TauCeti.AlgebraicGeometry.Neron.BaseChange
@@ -261,9 +262,8 @@ theorem existsUnique_localize_iso_of_mem
       (Over.pullbackCompIsoOfEq (U.fromSpecStalkOfMem_ι s hs)).symm.app L.model ≪≫
         (Over.pullback _).mapIso e₀
   have hj : S.specFunctionFieldToSpecStalk s ≫ U.fromSpecStalkOfMem s hs =
-      U.fromSpecStalkOfMem (genericPoint S) hU := by
-    rw [← cancel_mono U.ι, Category.assoc, Scheme.Opens.fromSpecStalkOfMem_ι,
-      Scheme.Opens.fromSpecStalkOfMem_ι, S.specFunctionFieldToSpecStalk_fromSpecStalk]
+      U.fromSpecStalkOfMem (genericPoint S) hU :=
+    U.SpecMap_stalkSpecializes_fromSpecStalkOfMem (genericPoint_specializes s) hs
   have sq : IsPullback M.genericι A.hom M.model.hom
       (S.specFunctionFieldToSpecStalk s ≫ U.fromSpecStalkOfMem s hs) := by
     rw [hj]

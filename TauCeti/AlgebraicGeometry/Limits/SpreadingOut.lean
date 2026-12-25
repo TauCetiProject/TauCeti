@@ -252,10 +252,9 @@ theorem exists_smooth_isPullback_fromSpecStalk {S : Scheme.{u}} [QuasiSeparatedS
   obtain ⟨j, b, _⟩ := hc.exists_smooth_pullback_snd p₀
   let p₁ := pullback.snd p₀ (D.map b)
   have hb : c.π.app j ≫ D.map b = c.π.app i := c.w b
-  have h₁ : IsPullback (pullback.lift a₀ (p ≫ c.π.app j) (by rw [h₀.w, Category.assoc, hb])) p p₁
-      (c.π.app j) := by
-    refine .of_right ?_ (by simp [p₁]) (.of_hasPullback p₀ (D.map b))
-    simpa [hb] using h₀
+  rw [← hb] at h₀
+  obtain ⟨a₁, h₁⟩ : ∃ a₁, IsPullback a₁ p p₁ (c.π.app j) :=
+    ⟨_, h₀.of_right' (.of_hasPullback p₀ (D.map b))⟩
   have : IsSeparated (pullback.snd p₁ (c.π.app j)) := by
     rw [← h₁.isoPullback_inv_snd]
     infer_instance
@@ -265,10 +264,8 @@ theorem exists_smooth_isPullback_fromSpecStalk {S : Scheme.{u}} [QuasiSeparatedS
   obtain ⟨k, d, _⟩ := hc.exists_isSeparated_pullback_snd p₁
   let p₂ := pullback.snd p₁ (D.map d)
   have hd : c.π.app k ≫ D.map d = c.π.app j := c.w d
-  have h₂ : IsPullback (pullback.lift _ (p ≫ c.π.app k) (by rw [h₁.w, Category.assoc, hd])) p p₂
-      (c.π.app k) := by
-    refine .of_right ?_ (by simp [p₂]) (.of_hasPullback p₁ (D.map d))
-    simpa [hd] using h₁
+  rw [← hd] at h₁
+  have h₂ : IsPullback _ p p₂ (c.π.app k) := h₁.of_right' (.of_hasPullback p₁ (D.map d))
   have : Smooth p₁ := ‹_›
   -- The member `D k` is an open subscheme of `S`.
   have h₃ : IsPullback _ (p ≫ 𝟙 (Spec (S.presheaf.stalk s))) (p₂ ≫ ι k) (c.π.app k ≫ ι k) :=
