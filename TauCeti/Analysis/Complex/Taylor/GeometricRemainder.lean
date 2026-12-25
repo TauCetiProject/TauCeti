@@ -58,7 +58,8 @@ converge uniformly on every closed disc `closedBall c r` with `r < ρ`
 (`DifferentiableOn.tendstoUniformlyOn_taylorSeries_partialSum`), and both the Taylor series and its
 differentiated series converge normally on every compact subset `K` of the open disc: the series
 of suprema over `K` of the norms of their terms are summable
-(`DifferentiableOn.summable_iSup_norm_taylorSeries_term`,
+(`DifferentiableOn.summable_iSup_norm_iteratedDeriv_taylorSeries_term`, and in particular
+`DifferentiableOn.summable_iSup_norm_taylorSeries_term` and
 `DifferentiableOn.summable_iSup_norm_deriv_taylorSeries_term`).
 
 ## Main results
@@ -69,6 +70,7 @@ of suprema over `K` of the norms of their terms are summable
 * `DiffContOnCl.norm_deriv_sub_deriv_taylorSeries_partialSum_le`: the remainder of the
   differentiated series.
 * `DifferentiableOn.tendstoUniformlyOn_taylorSeries_partialSum`,
+  `DifferentiableOn.summable_iSup_norm_iteratedDeriv_taylorSeries_term`,
   `DifferentiableOn.summable_iSup_norm_taylorSeries_term`,
   `DifferentiableOn.summable_iSup_norm_deriv_taylorSeries_term`: uniform and normal convergence.
 
@@ -116,7 +118,7 @@ theorem norm_sub_taylorSeries_partialSum_le (hf : DiffContOnCl ℂ f (ball c ρ)
     ‖f z - ∑ n ∈ range N, (n ! : ℂ)⁻¹ • (z - c) ^ n • iteratedDeriv n f c‖ ≤
       M * (r / ρ) ^ N / (1 - r / ρ) := by
   simpa [smul_comm ((_: ℂ) ^ _) ((_ : ℂ)⁻¹), mul_div_assoc] using
-    Complex.norm_iteratedDeriv_sub_taylorPolynomial_le hf hM hrρ hz 0 N
+    hf.norm_iteratedDeriv_sub_iteratedDeriv_taylorSeries_partialSum_le hM hrρ hz 0 N
 
 /-- **Remainder of the differentiated Taylor series.** Under the hypotheses of
 `DiffContOnCl.norm_sub_taylorSeries_partialSum_le`, after differentiating the first `N` Taylor
@@ -130,7 +132,7 @@ theorem norm_deriv_sub_deriv_taylorSeries_partialSum_le (hf : DiffContOnCl ℂ f
     ‖deriv f z -
         ∑ n ∈ range N, (n ! : ℂ)⁻¹ • ((n : ℂ) * (z - c) ^ (n - 1)) • iteratedDeriv n f c‖ ≤
       M / ρ * (N * (r / ρ) ^ (N - 1) / (1 - r / ρ) + (r / ρ) ^ N / (1 - r / ρ) ^ 2) := by
-  have h := Complex.norm_iteratedDeriv_sub_taylorPolynomial_le hf hM hrρ hz 1 N
+  have h := hf.norm_iteratedDeriv_sub_iteratedDeriv_taylorSeries_partialSum_le hM hrρ hz 1 N
   rw [TauCeti.iteratedDeriv_sum_range_pow_sub_smul] at h
   simpa [Nat.descFactorial_one, iteratedDeriv_one, sum_range_succ, smul_comm _ ((_ : ℂ)⁻¹),
     add_comm] using h
@@ -156,20 +158,38 @@ private theorem exists_bound_closedBall_of_isCompact (hf : DifferentiableOn ℂ 
 
 namespace DifferentiableOn
 
+/-- **Normal convergence of every differentiated Taylor series on compact sets.** If `f` is
+holomorphic on `ball c ρ`, then for every compact `K ⊆ ball c ρ` and every derivative order `j`,
+the series of suprema over `K` of the norms of the termwise `j`-th derivatives of the Taylor
+terms is summable. -/
+theorem summable_iSup_norm_iteratedDeriv_taylorSeries_term
+    (hf : DifferentiableOn ℂ f (ball c ρ)) {K : Set ℂ} (hK : IsCompact K)
+    (hKρ : K ⊆ ball c ρ) (j : ℕ) :
+    Summable fun n : ℕ ↦ ⨆ z : K,
+      ‖(n ! : ℂ)⁻¹ • ((n.descFactorial j : ℂ) * ((z : ℂ) - c) ^ (n - j)) •
+        iteratedDeriv n f c‖ := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · simp
+  obtain ⟨ρ', M, r, hρ', hf', hM, hr, hrρ', hKr⟩ :=
+    exists_bound_closedBall_of_isCompact hf hK hKρ hne
+  have ht0 : 0 ≤ r / ρ' := div_nonneg hr hρ'.le
+  have hsum : Summable fun n : ℕ ↦ (n.descFactorial j : ℝ) * (r / ρ') ^ (n - j) :=
+    (TauCeti.hasSum_descFactorial_mul_geometric_sub_of_norm_lt_one j (t := r / ρ')
+      (by rwa [Real.norm_of_nonneg ht0, div_lt_one hρ'])).summable
+  exact TauCeti.summable_iSup_norm_of_le
+    (u := fun n z ↦ (n ! : ℂ)⁻¹ •
+      ((n.descFactorial j : ℂ) * (z - c) ^ (n - j)) • iteratedDeriv n f c)
+    (hsum.mul_left (M / ρ' ^ j))
+    fun n z hz ↦ hf'.norm_iteratedDeriv_taylorSeries_term_le hρ' hM n j
+      (mem_closedBall_iff_norm.1 (hKr hz))
+
 /-- **Normal convergence of the Taylor series on compact sets.** If `f` is holomorphic on
 `ball c ρ`, then for every compact `K ⊆ ball c ρ` the series of suprema over `K` of the norms of
 the Taylor terms of `f` at `c` is summable. -/
 theorem summable_iSup_norm_taylorSeries_term (hf : DifferentiableOn ℂ f (ball c ρ)) {K : Set ℂ}
     (hK : IsCompact K) (hKρ : K ⊆ ball c ρ) :
     Summable fun n : ℕ ↦ ⨆ z : K, ‖(n ! : ℂ)⁻¹ • ((z : ℂ) - c) ^ n • iteratedDeriv n f c‖ := by
-  rcases K.eq_empty_or_nonempty with rfl | hne
-  · simp
-  obtain ⟨ρ', M, r, hρ', hf', hM, hr, hrρ', hKr⟩ :=
-    exists_bound_closedBall_of_isCompact hf hK hKρ hne
-  exact TauCeti.summable_iSup_norm_of_le
-    (u := fun n z ↦ (n ! : ℂ)⁻¹ • (z - c) ^ n • iteratedDeriv n f c)
-    ((summable_geometric_of_lt_one (div_nonneg hr hρ'.le) ((div_lt_one hρ').2 hrρ')).mul_left M)
-    fun n z hz ↦ hf'.norm_taylorSeries_term_le hρ' hM n (mem_closedBall_iff_norm.1 (hKr hz))
+  simpa using hf.summable_iSup_norm_iteratedDeriv_taylorSeries_term hK hKρ 0
 
 /-- **Normal convergence of the differentiated Taylor series on compact sets.** If `f` is
 holomorphic on `ball c ρ`, then for every compact `K ⊆ ball c ρ` the series of suprema over `K` of
@@ -179,19 +199,8 @@ theorem summable_iSup_norm_deriv_taylorSeries_term (hf : DifferentiableOn ℂ f 
     {K : Set ℂ} (hK : IsCompact K) (hKρ : K ⊆ ball c ρ) :
     Summable fun n : ℕ ↦
       ⨆ z : K, ‖(n ! : ℂ)⁻¹ • ((n : ℂ) * ((z : ℂ) - c) ^ (n - 1)) • iteratedDeriv n f c‖ := by
-  rcases K.eq_empty_or_nonempty with rfl | hne
-  · simp
-  obtain ⟨ρ', M, r, hρ', hf', hM, hr, hrρ', hKr⟩ :=
-    exists_bound_closedBall_of_isCompact hf hK hKρ hne
-  have ht0 : 0 ≤ r / ρ' := div_nonneg hr hρ'.le
-  have hsum : Summable fun n : ℕ ↦ (n : ℝ) * (r / ρ') ^ (n - 1) := by
-    simpa only [Nat.add_zero, Nat.descFactorial_one] using
-      (TauCeti.hasSum_descFactorial_mul_geometric_tail_of_norm_lt_one 0 1 (t := r / ρ')
-        (by rwa [Real.norm_of_nonneg ht0, div_lt_one hρ'])).summable
-  exact TauCeti.summable_iSup_norm_of_le
-    (u := fun n z ↦ (n ! : ℂ)⁻¹ • ((n : ℂ) * (z - c) ^ (n - 1)) • iteratedDeriv n f c)
-    (hsum.mul_left (M / ρ'))
-    fun n z hz ↦ hf'.norm_deriv_taylorSeries_term_le hρ' hM n (mem_closedBall_iff_norm.1 (hKr hz))
+  simpa only [Nat.descFactorial_one, pow_one] using
+    hf.summable_iSup_norm_iteratedDeriv_taylorSeries_term hK hKρ 1
 
 /-- **Uniform convergence of the Taylor partial sums.** If `f` is holomorphic on `ball c ρ`, then
 its Taylor partial sums at `c` converge to `f` uniformly on every closed disc `closedBall c r` with

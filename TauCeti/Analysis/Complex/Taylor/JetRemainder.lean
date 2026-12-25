@@ -20,8 +20,9 @@ by `M` on its boundary, a Cauchy coefficient estimate bounds this error at `‖q
 by a finite binomial/descending-factorial sum. These results include all `j` and `N`, including
 `j > N`, and retain the convention `0 ^ 0 = 1`. Absolute summability is asserted pointwise.
 
-The main endpoints are `Complex.hasSum_iteratedDeriv_taylorRemainder` and
-`Complex.norm_iteratedDeriv_sub_taylorPolynomial_le`.
+The main endpoints are `Complex.hasSum_iteratedDeriv_taylorRemainder`,
+`DifferentiableOn.summable_norm_iteratedDeriv_taylorRemainder`, and
+`DiffContOnCl.norm_iteratedDeriv_sub_iteratedDeriv_taylorSeries_partialSum_le`.
 -/
 
 public section
@@ -70,7 +71,7 @@ theorem _root_.DiffContOnCl.norm_iteratedDeriv_taylorSeries_term_le
   · simp [Nat.descFactorial_of_lt (Nat.lt_of_not_ge hn)]
 
 /-- At each point of the disc, the differentiated Taylor tail is absolutely summable. -/
-theorem summable_norm_iteratedDeriv_taylorRemainder
+theorem _root_.DifferentiableOn.summable_norm_iteratedDeriv_taylorRemainder
     (hH : DifferentiableOn ℂ H (Metric.ball c ρ)) (hq : q ∈ Metric.ball c ρ) (j N : ℕ) :
     Summable (fun n : ℕ ↦ ‖((n + N)! : ℂ)⁻¹ •
       (((n + N).descFactorial j : ℂ) * (q - c) ^ (n + N - j)) • iteratedDeriv (n + N) H c‖) := by
@@ -90,7 +91,7 @@ theorem summable_norm_iteratedDeriv_taylorRemainder
 /-- If `H` is continuous on the closed disc about `c` of radius `ρ`, holomorphic inside, and bounded
 by `M` on the boundary, then at `‖q - c‖ ≤ r < ρ` the norm of the differentiated Taylor error
 for the first `N` terms is bounded by the displayed binomial/descending-factorial sum. -/
-theorem norm_iteratedDeriv_sub_taylorPolynomial_le
+theorem _root_.DiffContOnCl.norm_iteratedDeriv_sub_iteratedDeriv_taylorSeries_partialSum_le
     (hH : DiffContOnCl ℂ H (Metric.ball c ρ))
     (hM : ∀ z ∈ Metric.sphere c ρ, ‖H z‖ ≤ M) (hrρ : r < ρ) (hq : ‖q - c‖ ≤ r) (j N : ℕ) :
     ‖iteratedDeriv j H q - iteratedDeriv j

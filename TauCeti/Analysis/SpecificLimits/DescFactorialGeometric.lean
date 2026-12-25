@@ -11,7 +11,7 @@ public import TauCeti.Data.Nat.Factorial.Vandermonde
 /-!
 # Zero-safe descending-factorial geometric tails
 
-For `‖t‖ < 1` in a normed field, the series with terms
+For `‖t‖ < 1` in a normed division ring, the series with terms
 `n.descFactorial j * t ^ (n - j)` has a rational closed sum. The tail starting at any `N` is a
 finite binomial sum, including `j > N` and `t = 0`: vanishing descending factorials account for
 truncated natural subtraction, and powers use the convention `0 ^ 0 = 1`.
@@ -25,7 +25,7 @@ open scoped BigOperators
 
 /-- A descending-factorial geometric series with its exponent shifted to start at zero. -/
 theorem hasSum_descFactorial_mul_geometric_sub_of_norm_lt_one
-    (j : ℕ) {𝕜 : Type*} [NormedField 𝕜]
+    (j : ℕ) {𝕜 : Type*} [NormedDivisionRing 𝕜]
     {t : 𝕜} (ht : ‖t‖ < 1) :
     HasSum (fun n : ℕ ↦ (n.descFactorial j : 𝕜) * t ^ (n - j))
       ((j.factorial : 𝕜) / (1 - t) ^ (j + 1)) := by
@@ -38,12 +38,12 @@ theorem hasSum_descFactorial_mul_geometric_sub_of_norm_lt_one
   · funext n
     simp only [Function.comp_apply, Nat.add_sub_cancel]
     push_cast [Nat.descFactorial_eq_factorial_mul_choose]
-    ring
+    rw [mul_assoc]
   · simp [div_eq_mul_inv]
 
 /-- Exact closed sum of the descending-factorial geometric tail. -/
 theorem hasSum_descFactorial_mul_geometric_tail_of_norm_lt_one
-    (N j : ℕ) {𝕜 : Type*} [NormedField 𝕜]
+    (N j : ℕ) {𝕜 : Type*} [NormedDivisionRing 𝕜]
     {t : 𝕜} (ht : ‖t‖ < 1) :
     HasSum (fun n : ℕ ↦ ((n + N).descFactorial j : 𝕜) * t ^ (n + N - j))
       (∑ ℓ ∈ Finset.range (j + 1),
@@ -72,13 +72,20 @@ theorem hasSum_descFactorial_mul_geometric_tail_of_norm_lt_one
           congr 1
           omega
         rw [← hp]
-        ring
+        simp only [mul_assoc]
+        rw [← mul_assoc (n.descFactorial (j - ℓ) : 𝕜) (t ^ (N - ℓ))]
+        rw [Nat.cast_comm (n.descFactorial (j - ℓ)) (t ^ (N - ℓ))]
+        rw [mul_assoc]
       · have hz : n.descFactorial (j - ℓ) = 0 :=
           Nat.descFactorial_eq_zero_iff_lt.mpr (Nat.lt_of_not_ge hn)
         simp [hz]
     · simp [Nat.descFactorial_eq_zero_iff_lt.mpr (Nat.lt_of_not_ge hℓN)]
   · refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
     push_cast
-    ring
+    rw [div_eq_mul_inv, div_eq_mul_inv]
+    simp only [mul_assoc]
+    rw [← mul_assoc ((j - ℓ).factorial : 𝕜) (t ^ (N - ℓ))]
+    rw [Nat.cast_comm ((j - ℓ).factorial) (t ^ (N - ℓ))]
+    rw [mul_assoc]
 
 end TauCeti
