@@ -407,21 +407,14 @@ private theorem map_pullbackFst_glueHom {ρ₁ : Lift ρbar A₁} {ρ₂ : Lift 
     (h : ρ₁.map f = ρ₂.map g) (σ : G) :
     GeneralLinearGroup.map ((pullbackFst f g hg).hom.left.hom : _ →+* A₁.obj.left)
       (glueHom h σ) = ρ₁ σ := by
-  rw [glueHom, MonoidHom.comp_apply, ← GeneralLinearGroup.map_comp_apply,
-    ← GeneralLinearGroup.map_comp]
-  -- The carrier of `pullback f g hg` is the algebra pullback only after unfolding, so `rw` cannot
-  -- rewrite with `AlgHom.pullbackFst_comp_pullbackRingEquiv` in the goal; `hfst` restates it
-  -- over that carrier, checked up to the definitional equality `pullbackFst_hom_left_hom`.
-  have hfst : ((pullbackFst f g hg).hom.left.hom : _ →+* A₁.obj.left).comp
-      (RingEquiv.toRingHom (S := (pullback f g hg).obj.left)
-        (f.hom.left.hom.pullbackRingEquiv g.hom.left.hom)) =
-      (f.hom.left.hom : A₁.obj.left →+* A.obj.left).pullbackFst
-        (g.hom.left.hom : A₂.obj.left →+* A.obj.left) := by
-    rw [pullbackFst_hom_left_hom]
-    exact AlgHom.pullbackFst_comp_pullbackRingEquiv _ _
-  rw [hfst, GeneralLinearGroup.map_eq_unitsMap, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    RingHom.unitsMap_pullbackFst_pullbackGLEquiv_symm]
-  simp only [MonoidHom.codRestrict_apply, MonoidHom.prod_apply, coe_toMonoidHom]
+  -- The carrier of `pullback f g hg` is the algebra pullback by definition, so the projection
+  -- lemma for the algebra pullback applies after rewriting with `pullbackFst_hom_left_hom`.
+  have hc := AlgHom.map_pullbackFst_map_pullbackRingEquiv_pullbackGLEquiv_symm (n := n)
+    f.hom.left.hom g.hom.left.hom
+  rw [← pullbackFst_hom_left_hom f g hg] at hc
+  -- `glueHom h σ` unfolds to the glued matrix of the pair `(ρ₁ σ, ρ₂ σ)`, whose first component
+  -- is `ρ₁ σ` by `MonoidHom.codRestrict_apply` and `MonoidHom.prod_apply`.
+  exact hc _
 
 variable {f g hg} in
 /-- The second projection of `glueHom h σ` is `ρ₂ σ`. -/
@@ -429,21 +422,14 @@ private theorem map_pullbackSnd_glueHom {ρ₁ : Lift ρbar A₁} {ρ₂ : Lift 
     (h : ρ₁.map f = ρ₂.map g) (σ : G) :
     GeneralLinearGroup.map ((pullbackSnd f g hg).hom.left.hom : _ →+* A₂.obj.left)
       (glueHom h σ) = ρ₂ σ := by
-  rw [glueHom, MonoidHom.comp_apply, ← GeneralLinearGroup.map_comp_apply,
-    ← GeneralLinearGroup.map_comp]
-  -- The carrier of `pullback f g hg` is the algebra pullback only after unfolding, so `rw` cannot
-  -- rewrite with `AlgHom.pullbackSnd_comp_pullbackRingEquiv` in the goal; `hsnd` restates it
-  -- over that carrier, checked up to the definitional equality `pullbackSnd_hom_left_hom`.
-  have hsnd : ((pullbackSnd f g hg).hom.left.hom : _ →+* A₂.obj.left).comp
-      (RingEquiv.toRingHom (S := (pullback f g hg).obj.left)
-        (f.hom.left.hom.pullbackRingEquiv g.hom.left.hom)) =
-      (f.hom.left.hom : A₁.obj.left →+* A.obj.left).pullbackSnd
-        (g.hom.left.hom : A₂.obj.left →+* A.obj.left) := by
-    rw [pullbackSnd_hom_left_hom]
-    exact AlgHom.pullbackSnd_comp_pullbackRingEquiv _ _
-  rw [hsnd, GeneralLinearGroup.map_eq_unitsMap, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    RingHom.unitsMap_pullbackSnd_pullbackGLEquiv_symm]
-  simp only [MonoidHom.codRestrict_apply, MonoidHom.prod_apply, coe_toMonoidHom]
+  -- The carrier of `pullback f g hg` is the algebra pullback by definition, so the projection
+  -- lemma for the algebra pullback applies after rewriting with `pullbackSnd_hom_left_hom`.
+  have hc := AlgHom.map_pullbackSnd_map_pullbackRingEquiv_pullbackGLEquiv_symm (n := n)
+    f.hom.left.hom g.hom.left.hom
+  rw [← pullbackSnd_hom_left_hom f g hg] at hc
+  -- `glueHom h σ` unfolds to the glued matrix of the pair `(ρ₁ σ, ρ₂ σ)`, whose second component
+  -- is `ρ₂ σ` by `MonoidHom.codRestrict_apply` and `MonoidHom.prod_apply`.
+  exact hc _
 
 /-- **Gluing lifts.** Lifts `ρ₁` to `A₁` and `ρ₂` to `A₂` with the same pushforward to `A` glue
 to a lift to the fibre product `A₁ ×_A A₂`, whose projections are `ρ₁` and `ρ₂`
