@@ -62,7 +62,8 @@ to a Néron model using the group law.
   a Néron model this compares extensions along the canonical morphism between them.
 * `NeronModel.extendHom_id`, `NeronModel.extendHom_comp`: extension is functorial.
 * `NeronModel.existsUnique_iso`: uniqueness of marked Néron models up to unique marked
-  isomorphism.
+  isomorphism; `NeronModel.existsUnique_iso_genericι` states the compatibility with the markings
+  through the maps from the marked fibre.
 
 ## References
 
@@ -504,6 +505,17 @@ theorem existsUnique_iso (N : NeronModel j A) :
       (Over.pullback j).map e.hom ≫ N.genericIso.hom = M.genericIso.hom :=
   ⟨M.extendIso N (Iso.refl A), by simp, fun e he ↦
     Iso.ext (M.eq_extendHom_iff.2 (by simpa using he))⟩
+
+/-- Uniqueness of marked Néron models, in terms of the maps from the marked fibre to the total
+spaces: two Néron models of the same `A` are related by exactly one isomorphism carrying
+`M.genericι` to `N.genericι`. -/
+theorem existsUnique_iso_genericι (N : NeronModel j A) :
+    ∃! e : M.model ≅ N.model, M.genericι ≫ e.hom.left = N.genericι := by
+  have key (e : M.model ≅ N.model) : M.genericι ≫ e.hom.left = N.genericι ↔
+      (Over.pullback j).map e.hom ≫ N.genericIso.hom = M.genericIso.hom := by
+    rw [← N.eq_extend_iff (hY := M.smooth), N.eq_extend_iff_genericι,
+      ← M.genericIso_hom_left_genericι, Category.assoc, cancel_epi]
+  simpa only [key] using M.existsUnique_iso N
 
 end NeronModel
 

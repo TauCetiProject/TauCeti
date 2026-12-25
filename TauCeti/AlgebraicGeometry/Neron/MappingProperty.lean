@@ -211,23 +211,6 @@ section Hom
 
 variable {T : Scheme.{u}} {j : η ⟶ S}
 
-/-- Base change along `j` is bijective on `S`-morphisms `Y ⟶ X` exactly when every morphism from
-`Y ×_S η` to `X` over `S` extends uniquely to `Y`. -/
-private theorem bijective_pullback_map_iff_existsUnique_hom (Y X : Over S) :
-    Function.Bijective ((Over.pullback j).map : (Y ⟶ X) → _) ↔
-      ∀ v : pullback Y.hom j ⟶ X.left, v ≫ X.hom = pullback.fst _ _ ≫ Y.hom →
-        ∃! g : Y.left ⟶ X.left, g ≫ X.hom = Y.hom ∧ pullback.fst _ _ ≫ g = v := by
-  rw [Over.bijective_pullback_map_iff_bijective_counit_comp, Function.bijective_iff_existsUnique]
-  refine ⟨fun H v hv ↦ ?_, fun H v ↦ ?_⟩
-  · obtain ⟨g, hg, huniq⟩ := H (Over.homMk v (hv.trans pullback.condition))
-    refine ⟨g.left, ⟨Over.w g, by simpa using congr($(hg).left)⟩, fun g' hg' ↦ ?_⟩
-    have : Over.homMk g' hg'.1 = g := huniq _ (by ext1; simpa using hg'.2)
-    exact congr($(this).left)
-  · obtain ⟨g, ⟨hg, hgv⟩, huniq⟩ := H v.left ((Over.w v).trans pullback.condition.symm)
-    refine ⟨Over.homMk g hg, by ext1; simpa using hgv, fun g' hg' ↦ ?_⟩
-    ext1
-    exact huniq g'.left ⟨Over.w g', by simpa using congr($(hg').left)⟩
-
 /-- The mapping property in terms of morphisms of schemes: for every test morphism `f : Y ⟶ S`,
 each morphism `Y ×_S η ⟶ X` over `S` extends uniquely to a morphism `Y ⟶ X` over `S`. -/
 theorem mappingProperty_iff_existsUnique_hom
@@ -235,9 +218,9 @@ theorem mappingProperty_iff_existsUnique_hom
     MappingProperty P j X ↔ ∀ ⦃Y : Scheme.{u}⦄ (f : Y ⟶ S), P f →
       ∀ v : pullback f j ⟶ X.left, v ≫ X.hom = pullback.fst _ _ ≫ f →
         ∃! g : Y ⟶ X.left, g ≫ X.hom = f ∧ pullback.fst _ _ ≫ g = v :=
-  ⟨fun H _ f hf ↦ (bijective_pullback_map_iff_existsUnique_hom (Over.mk f) X).1
+  ⟨fun H _ f hf ↦ (Over.bijective_pullback_map_iff_existsUnique_hom j (Over.mk f) X).1
       (H.bijective (Over.mk f) hf),
-    fun H ↦ ⟨fun Y hY ↦ (bijective_pullback_map_iff_existsUnique_hom Y X).2 (H Y.hom hY)⟩⟩
+    fun H ↦ ⟨fun Y hY ↦ (Over.bijective_pullback_map_iff_existsUnique_hom j Y X).2 (H Y.hom hY)⟩⟩
 
 /-- Let `ι : T ⟶ S` be a monomorphism, such as an open immersion or `Spec 𝒪_{S,s} ⟶ S`, through
 which `j` factors as `jT ≫ ι = j`. The mapping property of the base change `X ×_S T` relative to
@@ -251,7 +234,7 @@ theorem mappingProperty_pullback_iff_existsUnique_hom
         ∃! g : Y ⟶ X.left, g ≫ X.hom = f ≫ ι ∧ pullback.fst _ _ ≫ g = v := by
   have sq : IsPullback jT (𝟙 η) ι j := hj ▸ .of_id_snd_comp_mono jT ι
   have key (Y : Over T) := (sq.bijective_over_pullback_map_iff X Y).trans
-    (bijective_pullback_map_iff_existsUnique_hom ((Over.map ι).obj Y) X)
+    (Over.bijective_pullback_map_iff_existsUnique_hom j ((Over.map ι).obj Y) X)
   exact ⟨fun H _ f hf ↦ (key (Over.mk f)).1 (H.bijective (Over.mk f) hf),
     fun H ↦ ⟨fun Y hY ↦ (key Y).2 (H Y.hom hY)⟩⟩
 

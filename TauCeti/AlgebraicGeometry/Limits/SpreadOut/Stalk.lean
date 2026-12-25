@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.Stalk
 import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
 import TauCeti.AlgebraicGeometry.Limits.BaseChange
@@ -31,7 +30,7 @@ canonical morphism `Spec 𝒪_{S,s} ⟶ S`.
   `Y ×_S Spec 𝒪_{S,s} ⟶ X`, with `Y` quasi-compact and quasi-separated and `X` locally of finite
   presentation over `S`, extends to the preimage in `Y` of an open neighbourhood of `s`.
 * `AlgebraicGeometry.exists_smooth_isPullback_fromSpecStalk`: a smooth, quasi-compact and separated
-  scheme over `Spec 𝒪_{S,s}`, for `S` locally Noetherian, is the base change of a smooth,
+  scheme over `Spec 𝒪_{S,s}`, for `S` quasi-separated, is the base change of a smooth,
   quasi-compact and separated `S`-scheme.
 
 ## References
@@ -110,11 +109,12 @@ theorem Scheme.Hom.exists_opens_hom_of_pullback_fromSpecStalk {X Y S : Scheme.{u
       rw [← cancel_mono (q j), Category.assoc, hψ, Category.assoc, Category.assoc, hφ, hbc]
     rw [reassoc_of% key, hh₁, Iso.hom_inv_id_assoc]
 
-/-- **Smooth schemes spread out from a local ring of the base.** Let `s` be a point of a locally
-Noetherian scheme `S`. Every smooth, quasi-compact and separated scheme over `Spec 𝒪_{S,s}` is the
-base change of a smooth, quasi-compact and separated `S`-scheme. The latter lies over a
-neighbourhood of `s`, and need not be surjective over `S` when the former is. -/
-theorem exists_smooth_isPullback_fromSpecStalk {S : Scheme.{u}} [IsLocallyNoetherian S] (s : S)
+/-- **Smooth schemes spread out from a local ring of the base.** Let `s` be a point of a
+quasi-separated scheme `S`, for instance a locally Noetherian one. Every smooth, quasi-compact and
+separated scheme over `Spec 𝒪_{S,s}` is the base change of a smooth, quasi-compact and separated
+`S`-scheme. The statement does not control the image of the `S`-scheme; in particular it need not
+be surjective over `S` when the given scheme is surjective over `Spec 𝒪_{S,s}`. -/
+theorem exists_smooth_isPullback_fromSpecStalk {S : Scheme.{u}} [QuasiSeparatedSpace S] (s : S)
     {X : Scheme.{u}} (p : X ⟶ Spec (S.presheaf.stalk s)) [Smooth p] [QuasiCompact p]
     [IsSeparated p] :
     ∃ (Y : Scheme.{u}) (q : Y ⟶ S) (a : X ⟶ Y), Smooth q ∧ QuasiCompact q ∧ IsSeparated q ∧
@@ -151,8 +151,6 @@ theorem exists_smooth_isPullback_fromSpecStalk {S : Scheme.{u}} [IsLocallyNoethe
       (c.π.app k) := by
     refine .of_right ?_ (by simp [p₂]) (.of_hasPullback p₁ (D.map d))
     simpa [hd] using h₁
-  have : IsLocallyNoetherian (D.obj k) := isLocallyNoetherian_of_isOpenImmersion (ι k)
-  have : IsNoetherian (D.obj k) := {}
   have : Smooth p₁ := ‹_›
   -- The member `D k` is an open subscheme of `S`.
   have h₃ : IsPullback _ (p ≫ 𝟙 (Spec (S.presheaf.stalk s))) (p₂ ≫ ι k) (c.π.app k ≫ ι k) :=

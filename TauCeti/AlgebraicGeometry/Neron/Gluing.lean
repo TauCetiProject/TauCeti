@@ -173,18 +173,18 @@ Proposition 1). The body is exposed so that `(glue MV MW hV hW hcover).model` is
 `Over.mk (glueHom MV MW _)`, as the statement of `glue_genericι` requires. -/
 @[expose]
 def glue (MV : NeronModel jV A) (MW : NeronModel jW A) (hV : jV ≫ ιV = j) (hW : jW ≫ ιW = j)
-    (hcover : ιV.opensRange ⊔ ιW.opensRange = ⊤) : NeronModel j A where
-  model := Over.mk (glueHom MV MW (hV.trans hW.symm))
-  genericIso := Over.isoMk (isPullback_genericι_glueHom MV MW hV hW).isoPullback.symm
-    (IsPullback.isoPullback_inv_snd _)
-  smooth :=
-    have : IsZariskiLocalAtTarget @Smooth.{u} := HasRingHomProperty.instIsZariskiLocalAtTarget _
+    (hcover : ιV.opensRange ⊔ ιW.opensRange = ⊤) : NeronModel j A :=
+  have : IsZariskiLocalAtTarget @Smooth.{u} := HasRingHomProperty.instIsZariskiLocalAtTarget _
+  have : Smooth (glueHom MV MW (hV.trans hW.symm)) :=
     glueHom_of_isZariskiLocalAtTarget (P := @Smooth) MV MW _ hcover MV.smooth MW.smooth
-  isSeparated := glueHom_of_isZariskiLocalAtTarget (P := @IsSeparated) MV MW _ hcover
-    MV.isSeparated MW.isSeparated
-  quasiCompact := glueHom_of_isZariskiLocalAtTarget (P := @QuasiCompact) MV MW _ hcover
-    MV.quasiCompact MW.quasiCompact
-  mappingProperty := neronMappingProperty_glueHom MV MW hV hW hcover
+  have : IsSeparated (glueHom MV MW (hV.trans hW.symm)) :=
+    glueHom_of_isZariskiLocalAtTarget (P := @IsSeparated) MV MW _ hcover
+      MV.isSeparated MW.isSeparated
+  have : QuasiCompact (glueHom MV MW (hV.trans hW.symm)) :=
+    glueHom_of_isZariskiLocalAtTarget (P := @QuasiCompact) MV MW _ hcover
+      MV.quasiCompact MW.quasiCompact
+  .ofIsPullback (isPullback_genericι_glueHom MV MW hV hW)
+    (neronMappingProperty_glueHom MV MW hV hW hcover)
 
 @[simp]
 theorem glue_model (MV : NeronModel jV A) (MW : NeronModel jW A) (hV : jV ≫ ιV = j)
@@ -197,9 +197,11 @@ the total space of `MV` into the glued scheme. -/
 @[simp]
 theorem glue_genericι (MV : NeronModel jV A) (MW : NeronModel jW A) (hV : jV ≫ ιV = j)
     (hW : jW ≫ ιW = j) (hcover : ιV.opensRange ⊔ ιW.opensRange = ⊤) :
-    (glue MV MW hV hW hcover).genericι = MV.genericι ≫ pushout.inl _ _ :=
-  ((glue MV MW hV hW hcover).genericIso_inv_left_fst).symm.trans
-    (isPullback_genericι_glueHom MV MW hV hW).isoPullback_hom_fst
+    (glue MV MW hV hW hcover).genericι = MV.genericι ≫ pushout.inl _ _ := by
+  simp only [glue, Model.ofIsPullback_genericι]
+  -- The two sides are composites in `Scheme` through the total space of `glue`, which is the glued
+  -- scheme by definition.
+  rfl
 
 end Glue
 

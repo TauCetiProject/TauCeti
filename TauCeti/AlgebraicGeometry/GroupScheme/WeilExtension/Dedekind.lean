@@ -15,6 +15,7 @@ import TauCeti.AlgebraicGeometry.Fibers.GenericExtension
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Normal
 import TauCeti.AlgebraicGeometry.Scheme.Normal.ConnectedComponent
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 import TauCeti.Topology.KrullDimension.Basic
 
 /-!
@@ -113,20 +114,16 @@ theorem existsUnique_hom_of_isProper_of_grpObj [GrpObj G] [IsProper G.hom]
   have : IsNormalScheme X := .of_smooth sX
   have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian sX
   -- The connected components of `X` are integral opens.
-  obtain ⟨g, hg, hgv⟩ := exists_pullback_fst_comp_eq_of_forall_exists_opens sX G.hom v fun x ↦ by
-    let V := X.connectedComponentOpen x
-    let t : pullback (V.ι ≫ sX) (S.fromSpecStalk (genericPoint S)) ⟶
-        pullback sX (S.fromSpecStalk (genericPoint S)) :=
-      pullback.lift (pullback.fst _ _ ≫ V.ι) (pullback.snd _ _) (by simp [pullback.condition])
-    have ht : t ≫ pullback.fst _ _ = pullback.fst _ _ ≫ V.ι := pullback.lift_fst _ _ _
-    obtain ⟨g, hg, hgv⟩ := exists_hom_of_isIntegral hdim (V.ι ≫ sX) (t ≫ v) (by
-      rw [Category.assoc, hv, reassoc_of% ht])
-    refine ⟨V, g, by simp [← SetLike.mem_coe, V, mem_connectedComponent], hg, fun b c hbc ↦ ?_⟩
-    let c' := pullback.lift (f := V.ι ≫ sX) (g := S.fromSpecStalk (genericPoint S)) b
-      (c ≫ pullback.snd _ _) (by rw [← reassoc_of% hbc, pullback.condition, Category.assoc])
-    have hc' : c' ≫ t = c := by ext <;> simp [t, c', hbc]
-    rw [← hc', Category.assoc, ← hgv, pullback.lift_fst_assoc]
-  exact ⟨g, ⟨hg, hgv⟩, fun h ⟨hh, hhv⟩ ↦
-    ext_of_pullback_fst_comp_eq sX G.hom hh hg (hhv.trans hgv.symm)⟩
+  refine existsUnique_pullback_fst_comp_eq_of_forall_exists_opens sX G.hom v fun x ↦ ?_
+  let V := X.connectedComponentOpen x
+  let t : pullback (V.ι ≫ sX) (S.fromSpecStalk (genericPoint S)) ⟶
+      pullback sX (S.fromSpecStalk (genericPoint S)) :=
+    pullback.lift (pullback.fst _ _ ≫ V.ι) (pullback.snd _ _) (by simp [pullback.condition])
+  have ht : t ≫ pullback.fst _ _ = pullback.fst _ _ ≫ V.ι := pullback.lift_fst _ _ _
+  obtain ⟨g, hg, hgv⟩ := exists_hom_of_isIntegral hdim (V.ι ≫ sX) (t ≫ v) (by
+    rw [Category.assoc, hv, reassoc_of% ht])
+  exact ⟨V, g, by simp [← SetLike.mem_coe, V, mem_connectedComponent], hg, fun b c hbc ↦
+    pullback.comp_eq_comp_of_comp_fst_eq (Category.comp_id _) (Category.comp_id _).symm ht
+      (pullback.lift_snd _ _ _) hgv hbc⟩
 
 end TauCeti.AlgebraicGeometry
