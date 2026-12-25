@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Subgroup.Pointwise
 public import TauCeti.Geometry.Manifold.Gluing.Basic
 public import TauCeti.Geometry.Manifold.Instances.Sigma
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
@@ -421,11 +422,12 @@ def translateBiholomorph (hU : IsCompact (U : Set (GL (Fin 2) (FiniteAdeleRing �
     (h : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
     letI := levelSpaceChartedSpace hU hU'
     letI := levelSpaceChartedSpace (U := U.map (MulAut.conj h⁻¹ : _ →* _))
-      (Subgroup.isCompact_conj_smul h⁻¹ hU) ((Subgroup.isOpen_map_conj_iff h⁻¹).2 hU')
+      (TauCeti.map_conj_eq_conj_smul h⁻¹ U ▸ Subgroup.isCompact_conj_smul h⁻¹ hU)
+      ((Subgroup.isOpen_map_conj_iff h⁻¹).2 hU')
     LevelSpace U ≃ₘ^ω⟮𝓘(ℂ), 𝓘(ℂ)⟯ LevelSpace (U.map (MulAut.conj h⁻¹ : _ →* _)) :=
   haveI hV : IsCompact ((U.map (MulAut.conj h⁻¹ : _ →* _) :
       Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))) : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))) :=
-    Subgroup.isCompact_conj_smul h⁻¹ hU
+    TauCeti.map_conj_eq_conj_smul h⁻¹ U ▸ Subgroup.isCompact_conj_smul h⁻¹ hU
   haveI hV' := (Subgroup.isOpen_map_conj_iff h⁻¹).2 hU'
   letI := levelSpaceChartedSpace hU hU'
   letI := levelSpaceChartedSpace hV hV'
@@ -448,7 +450,8 @@ theorem coe_translateBiholomorph (hU : IsCompact (U : Set (GL (Fin 2) (FiniteAde
     (h : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
     letI := levelSpaceChartedSpace hU hU'
     letI := levelSpaceChartedSpace (U := U.map (MulAut.conj h⁻¹ : _ →* _))
-      (Subgroup.isCompact_conj_smul h⁻¹ hU) ((Subgroup.isOpen_map_conj_iff h⁻¹).2 hU')
+      (TauCeti.map_conj_eq_conj_smul h⁻¹ U ▸ Subgroup.isCompact_conj_smul h⁻¹ hU)
+      ((Subgroup.isOpen_map_conj_iff h⁻¹).2 hU')
     ⇑(translateBiholomorph hU hU' h) = translate U h :=
   (rfl)
 
@@ -461,7 +464,8 @@ theorem coe_translateBiholomorph_symm
     (h : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
     letI := levelSpaceChartedSpace hU hU'
     letI := levelSpaceChartedSpace (U := U.map (MulAut.conj h⁻¹ : _ →* _))
-      (Subgroup.isCompact_conj_smul h⁻¹ hU) ((Subgroup.isOpen_map_conj_iff h⁻¹).2 hU')
+      (TauCeti.map_conj_eq_conj_smul h⁻¹ U ▸ Subgroup.isCompact_conj_smul h⁻¹ hU)
+      ((Subgroup.isOpen_map_conj_iff h⁻¹).2 hU')
     ⇑(translateBiholomorph hU hU' h).symm = (translate U h).symm :=
   (rfl)
 
