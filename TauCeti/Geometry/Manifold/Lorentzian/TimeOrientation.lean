@@ -525,6 +525,17 @@ end Smooth
 
 /-! ### Time orientations as continuous choices of time cones -/
 
+/-- The set of points of an open set where a vector field continuous on this set is timelike is
+open. -/
+theorem isOpen_inter_setOf_isTimelike {U : Set M} (hU : IsOpen U) {S : (x : M) → TangentSpace I x}
+    (hS : ContinuousOn (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (S x)) U) :
+    IsOpen (U ∩ {x | (g x).toBilinForm.IsTimelike (S x)}) := by
+  simp only [LinearMap.BilinForm.isTimelike_iff, ContinuousLinearMap.toBilinForm_apply]
+  refine ContinuousOn.isOpen_inter_preimage (f := fun x ↦ g x (S x) (S x)) (t := Iio 0)
+    (fun x hx ↦ ?_) hU isOpen_Iio
+  have hSx := hS.continuousAt (hU.mem_nhds hx)
+  simpa only [val_apply] using (g.val.continuousAt_apply hSx hSx).continuousWithinAt
+
 namespace TimeOrientation
 
 variable {g}

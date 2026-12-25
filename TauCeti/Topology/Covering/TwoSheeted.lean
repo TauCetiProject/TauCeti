@@ -21,7 +21,7 @@ The image of a continuous section of a covering map is clopen. For a two-sheeted
 `p : E → X` of a preconnected space the converse holds: a nonempty proper clopen subset of `E` meets
 every fibre in exactly one point, so it is the image of a continuous section. Hence a two-sheeted
 covering of a connected space has a continuous section if and only if its total space is
-disconnected.
+disconnected; both statements hold over the empty base.
 
 Over a simply connected, locally path-connected space every covering with nonempty total space has a
 continuous section, by lifting the identity.
@@ -32,8 +32,8 @@ continuous section, by lifting the identity.
   map is clopen.
 * `IsCoveringMap.exists_rightInverse_of_isClopen`: a nonempty proper clopen subset of the total
   space of a two-sheeted covering of a preconnected space is the image of a continuous section.
-* `IsCoveringMap.exists_rightInverse_iff_not_connectedSpace`: a two-sheeted covering of a connected
-  space has a continuous section if and only if its total space is not connected.
+* `IsCoveringMap.exists_rightInverse_iff_not_connectedSpace`: a two-sheeted covering of a
+  preconnected space has a continuous section if and only if its total space is not connected.
 * `IsCoveringMap.exists_rightInverse_of_simplyConnectedSpace`: a covering of a simply connected,
   locally path-connected space has a continuous section through every point.
 -/
@@ -98,11 +98,14 @@ theorem exists_rightInverse_of_isClopen [PreconnectedSpace X] (hp : IsCoveringMa
   exact hp.isOpenMap _ (hV.inter hC.isOpen)
 
 /-- A two-sheeted covering of a connected space has a continuous section if and only if its total
-space is not connected. -/
-theorem exists_rightInverse_iff_not_connectedSpace [ConnectedSpace X] (hp : IsCoveringMap p)
+space is not connected. The base may be empty: then the total space is empty as well, so it is not
+connected, and the empty map is a section. -/
+theorem exists_rightInverse_iff_not_connectedSpace [PreconnectedSpace X] (hp : IsCoveringMap p)
     (h2 : ∀ x, (p ⁻¹' {x}).ncard = 2) :
     (∃ s : X → E, Continuous s ∧ RightInverse s p) ↔ ¬ ConnectedSpace E := by
-  obtain ⟨x₀⟩ := ‹ConnectedSpace X›.toNonempty
+  rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
+  · exact iff_of_true ⟨isEmptyElim, continuous_of_const isEmptyElim, isEmptyElim⟩
+      fun h ↦ hX.elim (p h.toNonempty.some)
   constructor
   · rintro ⟨s, hs, hsp⟩ hconn
     have huniv : range s = univ :=

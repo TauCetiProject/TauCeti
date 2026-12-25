@@ -46,6 +46,8 @@ cover, its metric and its canonical time orientation are in
   by a timelike tangent vector, whose cone is the time cone of the vector.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientationCover.sheet`: the points over `U` whose cone
   contains the value of a given vector field.
+* `TauCeti.Manifold.LorentzianMetric.TimeOrientationCover.trivializationHomeomorph`: the cover over
+  an open set with a continuous timelike vector field is a product with a two-point set.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientationCover.deck`: the deck involution exchanging the
   two cones over every point.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.coverSection`: the section of the cover given
@@ -190,8 +192,7 @@ underlying the homeomorphism `TimeOrientationCover.deck`. -/
 instance instNeg : Neg (TimeOrientationCover g) where
   neg p := ⟨p.proj, -p.cone, by
     obtain ⟨v, hv, hC⟩ := p.exists_cone_eq
-    refine ⟨-v, ?_, by rw [hC, LinearMap.BilinForm.timeCone_neg]⟩
-    simpa [LinearMap.BilinForm.isTimelike_iff] using hv⟩
+    exact ⟨-v, hv.neg, by rw [hC, LinearMap.BilinForm.timeCone_neg]⟩⟩
 
 /-- The opposite point lies over the same base point. -/
 @[simp]
@@ -210,27 +211,32 @@ theorem neg_mk {x : M} {C : Set (TangentSpace I x)} (hC) (hC') :
   (rfl)
 
 /-- The opposite of the point given by `v` is the point given by `-v`. -/
-theorem neg_ofTimelike {x : M} {v : TangentSpace I x} (hv : (g x).toBilinForm.IsTimelike v)
-    (hv' : (g x).toBilinForm.IsTimelike (-v)) :
-    -ofTimelike g x v hv = ofTimelike g x (-v) hv' := by
+theorem neg_ofTimelike {x : M} {v : TangentSpace I x} (hv : (g x).toBilinForm.IsTimelike v) :
+    -ofTimelike g x v hv = ofTimelike g x (-v) hv.neg := by
   rw [ofTimelike_def, ofTimelike_def,
-    neg_mk _ ⟨-v, hv', (LinearMap.BilinForm.timeCone_neg _ _).symm⟩, mk_eq_mk_iff,
+    neg_mk _ ⟨-v, hv.neg, (LinearMap.BilinForm.timeCone_neg _ _).symm⟩, mk_eq_mk_iff,
     LinearMap.BilinForm.timeCone_neg]
 
 instance instInvolutiveNeg : InvolutiveNeg (TimeOrientationCover g) where
   neg_neg p := by
     obtain ⟨x, C, v, hv, hC⟩ := p
-    have hv' : (g x).toBilinForm.IsTimelike (-v) := by
-      simpa [LinearMap.BilinForm.isTimelike_iff] using hv
-    rw [neg_mk _ ⟨-v, hv', by rw [hC, LinearMap.BilinForm.timeCone_neg]⟩,
+    rw [neg_mk _ ⟨-v, hv.neg, by rw [hC, LinearMap.BilinForm.timeCone_neg]⟩,
       neg_mk _ ⟨v, hv, by rw [neg_neg, hC]⟩, mk_eq_mk_iff, neg_neg]
+
+/-- A timelike vector at the base point of a point of the cover lies outside its cone exactly when
+the opposite vector lies in it. -/
+theorem notMem_cone_iff {p : TimeOrientationCover g} {v : TangentSpace I p.proj}
+    (hv : (g p.proj).toBilinForm.IsTimelike v) : v ∉ p.cone ↔ -v ∈ p.cone := by
+  obtain ⟨w, hw, hC⟩ := p.exists_cone_eq
+  have h := (g.isLorentzian p.proj).apply_ne_zero hw hv.isCausal
+  simp only [hC, LinearMap.BilinForm.mem_timeCone, hv, hv.neg, true_and, map_neg, neg_lt_zero,
+    not_lt]
+  exact h.symm.le_iff_lt
 
 /-- No point of the cover is its own opposite: a time cone is disjoint from the opposite cone. -/
 theorem neg_ne_self (p : TimeOrientationCover g) : -p ≠ p := by
   obtain ⟨x, C, v, hv, rfl⟩ := p
-  have hv' : (g x).toBilinForm.IsTimelike (-v) := by
-    simpa [LinearMap.BilinForm.isTimelike_iff] using hv
-  rw [neg_mk _ ⟨-v, hv', (LinearMap.BilinForm.timeCone_neg _ _).symm⟩, ne_eq, mk_eq_mk_iff,
+  rw [neg_mk _ ⟨-v, hv.neg, (LinearMap.BilinForm.timeCone_neg _ _).symm⟩, ne_eq, mk_eq_mk_iff,
     ← LinearMap.BilinForm.timeCone_neg]
   exact (LinearMap.BilinForm.timeCone_ne_timeCone_neg
     ⟨v, LinearMap.BilinForm.mem_timeCone_self.mpr hv⟩).symm
@@ -241,9 +247,7 @@ theorem eq_or_eq_neg_of_proj_eq {p q : TimeOrientationCover g} (h : p.proj = q.p
   obtain ⟨x, C, v, hv, rfl⟩ := p
   obtain ⟨y, C', w, hw, rfl⟩ := q
   obtain rfl : x = y := h
-  have hw' : (g x).toBilinForm.IsTimelike (-w) := by
-    simpa [LinearMap.BilinForm.isTimelike_iff] using hw
-  rw [neg_mk _ ⟨-w, hw', (LinearMap.BilinForm.timeCone_neg _ _).symm⟩, mk_eq_mk_iff, mk_eq_mk_iff,
+  rw [neg_mk _ ⟨-w, hw.neg, (LinearMap.BilinForm.timeCone_neg _ _).symm⟩, mk_eq_mk_iff, mk_eq_mk_iff,
     ← LinearMap.BilinForm.timeCone_neg]
   exact (g.isLorentzian x).timeCone_eq_or_eq_neg hv.isCausal hw.isCausal
 
@@ -307,24 +311,32 @@ theorem continuous_of_isOpen_preimage_sheet {X : Type*} [TopologicalSpace X]
   rintro _ ⟨U, S, hU, hS, rfl⟩
   exact h U S hU hS
 
-/-- Through every point of the cover over an open set there is a sheet of a continuous vector field
-on an open subset of it. -/
+/-- Through every point of the cover over an open set there is a sheet of a continuous timelike
+vector field on an open subset of it. -/
 theorem exists_mem_sheet (p : TimeOrientationCover g) {W : Set M} (hW : IsOpen W)
     (hp : p.proj ∈ W) : ∃ (U : Set M) (S : (x : M) → TangentSpace I x), IsOpen U ∧ U ⊆ W ∧
       ContinuousOn (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (S x)) U ∧
-        p ∈ sheet g U S := by
+        (∀ x ∈ U, (g x).toBilinForm.IsTimelike (S x)) ∧ p ∈ sheet g U S := by
   obtain ⟨v, hv⟩ := p.nonempty_cone
-  refine ⟨W ∩ (trivializationAt E (TangentSpace I) p.proj).baseSet, FiberBundle.extend E v,
-    hW.inter (trivializationAt E (TangentSpace I) p.proj).open_baseSet, inter_subset_left,
-    (FiberBundle.continuousOn_extend E v).mono inter_subset_right,
-    ⟨hp, FiberBundle.mem_baseSet_trivializationAt' p.proj⟩, ?_⟩
-  rwa [FiberBundle.extend_apply_self]
+  let V : Set M := W ∩ (trivializationAt E (TangentSpace I) p.proj).baseSet
+  have hV : IsOpen V := hW.inter (trivializationAt E (TangentSpace I) p.proj).open_baseSet
+  have hS : ContinuousOn
+      (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (FiberBundle.extend E v x)) V :=
+    (FiberBundle.continuousOn_extend E v).mono inter_subset_right
+  have hpv : FiberBundle.extend E v p.proj = v := FiberBundle.extend_apply_self v
+  refine ⟨V ∩ {x | (g x).toBilinForm.IsTimelike (FiberBundle.extend E v x)}, FiberBundle.extend E v,
+    g.isOpen_inter_setOf_isTimelike hV hS, inter_subset_left.trans inter_subset_left,
+    hS.mono inter_subset_left, fun x hx ↦ hx.2,
+    ⟨⟨hp, FiberBundle.mem_baseSet_trivializationAt' p.proj⟩, ?_⟩, ?_⟩
+  · rw [mem_ofPred_eq, hpv]
+    exact isTimelike_of_mem_cone hv
+  · rwa [hpv]
 
 /-- The projection of the time-orientation double cover is continuous. -/
 @[fun_prop]
 theorem continuous_proj : Continuous (proj : TimeOrientationCover g → M) := by
   refine continuous_def.2 fun W hW ↦ isOpen_iff_forall_mem_open.2 fun p hp ↦ ?_
-  obtain ⟨U, S, hU, hUW, hS, hpS⟩ := p.exists_mem_sheet hW hp
+  obtain ⟨U, S, hU, hUW, hS, -, hpS⟩ := p.exists_mem_sheet hW hp
   exact ⟨sheet g U S, fun q hq ↦ hUW hq.1, isOpen_sheet hU hS, hpS⟩
 
 /-- **A continuous family of timelike tangent vectors gives a continuous map to the cover**, sending
@@ -383,91 +395,99 @@ theorem deck_symm : (deck : TimeOrientationCover g ≃ₜ TimeOrientationCover g
 
 /-! ### The covering projection -/
 
+section Trivialization
+
+variable {U : Set M} {S : (x : M) → TangentSpace I x}
+
+open scoped Classical in
+/-- Over an open set `U` with a continuous timelike vector field `S`, the time-orientation double
+cover is the product of `U` with a two-point set: the second coordinate of a point records whether
+its cone contains the value of `S` or that of `-S`. -/
+def trivializationHomeomorph (hU : IsOpen U)
+    (hS : ContinuousOn (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (S x)) U)
+    (ht : ∀ x ∈ U, (g x).toBilinForm.IsTimelike (S x)) :
+    (proj ⁻¹' U : Set (TimeOrientationCover g)) ≃ₜ U × Bool where
+  toFun p := (⟨p.val.proj, p.property⟩, decide (S p.val.proj ∈ p.val.cone))
+  invFun z := bif z.2 then ⟨ofTimelike g z.1 (S z.1) (ht _ z.1.property), z.1.property⟩ else
+    ⟨ofTimelike g z.1 (-S z.1) (ht _ z.1.property).neg, z.1.property⟩
+  left_inv p := by
+    by_cases h : S p.val.proj ∈ p.val.cone
+    · simpa only [h, decide_true, Bool.cond_true] using
+        Subtype.ext (ofTimelike_eq_of_mem_cone h)
+    · simpa only [h, decide_false, Bool.cond_false] using
+        Subtype.ext (ofTimelike_eq_of_mem_cone ((notMem_cone_iff (ht _ p.property)).mp h))
+  right_inv := by
+    rintro ⟨⟨x, hx⟩, b⟩
+    cases b
+    · refine Prod.ext rfl (decide_eq_false
+        ((notMem_cone_iff (p := ofTimelike g x (-S x) (ht x hx).neg) (ht x hx)).mpr ?_))
+      exact (mem_cone_ofTimelike_iff (ht x hx).neg).mpr
+        (LinearMap.BilinForm.mem_timeCone_self.mpr (ht x hx).neg)
+    · exact Prod.ext rfl (decide_eq_true ((mem_cone_ofTimelike_iff (ht x hx)).mpr
+        (LinearMap.BilinForm.mem_timeCone_self.mpr (ht x hx))))
+  continuous_toFun := by
+    refine (continuous_proj.comp continuous_subtypeVal).subtype_mk _ |>.prodMk ?_
+    refine continuous_bool_rng true |>.mpr ⟨?_, ?_⟩
+    · rw [← isOpen_compl_iff]
+      convert (isOpen_sheet hU (hS.neg_section ℝ)).preimage continuous_subtypeVal using 1
+      ext p
+      simp only [mem_compl_iff, mem_preimage, mem_singleton_iff, decide_eq_true_eq, mem_sheet_iff]
+      exact (notMem_cone_iff (ht _ p.property)).trans (iff_and_self.mpr fun _ ↦ p.property)
+    · convert (isOpen_sheet hU hS).preimage continuous_subtypeVal using 1
+      ext p
+      simp only [mem_preimage, mem_singleton_iff, decide_eq_true_eq, mem_sheet_iff]
+      exact iff_and_self.mpr fun _ ↦ p.property
+  continuous_invFun := by
+    refine continuous_prod_of_discrete_right.mpr fun b ↦ ?_
+    cases b
+    · exact (continuous_ofTimelike (continuousOn_iff_continuous_domRestrict.mp (hS.neg_section ℝ))
+        fun x ↦ (ht _ x.property).neg).subtype_mk _
+    · exact (continuous_ofTimelike (continuousOn_iff_continuous_domRestrict.mp hS)
+        fun x ↦ ht _ x.property).subtype_mk _
+
+variable (hU : IsOpen U)
+  (hS : ContinuousOn (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (S x)) U)
+  (ht : ∀ x ∈ U, (g x).toBilinForm.IsTimelike (S x))
+
+/-- The first coordinate of the trivialization is the projection. -/
+@[simp]
+theorem trivializationHomeomorph_apply_fst (p : (proj ⁻¹' U : Set (TimeOrientationCover g))) :
+    ((trivializationHomeomorph hU hS ht p).1 : M) = p.val.proj :=
+  (rfl)
+
+/-- The second coordinate of the trivialization is `true` exactly on the sheet of `S`. -/
+@[simp]
+theorem trivializationHomeomorph_apply_snd_eq_true_iff
+    {p : (proj ⁻¹' U : Set (TimeOrientationCover g))} :
+    (trivializationHomeomorph hU hS ht p).2 = true ↔ S p.val.proj ∈ p.val.cone :=
+  decide_eq_true_iff
+
+/-- The sheet of `S` in the trivialization. -/
+@[simp]
+theorem trivializationHomeomorph_symm_apply_true (x : U) :
+    ((trivializationHomeomorph hU hS ht).symm (x, true) : TimeOrientationCover g) =
+      ofTimelike g x (S x) (ht x x.property) :=
+  (rfl)
+
+/-- The sheet of `-S` in the trivialization. -/
+@[simp]
+theorem trivializationHomeomorph_symm_apply_false (x : U) :
+    ((trivializationHomeomorph hU hS ht).symm (x, false) : TimeOrientationCover g) =
+      ofTimelike g x (-S x) (ht x x.property).neg :=
+  (rfl)
+
+end Trivialization
+
 /-- **The projection of the time-orientation double cover is a covering map.** Around every point
 there is a continuous timelike vector field `S`, and over its domain the cover is the disjoint union
 of the sheets of `S` and `-S`. -/
 theorem isCoveringMap_proj : IsCoveringMap (proj : TimeOrientationCover g → M) := by
-  classical
   intro x₀
   obtain ⟨p₀, rfl⟩ := surjective_proj (g := g) x₀
-  obtain ⟨W, S, hW, -, hS, hp₀⟩ := p₀.exists_mem_sheet isOpen_univ (mem_univ _)
-  -- Shrink the domain of `S` to the open set where `S` is timelike.
-  let U : Set M := proj '' sheet g W S
-  have hUW : U ⊆ W := by
-    rintro _ ⟨p, hp, rfl⟩
-    exact hp.1
-  have ht (x : M) (hx : x ∈ U) : (g x).toBilinForm.IsTimelike (S x) := by
-    obtain ⟨p, hp, rfl⟩ := hx
-    exact isTimelike_of_mem_cone hp.2
-  have htn (x : M) (hx : x ∈ U) : (g x).toBilinForm.IsTimelike (-S x) := by
-    simpa [LinearMap.BilinForm.isTimelike_iff] using ht x hx
-  have hU : IsOpen U := by
-    have hUeq : U = W ∩ {x | g x (S x) (S x) < 0} := by
-      ext x
-      refine ⟨fun hx ↦ ⟨hUW hx, by
-        simpa [LinearMap.BilinForm.isTimelike_iff] using ht x hx⟩, fun ⟨hxW, hx⟩ ↦ ?_⟩
-      have hx' : (g x).toBilinForm.IsTimelike (S x) := by
-        simpa [LinearMap.BilinForm.isTimelike_iff] using hx
-      exact ⟨ofTimelike g x (S x) hx', (ofTimelike_mem_sheet_iff hx').mpr
-        ⟨hxW, LinearMap.BilinForm.mem_timeCone_self.mpr hx'⟩, rfl⟩
-    rw [hUeq]
-    refine ContinuousOn.isOpen_inter_preimage (f := fun x ↦ g x (S x) (S x)) (t := Iio 0)
-      (fun x hx ↦ ?_) hW isOpen_Iio
-    have hSx := hS.continuousAt (hW.mem_nhds hx)
-    simpa only [val_apply] using (g.val.continuousAt_apply hSx hSx).continuousWithinAt
-  have hSU : Continuous fun x : U ↦ TotalSpace.mk' E (E := TangentSpace I) (x : M) (S x) :=
-    continuousOn_iff_continuous_domRestrict.mp (hS.mono hUW)
-  have hSn : Continuous fun x : U ↦ TotalSpace.mk' E (E := TangentSpace I) (x : M) (-S x) :=
-    continuousOn_iff_continuous_domRestrict.mp ((hS.mono hUW).neg_section ℝ)
-  -- A cone over `U` contains exactly one of `S` and `-S`.
-  have hmem (p : TimeOrientationCover g) (hp : p.proj ∈ U) :
-      S p.proj ∉ p.cone ↔ -S p.proj ∈ p.cone := by
-    obtain ⟨x, C, v, hv, rfl⟩ := p
-    have h₁ := (g.isLorentzian x).apply_ne_zero hv (ht x hp).isCausal
-    simp only [LinearMap.BilinForm.mem_timeCone, ht x hp, htn x hp, true_and, map_neg,
-      neg_lt_zero, not_lt]
-    exact h₁.symm.le_iff_lt
-  let e : proj (g := g) ⁻¹' U ≃ₜ U × Bool :=
-    { toFun p := (⟨p.val.proj, p.property⟩, decide (S p.val.proj ∈ p.val.cone))
-      invFun z := bif z.2 then ⟨ofTimelike g z.1 (S z.1) (ht _ z.1.property), z.1.property⟩ else
-        ⟨ofTimelike g z.1 (-S z.1) (htn _ z.1.property), z.1.property⟩
-      left_inv p := by
-        by_cases h : S p.val.proj ∈ p.val.cone
-        · simpa only [h, decide_true, Bool.cond_true] using
-            Subtype.ext (ofTimelike_eq_of_mem_cone h)
-        · simpa only [h, decide_false, Bool.cond_false] using
-            Subtype.ext (ofTimelike_eq_of_mem_cone ((hmem p.val p.property).mp h))
-      right_inv := by
-        rintro ⟨⟨x, hx⟩, b⟩
-        cases b
-        · refine Prod.ext rfl (decide_eq_false
-            ((hmem (ofTimelike g x (-S x) (htn x hx)) hx).mpr ?_))
-          exact (mem_cone_ofTimelike_iff (htn x hx)).mpr
-            (LinearMap.BilinForm.mem_timeCone_self.mpr (htn x hx))
-        · exact Prod.ext rfl (decide_eq_true ((mem_cone_ofTimelike_iff (ht x hx)).mpr
-            (LinearMap.BilinForm.mem_timeCone_self.mpr (ht x hx))))
-      continuous_toFun := by
-        refine (continuous_proj.comp continuous_subtypeVal).subtype_mk _ |>.prodMk ?_
-        refine continuous_bool_rng true |>.mpr ⟨?_, ?_⟩
-        · rw [← isOpen_compl_iff]
-          convert (isOpen_sheet hU ((hS.mono hUW).neg_section ℝ)).preimage
-            continuous_subtypeVal using 1
-          ext p
-          simp only [mem_compl_iff, mem_preimage, mem_singleton_iff, decide_eq_true_eq,
-            mem_sheet_iff]
-          exact (hmem p.val p.property).trans (iff_and_self.mpr fun _ ↦ p.property)
-        · convert (isOpen_sheet hU (hS.mono hUW)).preimage continuous_subtypeVal using 1
-          ext p
-          simp only [mem_preimage, mem_singleton_iff, decide_eq_true_eq, mem_sheet_iff]
-          exact iff_and_self.mpr fun _ ↦ p.property
-      continuous_invFun := by
-        refine continuous_prod_of_discrete_right.mpr fun b ↦ ?_
-        cases b
-        · exact (continuous_ofTimelike hSn fun x ↦ htn _ x.property).subtype_mk _
-        · exact (continuous_ofTimelike hSU fun x ↦ ht _ x.property).subtype_mk _ }
+  obtain ⟨U, S, hU, -, hS, ht, hp₀⟩ := p₀.exists_mem_sheet isOpen_univ (mem_univ _)
   exact IsEvenlyCovered.to_isEvenlyCovered_preimage
-    ⟨inferInstanceAs (DiscreteTopology Bool), U, ⟨p₀, hp₀, rfl⟩, hU, hU.preimage continuous_proj, e,
-      fun _ ↦ rfl⟩
+    ⟨inferInstanceAs (DiscreteTopology Bool), U, hp₀.1, hU, hU.preimage continuous_proj,
+      trivializationHomeomorph hU hS ht, trivializationHomeomorph_apply_fst hU hS ht⟩
 
 /-- The projection of the time-orientation double cover is proper. -/
 theorem isProperMap_proj : IsProperMap (proj : TimeOrientationCover g → M) :=
@@ -569,7 +589,7 @@ theorem exists_coverSection_eq [T2Space M] [ParacompactSpace M] {s : M → TimeO
       g.apply_comm x w v]
   -- A sheet through `s x₀` contains the values of `s` near `x₀`, so its field is a local field.
   obtain ⟨τ, hτ, -⟩ := existsUnique_isFutureTimelike_iff_mem C hC fun x₀ ↦ by
-    obtain ⟨U, S, hU, -, hS, hx₀⟩ := (s x₀).exists_mem_sheet isOpen_univ (mem_univ _)
+    obtain ⟨U, S, hU, -, hS, -, hx₀⟩ := (s x₀).exists_mem_sheet isOpen_univ (mem_univ _)
     have hsheet (y : M) (hy : s y ∈ TimeOrientationCover.sheet g U S) : y ∈ U ∧ S y ∈ C y := by
       have h : ∀ p : TimeOrientationCover g, p ∈ TimeOrientationCover.sheet g U S →
           p.proj ∈ U ∧ ∃ hv, TimeOrientationCover.ofTimelike g p.proj (S p.proj) hv = p :=
@@ -616,8 +636,8 @@ theorem nonempty_timeOrientation_iff_exists_section :
   exact ⟨τ⟩
 
 /-- **A Lorentzian metric on a connected paracompact Hausdorff manifold is time-orientable if and
-only if its time-orientation double cover is not connected.** -/
-theorem nonempty_timeOrientation_iff_not_connectedSpace [ConnectedSpace M] :
+only if its time-orientation double cover is not connected.** The manifold may be empty. -/
+theorem nonempty_timeOrientation_iff_not_connectedSpace [PreconnectedSpace M] :
     Nonempty g.TimeOrientation ↔ ¬ ConnectedSpace (TimeOrientationCover g) := by
   rw [nonempty_timeOrientation_iff_exists_section,
     ← TimeOrientationCover.isCoveringMap_proj.exists_rightInverse_iff_not_connectedSpace

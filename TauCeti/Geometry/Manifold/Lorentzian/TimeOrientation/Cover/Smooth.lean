@@ -214,7 +214,7 @@ theorem existsUnique_isFutureTimelike_iff_mfderiv_proj_mem :
   · -- Near `p₀` pull back a field on the base whose sheet contains `p₀`.
     have : FiniteDimensional ℝ E := (g.isLorentzian p₀.proj).finiteDimensional
     have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-    obtain ⟨U, S, hU, -, hS, hp₀⟩ := p₀.exists_mem_sheet isOpen_univ (mem_univ _)
+    obtain ⟨U, S, hU, -, hS, -, hp₀⟩ := p₀.exists_mem_sheet isOpen_univ (mem_univ _)
     refine ⟨sheet g U S, (isOpen_sheet hU hS).mem_nhds hp₀, mpullback I I proj S, ?_,
       fun p hp ↦ ?_⟩
     · exact (contMDiffOn_zero_iff.mp <| ContMDiffOn.mpullback_vectorField_preimage (m := 0) (n := 1)
