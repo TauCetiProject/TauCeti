@@ -14,8 +14,8 @@ public import TauCeti.RepresentationTheory.Continuous.FGContinuous
 Let `K` be a nonarchimedean local field with Weil group `W_K` and inertia group `I_K`. The
 representations of `W_K` that are continuous in the sense of Fargues and Scholze are those that are
 FG-continuous over `ℤ_ℓ` (`Representation.IsFGContinuous`). Since `I_K` is an open subgroup of
-`W_K`, a Frobenius element can act in any way: the condition only concerns the restriction to
-`I_K`. Since `I_K` is compact, it is a condition on one function, the action map
+`W_K`, FG-continuity imposes no condition on the action of a Frobenius element: it only concerns the
+restriction to `I_K`. Since `I_K` is compact, it is a condition on one function, the action map
 `I_K → End_Λ(M)`.
 
 ## Main results

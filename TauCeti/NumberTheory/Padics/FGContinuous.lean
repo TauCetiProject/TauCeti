@@ -34,8 +34,8 @@ vector space over `ℚ_p`, they are all the functions that are continuous for th
 The same dichotomy holds for the `Λ`-linear representations of a locally compact group `W` on `M`,
 if `Λ` is a ring that acts `ℤ_p`-linearly on `M` and `M` is finitely generated over `Λ`. Those that
 are FG-continuous over `ℤ_p` (`Representation.IsFGContinuous ℤ_[p]`) are the smooth ones in the
-first case (`Representation.isFGContinuous_padicInt_iff_isSmooth`), and those with `p`-adically continuous
-orbit maps in the second (`Representation.isFGContinuous_padicInt_iff_forall_continuous`).
+first case (`Representation.isFGContinuous_padicInt_iff_isSmooth`), and those with `p`-adically
+continuous orbit maps in the second (`Representation.isFGContinuous_padicInt_iff_forall_continuous`).
 -/
 
 public section
