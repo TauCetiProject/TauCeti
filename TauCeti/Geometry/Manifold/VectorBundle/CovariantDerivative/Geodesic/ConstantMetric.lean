@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Gauss
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.ModelSpace
+import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.IntegralCurve
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.ModelSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 
@@ -14,8 +16,8 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Non
 # Geodesics of a constant nondegenerate metric
 
 Let `B` be a symmetric nondegenerate bilinear form, of any signature, on a finite-dimensional real
-vector space `E`, regarded as a constant metric on `E`. The Christoffel symbols of its Levi-Civita
-connection vanish, so its geodesics are the affine lines, its exponential map is
+vector space `E`, regarded as a constant metric on `E`. Its Levi-Civita connection is the Fréchet
+derivative, so its geodesics are the affine lines, its exponential map is
 `exp_p v = p + v`, defined everywhere, and all of `T_p E` is a normal domain at `p`. In particular
 the normal quadratic function of `B` at `p` is `x ↦ B (x - p) (x - p)`, and the position vector
 field is `x ↦ x - p`.
@@ -25,6 +27,7 @@ field is `x ↦ x - p`.
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`, for a Levi-Civita connection of
 the constant metric `B`:
 
+* `IsLeviCivitaConnection.isGeodesicOn_const_add_smul`: affine lines are geodesics.
 * `IsLeviCivitaConnection.exp_const`: `exp_p v = p + v`.
 * `IsLeviCivitaConnection.isNormalDomain_univ_const`: the whole tangent space is a normal domain.
 * `IsLeviCivitaConnection.normalQuadratic_const`: the normal quadratic function.
@@ -50,17 +53,19 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {B : E →L[ℝ] E →L[ℝ] ℝ} {hsymm : B.toBilinForm.IsSymm} {hnd : B.toBilinForm.Nondegenerate}
   {cov : CovariantDerivative 𝓘(ℝ, E) E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x)}
 
-/-- **Affine lines are geodesics** of a constant metric. -/
-theorem IsLeviCivitaConnection.isGeodesicOn_const_add_smul
-    (h : (const B hsymm hnd : ContMDiffNondegenerateMetric (M := E) ∞).IsLeviCivitaConnection cov)
+/-- **Affine lines are geodesics** of a constant metric, of any regularity class. -/
+theorem IsLeviCivitaConnection.isGeodesicOn_const_add_smul {k : ℕ∞ω}
+    (h : (const B hsymm hnd : ContMDiffNondegenerateMetric (M := E) k).IsLeviCivitaConnection cov)
     (p v : E) : cov.IsGeodesicOn (fun t : ℝ ↦ p + t • v) univ := by
-  refine (isGeodesicOn_iff_chart uniqueDiffOn_univ).2 ⟨?_, fun r _ ↦ ?_⟩
-  · exact contMDiffOn_iff_contDiffOn.2 (by fun_prop)
-  · have hd : deriv (fun t : ℝ ↦ p + t • v) = fun _ ↦ v := funext fun t ↦ by
-      simpa using (((hasDerivAt_id t).smul_const v).const_add p).deriv
-    rw [h.christoffelMap_const, add_zero]
-    simp only [extChartAt_model_space_eq_id, PartialEquiv.refl_coe, Function.id_comp,
-      derivWithin_univ, hd, deriv_const]
+  let X : Π x : E, TangentSpace 𝓘(ℝ, E) x := fun _ ↦ v
+  have hX : IsMIntegralCurveOn (fun t : ℝ ↦ p + t • v) X univ :=
+    isMIntegralCurveOn_iff_isIntegralCurveOn.2 fun t _ ↦
+      (((hasDerivAt_id' t).smul_const v).const_add p).congr_deriv (one_smul ℝ v) |>.hasDerivWithinAt
+  refine isGeodesicOn_of_isMIntegralCurveOn hX uniqueDiffOn_univ
+    (fun _ _ ↦ contMDiffAt_vectorSpace_iff_contDiffAt.2 contDiffAt_const) fun t _ ↦ ?_
+  rw [h.isMetricCompatible.eq_fderiv_of_forall_apply_eq h.isTorsionFree
+    (fun x ↦ const_apply B hsymm hnd x) (differentiableAt_const v)]
+  exact congrArg (· v) (fderiv_const_apply (𝕜 := ℝ) (x := p + t • v) v)
 
 /-- The exponential map of a constant metric is defined on every tangent vector. -/
 theorem IsLeviCivitaConnection.expDomain_const
