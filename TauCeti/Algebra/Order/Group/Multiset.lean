@@ -19,8 +19,14 @@ negative as positive elements, so `card t` is the multiplicity of `0` plus twice
 positive elements. For the weights of the adjoint representation of a reductive group on its Lie
 algebra this is `dim = h^0 + 2 A`.
 
+An integer multiset is determined by its positive parts, negative parts and number of zeros.
+Its sum is the sum of the positive parts minus the sum of the negative parts.
+
 ## Main results
 
+* `Multiset.sum_map_toNat_sub_sum_map_toNat_neg`: the difference of the two part sums.
+* `Multiset.eq_map_toNat_add_map_neg_toNat_add_replicate`: reconstruction from the two parts
+  and the multiplicity of zero.
 * `Multiset.card_eq_count_zero_add_two_mul_countP_pos`: if `t.map Neg.neg = t` then
   `card t = count 0 t + 2 * countP (0 < ·) t`.
 -/

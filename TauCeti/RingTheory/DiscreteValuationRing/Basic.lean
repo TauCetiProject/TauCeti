@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.LocalRing.Quotient
 import Mathlib.RingTheory.Ideal.GoingUp
 import Mathlib.RingTheory.Ideal.IsPrincipalPowQuotient
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.Algebra.Algebra.IsUnit
 
 /-!
 # Powers of the maximal ideal of a discrete valuation ring
@@ -78,7 +79,9 @@ which a natural number generates a positive power of the maximal ideal has chara
   semiring that sends a uniformizer `x` to a nonzero nonunit reflects divisibility.
 * `TauCeti.IsDiscreteValuationRing.isLocalHom_of_not_isUnit_map`: a ring map to a semiring that
   sends a uniformizer to a nonunit is local.
-* `TauCeti.IsDiscreteValuationRing.inv_mul_algebraMap_mem_range_iff`: for a uniformizer `ϖ`
+* `TauCeti.IsDiscreteValuationRing.inv_zpow_mul_algebraMap_mem_range_iff`: for an integer `a`,
+  `(π ^ a)⁻¹ r` lies in the image of the ring exactly when `r ∈ 𝔪 ^ a.toNat`.
+* `TauCeti.IsDiscreteValuationRing.inv_mul_algebraMap_mem_range_iff`: the case `a = 1`. For `ϖ`
   with nonzero image `π` in a field, `π⁻¹ r` lies in the image of the ring exactly when `r` lies
   in the maximal ideal.
 * `TauCeti.IsDiscreteValuationRing.faithfulSMul_of_isIntegral`: an integral extension of a ring
@@ -362,20 +365,9 @@ theorem inv_zpow_mul_algebraMap_mem_range_iff {K : Type*} [Field K] [Algebra S K
     (hϖ : Irreducible ϖ) {π : Kˣ} (hπ : algebraMap S K ϖ = π) (a : ℤ) (r : S) :
     ((π : K) ^ a)⁻¹ * algebraMap S K r ∈ (algebraMap S K).range ↔
       r ∈ maximalIdeal S ^ a.toNat := by
-  rw [← hϖ.span_pow_eq_maximalIdeal_pow, Ideal.mem_span_singleton, RingHom.mem_range]
-  rcases le_total 0 a with ha | ha
-  · lift a to ℕ using ha
-    simp only [Int.toNat_natCast, zpow_natCast]
-    have hinj := injective_algebraMap_of_irreducible hϖ hπ
-    constructor
-    · rintro ⟨x, hx⟩
-      refine ⟨x, hinj ?_⟩
-      rw [map_mul, map_pow, hπ, hx, mul_inv_cancel_left₀ (pow_ne_zero _ π.ne_zero)]
-    · rintro ⟨x, rfl⟩
-      exact ⟨x, by rw [map_mul, map_pow, hπ, inv_mul_cancel_left₀ (pow_ne_zero _ π.ne_zero)]⟩
-  · rw [Int.toNat_eq_zero.mpr ha, pow_zero]
-    refine iff_of_true ⟨ϖ ^ (-a).toNat * r, ?_⟩ (one_dvd _)
-    rw [map_mul, map_pow, hπ, ← zpow_natCast, Int.toNat_of_nonneg (neg_nonneg.mpr ha), zpow_neg]
+  rw [← hϖ.span_pow_eq_maximalIdeal_pow, Ideal.mem_span_singleton]
+  exact Algebra.inv_zpow_mul_algebraMap_mem_range_iff
+    (injective_algebraMap_of_irreducible hϖ hπ) hπ a r
 
 /-- Let `ϖ` be a uniformizer of a discrete valuation ring `S` with image the unit `π` of a field
 `K`. Then `π⁻¹ r` lies in the image of `S` exactly when `r` lies in the maximal ideal. -/

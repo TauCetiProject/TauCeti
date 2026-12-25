@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Defs
+public import Mathlib.Algebra.Algebra.Basic
+public import Mathlib.Algebra.Field.Basic
+import Mathlib.Algebra.Order.Ring.Int
 public import Mathlib.Algebra.Group.Submonoid.Membership
 
 /-!
@@ -19,6 +21,9 @@ and powers of a scalar acting invertibly on `M` act invertibly. For instance, th
 
 ## Main statements
 
+* `Algebra.inv_zpow_mul_algebraMap_mem_range_iff`: in a field containing the scalar ring,
+  division by a signed power of a nonzero scalar stays in the ring exactly when the
+  positive part of that power divides the numerator.
 * `IsUnit.algebraMap_of_dvd`: a divisor of a scalar mapping to a unit maps to a unit.
 * `IsUnit.algebraMap_powers`: the powers of a scalar mapping to a unit map to units.
 * `IsUnit.val_unit_zpow_eq_mul_algebraMap_pow_of_le`: for a scalar `a` mapping to a unit and
@@ -54,3 +59,23 @@ theorem val_unit_zpow_eq_mul_algebraMap_pow_of_le {a : R} (h : IsUnit (algebraMa
   simp
 
 end IsUnit
+
+/-- After embedding a ring in a field, division by a signed power of a nonzero scalar
+stays in the ring precisely when the corresponding natural power divides the numerator. -/
+theorem Algebra.inv_zpow_mul_algebraMap_mem_range_iff {S K : Type*} [CommRing S] [Field K]
+    [Algebra S K] (hinj : Function.Injective (algebraMap S K)) {ϖ : S} {π : Kˣ}
+    (hπ : algebraMap S K ϖ = π) (a : ℤ) (r : S) :
+    ((π : K) ^ a)⁻¹ * algebraMap S K r ∈ (algebraMap S K).range ↔ ϖ ^ a.toNat ∣ r := by
+  rw [RingHom.mem_range]
+  rcases le_total 0 a with ha | ha
+  · lift a to ℕ using ha
+    simp only [Int.toNat_natCast, zpow_natCast]
+    constructor
+    · rintro ⟨x, hx⟩
+      refine ⟨x, hinj ?_⟩
+      rw [map_mul, map_pow, hπ, hx, mul_inv_cancel_left₀ (pow_ne_zero _ π.ne_zero)]
+    · rintro ⟨x, rfl⟩
+      exact ⟨x, by rw [map_mul, map_pow, hπ, inv_mul_cancel_left₀ (pow_ne_zero _ π.ne_zero)]⟩
+  · rw [Int.toNat_eq_zero.mpr ha, pow_zero]
+    refine iff_of_true ⟨ϖ ^ (-a).toNat * r, ?_⟩ (one_dvd _)
+    rw [map_mul, map_pow, hπ, ← zpow_natCast, Int.toNat_of_nonneg (neg_nonneg.mpr ha), zpow_neg]
