@@ -56,7 +56,7 @@ aspherical `Y` the direct map `i_*` is a quasi-isomorphism
 (`TauCeti.BrownModel.quasiIso_directMap_constContractibleLoop`), so its kernel is zero.
 
 **The direct map of the constant loops.** The space `𝓛₀Y` is not a manifold, so `i_*` is computed by
-Brown models: it is `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexRowFiniteDirectMap` along a
+Brown models: it is `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexRowFiniteDirectHom` along a
 continuation cocycle `ψ`, from the Barraud–Cornea cocycle of `M'` to the cocycle of a Brown model
 `B'` of `𝓛₀Y`, that lifts `i` up to a homotopy `k`. The Barraud–Cornea cocycle must itself be the
 cocycle of a Brown model `B` of `Y`, as `TauCeti.IsAdaptedPseudoGradient.morseBrownModel` provides
@@ -67,10 +67,10 @@ under its hypotheses. Then `B'`, `ψ` and `k` always exist, by `TauCeti.nonempty
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
 
-* `exists_not_ker_homologyMap_dgMorseComplexRowFiniteDirectMap_le_ker_homologyMap_umkehrHom`:
+* `exists_not_ker_homologyMap_dgMorseComplexRowFiniteDirectHom_le_ker_homologyMap_umkehrHom`:
   over `ℤ`, for oriented closed manifolds, if the homotopy groups of `Y` detect the degree of `φ`,
   then `ker i_* ⊄ ker φ_!` in some degree.
-* `exists_not_ker_homologyMap_dgMorseComplexRowFiniteDirectMap_le_ker_homologyMap_umkehrHom_zmod_two`:
+* `exists_not_ker_homologyMap_dgMorseComplexRowFiniteDirectHom_le_ker_homologyMap_umkehrHom_zmod_two`:
   over `ℤ/2`, with no orientation, the same for a map of nonzero mod 2 degree if `π₂(Y)` is
   nontrivial or squaring is not onto some `π_{ℓ+3}(Y)`.
 
@@ -103,7 +103,7 @@ variable {E E' : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-- If the direct map of a row-finite continuation cocycle `ψ` kills a class `z` with `r • z ≠ 0`,
 then so does the direct map of `ψ` out of the DG Morse complex. -/
-private theorem exists_homologyMap_dgMorseComplexRowFiniteDirectMap_eq_zero_and_smul_ne_zero
+private theorem exists_homologyMap_dgMorseComplexRowFiniteDirectHom_eq_zero_and_smul_ne_zero
     {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {f : M → ℝ} (hX : IsAdaptedPseudoGradient f X)
     (hf : IsMorse 𝓘(ℝ, E) f) {ι : Type} {c : ι → ℝ}
     (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
@@ -121,14 +121,14 @@ private theorem exists_homologyMap_dgMorseComplexRowFiniteDirectMap_eq_zero_and_
       ((hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.map (loopChainMap R g hg)) m)
     (𝓕 : DGLocalSystem Y y₀ R) (r : R) (i : ℤ)
     (h : ∃ z, (homologyMap (ψ.directMap 𝓕) i).hom z = 0 ∧ r • z ≠ 0) :
-    ∃ z, (homologyMap (hX.dgMorseComplexRowFiniteDirectMap hf hc hdense hθ g hg ψ 𝓕) i).hom z = 0 ∧
+    ∃ z, (homologyMap (hX.dgMorseComplexRowFiniteDirectHom hf hc hdense hθ g hg ψ 𝓕) i).hom z = 0 ∧
       r • z ≠ 0 := by
   obtain ⟨z, hz, hrz⟩ := h
   let e := (homologyMapIso ((hX.barraudCorneaCocycle hf hdense hθ hc
     S).twistedCochainComplexIsoToRowFinite
       ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule) i).toLinearEquiv
   refine ⟨e.symm z, ?_, fun h0 ↦ hrz ?_⟩
-  · rw [homologyMap_dgMorseComplexRowFiniteDirectMap]
+  · rw [homologyMap_dgMorseComplexRowFiniteDirectHom]
     exact (congrArg (homologyMap (ψ.directMap 𝓕) i).hom (e.apply_symm_apply z)).trans hz
   · exact (e.symm.map_eq_zero_iff).1 ((e.symm.map_smul r z).trans h0)
 
@@ -280,11 +280,11 @@ the homotopy `k`, to a continuation cocycle from the Barraud–Cornea cocycle of
 a Brown model `B` of `Y`, to that of a Brown model `B'` of `𝓛₀Y`. Then in some degree `-n` the
 kernel of the direct map `i_*` along `ψ` is not contained in the kernel of `φ_!`. -/
 theorem
-    exists_not_ker_homologyMap_dgMorseComplexRowFiniteDirectMap_le_ker_homologyMap_umkehrHom
+    exists_not_ker_homologyMap_dgMorseComplexRowFiniteDirectHom_le_ker_homologyMap_umkehrHom
     (hY : HomotopyGroupsDetectDegree Y y₀
       (continuousDegree (oM.reindex (finCongr hdim)) oM' φ)) :
     ∃ n : ℕ,
-      ¬ LinearMap.ker (homologyMap ((hX₁.neg hf₁).dgMorseComplexRowFiniteDirectMap hf₁.neg
+      ¬ LinearMap.ker (homologyMap ((hX₁.neg hf₁).dgMorseComplexRowFiniteDirectHom hf₁.neg
           (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
           (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
             (Set.equivOfEq criticalPoints_neg x) y :
@@ -306,7 +306,7 @@ theorem
     exact BrownModel.exists_smul_ne_zero_homologyMap_directMap_constContractibleLoop Y y₀ hY B B' ψ
       hk_mem hk
   obtain ⟨z', hz', hrz'⟩ :=
-    (hX₁.neg hf₁).exists_homologyMap_dgMorseComplexRowFiniteDirectMap_eq_zero_and_smul_ne_zero
+    (hX₁.neg hf₁).exists_homologyMap_dgMorseComplexRowFiniteDirectHom_eq_zero_and_smul_ne_zero
       hf₁.neg _ _ _ _ _ ψ _ _ _
         ⟨z, hz, fun h0 ↦ hrz ((int_smul_eq_zsmul _ _ _).symm.trans h0)⟩
   -- If `φ_!` killed `z'`, then so would `φ_* φ_! = deg(φ) · Id`.
@@ -492,15 +492,15 @@ connected, under the hypotheses of
 and that `M'` is mapped by `θ` to a path-connected space `Y` with `π₂(Y, y₀)` nontrivial, or with
 squaring not onto some `π_{ℓ+3}(Y, y₀)`. Then, for the coefficients `i^* C_*(Ω𝓛₀Y)` and the lift `ψ`
 of the constant loops `i : Y → 𝓛₀Y` of
-`exists_not_ker_homologyMap_dgMorseComplexRowFiniteDirectMap_le_ker_homologyMap_umkehrHom`,
+`exists_not_ker_homologyMap_dgMorseComplexRowFiniteDirectHom_le_ker_homologyMap_umkehrHom`,
 in some degree `-n` the kernel of the direct map `i_*` along `ψ` is not contained in the kernel of
 `φ_!`. -/
 theorem
-  exists_not_ker_homologyMap_dgMorseComplexRowFiniteDirectMap_le_ker_homologyMap_umkehrHom_zmod_two
+  exists_not_ker_homologyMap_dgMorseComplexRowFiniteDirectHom_le_ker_homologyMap_umkehrHom_zmod_two
     (hd₀ : d ≠ 0) (hY : Nontrivial (π_ 2 Y y₀) ∨
       ∃ ℓ : ℕ, ¬ Function.Surjective fun a : π_ (ℓ + 3) Y y₀ ↦ a ^ 2) :
     ∃ n : ℕ,
-      ¬ LinearMap.ker (homologyMap ((hX₁.neg hf₁).dgMorseComplexRowFiniteDirectMap hf₁.neg
+      ¬ LinearMap.ker (homologyMap ((hX₁.neg hf₁).dgMorseComplexRowFiniteDirectHom hf₁.neg
           (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
           (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
             (Set.equivOfEq criticalPoints_neg x) y :
@@ -522,7 +522,7 @@ theorem
     exact BrownModel.exists_ne_zero_homologyMap_directMap_constContractibleLoop_zmod_two Y y₀ hY B
       B' ψ hk_mem hk
   obtain ⟨z', hz', hrz'⟩ :=
-    (hX₁.neg hf₁).exists_homologyMap_dgMorseComplexRowFiniteDirectMap_eq_zero_and_smul_ne_zero
+    (hX₁.neg hf₁).exists_homologyMap_dgMorseComplexRowFiniteDirectHom_eq_zero_and_smul_ne_zero
       hf₁.neg _ _ _ _ _ ψ _ d _ ⟨z, hz, smul_ne_zero hd₀ hz₀⟩
   -- If `φ_!` killed `z'`, then so would `φ_* φ_! = d · Id`.
   refine ⟨n, fun hle ↦ hrz' ?_⟩

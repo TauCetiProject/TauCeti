@@ -61,7 +61,7 @@ direct maps of Brown models do.
 
 * `TauCeti.IsAdaptedPseudoGradient.rowFiniteMorseDirectCocycle`: the continuation cocycle of the
   direct map, as a row-finite continuation cocycle from `C_*(Ωg) ∘ m₀` to `m₁`.
-* `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexRowFiniteDirectMap`: the direct map out of a DG
+* `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexRowFiniteDirectHom`: the direct map out of a DG
   Morse complex along any row-finite continuation cocycle out of `C_*(Ωg) ∘ m₀`, for instance to the
   cocycle of a Brown model of a space that is not a manifold.
 
@@ -71,14 +71,14 @@ direct maps of Brown models do.
   the DG Morse direct map is the direct map of `rowFiniteMorseDirectCocycle`.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectMap_twistedCochainComplexIsoToRowFinite_hom`:
   the same with a coefficient morphism.
-* `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexRowFiniteDirectMap_rowFiniteMorseDirectCocycle`:
+* `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexRowFiniteDirectHom_rowFiniteMorseDirectCocycle`:
   along `rowFiniteMorseDirectCocycle`, the direct map out of the DG Morse complex is the DG Morse
   direct map.
-* `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexRowFiniteDirectMap_naturality`: the direct map
+* `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexRowFiniteDirectHom_naturality`: the direct map
   out of the DG Morse complex is natural in the coefficients.
-* `homologyMap_dgMorseComplexRowFiniteDirectMap`,
-  `homologyMap_dgMorseComplexRowFiniteDirectMap_naturality` and
-  `homologyMap_dgMorseComplexRowFiniteDirectMap_rowFiniteMorseDirectCocycle` (in the namespace
+* `homologyMap_dgMorseComplexRowFiniteDirectHom`,
+  `homologyMap_dgMorseComplexRowFiniteDirectHom_naturality` and
+  `homologyMap_dgMorseComplexRowFiniteDirectHom_rowFiniteMorseDirectCocycle` (in the namespace
   `TauCeti.IsAdaptedPseudoGradient`): the direct map out of the DG Morse complex in homology.
 * `homologyMap_dgMorseComplexDirectHom_twistedCochainComplexIsoToRowFinite_hom` and
   `homologyMap_dgMorseComplexDirectMap_twistedCochainComplexIsoToRowFinite_hom` (in the namespace
@@ -153,7 +153,7 @@ the pullback `g^* 𝓕` to the twisted complex of `m` with coefficients in `𝓕
 Morse complex with the row-finite twisted complex of `m₀` and applies the direct map of `ψ`
 (`RowFiniteContinuationCocycle.directMap`). The target `(Y, y₀)` need not be a manifold or carry a
 Morse function: `m` may be the cocycle of any Brown model of it. -/
-def dgMorseComplexRowFiniteDirectMap {P : Type u} {indP : P → ℤ}
+def dgMorseComplexRowFiniteDirectHom {P : Type u} {indP : P → ℤ}
     {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
       (cubicalChainGrading (MooreLoopSpace Y y₀) R)
       (cubicalChainDifferential (MooreLoopSpace Y y₀) R) P indP}
@@ -169,23 +169,23 @@ omit [Countable ι] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
 /-- The direct map out of a DG Morse complex along a row-finite continuation cocycle `ψ` is the
 identification with the row-finite twisted complex followed by the direct map of `ψ`. -/
 @[reassoc]
-theorem dgMorseComplexRowFiniteDirectMap_def {P : Type u} {indP : P → ℤ}
+theorem dgMorseComplexRowFiniteDirectHom_def {P : Type u} {indP : P → ℤ}
     {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
       (cubicalChainGrading (MooreLoopSpace Y y₀) R)
       (cubicalChainDifferential (MooreLoopSpace Y y₀) R) P indP}
     (ψ : RowFiniteContinuationCocycle
       ((hX₀.barraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).toRowFinite.map (loopChainMap R g hg)) m)
     (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
-    hX₀.dgMorseComplexRowFiniteDirectMap hf₀ hc₀ hdense₀ hθ₀ g hg ψ 𝓕 =
+    hX₀.dgMorseComplexRowFiniteDirectHom hf₀ hc₀ hdense₀ hθ₀ g hg ψ 𝓕 =
       ((hX₀.barraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).twistedCochainComplexIsoToRowFinite
         ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule).hom ≫ ψ.directMap 𝓕 :=
   (rfl)
 
 omit [Countable ι] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
 /-- The direct map out of a DG Morse complex along a row-finite continuation cocycle `ψ`, in
-homology: the homology form of `dgMorseComplexRowFiniteDirectMap_def`. -/
+homology: the homology form of `dgMorseComplexRowFiniteDirectHom_def`. -/
 @[reassoc]
-theorem homologyMap_dgMorseComplexRowFiniteDirectMap {P : Type u} {indP : P → ℤ}
+theorem homologyMap_dgMorseComplexRowFiniteDirectHom {P : Type u} {indP : P → ℤ}
     {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
       (cubicalChainGrading (MooreLoopSpace Y y₀) R)
       (cubicalChainDifferential (MooreLoopSpace Y y₀) R) P indP}
@@ -193,7 +193,7 @@ theorem homologyMap_dgMorseComplexRowFiniteDirectMap {P : Type u} {indP : P → 
       ((hX₀.barraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).toRowFinite.map (loopChainMap R g hg)) m)
     (𝓕 : DGLocalSystem.{uM} Y y₀ R) (n : ℤ) :
     HomologicalComplex.homologyMap
-        (hX₀.dgMorseComplexRowFiniteDirectMap hf₀ hc₀ hdense₀ hθ₀ g hg ψ 𝓕) n =
+        (hX₀.dgMorseComplexRowFiniteDirectHom hf₀ hc₀ hdense₀ hθ₀ g hg ψ 𝓕) n =
       HomologicalComplex.homologyMap ((hX₀.barraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀
           S₀).twistedCochainComplexIsoToRowFinite
             ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule).hom n ≫
@@ -201,7 +201,7 @@ theorem homologyMap_dgMorseComplexRowFiniteDirectMap {P : Type u} {indP : P → 
   -- The source is stated through `dgMorseComplex` on the left and through the twisted complex it
   -- unfolds to on the right, so the equation is pasted.
   (congrArg (HomologicalComplex.homologyMap · n)
-    (hX₀.dgMorseComplexRowFiniteDirectMap_def hf₀ hc₀ hdense₀ hθ₀ g hg ψ 𝓕)).trans
+    (hX₀.dgMorseComplexRowFiniteDirectHom_def hf₀ hc₀ hdense₀ hθ₀ g hg ψ 𝓕)).trans
       (HomologicalComplex.homologyMap_comp _ _ n)
 
 omit [Countable ι] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
@@ -210,7 +210,7 @@ omit [Countable ι] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
 cocycle `ψ` commutes with the map of DG Morse complexes induced by `g^* α` and with the coefficient
 map of `α` on the twisted complex of `m`. -/
 @[reassoc]
-theorem dgMorseComplexRowFiniteDirectMap_naturality {P : Type u} {indP : P → ℤ}
+theorem dgMorseComplexRowFiniteDirectHom_naturality {P : Type u} {indP : P → ℤ}
     {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
       (cubicalChainGrading (MooreLoopSpace Y y₀) R)
       (cubicalChainDifferential (MooreLoopSpace Y y₀) R) P indP}
@@ -219,8 +219,8 @@ theorem dgMorseComplexRowFiniteDirectMap_naturality {P : Type u} {indP : P → �
     {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ R} (α : 𝓕 ⟶ 𝓖) :
     (hX₀.dgMorseComplexFunctor hf₀ hdense₀ hθ₀ hc₀ S₀).map
         ((DGLocalSystem.pullback R g hg).map α) ≫
-        hX₀.dgMorseComplexRowFiniteDirectMap hf₀ hc₀ hdense₀ hθ₀ g hg ψ 𝓖 =
-      hX₀.dgMorseComplexRowFiniteDirectMap hf₀ hc₀ hdense₀ hθ₀ g hg ψ 𝓕 ≫
+        hX₀.dgMorseComplexRowFiniteDirectHom hf₀ hc₀ hdense₀ hθ₀ g hg ψ 𝓖 =
+      hX₀.dgMorseComplexRowFiniteDirectHom hf₀ hc₀ hdense₀ hθ₀ g hg ψ 𝓕 ≫
         m.coefficientCochainComplexMap _ _ α :=
   -- Move the identification with the row-finite complex past the coefficient map, then use the
   -- naturality of the direct map of `ψ`.
@@ -233,9 +233,9 @@ theorem dgMorseComplexRowFiniteDirectMap_naturality {P : Type u} {indP : P → �
 
 omit [Countable ι] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
 /-- **Naturality of the direct map out of a DG Morse complex in the coefficients, in homology**: the
-homology form of `dgMorseComplexRowFiniteDirectMap_naturality`. -/
+homology form of `dgMorseComplexRowFiniteDirectHom_naturality`. -/
 @[reassoc]
-theorem homologyMap_dgMorseComplexRowFiniteDirectMap_naturality {P : Type u} {indP : P → ℤ}
+theorem homologyMap_dgMorseComplexRowFiniteDirectHom_naturality {P : Type u} {indP : P → ℤ}
     {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
       (cubicalChainGrading (MooreLoopSpace Y y₀) R)
       (cubicalChainDifferential (MooreLoopSpace Y y₀) R) P indP}
@@ -245,14 +245,14 @@ theorem homologyMap_dgMorseComplexRowFiniteDirectMap_naturality {P : Type u} {in
     HomologicalComplex.homologyMap ((hX₀.dgMorseComplexFunctor hf₀ hdense₀ hθ₀ hc₀ S₀).map
         ((DGLocalSystem.pullback R g hg).map α)) n ≫
         HomologicalComplex.homologyMap
-          (hX₀.dgMorseComplexRowFiniteDirectMap hf₀ hc₀ hdense₀ hθ₀ g hg ψ 𝓖) n =
+          (hX₀.dgMorseComplexRowFiniteDirectHom hf₀ hc₀ hdense₀ hθ₀ g hg ψ 𝓖) n =
       HomologicalComplex.homologyMap
-          (hX₀.dgMorseComplexRowFiniteDirectMap hf₀ hc₀ hdense₀ hθ₀ g hg ψ 𝓕) n ≫
+          (hX₀.dgMorseComplexRowFiniteDirectHom hf₀ hc₀ hdense₀ hθ₀ g hg ψ 𝓕) n ≫
         HomologicalComplex.homologyMap (m.coefficientCochainComplexMap _ _ α) n :=
   -- As in the chain-level statement, the objects differ in form, so the equation is pasted.
   (HomologicalComplex.homologyMap_comp _ _ n).symm.trans
     ((congrArg (HomologicalComplex.homologyMap · n)
-      (hX₀.dgMorseComplexRowFiniteDirectMap_naturality hf₀ hc₀ hdense₀ hθ₀ g hg ψ α)).trans
+      (hX₀.dgMorseComplexRowFiniteDirectHom_naturality hf₀ hc₀ hdense₀ hθ₀ g hg ψ α)).trans
         (HomologicalComplex.homologyMap_comp _ _ n))
 
 /-- **The continuation cocycle of the direct map, in row-finite form**: the row-finite form of
@@ -368,9 +368,9 @@ theorem dgMorseComplexDirectHom_twistedCochainComplexIsoToRowFinite_hom
 direct map followed by the identification of the DG Morse complex of `M'` with the row-finite
 twisted complex of its Barraud–Cornea cocycle. -/
 @[reassoc]
-theorem dgMorseComplexRowFiniteDirectMap_rowFiniteMorseDirectCocycle
+theorem dgMorseComplexRowFiniteDirectHom_rowFiniteMorseDirectCocycle
     (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
-    hX₀.dgMorseComplexRowFiniteDirectMap hf₀ hc₀ hdense₀ hθ₀ g hg
+    hX₀.dgMorseComplexRowFiniteDirectHom hf₀ hc₀ hdense₀ hθ₀ g hg
         (hX₀.rowFiniteMorseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg
           H Tm T) 𝓕 =
       hX₀.dgMorseComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
@@ -381,11 +381,11 @@ theorem dgMorseComplexRowFiniteDirectMap_rowFiniteMorseDirectCocycle
     hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕).symm
 
 /-- **The direct map out of the DG Morse complex along the cocycle of the direct map, in homology**:
-the homology form of `dgMorseComplexRowFiniteDirectMap_rowFiniteMorseDirectCocycle`. -/
+the homology form of `dgMorseComplexRowFiniteDirectHom_rowFiniteMorseDirectCocycle`. -/
 @[reassoc]
-theorem homologyMap_dgMorseComplexRowFiniteDirectMap_rowFiniteMorseDirectCocycle
+theorem homologyMap_dgMorseComplexRowFiniteDirectHom_rowFiniteMorseDirectCocycle
     (𝓕 : DGLocalSystem.{uM} Y y₀ R) (n : ℤ) :
-    HomologicalComplex.homologyMap (hX₀.dgMorseComplexRowFiniteDirectMap hf₀ hc₀ hdense₀ hθ₀ g hg
+    HomologicalComplex.homologyMap (hX₀.dgMorseComplexRowFiniteDirectHom hf₀ hc₀ hdense₀ hθ₀ g hg
         (hX₀.rowFiniteMorseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg
           H Tm T) 𝓕) n =
       HomologicalComplex.homologyMap (hX₀.dgMorseComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
@@ -394,7 +394,7 @@ theorem homologyMap_dgMorseComplexRowFiniteDirectMap_rowFiniteMorseDirectCocycle
           S₁).twistedCochainComplexIsoToRowFinite 𝓕.isDGRightModule).hom n :=
   -- As in the chain-level statement, the objects differ in form, so the equation is pasted.
   (congrArg (HomologicalComplex.homologyMap · n)
-    (hX₀.dgMorseComplexRowFiniteDirectMap_rowFiniteMorseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
+    (hX₀.dgMorseComplexRowFiniteDirectHom_rowFiniteMorseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
       hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕)).trans (HomologicalComplex.homologyMap_comp _ _ n)
 
 /-- **The DG Morse direct map in homology is a direct map of row-finite cocycles**: the homology
