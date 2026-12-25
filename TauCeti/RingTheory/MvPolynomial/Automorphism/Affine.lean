@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.RepresentationTheory.OfGL
 public import TauCeti.RepresentationTheory.ToMultiplicative
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 public import TauCeti.RingTheory.MvPolynomial.OrderAt
@@ -227,21 +228,11 @@ theorem linearAutHom_mem_affineSubgroup (g : GL σ R) :
     linearAutHom g ∈ affineSubgroup σ R := fun i ↦
   (mem_range_linearAutHom.1 ⟨g, rfl⟩ i).totalDegree_le
 
-variable (σ R) in
-/-- The standard representation of `GL σ R` on the vectors `σ → R`, by which the linear
-automorphisms act on the translations. -/
-def translationRep : Representation R (GL σ R) (σ → R) :=
-  (Units.coeHom _).comp Matrix.GeneralLinearGroup.toLin.toMonoidHom
-
-@[simp]
-theorem translationRep_apply (g : GL σ R) (v : σ → R) : translationRep σ R g v = g.val *ᵥ v :=
-  (rfl)
-
 /-- Conjugating the translation by `v` by the linear automorphism of `g` gives the translation by
-`g v`. -/
+`g v`, that is, by the standard representation of `GL σ R` on `σ → R`. -/
 theorem linearAutHom_conj_translationAutHom (g : GL σ R) (v : Multiplicative (σ → R)) :
     linearAutHom g * translationAutHom v * (linearAutHom g)⁻¹ =
-      translationAutHom ((translationRep σ R).toMulAut g v) := by
+      translationAutHom ((Representation.ofGL (MonoidHom.id (GL σ R))).toMulAut g v) := by
   refine mul_inv_eq_of_eq_mul (AlgEquiv.coe_toAlgHom_injective (algHom_ext fun i ↦ ?_))
   have h : ∑ j, (g⁻¹).val i j * (g.val *ᵥ v.toAdd) j = v.toAdd i := by
     calc _ = ((g⁻¹).val *ᵥ (g.val *ᵥ v.toAdd)) i := (rfl)
@@ -249,20 +240,22 @@ theorem linearAutHom_conj_translationAutHom (g : GL σ R) (v : Multiplicative (�
           one_mulVec]
   simp only [AlgEquiv.coe_toAlgHom, AlgEquiv.mul_apply, translationAutHom_apply, taylor_X, map_add,
     linearAutHom_apply, linearSubst_X, map_sum, map_mul, taylor_C, Representation.toMulAut_apply,
-    toAdd_ofAdd, translationRep_apply, mul_add, Finset.sum_add_distrib]
+    toAdd_ofAdd, Representation.ofGL_apply, MonoidHom.id_apply, toLin'_apply', mulVecLin_apply,
+    mul_add, Finset.sum_add_distrib]
   simp only [← C_mul]
   rw [← map_sum, h, algHom_C, algebraMap_eq]
 
 /-- The homomorphism from the semidirect product `(σ → R) ⋊ GL σ R` to the automorphism group of
 `R[X_σ]` sending `(v, g)` to the translation by `v` times the linear automorphism of `g`. -/
 private noncomputable def affineHom :
-    Multiplicative (σ → R) ⋊[(translationRep σ R).toMulAut] GL σ R →*
+    Multiplicative (σ → R) ⋊[(Representation.ofGL (MonoidHom.id (GL σ R))).toMulAut] GL σ R →*
       (MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R) :=
   SemidirectProduct.lift translationAutHom linearAutHom fun g ↦
     MonoidHom.ext fun v ↦ (linearAutHom_conj_translationAutHom g v).symm
 
-private theorem affineHom_apply_X (x : Multiplicative (σ → R) ⋊[(translationRep σ R).toMulAut]
-    GL σ R) (i : σ) :
+private theorem affineHom_apply_X
+    (x : Multiplicative (σ → R) ⋊[(Representation.ofGL (MonoidHom.id (GL σ R))).toMulAut] GL σ R)
+    (i : σ) :
     affineHom x (X i) = ∑ j, C ((x.right⁻¹).val i j) * (X j + C (x.left.toAdd j)) := by
   simp [affineHom, SemidirectProduct.lift]
 
@@ -299,18 +292,20 @@ variable (σ R) in
 translation `X i ↦ X i + v i` times the linear automorphism of `g`, that is, to the automorphism
 `X i ↦ ∑ j, (g⁻¹) i j (X j + v j)`. -/
 noncomputable def affineSubgroupEquiv :
-    Multiplicative (σ → R) ⋊[(translationRep σ R).toMulAut] GL σ R ≃* affineSubgroup σ R :=
+    Multiplicative (σ → R) ⋊[(Representation.ofGL (MonoidHom.id (GL σ R))).toMulAut] GL σ R ≃*
+      affineSubgroup σ R :=
   (MonoidHom.ofInjective affineHom_injective).trans (MulEquiv.subgroupCongr range_affineHom)
 
 theorem coe_affineSubgroupEquiv
-    (x : Multiplicative (σ → R) ⋊[(translationRep σ R).toMulAut] GL σ R) :
+    (x : Multiplicative (σ → R) ⋊[(Representation.ofGL (MonoidHom.id (GL σ R))).toMulAut] GL σ R) :
     (affineSubgroupEquiv σ R x : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R) =
       translationAutHom x.left * linearAutHom x.right :=
   (rfl)
 
 @[simp]
 theorem coe_affineSubgroupEquiv_apply_X
-    (x : Multiplicative (σ → R) ⋊[(translationRep σ R).toMulAut] GL σ R) (i : σ) :
+    (x : Multiplicative (σ → R) ⋊[(Representation.ofGL (MonoidHom.id (GL σ R))).toMulAut] GL σ R)
+    (i : σ) :
     (affineSubgroupEquiv σ R x : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R) (X i) =
       ∑ j, C ((x.right⁻¹).val i j) * (X j + C (x.left.toAdd j)) :=
   affineHom_apply_X x i
