@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.Torsion.Int
 public import TauCeti.LinearAlgebra.IntegralLattice.AntipodalPairs.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.AntipodalPairs
 public import TauCeti.RingTheory.QuotSMulTop
+import TauCeti.Data.Set.Card
 import TauCeti.LinearAlgebra.BilinearForm.PairwiseOrthogonal
 
 /-!
@@ -25,6 +26,11 @@ subgroup of level two lies in the kernel of the pair action.
 The sign-independent map exists on every norm shell; it is injective whenever the shell
 norm is less than twice every nonzero lattice norm. No unimodularity or enumeration of
 the lattice is needed.
+
+Under the same bound a class represented on a shell of nonzero norm is represented there by
+exactly two vectors, so the vectors of the shell whose class lies in a given set number twice
+the classes of that set represented on the shell
+(`TauCeti.IntegralLattice.ncard_setOf_mem_vectorsOfNorm_and_mk_mem`).
 
 The same computation separates shells: two shells whose norms are distinct and sum to less than
 four times every nonzero lattice norm are represented by disjoint sets of residue classes
@@ -244,6 +250,39 @@ theorem ncard_vectorsOfNorm_le_mul_ncard_normClassesModTwo {n : ℚ} (hn : n ≠
       Finset.coe_image, hfin.coe_toFinset, ← normClassesModTwo_def] at h
   · rw [Set.Infinite.ncard hfin]
     exact Nat.zero_le _
+
+/-- **Counting a shell below twice the minimum by its residue classes.** If every nonzero vector
+of the lattice `L` has norm greater than `n / 2`, with `n ≠ 0`, then a class modulo `2L`
+represented by a vector `x` of norm `n` is represented by exactly two vectors of norm `n`, the
+vectors `x` and `-x`. So the vectors of norm `n` whose class lies in a set `B` number twice the
+classes of `B` represented by vectors of norm `n`. -/
+theorem ncard_setOf_mem_vectorsOfNorm_and_mk_mem {n : ℚ} (hn : n ≠ 0)
+    (hmin : ∀ z : L, z ≠ 0 → n < 2 * L.norm z) (B : Set (QuotSMulTop (2 : ℤ) L)) :
+    {x ∈ L.vectorsOfNorm n | (Submodule.Quotient.mk x : QuotSMulTop (2 : ℤ) L) ∈ B}.ncard =
+      2 * (L.normClassesModTwo n ∩ B).ncard := by
+  -- Reduction modulo two on the shell is two-to-one, with fibres the pairs `{x, -x}`.
+  have hf (x y : L.vectorsOfNorm n) :
+      (Submodule.Quotient.mk x.val : QuotSMulTop (2 : ℤ) L) = Submodule.Quotient.mk y.val ↔
+        x = y ∨ x = ⟨-y.val, (neg_mem_vectorsOfNorm_iff y.val).mpr y.property⟩ := by
+    have hbound (z : L) (hz : z ≠ 0) : L.norm x.val + L.norm y.val < 4 * L.norm z := by
+      rw [mem_vectorsOfNorm.mp x.property, mem_vectorsOfNorm.mp y.property]
+      linarith [hmin z hz]
+    simpa only [Subtype.ext_iff] using L.quotSMulTop_two_mk_eq_iff hbound
+  have himage : {x ∈ L.vectorsOfNorm n | (Submodule.Quotient.mk x : QuotSMulTop (2 : ℤ) L) ∈ B} =
+      Subtype.val '' ((fun x : L.vectorsOfNorm n ↦
+        (Submodule.Quotient.mk x.val : QuotSMulTop (2 : ℤ) L)) ⁻¹'
+          (L.normClassesModTwo n ∩ B)) := by
+    refine Set.ext fun x ↦ ⟨?_, ?_⟩
+    · rintro ⟨hx, hxB⟩
+      exact ⟨⟨x, hx⟩, ⟨L.mk_mem_normClassesModTwo hx, hxB⟩, rfl⟩
+    · rintro ⟨y, ⟨-, hyB⟩, rfl⟩
+      exact ⟨y.property, hyB⟩
+  rw [himage, Set.ncard_image_of_injective _ Subtype.val_injective]
+  exact Set.ncard_preimage_eq_two_mul_ncard hf
+    (fun x h ↦ neg_ne_self_of_mem_vectorsOfNorm hn x.property (congrArg Subtype.val h))
+    fun c hc ↦ by
+      obtain ⟨x, hx, rfl⟩ := L.mem_normClassesModTwo.mp hc.left
+      exact ⟨⟨x, hx⟩, rfl⟩
 
 /-- Send an antipodal pair to its common residue modulo `2L`. -/
 noncomputable def antipodalPairsToModTwo (n : ℚ) (p : L.antipodalPairs n) :

@@ -22,6 +22,9 @@ the kissing number is `0` and the code is empty.
 
 ## Main statements
 
+* `TauCeti.IntegralLattice.IsPosDef.isSphericalCode_image_of_inner_eq`: for every map `f` from `L`
+  to `ℝⁿ` with `⟪f x, f y⟫ = B(x, y) / m`, the images of the nonzero minimal vectors form a
+  spherical code with bound `1 / 2`.
 * `TauCeti.IntegralLattice.exists_isSphericalCode_card_eq_kissingNumber`: a positive definite
   integral lattice of rank `n` gives a spherical code in `ℝⁿ` with bound `1 / 2` and
   `L.kissingNumber` points.
@@ -39,6 +42,35 @@ open scoped InnerProductSpace
 namespace TauCeti.IntegralLattice
 
 variable {V : Type*} [AddCommGroup V] [Module ℚ V]
+
+/-- **The minimal vectors of a lattice form a spherical code, in every realisation.** Let `L` be
+a positive definite integral lattice with minimum `m`, and let `f` be a map from `L` to `ℝⁿ` with
+`⟪f x, f y⟫ = B(x, y) / m` for the form `B` of `L`. Then the images under `f` of any finite set
+of nonzero minimal vectors of `L` form a spherical code with inner-product bound `1 / 2`. -/
+theorem IsPosDef.isSphericalCode_image_of_inner_eq {L : IntegralLattice V} (hL : L.IsPosDef) {n : ℕ}
+    {f : L → EuclideanSpace ℝ (Fin n)}
+    (hf : ∀ x y, ⟪f x, f y⟫_ℝ = L.integralForm x y / L.minimum) {s : Finset L}
+    (hs : ∀ x ∈ s, x ∈ L.vectorsOfNorm L.minimum \ {0}) :
+    IsSphericalCode (s.image f) (1 / 2) := by
+  -- The minimum is the norm of a nonzero vector, so it is positive when `s` has a point.
+  have hm {x : L} (hx : x ∈ s) : (0 : ℝ) < L.minimum := by
+    have h := hL.posDef_integralNorm x (hs x hx).2
+    rw [L.mem_vectorsOfNorm_natCast.mp (hs x hx).1] at h
+    exact_mod_cast h
+  refine isSphericalCode_iff.mpr ⟨?_, ?_⟩ <;> simp only [Finset.forall_mem_image]
+  · intro x hx
+    have h1 : ⟪f x, f x⟫_ℝ = 1 := by
+      rw [hf, ← integralNorm_apply, L.mem_vectorsOfNorm_natCast.mp (hs x hx).1, Int.cast_natCast,
+        div_self (hm hx).ne']
+    rwa [real_inner_self_eq_norm_sq, pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero] at h1
+  · intro x hx y hy hxy
+    have h2 : 2 * (L.integralForm x y : ℝ) ≤ L.minimum := by
+      have h := hL.isPosSemidef.two_mul_form_le_minimum (hs x hx).1 (hs y hy).1
+        fun h ↦ hxy (by rw [h])
+      rw [← L.integralForm_cast] at h
+      exact_mod_cast h
+    rw [hf, div_le_iff₀ (hm hx)]
+    linarith
 
 /-- **The minimal vectors of a lattice form a spherical code.** For a positive definite integral
 lattice `L` of rank `n` there is a spherical code in `ℝⁿ` with inner-product bound `1 / 2` whose
@@ -58,25 +90,14 @@ theorem exists_isSphericalCode_card_eq_kissingNumber (L : IntegralLattice V) (hL
   let f : V → EuclideanSpace ℝ (Fin n) := fun x ↦ (√(L.minimum : ℝ))⁻¹ • e (L.realModelMap hL x)
   have hf : Function.Injective f := fun x y hxy ↦ L.realModelMap_injective hL <| e.injective <|
     smul_right_injective _ (inv_ne_zero (Real.sqrt_pos.mpr hm).ne') hxy
-  have hinner (x y : V) : ⟪f x, f y⟫_ℝ = L.form x y / L.minimum := by
+  have hinner (x y : L) : ⟪f x, f y⟫_ℝ = L.integralForm x y / L.minimum := by
     simp only [f, real_inner_smul_left, real_inner_smul_right, LinearIsometryEquiv.inner_map_map,
-      inner_realModelMap]
+      inner_realModelMap, ← L.integralForm_cast, Rat.cast_intCast]
     rw [← mul_assoc, ← mul_inv, Real.mul_self_sqrt hm.le, div_eq_inv_mul]
   have hS : (L.vectorsOfNorm L.minimum \ {0}).Finite := (hL.finite_vectorsOfNorm _).sdiff
-  refine ⟨hS.toFinset.image fun x : L ↦ f x, isSphericalCode_iff.mpr ⟨?_, ?_⟩, ?_⟩
-  · simp only [Finset.forall_mem_image, Set.Finite.mem_toFinset, Set.mem_sdiff,
-      mem_vectorsOfNorm, Set.mem_singleton_iff]
-    rintro x ⟨hx, -⟩
-    rw [← pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero, ← real_inner_self_eq_norm_sq,
-      hinner, ← norm_apply, hx, Rat.cast_natCast, div_self hm.ne']
-  · simp only [Finset.forall_mem_image, Set.Finite.mem_toFinset, Set.mem_sdiff,
-      Set.mem_singleton_iff, hf.ne_iff, Subtype.coe_ne_coe]
-    rintro x ⟨hx, -⟩ y ⟨hy, -⟩ hxy
-    have h2 : 2 * (L.form x y : ℝ) ≤ L.minimum := by
-      exact_mod_cast hL.isPosSemidef.two_mul_form_le_minimum hx hy hxy
-    rw [hinner, div_le_iff₀ hm]
-    linarith
-  · rw [Finset.card_image_of_injective _ fun x y hxy ↦ Subtype.val_injective (hf hxy),
-      ← Set.ncard_eq_toFinset_card _ hS, kissingNumber_def]
+  refine ⟨hS.toFinset.image fun x : L ↦ f x,
+    hL.isSphericalCode_image_of_inner_eq hinner fun x hx ↦ hS.mem_toFinset.mp hx, ?_⟩
+  rw [Finset.card_image_of_injective _ fun x y hxy ↦ Subtype.val_injective (hf hxy),
+    ← Set.ncard_eq_toFinset_card _ hS, kissingNumber_def]
 
 end TauCeti.IntegralLattice
