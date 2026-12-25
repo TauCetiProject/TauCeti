@@ -30,3 +30,12 @@ theorem LinearEquiv.linearIndependent_and_top_le_span_range_comp_iff {ι R M M' 
   refine and_congr ((L : M →ₗ[R] M').linearIndependent_iff_of_injOn L.injective.injOn) ?_
   rw [Set.range_comp, Submodule.span_image_linearEquiv, top_le_iff, top_le_iff,
     Submodule.map_eq_top_iff]
+
+/-- The basis transport criterion in the normal form produced by `top_le_iff`. -/
+@[simp]
+theorem LinearEquiv.linearIndependent_and_span_range_comp_eq_top_iff {ι R M M' : Type*}
+    [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R M'] (L : M ≃ₗ[R] M')
+    (v : ι → M) :
+    (LinearIndependent R (L ∘ v) ∧ Submodule.span R (Set.range (L ∘ v)) = ⊤) ↔
+      LinearIndependent R v ∧ Submodule.span R (Set.range v) = ⊤ := by
+  simpa only [top_le_iff] using L.linearIndependent_and_top_le_span_range_comp_iff v

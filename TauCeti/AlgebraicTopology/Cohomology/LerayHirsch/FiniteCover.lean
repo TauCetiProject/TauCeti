@@ -15,7 +15,7 @@ global classes, with Leray–Hirsch map
 `⨁_{d + q = n} ⨁_{i : ι d} H^q(B; k) ⟶ Hⁿ(E; k)`, `(a_{d,i}) ↦ ∑ p^* a_{d,i} ⌣ e_{d,i}`
 (`TopCat.lerayHirsch`).
 
-If the Leray–Hirsch maps over all open subsets of each member of a finite open cover of `B` are
+If the Leray–Hirsch maps over nonempty finite intersections in an open cover of `B` are
 bijective in degrees `m ≤ n`, so is that of `p` (`TopCat.lerayHirsch_bijective_of_finite_cover`). It
 is enough to know this over the finite intersections of the members of the cover
 (`TopCat.lerayHirschRestrict_inter_biUnion_bijective`): for a subset `W`, the set
@@ -94,19 +94,18 @@ theorem lerayHirschRestrict_inter_biUnion_bijective {κ : Type*} (U : κ → Set
       exact hloc (insert j t) (Finset.insert_subset_insert j ht) (Finset.insert_nonempty j t)
 
 /-- **The Leray–Hirsch map over a finite open cover.** Let `U i`, `i ∈ s`, be finitely many open
-sets covering `B`. If for each `i` the Leray–Hirsch maps of the restrictions of `p` over all open
-subsets of `U i`, with the restricted classes, are bijective in degrees `m ≤ n`, then so is the
-Leray–Hirsch map of `p`. -/
+sets covering `B`. It suffices to check bijectivity through degree `n` on intersections
+indexed by nonempty subfamilies. -/
 theorem lerayHirsch_bijective_of_finite_cover {κ : Type*} (U : κ → Set B) (n : ℕ)
     (s : Finset κ) (hU : ∀ i ∈ s, IsOpen (U i)) (hcover : ⋃ i ∈ s, U i = Set.univ)
-    (hloc : ∀ i ∈ s, ∀ S : Set B, IsOpen S → S ⊆ U i →
-      ∀ m ≤ n, Function.Bijective (lerayHirschRestrict p e S m)) :
+    (hloc : ∀ t ⊆ s, t.Nonempty → ∀ m ≤ n,
+      Function.Bijective (lerayHirschRestrict p e (⋂ i ∈ t, U i) m)) :
     ∀ m ≤ n, Function.Bijective (lerayHirsch p m e) := by
   intro m hm
   have h := lerayHirschRestrict_inter_biUnion_bijective p e U n s (W := Set.univ)
-    (fun i hi ↦ (hU i hi).preimage continuous_subtypeVal) (fun t ht ⟨j, hj⟩ ↦ hloc j (ht hj) _
-      (isOpen_univ.inter (isOpen_biInter_finset fun i hi ↦ hU i (ht hi)))
-      (Set.inter_subset_right.trans (Set.biInter_subset_of_mem hj))) m hm
+    (fun i hi ↦ (hU i hi).preimage continuous_subtypeVal) (fun t ht ht' ↦ by
+      erw [Set.univ_inter]
+      exact hloc t ht ht') m hm
   rw [hcover, Set.univ_inter] at h
   exact (lerayHirschRestrict_univ_bijective_iff p e m).1 h
 

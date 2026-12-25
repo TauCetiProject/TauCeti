@@ -192,8 +192,9 @@ theorem bijective_singularCohomologyMap_iUnion (R : C) (k : Type*) [Ring k] [Lin
     ).conePointUniqueUpToIso (ModuleCat.productConeIsLimit _)).toLinearEquiv.bijective
   refine (congrArg Function.Bijective (funext fun z ↦ funext fun j ↦ ?_)).mpr (hb.comp hφn)
   rw [← hφ, TopCat.singularCohomologyMap_comp]
-  -- The comparison with the product of modules has the restrictions as components, by `rfl`.
-  rfl
+  exact (ConcreteCategory.congr_hom (IsLimit.conePointUniqueUpToIso_hom_comp
+    (isLimitFanSingularCohomology (fun j ↦ TopCat.of (U j)) C R k M n)
+    (ModuleCat.productConeIsLimit _) ⟨j⟩) (TopCat.singularCohomologyMap φ.hom n z)).symm
 
 end RelativelyOpen
 

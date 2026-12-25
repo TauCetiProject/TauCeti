@@ -87,13 +87,11 @@ theorem exists_isOrthogonalLineSplitting (P : MorphismProperty TopCat.{u}) [P.Is
     have (x : B) : Subsingleton (E x) :=
       have := finrank_zero_iff.1 hn
       (VectorBundle.continuousLinearEquivAt 𝕜 F E x).toEquiv.subsingleton
-    -- The fibre of the pullback along the identity over `x` is `E x` by definition of
-    -- `Bundle.Pullback`.
+    -- Pullback along the identity has fibre `E x` by definition of `Bundle.Pullback`.
     have (x : B) : Subsingleton ((((ContinuousMap.id B : C(B, B)) : B → B) *ᵖ E) x) := this x
     exact ⟨B, inferInstance, .id B, isProperMap_id, P.id_mem (TopCat.of B), fun i ↦ i.elim0,
       .of_subsingleton _⟩
   | succ n ih =>
-    -- Over `P(E)` split off the tautological line and split its orthogonal complement.
     let V := EuclideanSpace 𝕜 (Fin (n + 1))
     have : Fact (finrank 𝕜 V = finrank 𝕜 F) := ⟨by simp [V, hn]⟩
     have (x : B) : FiniteDimensional 𝕜 (E x) := VectorBundle.finiteDimensional 𝕜 F E x

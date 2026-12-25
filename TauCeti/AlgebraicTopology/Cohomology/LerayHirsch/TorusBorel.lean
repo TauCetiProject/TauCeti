@@ -226,8 +226,9 @@ theorem isZero_singularCohomology_torusBorel_of_odd
 
 /-- **Every class of a torus space without odd cohomology extends to its Borel construction.** If
 `H^q(M; A) = 0` for every odd `q`, then restriction along the fibre inclusion `v ↦ [x₀, v]`,
-`Hᵐ(ETₙ ×_T M; A) ⟶ Hᵐ(M; A)`, is surjective in every degree `m`. So every basis of the
-cohomology of `M` lifts to classes satisfying the hypothesis of
+`Hᵐ(ETₙ ×_T M; A) ⟶ Hᵐ(M; A)`, is surjective in every degree `m`. Thus any graded basis of the
+cohomology of `M` finite in each degree under consideration lifts to classes
+satisfying the hypothesis of
 `TauCeti.ComplexProjectiveSpace.lerayHirsch_torusBorel_bijective`. -/
 theorem surjective_singularCohomologyMap_torusBorelFiberInclusion
     (hM : ∀ q, Odd q → IsZero ((TopCat.of M).singularCohomology (ModuleCat.of R R) k' A q))

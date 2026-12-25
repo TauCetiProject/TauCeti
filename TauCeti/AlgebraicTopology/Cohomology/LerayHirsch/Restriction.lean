@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.DegreeZero
 public import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.Defs
 public import TauCeti.AlgebraicTopology.Cohomology.Point
 public import TauCeti.Topology.Category.TopCat.Monoidal
+public import TauCeti.Topology.Category.TopCat.Trivialization
 
 /-!
 # Restrictions of the Leray–Hirsch map
@@ -82,6 +83,62 @@ lemma lerayHirsch_bijective_of_isEmpty [IsEmpty B] : Function.Bijective (lerayHi
   exact ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
 
 end Empty
+
+section Contractible
+
+open TauCeti
+
+variable {k : Type w} [CommRing k] {E B : TopCat.{w}} {p : E ⟶ B} {ι : ℕ → Type u}
+  [∀ d, DecidableEq (ι d)]
+  {e : ∀ d, ι d → E.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) d}
+
+/-- **The Leray–Hirsch map over a contractible base** is bijective in degree `n` as soon as the
+classes `e n i` form a basis of `Hⁿ(E; k)`: its source reduces to the summands `H⁰(B; k) = k` of the
+classes of degree `n`. -/
+theorem lerayHirsch_bijective_of_contractibleSpace [ContractibleSpace B] (p : E ⟶ B) (n : ℕ)
+    (hli : LinearIndependent k (e n)) (hspan : ⊤ ≤ Submodule.span k (Set.range (e n))) :
+    Function.Bijective (lerayHirsch p n e) := by
+  let x : B := Classical.arbitrary B
+  let φ := Finsupp.lsum (R := k) k fun i : ι n ↦ (DirectSum.lof k _
+    (fun j : Σ pq : {pq : ℕ × ℕ // pq.1 + pq.2 = n}, ι pq.val.1 ↦
+      B.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) j.1.val.2)
+    ⟨⟨(n, 0), add_zero n⟩, i⟩) ∘ₗ (LinearMap.toSpanSingleton k _ B.singularCohomologyZeroOne)
+  -- On the combinations of the units of `H⁰(B; k)`, the map takes combinations of the classes.
+  have hcomp : lerayHirsch p n e ∘ₗ φ = Finsupp.linearCombination k (e n) := by
+    ext i
+    simp only [φ, LinearMap.comp_apply, Finsupp.lsingle_apply, Finsupp.lsum_single,
+      LinearMap.toSpanSingleton_apply, one_smul, Finsupp.linearCombination_single]
+    exact (lerayHirsch_lof p n e n 0 (add_zero n) i _).trans (by
+      rw [singularCohomologyMap_singularCohomologyZeroOne,
+        singularCup_singularCohomologyZeroOne_left])
+  have hφ : Function.Surjective φ := fun g ↦ by
+    induction g using DirectSum.induction_on with
+    | zero => exact ⟨0, map_zero φ⟩
+    | add g g' hg hg' =>
+      obtain ⟨⟨c, rfl⟩, ⟨c', rfl⟩⟩ := And.intro hg hg'
+      exact ⟨c + c', map_add φ c c'⟩
+    | of j a =>
+      obtain ⟨⟨⟨d, q⟩, h⟩, i⟩ := j
+      by_cases hq : q = 0
+      · subst hq
+        obtain rfl : d = n := h
+        refine ⟨Finsupp.single i (singularCohomologyZeroEval x a), ?_⟩
+        simp only [φ, Finsupp.lsum_single, LinearMap.comp_apply,
+          LinearMap.toSpanSingleton_apply]
+        rw [← eq_singularCohomologyZeroEval_smul_singularCohomologyZeroOne x a]
+        exact DirectSum.lof_eq_of k _ _ _ _
+      · have := ModuleCat.subsingleton_of_isZero (isZero_singularCohomology_of_contractibleSpace
+          (R := 𝟙_ (ModuleCat.{w} k)) (k := k) (M := 𝟙_ (ModuleCat.{w} k)) B hq)
+        exact ⟨0, by rw [Subsingleton.elim a 0, map_zero, map_zero]⟩
+  refine ⟨(injective_iff_map_eq_zero _).2 fun g hg ↦ ?_, ?_⟩
+  · obtain ⟨c, rfl⟩ := hφ g
+    rw [linearIndependent_iff.1 hli c ((LinearMap.congr_fun hcomp c).symm.trans hg), map_zero]
+  · refine Function.Surjective.of_comp (g := φ) ?_
+    rw [← LinearMap.coe_comp, hcomp, ← LinearMap.range_eq_top, Finsupp.range_linearCombination]
+    exact top_le_iff.1 hspan
+
+end Contractible
+
 
 section Restrict
 
@@ -163,8 +220,8 @@ theorem lerayHirschRestrict_bijective_iff_of_bijective {S T : Set B} (hST : S �
       Function.Bijective (lerayHirschRestrict p e T n) :=
   lerayHirsch_bijective_iff_of_bijective _ _ (by ext; rfl) (fun d _ i ↦ by
     rw [← ConcreteCategory.comp_apply, ← TopCat.singularCohomologyMap_comp]
-    -- The composite of the two inclusions is the inclusion into `E`, pointwise by `rfl`.
-    congr 2) hE hB
+    exact congrArg (fun g : TopCat.of ↥(p ⁻¹' S) ⟶ E ↦ TopCat.singularCohomologyMap g d (e d i))
+      (TopCat.ext fun _ ↦ rfl)) hE hB
 
 /-- The Leray–Hirsch map over all of `B` is bijective if and only if the Leray–Hirsch map of `p`
 is. -/
@@ -272,5 +329,21 @@ theorem singularCohomologyMap_prodFiberInclusion_lerayHirsch (x : X) (p : ℕ) [
     singularCohomologyMap_id, ConcreteCategory.id_apply]
 
 end Fiber
+
+variable {E B : TopCat.{w}} {p : E ⟶ B}
+
+/-- **A class spanning on the fibres spans along the fibre inclusions.** If the restriction of
+`c ∈ Hᵈ(E; k)` to the fibre `p⁻¹(x)` spans `Hᵈ(p⁻¹(x); k)`, then its restriction along the fibre
+inclusion `f ↦ t⁻¹(x, f)` of a trivialization `t` spans `Hᵈ(F; k)`: that inclusion is the inclusion
+of `p⁻¹(x)` after a homeomorphism `F ≅ p⁻¹(x)`. -/
+theorem span_singularCohomologyMap_fiberInclusion_eq_top {F : TopCat.{w}}
+    (t : Bundle.Trivialization F p) {x : B} (hx : x ∈ t.baseSet) {d : ℕ}
+    {c : E.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) d}
+    (hc : Submodule.span k {TopCat.singularCohomologyMap (p.fiberι x) d c} = ⊤) :
+    Submodule.span k {TopCat.singularCohomologyMap (t.fiberInclusion hx) d c} = ⊤ := by
+  rw [Bundle.Trivialization.fiberInclusion_eq, TopCat.singularCohomologyMap_comp,
+    ConcreteCategory.comp_apply, ← Set.image_singleton, Submodule.span_image, hc,
+    Submodule.map_top, LinearMap.range_eq_top]
+  exact (ConcreteCategory.bijective_of_isIso _).2
 
 end TopCat

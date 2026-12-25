@@ -19,6 +19,7 @@ import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Sigma
 import TauCeti.AlgebraicTopology.Homotopy.Relative.Skeleton
 import TauCeti.LinearAlgebra.LinearIndependent.LinearEquiv
 import TauCeti.Topology.CWComplex.Classical.OpenCells
+import TauCeti.Topology.CWComplex.Classical.Skeleton.Neighborhood
 import TauCeti.Topology.Homotopy.SerreFibration.Connected
 import TauCeti.Topology.Homotopy.SerreFibration.WeakHomotopyEquivalence
 
@@ -38,26 +39,6 @@ fibre bundle (`TopCat.lerayHirsch_bijective_of_exists_trivialization`), where th
 also be read in the charts (`TopCat.lerayHirsch_bijective_of_exists_fiberInclusion`). Nothing is
 assumed about `B`, which need not be paracompact, connected or of finite type, or about the homology
 of the fibres.
-
-The proof compares restrictions of `p`, and has four steps.
-
-* **Contractible bases.** The source reduces to the summands `H⁰(B; k) = k` of the classes of degree
-  `n`, so bijectivity in degree `n` says that these form a basis of `Hⁿ(E; k)`
-  (`TopCat.lerayHirsch_bijective_of_contractibleSpace`). Over a contractible subset of `B` the
-  inclusion of a fibre is a weak homotopy equivalence, so the hypothesis on that fibre suffices
-  (`TopCat.lerayHirschRestrict_bijective_of_contractibleSpace`).
-* **Skeleta of a CW complex.** The skeleton `Xⁿ` is the union of a relatively open neighbourhood of
-  `Xⁿ⁻¹`, weakly equivalent to it, and of the open `n`-cells. The open cells are disjoint and
-  contractible. They meet the neighbourhood in the cells without their closed inner halves, where
-  some coordinate has absolute value more than `1/2`: a finite union of open subsets whose finite
-  intersections correspond to convex sets, hence are empty or contractible. The Mayer–Vietoris step
-  (`TopCat.lerayHirschRestrict_union_bijective`,
-  `TopCat.lerayHirschRestrict_inter_biUnion_bijective`) and additivity
-  (`TopCat.lerayHirschRestrict_iUnion_bijective`) pass from `Xⁿ⁻¹` to `Xⁿ`.
-* **CW complexes.** The inclusions of `Xⁿ⁺¹` and of its preimage are `(n + 1)`-connected, so they
-  induce isomorphisms on cohomology in degrees `≤ n`.
-* **Arbitrary bases.** The pullback of `p` along a CW approximation of `B` has the same fibres, and
-  its total space is weakly equivalent to `E`.
 
 ## Main results
 
@@ -90,95 +71,11 @@ open scoped DirectSum Function
 
 universe w u
 
-namespace TauCeti
-
-section Cells
-
-variable {X : Type*} [TopologicalSpace X] [T2Space X] {C D : Set X} [RelCWComplex C D]
-
-/-- The trace on an open cell of the open neighbourhood of the lower skeleton consists of the points
-of coordinates of absolute value more than `2⁻¹` in some direction. -/
-private lemma openCell_inter_skeletonOpenNeighborhood_eq {n : ℕ} (i : cell C n) :
-    openCell n i ∩ skeletonOpenNeighborhood C n = openCell n i ∩
-      ⋃ j ∈ (Finset.univ : Finset (Fin n × Bool)), (map n i).symm ⁻¹'
-        {y | 2⁻¹ < bif j.2 then y j.1 else -y j.1} := by
-  ext x
-  refine and_congr_right fun hx ↦ ?_
-  rw [← map_map_symm n hx, map_mem_skeletonOpenNeighborhood_iff i
-    (mem_ball_zero_iff.1 (map_symm_mem_ball n hx)).le, map_map_symm n hx, ← not_le,
-    pi_norm_le_iff_of_nonneg (by norm_num)]
-  simp [Real.norm_eq_abs, lt_abs, or_comm]
-
-end Cells
-
-end TauCeti
-
 namespace TopCat
 
 variable {k : Type w} [CommRing k] {E B : TopCat.{w}} {p : E ⟶ B} {ι : ℕ → Type u}
   [∀ d, DecidableEq (ι d)]
   {e : ∀ d, ι d → E.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) d}
-
-section Contractible
-
-/-- If a map `f` induces an isomorphism on `Hᵈ`, a family of classes of degree `d` is a basis if and
-only if its pullback along `f` is. -/
-private lemma linearIndependent_and_top_le_span_singularCohomologyMap_iff {κ : Type*} {X Y : TopCat}
-    (f : X ⟶ Y) (d : ℕ) [IsIso (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{w} k)) (k := k)
-      (M := 𝟙_ (ModuleCat.{w} k)) f d)]
-    (v : κ → Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) d) :
-    (LinearIndependent k (fun i ↦ TopCat.singularCohomologyMap f d (v i)) ∧
-        ⊤ ≤ Submodule.span k (Set.range fun i ↦ TopCat.singularCohomologyMap f d (v i))) ↔
-      LinearIndependent k v ∧ ⊤ ≤ Submodule.span k (Set.range v) :=
-  (asIso (TopCat.singularCohomologyMap f d)
-    ).toLinearEquiv.linearIndependent_and_top_le_span_range_comp_iff v
-
-/-- **The Leray–Hirsch map over a contractible base** is bijective in degree `n` as soon as the
-classes `e n i` form a basis of `Hⁿ(E; k)`: its source reduces to the summands `H⁰(B; k) = k` of the
-classes of degree `n`. -/
-theorem lerayHirsch_bijective_of_contractibleSpace [ContractibleSpace B] (p : E ⟶ B) (n : ℕ)
-    (hli : LinearIndependent k (e n)) (hspan : ⊤ ≤ Submodule.span k (Set.range (e n))) :
-    Function.Bijective (lerayHirsch p n e) := by
-  let x : B := Classical.arbitrary B
-  let φ := Finsupp.lsum (R := k) k fun i : ι n ↦ (DirectSum.lof k _
-    (fun j : Σ pq : {pq : ℕ × ℕ // pq.1 + pq.2 = n}, ι pq.val.1 ↦
-      B.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) j.1.val.2)
-    ⟨⟨(n, 0), add_zero n⟩, i⟩) ∘ₗ (LinearMap.toSpanSingleton k _ B.singularCohomologyZeroOne)
-  -- On the combinations of the units of `H⁰(B; k)`, the map takes combinations of the classes.
-  have hcomp : lerayHirsch p n e ∘ₗ φ = Finsupp.linearCombination k (e n) := by
-    ext i
-    simp only [φ, LinearMap.comp_apply, Finsupp.lsingle_apply, Finsupp.lsum_single,
-      LinearMap.toSpanSingleton_apply, one_smul, Finsupp.linearCombination_single]
-    exact (lerayHirsch_lof p n e n 0 (add_zero n) i _).trans (by
-      rw [singularCohomologyMap_singularCohomologyZeroOne,
-        singularCup_singularCohomologyZeroOne_left])
-  have hφ : Function.Surjective φ := fun g ↦ by
-    induction g using DirectSum.induction_on with
-    | zero => exact ⟨0, map_zero φ⟩
-    | add g g' hg hg' =>
-      obtain ⟨⟨c, rfl⟩, ⟨c', rfl⟩⟩ := And.intro hg hg'
-      exact ⟨c + c', map_add φ c c'⟩
-    | of j a =>
-      obtain ⟨⟨⟨d, q⟩, h⟩, i⟩ := j
-      by_cases hq : q = 0
-      · subst hq
-        obtain rfl : d = n := h
-        refine ⟨Finsupp.single i (singularCohomologyZeroEval x a), ?_⟩
-        simp only [φ, Finsupp.lsum_single, LinearMap.comp_apply,
-          LinearMap.toSpanSingleton_apply]
-        rw [← eq_singularCohomologyZeroEval_smul_singularCohomologyZeroOne x a]
-        exact DirectSum.lof_eq_of k _ _ _ _
-      · have := ModuleCat.subsingleton_of_isZero (isZero_singularCohomology_of_contractibleSpace
-          (R := 𝟙_ (ModuleCat.{w} k)) (k := k) (M := 𝟙_ (ModuleCat.{w} k)) B hq)
-        exact ⟨0, by rw [Subsingleton.elim a 0, map_zero, map_zero]⟩
-  refine ⟨(injective_iff_map_eq_zero _).2 fun g hg ↦ ?_, ?_⟩
-  · obtain ⟨c, rfl⟩ := hφ g
-    rw [linearIndependent_iff.1 hli c ((LinearMap.congr_fun hcomp c).symm.trans hg), map_zero]
-  · refine Function.Surjective.of_comp (g := φ) ?_
-    rw [← LinearMap.coe_comp, hcomp, ← LinearMap.range_eq_top, Finsupp.range_linearCombination]
-    exact top_le_iff.1 hspan
-
-end Contractible
 
 section Subsets
 
@@ -217,9 +114,12 @@ theorem lerayHirschRestrict_bijective_of_contractibleSpace {S : Set B} [Contract
   have := (TauCeti.TopCat.isWeakHomotopyEquivalence_inclusion_preimage hp hxS
     (ContinuousMap.isWeakHomotopyEquivalence_of_contractibleSpace _)).isIso_singularCohomologyMap
       (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n
-  obtain ⟨h₁, h₂⟩ := (linearIndependent_and_top_le_span_singularCohomologyMap_iff f n fun i ↦
+  obtain ⟨h₁, h₂⟩ := ((asIso (TopCat.singularCohomologyMap
+      (R := 𝟙_ (ModuleCat.{w} k)) (k := k) (M := 𝟙_ (ModuleCat.{w} k)) f n)).toLinearEquiv
+      |>.linearIndependent_and_top_le_span_range_comp_iff fun i ↦
     TopCat.singularCohomologyMap (ofHom (ContinuousMap.subtypeVal (p ⁻¹' S))) n (e n i)).1 (by
-      simpa only [← hf, TopCat.singularCohomologyMap_comp, ConcreteCategory.comp_apply] using
+      simpa only [Function.comp_def, Iso.toLinearEquiv_apply, asIso_hom,
+        ← hf, TopCat.singularCohomologyMap_comp, ConcreteCategory.comp_apply] using
         And.intro hli hspan)
   exact lerayHirsch_bijective_of_contractibleSpace _ n h₁ h₂
 
@@ -343,9 +243,11 @@ private lemma lerayHirsch_bijective_of_cwComplex [T2Space B]
   refine (lerayHirschRestrict_univ_bijective_iff p e N).1 <|
     (lerayHirschRestrict_bijective_iff_of_bijective p e (Set.subset_univ S) N ?_ fun q hq ↦ ?_).1
       (hskel (N + 1 + 1) N le_rfl)
-  · have := hE.isIso_singularCohomologyMap k k (ModuleCat.of k k) (Nat.lt_succ_self N)
+  · have := hE.isIso_singularCohomologyMap k k (𝟙_ (ModuleCat.{w} k))
+      (Nat.lt_succ_self N)
     exact ConcreteCategory.bijective_of_isIso _
-  · have := hS.isIso_singularCohomologyMap k k (ModuleCat.of k k) (Nat.lt_succ_of_le hq)
+  · have := hS.isIso_singularCohomologyMap k k (𝟙_ (ModuleCat.{w} k))
+      (Nat.lt_succ_of_le hq)
     exact ConcreteCategory.bijective_of_isIso _
 
 end CWComplex
@@ -377,9 +279,12 @@ theorem lerayHirsch_bijective_of_mem_serreFibrations (hp : TauCeti.TopCat.serreF
   · have := hg.isIso_singularCohomologyMap (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) q
     exact ConcreteCategory.bijective_of_isIso _
   · -- The fibres of the pullback are fibres of `p`.
-    have h := (linearIndependent_and_top_le_span_singularCohomologyMap_iff
-      (p.fiberPullbackFstIso g b).hom d _).2 (hb (g b) d hd)
-    simpa only [← ConcreteCategory.comp_apply, ← TopCat.singularCohomologyMap_comp,
+    have h := ((asIso (TopCat.singularCohomologyMap
+      (R := 𝟙_ (ModuleCat.{w} k)) (k := k) (M := 𝟙_ (ModuleCat.{w} k))
+        (p.fiberPullbackFstIso g b).hom d)).toLinearEquiv
+      |>.linearIndependent_and_top_le_span_range_comp_iff _).2 (hb (g b) d hd)
+    simpa only [Function.comp_def, Iso.toLinearEquiv_apply, asIso_hom,
+      ← ConcreteCategory.comp_apply, ← TopCat.singularCohomologyMap_comp,
       ← Hom.fiberPullbackFstIso_hom_comp_fiberι] using h
 
 /-- **The Leray–Hirsch theorem for fibre bundles**, over an arbitrary base. Let `p : E ⟶ B` be
@@ -415,22 +320,12 @@ theorem lerayHirsch_bijective_of_exists_fiberInclusion {F : TopCat.{w}} (n : ℕ
     (fun b ↦ let ⟨t, hb, _⟩ := h b; ⟨t, hb⟩) n hfin fun b d hd ↦ ?_
   obtain ⟨t, hb, ht⟩ := h b
   -- The fibre inclusion of `t` is the inclusion of `p⁻¹(b)` after a homeomorphism `F ≅ p⁻¹(b)`.
-  refine (linearIndependent_and_top_le_span_singularCohomologyMap_iff (t.fiberIso hb).inv d _).1 ?_
-  simpa only [Bundle.Trivialization.fiberInclusion_eq, TopCat.singularCohomologyMap_comp,
+  refine ((asIso (TopCat.singularCohomologyMap
+      (R := 𝟙_ (ModuleCat.{w} k)) (k := k) (M := 𝟙_ (ModuleCat.{w} k))
+        (t.fiberIso hb).inv d)).toLinearEquiv
+      |>.linearIndependent_and_top_le_span_range_comp_iff _).1 ?_
+  simpa only [Function.comp_def, Iso.toLinearEquiv_apply, asIso_hom,
+    Bundle.Trivialization.fiberInclusion_eq, TopCat.singularCohomologyMap_comp,
     ConcreteCategory.comp_apply] using ht d hd
-
-/-- **A class spanning on the fibres spans along the fibre inclusions.** If the restriction of
-`c ∈ Hᵈ(E; k)` to the fibre `p⁻¹(x)` spans `Hᵈ(p⁻¹(x); k)`, then its restriction along the fibre
-inclusion `f ↦ t⁻¹(x, f)` of a trivialization `t` spans `Hᵈ(F; k)`: that inclusion is the inclusion
-of `p⁻¹(x)` after a homeomorphism `F ≅ p⁻¹(x)`. -/
-theorem span_singularCohomologyMap_fiberInclusion_eq_top {F : TopCat.{w}}
-    (t : Bundle.Trivialization F p) {x : B} (hx : x ∈ t.baseSet) {d : ℕ}
-    {c : E.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) d}
-    (hc : Submodule.span k {TopCat.singularCohomologyMap (p.fiberι x) d c} = ⊤) :
-    Submodule.span k {TopCat.singularCohomologyMap (t.fiberInclusion hx) d c} = ⊤ := by
-  rw [Bundle.Trivialization.fiberInclusion_eq, TopCat.singularCohomologyMap_comp,
-    ConcreteCategory.comp_apply, ← Set.image_singleton, Submodule.span_image, hc,
-    Submodule.map_top, LinearMap.range_eq_top]
-  exact (ConcreteCategory.bijective_of_isIso _).2
 
 end TopCat
