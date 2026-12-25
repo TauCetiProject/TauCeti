@@ -85,6 +85,9 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
   relevant rows of the left factor vanish off the inner subtype.
 * `Matrix.submatrix_val_pow_of_forall`: the diagonal block of a power on a set of indices that no
   nonzero entry leaves is the power of the diagonal block.
+* `Matrix.submatrix_mul_mul_eq_of_submatrix_eq_one`: multiplying on both sides by matrices whose
+  columns `f b` are those of the identity keeps the columns `f b` of a matrix supported there on
+  the range of `f`.
 * `Matrix.eq_of_mul_apply_ne_zero`: a product of degree-preserving matrices is degree-preserving.
 * `Matrix.eq_of_one_apply_ne_zero`: the identity matrix is degree-preserving.
 * `Matrix.mul_mul_eq_mul_mul_of_mul_eq_mul`: if `D₁ * X = X * D₂` and `D₂ * Y = Y * D₃`, then
@@ -135,6 +138,14 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
   across `Jᵀ * G * J = G'` with `J * K = 1` to `G * (J * F * Jᵀ) = c • 1`.
 * `Matrix.mul_transpose_mul_mul_eq_smul_one`: gives the cleared left inverse
   `K * Fᵀ * (G * J) = c • 1` from `Gᵀ = G`, `K * J = 1`, and `G * F = c • 1`.
+
+## References
+
+`Matrix.submatrix_mul_mul_eq_of_submatrix_eq_one` is adapted from a step of
+`New.Filling.translateByClassReps_mem_besselS` in
+`src/New/Spanning/Unfolding/SquareExpansion.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), which descends from https://github.com/lsernau/grh-lean.
 -/
 
 public section
@@ -571,6 +582,26 @@ theorem mulVec_eq_self_of_forall {w : n → R}
   by_cases hk : w k = 0
   · rw [hk, mul_zero, mul_zero]
   · rw [h k hk i]
+
+/-- Let the columns `f b` of `A` and `P` be those of the identity, and let the columns `f b` of `M`
+vanish off the range of `f`. Then `A * M * P` has the same columns `f b` as `M`. -/
+theorem submatrix_mul_mul_eq_of_submatrix_eq_one {ι : Type*} {M P : Matrix n n R} {f : ι → n}
+    (hA : A.submatrix id f = (1 : Matrix n n R).submatrix id f)
+    (hP : P.submatrix id f = (1 : Matrix n n R).submatrix id f)
+    (hM : ∀ k b, M k (f b) ≠ 0 → k ∈ Set.range f) :
+    (A * M * P).submatrix id f = M.submatrix id f := by
+  -- Right multiplication by `P` keeps the columns `f b`.
+  rw [submatrix_mul _ _ id id f Function.bijective_id, hP,
+    ← submatrix_mul _ _ id id f Function.bijective_id, Matrix.mul_one]
+  -- The column `f b` of `M` is supported on the range of `f`, where `A` agrees with the identity.
+  refine Matrix.ext fun k b ↦ ?_
+  have h_fix : A *ᵥ M.col (f b) = M.col (f b) := mulVec_eq_self_of_forall fun j hj i ↦ by
+    rw [col_apply] at hj
+    obtain ⟨c, rfl⟩ := hM j b hj
+    have h := Matrix.ext_iff.mpr hA i c
+    rwa [submatrix_apply, submatrix_apply, id_eq] at h
+  rw [submatrix_apply, submatrix_apply, id_eq, ← col_apply (A * M) (f b) k, col_mul_eq_mulVec_col,
+    h_fix, col_apply]
 
 /-- A matrix fixes the basis vector `e_j` exactly when its column `j` is that of the identity
 matrix. -/
