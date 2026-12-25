@@ -22,12 +22,12 @@ import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 # The coisotropic embedding theorem
 
 Let `θ` and `σ` be symplectic forms on manifolds `M` and `N`, and let `i : Q → M` and
-`j : Q → N` be embeddings of a compact manifold `Q` with coisotropic tangent images, inducing the
-same presymplectic form `i^* θ = j^* σ` on `Q`. The **coisotropic embedding theorem**
+`j : Q → N` be embeddings of a manifold `Q`, compact or not, with coisotropic tangent images,
+inducing the same presymplectic form `i^* θ = j^* σ` on `Q`. The **coisotropic embedding theorem**
 (`TauCeti.SmoothEmbedding.exists_diffeomorph_opens_of_isCoisotropicMap`) says that the germs of
 `θ` along `i(Q)` and of `σ` along `j(Q)` are symplectomorphic: there are open neighbourhoods `U₀`
 of `i(Q)` and `U₁` of `j(Q)` and a diffeomorphism `φ : U₀ → U₁` pulling `σ` back to `θ`, with
-`φ (i q) = j q` for every `q`. So a neighbourhood of a compact coisotropic submanifold is
+`φ (i q) = j q` for every `q`. So a neighbourhood of a coisotropic submanifold is
 determined, up to symplectomorphism, by the presymplectic form it inherits. For a Lagrangian
 submanifold this form is zero, and the theorem compares any two Lagrangian embeddings of `Q`.
 
@@ -58,12 +58,13 @@ diffeomorphism `Ψ` with `Ψ ∘ i = j` and differential `A` along `i(Q)`
 form with the same pullback to `Q` as `θ`, joined to `θ` by a path nondegenerate along `i(Q)`. The
 relative Moser theorem for such forms
 (`TauCeti.SmoothTwoForm.exists_diffeomorph_opens_eq_of_eval₂_mfderiv_eq`) corrects `Ψ` to the
-required symplectomorphism. Neither closedness of the forms nor compactness of `Q` is used before
-this last step.
+required symplectomorphism. Closedness of the forms is not used before this last step, and
+compactness of `Q` is not used at all: the Moser correction is the time-one map of the uncut Moser
+flow, defined near `i(Q)`.
 
 ## Main results
 
-* `TauCeti.SmoothEmbedding.exists_diffeomorph_opens_of_isCoisotropicMap`: two compact coisotropic
+* `TauCeti.SmoothEmbedding.exists_diffeomorph_opens_of_isCoisotropicMap`: two coisotropic
   embeddings inducing the same presymplectic form have symplectomorphic neighbourhoods.
 
 ## References
@@ -250,12 +251,12 @@ private theorem finrank_eq_of_isCoisotropicMap [Nonempty Q] {θ : SmoothTwoForm 
 
 /-- **The coisotropic embedding theorem.** Let `θ` and `σ` be symplectic forms on boundaryless,
 Hausdorff, second-countable manifolds `M` and `N`, and let `i : Q → M` and `j : Q → N` be
-embeddings of a compact boundaryless manifold `Q` with coisotropic tangent images, inducing the
-same form on `Q`: `j^* σ = i^* θ`. Then there are open neighbourhoods `U₀` of `i(Q)` and `U₁` of
-`j(Q)` and a diffeomorphism `φ : U₀ → U₁` pulling `σ` back to `θ`, with `φ (i q) = j q` for every
-`q`. -/
+embeddings of a boundaryless manifold `Q`, compact or not, with coisotropic tangent images,
+inducing the same form on `Q`: `j^* σ = i^* θ`. Then there are open neighbourhoods `U₀` of `i(Q)`
+and `U₁` of `j(Q)` and a diffeomorphism `φ : U₀ → U₁` pulling `σ` back to `θ`, with
+`φ (i q) = j q` for every `q`. -/
 theorem exists_diffeomorph_opens_of_isCoisotropicMap [I.Boundaryless] [J.Boundaryless]
-    [K.Boundaryless] [CompactSpace Q] [T2Space M] [SecondCountableTopology M] [T2Space N]
+    [K.Boundaryless] [T2Space M] [SecondCountableTopology M] [T2Space N]
     [SecondCountableTopology N] {θ : SmoothTwoForm J M} {hθ : θ.IsNondegenerate}
     {σ : SmoothTwoForm K N} {hσ : σ.IsNondegenerate} (hθc : θ.IsClosed) (hσc : σ.IsClosed)
     (i : SmoothEmbedding I J ∞ Q M) (hi : hθ.IsCoisotropicMap I i)

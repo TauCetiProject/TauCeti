@@ -25,8 +25,10 @@ functionals separating points, contains a countable subset with the same propert
 (`TauCeti.exists_countable_norming_subset`, `TauCeti.exists_countable_separating_subset`).
 The same holds for functionals separating the points of a separable linear subspace of an
 arbitrary normed space (`Submodule.exists_countable_separating_subset`).
-Tests uniformly norming an increasing sequence of operator subspaces separate points
-in the closure of their union.
+Tests uniformly norming a directed family of operator subspaces separate points
+in the closure of their union. Over a densely normed field, `ρ ‖f‖` is the supremum of `‖f h‖`
+over the closed ball of radius `ρ > 0`
+(`ContinuousLinearMap.exists_norm_le_mul_lt_apply_of_lt_opNorm`).
 
 For scalar-valued maps these are predual norming sets. In particular, applying these
 results with a continuous dual as the domain gives
@@ -167,6 +169,47 @@ theorem TopologicalSpace.IsSeparable.exists_countable_norming
 
 end Countable
 
+section Ball
+
+variable {𝕜 𝕜₂ E F : Type*} [DenselyNormedField 𝕜] [NontriviallyNormedField 𝕜₂]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F] {σ₁₂ : 𝕜 →+* 𝕜₂}
+
+/-- Over a densely normed field, `ρ ‖f‖` is the supremum of `‖f h‖` over the closed ball
+`‖h‖ ≤ ρ` of radius `ρ > 0`: every `a < ‖f‖` has some `h` with `‖h‖ ≤ ρ` and `a ρ < ‖f h‖`.
+No isometry assumption on `σ₁₂` is needed: when `0 < ‖f‖`, the bounded semilinear map `f` has a
+nonzero value, which forces `‖σ₁₂ c‖ = ‖c‖`. -/
+theorem ContinuousLinearMap.exists_norm_le_mul_lt_apply_of_lt_opNorm (f : E →SL[σ₁₂] F) {ρ a : ℝ}
+    (hρ : 0 < ρ) (ha : a < ‖f‖) : ∃ h : E, ‖h‖ ≤ ρ ∧ a * ρ < ‖f h‖ := by
+  rcases lt_or_ge a 0 with ha0 | ha0
+  · exact ⟨0, by simpa using hρ.le, by simpa using mul_neg_of_neg_of_pos ha0 hρ⟩
+  -- `0 < ‖f‖`, so `f` has a bound `C`, and some `y` has `a ‖y‖ < ‖f y‖`
+  have hbdd : BddBelow {c | 0 ≤ c ∧ ∀ x, ‖f x‖ ≤ c * ‖x‖} := ⟨0, fun _ hc ↦ hc.1⟩
+  obtain ⟨C, -, hC⟩ : ∃ C, 0 ≤ C ∧ ∀ x, ‖f x‖ ≤ C * ‖x‖ := by
+    by_contra h
+    have hS : {c | 0 ≤ c ∧ ∀ x, ‖f x‖ ≤ c * ‖x‖} = ∅ :=
+      eq_empty_iff_forall_notMem.2 fun c hc ↦ h ⟨c, hc⟩
+    rw [f.norm_def, hS, Real.sInf_empty] at ha
+    linarith
+  obtain ⟨y, hy⟩ : ∃ y, a * ‖y‖ < ‖f y‖ := by
+    by_contra! h
+    exact ha.not_ge (f.norm_def ▸ csInf_le hbdd ⟨ha0, h⟩)
+  have hfy : 0 < ‖f y‖ := (mul_nonneg ha0 (norm_nonneg y)).trans_lt hy
+  have := f.toLinearMap.ringHomIsometric_of_bound hC hfy.ne'
+  have hy0 : 0 < ‖y‖ := (norm_nonneg y).lt_of_ne fun h ↦ by
+    have := f.le_opNorm y
+    rw [← h, mul_zero] at this
+    linarith
+  -- a multiple `c y` with `a ρ / ‖f y‖ < ‖c‖ < ρ / ‖y‖`
+  obtain ⟨c, hc1, hc2⟩ := NormedField.exists_lt_norm_lt 𝕜 (by positivity)
+    ((div_lt_div_iff₀ hfy hy0).2 (by nlinarith) : a * ρ / ‖f y‖ < ρ / ‖y‖)
+  rw [div_lt_iff₀ hfy] at hc1
+  rw [lt_div_iff₀ hy0] at hc2
+  exact ⟨c • y, by rw [norm_smul]; exact hc2.le, by
+    rwa [map_smulₛₗ, norm_smul, RingHomIsometric.norm_map]⟩
+
+end Ball
+
 section SeparableDomain
 
 variable {𝕜 E F : Type*} [DenselyNormedField 𝕜]
@@ -266,29 +309,36 @@ end CountableDual
 
 end TauCeti
 
-/-- Tests uniformly norming an increasing sequence of operator subspaces separate points
+/-- Tests uniformly norming a directed family of operator subspaces separate points
 in the closure of their union. -/
 theorem ContinuousLinearMap.eq_zero_of_mem_topologicalClosure_iSup_of_norming
     {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-    (ψ : E →L[𝕜] F) {M : ℕ → Submodule 𝕜 (E →L[𝕜] F)} (hM : Monotone M)
-    {t : ℕ → Set E} {A : ℝ} (hA : 0 ≤ A)
-    (ht : ∀ n x, x ∈ t n → ‖x‖ ≤ 1)
-    (hnorm : ∀ n g, g ∈ M n → ∃ x ∈ t n, ‖g‖ ≤ A * ‖g x‖)
-    (hψ : ψ ∈ (⨆ n, M n).topologicalClosure)
-    (hzero : ∀ n x, x ∈ t n → ψ x = 0) : ψ = 0 := by
+    (ψ : E →L[𝕜] F) {ι : Sort*} {M : ι → Submodule 𝕜 (E →L[𝕜] F)} (hM : Directed (· ≤ ·) M)
+    {t : ι → Set E} {A : ℝ}
+    (ht : ∀ i x, x ∈ t i → ‖x‖ ≤ 1)
+    (hnorm : ∀ i g, g ∈ M i → ∃ x ∈ t i, ‖g‖ ≤ A * ‖g x‖)
+    (hψ : ψ ∈ (⨆ i, M i).topologicalClosure)
+    (hzero : ∀ i x, x ∈ t i → ψ x = 0) : ψ = 0 := by
+  -- The bound `hnorm` also holds with `|A|` in place of `A`.
+  wlog hA : 0 ≤ A generalizing A
+  · exact this (A := |A|) (fun i g hg ↦ (hnorm i g hg).imp fun x hx ↦ ⟨hx.1, hx.2.trans
+      (mul_le_mul_of_nonneg_right (le_abs_self A) (norm_nonneg _))⟩) (abs_nonneg A)
   have hclosed : IsClosed {g : E →L[𝕜] F | ‖g‖ ≤ A * ‖g - ψ‖} :=
     isClosed_le continuous_norm (continuous_const.mul (continuous_id.sub continuous_const).norm)
-  have hbound : (⨆ n, M n : Submodule 𝕜 _) ≤
+  have hbound : (⨆ i, M i : Submodule 𝕜 _) ≤
       {g : E →L[𝕜] F | ‖g‖ ≤ A * ‖g - ψ‖} := by
     intro g hg
-    obtain ⟨n, hn⟩ := (Submodule.mem_iSup_of_directed _ hM.directed_le).mp hg
-    obtain ⟨x, hx, hgx⟩ := hnorm n g hn
+    cases isEmpty_or_nonempty ι
+    · obtain rfl : g = 0 := by simpa using hg
+      simpa using mul_nonneg hA (norm_nonneg ψ)
+    obtain ⟨i, hi⟩ := (Submodule.mem_iSup_of_directed _ hM).mp hg
+    obtain ⟨x, hx, hgx⟩ := hnorm i g hi
     calc
       ‖g‖ ≤ A * ‖g x‖ := hgx
-      _ = A * ‖(g - ψ) x‖ := by simp [hzero n x hx]
-      _ ≤ A * ‖g - ψ‖ := mul_le_mul_of_nonneg_left ((g - ψ).unit_le_opNorm x (ht n x hx)) hA
+      _ = A * ‖(g - ψ) x‖ := by simp [hzero i x hx]
+      _ ≤ A * ‖g - ψ‖ := mul_le_mul_of_nonneg_left ((g - ψ).unit_le_opNorm x (ht i x hx)) hA
   have hnorm : ‖ψ‖ ≤ 0 := by
     simpa only [mem_ofPred_eq, sub_self, norm_zero, mul_zero] using
       closure_minimal hbound hclosed hψ

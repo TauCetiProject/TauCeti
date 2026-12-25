@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.Sobolev
 import TauCeti.Analysis.Calculus.Morse.NormSq
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Sobolev.Cylinder.Slice.NonzeroMode
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.UnitaryFrame
 import TauCeti.Geometry.Symplectic.Hamiltonian.ConstantOrbit
@@ -98,7 +99,7 @@ private theorem isInvertible_floerSobolevOperator_const_mul_norm_sq
     ω.compatible_of_isInvertible_of_forall_eq_im_inner (Φ := (Φ : F →L[ℝ] V)) ⟨Φ, rfl⟩ hΦω
       fun v ↦ (hΦ v).symm
   have hinv := ω.isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_compatible hL
-    (contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd)) (fun _ ↦ rfl) (x := fun _ ↦ 0)
+    (contDiff_uncurry_mul_norm_sq ℝ ε) (fun _ ↦ rfl) (x := fun _ ↦ 0)
     (fun t ↦ by simpa only [hX, map_zero] using hasDerivAt_const t (0 : V)) (fun _ ↦ rfl)
     (J := fun _ _ ↦ J) hg hΦ hΦω (fun _ ↦ hJ) contDiff_const (fun _ ↦ rfl) (p := 2) le_rfl
     ENNReal.ofNat_ne_top hnd
@@ -154,7 +155,7 @@ private noncomputable def segmentOperator (ω : SymplecticForm V) (J : AlmostCom
 omit [FiniteDimensional ℝ V] in
 private theorem contDiff_lineMap (hH : ContDiff ℝ 2 (Function.uncurry H)) (ε τ : ℝ) :
     ContDiff ℝ 2 (Function.uncurry fun s (y : V) ↦ (1 - τ) * (ε * ‖y‖ ^ 2) + τ * H s y) :=
-  (contDiff_const.mul (contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd))).add
+  (contDiff_const.mul (contDiff_uncurry_mul_norm_sq ℝ ε)).add
     (contDiff_const.mul hH)
 
 /-- The operators of the segment depend affinely on the parameter. -/

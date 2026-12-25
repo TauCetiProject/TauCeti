@@ -217,7 +217,7 @@ private lemma val_cechπ_d (q : ℕ) (k : Fin (q + 2) → κ)
     (coordCover κ) (presheaf (R := R) m) q k) x
   refine (congrArg Subtype.val (h.trans ((DFunLike.congr_fun
     (map_sum AddCommGrpCat.homAddEquiv _ _) x).trans
-      (AddMonoidHom.finsetSum_apply _ _ x)))).trans ?_
+      (sum_apply _ _ x)))).trans ?_
   let ι := (Finsupp.supported R R
     (chartExponents m (ofDual (∏ᶜ fun j ↦ coordCover κ (k j))))).subtype.toAddMonoidHom
   refine (map_sum ι _ _).trans (Finset.sum_congr rfl fun p _ ↦ ?_)
@@ -225,7 +225,7 @@ private lemma val_cechπ_d (q : ℕ) (k : Fin (q + 2) → κ)
   have hzsmul : (AddCommGrpCat.homAddEquiv
       ((-1 : ℤ) ^ (p : ℕ) • (cechπ m (k ∘ p.succAbove) ≫ (presheaf m).map f))) x =
       (-1 : ℤ) ^ (p : ℕ) • (presheaf m).map f (cechπ m (k ∘ p.succAbove) x) := by
-    rw [map_zsmul, AddMonoidHom.zsmul_apply, AddCommGrpCat.homAddEquiv_apply,
+    rw [map_zsmul, smul_apply, AddCommGrpCat.homAddEquiv_apply,
       ConcreteCategory.comp_apply]
   exact (congrArg ι hzsmul).trans ((map_zsmul ι _ _).trans
     (congrArg ((-1 : ℤ) ^ (p : ℕ) • ·) (val_presheaf_map m f _)))
@@ -251,7 +251,7 @@ private lemma sum_negSupportProj :
   refine AddCommGrpCat.hom_ext (AddMonoidHom.ext fun f ↦ ?_)
   -- a morphism of abelian groups acts through `AddCommGrpCat.homAddEquiv`, which is additive
   change AddCommGrpCat.homAddEquiv (∑ T : Finset κ, (negSupportProj (R := R) m T).app S) f = f
-  rw [map_sum, AddMonoidHom.finsetSum_apply]
+  rw [map_sum, sum_apply]
   exact Finsupp.sum_filterSupported_eq negSupport f
 
 /-- Restriction of Laurent polynomials to the intersection with the chart of `c`. -/
@@ -424,7 +424,7 @@ private lemma negEmb_mem_supported (f : negativeExponents κ m →₀ R) :
 private lemma negPart_eq_zero {S : Finset κ} (hS : S ≠ Finset.univ) {w : (κ → ℤ) →₀ R}
     (hw : w ∈ Finsupp.supported R R (chartExponents m S)) : negPart m w = 0 := by
   ext ⟨e, he⟩
-  rw [Finsupp.lsubtypeDomain_apply, Finsupp.subtypeDomain_apply, Finsupp.coe_zero, Pi.zero_apply]
+  rw [Finsupp.lsubtypeDomain_apply, Finsupp.subtypeDomain_apply, FunLike.coe_zero, Pi.zero_apply]
   exact Finsupp.notMem_support_iff.1 fun h ↦
     notMem_negativeExponents m hS ((Finsupp.mem_supported R w).1 hw h) he
 
@@ -701,6 +701,25 @@ def topHomologyIso : (complex (R := R) (κ := κ) m).homology (n + 1) ≅
       ← HomologicalComplex.homologyMap_comp, fromTop_comp_toTop,
       HomologicalComplex.homologyMap_id, Category.id_comp, Iso.inv_hom_id]
 
+/-- A map of Laurent Čech complexes compatible with the top coefficients induces the
+corresponding coefficient map on top homology. -/
+private lemma topHomologyIso_hom_naturality {m' : ℤ}
+    (f : complex (R := R) (κ := κ) m ⟶ complex m')
+    (ρ : AddCommGrpCat.of (negativeExponents κ m →₀ R) ⟶
+      AddCommGrpCat.of (negativeExponents κ m' →₀ R))
+    (hco : f.f (n + 1) ≫ topCoefficient m' e = topCoefficient m e ≫ ρ) :
+    HomologicalComplex.homologyMap f (n + 1) ≫ (topHomologyIso m' e).hom =
+      (topHomologyIso m e).hom ≫ ρ := by
+  have hcomm : f ≫ toTop m' e = toTop m e ≫
+      (HomologicalComplex.single _ (ComplexShape.up ℕ) (n + 1)).map ρ := by
+    ext : 1
+    simp only [HomologicalComplex.comp_f, toTop, HomologicalComplex.mkHomToSingle_f,
+      HomologicalComplex.single_map_f_self, Category.assoc, Iso.inv_hom_id_assoc,
+      reassoc_of% hco]
+  simp only [topHomologyIso, ← Category.assoc, ← HomologicalComplex.homologyMap_comp, hcomm]
+  simp only [HomologicalComplex.homologyMap_comp, Category.assoc,
+    HomologicalComplex.singleObjHomologySelfIso_hom_naturality]
+
 /-- Taking the top Laurent coefficients commutes with scalar multiplication. -/
 lemma topHomologyIso_hom_smul (r : R)
     (y : (complex (R := R) (κ := κ) m).homology (n + 1)) :
@@ -717,19 +736,7 @@ lemma topHomologyIso_hom_smul (r : R)
       (cechComplexFunctor_map_f_π (coordCover κ) (presheaf (R := R) (κ := κ) m)
         (smul (κ := κ) m r) (n + 1) e.symm) x)).trans ?_
     exact map_smul (negPart (R := R) (κ := κ) m) r _
-  have hcomm : (cechComplexFunctor (coordCover κ)).map (smul m r) ≫ toTop m e =
-      toTop m e ≫ (HomologicalComplex.single _ (ComplexShape.up ℕ) (n + 1)).map ρ := by
-    ext : 1
-    simp only [HomologicalComplex.comp_f, toTop, HomologicalComplex.mkHomToSingle_f,
-      HomologicalComplex.single_map_f_self, Category.assoc, Iso.inv_hom_id_assoc,
-      reassoc_of% hco]
-  have h : HomologicalComplex.homologyMap
-      ((cechComplexFunctor (coordCover κ)).map (smul m r)) (n + 1) ≫
-        (topHomologyIso m e).hom = (topHomologyIso m e).hom ≫ ρ := by
-    simp only [topHomologyIso, ← Category.assoc, ← HomologicalComplex.homologyMap_comp, hcomm]
-    simp only [HomologicalComplex.homologyMap_comp, Category.assoc,
-      HomologicalComplex.singleObjHomologySelfIso_hom_naturality]
-  exact ConcreteCategory.congr_hom h y
+  exact ConcreteCategory.congr_hom (topHomologyIso_hom_naturality m e _ ρ hco) y
 
 end TopDegree
 

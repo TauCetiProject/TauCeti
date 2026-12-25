@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Blowup.Separation.Basic
 public import Mathlib.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.IdealSheaf.FiniteType
-import TauCeti.AlgebraicGeometry.IdealSheaf.Extension
+import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FlatBaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
 import TauCeti.Topology.Spectral.ProConstructible
@@ -117,8 +117,8 @@ theorem exists_blowup_separating (U : X.Opens) [IsLocallyNoetherian X]
   let J := (vanishingIdeal Z₂).map U.ι
   obtain ⟨K, -, hp, hdisj, hiso, hsep⟩ :=
     U.exists_blowup_separating_of_support_preimage Z₁ Z₂ hZ I J (I ⊔ J).fg_ideal
-      (by simp [I, comap_map_of_isOpenImmersion])
-      (by simp [J, comap_map_of_isOpenImmersion])
+      (by simp [I, comap_map_of_flat_of_mono])
+      (by simp [J, comap_map_of_flat_of_mono])
   exact ⟨K, hp, hdisj, hiso, hsep⟩
 
 end AlgebraicGeometry.Scheme.Opens

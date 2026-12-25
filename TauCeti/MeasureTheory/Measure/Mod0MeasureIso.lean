@@ -7,7 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.MeasureTheory.Measure.Map
+public import Mathlib.MeasureTheory.Measure.Module
 public import Mathlib.MeasureTheory.Measure.QuasiMeasurePreserving
+public import Mathlib.MeasureTheory.Measure.Typeclasses.NoAtoms
 
 /-!
 # Measure-preserving isomorphisms modulo null sets
@@ -28,11 +30,15 @@ The original work is copyright Cameron Freer and licensed under Apache 2.0.
   `TauCeti.Mod0MeasureIso.measurePreserving_invFun` read off the two measure-preserving maps,
   `TauCeti.Mod0MeasureIso.ofMeasurePreserving` builds an isomorphism from two measure-preserving
   maps that are inverse almost everywhere,
-  `TauCeti.Mod0MeasureIso.symm` inverts an isomorphism, and `TauCeti.Mod0MeasureIso.trans`
-  composes two of them;
+  `TauCeti.Mod0MeasureIso.refl` is the identity, `TauCeti.Mod0MeasureIso.symm` inverts an
+  isomorphism, and `TauCeti.Mod0MeasureIso.trans` composes two of them, with `refl` as a unit on
+  both sides;
+* `TauCeti.Mod0MeasureIso.isAtom_preimage` pulls atoms back along the forward map, so
+  `TauCeti.Mod0MeasureIso.noAtoms_iff` shows that isomorphic measures have no atoms together;
 * `MeasurableEmbedding.mod0MeasureIso` makes a measurable embedding of a nonempty space that
   pushes `μ` forward to `ν` into a mod-zero isomorphism, with `MeasurableEmbedding.invFun` as
-  the backward map;
+  the backward map, which is therefore a right inverse almost everywhere
+  (`MeasurableEmbedding.comp_invFun_ae_eq_id_of_measurePreserving`);
 * `TauCeti.Mod0MeasureIso.exists_measurePreserving_unitInterval` turns a mod-zero isomorphism
   into `ℝ` carrying the unit interval measure into measure-preserving maps in both directions
   between that space and the unit interval.
@@ -46,7 +52,7 @@ public section
 noncomputable section
 
 open Filter MeasureTheory Set
-open scoped unitInterval
+open scoped ENNReal unitInterval
 
 namespace TauCeti
 
@@ -98,6 +104,39 @@ theorem Mod0MeasureIso.ofMeasurePreserving_invFun {f : α → β} {g : β → α
     (hr : f ∘ g =ᵐ[ν] id) : (Mod0MeasureIso.ofMeasurePreserving hf hg hl hr).invFun = g :=
   (rfl)
 
+/-- The identity map is a mod-zero isomorphism of a measure with itself. -/
+def Mod0MeasureIso.refl (μ : Measure α) : Mod0MeasureIso α α μ μ :=
+  Mod0MeasureIso.ofMeasurePreserving (MeasurePreserving.id μ) (MeasurePreserving.id μ)
+    (ae_of_all _ fun _ ↦ rfl) (ae_of_all _ fun _ ↦ rfl)
+
+@[simp]
+theorem Mod0MeasureIso.refl_toFun (μ : Measure α) : (Mod0MeasureIso.refl μ).toFun = id :=
+  (rfl)
+
+@[simp]
+theorem Mod0MeasureIso.refl_invFun (μ : Measure α) : (Mod0MeasureIso.refl μ).invFun = id :=
+  (rfl)
+
+/-- Scaling both measures by the same constant preserves a mod-zero isomorphism. -/
+def Mod0MeasureIso.smul {R : Type*} [SMul R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞]
+    (e : Mod0MeasureIso α β μ ν) (c : R) :
+    Mod0MeasureIso α β (c • μ) (c • ν) :=
+  Mod0MeasureIso.ofMeasurePreserving (e.measurePreserving.smul_measure c)
+    (e.measurePreserving_invFun.smul_measure c)
+    (Measure.ae_smul_measure e.left_inv_ae c) (Measure.ae_smul_measure e.right_inv_ae c)
+
+@[simp]
+theorem Mod0MeasureIso.smul_toFun {R : Type*} [SMul R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞]
+    (e : Mod0MeasureIso α β μ ν) (c : R) :
+    (e.smul c).toFun = e.toFun := by
+  simp only [Mod0MeasureIso.smul, Mod0MeasureIso.ofMeasurePreserving]
+
+@[simp]
+theorem Mod0MeasureIso.smul_invFun {R : Type*} [SMul R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞]
+    (e : Mod0MeasureIso α β μ ν) (c : R) :
+    (e.smul c).invFun = e.invFun := by
+  simp only [Mod0MeasureIso.smul, Mod0MeasureIso.ofMeasurePreserving]
+
 /-- The inverse of a mod-zero isomorphism is a mod-zero isomorphism between the reversed spaces,
 with the two maps interchanged. -/
 def Mod0MeasureIso.symm (e : Mod0MeasureIso α β μ ν) : Mod0MeasureIso β α ν μ where
@@ -146,6 +185,45 @@ theorem Mod0MeasureIso.trans_invFun (e : Mod0MeasureIso α β μ ν) (f : Mod0Me
     (e.trans f).invFun = e.invFun ∘ f.invFun :=
   (rfl)
 
+@[simp]
+theorem Mod0MeasureIso.refl_trans (e : Mod0MeasureIso α β μ ν) :
+    (Mod0MeasureIso.refl μ).trans e = e := by
+  -- After `cases e`, the maps differ only by composition with `id`, and the other fields are
+  -- proofs, so the two structures agree by `rfl`.
+  cases e
+  rfl
+
+@[simp]
+theorem Mod0MeasureIso.trans_refl (e : Mod0MeasureIso α β μ ν) :
+    e.trans (Mod0MeasureIso.refl ν) = e := by
+  -- After `cases e`, the maps differ only by composition with `id`, and the other fields are
+  -- proofs, so the two structures agree by `rfl`.
+  cases e
+  rfl
+
+/-- The forward map of a mod-zero isomorphism pulls atoms back to atoms. -/
+theorem Mod0MeasureIso.isAtom_preimage (e : Mod0MeasureIso α β μ ν) {s : Set β}
+    (hs : ν.IsAtom s) : μ.IsAtom (e.toFun ⁻¹' s) := by
+  have hpre := e.measurePreserving.measure_preimage hs.measurableSet.nullMeasurableSet
+  refine ⟨e.measurable_toFun hs.measurableSet, hpre ▸ hs.pos, fun t hts ht ↦ ?_⟩
+  -- Almost every point of `e.invFun ⁻¹' t` lies in `s`, because `e.toFun` maps `t` into `s`, so
+  -- the measure of `t` is that of the subset `e.invFun ⁻¹' t ∩ s` of the atom `s`.
+  have hsub : e.invFun ⁻¹' t ≤ᵐ[ν] e.invFun ⁻¹' t ∩ s := by
+    filter_upwards [e.right_inv_ae] with y hy hyt
+    have hys : e.toFun (e.invFun y) ∈ s := hts hyt
+    rw [hy, id_eq] at hys
+    exact ⟨hyt, hys⟩
+  have hμt : μ t = ν (e.invFun ⁻¹' t ∩ s) := by
+    rw [← e.measurePreserving_invFun.measure_preimage ht.nullMeasurableSet]
+    exact le_antisymm (measure_mono_ae hsub) (measure_mono inter_subset_left)
+  rw [hμt, hpre]
+  exact hs.measure_eq_zero_or_eq inter_subset_right
+
+/-- Two measures that are isomorphic modulo null sets have no atoms together. -/
+theorem Mod0MeasureIso.noAtoms_iff (e : Mod0MeasureIso α β μ ν) : NoAtoms μ ↔ NoAtoms ν :=
+  ⟨fun h ↦ ⟨fun _ hs ↦ h.not_isAtom _ (e.isAtom_preimage hs)⟩,
+    fun h ↦ ⟨fun _ hs ↦ h.not_isAtom _ (e.symm.isAtom_preimage hs)⟩⟩
+
 /-- A measurable embedding of a nonempty space that pushes `μ` forward to `ν` is a mod-zero
 isomorphism, with `MeasurableEmbedding.invFun` as the backward map: the two maps are mutually
 inverse on the range of the embedding, which carries all of `ν`. -/
@@ -177,6 +255,13 @@ theorem _root_.MeasurableEmbedding.mod0MeasureIso_invFun [Nonempty α] {f : α �
     (hf.mod0MeasureIso hμ).invFun = hf.invFun :=
   (rfl)
 
+/-- The left inverse of a measure-preserving measurable embedding is also a right inverse almost
+everywhere. -/
+theorem _root_.MeasurableEmbedding.comp_invFun_ae_eq_id_of_measurePreserving [Nonempty α]
+    {f : α → β} (hf : MeasurableEmbedding f) (h : MeasurePreserving f μ ν) :
+    f ∘ hf.invFun =ᵐ[ν] id := by
+  simpa [Function.comp_def] using (hf.mod0MeasureIso h.map_eq).right_inv_ae
+
 /-- A mod-zero isomorphism into `ℝ` carrying the unit interval measure gives measure-preserving
 maps in both directions between the space and the unit interval which are mutually inverse
 almost everywhere. -/
@@ -191,5 +276,24 @@ theorem Mod0MeasureIso.exists_measurePreserving_unitInterval
       unitInterval.measurePreserving_subtypeVal.map_eq).symm
   ⟨e'.toFun, e'.invFun, e'.measurePreserving, e'.measurePreserving_invFun, e'.left_inv_ae,
     e'.right_inv_ae⟩
+
+/-- Any two zero measures on inhabited spaces admit a mod-zero isomorphism. -/
+def Mod0MeasureIso.ofZero {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (x : α) (y : β) : TauCeti.Mod0MeasureIso α β (0 : Measure α) (0 : Measure β) :=
+  TauCeti.Mod0MeasureIso.ofMeasurePreserving
+    ⟨measurable_const (a := y), Measure.map_zero _⟩
+    ⟨measurable_const (a := x), Measure.map_zero _⟩
+    (by rw [Filter.EventuallyEq, ae_zero]; exact Filter.eventually_bot)
+    (by rw [Filter.EventuallyEq, ae_zero]; exact Filter.eventually_bot)
+
+/-- The forward map of a zero-measure isomorphism is constant. -/
+@[simp] theorem Mod0MeasureIso.ofZero_toFun {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (x : α) (y : β) : (Mod0MeasureIso.ofZero x y).toFun = fun _ ↦ y := by
+  rw [Mod0MeasureIso.ofZero, Mod0MeasureIso.ofMeasurePreserving_toFun]
+
+/-- The inverse map of a zero-measure isomorphism is constant. -/
+@[simp] theorem Mod0MeasureIso.ofZero_invFun {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (x : α) (y : β) : (Mod0MeasureIso.ofZero x y).invFun = fun _ ↦ x := by
+  rw [Mod0MeasureIso.ofZero, Mod0MeasureIso.ofMeasurePreserving_invFun]
 
 end TauCeti

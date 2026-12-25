@@ -12,10 +12,12 @@ public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.Normed.Module.Alternating.TopDegree
 public import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 public import TauCeti.Topology.Algebra.Module.Trace
+public import TauCeti.Topology.Instances.Matrix.Trace
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.CPolynomial
 import Mathlib.Analysis.Calculus.ContDiff.Comp
+import Mathlib.Analysis.Calculus.Deriv.Abs
 import Mathlib.Analysis.Calculus.Deriv.Mul
 
 /-!
@@ -53,6 +55,8 @@ The normed structure on matrices is Mathlib's `L∞` operator norm, available th
   Jacobi's formula for the determinant of continuous endomorphisms of a finite-dimensional space.
 * `ContDiff.det_fderiv`: the Jacobian determinant of a smooth family of maps is smooth, with one
   derivative fewer.
+* `ContDiff.mul_abs_det`: `f(w) |det D(w)|` is smooth when `D(w)` is invertible on the support
+  of `f`.
 * `Matrix.differentiable_det`: the determinant is differentiable at every matrix.
 * `Matrix.fderiv_det_eq_sum_updateRow`: its differential is the sum of row replacements.
 * `Matrix.fderiv_det_comp_eq_sum_updateRow`: the row-replacement chain rule for `det ∘ A`.
@@ -191,13 +195,11 @@ theorem fderiv_det_apply {A : Matrix n n 𝕜} (hA : IsUnit A.det) (H : Matrix n
 
 /-- The Fréchet derivative of the determinant at the identity is the trace. -/
 theorem hasFDerivAt_det_one :
-    HasFDerivAt (det : Matrix n n 𝕜 → 𝕜)
-      ⟨traceLinearMap n 𝕜 𝕜, continuous_id.matrix_trace⟩ 1 :=
+    HasFDerivAt (det : Matrix n n 𝕜 → 𝕜) (traceCLM n 𝕜 𝕜) 1 :=
   (differentiable_det 1).hasFDerivAt.congr_fderiv <| by
     ext H
     rw [fderiv_det_apply_adjugate, adjugate_one, one_mul]
-    exact ((congrFun (ContinuousLinearMap.coe_mk' (traceLinearMap n 𝕜 𝕜)
-      continuous_id.matrix_trace) H).trans (traceLinearMap_apply n 𝕜 𝕜 H)).symm
+    exact (traceCLM_apply 𝕜 H).symm
 
 /-- The determinant along the line through the identity in the direction `B` has derivative
 `trace B` at the identity. -/
@@ -206,19 +208,17 @@ theorem hasDerivAt_det_one_add_smul (B : Matrix n n 𝕜) :
   have h := hasFDerivAt_det_one.comp_hasDerivAt_of_eq (0 : 𝕜)
     (((hasDerivAt_id (0 : 𝕜)).smul_const B).const_add 1) (by simp)
   rw [one_smul] at h
-  -- The continuous trace map is built from `traceLinearMap`, so it applies to `B` as `trace B`.
-  exact h
+  exact h.congr_deriv (traceCLM_apply 𝕜 B)
 
 /-- **Jacobi's inverse formula.** At a matrix with invertible determinant, the differential is
 `H ↦ det A * trace (A⁻¹ * H)`. -/
 theorem hasFDerivAt_det {A : Matrix n n 𝕜} (hA : IsUnit A.det) :
     HasFDerivAt (det : Matrix n n 𝕜 → 𝕜)
-      (A.det • (⟨traceLinearMap n 𝕜 𝕜, continuous_id.matrix_trace⟩ : Matrix n n 𝕜 →L[𝕜] 𝕜).comp
-        (ContinuousLinearMap.mul 𝕜 (Matrix n n 𝕜) A⁻¹)) A := by
+      (A.det • (traceCLM n 𝕜 𝕜).comp (ContinuousLinearMap.mul 𝕜 (Matrix n n 𝕜) A⁻¹)) A := by
   refine (differentiable_det A).hasFDerivAt.congr_fderiv ?_
   ext H
   -- At H, the scaled composition evaluates to A.det * trace (A⁻¹ * H).
-  exact fderiv_det_apply hA H
+  exact (fderiv_det_apply hA H).trans (congrArg (A.det * ·) (traceCLM_apply 𝕜 (A⁻¹ * H)).symm)
 
 end Matrix
 
@@ -271,9 +271,10 @@ theorem hasFDerivAt_det_one :
     |>.congr_fderiv ?_
   ext H
   -- The derivative carries the operator-norm topology on matrices and `toMatrixCLM` the product
-  -- topology; they are defeq but not syntactically equal, so `toMatrixCLM_apply` is applied as a
-  -- term rather than by rewriting.
-  refine (congrArg Matrix.trace (toMatrixCLM_apply b H)).trans ?_
+  -- topology; they are defeq but not syntactically equal, so `Matrix.traceCLM_apply` and
+  -- `toMatrixCLM_apply` are applied as terms rather than by rewriting.
+  refine (Matrix.traceCLM_apply 𝕜 _).trans <|
+    (congrArg Matrix.trace (toMatrixCLM_apply b H)).trans ?_
   rw [TauCeti.traceCLM_apply, LinearMap.trace_eq_matrix_trace 𝕜 b]
 
 /-- **Jacobi's formula at an invertible endomorphism.** If `A ∘ B = 1`, the derivative of
@@ -310,3 +311,19 @@ protected theorem ContDiff.det_fderiv {𝕜 E F : Type*} [NontriviallyNormedFiel
     (hf : ContDiff 𝕜 m (Function.uncurry f)) (hg : ContDiff 𝕜 n g) (hnm : n + 1 ≤ m) :
     ContDiff 𝕜 n fun x ↦ LinearMap.det (fderiv 𝕜 (f x) (g x) : E →ₗ[𝕜] E) :=
   ContinuousLinearMap.contDiff_det.comp (hf.fderiv hg hnm)
+
+/-- The product `f(w) |det D(w)|` of a smooth function `f` with the absolute determinant of a smooth
+family `D` of endomorphisms of a real normed space is smooth if `D(w)` is invertible on the support
+of `f`: near the support the determinant does not vanish, and away from it the product is `0`. -/
+theorem ContDiff.mul_abs_det {X F : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ∞} {f : X → ℝ} {D : X → F →L[ℝ] F}
+    (hf : ContDiff ℝ n f) (hD : ContDiff ℝ n D) (hfD : ∀ w ∈ tsupport f, IsUnit (D w)) :
+    ContDiff ℝ n fun w ↦ f w * |LinearMap.det (D w : F →ₗ[ℝ] F)| := by
+  refine contDiff_iff_contDiffAt.2 fun w ↦ ?_
+  by_cases hw : w ∈ tsupport f
+  · have hdet : LinearMap.det (D w : F →ₗ[ℝ] F) ≠ 0 :=
+      (LinearMap.isUnit_det _ ((hfD w hw).map ContinuousLinearMap.toLinearMapRingHom)).ne_zero
+    exact hf.contDiffAt.mul ((ContinuousLinearMap.contDiff_det.comp hD).contDiffAt.abs hdet)
+  · refine contDiffAt_const (c := (0 : ℝ)).congr_of_eventuallyEq ?_
+    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hw] with y hy
+    simp [hy]

@@ -116,6 +116,11 @@ def expandRepresented (F : StrictDoubleFunctor D₁ D₂) :
 theorem expandRepresented_toImplicitDoubleFunctor (F : StrictDoubleFunctor D₁ D₂) :
     F.expandRepresented.toImplicitDoubleFunctor = F.expand := (rfl)
 
+/-- Represented expansion preserves the object map. -/
+@[simp]
+theorem expandRepresented_obj (F : StrictDoubleFunctor D₁ D₂) (a : O₁) :
+    F.expandRepresented.obj a = F.obj a := rfl
+
 /-- Represented expansion preserves identity functors as an equality of functors. -/
 @[simp]
 theorem expandRepresented_id :

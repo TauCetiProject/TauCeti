@@ -61,8 +61,11 @@ decides which `q ^ k + 1` are divisible by `p`.
 * `ZMod.orderOf_natCast_two_pow_of_mod_four_eq_three`: for `q ≡ 3 mod 4` and `m ≥ 2`, the order
   of `q` modulo `2 ^ m` is `2 ^ max 1 (m - v₂(q + 1))`.
 * `ZMod.two_dvd_exponent_units`: for `n ≠ 1, 2`, `2` divides the exponent of `(ℤ/n)ˣ`.
+* `ZMod.exponent_units`: for a prime `p`, the exponent of `(ℤ/p)ˣ` is `p - 1`.
 * `ZMod.isUnit_of_orderOf_eq_totient`, `ZMod.zpowers_eq_top_of_orderOf_eq_totient`: a residue of
   order `φ(n)` is a unit, and generates `(ℤ/n)ˣ`.
+* `TauCeti.sum_eq_add_sum_units_pow_val`: a sum over `ZMod p` is the term at zero plus a sum
+  over powers of a unit of order `p - 1`, indexed by `ZMod (p - 1)`.
 * `ZMod.exists_orderOf_natCast_eq_totient`: if `(ℤ/n)ˣ` is cyclic, some natural number has order
   `φ(n)` modulo `n`, that is, is a primitive root modulo `n` when `n ≠ 0`; for `n = 0` the
   witness is the junk value `0`.
@@ -307,6 +310,11 @@ theorem two_dvd_exponent_units {n : ℕ} (h1 : n ≠ 1) (h2 : n ≠ 2) :
   have : Nontrivial (ZMod n) := nontrivial_iff.2 h1
   simpa [ringChar_zmod_n, h2] using Monoid.order_dvd_exponent (-1 : (ZMod n)ˣ)
 
+/-- For a prime `p`, the unit group `(ℤ/p)ˣ` is cyclic of order `p - 1`, so its exponent is
+`p - 1`. -/
+theorem exponent_units (p : ℕ) [Fact p.Prime] : Monoid.exponent (ZMod p)ˣ = p - 1 := by
+  rw [IsCyclic.exponent_eq_card, Nat.card_eq_fintype_card, card_units]
+
 /-! ### Primitive roots -/
 
 /-- A residue modulo `n` whose order is `φ(n)` is a unit. -/
@@ -324,6 +332,41 @@ theorem zpowers_eq_top_of_orderOf_eq_totient {n : ℕ} {u : (ZMod n)ˣ}
   · have : NeZero n := ⟨hn.ne'⟩
     exact (Subgroup.card_eq_iff_eq_top _).mp <| by
       rw [Nat.card_zpowers, h, Nat.card_eq_fintype_card, card_units_eq_totient]
+
+end ZMod
+
+namespace TauCeti
+
+/-- For a unit `g` of `ZMod p` of order `p - 1`, with `p ≠ 0` and `p ≠ 1`, a sum over `ZMod p`
+is the term at `0` plus the sum over the powers `g ^ u`, with `u` modulo `p - 1`: these powers
+run once through the nonzero residues modulo `p` (and `p` is then prime). -/
+theorem sum_eq_add_sum_units_pow_val {p : ℕ} [NeZero p] [NeZero (p - 1)]
+    {M : Type*} [AddCommMonoid M] {g : (ZMod p)ˣ}
+    (hg : orderOf g = p - 1) (f : ZMod p → M) :
+    ∑ j, f j = f 0 + ∑ u : ZMod (p - 1), f ((g ^ u.val : (ZMod p)ˣ) : ZMod p) := by
+  have hp : 1 < p := by
+    have := NeZero.ne (p - 1)
+    omega
+  have : Fact (1 < p) := ⟨hp⟩
+  -- The powers `g ^ u` are pairwise distinct for `u < p - 1`.
+  have hinj : Function.Injective fun u : ZMod (p - 1) ↦ ((g ^ u.val : (ZMod p)ˣ) : ZMod p) :=
+    fun u v huv ↦ ZMod.val_injective _ <| pow_injOn_Iio_orderOf
+      (Set.mem_Iio.mpr ((ZMod.val_lt u).trans_eq hg.symm))
+      (Set.mem_Iio.mpr ((ZMod.val_lt v).trans_eq hg.symm)) (Units.ext huv)
+  -- They are nonzero, and there are `p - 1` of them, so they are all the nonzero residues.
+  have himage : (Finset.univ.image fun u : ZMod (p - 1) ↦ ((g ^ u.val : (ZMod p)ˣ) : ZMod p)) =
+      Finset.univ.erase 0 := by
+    refine Finset.eq_of_subset_of_card_le (fun j hj ↦ ?_) ?_
+    · obtain ⟨u, -, rfl⟩ := Finset.mem_image.mp hj
+      exact Finset.mem_erase.mpr ⟨Units.ne_zero _, Finset.mem_univ _⟩
+    · rw [Finset.card_image_of_injective _ hinj, Finset.card_erase_of_mem (Finset.mem_univ _),
+        Finset.card_univ, Finset.card_univ, ZMod.card, ZMod.card]
+  rw [← Finset.add_sum_erase _ f (Finset.mem_univ 0), ← himage,
+    Finset.sum_image fun u _ v _ huv ↦ hinj huv]
+
+end TauCeti
+
+namespace ZMod
 
 /-- If `(ℤ/n)ˣ` is cyclic, some natural number has order `φ(n)` modulo `n`, that is, is a primitive
 root modulo `n` when `n ≠ 0`. For `n = 0` the statement holds with the junk witness `g = 0`, since

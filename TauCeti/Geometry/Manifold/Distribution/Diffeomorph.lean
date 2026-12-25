@@ -9,8 +9,10 @@ public import TauCeti.Geometry.Manifold.Distribution
 public import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Transport of distributions through diffeomorphisms
@@ -36,14 +38,29 @@ inverses pull the pullback back to it.
 In particular the restriction of a `C^m` distribution to an open subset, its pullback along the
 inclusion, is `C^m` (`TauCeti.IsContMDiffDistribution.comap_mfderiv_subtypeVal`), and a map
 carrying `D` onto `D'` restricts to one carrying the restriction of `D` onto that of `D'`
-(`TauCeti.mem_comap_mfderiv_subtypeVal_iff_of_comp_eq`).
+(`TauCeti.mem_comap_mfderiv_subtypeVal_iff_of_comp_eq`). The same holds for any map between open
+subsets that carries `D` onto `D'`, whether or not it is the restriction of a map `M → N`
+(`TauCeti.mem_comap_mfderiv_subtypeVal_iff`).
+If `D z` is the preimage of `D' (f z)` under `df_z` at a point `z` of an open subset `U`, the
+restriction of `D` to `U` and the pullback of `D'` along the restriction of `f` agree at `z`
+(`TauCeti.comap_mfderiv_comp_subtypeVal_eq`), and the pullback of a `C^m` distribution to the
+source of a partial diffeomorphism is `C^m`
+(`PartialDiffeomorph.isContMDiffDistribution_comap_mfderiv_comp_subtypeVal`).
+The differential of a local diffeomorphism `f` at `x` carries `D x` onto `D' (f x)` exactly when
+`D x` is the preimage of `D' (f x)` (`IsLocalDiffeomorphAt.map_mfderiv_eq`,
+`IsLocalDiffeomorphAt.eq_comap_mfderiv_of_map_mfderiv_eq`).
 When `D x` is the preimage of `D' (f x)` under the differential of a local diffeomorphism `f` at
 `x`, the differential restricts to a linear equivalence `D x ≃ D' (f x)`
 (`IsLocalDiffeomorphAt.mfderivRestrictEquiv`) and induces one of normal spaces
-`T_x M ⧸ D x ≃ T_(f x) N ⧸ D' (f x)` (`IsLocalDiffeomorphAt.mfderivQuotientEquiv`).
+`T_x M ⧸ D x ≃ T_(f x) N ⧸ D' (f x)` (`IsLocalDiffeomorphAt.mfderivQuotientEquiv`); any linear
+map of normal spaces acting as `[v] ↦ [df_x v]` is therefore injective
+(`IsLocalDiffeomorphAt.injective_of_mkQ_mfderiv_eq`).
 Such pullbacks compose (`IsLocalDiffeomorphAt.eventually_eq_comap_mfderiv_comp`), and so do the
 two equivalences (`IsLocalDiffeomorphAt.mfderivRestrictEquiv_trans`,
 `IsLocalDiffeomorphAt.mfderivQuotientEquiv_trans`).
+If two partial diffeomorphisms out of the same manifold pull families of subspaces back to the same
+one, the transition between them carries the first family onto the second
+(`PartialDiffeomorph.map_mfderiv_symm_trans`).
 `PartialDiffeomorph.isInvolutiveDistributionOn` transports local involutivity,
 `TauCeti.IsInvolutiveDistribution.diffeomorph` is its global specialization, and
 `Diffeomorph.isInvolutiveDistribution_iff` gives the equivalence for identified distributions.
@@ -164,7 +181,7 @@ theorem IsContMDiffDistribution.exists_isDistributionFrameOn_of_eventually_eq_co
     (hf : IsLocalDiffeomorphAt I J n f x) (hmn : m + 1 ≤ n)
     (hDf : ∀ᶠ z in 𝓝 x, D z = (D' (f z)).comap (mfderiv I J f z).toLinearMap) :
     ∃ U ∈ 𝓝 x, ∃ X : Fin k → Π y : M, TangentSpace I y, IsDistributionFrameOn I m D X U := by
-  obtain ⟨Φ, hxΦ, -, hfΦ⟩ := hf.exists_partialDiffeomorph_eqOn isOpen_univ (mem_univ x)
+  obtain ⟨Φ, hxΦ, -, hfΦ⟩ := hf.exists_partialDiffeomorph_eqOn Filter.univ_mem
   obtain ⟨U', hU', hxU', X', hX'⟩ := isContMDiffDistribution_iff.mp hD' (f x)
   have hY := hX'.comap_mfderivWithin Φ hmn
   have hsrc : Φ.source ∈ 𝓝 x := Φ.open_source.mem_nhds hxΦ
@@ -248,6 +265,37 @@ theorem mem_comap_mfderiv_subtypeVal_iff_of_comp_eq {U : TopologicalSpace.Opens 
     (fun p : TotalSpace F (TangentSpace J : N → Type _) ↦ p.snd ∈ D' p.proj)
     (Manifold.totalSpaceMk_mfderiv_of_subtype_val_comp_eq hΨ x v)).symm)
 
+omit [CompleteSpace E] [IsManifold I 1 M] [IsManifold J 1 N] in
+/-- **A map between open subsets carrying `D` onto `D'` carries the restrictions.** If the
+differential of `Ψ : U → U'` carries `D` onto `D'` at the points of `U`, the tangent spaces of `U`
+and `U'` being those of `M` and `N`, then `Ψ` carries the restriction of `D` to `U` onto that of
+`D'` to `U'`. Unlike `TauCeti.mem_comap_mfderiv_subtypeVal_iff_of_comp_eq`, `Ψ` need not be the
+restriction of a map `M → N`, as for a local chart. -/
+theorem mem_comap_mfderiv_subtypeVal_iff {U : TopologicalSpace.Opens M}
+    {U' : TopologicalSpace.Opens N} {Ψ : U → U'}
+    (hΨ : ∀ (x : U) (v : TangentSpace I (x : M)), v ∈ D x ↔ mfderiv I J Ψ x v ∈ D' (Ψ x))
+    (x : U) (v : TangentSpace I x) :
+    v ∈ (D x).comap (mfderiv I I (Subtype.val : U → M) x).toLinearMap ↔
+      mfderiv I J Ψ x v ∈
+        (D' (Ψ x)).comap (mfderiv J J (Subtype.val : U' → N) (Ψ x)).toLinearMap := by
+  rw [Submodule.comap_mfderiv_subtype_val, Submodule.comap_mfderiv_subtype_val]
+  exact hΨ x v
+
+omit [CompleteSpace E] [IsManifold I 1 M] [IsManifold J 1 N] in
+/-- **Pulling back along a map restricted to an open subset.** Let `ι : U → M` be the inclusion of
+an open subset, and let `z ∈ U` be a point at which `D z` is the preimage of `D' (f z)` under
+`df_z`. Then the restriction of `D` to `U` and the pullback of `D'` along `f ∘ ι` agree at `z`. -/
+theorem comap_mfderiv_comp_subtypeVal_eq {U : TopologicalSpace.Opens M} {f : M → N} {z : U}
+    (hz : D z = (D' (f z)).comap (mfderiv I J f z).toLinearMap) :
+    (D' ((f ∘ Subtype.val) z)).comap (mfderiv I J (f ∘ Subtype.val) z).toLinearMap =
+      (D z).comap (mfderiv I I Subtype.val z).toLinearMap := by
+  ext w
+  rw [Submodule.mem_comap, Submodule.mem_comap, ContinuousLinearMap.coe_coe,
+    ContinuousLinearMap.coe_coe, Manifold.mfderiv_comp_subtype_val_apply,
+    Manifold.mfderiv_subtype_val_apply, hz]
+  -- Both sides say that `df_z w ∈ D' (f z)`, the tangent spaces of `U` and `M` at `z` being `E`.
+  exact Iff.rfl
+
 omit [CompleteSpace E] in
 /-- **Descent of a distribution along a surjective local diffeomorphism.** Let `f` be a surjective
 `C^n` local diffeomorphism and `D'` a distribution on its target. If the pullback
@@ -290,6 +338,13 @@ theorem map_mfderiv_eq (hf : IsLocalDiffeomorphAt I J n f x) (hn : n ≠ 0)
     (D x).map (mfderiv I J f x).toLinearMap = D' (f x) := by
   rw [hD]
   exact Submodule.map_comap_eq_of_surjective (hf.isInvertible_mfderiv hn).surjective _
+
+/-- Conversely, `D x` is the preimage of `D' (f x)` under the differential of a local
+diffeomorphism `f` at `x` when this differential carries `D x` onto `D' (f x)`. -/
+theorem eq_comap_mfderiv_of_map_mfderiv_eq (hf : IsLocalDiffeomorphAt I J n f x) (hn : n ≠ 0)
+    (hD : (D x).map (mfderiv I J f x).toLinearMap = D' (f x)) :
+    D x = (D' (f x)).comap (mfderiv I J f x).toLinearMap := by
+  rw [← hD, Submodule.comap_map_eq_of_injective (hf.isInvertible_mfderiv hn).injective]
 
 /-- The differential of a local diffeomorphism `f` at `x`, restricted to a linear equivalence
 `D x ≃ D' (f x)` when `D x` is the preimage of `D' (f x)`. -/
@@ -338,6 +393,20 @@ theorem coe_mfderivQuotientEquiv (hf : IsLocalDiffeomorphAt I J n f x) (hn : n �
       (D x).mapQ (D' (f x)) (mfderiv I J f x).toLinearMap hD.le := by
   ext u
   simp
+
+/-- The differential of a local diffeomorphism `f` at `x` carrying `D x` onto `D' (f x)` induces
+an injective map `c` of normal spaces, `[v] ↦ [df_x v]`. The map `c` is any linear map with this
+action on classes, and its target point is read as any `y` equal to `f x`, to avoid transporting
+tangent spaces along the equality. -/
+theorem injective_of_mkQ_mfderiv_eq (hf : IsLocalDiffeomorphAt I J n f x) (hn : n ≠ 0)
+    (hD : (D x).map (mfderiv I J f x).toLinearMap = D' (f x)) {y : N} (hy : f x = y)
+    {c : (TangentSpace I x ⧸ D x) →ₗ[𝕜] TangentSpace J y ⧸ D' y}
+    (hc : ∀ v, (D' y).mkQ (mfderiv I J f x v) = c ((D x).mkQ v)) : Function.Injective c := by
+  subst hy
+  -- `c` is the quotient map of `df_x`, and `D x` is the full preimage of `D' (f x)`.
+  have hcomap := hf.eq_comap_mfderiv_of_map_mfderiv_eq hn hD
+  rw [← Submodule.mapQ_eq_of_mkQ_apply_eq hc hcomap.le]
+  exact (Submodule.mapQ_injective_iff _ _ _ hcomap.le).2 hcomap.ge
 
 section Comp
 
@@ -430,6 +499,47 @@ theorem map_mfderiv_eq_comap_mfderivWithin_symm (Φ : PartialDiffeomorph I J M N
   · refine fun hv ↦ ⟨_, Submodule.mem_comap.1 hv, ?_⟩
     have h := Φ.mfderiv_apply_mfderiv_symm_apply hn (Φ.map_source hx) v
     rwa [hleft] at h
+
+omit [CompleteSpace E] in
+/-- **Transitions carry distributions onto each other.** If partial diffeomorphisms `Φ₁` and `Φ₂`
+out of `M` pull families of subspaces `D'` and `D₂` back to `D` on their sources, then the
+differential of the transition `Φ₂ ∘ Φ₁⁻¹` carries `D'` onto `D₂` at every point of its source. -/
+theorem map_mfderiv_symm_trans {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners 𝕜 G H''} {P : Type*}
+    [TopologicalSpace P] [ChartedSpace H'' P] {D₂ : Π z : P, Submodule 𝕜 (TangentSpace K z)}
+    (Φ₁ : PartialDiffeomorph I J M N n) (Φ₂ : PartialDiffeomorph I K M P n) (hn : n ≠ 0)
+    (h₁ : ∀ x ∈ Φ₁.source, D x = (D' (Φ₁ x)).comap (mfderiv I J Φ₁ x).toLinearMap)
+    (h₂ : ∀ x ∈ Φ₂.source, D x = (D₂ (Φ₂ x)).comap (mfderiv I K Φ₂ x).toLinearMap)
+    {y : N} (hy : y ∈ (Φ₁.symm.trans Φ₂).source) :
+    (D' y).map (mfderiv J K (Φ₁.symm.trans Φ₂) y).toLinearMap = D₂ ((Φ₁.symm.trans Φ₂) y) := by
+  rw [trans_source] at hy
+  obtain ⟨hy₁, hy₂⟩ := hy
+  -- `hy₁` says `y ∈ Φ₁.target`, the source of `Φ₁.symm`.
+  obtain ⟨x, hx₁, rfl⟩ : ∃ x ∈ Φ₁.source, Φ₁ x = y :=
+    ⟨Φ₁.symm y, Φ₁.map_target hy₁, Φ₁.right_inv hy₁⟩
+  have hleft : Φ₁.symm (Φ₁ x) = x := Φ₁.left_inv hx₁
+  have hx₂ : x ∈ Φ₂.source := by
+    have h : Φ₁.symm (Φ₁ x) ∈ Φ₂.source := hy₂
+    rwa [hleft] at h
+  have hΦ : (Φ₁.symm.trans Φ₂) (Φ₁ x) = Φ₂ x := congrArg Φ₂ hleft
+  have hcomp : (mfderiv J K (Φ₁.symm.trans Φ₂) (Φ₁ x)).toLinearMap ∘ₗ
+      (mfderiv I J Φ₁ x).toLinearMap = (mfderiv I K Φ₂ x).toLinearMap :=
+    LinearMap.ext fun v ↦ Φ₁.mfderiv_symm_trans_apply_mfderiv_apply Φ₂ hn hx₁ hx₂ v
+  rw [← Submodule.map_comap_eq_of_surjective (Φ₁.isInvertible_mfderiv hn hx₁).surjective (D' _),
+    ← h₁ x hx₁, ← Submodule.map_comp, hcomp, hΦ, h₂ x hx₂,
+    Submodule.map_comap_eq_of_surjective (Φ₂.isInvertible_mfderiv hn hx₂).surjective]
+
+/-- **The pullback of a distribution to the source of a partial diffeomorphism.** Let `U` be the
+source of `Ψ`, with inclusion `ι`. The pullback of a `C^m` distribution `D'` of rank `k` along the
+local diffeomorphism `Ψ ∘ ι` is a `C^m` distribution of rank `k` on `U` when `m + 1 ≤ n`. -/
+theorem isContMDiffDistribution_comap_mfderiv_comp_subtypeVal [IsManifold I 1 M]
+    [IsManifold J 1 N] (Ψ : PartialDiffeomorph I J M N n) {m : ℕ∞ω} {k : ℕ}
+    (hD' : IsContMDiffDistribution J m k D') (hmn : m + 1 ≤ n) :
+    IsContMDiffDistribution I m k
+      (fun y : (⟨Ψ.source, Ψ.open_source⟩ : TopologicalSpace.Opens M) ↦
+        (D' ((Ψ ∘ Subtype.val) y)).comap (mfderiv I J (Ψ ∘ Subtype.val) y).toLinearMap) :=
+  hD'.comap_mfderiv_of_isLocalDiffeomorph (fun z ↦ (isLocalDiffeomorph_subtype_val z).comp
+    (hg := Ψ.isLocalDiffeomorphAt I J n z.property)) hmn
 
 section Involutive
 
@@ -578,7 +688,7 @@ theorem IsInvolutiveDistributionOn.comap_mfderiv_of_isLocalDiffeomorph [Complete
   refine isInvolutiveDistributionOn_iff.1
     (isInvolutiveDistributionOn_of_locally_isInvolutiveDistributionOn fun x hx ↦ ?_) hU subset_rfl
   -- Near `x`, `f` is a partial diffeomorphism `Ψ` with source in `U`, whose target lies in `t`.
-  obtain ⟨Ψ, hxΨ, hΨU, hfΨ'⟩ := (hf x).exists_partialDiffeomorph_eqOn hU hx
+  obtain ⟨Ψ, hxΨ, hΨU, hfΨ'⟩ := (hf x).exists_partialDiffeomorph_eqOn (hU.mem_nhds hx)
   have hfΨ (z : M) (hz : z ∈ Ψ.source) : f =ᶠ[𝓝 z] Ψ :=
     Filter.eventuallyEq_of_mem (Ψ.open_source.mem_nhds hz) hfΨ'
   have hΨt : Ψ.target ⊆ t := fun y hy ↦ by
@@ -618,7 +728,7 @@ theorem IsInvolutiveDistributionOn.of_comap_mfderiv_of_isLocalDiffeomorph {s : S
   refine isInvolutiveDistributionOn_of_locally_isInvolutiveDistributionOn ?_
   rintro _ ⟨x, hx, rfl⟩
   -- Near `x`, `f` is a partial diffeomorphism `Ψ` with source in `s`; its target is open.
-  obtain ⟨Ψ, hxΨ, hΨs, hfΨ'⟩ := (hf x).exists_partialDiffeomorph_eqOn hs hx
+  obtain ⟨Ψ, hxΨ, hΨs, hfΨ'⟩ := (hf x).exists_partialDiffeomorph_eqOn (hs.mem_nhds hx)
   have hfΨ (z : M) (hz : z ∈ Ψ.source) : f =ᶠ[𝓝 z] Ψ :=
     Filter.eventuallyEq_of_mem (Ψ.open_source.mem_nhds hz) hfΨ'
   refine ⟨Ψ.target, Ψ.open_target, (hfΨ' hxΨ).symm ▸ Ψ.map_source hxΨ, ?_⟩

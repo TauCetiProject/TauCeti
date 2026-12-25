@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
 public import Mathlib.RingTheory.Unramified.Locus
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Basic
 import TauCeti.RingTheory.DedekindDomain.Different.Derivative
 import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
 
@@ -52,6 +52,8 @@ has ramification index `p - 1`, so `ζ_p - 1` is a uniformizer at every prime ab
   `discr M` divides `discr K` or divides `m` — the extension ramifies only below or at the level.
 * `IsCyclotomicExtension.Rat.intValuation_sub_one_eq_exp_neg_one`: in `ℚ(ζ_{p k})` with `p ∤ k`,
   a primitive `p`-th root of unity `ζ` has `v(ζ - 1) = 1` at every prime above `p`.
+* `IsPrimitiveRoot.exists_coe_eq_sub_inv_and_prime_norm`: in `ℚ(ζ_{p ^ (k + 1)})` with `p` odd,
+  `ζ - ζ⁻¹` is an integer whose norm to `ℤ` is prime.
 
 ## Implementation notes
 
@@ -182,7 +184,7 @@ theorem intValuation_sub_one_eq_exp_neg_one {L : Type*} [Field L] [NumberField L
     have := ramificationIdx_eq (p * k) L w.asIdeal (k := 0) (by rw [zero_add, pow_one]) hpk
     rwa [pow_zero, one_mul] at this
   -- `v(p) = exp(-(p - 1))` and `v(p) = v(ζ - 1) ^ (p - 1)`.
-  have h := w.intValuation_natCast_eq_exp_neg_ramificationIdx (p := p)
+  have h := w.intValuation_natCast_eq_exp_neg_ramificationIdx (Nat.cast_ne_zero.mpr hp.ne_zero)
   rw [he, hζ.valuation_natCast_eq_valuation_sub_one_pow w.intValuation
     w.intValuation_le_one] at h
   refine (pow_left_inj₀ zero_le zero_le (Nat.sub_ne_zero_of_lt hp.one_lt)).1 (h.trans ?_)
@@ -190,3 +192,28 @@ theorem intValuation_sub_one_eq_exp_neg_one {L : Type*} [Field L] [NumberField L
 
 end IsCyclotomicExtension.Rat
 
+namespace IsPrimitiveRoot
+
+open NumberField
+
+variable {K : Type*} [Field K] [NumberField K] {p k : ℕ} [Fact p.Prime]
+  [IsCyclotomicExtension {p ^ (k + 1)} ℚ K] {ζ : K}
+
+/-- For a primitive `p ^ (k + 1)`-th root of unity `ζ` with `p` odd, `ζ - ζ⁻¹ = ζ⁻¹ (ζ ^ 2 - 1)` is
+an integer whose norm to `ℤ` is prime. -/
+theorem exists_coe_eq_sub_inv_and_prime_norm (hζ : IsPrimitiveRoot ζ (p ^ (k + 1))) (hp : p ≠ 2) :
+    ∃ x : 𝓞 K, (x : K) = ζ - ζ⁻¹ ∧ Prime (Algebra.norm ℤ x) := by
+  have hcop : Nat.Coprime 2 (p ^ (k + 1)) := Nat.Coprime.pow_right _
+    ((Nat.coprime_primes Nat.prime_two Fact.out).mpr hp.symm)
+  have hζ2 := hζ.pow_of_coprime 2 hcop
+  have hu : IsUnit hζ.toInteger := hζ.toInteger_isPrimitiveRoot.isUnit (NeZero.ne _)
+  refine ⟨(hu.unit⁻¹ : (𝓞 K)ˣ) * (hζ2.toInteger - 1), ?_, ?_⟩
+  · have hζ0 : ζ ≠ 0 := hζ.ne_zero (NeZero.ne _)
+    simp only [map_mul, map_units_inv, IsUnit.unit_spec, hζ.coe_toInteger, map_sub,
+      hζ2.coe_toInteger, map_one]
+    field_simp
+  · rw [map_mul, hζ2.norm_toInteger_sub_one_of_prime_ne_two hp]
+    exact (associated_unit_mul_left _ _ ((hu.unit⁻¹).isUnit.map _)).prime_iff.mpr
+      (Nat.prime_iff_prime_int.mp Fact.out)
+
+end IsPrimitiveRoot

@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Dimension.Submodule
 public import TauCeti.LinearAlgebra.Eigenspace.Anticommute
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Neg
 import Mathlib.Algebra.Polynomial.Inductions
+import Mathlib.LinearAlgebra.Eigenspace.Zero
 
 /-!
 # Generalized eigenspaces of adjoint and skew-adjoint endomorphisms
@@ -38,6 +39,13 @@ eigenspaces:
   sufficiently high power of `g - μ` gives a nondegenerate pairing between the maximal
   generalized `μ`-eigenspaces of `f` and of `g`
   (`LinearMap.IsAdjointPair.nondegenerate_domRestrict₁₂_maxGenEigenspace`);
+* over a field, for left-separating `B` on a finite-dimensional space and a simple eigenvalue `μ`
+  of `g` (a simple root of its characteristic polynomial), `B v w ≠ 0` for every nonzero `v` in
+  the maximal generalized `μ`-eigenspace of `f` and every nonzero `w` in that of `g`, since the
+  latter is the line through `w`
+  (`LinearMap.IsAdjointPair.apply_ne_zero_of_rootMultiplicity_eq_one`). For the dot product this
+  says that a left and a right eigenvector of a simple eigenvalue of a square matrix are not
+  orthogonal;
 * over a field, for nondegenerate `B` on a finite-dimensional space, `B` conjugates `g` to the
   transpose of `f` (`LinearMap.IsAdjointPair.conj_toDual_flip`). Hence `ker g` and `ker f` have
   the same dimension, so do all generalized eigenspaces of `f` and `g`
@@ -120,17 +128,18 @@ theorem exists_isAdjointPair_of_mem_adjoin {S : Set (Module.End R M)}
     exact ⟨g' * g, h.mul h'⟩
 
 
-/-- If `U'` is left-adjoint to `U` for a `σ`-sesquilinear pairing `B` on a `U`-invariant subset
-`S`, then `B (aeval U' G a) y = B a (aeval U (G.map σ) y)` for every polynomial `G`, every `a : V`,
-and every `y ∈ S`.
+/-- If `U'` is left-adjoint to `U` for a `σ`-sesquilinear pairing `B` of `V₁` and `V₂` on a
+`U`-invariant subset `S` of `V₂`, then `B (aeval U' G a) y = B a (aeval U (G.map σ) y)` for every
+polynomial `G`, every `a : V₁`, and every `y ∈ S`.
 
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit `72fead1`, Apache 2.0,
 Copyright 2026 Anthropic, PBC), file `src/Lib/LocalGL/SphericalChainLemma.lean`. -/
-theorem apply_aeval_apply_eq_apply_aeval_map_of_mem {R V M₂ : Type*} [CommSemiring R]
-    [AddCommMonoid V] [Module R V] [AddCommMonoid M₂] [Module R M₂] {σ : R →+* R}
-    (B : V →ₛₗ[σ] V →ₗ[R] M₂) {U U' : Module.End R V} {S : Set V}
-    (hS : ∀ y ∈ S, U y ∈ S ∧ ∀ a : V, B (U' a) y = B a (U y))
-    (G : R[X]) (a : V) {y : V} (hy : y ∈ S) :
+theorem apply_aeval_apply_eq_apply_aeval_map_of_mem {K k V₁ V₂ M₂ : Type*}
+    [CommSemiring K] [CommSemiring k] [AddCommMonoid V₁] [Module K V₁] [AddCommMonoid V₂]
+    [Module k V₂] [AddCommMonoid M₂] [Module k M₂] {σ : K →+* k} (B : V₁ →ₛₗ[σ] V₂ →ₗ[k] M₂)
+    {U' : Module.End K V₁} {U : Module.End k V₂} {S : Set V₂}
+    (hS : ∀ y ∈ S, U y ∈ S ∧ ∀ a : V₁, B (U' a) y = B a (U y))
+    (G : K[X]) (a : V₁) {y : V₂} (hy : y ∈ S) :
     B (aeval U' G a) y = B a (aeval U (G.map σ) y) := by
   induction G using Polynomial.recOnHorner generalizing a y with
   | M0 => simp
@@ -142,14 +151,16 @@ theorem apply_aeval_apply_eq_apply_aeval_map_of_mem {R V M₂ : Type*} [CommSemi
     rw [hmul, hadj, ih a hU]
     simp [mul_apply_eq_comp]
 
-/-- If `U'` is left-adjoint to `U` for a `σ`-sesquilinear pairing `B`, then
+/-- If `U'` is left-adjoint to `U` for a `σ`-sesquilinear pairing `B` of `V₁` and `V₂`, then
 `B (aeval U' G a) y = B a (aeval U (G.map σ) y)` for every polynomial `G`.
 
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit `72fead1`, Apache 2.0,
 Copyright 2026 Anthropic, PBC), file `src/Lib/LocalGL/SphericalChainLemma.lean`. -/
-theorem apply_aeval_apply_eq_apply_aeval_map {R V M₂ : Type*} [CommSemiring R] [AddCommMonoid V]
-    [Module R V] [AddCommMonoid M₂] [Module R M₂] {σ : R →+* R} (B : V →ₛₗ[σ] V →ₗ[R] M₂)
-    {U U' : Module.End R V} (adj : ∀ a y : V, B (U' a) y = B a (U y)) (G : R[X]) (a y : V) :
+theorem apply_aeval_apply_eq_apply_aeval_map {K k V₁ V₂ M₂ : Type*} [CommSemiring K]
+    [CommSemiring k] [AddCommMonoid V₁] [Module K V₁] [AddCommMonoid V₂] [Module k V₂]
+    [AddCommMonoid M₂] [Module k M₂] {σ : K →+* k} (B : V₁ →ₛₗ[σ] V₂ →ₗ[k] M₂)
+    {U' : Module.End K V₁} {U : Module.End k V₂}
+    (adj : ∀ (a : V₁) (y : V₂), B (U' a) y = B a (U y)) (G : K[X]) (a : V₁) (y : V₂) :
     B (aeval U' G a) y = B a (aeval U (G.map σ) y) :=
   B.apply_aeval_apply_eq_apply_aeval_map_of_mem (S := Set.univ)
     (fun _ _ ↦ ⟨trivial, fun a ↦ adj a _⟩) G a trivial
@@ -283,6 +294,28 @@ theorem nondegenerate_domRestrict₁₂_maxGenEigenspace (hB : B.Nondegenerate)
       fun v hv ↦ hw ⟨v, hv⟩
 
 end Fitting
+
+section Simple
+
+variable {K V M₂ : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+  [AddCommGroup M₂] [Module K M₂] {B : V →ₗ[K] V →ₗ[K] M₂} {f g : Module.End K V}
+
+/-- Let `f`, `g` be an adjoint pair for a left-separating `B` on a finite-dimensional space, and
+let `μ` be a simple eigenvalue of `g`, a root of multiplicity one of its characteristic
+polynomial. Then `B v w ≠ 0` for all nonzero `v` and `w` in the maximal generalized
+`μ`-eigenspaces of `f` and `g`. -/
+theorem apply_ne_zero_of_rootMultiplicity_eq_one (hB : B.SeparatingLeft)
+    (h : IsAdjointPair B B f g) {μ : K} (hμ : g.charpoly.rootMultiplicity μ = 1) {v w : V}
+    (hv : v ∈ f.maxGenEigenspace μ) (hv0 : v ≠ 0) (hw : w ∈ g.maxGenEigenspace μ)
+    (hw0 : w ≠ 0) : B v w ≠ 0 := by
+  intro hvw
+  refine hv0 (h.eq_zero_of_mem_maxGenEigenspace hB hv fun u hu ↦ ?_)
+  -- The maximal generalized `μ`-eigenspace of `g` is one-dimensional, the line through `w`.
+  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' (⟨w, hw⟩ : g.maxGenEigenspace μ)
+    (by simpa using hw0)).1 (by rw [finrank_maxGenEigenspace_eq, hμ]) ⟨u, hu⟩
+  rw [show u = c • w from congrArg Subtype.val hc.symm, map_smul, hvw, smul_zero]
+
+end Simple
 
 section Field
 

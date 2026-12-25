@@ -57,4 +57,16 @@ theorem card_primitiveReps (n : ℤ) :
     (fun p ↦ p.2 / p.1.gcd p.2 * (p.1.gcd p.2).totient),
     Nat.sum_divisorsAntidiagonal' (fun a d ↦ d / a.gcd d * (a.gcd d).totient)]
 
+/-- A positive determinant greater than one has at least two primitive representatives. -/
+theorem one_lt_card_primitiveReps {n : ℕ} (hn : 1 < n) :
+    1 < (primitiveReps (n : ℤ)).card := by
+  have hpos : 0 < (n : ℤ) := by omega
+  refine Finset.one_lt_card.mpr ⟨_, diagonal_mem_primitiveReps one_pos hpos.ne'
+    isCoprime_one_left (one_mul _), _, diagonal_mem_primitiveReps hpos one_ne_zero
+    isCoprime_one_right (mul_one _), ?_⟩
+  intro h
+  have he := congrArg (fun M : FixedDetMatrix (Fin 2) ℤ (n : ℤ) ↦ M.val 0 0) h
+  simp at he
+  omega
+
 end FixedDetMatrices

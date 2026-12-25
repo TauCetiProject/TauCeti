@@ -420,7 +420,8 @@ private theorem HasCompactSpatialSupport.exists_eLpNorm_fourierMultiplierCLM_mod
   have h := (BesovSpace.rpow_mul_norm_block_le
     (SchwartzMap.toBesovSpaceCLM ℂ φ (s - m) p ∞ (modulatedPiece a u η)) j).trans (hK u η)
   rw [BesovSpace.block_toBesovSpaceCLM, SchwartzMap.norm_toLp] at h
-  rw [← ENNReal.ofReal_toReal ((Δ (modulatedPiece a u η)).memLp p volume).eLpNorm_ne_top]
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  rw [← ENNReal.ofReal_toReal ((Δ (modulatedPiece a u η)).memLp p hp0 volume).eLpNorm_ne_top]
   refine ENNReal.ofReal_le_ofReal ?_
   have : (0 : ℝ) < 2 ^ ((s - m) * j) := by positivity
   calc (eLpNorm (Δ (modulatedPiece a u η)) p volume).toReal
@@ -462,6 +463,7 @@ theorem HasCompactSpatialSupport.exists_norm_toBesovSpaceCLM_quantizeUniformCLM_
   -- Minkowski's integral inequality sums the block bounds of the modulated pieces.
   have hmin := eLpNorm_integral_le_lintegral_eLpNorm
     (F := fun x η ↦ Δ (modulatedPiece a u η) x)
+    (by simp [Measure.support_eq_univ])
     (ha.aestronglyMeasurable_fourierMultiplierCLM_modulatedPiece u j)
     (fun η ↦ (Δ (modulatedPiece a u η)).continuous) (Fact.out : 1 ≤ p)
   have hfun : (fun x ↦ ∫ η, Δ (modulatedPiece a u η) x) =

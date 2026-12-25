@@ -7,8 +7,9 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 public import TauCeti.Geometry.Manifold.Morse.Bott.Family
-public import TauCeti.Geometry.Manifold.Morse.BettiNumber
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 import TauCeti.Geometry.Manifold.Morse.Bott.Index.Basic
+import TauCeti.Geometry.Manifold.Morse.Polynomial
 
 /-!
 # The indices of the pieces of a Morse–Bott function and the Morse–Bott count
@@ -65,6 +66,9 @@ Morse–Bott count of a Morse function recovers the ordinary Morse formula.
   is a finite sum of shifted Betti numbers.
 * `TauCeti.IsMorseBottFamily.morseBottCount_eq_criticalCount`: for a Morse function the Morse–Bott
   count is the critical count.
+* `TauCeti.IsMorseBottFamily.index_const` and `TauCeti.IsMorseBottFamily.morseBottCount_const`:
+  for a constant function every piece has index `0` and the Morse–Bott count is the sum of the
+  Betti numbers of the pieces.
 
 ## References
 
@@ -215,6 +219,33 @@ theorem morseBottCount_eq_criticalCount (hf : IsMorse I f) (j : ℕ) :
 
 end Count
 
+section Const
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  {ι : Type*} {E' : ι → Type*} [∀ a, NormedAddCommGroup (E' a)] [∀ a, NormedSpace ℝ (E' a)]
+  {H' : ι → Type*} [∀ a, TopologicalSpace (H' a)] {J : ∀ a, ModelWithCorners ℝ (E' a) (H' a)}
+  {S : ι → Type u} [∀ a, TopologicalSpace (S a)] [∀ a, ChartedSpace (H' a) (S a)]
+  {n : ℕ∞ω} {i : ∀ a, SmoothEmbedding (J a) I n (S a) M} {c : ℝ}
+  (h : IsMorseBottFamily i fun _ : M ↦ c)
+include h
+
+/-- **The pieces of a constant function have index `0`.** The Hessian of a constant function
+vanishes, so its Morse index is `0` at every point. -/
+@[simp]
+theorem index_const (a : ι) : h.index a = 0 :=
+  manifoldMorseIndex_const c _
+
+/-- **The Morse–Bott count of a constant function.** For a Morse–Bott family with finitely many
+pieces exhibiting a constant function, every piece has index `0`, so the Morse–Bott count in degree
+`j` is the sum `∑ₐ bⱼ(S a; k)` of the Betti numbers of the pieces: each piece contributes its
+Poincaré polynomial, unshifted. -/
+theorem morseBottCount_const [Fintype ι] (k : Type u) [Ring k] (j : ℕ) :
+    h.morseBottCount k j = ∑ a, (bettiNumber k (S a) j : ℕ∞) := by
+  simp [h.morseBottCount_eq_sum]
+
+end Const
+
 section Polynomial
 
 variable {E H : Type*} {M : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
@@ -227,15 +258,16 @@ variable {E H : Type*} {M : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [
 
 /-- **The Morse–Bott count of a Morse function satisfies the Morse polynomial identity.** For a
 Morse–Bott family exhibiting a Morse function `f` on a compact boundaryless manifold `M` of
-dimension `m`, and a division ring `k`, the Morse–Bott counts `cⱼ` and the Betti numbers `bⱼ` of
-`M` satisfy `∑ cⱼ tʲ = ∑ bⱼ tʲ + (1 + t) Q(t)` for a polynomial `Q` with natural number coefficients
-and degree below `m`. -/
+dimension `m`, and a noetherian ring `k` with rank–nullity (for instance a division ring, or `ℤ`),
+the Morse–Bott counts `cⱼ` and the Betti numbers `bⱼ` of `M` (ranks of singular homology) satisfy
+`∑ cⱼ tʲ = ∑ bⱼ tʲ + (1 + t) Q(t)` for a polynomial `Q` with natural number coefficients and
+degree below `m`. -/
 theorem exists_morseBottCount_eq_bettiNumber_add_coeff_of_isMorse (h : IsMorseBottFamily i f)
-    (hf : IsMorse I f) (k : Type u) [DivisionRing k] :
+    (hf : IsMorse I f) (k : Type u) [Ring k] [IsNoetherianRing k] [HasRankNullity.{u} k] :
     ∃ Q : ℕ[X], Q.degree < finrank ℝ E ∧
       ∀ j, h.morseBottCount k j = (bettiNumber k M j + ((1 + X) * Q).coeff j : ℕ) := by
   simpa only [← h.morseBottCount_eq_criticalCount k hf] using
-    hf.exists_criticalCount_eq_bettiNumber_add_coeff k
+    (morse_inequalities hf k).imp fun _ ↦ And.symm
 
 end Polynomial
 

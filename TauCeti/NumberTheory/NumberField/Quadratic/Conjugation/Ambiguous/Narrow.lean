@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ClassGroup.Ambiguous
 public import TauCeti.NumberTheory.NumberField.NarrowClassGroup.Basic
 public import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.Ambiguous.Basic
 public import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.InfinitePlace
@@ -58,11 +59,9 @@ the ambiguous class number formula and its narrow form.
   `2`-torsion narrow class is the narrow class of an ambiguous ideal.
 * `NumberField.NarrowClassGroup.sq_eq_one_iff_exists_map_ringOfIntegersQuadraticConj_eq_self`: the
   ambiguous narrow classes are exactly the narrow classes of ambiguous ideals.
-* `NumberField.NarrowClassGroup.isStronglyAmbiguousClass_iff_exists_sq_eq_one`: the strongly
+* `NumberField.NarrowClassGroup.mem_stronglyAmbiguousSubgroup_iff_exists_sq_eq_one`: the strongly
   ambiguous classes are the image of the narrow `2`-torsion classes.
-* `NumberField.stronglyAmbiguousClassSubgroup`: the subgroup of strongly ambiguous ordinary ideal
-  classes, defined in the signature-independent basic module.
-* `NumberField.NarrowClassGroup.natCard_stronglyAmbiguousClassSubgroup_mul_natCard_ker`: the
+* `NumberField.NarrowClassGroup.natCard_stronglyAmbiguousSubgroup_mul_natCard_ker`: the
   number of strongly ambiguous classes times the narrow defect is the number of `2`-torsion
   narrow classes.
 * `NumberField.NarrowClassGroup.mk0_eq_one_of_eq_span`: a nonzero ideal equal to a principal
@@ -155,12 +154,12 @@ theorem exists_map_ringOfIntegersQuadraticConj_eq_self_of_sq_eq_one
   obtain ⟨J, rfl⟩ := mk0_surjective C
   set σ := ringOfIntegersQuadraticConj hmin hgen with _
   have hJ0 : (J : Ideal (𝓞 K)) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp J.property
-  have hJm0 : Ideal.map σ (J : Ideal (𝓞 K)) ≠ 0 := by
+  have hJm0 : Ideal.map (σ : 𝓞 K →+* 𝓞 K) (J : Ideal (𝓞 K)) ≠ 0 := by
     rw [ne_eq, Ideal.zero_eq_bot, Ideal.map_eq_bot_iff_of_injective σ.injective,
       ← Ideal.zero_eq_bot]
     exact hJ0
   -- The class is `σ`-fixed, so `(x) σJ = (y) J` with `x y` totally positive.
-  have hfix : mk0 (⟨Ideal.map σ (J : Ideal (𝓞 K)),
+  have hfix : mk0 (⟨Ideal.map (σ : 𝓞 K →+* 𝓞 K) (J : Ideal (𝓞 K)),
       mem_nonZeroDivisors_iff_ne_zero.mpr hJm0⟩ : (Ideal (𝓞 K))⁰) = mk0 J := by
     rw [mk0_map_ringOfIntegersQuadraticConj_eq_inv hmin hgen rfl, inv_eq_iff_mul_eq_one, ← sq]
     exact hC
@@ -192,8 +191,8 @@ theorem exists_map_ringOfIntegersQuadraticConj_eq_self_of_sq_eq_one
   -- `(x) · σ((ε) J) = (x) · (ε) J`, and `(x) ≠ 0` cancels.
   refine mul_left_cancel₀ hspanx ?_
   rw [Ideal.map_mul, Ideal.map_span, Set.image_singleton]
-  calc Ideal.span {x} * (Ideal.span {σ ε} * Ideal.map σ (J : Ideal (𝓞 K)))
-      = Ideal.span {σ ε} * (Ideal.span {x} * Ideal.map σ (J : Ideal (𝓞 K))) := by ring
+  calc Ideal.span {x} * (Ideal.span {σ ε} * Ideal.map (σ : _ →+* _) (J : Ideal (𝓞 K)))
+      = Ideal.span {σ ε} * (Ideal.span {x} * Ideal.map (σ : _ →+* _) (J : Ideal (𝓞 K))) := by ring
     _ = Ideal.span {σ ε} * (Ideal.span {y} * (J : Ideal (𝓞 K))) := by rw [hxy]
     _ = Ideal.span {y * σ ε} * (J : Ideal (𝓞 K)) := by
           rw [← Ideal.span_singleton_mul_span_singleton]; ring
@@ -230,29 +229,30 @@ variable {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K} {d : ℤ}
 
 /-- The strongly ambiguous ordinary classes are exactly the images of the `2`-torsion narrow
 classes under `Cl⁺(K) → Cl(K)`. -/
-theorem isStronglyAmbiguousClass_iff_exists_sq_eq_one
+theorem mem_stronglyAmbiguousSubgroup_iff_exists_sq_eq_one
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
     (C : ClassGroup (𝓞 K)) :
-    IsStronglyAmbiguousClass hmin hgen C ↔
+    C ∈ ClassGroup.stronglyAmbiguousSubgroup (ringOfIntegersQuadraticConj hmin hgen) ↔
       ∃ c : NarrowClassGroup K, c ^ 2 = 1 ∧ toClassGroup c = C := by
   constructor
   · intro hC
-    obtain ⟨I, hI, rfl⟩ := hC.elim
+    obtain ⟨I, hI, rfl⟩ := (ClassGroup.mem_stronglyAmbiguousSubgroup_iff_exists_ideal
+      (isOfFinOrder_ringOfIntegersQuadraticConj hmin hgen)).1 hC
     exact ⟨mk0 I, mk0_sq_eq_one_of_map_ringOfIntegersQuadraticConj_eq_self hmin hgen hI,
       toClassGroup_mk0 I⟩
   · rintro ⟨c, hc, rfl⟩
     obtain ⟨I, hI, rfl⟩ :=
       (sq_eq_one_iff_exists_map_ringOfIntegersQuadraticConj_eq_self hmin hgen c).mp hc
     rw [toClassGroup_mk0]
-    exact IsStronglyAmbiguousClass.intro hmin hgen I hI
+    exact ClassGroup.mk0_mem_stronglyAmbiguousSubgroup I hI
 
 /-- **The classes of ambiguous ideals and the narrow defect.** For a quadratic field `K` of either
 signature, the number of ideal classes represented by an ideal fixed by quadratic conjugation,
 times the order of the kernel of `Cl⁺(K) → Cl(K)`, is the number of narrow classes of order
 dividing `2`. -/
-theorem natCard_stronglyAmbiguousClassSubgroup_mul_natCard_ker
+theorem natCard_stronglyAmbiguousSubgroup_mul_natCard_ker
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
-    Nat.card (stronglyAmbiguousClassSubgroup hmin hgen) *
+    Nat.card (ClassGroup.stronglyAmbiguousSubgroup (ringOfIntegersQuadraticConj hmin hgen)) *
         Nat.card (toClassGroup (K := K)).ker =
       Nat.card {C : NarrowClassGroup K // C ^ 2 = 1} := by
   set f := toClassGroup (K := K)
@@ -261,12 +261,12 @@ theorem natCard_stronglyAmbiguousClassSubgroup_mul_natCard_ker
     rw [toClassGroup_ker]
     rintro _ ⟨x, rfl⟩
     simp [H, MonoidHom.mem_ker]
-  have hS : Nat.card (stronglyAmbiguousClassSubgroup hmin hgen) =
+  have hS : Nat.card
+      (ClassGroup.stronglyAmbiguousSubgroup (ringOfIntegersQuadraticConj hmin hgen)) =
       Nat.card (H.map f) := by
     refine Nat.card_congr (Equiv.subtypeEquivRight fun C => ?_)
-    simpa only [mem_stronglyAmbiguousClassSubgroup, Subgroup.mem_map, H, MonoidHom.mem_ker,
-      powMonoidHom_apply, f] using
-      isStronglyAmbiguousClass_iff_exists_sq_eq_one hmin hgen C
+    simpa only [Subgroup.mem_map, H, MonoidHom.mem_ker, powMonoidHom_apply, f] using
+      mem_stronglyAmbiguousSubgroup_iff_exists_sq_eq_one hmin hgen C
   have hH : Nat.card {C : NarrowClassGroup K // C ^ 2 = 1} = Nat.card H :=
     Nat.card_congr (Equiv.subtypeEquivRight fun C => by simp [H, MonoidHom.mem_ker])
   have hker : Nat.card (f.domRestrict H).ker = Nat.card f.ker := by

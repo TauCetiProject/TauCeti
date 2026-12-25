@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.Ring.Int
 public import Mathlib.Data.Finset.Range
 
 import Mathlib.Data.Fin.Basic
+import TauCeti.Data.Fin.Rev
 
 /-!
 # Suprema and infima in complete lattices
@@ -22,6 +23,8 @@ This file adds supremum and infimum identities for complete lattices that are no
   reindexing, for instance along a subsequence.
 * `TauCeti.iSup_fin_succ`: a supremum over `Fin (n + 1)` splits into its first member and the
   supremum of its tail.
+* `TauCeti.iInf_ne_fin_two`: an infimum over the indices `j ≠ i` of `Fin 2` is the value at the
+  other index `i.rev`.
 * `TauCeti.iSup_int_eq_sup_pos_mul_sup_zero_sup_pos_mul_neg`: for `c ≠ 0`, a supremum over
   the integers splits by the sign of `n * c` into the parts with `n * c` positive, `n = 0`, and
   `n * c` negative.
@@ -31,6 +34,8 @@ This file adds supremum and infimum identities for complete lattices that are no
   over `k ≤ m - n` into one over `i ∈ [n, m]`.
 * `TauCeti.biSup_Ici_eq_biSup_Icc`: a supremum over `i ≥ k` of a family vanishing above `m` is
   the supremum over `i ∈ [k, m]`.
+* `TauCeti.iSup_le_two_mul_toNat_add_one_div_two`: reading a family along
+  `m ↦ (m.toNat + 1) / 2` over the integers `m ≤ 2 n` reaches exactly the indices `k ≤ n`.
 * `TauCeti.iInf_mem_range_succ_eq_iInf`: for a family with `S j₀ ≤ S j` for all `j ≥ j₀`, the
   infimum of the first `j₀ + 1` members is the infimum of all members.
 -/
@@ -51,6 +56,15 @@ theorem iSup_fin_succ {α : Type*} [CompleteLattice α] {n : ℕ}
   apply eq_of_forall_ge_iff
   intro a
   simp only [iSup_le_iff, Fin.forall_fin_succ, sup_le_iff]
+
+/-- An infimum over the indices `j ≠ i` of `Fin 2` is the value at `i.rev`, the only such
+index. -/
+@[simp]
+theorem iInf_ne_fin_two {α : Type*} [CompleteLattice α] (f : Fin 2 → α) (i : Fin 2) :
+    ⨅ (j) (_ : j ≠ i), f j = f i.rev := by
+  have key (j : Fin 2) : j ≠ i ↔ j = i.rev :=
+    ⟨(Fin.fin_two_eq_or_eq_rev i j).resolve_left, fun h ↦ h ▸ (Fin.ne_rev_of_even i even_two).symm⟩
+  simp only [key, iInf_iInf_eq_left]
 
 /-- **Splitting a supremum over `ℤ` by the sign of `n * c`.** For `c ≠ 0`, the supremum of
 `f n` over all integers `n` is the join of the suprema over `0 < n * c` and over `0 < n * -c`
@@ -98,6 +112,14 @@ theorem biSup_Ici_eq_biSup_Icc {ι α : Type*} [LinearOrder ι] [CompleteLattice
   · exact le_biSup f ⟨hi, him⟩
   · rw [hf i him]
     exact bot_le
+
+/-- **Halving the integer times up to `2 n`.** Reading a family `s` along `m ↦ (m.toNat + 1) / 2`
+over the integers `m ≤ 2 n` reaches exactly the indices `k ≤ n`. -/
+theorem iSup_le_two_mul_toNat_add_one_div_two {α : Type*} [CompleteLattice α] {n : ℕ}
+    (s : ℕ → α) : ⨆ m ≤ 2 * (n : ℤ), s ((m.toNat + 1) / 2) = ⨆ k ≤ n, s k :=
+  le_antisymm (iSup₂_le fun m hm ↦ le_iSup₂_of_le ((m.toNat + 1) / 2) (by omega) le_rfl)
+    (iSup₂_le fun k hk ↦ le_iSup₂_of_le (2 * (k : ℤ)) (by omega)
+      (by rw [show ((2 * (k : ℤ)).toNat + 1) / 2 = k by omega]))
 
 /-- If `S j₀ ≤ S j` for all `j ≥ j₀`, then the infimum of the first `j₀ + 1` members of the family
 `S` is the infimum of all members. -/

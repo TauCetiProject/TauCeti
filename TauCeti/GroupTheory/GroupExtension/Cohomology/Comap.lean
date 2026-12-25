@@ -11,19 +11,16 @@ public import TauCeti.RepresentationTheory.Rep.OfMulDistribMulAction
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 /-!
-# Pulling factor sets back along a group homomorphism
+# The class of the pullback of a factor set
 
 Let `f : G' →* G` be a homomorphism and let `M` carry actions of `G` and `G'` with
 `g' • m = f g' • m`. A factor set `α` of `G` with values in `M` pulls back to the factor set
-`(g'₁, g'₂) ↦ α (f g'₁, f g'₂)` of `G'` (`TauCeti.FactorSet.comap`). On cohomology classes this is
+`(g'₁, g'₂) ↦ α (f g'₁, f g'₂)` of `G'` (`TauCeti.FactorSet.comap`, defined with the twisted
+products in `TauCeti/GroupTheory/GroupExtension/Of/FactorSet.lean`). On cohomology classes this is
 Mathlib's map `groupCohomology.map f φ 2 : H²(G, M) → H²(G', M)`, for the identity of `M` read as
 the morphism of representations `φ = TauCeti.Rep.resOfMulDistribMulActionHom f hf` from the
 restriction along `f` of the `G`-module `M` to the `G'`-module `M`
 (`TauCeti.FactorSet.cohomologyClass_comap`).
-
-## Main definitions
-
-* `TauCeti.FactorSet.comap α f hf`: the pullback of a factor set along `f`.
 
 ## Main results
 
@@ -42,19 +39,6 @@ namespace FactorSet
 variable {G G' M : Type} [Group G] [Group G'] [CommGroup M] [MulDistribMulAction G M]
   [MulDistribMulAction G' M] (f : G' →* G) (hf : ∀ (g : G') (m : M), g • m = f g • m)
 
-/-- **The pullback of a factor set along a homomorphism** `f : G' →* G` compatible with the
-actions on `M`: the factor set `(g'₁, g'₂) ↦ α (f g'₁, f g'₂)` of `G'`. -/
-def comap (α : FactorSet G M) : FactorSet G' M where
-  toFun p := α (f p.1, f p.2)
-  isMulCocycle₂' g h j := by
-    simpa only [map_mul, hf] using α.isMulCocycle₂ (f g) (f h) (f j)
-  map_one_one' := by simp
-
-@[simp]
-theorem comap_apply (α : FactorSet G M) (p : G' × G') :
-    α.comap f hf p = α (f p.1, f p.2) :=
-  (rfl)
-
 /-- **Naturality of the class of a factor set**: the class of the pullback of `α` along `f` is the
 image of the class of `α` under the map `H²(G, M) → H²(G', M)` induced by `f`. -/
 theorem cohomologyClass_comap (α : FactorSet G M) :
@@ -64,6 +48,7 @@ theorem cohomologyClass_comap (α : FactorSet G M) :
   congr 1
   ext p
   rw [TauCeti.groupCohomology.mapCocycles₂_apply, coe_toCocycles₂, coe_toCocycles₂]
+  simp only [comap_apply]
   exact (Rep.resOfMulDistribMulActionHom_hom_apply f hf _).symm
 
 end FactorSet

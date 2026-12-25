@@ -15,6 +15,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Tensor
 public import TauCeti.Geometry.Manifold.VectorBundle.TensorProduct
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundleMap.CutoffFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Gluing
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.ReproducingFamily
 
 /-!
 # External tensor products of distributional sections of vector bundles
@@ -86,6 +87,10 @@ contractions do not enlarge wave front sets.
 * `TauCeti.BundleDistribution.mapCLM_externalTensorCovector_externalTensorProduct`,
   `TauCeti.BundleDistribution.eq_externalTensorProduct_iff`:
   `⟨S ⊠ T, α ⊠ β⟩ = ⟨S, α⟩ ⊗ ⟨T, β⟩`, and this characterizes `S ⊠ T`.
+* `TauCeti.BundleDistribution.smulLeftDualCLM_mapCLM_externalTensorProduct`: near a point, the
+  contraction of `S ⊠ T` with any smooth covector field `γ` of `V ⊠ W` is
+  `∑ᵢⱼ γ(eᵢ ⊠ fⱼ) (⟨S, εⁱ⟩ ⊗ ⟨T, φʲ⟩)`, for the external tensor products `eᵢ ⊠ fⱼ` of cut-off
+  frames (`TauCeti.FrameCutoff.externalTensorFrame`).
 * `TauCeti.BundleDistribution.waveFrontSet_externalTensorProduct_subset`,
   `TauCeti.BundleDistribution.waveFrontSet_externalTensorProduct_subset_tensorCone`: Hörmander's
   bound for the wave front set of `S ⊠ T`.
@@ -132,7 +137,7 @@ namespace FrameCutoff
 
 /-- The external tensor product `eᵢ ⊠ fⱼ` of the cut-off frames of a pair of frame cutoffs of `V`
 and `W`, a smooth section of `V ⊠ W` for the Euclidean product model of `M × N`. -/
-private def externalTensorFrame (d : FrameCutoff I F V × FrameCutoff J F' W)
+def externalTensorFrame (d : FrameCutoff I F V × FrameCutoff J F' W)
     (i : Fin (Module.finrank ℝ F)) (j : Fin (Module.finrank ℝ F')) :
     Cₛ^∞⟮I.prodWithLp J; ProjectiveTensor ℝ F F', ExternalTensor ℝ V W⟯ :=
   ContMDiffSection.toTransContinuousLinearEquiv (prodContinuousLinearEquiv 2 ℝ E E').symm
@@ -140,7 +145,8 @@ private def externalTensorFrame (d : FrameCutoff I F V × FrameCutoff J F' W)
 
 omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] [FiniteDimensional ℝ E'] [T2Space N]
   [IsManifold J ∞ N] in
-private theorem externalTensorFrame_apply (d : FrameCutoff I F V × FrameCutoff J F' W)
+@[simp]
+theorem externalTensorFrame_apply (d : FrameCutoff I F V × FrameCutoff J F' W)
     (i : Fin (Module.finrank ℝ F)) (j : Fin (Module.finrank ℝ F')) (p : M × N) :
     externalTensorFrame d i j p =
       (d.1.frame i p.1 ⊗ₜ d.2.frame j p.2 : ExternalTensor ℝ V W p) := by
@@ -425,6 +431,66 @@ theorem eq_externalTensorProduct_iff {R : BundleDistribution (I.prodWithLp J) (M
   rw [externalTensorProduct, BundleTest.glue_apply_of_tsupport_subset _ _ d hτ]
   exact apply_eq_localTensor S T d (fun p hp ↦ eq_one_of_tsupport_subset hτ hp)
     fun _ _ φ _ ↦ by rw [← mapCLM_apply, hR]
+
+/-! ### Contraction with a covector field of `V ⊠ W` -/
+
+omit [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E'] [I.Boundaryless]
+  [J.Boundaryless] [SigmaCompactSpace M] [SigmaCompactSpace N] [FiniteDimensional ℝ E] [T2Space M]
+  [IsManifold I ∞ M] [FiniteDimensional ℝ E'] [T2Space N] [IsManifold J ∞ N] in
+/-- **A covector field of `V ⊠ W` in a pair of cut-off frames.** Where the cutoffs of a pair of
+cut-off frames `eᵢ` of `V` and `fⱼ` of `W` are both `1`, a covector field `γ` of `V ⊠ W` is
+`∑ᵢⱼ γ(eᵢ ⊠ fⱼ) εⁱ ⊠ φʲ`, for the dual frames `εⁱ` and `φʲ`. -/
+private theorem sum_contractSection_smul_externalTensorCovector
+    (d : FrameCutoff I F V × FrameCutoff J F' W)
+    {γ : ∀ p : M × N, ExternalTensor ℝ V W p →L[ℝ] Trivial (M × N) ℝ p}
+    (hγ : ContMDiff (I.prodWithLp J)
+      ((I.prodWithLp J).prod 𝓘(ℝ, ProjectiveTensor ℝ F F' →L[ℝ] ℝ)) ∞
+      (fun p ↦ TotalSpace.mk' (ProjectiveTensor ℝ F F' →L[ℝ] ℝ)
+        (E := fun p ↦ ExternalTensor ℝ V W p →L[ℝ] Trivial (M × N) ℝ p) p (γ p)))
+    {p : M × N} (hp : d.1.cutoff p.1 = 1 ∧ d.2.cutoff p.2 = 1) :
+    ∑ ij : Fin (Module.finrank ℝ F) × Fin (Module.finrank ℝ F'),
+        contractSection hγ (externalTensorFrame d ij.1 ij.2) p •
+          externalTensorCovector (d.1.dualFrame ij.1) (d.2.dualFrame ij.2) p = γ p := by
+  simp only [contractSection_apply]
+  refine ContinuousLinearMap.sum_apply_smul_eq_of_forall_sum_smul_eq (γ p)
+    (e := fun ij : Fin (Module.finrank ℝ F) × Fin (Module.finrank ℝ F') ↦
+      externalTensorFrame d ij.1 ij.2 p)
+    (δ := fun ij ↦ externalTensorCovector (d.1.dualFrame ij.1) (d.2.dualFrame ij.2) p)
+    (fun u ↦ ?_)
+  rw [Fintype.sum_prod_type, sum_sum_externalTensorCovector_smul_externalTensorFrame d p u, hp.1,
+    hp.2, one_pow, one_mul, one_smul]
+
+/-- **The contraction of an external tensor product in a pair of cut-off frames.** Let `eᵢ` and
+`fⱼ` be cut-off frames of `V` and `W`, with dual frames `εⁱ` and `φʲ`, and `ρ` a smooth function on
+`M × N` supported where both cutoffs are `1`. For every smooth section `γ` of `(V ⊠ W)*`,
+`ρ ⟨S ⊠ T, γ⟩ = ∑ᵢⱼ ρ γ(eᵢ ⊠ fⱼ) (⟨S, εⁱ⟩ ⊗ ⟨T, φʲ⟩)`. -/
+theorem smulLeftDualCLM_mapCLM_externalTensorProduct (d : FrameCutoff I F V × FrameCutoff J F' W)
+    {ρ : C^∞⟮I.prodWithLp J, M × N; ℝ⟯}
+    (hρ : ∀ p, ρ p ≠ 0 → d.1.cutoff p.1 = 1 ∧ d.2.cutoff p.2 = 1)
+    {γ : ∀ p : M × N, ExternalTensor ℝ V W p →L[ℝ] Trivial (M × N) ℝ p}
+    (hγ : ContMDiff (I.prodWithLp J)
+      ((I.prodWithLp J).prod 𝓘(ℝ, ProjectiveTensor ℝ F F' →L[ℝ] ℝ)) ∞
+      (fun p ↦ TotalSpace.mk' (ProjectiveTensor ℝ F F' →L[ℝ] ℝ)
+        (E := fun p ↦ ExternalTensor ℝ V W p →L[ℝ] Trivial (M × N) ℝ p) p (γ p))) :
+    BundleTest.smulLeftDualCLM ρ (mapCLM hγ (S.externalTensorProduct T)) =
+      ∑ i, ∑ j, BundleTest.smulLeftDualCLM (ρ * contractSection hγ (externalTensorFrame d i j))
+        ((mapCLM (d.1.contMDiff_dualFrame i) S).tensorProduct
+          (mapCLM (d.2.contMDiff_dualFrame j) T)) := by
+  let ι := Fin (Module.finrank ℝ F) × Fin (Module.finrank ℝ F')
+  -- Where `ρ ≠ 0`, both cutoffs are `1` and the cut-off frames reproduce `γ`.
+  have hAB (p : M × N) : ρ p • γ p = ∑ ij : ι,
+      (ρ * contractSection hγ (externalTensorFrame d ij.1 ij.2)) p •
+        externalTensorCovector (d.1.dualFrame ij.1) (d.2.dualFrame ij.2) p := by
+    rcases eq_or_ne (ρ p) 0 with hp | hp
+    · simp [hp]
+    · simp only [ContMDiffMap.coe_mul, Pi.mul_apply, mul_smul, ← Finset.smul_sum]
+      rw [sum_contractSection_smul_externalTensorCovector d hγ (hρ p hp)]
+  rw [← mapCLM_eq_smulLeftDualCLM (ρ.contMDiff.smul_section hγ) ρ hγ fun _ ↦ rfl,
+    mapCLM_eq_sum_smulLeftDualCLM (ρ.contMDiff.smul_section hγ) Finset.univ _
+      (fun ij : ι ↦ contMDiff_externalTensorCovector (d.1.contMDiff_dualFrame ij.1)
+        (d.2.contMDiff_dualFrame ij.2)) hAB, Fintype.sum_prod_type]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
+    rw [mapCLM_externalTensorCovector_externalTensorProduct]
 
 /-! ### Bilinearity -/
 

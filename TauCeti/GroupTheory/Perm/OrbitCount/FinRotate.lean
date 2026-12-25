@@ -7,6 +7,8 @@ module
 
 public import TauCeti.GroupTheory.Perm.OrbitCount.Basic
 public import Mathlib.GroupTheory.Perm.Fin
+import TauCeti.GroupTheory.Perm.Fin
+import TauCeti.GroupTheory.Perm.PermCongr
 
 /-!
 # Orbits of cyclic rotation
@@ -18,7 +20,9 @@ are exactly those with exponent coprime to `n`. The orbit count includes fixed p
 formula is useful when a traversal permutation is identified, up to conjugacy, with cyclic
 rotation: it reduces the resulting orbit or component count to whether the underlying ordinal is
 empty. Conversely, every permutation of a finite type with a single orbit becomes cyclic rotation
-after numbering the type suitably (`TauCeti.exists_equiv_permCongr_eq_finRotate`).
+after numbering the type suitably (`TauCeti.exists_equiv_permCongr_eq_finRotate`), and the numbering
+is unique once the number of one point is prescribed
+(`TauCeti.existsUnique_equiv_permCongr_eq_finRotate`).
 -/
 
 public section
@@ -34,7 +38,7 @@ theorem parts_partition_finRotate {n : ℕ} (hn : n ≠ 0) : (finRotate n).parti
   · exact absurd rfl hn
   -- For `n = 1` the rotation is the identity of `Fin 1`, whose only part is its one fixed point.
   · simp [finRotate_one, ← Equiv.Perm.one_def]
-  · rw [parts_partition_of_isCycle isCycle_finRotate, support_finRotate]
+  · rw [parts_partition_of_isCycle isCycle_finRotate, supportFinset_finRotate]
     simp
 
 /-- Cyclic rotation of a nonempty finite ordinal of length `n` has order `n`. -/
@@ -51,8 +55,8 @@ theorem parts_partition_finRotate_pow {n k : ℕ} (hn : n ≠ 0) (hk : k.Coprime
   · rw [Subsingleton.elim (finRotate 1 ^ k) (finRotate 1)]
     exact parts_partition_finRotate one_ne_zero
   · have hk' : k.Coprime (orderOf (finRotate (n + 2))) := by rwa [orderOf_finRotate hn]
-    rw [parts_partition_of_isCycle (isCycle_finRotate.pow_iff.mpr hk'), support_pow_coprime hk',
-      support_finRotate]
+    rw [parts_partition_of_isCycle (isCycle_finRotate.pow_iff.mpr hk'),
+      supportFinset_pow_coprime hk', supportFinset_finRotate]
     simp
 
 /-- A power of cyclic rotation of a nonempty finite ordinal of length `n` is a single cycle
@@ -100,5 +104,29 @@ theorem exists_equiv_permCongr_eq_finRotate {α : Type*} [Fintype α] {σ : Perm
   refine ⟨e₀.trans c, Equiv.ext fun x => ?_⟩
   rw [← hc]
   simp [Perm.mul_apply]
+
+/-- **The numbering that turns a permutation with one orbit into cyclic rotation is unique once the
+number of one point is prescribed.** If a permutation `σ` of a type with `n` points has a single
+orbit, then for every point `a` and every `i : Fin n` exactly one numbering of the points gives `a`
+the number `i` and carries `σ` to cyclic rotation. -/
+theorem existsUnique_equiv_permCongr_eq_finRotate {α : Type*} {n : ℕ} {σ : Perm α}
+    (hσ : orbitCount σ = 1) (hn : Nat.card α = n) (a : α) (i : Fin n) :
+    ∃! e : α ≃ Fin n, e a = i ∧ e.permCongr σ = finRotate n := by
+  have : Finite α := Nat.finite_of_card_ne_zero (hn ▸ i.pos.ne')
+  have := Fintype.ofFinite α
+  obtain rfl : Fintype.card α = n := Nat.card_eq_fintype_card.symm.trans hn
+  simp only [permCongr_eq_iff_semiconj]
+  refine existsUnique_of_exists_of_unique ?_ fun e e' ⟨ha, he⟩ ⟨ha', he'⟩ ↦ ?_
+  · -- Correct any such numbering by the power of the rotation that sends the number of `a` to `i`.
+    obtain ⟨e, he⟩ := exists_equiv_permCongr_eq_finRotate hσ
+    obtain ⟨k, hk⟩ := isCycleOn_finRotate.2 (Set.mem_univ (e a)) (Set.mem_univ i)
+    exact ⟨e.trans (finRotate _ ^ k), hk, (e.permCongr_eq_iff_semiconj.1 he).trans fun x ↦
+      Perm.congr_fun (Commute.zpow_self (finRotate _) k).eq x⟩
+  · -- Both numberings send `(σ ^ k) a` to the image of `i` by the `k`-th power of the rotation.
+    refine symm_bijective.injective (Equiv.ext fun j ↦ ?_)
+    obtain ⟨k, rfl⟩ := isCycleOn_finRotate.2 (Set.mem_univ i) (Set.mem_univ j)
+    have h : e ((σ ^ k) a) = (finRotate _ ^ k) i := by rw [he.perm_zpow_right k, ha]
+    have h' : e' ((σ ^ k) a) = (finRotate _ ^ k) i := by rw [he'.perm_zpow_right k, ha']
+    rw [e.symm_apply_eq.2 h.symm, e'.symm_apply_eq.2 h'.symm]
 
 end TauCeti

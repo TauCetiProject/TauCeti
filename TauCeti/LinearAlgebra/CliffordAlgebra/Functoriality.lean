@@ -13,7 +13,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Star
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
-import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors
+import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors.Basic
 
 /-!
 # Functoriality of Clifford algebras
@@ -103,7 +103,7 @@ theorem map_evenOdd_le (f : Q₁ →qᵢ Q₂) (i : ZMod 2) :
   rw [evenOdd, Submodule.map_iSup]
   refine iSup_le fun j ↦ le_trans ?_ (le_iSup _ j)
   rw [Submodule.map_pow, ι_range_map_map]
-  exact pow_le_pow_left' (LinearMap.map_le_range) _
+  exact pow_le_pow_left (LinearMap.map_le_range) _
 
 /-- A quadratic isometry preserves the `ℤ/2`-grading. -/
 theorem map_mem_evenOdd (f : Q₁ →qᵢ Q₂) {i : ZMod 2} {x : CliffordAlgebra Q₁}

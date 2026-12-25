@@ -16,7 +16,9 @@ In a reduced commutative monoid with zero, powers can be cancelled from annihila
 if `a * b ^ k = 0`, then `a * b = 0`. In any monoid with zero, two elements that are each either
 `0` or an `n`-th root of unity are equal once they agree at a nonzero exponent coprime to `n`. In
 a group with zero, integer powers of an `n`-th root of unity depend only on the exponent modulo
-`n`.
+`n`, and `a ^ n * a⁻¹ ^ (n - 1) = a` for every `n ≠ 0`. In a `MulZeroClass`, two products with an
+`if _ then _ else 0` factor agree when the conditions are equivalent and the products of the
+branches agree under the condition.
 
 ## Main results
 
@@ -28,10 +30,20 @@ a group with zero, integer powers of an `n`-th root of unity depend only on the 
   then `η ^ l = η ^ m`.
 * `TauCeti.zpow_eq_pow_toNat_div`: in a group with zero, for `t ≠ 0` and `s : ℕ`,
   `t ^ n = t ^ (s + n⁺) / t ^ (s + n⁻)`.
+* `TauCeti.zpow_mul_pow_toNat_sub`: in a group with zero, for `t ≠ 0` and integers `a ≤ b`,
+  `t ^ a * t ^ (b - a).toNat = t ^ b`.
+* `TauCeti.zpow_add_natCast_mul`, `TauCeti.zpow_sub_natCast_mul`: in a group with zero, for
+  `t ≠ 0`, `t ^ (m + k * d) = t ^ m * (t ^ d) ^ k` and `t ^ (m - k * d) = t ^ m * (t ^ d)⁻¹ ^ k`.
 * `TauCeti.pow_sub_one_eq_one_of_pow_eq_self`: in a right-cancellative monoid with zero, if
   `z ≠ 0` and `z ^ m = z`, then `z ^ (m - 1) = 1`.
+* `TauCeti.ne_zero_of_pow_eq`: in a monoid with zero, an element with a power equal to some
+  `a ≠ 0, 1` is nonzero.
+* `TauCeti.pow_mul_inv_pow_sub_one`: in a group with zero, `a ^ n * a⁻¹ ^ (n - 1) = a` for
+  `n ≠ 0`.
 * `TauCeti.eq_of_pow_eq_of_pow_succ_eq`: in a left-cancellative monoid with zero, two elements
   with equal `n`-th and `(n + 1)`-st powers are equal.
+* `TauCeti.mul_ite_zero_eq_mul_ite_zero`: `a * (if p then b else 0) = c * (if p' then d else 0)`
+  when `p ↔ p'` and `p → a * b = c * d`.
 -/
 
 public section
@@ -84,6 +96,24 @@ theorem zpow_eq_pow_toNat_div {G₀ : Type*} [GroupWithZero G₀] {t : G₀} (ht
   push_cast
   omega
 
+/-- In a group with zero, for `t ≠ 0` and integers `a ≤ b`,
+`t ^ a * t ^ (b - a).toNat = t ^ b`. -/
+theorem zpow_mul_pow_toNat_sub {G₀ : Type*} [GroupWithZero G₀] {t : G₀} (ht : t ≠ 0)
+    {a b : ℤ} (hab : a ≤ b) : t ^ a * t ^ (b - a).toNat = t ^ b := by
+  rw [← zpow_natCast, ← zpow_add₀ ht, Int.toNat_of_nonneg (sub_nonneg.mpr hab), add_sub_cancel]
+
+/-- In a group with zero, adding `k` steps of length `d` to the exponent of `t ≠ 0` multiplies the
+power by `(t ^ d) ^ k`. -/
+theorem zpow_add_natCast_mul {G₀ : Type*} [GroupWithZero G₀] {t : G₀} (ht : t ≠ 0) (m d : ℤ)
+    (k : ℕ) : t ^ (m + k * d) = t ^ m * (t ^ d) ^ k := by
+  rw [zpow_add₀ ht, mul_comm, zpow_mul, zpow_natCast]
+
+/-- In a group with zero, subtracting `k` steps of length `d` from the exponent of `t ≠ 0`
+multiplies the power by `(t ^ d)⁻¹ ^ k`. -/
+theorem zpow_sub_natCast_mul {G₀ : Type*} [GroupWithZero G₀] {t : G₀} (ht : t ≠ 0) (m d : ℤ)
+    (k : ℕ) : t ^ (m - k * d) = t ^ m * (t ^ d)⁻¹ ^ k := by
+  rw [sub_eq_add_neg, ← mul_neg, zpow_add_natCast_mul ht, zpow_neg]
+
 /-- In a right-cancellative monoid with zero, if `z ≠ 0` and `z ^ m = z`, then
 `z ^ (m - 1) = 1`. -/
 theorem pow_sub_one_eq_one_of_pow_eq_self {M : Type*} [MonoidWithZero M] [IsRightCancelMulZero M]
@@ -91,6 +121,23 @@ theorem pow_sub_one_eq_one_of_pow_eq_self {M : Type*} [MonoidWithZero M] [IsRigh
   rcases eq_or_ne m 0 with rfl | hm
   · simp
   · exact mul_right_cancel₀ hz (by rw [pow_sub_one_mul hm, h, one_mul])
+
+/-- In a monoid with zero, an element with a power equal to some `a` other than `0` and `1` is
+nonzero. The exponent may be any natural number, as `x ^ 0 = 1`. -/
+theorem ne_zero_of_pow_eq {M : Type*} [MonoidWithZero M] {x a : M} {n : ℕ} (hx : x ^ n = a)
+    (h0 : a ≠ 0) (h1 : a ≠ 1) : x ≠ 0 := by
+  have hn : n ≠ 0 := by
+    rintro rfl
+    exact h1 (hx.symm.trans (pow_zero x))
+  exact ne_zero_pow hn (hx.symm ▸ h0)
+
+/-- In a group with zero, `a ^ n * a⁻¹ ^ (n - 1) = a` for `n ≠ 0`. There is no hypothesis on `a`:
+both sides vanish when `a = 0`. -/
+theorem pow_mul_inv_pow_sub_one {G₀ : Type*} [GroupWithZero G₀] (a : G₀) {n : ℕ} (hn : n ≠ 0) :
+    a ^ n * a⁻¹ ^ (n - 1) = a := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp [hn]
+  rw [← mul_pow_sub_one hn a, mul_assoc, inv_pow, mul_inv_cancel₀ (pow_ne_zero _ ha), mul_one]
 
 /-- In a left-cancellative monoid with zero, two elements with equal `n`-th and `(n + 1)`-st
 powers are equal. For example, two ring maps to a field agree on an element once they agree on two
@@ -102,5 +149,14 @@ theorem eq_of_pow_eq_of_pow_succ_eq {M : Type*} [MonoidWithZero M] [IsLeftCancel
     exact h'.symm
   · rw [pow_succ, pow_succ, h] at h'
     exact mul_left_cancel₀ (h ▸ pow_ne_zero n hu) h'
+
+/-- Two products `a * (if p then b else 0)` and `c * (if p' then d else 0)` agree when `p ↔ p'`
+and `a * b = c * d` under `p`. -/
+theorem mul_ite_zero_eq_mul_ite_zero {R : Type*} [MulZeroClass R] {p p' : Prop} [Decidable p]
+    [Decidable p'] {a b c d : R} (h : p ↔ p') (habcd : p → a * b = c * d) :
+    a * (if p then b else 0) = c * (if p' then d else 0) := by
+  by_cases hp : p
+  · simpa [hp, h.1 hp] using habcd hp
+  · simp [hp, mt h.2 hp]
 
 end TauCeti

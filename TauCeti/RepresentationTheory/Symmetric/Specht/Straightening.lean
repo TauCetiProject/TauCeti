@@ -7,51 +7,45 @@ module
 
 public import TauCeti.Combinatorics.Young.StandardTableau.Order
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Garnir
-import TauCeti.Algebra.BigOperators.Finset.Swap
-import TauCeti.Algebra.Order.BigOperators.Sum.LtSum
+import TauCeti.Combinatorics.Young.Garnir.Basic
 
 /-!
 # The Garnir element and the straightening algorithm
 
-The Garnir relation of `TauCeti/RepresentationTheory/Symmetric/Specht/Garnir.lean` says that the
-signed sum
+The Garnir relation of `TauCeti/RepresentationTheory/Symmetric/Specht/Garnir.lean` says that over
+any commutative ring the signed sum
 
 `∑_{σ} sgn(σ) e_{σt} = 0`
 
 over the permutations `σ` supported in a set `X` whose labels cannot be spread over the rows
-available to them vanishes.  As it stands the relation does not rewrite `e_t`: the permutations
-that lie in the column group of `t` contribute further copies of `e_t` rather than of anything
-else, so isolating the identity term rewrites `e_t` in terms of itself.  This file performs the
-repackaging that Garnir's file leaves open -- **`e_t` is a rational combination of the polytabloids
-`e_{σt}` of those `σ` that do not preserve the columns of `t`** -- and runs the resulting
-straightening step to exhaustion: **every polytabloid is a rational combination of the
-polytabloids of the standard tableaux of the same shape**, which is what makes the standard
-polytabloids span the Specht module.
+available to them vanishes. The unscaled shuffle relation gives a rewriting step over the same
+ring: **`e_t` lies in the span of the polytabloids `e_{σt}` for those `σ` that do not preserve
+the columns of `t`**. Iterating this step and correcting column inversions shows that **the
+standard polytabloids span the Specht module over any commutative ring**.
 
 ## Splitting the relation
 
-The whole content is that the terms of the relation indexed by the column group of `t` are all
-equal to `e_t` on the nose.  A column permutation `q` scales the polytabloid by its sign
+A column permutation `q` scales the polytabloid by its sign
 (`TauCeti.YoungTableau.polytabloid_relabel_of_mem_colSubgroup`), so its term
 `sgn(q) e_{qt} = sgn(q)² e_t` is `e_t`.  Splitting the sum accordingly gives
 
 `N · e_t + ∑_{σ ∉ colSubgroup t} sgn(σ) e_{σt} = 0`,
 
-where `N` counts the permutations supported in `X` that preserve the columns of `t`; `N` is
-positive because the identity is one of them, so `e_t` is `-1/N` times the second sum.  This is the
-classical passage from the antisymmetrizer of `X` to the *Garnir element*, a signed sum over a
-transversal of the internal permutations, written here without choosing a transversal: the terms
-are constant on the cosets, so counting them suffices.
+where `N` counts the permutations supported in `X` that preserve the columns of `t`.  This
+multiplicity can vanish in the coefficient ring. The unscaled relation
+`TauCeti.YoungTableau.polytabloid_eq_neg_sum_garnirShuffleTerm` instead counts each coset once.
+The identity coset contributes `e_t`, and every other coset contributes a signed relabeling by
+a permutation outside the column group.
 
 ## Which permutations are internal
 
 For the Garnir set `X` of `t` at a cell `(i, j)` -- the labels of `t` in column `j` from row `i`
 down together with those in column `j + 1` from row `i` up -- the internal permutations are
 exactly the ones preserving the column-`j` half `TauCeti.YoungTableau.garnirSetLeft`, by
-`TauCeti.YoungTableau.mem_colSubgroup_iff_image_garnirSetLeft_eq` of Garnir's file.  The
-straightening step therefore rewrites `e_t` in terms of the polytabloids of the tableaux obtained
-by genuinely exchanging labels between the two columns, which is what makes it progress towards a
-standard tableau.
+`TauCeti.YoungTableau.mem_colSubgroup_iff_image_garnirSetLeft_eq`. Whenever `(i, j + 1) ∈ μ`,
+`TauCeti.YoungTableau.polytabloid_mem_span_polytabloid_relabel_garnirSet` rewrites `e_t` using
+permutations that exchange labels between the two columns. To ensure progress, straightening
+uses this relation at an adjacent row descent after the columns are increasing.
 
 ## The straightening algorithm
 
@@ -64,31 +58,22 @@ row are, and the straightening step at that cell writes `e_t` in terms of the po
 relabelings by the permutations of the Garnir set that move a label between the two columns it
 straddles.
 
-Both moves increase a numerical measure of the tableau that is bounded above, so the rewriting
-terminates.  The measure is built from the two moments `∑_k c_k · k` and `∑_k r_k · k`, weighting
-each label by the index of its column, respectively of its row.  The first move fixes every label
-in its column and raises the row moment, since it moves the smaller of the two labels up.  The
-second move raises the column moment: because the columns of `t` increase and its row does not at
-the chosen cell, every label of the Garnir set lying in the earlier column exceeds every label of
-it lying in the later one, so a permutation of the set that does not preserve the columns
-exchanges labels of the earlier column for strictly smaller ones.  Weighting the column moment
-heavily enough that a gain in it outweighs any loss of row moment combines the two into one
-measure.
-
-A tableau on which neither move applies increases down its columns and along its rows, so it is
-standard (`TauCeti.exists_standardYoungTableau_toTableau_eq_iff`).
+Termination is independent of coefficients. Transpose the tableau and sort its rows: its row word
+now records the column of each original label. At a row inversion the transposed belt is the row
+belt of `TauCeti.RowStandardTableau.garnir_induction`, so changing columns strictly decreases that
+word. Within a fixed column assignment, correcting a column inversion moves its smaller label up
+and strictly decreases the word recording the row of each label. Induction on these two levels
+allows the recursive hypotheses to concern the actual relabelings, before any sorting.
 
 ## Main results
 
 * `TauCeti.YoungTableau.card_nsmul_polytabloid_add_sum_sign_smul_polytabloid_relabel_eq_zero`: the
   Garnir relation with its column-group terms collected, **the Garnir element relation**.
-* `TauCeti.YoungTableau.polytabloid_mem_span_polytabloid_relabel`: `e_t` lies in the span of the
-  polytabloids of the relabelings of `t` by permutations supported in `X` that leave the column
-  group.
-* `TauCeti.YoungTableau.polytabloid_mem_span_polytabloid_relabel_garnirSet`: **the
-  straightening step**, the previous two combined at a Garnir set.
+* `TauCeti.YoungTableau.garnir_induction`: coefficient-free straightening induction on all tableaux.
 * `TauCeti.YoungTableau.polytabloid_mem_span_polytabloid_standard`: **the straightening
-  algorithm**, every polytabloid is a rational combination of the standard ones.
+  algorithm**, every polytabloid lies in the span of the standard ones over any commutative ring.
+* `TauCeti.spechtSubrepresentation_eq_span_standard`: the standard polytabloids span the Specht
+  module over any commutative ring.
 
 ## References
 
@@ -116,394 +101,159 @@ column of `μ` with at most `r` cells, and `X` having more than `r` elements -- 
 supported in `X` that preserve the columns of `t` contribute one copy of `e_t` each, so the
 relation reads as a multiple of `e_t` cancelling against the remaining terms.
 
-This is the form the straightening algorithm uses: the multiplicity `N` of `e_t` is the number of
-internal permutations, and it is positive, the identity being one of them. -/
-theorem card_nsmul_polytabloid_add_sum_sign_smul_polytabloid_relabel_eq_zero (t : YoungTableau μ)
-    {X : Finset (Fin μ.card)} {r : ℕ} (hX : ∀ k ∈ X, μ.colLen (colIndex t k) ≤ r)
-    (hcard : r < X.card)
+The multiplicity is a natural scalar; it need not be invertible in the coefficient ring. -/
+theorem card_nsmul_polytabloid_add_sum_sign_smul_polytabloid_relabel_eq_zero
+    {R : Type*} [CommRing R] (t : YoungTableau μ) {X : Finset (Fin μ.card)} {r : ℕ}
+    (hX : ∀ k ∈ X, μ.colLen (colIndex t k) ≤ r) (hcard : r < X.card)
     [DecidablePred fun σ : Equiv.Perm (Fin μ.card) => ∀ k ∉ X, σ k = k] :
     ({σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ X, σ k = k) ∧ σ ∈ colSubgroup t} :
-        Finset (Equiv.Perm (Fin μ.card))).card • polytabloid (R := ℚ) t +
+        Finset (Equiv.Perm (Fin μ.card))).card • polytabloid (R := R) t +
       ∑ σ ∈ ({σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ X, σ k = k) ∧ σ ∉ colSubgroup t} :
           Finset (Equiv.Perm (Fin μ.card))),
-        ((Equiv.Perm.sign σ : ℤ) : ℚ) • polytabloid (R := ℚ) (relabel σ t) = 0 := by
-  have hsplit := Finset.sum_filter_add_sum_filter_not
-    ({σ : Equiv.Perm (Fin μ.card) | ∀ k ∉ X, σ k = k} : Finset (Equiv.Perm (Fin μ.card)))
-    (fun σ => σ ∈ colSubgroup t)
-    (fun σ => ((Equiv.Perm.sign σ : ℤ) : ℚ) • polytabloid (R := ℚ) (relabel σ t))
-  rw [sum_sign_smul_polytabloid_relabel_eq_zero t hX hcard, Finset.filter_filter,
-    Finset.filter_filter] at hsplit
-  -- an internal permutation scales `e_t` by its sign twice over, so contributes `e_t`
-  have hconst : ∀ σ ∈ ({σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ X, σ k = k) ∧ σ ∈ colSubgroup t} :
-      Finset (Equiv.Perm (Fin μ.card))),
-      ((Equiv.Perm.sign σ : ℤ) : ℚ) • polytabloid (R := ℚ) (relabel σ t) = polytabloid (R := ℚ)
-        t := by
-    intro σ hσ
-    have hsq : ((Equiv.Perm.sign σ : ℤ) : ℚ) * ((Equiv.Perm.sign σ : ℤ) : ℚ) = 1 := by
-      rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
-    rw [polytabloid_relabel_of_mem_colSubgroup (Finset.mem_filter.mp hσ).2.2, smul_smul, hsq,
-      one_smul]
-  rw [Finset.sum_congr rfl hconst, Finset.sum_const] at hsplit
-  exact hsplit
+        ((Equiv.Perm.sign σ : ℤ) : R) • polytabloid (R := R) (relabel σ t) = 0 := by
+  rw [← sum_sign_smul_polytabloid_relabel_eq_zero (R := R) t hX hcard,
+    ← Finset.sum_filter_add_sum_filter_not
+      ({σ : Equiv.Perm (Fin μ.card) | ∀ k ∉ X, σ k = k} : Finset _) (fun σ => σ ∈ colSubgroup t),
+    Finset.filter_filter, Finset.filter_filter]
+  congr 1
+  rw [← Finset.sum_const]
+  exact Finset.sum_congr rfl fun _ hσ =>
+    (sign_smul_polytabloid_relabel_of_mem_colSubgroup (Finset.mem_filter.mp hσ).2.2).symm
 
-/-- **The straightening step, in the abstract.**  Under the hypotheses of the Garnir relation, the
-polytabloid of `t` lies in the rational span of the polytabloids of the relabelings `σt` for the
-permutations `σ` that are supported in `X` and do **not** preserve the columns of `t`.
+/-! ## Coefficient-free straightening induction -/
 
-This is the division-free reading of
-`TauCeti.YoungTableau.card_nsmul_polytabloid_add_sum_sign_smul_polytabloid_relabel_eq_zero`, whose
-multiple of `e_t` is nonzero. -/
-theorem polytabloid_mem_span_polytabloid_relabel (t : YoungTableau μ) {X : Finset (Fin μ.card)}
-    {r : ℕ} (hX : ∀ k ∈ X, μ.colLen (colIndex t k) ≤ r) (hcard : r < X.card) :
-    polytabloid (R := ℚ) t ∈ Submodule.span ℚ
-      ((fun σ => polytabloid (R := ℚ) (relabel σ t)) ''
-        {σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ X, σ k = k) ∧ σ ∉ colSubgroup t}) := by
-  have hpos : 0 < ({σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ X, σ k = k) ∧ σ ∈ colSubgroup t} :
-      Finset (Equiv.Perm (Fin μ.card))).card :=
-    Finset.card_pos.mpr ⟨1, by simp⟩
-  have hne : (({σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ X, σ k = k) ∧ σ ∈ colSubgroup t} :
-      Finset (Equiv.Perm (Fin μ.card))).card : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hpos.ne'
-  refine (Submodule.smul_mem_iff _ hne).mp ?_
-  rw [Nat.cast_smul_eq_nsmul, eq_neg_of_add_eq_zero_left
-    (card_nsmul_polytabloid_add_sum_sign_smul_polytabloid_relabel_eq_zero t hX hcard)]
-  refine neg_mem (Submodule.sum_mem _ fun σ hσ => Submodule.smul_mem _ _ ?_)
-  exact Submodule.subset_span ⟨σ, (Finset.mem_filter.mp hσ).2, rfl⟩
+private theorem rowStandardize_transpose_relabel_eq_iff {t : YoungTableau μ}
+    {σ : Equiv.Perm (Fin μ.card)} :
+    rowStandardize (transpose (relabel σ t)) = rowStandardize (transpose t) ↔
+      σ ∈ colSubgroup t := by
+  rw [rowStandardize_eq_iff, funext_iff, mem_colSubgroup]
+  simp only [rowIndex_transpose, colIndex_relabel]
+  constructor
+  · intro h k
+    simpa using (h ((σ k).cast (YoungDiagram.card_transpose μ).symm)).symm
+  · intro h k
+    simpa using (h (σ⁻¹ (k.cast (YoungDiagram.card_transpose μ)))).symm
 
-/-! ## The straightening step at a Garnir set -/
-
-/-- **The straightening step.**  As soon as `(i, j + 1)` is a cell of `μ`, the polytabloid of `t`
-lies in the rational span of the polytabloids of the relabelings `σt` by the permutations `σ` that
-are supported in the Garnir set of `t` at `(i, j)` and move a label between its two halves, that
-is between columns `j` and `j + 1`.
-
-Applied at a cell where the rows of `t` fail to increase, this is the rewriting the straightening
-algorithm performs on the way to the standard basis of the Specht module. -/
-theorem polytabloid_mem_span_polytabloid_relabel_garnirSet (t : YoungTableau μ) {i j : ℕ}
-    (h : (i, j + 1) ∈ μ) :
-    polytabloid (R := ℚ) t ∈ Submodule.span ℚ
-      ((fun σ => polytabloid (R := ℚ) (relabel σ t)) ''
-        {σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ garnirSet t i j, σ k = k) ∧
-          (garnirSetLeft t i j).image σ ≠ garnirSetLeft t i j}) := by
-  have hindex : {σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ garnirSet t i j, σ k = k) ∧
-        σ ∉ colSubgroup t} =
-      {σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ garnirSet t i j, σ k = k) ∧
-        (garnirSetLeft t i j).image σ ≠ garnirSetLeft t i j} := by
-    ext σ
-    exact and_congr_right fun hσ => not_congr (mem_colSubgroup_iff_image_garnirSetLeft_eq hσ)
-  rw [← hindex]
-  exact polytabloid_mem_span_polytabloid_relabel t
-    (fun _ hk => colLen_colIndex_le_colLen_of_mem_garnirSet hk)
-    (by rw [card_garnirSet t h]; exact Nat.lt_succ_self _)
-
-/-! ## The straightening measure -/
-/-- The column moment of a tableau: every label weighted by the index of its column.  A Garnir
-step at a row inversion increases it, because it moves the small labels of the Garnir set into the
-earlier of the two columns the set straddles. -/
-private def colMoment (t : YoungTableau μ) : ℕ := ∑ k : Fin μ.card, colIndex t k * (k : ℕ)
-
-/-- The row moment of a tableau: every label weighted by the index of its row.  Exchanging two
-labels of one column into increasing order increases it, and leaves the column moment alone. -/
-private def rowMoment (t : YoungTableau μ) : ℕ := ∑ k : Fin μ.card, rowIndex t k * (k : ℕ)
-
-/-- The measure both steps of the straightening algorithm increase: the column moment, weighted
-heavily enough that a gain in it outweighs any loss of row moment, plus the row moment. -/
-private def straightWeight (t : YoungTableau μ) : ℕ :=
-  (μ.card ^ 3 + 1) * colMoment t + rowMoment t
-
-/-- A bound for `straightWeight`, which is what makes the straightening algorithm terminate. -/
-private def straightBound (μ : YoungDiagram) : ℕ := (μ.card ^ 3 + 1) * μ.card ^ 3 + μ.card ^ 3
-
-private theorem rowIndex_le_card (t : YoungTableau μ) (k : Fin μ.card) :
-    rowIndex t k ≤ μ.card := by
-  refine le_of_lt ((rowIndex_lt_colLen_zero t k).trans_le ?_)
-  rw [YoungDiagram.colLen_eq_card]
-  exact Finset.card_le_card (Finset.filter_subset _ _)
-
-private theorem colIndex_le_card (t : YoungTableau μ) (k : Fin μ.card) :
-    colIndex t k ≤ μ.card := by
-  refine le_of_lt ((colIndex_lt_rowLen t k).trans_le ?_)
-  rw [YoungDiagram.rowLen_eq_card]
-  exact Finset.card_le_card (Finset.filter_subset _ _)
-
-private theorem colMoment_le (t : YoungTableau μ) : colMoment t ≤ μ.card ^ 3 :=
-  calc colMoment t ≤ ∑ _k : Fin μ.card, μ.card * μ.card :=
-        Finset.sum_le_sum fun k _ => Nat.mul_le_mul (colIndex_le_card t k) (le_of_lt k.isLt)
-    _ = μ.card * (μ.card * μ.card) := by simp
-    _ = μ.card ^ 3 := by ring
-
-private theorem rowMoment_le (t : YoungTableau μ) : rowMoment t ≤ μ.card ^ 3 :=
-  calc rowMoment t ≤ ∑ _k : Fin μ.card, μ.card * μ.card :=
-        Finset.sum_le_sum fun k _ => Nat.mul_le_mul (rowIndex_le_card t k) (le_of_lt k.isLt)
-    _ = μ.card * (μ.card * μ.card) := by simp
-    _ = μ.card ^ 3 := by ring
-
-private theorem straightWeight_le (t : YoungTableau μ) : straightWeight t ≤ straightBound μ :=
-  Nat.add_le_add (Nat.mul_le_mul le_rfl (colMoment_le t)) (rowMoment_le t)
-
-private theorem colMoment_relabel (σ : Equiv.Perm (Fin μ.card)) (t : YoungTableau μ) :
-    colMoment (relabel σ t) = ∑ k : Fin μ.card, colIndex t k * ((σ k : Fin μ.card) : ℕ) := by
-  rw [colMoment]
-  simp only [colIndex_relabel]
-  rw [← Equiv.sum_comp σ fun k => colIndex t (σ⁻¹ k) * (k : ℕ)]
-  simp
-
-private theorem rowMoment_relabel (σ : Equiv.Perm (Fin μ.card)) (t : YoungTableau μ) :
-    rowMoment (relabel σ t) = ∑ k : Fin μ.card, rowIndex t k * ((σ k : Fin μ.card) : ℕ) := by
-  rw [rowMoment]
-  simp only [rowIndex_relabel]
-  rw [← Equiv.sum_comp σ fun k => rowIndex t (σ⁻¹ k) * (k : ℕ)]
-  simp
-
-private theorem straightWeight_lt_of_colMoment_lt {t t' : YoungTableau μ}
-    (h : colMoment t < colMoment t') : straightWeight t < straightWeight t' :=
-  calc straightWeight t = (μ.card ^ 3 + 1) * colMoment t + rowMoment t := rfl
-    _ < (μ.card ^ 3 + 1) * colMoment t + (μ.card ^ 3 + 1) :=
-        Nat.add_lt_add_left (Nat.lt_succ_of_le (rowMoment_le t)) _
-    _ = (μ.card ^ 3 + 1) * (colMoment t + 1) := (Nat.mul_succ _ _).symm
-    _ ≤ (μ.card ^ 3 + 1) * colMoment t' := Nat.mul_le_mul le_rfl h
-    _ ≤ straightWeight t' := Nat.le_add_right _ _
-
-/-! ## Exchanging two labels of one column -/
-
-/-- **Exchanging two labels of one column that are out of order increases the straightening
-measure.**  The exchange leaves every label in its own column, so the column moment is unchanged,
-while the smaller of the two labels moves to the earlier row and the row moment grows. -/
-private theorem straightWeight_lt_of_swap {t : YoungTableau μ} {x y : Fin μ.card}
-    (hcol : colIndex t x = colIndex t y) (hrow : rowIndex t x < rowIndex t y) (hyx : y < x) :
-    straightWeight t < straightWeight (relabel (Equiv.swap x y) t) := by
-  have hc := sum_swap_apply_add (fun k l => colIndex t k * (l : ℕ)) (Finset.mem_univ x)
-    (Finset.mem_univ y)
-  have hr := sum_swap_apply_add (fun k l => rowIndex t k * (l : ℕ)) (Finset.mem_univ x)
-    (Finset.mem_univ y)
-  rw [hcol] at hc
-  have hcol' : colMoment (relabel (Equiv.swap x y) t) = colMoment t := by
-    rw [colMoment_relabel, colMoment]
-    refine Nat.add_right_cancel (m := colIndex t y * (x : ℕ) + colIndex t y * (y : ℕ)) ?_
-    rw [hc]
-    ring
-  have hrow' : rowMoment t < rowMoment (relabel (Equiv.swap x y) t) := by
-    rw [rowMoment_relabel]
-    have hstep : rowMoment t + (rowIndex t x * (x : ℕ) + rowIndex t y * (y : ℕ)) <
-        rowMoment t + (rowIndex t x * (y : ℕ) + rowIndex t y * (x : ℕ)) :=
-      Nat.add_lt_add_left (mul_add_mul_lt_mul_add_mul hrow (Fin.lt_def.mp hyx)) _
-    rw [rowMoment, ← hr] at hstep
-    exact lt_of_add_lt_add_right hstep
-  rw [straightWeight, straightWeight, hcol']
-  exact Nat.add_lt_add_left hrow' _
-
-/-! ## The Garnir step increases the measure -/
-
-/-- **The left half of a Garnir set carries larger labels than the right half**, at a cell where
-the columns of `t` increase but its rows do not.  The left half sits in column `j` weakly below
-row `i`, so its labels are at least the label at `(i, j)`; the right half sits in column `j + 1`
-weakly above row `i`, so its labels are at most the label at `(i, j + 1)`; and the row inversion
-puts the second of those below the first. -/
-private theorem lt_of_mem_garnirSet {t : YoungTableau μ} {i j : ℕ} {x y : Fin μ.card}
-    (hinc : ∀ p q : Fin μ.card, colIndex t p = colIndex t q → rowIndex t p < rowIndex t q → p < q)
-    (hxr : rowIndex t x = i) (hxc : colIndex t x = j) (hyr : rowIndex t y = i)
-    (hyc : colIndex t y = j + 1) (hyx : y < x) {a b : Fin μ.card}
-    (ha : a ∈ garnirSetLeft t i j) (hb : b ∈ garnirSet t i j \ garnirSetLeft t i j) :
-    b < a := by
-  obtain ⟨hac, hai⟩ := mem_garnirSetLeft.mp ha
-  obtain ⟨hbmem, hbnot⟩ := Finset.mem_sdiff.mp hb
-  have hbc : colIndex t b = j + 1 :=
-    colIndex_eq_of_mem_garnirSet_of_notMem_garnirSetLeft hbmem hbnot
-  have hbi : rowIndex t b ≤ i := by
-    rcases mem_garnirSet.mp hbmem with h | h
-    · omega
-    · exact h.2
-  have hxa : x ≤ a := by
-    rcases eq_or_lt_of_le hai with h | h
-    · exact le_of_eq (rowIndex_colIndex_injective t (Prod.ext (hxr.trans h) (hxc.trans hac.symm)))
-    · exact le_of_lt (hinc x a (by rw [hxc, hac]) (by omega))
-  have hby : b ≤ y := by
-    rcases eq_or_lt_of_le hbi with h | h
-    · exact le_of_eq
-        (rowIndex_colIndex_injective t (Prod.ext (h.trans hyr.symm) (hbc.trans hyc.symm)))
-    · exact le_of_lt (hinc b y (by rw [hbc, hyc]) (by omega))
-  exact lt_of_le_of_lt hby (lt_of_lt_of_le hyx hxa)
-
-/-- Summing over a Garnir set against the column index only sees which of its two halves a label
-lies in: the left half contributes the weight `j` and the right half the weight `j + 1`. -/
-private theorem sum_colIndex_garnirSet (t : YoungTableau μ) (i j : ℕ) (g : Fin μ.card → ℕ) :
-    ∑ k ∈ garnirSet t i j, colIndex t k * g k =
-      j * (∑ k ∈ garnirSet t i j, g k) + ∑ k ∈ garnirSet t i j \ garnirSetLeft t i j, g k := by
+/-- In a fixed column assignment it suffices to treat the column-sorted representative:
+correcting an inverted pair strictly decreases the row word without changing the assignment. -/
+private theorem induction_on_col_inversions {P : YoungTableau μ → Prop}
+    (hswap : ∀ (t : YoungTableau μ) (a b : Fin μ.card), a < b → colIndex t a = colIndex t b →
+      rowIndex t b < rowIndex t a → P (relabel (Equiv.swap a b) t) → P t)
+    {s : RowStandardTableau μ.transpose} (hsorted : ∀ t, transpose t = s.toTableau → P t)
+    (t : YoungTableau μ) : rowStandardize (transpose t) = s → P t := by
   classical
-  have hAX : garnirSetLeft t i j ⊆ garnirSet t i j := garnirSetLeft_subset_garnirSet t i j
-  have hBc : ∀ k ∈ garnirSet t i j \ garnirSetLeft t i j,
-      colIndex t k * g k = (j + 1) * g k := by
-    intro k hk
-    obtain ⟨hk1, hk2⟩ := Finset.mem_sdiff.mp hk
-    rw [colIndex_eq_of_mem_garnirSet_of_notMem_garnirSetLeft hk1 hk2]
-  have hAc : ∀ k ∈ garnirSetLeft t i j, colIndex t k * g k = j * g k := fun k hk => by
-    rw [(mem_garnirSetLeft.mp hk).1]
-  rw [← Finset.sum_sdiff hAX, ← Finset.sum_sdiff (f := g) hAX, Finset.sum_congr rfl hBc,
-    Finset.sum_congr rfl hAc, ← Finset.mul_sum, ← Finset.mul_sum]
-  ring
+  let r (u t : YoungTableau μ) := toLex (rowIndex u) < toLex (rowIndex t)
+  have : IsTrans (YoungTableau μ) r := ⟨fun _ _ _ => lt_trans⟩
+  have : Std.Irrefl r := ⟨fun _ => lt_irrefl _⟩
+  induction t using (Finite.wellFounded_of_trans_of_irrefl r).induction with
+  | h t ih =>
+    intro ht
+    by_cases hinc : ∀ (i k j : ℕ) (hik : i < k) (hk : (k, j) ∈ μ),
+        t ⟨(i, j), μ.up_left_mem hik.le le_rfl hk⟩ < t ⟨(k, j), hk⟩
+    · let u : RowStandardTableau μ.transpose :=
+        ⟨transpose t, fun {j i k} hik hk => (transpose_apply_lt_transpose_apply_iff t).mpr
+          (hinc i k j hik (YoungDiagram.mem_transpose.mp hk))⟩
+      exact hsorted t (congrArg RowStandardTableau.toTableau
+        ((rowStandardize_toTableau u).symm.trans ht))
+    · push Not at hinc
+      obtain ⟨i, k, j, hik, hk, hle⟩ := hinc
+      let a := t ⟨(k, j), hk⟩
+      let b := t ⟨(i, j), μ.up_left_mem hik.le le_rfl hk⟩
+      have hr : rowIndex t b < rowIndex t a := by simpa only [a, b, rowIndex_apply] using hik
+      have hc : colIndex t a = colIndex t b := by simp [a, b]
+      have hab : a < b := lt_of_le_of_ne hle fun he => hr.ne (congrArg (rowIndex t) he).symm
+      refine hswap t a b hab hc hr (ih _ ?_ ?_)
+      · have hw : rowIndex (relabel (Equiv.swap a b) t) = rowIndex t ∘ Equiv.swap a b := by
+          funext x
+          simp only [rowIndex_relabel, Equiv.Perm.inv_def, Equiv.symm_swap, Function.comp_apply]
+        simpa only [r, hw] using Pi.lex_desc (f := rowIndex t) hab.le hr
+      · exact (rowStandardize_transpose_relabel_eq_iff.mpr (swap_mem_colSubgroup hc)).trans ht
 
-/-- **A Garnir permutation that does not preserve the columns increases the column moment.**  It
-exchanges labels of the left half of the Garnir set for labels of the right half; the latter are
-the smaller ones, and they move into the earlier column. -/
-private theorem colMoment_lt_of_garnir {t : YoungTableau μ} {i j : ℕ}
-    {σ : Equiv.Perm (Fin μ.card)} (hfix : ∀ k ∉ garnirSet t i j, σ k = k)
-    (himg : (garnirSetLeft t i j).image σ ≠ garnirSetLeft t i j)
-    (hlt : ∀ a ∈ garnirSetLeft t i j, ∀ b ∈ garnirSet t i j \ garnirSetLeft t i j,
-      (b : ℕ) < (a : ℕ)) :
-    colMoment t < colMoment (relabel σ t) := by
-  classical
-  have hAX : garnirSetLeft t i j ⊆ garnirSet t i j := garnirSetLeft_subset_garnirSet t i j
-  -- `σ` permutes the Garnir set, since it fixes everything outside it
-  have hmemX : ∀ k ∈ garnirSet t i j, σ k ∈ garnirSet t i j := by
-    intro k hk
-    by_contra hnot
-    have heq : σ k = k := σ.injective (hfix _ hnot)
-    rw [heq] at hnot
-    exact hnot hk
-  have hXimg : (garnirSet t i j).image σ = garnirSet t i j :=
-    Finset.eq_of_subset_of_card_le
-      (fun z hz => by obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hz; exact hmemX k hk)
-      (le_of_eq (Finset.card_image_of_injective _ σ.injective).symm)
-  -- the labels outside the Garnir set contribute the same to both moments
-  have hout : ∀ k ∈ (garnirSet t i j)ᶜ,
-      colIndex t k * ((σ k : Fin μ.card) : ℕ) = colIndex t k * (k : ℕ) :=
-    fun k hk => by rw [hfix k (Finset.mem_compl.mp hk)]
-  have hsum : ∀ g : Fin μ.card → ℕ,
-      ∑ k : Fin μ.card, colIndex t k * g k =
-        (∑ k ∈ garnirSet t i j, colIndex t k * g k) +
-          ∑ k ∈ (garnirSet t i j)ᶜ, colIndex t k * g k :=
-    fun g => (Finset.sum_add_sum_compl _ _).symm
-  have himage : ∑ k ∈ garnirSet t i j \ garnirSetLeft t i j, ((σ k : Fin μ.card) : ℕ) =
-      ∑ z ∈ (garnirSet t i j \ garnirSetLeft t i j).image σ, (z : ℕ) :=
-    (Finset.sum_image fun x _ y _ hxy => σ.injective hxy).symm
-  have hfull : ∑ k ∈ garnirSet t i j, ((σ k : Fin μ.card) : ℕ) =
-      ∑ k ∈ garnirSet t i j, (k : ℕ) := by
-    have h : ∑ z ∈ (garnirSet t i j).image σ, (z : ℕ) =
-        ∑ k ∈ garnirSet t i j, ((σ k : Fin μ.card) : ℕ) :=
-      Finset.sum_image fun x _ y _ hxy => σ.injective hxy
-    rw [hXimg] at h
-    exact h.symm
-  -- so the two moments differ only in the sum over the right half of the Garnir set
-  have hkey := sum_lt_sum_image_sdiff Fin.val hAX hXimg himg hlt
-  rw [colMoment_relabel, colMoment, hsum fun k => ((σ k : Fin μ.card) : ℕ),
-    hsum fun k => (k : ℕ), Finset.sum_congr rfl hout,
-    sum_colIndex_garnirSet t i j fun k => ((σ k : Fin μ.card) : ℕ),
-    sum_colIndex_garnirSet t i j fun k => (k : ℕ), hfull, himage]
-  omega
+/-- Induction by column swaps and Garnir straightening on arbitrary tableaux. At a row inversion
+in a column-increasing tableau the induction hypotheses cover exactly the belt permutations that
+change columns, and concern the relabeled tableaux themselves, without sorting their columns. -/
+theorem garnir_induction {P : YoungTableau μ → Prop}
+    (hstd : ∀ T : StandardYoungTableau μ, P T.toTableau)
+    (hswap : ∀ (t : YoungTableau μ) (a b : Fin μ.card), a < b → colIndex t a = colIndex t b →
+      rowIndex t b < rowIndex t a → P (relabel (Equiv.swap a b) t) → P t)
+    (hgarnir : ∀ (t : YoungTableau μ),
+      (∀ (r k c : ℕ) (hrk : r < k) (hc : (k, c) ∈ μ),
+        t ⟨(r, c), μ.up_left_mem hrk.le le_rfl hc⟩ < t ⟨(k, c), hc⟩) →
+      ∀ (i j : ℕ) (hc : (i, j + 1) ∈ μ),
+        t ⟨(i, j + 1), hc⟩ < t ⟨(i, j), μ.up_left_mem le_rfl (Nat.le_succ j) hc⟩ →
+        (∀ σ : Equiv.Perm (Fin μ.card), (∀ k ∉ garnirSet t i j, σ k = k) →
+          σ ∉ colSubgroup t → P (relabel σ t)) → P t)
+    (t : YoungTableau μ) : P t := by
+  suffices H : ∀ (s : RowStandardTableau μ.transpose) (u : YoungTableau μ),
+      rowStandardize (transpose u) = s → P u from H _ t rfl
+  intro s
+  induction s using RowStandardTableau.garnir_induction with
+  | hstd S =>
+    obtain ⟨T, rfl⟩ := (StandardYoungTableau.transposeEquiv μ).surjective S
+    refine induction_on_col_inversions hswap fun u hu => ?_
+    have heq : transpose u = transpose T.toTableau := by
+      simpa only [StandardYoungTableau.transposeEquiv_apply,
+        StandardYoungTableau.toRowStandard_toTableau, StandardYoungTableau.transpose_toTableau]
+        using hu
+    rw [transpose_injective heq]
+    exact hstd T
+  | hstep s j i hc hinv ih =>
+    refine induction_on_col_inversions hswap fun u hu => ?_
+    have reflect_lt {c d : ↥μ.transpose.cells} (h : s c < s d) :=
+      (transpose_apply_lt_transpose_apply_iff u (c := c) (d := d)).mp (by
+        simpa only [hu, RowStandardTableau.toTableau_apply] using h)
+    refine hgarnir u ?_ i j (YoungDiagram.mem_transpose.mp hc) (reflect_lt hinv) ?_
+    · intro r k c hrk hcell
+      exact reflect_lt (s.row_strict (i := c) hrk (YoungDiagram.mem_transpose.mpr hcell))
+    · intro σ hfix hcol
+      let τ := (finCongr (YoungDiagram.card_transpose μ).symm).permCongr σ
+      have heq : rowStandardize (transpose (relabel σ u)) = τ • s := by
+        rw [transpose_relabel, hu, rowStandardize_relabel, rowStandardize_toTableau]
+      refine ih τ ?_ ?_ _ heq
+      · intro k hk
+        have hk' : k.cast (YoungDiagram.card_transpose μ) ∉ garnirSet u i j := by
+          simpa only [← hu, mem_rowGarnirBelt, rowIndex_transpose, colIndex_transpose,
+            mem_garnirSet] using hk
+        simp only [τ, Equiv.permCongr_apply, finCongr_symm, finCongr_apply, hfix _ hk',
+          Fin.cast_cast, Fin.cast_eq_self]
+      · intro h
+        apply hcol
+        apply rowStandardize_transpose_relabel_eq_iff.mp
+        rw [heq, h, hu, rowStandardize_toTableau]
 
-/-! ## The straightening algorithm -/
-
-/-- **A row inversion produces one between adjacent columns.**  Walking rightwards from the
-earlier of the two cells, the first step at which the label drops is such an inversion. -/
-private theorem exists_adjacent_row_inversion (t : YoungTableau μ) :
-    ∀ (n : ℕ) (x y : Fin μ.card), colIndex t y - colIndex t x ≤ n →
-      rowIndex t x = rowIndex t y → colIndex t x < colIndex t y → y < x →
-      ∃ u v : Fin μ.card,
-        rowIndex t u = rowIndex t v ∧ colIndex t v = colIndex t u + 1 ∧ v < u := by
-  intro n
-  induction n with
-  | zero =>
-    intro x y hn _ hcol _
-    omega
-  | succ n ih =>
-    intro x y hn hrow hcol hyx
-    by_cases hadj : colIndex t y = colIndex t x + 1
-    · exact ⟨x, y, hrow, hadj, hyx⟩
-    · have hmem : (rowIndex t x, colIndex t x + 1) ∈ μ := by
-        have hcell : (rowIndex t x, colIndex t y) ∈ μ := by
-          rw [hrow]
-          exact rowIndex_colIndex_mem t y
-        exact μ.up_left_mem le_rfl (by omega) hcell
-      obtain ⟨z, hzr, hzc⟩ := exists_rowIndex_colIndex t hmem
-      rcases lt_trichotomy z x with hzx | hzx | hzx
-      · exact ⟨x, z, hzr.symm, hzc, hzx⟩
-      · exact absurd hzc (by rw [hzx]; omega)
-      · refine ih z y ?_ (by rw [hzr, hrow]) ?_ (hyx.trans hzx)
-        · omega
-        · omega
-
-/-- **A tableau that is not standard has its polytabloid in the span of heavier ones.**  If two
-labels of one column are out of order, exchanging them is a column permutation, which changes the
-polytabloid only by its sign; otherwise the rows fail to increase somewhere, and the Garnir
-relation at that cell rewrites the polytabloid in terms of the relabelings that move a label
-between the two columns concerned. -/
-private theorem polytabloid_mem_span_of_lt (t : YoungTableau μ)
-    (hns : ¬ ((∀ x y : Fin μ.card,
-          colIndex t x = colIndex t y → rowIndex t x < rowIndex t y → x < y) ∧
-        ∀ x y : Fin μ.card, rowIndex t x = rowIndex t y → colIndex t x < colIndex t y → x < y)) :
-    polytabloid (R := ℚ) t ∈ Submodule.span ℚ
-      {v | ∃ t' : YoungTableau μ, straightWeight t < straightWeight t' ∧ v = polytabloid (R :=
-        ℚ) t'} := by
-  classical
-  by_cases hinc : ∀ x y : Fin μ.card,
-      colIndex t x = colIndex t y → rowIndex t x < rowIndex t y → x < y
-  · -- the columns of `t` increase, so a row of `t` is out of order
-    have hrowfail : ¬ ∀ x y : Fin μ.card,
-        rowIndex t x = rowIndex t y → colIndex t x < colIndex t y → x < y :=
-      fun h => hns ⟨hinc, h⟩
-    push Not at hrowfail
-    obtain ⟨x, y, hrow, hcol, hyx⟩ := hrowfail
-    have hne : x ≠ y := fun h => absurd (congrArg (colIndex t) h) hcol.ne
-    obtain ⟨u, v, huv, hadj, hvu⟩ := exists_adjacent_row_inversion t _ x y le_rfl hrow hcol
-      (lt_of_le_of_ne hyx (Ne.symm hne))
-    have hcell : (rowIndex t u, colIndex t u + 1) ∈ μ := by
-      have h := rowIndex_colIndex_mem t v
-      rwa [← huv, hadj] at h
+/-- **The straightening algorithm**: over any commutative ring, every polytabloid lies in the
+span of the polytabloids of the standard tableaux of the same shape. -/
+theorem polytabloid_mem_span_polytabloid_standard {R : Type*} [CommRing R] (t : YoungTableau μ) :
+    polytabloid (R := R) t ∈ Submodule.span R
+      (Set.range fun T : StandardYoungTableau μ => polytabloid (R := R) T.toTableau) := by
+  induction t using garnir_induction with
+  | hstd T => exact Submodule.subset_span ⟨T, rfl⟩
+  | hswap t a b _ hc _ ih =>
+    rw [← sign_smul_polytabloid_relabel_of_mem_colSubgroup (R := R) (swap_mem_colSubgroup hc)]
+    exact Submodule.smul_mem _ _ ih
+  | hgarnir t _ i j hc _ ih =>
     refine (Submodule.span_le.mpr ?_)
-      (polytabloid_mem_span_polytabloid_relabel_garnirSet t hcell)
-    rintro _ ⟨σ, ⟨hfix, himg⟩, rfl⟩
-    refine Submodule.subset_span ⟨relabel σ t, ?_, rfl⟩
-    refine straightWeight_lt_of_colMoment_lt (colMoment_lt_of_garnir hfix himg fun a ha b hb => ?_)
-    exact Fin.lt_def.mp (lt_of_mem_garnirSet hinc rfl rfl huv.symm hadj hvu ha hb)
-  · -- a column of `t` is out of order
-    push Not at hinc
-    obtain ⟨x, y, hcol, hrow, hyx⟩ := hinc
-    have hne : x ≠ y := fun h => absurd (congrArg (rowIndex t) h) hrow.ne
-    have hswap : Equiv.swap x y ∈ colSubgroup t := by
-      rw [mem_colSubgroup]
-      intro k
-      rcases eq_or_ne k x with rfl | hkx
-      · rw [Equiv.swap_apply_left, hcol]
-      rcases eq_or_ne k y with rfl | hky
-      · rw [Equiv.swap_apply_right, hcol]
-      · rw [Equiv.swap_apply_of_ne_of_ne hkx hky]
-    have hsign : polytabloid (R := ℚ) (relabel (Equiv.swap x y) t) = -polytabloid (R := ℚ) t := by
-      rw [polytabloid_relabel_of_mem_colSubgroup hswap, Equiv.Perm.sign_swap hne]
-      simp
-    have hmem : polytabloid (R := ℚ) (relabel (Equiv.swap x y) t) ∈ Submodule.span ℚ
-        {v | ∃ t' : YoungTableau μ,
-          straightWeight t < straightWeight t' ∧ v = polytabloid (R := ℚ) t'} :=
-      Submodule.subset_span
-        ⟨_, straightWeight_lt_of_swap hcol hrow (lt_of_le_of_ne hyx (Ne.symm hne)), rfl⟩
-    rw [hsign] at hmem
-    simpa using neg_mem hmem
-
-/-- **The straightening algorithm**: every polytabloid is a rational combination of the
-polytabloids of the standard tableaux of the same shape.  The straightening measure increases at
-every rewriting step and is bounded, so the rewriting terminates, and it terminates only at a
-tableau increasing down its columns and along its rows. -/
-theorem polytabloid_mem_span_polytabloid_standard (t : YoungTableau μ) :
-    polytabloid (R := ℚ) t ∈ Submodule.span ℚ
-      (Set.range fun T : StandardYoungTableau μ => polytabloid (R := ℚ) T.toTableau) := by
-  classical
-  suffices H : ∀ (N : ℕ) (t : YoungTableau μ), straightBound μ - straightWeight t ≤ N →
-      polytabloid (R := ℚ) t ∈ Submodule.span ℚ
-        (Set.range fun T : StandardYoungTableau μ => polytabloid (R := ℚ) T.toTableau) from
-    H _ t le_rfl
-  intro N
-  induction N using Nat.strong_induction_on with
-  | _ N ih =>
-    intro t ht
-    by_cases hstd : (∀ x y : Fin μ.card,
-          colIndex t x = colIndex t y → rowIndex t x < rowIndex t y → x < y) ∧
-        ∀ x y : Fin μ.card, rowIndex t x = rowIndex t y → colIndex t x < colIndex t y → x < y
-    · obtain ⟨T, rfl⟩ := (exists_standardYoungTableau_toTableau_eq_iff t).mpr hstd
-      exact Submodule.subset_span ⟨T, rfl⟩
-    · refine (Submodule.span_le.mpr ?_) (polytabloid_mem_span_of_lt t hstd)
-      rintro _ ⟨t', hlt, rfl⟩
-      refine ih (straightBound μ - straightWeight t') ?_ t' le_rfl
-      exact lt_of_lt_of_le
-        (Nat.sub_lt_sub_left (lt_of_lt_of_le hlt (straightWeight_le t')) hlt) ht
+      (polytabloid_mem_span_polytabloid_relabel_garnirSet (R := R) t hc)
+    rintro _ ⟨σ, ⟨hfix, hcol⟩, rfl⟩
+    exact ih σ hfix hcol
 
 end YoungTableau
+
+open YoungTableau
+
+/-- **The standard polytabloids span the Specht module.**  The polytabloids span `S^μ` by
+definition, and every one of them is a combination of the standard ones by
+`TauCeti.YoungTableau.polytabloid_mem_span_polytabloid_standard`. -/
+theorem spechtSubrepresentation_eq_span_standard {R : Type*} [CommRing R] (μ : YoungDiagram) :
+    (spechtSubrepresentation (R := R) μ).toSubmodule =
+      Submodule.span R (Set.range fun T : StandardYoungTableau μ ↦
+        polytabloid (R := R) T.toTableau) := by
+  rw [spechtSubrepresentation_toSubmodule]
+  refine Submodule.span_eq_span ?_ ?_
+  · rintro _ ⟨t, rfl⟩
+    exact polytabloid_mem_span_polytabloid_standard (R := R) t
+  · rintro _ ⟨T, rfl⟩
+    rw [← spechtSubrepresentation_toSubmodule]
+    exact polytabloid_mem_spechtSubrepresentation (R := R) T.toTableau
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.QExpansion
+public import Mathlib.RingTheory.Polynomial.Dickson
 public import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 public import TauCeti.LinearAlgebra.Trace.Submodule
 public import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Basic
@@ -18,6 +19,7 @@ import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
 import TauCeti.NumberTheory.HeckeRing.GL2.Gamma0.AtkinLehner
 import TauCeti.NumberTheory.ModularForms.FiniteDimensional
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.Nebentypus.CoefficientCriterion
+import TauCeti.RingTheory.Polynomial.Dickson
 
 /-!
 # The Hecke eigenbasis and Eisenstein eigenform at level one
@@ -40,7 +42,8 @@ comparison we obtain:
   formula `Tr(Tₙ | S_k) = ∑_{f ∈ Newform 1 k} aₙ(f)`;
 * the identities `T₁ = 1` and `T_{p^{r+2}} = Tₚ T_{p^{r+1}} - p^{k-1} T_{p^r}` between the operators
   `heckeTCuspLevelOne`, read off on this basis from the normalization `a₁ = 1` and the prime-power
-  recurrence of the coefficients of a newform;
+  recurrence of the coefficients of a newform, and the solution `T_{p^j} = E_j(Tₚ, p^{k-1})` of
+  that recurrence, with `E_j = Polynomial.dickson 2 a j` the Dickson polynomial of the second kind;
 * separation of coordinates in any subspace of `CuspForm 𝒮ℒ k` stable under `Tₚ` for every prime
   `p` (`levelOneNewformBasis_mem_of_forall_prime`), combining multiplicity one at level one with
   `Module.Basis.self_mem_of_repr_ne_zero_of_forall`, and the resulting prime-Hecke injectivity
@@ -72,8 +75,15 @@ comparison we obtain:
   `TauCeti.injective_of_heckeTCuspLevelOne_mem_ker`: the weight bound `12 ≤ k` on level-one
   newforms, eigenbasis action, trace, prime-Hecke invariant-subspace coordinate extraction, and
   injectivity criterion on `CuspForm 𝒮ℒ k`.
-* `TauCeti.heckeTCuspLevelOne_one`, `TauCeti.heckeTCuspLevelOne_prime_pow_add_two`: `T₁ = 1` and
-  the recurrence `T_{p^{r+2}} = Tₚ T_{p^{r+1}} - p^{k-1} T_{p^r}` on `CuspForm 𝒮ℒ k`.
+* `TauCeti.heckeTCuspLevelOne_one`, `TauCeti.heckeTCuspLevelOne_prime_pow_add_two`,
+  `TauCeti.heckeTCuspLevelOne_prime_pow_eq_aeval_dickson`: `T₁ = 1`, the recurrence
+  `T_{p^{r+2}} = Tₚ T_{p^{r+1}} - p^{k-1} T_{p^r}` on `CuspForm 𝒮ℒ k`, and its solution
+  `T_{p^j} = E_j(Tₚ, p^{k-1})`.
+* `TauCeti.trace_pow_heckeTCuspLevelOne_eq_sum`: the trace of `Tₚᵐ` through those of the
+  `T_{p^j}`.
+* `TauCeti.heckeTCuspLevelOne_twelve_eq_coeff_discriminant_smul_one`,
+  `TauCeti.trace_heckeTCuspLevelOne_twelve_eq_coeff_discriminant`: on `S₁₂(SL(2, ℤ)) = ℂ Δ`, `Tₙ` is
+  multiplication by `τ(n)`, which is therefore its trace.
 * `TauCeti.heckeTLevelOne_E`, `TauCeti.isCompl_cuspFormSubmodule_span_E`,
   `TauCeti.trace_heckeTLevelOne`: the Hecke action `Tₙ E_k = σ_{k-1}(n) • E_k` on the
   Eisenstein series (weight `k ≥ 3`; an eigenvalue equation for even `k`, trivial for odd `k`
@@ -314,6 +324,30 @@ theorem heckeTCuspLevelOne_one (k : ℤ) : heckeTCuspLevelOne k 1 = 1 :=
   (levelOneNewformBasis k).ext fun f ↦ by
     simp [heckeTCuspLevelOne_levelOneNewformBasis, f.isNorm]
 
+/-- **On `S₁₂(SL(2, ℤ)) = ℂ Δ`, `Tₙ` is multiplication by `τ(n)`**, the `n`-th coefficient of the
+discriminant: `Tₙ Δ` is a multiple of `Δ`, and its first coefficient is `aₙ(Δ)`
+(`qExpansion_coeff_heckeTCuspLevelOne`). -/
+theorem heckeTCuspLevelOne_twelve_eq_coeff_discriminant_smul_one (n : ℕ) [NeZero n] :
+    heckeTCuspLevelOne 12 n = (qExpansion 1 ModularForm.discriminant).coeff n • 1 := by
+  obtain ⟨c, hc⟩ := CuspForm.exists_smul_discriminant_of_weight_eq_twelve
+    (heckeTCuspLevelOne 12 n CuspForm.discriminant)
+  have h1 : c = (qExpansion 1 ModularForm.discriminant).coeff n := by
+    have h := qExpansion_coeff_heckeTCuspLevelOne 12 n CuspForm.discriminant 1
+    rw [← hc, FunLike.coe_smul, ModularForm.qExpansion_smul one_pos one_mem_strictPeriods_SL] at h
+    simpa [CuspForm.coe_discriminant, ModularForm.discriminant_qExpansion_coeff_one] using h
+  refine LinearMap.ext fun f ↦ ?_
+  obtain ⟨b, rfl⟩ := CuspForm.exists_smul_discriminant_of_weight_eq_twelve f
+  rw [map_smul, ← hc, h1, LinearMap.smul_apply, one_apply_eq_self, smul_comm]
+
+/-- **The trace of `Tₙ` on `S₁₂(SL(2, ℤ))` is `τ(n)`**: the space is the line `ℂ Δ`, on which `Tₙ`
+is multiplication by `τ(n)`. -/
+theorem trace_heckeTCuspLevelOne_twelve_eq_coeff_discriminant (n : ℕ) [NeZero n] :
+    LinearMap.trace ℂ _ (heckeTCuspLevelOne 12 n) =
+      (qExpansion 1 ModularForm.discriminant).coeff n := by
+  rw [heckeTCuspLevelOne_twelve_eq_coeff_discriminant_smul_one, map_smul, LinearMap.trace_one,
+    Module.finrank_eq_of_rank_eq CuspForm.rank_eq_one_of_weight_eq_twelve, Nat.cast_one,
+    smul_eq_mul, mul_one]
+
 /-- **The prime-power recurrence of the level-one Hecke operators**:
 `T_{p^{r+2}} = Tₚ T_{p^{r+1}} - p^{k-1} T_{p^r}` on `S_k(SL(2, ℤ))` for a prime `p`
 (Diamond–Shurman Proposition 5.3.1). Both sides act on each newform by the corresponding
@@ -330,6 +364,35 @@ theorem heckeTCuspLevelOne_prime_pow_add_two (k : ℤ) (p : ℕ) [Fact p.Prime] 
     simp only [PNat.mk_coe, Subsingleton.elim (ZMod.unitOfCoprime _ _) 1, map_one, Units.val_one,
       one_mul] at h
     simp [heckeTCuspLevelOne_levelOneNewformBasis, h, smul_smul, sub_smul, mul_comm]
+
+/-- **`T_{p^j}` is a Dickson polynomial in `Tₚ`**: `T_{p^j} = E_j(Tₚ, p^{k-1})` on `S_k(SL(2, ℤ))`
+for a prime `p`, where `E_j = Polynomial.dickson 2 a j` is the Dickson polynomial of the second
+kind, `E₀ = 1`, `E₁ = X` and `E_{j+2} = X E_{j+1} - a E_j`. This solves the recurrence
+`heckeTCuspLevelOne_prime_pow_add_two`. -/
+theorem heckeTCuspLevelOne_prime_pow_eq_aeval_dickson (k : ℤ) (p : ℕ) [Fact p.Prime] (j : ℕ) :
+    heckeTCuspLevelOne k (p ^ j) =
+      Polynomial.aeval (heckeTCuspLevelOne k p) (Polynomial.dickson 2 ((p : ℂ) ^ (k - 1)) j) := by
+  induction j using Nat.twoStepInduction with
+  | zero => norm_num [heckeTCuspLevelOne_one]
+  | one => simp
+  | more j ih₀ ih₁ =>
+    rw [heckeTCuspLevelOne_prime_pow_add_two, ih₀, ih₁]
+    simp [Polynomial.dickson_add_two, Algebra.algebraMap_eq_smul_one]
+
+/-- **The trace of a power of `Tₚ`**: for a prime `p`, the trace of `Tₚᵐ` on `S_k(SL(2, ℤ))` is
+`∑_{2i ≤ m} (C(m, i) - C(m, i - 1)) p^{(k-1) i} tr(T_{p^{m-2i}})`, with `C(m, i - 1)` written
+`C(m, m + 1 - i)`, which is `0` at `i = 0`. -/
+theorem trace_pow_heckeTCuspLevelOne_eq_sum (k : ℤ) (p : ℕ) [Fact p.Prime] (m : ℕ) :
+    LinearMap.trace ℂ _ (heckeTCuspLevelOne k p ^ m) =
+      ∑ i ∈ Finset.range (m / 2 + 1), ((m.choose i : ℤ) - m.choose (m + 1 - i)) •
+        (((p : ℂ) ^ (k - 1)) ^ i *
+          LinearMap.trace ℂ _ (heckeTCuspLevelOne k (p ^ (m - 2 * i)))) := by
+  -- expand `X ^ m` in the `E_j(X, p^{k-1})`, and `E_j(Tₚ) = T_{p^j}`
+  rw [← Polynomial.aeval_X (R := ℂ) (heckeTCuspLevelOne k p), ← map_pow,
+    X_pow_eq_sum_dickson_two ((p : ℂ) ^ (k - 1)) m, map_sum, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [map_zsmul, map_zsmul, map_mul, Polynomial.aeval_C, ← Algebra.smul_def,
+    ← heckeTCuspLevelOne_prime_pow_eq_aeval_dickson, map_smul, smul_eq_mul]
 
 /-- **The trace of `Tₙ` on `S_k(SL(2, ℤ))` is the sum of the `n`-th Fourier coefficients of the
 level-one newforms.** -/
@@ -378,6 +441,69 @@ theorem injective_of_heckeTCuspLevelOne_mem_ker {k : ℤ} {R M : Type*} [Semirin
     ((map_ne_zero_iff _ (levelOneNewformBasis k).repr.injective).mpr hne)
   exact hbasis f (LinearMap.mem_ker.mp
     (levelOneNewformBasis_mem_of_forall_prime hker (LinearMap.mem_ker.mpr hg) hf))
+
+end TauCeti
+
+/-! ### Normalization of simultaneous prime eigenvectors -/
+
+namespace CuspForm
+
+open TauCeti
+
+variable {k : ℤ} (f : CuspForm 𝒮ℒ k)
+
+variable (h : ∀ p : Nat.Primes, ∃ a : ℂ, heckeTCuspLevelOne k p.val f = a • f)
+
+include h in
+/-- A nonzero simultaneous eigenvector for the prime operators becomes a unique
+level-one newform on dividing by its first coefficient. -/
+theorem existsUnique_inv_smul_eq_levelOneNewformBasis (hf : f ≠ 0) :
+    ∃! g : Newform 1 k, ((qExpansion 1 f).coeff 1)⁻¹ • f = levelOneNewformBasis k g := by
+  have hstable : ∀ p : Nat.Primes, ∀ F ∈ ℂ ∙ f, heckeTCuspLevelOne k p.val F ∈ ℂ ∙ f := by
+    intro p F hF
+    obtain ⟨b, rfl⟩ := Submodule.mem_span_singleton.mp hF
+    obtain ⟨a, ha⟩ := h p
+    rw [map_smul, ha, smul_smul]
+    exact Submodule.mem_span_singleton.mpr ⟨_, rfl⟩
+  obtain ⟨g, hg⟩ := DFunLike.ne_iff.mp
+    ((map_ne_zero_iff _ (levelOneNewformBasis k).repr.injective).mpr hf)
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp
+    (levelOneNewformBasis_mem_of_forall_prime hstable (Submodule.mem_span_singleton_self f) hg)
+  have h1 := congrArg (qExpansionCoeffₗ one_pos one_mem_strictPeriods_SL k 1) hc
+  simp only [map_smul, smul_eq_mul, qExpansionCoeffₗ_apply, coe_levelOneNewformBasis_apply,
+    g.qExpansion_coeff_one] at h1
+  have hc' : c = ((qExpansion 1 f).coeff 1)⁻¹ := eq_inv_of_mul_eq_one_left h1
+  rw [hc'] at hc
+  exact ⟨g, hc, fun g' hg' ↦ (levelOneNewformBasis k).injective (hg'.symm.trans hc)⟩
+
+include h in
+/-- The first coefficient of a nonzero simultaneous prime eigenvector cannot vanish. -/
+theorem qExpansion_coeff_one_ne_zero_of_forall_prime_heckeTCuspLevelOne (hf : f ≠ 0) :
+    (qExpansion 1 f).coeff 1 ≠ 0 := by
+  obtain ⟨g, hg, -⟩ := f.existsUnique_inv_smul_eq_levelOneNewformBasis h hf
+  intro h0
+  rw [h0, inv_zero, zero_smul] at hg
+  exact (levelOneNewformBasis k).ne_zero g hg.symm
+
+include h in
+/-- The prime equations determine the action of every positive-index Hecke operator,
+with eigenvalue `a(n) / a(1)` for a nonzero form. The identity also holds for `f = 0`. -/
+theorem heckeTCuspLevelOne_eq_div_smul (n : ℕ) [NeZero n] :
+    heckeTCuspLevelOne k n f =
+      ((qExpansion 1 f).coeff n / (qExpansion 1 f).coeff 1) • f := by
+  by_cases hf : f = 0
+  · simp [hf]
+  have h1 := f.qExpansion_coeff_one_ne_zero_of_forall_prime_heckeTCuspLevelOne h hf
+  obtain ⟨g, hg, -⟩ := f.existsUnique_inv_smul_eq_levelOneNewformBasis h hf
+  have hT : heckeTCuspLevelOne k n f = (qExpansion 1 g.toCuspForm).coeff n • f := by
+    rw [← smul_right_inj (inv_ne_zero h1), ← map_smul, smul_comm, hg,
+      heckeTCuspLevelOne_levelOneNewformBasis]
+  rw [← eq_div_of_heckeTCuspLevelOne_eq_smul k n f h1 hT]
+  exact hT
+
+end CuspForm
+
+namespace TauCeti
 
 /-! ### The normalized Eisenstein series as a Hecke eigenform -/
 

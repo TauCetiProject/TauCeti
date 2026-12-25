@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 public import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
-public import TauCeti.AlgebraicGeometry.IdealSheaf.TensorSequence
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Sequence
 public import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
 public import TauCeti.AlgebraicGeometry.Cohomology.Biproduct
@@ -152,18 +152,6 @@ private lemma finiteDimensional_cohomology_zero_pushforward :
     (I.subschemeι ≫ X ↘ Spec (.of k)).moduleFinite_appTop (algebraMap_eq k I)
   refine (Scheme.Hom.moduleFinite_cohomology_pushforward_iff I.subschemeι k M 0).mpr ?_
   exact Module.Finite.equiv (cohomologyZeroBaseLinearEquiv k I.subscheme M).symm
-
-include k in
-/-- `H¹` of the direct image `ι_* 𝒪_{V(I)}` of the structure sheaf of a closed subscheme finite
-over `k` vanishes, the closed subscheme being affine. -/
-private lemma subsingleton_cohomology_one_pushforward :
-    Subsingleton (Cohomology ((Scheme.Modules.pushforward I.subschemeι).obj
-      (SheafOfModules.unit I.subscheme.ringCatSheaf)) 1) := by
-  let _ : IsFinite (I.subscheme ↘ Spec (.of k)) :=
-    inferInstanceAs (IsFinite (I.subschemeι ≫ X ↘ Spec (.of k)))
-  let M : I.subscheme.Modules := SheafOfModules.unit I.subscheme.ringCatSheaf
-  have := subsingleton_cohomology_succ_of_isAffineHom (I.subscheme ↘ Spec (.of k)) M 0
-  exact (cohomologyPushforwardIso I.subschemeι M 1).addCommGroupIsoToAddEquiv.toEquiv.subsingleton
 
 /-- The truncated Euler characteristic of the direct image `ι_* 𝒪_{V(I)}` is the rank of the
 closed subscheme `V(I)` over `k`. -/
@@ -388,8 +376,8 @@ theorem eulerCharBelow_sheaf (s : Spec (.of k)) :
   let E := (InvertibleSheaf.toFixedRankOne X).obj (InvertibleSheaf.trivial X)
   have hE : E.obj.obj = (InvertibleSheaf.trivial X).obj := by
     rw [InvertibleSheaf.toFixedRankOne_obj_obj, ObjectProperty.ιOfLE_obj_obj]
-  have : FiniteDimensional k (Cohomology E.obj.obj 0) := hE ▸ inferInstance
-  have : FiniteDimensional k (Cohomology E.obj.obj 1) := hE ▸ inferInstance
+  have : FiniteDimensional k (Cohomology E.obj.obj 0) := by rw [hE]; infer_instance
+  have : FiniteDimensional k (Cohomology E.obj.obj 1) := by rw [hE]; infer_instance
   have h := eulerCharBelow_tensor_sheaf k I E s
   rw [hE, Nat.cast_one, one_mul] at h
   rw [← h]

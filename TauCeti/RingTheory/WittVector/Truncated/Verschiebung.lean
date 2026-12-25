@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.WittVector.Truncated.Frobenius
 
 import Mathlib.Algebra.Group.Subgroup.Basic
 import Mathlib.RingTheory.WittVector.Identities
+import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
 # Verschiebung on truncated Witt vectors
@@ -72,6 +73,12 @@ theorem verschiebung_coeff_succ (n : ℕ) (x : TruncatedWittVector p n R) (i : F
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
   simp only [verschiebung_wittVector_truncate, WittVector.coeff_truncate, Fin.val_succ,
     WittVector.verschiebung_coeff_succ]
+
+/-- Coordinate one of a Verschiebung is the initial input coordinate. -/
+@[simp]
+theorem verschiebung_coeff_one (n : ℕ) (x : TruncatedWittVector p (n + 1) R) :
+    (verschiebung (n + 1) x).coeff 1 = x.coeff 0 := by
+  rw [← Fin.succ_zero_eq_one, verschiebung_coeff_succ]
 
 /-- Verschiebung shifts the ghost components and multiplies them by `p`. -/
 @[simp]
@@ -154,6 +161,23 @@ theorem iterateVerschiebung_wittVector_truncate (n k : ℕ) (x : WittVector p R)
     -- Both `n + k + 1` and `n + (k + 1)` reduce to `Nat.succ (n + k)`.
     rfl
 
+/-- Iterated finite Verschiebung commutes with changing the coefficient ring. -/
+@[simp]
+theorem map_iterateVerschiebung (n k : ℕ) (f : R →+* S) (x : TruncatedWittVector p n R) :
+    map (n + k) f (iterateVerschiebung n k x) = iterateVerschiebung n k (map n f x) := by
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
+  simp only [iterateVerschiebung_wittVector_truncate, map_wittVector_truncate,
+    WittVector.map_iterate_verschiebung]
+
+/-- Restricting the output of an iterated Verschiebung agrees with restricting its input. -/
+@[simp]
+theorem truncate_iterateVerschiebung {m n : ℕ} (k : ℕ) (h : m + k ≤ n + k)
+    (x : TruncatedWittVector p n R) :
+    truncate h (iterateVerschiebung n k x) =
+      iterateVerschiebung m k (truncate (Nat.le_of_add_le_add_right h) x) := by
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
+  simp only [iterateVerschiebung_wittVector_truncate, truncate_wittVector_truncate]
+
 /-- An iterated Verschiebung vanishes on each of the inserted coordinates. -/
 theorem iterateVerschiebung_coeff_of_lt (n k : ℕ) (x : TruncatedWittVector p n R)
     (i : Fin (n + k)) (hi : i.val < k) : (iterateVerschiebung n k x).coeff i = 0 := by
@@ -207,5 +231,20 @@ theorem ker_truncate_eq_range_iterateVerschiebung (n k : ℕ) :
     ext i
     simp only [coeff_truncate, coeff_zero]
     exact iterateVerschiebung_coeff_of_lt n k y _ i.isLt
+
+/-- A Witt vector of length `n + 1` is a Verschiebung exactly when its initial coordinate is
+zero. -/
+theorem coeff_zero_eq_zero_iff_exists_verschiebung {n : ℕ} {x : TruncatedWittVector p (n + 1) R} :
+    x.coeff 0 = 0 ↔ ∃ y, verschiebung n y = x := by
+  have h := Set.ext_iff.mp (ker_truncate_eq_range_iterateVerschiebung (p := p) (R := R) n 1) x
+  rw [SetLike.mem_coe, RingHom.mem_ker, Set.mem_range, iterateVerschiebung_succ,
+    iterateVerschiebung_zero, AddMonoidHom.comp_id] at h
+  have h₀ : (truncate (Nat.le_add_left 1 n) x).coeff 0 = x.coeff 0 := by
+    rw [coeff_truncate, Fin.castLE_zero]
+  rw [← h₀]
+  -- The length `n + 0` in `h` reduces to `n`.
+  refine Iff.trans ⟨fun hx ↦ ext fun i ↦ ?_, fun hx ↦ ?_⟩ h
+  · rw [Subsingleton.elim i 0, hx, coeff_zero]
+  · rw [hx, coeff_zero]
 
 end TruncatedWittVector

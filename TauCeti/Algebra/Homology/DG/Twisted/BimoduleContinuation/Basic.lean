@@ -48,6 +48,10 @@ Morse complexes at the two basepoints.
 
 * `TauCeti.bimoduleContinuationMap_mem_twistedTotalGrading`: the map preserves the total degree.
 * `TauCeti.bimoduleContinuationMap_twistedDifferential`: the map is a chain map.
+* `TauCeti.BimoduleContinuationCocycle.sum_smul_ν`: the rows of a continuation cocycle through `N`
+  form a chain map from `K_{mP}` to the twisted complex of `mQ` with coefficients in `N`.
+* `TauCeti.BimoduleContinuationCocycle.differential_ν_eq_zero_of_eq`: without entries strictly
+  increasing the index, the entries between generators of equal index are cycles.
 
 ## References
 
@@ -233,6 +237,47 @@ theorem ext {ν₁ ν₂ : BimoduleContinuationCocycle mP mQ N} (h : ∀ x y, ν
   obtain ⟨ν₂, _, _⟩ := ν₂
   obtain rfl : ν₁ = ν₂ := funext fun x ↦ funext fun y ↦ h x y
   rfl
+
+/-- The row of a generator `x` of a continuation cocycle through `N` has the total degree `-ind x`
+of the generator. -/
+theorem ν_mem_twistedTotalGrading (ν : BimoduleContinuationCocycle mP mQ N) (x : P) :
+    ν.ν x ∈ twistedTotalGrading N.grading indQ (-ind x) :=
+  mem_twistedTotalGrading_iff.2 fun y ↦ by
+    convert ν.mem_graded x y using 2
+    ring
+
+/-- **The rows of a continuation cocycle through `N` form a chain map** from the free module
+`K_{mP}` to the twisted complex `Q → N` of `mQ`: the image `Σ_z mP x z • ν z` of the differential
+of the generator `x` is the twisted differential of the row of `x`. -/
+theorem sum_smul_ν (ν : BimoduleContinuationCocycle mP mQ N) (x : P) :
+    ∑ z, mP.m x z • ν.ν z = twistedDifferential mQ.m N.grading N.differential (ν.ν x) := by
+  funext y
+  rw [twistedDifferential_apply, ν.continuation, Finset.sum_apply, add_assoc,
+    ← Finset.sum_add_distrib]
+  simp only [Pi.smul_apply]
+  refine (add_eq_left.2 (Finset.sum_eq_zero fun z _ ↦ ?_)).symm
+  rw [koszulTwist_one_eq_negOnePow_smul (ν.mem_graded x z), smul_comm (op (mQ.m z y)),
+    Int.negOnePow_eq_neg_of_odd_sub (a := ind x - indQ z - 1) (b := indQ z - ind x)
+      ⟨ind x - indQ z - 1, by ring⟩, Units.neg_smul, neg_add_cancel]
+
+/-- **The entries of a continuation cocycle through `N` between generators of equal index are
+cycles**, when `ν` has no entries strictly increasing the index: in the continuation equation, an
+entry `mP x z` is nonzero only for `ind z < ind x`, where `ν z y` vanishes, and an entry `mQ z y`
+only for `indQ z > indQ y`, where `ν x z` vanishes. -/
+theorem differential_ν_eq_zero_of_eq (ν : BimoduleContinuationCocycle mP mQ N)
+    (hν : ∀ x y, ind x < indQ y → ν.ν x y = 0) {x : P} {y : Q} (hxy : ind x = indQ y) :
+    N.differential (ν.ν x y) = 0 := by
+  rw [ν.continuation]
+  have h₁ : ∑ z, mP.m x z • ν.ν z y = 0 := Finset.sum_eq_zero fun z _ ↦ by
+    rcases lt_or_ge (ind z) (ind x) with hz | hz
+    · rw [hν z y (hz.trans_eq hxy), smul_zero]
+    · rw [mP.one_sided x z hz, zero_smul]
+  have h₂ : ∑ z, (ind x - indQ z - 1).negOnePow • (op (mQ.m z y) • ν.ν x z) = 0 :=
+    Finset.sum_eq_zero fun z _ ↦ by
+      rcases le_or_gt (indQ z) (indQ y) with hz | hz
+      · rw [mQ.one_sided z y hz, op_zero, zero_smul, smul_zero]
+      · rw [hν x z (hxy.trans_lt hz), smul_zero, smul_zero]
+  rw [h₁, h₂, add_zero]
 
 variable (M : DGRightModuleCat.{uR, uA, max uM uN} hA)
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Restrict
 
@@ -43,6 +44,8 @@ controlling each other give isomorphic closures (`LinearMap.rangeClosureCongr`).
   range.
 * `LinearMap.rangeClosure_ext`: a continuous linear map out of the closure is determined by its
   values on the elements `R u`.
+* `LinearMap.orthogonalProjectionOnto_rangeClosure_apply`: in an inner product space, the
+  orthogonal projection onto the closure fixes the elements `R u`.
 * `LinearMap.rangeClosureExtension_toRangeClosure`, `LinearMap.rangeClosureExtension_eq`: the
   extension of a map satisfying an a priori estimate agrees with it, and is the only continuous
   map that does; `LinearMap.rangeClosureExtension_comp`: extensions compose.
@@ -302,5 +305,27 @@ theorem rangeClosureCongr_symm_toRangeClosure {R' : D →ₗ[𝕜] H'}
     (R.rangeClosureCongr R' h h').symm (R'.toRangeClosure u) = R.toRangeClosure u := by
   rw [rangeClosureCongr, LinearEquiv.extend_symm_eq, LinearEquiv.refl_symm,
     LinearEquiv.refl_apply]
+
+/-- The isomorphism between the range closure of `R` and itself is the identity. -/
+@[simp]
+theorem rangeClosureCongr_self (h h' : ∃ C, ∀ u, ‖R u‖ ≤ C * ‖R u‖) :
+    R.rangeClosureCongr R h h' = ContinuousLinearEquiv.refl 𝕜 _ :=
+  ContinuousLinearEquiv.coe_injective (rangeClosure_ext _ fun u ↦ by simp)
+
+end LinearMap
+
+/-! ### The orthogonal projection onto the closure -/
+
+namespace LinearMap
+
+variable {𝕜 D H : Type*} [RCLike 𝕜] [AddCommGroup D] [Module 𝕜 D]
+  [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] (R : D →ₗ[𝕜] H)
+
+/-- The orthogonal projection onto the closure of the range of `R` sends `R u` to `R u` as an
+element of the closure. -/
+@[simp]
+theorem orthogonalProjectionOnto_rangeClosure_apply [R.rangeClosure.HasOrthogonalProjection]
+    (u : D) : R.rangeClosure.orthogonalProjectionOnto (R u) = R.toRangeClosure u := by
+  rw [← coe_toRangeClosure, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
 
 end LinearMap

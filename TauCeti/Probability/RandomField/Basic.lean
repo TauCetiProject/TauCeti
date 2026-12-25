@@ -39,6 +39,14 @@ theorem IsSecondOrderField.memLp {Z : T → Ω → ℝ} {P : Measure Ω}
     (hZ : IsSecondOrderField Z P) (t : T) : MemLp (Z t) 2 P :=
   isSecondOrderField_iff.mp hZ t
 
+/-- Two second-order fields on `T` and `T'` combine into a second-order field on `T ⊕ T'`. -/
+theorem IsSecondOrderField.sumElim {T' : Type*} {Z : T → Ω → ℝ} {Z' : T' → Ω → ℝ}
+    {P : Measure Ω} (hZ : IsSecondOrderField Z P) (hZ' : IsSecondOrderField Z' P) :
+    IsSecondOrderField (Sum.elim Z Z') P :=
+  isSecondOrderField_iff.2 fun t ↦ by
+    cases t
+    exacts [hZ.memLp _, hZ'.memLp _]
+
 /-- Over a finite measure `P`, the covariance kernel of a second-order field `Z` is symmetric
 and positive semidefinite, even for an infinite index type. See M. N. M. van Lieshout,
 *Theory of Spatial Statistics: A Concise Introduction*, Chapman and Hall/CRC, 2019,

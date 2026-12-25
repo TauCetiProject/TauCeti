@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Ideal.TensorProduct
 public import TauCeti.RingTheory.Perfect.FrobeniusRootIdeal
+import TauCeti.Algebra.CharP.Lemmas
 
 /-!
 # Tensor products of perfect rings and `Tor₁` of radical quotients
@@ -121,7 +122,8 @@ theorem subtype_rTensor_injective_of_isRadical [ExpChar C p] [PerfectRing C p] {
       have r₂ := Ideal.radical_isRadical N₂
       rw [Ideal.radical_sup, (r₁.sup p r₂).radical]
       refine Ideal.sup_subtype_rTensor_injective h₁ h₂ fun x hx ↦ ?_
-      simpa [Ideal.smul_top_eq_map, r₁.map_inf p r₂] using hx
+      simp only [Ideal.smul_top_eq_map, Submodule.restrictScalars_mem] at hx ⊢
+      exact (r₁.map_inf p r₂ (algebraMap A C)).ge hx
   -- A general radical ideal is the directed union of the radicals of its finitely generated
   -- subideals.
   rw [injective_iff_map_eq_zero]
@@ -138,8 +140,11 @@ end TauCeti
 namespace Algebra.TensorProduct
 
 variable {A B C : Type*} [CommSemiring A] [CommSemiring B] [CommSemiring C] [Algebra A B]
-  [Algebra A C] (p : ℕ) [ExpChar A p] [PerfectRing A p] [ExpChar B p] [PerfectRing B p]
-  [ExpChar C p] [PerfectRing C p]
+  [Algebra A C] (p : ℕ) [ExpChar A p] [PerfectRing A p] [PerfectRing B p] [PerfectRing C p]
+
+section pthRoot
+
+variable [ExpChar B p] [ExpChar C p]
 
 /-- The `p`-th root of `B ⊗[A] C`, `b ⊗ c ↦ b ^ (1 / p) ⊗ c ^ (1 / p)`, as an additive map. -/
 private noncomputable def pthRoot : B ⊗[A] C →+ B ⊗[A] C :=
@@ -158,16 +163,22 @@ private theorem pthRoot_tmul (b : B) (c : C) :
     pthRoot p (b ⊗ₜ[A] c) = (frobeniusEquiv B p).symm b ⊗ₜ (frobeniusEquiv C p).symm c :=
   rfl
 
-/-- The tensor product of two perfect algebras over a perfect ring is perfect. -/
+end pthRoot
+
+/-- The tensor product of two perfect algebras over a perfect ring is perfect. The algebras may be
+zero. -/
 instance perfectRing : PerfectRing (B ⊗[A] C) p := by
   obtain _ | ⟨hp⟩ := ‹ExpChar A p›
   · exact ⟨by simp only [pow_one]; exact Function.bijective_id⟩
   rcases subsingleton_or_nontrivial (B ⊗[A] C) with _ | _
   · exact ⟨⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun x ↦ ⟨x, Subsingleton.elim _ _⟩⟩⟩
-  -- `p = 0` in `B ⊗[A] C`, since it is an `A`-algebra.
-  have : CharP (B ⊗[A] C) p := (CharP.charP_iff_prime_eq_zero hp).2 <| by
-    rw [← map_natCast (algebraMap A (B ⊗[A] C)), CharP.cast_eq_zero, map_zero]
-  have : ExpChar (B ⊗[A] C) p := .prime hp
+  -- `p = 0` in every nontrivial `A`-algebra, in particular in `B`, `C` and `B ⊗[A] C`.
+  have := (algebraMap B (B ⊗[A] C)).domain_nontrivial
+  have := (includeRight : C →ₐ[A] B ⊗[A] C).toRingHom.domain_nontrivial
+  have : Fact p.Prime := ⟨hp⟩
+  have := TauCeti.charP_of_ringHom_of_prime (algebraMap A B) p
+  have := TauCeti.charP_of_ringHom_of_prime (algebraMap A C) p
+  have := TauCeti.charP_of_ringHom_of_prime (algebraMap A (B ⊗[A] C)) p
   refine ⟨Function.bijective_iff_has_inverse.2 ⟨pthRoot p, fun x ↦ ?_, fun x ↦ ?_⟩⟩
   · beta_reduce
     induction x using TensorProduct.inductionOn with

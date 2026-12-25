@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.KrullDimension.LocalRing
 public import TauCeti.RingTheory.KrullDimension.Regular
 public import TauCeti.RingTheory.Length
-import TauCeti.RingTheory.OrderOfVanishing
+import TauCeti.RingTheory.OrderOfVanishing.Basic
 
 /-!
 # The length of a quotient by two equations
@@ -169,7 +169,6 @@ theorem ord_eq_length_quotient_span_pair (f g : R) :
       (Ideal.span {g})).toLinearEquiv.length_eq,
     Ideal.map_span, Set.image_singleton,
     Module.length_eq_of_surjective (R := R ⧸ Ideal.span {f}) Ideal.Quotient.mk_surjective]
-  rfl
 
 /-- **The length of the quotient by two equations is symmetric in them.** The two equations
 generate the same ideal in either order, so the length of the quotient by them does not depend on

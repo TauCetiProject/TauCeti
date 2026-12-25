@@ -6,8 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
+public import TauCeti.Geometry.Symplectic.Floer.Linearization.Pullback
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
+import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
+import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 
 /-!
 # Integrals along cylindrical end charts
@@ -17,7 +22,8 @@ half-strip `endStrip q` to a measurable set. Change of variables on that strip e
 integral as an iterated integral in the angular and longitudinal coordinates. The positive end chart
 `TauCeti.Floer.positiveEndChart` is injective on bands of angular width one and has positive
 Jacobian determinant. Its change of variables transfers integral estimates from a finite band to
-the plane.
+the plane. This file also proves integrability of Sobolev densities in the output chart and in an
+input chart with center `c` and scale `a`.
 
 ## Main results
 
@@ -32,11 +38,23 @@ the plane.
   the integral of a nonnegative integrable `g` over the plane.
 * `TauCeti.Floer.exists_forall_comp_positiveEndChart_eq_zero`: a section with compact support in
   the part `±s > R` of the end `q`, read in `φ'_q`, vanishes outside a finite band `(R, b) × ℝ`.
+* `TauCeti.Floer.exists_forall_comp_positiveEndChart_inf_eventuallyEq_zero`: a compactly supported
+  field composed with the output chart vanishes locally beyond some height.
+* `TauCeti.Floer.integrableOn_sobolevDensity_comp_positiveEndChart_inf`: a compactly supported
+  `C¹` section composed with the output chart has integrable Sobolev density on every half-cylinder
+  `(b, ∞) × [0, 1]`.
+* `TauCeti.Floer.integrableOn_sobolevDensity_covectorPullback_positiveEndChart_inf`: a compactly
+  supported `C¹` covector field pulled back to the output chart has integrable Sobolev density on
+  every half-cylinder `(b, ∞) × [0, 1]` when `u` and `J` along `u` are `C¹` on its support.
+* `integrableOn_sobolevDensity_comp_realChart_add_mul_cylindricalEndLift` and
+  `integrableOn_sobolevDensity_covectorPullback_realChart_add_mul_cylindricalEndLift` give the
+  corresponding input-chart estimates when the support avoids the center.
 -/
 
 public section
 
-open Function Set MeasureTheory TauCeti.ThricePuncturedSphere
+open scoped Topology
+open Filter Function Set MeasureTheory TauCeti.ThricePuncturedSphere
 
 namespace TauCeti.Floer
 
@@ -125,5 +143,74 @@ theorem integral_image_endChart_eq_of_aeEq {q : Puncture} {B : ℝ × ℝ → �
     Measure.volume_eq_prod, setIntegral_prod _ (by rwa [IntegrableOn, ← Measure.prod_restrict]),
     integral_congr_ae hinner, integral_neg, integral_const_mul,
     setIntegral_eq_integral_of_ae_compl_eq_zero hzero]
+
+variable [NormedSpace ℝ V]
+
+/-- A compactly supported section vanishes locally beyond some height of the output end. -/
+theorem exists_forall_comp_positiveEndChart_inf_eventuallyEq_zero {W : Type*} [Zero W]
+    {f : ℝ × ℝ → W} (hf : HasCompactSupport f) :
+    ∃ N, ∀ ζ : ℝ × ℝ, N < ζ.1 → f ∘ positiveEndChart Puncture.inf =ᶠ[nhds ζ] 0 := by
+  obtain ⟨N, hN⟩ := exists_forall_fst_positiveEndCoord_inf_sub_le (c := 0) hf.isCompact
+  exact ⟨N, fun _ ↦ comp_positiveEndChart_eventuallyEq_zero_of_le fun z hz ↦
+    by simpa only [Prod.mk_zero_zero, sub_zero] using hN z hz⟩
+
+/-- In the output chart a compactly supported `C¹` section has integrable Sobolev density on
+every half-cylinder. -/
+theorem integrableOn_sobolevDensity_comp_positiveEndChart_inf
+    {ξ : ℝ × ℝ → V} (hξ : ContDiff ℝ 1 ξ) (hξc : HasCompactSupport ξ) (b : ℝ) :
+    IntegrableOn (sobolevDensity (ξ ∘ positiveEndChart Puncture.inf)) (Ioi b ×ˢ Icc 0 1) := by
+  obtain ⟨N, hN⟩ := exists_forall_comp_positiveEndChart_inf_eventuallyEq_zero hξc
+  exact integrableOn_sobolevDensity_of_eventuallyEq_zero
+    (continuous_sobolevDensity (hξ.comp (contDiff_positiveEndChart _ 1))) hN b
+
+/-- A compactly supported `C¹` covector has integrable pulled-back Sobolev density on every
+output half-cylinder when the coefficients are regular along its support. -/
+theorem integrableOn_sobolevDensity_covectorPullback_positiveEndChart_inf
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {u : ℝ × ℝ → V} {η : ℝ × ℝ → V →L[ℝ] ℝ}
+    (hJ : ∀ z ∈ tsupport η, ContDiffAt ℝ 1 (Function.uncurry J) (z, u z))
+    (hu : ∀ z ∈ tsupport η, ContDiffAt ℝ 1 u z) (hη : ContDiff ℝ 1 η)
+    (hηc : HasCompactSupport η) (b : ℝ) :
+    IntegrableOn (sobolevDensity (covectorPullback (positiveEndChart Puncture.inf) J u η))
+      (Ioi b ×ˢ Icc 0 1) := by
+  obtain ⟨N, hN⟩ := exists_forall_comp_positiveEndChart_inf_eventuallyEq_zero hηc
+  refine integrableOn_sobolevDensity_of_eventuallyEq_zero
+    (continuous_sobolevDensity_covectorPullback (contDiff_positiveEndChart _ 2) hJ hu hη
+      Subset.rfl) (N := N) (fun ζ hζ ↦ ?_) b
+  filter_upwards [hN ζ hζ] with w hw
+  exact covectorPullback_eq_zero_of_apply_eq_zero _ J u hw
+
+open TauCeti.Complex (realChart contDiff_realChart)
+open TauCeti.ThricePuncturedSphere.Puncture (zero)
+
+/-- A `C¹` section supported away from `c` has integrable Sobolev density in the input chart
+`z ↦ c + a φ₀(z)` on every half-cylinder `(b, ∞) × [0, 1]`. -/
+theorem integrableOn_sobolevDensity_comp_realChart_add_mul_cylindricalEndLift
+    {ξ : ℝ × ℝ → V} (hξ : ContDiff ℝ 1 ξ) {c : ℂ} (a : ℂ)
+    (hc : Complex.equivRealProdCLM c ∉ tsupport ξ) (b : ℝ) :
+    IntegrableOn
+      (sobolevDensity (ξ ∘ realChart fun z ↦ c + a * zero.cylindricalEndLift z))
+      (Ioi b ×ˢ Icc 0 1) := by
+  obtain ⟨N, hN⟩ :=
+    exists_forall_comp_realChart_add_mul_cylindricalEndLift_eventuallyEq_zero a hc
+  exact integrableOn_sobolevDensity_of_eventuallyEq_zero
+    (continuous_sobolevDensity (hξ.comp (contDiff_realChart (by fun_prop)))) hN b
+
+/-- A `C¹` covector field supported away from `c` has integrable pulled-back Sobolev density
+in the input chart `z ↦ c + a φ₀(z)` on each half-cylinder when `u` and `J` along `u`
+are `C¹` on its support. -/
+theorem integrableOn_sobolevDensity_covectorPullback_realChart_add_mul_cylindricalEndLift
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {u : ℝ × ℝ → V} {η : ℝ × ℝ → V →L[ℝ] ℝ}
+    (hJ : ∀ z ∈ tsupport η, ContDiffAt ℝ 1 (Function.uncurry J) (z, u z))
+    (hu : ∀ z ∈ tsupport η, ContDiffAt ℝ 1 u z) (hη : ContDiff ℝ 1 η) {c : ℂ} (a : ℂ)
+    (hc : Complex.equivRealProdCLM c ∉ tsupport η) (b : ℝ) :
+    IntegrableOn (sobolevDensity (covectorPullback
+      (realChart fun z ↦ c + a * zero.cylindricalEndLift z) J u η)) (Ioi b ×ˢ Icc 0 1) := by
+  obtain ⟨N, hN⟩ :=
+    exists_forall_comp_realChart_add_mul_cylindricalEndLift_eventuallyEq_zero a hc
+  refine integrableOn_sobolevDensity_of_eventuallyEq_zero
+    (continuous_sobolevDensity_covectorPullback (contDiff_realChart (by fun_prop)) hJ hu hη
+      Subset.rfl) (N := N) (fun ζ hζ ↦ ?_) b
+  filter_upwards [hN ζ hζ] with w hw
+  exact covectorPullback_eq_zero_of_apply_eq_zero _ J u hw
 
 end TauCeti.Floer

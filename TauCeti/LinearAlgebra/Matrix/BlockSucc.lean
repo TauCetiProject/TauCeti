@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import TauCeti.Data.Fin.Sum
 
 /-!
 # Placing a square matrix in the upper-left block of the next size
@@ -45,6 +46,9 @@ the last basis vector.
 * `Matrix.blockSucc_mul_diagonal_snoc`: `blockSucc M` commutes with `diagonal (Fin.snoc 1 s)`.
 * `Matrix.trace_blockSucc` and `Matrix.det_blockSucc`: the trace grows by one and the determinant
   is unchanged.
+* `Matrix.submatrix_fromBlocks_finSumUnitEquiv_symm`: `blockSucc M` is the block matrix
+  `fromBlocks M 0 0 1` on `Fin n ⊕ Unit` reindexed along `TauCeti.finSumUnitEquiv n`, the bijection
+  `Fin n ⊕ Unit ≃ Fin (n + 1)` keeping the first `n` indices and sending the extra one to the last.
 -/
 
 public section
@@ -104,6 +108,29 @@ theorem blockSucc_one : blockSucc (1 : Matrix (Fin n) (Fin n) k) = 1 := by
     | last => simp [(Fin.castSucc_lt_last i).ne]
     | cast j => simp [Matrix.one_apply, Fin.castSucc_inj]
 
+/-- The image of stabilization consists of matrices whose last row and column
+agree with those of the identity matrix. -/
+theorem range_blockSucc :
+    Set.range (blockSucc (k := k) (n := n)) =
+      {M | M (Fin.last n) = (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) k) (Fin.last n)} ∩
+      {M | Mᵀ (Fin.last n) = (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) k) (Fin.last n)} := by
+  ext M
+  constructor
+  · rintro ⟨A, rfl⟩
+    constructor <;> funext i <;> induction i using Fin.lastCases <;>
+      simp [Ne.symm (Fin.castSucc_ne_last _)]
+  · rintro ⟨hr, hc⟩
+    refine ⟨M.submatrix Fin.castSucc Fin.castSucc, ?_⟩
+    ext i j
+    induction i using Fin.lastCases with
+    | last =>
+      rw [congrFun hr j]
+      induction j using Fin.lastCases <;> simp [Ne.symm (Fin.castSucc_ne_last _)]
+    | cast i =>
+      induction j using Fin.lastCases with
+      | last => simpa [Ne.symm (Fin.castSucc_ne_last _)] using (congrFun hc i.castSucc).symm
+      | cast j => simp
+
 /-- **Extending a matrix commutes with applying a ring homomorphism to its entries**, since the
 new entries `0` and `1` are preserved. -/
 @[simp]
@@ -120,6 +147,14 @@ theorem map_blockSucc {l : Type*} [Semiring l] {F : Type*} [FunLike F k l] [Ring
     induction j using Fin.lastCases with
     | last => simp
     | cast j => simp
+
+/-- Applying a ring homomorphism entrywise to `diagonal (Fin.snoc 1 s)` maps only the last
+diagonal entry `s`. -/
+theorem map_diagonal_snoc_one {l : Type*} [Semiring l] {F : Type*} [FunLike F k l]
+    [RingHomClass F k l] (f : F) (s : k) :
+    (diagonal (Fin.snoc (1 : Fin n → k) s)).map f = diagonal (Fin.snoc 1 (f s)) := by
+  rw [Matrix.diagonal_map (map_zero f)]
+  exact congrArg diagonal ((Fin.comp_snoc f 1 s).trans (by rw [map_comp_one]))
 
 /-- **Extending a matrix commutes with transposing it**: the last row and the last column of
 `Matrix.blockSucc M` are those of the identity matrix, so transposing exchanges them with each
@@ -228,6 +263,16 @@ the identity matrix. -/
 theorem trace_blockSucc (M : Matrix (Fin n) (Fin n) k) :
     (blockSucc M).trace = M.trace + 1 := by
   simp [Matrix.trace, Matrix.diag, Fin.sum_univ_castSucc]
+
+/-- `blockSucc M` is the block matrix `diag(M, 1)` on `Fin n ⊕ Unit` reindexed along
+`TauCeti.finSumUnitEquiv n`. -/
+theorem submatrix_fromBlocks_finSumUnitEquiv_symm (M : Matrix (Fin n) (Fin n) k) :
+    (fromBlocks M 0 0 (1 : Matrix Unit Unit k)).submatrix (TauCeti.finSumUnitEquiv n).symm
+      (TauCeti.finSumUnitEquiv n).symm = blockSucc M := by
+  ext i j
+  induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
+    simp [blockSucc_castSucc_castSucc, blockSucc_castSucc_last, blockSucc_last_castSucc,
+      blockSucc_last_last]
 
 end Semiring
 

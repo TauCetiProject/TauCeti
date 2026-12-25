@@ -15,7 +15,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Sobolev.Mollification.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.MeasureTheory.Function.DeLaValleePoussin
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Restrict
 import TauCeti.MeasureTheory.Function.SchwarzRearrangement.Lipschitz
 import TauCeti.MeasureTheory.Function.SchwarzRearrangement.PolyaSzego

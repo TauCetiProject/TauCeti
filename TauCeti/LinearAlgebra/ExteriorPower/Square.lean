@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.ExteriorPower.Basic
+public import TauCeti.LinearAlgebra.Alternating.Basic
 public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import Mathlib.Data.Fin.Tuple.Reflection
+import TauCeti.LinearAlgebra.Multilinear.Bilinear
+import TauCeti.LinearAlgebra.TensorSquare
 
 /-!
 # Recognizing a second exterior power
@@ -23,6 +26,9 @@ comparing the index set `{(i, j) | i < j}` with Mathlib's index set of two-eleme
 
 ## Main definitions
 
+* `exteriorPower.antisymmetrizeTwo`: antisymmetrization from the exterior square to the binary
+  tensor square.
+* `exteriorPower.wedgeTwo`: the projection from the binary tensor square to the exterior square.
 * `LinearMap.IsAlt.exteriorSquareEquiv`: the isomorphism `⋀²M ≃ N` induced by an alternating
   bilinear map carrying the ordered pairs of a basis of `M` to a basis of `N`.
 
@@ -33,20 +39,48 @@ comparing the index set `{(i, j) | i < j}` with Mathlib's index set of two-eleme
   `i < j` to `b i ∧ b j`.
 * `exteriorPower.ιMulti_two_add_left`, `exteriorPower.ιMulti_two_add_right`,
   `exteriorPower.ιMulti_two_smul_left`, `exteriorPower.ιMulti_two_smul_right`,
-  `exteriorPower.ιMulti_two_neg_right`, `exteriorPower.ιMulti_two_sub_right`,
+  `exteriorPower.ιMulti_two_neg_left`, `exteriorPower.ιMulti_two_neg_right`,
+  `exteriorPower.ιMulti_two_sub_right`,
   `exteriorPower.ιMulti_two_swap`, and `exteriorPower.ιMulti_two_self`: the wedge `u ∧ w` of two
   vectors is bilinear and alternating.
 * `exteriorPower.ιMulti_two_swap_of_lt` and `exteriorPower.ιMulti_two_comp`: wedges of two
   vectors of a family, normalized to increasing order and written as vectors of length two.
 * `exteriorPower.linearMap_ext_ιMulti_two`: linear maps out of `⋀²M` are determined on pure wedges
   `u ∧ v`.
+
+When `⋀²M` vanishes, as it does for an invertible module or a cyclic one
+(`exteriorPower.subsingleton_of_span_eq_top_of_card_lt`), every alternating bilinear map on `M` is
+zero (`LinearMap.IsAlt.apply_eq_zero_of_subsingleton_exteriorSquare`), the factors of `M ⊗ M`
+commute (`TensorProduct.tmul_comm_of_subsingleton_exteriorSquare`), the values of a linear map from
+`M` to an algebra commute (`LinearMap.commute_apply_of_subsingleton_exteriorSquare`), and an
+alternating map vanishes when two of its arguments lie in the image of a linear map from `M`
+(`AlternatingMap.map_eq_zero_of_subsingleton_exteriorSquare`).
 -/
 
 public section
 
+open scoped TensorProduct
+
 namespace exteriorPower
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- The canonical linear map from the binary tensor square to the exterior square,
+sending `u ⊗ₜ v` to `u ∧ v`. -/
+noncomputable def wedgeTwo : M ⊗[R] M →ₗ[R] ⋀[R]^2 M :=
+  (fromTensorPower R M 2).comp (TauCeti.tensorProductEquivTensorSquare R M).toLinearMap
+
+/-- The projection sends a pure tensor to the wedge of its factors. -/
+@[simp]
+theorem wedgeTwo_tmul (u v : M) : wedgeTwo (u ⊗ₜ[R] v) = ιMulti R 2 ![u, v] := by
+  simp only [wedgeTwo, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    TauCeti.tensorProductEquivTensorSquare_tmul, fromTensorPower_tprod]
+
+/-- The projection to the exterior square commutes with linear maps of the coefficient module. -/
+theorem wedgeTwo_comp_map {N : Type*} [AddCommGroup N] [Module R N] (f : M →ₗ[R] N) :
+    wedgeTwo.comp (TensorProduct.map f f) = (map 2 f).comp wedgeTwo :=
+  TensorProduct.ext' fun u v ↦ by
+    simp only [LinearMap.comp_apply, TensorProduct.map_tmul, wedgeTwo_tmul, map_apply_ιMulti_two]
 
 /-- The wedge `u ∧ w` is additive in `u`. -/
 theorem ιMulti_two_add_left (u u' w : M) :
@@ -77,6 +111,12 @@ theorem ιMulti_two_neg_right (u w : M) :
   apply Subtype.ext
   simp [ExteriorAlgebra.ιMulti_apply, Matrix.vecTail]
 
+/-- The wedge `u ∧ w` changes sign when `u` is negated. -/
+theorem ιMulti_two_neg_left (u w : M) :
+    ιMulti R 2 ![-u, w] = -ιMulti R 2 ![u, w] := by
+  apply Subtype.ext
+  simp [ExteriorAlgebra.ιMulti_apply, Matrix.vecTail]
+
 /-- The wedge `u ∧ w` is subtractive in `w`. -/
 theorem ιMulti_two_sub_right (u w w' : M) :
     ιMulti R 2 ![u, w - w'] = ιMulti R 2 ![u, w] - ιMulti R 2 ![u, w'] := by
@@ -102,15 +142,48 @@ theorem ιMulti_two_comp {ι : Type*} (v : ι → M) (p : Fin 2 → ι) :
   fin_cases j <;> rfl
 
 /-- The wedge `u ∧ u` of a vector with itself vanishes. -/
-@[simp]
 theorem ιMulti_two_self (u : M) : ιMulti R 2 ![u, u] = 0 :=
-  (ιMulti R 2).map_eq_zero_of_eq ![u, u] (i := 0) (j := 1) rfl zero_ne_one
+  (ιMulti R 2).map_vecCons_self u
 
 /-- Two linear maps out of `⋀[R]^2 M` agree if they agree on all pure wedges `u ∧ v`. -/
 theorem linearMap_ext_ιMulti_two {N : Type*} [AddCommGroup N] [Module R N]
     {f g : ⋀[R]^2 M →ₗ[R] N}
     (h : ∀ u v : M, f (ιMulti R 2 ![u, v]) = g (ιMulti R 2 ![u, v])) : f = g :=
   linearMap_ext <| AlternatingMap.ext fun v ↦ by rw [← FinVec.etaExpand_eq v]; exact h (v 0) (v 1)
+
+/-- Binary antisymmetrization sends an ordered wedge to the difference of the two
+ordered tensors. -/
+noncomputable def antisymmetrizeTwo : ⋀[R]^2 M →ₗ[R] M ⊗[R] M :=
+  (TauCeti.tensorProductEquivTensorSquare R M).symm.toLinearMap ∘ₗ toTensorPower R M 2
+
+/-- Antisymmetrization on a pure wedge has coefficient one on the first ordering. -/
+@[simp]
+theorem antisymmetrizeTwo_ιMulti (u v : M) :
+    antisymmetrizeTwo (ιMulti R 2 ![u, v]) = u ⊗ₜ v - v ⊗ₜ u := by
+  simp only [antisymmetrizeTwo, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    toTensorPower_ιMulti_two, map_sub, TauCeti.tensorProductEquivTensorSquare_symm_tprod,
+    Equiv.swap_apply_left, Equiv.swap_apply_right, Matrix.cons_val_zero, Matrix.cons_val_one]
+
+/-- Projecting the antisymmetrized tensor back to the exterior square doubles the wedge. -/
+@[simp]
+theorem wedgeTwo_comp_antisymmetrizeTwo :
+    wedgeTwo ∘ₗ antisymmetrizeTwo = (2 : ℕ) • (LinearMap.id : ⋀[R]^2 M →ₗ[R] _) := by
+  rw [wedgeTwo, antisymmetrizeTwo, LinearMap.comp_assoc, LinearEquiv.comp_symm_assoc,
+    fromTensorPower_comp_toTensorPower 2, Nat.factorial_two]
+
+/-- Antisymmetrization after wedge projection subtracts the transposed tensor. -/
+@[simp]
+theorem antisymmetrizeTwo_comp_wedgeTwo :
+    antisymmetrizeTwo ∘ₗ wedgeTwo = LinearMap.id - (TensorProduct.comm R M M).toLinearMap :=
+  TensorProduct.ext' fun u v ↦ by simp
+
+/-- Binary antisymmetrization is natural in the coefficient module. -/
+theorem antisymmetrizeTwo_comp_map {N : Type*} [AddCommGroup N] [Module R N]
+    (f : M →ₗ[R] N) :
+    antisymmetrizeTwo ∘ₗ map 2 f = TensorProduct.map f f ∘ₗ antisymmetrizeTwo := by
+  rw [antisymmetrizeTwo, antisymmetrizeTwo, LinearMap.comp_assoc, toTensorPower_comp_map 2 f]
+  exact LinearMap.ext fun x ↦
+    TauCeti.tensorProductEquivTensorSquare_symm_map R M f (toTensorPower R M 2 x)
 
 end exteriorPower
 
@@ -165,3 +238,51 @@ theorem exteriorSquareEquiv_symm_apply (hω : ω.IsAlt) (b : Module.Basis ι R M
   simp [exteriorSquareEquiv, Module.Basis.constr_basis]
 
 end LinearMap.IsAlt
+
+section Subsingleton
+
+variable {R M N P : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommMonoid P] [Module R P]
+  [Subsingleton (⋀[R]^2 M)]
+
+/-- If `⋀²M` vanishes, so does every alternating bilinear map on `M`. -/
+theorem LinearMap.IsAlt.apply_eq_zero_of_subsingleton_exteriorSquare {ω : M →ₗ[R] M →ₗ[R] P}
+    (hω : ω.IsAlt) (x y : M) : ω x y = 0 := by
+  -- The universal property of `⋀²M` needs an additive group. `P` has negatives, given by `-1 : R`.
+  let := Module.addCommMonoidToAddCommGroup R (M := P)
+  have h := exteriorPower.alternatingMapLinearEquiv_apply_ιMulti hω.toAlternatingMap ![x, y]
+  rw [Subsingleton.elim (exteriorPower.ιMulti R 2 ![x, y]) 0, map_zero] at h
+  simpa using h.symm
+
+variable (R) in
+/-- If `⋀²M` vanishes, the two factors of `M ⊗ M` commute. For an invertible module this is
+`Module.Invertible.tmul_comm`. -/
+theorem TensorProduct.tmul_comm_of_subsingleton_exteriorSquare (x y : M) :
+    x ⊗ₜ[R] y = y ⊗ₜ x := by
+  have h := exteriorPower.antisymmetrizeTwo_ιMulti (R := R) x y
+  rw [Subsingleton.elim (exteriorPower.ιMulti R 2 ![x, y]) 0, map_zero] at h
+  exact sub_eq_zero.mp h.symm
+
+/-- If `⋀²M` vanishes, the values of a linear map from `M` to an algebra commute with each other. -/
+theorem LinearMap.commute_apply_of_subsingleton_exteriorSquare {A : Type*}
+    [NonUnitalNonAssocSemiring A] [Module R A] [SMulCommClass R A A] [IsScalarTower R A A]
+    (f : M →ₗ[R] A) (x y : M) : Commute (f x) (f y) := by
+  simpa only [commute_iff_eq, TensorProduct.map_tmul, LinearMap.mul'_apply] using
+    congr(LinearMap.mul' R A (TensorProduct.map f f
+      $(TensorProduct.tmul_comm_of_subsingleton_exteriorSquare R x y)))
+
+/-- Let `φ : M → N` be a linear map from a module with `⋀²M = 0`. An alternating map on `N`
+vanishes when two of its arguments lie in the image of `φ`. -/
+theorem AlternatingMap.map_eq_zero_of_subsingleton_exteriorSquare [AddCommMonoid N] [Module R N]
+    {ι : Type*} (f : N [⋀^ι]→ₗ[R] P) (φ : M →ₗ[R] N) {v : ι → N} {i j : ι} (hij : i ≠ j) {x y : M}
+    (hi : v i = φ x) (hj : v j = φ y) : f v = 0 := by
+  classical
+  have happly (a b : M) : (f.toMultilinearMap.toLinearMap₂ v hij).compl₁₂ φ φ a b =
+      f (Function.update (Function.update v j (φ b)) i (φ a)) := by
+    rw [LinearMap.compl₁₂_apply, MultilinearMap.toLinearMap₂_apply,
+      AlternatingMap.coe_multilinearMap]
+  have hω : ((f.toMultilinearMap.toLinearMap₂ v hij).compl₁₂ φ φ).IsAlt := fun a ↦
+    (happly a a).trans (f.map_update_update v hij.symm (φ a))
+  simpa only [happly, ← hi, ← hj, Function.update_eq_self] using
+    hω.apply_eq_zero_of_subsingleton_exteriorSquare x y
+
+end Subsingleton

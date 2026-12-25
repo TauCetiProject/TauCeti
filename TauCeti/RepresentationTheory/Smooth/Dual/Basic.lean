@@ -84,18 +84,12 @@ theorem smoothVectors_dual_eq_top_of_le_stabilizer {U : Subgroup G} (hU : IsOpen
     (h : ∀ v, U ≤ ρ.stabilizer v) : ρ.dual.smoothVectors = ⊤ :=
   eq_top_iff.2 fun f _ ↦ mem_smoothVectors_iff.2 (Subgroup.isOpen_mono (le_stabilizer_dual h f) hU)
 
-/-- **The dual of a finitely generated smooth representation is smooth**: the stabilizers of
-finitely many generators meet in an open subgroup fixing every vector. -/
+/-- **The dual of a finitely generated smooth representation is smooth**: an open subgroup fixes
+every vector (`Representation.IsSmooth.exists_isOpen_forall_le_stabilizer`). -/
 theorem smoothVectors_dual_eq_top [IsSmooth ρ] [Module.Finite A V] :
-    ρ.dual.smoothVectors = ⊤ := by
-  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A) (M := V)
-  refine smoothVectors_dual_eq_top_of_le_stabilizer
-    (U := ⨅ v ∈ (s : Set V), ρ.stabilizer v) ?_ fun v ↦ ?_
-  · simp only [Subgroup.coe_iInf]
-    exact s.finite_toSet.isOpen_biInter fun v _ ↦ IsSmooth.isOpen_stabilizer v
-  · have hv : v ∈ Submodule.span A (s : Set V) := hs ▸ Submodule.mem_top
-    rw [← biInf_stabilizer_span (R := A)]
-    exact iInf₂_le v hv
+    ρ.dual.smoothVectors = ⊤ :=
+  let ⟨_, hU, h⟩ := IsSmooth.exists_isOpen_forall_le_stabilizer (ρ := ρ)
+  smoothVectors_dual_eq_top_of_le_stabilizer hU h
 
 /-- The smooth dual of a trivial representation is its whole dual. -/
 theorem smoothVectors_dual_eq_top_of_isTrivial [ρ.IsTrivial] : ρ.dual.smoothVectors = ⊤ :=
@@ -127,11 +121,21 @@ def IntertwiningMap.smoothDualMap (f : IntertwiningMap ρ σ) :
   (f.dualMap.comp σ.dual.smoothVectors.subtype).codRestrict ρ.dual.smoothVectors fun l ↦ by
     simpa using f.dualMap_mem_smoothVectors l.property
 
+/-- The underlying functional of a smooth transpose is the algebraic transpose. -/
 @[simp]
-theorem IntertwiningMap.smoothDualMap_apply_coe (f : IntertwiningMap ρ σ)
-    (l : σ.dual.smoothVectors.toSubmodule) (v : V) :
-    (f.smoothDualMap l : Dual A V) v = (l : Dual A W) (f v) := by
+theorem IntertwiningMap.coe_smoothDualMap_apply (f : IntertwiningMap ρ σ)
+    (l : σ.dual.smoothVectors.toSubmodule) :
+    (f.smoothDualMap l : Dual A V) = f.toLinearMap.dualMap l.val := by
+  ext v
   simp [smoothDualMap]
+
+/-- The smooth transpose of a surjective intertwining map is injective. -/
+theorem IntertwiningMap.smoothDualMap_injective_of_surjective (f : IntertwiningMap ρ σ)
+    (hf : Function.Surjective f) : Function.Injective f.smoothDualMap := by
+  intro a b h
+  apply Subtype.ext
+  exact LinearMap.dualMap_injective_of_surjective hf
+    (by simpa only [IntertwiningMap.coe_smoothDualMap_apply] using congrArg Subtype.val h)
 
 @[simp]
 theorem IntertwiningMap.smoothDualMap_id :
@@ -255,5 +259,6 @@ theorem smoothDualEval_surjective_iff [IsSmooth ρ] {U : Subgroup G} (hU : IsOpe
     TauCeti.Module.Dual.surjective_eval_iff_finiteDimensional]
 
 end Field
+
 
 end Representation

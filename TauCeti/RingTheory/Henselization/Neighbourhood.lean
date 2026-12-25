@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Localization.Ideal
 public import Mathlib.RingTheory.TensorProduct.Quotient
 import Mathlib.Data.ZMod.QuotientRing
 import TauCeti.RingTheory.Ideal.Quotient.Operations
+import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.Unramified.Diagonal
 
 /-!
@@ -21,8 +22,9 @@ An étale neighbourhood of a ring and ideal `(R, I)` is an étale `R`-algebra wh
 `I` is canonically isomorphic to `R ⧸ I`. These algebras form the stages in the construction of
 the henselization of the pair. This file defines their full subcategory and proves closure under
 localization at an element invertible modulo the ideal, under tensor products, and under base
-change along maps of pairs. It also shows that two `R`-algebra maps out of an étale
-neighbourhood agree once `I` generates an ideal of the target inside its Jacobson radical.
+change along maps of pairs, and that maximal ideals over the ideal stay maximal after such a base
+change (`Ideal.IsMaximal.map_tensorProduct`). It also shows that two `R`-algebra maps out of an
+étale neighbourhood agree once `I` generates an ideal of the target inside its Jacobson radical.
 
 ## References
 
@@ -50,6 +52,12 @@ theorem reducedMap_mk (B : Type v) [CommRing B] [Algebra R B] (r : R) :
     reducedMap I B (Ideal.Quotient.mk I r) =
       Ideal.Quotient.mk (I.map (algebraMap R B)) (algebraMap R B r) :=
   (rfl)
+
+/-- The reduced map is the map of quotients induced by the structure map. -/
+theorem reducedMap_eq_quotientMap (B : Type v) [CommRing B] [Algebra R B] :
+    reducedMap I B =
+      Ideal.quotientMap (I.map (algebraMap R B)) (algebraMap R B) Ideal.le_comap_map :=
+  Ideal.Quotient.ringHom_ext <| RingHom.ext fun r ↦ by simp
 
 /-- An étale neighbourhood induces an isomorphism on the closed subscheme defined by `I`. -/
 def IsNeighbourhood : ObjectProperty (CommAlgCat.{v} R) :=
@@ -107,6 +115,15 @@ theorem exists_sub_algebraMap_mem_map_of_reducedMap_surjective {B : Type v} [Com
     ∃ r : R, b - algebraMap R B r ∈ I.map (algebraMap R B) :=
   Ideal.exists_sub_mem_of_surjective_quotient_mk_comp (hB.comp Ideal.Quotient.mk_surjective) b
 
+/-- If the reduced map is bijective, the extension of a maximal ideal is maximal: its quotient is
+the residue field `R ⧸ I`. -/
+theorem isMaximal_map_of_reducedMap_bijective [I.IsMaximal] {B : Type v} [CommRing B]
+    [Algebra R B] (hB : Function.Bijective (reducedMap I B)) :
+    (I.map (algebraMap R B)).IsMaximal := by
+  rw [Ideal.Quotient.maximal_ideal_iff_isField_quotient]
+  exact (RingEquiv.ofBijective _ hB).symm.toMulEquiv.isField
+    ((Ideal.Quotient.maximal_ideal_iff_isField_quotient I).mp ‹_›)
+
 /-- Two maps out of an algebra whose reduced map is surjective (for instance, a neighbourhood)
 agree after quotienting their target by the extended ideal. -/
 theorem quotient_mk_eq_of_reducedMap_surjective {B : Type v} {C : Type*} [CommRing B] [CommRing C]
@@ -138,10 +155,13 @@ theorem reducedMap_bijective_of_isLocalization (M : Submonoid R)
     (B : Type v) [CommRing B] [Algebra R B] [IsLocalization M B]
     (hM : M.map (Ideal.Quotient.mk I) ≤ IsUnit.submonoid (R ⧸ I)) :
     Function.Bijective (reducedMap I B) := by
-  have hM' : Algebra.algebraMapSubmonoid (R ⧸ I) M ≤ IsUnit.submonoid (R ⧸ I) := by
-    simpa only [Algebra.algebraMapSubmonoid, Ideal.Quotient.algebraMap_eq] using hM
-  exact (IsLocalization.atUnits (R ⧸ I) (Algebra.algebraMapSubmonoid (R ⧸ I) M)
-    (S := B ⧸ I.map (algebraMap R B)) hM').bijective
+  -- `reducedMap I B` is the map induced by `algebraMap R B` on quotients
+  have hq : reducedMap I B =
+      Ideal.quotientMap (I.map (algebraMap R B)) (algebraMap R B) Ideal.le_comap_map := by
+    ext r
+    simp
+  rw [hq]
+  exact IsLocalization.quotientMap_bijective (M := M) (fun m hm ↦ hM ⟨m, hm, rfl⟩) rfl
 
 /-- Inverting an element that is a unit modulo the ideal gives an étale neighbourhood. -/
 theorem isNeighbourhood_localization {x : R} (hx : IsUnit (Ideal.Quotient.mk I x))
@@ -199,7 +219,7 @@ theorem reducedMap_bijective_of_le {J : Ideal R} (hIJ : I ≤ J) (B : Type v) [C
         (J.map (Ideal.Quotient.mk I)).map (e : R ⧸ I →+* B ⧸ I.map (algebraMap R B)) := by
       rw [hJ, RingEquiv.ofBijective_apply, reducedMap_mk]
       exact Ideal.mem_map_of_mem _ hx
-    rw [Ideal.map_comap_of_equiv, Ideal.mem_comap, RingEquiv.symm_apply_apply,
+    rw [Ideal.map_comap_of_equiv, Ideal.mem_comap, RingHom.coe_coe, RingEquiv.symm_apply_apply,
       Ideal.mem_quotient_iff_mem hIJ] at hr
     exact Ideal.Quotient.eq_zero_iff_mem.mpr hr
   · obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
@@ -220,7 +240,7 @@ theorem reducedMap_bijective_baseChange (S : Type*) [CommRing S] [Algebra R S]
   have hmap : (I.map (algebraMap R B)).map
       (Algebra.TensorProduct.includeRight : B →ₐ[R] S ⊗[R] B) =
       (I.map (algebraMap R S)).map (algebraMap S (S ⊗[R] B)) := by
-    rw [← Ideal.map_coe, Ideal.map_map, Ideal.map_map, ← IsScalarTower.algebraMap_eq]
+    rw [Ideal.map_map, Ideal.map_map, ← IsScalarTower.algebraMap_eq]
     congr 1
     exact Algebra.TensorProduct.includeRight.comp_algebraMap
   -- Identify `S ⧸ IS` with `S ⊗[R] (R ⧸ I) ≅ S ⊗[R] (B ⧸ IB) ≅ (S ⊗[R] B) ⧸ I(S ⊗[R] B)`.
@@ -234,6 +254,27 @@ theorem reducedMap_bijective_baseChange (S : Type*) [CommRing S] [Algebra R S]
     exact (e.commutes s).symm
   rw [he]
   exact e.bijective
+
+/-- If `R ⧸ I → B ⧸ I B` is bijective and `𝔪` is an ideal of an `R`-algebra `A` containing
+`I A`, then base change to `A ⊗[R] B` does not change the quotient by `𝔪`:
+`A ⧸ 𝔪 → (A ⊗[R] B) ⧸ 𝔪 (A ⊗[R] B)` is bijective. -/
+theorem reducedMap_bijective_baseChange_of_le {A : Type*} [CommRing A] [Algebra R A]
+    (B : Type v) [CommRing B] [Algebra R B] (hB : Function.Bijective (reducedMap I B))
+    {𝔪 : Ideal A} (h𝔪 : I.map (algebraMap R A) ≤ 𝔪) :
+    Function.Bijective (reducedMap 𝔪 (A ⊗[R] B)) :=
+  reducedMap_bijective_of_le _ h𝔪 _ (reducedMap_bijective_baseChange I A B hB)
+
+/-- If `R ⧸ J → R' ⧸ J R'` is bijective and `𝔪` is a maximal ideal of an `R`-algebra `A`
+containing `J A`, then `𝔪 (A ⊗[R] R')` is a maximal ideal of `A ⊗[R] R'`. -/
+theorem _root_.Ideal.IsMaximal.map_tensorProduct {R' A : Type*} [CommRing R'] [CommRing A]
+    [Algebra R R'] [Algebra R A] {J : Ideal R}
+    (hJ : Function.Bijective
+      (Ideal.quotientMap (J.map (algebraMap R R')) (algebraMap R R') Ideal.le_comap_map))
+    {𝔪 : Ideal A} [𝔪.IsMaximal] (h𝔪 : J.map (algebraMap R A) ≤ 𝔪) :
+    (𝔪.map (algebraMap A (A ⊗[R] R'))).IsMaximal :=
+  -- the residue ring of `𝔪 (A ⊗[R] R')` is isomorphic to the field `A ⧸ 𝔪`
+  isMaximal_map_of_reducedMap_bijective 𝔪 <|
+    reducedMap_bijective_baseChange_of_le J R' (by rwa [reducedMap_eq_quotientMap]) h𝔪
 
 /-- The tensor product of two algebras inducing isomorphisms modulo `I` has the same property. -/
 theorem reducedMap_bijective_tensor (B C : Type v) [CommRing B] [CommRing C]
@@ -260,8 +301,7 @@ theorem isNeighbourhood_baseChange {S : Type v} [CommRing S] [Algebra R S] {J : 
     IsNeighbourhood J (CommAlgCat.of S (S ⊗[R] B)) := by
   obtain ⟨hEtale, hBij⟩ := (isNeighbourhood_iff I B).mp hB
   let := hEtale
-  exact ⟨inferInstance, reducedMap_bijective_of_le _ hIJ _
-    (reducedMap_bijective_baseChange I S B hBij)⟩
+  exact ⟨inferInstance, reducedMap_bijective_baseChange_of_le I B hBij hIJ⟩
 
 /-- Any two étale neighbourhoods admit maps to a common étale neighbourhood. -/
 theorem exists_common_target (B C : Neighbourhood.{u, v} I) :

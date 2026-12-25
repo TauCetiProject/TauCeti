@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.Probability.Moments.MGFAnalytic
 import Mathlib.Probability.Moments.Variance
 
 /-!
@@ -20,7 +21,11 @@ import Mathlib.Probability.Moments.Variance
 
 At an interior natural parameter, the log partition function is analytic. Its gradient
 is the mean of the statistic and its Hessian is the covariance of its linear projections,
-both taken under the tilted law. In a minimal family the Hessian is positive definite.
+both taken under the tilted law. In a minimal family the Hessian is positive definite. The
+integral of an essentially bounded observable under the family, such as the power function of a
+test, is analytic in the natural parameter on the interior of the natural parameter space. For a
+real statistic, integrals of bounded weights against `e^{η T}` may be differentiated under the
+integral sign at interior parameters.
 
 ## References
 
@@ -69,6 +74,34 @@ theorem analyticOnNhd_logPartition :
   have hpos : 0 < Z η := integral_exp_pos (mem_naturalParameterSpace.mp (interior_subset hη))
   simpa only [Function.comp_def, Z] using (analyticAt_log hpos).comp ha
 
+/-- The integral of an essentially bounded observable under the exponential family is analytic in
+the natural parameter throughout the interior of the natural parameter space. In particular the
+power function of a test is analytic there. -/
+theorem analyticOnNhd_integral_exponentialFamilyMeasure_of_ae_abs_le {g : X → ℝ}
+    (hg : AEStronglyMeasurable g ν) {C : ℝ} (hC : ∀ᵐ x ∂ν, |g x| ≤ C) :
+    AnalyticOnNhd ℝ (fun η ↦ ∫ x, g x ∂exponentialFamilyMeasure ν T η)
+      (interior (naturalParameterSpace ν T)) := by
+  intro η hη
+  obtain rfl | hν := eq_zero_or_neZero ν
+  · simpa using analyticAt_const (𝕜 := ℝ) (v := (0 : ℝ)) (x := η)
+  have hT := aestronglyMeasurable_of_mem_interior_naturalParameterSpace hη
+  obtain ⟨r, hr, h⟩ := exists_integrable_exp_inner_add_mul_norm hη
+  let radius : ℝ≥0 := ⟨r, hr.le⟩
+  have hpos : 0 < radius := hr
+  have hi : Integrable (fun x ↦ exp (⟪η, T x⟫ + (radius : ℝ) * ‖T x‖)) ν := h
+  -- The weighted and the unweighted exponential integrals both have power series at `η`.
+  have hnum := hasFPowerSeriesOnBall_exponentialIntegral hT hg hpos
+    (hi.mul_bdd (c := C) hg.norm (hC.mono fun x hx ↦ by rwa [norm_norm, Real.norm_eq_abs]))
+  have hden := hasFPowerSeriesOnBall_exponentialIntegral hT (w := fun _ ↦ 1)
+    aestronglyMeasurable_const hpos (by simpa only [norm_one, mul_one] using hi)
+  simp only [mul_one] at hden
+  have hne : ∫ x, exp ⟪η, T x⟫ ∂ν ≠ 0 :=
+    (integral_exp_pos (mem_naturalParameterSpace.mp (interior_subset hη))).ne'
+  have hdiv := hnum.analyticAt.div hden.analyticAt hne
+  simp only [funext fun η' ↦ integral_exponentialFamilyMeasure_eq_div (ν := ν) (T := T)
+    (η := η') g]
+  exact hdiv
+
 private theorem fderiv_logPartition_apply_eq_integral
     (hη : η ∈ interior (naturalParameterSpace ν T)) (v : E) :
     fderiv ℝ (logPartition ν T) η v = ∫ x, ⟪v, T x⟫ ∂exponentialFamilyMeasure ν T η := by
@@ -95,6 +128,55 @@ theorem hasFDerivAt_logPartition
   ext v
   rw [fderiv_logPartition_apply_eq_integral hη, innerSL_apply_apply, real_inner_comm v _]
   exact (innerSL ℝ v).integral_comp_comm hmean
+
+/-- **Differentiation under the integral sign in the natural parameter.** For a real statistic
+`T`, a weight `g` that is a.e.-strongly measurable and `ν`-a.e. bounded, and an interior point `η`
+of the natural parameter space, `η ↦ ∫ g e^{η T} dν` has derivative `∫ T g e^{η T} dν` at `η`. -/
+theorem hasDerivAt_integral_mul_exp_mul {T g : X → ℝ} {η C : ℝ}
+    (hη : η ∈ interior (naturalParameterSpace ν T)) (hg : AEStronglyMeasurable g ν)
+    (hgC : ∀ᵐ x ∂ν, |g x| ≤ C) :
+    HasDerivAt (fun η ↦ ∫ x, g x * exp (η * T x) ∂ν)
+      (∫ x, T x * g x * exp (η * T x) ∂ν) η := by
+  rw [naturalParameterSpace_eq_integrableExpSet] at hη
+  -- The weight `g + C`, nonnegative `ν`-a.e., as a density.
+  set f : X → ℝ≥0 := fun x ↦ (g x + C).toNNReal
+  have hC : ∀ᵐ x ∂ν, 0 ≤ g x + C := hgC.mono fun x hx ↦ by linarith [neg_abs_le (g x)]
+  have hf : AEMeasurable f ν := (hg.aemeasurable.add_const C).real_toNNReal
+  have hfg : ∀ᵐ x ∂ν, (f x : ℝ) = g x + C := hC.mono fun x hx ↦ Real.coe_toNNReal _ hx
+  have hbd : ∀ᵐ x ∂ν, ‖g x + C‖ ≤ 2 * C := by
+    filter_upwards [hgC, hC] with x hx hx'
+    rw [Real.norm_of_nonneg hx']
+    linarith [le_abs_self (g x)]
+  have hint (h : X → ℝ) : ∫ x, h x ∂ν.withDensity (fun x ↦ f x) = ∫ x, (g x + C) * h x ∂ν := by
+    rw [integral_withDensity_eq_integral_smul₀ hf]
+    exact integral_congr_ae (hfg.mono fun x hx ↦ by simp only [NNReal.smul_def, smul_eq_mul, hx])
+  have hsub : integrableExpSet T ν ⊆ integrableExpSet T (ν.withDensity fun x ↦ f x) := by
+    intro t ht
+    refine (integrable_withDensity_iff_integrable_smul₀ hf).2 ((ht.const_mul (2 * C)).mono'
+      (hf.coe_nnreal_real.aestronglyMeasurable.smul ht.aestronglyMeasurable) ?_)
+    filter_upwards [hfg, hbd] with x hx hx'
+    rw [NNReal.smul_def, smul_eq_mul, norm_mul, hx, Real.norm_of_nonneg (exp_pos _).le]
+    gcongr
+  have h₁ := hasDerivAt_mgf (interior_mono hsub hη)
+  have h₂ := (hasDerivAt_mgf hη).const_mul C
+  simp only [mgf, hint] at h₁ h₂
+  have hTe : Integrable (fun x ↦ T x * exp (η * T x)) ν := by
+    simpa using integrable_pow_mul_exp_of_mem_interior_integrableExpSet hη 1
+  have hint₂ : ∀ η' ∈ integrableExpSet T ν,
+      ∫ x, g x * exp (η' * T x) ∂ν = ∫ x, (g x + C) * exp (η' * T x) ∂ν -
+        C * ∫ x, exp (η' * T x) ∂ν := fun η' hη' ↦ by
+    rw [← integral_const_mul, ← integral_sub (hη'.bdd_mul (hg.add_const C) hbd)
+      (hη'.const_mul C)]
+    simp only [add_mul, add_sub_cancel_right]
+  have hderiv := h₁.sub h₂
+  rw [← integral_const_mul, ← integral_sub (hTe.bdd_mul (hg.add_const C) hbd)
+    (hTe.const_mul C)] at hderiv
+  -- The derivative is `∫ (g + C) T e^{η T} - C ∫ T e^{η T} = ∫ T g e^{η T}`.
+  refine (hderiv.congr_deriv (integral_congr_ae (ae_of_all _ fun x ↦ by ring)))
+    |>.congr_of_eventuallyEq ?_
+  filter_upwards [isOpen_interior.mem_nhds hη] with η' hη'
+  simp only [Pi.sub_apply, mgf, hint]
+  exact hint₂ η' (interior_subset hη')
 
 private theorem exists_integrable_exp_mul_norm_inner
     (hη : η ∈ interior (naturalParameterSpace ν T)) (v : E) :
@@ -183,8 +265,7 @@ theorem IsMinimalExponentialFamily.fderiv_fderiv_logPartition_pos
     (hη : η ∈ interior (naturalParameterSpace ν T))
     {v : E} (hv : v ≠ 0) :
     0 < fderiv ℝ (fderiv ℝ (logPartition ν T)) η v v := by
-  have : NeZero ν := ⟨fun hzero ↦ isMinimalExponentialFamily_iff.mp hmin v hv 0
-    (by simp [hzero])⟩
+  have : NeZero ν := hmin.neZero hv
   let _ := isProbabilityMeasure_exponentialFamilyMeasure (interior_subset hη)
   have hm : MemLp (fun x ↦ ⟪v, T x⟫) 2 (exponentialFamilyMeasure ν T η) :=
     (memLp_exponentialFamilyMeasure hη 2).continuousLinearMap_comp (innerSL ℝ v)

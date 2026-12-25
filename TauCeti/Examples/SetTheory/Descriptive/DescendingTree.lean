@@ -15,6 +15,7 @@ These examples evaluate the rank formulas `Descriptive.Tree.rank_descendingTree`
 
 * on an empty carrier the descending tree still contains the empty sequence, so its rank is `1`;
 * the empty relation on `ℕ` has rank `2`: the empty sequence above the one-term sequences;
+* the tree of strictly decreasing sequences below `n` has rank `n + 1`;
 * the descending tree of `(ℕ, <)` has rank `ω + 1`, one more than the order type `ω`;
 * the descending tree of `(ℕ, >)`, which is not well-founded, has a branch.
 -/
@@ -24,7 +25,7 @@ open Descriptive Tree Ordinal
 -- On an empty carrier the tree is `{[]}`, of rank `1`.
 example (r : Empty → Empty → Prop) : rank (descendingTree r) = 1 := by
   have : WellFounded r := ⟨fun x => x.elim⟩
-  rw [rank_descendingTree, ciSup_of_empty, Ordinal.bot_eq_zero, Order.succ_eq_add_one, zero_add]
+  rw [rank_descendingTree, iSup_of_empty, Ordinal.bot_eq_zero, Order.succ_eq_add_one, zero_add]
 
 -- The empty relation on `ℕ` gives rank `2`.
 example : rank (descendingTree fun _ _ : ℕ => False) = 2 := by
@@ -34,6 +35,10 @@ example : rank (descendingTree fun _ _ : ℕ => False) = 2 := by
     exact Ordinal.iSup_eq_zero_iff.2 fun b => b.property.elim
   simp only [rank_descendingTree, h, Order.succ_eq_add_one, zero_add, ciSup_const]
   exact one_add_one_eq_two
+
+-- The tree of strictly decreasing sequences below `n` has rank `n + 1`.
+example (n : ℕ) : rank (descendingTree (α := Fin n) (· < ·)) = n + 1 := by
+  rw [rank_descendingTree_eq_succ_type, type_fin, Order.succ_eq_add_one]
 
 -- The descending tree of `(ℕ, <)` has rank `ω + 1`.
 example : rank (descendingTree (α := ℕ) (· < ·)) = ω + 1 := by

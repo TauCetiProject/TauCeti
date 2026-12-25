@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 public import Mathlib.MeasureTheory.Measure.FiniteMeasure
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import Mathlib.MeasureTheory.Group.IntegralConvolution
@@ -12,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import Mathlib.Probability.CDF
 public import Mathlib.Topology.Order.LeftRightLim
+import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.MeasureTheory.Group.Measure
 
 /-!
@@ -28,6 +30,8 @@ nonnegative point `x` it is the mass `μ` gives to the initial segment below the
 
 ## Main results
 
+* `HasDerivAt.cdf_mem_Ioo` shows that a cdf with positive derivative at a point takes a value
+  in `(0, 1)` there.
 * `MeasureTheory.Measure.integral_indicator_Iic_one_eq_cdf` identifies the integral of a
   half-line indicator with the cdf of a real probability measure;
 * `MeasureTheory.Measure.cdf_conv` computes the cdf of a convolution;
@@ -40,6 +44,8 @@ nonnegative point `x` it is the mass `μ` gives to the initial segment below the
   ray, the cdf of a probability law, is jointly measurable in a finite measure and the endpoint;
 * `MeasureTheory.Measure.integrable_cdf_of_aemeasurable` shows that the cdf at a point of an
   a.e. measurable family of real probability laws is integrable in the parameter;
+* `ProbabilityTheory.dense_setOf_continuousAt_cdf` shows that the continuity points of the
+  cdf of any real measure are dense;
 * `ProbabilityTheory.cdf_zero` computes the cdf of the zero measure, and
   `ProbabilityTheory.continuousOn_cdf_zero` shows that it is continuous away from zero;
 * `MeasureTheory.Measure.nonempty_setOf_le_cdf` and `MeasureTheory.Measure.nonempty_setOf_lt_cdf`
@@ -145,7 +151,22 @@ public section
 open Filter Function MeasureTheory ProbabilityTheory Set Topology
 open scoped ENNReal NNReal
 
+/-- Where a distribution function has a positive derivative, its value is strictly between `0` and
+`1`: at a point with value `0` or `1` it has a local extremum. -/
+theorem HasDerivAt.cdf_mem_Ioo {P : Measure ℝ} {ξ f : ℝ} (hderiv : HasDerivAt (cdf P) f ξ)
+    (hf : 0 < f) : cdf P ξ ∈ Ioo 0 1 := by
+  refine ⟨(cdf_nonneg P ξ).lt_of_ne fun h ↦ hf.ne' ?_, (cdf_le_one P ξ).lt_of_ne fun h ↦ hf.ne' ?_⟩
+  · have hmin : IsLocalMin (cdf P) ξ := .of_forall fun x ↦ h.symm.trans_le (cdf_nonneg P x)
+    exact hmin.hasDerivAt_eq_zero hderiv
+  · have hmax : IsLocalMax (cdf P) ξ := .of_forall fun x ↦ (cdf_le_one P x).trans_eq h.symm
+    exact hmax.hasDerivAt_eq_zero hderiv
+
 namespace ProbabilityTheory
+
+/-- The continuity points of the cumulative distribution function of a real measure are dense. -/
+theorem dense_setOf_continuousAt_cdf (μ : Measure ℝ) : Dense {x | ContinuousAt (cdf μ) x} := by
+  simpa only [Set.compl_ofPred, not_not] using
+    (cdf μ).mono.countable_not_continuousAt.dense_compl ℝ
 
 /-- The cdf of the zero measure is the default step cdf at zero. -/
 @[simp]
@@ -191,6 +212,55 @@ namespace MeasureTheory.Measure
 theorem integral_indicator_Iic_one_eq_cdf (μ : Measure ℝ) [IsProbabilityMeasure μ] (x : ℝ) :
     ∫ y, (Iic x).indicator (1 : ℝ → ℝ) y ∂μ = cdf μ x := by
   rw [integral_indicator_one measurableSet_Iic, cdf_eq_real]
+
+/-- Fubini for the upper tail of one finite measure integrated against another. -/
+theorem integral_measureReal_Ici (ν ρ : Measure ℝ) [IsFiniteMeasure ν]
+    [IsFiniteMeasure ρ] : ∫ t, ν.real (Ici t) ∂ρ = ∫ s, ρ.real (Iic s) ∂ν := by
+  have hT : MeasurableSet {p : ℝ × ℝ | p.1 ≤ p.2} :=
+    measurableSet_le measurable_fst measurable_snd
+  have hF : Integrable (Function.uncurry fun t s : ℝ ↦
+      {p : ℝ × ℝ | p.1 ≤ p.2}.indicator (1 : ℝ × ℝ → ℝ) (t, s)) (ρ.prod ν) :=
+    (integrable_const (1 : ℝ)).indicator hT
+  calc ∫ t, ν.real (Ici t) ∂ρ
+      = ∫ t, ∫ s, {p : ℝ × ℝ | p.1 ≤ p.2}.indicator (1 : ℝ × ℝ → ℝ) (t, s) ∂ν ∂ρ := by
+        refine integral_congr_ae (.of_forall fun t ↦ ?_)
+        exact (integral_indicator_one (μ := ν) measurableSet_Ici).symm.trans
+          (integral_congr_ae (.of_forall fun s ↦ by simp [indicator]))
+    _ = ∫ s, ∫ t, {p : ℝ × ℝ | p.1 ≤ p.2}.indicator (1 : ℝ × ℝ → ℝ) (t, s) ∂ρ ∂ν :=
+        integral_integral_swap hF
+    _ = ∫ s, ρ.real (Iic s) ∂ν := by
+        refine integral_congr_ae (.of_forall fun s ↦ ?_)
+        exact (integral_congr_ae (.of_forall fun t ↦ by simp [indicator])).trans
+          (integral_indicator_one (μ := ρ) measurableSet_Iic)
+
+/-- The mass of a lower half-line is integrable in its endpoint against a finite measure. -/
+theorem integrable_measureReal_Iic (ρ ν : Measure ℝ) [IsFiniteMeasure ρ]
+    [IsFiniteMeasure ν] : Integrable (fun s ↦ ρ.real (Iic s)) ν := by
+  have hm : Monotone fun s ↦ ρ.real (Iic s) := fun a b hab ↦
+    measureReal_mono (Iic_subset_Iic.2 hab)
+  exact Integrable.of_mem_Icc 0 (ρ.real univ) hm.measurable.aemeasurable
+    (ae_of_all _ fun _ ↦ ⟨measureReal_nonneg, measureReal_mono (subset_univ _)⟩)
+
+/-- A function dominating a lower half-line indicator has integral at least the cdf there. -/
+theorem cdf_le_integral_of_indicator_le (ρ : Measure ℝ) [IsProbabilityMeasure ρ]
+    {g : ℝ → ℝ} (hg : Integrable g ρ) {p : ℝ}
+    (h : ∀ x, (Iic p).indicator (1 : ℝ → ℝ) x ≤ g x) :
+    cdf ρ p ≤ ∫ x, g x ∂ρ := by
+  rw [cdf_eq_real]
+  have hg0 : 0 ≤ᵐ[ρ] g :=
+    ae_of_all _ fun x ↦ (indicator_nonneg (fun _ _ ↦ zero_le_one) x).trans (h x)
+  exact ENNReal.toReal_le_of_le_ofReal (integral_nonneg_of_ae hg0)
+    (hg.measure_le_integral hg0 fun x hx ↦ by simpa [hx] using h x)
+
+/-- A function bounded above by a lower half-line indicator has integral at most the cdf there. -/
+theorem integral_le_cdf_of_le_indicator (ρ : Measure ℝ) [IsProbabilityMeasure ρ]
+    {g : ℝ → ℝ} {q : ℝ}
+    (h : ∀ x, g x ≤ (Iic q).indicator (1 : ℝ → ℝ) x) :
+    ∫ x, g x ∂ρ ≤ cdf ρ q := by
+  rw [cdf_eq_real]
+  exact (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top ρ (Iic q))).1
+    (integral_le_measure (s := Iic q) (fun x hx ↦ by simpa [hx] using h x)
+      fun x hx ↦ by simpa only [indicator_of_notMem hx] using h x)
 
 /-- A cdf composed with an a.e. measurable function belongs to every `Lᵖ` on a finite measure
 space, since its values lie in `[0, 1]`. -/

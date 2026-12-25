@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Cayley
-public import Mathlib.Combinatorics.SimpleGraph.Maps
-public import Mathlib.Algebra.Group.Pointwise.Set.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Cayley.ConnectionSet
 public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Order.Group.Action.End
@@ -28,7 +26,6 @@ subgroup acting regularly on the vertices.
 
 * `TauCeti.mulLeftIso S g`: left multiplication by `g` as an automorphism of `mulCayley S`.
 * `TauCeti.mulLeftHom S`: the homomorphism `Γ →* (mulCayley S ≃g mulCayley S)`.
-* `TauCeti.cayleySet Γ G v`: the set of `g : Γ` with `g • v` adjacent to `v`.
 
 ## Main results
 
@@ -99,24 +96,13 @@ theorem existsUnique_mulLeftHom_apply_eq (S : Set Γ) (x y : Γ) :
 theorem mulLeftHom_injective (S : Set Γ) : Function.Injective (mulLeftHom S) := fun g h hgh ↦ by
   simpa using DFunLike.congr_fun hgh 1
 
-/-! ### Sabidussi's theorem -/
-
-/-- The connection set of an action of `Γ` on the vertices of `G` at the vertex `v`: the group
-elements moving `v` to a neighbour of `v`. -/
-def cayleySet (Γ : Type*) [Group Γ] {V : Type*} (G : SimpleGraph V) [MulAction Γ V]
-    (v : V) : Set Γ :=
-  {g | G.Adj (g • v) v}
-
 end TauCeti
 
 namespace SimpleGraph
 
 open TauCeti
 
-@[simp]
-theorem mem_cayleySet_iff {V : Type*} (G : SimpleGraph V) [MulAction Γ V] (v : V) (g : Γ) :
-    g ∈ cayleySet Γ G v ↔ G.Adj (g • v) v :=
-  Iff.rfl
+/-! ### Sabidussi's theorem -/
 
 /-- **Sabidussi's theorem.** If `Γ` acts regularly on the vertices of `G` by automorphisms, then
 for every vertex `v` the set `cayleySet Γ G v` is symmetric and avoids `1`, and `g ↦ g • v` is
@@ -125,20 +111,11 @@ theorem nonempty_iso_mulCayley_of_regular {V : Type*} (G : SimpleGraph V) [MulAc
     (hact : ∀ (g : Γ) ⦃x y : V⦄, G.Adj x y → G.Adj (g • x) (g • y))
     [MulAction.IsPretransitive Γ V] [IsCancelSMul Γ V] (v : V) :
     (cayleySet Γ G v)⁻¹ = cayleySet Γ G v ∧ (1 : Γ) ∉ cayleySet Γ G v ∧
-      ∃ e : mulCayley (cayleySet Γ G v) ≃g G, ∀ g, e g = g • v := by
-  have hiff (g : Γ) (x y : V) : G.Adj (g • x) (g • y) ↔ G.Adj x y :=
-    ⟨fun h ↦ by simpa using hact g⁻¹ h, fun h ↦ hact g h⟩
-  have hmem (g h : Γ) : g⁻¹ * h ∈ cayleySet Γ G v ↔ G.Adj (h • v) (g • v) := by
-    rw [mem_cayleySet_iff, ← hiff g, smul_smul, mul_inv_cancel_left]
-  refine ⟨?_, fun h1 ↦ by simp at h1, ?_⟩
-  · ext g
-    simp only [Set.mem_inv, mem_cayleySet_iff]
-    simpa only [smul_inv_smul, adj_comm] using (hiff g (g⁻¹ • v) v).symm
-  refine ⟨⟨MulAction.regularEquiv Γ v, fun {g h} ↦ ?_⟩,
-    fun g ↦ MulAction.regularEquiv_apply v g⟩
-  simp only [MulAction.regularEquiv_apply, mulCayley_adj, hmem]
-  exact ⟨fun hadj ↦ ⟨fun hgh ↦ hadj.ne (by rw [hgh]), Or.inr hadj⟩,
-    fun ⟨_, h'⟩ ↦ h'.elim Adj.symm id⟩
+      ∃ e : mulCayley (cayleySet Γ G v) ≃g G, ∀ g, e g = g • v :=
+  ⟨inv_cayleySet G hact v, by simp,
+    ⟨MulAction.regularEquiv Γ v, fun {g h} ↦ by
+      simpa only [MulAction.regularEquiv_apply] using (mulCayley_cayleySet_adj G hact v g h).symm⟩,
+    fun g ↦ by simpa only [RelIso.coe_fn_mk] using MulAction.regularEquiv_apply v g⟩
 
 /-- **Recognition of Cayley graphs.** A graph on a nonempty vertex type is isomorphic to a Cayley
 graph of some group in the same universe exactly when its automorphism group has a subgroup

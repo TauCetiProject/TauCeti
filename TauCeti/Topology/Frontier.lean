@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
+public import Mathlib.Topology.Semicontinuity.Defs
 import TauCeti.Topology.Closure
 
 /-!
@@ -21,9 +22,9 @@ Also recorded here is the sublevel-set lemma `TauCeti.exists_isOpen_subset_pos_f
 if `u` and `w` are continuous on the closure of an open set `Ω`, `w` lies below `u` on the frontier
 of `Ω` and above it at a point of `Ω`, then `Ω ∩ {u < w}` is an open subset of `Ω` whose closure
 lies in `Ω` and on whose frontier `w ≤ u`. Its variant
-`TauCeti.le_of_mem_frontier_inter_preimage_Ioi` needs no strict inequality and no continuity on the
-closure: if `f` is continuous on an open set `U` and `f ≤ a` on `frontier U`, then `f ≤ a` on the
-frontier of the superlevel set `U ∩ {a < f}`.
+`LowerSemicontinuousOn.le_of_mem_frontier_inter_preimage_Ioi` needs no strict inequality, no
+continuity on the closure and no openness: if `f` is lower semicontinuous on `interior U` and
+`f ≤ a` on `frontier U`, then `f ≤ a` on the frontier of the superlevel set `U ∩ {a < f}`.
 
 ## A connected set that straddles a set meets its frontier
 
@@ -113,12 +114,20 @@ let alone a holomorphic map.
   closure of a subset exactly where it meets that subset's frontier.
 * `TauCeti.closure_subset_interior_of_subset_of_disjoint_frontier` — the closure of a subset
   lies in the larger set's interior when the two frontiers are disjoint.
+* `IsClosed.forall_mem_of_forall_mem_closure_interior` — a property holds on a closed set once
+  it holds on its frontier and follows, on the closure of its interior, from holding on the
+  frontier of its interior.
 * `TauCeti.frontier_image_subset_of_closure_subset` — for an open map whose image closure adds at
   most a set `t`, the frontier of an image lies on the image of the frontier, together with `t`.
 * `IsOpenMap.isClosed_preimage_iff_disjoint_frontier` — the preimage of an open set under a
   continuous open map is closed exactly when the range is disjoint from its frontier.
-* `TauCeti.le_of_mem_frontier_inter_preimage_Ioi` — a function continuous on an open set and at most
-  `a` on its frontier is at most `a` on the frontier of its superlevel set `{a < f}` in that set.
+* `LowerSemicontinuousOn.le_of_mem_frontier_inter_preimage` — a function `f` lower semicontinuous
+  on `interior U` and at most `a` on `frontier U` is at most `a` on the frontier of
+  `U ∩ f ⁻¹' t`, for every `t` containing all values above `a`.
+* `LowerSemicontinuousOn.le_of_mem_frontier_inter_preimage_Ioi` — the case of the superlevel set
+  `{a < f}`.
+* `LowerSemicontinuousOn.le_of_mem_frontier_inter_preimage_Ici` — the case of a closed superlevel
+  set `{c ≤ f}` with `m < c` or `m = c`, where `f ≤ m` on the frontier.
 * `TauCeti.eq_of_mem_frontier_of_mem_iff_le` — a function whose superlevel set `{a ≤ f}` agrees
   with a set on an open set takes the value `a` at the frontier points of the set in that open
   set where it is continuous.
@@ -150,10 +159,11 @@ theorem _root_.IsPreconnected.subset_interior_or_subset_compl_closure (hS : IsPr
   exact hS.subset_or_subset isOpen_interior isClosed_closure.isOpen_compl
     (disjoint_compl_right.mono_left (interior_subset.trans subset_closure)) hsub
 
-/-- A preconnected set missing the frontier of a closed set `V` lies in `interior V` or in `Vᶜ`. -/
-theorem _root_.IsPreconnected.subset_interior_or_subset_compl_of_isClosed (hS : IsPreconnected S)
-    (hV : IsClosed V) (h : Disjoint S (frontier V)) : S ⊆ interior V ∨ S ⊆ Vᶜ := by
-  simpa only [hV.closure_eq] using hS.subset_interior_or_subset_compl_closure h
+/-- A preconnected set missing the frontier of a set `V` lies in `interior V` or in `Vᶜ`. -/
+theorem _root_.IsPreconnected.subset_interior_or_subset_compl (hS : IsPreconnected S)
+    (h : Disjoint S (frontier V)) : S ⊆ interior V ∨ S ⊆ Vᶜ :=
+  (hS.subset_interior_or_subset_compl_closure h).imp_right
+    fun hc ↦ hc.trans (compl_subset_compl.2 subset_closure)
 
 /-- **A preconnected set that meets both a set and its complement meets its frontier.** If `S` is
 preconnected and contains a point of `V` and a point outside `V`, then `S` meets `frontier V`.
@@ -177,6 +187,34 @@ theorem _root_.IsPreconnected.subset_of_disjoint_frontier (hS : IsPreconnected S
   by_contra h
   obtain ⟨p, hpS, hpf⟩ := hS.inter_frontier_nonempty hmeet (Set.not_subset.mp h)
   exact hdisj.le_bot ⟨hpS, hpf⟩
+
+/-- A preconnected set containing a point outside an open set avoids the open set entirely if
+their intersection misses a neighbourhood of its frontier. -/
+theorem _root_.IsPreconnected.disjoint_of_frontier_neighborhood {A U : Set X}
+    (hA : IsPreconnected A) (hV : IsOpen V) (hU : IsOpen U)
+    (hfront : frontier V ⊆ U) (havoid : Disjoint (A ∩ V) U) (hout : (A \ V).Nonempty) :
+    Disjoint A V := by
+  let W : Set A := Subtype.val ⁻¹' V
+  have hW : IsClosed W := by
+    have heq : (Subtype.val : A → X) ⁻¹' closure (A ∩ V) = W := by
+      ext x
+      constructor
+      · intro hx
+        have hxcl : (x : X) ∈ closure V := closure_mono inter_subset_right hx
+        by_contra hxV
+        exact disjoint_left.mp (havoid.closure_left hU) hx
+          (hfront ⟨hxcl, hV.interior_eq.symm ▸ hxV⟩)
+      · intro hx
+        exact subset_closure ⟨x.property, hx⟩
+    rw [← heq]
+    exact isClosed_closure.preimage continuous_subtypeVal
+  have hWc : IsClosed Wᶜ := (hV.preimage continuous_subtypeVal).isClosed_compl
+  let _ : PreconnectedSpace A := isPreconnected_iff_preconnectedSpace.mp hA
+  rcases isPreconnected_iff_subset_of_disjoint_closed.mp isPreconnected_univ W Wᶜ hW hWc
+      (by simp) (by simp) with hall | hnone
+  · obtain ⟨x, hxA, hxV⟩ := hout
+    exact (hxV (hall (mem_univ (⟨x, hxA⟩ : A)))).elim
+  · exact disjoint_left.mpr fun x hxA hxV ↦ hnone (mem_univ (⟨x, hxA⟩ : A)) hxV
 
 /-- **The connected component of a point in the complement of a set `F` stays inside any set
 containing the point whose frontier lies in `F`.** Otherwise the component, being preconnected,
@@ -274,6 +312,19 @@ theorem closure_subset_interior_of_subset_of_disjoint_frontier {B C : Set X}
     exact ⟨hxC, hx⟩
   exact Set.disjoint_left.mp hdisjoint hxBC.2 hxBC.1
 
+/-- **A boundary-value statement on a closed set reduces to its interior.** A property holds at
+every point of a closed set `K` if it holds on `frontier K` and if, on the closure of the open set
+`interior K`, it follows from holding on `frontier (interior K)`. Both pieces fit since
+`frontier (interior K) ⊆ frontier K` and `K = interior K ∪ frontier K`. -/
+theorem _root_.IsClosed.forall_mem_of_forall_mem_closure_interior {K : Set X} (hK : IsClosed K)
+    {p : X → Prop}
+    (hint : (∀ ⦃x⦄, x ∈ frontier (interior K) → p x) → ∀ ⦃x⦄, x ∈ closure (interior K) → p x)
+    (hbdry : ∀ ⦃x⦄, x ∈ frontier K → p x) : ∀ ⦃x⦄, x ∈ K → p x := by
+  intro x hx
+  rw [← hK.closure_eq, closure_eq_interior_union_frontier] at hx
+  exact hx.elim (fun hx ↦ hint (fun _ hy ↦ hbdry (frontier_interior_subset hy)) (subset_closure hx))
+    fun hx ↦ hbdry hx
+
 end Inside
 
 section OpenImage
@@ -351,20 +402,38 @@ end SublevelBetween
 
 section SuperlevelSet
 
-variable {X α : Type*} [TopologicalSpace X] [LinearOrder α] [TopologicalSpace α]
-  [ClosedIicTopology α] {U : Set X} {f : X → α} {a : α} {x : X}
+variable {X α : Type*} [TopologicalSpace X] [LinearOrder α] {U K : Set X} {f : X → α}
+  {a c m : α} {x : X}
 
-/-- **A function at most `a` on the frontier of an open set is at most `a` on the frontier of its
-superlevel set there.** If `f` is continuous on an open set `U` and `f ≤ a` on `frontier U`, then
-`f ≤ a` on the frontier of `U ∩ {a < f}`. -/
-theorem le_of_mem_frontier_inter_preimage_Ioi (hU : IsOpen U) (hf : ContinuousOn f U)
-    (hfr : ∀ y ∈ frontier U, f y ≤ a) (hx : x ∈ frontier (U ∩ f ⁻¹' Ioi a)) : f x ≤ a := by
-  -- The superlevel set is open, so a point of its frontier is not in it: either the point lies
-  -- in `U`, and then `f ≤ a` there, or it lies on `frontier U`.
-  rw [(hf.isOpen_inter_preimage hU isOpen_Ioi).frontier_eq] at hx
-  by_cases hxU : x ∈ U
-  · exact not_lt.1 fun h ↦ hx.2 ⟨hxU, h⟩
-  · exact hfr x (hU.frontier_eq ▸ ⟨closure_mono inter_subset_left hx.1, hxU⟩)
+/-- Let `f` be lower semicontinuous on `interior U` with `f ≤ a` on `frontier U`, and let `t`
+contain every value above `a`. Then `f ≤ a` on the frontier of `U ∩ f ⁻¹' t`. -/
+theorem _root_.LowerSemicontinuousOn.le_of_mem_frontier_inter_preimage {t : Set α}
+    (hf : LowerSemicontinuousOn f (interior U)) (ht : Ioi a ⊆ t)
+    (hfr : ∀ y ∈ frontier U, f y ≤ a) (hx : x ∈ frontier (U ∩ f ⁻¹' t)) : f x ≤ a := by
+  -- A point of the frontier which is not on `frontier U` is interior to `U`; if `a < f x`, then
+  -- it is also interior to `U ∩ f ⁻¹' t`.
+  by_cases hxU : x ∈ interior U
+  · refine not_lt.1 fun h ↦ hx.2 (mem_interior_iff_mem_nhds.2 ?_)
+    have hlt := hf x hxU a h
+    rw [isOpen_interior.nhdsWithin_eq hxU] at hlt
+    filter_upwards [isOpen_interior.mem_nhds hxU, hlt] with y hyU hy
+    exact ⟨interior_subset hyU, ht hy⟩
+  · exact hfr x ⟨closure_mono inter_subset_left hx.1, hxU⟩
+
+/-- **A function at most `a` on the frontier of a set is at most `a` on the frontier of its
+superlevel set there.** If `f` is lower semicontinuous on `interior U` and `f ≤ a` on `frontier U`,
+then `f ≤ a` on the frontier of `U ∩ {a < f}`. -/
+theorem _root_.LowerSemicontinuousOn.le_of_mem_frontier_inter_preimage_Ioi
+    (hf : LowerSemicontinuousOn f (interior U)) (hfr : ∀ y ∈ frontier U, f y ≤ a)
+    (hx : x ∈ frontier (U ∩ f ⁻¹' Ioi a)) : f x ≤ a :=
+  hf.le_of_mem_frontier_inter_preimage subset_rfl hfr hx
+
+/-- Let `f` be lower semicontinuous on `interior K` and bounded by `m` on `frontier K`. For
+`c ≥ m`, `f` is at most `c` on the frontier of the superlevel set `K ∩ {f ≥ c}`. -/
+theorem _root_.LowerSemicontinuousOn.le_of_mem_frontier_inter_preimage_Ici
+    (hf : LowerSemicontinuousOn f (interior K)) (hmc : m ≤ c)
+    (hbdry : ∀ ⦃y⦄, y ∈ frontier K → f y ≤ m) (hx : x ∈ frontier (K ∩ f ⁻¹' Ici c)) : f x ≤ c :=
+  hf.le_of_mem_frontier_inter_preimage Ioi_subset_Ici_self (fun _ hy ↦ (hbdry hy).trans hmc) hx
 
 end SuperlevelSet
 

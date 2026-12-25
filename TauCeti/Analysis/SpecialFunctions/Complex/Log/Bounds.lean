@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecificLimits.WeightedGeometric
 
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Taylor
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 
 /-!
 # Complex logarithm bounds and Taylor series
@@ -63,6 +64,8 @@ singularity of `log (1 - t z)` along a real ray into `|log |t - Re(z⁻¹)||`.
   `∑' i, -log (1 - r i)` (both sides are `0` when `r` is not summable).
 * `Complex.norm_log_one_sub_le_neg_log_one_sub_norm`: for `‖z‖ < 1`,
   `‖log (1 - z)‖ ≤ -Real.log (1 - ‖z‖)`.
+* `Complex.exists_eq_mul_exp_of_norm_sub_le`: a number `z` with `‖z - z₀‖ ≤ ‖z₀‖ / 2` is
+  `z₀ e^δ` with `‖δ‖ ≤ (3 / 2) ‖z - z₀‖ / ‖z₀‖`.
 * `Complex.norm_log_one_sub_inv_sub_sum_Icc_le`: the truncation error of the same Taylor series
   for a single `z`, with its `n`-th partial sum `∑ j ∈ Icc 1 n, z ^ j / j`.
 * `Complex.norm_log_one_sub_div_inv_sub_sum_Icc_le`: the same truncation error at `z = w / p`,
@@ -82,6 +85,11 @@ singularity of `log (1 - t z)` along a real ray into `|log |t - Re(z⁻¹)||`.
 * `Complex.log_norm_sub_log_abs_im`: the exact logarithmic correction off the real axis.
 * `Complex.abs_log_norm_sub_log_abs_im_le`: off the real axis,
   `|Real.log ‖z‖ - Real.log |im z|| ≤ (re z / im z) ^ 2 / 2`.
+* `Complex.tendsto_mul_log_one_add_div_cobounded`: `z log (1 + c / z) → c` at infinity.
+* `Complex.tendsto_mul_log_add_sub_log`: in a closed sector `|arg z| ≤ π - δ`,
+  `z (log (z + c) - log z) → c` as `z → ∞`.
+* `Complex.tendsto_log_add_sub_log`: the unscaled logarithm difference tends to zero
+  on those sectors.
 -/
 
 public section
@@ -171,6 +179,26 @@ theorem norm_log_one_sub_le_neg_log_one_sub_norm {z : ℂ} (hz : ‖z‖ < 1) :
   refine (hasSum_taylorSeries_neg_log' hz).norm_le_of_bounded
     (Real.hasSum_pow_div_log_of_abs_lt_one (by rwa [abs_norm])) fun j ↦ ?_
   rw [norm_div, norm_pow, ← Nat.cast_add_one, norm_natCast, Nat.cast_add_one]
+
+/-- A complex number `z` with `‖z - z₀‖ ≤ ‖z₀‖ / 2` is `z₀ e^δ` for some `δ` with
+`‖δ‖ ≤ (3 / 2) ‖z - z₀‖ / ‖z₀‖`. -/
+theorem exists_eq_mul_exp_of_norm_sub_le {z z₀ : ℂ} (h : ‖z - z₀‖ ≤ ‖z₀‖ / 2) :
+    ∃ δ : ℂ, z = z₀ * exp δ ∧ ‖δ‖ ≤ 3 / 2 * (‖z - z₀‖ / ‖z₀‖) := by
+  rcases eq_or_ne z₀ 0 with rfl | hz₀
+  · exact ⟨0, by simpa using h, by simp⟩
+  have hx : ‖(z - z₀) / z₀‖ ≤ 1 / 2 := by
+    rw [norm_div, div_le_iff₀ (norm_pos_iff.2 hz₀)]
+    linarith
+  have h1 : 1 + (z - z₀) / z₀ = z / z₀ := by
+    field_simp
+    ring
+  have hz : z / z₀ ≠ 0 := fun h0 ↦ by
+    rw [← neg_eq_of_add_eq_zero_right (h1.trans h0), norm_neg, norm_one] at hx
+    norm_num at hx
+  refine ⟨log (1 + (z - z₀) / z₀), ?_, ?_⟩
+  · rw [h1, exp_log hz, mul_div_cancel₀ _ hz₀]
+  · rw [← norm_div]
+    exact norm_log_one_add_half_le_self hx
 
 /-- **The truncation error of the Taylor series of `log (1 - z)⁻¹`.** For `‖z‖ < 1`, the partial
 sum `∑ j ∈ Icc 1 n, z ^ j / j` approximates `log (1 - z)⁻¹ = -log (1 - z)` to within
@@ -338,5 +366,57 @@ theorem abs_log_norm_sub_log_abs_im_le {z : ℂ} (hz : z.im ≠ 0) :
   rw [abs_of_nonneg (sub_nonneg.mpr
     (Real.log_le_log (abs_pos.mpr hz) (abs_im_le_norm z))), log_norm_sub_log_abs_im hz]
   linarith [Real.log_le_sub_one_of_pos (by positivity : 0 < 1 + (z.re / z.im) ^ 2)]
+
+open Filter Bornology Topology in
+/-- For every fixed `c : ℂ`, `z * log (1 + c / z) → c` as `z → ∞` on the entire
+cobounded filter. -/
+theorem tendsto_mul_log_one_add_div_cobounded (c : ℂ) :
+    Tendsto (fun z : ℂ => z * log (1 + c / z)) (cobounded ℂ) (𝓝 c) := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  have ht : Tendsto (fun z : ℂ => c / z) (cobounded ℂ) (𝓝[≠] 0) := by
+    simpa [Function.comp_def, div_eq_mul_inv] using
+      tendsto_inv₀_cobounded'.comp (tendsto_mul_right_cobounded (inv_ne_zero hc))
+  have h := ((hasDerivAt_log (z := 1) (by simp)).tendsto_slope_zero.comp ht).const_mul c
+  simp only [inv_one, log_one, sub_zero, mul_one] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ne_cobounded 0] with z hz
+  simp only [Function.comp_apply, smul_eq_mul]
+  field_simp
+
+open Filter Bornology Topology Asymptotics in
+/-- In a closed sector `|arg z| ≤ π - δ` with `δ > 0`, `z (log (z + c) - log z) → c` as
+`z → ∞`, for every fixed `c : ℂ`, with principal logarithms. Off the sector this can fail: for
+`c = -i` and `z → -∞` along the real axis, `log (z + c) - log z → -2πi`. -/
+theorem tendsto_mul_log_add_sub_log (c : ℂ) {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun z => z * (log (z + c) - log z))
+      (cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ Real.pi - δ}) (𝓝 c) := by
+  have ht : Tendsto (fun z : ℂ => c / z) (cobounded ℂ) (𝓝 0) := by
+    simpa [div_eq_mul_inv] using tendsto_inv₀_cobounded.const_mul c
+  have h1 : Tendsto (fun z : ℂ => 1 + c / z) (cobounded ℂ) (𝓝 1) := by
+    simpa using ht.const_add 1
+  have harg : Tendsto (fun z : ℂ => arg (1 + c / z)) (cobounded ℂ) (𝓝 0) := by
+    simpa [Function.comp_def] using ((continuousAt_arg (by simp)).tendsto).comp h1
+  -- on the sector, `log (z + c) = log z + log (1 + c / z)` once `|arg (1 + c / z)| < δ`
+  refine ((tendsto_mul_log_one_add_div_cobounded c).mono_left inf_le_left).congr' ?_
+  rw [EventuallyEq, eventually_inf_principal]
+  filter_upwards [eventually_ne_cobounded 0, h1.eventually_ne one_ne_zero,
+    harg.eventually (Ioo_mem_nhds (neg_lt_zero.mpr hδ) hδ)] with z hz0 h10 hargz hzs
+  have hfactor : z + c = z * (1 + c / z) := by field_simp
+  rw [hfactor, log_mul hz0 h10]
+  · ring
+  · have := abs_le.mp hzs
+    constructor <;> linarith [hargz.1, hargz.2]
+
+open Filter Bornology Topology in
+/-- In a closed sector `|arg z| ≤ π - δ` with `δ > 0`, the difference of principal
+logarithms `log (z + c) - log z` tends to zero as `z → ∞`, for every fixed `c : ℂ`. -/
+theorem tendsto_log_add_sub_log (c : ℂ) {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun z => log (z + c) - log z)
+      (cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ Real.pi - δ}) (𝓝 0) := by
+  apply tendsto_zero_of_isBoundedUnder_smul_of_tendsto_cobounded
+    (f := fun z : ℂ => z)
+  · simpa only [smul_eq_mul] using (tendsto_mul_log_add_sub_log c hδ).norm.isBoundedUnder_le
+  · exact tendsto_id.mono_left inf_le_left
 
 end Complex

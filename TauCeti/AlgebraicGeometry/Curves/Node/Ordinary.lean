@@ -8,11 +8,11 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.Curves.Node.Descent
 public import TauCeti.AlgebraicGeometry.Curves.Node.LocalNormalForm
+import TauCeti.AlgebraicGeometry.Curves.Node.Basic
 import TauCeti.AlgebraicGeometry.Curves.Node.Locality
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 import TauCeti.RingTheory.Etale.Field
-import TauCeti.RingTheory.Node.BaseChange
 
 /-!
 # Curves with only ordinary nodes
@@ -73,7 +73,6 @@ public section
 noncomputable section
 
 open CategoryTheory Limits AlgebraicGeometry
-open scoped TensorProduct
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -209,19 +208,9 @@ private theorem exists_etale_nodeAlgebra_pullback {R' T L : Type u} [CommRing R'
       rw [pullback.lift_snd]
       infer_instance
     exact Etale.of_comp c₀ (pullback.snd _ _)
-  have : Etale (Spec.map
-      (CommRingCat.ofHom (NodeAlgebra.baseChange (S := L) h).symm.toRingHom)) := by
-    rw [HasRingHomProperty.Spec_iff (P := @Etale)]
-    exact RingHom.Etale.of_bijective (NodeAlgebra.baseChange h).symm.bijective
-  refine ⟨c₀ ≫ (pullbackSpecIso R' L (NodeAlgebra R' h)).hom ≫
-    Spec.map (CommRingCat.ofHom (NodeAlgebra.baseChange h).symm.toRingHom), inferInstance, ?_⟩
-  have hr : CommRingCat.ofHom (algebraMap L (NodeAlgebra L (algebraMap R' L h))) ≫
-      CommRingCat.ofHom (NodeAlgebra.baseChange h).symm.toRingHom =
-        CommRingCat.ofHom (algebraMap L (L ⊗[R'] NodeAlgebra R' h)) := by
-    ext r
-    exact (NodeAlgebra.baseChange h).symm.commutes r
-  simp only [Spec.algebraMap, Category.assoc, ← Spec.map_comp, hr, pullbackSpecIso_hom_fst']
-  exact (pullback.lift_fst _ _ _).trans (Category.comp_id _)
+  refine ⟨c₀ ≫ (pullbackSymmetry _ _).hom ≫ (NodeAlgebra.baseChangeIso h L).hom, inferInstance, ?_⟩
+  rw [Category.assoc, Category.assoc, NodeAlgebra.baseChangeIso_hom_snd,
+    pullbackSymmetry_hom_comp_snd, pullback.lift_fst, Category.comp_id]
 
 /-- The chart construction behind the converse criteria. Let `g : Spec T ⟶ X` and
 `ψ : Spec T ⟶ Spec R'[u, v] ⧸ (uv - h)` be étale, over an étale `F`-algebra `R'`, and let
@@ -233,7 +222,8 @@ private theorem exists_isOrdinaryNodeOrSmoothAt_pullback_of_chart (f : X ⟶ Spe
     (g : Spec (.of T) ⟶ X) (ψ : Spec (.of T) ⟶ Spec (.of (NodeAlgebra R' h))) [Etale g]
     [Etale ψ] (hbase : g ≫ f = ψ ≫ Spec.algebraMap R' (NodeAlgebra R' h) ≫ Spec.algebraMap F R')
     (y : Spec (.of T)) (L : Type u) [Field L] [Algebra F L] [Algebra.Etale F L]
-    (χ : R' →ₐ[F] L) (hχ : RingHom.ker χ = (ψ y).asIdeal.comap (algebraMap R' (NodeAlgebra R' h)))
+    (χ : R' →ₐ[F] L)
+    (hχ : RingHom.ker (χ : R' →+* L) = (ψ y).asIdeal.comap (algebraMap R' (NodeAlgebra R' h)))
     (hh : χ h = 0) :
     ∃ z : ↥(pullback (Spec.algebraMap F L) f), pullback.snd _ f z = g y ∧
       IsOrdinaryNodeOrSmoothAt (pullback.fst _ f) z := by
@@ -291,7 +281,7 @@ private theorem AtWorstNodalOfRelativeDimensionOne.exists_isSeparable_of_notMem_
   have : p.IsMaximal := IsArtinianRing.isMaximal_of_isPrime p
   let := Ideal.Quotient.field p
   have := Algebra.Etale.of_isSeparable F (R' ⧸ p)
-  have hχ : RingHom.ker (Ideal.Quotient.mkₐ F p) = p := Ideal.Quotient.mkₐ_ker F p
+  have hχ : RingHom.ker (Ideal.Quotient.mkₐ F p : R' →+* R' ⧸ p) = p := Ideal.Quotient.mkₐ_ker F p
   obtain ⟨z, hz, hzo⟩ := exists_isOrdinaryNodeOrSmoothAt_pullback_of_chart f g ψ hbase y (R' ⧸ p)
     (Ideal.Quotient.mkₐ F p) hχ (by simp [Ideal.Quotient.eq_zero_iff_mem.mpr hh])
   exact ⟨R' ⧸ p, _, _, inferInstance, inferInstance, z, hz.trans hgy, hzo⟩
@@ -335,25 +325,12 @@ private theorem exists_etale_nodeAlgebra_zero_baseChange (L : Type u) [Field L] 
     ∃ φ : Spec (.of (NodeAlgebra L (0 : L))) ⟶ Spec (.of (NodeAlgebra F (0 : F))), Etale φ ∧
       φ ≫ Spec.algebraMap F (NodeAlgebra F 0) =
         Spec.algebraMap L (NodeAlgebra L 0) ≫ Spec.algebraMap F L := by
-  have : Etale (Spec.map
-      (CommRingCat.ofHom (NodeAlgebra.baseChange (S := L) (0 : F)).toRingHom)) := by
-    rw [HasRingHomProperty.Spec_iff (P := @Etale)]
-    exact RingHom.Etale.of_bijective (NodeAlgebra.baseChange (0 : F)).bijective
-  have hr : CommRingCat.ofHom (algebraMap F L) ≫ CommRingCat.ofHom
-      (algebraMap L (L ⊗[F] NodeAlgebra F 0)) ≫
-        CommRingCat.ofHom (NodeAlgebra.baseChange (S := L) (0 : F)).toRingHom =
-      CommRingCat.ofHom (algebraMap F L) ≫
-        CommRingCat.ofHom (algebraMap L (NodeAlgebra L (algebraMap F L 0))) := by
-    ext r
-    exact (NodeAlgebra.baseChange (S := L) (0 : F)).commutes _
   have H : ∃ φ : Spec (.of (NodeAlgebra L (algebraMap F L 0))) ⟶
       Spec (.of (NodeAlgebra F (0 : F))), Etale φ ∧
         φ ≫ Spec.algebraMap F (NodeAlgebra F 0) =
-          Spec.algebraMap L (NodeAlgebra L (algebraMap F L 0)) ≫ Spec.algebraMap F L := by
-    refine ⟨Spec.map (CommRingCat.ofHom (NodeAlgebra.baseChange (S := L) (0 : F)).toRingHom) ≫
-      (pullbackSpecIso F L (NodeAlgebra F 0)).inv ≫ pullback.snd _ _, inferInstance, ?_⟩
-    simp only [Spec.algebraMap, Category.assoc, ← pullback.condition,
-      pullbackSpecIso_inv_fst'_assoc, ← Spec.map_comp, hr]
+          Spec.algebraMap L (NodeAlgebra L (algebraMap F L 0)) ≫ Spec.algebraMap F L :=
+    ⟨(NodeAlgebra.baseChangeIso 0 L).inv ≫ pullback.fst _ _, inferInstance, by
+      rw [Category.assoc, pullback.condition, NodeAlgebra.baseChangeIso_inv_snd_assoc]⟩
   rwa [map_zero] at H
 
 /-- **Ordinary node charts descend along étale field extensions.** If a point of the base change

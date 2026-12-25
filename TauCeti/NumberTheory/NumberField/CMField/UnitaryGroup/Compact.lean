@@ -8,10 +8,10 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 public import Mathlib.Topology.Maps.Proper.Basic
 import Mathlib.Analysis.CStarAlgebra.Matrix
-import Mathlib.Analysis.Normed.Field.ProperSpace
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
+import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 
 /-!
 # Compactness of the archimedean unitary group of a definite form
@@ -63,15 +63,12 @@ has norm at most one at every infinite place `w`: read in `ℂ` through the embe
 (`entry_norm_bound_of_unitary`). -/
 theorem norm_apply_le_one_of_star_mul_self_eq_one {M : Matrix ι ι (InfiniteAdeleRing E)}
     (hM : star M * M = 1) (i j : ι) (w : InfinitePlace E) : ‖M i j w‖ ≤ 1 := by
-  -- Evaluation at `w` followed by the embedding `E_w → ℂ`, as a ring homomorphism.
-  let ψ : InfiniteAdeleRing E →+* ℂ :=
-    (InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)
-  have hU : M.map ψ ∈ unitaryGroup ι ℂ :=
-    map_mem_unitary ψ (fun a ↦ InfiniteAdeleRing.extensionEmbedding_star_apply a w)
-      (mem_unitaryGroup_iff'.2 hM)
-  calc ‖M i j w‖ = ‖M.map ψ i j‖ :=
-        ((InfinitePlace.Completion.isometry_extensionEmbedding w).norm_map_of_map_zero
-          (map_zero _) (M i j w)).symm
+  have hU : M.map (infiniteAdeleToComplex E w) ∈ unitaryGroup ι ℂ :=
+    map_mem_unitary _ (infiniteAdeleToComplex_star w ·) (mem_unitaryGroup_iff'.2 hM)
+  calc ‖M i j w‖ = ‖M.map (infiniteAdeleToComplex E w) i j‖ := by
+        rw [map_apply, infiniteAdeleToComplex_apply,
+          (InfinitePlace.Completion.isometry_extensionEmbedding w).norm_map_of_map_zero
+            (map_zero _)]
     _ ≤ 1 := entry_norm_bound_of_unitary hU i j
 
 variable (E) in
@@ -82,9 +79,6 @@ the matrices over the infinite adeles whose entries have norm at most one at eve
 theorem isCompact_infiniteAdelicUnitaryGroup_of_forall_eq {s : ι → ℤˣ} (ε : ℤˣ)
     (hs : ∀ i, s i = ε) :
     IsCompact (infiniteAdelicUnitaryGroup E s : Set (GL ι (InfiniteAdeleRing E))) := by
-  have hball (w : InfinitePlace E) : IsCompact (Metric.closedBall (0 : w.Completion) 1) :=
-    haveI := ProperSpace.of_nontriviallyNormedField_of_weaklyLocallyCompactSpace w.Completion
-    isCompact_closedBall 0 1
   have hd : (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) =
       ((ε : ℤ) : InfiniteAdeleRing E) • (1 : Matrix ι ι (InfiniteAdeleRing E)) := by
     rw [smul_one_eq_diagonal]
@@ -93,7 +87,7 @@ theorem isCompact_infiniteAdelicUnitaryGroup_of_forall_eq {s : ι → ℤˣ} (ε
     (isUnit_diagonal_intCast_units (R := InfiniteAdeleRing E) s)
   have hB : IsCompact (Set.matrix (m := ι) (n := ι) (Set.univ.pi fun w : InfinitePlace E ↦
       Metric.closedBall (0 : w.Completion) 1 : Set (InfiniteAdeleRing E))) :=
-    (isCompact_univ_pi hball).matrix
+    (isCompact_univ_pi_closedBall E 1).matrix
   refine isCompact_iff_compactSpace.2 (isCompact_univ_iff.1 ?_)
   convert he.isCompact_preimage hB using 1
   refine (Set.eq_univ_of_forall fun g ↦ ?_).symm
@@ -136,6 +130,11 @@ theorem adelicUnitaryGroup.isProperMap_finitePart (s : ι → ℤˣ)
     inferInstanceAs (CompactSpace (infiniteAdelicUnitaryGroup E s))
   rw [he]
   exact isProperMap_snd_of_compactSpace.comp e.isProperMap
+
+/-- `G(s) ≃ₜ G_∞(s) × G_f` is locally compact. -/
+instance adelicUnitaryGroup.locallyCompactSpace {s : ι → ℤˣ} :
+    LocallyCompactSpace (adelicUnitaryGroup E s) :=
+  (adelicUnitaryGroup.prodEquiv E s).toHomeomorph.locallyCompactSpace_iff.2 inferInstance
 
 end Proper
 

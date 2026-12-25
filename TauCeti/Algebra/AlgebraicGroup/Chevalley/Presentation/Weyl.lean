@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Torus
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Quotient
 import TauCeti.GroupTheory.Subgroup.NormalizingClosure
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LiftedWord
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
 
 /-!
 # The Weyl subgroup of Steinberg's presented group
@@ -23,9 +24,9 @@ simply connected Chevalley group `G_sc(t)`:
   reflection of `s`;
 * every element of `N̂` is a word in the `W_{αᵢ}(1)` followed by a point of the torus;
 * a word in the `W_{αᵢ}(1)` that spells `1` in the Weyl group lies in the torus;
-* so, over a nontrivial ring, an element of `N̂` whose image in `G_sc(t)` lies in the torus lies in
-  the torus of `St`, and Steinberg's homomorphism `X_γ(u) ↦ x_γ(u)` maps `N̂` isomorphically onto
-  `N(A)`.
+* so, over a nontrivial ring, an element of `N̂` whose image in a Chevalley group lies in the torus
+  lies in the torus of `St`, and Steinberg's homomorphism `X_γ(u) ↦ x_γ(u)` maps `N̂`
+  isomorphically onto `N(A)` for `G_sc(t)`.
 
 The word statement is the strong-exchange shortening
 `TauCeti.DynkinType.list_prod_mem_of_simplyConnectedWeylWordProd_eq_one`, which also serves the
@@ -51,11 +52,14 @@ All declarations are in the namespace `TauCeti.DynkinType`.
 
 * `steinbergWeylElement_simpleIndex_conj_steinbergTorus`: the action of `W_{αᵢ}(1)` on the torus.
 * `steinbergWeylSubgroup_le_normalizer_range_steinbergTorus`: `N̂` normalizes the torus.
+* `steinbergWeylElement_mem_steinbergWeylSubgroup`: every Weyl element `W_γ(s)` lies in `N̂`.
 * `mem_steinbergWeylSubgroup_iff_exists_list_prod_mul_steinbergTorus`: the normal form of `N̂`.
 * `list_prod_mem_range_steinbergTorus_of_simplyConnectedWeylWordProd_eq_one`: a word spelling `1`
   lies in the torus.
-* `mem_range_steinbergTorus_of_steinbergLift_mem_range_torusPoints`: an element of `N̂` mapping
-  into the torus of `G_sc(t)` lies in the torus of `St`.
+* `ChevalleyDatum.steinbergLift_mem_weylSubgroup`: Steinberg's homomorphism maps `N̂` into the
+  Weyl subgroup of every Chevalley datum.
+* `ChevalleyDatum.mem_range_steinbergTorus_of_steinbergLift_mem_range_torusPoints`: an element of
+  `N̂` mapping into the torus of a Chevalley datum lies in the torus of `St`.
 * `injOn_steinbergLift_steinbergWeylSubgroup`: Steinberg's homomorphism is injective on `N̂`.
 
 ## References
@@ -96,7 +100,7 @@ theorem steinbergWeylElement_simpleIndex_conj_steinbergTorus (i : Fin t.rank)
 
 /-- The inverse of a simple Weyl element is `W_{αᵢ}(1)⁻¹ = T(s) W_{αᵢ}(1)` for the torus point
 `s` with `-1` in the `i`-th coordinate. -/
-private theorem steinbergWeylElement_simpleIndex_one_inv (i : Fin t.rank) :
+theorem steinbergWeylElement_simpleIndex_one_inv (i : Fin t.rank) :
     (t.steinbergWeylElement ht A (t.simpleIndex ht i) 1)⁻¹ =
       t.steinbergTorus ht A (Pi.mulSingle i (-1)) *
         t.steinbergWeylElement ht A (t.simpleIndex ht i) 1 := by
@@ -199,6 +203,34 @@ theorem list_prod_mem_steinbergWeylSubgroup (l : List (Fin t.rank)) :
   list_prod_mem fun _ hx => by
     obtain ⟨i, -, rfl⟩ := List.mem_map.mp hx
     exact steinbergWeylElement_simpleIndex_mem_steinbergWeylSubgroup i 1
+
+/-- **Every Weyl element `W_γ(s)` lies in the Weyl subgroup `N̂`**, for every root `γ` and unit
+`s`, over every commutative ring. -/
+@[simp]
+theorem steinbergWeylElement_mem_steinbergWeylSubgroup (γ : Fin t.numRoots) (s : Aˣ) :
+    t.steinbergWeylElement ht A γ s ∈ t.steinbergWeylSubgroup ht A := by
+  revert s
+  refine (t.rationalBase ht).induction_simple_reflect γ
+    (p := fun k => ∀ s : Aˣ, t.steinbergWeylElement ht A k s ∈ t.steinbergWeylSubgroup ht A)
+    (fun k hk s => ?_) (fun k j hk hj s => ?_)
+  · obtain ⟨i, rfl⟩ := exists_simpleIndex_eq_of_mem_support hk
+    exact steinbergWeylElement_simpleIndex_mem_steinbergWeylSubgroup i s
+  · obtain ⟨i, rfl⟩ := exists_simpleIndex_eq_of_mem_support hj
+    rw [t.reflectionPerm_rationalRootSystem ht]
+    -- Conjugating `W_{sᵢk}(s)` by `W_{αᵢ}(1)` gives a Weyl element at `sᵢ sᵢ k = k`.
+    obtain ⟨s', hs'⟩ := exists_steinbergWeylElement_simpleIndex_conj_steinbergWeylElement (A := A)
+      i ((t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i) k) s
+    rw [RootPairing.reflectionPerm_self] at hs'
+    have h : t.steinbergWeylElement ht A
+        ((t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i) k) s =
+          (t.steinbergWeylElement ht A (t.simpleIndex ht i) 1)⁻¹ *
+            t.steinbergWeylElement ht A k s' *
+              t.steinbergWeylElement ht A (t.simpleIndex ht i) 1 := by
+      rw [← hs']
+      group
+    rw [h]
+    have hi := steinbergWeylElement_simpleIndex_mem_steinbergWeylSubgroup (ht := ht) (A := A) i 1
+    exact mul_mem (mul_mem (inv_mem hi) (hk s')) hi
 
 /-- **A simple Weyl element normalizes the torus** of the presented group. -/
 theorem steinbergWeylElement_simpleIndex_mem_normalizer_range_steinbergTorus (i : Fin t.rank) :
@@ -311,29 +343,39 @@ theorem map_steinbergLift_steinbergWeylSubgroup :
     ← Set.range_comp, ← Set.range_comp]
   congr 2 <;> ext <;> simp
 
-end ChevalleyDatum
+variable (D : ChevalleyDatum t ht) {A}
 
-/-- **An element of `N̂` mapping into the torus of `G_sc(t)` lies in the torus of `St`**, over every
-nontrivial commutative ring. -/
+/-- **Steinberg's homomorphism maps `N̂` into the Weyl subgroup `N(A)`** of every Chevalley datum,
+over every commutative ring. -/
+theorem steinbergLift_mem_weylSubgroup {n : PresentedGroup (t.steinbergRelators ht A)}
+    (hn : n ∈ t.steinbergWeylSubgroup ht A) : D.steinbergLift A n ∈ D.weylSubgroup A := by
+  rw [steinbergWeylSubgroup_def] at hn
+  refine (Subgroup.closure_le ((D.weylSubgroup A).comap (D.steinbergLift A))).mpr ?_ hn
+  rintro _ (⟨s, rfl⟩ | ⟨i, rfl⟩)
+  · simpa using D.torusPoints_mem_weylSubgroup A _
+  · simp
+
+/-- **An element of `N̂` mapping into the torus of a Chevalley datum lies in the torus of `St`**,
+over every nontrivial commutative ring. -/
 theorem mem_range_steinbergTorus_of_steinbergLift_mem_range_torusPoints [Nontrivial A]
     {n : PresentedGroup (t.steinbergRelators ht A)} (hn : n ∈ t.steinbergWeylSubgroup ht A)
-    (h : (t.scChevalleyDatum ht).steinbergLift A n ∈
-      ((t.scChevalleyDatum ht).torusPoints A).range) :
+    (h : D.steinbergLift A n ∈ (D.torusPoints A).range) :
     n ∈ (t.steinbergTorus ht A).range := by
-  let D := t.scChevalleyDatum ht
   obtain ⟨l, s, rfl⟩ := mem_steinbergWeylSubgroup_iff_exists_list_prod_mul_steinbergTorus.mp hn
   let g : D.weylSubgroup A := (l.map (D.simpleWeylLift A)).prod *
-    ⟨D.torusPoints A s, D.torusPoints_mem_weylSubgroup A s⟩
+    ⟨D.torusPoints A (D.fullWeightTorusRestriction A s), D.torusPoints_mem_weylSubgroup A _⟩
   have hg : (g : D.points A) = D.steinbergLift A
       ((l.map fun i => t.steinbergWeylElement ht A (t.simpleIndex ht i) 1).prod *
         t.steinbergTorus ht A s) := by
-    simp [g, D, map_list_prod, Function.comp_def]
+    simp [g, map_list_prod, Function.comp_def]
   have hl : t.simplyConnectedWeylWordProd ht l = 1 := by
-    rw [← D.weylSubgroupQuotientMulEquiv_mk_list_prod_simpleWeylLift_mul_torusPoints A l s,
+    rw [← D.weylSubgroupQuotientMulEquiv_mk_list_prod_simpleWeylLift_mul_torusPoints A l _,
       (D.mk_eq_one_iff_mem_range_torusPoints A g).mpr (hg ▸ h), map_one]
   obtain ⟨r, hr⟩ := list_prod_mem_range_steinbergTorus_of_simplyConnectedWeylWordProd_eq_one
     (A := A) l hl
   exact ⟨r * s, by rw [map_mul, hr]⟩
+
+end ChevalleyDatum
 
 variable (A) in
 /-- **Steinberg's homomorphism is injective on `N̂` for `G_sc(t)`.** Two elements of the Weyl
@@ -344,8 +386,9 @@ theorem injOn_steinbergLift_steinbergWeylSubgroup [Nontrivial A] :
   intro x hx y hy hxy
   have h₁ : (t.scChevalleyDatum ht).steinbergLift A (x * y⁻¹) = 1 := by
     rw [map_mul, map_inv, hxy, mul_inv_cancel]
-  have hmem := mem_range_steinbergTorus_of_steinbergLift_mem_range_torusPoints
-    (mul_mem hx (inv_mem hy)) (h₁ ▸ one_mem _)
+  have hmem :=
+    (t.scChevalleyDatum ht).mem_range_steinbergTorus_of_steinbergLift_mem_range_torusPoints
+      (mul_mem hx (inv_mem hy)) (h₁ ▸ one_mem _)
   exact mul_inv_eq_one.mp (injOn_steinbergLift_range_steinbergTorus hmem (one_mem _)
     (by rw [h₁, map_one]))
 

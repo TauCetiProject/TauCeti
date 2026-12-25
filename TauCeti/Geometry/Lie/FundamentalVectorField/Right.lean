@@ -83,6 +83,7 @@ vector field `-mulRightInvariantVectorField ξ`, which preserves the Lie bracket
   orbit differential at free points without separation assumptions on `M`, together with `lieExp`
   and `LeftInvariantDerivation` compatibility bridges.
 * `TauCeti.LeftToRightAction.mfderiv_equiv_symm_rightFundamentalVectorField`,
+  `TauCeti.LeftToRightAction.rightFundamentalVectorField_apply_eq_neg`,
   `TauCeti.LeftToRightAction.mpullback_equiv_rightFundamentalVectorField`,
   `TauCeti.LeftToRightAction.mpullback_equiv_rightFundamentalVectorField_self`: converting a left
   action via `p · g = g⁻¹ • p` negates the fundamental vector field, giving
@@ -737,6 +738,16 @@ theorem mfderiv_equiv_symm_rightFundamentalVectorField
       -fundamentalVectorField I' ξ x :=
   mfderiv_equiv_symm_rightFundamentalVectorField_of_mdifferentiableAt
     ((ContMDiffSMul.contMDiff_smul_const (n := 1) x).mdifferentiableAt one_ne_zero) ξ
+
+/-- **The converted right action negates the generator**, read on the common tangent spaces of `M`
+and `LeftToRightAction G M`: `ξ♯ y = -ξ_M (equiv⁻¹ y)`. -/
+theorem rightFundamentalVectorField_apply_eq_neg
+    [LieGroup I 1 G] [MulAction G M] [ContMDiffSMul I I' 1 G M]
+    (ξ : GroupLieAlgebra I G) (y : LeftToRightAction G M) :
+    rightFundamentalVectorField I' ξ y = -fundamentalVectorField I' ξ ((equiv G M).symm y) :=
+  -- `equiv G M ((equiv G M).symm y)` is `y` by definition, as `equiv G M` is the identity.
+  (mfderiv_equiv_symm_apply _ _).symm.trans
+    (mfderiv_equiv_symm_rightFundamentalVectorField ξ ((equiv G M).symm y))
 
 /-- Pulling `rightFundamentalVectorField I' ξ` on `LeftToRightAction G M` back along `equiv G M`
 gives `-fundamentalVectorField I' ξ` on `M`. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Embedding.StupidTrunc
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Indexing
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Edge
+public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Naturality
 import TauCeti.Algebra.Homology.HomologicalComplex.Subobject
 
 /-!
@@ -55,6 +56,11 @@ The comparison with the abutment is checked on the classes of the cycles of `F_p
 their classes in `H^{-p}(K)`
 (`CochainComplex.liftCycles_homologyMap_homologyπ_iso_hom_EInftyToAbutment`), and they generate
 the second page.
+
+Every morphism of complexes respects the brutal filtrations
+(`CochainComplex.stupidFiltration_factors`), so the filtration functors form a functor
+`CochainComplex.stupidFiltrationFunctor C : CochainComplex C ℤ ⥤ EInt ⥤ CochainComplex C ℤ`.
+Applied objectwise to a presheaf of complexes, it filters the presheaf by internal degree.
 
 ## References
 
@@ -708,5 +714,44 @@ lemma isIso_stupidFiltration_EInftyToAbutment (p q : ℤ) (hq : q = 0) :
     Abelian.SpectralObject.isIso_abutmentFiltrationι _ (isZero_spectralObject_H_top _ _ _ _
       (ShortComplex.isZero_homology_of_isZero_X₂ _ hX))
   exact Abelian.SpectralObject.isIso_EInftyToAbutment _ _ _ _
+
+/-! ### Functoriality -/
+
+section Functoriality
+
+variable {K} {L : CochainComplex C ℤ}
+
+/-- Every morphism of cochain complexes sends each piece of the brutal filtration into the
+corresponding piece: `σ^{≥ -p} K` maps into `σ^{≥ -p} L`. -/
+lemma stupidFiltration_factors (f : K ⟶ L) (p : ℤ) :
+    (L.stupidFiltration p).Factors ((K.stupidFiltration p).arrow ≫ f) := by
+  rw [stupidFiltration_eq L, stupidFiltration_eq K, Subobject.mk_factors_iff]
+  exact ⟨(Subobject.underlyingIso _).hom ≫ HomologicalComplex.stupidTruncMap f _, by simp⟩
+
+variable (C) in
+/-- The brutal filtration as a functor: a cochain complex `K` goes to the functor
+`EInt ⥤ CochainComplex C ℤ` of its filtration by the brutal truncations `σ^{≥ -p} K`
+(`CochainComplex.filtrationFunctor` of `CochainComplex.stupidFiltration`), and a morphism of
+complexes to the morphism of filtration functors given by its restrictions. -/
+@[expose]
+noncomputable def stupidFiltrationFunctor : CochainComplex C ℤ ⥤ EInt ⥤ CochainComplex C ℤ where
+  obj K := filtrationFunctor K.stupidFiltration K.monotone_stupidFiltration
+  map f := filtrationFunctorMap _ _ f (stupidFiltration_factors f)
+  map_id _ := filtrationFunctorMap_id _
+  map_comp f g := filtrationFunctorMap_comp f g _ _ _
+
+@[simp]
+lemma stupidFiltrationFunctor_obj (K : CochainComplex C ℤ) :
+    (stupidFiltrationFunctor C).obj K =
+      filtrationFunctor K.stupidFiltration K.monotone_stupidFiltration :=
+  (rfl)
+
+@[simp]
+lemma stupidFiltrationFunctor_map (f : K ⟶ L) :
+    (stupidFiltrationFunctor C).map f =
+      filtrationFunctorMap _ _ f (stupidFiltration_factors f) :=
+  (rfl)
+
+end Functoriality
 
 end CochainComplex

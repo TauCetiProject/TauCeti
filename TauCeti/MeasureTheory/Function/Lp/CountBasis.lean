@@ -25,13 +25,18 @@ a Hilbert basis `MeasureTheory.L2.countHilbertBasis 𝕜 α` whose coordinates a
 (`MeasureTheory.L2.inner_countHilbertBasis_left`, `MeasureTheory.L2.countHilbertBasis_repr_apply`,
 `MeasureTheory.L2.hasSum_countHilbertBasis`). It is nonzero for nonempty `α`
 (`MeasureTheory.L2.instNontrivialLpCount`) and finite-dimensional of dimension `#α` for finite `α`
-(`MeasureTheory.L2.instFiniteDimensionalLpCount`, `MeasureTheory.L2.finrank_Lp_count`).
+(`MeasureTheory.L2.instFiniteDimensionalLpCount`, `MeasureTheory.L2.finrank_Lp_count`). For
+finite `α`, `L²(α)` is the Euclidean space `𝕜^α`: `MeasureTheory.L2.countEuclideanEquiv` is the
+linear isometric equivalence `f ↦ (f a)_a`, sending the point masses to the standard basis vectors
+(`MeasureTheory.L2.countEuclideanEquiv_countHilbertBasis`).
 
 On any measurable space `α` (without measurable singletons), every vector-valued
 `f : Lp E 2 (Measure.count : Measure α)` satisfies the unconditional norm-square and polarized
 Parseval identities
 (`MeasureTheory.L2.hasSum_norm_sq_apply`, `MeasureTheory.L2.norm_sq_eq_tsum_apply`,
-`MeasureTheory.L2.hasSum_inner_apply`, `MeasureTheory.L2.hasSum_conj_mul_apply`).
+`MeasureTheory.L2.hasSum_inner_apply`, `MeasureTheory.L2.hasSum_conj_mul_apply`). On every
+finite set, the squared norms of the values of two such functions differ in `ℓ¹` by at most their
+distance times the sum of their norms (`MeasureTheory.L2.sum_abs_norm_sq_sub_norm_sq_le`).
 -/
 
 public section
@@ -149,6 +154,32 @@ theorem finrank_Lp_count [Fintype α] :
     Module.finrank 𝕜 (Lp 𝕜 2 (Measure.count : Measure α)) = Fintype.card α :=
   Module.finrank_eq_card_basis (countHilbertBasis 𝕜 α).toOrthonormalBasis.toBasis
 
+variable [Fintype α]
+
+variable (𝕜 α) in
+/-- **`L²` of a finite set is Euclidean space.** For counting measure on a finite type `α`, the
+map `f ↦ (f a)_a` is a linear isometric equivalence from `L²(α)` onto `EuclideanSpace 𝕜 α`. -/
+noncomputable def countEuclideanEquiv :
+    Lp 𝕜 2 (Measure.count : Measure α) ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 α :=
+  (countHilbertBasis 𝕜 α).toOrthonormalBasis.repr
+
+@[simp]
+theorem countEuclideanEquiv_apply (f : Lp 𝕜 2 (Measure.count : Measure α)) (a : α) :
+    countEuclideanEquiv 𝕜 α f a = f a := by
+  rw [countEuclideanEquiv, OrthonormalBasis.repr_apply_apply, HilbertBasis.coe_toOrthonormalBasis,
+    inner_countHilbertBasis_left]
+
+@[simp]
+theorem countEuclideanEquiv_symm_apply (v : EuclideanSpace 𝕜 α) (a : α) :
+    (countEuclideanEquiv 𝕜 α).symm v a = v a := by
+  rw [← countEuclideanEquiv_apply, LinearIsometryEquiv.apply_symm_apply]
+
+/-- The point mass at `a` is the `a`-th standard basis vector. -/
+@[simp]
+theorem countEuclideanEquiv_countHilbertBasis [DecidableEq α] (a : α) :
+    countEuclideanEquiv 𝕜 α (countHilbertBasis 𝕜 α a) = EuclideanSpace.single a 1 := by
+  rw [countEuclideanEquiv, ← HilbertBasis.coe_toOrthonormalBasis, OrthonormalBasis.repr_self]
+
 end Basis
 
 section NormSq
@@ -173,6 +204,28 @@ measurable-singleton assumption. -/
 theorem norm_sq_eq_tsum_apply (f : Lp E 2 (Measure.count : Measure α)) :
     ‖f‖ ^ 2 = ∑' a : α, ‖f a‖ ^ 2 :=
   (hasSum_norm_sq_apply f).tsum_eq.symm
+
+/-- On any finite set, the squared norms of the values of two counting-measure `L²` functions
+differ in `ℓ¹` by at most the distance of the functions times the sum of their norms. -/
+theorem sum_abs_norm_sq_sub_norm_sq_le (u v : Lp E 2 (Measure.count : Measure α))
+    (s : Finset α) :
+    ∑ a ∈ s, |‖u a‖ ^ 2 - ‖v a‖ ^ 2| ≤ ‖u - v‖ * (‖u‖ + ‖v‖) := by
+  have hsub (a : α) : (u - v) a = u a - v a := Measure.ae_count_iff.mp (Lp.coeFn_sub u v) a
+  have hsq (w : Lp E 2 (Measure.count : Measure α)) : √(∑ a ∈ s, ‖w a‖ ^ 2) ≤ ‖w‖ :=
+    (Real.sqrt_le_sqrt (sum_le_hasSum s (fun _ _ ↦ by positivity)
+      (hasSum_norm_sq_apply w))).trans_eq (Real.sqrt_sq (norm_nonneg _))
+  have hcs (w : Lp E 2 (Measure.count : Measure α)) :
+      ∑ a ∈ s, ‖(u - v) a‖ * ‖w a‖ ≤ ‖u - v‖ * ‖w‖ :=
+    (Real.sum_mul_le_sqrt_mul_sqrt _ _ _).trans (by gcongr <;> exact hsq _)
+  calc ∑ a ∈ s, |‖u a‖ ^ 2 - ‖v a‖ ^ 2|
+      ≤ ∑ a ∈ s, (‖(u - v) a‖ * ‖u a‖ + ‖(u - v) a‖ * ‖v a‖) := by
+        gcongr with a
+        rw [sq_sub_sq, abs_mul, abs_of_nonneg (by positivity), hsub, ← mul_add, mul_comm]
+        gcongr
+        exact abs_norm_sub_norm_le _ _
+    _ ≤ ‖u - v‖ * (‖u‖ + ‖v‖) := by
+        rw [Finset.sum_add_distrib, mul_add]
+        exact add_le_add (hcs u) (hcs v)
 
 end NormSq
 

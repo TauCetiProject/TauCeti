@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
 import TauCeti.Geometry.Manifold.Instances.EuclideanProd
 import TauCeti.Geometry.Manifold.Instances.Sigma
-import TauCeti.Geometry.Manifold.ModelTransport.Finrank
 
 /-!
 # The once-broken trajectories form a manifold of codimension one
@@ -55,8 +54,11 @@ boundary to be a manifold of dimension `ind x - ind y - 2`. This file supplies t
 the corners. In index difference three the corners are where two faces meet, and the collars of the
 index-two spaces chart them
 (`IsMorseSmale.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary`, in
-`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Corner`); in higher index differences the
-charts at a corner need the gluing of trajectories broken several times.
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Corner`). The trajectory space itself has
+corner charts at every trajectory
+(`IsMorseSmale.exists_homeomorph_cornerBall_morseBrokenTrajectorySpace`, in
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Chart`), while charts of the boundary itself
+beyond index difference three are not proved here.
 
 ## Main results
 
@@ -195,14 +197,10 @@ private theorem nonempty_chartedSpace_compl_prod_compl [Countable ι]
     (x := x) (y := z) (d := d₁) fun _ ↦ by omega
   obtain ⟨C₂⟩ := h.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary hf hc hdense
     (x := z) (y := y) (d := d₂) fun _ ↦ by omega
-  -- The product is charted on `ℝ^(d₁ + d₂)`, which is a copy of `ℝ^d`.
+  -- The product is charted on `ℝ^(d₁ + d₂)`, and `d₁ + d₂ = d`.
   let := C₁
   let := C₂
-  let := prodEuclideanChartedSpace (𝕜 := ℝ) (n := d₁) (m := d₂)
-    (M := ↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ)
-    (N := ↥(hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ)
-  exact ⟨ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := EuclideanSpace ℝ (Fin (d₁ + d₂))) _
-    (by simp only [finrank_euclideanSpace_fin]; omega)⟩
+  exact nonempty_chartedSpace_prod (n := d₁) (m := d₂) (by omega)
 
 include h hf hc hdense in
 /-- **The once-broken trajectories form a manifold of dimension `ind x - ind y - 2`.** For countably

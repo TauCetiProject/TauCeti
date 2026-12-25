@@ -62,18 +62,10 @@ example : AdicCompletion.of (Ideal.span {(2 : ℤ)}) (Additive ℚˣ) (Additive.
 
 /-- For odd `p`, the `p`-adic completion of the units `{±1}` of `ℤ` is zero. -/
 example (hp : Odd p) : Subsingleton (AdicCompletion (Ideal.span {(p : ℤ)}) (Additive ℤˣ)) := by
-  refine ⟨fun x y ↦ AdicCompletion.ext fun n ↦ ?_⟩
-  suffices h : (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ (Additive ℤˣ)) = ⊤ by
-    have : Subsingleton (Additive ℤˣ ⧸ (Ideal.span {(p : ℤ)} ^ n • ⊤ :
-        Submodule ℤ (Additive ℤˣ))) := by
-      rw [h]
-      infer_instance
-    exact Subsingleton.elim _ _
-  rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul, eq_top_iff]
+  rw [AdicCompletion.subsingleton_iff, Submodule.ideal_span_singleton_smul, eq_top_iff]
   intro u _
   refine (Submodule.mem_smul_pointwise_iff_exists ..).mpr ⟨u, trivial, ?_⟩
   apply Additive.toMul.injective
-  rw [toMul_zsmul, ← Nat.cast_pow, zpow_natCast, Int.units_pow_eq_pow_mod_two,
-    Nat.odd_iff.mp (hp.pow (n := n)), pow_one]
+  rw [toMul_zsmul, zpow_natCast, Int.units_pow_eq_pow_mod_two, Nat.odd_iff.mp hp, pow_one]
 
 end TauCeti.Examples

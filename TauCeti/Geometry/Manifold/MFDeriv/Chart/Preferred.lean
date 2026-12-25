@@ -29,6 +29,8 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
   - `ContinuousAt.hasMFDerivAt_of_writtenInExtChartAt_eventuallyEq` and
     `TauCeti.Manifold.hasMFDerivAt_of_hasFDerivWithinAt_extChartAt_target`: infer `HasMFDerivAt`
     from local linearity or a Fréchet derivative on the chart target (including corners).
+  - `ContinuousAt.hasMFDerivAt_of_writtenInExtChartAt_eqOn_id`: a map reading as the identity on
+    the target of the preferred chart has the identity as derivative.
   - `ContDiffAt.contMDiffAt_extChartAt_symm_comp_extChartAt` and
     `ContMDiffAt.contDiffAt_comp_extChartAt_symm_of_isInteriorPoint`: transfer `C^n` regularity
     between model spaces and manifolds (into a boundaryless target, or at an interior point).
@@ -40,11 +42,16 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
     boundary, its inverse) has the identity as its derivative at its centre.
   - `TauCeti.mvfderiv_extChartAt_comp_apply_self`: hence a map read in the preferred chart at the
     image of `x` has derivative `mfderiv` at `x`.
+  - `HasMFDerivAt.hasFDerivAt_extChartAt_comp_of_eq`: a map from a normed space, read in the
+    extended chart centred at its value, has its manifold derivative as ordinary derivative.
   - `TauCeti.writtenInExtChartAt_self_eq` and `MDifferentiableAt.mfderiv_eq_fderivWithin_self`: a
     map of model spaces reads in charts as `I' ∘ g ∘ I.symm`, with `mfderiv` its derivative on
     `range I`.
   - `MDifferentiableAt.mfderiv_eq_mfderivWithin_comp_extChartAt_symm`: `mfderiv` at `x` is the
     derivative on `range I` of the map read through the inverse extended chart at `x`.
+  - `ContMDiffOn.exists_contDiffOn_writtenInExtChartAt`: a map `C^n` on a neighbourhood of an
+    interior point is `C^n` in the preferred extended charts on an open neighbourhood of the chart
+    image of the point, with derivative there its manifold derivative.
 * **Charts of the maximal atlas**:
   - `TauCeti.mdifferentiable_of_mem_maximalAtlas` and `TauCeti.isInvertible_mvfderiv_extend`:
     differentiability and invertibility of the differential for charts of the `C¹` maximal atlas.
@@ -62,16 +69,20 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
     `MDifferentiableAt.fderiv_writtenInExtChartAt`, and
     `MDifferentiableAt.tangentSpaceCastModel_mfderiv_apply`: regularity and derivative formulas
     for maps between manifolds in preferred extended charts, with product-chart forms
-    `ContMDiffAt.contDiffAt_comp_prod_extChartAt_symm` and
+    `ContMDiffAt.contDiffAt_comp_prod_extChartAt_symm`,
+    `ContMDiffAt.contDiffAt_extChartAt_comp_prod_extChartAt_symm` and
     `MDifferentiableAt.differentiableAt_comp_prod_extChartAt_symm`.
+  - `ContinuousAt.writtenInExtChartAt_comp`: near the chart coordinate of `x`, the coordinate
+    expression of a composite is the composite of the coordinate expressions.
   - `TauCeti.contMDiffAt_iff_contDiffAt_comp_extChartAt_symm`,
     `TauCeti.contMDiffAt_iff_contDiffAt_comp_extend_symm`,
     `ContMDiffAt.contDiffAt_comp_extChartAt_symm`,
     `ContMDiffAt.contDiffAt_comp_extChartAt_symm_of_mem_target`,
-    `MDifferentiableAt.differentiableAt_comp_extChartAt_symm`, and
-    `TauCeti.mdifferentiableAt_iff_differentiableAt_comp_extChartAt_symm`: `C^n` and
-    differentiability equivalences for maps into a normed space in preferred or maximal-atlas
-    charts.
+    `MDifferentiableAt.differentiableAt_comp_extChartAt_symm`,
+    `HasMFDerivAt.hasFDerivAt_comp_extChartAt_symm`, and
+    `TauCeti.mdifferentiableAt_iff_differentiableAt_comp_extChartAt_symm`: `C^n`,
+    differentiability and derivative transfers for maps into a normed space in preferred or
+    maximal-atlas charts.
   - `TauCeti.mvfderiv_eq_fderiv_comp_extChartAt_symm`,
     `TauCeti.mfderiv_eq_zero_iff_fderiv_comp_extChartAt_symm`,
     `TauCeti.mvfderiv_eq_zero_iff_fderiv_comp_extend_symm_eq_zero`,
@@ -114,6 +125,16 @@ theorem ContinuousAt.hasMFDerivAt_of_writtenInExtChartAt_eventuallyEq
   convert hd using 1
   ext v
   rfl
+
+/-- A continuous map between manifolds with the same model whose preferred coordinate expression at
+`x` is the identity on the target of the preferred chart at `x` has the identity of the model space
+as manifold derivative at `x`. -/
+theorem ContinuousAt.hasMFDerivAt_of_writtenInExtChartAt_eqOn_id {N : Type*} [TopologicalSpace N]
+    [ChartedSpace H N] {f : M → N} {x : M} (hf : ContinuousAt f x)
+    (h : EqOn (writtenInExtChartAt I I x f) id (extChartAt I x).target) :
+    HasMFDerivAt I I f x (ContinuousLinearMap.id 𝕜 E) :=
+  hf.hasMFDerivAt_of_writtenInExtChartAt_eventuallyEq _
+    (Filter.eventuallyEq_of_mem (extChartAt_target_mem_nhdsWithin x) h)
 
 /-- A map `g` between model spaces which is `C^n` at the chart image of `x` and sends it to the
 chart image of `y` gives, read back through the extended charts at `x` and `y`, a map `M → M'`
@@ -222,6 +243,17 @@ theorem mvfderiv_extChartAt_comp_apply_self {f : M → M'} {x : M}
   -- `NormedSpace.fromTangentSpace` and `ContinuousLinearMap.id` act as the identity on `E'`.
   rfl
 
+/-- Read in the extended chart centred at its value `α = Q z`, a manifold derivative `L` at `z` of
+a map `Q` from a normed space is its ordinary derivative: that chart has derivative the identity at
+its centre. There is no smoothness hypothesis on the atlas. -/
+theorem _root_.HasMFDerivAt.hasFDerivAt_extChartAt_comp_of_eq {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {Q : F → M} {z : F} {α : M} {L : F →L[𝕜] TangentSpace I (Q z)}
+    (hQ : HasMFDerivAt 𝓘(𝕜, F) I Q z L) (hα : Q z = α) :
+    HasFDerivAt (extChartAt I α ∘ Q) (L : F →L[𝕜] E) z := by
+  subst hα
+  exact (hasMFDerivAt_iff_hasFDerivAt.1
+    ((hasMFDerivAt_extChartAt_self (Q z)).comp z hQ)).congr_fderiv (ContinuousLinearMap.id_comp _)
+
 /-- On a boundaryless manifold, the inverse of the preferred extended chart at `x` has the identity
 as its manifold derivative at the chart image `extChartAt I x x` of its centre. There is no
 smoothness hypothesis on the atlas. -/
@@ -289,6 +321,38 @@ theorem MDifferentiableAt.mfderiv_eq_mfderivWithin_comp_extChartAt_symm [IsManif
   -- The two sides differ only in the tangent-space casts `tangentSpaceCastModel` at the equal
   -- points `x` and `(extChartAt I x).symm (extChartAt I x x)`, which are identities by definition.
   rfl
+
+/-- A map `g` which is `C^n` on a neighbourhood `s` of an interior point `x` is `C^n` in the
+extended charts at `x` and at `g x` on an open neighbourhood `t` of the chart image of `x`, which
+the inverse chart maps into `s` and, followed by `g`, into the chart source at `g x`. The
+derivative of `g` read in these charts at the chart image of `x` is the manifold derivative of `g`
+at `x`; where `g` is not differentiable, both are zero by convention. On a boundaryless manifold
+every point is an interior point (`BoundarylessManifold.isInteriorPoint`). -/
+theorem ContMDiffOn.exists_contDiffOn_writtenInExtChartAt {n : WithTop ℕ∞} [IsManifold I n M]
+    [IsManifold I' n M'] {g : M → M'} {s : Set M} {x : M} (hg : ContMDiffOn I I' n g s)
+    (hs : s ∈ 𝓝 x) (hx : I.IsInteriorPoint x) :
+    ∃ t : Set E, IsOpen t ∧ extChartAt I x x ∈ t ∧
+      t ⊆ (extChartAt I x).target ∩
+        (extChartAt I x).symm ⁻¹' (s ∩ g ⁻¹' (extChartAt I' (g x)).source) ∧
+      ContDiffOn 𝕜 n (writtenInExtChartAt I I' x g) t ∧
+      fderiv 𝕜 (writtenInExtChartAt I I' x g) (extChartAt I x x) = mfderiv I I' g x := by
+  -- Read `g` on an open `u ⊆ s` around `x`, at chart coordinates interior to the chart target.
+  obtain ⟨u, hus, hu, hxu⟩ := mem_nhds_iff.mp hs
+  have hgu := hg.mono hus
+  refine ⟨interior (extChartAt I x).target ∩
+      (extChartAt I x).symm ⁻¹' (u ∩ g ⁻¹' (extChartAt I' (g x)).source),
+    ((continuousOn_extChartAt_symm x).mono interior_subset).isOpen_inter_preimage isOpen_interior
+      (hgu.continuousOn.isOpen_inter_preimage hu (isOpen_extChartAt_source (g x))),
+    ⟨ModelWithCorners.isInteriorPoint_iff.mp hx, by simp [hxu]⟩,
+    fun _ hy ↦ ⟨interior_subset hy.1, hus hy.2.1, hy.2.2⟩,
+    ((contMDiffOn_iff.mp hgu).2 x (g x)).mono fun _ hy ↦ ⟨interior_subset hy.1, hy.2⟩, ?_⟩
+  by_cases hd : MDifferentiableAt I I' g x
+  · -- At an interior point, the range of `I` is a neighbourhood of the chart image of `x`.
+    rw [hd.mfderiv_abuse, fderivWithin_of_mem_nhds (mem_interior_iff_mem_nhds.mp hx)]
+  · -- `g` is continuous at `x`, so its coordinate expression is not differentiable either.
+    rw [mfderiv_zero_of_not_mdifferentiableAt hd]
+    exact fderiv_zero_of_not_differentiableAt fun hw ↦ hd ((mdifferentiableAt_iff _ _).2
+      ⟨(hg.contMDiffAt hs).continuousAt, hw.differentiableWithinAt⟩)
 
 section MaximalAtlasExtend
 
@@ -407,6 +471,35 @@ theorem MDifferentiableAt.differentiableAt_comp_prod_extChartAt_symm [I'.Boundar
       (extChartAt I x x, extChartAt I' x' x') := by
   simpa only [writtenInExtChartAt, extChartAt_prod, PartialEquiv.prod_coe_symm,
     PartialEquiv.prod_coe, Function.comp_def] using hg.differentiableAt_writtenInExtChartAt
+
+/-- On a product of boundaryless manifolds, a map into a manifold which is `C^n` at `(x, x')` has a
+`C^n` coordinate expression in the preferred extended charts at `x` and `x'` and at the image of
+`(x, x')`, at the pair of chart images. For a family of maps parametrized by the first factor, this
+reads the family in fixed charts as a jointly `C^n` family of maps between model spaces. -/
+theorem ContMDiffAt.contDiffAt_extChartAt_comp_prod_extChartAt_symm [I'.Boundaryless]
+    {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E''] {H'' : Type*} [TopologicalSpace H'']
+    {I'' : ModelWithCorners 𝕜 E'' H''} {M'' : Type*} [TopologicalSpace M'']
+    [ChartedSpace H'' M''] {n : WithTop ℕ∞} {g : M × M' → M''} {x : M} {x' : M'}
+    (hg : ContMDiffAt (I.prod I') I'' n g (x, x')) :
+    ContDiffAt 𝕜 n
+      (fun z : E × E' ↦ extChartAt I'' (g (x, x'))
+        (g ((extChartAt I x).symm z.1, (extChartAt I' x').symm z.2)))
+      (extChartAt I x x, extChartAt I' x' x') := by
+  simpa only [writtenInExtChartAt, extChartAt_prod, PartialEquiv.prod_coe_symm,
+    PartialEquiv.prod_coe, Function.comp_def] using hg.contDiffAt_writtenInExtChartAt
+
+/-- On a boundaryless source, the coordinate expression of `g ∘ f` is the composite of the
+coordinate expressions of `g` and `f` near the chart coordinate of `x`, when `f` is continuous at
+`x`. -/
+theorem ContinuousAt.writtenInExtChartAt_comp {E'' : Type*} [NormedAddCommGroup E'']
+    [NormedSpace 𝕜 E''] {H'' : Type*} [TopologicalSpace H''] {I'' : ModelWithCorners 𝕜 E'' H''}
+    {M'' : Type*} [TopologicalSpace M''] [ChartedSpace H'' M''] {f : M → M'} {g : M' → M''}
+    {x : M} (hf : ContinuousAt f x) :
+    writtenInExtChartAt I I'' x (g ∘ f) =ᶠ[𝓝 (extChartAt I x x)]
+      writtenInExtChartAt I' I'' (f x) g ∘ writtenInExtChartAt I I' x f := by
+  simpa only [preimage_univ, univ_inter, I.range_eq_univ, nhdsWithin_univ] using
+    _root_.writtenInExtChartAt_comp (I := I) (I' := I') (I'' := I'') (s := univ) (g := g)
+      hf.continuousWithinAt
 
 /-- On a boundaryless manifold, the manifold derivative of `g : M → M'` at `x` is the Fréchet
 derivative of `g` read in the extended charts at `x` and at `y = g x`, with the tangent spaces at
@@ -548,6 +641,16 @@ theorem MDifferentiableAt.differentiableAt_comp_extChartAt_symm
     DifferentiableAt 𝕜 (f ∘ (extChartAt I x).symm) (extChartAt I x x) := by
   simpa [ModelWithCorners.Boundaryless.range_eq_univ, differentiableWithinAt_univ] using
     hf.mdifferentiableWithinAt.differentiableWithinAt_comp_extChartAt_symm (s := Set.univ)
+
+/-- On a boundaryless manifold, a map into a normed space with derivative `f'` at `x`, read in the
+preferred extended chart at `x`, has derivative `f'` at the chart image of `x`. -/
+theorem HasMFDerivAt.hasFDerivAt_comp_extChartAt_symm {f' : E →L[𝕜] F}
+    (hf : HasMFDerivAt I 𝓘(𝕜, F) f x f') :
+    HasFDerivAt (f ∘ (extChartAt I x).symm) f' (extChartAt I x x) := by
+  have h := hf.2
+  rw [ModelWithCorners.Boundaryless.range_eq_univ, hasFDerivWithinAt_univ] at h
+  -- The model chart of the normed target is the identity.
+  exact h.congr_fderiv (by ext v; rfl)
 
 namespace TauCeti
 

@@ -53,7 +53,9 @@ invertible, are dense (`ContinuousLinearMap.eventually_isInvertible_ofReal_smul_
 (`ContinuousLinearMap.exists_mem_Ioo_eventually_isInvertible_ofReal_smul_sub`), and over a compact
 set `s` of times, given a nonempty open interval, there is a radius `δ > 0` such that every
 `δ`-ball of times in `s` carries a common admissible shift from that interval
-(`ContinuousLinearMap.exists_pos_forall_exists_mem_Ioo_isInvertible_ofReal_smul_sub`). These are
+(`ContinuousLinearMap.exists_pos_forall_exists_mem_Ioo_isInvertible_ofReal_smul_sub`; over `ℝ`,
+with the shift chosen for every time and written `A - c • ι`,
+`ContinuousLinearMap.exists_pos_exists_forall_mem_Ioo_isInvertible_sub_smul`). These are
 the local choices from which constructions along a path of unbounded self-adjoint operators,
 such as the spectral flow of the bounded transforms `c A (c ι - A)⁻¹`, are glued.
 
@@ -61,7 +63,9 @@ Over `ℝ`, the eigenvalues of the pencil `B x = c ι x`, the `c` at which `B - 
 kernel, are finitely many in a bounded set
 (`ContinuousLinearMap.finite_inter_support_finrank_ker_sub_smul`), so the number of eigenvalues in
 a bounded open interval, counted with multiplicity, is a finite sum. It vanishes on an interval
-without eigenvalues (`ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero`), is the
+without eigenvalues (`ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero`, and in
+either order between two points joined by invertible shifts,
+`ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero_and_eq_zero`), is the
 multiplicity of the only eigenvalue on an interval with one
 (`ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_finrank`), and is
 additive at a point that is not an eigenvalue
@@ -87,6 +91,8 @@ from one point to another
   an admissible real shift.
 * `ContinuousLinearMap.exists_pos_forall_exists_mem_Ioo_isInvertible_ofReal_smul_sub`: uniformly
   local admissible real shifts along a compact family.
+* `ContinuousLinearMap.exists_pos_exists_forall_mem_Ioo_isInvertible_sub_smul`: the same over `ℝ`,
+  as a choice of shift at every time.
 * `ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_add`: the number of eigenvalues of a
   real pencil in an open interval is additive.
 
@@ -247,25 +253,26 @@ compact and injective and `LinearMap.domainOperator ι A hι` has a resolvent po
 meets every bounded set in finitely many points. -/
 theorem finite_inter_spectrum_domainOperator [CompleteSpace D] [CompleteSpace H]
     (hcpt : IsCompactOperator ι) {hι : Injective ι}
-    (h₀ : (ι.toLinearMap.domainOperator A.toLinearMap hι).resolventSet.Nonempty) {s : Set 𝕜}
-    (hs : Bornology.IsBounded s) :
+    (h₀ : (ι.toLinearMap.domainOperator A.toLinearMap hι).continuousResolventSet.Nonempty)
+    {s : Set 𝕜} (hs : Bornology.IsBounded s) :
     (s ∩ (ι.toLinearMap.domainOperator A.toLinearMap hι).spectrum).Finite := by
   obtain ⟨c₀, hc₀⟩ := h₀
   refine (finite_inter_setOf_not_isInvertible_smul_sub hcpt
-    (mem_resolventSet_domainOperator_iff.1 hc₀) hs).subset fun c ⟨hcs, hc⟩ ↦ ⟨hcs, fun h ↦ ?_⟩
-  exact (LinearPMap.mem_spectrum_iff _ c).1 hc (mem_resolventSet_domainOperator_iff.2 h)
+    (mem_continuousResolventSet_domainOperator_iff.1 hc₀) hs).subset
+      fun c ⟨hcs, hc⟩ ↦ ⟨hcs, fun h ↦ ?_⟩
+  exact (LinearPMap.mem_spectrum_iff _ c).1 hc (mem_continuousResolventSet_domainOperator_iff.2 h)
 
 /-- **The spectrum of an operator on a compactly embedded domain consists of eigenvalues.** If `ι`
 is compact and injective and `LinearMap.domainOperator ι A hι` has a resolvent point, then `c` lies
 in its spectrum exactly when it is an eigenvalue: the kernel of the shift by `c` is nonzero. -/
 theorem mem_spectrum_domainOperator_iff [CompleteSpace D] [CompleteSpace H]
     (hcpt : IsCompactOperator ι) {hι : Injective ι}
-    (h₀ : (ι.toLinearMap.domainOperator A.toLinearMap hι).resolventSet.Nonempty) :
+    (h₀ : (ι.toLinearMap.domainOperator A.toLinearMap hι).continuousResolventSet.Nonempty) :
     c ∈ (ι.toLinearMap.domainOperator A.toLinearMap hι).spectrum ↔
       ((ι.toLinearMap.domainOperator A.toLinearMap hι).subScalar c).ker ≠ ⊥ := by
   obtain ⟨c₀, hc₀⟩ := h₀
-  rw [LinearPMap.mem_spectrum_iff, mem_resolventSet_domainOperator_iff,
-    isInvertible_smul_sub_iff_injective hcpt (mem_resolventSet_domainOperator_iff.1 hc₀)]
+  rw [LinearPMap.mem_spectrum_iff, mem_continuousResolventSet_domainOperator_iff,
+    isInvertible_smul_sub_iff_injective hcpt (mem_continuousResolventSet_domainOperator_iff.1 hc₀)]
   refine not_congr ⟨fun hinj ↦ (Submodule.eq_bot_iff _).2 fun y hy ↦ ?_, fun hker ↦ ?_⟩
   · -- An eigenvector `ι x` gives `(c • ι - A) x = 0`, so `x = 0`.
     obtain ⟨hy, hAy⟩ := LinearPMap.mem_ker_subScalar_iff.1 hy
@@ -349,6 +356,30 @@ theorem exists_pos_forall_exists_mem_Ioo_isInvertible_ofReal_smul_sub {X : Type*
 
 end RCLike
 
+section Real
+
+variable {D H : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] [CompleteSpace D]
+  [NormedAddCommGroup H] [NormedSpace ℝ H] {ι : D →L[ℝ] H}
+
+/-- **Uniformly local admissible shifts, chosen.** Let `ι` be compact and `A` a family of real
+operators continuous on a compact set `s`, such that every `A t` with `t ∈ s` has some invertible
+shift `c₀ • ι - A t`. Given a nonempty open interval `(p, q)`, there are a radius `δ > 0` and a
+choice `c t ∈ (p, q)` for every `t ∈ s` such that `A u - c t • ι` is invertible for all `u ∈ s`
+within `δ` of `t`. -/
+theorem exists_pos_exists_forall_mem_Ioo_isInvertible_sub_smul {X : Type*} [PseudoMetricSpace X]
+    (hcpt : IsCompactOperator ι) {A : X → D →L[ℝ] H} {s : Set X} (hs : IsCompact s)
+    (hA : ContinuousOn A s) (h₀ : ∀ t ∈ s, ∃ c₀ : ℝ, (c₀ • ι - A t).IsInvertible) {p q : ℝ}
+    (hpq : p < q) :
+    ∃ δ > 0, ∃ c : X → ℝ, (∀ t ∈ s, c t ∈ Ioo p q) ∧
+      ∀ t ∈ s, ∀ u ∈ s, dist u t < δ → (A u - c t • ι).IsInvertible := by
+  obtain ⟨δ, hδ, hloc⟩ :=
+    exists_pos_forall_exists_mem_Ioo_isInvertible_ofReal_smul_sub hcpt hs hA h₀ hpq
+  choose! c hc hinv using hloc
+  exact ⟨δ, hδ, c, hc, fun t ht u hu hut ↦
+    isInvertible_sub_comm.1 (by simpa using hinv t ht u hu hut)⟩
+
+end Real
+
 section Count
 
 /-! ### Counting the eigenvalues of a real pencil -/
@@ -369,6 +400,17 @@ theorem finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero {x y : ℝ}
     (h : ∀ c ∈ Ioo x y, (B - c • ι).ker = ⊥) :
     ∑ᶠ c ∈ Ioo x y, (finrank ℝ (B - c • ι).ker : ℤ) = 0 :=
   finsum_mem_eq_zero_of_forall_eq_zero fun c hc ↦ finrank_ker_sub_smul_eq_zero (h c hc)
+
+/-- There are no eigenvalues of the pencil `B x = c ι x` strictly between `x` and `y`, in either
+order, if every shift `B - c ι` with `c` between `x` and `y` is invertible. -/
+theorem finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero_and_eq_zero {x y : ℝ}
+    (h : ∀ c ∈ uIcc x y, (B - c • ι).IsInvertible) :
+    ∑ᶠ c ∈ Ioo x y, (finrank ℝ (B - c • ι).ker : ℤ) = 0 ∧
+      ∑ᶠ c ∈ Ioo y x, (finrank ℝ (B - c • ι).ker : ℤ) = 0 :=
+  ⟨finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero fun c hc ↦
+      LinearMap.ker_eq_bot.2 (h c (Ioo_subset_Icc_self.trans Icc_subset_uIcc hc)).injective,
+    finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero fun c hc ↦
+      LinearMap.ker_eq_bot.2 (h c (Ioo_subset_Icc_self.trans Icc_subset_uIcc' hc)).injective⟩
 
 /-- **A single eigenvalue in an interval.** If `c ∈ (x, y)` is the only possible eigenvalue of the
 pencil `B x = c ι x` in `(x, y)`, the number of eigenvalues in `(x, y)`, counted with multiplicity,

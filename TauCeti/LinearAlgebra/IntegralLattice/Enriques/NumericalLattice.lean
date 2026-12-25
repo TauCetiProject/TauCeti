@@ -119,6 +119,10 @@ theorem isUnimodular_enriquesNumericalLattice : enriquesNumericalLattice.IsUnimo
   rw [enriquesNumericalLattice, isUnimodular_orthogonalSum_iff, isUnimodular_neg_iff]
   exact ⟨isUnimodular_hyperbolicPlane, isUnimodular_typeE₈RootLattice⟩
 
+/-- The lattice `U ⊕ E₈(-1)` is nondegenerate. -/
+instance instIsNondegenerateEnriquesNumericalLattice : enriquesNumericalLattice.IsNondegenerate :=
+  ⟨isUnimodular_enriquesNumericalLattice.nondegenerate⟩
+
 /-! ## The signature and the light cone -/
 
 /-- The lattice `U ⊕ E₈(-1)` has signature `(1, 0, 9)`. -/
@@ -335,5 +339,9 @@ theorem exists_eq_add_enriquesNumericalLattice (h d : enriquesNumericalLattice)
   · exact form_pos_of_form_pos hh hxx.ge hx0 hd hxd hdh
   · simp only [Submodule.coe_sub]
     exact form_pos_of_form_pos hh (by rw [hdxdx]; linarith) hdx hd (by rw [hdxd]; linarith) hdh
+
+@[simp]
+theorem finrank_enriquesNumericalLattice : Module.finrank ℤ enriquesNumericalLattice = 10 := by
+  simp [finrank_carrier]
 
 end TauCeti.IntegralLattice

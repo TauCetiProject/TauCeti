@@ -7,9 +7,13 @@ module
 
 public import TauCeti.Analysis.PDE.HeatKernel.Basic
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+public import Mathlib.Basic.Real.Sign
+import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.ExpNegAbs
 import TauCeti.Analysis.Fourier.IntegrableUniqueness
+import TauCeti.Basic.Real.Sign
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!
@@ -37,7 +41,9 @@ bound uniform in `x`.
 On the line the kernel of order two has the closed form `G₂(x) = π e^{-2π|x|}`, so that `J^{-2}`,
 the Fourier multiplier with symbol `(1 + ξ²)⁻¹`, is convolution with a two-sided exponential. Both
 sides are continuous integrable functions with Fourier transform `(1 + ξ²)⁻¹`
-(`TauCeti.fourier_exp_neg_mul_abs`), so they agree everywhere.
+(`TauCeti.fourier_exp_neg_mul_abs`), so they agree everywhere. Its derivative in a direction `m`
+off the origin, `K_m(x) = -2π² m sign(x) e^{-2π|x|}`, is integrable with Fourier transform
+`2πi m ξ (1 + ξ²)⁻¹`, the symbol of `∂_m J^{-2}`, and has `L¹` norm at most `2π |m|`.
 
 ## Main declarations
 
@@ -47,8 +53,13 @@ sides are continuous integrable functions with Fourier transform `(1 + ξ²)⁻�
   one.
 * `TauCeti.fourier_besselKernel`: its Fourier transform is `(1 + ‖ξ‖²) ^ (-δ / 2)`.
 * `TauCeti.besselKernel_le_mul_norm_rpow`: the bound by the Riesz kernel of order `δ`.
+* `TauCeti.memLp_besselKernel`: for `0 < δ < n` it lies in `L^q` for `1 ≤ q < ∞` with
+  `(n - δ) q < n`.
 * `TauCeti.continuous_besselKernel`: it is continuous for `δ > n`.
 * `TauCeti.besselKernel_two_eq_pi_mul_exp`: on `ℝ`, `G₂(x) = π e^{-2π|x|}`.
+* `TauCeti.lineDerivBesselKernelTwo`: the kernel `-2π² m sign(x) e^{-2π|x|}` of `∂_m J^{-2}` on
+  `ℝ`, with its Fourier transform `TauCeti.fourier_lineDerivBesselKernelTwo` and `L¹` bound
+  `TauCeti.eLpNorm_lineDerivBesselKernelTwo_one_le`.
 
 ## References
 
@@ -282,6 +293,56 @@ theorem besselKernel_le_mul_norm_rpow {δ : ℝ} (hδ : 0 < δ)
           show δ - n / 2 = n / 2 + (δ - n) by ring, rpow_add pi_pos]
         field_simp
 
+open Module in
+open scoped ENNReal in
+/-- **The Bessel kernel lies in `L^q`** for `0 < δ < n`, `1 ≤ q < ∞` and `(n - δ) q < n`, where `n`
+is the dimension of `E`: near the origin it is dominated by the Riesz kernel `‖x‖ ^ (δ - n)`,
+and away from it it is bounded and integrable. -/
+theorem memLp_besselKernel {δ : ℝ} (hδ : 0 < δ) (hδn : δ < finrank ℝ E) {q : ℝ≥0∞} (hq : 1 ≤ q)
+    (hq_top : q ≠ ∞) (hδq : (finrank ℝ E - δ) * q.toReal < finrank ℝ E) :
+    MemLp (besselKernel δ : E → ℝ) q volume := by
+  have hd : 1 ≤ finrank ℝ E := Nat.one_le_iff_ne_zero.2 (Nat.cast_pos.1 (hδ.trans hδn)).ne'
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) hd
+  set c : ℝ := Gamma ((finrank ℝ E - δ) / 2) / Gamma (δ / 2) * π ^ (δ - finrank ℝ E / 2)
+  have hc : 0 ≤ c := by
+    have := Gamma_pos_of_pos (by linarith : 0 < (finrank ℝ E - δ) / 2)
+    have := Gamma_pos_of_pos (half_pos hδ)
+    positivity
+  set r := q.toReal
+  have hr : 1 ≤ r := by
+    simpa using ENNReal.toReal_mono hq_top hq
+  have hG := integrable_besselKernel (E := E) hδ
+  have hmeas : AEStronglyMeasurable (fun x : E ↦ ‖besselKernel δ x‖ ^ r) volume :=
+    (hG.aestronglyMeasurable.aemeasurable.norm.pow_const r).aestronglyMeasurable
+  rw [← integrable_norm_rpow_iff hG.aestronglyMeasurable (zero_lt_one.trans_le hq).ne' hq_top,
+    ← integrableOn_univ, ← union_compl_self (Metric.ball (0 : E) 1)]
+  refine IntegrableOn.union ?_ ?_
+  · -- Near the origin, `G_δ ^ r ≤ c ^ r ‖x‖ ^ (-(n - δ) r)`, integrable since `(n - δ) r < n`.
+    refine integrableOn_ball_of_norm_le_rpow (C := c ^ r) hd hδq ?_ hmeas
+    have hne : ∀ᵐ x : E ∂volume, x ≠ 0 := compl_mem_ae_iff.2 (measure_singleton 0)
+    filter_upwards [ae_restrict_of_ae hne] with x hx
+    rw [Real.norm_of_nonneg (by positivity)]
+    calc ‖besselKernel δ x‖ ^ r ≤ (c * ‖x‖ ^ (δ - finrank ℝ E)) ^ r := by
+          refine rpow_le_rpow (norm_nonneg _) ?_ (by linarith)
+          rw [Real.norm_of_nonneg (besselKernel_nonneg hδ x)]
+          exact besselKernel_le_mul_norm_rpow hδ hδn hx
+      _ = c ^ r * ‖x‖ ^ (-((finrank ℝ E - δ) * r)) := by
+          rw [mul_rpow hc (by positivity), ← rpow_mul (norm_nonneg _)]
+          ring_nf
+  · -- Away from the origin `G_δ ≤ c`, so `G_δ ^ r ≤ c ^ (r - 1) G_δ`.
+    refine Integrable.mono' (hG.const_mul (c ^ (r - 1))).integrableOn hmeas.restrict ?_
+    filter_upwards [ae_restrict_mem measurableSet_ball.compl] with x hx
+    have h1 : 1 ≤ ‖x‖ := by simpa using hx
+    have hG0 := besselKernel_nonneg hδ x
+    have hGc : besselKernel δ x ≤ c :=
+      (besselKernel_le_mul_norm_rpow hδ hδn (norm_pos_iff.1 (zero_lt_one.trans_le h1))).trans
+        (mul_le_of_le_one_right hc (rpow_le_one_of_one_le_of_nonpos h1 (by linarith)))
+    rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg hG0]
+    calc besselKernel δ x ^ r = besselKernel δ x ^ (r - 1) * besselKernel δ x := by
+          rw [← rpow_add_one' hG0 (by linarith), sub_add_cancel]
+      _ ≤ c ^ (r - 1) * besselKernel δ x :=
+          mul_le_mul_of_nonneg_right (rpow_le_rpow hG0 hGc (by linarith)) hG0
+
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- **The Bessel kernel is continuous above the dimension.** For `δ > n`, where `n` is the
 dimension of `E`, the Bessel kernel `G_δ` is a continuous function on `E`. -/
@@ -332,5 +393,78 @@ theorem besselKernel_two_eq_pi_mul_exp (x : ℝ) :
   have hcont : Continuous fun y : ℝ ↦ (besselKernel 2 y : ℂ) :=
     Complex.continuous_ofReal.comp (continuous_besselKernel (by norm_num))
   exact Complex.ofReal_injective (congrFun ((hcont.ae_eq_iff_eq volume (by fun_prop)).1 hae) x)
+
+/-! ### The kernel of the derivative of `J^{-2}` on the line -/
+
+/-- The kernel `K_m(y) = -2π² m sign(y) e^{-2π|y|}` of `∂_m J^{-2}` on the line: off the origin,
+the derivative in direction `m` of the Bessel kernel `G₂(y) = π e^{-2π|y|}`
+(`TauCeti.besselKernel_two_eq_pi_mul_exp`). -/
+def lineDerivBesselKernelTwo (m : ℝ) : ℝ → ℂ :=
+  fun y ↦ ((-(2 * π ^ 2 * m) * (Real.sign y * Real.exp (-(2 * π * |y|))) : ℝ) : ℂ)
+
+/-- The values of `TauCeti.lineDerivBesselKernelTwo m`. -/
+@[simp]
+theorem lineDerivBesselKernelTwo_apply (m y : ℝ) :
+    lineDerivBesselKernelTwo m y =
+      ((-(2 * π ^ 2 * m) * (Real.sign y * Real.exp (-(2 * π * |y|))) : ℝ) : ℂ) := by
+  rw [lineDerivBesselKernelTwo]
+
+/-- The Fourier transform of `TauCeti.lineDerivBesselKernelTwo m` is the symbol
+`2πi m ξ (1 + ξ²)⁻¹` of `∂_m J^{-2}` on the line. -/
+theorem fourier_lineDerivBesselKernelTwo (m : ℝ) :
+    𝓕 (lineDerivBesselKernelTwo m) =
+      (2 * π * Complex.I) • ((fun x : ℝ ↦ (((1 + ‖x‖ ^ 2) ^ ((-2 : ℝ) / 2) : ℝ) : ℂ)) *
+        fun x : ℝ ↦ ((inner ℝ x m : ℝ) : ℂ)) := by
+  funext ξ
+  have h2π : 0 < 2 * π := by positivity
+  -- The kernel is a constant multiple of the odd two-sided exponential of rate `2π`.
+  have hK : lineDerivBesselKernelTwo m = ((-(2 * π ^ 2 * m) : ℝ) : ℂ) •
+      fun y : ℝ ↦ ((Real.sign y * Real.exp (-(2 * π * |y|)) : ℝ) : ℂ) := by
+    funext y
+    rw [lineDerivBesselKernelTwo_apply, Pi.smul_apply, smul_eq_mul, Complex.ofReal_mul]
+  -- Evaluate the Fourier transform through that of the odd two-sided exponential.
+  have hF : 𝓕 (lineDerivBesselKernelTwo m) ξ = ((-(2 * π ^ 2 * m) : ℝ) : ℂ) *
+      (-((4 * π * ξ / ((2 * π) ^ 2 + (2 * π * ξ) ^ 2) : ℝ) : ℂ) * Complex.I) := by
+    rw [hK, Real.fourier_const_smul, Pi.smul_apply, smul_eq_mul,
+      fourier_sign_mul_exp_neg_mul_abs h2π]
+  -- Normalize the symbol `2πi m ξ (1 + ξ²)⁻¹`.
+  have hden : (2 * π) ^ 2 + (2 * π * ξ) ^ 2 = (2 * π) ^ 2 * (1 + ξ ^ 2) := by ring
+  have hexp : (-2 : ℝ) / 2 = -1 := neg_div_self two_ne_zero
+  simp only [hF, hden, Pi.smul_apply, Pi.mul_apply, smul_eq_mul, Real.inner_apply,
+    Real.norm_eq_abs, sq_abs, hexp, Real.rpow_neg_one]
+  push_cast
+  field_simp
+  ring
+
+/-- `TauCeti.lineDerivBesselKernelTwo m` is integrable. -/
+theorem integrable_lineDerivBesselKernelTwo (m : ℝ) : Integrable (lineDerivBesselKernelTwo m) :=
+  ((integrable_sign_mul_exp_neg_mul_abs (by positivity : (0 : ℝ) < 2 * π)).const_mul
+    (-(2 * π ^ 2 * m))).ofReal (𝕜 := ℂ)
+
+/-- The `L¹` norm of `TauCeti.lineDerivBesselKernelTwo m` is at most `2π |m|`: `|sign| ≤ 1` and
+`∫ e^{-2π|y|} dy = 1/π`. -/
+theorem eLpNorm_lineDerivBesselKernelTwo_one_le (m : ℝ) :
+    eLpNorm (lineDerivBesselKernelTwo m) 1 volume ≤ ENNReal.ofReal (2 * π * |m|) := by
+  have h2π : 0 < 2 * π := by positivity
+  have hbound : ∀ y : ℝ,
+      ‖lineDerivBesselKernelTwo m y‖ ≤ 2 * π ^ 2 * |m| * Real.exp (-(2 * π * |y|)) := fun y ↦ by
+    rw [lineDerivBesselKernelTwo_apply, Complex.norm_real, Real.norm_eq_abs, abs_mul, abs_mul,
+      abs_neg, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * π ^ 2),
+      abs_of_pos (Real.exp_pos _)]
+    gcongr
+    exact mul_le_of_le_one_left (Real.exp_pos _).le (Real.abs_sign_le_one y)
+  have hint : Integrable fun y : ℝ ↦ 2 * π ^ 2 * |m| * Real.exp (-(2 * π * |y|)) :=
+    (integrable_exp_neg_mul_abs h2π).const_mul _
+  have hnn : ∀ y : ℝ, ‖2 * π ^ 2 * |m| * Real.exp (-(2 * π * |y|))‖ =
+      2 * π ^ 2 * |m| * Real.exp (-(2 * π * |y|)) := fun y ↦
+    Real.norm_of_nonneg (by positivity)
+  refine (eLpNorm_mono_real (integrable_lineDerivBesselKernelTwo m).aestronglyMeasurable
+    hbound).trans_eq ?_
+  rw [eLpNorm_one_eq_lintegral_eNorm hint.aestronglyMeasurable,
+    ← ofReal_integral_norm_eq_lintegral_eNorm hint]
+  congr 1
+  simp_rw [hnn]
+  rw [integral_const_mul, integral_exp_neg_mul_abs h2π]
+  field_simp
 
 end TauCeti

@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.SatoTate.Ambient
 
 import TauCeti.Analysis.Matrix.Polar.Symplectic
 import TauCeti.Analysis.Matrix.SymplecticGroup.UnitaryDiagonalization
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Weyl
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse

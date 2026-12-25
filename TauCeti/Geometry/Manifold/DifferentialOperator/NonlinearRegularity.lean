@@ -49,7 +49,7 @@ only in `L^{3/2}`. The bootstrap uses the exponents `3 → 12 → 6`:
   (`TauCeti.IsSectionEllipticAt.isLocallyMemSobolevAt_of_localOperatorDualCLM`) then puts `f` in
   `H^{r,6} ⊆ H^{1,6}` near every point;
 * since `6 > 4`, `H^{k,6}` is closed under bilinear products for `k ≥ 1`
-  (`TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin_of_one_le`), so
+  (`TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin_of_finrank_lt_mul`), so
   `f ∈ H^{k,6}` puts `Q (f, f)` in `H^{k,6}`, and elliptic regularity returns `f ∈ H^{k + r,6}`;
 * `H^{k,6}` near a point gives `H^{k,2} = H^k` near it
   (`TauCeti.BundleTest.IsLocallyMemSobolevAt.of_le_exponent`), and a distributional section which
@@ -145,8 +145,7 @@ private theorem isLocallyMemSobolevAt_six_of_localOperatorDualCLM_eq (hr : r ≠
   induction k generalizing x with
   | zero => simpa using hreg hx (isLocallyMemSobolevAt_zero_six_ofSection_bilin Q hf (hf13 x hx))
   | succ k ih =>
-    have h := hreg hx (isLocallyMemSobolevAt_ofSection_bilin_of_one_le (by norm_num)
-      (by push_cast; linarith [k.cast_nonneg (α := ℝ)])
+    have h := hreg hx (isLocallyMemSobolevAt_ofSection_bilin_of_finrank_lt_mul (by norm_num)
       (by simp only [finrank_euclideanSpace_fin]; push_cast; linarith [k.cast_nonneg (α := ℝ)])
       Q hf hf (ih hx) (ih hx))
     push_cast at h ⊢

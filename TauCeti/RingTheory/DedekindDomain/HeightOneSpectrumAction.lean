@@ -35,12 +35,20 @@ Mathlib's pointwise action on ideals and on valuation subrings, and records its 
 * `IsDedekindDomain.HeightOneSpectrum.stabilizer_eq_stabilizer_asIdeal`: stabilizers.
 * `IsDedekindDomain.HeightOneSpectrum.under_smul`: contraction is invariant.
 * `IsDedekindDomain.HeightOneSpectrum.mem_orbit_iff_under_asIdeal_eq`,
-  `IsDedekindDomain.HeightOneSpectrum.mem_orbit_iff_under_eq`: orbits are the fibres of
+  `IsDedekindDomain.HeightOneSpectrum.mem_orbit_iff_under_eq`,
+  `IsDedekindDomain.HeightOneSpectrum.setOf_under_asIdeal_eq_eq_orbit`,
+  `IsDedekindDomain.HeightOneSpectrum.setOf_under_eq_eq_orbit`: orbits are the fibres of
   contraction.
+* `IsDedekindDomain.HeightOneSpectrum.eq_of_inv_pow_smul_mem`,
+  `IsDedekindDomain.HeightOneSpectrum.exists_inv_pow_smul_mem`: for `σ` generating `G` and a set
+  `V` of places meeting each fibre once, on which `G` acts freely, every place above a place below
+  `V` is `σ ^ i` of a place of `V` for exactly one `i < orderOf σ`.
 
 ## References
 
 * [J. Neukirch, *Algebraic Number Theory*][Neukirch1992], Chapter I, §9.
+* `setOf_under_asIdeal_eq_eq_orbit` and `setOf_under_eq_eq_orbit` follow the earlier Tau Ceti
+  formalization by @weiwensangsang in Tau Ceti PR #53318.
 -/
 
 public section
@@ -74,6 +82,11 @@ theorem asIdeal_smul_eq_comap (σ : G) (w : HeightOneSpectrum R) :
     (σ • w).asIdeal = w.asIdeal.comap (MulSemiringAction.toRingHom G R σ⁻¹) :=
   Ideal.pointwise_smul_eq_comap w.asIdeal
 
+/-- Acting on a height-one prime does not change which natural numbers it contains. -/
+theorem natCast_mem_smul_iff (w : HeightOneSpectrum R) (σ : G) (n : ℕ) :
+    (n : R) ∈ (σ • w).asIdeal ↔ (n : R) ∈ w.asIdeal := by
+  simp only [asIdeal_smul_eq_comap, Ideal.mem_comap, map_natCast]
+
 /-- Transporting a place along the ring automorphism `MulSemiringAction.toRingEquiv G R σ` is
 acting on it by `σ`. -/
 theorem equivOfRingEquiv_toRingEquiv (σ : G) (w : HeightOneSpectrum R) :
@@ -81,7 +94,7 @@ theorem equivOfRingEquiv_toRingEquiv (σ : G) (w : HeightOneSpectrum R) :
   have hσ : (((MulSemiringAction.toRingEquiv G R σ).symm : R ≃+* R) : R →+* R) =
       MulSemiringAction.toRingHom G R σ⁻¹ :=
     RingHom.ext fun x ↦ by
-      rw [RingEquiv.coe_toRingHom, MulSemiringAction.toRingEquiv_apply_symm_apply,
+      rw [RingHom.coe_coe, MulSemiringAction.toRingEquiv_apply_symm_apply,
         MulSemiringAction.toRingHom_apply]
   refine HeightOneSpectrum.ext ?_
   -- `simp only`, not `rw`: Mathlib's `equivOfRingEquiv_apply` carries a surjectivity proof whose
@@ -114,6 +127,14 @@ theorem mem_orbit_iff_under_asIdeal_eq [Finite G] [SMulCommClass G A R]
   · obtain ⟨σ, hσ⟩ := Algebra.IsInvariant.exists_smul_of_under_eq A R G w.asIdeal w'.asIdeal h.symm
     exact ⟨σ, HeightOneSpectrum.ext hσ.symm⟩
 
+/-- For a finite group `G` acting on `R` with invariants `A`, the nonzero prime ideals of `R` with
+the same contraction to `A` as `w.asIdeal` form the orbit of `w` (the finite places above a finite
+place, when `R = 𝓞 L` and `A = 𝓞 K` for an extension `L / K` of number fields). -/
+theorem setOf_under_asIdeal_eq_eq_orbit [Finite G] [SMulCommClass G A R]
+    [Algebra.IsInvariant A R G] (w : HeightOneSpectrum R) :
+    {w' : HeightOneSpectrum R | w'.asIdeal.under A = w.asIdeal.under A} = MulAction.orbit G w :=
+  Set.ext fun _ ↦ (mem_orbit_iff_under_asIdeal_eq (A := A) (G := G)).symm
+
 section IsDomain
 
 variable [IsDomain A] [IsDomain R] [Algebra.IsIntegral A R]
@@ -132,6 +153,41 @@ theorem mem_orbit_iff_under_eq [Finite G] [SMulCommClass G A R] [Algebra.IsInvar
     w' ∈ MulAction.orbit G w ↔ w'.under A = w.under A := by
   rw [mem_orbit_iff_under_asIdeal_eq (A := A), HeightOneSpectrum.ext_iff, under_asIdeal,
     under_asIdeal]
+
+/-- For a finite group `G` acting on a domain `R` with invariants `A`, the nonzero primes of `R`
+with the same contraction `HeightOneSpectrum.under` to `A` as `w` form the orbit of `w`. -/
+theorem setOf_under_eq_eq_orbit [Finite G] [SMulCommClass G A R] [Algebra.IsInvariant A R G]
+    (w : HeightOneSpectrum R) :
+    {w' : HeightOneSpectrum R | w'.under A = w.under A} = MulAction.orbit G w :=
+  Set.ext fun _ ↦ (mem_orbit_iff_under_eq (A := A) (G := G)).symm
+
+/-- Let `G` act freely on a set `V` of places of `R` that meets each fibre of `under A` at most
+once. Then for `σ : G`, at most one `σ ^ i` with `i < orderOf σ` carries a place of `V` to `u`. -/
+theorem eq_of_inv_pow_smul_mem [SMulCommClass G A R] {σ : G} {V : Set (HeightOneSpectrum R)}
+    (hV_inj : Set.InjOn (under A) V) (h_free : ∀ v ∈ V, ∀ τ : G, τ • v = v → τ = 1)
+    {u : HeightOneSpectrum R} {i j : ℕ} (hi : i < orderOf σ) (hj : j < orderOf σ)
+    (hui : (σ ^ i)⁻¹ • u ∈ V) (huj : (σ ^ j)⁻¹ • u ∈ V) : i = j := by
+  have h_eq : (σ ^ i)⁻¹ • u = (σ ^ j)⁻¹ • u := hV_inj hui huj (by rw [under_smul, under_smul])
+  have h1 : ((σ ^ j)⁻¹ * σ ^ i) • ((σ ^ i)⁻¹ • u) = (σ ^ i)⁻¹ • u := by
+    rw [mul_smul, smul_inv_smul, h_eq]
+  have h2 := h_free _ hui _ h1
+  rw [inv_mul_eq_one, pow_inj_mod, Nat.mod_eq_of_lt hi, Nat.mod_eq_of_lt hj] at h2
+  exact h2.symm
+
+/-- Let a finite group `G` act on a domain `R` with invariants `A`, and let `σ` generate `G`. Then
+every place of `R` above a place below `V` is `σ ^ i` of a place of `V`, for some `i` below the
+order of `σ`. -/
+theorem exists_inv_pow_smul_mem [Finite G] [SMulCommClass G A R] [Algebra.IsInvariant A R G]
+    {σ : G} (hgen : ∀ τ : G, τ ∈ Subgroup.zpowers σ) {V : Set (HeightOneSpectrum R)}
+    {u : HeightOneSpectrum R} (hu : u.under A ∈ under A '' V) :
+    ∃ i < orderOf σ, (σ ^ i)⁻¹ • u ∈ V := by
+  obtain ⟨v, hv, hvu⟩ := hu
+  obtain ⟨τ, hτ⟩ :=
+    MulAction.mem_orbit_iff.1 ((mem_orbit_iff_under_eq (A := A) (G := G)).2 hvu.symm)
+  obtain ⟨i, hi⟩ := (Submonoid.mem_powers_iff _ _).1 (mem_powers_iff_mem_zpowers.2 (hgen τ))
+  refine ⟨i % orderOf σ, Nat.mod_lt _ (orderOf_pos σ), ?_⟩
+  rw [pow_mod_orderOf, hi, ← hτ, inv_smul_smul]
+  exact hv
 
 end IsDomain
 

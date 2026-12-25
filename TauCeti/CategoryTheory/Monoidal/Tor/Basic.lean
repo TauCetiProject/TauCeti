@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
+public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.CategoryTheory.Monoidal.Tor
 public import TauCeti.CategoryTheory.Abelian.LeftDerived
-public import TauCeti.CategoryTheory.Abelian.Projective.Dimension
+public import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 import Mathlib.CategoryTheory.Abelian.Exact
-import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HomologyFunctorAccessible
+import TauCeti.Algebra.Homology.HomologicalComplex.Colimits
+import TauCeti.CategoryTheory.Abelian.LeftDerived.Additive
 import TauCeti.CategoryTheory.Monoidal.Preadditive
 import TauCeti.CategoryTheory.ObjectProperty.KilledBy
 
@@ -33,7 +35,7 @@ sequence with `P₁` and `P₀` projective. Then
 
 Symmetrically, `Tor'₁(M, X)`, for Mathlib's `CategoryTheory.Tor'` deriving the first variable, is
 the kernel of `S.f ▷ X : P₁ ⊗ X ⟶ P₀ ⊗ X`
-(`CategoryTheory.ShortComplex.ShortExact.tor'OneIsoKernel`).
+(`CategoryTheory.ShortComplex.ShortExact.tor'OneIsoKernel`), with the same naturality.
 
 Over a principal ideal domain the boundaries and cycles of a complex of free modules are free, so
 the homology `Hⱼ` has the presentation `0 ⟶ Bⱼ ⟶ Zⱼ ⟶ Hⱼ ⟶ 0`. This identifies the `Tor₁` terms
@@ -46,11 +48,15 @@ These are the specializations to `X ⊗ -` of the computation of left derived fu
 If `e • 𝟙 X = 0` for a natural number `e`, then `e` kills every `Torₙ(X, Y)`
 (`CategoryTheory.nsmul_id_Tor_eq_zero`): the objects killed by `e`
 (`CategoryTheory.ObjectProperty.isKilledBy`) are closed under subobjects and quotients and contain
-every `X ⊗ P`.
+every `X ⊗ P`. In particular every `Torₙ(X, Y)` vanishes when `X` does
+(`CategoryTheory.isZero_Tor_of_isZero_left`).
 
 Through a projective resolution `P` of `Y`, the map `Torₙ(f, Y)` is the map induced on the
 homology of `X ⊗ P` by `f ▷ P`
 (`CategoryTheory.ProjectiveResolution.Tor_map_app_comp_isoLeftDerivedObj_hom`).
+
+`Torₙ(X, -)` is additive, and `R`-linear when the tensor product is `R`-linear, as a left derived
+functor of `X ⊗ -`.
 
 When colimits of shape `J` are exact and preserved by tensoring on the right, `Torₙ(-, Y)`
 preserves colimits of shape `J` (`CategoryTheory.preservesColimitsOfShape_Tor_flip_obj`), and in
@@ -130,6 +136,14 @@ lemma Tor_map_app_comp_torOneIsoKernel_hom {X Y : C} (f : X ⟶ Y) :
         kernel.map (X ◁ S.f) (Y ◁ S.f) (f ▷ S.X₁) (f ▷ S.X₂) (whisker_exchange f S.f) :=
   hS.leftDerived_app_comp_leftDerivedOneIsoKernel_hom _ ((tensoringLeft C).map f)
 
+/-- The identification of `Tor'₁(M, X)` with the kernel of `S.f ▷ X` is natural in `X`. -/
+@[reassoc]
+lemma Tor'_obj_map_comp_tor'OneIsoKernel_hom {X Y : C} (f : X ⟶ Y) :
+    ((Tor' C 1).obj S.X₃).map f ≫ (hS.tor'OneIsoKernel Y).hom =
+      (hS.tor'OneIsoKernel X).hom ≫
+        kernel.map (S.f ▷ X) (S.f ▷ Y) (S.X₁ ◁ f) (S.X₂ ◁ f) (whisker_exchange S.f f).symm :=
+  hS.leftDerived_app_comp_leftDerivedOneIsoKernel_hom _ ((tensoringRight C).map f)
+
 variable {hS} (hS' : S'.ShortExact) [Projective S'.X₁] [Projective S'.X₂]
 
 /-- The identification of `Tor₁(X, M)` with the kernel of `X ◁ S.f` is natural in maps of
@@ -140,6 +154,16 @@ lemma Tor_obj_map_comp_torOneIsoKernel_hom (X : C) (φ : S ⟶ S') :
       (hS.torOneIsoKernel X).hom ≫
         kernel.map (X ◁ S.f) (X ◁ S'.f) (X ◁ φ.τ₁) (X ◁ φ.τ₂)
           (by simp only [← whiskerLeft_comp, φ.comm₁₂]) :=
+  leftDerived_map_comp_leftDerivedOneIsoKernel_hom _ hS' φ
+
+/-- The identification of `Tor'₁(M, X)` with the kernel of `S.f ▷ X` is natural in maps of
+projective presentations. -/
+@[reassoc]
+lemma Tor'_map_app_comp_tor'OneIsoKernel_hom (X : C) (φ : S ⟶ S') :
+    ((Tor' C 1).map φ.τ₃).app X ≫ (hS'.tor'OneIsoKernel X).hom =
+      (hS.tor'OneIsoKernel X).hom ≫
+        kernel.map (S.f ▷ X) (S'.f ▷ X) (φ.τ₁ ▷ X) (φ.τ₂ ▷ X)
+          (by simp only [← comp_whiskerRight, φ.comm₁₂]) :=
   leftDerived_map_comp_leftDerivedOneIsoKernel_hom _ hS' φ
 
 end ShortComplex.ShortExact
@@ -157,6 +181,23 @@ lemma nsmul_id_Tor_eq_zero {X : C} {e : ℕ} (hX : e • 𝟙 X = 0) (Y : C) (n 
     (ObjectProperty.isKilledBy C e).prop_leftDerived_obj ((tensoringLeft C).obj X)
       (fun Z _ ↦ (ObjectProperty.prop_isKilledBy_iff e _).2 (nsmul_id_tensor_eq_zero_of_left hX Z))
       Y n
+
+/-- `Torₙ(X, Y)` vanishes when `X` does. -/
+lemma isZero_Tor_of_isZero_left {X : C} (hX : IsZero X) (Y : C) (n : ℕ) :
+    IsZero (((Tor C n).obj X).obj Y) :=
+  (IsZero.iff_id_eq_zero _).2 <| by
+    simpa using nsmul_id_Tor_eq_zero (e := 1) (by simpa using hX.eq_of_src (𝟙 X) 0) Y n
+
+/-- `Tor` is additive in its second variable, the one that is derived. -/
+instance (X : C) (n : ℕ) : ((Tor C n).obj X).Additive :=
+  inferInstanceAs (((tensoringLeft C).obj X).leftDerived n).Additive
+
+/-- `Tor` is `R`-linear in its second variable, the one that is derived, when the tensor product is
+`R`-linear (for instance in `ModuleCat R` over a commutative ring `R`): `Torₙ(X, -)` is a left
+derived functor of the `R`-linear functor `X ⊗ -`. -/
+instance (R : Type*) [Semiring R] [Linear R C] [MonoidalLinear R C] (X : C) (n : ℕ) :
+    ((Tor C n).obj X).Linear R :=
+  inferInstanceAs ((((tensoringLeft C).obj X).leftDerived n).Linear R)
 
 /-- `Tor'` is additive in its second variable, the one that is not derived. -/
 instance (X : C) (n : ℕ) : ((Tor' C n).obj X).Additive where
@@ -206,10 +247,6 @@ instance preservesColimitsOfShape_Tor_flip_obj {J : Type*} [Category* J] [HasCol
   have : PreservesColimitsOfShape J (tensorResolutionFunctor P) :=
     HomologicalComplex.preservesColimitsOfShape_of_eval _ fun k ↦
       inferInstanceAs (PreservesColimitsOfShape J (tensorRight (P.complex.X k)))
-  have : PreservesColimitsOfShape J
-      (HomologicalComplex.homologyFunctor C (ComplexShape.down ℕ) n) :=
-    inferInstanceAs (PreservesColimitsOfShape J
-      (HomologicalComplex.shortComplexFunctor C _ n ⋙ ShortComplex.homologyFunctor C))
   let e : (Tor C n).flip.obj Y ≅
       tensorResolutionFunctor P ⋙ HomologicalComplex.homologyFunctor C _ n :=
     NatIso.ofComponents (fun X ↦ P.isoLeftDerivedObj ((tensoringLeft C).obj X) n) fun f ↦

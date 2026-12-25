@@ -24,6 +24,8 @@ with weights `w i * m`.
   `w` sends a unit `t` to `diag(t ^ w i)`.
 * `TauCeti.GeneralLinear.powCocharacter_weightCocharacter`: the `m`-th power of the weight
   cocharacter with weights `w` is the weight cocharacter with weights `w i * m`.
+* `TauCeti.GeneralLinear.oppositeCocharacter_weightCocharacter`: the opposite of the weight
+  cocharacter with weights `w` is the weight cocharacter with weights `-w`.
 -/
 
 public section
@@ -52,7 +54,7 @@ theorem pointsHom_weightCocharacter (w : Fin N → ℤ) (t : Aˣ) :
 /-- The cocharacter with weights `w` sends `t` to `diag(t ^ w i)`. -/
 theorem pointsMulEquiv_pointsHom_weightCocharacter (w : Fin N → ℤ) (t : Aˣ) :
     pointsMulEquiv N (Cocharacter.pointsHom A (weightCocharacter (R := R) w) t) =
-      diagGL (weightDiagonalUnits w t) := by
+      Matrix.GeneralLinearGroup.diagonal (weightDiagonalUnits w t) := by
   rw [pointsHom_weightCocharacter, pointsMulEquiv_weightCocharacterPoints,
     MulEquiv.apply_symm_apply]
 
@@ -60,7 +62,7 @@ theorem pointsMulEquiv_pointsHom_weightCocharacter (w : Fin N → ℤ) (t : Aˣ)
 theorem pointsMulEquiv_pointsHom_weightCocharacter_const (k : ℤ) (t : Aˣ) :
     pointsMulEquiv N (Cocharacter.pointsHom A (weightCocharacter (R := R) (fun _ : Fin N ↦ k)) t) =
       (Matrix.diagonal (fun _ ↦ (↑(t ^ k) : A)) : Matrix (Fin N) (Fin N) A) := by
-  rw [pointsMulEquiv_pointsHom_weightCocharacter, diagGL_coe]
+  rw [pointsMulEquiv_pointsHom_weightCocharacter, Matrix.GeneralLinearGroup.coe_diagonal_apply]
   simp only [weightDiagonalUnits_apply]
 
 /-- In the basis `b`, a point of the constant-weight cocharacter acts on coordinates by
@@ -96,5 +98,15 @@ theorem powCocharacter_weightCocharacter (w : Fin N → ℤ) (m : ℤ) :
   apply Cocharacter.genericPoint_injective
   rw [Cocharacter.genericPoint_eq_pointsHom, Cocharacter.genericPoint_eq_pointsHom]
   exact hpts _
+
+/-- The opposite of the weight cocharacter with weights `w` is the weight cocharacter with weights
+`-w`. -/
+@[simp]
+theorem oppositeCocharacter_weightCocharacter (w : Fin N → ℤ) :
+    (weightCocharacter (R := R) w).oppositeCocharacter = weightCocharacter (-w) := by
+  rw [← BialgHom.powCocharacter_neg_one, powCocharacter_weightCocharacter]
+  congr 1
+  funext i
+  simp
 
 end TauCeti.GeneralLinear

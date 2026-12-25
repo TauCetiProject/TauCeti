@@ -7,14 +7,22 @@ module
 
 public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.Basic.Finite.Defs
+public import Mathlib.LinearAlgebra.Span.Defs
+public import Mathlib.RingTheory.Finiteness.Defs
+import Mathlib.Data.SetLike.Fintype
+import Mathlib.GroupTheory.CosetCover
+import Mathlib.RingTheory.Finiteness.Cardinality
 import Mathlib.RingTheory.Noetherian.Basic
 
 /-!
 # Basic submodule lemmas
 
 Membership in a submodule splits into membership of the parts scaled by `r` and `1 - r`,
-without requiring `r` to be idempotent, and a module with finitely many submodules over a finite
-semiring is finite (`TauCeti.finite_of_finite_submodule`).
+without requiring `r` to be idempotent. Over a finite semiring, a finite module has finitely many
+submodules (`Submodule.finite_of_finite`), and conversely a module with finitely many submodules
+is finite (`TauCeti.finite_of_finite_submodule`). Over an infinite division ring, a vector space
+with finitely many subspaces is spanned by one vector
+(`TauCeti.exists_span_singleton_eq_top_of_finite_submodule`).
 -/
 
 public section
@@ -28,6 +36,12 @@ theorem mem_iff_smul_mem_and_one_sub_smul_mem {R M : Type*} [Ring R] [AddCommMon
   refine ⟨fun hy ↦ ⟨L.smul_mem r hy, L.smul_mem (1 - r) hy⟩, fun h ↦ ?_⟩
   simpa only [smul_add_one_sub_smul] using L.add_mem h.1 h.2
 
+/-- A finite module over a finite semiring has finitely many submodules. -/
+instance finite_of_finite {R M : Type*} [Semiring R] [Finite R] [AddCommMonoid M] [Module R M]
+    [Module.Finite R M] : Finite (Submodule R M) :=
+  have : Finite M := Module.finite_of_finite R
+  inferInstance
+
 end Submodule
 
 namespace TauCeti
@@ -37,5 +51,16 @@ theorem finite_of_finite_submodule {K V : Type*} [Semiring K] [Finite K]
     [AddCommMonoid V] [Module K V] [Finite (Submodule K V)] : Finite V := by
   have : IsNoetherian K V := isNoetherian_mk Finite.to_wellFoundedGT
   exact Module.finite_of_finite K
+
+/-- A vector space with finitely many subspaces over an infinite division ring is spanned by one
+vector, since it is not a finite union of proper subspaces. -/
+theorem exists_span_singleton_eq_top_of_finite_submodule (K V : Type*) [DivisionRing K]
+    [Infinite K] [AddCommGroup V] [Module K V] [Finite (Submodule K V)] :
+    ∃ v : V, Submodule.span K {v} = ⊤ := by
+  obtain ⟨⟨_, v, rfl⟩, hv⟩ := Subspace.exists_eq_top_of_iUnion_eq_univ
+    (p := fun U : Set.range fun v : V ↦ Submodule.span K {v} ↦ U.val)
+    (Set.eq_univ_of_forall fun v ↦ Set.mem_iUnion.2
+      ⟨⟨_, v, rfl⟩, Submodule.mem_span_singleton_self v⟩)
+  exact ⟨v, hv⟩
 
 end TauCeti

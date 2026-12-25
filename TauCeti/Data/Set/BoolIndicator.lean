@@ -21,12 +21,18 @@ sets is a sum over those functions.
 * `Set.setOf_ne_eq_symmDiff`: two Boolean functions disagree on the symmetric difference of their
   sets.
 * `TauCeti.setOf_eq_true_injective`: `ω ↦ {a | ω a = true}` is injective.
+* `TauCeti.setOf_decide_mem_eq` and `TauCeti.filter_decide_mem_eq`: the set, respectively
+  finset, of `a ↦ decide (a ∈ M)` is `M`.
+* `TauCeti.decide_notMem_lt_decide_notMem_iff`: in the order `false < true`, the Boolean function
+  `a ↦ decide (a ∉ s)` is smaller at `a` than at `b` exactly when `a ∈ s` and `b ∉ s`.
 * `TauCeti.equivSetOfEqTrue`: the Boolean functions whose sets satisfy `P` correspond to the sets
   satisfying `P`.
 * `TauCeti.finite_setOf_setOf_eq_true`: finitely many sets satisfying `P` give finitely many
   Boolean functions whose sets satisfy `P`.
 * `TauCeti.finsum_mem_setOf_eq_sum_setOf_eq_true`: a sum over finitely many sets as a sum over
   their Boolean functions.
+* `TauCeti.sum_filter_toFinset_eq_sum_filter_setOf_eq_true`: the same for the sets among them that
+  satisfy a second predicate `Q`, with finite sums on both sides.
 -/
 
 public section
@@ -64,6 +70,18 @@ theorem setOf_decide_mem_eq (M : Set α) [DecidablePred (· ∈ M)] :
     {a | decide (a ∈ M) = true} = M := by
   ext a
   simp
+
+/-- The finset of the Boolean function `a ↦ decide (a ∈ S)` is `S`. -/
+theorem filter_decide_mem_eq [Fintype α] [DecidableEq α] (S : Finset α) :
+    ({a | decide (a ∈ S) = true} : Finset α) = S := by
+  ext a
+  simp
+
+/-- For the labelling `i ↦ decide (i ∉ s)`, the label of `a` is smaller than that of `b` exactly
+when `a ∈ s` and `b ∉ s`. -/
+theorem decide_notMem_lt_decide_notMem_iff {s : Set α} [DecidablePred (· ∈ s)] {a b : α} :
+    decide (a ∉ s) < decide (b ∉ s) ↔ a ∈ s ∧ b ∉ s := by
+  simp [Bool.lt_iff]
 
 open Classical in
 /-- The Boolean functions `ω : α → Bool` whose sets `{a | ω a = true}` satisfy `P` correspond to
@@ -106,5 +124,16 @@ theorem finsum_mem_setOf_eq_sum_setOf_eq_true {β : Type*} [AddCommMonoid β]
       fun M hM => ⟨fun a => decide (a ∈ M), ?_, setOf_decide_mem_eq M⟩⟩ fun _ _ => rfl).symm
   rw [Set.mem_ofPred_eq, setOf_decide_mem_eq]
   exact hM
+
+/-- A sum over those of the finitely many sets satisfying `P` that also satisfy `Q`, as a sum over
+the Boolean functions whose sets satisfy `P` and `Q`. -/
+theorem sum_filter_toFinset_eq_sum_filter_setOf_eq_true {β : Type*} [AddCommMonoid β]
+    {P : Set α → Prop} (h : {M | P M}.Finite) (Q : Set α → Prop) [DecidablePred Q]
+    (g : Set α → β) :
+    ∑ M ∈ h.toFinset with Q M, g M =
+      ∑ ω ∈ (finite_setOf_setOf_eq_true h).toFinset with Q {a | ω a = true},
+        g {a | ω a = true} := by
+  rw [Finset.sum_filter, Finset.sum_filter, ← finsum_mem_eq_finite_toFinset_sum,
+    finsum_mem_setOf_eq_sum_setOf_eq_true h fun M => if Q M then g M else 0]
 
 end TauCeti

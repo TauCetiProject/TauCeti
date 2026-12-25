@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
+public import TauCeti.Geometry.Manifold.DeRham.Basic
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.FubiniStudy
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Hopf.Basic
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
@@ -13,7 +14,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.Descent
 public import TauCeti.Geometry.Symplectic.Manifold.Rescale
 import TauCeti.Geometry.Contact.Sphere
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.InnerProductSpace.Complex
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 
@@ -71,6 +72,8 @@ under multiplication by `i`, and `ω_FS(v, i v) = Re H(v', v')` is positive for 
 ## Main definitions
 
 * `TauCeti.ComplexProjectiveSpace.fubiniStudyForm n`: the Fubini–Study form of `CPⁿ`.
+* `TauCeti.ComplexProjectiveSpace.fubiniStudyClosedForm n`: the Fubini–Study form as a closed
+  two-form.
 
 ## Main results
 
@@ -327,6 +330,21 @@ variable (n) in
 /-- The Fubini–Study form is closed: its manifold exterior derivative vanishes. -/
 theorem mextDeriv_fubiniStudyForm : mextDeriv (fubiniStudyForm n).val = 0 :=
   (SmoothForm.isClosed_def _).1 isSymplectic_fubiniStudyForm.isClosed
+
+variable (n) in
+/-- The Fubini–Study form of `CPⁿ`, as a closed two-form: the form that the areas of homology
+classes and of curves in `CPⁿ` are computed with. -/
+def fubiniStudyClosedForm : closedForms 𝓘(ℝ, Fin n → ℂ) (ComplexProjectiveSpace n) 2 :=
+  ⟨fubiniStudyForm n, (mem_closedForms _ _).2 (mextDeriv_fubiniStudyForm n)⟩
+
+variable (n) in
+/-- The closed form `TauCeti.ComplexProjectiveSpace.fubiniStudyClosedForm n` is the Fubini–Study
+form. -/
+@[simp]
+theorem coe_fubiniStudyClosedForm :
+    (fubiniStudyClosedForm n : SmoothForm 𝓘(ℝ, Fin n → ℂ) (ComplexProjectiveSpace n) ℝ 2) =
+      fubiniStudyForm n :=
+  (rfl)
 
 /-! ### The Fubini–Study form and the Fubini–Study Hermitian form -/
 

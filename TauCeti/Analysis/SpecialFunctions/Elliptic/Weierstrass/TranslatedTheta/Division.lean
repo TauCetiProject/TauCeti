@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Complex.AppellHumbert.Proportional
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.Basic
 import TauCeti.Analysis.Analytic.Order
+import TauCeti.Analysis.Complex.AppellHumbert.Frobenius
+import TauCeti.Analysis.Complex.AppellHumbert.LatticeSigma
 
 /-!
 # Dividing theta sections along zeros of translated theta functions
@@ -33,6 +35,13 @@ Appell–Humbert data whose theta space contains `L.translatedTheta t`
   `z ↦ (T_u (L.translatedTheta t)) (a * z)` is simple.
 * `PeriodPair.exists_mul_translatedTheta_eq_of_mem_thetaSpace`: any section `f ∈ D'.thetaSpace`
   vanishing at `-t` factors as `c * L.translatedTheta t` with `c ∈ (D' - D_θ).thetaSpace`.
+* `PeriodPair.thetaSpace_eq_span_translatedTheta`: for `t ∉ L.lattice`, `D_θ.thetaSpace` is the
+  line spanned by `L.translatedTheta t`, as twisting does not change the dimension of the theta
+  space of `ZLattice.sigmaSignData L.lattice`, which is `1`.
+* `PeriodPair.eq_apply_zero_smul_translatedTheta_of_mem_thetaSpace`: for `t ∉ L.lattice`, every
+  section `g ∈ D_θ.thetaSpace` satisfies `g = g 0 • L.translatedTheta t`.
+* `PeriodPair.finrank_thetaSpace_nsmul_translatedTheta`: for `m ≠ 0`, the degree-`m` theta space
+  `(m • D_θ).thetaSpace` has dimension `m`.
 
 ## Provenance
 
@@ -95,5 +104,38 @@ theorem exists_mul_translatedTheta_eq_of_mem_thetaSpace (L : PeriodPair) {t : �
     (L.translatedTheta_mem_thetaSpace t)
     (fun z hz ↦ L.deriv_translatedTheta_ne_zero ht ((L.translatedTheta_eq_zero_iff ht).mp hz))
     h_zero
+
+/-- For `t ∉ Λ`, the theta space of degree one of `θ = L.translatedTheta t` is the line `ℂ θ`. -/
+theorem thetaSpace_eq_span_translatedTheta (L : PeriodPair) {t : ℂ} (ht : t ∉ L.lattice) :
+    (ZLattice.sigmaSignData L.lattice + AppellHumbertData.ofAddChar
+      ((ZLattice.sigmaSignData L.lattice).riemannChar t)).thetaSpace = ℂ ∙ L.translatedTheta t := by
+  refine eq_span_singleton_of_mem_of_finrank_eq_one
+    (((ZLattice.isPositive_sigmaSignData L.lattice).finrank_thetaSpace_add_ofAddChar _).trans
+      (ZLattice.finrank_thetaSpace_sigmaSignData L.lattice))
+    (L.translatedTheta_mem_thetaSpace t) fun hθ ↦ ?_
+  -- `θ (0) = 1`, while `θ = 0` would force `0 + t ∈ Λ`
+  have h0 : L.translatedTheta t 0 = 0 := by rw [hθ, Pi.zero_apply]
+  exact ht (by simpa using (L.translatedTheta_eq_zero_iff ht).mp h0)
+
+/-- For `t ∉ L.lattice`, every section `g` in the degree-one theta space of `L.translatedTheta t`
+is determined by its value at `0`: `g = g 0 • L.translatedTheta t`. -/
+theorem eq_apply_zero_smul_translatedTheta_of_mem_thetaSpace (L : PeriodPair) {t : ℂ}
+    (ht : t ∉ L.lattice) {g : ℂ → ℂ}
+    (hg : g ∈ (ZLattice.sigmaSignData L.lattice + AppellHumbertData.ofAddChar
+      ((ZLattice.sigmaSignData L.lattice).riemannChar t)).thetaSpace) :
+    g = g 0 • L.translatedTheta t := by
+  rw [L.thetaSpace_eq_span_translatedTheta ht, Submodule.mem_span_singleton] at hg
+  obtain ⟨c, rfl⟩ := hg
+  simp [L.translatedTheta_zero ht]
+
+/-- For any `m ≠ 0`, the degree-`m` theta space of `L.translatedTheta t` has dimension `m`. -/
+theorem finrank_thetaSpace_nsmul_translatedTheta (L : PeriodPair) (t : ℂ) {m : ℕ} (hm : m ≠ 0) :
+    Module.finrank ℂ (m • (ZLattice.sigmaSignData L.lattice + AppellHumbertData.ofAddChar
+      ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace = m := by
+  rw [smul_add, ← AppellHumbertData.ofAddChar_pow]
+  refine (((ZLattice.isPositive_sigmaSignData L.lattice).nsmul
+    hm).finrank_thetaSpace_add_ofAddChar _).trans ?_
+  rw [ZLattice.sigmaSignData_def]
+  exact ZLattice.finrank_thetaSpace_nsmul_appellHumbertData _ hm
 
 end PeriodPair

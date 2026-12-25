@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Ring.Units
 import Mathlib.GroupTheory.IndexNormal
+public import Mathlib.Algebra.Group.Subgroup.Even
 public import TauCeti.GroupTheory.Index.Two
 
 /-!
@@ -30,6 +31,10 @@ Being of index `2`, the quotient `Rˣ ⧸ Units.posSubgroup R` is *the* two-elem
   off the sign of a unit.
 * `Units.signAddHom`: the same sign written additively, `Additive Rˣ →+ ZMod 2`, sending negative
   units to `1` and positive units to `0` (`Units.signAddHom_ofMul`).
+* `Units.square_le_posSubgroup`: in a commutative linearly ordered ring, squares of units are
+  positive.
+* `Units.squareClassSign`: the sign of a square class, `Rˣ ⧸ (Rˣ)² →* ℤˣ`, through which every
+  invariant valued in square classes has a well-defined sign.
 -/
 
 public section
@@ -99,5 +104,44 @@ noncomputable def signAddHom : Additive Rˣ →+ ZMod 2 :=
 theorem signAddHom_ofMul (u : Rˣ) :
     signAddHom R (Additive.ofMul u) = if (u : R) < 0 then 1 else 0 := by
   rcases lt_or_gt_of_ne u.ne_zero with hu | hu <;> simp [signAddHom, hu, hu.not_gt]
+
+section SquareClass
+
+variable (R : Type*) [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+
+/-- In a commutative linearly ordered ring, the square of a unit is positive. -/
+theorem square_le_posSubgroup : Subgroup.square Rˣ ≤ Units.posSubgroup R := by
+  rintro _ ⟨r, rfl⟩
+  rw [Units.mem_posSubgroup, Units.val_mul]
+  exact mul_self_pos.mpr r.ne_zero
+
+/-- **The sign of a square class.** Since squares of units are positive, the sign of a unit only
+depends on its class modulo squares; this is the resulting homomorphism `Rˣ ⧸ (Rˣ)² →* ℤˣ`, sending
+the class of a positive unit to `1` and the class of a negative unit to `-1`. -/
+noncomputable def squareClassSign : Rˣ ⧸ Subgroup.square Rˣ →* ℤˣ :=
+  QuotientGroup.lift _ ((signEquiv R).toMonoidHom.comp (QuotientGroup.mk' _)) fun u hu ↦ by
+    rw [MonoidHom.mem_ker, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
+      MulEquiv.coe_toMonoidHom, signEquiv_mk_eq_one_iff]
+    exact square_le_posSubgroup R hu
+
+variable {R}
+
+/-- The sign of the square class of a unit is its sign, the image under `Units.signEquiv` of its
+class modulo positive units. -/
+theorem squareClassSign_mk (u : Rˣ) :
+    squareClassSign R (QuotientGroup.mk u) = signEquiv R (QuotientGroup.mk u) := by
+  simp [squareClassSign]
+
+/-- The sign of the square class of a unit is `1` exactly when the unit is positive. -/
+@[simp] theorem squareClassSign_mk_eq_one_iff (u : Rˣ) :
+    squareClassSign R (QuotientGroup.mk u) = 1 ↔ (0 : R) < u := by
+  rw [squareClassSign_mk, signEquiv_mk_eq_one_iff]
+
+/-- The sign of the square class of a unit is `-1` exactly when the unit is negative. -/
+@[simp] theorem squareClassSign_mk_eq_neg_one_iff (u : Rˣ) :
+    squareClassSign R (QuotientGroup.mk u) = -1 ↔ (u : R) < 0 := by
+  rw [squareClassSign_mk, signEquiv_mk_eq_neg_one_iff]
+
+end SquareClass
 
 end Units

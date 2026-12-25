@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Energy
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Integral
 import Mathlib.Tactic.Linarith
@@ -153,7 +153,7 @@ theorem integralTopForm_inner_selfDualPart_add_smul_add_sub_eq [SigmaCompactSpac
     convert integralTopForm_zero o using 2
     funext x
     rw [Submodule.coe_sub, Pi.sub_apply, LinearMap.map_sub₂, SmoothForm.coe_selfDualPart,
-      RoughForm.alternatingFormInner_selfDualPart_of_mem_selfDualForms o even_two _ hω'' x,
+      RoughForm.alternatingFormInner_selfDualPart_of_mem_selfDualForms o _ hω'' x,
       sub_self, zero_smul, Pi.zero_apply]
   have hsplit : SmoothForm.selfDualPart o F₀ + (r / 4) • ω + ρ - (F₀ + (2 : ℝ) • F) =
       (r / 4) • ω + ρ + (-2 : ℝ) • F + (SmoothForm.selfDualPart o F₀ - F₀) := by

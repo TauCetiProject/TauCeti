@@ -11,6 +11,9 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.RingTheory.Trace.Basic
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
+import TauCeti.NumberTheory.NumberField.Embeddings
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 
 /-!
@@ -21,13 +24,18 @@ The trace `Tr_{K/ℚ} x` is the sum of the images of `x` under the `[K : ℚ]` c
 a complex place `w` contributes `φ x + conj (φ x) = 2 Re (φ x)` for either embedding `φ` above it.
 With the multiplicity `mult w`, `1` at a real and `2` at a complex place, this reads
 `Tr_{K/ℚ} x = ∑_w mult w * Re (w.embedding x)`, the additive counterpart of Mathlib's
-`NumberField.InfinitePlace.prod_eq_abs_norm`. For a totally real field the same grouping gives
-the norm with its sign, `N_{K/ℚ} x = ∏_w τ_w x` over the real embeddings `τ_w`.
+`NumberField.InfinitePlace.prod_eq_abs_norm`. If `K` is totally complex, every place counts
+twice and the embeddings are real on the maximal real subfield `K⁺`, so for `a, b ∈ K⁺` the sum of
+the `Re Φ_w(a) Re Φ_w(b)` over the infinite places `w` is `Tr_{K/ℚ}(ab) / 2`. For a totally real
+field the same grouping gives the norm with its sign, `N_{K/ℚ} x = ∏_w τ_w x` over the real
+embeddings `τ_w`.
 
 ## Main results
 
 * `TauCeti.NumberField.algebraMap_trace_eq_sum_embeddings`: `Tr_{K/ℚ} x = ∑_φ φ x` over the complex
   embeddings `φ`.
+* `Finset.sum_trace_mul_mul_eq_sum_embeddings`: the linear form
+  `η ↦ ∑ᵢ Tr_{K/ℚ}(η bᵢ) ℓᵢ` is `η ↦ ∑_φ φ η * ∑ᵢ φ bᵢ * ℓᵢ`.
 * `TauCeti.NumberField.sum_re_embeddings_eq_trace`: `∑_σ Re (σ x) = Tr_{K/ℚ} x`, over the complex
   embeddings `σ`.
 * `TauCeti.NumberField.finrank_mul_abs_norm_rpow_le_trace`: the trace of an element nonnegative
@@ -35,6 +43,8 @@ the norm with its sign, `N_{K/ℚ} x = ∏_w τ_w x` over the real embeddings `�
   norm.
 * `TauCeti.NumberField.InfinitePlace.sum_mult_mul_re_embedding_eq_trace`:
   `∑_w mult w * Re (w.embedding x) = Tr_{K/ℚ} x`.
+* `TauCeti.NumberField.InfinitePlace.sum_re_embedding_mul_re_embedding_eq_trace_div_two`: for a
+  totally complex `K` and `a, b ∈ K⁺`, `∑_w Re Φ_w(a) Re Φ_w(b) = Tr_{K/ℚ}(ab) / 2`.
 * `TauCeti.NumberField.InfinitePlace.sum_embedding_of_isReal_eq_trace`: for a totally real field,
   `∑_w τ_w x = Tr_{K/ℚ} x` over the real embeddings `τ_w`.
 * `TauCeti.NumberField.InfinitePlace.prod_embedding_of_isReal_eq_norm`: for a totally real field,
@@ -77,12 +87,21 @@ theorem sum_mult_mul_re_embedding_eq_trace (x : K) :
     ∑ w : InfinitePlace K, (mult w : ℝ) * (w.embedding x).re = Algebra.trace ℚ K x := by
   rw [← sum_re_embeddings_eq_trace, ← Finset.sum_fiberwise univ InfinitePlace.mk]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
-  -- The embeddings above `w` are `w.embedding` and its conjugate, which have the same real part.
-  have hφ (φ) (hφ : φ ∈ ({φ | InfinitePlace.mk φ = w} : Finset _)) :
-      (φ x).re = (w.embedding x).re := by
-    rw [← (mem_filter.mp hφ).2]
-    rcases embedding_mk_eq φ with h | h <;> simp [h]
-  rw [Finset.sum_congr rfl hφ, Finset.sum_const, card_filter_mk_eq, nsmul_eq_mul]
+  -- The embeddings above `w` have the real part of `w.embedding`.
+  rw [Finset.sum_congr rfl fun φ hφ ↦ re_apply_eq_re_embedding (mem_filter.mp hφ).2 x,
+    Finset.sum_const, card_filter_mk_eq, nsmul_eq_mul]
+
+/-- **The trace form on `K⁺` over the infinite places.** For a totally complex `K` and
+`a, b ∈ K⁺`, `∑_v Re Φ_v(a) Re Φ_v(b) = Tr_{K/ℚ}(ab) / 2`, as every place counts twice in the
+trace and `Φ_v` is real on `K⁺`. -/
+theorem sum_re_embedding_mul_re_embedding_eq_trace_div_two [IsTotallyComplex K]
+    (a b : maximalRealSubfield K) :
+    ∑ v : InfinitePlace K, (v.embedding (a : K)).re * (v.embedding (b : K)).re =
+      (Algebra.trace ℚ K (a * b) : ℝ) / 2 := by
+  classical
+  rw [← sum_mult_mul_re_embedding_eq_trace, Finset.sum_div]
+  refine Finset.sum_congr rfl fun v _ ↦ ?_
+  simp [IsTotallyComplex.mult_eq]
 
 /-- **The trace of a totally real field as a sum over its real embeddings**: `∑_w τ_w x` is the
 trace `Tr_{K/ℚ} x`, where `τ_w` is the real embedding of the place `w`. -/
@@ -103,12 +122,9 @@ theorem prod_embedding_of_isReal_eq_norm [IsTotallyReal K] (x : K) :
     ∏ w : InfinitePlace K, embedding_of_isReal (IsTotallyReal.isReal w) x =
       Algebra.norm ℚ x := by
   classical
-  have key : ((Algebra.norm ℚ x : ℚ) : ℂ) = ∏ φ : K →+* ℂ, φ x := by
-    rw [← eq_ratCast (algebraMap ℚ ℂ), Algebra.norm_eq_prod_embeddings ℚ ℂ x]
-    exact (Fintype.prod_equiv (RingHom.equivRatAlgHom K ℂ) _ _ fun _ ↦ by
-      simp [RingHom.equivRatAlgHom_apply]).symm
   apply Complex.ofReal_injective
-  rw [Complex.ofReal_ratCast, key, Complex.ofReal_prod,
+  rw [Complex.ofReal_ratCast, ← eq_ratCast (algebraMap ℚ ℂ), algebraMap_norm_eq_prod_embeddings,
+    Complex.ofReal_prod,
     ← Finset.prod_fiberwise univ InfinitePlace.mk]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
   -- The only embedding above the real place `w` is `w.embedding`.
@@ -146,3 +162,18 @@ theorem finrank_mul_abs_norm_rpow_le_trace [CharZero K] {x : K}
   simpa [Embeddings.card, hre] using hmean
 
 end TauCeti.NumberField
+
+namespace Finset
+
+variable {K : Type*} [Field K] [NumberField K]
+
+/-- The linear form `η ↦ ∑ᵢ Tr_{K/ℚ}(η bᵢ) ℓᵢ`, for a family `b` in `K` and complex
+coefficients `ℓ`, written through the complex embeddings: it is `∑_φ φ η * ∑ᵢ φ bᵢ * ℓᵢ`. -/
+theorem sum_trace_mul_mul_eq_sum_embeddings {ι : Type*} (s : Finset ι) (b : ι → K) (l : ι → ℂ)
+    (η : K) : ∑ i ∈ s, (Algebra.trace ℚ K (η * b i) : ℂ) * l i =
+      ∑ φ : K →+* ℂ, φ η * ∑ i ∈ s, φ (b i) * l i := by
+  simp_rw [← eq_ratCast (algebraMap ℚ ℂ), TauCeti.NumberField.algebraMap_trace_eq_sum_embeddings,
+    sum_mul, mul_sum, map_mul, mul_assoc]
+  exact sum_comm
+
+end Finset

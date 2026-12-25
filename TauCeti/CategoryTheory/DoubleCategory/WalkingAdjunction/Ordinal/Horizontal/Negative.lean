@@ -58,6 +58,13 @@ theorem minusOrdinal_map_whiskerLeft (r : minus ⟶ minus) {p q : minus ⟶ minu
       MonoidalCategory.whiskerRight (plusOrdinal.map (dualCell α)) X)
     (congrArg unop (minusOrdinal_obj r))).symm
 
+/-- Prepending a negative endopath appends its fixed ordinal block in the
+opposite augmented simplex category. -/
+theorem precomp_comp_minusOrdinal (r : minus ⟶ minus) :
+    precomp minus r ⋙ minusOrdinal = minusOrdinal ⋙ tensorRight (minusOrdinal.obj r) :=
+  CategoryTheory.Functor.ext (fun p ↦ minusOrdinal_obj_comp r p)
+    (fun _ _ α ↦ minusOrdinal_map_whiskerLeft r α)
+
 /-- Negative horizontal pasting is ordinal sum with reversed factors.
 All cells and boundary paths are arbitrary, including empty paths. -/
 theorem minusOrdinal_map_whiskerRight_comp_whiskerLeft {p q r s : minus ⟶ minus}

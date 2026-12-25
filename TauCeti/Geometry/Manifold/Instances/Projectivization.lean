@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+public import Mathlib.LinearAlgebra.Projectivization.Constructions
 public import TauCeti.Analysis.Calculus.ContDiff.FinInsertNth
 public import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 public import TauCeti.Topology.Algebra.Projectivization
@@ -39,12 +40,17 @@ over `ℝ` the standard smooth structure on real projective space `ℝℙⁿ`.
   the affine charts and their inverses are `C^r` maps.
 * `Projectivization.contMDiffOn_insertNth_affineChart`: the homogeneous coordinates normalized in
   a standard affine chart are a local `C^r` lift of points to nonzero vectors.
-* `Projectivization.contMDiff_of_contDiffOn_mk`: a function on projective space given by a `C^r`
-  function of the nonzero homogeneous coordinates is `C^r`.
+* `Projectivization.contMDiffOn_of_contDiffOn_mk`, `Projectivization.contMDiff_of_contDiffOn_mk`:
+  a function on projective space given, on an open set or everywhere, by a `C^r` function of the
+  nonzero homogeneous coordinates is `C^r` there.
+* `Projectivization.contMDiffOn_map_rep_div_map_rep`: a ratio `[v] ↦ φ v / γ v` of linear forms is
+  `C^r` where `γ` does not vanish.
 * `Projectivization.contMDiffAt_of_eventually_eq_mk`: a map to projective space given near a point
   by `C^r` nonzero homogeneous coordinates is `C^r` at that point.
 * `Projectivization.exists_contMDiffAt_eventually_eq_mk`: conversely, a map to projective space that
   is `C^r` at a point has `C^r` nonzero homogeneous coordinates near that point.
+* `Projectivization.contMDiffAt_cross`: the cross product `(v, w) ↦ cross v w` of two points of the
+  projective plane is `C^r` at every pair of distinct points.
 
 ## References
 
@@ -167,6 +173,38 @@ theorem contMDiffOn_insertNth_affineChart (i : Fin (n + 1)) (r : ℕ∞ω) :
   ((contDiff_const (c := (1 : 𝕜))).finInsertNth (F := fun _ ↦ 𝕜) i
     contDiff_id).contMDiff.comp_contMDiffOn (contMDiffOn_affineChart i r)
 
+/-- A function on projective space with values in a normed space, given on an open set `s` in
+homogeneous coordinates by a function `F` which is `C^r` on the nonzero vectors spanning points of
+`s`, is `C^r` on `s`; for `r = ω` it is analytic there. On the affine open at `i` it is
+`z ↦ F (Fin.insertNth i 1 z)` read in the chart at `i`. A ratio `[v] ↦ φ v / γ v` of two linear
+forms, on the open set where `γ` does not vanish, is an example
+(`Projectivization.contMDiffOn_map_rep_div_map_rep`). -/
+theorem contMDiffOn_of_contDiffOn_mk {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {f : ℙ 𝕜 (Fin (n + 1) → 𝕜) → E} {F : (Fin (n + 1) → 𝕜) → E}
+    {s : Set (ℙ 𝕜 (Fin (n + 1) → 𝕜))} {r : ℕ∞ω} (hs : IsOpen s)
+    (hF : ContDiffOn 𝕜 r F {v | ∃ hv : v ≠ 0, mk 𝕜 v hv ∈ s})
+    (hf : ∀ v (hv : v ≠ 0), mk 𝕜 v hv ∈ s → f (mk 𝕜 v hv) = F v) :
+    ContMDiffOn 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜, E) r f s := by
+  intro x hx
+  obtain ⟨i, hi⟩ := exists_mem_affineOpen x
+  -- In the chart at `i`, `f` reads `z ↦ F [1 : z]`, which is `C^r` on the chart values of `s`.
+  have hw : ContDiffOn 𝕜 r (fun z : Fin n → 𝕜 ↦ F (Fin.insertNth (α := fun _ ↦ 𝕜) i 1 z))
+      ((affineChart i).symm ⁻¹' s) :=
+    hF.comp ((contDiff_const (c := (1 : 𝕜))).finInsertNth (F := fun _ ↦ 𝕜) i
+      contDiff_id).contDiffOn fun z hz ↦
+        ⟨Fin.insertNth_one_ne_zero i z, by rwa [mem_preimage, affineChart_symm_apply] at hz⟩
+  refine (ContMDiffOn.contMDiffAt ?_ (((isOpen_affineOpen i).inter hs).mem_nhds ⟨hi, hx⟩))
+    |>.contMDiffWithinAt
+  refine (hw.contMDiffOn.comp ((contMDiffOn_affineChart i r).mono inter_subset_left)
+    fun y hy ↦ ?_).congr fun y hy ↦ ?_
+  · simp only [mem_preimage]
+    rw [(affineChart i).left_inv (by simpa using hy.1)]
+    exact hy.2
+  · have hy' : (affineChart i).symm (affineChart i y) = y :=
+      (affineChart i).left_inv (by simpa using hy.1)
+    rw [affineChart_symm_apply] at hy'
+    exact (congrArg f hy').symm.trans (hf _ _ (hy'.symm ▸ hy.2))
+
 /-- A function on projective space with values in a normed space, given in homogeneous coordinates
 by a function `F` which is `C^r` on the nonzero vectors, is `C^r`; for `r = ω` it is analytic.
 On the affine open at `i` it is `z ↦ F (Fin.insertNth i 1 z)` read in the chart at `i`. -/
@@ -174,16 +212,24 @@ theorem contMDiff_of_contDiffOn_mk {E : Type*} [NormedAddCommGroup E] [NormedSpa
     {f : ℙ 𝕜 (Fin (n + 1) → 𝕜) → E} {F : (Fin (n + 1) → 𝕜) → E} {r : ℕ∞ω}
     (hF : ContDiffOn 𝕜 r F {v | v ≠ 0}) (hf : ∀ v (hv : v ≠ 0), f (mk 𝕜 v hv) = F v) :
     ContMDiff 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜, E) r f := by
-  intro x
-  obtain ⟨i, hi⟩ := exists_mem_affineOpen x
-  have hG : ContDiff 𝕜 r fun z : Fin n → 𝕜 ↦ F (Fin.insertNth (α := fun _ ↦ 𝕜) i 1 z) :=
-    hF.comp_contDiff ((contDiff_const (c := (1 : 𝕜))).finInsertNth (F := fun _ ↦ 𝕜) i
-      contDiff_id) fun z ↦ Fin.insertNth_one_ne_zero i z
-  refine ((hG.contMDiff.comp_contMDiffOn (contMDiffOn_affineChart i r)).congr fun y hy ↦ ?_)
-    |>.contMDiffAt ((isOpen_affineOpen i).mem_nhds hi)
-  obtain ⟨z, rfl⟩ : ∃ z, (affineChart i).symm z = y :=
-    ⟨_, (affineChart i).left_inv (by simpa using hy)⟩
-  rw [Function.comp_apply, (affineChart i).right_inv (by simp), affineChart_symm_apply, hf]
+  rw [← contMDiffOn_univ]
+  exact contMDiffOn_of_contDiffOn_mk isOpen_univ (hF.mono fun v ⟨hv, _⟩ ↦ hv) fun v hv _ ↦ hf v hv
+
+/-- **A ratio of linear forms is `C^r` where its denominator does not vanish.** For linear forms
+`φ` and `γ` on `𝕜ⁿ⁺¹`, the function `[v] ↦ φ v / γ v` on projective space, computed on
+representatives (`Projectivization.map_rep_div_map_rep_mk`), is `C^r` on the open set
+`Projectivization.linearProjectionDomain γ` where `γ` does not vanish; for `r = ω` it is analytic
+there. -/
+theorem contMDiffOn_map_rep_div_map_rep (φ γ : (Fin (n + 1) → 𝕜) →ₗ[𝕜] 𝕜) (r : ℕ∞ω) :
+    ContMDiffOn 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜) r (fun x : ℙ 𝕜 (Fin (n + 1) → 𝕜) ↦ φ x.rep / γ x.rep)
+      (linearProjectionDomain γ) := by
+  -- Linear forms on `𝕜ⁿ⁺¹` are continuous.
+  let φ' : (Fin (n + 1) → 𝕜) →L[𝕜] 𝕜 := { toLinearMap := φ, cont := φ.continuous_on_pi }
+  let γ' : (Fin (n + 1) → 𝕜) →L[𝕜] 𝕜 := { toLinearMap := γ, cont := γ.continuous_on_pi }
+  refine contMDiffOn_of_contDiffOn_mk (isOpen_linearProjectionDomain γ.continuous_on_pi)
+    (φ'.contDiff.contDiffOn.div γ'.contDiff.contDiffOn fun v ⟨hv0, hmem⟩ ↦ ?_)
+    fun v hv _ ↦ map_rep_div_map_rep_mk φ γ hv
+  exact (mk_mem_linearProjectionDomain_iff γ hv0).1 hmem
 
 /-- A map to projective space which near `x` sends `y` to the line `[F y]` spanned by `C^r`
 nonzero homogeneous coordinates `F y` is `C^r` at `x`; for `r = ω` it is analytic there. In the
@@ -225,5 +271,34 @@ theorem exists_contMDiffAt_eventually_eq_mk {E H M : Type*} [NormedAddCommGroup 
   filter_upwards [hf.continuousAt.preimage_mem_nhds hU] with y hy
   exact ⟨Fin.insertNth_one_ne_zero i _, ((affineChart i).left_inv
     (by rwa [affineChart_source])).symm.trans (affineChart_symm_apply i _)⟩
+
+
+/-- **The cross product of the projective plane is `C^r` off the diagonal.** The map
+`(v, w) ↦ cross v w` sending two points of `ℙ 𝕜 (Fin 3 → 𝕜)` to the point spanned by the cross
+product of their homogeneous coordinates is `C^r` at every pair of distinct points; for `r = ω`
+it is analytic there. Over `ℂ` it is holomorphic: dually, it sends two distinct lines of `ℂℙ²` to
+their intersection point. -/
+theorem contMDiffAt_cross [DecidableEq 𝕜] {v w : ℙ 𝕜 (Fin 3 → 𝕜)} (hvw : v ≠ w) {r : ℕ∞ω} :
+    ContMDiffAt (𝓘(𝕜, Fin 2 → 𝕜).prod 𝓘(𝕜, Fin 2 → 𝕜)) 𝓘(𝕜, Fin 2 → 𝕜) r
+      (fun p : ℙ 𝕜 (Fin 3 → 𝕜) × ℙ 𝕜 (Fin 3 → 𝕜) ↦ cross p.1 p.2) (v, w) := by
+  obtain ⟨F, hF, hFe⟩ := exists_contMDiffAt_eventually_eq_mk
+    (contMDiffAt_fst (I := 𝓘(𝕜, Fin 2 → 𝕜)) (J := 𝓘(𝕜, Fin 2 → 𝕜)) (n := r) (p := (v, w)))
+  obtain ⟨G, hG, hGe⟩ := exists_contMDiffAt_eventually_eq_mk
+    (contMDiffAt_snd (I := 𝓘(𝕜, Fin 2 → 𝕜)) (J := 𝓘(𝕜, Fin 2 → 𝕜)) (n := r) (p := (v, w)))
+  have hcross : ContDiff 𝕜 r fun p : (Fin 3 → 𝕜) × (Fin 3 → 𝕜) ↦ crossProduct p.1 p.2 := by
+    simp only [cross_apply]
+    exact contDiff_pi.2 fun i ↦ by
+      fin_cases i <;> simp only [Fin.isValue, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val] <;>
+        fun_prop
+  have hH : ContMDiffAt (𝓘(𝕜, Fin 2 → 𝕜).prod 𝓘(𝕜, Fin 2 → 𝕜)) 𝓘(𝕜, Fin 3 → 𝕜) r
+      (fun p ↦ crossProduct (F p) (G p)) (v, w) :=
+    hcross.comp_contMDiffAt (hF.prodMk_space hG)
+  have hne : crossProduct (F (v, w)) (G (v, w)) ≠ 0 := by
+    obtain ⟨⟨hF0, hFv⟩, hG0, hGw⟩ := (hFe.and hGe).self_of_nhds
+    exact fun h0 ↦ hvw (hFv.trans (((mk_eq_mk_iff_crossProduct_eq_zero hF0 hG0).2 h0).trans
+      hGw.symm))
+  refine contMDiffAt_of_eventually_eq_mk hH ?_
+  filter_upwards [hFe, hGe, hH.continuousAt.eventually_ne hne] with p ⟨hp1, hFp⟩ ⟨hp2, hGp⟩ hne
+  exact ⟨hne, by rw [hFp, hGp, cross_mk_of_cross_ne_zero hp1 hp2 hne]⟩
 
 end Projectivization

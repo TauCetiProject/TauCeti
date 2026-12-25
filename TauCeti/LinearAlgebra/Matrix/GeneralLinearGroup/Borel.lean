@@ -10,6 +10,8 @@ module
 -- notation, the coercion of an element of `GL n R` to a function on indices, and
 -- `Matrix.GeneralLinearGroup.det`.
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
+-- The elliptic conjugacy obstruction is stated in terms of the characteristic polynomial.
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 -- `Subgroup.index` occurs in the statements below.
 public import Mathlib.GroupTheory.Index
 -- `Matrix.BlockTriangular` occurs in the statement of `TauCeti.blockTriangular_id_iff`.
@@ -19,6 +21,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Ba
 -- Non-public: the order of `GL₂` over a finite field, and the number of units of a finite field,
 -- are used only inside the counting proofs, so downstream importers do not pay for them.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import Mathlib.Algebra.GroupWithZero.Units.Fintype
 
 /-!
@@ -183,6 +186,20 @@ variable {R}
 theorem mem_iff {g : GL (Fin 2) R} :
     g ∈ GL2Borel R ↔ (g : Matrix (Fin 2) (Fin 2) R) 1 0 = 0 :=
   UpperTriangularGroup.mem_iff.trans blockTriangular_id_iff
+
+/-- No conjugate of an invertible two-by-two matrix over a commutative ring with irreducible
+characteristic polynomial lies in the upper-triangular subgroup. -/
+theorem conj_notMem_of_irreducible_charpoly {g : GL (Fin 2) R} (hg : Irreducible g.val.charpoly)
+    (y : GL (Fin 2) R) : y * g * y⁻¹ ∉ GL2Borel R := by
+  intro hy
+  let A := (y * g * y⁻¹).val
+  have hA : Irreducible A.charpoly := by simpa [A, Matrix.coe_units_inv] using hg
+  obtain ⟨j, i, hj, hi, hne⟩ := Matrix.exists_ne_zero_of_irreducible_charpoly
+    (p := fun j : Fin 2 ↦ j = 1) hA ⟨1, rfl⟩ ⟨0, by decide⟩
+  have hi0 : i = 0 := by fin_cases i <;> simp_all
+  subst j
+  subst i
+  exact hne (mem_iff.mp hy)
 
 /-- The lower-left entry of an element of the Borel subgroup vanishes. -/
 @[simp]
@@ -421,10 +438,10 @@ theorem neg_one_mem : (-1 : GL (Fin 2) R) ∈ GL2Borel R :=
 end GL2Borel
 
 /-- **`Γ₁` in `GL₂`**: the invertible matrices `!![1, b; 0, d]`, the kernel of the upper-left
-diagonal coordinate of the Borel subgroup. Under the right action
-`(P, Q) • !![a, b; c, d] = (a P + c Q, b P + d Q)` on ordered pairs it is the stabiliser of the
-first vector. Over `ℤ / N` its preimage in `SL(2, ℤ)` is the congruence subgroup `Γ₁(N)`, and it
-is the level of the points of exact order `N`. -/
+diagonal coordinate of the Borel subgroup. Under the adjugate right action
+`(P, Q)ᵀ · !![a, b; c, d] = (d P - b Q, -c P + a Q)ᵀ` on column frames `(P, Q)ᵀ` of a free module of
+rank two, it is the stabiliser of the second vector `Q`. Over `ℤ / N` its preimage in `SL(2, ℤ)` is
+the congruence subgroup `Γ₁(N)`, and it is the level of the points of exact order `N`. -/
 def GL2Gamma1 : Subgroup (GL (Fin 2) R) :=
   ((MonoidHom.fst Rˣ Rˣ).comp (GL2Borel.diag (R := R))).ker.map (GL2Borel R).subtype
 

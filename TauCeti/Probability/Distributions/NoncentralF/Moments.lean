@@ -38,7 +38,7 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.Probability
 
-variable {m n : ℝ} {l : ℝ≥0}
+variable {m n : ℝ}
 
 /-- A natural power is integrable under a valid noncentral F law exactly when twice its order
 is below the denominator degree, including order zero and zero noncentrality. -/

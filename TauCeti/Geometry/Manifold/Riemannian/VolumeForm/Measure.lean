@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
+public import TauCeti.Geometry.Manifold.DeRham.CompactSupport
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Measure
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Total
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm
 import TauCeti.Geometry.Manifold.Density.TopForm
+import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Density
 
 /-!
@@ -50,6 +53,9 @@ dimension, including dimension `0`.
   compactly supported `f`.
 * `TauCeti.integralTopForm_riemannianVolumeForm`: on a compact manifold, `∫_M dV` is the total
   Riemannian volume.
+* `TauCeti.SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm`: the energy
+  `∫_M |φ|² dV` of a compactly supported smooth form is its energy against the Riemannian
+  measure.
 
 ## References
 
@@ -162,6 +168,28 @@ theorem integralTopForm_riemannianVolumeForm [CompactSpace M]
     (HasCompactSupport.of_compactSpace _)
   simp only [one_smul, integral_const, smul_eq_mul, mul_one] at h
   rw [h, riemannianTotalVolume_def]
+
+/-- **The energy against the Riemannian measure.** On an oriented manifold with a continuous
+Riemannian metric, the energy `∫_M |φ|² dV` of a compactly supported smooth `k`-form `φ` is the
+integral of the continuous function `|φ|² = ⟨φ, φ⟩` against the Riemannian volume measure. -/
+theorem SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm
+    (o : Manifold.Orientation I M (Fin m)) {k : ℕ} {φ : SmoothForm I M ℝ k}
+    (hφ : φ ∈ compactlySupportedForms I M k) :
+    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (φ.val x) (φ.val x) •
+        riemannianVolumeForm o x) =
+      ∫ x, alternatingFormInner (TangentSpace I x) k (φ.val x) (φ.val x) ∂riemannianVolume I M := by
+  -- The energy density of a `C^0` form for a `C^0` metric is continuous.
+  have := IsContinuousRiemannianBundle.toIsContMDiffZero (IB := I) (F := E)
+    (V := fun x : M ↦ TangentSpace I x)
+  -- `contMDiff_alternatingFormInner` asks for `C^(0 + 1)` charts.
+  have : IsManifold I (0 + 1) M := by simpa using (inferInstance : IsManifold I 1 M)
+  have hφ₀ := φ.isSmoothForm.of_le (m := 0) zero_le
+  -- It has compact support, since `φ` has.
+  exact integralTopForm_smul_riemannianVolumeForm o
+    (hφ₀.contMDiff_alternatingFormInner hφ₀).continuous
+    (by
+      simpa only [formMetric_inner] using (formMetric I M k).hasCompactSupport_inner
+        (η := φ.val) (.inl ((mem_compactlySupportedForms I).mp hφ)))
 
 end Integral
 

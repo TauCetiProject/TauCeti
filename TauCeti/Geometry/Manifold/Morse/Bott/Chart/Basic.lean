@@ -50,6 +50,7 @@ that are linear in such charts are in `TauCeti.Geometry.Manifold.Morse.Bott.Pseu
   diagonal quadratic form with weights in `{-1, 0, 1}`.
 * `TauCeti.MorseBottChart.restr`, `TauCeti.MorseBottChart.neg`: restriction to an open
   neighbourhood of the centre, and the chart of `-f` with the opposite weights.
+* `TauCeti.MorseBottChart.congr`: the same chart for a function agreeing with `f` on its source.
 * `TauCeti.MorseBottChart.quadratic`: the quadratic normal form, with
   `TauCeti.MorseBottChart.eqOn_quadratic` and `TauCeti.MorseBottChart.contDiff_quadratic`.
 * `TauCeti.MorseBottChart.contMDiffOn` and `TauCeti.MorseBottChart.contMDiffAt`: a function is
@@ -172,6 +173,39 @@ theorem neg_coord : φ.neg.coord = φ.coord := by
 theorem neg_weight : φ.neg.weight = -φ.weight := by
   rw [neg]
 
+section Congr
+
+variable {g : M → ℝ} (h : EqOn f g φ.toChart.source)
+
+/-- A Morse–Bott chart for `f` is a Morse–Bott chart for every function `g` that agrees with `f`
+on its source, with the same chart, coordinates and weights. -/
+def congr : MorseBottChart E g x where
+  toChart := φ.toChart
+  mem_maximalAtlas := φ.mem_maximalAtlas
+  mem_source := φ.mem_source
+  apply_self := φ.apply_self
+  coord := φ.coord
+  weight := φ.weight
+  weight_eq_neg_one_or_eq_zero_or_eq_one := φ.weight_eq_neg_one_or_eq_zero_or_eq_one
+  eq_quadratic y hy := by rw [← h hy, ← h φ.mem_source]; exact φ.eq_quadratic y hy
+
+/-- The Morse–Bott chart of a function agreeing with `f` has the same chart. -/
+@[simp]
+theorem congr_toChart : (φ.congr h).toChart = φ.toChart := by
+  rw [congr]
+
+/-- The Morse–Bott chart of a function agreeing with `f` has the same coordinates. -/
+@[simp]
+theorem congr_coord : (φ.congr h).coord = φ.coord := by
+  rw [congr]
+
+/-- The Morse–Bott chart of a function agreeing with `f` has the same weights. -/
+@[simp]
+theorem congr_weight : (φ.congr h).weight = φ.weight := by
+  rw [congr]
+
+end Congr
+
 /-- The inverse of the chart of a Morse–Bott chart sends `0` to the centre. -/
 @[simp]
 theorem toChart_symm_zero : φ.toChart.symm 0 = x := by
@@ -258,14 +292,22 @@ theorem continuous_coord : Continuous φ.coord := by
   exact φ.coordL.continuous.congr φ.coordL_apply
 
 open Filter in
+/-- The points of the chart source whose coordinates have norm less than `ρ` form a
+neighbourhood of each such point. -/
+theorem eventually_mem_source_norm_coord_lt_of_mem {ρ : ℝ} {y : M} (hy : y ∈ φ.toChart.source)
+    (hyρ : ‖φ.coord (φ.toChart y)‖ < ρ) :
+    ∀ᶠ w in 𝓝 y, w ∈ φ.toChart.source ∧ ‖φ.coord (φ.toChart w)‖ < ρ := by
+  have hcont : ContinuousAt (fun w ↦ ‖φ.coord (φ.toChart w)‖) y :=
+    (φ.continuous_coord.norm.continuousAt).comp (φ.toChart.continuousAt hy)
+  filter_upwards [φ.toChart.open_source.mem_nhds hy, hcont.eventually_lt continuousAt_const hyρ]
+    with w hw hwρ using ⟨hw, hwρ⟩
+
+open Filter in
 /-- The points of the chart source whose coordinates have norm less than `ρ > 0` form a
 neighbourhood of the centre. -/
 theorem eventually_mem_source_norm_coord_lt {ρ : ℝ} (hρ : 0 < ρ) :
-    ∀ᶠ w in 𝓝 x, w ∈ φ.toChart.source ∧ ‖φ.coord (φ.toChart w)‖ < ρ := by
-  have hcont : ContinuousAt (fun w ↦ ‖φ.coord (φ.toChart w)‖) x :=
-    (φ.continuous_coord.norm.continuousAt).comp (φ.toChart.continuousAt φ.mem_source)
-  filter_upwards [φ.toChart.open_source.mem_nhds φ.mem_source,
-    hcont.eventually (gt_mem_nhds (by simpa [φ.apply_self] using hρ))] with w hw hwρ using ⟨hw, hwρ⟩
+    ∀ᶠ w in 𝓝 x, w ∈ φ.toChart.source ∧ ‖φ.coord (φ.toChart w)‖ < ρ :=
+  φ.eventually_mem_source_norm_coord_lt_of_mem φ.mem_source (by simpa [φ.apply_self] using hρ)
 
 open Filter in
 /-- The point with coordinates `w` tends to the centre as `w` tends to `0`. -/

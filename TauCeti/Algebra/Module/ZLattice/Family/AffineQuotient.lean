@@ -43,6 +43,7 @@ the first coordinate of a chart of `X` is a chart coordinate of `Y`
 
 ## Main results
 
+* `TauCeti.t2Space_torusFamilyAffineQuotient`: `X/Γ` is Hausdorff.
 * `TauCeti.isManifold_torusFamilyAffineQuotient`: `X/Γ` is a `C^n` manifold.
 * `TauCeti.isLocalDiffeomorph_torusFamilyAffineQuotient_mk`: the orbit map `X → X/Γ` is a `C^n`
   local diffeomorphism.
@@ -136,6 +137,27 @@ variable {Y : Type*} [TopologicalSpace Y] [T2Space Y] [LocallyCompactSpace Y]
   (hone : ∀ (y : Y) (v : E), R 1 y v = v)
   (hmul : ∀ (g h : Γ) (y : Y) (v : E), R (g * h) y v = R g (h • y) (R h y v))
   (hbmul : ∀ (g h : Γ) (y : Y), b (g * h) y = torusFamilyAffineMap R P ρ hequiv b hb g (b h y))
+
+include hcont hinj in
+/-- **The quotient of a family of tori by an affine action is Hausdorff.** If the base action of
+`Γ` on the Hausdorff, locally compact space `Y` is properly discontinuous, and each
+`(y, v) ↦ R g y v` and each translation section `b g` is continuous, then the orbit space `X/Γ` of
+the affine action on the family `X = (Y × E)/Λ` is Hausdorff. No freeness of the action is
+needed. -/
+theorem t2Space_torusFamilyAffineQuotient
+    (hRc : ∀ g : Γ, Continuous fun p : Y × E ↦ R g p.1 p.2)
+    (hbc : letI := periodAddAction P; ∀ g, Continuous (b g)) :
+    letI := periodAddAction P
+    letI := torusFamilyAffineMulAction R hone hmul P ρ hequiv b hb hbmul
+    T2Space (MulAction.orbitRel.Quotient Γ (AddAction.orbitRel.Quotient Λ (Y × E))) := by
+  let _ := periodAddAction P
+  let _ := torusFamilyAffineMulAction R hone hmul P ρ hequiv b hb hbmul
+  have := t2Space_torusFamily P hcont hinj
+  have := locallyCompactSpace_torusFamily P hcont
+  have := properlyDiscontinuousSMul_torusFamilyAffineMulAction R hone hmul P ρ hequiv b hb hbmul
+  have := continuousConstSMul_torusFamilyAffineMulAction R hone hmul P ρ hequiv b hb hbmul hcont
+    hRc hbc
+  infer_instance
 
 /-- **Charts of the quotient read the induced map on the base coordinate.** For a `Γ`-invariant
 map `f : Y → Z`, every chart `e` of the quotient atlas of `X/Γ` reads the induced map

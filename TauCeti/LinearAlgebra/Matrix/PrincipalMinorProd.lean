@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Int.Interval
 public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.LinearAlgebra.Matrix.Block
@@ -50,26 +51,42 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
 
 ## Main results
 
-* `Matrix.principalMinorProd_eq_prod_Ioc`: for `det g ≠ 0`, the product may be taken over any
-  window `-N < t ≤ N` with `N ≥ max |w|`.
+* `Matrix.principalMinorProd_eq_prod_Ioc_of_le`, `Matrix.principalMinorProd_eq_prod_Ioc`: for
+  `det g ≠ 0`, the product may be taken over any interval `Ioc a b` containing `0` and all `w i`
+  (in particular `-N < t ≤ N` with `N ≥ max |w|`).
 * `Matrix.principalMinorProd_mul_of_principalMinor_mul`: `m_w` is multiplicative on a pair of
   matrices whose principal minors on the superlevel sets of `w` are.
 * `Matrix.BlockTriangular.principalMinorProd_mul_right`,
   `Matrix.BlockTriangular.principalMinorProd_mul_left`: equivariance under block triangular
   matrices.
+* `Matrix.BlockTriangular.principalMinorProd_eq_prod_toSquareBlock`: for an invertible block
+  triangular matrix, `m_w` is the product of the `m_w` of the diagonal blocks.
 * `Matrix.principalMinorProd_eq_prod_zpow_of_principalMinor_eq_prod`,
   `Matrix.principalMinorProd_diagonal`, `Matrix.BlockTriangular.principalMinorProd_eq_diagChar`:
   the value `∏_a d_a ^ w_a` on matrices whose principal minors are the products of the nonzero
   numbers `d_a`, such as diagonal and triangular matrices.
 * `Matrix.principalMinorProd_zero`, `Matrix.principalMinorProd_one`,
-  `Matrix.principalMinorProd_const`, `Matrix.principalMinorProd_smul`,
+  `Matrix.principalMinorProd_const`, `Matrix.principalMinorProd_const_add`,
+  `Matrix.principalMinorProd_natCast_eq_prod_range`, `Matrix.principalMinorProd_smul`,
   `Matrix.principalMinorProd_transpose`, `Matrix.principalMinorProd_map`: the weight zero, the
-  identity matrix, constant weights (`m_k(g) = det(g)^k`), scalar multiples, transposition and
-  field homomorphisms.
+  identity matrix, constant weights (`m_k(g) = det(g)^k`), constant shifts
+  (`m_{k + w}(g) = det(g)^k * m_w(g)`), nonnegative integer weights, scalar multiples,
+  transposition and field homomorphisms.
+* `Matrix.principalMinorProd_ite`: for a weight with two values `α` on `p` and `β` elsewhere,
+  `β ≤ α` when both occur, `m_w(g) = det(g)^β * (principal minor on p)^(α - β)`.
+* `Matrix.principalMinorProd_conjTranspose`, `Matrix.principalMinorProd_inv_of_mem_unitaryGroup`:
+  over a field with an involution, `m_w` of the conjugate transpose, and of the inverse of a unitary
+  matrix, is the conjugate of `m_w`.
 * `Matrix.principalMinorProd_eq_one_of_eq_one_of_ne_zero`,
   `Matrix.principalMinorProd_mul_of_eq_one_of_ne_zero`: an invertible matrix equal to the
   identity on all nonzero-weight rows has `m_w(x) = 1`, and if it is also block triangular for `w`,
   left multiplication by `x` preserves `m_w`.
+* `Matrix.diagChar_add`, `Matrix.BlockTriangular.diagChar_mul`,
+  `Matrix.BlockTriangular.diagChar_inv`: additivity of `diagChar` in the weight and
+  multiplicativity / inversion on block-triangular matrices for an injective ranking.
+* `Matrix.BlockTriangular.inv_principalMinorProd_mul_right`: for injective `w`, right multiplication
+  by an invertible matrix `x` that is block triangular for `-w` multiplies `m_{-w}⁻¹` by
+  `diagChar w x`.
 
 ## References
 
@@ -84,6 +101,22 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
   `New.DiscreteSeries.principalMinor_eq_ite_det` and
   `New.DiscreteSeries.weightMinors_mul_eq_of_zero_weight_block` in
   `src/New/Appendix/DiscreteSeries/Localization.lean`.
+* `Matrix.principalMinorProd_inv_of_mem_unitaryGroup` is adapted from `New.weightMinors_unitary_inv`
+  in `src/Lib/DiscreteSeries/FlenstedJensen/PsiKTypes.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean), stated there
+  for elements of a unitary group of signature `ε`.
+* `Matrix.BlockTriangular.principalMinorProd_eq_prod_toSquareBlock` is adapted from
+  `New.Orbital.prod_weightMinors_toSquareBlock` in
+  `src/Lib/DiscreteSeries/Character/WeylCharacterFormula.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean), stated there
+  for elements of the maximal compact subgroup of `U(p, q)`.
+* `Matrix.principalMinorProd_ite` combines `New.weightMinors_add_ite` and
+  `New.DiscreteSeries.weightMinors_ite_eq_zpow` in
+  `src/Lib/General/LinearAlgebra/MinorProducts.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -119,30 +152,38 @@ private theorem natAbs_le_sup_natAbs (w : ι → ℤ) (a : ι) :
   le_sup (f := fun a ↦ (w a).natAbs) (mem_univ a)
 
 /-- For invertible `g`, the product of principal minors of weight `w` may be taken over any
+interval `Ioc a b` containing `0` and every value `w i` (`a ≤ 0 ≤ b` and `a ≤ w i ≤ b`). -/
+theorem principalMinorProd_eq_prod_Ioc_of_le {g : Matrix ι ι K} (hg : g.det ≠ 0) {w : ι → ℤ}
+    {a b : ℤ} (ha0 : a ≤ 0) (hb0 : 0 ≤ b) (ha : ∀ i, a ≤ w i) (hb : ∀ i, w i ≤ b) :
+    g.principalMinorProd w =
+      ∏ t ∈ Ioc a b, g.principalMinor {i | t ≤ w i} / if t ≤ 0 then g.det else 1 := by
+  let N : ℕ := max (univ.sup fun i ↦ (w i).natAbs) (max a.natAbs b.natAbs)
+  have hsub (c d : ℤ) (hc : -(N : ℤ) ≤ c) (hd : d ≤ N)
+      (hc0 : c ≤ 0) (hd0 : 0 ≤ d) (hcw : ∀ i, c ≤ w i) (hdw : ∀ i, w i ≤ d) :
+      ∏ t ∈ Ioc c d, g.principalMinor {i | t ≤ w i} / (if t ≤ 0 then g.det else 1) =
+        ∏ t ∈ Ioc (-(N : ℤ)) N, g.principalMinor {i | t ≤ w i} / (if t ≤ 0 then g.det else 1) := by
+    refine prod_subset (fun t ht ↦ by simp only [mem_Ioc] at ht ⊢; omega) fun t ht hnt ↦ ?_
+    simp only [mem_Ioc, not_and_or, not_lt, not_le] at ht hnt
+    rcases hnt with hnt | hnt
+    · have hS : ({i | t ≤ w i} : Finset ι) = univ := eq_univ_of_forall fun i ↦ by
+        have := hcw i; simp only [mem_filter, mem_univ, true_and]; omega
+      rw [hS, principalMinor_univ, ite_eq_left (by omega), div_self hg]
+    · have hS : ({i | t ≤ w i} : Finset ι) = ∅ := filter_false_of_mem fun i _ ↦ by
+        have := hdw i; omega
+      rw [hS, principalMinor_empty, ite_eq_right (by omega), div_one]
+  rw [principalMinorProd_def, hsub _ _ (by omega) (by omega) (by omega) (by omega)
+    (fun i ↦ by have := natAbs_le_sup_natAbs w i; omega)
+    (fun i ↦ by have := natAbs_le_sup_natAbs w i; omega),
+    ← hsub a b (by omega) (by omega) ha0 hb0 ha hb]
+
+/-- For invertible `g`, the product of principal minors of weight `w` may be taken over any
 window `-N < t ≤ N` with `|w a| ≤ N` for every `a`. -/
 theorem principalMinorProd_eq_prod_Ioc {g : Matrix ι ι K} (hg : g.det ≠ 0) {w : ι → ℤ} {N : ℕ}
     (hN : ∀ a, (w a).natAbs ≤ N) :
     g.principalMinorProd w =
-      ∏ t ∈ Ioc (-(N : ℤ)) N, g.principalMinor {a | t ≤ w a} / if t ≤ 0 then g.det else 1 := by
-  have hN₀ : (univ.sup fun a ↦ (w a).natAbs) ≤ N := Finset.sup_le fun a _ ↦ hN a
-  refine prod_subset (fun t ht ↦ ?_) fun t ht ht₀ ↦ ?_
-  · simp only [mem_Ioc] at ht ⊢
-    omega
-  · simp only [mem_Ioc, not_and_or, not_lt, not_le] at ht ht₀
-    rcases ht₀ with ht₀ | ht₀
-    · -- Below the window every index lies in `S_t`, and the factor is `det g / det g`.
-      have hS : ({a | t ≤ w a} : Finset ι) = univ := by
-        refine eq_univ_of_forall fun a ↦ ?_
-        have := natAbs_le_sup_natAbs w a
-        simp only [mem_filter, mem_univ, true_and]
-        omega
-      rw [hS, principalMinor_univ, ite_eq_left (by omega), div_self hg]
-    · -- Above the window `S_t` is empty, and the factor is `1 / 1`.
-      have hS : ({a | t ≤ w a} : Finset ι) = ∅ := by
-        refine filter_false_of_mem fun a _ ↦ ?_
-        have := natAbs_le_sup_natAbs w a
-        omega
-      rw [hS, principalMinor_empty, ite_eq_right (by omega), div_one]
+      ∏ t ∈ Ioc (-(N : ℤ)) N, g.principalMinor {a | t ≤ w a} / if t ≤ 0 then g.det else 1 :=
+  principalMinorProd_eq_prod_Ioc_of_le hg (by omega) (by omega)
+    (fun a ↦ by have := hN a; omega) (fun a ↦ by have := hN a; omega)
 
 /-- The product of principal minors of weight `0` is `1`. -/
 @[simp]
@@ -160,12 +201,47 @@ theorem principalMinorProd_transpose (g : Matrix ι ι K) (w : ι → ℤ) :
     gᵀ.principalMinorProd w = g.principalMinorProd w := by
   simp [principalMinorProd_def]
 
+/-- The product of principal minors is unchanged by a renumbering of the indices. -/
+@[simp]
+theorem principalMinorProd_submatrix_equiv {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (g : Matrix ι ι K) (e : κ ≃ ι) (w : ι → ℤ) :
+    (g.submatrix e e).principalMinorProd (w ∘ e) = g.principalMinorProd w := by
+  have hsup : (univ.sup fun a ↦ ((w ∘ e) a).natAbs) = univ.sup fun a ↦ (w a).natAbs := by
+    rw [← map_univ_equiv e, sup_map]
+    rfl
+  rw [principalMinorProd_def, principalMinorProd_def, hsup, det_submatrix_equiv_self]
+  refine prod_congr rfl fun t _ ↦ ?_
+  have hset : (univ.filter fun a ↦ t ≤ w a) =
+      (univ.filter fun a ↦ t ≤ (w ∘ e) a).map e.toEmbedding := by
+    ext a
+    simp
+  rw [hset, ← principalMinor_submatrix]
+  rfl
+
 /-- A field homomorphism carries the product of principal minors to the product of principal
 minors of the mapped matrix. -/
 @[simp]
 theorem principalMinorProd_map {L : Type*} [Field L] (f : K →+* L) (g : Matrix ι ι K)
     (w : ι → ℤ) : (g.map f).principalMinorProd w = f (g.principalMinorProd w) := by
   simp [principalMinorProd_def, map_prod, map_div₀, apply_ite, RingHom.map_det]
+
+/-- The product of principal minors of the conjugate transpose is the conjugate of the product of
+principal minors. -/
+@[simp]
+theorem principalMinorProd_conjTranspose [StarRing K] (g : Matrix ι ι K) (w : ι → ℤ) :
+    gᴴ.principalMinorProd w = star (g.principalMinorProd w) := by
+  have h : gᴴ = (g.map (starRingEnd K))ᵀ := by
+    ext i j
+    rw [conjTranspose_apply, transpose_apply, map_apply, starRingEnd_apply]
+  rw [h, principalMinorProd_transpose, principalMinorProd_map, starRingEnd_apply]
+
+/-- The product of principal minors of the inverse of a unitary matrix is the conjugate of the
+product of principal minors of the matrix. -/
+theorem principalMinorProd_inv_of_mem_unitaryGroup [StarRing K] {g : Matrix ι ι K}
+    (hg : g ∈ unitaryGroup ι K) (w : ι → ℤ) :
+    g⁻¹.principalMinorProd w = star (g.principalMinorProd w) := by
+  rw [inv_eq_left_inv (mem_unitaryGroup_iff'.1 hg), star_eq_conjTranspose,
+    principalMinorProd_conjTranspose]
 
 /-- The product of principal minors of weight `w` is multiplicative on a pair of matrices whose
 principal minors on the superlevel sets `{a | t ≤ w a}` are multiplicative. -/
@@ -270,6 +346,29 @@ theorem BlockTriangular.principalMinorProd_eq_diagChar {α : Type*} [LinearOrder
     (hd : ∀ a, b a a ≠ 0) (w : ι → ℤ) : b.principalMinorProd w = diagChar w b :=
   principalMinorProd_eq_prod_zpow_of_principalMinor_eq_prod hd (hb.principalMinor_eq_prod_diag ho) w
 
+/-- For an invertible block triangular matrix, the product of principal minors of weight `w` is the
+product over the diagonal blocks of the products of principal minors, each for the restriction of
+`w` to the block. -/
+theorem BlockTriangular.principalMinorProd_eq_prod_toSquareBlock {α : Type*} [LinearOrder α]
+    [Fintype α] {g : Matrix ι ι K} {b : ι → α} (hb : g.BlockTriangular b) (hg : g.det ≠ 0)
+    (w : ι → ℤ) :
+    g.principalMinorProd w =
+      ∏ a, (g.toSquareBlock b a).principalMinorProd fun i ↦ w i := by
+  have hdet : g.det = ∏ a, (g.toSquareBlock b a).det := hb.det_fintype
+  have hblock (a : α) : (g.toSquareBlock b a).det ≠ 0 :=
+    prod_ne_zero_iff.1 (hdet ▸ hg) a (mem_univ a)
+  -- One window that contains all values of `w` serves for `g` and for every block.
+  simp_rw [principalMinorProd_eq_prod_Ioc hg (natAbs_le_sup_natAbs w),
+    principalMinorProd_eq_prod_Ioc (hblock _) fun i ↦ natAbs_le_sup_natAbs w i]
+  rw [prod_comm]
+  refine prod_congr rfl fun t _ ↦ ?_
+  rw [prod_div_distrib, hb.principalMinor_eq_prod_toSquareBlock]
+  congr 1
+  · simp
+  · split_ifs
+    · exact hdet
+    · simp
+
 /-- For singular `g` and a nonzero weight, the window of `Matrix.principalMinorProd` contains
 `t = 0`, whose factor has the denominator `det g = 0`; so the product is the junk value `0`. -/
 private theorem principalMinorProd_eq_zero_of_det_eq_zero {g : Matrix ι ι K} (hg : g.det = 0)
@@ -295,6 +394,88 @@ theorem principalMinorProd_const (g : Matrix ι ι K) (k : ℤ) :
   by_cases htk : t ≤ k
   · rw [filter_true_of_mem fun _ _ ↦ htk, principalMinor_univ, ite_eq_left htk]
   · rw [filter_false_of_mem fun _ _ ↦ htk, principalMinor_empty, ite_eq_right htk]
+
+/-- Shifting every entry of a weight by a constant `k : ℤ` multiplies `principalMinorProd` of an
+invertible matrix by `det(g) ^ k`. -/
+theorem principalMinorProd_const_add {g : Matrix ι ι K} (hg : g.det ≠ 0) (w : ι → ℤ) (k : ℤ) :
+    g.principalMinorProd (fun a ↦ k + w a) = g.det ^ k * g.principalMinorProd w := by
+  set M := (univ.sup fun a ↦ (w a).natAbs) + k.natAbs
+  rw [principalMinorProd_eq_prod_Ioc hg (N := M)
+      (fun a ↦ by have := natAbs_le_sup_natAbs w a; omega),
+    ← prod_Ioc_ite_div_ite_eq_zpow hg (N := M) (by omega : k.natAbs ≤ M),
+    principalMinorProd_eq_prod_Ioc_of_le hg (a := -(M : ℤ) - k) (b := M - k)
+      (by omega) (by omega)
+      (fun a ↦ by have := natAbs_le_sup_natAbs w a; omega)
+      (fun a ↦ by have := natAbs_le_sup_natAbs w a; omega)]
+  have hshift :
+      ∏ s ∈ Ioc (-(M : ℤ) - k) (M - k),
+          g.principalMinor {a | s ≤ w a} / (if s ≤ 0 then g.det else 1) =
+        ∏ t ∈ Ioc (-(M : ℤ)) M,
+          g.principalMinor {a | t - k ≤ w a} / (if t - k ≤ 0 then g.det else 1) :=
+    (Finset.prod_bij (fun t _ ↦ t - k)
+      (fun t ht ↦ by simp only [mem_Ioc] at ht ⊢; omega)
+      (fun _ _ _ _ h ↦ by omega)
+      (fun s hs ↦ ⟨s + k, by simp only [mem_Ioc] at hs ⊢; omega, by omega⟩)
+      (fun _ _ ↦ rfl)).symm
+  rw [hshift, ← Finset.prod_mul_distrib]
+  refine prod_congr rfl fun t _ ↦ ?_
+  have hset : ({a | t ≤ k + w a} : Finset ι) = ({a | t - k ≤ w a} : Finset ι) := by
+    ext a; simp only [mem_filter, mem_univ, true_and]; omega
+  rw [hset]
+  have hle : (t ≤ k) ↔ (t - k ≤ 0) := by omega
+  simp only [hle]
+  split_ifs <;> field_simp [hg]
+
+/-- For an invertible matrix `g` and a nonnegative weight `w : ι → ℕ` bounded by `M`,
+`g.principalMinorProd (fun a ↦ (w a : ℤ))` is the product over `0 ≤ j < M` of the principal minors
+on `{a | j < w a}`. -/
+theorem principalMinorProd_natCast_eq_prod_range {g : Matrix ι ι K} (hg : g.det ≠ 0)
+    {w : ι → ℕ} {M : ℕ} (hM : ∀ a, w a ≤ M) :
+    g.principalMinorProd (fun a ↦ (w a : ℤ)) =
+      ∏ j ∈ Finset.range M, g.principalMinor {a | j < w a} := by
+  rw [principalMinorProd_eq_prod_Ioc_of_le hg (a := 0) (b := M) le_rfl (Nat.cast_nonneg M)
+    (fun a ↦ Nat.cast_nonneg (w a)) (fun a ↦ Nat.cast_le.mpr (hM a))]
+  refine Finset.prod_bij (fun t _ ↦ (t - 1).toNat)
+    (fun t ht ↦ by simp only [mem_Ioc, mem_range] at ht ⊢; omega)
+    (fun t₁ ht₁ t₂ ht₂ h ↦ by simp only [mem_Ioc] at ht₁ ht₂; omega)
+    (fun j hj ↦ ⟨(j : ℤ) + 1, by simp only [mem_Ioc, mem_range] at hj ⊢; omega, by omega⟩)
+    fun t ht ↦ ?_
+  rw [mem_Ioc] at ht
+  rw [ite_eq_right (by omega), div_one]
+  congr 1; ext a; simp only [mem_filter, mem_univ, true_and]; omega
+
+/-- For an invertible `g` and the weight equal to `α` on the indices satisfying `p` and to `β`
+elsewhere, with `β ≤ α` whenever both values occur, the product of principal minors is
+`det g ^ β` times the `(α - β)`-th power of the principal minor on `p`. -/
+theorem principalMinorProd_ite {g : Matrix ι ι K} (hg : g.det ≠ 0) (p : ι → Prop)
+    [DecidablePred p] {α β : ℤ} (h : ∀ i j, p i → ¬p j → β ≤ α) :
+    g.principalMinorProd (fun i ↦ if p i then α else β) =
+      g.det ^ β * g.principalMinor {i | p i} ^ (α - β) := by
+  by_cases hall : ∀ i, p i
+  · rw [Finset.filter_true_of_mem fun i _ ↦ hall i, principalMinor_univ, ← zpow_add₀ hg,
+      add_sub_cancel]
+    simp only [hall, ↓reduceIte, principalMinorProd_const]
+  by_cases hnone : ∀ i, ¬p i
+  · rw [Finset.filter_false_of_mem fun i _ ↦ hnone i, principalMinor_empty, _root_.one_zpow,
+      mul_one]
+    simp only [hnone, ↓reduceIte, principalMinorProd_const]
+  simp only [not_forall, not_not] at hall hnone
+  obtain ⟨j, hj⟩ := hall
+  obtain ⟨i, hi⟩ := hnone
+  have hβα := h i j hi hj
+  obtain ⟨m, hm⟩ : ∃ m : ℕ, α - β = m := ⟨(α - β).toNat, by omega⟩
+  have hw : (fun i ↦ if p i then α else β) =
+      fun i ↦ β + (((if p i then m else 0 : ℕ)) : ℤ) := by
+    funext i
+    split_ifs <;> omega
+  rw [hw, principalMinorProd_const_add hg,
+    principalMinorProd_natCast_eq_prod_range hg (M := m) fun i ↦ by split_ifs <;> simp,
+    hm, zpow_natCast]
+  refine congrArg _ ((Finset.prod_congr rfl (g := fun _ ↦ g.principalMinor {i | p i})
+    fun t ht ↦ congrArg _ ?_).trans (by rw [Finset.prod_const, Finset.card_range]))
+  ext a
+  rw [Finset.mem_range] at ht
+  by_cases ha : p a <;> simp [ha, ht]
 
 /-- Scaling a matrix by a nonzero `c` scales its product of principal minors of weight `w` by
 `c ^ ∑_a w_a`. -/
@@ -366,8 +547,37 @@ theorem BlockTriangular.diagChar_mul {α : Type*} [LinearOrder α] {b c : Matrix
     (ho : Function.Injective o) (w : ι → ℤ) :
     diagChar w (b * c) = diagChar w b * diagChar w c := by
   simp only [diagChar_def, ← Finset.prod_mul_distrib, ← mul_zpow]
-  exact Finset.prod_congr rfl fun i _ ↦ by rw [hb.mul_apply_self hc ho i]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  have hdiag := congrFun (hb.diag_mul ho hc) i
+  simp only [Pi.mul_apply, diag_apply] at hdiag
+  rw [hdiag]
 
 end DiagCharMul
+
+/-- The diagonal character sends the inverse of an invertible block-triangular matrix (for an
+injective ranking) to the inverse of its diagonal character. -/
+theorem BlockTriangular.diagChar_inv {α : Type*} [LinearOrder α] {b : Matrix ι ι K}
+    {o : ι → α} (hb : b.BlockTriangular o) (ho : Function.Injective o) (hb_det : b.det ≠ 0)
+    (w : ι → ℤ) :
+    diagChar w b⁻¹ = (diagChar w b)⁻¹ := by
+  have hunit : IsUnit b.det := isUnit_iff_ne_zero.2 hb_det
+  let _ : Invertible b := invertibleOfIsUnitDet b hunit
+  refine eq_inv_of_mul_eq_one_right ?_
+  rw [← hb.diagChar_mul (blockTriangular_inv_of_blockTriangular hb) ho,
+    mul_nonsing_inv b hunit, diagChar_one]
+
+/-- For an injective weight `w`, right multiplication by an invertible matrix `x` that is triangular
+for the order of `-w` multiplies `m_{-w}(M)⁻¹` by `x ^ w = ∏ a, x a a ^ w a`. -/
+theorem BlockTriangular.inv_principalMinorProd_mul_right {w : ι → ℤ} {x : Matrix ι ι K}
+    (hxw : x.BlockTriangular (toDual ∘ (-w))) (hw : w.Injective) (hx : IsUnit x.det)
+    (M : Matrix ι ι K) :
+    ((M * x).principalMinorProd (-w))⁻¹ = diagChar w x * (M.principalMinorProd (-w))⁻¹ := by
+  have hinj : Function.Injective (toDual ∘ (-w)) := toDual.injective.comp (neg_injective.comp hw)
+  have hd (a : ι) : x a a ≠ 0 := fun h0 ↦ hx.ne_zero (by
+    rw [hxw.det_eq_prod_diag hinj]; exact Finset.prod_eq_zero (Finset.mem_univ a) h0)
+  have hchar : diagChar w x * diagChar (-w) x = 1 := by
+    rw [← diagChar_add hd, add_neg_cancel, diagChar_zero]
+  rw [hxw.principalMinorProd_mul_right, hxw.principalMinorProd_eq_diagChar hinj hd, mul_inv,
+    eq_inv_of_mul_eq_one_right hchar, inv_inv, mul_comm]
 
 end Matrix

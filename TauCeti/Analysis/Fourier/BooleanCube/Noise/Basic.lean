@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.BooleanCube.Norm
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Analysis.Convex.DoublyStochasticMatrix
-import Mathlib.Analysis.MeanInequalitiesPow
+import TauCeti.Analysis.Convex.StrictConvexSpace
 import TauCeti.Data.ZMod.Two
 
 /-!
@@ -157,7 +157,8 @@ theorem noise_eq_sum_walshCoeff (ρ : ℝ) (f : (ι → ZMod 2) → ℝ) (x : ι
     noise ρ f x = ∑ S, ρ ^ #S * walshCoeff f S * walsh S x := by
   have hcard : (Fintype.card (ι → ZMod 2) : ℝ) = 2 ^ Fintype.card ι := by
     simp [ZMod.card]
-  simp_rw [noise_def, noiseKernel_eq_sum_walsh, walshCoeff_def, Fintype.expect_eq_sum_div_card,
+  simp_rw [noise_def, noiseKernel_eq_sum_walsh, walshCoeff_eq_expect_mul_walsh,
+    Fintype.expect_eq_sum_div_card,
     hcard]
   simp only [sum_div, sum_mul, mul_sum]
   rw [sum_comm]
@@ -168,13 +169,15 @@ theorem noise_eq_sum_walshCoeff (ρ : ℝ) (f : (ι → ZMod 2) → ℝ) (x : ι
 /-- **The noise operator on the Walsh expansion.** For every real `ρ`, the noise operator
 multiplies the Walsh coefficient at `S` by `ρ ^ #S`. -/
 @[simp] theorem walshCoeff_noise (ρ : ℝ) (f : (ι → ZMod 2) → ℝ) (S : Finset ι) :
-    walshCoeff (noise ρ f) S = ρ ^ #S * walshCoeff f S :=
-  eq_walshCoeff_of_forall_eq_sum (noise_eq_sum_walshCoeff ρ f) S |>.symm
+    walshCoeff (noise ρ f) S = ρ ^ #S * walshCoeff f S := by
+  refine (eq_walshCoeff_of_forall_eq_sum (c := fun S ↦ ρ ^ #S * walshCoeff f S) ?_ S).symm
+  intro x
+  simpa only [smul_eq_mul, mul_comm (walsh _ x)] using noise_eq_sum_walshCoeff ρ f x
 
 /-- The noise operator multiplies the Walsh character `walsh S` by `ρ ^ #S`. -/
 @[simp] lemma noise_walsh (ρ : ℝ) (S : Finset ι) : noise ρ (walsh S) = ρ ^ #S • walsh S := by
   refine walshCoeff_injective (funext fun T ↦ ?_)
-  simp only [walshCoeff_noise, walshCoeff_walsh, walshCoeff_smul]
+  simp only [walshCoeff_noise, walshCoeff_walsh, walshCoeff_smul, smul_eq_mul]
   split_ifs with h
   · rw [h]
   · simp
@@ -252,14 +255,9 @@ theorem cubeNorm_noise_le_of_abs_le_one {ρ p : ℝ} (hρ : |ρ| ≤ 1) (hp : 1 
   have hp₀ : 0 ≤ p := zero_le_one.trans hp
   -- Jensen's inequality for the probability `noiseKernel ρ x` on `y`.
   have hx (x : ι → ZMod 2) : |noise ρ f x| ^ p ≤ ∑ y, noiseKernel ρ x y * |f y| ^ p := by
-    rw [noise_def]
-    calc |∑ y, noiseKernel ρ x y * f y| ^ p ≤ (∑ y, noiseKernel ρ x y * |f y|) ^ p := by
-          refine rpow_le_rpow (abs_nonneg _) ?_ hp₀
-          refine (abs_sum_le_sum_abs _ _).trans_eq (sum_congr rfl fun y _ ↦ ?_)
-          rw [abs_mul, abs_of_nonneg (noiseKernel_nonneg hρ x y)]
-      _ ≤ ∑ y, noiseKernel ρ x y * |f y| ^ p :=
-          rpow_arith_mean_le_arith_mean_rpow _ _ _ (fun y _ ↦ noiseKernel_nonneg hρ x y)
-            (sum_noiseKernel ρ x) (fun y _ ↦ abs_nonneg _) hp
+    simpa only [noise_def, smul_eq_mul, Real.norm_eq_abs] using
+      (convexOn_norm_rpow (E := ℝ) hp).map_sum_le (fun y _ ↦ noiseKernel_nonneg hρ x y)
+        (sum_noiseKernel ρ x) (fun y _ ↦ Set.mem_univ (f y))
   -- The matrix of the kernel is doubly stochastic, so it preserves the sum of `|f| ^ p`.
   have hM : Matrix.of (noiseKernel (ι := ι) ρ) ∈ doublyStochastic ℝ (ι → ZMod 2) := by
     simp only [mem_doublyStochastic_iff_sum, Matrix.of_apply]
@@ -269,8 +267,7 @@ theorem cubeNorm_noise_le_of_abs_le_one {ρ p : ℝ} (hρ : |ρ| ≤ 1) (hp : 1 
     congr 1
     simpa only [Matrix.mulVec_apply_eq_sum, Matrix.of_apply] using
       sum_mulVec_of_mem_doublyStochastic (x := fun y ↦ |f y| ^ p) hM
-  rw [cubeNorm_def, cubeNorm_def]
-  refine rpow_le_rpow (expect_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _) ?_ (inv_nonneg.2 hp₀)
-  exact (expect_le_expect fun x _ ↦ hx x).trans_eq havg
+  exact cubeNorm_le_cubeNorm_of_expect_rpow_le hp₀
+    ((expect_le_expect fun x _ ↦ hx x).trans_eq havg)
 
 end TauCeti

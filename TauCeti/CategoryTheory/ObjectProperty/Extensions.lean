@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.CategoryTheory.ObjectProperty.Kernels
 public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
+import Mathlib.CategoryTheory.Abelian.Refinements
 import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 
 /-!
@@ -26,6 +27,13 @@ and extensions; such a `P` is called a weak Serre subcategory. If `A ⟶ B ⟶ M
 `B`, `M` and `D` and the four outer objects satisfy `P`, then so does `M`
 (`CategoryTheory.ObjectProperty.prop_X₂_of_exact_of_exact_of_exact`): the object `M` is an extension
 of the kernel of `D ⟶ E` by the cokernel of `A ⟶ B`.
+
+A property `P` closed under kernels, cokernels and binary products, but not assumed closed under
+extensions, still contains the middle term `X₂` of a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`
+whose outer terms it contains, as soon as some `a : A ⟶ X₂` with `A` in `P` composes to an
+epimorphism onto `X₃` (`CategoryTheory.ObjectProperty.prop_X₂_of_shortExact_of_epi_comp`): then
+`X₂` is the cokernel of a morphism from the kernel of `A ⟶ X₃` to `A ⊞ X₁`. This is how extensions
+of locally constant sheaves are shown to be locally constant, where such lifts exist locally.
 
 Applied to the long exact homology sequence of a distinguished triangle, this shows that the
 objects of a derived category whose homology objects all satisfy `P` form a triangulated
@@ -58,6 +66,13 @@ public section
 namespace CategoryTheory.ObjectProperty
 
 open Limits
+
+/-- The intersection of two extension-closed properties is extension-closed. -/
+instance {C : Type*} [Category* C] [HasZeroMorphisms C] {P Q : ObjectProperty C}
+    [P.IsClosedUnderExtensions] [Q.IsClosedUnderExtensions] :
+    (P ⊓ Q).IsClosedUnderExtensions where
+  prop_X₂_of_shortExact hS h₁ h₃ :=
+    ⟨P.prop_X₂_of_shortExact hS h₁.1 h₃.1, Q.prop_X₂_of_shortExact hS h₁.2 h₃.2⟩
 
 /-- A property closed under extensions is closed under binary products when the category has a
 zero object and binary biproducts. Any binary product occurs as the middle term of a short exact
@@ -124,6 +139,49 @@ namespace CategoryTheory.ObjectProperty
 
 open Limits
 
+variable {C : Type*} [Category* C] [Abelian C] (P : ObjectProperty C)
+  [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels] [P.IsClosedUnderBinaryProducts]
+
+/-- **Extensions with a lift from the class.** Let `P` be closed under kernels, cokernels and binary
+products, and let `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` be short exact with `X₁` and `X₃` in `P`. If some
+`a : A ⟶ X₂` with `A` in `P` becomes an epimorphism after composing with `X₂ ⟶ X₃`, then `X₂` is
+in `P`: it is the cokernel of the morphism `ker (a ≫ g) ⟶ A ⊞ X₁` sending a section `k` to
+`(k, -δ k)`, where `δ k` is the section of `X₁` with image `a k`. -/
+theorem prop_X₂_of_shortExact_of_epi_comp {S : ShortComplex C} (hS : S.ShortExact) {A : C}
+    (a : A ⟶ S.X₂) [Epi (a ≫ S.g)] (hA : P A) (h₁ : P S.X₁) (h₃ : P S.X₃) : P S.X₂ := by
+  have := hS.mono_f
+  let k := kernel.ι (a ≫ S.g)
+  let δ := hS.exact.lift (k ≫ a) (by simp [k])
+  have hδ : δ ≫ S.f = k ≫ a := hS.exact.lift_f _ _
+  let T := ShortComplex.mk (biprod.lift k (-δ)) (biprod.desc a S.f) (by simp [hδ])
+  have : Epi T.g := by
+    rw [epi_iff_surjective_up_to_refinements]
+    intro _ y
+    obtain ⟨_, π, _, x, hx⟩ := surjective_up_to_refinements_of_epi (a ≫ S.g) (y ≫ S.g)
+    have hz : (π ≫ y - x ≫ a) ≫ S.g = 0 := by simp [hx]
+    refine ⟨_, π, inferInstance, biprod.lift x (hS.exact.lift _ hz), ?_⟩
+    simp [T]
+  have hT : T.Exact := by
+    rw [T.exact_iff_exact_up_to_refinements]
+    intro _ w hw
+    have hw' : (w ≫ biprod.fst) ≫ a + (w ≫ biprod.snd) ≫ S.f = 0 := by
+      simpa [T, biprod.desc_eq, Preadditive.comp_add] using hw
+    have hx : (w ≫ biprod.fst) ≫ a ≫ S.g = 0 := by
+      rw [← Category.assoc, eq_neg_of_add_eq_zero_left hw']
+      simp
+    refine ⟨_, 𝟙 _, inferInstance, kernel.lift _ _ hx, ?_⟩
+    refine biprod.hom_ext _ _ (by simp [T, k]) ((cancel_mono S.f).1 ?_)
+    simp only [T, Category.id_comp, Category.assoc, biprod.lift_snd, Preadditive.neg_comp, hδ]
+    simp [k, ← Category.assoc, eq_neg_of_add_eq_zero_right hw']
+  exact P.prop_of_isColimit_cokernelCofork hT.gIsCokernel (P.prop_kernel _ hA h₃)
+    (P.prop_biprod_of_isClosedUnderBinaryProducts hA h₁)
+
+end CategoryTheory.ObjectProperty
+
+namespace CategoryTheory.ObjectProperty
+
+open Limits ZeroObject
+
 variable {C : Type*} [Category* C] [Abelian C]
 
 /-- A property `P` of objects of an abelian category is a *closed class* if it holds for every
@@ -141,6 +199,25 @@ class IsClosedClass (P : ObjectProperty C) : Prop where
 instance IsClosedClass.isClosedUnderExtensions (P : ObjectProperty C) [P.IsClosedClass] :
     P.IsClosedUnderExtensions where
   prop_X₂_of_shortExact hS h₁ h₃ := (IsClosedClass.prop_X₂_iff_prop_X₃ hS h₁).2 h₃
+
+/-- A closed class contains a zero object. -/
+instance IsClosedClass.containsZero (P : ObjectProperty C) [P.IsClosedClass] :
+    P.ContainsZero :=
+  ⟨0, isZero_zero C, IsClosedClass.prop_of_isZero (isZero_zero C)⟩
+
+/-- A closed class is closed under isomorphisms. -/
+instance IsClosedClass.isClosedUnderIsomorphisms (P : ObjectProperty C) [P.IsClosedClass] :
+    P.IsClosedUnderIsomorphisms :=
+  P.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
+
+/-- The inverse image of a closed class along an exact functor between abelian categories is a
+closed class. -/
+instance IsClosedClass.inverseImage {D : Type*} [Category* D] [Abelian D]
+    (P : ObjectProperty C) [P.IsClosedClass] (F : D ⥤ C)
+    [PreservesFiniteLimits F] [PreservesFiniteColimits F] :
+    (P.inverseImage F).IsClosedClass where
+  prop_of_isZero hX := IsClosedClass.prop_of_isZero (P := P) (F.map_isZero hX)
+  prop_X₂_iff_prop_X₃ hS h₁ := IsClosedClass.prop_X₂_iff_prop_X₃ (P := P) (hS.map_of_exact F) h₁
 
 end CategoryTheory.ObjectProperty
 

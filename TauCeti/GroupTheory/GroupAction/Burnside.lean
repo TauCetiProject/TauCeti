@@ -12,7 +12,10 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Group.Action.Sigma
 public import Mathlib.Algebra.Group.Action.Sum
 public import Mathlib.Data.Set.Card
+import Mathlib.Algebra.Group.Pointwise.Set.Card
+import Mathlib.GroupTheory.GroupAction.FixedPoints
 import Mathlib.Logic.Equiv.Sigma
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -37,6 +40,10 @@ For a conjugation-invariant `f` the inner sum depends only on the orbit of `x`, 
 space `G ⧸ H`, where all stabilizers are conjugate to `H`, the right side is
 `[G : H] • ∑ h ∈ H, f h`.
 
+Weighting the points instead, by a function `f : X → M` constant on the orbits, the same double
+count gives `∑ g, ∑ x ∈ X^g, f x = |G| • ∑_{orbits} f x`, since by orbit–stabilizer the
+stabilizers of the points of one orbit have orders summing to `|G|`.
+
 ## Main statements
 
 * `TauCeti.fixedBy_prod`: the fixed points of `g` on `X × Y` are the product of its fixed points
@@ -44,16 +51,20 @@ space `G ⧸ H`, where all stabilizers are conjugate to `H`, the right side is
 * `TauCeti.card_fixedBy_prod`: the corresponding count.
 * `TauCeti.card_fixedBy_sum` and `TauCeti.card_fixedBy_sigma`: fixed-point counts on
   disjoint unions.
+* `TauCeti.ncard_fixedBy_conj`: conjugate elements have equally many fixed points.
 * `TauCeti.sum_card_fixedBy_mul_card_fixedBy_eq_card_orbits_mul_card_group`: Burnside's lemma
   on `X × Y`.
 * `TauCeti.sum_card_fixedBy_nsmul`: the twisted double count, for any `f`.
 * `TauCeti.sum_stabilizer_smul`: for a conjugation-invariant `f`, the sum of `f` over a stabilizer
   depends only on the orbit.
+* `TauCeti.sum_sum_fixedBy_eq_natCard_nsmul_sum_quotient`: Burnside's lemma with weights on the
+  points, `∑ g, ∑ x ∈ X^g, f x = |G| • ∑_{orbits} f x` for `f` constant on the orbits.
 * `Subgroup.sum_card_fixedBy_quotient_nsmul`: the twisted Burnside lemma on a coset space `G ⧸ H`.
 
 ## Implementation notes
 
-Counts are phrased with `Nat.card`, with `Set.ncard` simp forms for disjoint unions.
+Counts are phrased with `Nat.card`, with `Set.ncard` simp forms for disjoint unions and
+conjugation.
 Mathlib's Burnside lemma is stated with `Fintype.card` and
 carries `Fintype` instances for each fixed-point set, which are supplied here from `Finite X` and
 `Finite Y` rather than assumed.
@@ -128,6 +139,14 @@ end Monoid
 
 variable [Group G] [MulAction G X] [MulAction G Y]
 
+variable {X} in
+/-- **Conjugate elements have equally many fixed points**: `h` maps the fixed points of `g` onto
+those of `h * g * h⁻¹`. -/
+@[simp]
+theorem ncard_fixedBy_conj (h g : G) :
+    (fixedBy X (h * g * h⁻¹)).ncard = (fixedBy X g).ncard := by
+  rw [← smul_fixedBy, Set.ncard_smul_set]
+
 /-- **Burnside's lemma on a product.** For a finite group `G` acting on two finite sets `X` and
 `Y`, the sum over `g : G` of the product of the two fixed-point counts is the number of orbits of
 `G` on `X × Y`, times the order of `G`. -/
@@ -170,6 +189,31 @@ theorem sum_stabilizer_smul {f : G → M} (hf : ∀ g h : G, f (h * g * h⁻¹) 
     ∑ h : stabilizer G (g • x), f h = ∑ h : stabilizer G x, f h :=
   (Fintype.sum_equiv (stabilizerEquivStabilizer rfl).toEquiv _ _ fun h ↦ by
     simp [stabilizerEquivStabilizer_apply, hf]).symm
+
+open scoped Classical in
+/-- **Burnside's lemma with weights on the points.** For a function `f` constant on the orbits,
+summing `f` over the fixed points of each `g` and then over `g` gives `|G|` times the sum of `f`
+over one chosen point of each orbit:
+
+`∑ g, ∑ x ∈ X^g, f x = |G| • ∑_{orbits} f x`.
+
+For `f = 1` this is Burnside's lemma `MulAction.sum_card_fixedBy_eq_card_orbits_mul_card_group`. -/
+theorem sum_sum_fixedBy_eq_natCard_nsmul_sum_quotient [Fintype X]
+    [Fintype (orbitRel.Quotient G X)] (f : X → M) (hf : ∀ (g : G) (x : X), f (g • x) = f x) :
+    ∑ g : G, ∑ x : X with g • x = x, f x =
+      Nat.card G • ∑ ω : orbitRel.Quotient G X, f ω.out := by
+  -- Counting the pairs `(g, x)` with `g • x = x` by `x` weights each point by its stabilizer.
+  have hstab (x : X) : ∑ g : G with g • x = x, f x = Nat.card (stabilizer G x) • f x := by
+    rw [Finset.sum_const, ← Nat.card_eq_finsetCard]
+    exact congrArg (· • f x) (Nat.card_congr (Equiv.subtypeEquivRight fun g ↦ by simp))
+  rw [Finset.sum_comm' (t' := Finset.univ) (s' := fun x ↦ {g | g • x = x}) (by simp)]
+  simp_rw [hstab]
+  rw [sum_eq_sum_natCard_orbit_nsmul _ fun g x ↦ by
+    rw [hf, Nat.card_congr (stabilizerEquivStabilizer (rfl : g • x = g • x)).toEquiv.symm]]
+  rw [← Finset.sum_nsmul]
+  refine Finset.sum_congr rfl fun ω _ ↦ ?_
+  -- By orbit–stabilizer, `|G • x| * |G_x| = |G|`.
+  rw [smul_smul, Nat.card_coe_set_eq, ← index_stabilizer, Subgroup.index_mul_card]
 
 end Twisted
 

@@ -17,7 +17,7 @@ import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 -- Non-public: the `q`-power map is an involution on the units of the quadratic extension.
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 -- Non-public: `TauCeti.card_conjClasses_GL2` counts the conjugacy classes of `GL₂(𝔽_q)`.
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ConjugacyClasses
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Classes
 
 /-!
 # The character table of `GL₂(𝔽_q)`

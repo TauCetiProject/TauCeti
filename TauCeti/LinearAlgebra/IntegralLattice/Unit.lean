@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.IntegralLattice.Characteristic.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Level
 public import TauCeti.LinearAlgebra.IntegralLattice.Signature
 public import TauCeti.LinearAlgebra.IntegralLattice.StandardCoordinates
+import TauCeti.Data.Int.MulPred
 
 /-!
 # The standard unit integral lattice
@@ -33,6 +35,15 @@ the parity and level results below separate empty and nonempty index types.
 * `TauCeti.IntegralLattice.isUnimodular_unitLattice`: `I_ι` is unimodular.
 * `TauCeti.IntegralLattice.isEven_unitLattice_iff`: `I_ι` is even exactly in rank zero.
 * `TauCeti.IntegralLattice.level_unitLattice`: a nonzero-rank `I_ι` has level two.
+* `TauCeti.IntegralLattice.isCharacteristicVector_sum_unitLatticeBasis`: the all-ones vector is a
+  characteristic vector of `I_ι`.
+* `TauCeti.IntegralLattice.integralNorm_sum_unitLatticeBasis`: the all-ones vector of `I_ι` has
+  norm `#ι`.
+* `TauCeti.IntegralLattice.isUnimodular_unitLattice_orthogonalSum_neg`,
+  `TauCeti.IntegralLattice.signature_unitLattice_orthogonalSum_neg`: the standard lattice
+  `I_{r,s} = I_ι ⊕ -I_κ` is unimodular of signature `(#ι, 0, #κ)`.
+* `TauCeti.IntegralLattice.isEven_unitLattice_orthogonalSum_neg_iff`: `I_{r,s}` is even exactly in
+  rank zero.
 
 ## References
 
@@ -80,6 +91,28 @@ theorem unitLattice_form_apply (x y : ι → ℚ) :
   rw [unitLattice, form_ofGramMatrix_basisFun_apply]
   simp [Matrix.one_apply]
 
+open Classical in
+/-- Integer coordinates on the standard unit lattice. -/
+noncomputable def unitLatticeCarrierEquiv : (ι → ℤ) ≃ₗ[ℤ] unitLattice ι :=
+  (ofGramMatrixBasisFunEquiv (ι := ι) 1 Matrix.isSymm_one).trans <|
+    LinearEquiv.ofEq _ (unitLattice ι).carrier <| by
+      rw [unitLattice_carrier_eq_span_basisFun, ofGramMatrix_carrier]
+
+@[simp]
+theorem coe_unitLatticeCarrierEquiv_apply (f : ι → ℤ) :
+    (unitLatticeCarrierEquiv ι f : ι → ℚ) = fun i ↦ (f i : ℚ) := by
+  ext
+  simp [unitLatticeCarrierEquiv]
+
+/-- In integer coordinates the unit lattice has the ordinary dot product. -/
+@[simp]
+theorem integralForm_unitLatticeCarrierEquiv (f g : ι → ℤ) :
+    (unitLattice ι).integralForm (unitLatticeCarrierEquiv ι f)
+      (unitLatticeCarrierEquiv ι g) = ∑ i, f i * g i := by
+  apply Int.cast_injective (α := ℚ)
+  rw [integralForm_cast, unitLattice_form_apply]
+  simp
+
 /-- The norm of a vector in the standard unit lattice is the sum of its coordinate squares. -/
 @[simp]
 theorem unitLattice_norm_apply (x : ι → ℚ) :
@@ -111,6 +144,13 @@ theorem gramMatrix_unitLatticeBasis [DecidableEq ι] :
     (unitLattice ι).gramMatrix (unitLatticeBasis ι) = 1 := by
   unfold unitLattice unitLatticeBasis
   convert gramMatrix_ofGramMatrix (Pi.basisFun ℚ ι) 1 Matrix.isSymm_one
+
+/-- The standard integral basis of `I_ι` is orthonormal. -/
+@[simp]
+theorem integralForm_unitLatticeBasis [DecidableEq ι] (i j : ι) :
+    (unitLattice ι).integralForm (unitLatticeBasis ι i) (unitLatticeBasis ι j) =
+      if i = j then 1 else 0 := by
+  rw [← gramMatrix_apply, gramMatrix_unitLatticeBasis, Matrix.one_apply]
 
 /-- The rank of `I_ι` is the cardinality of its index type. -/
 @[simp]
@@ -153,6 +193,18 @@ theorem unitLattice_signature :
   simp only [signature, Prod.mk.injEq]
   omega
 
+@[simp]
+theorem sigPos_unitLattice : (unitLattice ι).sigPos = Fintype.card ι :=
+  (Prod.ext_iff.mp (unitLattice_signature ι)).1
+
+@[simp]
+theorem sigNull_unitLattice : (unitLattice ι).sigNull = 0 :=
+  (Prod.ext_iff.mp (Prod.ext_iff.mp (unitLattice_signature ι)).2).1
+
+@[simp]
+theorem sigNeg_unitLattice : (unitLattice ι).sigNeg = 0 :=
+  (Prod.ext_iff.mp (Prod.ext_iff.mp (unitLattice_signature ι)).2).2
+
 /-- The standard unit lattice is unimodular. -/
 theorem isUnimodular_unitLattice : (unitLattice ι).IsUnimodular := by
   rw [(unitLattice ι).isUnimodular_iff_discriminant_eq_one]
@@ -192,6 +244,57 @@ theorem level_unitLattice_of_isEmpty [IsEmpty ι] : (unitLattice ι).level = 1 :
 theorem level_unitLattice [Nonempty ι] : (unitLattice ι).level = 2 := by
   rw [(isUnimodular_unitLattice ι).level_eq_two_iff]
   exact not_isEven_unitLattice ι
+
+/-- **The all-ones vector is characteristic for `I_ι`:** `∑ i, unitLatticeBasis ι i` pairs with
+every vector of `I_ι` to its norm modulo `2`. -/
+theorem isCharacteristicVector_sum_unitLatticeBasis :
+    (unitLattice ι).IsCharacteristicVector (∑ i, unitLatticeBasis ι i) := by
+  classical
+  rw [isCharacteristicVector_iff_isCharacteristic,
+    (unitLattice ι).isSymm_integralForm.isCharacteristic_iff_forall_basis Int.two_dvd_sq_sub_self
+      (unitLatticeBasis ι)]
+  simp
+
+/-- The all-ones vector of `I_ι` has norm `#ι`. -/
+@[simp]
+theorem integralNorm_sum_unitLatticeBasis :
+    (unitLattice ι).integralNorm (∑ i, unitLatticeBasis ι i) = Fintype.card ι := by
+  classical
+  simp [integralNorm_apply, Finset.card_univ]
+
+/-! ### The standard lattices `I_{r,s}` -/
+
+section Signed
+
+variable (κ : Type*) [Fintype κ]
+
+/-- The standard lattice `I_{r,s} = I_ι ⊕ -I_κ` is unimodular. -/
+theorem isUnimodular_unitLattice_orthogonalSum_neg :
+    ((unitLattice ι).orthogonalSum (-unitLattice κ)).IsUnimodular :=
+  (isUnimodular_orthogonalSum_iff _ _).mpr
+    ⟨isUnimodular_unitLattice ι, (isUnimodular_neg_iff _).mpr (isUnimodular_unitLattice κ)⟩
+
+/-- The standard lattice `I_{r,s} = I_ι ⊕ -I_κ` is even exactly when it has rank zero. -/
+theorem isEven_unitLattice_orthogonalSum_neg_iff :
+    ((unitLattice ι).orthogonalSum (-unitLattice κ)).IsEven ↔
+      Fintype.card ι + Fintype.card κ = 0 := by
+  rw [isEven_orthogonalSum_iff, isEven_neg_iff, isEven_unitLattice_iff, isEven_unitLattice_iff,
+    Nat.add_eq_zero_iff]
+
+/-- The standard lattice `I_{r,s} = I_ι ⊕ -I_κ` is odd when `ι` or `κ` is nonempty. -/
+theorem not_isEven_unitLattice_orthogonalSum_neg [Nonempty (ι ⊕ κ)] :
+    ¬((unitLattice ι).orthogonalSum (-unitLattice κ)).IsEven := by
+  rw [isEven_unitLattice_orthogonalSum_neg_iff, ← Fintype.card_sum]
+  exact Fintype.card_ne_zero
+
+/-- The standard lattice `I_{r,s} = I_ι ⊕ -I_κ` has signature `(#ι, 0, #κ)`. -/
+theorem signature_unitLattice_orthogonalSum_neg :
+    ((unitLattice ι).orthogonalSum (-unitLattice κ)).signature =
+      (Fintype.card ι, 0, Fintype.card κ) := by
+  simp [signature_orthogonalSum, sigPos_neg, sigNeg_neg, sigPos_unitLattice, sigNeg_unitLattice,
+    sigNull_unitLattice]
+
+end Signed
 
 end IntegralLattice
 

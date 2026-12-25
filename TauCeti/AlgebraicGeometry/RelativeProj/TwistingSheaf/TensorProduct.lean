@@ -31,6 +31,9 @@ the group of line-bundle classes satisfy `[𝒪(n)] = [𝒪(1)] ^ n` for every `
 `𝒪(n) ≅ 𝒪(1)^{⊗ n}`. The argument is the one for the projective spectrum of a graded ring in
 `TauCeti/AlgebraicGeometry/ProjectiveSpectrum/TwistingSheaf/TensorProduct.lean`, applied chartwise.
 
+This extends the monoidal comparison and section formula of
+`AlgebraicGeometry.Proj.twistingSheaf.tensorObjIso` to relative `Proj`.
+
 ## Main definitions
 
 * `CategoryTheory.CommMon.relativeProjTwistingSheafMul A W m n`: multiplication of sections
@@ -42,9 +45,14 @@ the group of line-bundle classes satisfy `[𝒪(n)] = [𝒪(1)] ^ n` for every `
   `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(m + n)` when the degree-one standard opens cover every chart, with
   `CategoryTheory.CommMon.relativeProjTwistingSheafTensorProductIso_hom_tmul` describing it on
   pure tensors.
+* `CategoryTheory.CommMon.relativeProjTwistingSheafTensorObjIso` gives the same isomorphism
+  in the monoidal category of line bundles.
 
 ## Main results
 
+* `CategoryTheory.CommMon.relativeProjTwistingSheafMul_assoc`,
+  `CategoryTheory.CommMon.relativeProjTwistingSheafMul_comm`: the multiplication of sections is
+  associative and commutative, up to the identifications of twisting sheaves of equal degree.
 * `CategoryTheory.CommMon.lineBundleClass_relativeProjTwistingSheaf_eq_zpow`: when `A` is generated
   in degree one, `[𝒪(n)] = [𝒪(1)] ^ n` in the group of line-bundle classes of the relative `Proj`;
   `CategoryTheory.CommMon.lineBundleClass_relativeProjTwistingSheaf_eq_zpow_of_iSup_eq_top` under
@@ -235,6 +243,32 @@ theorem _root_.CategoryTheory.CommMon.res_relativeProjTwistingSheafMul {W' : A.r
       (congrArg₂ (fun a b ↦ chartMul A W' U m n a b) (chartSection_res A m U i s).symm
         (chartSection_res A n U i t).symm).trans
       (chartSection_relativeProjTwistingSheafMul U _ _).symm
+
+/-- **Multiplication of sections of the twisting sheaves of a relative `Proj` is associative**, up
+to the identification of `𝒪((l + m) + n)` with `𝒪(l + (m + n))`. -/
+theorem _root_.CategoryTheory.CommMon.relativeProjTwistingSheafMul_assoc {l : ℤ}
+    (s : Γ(A.relativeProjTwistingSheaf l, W)) (t : Γ(A.relativeProjTwistingSheaf m, W))
+    (u : Γ(A.relativeProjTwistingSheaf n, W)) :
+    Scheme.Modules.Hom.app (eqToHom (congrArg A.relativeProjTwistingSheaf (add_assoc l m n))) W
+        (A.relativeProjTwistingSheafMul W (l + m) n (A.relativeProjTwistingSheafMul W l m s t) u) =
+      A.relativeProjTwistingSheafMul W l (m + n) s (A.relativeProjTwistingSheafMul W m n t u) :=
+  (A.relativeProjTwistingSheafGlueData (l + (m + n))).π_ext fun U ↦ Proj.twistingSheaf.ext fun x ↦
+    (CommMon.π_app_eqToHom_relativeProjTwistingSheaf_apply (add_assoc l m n) U _ x).trans <| by
+      rw [CommMon.π_app_relativeProjTwistingSheafMul, CommMon.π_app_relativeProjTwistingSheafMul,
+        CommMon.π_app_relativeProjTwistingSheafMul, CommMon.π_app_relativeProjTwistingSheafMul]
+      exact Proj.twistingSheaf.mul_assoc_apply _ _ _ x
+
+/-- **Multiplication of sections of the twisting sheaves of a relative `Proj` is commutative**, up
+to the identification of `𝒪(n + m)` with `𝒪(m + n)`. -/
+theorem _root_.CategoryTheory.CommMon.relativeProjTwistingSheafMul_comm
+    (s : Γ(A.relativeProjTwistingSheaf m, W)) (t : Γ(A.relativeProjTwistingSheaf n, W)) :
+    Scheme.Modules.Hom.app (eqToHom (congrArg A.relativeProjTwistingSheaf (add_comm n m))) W
+        (A.relativeProjTwistingSheafMul W n m t s) =
+      A.relativeProjTwistingSheafMul W m n s t :=
+  (A.relativeProjTwistingSheafGlueData (m + n)).π_ext fun U ↦ Proj.twistingSheaf.ext fun x ↦
+    (CommMon.π_app_eqToHom_relativeProjTwistingSheaf_apply (add_comm n m) U _ x).trans <| by
+      rw [CommMon.π_app_relativeProjTwistingSheafMul, CommMon.π_app_relativeProjTwistingSheafMul]
+      exact Proj.twistingSheaf.mul_comm_apply _ _ x
 
 end MulCharts
 
@@ -438,13 +472,7 @@ private theorem isIso_sheafification_map_relativeProjTwistingSheafTensorPresheaf
         (A.relativeProjTwistingSheafTensorPresheafHom m n)) := by
   have := isLocallySurjective_relativeProjTwistingSheafTensorPresheafHom A m n h
   have := isLocallyInjective_relativeProjTwistingSheafTensorPresheafHom A m n h
-  -- Mathlib identifies local bijectivity with the inverse image of isomorphisms under
-  -- sheafification; the two sides have different categorical wrappers.
-  change ((MorphismProperty.isomorphisms _).inverseImage
-    (PresheafOfModules.sheafification (R := A.relativeProj.ringCatSheaf)
-      (𝟙 A.relativeProj.ringCatSheaf.obj))) (A.relativeProjTwistingSheafTensorPresheafHom m n)
-  rw [← PresheafOfModules.inverseImage_W_toPresheaf_eq_inverseImage_isomorphisms]
-  exact (Opens.grothendieckTopology A.relativeProj).W_of_isLocallyBijective _
+  exact PresheafOfModules.isIso_sheafification_map_of_isLocallyBijective _ _
 
 /-- **Multiplication identifies `𝒪(m) ⊗ 𝒪(n)` with `𝒪(m + n)` on a relative `Proj`** when, over
 every affine open `U` of `X`, the standard opens of the elements of degree one cover the chart
@@ -554,3 +582,51 @@ theorem _root_.CategoryTheory.CommMon.lineBundleClass_relativeProjTwistingSheaf_
     Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top _ (CommMon.isGeneratedInDegreeOne_iff.mp h U hU)) n
 
 end TauCeti
+
+namespace CategoryTheory.CommMon
+
+open MonoidalCategory
+open TauCeti TauCeti.AlgebraicGeometry _root_.AlgebraicGeometry
+
+universe u
+
+variable {X : Scheme.{u}} (A : CommMon (GradedObject ℕ X.Modules)) [∀ n, (A.X n).IsQuasicoherent]
+  (h : ∀ U : X.Opens, IsAffineOpen U →
+    ⨆ f : A.gradedSectionsGrading U 1, Proj.basicOpen (A.gradedSectionsGrading U) f = ⊤)
+
+/-- **`𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(m + n)` in the monoidal category of line bundles on a relative `Proj`**: the
+isomorphism `relativeProjTwistingSheafTensorProductIso`, read through the identification of the
+monoidal tensor product with the sheafified one. -/
+noncomputable def relativeProjTwistingSheafTensorObjIso (m n : ℤ) :
+    A.relativeProjTwistingLineBundle h m ⊗ A.relativeProjTwistingLineBundle h n ≅
+      A.relativeProjTwistingLineBundle h (m + n) :=
+  ObjectProperty.isoMk _ <|
+    (A.relativeProjTwistingSheaf m).tensorUnderlyingIso (A.relativeProjTwistingSheaf n) ≪≫
+      (TauCeti.SheafOfModules.tensorProductIso A.relativeProj.sheaf _ _).symm ≪≫
+        A.relativeProjTwistingSheafTensorProductIso m n h
+
+/-- On underlying sheaves, `relativeProjTwistingSheafTensorObjIso` is
+`relativeProjTwistingSheafTensorProductIso`, composed with the comparison of the monoidal and the
+sheafified tensor products. -/
+theorem relativeProjTwistingSheafTensorObjIso_hom_hom (m n : ℤ) :
+    (A.relativeProjTwistingSheafTensorObjIso h m n).hom.hom =
+      ((A.relativeProjTwistingSheaf m).tensorUnderlyingIso (A.relativeProjTwistingSheaf n)).hom ≫
+        (TauCeti.SheafOfModules.tensorProductIso A.relativeProj.sheaf _ _).inv ≫
+          (A.relativeProjTwistingSheafTensorProductIso m n h).hom :=
+  (rfl)
+
+-- not a simp lemma: `ObjectProperty.tensorObj_obj` rewrites the source sheaf in its left-hand side
+/-- On the tensor `s ⊗ t` of sections over `W`, the isomorphism `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(m + n)` is
+multiplication of sections. -/
+theorem relativeProjTwistingSheafTensorObjIso_hom_hom_app_tmulRight (m n : ℤ)
+    (W : A.relativeProj.Opens) (s : Γ(A.relativeProjTwistingSheaf m, W))
+    (t : Γ(A.relativeProjTwistingSheaf n, W)) :
+    (A.relativeProjTwistingSheafTensorObjIso h m n).hom.hom.app W
+        (Scheme.Modules.tmulRight (A.relativeProjTwistingSheaf m) t s) =
+      A.relativeProjTwistingSheafMul W m n s t :=
+  (Scheme.Modules.tensorUnderlyingIso_hom_comp_app_tmulRight (A.relativeProjTwistingSheaf m)
+    ((TauCeti.SheafOfModules.tensorProductIso A.relativeProj.sheaf _ _).inv ≫
+      (A.relativeProjTwistingSheafTensorProductIso m n h).hom) t s).trans
+    (A.relativeProjTwistingSheafTensorProductIso_hom_tmul m n h W s t)
+
+end CategoryTheory.CommMon

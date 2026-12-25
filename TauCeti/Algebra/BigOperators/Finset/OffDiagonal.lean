@@ -9,21 +9,24 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Group.Even
+import Mathlib.Tactic.Ring
 
 /-!
 # Off-diagonal sums and products
 
-Except for `Finset.sq_sum_eq_sum_sq_add_sum_offDiag`, the results are stated for products in a
-commutative monoid and transferred to sums by `to_additive`; the additive forms are described
-below.
+Most results are stated for products in a commutative monoid and transferred to sums by
+`to_additive`; the additive forms are described below. The final two results concern quadratic
+sums in semirings and commutative rings.
 
 The off-diagonal sum of `f : α → α → M` over a finite set `s` is
 `∑ i ∈ s, ∑ j ∈ s.erase i, f i j`: every ordered pair of distinct elements of `s` contributes
 once. When `f` is symmetric the two members of each unordered pair contribute equal terms, so the
-whole sum is even; this is `Finset.even_sum_sum_erase`, proved by induction on `s`. When `f` is
-antisymmetric the two contributions cancel, so the whole sum vanishes; this is
-`Finset.sum_sum_erase_eq_zero`, proved by pairing each ordered pair with its transpose. If the
-diagonal terms vanish too, then so does the full double sum (`Finset.sum_sum_eq_zero_of_diag`).
+whole sum is even; this is `Finset.even_sum_sum_erase`, proved by induction on `s`. When every
+transposed couple contributes the same total `c`, the off-diagonal sum is `#s.choose 2 • c`; this
+is `Finset.sum_sum_erase_eq_choose_two_nsmul`, also proved by induction on `s`. In particular, when
+`f` is antisymmetric the two contributions cancel, so the whole sum vanishes
+(`Finset.sum_sum_erase_eq_zero`). If the diagonal terms vanish too, then so does the full double sum
+(`Finset.sum_sum_eq_zero_of_diag`).
 A function equal to `1` on the diagonal has the same product over the off-diagonal pairs of `s`
 as over `s ×ˢ s` (`Finset.prod_offDiag_eq_prod_product`), since the two index sets differ only by
 the diagonal. Each element of `s` is the first coordinate of `#s - 1` off-diagonal pairs, and
@@ -38,19 +41,37 @@ expands the square of a sum.
   set vanishes.
 * `Finset.sum_sum_eq_zero_of_diag`: the full double sum of an antisymmetric function vanishing on
   the diagonal vanishes.
+* `Finset.prod_prod_erase_eq_pow_choose_two`: if `f i j * f j i = c` for distinct `i, j ∈ s`,
+  the off-diagonal product is `c ^ (#s.choose 2)` (`Finset.sum_sum_erase_eq_choose_two_nsmul`
+  additively).
 * `Finset.prod_offDiag_eq_prod_product`: a function equal to `1` on the diagonal has the same
   product over the off-diagonal pairs as over `s ×ˢ s` (`Finset.sum_offDiag_eq_sum_product`
   additively).
+* `Finset.prod_offDiag_insert`: the product over the off-diagonal pairs of `insert a s`, for
+  `a ∉ s`, is the product over those of `s` times `∏ b ∈ s, f (a, b) * f (b, a)`
+  (`Finset.sum_offDiag_insert` additively).
 * `Finset.prod_offDiag_fst`, `Finset.prod_offDiag_snd`: a function of one coordinate has product
   `(∏ i ∈ s, f i) ^ (#s - 1)` over the off-diagonal pairs (`Finset.sum_offDiag_fst`,
   `Finset.sum_offDiag_snd` additively).
 * `Finset.sq_sum_eq_sum_sq_add_sum_offDiag`: the square of a sum is the sum of the squares plus
   the off-diagonal sum of the products.
+* `Finset.sum_sum_erase_mul_sub`: the change of an off-diagonal quadratic sum when one
+  coordinate changes.
 -/
 
 public section
 
 namespace Finset
+
+/-- One step of an induction on off-diagonal products: for `i ∈ s` and `a ∉ s`, the product over
+`(insert a s).erase i` is the factor at `a` times the product over `s.erase i`. -/
+@[to_additive /-- One step of an induction on off-diagonal sums: for `i ∈ s` and `a ∉ s`, the sum
+over `(insert a s).erase i` is the term at `a` plus the sum over `s.erase i`. -/]
+private theorem prod_erase_insert_of_mem {α M : Type*} [DecidableEq α] [CommMonoid M]
+    {s : Finset α} {a i : α} (ha : a ∉ s) (hi : i ∈ s) (f : α → M) :
+    ∏ j ∈ (insert a s).erase i, f j = f a * ∏ j ∈ s.erase i, f j := by
+  rw [erase_insert_of_ne (ne_of_mem_of_not_mem hi ha).symm,
+    prod_insert fun h ↦ ha (mem_of_mem_erase h)]
 
 /-- **The off-diagonal product of a symmetric function is a square.** The ordered pairs of
 distinct elements of `s` come in transposed couples contributing equal factors, so `f` need only
@@ -64,18 +85,43 @@ theorem isSquare_prod_prod_erase {α M : Type*} [DecidableEq α] [CommMonoid M] 
   induction s using Finset.induction with
   | empty => simp
   | insert a s ha ih =>
-    have hstep : ∀ i ∈ s, ∏ j ∈ (insert a s).erase i, f i j = f i a * ∏ j ∈ s.erase i, f i j := by
-      intro i hi
-      have hai : a ≠ i := fun h ↦ ha (h ▸ hi)
-      rw [erase_insert_of_ne hai,
-        prod_insert (fun h ↦ ha (mem_of_mem_erase h))]
-    rw [prod_insert ha, erase_insert ha, prod_congr rfl hstep,
-      prod_mul_distrib, ← mul_assoc]
+    rw [prod_insert ha, erase_insert ha,
+      prod_congr rfl fun i hi ↦ prod_erase_insert_of_mem ha hi (f i), prod_mul_distrib, ← mul_assoc]
     refine IsSquare.mul ?_ (ih fun i hi j hj ↦
       hf i (mem_insert_of_mem hi) j (mem_insert_of_mem hj))
     rw [prod_congr rfl fun i hi ↦
       hf i (mem_insert_of_mem hi) a (mem_insert_self a s)]
     exact ⟨_, rfl⟩
+
+/-- **The off-diagonal product of a function with constant transposed pairs.** If
+`f i j * f j i = c` for all distinct `i, j ∈ s`, then the product of `f i j` over the ordered pairs
+of distinct elements of `s` is `c ^ (#s.choose 2)`: each of the `#s.choose 2` unordered pairs
+contributes one factor `c`. The case `c = 1` is `Finset.prod_prod_erase_eq_one`. -/
+@[to_additive sum_sum_erase_eq_choose_two_nsmul
+/-- **The off-diagonal sum of a function with constant transposed pairs.** If
+`f i j + f j i = c` for all distinct `i, j ∈ s`, then the sum of `f i j` over the ordered pairs of
+distinct elements of `s` is `#s.choose 2 • c`: each of the `#s.choose 2` unordered pairs
+contributes one term `c`. The case `c = 0` is `Finset.sum_sum_erase_eq_zero`. -/]
+theorem prod_prod_erase_eq_pow_choose_two {α M : Type*} [DecidableEq α] [CommMonoid M]
+    {f : α → α → M} {c : M} (s : Finset α) (hf : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → f i j * f j i = c) :
+    ∏ i ∈ s, ∏ j ∈ s.erase i, f i j = c ^ (#s).choose 2 := by
+  induction s using Finset.induction with
+  | empty => simp
+  | insert a s ha ih =>
+    have hpair : ∏ i ∈ s, f a i * f i a = c ^ #s :=
+      prod_eq_pow_card fun i hi ↦ hf a (mem_insert_self a s) i (mem_insert_of_mem hi)
+        (ne_of_mem_of_not_mem hi ha).symm
+    have ih' : ∏ i ∈ s, ∏ j ∈ s.erase i, f i j = c ^ (#s).choose 2 :=
+      ih fun i hi j hj ↦ hf i (mem_insert_of_mem hi) j (mem_insert_of_mem hj)
+    calc ∏ i ∈ insert a s, ∏ j ∈ (insert a s).erase i, f i j
+        = (∏ j ∈ s, f a j) * ∏ i ∈ s, (f i a * ∏ j ∈ s.erase i, f i j) := by
+          rw [prod_insert ha, erase_insert ha,
+            prod_congr rfl fun i hi ↦ prod_erase_insert_of_mem ha hi (f i)]
+      _ = (∏ i ∈ s, f a i * f i a) * ∏ i ∈ s, ∏ j ∈ s.erase i, f i j := by
+          simp only [prod_mul_distrib, mul_assoc]
+      _ = c ^ (#s + (#s).choose 2) := by rw [hpair, ih', pow_add]
+      _ = c ^ (#(insert a s)).choose 2 := by
+          rw [card_insert_of_notMem ha, Nat.choose_succ_succ', Nat.choose_one_right]
 
 /-- **The off-diagonal product of an antisymmetric function is trivial.** The ordered pairs of
 distinct elements of `s` come in transposed couples contributing mutually inverse factors, so `f`
@@ -86,19 +132,7 @@ need only be antisymmetric off the diagonal of `s`. -/]
 theorem prod_prod_erase_eq_one {α M : Type*} [DecidableEq α] [CommMonoid M] {f : α → α → M}
     (s : Finset α) (hf : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → f i j * f j i = 1) :
     ∏ i ∈ s, ∏ j ∈ s.erase i, f i j = 1 := by
-  rw [prod_sigma']
-  refine prod_involution (fun x _ ↦ ⟨x.2, x.1⟩) ?_ ?_ ?_ ?_
-  · rintro ⟨i, j⟩ hx
-    simp only [mem_sigma, mem_erase] at hx
-    exact hf i hx.1 j hx.2.2 (Ne.symm hx.2.1)
-  · rintro ⟨i, j⟩ hx _ h
-    simp only [mem_sigma, mem_erase] at hx
-    exact hx.2.1 (congrArg Sigma.fst h)
-  · rintro ⟨i, j⟩ hx
-    simp only [mem_sigma, mem_erase] at hx ⊢
-    exact ⟨hx.2.2, Ne.symm hx.2.1, hx.1⟩
-  · rintro ⟨i, j⟩ _
-    rfl
+  simpa using s.prod_prod_erase_eq_pow_choose_two hf
 
 /-- **The double product of an antisymmetric function trivial on the diagonal is trivial.** The
 diagonal factors are `1`, and the off-diagonal product is `1` by
@@ -128,6 +162,27 @@ theorem prod_offDiag_eq_prod_product {ι M : Type*} [CommMonoid M] (s : Finset �
     obtain ⟨a, b⟩ := p
     obtain ⟨ha, rfl : a = b⟩ := hp
     exact hf a ha
+
+/-- The product over the off-diagonal pairs of `insert a s`, for `a ∉ s`: the pairs of `s`
+contribute as before, and each `b ∈ s` contributes the two new pairs `(a, b)` and `(b, a)`. -/
+@[to_additive /-- The sum over the off-diagonal pairs of `insert a s`, for `a ∉ s`: the pairs of
+`s` contribute as before, and each `b ∈ s` contributes the two new pairs `(a, b)` and
+`(b, a)`. -/]
+theorem prod_offDiag_insert {ι M : Type*} [DecidableEq ι] [CommMonoid M] {s : Finset ι} {a : ι}
+    (ha : a ∉ s) (f : ι × ι → M) :
+    ∏ p ∈ (insert a s).offDiag, f p = (∏ p ∈ s.offDiag, f p) * ∏ b ∈ s, f (a, b) * f (b, a) := by
+  have h₁ : Disjoint (s.offDiag ∪ {a} ×ˢ s) (s ×ˢ {a}) := by
+    refine disjoint_left.2 fun p hp hp' ↦ ?_
+    obtain ⟨hp₁, hp₂⟩ := mem_product.1 hp'
+    rw [mem_singleton] at hp₂
+    rcases mem_union.1 hp with h | h
+    · exact ha (hp₂ ▸ (mem_offDiag.1 h).2.1)
+    · exact ha (mem_singleton.1 (mem_product.1 h).1 ▸ hp₁)
+  have h₂ : Disjoint s.offDiag ({a} ×ˢ s) :=
+    disjoint_left.2 fun p hp hp' ↦
+      ha (mem_singleton.1 (mem_product.1 hp').1 ▸ (mem_offDiag.1 hp).1)
+  rw [offDiag_insert ha, prod_union h₁, prod_union h₂, prod_product, prod_product_right,
+    prod_singleton, prod_singleton, mul_assoc, ← prod_mul_distrib]
 
 /-- The product over the off-diagonal pairs of `s` of a function of the first coordinate: each
 element of `s` is the first coordinate of `#s - 1` such pairs. -/
@@ -160,5 +215,30 @@ theorem sq_sum_eq_sum_sq_add_sum_offDiag {ι R : Type*} [Semiring R] (s : Finset
   rw [sq, sum_mul_sum, ← sum_product', ← diag_union_offDiag,
     sum_union (disjoint_diag_offDiag s), sum_diag]
   simp only [sq]
+
+/-- The change of an off-diagonal quadratic sum when `b` and `b'` agree on `s` away from `i`.
+Only the pairs `(i, k)` and `(k, i)` with `k ∈ s.erase i` contribute, without any symmetry
+assumption on `β`.
+
+Adapted from `sum_interaction_incident` in B. Braams, `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>), file `MSSS/Lattice/MarkovField.lean`. -/
+theorem sum_sum_erase_mul_sub {α R : Type*} [DecidableEq α] [CommRing R] (s : Finset α)
+    {β : α → α → R} {i : α} (hi : i ∈ s) {b b' : α → R}
+    (hb : ∀ j ∈ s, j ≠ i → b j = b' j) :
+    ∑ j ∈ s, ∑ k ∈ s.erase j, β j k * b j * b k -
+        ∑ j ∈ s, ∑ k ∈ s.erase j, β j k * b' j * b' k =
+      (∑ k ∈ s.erase i, (β i k + β k i) * b' k) * (b i - b' i) := by
+  simp only [← sum_sub_distrib]
+  rw [← add_sum_erase s _ hi]
+  have h (j : α) (hj : j ∈ s.erase i) :
+      ∑ k ∈ s.erase j, (β j k * b j * b k - β j k * b' j * b' k) =
+        β j i * b' j * (b i - b' i) := by
+    have hj' := ne_of_mem_erase hj
+    rw [sum_eq_single i (fun k hk hki ↦ by
+      rw [hb j (mem_of_mem_erase hj) hj', hb k (mem_of_mem_erase hk) hki, sub_self])
+      (fun hni ↦ (hni (mem_erase.2 ⟨hj'.symm, hi⟩)).elim), hb j (mem_of_mem_erase hj) hj']
+    ring
+  rw [sum_congr rfl h, sum_mul, ← sum_add_distrib]
+  exact sum_congr rfl fun k hk ↦ by rw [hb k (mem_of_mem_erase hk) (ne_of_mem_erase hk)]; ring
 
 end Finset

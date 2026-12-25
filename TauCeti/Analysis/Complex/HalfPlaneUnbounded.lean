@@ -19,10 +19,15 @@ norm. These are the specialisations of `TauCeti.exists_apply_lt_and_lt_norm` and
 This is what a winding-number vanishing argument needs: to transport a winding number through an
 unbounded connected region one must exhibit, for each radius, a point of the region beyond it.
 
+Every horizontal translate `z + R` of a point lies, for all large real `R`, in any given open
+right half-plane `{w | c < w.re}` (`Complex.eventually_lt_re_add_ofReal`).
+
 ## Main results
 
 * `Complex.reLm_ne_zero`, `Complex.imLm_ne_zero` — the two coordinate functionals of `ℂ` are
   nonzero.
+* `Complex.eventually_lt_re_add_ofReal` — horizontal translates eventually enter every open right
+  half-plane.
 * `TauCeti.exists_im_lt_and_lt_norm`, `TauCeti.exists_lt_im_and_lt_norm`,
   `TauCeti.exists_re_lt_and_lt_norm`, `TauCeti.exists_lt_re_and_lt_norm` — the four coordinate
   half-planes.
@@ -41,6 +46,14 @@ namespace Complex
 @[simp] theorem reLm_ne_zero : (reLm : ℂ →ₗ[ℝ] ℝ) ≠ 0 := by
   intro h
   simpa using congrArg (fun ψ => ψ 1) h
+
+/-- The horizontal translate `z + R` lies in the open right half-plane `{w | c < w.re}` for all
+large real `R`. -/
+theorem eventually_lt_re_add_ofReal (z : ℂ) (c : ℝ) :
+    ∀ᶠ R : ℝ in Filter.atTop, c < (z + R).re := by
+  filter_upwards [Filter.eventually_gt_atTop (c - z.re)] with R hR
+  rw [add_re, ofReal_re]
+  linarith
 
 end Complex
 

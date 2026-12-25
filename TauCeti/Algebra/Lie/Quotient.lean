@@ -23,7 +23,8 @@ is the first isomorphism theorem.
 These declarations live in the root `LieIdeal` and `LieHom` namespaces, extending Mathlib's API
 and supporting receiver notation on the ideal and the homomorphism. For quotients of Lie modules,
 `LieSubmodule.Quotient.coe_mk'` identifies the underlying linear map of the quotient map with the
-quotient map of submodules.
+quotient map of submodules, and `LieSubmodule.Quotient.comap_map_mk'` computes the preimage of the
+image of a Lie submodule.
 
 The functorial quotient-map and central-kernel API is adapted from
 `Mei/Algebra/Lie/Quotient/Map.lean`, copyright (c) 2026 Mei contributors,
@@ -41,6 +42,9 @@ https://github.com/yuma-mizuno-lean/Mei/blob/7f1e4c7714fb020473694755ad8748c8f15
   complementary to `I`.
 * `LieHom.quotKerEquivOfSurjective`: the first isomorphism theorem, identifying the quotient of
   `L` by the kernel of a surjective homomorphism with its target.
+* `LieModuleHom.quotKerEquivOfSurjective`: the same for a surjective homomorphism of Lie modules.
+* `LieSubmodule.quotEquivOfEq`: the equivalence between quotients of a Lie module by equal
+  submodules.
 
 ## Main results
 
@@ -56,6 +60,8 @@ https://github.com/yuma-mizuno-lean/Mei/blob/7f1e4c7714fb020473694755ad8748c8f15
 * `LieIdeal.ker_liftQ_mkQ`: for ideals `J ≤ I`, the kernel of `L ⧸ J → L ⧸ I` is the image of `I`.
 * `LieIdeal.factor_refl`, `LieIdeal.factor_comp` and `LieIdeal.factor_surjective`: the transitions
   between nested quotients are the identity at equal ideals, compose, and are surjective.
+* `LieIdeal.comap_incl_le_comap_inclusion`: for `I ≤ I'` and `J ≤ J'`, the inclusion `I → I'`
+  carries `J ∩ I` into `J' ∩ I'`, so it induces `I ⧸ (J ∩ I) → I' ⧸ (J' ∩ I')`.
 * `LieIdeal.coe_mkQ`: the linear map underlying `LieIdeal.mkQ` is the quotient map of submodules.
 * `LieSubmodule.Quotient.coe_mk'`: the same for the quotient map of a Lie module.
 * `LieIdeal.mkQ_comp_incl_surjective_iff`: a Lie subalgebra `P` maps onto `L ⧸ I` exactly when
@@ -292,6 +298,58 @@ theorem quotKerEquivOfSurjective_apply_mk (f : L →ₗ⁅R⁆ L') (hf : Functio
 
 end LieHom
 
+namespace LieSubmodule
+
+variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M]
+  [LieRingModule L M] [LieModule R L M]
+
+/-- Quotienting a Lie module by equal Lie submodules gives equivalent Lie modules, refining
+`Submodule.quotEquivOfEq` by retaining the action of `L`. -/
+def quotEquivOfEq (N N' : LieSubmodule R L M) (h : N = N') : (M ⧸ N) ≃ₗ⁅R,L⁆ M ⧸ N' where
+  __ := Submodule.quotEquivOfEq N.toSubmodule N'.toSubmodule (congrArg LieSubmodule.toSubmodule h)
+  map_lie' {x m} := by
+    induction m using Submodule.Quotient.induction_on
+    -- The underlying quotient equivalence preserves representatives definitionally.
+    rfl
+
+/-- The equivalence between quotients by equal Lie submodules preserves representatives. -/
+@[simp]
+theorem quotEquivOfEq_mk (N N' : LieSubmodule R L M) (h : N = N') (m : M) :
+    quotEquivOfEq N N' h (LieSubmodule.Quotient.mk (N := N) m) = LieSubmodule.Quotient.mk m :=
+  Submodule.quotEquivOfEq_mk _ _ (congrArg LieSubmodule.toSubmodule h) m
+
+end LieSubmodule
+
+namespace LieModuleHom
+
+variable {R L M N : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+  [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
+  [AddCommGroup N] [Module R N] [LieRingModule L N]
+
+/-- **The first isomorphism theorem** for a surjective homomorphism of Lie modules: the quotient
+by its kernel is isomorphic to the target. -/
+noncomputable def quotKerEquivOfSurjective (f : M →ₗ⁅R,L⁆ N) (hf : Function.Surjective f) :
+    (M ⧸ f.ker) ≃ₗ⁅R,L⁆ N :=
+  { (f : M →ₗ[R] N).quotKerEquivOfSurjective hf with
+    map_lie' {x m} := by
+      induction m using Submodule.Quotient.induction_on with | H m => ?_
+      -- The action of `x` on the class of `m` is the class of `⁅x, m⁆`, and the underlying linear
+      -- equivalence sends the class of `m` to `f m`; both hold definitionally.
+      exact f.map_lie x m }
+
+/-- The first isomorphism theorem for Lie modules sends the class of `m` to `f m`. -/
+@[simp]
+theorem quotKerEquivOfSurjective_apply_mk (f : M →ₗ⁅R,L⁆ N) (hf : Function.Surjective f)
+    (m : M) : f.quotKerEquivOfSurjective hf (LieSubmodule.Quotient.mk m) = f m := (rfl)
+
+/-- The inverse of the first isomorphism theorem for Lie modules sends `f m` to the class of `m`. -/
+@[simp]
+theorem quotKerEquivOfSurjective_symm_apply (f : M →ₗ⁅R,L⁆ N) (hf : Function.Surjective f)
+    (m : M) : (f.quotKerEquivOfSurjective hf).symm (f m) = LieSubmodule.Quotient.mk m :=
+  (LieModuleEquiv.symm_apply_eq _).mpr (quotKerEquivOfSurjective_apply_mk f hf m).symm
+
+end LieModuleHom
+
 namespace TauCeti
 
 variable {R L L' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra R L']
@@ -424,6 +482,15 @@ theorem mapQ_id_eq_factor (h : I ≤ J) :
   intro x
   exact (I.mapQ_apply J LieHom.id h x).trans (factor_apply h x).symm
 
+variable {I J} in
+/-- For ideals `I ≤ I'` and `J ≤ J'`, the inclusion of `I` into `I'` carries `J ∩ I` into `J' ∩ I'`.
+So it induces a homomorphism `I ⧸ (J ∩ I) → I' ⧸ (J' ∩ I')`, by `LieIdeal.mapQ`. -/
+theorem comap_incl_le_comap_inclusion {I' J' : LieIdeal R L} (hI : I ≤ I') (hJ : J ≤ J') :
+    J.comap I.incl ≤ (J'.comap I'.incl).comap (inclusion hI) := fun x hx => by
+  rw [mem_comap, incl_apply] at hx
+  rw [mem_comap, mem_comap, incl_apply, coe_inclusion]
+  exact hJ hx
+
 /-- An ideal has central image in the quotient by `I` exactly when all its
 brackets with the ambient algebra belong to `I`. -/
 theorem map_mkQ_le_center_iff :
@@ -466,5 +533,14 @@ variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup
 /-- The linear map underlying the quotient map of a Lie module is the quotient map of
 submodules. -/
 theorem coe_mk' : (mk' N : M →ₗ[R] M ⧸ N) = N.toSubmodule.mkQ := (rfl)
+
+/-- The preimage in `M` of the image of a Lie submodule `N'` in `M ⧸ N` is `N ⊔ N'`; in
+particular, a Lie submodule containing `N` is the preimage of its image. -/
+@[simp]
+theorem comap_map_mk' (N' : LieSubmodule R L M) : (N'.map (mk' N)).comap (mk' N) = N ⊔ N' :=
+  LieSubmodule.toSubmodule_injective <| by
+    rw [LieSubmodule.toSubmodule_comap, LieSubmodule.toSubmodule_map, coe_mk',
+      LieSubmodule.sup_toSubmodule]
+    exact Submodule.comap_map_mkQ N.toSubmodule N'.toSubmodule
 
 end LieSubmodule.Quotient

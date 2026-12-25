@@ -17,7 +17,7 @@ the `α`-curve `α₁` through `a` over the `α`-curve `α₂` through `c` along
 `R` to the left of the `α`-arc starting at `a`, and shows that a nice handle slide takes a nice
 diagram to a nice diagram when `α₁` and `α₂` run the same way along `R`: the same-orientation case
 of Ozsváth–Stipsicz–Szabó, Theorem 3.8. The slide with the two curves oriented oppositely along
-`R` is not covered (see `TauCeti.LowDimTopology.Heegaard.HandleSlide`).
+`R` is reduced to this case in `TauCeti.LowDimTopology.Heegaard.HandleSlide.Opposite`.
 
 **Corners.** Write `D` for the region to the right of the `α`-arc starting at `a`. Every corner of
 the old diagram is a corner of the new one with the same label, except that a corner of a region
@@ -45,6 +45,8 @@ characteristics, so the new diagram has the Euler characteristics `Sum.elim χ 1
 
 ## Main results
 
+* `TauCeti.HeegaardRegionSystem.sum_handleSlideAlphaLeft_inr`: the regions to the left of the
+  copied arcs, weighted by any function.
 * `TauCeti.HeegaardRegionSystem.sum_sum_cornerRegion_handleSlide`: the corners of the new diagram,
   weighted by any function of their regions.
 * `TauCeti.HeegaardRegionSystem.cornerCount_handleSlide_inl_of_ne`,
@@ -182,6 +184,26 @@ private theorem sum_cornerRegion_handleSlide_inl
     · rw [cornerRegion_handleSlide_inl_of_alpha_ne h hpC hpa]
       simp [hpa, hpC]
 
+/-- The regions to the left of the copied arcs, weighted by a function `f`, are the old regions to
+the right of the arcs of `α₂`, except that the bigon `Sum.inr c` takes the place of `R` to the left
+of the arc of `α₁'` from the copy of `alphaNext c`. -/
+theorem sum_handleSlideAlphaLeft_inr {M : Type*} [AddCommGroup M] [Fintype Point]
+    (f : Region ⊕ {q // H.alpha q = H.alpha c} → M) :
+    ∑ q : {q // H.alpha q = H.alpha c}, f (H.handleSlideAlphaLeft c (Sum.inr q)) =
+      ∑ q : {q // H.alpha q = H.alpha c}, f (Sum.inl (H.alphaRight q)) +
+        (f (Sum.inr ⟨c, rfl⟩) - f (Sum.inl (H.alphaLeft a))) := by
+  have hpt (q : {q // H.alpha q = H.alpha c}) : f (H.handleSlideAlphaLeft c (Sum.inr q)) =
+      f (Sum.inl (H.alphaRight (H.alphaNext.symm q))) +
+        if q = ⟨H.alphaNext c, by simp⟩ then
+          f (Sum.inr ⟨c, rfl⟩) - f (Sum.inl (H.alphaLeft a)) else 0 := by
+    by_cases hq : q = ⟨H.alphaNext c, by simp⟩
+    · subst hq
+      simp [h.alphaRight_eq_alphaLeft]
+    · have hq' : q.val ≠ H.alphaNext c := fun e => hq (Subtype.ext e)
+      simp [hq, H.handleSlideAlphaLeft_inr_of_ne hq']
+  simp only [hpt, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+  rw [H.sum_alphaNext_symm (fun q => f (Sum.inl (H.alphaRight q)))]
+
 /-- **The corners after a handle slide.** Weighting the corners of the new diagram by a function
 `f` of their regions gives the weighted old corners, with the two corners of `R` at
 `alphaNext a` and at the copy of `alphaNext c` moved to the bigon `Sum.inr c`, plus the four
@@ -200,27 +222,14 @@ theorem sum_sum_cornerRegion_handleSlide [Fintype Point]
           f (H.handleSlideRightRegion a c (H.alphaNext.symm q)) := by
     rw [cornerRegion_handleSlide_inr h, Fin.sum_univ_four]
     simp
-  -- The arc of `α₁'` from the copy of `alphaNext c` is the only copied arc whose left side is new.
-  have hleft : ∑ q : {q // H.alpha q = H.alpha c}, f (H.handleSlideAlphaLeft c (Sum.inr q)) =
-      ∑ q : {q // H.alpha q = H.alpha c}, f (Sum.inl (H.alphaRight (H.alphaNext.symm q))) +
-        (f (Sum.inr ⟨c, rfl⟩) - f (Sum.inl (H.alphaLeft a))) := by
-    have hpt (q : {q // H.alpha q = H.alpha c}) : f (H.handleSlideAlphaLeft c (Sum.inr q)) =
-        f (Sum.inl (H.alphaRight (H.alphaNext.symm q))) +
-          if q = ⟨H.alphaNext c, by simp⟩ then
-            f (Sum.inr ⟨c, rfl⟩) - f (Sum.inl (H.alphaLeft a)) else 0 := by
-      by_cases hq : q = ⟨H.alphaNext c, by simp⟩
-      · subst hq
-        simp [h.alphaRight_eq_alphaLeft]
-      · have hq' : q.val ≠ H.alphaNext c := fun e => hq (Subtype.ext e)
-        simp [hq, H.handleSlideAlphaLeft_inr_of_ne hq']
-    simp only [hpt, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
   have hsplit (g : Point → ℤ) : ∑ p, (if H.alpha p = H.alpha c then g p else 0) =
       ∑ q : {q // H.alpha q = H.alpha c}, g q := by
     rw [← Finset.sum_filter]
     exact Finset.sum_subtype _ (by simp) g
   rw [Fintype.sum_sum_type]
   simp only [sum_cornerRegion_handleSlide_inl h, hcopy, Finset.sum_add_distrib,
-    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, hsplit, hleft, Finset.sum_sub_distrib]
+    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, hsplit, sum_handleSlideAlphaLeft_inr h,
+    Finset.sum_sub_distrib]
   rw [H.sum_alphaNext_symm (fun q => f (H.handleSlideRightRegion a c q)),
     H.sum_alphaNext_symm (fun q => f (Sum.inl (H.alphaRight q)))]
   ring
@@ -300,12 +309,12 @@ end Corner
 
 /-- **Nice handle slides preserve niceness**, when the two curves run the same way along `R`
 (the same-orientation case of Ozsváth–Stipsicz–Szabó, Theorem 3.8; the opposite orientation is
-not covered). Slide the `α`-curve through `a` over the `α`-curve through `c` along an arc through
-the region `R` to the left of the `α`-arc starting at `a`, as described by `IsHandleSlideArc`, in
-a nice diagram. If the band opens into a region `D` containing a
-basepoint, the new diagram is nice: the new labels `Sum.inr q` (the strips and the bigon cut off
-from `R`) receive Euler characteristic one and the old labels `Sum.inl r` keep `χ r`. If `R`
-contains no basepoint, the piece `Sum.inl R` it retains is a bigon. -/
+`TauCeti.HeegaardRegionSystem.IsNice.oppositeHandleSlide`). Slide the `α`-curve through `a`
+over the `α`-curve through `c` along an arc through the region `R` to the left of the `α`-arc
+starting at `a`, as described by `IsHandleSlideArc`, in a nice diagram. If the band opens into a
+region `D` containing a basepoint, the new diagram is nice: the new labels `Sum.inr q` (the strips
+and the bigon cut off from `R`) receive Euler characteristic one and the old labels `Sum.inl r`
+keep `χ r`. If `R` contains no basepoint, the piece `Sum.inl R` it retains is a bigon. -/
 theorem IsNice.handleSlide [Fintype Point] [DecidableEq Region] {χ : Region → ℤ}
     (hH : H.IsNice χ) (hD : ∃ z, H.basepoint z = H.alphaRight a) :
     (H.handleSlide h).IsNice (Sum.elim χ 1) := by

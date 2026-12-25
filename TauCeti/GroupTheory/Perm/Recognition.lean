@@ -44,6 +44,8 @@ subgroups in the low-degree classification, where the order of a subgroup bounds
   containing an element of order `6` is the full symmetric group.
 * `TauCeti.alternatingGroup_le_of_index_lt`: a subgroup of `Sₙ`, `n ≥ 5`, of index less than
   `n` contains `Aₙ`.
+* `TauCeti.eq_alternatingGroup_or_eq_top_of_isPretransitive_of_card_le_three`: a transitive
+  subgroup of `Sₙ`, `n ≤ 3`, is `Aₙ` or `Sₙ`.
 * `Equiv.Perm.cycleType_eq_two_three_of_orderOf_eq_six`: an order-six permutation on five points
   has cycle type `(2, 3)`.
 * `Equiv.Perm.isThreeCycle_of_orderOf_eq_three`: an order-three permutation on five points is a
@@ -81,7 +83,7 @@ classification and for the prime-degree branch of the `Sₙ` realization argumen
 theorem exists_isCycle_mem_of_isPretransitive_of_prime_card
     {G : Subgroup (Equiv.Perm α)} (hG : IsPretransitive G α)
     (hp : Nat.Prime (Fintype.card α)) :
-    ∃ g : Equiv.Perm α, g ∈ G ∧ g.IsCycle ∧ g.support = Finset.univ := by
+    ∃ g : Equiv.Perm α, g ∈ G ∧ g.IsCycle ∧ g.supportFinset = Finset.univ := by
   classical
   let _ : Fintype G := Fintype.ofFinite G
   let a : α := Classical.choice (Fintype.card_pos_iff.mp (Nat.pos_of_ne_zero hp.ne_zero))
@@ -97,8 +99,8 @@ theorem exists_isCycle_mem_of_isPretransitive_of_prime_card
     (Subgroup.orderOf_coe g).trans hg
   have hcycle : (g : Equiv.Perm α).IsCycle :=
     Equiv.Perm.isCycle_of_prime_order'' hp horder
-  have hsupport : (g : Equiv.Perm α).support = Finset.univ :=
-    Finset.eq_univ_of_card (g : Equiv.Perm α).support (hcycle.orderOf.symm.trans horder)
+  have hsupport : (g : Equiv.Perm α).supportFinset = Finset.univ :=
+    Finset.eq_univ_of_card (g : Equiv.Perm α).supportFinset (hcycle.orderOf.symm.trans horder)
   exact ⟨g, g.property, hcycle, hsupport⟩
 
 /-- A transitive subgroup of a symmetric group of prime degree that contains a transposition is
@@ -132,6 +134,26 @@ theorem alternatingGroup_le_of_index_lt (hα : 5 ≤ Nat.card α)
       (Nat.le_of_dvd (Nat.factorial_pos _) hcore)
   exact (Equiv.Perm.alternatingGroup_le_of_normal hα hne).trans H.normalCore_le
 
+/-- On at most three points every transitive permutation group is the alternating or the full
+symmetric group. -/
+theorem eq_alternatingGroup_or_eq_top_of_isPretransitive_of_card_le_three
+    (G : Subgroup (Equiv.Perm α)) [IsPretransitive G α] (hα : Nat.card α ≤ 3) :
+    G = alternatingGroup α ∨ G = ⊤ := by
+  rw [Nat.card_eq_fintype_card] at hα
+  rcases subsingleton_or_nontrivial α with _ | _
+  · exact Or.inr (Subgroup.eq_top_of_card_eq G (by simp [Nat.card_unique]))
+  obtain ⟨⟨k, hk⟩, hdvd⟩ := card_dvd_natCard_and_natCard_dvd_factorial_of_isPretransitive G
+  have hidx := G.index_mul_card
+  rw [Nat.card_perm, Nat.card_eq_fintype_card (α := α)] at hidx
+  have hpos := Nat.card_pos (α := G)
+  have hle := Nat.le_of_dvd (Nat.factorial_pos _) hdvd
+  refine (?_ : G.index = 2 ∨ G.index = 1).imp Equiv.Perm.eq_alternatingGroup_of_index_eq_two
+    Subgroup.index_eq_one.1
+  -- The order is a multiple of the degree `n ∈ {2, 3}` dividing `n!`, so the index is `1` or `2`.
+  have h2 := Fintype.one_lt_card (α := α)
+  interval_cases Fintype.card α <;> simp only [Nat.factorial] at hidx hle <;>
+    interval_cases Nat.card G <;> omega
+
 /-- If a permutation has exactly one cycle of length two and every other cycle has odd length,
 then raising it to the product of those other cycle lengths gives a transposition.
 
@@ -144,7 +166,7 @@ theorem _root_.Equiv.Perm.isSwap_pow_prod_erase_two_cycleType_and_odd {σ : Equi
     (σ ^ (σ.cycleType.erase 2).prod).IsSwap ∧ Odd (σ.cycleType.erase 2).prod := by
   have hmem : 2 ∈ σ.cycleType := Multiset.count_pos.mp (by omega)
   obtain ⟨c, τ, hσ, hdisj, hc, hcard⟩ := Equiv.Perm.mem_cycleType_iff.mp hmem
-  have hcSwap : c.IsSwap := Equiv.Perm.card_support_eq_two.mp hcard
+  have hcSwap : c.IsSwap := Equiv.Perm.card_supportFinset_eq_two.mp hcard
   have hcycleType : σ.cycleType = {2} + τ.cycleType := by
     rw [hσ, hdisj.cycleType_mul, hc.cycleType, hcard]
   have herase : σ.cycleType.erase 2 = τ.cycleType := by

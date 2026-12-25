@@ -33,6 +33,8 @@ closure of the interior.
 
 ## Main results
 
+* `TauCeti.PolygonalTable.exists_ball_inter_frontier_subset_biUnion_side`: near any point, the
+  frontier of the table lies in the sides through that point.
 * `TauCeti.PolygonalTable.exists_ball_inter_frontier_subset_side`: near a point of the relative
   interior of a side, the frontier of the table lies in that side.
 * `TauCeti.PolygonalTable.exists_halfDisc`: near a point of the relative interior of a side, the
@@ -97,22 +99,32 @@ theorem sideHeight_eq_zero_of_mem_side {s : T.Side} {p z : ℂ} (hp : p ∈ T.si
   rw [sideHeight, hsub]
   simp [mul_left_comm, Circle.conj_coe_mul_self]
 
+/-- **Near a point `c`, the frontier of the table lies in the sides through `c`.** For a vertex
+these are the sides meeting there; for a point of the relative interior of a side it is that side
+(`TauCeti.PolygonalTable.exists_ball_inter_frontier_subset_side`); for a point off the frontier
+there are none. -/
+theorem exists_ball_inter_frontier_subset_biUnion_side (T : PolygonalTable) (c : ℂ) :
+    ∃ r > 0, ball c r ∩ frontier T.carrier ⊆ ⋃ (s : T.Side) (_ : c ∈ T.side s), T.side s := by
+  have hK : IsClosed (⋃ s ∈ {s : T.Side | c ∉ T.side s}, T.side s) :=
+    (Set.toFinite _).isClosed_biUnion fun s _ => T.isClosed_side s
+  have hcK : c ∉ ⋃ s ∈ {s : T.Side | c ∉ T.side s}, T.side s := by
+    simp only [mem_iUnion, not_exists]
+    exact fun s hcs hs => hcs hs
+  obtain ⟨r, hr, hrK⟩ := Metric.mem_nhds_iff.1 (hK.isOpen_compl.mem_nhds hcK)
+  refine ⟨r, hr, fun z ⟨hzb, hzf⟩ => ?_⟩
+  rw [frontier_eq_iUnion_side, mem_iUnion] at hzf
+  obtain ⟨s, hzs⟩ := hzf
+  refine mem_iUnion₂.2 ⟨s, by_contra fun hcs => hrK hzb (mem_iUnion₂.2 ⟨s, hcs, hzs⟩), hzs⟩
+
 /-- **Near a point of the relative interior of a side, the frontier of the table lies in that
 side.** -/
 theorem exists_ball_inter_frontier_subset_side {s : T.Side} {p : ℂ}
     (hp : p ∈ T.sideInterior s) : ∃ r > 0, ball p r ∩ frontier T.carrier ⊆ T.side s := by
-  have hK : IsClosed (⋃ t ∈ ({s}ᶜ : Set T.Side), T.side t) :=
-    (Set.toFinite _).isClosed_biUnion fun t _ => T.isClosed_side t
-  have hpK : p ∉ ⋃ t ∈ ({s}ᶜ : Set T.Side), T.side t := by
-    simp only [mem_iUnion, mem_compl_iff, mem_singleton_iff, not_exists]
-    exact fun t hts => T.notMem_side_of_mem_sideInterior hp hts
-  obtain ⟨r, hr, hrK⟩ := Metric.mem_nhds_iff.1 (hK.isOpen_compl.mem_nhds hpK)
-  refine ⟨r, hr, fun z ⟨hzb, hzf⟩ => ?_⟩
-  rw [frontier_eq_iUnion_side, mem_iUnion] at hzf
-  obtain ⟨t, hzt⟩ := hzf
-  by_contra hzs
-  have hts : t ≠ s := fun h => hzs (h ▸ hzt)
-  exact hrK hzb (mem_iUnion₂.2 ⟨t, hts, hzt⟩)
+  obtain ⟨r, hr, hrf⟩ := T.exists_ball_inter_frontier_subset_biUnion_side p
+  refine ⟨r, hr, fun z hz => ?_⟩
+  obtain ⟨t, hpt, hzt⟩ := mem_iUnion₂.1 (hrf hz)
+  obtain rfl : t = s := by_contra fun hts => T.notMem_side_of_mem_sideInterior hp hts hpt
+  exact hzt
 
 /-- A point of the open disc on the line through a side lies in the closure of each of the two open
 half-discs: for every `c ≠ 0`, of the points of the disc where `c · sideHeight` is positive. -/
@@ -185,8 +197,8 @@ theorem exists_halfDisc {s : T.Side} {p : ℂ} (hp : p ∈ T.sideInterior s) :
       simp [this] at hwh
   have hsplit (c : ℝ) : ball p r ∩ {w | 0 < c * sideHeight s p w} ⊆ interior T.carrier ∨
       ball p r ∩ {w | 0 < c * sideHeight s p w} ⊆ T.carrierᶜ :=
-    IsPreconnected.subset_interior_or_subset_compl_of_isClosed
-      (convex_ball_inter_sideHeight_pos s p r c).isPreconnected T.isClosed_carrier (hdisj c)
+    (convex_ball_inter_sideHeight_pos s p r c).isPreconnected.subset_interior_or_subset_compl
+      (hdisj c)
   -- The two half-discs cannot lie on the same side of the frontier.
   have hball_carrier : ¬ (ball p r ∩ {w | 0 < 1 * sideHeight s p w} ⊆ interior T.carrier ∧
       ball p r ∩ {w | 0 < -1 * sideHeight s p w} ⊆ interior T.carrier) := by

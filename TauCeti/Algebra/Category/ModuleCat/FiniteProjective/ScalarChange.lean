@@ -46,11 +46,15 @@ The module-level statements are the `Module.Finite` and `Module.Projective` inst
 * `RingHom.finiteProjectiveModulesExtendScalarsCompIso`: for a commuting square
   `g₁ ∘ f₁ = g₂ ∘ f₂` of ring homomorphisms, the natural isomorphism between extending along `f₁`
   then `g₁` and along `f₂` then `g₂`, through extension along the common composite.
+* `RingHom.finiteProjectiveModulesExtendScalarsIdIso`: extension along a ring endomorphism equal to
+  the identity is naturally isomorphic to the identity functor, through `A ⊗_A P ≃ P`.
 * `RingHom.finiteProjectiveModulesRestrictScalars`: when `S` is a finitely generated projective
   `R`-module through `f`, restriction of scalars as an additive functor between the categories of
   finitely generated projective modules.
 * `RingHom.finiteProjectiveModulesRestrictScalarsCompιIso`: followed by the inclusion into all
   modules, it is restriction of scalars `ModuleCat.restrictScalars f` on all modules.
+* `RingHom.finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv`: for an `R`-algebra `S`, the
+  restriction of an `S`-module `M` along `algebraMap R S` is `M` with its own `R`-module structure.
 
 ## Main results
 
@@ -136,6 +140,14 @@ theorem finiteProjectiveModulesExtendScalars_map_hom
       eqToHom (f.finiteProjectiveModulesExtendScalars_obj_obj P) ≫
         ModuleCat.ofHom (BalancedExtension.map f g.hom.hom) ≫
           eqToHom (f.finiteProjectiveModulesExtendScalars_obj_obj Q).symm :=
+  (rfl)
+
+/-- The extension of a map `g` is `TauCeti.BalancedExtension.map f g` on underlying linear maps.
+Not `@[simp]`: `simp` first rewrites `(f.finiteProjectiveModulesExtendScalars.map g).hom` by
+`RingHom.finiteProjectiveModulesExtendScalars_map_hom`. -/
+theorem finiteProjectiveModulesExtendScalars_map_hom_hom
+    {P Q : (finiteProjectiveModules R).FullSubcategory} (g : P ⟶ Q) :
+    (f.finiteProjectiveModulesExtendScalars.map g).hom.hom = BalancedExtension.map f g.hom.hom :=
   (rfl)
 
 /-- Extension of scalars on finitely generated projective modules, followed by the inclusion into
@@ -311,6 +323,48 @@ theorem finiteProjectiveModulesExtendScalarsCompIso_refl :
 
 end Square
 
+section Identity
+
+variable {A : Type u} [Ring A] (f : A →+* A) (hf : f = RingHom.id A)
+
+/-- **Extension of scalars along the identity.** Extending finitely generated projective
+`A`-modules along a ring endomorphism `f` equal to the identity is naturally isomorphic to the
+identity functor, through `A ⊗_A P ≃ P`, `a ⊗ p ↦ a • p` (`TauCeti.BalancedExtension.lid`). The
+equation `hf` admits endomorphisms that are not syntactically the identity, such as
+`RingHom.op (RingHom.id R)` on `Rᵐᵒᵖ`. -/
+noncomputable def finiteProjectiveModulesExtendScalarsIdIso :
+    f.finiteProjectiveModulesExtendScalars ≅ 𝟭 _ :=
+  NatIso.ofComponents (fun P ↦ ObjectProperty.isoMk _
+      (eqToIso (f.finiteProjectiveModulesExtendScalars_obj_obj P) ≪≫
+        ((BalancedExtension.congrRingHom hf).trans (BalancedExtension.lid A P.obj)).toModuleIso))
+    fun {P Q} φ ↦ ObjectProperty.hom_ext _ <| ModuleCat.hom_ext
+      -- The `eqToHom`s of `finiteProjectiveModulesExtendScalars_map_hom` and of the components
+      -- are identities, so on underlying linear maps this is naturality of `lid`.
+      (BalancedExtension.hom_ext fun p ↦ by subst hf; simp :
+        ((BalancedExtension.congrRingHom hf).trans (BalancedExtension.lid A Q.obj)).toLinearMap ∘ₗ
+            BalancedExtension.map f φ.hom.hom =
+          φ.hom.hom ∘ₗ
+            ((BalancedExtension.congrRingHom hf).trans (BalancedExtension.lid A P.obj)).toLinearMap)
+
+/-- The component of `RingHom.finiteProjectiveModulesExtendScalarsIdIso` at `P` is, on underlying
+modules, `A ⊗_A P ≃ P`, `a ⊗ p ↦ a • p`. -/
+theorem finiteProjectiveModulesExtendScalarsIdIso_hom_app_hom_hom
+    (P : (finiteProjectiveModules A).FullSubcategory) :
+    ((finiteProjectiveModulesExtendScalarsIdIso f hf).hom.app P).hom.hom =
+      ((BalancedExtension.congrRingHom hf).trans (BalancedExtension.lid A P.obj)).toLinearMap :=
+  (rfl)
+
+/-- The inverse component of `RingHom.finiteProjectiveModulesExtendScalarsIdIso` at `P` is, on
+underlying modules, `P ≃ A ⊗_A P`, `p ↦ 1 ⊗ p`. -/
+theorem finiteProjectiveModulesExtendScalarsIdIso_inv_app_hom_hom
+    (P : (finiteProjectiveModules A).FullSubcategory) :
+    ((finiteProjectiveModulesExtendScalarsIdIso f hf).inv.app P).hom.hom =
+      ((BalancedExtension.congrRingHom hf).trans
+        (BalancedExtension.lid A P.obj)).symm.toLinearMap :=
+  (rfl)
+
+end Identity
+
 /-- **Extension of scalars along a surjection is full on finitely generated projective modules.**
 If `f : R →+* S` is surjective, every `S`-linear map `S ⊗_R P → S ⊗_R Q` between extensions of
 finitely generated projective `R`-modules is `S ⊗_R g` for an `R`-linear map `g : P → Q`. Along the
@@ -440,6 +494,52 @@ theorem finiteProjectiveModulesRestrictScalarsCompιIso_inv_app
   (rfl)
 
 end RestrictScalars
+
+section Algebra
+
+variable {R S : Type u} [CommRing R] [Ring S] [Algebra R S]
+  (hfin : letI := (algebraMap R S).toModule; Module.Finite R S)
+  (hproj : letI := (algebraMap R S).toModule; Module.Projective R S)
+  (M : (finiteProjectiveModules S).FullSubcategory) [Module R M.obj] [IsScalarTower R S M.obj]
+
+/-- For a finitely generated projective `S`-module `M` whose `R`-module structure factors through
+`algebraMap R S`, restricting the scalars of `M` along `algebraMap R S` gives back `M` as an
+`R`-module. This is `ModuleCat.restrictScalarsAlgebraMapIso` on finitely generated projective
+modules. -/
+noncomputable def finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv :
+    (((algebraMap R S).finiteProjectiveModulesRestrictScalars hfin hproj).obj M).obj ≃ₗ[R] M.obj :=
+  (((algebraMap R S).finiteProjectiveModulesRestrictScalarsCompιIso hfin hproj).app M ≪≫
+    ModuleCat.restrictScalarsAlgebraMapIso (R := R) (S := S) M.obj).toLinearEquiv
+
+/-- `RingHom.finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv` is the identity on elements, up
+to the identification `RingHom.finiteProjectiveModulesRestrictScalars_obj_obj`. -/
+@[simp]
+theorem finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv_apply
+    (m : (((algebraMap R S).finiteProjectiveModulesRestrictScalars hfin hproj).obj M).obj) :
+    finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv hfin hproj M m =
+      (eqToHom ((algebraMap R S).finiteProjectiveModulesRestrictScalars_obj_obj hfin hproj M)).hom
+        m := by
+  simp only [finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv, Functor.comp_obj,
+    ObjectProperty.ι_obj, Iso.toLinearEquiv_apply, Iso.trans_hom, Iso.app_hom,
+    finiteProjectiveModulesRestrictScalarsCompιIso_hom_app, ModuleCat.hom_comp,
+    LinearMap.coe_comp, Function.comp_apply]
+  exact ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := R) (S := S) M.obj _
+
+/-- The inverse of `RingHom.finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv` is the identity
+on elements, up to the identification `RingHom.finiteProjectiveModulesRestrictScalars_obj_obj`. -/
+@[simp]
+theorem finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv_symm_apply (m : M.obj) :
+    (finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv hfin hproj M).symm m =
+      (eqToHom ((algebraMap R S).finiteProjectiveModulesRestrictScalars_obj_obj
+        hfin hproj M).symm).hom m := by
+  simp only [finiteProjectiveModulesRestrictScalarsAlgebraMapEquiv, Functor.comp_obj,
+    ObjectProperty.ι_obj, Iso.toLinearEquiv_symm, Iso.trans_symm, Iso.toLinearEquiv_apply,
+    Iso.trans_hom, Iso.symm_hom, Iso.app_inv,
+    finiteProjectiveModulesRestrictScalarsCompιIso_inv_app, ModuleCat.hom_comp,
+    LinearMap.coe_comp, Function.comp_apply]
+  exact congrArg _ (ModuleCat.restrictScalarsAlgebraMapIso_inv_apply (R := R) (S := S) M.obj m)
+
+end Algebra
 
 end RingHom
 

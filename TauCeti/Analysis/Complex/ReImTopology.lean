@@ -11,16 +11,18 @@ public import Mathlib.Analysis.Normed.Group.Basic
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Topology.UniformSpace.HeineCantor
+import TauCeti.Topology.Sets.Opens
 
 /-!
 # Upper halves of open planar sets
 
 The open upper half `W ∩ {0 < im}` of an open set `W ⊆ ℂ` is packaged as an open set,
-`TopologicalSpace.Opens.upperHalf`. A closed half-plane `{a ≤ im}` is closed
-(`Complex.isClosed_setOfPred_le_im`), so its trace on an open set is locally closed
-(`IsOpen.isLocallyClosed_inter_setOfPred_le_im`), and it is a neighbourhood of each point of the
-open half-plane `{a < im}` (`TauCeti.setOfPred_le_im_mem_nhds`). A relatively open subset
-`Ω ∩ {0 ≤ im}` of the closed upper half-plane has interior `Ω ∩ {0 < im}`
+`TopologicalSpace.Opens.upperHalf`. A closed half-plane `{a ≤ im}` or `{im ≤ a}` is closed
+(`Complex.isClosed_setOfPred_le_im`, `Complex.isClosed_setOfPred_im_le`), and the two cover the
+plane (`Complex.setOfPred_le_im_union_setOfPred_im_le`). The trace of `{a ≤ im}` on an open set is
+locally closed (`IsOpen.isLocallyClosed_inter_setOfPred_le_im`), and `{a ≤ im}` is a neighbourhood
+of each point of the open half-plane `{a < im}` (`TauCeti.setOfPred_le_im_mem_nhds`). A relatively
+open subset `Ω ∩ {0 ≤ im}` of the closed upper half-plane has interior `Ω ∩ {0 < im}`
 (`TauCeti.interior_inter_setOf_im_nonneg`), which as an open set is the upper half of `Ω`
 (`TopologicalSpace.Opens.interior_inter_setOf_im_nonneg_eq_upperHalf`), and every point of
 `Ω ∩ {0 ≤ im}` is a limit of interior points
@@ -31,7 +33,9 @@ closed upper part of a conjugation-invariant open set
 conjugation-invariant open set lies in a conjugation-invariant open set with compact closure inside
 it (`TauCeti.exists_mapsTo_conj_between_and_isCompact_closure`). If the closure of `U` lies in `Ω`,
 the closure of `U ∩ {0 ≤ im}` lies in `Ω ∩ {0 ≤ im}`
-(`TauCeti.closure_inter_setOf_im_nonneg_subset`). A local property holds on
+(`TauCeti.closure_inter_setOf_im_nonneg_subset`), so if moreover the closure of `U` is compact,
+`U ∩ {0 ≤ im}` lies in an open set with compact closure in any open set containing `Ω ∩ {0 ≤ im}`
+(`TauCeti.exists_inter_setOf_im_nonneg_subset_and_isCompact_closure`). A local property holds on
 `Ω ∩ {0 ≤ im}` once it holds on the upper half of `Ω` and on the half-discs centred on the real
 axis (`TauCeti.inter_setOf_im_nonneg_induction`). A function continuous on `Ω ∩ {0 ≤ im}` and
 zero on `Ω ∩ ℝ` is uniformly small near the axis on compact sets
@@ -43,7 +47,10 @@ Vertical approaches `t ↦ x ± t * I` along `𝓝[>] 0` map into the open upper
 neighbourhood filters at `x : ℝ` (`Real.tendsto_ofReal_add_mul_I_nhdsWithin_im_pos`,
 `Real.tendsto_ofReal_sub_mul_I_nhdsWithin_im_neg`), and complex conjugation maps the open upper
 half-plane neighbourhood filter at `z : ℂ` into the open lower half-plane neighbourhood filter at
-`conj z` (`Complex.tendsto_conj_nhdsWithin_im_pos`).
+`conj z` (`Complex.tendsto_conj_nhdsWithin_im_pos`). The points `i t` of the imaginary axis tend to
+`i∞`, the filter `comap im atTop`, as `t → ∞` (`TauCeti.tendsto_I_mul_comap_im_atTop`), and for
+real `a` and `c > 0` the points `a + i / (ct)` tend to `i∞` as `t → 0⁺`
+(`TauCeti.tendsto_add_I_div_nhdsGT_zero`).
 -/
 
 public noncomputable section
@@ -79,12 +86,43 @@ theorem TopologicalSpace.Opens.coe_upperHalf_subset (W : Opens ℂ) :
 theorem Complex.isClosed_setOfPred_le_im (a : ℝ) : IsClosed {z : ℂ | a ≤ z.im} :=
   isClosed_le continuous_const Complex.continuous_im
 
+/-- A closed half-plane `{im ≤ a}` is closed. -/
+theorem Complex.isClosed_setOfPred_im_le (a : ℝ) : IsClosed {z : ℂ | z.im ≤ a} :=
+  isClosed_le Complex.continuous_im continuous_const
+
+/-- The closed half-planes `{a ≤ im}` and `{im ≤ a}` cover the plane. -/
+@[simp]
+theorem Complex.setOfPred_le_im_union_setOfPred_im_le (a : ℝ) :
+    {z : ℂ | a ≤ z.im} ∪ {z : ℂ | z.im ≤ a} = Set.univ :=
+  Set.eq_univ_of_forall fun z ↦ le_total a z.im
+
 /-- The trace `Ω ∩ {a ≤ im}` of a closed half-plane on an open set is locally closed. -/
 theorem IsOpen.isLocallyClosed_inter_setOfPred_le_im {Ω : Set ℂ} (hΩ : IsOpen Ω) (a : ℝ) :
     IsLocallyClosed (Ω ∩ {z : ℂ | a ≤ z.im}) :=
   hΩ.isLocallyClosed.inter (Complex.isClosed_setOfPred_le_im a).isLocallyClosed
 
 namespace TauCeti
+
+open Complex Filter in
+/-- The imaginary part of `it` tends to infinity with `t`. -/
+theorem tendsto_I_mul_comap_im_atTop :
+    Tendsto (fun t : ℝ ↦ I * t) atTop (comap im atTop) :=
+  tendsto_comap_iff.2 <| by
+    simp only [Function.comp_def, mul_im, I_re, I_im, ofReal_re, ofReal_im, zero_mul, one_mul,
+      zero_add]
+    exact tendsto_id
+
+open Complex Filter in
+/-- For real `a` and `c > 0`, the points `a + i / (ct)` tend to `i∞`, the filter
+`comap im atTop`, as `t → 0⁺`: their imaginary part is `1 / (ct)`. -/
+theorem tendsto_add_I_div_nhdsGT_zero (a c : ℝ) (hc : 0 < c) :
+    Tendsto (fun t : ℝ ↦ a + I / (c * t)) (𝓝[>] 0) (comap im atTop) := by
+  refine tendsto_comap_iff.2 ?_
+  have : (fun t : ℝ ↦ ((a : ℂ) + I / (c * t)).im) = fun t ↦ c⁻¹ * t⁻¹ := by
+    ext t
+    rw [add_im, ofReal_im, zero_add, ← ofReal_mul, div_ofReal_im, I_im, one_div, mul_inv]
+  rw [Function.comp_def, this]
+  exact tendsto_inv_nhdsGT_zero.const_mul_atTop (inv_pos.2 hc)
 
 /-- A closed half-plane `{z : ℂ | a ≤ z.im}` is a neighbourhood of each point of the open
 half-plane `{z | a < z.im}`. -/
@@ -153,6 +191,19 @@ theorem closure_inter_setOf_im_nonneg_subset {Ω U : Set ℂ} (hUΩ : closure U 
   (closure_minimal (Set.inter_subset_inter_left _ subset_closure)
     (isClosed_closure.inter (Complex.isClosed_setOfPred_le_im 0))).trans
     (Set.inter_subset_inter_left _ hUΩ)
+
+/-- If `Ω₁ ∩ {0 ≤ im} ⊆ Ω₂` for an open `Ω₂`, the closed upper part `U ∩ {0 ≤ im}` of a set `U` with
+compact closure in `Ω₁` lies in an open set with compact closure in `Ω₂`. -/
+theorem exists_inter_setOf_im_nonneg_subset_and_isCompact_closure {Ω₁ : Set ℂ} {Ω₂ : Opens ℂ}
+    (hΩ : Ω₁ ∩ {z | 0 ≤ z.im} ⊆ Ω₂) {U : Set ℂ} (hUc : IsCompact (closure U))
+    (hUΩ : closure U ⊆ Ω₁) :
+    ∃ W : Opens ℂ, U ∩ {z | 0 ≤ z.im} ⊆ W ∧ closure (W : Set ℂ) ⊆ Ω₂ ∧
+      IsCompact (closure (W : Set ℂ)) :=
+  (Opens.exists_between_and_isCompact_closure
+    (hUc.of_isClosed_subset isClosed_closure (closure_mono Set.inter_subset_left))
+    ((closure_inter_setOf_im_nonneg_subset hUΩ).trans hΩ)).imp
+    fun _ h => ⟨subset_closure.trans h.1, h.2⟩
+
 /-- **Induction on half-discs.** A property `P` of subsets of `ℂ` holds on `Ω ∩ {0 ≤ im}` if it
 can be checked on relative neighbourhoods of each point, and holds on the upper half
 `Ω ∩ {0 < im}` and on the half-discs `ball x r ∩ {0 ≤ im}` centred on the real axis inside `Ω`. -/

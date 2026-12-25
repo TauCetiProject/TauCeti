@@ -8,6 +8,8 @@ module
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.FieldTheory.IntermediateField.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import Mathlib.FieldTheory.Tower
 
 /-!
 # Scalar-change equivalences for intermediate fields
@@ -64,6 +66,10 @@ and field-range transport for intermediate fields and their algebra equivalences
   `L` lies in the bottom intermediate field of `L / F` if and only if it lies in `F`.
 * `IntermediateField.finrank_restrictScalars_eq`: restricting the scalars of an intermediate
   field `E` of `L / L'` to `K` does not change the degree of `L` over it.
+* `IntermediateField.finrank_toSubfield`: the degree of `L` over an intermediate field `E` is its
+  degree over the underlying subfield of `E`.
+* `IntermediateField.finiteDimensional_extendScalars`: an intermediate field `L` of `Ω / K` that
+  is finite-dimensional over `K` is finite-dimensional over each intermediate field `U ≤ L`.
 * `IntermediateField.nonempty_extendScalars_algEquiv_iff`: `extendScalars h₁` and
   `extendScalars h₂` are `U`-isomorphic precisely when some `L₁ ≃ₐ[K] L₂` fixes `U` pointwise.
 * `IntermediateField.extendScalarsAlgEquivHom_injective` and
@@ -134,6 +140,13 @@ theorem finrank_restrictScalars_eq {K L' L : Type*} [Field K] [Field L'] [Field 
     [Algebra K L'] [Algebra K L] [Algebra L' L] [IsScalarTower K L' L]
     (E : IntermediateField L' L) :
     Module.finrank (E.restrictScalars K) L = Module.finrank E L :=
+  rfl
+
+/-- The degree of `L` over an intermediate field `E` of `L / K` is its degree over the underlying
+subfield of `E`, which has the same elements and acts on `L` in the same way. -/
+@[simp]
+theorem finrank_toSubfield {K L : Type*} [Field K] [Field L] [Algebra K L]
+    (E : IntermediateField K L) : Module.finrank E.toSubfield L = Module.finrank E L :=
   rfl
 
 variable (K : Type*) {L' L : Type*} [Field K] [Field L'] [Field L] [Algebra K L'] [Algebra K L]
@@ -244,6 +257,15 @@ end RestrictScalars
 section ExtendScalars
 
 variable {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] {U L L₁ L₂ : IntermediateField K Ω}
+
+/-- An intermediate field `L` of `Ω / K` that is finite-dimensional over `K` is finite-dimensional
+over each intermediate field `U ≤ L`. -/
+instance finiteDimensional_extendScalars (h : U ≤ L) [FiniteDimensional K ↥L] :
+    FiniteDimensional U (extendScalars h) := by
+  have : FiniteDimensional K ((extendScalars h).restrictScalars K) := by
+    rwa [extendScalars_restrictScalars]
+  have := (restrictScalarsAlgEquiv K (extendScalars h)).toLinearEquiv.finiteDimensional
+  exact FiniteDimensional.right K U _
 
 /-- An algebra equivalence `extendScalars h₁ ≃ₐ[U] extendScalars h₂` over an intermediate field
 `U` is the same data as a `K`-algebra equivalence `L₁ ≃ₐ[K] L₂` fixing `U` pointwise. -/

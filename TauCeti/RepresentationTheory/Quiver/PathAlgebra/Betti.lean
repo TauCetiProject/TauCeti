@@ -76,7 +76,6 @@ private theorem coeff_zero_bettiPoincarePowerSeries_gradedVertexSimpleProjective
     congr 1
     exact ObjectProperty.FullSubcategory.ext (by simp [r₀])
   rw [hterm, Module.Basis.repr_self, Finsupp.single_apply]
-  simp [eq_comm]
 
 private theorem coeff_one_bettiPoincarePowerSeries_gradedVertexSimpleProjectiveResolution
     (i j : Q) [Finite ((a : Q) × (j ⟶ a))] :

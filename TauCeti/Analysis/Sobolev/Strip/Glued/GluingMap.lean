@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fredholm.Parametric
 public import TauCeti.Analysis.Sobolev.Strip.Glued.Basic
 public import TauCeti.Topology.Algebra.Module.Complement
+import TauCeti.Analysis.Normed.Operator.Surjective
 
 /-!
 # The gluing map and exact sequence of glued operators over the strip
@@ -35,8 +36,15 @@ of these constructions requires `p ≠ ∞`, matching ends, or completeness.
   pregluing `p` of `k` (`TauCeti.StripSobolev.coe_gluingKerMap_apply`). It is affine in the right
   inverse (`TauCeti.StripSobolev.gluingKerMap_smul_add_smul`) and commutes with enlarging the
   stabilizers along maps `κᵢ` with `ιᵢ = ιᵢ' ∘ κᵢ`, together with the right inverse
-  (`TauCeti.StripSobolev.rightInverse_prodMap_comp`,
+  (`TauCeti.StripSobolev.rightInverse_prodMap_comp`, an instance of
+  `ContinuousLinearMap.rightInverse_prodMap_comp_coprod`, and
   `TauCeti.StripSobolev.gluingKerMap_kerCoprodMap`).
+* **Gluing onto a nearby kernel.** For an operator `D` stabilized like `D_R`, with
+  `A' = D.coprod j_R` and a right inverse `Q'` of `A'`, projecting the gluing map to the kernel of
+  `A'` along the range of `Q'` gives `TauCeti.StripSobolev.projGluingKerMap : E₁ × E₂ →L[ℝ] ker A'`,
+  sending `k` to `g - Q' (A' g)` for the image `g` of `k` under the gluing map
+  (`TauCeti.StripSobolev.coe_projGluingKerMap_apply`). When `A'` is close to `A_R` and the gluing
+  map is bijective, so is this map (`TauCeti.StripSobolev.projGluingKerMap_bijective`).
 * **The obstruction map and exact sequence.** Reading off the stabilizer components of the gluing
   map gives the obstruction map `b_R : E₁ × E₂ →L[ℝ] S₁ × S₂`
   (`TauCeti.StripSobolev.gluingObstruction`). Through a bijective gluing map (as holds for long
@@ -56,19 +64,30 @@ of these constructions requires `p ≠ ∞`, matching ends, or completeness.
   `TauCeti.StripSobolev.exact_gluingObstruction_parameterToCoker`). The kernel and the cokernel of
   `D_R` split as `E₁ × E₂` and `S₁ × S₂` exactly when `b_R` vanishes
   (`TauCeti.StripSobolev.gluingKerInclusion_surjective_iff`,
-  `TauCeti.StripSobolev.parameterToCoker_injective_iff_gluingObstruction_eq_zero`).
+  `TauCeti.StripSobolev.parameterToCoker_injective_iff_gluingObstruction_eq_zero`). These are
+  instances of the exact sequence of a stabilization read through an isomorphism of its kernel
+  (`ContinuousLinearMap.exact_symm_comp_kerCoprodHom_parameterProj_comp`,
+  `ContinuousLinearMap.exact_parameterProj_comp_parameterToCoker`).
 
 ## Main definitions
 
 * `TauCeti.StripSobolev.neckPreglue`: the pregluing along a neck of length `2 R`.
 * `TauCeti.StripSobolev.gluingKerMap`: the gluing map `E₁ × E₂ → E_R`, the pregluing
   corrected along the range of a right inverse of `A_R`.
+* `TauCeti.StripSobolev.projGluingKerMap`: the gluing map `E₁ × E₂ → ker (D.coprod j_R)` onto the
+  kernel of a nearby operator, the gluing map followed by a projection along the range of a right
+  inverse.
 * `TauCeti.StripSobolev.gluingObstruction`: the obstruction map `b_R : E₁ × E₂ → S₁ × S₂`.
 * `TauCeti.StripSobolev.gluingKerInclusion`: the map `ker D_R → E₁ × E₂`.
 
 ## Main results
 
 * `TauCeti.StripSobolev.gluingKerMap_smul_add_smul`: the gluing map is affine in the right inverse.
+* `TauCeti.StripSobolev.projGluingKerMap_bijective`: the gluing map onto the kernel of a nearby
+  operator is bijective when the gluing map is.
+* `TauCeti.StripSobolev.exists_injective_and_mem_ker_of_injective_projGluingKerMap`: with zero
+  stabilizers, an injective gluing map onto the kernel of another stabilized operator
+  `A'_R (ξ, σ) = D ξ` gives an injective map into the kernel of `D`.
 * `TauCeti.StripSobolev.rightInverse_prodMap_comp`,
   `TauCeti.StripSobolev.gluingKerMap_kerCoprodMap`,
   `TauCeti.StripSobolev.gluingKerMap_snd_sub_mem_range`: compatibility of the right inverse and the
@@ -258,6 +277,119 @@ theorem gluingKerMap_smul_add_smul {M₁ M₂ : ℝ × ℝ → V × V × V →L[
     Submodule.coe_add, Submodule.coe_smul]
   module
 
+/-- **The gluing map onto the kernel of a nearby operator.** Let `D` be an operator from
+`jetClosure p S` to `Lᵖ`, such as the linearization along a pre-glued map, stabilized by the
+translated stabilizers `j_R` like the glued operator `A_R`, and let `Q` and `Q'` be right inverses
+of `A_R` and of `A' = D.coprod j_R`. The gluing map `E₁ × E₂ → ker A'` sends `k` to `g - Q' (A' g)`,
+where `g` is the image of `k` under the gluing map `TauCeti.StripSobolev.gluingKerMap` of `Q`
+(`TauCeti.StripSobolev.coe_projGluingKerMap_apply`). -/
+def projGluingKerMap {M₁ M₂ : ℝ × ℝ → V × V × V →L[ℝ] W} {ι₁ : S₁ →L[ℝ] Lp W p stripMeasure}
+    {ι₂ : S₂ →L[ℝ] Lp W p stripMeasure} {R : ℝ} {D : jetClosure p S →L[ℝ] Lp W p stripMeasure}
+    {Q Q' : Lp W p stripMeasure →L[ℝ] jetClosure p S × (S₁ × S₂)}
+    (hQ : Function.RightInverse Q (((jetOperator p stripMeasure
+      (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))).comp
+        (jetClosure p S).subtypeL).coprod (gluedStabilizer ι₁ ι₂ R)))
+    (hQ' : Function.RightInverse Q' (D.coprod (gluedStabilizer ι₁ ι₂ R))) :
+    (((jetOperator p stripMeasure M₁).comp (jetClosure p S).subtypeL).coprod ι₁).ker ×
+        (((jetOperator p stripMeasure M₂).comp (jetClosure p S).subtypeL).coprod ι₂).ker →L[ℝ]
+      (D.coprod (gluedStabilizer ι₁ ι₂ R)).ker :=
+  ((D.coprod (gluedStabilizer ι₁ ι₂ R)).projKerOfRightInverse Q' hQ').comp
+    ((Submodule.subtypeL _).comp (gluingKerMap hQ))
+
+/-- The gluing map onto the kernel of `A' = D.coprod j_R` is the projection to the kernel of `A'`
+along the range of `Q'` (`ContinuousLinearMap.projKerOfRightInverse`) of the gluing map of `Q`. -/
+theorem projGluingKerMap_apply {M₁ M₂ : ℝ × ℝ → V × V × V →L[ℝ] W}
+    {ι₁ : S₁ →L[ℝ] Lp W p stripMeasure} {ι₂ : S₂ →L[ℝ] Lp W p stripMeasure} {R : ℝ}
+    {D : jetClosure p S →L[ℝ] Lp W p stripMeasure}
+    {Q Q' : Lp W p stripMeasure →L[ℝ] jetClosure p S × (S₁ × S₂)}
+    (hQ : Function.RightInverse Q (((jetOperator p stripMeasure
+      (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))).comp
+        (jetClosure p S).subtypeL).coprod (gluedStabilizer ι₁ ι₂ R)))
+    (hQ' : Function.RightInverse Q' (D.coprod (gluedStabilizer ι₁ ι₂ R)))
+    (k : (((jetOperator p stripMeasure M₁).comp (jetClosure p S).subtypeL).coprod ι₁).ker ×
+      (((jetOperator p stripMeasure M₂).comp (jetClosure p S).subtypeL).coprod ι₂).ker) :
+    projGluingKerMap hQ hQ' k = (D.coprod (gluedStabilizer ι₁ ι₂ R)).projKerOfRightInverse Q' hQ'
+      (gluingKerMap hQ k : jetClosure p S × (S₁ × S₂)) :=
+  (rfl)
+
+/-- The gluing map onto the kernel of `A' = D.coprod j_R` sends `k` to `g - Q' (A' g)`, for the
+image `g` of `k` under the gluing map of `Q`. -/
+@[simp]
+theorem coe_projGluingKerMap_apply {M₁ M₂ : ℝ × ℝ → V × V × V →L[ℝ] W}
+    {ι₁ : S₁ →L[ℝ] Lp W p stripMeasure} {ι₂ : S₂ →L[ℝ] Lp W p stripMeasure} {R : ℝ}
+    {D : jetClosure p S →L[ℝ] Lp W p stripMeasure}
+    {Q Q' : Lp W p stripMeasure →L[ℝ] jetClosure p S × (S₁ × S₂)}
+    (hQ : Function.RightInverse Q (((jetOperator p stripMeasure
+      (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))).comp
+        (jetClosure p S).subtypeL).coprod (gluedStabilizer ι₁ ι₂ R)))
+    (hQ' : Function.RightInverse Q' (D.coprod (gluedStabilizer ι₁ ι₂ R)))
+    (k : (((jetOperator p stripMeasure M₁).comp (jetClosure p S).subtypeL).coprod ι₁).ker ×
+      (((jetOperator p stripMeasure M₂).comp (jetClosure p S).subtypeL).coprod ι₂).ker) :
+    (projGluingKerMap hQ hQ' k : jetClosure p S × (S₁ × S₂)) =
+      (gluingKerMap hQ k : jetClosure p S × (S₁ × S₂)) -
+        Q' (D.coprod (gluedStabilizer ι₁ ι₂ R) (gluingKerMap hQ k)) := by
+  rw [projGluingKerMap_apply, ContinuousLinearMap.coe_projKerOfRightInverse_apply]
+
+/-- **The gluing map onto a nearby kernel is bijective.** Let the stabilized kernels `E₁` and `E₂`
+be finite-dimensional, let the gluing map of a right inverse `Q` of `A_R` be bijective, and let
+`A' = D.coprod j_R`, with right inverse `Q'`, be close to `A_R`: `‖Q‖ ‖A_R - A'‖ < 1` and
+`‖Q'‖ ‖A_R - A'‖ < 1`. Then the gluing map onto the kernel of `A'` is bijective, by the comparison
+of the kernels of nearby onto operators
+(`ContinuousLinearMap.projKerOfRightInverse_comp_ker_subtypeL_bijective`). -/
+theorem projGluingKerMap_bijective {M₁ M₂ : ℝ × ℝ → V × V × V →L[ℝ] W}
+    {ι₁ : S₁ →L[ℝ] Lp W p stripMeasure} {ι₂ : S₂ →L[ℝ] Lp W p stripMeasure} {R : ℝ}
+    {D : jetClosure p S →L[ℝ] Lp W p stripMeasure}
+    {Q Q' : Lp W p stripMeasure →L[ℝ] jetClosure p S × (S₁ × S₂)}
+    [FiniteDimensional ℝ
+      (((jetOperator p stripMeasure M₁).comp (jetClosure p S).subtypeL).coprod ι₁).ker]
+    [FiniteDimensional ℝ
+      (((jetOperator p stripMeasure M₂).comp (jetClosure p S).subtypeL).coprod ι₂).ker]
+    (hQ : Function.RightInverse Q (((jetOperator p stripMeasure
+      (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))).comp
+        (jetClosure p S).subtypeL).coprod (gluedStabilizer ι₁ ι₂ R)))
+    (hQ' : Function.RightInverse Q' (D.coprod (gluedStabilizer ι₁ ι₂ R)))
+    (hg : Function.Bijective (gluingKerMap hQ))
+    (h : ‖Q‖ * ‖((jetOperator p stripMeasure
+      (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))).comp
+        (jetClosure p S).subtypeL).coprod (gluedStabilizer ι₁ ι₂ R) -
+          D.coprod (gluedStabilizer ι₁ ι₂ R)‖ < 1)
+    (h' : ‖Q'‖ * ‖((jetOperator p stripMeasure
+      (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))).comp
+        (jetClosure p S).subtypeL).coprod (gluedStabilizer ι₁ ι₂ R) -
+          D.coprod (gluedStabilizer ι₁ ι₂ R)‖ < 1) :
+    Function.Bijective (projGluingKerMap hQ hQ') := by
+  -- The kernel of `A_R` is finite-dimensional, as the image of `E₁ × E₂`.
+  have := Module.Finite.of_surjective (gluingKerMap hQ).toLinearMap hg.2
+  exact (ContinuousLinearMap.projKerOfRightInverse_comp_ker_subtypeL_bijective hQ' hQ h' h).comp hg
+
+/-- **Kernel vectors from an injective gluing map, with zero stabilizers.** Stabilize the pieces
+by the zero maps on the zero space `Unit`, let `Q` be a right inverse of the stabilized glued
+operator `A_R`, and let `Q'` be a right inverse of an operator `D` from `jetClosure p S` to `Lᵖ`
+stabilized by the same zero maps, `A'_R (ξ, σ) = D ξ`. If the gluing map onto the kernel of `A'_R`
+(`TauCeti.StripSobolev.projGluingKerMap`) is injective, then reading off its first component gives
+an injective continuous linear map `L` from `E₁ × E₂` into the kernel of `D`. -/
+theorem exists_injective_and_mem_ker_of_injective_projGluingKerMap
+    {M₁ M₂ : ℝ × ℝ → V × V × V →L[ℝ] W} {R : ℝ}
+    {Q : Lp W p stripMeasure →L[ℝ] jetClosure p S × (Unit × Unit)}
+    (hQ : Function.RightInverse Q (((jetOperator p stripMeasure
+      (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))).comp
+        (jetClosure p S).subtypeL).coprod
+          (gluedStabilizer (0 : Unit →L[ℝ] Lp W p stripMeasure) 0 R)))
+    {D : jetClosure p S →L[ℝ] Lp W p stripMeasure}
+    {Q' : Lp W p stripMeasure →L[ℝ] jetClosure p S × (Unit × Unit)}
+    (hQ' : Function.RightInverse Q'
+      (D.coprod (gluedStabilizer (0 : Unit →L[ℝ] Lp W p stripMeasure) 0 R)))
+    (hinj : Function.Injective (projGluingKerMap hQ hQ')) :
+    ∃ L : _ →L[ℝ] jetClosure p S,
+      (∀ k, L k = (projGluingKerMap hQ hQ' k : jetClosure p S × (Unit × Unit)).1) ∧
+      Function.Injective L ∧ ∀ k, L k ∈ D.ker := by
+  refine ⟨(ContinuousLinearMap.fst ℝ (jetClosure p S) (Unit × Unit)).comp
+    ((Submodule.subtypeL _).comp (projGluingKerMap hQ hQ')), fun _ ↦ rfl, fun k k' h ↦ ?_,
+    fun k ↦ ?_⟩
+  -- The first projection is injective on `jetClosure p S × (Unit × Unit)`.
+  · exact hinj (Subtype.ext (Prod.ext h (Subsingleton.elim _ _)))
+  · simpa [gluedStabilizer_zero] using (projGluingKerMap hQ hQ' k).property
+
 section Enlargement
 
 variable {S₁' S₂' : Type*} [NormedAddCommGroup S₁'] [NormedSpace ℝ S₁']
@@ -266,23 +398,19 @@ variable {S₁' S₂' : Type*} [NormedAddCommGroup S₁'] [NormedSpace ℝ S₁'
   {ι₁' : S₁' →L[ℝ] Lp W p stripMeasure} {ι₂' : S₂' →L[ℝ] Lp W p stripMeasure}
   {κ₁ : S₁ →L[ℝ] S₁'} {κ₂ : S₂ →L[ℝ] S₂'} {R : ℝ}
 
-omit [IsTranslationInvariant S] [IsCutoffInvariant S] in
-/-- **Enlarging the stabilizers of the glued operator.** If the stabilizers factor as
-`ιᵢ = ιᵢ' ∘ κᵢ`, then for every operator `D` the operator `(ξ, σ') ↦ D ξ + j_R' σ'` stabilized
-by the glued stabilizer of `ι₁'` and `ι₂'` takes at `(ξ, (κ₁ σ₁, κ₂ σ₂))` the value that
-`(ξ, σ) ↦ D ξ + j_R σ` takes at `(ξ, (σ₁, σ₂))`. -/
-theorem coprod_gluedStabilizer_prodMap_apply (hκ₁ : ∀ l, ι₁' (κ₁ l) = ι₁ l)
-    (hκ₂ : ∀ l, ι₂' (κ₂ l) = ι₂ l) (D : jetClosure p S →L[ℝ] Lp W p stripMeasure)
-    (x : jetClosure p S × (S₁ × S₂)) :
-    D.coprod (gluedStabilizer ι₁' ι₂' R)
-        ((ContinuousLinearMap.id ℝ (jetClosure p S)).prodMap (κ₁.prodMap κ₂) x) =
-      D.coprod (gluedStabilizer ι₁ ι₂ R) x := by
+/-- **Enlarging the glued stabilizer.** If the stabilizers factor as `ιᵢ = ιᵢ' ∘ κᵢ`, the glued
+stabilizer of `ι₁'` and `ι₂'` factors as the glued stabilizer of `ι₁` and `ι₂` followed by
+`κ₁ × κ₂`. -/
+theorem gluedStabilizer_prodMap_apply (hκ₁ : ∀ l, ι₁' (κ₁ l) = ι₁ l)
+    (hκ₂ : ∀ l, ι₂' (κ₂ l) = ι₂ l) (σ : S₁ × S₂) :
+    gluedStabilizer ι₁' ι₂' R (κ₁.prodMap κ₂ σ) = gluedStabilizer ι₁ ι₂ R σ := by
   simp [hκ₁, hκ₂]
 
 omit [IsTranslationInvariant S] [IsCutoffInvariant S] in
 /-- **Enlarging the stabilizers of a right inverse.** If the stabilizers factor as
 `ιᵢ = ιᵢ' ∘ κᵢ`, a right inverse `Q` of the stabilized glued operator `A_R` gives the right
-inverse `(id × (κ₁ × κ₂)) ∘ Q` of the glued operator `A_R'` stabilized by `ι₁'` and `ι₂'`. -/
+inverse `(id × (κ₁ × κ₂)) ∘ Q` of the glued operator `A_R'` stabilized by `ι₁'` and `ι₂'`
+(`ContinuousLinearMap.rightInverse_prodMap_comp_coprod`). -/
 theorem rightInverse_prodMap_comp (hκ₁ : ∀ l, ι₁' (κ₁ l) = ι₁ l) (hκ₂ : ∀ l, ι₂' (κ₂ l) = ι₂ l)
     {Q : Lp W p stripMeasure →L[ℝ] jetClosure p S × (S₁ × S₂)}
     (hQ : Function.RightInverse Q (((jetOperator p stripMeasure
@@ -292,8 +420,8 @@ theorem rightInverse_prodMap_comp (hκ₁ : ∀ l, ι₁' (κ₁ l) = ι₁ l) (
       κ₂)).comp Q)
       (((jetOperator p stripMeasure
         (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))).comp
-          (jetClosure p S).subtypeL).coprod (gluedStabilizer ι₁' ι₂' R)) := fun y ↦ by
-  rw [ContinuousLinearMap.comp_apply, coprod_gluedStabilizer_prodMap_apply hκ₁ hκ₂, hQ y]
+          (jetClosure p S).subtypeL).coprod (gluedStabilizer ι₁' ι₂' R)) :=
+  ContinuousLinearMap.rightInverse_prodMap_comp_coprod (gluedStabilizer_prodMap_apply hκ₁ hκ₂) hQ
 
 /-- **The gluing map commutes with enlarging the stabilizers.** If the stabilizers factor as
 `ιᵢ = ιᵢ' ∘ κᵢ`, the gluing map along the enlarged right inverse `(id × (κ₁ × κ₂)) ∘ Q`
@@ -316,7 +444,8 @@ theorem gluingKerMap_kerCoprodMap (hκ₁ : ∀ l, ι₁' (κ₁ l) = ι₁ l)
   refine Subtype.ext ?_
   simp only [coe_gluingKerMap_apply, ContinuousLinearMap.coe_kerCoprodMap,
     ContinuousLinearMap.coe_coe]
-  simp only [neckPreglue_prodMap_prodMap, coprod_gluedStabilizer_prodMap_apply hκ₁ hκ₂,
+  simp only [neckPreglue_prodMap_prodMap,
+    ContinuousLinearMap.coprod_apply_prodMap (gluedStabilizer_prodMap_apply hκ₁ hκ₂),
     ContinuousLinearMap.comp_apply, ← map_sub]
   simp only [ContinuousLinearMap.coe_prodMap', LinearMap.prodMap_apply, Prod.map_apply',
     ContinuousLinearMap.coe_coe, ContinuousLinearMap.id_apply, Prod.mk.eta]
@@ -413,16 +542,14 @@ theorem gluingKerMap_gluingKerInclusion (h : Function.Bijective (gluingKerMap hQ
 /-- **Exactness at `ker D_R`.** The map `ker D_R → E₁ × E₂` is injective. -/
 theorem gluingKerInclusion_injective (h : Function.Bijective (gluingKerMap hQ)) :
     Function.Injective (gluingKerInclusion hQ h) :=
-  (LinearEquiv.ofBijective (gluingKerMap hQ).toLinearMap h).symm.injective.comp
-    (kerCoprodHom_injective _ _)
+  injective_symm_comp_kerCoprodHom _ _ _
 
 /-- **Exactness at `E₁ × E₂`.** When the gluing map is bijective, the elements of `E₁ × E₂`
 with vanishing obstruction are exactly the images of `ker D_R`. -/
 theorem exact_gluingKerInclusion_gluingObstruction (h : Function.Bijective (gluingKerMap hQ)) :
     Function.Exact (gluingKerInclusion hQ h) (gluingObstruction hQ) :=
-  (LinearEquiv.conj_exact_iff_exact _ _
-    (LinearEquiv.ofBijective (gluingKerMap hQ).toLinearMap h).symm).2
-      (exact_kerCoprodHom_parameterProj _ _)
+  exact_symm_comp_kerCoprodHom_parameterProj_comp _ _
+    (LinearEquiv.ofBijective (gluingKerMap hQ).toLinearMap h)
 
 /-- **Exactness at `S₁ × S₂`.** When the gluing map is onto, the obstructions are exactly the
 stabilizer directions whose images vanish in the cokernel `Lᵖ / range D_R`. Together with the
@@ -434,17 +561,16 @@ theorem exact_gluingObstruction_parameterToCoker (h : Function.Surjective (gluin
     Function.Exact (gluingObstruction hQ) (parameterToCoker ((jetOperator p stripMeasure
       (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))).comp
         (jetClosure p S).subtypeL) (gluedStabilizer ι₁ ι₂ R)) :=
-  (Function.Surjective.comp_exact_iff_exact (p := (gluingKerMap hQ).toLinearMap) h).2
-    (exact_parameterProj_parameterToCoker _ _)
+  exact_parameterProj_comp_parameterToCoker _ _ (g := (gluingKerMap hQ).toLinearMap) h
 
 /-- **Splitting of the kernel.** When the gluing map is bijective, `ker D_R → E₁ × E₂` is onto,
 so that `ker D_R ≃ E₁ × E₂`, exactly when the obstruction map vanishes. -/
 theorem gluingKerInclusion_surjective_iff (h : Function.Bijective (gluingKerMap hQ)) :
-    Function.Surjective (gluingKerInclusion hQ h) ↔ gluingObstruction hQ = 0 := by
-  have hex := exact_gluingKerInclusion_gluingObstruction hQ h
-  refine ⟨fun hs ↦ ContinuousLinearMap.ext fun k ↦ ?_, fun h0 k ↦ (hex k).1 (by simp [h0])⟩
-  obtain ⟨ξ, rfl⟩ := hs k
-  exact hex.apply_apply_eq_zero ξ
+    Function.Surjective (gluingKerInclusion hQ h) ↔ gluingObstruction hQ = 0 :=
+  (surjective_symm_comp_kerCoprodHom_iff _ _
+    (LinearEquiv.ofBijective (gluingKerMap hQ).toLinearMap h)).trans <| by
+      rw [← toLinearMap_zero]
+      exact coe_inj (f := gluingObstruction hQ)
 
 /-- **Splitting of the cokernel.** When the gluing map is onto, `S₁ × S₂ → coker D_R` is
 injective, so that `S₁ × S₂ ≃ coker D_R`, exactly when the obstruction map vanishes. -/
@@ -452,13 +578,10 @@ theorem parameterToCoker_injective_iff_gluingObstruction_eq_zero
     (h : Function.Surjective (gluingKerMap hQ)) :
     Function.Injective (parameterToCoker ((jetOperator p stripMeasure
       (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))).comp
-        (jetClosure p S).subtypeL) (gluedStabilizer ι₁ ι₂ R)) ↔ gluingObstruction hQ = 0 := by
-  have hex := exact_gluingObstruction_parameterToCoker hQ h
-  refine ⟨fun hi ↦ ContinuousLinearMap.ext fun k ↦ hi ?_,
-    fun h0 ↦ (injective_iff_map_eq_zero _).2 fun σ hσ ↦ ?_⟩
-  · rw [hex.apply_apply_eq_zero, zero_apply, map_zero]
-  · obtain ⟨k, rfl⟩ := (hex σ).1 hσ
-    simp [h0]
+        (jetClosure p S).subtypeL) (gluedStabilizer ι₁ ι₂ R)) ↔ gluingObstruction hQ = 0 :=
+  (parameterToCoker_injective_iff _ _ (g := (gluingKerMap hQ).toLinearMap) h).trans <| by
+    rw [← toLinearMap_zero]
+    exact coe_inj (f := gluingObstruction hQ)
 
 end ExactSequence
 

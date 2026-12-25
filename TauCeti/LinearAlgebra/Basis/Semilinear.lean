@@ -53,9 +53,15 @@ form of `Module.Basis.semilinearMap (starRingEnd R) b b`, which conjugates deter
 * `Module.Basis.conjEquivFun`: the conjugate-linear coordinate equivalence `M ≃ₛₗ[starRingEnd R]
   (ι → R)` of a finite basis.
 * `Module.Basis.coordConj`: the conjugation of the coordinates in a basis.
+* `Module.Basis.eq_coordConj_of_forall_map_eq`: a conjugate-linear map fixing the basis vectors
+  is the conjugation of the coordinates.
+* `Module.Basis.repr_map_of_forall_map_eq`: a conjugate-linear map fixing the basis vectors
+  conjugates the coordinates.
 * `Module.Basis.det_coordConj_comp_comp_coordConj`: conjugating an endomorphism by it conjugates
   the determinant.
 * `LinearEquiv.finrank_eqₛₗ`: semilinear equivalences along ring isomorphisms preserve `finrank`.
+* `LinearMap.repr_apply_of_forall_apply_eq_smul`: the coordinates of `Φ x` for a semilinear map that
+  sends each vector of a basis to a multiple of the corresponding vector of a second basis.
 * `LinearMap.map_sum_smul_eq_of_eq_single`: a `σ`-semilinear map to `ι → S` sending a family to
   the standard basis applies `σ` to the coefficients of a linear combination of the family.
 * `Module.Basis.semilinearMapEquivFun`: evaluating `σ`-semilinear maps on a basis gives a
@@ -299,6 +305,19 @@ theorem coordConj_coordConj (m : M) : b.coordConj (b.coordConj m) = m :=
 theorem coordConj_symm : b.coordConj.symm = b.coordConj :=
   LinearEquiv.ext fun m ↦ b.coordConj.injective (by simp)
 
+/-- A conjugate-linear map fixing every vector of the basis `b` is the conjugation of the
+coordinates in `b`. -/
+theorem eq_coordConj_of_forall_map_eq (f : M →ₛₗ[starRingEnd R] M) (hf : ∀ i, f (b i) = b i) :
+    f = b.coordConj.toLinearMap :=
+  b.ext fun i ↦ by simp [hf]
+
+/-- A conjugate-linear map fixing every vector of the basis `b` conjugates the coordinates
+in `b`. -/
+theorem repr_map_of_forall_map_eq (f : M →ₛₗ[starRingEnd R] M) (hf : ∀ i, f (b i) = b i) (m : M)
+    (i : ι) : b.repr (f m) i = star (b.repr m i) := by
+  rw [b.eq_coordConj_of_forall_map_eq f hf]
+  exact b.repr_coordConj m i
+
 end CoordConj
 
 section CoordConjDet
@@ -364,6 +383,23 @@ theorem toMatrix_eq_map_toMatrix_iff {b : Module.Basis ι R M} {b' : Module.Basi
   · simpa [toMatrix_apply] using congrArg (c'.repr · l) (h (b k))
 
 end ToMatrix
+
+/-- If a `σ`-semilinear map `Φ` sends each `b i` to `a i • b' i`, the coordinates of `Φ x` in the
+basis `b'` are the `σ(xᵢ) * a i`, for `xᵢ` the coordinates of `x` in the basis `b`. -/
+theorem repr_apply_of_forall_apply_eq_smul {ι R S M M' : Type*} [Semiring R] [Semiring S]
+    {σ : R →+* S} [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module S M']
+    {Φ : M →ₛₗ[σ] M'} {b : Module.Basis ι R M} {b' : Module.Basis ι S M'} {a : ι → S}
+    (h : ∀ i, Φ (b i) = a i • b' i) (x : M) (i : ι) :
+    b'.repr (Φ x) i = σ (b.repr x i) * a i := by
+  classical
+  induction b.mem_span x using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨j, rfl⟩ := hx
+    rw [h, map_smul, smul_apply, b'.repr_self_apply, b.repr_self_apply, smul_eq_mul]
+    split_ifs with hji <;> simp [hji]
+  | zero => simp
+  | add x y _ _ hx hy => simp [hx, hy, add_mul]
+  | smul c x _ hx => simp [hx, mul_assoc]
 
 variable {ι R S M : Type*} [Semiring R] [Semiring S] {σ : R →+* S} [AddCommMonoid M] [Module R M]
   [Fintype ι] [DecidableEq ι]

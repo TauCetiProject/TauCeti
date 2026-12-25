@@ -34,6 +34,9 @@ bilinearity makes such an operator depend continuously on its kernel in `Lʳ`.
   as an operator `Lᵖ → L^q`. Its norm, and the distance between two such operators, are bounded by
   `Lʳ` norms (`MeasureTheory.MemLp.norm_convolutionLpL_le`,
   `MeasureTheory.MemLp.norm_convolutionLpL_sub_le`).
+* `MeasureTheory.Lp.convolutionL1Top`: convolution with an essentially bounded scalar kernel, as
+  an operator `L¹ → L^∞` of norm at most the `L^∞` norm of the kernel
+  (`MeasureTheory.Lp.norm_convolutionL1Top_le`).
 -/
 
 public section
@@ -175,3 +178,35 @@ theorem norm_convolutionLpL_le (hk : MemLp k r μ) (hr : 1 ≤ r) (h : r⁻¹ + 
   exact mul_le_of_le_one_left ENNReal.toReal_nonneg ContinuousLinearMap.norm_id_le
 
 end MeasureTheory.MemLp
+
+namespace MeasureTheory.Lp
+
+variable [NormedSpace ℝ Y] [SMulCommClass ℝ 𝕜 Y]
+
+variable (Y) in
+/-- **Convolution with an essentially bounded scalar kernel** as an operator `L¹ → L^∞`. For
+`k ∈ L^∞(μ; 𝕜)` it sends the class of `f` to the class of `x ↦ ∫ y, k (x - y) • f y ∂μ`
+(`MeasureTheory.Lp.coeFn_convolutionL1Top`), and its norm is at most `‖k‖_∞`
+(`MeasureTheory.Lp.norm_convolutionL1Top_le`). It is `ContinuousLinearMap.convolutionLpL` for
+scalar multiplication and the exponents `r = ∞`, `p = 1`, `q = ∞`. -/
+noncomputable def convolutionL1Top (k : Lp 𝕜 ∞ μ) : Lp Y 1 μ →L[𝕜] Lp Y ∞ μ :=
+  (ContinuousLinearMap.lsmul 𝕜 𝕜 (E := Y)).convolutionLpL μ
+    (by simp : (∞⁻¹ + 1⁻¹ : ℝ≥0∞) = 1 + ∞⁻¹) k
+
+/-- Convolution with an essentially bounded kernel `k`, represented by `g`, sends `f` to
+`x ↦ ∫ y, g (x - y) • f y ∂μ` almost everywhere. -/
+theorem coeFn_convolutionL1Top {k : Lp 𝕜 ∞ μ} {g : G → 𝕜} (hkg : k =ᵐ[μ] g) (f : Lp Y 1 μ) :
+    convolutionL1Top Y k f =ᵐ[μ] fun x ↦ ∫ y, g (x - y) • f y ∂μ := by
+  refine (ContinuousLinearMap.coeFn_convolutionLpL _ _ _ f).trans (.of_forall fun x ↦ ?_)
+  rw [convolution_congr _ hkg .rfl, convolution_eq_swap]
+  simp only [ContinuousLinearMap.lsmul_apply]
+
+/-- **Young's inequality for `L¹ → L^∞`.** Convolution with an essentially bounded kernel `k` has
+norm at most `‖k‖_∞`. -/
+theorem norm_convolutionL1Top_le (k : Lp 𝕜 ∞ μ) : ‖convolutionL1Top Y k‖ ≤ ‖k‖ :=
+  ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun f ↦
+    (ContinuousLinearMap.norm_convolutionLpL_apply_apply_le _ _ _ f).trans <|
+      mul_le_mul_of_nonneg_right
+        (mul_le_of_le_one_left (norm_nonneg _) ContinuousLinearMap.opNorm_lsmul_le) (norm_nonneg _)
+
+end MeasureTheory.Lp

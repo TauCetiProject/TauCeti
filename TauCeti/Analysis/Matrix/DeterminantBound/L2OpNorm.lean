@@ -9,6 +9,9 @@ public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
 public import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.Analysis.Normed.Module.Alternating.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
+import TauCeti.Analysis.Matrix.ConditionNumber
+import TauCeti.Analysis.Matrix.EckartYoung
+import TauCeti.Analysis.Matrix.SingularValues
 
 /-!
 # The determinant and the `ℓ²` operator norm
@@ -16,17 +19,28 @@ import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 The determinant of a square matrix over `𝕜` has norm at most the `|n|`-th power of its `ℓ²`
 operator norm: by Hadamard's inequality it is at most the product of the Euclidean norms of the
 rows, and each row has Euclidean norm at most the operator norm. In positive dimension, one
-operator-norm factor can be replaced by the least singular value. Hadamard's inequality also
+operator-norm factor can be replaced by the least singular value. If `A` lies within `ε` of a
+matrix of rank at most `k`, then `|n| - k` factors can be replaced by `ε`: the singular values
+from index `k` on are at most `ε` by the Eckart–Young theorem. Hadamard's inequality also
 bounds the variation of the determinant and its squared norm. A positive lower bound on the
-determinant norm also gives an upper bound on the inverse operator norm.
+determinant norm also gives an upper bound on the inverse operator norm, through its expression
+as the reciprocal of the least singular value (`Matrix.l2_opNorm_inv_eq_inv_minimalStretch`).
 
 ## Main results
 
 * `Matrix.norm_det_le_l2_opNorm_pow`: `‖det A‖ ≤ ‖A‖ ^ |n|` for the scoped `ℓ²` operator norm.
-* `Matrix.l2_opNorm_inv_le_inv_minimalStretch` and `Matrix.l2_opNorm_inv_le_of_le_norm_det`:
-  inverse norm bounds in terms of the least singular value and the determinant norm.
+* `Matrix.norm_det_le_l2_opNorm_pow_mul_l2_opNorm_sub_pow`:
+  `‖det A‖ ≤ ‖A‖ ^ k * ‖A - Z‖ ^ (|n| - k)` when `Z` has rank at most `k ≤ |n|`. So a matrix with
+  `‖det A‖ ≥ 1`, such as an integral matrix with nonzero determinant, cannot lie close to a matrix
+  of low rank unless `‖A‖` is large.
+* `Matrix.l2_opNorm_inv_le_of_le_norm_det`: an inverse norm bound in terms of the determinant
+  norm.
 * `Matrix.norm_det_sub_le_l2_opNorm` and `Matrix.abs_norm_det_sq_sub_le_l2_opNorm`: perturbation
   bounds for the determinant and its squared norm in the scoped `ℓ²` operator norm.
+* `Matrix.norm_det_le_one_add_pow`, `Matrix.one_sub_pow_le_norm_det`: if `‖M - 1‖ ≤ η`, then
+  `‖det M‖ ≤ (1 + η) ^ |n|`, and if also `η ≤ 1`, then `(1 - η) ^ |n| ≤ ‖det M‖`.
+* `Matrix.norm_det_sub_one_le`: if `‖M - 1‖ ≤ η`, then
+  `‖det M - 1‖ ≤ |n| * (1 + η) ^ (|n| - 1) * η`.
 -/
 
 public section
@@ -76,35 +90,6 @@ theorem div_le_singularValues_card_sub_one_of_le_norm_det (A : Matrix n n 𝕜)
     exact hdet.trans ((A.norm_det_le_l2_opNorm_pow_mul_singularValues hn).trans
       (mul_le_mul_of_nonneg_right hnorm hs))
 
-/-- The Euclidean operator norm of the matrix inverse is at most the reciprocal of the minimal
-stretch. This also holds for singular matrices, whose nonsingular inverse is defined to be zero,
-and for empty matrices. -/
-theorem l2_opNorm_inv_le_inv_minimalStretch (A : Matrix n n 𝕜) :
-    ‖A⁻¹‖ ≤ A.toEuclideanLin.minimalStretch⁻¹ := by
-  rcases isEmpty_or_nonempty n with hn | hn
-  · rw [norm_of_subsingleton A⁻¹]
-    exact inv_nonneg.mpr A.toEuclideanLin.minimalStretch_nonneg
-  by_cases hdet : IsUnit A.det
-  · let e : EuclideanSpace 𝕜 n ≃ₗ[𝕜] EuclideanSpace 𝕜 n :=
-      LinearEquiv.ofLinearMap A.toEuclideanLin (A⁻¹).toEuclideanLin
-        (by rw [← toLpLin_mul_same 2, A.mul_nonsing_inv hdet, toLpLin_one])
-        (by rw [← toLpLin_mul_same 2, A.nonsing_inv_mul hdet, toLpLin_one])
-    have he : (e : EuclideanSpace 𝕜 n →ₗ[𝕜] EuclideanSpace 𝕜 n) = A.toEuclideanLin := by
-      simp only [e, LinearEquiv.toLinearMap_ofLinearMap]
-    have hinv : LinearMap.toContinuousLinearMap (e.symm : EuclideanSpace 𝕜 n →ₗ[𝕜] _) =
-        toEuclideanCLM (n := n) (𝕜 := 𝕜) A⁻¹ := by
-      apply ContinuousLinearMap.coe_injective
-      rw [LinearMap.coe_toContinuousLinearMap, coe_toEuclideanCLM_eq_toEuclideanLin]
-      simp only [e, LinearEquiv.symm_ofLinearMap, LinearEquiv.toLinearMap_ofLinearMap]
-    have h := LinearMap.minimalStretch_mul_norm_symm e
-    rw [he, hinv, l2_opNorm_toEuclideanCLM] at h
-    have hp : 0 < A.toEuclideanLin.minimalStretch :=
-      (A.toEuclideanLin.minimalStretch_pos_iff).mpr (he ▸ e.injective)
-    rw [← mul_le_mul_iff_right₀ hp, mul_inv_cancel₀ hp.ne']
-    exact h.le
-  · rw [A.nonsing_inv_apply_not_isUnit hdet, norm_zero]
-    exact inv_nonneg.mpr A.toEuclideanLin.minimalStretch_nonneg
-
 /-- Given a positive lower bound `d` on the determinant norm, the inverse Euclidean operator
 norm is at most `‖A‖ ^ (card n - 1) / d`. -/
 theorem l2_opNorm_inv_le_of_le_norm_det (A : Matrix n n 𝕜) {d : ℝ} (hd : 0 < d)
@@ -122,7 +107,7 @@ theorem l2_opNorm_inv_le_of_le_norm_det (A : Matrix n n 𝕜) {d : ℝ} (hd : 0 
       A.div_le_singularValues_card_sub_one_of_le_norm_det hcard hdet le_rfl
   have hpos := div_pos hd hpow
   rw [← inv_div]
-  exact A.l2_opNorm_inv_le_inv_minimalStretch.trans
+  exact A.l2_opNorm_inv_eq_inv_minimalStretch.le.trans
     ((inv_le_inv₀ (hpos.trans_le hstretch) hpos).2 hstretch)
 
 /-- The determinant changes by at most `card n * R^(card n - 1)` times the Euclidean operator
@@ -165,5 +150,63 @@ theorem abs_norm_det_sq_sub_le_l2_opNorm {A B : Matrix n n 𝕜} {R : ℝ}
           (by gcongr; exact max_le hA hB))
       · exact max_le (hdet A hA) (hdet B hB)
     _ = _ := by ring
+
+/-- **Determinants near the identity, from above.** If `‖M - 1‖ ≤ η` in the `ℓ²` operator norm,
+then `‖det M‖ ≤ (1 + η) ^ n`, where `n` is the size of `M`. -/
+theorem norm_det_le_one_add_pow {M : Matrix n n 𝕜} {η : ℝ} (hM : ‖M - 1‖ ≤ η) :
+    ‖M.det‖ ≤ (1 + η) ^ Fintype.card n :=
+  M.norm_det_le_l2_opNorm_pow.trans (pow_le_pow_left₀ (norm_nonneg _)
+    ((norm_le_norm_add_norm_sub' M 1).trans (add_le_add l2_opNorm_one_le hM)) _)
+
+/-- **Determinants near the identity, from below.** If `‖M - 1‖ ≤ η ≤ 1` in the `ℓ²` operator
+norm, then `(1 - η) ^ n ≤ ‖det M‖`, where `n` is the size of `M`. -/
+theorem one_sub_pow_le_norm_det {M : Matrix n n 𝕜} {η : ℝ} (hM : ‖M - 1‖ ≤ η) (hη : η ≤ 1) :
+    (1 - η) ^ Fintype.card n ≤ ‖M.det‖ := by
+  -- `M` stretches every vector by at least `1 - η`, since `u = M u + (1 - M) u`.
+  have hu (u : EuclideanSpace 𝕜 n) : (1 - η) * ‖u‖ ≤ ‖M.toEuclideanLin u‖ := by
+    have h1 := l2_opNorm_mulVec (1 - M) u.ofLp
+    have h2 : M.toEuclideanLin u + WithLp.toLp 2 ((1 - M) *ᵥ u.ofLp) = u := by
+      ext i; simp [sub_mulVec]
+    rw [WithLp.toLp_ofLp, norm_sub_rev] at h1
+    have h3 := norm_add_le (M.toEuclideanLin u) (WithLp.toLp 2 ((1 - M) *ᵥ u.ofLp))
+    rw [h2] at h3
+    nlinarith [mul_le_mul_of_nonneg_right hM (norm_nonneg u)]
+  rw [← LinearMap.det_toLpLin 2 M, ← LinearMap.normDet_eq_norm_det]
+  simpa only [finrank_euclideanSpace] using
+    M.toEuclideanLin.pow_finrank_le_normDet_of_mul_norm_le (sub_nonneg.2 hη) hu
+
+/-- **The determinant is near `1` near the identity.** If `‖M - 1‖ ≤ η` in the `ℓ²` operator norm,
+then `‖det M - 1‖ ≤ n * (1 + η) ^ (n - 1) * η`, where `n` is the size of `M`. -/
+theorem norm_det_sub_one_le {M : Matrix n n 𝕜} {η : ℝ} (hM : ‖M - 1‖ ≤ η) :
+    ‖M.det - 1‖ ≤ Fintype.card n * (1 + η) ^ (Fintype.card n - 1) * η := by
+  have hη : 0 ≤ η := (norm_nonneg _).trans hM
+  have hmax : max ‖M‖ ‖(1 : Matrix n n 𝕜)‖ ≤ 1 + η :=
+    max_le ((norm_le_norm_add_norm_sub' M 1).trans (add_le_add l2_opNorm_one_le hM))
+      (l2_opNorm_one_le.trans (by linarith))
+  have h := norm_det_sub_le_l2_opNorm M 1
+  rw [det_one] at h
+  exact h.trans (by gcongr)
+
+/-- **The determinant near a matrix of low rank.** If `Z` has rank at most `k ≤ |n|`, then
+`‖det A‖ ≤ ‖A‖ ^ k * ‖A - Z‖ ^ (|n| - k)` in the `ℓ²` operator norm. For `k = |n|` this is
+`Matrix.norm_det_le_l2_opNorm_pow`. -/
+theorem norm_det_le_l2_opNorm_pow_mul_l2_opNorm_sub_pow (A Z : Matrix n n 𝕜) {k : ℕ}
+    (hZ : Z.rank ≤ k) (hk : k ≤ Fintype.card n) :
+    ‖A.det‖ ≤ ‖A‖ ^ k * ‖A - Z‖ ^ (Fintype.card n - k) := by
+  set σ := (toEuclideanLin A).singularValues
+  have hσ (i : ℕ) : 0 ≤ σ i := LinearMap.singularValues_nonneg _ i
+  rw [norm_det_eq_prod_singularValues, Fin.prod_univ_eq_prod_range σ,
+    ← Finset.prod_range_mul_prod_Ico σ hk]
+  have hhead : ∏ i ∈ Finset.range k, σ i ≤ ‖A‖ ^ k := by
+    rw [l2_opNorm_eq_singularValues_zero]
+    exact (toEuclideanLin A).prod_range_singularValues_le_pow k
+  have htail : ∏ i ∈ Finset.Ico k (Fintype.card n), σ i ≤ ‖A - Z‖ ^ (Fintype.card n - k) := calc
+    _ ≤ ∏ _i ∈ Finset.Ico k (Fintype.card n), ‖A - Z‖ :=
+      Finset.prod_le_prod₀ (fun i _ ↦ hσ i) fun i hi ↦
+        ((toEuclideanLin A).singularValues_antitone (Finset.mem_Ico.mp hi).1).trans
+          ((isLeast_rankApproximation_l2 A k).2 ⟨Z, hZ, rfl⟩)
+    _ = _ := by rw [Finset.prod_const, Nat.card_Ico]
+  exact mul_le_mul hhead htail (Finset.prod_nonneg fun i _ ↦ hσ i)
+    (pow_nonneg (norm_nonneg A) k)
 
 end Matrix

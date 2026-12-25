@@ -37,6 +37,8 @@ atom while vanishing on every singleton.
 * `MeasureTheory.AEStronglyMeasurable.exists_ae_eq_const_restrict_of_atom` — an a.e. strongly
   measurable map into a metrizable space is a.e. constant on every positive finite-mass measurable
   atom;
+* `MeasureTheory.AEStronglyMeasurable.exists_ae_eq_const_of_forall_ae_mem_or_ae_notMem` — the
+  same for any measure, of any mass, that splits no measurable set;
 * `MeasureTheory.Measure.IsAtom.ae_mem_or_ae_notMem_restrict` — almost every point of a
   finite-mass atom lies in a given null-measurable set, or almost every point lies outside it;
 * `AEMeasurable.exists_map_restrict_eq_smul_dirac_of_atom` — an a.e.-measurable map from a
@@ -45,9 +47,11 @@ atom while vanishing on every singleton.
 * `MeasureTheory.Measure.exists_eq_smul_dirac_of_forall_restrict_eq_smul` — a finite measure on a
   standard Borel space that is proportional to each of its restrictions is a multiple of a point
   mass;
-* `MeasureTheory.Measure.noAtoms_map_of_comap_eq` — a map along which the σ-algebra of the
-  target pulls back to the whole σ-algebra of the source sends a measure without atoms to a
-  measure without atoms;
+* `AEMeasurable.noAtoms_map_of_forall_ae_eq_preimage`,
+  `MeasureTheory.Measure.noAtoms_map_of_comap_eq` — an a.e.-measurable map along which every
+  measurable set of the source is almost everywhere the preimage of a measurable target set,
+  in particular one along which the σ-algebra of the target pulls back to the whole σ-algebra of
+  the source, sends a measure without atoms to a measure without atoms;
 * `MeasureTheory.Measure.IsAtom.measure_ne_top` — an atom on which the measure is σ-finite has
   finite mass;
 * `MeasureTheory.Measure.isAtom_restrict_iff_of_subset`,
@@ -60,6 +64,8 @@ atom while vanishing on every singleton.
   `MeasureTheory.Measure.not_isAtom_of_nullSingletonClass` — a measure on a countably separated
   space with zero mass on every singleton has no finite-mass atoms, and in particular no atoms on
   which the measure is σ-finite;
+* `MeasureTheory.Measure.noAtoms_of_nullSingletonClass` — such a measure has no atoms at all when
+  it is σ-finite;
 * `TauCeti.exists_countable_subset_biUnion_of_le_generateFrom` — if pairwise disjoint
   sets of positive measure, such as atoms, cover the space and generate its σ-algebra, then every
   set of finite measure lies in the union of countably many of them.
@@ -152,23 +158,38 @@ theorem _root_.MeasureTheory.Measure.exists_eq_smul_dirac_of_forall_restrict_eq_
     (measure_ne_top ν Set.univ) hatom
   exact ⟨z, by simpa using hz⟩
 
+/-- An almost-everywhere measurable map `f` along which every measurable set of the source
+agrees `μ`-almost everywhere with the preimage of a measurable set sends a measure without atoms
+to a measure without atoms. Adapted from Tau Ceti PR #55876 by elorist. -/
+theorem _root_.AEMeasurable.noAtoms_map_of_forall_ae_eq_preimage
+    {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
+    {μ : Measure α} [NoAtoms μ] {f : α → β} (hf : AEMeasurable f μ)
+    (h : ∀ t, MeasurableSet t → ∃ B, MeasurableSet B ∧ f ⁻¹' B =ᵐ[μ] t) :
+    NoAtoms (Measure.map f μ) := by
+  rw [Measure.map_congr hf.ae_eq_mk]
+  -- An atom of the image pulls back along the measurable representative to an atom of μ.
+  refine ⟨fun s hs => NoAtoms.not_isAtom (μ := μ) (hf.mk f ⁻¹' s)
+    ⟨hf.measurable_mk hs.measurableSet, ?_, fun t hts ht => ?_⟩⟩
+  · rw [← Measure.map_apply hf.measurable_mk hs.measurableSet]
+    exact hs.pos
+  obtain ⟨B, hB, hBt⟩ := h t ht
+  have hBt' := (hf.ae_eq_mk.preimage B).symm.trans hBt
+  have hμt : μ t = Measure.map (hf.mk f) μ (B ∩ s) := by
+    rw [Measure.map_apply hf.measurable_mk (hB.inter hs.measurableSet), Set.preimage_inter,
+      ← Set.inter_eq_left.mpr hts]
+    exact measure_congr (hBt'.symm.inter Filter.EventuallyEqSet.rfl)
+  rw [hμt, ← Measure.map_apply hf.measurable_mk hs.measurableSet]
+  exact hs.measure_eq_zero_or_eq' _ inter_subset_right (hB.inter hs.measurableSet)
+
 /-- A map `f` along which the σ-algebra of the target pulls back to the whole σ-algebra of the
-source sends a measure without atoms to a measure without atoms. An atom `s` of the image would
-pull back to an atom `f ⁻¹' s` of `μ`: each measurable subset of `f ⁻¹' s` is a preimage `f ⁻¹' B`,
-hence the preimage of the measurable subset `B ∩ s` of `s`. -/
+source sends a measure without atoms to a measure without atoms. -/
 theorem _root_.MeasureTheory.Measure.noAtoms_map_of_comap_eq
     {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
     {μ : Measure α} [NoAtoms μ] {f : α → β} (hf : mβ.comap f = mα) :
-    NoAtoms (Measure.map f μ) := by
-  have hfm : Measurable f := Measurable.of_comap_le hf.le
-  refine ⟨fun s hs => NoAtoms.not_isAtom (μ := μ) (f ⁻¹' s)
-    ⟨hfm hs.measurableSet, ?_, fun t hts ht => ?_⟩⟩
-  · rw [← Measure.map_apply hfm hs.measurableSet]
-    exact hs.pos
-  obtain ⟨B, hB, rfl⟩ := MeasurableSpace.measurableSet_comap.mp (hf.symm ▸ ht)
-  rw [← Set.inter_eq_left.mpr hts, ← Set.preimage_inter,
-    ← Measure.map_apply hfm (hB.inter hs.measurableSet), ← Measure.map_apply hfm hs.measurableSet]
-  exact hs.measure_eq_zero_or_eq' _ inter_subset_right (hB.inter hs.measurableSet)
+    NoAtoms (Measure.map f μ) :=
+  (Measurable.of_comap_le hf.le).aemeasurable.noAtoms_map_of_forall_ae_eq_preimage fun _ ht => by
+    obtain ⟨B, hB, rfl⟩ := MeasurableSpace.measurableSet_comap.mp (hf.symm ▸ ht)
+    exact ⟨B, hB, Filter.EventuallyEqSet.rfl⟩
 
 end MeasureTheory
 
@@ -261,6 +282,15 @@ theorem not_isAtom_of_nullSingletonClass [CountablySeparated X] [NullSingletonCl
     [SigmaFinite (μ.restrict s)] : ¬ μ.IsAtom s := fun hs ↦
   not_isAtom_of_nullSingletonClass_of_measure_ne_top hs.measure_ne_top hs
 
+/-- A σ-finite measure on a countably separated measurable space with zero mass on every singleton
+has no atoms. For instance, the Lebesgue measure on the unit interval has no atoms.
+
+This is not an instance, for the reason recorded at the converse
+`MeasureTheory.NoAtoms.nullSingletonClass`. -/
+theorem noAtoms_of_nullSingletonClass [CountablySeparated X] [NullSingletonClass μ]
+    [SigmaFinite μ] : NoAtoms μ :=
+  ⟨fun s ↦ not_isAtom_of_nullSingletonClass s⟩
+
 end MeasureTheory.Measure
 
 namespace TauCeti
@@ -308,20 +338,40 @@ open Filter Measure TopologicalSpace
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 
-/-- **An a.e. strongly measurable map is a.e. constant on a finite-mass atom.** A map into a
-metrizable space that is a.e. strongly measurable on a measurable atom `A` of finite mass agrees
-almost everywhere on `A` with a constant. Unlike `AEMeasurable.exists_ae_eq_const_restrict_of_atom`,
-the target need not be a standard Borel space: the map takes its values almost everywhere in a
-separable subset. The proof follows Mathlib's `QuasiErgodic.ae_eq_const_of_ae_eq_comp_ae`, with the
-atom dichotomy `IsAtom.ae_mem_or_ae_notMem_restrict` in place of quasi-ergodicity. -/
-theorem AEStronglyMeasurable.exists_ae_eq_const_restrict_of_atom {Y : Type*} [TopologicalSpace Y]
-    [MetrizableSpace Y] {f : X → Y} {A : Set X} (hf : AEStronglyMeasurable f (μ.restrict A))
-    (hAfin : μ A ≠ ∞) (hAatom : μ.IsAtom A) : ∃ y : Y, f =ᵐ[μ.restrict A] fun _ ↦ y := by
-  have : Nonempty Y := ⟨f hAatom.nonempty.some⟩
+/-- **An a.e. strongly measurable map is a.e. constant when the measure splits no set.** If almost
+every point lies in a given measurable set, or almost every point lies outside it, for every
+measurable set, then a map into a nonempty metrizable space that is a.e. strongly measurable agrees
+almost everywhere with a constant. The measure may be infinite: the hypothesis holds for the
+restriction of `μ` to any set all of whose measurable subsets are null or co-null in it, even when
+those subsets have infinite measure. The proof follows Mathlib's
+`QuasiErgodic.ae_eq_const_of_ae_eq_comp_ae`, with the hypothesis in place of quasi-ergodicity. -/
+theorem AEStronglyMeasurable.exists_ae_eq_const_of_forall_ae_mem_or_ae_notMem {Y : Type*}
+    [TopologicalSpace Y] [MetrizableSpace Y] [Nonempty Y] {f : X → Y}
+    (hf : AEStronglyMeasurable f μ)
+    (h : ∀ U, MeasurableSet U → (∀ᵐ x ∂μ, x ∈ U) ∨ ∀ᵐ x ∂μ, x ∉ U) :
+    ∃ y : Y, f =ᵐ[μ] fun _ ↦ y := by
   borelize Y
   obtain ⟨t, ht, hft⟩ := hf.isSeparable_ae_range
   have := ht.secondCountableTopology
-  exact exists_eventuallyEq_const_of_eventually_mem_of_forall_separating MeasurableSet hft
-    fun U hU ↦ hAatom.ae_mem_or_ae_notMem_restrict hAfin (hf.aemeasurable.nullMeasurable hU)
+  refine exists_eventuallyEq_const_of_eventually_mem_of_forall_separating MeasurableSet hft
+    fun U hU ↦ ?_
+  -- Replace the null-measurable preimage by a measurable set equal to it almost everywhere.
+  have hae := (hf.aemeasurable.nullMeasurable hU).toMeasurable_ae_eq
+  refine (h _ (measurableSet_toMeasurable μ (f ⁻¹' U))).imp (fun h' ↦ ?_) fun h' ↦ ?_
+  · filter_upwards [h', hae] with x hx hx' using hx'.1 hx
+  · filter_upwards [h', hae] with x hx hx' using mt hx'.2 hx
+
+/-- **An a.e. strongly measurable map is a.e. constant on a finite-mass atom.** A map into a
+metrizable space that is a.e. strongly measurable on a measurable atom `A` of finite mass agrees
+almost everywhere on `A` with a constant. Unlike `AEMeasurable.exists_ae_eq_const_restrict_of_atom`,
+the target need not be a standard Borel space. This is the case of
+`MeasureTheory.AEStronglyMeasurable.exists_ae_eq_const_of_forall_ae_mem_or_ae_notMem` given by the
+atom dichotomy `IsAtom.ae_mem_or_ae_notMem_restrict`. -/
+theorem AEStronglyMeasurable.exists_ae_eq_const_restrict_of_atom {Y : Type*} [TopologicalSpace Y]
+    [MetrizableSpace Y] {f : X → Y} {A : Set X} (hf : AEStronglyMeasurable f (μ.restrict A))
+    (hAfin : μ A ≠ ∞) (hAatom : μ.IsAtom A) : ∃ y : Y, f =ᵐ[μ.restrict A] fun _ ↦ y :=
+  have : Nonempty Y := ⟨f hAatom.nonempty.some⟩
+  hf.exists_ae_eq_const_of_forall_ae_mem_or_ae_notMem fun _ hU ↦
+    hAatom.ae_mem_or_ae_notMem_restrict hAfin hU.nullMeasurableSet
 
 end MeasureTheory

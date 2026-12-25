@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Normed.Group.Tannery
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.EulerSineProd
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+import TauCeti.Analysis.PSeries
 
 /-!
 # Euler's evaluation of the all-two multiple zeta values
@@ -114,10 +115,8 @@ private theorem norm_truncatedSum_replicate_two_mul_pow_le (N m : ℕ) (y : ℂ)
   have hterm : truncatedSum N (List.replicate m 2) * t ^ m ≤
       ∏ j ∈ range N, (1 + t / ((j : ℝ) + 1) ^ 2) :=
     le_hasSum hgen m fun k _ ↦ mul_nonneg (hnonneg k) (pow_nonneg ht k)
-  have hzeta : ∑ j ∈ range N, 1 / ((j : ℝ) + 1) ^ 2 ≤ Real.pi ^ 2 / 6 := by
-    have h : HasSum (fun j : ℕ ↦ 1 / ((j : ℝ) + 1) ^ 2) (Real.pi ^ 2 / 6) := by
-      simpa using (hasSum_nat_add_iff' 1).mpr hasSum_zeta_two
-    exact sum_le_hasSum (range N) (fun j _ ↦ by positivity) h
+  have hzeta : ∑ j ∈ range N, 1 / ((j : ℝ) + 1) ^ 2 ≤ Real.pi ^ 2 / 6 :=
+    sum_le_hasSum (range N) (fun j _ ↦ by positivity) hasSum_one_div_add_one_sq
   have hprod : ∏ j ∈ range N, (1 + t / ((j : ℝ) + 1) ^ 2) ≤
       Real.exp (t * (Real.pi ^ 2 / 6)) := by
     refine (Real.prod_one_add_le_exp_sum _ fun j ↦ by positivity).trans (Real.exp_le_exp.mpr ?_)
@@ -182,14 +181,15 @@ theorem multipleZeta_replicate_two (m : ℕ) :
     multipleZeta (List.replicate m 2) = Real.pi ^ (2 * m) / (2 * m + 1).factorial := by
   set a : ℕ → ℂ := fun m ↦ (multipleZeta (List.replicate m 2) : ℂ)
   set b : ℕ → ℂ := fun m ↦ ((Real.pi ^ (2 * m) / (2 * m + 1).factorial : ℝ) : ℂ)
-  -- Both coefficient sequences are bounded, so both power series have positive radius.
+  -- Both coefficient sequences are bounded, so both power series have radius at least `1`.
   have hra : 0 < (ofScalars ℂ a).radius :=
-    ofScalars_radius_pos_of_bound (Real.exp (2 * (Real.pi ^ 2 / 6))) fun n ↦ by
-      have h := norm_multipleZeta_replicate_two_mul_pow_le n 1
-      simp only [one_pow, mul_one, norm_one] at h
-      exact h.trans (div_le_self (Real.exp_pos _).le (one_le_pow₀ one_le_two))
+    zero_lt_one.trans_le <| one_le_ofScalars_radius_of_bound (Real.exp (2 * (Real.pi ^ 2 / 6)))
+      fun n ↦ by
+        have h := norm_multipleZeta_replicate_two_mul_pow_le n 1
+        simp only [one_pow, mul_one, norm_one] at h
+        exact h.trans (div_le_self (Real.exp_pos _).le (one_le_pow₀ one_le_two))
   have hrb : 0 < (ofScalars ℂ b).radius :=
-    ofScalars_radius_pos_of_bound (Real.exp Real.pi) fun n ↦ by
+    zero_lt_one.trans_le <| one_le_ofScalars_radius_of_bound (Real.exp Real.pi) fun n ↦ by
       rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
       calc Real.pi ^ (2 * n) / ((2 * n + 1).factorial : ℝ)
           ≤ Real.pi ^ (2 * n) / (2 * n).factorial := by gcongr; exact Nat.le_succ _

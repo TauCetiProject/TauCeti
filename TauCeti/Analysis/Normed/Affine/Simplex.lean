@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+import Mathlib.Analysis.Convex.Topology
+import Mathlib.Analysis.Normed.Affine.Isometry
 public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
+public import Mathlib.Topology.Sets.Opens
 import Mathlib.Tactic.FinCases
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 
@@ -35,6 +38,9 @@ topologically, with Mathlib's barycentric `Affine.Simplex.interior`.
   its vertices at most `δ`.
 * `Affine.Simplex.interior_closedInterior`: the topological interior of a full-dimensional closed
   simplex of positive dimension is its open simplex.
+* `Affine.Simplex.frontier_interior_closedInterior`: the frontier of the topological interior of
+  a closed simplex spanning the ambient affine space is the union of its closed facets; the
+  interior of any closed simplex is bounded.
 -/
 
 public section
@@ -86,5 +92,65 @@ theorem interior_closedInterior {n : ℕ} [NeZero n] (s : Simplex ℝ P n)
   rw [Simplex.closedInterior, Simplex.interior, hcoord, hcoord, interior_iInter_of_finite]
   simp_rw [← (isOpenMap_barycentric_coord b _).preimage_interior_eq_interior_preimage
     (continuous_barycentric_coord b _), interior_Icc]
+
+/-- The open cell of a simplex: the topological interior of the closed simplex, as an open set. -/
+def cellOpen {n : ℕ} (K : Simplex ℝ P n) : TopologicalSpace.Opens P :=
+  ⟨interior K.closedInterior, isOpen_interior⟩
+
+/-- The underlying set of the open cell. -/
+@[simp]
+theorem coe_cellOpen {n : ℕ} (K : Simplex ℝ P n) :
+    (K.cellOpen : Set P) = interior K.closedInterior :=
+  (rfl)
+
+/-- The topological interior of a closed simplex is bounded. -/
+theorem isBounded_interior_closedInterior {n : ℕ} (K : Simplex ℝ P n) :
+    Bornology.IsBounded (interior K.closedInterior) :=
+  K.isCompact_closedInterior.isBounded.subset interior_subset
+
+/-- The frontier of the topological interior of a closed simplex of positive dimension spanning
+the ambient affine space is the union of its closed facets. -/
+theorem frontier_interior_closedInterior {n : ℕ} [NeZero n] (K : Simplex ℝ P n)
+    (hK : affineSpan ℝ (range K.points) = ⊤) :
+    frontier (interior K.closedInterior) = ⋃ i, (K.faceOpposite i).closedInterior := by
+  -- Transport the simplex to the vector space `V`, where the closed simplex is convex.
+  let e := (AffineIsometryEquiv.vaddConst ℝ (K.points 0)).symm
+  let f := e.toAffineEquiv.toAffineMap
+  have hf : Function.Injective f := e.injective
+  let L := K.map f hf
+  have hL : affineSpan ℝ (range L.points) = ⊤ := by
+    dsimp only [L]
+    rw [Simplex.map_points, range_comp]
+    exact f.span_eq_top_of_surjective e.surjective hK
+  have : FiniteDimensional ℝ V := (L.affineBasis hL).finiteDimensional
+  have hne : (interior L.closedInterior).Nonempty := by
+    rw [← L.convexHull_eq_closedInterior, interior_convexHull_nonempty_iff_affineSpan_eq_top]
+    exact hL
+  have hconv : Convex ℝ L.closedInterior := by
+    rw [← L.convexHull_eq_closedInterior]
+    exact convex_convexHull ℝ _
+  have hLeq : frontier (interior L.closedInterior) = ⋃ i, (L.faceOpposite i).closedInterior := by
+    rw [isOpen_interior.frontier_eq,
+      hconv.closure_interior_eq_closure_of_nonempty_interior hne,
+      L.isCompact_closedInterior.isClosed.closure_eq,
+      L.interior_closedInterior hL, L.closedInterior_sdiff_interior]
+  apply (image_injective.mpr e.injective)
+  rw [← AffineIsometryEquiv.coe_toHomeomorph e]
+  rw [e.toHomeomorph.image_frontier, e.toHomeomorph.image_interior, image_iUnion]
+  have hfe : ⇑f = ⇑e := by
+    dsimp only [f]
+    rw [AffineEquiv.coe_toAffineMap, AffineIsometryEquiv.coe_toAffineEquiv]
+  rw [AffineIsometryEquiv.coe_toHomeomorph, ← hfe, ← K.closedInterior_map hf]
+  simp_rw [← closedInterior_map _ hf, ← faceOpposite_map]
+  exact hLeq
+
+/-- Every closed facet of a simplex spanning the ambient affine space lies in the frontier of
+the topological interior of the closed simplex. -/
+theorem closedInterior_faceOpposite_subset_frontier_interior_closedInterior {n : ℕ}
+    (K : Simplex ℝ P (n + 1)) (hK : affineSpan ℝ (range K.points) = ⊤)
+    (i : Fin (n + 2)) :
+    (K.faceOpposite i).closedInterior ⊆ frontier (interior K.closedInterior) := by
+  rw [K.frontier_interior_closedInterior hK]
+  exact subset_iUnion (fun j ↦ (K.faceOpposite j).closedInterior) i
 
 end Affine.Simplex

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
 public import Mathlib.CategoryTheory.Linear.Basic
+public import Mathlib.CategoryTheory.Retract
 public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Localization.FractionRing
@@ -25,7 +26,11 @@ in the convention that the right-hand factor acts first. See Kisin, Madapusi Per
 for the use of the units of the rational endomorphism algebra.
 
 The `R`-linear category `WithCoefficients R K` uses these Hom spaces, so invertible
-coefficient homomorphisms are isomorphisms in the usual categorical sense.
+coefficient homomorphisms are isomorphisms in the usual categorical sense. Over a localization
+of `ℤ`, an integral homomorphism becomes invertible exactly when it has a two-sided integral
+inverse up to multiplication by a common denominator. Likewise `B` is a retract of `A` in
+that category exactly when there are integral homomorphisms `f : B ⟶ A` and `r : A ⟶ B` with
+`f ≫ r` multiplication by a denominator.
 -/
 
 public section
@@ -82,6 +87,11 @@ def id (R : Type v) [CommRing R] (A : AbelianVariety K) : CoefficientHom R A A :
 /-- Pointwise integer powers of native homomorphisms become integer multiples. -/
 @[simp] lemma ofHom_zpow (f : A ⟶ B) (n : ℤ) : ofHom R (f ^ n) = n • ofHom R f := by
   rw [ofHom_def, ofHom_def, ofMul_zpow, tmul_smul]
+
+/-- Finite pointwise products of native homomorphisms become sums. -/
+@[simp] lemma ofHom_finset_prod {ι : Type*} (s : Finset ι) (f : ι → (A ⟶ B)) :
+    ofHom R (∏ i ∈ s, f i) = ∑ i ∈ s, ofHom R (f i) := by
+  simp only [ofHom_def, ofMul_prod, tmul_sum]
 
 /-- The multiplication-by-integer map corresponds to that integer times the coefficient
 identity. -/
@@ -363,29 +373,41 @@ def ratTensorEquiv (R : Type v) [CommRing R] [Algebra ℚ R] (A B : AbelianVarie
       (q • r) ⊗ₜ[ℤ] Additive.ofMul f :=
   AlgebraTensorModule.cancelBaseChange_tmul ..
 
+/-- Every homomorphism with localized coefficients has a single denominator in the
+localizing submonoid. -/
+theorem exists_zsmul_eq_ofHom_of_isLocalization [Algebra ℤ R] (S : Submonoid ℤ)
+    [IsLocalization S R] (f : CoefficientHom R A B) :
+    ∃ (n : S) (g : A ⟶ B), (n : ℤ) • f = ofHom R g := by
+  -- The tensor product uses the canonical integer action, while a localization can supply its own.
+  cases Subsingleton.elim (inferInstance : Algebra ℤ R) (Ring.toIntAlgebra R)
+  obtain ⟨⟨g, n⟩, h⟩ := IsLocalizedModule.surj S
+    (TensorProduct.mk ℤ R (Additive (A ⟶ B)) 1) f
+  exact ⟨n, g.toMul, h⟩
+
 /-- Every rational homomorphism has a single nonzero integer denominator. -/
 theorem exists_zsmul_eq_ofHom (f : CoefficientHom ℚ A B) :
     ∃ (n : ℤ) (g : A ⟶ B), n ≠ 0 ∧ n • f = ofHom ℚ g := by
-  obtain ⟨⟨g, n⟩, h⟩ := IsLocalizedModule.surj ℤ⁰
-    (TensorProduct.mk ℤ ℚ (Additive (A ⟶ B)) 1) f
-  exact ⟨n, g.toMul, nonZeroDivisors.ne_zero n.property, h⟩
+  obtain ⟨n, g, h⟩ := exists_zsmul_eq_ofHom_of_isLocalization ℤ⁰ f
+  exact ⟨n, g, nonZeroDivisors.ne_zero n.property, h⟩
+
+/-- Two integral homomorphisms have the same localized image exactly when a common
+exponent in the localizing submonoid makes them equal in the pointwise group law. -/
+theorem ofHom_eq_iff_exists_zpow_eq [Algebra ℤ R] (S : Submonoid ℤ) [IsLocalization S R]
+    {f g : A ⟶ B} :
+    ofHom R f = ofHom R g ↔ ∃ n : S, f ^ (n : ℤ) = g ^ (n : ℤ) := by
+  cases Subsingleton.elim (inferInstance : Algebra ℤ R) (Ring.toIntAlgebra R)
+  rw [ofHom_def, ofHom_def, ← TensorProduct.mk_apply, ← TensorProduct.mk_apply,
+    IsLocalizedModule.eq_iff_exists S (TensorProduct.mk ℤ R (Additive (A ⟶ B)) 1)]
+  simp only [Submonoid.smul_def, ← ofMul_zpow, Additive.ofMul.injective.eq_iff]
 
 /-- Two integral homomorphisms have the same rational homomorphism exactly when some nonzero
 integer power of the first agrees with the same power of the second, i.e. when their quotient
 is torsion in the pointwise homomorphism group. -/
 theorem ofHom_eq_ofHom_iff {f g : A ⟶ B} :
     ofHom ℚ f = ofHom ℚ g ↔ ∃ n : ℤ, n ≠ 0 ∧ f ^ n = g ^ n := by
-  have key : ofHom ℚ f = ofHom ℚ g ↔ TensorProduct.mk ℤ ℚ (Additive (A ⟶ B)) 1
-      (Additive.ofMul f) = TensorProduct.mk ℤ ℚ (Additive (A ⟶ B)) 1 (Additive.ofMul g) := by
-    rw [ofHom_def, ofHom_def, TensorProduct.mk_apply, TensorProduct.mk_apply]
-  rw [key, IsLocalizedModule.eq_iff_exists ℤ⁰]
-  constructor
-  · rintro ⟨n, h⟩
-    refine ⟨n, nonZeroDivisors.ne_zero n.property, Additive.ofMul.injective ?_⟩
-    simpa only [Submonoid.smul_def, ofMul_zpow] using h
-  · rintro ⟨n, hn, h⟩
-    exact ⟨⟨n, mem_nonZeroDivisors_of_ne_zero hn⟩, by
-      simpa only [Submonoid.smul_def, ofMul_zpow] using congrArg Additive.ofMul h⟩
+  rw [ofHom_eq_iff_exists_zpow_eq ℤ⁰]
+  exact ⟨fun ⟨n, h⟩ ↦ ⟨n, nonZeroDivisors.ne_zero n.prop, h⟩,
+    fun ⟨n, hn, h⟩ ↦ ⟨⟨n, mem_nonZeroDivisors_of_ne_zero hn⟩, h⟩⟩
 
 end
 
@@ -465,6 +487,55 @@ as a coefficient homomorphism. -/
     endAlgEquiv A f = CoefficientHom.endEquiv R A.toAbelianVariety
       (homLinearEquiv A A f.asHom) := (rfl)
 
+/-- The inverse endomorphism algebra comparison sends a pure tensor `r ⊗ α` to the coefficient
+endomorphism `r ⊗ α`. -/
+@[simp] lemma endAlgEquiv_symm_tmul_asHom (A : WithCoefficients R K) (r : R)
+    (α : End A.toAbelianVariety) :
+    ((endAlgEquiv A).symm (r ⊗ₜ α)).asHom =
+      (homLinearEquiv A A).symm (r ⊗ₜ Additive.ofMul α.toHom) := by
+  rw [LinearEquiv.eq_symm_apply]
+  apply (CoefficientHom.endEquiv R A.toAbelianVariety).injective
+  rw [← endAlgEquiv_apply, AlgEquiv.apply_symm_apply, CoefficientHom.endEquiv_tmul,
+    End.ofHom_toHom]
+
+/-- Composition in the coefficient category of the morphisms corresponding to two coefficient
+homomorphisms corresponds to their composite. This is the inverse form of
+`AbelianVariety.WithCoefficients.homLinearEquiv_comp`. -/
+@[reassoc (attr := simp)]
+lemma homLinearEquiv_symm_comp {A B C : WithCoefficients R K}
+    (f : CoefficientHom R A.toAbelianVariety B.toAbelianVariety)
+    (g : CoefficientHom R B.toAbelianVariety C.toAbelianVariety) :
+    (homLinearEquiv A B).symm f ≫ (homLinearEquiv B C).symm g =
+      (homLinearEquiv A C).symm (CoefficientHom.comp f g) :=
+  (LinearEquiv.eq_symm_apply _).2 (by
+    rw [homLinearEquiv_comp, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply])
+
+/-- The coefficient identity corresponds to the identity in the coefficient category. -/
+@[simp] lemma homLinearEquiv_symm_id (A : WithCoefficients R K) :
+    (homLinearEquiv A A).symm (CoefficientHom.id R A.toAbelianVariety) = 𝟙 A :=
+  (LinearEquiv.symm_apply_eq _).2 (homLinearEquiv_id A).symm
+
+/-- Composing the coefficient endomorphism `r ⊗ α` of `⟨B⟩` with the images of native
+homomorphisms `i : A ⟶ B` and `p : B ⟶ A` gives the coefficient endomorphism `r ⊗ (i ≫ α ≫ p)`
+of `⟨A⟩`. -/
+lemma endEquiv_homLinearEquiv_ofHom_comp_endAlgEquiv_symm_tmul_comp_ofHom
+    {A B : AbelianVariety K} (i : A ⟶ B) (p : B ⟶ A) (r : R) (α : End B) :
+    CoefficientHom.endEquiv R A (homLinearEquiv ⟨A⟩ ⟨A⟩
+      ((homLinearEquiv ⟨A⟩ ⟨B⟩).symm (CoefficientHom.ofHom R i) ≫
+        ((endAlgEquiv (⟨B⟩ : WithCoefficients R K)).symm (r ⊗ₜ α)).asHom ≫
+          (homLinearEquiv ⟨B⟩ ⟨A⟩).symm (CoefficientHom.ofHom R p))) =
+      r ⊗ₜ End.ofHom (i ≫ α.toHom ≫ p) := by
+  rw [homLinearEquiv_comp, homLinearEquiv_comp, endAlgEquiv_symm_tmul_asHom]
+  simp [CoefficientHom.ofHom_def]
+
+/-- If every homomorphism `A ⟶ B` is zero, then so is every homomorphism `⟨A⟩ ⟶ ⟨B⟩` with
+coefficients: the coefficient hom-set is a subsingleton. -/
+lemma subsingleton_hom_of_forall_eq_one {A B : AbelianVariety K} (h : ∀ g : A ⟶ B, g = 1) :
+    Subsingleton ((⟨A⟩ : WithCoefficients R K) ⟶ ⟨B⟩) :=
+  have : Subsingleton (Additive (A ⟶ B)) :=
+    ⟨fun a b ↦ Additive.toMul.injective ((h a.toMul).trans (h b.toMul).symm)⟩
+  (homLinearEquiv _ _).injective.subsingleton
+
 /-- A ring homomorphism extends coefficients functorially. -/
 def extendFunctor {S : Type*} [CommRing S] (φ : R →+* S) :
     WithCoefficients R K ⥤ WithCoefficients S K where
@@ -531,5 +602,204 @@ noncomputable def coefficientFunctor (R : Type v) [CommRing R] :
         (WithCoefficients.homLinearEquiv _ _).symm (CoefficientHom.ofHom R f) ≫
         eqToHom (coefficientFunctor_obj R B).symm :=
   ((Category.id_comp _).trans (Category.comp_id _)).symm
+
+/-- In the coefficient category, multiplication by an integer is that integer times the
+identity morphism. -/
+@[simp↓ high] lemma coefficientFunctor_map_mulBy (R : Type v) [CommRing R]
+    (A : AbelianVariety K) (n : ℤ) :
+    (coefficientFunctor R).map (mulBy A n) = n • 𝟙 ((coefficientFunctor R).obj A) :=
+  CoefficientHom.ofHom_mulBy (R := R) A n
+
+variable {A B : AbelianVariety K}
+
+/-- The inverse of a unit lifting `n` cancels multiplication by `n` on an identity. -/
+private lemma units_inv_smul_zsmul_id {R : Type v} [CommRing R] {n : ℤ} {r : Rˣ}
+    (hr : (r : R) = n) (X : WithCoefficients R K) : r⁻¹ • (n • 𝟙 X) = 𝟙 X := by
+  simpa only [Units.smul_def, hr, Int.cast_smul_eq_zsmul R] using inv_smul_smul r (𝟙 X)
+
+/-- A homomorphism with a two-sided inverse up to multiplication by an integer becomes
+invertible with coefficients in any commutative ring where that integer is a unit. -/
+theorem isIso_coefficientFunctor_map_of_isUnit_of_comp_eq_mulBy_of_comp_eq_mulBy
+    (R : Type v) [CommRing R]
+    {f : A ⟶ B} {g : B ⟶ A} {n : ℤ} (hn : IsUnit (n : R))
+    (hA : f ≫ g = mulBy A n) (hB : g ≫ f = mulBy B n) :
+    IsIso ((coefficientFunctor R).map f) := by
+  obtain ⟨r, hr⟩ := hn
+  let F : AbelianVariety K ⥤ WithCoefficients R K := coefficientFunctor R
+  refine ⟨⟨r⁻¹ • F.map g, ?_, ?_⟩⟩
+  · rw [Linear.comp_units_smul, ← F.map_comp, hA, coefficientFunctor_map_mulBy,
+      units_inv_smul_zsmul_id hr]
+  · rw [Linear.units_smul_comp, ← F.map_comp, hB, coefficientFunctor_map_mulBy,
+      units_inv_smul_zsmul_id hr]
+
+/-- If `f ≫ r` is multiplication by an integer that is a unit in `R`, then `B` is a retract of
+`A` with coefficients in `R`. -/
+theorem nonempty_retract_coefficientFunctor_of_isUnit_of_comp_eq_mulBy (R : Type v) [CommRing R]
+    {f : B ⟶ A} {r : A ⟶ B} {n : ℤ} (hn : IsUnit (n : R)) (h : f ≫ r = mulBy B n) :
+    Nonempty (Retract ((coefficientFunctor R).obj B) ((coefficientFunctor R).obj A)) := by
+  obtain ⟨u, hu⟩ := hn
+  let F : AbelianVariety K ⥤ WithCoefficients R K := coefficientFunctor R
+  refine ⟨⟨F.map f, u⁻¹ • F.map r, ?_⟩⟩
+  rw [Linear.comp_units_smul, ← F.map_comp, h, coefficientFunctor_map_mulBy,
+    units_inv_smul_zsmul_id hu]
+
+/-- Transporting a mapped integral homomorphism to the coefficient objects gives its
+native coefficient Hom image. -/
+lemma eqToHom_coefficientFunctor_map_eq (R : Type v) [CommRing R] (f : A ⟶ B) :
+    eqToHom (coefficientFunctor_obj R A).symm ≫ (coefficientFunctor R).map f ≫
+      eqToHom (coefficientFunctor_obj R B) =
+        (WithCoefficients.homLinearEquiv ⟨A⟩ ⟨B⟩).symm (CoefficientHom.ofHom R f) := by
+  simp only [coefficientFunctor_map, Category.assoc, eqToHom_trans_assoc, eqToHom_trans,
+    eqToHom_refl, Category.id_comp, Category.comp_id]
+
+/-- Morphisms between objects in the image of the coefficient functor are identified
+linearly with the coefficient Hom space of the original abelian varieties. -/
+noncomputable def coefficientFunctorHomLinearEquiv (R : Type v) [CommRing R]
+    (A B : AbelianVariety K) :
+    ((coefficientFunctor R).obj A ⟶ (coefficientFunctor R).obj B) ≃ₗ[R] CoefficientHom R A B :=
+  (Linear.homCongr R (eqToIso (coefficientFunctor_obj R A))
+    (eqToIso (coefficientFunctor_obj R B))).trans (WithCoefficients.homLinearEquiv ⟨A⟩ ⟨B⟩)
+
+/-- The Hom comparison for the coefficient functor sends identities to coefficient identities. -/
+@[simp] lemma coefficientFunctorHomLinearEquiv_id (R : Type v) [CommRing R]
+    (A : AbelianVariety K) :
+    coefficientFunctorHomLinearEquiv R A A (𝟙 ((coefficientFunctor R).obj A)) =
+      CoefficientHom.id R A := by
+  simp only [coefficientFunctorHomLinearEquiv, LinearEquiv.trans_apply, Linear.homCongr_apply,
+    Category.comp_id, Iso.inv_hom_id]
+  exact WithCoefficients.homLinearEquiv_id (⟨A⟩ : WithCoefficients R K)
+
+/-- The Hom comparison for the coefficient functor takes categorical composition to
+composition of coefficient homomorphisms. -/
+@[simp] lemma coefficientFunctorHomLinearEquiv_comp (R : Type v) [CommRing R]
+    {C : AbelianVariety K} (f : (coefficientFunctor R).obj A ⟶ (coefficientFunctor R).obj B)
+    (g : (coefficientFunctor R).obj B ⟶ (coefficientFunctor R).obj C) :
+    coefficientFunctorHomLinearEquiv R A C (f ≫ g) =
+      CoefficientHom.comp (coefficientFunctorHomLinearEquiv R A B f)
+        (coefficientFunctorHomLinearEquiv R B C g) := by
+  simp only [coefficientFunctorHomLinearEquiv, LinearEquiv.trans_apply, Linear.homCongr_apply]
+  rw [← WithCoefficients.homLinearEquiv_comp]
+  simp only [Category.assoc, Iso.hom_inv_id_assoc]
+
+/-- Under the Hom comparison for the coefficient functor, a mapped integral homomorphism
+is its tensor with one. -/
+@[simp↓] lemma coefficientFunctorHomLinearEquiv_map (R : Type v) [CommRing R] (f : A ⟶ B) :
+    coefficientFunctorHomLinearEquiv R A B ((coefficientFunctor R).map f) =
+      CoefficientHom.ofHom R f := by
+  simp only [coefficientFunctorHomLinearEquiv, LinearEquiv.trans_apply, Linear.homCongr_apply,
+    eqToIso.inv, eqToIso.hom, Category.assoc, eqToHom_coefficientFunctor_map_eq,
+    LinearEquiv.apply_symm_apply]
+
+/-- An integral endomorphism maps to a unit of the scalar-extended endomorphism algebra
+exactly when it becomes an isomorphism in the coefficient category. -/
+theorem isUnit_includeRight_iff_isIso_coefficientFunctor_map (R : Type v) [CommRing R]
+    {f : A ⟶ A} :
+    IsUnit ((Algebra.TensorProduct.includeRight : End A →ₐ[ℤ] R ⊗[ℤ] End A) (End.ofHom f)) ↔
+      IsIso ((coefficientFunctor R).map f) := by
+  let X : WithCoefficients R K := ⟨A⟩
+  let g : X ⟶ X := (WithCoefficients.homLinearEquiv X X).symm (CoefficientHom.ofHom R f)
+  calc
+    _ ↔ IsUnit (WithCoefficients.endAlgEquiv X (CategoryTheory.End.of g)) := by
+      simp only [WithCoefficients.endAlgEquiv_apply, g, LinearEquiv.apply_symm_apply,
+        CoefficientHom.endEquiv_ofHom]
+    _ ↔ IsUnit (CategoryTheory.End.of g) := isUnit_map_iff _ _
+    _ ↔ IsIso g := CategoryTheory.isUnit_iff_isIso _
+    _ ↔ IsIso ((coefficientFunctor R).map f) := by
+      dsimp only [g]
+      rw [← eqToHom_coefficientFunctor_map_eq R f, isIso_comp_left_iff, isIso_comp_right_iff]
+
+/-- Over a localization of `ℤ` at `S`, multiplying by an element of `S` turns a morphism between
+images of the coefficient functor into the image of an integral homomorphism. -/
+private lemma exists_zsmul_eq_coefficientFunctor_map (R : Type v) [CommRing R] [Algebra ℤ R]
+    (S : Submonoid ℤ) [IsLocalization S R]
+    (φ : (coefficientFunctor R).obj A ⟶ (coefficientFunctor R).obj B) :
+    ∃ (n : S) (f : A ⟶ B), (n : ℤ) • φ = (coefficientFunctor R).map f := by
+  obtain ⟨n, f, h⟩ := CoefficientHom.exists_zsmul_eq_ofHom_of_isLocalization S
+    (coefficientFunctorHomLinearEquiv R A B φ)
+  exact ⟨n, f, (coefficientFunctorHomLinearEquiv R A B).injective (by
+    rw [map_zsmul, h, coefficientFunctorHomLinearEquiv_map])⟩
+
+/-- Over a localization of `ℤ` at `S`, integral homomorphisms with the same image under the
+coefficient functor agree after raising to a power in `S`. -/
+private lemma exists_zpow_eq_of_coefficientFunctor_map_eq (R : Type v) [CommRing R]
+    [Algebra ℤ R] (S : Submonoid ℤ) [IsLocalization S R] {x y : A ⟶ B}
+    (h : (coefficientFunctor R).map x = (coefficientFunctor R).map y) :
+    ∃ d : S, x ^ (d : ℤ) = y ^ (d : ℤ) :=
+  (CoefficientHom.ofHom_eq_iff_exists_zpow_eq (R := R) S).mp (by
+    simpa only [coefficientFunctorHomLinearEquiv_map] using
+      congrArg (coefficientFunctorHomLinearEquiv R A B) h)
+
+/-- An integral homomorphism becomes invertible with localized coefficients exactly when another
+integral homomorphism composes with it on both sides to multiplication by the same denominator. -/
+theorem isIso_coefficientFunctor_map_iff_of_isLocalization (R : Type v) [CommRing R] [Algebra ℤ R]
+    (S : Submonoid ℤ) [IsLocalization S R] (f : A ⟶ B) :
+    IsIso ((coefficientFunctor R).map f) ↔
+      ∃ (n : S) (g : B ⟶ A), f ≫ g = mulBy A (n : ℤ) ∧ g ≫ f = mulBy B (n : ℤ) := by
+  refine ⟨fun _ ↦ ?_, fun ⟨n, g, hA, hB⟩ ↦
+    isIso_coefficientFunctor_map_of_isUnit_of_comp_eq_mulBy_of_comp_eq_mulBy R
+      (by simpa only [eq_intCast] using IsLocalization.map_units R n)
+      hA hB⟩
+  let F : AbelianVariety K ⥤ WithCoefficients R K := coefficientFunctor R
+  obtain ⟨n, g, hg⟩ := exists_zsmul_eq_coefficientFunctor_map R S (inv (F.map f))
+  have hA : F.map (f ≫ g) = F.map (mulBy A (n : ℤ)) := by
+    rw [F.map_comp, ← hg, Preadditive.comp_zsmul, IsIso.hom_inv_id, coefficientFunctor_map_mulBy]
+  have hB : F.map (g ≫ f) = F.map (mulBy B (n : ℤ)) := by
+    rw [F.map_comp, ← hg, Preadditive.zsmul_comp, IsIso.inv_hom_id, coefficientFunctor_map_mulBy]
+  obtain ⟨dA, hdA⟩ := exists_zpow_eq_of_coefficientFunctor_map_eq R S hA
+  obtain ⟨dB, hdB⟩ := exists_zpow_eq_of_coefficientFunctor_map_eq R S hB
+  -- The product of the two exponents works for both compositions.
+  let d := dA * dB
+  refine ⟨n * d, g ^ (d : ℤ), ?_, ?_⟩
+  · simp only [d, Submonoid.coe_mul]
+    rw [Hom.comp_zpow, zpow_mul, hdA]
+    simp only [mulBy_eq_zpow, ← zpow_mul, mul_assoc]
+  · simp only [d, Submonoid.coe_mul]
+    rw [Hom.zpow_comp, zpow_mul', hdB]
+    simp only [mulBy_eq_zpow, ← zpow_mul, mul_assoc, mul_comm (dA : ℤ) (dB : ℤ)]
+
+/-- An integral homomorphism becomes invertible with rational coefficients exactly when another
+integral homomorphism composes with it on both sides to multiplication by the same nonzero
+integer. -/
+theorem isIso_rat_coefficientFunctor_map_iff (f : A ⟶ B) :
+    IsIso ((coefficientFunctor ℚ).map f) ↔
+      ∃ (n : ℤ) (g : B ⟶ A), n ≠ 0 ∧ f ≫ g = mulBy A n ∧ g ≫ f = mulBy B n := by
+  rw [isIso_coefficientFunctor_map_iff_of_isLocalization ℚ ℤ⁰]
+  exact ⟨fun ⟨n, g, hA, hB⟩ ↦ ⟨n, g, nonZeroDivisors.ne_zero n.property, hA, hB⟩,
+    fun ⟨n, g, hn, hA, hB⟩ ↦ ⟨⟨n, mem_nonZeroDivisors_of_ne_zero hn⟩, g, hA, hB⟩⟩
+
+/-- Over a localization `R` of `ℤ` at `S`, `B` is a retract of `A` with coefficients in `R`
+exactly when there are integral homomorphisms `f : B ⟶ A` and `r : A ⟶ B` whose composite
+`f ≫ r` is multiplication by an element of `S`. -/
+theorem nonempty_retract_coefficientFunctor_iff_of_isLocalization (R : Type v) [CommRing R]
+    [Algebra ℤ R] (S : Submonoid ℤ) [IsLocalization S R] (A B : AbelianVariety K) :
+    Nonempty (Retract ((coefficientFunctor R).obj B) ((coefficientFunctor R).obj A)) ↔
+      ∃ (n : S) (f : B ⟶ A) (r : A ⟶ B), f ≫ r = mulBy B (n : ℤ) := by
+  let F : AbelianVariety K ⥤ WithCoefficients R K := coefficientFunctor R
+  constructor
+  · rintro ⟨ρ⟩
+    -- Clear the denominators of the two coefficient homomorphisms separately.
+    obtain ⟨m, f, hf⟩ := exists_zsmul_eq_coefficientFunctor_map R S ρ.i
+    obtain ⟨k, r, hr⟩ := exists_zsmul_eq_coefficientFunctor_map R S ρ.r
+    have hB : F.map (f ≫ r) = F.map (mulBy B ((m * k : S) : ℤ)) := by
+      rw [F.map_comp, ← hf, ← hr, Preadditive.zsmul_comp, Preadditive.comp_zsmul, ρ.retract,
+        smul_smul, coefficientFunctor_map_mulBy, Submonoid.coe_mul, mul_comm]
+    -- The two integral composites agree up to torsion, which a further power removes.
+    obtain ⟨d, hd⟩ := exists_zpow_eq_of_coefficientFunctor_map_eq R S hB
+    refine ⟨m * k * d, f, r ^ (d : ℤ), ?_⟩
+    rw [Hom.comp_zpow, hd]
+    simp only [Submonoid.coe_mul, mulBy_eq_zpow, ← zpow_mul]
+  · rintro ⟨n, f, r, h⟩
+    exact nonempty_retract_coefficientFunctor_of_isUnit_of_comp_eq_mulBy R
+      (by simpa only [eq_intCast] using IsLocalization.map_units R n) h
+
+/-- With rational coefficients, `B` is a retract of `A` exactly when there are integral
+homomorphisms `f : B ⟶ A` and `r : A ⟶ B` whose composite `f ≫ r` is multiplication by a
+nonzero integer. -/
+theorem nonempty_retract_rat_coefficientFunctor_iff (A B : AbelianVariety K) :
+    Nonempty (Retract ((coefficientFunctor ℚ).obj B) ((coefficientFunctor ℚ).obj A)) ↔
+      ∃ (n : ℤ) (f : B ⟶ A) (r : A ⟶ B), n ≠ 0 ∧ f ≫ r = mulBy B n := by
+  rw [nonempty_retract_coefficientFunctor_iff_of_isLocalization ℚ ℤ⁰]
+  exact ⟨fun ⟨n, f, r, h⟩ ↦ ⟨n, f, r, nonZeroDivisors.ne_zero n.property, h⟩,
+    fun ⟨n, f, r, hn, h⟩ ↦ ⟨⟨n, mem_nonZeroDivisors_of_ne_zero hn⟩, f, r, h⟩⟩
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basic
 public import TauCeti.RingTheory.Grassmannian.Chart.RankOne
 public import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 
@@ -214,7 +214,7 @@ theorem chartToProj_preimage_basicOpen (y x : M) :
       one_pos (ι_mem_homogeneousSubmodule R M x) one_pos, SpecMap_preimage_basicOpen]
   congr 1
   -- The degree-zero fraction `x / y` is sent back to `u_y(x)`.
-  simp only [RingEquiv.toCommRingCatIso_inv, CommRingCat.hom_ofHom, RingEquiv.coe_toRingHom,
+  simp only [RingEquiv.toCommRingCatIso_inv, CommRingCat.hom_ofHom, RingHom.coe_coe,
     AlgEquiv.toRingEquiv_symm, AlgEquiv.coe_toRingEquiv, Away.isLocalizationElem, pow_one,
     awayEquiv_symm_mk, evalUniversal_ι]
 

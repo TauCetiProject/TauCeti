@@ -17,22 +17,14 @@ public import TauCeti.RepresentationTheory.Symmetric.Standard
 Let `α` be a finite set and let `x₀ : α`.  The symmetric group `Equiv.Perm α` acts transitively on
 `α`, so the coset space of the stabilizer of `x₀` is `α` itself, and inducing the trivial
 representation of that stabilizer produces the permutation representation of `Equiv.Perm α` on
-`α`.  This file makes that identification, reads off its character as the fixed-point count, and
-computes the invariant the permutation representation is pinned down by: the double cosets of the
-stabilizer, of which there are exactly two, and hence the self-pairing of the induced character.
+`α`. Over any commutative ring `k`, its character counts fixed points and is `1` plus the
+standard character. The invariant line complements the standard representation exactly when
+`|α|` is a unit in `k`, by `TauCeti.isCompl_invariantLine_augmentationSubrepresentation_iff`.
 
-The two double cosets are the source of everything else.  A permutation either fixes `x₀` or does
-not, and each of the two possibilities is a single double coset, by
-`TauCeti.card_doubleCosetQuotient_stabilizer`.  So `⟨Ind 1, Ind 1⟩ = 2` whenever `|Equiv.Perm α|`
-is invertible in `k`, and the permutation representation then has exactly two constituents, each
-with multiplicity one.  When moreover `(|α| : k) ≠ 0` those two constituents are named: the
-trivial representation on the invariant line, split off by
-`TauCeti.isCompl_invariantLine_augmentationSubrepresentation`, and the standard representation of
-`TauCeti.RepresentationTheory.Symmetric.Standard`, which is irreducible under that same
-hypothesis.  In the excluded characteristics the character identity
-`TauCeti.char_ind_trivial_stabilizer_eq_one_add_char_standardRepresentation` still holds, but the
-invariant line lies inside the standard representation instead of complementing it, so there is no
-such splitting.
+For `|α| ≥ 2` the stabilizer has two double cosets: a permutation either fixes `x₀` or does not,
+and each possibility is a single double coset by `TauCeti.card_doubleCosetQuotient_stabilizer`.
+Over a field in which `|Equiv.Perm α|` is invertible this gives `⟨Ind 1, Ind 1⟩ = 2`. In this
+case the trivial line and the irreducible standard representation each occur once.
 
 ## Main definitions
 
@@ -43,21 +35,18 @@ such splitting.
 ## Main statements
 
 * `TauCeti.char_ind_trivial_stabilizer`: the character of the induced trivial representation at `σ`
-  is the number of points fixed by `σ`, and `TauCeti.finrank_ind_trivial_stabilizer` says the
-  representation has dimension `|α|`.
-* `TauCeti.characterPairing_ind_trivial_stabilizer`: for `|Equiv.Perm α|` invertible in `k`, its
-  self-pairing is `2`, the number of double cosets.
+  is the number of points fixed by `σ`, cast into `k`. Over a field,
+  `TauCeti.finrank_ind_trivial_stabilizer` gives its dimension `|α|`.
 * `TauCeti.char_ind_trivial_stabilizer_eq_one_add_char_standardRepresentation`: the induced
-  character is the trivial character plus the character of the standard representation.  This is
-  an identity of characters and holds in every characteristic; it is a decomposition of
-  representations only under the hypotheses of
-  `TauCeti.isCompl_invariantLine_augmentationSubrepresentation`.
+  character is the trivial character plus the standard character over any commutative ring.
+* `TauCeti.characterPairing_ind_trivial_stabilizer`: for `|α| ≥ 2` and `|Equiv.Perm α|` invertible
+  in the field `k`, the self-pairing is `2`, the number of double cosets.
 * `TauCeti.card_doubleCosetQuotient_stabilizer_fin_four`,
   `TauCeti.finrank_ind_trivial_stabilizer_fin_four`,
   `TauCeti.finrank_augmentationSubrepresentation_fin_four` and
   `TauCeti.isIrreducible_standardRepresentation_fin_four`: the `S₄` instance -- two double cosets,
-  a `4`-dimensional induced representation, and a `3`-dimensional complement, irreducible when
-  `4 ≠ 0` in `k`.
+  a `4`-dimensional induced representation, and a `3`-dimensional standard representation, which
+  is an irreducible complement to the trivial line over a field in which `4 ≠ 0`.
 
 ## Implementation notes
 
@@ -110,14 +99,9 @@ theorem indTrivialStabilizerEquiv_apply_mk (σ : Equiv.Perm α) (a : k) :
   rw [indTrivialStabilizerEquiv, Representation.Equiv.trans_apply, indTrivialEquiv_apply_mk,
     ofMulActionEquivCongr_apply_single, quotientStabilizerEquiv_mk, Equiv.Perm.smul_def]
 
-end Equivalence
-
-section Induced
-
-variable (k : Type u) [Field k] {α : Type v} (x₀ : α)
-
 /-- **The permutation character.**  The character at `σ` of the trivial representation of the
-stabilizer of `x₀` induced up to `Equiv.Perm α` is the number of points of `α` fixed by `σ`.
+stabilizer of `x₀` induced up to `Equiv.Perm α` is the number of points of `α` fixed by `σ`,
+cast into `k`.
 
 Not a `simp` lemma: the general `TauCeti.char_ind_trivial` is one, and it already rewrites this
 left-hand side -- to the number of fixed *cosets* -- so tagging this specialisation fails the
@@ -127,6 +111,24 @@ theorem char_ind_trivial_stabilizer [Finite α] (σ : Equiv.Perm α) :
         (stabilizer (Equiv.Perm α) x₀).subtype).character σ = Nat.card {x : α // σ x = x} := by
   rw [Representation.char_iso (indTrivialStabilizerEquiv k x₀), char_ofMulAction]
   simp only [Equiv.Perm.smul_def]
+
+/-- **The permutation character is the trivial character plus the standard one.** The trivial
+quotient contributes `1` over any commutative ring, even when `|α|` is not a unit in `k` and
+the invariant line does not split off. -/
+theorem char_ind_trivial_stabilizer_eq_one_add_char_standardRepresentation [Finite α]
+    (σ : Equiv.Perm α) :
+    ((Representation.trivial k (stabilizer (Equiv.Perm α) x₀) k).ind
+        (stabilizer (Equiv.Perm α) x₀).subtype).character σ =
+      1 + (standardRepresentation k α).character σ := by
+  have : Nonempty α := ⟨x₀⟩
+  rw [Representation.char_iso (indTrivialStabilizerEquiv k x₀), char_standardRepresentation,
+    add_comm, sub_add_cancel]
+
+end Equivalence
+
+section Induced
+
+variable (k : Type u) [Field k] {α : Type v} (x₀ : α)
 
 /-- The induced representation has dimension the number of points. -/
 theorem finrank_ind_trivial_stabilizer [Fintype α] :
@@ -149,24 +151,6 @@ theorem characterPairing_ind_trivial_stabilizer [Fintype α] [DecidableEq α] [N
     (stabilizer (Equiv.Perm α) x₀) (stabilizer (Equiv.Perm α) x₀) hG,
     card_doubleCosetQuotient_stabilizer x₀]
   norm_num
-
-/-- **The permutation character is the trivial character plus the standard one.**  This is an
-identity of characters, and it needs no hypothesis on the characteristic of `k`.  It becomes the
-decomposition `Ind_H^G 1 ≅ trivial ⊕ standard` when `(Fintype.card α : k) ≠ 0`: that is the
-hypothesis under which `TauCeti.isCompl_invariantLine_augmentationSubrepresentation` splits the
-invariant line off the permutation representation and
-`TauCeti.isIrreducible_standardRepresentation` makes the remaining constituent irreducible.  When
-`(Fintype.card α : k) = 0` and `3 ≤ |α|` the invariant line instead lies inside the standard
-representation, and there is no such splitting. -/
-theorem char_ind_trivial_stabilizer_eq_one_add_char_standardRepresentation [Finite α]
-    (σ : Equiv.Perm α) :
-    ((Representation.trivial k (stabilizer (Equiv.Perm α) x₀) k).ind
-        (stabilizer (Equiv.Perm α) x₀).subtype).character σ =
-      1 + (standardRepresentation k α).character σ := by
-  have : Nonempty α := ⟨x₀⟩
-  rw [char_standardRepresentation σ, char_ofMulAction, char_ind_trivial_stabilizer k x₀]
-  simp only [Equiv.Perm.smul_def]
-  ring
 
 end Induced
 

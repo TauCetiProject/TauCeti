@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Add
 public import Mathlib.Analysis.Calculus.FDeriv.Equiv
+public import Mathlib.Topology.Algebra.Module.Determinant
 
 /-!
 # Differentiability of sums and of linear families of functions
@@ -15,6 +16,10 @@ If each summand `f i : E → F` (`i ∈ s`) is uniformly approximable on `K ⊆ 
 by functions `𝕜`-differentiable on `Ω ⊆ E`, then the finite sum `∑ i ∈ s, f i` is likewise
 uniformly approximable on `K` by functions `𝕜`-differentiable on `Ω`
 (`TauCeti.exists_differentiableOn_norm_sum_sub_lt`).
+
+A list sum `x ↦ (l.map fun i ↦ f i x).sum` of functions differentiable at a point or globally is
+differentiable, even when the list has repeated entries (`TauCeti.differentiableAt_list_sum`,
+`TauCeti.differentiable_list_sum`, the counterparts of Mathlib's `continuous_list_sum`).
 
 For a linear family of functions `P : Λ →ₗ[R] E → F`, moving the parameter from `p` to
 `p + s • q` subtracts `s • P q` from `g - P p` (`LinearMap.sub_map_add_smul`), and so subtracts
@@ -30,6 +35,10 @@ The derivative of the composition `y ↦ f (c - y)` with a point reflection is `
 Subtracting a constant does not change the derivative, as an equality of functions
 (`TauCeti.fderiv_sub_const_fun`).
 
+The determinant of `1 - Dg_y` is `(-1) ^ dim E` times the Jacobian determinant at `y` of the
+displacement `z ↦ g z - z`, whose zeros are the fixed points of `g`
+(`TauCeti.det_one_sub_fderiv_eq_neg_one_pow_mul`).
+
 If `f (x + a) = f x + b` for every `x`, then the derivative of `f` is invariant under the
 translation by `a` (`TauCeti.fderiv_add_eq_of_forall_add_eq_add`).
 
@@ -40,6 +49,26 @@ everywhere (`ContinuousLinearMap.hasFDerivAt_const_add_comp_sub`).
 public section
 
 namespace TauCeti
+
+/-- A list sum of functions differentiable at `x` is differentiable at `x`, allowing
+repetitions. -/
+@[fun_prop]
+theorem differentiableAt_list_sum {𝕜 E F ι : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : ι → E → F} {x : E} (l : List ι) (h : ∀ i ∈ l, DifferentiableAt 𝕜 (f i) x) :
+    DifferentiableAt 𝕜 (fun y ↦ (l.map fun i ↦ f i y).sum) x := by
+  classical
+  simp only [Finset.sum_list_map_count]
+  exact DifferentiableAt.fun_sum fun i hi ↦
+    (h i (List.mem_toFinset.mp hi)).const_smul (l.count i)
+
+/-- A list sum of differentiable functions is differentiable, allowing repetitions. -/
+@[fun_prop]
+theorem differentiable_list_sum {𝕜 E F ι : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : ι → E → F} (l : List ι) (h : ∀ i ∈ l, Differentiable 𝕜 (f i)) :
+    Differentiable 𝕜 fun x ↦ (l.map fun i ↦ f i x).sum :=
+  fun x ↦ differentiableAt_list_sum l fun i hi ↦ h i hi x
 
 /-- If each function `f i : E → F` (`i ∈ s`) is uniformly approximable on `K` by functions
 `𝕜`-differentiable on `Ω`, then the finite sum `∑ i ∈ s, f i` is uniformly approximable on `K` by a
@@ -94,6 +123,18 @@ theorem fderiv_sub_const_fun {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     {f : E → F} (c : F) : fderiv 𝕜 (f · - c) = fderiv 𝕜 f :=
   funext fun _ ↦ fderiv_sub_const c
+
+/-- The determinant of `1 - Dg_y` is `(-1) ^ dim E` times the Jacobian determinant at `y` of the
+displacement `z ↦ g z - z`. -/
+theorem det_one_sub_fderiv_eq_neg_one_pow_mul {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {g : E → E} {y : E} (hg : DifferentiableAt 𝕜 g y) :
+    (1 - fderiv 𝕜 g y).det =
+      (-1) ^ Module.finrank 𝕜 E * LinearMap.det (fderiv 𝕜 (fun z ↦ g z - z) y : E →ₗ[𝕜] E) := by
+  rw [fderiv_fun_sub hg differentiableAt_fun_id, fderiv_fun_id, ← LinearMap.det_smul,
+    ContinuousLinearMap.det]
+  congr 1
+  ext z
+  simp
 
 /-- If translating the argument of `f` by `a` translates its value by `b`, then the derivative of
 `f` is invariant under the translation by `a`; no differentiability hypothesis is needed. -/

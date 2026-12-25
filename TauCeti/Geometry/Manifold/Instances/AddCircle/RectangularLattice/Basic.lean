@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
+public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # The torus `ℝ / pℤ × ℝ / qℤ` as the quotient of `ℂ` by a rectangular lattice
@@ -27,6 +28,7 @@ are local diffeomorphisms; along them the isomorphism is the real-linear identif
 * `TauCeti.rectangularPeriodPair p q`: the period pair `(p, q i)`.
 * `TauCeti.rectangularLattice p q`: the lattice `pℤ + qiℤ` of `ℂ`, the period lattice of
   `TauCeti.rectangularPeriodPair p q` (`TauCeti.rectangularLattice_eq`).
+* `TauCeti.rectangularLatticeEquivProd p q`: the coordinates `Λ ≃+ ℤ × ℤ` in the basis `(p, q i)`.
 * `TauCeti.rectangularLatticeQuotientAddEquiv p q`: the isomorphism `ℂ ⧸ Λ ≃ ℝ / pℤ × ℝ / qℤ`,
   `[z] ↦ ([Re z], [Im z])`.
 * `TauCeti.rectangularLatticeQuotientDiffeomorph p q n`: the same map as a `C^n` diffeomorphism.
@@ -126,15 +128,25 @@ theorem ofReal_mem_rectangularLattice : (p : ℂ) ∈ rectangularLattice p q :=
 theorem ofReal_mul_I_mem_rectangularLattice : (q : ℂ) * Complex.I ∈ rectangularLattice p q :=
   (rectangularPeriodPair p q).ω₂_mem_lattice
 
+/-- The coordinates of the lattice `pℤ + qiℤ` in its basis `(p, q i)`: the isomorphism
+`pℤ + qiℤ ≃+ ℤ × ℤ` whose inverse sends `(m, n)` to `m p + n q i`
+(`TauCeti.coe_rectangularLatticeEquivProd_symm_apply`). It is `PeriodPair.latticeEquivProd` of the
+period pair `(p, q i)`. -/
+def rectangularLatticeEquivProd : rectangularLattice p q ≃+ ℤ × ℤ :=
+  (AddEquiv.addSubgroupCongr (rectangularLattice_eq p q)).trans
+    (rectangularPeriodPair p q).latticeEquivProd.toAddEquiv
+
+/-- The lattice vector with coordinates `(m, n)` in the basis `(p, q i)` is `m p + n q i`. -/
+@[simp]
+theorem coe_rectangularLatticeEquivProd_symm_apply (v : ℤ × ℤ) :
+    ((rectangularLatticeEquivProd p q).symm v : ℂ) = v.1 * p + v.2 * (q * Complex.I) :=
+  (rectangularPeriodPair p q).latticeEquiv_symm_apply v
+
 instance : DiscreteTopology (rectangularLattice p q) :=
   inferInstanceAs (DiscreteTopology (rectangularPeriodPair p q).lattice)
 
 instance : IsZLattice ℝ (rectangularLattice p q).toIntSubmodule :=
   inferInstanceAs (IsZLattice ℝ (rectangularPeriodPair p q).lattice)
-
-/-- The torus `ℂ ⧸ (pℤ + qiℤ)` is connected, as the image of `ℂ`. -/
-instance : ConnectedSpace (ℂ ⧸ rectangularLattice p q) :=
-  QuotientAddGroup.mk_surjective.connectedSpace continuous_quotient_mk'
 
 /-- A complex number lies in the lattice `pℤ + qiℤ` exactly when its real part vanishes in
 `ℝ / pℤ` and its imaginary part in `ℝ / qℤ`, that is, when they are integer multiples of `p` and

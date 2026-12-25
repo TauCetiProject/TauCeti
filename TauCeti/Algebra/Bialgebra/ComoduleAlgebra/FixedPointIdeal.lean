@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.WeightSpace
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.RingTheory.TensorProduct.MonoidAlgebra
@@ -57,11 +58,16 @@ affine groups, which are the fixed points of the conjugation action.
   fixed-point ideal.
 * `TauCeti.Comodule.sub_weightProj_one_mem_fixedPointIdeal`: modulo the fixed-point ideal, every
   function agrees with its weight-`1` component.
+* `TauCeti.Comodule.weightProj_mem_of_fixedPointIdeal_le`: the weight projections preserve every
+  ideal containing the fixed-point ideal.
 * `TauCeti.Comodule.fixedPointIdeal_le_ker_iff`: an algebra map kills the fixed-point ideal
   exactly when it is a fixed point of the coaction.
 * `TauCeti.ComoduleAlgebra.formallySmooth_quotient_fixedPointIdeal`: **the fixed-point quotient
   of a formally smooth comodule algebra over `R[M]` is formally smooth**; for commutative `M`,
   this is the fixed-point subscheme of a diagonalizable action.
+* `TauCeti.ComoduleAlgebra.fixedPointIdeal_le_pow`: **a fixed-point ideal contained in the square of
+  an ideal lies in all its powers**, so an action of a diagonalizable group that fixes the
+  first-order neighbourhood of a point fixes all its infinitesimal neighbourhoods.
 
 ## References
 
@@ -118,10 +124,17 @@ theorem sub_weightProj_one_mem_fixedPointIdeal (a : A) :
     exact weightProj_mem_fixedPointIdeal hm a
   · simp
 
+/-- The weight projections preserve every ideal containing the fixed-point ideal. -/
+theorem weightProj_mem_of_fixedPointIdeal_le {I : Ideal A} (h : fixedPointIdeal R M A ≤ I) (m : M)
+    {a : A} (ha : a ∈ I) : weightProj R M A m a ∈ I := by
+  rcases eq_or_ne m 1 with rfl | hm
+  · simpa using sub_mem ha (h (sub_weightProj_one_mem_fixedPointIdeal a))
+  · exact h (weightProj_mem_fixedPointIdeal hm a)
+
 /-- **An algebra map kills the fixed-point ideal exactly when it is a fixed point of the
 coaction**: pushing the coaction forward along it gives the trivial coaction `a ↦ f a ⊗ 1`. -/
 theorem fixedPointIdeal_le_ker_iff {B : Type x} [CommRing B] [Algebra R B] (f : A →ₐ[R] B) :
-    fixedPointIdeal R M A ≤ RingHom.ker f ↔
+    fixedPointIdeal R M A ≤ RingHom.ker (f : A →+* B) ↔
       ∀ a, Algebra.TensorProduct.map f (AlgHom.id R (MonoidAlgebra R M))
         (coact (R := R) (C := MonoidAlgebra R M) a) = f a ⊗ₜ[R] 1 := by
   classical
@@ -142,7 +155,7 @@ theorem fixedPointIdeal_le_ker_iff {B : Type x} [CommRing B] [Algebra R B] (f : 
     by_cases hm : m = 1
     · subst hm
       have hsub := h (sub_weightProj_one_mem_fixedPointIdeal a)
-      rw [RingHom.mem_ker, map_sub, sub_eq_zero] at hsub
+      rw [RingHom.mem_ker, RingHom.coe_coe, map_sub, sub_eq_zero] at hsub
       simp [hsub]
     · rw [Finsupp.single_eq_of_ne hm, zero_smul]
       exact h (weightProj_mem_fixedPointIdeal hm a)
@@ -184,11 +197,11 @@ private theorem coeff_orbitMap (φ : A →ₐ[R] C) (a : A) (m : M) :
     (orbitMap φ a).coeff m = φ (weightProj R M A m a) := by
   simp only [orbitMap, AlgHom.comp_apply, coactAlgHom_apply, weightProj_apply]
   induction coact (R := R) (C := MonoidAlgebra R M) a using TensorProduct.inductionOn with
-  | add s t hs ht => simp only [map_add, MonoidAlgebra.coeff_add, Finsupp.add_apply, hs, ht]
+  | add s t hs ht => simp only [map_add, MonoidAlgebra.coeff_add, add_apply, hs, ht]
   | tmul b p =>
     rw [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, AlgEquiv.coe_toAlgHom,
       AlgEquiv.coe_toAlgHom, Algebra.TensorProduct.comm_tmul, MonoidAlgebra.tensorAlgEquiv_tmul,
-      MonoidAlgebra.coeff_smul, Finsupp.smul_apply, MonoidAlgebra.coeff_mapAlgHom,
+      MonoidAlgebra.coeff_smul, smul_apply, MonoidAlgebra.coeff_mapAlgHom,
       LinearMap.tensorComponent_tmul, monoidCoeff_apply, map_smul, Algebra.ofId_apply,
       smul_eq_mul, Algebra.smul_def, mul_comm]
 
@@ -238,11 +251,11 @@ instance formallySmooth_quotient_fixedPointIdeal [Algebra.FormallySmooth R A] :
       Ideal.Quotient.eq_zero_iff_mem.mpr (weightProj_mem_fixedPointIdeal (R := R) hm a), map_zero]
   -- Its weight-`1` component is a point of the fixed locus lifting the same point.
   let g := weightOneAlgHom hJ φ hφJ
-  have hg : fixedPointIdeal R M A ≤ RingHom.ker g := by
+  have hg : fixedPointIdeal R M A ≤ RingHom.ker (g : A →+* C) := by
     refine Ideal.span_le.mpr fun a ha ↦ ?_
     simp only [Set.mem_iUnion, Set.mem_compl_iff, Set.mem_singleton_iff, SetLike.mem_coe] at ha
     obtain ⟨m, hm, ha⟩ := ha
-    rw [SetLike.mem_coe, RingHom.mem_ker, weightOneAlgHom_apply,
+    rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, weightOneAlgHom_apply,
       weightProj_of_mem_of_ne (Ne.symm hm) ha, map_zero]
   refine ⟨Ideal.Quotient.liftₐ _ g fun a ha ↦ RingHom.mem_ker.mp (hg ha),
     Ideal.Quotient.algHom_ext R ?_⟩
@@ -252,6 +265,58 @@ instance formallySmooth_quotient_fixedPointIdeal [Algebra.FormallySmooth R A] :
   rw [← Ideal.Quotient.eq, ← Ideal.Quotient.mkₐ_eq_mk R] at hsub
   rw [AlgHom.comp_apply, weightOneAlgHom_apply, ← AlgHom.comp_apply, hφ, AlgHom.comp_apply,
     AlgHom.comp_apply, ← hsub]
+
+section Powers
+
+/-- If the fixed-point ideal lies in `I ^ 2`, an element of `I ^ (n + 1)` agrees with its
+weight-`1` component modulo `I ^ (n + 2)`. -/
+private theorem sub_weightProj_one_mem_pow {I : Ideal A} (h : fixedPointIdeal R M A ≤ I ^ 2)
+    (n : ℕ) {a : A} (ha : a ∈ I ^ (n + 1)) : a - weightProj R M A 1 a ∈ I ^ (n + 2) := by
+  have hI (m : M) (a : A) (ha : a ∈ I) : weightProj R M A m a ∈ I :=
+    weightProj_mem_of_fixedPointIdeal_le (h.trans (Ideal.pow_le_self two_ne_zero)) m ha
+  induction n generalizing a with
+  | zero => exact h (sub_weightProj_one_mem_fixedPointIdeal a)
+  | succ n ih =>
+    rw [pow_succ] at ha
+    induction ha using Submodule.mul_induction_on' with
+    | mem_mul_mem b hb c hc =>
+      set b₁ := weightProj R M A 1 b
+      set c₁ := weightProj R M A 1 c
+      have hbc : b * c - b₁ * c₁ ∈ I ^ (n + 1 + 2) := by
+        rw [show b * c - b₁ * c₁ = (b - b₁) * c + b₁ * (c - c₁) by ring]
+        refine add_mem ?_ ?_
+        · exact pow_succ I (n + 2) ▸ Ideal.mul_mem_mul (ih hb) hc
+        · exact pow_add I (n + 1) 2 ▸ Ideal.mul_mem_mul (weightProj_mem_pow hI (n + 1) 1 hb)
+            (h (sub_weightProj_one_mem_fixedPointIdeal c))
+      have hfix : weightProj R M A 1 (b₁ * c₁) = b₁ * c₁ :=
+        weightProj_of_mem (one_mul (1 : M) ▸ mul_mem_weightSpace
+          (weightProj_mem_weightSpace 1 b) (weightProj_mem_weightSpace 1 c))
+      have hproj := weightProj_mem_pow hI (n + 1 + 2) 1 hbc
+      rw [map_sub, hfix] at hproj
+      simpa using sub_mem hbc hproj
+    | add b _ c _ hb hc => simpa only [map_add, add_sub_add_comm] using add_mem hb hc
+
+/-- **A fixed-point ideal contained in the square of an ideal lies in all its powers.** Let `A` be
+a comodule algebra over `R[M]` and `I` an ideal of `A`. If the fixed-point ideal lies in `I ^ 2`,
+it lies in `I ^ n` for every `n`.
+
+For commutative `M` and the ideal `I` of a point `x` of `Spec A`, the hypothesis says that `D(M)`
+fixes the first-order neighbourhood of `x` pointwise, and the conclusion that it fixes every
+infinitesimal neighbourhood of `x` pointwise. -/
+theorem fixedPointIdeal_le_pow {I : Ideal A} (h : fixedPointIdeal R M A ≤ I ^ 2) (n : ℕ) :
+    fixedPointIdeal R M A ≤ I ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    cases n with
+    | zero => exact (h.trans (Ideal.pow_le_self two_ne_zero)).trans_eq (pow_one I).symm
+    | succ n =>
+      rw [fixedPointIdeal, Ideal.span_le]
+      refine Set.iUnion₂_subset fun m hm a ha ↦ ?_
+      have ha' := sub_weightProj_one_mem_pow h n (ih (weightSpace_subset_fixedPointIdeal hm ha))
+      rwa [weightProj_of_mem_of_ne (Ne.symm hm) ha, sub_zero] at ha'
+
+end Powers
 
 end ComoduleAlgebra
 

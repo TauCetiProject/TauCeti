@@ -29,6 +29,8 @@ type is Mathlib's `TopologicalSpace.OpenNhdsOf 1`, ordered by inclusion, and the
 ## Main results
 
 * `TauCeti.LieTestFunction.smoothApproximateIdentity I μ U`: the test function `u_U`.
+* `TauCeti.LieTestFunction.norm_integral_smoothApproximateIdentity_smul_sub_le`: integration
+  against `u_U` moves a continuous function by at most its oscillation on the support of `u_U`.
 * `TauCeti.LieTestFunction.tendsto_integral_smoothApproximateIdentity_smul`: integration against
   `u_U` tends to evaluation at the identity on continuous functions.
 
@@ -114,6 +116,26 @@ theorem tendsto_tsupport_smoothApproximateIdentity :
   filter_upwards [eventually_le_atBot V] with U hU
   exact (tsupport_smoothApproximateIdentity_subset I μ U).trans fun _ hx ↦ hV (hU hx)
 
+/-- **The approximate-identity estimate.** If a continuous function `φ` with values in a complex
+Banach space stays within `ε` of `y` on the support of `u_U`, then `∫ u_U(x) • φ(x) dμ(x)` is
+within `ε` of `y`. -/
+theorem norm_integral_smoothApproximateIdentity_smul_sub_le {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℂ F] [CompleteSpace F] (U : OpenNhdsOf (1 : G)) {φ : G → F} (hφ : Continuous φ)
+    {y : F} {ε : ℝ} (hφU : ∀ x ∈ tsupport (smoothApproximateIdentity I μ U), ‖φ x - y‖ ≤ ε) :
+    ‖(∫ x, smoothApproximateIdentity I μ U x • φ x ∂μ) - y‖ ≤ ε := by
+  obtain ⟨hf, hfc, hf0, -, hf1⟩ := (exists_smoothApproximateIdentity I μ U).choose_spec
+  set f := (exists_smoothApproximateIdentity I μ U).choose
+  let g : CompactlySupportedContinuousMap G ℝ := ⟨⟨f, hf.continuous⟩, hfc⟩
+  have hsupp : tsupport g = tsupport (smoothApproximateIdentity I μ U) := by
+    rw [coe_smoothApproximateIdentity]
+    exact (tsupport_comp_eq Complex.ofReal_eq_zero _).symm
+  have hint : ∫ x, smoothApproximateIdentity I μ U x • φ x ∂μ = ∫ x, g x • φ x ∂μ := by
+    simp only [coe_smoothApproximateIdentity]
+    congr 1 with x
+  rw [hint]
+  exact CompactlySupportedContinuousMap.norm_integral_smul_sub_le hf0 hf1 hφ fun x hx ↦
+    hφU x (hsupp ▸ hx)
+
 /-- **Smooth approximate identities.** For a continuous function `φ` with values in a complex
 Banach space, `∫ u_U(y) • φ(y) dμ(y)` tends to `φ 1` as the identity neighbourhood `U`
 shrinks. -/
@@ -125,20 +147,11 @@ theorem tendsto_integral_smoothApproximateIdentity_smul {F : Type*} [NormedAddCo
     (isOpen_lt (hφ.dist continuous_const) continuous_const).mem_nhds (by simpa using hε)
   filter_upwards [tendsto_smallSets_iff.1 (tendsto_tsupport_smoothApproximateIdentity I μ) _ hV]
     with U hU
-  obtain ⟨hf, hfc, hf0, -, hf1⟩ := (exists_smoothApproximateIdentity I μ U).choose_spec
-  set f := (exists_smoothApproximateIdentity I μ U).choose
-  let g : CompactlySupportedContinuousMap G ℝ := ⟨⟨f, hf.continuous⟩, hfc⟩
-  have hsupp : tsupport g = tsupport (smoothApproximateIdentity I μ U) := by
-    rw [coe_smoothApproximateIdentity]
-    exact (tsupport_comp_eq Complex.ofReal_eq_zero _).symm
-  have hint : ∫ x, smoothApproximateIdentity I μ U x • φ x ∂μ = ∫ x, g x • φ x ∂μ := by
-    simp only [coe_smoothApproximateIdentity]
-    congr 1 with x
-  rw [dist_eq_norm, hint]
-  refine (CompactlySupportedContinuousMap.norm_integral_smul_sub_le (ε := ε / 2) hf0 hf1 hφ
-    fun x hx ↦ ?_).trans_lt (half_lt_self hε)
+  rw [dist_eq_norm]
+  refine (norm_integral_smoothApproximateIdentity_smul_sub_le I μ U hφ fun x hx ↦ ?_).trans_lt
+    (half_lt_self hε)
   rw [← dist_eq_norm]
-  exact (hU (hsupp ▸ hx)).le
+  exact (hU hx).le
 
 end LieTestFunction
 

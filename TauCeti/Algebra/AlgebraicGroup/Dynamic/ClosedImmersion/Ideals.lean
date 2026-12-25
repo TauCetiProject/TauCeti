@@ -6,18 +6,20 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 /-!
 # Defining ideals of dynamic subgroups under closed immersions
 
-A closed immersion identifies the dynamic parabolic and unipotent subgroup with the
+A closed immersion identifies the dynamic parabolic, Levi and unipotent subgroup with the
 scheme-theoretic inverse images of the corresponding ambient subgroups. This file expresses
 that compatibility as equality of defining Hopf ideals. In particular, differentiating these
 equalities allows a faithful matrix representation to compute dynamic tangent spaces.
 Read in the ambient group, the dynamic parabolic and unipotent subgroups of a closed subgroup `Z`
-are the intersections `Z ∩ P_G(λ)` and `Z ∩ U_G(λ)`.
+are the intersections `Z ∩ P_G(λ)` and `Z ∩ U_G(λ)`, and its dynamic Levi subgroup is
+`Z ∩ Z_G(λ)`.
 
 The comparison retains the infinitesimal structure; no reducedness or smoothness
 assumption is required.
@@ -58,6 +60,18 @@ theorem parabolicDefiningHopfIdeal_eq_map_of_surjective
   simp only [HopfIdeal.mem_map_iff_of_surjective hφ, BialgHom.mapDomain_apply_apply,
     forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
 
+/-- The dynamic Levi subgroup of a closed subgroup is the scheme-theoretic inverse image of the
+ambient dynamic Levi subgroup. -/
+theorem leviDefiningHopfIdeal_eq_map_of_surjective
+    (φ : H →ₐc[R] K) (hφ : Function.Surjective φ)
+    (l : K →ₐc[R] LaurentPolynomial R) :
+    leviDefiningHopfIdeal l = (leviDefiningHopfIdeal (l.comp φ)).map φ := by
+  rw [leviDefiningHopfIdeal_def, leviDefiningHopfIdeal_def, HopfIdeal.map_sup,
+    parabolicDefiningHopfIdeal_eq_map_of_surjective φ hφ l,
+    parabolicDefiningHopfIdeal_eq_map_of_surjective φ hφ l.oppositeCocharacter,
+    oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg,
+    oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg, BialgHom.comp_assoc]
+
 /-- The dynamic unipotent subgroup of a closed subgroup is the scheme-theoretic inverse
 image of the ambient dynamic unipotent subgroup. -/
 theorem unipotentDefiningHopfIdeal_eq_map_of_surjective
@@ -95,5 +109,30 @@ theorem comapOfSurjective_unipotentDefiningHopfIdeal
     l.unipotentDefiningHopfIdeal.comapOfSurjective φ hφ =
       (l.comp φ).unipotentDefiningHopfIdeal ⊔ HopfIdeal.kerOfSurjective φ hφ := by
   rw [unipotentDefiningHopfIdeal_eq_map_of_surjective φ hφ l, HopfIdeal.comapOfSurjective_map]
+
+/-- Regard `λ` as a cocharacter of its dynamic parabolic `P(λ)`. Its dynamic parabolic is then
+the whole of `P(λ)`. -/
+@[simp]
+theorem parabolicDefiningHopfIdeal_parabolicCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
+    parabolicDefiningHopfIdeal l.parabolicCocharacter = ⊥ := by
+  have hs : Function.Surjective
+      (Bialgebra.Quotient.mkBialgHom (R := R) (parabolicDefiningHopfIdeal l).toIdeal) :=
+    Bialgebra.Quotient.mkBialgHom_surjective _
+  rw [parabolicDefiningHopfIdeal_eq_map_of_surjective _ hs,
+    parabolicCocharacter_comp_mkBialgHom, HopfIdeal.map_eq_bot_iff_le_ker _ _ hs,
+    HopfIdeal.kerOfSurjective_mkBialgHom]
+
+/-- A function on `P(λ)` lies in the defining ideal of the dynamic Levi of the restricted
+cocharacter exactly when it vanishes on the ambient dynamic Levi `Z(λ)`. -/
+theorem mem_leviDefiningHopfIdeal_parabolicCocharacter_iff (l : H →ₐc[R] LaurentPolynomial R)
+    {x : H ⧸ (parabolicDefiningHopfIdeal l).toIdeal} :
+    x ∈ leviDefiningHopfIdeal l.parabolicCocharacter ↔
+      (CommHopfAlgCat.quotientMapOfLe (.of R H)
+        (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)).hom x = 0 := by
+  rw [leviDefiningHopfIdeal_eq_map_of_surjective _ (Bialgebra.Quotient.mkBialgHom_surjective _),
+    parabolicCocharacter_comp_mkBialgHom,
+    ← CommHopfAlgCat.kerOfSurjective_quotientMapOfLe (.of R H)
+      (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l), HopfIdeal.mem_kerOfSurjective,
+    CommHopfAlgCat.quotientMapOfLe, CommHopfAlgCat.hom_ofHom]
 
 end BialgHom

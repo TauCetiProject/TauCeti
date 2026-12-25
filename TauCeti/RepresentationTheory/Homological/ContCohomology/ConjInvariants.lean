@@ -157,10 +157,10 @@ noncomputable def H1ConjInvariantsEquivOfSmulEqSelf :
     (Additive.toMul (H1EquivOfSmulEqSelf (fun (n : N) (m : M) ↦ htriv n m) x.val)) _
     (pLowerCentralStep_subgroupOf_le_ker_of_mem_H1ConjInvariants htriv p hpM x.property))
   invFun ψ := ⟨(H1EquivOfSmulEqSelf (fun (n : N) (m : M) ↦ htriv n m)).symm
-      (Additive.ofMul ((Additive.toMul ψ).comp (Subgroup.quotientMkContinuousMonoidHom _))),
+      (Additive.ofMul ((Additive.toMul ψ).comp (QuotientTopGroup.mk _))),
     (mem_H1ConjInvariants_iff_of_smul_eq_self htriv).mpr fun g n ↦ by
       simp only [AddEquiv.apply_symm_apply, toMul_ofMul, ContinuousMonoidHom.comp_toFun,
-        Subgroup.quotientMkContinuousMonoidHom_apply, mk_conjNormal_eq]⟩
+        QuotientTopGroup.mk_apply, mk_conjNormal_eq]⟩
   left_inv x := Subtype.ext <| by
     simp only [toMul_ofMul, ContinuousMonoidHom.quotientLift_comp_quotientMk, ofMul_toMul,
       AddEquiv.symm_apply_apply]
@@ -170,7 +170,7 @@ noncomputable def H1ConjInvariantsEquivOfSmulEqSelf :
   map_add' x y := Additive.toMul.injective <| by
     ext q
     obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective q
-    simp only [toMul_ofMul, toMul_add, ContinuousMonoidHom.mul_apply,
+    simp only [toMul_ofMul, toMul_add, mul_apply,
       ContinuousMonoidHom.quotientLift_mk, AddSubgroup.coe_add, map_add]
 
 /-- The character of `N ⧸ Nᵖ[N, G]` attached to a conjugation-invariant class takes, at the class
@@ -190,7 +190,7 @@ theorem H1ConjInvariantsEquivOfSmulEqSelf_symm_apply_coe
     (ψ : Additive ((N ⧸ (pLowerCentralStep p N).subgroupOf N) →ₜ* Multiplicative M)) :
     ((H1ConjInvariantsEquivOfSmulEqSelf htriv p hpM).symm ψ : H1 N M) =
       (H1EquivOfSmulEqSelf (fun (n : N) (m : M) ↦ htriv n m)).symm
-        (Additive.ofMul ((Additive.toMul ψ).comp (Subgroup.quotientMkContinuousMonoidHom _))) := by
+        (Additive.ofMul ((Additive.toMul ψ).comp (QuotientTopGroup.mk _))) := by
   rw [H1ConjInvariantsEquivOfSmulEqSelf]
   simp only [AddEquiv.symm_mk, AddEquiv.coe_mk, Equiv.coe_fn_symm_mk]
 

@@ -31,12 +31,14 @@ file develops the map and its basic properties, which hold for every coadjoint-e
   their values lie in one coadjoint orbit (`chamberMap_eq_chamberMap_iff`).
 * **Continuity.** `μ₊` is continuous when `μ` is (`continuous_chamberMap`), since it is the
   composite of `μ`, the quotient map and the inverse of the chamber homeomorphism
-  (`chamberMap_eq_chamberCoadjointOrbitHomeomorph_symm`).
+  (`chamberMap_eq_chamberCoadjointOrbitHomeomorph_symm`). So the points `x` at which `μ x` is the
+  covector `B (μ₊ x)` form a closed set (`isClosed_setOf_apply_eq_chamberMap`).
 * **Invariance and image.** If `G` acts on `M` and `μ (g • x) = Ad*_g (μ x)`, as for an equivariant
   moment map (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.apply_smul`), then `μ₊` is invariant
-  (`chamberMap_smul`), and its image is the set of points of `C` whose covectors are values of `μ`
-  (`range_chamberMap`): the image of `μ₊` is `μ(M) ∩ t*₊`, read in `t` through `B`. When `M` is
-  compact and `μ` continuous, this set is compact
+  (`chamberMap_smul`), every orbit meets the fibre of `μ` over the covector of its chamber value
+  (`exists_apply_smul_eq_chamberMap`), and its image is the set of points of `C` whose covectors
+  are values of `μ` (`range_chamberMap`): the image of `μ₊` is `μ(M) ∩ t*₊`, read in `t` through
+  `B`. When `M` is compact and `μ` continuous, this set is compact
   (`TauCeti.isCompact_closedChamber_inter_preimage` with `K = μ(M)`, proved for any compact set of
   covectors of any finite-dimensional space in `TauCeti.Geometry.Convex.Cone.ClosedChamber`).
 * **Fibres.** The fibre of `μ₊` over `p` is the saturation `G · μ⁻¹(B p)` of the fibre of `μ`
@@ -69,8 +71,11 @@ All in the namespace `TauCeti.IsRootPlaneDecomposition`, except the one written 
 * `chamberMap_eq_iff`, `orbitRel_chamberMap`: characterization of `μ₊`.
 * `chamberMap_eq_chamberMap_iff`: the fibres of `μ₊` are the preimages of coadjoint orbits.
 * `continuous_chamberMap`: `μ₊` is continuous.
+* `isClosed_setOf_apply_eq_chamberMap`: the points `x` with `μ x = B (μ₊ x)` form a closed set.
 * `chamberMap_smul`, `range_chamberMap`: for an equivariant map, `μ₊` is invariant and its image
   is `μ(M) ∩ t*₊`.
+* `exists_apply_smul_eq_chamberMap`: for an equivariant map, some translate `g • x` has
+  `μ (g • x) = B (μ₊ x)`.
 * `preimage_chamberMap_singleton`, `isPreconnected_preimage_chamberMap_singleton`: the fibres of
   `μ₊` are the saturations of the fibres of `μ`, and are preconnected when those are.
 * `chamberMap_orbitMap`: the chamber map of a coadjoint orbit is constant.
@@ -240,6 +245,24 @@ theorem continuous_chamberMap [TopologicalSpace M]
   exact (hD.chamberCoadjointOrbitHomeomorph hT hB hsep hF ht hX).symm.continuous.comp
     (continuous_quot_mk.comp hμ)
 
+/-- The points at which `μ` is the covector of its chamber map form a closed set, for a continuous
+map `μ` into `𝔤*` with its module topology. -/
+theorem isClosed_setOf_apply_eq_chamberMap [TopologicalSpace M]
+    [TopologicalSpace (Dual ℝ (GroupLieAlgebra I G))]
+    [IsModuleTopology ℝ (Dual ℝ (GroupLieAlgebra I G))] (hμ : Continuous μ) :
+    IsClosed {y | μ y = B (hD.chamberMap hT hB hsep hF ht hX μ y : t)} := by
+  -- Compare in the continuous dual, where the two sides are continuous.
+  let e : Dual ℝ (GroupLieAlgebra I G) ≃ₗ[ℝ] StrongDual ℝ E :=
+    LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)
+  have he : Continuous e := IsModuleTopology.continuous_of_linearMap e.toLinearMap
+  have hBc : Continuous fun p : t ↦ e (B p) :=
+    LinearMap.continuous_of_finiteDimensional (e.toLinearMap ∘ₗ B ∘ₗ t.subtype)
+  convert isClosed_eq (he.comp hμ)
+    (hBc.comp (continuous_subtypeVal.comp (hD.continuous_chamberMap hT hB hsep hF ht hX hμ)))
+    using 1
+  ext y
+  exact e.injective.eq_iff.symm
+
 /-- **The chamber map of an equivariant map is invariant.** If `μ (g • x) = Ad*_g (μ x)`, then
 `μ₊ (g • x) = μ₊ x`. -/
 theorem chamberMap_smul [MulAction G M]
@@ -247,6 +270,15 @@ theorem chamberMap_smul [MulAction G M]
     hD.chamberMap hT hB hsep hF ht hX μ (g • x) = hD.chamberMap hT hB hsep hF ht hX μ x :=
   (hD.chamberMap_eq_chamberMap_iff hT hB hsep hF ht hX).mpr
     ((Representation.orbitRel_apply _).mpr ⟨g, (hμ g x).symm⟩)
+
+/-- **The chamber value is attained on the orbit.** If `μ (g • x) = Ad*_g (μ x)`, then some
+translate `g • x` of `x` has `μ (g • x) = B (μ₊ x)`. -/
+theorem exists_apply_smul_eq_chamberMap [MulAction G M]
+    (hμ : ∀ (g : G) (x : M), μ (g • x) = coadjointRepresentation ℝ I G g (μ x)) (x : M) :
+    ∃ g : G, μ (g • x) = B (hD.chamberMap hT hB hsep hF ht hX μ x : t) := by
+  obtain ⟨g, hg⟩ := (Representation.orbitRel_apply _).mp
+    ((coadjointRepresentation ℝ I G).orbitRel.symm (hD.orbitRel_chamberMap hT hB hsep hF ht hX x))
+  exact ⟨g, by rw [hμ, hg]⟩
 
 /-- **The image of the chamber map.** For a coadjoint-equivariant map `μ`, the image of `μ₊` is
 the set of points `p` of the closed chamber whose covectors `B p` are values of `μ`: it is
@@ -259,10 +291,8 @@ theorem range_chamberMap [MulAction G M]
   refine ⟨?_, ?_⟩
   · -- `Ad*_g (μ x) = B p` is the value of `μ` at `g • x`.
     rintro ⟨x, rfl⟩
-    obtain ⟨g, hg⟩ := (Representation.orbitRel_apply _).mp
-      ((coadjointRepresentation ℝ I G).orbitRel.symm
-        (hD.orbitRel_chamberMap hT hB hsep hF ht hX (μ := μ) x))
-    exact ⟨g • x, by rw [hμ, hg]⟩
+    obtain ⟨g, hg⟩ := hD.exists_apply_smul_eq_chamberMap hT hB hsep hF ht hX hμ x
+    exact ⟨g • x, hg⟩
   · rintro ⟨x, hx⟩
     exact ⟨x, (hD.chamberMap_eq_iff hT hB hsep hF ht hX).mpr
       (hx ▸ (coadjointRepresentation ℝ I G).orbitRel.refl _)⟩

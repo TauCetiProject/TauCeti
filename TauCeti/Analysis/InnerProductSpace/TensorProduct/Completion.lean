@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Completion
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Basic
 public import TauCeti.Analysis.Normed.Operator.Completion
 import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Topology.Algebra.Module.Span
 import TauCeti.Topology.UniformSpace.Completion
 
 /-!
@@ -22,7 +23,9 @@ product `E ⊗[𝕜] F` the inner product with `⟪x ⊗ₜ y, x' ⊗ₜ y'⟫ =
 space, whether or not `E` and `F` are complete. This file develops the core API and bounded
 operators on it.
 
-* The pure tensors `x ⊗ₜ y` span a dense subspace (`TensorProduct.dense_span_coe_tmul`), so a
+* The pure tensors `x ⊗ₜ y` span a dense subspace (`TensorProduct.dense_span_coe_tmul`), as do
+  those with `x` and `y` in families spanning dense subspaces of the factors
+  (`TensorProduct.dense_span_coe_tmul_of_dense_span`), so a
   bounded (semi)linear operator out of `E ⊗̂ F` is determined by its values on them
   (`TensorProduct.completion_ext`, `TensorProduct.completion_ext_iff`), a vector
   orthogonal to all of them vanishes (`TensorProduct.eq_zero_of_forall_inner_coe_tmul`), vectors
@@ -46,6 +49,11 @@ operators on it.
   `(f ⊗ g)† = f† ⊗ g†` (`TensorProduct.adjoint_mapLCompletion`): if `f'` and `g'` are formal
   adjoints of `f` and `g` then `mapL f' g'` is a formal adjoint of `mapL f g`
   (`TensorProduct.inner_mapL_left`), so `ContinuousLinearMap.adjoint_completion` applies.
+* For subspaces `p ⊆ E` and `q ⊆ F` on which `f` and `g` act by scalars `α` and `β`, `f ⊗ g` acts
+  by `α * β` on the inclusion of `p ⊗ q` (`TensorProduct.mapLCompletion_coe_mapIncl`). The sum
+  `(p₁ ⊗ q₁) × (p₂ ⊗ q₂) → E ⊗̂ F` of two such inclusions (`TensorProduct.coprodMapIncl`) is
+  injective when `p₁` and `p₂` lie in eigenspaces of one operator for distinct eigenvalues
+  (`TensorProduct.coprodMapIncl_injective`).
 * Amplification preserves the operator norm when the other factor is nonzero
   (`ContinuousLinearMap.norm_rTensorCompletion`, `ContinuousLinearMap.rTensorCompletionₗᵢ`),
   composition and the identity, and it commutes with adjoints
@@ -120,6 +128,31 @@ theorem dense_span_coe_tmul :
     simp
   exact h ▸ Completion.denseRange_coe.topologicalClosure_map_submodule
     (top_unique (Submodule.le_topologicalClosure _))
+
+/-- The pure tensors `f a ⊗ₜ g b` of vectors of families `f` in `E` and `g` in `F` that span dense
+subspaces span a dense subspace of the completed tensor product of `E` and `F`. -/
+theorem dense_span_coe_tmul_of_dense_span {α β : Type*} {f : α → E} {g : β → F}
+    (hf : (Submodule.span 𝕜 (Set.range f)).topologicalClosure = ⊤)
+    (hg : (Submodule.span 𝕜 (Set.range g)).topologicalClosure = ⊤) :
+    (Submodule.span 𝕜 (Set.range fun p : α × β ↦
+      ((f p.1 ⊗ₜ[𝕜] g p.2 : E ⊗[𝕜] F) : Completion (E ⊗[𝕜] F)))).topologicalClosure = ⊤ := by
+  set S := (Submodule.span 𝕜 (Set.range fun p : α × β ↦
+    ((f p.1 ⊗ₜ[𝕜] g p.2 : E ⊗[𝕜] F) : Completion (E ⊗[𝕜] F)))).topologicalClosure
+  have hS : IsClosed (S : Set (Completion (E ⊗[𝕜] F))) := Submodule.isClosed_topologicalClosure _
+  -- First `x ⊗ₜ g b ∈ S` for every `x`, then `x ⊗ₜ y ∈ S` for all `x` and `y`, by continuity of
+  -- `x ↦ x ⊗ₜ g b`, resp. `y ↦ x ⊗ₜ y`, since `f`, resp. `g`, has dense span.
+  have hmem (x : E) (y : F) : ((x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) : Completion (E ⊗[𝕜] F)) ∈ S :=
+    (Completion.toComplL ∘L mkL 𝕜 E F x).continuous.apply_mem_of_dense_span
+      (Submodule.dense_iff_topologicalClosure_eq_top.2 hg) hS (by
+        rintro _ ⟨b, rfl⟩
+        exact (Completion.toComplL ∘L (mkL 𝕜 E F).flip (g b)).continuous.apply_mem_of_dense_span
+          (Submodule.dense_iff_topologicalClosure_eq_top.2 hf) hS (by
+            rintro _ ⟨a, rfl⟩
+            exact Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨(a, b), rfl⟩)) x) y
+  rw [eq_top_iff, ← dense_span_coe_tmul 𝕜 E F]
+  refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_) hS
+  rintro _ ⟨⟨x, y⟩, rfl⟩
+  exact hmem x y
 
 /-- Two continuous semilinear maps from the completed tensor product of `E` and `F` to a Hausdorff
 space agree when they agree on pure tensors. -/
@@ -291,6 +324,13 @@ theorem mapLCompletion_mul (f₁ f₂ : E →L[𝕜] E) (g₁ g₂ : F →L[𝕜
     mapLCompletion (f₁ * f₂) (g₁ * g₂) = mapLCompletion f₁ g₁ * mapLCompletion f₂ g₂ :=
   mapLCompletion_comp f₁ f₂ g₁ g₂
 
+/-- The tensor product of two involutions is an involution: if `f * f = 1` and `g * g = 1`, then
+`(f ⊗ g) * (f ⊗ g) = 1`. -/
+theorem mapLCompletion_mul_self_eq_one {f : E →L[𝕜] E} {g : F →L[𝕜] F} (hf : f * f = 1)
+    (hg : g * g = 1) : mapLCompletion f g * mapLCompletion f g = 1 := by
+  rw [← mapLCompletion_mul, hf, hg]
+  exact mapLCompletion_id
+
 /-- The tensor product `f† ⊗ g†` is the adjoint of `f ⊗ g`. -/
 @[simp]
 theorem adjoint_mapLCompletion [CompleteSpace E] [CompleteSpace E'] [CompleteSpace F]
@@ -318,6 +358,60 @@ theorem mapLCompletion_commIsometry_completion (f : E →L[𝕜] E')
     exact congr(($(mapL_comp_commIsometry g f) u : Completion (F' ⊗[𝕜] E')))
 
 end mapL
+
+section mapIncl
+
+/-- The tensor product `f ⊗ g` acts by `α * β` on the tensors of a subspace `p` on which `f` acts
+by `α` and a subspace `q` on which `g` acts by `β`. -/
+theorem mapLCompletion_coe_mapIncl {f : E →L[𝕜] E} {g : F →L[𝕜] F} {p : Submodule 𝕜 E}
+    {q : Submodule 𝕜 F} {α β : 𝕜} (hp : ∀ x ∈ p, f x = α • x) (hq : ∀ y ∈ q, g y = β • y)
+    (s : p ⊗[𝕜] q) :
+    mapLCompletion f g (mapIncl p q s : Completion (E ⊗[𝕜] F)) =
+      (α * β) • (mapIncl p q s : Completion (E ⊗[𝕜] F)) := by
+  induction s using TensorProduct.inductionOn with
+  | tmul x y => simp [hp x x.property, hq y y.property, ← smul_tmul', smul_smul, mul_comm]
+  | add s t hs ht => simp only [_root_.map_add, Completion.coe_add, hs, ht, smul_add]
+
+/-- The inclusion `(p₁ ⊗ q₁) × (p₂ ⊗ q₂) → E ⊗̂ F`, `(s, t) ↦ s + t`, of the tensor products of two
+pairs of subspaces (`TensorProduct.coprodMapIncl_apply`). -/
+def coprodMapIncl (p₁ p₂ : Submodule 𝕜 E) (q₁ q₂ : Submodule 𝕜 F) :
+    (p₁ ⊗[𝕜] q₁) × (p₂ ⊗[𝕜] q₂) →ₗ[𝕜] Completion (E ⊗[𝕜] F) :=
+  LinearMap.coprod (Completion.toComplₗᵢ.comp (mapInclIsometry p₁ q₁)).toLinearMap
+    (Completion.toComplₗᵢ.comp (mapInclIsometry p₂ q₂)).toLinearMap
+
+/-- `TensorProduct.coprodMapIncl` sends `(s, t)` to the sum of the inclusions of `s` and `t`. -/
+@[simp]
+theorem coprodMapIncl_apply {p₁ p₂ : Submodule 𝕜 E} {q₁ q₂ : Submodule 𝕜 F}
+    (st : (p₁ ⊗[𝕜] q₁) × (p₂ ⊗[𝕜] q₂)) :
+    coprodMapIncl p₁ p₂ q₁ q₂ st =
+      (mapIncl p₁ q₁ st.1 : Completion (E ⊗[𝕜] F)) +
+        (mapIncl p₂ q₂ st.2 : Completion (E ⊗[𝕜] F)) := by
+  simp [coprodMapIncl]
+
+/-- The inclusion of `(p₁ ⊗ q₁) × (p₂ ⊗ q₂)` into `E ⊗̂ F` is injective when `p₁` and `p₂` lie in
+eigenspaces of an operator `f` for distinct eigenvalues: `f ⊗ 1` separates the two summands. -/
+theorem coprodMapIncl_injective (f : E →L[𝕜] E) {p₁ p₂ : Submodule 𝕜 E}
+    {q₁ q₂ : Submodule 𝕜 F} {α β : 𝕜} (hαβ : α ≠ β)
+    (hp₁ : p₁ ≤ Module.End.eigenspace (f : Module.End 𝕜 E) α)
+    (hp₂ : p₂ ≤ Module.End.eigenspace (f : Module.End 𝕜 E) β) :
+    Function.Injective (coprodMapIncl p₁ p₂ q₁ q₂) := by
+  -- `f ⊗ 1` acts by `α` on the range of the first summand and by `β` on that of the second.
+  have hrange {p : Submodule 𝕜 E} {q : Submodule 𝕜 F} {γ : 𝕜}
+      (hp : p ≤ Module.End.eigenspace (f : Module.End 𝕜 E) γ) :
+      LinearMap.range (Completion.toComplₗᵢ.comp (mapInclIsometry p q)).toLinearMap ≤
+        Module.End.eigenspace
+          (mapLCompletion f (ContinuousLinearMap.id 𝕜 F) : Module.End 𝕜 _) γ := by
+    rintro _ ⟨s, rfl⟩
+    simpa [Module.End.mem_eigenspace_iff] using
+      mapLCompletion_coe_mapIncl (g := ContinuousLinearMap.id 𝕜 F)
+        (fun x hx ↦ Module.End.mem_eigenspace_iff.1 (hp hx)) (β := 1) (fun y _ ↦ by simp) s
+  rw [← LinearMap.ker_eq_bot, coprodMapIncl, LinearMap.ker_coprod_of_disjoint_range _ _
+    (((Module.End.eigenspaces_iSupIndep _).pairwiseDisjoint hαβ).mono (hrange hp₁) (hrange hp₂))]
+  simp only [Submodule.prod_eq_bot_iff, LinearMap.ker_eq_bot, LinearIsometry.coe_toLinearMap]
+  exact ⟨(Completion.toComplₗᵢ.comp (mapInclIsometry p₁ q₁)).isometry.injective,
+    (Completion.toComplₗᵢ.comp (mapInclIsometry p₂ q₂)).isometry.injective⟩
+
+end mapIncl
 
 end TensorProduct
 
@@ -361,6 +455,11 @@ theorem eq_rTensorCompletion_iff {f : E →L[𝕜] E'}
 /-- The amplification `f ⊗ 1` has norm at most `‖f‖`. -/
 theorem norm_rTensorCompletion_le (f : E →L[𝕜] E') : ‖f.rTensorCompletion F‖ ≤ ‖f‖ :=
   (norm_completion _).trans_le (norm_rTensor_le _ _)
+
+/-- The amplification `f ⊗ 1` satisfies `‖(f ⊗ 1) w‖ ≤ ‖f‖ ‖w‖`. -/
+theorem norm_rTensorCompletion_apply_le (f : E →L[𝕜] E') (w : Completion (E ⊗[𝕜] F)) :
+    ‖f.rTensorCompletion F w‖ ≤ ‖f‖ * ‖w‖ :=
+  (f.rTensorCompletion F).le_of_opNorm_le (norm_rTensorCompletion_le f) w
 
 /-- The amplification `f ⊗ 1` to a nonzero space `F` has the same norm as `f`. -/
 @[simp]
@@ -481,6 +580,11 @@ theorem eq_lTensorCompletion_iff {g : F →L[𝕜] F'}
 /-- The amplification `1 ⊗ g` has norm at most `‖g‖`. -/
 theorem norm_lTensorCompletion_le (g : F →L[𝕜] F') : ‖g.lTensorCompletion E‖ ≤ ‖g‖ :=
   (norm_completion _).trans_le (norm_lTensor_le _ _)
+
+/-- The amplification `1 ⊗ g` satisfies `‖(1 ⊗ g) w‖ ≤ ‖g‖ ‖w‖`. -/
+theorem norm_lTensorCompletion_apply_le (g : F →L[𝕜] F') (w : Completion (E ⊗[𝕜] F)) :
+    ‖g.lTensorCompletion E w‖ ≤ ‖g‖ * ‖w‖ :=
+  (g.lTensorCompletion E).le_of_opNorm_le (norm_lTensorCompletion_le g) w
 
 /-- The amplification `1 ⊗ g` from a nonzero space `E` has the same norm as `g`. -/
 @[simp]

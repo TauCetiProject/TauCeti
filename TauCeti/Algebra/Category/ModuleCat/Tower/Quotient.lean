@@ -59,6 +59,10 @@ enveloping algebra of an affine Lie algebra at a fixed level.
 * `TauCeti.ModuleTower.denseRange_toLimQuotients`: the canonical map has dense range.
 * `TauCeti.ModuleTower.limπ_limQuotientsMap`, `TauCeti.ModuleTower.eq_limQuotientsMap`: the
   coordinates of the induced map, and its uniqueness among continuous extensions of `f`.
+* `TauCeti.ModuleTower.symm_toLimQuotients`: the inverse of an extension of a bijection to the
+  completions extends the inverse.
+* `TauCeti.ModuleTower.exists_forall_mem_of_continuous`: a map extending to a continuous map of
+  the completions carries some `Jₘ` into each `J'ₙ`.
 
 ## References
 
@@ -280,6 +284,16 @@ theorem quotientsπ_eq_limπ_of_le {x : (quotients J hJ).lim} {n k : ℕ} (h : n
     quotientsπ J hJ n b = (quotients J hJ).limπ n x := by
   rw [← transitionOfLE_quotientsπ J hJ h, hb, ← LinearMap.comp_apply, transitionOfLE_comp_limπ]
 
+variable {J hJ} in
+/-- If `b` represents the `n`-th coordinate of a point `x` of `lim M ⧸ Jₙ`, then `s • b` represents
+that of `s • x`, for scalars acting on both modules through `R`. -/
+theorem quotientsπ_smul_eq {S : Type*} [SMul S R] [SMul S M] [IsScalarTower S R M]
+    [SMul S (quotients J hJ).lim] [IsScalarTower S R (quotients J hJ).lim]
+    {x : (quotients J hJ).lim} {n : ℕ} {b : M}
+    (hb : quotientsπ J hJ n b = (quotients J hJ).limπ n x) (s : S) :
+    quotientsπ J hJ n (s • b) = (quotients J hJ).limπ n (s • x) := by
+  rw [← smul_one_smul R s b, ← smul_one_smul R s x, map_smul, map_smul, hb]
+
 /-! ### Functoriality -/
 
 section Map
@@ -408,6 +422,35 @@ theorem limQuotientsMap_comp {T : Type*} [Ring T] {τ' : S →+* T} {τ'' : R �
   rw [LinearMap.comp_apply, limπ_limQuotientsMap hJ hJ'' _ hgf (fun c hc ↦ hp (hm hc)) hb,
     limπ_limQuotientsMap hJ' hJ'' g hg hp (limπ_limQuotientsMap hJ hJ' f hf hm hb).symm,
     LinearMap.comp_apply]
+
+variable {hJ hJ'} in
+/-- The inverse of a bijection of completions which extends a bijection `φ : M ≃ N` extends the
+inverse of `φ`. -/
+theorem symm_toLimQuotients {φ : M ≃ N} {ψ : (quotients J hJ).lim ≃ (quotients J' hJ').lim}
+    (hφψ : ∀ x, ψ (toLimQuotients J hJ x) = toLimQuotients J' hJ' (φ x)) (y : N) :
+    ψ.symm (toLimQuotients J' hJ' y) = toLimQuotients J hJ (φ.symm y) := by
+  rw [Equiv.symm_apply_eq, hφψ, Equiv.apply_symm_apply]
+
+variable {hJ hJ'} in
+/-- **A map whose extension to the completions is continuous carries some `Jₘ` into each `J'ₙ`.**
+If `φ : M → N` with `φ 0 = 0` and a continuous map `ψ : lim M ⧸ Jₙ → lim N ⧸ J'ₙ` satisfy
+`ψ ∘ ι = ι ∘ φ`, then for every `n` some `Jₘ` is carried into `J'ₙ` by `φ`. This is the converse of
+`TauCeti.ModuleTower.continuous_limQuotientsMap`, for maps that need not be additive. -/
+theorem exists_forall_mem_of_continuous {φ : M → N} (hφ : φ 0 = 0)
+    {ψ : (quotients J hJ).lim → (quotients J' hJ').lim} (hψ : Continuous ψ)
+    (hφψ : ∀ x, ψ (toLimQuotients J hJ x) = toLimQuotients J' hJ' (φ x)) (n : ℕ) :
+    ∃ m, ∀ c ∈ J m, φ c ∈ J' n := by
+  have h0 : ψ 0 ∈ LinearMap.ker ((quotients J' hJ').limπ n) := by
+    rw [← map_zero (toLimQuotients J hJ), hφψ, hφ, map_zero]
+    exact zero_mem _
+  obtain ⟨m, -, hm⟩ := (quotients J hJ).hasBasis_nhds_zero.mem_iff.1
+    ((((quotients J' hJ').isOpen_ker_limπ n).preimage hψ).mem_nhds h0)
+  refine ⟨m, fun c hc ↦ ?_⟩
+  have hc' : toLimQuotients J hJ c ∈ LinearMap.ker ((quotients J hJ).limπ m) := by
+    rwa [← Submodule.mem_comap, comap_toLimQuotients_ker_limπ]
+  have hφc := hm hc'
+  rwa [Set.mem_preimage, hφψ, SetLike.mem_coe, ← Submodule.mem_comap,
+    comap_toLimQuotients_ker_limπ] at hφc
 
 end Map
 

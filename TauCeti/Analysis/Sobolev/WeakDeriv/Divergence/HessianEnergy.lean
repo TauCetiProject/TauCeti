@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
 import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
+import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Comp
 import TauCeti.Topology.Algebra.Module.Trace
 
 /-!
@@ -132,20 +133,13 @@ theorem HasWeakFDerivOn.eLpNorm_le_eLpNorm_sum_apply_apply (hu : HasWeakFDerivOn
     (hU : HasWeakFDerivOn μ ⊤ U V) (hU₂ : MemLp U 2 μ) (hV₂ : MemLp V 2 μ)
     (b : OrthonormalBasis ι ℝ E) :
     eLpNorm V 2 μ ≤ eLpNorm (fun x ↦ ∑ i, V x (b i) (b i)) 2 μ := by
-  have hL (a a' : E) : MemLp (fun x ↦ V x a a') 2 μ :=
-    hV₂.of_le_mul (g := V) (f := fun x ↦ V x a a') (c := ‖a‖ * ‖a'‖)
-      (((apply ℝ F a').continuous.comp (apply ℝ (E →L[ℝ] F) a).continuous).comp_aestronglyMeasurable
-        hV₂.aestronglyMeasurable)
-      (ae_of_all _ fun x ↦ ((V x).le_opNorm₂ a a').trans_eq (by ring))
-  have hΔ : MemLp (fun x ↦ ∑ i, V x (b i) (b i)) 2 μ :=
-    memLp_finsetSum _ fun i _ ↦ hL (b i) (b i)
+  have hΔ : MemLp (fun x ↦ ∑ i, V x (b i) (b i)) 2 μ := hV₂.sum_apply_apply b
   have hle (x : E) : ‖V x‖ ^ 2 ≤ ∑ i, ∑ j, ‖V x (b i) (b j)‖ ^ 2 :=
     ((V x).opNorm_sq_le_sum_norm_apply_sq_orthonormalBasis b).trans
       (Finset.sum_le_sum fun i _ ↦ (V x (b i)).opNorm_sq_le_sum_norm_apply_sq_orthonormalBasis b)
   have hint : Integrable (fun x ↦ ∑ i, ∑ j, ‖V x (b i) (b j)‖ ^ 2) μ :=
     integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦
-      (hL (b i) (b j)).integrable_norm_pow
-        two_ne_zero
+      (hV₂.apply_apply (b i) (b j)).integrable_norm_pow two_ne_zero
   rw [MemLp.eLpNorm_eq_integral_rpow_norm (f := V) two_ne_zero ENNReal.ofNat_ne_top hV₂,
     hΔ.eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top]
   simp only [ENNReal.toReal_ofNat, Real.rpow_two]

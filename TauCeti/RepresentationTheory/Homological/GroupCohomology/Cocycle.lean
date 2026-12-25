@@ -24,6 +24,8 @@ representation:
   `G` on `M`: `k • f (k⁻¹ * m * k) = m • f k - f k + f m`.
 * `groupCohomology.IsCocycle₁.smul_apply_eq_self_of_apply_eq_zero`: a `1`-cocycle vanishing at
   `γ` and at `φ⁻¹ * γ * φ` takes a value at `φ` fixed by `γ`.
+* `groupCohomology.IsCocycle₁.apply_eq_zero_of_apply_conj_eq_zero`: a `1`-cocycle vanishing at
+  `s⁻¹ * g * s` vanishes at `g` when `g` fixes its value at `s`.
 * `groupCohomology.IsCocycle₁.apply_commutatorElement_of_apply_eq_zero`: the value at `⁅g, z⁆`
   for a `1`-cocycle vanishing at `z`.
 * `groupCohomology.smul_zero_of_isCocycle₁`: an action admitting a `1`-cocycle fixes `0`.
@@ -58,6 +60,10 @@ representation:
   every value of a one-cocycle.
 * `TauCeti.apply_mem_span_range_of_cocycle`: if `z (g * h) = z g + σ g (z h)` for `O`-linear
   endomorphisms `σ g`, each `σ g` sends the span of the values of `z` into itself.
+* `TauCeti.cocycleRangeAction`: if `z (g * h) = z g + ρ g • z h` for a map `ρ : G → A` to a ring,
+  not necessarily multiplicative, with `ρ 1` acting trivially, then `g ↦ ρ g` is an action of `G`
+  on the span of the values of `z` (`TauCeti.coe_smul_cocycleRangeAction`), as `ρ (g * h)` acts
+  there as `ρ g` after `ρ h` (`TauCeti.mul_smul_of_mem_span_range_of_cocycle`).
 
 For the bundled one-cocycles `groupCohomology.cocycles₁ A` of a representation `A`:
 
@@ -67,8 +73,10 @@ For the bundled one-cocycles `groupCohomology.cocycles₁ A` of a representation
   `ρ k (f (k⁻¹ * m * k)) = ρ m (f k) - f k + f m`.
 * `groupCohomology.cocycles₁_ext_of_closure_eq_top`: a one-cocycle is determined by its values
   on a generating set; `groupCohomology.cocycles₁_list_prod_eq_zero`: it vanishes on a product of
-  elements at which it vanishes. Hence `Z¹(G, A)` is a finite module when `G` is finitely
-  generated and `A` is a finite module over a Noetherian ring (an instance).
+  elements at which it vanishes; `groupCohomology.cocycles₁_prod_ofFn`: its value at a finite
+  product, by the product rule. Hence `Z¹(G, A)`, and its quotient `H¹(G, A)`, are finite
+  modules when `G` is finitely generated and `A` is a finite module over a Noetherian ring
+  (instances).
 * `groupCohomology.cocycles₁_apply_inv_mul_inv_mul_mul`: the value of a one-cocycle at a
   commutator `a⁻¹ b⁻¹ a b`, given by the Fox derivatives of the commutator.
 * `groupCohomology.cocycles₁_apply_mem_coinvariantsKer_of_mem_commutator`: modulo the coinvariant
@@ -80,6 +88,10 @@ For the bundled one-cocycles `groupCohomology.cocycles₁ A` of a representation
 * `groupCohomology.cocycles₁.affinePerm`: the affine action `v ↦ ρ g v + f g` of a one-cocycle
   `f`, as a homomorphism to the permutations of the representation, and
   `groupCohomology.d₀₁ToCocycles₁`, the coboundary of a vector as a one-cocycle.
+* `groupCohomology.H1π_d₀₁ToCocycles₁` and `groupCohomology.H1π_sub_d₀₁ToCocycles₁`: a coboundary
+  has class `0`, so subtracting one does not change the class of a cocycle;
+  `groupCohomology.H1π_eq_zero_iff_exists_forall`: a cocycle has class `0` exactly when it is
+  `g ↦ ρ g v - v` for some `v`.
 
 Continuous cohomology uses the conjugation identity in the five-term sequence and in
 transgression, and the cyclic-group facts in its first and second cohomology computations.
@@ -114,6 +126,16 @@ theorem IsCocycle₁.smul_apply_eq_self_of_apply_eq_zero {G M : Type*} [Group G]
   have h := smul_apply_inv_mul_mul_of_isCocycle₁ hc φ γ
   rw [hconj, smul_zero, hγ, add_zero] at h
   exact sub_eq_zero.mp h.symm
+
+/-- If a `1`-cocycle vanishes at `s⁻¹ * g * s` and `g` fixes `c s`, then `c g = 0`: vanishing is
+transported along a conjugation that fixes the value at the conjugating element. The scalar
+multiplication need only preserve zero. -/
+theorem IsCocycle₁.apply_eq_zero_of_apply_conj_eq_zero {G M : Type*} [Group G] [AddCommGroup M]
+    [SMulZeroClass G M] {c : G → M} (hc : IsCocycle₁ c) {g s : G}
+    (hconj : c (s⁻¹ * g * s) = 0) (hg : g • c s = c s) : c g = 0 := by
+  have h := smul_apply_inv_mul_mul_of_isCocycle₁ hc s g
+  rw [hconj, smul_zero, hg, sub_self, zero_add] at h
+  exact h.symm
 
 /-- If `c z = 0`, the value of a one-cocycle at `⁅g, z⁆` is the difference between `c g` and
 its translate by the conjugate `g * z * g⁻¹`. The scalar multiplication need only preserve zero. -/
@@ -298,6 +320,22 @@ theorem cocycles₁.coe_smul (r : k) (f : cocycles₁ A) : ((r • f : cocycles�
 theorem cocycles₁_map_mul (f : cocycles₁ A) (g h : G) : f (g * h) = A.ρ g (f h) + f g :=
   (mem_cocycles₁_iff (f : G → A)).1 f.property g h
 
+/-- If `f` satisfies the cocycle identity for `ρ`, then
+`f (g ^ n) = (1 + ρ g + ⋯ + ρ g ^ (n - 1)) (f g)`. -/
+theorem _root_.Representation.apply_pow_of_apply_mul {k G V : Type*} [Semiring k] [Monoid G]
+    [AddCommGroup V] [Module k V] (ρ : Representation k G V) {f : G → V}
+    (hf : ∀ g h, f (g * h) = ρ g (f h) + f g) (g : G) (n : ℕ) :
+    f (g ^ n) = (∑ i ∈ Finset.range n, ρ g ^ i) (f g) := by
+  induction n with
+  | zero => simpa using hf 1 1
+  | succ n ih =>
+    rw [pow_succ, hf, ih, Finset.sum_range_succ, LinearMap.add_apply, map_pow, add_comm]
+
+/-- The value of a one-cocycle at a power: `f (g ^ n) = (1 + g + ⋯ + g ^ (n - 1)) (f g)`. -/
+theorem cocycles₁_map_pow (f : cocycles₁ A) (g : G) (n : ℕ) :
+    f (g ^ n) = (∑ i ∈ Finset.range n, A.ρ g ^ i) (f g) :=
+  A.ρ.apply_pow_of_apply_mul (cocycles₁_map_mul f) g n
+
 /-- Conjugating the argument of a one-cocycle by `k` and then acting by `k` adds
 `ρ m (f k) - f k` to the value at `m`: `ρ k (f (k⁻¹ * m * k)) = ρ m (f k) - f k + f m`. -/
 theorem cocycles₁_map_inv_mul_mul (f : cocycles₁ A) (k m : G) :
@@ -342,6 +380,24 @@ theorem d₀₁ToCocycles₁_apply {A : Rep.{u} k G} (v : A) (g : G) :
     d₀₁ToCocycles₁ A v g = A.ρ g v - v :=
   (rfl)
 
+/-- The class of the coboundary `g ↦ ρ g v - v` is `0`. -/
+@[simp]
+theorem H1π_d₀₁ToCocycles₁ {A : Rep.{u} k G} (v : A) : H1π A (d₀₁ToCocycles₁ A v) = 0 :=
+  (H1π_eq_zero_iff _).2 ⟨v, (coe_d₀₁ToCocycles₁ v).symm⟩
+
+/-- A one-cocycle `c` has class `0` exactly when `c g = ρ g v - v` for one `v` and every `g`. -/
+theorem H1π_eq_zero_iff_exists_forall {A : Rep.{u} k G} (c : cocycles₁ A) :
+    H1π A c = 0 ↔ ∃ v : A, ∀ g, A.ρ g v - v = c g := by
+  refine ⟨fun h ↦ ?_, fun ⟨v, hv⟩ ↦
+    (H1π_eq_zero_iff c).2 ⟨v, funext fun g ↦ (d₀₁_hom_apply A v g).trans (hv g)⟩⟩
+  obtain ⟨v, hv⟩ := (H1π_eq_zero_iff c).1 h
+  exact ⟨v, fun g ↦ (d₀₁_hom_apply A v g).symm.trans (congrFun hv g)⟩
+
+/-- Subtracting a coboundary does not change the class of a cocycle. -/
+theorem H1π_sub_d₀₁ToCocycles₁ {A : Rep.{u} k G} (c : cocycles₁ A) (v : A) :
+    H1π A (c - d₀₁ToCocycles₁ A v) = H1π A c := by
+  rw [map_sub, H1π_d₀₁ToCocycles₁, sub_zero]
+
 /-- **A one-cocycle is determined by its values on a generating set.** -/
 theorem cocycles₁_ext_of_closure_eq_top {s : Set G} (hs : Subgroup.closure s = ⊤)
     {f f' : cocycles₁ A} (h : ∀ g ∈ s, f g = f' g) : f = f' := by
@@ -364,6 +420,17 @@ instance [IsNoetherianRing k] [Group.FG G] [Module.Finite k A] : Module.Finite k
   exact Module.Finite.of_injective ev fun f f' h ↦
     cocycles₁_ext_of_closure_eq_top hS fun g hg ↦ congrFun h ⟨g, hg⟩
 
+/-- Every class in `H¹(G, A)` is the class of a one-cocycle: the projection
+`Z¹(G, A) → H¹(G, A)` is surjective. -/
+theorem H1π_surjective (A : Rep.{u} k G) : Function.Surjective (H1π A).hom :=
+  (ModuleCat.epi_iff_surjective _).1 inferInstance
+
+/-- **The first cohomology of a finitely generated group is finite.** For a finite module `A`
+over a Noetherian ring, `H¹(G, A)` is a quotient of the finite module `Z¹(G, A)`. -/
+instance {A : Rep.{u} k G} [IsNoetherianRing k] [Group.FG G] [Module.Finite k A] :
+    Module.Finite k (H1 A) :=
+  Module.Finite.of_surjective (H1π A).hom (H1π_surjective A)
+
 /-- A one-cocycle vanishing at every element of a list vanishes at its product. -/
 theorem cocycles₁_list_prod_eq_zero (f : cocycles₁ A) {l : List G} (hl : ∀ x ∈ l, f x = 0) :
     f l.prod = 0 := by
@@ -372,6 +439,16 @@ theorem cocycles₁_list_prod_eq_zero (f : cocycles₁ A) {l : List G} (hl : ∀
   | cons x l ih =>
     rw [List.prod_cons, cocycles₁_map_mul, ih fun y hy ↦ hl y (List.mem_cons_of_mem x hy),
       hl x List.mem_cons_self, map_zero, add_zero]
+
+/-- **The product rule for one-cocycles**: `f (r₀ ⋯ rₙ₋₁) = ∑ᵢ (r₀ ⋯ rᵢ₋₁) • f rᵢ`. -/
+theorem cocycles₁_prod_ofFn (f : cocycles₁ A) {n : ℕ} (r : Fin n → G) :
+    f (List.ofFn r).prod = ∑ i : Fin n, A.ρ ((List.ofFn r).take i).prod (f (r i)) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.ofFn_succ, List.prod_cons, cocycles₁_map_mul, ih, Fin.sum_univ_succ, map_sum,
+      add_comm]
+    simp
 
 /-- **The value of a one-cocycle at a commutator.** For the commutator `a⁻¹ * b⁻¹ * a * b`, the
 cocycle identity gives
@@ -504,6 +581,51 @@ theorem apply_mem_span_range_of_cocycle {σ : G → Module.End O M} {z : G → M
   | smul r _ _ hx => simpa using Submodule.smul_mem _ r hx
 
 end Span
+
+section SpanAction
+
+variable {G A B : Type*} [Monoid G] [Ring A] [AddCommGroup B] [Module A B] {ρ : G → A}
+  {z : G → B}
+
+/-- On the span of the values of `z : G → B` with `z (g * h) = z g + ρ g • z h`, the element
+`ρ (g * h)` acts as `ρ g` after `ρ h`, even when `ρ` is not multiplicative: both are additive and
+agree on the values `z k`. -/
+theorem mul_smul_of_mem_span_range_of_cocycle (hz : ∀ g h, z (g * h) = z g + ρ g • z h)
+    (g h : G) {w : B} (hw : w ∈ Submodule.span ℤ (Set.range z)) :
+    ρ (g * h) • w = ρ g • ρ h • w := by
+  let σ (x : A) : B →ₗ[ℤ] B := (DistribSMul.toAddMonoidHom B x).toIntLinearMap
+  refine LinearMap.eqOn_span (f := σ (ρ (g * h))) (g := σ (ρ g) ∘ₗ σ (ρ h)) ?_ hw
+  rintro _ ⟨k, rfl⟩
+  have h₁ := hz (g * h) k
+  rw [mul_assoc, hz g (h * k), hz h k, smul_add, hz g h, add_assoc] at h₁
+  simp only [σ, LinearMap.comp_apply, AddMonoidHom.coe_toIntLinearMap,
+    DistribSMul.toAddMonoidHom_apply]
+  exact add_left_cancel (add_left_cancel h₁).symm
+
+variable (ρ z) in
+/-- **The action on the span of the values of a cocycle.** For `z : G → B` with
+`z (g * h) = z g + ρ g • z h`, where `ρ : G → A` need not be multiplicative but `ρ 1` acts
+trivially, `g` acts on the span of the values of `z` as `ρ g`
+(`TauCeti.coe_smul_cocycleRangeAction`). -/
+@[instance_reducible]
+noncomputable def cocycleRangeAction (hρ : ∀ b : B, ρ 1 • b = b)
+    (hz : ∀ g h, z (g * h) = z g + ρ g • z h) :
+    DistribMulAction G (Submodule.span ℤ (Set.range z)) where
+  smul g w := ⟨ρ g • (w : B), apply_mem_span_range_of_cocycle
+    (σ := fun g ↦ (DistribSMul.toAddMonoidHom B (ρ g)).toIntLinearMap) hz g w.property⟩
+  one_smul w := Subtype.ext (hρ w)
+  mul_smul g h w := Subtype.ext (mul_smul_of_mem_span_range_of_cocycle hz g h w.property)
+  smul_zero g := Subtype.ext (smul_zero (ρ g))
+  smul_add g w w' := Subtype.ext (smul_add (ρ g) (w : B) w')
+
+/-- Under `TauCeti.cocycleRangeAction`, `g` acts on the span of the values of `z` as `ρ g`. -/
+theorem coe_smul_cocycleRangeAction (hρ : ∀ b : B, ρ 1 • b = b)
+    (hz : ∀ g h, z (g * h) = z g + ρ g • z h) (g : G) (w : Submodule.span ℤ (Set.range z)) :
+    letI := cocycleRangeAction ρ z hρ hz
+    ((g • w : Submodule.span ℤ (Set.range z)) : B) = ρ g • (w : B) :=
+  (rfl)
+
+end SpanAction
 
 open groupCohomology
 

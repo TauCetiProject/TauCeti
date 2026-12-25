@@ -27,19 +27,22 @@ namespace TauCeti
 /-- **Uniform local Morrey estimate.** Continuous maps on a planar open set with a common
 `Lᵖ` bound on their weak derivatives are equicontinuous for `p > 2`. -/
 theorem equicontinuousOn_of_hasWeakFDerivOn_eLpNorm_le
-    {ι F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {ι F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {Ω : Opens ℂ} {p : ℝ≥0∞} (hp : 2 < p) {u : ι → ℂ → F} {D : ι → ℂ → ℂ →L[ℝ] F}
     (hc : ∀ i, ContinuousOn (u i) Ω) (hD : ∀ i, HasWeakFDerivOn volume Ω (u i) (D i))
     {B : ℝ≥0}
     (hB : ∀ i, eLpNorm (D i) p (volume.restrict Ω) ≤ B) : EquicontinuousOn u Ω := by
   have hu (i : ι) : MemWkpLoc p Ω 1 (u i) := by
-    have hi : MemLp (D i) p (volume.restrict Ω) := (hB i).trans_lt ENNReal.coe_lt_top
+    have hi : MemLp (D i) p (volume.restrict Ω) :=
+      (memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans hp).ne').2
+        ((hB i).trans_lt ENNReal.coe_lt_top)
     refine memWkpLoc_succ_iff_of_isOpen.2 ⟨(hc i).memLpLoc, D i, hD i, memWkpLoc_zero_iff.2 ?_⟩
     exact memLpLoc_iff.2 fun Q hQ _ ↦ hi.mono_measure (Measure.restrict_mono hQ le_rfl)
   obtain ⟨C, hC, hMorrey⟩ := MemWkpLoc.exists_dist_preciseRepresentative_le (F := F) hp
   let a : ℝ := ((1 - 2 / p : ℝ≥0∞).toNNReal : ℝ)
   have ha : 0 < a := NNReal.coe_pos.2 (ENNReal.toNNReal_one_sub_div_pos hp)
   have hrep (i : ι) : EqOn (preciseRepresentative volume (u i)) (u i) Ω :=
+    have := (hD i).completeSpace
     eqOn_preciseRepresentative_of_continuousOn Ω.isOpen
       ((hu i).memLpLoc.locallyIntegrableOn (one_le_two.trans hp.le) Ω.isOpen.isLocallyClosed)
       EventuallyEq.rfl (hc i)

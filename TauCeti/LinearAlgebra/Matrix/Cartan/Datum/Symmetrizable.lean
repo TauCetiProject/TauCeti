@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Hom
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
+public import TauCeti.LinearAlgebra.Matrix.FinsuppBilinForm
+public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
 
 /-!
 # Symmetrizable matrix data of Cartan data
@@ -46,9 +48,10 @@ variable {ι X Y X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y]
 symmetrizer while forgetting the lattices. -/
 def toSymmetrizableDatum : SymmetrizableDatum ι where
   cartan := D.cartan
-  diag := D.cartan_apply_self
-  offDiag_nonpos _ _ hij := D.cartan_nonpos hij
-  zero_comm := D.cartan_eq_zero_iff
+  isGeneralizedCartan :=
+    { diag := D.cartan_apply_self
+      offDiag_nonpos _ _ hij := D.cartan_nonpos hij
+      zero_comm := D.cartan_eq_zero_iff }
   symmetrizer := D.symmetrizer
   symmetrizer_pos := D.symmetrizer_pos
   symmetrizes := D.symmetrizer_mul_cartan
@@ -59,6 +62,30 @@ lemma toSymmetrizableDatum_cartan : D.toSymmetrizableDatum.cartan = D.cartan := 
 @[simp]
 lemma toSymmetrizableDatum_symmetrizer :
     D.toSymmetrizableDatum.symmetrizer = D.symmetrizer := (rfl)
+
+/-- Two distinct vertices of the diagram with the same colour have zero Cartan entry. -/
+theorem cartan_apply_eq_zero_of_color_eq {α : Type*} (C : (diagramGraph D.cartan).Coloring α)
+    {i j : ι} (hij : i ≠ j) (hC : C i = C j) : D.cartan i j = 0 := by
+  revert C
+  rw [← D.toSymmetrizableDatum_cartan]
+  exact fun C hC => D.toSymmetrizableDatum.cartan_apply_eq_zero_of_color_eq C hij hC
+
+/-- Pairing an integral combination of simple roots with `κ(ν) = Σ νⱼ dⱼ hⱼ` agrees with the
+symmetrized Cartan bilinear form on `(μ, ν)`. -/
+lemma pairing_linearCombination_root_degreeTorus (μ : ι →₀ ℤ) (ν : ι →₀ ℕ) :
+    D.pairing (Finsupp.linearCombination ℤ D.root μ) (D.degreeTorus ν) =
+      D.toSymmetrizableDatum.symmetrizedMatrix.finsuppBilinForm μ
+        (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν) := by
+  induction μ using Finsupp.induction_linear with
+  | zero => simp
+  | add μ₁ μ₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
+  | single i a =>
+    induction ν using Finsupp.induction_linear with
+    | zero => simp
+    | add ν₁ ν₂ h₁ h₂ => simp only [degreeTorus_add, map_add, h₁, h₂]
+    | single j n =>
+      simp [Finsupp.mapRange_single, D.pairing_root_simpleTorus,
+        SymmetrizableDatum.symmetrizedMatrix_apply]
 
 /-- A morphism of Cartan data preserves the underlying `SymmetrizableDatum`. -/
 lemma Hom.toSymmetrizableDatum_eq {D : CartanDatum ι X Y} {D' : CartanDatum ι X' Y'}
@@ -148,8 +175,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] (A : SymmetrizableDatum ι)
 coweight lattice `ℤ^ι` and its dual weight lattice `Hom(ℤ^ι, ℤ)`. -/
 def simplyConnectedCartanDatum (hdet : A.cartan.det ≠ 0) :
     CartanDatum ι (Dual ℤ (ι → ℤ)) (ι → ℤ) :=
-  CartanDatum.simplyConnected A.cartan A.symmetrizer A.diag A.offDiag_nonpos
-    A.symmetrizer_pos A.symmetrizes hdet
+  CartanDatum.simplyConnected A.cartan A.symmetrizer A.isGeneralizedCartan.diag
+    A.isGeneralizedCartan.offDiag_nonpos A.symmetrizer_pos A.symmetrizes hdet
 
 @[simp]
 lemma simplyConnectedCartanDatum_pairing_apply (hdet : A.cartan.det ≠ 0)
@@ -175,8 +202,8 @@ lemma simplyConnectedCartanDatum_symmetrizer (hdet : A.cartan.det ≠ 0) :
 @[simp]
 lemma cartan_simplyConnectedCartanDatum (hdet : A.cartan.det ≠ 0) :
     (A.simplyConnectedCartanDatum hdet).cartan = A.cartan :=
-  CartanDatum.cartan_simplyConnected A.cartan A.symmetrizer A.diag A.offDiag_nonpos
-    A.symmetrizer_pos A.symmetrizes hdet
+  CartanDatum.cartan_simplyConnected A.cartan A.symmetrizer A.isGeneralizedCartan.diag
+    A.isGeneralizedCartan.offDiag_nonpos A.symmetrizer_pos A.symmetrizes hdet
 
 @[simp]
 lemma toSymmetrizableDatum_simplyConnectedCartanDatum (hdet : A.cartan.det ≠ 0) :

@@ -734,6 +734,23 @@ theorem inclusion_tail_add_ofHomogeneous :
 
 end Tail
 
+/-- The homogeneous terms of a classical symbol vanish at every position where the full symbol
+vanishes at all frequencies. -/
+theorem coefficient_term_eq_zero_of_forall (k : ℕ) {m : ℝ} (a : ClassicalSymbol n V W m)
+    {x : CoordinateSpace n} (h : ∀ η, a.toSymbol.coefficient (x, η) = 0) (ξ : CoordinateSpace n) :
+    (a.term k).coefficient (x, ξ) = 0 := by
+  induction k generalizing m with
+  | zero =>
+    rw [← coefficient_principal]
+    exact coefficient_principal_eq_zero_of_forall a h ξ
+  | succ k ih =>
+    -- The term `a_{m-k-1}` is the term `k` of the tail `a - χ a_m`, which vanishes at `x` too.
+    have h0 (η : CoordinateSpace n) : (a.term 0).coefficient (x, η) = 0 := by
+      rw [← coefficient_principal]
+      exact coefficient_principal_eq_zero_of_forall a h η
+    have := ih (a.tail default) fun η ↦ by simp [h, h0]
+    rwa [term_tail, coefficient_castDegree] at this
+
 /-! ### The principal symbol sequence
 
 The principal symbol fits into the exact sequence `0 → S^{m-1}_cl → S^m_cl → H^m → 0`: it is

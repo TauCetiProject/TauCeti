@@ -102,18 +102,19 @@ private structure PartialIsometryBetween (M : VonNeumannAlgebra H) (p q : H →L
   /-- Its final projection lies under `q`. -/
   mul_left : q * val = val
 
-private theorem PartialIsometryBetween.isPartialIsometry {p q : H →L[ℂ] H}
-    (a : PartialIsometryBetween M p q) : TauCeti.IsPartialIsometry a.val :=
-  TauCeti.isPartialIsometry_iff_isStarProjection_star_mul_self.2 a.isStarProjection
+private theorem PartialIsometryBetween.isStarPartialIsometry {p q : H →L[ℂ] H}
+    (a : PartialIsometryBetween M p q) : IsStarPartialIsometry a.val :=
+  isStarPartialIsometry_iff_isStarProjection_star_mul_self.2 a.isStarProjection
 
 /-- Partial isometries between `p` and `q` are preordered by extension: `a ≤ b` when
 `b * (star a * a) = a`. -/
 private instance {p q : H →L[ℂ] H} : Preorder (PartialIsometryBetween M p q) where
   le a b := b.val * (star a.val * a.val) = a.val
-  le_refl a := a.isPartialIsometry.mul_star_mul_self_assoc
+  le_refl a := a.isStarPartialIsometry.mul_star_mul_self_assoc
   le_trans a b c hab hbc := by
     -- The initial projection of `b` fixes that of `a`, and `c` extends `b`.
-    have h := a.isPartialIsometry.star_mul_self_mul_star_mul_self_of_mul_eq b.isPartialIsometry hab
+    have h :=
+      a.isStarPartialIsometry.star_mul_self_mul_star_mul_self_of_mul_eq b.isStarPartialIsometry hab
     exact (congrArg (c.val * ·) h.symm).trans (by rw [← mul_assoc, hbc, hab])
 
 /-- The extension preorder unfolded: `a ≤ b` when `b` extends `a`. -/
@@ -134,17 +135,10 @@ private theorem PartialIsometryBetween.bddAbove_of_isChain {p q : H →L[ℂ] H}
     (fun i => i.val.mem) (fun i => i.val.isStarProjection)
     (fun i j hij => le_iff.1 (Subtype.coe_le_coe.2 hij))
   -- The limit inherits `w * p = w` and `q * w = w` from the chain.
-  have hwp : w * p = w := by
-    have h := ContinuousLinearMap.comp_eq_comp_of_tendsto hlim (a := .id ℂ H) (b := p)
-      fun i : c => by
-        rw [ContinuousLinearMap.id_comp, ← ContinuousLinearMap.mul_def, i.val.mul_right]
-    rw [ContinuousLinearMap.id_comp, ← ContinuousLinearMap.mul_def] at h
-    exact h.symm
-  have hqw : q * w = w := by
-    have h := ContinuousLinearMap.comp_eq_comp_of_tendsto hlim (a := q) (b := .id ℂ H)
-      fun i : c => by
-        rw [ContinuousLinearMap.comp_id, ← ContinuousLinearMap.mul_def, i.val.mul_left]
-    rwa [ContinuousLinearMap.comp_id, ← ContinuousLinearMap.mul_def] at h
+  have hwp : w * p = w :=
+    ContinuousLinearMap.mul_eq_left_of_tendsto hlim fun i : c => i.val.mul_right
+  have hqw : q * w = w :=
+    ContinuousLinearMap.mul_eq_right_of_tendsto hlim fun i : c => i.val.mul_left
   exact ⟨⟨w, hwM, hw, hwp, hqw⟩, fun a ha => le_iff.2 (hwP ⟨a, ha⟩)⟩
 
 /-- There is a partial isometry `v ∈ M` with initial projection under `p` and final projection
@@ -169,7 +163,7 @@ private theorem eq_zero_of_maximal {p q v u : H →L[ℂ] H} (hp : IsStarProject
       u * (star v * v) = v → v * (star u * u) = u)
     (hu : IsStarProjection (star u * u)) (huM : u ∈ M) (hup₁ : u * (p - star v * v) = u)
     (hq₁u : (q - v * star v) * u = u) : u = 0 := by
-  have hPI := TauCeti.isPartialIsometry_iff_isStarProjection_star_mul_self.2 hv
+  have hPI := isStarPartialIsometry_iff_isStarProjection_star_mul_self.2 hv
   set e := star v * v
   have hle : e ≤ p := hPI.star_mul_self_le_of_mul_eq_self hp hvp
   have hep : e * p = e := (hv.le_iff_mul_eq_left hp).1 hle
@@ -209,7 +203,7 @@ theorem exists_isCentralProjection_projectionSubequivalent (p q : M.Projection) 
   have hp := p.isStarProjection
   have hq := q.isStarProjection
   obtain ⟨v, hvM, hv, hvp, hqv, hmax⟩ := exists_maximal_partialIsometry (M := M) (p : H →L[ℂ] H) q
-  have hPI := TauCeti.isPartialIsometry_iff_isStarProjection_star_mul_self.2 hv
+  have hPI := isStarPartialIsometry_iff_isStarProjection_star_mul_self.2 hv
   set e := star v * v
   set f := v * star v
   have hf : IsStarProjection f := hPI.isStarProjection_mul_star_self
@@ -230,7 +224,7 @@ theorem exists_isCentralProjection_projectionSubequivalent (p q : M.Projection) 
     obtain ⟨e', f', he'0, he'p, hf'q, he'f'⟩ :=
       exists_projectionEquivalent_of_centralSupport_mul_ne_zero hp₁ hp₁M hq₁ hq₁M hne
     obtain ⟨u, huM, hu, hue, huf⟩ := projectionEquivalent_iff.1 he'f'
-    have huPI := ContinuousLinearMap.isPartialIsometry_iff_starMul.1 hu
+    have huPI := ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.1 hu
     have hu0 := eq_zero_of_maximal hp hq hv hvM hvp hqv hmax huPI.isStarProjection_star_mul_self
       huM (huPI.mul_eq_self_of_star_mul_self_le hp₁ (hue ▸ he'p))
       (huPI.mul_eq_self_of_mul_star_self_le hq₁ (huf ▸ hf'q))

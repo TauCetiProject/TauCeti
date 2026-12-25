@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
+public import Mathlib.GroupTheory.SpecificGroups.Alternating
 
 /-!
 # The ATLAS permutation model of the McLaughlin group
@@ -16,7 +17,8 @@ literal forward images in the ATLAS files `McLG1-p275B0.m1` and `McLG1-p275B0.m2
 The file points `1, …, 275` become `0, …, 274`. The inverse image table for the second
 generator is included so that both directions compute without a search. As checks on the
 transcription, the generators have orders `2` and `5` and their product has order `11`
-(`McL.orderOf_a`, `McL.orderOf_b`, `McL.orderOf_a_mul_b`).
+(`McL.orderOf_a`, `McL.orderOf_b`, `McL.orderOf_a_mul_b`). Both generators are even permutations,
+so the model lies in the alternating group of degree `275` (`McL.le_alternatingGroup`).
 
 Sending the two generators of the transcribed presentation to `McL.a⁻¹` and `McL.b⁻¹`
 satisfies all fifteen relators. Inversion corrects the source's left-to-right composition
@@ -154,6 +156,18 @@ namespace McL
 theorem a_mem : a ∈ McL := McL_def ▸ Subgroup.subset_closure (by simp)
 
 theorem b_mem : b ∈ McL := McL_def ▸ Subgroup.subset_closure (by simp)
+
+/- Each sign is a separate kernel evaluation over a few hundred points, kept in its own
+declaration so that the two evaluations do not share one heartbeat budget. -/
+private theorem sign_a : Equiv.Perm.sign a = 1 := by decide +kernel
+
+private theorem sign_b : Equiv.Perm.sign b = 1 := by decide +kernel
+
+/-- Both ATLAS generators of the model of `McL` are even permutations, so every element of
+the model lies in the alternating group of degree `275`. -/
+theorem le_alternatingGroup : McL ≤ alternatingGroup (Fin 275) := by
+  rw [McL_def, Subgroup.closure_le, Set.pair_subset_iff]
+  exact ⟨Equiv.Perm.mem_alternatingGroup.mpr sign_a, Equiv.Perm.mem_alternatingGroup.mpr sign_b⟩
 
 /-! ### Direction and composition checks -/
 

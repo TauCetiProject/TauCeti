@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.Quiver.Path.Weight
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Grading
 
 /-!
@@ -35,6 +34,8 @@ the metavariable cannot be applied to an arrow before the definition is unfolded
 
 * `TauCeti.PathAlgebra.rescale`: the algebra endomorphism multiplying each basis path by its
   weight.
+* `TauCeti.PathAlgebra.rescaleEquiv`: the rescaling by a labelling by units, as an algebra
+  automorphism.
 
 ## Main results
 
@@ -54,58 +55,6 @@ namespace TauCeti
 open _root_.Quiver
 
 universe u v w
-
-/-! ### Properties of path weights -/
-
-section Weight
-
-variable {k : Type w} {Q : Type u} [Monoid k] [Quiver.{v} Q]
-
-variable (c d : ∀ ⦃a b : Q⦄, (a ⟶ b) → k)
-
-@[simp]
-theorem _root_.Quiver.Path.weight_toPath {a b : Q} (e : a ⟶ b) :
-    _root_.Quiver.Path.weight (fun {_ _} f => c f) e.toPath = c e := by
-  rw [_root_.Quiver.Hom.toPath, _root_.Quiver.Path.weight_cons,
-    _root_.Quiver.Path.weight_nil, one_mul]
-
-/-- Pointwise equal labellings give equal weights. -/
-theorem _root_.Quiver.Path.weight_congr (h : ∀ ⦃a b : Q⦄ (e : a ⟶ b), c e = d e) {a b : Q}
-    (p : _root_.Quiver.Path a b) :
-    _root_.Quiver.Path.weight (fun {_ _} e => c e) p =
-      _root_.Quiver.Path.weight (fun {_ _} e => d e) p := by
-  induction p with
-  | nil => simp
-  | cons p f ih =>
-    rw [_root_.Quiver.Path.weight_cons, _root_.Quiver.Path.weight_cons, ih, h f]
-
-/-- Every path has weight one under the constant labelling by one. -/
-@[simp]
-theorem _root_.Quiver.Path.weight_one {a b : Q} (p : _root_.Quiver.Path a b) :
-    _root_.Quiver.Path.weight (fun {_ _} _ => (1 : k)) p = 1 := by
-  induction p with
-  | nil => simp
-  | cons p f ih => rw [_root_.Quiver.Path.weight_cons, ih, one_mul]
-
-end Weight
-
-section WeightMul
-
-variable {k : Type w} {Q : Type u} [CommMonoid k] [Quiver.{v} Q]
-variable (c d : ∀ ⦃a b : Q⦄, (a ⟶ b) → k)
-
-/-- The weight under a pointwise product of labellings is the product of the weights. -/
-theorem _root_.Quiver.Path.weight_mul {a b : Q} (p : _root_.Quiver.Path a b) :
-    _root_.Quiver.Path.weight (fun {_ _} e => c e * d e) p
-      = _root_.Quiver.Path.weight (fun {_ _} e => c e) p *
-        _root_.Quiver.Path.weight (fun {_ _} e => d e) p := by
-  induction p with
-  | nil => simp
-  | cons p f ih =>
-    rw [_root_.Quiver.Path.weight_cons, _root_.Quiver.Path.weight_cons,
-      _root_.Quiver.Path.weight_cons, ih, mul_mul_mul_comm]
-
-end WeightMul
 
 namespace PathAlgebra
 
@@ -175,7 +124,7 @@ theorem rescale_ofArrow {a b : Q} (e : a ⟶ b) : rescale c (ofArrow e) = c e �
 theorem rescale_one : rescale (fun _ _ _ => (1 : k)) = AlgHom.id k (pathAlgebra k Q) :=
   AlgHom.toLinearMap_injective <| (pathAlgebraBasis k Q).ext fun x => by
     simp only [AlgHom.toLinearMap_apply, coe_pathAlgebraBasis, rescale_ofPath,
-      _root_.Quiver.Path.weight_one, one_smul, AlgHom.id_apply]
+      _root_.Quiver.Path.weight_const, one_pow, one_smul, AlgHom.id_apply]
 
 /-- **Rescalings compose by multiplying labellings.** -/
 @[simp]
@@ -190,7 +139,7 @@ theorem rescale_comp_rescale :
 theorem rescale_congr (h : ∀ ⦃a b : Q⦄ (e : a ⟶ b), c e = d e) : rescale c = rescale d :=
   AlgHom.toLinearMap_injective <| (pathAlgebraBasis k Q).ext fun x => by
     simp only [AlgHom.toLinearMap_apply, coe_pathAlgebraBasis, rescale_ofPath,
-      _root_.Quiver.Path.weight_congr c d h]
+      _root_.Quiver.Path.weight_congr (fun e => h e)]
 
 /-- Two rescalings whose labellings have pointwise product one undo one another. The order of the
 product in the hypothesis matches the order of composition. -/
@@ -221,6 +170,32 @@ theorem rescale_mem_grade {n : ℕ} {x : pathAlgebra k Q} (hx : x ∈ grade k Q 
   exact rescale_mem_gradeBy c _ hx
 
 end Rescale
+
+section RescaleEquiv
+
+variable {k : Type w} {Q : Type u} [CommSemiring k] [Quiver.{v} Q] [Finite Q]
+variable (u : ∀ ⦃a b : Q⦄, (a ⟶ b) → kˣ)
+
+/-- The **rescaling by a labelling by units**, as an algebra automorphism of the path algebra: it
+multiplies each arrow by its label, and its inverse multiplies each arrow by the inverse label. -/
+noncomputable def rescaleEquiv : pathAlgebra k Q ≃ₐ[k] pathAlgebra k Q :=
+  AlgEquiv.ofAlgHom (rescale fun _ _ e => (u e : k)) (rescale fun _ _ e => (((u e)⁻¹ : kˣ) : k))
+    (AlgHom.ext <| rescale_rescale_of_mul_eq_one _ _ fun _ _ e => Units.mul_inv (u e))
+    (AlgHom.ext <| rescale_rescale_of_mul_eq_one _ _ fun _ _ e => Units.inv_mul (u e))
+
+/-- The automorphism attached to a labelling by units is the rescaling by its values. -/
+@[simp]
+theorem rescaleEquiv_apply (x : pathAlgebra k Q) :
+    rescaleEquiv u x = rescale (fun _ _ e => (u e : k)) x :=
+  (rfl)
+
+/-- The inverse of the rescaling by a labelling by units is the rescaling by the inverse labels. -/
+@[simp]
+theorem rescaleEquiv_symm_apply (x : pathAlgebra k Q) :
+    (rescaleEquiv u).symm x = rescale (fun _ _ e => (((u e)⁻¹ : kˣ) : k)) x :=
+  (rfl)
+
+end RescaleEquiv
 
 end PathAlgebra
 

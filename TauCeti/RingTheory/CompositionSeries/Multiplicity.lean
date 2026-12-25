@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Length
-public import TauCeti.Algebra.Module.Submodule.Quotient
+public import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 public import TauCeti.RingTheory.CompositionSeries.Basic
+import TauCeti.LinearAlgebra.Quotient.Subquotient
 
 /-!
 # Jordan-Hölder multiplicities of a simple module
@@ -65,6 +66,9 @@ definitional identity.
   module contains itself once and nothing else, the anti-vacuity check on the count.
 * `TauCeti.jordanHolderMultiplicity_congr`: the multiplicity depends on `S` only through its
   isomorphism class.
+* `TauCeti.prod_pow_jordanHolderMultiplicity_eq_of_isSimpleModule_of_linearEquiv`: the
+  product of values `c i` raised to the multiplicities of a simple module over a pairwise
+  nonisomorphic family collapses to the single value at the isomorphic member.
 
 ## References
 
@@ -348,13 +352,6 @@ theorem jordanHolderMultiplicity_eq_zero_of_subsingleton [Subsingleton M]
     jordanHolderMultiplicity R M S = 0 :=
   compositionMultiplicity_eq_zero_of_subsingleton _ S
 
-/-- The bottom-to-top subquotient of a module is the module itself. -/
-theorem nonempty_linearEquiv_subquotient_of_eq_bot_of_eq_top {A B : Submodule R M} (hA : A = ⊥)
-    (hB : B = ⊤) : Nonempty ((↥B ⧸ Submodule.comap B.subtype A) ≃ₗ[R] M) := by
-  subst hA hB
-  refine ⟨(Submodule.quotEquivOfEqBot _ ?_).trans Submodule.topEquiv⟩
-  rw [Submodule.comap_bot, Submodule.ker_subtype]
-
 /-- A composition series of a simple module from `⊥` to `⊤` has a single step. -/
 theorem compositionSeries_length_eq_one_of_isSimpleModule [IsSimpleModule R M]
     {s : CompositionSeries (Submodule R M)} (hbot : s.head = ⊥) (htop : s.last = ⊤) :
@@ -377,7 +374,7 @@ theorem isCompositionFactorAt_iff_of_isSimpleModule [IsSimpleModule R M]
   have h1 : s i.succ = ⊤ := by
     rw [← htop']
     exact congrArg s (Fin.ext (by simp only [Fin.val_succ, Fin.val_last]; omega))
-  obtain ⟨g⟩ := nonempty_linearEquiv_subquotient_of_eq_bot_of_eq_top h0 h1
+  let g := Submodule.Subquotient.equivOfEqBotOfEqTop h0 h1
   exact ⟨fun ⟨f⟩ => ⟨g.symm.trans f⟩, fun ⟨f⟩ => ⟨g.trans f⟩⟩
 
 /-- **A simple module contains exactly one copy of itself**, counted along a fixed composition
@@ -419,5 +416,34 @@ theorem jordanHolderMultiplicity_eq_zero_of_isEmpty_linearEquiv_of_isSimpleModul
     jordanHolderMultiplicity R M S = 0 :=
   have h := (exists_compositionSeries_of_isNoetherian_isArtinian R M).choose_spec
   compositionMultiplicity_eq_zero_of_isEmpty_linearEquiv_of_isSimpleModule h.1 h.2 S he
+
+universe uI uβ
+
+/-- **The product of powers of the multiplicities of a simple module collapses to one
+factor.** Let `Q` be a simple module, `S` a family of pairwise nonisomorphic modules, and
+`c : I → β` values in a commutative monoid. If `Q` is linearly equivalent to the member
+`S i₀`, then the multiplicity of `S i` in `Q` is `1` at `i₀` and `0` at every other index,
+so the product `∏ i, c i ^ [Q : S i]` is the single value `c i₀`. -/
+theorem prod_pow_jordanHolderMultiplicity_eq_of_isSimpleModule_of_linearEquiv
+    {I : Type uI} [Fintype I] {β : Type uβ} [CommMonoid β] (c : I → β)
+    (S : I → Type w) [∀ i, AddCommGroup (S i)] [∀ i, Module R (S i)]
+    {Q : Type v} [AddCommGroup Q] [Module R Q] [IsSimpleModule R Q]
+    (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i) ≃ₗ[R] S j))
+    {i₀ : I} (e : Q ≃ₗ[R] S i₀) :
+    (∏ i, c i ^ jordanHolderMultiplicity R Q (S i)) = c i₀ := by
+  classical
+  have hmultQ : ∀ i, jordanHolderMultiplicity R Q (S i) = if i = i₀ then 1 else 0 := by
+    intro i
+    split_ifs with hi
+    · subst hi
+      exact jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv _ e
+    · refine jordanHolderMultiplicity_eq_zero_of_isEmpty_linearEquiv_of_isSimpleModule _
+        ⟨fun e' ↦ ?_⟩
+      exact (hnoniso (fun h ↦ hi h.symm)).elim (e.symm.trans e')
+  rw [Finset.prod_eq_single i₀]
+  · simp only [hmultQ i₀, ite_true, pow_one]
+  · intro i _ hi
+    simp only [hmultQ i, hi, ite_false, pow_zero]
+  · simp
 
 end TauCeti

@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
+public import TauCeti.Analysis.Sobolev.Wkp.Exponent
 import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
 import TauCeti.Analysis.Sobolev.Wkp.Classical
+import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
@@ -43,12 +45,16 @@ Sobolev functions and density results comparing different domains are not proved
 * `TauCeti.Wkp.norm_ofTestFunctionₗ_le_sum_lpNorm_iteratedFDeriv`: the `W^{k,p}(Ω)` norm of an
   embedded test function is at most the sum of the `Lᵖ` norms of its classical derivatives through
   order `k`.
+* `TauCeti.Wkp.norm_iteratedFDeriv_le_norm_ofTestFunctionₗ_top`: the `i`-th derivative of a test
+  function, for `i ≤ k`, is bounded pointwise by its `W^{k,∞}(Ω)` norm.
 * `TauCeti.wkp0Submodule` and `TauCeti.Wkp0`: the closure of the test functions in `W^{k,p}(Ω)`
   and its complete normed-space type.
 * `TauCeti.Wkp0.ofTestFunctionₗ` and `TauCeti.Wkp0.lowerOrderL`: the dense test-function
   inclusion and the lower-order projection with zero-boundary codomains.
 * `TauCeti.wkp0Submodule_subset_of_isClosed`: the closure induction principle used to extend a
   closed property from test functions to `W^{k,p}_0(Ω)`.
+* `TauCeti.Wkp.firstOrder_ofExponentLEL_mem_w1p0Submodule`: on a set of finite measure, lowering
+  the exponent keeps the first-order part in `W^{1,p}_0(Ω)`.
 
 ## References
 
@@ -363,6 +369,19 @@ theorem Wkp.norm_ofTestFunctionₗ_le_sum_lpNorm_iteratedFDeriv (k : ℕ) (phi :
       (phi.contDiff.continuous_iteratedFDeriv (by exact_mod_cast le_top)).aestronglyMeasurable
       ((support_iteratedFDeriv_subset i).trans phi.tsupport_subset)]
 
+/-- The `i`-th derivative of a test function on `Ω`, for `i ≤ k`, is bounded at every point by its
+`W^{k,∞}(Ω)` norm. -/
+theorem Wkp.norm_iteratedFDeriv_le_norm_ofTestFunctionₗ_top {i k : ℕ} (hi : i ≤ k)
+    (phi : 𝓓(Omega, ℝ)) (x : E) :
+    ‖iteratedFDeriv ℝ i phi x‖ ≤ ‖Wkp.ofTestFunctionₗ (mu := mu) (p := ⊤) k phi‖ := by
+  by_cases hx : x ∈ Omega
+  · exact (Wkp.norm_iteratedFDeriv_le_seminorm_exponent_top_of_contDiffOn hi _
+      (phi.contDiff.of_le (by exact_mod_cast le_top)).contDiffOn
+      (Wkp.value_ofTestFunctionₗ_ae k phi) hx).trans (Wkp.seminorm_le_norm hi _)
+  · rw [image_eq_zero_of_notMem_tsupport fun h =>
+      hx (phi.tsupport_subset (tsupport_iteratedFDeriv_subset i h)), norm_zero]
+    exact norm_nonneg _
+
 /-- The test-function embedding into `W^{k,p}(Ω)` is injective. -/
 theorem Wkp.ofTestFunctionₗ_injective (k : ℕ) :
     Function.Injective (Wkp.ofTestFunctionₗ (mu := mu) (Omega := Omega) (p := p) k) := by
@@ -432,6 +451,17 @@ theorem Wkp.firstOrder_mem_w1p0Submodule_of_value_ae_eq {k : ℕ} {u : Wkp mu Om
     rw [Wkp.value_firstOrder]
     exact h.symm
   exact hu ▸ hv
+
+/-- On a set of finite measure, lowering the exponent of `u ∈ W^{k+1,q}(Ω)` to `p ≤ q` keeps the
+first-order part of `u` in the zero-boundary space: if it lies in `W^{1,q}_0(Ω)`, then that of the
+image lies in `W^{1,p}_0(Ω)`. -/
+theorem Wkp.firstOrder_ofExponentLEL_mem_w1p0Submodule {q : ENNReal} [Fact (1 ≤ q)]
+    [IsFiniteMeasure (mu.restrict (Omega : Set E))] (hpq : p ≤ q) {k : ℕ}
+    {u : Wkp mu Omega q (k + 1)} (hu : Wkp.firstOrder k u ∈ w1p0Submodule mu Omega q) :
+    Wkp.firstOrder k (Wkp.ofExponentLEL hpq (k + 1) u) ∈ w1p0Submodule mu Omega p :=
+  Wkp.firstOrder_mem_w1p0Submodule_of_value_ae_eq (W1p.ofExponentLE_mem_w1p0Submodule hpq hu) (by
+    rw [W1p.coeFn_value_ofExponentLE, Wkp.value_firstOrder]
+    exact (Wkp.value_ofExponentLEL_ae hpq (k + 1) u).symm)
 
 /-- The Sobolev space `W^{k,p}_0(Ω)`, the closure of `C_c^∞(Ω)` in `W^{k,p}(Ω)`. -/
 noncomputable abbrev Wkp0 (mu : Measure E) [mu.IsAddHaarMeasure] (Omega : Opens E)

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Compactness.LocallyCompact
+public import Mathlib.Order.Closure
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import TauCeti.Topology.Sets.Opens
 
@@ -18,7 +19,14 @@ subsets that exhausts it in the sense that every compact subset lies in one of t
 
 Conversely, compact subsets `Kₙ ⊆ U` of the ambient space with `Kₙ ⊆ interior Kₙ₊₁` that cover
 a subset `U` trace a compact exhaustion of the subspace `U` (`CompactExhaustion.subtype`); such
-a `U` is open (`TauCeti.isOpen_of_subset_interior_succ`).
+a `U` is open (`TauCeti.isOpen_of_subset_interior_succ`). Each stage of a compact exhaustion is a
+compact space (`CompactExhaustion.compactSpace_apply`), and a point outside the stage `K (N + 1)`
+lies in a shell `K (n + 2) \ interior (K (n + 1))` with `N ≤ n`
+(`CompactExhaustion.exists_le_mem_diff_interior_of_notMem`). Points `xₙ ∉ K n` escape to infinity:
+they form a locally finite family (`CompactExhaustion.locallyFinite_singleton`).
+
+In a weakly locally compact space every compact set has a σ-compact open neighborhood
+(`IsCompact.exists_isOpen_isSigmaCompact_superset`).
 
 In an R₁ space, a locally compact σ-compact open set is the union of an increasing sequence of
 open sets with compact closures inside it (`IsOpen.exists_iUnion_isOpen_isCompact_closure`).
@@ -32,6 +40,11 @@ contains every open set whose closure is compact and contained in `Ω`
 second-countable locally compact space, such as a proper pseudometric space, is locally compact
 and σ-compact: for `Ω : Opens X` the instance `TopologicalSpace.Opens.instLocallyCompactSpace`
 lets Lean find both there.
+
+In a weakly locally compact σ-compact space, a closure operator on sets that preserves compactness
+admits a compact exhaustion by its closed sets
+(`ClosureOperator.exists_compactExhaustion_forall_isClosed`); for instance holomorphic hulls give
+exhaustions by holomorphically convex compact sets.
 
 In a weakly locally compact σ-compact space the complements of a compact exhaustion form a
 countable basis of the cocompact filter (`Filter.isCountablyGenerated_cocompact`); in such a space
@@ -94,6 +107,19 @@ theorem isOpen_of_subset_interior_succ {X : Type*} [TopologicalSpace X] {U : Set
 
 end TauCeti
 
+/-- **A compact set has a σ-compact open neighborhood** in a weakly locally compact space: the
+union of compact sets `K = K₀ ⊆ interior K₁ ⊆ K₁ ⊆ interior K₂ ⊆ ⋯`. -/
+theorem IsCompact.exists_isOpen_isSigmaCompact_superset {X : Type*} [TopologicalSpace X]
+    [WeaklyLocallyCompactSpace X] {K : Set X} (hK : IsCompact K) :
+    ∃ U, IsOpen U ∧ IsSigmaCompact U ∧ K ⊆ U := by
+  choose L hL hsub using fun s : {s : Set X // IsCompact s} ↦ exists_compact_superset s.property
+  let K' : ℕ → {s : Set X // IsCompact s} := fun n ↦ Nat.rec ⟨K, hK⟩ (fun _ s ↦ ⟨L s, hL s⟩) n
+  exact ⟨⋃ n, (K' n).val,
+    TauCeti.isOpen_of_subset_interior_succ (subset_iUnion (fun n ↦ (K' n).val))
+      (fun n ↦ hsub (K' n)) subset_rfl,
+    isSigmaCompact_iUnion_of_isCompact _ fun n ↦ (K' n).property,
+    subset_iUnion (fun n ↦ (K' n).val) 0⟩
+
 namespace CompactExhaustion
 
 variable {X : Type*} [TopologicalSpace X] (U : Set X) (K : ℕ → Set X)
@@ -120,7 +146,64 @@ theorem subtype_apply (n : ℕ) :
     CompactExhaustion.subtype U K hK hKU hsub hcover n = Subtype.val ⁻¹' K n :=
   (rfl)
 
+/-- Each stage of a compact exhaustion is a compact space. -/
+instance compactSpace_apply (K : CompactExhaustion X) (n : ℕ) : CompactSpace (K n) :=
+  isCompact_iff_compactSpace.mp (K.isCompact n)
+
+/-- A point outside the stage `K (N + 1)` of a compact exhaustion lies in a shell
+`K (n + 2) \ interior (K (n + 1))` of some level `n ≥ N`. -/
+theorem exists_le_mem_diff_interior_of_notMem (K : CompactExhaustion X) {x : X} {N : ℕ}
+    (hx : x ∉ K (N + 1)) : ∃ n, N ≤ n ∧ x ∈ K (n + 2) \ interior (K (n + 1)) := by
+  have hN : N + 1 < K.find x := not_le.1 (K.mem_iff_find_le.not.1 hx)
+  obtain ⟨n, hn⟩ : ∃ n, K.find x = n + 2 := ⟨K.find x - 2, by omega⟩
+  refine ⟨n, by omega, by rw [← hn]; exact K.mem_find x, fun h ↦ ?_⟩
+  have := K.mem_iff_find_le.1 (interior_subset h)
+  omega
+
+/-- Points `x n` outside the stages `K n` of a compact exhaustion form a locally finite family: only
+the points `x n` with `n < m` can lie in `K m`. -/
+theorem locallyFinite_singleton (K : CompactExhaustion X) {x : ℕ → X} (hx : ∀ n, x n ∉ K n) :
+    LocallyFinite fun n ↦ ({x n} : Set X) := fun y ↦ by
+  obtain ⟨m, hm⟩ := K.exists_mem_nhds y
+  refine ⟨K m, hm, (finite_lt_nat m).subset ?_⟩
+  rintro n ⟨_, rfl, hn⟩
+  exact not_le.1 fun hmn ↦ hx n (K.subset hmn hn)
+
 end CompactExhaustion
+
+namespace ClosureOperator
+
+variable {X : Type*} [TopologicalSpace X] [WeaklyLocallyCompactSpace X] [SigmaCompactSpace X]
+
+/-- In a weakly locally compact σ-compact space, a closure operator `c` on sets which sends compact
+sets to compact sets admits a compact exhaustion `K₀ ⊆ interior K₁ ⊆ K₁ ⊆ ⋯` of the space by
+closed sets of `c`, that is with `c (K n) = K n` for every `n`. -/
+theorem exists_compactExhaustion_forall_isClosed (c : ClosureOperator (Set X))
+    (hc : ∀ K, IsCompact K → IsCompact (c K)) :
+    ∃ K : CompactExhaustion X, ∀ n, c.IsClosed (K n) := by
+  let L := CompactExhaustion.choice X
+  -- The closure of each stage of `L` is compact, so it lies in the interior of a later stage.
+  have hL (m : ℕ) : ∃ m', c (L m) ⊆ interior (L m') := by
+    obtain ⟨m', hm'⟩ := L.exists_superset_of_isCompact (hc _ (L.isCompact m))
+    exact ⟨m' + 1, hm'.trans (L.subset_interior_succ m')⟩
+  choose idx hidx using hL
+  -- Pass to the closures of a subsequence `L (φ n)` with `c (L (φ n)) ⊆ interior (L (φ (n + 1)))`
+  -- and `n ≤ φ n`.
+  let φ : ℕ → ℕ := fun n ↦ Nat.rec 0 (fun n k ↦ max (idx k) (n + 1)) n
+  have hφ (n : ℕ) : φ (n + 1) = max (idx (φ n)) (n + 1) := rfl
+  have hnφ (n : ℕ) : n ≤ φ n := by
+    cases n with
+    | zero => exact Nat.zero_le _
+    | succ n => exact hφ n ▸ le_max_right _ _
+  refine ⟨⟨fun n ↦ c (L (φ n)), fun n ↦ hc _ (L.isCompact _), fun n ↦ ?_, ?_⟩,
+    fun n ↦ c.isClosed_closure _⟩
+  · exact (hidx _).trans <| interior_mono <|
+      (L.subset (hφ n ▸ le_max_left _ _)).trans (c.le_closure _)
+  · refine eq_univ_of_forall fun x ↦ ?_
+    obtain ⟨n, hn⟩ := L.exists_mem x
+    exact mem_iUnion.2 ⟨n, c.le_closure _ (L.subset (hnφ n) hn)⟩
+
+end ClosureOperator
 
 namespace TopologicalSpace.Opens
 

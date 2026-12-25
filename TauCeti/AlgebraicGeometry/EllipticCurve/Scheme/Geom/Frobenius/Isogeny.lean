@@ -45,6 +45,13 @@ noncomputable def relativeFrobenius :
   S.relativeFrobeniusCommGrpHom p hS E.toCommGrp ≫
     (E.baseChangeCommGrpIso (S.frobenius p hS)).inv
 
+/-- Relative Frobenius is the relative Frobenius of the commutative group scheme of `E`, followed by
+the comparison of its Frobenius twist with the canonical elliptic base change. -/
+theorem relativeFrobenius_eq_relativeFrobeniusCommGrpHom_comp :
+    E.relativeFrobenius p hS = S.relativeFrobeniusCommGrpHom p hS E.toCommGrp ≫
+      (E.baseChangeCommGrpIso (S.frobenius p hS)).inv :=
+  (rfl)
+
 /-- The underlying map of relative Frobenius is the usual relative Frobenius followed by the
 comparison with the canonical elliptic base change. -/
 theorem relativeFrobenius_left :
@@ -97,13 +104,13 @@ noncomputable def verschiebung :
     (E.isogenyOfDegree_relativeFrobenius p hS)
 
 /-- Frobenius followed by Verschiebung is multiplication by `p` on the original curve. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem relativeFrobenius_verschiebung :
     E.relativeFrobenius p hS ≫ E.verschiebung p hS = (p : End E.toCommGrp).asHom :=
   GroupScheme.comp_factorisationDual _ _
 
 /-- Verschiebung followed by Frobenius is multiplication by `p` on the twisted curve. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem verschiebung_relativeFrobenius :
     E.verschiebung p hS ≫ E.relativeFrobenius p hS =
       (p : End (E.baseChange (S.frobenius p hS)).toCommGrp).asHom :=

@@ -34,6 +34,9 @@ shown to have dense range. The statements specific to loops on the cylinder are 
 
 * `TauCeti.StripSobolev.integrable_abs_mul_norm`: `|φ(s)| ‖η‖` is integrable on the strip for `φ`
   continuous with compact support.
+* `TauCeti.StripSobolev.integrable_mul_smul` and
+  `TauCeti.StripSobolev.integral_mul_smul_eq_integral_smul_slice`: the product of `η` with a scalar
+  product section `φ(s) ψ(t)` is integrable on the strip, and Fubini's theorem for it.
 * `TauCeti.StripSobolev.integrable_re_inner_smul`: the pairing of `η` with a product section
   `φ(s) ψ(t)` is integrable on the strip.
 * `TauCeti.StripSobolev.abs_integral_re_inner_smul_le`: the pairing of `η` with `φ(s) ψ(t)` is at
@@ -85,6 +88,42 @@ theorem integrable_abs_mul_norm {E : Type*} [NormedAddCommGroup E] {η : ℝ × 
     by_contra h
     exact hzK ⟨abs_le.1 (not_le.1 h).le, hz.2⟩
   simp [hR _ hR']
+
+section Scalar
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {η : ℝ × ℝ → E}
+
+/-- The product of a locally integrable section `η` of the strip with a scalar product section
+`φ(s) ψ(t)`, for `φ` continuous with compact support and `ψ` continuous, is integrable on the
+strip. -/
+theorem integrable_mul_smul (hη : LocallyIntegrable η stripMeasure) {φ : ℝ → ℝ}
+    (hφ : Continuous φ) (hφc : HasCompactSupport φ) {ψ : ℝ → ℝ} (hψ : Continuous ψ) :
+    Integrable (fun z ↦ (φ z.1 * ψ z.2) • η z) stripMeasure := by
+  obtain ⟨B, hB⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc (0 : ℝ) 1)
+    hψ.continuousOn
+  refine ((integrable_abs_mul_norm hη hφ hφc).const_mul B).mono'
+    (((hφ.comp continuous_fst).mul (hψ.comp continuous_snd)).aestronglyMeasurable.smul
+      hη.aestronglyMeasurable) ?_
+  filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz
+  rw [norm_smul, norm_mul, Real.norm_eq_abs, mul_comm |φ z.1|, mul_assoc]
+  exact mul_le_mul_of_nonneg_right (hB z.2 hz.2) (by positivity)
+
+/-- **Fubini for scalar product sections.** Integrating `η` against `φ(s) ψ(t)` over the strip,
+for `φ` continuous with compact support and `ψ` continuous, integrates `φ` against the slice
+integrals `s ↦ ∫₀¹ ψ(t) η(s, t)`. -/
+theorem integral_mul_smul_eq_integral_smul_slice
+    (hη : LocallyIntegrable η stripMeasure) {φ : ℝ → ℝ} (hφ : Continuous φ)
+    (hφc : HasCompactSupport φ) {ψ : ℝ → ℝ} (hψ : Continuous ψ) :
+    ∫ z, (φ z.1 * ψ z.2) • η z ∂stripMeasure =
+      ∫ s, φ s • ∫ t in Icc (0 : ℝ) 1, ψ t • η (s, t) := by
+  have hint := integrable_mul_smul hη hφ hφc hψ
+  rw [stripMeasure_eq_prod] at hint ⊢
+  rw [integral_prod _ hint]
+  refine integral_congr_ae (ae_of_all _ fun s ↦ ?_)
+  simp only [mul_smul]
+  exact integral_smul _ _
+
+end Scalar
 
 section RCLike
 

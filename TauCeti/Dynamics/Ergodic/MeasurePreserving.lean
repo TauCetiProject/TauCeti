@@ -5,11 +5,14 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.Algebra.Group.End
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Measure.Trim
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.Topology.Order.Compact
+public import TauCeti.MeasureTheory.Measure.Restrict.Partition
+import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 import Mathlib.Order.SuccPred.IntervalSucc
 
 /-!
@@ -23,13 +26,32 @@ import Mathlib.Order.SuccPred.IntervalSucc
   `t = f ⁻¹' s` and `s`.
 * `MeasureTheory.MeasurePreserving.isFiniteMeasure` — a finite source measure makes the target of
   a measure-preserving map finite.
+* `MeasureTheory.MeasurePreserving.neZero` — the source of a measure-preserving map onto a nonzero
+  measure is nonzero.
 * `MeasureTheory.MeasurePreserving.trim_comap` — a measure-preserving map preserves the measures
   trimmed to a target sub-σ-algebra and its pullback on the source.
+* `MeasureTheory.MeasurePreserving.sigmaFinite_of_le_comap` — a σ-finite source measure on a
+  σ-algebra pulled back from the target makes the target of a measure-preserving map σ-finite.
+* `MeasureTheory.MeasurePreserving.sigmaFinite_trim_comap_iff_sigmaFinite_trim` — the target
+  measure is σ-finite on a sub-σ-algebra if and only if the source measure is σ-finite on its
+  pullback.
+* `MeasureTheory.MeasurePreserving.ae_comp_iff` — a null-measurable property holds almost
+  everywhere on the target if and only if its pullback holds almost everywhere on the source.
 * `MeasureTheory.MeasurePreserving.preimage_ae_eq_preimage_iff` — a measure-preserving map
   identifies almost-everywhere equality of null-measurable sets with that of their preimages.
+* `MeasureTheory.MeasurePreserving.comp_ae_eq_comp_iff` — a measure-preserving measurable
+  equivalence identifies almost-everywhere equality of functions with that of their compositions
+  with it.
+* `MeasureTheory.MeasurePreserving.toEquiv_zpow` — integer powers of a measure-preserving
+  automorphism preserve the measure.
 * `MeasureTheory.MeasurePreserving.piecewise` — gluing two measure-preserving maps `f` and `g`
   along a set `s` preserves the measure when both pull a measurable set back to `s`; for
   instance, swapping the coordinates of a product `μ.prod μ` exactly off a swap-invariant set.
+* `MeasureTheory.MeasurePreserving.of_countable_fibers` — gluing measure-preserving maps between
+  corresponding fibers of measurable countable-valued index maps preserves the measure.
+* `MeasureTheory.MeasurePreserving.measure_le_two_mul_measure_inter` — the reflection principle:
+  if a measure-preserving self-map `ρ` maps `B` into itself and every point of `B` lies in `C` or
+  is mapped into `C`, then `ν B ≤ 2 ν (B ∩ C)`.
 * `MeasureTheory.MeasurePreserving.isFixedPt_of_strictMono` — a strictly increasing map of a
   densely ordered space preserving a locally finite measure of full support fixes every point
   between two of its fixed points.
@@ -60,6 +82,10 @@ theorem symm_restrict_of_preimage_eq (e : α ≃ᵐ β) (he : MeasurePreserving 
 theorem isFiniteMeasure [IsFiniteMeasure μ] (hf : MeasurePreserving f μ ν) : IsFiniteMeasure ν :=
   hf.map_eq ▸ Measure.isFiniteMeasure_map μ f
 
+/-- The source of a measure-preserving map onto a nonzero measure is nonzero. -/
+theorem neZero [NeZero ν] (hf : MeasurePreserving f μ ν) : NeZero μ :=
+  ⟨fun h ↦ NeZero.ne ν (by rw [← hf.map_eq, h, Measure.map_zero])⟩
+
 /-- A measure-preserving map also preserves the measures trimmed to a sub-σ-algebra of the target
 and its pullback on the source. -/
 theorem trim_comap (hg : MeasurePreserving g μ ν) (hm : m ≤ mβ) :
@@ -73,6 +99,42 @@ theorem trim_comap (hg : MeasurePreserving g μ ν) (hm : m ≤ mβ) :
   rw [Measure.map_apply hmeas hs, trim_measurableSet_eq hmg hs', trim_measurableSet_eq hm hs]
   exact hg.measure_preimage (hm s hs).nullMeasurableSet
 
+/-- If every measurable set of the source is a preimage, then σ-finiteness of the source measure
+passes to the target of a measure-preserving map. -/
+theorem sigmaFinite_of_le_comap [SigmaFinite μ] (hf : MeasurePreserving f μ ν)
+    (hle : mα ≤ mβ.comap f) : SigmaFinite ν := by
+  -- A spanning sequence of the source consists of preimages of sets `T n`, which cover the target
+  -- up to a set with empty preimage.
+  choose T hT hTS using fun n ↦
+    MeasurableSpace.measurableSet_comap.1 (hle _ (measurableSet_spanningSets μ n))
+  have hN : ν (⋃ n, T n)ᶜ = 0 := by
+    rw [← hf.measure_preimage (MeasurableSet.iUnion hT).compl.nullMeasurableSet,
+      Set.preimage_compl, Set.preimage_iUnion]
+    simp only [hTS, iUnion_spanningSets, Set.compl_univ, measure_empty]
+  refine ⟨⟨⟨fun n ↦ T n ∪ (⋃ n, T n)ᶜ, fun _ ↦ trivial, fun n ↦ ?_, ?_⟩⟩⟩
+  · refine (measure_union_le _ _).trans_lt ?_
+    rw [hN, add_zero, ← hf.measure_preimage (hT n).nullMeasurableSet, hTS]
+    exact measure_spanningSets_lt_top μ n
+  · rw [← Set.iUnion_union, Set.union_compl_self]
+
+/-- **σ-finiteness on a sub-σ-algebra transfers along a measure-preserving map.** The source
+measure is σ-finite on the pullback of `m` if and only if the target measure is σ-finite on `m`. -/
+theorem sigmaFinite_trim_comap_iff_sigmaFinite_trim (hg : MeasurePreserving g μ ν) (hm : m ≤ mβ) :
+    SigmaFinite (μ.trim ((MeasurableSpace.comap_mono hm).trans hg.measurable.comap_le)) ↔
+      SigmaFinite (ν.trim hm) := by
+  have htrim := hg.trim_comap hm
+  let : MeasurableSpace α := m.comap g
+  let : MeasurableSpace β := m
+  exact ⟨fun _ ↦ htrim.sigmaFinite_of_le_comap le_rfl, fun _ ↦ htrim.sigmaFinite⟩
+
+/-- A null-measurable property holds almost everywhere on the target of a measure-preserving map if
+and only if its pullback holds almost everywhere on the source. -/
+theorem ae_comp_iff (hf : MeasurePreserving f μ ν) {p : β → Prop}
+    (hp : NullMeasurableSet {y | p y} ν) : (∀ᵐ x ∂μ, p (f x)) ↔ ∀ᵐ y ∂ν, p y := by
+  have h := hf.measure_preimage hp.compl
+  rw [Set.compl_ofPred, Set.preimage_ofPred_eq] at h
+  rw [ae_iff, ae_iff, h]
+
 /-- A measure-preserving map identifies almost-everywhere equality of null-measurable sets with that
 of their preimages. -/
 theorem preimage_ae_eq_preimage_iff (hf : MeasurePreserving f μ ν) {s t : Set β}
@@ -80,6 +142,25 @@ theorem preimage_ae_eq_preimage_iff (hf : MeasurePreserving f μ ν) {s t : Set 
     f ⁻¹' s =ᵐ[μ] f ⁻¹' t ↔ s =ᵐ[ν] t := by
   rw [ae_eq_set, ae_eq_set, ← Set.preimage_sdiff, ← Set.preimage_sdiff,
     hf.measure_preimage (hs.diff ht), hf.measure_preimage (ht.diff hs)]
+
+/-- A measure-preserving measurable equivalence identifies almost-everywhere equality of functions
+with that of their compositions with it. -/
+theorem comp_ae_eq_comp_iff {γ : Type*} {e : α ≃ᵐ β} (he : MeasurePreserving e μ ν)
+    {g₁ g₂ : β → γ} : g₁ ∘ e =ᵐ[μ] g₂ ∘ e ↔ g₁ =ᵐ[ν] g₂ := by
+  refine ⟨fun h ↦ ?_, he.quasiMeasurePreserving.ae_eq_comp⟩
+  simpa [Function.comp_def] using (he.symm e).quasiMeasurePreserving.ae_eq_comp h
+
+/-- Integer powers of a measure-preserving automorphism preserve the measure. -/
+theorem toEquiv_zpow {e : α ≃ᵐ α} (he : MeasurePreserving e μ μ) (n : ℤ) :
+    MeasurePreserving ⇑(e.toEquiv ^ n) μ μ := by
+  refine zpow_induction_right (P := fun σ : Equiv.Perm α ↦ MeasurePreserving ⇑σ μ μ) ?_
+    (fun σ hσ ↦ ?_) (fun σ hσ ↦ ?_) n
+  · rw [Equiv.Perm.coe_one]
+    exact .id μ
+  · rw [Equiv.Perm.coe_mul, MeasurableEquiv.coe_toEquiv]
+    exact hσ.comp he
+  · rw [Equiv.Perm.coe_mul, Equiv.Perm.coe_inv, MeasurableEquiv.coe_toEquiv_symm]
+    exact hσ.comp (he.symm e)
 
 /-- Gluing two measure-preserving maps along a set preserves the measure when both maps pull the
 same measurable set `t` back to the gluing set `s`: on `s` the map `f` sends `μ` to `ν` restricted
@@ -97,6 +178,34 @@ theorem piecewise {s : Set α} {t : Set β} {_ : DecidablePred (· ∈ s)}
       ((hg.measurable hu).diff hs),
     hfu, hgu, hf.measure_preimage (hu.inter ht).nullMeasurableSet,
     hg.measure_preimage (hu.diff ht).nullMeasurableSet, measure_inter_add_sdiff u ht]
+
+/-- Gluing measure-preserving maps between corresponding fibres gives a measure-preserving map. -/
+theorem of_countable_fibers {ι : Type*} [MeasurableSpace ι] [MeasurableSingletonClass ι]
+    [Countable ι] {iα : α → ι} {iβ : β → ι} (hi : Measurable iα) (hj : Measurable iβ)
+    {F : ι → α → β}
+    (hf : ∀ i, MeasurePreserving (F i) (μ.restrict (iα ⁻¹' {i})) (ν.restrict (iβ ⁻¹' {i}))) :
+    MeasurePreserving (fun x ↦ F (iα x) x) μ ν := by
+  have hm : Measurable (fun x ↦ F (iα x) x) :=
+    (measurable_from_prod_countable_left (f := fun p : α × ι ↦ F p.2 p.1)
+      (fun i ↦ (hf i).measurable)).comp (measurable_id.prodMk hi)
+  refine ⟨hm, ?_⟩
+  rw [← μ.sum_restrict_preimage_singleton hi, Measure.map_sum hm.aemeasurable,
+    ← ν.sum_restrict_preimage_singleton hj]
+  congr 1
+  funext i
+  exact ((hf i).congr hm ((μ.ae_restrict_preimage_singleton hi i).mono fun x hx ↦ by
+    simp only [hx])).map_eq
+
+/-- **The reflection principle.** Let `ρ` preserve `ν` and map `B` into itself. If every point
+of `B` lies in `C` or is mapped by `ρ` into `C`, then `ν B ≤ 2 ν (B ∩ C)`. -/
+theorem measure_le_two_mul_measure_inter {ρ : β → β} {B C : Set β} (hρ : MeasurePreserving ρ ν ν)
+    (hB : Set.MapsTo ρ B B) (hcover : B ⊆ C ∪ ρ ⁻¹' C) : ν B ≤ 2 * ν (B ∩ C) := by
+  have hsub : B ⊆ (B ∩ C) ∪ ρ ⁻¹' (B ∩ C) := fun x hx ↦
+    (hcover hx).imp (fun hC ↦ ⟨hx, hC⟩) fun hC ↦ ⟨hB hx, hC⟩
+  calc ν B ≤ ν (B ∩ C) + ν (ρ ⁻¹' (B ∩ C)) := (measure_mono hsub).trans (measure_union_le _ _)
+    _ ≤ 2 * ν (B ∩ C) := by
+        rw [two_mul]
+        exact add_le_add_right (hρ.measure_preimage_le _) _
 
 section StrictMono
 

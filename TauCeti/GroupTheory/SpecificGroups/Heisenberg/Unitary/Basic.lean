@@ -17,13 +17,20 @@ For an involution `σ` of a commutative ring, the equations `y = σ(x)` and
 `z + σ(z) = x σ(x)` define a subgroup of the Heisenberg group. Its matrices are exactly the
 upper unitriangular isometries of the signed reversal form
 `!![0, 0, 1; 0, -1, 0; 1, 0, 0]`. Over a quadratic finite-field extension this is the twisted
-root group in `SU₃`, including in characteristic two.
+root group in `SU₃`, including in characteristic two. For an arbitrary ring endomorphism `σ` the
+same isometry condition reads `y = σ(x)`, `x = σ(y)` and `z + σ(z) = x y`
+(`TauCeti.HeisenbergGroup.mem_unitarySubgroup_iff`).
 
 Multiplication and inversion are inherited from the Heisenberg group, so the parameters obey
 `(x,z)(x',z') = (x+x', z+z'+x σ(x'))`. The commutator has parameters
 `(0, x σ(x') - x' σ(x))` and is central. These formulas use no division by two. Over a
 nontrivial commutative ring with an involution the group is nontrivial
 (`TauCeti.HeisenbergGroup.nontrivial_unitarySubgroup`).
+
+The construction is functorial in the ring with its endomorphism. An injective ring homomorphism
+intertwining `σ` and `τ` whose range contains the fixed points of `τ ∘ τ` maps the unitary root
+subgroup for `σ` onto the one for `τ` (`TauCeti.HeisenbergGroup.map_unitarySubgroup`), since the
+coordinates of a unitary root element are fixed by `τ ∘ τ`.
 
 ## References
 
@@ -95,7 +102,80 @@ theorem z_add_map_z (a : unitarySubgroup σ) :
   rw [y_eq a, map_map_x a] at hz
   linear_combination hz
 
+/-- The square of the endomorphism fixes the last coordinate of every unitary root element. -/
+@[simp]
+theorem map_map_z (a : unitarySubgroup σ) :
+    σ (σ (a : HeisenbergGroup R).z) = (a : HeisenbergGroup R).z := by
+  have h := congrArg σ (z_add_map_z a)
+  rw [map_add, map_mul, map_map_x a] at h
+  linear_combination h - z_add_map_z a
+
 end unitarySubgroup
+
+/-- A Heisenberg element preserves the signed reversal form exactly when `y = σ x`, `x = σ y`
+and `z + σ z = x * y`. -/
+theorem mem_unitarySubgroup_iff {a : HeisenbergGroup R} :
+    a ∈ unitarySubgroup σ ↔ a.y = σ a.x ∧ a.x = σ a.y ∧ a.z + σ a.z = a.x * a.y := by
+  constructor
+  · intro ha
+    have hy := unitarySubgroup.y_eq ⟨a, ha⟩
+    have hx := unitarySubgroup.map_map_x ⟨a, ha⟩
+    have hz := unitarySubgroup.z_add_map_z ⟨a, ha⟩
+    simp only at hy hx hz
+    exact ⟨hy, by rw [hy, hx], by rw [hz, hy]⟩
+  · rintro ⟨hy, hx, hz⟩
+    rw [mem_unitarySubgroup_iff_transpose_map_toMatrix_mul_mul_eq]
+    ext i j
+    by_cases hij : i = 2 ∧ j = 2
+    · obtain ⟨rfl, rfl⟩ := hij
+      -- The (2,2) entry is exactly the trace-norm equation.
+      simp [toMatrix_apply, Matrix.mul_apply, Fin.sum_univ_three, ← hx]
+      linear_combination hz
+    · fin_cases i <;> fin_cases j <;>
+        simp [toMatrix_apply, Matrix.mul_apply, Fin.sum_univ_three, ← hx, ← hy] at hij ⊢
+
+section Map
+
+variable {S : Type*} [CommRing S] {τ : S →+* S} {f : R →+* S}
+
+/-- A ring homomorphism `f` with `f ∘ σ = τ ∘ f` carries the unitary root subgroup for `σ` into
+the unitary root subgroup for `τ`. -/
+theorem map_mem_unitarySubgroup (hf : ∀ r, f (σ r) = τ (f r)) {a : HeisenbergGroup R}
+    (ha : a ∈ unitarySubgroup σ) : map f a ∈ unitarySubgroup τ := by
+  obtain ⟨hy, hx, hz⟩ := mem_unitarySubgroup_iff.mp ha
+  refine mem_unitarySubgroup_iff.mpr ⟨?_, ?_, ?_⟩
+  · simp [← hf, ← hy]
+  · simp [← hf, ← hx]
+  · simp [← hf, ← map_add, ← map_mul, hz]
+
+/-- For an injective ring homomorphism `f` with `f ∘ σ = τ ∘ f`, a Heisenberg element lies in the
+unitary root subgroup for `σ` exactly when its image lies in the unitary root subgroup for `τ`. -/
+theorem map_mem_unitarySubgroup_iff (hf : ∀ r, f (σ r) = τ (f r)) (hinj : Function.Injective f)
+    {a : HeisenbergGroup R} : map f a ∈ unitarySubgroup τ ↔ a ∈ unitarySubgroup σ := by
+  refine ⟨fun ha ↦ ?_, map_mem_unitarySubgroup hf⟩
+  obtain ⟨hy, hx, hz⟩ := mem_unitarySubgroup_iff.mp ha
+  simp only [map_apply, ← hf, ← map_add, ← map_mul] at hy hx hz
+  exact mem_unitarySubgroup_iff.mpr ⟨hinj hy, hinj hx, hinj hz⟩
+
+/-- **The unitary root subgroup only depends on the fixed points of the squared endomorphism.**
+Let `f` be an injective ring homomorphism with `f ∘ σ = τ ∘ f` whose range contains every element
+fixed by `τ ∘ τ`. Then `f` maps the unitary root subgroup for `σ` onto the unitary root subgroup
+for `τ`: the coordinates of a unitary root element are fixed by `τ ∘ τ`. -/
+theorem map_unitarySubgroup (hf : ∀ r, f (σ r) = τ (f r)) (hinj : Function.Injective f)
+    (hrange : ∀ s, τ (τ s) = s → s ∈ Set.range f) :
+    (unitarySubgroup σ).map (map f) = unitarySubgroup τ := by
+  refine le_antisymm (Subgroup.map_le_iff_le_comap.mpr fun a ↦ map_mem_unitarySubgroup hf) ?_
+  intro b hb
+  obtain ⟨x, hx⟩ := hrange _ (unitarySubgroup.map_map_x ⟨b, hb⟩)
+  obtain ⟨z, hz⟩ := hrange _ (unitarySubgroup.map_map_z ⟨b, hb⟩)
+  have hmap : map f ⟨x, σ x, z⟩ = b := by
+    ext
+    · simpa using hx
+    · simpa [hf, hx] using (unitarySubgroup.y_eq ⟨b, hb⟩).symm
+    · simpa using hz
+  exact ⟨⟨x, σ x, z⟩, (map_mem_unitarySubgroup_iff hf hinj).mp (hmap ▸ hb), hmap⟩
+
+end Map
 
 variable (hσ : Function.Involutive σ)
 
@@ -104,19 +184,12 @@ when `y = σ x` and `z + σ z = x * σ x`. -/
 @[simp]
 theorem mem_unitarySubgroup (hσ : Function.Involutive σ) {a : HeisenbergGroup R} :
     a ∈ unitarySubgroup σ ↔ a.y = σ a.x ∧ a.z + σ a.z = a.x * σ a.x := by
+  rw [mem_unitarySubgroup_iff]
   constructor
-  · intro ha
-    exact ⟨unitarySubgroup.y_eq ⟨a, ha⟩, unitarySubgroup.z_add_map_z ⟨a, ha⟩⟩
+  · rintro ⟨hy, -, hz⟩
+    exact ⟨hy, by rw [hz, hy]⟩
   · rintro ⟨hy, hz⟩
-    rw [mem_unitarySubgroup_iff_transpose_map_toMatrix_mul_mul_eq]
-    ext i j
-    by_cases hij : i = 2 ∧ j = 2
-    · obtain ⟨rfl, rfl⟩ := hij
-      -- The (2,2) entry is exactly the trace-norm equation.
-      simp [toMatrix_apply, Matrix.mul_apply, Fin.sum_univ_three, hy, hσ a.x]
-      linear_combination hz
-    · fin_cases i <;> fin_cases j <;>
-        simp_all [toMatrix_apply, Matrix.mul_apply, Fin.sum_univ_three, hσ a.x]
+    exact ⟨hy, by rw [hy, hσ], by rw [hz, hy]⟩
 
 /-- Construct a unitary root element from parameters whose trace is the norm. -/
 def unitaryMk (σ : R →+* R) (hσ : Function.Involutive σ)

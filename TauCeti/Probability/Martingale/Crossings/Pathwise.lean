@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.Crossings.TimeReversal
+import TauCeti.Probability.Process.HittingTime.Basic
 
 /-!
 # Crossings: pathwise reversal lemmas
@@ -20,6 +21,7 @@ purely combinatorial / pathwise layer.
 
 - `upcrossingsBefore_congr` / `upcrossingsBefore_succ_congr`: `upcrossingsBefore` (at horizon `N`,
   resp. the free-boundary horizon `N + 1`) depends only on the path values on `[0, N]`.
+- `upcrossingStrat_succ_congr`: so does the upcrossing strategy at the horizon `N + 1`.
 - `upcrossingsBefore_le_upcrossingsBefore_neg_revProcess_succ`: the reversal bound — upcrossings of
   `X` on `[a, b]` before time `N` are bounded by upcrossings of the negated time reversal
   `-(revProcess X N)` on `[-b, -a]` before time `N + 1`.
@@ -39,38 +41,6 @@ namespace MeasureTheory
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 variable {𝔽 : ℕ → MeasurableSpace Ω}
 
-/-- Helper: hitting respects pointwise equality on `[n, m]`. -/
-private lemma hitting_congr {Ω β ι : Type*} [Preorder ι] [InfSet ι] {u v : ι → Ω → β}
-    {s : Set β} {n m : ι} {ω : Ω} (h : ∀ k, n ≤ k → k ≤ m → u k ω = v k ω) :
-    hittingBtwn u s n m ω = hittingBtwn v s n m ω := by
-  simp only [hittingBtwn]
-  by_cases hex : ∃ j ∈ Set.Icc n m, u j ω ∈ s
-  · have hex' : ∃ j ∈ Set.Icc n m, v j ω ∈ s := by
-      obtain ⟨j, hj, hj_mem⟩ := hex
-      refine ⟨j, hj, ?_⟩
-      rw [← h j hj.1 hj.2]
-      exact hj_mem
-    simp only [ite_eq_left hex, ite_eq_left hex']
-    congr 1
-    ext k
-    simp only [Set.mem_inter_iff, Set.mem_ofPred_eq]
-    constructor
-    · intro ⟨hk_Icc, hk_mem⟩
-      refine ⟨hk_Icc, ?_⟩
-      rw [← h k hk_Icc.1 hk_Icc.2]
-      exact hk_mem
-    · intro ⟨hk_Icc, hk_mem⟩
-      refine ⟨hk_Icc, ?_⟩
-      rw [h k hk_Icc.1 hk_Icc.2]
-      exact hk_mem
-  · have hex' : ¬∃ j ∈ Set.Icc n m, v j ω ∈ s := by
-      intro ⟨j, hj, hj_mem⟩
-      apply hex
-      refine ⟨j, hj, ?_⟩
-      rw [h j hj.1 hj.2]
-      exact hj_mem
-    simp only [ite_eq_right hex, ite_eq_right hex']
-
 /-- Helper: `upperCrossingTime` respects pointwise equality on `[0, N]`. -/
 private lemma upperCrossingTime_congr {Ω ι : Type*} [Preorder ι] [OrderBot ι] [InfSet ι]
     {a b : ℝ} {f g : ι → Ω → ℝ} {N : ι} {ω : Ω} (h : ∀ n ≤ N, f n ω = g n ω) :
@@ -84,11 +54,11 @@ private lemma upperCrossingTime_congr {Ω ι : Type*} [Preorder ι] [OrderBot ι
     have lct_eq : lowerCrossingTime a b f N n ω = lowerCrossingTime a b g N n ω := by
       simp only [lowerCrossingTime]
       rw [ih]
-      apply hitting_congr
+      apply hittingBtwn_congr
       intros k _ hk_ub
       exact h k hk_ub
     rw [lct_eq]
-    apply hitting_congr
+    apply hittingBtwn_congr
     intros k _ hk_ub
     exact h k hk_ub
 
@@ -103,50 +73,63 @@ already forces equal hitting times. A hit at the free top index `N + 1` yields t
 `N + 1`, exactly as the no-hit default does, so the value at `N + 1` never matters. -/
 private lemma hittingBtwn_succ_congr {Ω β : Type*} {u v : ℕ → Ω → β} {s : Set β} {n N : ℕ}
     {ω : Ω} (h : ∀ k, n ≤ k → k ≤ N → u k ω = v k ω) :
-    hittingBtwn u s n (N + 1) ω = hittingBtwn v s n (N + 1) ω := by
+    Function.hittingBtwn (u · ω) s n (N + 1) = Function.hittingBtwn (v · ω) s n (N + 1) := by
   by_cases hex : ∃ j ∈ Set.Icc n N, u j ω ∈ s
   · have hexv : ∃ j ∈ Set.Icc n N, v j ω ∈ s := by
       obtain ⟨j, hj, hjs⟩ := hex
       exact ⟨j, hj, h j hj.1 hj.2 ▸ hjs⟩
-    rw [← hittingBtwn_eq_hittingBtwn_of_exists (Nat.le_succ N) hex,
-        ← hittingBtwn_eq_hittingBtwn_of_exists (Nat.le_succ N) hexv]
-    exact hitting_congr h
+    rw [← Function.hittingBtwn_eq_hittingBtwn_of_exists (Nat.le_succ N) hex,
+        ← Function.hittingBtwn_eq_hittingBtwn_of_exists (Nat.le_succ N) hexv]
+    exact hittingBtwn_congr h
   · have hexv : ¬ ∃ j ∈ Set.Icc n N, v j ω ∈ s := by
       rintro ⟨j, hj, hjs⟩
       exact hex ⟨j, hj, (h j hj.1 hj.2).symm ▸ hjs⟩
     have key : ∀ {w : ℕ → Ω → β}, (¬ ∃ j ∈ Set.Icc n N, w j ω ∈ s) →
-        hittingBtwn w s n (N + 1) ω = N + 1 := by
+        Function.hittingBtwn (w · ω) s n (N + 1) = N + 1 := by
       intro w hw
-      refine le_antisymm (hittingBtwn_le ω) ?_
+      refine le_antisymm (Function.hittingBtwn_le _ _ _ _) ?_
       by_contra hlt
-      rw [not_le, hittingBtwn_lt_iff (N + 1) le_rfl] at hlt
+      rw [not_le, Function.hittingBtwn_lt_iff (t := N + 1) le_rfl] at hlt
       obtain ⟨j, hj, hjs⟩ := hlt
       rw [Set.mem_Ico] at hj
       exact hw ⟨j, Set.mem_Icc.mpr ⟨hj.1, Nat.lt_succ_iff.mp hj.2⟩, hjs⟩
     rw [key hex, key hexv]
 
-/-- Helper: `upperCrossingTime` at horizon `N + 1` respects pointwise equality on `[0, N]`. -/
-private lemma upperCrossingTime_succ_congr {Ω : Type*} {a b : ℝ} {f g : ℕ → Ω → ℝ} {N : ℕ}
-    {ω : Ω} (h : ∀ n ≤ N, f n ω = g n ω) :
-    ∀ k, upperCrossingTime a b f (N + 1) k ω = upperCrossingTime a b g (N + 1) k ω := by
-  intro k
+/-- Helper: `upperCrossingTime` and `lowerCrossingTime` at horizon `N + 1` respect pointwise
+equality on `[0, N]`. -/
+private lemma crossingTime_succ_congr {Ω : Type*} {a b : ℝ} {f g : ℕ → Ω → ℝ} {N : ℕ}
+    {ω : Ω} (h : ∀ n ≤ N, f n ω = g n ω) (k : ℕ) :
+    upperCrossingTime a b f (N + 1) k ω = upperCrossingTime a b g (N + 1) k ω ∧
+      lowerCrossingTime a b f (N + 1) k ω = lowerCrossingTime a b g (N + 1) k ω := by
+  have lower {k : ℕ}
+      (hk : upperCrossingTime a b f (N + 1) k ω = upperCrossingTime a b g (N + 1) k ω) :
+      lowerCrossingTime a b f (N + 1) k ω = lowerCrossingTime a b g (N + 1) k ω := by
+    simp only [lowerCrossingTime]
+    rw [hk]
+    exact hittingBtwn_succ_congr fun j _ hj ↦ h j hj
   induction k with
-  | zero => simp [upperCrossingTime_zero]
+  | zero => exact ⟨by simp, lower (by simp)⟩
   | succ n ih =>
-    simp only [upperCrossingTime_succ_eq]
-    have lct_eq : lowerCrossingTime a b f (N + 1) n ω = lowerCrossingTime a b g (N + 1) n ω := by
-      simp only [lowerCrossingTime]
-      rw [ih]
-      exact hittingBtwn_succ_congr fun k _ hk_ub => h k hk_ub
-    rw [lct_eq]
-    exact hittingBtwn_succ_congr fun k _ hk_ub => h k hk_ub
+    have upper : upperCrossingTime a b f (N + 1) (n + 1) ω =
+        upperCrossingTime a b g (N + 1) (n + 1) ω := by
+      simp only [upperCrossingTime_succ_eq]
+      rw [ih.2]
+      exact hittingBtwn_succ_congr fun j _ hj ↦ h j hj
+    exact ⟨upper, lower upper⟩
 
 /-- Helper: `upcrossingsBefore` at horizon `N + 1` is invariant under pointwise equality on
 `[0, N]`. The extra index `N + 1` is a "free boundary" that never affects the crossing count. -/
 lemma upcrossingsBefore_succ_congr {Ω : Type*} {a b : ℝ} {f g : ℕ → Ω → ℝ} {N : ℕ} {ω : Ω}
     (h : ∀ n ≤ N, f n ω = g n ω) :
     upcrossingsBefore a b f (N + 1) ω = upcrossingsBefore a b g (N + 1) ω := by
-  simp [upcrossingsBefore, upperCrossingTime_succ_congr h]
+  simp [upcrossingsBefore, fun k ↦ (crossingTime_succ_congr (a := a) (b := b) h k).1]
+
+/-- The upcrossing strategy at horizon `N + 1` depends only on the path values on `[0, N]`. -/
+lemma upcrossingStrat_succ_congr {Ω : Type*} {a b : ℝ} {f g : ℕ → Ω → ℝ} {N : ℕ} {ω : Ω}
+    (h : ∀ n ≤ N, f n ω = g n ω) (k : ℕ) :
+    upcrossingStrat a b f (N + 1) k ω = upcrossingStrat a b g (N + 1) k ω := by
+  simp only [upcrossingStrat, fun j ↦ (crossingTime_succ_congr (a := a) (b := b) h j).1,
+    fun j ↦ (crossingTime_succ_congr (a := a) (b := b) h j).2]
 
 /-- Reversed-crossing bound: the upcrossings of `X` on `[a, b]` before time `N` are bounded by the
 upcrossings of the negated time-reversed process `-(revProcess X N)` on `[-b, -a]` before time

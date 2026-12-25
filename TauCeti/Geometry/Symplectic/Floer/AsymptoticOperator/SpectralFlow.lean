@@ -99,6 +99,8 @@ gap on either side of `c` has index `-dim Fix Ψ_c(1)`
   the weighted return map.
 * `TauCeti.Floer.isInvertible_I_smul_loopOperator_sub_smul_iff`: a shift of the asymptotic
   operator is invertible exactly when the weighted return map has no nonzero fixed vector.
+* `TauCeti.Floer.isInvertible_I_smul_loopOperator_iff_not_hasEigenvalue`: the asymptotic operator
+  is invertible exactly when the return map does not have `1` as an eigenvalue.
 * `TauCeti.Floer.domainSpectralFlow_I_smul_loopOperator_sub_smul_eq_conleyZehnderIndex_sub`: the
   spectral flow of the weighted asymptotic operators is the Conley–Zehnder difference.
 * `TauCeti.Floer.index_familyDomainTrajectoryOperator_sub_smul_eq_conleyZehnderIndex_sub`: the
@@ -141,7 +143,7 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimension
 
 omit [Fact (0 < T)] in
 /-- The loop `S - δ J₀` read on the real line is the field `S_t - δ J₀` of the propagators. -/
-private theorem coe_sub_smul_const_I (δ : ℝ) :
+theorem coe_sub_smul_const_I (δ : ℝ) :
     (fun t : ℝ ↦ (S - δ • ContinuousMap.const (AddCircle T) (I • ContinuousLinearMap.id ℝ F) :
         C(AddCircle T, F →L[ℝ] F)) t) =
       fun r : ℝ ↦ S r - δ •
@@ -165,6 +167,21 @@ theorem finrank_ker_I_smul_loopOperator_sub_smul_eq_finrank_eigenspace (δ : ℝ
     ← coe_sub_smul_const_I, ← End.ker_one_sub_eq_eigenspace_one]
   exact (CircleSobolev.kerLoopOperatorEquiv T _).finrank_eq
 
+/-- **A shifted asymptotic operator is invertible exactly when the shifted return map is
+nondegenerate.** The shift `A - δ ι` of the asymptotic operator `A = J₀ (d/dt - S_t)` of a loop
+`S` of period `T` is invertible from `H¹` onto `H⁰` exactly when `det (1 - Ψ_δ(T)) ≠ 0` for the
+return map `Ψ_δ(T)` of the propagator of `ζ' = (S_t - δ J₀) ζ`. -/
+theorem isInvertible_I_smul_loopOperator_sub_smul_iff_det_ne_zero (δ : ℝ) :
+    (I • CircleSobolev.loopOperator T S -
+        δ • (CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ).IsInvertible ↔
+      LinearMap.det ((1 - dysonSeriesLeft (fun r ↦ S r - δ •
+        LinearMap.toContinuousLinearMap (AlmostComplexStructure.ofComplexModule F).toLinearMap)
+          T : F →L[ℝ] F) : F →ₗ[ℝ] F) ≠ 0 := by
+  rw [← CircleSobolev.I_smul_loopOperator_sub_smul_const_I,
+    ContinuousLinearMap.isInvertible_I_smul_iff,
+    CircleSobolev.isInvertible_loopOperator_iff_det_ne_zero, ← coe_sub_smul_const_I,
+    ContinuousLinearMap.toLinearMap_sub, ContinuousLinearMap.toLinearMap_one]
+
 /-- **A weight is an eigenvalue exactly when the weighted return map has fixed vectors.** The shift
 `A - δ ι` of the asymptotic operator `A = J₀ (d/dt - S_t)` of a loop `S` of period `T` is
 invertible from `H¹` onto `H⁰` exactly when the return map `Ψ_δ(T)` of the propagator of
@@ -175,10 +192,18 @@ theorem isInvertible_I_smul_loopOperator_sub_smul_iff (δ : ℝ) :
       End.eigenspace ((dysonSeriesLeft (fun r ↦ S r - δ •
         LinearMap.toContinuousLinearMap (AlmostComplexStructure.ofComplexModule F).toLinearMap)
           T : F →L[ℝ] F) : F →ₗ[ℝ] F) 1 = ⊥ := by
-  rw [← CircleSobolev.I_smul_loopOperator_sub_smul_const_I,
-    ContinuousLinearMap.isInvertible_I_smul_iff,
-    CircleSobolev.isInvertible_loopOperator_iff_det_ne_zero, ← coe_sub_smul_const_I, Ne,
+  rw [isInvertible_I_smul_loopOperator_sub_smul_iff_det_ne_zero,
+    ContinuousLinearMap.toLinearMap_sub, ContinuousLinearMap.toLinearMap_one, Ne,
     LinearMap.det_eq_zero_iff_ker_ne_bot, not_not, End.ker_one_sub_eq_eigenspace_one]
+
+/-- **The asymptotic operator is invertible exactly when the return map has no fixed vector.** The
+asymptotic operator `A = J₀ (d/dt - S_t)` of a loop `S` of period `T` is invertible from `H¹` onto
+`H⁰` exactly when the return map `Ψ(T)` of the propagator of `ζ' = S_t ζ` does not have `1` as an
+eigenvalue. -/
+theorem isInvertible_I_smul_loopOperator_iff_not_hasEigenvalue :
+    (I • CircleSobolev.loopOperator T S).IsInvertible ↔
+      ¬ End.HasEigenvalue ((dysonSeriesLeft (fun r : ℝ ↦ S r) T : F →L[ℝ] F) : F →ₗ[ℝ] F) 1 := by
+  simpa [End.hasEigenvalue_iff] using isInvertible_I_smul_loopOperator_sub_smul_iff (S := S) 0
 
 end Period
 

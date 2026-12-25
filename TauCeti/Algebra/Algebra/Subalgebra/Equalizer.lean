@@ -28,6 +28,9 @@ maps `s ↦ g • s` with `g : G`, for instance a family generating `G` as a mon
 `TauCeti.forall_smul_eq_self_iff_of_closure_toEndHom_eq_top`). Properties of equalizers therefore
 pass to invariant subalgebras.
 
+Ring maps that agree on scalars have a subalgebra equalizer (`RingHom.eqLocusSubalgebra`),
+even when their scalar action is twisted.
+
 For algebra maps `f g : A →ₐ[R] B` and an element `P : B`, the elements `x` of `A` with
 `P * g x = f x * P` form a subalgebra (`TauCeti.intertwiningSubalgebra`): `P` intertwines `g`
 with `f` on it. For `P = 1` this is the equalizer of `g` and `f`
@@ -36,9 +39,31 @@ it therefore suffices to check it on generators (`Algebra.adjoin_le`).
 
 An element of the equalizer is a unit of the equalizer exactly when it is a unit of `A`
 (`AlgHom.isUnit_equalizer_mk_iff`), so the inclusion of an equalizer is a local homomorphism.
+
+The fixed subring `(σ : A →+* A).eqLocus (RingHom.id A)` of an `R`-algebra automorphism `σ` is
+the equalizer `AlgHom.equalizer σ (AlgHom.id R A)`, so it is an `R`-algebra
+(`AlgEquiv.instAlgebraEqLocus`).
 -/
 
 public section
+
+namespace RingHom
+
+variable {R A B : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B]
+
+/-- The subalgebra of elements on which two ring maps agree, provided they agree on scalars. -/
+def eqLocusSubalgebra (f g : A →+* B)
+    (h : ∀ r : R, f (algebraMap R A r) = g (algebraMap R A r)) : Subalgebra R A where
+  __ := f.eqLocusS g
+  algebraMap_mem' := h
+
+@[simp]
+theorem mem_eqLocusSubalgebra (f g : A →+* B)
+    (h : ∀ r : R, f (algebraMap R A r) = g (algebraMap R A r)) {x : A} :
+    x ∈ f.eqLocusSubalgebra g h ↔ f x = g x :=
+  RingHom.mem_eqLocusS
+
+end RingHom
 
 namespace AlgEquiv
 
@@ -69,6 +94,32 @@ theorem coe_equalizerCongr_symm_apply (eA : A ≃ₐ[R] A') (eB : B ≃ₐ[R] B'
     (y : equalizer (arrowCongr eA eB f) (arrowCongr eA eB g)) :
     ((equalizerCongr eA eB f g).symm y : A) = eA.symm y :=
   eA.injective <| by rw [← coe_equalizerCongr_apply eA eB f g, apply_symm_apply, apply_symm_apply]
+
+section FixedSubring
+
+variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A] (σ : A ≃ₐ[R] A)
+
+/-- The fixed subring of an `R`-algebra automorphism `σ` is an `R`-algebra: it is the equalizer
+`AlgHom.equalizer σ (AlgHom.id R A)`. -/
+instance instAlgebraEqLocus : Algebra R ((σ : A →+* A).eqLocus (RingHom.id A)) :=
+  inferInstanceAs (Algebra R (equalizer (σ : A →ₐ[R] A) (AlgHom.id R A)))
+
+instance instIsScalarTowerEqLocus : IsScalarTower R ((σ : A →+* A).eqLocus (RingHom.id A)) A :=
+  inferInstanceAs (IsScalarTower R (equalizer (σ : A →ₐ[R] A) (AlgHom.id R A)) A)
+
+/-- The scalar `r` of the fixed subring is the scalar `r` of `A`. -/
+@[simp]
+theorem coe_algebraMap_eqLocus (r : R) :
+    (algebraMap R ((σ : A →+* A).eqLocus (RingHom.id A)) r : A) = algebraMap R A r :=
+  (rfl)
+
+/-- Scalars act on the fixed subring as on `A`. -/
+@[simp]
+theorem coe_smul_eqLocus (r : R) (b : (σ : A →+* A).eqLocus (RingHom.id A)) :
+    ((r • b : (σ : A →+* A).eqLocus (RingHom.id A)) : A) = r • (b : A) :=
+  (rfl)
+
+end FixedSubring
 
 end AlgEquiv
 

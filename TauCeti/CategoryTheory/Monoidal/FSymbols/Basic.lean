@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.InvariantBasisNumber
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Defs
 
 /-!
@@ -18,7 +19,8 @@ computes F- and R-symbols in the degenerate cases.
   square. Applied to `F^{abc}_d`, whose rows are indexed by `Σ e, Fin N_{ab}^e × Fin N_{ec}^d` and
   columns by `Σ f, Fin N_{bc}^f × Fin N_{af}^d`, this gives associativity of the fusion rules,
   `∑ e, N_{ab}^e N_{ec}^d = ∑ f, N_{bc}^f N_{af}^d` (`TauCeti.PreFSymbols.N_assoc`). Applied to
-  `R^{ab}_c`, it gives commutativity, `N_{ab}^c = N_{ba}^c` (`TauCeti.RSymbols.N_comm`).
+  `R^{ab}_c`, it gives commutativity, `N_{ab}^c = N_{ba}^c` (`TauCeti.RSymbols.N_comm`). Fusion
+  support is associative as well (`TauCeti.PreFSymbols.fuse_assoc`).
 * **Group fusion rules.** `TauCeti.FusionRules.ofMul M` has `N_{gh}^l = [g * h = l]`, for a type
   with a multiplication and a unit; for a group `G` these are the fusion rules of the category of
   `G`-graded modules. For a finite monoid, `TauCeti.FSymbols.ofMul R M` are the F-symbols with all
@@ -55,6 +57,8 @@ variable {ι : Type u}
 
 namespace FusionRules
 
+open scoped Pointwise
+
 variable (N : FusionRules ι)
 
 /-- If there is only one simple object, all fusion multiplicities are `1`. -/
@@ -83,6 +87,12 @@ theorem ofMul_unit : (ofMul M).unit = 1 := (rfl)
 
 @[simp]
 theorem ofMul_N (g h l : M) : (ofMul M).N g h l = if g * h = l then 1 else 0 := (rfl)
+
+/-- Fusion support for multiplication rules is the pointwise product of sets. -/
+@[simp]
+theorem ofMul_fuse (A B : Set M) : (ofMul M).fuse A B = A * B := by
+  ext c
+  simp [mem_fuse, ofMul_N, Set.mem_mul]
 
 /-- A fusion channel `g ⊗ h → l` of the group fusion rules exists only for `l = g * h`. -/
 theorem mul_eq_of_ofMul {g h l : M} (i : Fin ((ofMul M).N g h l)) : g * h = l := by
@@ -150,6 +160,12 @@ rows and the columns of the invertible matrix `F^{abc}_d`. -/
 theorem N_assoc [Nontrivial R] (P : PreFSymbols R N) (a b c d : ι) :
     ∑ e, N.N a b e * N.N e c d = ∑ f, N.N b c f * N.N a f d := by
   simpa using Matrix.square_of_invertible _ _ (P.F_mul_Finv a b c d) (P.Finv_mul_F a b c d)
+
+/-- Invertible F-matrices make fusion support associative. Nontriviality of the scalars is
+needed to recover equality of ranks from a matrix isomorphism. -/
+theorem fuse_assoc [Nontrivial R] (P : PreFSymbols R N) (A B C : Set ι) :
+    N.fuse (N.fuse A B) C = N.fuse A (N.fuse B C) :=
+  N.fuse_assoc_of_sum_eq P.N_assoc A B C
 
 end PreFSymbols
 
@@ -294,7 +310,8 @@ theorem R_apply_of_subsingleton (Q : RSymbols P) {a b c : ι} (i : Fin (N.N a b 
   obtain rfl := Subsingleton.elim b N.unit
   obtain rfl := Subsingleton.elim c N.unit
   rw [Subsingleton.elim j i]
-  have hex := Q.hexagon_forward N.unit N.unit N.unit N.unit N.unit N.unit i i i i
+  have hex := (PreRSymbols.hexagonForwardAt_iff ..).mp (Q.hexagon_forward N.unit N.unit N.unit)
+    N.unit N.unit N.unit i i i i
   have hinv := congr_fun₂ (Q.R_mul_Rinv N.unit N.unit N.unit) i i
   simp only [Fintype.sum_subsingleton _ N.unit, Fintype.sum_subsingleton _ i,
     FSymbols.F_apply_of_subsingleton, mul_one, one_mul] at hex
@@ -315,10 +332,12 @@ instance : Unique (RSymbols P) where
       Rinv_mul_R _ _ _ := by
         ext i j
         simp [Matrix.mul_apply, Matrix.one_apply, Subsingleton.elim i j]
-      hexagon_forward := by
+      hexagon_forward _ _ _ := by
+        rw [PreRSymbols.hexagonForwardAt_iff]
         intros
         simp [Fintype.sum_subsingleton _ N.unit]
-      hexagon_reverse := by
+      hexagon_reverse _ _ _ := by
+        rw [PreRSymbols.hexagonReverseAt_iff]
         intros
         simp [Fintype.sum_subsingleton _ N.unit] }
   uniq Q := by
@@ -337,8 +356,14 @@ instance [Subsingleton K] : Nonempty (RSymbols P) :=
      Rinv _ _ _ := 0
      R_mul_Rinv _ _ _ := by ext; exact Subsingleton.elim _ _
      Rinv_mul_R _ _ _ := by ext; exact Subsingleton.elim _ _
-     hexagon_forward := by intros; exact Subsingleton.elim _ _
-     hexagon_reverse := by intros; exact Subsingleton.elim _ _ }⟩
+     hexagon_forward _ _ _ := by
+       rw [PreRSymbols.hexagonForwardAt_iff]
+       intros
+       exact Subsingleton.elim _ _
+     hexagon_reverse _ _ _ := by
+       rw [PreRSymbols.hexagonReverseAt_iff]
+       intros
+       exact Subsingleton.elim _ _ }⟩
 
 section ofMul
 
@@ -360,13 +385,17 @@ def ofMul : RSymbols (FSymbols.ofMul K M) where
     obtain rfl := FusionRules.mul_eq_of_ofMul i
     simp [Matrix.mul_apply, Matrix.one_apply, Subsingleton.elim i j, FusionRules.ofMul_N,
       mul_comm b a]
-  hexagon_forward a b c d e g i j n o := by
+  hexagon_forward a b c := by
+    rw [PreRSymbols.hexagonForwardAt_iff]
+    intro d e g i j n o
     obtain rfl := FusionRules.mul_eq_of_ofMul i
     obtain rfl := FusionRules.mul_eq_of_ofMul j
     obtain rfl := FusionRules.mul_eq_of_ofMul n
     rw [FusionRules.sum_sum_ofMul]
     simp [FusionRules.ofMul_N, mul_comm, mul_left_comm]
-  hexagon_reverse a b c d f g k l n o := by
+  hexagon_reverse a b c := by
+    rw [PreRSymbols.hexagonReverseAt_iff]
+    intro d f g k l n o
     obtain rfl := FusionRules.mul_eq_of_ofMul k
     obtain rfl := FusionRules.mul_eq_of_ofMul l
     obtain rfl := FusionRules.mul_eq_of_ofMul n

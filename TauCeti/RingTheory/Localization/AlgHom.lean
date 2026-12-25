@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.Away.Basic
+public import Mathlib.RingTheory.Localization.Saturation
 
 /-!
 # Algebra homomorphisms out of a localization
@@ -15,7 +16,13 @@ Let `B` be a localization of a commutative `k`-algebra `A` at a submonoid `M`. R
 element of `M` to a unit: it is injective by `IsLocalization.algHom_ext`, and this file computes
 its image. For a localization away from `f`, the image consists of the homomorphisms sending `f`
 to a unit. In the language of points, the `R`-points of the basic open `Spec A_f` of `Spec A` are
-the `R`-points of `Spec A` at which `f` takes a unit value.
+the `R`-points of `Spec A` at which `f` takes a unit value. It also records the tower-composition
+law for `IsLocalization.liftAlgHom`.
+
+If every element of a submonoid `S` divides an element of `T`, that is, `S` is contained in the
+saturation of `T`, then the elements of `S` are units in any localization at `T`. This gives a
+canonical map from the localization at `S` to the localization at `T`, although `S` need not be
+contained in `T`.
 
 ## Main results
 
@@ -23,8 +30,12 @@ the `R`-points of `Spec A` at which `f` takes a unit value.
   at `M` is `{x | ∀ m ∈ M, IsUnit (x m)}`.
 * `IsLocalization.Away.range_comp_toAlgHom`: for a localization away from `f`, the image is
   `{x | IsUnit (x f)}`.
+* `IsLocalization.liftAlgHom_liftAlgHom`: lifting a homomorphism through a tower of localizations
+  `A → B → C` agrees with lifting directly from `A` to `C`.
 * `AlgHom.extendScalarsOfIsLocalizationEquiv`: scalar extension and restriction give a bijection
   `(A →ₐ[R] B) ≃ (A →ₐ[S] B)` whenever `S` is a localization of `R` at a submonoid `M`.
+* `TauCeti.localizationLift`: the canonical map `S⁻¹A → T⁻¹A` if every element of `S` divides an
+  element of `T`.
 -/
 
 public section
@@ -57,6 +68,25 @@ theorem IsLocalization.Away.range_comp_toAlgHom (f : A) [IsLocalization.Away f B
   rintro hx _ ⟨n, rfl⟩
   simpa only [map_pow] using hx.pow n
 
+/-- Lifting a `k`-algebra homomorphism through a tower of localizations `A → B → C` agrees
+with lifting directly from `A` to `C`. -/
+theorem IsLocalization.liftAlgHom_liftAlgHom {C : Type*} [CommSemiring C] [Algebra k C]
+    [Algebra B C] [IsScalarTower k B C] [Algebra A C] [IsScalarTower k A C]
+    [IsScalarTower A B C] {M : Submonoid A} {N : Submonoid B} {P : Submonoid A}
+    [IsLocalization M B] [IsLocalization N C] [IsLocalization P C]
+    {f : A →ₐ[k] R}
+    (hfM : ∀ m : M, IsUnit (f m))
+    (hfN : ∀ n : N, IsUnit (IsLocalization.liftAlgHom (S := B) hfM n))
+    (hfP : ∀ p : P, IsUnit (f p)) :
+    IsLocalization.liftAlgHom (S := C) hfN = IsLocalization.liftAlgHom (S := C) hfP := by
+  apply AlgHom.toRingHom_injective
+  apply IsLocalization.ringHom_ext P
+  ext x
+  have hL : IsLocalization.liftAlgHom (S := C) hfN (algebraMap A C x) = f x := by
+    rw [IsScalarTower.algebraMap_apply A B C]
+    simp [IsLocalization.lift_eq]
+  simpa [IsLocalization.lift_eq] using hL
+
 section ExtendScalars
 
 variable {R : Type*} [CommSemiring R] (M : Submonoid R) (S : Type*) [CommSemiring S]
@@ -83,3 +113,25 @@ theorem AlgHom.extendScalarsOfIsLocalizationEquiv_symm_apply (f : A →ₐ[S] B)
   rfl
 
 end ExtendScalars
+
+namespace TauCeti
+
+/-- If every element of `S` divides an element of `T`, the canonical map `S⁻¹A → L` of `A`-algebras
+to a localization `L` of `A` at `T`. -/
+noncomputable def localizationLift {A : Type*} [CommRing A] {S T : Submonoid A} (L : Type*)
+    [CommRing L] [Algebra A L] [IsLocalization T L] (h : S ≤ T.saturation.toSubmonoid) :
+    Localization S →ₐ[A] L :=
+  IsLocalization.liftAlgHom (M := S) (f := Algebra.ofId A L) fun s ↦
+    (IsLocalization.mem_saturation_iff_isUnit_algebraMap T L).1 (h s.property)
+
+/-- The canonical map `S⁻¹A → L` sends `a / s` to an element whose product with `s` is `a`. As `s`
+is a unit in `L`, this determines its value. -/
+@[simp]
+theorem localizationLift_mk'_mul_algebraMap {A : Type*} [CommRing A] {S T : Submonoid A} (L : Type*)
+    [CommRing L] [Algebra A L] [IsLocalization T L] (h : S ≤ T.saturation.toSubmonoid)
+    (a : A) (s : S) :
+    localizationLift L h (IsLocalization.mk' (Localization S) a s) * algebraMap A L s =
+      algebraMap A L a := by
+  rw [← (localizationLift L h).commutes, ← map_mul, IsLocalization.mk'_spec, AlgHom.commutes]
+
+end TauCeti

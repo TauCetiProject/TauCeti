@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Nat.Prime.Basic
 public import TauCeti.LinearAlgebra.Matrix.FixedDetMatrices
 public import TauCeti.NumberTheory.Divisors
 public import TauCeti.NumberTheory.ModularForms.Cusps.Rat.Slash
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Diagonal.QExpansion
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.UpperTri.QExpansion
 public import TauCeti.NumberTheory.ModularForms.LevelOne.TraceFormula.MatrixModule
+
+import TauCeti.NumberTheory.HeckeRing.GL2.Gamma1.LevelOneCosets
+import TauCeti.NumberTheory.ModularForms.QExpansion.Scalar
 
 /-!
 # The Hecke operators `Tₙ` at level one
@@ -29,7 +33,11 @@ Unlike the operator `HeckeRing.GL2.heckeTNat` of the single double coset
 `SL(2, ℤ) diag(1, n) SL(2, ℤ)`, the sum runs over all of `ℳₙ`, that is over every double coset
 `SL(2, ℤ) diag(a, d) SL(2, ℤ)` with `a ∣ d` and `ad = n`; so it is the classical `Tₙ` at every
 `n`, not only at squarefree ones. The representatives are those through which Popa and Zagier
-compute the Hecke action on period polynomials.
+compute the Hecke action on period polynomials. At squarefree `n` every matrix of `ℳₙ` is
+primitive, so the sum runs over the primitive representatives `FixedDetMatrices.primitiveReps n`,
+and at `n = p²` the only other representative is the scalar matrix `p`, which slashes by
+`p^(k-2)`; the comparison with the single double coset is made in
+`TauCeti.NumberTheory.ModularForms.LevelOne.SingleCoset`.
 
 On `q`-expansions, `Tₙ` has the classical divisor-sum formula
 
@@ -66,6 +74,9 @@ cusp forms.
   function is `SL(2, ℤ)`-invariant.
 * `TauCeti.mdifferentiable_heckeSlashLevelOne`: the slash sum of a holomorphic
   function is holomorphic.
+* `TauCeti.heckeSlashLevelOne_of_squarefree` and `TauCeti.heckeSlashLevelOne_prime_sq`: at
+  squarefree `n` the slash sum runs over `FixedDetMatrices.primitiveReps n`, and at `p²` it is the
+  slash sum over `primitiveReps (p²)` plus `p^(k-2)` times the function.
 * `TauCeti.coe_heckeTLevelOne`, `TauCeti.coe_heckeTCuspLevelOne`: both
   operators are the slash sum on underlying functions, and
   `TauCeti.heckeTLevelOne_coe_cuspForm`: they agree on cusp forms.
@@ -166,6 +177,33 @@ theorem mdifferentiable_heckeSlashLevelOne {f : ℍ → ℂ} (hf : MDiff f) :
   refine MDifferentiable.sum fun A _ ↦ ?_
   rw [ModularForm.rat_slash]
   exact hf.slash k _
+
+/-! ### Squarefree and prime-square determinants -/
+
+/-- **The level-one slash sum at squarefree `n`** is the slash sum over `primitiveReps n`: an
+integral matrix of squarefree determinant is primitive
+(`FixedDetMatrices.isPrimitive_of_squarefree`). -/
+theorem heckeSlashLevelOne_of_squarefree (hn : Squarefree n) (f : ℍ → ℂ) :
+    heckeSlashLevelOne k n f =
+      ∑ A ∈ primitiveReps (n : ℤ), f ∣[k] toGL (Int.natCast_ne_zero.2 (NeZero.ne n)) A := by
+  rw [heckeSlashLevelOne_def,
+    primitiveReps_eq_toFinset_reps_of_squarefree (Int.squarefree_natCast.mpr hn),
+    Finset.sum_set_coe (f := fun A ↦ f ∣[k] toGL (Int.natCast_ne_zero.2 (NeZero.ne n)) A)]
+
+/-- **The level-one slash sum at `p²`**: the representatives of determinant `p²` are the primitive
+ones and the scalar matrix `p`, which slashes by `p^(k-2)`. -/
+theorem heckeSlashLevelOne_prime_sq (p : ℕ) [Fact p.Prime] (f : ℍ → ℂ) :
+    heckeSlashLevelOne k (p ^ 2) f =
+      ∑ A ∈ primitiveReps ((p ^ 2 : ℕ) : ℤ),
+          f ∣[k] toGL (Int.natCast_ne_zero.2 (NeZero.ne (p ^ 2))) A +
+        (p : ℂ) ^ (k - 2) • f := by
+  classical
+  have hp : p.Prime := Fact.out
+  rw [heckeSlashLevelOne_def,
+    Finset.sum_set_coe (f := fun A ↦ f ∣[k] toGL (Int.natCast_ne_zero.2 (NeZero.ne (p ^ 2))) A),
+    toFinset_reps_eq_insert_scalarRep_primitiveReps hp, Finset.sum_insert fun h ↦
+      not_isPrimitive_scalarRep hp.ne_one (mem_primitiveReps.mp h).right,
+    toGL_scalarRep, ModularForm.rat_slash_natDiagGL_const, add_comm]
 
 /-- `Tₙ` as a map of modular forms. -/
 private noncomputable def heckeTLevelOneAux (f : ModularForm 𝒮ℒ k) : ModularForm 𝒮ℒ k where
@@ -318,6 +356,72 @@ theorem qExpansion_coeff_one_heckeTCuspLevelOne (f : CuspForm 𝒮ℒ k) :
     (qExpansion 1 (heckeTCuspLevelOne k n f)).coeff 1 = (qExpansion 1 f).coeff n := by
   rw [qExpansion_coeff_heckeTCuspLevelOne]
   simp
+
+/-- The coefficient of `Tₚ f` at any index, including the constant term. -/
+theorem qExpansion_coeff_heckeTLevelOne_prime (p : Nat.Primes) (f : ModularForm 𝒮ℒ k)
+    (m : ℕ) :
+    (qExpansion 1 (heckeTLevelOne k p.val f)).coeff m =
+      (qExpansion 1 f).coeff (m * p.val) +
+        if p.val ∣ m then (p.val : ℂ) ^ (k - 1) * (qExpansion 1 f).coeff (m / p.val)
+        else 0 := by
+  rw [qExpansion_coeff_heckeTLevelOne,
+    p.property.sum_divisors_gcd m fun d j ↦ (d : ℂ) ^ (k - 1) * (qExpansion 1 f).coeff j]
+  simp
+
+/-- The eigenvector equation for one prime is equivalent to the prime equations
+on the Fourier coefficients, with the same scalar. -/
+theorem heckeTLevelOne_prime_eq_smul_iff (p : Nat.Primes) (f : ModularForm 𝒮ℒ k)
+    (a : ℂ) :
+    heckeTLevelOne k p.val f = a • f ↔
+      ∀ m : ℕ, a * (qExpansion 1 f).coeff m = (qExpansion 1 f).coeff (m * p.val) +
+        if p.val ∣ m then (p.val : ℂ) ^ (k - 1) * (qExpansion 1 f).coeff (m / p.val)
+        else 0 := by
+  rw [eq_comm, ← (ModularForm.qExpansion_injective one_pos one_mem_strictPeriods_SL).eq_iff,
+    PowerSeries.ext_iff]
+  simp only [FunLike.coe_smul, ModularForm.qExpansion_coeff_smul one_pos one_mem_strictPeriods_SL,
+    qExpansion_coeff_heckeTLevelOne_prime]
+
+/-- For an eigenvector of `Tₙ` with nonzero first coefficient, the eigenvalue is
+the ratio of its `n`-th and first Fourier coefficients. -/
+theorem eq_div_of_heckeTLevelOne_eq_smul (f : ModularForm 𝒮ℒ k) {a : ℂ}
+    (h1 : (qExpansion 1 f).coeff 1 ≠ 0) (ha : heckeTLevelOne k n f = a • f) :
+    a = (qExpansion 1 f).coeff n / (qExpansion 1 f).coeff 1 := by
+  rw [eq_div_iff h1, ← qExpansion_coeff_one_heckeTLevelOne k n f, ha, FunLike.coe_smul,
+    ModularForm.qExpansion_coeff_smul one_pos one_mem_strictPeriods_SL]
+
+/-- The coefficient of `Tₚ f` at any index, including the constant term. -/
+theorem qExpansion_coeff_heckeTCuspLevelOne_prime (p : Nat.Primes) (f : CuspForm 𝒮ℒ k)
+    (m : ℕ) :
+    (qExpansion 1 (heckeTCuspLevelOne k p.val f)).coeff m =
+      (qExpansion 1 f).coeff (m * p.val) +
+        if p.val ∣ m then (p.val : ℂ) ^ (k - 1) * (qExpansion 1 f).coeff (m / p.val)
+        else 0 := by
+  simpa only [heckeTLevelOne_coe_cuspForm, ModularFormClass.coe_modularForm] using
+    qExpansion_coeff_heckeTLevelOne_prime k p (f : ModularForm 𝒮ℒ k) m
+
+/-- The eigenvector equation for one prime is equivalent to the prime equations
+on the Fourier coefficients, with the same scalar. -/
+theorem heckeTCuspLevelOne_prime_eq_smul_iff (p : Nat.Primes) (f : CuspForm 𝒮ℒ k)
+    (a : ℂ) :
+    heckeTCuspLevelOne k p.val f = a • f ↔
+      ∀ m : ℕ, a * (qExpansion 1 f).coeff m = (qExpansion 1 f).coeff (m * p.val) +
+        if p.val ∣ m then (p.val : ℂ) ^ (k - 1) * (qExpansion 1 f).coeff (m / p.val)
+        else 0 := by
+  rw [← CuspForm.toModularFormₗ_injective.eq_iff, map_smul, CuspForm.toModularFormₗ_eq_coe,
+    CuspForm.toModularFormₗ_eq_coe, ← heckeTLevelOne_coe_cuspForm,
+    heckeTLevelOne_prime_eq_smul_iff, ModularFormClass.coe_modularForm]
+
+/-- For an eigenvector of `Tₙ` with nonzero first coefficient, the eigenvalue is
+the ratio of its `n`-th and first Fourier coefficients. -/
+theorem eq_div_of_heckeTCuspLevelOne_eq_smul (f : CuspForm 𝒮ℒ k) {a : ℂ}
+    (h1 : (qExpansion 1 f).coeff 1 ≠ 0) (ha : heckeTCuspLevelOne k n f = a • f) :
+    a = (qExpansion 1 f).coeff n / (qExpansion 1 f).coeff 1 := by
+  have h := congrArg CuspForm.toModularFormₗ ha
+  rw [map_smul, CuspForm.toModularFormₗ_eq_coe, CuspForm.toModularFormₗ_eq_coe,
+    ← heckeTLevelOne_coe_cuspForm] at h
+  simpa only [ModularFormClass.coe_modularForm] using
+    eq_div_of_heckeTLevelOne_eq_smul k n (f : ModularForm 𝒮ℒ k)
+      (by rwa [ModularFormClass.coe_modularForm]) h
 
 /-- The constant coefficient of `Tₙ f` is `a₀(Tₙ f) = (∑_{d ∣ n} d^(k-1)) a₀(f)`. -/
 theorem qExpansion_coeff_zero_heckeTLevelOne (f : ModularForm 𝒮ℒ k) :

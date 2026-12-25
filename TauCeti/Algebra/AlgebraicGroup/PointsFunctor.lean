@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.Algebra.Category.Grp.Basic
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
+public import TauCeti.Algebra.Category.Grp.SubgroupFunctor
 
 /-!
 # The functor of points of a Hopf algebra
@@ -108,6 +109,13 @@ lemma mapPoints_apply {A B : CommAlgCat.{w} R} (φ : A ⟶ B)
     mapPoints (H := H) φ f = toConv (φ.hom.comp f.ofConv) :=
   AlgHom.mapValue_apply φ.hom f
 
+/-- On the point given by an algebra homomorphism `f`, `mapPoints` is post-composition with the
+algebra homomorphism `φ`. -/
+-- Not `@[simp]`, for the same reason as `mapPoints_apply`; use it by name.
+lemma mapPoints_toConv {A B : CommAlgCat.{w} R} (φ : A ⟶ B) (f : H →ₐ[R] A) :
+    mapPoints (H := H) φ (toConv f) = toConv (φ.hom.comp f) := by
+  rw [mapPoints_apply, ofConv_toConv]
+
 /-- `mapPoints` preserves identity morphisms of value algebras. -/
 @[simp]
 lemma mapPoints_id (A : CommAlgCat.{w} R) :
@@ -176,6 +184,16 @@ lemma pointsFunctor_map_apply_apply {A B : CommAlgCat.{w} R} (φ : A ⟶ B)
   erw [pointsFunctor_map, mapPoints_apply]
   rw [WithConv.ofConv_toConv, AlgHom.comp_apply]
 
+/-- The image of an `A`-point under `pointsFunctor.map φ` is its image under change of the value
+algebra along `φ`. -/
+lemma pointsFunctor_map_eq_mapValue {A B : CommAlgCat.{w} R} (φ : A ⟶ B)
+    (f : points (H := H) A) :
+    (pointsFunctor (H := H)).map φ f = AlgHom.mapValue φ.hom f := by
+  apply WithConv.ofConv_injective
+  ext x
+  rw [pointsFunctor_map_apply_apply, AlgHom.mapValue_apply, WithConv.ofConv_toConv,
+    AlgHom.comp_apply]
+
 /-- A natural transformation `α` of functors to commutative algebras, whiskered by
 `pointsFunctor`, acts at `X` by post-composition with the component `α.app X`. -/
 lemma whiskerRight_pointsFunctor_app_hom {C : Type*} [Category C] {F G : C ⥤ CommAlgCat.{w} R}
@@ -200,14 +218,8 @@ algebra: every value-algebra morphism `φ : A ⟶ B` maps `S A` into `S B`, and 
     (S : (A : CommAlgCat.{w} R) → Subgroup (points (H := H) A))
     (hS : ∀ {A B : CommAlgCat.{w} R} (φ : A ⟶ B),
       S A ≤ (S B).comap (AlgHom.mapValue (H := H) φ.hom)) :
-    CommAlgCat.{w} R ⥤ GrpCat.{max v w} where
-  obj A := GrpCat.of (S A)
-  map {A B} φ := GrpCat.ofHom
-    (((AlgHom.mapValue (H := H) φ.hom).domRestrict (S A)).codRestrict (S B) fun g ↦ hS φ g.property)
-  map_id A := GrpCat.ext fun g ↦ Subtype.ext <| by simp
-  map_comp φ ψ := GrpCat.ext fun g ↦ Subtype.ext <| by
-    simp only [CommAlgCat.hom_comp, AlgHom.mapValue_comp]
-    rfl
+    CommAlgCat.{w} R ⥤ GrpCat.{max v w} :=
+  GrpCat.subgroupFunctor pointsFunctor S hS
 
 /-- The object part of a point-subgroup functor is the specified subgroup. -/
 @[simp]
@@ -236,9 +248,8 @@ noncomputable def subgroupFunctorIncl
     (S : (A : CommAlgCat.{w} R) → Subgroup (points (H := H) A))
     (hS : ∀ {A B : CommAlgCat.{w} R} (φ : A ⟶ B),
       S A ≤ (S B).comap (AlgHom.mapValue (H := H) φ.hom)) :
-    subgroupFunctor (H := H) S hS ⟶ pointsFunctor (H := H) where
-  app A := GrpCat.ofHom (S A).subtype
-  naturality _ _ _ := rfl
+    subgroupFunctor (H := H) S hS ⟶ pointsFunctor (H := H) :=
+  GrpCat.subgroupFunctorIncl pointsFunctor S hS
 
 /-- The component of the inclusion of a point-subgroup functor is the subgroup inclusion. -/
 @[simp]
@@ -248,7 +259,7 @@ lemma subgroupFunctorIncl_app
       S A ≤ (S B).comap (AlgHom.mapValue (H := H) φ.hom))
     (A : CommAlgCat.{w} R) :
     (subgroupFunctorIncl (H := H) S hS).app A = GrpCat.ofHom (S A).subtype :=
-  (rfl)
+  GrpCat.subgroupFunctorIncl_app pointsFunctor S hS A
 
 end HopfAlgebra
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Tuple.Basic
+public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
 
@@ -28,11 +29,17 @@ For families `e` of `A` and `f` of `B` the family `e t ⊗ₜ f u` is orthogonal
 Multiplying `a ⊗ₜ b` by `k : ℕ` scales the right factor (`Algebra.TensorProduct.natCast_mul_tmul`),
 so `k * (a ⊗ₜ k⁻¹) = a ⊗ₜ 1` when `(k : B) ≠ 0` in a division semiring `B`
 (`Algebra.TensorProduct.natCast_mul_tmul_natCast_inv`; in particular for `k = n !` when `B` has
-characteristic zero, `Algebra.TensorProduct.factorial_mul_tmul_factorial_inv`).
+characteristic zero, `Algebra.TensorProduct.factorial_mul_tmul_factorial_inv`). Consequently, if
+`(p : A) = 0` while `(p : B) ≠ 0`, then `A ⊗[R] B` is a subsingleton
+(`Algebra.TensorProduct.subsingleton_of_natCast_eq_zero`).
 
 For any `A ⊗[R] B`-algebra `Q` forming scalar towers with both `A` and `B`,
 `TauCeti.algebraMap_tensorProduct_tmul` expands `algebraMap (A ⊗[R] B) Q (a ⊗ₜ b)` as the product
 `algebraMap A Q a * algebraMap B Q b`.
+
+The algebra `A ⊗[R] B` is the tensor product of `A` and `B` through the products
+`(a ⊗ 1) * (1 ⊗ b)`, in the sense of Mathlib's `IsTensorProduct`
+(`TauCeti.Algebra.TensorProduct.isTensorProduct_mul_includeLeft_includeRight`).
 -/
 
 public section
@@ -135,6 +142,15 @@ theorem factorial_mul_tmul_factorial_inv {R A B : Type*} [CommSemiring R] [Semir
     (n.factorial : A ⊗[R] B) * (a ⊗ₜ[R] (n.factorial : B)⁻¹) = a ⊗ₜ[R] (1 : B) :=
   natCast_mul_tmul_natCast_inv (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)) a
 
+/-- If `p : ℕ` maps to `0` in `A` and is nonzero in a division semiring `B`, then `A ⊗[R] B` is a
+subsingleton. -/
+theorem subsingleton_of_natCast_eq_zero {R A B : Type*} [CommSemiring R] [Semiring A]
+    [DivisionSemiring B] [Algebra R A] [Algebra R B] {p : ℕ} (hp : (p : B) ≠ 0) (h0 : (p : A) = 0) :
+    Subsingleton (A ⊗[R] B) :=
+  subsingleton_of_zero_eq_one <| by
+    simpa [Algebra.TensorProduct.natCast_def, h0, one_def] using
+      natCast_mul_tmul_natCast_inv (R := R) (B := B) hp (1 : A)
+
 end Algebra.TensorProduct
 
 namespace TauCeti
@@ -165,3 +181,16 @@ theorem algebraMap_tensorProduct_tmul {R A B Q : Type*} [CommSemiring R] [CommSe
 end RightAlgebra
 
 end TauCeti
+
+namespace TauCeti.Algebra.TensorProduct
+
+/-- The tensor product `A ⊗[R] B` of two `R`-algebras is the tensor product of `A` and `B`
+through the products `(a ⊗ 1) * (1 ⊗ b)`. -/
+theorem isTensorProduct_mul_includeLeft_includeRight (R A B : Type*) [CommSemiring R]
+    [Semiring A] [Semiring B] [Algebra R A] [Algebra R B] :
+    IsTensorProduct ((LinearMap.mul R (A ⊗[R] B)).compl₁₂
+      (_root_.Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] B).toLinearMap
+      (_root_.Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B).toLinearMap) :=
+  .of_equiv (.refl R _) fun a b ↦ by simp
+
+end TauCeti.Algebra.TensorProduct

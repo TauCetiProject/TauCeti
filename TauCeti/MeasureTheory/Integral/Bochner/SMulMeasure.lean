@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
+import Mathlib.MeasureTheory.Measure.AEMeasurable
 import TauCeti.MeasureTheory.Function.L1Space.HasFiniteIntegral
 
 /-!
@@ -17,16 +18,24 @@ such that `∫ F ∂(c • q) = V • I` implies `∫ F ∂q = a • I`, togethe
 and `V`. For `c = ∞` the function vanishes almost everywhere, by
 `TauCeti.MeasureTheory.ae_eq_zero_of_hasFiniteIntegral_top_smul`.
 
+A finite constant pushforward density transfers integrability and the integral of a weight
+to the preimage of any measurable subset of the density domain.
+
+The integral against a finite weighted sum of image measures `∑ k, q k • μ.map (f k)` is the
+weighted sum of the integrals of the compositions `g ∘ f k` against `μ`
+(`TauCeti.integral_sum_smul_map`).
+
 ## References
 
-The statement and proof are adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache
-2.0, Copyright 2026 Anthropic PBC), `src/Lib/Adelic/QuotientMeasure/IwasawaUnfolding.lean`
+The statement and proof of `MeasureTheory.exists_integral_eq_mul_of_smul_measure` are adapted
+from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC),
+`src/Lib/Adelic/QuotientMeasure/IwasawaUnfolding.lean`
 (`New.exists_integral_eq_mul_of_smul_measure`).
 -/
 
 public section
 
-open MeasureTheory Measure
+open MeasureTheory Measure Set
 
 open scoped ENNReal
 
@@ -58,4 +67,50 @@ theorem exists_integral_eq_mul_of_smul_measure {X E : Type*} [MeasurableSpace X]
     rw [integral_smul_measure] at h_eq
     rw [div_eq_inv_mul, mul_smul, ← h_eq, smul_smul, inv_mul_cancel₀ hc_real, one_smul]
 
+namespace Measure
+
+/-- Under a finite constant pushforward density on `t`, a weight integrable on a measurable
+subset `s ⊆ t` pulls back to an integrable weight with the stated scaled integral. -/
+theorem integrableOn_preimage_and_setIntegral_eq_smul_of_restrict_map_eq
+    {α β G : Type*} [MeasurableSpace α] [MeasurableSpace β] [NormedAddCommGroup G]
+    [NormedSpace ℝ G] (μ : Measure α) {ν : Measure β} {f : α → β} (hf : AEMeasurable f μ)
+    {t s : Set β} {c : ℝ≥0∞} (hc : c ≠ ⊤)
+    (hmap : (μ.map f).restrict t = c • ν.restrict t)
+    (hs : MeasurableSet s) (hst : s ⊆ t) {g : β → G} (hg : IntegrableOn g s ν) :
+    IntegrableOn (g ∘ f) (f ⁻¹' s) μ ∧
+      (∫ x in f ⁻¹' s, g (f x) ∂μ) = c.toReal • ∫ y in s, g y ∂ν := by
+  have hrestrict := congrArg (fun m : Measure β ↦ m.restrict s) hmap
+  rw [Measure.restrict_restrict_of_subset hst, Measure.restrict_smul,
+    Measure.restrict_restrict_of_subset hst,
+    Measure.restrict_map_of_aemeasurable hf hs] at hrestrict
+  have hgi : Integrable g ((μ.restrict (f ⁻¹' s)).map f) := by
+    rw [hrestrict]
+    exact hg.smul_measure hc
+  exact ⟨hgi.comp_aemeasurable hf.restrict, by
+    rw [← integral_map hf.restrict hgi.aestronglyMeasurable, hrestrict, integral_smul_measure]⟩
+
+end Measure
+
 end MeasureTheory
+
+namespace TauCeti
+
+/-- The integral against a finite weighted sum of image measures `∑ k, q k • μ.map (f k)` is the
+weighted sum of the integrals of the compositions `g ∘ f k` against `μ`. -/
+theorem integral_sum_smul_map {κ X Y E : Type*} [Fintype κ] [MeasurableSpace X]
+    [MeasurableSpace Y] [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure X} {q : κ → ℝ≥0∞}
+    {f : κ → X → Y} (hf : ∀ k, AEMeasurable (f k) μ) {g : Y → E}
+    (hg : Integrable g (∑ k, q k • μ.map (f k))) :
+    ∫ x, g x ∂(∑ k, q k • μ.map (f k)) = ∑ k, (q k).toReal • ∫ x, g (f k x) ∂μ := by
+  have hint := integrable_finsetSum_measure.1 hg
+  rw [integral_finsetSum_measure hint]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  rw [integral_smul_measure]
+  -- A vanishing or infinite weight kills both sides; otherwise the image measure is integrable.
+  by_cases h0 : q k = 0
+  · simp [h0]
+  by_cases htop : q k = ⊤
+  · simp [htop]
+  rw [integral_map (hf k) ((integrable_smul_measure h0 htop).1 (hint k hk)).aestronglyMeasurable]
+
+end TauCeti

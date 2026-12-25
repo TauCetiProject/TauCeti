@@ -15,7 +15,6 @@ import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
 import TauCeti.LinearAlgebra.Trace.Nilpotent
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.RingTheory.Derivation.Determinant
-import TauCeti.RingTheory.Derivation.Matrix
 
 /-!
 # Trace-power polynomials of a Lie module
@@ -221,7 +220,8 @@ term, as the entries of the matrix do. -/
 theorem algebraMapInv_charpoly_coeff_genericActionMatrix_of_lt (c : Basis κ R M) {i : ℕ}
     (hi : i < Fintype.card κ) :
     algebraMapInv ((genericActionMatrix R L c).charpoly.coeff i) = 0 := by
-  have hentry (p q : κ) : genericActionMatrix R L c p q ∈ RingHom.ker (algebraMapInv (R := R)) := by
+  have hentry (p q : κ) :
+      genericActionMatrix R L c p q ∈ RingHom.ker ((algebraMapInv : S →ₐ[R] R) : S →+* R) := by
     rw [genericActionMatrix_apply, RingHom.mem_ker]
     exact algebraMapInv_ι _
   exact Ideal.pow_le_self (Nat.sub_ne_zero_of_lt hi) (Matrix.coeff_charpoly_mem_ideal_pow hentry i)

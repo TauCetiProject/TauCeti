@@ -126,6 +126,25 @@ theorem prepend_blockSum_smul (t : HurwitzFiber c prefixFull m) (s : HurwitzFibe
   apply tuple_injective
   simp only [prepend_tuple, tuple_smul, hurwitzAction_blockSum]
 
+/-- Prepending an arbitrary marked tuple, equivariant for braids on the suffix. -/
+def prependHom (t : HurwitzFiber c prefixFull m) :
+    HurwitzFiber c full n →ₑ[shiftHom m n] HurwitzFiber c full (m + n) where
+  toFun := prepend t
+  map_smul' b s := prepend_smul t s b
+
+@[simp]
+theorem prependHom_apply (t : HurwitzFiber c prefixFull m)
+    (s : HurwitzFiber c full n) : prependHom t s = prepend t s :=
+  (rfl)
+
+/-- Concatenation of fibre points is concatenation of their class-valued tuples. -/
+@[simp]
+theorem equivFunCarrier_prepend (t : HurwitzFiber c false m) (s : HurwitzFiber c false n) :
+    equivFunCarrier (prepend t s) = Fin.append (equivFunCarrier t) (equivFunCarrier s) := by
+  apply Subtype.val_injective.comp_left
+  simpa only [Function.comp_def, coe_equivFunCarrier_apply, prepend_tuple] using
+    (Fin.comp_append Subtype.val (equivFunCarrier t) (equivFunCarrier s)).symm
+
 /-- Prepend a constant block of `m` elements of the conjugacy class. -/
 def glue (m : ℕ) (g : c.carrier) (s : HurwitzFiber c full n) : HurwitzFiber c full (m + n) :=
   prepend ⟨fun _ ↦ g, fun _ ↦ g.property, Bool.false_ne_true.elim⟩ s
@@ -134,6 +153,15 @@ def glue (m : ℕ) (g : c.carrier) (s : HurwitzFiber c full n) : HurwitzFiber c 
 @[simp]
 theorem glue_tuple (g : c.carrier) (s : HurwitzFiber c full n) :
     (glue m g s).tuple = Fin.append (fun _ ↦ (g : G)) s.tuple := (rfl)
+
+/-- Constant-block gluing in class-valued coordinates. -/
+@[simp]
+theorem equivFunCarrier_glue (g : c.carrier) (s : HurwitzFiber c false n) :
+    equivFunCarrier (glue m g s) =
+      Fin.append (fun _ : Fin m ↦ g) (equivFunCarrier s) := by
+  rw [glue, equivFunCarrier_prepend]
+  congr 1
+  exact funext fun i ↦ Subtype.ext (coe_equivFunCarrier_apply _ i)
 
 /-- Constant-block gluing is equivariant for suffix braids. -/
 theorem glue_smul (g : c.carrier) (s : HurwitzFiber c full n) (b : BraidGroup n) :

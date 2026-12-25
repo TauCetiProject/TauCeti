@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.SurjectiveOnStalks
+public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.AlgebraicGeometry.ResidueField
 public import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
-public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Length
 public import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 
@@ -109,6 +110,31 @@ theorem residueDegree_eq_one_iff (f : X ⟶ Y) (x : X) :
     (f.residueFieldMap x).hom.toAlgebra
   rw [residueDegree, Algebra.finrank_eq_one_iff_bijective_algebraMap,
     RingHom.algebraMap_toAlgebra]
+
+/-- A reduced one-point scheme is the spectrum of its residue field. -/
+theorem _root_.AlgebraicGeometry.Scheme.isIso_fromSpecResidueField_of_subsingleton
+    (X : Scheme.{u}) [Subsingleton X] [IsReduced X] (x : X) :
+    IsIso (X.fromSpecResidueField x) := by
+  have : IsClosedImmersion (X.fromSpecResidueField x) :=
+    isClosed_singleton_iff_isClosedImmersion.mp isClosed_singleton
+  exact isIso_of_isClosedImmersion_of_surjective _
+
+/-- The spectrum of a field `k` is identified with the spectrum of its residue field at its unique
+point: `Spec κ(s) ⟶ Spec k` is an isomorphism, as `κ(s) = k`. -/
+instance _root_.AlgebraicGeometry.Spec.isIso_fromSpecResidueField {k : Type u} [Field k]
+    (s : Spec (.of k)) :
+    IsIso ((Spec (.of k)).fromSpecResidueField s) := by
+  exact Scheme.isIso_fromSpecResidueField_of_subsingleton _ s
+
+/-- For a morphism `f : X ⟶ Spec K` to the spectrum of a field, the composite
+`Spec κ(x) ⟶ X ⟶ Spec K` is an isomorphism if and only if `f` has residue degree one at `x`. -/
+theorem isIso_fromSpecResidueField_comp_iff_residueDegree_eq_one {K : Type u} [Field K]
+    {X : Scheme.{u}} (f : X ⟶ Spec (.of K)) (x : X) :
+    IsIso (X.fromSpecResidueField x ≫ f) ↔ f.residueDegree x = 1 := by
+  have heq : X.fromSpecResidueField x ≫ f =
+      Spec.map (f.residueFieldMap x) ≫ (Spec (.of K)).fromSpecResidueField (f x) :=
+    (Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField f x).symm
+  rw [heq, isIso_comp_right_iff, isIso_SpecMap_iff, f.residueDegree_eq_one_iff x]
 
 /-- A morphism which is surjective on stalks, for instance a closed immersion, an open immersion
 or an isomorphism, has residue degree one at every point: its residue-field maps are surjective

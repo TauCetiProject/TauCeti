@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.CartanMap.Matrix
+public import TauCeti.RepresentationTheory.Quiver.Kronecker.CartanMap
 public import TauCeti.RepresentationTheory.Quiver.Kronecker.EulerForm
 public import TauCeti.RepresentationTheory.Quiver.Representation.Projective.Simple.ExtEuler
 public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
@@ -33,9 +33,9 @@ composition multiplicities `[kQ eⱼ : Sᵢ]` of the vertex projectives: the Car
 to `[S₁] + [S₂]` and `[P₂]` to `[S₂]`.
 
 The Ringel Euler matrix is `[1, -1; 0, 1]`. Its product with the transposed Cartan matrix is the
-identity on either side, and its symmetrization is the type `A₂` Cartan matrix. The final theorem
-computes the same Euler matrix categorically: it applies the Ext-Euler calculation obtained from
-the length-one projective resolutions of the two vertex simples.
+identity on either side, its symmetrization is the type `A₂` Cartan matrix, and its determinant is
+`1`. The last theorem computes the same Euler matrix categorically: it applies the Ext-Euler
+calculation obtained from the length-one projective resolutions of the two vertex simples.
 
 ## Main results
 
@@ -43,14 +43,18 @@ the length-one projective resolutions of the two vertex simples.
   path-counting matrix is `[1, 0; 1, 1]`.
 * `TauCeti.Quiver.Kronecker.submatrix_cartanMatrix_vertexProjective_eq_cartanMatrixA2`: the
   categorical Cartan matrix of the path algebra is `[1, 0; 1, 1]`.
+* `TauCeti.Quiver.Kronecker.det_cartanMatrixA2`: the Cartan matrix has determinant `1`.
 * `TauCeti.Quiver.Kronecker.cartanMap_vertexProjective_src` and
   `TauCeti.Quiver.Kronecker.cartanMap_vertexProjective_tgt`: the Cartan map sends `[P₁]` to
   `[S₁] + [S₂]` and `[P₂]` to `[S₂]`.
+* `TauCeti.Quiver.Kronecker.cartanEquiv_symm_vertexSimpleModuleFG_src_A2`: the inverse of the
+  Cartan equivalence sends `[S₁]` to `[P₁] - [P₂]`.
 * `TauCeti.Quiver.Kronecker.submatrix_toMatrix_eulerForm_eq_eulerMatrixA2`: the quiver Euler
   matrix is
   `[1, -1; 0, 1]`.
 * `TauCeti.Quiver.Kronecker.eulerMatrixA2_add_transpose`: its symmetrization is
   `CartanMatrix.A 2`.
+* `TauCeti.Quiver.Kronecker.det_eulerMatrixA2`: it is unimodular.
 * `TauCeti.Quiver.Kronecker.extEulerMatrix_A2_eq`: the Ext-Euler matrix of the vertex simples is
   the same Euler matrix.
 
@@ -119,6 +123,14 @@ theorem submatrix_cartanMatrix_vertexProjective_eq_cartanMatrixA2 (k : Type v) [
     ← dimVector_indecProjRep (k := k)]
   exact congrFun (congrFun (projectiveDimensionMatrix_eq_cartanMatrixA2 k) i) j
 
+omit A [Unique A] in
+/-- **The Cartan matrix of `1 ⟶ 2` has determinant `1`.** By
+`submatrix_cartanMatrix_vertexProjective_eq_cartanMatrixA2` this explicit matrix is the categorical
+Cartan matrix of the path algebra. -/
+@[simp]
+theorem det_cartanMatrixA2 : cartanMatrixA2.det = 1 := by
+  simp [cartanMatrixA2, Matrix.det_fin_two_of]
+
 /-- The Cartan map of `1 ⟶ 2` sends the class of the source projective `P₁` to `[S₁] + [S₂]`. -/
 theorem cartanMap_vertexProjective_src (k : Type v) [Field k] :
     cartanMap (pathAlgebra k (Kronecker A))
@@ -135,6 +147,17 @@ theorem cartanMap_vertexProjective_tgt (k : Type v) [Field k] :
       ExactK0.of (vertexSimpleModuleFG k (Kronecker A) tgt) := by
   rw [PathAlgebra.cartanMap_vertexProjective]
   simp
+
+/-- **The inverse of the Cartan equivalence of `1 ⟶ 2` sends `[S₁]` to `[P₁] - [P₂]`**, matching
+the finite projective resolution `0 ⟶ P₂ ⟶ P₁ ⟶ S₁ ⟶ 0`. -/
+theorem cartanEquiv_symm_vertexSimpleModuleFG_src_A2 (k : Type v) [Field k] :
+    (cartanEquiv (pathAlgebra k (Kronecker A))
+        (PathAlgebra.finiteModules_le_admitsFiniteResolution k (Kronecker A))).symm
+        (ExactK0.of.{v} (vertexSimpleModuleFG k (Kronecker A) src)) =
+      ExactK0.of.{v} (PathAlgebra.vertexProjective k (Kronecker A) src) -
+        ExactK0.of.{v} (PathAlgebra.vertexProjective k (Kronecker A) tgt) := by
+  rw [cartanEquiv_symm_vertexSimpleModuleFG_src (A := A) k, Nat.card_unique, Nat.cast_one,
+    one_smul]
 
 /-- The Ringel Euler matrix `[1, -1; 0, 1]` of the quiver `1 ⟶ 2`, with vertices ordered source
 first. -/
@@ -180,6 +203,14 @@ theorem eulerMatrixA2_add_transpose :
     eulerMatrixA2 + eulerMatrixA2ᵀ = CartanMatrix.A 2 := by
   rw [CartanMatrix.A_two]
   decide
+
+omit A [Unique A] in
+/-- The Euler matrix of `1 ⟶ 2` is unimodular. The resulting numerical Grothendieck groups of
+`1 ⟶ 2` are checked in `TauCeti.Examples.RepresentationTheory.GrothendieckGroup.Quiver.A2Numerical`,
+from the perfect-pairing theorems for every finite acyclic quiver. -/
+@[simp]
+theorem det_eulerMatrixA2 : eulerMatrixA2.det = 1 := by
+  simp [eulerMatrixA2, Matrix.det_fin_two_of]
 
 /-- The Ext-Euler matrix computed from the length-one projective resolutions of the vertex simples
 is the Ringel Euler matrix `[1, -1; 0, 1]`. This checks the arrow orientation and transpose

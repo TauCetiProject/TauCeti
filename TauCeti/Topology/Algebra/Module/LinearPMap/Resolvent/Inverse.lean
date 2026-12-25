@@ -17,11 +17,18 @@ characterized by `T (A x) = x`. Unbounded operators often arise this way: the Di
 realization of an elliptic operator is the inverse of the solution operator of its Dirichlet
 problem.
 
+The inverse sends `x` to `y` exactly when `x = T y`
+(`ContinuousLinearMap.inverse_toPMap_top_apply_eq_iff`), the inverse of `1` is the identity
+(`ContinuousLinearMap.inverse_toPMap_top_one`), and for injective `T₁`, `T₂` the inverse of
+`T₂ T₁` is `T₁⁻¹ T₂⁻¹`
+(`ContinuousLinearMap.inverse_toPMap_top_apply_inverse_toPMap_top_of_eq_mul` and its converse
+`inverse_toPMap_top_apply_eq_inverse_toPMap_top_apply_inverse_toPMap_top_of_eq_mul`).
+
 This file computes the resolvent of such an inverse. For `x = T z` in the domain,
 `lambda • x - A x = -(1 - lambda • T) z`, so `lambda • I - A` factors through `1 - lambda • T`:
 
 * `lambda` lies in the resolvent set of `A` exactly when `1 - lambda • T` is invertible
-  (`ContinuousLinearMap.mem_resolventSet_inverse_toPMap_top_iff`), and then
+  (`ContinuousLinearMap.mem_continuousResolventSet_inverse_toPMap_top_iff`), and then
   `R(lambda, A) = -T (1 - lambda • T)⁻¹`
   (`ContinuousLinearMap.resolvent_inverse_toPMap_top`). In particular `0` is a resolvent point
   and `R(0, A) = -T`.
@@ -44,15 +51,10 @@ noncomputable section
 
 namespace ContinuousLinearMap
 
-section Inverse
-
-variable {𝕜 X : Type*} [CommRing 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
-  [IsTopologicalAddGroup X] [ContinuousConstSMul 𝕜 X]
-variable {T : X →L[𝕜] X} {lambda : 𝕜}
-
 section Domain
 
-omit [IsTopologicalAddGroup X] [ContinuousConstSMul 𝕜 X]
+variable {𝕜 X : Type*} [Ring 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
+  {T : X →L[𝕜] X}
 
 /-- The domain of the inverse of `T` is the range of `T`. -/
 theorem mem_domain_inverse_toPMap_top_iff (T : X →L[𝕜] X) {x : X} :
@@ -74,7 +76,7 @@ private theorem ker_toPMap_top_eq_bot (hT : Function.Injective T) :
 @[simp]
 theorem inverse_toPMap_top_apply (T : X →L[𝕜] X) (hT : Function.Injective T) (y : X) :
     ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse ⟨T y, apply_mem_domain_inverse_toPMap_top T y⟩ = y :=
-  LinearPMap.inverse_apply_eq (ker_toPMap_top_eq_bot hT) (x := ⟨y, Submodule.mem_top⟩) rfl
+  LinearPMap.inverse_apply_eq (ker_toPMap_top_eq_bot hT) _ Submodule.mem_top rfl
 
 /-- `T` is a left inverse of the inverse of `T`: `T (A x) = x` on the domain of `A`. -/
 @[simp]
@@ -84,6 +86,76 @@ theorem apply_inverse_toPMap_top (T : X →L[𝕜] X) (hT : Function.Injective T
   obtain ⟨_, hx⟩ := x
   obtain ⟨y, rfl⟩ := (mem_domain_inverse_toPMap_top_iff T).1 hx
   rw [inverse_toPMap_top_apply T hT]
+
+/-- If `T y = x` for an injective `T`, then `x` lies in the domain of the inverse of `T`, which
+sends it to `y`. -/
+theorem inverse_toPMap_top_apply_of_apply_eq (T : X →L[𝕜] X) (hT : Function.Injective T)
+    {x y : X} (h : T y = x) :
+    ∃ hx : x ∈ ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.domain,
+      ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse ⟨x, hx⟩ = y := by
+  subst h
+  exact ⟨_, inverse_toPMap_top_apply T hT y⟩
+
+/-- The inverse of an injective `T` sends `x` to `y` exactly when `x = T y`. -/
+theorem inverse_toPMap_top_apply_eq_iff (T : X →L[𝕜] X) (hT : Function.Injective T)
+    (x : ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.domain) (y : X) :
+    ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse x = y ↔ (x : X) = T y := by
+  constructor
+  · rintro rfl
+    exact (apply_inverse_toPMap_top T hT x).symm
+  · intro hx
+    rw [show x = ⟨T y, apply_mem_domain_inverse_toPMap_top T y⟩ from Subtype.ext hx,
+      inverse_toPMap_top_apply T hT]
+
+/-- The inverse of the identity is the identity, defined everywhere. -/
+theorem inverse_toPMap_top_one :
+    (((1 : X →L[𝕜] X) : X →ₗ[𝕜] X).toPMap ⊤).inverse = (LinearMap.id : X →ₗ[𝕜] X).toPMap ⊤ := by
+  have hinj : Function.Injective (1 : X →L[𝕜] X) := Function.injective_id
+  refine LinearPMap.ext ?_ fun x hx₁ hx₂ ↦ ?_
+  · exact Submodule.eq_top_iff'.2 fun x ↦ (mem_domain_inverse_toPMap_top_iff 1).2 ⟨x, rfl⟩
+  · rw [inverse_toPMap_top_apply_eq_iff 1 hinj, LinearMap.toPMap_apply, LinearMap.id_apply,
+      one_apply_eq_self]
+
+/-- **Composing inverses.** Let `T₁` and `T₂` be injective and `P = T₂ T₁`. On the domain of the
+inverse of `P`, the inverse of `T₂` takes values in the domain of the inverse of `T₁`, and
+`T₁⁻¹ T₂⁻¹ = P⁻¹` there. -/
+theorem inverse_toPMap_top_apply_inverse_toPMap_top_of_eq_mul {T₁ T₂ P : X →L[𝕜] X}
+    (h₁ : Function.Injective T₁) (h₂ : Function.Injective T₂) (hP : P = T₂ * T₁)
+    (x : ((P : X →ₗ[𝕜] X).toPMap ⊤).inverse.domain) :
+    ∃ hx : (x : X) ∈ ((T₂ : X →ₗ[𝕜] X).toPMap ⊤).inverse.domain,
+      ∃ hx' : ((T₂ : X →ₗ[𝕜] X).toPMap ⊤).inverse ⟨x, hx⟩ ∈
+          ((T₁ : X →ₗ[𝕜] X).toPMap ⊤).inverse.domain,
+        ((T₁ : X →ₗ[𝕜] X).toPMap ⊤).inverse ⟨_, hx'⟩ = ((P : X →ₗ[𝕜] X).toPMap ⊤).inverse x := by
+  have hP' : Function.Injective P := by
+    rw [hP, mul_def, coe_comp]
+    exact h₂.comp h₁
+  -- `x = T₂ (T₁ y)` for `y = P⁻¹ x`.
+  have hx : T₂ (T₁ (((P : X →ₗ[𝕜] X).toPMap ⊤).inverse x)) = x := by
+    rw [← mul_apply_eq_comp, ← hP]
+    exact apply_inverse_toPMap_top P hP' x
+  obtain ⟨hx₂, hy⟩ := inverse_toPMap_top_apply_of_apply_eq T₂ h₂ hx
+  refine ⟨hx₂, ?_⟩
+  simp_rw [hy]
+  exact ⟨apply_mem_domain_inverse_toPMap_top T₁ _, inverse_toPMap_top_apply T₁ h₁ _⟩
+
+/-- **Composing inverses, conversely.** Let `T₁` and `T₂` be injective and `P = T₁ T₂`. If `x` lies
+in the domain of the inverse of `T₁` and `T₁⁻¹ x` in that of the inverse of `T₂`, then `x` lies in
+the domain of the inverse of `P` and `P⁻¹ x = T₂⁻¹ T₁⁻¹ x`. -/
+theorem inverse_toPMap_top_apply_eq_inverse_toPMap_top_apply_inverse_toPMap_top_of_eq_mul
+    {T₁ T₂ P : X →L[𝕜] X}
+    (h₁ : Function.Injective T₁) (h₂ : Function.Injective T₂) (hP : P = T₁ * T₂)
+    (x : ((T₁ : X →ₗ[𝕜] X).toPMap ⊤).inverse.domain)
+    (hx : (((T₁ : X →ₗ[𝕜] X).toPMap ⊤).inverse x : X) ∈
+      ((T₂ : X →ₗ[𝕜] X).toPMap ⊤).inverse.domain) :
+    ∃ hx' : (x : X) ∈ ((P : X →ₗ[𝕜] X).toPMap ⊤).inverse.domain,
+      ((P : X →ₗ[𝕜] X).toPMap ⊤).inverse ⟨x, hx'⟩ =
+        ((T₂ : X →ₗ[𝕜] X).toPMap ⊤).inverse ⟨_, hx⟩ := by
+  refine inverse_toPMap_top_apply_of_apply_eq P ?_ ?_
+  · rw [hP, mul_def, coe_comp]
+    exact h₁.comp h₂
+  -- `T₁ T₂ T₂⁻¹ T₁⁻¹ x = x`.
+  rw [hP, mul_apply_eq_comp, apply_inverse_toPMap_top T₂ h₂]
+  exact apply_inverse_toPMap_top T₁ h₁ x
 
 /-- The graph of the inverse of an injective `T` consists of the pairs `(T z, z)`. -/
 theorem mem_graph_inverse_toPMap_top_iff (T : X →L[𝕜] X) (hT : Function.Injective T)
@@ -100,6 +172,12 @@ theorem mem_graph_inverse_toPMap_top_iff (T : X →L[𝕜] X) (hT : Function.Inj
     refine ⟨(x.2, x.1), (LinearPMap.mem_graph_iff _).2 ⟨⟨x.2, Submodule.mem_top⟩, rfl, h⟩, rfl⟩
 
 end Domain
+
+section Inverse
+
+variable {𝕜 X : Type*} [CommRing 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
+  [IsTopologicalAddGroup X] [ContinuousConstSMul 𝕜 X]
+variable {T : X →L[𝕜] X} {lambda : 𝕜}
 
 /-- **The resolvent of the inverse.** If `U` is a two-sided inverse of `1 - lambda • T`, then
 `-T U` inverts `lambda • I - A` for the inverse `A` of `T`. -/
@@ -149,13 +227,15 @@ private theorem isUnit_one_sub_smul_of_isResolventAt (hT : Function.Injective T)
 
 /-- **The resolvent set of the inverse.** `lambda` lies in the resolvent set of the inverse of an
 injective `T` exactly when `1 - lambda • T` is invertible. -/
-theorem mem_resolventSet_inverse_toPMap_top_iff (T : X →L[𝕜] X) (hT : Function.Injective T)
-    (lambda : 𝕜) :
-    lambda ∈ ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.resolventSet ↔ IsUnit (1 - lambda • T) := by
+theorem mem_continuousResolventSet_inverse_toPMap_top_iff (T : X →L[𝕜] X)
+    (hT : Function.Injective T) (lambda : 𝕜) :
+    lambda ∈ ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.continuousResolventSet ↔
+      IsUnit (1 - lambda • T) := by
   refine ⟨fun h => ?_, fun hU => ?_⟩
-  · obtain ⟨_, hR⟩ := LinearPMap.mem_resolventSet_iff.1 h
+  · obtain ⟨_, hR⟩ := LinearPMap.mem_continuousResolventSet_iff.1 h
     exact isUnit_one_sub_smul_of_isResolventAt hT hR
-  exact (isResolventAt_inverse_toPMap_top T hT hU.mul_val_inv hU.val_inv_mul).mem_resolventSet
+  exact
+    (isResolventAt_inverse_toPMap_top T hT hU.mul_val_inv hU.val_inv_mul).mem_continuousResolventSet
 
 /-- **The resolvent of the inverse** is `R(lambda) = -T (1 - lambda • T)⁻¹`. -/
 theorem resolvent_inverse_toPMap_top (T : X →L[𝕜] X) (hT : Function.Injective T)
@@ -165,9 +245,10 @@ theorem resolvent_inverse_toPMap_top (T : X →L[𝕜] X) (hT : Function.Injecti
     (isResolventAt_inverse_toPMap_top T hT hU.mul_val_inv hU.val_inv_mul)
 
 /-- `0` is a resolvent point of the inverse of an injective `T`. -/
-theorem zero_mem_resolventSet_inverse_toPMap_top (T : X →L[𝕜] X) (hT : Function.Injective T) :
-    (0 : 𝕜) ∈ ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.resolventSet :=
-  (mem_resolventSet_inverse_toPMap_top_iff T hT 0).2 (by simp)
+theorem zero_mem_continuousResolventSet_inverse_toPMap_top (T : X →L[𝕜] X)
+    (hT : Function.Injective T) :
+    (0 : 𝕜) ∈ ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.continuousResolventSet :=
+  (mem_continuousResolventSet_inverse_toPMap_top_iff T hT 0).2 (by simp)
 
 /-- The resolvent of the inverse of `T` at `0` is `-T`. -/
 @[simp]
@@ -181,7 +262,7 @@ theorem resolvent_inverse_toPMap_top_zero (T : X →L[𝕜] X) (hT : Function.In
 theorem hasCompactResolvent_inverse_toPMap_top (T : X →L[𝕜] X) (hT : Function.Injective T)
     (hc : IsCompactOperator T) : ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.HasCompactResolvent := by
   refine LinearPMap.HasCompactResolvent.of_isCompactOperator_resolvent
-    (zero_mem_resolventSet_inverse_toPMap_top T hT) ?_
+    (zero_mem_continuousResolventSet_inverse_toPMap_top T hT) ?_
   rw [resolvent_inverse_toPMap_top_zero T hT, FunLike.coe_neg]
   exact hc.neg
 
@@ -197,8 +278,8 @@ injective `T` exactly when `lambda⁻¹` lies in the spectrum of `T`. -/
 theorem mem_spectrum_inverse_toPMap_top_iff (T : X →L[𝕜] X) (hT : Function.Injective T)
     {lambda : 𝕜} (hlambda : lambda ≠ 0) :
     lambda ∈ ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.spectrum ↔ lambda⁻¹ ∈ spectrum 𝕜 T := by
-  rw [LinearPMap.mem_spectrum_iff, mem_resolventSet_inverse_toPMap_top_iff T hT, spectrum.mem_iff,
-    not_iff_not]
+  rw [LinearPMap.mem_spectrum_iff, mem_continuousResolventSet_inverse_toPMap_top_iff T hT,
+    spectrum.mem_iff, not_iff_not]
   have h : 1 - lambda • T = lambda • (algebraMap 𝕜 (X →L[𝕜] X) lambda⁻¹ - T) := by
     rw [smul_sub, Algebra.algebraMap_eq_smul_one, smul_smul, mul_inv_cancel₀ hlambda, one_smul]
   rw [h, ← Units.smul_mk0 hlambda, isUnit_smul_iff]

@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Basic
+public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.GroupTheory.Perm.Sign
 public import TauCeti.GroupTheory.Perm.Cycle.Product
+public import TauCeti.RingTheory.TraceFunctional.Radical
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fin.VecNotation
+import Mathlib.GroupTheory.Perm.Option
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Pseudocharacters
@@ -30,6 +33,17 @@ points included, is the cycle term `TauCeti.cycleTerm` of
 * `TauCeti.IsPseudocharacter T d`: the predicate.
 * `TauCeti.isPseudocharacter_one_iff`: the `1`-dimensional pseudocharacters are the linear maps
   that preserve `1` and products.
+* `TauCeti.cycleSum_fin_three`: the alternating sum over `S₃`, written out.
+* `TauCeti.cycleSum_snoc`: for `T(ab) = T(ba)`, the recursion
+  `∑ sgn T^σ(x, y) = T(y) ∑ sgn T^σ(x) − ∑ₖ ∑ sgn T^σ(x₀, …, y xₖ, …)` in the last entry.
+* `TauCeti.IsPseudocharacter.comp`, `TauCeti.isPseudocharacter_comp_iff`: pseudocharacters restrict
+  along algebra homomorphisms, and descend along surjective ones; in particular
+  `TauCeti.IsPseudocharacter.quotientTrace`, to the quotient by the radical of the trace pairing.
+* `TauCeti.IsPseudocharacter.map_mul_mul_add_map_mul_mul`: the rank-two identity
+  `T(xyz) + T(xzy) = T(xy)T(z) + T(xz)T(y) + T(x)T(yz) − T(x)T(y)T(z)`.
+* `TauCeti.IsPseudocharacter.map_mul_mul_mul_of_isIdempotentElem`: a `2`-dimensional
+  pseudocharacter is multiplicative on the corner `e R e` of an idempotent `e` of trace one, and
+  `TauCeti.IsPseudocharacter.map_one_sub_eq_one`: `1 - e` then has trace one as well.
 
 ## References
 
@@ -65,6 +79,107 @@ theorem cycleSum_fin_two [Monoid R] (T : R → A) (x : Fin 2 → R) :
     Perm.sign_one, Perm.sign_swap (by decide)]
   simp [Fin.prod_univ_two, sub_eq_add_neg]
 
+/-- The cycle term of a `3`-cycle of `Fin 3` sending `0` to `a` and `a` to `b` is
+`T(x₀ xₐ x_b)`: one cycle factor, read from `0`. -/
+private theorem cycleTerm_of_isThreeCycle [Monoid R] (T : R → A) (x : Fin 3 → R)
+    {σ : Perm (Fin 3)} (hmin : Finset.univ.filter σ.IsCycleMin = {0}) {a b : Fin 3}
+    (ha : σ 0 = a) (hb : (σ ^ 2) 0 = b) (h0 : (σ ^ 3) 0 = 0) (ha0 : a ≠ 0) :
+    cycleTerm T σ x = T (x 0 * x a * x b) := by
+  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
+  have h : Function.minimalPeriod σ 0 = 3 :=
+    Function.minimalPeriod_eq_prime (p := 3)
+      (by simpa [Function.IsPeriodicPt, Function.IsFixedPt, ← Perm.iterate_eq_pow] using h0)
+      (by simpa [Function.IsFixedPt, ha] using ha0)
+  rw [cycleTerm_def, hmin, Finset.prod_singleton, Perm.cycleProduct_def, List.ofFn_congr h]
+  simp [List.ofFn_succ, mul_assoc, ha, hb]
+
+/-- The alternating sum over `S₃`: `T(x₀)T(x₁)T(x₂) − T(x₀x₁)T(x₂) − T(x₀x₂)T(x₁) − T(x₀)T(x₁x₂)
++ T(x₀x₁x₂) + T(x₀x₂x₁)`. -/
+theorem cycleSum_fin_three [Monoid R] (T : R → A) (x : Fin 3 → R) :
+    cycleSum T x = T (x 0) * T (x 1) * T (x 2) - T (x 0 * x 1) * T (x 2) -
+      T (x 0 * x 2) * T (x 1) - T (x 0) * T (x 1 * x 2) + T (x 0 * x 1 * x 2) +
+      T (x 0 * x 2 * x 1) := by
+  have h : (Finset.univ : Finset (Perm (Fin 3))) =
+      {1, swap 0 1, swap 0 2, swap 1 2, swap 0 1 * swap 1 2, swap 1 2 * swap 0 1} := by decide
+  have h01 : cycleTerm T (swap 0 1) x = T (x 0 * x 1) * T (x 2) := by
+    rw [cycleTerm_def, (by decide : Finset.univ.filter (swap 0 1 : Perm (Fin 3)).IsCycleMin =
+        {0, 2}), Finset.prod_pair (by decide), Perm.cycleProduct_swap_left x (by decide),
+      Perm.cycleProduct_of_isFixedPt x (by decide)]
+  have h02 : cycleTerm T (swap 0 2) x = T (x 0 * x 2) * T (x 1) := by
+    rw [cycleTerm_def, (by decide : Finset.univ.filter (swap 0 2 : Perm (Fin 3)).IsCycleMin =
+        {0, 1}), Finset.prod_pair (by decide), Perm.cycleProduct_swap_left x (by decide),
+      Perm.cycleProduct_of_isFixedPt x (by decide)]
+  have h12 : cycleTerm T (swap 1 2) x = T (x 0) * T (x 1 * x 2) := by
+    rw [cycleTerm_def, (by decide : Finset.univ.filter (swap 1 2 : Perm (Fin 3)).IsCycleMin =
+        {0, 1}), Finset.prod_pair (by decide), Perm.cycleProduct_of_isFixedPt x (by decide),
+      Perm.cycleProduct_swap_left x (by decide)]
+  rw [cycleSum_def, h]
+  simp (disch := decide) only [Finset.sum_insert, Finset.sum_singleton]
+  rw [cycleTerm_one, h01, h02, h12,
+    cycleTerm_of_isThreeCycle T x (by decide) (a := 1) (b := 2) (by decide) (by decide)
+      (by decide) (by decide),
+    cycleTerm_of_isThreeCycle T x (by decide) (a := 2) (b := 1) (by decide) (by decide)
+      (by decide) (by decide), Fin.prod_univ_three]
+  simp only [(by decide : Perm.sign (1 : Perm (Fin 3)) = 1),
+    (by decide : Perm.sign (swap 0 1 : Perm (Fin 3)) = -1),
+    (by decide : Perm.sign (swap 0 2 : Perm (Fin 3)) = -1),
+    (by decide : Perm.sign (swap 1 2 : Perm (Fin 3)) = -1),
+    (by decide : Perm.sign (swap 0 1 * swap 1 2 : Perm (Fin 3)) = 1),
+    (by decide : Perm.sign (swap 1 2 * swap 0 1 : Perm (Fin 3)) = 1)]
+  simp only [Units.val_one, Units.val_neg, one_smul, neg_smul]
+  ring
+
+/-- Applying a monoid homomorphism `f` to the entries before taking the alternating sum of the
+cycle terms of `T` is taking the alternating sum of the cycle terms of `T ∘ f`. -/
+theorem cycleSum_comp {R' F : Type*} [Monoid R] [Monoid R'] [FunLike F R R']
+    [MonoidHomClass F R R'] (T : R' → A) (f : F) (x : Fin n → R) :
+    cycleSum T (f ∘ x) = cycleSum (T ∘ f) x := by
+  simp [cycleSum_def, cycleTerm_comp]
+
+/-- A ring homomorphism takes the cycle sums of `T` to the cycle sums of its composite with `T`. -/
+theorem map_cycleSum {B F : Type*} [CommRing B] [FunLike F A B] [RingHomClass F A B] [Monoid R]
+    (f : F) (T : R → A) (x : Fin n → R) : f (cycleSum T x) = cycleSum (f ∘ T) x := by
+  simp [cycleSum_def, cycleTerm_def]
+
+/-- **The cycle-sum recursion.** For `T` with `T(ab) = T(ba)`, adjoining a new last entry `y`
+to `x` gives `T(y)` times the cycle sum of `x`, minus the cycle sums of the tuples obtained from
+`x` by replacing one entry `x k` with `y * x k`. -/
+theorem cycleSum_snoc [Monoid R] {T : R → A} (hT : ∀ a b, T (a * b) = T (b * a))
+    (x : Fin n → R) (y : R) :
+    cycleSum T (Fin.snoc x y) =
+      T y * cycleSum T x - ∑ k, cycleSum T (Function.update x k (y * x k)) := by
+  -- A permutation of `Fin (n + 1)` is the permutation of `Fin n` left after deleting the last
+  -- point from its cycle, together with the image of the last point.
+  let e : Perm (Fin (n + 1)) ≃ Option (Fin n) × Perm (Fin n) :=
+    finSuccEquivLast.permCongr.trans Perm.decomposeOption
+  have he (o : Option (Fin n)) (σ : Perm (Fin n)) (u : Fin (n + 1)) :
+      e.symm (o, σ) u =
+        finSuccEquivLast.symm ((swap none o * σ.optionCongr) (finSuccEquivLast u)) := by
+    simp [e, Equiv.permCongr_apply]
+  have hsign (o : Option (Fin n)) (σ : Perm (Fin n)) :
+      Perm.sign (e.symm (o, σ)) = (if o = none then 1 else -1) * Perm.sign σ := by
+    rw [Equiv.symm_trans_apply, Equiv.permCongr_symm, Perm.sign_permCongr,
+      Perm.decomposeOption_symm_apply, Perm.sign_mul, Equiv.optionCongr_sign]
+    rcases o with _ | k
+    · simp
+    · simp [Perm.sign_swap (Option.some_ne_none k).symm]
+  have hnone (σ : Perm (Fin n)) :
+      cycleTerm T (e.symm (none, σ)) (Fin.snoc x y) = T y * cycleTerm T σ x :=
+    cycleTerm_snoc_eq_mul_cycleTerm T (fun i ↦ by simp [he]) (by simp [he]) x y
+  have hsome (k : Fin n) (σ : Perm (Fin n)) :
+      cycleTerm T (e.symm (some k, σ)) (Fin.snoc x y) =
+        cycleTerm T σ (Function.update x k (y * x k)) :=
+    cycleTerm_snoc_eq_cycleTerm_update hT (fun i ↦ by
+        rw [he]
+        simp only [finSuccEquivLast_castSucc, optionCongr_apply, Option.map_some, Perm.mul_apply,
+          swap_apply_def]
+        split_ifs <;> simp_all)
+      (by simp [he]) x y
+  rw [cycleSum_def, ← e.symm.sum_comp, Fintype.sum_prod_type, Fintype.sum_option]
+  simp only [hsign, hnone, hsome, cycleSum_def, Finset.mul_sum, Finset.sum_neg_distrib,
+    sub_eq_add_neg, reduceCtorEq, ite_true, ite_false, one_mul, Units.val_neg, neg_mul, neg_smul,
+    mul_smul_comm]
+
 variable [Semiring R] [Module A R]
 
 /-- A `d`-dimensional `A`-valued pseudocharacter on `R`: an `A`-linear map `T : R → A` with
@@ -92,5 +207,87 @@ theorem isPseudocharacter_one_iff (T : R →ₗ[A] A) :
     rw [cycleSum_fin_two, hmul, sub_self]
 
 end CommRing
+
+section Algebra
+
+variable {A : Type*} [CommRing A] {R S : Type*} [Semiring R] [Algebra A R] [Semiring S]
+  [Algebra A S] {d : ℕ}
+
+/-- **Restriction of pseudocharacters**: a `d`-dimensional pseudocharacter composed with an
+algebra homomorphism is a `d`-dimensional pseudocharacter. -/
+theorem IsPseudocharacter.comp {T : S →ₗ[A] A} (hT : IsPseudocharacter T d) (f : R →ₐ[A] S) :
+    IsPseudocharacter (T ∘ₗ f.toLinearMap) d where
+  map_mul_comm x y := by simpa using hT.map_mul_comm (f x) (f y)
+  map_one := by simpa using hT.map_one
+  cycleSum_eq_zero x := by
+    rw [LinearMap.coe_comp, AlgHom.coe_toLinearMap, ← cycleSum_comp]
+    exact hT.cycleSum_eq_zero (f ∘ x)
+
+/-- Along a surjective algebra homomorphism `f`, the composite `T ∘ f` is a `d`-dimensional
+pseudocharacter exactly when `T` is. -/
+theorem isPseudocharacter_comp_iff {T : S →ₗ[A] A} {f : R →ₐ[A] S}
+    (hf : Function.Surjective f) :
+    IsPseudocharacter (T ∘ₗ f.toLinearMap) d ↔ IsPseudocharacter T d := by
+  refine ⟨fun h ↦ ⟨fun x y ↦ ?_, by simpa using h.map_one, fun x ↦ ?_⟩, fun h ↦ h.comp f⟩
+  · obtain ⟨x, rfl⟩ := hf x
+    obtain ⟨y, rfl⟩ := hf y
+    simpa using h.map_mul_comm x y
+  · have hx : x = f ∘ (Function.surjInv hf ∘ x) := by
+      ext i; simp [Function.surjInv_eq hf]
+    have := h.cycleSum_eq_zero (Function.surjInv hf ∘ x)
+    rwa [LinearMap.coe_comp, AlgHom.coe_toLinearMap, ← cycleSum_comp, ← hx] at this
+
+/-- A pseudocharacter descends to the quotient by the radical of its trace pairing: the induced
+trace `LinearMap.quotientTrace` is a pseudocharacter of the same dimension. -/
+theorem IsPseudocharacter.quotientTrace {R : Type*} [Ring R] [Algebra A R] {T : R →ₗ[A] A}
+    (hT : IsPseudocharacter T d) : IsPseudocharacter (T.quotientTrace hT.map_mul_comm) d := by
+  have h : (T.quotientTrace hT.map_mul_comm) ∘ₗ
+      (Ideal.Quotient.mkₐ A (T.traceRadical hT.map_mul_comm)).toLinearMap = T := by
+    ext x; simp
+  rw [← isPseudocharacter_comp_iff (Ideal.Quotient.mkₐ_surjective A _), h]
+  exact hT
+
+namespace IsPseudocharacter
+
+variable {T : R →ₗ[A] A} (hT : IsPseudocharacter T 2)
+include hT
+
+/-- **The rank-two trace identity**: the `S₃` identity of a `2`-dimensional pseudocharacter,
+solved for its two cubic terms, `T(xyz) + T(xzy) = T(xy)T(z) + T(xz)T(y) + T(x)T(yz) −
+T(x)T(y)T(z)`. For `2 × 2` matrices it is the trace of the polarized Cayley–Hamilton identity. -/
+theorem map_mul_mul_add_map_mul_mul (x y z : R) :
+    T (x * y * z) + T (x * z * y) =
+      T (x * y) * T z + T (x * z) * T y + T x * T (y * z) - T x * T y * T z := by
+  have h := hT.cycleSum_eq_zero ![x, y, z]
+  rw [cycleSum_fin_three] at h
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+    Matrix.tail_cons] at h
+  linear_combination h
+
+/-- For an idempotent `e` of trace one, a `2`-dimensional pseudocharacter is multiplicative on the
+corner `e R e`: `T(e x e y) = T(e x) T(e y)`. So `T` identifies `e R e` with the line `A e`
+modulo the radical of the trace pairing. -/
+theorem map_mul_mul_mul_of_isIdempotentElem {e : R} (he : IsIdempotentElem e) (he1 : T e = 1)
+    (x y : R) : T (e * x * e * y) = T (e * x) * T (e * y) := by
+  have h := hT.map_mul_mul_add_map_mul_mul e (e * x * e) y
+  have hez : e * (e * x * e) = e * x * e := by rw [← mul_assoc, ← mul_assoc, he.eq]
+  have hze : e * x * e * e = e * x * e := by rw [mul_assoc, he.eq]
+  have h₁ : T (e * y * (e * x * e)) = T (e * x * e * y) := by
+    rw [hT.map_mul_comm, ← mul_assoc, hze]
+  have h₂ : T (e * x * e) = T (e * x) := by
+    rw [hT.map_mul_comm, ← mul_assoc, he.eq]
+  rw [hez, h₁, he1, h₂] at h
+  linear_combination h
+
+end IsPseudocharacter
+
+/-- Under a `2`-dimensional pseudocharacter, the complement `1 - e` of an element of trace one also
+has trace one. -/
+theorem IsPseudocharacter.map_one_sub_eq_one {R : Type*} [Ring R] [Algebra A R] {T : R →ₗ[A] A}
+    (hT : IsPseudocharacter T 2) {e : R} (he1 : T e = 1) : T (1 - e) = 1 := by
+  rw [map_sub, hT.map_one, he1]
+  norm_num
+
+end Algebra
 
 end TauCeti

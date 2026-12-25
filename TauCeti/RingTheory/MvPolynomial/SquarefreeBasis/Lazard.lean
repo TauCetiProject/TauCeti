@@ -21,7 +21,9 @@ point, so invariant content and basis exponents give invariant input exponents.
 Likewise the root multiplicities of an input's Lazard evaluation are weighted sums of the
 basis multiplicities, with weights independent of the base point, including where ordinary
 specialization is nullified. So invariant basis multiplicities give invariant input
-multiplicities; zero inputs have multiplicity zero.
+multiplicities; zero inputs have multiplicity zero. When every basis member divides a nonzero
+input, the roots of the nonzero inputs' Lazard evaluations are exactly the roots of the basis
+evaluations.
 
 ## References
 
@@ -140,7 +142,7 @@ theorem exists_rootMultiplicity_lazardEval_eq_sum (hB : F.IsSquarefreeBasis B)
   have hφ (g : Polynomial (MvPolynomial (Fin n) R)) :
       φ g = (swap g).lazardEval (Polynomial.C ∘ a) := by
     simp only [φ, MonoidWithZeroHom.comp_apply, RingHom.coe_toMonoidWithZeroHom,
-      RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
+      RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv,
       lazardEvalHom_apply]
   have hC (c : MvPolynomial (Fin n) R) : ∃ r : R, φ (Polynomial.C c) = Polynomial.C r := by
     refine ⟨c.lazardEval a, ?_⟩
@@ -161,6 +163,29 @@ theorem rootMultiplicity_lazardEval_eq (hB : F.IsSquarefreeBasis B)
   obtain ⟨e, he⟩ := hB.exists_rootMultiplicity_lazardEval_eq_sum hf
   rw [he a t, he a' t']
   exact Finset.sum_congr rfl fun b hb' ↦ congrArg (e b * ·) (hb b hb')
+
+/-- If every basis member divides a nonzero input, the union of the roots in `R` of the nonzero
+inputs' Lazard evaluations is exactly the union of the roots of the basis evaluations. Thus a
+complete basis stack also covers the input family, and every basis section is used by an input. -/
+theorem exists_isRoot_lazardEval_iff (hB : F.IsSquarefreeBasis B)
+    (hdvd : ∀ b ∈ B, ∃ f ∈ F, f ≠ 0 ∧ b ∣ f) (a : Fin n → R) (t : R) :
+    (∃ f ∈ F, f ≠ 0 ∧ ((swap f).lazardEval (Polynomial.C ∘ a)).IsRoot t) ↔
+      ∃ b ∈ B, ((swap b).lazardEval (Polynomial.C ∘ a)).IsRoot t := by
+  classical
+  constructor
+  · rintro ⟨f, hf, hf0, ht⟩
+    obtain ⟨e, he⟩ := hB.exists_rootMultiplicity_lazardEval_eq_sum hf
+    have hp : swap f ≠ 0 := EmbeddingLike.map_ne_zero_iff.mpr hf0
+    have hpos := (Polynomial.rootMultiplicity_pos (lazardEval_ne_zero hp _)).mpr ht
+    rw [he] at hpos
+    obtain ⟨b, hb, hbpos⟩ := Finset.sum_pos_iff.mp hpos
+    refine ⟨b, hb, Polynomial.rootMultiplicity_pos'.mp ?_ |>.2⟩
+    exact pos_of_mul_pos_right hbpos (Nat.zero_le _)
+  · rintro ⟨b, hb, ht⟩
+    obtain ⟨f, hf, hf0, hbf⟩ := hdvd b hb
+    refine ⟨f, hf, hf0, ht.dvd ?_⟩
+    simpa only [lazardEvalHom_apply] using
+      _root_.map_dvd (lazardEvalHom (Polynomial.C ∘ a)) (_root_.map_dvd (swap) hbf)
 
 end Multiplicity
 

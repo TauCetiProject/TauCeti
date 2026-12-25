@@ -32,6 +32,8 @@ smooth representation `V` gives the morphism `A[G] ⟶ V`, `x ↦ x • v`.
 
 * `TauCeti.SmoothRep.isSmoothProperty A G`: the property "smooth" on `Rep A G`.
 * `TauCeti.SmoothRep A G`: the full subcategory of `Rep A G` on the smooth representations.
+* `TauCeti.FiniteSmoothRep A G`: the full subcategory of `SmoothRep A G` on the representations
+  whose underlying module is finite.
 * `TauCeti.SmoothRep.ι`: the fully faithful inclusion `SmoothRep A G ⥤ Rep A G`.
 * `TauCeti.SmoothRep.of ρ`: a smooth representation `ρ`, bundled as an object of `SmoothRep A G`.
 * `TauCeti.SmoothRep.mkIso e he`: the isomorphism of smooth representations given by an
@@ -80,6 +82,12 @@ Its morphisms are all intertwining maps. -/
 abbrev SmoothRep : Type _ :=
   (SmoothRep.isSmoothProperty.{w} A G).FullSubcategory
 
+/-- The category of finite smooth representations of `G` over `A`: the smooth representations whose
+underlying module is a finite set. These are the finite `A`-modules with a continuous linear
+action of `G`, for the discrete topology on the module. -/
+abbrev FiniteSmoothRep : Type _ :=
+  ObjectProperty.FullSubcategory fun V : SmoothRep.{w} A G ↦ Finite V.obj.V
+
 namespace SmoothRep
 
 variable {A G}
@@ -117,6 +125,12 @@ theorem mkIso_inv_hom_hom_apply {V W : SmoothRep.{w} A G} (e : V.obj.V ≃ₗ[A]
     (mkIso e he).inv.hom.hom w = e.symm w :=
   rfl
 
+/-- The intertwining map underlying a sum of morphisms of smooth representations is the sum of the
+underlying intertwining maps. -/
+@[simp]
+theorem add_hom {V W : SmoothRep.{w} A G} (f g : V ⟶ W) : (f + g).hom = f.hom + g.hom :=
+  rfl
+
 /-- For a discrete group every representation is smooth, so the inclusion `SmoothRep A G ⥤ Rep A G`
 is an equivalence of categories. -/
 instance isEquivalence_ι [DiscreteTopology G] : (ι.{w} A G).IsEquivalence where
@@ -125,6 +139,18 @@ instance isEquivalence_ι [DiscreteTopology G] : (ι.{w} A G).IsEquivalence wher
 end SmoothRep
 
 end Semiring
+
+namespace SmoothRep
+
+variable {A G} [CommSemiring A]
+
+/-- Forgetting smoothness preserves scalar multiplication of morphisms. -/
+@[simp]
+theorem hom_smul {V W : SmoothRep.{w} A G} (r : A) (f : V ⟶ W) :
+    (r • f).hom = r • f.hom := by
+  simpa only [ObjectProperty.ι_map] using (ι A G).map_smul r f
+
+end SmoothRep
 
 /-! ### The smooth part -/
 

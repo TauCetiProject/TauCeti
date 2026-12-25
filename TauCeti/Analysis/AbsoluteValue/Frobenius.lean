@@ -9,6 +9,7 @@ public import TauCeti.Analysis.AbsoluteValue.RamificationComparison
 public import TauCeti.Analysis.AbsoluteValue.ValuationSubring
 public import TauCeti.RingTheory.Invariant.Profinite.ValuationSubring
 
+import Mathlib.Analysis.Normed.Unbundled.IsPowMulTrivial
 import TauCeti.Topology.Algebra.MulAction.Discrete
 
 /-!
@@ -32,7 +33,7 @@ ring the conditions on `w` translate into conditions modulo `Q`:
 * the inertia group of `Q` consists of the `g` with `w (g • x - x) < 1` whenever `w x ≤ 1`.
 
 For a compact totally disconnected group `G` acting continuously on `L` with the discrete topology,
-with `B^G = R` and `w ≤ 1` on `R` (hence on `B`, which is integral over `R`, by Tau Ceti's
+with `B^G = R` and `w ≤ 1` on `R` (hence on `B`, which is integral over `R`, by
 `IsNonarchimedean.apply_le_one_of_isIntegral`), this gives:
 
 * an element of the stabilizer of `A_w` acting on `A_w` by `x ↦ x ^ #(R ⧸ Q ∩ R)` modulo `w < 1`

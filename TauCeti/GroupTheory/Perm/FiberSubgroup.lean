@@ -12,18 +12,22 @@ public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.Perm.DomMulAct
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.GroupTheory.Perm.Basic
+import Mathlib.Data.Finite.Perm
 import Mathlib.GroupTheory.Perm.Support.Finset.Card
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Module.BigOperators
+import TauCeti.GroupTheory.Perm.AdjacentSwap.Sort
+import TauCeti.GroupTheory.Perm.PermCongr
 
 /-!
 # Permutations preserving the fibers of a map
 
 Given `f : α → ι`, the permutations `σ` of `α` with `f (σ a) = f a` for every `a` form a subgroup
 of `Equiv.Perm α`, here called `TauCeti.fiberSubgroup f`.  This file records that subgroup, the
-transpositions it contains, the behaviour of the construction under conjugation, composition and
-pairing two maps, the unions of fibers it preserves, its description for the two summands of
-`α ⊕ β` as the image of `Equiv.Perm.sumCongrHom` (`TauCeti.fiberSubgroup_isLeft`), the criteria
+transpositions it contains, the behaviour of the construction under transport along an equivalence,
+conjugation, composition and pairing two maps, the unions of fibers it preserves, its description
+for the two summands of `α ⊕ β` as the image of `Equiv.Perm.sumCongrHom`
+(`TauCeti.fiberSubgroup_isLeft`), the criteria
 for it to be trivial, at most a transposition, and a point stabilizer, and the isomorphism
 restricting a fiber-preserving permutation to each fiber,
 
@@ -33,6 +37,11 @@ together with the two formulas reading that isomorphism, and its inverse, throug
 equivalences `{a // f a = i} ≃ β i` of the fibers, which is how a concrete description of the
 fibers is fed into it.
 
+The subgroup determines which points of `α` lie in a common fiber
+(`TauCeti.fiberSubgroup_eq_fiberSubgroup_iff`), so its normalizer in `Equiv.Perm α` consists of the
+permutations that permute the fibers, that is, those which `f` intertwines with a permutation of `ι`
+(`TauCeti.mem_normalizer_fiberSubgroup_iff_exists_semiconj`).
+
 For finite `α` the cosets of `fiberSubgroup f` are the rearrangements of `f`: the coset of `g`
 records the map `f ∘ g⁻¹`, and this identifies `Equiv.Perm α ⧸ fiberSubgroup f`, equivariantly,
 with the maps `α → ι` having fibers of the same sizes as those of `f`
@@ -40,6 +49,12 @@ with the maps `α → ι` having fibers of the same sizes as those of `f`
 the description of the tabloids as the row-colourings of `α`, and the fixed points of a
 permutation `π` on the cosets are the rearrangements `c` with `c ∘ π = c`
 (`TauCeti.card_fixedPoints_quotient_fiberSubgroup`).
+
+Splitting off the fiber over one value `y`, a fiber-preserving permutation is a permutation of
+that fiber together with a fiber-preserving permutation of its complement
+(`TauCeti.subtypeCongrEquivFiberSubgroup`), so the order of `fiberSubgroup f` is the factorial of
+the size of that fiber times the order of the fiber subgroup of the complement
+(`TauCeti.natCard_fiberSubgroup_eq_factorial_mul`).
 
 The order of `fiberSubgroup f` is the product of the factorials of the fiber sizes
 (`TauCeti.natCard_fiberSubgroup`).  Summing these orders over all colourings `α → ι`, each
@@ -55,7 +70,16 @@ Mathlib already studies these permutations, but through the domain action of `Eq
 where the object of interest is a subgroup of `Equiv.Perm α` itself, as it is for the row and
 column groups of a Young tableau; `fiberSubgroup` is that subgroup.  The two presentations are
 identified by `fiberSubgroupMulEquivStabilizer`, and the isomorphism above is Mathlib's
-`DomMulAct.stabilizerMulEquiv` transported along it.
+`DomMulAct.stabilizerMulEquiv` transported along it. Through it, the orbit-stabilizer theorem says
+that the number of rearrangements `f ∘ σ` of `f` times the order of `fiberSubgroup f` is
+`(Nat.card α)!` (`TauCeti.natCard_orbit_mul_natCard_fiberSubgroup`).
+
+A map to a linear order can be sorted on each fiber of `f` by a permutation in `fiberSubgroup f`
+(`TauCeti.exists_mem_fiberSubgroup_le`). This is adapted from
+`New.Orbital.exists_perm_comp_eq_and_apply_le_apply` in
+`src/Lib/DiscreteSeries/Character/WeylCharacterFormula.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -109,25 +133,40 @@ theorem swap_mem_fiberSubgroup [DecidableEq α] {f : α → ι} {x y : α} (h : 
     · rw [Equiv.swap_apply_right, h]
     · rw [Equiv.swap_apply_of_ne_of_ne hax hay]
 
+/-- The transposition of two points preserves every fiber of `f` if and only if the two points lie
+in a common fiber. -/
+theorem swap_mem_fiberSubgroup_iff [DecidableEq α] {f : α → ι} {x y : α} :
+    Equiv.swap x y ∈ fiberSubgroup f ↔ f x = f y :=
+  ⟨fun h ↦ by simpa using mem_fiberSubgroup.mp h y, swap_mem_fiberSubgroup⟩
+
+/-- Every permutation preserving the fibers of `f` preserves those of `g` if and only if any two
+points with the same image under `f` have the same image under `g`. -/
+theorem fiberSubgroup_le_fiberSubgroup_iff {f : α → ι} {g : α → κ} :
+    fiberSubgroup f ≤ fiberSubgroup g ↔ ∀ a b, f a = f b → g a = g b := by
+  classical
+  exact ⟨fun h a b hab ↦ swap_mem_fiberSubgroup_iff.mp (h (swap_mem_fiberSubgroup hab)),
+    fun h σ hσ a ↦ h _ _ (hσ a)⟩
+
+/-- Two maps have the same fiber subgroup if and only if they identify the same pairs of points. -/
+theorem fiberSubgroup_eq_fiberSubgroup_iff {f : α → ι} {g : α → κ} :
+    fiberSubgroup f = fiberSubgroup g ↔ ∀ a b, f a = f b ↔ g a = g b := by
+  simp only [le_antisymm_iff, fiberSubgroup_le_fiberSubgroup_iff, iff_def, forall_and]
+
+/-- Transport along `e : α ≃ β` carries the subgroup preserving the fibers of `f` to the subgroup
+preserving the fibers of `g` when `e` identifies their fiber equivalence relations. -/
+theorem fiberSubgroup_map_permCongrHom {β : Type*} {f : α → ι} {g : β → κ} (e : α ≃ β)
+    (h : ∀ a b, f a = f b ↔ g (e a) = g (e b)) :
+    (fiberSubgroup f).map e.permCongrHom.toMonoidHom = fiberSubgroup g := by
+  ext σ
+  rw [Subgroup.mem_map_equiv, mem_fiberSubgroup, mem_fiberSubgroup, e.forall_congr_left]
+  simp [h]
+
 /-- Conjugation by `e` transports the subgroup preserving the fibers of `f` to the subgroup
 preserving the fibers of `g` when `e` identifies their fiber equivalence relations. -/
 theorem fiberSubgroup_map_conj {f : α → ι} {g : α → κ} (e : Equiv.Perm α)
     (h : ∀ a b, f a = f b ↔ g (e a) = g (e b)) :
     (fiberSubgroup f).map (MulAut.conj e).toMonoidHom = fiberSubgroup g := by
-  ext σ
-  rw [Subgroup.mem_map_equiv, mem_fiberSubgroup, mem_fiberSubgroup]
-  constructor
-  · intro hσ a
-    have hfa : f (e.symm (σ a)) = f (e.symm a) := by
-      simpa only [MulAut.conj_symm_apply, Equiv.Perm.coe_mul, Function.comp_apply,
-        Equiv.Perm.coe_inv, Equiv.apply_symm_apply] using hσ (e.symm a)
-    have ha := (h (e.symm (σ a)) (e.symm a)).mp hfa
-    simpa only [MulAut.conj_symm_apply, Equiv.Perm.coe_mul, Function.comp_apply,
-      Equiv.Perm.coe_inv, Equiv.apply_symm_apply] using ha
-  · intro hσ a
-    apply (h _ _).mpr
-    simpa only [MulAut.conj_symm_apply, Equiv.Perm.coe_mul, Function.comp_apply,
-      Equiv.Perm.coe_inv, Equiv.apply_symm_apply] using hσ (e a)
+  rw [Equiv.conj_eq_permCongrHom, fiberSubgroup_map_permCongrHom e h]
 
 /-- Pulling back the fiber subgroup of `f` along conjugation by `e` gives the subgroup
 preserving the fibers of `f ∘ e`. -/
@@ -139,6 +178,26 @@ theorem fiberSubgroup_comap_conj (f : α → ι) (e : Equiv.Perm α) :
     simp
   rw [he]
   exact fiberSubgroup_map_conj e⁻¹ (fun a b => by simp)
+
+/-- A permutation normalizes the subgroup preserving the fibers of `f` if and only if it preserves
+the relation of lying in a common fiber. -/
+theorem mem_normalizer_fiberSubgroup_iff {f : α → ι} {σ : Equiv.Perm α} :
+    σ ∈ Subgroup.normalizer (fiberSubgroup f : Set (Equiv.Perm α)) ↔
+      ∀ a b, f a = f b ↔ f (σ a) = f (σ b) := by
+  rw [← inv_mem_iff, Subgroup.mem_normalizer_iff_map_conj_eq, ← MulEquiv.toMonoidHom_eq_coe,
+    fiberSubgroup_map_conj (g := fun a ↦ f (σ a)) σ⁻¹ (by simp), eq_comm,
+    fiberSubgroup_eq_fiberSubgroup_iff]
+
+/-- A permutation normalizes the subgroup preserving the fibers of `f : α → ι` if and only if it
+permutes the fibers, that is, `f` intertwines it with a permutation of `ι`. -/
+theorem mem_normalizer_fiberSubgroup_iff_exists_semiconj {f : α → ι} {σ : Equiv.Perm α} :
+    σ ∈ Subgroup.normalizer (fiberSubgroup f : Set (Equiv.Perm α)) ↔
+      ∃ τ : Equiv.Perm ι, Function.Semiconj f σ τ := by
+  rw [mem_normalizer_fiberSubgroup_iff]
+  refine ⟨fun h ↦ ?_, fun ⟨τ, hτ⟩ a b ↦ by rw [hτ, hτ, τ.apply_eq_iff_eq]⟩
+  -- `σ` permutes the fibers, hence the range of `f`; extend to a permutation of `ι`.
+  obtain ⟨τ, hτ⟩ := exists_perm_apply_eq (Setoid.kerLift_injective f) (Quotient.congr σ h)
+  exact ⟨τ, fun a ↦ by simpa using (hτ ⟦a⟧).symm⟩
 
 /-- Composing with an injective map does not change the fibers of `f`, hence neither the
 permutations preserving them. -/
@@ -241,15 +300,15 @@ theorem eq_one_or_isSwap_of_mem_fiberSubgroup [Finite α] [DecidableEq α] {f : 
   rcases eq_or_ne σ 1 with rfl | hne
   · exact Or.inl rfl
   right
-  have hgt : 1 < σ.support.card := Equiv.Perm.one_lt_card_support_of_ne_one hne
+  have hgt : 1 < σ.supportFinset.card := Equiv.Perm.one_lt_card_supportFinset_of_ne_one hne
   obtain ⟨a, ha⟩ := Finset.card_pos.mp (Nat.zero_lt_of_lt hgt)
-  have ha_ne : σ a ≠ a := Equiv.Perm.mem_support.mp ha
-  have hsub : σ.support ⊆ {a, σ a} := fun c hc => by
-    have hc_ne : σ c ≠ c := Equiv.Perm.mem_support.mp hc
+  have ha_ne : σ a ≠ a := Equiv.Perm.mem_supportFinset_iff.mp ha
+  have hsub : σ.supportFinset ⊆ {a, σ a} := fun c hc => by
+    have hc_ne : σ c ≠ c := Equiv.Perm.mem_supportFinset_iff.mp hc
     rcases huniq a (σ a) c (σ c) ha_ne.symm hc_ne.symm (hσ a).symm (hσ c).symm with rfl | rfl <;>
       simp
-  have hle : σ.support.card ≤ 2 := (Finset.card_le_card hsub).trans Finset.card_le_two
-  exact Equiv.Perm.card_support_eq_two.mp (by omega)
+  have hle : σ.supportFinset.card ≤ 2 := (Finset.card_le_card hsub).trans Finset.card_le_two
+  exact Equiv.Perm.card_supportFinset_eq_two.mp (by omega)
 
 /-- The permutations preserving the fibers of `f` are the stabilizer of `f` for the domain action
 of `Equiv.Perm α` on `α → ι`, read as a subgroup of `Equiv.Perm α` itself: the `ᵈᵐᵃ` and `ᵐᵒᵖ`
@@ -286,6 +345,40 @@ theorem fiberSubgroupMulEquivStabilizer_symm_apply_coe (f : α → ι)
       DomMulAct.mk.symm (g.unop : (Equiv.Perm α)ᵈᵐᵃ) := by
   conv_rhs => rw [← (fiberSubgroupMulEquivStabilizer f).apply_symm_apply g]
   rw [fiberSubgroupMulEquivStabilizer_apply_unop_coe, Equiv.symm_apply_apply]
+
+/-- The orbit of `f` under the domain action of `Equiv.Perm α` on `α → ι` consists of the
+precompositions `f ∘ σ`. -/
+theorem mem_orbit_domMulAct_iff {f g : α → ι} :
+    g ∈ MulAction.orbit (Equiv.Perm α)ᵈᵐᵃ f ↔ ∃ σ : Equiv.Perm α, f ∘ ⇑σ = g := by
+  simp only [MulAction.mem_orbit_iff, DomMulAct.mk.surjective.exists, funext_iff,
+    DomMulAct.smul_apply, Equiv.symm_apply_apply, Equiv.Perm.smul_def, Function.comp_apply]
+
+/-- **Orbit-stabilizer for rearrangements**: the number of rearrangements `f ∘ σ` of `f` times the
+order of the fiber subgroup of `f` is `(Nat.card α)!`. -/
+theorem natCard_orbit_mul_natCard_fiberSubgroup [Finite α] (f : α → ι) :
+    Nat.card (MulAction.orbit (Equiv.Perm α)ᵈᵐᵃ f) * Nat.card (fiberSubgroup f) =
+      (Nat.card α).factorial := by
+  rw [Nat.card_coe_set_eq, ← MulAction.index_stabilizer,
+    Nat.card_congr ((fiberSubgroupMulEquivStabilizer f).toEquiv.trans MulOpposite.opEquiv.symm),
+    mul_comm, Subgroup.card_mul_index, Nat.card_congr DomMulAct.mk.symm, Nat.card_perm]
+
+/-- Every function `f : α → ι` is a rearrangement `g ∘ σ` of the chosen representative `g` of its
+orbit under the domain action of `Equiv.Perm α`. -/
+theorem exists_orbitRel_out_comp_eq (f : α → ι) :
+    ∃ σ : Equiv.Perm α,
+      (⟦f⟧ : MulAction.orbitRel.Quotient (Equiv.Perm α)ᵈᵐᵃ (α → ι)).out ∘ ⇑σ = f := by
+  obtain ⟨σ, hσ⟩ := mem_orbit_domMulAct_iff.mp
+    (MulAction.orbitRel_apply.mp (Quotient.mk_out (s := MulAction.orbitRel _ _) f))
+  exact ⟨σ⁻¹, by rw [← hσ]; ext a; simp⟩
+
+/-- **Orbit-stabilizer for rearrangements**, read on an orbit: the size of an orbit of the domain
+action of `Equiv.Perm α` on `α → ι` times the order of the fiber subgroup of the representative of
+that orbit is `(Nat.card α)!`. -/
+theorem natCard_orbit_mul_natCard_fiberSubgroup_out [Finite α]
+    (O : MulAction.orbitRel.Quotient (Equiv.Perm α)ᵈᵐᵃ (α → ι)) :
+    Nat.card O.orbit * Nat.card (fiberSubgroup O.out) = (Nat.card α).factorial := by
+  rw [MulAction.orbitRel.Quotient.orbit_eq_orbit_out O Quotient.out_eq',
+    natCard_orbit_mul_natCard_fiberSubgroup]
 
 /-- Restricting a fiber-preserving permutation of `α` to each fiber of `f` is an isomorphism onto
 the product of the permutation groups of the fibers.
@@ -552,5 +645,116 @@ theorem sum_natCard_fiberSubgroup_smul [DecidableEq α] {M : Type*} [AddCommMono
     Fintype.card_perm]
 
 end Count
+
+section SplitFiber
+
+/-! ### Splitting off one fiber -/
+
+variable {f : α → ι} {y : ι} [DecidableEq ι]
+
+/-- A permutation of the fiber of `f` over `y`, combined with a fiber-preserving permutation of
+its complement, preserves every fiber of `f`. -/
+theorem subtypeCongr_mem_fiberSubgroup (gA : Equiv.Perm {a // f a = y})
+    {gB : Equiv.Perm {a // ¬f a = y}} (hgB : gB ∈ fiberSubgroup fun a : {a // ¬f a = y} => f a) :
+    gA.subtypeCongr gB ∈ fiberSubgroup f := by
+  intro a
+  by_cases h : f a = y
+  · rw [Equiv.Perm.subtypeCongr.left_apply gA gB h, h]
+    exact (gA ⟨a, h⟩).property
+  · rw [Equiv.Perm.subtypeCongr.right_apply gA gB h]
+    exact hgB ⟨a, h⟩
+
+/-- Every fiber-preserving permutation is a permutation of the fiber over `y` combined with a
+fiber-preserving permutation of its complement. -/
+theorem exists_subtypeCongr_eq_of_mem_fiberSubgroup {g : Equiv.Perm α}
+    (hg : g ∈ fiberSubgroup f) :
+    ∃ gA : Equiv.Perm {a // f a = y}, ∃ gB ∈ fiberSubgroup fun a : {a // ¬f a = y} => f a,
+      gA.subtypeCongr gB = g := by
+  have hp (a : α) : f (g a) = y ↔ f a = y := by rw [hg a]
+  refine ⟨g.subtypePerm hp, g.subtypePerm fun a => not_congr (hp a), fun a => hg a, ?_⟩
+  ext a
+  by_cases h : f a = y <;> simp [h]
+
+variable (f y) in
+/-- A fiber-preserving permutation is the same as a permutation of the fiber over `y` together
+with a fiber-preserving permutation of its complement. The inverse restricts a fiber-preserving
+permutation to the fiber over `y` and to its complement. -/
+def subtypeCongrEquivFiberSubgroup :
+    Equiv.Perm {a // f a = y} × (fiberSubgroup fun a : {a // ¬f a = y} => f a) ≃
+      fiberSubgroup f where
+  toFun g := ⟨g.fst.subtypeCongr g.snd, subtypeCongr_mem_fiberSubgroup g.fst g.snd.property⟩
+  invFun g := ((g : Equiv.Perm α).subtypePerm fun a => by rw [g.property a],
+    ⟨(g : Equiv.Perm α).subtypePerm fun a => not_congr (by rw [g.property a]),
+      fun a => g.property a⟩)
+  left_inv g := by
+    refine Prod.ext ?_ (Subtype.ext ?_) <;> ext a <;> simp
+  right_inv g := by
+    ext a
+    by_cases h : f a = y <;> simp [h]
+
+/-- The permutation underlying `subtypeCongrEquivFiberSubgroup f y g` combines the two
+components of `g`. -/
+-- This and the two `symm_apply` lemmas below are the defining equations of the `toFun` and
+-- `invFun` fields; the definition is not exposed, so `(rfl)` checks them inside this module.
+@[simp]
+theorem coe_subtypeCongrEquivFiberSubgroup_apply
+    (g : Equiv.Perm {a // f a = y} × (fiberSubgroup fun a : {a // ¬f a = y} => f a)) :
+    (subtypeCongrEquivFiberSubgroup f y g : Equiv.Perm α) = g.fst.subtypeCongr g.snd :=
+  (rfl)
+
+/-- The two components of `(subtypeCongrEquivFiberSubgroup f y).symm g` recombine to `g`. -/
+theorem subtypeCongr_subtypeCongrEquivFiberSubgroup_symm (g : fiberSubgroup f) :
+    ((subtypeCongrEquivFiberSubgroup f y).symm g).fst.subtypeCongr
+      ((subtypeCongrEquivFiberSubgroup f y).symm g).snd = (g : Equiv.Perm α) := by
+  rw [← coe_subtypeCongrEquivFiberSubgroup_apply, Equiv.apply_symm_apply]
+
+/-- The first component of `(subtypeCongrEquivFiberSubgroup f y).symm g` is the restriction of
+`g` to the fiber over `y`. -/
+@[simp]
+theorem subtypeCongrEquivFiberSubgroup_symm_apply_fst (g : fiberSubgroup f) :
+    ((subtypeCongrEquivFiberSubgroup f y).symm g).fst =
+      (g : Equiv.Perm α).subtypePerm fun a => by rw [g.property a] :=
+  (rfl)
+
+/-- The second component of `(subtypeCongrEquivFiberSubgroup f y).symm g` is the restriction of
+`g` to the complement of the fiber over `y`. -/
+@[simp]
+theorem subtypeCongrEquivFiberSubgroup_symm_apply_snd_coe (g : fiberSubgroup f) :
+    (((subtypeCongrEquivFiberSubgroup f y).symm g).snd : Equiv.Perm {a // ¬f a = y}) =
+      (g : Equiv.Perm α).subtypePerm fun a => not_congr (by rw [g.property a]) :=
+  (rfl)
+
+omit [DecidableEq ι] in
+/-- The order of the fiber subgroup is the factorial of the size of the fiber over `y` times the
+order of the fiber subgroup of the complement. -/
+theorem natCard_fiberSubgroup_eq_factorial_mul [Finite α] (f : α → ι) (y : ι) :
+    Nat.card (fiberSubgroup f) =
+      (Nat.card {a // f a = y}).factorial *
+        Nat.card (fiberSubgroup fun a : {a // ¬f a = y} => f a) := by
+  classical
+  rw [← Nat.card_congr (subtypeCongrEquivFiberSubgroup f y), Nat.card_prod, Nat.card_perm]
+
+end SplitFiber
+
+/-- **Sorting on each fiber.** Let `l` be a map to a partial order that is injective on each fiber
+of `ε`. For every map `γ` to a linear order, some permutation `w` preserving the fibers of `ε` makes
+`γ ∘ w` increasing in `l` on each fiber. -/
+theorem exists_mem_fiberSubgroup_le {ι S β A : Type*} [Finite ι]
+    [PartialOrder β] [LinearOrder A] {ε : ι → S} {l : ι → β}
+    (hl : Function.Injective fun a ↦ (ε a, l a)) (γ : ι → A) :
+    ∃ w ∈ fiberSubgroup ε, ∀ a b, ε a = ε b → l a ≤ l b → γ (w a) ≤ γ (w b) := by
+  classical
+  -- Sort for the partial order in which `a < b` if `a` and `b` have the same label and `l a < l b`.
+  let r (a b : ι) : Prop := ε a = ε b ∧ l a < l b
+  have : IsStrictOrder ι r :=
+    { irrefl := fun _ h ↦ h.2.false
+      trans := fun _ _ _ h h' ↦ ⟨h.1.trans h'.1, h.2.trans h'.2⟩ }
+  let := partialOrderOfSO r
+  obtain ⟨w, hw, hmono⟩ := exists_monotone_of_lt_swap γ (· ∈ fiberSubgroup ε) ⟨1, one_mem _⟩
+    fun σ i j hij _ hσ ↦ mul_mem hσ (swap_mem_fiberSubgroup (show r i j from hij).1)
+  refine ⟨w, hw, fun a b hε hab ↦ ?_⟩
+  rcases hab.eq_or_lt with heq | hlt
+  · rw [hl (Prod.ext hε heq)]
+  · exact hmono (le_of_lt (show a < b from ⟨hε, hlt⟩))
 
 end TauCeti

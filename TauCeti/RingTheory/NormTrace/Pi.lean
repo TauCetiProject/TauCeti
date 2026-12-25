@@ -16,8 +16,10 @@ public import TauCeti.LinearAlgebra.Trace.Pi
 # Norms and traces of finite products
 
 This file records the determinant, norm, and trace calculations for finite dependent products.
-`TauCeti.Algebra.normUnits_eq_finprod_of_algEquiv` transports the unit norm to a finite product;
-`TauCeti.Algebra.mem_range_normUnits_iff_of_algEquiv` characterizes its range.
+For an algebra equivalent to a finite product of finite free algebras,
+`TauCeti.Algebra.normUnits_eq_finprod_of_algEquiv` transports the unit norm to the product,
+`AlgEquiv.mem_normGroup_iff_of_pi` characterizes its image, and
+`AlgEquiv.normGroup_le_normGroup_of_pi` includes the norms from each factor in it.
 The scalar-extension identities used by the number-field local-global development live in
 `TauCeti.RingTheory.NormTrace.BaseChange`.
 -/
@@ -45,11 +47,8 @@ variable {L : ι → Type*} [∀ i, Ring (L i)] [∀ i, Algebra K (L i)]
 @[simp]
 theorem Algebra.norm_pi (x : ∀ i, L i) :
     Algebra.norm K x = ∏ i, Algebra.norm K (x i) := by
-  rw [Algebra.norm_apply]
-  have h : Algebra.lmul K (∀ i, L i) x = LinearMap.piMap fun i ↦ Algebra.lmul K (L i) (x i) := by
-    ext y i
-    simp [Algebra.lmul]
-  simp_rw [h, LinearMap.det_piMap, Algebra.norm_apply]
+  rw [Algebra.norm_apply, Algebra.lmul_pi]
+  simp_rw [LinearMap.det_piMap, Algebra.norm_apply]
 
 end Norm
 
@@ -69,11 +68,12 @@ theorem Algebra.normUnits_eq_finprod_of_algEquiv (e : S ≃ₐ[K] ∀ i, T i) (u
     Algebra.norm_pi, finprod_eq_prod_of_fintype]
   simp
 
-/-- A unit lies in the norm range of an algebra equivalent to a finite product exactly when it
-is a product of norms of units of the factors. -/
-theorem Algebra.mem_range_normUnits_iff_of_algEquiv (e : S ≃ₐ[K] ∀ i, T i) (a : Kˣ) :
-    a ∈ (Algebra.normUnits K (S := S)).range ↔
+/-- A unit lies in the norm group of an algebra equivalent to a finite product of finite free
+algebras exactly when it is a product of norms of units of the factors. -/
+theorem _root_.AlgEquiv.mem_normGroup_iff_of_pi (e : S ≃ₐ[K] ∀ i, T i) (a : Kˣ) :
+    a ∈ normGroup K S ↔
       ∃ u : ∀ i, (T i)ˣ, (∏ᶠ i, Algebra.normUnits K (u i)) = a := by
+  rw [mem_normGroup_iff_exists_normUnits]
   let eu := (Units.mapEquiv e.toMulEquiv).trans MulEquiv.piUnits
   constructor
   · rintro ⟨u, rfl⟩
@@ -83,6 +83,16 @@ theorem Algebra.mem_range_normUnits_iff_of_algEquiv (e : S ≃ₐ[K] ∀ i, T i)
     rw [Algebra.normUnits_eq_finprod_of_algEquiv e]
     exact (congrArg (fun z ↦ ∏ᶠ i, Algebra.normUnits K (z i))
       (eu.apply_symm_apply u)).trans hu
+
+/-- The norm group of a finite product of finite free algebras contains each factor's norm group. -/
+theorem _root_.AlgEquiv.normGroup_le_normGroup_of_pi (e : S ≃ₐ[K] ∀ i, T i) (i : ι) :
+    normGroup K (T i) ≤ normGroup K S := by
+  classical
+  intro a ha
+  obtain ⟨b, rfl⟩ := mem_normGroup_iff_exists_normUnits.mp ha
+  rw [e.mem_normGroup_iff_of_pi]
+  refine ⟨Pi.mulSingle i b, ?_⟩
+  rw [finprod_eq_single _ i fun j hj ↦ by simp [Pi.mulSingle_eq_of_ne hj], Pi.mulSingle_eq_same]
 
 end NormUnits
 
@@ -95,11 +105,8 @@ variable {L : ι → Type*} [∀ i, CommRing (L i)] [∀ i, Algebra K (L i)]
 @[simp]
 theorem Algebra.trace_pi (x : ∀ i, L i) :
     Algebra.trace K (∀ i, L i) x = ∑ i, Algebra.trace K (L i) (x i) := by
-  rw [Algebra.trace_apply]
-  have h : Algebra.lmul K (∀ i, L i) x = LinearMap.piMap fun i ↦ Algebra.lmul K (L i) (x i) := by
-    ext y i
-    simp [Algebra.lmul]
-  simp_rw [h, LinearMap.trace_piMap, Algebra.trace_apply]
+  rw [Algebra.trace_apply, Algebra.lmul_pi]
+  simp_rw [LinearMap.trace_piMap, Algebra.trace_apply]
 
 end Trace
 

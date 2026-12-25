@@ -26,7 +26,13 @@ decomposition is a function `g ∈ Lᵖ` exactly when its sum agrees with `g` al
 (`TauCeti.CompatibleCouple.lebesgue_sumSpaceEmbed_fstToSum_add_sndToSum_eq_ofLp_iff`). Maps
 `L^{p₀} → L^{q₀}` and `L^{p₁} → L^{q₁}` that agree on functions agreeing almost everywhere agree on
 the intersection, so form a map of Lebesgue couples
-(`TauCeti.CompatibleCouple.lebesgue_fstToSum_eq_sndToSum`). At the
+(`TauCeti.CompatibleCouple.lebesgue_fstToSum_eq_sndToSum`), and then `T₀ f₀ + T₁ f₁` depends
+only on `f₀ + f₁` almost everywhere
+(`TauCeti.CompatibleCouple.lebesgue_coeFn_add_ae_eq_of_ae_eq_add`). Composition with a
+measure-preserving map is such a map of couples. Its extension to the sums is
+`MeasureTheory.MeasurePreserving.lebesgueSumCompMeasurePreserving`, which composes the function
+represented by a sum with the map
+(`MeasureTheory.MeasurePreserving.toAEEqFun_lebesgueSumCompMeasurePreserving`). At the
 exponents `1` and `∞` the couple has the same decompositions as `TauCeti.CompatibleCouple.l1Linfty`,
 so the embedding of its sum space into `L¹ + L^∞` is a surjective isometry
 (`TauCeti.CompatibleCouple.lebesgue_one_top_sumSpaceEmbed_surjective`,
@@ -128,6 +134,79 @@ theorem lebesgue_fstToSum_eq_sndToSum {F β : Type*} [NormedAddCommGroup F] [Nor
     L1AddLinfty.ofLp_eq_ofLp_iff, interFst_apply, interSnd_apply]
   exact h _ _ (mem_lebesgue_inter_iff.1 x.property)
 
+/-- For maps of Lebesgue spaces `T₀ : L^{p₀} → L^{q₀}` and `T₁ : L^{p₁} → L^{q₁}` that agree almost
+everywhere on functions agreeing almost everywhere, the sum `T₀ f₀ + T₁ f₁` depends only on the sum
+`f₀ + f₁`: it is the value at `f₀ + f₁` of the extension of `(T₀, T₁)` to the sum
+`L^{p₀} + L^{p₁}`. -/
+theorem lebesgue_coeFn_add_ae_eq_of_ae_eq_add {F β : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {mβ : MeasurableSpace β} {ν : Measure β} {q₀ q₁ : ℝ≥0∞} [Fact (1 ≤ q₀)]
+    [Fact (1 ≤ q₁)] (T₀ : Lp E p₀ μ →L[𝕜] Lp F q₀ ν) (T₁ : Lp E p₁ μ →L[𝕜] Lp F q₁ ν)
+    (h : ∀ (f₀ : Lp E p₀ μ) (f₁ : Lp E p₁ μ), ⇑f₀ =ᵐ[μ] ⇑f₁ → ⇑(T₀ f₀) =ᵐ[ν] ⇑(T₁ f₁))
+    {f₀ g₀ : Lp E p₀ μ} {f₁ g₁ : Lp E p₁ μ} (hfg : ⇑f₀ + ⇑f₁ =ᵐ[μ] ⇑g₀ + ⇑g₁) :
+    ⇑(T₀ f₀) + ⇑(T₁ f₁) =ᵐ[ν] ⇑(T₀ g₀) + ⇑(T₁ g₁) := by
+  let D := lebesgue 𝕜 E μ p₀ p₁
+  let C := lebesgue 𝕜 F ν q₀ q₁
+  -- The extension of `(T₀, T₁)` to the sum `L^{p₀} + L^{p₁}`.
+  let S := D.sumLift (C.fstToSum.comp T₀) (C.sndToSum.comp T₁)
+    (lebesgue_fstToSum_eq_sndToSum T₀ T₁ h)
+  have hS₀ (f : Lp E p₀ μ) : S (D.fstToSum f) = C.fstToSum (T₀ f) := sumLift_fstToSum _ _ _ _ f
+  have hS₁ (f : Lp E p₁ μ) : S (D.sndToSum f) = C.sndToSum (T₁ f) := sumLift_sndToSum _ _ _ _ f
+  refine (lebesgue_fstToSum_add_sndToSum_eq_iff (𝕜 := 𝕜)).1 ?_
+  rw [← hS₀, ← hS₁, ← hS₀, ← hS₁, ← map_add, ← map_add,
+    lebesgue_fstToSum_add_sndToSum_eq_iff.2 hfg]
+
+section CompMeasurePreserving
+
+variable {β : Type*} {mβ : MeasurableSpace β} {ν : Measure β} {T : α → β}
+
+/-- Composition with a measure-preserving map, as a continuous linear map
+`L^{p₀}(ν) + L^{p₁}(ν) → L^{p₀}(μ) + L^{p₁}(μ)` between the sums of the Lebesgue couples. -/
+def _root_.MeasureTheory.MeasurePreserving.lebesgueSumCompMeasurePreserving
+    (hT : MeasurePreserving T μ ν) :
+    (lebesgue 𝕜 E ν p₀ p₁).SumSpace →L[𝕜] (lebesgue 𝕜 E μ p₀ p₁).SumSpace :=
+  (lebesgue 𝕜 E ν p₀ p₁).sumLift
+    ((lebesgue 𝕜 E μ p₀ p₁).fstToSum.comp
+      (Lp.compMeasurePreservingₗᵢ 𝕜 T hT).toContinuousLinearMap)
+    ((lebesgue 𝕜 E μ p₀ p₁).sndToSum.comp
+      (Lp.compMeasurePreservingₗᵢ 𝕜 T hT).toContinuousLinearMap)
+    (lebesgue_fstToSum_eq_sndToSum _ _ fun f g hfg ↦
+      (Lp.coeFn_compMeasurePreserving f hT).trans
+        ((hT.quasiMeasurePreserving.ae_eq_comp hfg).trans
+          (Lp.coeFn_compMeasurePreserving g hT).symm))
+
+@[simp]
+theorem _root_.MeasureTheory.MeasurePreserving.lebesgueSumCompMeasurePreserving_fstToSum
+    (hT : MeasurePreserving T μ ν) (f : Lp E p₀ ν) :
+    hT.lebesgueSumCompMeasurePreserving ((lebesgue 𝕜 E ν p₀ p₁).fstToSum f) =
+      (lebesgue 𝕜 E μ p₀ p₁).fstToSum (Lp.compMeasurePreservingₗᵢ 𝕜 T hT f) :=
+  sumLift_fstToSum _ _ _ _ f
+
+@[simp]
+theorem _root_.MeasureTheory.MeasurePreserving.lebesgueSumCompMeasurePreserving_sndToSum
+    (hT : MeasurePreserving T μ ν) (f : Lp E p₁ ν) :
+    hT.lebesgueSumCompMeasurePreserving ((lebesgue 𝕜 E ν p₀ p₁).sndToSum f) =
+      (lebesgue 𝕜 E μ p₀ p₁).sndToSum (Lp.compMeasurePreservingₗᵢ 𝕜 T hT f) :=
+  sumLift_sndToSum _ _ _ _ f
+
+/-- On the represented functions, the map of sums induced by `T` is composition with `T`. -/
+@[simp]
+theorem _root_.MeasureTheory.MeasurePreserving.toAEEqFun_lebesgueSumCompMeasurePreserving
+    (hT : MeasurePreserving T μ ν) (v : (lebesgue 𝕜 E ν p₀ p₁).SumSpace) :
+    L1AddLinfty.toAEEqFun 𝕜
+        ((lebesgue 𝕜 E μ p₀ p₁).sumSpaceEmbed (hT.lebesgueSumCompMeasurePreserving v)) =
+      (L1AddLinfty.toAEEqFun 𝕜 ((lebesgue 𝕜 E ν p₀ p₁).sumSpaceEmbed v)).compMeasurePreserving
+        T hT := by
+  obtain ⟨f, g, rfl⟩ := (lebesgue 𝕜 E ν p₀ p₁).exists_fstToSum_add_sndToSum_eq v
+  simp only [map_add, hT.lebesgueSumCompMeasurePreserving_fstToSum,
+    hT.lebesgueSumCompMeasurePreserving_sndToSum, sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum,
+    lebesgue_embed₀, lebesgue_embed₁, L1AddLinfty.toAEEqFun_ofLp]
+  refine AEEqFun.ext ((AEEqFun.coeFn_add _ _).trans ?_)
+  exact ((Lp.coeFn_compMeasurePreserving f hT).add (Lp.coeFn_compMeasurePreserving g hT)).trans
+    ((hT.quasiMeasurePreserving.ae_eq_comp (AEEqFun.coeFn_add _ _)).symm.trans
+      (AEEqFun.coeFn_compMeasurePreserving _ hT).symm)
+
+end CompMeasurePreserving
+
 /-- The Lebesgue couple `(L¹, L^∞)` and `l1Linfty` have the same decompositions: the embedding of
 the sum space of the former into `L¹ + L^∞` sends `g + h` to `g + h`. -/
 theorem lebesgue_one_top_sumSpaceEmbed_fstToSum_add_sndToSum (g : Lp E 1 μ) (h : Lp E ∞ μ) :
@@ -167,7 +246,8 @@ theorem ofReal_kFunctional_lebesgue_le_eLpNorm_add_mul {v : (lebesgue 𝕜 E μ 
   by_cases hfin : eLpNorm f₀ p₀ μ + ENNReal.ofReal t * eLpNorm f₁ p₁ μ = ∞
   · rw [hfin]
     exact le_top
-  obtain ⟨h₀, h₁⟩ := memLp_of_eLpNorm_add_mul_ne_top ht hfin
+  obtain ⟨h₀, h₁⟩ := memLp_of_eLpNorm_add_mul_ne_top
+    (zero_lt_one.trans_le Fact.out).ne' (zero_lt_one.trans_le Fact.out).ne' ht hfin
   have hdec : (lebesgue 𝕜 E μ p₀ p₁).fstToSum (h₀.toLp f₀) +
       (lebesgue 𝕜 E μ p₀ p₁).sndToSum (h₁.toLp f₁) = v := by
     refine (lebesgue 𝕜 E μ p₀ p₁).sumSpaceEmbed_injective (L1AddLinfty.toAEEqFun_injective ?_)
@@ -226,7 +306,8 @@ def lpToLebesgueSum (h₀ : p₀ ≤ p) (h₁ : p ≤ p₁) :
     Lp E p μ →L[𝕜] (lebesgue 𝕜 E μ p₀ p₁).SumSpace :=
   (lebesgue 𝕜 E μ p₀ p₁).toSum (L1AddLinfty.ofLp : Lp E p μ →L[𝕜] L1AddLinfty 𝕜 E μ) 2
     fun f => by
-      obtain ⟨g, h, hgh, hg, hh⟩ := Lp.exists_add_ae_eq_of_le_of_le f h₀ h₁
+      obtain ⟨g, h, hgh, hg, hh⟩ :=
+        Lp.exists_add_ae_eq_of_le_of_le f (zero_lt_one.trans_le Fact.out).ne' h₀ h₁
       refine ⟨(lebesgue 𝕜 E μ p₀ p₁).fstToSum g + (lebesgue 𝕜 E μ p₀ p₁).sndToSum h, ?_,
         (norm_fstToSum_add_sndToSum_le _ _ _).trans (by linarith)⟩
       apply (l1Linfty 𝕜 E μ).sumSpace_ext

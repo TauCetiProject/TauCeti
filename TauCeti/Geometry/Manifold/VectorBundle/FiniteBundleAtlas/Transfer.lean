@@ -24,13 +24,13 @@ in the transfer domain.
 For a `C^n` vector bundle over a `C^n` manifold without boundary modelled on a real normed space,
 the coordinate change of the bundle, read in chart `j`, is `C^n` on the transfer domain.
 
-If `M` and `E` are Hausdorff, the image of each chart is covered by finitely many open pieces with
-compact closure in a transfer domain, each mapped by the chart coordinate change
-`(A.chart j).symm ≫ₕ A.chart i` into an open set with compact closure in the image of another chart.
-These pieces are built from the shrinking
-`TauCeti.FiniteBundleAtlas.exists_isOpen_closure_subset_dom` of the chart domains, and the charts
-they are mapped into may be restricted to any family of charts whose domains still cover the
-manifold.
+If `M` and `E` are Hausdorff, the image of each chart is covered by open pieces, one for each
+chart of a covering family, with compact closure in a transfer domain, each mapped by the chart
+coordinate change `(A.chart j).symm ≫ₕ A.chart i` into an open set with compact closure in the
+image of another chart. These pieces are built from the shrinking
+`TauCeti.FiniteBundleAtlas.exists_isOpen_closure_subset_dom` of the chart domains, and the
+covering family may be the charts of the atlas or any family of charts whose domains still cover
+the manifold.
 
 ## Main definitions
 
@@ -113,14 +113,14 @@ theorem transferDomain_subset_source (i j : Fin A.n) :
   rw [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source]
   exact ⟨hy.1, hy.2.1⟩
 
-/-- **Transfer cover from a covering family of charts.** Let `σ` pick finitely many charts of a
+/-- **Transfer cover from a covering family of charts.** Let `σ` pick a family of charts of a
 finite bundle atlas of a Hausdorff manifold whose domains still cover `M`. Then the image of each
-chart `j` is covered by finitely many open pieces `P l j`, one for each chart `σ l` of the family.
+chart `j` is covered by the open pieces `P l j`, one for each chart `σ l` of the family.
 The piece `P l j` lies in the overlap of the domains of charts `σ l` and `j`, has compact closure
 in the transfer domain, and is mapped by the chart coordinate change into an open set `Q l` with
 compact closure inside the image of chart `σ l`. Chart-`j` data can thus be transferred from the
 charts of the family alone. -/
-theorem exists_transfer_cover_of_iUnion_dom_eq [T2Space E] [T2Space M] {ι : Type*} [Finite ι]
+theorem exists_transfer_cover_of_iUnion_dom_eq [T2Space E] [T2Space M] {ι : Type*}
     (σ : ι → Fin A.n) (hσ : ⋃ l, A.dom (σ l) = univ) :
     ∃ (P : ι → Fin A.n → Opens E) (Q : ι → Opens E),
       (∀ l j, (P l j : Set E) ⊆ A.overlap (σ l) j) ∧

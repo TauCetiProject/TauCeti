@@ -32,7 +32,8 @@ standard law `levyMeasure 0 1`.
 * `isProbabilityMeasure_levyMeasure` and `ae_lt_levyMeasure` give normalization and the
   almost-sure carrier `(m, ∞)`;
 * `levyMeasure_eq_withDensity`, `hasPDF_of_hasLaw_levyMeasure` and `rnDeriv_levyMeasure` identify
-  the density, and `lintegral_levyPDF_eq_one` and `integral_levyPDFReal_eq_one` normalize it;
+  the density, `lintegral_levyPDF_eq_one` and `integral_levyPDFReal_eq_one` normalize it, and
+  `continuous_levyPDFReal` says that it is continuous on `ℝ`;
 * `map_affine_levyMeasure` and `hasLaw_affine_levyMeasure` give positive affine transport, and
   `levyMeasure_eq_map_affine_levyMeasure_zero_one` writes every law as an image of the standard one;
 * `measurable_levyMeasure` proves joint measurability in the parameters.
@@ -184,6 +185,12 @@ theorem levyPDF_of_le (hx : x ≤ m) (c : ℝ) : levyPDF m c x = 0 := by
 theorem levyPDF_of_nonpos (hc : c ≤ 0) (m x : ℝ) : levyPDF m c x = 0 := by
   rw [levyPDF_eq_ofReal, levyPDFReal_of_nonpos hc, ENNReal.ofReal_zero]
 
+/-- The real Lévy density is continuous in the sample point, for all parameters. -/
+@[fun_prop]
+theorem continuous_levyPDFReal (m c : ℝ) : Continuous (levyPDFReal m c) := by
+  simp_rw [funext (levyPDFReal_eq_inverseGammaPDFReal m c)]
+  fun_prop
+
 /-- The real Lévy density is measurable in the sample point. -/
 @[fun_prop]
 theorem measurable_levyPDFReal (m c : ℝ) : Measurable (levyPDFReal m c) := by
@@ -222,14 +229,14 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 
 /-- A random variable with a Lévy law has a density. -/
 theorem hasPDF_of_hasLaw_levyMeasure (hX : HasLaw X (levyMeasure m c) P) : HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_levyPDF m c).aemeasurable
-    (by rwa [levyMeasure_eq_withDensity m c] at hX)
+  HasLaw.hasPDF (by rwa [levyMeasure_eq_withDensity m c] at hX)
+    (measurable_levyPDF m c).aemeasurable
 
 /-- The density of a random variable with a Lévy law is `levyPDF`. -/
 theorem pdf_eq_levyPDF_of_hasLaw_levyMeasure (hX : HasLaw X (levyMeasure m c) P) :
     pdf X P volume =ᵐ[volume] levyPDF m c :=
-  pdf_eq_of_hasLaw_withDensity (measurable_levyPDF m c).aemeasurable
-    (by rwa [levyMeasure_eq_withDensity m c] at hX)
+  HasLaw.pdf_eq (by rwa [levyMeasure_eq_withDensity m c] at hX)
+    (measurable_levyPDF m c).aemeasurable
 
 /-- The Radon–Nikodym derivative of a Lévy law against Lebesgue measure. -/
 theorem rnDeriv_levyMeasure (m c : ℝ) :

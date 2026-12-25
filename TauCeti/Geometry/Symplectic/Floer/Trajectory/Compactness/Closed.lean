@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Tameness
@@ -90,7 +91,8 @@ The five results, in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, are:
 The data `J_t` and `H_t dt` of a Floer cylinder are `C^n` in the charts of `M` when `J_t` is `C^n`
 and `H` is `C^{n+1}`
 (`contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical`,
-in the same namespace).
+in the same namespace), and by elliptic regularity a `C¹` Floer cylinder is then `C^n`
+(`contMDiff_of_isComplexLinearMap_perturbedMFDeriv_cylindrical`, in the same namespace).
 
 The convergence is locally uniform. Energy may escape along the cylinder as `s → ±∞`, which is how
 broken trajectories arise; that is not treated here. For smooth Floer cylinders, the regularity of
@@ -123,7 +125,7 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {ω : SmoothTwoForm I M} {Ks Kt : ℝ × ℝ → M → ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
 
-omit [FiniteDimensional ℝ E] [CompactSpace M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- The Floer energy density of a `C¹` map on the plane is continuous when the Hamiltonian vector
 fields of `K_s` and `K_t`, read in the charts of `M`, are `C²`. -/
 private theorem continuous_floerEnergyDensity_of_contDiffOn_inChartAt {u : ℝ × ℝ → M}
@@ -599,6 +601,25 @@ theorem contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cy
   exact (hJ α).comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd).contDiffOn
     fun _ hp ↦ ⟨mem_univ _, hp.2⟩
 
+omit [CompactSpace M] in
+/-- **Elliptic regularity of Floer cylinders.** For a nondegenerate two-form `ω`, a `C^(n+1)`
+Hamiltonian `H` and almost complex structures `J_t` that are `C^n` in the charts of `M`, a `C¹`
+solution `g` of the Floer equation `∂ₛg + J_t(g) (∂ₜg - X_{H_t}(g)) = 0` is `C^n`. -/
+theorem contMDiff_of_isComplexLinearMap_perturbedMFDeriv_cylindrical (hω : ω.IsNondegenerate)
+    {H : ℝ → M → ℝ} {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {g : ℝ × ℝ → M} {n : ℕ∞} (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry H))
+    (hJ : ∀ α, ContDiffOn ℝ n (Floer.almostComplexInChartAt I α J)
+      (univ ×ˢ (extChartAt I α).target)) (hg : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 g)
+    (hgfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (g z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) g z).toLinearMap) :
+    ContMDiff 𝓘(ℝ, ℝ × ℝ) I n g := by
+  have hreg (α : M) :=
+    hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical hH hJ α
+  rw [← contMDiffOn_univ]
+  exact ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv isOpen_univ (fun α ↦ (hreg α).1)
+    (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α) (fun α ↦ (hreg α).2)
+    hg.contMDiffOn fun y _ ↦ hgfl y
+
 /-- The integer point of the real axis about which the data of a cylinder, independent of `s` for
 `s ≤ a` and for `s ≥ b`, are read on the unit disc about `(m, n)`: `m` itself, moved to the end
 `⌊a⌋ - 1` or `⌈b⌉ + 1` of the segment between them when it lies beyond that end. -/
@@ -698,16 +719,12 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_trans
       (∀ v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v)) ∧
       ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks z) x)‖ ≤ B ∧
       ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt z) x)‖ ≤ B := by
-    have hD := isCompact_closedBall ((r.1 : ℝ), (r.2 : ℝ)) 1
-    obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le hD isCompact_univ
-      (fun α _ ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
-      (fun z _ x _ ↦ hJt z x) he
-    obtain ⟨Bs, hBs⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD
-      he fun _ _ _ ↦ hKs.contMDiffAt.of_le (by norm_num)
-    obtain ⟨Bt, hBt⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD
-      he fun _ _ _ ↦ hKt.contMDiffAt.of_le (by norm_num)
-    exact ⟨c, hc, max Bs Bt, fun z hz x ↦ ⟨hJc z hz x (mem_univ x),
-      (hBs z hz x).trans (le_max_left _ _), (hBt z hz x).trans (le_max_right _ _)⟩⟩
+    obtain ⟨c, hc, B, hJc, hB⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le
+      (isCompact_closedBall ((r.1 : ℝ), (r.2 : ℝ)) 1)
+      (fun α ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl)) (fun z _ ↦ hJt z)
+      (fun _ _ _ ↦ hKs.contMDiffAt.of_le (by norm_num))
+      (fun _ _ _ ↦ hKt.contMDiffAt.of_le (by norm_num)) he
+    exact ⟨c, hc, B, fun z hz x ↦ ⟨hJc z hz x, hB z hz x⟩⟩
   -- The windows are read about the finitely many integer points of the real axis between the
   -- ends, moved there by `endWindowIndex`.
   exact exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_ball_add_int hω

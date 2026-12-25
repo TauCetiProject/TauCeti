@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
-import Mathlib.Analysis.Normed.Field.ProperSpace
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
+import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 
 /-!
 # Norm-one vectors of the lattices of finite adelic points
@@ -232,22 +232,11 @@ theorem exists_norm_le_of_star_dotProduct_gram_mulVec_eq_one
   let y' : ι → InfiniteAdeleRing E := algebraMap E (InfiniteAdeleRing E) ∘ y
   -- The coordinates `u = x_∞⁻¹ y` of `y` in the archimedean frame.
   let u : ι → InfiniteAdeleRing E := (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ y'
-  have hyu : y' = x *ᵥ u := by
-    rw [mulVec_mulVec, Units.mul_inv, one_mulVec]
-  have hframe : xᴴ * V.gram.map (algebraMap E (InfiniteAdeleRing E)) * x = 1 := by
-    simpa [← star_eq_conjTranspose] using V.star_mul_gram_mul_fst
-  have hy' : star y' ⬝ᵥ V.gram.map (algebraMap E (InfiniteAdeleRing E)) *ᵥ y' = 1 := by
-    -- The image of `y* J y = 1` in `E_∞`: the diagonal embedding commutes with conjugation, and
-    -- with the product by `J`.
-    have h := congrArg (algebraMap E (InfiniteAdeleRing E)) hy
-    rw [map_one, RingHom.map_dotProduct] at h
-    convert h using 2
-    · ext j
-      simp [y']
-    · ext j
-      exact (RingHom.map_mulVec _ _ _ j).symm
+  have hyu : y' = x *ᵥ u := (GeneralLinearGroup.mulVec_inv_mulVec V.frame.1 y').symm
   have hu : star u ⬝ᵥ u = 1 := by
-    rwa [hyu, ← star_dotProduct_conjTranspose_mul_mul_mulVec, hframe, one_mulVec] at hy'
+    have h := congrArg (algebraMap E (InfiniteAdeleRing E)) hy
+    rw [V.algebraMap_star_dotProduct_gram_mulVec, map_one] at h
+    simpa [u, y', Matrix.diagonal_one] using h
   have hu1 (j : ι) : ‖u j w‖ ≤ 1 :=
     InfiniteAdeleRing.norm_apply_le_one_of_star_dotProduct_self_eq_one hu j w
   -- Evaluation at `w`, a ring homomorphism on `E_∞ = ∏_v E_v`.
@@ -273,16 +262,13 @@ bounded at the infinite places, and their finite parts lie in the compact lattic
 theorem finite_normOneVectors (V : FramedHermitianSpace E (1 : ι → ℤˣ))
     (g : finiteAdelicUnitaryGroup E ι) : (V.normOneVectors g).Finite := by
   obtain ⟨B, hB⟩ := V.exists_norm_le_of_star_dotProduct_gram_mulVec_eq_one
-  have hball (w : InfinitePlace E) : IsCompact (Metric.closedBall (0 : w.Completion) B) :=
-    haveI := ProperSpace.of_nontriviallyNormedField_of_weaklyLocallyCompactSpace w.Completion
-    isCompact_closedBall 0 B
   -- The adelic vectors whose infinite parts are bounded by `B` at every place and whose finite
   -- parts lie in the lattice of `g`: a compact set containing every norm-one vector.
   let S : Set (ι → 𝔸[E]) :=
     (fun p : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E]) ↦ fun i ↦ ((p.1 i, p.2 i) : 𝔸[E])) ''
       ((Set.univ.pi fun _ ↦ Set.univ.pi fun w ↦ Metric.closedBall 0 B) ×ˢ V.finiteLattice g)
   have hS : IsCompact S :=
-    ((isCompact_univ_pi fun _ ↦ isCompact_univ_pi hball).prod
+    ((isCompact_univ_pi fun _ ↦ isCompact_univ_pi_closedBall E B).prod
       (V.isCompact_finiteLattice g)).image (by fun_prop)
   refine (TauCeti.GlobalNumberFields.finite_setOf_comp_mem_of_isCompact hS).subset
     fun y hy ↦ ⟨(algebraMap E (InfiniteAdeleRing E) ∘ y, algebraMap E 𝔸ᶠ[E] ∘ y),

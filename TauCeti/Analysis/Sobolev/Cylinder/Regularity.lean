@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
@@ -31,7 +32,9 @@ of period one in `t` with jet in `Lᵖ` has its class in `W1p V p`
 that is square integrable on the cylinder lies in the kernel of the extension of `D` to `H1`.
 A continuous section of period one in `t` that vanishes almost everywhere
 on the strip vanishes everywhere (`TauCeti.CylinderSobolev.eq_zero_of_ae_eq_zero`), so a nonzero
-such solution gives a nonzero element of the kernel.
+such solution gives a nonzero element of the kernel. In particular the infinitesimal translation
+`∂s u` of a `C¹` map of period one in `t` does not vanish almost everywhere on the strip unless it
+vanishes identically (`TauCeti.CylinderSobolev.not_fderiv_apply_ae_eq_zero`).
 
 The `W^{1,p}` norm of such a section is controlled by a pointwise bound on its jet: if
 `‖jet ξ (s, t)‖ ≤ g s` with `g ∈ Lᵖ(ℝ)`, the class of the jet lies in `W1p V p` with norm at most
@@ -88,6 +91,16 @@ theorem eq_zero_of_ae_eq_zero {ξ : ℝ × ℝ → V} (hξ : Continuous ξ)
   have hp : Function.Periodic (fun t ↦ ξ (s, t)) 1 := fun t ↦ hper s t
   rw [← hp.apply_fract t]
   exact hclosed ⟨mem_univ s, Int.fract_nonneg t, (Int.fract_lt_one t).le⟩
+
+/-- If the infinitesimal translation `∂s u` of a `C¹` map `u` of period one in `t` is nonzero
+somewhere, then it does not vanish almost everywhere on the strip `ℝ × [0, 1]`. -/
+theorem not_fderiv_apply_ae_eq_zero {u : ℝ × ℝ → V} (hu : ContDiff ℝ 1 u)
+    (hper : ∀ s t, u (s, t + 1) = u (s, t)) (hne : ∃ z, fderiv ℝ u z (1, 0) ≠ 0) :
+    ¬(fun z ↦ fderiv ℝ u z (1, 0)) =ᵐ[stripMeasure] 0 := fun hae ↦ by
+  obtain ⟨z, hz⟩ := hne
+  exact hz (congrFun (eq_zero_of_ae_eq_zero
+    ((hu.continuous_fderiv one_ne_zero).clm_apply continuous_const)
+    (fun s t ↦ by rw [fderiv_add_snd_of_periodic_snd hper s t]) hae) z)
 
 /-- A sequence of cutoffs in `s`: smooth functions `ρ n` with values in `[0, 1]`, equal to `1`
 for `|s| ≤ n + 1` and to `0` for `|s| > 2 (n + 1)`, with derivatives bounded independently of
@@ -226,7 +239,8 @@ theorem memLp_jet_of_hasSemiFredholmEstimate (hM : MemLp M ∞ stripMeasure)
   obtain ⟨A, hA, hbound⟩ := exists_eLpNorm_jet_smul_fst_le hM hest hξ hper hξ2 hD B
   have hj (n : ℕ) : Continuous (jet fun w ↦ ρ n w.1 • ξ w) :=
     continuous_jet ((((hρ n).comp contDiff_fst).smul hξ).of_le (by norm_num))
-  refine memLp_iff.2 ((Lp.eLpNorm_le_of_ae_tendsto (Eventually.of_forall fun n ↦
+  refine (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
+    ((Lp.eLpNorm_le_of_ae_tendsto (Eventually.of_forall fun n ↦
     hbound (hρ n) (h01 n) (h0 n) (hd n) (hb n))
     (fun n ↦ (hj n).aestronglyMeasurable)
     (continuous_jet (hξ.of_le (by norm_num))).aestronglyMeasurable
@@ -287,7 +301,9 @@ theorem exists_mem_W1p_norm_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (hpt : p ≠ �
       ‖hj.toLp (jet ξ)‖ ≤ (eLpNorm g p volume).toReal := by
   have hle := eLpNorm_le_eLpNorm_of_norm_le p
     (continuous_jet (hξ.of_le (by norm_num))).aestronglyMeasurable hξg
-  have hj : MemLp (jet ξ) p stripMeasure := hle.trans_lt hg.eLpNorm_lt_top
+  have hj : MemLp (jet ξ) p stripMeasure :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2
+      (hle.trans_lt hg.eLpNorm_lt_top)
   refine ⟨hj, toLp_jet_mem_W1p hpt hξ hper hj, ?_⟩
   rw [Lp.norm_toLp]
   exact ENNReal.toReal_mono hg.eLpNorm_ne_top hle

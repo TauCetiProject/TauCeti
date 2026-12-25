@@ -17,6 +17,7 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.Topology.MetricSpace.ProperSpace
+import TauCeti.Topology.Algebra.Order.Group
 
 /-!
 # The measure of a set in concentric balls
@@ -43,9 +44,11 @@ semicontinuous function of its centre `x`
 (`MeasureTheory.Measure.lowerSemicontinuous_measure_eball`).
 
 The balls about a point `z` have measures tending to `μ {z}` as the radius decreases to `0`,
-once one of them has finite measure (`TauCeti.tendsto_measure_ball_nhdsGT_zero`). Dually, the
-integrals of a function integrable on a ball over the concentric balls of smaller radius tend to
-its integral over the ball (`MeasureTheory.IntegrableOn.tendsto_integral_ball_nhdsLT`). For every
+once one of them has finite measure (`TauCeti.tendsto_measure_ball_nhdsGT_zero`). For a finite
+measure vanishing on points, balls of small radius have small measure uniformly in the centre
+(`TauCeti.exists_pos_forall_measure_ball_lt`). Dually, the integrals of a function integrable on a
+ball over the concentric balls of smaller radius tend to its integral over the ball
+(`MeasureTheory.IntegrableOn.tendsto_integral_ball_nhdsLT`). For every
 measure and every `ℝ≥0∞`-valued function, the lower integrals over the concentric closed balls of
 smaller radius tend to the lower integral over the open ball
 (`MeasureTheory.tendsto_setLIntegral_closedBall_nhdsLT`), and so do the averages when the ball has
@@ -81,6 +84,8 @@ about a point tend to `0` with the radius
   metric space, the measure of an open ball is a lower semicontinuous function of its centre.
 * `TauCeti.tendsto_measure_ball_nhdsGT_zero`: shrinking balls about `z` have measures tending to
   `μ {z}`.
+* `TauCeti.exists_pos_forall_measure_ball_lt`: for a finite measure vanishing on points, small
+  balls have small measure, uniformly in the centre.
 * `MeasureTheory.IntegrableOn.tendsto_integral_ball_nhdsLT`: as `r → R⁻`, the integral over
   `ball x r` tends to the integral over `ball x R`.
 * `MeasureTheory.tendsto_setLIntegral_closedBall_nhdsLT`: as `s → r⁻`, the lower integral over
@@ -190,11 +195,8 @@ theorem tendsto_measure_inter_ball_sdiff_ball_div_of_hasDerivWithinAt [OpensMeas
     Tendsto (fun h => μ (s ∩ (ball x₀ (r + h) \ ball x₀ r)) / ENNReal.ofReal h) (𝓝[>] 0)
       (𝓝 (ENNReal.ofReal D)) := by
   -- The quotient is the slope of `m`, written in `ℝ≥0∞`.
-  have hshift : Tendsto (fun h => r + h) (𝓝[>] 0) (𝓝[>] r) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, eventually_nhdsWithin_of_forall fun h (hh : 0 < h) =>
-      lt_add_of_pos_right r hh⟩
-    exact ((continuous_const.add continuous_id).tendsto' 0 r (add_zero r)).mono_left
-      nhdsWithin_le_nhds
+  have hshift : Tendsto (fun h => r + h) (𝓝[>] 0) (𝓝[>] r) :=
+    tendsto_const_add_nhdsGT_zero r
   have hslope := ((hasDerivWithinAt_iff_tendsto_slope' (lt_irrefl r)).1 hD).comp hshift
   refine ((ENNReal.continuous_ofReal.tendsto D).comp hslope).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h)
@@ -283,8 +285,8 @@ end MeasureTheory.Measure
 
 namespace TauCeti
 
-open MeasureTheory Metric Filter
-open scoped Topology
+open MeasureTheory Metric Filter Set
+open scoped ENNReal Topology
 
 variable {X : Type*} [MetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X}
 
@@ -294,6 +296,36 @@ theorem tendsto_measure_ball_nhdsGT_zero {z : X} (hfin : ∃ R > 0, μ (ball z R
     Tendsto (fun r ↦ μ (ball z r)) (𝓝[>] 0) (𝓝 (μ {z})) := by
   simpa [thickening_singleton] using
     tendsto_measure_thickening (μ := μ) (s := {z}) (by simpa [thickening_singleton] using hfin)
+
+/-- **Small balls have uniformly small measure.** For a finite measure vanishing on points, the
+balls of a sufficiently small radius all have measure less than a given `δ > 0`, uniformly in the
+centre. The space need not be compact or separable. -/
+theorem exists_pos_forall_measure_ball_lt [IsFiniteMeasure μ] [NullSingletonClass μ] {δ : ℝ≥0∞}
+    (hδ : 0 < δ) : ∃ r : ℝ, 0 < r ∧ ∀ x, μ (ball x r) < δ := by
+  by_contra! h
+  obtain ⟨u, -, hu0, hu⟩ := exists_seq_strictAnti_tendsto (0 : ℝ)
+  choose x hx using fun n ↦ h (u n) (hu0 n)
+  -- The tails `⋃ n ≥ N, B(x n, u n)` all have measure at least `δ`, hence so does their
+  -- intersection, and some point `y` lies in infinitely many of the balls.
+  have hlim := tendsto_measure_iInter_atTop (μ := μ)
+    (s := fun N ↦ ⋃ n ≥ N, ball (x n) (u n))
+    (fun N ↦ (MeasurableSet.biUnion (to_countable _)
+      fun n _ ↦ measurableSet_ball).nullMeasurableSet)
+    (fun _ _ hMN ↦ iUnion_mono fun _ ↦ iUnion_mono' fun hn ↦ ⟨hMN.trans hn, Subset.rfl⟩)
+    ⟨0, measure_ne_top _ _⟩
+  have hle := ge_of_tendsto' hlim fun N ↦ (hx N).trans
+    (measure_mono (subset_iUnion₂_of_subset N le_rfl Subset.rfl))
+  obtain ⟨y, hy⟩ := nonempty_of_measure_ne_zero (hδ.trans_le hle).ne'
+  -- Those balls lie in the balls about `y` of radius `2 u n`, whose measures tend to `μ {y} = 0`.
+  have hball := tendsto_measure_ball_nhdsGT_zero (μ := μ) (z := y)
+    ⟨1, one_pos, measure_ne_top _ _⟩
+  rw [measure_singleton] at hball
+  have hu2 : Tendsto (fun n ↦ 2 * u n) atTop (𝓝[>] 0) := tendsto_nhdsWithin_iff.2
+    ⟨by simpa using hu.const_mul 2, .of_forall fun n ↦ mul_pos two_pos (hu0 n)⟩
+  obtain ⟨N, hN⟩ := eventually_atTop.1 ((hball.comp hu2).eventually (gt_mem_nhds hδ))
+  obtain ⟨n, hn, hyn⟩ := mem_iUnion₂.1 (mem_iInter.1 hy N)
+  refine ((hx n).trans (measure_mono (ball_subset_ball' ?_))).not_gt (hN n hn)
+  linarith [mem_ball'.1 hyn]
 
 end TauCeti
 

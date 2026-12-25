@@ -12,6 +12,7 @@ import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.DirectionDegree
 import TauCeti.Analysis.Complex.Determinant
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.Topology.Circle.Normalize
 import TauCeti.Topology.Algebra.Polynomial.Basic
 
 /-!
@@ -29,7 +30,7 @@ radius `r`. These agree (`TauCeti.HomologicalOrientation.localDegree_eq_degree_t
 
 So for maps of a closed disc whose boundary circle avoids `0`, extended radially to the plane, the
 degree defined by local homology is the winding number of the boundary loop. When that loop is
-piecewise `C¹`, its degree is also the contour winding number
+absolutely continuous, its degree is also the contour winding number
 (`TauCeti.Contour.windingNumber_eq_degree_of_eq_div_norm`). The local degree is the same for every
 orientation of `ℂ`, because the same orientation is used on source and target.
 
@@ -81,49 +82,28 @@ variable (o : HomologicalOrientation ℂ ℂ 2)
 
 /-! ### Directions and cones -/
 
-/-- The direction `z / ‖z‖` of a nonzero complex number, as a point of the circle, and `1` at
-`0`. -/
-private def dir (z : ℂ) : Circle :=
-  ⟨if z = 0 then 1 else z / ‖z‖,
-    mem_sphere_zero_iff_norm.2 (by split_ifs with h <;> simp [h])⟩
-
-private theorem coe_dir_of_ne_zero {z : ℂ} (hz : z ≠ 0) : (dir z : ℂ) = z / ‖z‖ := by
-  simp [dir, hz]
-
-private theorem norm_mul_dir (z : ℂ) : (‖z‖ : ℂ) * dir z = z := by
-  rcases eq_or_ne z 0 with rfl | hz
-  · simp
-  · rw [coe_dir_of_ne_zero hz, mul_div_cancel₀ _ (by exact_mod_cast norm_ne_zero_iff.2 hz)]
-
-private theorem continuousAt_dir {z : ℂ} (hz : z ≠ 0) : ContinuousAt dir z := by
-  have h : ContinuousAt (fun w : ℂ ↦ w / (‖w‖ : ℂ)) z :=
-    continuousAt_id.div (continuous_ofReal.comp continuous_norm).continuousAt
-      (by exact_mod_cast norm_ne_zero_iff.2 hz)
-  refine Topology.IsInducing.subtypeVal.continuousAt_iff.2 (h.congr ?_)
-  filter_upwards [eventually_ne_nhds hz] with w hw
-  exact (coe_dir_of_ne_zero hw).symm
-
 /-- The cone `(x, z) ↦ ‖z‖ Φ(x, z / ‖z‖)` over a continuous family `Φ` of maps to the circle is
 continuous, also at `z = 0`, where it vanishes. -/
-private theorem continuous_norm_mul_dir {X : Type*} [TopologicalSpace X]
+private theorem continuous_norm_mul_circleDirection {X : Type*} [TopologicalSpace X]
     {Φ : X × Circle → Circle} (hΦ : Continuous Φ) :
-    Continuous fun p : X × ℂ ↦ (‖p.2‖ : ℂ) * Φ (p.1, dir p.2) := by
+    Continuous fun p : X × ℂ ↦ (‖p.2‖ : ℂ) * Φ (p.1, circleDirection p.2) := by
   refine continuous_iff_continuousAt.2 fun ⟨x, z⟩ ↦ ?_
   rcases eq_or_ne z 0 with rfl | hz
   · -- Near `z = 0` the cone has norm `‖z‖`.
     simp only [ContinuousAt, norm_zero, ofReal_zero, zero_mul]
     refine squeeze_zero_norm (a := fun p : X × ℂ ↦ ‖p.2‖) (fun p ↦ by simp) ?_
     exact continuous_snd.norm.tendsto' _ _ (by simp)
-  · have hd : ContinuousAt (fun p : X × ℂ ↦ dir p.2) (x, z) :=
-      (continuousAt_dir hz).comp (f := Prod.snd) (x := (x, z)) continuousAt_snd
+  · have hd : ContinuousAt (fun p : X × ℂ ↦ circleDirection p.2) (x, z) :=
+      (continuousAt_circleDirection hz).comp (f := Prod.snd) (x := (x, z)) continuousAt_snd
     exact (continuous_ofReal.comp continuous_snd.norm).continuousAt.mul
       (continuous_subtypeVal.continuousAt.comp (hΦ.continuousAt.comp
         (continuousAt_fst.prodMk hd)))
 
 /-- The cone `z ↦ ‖z‖ u(z / ‖z‖)` over a map `u : S¹ → S¹`. -/
 private def cone (u : C(Circle, Circle)) : C(ℂ, ℂ) where
-  toFun z := ‖z‖ * u (dir z)
-  continuous_toFun := (continuous_norm_mul_dir (X := Unit) (u.continuous.comp continuous_snd)).comp
+  toFun z := ‖z‖ * u (circleDirection z)
+  continuous_toFun :=
+    (continuous_norm_mul_circleDirection (X := Unit) (u.continuous.comp continuous_snd)).comp
     (f := fun z : ℂ ↦ ((), z)) (by fun_prop)
 
 /-- The map `ζ ↦ ζⁿ` of the circle. -/
@@ -202,8 +182,8 @@ private theorem coe_cone (u : C(Circle, Circle)) :
   rcases eq_or_ne z 0 with rfl | hz
   · simp [cone]
   let e : Metric.sphere (0 : ℂ) 1 := ⟨1, by simp⟩
-  have hd : dir z = ⟨sphereDirection e z, (sphereDirection e z).property⟩ := by
-    refine Circle.ext ((coe_dir_of_ne_zero hz).trans ?_)
+  have hd : circleDirection z = ⟨sphereDirection e z, (sphereDirection e z).property⟩ := by
+    refine Circle.ext ((coe_circleDirection hz).trans ?_)
     refine Eq.trans ?_ (coe_sphereDirection_of_ne_zero e hz).symm
     rw [NormedSpace.normalize, Complex.real_smul, div_eq_inv_mul, ofReal_inv]
   rw [cone, ContinuousMap.coe_mk, sphereCone_eq_norm_smul_sphereDirection e z, hd,
@@ -233,15 +213,16 @@ private theorem localDegree_cone_eq_of_joined {u v : C(Circle, Circle)} (h : Joi
       o.localDegree o finrank_real_complex (cone v) 0 := by
   let Γ := h.somePath
   let H : (cone u).Homotopy (cone v) :=
-    { toFun p := ‖p.2‖ * Γ p.1 (dir p.2)
-      continuous_toFun := continuous_norm_mul_dir (Φ := fun q : I × Circle ↦ Γ q.1 q.2)
+    { toFun p := ‖p.2‖ * Γ p.1 (circleDirection p.2)
+      continuous_toFun :=
+        continuous_norm_mul_circleDirection (Φ := fun q : I × Circle ↦ Γ q.1 q.2)
         (continuous_eval.comp (Γ.continuous.prodMap continuous_id))
       map_zero_left z := by simp [cone]
       map_one_left z := by simp [cone] }
   refine o.localDegree_eq_of_homotopy_of_norm_le o finrank_real_complex finrank_real_complex H 0
     fun ⟨s, z⟩ hsz ↦ ?_
   -- `H (s, z) = ‖z‖ Γ(s)(z / ‖z‖)` by definition.
-  have hsz' : (‖z‖ : ℂ) * Γ s (dir z) = 0 := hsz
+  have hsz' : (‖z‖ : ℂ) * Γ s (circleDirection z) = 0 := hsz
   simpa using hsz'
 
 /-- The cone over `ζ ↦ ζⁿ` has local degree `n` at `0`: away from `0` it is a positive multiple of
@@ -255,7 +236,7 @@ private theorem localDegree_cone_zpowMap (n : ℤ) :
     refine ⟨by simp [cone, zpowMap_apply, hz0], ‖z‖ ^ k / ‖z‖, by positivity, ?_⟩
     simp only [cone, zpowMap_apply, ContinuousMap.coe_mk, zpow_natCast, Circle.coe_pow,
       Complex.real_smul]
-    conv_lhs => rw [← norm_mul_dir z]
+    conv_lhs => rw [← ofReal_norm_mul_circleDirection z]
     have hn : (‖z‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 hz.ne'
     rw [mul_pow]
     push_cast
@@ -266,7 +247,7 @@ private theorem localDegree_cone_zpowMap (n : ℤ) :
     refine ⟨by simp [cone, zpowMap_apply, hz0], ‖z‖ ^ k / ‖z‖, by positivity, ?_⟩
     simp only [cone, zpowMap_apply, ContinuousMap.coe_mk, zpow_neg, zpow_natCast,
       Circle.coe_inv_eq_conj, Circle.coe_pow, Complex.real_smul]
-    conv_lhs => rw [← norm_mul_dir z]
+    conv_lhs => rw [← ofReal_norm_mul_circleDirection z]
     rw [mul_pow, map_mul, ← ofReal_pow, conj_ofReal]
     have hn : (‖z‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 hz.ne'
     push_cast

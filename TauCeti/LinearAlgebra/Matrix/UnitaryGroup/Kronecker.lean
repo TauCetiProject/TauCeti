@@ -29,10 +29,15 @@ pairs; diagonal scalar isometries `(λ • 1, λ • 1)` (with `star λ * λ = 1
 
 ## Main results
 
+* `Matrix.star_kronecker_mul_kronecker_mul_kronecker`: `(a ⊗ b)* (B ⊗ C) (a ⊗ b)` is
+  `(a* B a) ⊗ (b* C b)`.
 * `Matrix.kroneckerHom_mem_unitaryGroupOf`: the Kronecker product of elements of
   `unitaryGroupOf T` and `unitaryGroupOf S` lies in `unitaryGroupOf (T ⊗ₖ S)`.
 * `Matrix.unitaryGroupOf.coe_dualPairHom`, `Matrix.unitaryGroupOf.coe_val_dualPairHom`:
   coercion lemmas unfolding `dualPairHom` to `GeneralLinearGroup.kroneckerHom` and `⊗ₖ`.
+* `Matrix.GeneralLinearGroup.kroneckerHom_mul_kroneckerHom_mul_inv_eq_map`: the action
+  `(g, h) ↦ h ⊗ (g⁻¹)ᵀ` carries conjugations that are images of a ring homomorphism to the image
+  of the corresponding Kronecker product.
 
 ## Provenance
 
@@ -52,15 +57,22 @@ namespace Matrix
 variable {R m n : Type*} [CommSemiring R] [StarRing R]
   [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
+omit [DecidableEq m] [DecidableEq n] in
+/-- Conjugating a Kronecker product of forms by a Kronecker product of matrices:
+`(a ⊗ b)* (B ⊗ C) (a ⊗ b) = (a* B a) ⊗ (b* C b)`. -/
+theorem star_kronecker_mul_kronecker_mul_kronecker (a B : Matrix m m R) (b C : Matrix n n R) :
+    star (a ⊗ₖ b) * (B ⊗ₖ C) * (a ⊗ₖ b) = (star a * B * a) ⊗ₖ (star b * C * b) := by
+  simp only [star_eq_conjTranspose]
+  rw [conjTranspose_kronecker, ← mul_kronecker_mul, ← mul_kronecker_mul]
+
 /-- The Kronecker product of an element of `unitaryGroupOf T` and an element of
 `unitaryGroupOf S` preserves the Kronecker product form `T ⊗ₖ S`. -/
 theorem kroneckerHom_mem_unitaryGroupOf {T : Matrix m m R} {S : Matrix n n R}
     {h : GL m R} {g : GL n R} (hh : h ∈ unitaryGroupOf T) (hg : g ∈ unitaryGroupOf S) :
     GeneralLinearGroup.kroneckerHom (h, g) ∈ unitaryGroupOf (T ⊗ₖ S) := by
-  rw [mem_unitaryGroupOf_iff, GeneralLinearGroup.coe_kroneckerHom, star_eq_conjTranspose,
-    conjTranspose_kronecker, ← mul_kronecker_mul, ← mul_kronecker_mul]
-  rw [mem_unitaryGroupOf_iff, star_eq_conjTranspose] at hh hg
-  rw [hh, hg]
+  rw [mem_unitaryGroupOf_iff, GeneralLinearGroup.coe_kroneckerHom,
+    star_kronecker_mul_kronecker_mul_kronecker, mem_unitaryGroupOf_iff.mp hh,
+    mem_unitaryGroupOf_iff.mp hg]
 
 namespace unitaryGroupOf
 
@@ -95,3 +107,22 @@ theorem coe_val_dualPairHom {S K : Matrix n n R} {T : Matrix m m R} (hSK : S * K
 end unitaryGroupOf
 
 end Matrix
+
+namespace Matrix.GeneralLinearGroup
+
+variable {R S m n : Type*} [CommRing R] [CommRing S] [Fintype m] [DecidableEq m] [Fintype n]
+  [DecidableEq n]
+
+/-- The contragredient-tensor action is compatible with conjugation: if `x₁ κ x⁻¹` and
+`y₁ κ' y⁻¹` are the images under `f` of `a` and `a'`, then
+`(y₁ ⊗ (x₁⁻¹)ᵀ) (κ' ⊗ (κ⁻¹)ᵀ) (y ⊗ (x⁻¹)ᵀ)⁻¹` is the image of `a' ⊗ (a⁻¹)ᵀ`. -/
+theorem kroneckerHom_mul_kroneckerHom_mul_inv_eq_map (f : R →+* S) {x x₁ κ : GL m S}
+    {y y₁ κ' : GL n S} {a : GL m R} {a' : GL n R} (h : x₁ * κ * x⁻¹ = map f a)
+    (h' : y₁ * κ' * y⁻¹ = map f a') :
+    kroneckerHom (y₁, inverseTranspose x₁) * kroneckerHom (κ', inverseTranspose κ) *
+        (kroneckerHom (y, inverseTranspose x))⁻¹ =
+      map f (kroneckerHom (a', inverseTranspose a)) := by
+  rw [← map_inv, ← map_mul, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk, Prod.mk_mul_mk, ← map_inv,
+    ← map_mul, ← map_mul, h, h', map_kroneckerHom, map_inverseTranspose]
+
+end Matrix.GeneralLinearGroup

@@ -16,7 +16,7 @@ import Mathlib.Data.Nat.Periodic
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.Data.Nat.Interval
-import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.NumberTheory.DirichletCharacter.Basic
 
 /-!
 # Partial sums of nonprincipal Dirichlet characters
@@ -41,27 +41,20 @@ namespace DirichletCharacter
 
 variable {N : ℕ}
 
-section Level
-
-variable [NeZero N]
-
-/-- The sum of a nonprincipal character over a full period vanishes. -/
-theorem sum_range_level_eq_zero {R : Type*} [CommRing R] [IsDomain R]
-    (χ : DirichletCharacter R N) (hχ : χ ≠ 1) : ∑ k ∈ range N, χ k = 0 := by
-  rw [← Fin.sum_univ_eq_sum_range]
-  simpa only [RingEquiv.toEquiv_eq_coe, RingEquiv.coe_toEquiv, ZMod.finEquiv_apply] using
-    ((ZMod.finEquiv N).toEquiv.sum_comp χ).trans (MulChar.sum_eq_zero_of_ne_one hχ)
-
 /-- The partial sum of a nonprincipal character depends only on the endpoint modulo its level. -/
-theorem sum_range_eq_sum_range_mod {R : Type*} [CommRing R] [IsDomain R]
+theorem sum_range_eq_sum_range_mod {R : Type*} [CommSemiring R] [IsCancelMulZero R]
     (χ : DirichletCharacter R N) (hχ : χ ≠ 1) (n : ℕ) :
     ∑ k ∈ range n, χ k = ∑ k ∈ range (n % N), χ k := by
   have hperiod : Function.Periodic (fun n : ℕ ↦ ∑ k ∈ range n, χ k) N := by
     intro n
     dsimp only
-    rw [add_comm n N, sum_range_add, χ.sum_range_level_eq_zero hχ, zero_add]
+    rw [add_comm n N, sum_range_add, χ.sum_range_eq_zero_of_ne_one hχ, zero_add]
     simp
   exact (hperiod.map_mod_nat n).symm
+
+section Level
+
+variable [NeZero N]
 
 /-- Partial sums of a nonprincipal character valued in a normed field are bounded by its level,
 independently of the endpoint. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Deformation.FramedLift
+public import TauCeti.RingTheory.Deformation.Framed.Lift
 public import TauCeti.RingTheory.Deformation.Restriction
 
 /-!

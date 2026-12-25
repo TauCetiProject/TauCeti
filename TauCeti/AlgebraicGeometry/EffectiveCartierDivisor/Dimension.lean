@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 import Mathlib.AlgebraicGeometry.Properties
 import Mathlib.RingTheory.KrullDimension.NonZeroDivisors
@@ -28,7 +29,11 @@ is exactly one. For instance, an effective Cartier divisor
 on a surface is a curve or empty, and one on a curve is zero-dimensional. The generic points of
 the irreducible components of an effective Cartier divisor on a locally Noetherian scheme are points
 of codimension one, so every point of the divisor specializes from a codimension-one point lying on
-it (`IsEffectiveCartier.mem_support_iff_exists_codimensionOnePoint`).
+it (`IsEffectiveCartier.mem_support_iff_exists_codimensionOnePoint`). Applied to the inverse image
+of an effective Cartier divisor along a morphism from a locally Noetherian integral scheme, whose
+generic point does not map into the divisor, this gives codimension-one points of the source
+through each point mapping into the divisor
+(`IsEffectiveCartier.exists_codimensionOnePoint_specializes_map_mem_support`).
 
 ## References
 
@@ -90,6 +95,34 @@ theorem IsEffectiveCartier.topologicalKrullDim_subscheme_le (hI : I.IsEffectiveC
   rw [Nat.cast_one]
   exact h.trans ((TauCeti.coheight_le_topologicalKrullDim _).trans (by simpa using hX))
 
+/-- Away from codimension one on a scheme of dimension at most one, an effective
+Cartier divisor has unit stalk. -/
+theorem IsEffectiveCartier.stalkIdeal_eq_top_of_coheight_ne_one
+    (hI : I.IsEffectiveCartier) (hdim : topologicalKrullDim X ≤ 1)
+    {x : X} (hx : coheight x ≠ 1) : I.stalkIdeal x = ⊤ := by
+  apply hI.stalkIdeal_eq_top_of_coheight_eq_zero
+  have hxle : coheight x ≤ 1 := by
+    exact_mod_cast (TauCeti.coheight_le_topologicalKrullDim x).trans hdim
+  exact Order.lt_one_iff.mp (lt_of_le_of_ne hxle hx)
+
+/-- The support of an effective Cartier divisor on a scheme of dimension at most
+one consists of codimension-one points. -/
+theorem IsEffectiveCartier.coheight_eq_one_of_mem_support
+    (hI : I.IsEffectiveCartier) (hdim : topologicalKrullDim X ≤ 1)
+    {x : X} (hx : x ∈ I.support) : coheight x = 1 := by
+  by_contra h
+  exact (I.mem_support_iff_stalkIdeal_ne_top x).mp hx
+    (hI.stalkIdeal_eq_top_of_coheight_ne_one hdim h)
+
+/-- The points of an effective Cartier divisor on a scheme of dimension at most one
+are closed. -/
+theorem IsEffectiveCartier.isClosed_singleton_of_mem_support
+    (hI : I.IsEffectiveCartier) (hdim : topologicalKrullDim X ≤ 1)
+    {x : X} (hx : x ∈ I.support) : IsClosed {x} :=
+  TauCeti.isClosed_singleton_of_forall_coheight_le_one_of_coheight_eq_one
+    (fun y ↦ by exact_mod_cast (TauCeti.coheight_le_topologicalKrullDim y).trans hdim)
+    (hI.coheight_eq_one_of_mem_support hdim hx)
+
 /-- **The components of an effective Cartier divisor have codimension one.** On a locally
 Noetherian scheme, a point of an effective Cartier divisor with no proper generization in the
 divisor, that is the generic point of one of its irreducible components, is a point of
@@ -118,5 +151,21 @@ theorem IsEffectiveCartier.mem_support_iff_exists_codimensionOnePoint [IsLocally
     (I.range_subschemeι ▸ Set.mem_range_self y)
     ((Scheme.le_iff_specializes.mp hy).map I.subschemeι.continuous)
   exact (I.subschemeι.isClosedEmbedding.injective hyw).le
+
+/-- **Pulling back an effective Cartier divisor.** Let `φ : Y ⟶ X` be a morphism from a locally
+Noetherian integral scheme whose generic point does not map into an effective Cartier divisor `I`.
+If `φ y` lies on `I`, then so does `φ w` for some codimension-one generization `w` of `y`. -/
+theorem IsEffectiveCartier.exists_codimensionOnePoint_specializes_map_mem_support
+    (hI : I.IsEffectiveCartier) {Y : Scheme} [IsIntegral Y] [IsLocallyNoetherian Y] (φ : Y ⟶ X)
+    {y : Y} (hy : φ y ∈ I.support) (hgen : φ (genericPoint Y) ∉ I.support) :
+    ∃ w : TauCeti.AlgebraicGeometry.CodimensionOnePoint Y, (w : Y) ⤳ y ∧ φ w ∈ I.support := by
+  -- The inverse image of `I` is an effective Cartier divisor on `Y` through `y`.
+  have hcomap (y' : Y) : y' ∈ (I.comap φ).support ↔ φ y' ∈ I.support := by
+    rw [← SetLike.mem_coe, support_comap, TopologicalSpace.Closeds.coe_preimage, Set.mem_preimage,
+      SetLike.mem_coe]
+  obtain ⟨w, hw, hwy⟩ :=
+    (hI.comap_of_isIntegral φ hgen).mem_support_iff_exists_codimensionOnePoint.mp
+      ((hcomap y).mpr hy)
+  exact ⟨w, hwy, (hcomap w).mp hw⟩
 
 end AlgebraicGeometry.Scheme.IdealSheafData

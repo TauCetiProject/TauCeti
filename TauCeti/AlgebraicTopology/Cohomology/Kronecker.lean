@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Relative
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Zero
 public import Mathlib.AlgebraicTopology.SingularHomology.HomologyZero
+import Mathlib.Topology.Homotopy.Contractible
 import TauCeti.CategoryTheory.Linear.Int
 
 /-!
@@ -47,6 +48,8 @@ the case where its `Ext¹`-term vanishes.
 * `TopCat.isIso_singularCohomologyMap_zero_of_isIso_singularHomologyFunctor_map`,
   `TopCat.isIso_singularCohomologyMap_zero_of_pathConnectedSpace`: so a map inducing an
   isomorphism on `H₀`, for instance a map between path-connected spaces, induces one on `H⁰`.
+* `TopCat.surjective_singularCohomologyMap_zero_of_pathConnectedSpace`: a map out of a
+  path-connected space is onto on `H⁰`.
 * `TopCat.singularKronecker_constSingularCocycle`: the class of the constant `0`-cocycle with
   value `e : R ⟶ M` evaluates on zeroth homology as the augmentation followed by `e`.
 * `TopPair.singularKronecker`: the Kronecker map `Hⁿ(X, A; R, M) →ₗ[k] (Hₙ(X, A; R) ⟶ M)` of
@@ -55,7 +58,10 @@ the case where its `Ext¹`-term vanishes.
   `TopPair.singularKronecker_singularCohomologyπ` (element-wise
   `TopPair.singularKronecker_singularCohomologyπ_apply`) compares it with the absolute Kronecker
   map, and `TopPair.singularKronecker_bijective` is its bijectivity for an injective coefficient
-  object.
+  object. `TopPair.singularKronecker_singularCohomologyChainCoefficientMap` and
+  `TopPair.singularKronecker_coefficient_naturality` are its naturality in the chain coefficients
+  and in the cochain values, and `TopPair.singularKronecker_eqToHom` its independence of the
+  presentation of the `k`-linear structure.
 
 ## References
 
@@ -243,6 +249,25 @@ theorem isIso_singularCohomologyMap_zero_of_pathConnectedSpace {X Y : TopCat.{w}
   have : IsIso (((singularHomologyFunctor C 0).obj R).map f) := IsIso.of_isIso_fac_right e
   isIso_singularCohomologyMap_zero_of_isIso_singularHomologyFunctor_map f k
 
+/-- **A map out of a path-connected space induces a surjection on `H⁰`**, for every coefficient
+object and every target. -/
+theorem surjective_singularCohomologyMap_zero_of_pathConnectedSpace {X Y : TopCat.{w}}
+    [PathConnectedSpace X] (f : X ⟶ Y) (k : Type*) [Ring k] [Linear k C] :
+    Function.Surjective (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) f 0) := by
+  -- The composite `pt ⟶ X ⟶ Y ⟶ pt` through a point of `X` is the identity, and `pt ⟶ X`
+  -- induces an isomorphism on `H⁰`.
+  let i : TopCat.of PUnit.{w + 1} ⟶ X := TopCat.ofHom (.const _ (Classical.arbitrary X))
+  let c : Y ⟶ TopCat.of PUnit.{w + 1} := TopCat.ofHom (.const _ PUnit.unit)
+  have : PathConnectedSpace (TopCat.of PUnit.{w + 1}) := inferInstanceAs (PathConnectedSpace PUnit)
+  have := isIso_singularCohomologyMap_zero_of_pathConnectedSpace (R := R) (M := M) i k
+  have hic : i ≫ f ≫ c = 𝟙 _ := TopCat.ext fun _ ↦ rfl
+  intro y
+  refine ⟨TopCat.singularCohomologyMap c 0 (TopCat.singularCohomologyMap i 0 y),
+    (ConcreteCategory.bijective_of_isIso (TopCat.singularCohomologyMap i 0)).1 ?_⟩
+  rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
+    ← singularCohomologyMap_comp, ← singularCohomologyMap_comp, Category.assoc, hic,
+    singularCohomologyMap_id, ConcreteCategory.id_apply]
+
 end TopCat
 
 namespace TopPair
@@ -283,6 +308,19 @@ lemma singularKronecker_naturality {P P' : TopPair.{w}} (f : P ⟶ P') (k : Type
       P.singularHomologyMap f R n ≫ P'.singularKronecker k n α :=
   TauCeti.ChainComplex.kronecker_naturality (singularChainComplexMap f R) n α
 
+variable (R M) in
+/-- The Kronecker map of relative singular cohomology does not depend on how the `k`-linear
+structure of `C` is presented: it commutes with the identification `eqToHom` of the two cohomology
+modules along an equality `L₁ = L₂` of `k`-linear structures. This is the relative form of
+`TopCat.singularKronecker_eqToHom`. -/
+lemma singularKronecker_eqToHom {k : Type*} [Ring k] (L₁ L₂ : Linear k C) (h : L₁ = L₂)
+    (P : TopPair.{w}) (n : ℕ) (a : @TopPair.singularCohomology _ _ _ _ P R k _ L₁ M n) :
+    @TopPair.singularKronecker _ _ _ _ R M P k _ L₂ n (eqToHom (congrArg (fun L : Linear k C ↦
+        @TopPair.singularCohomology _ _ _ _ P R k _ L M n) h) a) =
+      @TopPair.singularKronecker _ _ _ _ R M P k _ L₁ n a := by
+  subst h
+  simp
+
 /-- **The universal coefficient theorem for injective coefficients, relative form**: for an
 injective object `M`, the Kronecker map `Hⁿ(X, A; R, M) →ₗ[k] (Hₙ(X, A; R) ⟶ M)` of relative
 singular cohomology is bijective. -/
@@ -309,5 +347,23 @@ lemma singularKronecker_singularCohomologyπ_apply {FC : C → C → Type*} {CC 
       P.singularKronecker k n α (P.singularHomologyπ R n x) :=
   (ConcreteCategory.congr_hom (singularKronecker_singularCohomologyπ P k n α) x).trans
     (ConcreteCategory.comp_apply _ _ _)
+
+/-- **Naturality of the relative Kronecker map in the chain coefficients**, `⟨f^*α, x⟩ = ⟨α, f_*x⟩`:
+for a morphism `f : R' ⟶ R` of chain coefficients, evaluating the class pulled back along `f` on
+`Hₙ(X, A; R')` is evaluating `α` after the map `Hₙ(X, A; R') ⟶ Hₙ(X, A; R)` induced by `f`. -/
+lemma singularKronecker_singularCohomologyChainCoefficientMap (P : TopPair.{w}) (k : Type*)
+    [Ring k] [Linear k C] {R' : C} (f : R' ⟶ R) (n : ℕ) (α : P.singularCohomology R k M n) :
+    P.singularKronecker k n (P.singularCohomologyChainCoefficientMap k M f n α) =
+      P.singularHomologyCoefficientMap f n ≫ P.singularKronecker k n α :=
+  TauCeti.ChainComplex.kronecker_naturality _ n α
+
+/-- Evaluation of relative singular cohomology on relative homology commutes with changing the
+cochain values by postcomposition, `⟨g_*α, x⟩ = g ⟨α, x⟩`. -/
+lemma singularKronecker_coefficient_naturality (P : TopPair.{w}) (k : Type*) [Ring k]
+    [Linear k C] {N : C} (g : M ⟶ N) (n : ℕ) (α : P.singularCohomology R k M n) :
+    P.singularKronecker k n
+        (HomologicalComplex.homologyMap ((P.singularChainComplex R).linearYonedaObjMap k g) n α) =
+      P.singularKronecker k n α ≫ g :=
+  TauCeti.ChainComplex.kronecker_coefficient_naturality g n α
 
 end TopPair

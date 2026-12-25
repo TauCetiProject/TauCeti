@@ -40,7 +40,7 @@ The three factors are the subgroups `unitarySubgroup (GL (Fin n) 𝕜)`,
 `Matrix.GeneralLinearGroup.map (algebraMap ℝ 𝕜)`; for `𝕜 = ℝ` this map is the identity. The
 homeomorphism `TauCeti.iwasawaHomeomorph 𝕜 n : K × A × N ≃ₜ GL n 𝕜` is given by multiplication. The
 statement here is topological; the real smooth diffeomorphism is supplied in
-`TauCeti/Geometry/Lie/Iwasawa.lean`.
+`TauCeti/Geometry/Lie/Iwasawa/Basic.lean`.
 
 ## The construction
 
@@ -197,7 +197,8 @@ private theorem iwasawaUnitary_mul {k b : GL (Fin n) 𝕜} (hk : k ∈ unitarySu
 /-- The positive diagonal factor `a` of the Iwasawa decomposition `g = k a u`: the real parts of
 the diagonal entries of `k⁻¹ g`, which are positive reals. -/
 private def iwasawaDiagonal (g : GL (Fin n) 𝕜) : GL (Fin n) ℝ :=
-  diagGL fun i => Units.mk0 (RCLike.re ((iwasawaTriangular g : Matrix (Fin n) (Fin n) 𝕜) i i))
+  GeneralLinearGroup.diagonal fun i => Units.mk0 (RCLike.re ((iwasawaTriangular g : Matrix (Fin n)
+      (Fin n) 𝕜) i i))
     (RCLike.pos_iff.1 (iwasawaTriangular_diag_pos g i)).1.ne'
 
 private theorem coe_iwasawaDiagonal (g : GL (Fin n) 𝕜) :

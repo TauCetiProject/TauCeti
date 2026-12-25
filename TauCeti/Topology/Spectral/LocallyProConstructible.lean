@@ -24,7 +24,12 @@ locally spectral spaces. For a locally pro-constructible subset of a product, co
 points of a locally spectral factor remain locally pro-constructible, and each projection is
 locally spectral as soon as the complementary factor is locally spectral. On a locally spectral
 space, the closure of a locally pro-constructible subset is its set of specializations; in
-particular, such a subset is closed exactly when it is stable under specialization.
+particular, such a subset is closed exactly when it is stable under specialization. A discrete
+locally pro-constructible subset of a quasi-compact subset of a locally spectral space is finite;
+this is how the discrete fibres of a quasi-compact locally spectral map are seen to be finite.
+
+The diagonal of a quasiseparated locally spectral space is locally pro-constructible, and two points
+of such a space have disjoint neighbourhoods exactly when they have no common generalization.
 
 A quasi-compact locally spectral map out of a locally spectral space carries locally
 pro-constructible subsets to locally pro-constructible subsets. Here quasi-compactness is
@@ -363,6 +368,38 @@ theorem IsLocallyProConstructible.isLocallySpectralMap_snd {R : Set (X × Y)}
   rw [heq, e.isLocallySpectralMap_comp_iff]
   exact hR'.isLocallySpectralMap_fst hX
 
+/-- The first projection from a product is locally spectral when the second factor is. -/
+theorem isLocallySpectralMap_fst (hY : IsLocallySpectralSpace Y) :
+    IsLocallySpectralMap (Prod.fst : X × Y → X) :=
+  (Homeomorph.Set.univ (X × Y)).isLocallySpectralMap_comp_iff.mp
+    (isLocallyProConstructible_univ.isLocallySpectralMap_fst hY)
+
+/-- The second projection from a product is locally spectral when the first factor is. -/
+theorem isLocallySpectralMap_snd (hX : IsLocallySpectralSpace X) :
+    IsLocallySpectralMap (Prod.snd : X × Y → Y) :=
+  (Homeomorph.Set.univ (X × Y)).isLocallySpectralMap_comp_iff.mp
+    (isLocallyProConstructible_univ.isLocallySpectralMap_snd hX)
+
+/-- The diagonal of a quasiseparated locally spectral space is locally pro-constructible. -/
+theorem isLocallyProConstructible_diagonal [QuasiSeparatedSpace X]
+    (hX : IsLocallySpectralSpace X) : IsLocallyProConstructible (diagonal X) := by
+  have := hX.t0Space
+  have := hX.prespectralSpace
+  -- two points agree exactly when they lie in the same compact open subsets
+  have heq : diagonal X = ⋂ (U : Set X) (_ : IsOpen U ∧ IsCompact U),
+      (Prod.fst ⁻¹' U ∩ Prod.snd ⁻¹' U) ∪ (Prod.fst ⁻¹' Uᶜ ∩ Prod.snd ⁻¹' Uᶜ) := by
+    ext ⟨x, y⟩
+    simp only [mem_diagonal_iff, PrespectralSpace.isTopologicalBasis.eq_iff, mem_ofPred_eq,
+      mem_iInter, mem_union, mem_inter_iff, mem_preimage, mem_compl_iff, iff_iff_and_or_not_and_not]
+  rw [heq]
+  refine .biInter fun U ⟨hUo, hUc⟩ ↦ ?_
+  have hU := (hUc.isProConstructible hUo).isLocallyProConstructible
+  have hU' := hUo.isClosed_compl.isLocallyProConstructible
+  have hfst := isLocallySpectralMap_fst (X := X) hX
+  have hsnd := isLocallySpectralMap_snd (Y := X) hX
+  exact ((hU.preimage hX hfst).inter (hU.preimage hX hsnd)).union
+    ((hU'.preimage hX hfst).inter (hU'.preimage hX hsnd))
+
 /-- Slicing a locally pro-constructible subset `R ⊆ X × Y` at a point `x : X` of a locally spectral
 space `X` yields a locally pro-constructible subset `{y : Y | (x, y) ∈ R}` of `Y`, with no ambient
 hypothesis on `Y`. -/
@@ -410,6 +447,27 @@ theorem IsLocallyProConstructible.closure_eq_setOfPred_specializes
   · rintro y ⟨x, hx, hxy⟩
     exact closure_mono (singleton_subset_iff.mpr hx) hxy.mem_closure
 
+/-- Two points of a quasiseparated locally spectral space have disjoint neighbourhoods if and only
+if they have no common generalization. -/
+theorem IsLocallySpectralSpace.disjoint_nhds_nhds_iff [QuasiSeparatedSpace X]
+    (hX : IsLocallySpectralSpace X) {x y : X} :
+    Disjoint (𝓝 x) (𝓝 y) ↔ ∀ z, z ⤳ x → ¬ z ⤳ y := by
+  refine ⟨fun h z hx hy ↦ (nhds_neBot (x := z)).ne (disjoint_self.1 (h.mono hx hy)), fun h ↦ ?_⟩
+  have := hX.prespectralSpace
+  have hy : y ∈ (closure {z | z ⤳ x})ᶜ := by
+    rw [(isProConstructible_setOfPred_specializes x).isLocallyProConstructible
+      |>.closure_eq_setOfPred_specializes hX]
+    exact fun ⟨z, hx, hy⟩ ↦ h z hx hy
+  obtain ⟨V, ⟨hVo, hVc⟩, hyV, hV⟩ := PrespectralSpace.isTopologicalBasis
+    |>.exists_subset_of_mem_open hy isClosed_closure.isOpen_compl
+  -- a point of the compact open `V` specializing to `x` would lie in the closure just avoided
+  have hx : x ∉ closure V := by
+    rw [(hVc.isProConstructible hVo).isLocallyProConstructible
+      |>.closure_eq_setOfPred_specializes hX]
+    exact fun ⟨z, hz, hx⟩ ↦ hV hz (subset_closure hx)
+  exact Filter.disjoint_of_disjoint_of_mem (disjoint_compl_left.mono_right subset_closure)
+    (isClosed_closure.isOpen_compl.mem_nhds hx) (hVo.mem_nhds hyV)
+
 /-- A locally pro-constructible subset of a locally spectral space is closed exactly when it
 is stable under specialization. -/
 theorem IsLocallyProConstructible.isClosed_iff_stableUnderSpecialization
@@ -419,6 +477,26 @@ theorem IsLocallyProConstructible.isClosed_iff_stableUnderSpecialization
   rw [← closure_subset_iff_isClosed, hs.closure_eq_setOfPred_specializes hX]
   rintro y ⟨x, hx, hxy⟩
   exact hstable hxy hx
+
+/-- **A discrete locally pro-constructible subset of a quasi-compact subset is finite.** In a
+locally spectral space, a locally pro-constructible subset `s` contained in a quasi-compact set
+`K` and discrete in its subspace topology is finite: `K` is covered by finitely many spectral
+opens, and the trace of `s` on each of them is a discrete pro-constructible subset of a spectral
+space. -/
+theorem IsLocallyProConstructible.finite (hs : IsLocallyProConstructible s)
+    (hX : IsLocallySpectralSpace X) (hd : IsDiscrete s) {K : Set X} (hK : IsCompact K)
+    (hsK : s ⊆ K) : s.Finite := by
+  choose W hWo hxW hWs using isLocallySpectralSpace_iff.mp hX
+  obtain ⟨T, -, hT⟩ := hK.elim_nhds_subcover W fun x _ ↦ (hWo x).mem_nhds (hxW x)
+  refine (T.finite_toSet.biUnion (t := fun x ↦ W x ∩ s) fun x _ ↦ ?_).subset fun y hy ↦ ?_
+  · -- the trace of `s` on the spectral open `W x`
+    have := hWs x
+    have hfin := (hs.isProConstructible_preimage (hWo x)).finite
+      (hd.preimage continuous_subtypeVal.continuousOn Subtype.val_injective)
+    rw [← Subtype.image_preimage_coe]
+    exact hfin.image Subtype.val
+  · obtain ⟨x, hxT, hyW⟩ := mem_iUnion₂.mp (hT (hsK hy))
+    exact mem_iUnion₂.mpr ⟨x, hxT, hyW, hy⟩
 
 /-- A quasi-compact locally spectral map out of a locally spectral space `X` carries locally
 pro-constructible subsets to locally pro-constructible subsets. Quasi-compactness is expressed by

@@ -42,9 +42,12 @@ from which a parametrix of an elliptic operator is assembled chart by chart.
 
 The complexification of a real differential operator of order at most `m` is elliptic exactly
 where its geometric principal symbol has no nonzero zero covectors
-(`TauCeti.isClassicalEllipticAt_complexifyLinearMap_iff`). For example the complexification of an
+(`TauCeti.isClassicalEllipticAt_complexifyLinearMap_iff`,
+`TauCeti.isClassicalElliptic_complexifyLinearMap_iff`). For example the complexification of an
 operator of Laplace type with constant `c`, such as `-Δ`, has principal symbol `c ‖ξ‖²` and is
-elliptic of order `2` (`TauCeti.IsLaplaceType.isClassicalElliptic_complexifyLinearMap`).
+elliptic of order `2` (`TauCeti.IsLaplaceType.isClassicalElliptic_complexifyLinearMap`), and so is
+the complexification of `1 - Δ`
+(`TauCeti.isClassicalElliptic_complexifyLinearMap_id_sub_smoothLaplaceBeltrami`).
 
 ## Main definitions
 
@@ -75,7 +78,8 @@ elliptic of order `2` (`TauCeti.IsLaplaceType.isClassicalElliptic_complexifyLine
 * `TauCeti.exists_isEllipticOn_of_forall_isClassicalEllipticAt`,
   `TauCeti.exists_comp_eq_id_of_forall_isClassicalEllipticAt`: ellipticity of the chart symbol at
   large frequencies over a compact set, and a local inverse symbol of order `-m`.
-* `TauCeti.isClassicalEllipticAt_complexifyLinearMap_iff`: complexified differential operators.
+* `TauCeti.isClassicalEllipticAt_complexifyLinearMap_iff`,
+  `TauCeti.isClassicalElliptic_complexifyLinearMap_iff`: complexified differential operators.
 * `TauCeti.IsLaplaceType.classicalPrincipalSymbol_complexifyLinearMap`,
   `TauCeti.IsLaplaceType.isClassicalElliptic_complexifyLinearMap`: operators of Laplace type.
 * `TauCeti.complexifyLinearMap_neg_smoothLaplaceBeltrami_mem_classicalPseudodifferentialOperators`,
@@ -372,6 +376,20 @@ theorem isClassicalEllipticAt_complexifyLinearMap_iff {m : ℕ}
     rw [classicalPrincipalSymbol_complexifyLinearMap hD x hξ, mul_ne_zero_iff,
       and_iff_right (pow_ne_zero _ Complex.I_ne_zero), Complex.ofReal_ne_zero]
 
+/-- The complexification of a differential operator `D` of order at most `m` on the real-valued
+smooth functions on `M` is elliptic of order `m` exactly when the geometric principal symbol of `D`
+(`TauCeti.smoothPrincipalSymbol`) vanishes at no nonzero covector. For instance an operator with
+negative definite principal symbol is elliptic. -/
+theorem isClassicalElliptic_complexifyLinearMap_iff {m : ℕ}
+    {D : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
+    (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ m) :
+    IsClassicalElliptic m (ContMDiffMap.complexifyLinearMap D) ↔
+      ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
+        smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint
+          ⟨D, hD⟩ ξ ≠ 0 :=
+  forall_congr' fun x ↦ isClassicalEllipticAt_complexifyLinearMap_iff hD x
+
 variable [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   {D : differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
     C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ 2} {c : ℝ}
@@ -419,5 +437,35 @@ theorem isClassicalElliptic_complexifyLinearMap_neg_smoothLaplaceBeltrami :
       (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M)) := by
   simpa using (isLaplaceType_neg_smoothLaplaceBeltrami (I := 𝓘(ℝ, CoordinateSpace n))
     (M := M)).isClassicalElliptic_complexifyLinearMap
+
+omit [T2Space M] in
+/-- The complexification of `1 - Δ` is `1` plus the complexification of `-Δ`. -/
+private theorem complexifyLinearMap_id_sub_smoothLaplaceBeltrami_eq :
+    ContMDiffMap.complexifyLinearMap
+        (LinearMap.id - smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M) =
+      LinearMap.id +
+        ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M) := by
+  rw [sub_eq_add_neg, map_add, ContMDiffMap.complexifyLinearMap_id]
+
+/-- The complexification of `1 - Δ`, where `Δ = div grad`, is a classical pseudodifferential
+operator of order `2`. -/
+theorem complexifyLinearMap_id_sub_smoothLaplaceBeltrami_mem_classicalPseudodifferentialOperators :
+    ContMDiffMap.complexifyLinearMap
+        (LinearMap.id - smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M) ∈
+      classicalPseudodifferentialOperators (n := n) (M := M) 2 := by
+  rw [complexifyLinearMap_id_sub_smoothLaplaceBeltrami_eq]
+  exact add_mem (classicalPseudodifferentialOperators_le 2 (by norm_num)
+      id_mem_classicalPseudodifferentialOperators)
+    complexifyLinearMap_neg_smoothLaplaceBeltrami_mem_classicalPseudodifferentialOperators
+
+/-- **The complexification of `1 - Δ` is elliptic** of order `2`. -/
+theorem isClassicalElliptic_complexifyLinearMap_id_sub_smoothLaplaceBeltrami :
+    IsClassicalElliptic 2 (ContMDiffMap.complexifyLinearMap
+      (LinearMap.id - smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M)) := by
+  -- `1 - Δ` differs from `-Δ` by the operator `1` of order `0 ≤ 2 - 1`.
+  rw [complexifyLinearMap_id_sub_smoothLaplaceBeltrami_eq, add_comm,
+    isClassicalElliptic_add_iff (classicalPseudodifferentialOperators_le 1 (by norm_num)
+      id_mem_classicalPseudodifferentialOperators)]
+  exact isClassicalElliptic_complexifyLinearMap_neg_smoothLaplaceBeltrami
 
 end TauCeti

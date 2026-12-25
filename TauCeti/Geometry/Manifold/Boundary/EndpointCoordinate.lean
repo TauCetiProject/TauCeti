@@ -24,7 +24,13 @@ oriented endpoints are counted
   `ref z` near every other point `z`, orient the space
   (`TauCeti.exists_isOrientingCoordinates_of_forall_notMem`).
 * **Pullback.** Orienting coordinates of a set `S` pull back along a continuous map which is
-  injective on the open preimage of `S` (`TauCeti.exists_pullback_orientingCoordinates`).
+  injective on the open preimage of `S` (`TauCeti.exists_pullback_orientingCoordinates`), giving
+  coordinates `TauCeti.IsPullbackCoordinates`; coordinates indexed by the points of `S` are first
+  extended by `0` off `S` (`TauCeti.exists_extend_pullback_orientingCoordinates`). In the closure
+  of the records of the points of `S`, when its other points are finitely many, the records of
+  points of `S` form such an open preimage
+  (`TauCeti.isOpen_setOf_mem_and_eventually_mem_of_closure_image_subset`, in
+  `TauCeti.Topology.Closure`).
 * **Coordinates at endpoints.** A half-open chart `[0, δ) ≃ₜ N` at a point `q` gives an injective
   path from `q` filling a neighbourhood of `q` (`TauCeti.exists_injOn_path_of_homeomorph_Ico`).
   Along it, a continuous function ordering the space like the coordinates near each point is
@@ -40,8 +46,12 @@ oriented endpoints are counted
 
 * `TauCeti.exists_isOrientingCoordinates_of_forall_notMem`: assembling orienting coordinates.
 * `TauCeti.exists_pullback_orientingCoordinates`: pulling orienting coordinates back.
+* `TauCeti.exists_extend_pullback_orientingCoordinates`: extending orienting coordinates of a set
+  by `0` and pulling them back.
 * `TauCeti.exists_orientingCoordinate_of_tendsto_atBot`: a coordinate at an endpoint from a
   function tending to `∓∞` there.
+* `TauCeti.exists_orientingCoordinate_of_tendsto_comp_atBot`: the same, for a function read
+  through maps to other spaces and tending to `∓∞` along a set of an ambient space.
 -/
 
 public section
@@ -93,6 +103,15 @@ theorem exists_isOrientingCoordinates_of_forall_notMem {Y : Type*} [TopologicalS
     obtain rfl := hψq y _ hz.2 hzP
     exact .of_forall fun _ ↦ Iff.rfl
 
+/-- Coordinates of a space `Y` near the points that a map `π : Y → Z` sends into a set `S`, read
+through functions `g x` on `Z`: for each point `z` of `π ⁻¹' S`, the function `w ↦ g (π z) (π w)`
+is continuous and injective on an open neighbourhood `Uref z ⊆ π ⁻¹' S` of `z`. These are the
+coordinates given by `TauCeti.exists_pullback_orientingCoordinates`. -/
+abbrev IsPullbackCoordinates {Y Z : Type*} [TopologicalSpace Y] (π : Y → Z) (S : Set Z)
+    (g : Z → Z → ℝ) (Uref : Y → Set Y) : Prop :=
+  ∀ z ∈ π ⁻¹' S, IsOpen (Uref z) ∧ z ∈ Uref z ∧ Uref z ⊆ π ⁻¹' S ∧
+    ContinuousOn (fun w ↦ g (π z) (π w)) (Uref z) ∧ InjOn (fun w ↦ g (π z) (π w)) (Uref z)
+
 /-- **Pulling orienting coordinates back along a map injective on an open set.** Let `S` be a set
 of a space `Z` oriented by coordinates `g x` (functions on `Z`, continuous at the points of their
 domains `US x`), and `π : Y → Z` continuous, with `π ⁻¹' S` open and `π` injective on it. Then the
@@ -103,9 +122,7 @@ theorem exists_pullback_orientingCoordinates {Y Z : Type*} [TopologicalSpace Y]
     (hg : IsOrientingCoordinates US fun x z ↦ g x z)
     (hgc : ∀ x, ∀ z ∈ US x, ContinuousAt (g x) z) {π : Y → Z} (hπc : Continuous π)
     (hP' : IsOpen (π ⁻¹' S)) (hπi : InjOn π (π ⁻¹' S)) :
-    ∃ Uref : Y → Set Y,
-      (∀ z ∈ π ⁻¹' S, IsOpen (Uref z) ∧ z ∈ Uref z ∧ Uref z ⊆ π ⁻¹' S ∧
-        ContinuousOn (fun w ↦ g (π z) (π w)) (Uref z) ∧ InjOn (fun w ↦ g (π z) (π w)) (Uref z)) ∧
+    ∃ Uref : Y → Set Y, IsPullbackCoordinates π S g Uref ∧
       ∀ x ∈ π ⁻¹' S, ∀ z ∈ Uref x, ∀ᶠ w in 𝓝 z,
         (g (π x) (π z) < g (π x) (π w) ↔ g (π z) (π z) < g (π z) (π w)) := by
   classical
@@ -136,6 +153,30 @@ theorem exists_pullback_orientingCoordinates {Y Z : Type*} [TopologicalSpace Y]
     rw [eventually_nhds_subtype_iff S ⟨π z, hzS⟩
       (fun m ↦ g (π x) (π z) < g (π x) m ↔ g (π z) (π z) < g (π z) m)] at hcoh
     exact (tendsto_nhdsWithin_iff.2 ⟨hπc.continuousAt, hP'.mem_nhds hzS⟩).eventually hcoh
+
+/-- **Pulling back orienting coordinates given on a set.** Let `S` be a set of a space `Z`
+oriented by coordinates `g x` (functions on `Z` indexed by the points `x` of `S`, continuous at the
+points of their domains `US x`), and `π : Y → Z` continuous, with `π ⁻¹' S` open and `π` injective
+on it. Then `g`, extended by `0` off `S`, is a family `G` of functions on `Z` whose pullbacks
+`w ↦ G (π z) (π w)` are coordinates of `Y` near the points of `π ⁻¹' S`
+(`TauCeti.IsPullbackCoordinates`), any two of which order `Y` alike near each common point. -/
+theorem exists_extend_pullback_orientingCoordinates {Y Z : Type*} [TopologicalSpace Y]
+    [TopologicalSpace Z] {S : Set Z} {US : S → Set S} {g : S → Z → ℝ}
+    (hg : IsOrientingCoordinates US fun x z ↦ g x z)
+    (hgc : ∀ x, ∀ z ∈ US x, ContinuousAt (g x) z) {π : Y → Z} (hπc : Continuous π)
+    (hP' : IsOpen (π ⁻¹' S)) (hπi : InjOn π (π ⁻¹' S)) :
+    ∃ (G : Z → Z → ℝ) (Uref : Y → Set Y), (∀ z (hz : z ∈ S), G z = g ⟨z, hz⟩) ∧
+      IsPullbackCoordinates π S G Uref ∧ ∀ x ∈ π ⁻¹' S, ∀ z ∈ Uref x, ∀ᶠ w in 𝓝 z,
+        (G (π x) (π z) < G (π x) (π w) ↔ G (π z) (π z) < G (π z) (π w)) := by
+  classical
+  set G : Z → Z → ℝ := fun z ↦ if hz : z ∈ S then g ⟨z, hz⟩ else fun _ ↦ 0 with hG_def
+  have hG (z : Z) (hz : z ∈ S) : G z = g ⟨z, hz⟩ := by simp only [hG_def, hz, ↓reduceDIte]
+  have hgG : IsOrientingCoordinates US fun x z ↦ G x z := by
+    convert hg using 3 with x z
+    rw [hG x x.property]
+  obtain ⟨Uref, hUref, hcoh⟩ := exists_pullback_orientingCoordinates hgG
+    (fun x z hz ↦ by rw [hG x x.property]; exact hgc x z hz) hπc hP' hπi
+  exact ⟨G, Uref, hG, hUref, hcoh⟩
 
 /-! ### Coordinates at endpoints -/
 
@@ -338,5 +379,47 @@ theorem exists_orientingCoordinate_of_tendsto_atBot {X : Type*} [TopologicalSpac
     · rw [hwq]
     · rw [hψq, hψw hwq, h1, neg_one_mul, Left.neg_nonpos_iff]
       exact (Real.exp_pos _).le
+
+/-- **A coordinate at an endpoint from a function tending to infinity in an ambient space.** This
+is `TauCeti.exists_orientingCoordinate_of_tendsto_atBot` for a space `X` mapped continuously by `ι`
+into an ambient space `Y`, the open set `P'` going into a set `R` and the coordinates and `κ` being
+read through a continuous map `π : Y → Z`, `P'` going into a set `S`. The limit `s κ → -∞` and the
+ordering of `S` by `ε κ` like `G` are required only along `R` near `ι q`, and on `S`. -/
+theorem exists_orientingCoordinate_of_tendsto_comp_atBot {X Y Z : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [TopologicalSpace Z] {P' : Set X} (hP' : IsOpen P') {q : X} (hqP : q ∉ P')
+    (hqP' : ∀ᶠ w in 𝓝[≠] q, w ∈ P') {ι : X → Y} (hι : Continuous ι) {π : Y → Z}
+    (hπ : Continuous π) {R : Set Y} {S : Set Z} (hPR : ∀ w ∈ P', ι w ∈ R)
+    (hPS : ∀ w ∈ P', π (ι w) ∈ S) {G : Z → Z → ℝ} {Uref : X → Set X}
+    (hUref : ∀ z ∈ P', IsOpen (Uref z) ∧ z ∈ Uref z ∧
+      ContinuousOn (fun w ↦ G (π (ι z)) (π (ι w))) (Uref z) ∧
+      InjOn (fun w ↦ G (π (ι z)) (π (ι w))) (Uref z))
+    {N : Set X} (hN : N ∈ 𝓝 q) {δ : ℝ} (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N)
+    (he : (e ⟨0, left_mem_Ico.2 hδ⟩ : X) = q) {κ : Z → ℝ} {ε s : ℝ} (hε : ε = 1 ∨ ε = -1)
+    (hs : s = 1 ∨ s = -1) (hlim : Tendsto (fun y ↦ s * κ (π y)) (𝓝[R] (ι q)) atBot)
+    (hκ : ∀ᶠ y in 𝓝[R] (ι q), ContinuousWithinAt κ S (π y) ∧
+      ∀ᶠ z in 𝓝[S] (π y), (ε * κ (π y) < ε * κ z ↔ G (π y) (π y) < G (π y) z) ∧
+        (ε * κ z < ε * κ (π y) ↔ G (π y) z < G (π y) (π y))) :
+    ∃ (V : Set X) (ψ : X → ℝ), IsOpen V ∧ q ∈ V ∧ ContinuousOn ψ V ∧ InjOn ψ V ∧
+      (∀ z ∈ V, z ≠ q → z ∈ P' ∧
+        ∀ᶠ w in 𝓝 z, (ψ z < ψ w ↔ G (π (ι z)) (π (ι z)) < G (π (ι z)) (π (ι w)))) ∧
+      (ε * s = 1 → IsLocalMin ψ q) ∧ (ε * s = -1 → IsLocalMax ψ q) := by
+  -- Near `q`, the other points go into `R`.
+  have hval : Tendsto ι (𝓝[≠] q) (𝓝[R] (ι q)) :=
+    tendsto_nhdsWithin_iff.2 ⟨hι.continuousAt.tendsto.mono_left nhdsWithin_le_nhds,
+      hqP'.mono hPR⟩
+  -- So near `q`, `κ` is continuous on `X` and orders it like `G`.
+  have hnear : ∀ᶠ w in 𝓝 q, w ≠ q → w ∈ P' ∧ ContinuousAt (fun w ↦ κ (π (ι w))) w ∧
+      ∀ᶠ w' in 𝓝 w, (ε * κ (π (ι w)) < ε * κ (π (ι w')) ↔
+          G (π (ι w)) (π (ι w)) < G (π (ι w)) (π (ι w'))) ∧
+        (ε * κ (π (ι w')) < ε * κ (π (ι w)) ↔
+          G (π (ι w)) (π (ι w')) < G (π (ι w)) (π (ι w))) := by
+    filter_upwards [eventually_nhdsWithin_iff.1 (hqP'.and (hval.eventually hκ))] with w hw hwq
+    obtain ⟨hwP, hwc, hwB⟩ := hw hwq
+    have hπw : Tendsto (fun w ↦ π (ι w)) (𝓝 w) (𝓝[S] (π (ι w))) :=
+      tendsto_nhdsWithin_iff.2 ⟨(hπ.comp hι).continuousAt,
+        Filter.mem_of_superset (hP'.mem_nhds hwP) hPS⟩
+    exact ⟨hwP, hwc.tendsto.comp hπw, hπw.eventually hwB⟩
+  exact exists_orientingCoordinate_of_tendsto_atBot hP' hqP hUref hN hδ e he hε hs hnear
+    (hlim.comp hval)
 
 end TauCeti

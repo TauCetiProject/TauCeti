@@ -25,9 +25,11 @@ Counit closure follows from the generic augmentation-component API; the remainin
 comultiplication statement is equivalent to closure of the component under the group
 multiplication.
 
-The component here is the ordinary connected component of the prime spectrum of `H`. Over a
-field, the geometric identity component is obtained by applying the construction after base
-change to an algebraic closure.
+The component here is the ordinary connected component of the prime spectrum of `H`. For `H` of
+finite type over a field, this component is geometrically connected
+(`TauCeti.FiniteTypeCommHopfAlgCat.geometricallyConnected_identityComponent`) and its formation
+commutes with every extension of the base field
+(`TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_identityComponentHopfIdeal`).
 
 ## Main declarations
 
@@ -85,18 +87,12 @@ theorem map_antipodeAlgHom_connectedComponentIdeal_augmentationPoint_eq_self :
         (PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H)) =
       PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H) := by
   calc
-    Ideal.map (_root_.HopfAlgebra.antipodeAlgHom k H)
+    Ideal.map (_root_.HopfAlgebra.antipodeAlgHom k H : H →+* H)
         (PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H)) =
-      Ideal.map (_root_.HopfAlgebra.antipodeAlgHom k H : H →+* H)
-        (PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H)) :=
-      (Ideal.map_coe (_root_.HopfAlgebra.antipodeAlgHom k H) _).symm
-    _ = Ideal.map
+      Ideal.map
         ((antipodeAlgEquiv (R := k) (A := H)).toRingEquiv : H →+* H)
         (PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H)) := by
       rw [AlgEquiv.toRingEquiv_toRingHom, antipodeAlgEquiv_toRingHom]
-    _ = Ideal.map (antipodeAlgEquiv (R := k) (A := H)).toRingEquiv
-        (PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H)) :=
-      Ideal.map_coe (antipodeAlgEquiv (R := k) (A := H)).toRingEquiv _
     _ = PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H) :=
       PrimeSpectrum.map_connectedComponentIdeal_eq_self
         (antipodeAlgEquiv (R := k) (A := H)).toRingEquiv

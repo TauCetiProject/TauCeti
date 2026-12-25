@@ -52,7 +52,9 @@ every nonzero root has norm `b ^ m`.
 * `Polynomial.newtonSlopes_eq_replicate`: if all nonzero roots have the same valuation `-m`,
   every finite slope equals `m`.
 * `Polynomial.neg_untop₀_mem_newtonSlopes_of_isRoot`: the negated valuation of any nonzero root is
-  a finite slope, without assuming that the polynomial splits.
+  a finite slope, without assuming that the polynomial splits; dually, the valuation of a nonzero
+  root of the reversal is a finite slope
+  (`Polynomial.untop₀_mem_newtonSlopes_of_isRoot_reverse`).
 * `Polynomial.addValuation_eq_neg_of_forall_mem_newtonSlopes_eq`: if every finite slope equals
   `q`, every nonzero root in a valued extension has valuation `-q`.
 * `Polynomial.card_filter_roots_lt_addValuation`,
@@ -60,6 +62,10 @@ every nonzero root has norm `b ^ m`.
   `Polynomial.card_filter_roots_addValuation_eq`: the left endpoint, the right endpoint and
   the width of the finite face of slope `σ` count the roots `α` with `-σ < v α`, with
   `-σ ≤ v α` and with `v α = -σ`.
+* `Polynomial.isLeast_card_filter_roots_lt_addValuation` and
+  `Polynomial.isGreatest_card_filter_roots_le_addValuation`: if `f` splits and the line `c + σ n`
+  supports the coefficient heights and meets at least one of them, the least and the largest index
+  at which it meets them are the numbers of roots `α` with `-σ < v α` and with `-σ ≤ v α`.
 * `Polynomial.norm_le_rpow_of_forall_mem_newtonSlopes_eq` and
   `Polynomial.norm_eq_rpow_of_forall_mem_newtonSlopes_eq`: over a normed field with norm
   `b ^ (-v x)`, every root of a nonzero pure polynomial of slope `m` in any normed field extension
@@ -115,6 +121,16 @@ theorem neg_untop₀_mem_newtonSlopes_of_isRoot (hv : ∀ x, v x = ⊤ → x = 0
     newtonSlopes_le_of_dvd (newtonPolygon_ne_top_of_ne_zero hv hf) (dvd_iff_isRoot.mpr hroot)
   rw [newtonSlopes_X_sub_C v (mt (hv α) hα)] at hle
   exact Multiset.singleton_le.mp hle
+
+/-- If only zero has infinite valuation, the valuation `v α` of a nonzero root `α` of the reversal
+of a nonzero polynomial is one of its finite slopes. Over a field, `α⁻¹` is a root of `f`. -/
+theorem untop₀_mem_newtonSlopes_of_isRoot_reverse (hv : ∀ x, v x = ⊤ → x = 0) {f : R[X]}
+    (hf : f ≠ 0) {α : R} (hα : α ≠ 0) (hroot : f.reverse.IsRoot α) :
+    (v α).untop₀ ∈ f.newtonSlopes v := by
+  have h := neg_untop₀_mem_newtonSlopes_of_isRoot hv (mt reverse_eq_zero.mp hf) hα hroot
+  rw [newtonSlopes_reverse, Multiset.mem_map] at h
+  obtain ⟨s, hs, hsα⟩ := h
+  rwa [← neg_neg (v α).untop₀, ← hsα, neg_neg]
 
 /-- If every finite slope of `f` equals `q`, then every nonzero root `α` of `f` in a valued
 extension `L` whose valuation `w` restricts to `v` has valuation `w α = -q`. Only zero may have
@@ -224,6 +240,34 @@ theorem card_filter_roots_addValuation_eq (hv : ∀ x, v x = ⊤ → x = 0) {f :
     rw [h, WithTop.untop₀_coe, neg_neg]
   · rintro ⟨hα, h⟩
     rw [← WithTop.coe_untop₀_of_ne_top (mt (hv α) hα), h, neg_neg]
+
+/-- **Counting roots strictly beyond a supporting line of the coefficient heights.** Suppose only
+zero has infinite valuation and `f = ∑ aₙ Xⁿ` splits. If `c + σ n ≤ v aₙ` for every `n`, with
+equality for at least one `n`, then the least `n` with equality is the number of roots `α` with
+`-σ < v α`, counted with multiplicity and including the root zero. This is
+`Polynomial.card_filter_roots_lt_addValuation` with the left endpoint of the face read off the
+coefficients of `f` instead of its Newton polygon. -/
+theorem isLeast_card_filter_roots_lt_addValuation (hv : ∀ x, v x = ⊤ → x = 0) {f : R[X]}
+    (hf : f.Splits) {σ c : ℝ} (hc : IsSupportingLine (fun n => v (f.coeff n)) σ c)
+    (hne : (supportingFace (fun n => v (f.coeff n)) σ c).Nonempty) :
+    IsLeast (supportingFace (fun n => v (f.coeff n)) σ c)
+      (f.roots.filter fun α => ((-σ : ℝ) : WithTop ℝ) < v α).card := by
+  obtain ⟨l, u, hface, hl, -⟩ := exists_isFiniteFace_newtonPolygon_isLeast_isGreatest hc hne
+  rwa [card_filter_roots_lt_addValuation hv hf hface]
+
+/-- **Counting roots at a supporting line of the coefficient heights.** Suppose only zero has
+infinite valuation and `f = ∑ aₙ Xⁿ` splits. If `c + σ n ≤ v aₙ` for every `n`, with equality for
+at least one `n`, then the largest `n` with equality is the number of roots `α` with `-σ ≤ v α`,
+counted with multiplicity and including the root zero. This is
+`Polynomial.card_filter_roots_le_addValuation` with the right endpoint of the face read off the
+coefficients of `f` instead of its Newton polygon. -/
+theorem isGreatest_card_filter_roots_le_addValuation (hv : ∀ x, v x = ⊤ → x = 0) {f : R[X]}
+    (hf : f.Splits) {σ c : ℝ} (hc : IsSupportingLine (fun n => v (f.coeff n)) σ c)
+    (hne : (supportingFace (fun n => v (f.coeff n)) σ c).Nonempty) :
+    IsGreatest (supportingFace (fun n => v (f.coeff n)) σ c)
+      (f.roots.filter fun α => ((-σ : ℝ) : WithTop ℝ) ≤ v α).card := by
+  obtain ⟨l, u, hface, -, hu⟩ := exists_isFiniteFace_newtonPolygon_isLeast_isGreatest hc hne
+  rwa [card_filter_roots_le_addValuation hv hf hface]
 
 end AddValuation
 

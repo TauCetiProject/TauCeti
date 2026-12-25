@@ -15,6 +15,7 @@ import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Surjectivity
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.NormalizedTrace
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
+import TauCeti.NumberTheory.Padics.PrincipalUnits
 import TauCeti.NumberTheory.Padics.UnitsCharacter
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 
@@ -207,13 +208,7 @@ private theorem exists_apply_eq_and_cyclotomicCharacter_zpow_ne_one {i : ℤ} (h
     have := cyclotomicCharacter.spec p γ.toRingEquiv s hs
     rwa [hγ, IsUnit.unit_spec, h1, ZMod.val_one_eq_one_mod, ← pow_eq_pow_mod 1 hs, pow_one] at this
   · rw [hγ] at h
-    have h' := congrArg (fun u : ℤ_[p]ˣ ↦ (u : ℤ_[p])) (pow_natAbs_eq_one.mpr h)
-    simp only [Units.val_pow_eq_pow_val, IsUnit.unit_spec, Units.val_one] at h'
-    have h'' : (1 + p ^ (N + 1)) ^ i.natAbs = 1 := by exact_mod_cast h'
-    have : 1 < p ^ (N + 1) := Nat.one_lt_pow N.succ_ne_zero hp.out.one_lt
-    rcases Nat.pow_eq_one.mp h'' with h | h
-    · omega
-    · exact hi (Int.natAbs_eq_zero.mp h)
+    exact TauCeti.zpow_ne_one_of_coe_eq_one_add_pow (f := N) (by simp) hi h
 
 /-- The key estimate in Tate's argument: if `y` is invariant in `ℂ_p(i)`, `i ≠ 0`, then
 `1 ≤ p ‖1 - y w‖` for every `w ∈ ℚ_p(μ_{p^∞})`. -/
@@ -393,11 +388,31 @@ theorem twist_one (i : ℤ) : twist i (1 : PadicAlgCl p ≃+* PadicAlgCl p) = 1 
 theorem twist_inv (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) : twist i σ⁻¹ = twist (-i) σ := by
   simp only [twist, map_inv, inv_zpow', zpow_neg]
 
+/-- `twist_one` for the identity algebra automorphism over a subfield `K`. -/
+theorem twist_algEquiv_one {K : Type*} [Field K] [Algebra K (PadicAlgCl p)] (i : ℤ) :
+    twist i (1 : PadicAlgCl p ≃ₐ[K] PadicAlgCl p).toRingEquiv = 1 :=
+  twist_one i
+
+/-- `twist_inv` for algebra automorphisms over a subfield `K`. -/
+@[simp]
+theorem twist_algEquiv_inv {K : Type*} [Field K] [Algebra K (PadicAlgCl p)] (i : ℤ)
+    (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    twist i σ⁻¹.toRingEquiv = twist (-i) σ.toRingEquiv :=
+  twist_inv i σ.toRingEquiv
+
 /-- Twisting by `i` and by `-i` are multiplicative inverses. -/
 @[simp]
 theorem twist_mul_twist_neg (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
     twist i σ * twist (-i) σ = 1 := by
   rw [← twist_add, add_neg_cancel, twist_zero]
+
+/-- Applying the twisted action of `σ` cancels the twisted action of `σ⁻¹`. -/
+theorem twist_mul_smul_twist_inv_mul_inv_smul {K : Type*} [Field K] [Algebra ℚ_[p] K]
+    [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)] (i : ℤ)
+    (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (x : ℂ_[p]) :
+    twist i σ.toRingEquiv * σ • (twist i σ⁻¹.toRingEquiv * σ⁻¹ • x) = x := by
+  rw [twist_algEquiv_inv, algEquiv_smul_mul, smul_twist, algEquiv_smul_inv_smul, ← mul_assoc,
+    twist_mul_twist_neg, one_mul]
 
 /-- Twisting by `-i` and by `i` are multiplicative inverses. -/
 @[simp]

@@ -30,8 +30,9 @@ gauge-fixed operator.
 
 `L = d₀* ⊕ d₁ : (H^(k+1)_ℝ)⁴ → H^k_ℝ × (H^k_ℝ)³`
 
-(`TauCeti.Vortex.realSobolevGaugeFixedOperator`). At the coordinates of a field `x` it is the
-classical gauge-fixed operator `L_x` on the field `continuousRepField v` of continuous
+(`TauCeti.Vortex.realSobolevGaugeFixedOperator`), real-analytic in `u`
+(`TauCeti.Vortex.contDiff_realSobolevGaugeFixedOperator`). At the coordinates of a field `x` it is
+the classical gauge-fixed operator `L_x` on the field `continuousRepField v` of continuous
 representatives of `v` (`realSobolevGaugeFixedOperator_apply_eq_iff`). At a vortex `x` lying in
 every `A_m^j`:
 
@@ -119,6 +120,20 @@ theorem realSobolevGaugeFixedOperator_apply (hk : 2 ≤ k)
       (realSobolevGaugeAdjoint f m hk u v, realSobolevLinearizedEquation f m hk u v) :=
   (rfl)
 
+/-- **The real gauge-fixed operator depends analytically on the field.** For `k ≥ 2`, as a map
+from the real coordinates `u ∈ (H^(k+1)_ℝ)⁴` of `x_m + u` to the bounded operators
+`(H^(k+1)_ℝ)⁴ → H^k_ℝ × (H^k_ℝ)³`, `realSobolevGaugeFixedOperator f m hk` is real-analytic. -/
+theorem contDiff_realSobolevGaugeFixedOperator (hk : 2 ≤ k) :
+    ContDiff ℝ ω (realSobolevGaugeFixedOperator f m hk) := by
+  have h : realSobolevGaugeFixedOperator f m hk = fun u ↦
+      (ContinuousLinearMap.inl ℝ _ _).comp (realSobolevGaugeAdjoint f m hk u) +
+        (ContinuousLinearMap.inr ℝ _ _).comp (realSobolevLinearizedEquation f m hk u) := by
+    funext u
+    ext v <;> simp
+  rw [h]
+  exact (contDiff_const.clm_comp (contDiff_realSobolevGaugeAdjoint hk)).add
+    (contDiff_const.clm_comp (contDiff_realSobolevLinearizedEquation hk))
+
 /-- **The real gauge-fixed operator computes `L_x`.** At the real coordinates of a field `x` of
 `A_m^(k+1)`, `k ≥ 2`, the real gauge-fixed operator sends `v` to `(g₀, g)` exactly when the
 classical operator `L_x` sends the field of real coordinates `v` to the field of real coordinates
@@ -163,9 +178,8 @@ theorem realSobolevGaugeFixedOperator_surjective (hk : 2 ≤ k)
   intro g
   have hk₁ := (Nat.one_lt_cast (α := ℝ)).2 hk
   set F := continuousRepField (Fin.cons g.1 g.2 : Fin 4 → realSubmodule ℂ k.cast_nonneg)
-  have hFk : F ∈ sobolevFields k := continuousRepField_mem_sobolevFields hk₁ _
-  have hFc : Continuous F :=
-    (contDiff_continuousRepField (n := 0) (by simpa using hk₁) _).continuous
+  have hFk : F ∈ sobolevFields k := continuousRepField_mem_sobolevFields _
+  have hFc : Continuous F := continuous_continuousRepField _
   have hFL := memLp_of_mem_sobolevFields hFk
   -- The weak right inverse `Q` of `L_x` gains one derivative.
   obtain ⟨Q, hQ⟩ :=
@@ -208,8 +222,7 @@ private theorem continuousRepField_mem_gaugeFixedKernel (hk : 2 ≤ k)
     (hv : realSobolevGaugeFixedOperator f m hk (x.realSubRef _) v = 0) :
     continuousRepField v ∈ gaugeFixedKernel x := by
   have hy₁ := contDiff_continuousRepField (n := 1) (by norm_cast; omega) v
-  have hyL := memLp_of_mem_sobolevFields <| continuousRepField_mem_sobolevFields
-    (((Nat.one_lt_cast (α := ℝ)).2 hk).trans (lt_add_one _)) v
+  have hyL := memLp_of_mem_sobolevFields (continuousRepField_mem_sobolevFields v)
   have heq : ∀ z, gaugeFixedOperator x (continuousRepField v) z = 0 := by
     intro z
     rw [(realSobolevGaugeFixedOperator_apply_eq_iff hk x v 0).1 hv]

@@ -114,29 +114,6 @@ theorem scalarCauchyRiemannOperator_def (c : ℝ → ℝ) :
         (-c z.1 • ContinuousLinearMap.id ℝ F)).comp (H1 F).subtypeL :=
   (rfl)
 
-/-- For a continuous bounded `c`, the coefficient field of `∂s + i ∂t - c(s)` is essentially
-bounded on the cylinder. -/
-private theorem memLp_scalarCauchyRiemannJetCoeff {c : ℝ → ℝ} (hc : Continuous c) {a : ℝ}
-    (hca : ∀ s, |c s| ≤ a) :
-    MemLp (fun z : ℝ × ℝ ↦ firstOrderJetCoeff
-      (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap
-        (-c z.1 • ContinuousLinearMap.id ℝ F)) ∞ stripMeasure := by
-  set Jc := (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap
-  have hcont : Continuous fun z : ℝ × ℝ ↦
-      firstOrderJetCoeff Jc (-c z.1 • ContinuousLinearMap.id ℝ F) :=
-    continuous_iff_continuousAt.2 fun _ ↦ continuousAt_firstOrderJetCoeff continuousAt_const
-      ((hc.comp continuous_fst).neg.smul continuous_const).continuousAt
-  have hm : AEStronglyMeasurable (fun z : ℝ × ℝ ↦
-      firstOrderJetCoeff Jc (-c z.1 • ContinuousLinearMap.id ℝ F)) stripMeasure :=
-    hcont.aestronglyMeasurable
-  -- The codomain is given explicitly: unifying the topology of the operator space with the one of
-  -- its norm would unfold the norm of `ℂ`, which the module system does not expose.
-  refine memLp_top_of_bound (E := F × F × F →L[ℝ] F) hm (1 + ‖Jc‖ + a) (.of_forall fun z ↦ ?_)
-  refine (norm_firstOrderJetCoeff_le _ _).trans ?_
-  rw [norm_smul, norm_neg, Real.norm_eq_abs]
-  gcongr
-  exact (mul_le_of_le_one_right (abs_nonneg _) norm_id_le).trans (hca z.1)
-
 /-- **The operator `∂s + i ∂t - c(s)` on jets.** For a continuous bounded `c`, the operator
 `TauCeti.CylinderSobolev.scalarCauchyRiemannOperator` sends an element `x` of
 `W^{1,2}(ℝ × S¹, F)` with `L²` jet `(ξ, ξ_s, ξ_t)` to `ξ_s + i ξ_t - c(s) ξ`. -/
@@ -146,7 +123,8 @@ theorem coeFn_scalarCauchyRiemannOperator {c : ℝ → ℝ} (hc : Continuous c) 
       ((x : Lp (F × F × F) 2 stripMeasure) z).2.1 +
         Complex.I • ((x : Lp (F × F × F) 2 stripMeasure) z).2.2 -
           c z.1 • ((x : Lp (F × F × F) 2 stripMeasure) z).1 := by
-  filter_upwards [coeFn_jetOperator (p := 2) (memLp_scalarCauchyRiemannJetCoeff hc hca)
+  filter_upwards [coeFn_jetOperator (p := 2)
+    (memLp_top_firstOrderJetCoeff_neg_smul _ hc.measurable hca)
     (x : Lp (F × F × F) 2 stripMeasure)] with z hz
   rw [scalarCauchyRiemannOperator_def, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
     hz, firstOrderJetCoeff_apply]
@@ -168,6 +146,20 @@ private theorem neg_comp_fderiv_hamiltonianVectorField_div_two_mul_norm_sq (c : 
   ext v
   simp [AlmostComplexStructure.ofComplexModule_apply, smul_smul]
 
+/-- **The coefficient field of `∂s + i ∂t - c(s)` on jets.** For the symplectic form `Im ⟪·, ·⟫`,
+the complex structure `i` and the Hamiltonians `H_s(y) = (c(s) / 2) ‖y‖²`, the coefficient field of
+the linearized Floer operator on jets, along any map `u` of the cylinder, is that of
+`∂s + i ∂t - c(s)`, whatever `u` is. -/
+theorem floerJetCoeff_div_two_mul_norm_sq (c : ℝ → ℝ) (u : ℝ × ℝ → F) (z : ℝ × ℝ) :
+    (imInnerSymplecticForm F).floerJetCoeff
+        (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) (fun z y ↦ c z.1 / 2 * ‖y‖ ^ 2) u z =
+      firstOrderJetCoeff
+        (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap
+        (-c z.1 • ContinuousLinearMap.id ℝ F) := by
+  rw [SymplecticForm.floerJetCoeff_const_eq,
+    neg_comp_fderiv_hamiltonianVectorField_div_two_mul_norm_sq]
+
 /-- **`∂s + i ∂t - c(s)` is a linearized Floer operator.** The Sobolev realization of the
 linearized Floer operator of the Hamiltonians `H_s(y) = (c(s) / 2) ‖y‖²` for the symplectic form
 `Im ⟪·, ·⟫` and the complex structure `i`, along any map `u` of the cylinder, is
@@ -181,8 +173,7 @@ theorem floerSobolevOperator_div_two_mul_norm_sq (c : ℝ → ℝ) (u : ℝ × �
   rw [SymplecticForm.floerSobolevOperator_def, scalarCauchyRiemannOperator_def]
   congr 2
   funext z
-  rw [SymplecticForm.floerJetCoeff_const_eq,
-    neg_comp_fderiv_hamiltonianVectorField_div_two_mul_norm_sq]
+  exact floerJetCoeff_div_two_mul_norm_sq c u z
 
 /-! ### Comparison with the zero mode -/
 

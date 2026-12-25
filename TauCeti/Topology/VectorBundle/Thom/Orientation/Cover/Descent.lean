@@ -139,6 +139,8 @@ In the namespace `TauCeti.VectorBundleOrientationCover`:
   `thomPairSingularCohomologyIsoTwistedCohomologyOfClass_eq` are the same in cohomology.
 * `nonempty_singularHomology_thomPair_iso_twistedHomology_signLocalSystem`:
   `Hₚ₊ᵣ(E, E₀; k) ≅ Hₚ(B; o(E) ⊗ k)` for every bundle and every commutative ring `k`.
+* `finrank_twistedHomology_signLocalSystem_of_isThomClass`: if `E` has a Thom class with
+  coefficients in `k`, then `dim Hₚ(B; o(E) ⊗ k)` is the Betti number `bₚ(B; k)`.
 * `thomPairSingularCohomologyIsoTwistedCohomology`: `Hᵖ⁺ʳ(E, E₀; k, N) ≅ Hᵖ(B; o(E) ⊗ k, N)`
   for every `k`-module `N`, from a semi-invariant Thom cocycle of `E'`.
 * `thomPairSingularCohomologyIsoTwistedCohomologyOfIsThomClass`: the same from a cocycle of
@@ -206,7 +208,7 @@ def thomPairTwistedChainMap
     (hφ : TopPair.IsSemiInvariantCocycle (uliftIntUnitsSign.{w} k) φ) :
     (thomPair F E).singularChainComplex (ModuleCat.of k k) ⟶
       (twistedChainComplex (signLocalSystem F E k hι)).extend
-        (ComplexShape.embeddingDownNatAdd (finrank ℝ F)) :=
+        (ComplexShape.embeddingDownAdd (finrank ℝ F)) :=
   ((thomPair F E).twistedChainComplexConstantIso (ModuleCat.of k k)).inv ≫
     ((thomPair F E).twistedChainComplexCoefficientIso
       ((isQuotientCoveringMap_coverThomPairMap_fst F E ι hι).ulift.associatedLocalSystemTrivialIso
@@ -221,7 +223,7 @@ def thomPairTwistedChainMap
         (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E))
         (p₀ := thomPairProj F _) (fun _ ↦ thomPairProj_smul _) (uliftIntUnitsSign k) hφ
         (fun _ ↦ thomPair_map_smul _)) ≫
-    ((ComplexShape.embeddingDownNatAdd (finrank ℝ F)).extendFunctor _).map
+    ((ComplexShape.embeddingDownAdd (finrank ℝ F)).extendFunctor _).map
       (twistedChainComplexCoefficientIso
         ((((isQuotientCoveringMap_proj hι).ulift.associatedLocalSystemFunctor
             (E := TopCat.of (VectorBundleOrientationCover F E ι)) (p := TopCat.ofHom projection)
@@ -256,7 +258,7 @@ theorem thomPairTwistedChainMap_def
             (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E))
             (p₀ := thomPairProj F _) (fun _ ↦ thomPairProj_smul _) (uliftIntUnitsSign k) hφ
             (fun _ ↦ thomPair_map_smul _)) ≫
-        ((ComplexShape.embeddingDownNatAdd (finrank ℝ F)).extendFunctor _).map
+        ((ComplexShape.embeddingDownAdd (finrank ℝ F)).extendFunctor _).map
           (twistedChainComplexCoefficientIso
             ((((isQuotientCoveringMap_proj hι).ulift.associatedLocalSystemFunctor
                 (E := TopCat.of (VectorBundleOrientationCover F E ι))
@@ -319,7 +321,7 @@ def thomPairSingularHomologyIsoTwistedHomology
     homotopyEquivalences_le_quasiIso _ _ _
       (homotopyEquivalences_thomPairTwistedChainMap F E hι k hφ hu)
   asIso (HomologicalComplex.homologyMap (thomPairTwistedChainMap F E hι k hφ) (p + finrank ℝ F)) ≪≫
-    HomologicalComplex.extendHomologyIso _ _ (ComplexShape.embeddingDownNatAdd_f _ p)
+    HomologicalComplex.extendHomologyIso _ _ (ComplexShape.embeddingDownAdd_f _ p)
 
 variable (F E) in
 /-- The isomorphism `thomPairSingularHomologyIsoTwistedHomology` is the map induced in homology by
@@ -336,7 +338,7 @@ theorem thomPairSingularHomologyIsoTwistedHomology_hom
     (p : ℕ) :
     (thomPairSingularHomologyIsoTwistedHomology F E hι k hφ hu p).hom =
       HomologicalComplex.homologyMap (thomPairTwistedChainMap F E hι k hφ) (p + finrank ℝ F) ≫
-        (HomologicalComplex.extendHomologyIso _ _ (ComplexShape.embeddingDownNatAdd_f _ p)).hom :=
+        (HomologicalComplex.extendHomologyIso _ _ (ComplexShape.embeddingDownAdd_f _ p)).hom :=
   (rfl)
 
 variable (F E) in
@@ -370,7 +372,7 @@ def thomPairSingularCohomologyIsoTwistedCohomology
   (asIso (HomologicalComplex.homologyMap ((TauCeti.ChainComplex.linearYonedaFunctor k N).map
       (thomPairTwistedChainMap F E hι k hφ).op) (p + finrank ℝ F))).symm ≪≫
     ChainComplex.linearYonedaObjExtendHomologyIso N _
-      (ComplexShape.embeddingDownNatAdd (finrank ℝ F)) (ComplexShape.embeddingDownNatAdd_f _ p)
+      (ComplexShape.embeddingDownAdd (finrank ℝ F)) (ComplexShape.embeddingDownAdd_f _ p)
 
 variable (F E) in
 /-- The inverse of `thomPairSingularCohomologyIsoTwistedCohomology` is the removal of the shift,
@@ -388,8 +390,8 @@ theorem thomPairSingularCohomologyIsoTwistedCohomology_inv
     (N : ModuleCat.{w} k) (p : ℕ) :
     (thomPairSingularCohomologyIsoTwistedCohomology F E hι k hφ hu N p).inv =
       (ChainComplex.linearYonedaObjExtendHomologyIso N _
-        (ComplexShape.embeddingDownNatAdd (finrank ℝ F))
-        (ComplexShape.embeddingDownNatAdd_f _ p)).inv ≫
+        (ComplexShape.embeddingDownAdd (finrank ℝ F))
+        (ComplexShape.embeddingDownAdd_f _ p)).inv ≫
         HomologicalComplex.homologyMap ((TauCeti.ChainComplex.linearYonedaFunctor k N).map
           (thomPairTwistedChainMap F E hι k hφ).op) (p + finrank ℝ F) :=
   (rfl)
@@ -793,6 +795,20 @@ theorem nonempty_singularCohomology_thomPair_iso_twistedCohomology_signLocalSyst
     eqToIso (by rw [L.toLinearEquiv.finrank_eq]) ≪≫ e ≪≫
     twistedCohomologyCoefficientIso k N (signLocalSystemIsoOfFiberwise k hι hι'
       (φ := fun b ↦ .refl ℝ (E b)) (by simpa using h_ind.continuous)) p⟩
+
+/-- **Twisted Betti numbers of a bundle with a Thom class.** If a real vector bundle `E → B` of
+rank `r` has a Thom class with coefficients in a commutative ring `k`, then the homology of `B`
+with coefficients in the orientation local system `o(E)` has the ordinary Betti numbers of `B`:
+`dim Hₚ(B; o(E) ⊗ k) = bₚ(B; k)`, both being the dimension of `Hₚ₊ᵣ(E, E₀; k)` by the Thom
+isomorphisms with twisted and with constant coefficients. -/
+theorem finrank_twistedHomology_signLocalSystem_of_isThomClass
+    {u : (thomPair F E).singularCohomology (ModuleCat.of k k) k (ModuleCat.of k k) (finrank ℝ F)}
+    (hu : IsThomClass F E u) (p : ℕ) :
+    finrank k (twistedHomology (signLocalSystem F E k hι) p) = bettiNumber k B p := by
+  obtain ⟨e⟩ :=
+    nonempty_singularHomology_thomPair_iso_twistedHomology_signLocalSystem (E := E) hι k p
+  rw [← e.toLinearEquiv.finrank_eq]
+  exact finrank_singularHomology_thomPair_of_isThomClass _ _ p _ (add_comm _ _) hu
 
 end ModelFiber
 

@@ -111,7 +111,8 @@ private theorem exp_eq_aeval (ha : IsTopologicallyNilpotent a) :
   rw [NormedSpace.exp_eq_tsum_rat]
   exact (hasSum_exp_aeval ha).tsum_eq
 
-private theorem log_eq_aeval (hu : IsTopologicallyNilpotent (u - 1)) :
+/-- The logarithm at a topologically nilpotent increment evaluates the formal logarithm. -/
+public theorem log_eq_aeval (hu : IsTopologicallyNilpotent (u - 1)) :
     NormedSpace.log u = PowerSeries.aeval (R := S) hu (PowerSeries.log S) := by
   rw [NormedSpace.log_eq_tsum ℚ]
   exact (hasSum_log_aeval hu).tsum_eq

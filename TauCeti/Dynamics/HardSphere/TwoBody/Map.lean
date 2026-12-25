@@ -93,6 +93,19 @@ theorem twoBodyMap_of_not_hasCollisionBy {ε s : ℝ} {a u : E} (h : ¬ HasColli
     twoBodyMap ε s a u = (a + s • u, u) := by
   simp [twoBodyMap, h]
 
+/-- A pair with `0 ≤ ⟪a, u⟫` is not approaching, so the two-body map is free transport. -/
+theorem twoBodyMap_of_inner_nonneg {ε s : ℝ} {a u : E} (h : 0 ≤ inner ℝ a u) :
+    twoBodyMap ε s a u = (a + s • u, u) :=
+  twoBodyMap_of_not_hasCollisionBy fun hc ↦ hc.1.not_ge h
+
+/-- For a collision radius `0 ≤ ε` and an initial displacement with `ε ≤ ‖a‖`, the two-body map
+at a negative time `s < 0` is free transport: the smaller root `collisionTime ε a u` is
+nonnegative there. -/
+theorem twoBodyMap_of_neg {ε s : ℝ} {a u : E} (hε : 0 ≤ ε) (hs : s < 0) (ha : ε ≤ ‖a‖) :
+    twoBodyMap ε s a u = (a + s • u, u) :=
+  twoBodyMap_of_not_hasCollisionBy fun hc ↦
+    (hc.2.2.trans_lt hs).not_ge (collisionTime_nonneg hε ha hc.1.le)
+
 /-- The two-body map preserves the relative speed. -/
 @[simp]
 theorem norm_twoBodyMap_snd (ε s : ℝ) (a u : E) : ‖(twoBodyMap ε s a u).2‖ = ‖u‖ := by
@@ -100,6 +113,28 @@ theorem norm_twoBodyMap_snd (ε s : ℝ) (a u : E) : ‖(twoBodyMap ε s a u).2�
   · rw [twoBodyMap_of_hasCollisionBy h]
     exact LinearIsometryEquiv.norm_map _ _
   · rw [twoBodyMap_of_not_hasCollisionBy h]
+
+/-- The collision condition does not change when position and velocity change sign. -/
+@[simp]
+theorem hasCollisionBy_neg_neg {ε s : ℝ} {a u : E} :
+    HasCollisionBy ε s (-a) (-u) ↔ HasCollisionBy ε s a u := by
+  simp [hasCollisionBy_iff]
+
+/-- **Exchange symmetry of the two-body map**: `B_s(−a, −u) = −B_s(a, u)`. -/
+@[simp]
+theorem twoBodyMap_neg_neg (ε s : ℝ) (a u : E) :
+    twoBodyMap ε s (-a) (-u) = -twoBodyMap ε s a u := by
+  by_cases h : HasCollisionBy ε s a u
+  · rw [twoBodyMap_of_hasCollisionBy h, twoBodyMap_of_hasCollisionBy (hasCollisionBy_neg_neg.2 h)]
+    have hspan : (ℝ ∙ -collisionPoint ε a u) = ℝ ∙ collisionPoint ε a u := by
+      rw [← Set.neg_singleton, Submodule.span_neg]
+    simp only [collisionPoint_neg_neg, collisionTime_neg_neg, hspan, map_neg, Prod.neg_mk]
+    congr 1
+    module
+  · rw [twoBodyMap_of_not_hasCollisionBy h,
+      twoBodyMap_of_not_hasCollisionBy (hasCollisionBy_neg_neg.not.2 h), Prod.neg_mk]
+    congr 1
+    module
 
 /-- Starting outside the collision sphere, being strictly inside it at a nonnegative free-flight
 time `s` forces a nongrazing collision by time `s`. -/

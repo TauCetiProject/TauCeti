@@ -19,7 +19,10 @@ For a pseudofunctor `P : B ⥤ᵖ B'` and a strong transformation `η : F ⟶ G`
 components `η.app (P.obj a)` and naturality isomorphisms `η.naturality (P.map f)`. This is the
 bicategorical analogue of `Functor.whiskerLeft`. Restricting a strong transformation along an
 inclusion of bicategories, for instance to a fiber of a product of locally discrete
-bicategories, is an instance of this construction.
+bicategories, is an instance of this construction. Extensionality for strong transformations and
+invertible modifications (`StrongTrans.ext`, `StrongTrans.hext`,
+`StrongTrans.hext_of_naturality_hom`, `StrongTrans.iso_hext`)
+supports reasoning across equal pseudofunctors.
 
 Whiskering preserves identities and composites up to the invertible modifications
 `Pseudofunctor.whiskerLeftId` and `Pseudofunctor.whiskerLeftComp`, whose components are
@@ -40,7 +43,12 @@ strong transformation at an identity `2`-cell for arbitrary `1`-morphisms
 (`Bicategory.id_whiskerRight_comp_eq_comp_whiskerLeft_id`), which applies by unification to goals
 whose `1`-morphisms are values of composite pseudofunctors. For a locally discrete source,
 `Pseudofunctor.naturality_naturality_of_locallyDiscrete` shows that any family of naturality
-isomorphisms satisfies naturality with respect to `2`-cells.
+isomorphisms satisfies naturality with respect to `2`-cells. For values in `Cat`, this gives the
+constructor `Pseudofunctor.StrongTrans.ofComponents` of a strong transformation from functors
+between the fibres, natural isomorphisms comparing them with the pullback functors, and the unit and
+composition coherences of these isomorphisms stated on objects, as equations between morphisms in
+the fibres of the target. When the naturality isomorphisms are identities, the composition coherence
+follows from `CategoryTheory.Category.comp_eq_comp_comp_of_eq_id`.
 -/
 
 public section
@@ -183,6 +191,73 @@ namespace StrongTrans
 
 variable {F G : B ⥤ᵖ C}
 
+/-- Vertical composition of strong transformations is composition in the bicategory of
+pseudofunctors. -/
+lemma vcomp_eq_comp {H : B ⥤ᵖ C} (η : F ⟶ G) (θ : G ⟶ H) : vcomp η θ = η ≫ θ :=
+  rfl
+
+/-- Two strong transformations between the same pseudofunctors are equal when their object
+components agree and their naturality isomorphisms agree heterogeneously. -/
+@[ext]
+theorem ext {η θ : F ⟶ G} (happ : ∀ a : B, η.app a = θ.app a)
+    (hnat : ∀ {a b : B} (f : a ⟶ b), HEq (η.naturality f) (θ.naturality f)) : η = θ := by
+  cases η
+  cases θ
+  have h : _ := funext happ
+  subst h
+  congr
+  funext a b f
+  exact eq_of_heq (hnat f)
+
+/-- Two strong transformations between equal pseudofunctors are heterogeneously equal when their
+object components and naturality isomorphisms agree heterogeneously. -/
+theorem hext {F₁ F₂ G₁ G₂ : B ⥤ᵖ C} (hF : F₁ = F₂) (hG : G₁ = G₂)
+    {η : F₁ ⟶ G₁} {θ : F₂ ⟶ G₂} (happ : ∀ a : B, HEq (η.app a) (θ.app a))
+    (hnat : ∀ {a b : B} (f : a ⟶ b), HEq (η.naturality f) (θ.naturality f)) : HEq η θ := by
+  subst hF hG
+  exact heq_of_eq (ext (fun a ↦ eq_of_heq (happ a)) hnat)
+
+/-- Two strong transformations between equal pseudofunctors are heterogeneously equal when their
+object components and the forward 2-cells of their naturality isomorphisms agree heterogeneously.
+This weakens the naturality hypothesis of `StrongTrans.hext` from isomorphisms to their forward
+2-cells. -/
+theorem hext_of_naturality_hom {F₁ F₂ G₁ G₂ : B ⥤ᵖ C} (hF : F₁ = F₂) (hG : G₁ = G₂)
+    {η : F₁ ⟶ G₁} {θ : F₂ ⟶ G₂} (happ : ∀ a : B, HEq (η.app a) (θ.app a))
+    (hnat : ∀ {a b : B} (f : a ⟶ b), HEq (η.naturality f).hom (θ.naturality f).hom) :
+    HEq η θ := by
+  subst hF hG
+  cases η with | mk ηapp ηnat =>
+  cases θ with | mk θapp θnat =>
+  have ha : ηapp = θapp := funext fun a ↦ eq_of_heq (happ a)
+  subst ha
+  have hn : @ηnat = @θnat := by
+    funext a b f
+    exact Iso.ext (eq_of_heq (hnat f))
+  subst hn
+  rfl
+
+/-- Modifications between heterogeneously equal strong transformations are determined
+by their components after identifying the source and target pseudofunctors. -/
+theorem modification_hext {F₁ F₂ G₁ G₂ : B ⥤ᵖ C} (hF : F₁ = F₂) (hG : G₁ = G₂)
+    {η₁ θ₁ : F₁ ⟶ G₁} {η₂ θ₂ : F₂ ⟶ G₂} (hη : HEq η₁ η₂) (hθ : HEq θ₁ θ₂)
+    {m₁ : η₁ ⟶ θ₁} {m₂ : η₂ ⟶ θ₂}
+    (happ : ∀ a : B, HEq (m₁.as.app a) (m₂.as.app a)) : HEq m₁ m₂ := by
+  subst hF hG
+  cases eq_of_heq hη
+  cases eq_of_heq hθ
+  exact heq_of_eq (homCategory.ext fun a ↦ eq_of_heq (happ a))
+
+/-- Two invertible modifications between equal pseudofunctors and heterogeneously equal strong
+transformations are heterogeneously equal when their component morphisms agree heterogeneously. -/
+theorem iso_hext {F₁ F₂ G₁ G₂ : B ⥤ᵖ C} (hF : F₁ = F₂) (hG : G₁ = G₂)
+    {η₁ θ₁ : F₁ ⟶ G₁} {η₂ θ₂ : F₂ ⟶ G₂} (hη : HEq η₁ η₂) (hθ : HEq θ₁ θ₂)
+    {e₁ : η₁ ≅ θ₁} {e₂ : η₂ ≅ θ₂}
+    (happ : ∀ a : B, HEq (e₁.hom.as.app a) (e₂.hom.as.app a)) : HEq e₁ e₂ := by
+  subst hF hG
+  cases eq_of_heq hη
+  cases eq_of_heq hθ
+  exact heq_of_eq (Iso.ext (homCategory.ext fun a ↦ eq_of_heq (happ a)))
+
 /-- The unit condition of a strong transformation, for a `1`-morphism `f` equal to an identity:
 the inverse naturality isomorphism at `f` is determined by the comparisons `F.mapId' f` and
 `G.mapId' f`. This generalizes `StrongTrans.naturality_id_inv`. -/
@@ -296,3 +371,70 @@ lemma id_whiskerRight_comp_eq_comp_whiskerLeft_id {B : Type*} [Bicategory B] {a 
   simp
 
 end CategoryTheory.Bicategory
+
+namespace CategoryTheory.Pseudofunctor.StrongTrans
+
+universe w u
+
+open Bicategory
+
+variable {B : Type*} [Category* B] {F H : LocallyDiscrete B ⥤ᵖ Cat.{w, u}}
+
+/-- A strong transformation between pseudofunctors on a locally discrete bicategory with values in
+`Cat`, from its functors `φ a` on the fibres, its naturality isomorphisms `e f` and their unit and
+composition coherences, stated on objects. -/
+-- The body is exposed so that the components and the naturality isomorphisms are `φ` and `e` by
+-- definition.
+@[expose] def ofComponents (φ : ∀ a, F.obj a ⥤ H.obj a)
+    (e : ∀ {a b} (f : a ⟶ b), (F.map f).toFunctor ⋙ φ b ≅ φ a ⋙ (H.map f).toFunctor)
+    (hid : ∀ a x, (e (𝟙 a)).hom.app x ≫ (H.mapId a).hom.toNatTrans.app ((φ a).obj x) =
+      (φ a).map ((F.mapId a).hom.toNatTrans.app x))
+    (hcomp : ∀ {a b c} (f : a ⟶ b) (g : b ⟶ c) x,
+      (e (f ≫ g)).hom.app x ≫ (H.mapComp f g).hom.toNatTrans.app ((φ a).obj x) =
+        (φ c).map ((F.mapComp f g).hom.toNatTrans.app x) ≫
+          (e g).hom.app ((F.map f).toFunctor.obj x) ≫ (H.map g).toFunctor.map ((e f).hom.app x)) :
+    F ⟶ H where
+  app a := (φ a).toCatHom
+  naturality f := Cat.Hom.isoMk (e f)
+  naturality_naturality η := naturality_naturality_of_locallyDiscrete F H
+    (fun a ↦ (φ a).toCatHom) (fun f ↦ Cat.Hom.isoMk (e f)) η
+  naturality_id a :=
+    Cat.comp_whiskerLeft_eq_whiskerRight_comp_leftUnitor_hom_comp_rightUnitor_inv _ _ _ (hid a)
+  naturality_comp f g :=
+    Cat.comp_whiskerLeft_eq_whiskerRight_comp_associators _ _ _ _ _ (hcomp f g)
+
+section
+
+variable (φ : ∀ a, F.obj a ⥤ H.obj a)
+  (e : ∀ {a b} (f : a ⟶ b), (F.map f).toFunctor ⋙ φ b ≅ φ a ⋙ (H.map f).toFunctor)
+  (hid : ∀ a x, (e (𝟙 a)).hom.app x ≫ (H.mapId a).hom.toNatTrans.app ((φ a).obj x) =
+    (φ a).map ((F.mapId a).hom.toNatTrans.app x))
+  (hcomp : ∀ {a b c} (f : a ⟶ b) (g : b ⟶ c) x,
+    (e (f ≫ g)).hom.app x ≫ (H.mapComp f g).hom.toNatTrans.app ((φ a).obj x) =
+      (φ c).map ((F.mapComp f g).hom.toNatTrans.app x) ≫
+        (e g).hom.app ((F.map f).toFunctor.obj x) ≫ (H.map g).toFunctor.map ((e f).hom.app x))
+
+/-- The components of `ofComponents` are the given functors. -/
+@[simp]
+lemma ofComponents_app_toFunctor (a : LocallyDiscrete B) :
+    ((ofComponents φ e hid hcomp).app a).toFunctor = φ a :=
+  rfl
+
+/-- The naturality isomorphisms of `ofComponents` are the given natural isomorphisms. -/
+@[simp]
+lemma ofComponents_naturality_hom_toNatTrans_app {a b : LocallyDiscrete B} (f : a ⟶ b)
+    (x : F.obj a) :
+    ((ofComponents φ e hid hcomp).naturality f).hom.toNatTrans.app x = (e f).hom.app x :=
+  rfl
+
+/-- The inverses of the naturality isomorphisms of `ofComponents` are those of the given natural
+isomorphisms. -/
+@[simp]
+lemma ofComponents_naturality_inv_toNatTrans_app {a b : LocallyDiscrete B} (f : a ⟶ b)
+    (x : F.obj a) :
+    ((ofComponents φ e hid hcomp).naturality f).inv.toNatTrans.app x = (e f).inv.app x :=
+  rfl
+
+end
+
+end CategoryTheory.Pseudofunctor.StrongTrans

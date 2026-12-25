@@ -29,7 +29,9 @@ invariant splitting `V = A ⊕ M ⊕ Q` with `A ⊕ M = B`.
 * `Order.krullDim_Icc_eq_krullDim_Icc_add_krullDim_Icc`: in a modular lattice,
   `dim [a, c] = dim [a, b] + dim [b, c]` for `a ≤ b ≤ c`.
 * `Order.krullDim_eq_krullDim_Iic_add_krullDim_Ici`: in a bounded modular lattice,
-  `dim α = dim (Iic a) + dim (Ici a)`.
+  `dim α = dim (Iic a) + dim (Ici a)`. In particular the interval below a coatom, and the interval
+  above an atom, have dimension one less than `α` (`Order.krullDim_Iic_add_one_of_isCoatom`,
+  `Order.krullDim_Ici_add_one_of_isAtom`).
 * `Order.krullDim_Icc_eq_length_of_covBy`: in a modular lattice, the interval between the
   endpoints of a saturated chain has Krull dimension the length of the chain; and
   `Order.krullDim_eq_length_of_covBy`: a bounded modular lattice with a composition series from `⊥`
@@ -80,6 +82,21 @@ theorem krullDim_eq_krullDim_Iic_add_krullDim_Ici [BoundedOrder α] (a : α) :
     krullDim_eq_of_orderIso (Set.orderIsoOfEq _ _ (Set.Icc_bot (a := a))),
     krullDim_eq_of_orderIso (Set.orderIsoOfEq _ _ (Set.Icc_top (a := a)))]
 
+/-- The interval below a coatom of a bounded modular lattice has Krull dimension one less than the
+whole lattice. -/
+theorem krullDim_Iic_add_one_of_isCoatom [BoundedOrder α] {a : α} (ha : IsCoatom a) :
+    krullDim (Set.Iic a) + 1 = krullDim α := by
+  have := Set.isSimpleOrder_Ici_iff_isCoatom.2 ha
+  rw [krullDim_eq_krullDim_Iic_add_krullDim_Ici a, krullDim_of_isSimpleOrder (α := Set.Ici a)]
+
+/-- The interval above an atom of a bounded modular lattice has Krull dimension one less than the
+whole lattice. -/
+theorem krullDim_Ici_add_one_of_isAtom [BoundedOrder α] {a : α} (ha : IsAtom a) :
+    krullDim (Set.Ici a) + 1 = krullDim α := by
+  have := Set.isSimpleOrder_Iic_iff_isAtom.2 ha
+  rw [krullDim_eq_krullDim_Iic_add_krullDim_Ici a, krullDim_of_isSimpleOrder (α := Set.Iic a),
+    add_comm]
+
 /-- In a modular lattice, the interval between the endpoints of a saturated chain, a composition
 series of that interval, has Krull dimension the length of the chain. In particular all saturated
 chains with the same endpoints have the same length. -/
@@ -108,7 +125,7 @@ instance of_isModularLattice {α : Type*} [Lattice α] [IsModularLattice α]
     [FiniteDimensionalOrder α] : IsCatenary α :=
   isCatenary_iff_krullDim_Icc_add.2 ⟨fun a b _ ↦ ne_top_of_le_ne_top
     krullDim_ne_top_of_finiteDimensionalOrder
-    (krullDim_le_of_strictMono (fun x : Set.Icc a b ↦ (x : α)) (Subtype.strictMono_coe _)),
+    (krullDim_le_of_strictMono (fun x : Set.Icc a b ↦ (x : α)) (Subtype.val_strictMono _)),
     fun _ _ _ ↦ krullDim_Icc_eq_krullDim_Icc_add_krullDim_Icc⟩
 
 end TauCeti.Order.IsCatenary

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Category.Grp.EpiMono
 public import Mathlib.Algebra.Category.Grp.Preadditive
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import Mathlib.CategoryTheory.Center.Linear
+public import Mathlib.CategoryTheory.Limits.FunctorCategory.BinaryBiproducts
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteLimits
@@ -23,6 +24,7 @@ public import TauCeti.CategoryTheory.Preadditive.Mono
 
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.FunctorCategory
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
+import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
 /-!
 # Closure properties and linear structures of additive functors
@@ -74,9 +76,13 @@ target is different.
   morphisms.
 * `CategoryTheory.Functor.additive_biproduct`, `CategoryTheory.Functor.additive_sigma`: finite
   biproducts and finite coproducts of additive functors are additive.
-* `CategoryTheory.Functor.additive_of_epi` and `CategoryTheory.Functor.additive_of_mono`:
-  quotients of abelian-group-valued additive functors and subfunctors of additive functors are
-  additive.
+* `CategoryTheory.Functor.additive_biprod`,
+  `CategoryTheory.Functor.additive_pointwiseBinaryBicone_pt`: the biproduct of two additive
+  functors, and their pointwise biproduct, are additive.
+* `CategoryTheory.Functor.additive_of_epi_app` and `CategoryTheory.Functor.additive_of_mono`:
+  quotients of additive functors by pointwise epimorphisms, and subfunctors of additive functors,
+  are additive; `CategoryTheory.Functor.additive_of_epi` is the case of an epimorphism of functors
+  to abelian groups.
 * `CategoryTheory.AdditiveFunctor.simple_obj_iff`: simplicity can be checked in the ambient
   functor category.
 * `TauCeti.additiveFunctor_isClosedUnderLimitsOfShape`,
@@ -134,22 +140,25 @@ instance additive_sigma {J : Type*} [Finite J] (P : J → C ⥤ D) [HasCoproduct
   have := HasBiproduct.of_hasCoproduct P
   additive_of_iso (biproduct.isoCoproduct P)
 
-/-- A quotient of an additive functor `C ⥤ AddCommGrpCat` is additive: every element of a value
-of the quotient lifts to the additive functor. -/
-theorem additive_of_epi {F G : C ⥤ AddCommGrpCat.{v}} [F.Additive] (q : F ⟶ G) [Epi q] :
-    G.Additive where
-  map_add {Z W a b} := by
-    ext x
-    obtain ⟨y, rfl⟩ := (AddCommGrpCat.epi_iff_surjective (q.app Z)).1 inferInstance x
-    simp only [AddCommGrpCat.hom_add_apply, ← NatTrans.naturality_apply, Functor.map_add,
-      _root_.map_add]
-
 /-- A subfunctor of an additive functor is additive. -/
 theorem additive_of_mono {F G : C ⥤ D} [G.Additive]
     (i : F ⟶ G) [∀ Y, Mono (i.app Y)] : F.Additive where
   map_add {X Y f g} := by
     apply (cancel_mono (i.app Y)).mp
     simp only [Preadditive.add_comp, i.naturality, Functor.map_add, Preadditive.comp_add]
+
+/-- A quotient of an additive functor by a pointwise epimorphism is additive. -/
+theorem additive_of_epi_app {F G : C ⥤ D} [F.Additive]
+    (q : F ⟶ G) [∀ X, Epi (q.app X)] : G.Additive where
+  map_add {X Y f g} := by
+    apply (cancel_epi (q.app X)).mp
+    simp only [Preadditive.comp_add, ← q.naturality, Functor.map_add, Preadditive.add_comp]
+
+/-- A quotient of an additive functor `C ⥤ AddCommGrpCat` by an epimorphism of functors is
+additive: an epimorphism of functors to abelian groups is a pointwise epimorphism. -/
+theorem additive_of_epi {F G : C ⥤ AddCommGrpCat.{v}} [F.Additive] (q : F ⟶ G) [Epi q] :
+    G.Additive :=
+  additive_of_epi_app q
 
 end Functor
 
@@ -232,10 +241,8 @@ instance [HasZeroObject A] : (additiveFunctor D A).ContainsZero where
   exists_zero := ⟨0, isZero_zero _, (inferInstance : (0 : D ⥤ A).Additive)⟩
 
 /-- A kernel of a morphism of additive functors is additive. -/
-instance [HasEqualizers A] : (additiveFunctor D A).IsClosedUnderKernels where
-  kernels_le := by
-    rintro _ ⟨f, k, hk, hX, hY⟩
-    exact (additiveFunctor D A).prop_of_isLimit hk (by rintro (_ | _) <;> assumption)
+instance [HasEqualizers A] : (additiveFunctor D A).IsClosedUnderKernels :=
+  ObjectProperty.isClosedUnderKernels_of_isClosedUnderLimitsOfShape _
 
 /-- A cokernel of a morphism of additive functors is additive. -/
 instance [HasCoequalizers A] : (additiveFunctor D A).IsClosedUnderCokernels where
@@ -252,6 +259,24 @@ instance : (additiveFunctor D A).IsClosedUnderFiniteProducts where
 end Closure
 
 end TauCeti
+
+namespace CategoryTheory.Functor
+
+variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D] (F G : C ⥤ D)
+  [F.Additive] [G.Additive]
+
+/-- The pointwise biproduct `X ↦ F X ⊞ G X` of two additive functors is additive. -/
+instance additive_pointwiseBinaryBicone_pt [HasBinaryBiproducts D] :
+    (pointwiseBinaryBicone F G).pt.Additive :=
+  (additiveFunctor C D).prop_of_isLimit (pointwiseBinaryBicone.isBilimit F G).isLimit
+    (by rintro ⟨_ | _⟩ <;> assumption)
+
+/-- The biproduct of two additive functors is additive, whenever it exists in `C ⥤ D`. -/
+instance additive_biprod [HasBinaryBiproduct F G] : (F ⊞ G).Additive :=
+  (additiveFunctor C D).prop_of_isLimit (BinaryBiproduct.isLimit F G)
+    (by rintro ⟨_ | _⟩ <;> assumption)
+
+end CategoryTheory.Functor
 
 namespace CategoryTheory.AdditiveFunctor
 

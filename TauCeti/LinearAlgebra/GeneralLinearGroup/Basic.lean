@@ -18,6 +18,11 @@ Supplements to `Mathlib.LinearAlgebra.GeneralLinearGroup.Basic`.
   `ofLinearEquiv f` is `f`.
 * `LinearMap.GeneralLinearGroup.ofLinearEquiv_one`: `ofLinearEquiv` sends the identity equivalence
   to the identity.
+* `LinearMap.GeneralLinearGroup.ofLinearEquiv_pow`: `ofLinearEquiv` sends powers to powers.
+* `LinearMap.GeneralLinearGroup.congrLinearEquiv_smul_apply`: transport along a linear equivalence
+  `e` is compatible with the actions, `congrLinearEquiv e g • e x = e (g • x)`.
+* `LinearMap.GeneralLinearGroup.congrLinearEquiv_toLinearEquiv`: transporting along the linear
+  equivalence underlying `h` is conjugation by `h`.
 * `Module.End.units_inv_apply_apply`, `Module.End.units_apply_inv_apply`: a unit of `Module.End R M`
   and its inverse undo each other on vectors.
 -/
@@ -27,6 +32,10 @@ public section
 namespace LinearMap.GeneralLinearGroup
 
 variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+
+/-- Applying the general linear group equivalence gives the underlying linear equivalence. -/
+theorem generalLinearEquiv_apply (g : GeneralLinearGroup R M) :
+    generalLinearEquiv R M g = g.toLinearEquiv := rfl
 
 /-- The endomorphism underlying the general-linear-group element of a linear equivalence is that
 equivalence. Mathlib's `coe_ofLinearEquiv` records this only for the underlying function. -/
@@ -39,6 +48,28 @@ theorem val_ofLinearEquiv (f : M ≃ₗ[R] M) :
 @[simp]
 theorem ofLinearEquiv_one : ofLinearEquiv (1 : M ≃ₗ[R] M) = (1 : GeneralLinearGroup R M) :=
   Units.ext (LinearMap.ext fun _ ↦ rfl)
+
+/-- `ofLinearEquiv` sends powers to powers. -/
+theorem ofLinearEquiv_pow (f : M ≃ₗ[R] M) (n : ℕ) :
+    ofLinearEquiv (f ^ n) = (ofLinearEquiv f : GeneralLinearGroup R M) ^ n := by
+  induction n with
+  | zero => rw [pow_zero, pow_zero, ofLinearEquiv_one]
+  | succ n ih => rw [pow_succ, pow_succ, ofLinearEquiv_mul, ih]
+
+/-- Transport along a linear equivalence `e` is compatible with the actions of the general linear
+groups: the transport of `g` sends `e x` to `e (g • x)`. -/
+theorem congrLinearEquiv_smul_apply {N : Type*} [AddCommMonoid N] [Module R N] (e : M ≃ₗ[R] N)
+    (g : GeneralLinearGroup R M) (x : M) : congrLinearEquiv e g • e x = e (g • x) := by
+  simp [Units.smul_def]
+
+/-- Transporting an automorphism along the linear equivalence underlying `h` is conjugation by
+`h`. -/
+theorem congrLinearEquiv_toLinearEquiv (h g : GeneralLinearGroup R M) :
+    congrLinearEquiv h.toLinearEquiv g = h * g * h⁻¹ := by
+  refine Units.ext <| LinearMap.ext fun v ↦ ?_
+  have hinv : h.toLinearEquiv.symm v = ((h⁻¹ : GeneralLinearGroup R M) : Module.End R M) v := by
+    simp [← coe_toLinearEquiv, toLinearEquiv_inv]
+  simp [hinv]
 
 end LinearMap.GeneralLinearGroup
 

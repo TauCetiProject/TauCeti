@@ -126,7 +126,7 @@ theorem _root_.Module.Basis.trace_map_exteriorPower_of_apply (b : Module.Basis I
   rw [LinearMap.trace_eq_matrix_trace R (b.exteriorPower d), Matrix.trace]
   refine Finset.sum_congr rfl fun s _ => ?_
   rw [Matrix.diag_apply, LinearMap.toMatrix_apply,
-    b.map_exteriorPower_of_apply f a hf d s, map_smul, Finsupp.smul_apply,
+    b.map_exteriorPower_of_apply f a hf d s, map_smul, smul_apply,
     Module.Basis.repr_self, Finsupp.single_eq_same, smul_eq_mul, mul_one]
 
 end Trace
@@ -156,6 +156,18 @@ theorem _root_.Module.Basis.map_exteriorPower_top_eq_det_smul (b : Module.Basis 
   rw [map_apply_ιMulti, b.exteriorPower_ιMulti_eq_det_smul (f ∘ v),
     b.exteriorPower_ιMulti_eq_det_smul v, Module.Basis.det_comp, mul_smul, LinearMap.smul_apply,
     LinearMap.id_apply]
+
+/-- If `A ∘ B = D ∘ T`, the exterior power of `A` sends the wedge of the vectors
+`B (b i)` to `det T` times the wedge of the vectors `D (b i)`. -/
+theorem _root_.Module.Basis.map_ιMulti_eq_det_smul_of_comp_eq
+    {N : Type*} [AddCommGroup N] [Module R N] (b : Module.Basis (Fin n) R M)
+    (A : N →ₗ[R] N) (B D : M →ₗ[R] N) (T : M →ₗ[R] M) (h : A.comp B = D.comp T) :
+    map n A (ιMulti R n (B ∘ b)) = LinearMap.det T • ιMulti R n (D ∘ b) := by
+  have hm : (map n A).comp (map n B) = (map n D).comp (map n T) := by
+    rw [← map_comp, ← map_comp, h]
+  have he := LinearMap.congr_fun hm (ιMulti R n b)
+  simpa only [LinearMap.comp_apply, b.map_exteriorPower_top_eq_det_smul,
+    LinearMap.smul_apply, LinearMap.id_apply, map_smul, map_apply_ιMulti] using he
 
 /-- The basis-free form of `Module.Basis.map_exteriorPower_top_eq_det_smul`: an endomorphism of a
 free module acts on the exterior power in degree `Module.finrank R M` by its determinant.

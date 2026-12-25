@@ -42,10 +42,14 @@ and positive semidefiniteness and monotonicity of the updates follow. The inform
 
 ## Main results
 
+* `Matrix.kalmanGain_mul_mul_transpose` and `Matrix.measurementUpdate_mul_mul_transpose`: the gain
+  and the update of a linear image `L z` of a state `z`, from those of `z`.
 * `Matrix.joseph_eq_measurementUpdate_add`: the completion of the square, and
   `Matrix.joseph_kalmanGain`: the Joseph form of the Kalman gain is the measurement update.
 * `Matrix.joseph_sub_measurementUpdate_posSemidef` and `Matrix.joseph_eq_measurementUpdate_iff`:
   the Kalman gain minimizes the error covariance, and is the only minimizer.
+* `Matrix.IsSymm.measurementUpdate` and `Matrix.IsSymm.riccatiMap`: the updates preserve
+  symmetry.
 * `Matrix.PosSemidef.measurementUpdate` and `Matrix.PosSemidef.riccatiMap`: the updates preserve
   positive semidefiniteness; `Matrix.PosSemidef.posDef_riccatiMap`: a positive definite process
   noise makes the Riccati map positive definite.
@@ -167,7 +171,63 @@ theorem kalmanGain_zero_right : kalmanGain C R (0 : Matrix ι ι ℝ) = 0 := by
 theorem measurementUpdate_zero_right : measurementUpdate C R (0 : Matrix ι ι ℝ) = 0 := by
   simp [measurementUpdate_def]
 
+omit [Fintype κ] [DecidableEq κ] in
+/-- The innovation covariance of the prior covariance `L P Lᵀ` of a linear image `x = L z` is that
+of `z` observed through `C L`. -/
+theorem innovationCov_mul_mul_transpose {ν : Type*} [Fintype ν] (C : Matrix κ ι ℝ)
+    (R : Matrix κ κ ℝ) (L : Matrix ι ν ℝ) (P : Matrix ν ν ℝ) :
+    innovationCov C R (L * P * Lᵀ) = innovationCov (C * L) R P := by
+  simp only [innovationCov_def, transpose_mul, Matrix.mul_assoc]
+
+/-- The Kalman gain of a linear image `x = L z` of a state `z` with covariance `P` is `L` times the
+gain of `z` observed through `C L`. -/
+theorem kalmanGain_mul_mul_transpose {ν : Type*} [Fintype ν] (C : Matrix κ ι ℝ)
+    (R : Matrix κ κ ℝ) (L : Matrix ι ν ℝ) (P : Matrix ν ν ℝ) :
+    kalmanGain C R (L * P * Lᵀ) = L * kalmanGain (C * L) R P := by
+  rw [kalmanGain_def, innovationCov_mul_mul_transpose, kalmanGain_def, transpose_mul]
+  simp only [Matrix.mul_assoc]
+
+/-- The measurement update commutes with linear images: for a state `x = L z`, where `z` has
+covariance `P`, it is the image under `L` of the update of `z` observed through `C L`. -/
+theorem measurementUpdate_mul_mul_transpose {ν : Type*} [Fintype ν] (C : Matrix κ ι ℝ)
+    (R : Matrix κ κ ℝ) (L : Matrix ι ν ℝ) (P : Matrix ν ν ℝ) :
+    measurementUpdate C R (L * P * Lᵀ) = L * measurementUpdate (C * L) R P * Lᵀ := by
+  rw [measurementUpdate_def, kalmanGain_mul_mul_transpose, measurementUpdate_def, Matrix.mul_sub,
+    Matrix.sub_mul]
+  simp only [Matrix.mul_assoc]
+
+/-- From the prior covariance `0` the Riccati map returns the process noise `Q`. -/
+@[simp]
+theorem riccatiMap_zero_right : riccatiMap A C Q R (0 : Matrix ι ι ℝ) = Q := by
+  simp [riccatiMap_def, timeUpdate_def]
+
 end Defs
+
+/-! ### Symmetry -/
+
+section Symmetry
+
+variable {A Q P : Matrix ι ι ℝ} {C : Matrix κ ι ℝ} {R : Matrix κ κ ℝ}
+
+/-- The measurement update of a symmetric covariance with a symmetric observation noise is
+symmetric. No invertibility is needed: on a singular innovation covariance the update is `P`. -/
+theorem IsSymm.measurementUpdate (hP : P.IsSymm) (hR : R.IsSymm) (C : Matrix κ ι ℝ) :
+    (Matrix.measurementUpdate C R P).IsSymm := by
+  have hS : (Matrix.innovationCov C R P).IsSymm := by
+    rw [innovationCov_def]
+    exact (hP.mul_mul_transpose C).add hR
+  have hCP : C * P = (P * Cᵀ)ᵀ := by rw [transpose_mul, transpose_transpose, hP.eq]
+  rw [measurementUpdate_eq_sub, hCP]
+  exact hP.sub (hS.inv.mul_mul_transpose (P * Cᵀ))
+
+/-- The Riccati map of a symmetric covariance with symmetric noise covariances is symmetric, for
+every `A` and `C`. -/
+theorem IsSymm.riccatiMap (hP : P.IsSymm) (hQ : Q.IsSymm) (hR : R.IsSymm) (A : Matrix ι ι ℝ)
+    (C : Matrix κ ι ℝ) : (Matrix.riccatiMap A C Q R P).IsSymm := by
+  rw [riccatiMap_def, timeUpdate_def]
+  exact ((hP.measurementUpdate hR C).mul_mul_transpose A).add hQ
+
+end Symmetry
 
 /-! ### Completion of the square -/
 

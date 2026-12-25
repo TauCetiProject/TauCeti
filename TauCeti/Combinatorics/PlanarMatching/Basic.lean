@@ -9,7 +9,7 @@ public import TauCeti.Combinatorics.ChordDiagram
 public import TauCeti.Combinatorics.NoncrossingPartition.PerfectMatching
 public import TauCeti.Combinatorics.NoncrossingPartition.Reverse
 public import TauCeti.Combinatorics.NoncrossingPartition.Rotate
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Planar matchings
@@ -45,8 +45,12 @@ lemma: on at least one boundary point, some arc joins two consecutive points.
 
 ## Main results
 
-* `TauCeti.PlanarMatching.exists_val_apply_eq_val_add_one`: the innermost cup lemma.
+* `TauCeti.PlanarMatching.exists_le_val_apply_eq_val_add_one`: every arc encloses an innermost
+  arc; its corollary `TauCeti.PlanarMatching.exists_val_apply_eq_val_add_one` is the innermost cup
+  lemma.
 * `TauCeti.PlanarMatching.rotate_pow_self`: `rotate k ^ k = 1`.
+* `TauCeti.PlanarMatching.rotate_pow_nested`: the half-turn `rotate (n + n) ^ n` fixes the fully
+  nested matching.
 * `TauCeti.PlanarMatching.reflect_mul_self`: `reflect k * reflect k = 1`.
 * `TauCeti.PlanarMatching.reflect_mul_rotate_mul_reflect`: the dihedral relation
   `reflect k * rotate k * reflect k = (rotate k)⁻¹`, and its form
@@ -91,24 +95,89 @@ theorem isEmpty_of_not_even (hk : ¬ Even k) : IsEmpty (PlanarMatching k) :=
   have := isEmpty_perfectMatching_of_not_even (α := Fin k) (by simpa using hk)
   inferInstance
 
+/-- No point is matched with itself, stated for the underlying natural numbers. -/
+theorem coe_val_apply_ne (x : PlanarMatching k) (i : Fin k) : (x.val.val i : ℕ) ≠ i :=
+  fun h => x.val.apply_ne i (Fin.ext h)
+
+/-- There is at most one planar matching of at most two points: each point is matched with the
+other one. -/
+theorem subsingleton_of_le_two (hk : k ≤ 2) : Subsingleton (PlanarMatching k) :=
+  ⟨fun x y => ext fun a => Fin.ext <| by
+    have := x.coe_val_apply_ne a
+    have := y.coe_val_apply_ne a
+    have := (x.val.val a).isLt
+    have := (y.val.val a).isLt
+    have := a.isLt
+    omega⟩
+
 /-- **Arcs are nested.** If the point `b` lies strictly inside the arc `{a, x a}`, with `a < x a`,
 then so does its partner `x b`: an arc starting inside another arc ends inside it. -/
 theorem val_apply_mem_Ioo (x : PlanarMatching k) {a b : Fin k} (hab : a < b)
     (hb : b < x.val.val a) : x.val.val b ∈ Set.Ioo a (x.val.val a) :=
   x.property.apply_mem_Ioo x.val.property.involutive hab hb
 
+/-- The number of points strictly inside an arc is even. If `i` is the larger end of its arc, then
+the truncated subtraction gives `0`. -/
+theorem even_val_apply_sub_sub_one (x : PlanarMatching k) (i : Fin k) :
+    Even ((x.val.val i : ℕ) - i - 1) := by
+  rw [← Fin.card_Ioo]
+  refine x.val.prop.even_card_of_mapsTo fun j hj => ?_
+  rw [Finset.mem_Ioo] at hj ⊢
+  exact x.val_apply_mem_Ioo hj.1 hj.2
+
+/-- **The two ends of an arc of a planar matching have opposite parities**: the points between them
+are matched among themselves, so their number is even. -/
+theorem odd_val_add_val_apply (x : PlanarMatching k) (i : Fin k) :
+    Odd ((i : ℕ) + x.val.val i) := by
+  rcases lt_or_gt_of_ne (x.val.apply_ne i) with h | h
+  · have h' := x.even_val_apply_sub_sub_one (x.val.val i)
+    rw [x.val.apply_apply] at h'
+    have := Fin.lt_def.mp h
+    grind
+  · have h' := x.even_val_apply_sub_sub_one i
+    have := Fin.lt_def.mp h
+    grind
+
+private theorem exists_le_val_apply_eq_val_add_one_aux (x : PlanarMatching k) (d : ℕ) :
+    ∀ a : Fin k, (x.val.val a : ℕ) ≤ a + d → (a : ℕ) < x.val.val a →
+      ∃ c : Fin k, a ≤ c ∧ (c : ℕ) + 1 ≤ x.val.val a ∧ (x.val.val c : ℕ) = c + 1 := by
+  induction d with
+  | zero => intro a h₁ h₂; omega
+  | succ d ih =>
+  intro a hd ha
+  by_cases h1 : (x.val.val a : ℕ) = a + 1
+  · exact ⟨a, le_rfl, by omega, h1⟩
+  -- The point `a + 1` lies inside the arc `{a, x a}`, so its own arc is a shorter one inside it.
+  have hb : (a : ℕ) + 1 < k := by have := (x.val.val a).isLt; omega
+  let b : Fin k := ⟨a + 1, hb⟩
+  have hmem := x.val_apply_mem_Ioo (a := a) (b := b) (Fin.lt_def.mpr (by simp [b]))
+    (Fin.lt_def.mpr (by simp [b]; omega))
+  have h₁ : (b : ℕ) < x.val.val b := by
+    have h₀ := Fin.lt_def.mp hmem.1
+    have hne := x.coe_val_apply_ne b
+    simp only [b] at h₀ hne ⊢
+    omega
+  have h₂ := Fin.lt_def.mp hmem.2
+  obtain ⟨c, hbc, hc, hcc⟩ := ih b (by simp only [b] at h₁ h₂ ⊢; omega) h₁
+  exact ⟨c, le_trans (Fin.le_def.mpr (by simp [b])) hbc, by omega, hcc⟩
+
+/-- **Every arc encloses an innermost arc.** If a planar matching joins `a` to a later point
+`x a`, then some point `c` with `a ≤ c` and `c + 1 ≤ x a` is joined to the next point `c + 1`.
+Applied to the arc at `0`, it gives the innermost cup lemma
+`TauCeti.PlanarMatching.exists_val_apply_eq_val_add_one`. -/
+theorem exists_le_val_apply_eq_val_add_one (x : PlanarMatching k) {a : Fin k}
+    (ha : a < x.val.val a) :
+    ∃ c : Fin k, a ≤ c ∧ (c : ℕ) + 1 ≤ x.val.val a ∧ (x.val.val c : ℕ) = c + 1 :=
+  exists_le_val_apply_eq_val_add_one_aux x k a (by omega) ha
+
 /-- **The innermost cup lemma.** A planar matching of at least one point joins some point `a` to
 the next point `a + 1`. Equivalently, its diagram has an arc enclosing no other boundary point. -/
 theorem exists_val_apply_eq_val_add_one (x : PlanarMatching k) (hk : k ≠ 0) :
     ∃ a : Fin k, (x.val.val a : ℕ) = a + 1 := by
-  have h1 : x.val.val ≠ 1 := fun h => x.val.apply_ne ⟨0, Nat.pos_of_ne_zero hk⟩ (by simp [h])
-  obtain ⟨a, ha, hin⟩ := x.property.exists_forall_apply_eq_self x.val.prop.involutive h1
-  refine ⟨a, le_antisymm ?_ (Fin.lt_def.mp ha)⟩
-  -- A point strictly inside the innermost arc would be a fixed point of the matching.
-  by_contra! h
-  have hlt : (a : ℕ) + 1 < k := h.trans (x.val.val a).isLt
-  exact x.val.apply_ne ⟨a + 1, hlt⟩ <| hin _ (Fin.lt_def.mpr (Nat.lt_succ_self _))
-    (Fin.lt_def.mpr h)
+  have h0 : (x.val.val ⟨0, Nat.pos_of_ne_zero hk⟩ : ℕ) ≠ 0 := x.coe_val_apply_ne _
+  obtain ⟨c, -, -, hc⟩ := x.exists_le_val_apply_eq_val_add_one
+    (a := ⟨0, Nat.pos_of_ne_zero hk⟩) (Fin.lt_def.mpr (Nat.pos_of_ne_zero h0))
+  exact ⟨c, hc⟩
 
 /-! ### Rotation -/
 
@@ -150,16 +219,24 @@ theorem coe_rotate_pow_apply (j : ℕ) (x : PlanarMatching k) :
   | zero => exact (PerfectMatching.congr_refl _).symm
   | succ j ih => simp [pow_succ', ih, Perm.mul_def]
 
+/-- The `j`-fold rotation moves the arc `{a, x a}` to the arc joining the images of its endpoints
+under `finRotate k ^ j`, that is under `a ↦ a + j` modulo `k` (`Fin.coe_finRotate_pow`). -/
+theorem rotate_pow_apply_val_apply (j : ℕ) (x : PlanarMatching k) (a : Fin k) :
+    ((rotate k ^ j) x).val.val ((finRotate k ^ j) a) = (finRotate k ^ j) (x.val.val a) := by
+  rw [coe_rotate_pow_apply, PerfectMatching.congr_val_apply_apply]
+
 /-- Rotating `k` times around a circle of `k` boundary points is the identity. -/
 @[simp]
 theorem rotate_pow_self (k : ℕ) : rotate k ^ k = 1 := by
-  have hr : (finRotate k ^ k : Perm (Fin k)) = 1 := by
-    rcases eq_or_ne k 0 with rfl | hk
-    · simp
-    · simpa [orderOf_finRotate hk] using pow_orderOf_eq_one (finRotate k)
   refine Equiv.ext fun x => Subtype.ext ?_
-  rw [coe_rotate_pow_apply, hr, Perm.one_apply]
+  rw [coe_rotate_pow_apply, Fin.finRotate_pow_self, Perm.one_apply]
   exact PerfectMatching.congr_refl _
+
+/-- Inverse rotations add up: rotating back by `j` steps and then by `i` steps is rotating back by
+`i + j` steps. -/
+theorem rotate_pow_symm_rotate_pow_symm (i j : ℕ) (x : PlanarMatching k) :
+    (rotate k ^ i).symm ((rotate k ^ j).symm x) = (rotate k ^ (i + j)).symm x := by
+  rw [add_comm, pow_add, Perm.mul_def, Equiv.symm_trans_apply]
 
 /-! ### Reflection -/
 
@@ -258,6 +335,12 @@ theorem cast_apply_val_apply (h : k = k') (x : PlanarMatching k) (a : Fin k) :
     (cast h x).val.val (Fin.cast h a) = Fin.cast h (x.val.val a) :=
   PerfectMatching.congr_val_apply_apply (finCongr h) x.val a
 
+/-- Transport along `k = k'` keeps the partner of each point, read as a natural number. -/
+theorem coe_cast_val_apply_mk (h : k = k') (x : PlanarMatching k) (i : ℕ) (hi : i < k') :
+    ((cast h x).val.val ⟨i, hi⟩ : ℕ) = x.val.val ⟨i, h ▸ hi⟩ := by
+  subst h
+  simp
+
 /-- Transport along an equality `k = k` is the identity. -/
 @[simp]
 theorem cast_refl (h : k = k) : cast h = Equiv.refl (PlanarMatching k) := by
@@ -295,6 +378,12 @@ theorem cast_rotate_pow (h : k = k') (j : ℕ) (x : PlanarMatching k) :
   subst h
   simp
 
+/-- Transport commutes with inverse powers of the rotation. -/
+theorem cast_rotate_pow_symm (h : k = k') (j : ℕ) (x : PlanarMatching k) :
+    cast h ((rotate k ^ j).symm x) = (rotate k' ^ j).symm (cast h x) := by
+  subst h
+  simp
+
 /-- Transport commutes with reflection. -/
 theorem cast_reflect (h : k = k') (x : PlanarMatching k) :
     cast h (reflect k x) = reflect k' (cast h x) := by
@@ -315,6 +404,31 @@ def nested (n : ℕ) : PlanarMatching (n + n) :=
 /-- The fully nested planar matching joins each point to its order reversal. -/
 @[simp]
 theorem nested_val (n : ℕ) : (nested n).val.val = Fin.revPerm := (rfl)
+
+/-- The nested matching is symmetric under reflection. -/
+@[simp]
+theorem reflect_nested (n : ℕ) : reflect (n + n) (nested n) = nested n := by
+  ext a
+  simp
+
+/-- **The half-turn fixes the fully nested matching**: rotating the `n + n` points of the fully
+nested matching by `n` steps, half-way round the circle, gives it back. -/
+theorem rotate_pow_nested (n : ℕ) : (rotate (n + n) ^ n) (nested n) = nested n := by
+  refine ext fun b => ?_
+  obtain ⟨a, rfl⟩ := (finRotate (n + n) ^ n).surjective b
+  rw [rotate_pow_apply_val_apply, nested_val, Fin.revPerm_apply, Fin.revPerm_apply]
+  ext
+  rw [Fin.coe_finRotate_pow, Fin.val_rev, Fin.val_rev, Fin.coe_finRotate_pow]
+  have ha := a.isLt
+  rcases Nat.lt_or_ge (a : ℕ) n with h | h
+  · rw [Nat.mod_eq_of_lt (show (a : ℕ) + n < n + n by omega),
+      show n + n - (a + 1) + n = (n - 1 - a) + (n + n) by omega, Nat.add_mod_right,
+      Nat.mod_eq_of_lt (by omega)]
+    omega
+  · rw [show (a : ℕ) + n = (a - n) + (n + n) by omega, Nat.add_mod_right,
+      Nat.mod_eq_of_lt (show (a : ℕ) - n < n + n by omega),
+      Nat.mod_eq_of_lt (show n + n - (a + 1) + n < n + n by omega)]
+    omega
 
 /-- There is a planar matching of `k` points exactly when `k` is even: an odd number of points
 has none, and an even number `j + j` has the nested one. -/

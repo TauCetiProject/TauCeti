@@ -8,7 +8,8 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Positivity
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Adjoint
-import TauCeti.Analysis.InnerProductSpace.Complex
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complex
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
@@ -45,6 +46,28 @@ operator on a compact manifold, has a strictly positive principal symbol off the
 (`TauCeti.IsSectionClassicalElliptic.inner_sectionClassicalPrincipalSymbol_pos`). This positivity
 is what the fibrewise real powers `σ_m(P) ^ z` of the principal symbol require.
 
+**Hermitian metrics.** When the fibres carry Hermitian inner products `⟪·, ·⟫_ℂ` whose real parts
+are a smooth Riemannian metric (`InnerProductSpace.rclikeToReal`), on a compact manifold, the same
+holds for an elliptic `P` which is formally self-adjoint for the Hermitian metric,
+`∫ ⟪P u, v⟫_ℂ dμ = ∫ ⟪u, P v⟫_ℂ dμ`, with `0 ≤ re ∫ ⟪P u, u⟫_ℂ dμ`: then `σ_m(P)(x, ξ)` is a
+positive endomorphism of the complex inner product space `G_x`, even without ellipticity
+(`TauCeti.isPositive_sectionClassicalPrincipalSymbol_of_forall_integral_inner_eq`), and
+`re ⟪σ_m(P)(x, ξ) v, v⟫_ℂ > 0` at nonzero covectors and nonzero `v`
+(`TauCeti.IsSectionClassicalElliptic.re_inner_sectionClassicalPrincipalSymbol_pos`), and
+`σ_m(P)(x, ξ)` is Hermitian
+(`TauCeti.inner_sectionClassicalPrincipalSymbol_eq_of_forall_integral_inner_eq`). Both hypotheses
+can be read off the realization `A` of `P` in `L²` with domain `H^m(M; E)`
+(`TauCeti.sectionChartSobolevRealization`): if `A` is symmetric, for instance self-adjoint, then
+`P` is formally self-adjoint
+(`TauCeti.integral_inner_eq_of_isFormalAdjoint_sectionChartSobolevRealization`), and the pairing
+`∫ ⟪P u, u⟫_ℂ dμ` is the quadratic form `⟪A u, u⟫` of `A`. So a symmetric realization with
+`0 ≤ re ⟪A u, u⟫` has a positive principal symbol
+(`TauCeti.isPositive_sectionClassicalPrincipalSymbol_of_sectionChartSobolevRealization`), positive
+definite if `P` is elliptic
+(`IsSectionClassicalElliptic.re_inner_sectionClassicalPrincipalSymbol_pos_of_sectionChartSobolevRealization`
+in the namespace `TauCeti`), in the form in which Seeley's construction of the powers of `A` takes
+it (`TauCeti.exists_negPow_eq_integral_Ioi_sectionChartSobolevResolventParametrix_add_sum_sub`).
+
 ## The argument
 
 Extend `v ∈ E_x` to a compactly supported section `s`, and read `P` along `s`: the scalar operator
@@ -69,6 +92,16 @@ whenever `P` is positive on the sections supported in `U`. The scalar theorem
 * `TauCeti.IsSectionClassicalElliptic.inner_sectionClassicalPrincipalSymbol_pos`: a formally
   self-adjoint, positive elliptic operator has strictly positive principal symbols at every nonzero
   covector.
+* `TauCeti.isPositive_sectionClassicalPrincipalSymbol_of_forall_integral_inner_eq`,
+  `TauCeti.IsSectionClassicalElliptic.re_inner_sectionClassicalPrincipalSymbol_pos`: the same for
+  the Hermitian metrics on a compact manifold.
+* `TauCeti.isPositive_sectionClassicalPrincipalSymbol_of_sectionChartSobolevRealization`, and for
+  an elliptic operator
+  `IsSectionClassicalElliptic.re_inner_sectionClassicalPrincipalSymbol_pos_of_sectionChartSobolevRealization`
+  in the namespace `TauCeti`: the same for an operator whose realization in `L²` is symmetric and
+  nonnegative.
+  `IsSectionClassicalElliptic.re_inner_sectionClassicalPrincipalSymbol_pos_of_sectionChartSobolevRealization`
+  in the namespace `TauCeti`.
 
 ## References
 
@@ -90,7 +123,12 @@ namespace TauCeti
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [MeasurableSpace M] [BorelSpace M]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
-  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
+
+/-! ### Real parts of Hermitian metrics -/
+
+section Real
+
+variable {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
   [∀ x, InnerProductSpace ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
   [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
@@ -189,12 +227,10 @@ theorem IsSectionClassicalEllipticAt.inner_sectionClassicalPrincipalSymbol_pos {
     (hx : x ∈ U) {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) {v : E x}
     (hv : v ≠ 0) :
     0 < ⟪sectionClassicalPrincipalSymbol m P x ξ v, v⟫ := by
-  have hσ := isPositive_sectionClassicalPrincipalSymbol_of_isFormalAdjoint (m := m) hμ hE hPP hU
-    hpos hx ξ
-  -- The quadratic form of a positive endomorphism vanishes only on its kernel, which is zero.
-  refine (hσ.inner_nonneg_left v).lt_of_ne fun h ↦ hv ?_
-  have h0 := hσ.apply_eq_zero_of_inner_map_self_eq_zero h.symm
-  exact (isSectionClassicalEllipticAt_iff.1 hPx ξ hξ).1 (h0.trans (map_zero _).symm)
+  -- The quadratic form of a positive endomorphism is positive outside its kernel, which is zero.
+  simpa using (isPositive_sectionClassicalPrincipalSymbol_of_isFormalAdjoint (m := m) hμ hE hPP hU
+    hpos hx ξ).re_inner_pos_left_of_apply_ne_zero
+      (hPx.sectionClassicalPrincipalSymbol_apply_ne_zero hξ hv)
 
 /-- **A positive formally self-adjoint elliptic operator on a bundle has strictly positive
 principal symbols.** Let `μ` be a measure on `M`, finite on compact sets, with a smooth positive
@@ -214,5 +250,173 @@ theorem IsSectionClassicalElliptic.inner_sectionClassicalPrincipalSymbol_pos
     0 < ⟪sectionClassicalPrincipalSymbol m P x ξ v, v⟫ :=
   (isSectionClassicalElliptic_iff.1 hPe x).inner_sectionClassicalPrincipalSymbol_pos hμ hE hPP
     isOpen_univ (fun s hs _ ↦ hpos s hs) (mem_univ x) hξ hv
+
+end Real
+
+/-! ### Hermitian metrics and realizations in `L²` -/
+
+section Hermitian
+
+open scoped Distributions InnerProductSpace
+
+variable [CompactSpace M] {G : M → Type*} [TopologicalSpace (TotalSpace V G)]
+  [∀ x, NormedAddCommGroup (G x)] [∀ x, InnerProductSpace ℂ (G x)] [FiberBundle V G]
+  [VectorBundle ℝ V G] [VectorBundle ℂ V G] [ContMDiffVectorBundle ∞ V G 𝓘(ℝ, CoordinateSpace n)]
+  {μ : Measure M} {m : ℝ}
+  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯}
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
+  [ContMDiffVectorBundle ∞ V G 𝓘(ℝ, CoordinateSpace n)] in
+/-- For the real parts `Re ⟪·, ·⟫_ℂ` of the Hermitian metrics, an operator that is formally
+self-adjoint and positive for the Hermitian metrics is formally self-adjoint and positive. -/
+private theorem isFormalAdjoint_and_integral_inner_nonneg_of_forall_integral_inner_eq
+    [IsFiniteMeasureOnCompacts μ]
+    (hG : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G)
+    (hPP : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P v x⟫_ℂ ∂μ)
+    (hpos : ∀ u, 0 ≤ RCLike.re (∫ x, ⟪P u x, u x⟫_ℂ ∂μ)) :
+    letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+    (P.restrictScalars ℝ).IsFormalAdjoint (P.restrictScalars ℝ) μ ∧
+      ∀ s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯, 0 ≤ ∫ x, ⟪P s x, s x⟫ ∂μ := by
+  refine ⟨(LinearMap.isFormalAdjoint_iff_forall_integral_inner_eq hG hG).2 hPP, fun s ↦ ?_⟩
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+  -- The integral of the real parts is the real part of the integral of the Hermitian pairings.
+  rw [← ContMDiffSection.re_integral_complexInnerSection
+    (Or.inl (ContMDiffSection.isClosed_tsupport (P s)).isCompact)]
+  simpa [complexInnerSection_apply] using hpos s
+
+/-- **A positive formally self-adjoint operator has positive principal symbols, for Hermitian
+metrics.** Let `μ` be a measure on the compact manifold `M`, finite on compact sets, with a smooth
+positive density, and `G` a bundle whose Hermitian metric has smooth real part. If
+`P : Γ(G) → Γ(G)` is formally self-adjoint for the Hermitian metric,
+`∫ ⟪P u, v⟫_ℂ dμ = ∫ ⟪u, P v⟫_ℂ dμ`, and positive, `0 ≤ Re ∫ ⟪P u, u⟫_ℂ dμ`, for all smooth sections
+`u` and `v`, then at every covector `ξ ∈ T*ₓM` its principal symbol `σ_m(P)(x, ξ)` is a positive
+endomorphism of the complex inner product space `G_x`. -/
+theorem isPositive_sectionClassicalPrincipalSymbol_of_forall_integral_inner_eq
+    [IsFiniteMeasureOnCompacts μ] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hG : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G)
+    (hPP : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P v x⟫_ℂ ∂μ)
+    (hpos : ∀ u, 0 ≤ RCLike.re (∫ x, ⟪P u x, u x⟫_ℂ ∂μ)) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    (sectionClassicalPrincipalSymbol m P x ξ).IsPositive := by
+  obtain ⟨hPP', hpos'⟩ :=
+    isFormalAdjoint_and_integral_inner_nonneg_of_forall_integral_inner_eq hG hPP hpos
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G := hG
+  -- The principal symbol is positive for the real parts of the Hermitian metrics, and hence for
+  -- the Hermitian metrics, which these real parts determine.
+  have h := isPositive_sectionClassicalPrincipalSymbol_of_isFormalAdjoint (m := m) hμ
+    (fun _ ↦ real_inner_smul_smul_of_norm_eq_one Complex.norm_I) hPP' isOpen_univ
+    (fun s _ _ ↦ hpos' s) (mem_univ x) ξ
+  refine ⟨fun v w ↦ ?_, fun v ↦ ?_⟩
+  · simpa using extendRCLike_innerₗ_apply_eq_of_isSymmetric h.isSymmetric v w
+  · simpa [real_inner_eq_re_inner ℂ] using h.re_inner_nonneg_left v
+
+namespace IsSectionClassicalElliptic
+
+/-- **A positive formally self-adjoint elliptic operator for a Hermitian metric has positive
+definite principal symbols.** Let `M` be compact, `μ` a measure on `M`, finite on compact sets, with
+a smooth positive density, and let the fibres of `G` carry Hermitian inner products whose real parts
+`Re ⟪·, ·⟫_ℂ` (`InnerProductSpace.rclikeToReal`) are a smooth Riemannian metric. Let
+`P : Γ(G) → Γ(G)` be an elliptic operator of order `m`, formally self-adjoint for the Hermitian
+metric, `∫ ⟪P u, v⟫_ℂ dμ = ∫ ⟪u, P v⟫_ℂ dμ`, with `0 ≤ re ∫ ⟪P u, u⟫_ℂ dμ` for every smooth
+section `u`. Then `re ⟪σ_m(P)(x, ξ) v, v⟫_ℂ > 0` at every point `x`, every nonzero covector
+`ξ ∈ T*ₓM` and every nonzero `v ∈ G_x`. The principal symbol is moreover Hermitian
+(`TauCeti.inner_sectionClassicalPrincipalSymbol_eq_of_forall_integral_inner_eq`), so
+`⟪σ_m(P)(x, ξ) v, v⟫_ℂ` is real. -/
+theorem re_inner_sectionClassicalPrincipalSymbol_pos
+    [IsFiniteMeasureOnCompacts μ] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hG : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G)
+    (hPe : IsSectionClassicalElliptic m P)
+    (hPP : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P v x⟫_ℂ ∂μ)
+    (hpos : ∀ u, 0 ≤ RCLike.re (∫ x, ⟪P u x, u x⟫_ℂ ∂μ)) (x : M)
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) {v : G x} (hv : v ≠ 0) :
+    0 < RCLike.re ⟪sectionClassicalPrincipalSymbol m P x ξ v, v⟫_ℂ :=
+  -- The principal symbol is positive, and injective at `ξ`.
+  (isPositive_sectionClassicalPrincipalSymbol_of_forall_integral_inner_eq hμ hG hPP hpos x
+    ξ).re_inner_pos_left_of_apply_ne_zero <|
+      (isSectionClassicalElliptic_iff.1 hPe x).sectionClassicalPrincipalSymbol_apply_ne_zero hξ hv
+
+end IsSectionClassicalElliptic
+
+/-! ### Realizations in `L²` -/
+
+variable [SecondCountableTopology M] [IsFiniteMeasure μ] [ContinuousFiberNorm V G]
+  {ι κ : Type*} [Fintype ι] [Fintype κ] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+  {he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+  {ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
+  {t : ι → Trivialization V (π V G)} [∀ i, MemTrivializationAtlas (t i)]
+  {ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} {hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet}
+  {b : Module.Basis κ ℂ V} {hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1}
+  {hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1}
+
+/-- **A positive realization has positive principal symbols.** Let `μ` be a finite measure on the
+compact manifold `M` with a smooth positive density, `G` a bundle whose Hermitian metric has smooth
+real part, and `P : Γ(G) → Γ(G)` a classical pseudodifferential operator of order `m ≥ 0`. If its
+realization `A` in `L²(G, μ)` with domain `H^m(M; G)` is symmetric with a nonnegative quadratic
+form, `⟪A f, g⟫ = ⟪f, A g⟫` and `0 ≤ Re ⟪A f, f⟫` on the domain, for instance a self-adjoint
+nonnegative realization, then at every covector `ξ ∈ T*ₓM` the principal symbol `σ_m(P)(x, ξ)` is a
+positive endomorphism of the complex inner product space `G_x`. -/
+theorem isPositive_sectionClassicalPrincipalSymbol_of_sectionChartSobolevRealization
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hG : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G)
+    (hm : 0 ≤ m) (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hA : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+      hm).IsFormalAdjoint
+      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm))
+    (hpos : ∀ u : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+        hm).domain,
+      0 ≤ RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+        hm u, (u : LpSection ℂ V G 2 μ)⟫_ℂ)
+    (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    (sectionClassicalPrincipalSymbol m P x ξ).IsPositive := by
+  refine isPositive_sectionClassicalPrincipalSymbol_of_forall_integral_inner_eq hμ hG
+    (integral_inner_eq_of_isFormalAdjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he
+      ψ t ρ hρ b hψ hρψ hm hP hP hA) (fun u ↦ ?_) x ξ
+  -- `∫ ⟪P u, u⟫_ℂ dμ` is the quadratic form of the realization at the class of `u`.
+  have h := hpos ⟨_, toLp_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t
+    ρ hρ b hψ hρψ P hm u⟩
+  rwa [sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm hP,
+    ContMDiffSection.inner_toLp] at h
+
+namespace IsSectionClassicalElliptic
+
+/-- **A positive realization has positive definite principal symbols.** On a compact manifold
+with a finite measure `μ` of smooth positive density, let the fibres of `G` carry Hermitian inner
+products whose real parts are a smooth Riemannian metric, and let `P : Γ(G) → Γ(G)` be an elliptic
+classical pseudodifferential operator of order `m ≥ 0` whose realization `A` in `L²(G, μ)` with
+domain `H^m(M; G)` (`TauCeti.sectionChartSobolevRealization`) is symmetric and satisfies
+`0 ≤ re ⟪A u, u⟫` on its domain; for instance `A` self-adjoint and nonnegative. Then
+`re ⟪σ_m(P)(x, ξ) v, v⟫_ℂ > 0` at every point `x`, every nonzero covector `ξ ∈ T*ₓM` and every
+nonzero `v ∈ G_x`. The principal symbol is moreover Hermitian: `P` is formally self-adjoint
+(`TauCeti.integral_inner_eq_of_isFormalAdjoint_sectionChartSobolevRealization`), so
+`TauCeti.inner_sectionClassicalPrincipalSymbol_eq_of_forall_integral_inner_eq` applies. -/
+theorem re_inner_sectionClassicalPrincipalSymbol_pos_of_sectionChartSobolevRealization
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hG : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    {hm : 0 ≤ m}
+    (hA : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+      hm).IsFormalAdjoint
+      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm))
+    (hpos : ∀ u : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+        hm).domain,
+      0 ≤ RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+        hm u, (u : LpSection ℂ V G 2 μ)⟫_ℂ)
+    (x : M) {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) {v : G x}
+    (hv : v ≠ 0) :
+    0 < RCLike.re ⟪sectionClassicalPrincipalSymbol m P x ξ v, v⟫_ℂ :=
+  -- The principal symbol is positive, and injective at `ξ`.
+  (isPositive_sectionClassicalPrincipalSymbol_of_sectionChartSobolevRealization hμ hG hm hP hA hpos
+    x ξ).re_inner_pos_left_of_apply_ne_zero <|
+      (isSectionClassicalElliptic_iff.1 hPe x).sectionClassicalPrincipalSymbol_apply_ne_zero hξ hv
+
+end IsSectionClassicalElliptic
+
+end Hermitian
 
 end TauCeti

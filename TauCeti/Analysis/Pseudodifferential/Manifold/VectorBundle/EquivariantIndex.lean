@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Continuous.EquivariantIndex
 public import TauCeti.RepresentationTheory.Continuous.EquivariantIndex.GraphSpace
 public import TauCeti.RepresentationTheory.Continuous.GraphSpace
 import TauCeti.Analysis.Fredholm.Basic
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ContinuousQuantization
 
 /-!
 # The equivariant index of an equivariant elliptic operator between bundles
@@ -105,6 +106,9 @@ commutes with the actions: the action of `G` maps smooth sections of `E` to smoo
 * `isLocallyConstant_sectionChartSobolevEquivariantIndex_of_sectionClassicalPrincipalSymbol_eq` in
   `TauCeti`: the equivariant index is locally constant along families of equivariant elliptic
   operators with continuously varying principal symbols.
+* `TauCeti.sectionChartSobolevEquivariantIndex_eq_of_contDiffOn_homotopy`: in particular it is
+  invariant along families of equivariant elliptic operators whose principal symbols form a jointly
+  smooth homotopy.
 
 ## References
 
@@ -344,11 +348,15 @@ theorem repRingCharacter_sectionChartSobolevEquivariantIndex_one
 
 section Invariance
 
-/-- The equivariant index of `P` is that of the operator `ι x ↦ A x` with domain the image `ι` of
-`H^m(M; E)` in `L²(E, μ)`, for `A` the extension `H^m(M; E) → H⁰(M; F) = L²(F, μ)` of `P`: the
-form in which the results of `TauCeti.RepresentationTheory.Continuous.EquivariantIndex.GraphSpace`
-apply. -/
-private theorem sectionChartSobolevEquivariantIndex_eq_domainOperator
+/-- **The equivariant index of `P` on the common domain `H^m(M; E)`.** Let `A` be the extension
+`H^m(M; E) → H⁰(M; F) = L²(F, μ)` of an elliptic equivariant classical operator `P` of order `m`,
+and consider the partial operator `[x] ↦ A x` in `L²`, whose domain is the image of `H^m(M; E)`
+under the embedding `sectionChartSobolevToLpSection` into `L²(E, μ)`. This partial operator is
+closed, commutes with the actions of `G` on `L²(E, μ)` and `L²(F, μ)`, and is Fredholm on its
+graph space, and its equivariant index there is the equivariant index of `P`
+(`TauCeti.sectionChartSobolevEquivariantIndex`). This is the form in which the results of
+`TauCeti.RepresentationTheory.Continuous.EquivariantIndex.GraphSpace` apply. -/
+theorem isClosed_and_exists_sectionChartSobolevEquivariantIndex_eq_equivariantIndex
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPe : IsSectionClassicalElliptic m P)
     (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
@@ -417,10 +425,12 @@ theorem sectionChartSobolevEquivariantIndex_eq_of_sub_mem
       hμG hP' hP'e hΦ hP'G hcE hcF =
       sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
         hμG hP hPe hΦ hPG hcE hcF := by
-  obtain ⟨hcl, hf, hF, h⟩ := sectionChartSobolevEquivariantIndex_eq_domainOperator hμ he ψ t ρ
-    hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG hP hPe hΦ hPG hcE hcF
-  obtain ⟨hcl', hf', hF', h'⟩ := sectionChartSobolevEquivariantIndex_eq_domainOperator hμ he ψ t ρ
-    hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG hP' hP'e hΦ hP'G hcE hcF
+  obtain ⟨hcl, hf, hF, h⟩ :=
+    isClosed_and_exists_sectionChartSobolevEquivariantIndex_eq_equivariantIndex hμ he ψ t ρ
+      hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG hP hPe hΦ hPG hcE hcF
+  obtain ⟨hcl', hf', hF', h'⟩ :=
+    isClosed_and_exists_sectionChartSobolevEquivariantIndex_eq_equivariantIndex hμ he ψ t ρ
+      hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG hP' hP'e hΦ hP'G hcE hcF
   rw [h, h']
   refine ContinuousLinearMap.equivariantIndex_graphSndIntertwiningMap_eq_of_isCompactOperator_sub
     hcE hcF (Φ.isUnitary_lpSectionRepresentation hμG) (Ψ.isUnitary_lpSectionRepresentation hμG)
@@ -480,8 +490,9 @@ theorem isLocallyConstant_sectionChartSobolevEquivariantIndex {X : Type*} [Topol
     IsLocallyConstant fun x ↦
       sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
         hμG (hA x) (hAe x) hΦ (hAG x) hcE hcF := by
-  choose hcl hf hF h using fun x ↦ sectionChartSobolevEquivariantIndex_eq_domainOperator hμ he ψ t
-    ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG (P := A x) (hA x) (hAe x) hΦ (hAG x) hcE hcF
+  choose hcl hf hF h using fun x ↦
+    isClosed_and_exists_sectionChartSobolevEquivariantIndex_eq_equivariantIndex hμ he ψ t
+      ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG (P := A x) (hA x) (hAe x) hΦ (hAG x) hcE hcF
   simp only [h]
   exact ContinuousLinearMap.isLocallyConstant_equivariantIndex_graphSndIntertwiningMap
     hcE hcF (Φ.isUnitary_lpSectionRepresentation hμG) (Ψ.isUnitary_lpSectionRepresentation hμG)
@@ -592,6 +603,57 @@ theorem isLocallyConstant_sectionChartSobolevEquivariantIndex_of_sectionClassica
     fun τ hτ x ξ hξ ↦ ?_).symm
   rw [hAa, hAa]
   exact hy τ hτ x (Set.mem_univ x) ξ hξ
+
+/-- **Homotopy invariance of the equivariant index along jointly smooth families of symbols.** Let
+a compact group act as in `TauCeti.sectionChartSobolevEquivariantIndex_eq_of_sub_mem`, and let
+`p ↦ c p` be a family of smooth positively homogeneous `Hom(E, F)`-valued symbols of degree `m`,
+indexed by a real normed space, whose readings `χ(x) ψ(x) ℓ(t'ₓ (c_p(x, ξ) (t⁻¹ₓ v)))` in all
+trivializations, read in every chart `e₀` of the maximal atlas, are jointly smooth in the parameter
+`p`, the position and the nonzero frequency. If `A p : Γ(E) → Γ(F)`, for `p` in a preconnected set
+`S`, for instance a segment, are equivariant elliptic classical pseudodifferential operators of
+order `m ≥ 0` with principal symbols `c p`, then `A p₀` and `A p₁` have the same equivariant index
+for all `p₀, p₁ ∈ S`. No continuity of `p ↦ A p` is assumed. -/
+theorem sectionChartSobolevEquivariantIndex_eq_of_contDiffOn_homotopy {Y : Type*}
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    {c : Y → sectionHomogeneousCotangentSymbols n V E W F m}
+    (hc : ∀ (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
+      (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
+      (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀']
+      (χ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport χ₀ ⊆ t₀'.baseSet)
+      (ℓ : W →L[ℂ] ℂ) (e₀ : OpenPartialHomeomorph M (CoordinateSpace n))
+      (_ : e₀ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M),
+      ContDiffOn ℝ ∞ (fun q : Y × CoordinateSpace n × CoordinateSpace n ↦
+        chartCotangentSymbol (fun x ξ ↦ ((χ₀ x * ψ₀ x : ℝ) : ℂ) * ℓ (t₀'.continuousLinearMapAt ℂ x
+          ((c q.1 : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x)
+            x ξ (t₀.symm x v)))) e₀ q.2)
+        (Set.univ ×ˢ (e₀.target ×ˢ {η | η ≠ 0})))
+    {S : Set Y} (hS : IsPreconnected S)
+    {A : Y → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hA : ∀ p ∈ S, A p ∈ sectionClassicalPseudodifferentialOperators m)
+    (hAe : ∀ p ∈ S, IsSectionClassicalElliptic m (A p))
+    (hAc : ∀ p ∈ S, sectionClassicalPrincipalSymbol m (A p) = c p)
+    (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
+    (hAG : ∀ p ∈ S, ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      (∀ x, v x = Φ g x (u (g⁻¹ • x))) → ∀ x, A p v x = Ψ g x (A p u (g⁻¹ • x)))
+    (hcE : ∀ f, Continuous fun g ↦ Φ.lpSectionRepresentation hμG 2 g f)
+    (hcF : ∀ f, Continuous fun g ↦ Ψ.lpSectionRepresentation hμG 2 g f) {p₀ p₁ : Y}
+    (hp₀ : p₀ ∈ S) (hp₁ : p₁ ∈ S) :
+    sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
+      hμG (hA p₀ hp₀) (hAe p₀ hp₀) hΦ (hAG p₀ hp₀) hcE hcF =
+      sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
+        hμG (hA p₁ hp₁) (hAe p₁ hp₁) hΦ (hAG p₁ hp₁) hcE hcF := by
+  -- Restricted to `S`, the family is continuous in every localized chart reading.
+  have := isPreconnected_iff_preconnectedSpace.1 hS
+  exact (isLocallyConstant_sectionChartSobolevEquivariantIndex_of_sectionClassicalPrincipalSymbol_eq
+    hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG (a := fun p : S ↦ c p)
+    (fun t₀ _ ψ₀ hψ₀ v t₀' _ χ₀ hχ₀ ℓ e₀ he₀ θ₀ ↦
+      (t₀.continuous_chartHomogeneousSymbol_of_contDiffOn ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ e₀ he₀
+        (hc t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ e₀ he₀) θ₀).comp
+        continuous_subtypeVal)
+    (A := fun p : S ↦ A p) (fun p ↦ hA p p.property) (fun p ↦ hAe p p.property)
+    (fun p ↦ hAc p p.property) hΦ (fun p ↦ hAG p p.property) hcE
+    hcF).apply_eq_of_preconnectedSpace ⟨p₀, hp₀⟩ ⟨p₁, hp₁⟩
 
 end Invariance
 

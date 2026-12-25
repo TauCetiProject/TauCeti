@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.EReal.Operations
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
 
 /-!
 # The Radon–Nikodym derivative on null sets and at atoms
@@ -25,6 +26,15 @@ measurable set `Z` and reals `ε`, `L`, it follows that `(ε * L)⁺ * μ Z` is 
 the positive part of `ε * L * μ.rnDeriv ν`
 (`MeasureTheory.Measure.toENNReal_mul_measure_eq_setLIntegral_ofReal_mul_rnDeriv`).
 
+When `μ ≪ ν` and `μ` admits a Lebesgue decomposition relative to `ν`, the restriction
+of `ν` to the nonzero set of the derivative has the same null sets as `μ`.
+
+For a vector field `η` of norm one `μ`-almost everywhere and σ-finite `μ`, the first fact gives
+`‖(dμ/dν).toReal • η‖ₑ = dμ/dν` `ν`-almost everywhere
+(`MeasureTheory.Measure.ae_enorm_toReal_rnDeriv_smul_eq_rnDeriv`), so the Lebesgue decomposition
+reads `μ = ‖(dμ/dν).toReal • η‖ₑ ν + μ.singularPart ν`
+(`MeasureTheory.Measure.withDensity_enorm_toReal_rnDeriv_smul_add_singularPart`).
+
 The Radon–Nikodym derivative `μ.rnDeriv ν` is a fixed representative of an almost-everywhere
 defined density, so in general its value at a single point carries no information. At a point
 `x` with `ν {x} ≠ 0`, it does: a measure with measurable density `f` gives `{x}` the mass
@@ -41,6 +51,14 @@ open scoped ENNReal
 namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] {μ ν : Measure α} {x : α}
+
+/-- With a Lebesgue decomposition, an absolutely continuous measure has the same null sets as
+the reference measure restricted to the nonzero set of its Radon–Nikodym derivative. -/
+theorem Measure.AbsolutelyContinuous.ae_eq_ae_restrict_rnDeriv_ne_zero
+    [μ.HaveLebesgueDecomposition ν] (h : μ ≪ ν) :
+    ae μ = ae (ν.restrict {x | μ.rnDeriv ν x ≠ 0}) := by
+  conv_lhs => rw [← Measure.withDensity_rnDeriv_eq μ ν h]
+  exact ae_withDensity_eq_ae_restrict (Measure.measurable_rnDeriv μ ν).aemeasurable
 
 /-- A measure with a measurable density `f` with respect to `ν` gives a point `x` the mass
 `f x * ν {x}`, whether or not the singleton `{x}` is measurable. -/
@@ -93,6 +111,28 @@ theorem ae_toReal_rnDeriv_eq_zero_imp {κ : Measure α} [SigmaFinite ν]
   filter_upwards [ae_rnDeriv_eq_zero_imp (κ := κ) h, rnDeriv_lt_top ν κ] with x himp hfin hv
   have hν₀ : ν.rnDeriv κ x = 0 := (ENNReal.toReal_eq_zero_iff _).1 hv |>.resolve_right hfin.ne
   rw [himp hν₀, ENNReal.toReal_zero]
+
+/-- If a vector field `η` has norm one `μ`-almost everywhere and `μ` is σ-finite, then
+`‖(dμ/dν).toReal • η‖ₑ = dμ/dν` holds `ν`-almost everywhere: off the `μ`-null set where `|η| ≠ 1`
+the norm of `η` is one, and on it `dμ/dν` vanishes `ν`-almost everywhere. -/
+theorem ae_enorm_toReal_rnDeriv_smul_eq_rnDeriv {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [SigmaFinite μ] {η : α → F} (hη : ∀ᵐ x ∂μ, ‖η x‖ = 1) :
+    (fun x ↦ ‖(μ.rnDeriv ν x).toReal • η x‖ₑ) =ᵐ[ν] μ.rnDeriv ν := by
+  filter_upwards [ae_rnDeriv_eq_zero_of_measure_eq_zero (ν := ν) (ae_iff.1 hη),
+    rnDeriv_lt_top μ ν] with x hx hlt
+  rw [eNorm_smul, Real.eNorm_eq_ofReal ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hlt.ne]
+  by_cases h1 : ‖η x‖ = 1
+  · simp [← ofReal_norm, h1]
+  · simp [hx h1]
+
+/-- **Lebesgue decomposition along a unit field.** If a vector field `η` has norm one
+`μ`-almost everywhere, then `μ = ‖(dμ/dν).toReal • η‖ₑ ν + μ.singularPart ν`. -/
+theorem withDensity_enorm_toReal_rnDeriv_smul_add_singularPart {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [SigmaFinite μ] [μ.HaveLebesgueDecomposition ν] {η : α → F}
+    (hη : ∀ᵐ x ∂μ, ‖η x‖ = 1) :
+    ν.withDensity (fun x ↦ ‖(μ.rnDeriv ν x).toReal • η x‖ₑ) + μ.singularPart ν = μ := by
+  rw [withDensity_congr_ae (ae_enorm_toReal_rnDeriv_smul_eq_rnDeriv hη)]
+  exact rnDeriv_add_singularPart μ ν
 
 section Dominated
 

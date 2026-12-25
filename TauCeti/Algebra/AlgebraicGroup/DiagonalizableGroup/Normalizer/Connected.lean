@@ -12,7 +12,7 @@ import TauCeti.RingTheory.FiniteType.FiniteRange
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
-import TauCeti.Algebra.AlgebraicGroup.Smooth.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
@@ -107,7 +107,7 @@ theorem centralizerHopfIdeal_le_ker_of_forall_mapDomain_mem_normalizerPoints
     (π : H →ₐc[k] MonoidAlgebra k X) (hπ : Function.Surjective π)
     (φ : H →ₐc[k] K)
     (hnorm : ∀ g : WithConv (K →ₐ[k] k), mapDomain φ g ∈ normalizerPoints π hπ) :
-    (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker φ := by
+    (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (φ : H →+* K) := by
   rw [centralizerHopfIdeal_toIdeal, Ideal.span_le]
   rintro _ ⟨⟨x, χ⟩, rfl⟩
   apply RingHom.mem_ker.mpr
@@ -118,7 +118,7 @@ theorem centralizerHopfIdeal_le_ker_of_forall_mapDomain_mem_normalizerPoints
     simp only [centralizerDefect_def, map_sub, Algebra.TensorProduct.map_apply_eq_map,
       TensorProduct.map_map, AlgHom.toLinearMap_id, LinearMap.comp_id, LinearMap.id_comp,
       TensorProduct.map_tmul, AlgHom.toLinearMap_apply, map_one, LinearMap.id_apply, h, sub_self]
-  simpa only [AlgHom.toLinearMap_apply, BialgHom.coe_toAlgHom] using
+  simpa only [AlgHom.toLinearMap_apply, BialgHom.coe_toAlgHom, RingHom.coe_coe] using
     (map_centralizerDefect_eq_zero_iff π φ.toAlgHom.toLinearMap x).mp hz χ
 
 end
@@ -162,7 +162,7 @@ theorem centralizerHopfIdeal_le_identityComponent_normalizerHopfIdeal
   let N := normalizerHopfIdeal π hπ
   let _ : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H N) :=
     (smoothCommHopfAlgProperty_iff _).mp
-      (smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k _)
+      (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _)
   let _ := N.smooth_identityComponent
   let _ : IsReduced (FiniteTypeCommHopfAlgCat.quotient H N.identityComponent) :=
     isReduced_of_smooth k _

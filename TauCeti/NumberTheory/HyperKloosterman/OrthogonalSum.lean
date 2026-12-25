@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.HyperKloosterman.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.GroupWithZero.Units
+import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import Mathlib.Tactic.Ring
 
 /-!
@@ -56,6 +58,9 @@ identity `Kl₂(ψ, a)² - #F = Kl₃(ψ, a)`.
 * `TauCeti.orthogonalSum_sub_card_eq_hyperKloosterman_of_one`: if
   `U₁(ψ, u) - #F = Kl₃(ψ, u)` for every unit `u`, then `U_n(ψ, a) - #F = Kl_{2n+1}(ψ, a)` for
   every `n ≥ 1`.
+* `TauCeti.sq_hyperKloosterman_two_sub_card_eq_one_add_sum`: over a finite field, for a
+  nontrivial `ψ`, `Kl₂(ψ, a)² - #F = 1 + ∑_{s ∈ Fˣ} ∑_{z ∈ F} ψ (s + a / (s z (1 - z)))`, the
+  common first step of the comparisons of `Kl₂(ψ, a)² - #F` with sums of rank three.
 
 ## References
 
@@ -177,6 +182,46 @@ theorem orthogonalSum_sub_card_eq_hyperKloosterman_of_one [Finite F]
     simp [orthogonalSum_eq_sum_sq_mul_hyperKloosterman]
   rw [orthogonalSum_sub_card_eq_sum hψ]
   simp_rw [← orthogonalSum_one, h]
+
+/-- The square of the classical Kloosterman sum, extended to all pairs of elements of `F` with
+`0⁻¹ = 0`: the pairs with a zero entry contribute `-1`. -/
+private theorem sum_sum_add_mul_add_mul_inv [Fintype F] (hψ : ψ ≠ 1) (a : Fˣ) :
+    ∑ x : F, ∑ y : F, ψ (x + y + a * (x + y) * (x * y)⁻¹) =
+      hyperKloosterman F 2 ψ a ^ 2 - 1 := by
+  classical
+  have hu : ∑ x : Fˣ, ψ x = -1 := by simpa using AddChar.sum_units_mul_eq_neg_one ψ hψ 1
+  simp only [Fintype.sum_eq_add_sum_units, zero_add, add_zero, zero_mul, mul_zero, inv_zero,
+    AddChar.map_zero_eq_one, sum_add_distrib, hu, sq_hyperKloosterman_two, Units.val_mul,
+    Units.val_inv_eq_inv_val]
+  ring
+
+/-- **The squared Kloosterman sum by sum and ratio.** Over a finite field `F` with `q` elements,
+for a nontrivial `ψ` with values in a domain and every unit `a`,
+`Kl₂(ψ, a)² - q = 1 + ∑_{s ∈ Fˣ} ∑_{z ∈ F} ψ (s + a / (s z (1 - z)))`, with `0⁻¹ = 0`. -/
+theorem sq_hyperKloosterman_two_sub_card_eq_one_add_sum [Fintype F] [DecidableEq F]
+    (hψ : ψ ≠ 1) (a : Fˣ) :
+    hyperKloosterman F 2 ψ a ^ 2 - Nat.card F =
+      1 + ∑ s : Fˣ, ∑ z : F, ψ (s + a * (s * (z * (1 - z)))⁻¹) := by
+  -- write the pair `(x, y)` as `(s z, s (1 - z))` with `s = x + y`; the pairs with `x + y = 0`
+  -- contribute `q - 1`. First substitute `y = s - x`, so that `x + y = s`
+  have h₁ (x : F) : ∑ y : F, ψ (x + y + a * (x + y) * (x * y)⁻¹) =
+      ∑ s : F, ψ (s + a * s * (x * (s - x))⁻¹) :=
+    (Fintype.sum_equiv (Equiv.subRight x) _ _ fun s ↦ by
+      rw [Equiv.subRight_apply, add_sub_cancel]).symm
+  -- for `s ≠ 0`, substitute `x = s z`, so that `x (s - x) = s² z (1 - z)`
+  have h₂ (s : Fˣ) : ∑ x : F, ψ (s + a * s * (x * (s - x))⁻¹) =
+      ∑ z : F, ψ (s + a * (s * (z * (1 - z)))⁻¹) := by
+    refine (Fintype.sum_equiv (Units.mulLeft s) (fun z ↦ ψ (s + a * (s * (z * (1 - z)))⁻¹))
+      (fun x ↦ ψ (s + a * s * (x * (s - x))⁻¹)) fun z ↦ congrArg ψ ?_).symm
+    rw [Units.mulLeft_apply, show (s : F) * z * (s - s * z) = s * (s * (z * (1 - z))) by ring]
+    rw [mul_inv (s : F) (s * (z * (1 - z))), mul_assoc (a : F), mul_inv_cancel_left₀ s.ne_zero]
+  have h := sum_sum_add_mul_add_mul_inv hψ a
+  simp_rw [h₁] at h
+  rw [sum_comm, Fintype.sum_eq_add_sum_units] at h
+  simp only [h₂, zero_add, mul_zero, zero_mul, AddChar.map_zero_eq_one, sum_const, card_univ,
+    nsmul_one] at h
+  rw [Nat.card_eq_fintype_card]
+  linear_combination -h
 
 end Field
 

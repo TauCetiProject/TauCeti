@@ -10,10 +10,12 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Norm.Transitivity
 public import TauCeti.LinearAlgebra.Determinant.Projective.Basic
 public import TauCeti.RingTheory.TensorProduct.Maps
+public import TauCeti.RingTheory.IsTensorProduct.Pushout
 -- `baseChangeTowerAlgEquiv` and its comparison with `rTensor` are used only in the proof of
 -- `Algebra.projectiveNorm_rTensor`.
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.Algebra.Regular.SMul
+import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 
 /-!
 # The norm of a finite locally free algebra
@@ -104,6 +106,25 @@ theorem projectiveNorm_eq_of_algEquiv {T : Type*} [Ring T] [Algebra R T] [Module
     simp
   rw [projectiveNorm_apply, projectiveNorm_apply, h, LinearMap.projectiveDet_conj]
 
+/-- The norm of a finite projective algebra commutes with base change across a pushout.
+Finiteness and projectivity of the base change follow from the pushout. -/
+theorem projectiveNorm_algebraMap_of_isPushout
+    {R A B C : Type*} [CommRing R] [CommRing A] [CommRing B] [CommRing C]
+    [Algebra R A] [Algebra R B] [Algebra R C] [Algebra A C] [Algebra B C]
+    [IsScalarTower R A C] [IsScalarTower R B C] [Algebra.IsPushout R B A C]
+    [Module.Finite R A] [Module.Projective R A] (a : A) :
+    letI : IsPushout R A B C := IsPushout.symm inferInstance
+    letI : Module.Finite B C := Module.Finite.of_isPushout R A B C
+    letI : Module.Projective B C := Module.Projective.of_isPushout R A B C
+    Algebra.projectiveNorm B (algebraMap A C a) = algebraMap R B (Algebra.projectiveNorm R a) := by
+  let : IsPushout R A B C := IsPushout.symm inferInstance
+  let : Module.Finite B C := Module.Finite.of_isPushout R A B C
+  let : Module.Projective B C := Module.Projective.of_isPushout R A B C
+  let e := Algebra.IsPushout.equiv R B A C
+  have h := Algebra.projectiveNorm_eq_of_algEquiv e ((1 : B) ⊗ₜ[R] a)
+  rw [Algebra.IsPushout.equiv_tmul, map_one, one_mul, Algebra.projectiveNorm_baseChange_tmul] at h
+  exact h
+
 /-- An element of a finite projective algebra is a unit if and only if its norm is a unit. -/
 @[simp]
 theorem isUnit_projectiveNorm_iff {x : S} : IsUnit (projectiveNorm R x) ↔ IsUnit x := by
@@ -155,8 +176,6 @@ end BaseChange
 
 section Primes
 
-open TensorProduct Algebra.TensorProduct
-
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [Module.Finite R S]
   [Module.Projective R S]
 
@@ -167,25 +186,8 @@ theorem Algebra.projectiveNorm_mem_iff {p : Ideal R} [p.IsPrime] {x : S} :
     projectiveNorm R x ∈ p ↔ ∃ P ∈ p.primesOver S, x ∈ P := by
   -- both sides say that `1 ⊗ x` is not a unit in the fibre `κ(p) ⊗[R] S` over `p`
   rw [← Ideal.algebraMap_residueField_eq_zero, ← projectiveNorm_baseChange_tmul, ← not_ne_iff,
-    ← isUnit_iff_ne_zero, isUnit_projectiveNorm_iff]
-  constructor
-  · -- a maximal ideal of the fibre containing `1 ⊗ x` comes from a prime of `S` over `p`
-    intro hx
-    obtain ⟨m, hm, hxm⟩ := exists_max_ideal_of_mem_nonunits hx
-    refine ⟨m.comap (includeRight : S →ₐ[R] p.ResidueField ⊗[R] S), ⟨inferInstance, ⟨?_⟩⟩, hxm⟩
-    have hbot : m.comap (includeLeftRingHom : p.ResidueField →+* _) = ⊥ :=
-      Ideal.eq_bot_of_prime _
-    ext r
-    rw [Ideal.under, Ideal.mem_comap, Ideal.mem_comap, AlgHom.commutes,
-      Algebra.TensorProduct.algebraMap_apply, ← includeLeftRingHom_apply, ← Ideal.mem_comap, hbot,
-      Ideal.mem_bot, Ideal.algebraMap_residueField_eq_zero]
-  · -- a prime `P` over `p` containing `x` gives a point of the fibre at which `1 ⊗ x` vanishes
-    rintro ⟨P, ⟨hP, hPp⟩, hxP⟩ hx
-    let φ : p.ResidueField ⊗[R] S →+* P.ResidueField :=
-      liftRingHom (Ideal.ResidueField.map p P (algebraMap R S) hPp.over) (algebraMap S _)
-        (by ext r; simp [← IsScalarTower.algebraMap_apply])
-    have := hx.map φ
-    simp [φ, Ideal.algebraMap_residueField_eq_zero.mpr hxP] at this
+    ← isUnit_iff_ne_zero, isUnit_projectiveNorm_iff, p.isUnit_one_tmul_iff_forall_notMem]
+  simp only [not_forall, not_not, Subtype.exists, exists_prop]
 
 end Primes
 

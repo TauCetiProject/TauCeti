@@ -28,6 +28,12 @@ on all value algebras recovers the ideal inclusion, including infinitesimal stru
   subgroup inclusion on all value algebras.
 * `HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq`: recover ideal equality from point
   subgroup equality on all value algebras.
+* `HopfIdeal.inv_mem_comapOfSurjective_iff` and
+  `HopfIdeal.comapOfSurjective_eq_iff_forall_mem_quotientPointsSubgroup`: the inverse image of a
+  Hopf ideal along an isomorphism, on elements and tested on points.
+* `HopfIdeal.comp_hom_mem_quotientPointsSubgroup_comapOfSurjective_iff` and
+  `HopfIdeal.mem_quotientPointsSubgroup_comapOfSurjective_symm_iff`: the points cut out by the
+  inverse image of a Hopf ideal along an isomorphism and along its inverse, over any value algebra.
 * `CommHopfAlgCat.quotientPointsSubgroup_sup` and `CommHopfAlgCat.quotientPointsSubgroup_iSup`:
   the point subgroup cut out by a join or indexed supremum of Hopf ideals is the intersection of
   the point subgroups cut out by the joinands.
@@ -96,6 +102,63 @@ theorem _root_.TauCeti.HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq
   exact le_antisymm
     ((I.le_iff_forall_quotientPointsSubgroup_le J).mpr fun A ↦ (h A).ge)
     ((J.le_iff_forall_quotientPointsSubgroup_le I).mpr fun A ↦ (h A).le)
+
+/-- **Inverse images along an isomorphism.** For an isomorphism `e : H' ≅ H` of commutative Hopf
+algebras, `e⁻¹ x` lies in the inverse image of `I` under `e` exactly when `x` lies in `I`. -/
+theorem _root_.TauCeti.HopfIdeal.inv_mem_comapOfSurjective_iff
+    {H H' : _root_.CommHopfAlgCat.{v} R} (e : H' ≅ H) {I : HopfIdeal R H} {x : H} :
+    e.inv.hom x ∈ I.comapOfSurjective e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2 ↔
+      x ∈ I := by
+  rw [HopfIdeal.mem_comapOfSurjective]
+  exact iff_of_eq (congrArg (· ∈ I) (e.inv_hom_id_apply x))
+
+/-- **Points cut out by an inverse image.** For an isomorphism `e : H' ≅ H` of commutative Hopf
+algebras and a Hopf ideal `I` of `H`, the image `g ∘ e` of a point `g` of `Spec H` lies in the
+closed subgroup cut out by the inverse image of `I` exactly when `g` lies in that cut out by `I`. -/
+theorem _root_.TauCeti.HopfIdeal.comp_hom_mem_quotientPointsSubgroup_comapOfSurjective_iff
+    {H H' : _root_.CommHopfAlgCat.{v} R} (e : H' ≅ H) (I : HopfIdeal R H) (A : CommAlgCat.{w} R)
+    (g : HopfAlgebra.points (R := R) (H := H) A) :
+    toConv (g.ofConv.comp (e.hom.hom : H' →ₐ[R] H)) ∈ quotientPointsSubgroup H'
+        (I.comapOfSurjective e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2) A ↔
+      g ∈ quotientPointsSubgroup H I A := by
+  rw [← BialgHom.mapDomain_apply]
+  exact BialgHom.mapDomain_mem_quotientPointsSubgroup_comapOfSurjective_iff e.hom.hom _ I A g
+
+/-- **Points cut out by an inverse image along `e⁻¹`.** For an isomorphism `e : H' ≅ H` of
+commutative Hopf algebras and a Hopf ideal `I` of `H'`, a point `p` of `Spec H` lies in the closed
+subgroup cut out by the inverse image of `I` under `e⁻¹` exactly when its image `p ∘ e` lies in that
+cut out by `I`. -/
+theorem _root_.TauCeti.HopfIdeal.mem_quotientPointsSubgroup_comapOfSurjective_symm_iff
+    {H H' : _root_.CommHopfAlgCat.{v} R} (e : H' ≅ H) (I : HopfIdeal R H') (A : CommAlgCat.{w} R)
+    (p : HopfAlgebra.points (R := R) (H := H) A) :
+    p ∈ quotientPointsSubgroup H (I.comapOfSurjective e.symm.hom.hom
+        (ConcreteCategory.bijective_of_isIso e.symm.hom).2) A ↔
+      toConv (p.ofConv.comp (e.hom.hom : H' →ₐ[R] H)) ∈ quotientPointsSubgroup H' I A := by
+  have hp : toConv ((toConv (p.ofConv.comp (e.hom.hom : H' →ₐ[R] H))).ofConv.comp
+      (e.symm.hom.hom : H →ₐ[R] H')) = p := by
+    ext y
+    simp
+  rw [← HopfIdeal.comp_hom_mem_quotientPointsSubgroup_comapOfSurjective_iff e.symm I A, hp]
+
+/-- **Inverse images along an isomorphism, on points.** For an isomorphism `e : H' ≅ H` of
+commutative Hopf algebras, `I'` is the inverse image of `I` under `e` exactly when, over every
+value algebra, a point `g` of `G = Spec H` lies in the closed subgroup cut out by `I` if and only
+if its image `g ∘ e` lies in the closed subgroup cut out by `I'`. -/
+theorem _root_.TauCeti.HopfIdeal.comapOfSurjective_eq_iff_forall_mem_quotientPointsSubgroup
+    {H H' : _root_.CommHopfAlgCat.{v} R} (e : H' ≅ H) (I : HopfIdeal R H) (I' : HopfIdeal R H') :
+    I.comapOfSurjective e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2 = I' ↔
+      ∀ (A : CommAlgCat.{v} R) (g : HopfAlgebra.points (R := R) (H := H) A),
+        toConv (g.ofConv.comp (e.hom.hom : H' →ₐ[R] H)) ∈ quotientPointsSubgroup H' I' A ↔
+          g ∈ quotientPointsSubgroup H I A := by
+  have key := HopfIdeal.comp_hom_mem_quotientPointsSubgroup_comapOfSurjective_iff e I
+  refine ⟨fun h ↦ h ▸ key, fun h ↦ HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ ?_⟩
+  ext x
+  -- Write `x` as the image `(x ∘ e⁻¹) ∘ e` of a point of `G`.
+  have hx : x =
+      toConv ((x.ofConv.comp (e.inv.hom : H →ₐ[R] H')).comp (e.hom.hom : H' →ₐ[R] H)) := by
+    ext y
+    simp
+  rw [hx, key, ← h]
 
 /-- Rewriting form of `quotientPointsSubgroup_le_of_le` as a membership implication. -/
 theorem mem_quotientPointsSubgroup_of_le (H : _root_.CommHopfAlgCat.{v} R)

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Complex.HorizontalStrip
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
@@ -36,7 +37,12 @@ In the end coordinates `(s, t)` of the plane the perturbation is the continuatio
 outside the collar `1 ≤ ε s ≤ 2`
 (`SmoothTwoForm.hamiltonianCurvature_pssPlaneEndComponent_eq_zero`). The integrated curvature
 may be computed in any chart (`SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_image`), and the
-end lift `z ↦ exp (2π ε z)` maps a band of height one bijectively onto `ℂ ∖ {0}`. Since `β' ≥ 0`
+end lift `z ↦ exp (2π ε z)` maps a band of height one bijectively onto `ℂ ∖ {0}`; so a continuous
+function vanishing along the end lift vanishes
+(`TauCeti.Floer.PSSPlane.eq_zero_of_forall_apply_realChart_cylindricalEndLift_eq_zero`), and an
+integrable function on the plane, read along the end lift and multiplied by its Jacobian, is
+integrable on every band `S × [0, 1]`
+(`TauCeti.Floer.PSSPlane.integrableOn_det_mul_comp_realChart_cylindricalEndLift`). Since `β' ≥ 0`
 has total integral `1`, if `|H| ≤ B` then
 
 `∫_ℂ |R_K(z, u(z))| dz ≤ B`
@@ -225,6 +231,46 @@ theorem exp_lt_norm_symm_realChart_cylindricalEndLift_iff (p : PSSPlane) {R : �
       R < p.endSign * w.1 := by
   rw [norm_symm_realChart_cylindricalEndLift, Real.exp_lt_exp]
   exact mul_lt_mul_iff_right₀ Real.two_pi_pos
+
+/-- **The end lift leaves every compact set.** Since `|ℓ(s, t)| = exp (2π s)` for the end lift `ℓ`
+of the positive plane in real coordinates, for every compact subset `K` of the plane there is a
+height beyond which `ℓ` misses `K`. -/
+theorem exists_forall_le_fst_realChart_positive_cylindricalEndLift_notMem (K : Set (ℝ × ℝ))
+    (hK : IsCompact K) :
+    ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → realChart positive.cylindricalEndLift ζ ∉ K := by
+  obtain ⟨M, hM⟩ := (hK.image Complex.equivRealProdCLM.symm.continuous).isBounded.exists_norm_le
+  refine ⟨|M| + 1, fun ζ hζ hmem ↦ ?_⟩
+  have hlt : Real.exp (2 * π * |M|) <
+      ‖Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)‖ := by
+    rw [norm_symm_realChart_cylindricalEndLift, endSign_positive, one_mul, Real.exp_lt_exp]
+    nlinarith [Real.pi_pos]
+  have hle := hM _ (mem_image_of_mem _ hmem)
+  have hexp : |M| < Real.exp (2 * π * |M|) := by
+    nlinarith [Real.add_one_le_exp (2 * π * |M|), abs_nonneg M, Real.two_le_pi]
+  linarith [le_abs_self M]
+
+/-- The point at angle `t` on the circle `s` of the end of the positive plane is the point at angle
+`ε t` on the circle `ε s` of the end of `p`. -/
+theorem realChart_positive_cylindricalEndLift_eq (p : PSSPlane) (s t : ℝ) :
+    realChart positive.cylindricalEndLift (s, t) = Complex.equivRealProdCLM
+      (p.cylindricalEndLift (↑(p.endSign * s) + ↑(p.endSign * t) * Complex.I)) := by
+  cases p
+  · simp [realChart_apply, Complex.equivRealProdCLM_symm_apply]
+  · rw [cylindricalEndLift_negative_endSign_mul]
+    simp [realChart_apply, Complex.equivRealProdCLM_symm_apply]
+
+/-- **The end loops of `p`, read on the positive plane.** If the loops
+`t ↦ f(φ_p(ε R + i t))` along the end of `p` converge uniformly to `g` as `R → ∞`, then the loops
+`t ↦ f(ℓ(s, t))` in the coordinates `ℓ` of the end of the positive plane converge uniformly to
+`t ↦ g(ε t)` as `s → ∞`. -/
+theorem tendstoUniformly_comp_realChart_positive (p : PSSPlane) {X : Type*} [UniformSpace X]
+    {f : ℝ × ℝ → X} {g : ℝ → X}
+    (h : TendstoUniformly (fun R (t : ℝ) ↦ f (Complex.equivRealProdCLM
+      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) g atTop) :
+    TendstoUniformly (fun s t ↦ f (realChart positive.cylindricalEndLift (s, t)))
+      (fun t ↦ g (p.endSign * t)) atTop := by
+  simpa only [comp_def, ← p.realChart_positive_cylindricalEndLift_eq] using
+    h.comp fun t ↦ p.endSign * t
 
 /-- The end lift in real coordinates has period one in the angular coordinate. -/
 @[simp]
@@ -501,6 +547,20 @@ theorem contDiffAt_of_comp_realChart_cylindricalEndLift_eq {V : Type*} [NormedAd
   rw [mem_preimage, mem_ofPred_eq] at hq
   simp [p.apply_eq_of_forall_realChart_cylindricalEndLift_eq hJeq hq]
 
+/-- Where the structures `J` on the plane are, beyond the height `r` of the end lift, the family
+`J_e(t)` of the end, `J_e` is as regular as `J`. -/
+theorem contDiff_uncurry_endStructure_of_eq {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : ℝ → V → AlmostComplexStructure V} {r : ℝ} {n : WithTop ℕ∞}
+    (hJeq : ∀ ζ : ℝ × ℝ, r < ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    (hJ : ContDiff ℝ n (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)) :
+    ContDiff ℝ n (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) :=
+  contDiff_uncurry_of_comp_eq (U := univ) hJ.contDiffOn
+    ((contDiff_realChart positive.contDiff_cylindricalEndLift).comp
+      (contDiff_const.prodMk contDiff_id)) (fun _ ↦ trivial)
+    fun t ↦ congrArg (fun A y ↦ (A y).toLinearMap.toContinuousLinearMap)
+      (hJeq (r + 1, t) (lt_add_one r))
+
 /-- **The energy density of a lift on a band of the end is integrable.** If, in end coordinates,
 the lift of a `C¹` section `ξ` vanishes near every point `(s, t)` with `s ∈ P` and `s ∉ [a, b]`,
 then the `W^{1,2}` energy density of the lift is integrable over `P × [0, 1]`. -/
@@ -545,6 +605,45 @@ theorem setIntegral_det_mul_comp_realChart_cylindricalEndLift_le_integral (p : P
         (fun ζ _ ↦ (contDiff_realChart (n := 1) p.contDiff_cylindricalEndLift).differentiable
           one_ne_zero ζ) (fun ζ _ ↦ (p.det_fderiv_realChart_cylindricalEndLift_pos ζ).le) hg hgi
 
+/-- **Integrability along the end lift.** For an integrable function `g` on the plane,
+`det (dφ) · g ∘ φ` is integrable on every band `S × [0, 1]` of the cylinder: the end lift `φ` maps
+`S × [0, 1)` injectively into the plane, and the line `t = 1` is a null set. -/
+theorem integrableOn_det_mul_comp_realChart_cylindricalEndLift (p : PSSPlane) {g : ℝ × ℝ → ℝ}
+    (hg : Integrable g) {S : Set ℝ} (hS : MeasurableSet S) :
+    IntegrableOn (fun ζ ↦ (fderiv ℝ (realChart p.cylindricalEndLift) ζ).det *
+      g (realChart p.cylindricalEndLift ζ)) (S ×ˢ Icc 0 1) := by
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
+  have hφ : ContDiff ℝ 1 (realChart p.cylindricalEndLift) :=
+    contDiff_realChart p.contDiff_cylindricalEndLift
+  have hS' : MeasurableSet (S ×ˢ Ico (0 : ℝ) 1) := hS.prod measurableSet_Ico
+  have hinj : InjOn (realChart p.cylindricalEndLift) (S ×ˢ Ico (0 : ℝ) 1) :=
+    (p.injOn_realChart_cylindricalEndLift 0).mono
+      (prod_mono (subset_univ _) (by rw [zero_add]))
+  have h := (integrableOn_image_iff_integrableOn_abs_det_fderiv_smul volume hS'
+    (fun ζ _ ↦ ((hφ.differentiable one_ne_zero) ζ).hasFDerivAt.hasFDerivWithinAt) hinj g).1
+    hg.integrableOn
+  refine (h.congr_fun (fun ζ _ ↦ by
+    simp only [smul_eq_mul, abs_of_pos (p.det_fderiv_realChart_cylindricalEndLift_pos ζ)])
+    hS').congr_set_ae ?_
+  rw [Measure.volume_eq_prod]
+  exact Measure.set_prod_ae_eq (Eventually.of_forall fun _ ↦ Iff.rfl) Ico_ae_eq_Icc.symm
+
+/-- **The end lift covers the punctured plane.** A continuous function on the plane that vanishes
+along the end lift of a PSS plane vanishes: the end lift covers every point but the pole, and the
+pole is in the closure of its complement. -/
+theorem eq_zero_of_forall_apply_realChart_cylindricalEndLift_eq_zero (p : PSSPlane) {E : Type*}
+    [TopologicalSpace E] [T2Space E] [Zero E] {f : ℝ × ℝ → E} (hf : Continuous f)
+    (h : ∀ ζ, f (realChart p.cylindricalEndLift ζ) = 0) : f = 0 := by
+  refine Continuous.ext_on (dense_compl_singleton 0) hf continuous_const fun z hz ↦ ?_
+  have hw : Complex.equivRealProdCLM.symm z ≠ 0 := by
+    simpa using hz
+  have hz' : realChart p.cylindricalEndLift
+      (Complex.equivRealProdCLM (p.endCoord (Complex.equivRealProdCLM.symm z))) = z := by
+    rw [realChart_apply, ContinuousLinearEquiv.symm_apply_apply, p.cylindricalEndLift_endCoord hw,
+      ContinuousLinearEquiv.apply_symm_apply]
+  rw [← hz']
+  exact h _
+
 end Floer.PSSPlane
 
 namespace SmoothTwoForm
@@ -552,7 +651,7 @@ namespace SmoothTwoForm
 open Floer Floer.PSSPlane
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   {p : PSSPlane} {H : ℝ → M → ℝ}
 
 /-- **The curvature in end coordinates.** In the end coordinates `(s, t)` of a PSS plane, the

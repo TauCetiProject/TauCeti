@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.Pi
-import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # A finite product of weighted measures is the product measure with the product weight
@@ -18,6 +20,10 @@ product measure.
 
 As a consequence, a finite product of σ-finite measures absolutely continuous with respect to
 σ-finite reference measures is absolutely continuous with respect to their product.
+
+Weighting a product of copies of one σ-finite measure by a density invariant under a permutation
+of the coordinates gives a measure invariant under that permutation. This is the exchangeability
+of the weighted point ensembles of random matrix theory, whose densities are symmetric functions.
 
 Mathlib has the two-factor versions `MeasureTheory.Measure.prod_withDensity₀` and
 `MeasureTheory.Measure.prod_withDensity` but not the `MeasureTheory.Measure.pi` version, which is
@@ -33,6 +39,10 @@ indicator-truncated densities.
 
 * `TauCeti.pi_withDensity₀`: the identification, for almost everywhere measurable densities.
 * `TauCeti.pi_withDensity`: the same for measurable densities.
+* `TauCeti.measurePreserving_comp_perm_withDensity_pi`: a coordinate permutation preserves a
+  product measure weighted by a density invariant under it.
+* `MeasureTheory.Measure.pi_eq_withDensity_prod_rnDeriv`: a finite product of σ-finite measures
+  `μ i ≪ ν i` has the product of the densities `d(μ i)/d(ν i)` as its density.
 * `MeasureTheory.Measure.AbsolutelyContinuous.pi`: finite products preserve absolute continuity.
 -/
 
@@ -84,21 +94,46 @@ theorem pi_withDensity (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] 
       = (Measure.pi μ).withDensity fun x => ∏ i, f i (x i) :=
   pi_withDensity₀ μ fun i => (hf i).aemeasurable
 
+/-- Weighting a product measure by a density invariant under a permutation `σ` of the
+coordinates gives a measure invariant under `σ`. No measurability of the density is needed. -/
+theorem measurePreserving_comp_perm_withDensity_pi {γ : Type*} [MeasurableSpace γ]
+    {ν : Measure γ} [SigmaFinite ν] {f : (ι → γ) → ℝ≥0∞} {σ : Equiv.Perm ι}
+    (hf : ∀ x, f (x ∘ σ) = f x) :
+    MeasurePreserving (fun x : ι → γ ↦ x ∘ σ) ((Measure.pi fun _ ↦ ν).withDensity f)
+      ((Measure.pi fun _ ↦ ν).withDensity f) := by
+  let e : (ι → γ) ≃ᵐ (ι → γ) := MeasurableEquiv.arrowCongr' σ.symm (.refl γ)
+  have he : ⇑e = fun x ↦ x ∘ σ := MeasurableEquiv.coe_arrowCongr'_symm_refl σ
+  have hpi : MeasurePreserving e (Measure.pi fun _ ↦ ν) (Measure.pi fun _ ↦ ν) :=
+    measurePreserving_arrowCongr' (fun _ ↦ ν) (fun _ ↦ ν) σ.symm (.refl γ) fun _ ↦ .id ν
+  have hfe : f ∘ e = f := funext fun x ↦ by rw [Function.comp_apply, he, hf]
+  refine he ▸ ⟨e.measurable, ?_⟩
+  conv_lhs => rw [← hfe]
+  rw [e.measurableEmbedding.map_withDensity_comp, hpi.map_eq]
+
 end TauCeti
 
 namespace MeasureTheory.Measure
+
+/-- A finite product of σ-finite measures `μ i ≪ ν i`, with `ν i` σ-finite, is the product of the
+`ν i` weighted by the product of the densities `d(μ i)/d(ν i)`. -/
+theorem pi_eq_withDensity_prod_rnDeriv {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] {μ ν : ∀ i, Measure (α i)}
+    [∀ i, SigmaFinite (μ i)] [∀ i, SigmaFinite (ν i)] (h : ∀ i, μ i ≪ ν i) :
+    Measure.pi μ = (Measure.pi ν).withDensity fun x => ∏ i, (μ i).rnDeriv (ν i) (x i) := by
+  have hμ (i : ι) : (ν i).withDensity ((μ i).rnDeriv (ν i)) = μ i :=
+    withDensity_rnDeriv_eq _ _ (h i)
+  let (i : ι) : SigmaFinite ((ν i).withDensity ((μ i).rnDeriv (ν i))) := by
+    rw [hμ]
+    infer_instance
+  rw [← TauCeti.pi_withDensity _ fun i => measurable_rnDeriv _ _]
+  exact congrArg Measure.pi (funext fun i => (hμ i).symm)
 
 /-- Finite products preserve absolute continuity between σ-finite measures. -/
 theorem AbsolutelyContinuous.pi {ι : Type*} [Fintype ι] {α : ι → Type*}
     [∀ i, MeasurableSpace (α i)] {μ ν : ∀ i, Measure (α i)}
     [∀ i, SigmaFinite (μ i)] [∀ i, SigmaFinite (ν i)] (h : ∀ i, μ i ≪ ν i) :
     Measure.pi μ ≪ Measure.pi ν := by
-  have hμ (i : ι) : (ν i).withDensity ((μ i).rnDeriv (ν i)) = μ i :=
-    withDensity_rnDeriv_eq _ _ (h i)
-  let (i : ι) : SigmaFinite ((ν i).withDensity ((μ i).rnDeriv (ν i))) := by
-    rw [hμ]
-    infer_instance
-  rw [← funext hμ, TauCeti.pi_withDensity _ fun i => measurable_rnDeriv _ _]
+  rw [pi_eq_withDensity_prod_rnDeriv h]
   exact withDensity_absolutelyContinuous _ _
 
 end MeasureTheory.Measure

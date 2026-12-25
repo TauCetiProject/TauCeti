@@ -9,8 +9,12 @@ public import Mathlib.FieldTheory.Galois.Infinite
 public import TauCeti.NumberTheory.LocalField.Unramified.Existence
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.NumberTheory.LocalField.Uniformizer
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.Algebra.Group.Pow
+import TauCeti.Data.Nat.GCD
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.GaloisGroups.Stabilizer
 import TauCeti.FieldTheory.Kummer.Extension
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.LocalField.PowerSubgroup.Basic
@@ -75,6 +79,9 @@ Frobenius corresponding to `1`.
   `TauCeti.X_pow_sub_C_irreducible_maximalUnramifiedExtension`: a uniformizer `π` of `K` has no
   nontrivial root in `K^{ur}`: for every `m ≠ 0`, `X ^ m − π` is irreducible over each `K_f` when
   `Ω` is separably closed, and over `K^{ur}` when `Ω` is algebraically closed.
+* `TauCeti.exists_algEquiv_maximalUnramifiedExtension_apply_eq_of_pow_eq_uniformizer`: in an
+  algebraic closure `Ω` of `K`, two `m`-th roots of a uniformizer of `K` are conjugate over
+  `K^{ur}`.
 
 ## References
 
@@ -186,6 +193,20 @@ theorem mem_maximalUnramifiedExtension_of_pow_eq_one {n : ℕ} (hn : ¬ ringChar
   rw [maximalUnramifiedExtension_eq_adjoin]
   exact subset_adjoin _ _ ⟨n.totient, (Nat.totient_pos.2 (Nat.pos_of_ne_zero hn0)).ne',
     pow_pow_totient_eq_self hq hζ⟩
+
+variable {K Ω} in
+/-- Every `(Nat.card 𝓀[K] ^ m - 1)`-th root of unity (`m ≠ 0`) in `Ω` lies in
+`maximalUnramifiedExtension K Ω`. -/
+theorem mem_maximalUnramifiedExtension_of_pow_natCard_pow_sub_one_eq_one
+    {m : ℕ} (hm : m ≠ 0) {ζ : Ω} (hζ : ζ ^ (Nat.card 𝓀[K] ^ m - 1) = 1) :
+    ζ ∈ maximalUnramifiedExtension K Ω := by
+  let : Fintype 𝓀[K] := Fintype.ofFinite 𝓀[K]
+  obtain ⟨n, hp, hn⟩ := FiniteField.card 𝓀[K] (ringChar 𝓀[K])
+  have hdiv : ¬ringChar 𝓀[K] ∣ Nat.card 𝓀[K] ^ m - 1 := by
+    rw [Nat.card_eq_fintype_card, hn, ← pow_mul]
+    exact hp.coprime_iff_not_dvd.mp
+      (Nat.coprime_pow_sub_one hp.ne_zero (mul_ne_zero n.ne_zero hm))
+  exact mem_maximalUnramifiedExtension_of_pow_eq_one (K := K) hdiv hζ
 
 variable {K Ω} in
 /-- **Square roots of `-3` are unramified** when the residue characteristic of `K` is not `3`: such
@@ -403,6 +424,26 @@ theorem maximalUnramifiedFrobenius_apply_of_pow_natCard_pow_eq_self
   exact AlgHom.restrictNormal_commutes (maximalUnramifiedFrobeniusAux K Ω) _ x
 
 variable {K Ω} in
+/-- A lift of `maximalUnramifiedFrobenius K Ω` to `Gal(Ω / K)` raises every
+`(Nat.card 𝓀[K] ^ m - 1)`-th root of unity (`m ≠ 0`) in `Ω` to the `Nat.card 𝓀[K]`-th power. -/
+theorem liftNormal_maximalUnramifiedFrobenius_smul_of_pow_eq_one [Normal K Ω]
+    {m : ℕ} (hm : m ≠ 0) {ζ : Ω} (hζ : ζ ^ (Nat.card 𝓀[K] ^ m - 1) = 1) :
+    ((maximalUnramifiedFrobenius K Ω).liftNormal Ω) • ζ = ζ ^ Nat.card 𝓀[K] := by
+  have hζ_mem : ζ ∈ maximalUnramifiedExtension K Ω :=
+    mem_maximalUnramifiedExtension_of_pow_natCard_pow_sub_one_eq_one hm hζ
+  have hζ_pow : (⟨ζ, hζ_mem⟩ : maximalUnramifiedExtension K Ω) ^ Nat.card 𝓀[K] ^ m =
+      ⟨ζ, hζ_mem⟩ := Subtype.ext <| by
+    rw [IntermediateField.coe_pow]
+    exact TauCeti.pow_eq_self_of_pow_sub_one_eq_one (pow_ne_zero m Nat.card_pos.ne') hζ
+  have hlift_eq :
+      ((maximalUnramifiedFrobenius K Ω).liftNormal Ω) ζ =
+        ((maximalUnramifiedFrobenius K Ω) ⟨ζ, hζ_mem⟩ : Ω) :=
+    AlgEquiv.liftNormal_commutes (maximalUnramifiedFrobenius K Ω) Ω ⟨ζ, hζ_mem⟩
+  rw [AlgEquiv.smul_def, hlift_eq]
+  exact congrArg Subtype.val
+    (maximalUnramifiedFrobenius_apply_of_pow_natCard_pow_eq_self (K := K) (Ω := Ω) hm hζ_pow)
+
+variable {K Ω} in
 /-- **The equation of the powers of Frobenius on `K^{ur}`.** The `n`-th power of arithmetic
 Frobenius raises every root of `X^{q^g} − X` in `K^{ur}`, for `g ≠ 0`, to the `q^n`-th power. -/
 theorem maximalUnramifiedFrobenius_pow_apply_of_pow_natCard_pow_eq_self
@@ -526,10 +567,7 @@ theorem fixedField_zpowers_maximalUnramifiedFrobenius :
     refine Subtype.ext ?_
     rw [← coe_maximalUnramifiedFrobenius_apply_of_mem hyf]
     exact congrArg Subtype.val hy1
-  have hbot : (⟨y, hyf⟩ : L) ∈ (⊥ : IntermediateField K L) := by
-    rw [← IsGalois.fixedField_top, ← zpowers_frobeniusAlgEquiv (K := K) (L := L)]
-    exact (mem_fixedField_zpowers_iff _ _).2 hσ
-  obtain ⟨c, hc⟩ := mem_bot.1 hbot
+  obtain ⟨c, hc⟩ := (frobeniusAlgEquiv_apply_eq_self_iff K (⟨y, hyf⟩ : L)).mp hσ
   exact mem_bot.2 ⟨c, Subtype.ext (by simpa using congrArg Subtype.val hc)⟩
 
 variable {K Ω} in
@@ -622,5 +660,29 @@ theorem X_pow_sub_C_irreducible_maximalUnramifiedExtension {π : Kˣ} (hπ : IsU
   exact minpoly.irreducible hint
 
 end IsAlgClosed
+
+variable {K Ω} in
+/-- Let `π` be a uniformizer of `K`, and let `Ω` be an algebraic closure of `K`. Two `m`-th roots of
+`π` in `Ω` are conjugate under `Gal(Ω / K^{ur})`. -/
+theorem exists_algEquiv_maximalUnramifiedExtension_apply_eq_of_pow_eq_uniformizer
+    [IsAlgClosure K Ω] {π : Kˣ} (hπ : IsUniformizer K π) {m : ℕ} {x y : Ω}
+    (hx : x ^ m = algebraMap K Ω π) (hy : y ^ m = algebraMap K Ω π) :
+    ∃ g : Ω ≃ₐ[maximalUnramifiedExtension K Ω] Ω, g x = y := by
+  have hm := Algebra.ne_zero_of_pow_eq_algebraMap_of_injective (algebraMap K Ω).injective
+    hπ.ne_one hx
+  set E := maximalUnramifiedExtension K Ω
+  have : IsAlgClosed Ω := IsAlgClosure.isAlgClosed K
+  have : Normal K Ω := IsAlgClosure.normal K Ω
+  have : Normal E Ω := Normal.tower_top_of_normal K E Ω
+  have hirr := X_pow_sub_C_irreducible_maximalUnramifiedExtension (Ω := Ω) hπ hm
+  have hroot {z : Ω} (hz : z ^ m = algebraMap K Ω π) :
+      z ∈ (X ^ m - C (algebraMap K E π)).rootSet Ω := by
+    rw [mem_rootSet_of_ne hirr.ne_zero, map_sub, map_pow, aeval_X, aeval_C,
+      ← IsScalarTower.algebraMap_apply, hz, sub_self]
+  have hyx : (y : Ω) ∈ MulAction.orbit (Ω ≃ₐ[E] Ω) x := by
+    rw [← coe_rootSet_eq_orbit_of_irreducible hirr (hroot hx)]
+    exact hroot hy
+  obtain ⟨g, hg⟩ := hyx
+  exact ⟨g, hg⟩
 
 end TauCeti

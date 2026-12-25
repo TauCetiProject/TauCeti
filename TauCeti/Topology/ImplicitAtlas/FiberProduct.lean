@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.ImplicitAtlas.Prod
 public import TauCeti.Topology.ImplicitAtlas.Shrinking
-public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
+public import TauCeti.Topology.OpenPartialHomeomorph.ZeroSlice
 
 /-!
 # Transverse cuts and fiber products of implicit atlases
@@ -29,10 +29,10 @@ model comes from *joint charts* (`TauCeti.ImplicitAtlas.Core.HasJointCharts`): a
 in `V × ℝ^n × E_(J \ I)` for `(n : ℤ) = d + m_I`, whose last coordinate is the extra obstruction
 `s_(J \ I)` and which cuts out `C_J` on its source as the zero set of its first, *normal*,
 coordinate. Imposing the normal coordinate `0` gives a chart of `C_J` with values in
-`ℝ^n × E_(J \ I)` whose second coordinate is `s_(J \ I)` (`OpenPartialHomeomorph.subtypeFst`), so
-the restriction is an implicit atlas of virtual dimension `d` on `Y`
-(`TauCeti.ImplicitAtlas.Core.transverseCut`). The ambient thickenings need not be manifolds
-anywhere, and the product model of `𝒜` itself is not used.
+`ℝ^n × E_(J \ I)` whose second coordinate is `s_(J \ I)`
+(`OpenPartialHomeomorph.zeroSliceChart`), so the restriction is an implicit atlas of virtual
+dimension `d` on `Y` (`TauCeti.ImplicitAtlas.Core.transverseCut`). The ambient thickenings need
+not be manifolds anywhere, and the product model of `𝒜` itself is not used.
 
 **Fiber products.** Let `𝒜₁` and `𝒜₂` be implicit atlases on `X₁` and `X₂`, of virtual dimensions
 `d₁` and `d₂`, and let `M` be a space. Compatible maps to `M`
@@ -64,12 +64,15 @@ The fiber product of locally orientable atlases is locally orientable when, at e
 zero, a joint chart has normal coordinate `ν_Δ ∘ (f_(I₁) × g_(I₂))` for a local normal
 coordinate `ν_Δ` of the diagonal (`TauCeti.ImplicitAtlas.IsLocallyOrientable.fiberProd`, in
 `TauCeti.Topology.ImplicitAtlas.LocallyOrientable.FiberProduct`). The inclusion of the
-deformation pairs and partial virtual complexes of a restriction such as the fiber product into
-those of the ambient atlas, here the product, is in
+deformation pairs, partial virtual complexes and virtual cochain complexes of a restriction such
+as the fiber product into those of the ambient atlas, here the product, is in
 `TauCeti.Topology.ImplicitAtlas.DeformationSpace.Restrict`,
-`TauCeti.Topology.ImplicitAtlas.PartialComplex.Restrict` and
-`TauCeti.Topology.ImplicitAtlas.Trace.Restrict`. The supported Gysin map relating the two virtual
-classes is not treated here.
+`TauCeti.Topology.ImplicitAtlas.PartialComplex.Restrict`,
+`TauCeti.Topology.ImplicitAtlas.VirtualComplex.Restrict` and
+`TauCeti.Topology.ImplicitAtlas.Trace.Restrict`, and its comparison with the virtual complex of the
+product in its own virtual dimension in `TauCeti.Topology.ImplicitAtlas.VirtualComplex.Codimension`
+and `TauCeti.Topology.ImplicitAtlas.Trace.Codimension`. The supported Gysin map relating the two
+virtual classes is not treated here.
 
 ## References
 
@@ -205,15 +208,10 @@ noncomputable def transverseCut (hJ : 𝒜.HasJointCharts hC hY hR V d) :
     obtain ⟨n, hn, e, hxe, he⟩ := hJ h x (by rwa [regLocus_restrictRegLocus] at hx)
     have : Nonempty (C J) := ⟨x.val⟩
     -- Impose the normal coordinate `0`: on the source of `e`, `C_J` is read as `{0} × ℝⁿ × E`.
-    let e' := e.subtypeFst (t := {(0 : V)}) fun y hy ↦ (he y hy).1.trans mem_singleton_iff.symm
-    refine ⟨n, hn, e'.transHomeomorph (Homeomorph.uniqueProd _ _), ?_, fun y hy ↦ ?_⟩
-    · simpa only [e', OpenPartialHomeomorph.transHomeomorph_source,
-        OpenPartialHomeomorph.subtypeFst_source, mem_preimage] using hxe
-    simp only [e', OpenPartialHomeomorph.transHomeomorph_source,
-      OpenPartialHomeomorph.subtypeFst_source, mem_preimage] at hy
-    simp only [e', OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply,
-      Homeomorph.coe_uniqueProd, OpenPartialHomeomorph.snd_subtypeFst_apply, (he y.val hy).2,
-      kuranishi_restrictRegLocus, kuranishiSdiff_restrictThickening]
+    refine ⟨n, hn, e.zeroSliceChart fun y hy ↦ (he y hy).1, by simpa using hxe, fun y hy ↦ ?_⟩
+    rw [OpenPartialHomeomorph.zeroSliceChart_source, mem_preimage] at hy
+    rw [OpenPartialHomeomorph.zeroSliceChart_apply, (he y.val hy).2, kuranishi_restrictRegLocus,
+      kuranishiSdiff_restrictThickening]
 
 /-- The data of the transverse cut other than its product charts are the restriction of those of
 `𝒜` to the subthickening, with the regular loci `R_I`. -/

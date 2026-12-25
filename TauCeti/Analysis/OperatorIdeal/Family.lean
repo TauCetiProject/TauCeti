@@ -22,9 +22,20 @@ them. In that setting every operator-ideal family is already adjoint invariant
 extra condition.
 
 This file provides the common algebraic API of these families: zero and negation laws,
-definiteness, finite-sum subadditivity, one-sided ideal inequalities, contraction bounds, and
-extensionality. Concrete trace-class, Hilbert--Schmidt, Ky Fan, and Schatten families can use these
-results without repeating their ideal calculus.
+definiteness, finite-sum subadditivity, one-sided ideal inequalities, contraction bounds,
+extensionality, invariance under unitary conjugation, and the commutator bound
+`Φ(⁅A, T⁆) ≤ 2 ‖T‖ Φ(A)`. Concrete trace-class, Hilbert--Schmidt, Ky Fan, and Schatten families
+can use these results without repeating their ideal calculus.
+
+## Compositions with contractions
+
+* `TauCeti.OperatorIdealFamily.gauge_le_of_eq_comp_comp` bounds the gauge of a composition
+  with contractions on both sides.
+* `TauCeti.OperatorIdealFamily.gauge_comp_comp_adjoint_of_isometry` gives
+  `Φ(U T V†) = Φ(T)` for linear isometries `U` and `V`.
+* `TauCeti.OperatorIdealFamily.gauge_bounds_of_eq_comp_add_comp` bounds `Φ(T)` between the
+  maximum and the sum of the gauges of `Q₁TP₁` and `Q₂TP₂` when these sum to `T` and all four
+  outer maps are contractions.
 
 ## References
 
@@ -181,6 +192,82 @@ theorem gauge_comp_right_le_self {H : Type v}
   refine (Φ.gauge_comp_right_le A R).trans ?_
   rw [eNorm_eq_nnNorm]
   exact mul_le_of_le_one_right' (by exact_mod_cast hR)
+
+section
+
+variable {G : Type w} {H : Type v}
+  [NormedAddCommGroup G] [InnerProductSpace 𝕜 G] [CompleteSpace G]
+  [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+
+/-- Composing a bounded operator between Hilbert spaces on both sides by contractions does not
+increase its operator-ideal gauge. -/
+theorem gauge_le_of_eq_comp_comp
+    {S : H →L[𝕜] G} {T : E →L[𝕜] F} {L : F →L[𝕜] G} {R : H →L[𝕜] E}
+    (hL : ‖L‖ ≤ 1) (hR : ‖R‖ ≤ 1) (hS : S = L ∘L T ∘L R) :
+    Φ.gauge S ≤ Φ.gauge T :=
+  (congrArg Φ.gauge hS).le.trans <|
+    (Φ.gauge_comp_left_le_self hL _).trans (Φ.gauge_comp_right_le_self T hR)
+
+open ContinuousLinearMap in
+/-- Extending a bounded operator by zero along isometric embeddings of its source and target
+preserves its operator-ideal gauge. -/
+theorem gauge_comp_comp_adjoint_of_isometry
+    {U : F →L[𝕜] G} {V : E →L[𝕜] H} (hU : Isometry U) (T : E →L[𝕜] F) (hV : Isometry V) :
+    Φ.gauge (U ∘L T ∘L adjoint V) = Φ.gauge T := by
+  have hU' := (opNorm_le_of_lipschitzWith hU.lipschitzWith).trans_eq NNReal.coe_one
+  have hV' := (opNorm_le_of_lipschitzWith hV.lipschitzWith).trans_eq NNReal.coe_one
+  refine le_antisymm
+    (Φ.gauge_le_of_eq_comp_comp hU' ((adjoint.norm_map V).trans_le hV') rfl)
+    (Φ.gauge_le_of_eq_comp_comp ((adjoint.norm_map U).trans_le hU') hV' ?_)
+  simp only [comp_assoc, (isometry_iff_adjoint_comp_self V).mp hV, one_def, comp_id]
+  rw [← comp_assoc, (isometry_iff_adjoint_comp_self U).mp hU, one_def, id_comp]
+
+end
+
+/-- If `T` splits as the sum of two compressions by contractions, its gauge lies between the
+maximum and the sum of their gauges. The contractions need not be projections. -/
+theorem gauge_bounds_of_eq_comp_add_comp (T : E →L[𝕜] F)
+    {P₁ P₂ : E →L[𝕜] E} {Q₁ Q₂ : F →L[𝕜] F}
+    (hP₁ : ‖P₁‖ ≤ 1) (hP₂ : ‖P₂‖ ≤ 1) (hQ₁ : ‖Q₁‖ ≤ 1) (hQ₂ : ‖Q₂‖ ≤ 1)
+    (hT : T = Q₁ ∘L T ∘L P₁ + Q₂ ∘L T ∘L P₂) :
+    max (Φ.gauge (Q₁ ∘L T ∘L P₁)) (Φ.gauge (Q₂ ∘L T ∘L P₂)) ≤ Φ.gauge T ∧
+      Φ.gauge T ≤ Φ.gauge (Q₁ ∘L T ∘L P₁) + Φ.gauge (Q₂ ∘L T ∘L P₂) :=
+  ⟨max_le (Φ.gauge_le_of_eq_comp_comp hQ₁ hP₁ rfl) (Φ.gauge_le_of_eq_comp_comp hQ₂ hP₂ rfl),
+    (congrArg Φ.gauge hT).le.trans (Φ.gauge_add_le _ _)⟩
+
+section Endomorphisms
+
+variable {E F : Type v}
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+
+private theorem gauge_conjStarAlgEquiv_le (Φ : OperatorIdealFamily.{u, v, v} 𝕜)
+    (e : E ≃ₗᵢ[𝕜] F) (T : E →L[𝕜] E) : Φ.gauge (e.conjStarAlgEquiv T) ≤ Φ.gauge T := by
+  rw [LinearIsometryEquiv.conjStarAlgEquiv_apply]
+  exact (Φ.gauge_comp_left_le_self e.toLinearIsometry.norm_toContinuousLinearMap_le _).trans
+    (Φ.gauge_comp_right_le_self T e.symm.toLinearIsometry.norm_toContinuousLinearMap_le)
+
+/-- An operator-ideal gauge is invariant under conjugation `T ↦ e T e⁻¹` by a linear isometric
+equivalence of Hilbert spaces, in particular under unitary conjugation. -/
+@[simp]
+theorem gauge_conjStarAlgEquiv (Φ : OperatorIdealFamily.{u, v, v} 𝕜) (e : E ≃ₗᵢ[𝕜] F)
+    (T : E →L[𝕜] E) : Φ.gauge (e.conjStarAlgEquiv T) = Φ.gauge T :=
+  le_antisymm (gauge_conjStarAlgEquiv_le Φ e T)
+    (by simpa [← LinearIsometryEquiv.symm_conjStarAlgEquiv] using
+      gauge_conjStarAlgEquiv_le Φ e.symm (e.conjStarAlgEquiv T))
+
+/-- The gauge of a commutator is at most twice the operator norm of one entry times the gauge of
+the other: `Φ(⁅A, T⁆) ≤ 2 ‖T‖ Φ(A)`. -/
+theorem gauge_lie_le (Φ : OperatorIdealFamily.{u, v, v} 𝕜) (A T : E →L[𝕜] E) :
+    Φ.gauge ⁅A, T⁆ ≤ 2 * ‖T‖ₑ * Φ.gauge A := by
+  rw [Ring.lie_def, sub_eq_add_neg]
+  calc Φ.gauge (A * T + -(T * A)) ≤ Φ.gauge (A * T) + Φ.gauge (-(T * A)) := Φ.gauge_add_le _ _
+    _ = Φ.gauge (A * T) + Φ.gauge (T * A) := by rw [Φ.gauge_neg]
+    _ ≤ Φ.gauge A * ‖T‖ₑ + ‖T‖ₑ * Φ.gauge A :=
+        add_le_add (Φ.gauge_comp_right_le A T) (Φ.gauge_comp_left_le T A)
+    _ = 2 * ‖T‖ₑ * Φ.gauge A := by ring
+
+end Endomorphisms
 
 end OperatorIdealFamily
 

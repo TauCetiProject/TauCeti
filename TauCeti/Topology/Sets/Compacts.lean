@@ -25,8 +25,9 @@ open neighbourhoods of `f⁻¹(K)` (`TopologicalSpace.Compacts.baseChangeOpenNhd
 as Mathlib shows for compact neighbourhoods when the target is locally compact Hausdorff. It also
 records that Mathlib's image `TopologicalSpace.Compacts.map` is monotone, which makes cohomology
 with compact supports covariant in open embeddings, and that it preserves `⊥` and `⊔`, and `⊓` for
-an injective map. When the source is locally compact, every compact neighbourhood of `f(K)` is a
-neighbourhood of `f(K')` for some compact neighbourhood `K'` of `K`
+an injective map, for which it is undone by taking preimages
+(`TopologicalSpace.Compacts.preimage_map`). When the source is locally compact, every compact
+neighbourhood of `f(K)` is a neighbourhood of `f(K')` for some compact neighbourhood `K'` of `K`
 (`TopologicalSpace.Compacts.exists_mem_compactNhds_mem_compactNhds_map`), so the images of the
 compact neighbourhoods of `K` are cofinal among the compact neighbourhoods of `f(K)`
 (`TopologicalSpace.Compacts.exists_map_le_of_mem_compactNhds`). A compact set lies in one member
@@ -41,6 +42,7 @@ compact sets, one inside each of them (`TopologicalSpace.Compacts.exists_sup_eq_
 and a compact set covered by any family of open sets lies under the union of finitely many compact
 sets, each inside a member of the family
 (`TopologicalSpace.Compacts.exists_finset_le_sup_of_subset_iUnion`).
+The coercion of compact sets to sets is a monotone map (`TopologicalSpace.Compacts.coeOrderHom`).
 In a Hausdorff space, viewing a compact set as a closed set is monotone, and so a functor
 (`TopologicalSpace.Compacts.toClosedsFunctor`). In a
 locally compact space, a closed set disjoint from a compact set `K` misses some compact
@@ -50,7 +52,10 @@ A compact open set is nonempty exactly when it is not `⊥`
 (`TopologicalSpace.CompactOpens.coe_nonempty`), as Mathlib records for compact sets.
 `TopologicalSpace.Compacts.mem_inf_compl_toCloseds` describes the intersection of an open set with
 the open complement of a compact set of a Hausdorff space. Finally, inducing maps pull back compact
-sets contained in their range (`IsInducing.preimageCompacts`).
+sets contained in their range (`IsInducing.preimageCompacts`), so for an embedding `f` and open
+sets `V`, `W` with `f(V) ⊆ W`, `W` inside the range of `f` and `f⁻¹(W) ⊆ V`, taking images is an
+order isomorphism from the compact subsets of `V` to those of `W`
+(`IsEmbedding.compactsInsideOrderIso`).
 
 In a compact Hausdorff space, a finite categorical product of compact sets is their intersection
 (`TopologicalSpace.Compacts.coe_piObj`), so it lies in the product of any open sets containing
@@ -155,6 +160,11 @@ lemma map_inf [T2Space α] [T2Space β] (f : α → β) (hf : Continuous f) (hin
     Compacts.map f hf (K ⊓ L) = Compacts.map f hf K ⊓ Compacts.map f hf L :=
   Compacts.ext (image_inter hinj)
 
+/-- The preimage under an injective map of the image of a compact set is the set itself. -/
+lemma preimage_map {f : α → β} (hf : Continuous f) (hinj : f.Injective) (K : Compacts α) :
+    f ⁻¹' (Compacts.map f hf K : Set β) = K := by
+  rw [coe_map, hinj.preimage_image]
+
 /-- A compact set lies in one member of a directed family of open sets covering the space. -/
 lemma exists_subset_of_iSup_eq_top {ι : Type*} [Nonempty ι] {U : ι → Opens α}
     (hU : Directed (· ≤ ·) U) (hcover : ⨆ i, U i = ⊤) (K : Compacts α) :
@@ -181,7 +191,7 @@ lemma coe_compactNhdsOfSubsetInterior {K : Compacts α} (L : Compacts α)
   (rfl)
 
 /-- A compact neighbourhood of a compact set is a compact neighbourhood of every smaller one. -/
-lemma compactNhds_anti : Antitone (compactNhds (α := α)) :=
+lemma compactNhds_anti : Antitone (compactNhds (X := α)) :=
   fun _ _ h _ hL x ↦ hL ⟨x, h x.property⟩
 
 /-- In a weakly locally compact space, every compact set has a compact neighbourhood. -/
@@ -215,7 +225,16 @@ lemma exists_finset_le_sup_of_subset_iUnion [R1Space α] {ι : Type*} {U : ι �
   rw [← SetLike.coe_subset_coe, Compacts.coe_finset_sup, Finset.sup_set_eq_biUnion, hKL]
   exact subset_rfl
 
-lemma toCloseds_mono [T2Space α] : Monotone (Compacts.toCloseds (α := α)) :=
+variable (α) in
+/-- The coercion `K ↦ (K : Set α)` of compact sets to sets, as a monotone map. -/
+@[expose] def coeOrderHom : Compacts α →o Set α :=
+  ⟨SetLike.coe, fun _ _ ↦ id⟩
+
+@[simp]
+lemma coeOrderHom_apply (K : Compacts α) : coeOrderHom α K = (K : Set α) :=
+  (rfl)
+
+lemma toCloseds_mono [T2Space α] : Monotone (Compacts.toCloseds (X := α)) :=
   fun _ _ h ↦ h
 
 @[simp]
@@ -291,6 +310,23 @@ end PiObj
 
 end TopologicalSpace.Compacts
 
+namespace TopologicalSpace.NonemptyCompacts
+
+variable {X : Type*} [TopologicalSpace X] [T2Space X]
+
+/-- The range of the inclusion into closed sets consists of the nonempty compact sets. -/
+@[simp] theorem range_toCloseds : range (toCloseds (X := X)) =
+    {F : Closeds X | IsCompact (F : Set X) ∧ (F : Set X).Nonempty} := by
+  ext F
+  constructor
+  · rintro ⟨K, rfl⟩
+    simp only [mem_ofPred_eq, coe_toCloseds]
+    exact ⟨K.isCompact, K.nonempty⟩
+  · rintro ⟨hcompact, hnonempty⟩
+    exact ⟨⟨⟨F, hcompact⟩, hnonempty⟩, Closeds.ext (by simp)⟩
+
+end TopologicalSpace.NonemptyCompacts
+
 namespace TopologicalSpace.CompactOpens
 
 variable {α : Type*} [TopologicalSpace α]
@@ -318,3 +354,25 @@ lemma subset_map_preimageCompacts (hf : IsInducing f) {S : Set β} (hS : IsCompa
   (Set.image_preimage_eq_of_subset hSf).ge
 
 end Topology.IsInducing
+
+namespace Topology.IsEmbedding
+
+variable {α β : Type*} [TopologicalSpace α] [TopologicalSpace β] {f : α → β}
+
+/-- For an embedding `f` and open sets `V ⊆ α`, `W ⊆ β` with `f(V) ⊆ W`, `W` inside the range of
+`f` and `f⁻¹(W) ⊆ V`, taking images is an order isomorphism from the compact subsets of `V` to
+those of `W`; its inverse takes preimages (`IsInducing.preimageCompacts`). -/
+@[expose, simps]
+def compactsInsideOrderIso (hf : IsEmbedding f) {V : TopologicalSpace.Opens α}
+    {W : TopologicalSpace.Opens β} (h : f '' V ⊆ W) (hW : (W : Set β) ⊆ Set.range f)
+    (hV : f ⁻¹' W ⊆ V) : ↥V.compactsInside ≃o ↥W.compactsInside where
+  toFun K := ⟨TopologicalSpace.Compacts.map f hf.continuous K.val,
+    (Set.image_mono K.property).trans h⟩
+  invFun K := ⟨hf.isInducing.preimageCompacts K.val.isCompact (K.property.trans hW),
+    (Set.preimage_mono K.property).trans hV⟩
+  left_inv _ := Subtype.ext (TopologicalSpace.Compacts.ext (hf.injective.preimage_image _))
+  right_inv K := Subtype.ext
+    (TopologicalSpace.Compacts.ext (Set.image_preimage_eq_of_subset (K.property.trans hW)))
+  map_rel_iff' := Set.image_subset_image_iff hf.injective
+
+end Topology.IsEmbedding

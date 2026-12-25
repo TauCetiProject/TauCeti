@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 public import Mathlib.MeasureTheory.Function.Holder
 public import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 public import TauCeti.MeasureTheory.Function.Lp.One
+public import TauCeti.MeasureTheory.Measure.TemperateGrowth
 import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
@@ -78,6 +80,8 @@ function by a function of temperate growth multiplies the function pointwise
   `MeasureTheory.Lp.toTemperedDistribution_add_toTemperedDistribution_eq_iff`: functions in `Lᵖ`
   spaces for different exponents have the same tempered distribution, or tempered distributions
   adding up, exactly when the same holds almost everywhere.
+* `MeasureTheory.Lp.exists_toTemperedDistribution_eq_and_norm_le_of_subsingleton`: on a
+  subsingleton space every `Lᵖ` function is an `L^∞` function, with a bound on the norm.
 * `MeasureTheory.Lp.toTemperedDistribution_smul_eq_smul_of_ae_eq`: products of almost everywhere
   equal factors have the same tempered distribution, for any two Hölder triples of exponents.
 * `MeasureTheory.Lp.ae_eq_of_toTemperedDistribution_apply_eq`: an `Lᵖ` function whose pairings
@@ -100,6 +104,11 @@ function by a function of temperate growth multiplies the function pointwise
   an `L¹` function `v` agrees almost everywhere with `𝓕⁻ v`.
 * `MeasureTheory.Lp.eq_fourierInv_of_ae_eq`: every continuous representative of such a function
   is `𝓕⁻ v`.
+* `MeasureTheory.Lp.toTemperedDistribution_eq_fourierInv`: conversely, the tempered distribution of
+  an `Lᵖ` function that agrees almost everywhere with `𝓕⁻ h`, `h` integrable, is the inverse
+  Fourier transform of that of `h`.
+* `MeasureTheory.Lp.fourierMultiplierCLM_apply_of_ae_eq_fourierInv`: a Fourier multiplier with
+  symbol `σ`, applied to such a function, pairs with `φ` as `∫ (σ * 𝓕⁻ φ) • h`.
 * `MeasureTheory.Lp.smulLeftCLM_toTemperedDistribution_apply`: the product of the tempered
   distribution of an `Lᵖ` function `u` with a function `g` of temperate growth pairs with `φ` as
   `∫ φ • (g • u)`.
@@ -181,14 +190,34 @@ theorem toTemperedDistribution_apply_eq_inner (u : Lp ℂ 2 μ) (φ : 𝓢(E, �
     (u : 𝓢'(E, ℂ)) φ = ⟪(conjCLM φ).toLp 2 μ, u⟫_ℂ := by
   rw [toTemperedDistribution_apply_eq_integral_inner, SchwartzMap.integral_inner_eq_inner_toLp]
 
+/-- The `Lᵖ` class of a function `f` is, as a tempered distribution, integration against `f`. -/
+@[simp high]
+theorem _root_.MeasureTheory.MemLp.toTemperedDistribution_toLp_apply {f : E → F}
+    (hf : MemLp f p μ) (φ : 𝓢(E, ℂ)) :
+    ((hf.toLp f : Lp F p μ) : 𝓢'(E, F)) φ = ∫ x, φ x • f x ∂μ := by
+  rw [Lp.toTemperedDistribution_apply]
+  exact integral_congr_ae (hf.coeFn_toLp.mono fun x hx ↦ by simp only [hx])
+
 /-- The `Lᵖ` class of a function `f` of temperate growth is, as a tempered distribution,
 integration against `f`. -/
 theorem _root_.MeasureTheory.MemLp.toTemperedDistribution_toLp [SecondCountableTopology E]
     {f : E → F} (hmem : MemLp f p μ) (hf : f.HasTemperateGrowth) :
     ((hmem.toLp f : Lp F p μ) : 𝓢'(E, F)) = hf.toTemperedDistribution μ := by
   ext g
-  rw [Lp.toTemperedDistribution_apply]
-  exact integral_congr_ae <| hmem.coeFn_toLp.mono fun x hx ↦ by simp [hx]
+  exact hmem.toTemperedDistribution_toLp_apply g
+
+/-- As a tempered distribution, the `Lᵖ` class of the indicator function of a set `s` is integration
+against the restriction of `μ` to `s`. -/
+theorem _root_.MeasureTheory.MemLp.toTemperedDistribution_toLp_indicator_one
+    [SecondCountableTopology E] {s : Set E} (hs : MemLp (s.indicator fun _ ↦ (1 : ℂ)) p μ) :
+    ((hs.toLp _ : Lp ℂ p μ) : 𝓢'(E, ℂ)) = (μ.restrict s).toTemperedDistribution := by
+  have hs' : NullMeasurableSet s μ :=
+    (aemeasurable_indicator_const_iff (1 : ℂ)).1 hs.aestronglyMeasurable.aemeasurable
+  ext φ
+  simp only [hs.toTemperedDistribution_toLp_apply, Measure.toTemperedDistribution_apply,
+    ← integral_indicator₀ hs']
+  congr 1 with x
+  by_cases hx : x ∈ s <;> simp [hx]
 
 /-- As a tempered distribution, the constant one of `L^∞` is integration against `μ`. -/
 @[simp]
@@ -232,7 +261,8 @@ integral. -/
 theorem integrable_schwartzMap_smul {μ : Measure E} [μ.HasTemperateGrowth] {p : ENNReal}
     [hp : Fact (1 ≤ p)] (φ : 𝓢(E, ℂ)) (u : Lp F p μ) : Integrable (fun x ↦ φ x • u x) μ :=
   have : (1 - p⁻¹)⁻¹.HolderConjugate p := (ENNReal.HolderConjugate.inv_one_sub_inv' hp.out).symm
-  memLp_one_iff_integrable.1 ((φ.memLp (1 - p⁻¹)⁻¹ (μ := μ)).smul (Lp.memLp u))
+  memLp_one_iff_integrable.1
+    ((φ.memLp (1 - p⁻¹)⁻¹ (ENNReal.HolderConjugate.ne_zero _ p) μ).smul (Lp.memLp u))
 
 omit [FiniteDimensional ℝ E] in
 /-- **Hölder's inequality for the pairing of an `Lᵖ` function with a Schwartz function.** For a
@@ -242,7 +272,8 @@ theorem norm_toTemperedDistribution_apply_le {μ : Measure E} [μ.HasTemperateGr
     ‖(u : 𝓢'(E, F)) φ‖ ≤ ‖u‖ * ‖φ.toLp q μ‖ := by
   rw [Lp.toTemperedDistribution_apply, mul_comm, SchwartzMap.norm_toLp, Lp.norm_def,
     ← ENNReal.toReal_mul, ← toReal_eNorm]
-  exact ENNReal.toReal_mono (ENNReal.mul_ne_top (φ.memLp q μ).eLpNorm_ne_top
+  exact ENNReal.toReal_mono (ENNReal.mul_ne_top
+    (φ.memLp q (ENNReal.HolderConjugate.ne_zero q p) μ).eLpNorm_ne_top
     (Lp.memLp _).eLpNorm_ne_top) (TauCeti.enorm_integral_smul_le (p := q) (q := p))
 
 /-- Two functions of `Lᵖ` and of `L^q`, for possibly different exponents, have the same tempered
@@ -257,6 +288,35 @@ theorem toTemperedDistribution_eq_toTemperedDistribution_iff {μ : Measure E}
   ext φ
   simp only [toTemperedDistribution_apply]
   exact integral_congr_ae (h.mono fun x hx ↦ congrArg (φ x • ·) hx)
+
+/-- On a subsingleton space every `Lᵖ` function is a constant `L^∞` function `g ≡ u 0`, with
+`‖g‖_∞ ≤ C ‖u‖_p` for a nonnegative constant `C` independent of `u`. -/
+theorem exists_toTemperedDistribution_eq_and_norm_le_of_subsingleton [Subsingleton E]
+    {μ : Measure E} [μ.HasTemperateGrowth] {p : ENNReal} [hp : Fact (1 ≤ p)] :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ f : Lp F p μ, ∃ g : Lp F ⊤ μ, (f : 𝓢'(E, F)) = g ∧ ‖g‖ ≤ C * ‖f‖ := by
+  have := Measure.HasTemperateGrowth.isFiniteMeasureOnCompacts μ
+  have : CompactSpace E := Finite.compactSpace
+  refine ⟨(μ Set.univ ^ (1 / p.toReal)).toReal⁻¹, inv_nonneg.2 ENNReal.toReal_nonneg,
+    fun f ↦ ?_⟩
+  have hmem : MemLp (f : E → F) ⊤ μ :=
+    memLp_top_of_bound (Lp.aestronglyMeasurable f) ‖(f : E → F) 0‖
+      (ae_of_all _ fun x ↦ by rw [Subsingleton.elim x 0])
+  refine ⟨hmem.toLp _, toTemperedDistribution_eq_toTemperedDistribution_iff.2
+    hmem.coeFn_toLp.symm, ?_⟩
+  rcases eq_zero_or_neZero μ with rfl | hμ
+  · simp [Lp.norm_def]
+  have hm : 0 < (μ Set.univ ^ (1 / p.toReal)).toReal := ENNReal.toReal_pos
+    (ENNReal.rpow_pos (Measure.measure_univ_pos.2 hμ.out) (measure_ne_top _ _)).ne'
+    (ENNReal.rpow_ne_top_of_nonneg (by positivity) (measure_ne_top _ _))
+  have hf : (f : E → F) = fun _ ↦ f 0 := funext fun x ↦ by rw [Subsingleton.elim x 0]
+  -- Both norms are multiples of the constant value `‖f 0‖`.
+  have hfn : ‖f‖ = (μ Set.univ ^ (1 / p.toReal)).toReal * ‖(f : E → F) 0‖ := by
+    rw [Lp.norm_def, hf]
+    simp [eLpNorm_const _ (zero_lt_one.trans_le hp.out).ne' hμ.out, mul_comm]
+  have hgn : ‖hmem.toLp _‖ = ‖(f : E → F) 0‖ := by
+    rw [Lp.norm_toLp, hf]
+    simp [eLpNormEssSup_const _ hμ.out]
+  rw [hfn, hgn, inv_mul_cancel_left₀ hm.ne']
 
 /-- Products of `Lᵖ` functions whose factors agree almost everywhere define the same tempered
 distribution, also when the factors and the products lie in different Lebesgue spaces. -/
@@ -489,6 +549,33 @@ theorem eq_fourierInv_of_ae_eq {p : ENNReal} [Fact (1 ≤ p)]
     g = 𝓕⁻ (v : E → F) :=
   (hg.ae_eq_iff_eq volume (L1.integrable_coeFn v).continuous_fourierInv).1
     (hug.symm.trans (ae_eq_fourierInv_of_fourier_eq h))
+
+/-- **The converse of `ae_eq_fourierInv_of_fourier_eq`.** If `u ∈ Lᵖ` agrees almost everywhere with
+the inverse Fourier transform `𝓕⁻ h` of an integrable function `h`, then the tempered distribution
+of `u` is the inverse Fourier transform of that of `h`. -/
+theorem toTemperedDistribution_eq_fourierInv {p : ENNReal} [Fact (1 ≤ p)]
+    {u : Lp F p (volume : Measure E)} {h : E → F} (hh : Integrable h) (hu : u =ᵐ[volume] 𝓕⁻ h) :
+    (u : 𝓢'(E, F)) = 𝓕⁻ (((memLp_one_iff_integrable.2 hh).toLp h :
+      Lp F 1 (volume : Measure E)) : 𝓢'(E, F)) := by
+  ext φ
+  rw [fourierInv_toTemperedDistribution_apply _ hh (MemLp.coeFn_toLp _),
+    Lp.toTemperedDistribution_apply]
+  exact integral_congr_ae (hu.mono fun x hx ↦ by simp only [hx])
+
+/-- **Fourier multipliers on inverse Fourier transforms of integrable functions.** If `u ∈ Lᵖ`
+agrees almost everywhere with `𝓕⁻ h` for an integrable function `h`, the Fourier multiplier with
+symbol `σ` of temperate growth, applied to `u`, pairs with a Schwartz function `φ` as
+`∫ (σ * 𝓕⁻ φ) • h`. -/
+theorem fourierMultiplierCLM_apply_of_ae_eq_fourierInv {p : ENNReal} [Fact (1 ≤ p)]
+    {u : Lp F p (volume : Measure E)} {h : E → F} (hh : Integrable h) (hu : u =ᵐ[volume] 𝓕⁻ h)
+    {σ : E → ℂ} (hσ : σ.HasTemperateGrowth) (φ : 𝓢(E, ℂ)) :
+    TemperedDistribution.fourierMultiplierCLM F σ (u : 𝓢'(E, F)) φ =
+      ∫ ξ, (σ ξ * 𝓕⁻ φ ξ) • h ξ := by
+  rw [TemperedDistribution.fourierMultiplierCLM_apply, toTemperedDistribution_eq_fourierInv hh hu,
+    FourierTransform.fourier_fourierInv_eq, TemperedDistribution.fourierInv_apply,
+    smulLeftCLM_toTemperedDistribution_apply hσ]
+  refine integral_congr_ae ((memLp_one_iff_integrable.2 hh).coeFn_toLp.mono fun ξ hξ ↦ ?_)
+  simp only [hξ, smul_smul, mul_comm]
 
 end InnerProductSpace
 

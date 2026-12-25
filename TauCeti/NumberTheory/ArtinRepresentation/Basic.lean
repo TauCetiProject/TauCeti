@@ -15,6 +15,7 @@ public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import TauCeti.LinearAlgebra.End.FiniteOrder
+import TauCeti.RepresentationTheory.CharacterTable.Values
 import TauCeti.RepresentationTheory.Continuous.Hom
 
 /-!
@@ -142,6 +143,12 @@ theorem toRepresentation_apply (ρ : ArtinRep F V) (g : Field.absoluteGaloisGrou
     ρ.toRepresentation g v = ρ g v :=
   (rfl)
 
+/-- The operators of the underlying linear representation are the linear maps underlying the
+operators of `ρ`. -/
+theorem toRepresentation_apply_eq_coe (ρ : ArtinRep F V) (g : Field.absoluteGaloisGroup F) :
+    ρ.toRepresentation g = (ρ g : V →ₗ[ℂ] V) :=
+  LinearMap.ext (toRepresentation_apply ρ g)
+
 /-- An Artin representation is determined by its underlying linear representation. -/
 theorem toRepresentation_injective :
     Function.Injective (toRepresentation : ArtinRep F V → _) :=
@@ -187,6 +194,12 @@ instance finite_quotient_ker (ρ : ArtinRep F V) : Finite (Field.absoluteGaloisG
 /-- The kernel of an Artin representation has finite index. -/
 instance finiteIndex_ker (ρ : ArtinRep F V) : ρ.ker.FiniteIndex :=
   Subgroup.finiteIndex_of_finite_quotient
+
+/-- Every representing operator raised to the index of the kernel is the identity. -/
+theorem toRepresentation_pow_index_ker (ρ : ArtinRep F V) (g : Field.absoluteGaloisGroup F) :
+    ρ.toRepresentation g ^ ρ.ker.index = 1 := by
+  rw [← map_pow, ← MonoidHom.mem_ker, ρ.ker_toRepresentation]
+  exact Subgroup.pow_index_mem ρ.ker g
 
 /-- The image of an Artin representation, as a subgroup of the invertible operators on `V`. It is
 finite, of order the index of the kernel (`TauCeti.ArtinRep.quotientKerEquivRange`). -/
@@ -338,6 +351,20 @@ theorem ofLinearCharacter_apply (χ : Field.absoluteGaloisGroup F →ₜ* ℂˣ)
     (g : Field.absoluteGaloisGroup F) (z : ℂ) : ofLinearCharacter χ g z = χ g * z :=
   (ofContinuousRep_apply _ g z).trans (ContinuousRep.ofCharacter_apply χ g z)
 
+/-- The one-dimensional Artin representation of the trivial character is the trivial
+representation on `ℂ`. -/
+@[simp]
+theorem ofLinearCharacter_one : ofLinearCharacter (1 : Field.absoluteGaloisGroup F →ₜ* ℂˣ) =
+    trivial F ℂ :=
+  congrArg ofContinuousRep ContinuousRep.ofCharacter_one
+
+/-- The one-dimensional Artin representation of `χ` is the jointly continuous representation
+`TauCeti.ContinuousRep.ofCharacter χ`. -/
+@[simp]
+theorem toContinuousRep_ofLinearCharacter (χ : Field.absoluteGaloisGroup F →ₜ* ℂˣ) :
+    (ofLinearCharacter χ).toContinuousRep = ContinuousRep.ofCharacter χ :=
+  toContinuousRep_ofContinuousRep _
+
 @[simp]
 theorem toRepresentation_ofLinearCharacter (χ : Field.absoluteGaloisGroup F →ₜ* ℂˣ) :
     (ofLinearCharacter χ).toRepresentation =
@@ -373,12 +400,19 @@ exactly when the character takes at `g` its value at the identity, the dimension
 `ρ g` has finite order, a power of it being `ρ` of an element of the finite-index kernel. -/
 theorem mem_ker_iff_character_eq (ρ : ArtinRep F V) {g : Field.absoluteGaloisGroup F} :
     g ∈ ρ.ker ↔ ρ.character g = ρ.character 1 := by
-  have hpow : (ρ g : V →ₗ[ℂ] V) ^ ρ.ker.index = 1 := by
-    rw [← ContinuousLinearMap.toLinearMap_pow, ← map_pow,
-      mem_ker.mp (Subgroup.pow_index_mem ρ.ker g), ContinuousLinearMap.toLinearMap_one]
+  have hpow : (ρ g : V →ₗ[ℂ] V) ^ ρ.ker.index = 1 := ρ.toRepresentation_pow_index_ker g
   rw [mem_ker, ContRepresentation.character_one, character_apply,
     Module.End.trace_eq_finrank_iff Subgroup.index_ne_zero_of_finite hpow,
     ← ContinuousLinearMap.toLinearMap_one, ContinuousLinearMap.coe_inj]
+
+/-- **The character at an inverse is the complex conjugate of the character.** -/
+theorem character_apply_inv (ρ : ArtinRep F V) (g : Field.absoluteGaloisGroup F) :
+    ρ.character g⁻¹ = starRingEnd ℂ (ρ.character g) := by
+  -- The operator `ρ g` has finite order, dividing the index of the kernel.
+  rw [character_apply, character_apply, ← toRepresentation_apply_eq_coe,
+    ← toRepresentation_apply_eq_coe]
+  exact (Representation.conj_char_eq_char_inv_of_apply_pow_eq_one ρ.toRepresentation
+    Subgroup.index_ne_zero_of_finite (ρ.toRepresentation_pow_index_ker g)).symm
 
 /-- The character of the trivial Artin representation is the constant function at the dimension
 of `V`. -/

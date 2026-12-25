@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.Combinatorics.SimpleGraph.Backtracking
 public import TauCeti.Combinatorics.SimpleGraph.Dart.Matrix
 import Mathlib.Data.Set.Finite.List
+import TauCeti.Algebra.BigOperators.Ring.Finset
 
 /-!
 # The Hashimoto matrix of a simple graph
@@ -35,16 +36,30 @@ the determinant formula `ζ(u) = det(1 - u B)⁻¹`.
 
 * `SimpleGraph.hashimotoMatrix_map`: the Hashimoto matrix is preserved by maps of the entries that
   send `0` to `0` and `1` to `1`.
+* `SimpleGraph.hashimotoMatrix_pow_map`: ring homomorphisms preserve Hashimoto matrix powers.
 * `SimpleGraph.sum_row_hashimotoMatrix`, `SimpleGraph.sum_col_hashimotoMatrix`: the row of a dart
   `a` sums to `deg a.snd - 1` and the column of a dart `b` sums to `deg b.fst - 1`.
 * `SimpleGraph.hashimotoMatrix_add_dartSymmMatrix`: `B + J = Tᵀ S` for the dart start, end and
   reversal matrices `S`, `T`, `J`, the form in which Bass's three-term determinant formula
   (`SimpleGraph.bass_determinant_formula_of_add_dartSymmMatrix_eq`) applies to `B`.
+* `SimpleGraph.closedNonBacktrackingCount_pos_iff`: positivity detects a walk at positive lengths
+  when the dart type is finite.
+* `SimpleGraph.IsAcyclic.closedNonBacktrackingCount_eq_zero`: positive counts vanish in a forest.
+* `SimpleGraph.isAcyclic_iff_closedNonBacktrackingCount_eq_zero`: the converse for finitely many
+  darts.
 * `SimpleGraph.hashimotoMatrix_pow_apply`: the entry `(Bᵏ) a b` is the number of sequences of darts
   `a = d₀, d₁, …, d_k = b` in which each dart ends where the next starts and is not followed by its
   reverse.
 * `SimpleGraph.trace_hashimotoMatrix_pow`: for `m ≠ 0`, `tr Bᵐ = N_m`. For `m = 0` the trace is
   the number of darts, while `N₀` is the number of vertices (`closedNonBacktrackingCount_zero`).
+
+* `SimpleGraph.hashimotoMatrix_cycleGraph_pow_apply` computes each entry of a Hashimoto power
+  over any semiring for a cycle on `n ≥ 3` vertices. Each step advances the starting vertex by
+  the same amount, either `1` or `-1` modulo `n`.
+* `SimpleGraph.trace_hashimotoMatrix_cycleGraph_pow` gives trace `2n` when `n ∣ m` and zero
+  otherwise for the `m`-th power on this cycle, including `m = 0`.
+* `SimpleGraph.closedNonBacktrackingCount_cycleGraph` gives the same formula for the number of
+  closed non-backtracking walks without tail at positive lengths.
 
 ## References
 
@@ -77,6 +92,13 @@ point. -/
 noncomputable def closedNonBacktrackingCount (G : SimpleGraph V) (m : ℕ) : ℕ :=
   Nat.card {c : Σ u : V, G.Walk u u // c.2.length = m ∧ c.2.IsNonBacktrackingCycle}
 
+/-- `N_m` is the number of closed non-backtracking walks of length `m`, each with its starting
+vertex. -/
+theorem closedNonBacktrackingCount_def (G : SimpleGraph V) (m : ℕ) :
+    G.closedNonBacktrackingCount m =
+      Nat.card {c : Σ u : V, G.Walk u u // c.2.length = m ∧ c.2.IsNonBacktrackingCycle} :=
+  (rfl)
+
 /-- The closed walks of length zero are the walks `nil`, one at each vertex. -/
 theorem closedNonBacktrackingCount_zero (G : SimpleGraph V) :
     G.closedNonBacktrackingCount 0 = Nat.card V :=
@@ -88,6 +110,53 @@ theorem closedNonBacktrackingCount_zero (G : SimpleGraph V) :
         · rfl
         · simp at hp
       right_inv _ := rfl }
+
+/-- At positive lengths the walk count is nonzero exactly when a closed
+non-backtracking walk of that length exists. Finiteness of darts suffices. -/
+theorem closedNonBacktrackingCount_pos_iff (G : SimpleGraph V) [Finite G.Dart]
+    {m : ℕ} (hm : 0 < m) :
+    0 < G.closedNonBacktrackingCount m ↔
+      ∃ (u : V) (p : G.Walk u u), p.length = m ∧ p.IsNonBacktrackingCycle := by
+  have : Finite {l : List G.Dart // l.length = m} := (List.finite_length_eq G.Dart m).to_subtype
+  have hfinite : Finite {c : Σ u : V, G.Walk u u //
+      c.2.length = m ∧ c.2.IsNonBacktrackingCycle} := by
+    refine Finite.of_injective
+      (fun p => (⟨p.val.2.darts, p.val.2.length_darts.trans p.property.1⟩ :
+        {l : List G.Dart // l.length = m})) ?_
+    rintro ⟨⟨u, p⟩, hp⟩ ⟨⟨v, q⟩, _⟩ he
+    have hd : p.darts = q.darts := congrArg Subtype.val he
+    have hp' : ¬p.Nil := p.not_nil_iff_lt_length.mpr (hp.1.symm ▸ hm)
+    have huv := Walk.start_eq_of_darts_eq hp' hd
+    subst v
+    exact Subtype.ext (congrArg (Sigma.mk u) (Walk.darts_injective hd))
+  rw [closedNonBacktrackingCount, Nat.card_pos_iff]
+  simp only [nonempty_subtype, Sigma.exists, hfinite, and_true]
+
+/-- Every positive-length count of a forest is zero. -/
+theorem IsAcyclic.closedNonBacktrackingCount_eq_zero {G : SimpleGraph V} (hG : G.IsAcyclic)
+    {m : ℕ} (hm : 0 < m) : G.closedNonBacktrackingCount m = 0 := by
+  have : IsEmpty {c : Σ u : V, G.Walk u u // c.2.length = m ∧ c.2.IsNonBacktrackingCycle} :=
+    ⟨by
+      rintro ⟨⟨u, p⟩, hlen, hp⟩
+      have hpath := (hG.isPath_iff_isChain_darts p).mpr (p.isNonBacktrackingCycle_iff.mp hp).1
+      have hnil := Walk.isPath_iff_nil.mp hpath
+      exact (Nat.ne_of_gt hm) (hlen.symm.trans (Walk.length_eq_zero_iff.mpr hnil))⟩
+  rw [closedNonBacktrackingCount]
+  exact Nat.card_of_isEmpty
+
+/-- A graph with finitely many darts is a forest exactly when all positive-length counts vanish. -/
+theorem isAcyclic_iff_closedNonBacktrackingCount_eq_zero (G : SimpleGraph V) [Finite G.Dart] :
+    G.IsAcyclic ↔ ∀ m : ℕ, 0 < m → G.closedNonBacktrackingCount m = 0 := by
+  constructor
+  · exact fun h _ hm => h.closedNonBacktrackingCount_eq_zero hm
+  · rw [isAcyclic_iff_forall_not_isCycle]
+    intro h u p hp
+    have hlen : 0 < p.length := Walk.not_nil_iff_lt_length.mp hp.not_nil
+    have hpos := (G.closedNonBacktrackingCount_pos_iff hlen).mpr
+      ⟨u, p, rfl, hp.isNonBacktrackingCycle⟩
+    exact hpos.ne' (h p.length hlen)
+
+section Matrix
 
 variable [DecidableEq V] (R : Type*) (G)
 
@@ -137,6 +206,14 @@ theorem hashimotoMatrix_map [Zero R] [One R] {S : Type*} [Zero S] [One S] (f : R
   ext a b
   simp only [map_apply, hashimotoMatrix_apply]
   split_ifs <;> assumption
+
+/-- Applying a ring homomorphism entrywise to a Hashimoto matrix power changes its coefficients
+to the target semiring. -/
+@[simp]
+theorem hashimotoMatrix_pow_map (G : SimpleGraph V) [Fintype G.Dart]
+    {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S) (m : ℕ) :
+    (G.hashimotoMatrix R ^ m).map f = G.hashimotoMatrix S ^ m := by
+  rw [Matrix.map_pow, hashimotoMatrix_map f (map_zero f) (map_one f)]
 
 /-- Adding the backtracking steps back to the Hashimoto matrix gives all steps between adjacent
 darts: `B + J = Tᵀ S`, for `S`, `T` the dart start and end matrices and `J` the reversal matrix. -/
@@ -294,5 +371,60 @@ theorem trace_hashimotoMatrix_pow [Semiring R] {m : ℕ} (hm : m ≠ 0) :
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
   simp only [trace, diag_apply, hashimotoMatrix_pow_apply]
   rw [← Nat.cast_sum, ← Nat.card_sigma, Nat.succ_eq_add_one, closedNonBacktrackingCount_add_one]
+
+end Matrix
+
+section Cycle
+
+open scoped Fin.NatCast
+
+variable {n : ℕ} {R : Type*} [Semiring R]
+
+/-- On a cycle of size `n + 3`, the entry of the `m`-th Hashimoto power over any semiring is
+one if the target dart has the same direction and starts `m` steps along it, and zero otherwise. -/
+theorem hashimotoMatrix_cycleGraph_pow_apply (m : ℕ)
+    (a b : (cycleGraph (n + 3)).Dart) :
+    ((cycleGraph (n + 3)).hashimotoMatrix R ^ m) a b =
+      if a.fst + m • (a.snd - a.fst) = b.fst ∧ a.snd - a.fst = b.snd - b.fst then 1 else 0 := by
+  induction m generalizing a with
+  | zero =>
+    by_cases h : a.fst = b.fst <;> simp [Matrix.one_apply, Dart.ext_iff, Prod.ext_iff, h]
+  | succ m ih =>
+    have hrow : ∑ c, (cycleGraph (n + 3)).hashimotoMatrix R a c = 1 := by
+      rw [sum_row_hashimotoMatrix, cycleGraph_degree_three_le]
+      norm_num
+    rw [pow_succ', Matrix.mul_apply]
+    -- Every admissible successor gives the same entry of the remaining power.
+    refine Eq.trans ?_ (TauCeti.sum_mul_const_of_sum_eq_one hrow _)
+    refine Fintype.sum_congr _ _ fun c ↦ ?_
+    rw [hashimotoMatrix_apply]
+    split
+    next h =>
+      rw [ih, NonBacktrackingDartAdj.snd_sub_fst_eq_of_cycleGraph h, ← h.1]
+      rw [succ_nsmul', ← add_assoc, add_sub_cancel]
+    next => simp
+
+/-- For a cycle on `n ≥ 3` vertices, the trace of the `m`-th power of the Hashimoto matrix
+is `2n` in the coefficient semiring when `n ∣ m`, and zero otherwise. This includes `m = 0`. -/
+theorem trace_hashimotoMatrix_cycleGraph_pow (hn : 3 ≤ n) (m : ℕ) :
+    ((cycleGraph n).hashimotoMatrix R ^ m).trace = if n ∣ m then 2 * (n : R) else 0 := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  rw [Matrix.trace, Finset.sum_eq_card_nsmul (b := if k + 3 ∣ m then (1 : R) else 0)]
+  · split <;> simp [dart_card_eq_sum_degrees, cycleGraph_degree_three_le, mul_comm]
+  · intro a _
+    rw [Matrix.diag_apply, hashimotoMatrix_cycleGraph_pow_apply]
+    rcases cycleGraph_adj.mp a.adj with h | h
+    · rw [← neg_sub a.fst, h]
+      simp [nsmul_one, Fin.natCast_eq_zero]
+    · simp [h, nsmul_one, Fin.natCast_eq_zero]
+
+/-- At positive length `m`, the cycle on `n ≥ 3` vertices has `2n` closed non-backtracking
+walks without tail if `n ∣ m`, and none otherwise. -/
+theorem closedNonBacktrackingCount_cycleGraph {m : ℕ} (hn : 3 ≤ n) (hm : m ≠ 0) :
+    (cycleGraph n).closedNonBacktrackingCount m = if n ∣ m then 2 * n else 0 := by
+  simpa only [trace_hashimotoMatrix_pow hm, Nat.cast_id] using
+    trace_hashimotoMatrix_cycleGraph_pow (R := ℕ) hn m
+
+end Cycle
 
 end SimpleGraph

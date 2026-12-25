@@ -73,7 +73,9 @@ The continuous linear `outerProjection` and `middleProjection` retain the outer 
 cocycle of a compatible triple.
 Compact holomorphic realization identifies functions and cocycles with their native Bergman
 classes. `Bergman.Lifting` proves surjectivity and uniform bounded lifting of the middle projection.
-These Banach spaces and compact restrictions enter the analytic finiteness argument for `H¹`.
+These Banach spaces and compact restrictions enter Forster's argument that finitely many cocycles
+span the holomorphic cocycles of a chart cover up to coboundaries
+(`ChartBergman.exists_finset_forall_cocycle_eq_add_smul_sub`).
 
 ## References
 
@@ -685,8 +687,7 @@ private def holomorphicSectionBoundedAux
     boundedHolomorphicFunctions ℂ (e.imageOpens W) := by
   let f : (holomorphicStructureSheaf 𝓘(ℂ) X).obj.obj (op U) :=
     holomorphicStructureSheafModules.sectionsLinearEquiv 𝓘(ℂ) X (op U) s
-  let G : ℂ → ℂ := (Function.extend Subtype.val
-    (holomorphicStructureSheaf.toFun 𝓘(ℂ) X (op U) f) (fun _ ↦ 0)) ∘ e.symm
+  let G : ℂ → ℂ := holomorphicStructureSheaf.extend f ∘ e.symm
   have ha : AnalyticOnNhd ℂ G (e.imageOpens U) := by
     intro z hz
     obtain ⟨hzt, hzU⟩ := mem_imageOpens.1 hz
@@ -707,7 +708,7 @@ private theorem holomorphicSectionBoundedAux_apply
       s ⟨e.symm z, hKU (subset_closure (mem_imageOpens.1 z.property).2)⟩ := by
   simp only [holomorphicSectionBoundedAux, BoundedHolomorphicFunctions.of_apply,
     Function.comp_apply]
-  exact (Subtype.val_injective.extend_apply _ _
+  exact (holomorphicStructureSheaf.extend_apply _
     ⟨e.symm z, hKU (subset_closure (mem_imageOpens.1 z.property).2)⟩).trans
       (holomorphicStructureSheafModules.sectionsLinearEquiv_apply _ _ _ _ _)
 

@@ -18,6 +18,10 @@ parameter `1 / (4n)`, so for every real `β`
 These are the exponential moment bounds for a single hypothesis that, combined with the
 PAC-Bayesian change of measure inequality `TauCeti.measure_exists_integral_gt_klDiv_add_log_le`,
 give Catoni's bound at a fixed inverse temperature.
+By Fubini's theorem the first bound also holds for the average of the exponential moment over a
+probability measure on hypotheses fixed before the sample; this averaged bound feeds the oracle
+inequality in expectation for the Gibbs posterior,
+`TauCeti.PACBayes.integral_risk_gibbsPosterior_le`.
 
 The proof combines Hoeffding's lemma `ProbabilityTheory.hasSubgaussianMGF_of_mem_Icc` for each
 coordinate of the sample, the independence of the coordinates under the product law
@@ -118,5 +122,44 @@ theorem integral_exp_mul_empiricalRisk_sub_risk_le (hn : n ≠ 0) (hm : AEMeasur
     ∫ S, exp (β * (empiricalRisk ℓ S θ - risk P ℓ θ)) ∂(Measure.pi fun _ : Fin n ↦ P) ≤
       exp (β ^ 2 / (8 * n)) :=
   integral_exp_mul_le_of_hasSubgaussianMGF (hasSubgaussianMGF_empiricalRisk_sub_risk hn hm hb) β
+
+/-- For a jointly measurable loss with values in `[0, 1]`, a finite measure `π` on hypotheses, every
+real `β` and every sample `S`, the weight `exp (β (risk − empirical risk on S))` is integrable
+against `π`. -/
+theorem integrable_exp_mul_risk_sub_empiricalRisk [MeasurableSpace Θ] {π : Measure Θ}
+    [IsFiniteMeasure π] (hℓ : Measurable (Function.uncurry ℓ)) (hb : ∀ θ z, ℓ θ z ∈ Icc 0 1)
+    (β : ℝ) (S : Fin n → Z) :
+    Integrable (fun θ ↦ exp (β * (risk P ℓ θ - empiricalRisk ℓ S θ))) π :=
+  integrable_exp_mul_of_mem_Icc (a := -1) (b := 1) ((measurable_risk hℓ).sub
+    ((measurable_empiricalRisk hℓ).comp measurable_prodMk_right)).aemeasurable
+    (ae_of_all _ fun θ ↦ risk_sub_empiricalRisk_mem_Icc (hb θ) S)
+
+/-- For a jointly measurable loss with values in `[0, 1]`, a finite measure `π` on hypotheses and
+every real `β`, the weight `exp (β (risk − empirical risk))` is integrable jointly in the sample,
+drawn from the product of `P`, and the hypothesis, drawn from `π`. -/
+theorem integrable_exp_mul_risk_sub_empiricalRisk_prod [MeasurableSpace Θ] {π : Measure Θ}
+    [IsFiniteMeasure π] (hℓ : Measurable (Function.uncurry ℓ)) (hb : ∀ θ z, ℓ θ z ∈ Icc 0 1)
+    (β : ℝ) :
+    Integrable (fun p : (Fin n → Z) × Θ ↦ exp (β * (risk P ℓ p.2 - empiricalRisk ℓ p.1 p.2)))
+      ((Measure.pi fun _ : Fin n ↦ P).prod π) :=
+  integrable_exp_mul_of_mem_Icc (a := -1) (b := 1) (((measurable_risk hℓ).comp measurable_snd).sub
+    ((measurable_empiricalRisk hℓ).comp measurable_swap)).aemeasurable
+    (ae_of_all _ fun p ↦ risk_sub_empiricalRisk_mem_Icc (hb p.2) p.1)
+
+/-- **Hoeffding's exponential moment bound, averaged over a prior.** For a jointly measurable loss
+with values in `[0, 1]`, a probability measure `π` on hypotheses, a sample of size `n ≠ 0` drawn
+from the product of `P` and every real `β`, the mean over samples of
+`∫ exp (β (risk − empirical risk)) dπ` is at most `exp (β² / (8n))`. -/
+theorem integral_integral_exp_mul_risk_sub_empiricalRisk_le [MeasurableSpace Θ] {π : Measure Θ}
+    [IsProbabilityMeasure π] (hn : n ≠ 0) (hℓ : Measurable (Function.uncurry ℓ))
+    (hb : ∀ θ z, ℓ θ z ∈ Icc 0 1) (β : ℝ) :
+    ∫ S, ∫ θ, exp (β * (risk P ℓ θ - empiricalRisk ℓ S θ)) ∂π ∂(Measure.pi fun _ : Fin n ↦ P) ≤
+      exp (β ^ 2 / (8 * n)) := by
+  rw [integral_integral_swap (integrable_exp_mul_risk_sub_empiricalRisk_prod hℓ hb β)]
+  calc _ ≤ ∫ _ : Θ, exp (β ^ 2 / (8 * n)) ∂π :=
+        integral_mono_of_nonneg (ae_of_all _ fun _ ↦ integral_nonneg fun _ ↦ (Real.exp_pos _).le)
+          (integrable_const _) (ae_of_all _ fun θ ↦ integral_exp_mul_risk_sub_empiricalRisk_le hn
+            hℓ.of_uncurry_left.aemeasurable (ae_of_all _ (hb θ)) β)
+    _ = _ := by simp
 
 end TauCeti.PACBayes

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 public import Mathlib.Topology.VectorBundle.Riemannian
 
 /-!
@@ -44,7 +45,7 @@ continuous reference inner products on the fibres.
   and `b x₀ ∈ e.baseSet`.
 * `Bundle.Trivialization.continuousOn_innerSL_comp_symmL`: the covectors `⟪η x, ·⟫` of a
   section continuous on a subset of the base set of a trivialization, read in it, are continuous
-  there.
+  there, with `Bundle.Trivialization.continuousAt_innerSL_comp_symmL` its version at a point.
 * `IsOpen.norm_lt_bundle`: the vectors of norm less than `r` over an open set form an open subset
   of the total space.
 * `IsCompact.norm_le_bundle`: the vectors of norm at most `r` over a compact set form a compact
@@ -53,14 +54,23 @@ continuous reference inner products on the fibres.
   bounded trivializations.
 * `Bundle.RiemannianMetric.ext`: bare Riemannian metrics are equal when their fibrewise inner
   products agree.
+* `Bundle.RiemannianBundle.ext`: two `RiemannianBundle` structures are equal when their
+  fibrewise inner products agree.
 * `Bundle.RiemannianMetric.inner_riemannianBundle`: the inner product induced by
   `[RiemannianBundle]` is `RiemannianBundle.g.inner`.
 * `Bundle.RiemannianMetric.norm_eq_sqrt_inner`: the induced fiber norm equals the
   square root of the diagonal inner product.
 * `Bundle.RiemannianMetric.isSymm_toBilinForm_inner`: the inner product of a Riemannian metric
   on a fiber is a symmetric bilinear form.
+* `Bundle.RiemannianMetric.posDef_toQuadraticMap_toBilinForm_inner`: the quadratic form of a
+  Riemannian metric on a fiber is positive definite.
 * `Bundle.RiemannianMetric.inner_self_nonneg`: the diagonal values `g(v, v)` of a metric are
   nonnegative.
+* `Bundle.RiemannianMetric.seminorm`: the norms `v ↦ √(g v v)` of a Riemannian metric `g`, which is
+  an argument and not an instance, so that two metrics on one bundle can be compared
+  (`Bundle.RiemannianMetric.seminorm_le_smul_iff`).
+* `Bundle.ContinuousRiemannianMetric.ext`: continuous Riemannian metrics are equal when their
+  fibrewise inner products agree.
 * `Bundle.RiemannianMetric.toContinuousRiemannianMetric`: a Riemannian metric whose induced fibre
   inner products vary continuously, as a continuous Riemannian metric.
 * `Bundle.ContinuousRiemannianMetric.continuous_inner`: the pointwise inner product of two
@@ -73,7 +83,7 @@ continuous reference inner products on the fibres.
 public section
 
 open Bundle Filter Set
-open scoped Topology
+open scoped NNReal Topology
 
 namespace TauCeti
 
@@ -149,6 +159,24 @@ theorem Bundle.Trivialization.continuousOn_innerSL_comp_symmL [FiniteDimensional
       (continuousOn_id.prodMk continuousOn_const) fun x hx ↦ ⟨hx, mem_univ v⟩
   refine (hη.inner_bundle hv).congr fun x hx ↦ ?_
   rw [ContinuousLinearMap.comp_apply, innerSL_apply_apply, e.symmL_apply (hs hx)]
+
+/-- **Pairing with a section continuous at a point, in a trivialization.** For a section `η` of a
+continuous Riemannian bundle with finite-dimensional model fiber, continuous at a point `x₀` of the
+base set of a trivialization `e`, the covectors `⟪η x, ·⟫` read in `e`,
+`x ↦ ⟪η x, ·⟫ ∘L e.symmL ℝ x`, are continuous at `x₀`. -/
+theorem Bundle.Trivialization.continuousAt_innerSL_comp_symmL [FiniteDimensional ℝ F]
+    (e : Trivialization F (π F E)) [e.IsLinear ℝ] {η : ∀ x, E x} {x₀ : B}
+    (hx₀ : x₀ ∈ e.baseSet) (hη : ContinuousAt (fun x ↦ TotalSpace.mk' F x (η x)) x₀) :
+    ContinuousAt (fun x ↦ innerSL ℝ (η x) ∘L e.symmL ℝ x) x₀ := by
+  have hx : e.baseSet ∈ 𝓝 x₀ := e.open_baseSet.mem_nhds hx₀
+  refine continuousAt_clm_apply.2 fun v ↦ ?_
+  -- The section `x ↦ e.symm x v` is continuous at `x₀`.
+  have hv : ContinuousAt (fun x ↦ TotalSpace.mk' F x (e.symm x v)) x₀ :=
+    (e.continuousOn_symm.continuousAt (prod_mem_nhds hx univ_mem)).comp
+      (f := fun x ↦ (x, v)) (by fun_prop)
+  refine (hη.inner_bundle hv).congr ?_
+  filter_upwards [hx] with x hx
+  rw [ContinuousLinearMap.comp_apply, innerSL_apply_apply, e.symmL_apply hx]
 
 /-- In a continuous Riemannian bundle, the vectors of norm less than `r` lying over an open subset
 of the base form an open subset of the total space. -/
@@ -268,13 +296,72 @@ theorem isSymm_toBilinForm_inner (g : RiemannianMetric E) (b : B) :
     (g.inner b).toBilinForm.IsSymm :=
   LinearMap.BilinForm.isSymm_def.mpr (g.symm b)
 
+/-- The quadratic form of a Riemannian metric on a fiber is positive definite. -/
+theorem posDef_toQuadraticMap_toBilinForm_inner (g : RiemannianMetric E) (b : B) :
+    (g.inner b).toBilinForm.toQuadraticMap.PosDef :=
+  fun v hv ↦ by simpa using g.pos b v hv
+
 /-- The diagonal values of a Riemannian metric are nonnegative. -/
 theorem inner_self_nonneg (g : RiemannianMetric E) (b : B) (v : E b) : 0 ≤ g.inner b v v := by
   rcases eq_or_ne v 0 with rfl | hv
   · simp
   · exact (g.pos b v hv).le
 
+section Seminorm
+
+variable [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)]
+
+/-- The norm `v ↦ √(g v v)` of a Riemannian metric `g` on the fibre at `b`. The metric is an
+argument and not an instance, so that several metrics can be used on one bundle. -/
+noncomputable def seminorm (g : RiemannianMetric E) (b : B) : Seminorm ℝ (E b) :=
+  letI : RiemannianBundle E := ⟨g⟩
+  normSeminorm ℝ (E b)
+
+/-- The norm of a Riemannian metric is the square root of its quadratic form. -/
+theorem seminorm_apply (g : RiemannianMetric E) (b : B) (v : E b) :
+    g.seminorm b v = √(g.inner b v v) :=
+  norm_eq_sqrt_inner g b v
+
+/-- The square of the norm of a Riemannian metric is its quadratic form. -/
+theorem seminorm_sq (g : RiemannianMetric E) (b : B) (v : E b) :
+    g.seminorm b v ^ 2 = g.inner b v v := by
+  rw [seminorm_apply, Real.sq_sqrt (g.inner_self_nonneg b v)]
+
+/-- The norms of two Riemannian metrics compare by `a` exactly when their quadratic forms compare
+by `a ^ 2`. -/
+theorem seminorm_le_smul_iff {g g' : RiemannianMetric E} {b : B} {a : ℝ≥0} :
+    g'.seminorm b ≤ a • g.seminorm b ↔ ∀ v, g'.inner b v v ≤ (a : ℝ) ^ 2 * g.inner b v v := by
+  refine forall_congr' fun v ↦ ?_
+  rw [← seminorm_sq, ← seminorm_sq, ← mul_pow]
+  exact (pow_le_pow_iff_left₀ (apply_nonneg _ _)
+    (mul_nonneg a.coe_nonneg (apply_nonneg _ _)) two_ne_zero).symm
+
+/-- For the metric installed as the `RiemannianBundle` instance, `Bundle.RiemannianMetric.seminorm`
+is the norm of the fibre. -/
+@[simp]
+theorem seminorm_riemannianBundle [h : RiemannianBundle E] (b : B) :
+    h.g.seminorm b = normSeminorm ℝ (E b) :=
+  (rfl)
+
+end Seminorm
+
 end Bundle.RiemannianMetric
+
+namespace Bundle.RiemannianBundle
+
+variable {B : Type*} {E : B → Type*} [∀ b, TopologicalSpace (E b)] [∀ b, AddCommGroup (E b)]
+  [∀ b, Module ℝ (E b)]
+
+/-- Two `RiemannianBundle` structures on the same bundle are equal when all their fibrewise inner
+products agree. -/
+@[ext]
+theorem ext {g₁ g₂ : RiemannianBundle E}
+    (heq : ∀ b v w, g₁.g.inner b v w = g₂.g.inner b v w) : g₁ = g₂ := by
+  obtain ⟨g₁⟩ := g₁
+  obtain ⟨g₂⟩ := g₂
+  exact congrArg RiemannianBundle.mk (Bundle.RiemannianMetric.ext heq)
+
+end Bundle.RiemannianBundle
 
 namespace Bundle.ContinuousRiemannianMetric
 
@@ -283,6 +370,17 @@ section Inner
 variable {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, TopologicalSpace (E x)]
   [∀ x, AddCommGroup (E x)] [∀ x, Module ℝ (E x)] [FiberBundle F E] [VectorBundle ℝ F E]
   {X : Type*} [TopologicalSpace X] {b : X → B} {v w : ∀ x, E (b x)} {s : Set X} {x₀ : X}
+
+/-- Continuous Riemannian metrics are equal when all their fibrewise inner products agree. -/
+@[ext]
+theorem ext {g h : ContinuousRiemannianMetric F E}
+    (heq : ∀ b v w, g.inner b v w = h.inner b v w) : g = h := by
+  cases g
+  cases h
+  congr 1
+  funext b
+  ext v w
+  exact heq b v w
 
 /-- The diagonal values of a continuous Riemannian metric are nonnegative. -/
 theorem inner_self_nonneg (g : ContinuousRiemannianMetric F E) (b : B) (v : E b) :

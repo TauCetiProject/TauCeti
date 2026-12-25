@@ -47,8 +47,12 @@ unfolded by hand.
 * `Matrix.SpecialLinearGroup.toGL_smul`, `Matrix.SpecialLinearGroup.mapGL_smul`: the
   `SL(2, ℝ)`- and `SL(2, R)`-actions on `ℍ` agree with the `GL(2, ℝ)`-action of the underlying
   matrix, generalizing Mathlib's `ModularGroup.sl_moeb`.
+* `Matrix.SpecialLinearGroup.normSq_smul_I` expresses the squared modulus of the image of
+  `i` as the ratio of the squared row lengths after mapping the entries to ℝ.
 * `Matrix.SpecialLinearGroup.map_intCastRingHom_smul`: an integral matrix acts on `ℍ` as its
   image in `SL(2, ℝ)`.
+* `UpperHalfPlane.coe_specialLinearGroup_int_apply`: an integral matrix `!![a, b; c, d]` acts on
+  `ℍ ⊆ ℂ` by `τ ↦ (aτ + b) / (cτ + d)`, its entries cast from `ℤ`.
 * `UpperHalfPlane.num_mul`, `UpperHalfPlane.moebius_mul`: off the real line, the numerator of a
   raw Möbius transformation is a cocycle like `UpperHalfPlane.denom_cocycle`, so raw Möbius
   transformations compose like their matrices; `UpperHalfPlane.moebius_im_ne_zero`: they keep
@@ -123,10 +127,27 @@ theorem _root_.Matrix.SpecialLinearGroup.mapGL_smul {R : Type*} [CommRing R] [Al
     Matrix.SpecialLinearGroup.mapGL ℝ g • τ = g • τ :=
   (MulAction.compHom_smul_def _ _ _).symm
 
+/-- The squared modulus of the image of i is the ratio of the squared row lengths
+after mapping the entries to ℝ. -/
+theorem _root_.Matrix.SpecialLinearGroup.normSq_smul_I {R : Type*} [CommRing R] [Algebra R ℝ]
+    (g : SL(2, R)) :
+    Complex.normSq ↑(g • UpperHalfPlane.I) =
+      (algebraMap R ℝ (g 0 0) ^ 2 + algebraMap R ℝ (g 0 1) ^ 2) /
+        (algebraMap R ℝ (g 1 0) ^ 2 + algebraMap R ℝ (g 1 1) ^ 2) := by
+  rw [coe_specialLinearGroup_apply, coe_I, Complex.normSq_div]
+  simp only [add_comm (_ * Complex.I) _, Complex.normSq_add_mul_I]
+  rw [add_comm, add_comm (algebraMap R ℝ (g 1 1) ^ 2)]
+
 /-- An integral matrix acts on `ℍ` as its image in `SL(2, ℝ)`. -/
 theorem _root_.Matrix.SpecialLinearGroup.map_intCastRingHom_smul (g : SL(2, ℤ)) (τ : ℍ) :
     Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) g • τ = g • τ := by
   ext1
+  simp [coe_specialLinearGroup_apply]
+
+/-- An integral matrix `!![a, b; c, d]` acts on `ℍ ⊆ ℂ` by `τ ↦ (aτ + b) / (cτ + d)`, its entries
+cast from `ℤ`: `coe_specialLinearGroup_apply` at `R = ℤ`. -/
+theorem coe_specialLinearGroup_int_apply (g : SL(2, ℤ)) (τ : ℍ) :
+    ((g • τ : ℍ) : ℂ) = ((g 0 0 : ℂ) * τ + g 0 1) / ((g 1 0 : ℂ) * τ + g 1 1) := by
   simp [coe_specialLinearGroup_apply]
 
 /-- The automorphy factor is a cocycle for the `SL(2, R)`-action on `ℍ`:

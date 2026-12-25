@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Convex.Cone.Dual
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Basic
-public import TauCeti.AlgebraicGeometry.IntersectionNumber.NumericalSpace
+public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Space
 public import TauCeti.LinearAlgebra.SesquilinearForm.NumericalQuotient.Basic
 import TauCeti.Geometry.Convex.Cone.Face.Simplicial
 import TauCeti.LinearAlgebra.TensorProduct.Tower
@@ -149,6 +149,10 @@ instance (γ : RelCurve f) :
     IsProper (γ.ideal.subscheme ↘ Spec (.of (S.residueField γ.point))) := by
   rw [γ.over_eq]
   infer_instance
+
+/-- A curve over `S` is a proper integral curve over the residue field of its point. -/
+instance (γ : RelCurve f) : γ.ideal.subscheme.IsCurveOver (S.residueField γ.point) :=
+  Scheme.isCurveOver_iff.mpr ⟨inferInstance, inferInstance, γ.dim_eq⟩
 
 /-- The **degree** `α ↦ (α · C)` of real relative numerical classes on a curve `C` over `S`: the
 real-linear extension of the intersection number over `κ(s)` with `C` of the restriction of a

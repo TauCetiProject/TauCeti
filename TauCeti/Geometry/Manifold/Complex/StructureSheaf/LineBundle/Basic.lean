@@ -11,8 +11,10 @@ public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Opens
+import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.MaximalAtlas
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
+import TauCeti.Topology.ContinuousOn.PuncturedNhds
 import TauCeti.Topology.FiberBundle.Separation
 
 /-!
@@ -66,8 +68,12 @@ vector spaces has exactly this underlying presheaf of types, which gives its she
   overlaps glue uniquely; restriction is `TauCeti.holomorphicSectionSheaf.map_apply`.
   `TauCeti.holomorphicSectionSheaf.exists_gluing_of_le` restricts the glued section to any open
   set covered by the family.
-* `TauCeti.holomorphicSectionSheaf.eq_of_forall_ne`: over a base without isolated points,
-  sections over an open set that agree off one point are equal.
+* `TauCeti.holomorphicSectionSheaf.contMDiffOn_extendSectionByZero` and
+  `TauCeti.holomorphicSectionSheaf.contMDiffOn_real_extendSectionByZero`: a section over an open
+  set, extended by zero, is analytic on that set, and smooth there over `ℝ`.
+* `TauCeti.holomorphicSectionSheaf.ext_nhdsNE`, `TauCeti.holomorphicSectionSheaf.eq_of_forall_ne`:
+  over a base without isolated points, sections over an open set that agree on a punctured
+  neighbourhood of every point, or off one point, are equal.
 * `Bundle.Trivialization.sectionEval_surjective`: in a holomorphic frame, sections over an open
   set in the frame domain take every value in each fibre.
 * `TauCeti.holomorphicSectionSheaf.sum_hom_app_apply` and
@@ -241,24 +247,49 @@ theorem contMDiff {U : (Opens (TopCat.of X))ᵒᵖ} (s : (holomorphicSectionShea
     ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : ↥(unop U) ↦ TotalSpace.mk' F (x : X) (s x)) :=
   s.property
 
+/-- A section of the sheaf over an open set, extended by zero, is complex analytic on that set. -/
+theorem contMDiffOn_extendSectionByZero {U : Opens X}
+    (s : (holomorphicSectionSheaf I F V).obj.obj (op U)) :
+    ContMDiffOn I (I.prod 𝓘(ℂ, F)) ω (fun x ↦ TotalSpace.mk' F x (extendSectionByZero ⇑s x)) U :=
+  fun x hx ↦ ((contMDiff_mk_iff_extendSection _).1 (contMDiff s) ⟨x, hx⟩).contMDiffWithinAt
+
+/-- A section of the sheaf over an open set of a complex manifold modelled on `E`, extended by zero,
+is `C^n` on that set, for every `n`, as a section of the underlying real bundle. -/
+theorem contMDiffOn_real_extendSectionByZero {n : ℕ∞ω} [ChartedSpace E X] {U : Opens X}
+    (s : (holomorphicSectionSheaf 𝓘(ℂ, E) F V).obj.obj (op U)) :
+    ContMDiffOn 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) n
+      (fun x ↦ TotalSpace.mk' F x (extendSectionByZero ⇑s x)) U := by
+  simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
+    ((contMDiffOn_extendSectionByZero s).of_le le_top).restrictScalars ℝ
+
+/-- Over a base without isolated points, two sections of the sheaf over an open set which agree on
+a punctured neighbourhood of every point of the set are equal: at each point both values are limits
+along the punctured neighbourhood (`Bundle.apply_eq_of_eventually_nhdsNE`). -/
+theorem ext_nhdsNE [PerfectSpace X] {U : (Opens (TopCat.of X))ᵒᵖ}
+    {s t : (holomorphicSectionSheaf I F V).obj.obj U}
+    (h : ∀ x : ↥(unop U), ∀ᶠ y in 𝓝[≠] x, s y = t y) : s = t :=
+  ext fun z ↦ by
+    -- the open embedding of `U` carries punctured neighbourhoods to punctured neighbourhoods
+    have hz : ∀ᶠ y in 𝓝[≠] (z : X), extendSectionByZero ⇑s y = extendSectionByZero ⇑t y := by
+      rw [← (unop U).isOpen.isOpenEmbedding_subtypeVal.map_nhdsNE_eq, Filter.eventually_map]
+      filter_upwards [h z] with y hy
+      rw [extendSectionByZero_apply_coe, extendSectionByZero_apply_coe, hy]
+    simpa only [extendSectionByZero_apply_coe] using Bundle.apply_eq_of_eventually_nhdsNE
+      ((contMDiff_mk_iff_extendSection _).1 (contMDiff s) z).continuousAt
+      ((contMDiff_mk_iff_extendSection _).1 (contMDiff t) z).continuousAt hz
+
 /-- Over a base without isolated points, two sections of the sheaf over an open set that agree
-off a point are equal. This is the sheaf analogue of `ContMDiffSection.eq_of_forall_ne`; both
-apply `Bundle.apply_eq_of_eventually_nhdsNE`, here to the extensions by zero. -/
+off a point are equal. This is the sheaf analogue of `ContMDiffSection.eq_of_forall_ne`: as the
+base is `T1`, the sections agree on a punctured neighbourhood of every point
+(`TauCeti.holomorphicSectionSheaf.ext_nhdsNE`). -/
 theorem eq_of_forall_ne [PerfectSpace X] {U : (Opens (TopCat.of X))ᵒᵖ}
     {s t : (holomorphicSectionSheaf I F V).obj.obj U} {x : X}
     (h : ∀ z : ↥(unop U), (z : X) ≠ x → s z = t z) : s = t := by
-  refine ext fun z ↦ ?_
-  by_cases hzx : (z : X) = x
-  · have hev : ∀ᶠ y in 𝓝[≠] (z : X),
-        extendSectionByZero (toFun I F V s) y = extendSectionByZero (toFun I F V t) y := by
-      filter_upwards [nhdsWithin_le_nhds ((unop U).isOpen.mem_nhds z.property),
-        self_mem_nhdsWithin] with y hyU hy
-      rw [extendSectionByZero_of_mem _ hyU, extendSectionByZero_of_mem _ hyU]
-      exact h ⟨y, hyU⟩ fun hyx ↦ hy (hyx.trans hzx.symm)
-    simpa only [extendSectionByZero_apply_coe] using Bundle.apply_eq_of_eventually_nhdsNE
-      ((contMDiff_mk_iff_extendSection _).1 (contMDiff s) z).continuousAt
-      ((contMDiff_mk_iff_extendSection _).1 (contMDiff t) z).continuousAt hev
-  · exact h z hzx
+  have := I.t1Space X
+  refine ext_nhdsNE fun z ↦ ?_
+  filter_upwards [(tendsto_subtype_val_nhdsNE z).eventually
+    ((Filter.eventually_cofinite_ne x).filter_mono (nhdsNE_le_cofinite _))] with y hy
+  exact h y hy
 
 /-- A section of `V` over `U` whose bundled map is complex analytic, as a section of the sheaf. -/
 def ofContMDiff {U : Opens X} (s : (x : U) → V x)

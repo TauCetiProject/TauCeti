@@ -71,10 +71,6 @@ theorem sphereInclusion_neg (x : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1
     sphereInclusion n (-x) = -sphereInclusion n x :=
   Subtype.ext (LinearIsometry.map_neg _ _)
 
-/-- The only index `j` of `Fin (n + 2)` with `n + 1 ≤ j` is the last one. -/
-private theorem eq_last_of_le (j : Fin (n + 2)) (hj : n + 1 ≤ (j : ℕ)) : j = Fin.last (n + 1) :=
-  Fin.ext (by have := j.is_lt; rw [Fin.val_last]; omega)
-
 /-- **The inclusion `RPⁿ → RPⁿ⁺¹`**, sending the class of a unit vector `x` to the class of
 `(x, 0)` (`TauCeti.RealProjectiveSpace.inclusion_mk`). -/
 def inclusion : C(RealProjectiveSpace n, RealProjectiveSpace (n + 1)) where
@@ -122,7 +118,7 @@ theorem mk_mem_range_inclusion_iff (y : sphere (0 : EuclideanSpace ℝ (Fin (n +
       exact EuclideanSpace.piLpExtendByZero_castLEEmb_apply_of_le _ _ (Fin.val_last _).ge
   · intro hy
     have hv := EuclideanSpace.piLpExtendByZero_castLEEmb_take (Nat.le_succ (n + 1)) fun j hj ↦ by
-      rwa [eq_last_of_le n j hj]
+      rwa [Fin.eq_last_of_not_lt hj.not_gt]
     refine ⟨mk n ⟨EuclideanSpace.take (Nat.le_succ (n + 1)) y, ?_⟩, ?_⟩
     · rw [mem_sphere_zero_iff_norm,
         ← (LinearIsometry.piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb (Nat.le_succ (n + 1)))).norm_map,
@@ -137,21 +133,10 @@ theorem skeletonLT_eq_range_inclusion :
     (skeletonLT (univ : Set (RealProjectiveSpace (n + 1))) (n + 1) :
       Set (RealProjectiveSpace (n + 1))) = range (inclusion n) := by
   let := cwComplex (n + 1)
-  rw [← CWComplex.iUnion_openCell_eq_skeletonLT]
   ext p
   obtain ⟨y, rfl⟩ := mk_surjective (n + 1) p
-  rw [mk_mem_range_inclusion_iff]
-  simp only [mem_iUnion]
-  constructor
-  · rintro ⟨m, hm, j, hj⟩
-    obtain ⟨i, rfl, hji⟩ := exists_openCell_cwComplex_eq j
-    rw [hji, mk_mem_openCell_iff] at hj
-    have hi : (i : ℕ) < n + 1 := by exact_mod_cast hm
-    exact hj.2 _ (Fin.lt_def.2 (by rw [Fin.val_last]; exact hi))
-  · intro hy
-    obtain ⟨i, hi, hyi⟩ := exists_lt_mk_mem_openCell y (k := n + 1) fun j hj ↦ by
-      rwa [eq_last_of_le n j hj]
-    obtain ⟨j, hj⟩ := exists_openCell_cwComplex_eq_openCell i
-    exact ⟨i, by exact_mod_cast hi, j, hj ▸ hyi⟩
+  rw [← Nat.cast_succ, mk_mem_skeletonLT_cwComplex_iff, mk_mem_range_inclusion_iff]
+  refine ⟨fun hy ↦ hy _ (Fin.val_last _).ge, fun hy j hj ↦ ?_⟩
+  rwa [Fin.eq_last_of_not_lt hj.not_gt]
 
 end TauCeti.RealProjectiveSpace

@@ -12,6 +12,8 @@ import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Topology.Instances.RealVectorSpace
 import Mathlib.Topology.Baire.Lemmas
+import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.Analysis.Normed.Operator.Dense
 
 /-!
 # Strong continuity of continuous representations
@@ -29,12 +31,16 @@ continuous representations.
 * `ContRepresentation.continuous_subrepresentation_apply` and
   `ContRepresentation.continuous_quotient_apply`: restriction to an invariant submodule and descent
   to the quotient by it preserve strong continuity.
+* `ContRepresentation.Equiv.continuous_apply`: strong continuity transfers along an equivalence of
+  representations.
 * `ContRepresentation.continuous_apply_of_continuous_apply_prod`: a jointly continuous action is
   strongly continuous.
 * `ContRepresentation.continuous_apply_prod_trivial` and `ContRepresentation.continuous_trivial`:
   the trivial representation acts jointly continuously, and is continuous into the operators.
 * `ContRepresentation.continuous_apply_prod_of_continuous`: a representation that is continuous in
   the operator norm acts jointly continuously.
+* `ContRepresentation.exists_norm_le_of_isCompact_of_continuous_apply_prod`: the operators of a
+  representation with jointly continuous action are uniformly bounded on compact sets.
 * `ContRepresentation.exists_norm_le_of_isCompact`: the operators of a strongly continuous
   representation on a Banach space are uniformly bounded on compact sets.
 * `ContRepresentation.exists_norm_apply_le_of_isCompact`: the same bound in the form
@@ -45,6 +51,18 @@ continuous representations.
   strongly continuous representation to a finite-dimensional invariant subspace is continuous.
 * `ContRepresentation.exists_norm_apply_le_of_isCompact_of_baire`: the application bound
   over a Baire topological group with a possibly incomplete normed target.
+* `ContRepresentation.exists_norm_apply_le_of_isCompact_of_dense` and
+  `ContRepresentation.continuous_apply_of_dense`: over a Baire group, the application bound follows
+  from the continuity of the orbits of a dense set of vectors, and over a locally compact group so
+  does strong continuity.
+
+## Attribution
+
+`ContRepresentation.exists_norm_le_of_isCompact_of_continuous_apply_prod` generalises
+`New.ThetaKernel.exists_norm_le_of_isCompact` in `src/Lib/Weil/DualPair/ThetaLiftConvergence.lean`
+of leanprover-community/riemann-hypothesis at `bc0e48a9c6`
+(https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended from
+https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -83,6 +101,15 @@ theorem continuous_quotient_apply (hπ : ∀ v, Continuous fun g ↦ π g v) (x 
   simp only [Submodule.mkQ_apply, quotient_apply_mk]
   exact W.mkQL.continuous.comp (hπ v)
 
+/-- Strong continuity transfers along an equivalence of continuous representations: if `π` is
+strongly continuous and `e : π.Equiv ρ`, then so is `ρ`. -/
+theorem Equiv.continuous_apply {U : Type*} [AddCommGroup U] [TopologicalSpace U]
+    [IsTopologicalAddGroup U] [Module R U] {ρ : ContRepresentation R G U} (e : π.Equiv ρ)
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (u : U) :
+    Continuous fun g ↦ ρ g u :=
+  (e.toContinuousLinearEquiv.continuous.comp (hπ (e.symm u))).congr fun g ↦
+    (e.toContIntertwiningMap.isIntertwining g (e.symm u)).trans (congrArg _ (e.apply_symm_apply u))
+
 end StrongContinuity
 
 section Trivial
@@ -107,6 +134,31 @@ variable {𝕜 G V : Type*} [NontriviallyNormedField 𝕜] [Monoid G] [Topologic
 theorem continuous_apply_prod_of_continuous (hπ : Continuous π) :
     Continuous fun p : G × V ↦ π p.1 p.2 :=
   hπ.fst'.clm_apply continuous_snd
+
+open Filter Topology in
+/-- **Local uniform boundedness from joint continuity.** If the action `(g, v) ↦ π g v` is jointly
+continuous, the operators `π g` are uniformly bounded on every compact set. Unlike
+`ContRepresentation.exists_norm_le_of_isCompact`, this needs no completeness of `V`. -/
+theorem exists_norm_le_of_isCompact_of_continuous_apply_prod
+    (hπ : Continuous fun p : G × V ↦ π p.1 p.2) {K : Set G} (hK : IsCompact K) :
+    ∃ C, ∀ g ∈ K, ‖(π g : V →L[𝕜] V)‖ ≤ C := by
+  -- Joint continuity at the points `(g, 0)` and compactness of `K` give `ε > 0` with
+  -- `‖π g v‖ < 1` for all `g ∈ K` and `‖v‖ < ε`; rescaling by a scalar `c` with `1 < ‖c‖` then
+  -- bounds `‖π g‖` by `‖c‖ / ε`.
+  have hev : ∀ᶠ v in 𝓝 (0 : V), ∀ g ∈ K, ‖π g v‖ < 1 :=
+    hK.eventually_forall_of_forall_eventually fun g _ ↦ by
+      have hlim := ((hπ.comp continuous_swap).tendsto (0, g)).norm
+      simp only [Function.comp_apply, Prod.fst_swap, Prod.snd_swap, map_zero, norm_zero] at hlim
+      exact hlim.eventually (gt_mem_nhds zero_lt_one)
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.1 hev
+  obtain ⟨c, hc⟩ := NormedField.exists_one_lt_norm 𝕜
+  have hc₀ : 0 < ‖c‖ := zero_lt_one.trans hc
+  refine ⟨‖c‖ / ε, fun g hg ↦ ContinuousLinearMap.opNorm_le_of_shell hε (by positivity) hc
+    fun v hvε hv ↦ ?_⟩
+  rw [div_le_iff₀ hc₀] at hvε
+  refine (hball (by simpa using hv) g hg).le.trans ?_
+  rw [div_mul_eq_mul_div, le_div_iff₀ hε]
+  linarith
 
 end OperatorNorm
 
@@ -183,10 +235,11 @@ variable {𝕜 G V : Type*} [NormedField 𝕜] [Group G] [TopologicalSpace G]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedSpace 𝕜 V]
   {π : ContRepresentation 𝕜 G V}
 
-/-- Strongly continuous group representations are norm-bounded on compact sets when the
-group is Baire. This uses the topology of the group and also applies to incomplete targets. -/
-theorem exists_norm_apply_le_of_isCompact_of_baire
-    (hπ : ∀ v, Continuous fun g ↦ π g v) {K : Set G} (hK : IsCompact K) :
+/-- **Local uniform boundedness from a dense set of continuous orbits.** The operators of a
+representation of a Baire group are uniformly bounded on compact sets as soon as the orbits
+`g ↦ π g v` are continuous for `v` in a dense set. The space `V` need not be complete. -/
+theorem exists_norm_apply_le_of_isCompact_of_dense {D : Set V} (hD : Dense D)
+    (hπ : ∀ v ∈ D, Continuous fun g ↦ π g v) {K : Set G} (hK : IsCompact K) :
     ∃ C, 0 ≤ C ∧ ∀ g ∈ K, ∀ v, ‖π g v‖ ≤ C * ‖v‖ := by
   classical
   let L (g : G) : V →L[ℝ] V :=
@@ -194,11 +247,15 @@ theorem exists_norm_apply_le_of_isCompact_of_baire
   have hL (g : G) (v : V) : L g v = π g v := by simp [L]
   let A (n : ℕ) := {g : G | ∀ v, ‖π g v‖ ≤ n * ‖v‖}
   have hclosed (n : ℕ) : IsClosed (A n) := by
-    have hA : A n = ⋂ v, {g : G | ‖π g v‖ ≤ n * ‖v‖} := by
+    -- By density, the bound defining `A n` only needs to be checked on `D`.
+    have hA : A n = ⋂ v ∈ D, {g : G | ‖π g v‖ ≤ n * ‖v‖} := by
       ext g
-      simp [A]
+      simp only [A, mem_ofPred_eq, mem_iInter]
+      refine ⟨fun h v _ ↦ h v, fun h v ↦ ?_⟩
+      exact hD.induction (P := fun v ↦ ‖π g v‖ ≤ n * ‖v‖) h
+        (isClosed_le (π g).continuous.norm (continuous_const.mul continuous_norm)) v
     rw [hA]
-    exact isClosed_iInter fun v ↦ isClosed_le (hπ v).norm continuous_const
+    exact isClosed_biInter fun v hv ↦ isClosed_le (hπ v hv).norm continuous_const
   have hcover : ⋃ n, A n = univ := by
     refine eq_univ_of_forall fun g ↦ ?_
     obtain ⟨n, hn⟩ := exists_nat_ge ‖L g‖
@@ -227,6 +284,33 @@ theorem exists_norm_apply_le_of_isCompact_of_baire
     _ = C g * ‖v‖ := (mul_assoc _ _ _).symm
     _ ≤ (∑ g ∈ S, C g) * ‖v‖ := mul_le_mul_of_nonneg_right
       (Finset.single_le_sum (fun z _ ↦ hc z) hg) (norm_nonneg v)
+
+/-- Strongly continuous group representations are norm-bounded on compact sets when the
+group is Baire. This uses the topology of the group and also applies to incomplete targets. -/
+theorem exists_norm_apply_le_of_isCompact_of_baire
+    (hπ : ∀ v, Continuous fun g ↦ π g v) {K : Set G} (hK : IsCompact K) :
+    ∃ C, 0 ≤ C ∧ ∀ g ∈ K, ∀ v, ‖π g v‖ ≤ C * ‖v‖ :=
+  exists_norm_apply_le_of_isCompact_of_dense dense_univ (fun v _ ↦ hπ v) hK
+
+omit [BaireSpace G] in
+open Filter Topology in
+/-- **Strong continuity from a dense set of continuous orbits.** A representation of a locally
+compact group is strongly continuous as soon as the orbits `g ↦ π g v` are continuous for `v` in a
+dense set: by Baire's theorem the operators are then uniformly bounded on compact sets. The space
+`V` need not be complete. -/
+theorem continuous_apply_of_dense [WeaklyLocallyCompactSpace G] {D : Set V} (hD : Dense D)
+    (hπ : ∀ v ∈ D, Continuous fun g ↦ π g v) (v : V) : Continuous fun g ↦ π g v := by
+  refine continuous_iff_continuousAt.2 fun g₀ ↦ ?_
+  obtain ⟨K, hKc, hK⟩ := exists_compact_mem_nhds g₀
+  obtain ⟨C, hC0, hC⟩ := exists_norm_apply_le_of_isCompact_of_dense hD hπ hKc
+  -- The operators, as real-linear maps, are bounded by `C` near `g₀` and converge on `D`.
+  let L (g : G) : V →L[ℝ] V :=
+    (π g).toLinearMap.toAddMonoidHom.toRealLinearMap (by simpa using (π g).continuous)
+  have hL (g : G) (v : V) : L g v = π g v := by simp [L]
+  simpa [ContinuousAt, hL] using ContinuousLinearMap.tendsto_apply_of_dense hD (l := 𝓝 g₀)
+    (g := L g₀) (eventually_of_mem hK fun g hg ↦
+      (L g).opNorm_le_bound hC0 fun v ↦ by simpa [hL] using hC g hg v)
+    (fun w hw ↦ by simpa [hL] using (hπ w hw).tendsto g₀) v
 
 end BaireGroupBound
 

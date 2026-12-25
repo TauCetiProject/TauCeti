@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.OpenImmersion
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Sheaf
 
 import TauCeti.CategoryTheory.Thin
+import TauCeti.Topology.Maps.IsOpenMap
 
 /-!
 # The Frobenius orbit space as a pre-adic space
@@ -69,6 +70,10 @@ projection `q` and its universal property among presheafed spaces do not need it
 * `TauCeti.FarguesFontaine.isIso_stalkMap_quotientPresheafedHom`: the stalk maps of `q` are
   isomorphisms.
 * `TauCeti.FarguesFontaine.isSheafy_spaXPreAdicSpace`: the pre-adic space `𝒳` is sheafy.
+* `TauCeti.FarguesFontaine.spaXRingSheaf_eq_sheaf` and
+  `TauCeti.FarguesFontaine.pushforwardSpaYRingSheaf_eq_pushforward_sheaf`: the sheaves of rings
+  `spaXRingSheaf` and `pushforwardSpaYRingSheaf` are the structure sheaf of the pre-adic space `𝒳`
+  and the direct image of that of `𝒴`.
 * `TauCeti.FarguesFontaine.isOpenImmersion_ofRestrict_comp_quotientPreAdicHom`: the window charts
   `V → 𝒳` are open immersions of pre-adic spaces.
 * `TauCeti.FarguesFontaine.exists_isOpenImmersion_ofRestrict_comp_quotientPreAdicHom`:
@@ -317,7 +322,7 @@ private def descC (hg : (spaYFrobenius P hI).toHom ≫ g = g) :
       refine NatTrans.ext (funext fun U ↦ ?_)
       have h := PresheafedSpace.congr_app hg' U
       rw [PresheafedSpace.comp_c_app] at h
-      simp only [TopCat.Presheaf.comp_app, TopCat.Presheaf.pushforward_map_app',
+      simp only [NatTrans.comp_app, TopCat.Presheaf.pushforward_map_app',
         pushforwardSpaYPresheafFrobenius_app, Category.assoc, Category.comp_id,
         CategoryTheory.Functor.map_id]
       -- the points of `𝒴` occur both as `TopCat.of (spaY p ϖ)` and as the carrier of the pre-adic
@@ -442,7 +447,8 @@ theorem isOpenImmersion_ofRestrict_comp_quotientPresheafedHom (h : (spaYPresheaf
     PresheafedSpace.IsOpenImmersion
       ((spaYPreAdicSpace P hI).toPresheafedSpace.ofRestrict V.isOpenEmbedding ≫
         quotientPresheafedHom P hI) where
-  base_open := isOpenEmbedding_quotientMap_restrict hI V V.isOpen
+  base_open := (isOpenQuotientMap_quotientMap hI).isOpenMap.isOpenEmbedding_domRestrict
+    (isOpenQuotientMap_quotientMap hI).continuous.continuousOn V.isOpen
     (injOn_quotientMap_of_disjoint_preimage_zpow hI hV)
   c_iso W := by
     -- the image of `W` in `𝒴`
@@ -583,6 +589,24 @@ theorem quotientPreAdicHom_base_eq_quotientMap (h : (spaYPresheaf P ϖ).IsSheaf)
 theorem isSheafy_spaXPreAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
     PreAdicSpace.isSheafy (spaXPreAdicSpace P hI h) :=
   isSheaf_spaXPresheaf P hI h
+
+variable (P hI) in
+/-- `spaXRingSheaf` is the structure sheaf of the pre-adic space `𝒳`, as a sheaf of commutative
+rings. -/
+theorem spaXRingSheaf_eq_sheaf (h : (spaYPresheaf P ϖ).IsSheaf) :
+    spaXRingSheaf P hI h = (SheafyPreAdicSpace.forgetToRingSheafedSpace.obj
+      ⟨spaXPreAdicSpace P hI h, isSheafy_spaXPreAdicSpace h⟩).sheaf :=
+  -- both sides are `𝒪_𝒳` followed by the forgetful functors to commutative rings
+  (rfl)
+
+variable (P hI) in
+/-- `pushforwardSpaYRingSheaf` is the direct image under `q : 𝒴 → 𝒳` of the structure sheaf of the
+pre-adic space `𝒴`, as a sheaf of commutative rings. -/
+theorem pushforwardSpaYRingSheaf_eq_pushforward_sheaf (h : (spaYPresheaf P ϖ).IsSheaf) :
+    pushforwardSpaYRingSheaf P hI h = (TopCat.Sheaf.pushforward _ (quotientTopHom hI)).obj
+      (SheafyPreAdicSpace.forgetToRingSheafedSpace.obj ⟨spaYPreAdicSpace P hI, h⟩).sheaf :=
+  -- both sides are `q_* 𝒪_𝒴` followed by the forgetful functors to commutative rings
+  (rfl)
 
 /-- **The projection to `𝒳` is Frobenius-invariant** as a morphism of pre-adic spaces. -/
 @[reassoc (attr := simp)]

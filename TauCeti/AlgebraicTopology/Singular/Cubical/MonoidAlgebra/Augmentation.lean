@@ -59,10 +59,13 @@ so it also applies to the chains of a space with a left action alone.
 
 * `TauCeti.cubicalChainModuleAugmentation_differential`: `ε ∘ d = 0`.
 * `TauCeti.cubicalChainModuleAugmentation_mem`: `ε` preserves degrees, so it vanishes on the
-  chains of positive dimension.
+  chains of positive dimension (`TauCeti.cubicalChainModuleAugmentation_eq_zero_of_mem`).
 * `TauCeti.cubicalChainModuleLinearMap_smul_of_apply_smul`: pushing forward along a map constant on
   the orbits is linear over the augmentation.
 * `TauCeti.cubicalChainModuleAugmentation_smul`: `ε (a · m) = ε(a) ε(m)` for a left action.
+* `TauCeti.cubicalChainModuleAugmentation_sum_smul_of_augmentation_eq_one_apply`: the augmentation
+  of a combination, for a left action, of chains whose augmentations form a column of the identity
+  matrix.
 * `TauCeti.cubicalChainModuleAugmentation_surjective`: `ε` is onto when `Y` has a point.
 * `TauCeti.cubicalChainModuleAugmentation_linearMap`: `ε` is natural for push-forwards of chains.
 * `TauCeti.cubicalChainModuleAugmentation_symm_cubicalChainModuleEquiv_eq_augment`: on the direct
@@ -148,6 +151,13 @@ theorem cubicalChainModuleAugmentation_mem {i : ℤ} {m : cubicalChainModule Y G
     rcases Nat.eq_zero_or_pos n with rfl | hn'
     · exact Or.inl (by omega)
     · exact Or.inr (cubicalChainAugmentLof_of_ne_zero (by omega) c)
+
+/-- **The augmentation vanishes outside degree zero**: it is zero on the chains of nonzero
+cohomological degree. -/
+theorem cubicalChainModuleAugmentation_eq_zero_of_mem {i : ℤ} (hi : i ≠ 0)
+    {m : cubicalChainModule Y G R} (hm : m ∈ cubicalChainModuleGrading Y G R i) :
+    cubicalChainModuleAugmentation Y G R m = 0 :=
+  ((mem_trivialGrading_iff _ _).1 (cubicalChainModuleAugmentation_mem hm)).resolve_left hi
 
 /-- The augmentation is onto as soon as the space has a point. -/
 theorem cubicalChainModuleAugmentation_surjective (y : Y) :
@@ -255,6 +265,15 @@ theorem cubicalChainModuleAugmentation_smul (a : normalizedCubicalChainAlgebra G
             cubicalChainAugmentLof_of_ne_zero (by omega), mul_zero]
       · rw [cubicalChainAugmentLof_of_ne_zero (Nat.succ_ne_zero p),
           cubicalChainAugmentLof_of_ne_zero (by omega), zero_mul]
+
+/-- If the augmentations of the chains `σ z` form the column `y` of the identity matrix, the
+augmentation of `Σ_z u z • σ z`, for the left action of the chains of `G`, is that of `u y`. -/
+theorem cubicalChainModuleAugmentation_sum_smul_of_augmentation_eq_one_apply {Q : Type*} [Fintype Q]
+    [DecidableEq Q] (u : Q → normalizedCubicalChainAlgebra G R) (σ : Q → cubicalChainModule Y H R)
+    (y : Q)
+    (hσ : ∀ z, cubicalChainModuleAugmentation Y H R (σ z) = (1 : Matrix Q Q R) z y) :
+    cubicalChainModuleAugmentation Y H R (∑ z, u z • σ z) = cubicalChainAugmentation G R (u y) := by
+  simp [cubicalChainModuleAugmentation_smul, hσ, Matrix.one_apply]
 
 /-- **Points act on point chains through the action**: the point chain of `g` takes the point chain
 `[y]` to `[g • y]`. -/

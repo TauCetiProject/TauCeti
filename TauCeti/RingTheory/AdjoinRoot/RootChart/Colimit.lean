@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Colimit.DirectLimit
+public import Mathlib.RingTheory.Bialgebra.Convolution
+public import Mathlib.RingTheory.HopfAlgebra.Basic
+public import TauCeti.Data.Nat.Factorial.Basic
 public import TauCeti.RingTheory.AdjoinRoot.RootChart.Basic
-import TauCeti.Data.Nat.Factorial.Basic
 import TauCeti.GroupTheory.Divisible.FactorialRoots
 
 /-!
@@ -21,10 +23,11 @@ Along the factorials `dᵢ = (i + 1)!`, every positive integer divides some `d�
 `C_A(f) = colimᵢ B_{dᵢ}` (`TauCeti.factorialRootChart`) is the coordinate ring of the infinite
 root chart: it carries a compatible system of roots `uᵢ` with `u₀ = f` and
 `u_{i+1} ^ (i + 2) = uᵢ`, hence `uᵢ ^ dᵢ = f`, and it is universal for such systems
-(`TauCeti.factorialRootChart.lift`). Every finite chart `B_{dᵢ}` and the coefficient ring `A`
-embed into `C_A(f)`. Nothing is assumed of `A` or `f`: the zero ring, nonunit and nilpotent `f`,
-and exponents divisible by a residue characteristic are all allowed, and nilpotents of the finite
-charts survive in the colimit.
+(`TauCeti.factorialRootChart.lift`). Every finite chart `Bₙ`, `n ≠ 0`, and the coefficient ring
+`A` embed into `C_A(f)`: `Bₙ` through the chart of any factorial multiple of `n`, independently of
+the multiple (`TauCeti.factorialRootChart.ofRootChart`). Nothing is assumed of `A` or `f`: the
+zero ring, nonunit and nilpotent `f`, and exponents divisible by a residue characteristic are all
+allowed, and nilpotents of the finite charts survive in the colimit.
 
 At `f = 1` the colimit `H_A = C_A(1)`, with roots `hᵢ`, is the coordinate ring of the
 diagonalizable group `lim μ_n`, and its roots assemble the finite root-chart coactions
@@ -33,7 +36,9 @@ diagonalizable group `lim μ_n`, and its roots assemble the finite root-chart co
 of `lim μ_n` on the infinite root chart. Its value `Δ_A = ρ_1` at `f = 1`, the augmentation
 `ε_A : H_A → A`, `hᵢ ↦ 1`, and the antipode `S_A : H_A → H_A`, `hᵢ ↦ hᵢ⁻¹`, satisfy the Hopf
 algebra laws, stated as equalities of `A`-algebra maps, and `ρ_f` is counital and coassociative
-for them. Again nothing is assumed of `A` or `f`.
+for them. Again nothing is assumed of `A` or `f`. These laws assemble into a cocommutative Hopf
+algebra structure on `H_A` (`TauCeti.factorialRootChart.hopfAlgebra`), a named value that callers
+install locally.
 
 ## Main definitions
 
@@ -41,11 +46,14 @@ for them. Again nothing is assumed of `A` or `f`.
 * `TauCeti.factorialRootChart`: the direct limit `C_A(f)` of the factorial root charts.
 * `TauCeti.factorialRootChart.of`: the insertion `B_{dᵢ} → C_A(f)`.
 * `TauCeti.factorialRootChart.root`: the root `uᵢ`, the image of `t_{dᵢ}`.
+* `TauCeti.factorialRootChart.ofRootChart`: the extension `eₙ : Bₙ → C_A(f)` for `n ≠ 0`.
 * `TauCeti.factorialRootChart.lift`: the `A`-algebra map out of `C_A(f)` attached to a compatible
   system of roots of `f`.
 * `TauCeti.factorialRootChart.coaction`: the universal coaction `ρ_f : C_A(f) → H_A ⊗[A] C_A(f)`.
 * `TauCeti.factorialRootChart.counit`: the augmentation `ε_A : H_A → A`.
 * `TauCeti.factorialRootChart.antipode`: the antipode `S_A : H_A → H_A`.
+* `TauCeti.factorialRootChart.bialgebra`, `TauCeti.factorialRootChart.hopfAlgebra`: the bialgebra
+  `(H_A, Δ_A, ε_A)` and the Hopf algebra `(H_A, Δ_A, ε_A, S_A)`.
 
 ## Main results
 
@@ -57,6 +65,11 @@ for them. Again nothing is assumed of `A` or `f`.
 * `TauCeti.factorialRootChart.lift_root`, `TauCeti.factorialRootChart.eq_lift`: the universal
   property of `C_A(f)` for compatible systems of roots.
 * `TauCeti.factorialRootChart.of_injective`: every finite chart embeds into `C_A(f)`.
+* `TauCeti.factorialRootChart.ofRootChart_eq_comp`,
+  `TauCeti.factorialRootChart.ofRootChart_factorial`,
+  `TauCeti.factorialRootChart.ofRootChart_comp_rootChartTransition`: `eₙ = ιᵢ ∘ jₙ,dᵢ` for every
+  `n ∣ dᵢ`, `e_{dᵢ} = ιᵢ`, and `e_N ∘ jₙ,N = eₙ` for `n ∣ N`.
+* `TauCeti.factorialRootChart.ofRootChart_injective`: every finite chart `Bₙ`, `n ≠ 0`, embeds.
 * `TauCeti.factorialRootChart.instFaithfulSMul`: the coefficient map `A → C_A(f)` is injective.
 * `TauCeti.factorialRootChart.coaction_comp_of`: `ρ_f` restricts to the root-chart coaction on
   every finite chart.
@@ -69,6 +82,11 @@ for them. Again nothing is assumed of `A` or `f`.
 * `TauCeti.factorialRootChart.lmul'_comp_map_antipode_id_comp_coaction`,
   `TauCeti.factorialRootChart.lmul'_comp_map_id_antipode_comp_coaction`: the antipode laws.
 * `TauCeti.factorialRootChart.antipode_comp_antipode`: `S_A` is an involution.
+* `TauCeti.factorialRootChart.comm_comp_coaction`,
+  `TauCeti.factorialRootChart.isCocomm_bialgebra`: `Δ_A` is cocommutative.
+* `TauCeti.factorialRootChart.convMul_apply_root`,
+  `TauCeti.factorialRootChart.convOne_apply_root`: the convolution monoid of `B`-points of
+  `lim μ_n` multiplies root values, and its identity takes the value `1` on every root.
 
 ## References
 
@@ -219,6 +237,80 @@ instance instFaithfulSMul : FaithfulSMul A (factorialRootChart A f) :=
   (faithfulSMul_iff_algebraMap_injective _ _).2 <| by
     rw [← (of A f 0).comp_algebraMap]
     exact (of_injective 0).comp (FaithfulSMul.algebraMap_injective A _)
+
+section OfRootChart
+
+/-! ### Every finite root chart in the factorial colimit -/
+
+/-- For `n ∣ (i + 1)!` and `i ≤ j`, the powers `uᵢ ^ ((i + 1)! / n)` and `uⱼ ^ ((j + 1)! / n)`
+agree: both are the image of the root of `A[t]/(tⁿ - f)`. -/
+private theorem root_pow_factorial_div_of_le {n i j : ℕ} (hn : n ∣ (i + 1)!)
+    (hij : i ≤ j) : root A f j ^ ((j + 1)! / n) = root A f i ^ ((i + 1)! / n) := by
+  rw [← root_pow_factorial_div hij, ← pow_mul,
+    Nat.div_mul_div (Nat.factorial_dvd_factorial (Nat.succ_le_succ hij)) hn]
+
+/-- For `n ∣ (i + 1)!` and `n ∣ (j + 1)!`, the powers `uᵢ ^ ((i + 1)! / n)` and
+`uⱼ ^ ((j + 1)! / n)` agree. -/
+private theorem root_pow_factorial_div_eq {n i j : ℕ} (hi : n ∣ (i + 1)!)
+    (hj : n ∣ (j + 1)!) : root A f i ^ ((i + 1)! / n) = root A f j ^ ((j + 1)! / n) := by
+  rcases le_total i j with hij | hji
+  · exact (root_pow_factorial_div_of_le hi hij).symm
+  · exact root_pow_factorial_div_of_le hj hji
+
+variable (A f) in
+/-- For `n ≠ 0`, the extension `eₙ : A[t]/(tⁿ - f) → C_A(f)` of the `n`th root chart into the
+factorial root chart: the divisibility transition to the chart of exponent `n! = (n - 1 + 1)!`
+followed by its insertion. It does not depend on the chosen factorial multiple of `n`
+(`TauCeti.factorialRootChart.ofRootChart_eq_comp`), and at the factorial exponents it is the
+insertion `ιᵢ` (`TauCeti.factorialRootChart.ofRootChart_factorial`). -/
+noncomputable def ofRootChart (n : ℕ) [NeZero n] : rootChart A f n →ₐ[A] factorialRootChart A f :=
+  (of A f (n - 1)).comp (rootChartTransition A f (Nat.dvd_factorial_sub_one_add_one n))
+
+/-- For `n ∣ (i + 1)!`, the extension `eₙ` sends the root of `A[t]/(tⁿ - f)` to
+`uᵢ ^ ((i + 1)! / n)`. -/
+theorem ofRootChart_root {n : ℕ} [NeZero n] (i : ℕ) (h : n ∣ (i + 1)!) :
+    ofRootChart A f n (AdjoinRoot.root _) = root A f i ^ ((i + 1)! / n) := by
+  rw [ofRootChart, AlgHom.comp_apply, rootChartTransition_root, map_pow, of_root,
+    root_pow_factorial_div_eq (Nat.dvd_factorial_sub_one_add_one n) h]
+
+/-- The extension `eₙ` fixes constants: `eₙ a = a` for `a ∈ A`. -/
+@[simp]
+theorem ofRootChart_of (n : ℕ) [NeZero n] (a : A) :
+    ofRootChart A f n (AdjoinRoot.of _ a) = algebraMap A _ a :=
+  (ofRootChart A f n).commutes a
+
+/-- The extension `eₙ` is the insertion of any factorial chart of exponent divisible by `n`:
+`eₙ = ιᵢ ∘ jₙ,₍ᵢ₊₁₎!` whenever `n ∣ (i + 1)!`. -/
+theorem ofRootChart_eq_comp {n : ℕ} [NeZero n] (i : ℕ) (h : n ∣ (i + 1)!) :
+    ofRootChart A f n = (of A f i).comp (rootChartTransition A f h) :=
+  AdjoinRoot.algHom_ext <| by
+    rw [ofRootChart_root i h, AlgHom.comp_apply, rootChartTransition_root, map_pow, of_root]
+
+/-- At the factorial exponent `(i + 1)!`, the extension is the insertion: `e_{(i+1)!} = ιᵢ`. -/
+@[simp]
+theorem ofRootChart_factorial (i : ℕ) : ofRootChart A f (i + 1)! = of A f i := by
+  rw [ofRootChart_eq_comp i dvd_rfl, rootChartTransition_self, AlgHom.comp_id]
+
+/-- The extensions are compatible with the divisibility transitions: `e_N ∘ jₙ,N = eₙ` for
+`n ∣ N`. -/
+theorem ofRootChart_comp_rootChartTransition {n N : ℕ} [NeZero n] [NeZero N] (h : n ∣ N) :
+    (ofRootChart A f N).comp (rootChartTransition A f h) = ofRootChart A f n := by
+  rw [ofRootChart_eq_comp (N - 1) (Nat.dvd_factorial_sub_one_add_one N),
+    AlgHom.comp_assoc, rootChartTransition_comp_rootChartTransition, ← ofRootChart_eq_comp]
+
+/-- The extensions are compatible with the divisibility transitions, elementwise. -/
+@[simp]
+theorem ofRootChart_rootChartTransition {n N : ℕ} [NeZero n] [NeZero N] (h : n ∣ N)
+    (x : rootChart A f n) :
+    ofRootChart A f N (rootChartTransition A f h x) = ofRootChart A f n x := by
+  rw [← AlgHom.comp_apply, ofRootChart_comp_rootChartTransition]
+
+/-- Every finite root chart `A[t]/(tⁿ - f)`, `n ≠ 0`, embeds into `C_A(f)`. -/
+theorem ofRootChart_injective (n : ℕ) [NeZero n] : Function.Injective (ofRootChart A f n) := by
+  rw [ofRootChart, AlgHom.coe_comp]
+  exact (of_injective _).comp (rootChartTransition_injective _)
+
+end OfRootChart
 
 section Lift
 
@@ -451,6 +543,133 @@ theorem antipode_antipode (x : factorialRootChart A 1) : antipode A (antipode A 
   rw [← AlgHom.comp_apply, antipode_comp_antipode, AlgHom.id_apply]
 
 end Antipode
+
+section HopfAlgebra
+
+/-! ### The Hopf algebra structure of the unity-root colimit -/
+
+variable (A) in
+/-- **Cocommutativity** of the comultiplication `Δ_A = ρ_1` of the unity-root colimit: the tensor
+symmetry of `C_A(1) ⊗[A] C_A(1)` fixes `Δ_A`, since every root `hᵢ` is sent to `hᵢ ⊗ hᵢ`. -/
+theorem comm_comp_coaction :
+    (Algebra.TensorProduct.comm A _ _).toAlgHom.comp (coaction A 1) = coaction A (1 : A) :=
+  algHom_ext fun i => by simp
+
+variable (A) in
+/-- The bialgebra structure on the unity-root colimit `H_A = C_A(1)`, the coordinate ring of
+`lim μ_n`: its comultiplication is `Δ_A = ρ_1` (`TauCeti.factorialRootChart.coaction`) and its
+counit is the augmentation `ε_A` (`TauCeti.factorialRootChart.counit`), on the algebra structure
+of `C_A(1)`.
+
+This is a named value, not a global instance: `C_A(1)` is also the root chart `C_A(f)` at `f = 1`,
+used throughout as a ring with no coalgebra structure, so callers install it with `letI` or
+`attribute [local instance]`. Its body is exposed so that the algebra structure it stores is
+definitionally that of `C_A(1)` for importers, as the convolution product on `A`-algebra maps out of
+`C_A(1)` requires. -/
+@[expose, instance_reducible]
+noncomputable def bialgebra : Bialgebra A (factorialRootChart A (1 : A)) :=
+  Bialgebra.ofAlgHom (coaction A 1) (counit A) assoc_comp_map_coaction_comp_coaction
+    (algHom_ext fun i => by simp) (algHom_ext fun i => by simp)
+
+variable (A) in
+/-- The comultiplication of `TauCeti.factorialRootChart.bialgebra` is `Δ_A = ρ_1`, as an
+`A`-algebra map. -/
+theorem bialgebra_comulAlgHom :
+    letI := bialgebra A
+    Bialgebra.comulAlgHom A (factorialRootChart A (1 : A)) = coaction A 1 :=
+  rfl
+
+variable (A) in
+/-- The counit of `TauCeti.factorialRootChart.bialgebra` is the augmentation `ε_A`, as an
+`A`-algebra map. -/
+theorem bialgebra_counitAlgHom :
+    letI := bialgebra A
+    Bialgebra.counitAlgHom A (factorialRootChart A (1 : A)) = counit A :=
+  rfl
+
+/-- The comultiplication of `TauCeti.factorialRootChart.bialgebra` is `Δ_A = ρ_1`, elementwise. -/
+@[simp]
+theorem bialgebra_comul_apply (x : factorialRootChart A 1) :
+    letI := bialgebra A
+    Coalgebra.comul (R := A) x = coaction A 1 x :=
+  rfl
+
+/-- The counit of `TauCeti.factorialRootChart.bialgebra` is the augmentation `ε_A`,
+elementwise. -/
+@[simp]
+theorem bialgebra_counit_apply (x : factorialRootChart A 1) :
+    letI := bialgebra A
+    Coalgebra.counit (R := A) x = counit A x :=
+  rfl
+
+variable (A) in
+/-- The unity-root colimit is a cocommutative coalgebra for `TauCeti.factorialRootChart.bialgebra`
+(`TauCeti.factorialRootChart.comm_comp_coaction`). -/
+theorem isCocomm_bialgebra :
+    letI := bialgebra A
+    Coalgebra.IsCocomm A (factorialRootChart A (1 : A)) :=
+  letI := bialgebra A
+  ⟨LinearMap.ext fun x => by
+    simpa [← Algebra.TensorProduct.comm_toLinearEquiv] using congr($(comm_comp_coaction A) x)⟩
+
+/-- For the bialgebra `TauCeti.factorialRootChart.bialgebra`, the convolution product of two
+`B`-points `p, q : C_A(1) → B` of `lim μ_n` multiplies their values on every root:
+`(p * q)(hᵢ) = p(hᵢ) q(hᵢ)`, since `Δ_A(hᵢ) = hᵢ ⊗ hᵢ`. -/
+@[simp]
+theorem convMul_apply_root {B : Type*} [CommSemiring B] [Algebra A B]
+    (p q : WithConv (factorialRootChart A 1 →ₐ[A] B)) (i : ℕ) :
+    letI := bialgebra A
+    (p * q) (root A 1 i) = p (root A 1 i) * q (root A 1 i) := by
+  let := bialgebra A
+  simp [AlgHom.convMul_apply]
+
+/-- For the bialgebra `TauCeti.factorialRootChart.bialgebra`, the convolution identity, the
+`B`-point `η_B ∘ ε_A` of `lim μ_n`, takes the value `1` on every root `hᵢ`. -/
+@[simp]
+theorem convOne_apply_root {B : Type*} [CommSemiring B] [Algebra A B] (i : ℕ) :
+    letI := bialgebra A
+    (1 : WithConv (factorialRootChart A 1 →ₐ[A] B)) (root A 1 i) = 1 := by
+  let := bialgebra A
+  simp
+
+variable (A) in
+/-- The Hopf algebra structure on the unity-root colimit `H_A = C_A(1)`, the coordinate ring of
+the group scheme `lim μ_n`: the bialgebra `TauCeti.factorialRootChart.bialgebra`, with antipode
+`S_A` (`TauCeti.factorialRootChart.antipode`) inverting every root.
+
+Like `TauCeti.factorialRootChart.bialgebra`, this is a named value, not a global instance. -/
+@[expose, instance_reducible]
+noncomputable def hopfAlgebra : HopfAlgebra A (factorialRootChart A (1 : A)) :=
+  letI := bialgebra A
+  HopfAlgebra.ofAlgHom (antipode A)
+    (by rw [← Algebra.TensorProduct.lmul'_comp_map, AlgHom.comp_assoc, bialgebra_comulAlgHom,
+          bialgebra_counitAlgHom]
+        exact lmul'_comp_map_antipode_id_comp_coaction A)
+    (by rw [← Algebra.TensorProduct.lmul'_comp_map, AlgHom.comp_assoc, bialgebra_comulAlgHom,
+          bialgebra_counitAlgHom]
+        exact lmul'_comp_map_id_antipode_comp_coaction A)
+
+variable (A) in
+/-- The underlying bialgebra of `TauCeti.factorialRootChart.hopfAlgebra` is
+`TauCeti.factorialRootChart.bialgebra`. -/
+theorem hopfAlgebra_toBialgebra : (hopfAlgebra A).toBialgebra = bialgebra A :=
+  rfl
+
+variable (A) in
+/-- The antipode of `TauCeti.factorialRootChart.hopfAlgebra` is the linear map underlying `S_A`. -/
+theorem hopfAlgebra_antipode :
+    letI := hopfAlgebra A
+    HopfAlgebra.antipode A = (antipode A).toLinearMap :=
+  rfl
+
+/-- The antipode of `TauCeti.factorialRootChart.hopfAlgebra` is `S_A`, elementwise. -/
+@[simp]
+theorem hopfAlgebra_antipode_apply (x : factorialRootChart A 1) :
+    letI := hopfAlgebra A
+    HopfAlgebra.antipode A x = antipode A x :=
+  rfl
+
+end HopfAlgebra
 
 end factorialRootChart
 

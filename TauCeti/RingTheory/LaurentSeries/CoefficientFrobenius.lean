@@ -17,6 +17,9 @@ scalar twist for equal-characteristic isocrystals and their difference equations
 `k` it and its inverse preserve the `X`-adic valuation
 (`TauCeti.LaurentSeries.valuation_coefficientFrobenius`,
 `TauCeti.LaurentSeries.valuation_coefficientFrobenius_symm`).
+
+It restricts to `k⟦X⟧` (`TauCeti.LaurentSeries.coefficientFrobenius_algebraMap`), where it lifts the
+`p^f`-power map of the residue field (`PowerSeries.residue_map_iterateFrobenius`).
 -/
 
 public section
@@ -53,14 +56,14 @@ theorem coefficientFrobenius_symm_toRingHom (f : ℕ) :
 /-- Coefficient Frobenius acts as the Hahn-series map of the iterated Frobenius. -/
 theorem coe_coefficientFrobenius (f : ℕ) :
     ⇑(coefficientFrobenius (k := k) p f) = mapRingHom (iterateFrobenius k p f) := by
-  simpa only [RingEquiv.coe_toRingHom] using
+  simpa only [RingHom.coe_coe] using
     congrArg DFunLike.coe (coefficientFrobenius_toRingHom (k := k) p f)
 
 /-- Inverse coefficient Frobenius acts as the Hahn-series map of the inverse scalar map. -/
 theorem coe_coefficientFrobenius_symm (f : ℕ) :
     ⇑(coefficientFrobenius (k := k) p f).symm =
       mapRingHom ((iterateFrobeniusEquiv k p f).symm : k →+* k) := by
-  simpa only [RingEquiv.coe_toRingHom] using
+  simpa only [RingHom.coe_coe] using
     congrArg DFunLike.coe (coefficientFrobenius_symm_toRingHom (k := k) p f)
 
 /-- The coefficient of a Laurent series is raised to `p^f` by coefficient Frobenius. -/
@@ -74,7 +77,7 @@ theorem coeff_coefficientFrobenius (f : ℕ) (x : k⸨X⸩) (j : ℤ) :
 theorem coeff_coefficientFrobenius_symm (f : ℕ) (x : k⸨X⸩) (j : ℤ) :
     ((coefficientFrobenius p f).symm x).coeff j =
       (iterateFrobeniusEquiv k p f).symm (x.coeff j) := by
-  rw [coe_coefficientFrobenius_symm, coeff_mapRingHom, RingEquiv.coe_toRingHom]
+  rw [coe_coefficientFrobenius_symm, coeff_mapRingHom, RingHom.coe_coe]
 
 /-- Coefficient Frobenius preserves Laurent-series order. -/
 @[simp]
@@ -101,6 +104,12 @@ theorem coefficientFrobenius_single (f : ℕ) (j : ℤ) (a : k) :
 theorem coefficientFrobenius_coe (f : ℕ) (x : k⟦X⟧) :
     coefficientFrobenius p f (x : k⸨X⸩) = (PowerSeries.map (iterateFrobenius k p f) x : k⸨X⸩) := by
   rw [coe_coefficientFrobenius, mapRingHom_apply, map_ofPowerSeries]
+
+/-- Coefficient Frobenius restricts to coefficientwise Frobenius along `k⟦X⟧ → k((X))`. -/
+theorem coefficientFrobenius_algebraMap (f : ℕ) (x : k⟦X⟧) :
+    coefficientFrobenius p f (algebraMap k⟦X⟧ k⸨X⸩ x) =
+      algebraMap k⟦X⟧ k⸨X⸩ (PowerSeries.map (iterateFrobenius k p f) x) := by
+  simpa only [LaurentSeries.coe_algebraMap] using coefficientFrobenius_coe p f x
 
 /-- The zeroth coefficient Frobenius is the identity. -/
 @[simp]

@@ -9,10 +9,11 @@ public import Mathlib.Algebra.Group.Opposite
 public import Mathlib.Data.PNat.Defs
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.PowerSeries.Catalan
+public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.PowerSeries.Basic
 import Mathlib.RingTheory.PowerSeries.Inverse
-import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.Algebra.Ring.Commute
 import TauCeti.RingTheory.PowerSeries.Subst.Inv
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -128,6 +129,14 @@ theorem isUnit_mk_coeff_succ (φ : FormalCoordinate R) :
     IsUnit (PowerSeries.mk fun n ↦ coeff (n + 1) φ.toPowerSeries) := by
   rw [isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff_apply, coeff_mk]
   exact φ.isUnit_coeff_one
+
+/-- The derivative of a formal coordinate is a unit of the ring of power series: its constant
+coefficient is the unit linear coefficient. -/
+theorem isUnit_derivative_toPowerSeries (φ : FormalCoordinate R) :
+    IsUnit (d⁄dX φ.toPowerSeries) := by
+  rw [PowerSeries.isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff_apply,
+    PowerSeries.coeff_derivative]
+  simpa using φ.isUnit_coeff_one
 
 /-- Over a nontrivial ring a formal coordinate has order one. -/
 @[simp]
@@ -322,7 +331,7 @@ theorem map_ker_constantCoeff_substAlgEquiv (φ : FormalCoordinate R) :
     (RingHom.ker (constantCoeff (R := R))).map φ.substAlgEquiv =
       RingHom.ker (constantCoeff (R := R)) := by
   simpa only [comap_ker_constantCoeff_substAlgEquiv] using
-    Ideal.map_comap_of_surjective φ.substAlgEquiv φ.substAlgEquiv.surjective
+    Ideal.map_comap_of_surjective (φ.substAlgEquiv : R⟦X⟧ →+* R⟦X⟧) φ.substAlgEquiv.surjective
       (RingHom.ker (constantCoeff (R := R)))
 
 /-- The map `φ ↦ σ_φ` from formal coordinates to the opposite of the automorphism group of `R⟦X⟧`.
@@ -369,6 +378,18 @@ theorem map_id : map (RingHom.id R) = MonoidHom.id (FormalCoordinate R) :=
 theorem map_comp {T : Type*} [CommRing T] (f : R →+* S) (g : S →+* T) (φ : FormalCoordinate R) :
     map (g.comp f) φ = map g (map f φ) :=
   FormalCoordinate.ext rfl
+
+/-- Base change of coefficients commutes with the linear coefficient. -/
+@[simp]
+theorem linearCoeff_map (f : R →+* S) (φ : FormalCoordinate R) :
+    linearCoeff (map f φ) = Units.map f (linearCoeff φ) :=
+  Units.ext <| by simp
+
+/-- Base change of coefficients maps strict coordinates to strict coordinates. -/
+theorem ker_linearCoeff_le_comap_map (f : R →+* S) :
+    (linearCoeff (R := R)).ker ≤ (linearCoeff (R := S)).ker.comap (map f) := by
+  intro φ hφ
+  rw [Subgroup.mem_comap, MonoidHom.mem_ker, linearCoeff_map, MonoidHom.mem_ker.mp hφ, map_one]
 
 /-- Substitution is natural in the coefficients: base change along `f` carries `p (φ)` to the
 substitution of the base-changed coordinate into the base-changed series. -/
@@ -434,7 +455,7 @@ theorem inv_ofStrictCoeffs_single_of_mul_self_eq_zero (n : ℕ+) {e : R} (he : e
   -- Substitution produces the constant `MvPowerSeries.C e` over `Unit`, which is `C e`;
   -- then `e (X - e X^(n + 1))^(n + 1) = e X^(n + 1)`.
   change _ + C e * _ = _
-  rw [mul_add_mul_pow_of_mul_eq_zero hC, map_neg]
+  rw [(Commute.all _ _).mul_add_pow_of_mul_eq_zero (by rw [← mul_assoc, hC, zero_mul]), map_neg]
   ring
 
 /-- The inverse of the coordinate `X + a X²` is `X C(-a X) = ∑_{n ≥ 0} (-a)ⁿ Cₙ X^(n + 1)`, where
@@ -517,6 +538,12 @@ theorem toPowerSeries_homothety (u : Rˣ) : (homothety u).toPowerSeries = (u : R
 @[simp]
 theorem linearCoeff_homothety (u : Rˣ) : linearCoeff (homothety u) = u :=
   Units.ext <| by simp [linearCoeff]
+
+/-- Base change of the homothety by `u` along `f` is the homothety by the image of `u`. -/
+@[simp]
+theorem map_homothety {S : Type*} [CommRing S] (f : R →+* S) (u : Rˣ) :
+    map f (homothety u) = homothety (Units.map f u) :=
+  FormalCoordinate.ext <| by simp [smul_eq_C_mul]
 
 /-- Left-multiplying a formal coordinate by `homothety u` scales its power series by `u`. -/
 theorem toPowerSeries_homothety_mul (u : Rˣ) (φ : FormalCoordinate R) :

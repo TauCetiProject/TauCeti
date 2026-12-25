@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
 public import TauCeti.LinearAlgebra.QuadraticForm.Witt.Decomposition
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # Totally isotropic subspaces and the Witt index
@@ -28,6 +29,9 @@ isotropic subspace.
   regular space has dimension at most the Witt index.
 * `QuadraticMap.IsTotallyIsotropic.exists_le_finrank_eq_wittIndex`: every totally isotropic
   subspace of a regular space lies in one whose dimension is the Witt index.
+* `QuadraticMap.Nondegenerate.exists_isTotallyIsotropic_finrank_eq_iff_le_wittIndex`: a regular
+  space has a totally isotropic subspace of dimension `k` exactly when `k` is at most the Witt
+  index.
 * `QuadraticMap.IsTotallyIsotropic.formClass_eq_nsmul_hyperbolicClass`: a regular space with a
   totally isotropic subspace of half its dimension is a sum of hyperbolic planes.
 * `QuadraticForm.maximal_isTotallyIsotropic_iff`: a totally isotropic subspace of a regular space
@@ -215,6 +219,19 @@ theorem IsTotallyIsotropic.finrank_le_wittIndex (hQ : Q.Nondegenerate)
     finrank K W ≤ RegularFormClass.wittIndex (formClass Q hQ) := by
   obtain ⟨W', hle, -, hW'⟩ := hW.exists_le_finrank_eq_wittIndex hQ
   exact hW' ▸ Submodule.finrank_mono hle
+
+/-- A regular finite-dimensional quadratic space has a totally isotropic subspace of dimension `k`
+exactly when `k` is at most the Witt index. -/
+theorem Nondegenerate.exists_isTotallyIsotropic_finrank_eq_iff_le_wittIndex
+    (hQ : Q.Nondegenerate) (k : ℕ) :
+    (∃ U : Submodule K V, Q.IsTotallyIsotropic U ∧ finrank K U = k) ↔
+      k ≤ RegularFormClass.wittIndex (formClass Q hQ) := by
+  refine ⟨fun ⟨U, hU, hUk⟩ ↦ hUk ▸ hU.finrank_le_wittIndex hQ, fun hk ↦ ?_⟩
+  obtain ⟨W, -, hW, hWrank⟩ := isTotallyIsotropic_bot.exists_le_finrank_eq_wittIndex hQ
+  -- A subspace of dimension `k` of the totally isotropic `W` is totally isotropic.
+  obtain ⟨U, hUW, hU⟩ := Submodule.exists_le_rank_eq (M := W) (k := k)
+    (by rw [← finrank_eq_rank, hWrank]; exact_mod_cast hk)
+  exact ⟨U, hW.mono hUW, finrank_eq_of_rank_eq hU⟩
 
 /-- A regular finite-dimensional quadratic space containing a totally isotropic subspace of half
 its dimension is hyperbolic: its class is `finrank K W` hyperbolic planes. -/

@@ -68,6 +68,14 @@ theorem mem_uliftOpensEquiv_functor_obj {U : Opens (TopCat.uliftFunctor.{v}.obj 
     {x : X.carrier} : x ∈ (uliftOpensEquiv.{v} X).functor.obj U ↔ ULift.up x ∈ U :=
   Iff.rfl
 
+/-- A point `ULift.up x` lies in the open set of `ULift X` corresponding to an open set `V` of `X`
+exactly when `x` lies in `V`. -/
+@[simp]
+theorem up_mem_uliftOpensEquiv_inverse_obj {V : Opens X.carrier} {x : X.carrier} :
+    (ULift.up x : TopCat.uliftFunctor.{v}.obj X.carrier) ∈ (uliftOpensEquiv.{v} X).inverse.obj V ↔
+      x ∈ V :=
+  Iff.rfl
+
 /-- The whole space of `ULift X` corresponds to the whole space of `X`. -/
 @[simp]
 theorem uliftOpensEquiv_functor_obj_top :
@@ -198,6 +206,11 @@ values. -/
 theorem uliftΓIso_inv_apply (f : CommRingCat.uliftFunctor.{v}.obj (Γ.obj (op X))) :
     (uliftΓIso.{v} X).inv f = (ULift.up f.down : (ulift.{v} X).presheaf.obj (op ⊤)) :=
   (rfl)
+
+/-- Lifting global sections of `X` to global sections of the universe lift is injective. -/
+theorem uliftΓIso_inv_up_injective :
+    Function.Injective fun s : X.presheaf.obj (op ⊤) ↦ (uliftΓIso.{v} X).inv (ULift.up s) :=
+  (ConcreteCategory.bijective_of_isIso (uliftΓIso.{v} X).inv).1.comp ULift.up_injective
 
 /-! ### Morphisms -/
 

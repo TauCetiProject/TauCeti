@@ -8,12 +8,16 @@ module
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Order.Filter.AtTopBot.Defs
+import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Topology.Algebra.Order.Field
 import Mathlib.Topology.Order.Compact
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 
 /-!
 # Linear growth from a convergent derivative
@@ -48,6 +52,15 @@ explicit primitive of a dominant integrand, as in the asymptotics of `∫ˣ e^{2
 where only the derivatives are known in closed form. The proof is the mean value inequality with
 variable bound (`image_norm_le_of_norm_deriv_right_le_deriv_boundary'`). The linear-growth
 statement above is derived from it with `g x = x`, applied to `f x - x • c`.
+
+Two real functions can also be compared through their derivatives alone: if `g → +∞` and
+eventually `g' ≤ f'`, then `f → +∞` (`TauCeti.tendsto_atTop_atTop_of_hasDerivAt_le`). A real
+function whose derivative tends to `+∞` grows faster than linearly
+(`TauCeti.isLittleO_id_of_tendsto_deriv_atTop`).
+
+At a singular endpoint, if `r^(n+1) • f' r → 0` as `r → 0⁺` for a positive integer `n`, then
+`r^n • f r → 0` (`TauCeti.tendsto_pow_smul_nhdsGT_zero_of_hasDerivAt`). This follows by
+comparing `f (1/t)` with `t^n` at `+∞`.
 -/
 
 public section
@@ -115,6 +128,59 @@ theorem isLittleO_atTop_of_hasDerivAt {g g' : ℝ → ℝ} (hf : ∀ᶠ x in atT
     ordConnected_univ (by rwa [h]) (by rwa [h])
     (by rwa [h]) (by rwa [h]) (by rwa [h])
   rwa [h] at this
+
+/-- **Comparison of derivatives at `+∞`.** If `g → +∞` and eventually `g' ≤ f'`, then
+`f → +∞`. -/
+theorem tendsto_atTop_atTop_of_hasDerivAt_le {f f' g g' : ℝ → ℝ}
+    (hf : ∀ᶠ x in atTop, HasDerivAt f (f' x) x) (hg : ∀ᶠ x in atTop, HasDerivAt g (g' x) x)
+    (hle : ∀ᶠ x in atTop, g' x ≤ f' x) (hgt : Tendsto g atTop atTop) : Tendsto f atTop atTop := by
+  obtain ⟨a, ha⟩ := eventually_atTop.1 (hf.and (hg.and hle))
+  have hmono : MonotoneOn (fun x ↦ f x - g x) (Ici a) :=
+    monotoneOn_of_hasDerivAt_nonneg (convex_Ici a) (fun x hx ↦ (ha x hx).1.sub (ha x hx).2.1)
+      fun x hx ↦ sub_nonneg.2 (ha x (interior_subset hx)).2.2
+  refine tendsto_atTop_mono' atTop ?_ (tendsto_atTop_add_const_right atTop (f a - g a) hgt)
+  filter_upwards [eventually_ge_atTop a] with x hx
+  linarith [hmono (mem_Ici.2 le_rfl) (mem_Ici.2 hx) hx]
+
+/-- **Superlinear growth.** If the derivative of a real function `g` tends to `+∞` at `+∞`, then
+`x = o(g x)`. -/
+theorem isLittleO_id_of_tendsto_deriv_atTop {g g' : ℝ → ℝ}
+    (hg : ∀ᶠ x in atTop, HasDerivAt g (g' x) x) (hg' : Tendsto g' atTop atTop) :
+    id =o[atTop] g :=
+  isLittleO_atTop_of_hasDerivAt (.of_forall hasDerivAt_id) hg (hg'.eventually_ge_atTop 0)
+    (tendsto_atTop_atTop_of_hasDerivAt_le hg (.of_forall hasDerivAt_id)
+      (hg'.eventually_ge_atTop 1) tendsto_id)
+    (isLittleO_const_left.2 (.inr (tendsto_abs_atTop_atTop.comp hg')))
+
+/-- If `r^(n+1) f'(r) → 0` as `r → 0⁺` for a positive integer `n`, then `r^n f(r) → 0`.
+No differentiability at the endpoint is needed. -/
+theorem tendsto_pow_smul_nhdsGT_zero_of_hasDerivAt {n : ℕ} (hn : 0 < n)
+    (hf : ∀ᶠ r in 𝓝[>] (0 : ℝ), HasDerivAt f (f' r) r)
+    (h : Tendsto (fun r ↦ r ^ (n + 1) • f' r) (𝓝[>] (0 : ℝ)) (𝓝 0)) :
+    Tendsto (fun r ↦ r ^ n • f r) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+  -- Compare `f(1/t)` with `t^n` as `t → ∞`.
+  have hd : ∀ᶠ t : ℝ in atTop,
+      HasDerivAt (fun s : ℝ ↦ f s⁻¹) (-(t ^ 2)⁻¹ • f' t⁻¹) t := by
+    filter_upwards [eventually_gt_atTop 0, tendsto_inv_atTop_nhdsGT_zero.eventually hf]
+      with t ht ht'
+    exact ht'.scomp t (hasDerivAt_inv ht.ne')
+  have ho : (fun t : ℝ ↦ -(t ^ 2)⁻¹ • f' t⁻¹) =o[atTop] fun t ↦ (n : ℝ) * t ^ (n - 1) := by
+    rw [← isLittleO_norm_left]
+    refine isLittleO_of_tendsto' ?_ ?_
+    · filter_upwards [eventually_gt_atTop 0] with t ht
+      exact fun he ↦ absurd he (by positivity)
+    have ht := (h.comp tendsto_inv_atTop_nhdsGT_zero).norm.div_const (n : ℝ)
+    rw [norm_zero, zero_div] at ht
+    refine ht.congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with t ht
+    simp only [Function.comp_apply, norm_smul, norm_neg, inv_pow, norm_inv, norm_pow,
+      Real.norm_of_nonneg ht.le]
+    rw [pow_succ, ← pow_sub_one_mul hn.ne' t]
+    field_simp
+  have hsmall := isLittleO_atTop_of_hasDerivAt hd (.of_forall (hasDerivAt_pow n))
+    ((eventually_gt_atTop 0).mono fun t ht ↦ by positivity) (tendsto_pow_atTop hn.ne') ho
+  simpa [Function.comp_def, inv_pow] using
+    hsmall.tendsto_inv_smul_nhds_zero.comp tendsto_inv_nhdsGT_zero
 
 /-- **Linear growth from a convergent derivative.** If the derivative of `f` tends to `c` at
 `+∞`, then `x⁻¹ • f x` tends to `c`. -/

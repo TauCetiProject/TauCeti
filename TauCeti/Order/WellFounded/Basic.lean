@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Order.WellFounded
 
@@ -18,17 +19,26 @@ runs along the transitive closure of `r`, so `r` need not be transitive.
 
 Dually, a nonempty finite set has an element that is `r`-related to no element of the set, the
 starting point of a descent that removes such elements one at a time. For a transitive `r`, every
-element is minimal or lies above a minimal element.
+element is minimal or lies above a minimal element. On a finite type every strict total order is a
+well-order.
+
+Finite dependency sets along a well-founded relation have natural-number levels that are
+strictly increasing along each dependency.
 
 ## Main results
 
+* `WellFounded.exists_nat_level_of_finset`: finite dependency sets along a well-founded
+  relation have natural-number levels strictly increasing along dependencies.
 * `WellFounded.exists_forall_of_forall_exists`: if an admissible value exists at every point as
   soon as the values at its `r`-predecessors are admissible, then some function takes admissible
   values everywhere.
+* `TauCeti.exists_forall_of_forall_exists_Iio`: the same along `<` on a type with `WellFoundedLT`,
+  where the condition at `j` depends only on the values below `j`.
 * `WellFounded.exists_mem_forall_not_rel`: a nonempty finite set has an element `a` with `r a b`
   for no `b` in the set.
 * `WellFounded.exists_minimal_eq_or_rel`: for a transitive `r`, every element is `r`-minimal or
   lies above an `r`-minimal element.
+* `Finite.isWellOrder`: a strict total order on a finite type is a well-order.
 -/
 
 public section
@@ -97,4 +107,47 @@ theorem exists_minimal_eq_or_rel {α : Type u} {r : α → α → Prop} (hr : We
   rcases hb with rfl | hb
   exacts [.inr h, .inr (htrans h hb)]
 
+/-- Finite dependency sets below each index in a well-founded relation have natural-number
+levels strictly increasing along every dependency. -/
+theorem exists_nat_level_of_finset {ι : Type*} {r : ι → ι → Prop}
+    (hr : WellFounded r)
+    (D : ι → Finset ι) (hD : ∀ i j, j ∈ D i → r j i) :
+    ∃ level : ι → ℕ, ∀ i j, j ∈ D i → level j < level i := by
+  classical
+  let level : ι → ℕ := hr.fix fun i rec ↦
+    (D i).attach.sup fun j ↦ rec j.val (hD i j.val j.property) + 1
+  have hlevel (i : ι) : level i = (D i).attach.sup (fun j ↦ level j.val + 1) :=
+    hr.fix_eq _ i
+  refine ⟨level, fun i j hj ↦ ?_⟩
+  rw [hlevel i]
+  exact lt_of_lt_of_le (Nat.lt_succ_self (level j))
+    (Finset.le_sup (f := fun j : {j // j ∈ D i} ↦ level j.val + 1)
+      (Finset.mem_attach _ ⟨j, hj⟩))
+
 end WellFounded
+
+namespace TauCeti
+
+/-- **Choices along a well-founded order.** If, whenever values have been chosen at all indices
+below `j` satisfying `P`, a value at `j` satisfying `P` exists, then a function satisfying `P`
+at every index exists. Here `P j f x` may depend only on the earlier values `f`. -/
+theorem exists_forall_of_forall_exists_Iio {J X : Type*} [Preorder J] [WellFoundedLT J]
+    [Nonempty X] (P : ∀ j : J, (Set.Iio j → X) → X → Prop)
+    (h_step : ∀ (f : J → X) (j : J), (∀ i : J, i < j → P i (fun k : Set.Iio i ↦ f k) (f i)) →
+      ∃ x : X, P j (fun k : Set.Iio j ↦ f k) x) :
+    ∃ f : J → X, ∀ j : J, P j (fun i : Set.Iio j ↦ f i) (f j) :=
+  wellFounded_lt.exists_forall_of_forall_exists (X := fun _ ↦ X) (fun f j ↦ P j fun i ↦ f i)
+    (fun j v _ _ h ↦ (congrArg (P j · v) (funext fun i ↦ h i.val i.property)).mp)
+    fun j f ↦ h_step f j
+
+end TauCeti
+
+namespace Finite
+
+/-- A strict total order on a finite type is a well-order. This is not an instance, since
+`IsWellOrder` already gives `IsStrictTotalOrder` and the two would loop. -/
+theorem isWellOrder {α : Type*} [Finite α] (r : α → α → Prop) [IsStrictTotalOrder α r] :
+    IsWellOrder α r where
+  wf := wellFounded_of_trans_of_irrefl r
+
+end Finite

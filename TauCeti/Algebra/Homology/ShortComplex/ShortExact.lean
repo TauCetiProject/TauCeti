@@ -48,14 +48,17 @@ simultaneously.
   that sequence.
 * `TauCeti.cokernelCompSequenceMap`: the morphism between two such sequences induced by a
   commutative ladder between the composable pairs.
-* `CategoryTheory.ShortComplex.shortExact_of_forall_evaluation`: a short complex of functors is
-  short exact if it is short exact after evaluation at every object.
+* `CategoryTheory.ShortComplex.shortExact_iff_forall_evaluation`: a short complex of functors is
+  short exact if and only if it is short exact after evaluation at every object, with
+  `CategoryTheory.ShortComplex.shortExact_of_forall_evaluation` the backward direction.
 * `CategoryTheory.ShortComplex.Exact.shortExact_factorThruImage`: an exact sequence
   `0 ⟶ X₁ ⟶ X₂ ⟶ X₃` gives the short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ image (X₂ ⟶ X₃) ⟶ 0`.
 * `CategoryTheory.ShortComplex.shortExact_image_ι_cokernel_π`: the sequence
   `0 ⟶ image g ⟶ Y ⟶ cokernel g ⟶ 0` of a morphism `g : X ⟶ Y` is short exact.
 * `CategoryTheory.ShortComplex.ShortExact.biprod`: a componentwise binary direct sum of short
   exact sequences is short exact.
+* `CategoryTheory.ShortComplex.ShortExact.biprod_map_id`: adding an object to the first two terms
+  of a short exact sequence keeps it short exact.
 * `CategoryTheory.ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono`: precomposing the first map
   of an exact sequence with an epimorphism and postcomposing the second with a monomorphism keeps
   it exact.
@@ -335,11 +338,34 @@ lemma Exact.shortExact_cokernelDesc_kernelLift {D : Type u} [Category.{v} D] [Pr
   apply (exact_mk_epi_comp_iff (cokernel.π a) _ _ (by simp) h₁).1
   simpa only [cokernel.π_desc] using hS
 
-/-- A componentwise direct sum of short exact sequences is short exact. -/
-lemma ShortExact.biprod {S T : ShortComplex C} (hS : S.ShortExact) (hT : T.ShortExact) :
-    (S.biprod T).ShortExact :=
-  ((TauCeti.IsKernelCokernelPair.of_shortExact hS).biprod
-    (TauCeti.IsKernelCokernelPair.of_shortExact hT)).shortExact
+omit [Abelian C] in
+/-- A componentwise direct sum of short exact sequences in a balanced preadditive category is
+short exact. -/
+lemma ShortExact.biprod [Preadditive C] [Balanced C] [HasBinaryBiproducts C]
+    {S T : ShortComplex C} (hS : S.ShortExact) (hT : T.ShortExact) : (S.biprod T).ShortExact := by
+  -- The homology of the exact sequence `S` is a zero object.
+  obtain ⟨_, hz⟩ := hS.exact.condition
+  have := hz.hasZeroObject
+  have h := (TauCeti.IsKernelCokernelPair.of_shortExact hS).biprod
+    (TauCeti.IsKernelCokernelPair.of_shortExact hT)
+  have := h.hasHomology
+  exact h.shortExact
+
+omit [Abelian C] in
+/-- Adding an object `U` to the first two terms of a short exact sequence `0 → X₁ → X₂ → X₃ → 0`
+gives the short exact sequence `0 → X₁ ⊞ U → X₂ ⊞ U → X₃ → 0`: it is the direct sum with the
+split sequence `0 → U → U → 0 → 0`. -/
+lemma ShortExact.biprod_map_id [Preadditive C] [Balanced C] [HasBinaryBiproducts C]
+    {S : ShortComplex C} (hS : S.ShortExact) (U : C) :
+    (ShortComplex.mk (biprod.map S.f (𝟙 U)) (biprod.fst ≫ S.g) (by ext <;> simp)).ShortExact := by
+  -- The homology `h.left.H` of the exact sequence `S` is a zero object.
+  obtain ⟨h, hz⟩ := hS.exact.condition
+  have := hz.hasZeroObject
+  have hB : (ShortComplex.mk (biprod.map S.f (𝟙 U)) (biprod.map S.g (0 : U ⟶ h.left.H))
+      (by ext <;> simp)).ShortExact := hS.biprod (Splitting.ofIsIsoOfIsZero
+    (ShortComplex.mk (𝟙 U) (0 : U ⟶ h.left.H) (by simp)) inferInstance hz).shortExact
+  refine shortExact_of_iso ?_ hB
+  exact isoMk (Iso.refl _) (Iso.refl _) (isoBiprodZero hz).symm (by simp) (by simp)
 
 /-- Exactness of a short complex of functors is checked objectwise. -/
 lemma exact_of_forall_evaluation {J : Type*} [Category* J] (S : ShortComplex (J ⥤ C))
@@ -359,6 +385,13 @@ lemma shortExact_of_forall_evaluation {J : Type*} [Category* J] (S : ShortComple
   have : Epi S.g := NatTrans.epi_of_epi_app S.g
   exact ShortExact.mk' (exact_of_forall_evaluation S fun j ↦ (h j).exact)
     inferInstance inferInstance
+
+/-- **Short exactness of functors is objectwise.** A short complex of functors with values in an
+abelian category is short exact if and only if it is short exact after evaluation at every
+object. -/
+lemma shortExact_iff_forall_evaluation {J : Type*} [Category* J] (S : ShortComplex (J ⥤ C)) :
+    S.ShortExact ↔ ∀ j, (S.map ((evaluation J C).obj j)).ShortExact :=
+  ⟨fun h _ ↦ h.map_of_exact _, shortExact_of_forall_evaluation S⟩
 
 /-- If `X₁ ⟶ X₂ ⟶ X₃` is exact and `X₁ ⟶ X₂` is a monomorphism, then
 `0 ⟶ X₁ ⟶ X₂ ⟶ image (X₂ ⟶ X₃) ⟶ 0` is short exact. -/

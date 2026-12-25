@@ -28,6 +28,8 @@ and the functoriality of pullback of cohomology over objects of a site
 
 * `AlgebraicGeometry.Scheme.Hom.cohomologyOnPullback_comp`: pullback on cohomology along a
   composite;
+* `AlgebraicGeometry.Scheme.Hom.cohomologyPullback_comp_apply`: the whole-scheme composition
+  formula under the canonical comparison of the coefficient pullbacks;
 * `AlgebraicGeometry.Scheme.Hom.cohomologyOnPullback_comp_cohomologyOnPullback_of_comp_eq`:
   pullback on cohomology around a commutative square `a ≫ b = a' ≫ b'`, with the restriction
   along `TauCeti.AlgebraicGeometry.preimage_preimage_eq_of_comp_eq`;
@@ -43,7 +45,9 @@ and the functoriality of pullback of cohomology over objects of a site
 * `AlgebraicGeometry.Scheme.Hom.cohomologyOnPullbackι_cohomologyOnPullback_smul`: consequently,
   pullback along `g` respects the action of functions on `U`, which act on `Hⁿ(U, M)` through the
   open subscheme `U` (`AlgebraicGeometry.Scheme.Opens.cohomologyOnPullbackι`) and on
-  `Hⁿ(U', g^* M)` through `g.resLE U U' hle`.
+  `Hⁿ(U', g^* M)` through `g.resLE U U' hle`;
+* `AlgebraicGeometry.Scheme.Hom.cohomologyOnPullback_comp_cohomologyOnPullback_injective`:
+  pulling back along `g` and then along a section `s` of `g` is injective on cohomology.
 -/
 
 public section
@@ -105,6 +109,40 @@ theorem cohomologyOnPullback_comp (a : Z ⟶ W) (b : W ⟶ X) (M : X.Modules) (n
     toSheafPullbackComparison_comp, Functor.map_comp, Functor.map_comp, NatTrans.comp_app,
     NatTrans.comp_app]
   rfl
+
+/-- Pulling back a class along `b` and then `a` agrees with pullback along `a ≫ b` under the
+canonical comparison of the pulled-back coefficient sheaves. -/
+theorem cohomologyPullback_comp_apply (a : Z ⟶ W) (b : W ⟶ X)
+    (M : X.Modules) (n : ℕ) (x : Cohomology M n) :
+    cohomologyMap ((pullbackComp a b).hom.app M) n
+        (a.cohomologyPullback _ n (b.cohomologyPullback M n x)) =
+      (a ≫ b).cohomologyPullback M n x := by
+  let z := (cohomologyOnTopIso M n).inv x
+  have hc : (a ≫ b).cohomologyOnPullback M n ⊤ z =
+      cohomologyOnMap ((pullbackComp a b).hom.app M) n ⊤
+        (a.cohomologyOnPullback _ n ⊤ (b.cohomologyOnPullback M n ⊤ z)) :=
+    ConcreteCategory.congr_hom (cohomologyOnPullback_comp a b M n ⊤) z
+  have hz : (cohomologyOnTopIso M n).hom z = x := Iso.inv_hom_id_apply _ _
+  have hb := b.cohomologyOnTopIso_hom_cohomologyOnPullback M n z
+  have ha := a.cohomologyOnTopIso_hom_cohomologyOnPullback ((Scheme.Modules.pullback b).obj M) n
+    (b.cohomologyOnPullback M n ⊤ z)
+  have hf := (a ≫ b).cohomologyOnTopIso_hom_cohomologyOnPullback M n z
+  have hm := cohomologyOnTopIso_hom_cohomologyOnMap _ ((pullbackComp a b).hom.app M) n
+    (a.cohomologyOnPullback _ n ⊤ (b.cohomologyOnPullback M n ⊤ z))
+  rw [cohomologyFunctor_map] at hm
+  have hp := ha.trans (congrArg (a.cohomologyPullback _ n) (hb.trans
+    (congrArg (b.cohomologyPullback M n) hz)))
+  -- Pass to top-open cohomology, compose there, and transport back to whole-scheme cohomology.
+  calc
+    _ = cohomologyMap ((pullbackComp a b).hom.app M) n
+        ((cohomologyOnTopIso _ n).hom
+          (a.cohomologyOnPullback _ n ⊤ (b.cohomologyOnPullback M n ⊤ z))) :=
+      congrArg (cohomologyMap ((pullbackComp a b).hom.app M) n) hp.symm
+    _ = (cohomologyOnTopIso _ n).hom (cohomologyOnMap ((pullbackComp a b).hom.app M) n ⊤
+        (a.cohomologyOnPullback _ n ⊤ (b.cohomologyOnPullback M n ⊤ z))) := hm.symm
+    _ = (cohomologyOnTopIso _ n).hom ((a ≫ b).cohomologyOnPullback M n ⊤ z) :=
+      congrArg (fun y ↦ (cohomologyOnTopIso _ n).hom y) hc.symm
+    _ = _ := hf.trans (congrArg ((a ≫ b).cohomologyPullback M n) hz)
 
 /-- Pullback on cohomology along equal morphisms `f = g`: pulling back along `f`, identifying
 `f^* M` with `g^* M` and restricting from `f⁻¹ U` to `g⁻¹ U = f⁻¹ U` is pulling back along `g`. -/
@@ -271,5 +309,32 @@ theorem cohomologyOnPullbackι_cohomologyOnPullback_smul {X' : Scheme.{u}} (g : 
     cohomologyOnPullback_smul, cohomologyResLETransport_apply]
   rw [← cohomologyOnMapLinear_apply, LinearMap.map_smul, cohomologyOnMapLinear_apply,
     ← cohomologyOnResLinear_apply, LinearMap.map_smul, cohomologyOnResLinear_apply]
+
+/-- **Pullback along a retraction is injective on cohomology.** If `s ≫ g = 𝟙 X`, then pulling
+back the cohomology `Hⁿ(U, M)` of an open `U` of `X` along `g` and then along `s` is injective. In
+particular pullback along `g` is injective. -/
+theorem cohomologyOnPullback_comp_cohomologyOnPullback_injective {s : X ⟶ W} {g : W ⟶ X}
+    (h : s ≫ g = 𝟙 X) (M : X.Modules) (n : ℕ) (U : X.Opens) :
+    Function.Injective (g.cohomologyOnPullback M n U ≫
+      s.cohomologyOnPullback ((Scheme.Modules.pullback g).obj M) n (g ⁻¹ᵁ U)) := by
+  -- Pullback along `U.ι = (U.ι ≫ s) ≫ g`, injective after restricting to the open subscheme `U`,
+  -- factors through pullback along `g` and then along `s`.
+  have h' : (U.ι ≫ s) ≫ g = U.ι := by rw [Category.assoc, h, Category.comp_id]
+  have e₀ := fun z ↦ ConcreteCategory.congr_hom (cohomologyOnPullback_congr h' M n U) z
+  simp only [ConcreteCategory.comp_apply] at e₀
+  have e₁ (z : cohomologyOn M n U) : ((U.ι ≫ s) ≫ g).cohomologyOnPullback M n U z =
+      cohomologyOnMap ((Scheme.Modules.pullbackComp (U.ι ≫ s) g).hom.app M) n _
+        ((U.ι ≫ s).cohomologyOnPullback _ n (g ⁻¹ᵁ U) (g.cohomologyOnPullback M n U z)) :=
+    ConcreteCategory.congr_hom (cohomologyOnPullback_comp (U.ι ≫ s) g M n U) z
+  have e₂ (z) : (U.ι ≫ s).cohomologyOnPullback ((Scheme.Modules.pullback g).obj M) n (g ⁻¹ᵁ U) z =
+      cohomologyOnMap ((Scheme.Modules.pullbackComp U.ι s).hom.app _) n _
+        (U.ι.cohomologyOnPullback _ n (s ⁻¹ᵁ g ⁻¹ᵁ U) (s.cohomologyOnPullback _ n (g ⁻¹ᵁ U) z)) :=
+    ConcreteCategory.congr_hom (cohomologyOnPullback_comp U.ι s _ n (g ⁻¹ᵁ U)) z
+  intro x y hxy
+  apply U.cohomologyOnPullbackι_injective M n
+  rw [Scheme.Opens.cohomologyOnPullbackι_apply, Scheme.Opens.cohomologyOnPullbackι_apply, ← e₀ x,
+    ← e₀ y, e₁ x, e₁ y, e₂, e₂]
+  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at hxy
+  rw [hxy]
 
 end AlgebraicGeometry.Scheme.Hom

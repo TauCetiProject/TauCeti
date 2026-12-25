@@ -55,6 +55,10 @@ extend continuously to `t = 1`.
 * `MeasureTheory.Lp.norm_const_two_sq`: the squared `L²` norm of a constant class.
 * `MeasureTheory.Lp.const_smul`: the constant class of `c • d` is `c` times the constant class
   of `d`.
+* `MeasureTheory.Lp.const_eq_zero_iff`: for a nonzero measure, the constant class of `c` vanishes
+  exactly when `c = 0`.
+* `MeasureTheory.Lp.compMeasurePreserving_const`: composition with a measure-preserving map fixes
+  the constant classes.
 * `TauCeti.eLpNorm_sub_const_eq_enorm`: the deviation from a constant as a distance in `Lᵖ`.
 * `TauCeti.eLpNorm_sub_const_restrict_le_liminf`: Fatou along an exhaustion for the deviation from
   a constant.
@@ -115,6 +119,23 @@ theorem norm_const_two_sq (c : F) : ‖Lp.const 2 μ c‖ ^ 2 = ‖c‖ ^ 2 * μ
 theorem const_smul {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] (c : 𝕜) (d : F) :
     Lp.const p μ (c • d) = c • Lp.const p μ d :=
   (Lp.constₗ p μ 𝕜).map_smul c d
+
+/-- For a finite nonzero measure, the constant class of `c` vanishes exactly when `c = 0`. -/
+@[simp]
+theorem const_eq_zero_iff [NeZero μ] {c : F} : Lp.const p μ c = 0 ↔ c = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_zero]⟩
+  have hc := Lp.coeFn_const p μ c
+  rw [h] at hc
+  obtain ⟨x, hx, hx0⟩ := (hc.and (Lp.coeFn_zero F p μ)).exists
+  exact hx.symm.trans hx0
+
+/-- Composition with a measure-preserving map fixes the constant classes. -/
+@[simp]
+theorem compMeasurePreserving_const {β : Type*} [MeasurableSpace β] {ν : Measure β}
+    [IsFiniteMeasure ν] {T : α → β} (hT : MeasurePreserving T μ ν) (c : F) :
+    compMeasurePreserving T hT (Lp.const p ν c) = Lp.const p μ c :=
+  Lp.ext <| (coeFn_compMeasurePreserving _ hT).trans <|
+    (hT.quasiMeasurePreserving.ae_eq_comp (Lp.coeFn_const p ν c)).trans (Lp.coeFn_const p μ c).symm
 
 end MeasureTheory.Lp
 

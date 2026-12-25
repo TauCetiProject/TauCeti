@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Graph.Stallings.Folded
 public import TauCeti.Combinatorics.Graph.Serre.Core
+public import TauCeti.Combinatorics.Graph.Serre.OfEnds
 
 /-!
 # Labelled graphs presented by their positive edges
@@ -36,15 +37,9 @@ variable {α V ι : Type*} (base : V) (src tgt : ι → V) (label : ι → α)
 /-- The based labelled graph with vertices `V` and one edge for each `i : ι`, running from
 `src i` to `tgt i` and reading the letter `label i`. Its darts are the pairs `(i, true)`, the
 edge `i` traversed forwards, and `(i, false)`, the same edge traversed backwards and reading
-the inverse letter. -/
+the inverse letter. The underlying graph is `SerreGraph.ofEnds src tgt`. -/
 abbrev ofDigraph : StallingsGraph α where
-  graph := {
-    V := V
-    E := ι × Bool
-    src := fun e => bif e.2 then src e.1 else tgt e.1
-    rev := fun e => (e.1, !e.2)
-    rev_rev := by intro ⟨e, b⟩; cases b <;> rfl
-    rev_ne := by intro ⟨e, b⟩; cases b <;> simp }
+  graph := SerreGraph.ofEnds src tgt
   base := base
   label := fun e => (label e.1, e.2)
   label_rev := fun _ => rfl

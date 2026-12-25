@@ -7,10 +7,15 @@ module
 
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Complex.Convex
+public import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Normed.Module.Convex
+import Mathlib.Analysis.SpecialFunctions.Exp
+import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.ReImTopology
+import TauCeti.Analysis.Normed.Module.Connected
+import TauCeti.LinearAlgebra.Complex.Finrank
 
 /-!
 # Geometry of the complex slit plane
@@ -26,13 +31,19 @@ displacement smaller than the distance to a pole also gives a slit-plane quotien
 `‖a - b‖ ≤ ‖a‖ + ‖b‖` is strict, the symmetric form of Rouché's hypothesis. A product of two
 points in the right half-plane lies in the slit plane as well, and positive real scaling preserves
 it. A real line `t ↦ 1 + t c` with nonreal direction `c` stays in the slit plane.
+The slit plane is invariant under complex conjugation and under inversion `z ↦ z⁻¹`.
 
 For a point `z ≠ 1` of the unit circle, `-z` lies in the slit plane, and for a point `z ≠ 1` of
 the closed unit disc, `1 - z` has positive real part. When `‖x‖ + ‖y‖ < 1`, the point
 `x / (1 - y)` lies in the open unit disc, hence `1 - x / (1 - y)` lies in the slit plane.
+The Möbius map `z ↦ z / (z - 1)` preserves the principal cut plane.
+The maps `z ↦ −4z/(1 − z)²` on the unit disc and `z ↦ −27z/(4(1 − z)³)` on the disc
+`‖z‖ < 1/2` take values in the principal cut plane `{w | 1 - w ∈ slitPlane}`.
 
 Translating a point of the slit plane by a nonnegative real number keeps it in the slit plane,
-and translating a point of `slitPlane ∪ {0}` by a positive one lands in the slit plane.
+and translating a point of `slitPlane ∪ {0}` by a positive one lands in the slit plane. A positive
+real number divided by a point of the slit plane lies in the slit plane, so `c + t / w` does too
+for `c > 0` and `t ≥ 0`.
 The module also records a locally uniform lower bound for the distance from a point of the slit
 plane to the closed negative half-axis. This bound locally dominates slit-plane kernels and thus
 supports differentiation and holomorphy arguments for parameter-dependent Stieltjes integrals.
@@ -52,37 +63,62 @@ contains the open unit disc and is open, star-convex about every real point `x <
 particular about `0`), and preconnected, and is preserved under scaling by `[0, 1]`. So, for
 every `m`, the pullback `{z : ℂ | 1 - z ^ m ∈ slitPlane}` is open, star-convex about `0`, and
 connected for `0 < m`. By the identity theorem, two functions analytic on the principal cut plane
-that agree on the open unit disc agree on all of it.
+that agree on the open unit disc agree on all of it, and likewise on each such pullback.
+The plane `slitPlane ∩ {z | 1 - z ∈ slitPlane}`, cut along both `(-∞, 0]` and `[1, ∞)`, is
+star-convex about `1/2`, hence preconnected, and two functions analytic on it that agree on
+`ball 0 1 ∩ ball 1 1` agree on all of it.
+
+Clockwise rotation `w ↦ exp (-t I) * w` by a small angle `t > 0` tends to the identity as
+`t → 0+` (`Complex.tendsto_exp_neg_mul_I_mul_nhdsGT_zero`), and it moves a point `w > 0` of the
+positive real axis into the open lower half-plane (`Complex.eventually_im_exp_neg_mul_I_mul_neg`).
+Consequently, every point is eventually rotated into the principal cut plane
+(`Complex.eventually_one_sub_exp_neg_mul_I_mul_mem_slitPlane`): a point off the cut `[1, ∞)`
+stays there by openness, and a point of the cut leaves the real axis. Functions with a branch cut
+along `[1, ∞)` whose values on the cut are their limits from the lower half-plane, such as the
+principal polylogarithms, are therefore limits of their values on the cut plane along this
+rotation.
 
 The doubly cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞)) = {z | 1 - z ∈ slitPlane ∧ 1 + z ∈ slitPlane}` is
 exactly where `1 - z²` lies in the slit plane, so it is open and connected; the Möbius map
 `z ↦ (1 + z) / (1 - z)` sends it bijectively onto the slit plane. On the cut plane
 `ℂ \ (-∞, 1] = {z | z - 1 ∈ slitPlane}`, which is open and star-convex about `2`, the points `z`,
 `z + 1`, `(z + 1) / (z - 1)` and `1 - z⁻²` lie in the slit plane, and so does `z² - 1` in the right
-half-plane. The cut plane `ℂ \ [0, ∞) = {z | -z ∈ slitPlane}` is open and
+half-plane. For real `c`, `c² - z²` lies in the slit plane unless `z` is real with `|c| ≤ |z|`.
+The cut plane `ℂ \ [0, ∞) = {z | -z ∈ slitPlane}` is open and
 star-convex about every negative real, hence connected.
 
 ## Main declarations
 
 * `Complex.dense_slitPlane`
+* `Complex.ofReal_mul_ofReal_mem_slitPlane`
 * `Complex.closedBall_one_subset_slitPlane_iff`
-* `Complex.conj_mem_slitPlane`, `Complex.mem_slitPlane_iff_add_ofReal_ne_zero`
+* `Complex.conj_mem_slitPlane`, `Complex.inv_mem_slitPlane_iff`,
+  `Complex.mem_slitPlane_iff_add_ofReal_ne_zero`
 * `Complex.neg_mem_slitPlane_of_norm_eq_one`, `Complex.re_one_sub_pos`
 * `Complex.one_sub_mul_ofReal_mem_slitPlane`, `Complex.one_sub_ofReal_mul_mem_slitPlane`,
   `Complex.one_sub_sub_neg_mul_ofReal_mem_slitPlane`,
   `IsCompact.exists_le_norm_one_sub_ofReal_mul`
 * `Complex.one_sub_mem_slitPlane_iff`, `Complex.one_sub_mem_slitPlane_of_norm_lt_one`
+* `Complex.one_sub_div_sub_one_mem_slitPlane`
 * `Complex.norm_div_one_sub_lt_one`
+* `Complex.one_sub_neg_four_mul_div_one_sub_sq_mem_slitPlane`,
+  `Complex.one_sub_neg_twenty_seven_mul_div_mem_slitPlane`
 * `Complex.isOpen_setOf_one_sub_mem_slitPlane`,
   `Complex.starConvex_setOf_one_sub_mem_slitPlane`,
   `Complex.starConvex_ofReal_setOf_one_sub_mem_slitPlane`,
   `Complex.starConvex_zero_setOf_one_sub_mem_slitPlane`,
   `Complex.isPreconnected_setOf_one_sub_mem_slitPlane`
 * `Complex.eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball`: the identity theorem on the cut plane
+* `Complex.isPreconnected_slitPlane_inter_setOf_one_sub_mem_slitPlane`,
+  `Complex.eqOn_slitPlane_inter_setOf_one_sub_mem_slitPlane_of_eqOn_ball_inter_ball`: the plane cut
+  along `(-∞, 0]` and `[1, ∞)` and the identity theorem on it
 * `Complex.isOpen_setOf_one_sub_pow_mem_slitPlane`,
   `Complex.starConvex_zero_setOf_one_sub_pow_mem_slitPlane`,
   `Complex.isConnected_setOf_one_sub_pow_mem_slitPlane`
-* `Complex.one_sub_sq_mem_slitPlane_iff`, `Complex.one_add_div_one_sub_mem_slitPlane_iff`,
+* `Complex.eqOn_setOf_one_sub_pow_mem_slitPlane_of_eqOn_ball`: the identity theorem on this
+  pullback
+* `Complex.ofReal_sq_sub_sq_mem_slitPlane_iff`, `Complex.one_sub_sq_mem_slitPlane_iff`,
+  `Complex.one_add_div_one_sub_mem_slitPlane_iff`,
   `Complex.bijOn_one_add_div_one_sub`,
   `Complex.isOpen_setOf_one_sub_mem_slitPlane_and_one_add_mem_slitPlane`,
   `Complex.isConnected_setOf_one_sub_mem_slitPlane_and_one_add_mem_slitPlane`
@@ -107,12 +143,14 @@ star-convex about every negative real, hence connected.
   `TauCeti.one_sub_inv_mem_slitPlane_iff`, `TauCeti.one_sub_inv_mem_slitPlane`
 * `TauCeti.div_mem_slitPlane_of_re_pos`, `…_of_re_neg`, `…_of_im_pos`, `…_of_im_neg`
 * `TauCeti.mul_mem_slitPlane_of_re_pos`
-* `TauCeti.ofReal_mul_mem_slitPlane`, `TauCeti.div_ofReal_mem_slitPlane`
+* `TauCeti.ofReal_mul_mem_slitPlane`, `TauCeti.div_ofReal_mem_slitPlane`,
+  `TauCeti.ofReal_div_mem_slitPlane`
 * `TauCeti.sub_mem_slitPlane_of_im_le_zero`
 * `TauCeti.ofReal_add_mem_slitPlane`, `TauCeti.add_ofReal_mem_slitPlane`,
   `TauCeti.forall_natCast_add_mem_slitPlane_iff`,
-  `TauCeti.ofReal_add_mem_slitPlane_of_mem_union`
+  `TauCeti.ofReal_add_mem_slitPlane_of_mem_union`, `TauCeti.ofReal_add_ofReal_div_mem_slitPlane`
 * `TauCeti.ofReal_mem_slitPlane_union_zero`, `TauCeti.mem_slitPlane_union_zero_iff`
+* `TauCeti.mem_slitPlane_of_re_nonneg_of_ne_zero`
 * `TauCeti.ne_neg_natCast_of_mem_slitPlane`, `TauCeti.natCast_add_ne_zero_of_mem_slitPlane`
 * `TauCeti.exists_pos_forall_mem_ball_mul_one_add_le_norm_add`,
   `TauCeti.exists_pos_forall_mem_mul_one_add_le_norm_add_of_isCompact`
@@ -336,6 +374,16 @@ theorem div_ofReal_mem_slitPlane {z : ℂ} (hz : z ∈ slitPlane) {c : ℝ} (hc 
   rw [div_eq_mul_inv, ← ofReal_inv, mul_comm]
   exact ofReal_mul_mem_slitPlane (inv_pos.mpr hc) hz
 
+/-- Dividing a positive real number by a point of the slit plane lands in the slit plane. -/
+theorem ofReal_div_mem_slitPlane {t : ℝ} (ht : 0 < t) {w : ℂ} (hw : w ∈ slitPlane) :
+    (t : ℂ) / w ∈ slitPlane := by
+  have hn : 0 < normSq w := normSq_pos.mpr (slitPlane_ne_zero hw)
+  rw [mem_slitPlane_iff] at hw ⊢
+  rw [div_re, div_im]
+  simp only [ofReal_re, ofReal_im, zero_mul, zero_div, add_zero, zero_sub, ne_eq, neg_eq_zero]
+  refine hw.imp (fun h ↦ by positivity) (fun h ↦ ?_)
+  exact div_ne_zero (mul_ne_zero ht.ne' h) hn.ne'
+
 /-- Translating a point of the slit plane by a nonnegative real number keeps it in the slit
 plane. -/
 theorem ofReal_add_mem_slitPlane {z : ℂ} (hz : z ∈ slitPlane) {t : ℝ} (ht : 0 ≤ t) :
@@ -365,6 +413,14 @@ theorem ofReal_add_mem_slitPlane_of_mem_union {z : ℂ} (hz : z ∈ slitPlane �
   · exact ofReal_add_mem_slitPlane hz ht.le
   · simpa using ht
 
+/-- For `c > 0` and `t ≥ 0`, `c + t / w` lies in the slit plane whenever `w` does. -/
+theorem ofReal_add_ofReal_div_mem_slitPlane {c : ℝ} (hc : 0 < c) {t : ℝ} (ht : 0 ≤ t) {w : ℂ}
+    (hw : w ∈ slitPlane) : (c : ℂ) + t / w ∈ slitPlane := by
+  refine ofReal_add_mem_slitPlane_of_mem_union ?_ hc
+  rcases ht.eq_or_lt with rfl | ht
+  · simp
+  · exact Or.inl (ofReal_div_mem_slitPlane ht hw)
+
 /-- A nonnegative real number lies in `slitPlane ∪ {0}`. -/
 theorem ofReal_mem_slitPlane_union_zero {x : ℝ} (hx : 0 ≤ x) : (x : ℂ) ∈ slitPlane ∪ {0} := by
   rcases hx.eq_or_lt with rfl | h
@@ -380,6 +436,11 @@ theorem mem_slitPlane_union_zero_iff {z : ℂ} :
   rw [← Complex.not_lt_zero_iff, Set.mem_union, Complex.mem_slitPlane_iff_not_le_zero,
     Set.mem_singleton_iff, lt_iff_le_and_ne]
   tauto
+
+/-- Every nonzero point in the closed right half-plane lies in the slit plane. -/
+theorem mem_slitPlane_of_re_nonneg_of_ne_zero {z : ℂ} (hz : 0 ≤ z.re) (hz₀ : z ≠ 0) :
+    z ∈ slitPlane :=
+  (mem_slitPlane_union_zero_iff.mpr (Or.inl hz)).resolve_right (mt Set.mem_singleton_iff.mp hz₀)
 
 /-- A point of the slit plane is never a nonpositive integer. -/
 theorem ne_neg_natCast_of_mem_slitPlane {z : ℂ} (hz : z ∈ slitPlane) (n : ℕ) :
@@ -490,6 +551,12 @@ namespace Complex
 theorem dense_slitPlane : Dense slitPlane :=
   dense_setOf_im_ne_zero.mono fun _ hz ↦ mem_slitPlane_iff.2 (Or.inr hz)
 
+/-- A product `k r` of real numbers lies in the slit plane when it is positive. -/
+theorem ofReal_mul_ofReal_mem_slitPlane {k r : ℝ} (hkr : 0 < k * r) :
+    (k : ℂ) * r ∈ slitPlane := by
+  rw [← ofReal_mul]
+  exact ofReal_mem_slitPlane.2 hkr
+
 /-- A point off the slit plane is real. -/
 theorem im_eq_zero_of_notMem_slitPlane {z : ℂ} (hz : z ∉ slitPlane) : z.im = 0 :=
   by_contra fun h => hz (mem_slitPlane_iff.mpr (Or.inr h))
@@ -498,6 +565,16 @@ theorem im_eq_zero_of_notMem_slitPlane {z : ℂ} (hz : z ∉ slitPlane) : z.im =
 @[simp]
 theorem conj_mem_slitPlane {z : ℂ} : (starRingEnd ℂ) z ∈ slitPlane ↔ z ∈ slitPlane := by
   simp [mem_slitPlane_iff]
+
+/-- Inversion `z ↦ z⁻¹` preserves membership in the slit plane. -/
+@[simp]
+theorem inv_mem_slitPlane_iff {z : ℂ} : z⁻¹ ∈ slitPlane ↔ z ∈ slitPlane := by
+  simp only [mem_slitPlane_iff, inv_re, inv_im, neg_div, ne_eq, neg_eq_zero, div_eq_zero_iff,
+    normSq_eq_zero]
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp
+  · have hn : 0 < normSq z := normSq_pos.mpr hz
+    simp only [hz, or_false, div_pos_iff_of_pos_right hn]
 
 /-- A complex number lies in the slit plane if and only if no nonnegative real translate
 vanishes. -/
@@ -583,12 +660,88 @@ theorem _root_.IsCompact.exists_le_norm_one_sub_ofReal_mul {K : Set ℂ} (hK : I
 theorem one_sub_mem_slitPlane_of_norm_lt_one {z : ℂ} (hz : ‖z‖ < 1) : 1 - z ∈ slitPlane := by
   simpa [sub_eq_add_neg] using mem_slitPlane_of_norm_lt_one (z := -z) (by simpa using hz)
 
+/-- The Möbius map `z ↦ z / (z - 1)` preserves the principal cut plane
+`{z : ℂ | 1 - z ∈ slitPlane}`. -/
+theorem one_sub_div_sub_one_mem_slitPlane {z : ℂ} (hz : 1 - z ∈ slitPlane) :
+    1 - z / (z - 1) ∈ slitPlane := by
+  have hinv := inv_mem_slitPlane_iff.mpr hz
+  rw [← TauCeti.one_add_div_one_sub (slitPlane_ne_zero hz)] at hinv
+  simpa only [← sub_neg_eq_add, ← div_neg, neg_sub] using hinv
+
 /-- If `‖x‖ + ‖y‖ < 1`, then `x / (1 - y)` lies in the open unit disc. -/
 theorem norm_div_one_sub_lt_one {x y : ℂ} (hxy : ‖x‖ + ‖y‖ < 1) :
     ‖x / (1 - y)‖ < 1 := by
   have hy : 1 - ‖y‖ ≤ ‖1 - y‖ := by simpa using norm_sub_norm_le (1 : ℂ) y
   rw [norm_div, div_lt_one (by linarith [norm_nonneg x])]
   linarith
+
+/-- For `‖z‖ < 1`, `1 + 4z/(1 − z)² = ((1 + z)/(1 − z))²` lies in the slit plane, since
+`(1 + z)/(1 − z)` lies in the right half-plane: the map `z ↦ −4z/(1 − z)²` sends the unit disk into
+the cut plane `ℂ \ [1, ∞)`. -/
+theorem one_sub_neg_four_mul_div_one_sub_sq_mem_slitPlane {z : ℂ} (hz : ‖z‖ < 1) :
+    1 - -4 * z / (1 - z) ^ 2 ∈ slitPlane := by
+  have hsz : 1 - z ≠ 0 := slitPlane_ne_zero (one_sub_mem_slitPlane_of_norm_lt_one hz)
+  have hu : 0 < ((1 + z) / (1 - z)).re := by
+    have h2 : z.re * z.re + z.im * z.im < 1 := by
+      rw [← normSq_apply, normSq_eq_norm_sq]
+      nlinarith [norm_nonneg z]
+    rw [div_re, ← add_div]
+    refine div_pos ?_ (normSq_pos.2 hsz)
+    simp only [add_re, one_re, sub_re, add_im, one_im, sub_im]
+    nlinarith
+  have h : 1 - -4 * z / (1 - z) ^ 2 = (1 + z) / (1 - z) * ((1 + z) / (1 - z)) := by
+    field_simp
+    ring
+  rw [h]
+  exact TauCeti.mul_mem_slitPlane_of_re_pos hu hu
+
+/-- For `‖z‖ < 1/2`, `1 + 27z/(4(1 − z)³) = p²(p + 3)/4` with `p = (1 + 2z)/(1 − z)` lies in the
+slit plane, since `‖p − 2‖ < 2`: the map `z ↦ −27z/(4(1 − z)³)` sends the disk `‖z‖ < 1/2` into
+the cut plane `ℂ \ [1, ∞)`. -/
+theorem one_sub_neg_twenty_seven_mul_div_mem_slitPlane {z : ℂ} (hz : ‖z‖ < 1 / 2) :
+    1 - -27 * z / (4 * (1 - z) ^ 3) ∈ slitPlane := by
+  have hsz : 1 - z ≠ 0 := slitPlane_ne_zero (one_sub_mem_slitPlane_of_norm_lt_one (by linarith))
+  set p := (1 + 2 * z) / (1 - z)
+  have h : 1 - -27 * z / (4 * (1 - z) ^ 3) = p ^ 2 * (p + 3) / ((4 : ℝ) : ℂ) := by
+    simp only [p, ofReal_ofNat]
+    field_simp
+    ring
+  -- `‖p − 2‖ < 2`, since `‖4z − 1‖² − 4‖1 − z‖² = 12‖z‖² − 3 < 0`
+  have hp : (p.re - 2) * (p.re - 2) + p.im * p.im < 4 := by
+    have hp2 : p - 2 = (4 * z - 1) / (1 - z) := by
+      simp only [p]
+      field_simp
+      ring
+    have hz2 : z.re * z.re + z.im * z.im < 1 / 4 := by
+      rw [← normSq_apply, normSq_eq_norm_sq]
+      nlinarith [norm_nonneg z]
+    have hn : normSq (4 * z - 1) < 4 * normSq (1 - z) := by
+      simp only [normSq_apply, sub_re, sub_im, mul_re, mul_im, one_re, one_im, re_ofNat,
+        im_ofNat]
+      nlinarith
+    have h4 : normSq (p - 2) < 4 := by
+      rw [hp2, normSq_div, div_lt_iff₀ (normSq_pos.2 hsz)]
+      exact hn
+    simpa [normSq_apply] using h4
+  have hx : 0 < p.re := by nlinarith [mul_self_nonneg p.im]
+  have hre : (p ^ 2 * (p + 3)).re =
+      p.re * p.re * p.re + 3 * p.re * p.re - 3 * p.re * p.im * p.im - 3 * p.im * p.im := by
+    simp only [pow_two, mul_re, mul_im, add_re, add_im, re_ofNat, im_ofNat]
+    ring
+  have him : (p ^ 2 * (p + 3)).im = p.im * (3 * p.re * p.re - p.im * p.im + 6 * p.re) := by
+    simp only [pow_two, mul_re, mul_im, add_re, add_im, re_ofNat, im_ofNat]
+    ring
+  rw [h]
+  refine TauCeti.div_ofReal_mem_slitPlane ?_ (by norm_num)
+  rw [mem_slitPlane_iff, hre, him]
+  by_cases hy : p.im = 0
+  · left
+    rw [hy]
+    simp only [mul_zero, sub_zero]
+    positivity
+  · right
+    refine mul_ne_zero hy fun h3 => ?_
+    nlinarith
 
 /-- The principal cut plane `{z : ℂ | 1 - z ∈ slitPlane}` is open. -/
 theorem isOpen_setOf_one_sub_mem_slitPlane : IsOpen {z : ℂ | 1 - z ∈ slitPlane} :=
@@ -622,6 +775,34 @@ theorem isPreconnected_setOf_one_sub_mem_slitPlane :
     IsPreconnected {z : ℂ | 1 - z ∈ slitPlane} :=
   (starConvex_zero_setOf_one_sub_mem_slitPlane.isPathConnected (by simp)).isConnected.isPreconnected
 
+/-- The plane minus `0` and the ray `[1, ∞)`, `{z | z ≠ 0 ∧ 1 - z ∈ slitPlane}`, is
+path-connected: removing the point `0` from the open preconnected principal cut plane
+`{z | 1 - z ∈ slitPlane}` leaves it preconnected. -/
+theorem isPathConnected_setOf_ne_zero_and_one_sub_mem_slitPlane :
+    IsPathConnected {z : ℂ | z ≠ 0 ∧ 1 - z ∈ slitPlane} := by
+  have heq : {z : ℂ | 1 - z ∈ slitPlane} \ {0} = {z : ℂ | z ≠ 0 ∧ 1 - z ∈ slitPlane} := by
+    ext z
+    simp [and_comm]
+  rw [← heq, ← (isOpen_setOf_one_sub_mem_slitPlane.sdiff
+    isClosed_singleton).isConnected_iff_isPathConnected]
+  refine ⟨⟨1 / 2, by norm_num [mem_slitPlane_iff], by norm_num⟩, ?_⟩
+  exact isPreconnected_setOf_one_sub_mem_slitPlane.sdiff_of_isOpen_of_isDiscrete_of_one_lt_rank
+    one_lt_rank_real_complex isOpen_setOf_one_sub_mem_slitPlane
+    (isClosed_singleton.preimage continuous_subtypeVal)
+    ((Set.subsingleton_singleton.preimage Subtype.val_injective).isDiscrete)
+
+/-- The slit disk `slitPlane ∩ Metric.ball 0 r` is preconnected: it is star-convex about `r / 2`. -/
+theorem isPreconnected_slitPlane_inter_ball (r : ℝ) :
+    IsPreconnected (slitPlane ∩ Metric.ball (0 : ℂ) r) := by
+  rcases le_or_gt r 0 with hr | hr
+  · rw [Metric.ball_eq_empty.mpr hr, Set.inter_empty]
+    exact isPreconnected_empty
+  have hx : ((r / 2 : ℝ) : ℂ) ∈ slitPlane ∩ Metric.ball 0 r :=
+    ⟨ofReal_mem_slitPlane.mpr (by positivity), by
+      rw [mem_ball_zero_iff, norm_real, Real.norm_of_nonneg (by positivity)]; linarith⟩
+  exact (((starConvex_ofReal_slitPlane (by positivity)).inter
+    ((convex_ball 0 r).starConvex hx.2)).isPathConnected hx).isConnected.isPreconnected
+
 /-- Identity theorem on the principal cut plane: two functions analytic on
 `{w : ℂ | 1 - w ∈ slitPlane}` that agree on the open unit disc agree on the whole cut plane. -/
 theorem eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball {E : Type*} [NormedAddCommGroup E]
@@ -631,6 +812,29 @@ theorem eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball {E : Type*} [NormedAddComm
     (h : Set.EqOn f g (Metric.ball 0 1)) : Set.EqOn f g {w | 1 - w ∈ slitPlane} :=
   hf.eqOn_of_preconnected_of_eventuallyEq hg isPreconnected_setOf_one_sub_mem_slitPlane (by simp)
     (Filter.eventually_of_mem (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self one_pos)) h)
+
+/-- The plane cut along both `(-∞, 0]` and `[1, ∞)` is star-convex about `1/2`, hence
+preconnected. -/
+theorem isPreconnected_slitPlane_inter_setOf_one_sub_mem_slitPlane :
+    IsPreconnected (slitPlane ∩ {z : ℂ | 1 - z ∈ slitPlane}) :=
+  ((starConvex_ofReal_slitPlane one_half_pos).inter
+    (starConvex_ofReal_setOf_one_sub_mem_slitPlane one_half_lt_one)).isPathConnected
+      ⟨by norm_num [mem_slitPlane_iff], by norm_num [mem_slitPlane_iff]⟩
+    |>.isConnected.isPreconnected
+
+/-- Two functions analytic on the plane cut along `(-∞, 0]` and `[1, ∞)` agree there if they
+agree on the intersection of the open unit disks centered at `0` and `1`. -/
+theorem eqOn_slitPlane_inter_setOf_one_sub_mem_slitPlane_of_eqOn_ball_inter_ball
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f g : ℂ → E}
+    (hf : AnalyticOnNhd ℂ f (slitPlane ∩ {w | 1 - w ∈ slitPlane}))
+    (hg : AnalyticOnNhd ℂ g (slitPlane ∩ {w | 1 - w ∈ slitPlane}))
+    (h : Set.EqOn f g (Metric.ball 0 1 ∩ Metric.ball 1 1)) :
+    Set.EqOn f g (slitPlane ∩ {w | 1 - w ∈ slitPlane}) := by
+  have h₀ : (1 / 2 : ℂ) ∈ Metric.ball 0 1 ∩ Metric.ball 1 1 := by norm_num [dist_eq_norm]
+  exact hf.eqOn_of_preconnected_of_eventuallyEq hg
+    isPreconnected_slitPlane_inter_setOf_one_sub_mem_slitPlane (z₀ := 1 / 2)
+    ⟨by norm_num [mem_slitPlane_iff], by norm_num [mem_slitPlane_iff]⟩
+    (Filter.eventually_of_mem ((Metric.isOpen_ball.inter Metric.isOpen_ball).mem_nhds h₀) h)
 
 /-- The pullback `{z : ℂ | 1 - z ^ m ∈ slitPlane}` is open for every `m : ℕ`. -/
 theorem isOpen_setOf_one_sub_pow_mem_slitPlane (m : ℕ) : IsOpen {z : ℂ | 1 - z ^ m ∈ slitPlane} :=
@@ -651,32 +855,53 @@ theorem isConnected_setOf_one_sub_pow_mem_slitPlane {m : ℕ} (hm : 0 < m) :
     simp [zero_pow hm.ne', one_mem_slitPlane]
   exact ((starConvex_zero_setOf_one_sub_pow_mem_slitPlane m).isPathConnected h0).isConnected
 
+/-- **Identity theorem on `{z | 1 - z ^ m ∈ slitPlane}`**: two functions analytic there that agree
+on the open unit disk agree there. For `m = 2` the set is the doubly cut plane
+`ℂ \ ((-∞, -1] ∪ [1, ∞))`; for `m = 0` it is empty. -/
+theorem eqOn_setOf_one_sub_pow_mem_slitPlane_of_eqOn_ball {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {m : ℕ} {f g : ℂ → E}
+    (hf : AnalyticOnNhd ℂ f {z | 1 - z ^ m ∈ slitPlane})
+    (hg : AnalyticOnNhd ℂ g {z | 1 - z ^ m ∈ slitPlane}) (h : Set.EqOn f g (Metric.ball 0 1)) :
+    Set.EqOn f g {z | 1 - z ^ m ∈ slitPlane} := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp [zero_notMem_slitPlane]
+  exact AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq hf hg
+    (isConnected_setOf_one_sub_pow_mem_slitPlane hm).isPreconnected
+    (by simp [zero_pow hm.ne', one_mem_slitPlane])
+    (Filter.eventually_of_mem (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self one_pos)) h)
+
 /-! ### The doubly cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞))` -/
+
+/-- For real `c`, the number `c² - z²` lies in the slit plane exactly when `z` is not a real number
+with `|c| ≤ |z|`. -/
+theorem ofReal_sq_sub_sq_mem_slitPlane_iff {c : ℝ} {z : ℂ} :
+    (c : ℂ) ^ 2 - z ^ 2 ∈ slitPlane ↔ z.im ≠ 0 ∨ |z.re| < |c| := by
+  have hre : ((c : ℂ) ^ 2 - z ^ 2).re = c ^ 2 - z.re ^ 2 + z.im ^ 2 := by
+    simp only [sq, sub_re, mul_re, ofReal_re, ofReal_im, mul_zero, sub_zero]
+    ring
+  have him : ((c : ℂ) ^ 2 - z ^ 2).im = -(2 * (z.re * z.im)) := by
+    simp only [sq, sub_im, mul_im, ofReal_re, ofReal_im]
+    ring
+  rw [mem_slitPlane_iff, hre, him, ← sq_lt_sq]
+  by_cases hy : z.im = 0
+  · simp [hy]
+  · simp only [hy, ne_eq, not_false_eq_true, true_or, iff_true]
+    by_cases hx : z.re = 0
+    · left
+      rw [hx]
+      linarith [sq_nonneg c, sq_pos_of_ne_zero hy]
+    · exact .inr (neg_ne_zero.2 (mul_ne_zero two_ne_zero (mul_ne_zero hx hy)))
 
 /-- `1 - z²` lies in the slit plane exactly when `z` lies in the doubly cut plane
 `ℂ \ ((-∞, -1] ∪ [1, ∞))`. -/
 theorem one_sub_sq_mem_slitPlane_iff {z : ℂ} :
     1 - z ^ 2 ∈ slitPlane ↔ 1 - z ∈ slitPlane ∧ 1 + z ∈ slitPlane := by
-  simp only [mem_slitPlane_iff, sub_re, add_re, one_re, sub_im, add_im, one_im, sq, mul_re,
-    mul_im]
-  by_cases hy : z.im = 0
-  · simp only [hy, mul_zero, sub_zero, zero_mul, add_zero, ne_eq, not_true_eq_false, or_false]
-    constructor
-    · intro h
-      constructor <;> nlinarith
-    · rintro ⟨h₁, h₂⟩
-      nlinarith
-  · have hy' : -z.im ≠ 0 := neg_ne_zero.2 hy
-    simp only [zero_sub, ne_eq, zero_add, hy, hy', not_false_eq_true, or_true, and_self,
-      iff_true]
-    by_cases hx : z.re = 0
-    · left
-      simp only [hx, zero_mul, zero_sub, sub_neg_eq_add]
-      nlinarith [sq_nonneg z.im]
-    · right
-      intro h
-      have : z.re * z.im = 0 := by linarith
-      exact (mul_ne_zero hx hy) this
+  have h := ofReal_sq_sub_sq_mem_slitPlane_iff (c := 1) (z := z)
+  rw [ofReal_one, one_pow, abs_one, abs_lt] at h
+  rw [h]
+  simp only [mem_slitPlane_iff, sub_re, add_re, one_re, sub_im, add_im, one_im, zero_sub, zero_add,
+    neg_ne_zero, sub_pos, ← neg_lt_iff_pos_add']
+  tauto
 
 /-- The Möbius map `z ↦ (1 + z) / (1 - z)` takes a value in the slit plane exactly on the doubly
 cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞))`. -/
@@ -863,6 +1088,44 @@ theorem closedBall_one_subset_slitPlane_iff {r : ℝ} :
   refine ⟨fun h => lt_of_not_ge fun hr => zero_notMem_slitPlane (h ?_),
     fun hr => (Metric.closedBall_subset_ball hr).trans ball_one_subset_slitPlane⟩
   simpa [Metric.mem_closedBall] using hr
+
+section Rotation
+
+open Filter Topology
+
+/-- Clockwise rotation `w ↦ exp (-t I) * w` tends to the identity as `t → 0+`. -/
+theorem tendsto_exp_neg_mul_I_mul_nhdsGT_zero (w : ℂ) :
+    Tendsto (fun t : ℝ ↦ exp (-(t * I)) * w) (𝓝[>] 0) (𝓝 w) := by
+  have hcont : Continuous fun t : ℝ ↦ exp (-(t * I)) * w := by fun_prop
+  exact tendsto_nhdsWithin_of_tendsto_nhds (by simpa using hcont.tendsto 0)
+
+/-- Clockwise rotation `w ↦ exp (-t I) * w` by a small angle `t > 0` moves a point `w` of the
+open positive real axis into the open lower half-plane. -/
+theorem eventually_im_exp_neg_mul_I_mul_neg {w : ℂ} (him : w.im = 0) (hre : 0 < w.re) :
+    ∀ᶠ t : ℝ in 𝓝[>] 0, (exp (-(t * I)) * w).im < 0 := by
+  filter_upwards [Ioc_mem_nhdsGT one_pos] with t ht
+  have hsin := Real.sin_pos_of_pos_of_le_one ht.1 ht.2
+  have h : (exp (-(t * I)) * w).im = -(Real.sin t * w.re) := by
+    simp [mul_im, exp_re, exp_im, him]
+  rw [h]
+  nlinarith
+
+/-- Clockwise rotation `w ↦ exp (-t I) * w` by a small angle `t > 0` eventually moves every point
+`w` into the principal cut plane `{z | 1 - z ∈ slitPlane}`. -/
+theorem eventually_one_sub_exp_neg_mul_I_mul_mem_slitPlane (w : ℂ) :
+    ∀ᶠ t : ℝ in 𝓝[>] 0, 1 - exp (-(t * I)) * w ∈ slitPlane := by
+  by_cases hw : 1 - w ∈ slitPlane
+  · exact ((tendsto_exp_neg_mul_I_mul_nhdsGT_zero w).const_sub 1).eventually
+      (isOpen_slitPlane.mem_nhds hw)
+  have hw' : w.im = 0 ∧ 1 ≤ w.re := by
+    simp only [mem_slitPlane_iff, sub_re, one_re, sub_im, one_im, not_or, not_lt, not_not] at hw
+    exact ⟨by linarith [hw.2], by linarith [hw.1]⟩
+  filter_upwards [eventually_im_exp_neg_mul_I_mul_neg hw'.1 (by linarith [hw'.2])] with t ht
+  refine mem_slitPlane_iff.mpr (Or.inr ?_)
+  rw [sub_im, one_im, zero_sub, neg_ne_zero]
+  exact ht.ne
+
+end Rotation
 
 end Complex
 

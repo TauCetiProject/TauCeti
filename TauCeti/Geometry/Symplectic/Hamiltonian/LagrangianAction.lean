@@ -33,10 +33,11 @@ integral sign and the symmetry of the mixed partial derivatives of `Q` give
 `d/ds S(Q s)|₀ = ∫_a^b DL_t(q, q')(η, η') dt` (`TauCeti.hasDerivAt_lagrangianAction`),
 
 the integral of the derivative of `L` along the first prolongation `(η, η')` of the variation
-field. Along a `C¹` curve `q`, the force `∂_q L(t, q, q')` is continuous
-(`TauCeti.continuousAt_force`). When `L` is moreover `C²`, the momentum `p(t) = ∂_v L(t, q, q')` is
-`C¹` (`TauCeti.contDiffAt_momentum`), and an integration by parts produces the **first variation
-formula with its endpoint boundary term**
+field; pointwise, the action density at a time `t` has derivative `DL_t(q, q')(η, η')` at
+`s = 0` (`TauCeti.hasDerivAt_lagrangian_variation`). Along a `C¹` curve `q`, the force
+`∂_q L(t, q, q')` is continuous (`TauCeti.continuousAt_force`). When `L` is moreover `C²`, the
+momentum `p(t) = ∂_v L(t, q, q')` is `C¹` (`TauCeti.contDiffAt_momentum`), and an integration by
+parts produces the **first variation formula with its endpoint boundary term**
 
 `d/ds S(Q s)|₀ = p(b)(η(b)) - p(a)(η(a)) + ∫_a^b (∂_q L(t, q, q') - p'(t))(η(t)) dt`
 
@@ -83,6 +84,8 @@ regularity of the curve as a field, follows the Riemannian first variation of en
 
 * `TauCeti.contDiffAt_momentum`, `TauCeti.continuousAt_force`: regularity of the momentum along a
   `C²` curve and of the force along a `C¹` curve.
+* `TauCeti.hasDerivAt_lagrangian_variation`: the derivative of the action density at one time
+  along a variation.
 * `TauCeti.hasDerivAt_lagrangianAction`: the derivative of the action along a variation.
 * `TauCeti.hasDerivAt_lagrangianAction_of_contDiffAt_two`: the first variation formula with the
   endpoint boundary term.
@@ -175,6 +178,27 @@ end Curve
 
 variable {L : ℝ → E × E → ℝ} {Q : ℝ → ℝ → E} {a b : ℝ}
 
+/-- **The variation of the action density at one time.** Let the uncurried family
+`(s, t) ↦ Q s t` be `C²` at `(0, t)` and let `L t` be differentiable at `(Q 0 t, (Q 0)'(t))`. Then
+the action density `L(t, Q s t, (Q s)'(t))` at time `t` has derivative at `s = 0` the derivative of
+`L t` along the first prolongation `(η(t), η'(t))` of the variation field `η(r) = ∂_s Q(0, r)`. -/
+theorem hasDerivAt_lagrangian_variation {t : ℝ} (hQ : ContDiffAt ℝ 2 (uncurry Q) (0, t))
+    (hL : DifferentiableAt ℝ (L t) (Q 0 t, deriv (Q 0) t)) :
+    HasDerivAt (fun s ↦ L t (Q s t, deriv (Q s) t))
+      (fderiv ℝ (L t) (Q 0 t, deriv (Q 0) t)
+        (deriv (fun s ↦ Q s t) 0, deriv (fun r ↦ deriv (fun s ↦ Q s r) 0) t)) 0 := by
+  have hD : DifferentiableAt ℝ (fderiv ℝ (uncurry Q)) (0, t) :=
+    (hQ.fderiv_right (m := 1) le_rfl).differentiableAt one_ne_zero
+  have hη : HasDerivAt (fun s ↦ Q s t) (fderiv ℝ (uncurry Q) (0, t) (1, 0)) 0 :=
+    hasDerivAt_parameterCurve_uncurry (hQ.differentiableAt two_ne_zero)
+  have hη' : deriv (fun r ↦ deriv (fun s ↦ Q s r) 0) t =
+      fderiv ℝ (fderiv ℝ (uncurry Q)) (0, t) (1, 0) (0, 1) :=
+    deriv_deriv_slice_left hQ (by simp)
+  rw [hη.deriv, hη']
+  exact hL.hasFDerivAt.comp_hasDerivAt 0
+    (hη.prodMk ((hasDerivAt_fderiv_apply_fst hD (0, 1)).congr_of_eventuallyEq
+      (eventually_deriv_eq_fderiv_slice (hQ.of_le one_le_two))))
+
 /-- **The pointwise derivative of the action integrand.** If `ι` is the first prolongation of the
 family `Q` (position, curve parameter and velocity written through the partial derivative of the
 family in the curve parameter), and `L ∘ ι` is `C¹` at `(0, t)`, then its derivative in the
@@ -184,39 +208,22 @@ private theorem fderiv_uncurry_comp_apply_one_zero {ι : ℝ × ℝ → ℝ × (
     (hι : ι = fun z ↦ (z.2, (uncurry Q z, fderiv ℝ (uncurry Q) z (0, 1))))
     (hQt : ContDiffAt ℝ 2 (uncurry Q) (0, t))
     (hLt : ContDiffAt ℝ 1 (uncurry L) (t, (Q 0 t, deriv (Q 0) t)))
-    (hGt : ContDiffAt ℝ 1 (uncurry L ∘ ι) (0, t))
-    (hιt : ι (0, t) = (t, (Q 0 t, deriv (Q 0) t))) :
+    (hGt : ContDiffAt ℝ 1 (uncurry L ∘ ι) (0, t)) :
     fderiv ℝ (uncurry L ∘ ι) (0, t) (1, 0) = fderiv ℝ (L t) (Q 0 t, deriv (Q 0) t)
       (deriv (fun s ↦ Q s t) 0, deriv (fun r ↦ deriv (fun s ↦ Q s r) 0) t) := by
-  have hD : DifferentiableAt ℝ (fderiv ℝ (uncurry Q)) (0, t) :=
-    (hQt.fderiv_right (m := 1) le_rfl).differentiableAt one_ne_zero
-  have hpath : HasDerivAt (fun s : ℝ ↦ (s, t)) ((1 : ℝ), (0 : ℝ)) 0 := hasDerivAt_prodMk_left 0 t
-  have hη : HasDerivAt (fun s ↦ Q s t) (fderiv ℝ (uncurry Q) (0, t) (1, 0)) 0 := by
-    simpa only [timeFDeriv_apply, uncurry_apply_pair] using
-      hasDerivAt_parameterCurve (hQt.differentiableAt two_ne_zero)
-  have hcurve : HasDerivAt (fun s ↦ ι (s, t))
-      ((0 : ℝ), (fderiv ℝ (uncurry Q) (0, t) (1, 0),
-        fderiv ℝ (fderiv ℝ (uncurry Q)) (0, t) (1, 0) (0, 1))) 0 := by
-    have hΦ := hasDerivAt_fderiv_apply_fst hD ((0 : ℝ), (1 : ℝ))
-    rw [hι]
-    exact HasDerivAt.prodMk (hasDerivAt_const 0 t) (HasDerivAt.prodMk hη hΦ)
-  have hLd : DifferentiableAt ℝ (uncurry L) (t, (Q 0 t, deriv (Q 0) t)) :=
-    hLt.differentiableAt one_ne_zero
   have hGs : HasDerivAt (fun s ↦ (uncurry L ∘ ι) (s, t))
-      (fderiv ℝ (uncurry L) (ι (0, t)) ((0 : ℝ), (fderiv ℝ (uncurry Q) (0, t) (1, 0),
-        fderiv ℝ (fderiv ℝ (uncurry Q)) (0, t) (1, 0) (0, 1)))) 0 :=
-    (hιt ▸ hLd).hasFDerivAt.comp_hasDerivAt 0 hcurve
-  have hGs' : HasDerivAt (fun s ↦ (uncurry L ∘ ι) (s, t))
       (fderiv ℝ (uncurry L ∘ ι) (0, t) (1, 0)) 0 :=
     HasFDerivAt.comp_hasDerivAt (f := fun s : ℝ ↦ (s, t)) 0
-      ((hGt).differentiableAt one_ne_zero).hasFDerivAt hpath
-  have hslice : fderiv ℝ (L t) (Q 0 t, deriv (Q 0) t) =
-      (fderiv ℝ (uncurry L) (t, (Q 0 t, deriv (Q 0) t))).comp (inr ℝ ℝ (E × E)) :=
-    fderiv_slice_right hLd
-  have hη' : deriv (fun r ↦ deriv (fun s ↦ Q s r) 0) t =
-      fderiv ℝ (fderiv ℝ (uncurry Q)) (0, t) (1, 0) (0, 1) :=
-    deriv_deriv_slice_left hQt (by simp)
-  rw [hGs'.unique hGs, hslice, hιt, hη.deriv, hη', coe_comp, Function.comp_apply, inr_apply]
+      (hGt.differentiableAt one_ne_zero).hasFDerivAt (hasDerivAt_prodMk_left 0 t)
+  -- Near `s = 0` the integrand is the action density `L(t, Q s t, (Q s)'(t))`.
+  have hev : (fun s ↦ (uncurry L ∘ ι) (s, t)) =ᶠ[𝓝 0]
+      fun s ↦ L t (Q s t, deriv (Q s) t) := by
+    filter_upwards [eventually_deriv_eq_fderiv_slice (hQt.of_le one_le_two)] with s hs
+    simp only [hι, Function.comp_apply, hs, uncurry_apply_pair]
+  have hLd : DifferentiableAt ℝ (L t) (Q 0 t, deriv (Q 0) t) :=
+    (hLt.differentiableAt one_ne_zero).comp (Q 0 t, deriv (Q 0) t)
+      ((differentiableAt_const t).prodMk differentiableAt_id)
+  exact hGs.unique ((hasDerivAt_lagrangian_variation hQt hLd).congr_of_eventuallyEq hev)
 
 /-- **The derivative of the action along a variation.** Let the uncurried family
 `(s, t) ↦ Q s t` be `C²` at every point of `{0} × [a, b]`, and let `L` be jointly `C¹` in time,
@@ -268,7 +275,7 @@ theorem hasDerivAt_lagrangianAction
     (intervalIntegral.integral_congr fun t ht ↦ ?_)
   -- Pointwise, the derivative of the integrand in `s` is computed by the chain rule along
   -- `s ↦ (s, t)`; the symmetry of the second derivative of the family identifies the result.
-  exact fderiv_uncurry_comp_apply_one_zero hι (hQ t ht) (hL t ht) (hG t ht) (hιt t ht)
+  exact fderiv_uncurry_comp_apply_one_zero hι (hQ t ht) (hL t ht) (hG t ht)
 
 /-- **The first variation formula, with the endpoint boundary term.** Let the uncurried family
 `(s, t) ↦ Q s t` be `C²` at every point of `{0} × [a, b]`, and let `L` be jointly `C²` along the

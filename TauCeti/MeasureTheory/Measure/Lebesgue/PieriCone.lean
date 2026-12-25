@@ -45,7 +45,8 @@ of `ZMod N`. Fix `P > 1`, a sign `v j` for each letter (`+` where `v j` is true)
   number of complete flags in `𝔽_q ^ k` when `q` is a prime power.
 * `TauCeti.volume_real_inter_degreeSlab_eq_signed_sum`: the same share as a signed sum over
   permutations `τ` of `Fin k` of the inverses of `|det (1 - τ / q)|`.
-* `TauCeti.det_pieriStepMap_ne_zero`: for `|P| ≠ 1` every twisted step map is invertible.
+* `TauCeti.det_pieriStepMap_ne_zero`, `TauCeti.pieriStepMap_bijective`: for `|P| ≠ 1` every
+  twisted step map has nonzero determinant and, when the letter type is finite, is bijective.
 
 ## The argument
 
@@ -149,6 +150,13 @@ theorem isClosed_degreeSlab (k : ℕ) (D : T → ℝ) : IsClosed (degreeSlab k D
   exact (isClosed_le continuous_const continuous_id).inter <| isClosed_iInter fun j ↦
     isClosed_Icc.preimage (by fun_prop)
 
+/-- The slab is convex: it is cut out by bounds on linear forms. -/
+theorem convex_degreeSlab (k : ℕ) (D : T → ℝ) : Convex ℝ (degreeSlab k D) := by
+  rintro x ⟨hx, hx_deg⟩ y ⟨hy, hy_deg⟩ s t hs ht hst
+  refine ⟨add_nonneg (smul_nonneg hs hx) (smul_nonneg ht hy), fun j ↦ ?_⟩
+  simpa [Finset.mul_sum, Finset.sum_add_distrib] using
+    convex_Icc (D j - 1) (D j) (hx_deg j) (hy_deg j) hs ht hst
+
 /-- The slab is bounded: a nonnegative entry is at most the degree of its block. -/
 theorem isBounded_degreeSlab (k : ℕ) (D : T → ℝ) : Bornology.IsBounded (degreeSlab k D) := by
   refine Bornology.forall_isBounded_image_eval_iff.1 fun x ↦
@@ -196,6 +204,15 @@ theorem det_pieriStepMap_ne_zero (v : T → Bool) {P : ℝ} (hP : |P| ≠ 1) (σ
     rw [← h, norm_mul, Real.norm_eq_abs]
     exact mul_le_mul_of_nonneg_left (norm_le_pi_norm ν _) (abs_nonneg P)
   exact hP (mul_right_cancel₀ (norm_pos_iff.2 h_ne).ne' (by linarith))
+
+/-- For `|P| ≠ 1` and a finite letter type `T`, every twisted step map `pieriStepMap v P σ` is
+bijective. -/
+theorem pieriStepMap_bijective [Finite T] (v : T → Bool) {P : ℝ} (hP : |P| ≠ 1)
+    (σ : T → Perm (Fin k)) : Function.Bijective (pieriStepMap v P σ) := by
+  have hdet : IsUnit (LinearMap.det (pieriStepMap v P σ)) :=
+    isUnit_iff_ne_zero.mpr (det_pieriStepMap_ne_zero v hP σ)
+  simpa only [← LinearEquiv.coe_toLinearMap, LinearMap.coe_equivOfIsUnitDet] using
+    ((pieriStepMap v P σ).equivOfIsUnitDet hdet).bijective
 
 end StepMap
 

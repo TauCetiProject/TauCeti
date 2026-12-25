@@ -74,7 +74,7 @@ private def field (a : E) (p : sphere (0 : E) 1) : TangentSpace (𝓡 n) p :=
 private theorem contMDiff_field (a : E) :
     ContMDiff (𝓡 n) (𝓡 n).tangent ∞
       (fun p ↦ (⟨p, field n a p⟩ : TangentBundle (𝓡 n) (sphere (0 : E) 1))) :=
-  Manifold.contMDiff_mgradient ((contMDiff_inner_coe_sphere (n := n) a).of_le le_top)
+  (contMDiff_mgradient_inner_coe_sphere a).of_le le_top
 
 private theorem mdifferentiableAt_field (a : E) (p : sphere (0 : E) 1) :
     MDifferentiableAt (𝓡 n) (𝓡 n).tangent
@@ -119,7 +119,7 @@ private theorem leviCivitaConnection_field (a b : E) (p : sphere (0 : E) 1) :
     ∇ (field n b) p (field n a p) = -inner ℝ b (p : E) • field n a p := by
   refine ext_inner_right ℝ fun w ↦ ?_
   rw [(isLeviCivitaConnection_leviCivitaConnection (I := 𝓡 n)).inner_apply_eq_inner_mvfderiv
-      (contMDiff_coe_sphere (m := 2) p) inner_tangentSpace_sphere
+      (contMDiff_coe_sphere (m := 2) p) (Filter.Eventually.of_forall inner_tangentSpace_sphere)
       (mdifferentiableAt_field a p) (mdifferentiableAt_field b p),
     mvfderiv_mvfderiv_coe_field]
   simp only [inner_neg_left, inner_add_left, real_inner_smul_left,

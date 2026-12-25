@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
+public import TauCeti.AlgebraicGeometry.LineBundle.Dual
 public import TauCeti.AlgebraicGeometry.LineBundle.Germ
-public import TauCeti.AlgebraicGeometry.Modules.Sections
+public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # Morphisms of line bundles on integral schemes
@@ -25,11 +27,40 @@ do not require Noetherianity or regularity.
 
 public section
 
-open AlgebraicGeometry CategoryTheory Opposite TopologicalSpace MonoidalCategory
+open AlgebraicGeometry CategoryTheory Opposite TopologicalSpace MonoidalCategory MonoidalClosed
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+universe u
+
+/-- On an integral scheme, two local morphisms into a line bundle agree on sections of their
+common open if they agree on a frame over a nonempty subopen. -/
+theorem hom_app_eq_of_frame_on_subopen {X : Scheme.{u}} [IsIntegral X]
+    {L N : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X L]
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N]
+    {U U' W Z : X.Opens} [Nonempty Z]
+    (φ : L.over U ⟶ N.over U) (ψ : L.over U' ⟶ N.over U')
+    (i : W ⟶ U) (j : W ⟶ U') (k : Z ⟶ W) {a : Γ(L, Z)}
+    (ha : L.nonvanishingLocus a = Z)
+    (hab : φ.val.app (op (Over.mk (k ≫ i))) a = ψ.val.app (op (Over.mk (k ≫ j))) a)
+    (m : Γ(L, W)) : φ.val.app (op (Over.mk i)) m = ψ.val.app (op (Over.mk j)) m := by
+  let N' : TauCeti.AlgebraicGeometry.InvertibleSheaf X := ⟨N, inferInstance⟩
+  apply N'.map_injective_of_isIntegral k
+  refine (over_hom_app_map φ i k m).symm.trans ((?_ : _ = _).trans
+    (over_hom_app_map ψ j k m))
+  exact LinearMap.eqOn_span (f := (φ.val.app (op (Over.mk (k ≫ i)))).hom)
+    (g := (ψ.val.app (op (Over.mk (k ≫ j)))).hom) (Set.eqOn_singleton.mpr hab)
+    (Submodule.mem_span_singleton.mpr
+      (surjective_smul_of_le_nonvanishingLocus ha.ge (L.presheaf.map k.op m)))
+
+end AlgebraicGeometry.Scheme.Modules
 
 namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
 universe u
+
+section
 
 variable {X : Scheme.{u}} [IsIntegral X]
 
@@ -117,5 +148,28 @@ theorem mono_of_ne_zero_to_unit
     (φ : L.obj ⟶ 𝟙_ X.Modules) (hφ : φ ≠ 0) : Mono φ :=
   (SheafOfModules.forget _).mono_of_mono_map
     (PresheafOfModules.mono_of_injective fun V ↦ L.app_injective_of_ne_zero_to_unit φ hφ V.unop)
+
+/-- A nonzero morphism between line bundles on an integral scheme is a monomorphism. -/
+theorem mono_of_ne_zero (B : InvertibleSheaf X) {φ : L.obj ⟶ B.obj} (hφ : φ ≠ 0) : Mono φ :=
+  (mono_twistedToUnit_iff L B φ).mp
+    ((tensorProduct L B.dual).mono_of_ne_zero_to_unit _
+      (mt (twistedToUnit_eq_zero_iff L B φ).mp hφ))
+
+end
+
+variable {X : Scheme.{u}} (L : InvertibleSheaf X) [IsIntegral X]
+
+/-- On an integral scheme, evaluation at a nonzero section of a line bundle embeds the dual line
+bundle in the structure sheaf. -/
+theorem mono_evaluationEquiv {s : Γ(L.obj, ⊤)} (hs : s ≠ 0) :
+    Mono (L.evaluationEquiv s) := by
+  have hφ₀ : L.evaluationEquiv s ≠ 0 :=
+    fun hz ↦ hs (L.evaluationEquiv.injective (hz.trans L.evaluationEquiv_zero.symm))
+  -- `dual_obj` compares the bundled dual with the internal Hom used by evaluation.
+  let e : (dual L).obj ≅ (ihom L.obj).obj (𝟙_ X.Modules) := eqToIso (dual_obj L)
+  have hφ : e.hom ≫ L.evaluationEquiv s ≠ 0 :=
+    fun hz ↦ hφ₀ ((Limits.comp_eq_zero_iff_of_epi e.hom).mp hz)
+  have := (dual L).mono_of_ne_zero_to_unit _ hφ
+  simpa only [Iso.inv_hom_id_assoc] using mono_comp e.inv (e.hom ≫ L.evaluationEquiv s)
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

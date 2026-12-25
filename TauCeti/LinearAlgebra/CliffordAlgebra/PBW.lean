@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Algebra.Operations
 import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.Dual.Lemmas
@@ -81,11 +82,8 @@ theorem prod_map_ι_ofFn_ne_zero {K : Type u} [Field K] [Module K M]
 
 private noncomputable def scalarEquivFiltrationZero :
     R ≃ₗ[R] filtration Q 0 :=
-  (LinearEquiv.ofInjective (Algebra.linearMap R (CliffordAlgebra Q))
-    (algebraMap_injective Q)).trans
-    (LinearEquiv.ofEq _ _
-      (Submodule.one_eq_range.symm.trans
-        (TauCeti.Algebra.wordFiltration_zero (ι Q)).symm))
+  (Submodule.oneEquivOfInjective (algebraMap_injective Q)).symm ≪≫ₗ
+    LinearEquiv.ofEq _ _ (TauCeti.Algebra.wordFiltration_zero (ι Q)).symm
 
 private noncomputable def gradedPieceZeroEquivExteriorPower :
     GradedPiece (ι Q) 0 ≃ₗ[R] ⋀[R]^0 M :=
@@ -101,8 +99,8 @@ noncomputable def gradedPieceEquivExteriorPower :
 
 private theorem scalarEquivFiltrationZero_apply (r : R) :
     scalarEquivFiltrationZero Q r =
-      ⟨algebraMap R (CliffordAlgebra Q) r, algebraMap_mem_filtration Q r 0⟩ := by
-  rfl
+      ⟨algebraMap R (CliffordAlgebra Q) r, algebraMap_mem_filtration Q r 0⟩ :=
+  Subtype.ext (Submodule.coe_oneEquivOfInjective_symm_apply _ r)
 
 private theorem gradedPieceZeroEquivExteriorPower_apply_mk (r : R) :
     gradedPieceZeroEquivExteriorPower Q

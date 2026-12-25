@@ -52,6 +52,8 @@ Hodge–Tate maps of weights `k i` computes the jumps: they form the multiset of
 * `PadicComplex.hodgeTateMaps.pull`: pulling back Hodge–Tate maps along a `φ`-semilinear map
   `i : T' →ₛₗ[φ] T` that is eventually equivariant near `1` for compatible scalar maps
   `γ' = γ.comp φ` (`RingHomCompTriple φ γ γ'`).
+* `PadicComplex.hodgeTateMaps.equivOfLinearEquiv`: `PadicAlgCl p`-linear equivalence on
+  `hodgeTateMaps` induced by an eventually equivariant `R`-linear equivalence `e : T' ≃ₗ[R] T`.
 * `PadicComplex.hodgeTateMapsEquivPi`: given a finite `ℂ_p`-basis `b` of `T →ₛₗ[γ] ℂ_p` of
   Hodge–Tate maps of weights `k`, the `PadicAlgCl p`-linear equivalence
   `hodgeTateMaps j ρ γ v ≃ₗ[PadicAlgCl p] ∀ i, twistSpace j (v - k i)`.
@@ -68,6 +70,11 @@ Hodge–Tate maps of weights `k i` computes the jumps: they form the multiset of
   `PadicAlgCl p`, its jump vanishes iff the weight space is `⊥`.
 * `PadicComplex.exists_hasHodgeTateJumps_iff`: a multiset recording `hodgeTateJump` exists iff the
   jump function has finite support.
+* `PadicComplex.hodgeTateJump_of_linearEquiv`, `PadicComplex.hasHodgeTateJumps_of_linearEquiv`:
+  invariance of `hodgeTateJump` and `HasHodgeTateJumps` under an eventually equivariant `R`-linear
+  equivalence.
+* `PadicComplex.hodgeTateMaps_comp`, `PadicComplex.hodgeTateJump_comp`: invariance under a change
+  of group `ψ : Γ' →* Γ` whose image contains every `g` near `1`, reading `ρ ∘ ψ` along `j ∘ ψ`.
 * `PadicComplex.disjoint_hodgeTateMaps`: Hodge–Tate maps of different weights meet only in `0`.
 * `PadicComplex.linearIndependent_sigma_of_hodgeTateMaps`: `PadicAlgCl p`-linearly independent
   families in distinct weight spaces remain jointly `ℂ_p`-linearly independent.
@@ -110,6 +117,9 @@ The definitions and the argument follow `New.Period.hodgeTateMaps`, `New.Period.
 (`grh/src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean`), and `New.Period.jump_extensionRep_le`
 (`src/Lib/PadicHodge/BlochKato.lean`, commit `72fead102f663d5c7a407964a13dc0cf9d977207`) of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+`PadicComplex.hodgeTateMaps_comp` is the change-of-group step of the private
+`New.GaloisRep.PadicPlaceEmbedding.jump_decompRep_comap`
+(`grh/src/Lib/GaloisRep/Main/LocalConditions.lean`, same commit).
 -/
 
 public section
@@ -251,6 +261,88 @@ def HasHodgeTateJumps (J : Multiset ℤ) : Prop :=
 theorem hasHodgeTateJumps_iff (J : Multiset ℤ) :
     HasHodgeTateJumps j ρ γ J ↔ ∀ u, hodgeTateJump j ρ γ u = J.count u :=
   (Iff.rfl)
+
+section Equiv
+
+variable {j ρ γ} {T' : Type*} [AddCommMonoid T'] [Module R T'] {ρ' : Representation R Γ T'}
+
+/-- Pullback along an eventually equivariant `R`-linear equivalence `e : T' ≃ₗ[R] T` is a
+`PadicAlgCl p`-linear equivalence `hodgeTateMaps j ρ γ u ≃ₗ[PadicAlgCl p] hodgeTateMaps j ρ' γ u`.
+-/
+noncomputable def hodgeTateMaps.equivOfLinearEquiv (u : ℤ) (e : T' ≃ₗ[R] T)
+    (he : ∀ x : T', ∀ᶠ g in comap j (𝓝 1), e (ρ' g x) = ρ g (e x)) :
+    hodgeTateMaps j ρ γ u ≃ₗ[PadicAlgCl p] hodgeTateMaps j ρ' γ u :=
+  have he_symm : ∀ y : T, ∀ᶠ g in comap j (𝓝 1),
+      e.symm.toLinearMap (ρ g y) = ρ' g (e.symm.toLinearMap y) := fun y ↦ by
+    filter_upwards [he (e.symm y)] with g hg
+    simpa only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+      LinearEquiv.symm_apply_apply] using (congrArg e.symm hg).symm
+  LinearEquiv.ofLinearMap
+    (hodgeTateMaps.pull u e.toLinearMap he)
+    (hodgeTateMaps.pull u e.symm.toLinearMap he_symm)
+    (by
+      ext f x
+      simp only [LinearMap.comp_apply, LinearMap.id_apply, hodgeTateMaps.pull_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply])
+    (by
+      ext f x
+      simp only [LinearMap.comp_apply, LinearMap.id_apply, hodgeTateMaps.pull_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply])
+
+@[simp]
+theorem hodgeTateMaps.equivOfLinearEquiv_apply (u : ℤ) (e : T' ≃ₗ[R] T)
+    (he : ∀ x : T', ∀ᶠ g in comap j (𝓝 1), e (ρ' g x) = ρ g (e x))
+    (f : hodgeTateMaps j ρ γ u) (x : T') :
+    ((hodgeTateMaps.equivOfLinearEquiv u e he f : hodgeTateMaps j ρ' γ u) : T' →ₛₗ[γ] ℂ_[p]) x =
+      f.val (e x) := by
+  simp only [hodgeTateMaps.equivOfLinearEquiv, LinearEquiv.coe_ofLinearMap,
+    hodgeTateMaps.pull_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+
+@[simp]
+theorem hodgeTateMaps.equivOfLinearEquiv_symm_apply (u : ℤ) (e : T' ≃ₗ[R] T)
+    (he : ∀ x : T', ∀ᶠ g in comap j (𝓝 1), e (ρ' g x) = ρ g (e x))
+    (f : hodgeTateMaps j ρ' γ u) (y : T) :
+    (((hodgeTateMaps.equivOfLinearEquiv u e he).symm f : hodgeTateMaps j ρ γ u) :
+      T →ₛₗ[γ] ℂ_[p]) y = f.val (e.symm y) := by
+  have happly := hodgeTateMaps.equivOfLinearEquiv_apply u e he
+    ((hodgeTateMaps.equivOfLinearEquiv u e he).symm f) (e.symm y)
+  simpa only [LinearEquiv.apply_symm_apply] using happly.symm
+
+/-- An eventually equivariant `R`-linear equivalence preserves Hodge–Tate jumps. -/
+theorem hodgeTateJump_of_linearEquiv (u : ℤ) (e : T' ≃ₗ[R] T)
+    (he : ∀ x : T', ∀ᶠ g in comap j (𝓝 1), e (ρ' g x) = ρ g (e x)) :
+    hodgeTateJump j ρ' γ u = hodgeTateJump j ρ γ u := by
+  rw [hodgeTateJump_def, hodgeTateJump_def]
+  exact (hodgeTateMaps.equivOfLinearEquiv u e he).symm.finrank_eq
+
+/-- An eventually equivariant `R`-linear equivalence preserves `HasHodgeTateJumps`. -/
+theorem hasHodgeTateJumps_of_linearEquiv (e : T' ≃ₗ[R] T)
+    (he : ∀ x : T', ∀ᶠ g in comap j (𝓝 1), e (ρ' g x) = ρ g (e x)) (J : Multiset ℤ) :
+    HasHodgeTateJumps j ρ' γ J ↔ HasHodgeTateJumps j ρ γ J := by
+  simp only [hasHodgeTateJumps_iff, hodgeTateJump_of_linearEquiv _ e he]
+
+end Equiv
+
+section Comp
+
+variable {Γ' : Type*} [Monoid Γ'] (ψ : Γ' →* Γ)
+
+/-- **Hodge–Tate maps under a change of group.** If `ψ : Γ' →* Γ` has image containing all `g`
+near `1`, then the Hodge–Tate maps of `ρ ∘ ψ`, read along `j ∘ ψ`, are those of `ρ`. -/
+theorem hodgeTateMaps_comp (hψ : Set.range ψ ∈ comap j (𝓝 1)) (u : ℤ) :
+    hodgeTateMaps (j.comp ψ) (ρ.comp ψ) γ u = hodgeTateMaps j ρ γ u := by
+  ext f
+  simp only [mem_hodgeTateMaps, MonoidHom.coe_comp, ← comap_comap, Function.comp_apply]
+  refine forall_congr' fun x ↦ ?_
+  conv_rhs => rw [← map_comap_of_mem hψ, eventually_map]
+
+/-- **Hodge–Tate jumps under a change of group.** If `ψ : Γ' →* Γ` has image containing all `g`
+near `1`, then `ρ ∘ ψ`, read along `j ∘ ψ`, has the Hodge–Tate jumps of `ρ`. -/
+theorem hodgeTateJump_comp (hψ : Set.range ψ ∈ comap j (𝓝 1)) (u : ℤ) :
+    hodgeTateJump (j.comp ψ) (ρ.comp ψ) γ u = hodgeTateJump j ρ γ u := by
+  rw [hodgeTateJump_def, hodgeTateJump_def, hodgeTateMaps_comp j ρ γ ψ hψ]
+
+end Comp
 
 variable {j ρ γ} in
 /-- A multiset `J : Multiset ℤ` recording the jump function `hodgeTateJump j ρ γ` exists iff
@@ -489,7 +581,7 @@ noncomputable def hodgeTateMapsEquivPi {ι : Type*} [Finite ι]
   map_smul' a f := by
     ext i
     simp only [Pi.smul_apply, RingHom.id_apply, SetLike.val_smul]
-    rw [← algebraMap_smul ℂ_[p] a f.val, map_smul, Finsupp.coe_smul, Pi.smul_apply,
+    rw [← algebraMap_smul ℂ_[p] a f.val, map_smul, FunLike.coe_smul, Pi.smul_apply,
       algebraMap_smul]
 
 @[simp]

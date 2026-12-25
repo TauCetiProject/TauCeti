@@ -8,8 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Log
 public import TauCeti.RingTheory.PowerSeries.Entire.Basic
 public import TauCeti.RingTheory.PowerSeries.GaussNorm
-import Mathlib.Analysis.Normed.Ring.Finite
-import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.RingTheory.PowerSeries.WellKnown
 import TauCeti.Analysis.Normed.Field.NatCast
 
 /-!
@@ -46,7 +45,9 @@ The geometric series `∑ aⁿ Xⁿ` lies on the open disc of radius `‖a‖⁻
 restricted at that radius (`TauCeti.PowerSeries.not_isRestricted_mk_pow`). Similarly,
 over a nontrivial normed ring, `∑ Xⁿ` lies on the open unit disc without being restricted at the
 radius `1`
-(`PowerSeries.onOpenDisc_mk_one`, `TauCeti.PowerSeries.not_isRestricted_mk_one`). Over a normed
+(`PowerSeries.onOpenDisc_mk_one`, `TauCeti.PowerSeries.not_isRestricted_mk_one`). The series
+`(1 + X)⁻¹ = ∑ (-1)ⁿ Xⁿ` lies on the open unit disc (`PowerSeries.onOpenDisc_mk_neg_one_pow`), so
+`1 + X` is a unit there (`TauCeti.PowerSeries.OnOpenDisc.invOneAddX`). Over a normed
 field of characteristic zero, the logarithm series `log (1 + X) = ∑ (-1) ^ (n + 1) Xⁿ / n` lies
 on the open unit disc (`PowerSeries.onOpenDisc_log`).
 
@@ -56,10 +57,13 @@ on the open unit disc (`PowerSeries.onOpenDisc_log`).
 * `PowerSeries.OnOpenDisc.subring`: the subring of series on the open disc of radius `R₀`, with
   its coefficientwise module structures (`TauCeti.PowerSeries.OnOpenDisc.instModuleSubring`) for
   any scalar action compatible with left multiplication on `R`, and its `S`-algebra structures.
+* `PowerSeries.OnOpenDisc.submodule`: the same series as an `R`-submodule of `R⟦X⟧`.
 * `PowerSeries.OnOpenDisc.polynomialHom` and `TauCeti.PowerSeries.OnOpenDisc.polynomialAlgHom`:
   the inclusion of polynomials into series on the open disc.
 * `TauCeti.PowerSeries.OnOpenDisc.radiusHom` and `TauCeti.PowerSeries.OnOpenDisc.radiusAlgHom`:
   restriction from an open disc of radius `R₀` to a smaller open disc of radius `R₁ ≤ R₀`.
+* `TauCeti.PowerSeries.OnOpenDisc.invOneAddX`: the series `(1 + X)⁻¹ = ∑ (-1)ⁿ Xⁿ` as a unit of
+  the ring of series on the open unit disc.
 * `TauCeti.PowerSeries.OnOpenDisc.ofIsRestricted` and
   `TauCeti.PowerSeries.OnOpenDisc.ofIsRestrictedAlgHom`: inclusion of series restricted at `R₀`
   into series on the open disc of radius `R₀`.
@@ -323,6 +327,13 @@ theorem onOpenDisc_mk_pow (a : R) : (mk fun n ↦ a ^ n).OnOpenDisc ‖a‖⁻¹
 theorem onOpenDisc_mk_one : (mk 1 : R⟦X⟧).OnOpenDisc 1 :=
   onOpenDisc_of_bddAbove_norm_coeff ⟨‖(1 : R)‖, by simp [upperBounds]⟩
 
+/-- The series `(1 + X)⁻¹ = ∑ (-1)ⁿ Xⁿ` lies on the open unit disc, its coefficients being
+bounded. -/
+theorem onOpenDisc_mk_neg_one_pow : (mk fun n ↦ (-1 : R) ^ n).OnOpenDisc 1 :=
+  onOpenDisc_of_bddAbove_norm_coeff ⟨‖(1 : R)‖, by
+    rintro _ ⟨n, rfl⟩
+    rcases neg_one_pow_eq_or R n with h | h <;> simp [h]⟩
+
 variable (R) in
 /-- The power series on the open disc of radius `R₀` form a subring. -/
 protected noncomputable def OnOpenDisc.subring (R₀ : ℝ) : Subring R⟦X⟧ where
@@ -337,6 +348,18 @@ protected noncomputable def OnOpenDisc.subring (R₀ : ℝ) : Subring R⟦X⟧ w
 @[simp]
 theorem OnOpenDisc.mem_subring : f ∈ OnOpenDisc.subring R R₀ ↔ f.OnOpenDisc R₀ :=
   Iff.rfl
+
+variable (R) in
+/-- The power series on the open disc of radius `R₀`, as an `R`-submodule of the formal power
+series. -/
+protected noncomputable def OnOpenDisc.submodule (R₀ : ℝ) : Submodule R R⟦X⟧ where
+  toAddSubmonoid := (OnOpenDisc.subring R R₀).toAddSubmonoid
+  smul_mem' a _ hf := OnOpenDisc.mem_subring.2 ((OnOpenDisc.mem_subring.1 hf).smul a)
+
+/-- Membership in the submodule of series on the open disc of radius `R₀` is lying on that disc. -/
+@[simp]
+theorem OnOpenDisc.mem_submodule : f ∈ OnOpenDisc.submodule R R₀ ↔ f.OnOpenDisc R₀ :=
+  OnOpenDisc.mem_subring
 
 /-- The inclusion of polynomials into series on the open disc. -/
 noncomputable def OnOpenDisc.polynomialHom : Polynomial R →+* OnOpenDisc.subring R R₀ :=
@@ -409,34 +432,25 @@ theorem norm_coeff_log_le (n : ℕ) : ‖coeff n (log K)‖ ≤ ‖(n : K)⁻¹�
   · simp [coeff_log, hn, div_eq_mul_inv]
 
 omit [CharZero K] in
+/-- A series whose coefficients of positive degree `n` have norm at most `C * ‖1 / n‖`, for a fixed
+real constant `C`, lies on the open unit disc. -/
+theorem onOpenDisc_one_of_norm_coeff_le_mul {f : K⟦X⟧} (C : ℝ)
+    (h : ∀ n, n ≠ 0 → ‖coeff n f‖ ≤ C * ‖(n : K)⁻¹‖) : f.OnOpenDisc 1 := by
+  refine onOpenDisc_iff.mpr fun r hr hr1 ↦ ?_
+  rw [isRestricted_iff']
+  have hlim := (NormedField.tendsto_norm_inv_natCast_mul_pow K hr.le hr1).const_mul C
+  rw [mul_zero] at hlim
+  refine squeeze_zero' (.of_forall fun n ↦ by positivity) ?_ hlim
+  filter_upwards [eventually_ne_atTop 0] with n hn
+  rw [← mul_assoc]
+  exact mul_le_mul_of_nonneg_right (h n hn) (pow_nonneg hr.le n)
+
+omit [CharZero K] in
 /-- A series whose coefficient norms are bounded by the norms of inverse natural numbers
 lies on the open unit disc. -/
 theorem onOpenDisc_one_of_norm_coeff_le {f : K⟦X⟧}
-    (h : ∀ n, ‖coeff n f‖ ≤ ‖(n : K)⁻¹‖) : f.OnOpenDisc 1 := by
-  obtain ⟨p, hp⟩ := CharP.exists K
-  rcases CharP.char_is_prime_or_zero K p with hprime | rfl
-  · -- In positive characteristic every nonzero natural number has norm `1`.
-    have : Fact p.Prime := ⟨hprime⟩
-    refine onOpenDisc_of_bddAbove_norm_coeff ⟨1, ?_⟩
-    rintro _ ⟨n, rfl⟩
-    refine (h n).trans ?_
-    rw [norm_inv]
-    by_cases hn : (n : K) = 0
-    · simp [hn]
-    · have hn' : (n : ZMod p) ≠ 0 := fun h0 ↦ hn (by
-        rw [← map_natCast (ZMod.castHom (dvd_refl p) K) n, h0, map_zero])
-      have hpow : (n : K) ^ (p - 1) = 1 := by
-        simpa using congrArg (ZMod.castHom (dvd_refl p) K) (ZMod.pow_card_sub_one_eq_one hn')
-      have hnorm : ‖(n : K)‖ = 1 :=
-        (isOfFinOrder_iff_pow_eq_one.mpr
-          ⟨p - 1, Nat.sub_pos_of_lt hprime.one_lt, hpow⟩).norm_eq_one
-      simp [hnorm]
-  · have : CharZero K := (CharP.charP_zero_iff_charZero K).mp hp
-    refine onOpenDisc_iff.mpr fun r hr hr1 ↦ ?_
-    rw [isRestricted_iff']
-    exact squeeze_zero (fun n ↦ by positivity)
-      (fun n ↦ mul_le_mul_of_nonneg_right (h n) (pow_nonneg hr.le n))
-      (NormedField.tendsto_norm_inv_natCast_mul_pow K hr.le hr1)
+    (h : ∀ n, ‖coeff n f‖ ≤ ‖(n : K)⁻¹‖) : f.OnOpenDisc 1 :=
+  onOpenDisc_one_of_norm_coeff_le_mul 1 fun n _ ↦ by simpa only [one_mul] using h n
 
 /-- Over a normed field of characteristic zero, the logarithm series `log (1 + X)` lies on the
 open unit disc. -/
@@ -669,6 +683,26 @@ theorem polynomialAlgHom_apply (p : Polynomial R) :
 theorem toRingHom_polynomialAlgHom :
     (polynomialAlgHom (R := R) (R₀ := R₀) :
       Polynomial R →+* OnOpenDisc.subring R R₀) = OnOpenDisc.polynomialHom := (rfl)
+
+/-- The series `(1 + X)⁻¹ = ∑ (-1)ⁿ Xⁿ` as a unit of the ring of series on the open unit disc,
+with inverse `1 + X`. -/
+noncomputable def invOneAddX : (OnOpenDisc.subring R 1)ˣ where
+  val := ⟨mk fun n ↦ (-1) ^ n, OnOpenDisc.mem_subring.mpr onOpenDisc_mk_neg_one_pow⟩
+  inv := 1 + OnOpenDisc.polynomialHom Polynomial.X
+  val_inv := Subtype.ext <| by simpa using mk_neg_one_pow_mul_one_add_eq_one R
+  inv_val := Subtype.ext <| by
+    simpa [mul_comm] using mk_neg_one_pow_mul_one_add_eq_one R
+
+/-- `invOneAddX` is the series `∑ (-1)ⁿ Xⁿ`. -/
+@[simp]
+theorem coe_invOneAddX :
+    ((invOneAddX (R := R) : OnOpenDisc.subring R 1) : R⟦X⟧) = mk fun n ↦ (-1) ^ n := (rfl)
+
+/-- The inverse of `invOneAddX` is `1 + X`. -/
+@[simp]
+theorem coe_invOneAddX_inv :
+    ((invOneAddX⁻¹ : (OnOpenDisc.subring R 1)ˣ) : R⟦X⟧) = 1 + X := by
+  simp [invOneAddX, Units.inv_mk]
 
 /-- Including a polynomial into the closed-disc algebra at `R₀` and then into the open-disc
 algebra agrees with `OnOpenDisc.polynomialHom`. -/

@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Basic
+import Mathlib.LinearAlgebra.Determinant
+import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.Data.Fin.Sum
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # The square-minor formula for Reidemeister torsion
@@ -24,7 +28,12 @@ need not map `Dⱼ₊₁` into the span of `Eⱼ`.
 If every square minor is invertible, then `C` is acyclic
 (`HomologicalComplex.acyclic_of_det_torsionMinor_ne_zero`): in each degree `j` the boundaries
 `d (Dⱼ₊₁)` and the vectors `Dⱼ` form a basis of `Cⱼ`, whose matrix with respect to `c j` is
-block triangular with diagonal blocks the square minor and the identity. Applied to these boundary
+block triangular with diagonal blocks the square minor and the identity. Conversely, the bases of
+an acyclic complex can be reordered so that every square minor is invertible
+(`HomologicalComplex.exists_det_squareMinor_reindex_ne_zero`): take for `Dⱼ` basis vectors whose
+classes form a basis of the quotient of `Cⱼ` by the boundaries. So a complex is acyclic exactly when
+it has a nonvanishing square-minor chart after reordering its bases
+(`HomologicalComplex.acyclic_iff_exists_det_torsionMinor_ne_zero`). Applied to these boundary
 bases and to the lifts `Dⱼ₊₁`, the defining alternating product of the torsion becomes a product of
 minors. For a bounded complex this gives the *square-minor formula*
 (`HomologicalComplex.reidemeisterTorsion_eq_finprod_det_torsionMinor`)
@@ -35,8 +44,13 @@ where `Aⱼ = torsionMinor c hn hpq j` is the square minor of `d : Cⱼ₊₁ �
 additional sign when each `Eᵢ` precedes `Dᵢ` in the basis `c i`. Coordinate blocks in any other
 position are obtained by reordering the bases, which multiplies the torsion by the product of the
 signs of the reorderings (`HomologicalComplex.reidemeisterTorsion_reindex`). For a complex
-concentrated in degrees `1` and `0`, the only nontrivial minor is the matrix of the differential
-itself, recovering the normalization `τ = det (d)⁻¹`.
+concentrated in two consecutive degrees `i = j + 1` and `j`, the only nontrivial minor is the
+matrix of the differential itself, so `τ = det (d) ^ ((-1) ^ i)`, with `0 ^ (±1) = 0` covering the
+complex that is not acyclic (`HomologicalComplex.reidemeisterTorsion_eq_det_zpow`). In degrees `1`
+and `0` this is the normalization `τ = det (d)⁻¹`
+(`HomologicalComplex.reidemeisterTorsion_eq_inv_det`). When both terms
+have rank one and the differential is multiplication by `a`, the torsion is `a⁻¹`
+(`HomologicalComplex.reidemeisterTorsion_eq_inv_of_rank_one`).
 
 The arguments only involve one differential `Cⱼ → Cᵢ` at a time, so they are first carried out
 for a complex of any shape and two arbitrary degrees, with the condition `p j = q i` as a
@@ -62,12 +76,26 @@ hypothesis. The two-periodic square-minor formula in
   `squareMinorBoundaryBasis` and the lifts `squareMinorLift` is the determinant of a square minor.
 * `HomologicalComplex.acyclic_of_det_torsionMinor_ne_zero`: a complex whose square minors are all
   invertible is acyclic.
+* `HomologicalComplex.exists_det_squareMinor_reindex_ne_zero`: conversely, for a shape whose
+  differentials go from `i + 1` to `i`, the bases of an acyclic complex can be reordered so that
+  all square minors are invertible.
+* `HomologicalComplex.acyclic_iff_exists_det_torsionMinor_ne_zero`: a `ℤ`-graded complex is
+  acyclic exactly when its square minors are invertible after reordering its bases.
 * `HomologicalComplex.reidemeisterTorsion_eq_finprod_det_torsionMinor`: the square-minor formula.
+* `HomologicalComplex.reidemeisterTorsion_eq_det_zpow`: a complex concentrated in two consecutive
+  degrees `i = j + 1` and `j` has torsion `det (d) ^ ((-1) ^ i)`.
+* `HomologicalComplex.reidemeisterTorsion_eq_inv_det`: a complex concentrated in degrees `1` and
+  `0` has torsion the inverse of the determinant of its differential.
+* `HomologicalComplex.reidemeisterTorsion_eq_inv_of_rank_one`: a complex with one basis vector in
+  each of the degrees `1` and `0`, and none elsewhere, whose differential is multiplication by `a`,
+  has torsion `a⁻¹`.
 
 ## References
 
 * V. Turaev, *Introduction to Combinatorial Torsions*, Birkhäuser 2001, Chapter I, Section 2
   (matrices and τ-chains).
+* M. Hutchings, *Reidemeister torsion in generalized Morse theory*, Forum Math. 14 (2002),
+  209–244, Appendix A, Proposition A.2 (existence of invertible minors for acyclic complexes).
 * J. Milnor, *Whitehead torsion*, Bull. Amer. Math. Soc. 72 (1966), 358–426.
 -/
 
@@ -136,6 +164,10 @@ private theorem splitEquiv_inr (i : ι) (k : Fin (p i)) :
     splitEquiv hn i (.inr k) = Fin.cast (hn i).symm (Fin.natAdd (q i) k) :=
   rfl
 
+private theorem splitEquiv_symm_cast_natAdd (i : ι) (k : Fin (p i)) :
+    (splitEquiv hn i).symm (Fin.cast (hn i).symm (Fin.natAdd (q i) k)) = .inr k := by
+  rw [← splitEquiv_inr hn, Equiv.symm_apply_apply]
+
 /-- The family of `Cᵢ` made of the boundaries `d (Dⱼ)` followed by the block `Dᵢ` of `c i`. -/
 private def minorFamily (i j : ι) (h : p j = q i) : Fin (q i) ⊕ Fin (p i) → C.X i :=
   Sum.elim (fun r ↦ (C.d j i).hom (squareMinorLift c hn i j h r))
@@ -159,7 +191,7 @@ private theorem det_minorFamily (i j : ι) (h : p j = q i) :
     · simp [Basis.toMatrix_apply, minorFamily]
     · simp [Basis.toMatrix_apply, minorFamily, LinearMap.toMatrix_apply,
         splitEquiv_inr]
-    · simp [Basis.toMatrix_apply, minorFamily, Finsupp.single_apply, Matrix.one_apply, eq_comm]
+    · simp [Basis.toMatrix_apply, minorFamily, Finsupp.single_apply, Matrix.one_apply]
   rw [this, Matrix.det_fromBlocks_zero₁₂, Matrix.det_one, mul_one]
 
 /-- The bracket in degree `j` of a boundary basis `b₁` of `Bⱼ = d (Cᵢ)` made of the images of the
@@ -266,7 +298,124 @@ theorem coe_squareMinorBoundaryBasis {i j k : ι} {h₁ : p j = q k} {h₀ : p i
 
 end General
 
+/-! ### Every acyclic complex has a nonvanishing square-minor chart
+
+Conversely to `exactAt_of_det_squareMinor_ne_zero`, the bases of an acyclic complex can be
+reordered so that all square minors are invertible. Write `Bᵢ` for the boundaries in degree `i`.
+Choose in each degree `i` basis vectors `Dᵢ` whose classes form a basis of `Cᵢ ⧸ Bᵢ`. By
+exactness, `d : Cᵢ₊₁ → Cᵢ` is injective on the span of `Dᵢ₊₁`, which is a complement of the cycles,
+so `d (Dᵢ₊₁)` is a basis of `Bᵢ`, and `d (Dᵢ₊₁)` followed by `Dᵢ` is a basis of `Cᵢ`. Moving `Dᵢ`
+to the end of the basis of `Cᵢ` makes this the family whose determinant is the square minor.
+
+The statement is for a shape in which the differentials go from `i + 1` to `i`, as for chain
+complexes graded by `ℤ` and for two-periodic complexes. -/
+
+section Existence
+
+variable {ι : Type*} [Add ι] [One ι] {cs : ComplexShape ι}
+  {C : HomologicalComplex (ModuleCat F) cs} {n : ι → ℕ}
+
+variable (hrel : ∀ i, cs.Rel (i + 1) i) (hC : C.Acyclic) (c : ∀ i, Basis (Fin (n i)) F (C.X i))
+include hrel hC
+
+/-- If the classes of the basis vectors `a'` of `Cᵢ₊₁` form a basis of `Cᵢ₊₁ ⧸ Bᵢ₊₁` and those of
+the basis vectors `a` of `Cᵢ` form a basis of `Cᵢ ⧸ Bᵢ`, then the images under `d` of the first,
+followed by the second, form a basis of `Cᵢ`. -/
+private theorem isBasis_sumElim (i : ι) {κ' κ : Type} {a' : κ' → Fin (n (i + 1))}
+    {a : κ → Fin (n i)}
+    (hli' : LinearIndependent F
+      ((LinearMap.range (C.d (i + 1 + 1) (i + 1)).hom).mkQ ∘ c (i + 1) ∘ a'))
+    (hsp' : Submodule.span F
+      (Set.range ((LinearMap.range (C.d (i + 1 + 1) (i + 1)).hom).mkQ ∘ c (i + 1) ∘ a')) = ⊤)
+    (hli : LinearIndependent F ((LinearMap.range (C.d (i + 1) i).hom).mkQ ∘ c i ∘ a))
+    (hsp : Submodule.span F (Set.range ((LinearMap.range (C.d (i + 1) i).hom).mkQ ∘ c i ∘ a)) =
+      ⊤) :
+    LinearIndependent F (Sum.elim (fun k ↦ (C.d (i + 1) i).hom (c (i + 1) (a' k))) (c i ∘ a)) ∧
+      Submodule.span F
+        (Set.range (Sum.elim (fun k ↦ (C.d (i + 1) i).hom (c (i + 1) (a' k))) (c i ∘ a))) =
+        ⊤ := by
+  set d := (C.d (i + 1) i).hom
+  set W := LinearMap.range d
+  set W' := LinearMap.range (C.d (i + 1 + 1) (i + 1)).hom
+  have hW' : W' ≤ LinearMap.ker d := by
+    rintro _ ⟨y, rfl⟩
+    simp [d, d_comp_d_apply]
+  -- The vectors `a'` span a complement of `W' = ker d`, on which `d` is injective.
+  have hdisj : Disjoint (Submodule.span F (Set.range (c (i + 1) ∘ a'))) (LinearMap.ker d) := by
+    have := Submodule.range_ker_disjoint hli'
+    rw [Submodule.ker_mkQ] at this
+    exact this.mono_right <| (ShortComplex.moduleCat_exact_iff_ker_sub_range _).1 <|
+      (C.exactAt_iff' _ _ _ (cs.prev_eq' (hrel _)) (cs.next_eq' (hrel _))).1 (hC (i + 1))
+  have hdli : LinearIndependent F (d ∘ c (i + 1) ∘ a') := (hli'.of_comp _).map hdisj
+  -- The images `d (a')` span `W`.
+  have hsup' : W' ⊔ Submodule.span F (Set.range (c (i + 1) ∘ a')) = ⊤ := by
+    rw [← Submodule.map_mkQ_eq_top, ← Submodule.span_image, ← Set.range_comp]
+    exact hsp'
+  have hWle : W ≤ Submodule.span F (Set.range (d ∘ c (i + 1) ∘ a')) := by
+    simpa [W, Submodule.map_sup, LinearMap.le_ker_iff_map.1 hW', Submodule.map_span,
+      ← Set.range_comp] using (congrArg (Submodule.map d) hsup').ge
+  have hex : Function.Exact (Submodule.span F (Set.range (d ∘ c (i + 1) ∘ a'))).subtype W.mkQ :=
+    LinearMap.exact_iff.2 <| by
+      rw [Submodule.ker_mkQ, Submodule.range_subtype]
+      exact le_antisymm hWle
+        (Submodule.span_le.2 (Set.range_subset_iff.2 fun _ ↦ LinearMap.mem_range_self _ _))
+  -- The images `d (a')` are a basis of `W`, and the vectors `a` lift a basis of `Cᵢ ⧸ W`, so
+  -- together they form the basis of `Cᵢ` given by the short exact sequence `0 → W → Cᵢ → Cᵢ ⧸ W`.
+  let b := Basis.ofExactLift (Submodule.injective_subtype _) hex (Basis.span hdli)
+    (Basis.mk hli hsp.ge) (c i ∘ a) fun k ↦ (Basis.mk_apply hli hsp.ge k).symm
+  have hb : ⇑b = Sum.elim (fun k ↦ d (c (i + 1) (a' k))) (c i ∘ a) := by
+    ext (k | k) <;> simp [b]
+  exact hb ▸ ⟨b.linearIndependent, b.span_eq⟩
+
+/-- **Every acyclic complex has a nonvanishing square-minor chart.** Let `C` be an acyclic complex
+of vector spaces, for a shape in which the differentials go from `i + 1` to `i`, with finite
+ordered bases `c i`. Then the bases can be reordered by permutations `σ i`, and split into a first
+block of `q i` vectors followed by a second block of `p i` vectors with `p (i + 1) = q i`, so that
+every square minor of `d : Cᵢ₊₁ → Cᵢ` in the reordered bases is invertible. -/
+theorem exists_det_squareMinor_reindex_ne_zero :
+    ∃ (q p : ι → ℕ) (hn : ∀ i, n i = q i + p i) (hpq : ∀ i, p (i + 1) = q i)
+      (σ : ∀ i, Equiv.Perm (Fin (n i))),
+      ∀ i, (squareMinor (fun i ↦ (c i).reindex (σ i)) hn i (i + 1) (hpq i)).det ≠ 0 := by
+  classical
+  choose κ a ha hli hsp using fun i ↦
+    (LinearMap.range (C.d (i + 1) i).hom).exists_linearIndependent_mkQ (c i).span_eq
+  have (i : ι) : Fintype (κ i) := Fintype.ofInjective (a i) (ha i)
+  set p : ι → ℕ := fun i ↦ Fintype.card (κ i)
+  have hbasis (i : ι) := isBasis_sumElim hrel hC c i (hli (i + 1)) (hsp (i + 1)) (hli i) (hsp i)
+  have hn (i : ι) : n i = p (i + 1) + p i := by
+    rw [← Fintype.card_sum, ← Module.finrank_eq_card_basis (.mk (hbasis i).1 (hbasis i).2.ge),
+      Module.finrank_eq_card_basis (c i), Fintype.card_fin]
+  -- Move the chosen vectors `a i` to the second block of the basis of `Cᵢ`.
+  have hτ (i : ι) : ∃ τ : Fin (p (i + 1)) ⊕ Fin (p i) ≃ Fin (n i),
+      ∀ k, τ (.inr k) = a i ((Fintype.equivFin (κ i)).symm k) := by
+    obtain ⟨l, e, he⟩ :=
+      ((Fintype.equivFin (κ i)).symm.toEmbedding.trans ⟨a i, ha i⟩).exists_equiv_sum_fin
+    obtain rfl : l = p (i + 1) := by
+      have : p i + l = n i := by simpa [p] using Fintype.card_congr e
+      linarith [hn i]
+    exact ⟨(Equiv.sumComm _ _).trans e, he⟩
+  choose τ hτ using hτ
+  refine ⟨fun i ↦ p (i + 1), p, hn, fun _ ↦ rfl,
+    fun i ↦ ((splitEquiv hn i).symm.trans (τ i)).symm, fun i ↦ ?_⟩
+  -- The family whose determinant is the square minor is the basis of `isBasis_sumElim`,
+  -- reindexed along the enumerations of the chosen vectors.
+  have hfam : minorFamily (fun i ↦ (c i).reindex (((splitEquiv hn i).symm.trans (τ i)).symm)) hn
+      i (i + 1) rfl = Sum.elim (fun k ↦ (C.d (i + 1) i).hom (c (i + 1) (a (i + 1) k)))
+        (c i ∘ a i) ∘ Equiv.sumCongr (Fintype.equivFin (κ (i + 1))).symm
+          (Fintype.equivFin (κ i)).symm := by
+    ext (r | k)
+    · simp [minorFamily, splitEquiv_symm_cast_natAdd, hτ]
+    · simp [minorFamily, hτ]
+  rw [← det_minorFamily, ← isUnit_iff_ne_zero, ← Basis.is_basis_iff_det, hfam]
+  refine ⟨(hbasis i).1.comp _ (Equiv.injective _), ?_⟩
+  rw [Set.range_comp, Set.range_eq_univ.2 (Equiv.surjective _), Set.image_univ]
+  exact (hbasis i).2
+
+end Existence
+
 /-! ### Chain complexes graded by `ℤ` -/
+
+section Graded
 
 variable {C : ChainComplex (ModuleCat F) ℤ} {n q p : ℤ → ℕ}
   (c : ∀ i, Basis (Fin (n i)) F (C.X i)) (hn : ∀ i, n i = q i + p i)
@@ -304,6 +453,17 @@ theorem acyclic_of_det_torsionMinor_ne_zero : C.Acyclic := fun i ↦ by
   simpa using exactAt_of_det_squareMinor_ne_zero (c := c) (hn := hn) (j := i - 1 + 1)
     (by simp) (by simp) (hA (i - 1 + 1)) (hA (i - 1))
 
+omit hA in
+/-- **Acyclicity through square minors.** A `ℤ`-graded complex with finite ordered bases `c i` is
+acyclic exactly when, after reordering the bases by permutations `σ i` and splitting them into
+blocks of `q i` and `p i` vectors with `p (j + 1) = q j`, every square minor is invertible. -/
+theorem acyclic_iff_exists_det_torsionMinor_ne_zero (c : ∀ i, Basis (Fin (n i)) F (C.X i)) :
+    C.Acyclic ↔ ∃ (q p : ℤ → ℕ) (hn : ∀ i, n i = q i + p i) (hpq : ∀ j, p (j + 1) = q j)
+      (σ : ∀ i, Equiv.Perm (Fin (n i))),
+      ∀ j, (torsionMinor (fun i ↦ (c i).reindex (σ i)) hn hpq j).det ≠ 0 :=
+  ⟨fun hC ↦ exists_det_squareMinor_reindex_ne_zero (fun _ ↦ rfl) hC c,
+    fun ⟨_, _, _, _, _, hA⟩ ↦ acyclic_of_det_torsionMinor_ne_zero hA⟩
+
 /-- **The square-minor formula.** Let `C` be a bounded complex with bases `c i`, each split by
 `hn` into a first block `Eᵢ` of `q i` vectors followed by a second block `Dᵢ` of `p i` vectors,
 with `p (j + 1) = q j`. If every square minor `Aⱼ = torsionMinor c hn hpq j` of the differential
@@ -326,5 +486,142 @@ theorem reidemeisterTorsion_eq_finprod_det_torsionMinor (hfin : {i | n i ≠ 0}.
   rw [torsionBracket_eq_det_squareMinor c hn _ _ _ _ _
     (coe_squareMinorBoundaryBasis (hA' (j + 1)) (hA' (j + 1 + 1)))]
   simp only [Int.negOnePow_succ, neg_neg, torsionMinor_eq_squareMinor]
+
+end Graded
+
+/-! ### Complexes concentrated in two consecutive degrees -/
+
+section TwoTerm
+
+variable {C : ChainComplex (ModuleCat F) ℤ} {n : ℤ → ℕ} {c : ∀ i, Basis (Fin (n i)) F (C.X i)}
+  {i j : ℤ}
+
+/-- The first block of the split bases of a complex concentrated in degrees `j + 1` and `j`: the
+basis in degree `j`. -/
+private abbrev twoTermRows (n : ℤ → ℕ) (j k : ℤ) : ℕ := if k = j then n j else 0
+
+/-- The second block of the split bases of a complex concentrated in degrees `i` and `i - 1`: the
+basis in degree `i`. -/
+private abbrev twoTermCols (n : ℤ → ℕ) (i k : ℤ) : ℕ := if k = i then n i else 0
+
+/-- The bases of a complex concentrated in degrees `i = j + 1` and `j` split into the blocks
+`twoTermRows n j` and `twoTermCols n i`. -/
+private theorem twoTermRows_add_twoTermCols (hij : j + 1 = i)
+    (hn : ∀ k, k ≠ i → k ≠ j → n k = 0) (k : ℤ) :
+    n k = twoTermRows n j k + twoTermCols n i k := by
+  by_cases hj : k = j
+  · simp [twoTermRows, twoTermCols, hj, show j ≠ i by omega]
+  by_cases hi : k = i
+  · simp [twoTermRows, twoTermCols, hi, show i ≠ j by omega]
+  simp [twoTermRows, twoTermCols, hj, hi, hn k hi hj]
+
+/-- The second block in degree `k + 1` has the size of the first block in degree `k`, as the
+square-minor formula requires. -/
+private theorem twoTermCols_add_one (hij : j + 1 = i) (h : n j = n i) (k : ℤ) :
+    twoTermCols n i (k + 1) = twoTermRows n j k := by
+  by_cases hk : k = j
+  · simp [twoTermRows, twoTermCols, hk, hij, h]
+  · simp [twoTermRows, twoTermCols, hk, show k + 1 ≠ i by omega]
+
+/-- The only square minor of a complex concentrated in degrees `i = j + 1` and `j` that is not
+empty is the matrix of `Cᵢ → Cⱼ`, after renumbering. -/
+private theorem det_torsionMinor_twoTerm (hij : j + 1 = i) (hn : ∀ k, k ≠ i → k ≠ j → n k = 0)
+    (h : n j = n i) (k : ℤ) :
+    (torsionMinor c (twoTermRows_add_twoTermCols hij hn) (twoTermCols_add_one hij h) k).det =
+      if k = j then
+        ((LinearMap.toMatrix (c i) (c j) (C.d i j).hom).submatrix _root_.id (Fin.cast h)).det
+      else 1 := by
+  subst hij
+  split_ifs with hk
+  · subst hk
+    have hr : twoTermRows n k k = n k := by simp [twoTermRows]
+    rw [← Matrix.det_submatrix_equiv_self (finCongr hr)]
+    congr 1
+    ext r l
+    simp only [torsionMinor_apply, Matrix.submatrix_apply, LinearMap.toMatrix_apply]
+    -- The first block in degree `k + 1` is empty, so the column index is unchanged.
+    refine congrFun (congrArg (fun v ↦ ⇑((c k).repr ((C.d (k + 1) k).hom (c (k + 1) v))))
+      (Fin.ext ?_)) _
+    simp [twoTermCols, twoTermRows]
+  · exact Matrix.det_eq_one_of_card_eq_zero (by simp [twoTermRows, hk])
+
+/-- An acyclic complex concentrated in degrees `i = j + 1` and `j` has a differential `Cᵢ → Cⱼ` of
+nonzero determinant: exactness in degree `j`, whose outgoing differential lands in the zero space,
+makes it surjective, so the images of the basis `c i` form a basis of `Cⱼ`. -/
+private theorem det_ne_zero_of_acyclic (hij : j + 1 = i) (hn : ∀ k, k ≠ i → k ≠ j → n k = 0)
+    (h : n j = n i) (hC : C.Acyclic) :
+    ((LinearMap.toMatrix (c i) (c j) (C.d i j).hom).submatrix _root_.id (Fin.cast h)).det ≠ 0 := by
+  subst hij
+  have : IsEmpty (Fin (n (j - 1))) := by rw [hn (j - 1) (by omega) (by omega)]; infer_instance
+  have hker : LinearMap.ker (C.d j (j - 1)).hom = ⊤ := LinearMap.ker_eq_top.2
+    (LinearMap.ext fun x ↦ (c (j - 1)).repr.injective (Subsingleton.elim _ _))
+  have hrange : LinearMap.range (C.d (j + 1) j).hom = ⊤ :=
+    ((C.exactAt_iff_range_eq_ker (by simp) (by simp)).1 (hC j)).trans hker
+  have hspan : Submodule.span F
+      (Set.range fun k ↦ (C.d (j + 1) j).hom (c (j + 1) (Fin.cast h k))) = ⊤ := by
+    rw [show (fun k ↦ (C.d (j + 1) j).hom (c (j + 1) (Fin.cast h k))) =
+      ((C.d (j + 1) j).hom ∘ c (j + 1)) ∘ finCongr h from funext fun k ↦ by simp [finCongr_apply],
+      (finCongr h).surjective.range_comp, Set.range_comp, Submodule.span_image,
+      (c (j + 1)).span_eq, Submodule.map_top, hrange]
+  have hli := linearIndependent_of_top_le_span_of_card_eq_finrank hspan.ge
+    (by rw [Fintype.card_fin, finrank_eq_card_basis (c j), Fintype.card_fin])
+  convert ((c j).is_basis_iff_det.1 ⟨hli, hspan⟩).ne_zero using 1
+  rw [Basis.det_apply]
+  congr 1
+  ext r k
+  simp [Basis.toMatrix_apply, LinearMap.toMatrix_apply]
+
+/-- **The torsion of a complex concentrated in two consecutive degrees.** If `C` has bases of the
+same size in the degrees `i = j + 1` and `j`, and none elsewhere, then its torsion is
+`det (d) ^ ((-1) ^ i)`, where `det (d)` is the determinant of the matrix of its differential
+`Cᵢ → Cⱼ` in these bases. When the determinant vanishes the complex is not acyclic, and both
+sides are `0`. -/
+theorem reidemeisterTorsion_eq_det_zpow (hij : j + 1 = i) (hn : ∀ k, k ≠ i → k ≠ j → n k = 0)
+    (h : n j = n i) :
+    C.reidemeisterTorsion c =
+      ((LinearMap.toMatrix (c i) (c j) (C.d i j).hom).submatrix _root_.id (Fin.cast h)).det ^
+        (i.negOnePow : ℤ) := by
+  have hfin : {k | n k ≠ 0}.Finite :=
+    (Set.toFinite {i, j}).subset fun k hk ↦ by
+      by_contra h'
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at h'
+      exact hk (hn k h'.1 h'.2)
+  have hdet := det_torsionMinor_twoTerm (c := c) hij hn h
+  by_cases hA : ((LinearMap.toMatrix (c i) (c j) (C.d i j).hom).submatrix _root_.id
+    (Fin.cast h)).det = 0
+  · rw [hA, zero_zpow _ (Units.ne_zero _), C.reidemeisterTorsion_eq_zero_iff c hfin]
+    exact fun hC ↦ det_ne_zero_of_acyclic hij hn h hC hA
+  · have hA' (k : ℤ) : (torsionMinor c (twoTermRows_add_twoTermCols hij hn)
+        (twoTermCols_add_one hij h) k).det ≠ 0 := by
+      rw [hdet]
+      split_ifs
+      exacts [hA, one_ne_zero]
+    rw [reidemeisterTorsion_eq_finprod_det_torsionMinor hA' hfin,
+      finprod_eq_single _ j fun k hk ↦ by simp [hdet, hk], hdet]
+    simp [hij]
+
+/-- **The torsion of a complex concentrated in degrees `1` and `0`.** If `C` has bases of the same
+size in the degrees `1` and `0`, and none elsewhere, then its torsion is the inverse of the
+determinant of the matrix of its differential `C₁ → C₀` in these bases. When the determinant
+vanishes the complex is not acyclic, and both sides are `0`. -/
+theorem reidemeisterTorsion_eq_inv_det (hn : ∀ i, i ≠ 0 → i ≠ 1 → n i = 0) (h : n 0 = n 1) :
+    C.reidemeisterTorsion c =
+      ((LinearMap.toMatrix (c 1) (c 0) (C.d 1 0).hom).submatrix _root_.id (Fin.cast h)).det⁻¹ := by
+  rw [reidemeisterTorsion_eq_det_zpow (zero_add 1) (fun k h₁ h₀ ↦ hn k h₀ h₁) h,
+    Int.negOnePow_one, Units.val_neg, Units.val_one, zpow_neg_one]
+
+/-- **The torsion of a complex of rank one in degrees `1` and `0`.** If `C` has one basis vector in
+each of the degrees `1` and `0`, and none elsewhere, and its differential `C₁ → C₀` is
+multiplication by `a` in these bases, then its torsion is `a⁻¹`. When `a = 0` the complex is not
+acyclic, and both sides are `0`. -/
+theorem reidemeisterTorsion_eq_inv_of_rank_one
+    (hn : ∀ i, n i = if i = 0 ∨ i = 1 then 1 else 0) {a : F}
+    (ha : ∀ r k, LinearMap.toMatrix (c 1) (c 0) (C.d 1 0).hom r k = a) :
+    C.reidemeisterTorsion c = a⁻¹ := by
+  have h₀ : n 0 = 1 := by simp [hn]
+  rw [reidemeisterTorsion_eq_inv_det (fun i h₀ h₁ ↦ by simp [hn, h₀, h₁]) (by simp [hn]),
+    Matrix.det_eq_elem_of_card_eq_one (by simp [h₀]) ⟨0, by simp [h₀]⟩, Matrix.submatrix_apply, ha]
+
+end TwoTerm
 
 end HomologicalComplex

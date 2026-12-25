@@ -91,7 +91,7 @@ theorem le_rationalCoordinateKernel_iff
       J.map (Algebra.TensorProduct.includeRight : H →ₐ[ℚ] ℝ ⊗[ℚ] H) ≤
         RingHom.ker h.hom.toAlgHom.toRingHom := by
   simp only [rationalCoordinateKernel, rationalCoordinateMap, AlgHom.toRingHom_eq_coe]
-  rw [Ideal.map_le_iff_le_comap, ← Ideal.comap_coe, RingHom.comap_ker]
+  rw [Ideal.map_le_iff_le_comap, RingHom.comap_ker]
 
 /-- **The Mumford–Tate ideal is the largest Hopf ideal inside `K_h`.** A Hopf ideal of `H` lies
 below the Mumford–Tate ideal of `h` exactly when it consists of rational functions vanishing on
@@ -132,12 +132,9 @@ injective. -/
 theorem ker_complexSplitCoordinateMap
     (h : baseChange (K := ℝ) H ⟶ _root_.CommHopfAlgCat.of ℝ S) :
     RingHom.ker (complexSplitCoordinateMap h) = rationalCoordinateKernel h := by
-  have hinj : Function.Injective
-      (((splittingBialgEquiv : ℂ ⊗[ℝ] S →ₐ[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))).toRingHom
-        |>.comp (Algebra.TensorProduct.includeRight : S →ₐ[ℝ] ℂ ⊗[ℝ] S).toRingHom)) :=
-    splittingBialgEquiv.injective.comp
-      (Algebra.TensorProduct.includeRight_injective (algebraMap ℝ ℂ).injective)
-  rw [complexSplitCoordinateMap, RingHom.ker_comp_of_injective _ hinj, rationalCoordinateKernel]
+  ext x
+  rw [RingHom.mem_ker, complexSplitCoordinateMap_apply,
+    map_eq_zero_iff _ splittingPoint_injective, mem_rationalCoordinateKernel]
 
 /-- **The Mumford–Tate ideal from the complexified split map.** A Hopf ideal of `H` lies below the
 Mumford–Tate ideal of `h` exactly when the complexified split map

@@ -195,11 +195,6 @@ theorem ofPath_mem_pathsInto_of_length {s j : R} {n : ℕ} (p : Path s j)
     (hp : p.length = n) : (ofPath ⟨s, j, p⟩ : pathAlgebra k R) ∈ pathsInto k n j :=
   hp ▸ ofPath_mem_pathsInto p
 
-private theorem ofArrow_mem_pathsInto {i j : R} (b : i ⟶ j) :
-    (ofArrow b : pathAlgebra k R) ∈ pathsInto k 1 j := by
-  rw [ofArrow_eq_ofPath]
-  exact ofPath_mem_pathsInto_of_length _ (Path.length_toPath b)
-
 /-- The paths of length `n` into `j` span a subspace of the degree-`n` part of the path algebra. -/
 theorem pathsInto_le_grade (n : ℕ) (j : R) : pathsInto k n j ≤ grade k R n := by
   refine Submodule.span_le.2 ?_
@@ -315,10 +310,6 @@ theorem mul_mem_pathsInto {a c : ℕ} {i j : R} {x y : pathAlgebra k R}
   | add x z _ _ hx hz => rw [add_mul]; exact add_mem hx hz
   | smul r x _ hx => rw [smul_mul_assoc]; exact Submodule.smul_mem _ r hx
 
-private theorem ofArrow_mul_mem_pathsInto {n : ℕ} {i j : R} (b : i ⟶ j) {x : pathAlgebra k R}
-    (hx : x ∈ pathsInto k n i) : ofArrow b * x ∈ pathsInto k (n + 1) j :=
-  mul_mem_pathsInto (ofArrow_mem_pathsInto b) hx
-
 /-- **Last-arrow decomposition.** An element of the span of the paths of length `n + 1` into `j`
 is a sum, over the arrows `b : i ⟶ j`, of `b` times an element of the span of the paths of length
 `n` into `i`. -/
@@ -412,13 +403,13 @@ theorem sum_ofArrow_mul_eq_zero_iff [Fintype R] [∀ a b : R, Fintype (a ⟶ b)]
   · intro h i b
     refine (pathAlgebraBasis k R).repr.injective (Finsupp.ext fun x => ?_)
     obtain ⟨s, t, q⟩ := x
-    rw [pathAlgebraBasis_repr_vertexIdempotent_mul, map_zero, Finsupp.coe_zero, Pi.zero_apply]
+    rw [pathAlgebraBasis_repr_vertexIdempotent_mul, map_zero, FunLike.coe_zero, Pi.zero_apply]
     split_ifs with ht
     · subst ht
       -- Read off the coordinate of the sum on the path `q` followed by `b`.
       have h' := congrArg (fun F => (pathAlgebraBasis k R).repr F ⟨s, j, q.cons b⟩) h
-      simp only [map_sum, Finsupp.coe_finsetSum, Finset.sum_apply, map_zero,
-        Finsupp.coe_zero, Pi.zero_apply] at h'
+      simp only [map_sum, FunLike.coe_sum, Finset.sum_apply, map_zero,
+        FunLike.coe_zero, Pi.zero_apply] at h'
       rw [Finset.sum_eq_single t, Finset.sum_eq_single b,
         pathAlgebraBasis_repr_ofArrow_mul_cons] at h'
       · exact h'

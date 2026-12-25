@@ -251,7 +251,7 @@ private theorem exists_norm_le_mul_norm_lineMap_apply (hp : 1 < p) (hp_top : p �
       ‖u‖ ≤ C * ‖AffineMap.lineMap T₀ T₁ t u‖ := by
   obtain ⟨C, hC⟩ := exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq hp
     hp_top hΩ hbdry (A := fun x => (1 - t) • ContinuousLinearMap.id ℝ _ + t • A x)
-    (fun x hx => continuousWithinAt_const.add ((hcont x hx).const_smul t))
+    (fun x hx => ((hcont x hx).fun_const_smul t).const_add _)
     (fun x hx => by
       obtain ⟨lam, hlam, h⟩ := hell x hx
       exact ⟨min 1 lam, lt_min one_pos hlam,
@@ -303,12 +303,8 @@ private theorem surjective_comp_subtypeL_of_forall_norm_le (hp_top : p ≠ ⊤)
       (le_max_right p 2) (max_ne_top hp_top ENNReal.ofNat_ne_top) hΩ hbdry (hgq.toLp g)
     -- Lower the exponent from `max p 2` to `p`.
     set v := ofExponentLEL (le_max_left p 2) 2 u
-    have hv0 : firstOrder 1 v ∈ w1p0Submodule volume Omega p :=
-      firstOrder_mem_w1p0Submodule_of_value_ae_eq (W1p.ofExponentLE_mem_w1p0Submodule
-        (le_max_left p 2) hu0) (by
-          rw [W1p.coeFn_value_ofExponentLE, value_firstOrder]
-          exact (value_ofExponentLEL_ae (le_max_left p 2) 2 u).symm)
-    refine ⟨⟨v, (hM v).2 hv0⟩, Lp.ext ?_⟩
+    refine ⟨⟨v, (hM v).2 (firstOrder_ofExponentLEL_mem_w1p0Submodule (le_max_left p 2) hu0)⟩,
+      Lp.ext ?_⟩
     filter_upwards [hT₀ v, iteratedGradient_ofExponentLEL_ae (le_max_left p 2) 1 u, hu,
       hgq.coeFn_toLp] with x h₁ h₂ h₃ h₄
     rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, h₁, ← h₄, ← h₃]

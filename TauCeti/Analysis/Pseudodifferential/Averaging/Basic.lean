@@ -384,9 +384,9 @@ theorem continuous_iteratedFDeriv_transport (a : Symbol n V W m) (k : ℕ) :
     fun z ↦ z.1.2.1 ∘L a.coefficient (z.1.1.1 z.2.1, z.1.1.2 z.2.2) ∘L z.1.2.2
   -- Composition of `ℂ`-linear maps, viewed as a continuous `ℝ`-bilinear map, is smooth.
   have hU : ContDiff ℝ ∞ U :=
-    (((ContinuousLinearMap.compL ℂ V W W).bilinearRestrictScalars ℝ).isBoundedBilinearMap.contDiff
+    (((ContinuousLinearMap.compL ℂ V W W).bilinearRestrictScalars ℝ ℝ).isBoundedBilinearMap.contDiff
       (n := ∞)).comp (contDiff_fst.snd.fst.prodMk
-      ((((ContinuousLinearMap.compL ℂ V V W).bilinearRestrictScalars ℝ).isBoundedBilinearMap
+      ((((ContinuousLinearMap.compL ℂ V V W).bilinearRestrictScalars ℝ ℝ).isBoundedBilinearMap
         |>.contDiff (n := ∞)).comp ((a.contDiff_coefficient.comp
           ((contDiff_fst.fst.fst.clm_apply contDiff_snd.fst).prodMk
             (contDiff_fst.fst.snd.clm_apply contDiff_snd.snd))).prodMk contDiff_fst.snd.snd)))
@@ -516,18 +516,18 @@ theorem average_inclusion {m' : ℝ} (h : m ≤ m') (a : Symbol n V W m) :
 /-- **Seminorm control.** A bound `C` on the seminorm `p_{K,α,β}` of the transported symbols
 `g • a`, uniform in `g`, bounds the seminorm of the average by `μ(G) C`. -/
 theorem seminorm_average_le (a : Symbol n V W m) (K : TopologicalSpace.Compacts (CoordinateSpace n))
-    (α β : List (Fin n)) {C : ℝ} (hC : 0 ≤ C)
+    (α β : List (Fin n)) {C : ℝ}
     (h : ∀ g, Symbol.seminorm K α β (transport (ρ g) (σ g) (τ g) a) ≤ C) :
     Symbol.seminorm K α β (average μ hρ hσ hτ a) ≤ μ.real Set.univ * C :=
-  seminorm_integral_le μ _ _ _ K α β hC h
+  seminorm_integral_le μ _ _ _ K α β h
 
 /-- **Seminorm control.** Averaging over a probability measure preserves every bound on the
 seminorm `p_{K,α,β}` of the transported symbols `g • a` that is uniform in `g`. -/
 theorem seminorm_average_le_of_probability [IsProbabilityMeasure μ] (a : Symbol n V W m)
     (K : TopologicalSpace.Compacts (CoordinateSpace n)) (α β : List (Fin n)) {C : ℝ}
-    (hC : 0 ≤ C) (h : ∀ g, Symbol.seminorm K α β (transport (ρ g) (σ g) (τ g) a) ≤ C) :
+    (h : ∀ g, Symbol.seminorm K α β (transport (ρ g) (σ g) (τ g) a) ≤ C) :
     Symbol.seminorm K α β (average μ hρ hσ hτ a) ≤ C :=
-  seminorm_integral_le_of_probability μ _ _ _ K α β hC h
+  seminorm_integral_le_of_probability μ _ _ _ K α β h
 
 variable [MeasurableMul G] [μ.IsMulLeftInvariant]
 

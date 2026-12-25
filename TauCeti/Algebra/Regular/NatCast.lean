@@ -23,7 +23,9 @@ instance `i!` is regular when `r!` is, for `i ≤ r`.
 In any semiring, multiplication by a positive integer `n` is injective if and only if
 multiplication by each prime factor of `n` is
 (`TauCeti.isSMulRegular_natCast_iff_forall_mem_primeFactors`). So torsion-freeness at finitely many
-primes gives torsion-freeness at every integer built from them.
+primes gives torsion-freeness at every integer built from them. In particular, if a natural number
+`p` is regular and every natural number coprime to `p` is a unit, then every nonzero natural number
+is regular (`IsSMulRegular.natCast_of_coprime_isUnit`).
 
 On a module over a semiring `R`, multiplication by the image `(n : R)` of a natural number is
 multiplication by `n`, so the two are injective together (`TauCeti.isSMulRegular_natCast_iff`).
@@ -53,16 +55,17 @@ theorem isRegular_natCast_of_dvd {S : Type*} [Semiring S] {a b : ℕ} (hab : a �
   rw [Nat.cast_mul] at hb
   exact (isRegular_mul_and_mul_iff.1 ⟨hb, by rwa [Nat.cast_comm]⟩).1
 
-/-- Multiplication by a positive integer `n` is injective on a semiring if and only if
+/-- Multiplication by a positive integer `n` is injective on an `R`-module if and only if
 multiplication by each prime factor of `n` is. -/
-theorem isSMulRegular_natCast_iff_forall_mem_primeFactors {R : Type*} [Semiring R] {n : ℕ}
-    (hn : n ≠ 0) : IsSMulRegular R (n : R) ↔ ∀ p ∈ n.primeFactors, IsSMulRegular R (p : R) := by
+theorem isSMulRegular_natCast_iff_forall_mem_primeFactors {R M : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] {n : ℕ} (hn : n ≠ 0) :
+    IsSMulRegular M (n : R) ↔ ∀ p ∈ n.primeFactors, IsSMulRegular M (p : R) := by
   refine ⟨fun h p hp ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨k, hk⟩ := Nat.dvd_of_mem_primeFactors hp
     rw [hk, mul_comm, Nat.cast_mul] at h
     exact h.of_mul
   · rw [Nat.prod_primeFactors_pow_factorization hn]
-    refine Finset.prod_induction _ (fun m : ℕ ↦ IsSMulRegular R (m : R))
+    refine Finset.prod_induction _ (fun m : ℕ ↦ IsSMulRegular M (m : R))
       (fun _ _ ha hb ↦ by rw [Nat.cast_mul]; exact ha.mul hb) (by simp [IsSMulRegular.one])
       fun p hp ↦ ?_
     rw [Nat.cast_pow]
@@ -75,3 +78,24 @@ theorem isSMulRegular_natCast_iff {R M : Type*} [Semiring R] [AddCommMonoid M] [
   (Equiv.refl M).isSMulRegular_congr fun m ↦ Nat.cast_smul_eq_nsmul R n m
 
 end TauCeti
+
+namespace IsSMulRegular
+
+/-- If `p : ℕ` is regular in a semiring `S` and every natural number coprime to `p` is a unit in
+`S`, then every nonzero natural number `k` is regular in `S` (in particular, every factorial `n !`
+is regular in `S`). -/
+theorem natCast_of_coprime_isUnit
+    {S : Type*} [Semiring S] {p : ℕ} (hp : IsSMulRegular S (p : S))
+    (hcop : ∀ m : ℕ, Nat.Coprime p m → IsUnit (m : S)) {k : ℕ} (hk : k ≠ 0) :
+    IsSMulRegular S (k : S) := by
+  rw [TauCeti.isSMulRegular_natCast_iff_forall_mem_primeFactors hk]
+  intro q hq
+  by_cases hqp : q ∣ p
+  · obtain ⟨c, rfl⟩ := hqp
+    rw [mul_comm, Nat.cast_mul] at hp
+    exact hp.of_mul
+  · have hcop' : Nat.Coprime p q :=
+      ((Nat.prime_of_mem_primeFactors hq).coprime_iff_not_dvd.mpr hqp).symm
+    exact (hcop q hcop').isSMulRegular (M := S)
+
+end IsSMulRegular

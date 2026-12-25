@@ -79,6 +79,9 @@ normalizations of smooth families of forms and metrics on a manifold are shown t
 * `TauCeti.AlmostComplexStructure.exists_continuousLinearEquiv_euclideanSpace_conj`: every complex
   structure on a finite-dimensional real normed space is, in suitable linear coordinates on a
   Euclidean space, an orthogonal complex structure.
+* `TauCeti.AlmostComplexStructure.exists_eventually_half_mul_norm_sq_le_symplecticForm`: in these
+  coordinates, the operators of a continuous family near a complex structure are tamed by the
+  constant form `⟪J_c ·, ·⟫` of that orthogonal complex structure.
 
 ## References
 
@@ -521,5 +524,36 @@ theorem exists_continuousLinearEquiv_euclideanSpace_conj (A : AlmostComplexStruc
     rw [← hφ₁, φ₁.symm_apply_apply]
   rw [LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.trans_apply, h, hφ₂,
     LinearEquiv.trans_apply]
+
+open Filter Topology in
+/-- **Orthogonal coordinates in which nearby operators are tamed.** Let `f` be a family of
+operators on a finite-dimensional real normed space `E`, continuous at `x₀`, with `f x₀` a complex
+structure. In suitable linear coordinates `T : E ≃L[ℝ] W` on a Euclidean space `W`, `f x₀` is an
+orthogonal complex structure `J_c`, and for `x` near `x₀` the operator `f x`, read in the
+coordinates `T`, is within `1 / 2` of its value at `x₀` and tamed with constant `1 / 2` by the
+constant form `⟪J_c ·, ·⟫`. -/
+theorem exists_eventually_half_mul_norm_sq_le_symplecticForm {X : Type*} [TopologicalSpace X]
+    {f : X → E →L[ℝ] E} {x₀ : X} (hf : ContinuousAt f x₀) (hf₀ : ∀ v, f x₀ (f x₀ v) = -v) :
+    ∃ (Jc : AlmostComplexStructure (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))))
+      (hJc : ∀ v w, ⟪Jc v, Jc w⟫ = ⟪v, w⟫)
+      (T : E ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E))), ∀ᶠ x in 𝓝 x₀,
+        ‖(T : E →L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) ∘L f x ∘L
+            (T.symm : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) →L[ℝ] E) -
+          (T : E →L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) ∘L f x₀ ∘L
+            (T.symm : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) →L[ℝ] E)‖ < 1 / 2 ∧
+        ∀ v, 1 / 2 * ‖v‖ ^ 2 ≤ Jc.symplecticForm hJc v (T (f x (T.symm v))) := by
+  let A : AlmostComplexStructure E :=
+    ⟨(f x₀).toLinearMap, LinearMap.ext fun v ↦ by
+      simpa only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, LinearMap.neg_apply,
+        LinearMap.id_apply] using hf₀ v⟩
+  obtain ⟨Jc, hJc, T, hT⟩ := A.exists_continuousLinearEquiv_euclideanSpace_conj
+  set W := EuclideanSpace ℝ (Fin (Module.finrank ℝ E))
+  set g : X → W →L[ℝ] W := fun x ↦ (T : E →L[ℝ] W) ∘L f x ∘L (T.symm : W →L[ℝ] E)
+  -- At `x₀` the operator in the coordinates `T` is `J_c`.
+  have hcenter (v : W) : g x₀ v = Jc v := (hT (T.symm v)).trans (by rw [T.apply_symm_apply])
+  have hg : ContinuousAt g x₀ := continuousAt_const.clm_comp (hf.clm_comp continuousAt_const)
+  refine ⟨Jc, hJc, T, (Metric.tendsto_nhds.1 hg (1 / 2) one_half_pos).mono fun x hx ↦ ?_⟩
+  rw [dist_eq_norm] at hx
+  exact ⟨hx, half_mul_norm_sq_le_symplecticForm_apply hJc hcenter hx.le⟩
 
 end TauCeti.AlmostComplexStructure

@@ -94,6 +94,9 @@ vector-valued derivatives over the two fields.
 * `MDifferentiableAt.mfderiv_modelWithCornersSelf_restrictScalars_apply`: for the self models, at a
   point where the map is differentiable over the larger field, its derivatives over the two fields
   agree on every vector.
+* `MDifferentiableAt.mfderiv_modelWithCornersSelf_smul`: for the self models, at a point where the
+  map is differentiable over the larger field, its derivative over the smaller field is linear over
+  the larger one.
 * `MDifferentiableAt.mfderiv_restrictScalarsSelf_apply` and
   `MDifferentiableAt.mvfderiv_restrictScalarsSelf_apply`: for the self models, at a point where the
   map is differentiable over the larger field, its derivatives over the two fields agree through
@@ -408,6 +411,16 @@ theorem mfderiv_modelWithCornersSelf_restrictScalars_apply {f : M → N} {x : M}
   have h := DFunLike.congr_fun (hf.mfderiv_restrictScalars R) v
   rw [modelWithCornersSelf_restrictScalars, modelWithCornersSelf_restrictScalars] at h
   exact h.trans (ContinuousLinearMap.restrictScalarsTangent_apply _ _)
+
+/-- At a point where `f` is differentiable over the larger field `A`, its derivative for the self
+models over `R` is `A`-linear. For instance, the real derivative of a holomorphic map between
+complex manifolds charted by complex vector spaces commutes with multiplication by `i`. -/
+theorem mfderiv_modelWithCornersSelf_smul {f : M → N} {x : M}
+    (hf : MDifferentiableAt 𝓘(A, E) 𝓘(A, F) f x) (c : A) (v : E) :
+    mfderiv 𝓘(R, E) 𝓘(R, F) f x (c • v) = c • (id (mfderiv 𝓘(R, E) 𝓘(R, F) f x v) : F) := by
+  rw [hf.mfderiv_modelWithCornersSelf_restrictScalars_apply R,
+    hf.mfderiv_modelWithCornersSelf_restrictScalars_apply R]
+  exact map_smul (mfderiv 𝓘(A, E) 𝓘(A, F) f x) c v
 
 /-- At a point where `f` is differentiable over the larger field `A`, the native self-model fibre
 comparison intertwines its derivatives over the two fields. -/

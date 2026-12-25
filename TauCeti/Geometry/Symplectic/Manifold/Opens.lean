@@ -66,6 +66,18 @@ theorem eval₂_mpullback_comp_subtype_val {F HN N : Type*} [NormedAddCommGroup 
   rw [SmoothForm.eval₂_mpullback, Manifold.mfderiv_comp_subtype_val_apply,
     Manifold.mfderiv_comp_subtype_val_apply, Function.comp_apply]
 
+/-- If a map `g` restricts on an open submanifold `U` to a smooth map `f`, then at a point of `U`
+the two-form `τ` evaluated through the differential of `g` is the pullback of `τ` along `f`. -/
+theorem eval₂_mfderiv_of_comp_subtype_val_eq {F HN N : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [TopologicalSpace HN] {K : ModelWithCorners ℝ F HN} [TopologicalSpace N]
+    [ChartedSpace HN N] [IsManifold K ∞ N] {U : Opens M} {g : M → N} {f : U → N}
+    (hf : ContMDiff I K ∞ f) (hgf : g ∘ Subtype.val = f) (τ : SmoothTwoForm K N) (x : U)
+    (v w : TangentSpace I x) :
+    SmoothBundleForm.eval₂ τ (g x) (mfderiv I K g x v) (mfderiv I K g x w) =
+      SmoothBundleForm.eval₂ (SmoothForm.mpullback f hf τ) x v w := by
+  have hg : ContMDiff I K ∞ (g ∘ (Subtype.val : U → M)) := hgf ▸ hf
+  rw [← eval₂_mpullback_comp_subtype_val hg, SmoothForm.mpullback_congr hg hf hgf]
+
 /-- A two-form restricted to an open submanifold is nondegenerate at a point exactly when the
 two-form is nondegenerate there. -/
 theorem nondegenerate_bilinFormAt_mpullback_subtype_val_iff {U : Opens M} (x : U) :
@@ -75,14 +87,19 @@ theorem nondegenerate_bilinFormAt_mpullback_subtype_val_iff {U : Opens M} (x : U
   -- Both sides are nondegeneracy of the same form, on tangent spaces which are the model space.
   exact Iff.rfl
 
+/-- A two-form which is nondegenerate at every point of an open submanifold restricts to a
+nondegenerate form on it. -/
+theorem isNondegenerate_mpullback_subtype_val_of_forall {U : Opens M}
+    (h : ∀ x : U, (σ.bilinFormAt (x : M)).Nondegenerate) :
+    IsNondegenerate (SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal σ) :=
+  isNondegenerate_iff_separatingLeft.2 fun x v hv ↦
+    ((nondegenerate_bilinFormAt_mpullback_subtype_val_iff x).2 (h x)).1 v fun w ↦
+      (SmoothForm.bilinFormAt_apply _ x v w).trans (hv w)
+
 /-- A nondegenerate two-form restricts to a nondegenerate form on every open submanifold. -/
 theorem IsNondegenerate.mpullback_subtype_val (hσ : σ.IsNondegenerate) (U : Opens M) :
-    IsNondegenerate (SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal σ) := by
-  rw [isNondegenerate_iff_separatingLeft]
-  intro x v hv
-  exact ((nondegenerate_bilinFormAt_mpullback_subtype_val_iff x).2
-    (hσ.nondegenerate_bilinFormAt x)).1 v fun w ↦
-      (SmoothForm.bilinFormAt_apply _ x v w).trans (hv w)
+    IsNondegenerate (SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal σ) :=
+  isNondegenerate_mpullback_subtype_val_of_forall fun x ↦ hσ.nondegenerate_bilinFormAt x
 
 /-- Inclusion of an open submanifold transports its tangent-space symplectic form to the
 ambient tangent-space form. -/

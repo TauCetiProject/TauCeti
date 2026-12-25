@@ -9,7 +9,9 @@ public import Mathlib.Analysis.InnerProductSpace.Symmetric
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Asymptotics.Lemmas
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import Mathlib.Analysis.Calculus.LHopital
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 import TauCeti.Analysis.Calculus.Bilinear
 
@@ -77,13 +79,9 @@ private theorem hasFDerivAt_sub_taylor_two {f : E → F} {f' : E → E →L[ℝ]
     (hy : HasFDerivAt f (f' y) y) :
     HasFDerivAt (fun x' ↦ f x' - f x - f' x (x' - x) - (2⁻¹ : ℝ) • S (x' - x) (x' - x))
       (f' y - f' x - S (y - x)) y := by
-  have hq : HasFDerivAt (fun y ↦ (2⁻¹ : ℝ) • S (y - x) (y - x)) (S (y - x)) y := by
-    refine (((S.hasFDerivAt_apply_self (y - x)).comp y
-      ((hasFDerivAt_id y).sub_const x)).const_smul (2⁻¹ : ℝ)).congr_fderiv
-        (ContinuousLinearMap.ext fun v ↦ ?_)
-    simp only [smul_apply, ContinuousLinearMap.comp_apply, add_apply,
-      ContinuousLinearMap.flip_apply, ContinuousLinearMap.id_apply, hS v (y - x)]
-    module
+  have hq := (S.hasFDerivAt_inv_two_smul_apply_self_of_symm hS (y - x)).comp y
+    ((hasFDerivAt_id y).sub_const x)
+  rw [ContinuousLinearMap.comp_id] at hq
   exact (((hy.sub_const (f x)).sub
     ((f' x).hasFDerivAt.comp y ((hasFDerivAt_id y).sub_const x))).sub hq).congr_fderiv
       (by ext v; simp)
@@ -107,6 +105,27 @@ theorem isLittleO_sub_taylor_two_of_hasFDerivAt {f : E → F} {f' : E → E →L
     (fun y hy ↦ (hasFDerivAt_sub_taylor_two hsymm (hball y hy)).hasFDerivWithinAt) hh
   rw [Metric.isOpen_ball.nhdsWithin_eq (Metric.mem_ball_self hr)] at h
   simpa using h
+
+/-- If a real function and its derivative vanish at zero, the quotient by the square tends
+to half the second derivative as the argument tends to zero through nonzero values. -/
+theorem _root_.HasDerivAt.tendsto_div_sq_nhdsNE {f d : ℝ → ℝ} {a : ℝ}
+    (hd : HasDerivAt d (2 * a) 0) (hf : ∀ᶠ t in 𝓝 0, HasDerivAt f (d t) t)
+    (hf0 : f 0 = 0) (hd0 : d 0 = 0) :
+    Tendsto (fun t => f t / t ^ 2) (𝓝[≠] 0) (𝓝 a) := by
+  have hsq (t : ℝ) : HasDerivAt (fun x : ℝ => x ^ 2) (2 * t) t := by
+    simpa using (hasDerivAt_pow 2 t)
+  have hdlim : Tendsto (fun t => d t / t) (𝓝[≠] 0) (𝓝 (2 * a)) := by
+    simpa only [zero_add, hd0, sub_zero, smul_eq_mul, div_eq_inv_mul] using hd.tendsto_slope_zero
+  have hquot : Tendsto (fun t => d t / (2 * t)) (𝓝[≠] 0) (𝓝 a) := by
+    simpa only [div_div, mul_comm _ (2 : ℝ), mul_div_cancel_left₀ _ (by norm_num : (2 : ℝ) ≠ 0)]
+      using hdlim.div_const 2
+  refine HasDerivAt.lhopital_zero_nhdsNE (hf.filter_mono nhdsWithin_le_nhds)
+    (.of_forall hsq) ?_ ?_ ?_ hquot
+  · filter_upwards [self_mem_nhdsWithin] with t ht
+    exact mul_ne_zero (by norm_num) (by simpa using ht)
+  · simpa only [hf0] using hf.self_of_nhds.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+  · simpa only [zero_pow (by decide : 2 ≠ 0)] using
+      (hsq 0).continuousAt.tendsto.mono_left nhdsWithin_le_nhds
 
 /-- **The second-order Taylor expansion with cubic remainder.** If `f` has derivative `f'` and
 `f'` has derivative `f''` near `x`, and `f''` is Lipschitz at `x` in the sense that

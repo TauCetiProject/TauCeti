@@ -219,4 +219,31 @@ theorem youngPolytabloidSubmoduleEquiv_Tw_smul (μ : YoungDiagram)
   rw [youngPolytabloidSubmoduleEquiv_smul, groupAlgebraEquiv_Tw,
     Representation.asAlgebraHom_single_one]
 
+/-- The inverse specialization carries the classical Specht action to multiplication by
+its Hecke basis element at parameter one. -/
+theorem _root_.YoungDiagram.youngPolytabloidSubmoduleEquiv_symm_apply (μ : YoungDiagram)
+    (w : Equiv.Perm (Fin μ.card))
+    (v : (spechtSubrepresentation (R := R) μ).toSubmodule) :
+    (youngPolytabloidSubmoduleEquiv μ).symm
+        ((spechtSubrepresentation (R := R) μ).toRepresentation w v) =
+      Tw (1 : Rˣ) (permCoxeterSystem μ.card) w •
+        (youngPolytabloidSubmoduleEquiv μ).symm v := by
+  apply (youngPolytabloidSubmoduleEquiv μ).injective
+  rw [LinearEquiv.apply_symm_apply]
+  apply Subtype.ext
+  simpa only [LinearEquiv.apply_symm_apply,
+    Subrepresentation.coe_toRepresentation_apply] using
+    (youngPolytabloidSubmoduleEquiv_Tw_smul μ w
+      ((youngPolytabloidSubmoduleEquiv μ).symm v)).symm
+
+/-- The specialization equivalence carries the action of a Hecke generator to the action of the
+corresponding adjacent transposition on the classical Specht module. -/
+theorem youngPolytabloidSubmoduleEquiv_T_smul (μ : YoungDiagram) (i : Fin (μ.card - 1))
+    (v : youngPolytabloidSubmodule (R := R) (1 : Rˣ) μ) :
+    youngPolytabloidSubmoduleEquiv μ (T (1 : Rˣ) i • v) =
+      (spechtSubrepresentation (R := R) μ).toRepresentation (BraidGroup.transposition i)
+        (youngPolytabloidSubmoduleEquiv μ v) := by
+  rw [eq_comm, Subrepresentation.toRepresentation_apply_coe, youngPolytabloidSubmoduleEquiv_smul,
+    groupAlgebraEquiv_T, Representation.asAlgebraHom_single_one, permCoxeterSystem_simple]
+
 end TauCeti.TypeAHeckeAlgebra

@@ -7,32 +7,51 @@ module
 
 public import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 import TauCeti.NumberTheory.Padics.PadicVal.Rat
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
-# Units at the height-one primes of `ℚ`
+# Height-one primes of rings of integers of `ℚ`
 
-Let `R` be the ring of integers of `ℚ` in the sense of `IsIntegralClosure R ℤ ℚ`, and let `v` be a
-height-one prime of `R`, corresponding to the rational prime
-`p = Rat.HeightOneSpectrum.primesEquiv v`.
-This file compares the `v`-adic valuation with the `p`-adic valuation `padicValRat p`, and records
-that `ℤ` has infinitely many height-one prime ideals. It identifies the height-one prime of `R`
-corresponding to a rational prime `p` with the ideal `(p)`.
+Let `R` be a ring of integers of `ℚ` in the sense of `IsIntegralClosure R ℤ ℚ`, and let `v` be a
+height-one prime of `R`, with rational prime `p = Rat.HeightOneSpectrum.natGenerator v`.
+This file records that `HeightOneSpectrum R` is infinite, identifies `v.asIdeal` with `(p)` and
+characterises ideals lying over it, and compares the `v`-adic valuation with the `p`-adic valuation
+`padicValRat p`.
+
+The ideal identities build on Mathlib's `Rat.HeightOneSpectrum.span_natGenerator` and the
+bijection `Rat.HeightOneSpectrum.primesEquiv` (including its inverse ideal-transport construction
+along `Rat.IsIntegralClosure.intEquiv R`).
 
 ## Main results
 
-* `Infinite (HeightOneSpectrum ℤ)`: `ℤ` has infinitely many height-one prime ideals.
+* `Infinite (HeightOneSpectrum R)`: any ring of integers of `ℚ` has infinitely many height-one
+  prime ideals.
 * `Rat.HeightOneSpectrum.fact_prime_natGenerator`: the rational prime `natGenerator v` of `v` is
   prime, as an instance.
+* `Rat.HeightOneSpectrum.asIdeal_eq_span_natGenerator` and
+  `Rat.HeightOneSpectrum.asIdeal_primesEquiv_symm`: the height-one prime `v` is the ideal
+  `(natGenerator v)`, and the height-one prime corresponding to `p` is `(p)`.
+* `Rat.HeightOneSpectrum.natGenerator_injective`: distinct height-one primes have distinct rational
+  primes.
+* `Rat.HeightOneSpectrum.liesOver_asIdeal_iff`: a proper ideal of an `R`-algebra lies over `v`
+  exactly when it contains `natGenerator v`.
+* `Rat.HeightOneSpectrum.intValuation_intCast_le_exp_neg_iff`: the `v`-adic valuation of an integer
+  is at most `exp (-k)` exactly when `(natGenerator v) ^ k` divides it.
+* `Rat.HeightOneSpectrum.valuation_natGenerator` and
+  `Rat.HeightOneSpectrum.valuation_natGenerator_of_ne`: the rational prime `natGenerator v` has
+  valuation `exp (-1)` at `v` and `1` at every other height-one prime.
+* `Rat.HeightOneSpectrum.exp_neg_one_le_valuation_intCast`: a squarefree integer has valuation at
+  least `exp (-1)` at every height-one prime of any Dedekind domain with fraction field `ℚ`.
 * `Rat.HeightOneSpectrum.valuation_eq_one_iff_padicValRat_eq_zero`: a nonzero rational number is
   a unit at `v` exactly when its `p`-adic valuation vanishes.
-* `Rat.HeightOneSpectrum.valuation_eq_one_of_not_dvd`: a rational number whose numerator
-  and denominator are prime to `p` is a unit at `v`.
-* `Rat.HeightOneSpectrum.valuation_intCast_div_pow_le_one`: the rational number `a / p ^ k` is
-  integral at every height-one prime other than the one corresponding to `p`.
-* `Rat.HeightOneSpectrum.asIdeal_primesEquiv_symm`: the height-one prime of `R` corresponding to
-  the prime `p` is `(p)`.
-* `Rat.HeightOneSpectrum.liesOver_asIdeal_primesEquiv_symm_iff`: a proper ideal lies over it exactly
-  when it contains `p`.
+* `Rat.HeightOneSpectrum.valuation_eq_one_iff_not_dvd`: a rational number is a unit at `v` exactly
+  when `natGenerator v` divides neither its numerator nor its denominator.
+* `Rat.HeightOneSpectrum.valuation_intCast_div_le_one` and
+  `Rat.HeightOneSpectrum.valuation_intCast_div_pow_le_one`: the rational number `a / b` is integral
+  at `w` whenever `natGenerator w ∤ b` (via Mathlib's
+  `IsDedekindDomain.HeightOneSpectrum.valuation_div_le_one_iff`), and in particular
+  `a / p ^ k` is integral at every height-one prime other than the one corresponding to `p`.
 -/
 
 public section
@@ -41,38 +60,111 @@ open IsDedekindDomain
 
 namespace TauCeti
 
-/-- `ℤ` has infinitely many height-one prime ideals, in bijection with the rational primes. -/
-instance : Infinite (HeightOneSpectrum ℤ) :=
-  Infinite.of_surjective _ Rat.HeightOneSpectrum.primesEquiv.surjective
+/-- Any ring of integers of `ℚ` has infinitely many height-one prime ideals, in bijection with the
+rational primes. -/
+instance {R : Type*} [CommRing R] [Algebra R ℚ] [IsIntegralClosure R ℤ ℚ] :
+    Infinite (HeightOneSpectrum R) :=
+  Infinite.of_surjective _
+    ((HeightOneSpectrum.equivOfRingEquiv (Rat.IsIntegralClosure.intEquiv R)).trans
+      (Rat.HeightOneSpectrum.primesEquiv (R := ℤ))).surjective
 
 end TauCeti
 
 namespace Rat.HeightOneSpectrum
 
+variable {R : Type*} [CommRing R] [Algebra R ℚ] [IsIntegralClosure R ℤ ℚ]
+
 /-- The rational prime of a height-one prime of the ring of integers of `ℚ` is prime. -/
-instance fact_prime_natGenerator {R : Type*} [CommRing R] [Algebra R ℚ] [IsIntegralClosure R ℤ ℚ]
-    (v : HeightOneSpectrum R) : Fact (natGenerator v).Prime :=
+instance fact_prime_natGenerator (v : HeightOneSpectrum R) : Fact (natGenerator v).Prime :=
   ⟨prime_natGenerator v⟩
 
-variable {R : Type*} [CommRing R] [Algebra R ℚ] [IsIntegralClosure R ℤ ℚ] [IsDedekindDomain R]
-  [IsFractionRing R ℚ]
+/-- A height-one prime of a ring of integers of `ℚ` is generated by its rational prime. -/
+theorem asIdeal_eq_span_natGenerator (v : HeightOneSpectrum R) :
+    v.asIdeal = Ideal.span {((natGenerator v : ℕ) : R)} := by
+  simpa [Ideal.map_span] using
+    (congrArg (Ideal.map ((IsIntegralClosure.intEquiv R).symm : ℤ →+* R))
+      (span_natGenerator v)).symm
 
-omit [IsFractionRing R ℚ] in
+/-- Distinct height-one primes have distinct rational primes. -/
+theorem natGenerator_injective : Function.Injective (natGenerator (R := R)) := fun v w h ↦
+  HeightOneSpectrum.asIdeal_injective <| by
+    rw [asIdeal_eq_span_natGenerator, asIdeal_eq_span_natGenerator, h]
+
+/-- A proper ideal `P` of an `R`-algebra lies over a height-one prime `v` of `R` exactly when
+the rational prime `natGenerator v` belongs to `P`. -/
+theorem liesOver_asIdeal_iff {S : Type*} [Semiring S] [Algebra R S] {P : Ideal S}
+    (hP : P ≠ ⊤) (v : HeightOneSpectrum R) :
+    P.LiesOver v.asIdeal ↔ (natGenerator v : S) ∈ P := by
+  have := Ring.DimensionLEOne.of_ringEquiv (IsIntegralClosure.intEquiv R)
+  have hmax := v.isPrime.isMaximal v.ne_bot
+  rw [Ideal.liesOver_iff, hmax.eq_iff_le (Ideal.comap_ne_top _ hP), asIdeal_eq_span_natGenerator]
+  simp
+
+section PrimesEquiv
+
+variable [IsDedekindDomain R]
+
 /-- The rational prime corresponding to `v` under `primesEquiv` is `natGenerator v`. -/
+-- Deliberately `(rfl)` rather than `rfl` so `dsimp` does not rewrite inside dependent arguments
+-- such as `Set.unit {v | (primesEquiv v : ℕ) ∈ S} ℚ`.
+@[simp]
 theorem coe_primesEquiv (v : HeightOneSpectrum R) : (primesEquiv v : ℕ) = natGenerator v :=
-  rfl
+  (rfl)
 
-omit [IsFractionRing R ℚ] in
 /-- The rational prime of the height-one prime corresponding to `p` under `primesEquiv` is `p`. -/
 @[simp]
 theorem natGenerator_primesEquiv_symm (p : Nat.Primes) :
     natGenerator ((primesEquiv (R := R)).symm p) = p := by
   rw [← coe_primesEquiv, Equiv.apply_symm_apply]
 
-omit [IsFractionRing R ℚ] in
-/-- Distinct height-one primes have distinct rational primes. -/
-theorem natGenerator_injective : Function.Injective (natGenerator (R := R)) := fun v w h ↦
-  primesEquiv.injective <| Subtype.ext <| by rw [coe_primesEquiv, coe_primesEquiv, h]
+/-- The height-one prime of `R` corresponding to the prime `p` under `primesEquiv` is the ideal
+`(p)`. -/
+@[simp]
+theorem asIdeal_primesEquiv_symm (p : Nat.Primes) :
+    ((primesEquiv (R := R)).symm p).asIdeal = Ideal.span {((p : ℕ) : R)} := by
+  rw [asIdeal_eq_span_natGenerator, natGenerator_primesEquiv_symm]
+
+end PrimesEquiv
+
+section Valuation
+
+/-- The valuation of an integer at a height-one prime `v` of `R` is at most `exp (-k)` exactly when
+the `k`-th power of the rational prime of `v` divides it. -/
+theorem intValuation_intCast_le_exp_neg_iff [IsDedekindDomain R] (v : HeightOneSpectrum R)
+    {n : ℤ} {k : ℕ} :
+    v.intValuation (n : R) ≤ WithZero.exp (-(k : ℤ)) ↔ (natGenerator v : ℤ) ^ k ∣ n := by
+  simp [v.intValuation_le_pow_iff_mem, asIdeal_eq_span_natGenerator v, Ideal.span_singleton_pow,
+    Ideal.mem_span_singleton, ← map_dvd_iff (IsIntegralClosure.intEquiv R)]
+
+variable [IsDedekindDomain R] [IsFractionRing R ℚ]
+
+/-- The rational prime of a height-one prime `v` of `R` is a uniformizer at `v`: its valuation
+there is `exp (-1)`. -/
+@[simp]
+theorem valuation_natGenerator (v : HeightOneSpectrum R) :
+    v.valuation ℚ (natGenerator v) = WithZero.exp (-1) := by
+  rw [← map_natCast (algebraMap R ℚ), v.valuation_of_algebraMap]
+  refine v.intValuation_singleton ?_ (asIdeal_eq_span_natGenerator v)
+  intro h
+  exact (prime_natGenerator v).ne_zero (by simpa using congrArg (IsIntegralClosure.intEquiv R) h)
+
+/-- The rational prime of a height-one prime `v` of `R` has valuation `1` at every other
+height-one prime of `R`. -/
+theorem valuation_natGenerator_of_ne {v w : HeightOneSpectrum R} (hw : w ≠ v) :
+    w.valuation ℚ (natGenerator v) = 1 := by
+  rw [← map_natCast (algebraMap R ℚ), w.valuation_of_algebraMap]
+  exact w.intValuation_eq_one_of_span_singleton_eq_pow hw (n := 1)
+    (by rw [pow_one, asIdeal_eq_span_natGenerator])
+
+omit [IsIntegralClosure R ℤ ℚ] in
+/-- A squarefree integer vanishes to order at most one at every height-one prime of any Dedekind
+domain `R` with fraction field `ℚ`: its valuation there is at least `exp (-1)`. -/
+theorem exp_neg_one_le_valuation_intCast (v : HeightOneSpectrum R) {n : ℤ}
+    (hn : Squarefree n) : WithZero.exp (-1) ≤ v.valuation ℚ (n : ℚ) := by
+  obtain ⟨u, hu, -⟩ := Valuation.existsUnique_heightOneSpectrum_valuation_eq ℤ
+    (v.valuation_surjective ℚ) (fun r ↦ by simpa using (v.valuation ℚ).map_intCast_le_one r)
+  rw [← hu, ← map_intCast (algebraMap ℤ ℚ), u.valuation_of_algebraMap, Int.cast_id]
+  exact u.exp_neg_one_le_intValuation_of_squarefree hn
 
 /-- A nonzero rational number is a unit at the height-one prime `v` exactly when its `p`-adic
 valuation vanishes, for `p` the rational prime corresponding to `v`. -/
@@ -82,49 +174,38 @@ theorem valuation_eq_one_iff_padicValRat_eq_zero (v : HeightOneSpectrum R) {x : 
   rw [(valuation_equiv_padicValuation v).eq_one_iff_eq_one]
   simp [Rat.padicValuation, hx]
 
-/-- A rational number whose numerator and denominator are prime to the rational prime
-`natGenerator v` is a unit at the height-one prime `v`. -/
-theorem valuation_eq_one_of_not_dvd (v : HeightOneSpectrum R) {x : ℚ}
-    (hnum : ¬natGenerator v ∣ x.num.natAbs) (hden : ¬natGenerator v ∣ x.den) :
-    v.valuation ℚ x = 1 := by
-  have hx : x ≠ 0 := by rintro rfl; exact hnum (by simp)
-  rw [valuation_eq_one_iff_padicValRat_eq_zero v hx, coe_primesEquiv]
-  exact (padicValRat.eq_zero_iff hx).2 ⟨hnum, hden⟩
+/-- A rational number is a unit at the height-one prime `v` exactly when the rational prime
+`natGenerator v` divides neither its numerator nor its denominator. -/
+theorem valuation_eq_one_iff_not_dvd (v : HeightOneSpectrum R) {x : ℚ} :
+    v.valuation ℚ x = 1 ↔ ¬natGenerator v ∣ x.num.natAbs ∧ ¬natGenerator v ∣ x.den := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  · rw [valuation_eq_one_iff_padicValRat_eq_zero v hx, coe_primesEquiv, padicValRat.eq_zero_iff hx]
+
+/-- The rational number `a / b` is integral at a height-one prime `w` of `R` whenever the rational
+prime `natGenerator w` does not divide `b`. -/
+theorem valuation_intCast_div_le_one (w : HeightOneSpectrum R) (a : ℤ) {b : ℤ}
+    (hb : ¬(natGenerator w : ℤ) ∣ b) : w.valuation ℚ (a / b) ≤ 1 := by
+  have hb' : (b : R) ∉ w.asIdeal := by
+    rw [← Ideal.apply_mem_of_equiv_iff (f := IsIntegralClosure.intEquiv R), map_intCast,
+      ← span_natGenerator, Ideal.mem_span_singleton]
+    exact hb
+  simpa only [map_intCast] using
+    (w.valuation_div_le_one_iff ℚ (a : R) (b := (b : R)) (fun h ↦ hb' (h ▸ w.asIdeal.zero_mem))
+      (absurd · hb')).2 hb'
 
 /-- The rational number `a / p ^ k` is integral at every height-one prime `w` of `R` other than
 the one corresponding to the prime `p`. -/
 theorem valuation_intCast_div_pow_le_one {p : Nat.Primes} (a : ℤ) (k : ℕ)
     {w : HeightOneSpectrum R} (hw : w ≠ primesEquiv.symm p) :
     w.valuation ℚ (a / (p : ℕ) ^ k) ≤ 1 := by
-  have : Fact (primesEquiv w : ℕ).Prime := ⟨(primesEquiv w).property⟩
-  -- the prime `ℓ` of `w` is not `p`, so `p` is an `ℓ`-adic unit
-  have hp : ¬((primesEquiv w : ℕ) : ℤ) ∣ (p : ℕ) := fun h ↦ hw <|
+  have hp : ¬natGenerator w ∣ p := fun h ↦ hw <|
     (Equiv.eq_symm_apply _).mpr <| Subtype.ext <|
-      (Nat.prime_dvd_prime_iff_eq (primesEquiv w).property p.property).mp
-        (Int.natCast_dvd_natCast.mp h)
-  rw [(valuation_equiv_padicValuation w).le_one_iff_le_one, ← Int.cast_natCast (R := ℚ) (p : ℕ)]
-  simp [Rat.padicValuation_cast, Int.padicValuation_eq_one_iff.mpr hp, Int.padicValuation_le_one]
+      (Nat.prime_dvd_prime_iff_eq (prime_natGenerator w) p.property).mp h
+  have hpk : ¬(natGenerator w : ℤ) ∣ (p : ℤ) ^ k := fun h ↦ hp <|
+    (prime_natGenerator w).dvd_of_dvd_pow (by exact_mod_cast h)
+  simpa using valuation_intCast_div_le_one w a hpk
 
-omit [IsFractionRing R ℚ] in
-/-- The height-one prime of `R` corresponding to the prime `p` under `primesEquiv` is the ideal
-`(p)`. -/
-@[simp]
-theorem asIdeal_primesEquiv_symm (p : Nat.Primes) :
-    ((primesEquiv (R := R)).symm p).asIdeal = Ideal.span {((p : ℕ) : R)} := by
-  -- Mathlib defines the inverse of `primesEquiv` as the image of `(p)` under `intEquiv.symm`.
-  change (Ideal.span {((p : ℕ) : ℤ)}).map (IsIntegralClosure.intEquiv R).symm = _
-  rw [Ideal.map_span, Set.image_singleton, map_natCast]
-
-omit [IsFractionRing R ℚ] in
-/-- A proper ideal `P` of an `R`-algebra lies over the height-one prime of `R` corresponding to
-the prime `p` exactly when `p ∈ P`. -/
-theorem liesOver_asIdeal_primesEquiv_symm_iff {S : Type*} [CommRing S] [Algebra R S] {P : Ideal S}
-    (hP : P ≠ ⊤) (p : Nat.Primes) :
-    P.LiesOver ((primesEquiv (R := R)).symm p).asIdeal ↔ ((p : ℕ) : S) ∈ P := by
-  have hp : Prime ((p : ℕ) : R) := by
-    rw [← map_natCast (IsIntegralClosure.intEquiv R).symm, MulEquiv.prime_iff]
-    exact Nat.prime_iff_prime_int.1 p.property
-  rw [asIdeal_primesEquiv_symm, Ideal.liesOver_span_iff hP hp]
-  simp
+end Valuation
 
 end Rat.HeightOneSpectrum

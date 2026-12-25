@@ -42,8 +42,11 @@ Infinitary formulas are not modelled by extending Mathlib's finitary `BoundedFor
 * The derived connectives `not`, `⊤`, `⊥`, `⊓`, `⊔`, `iff` and `ex`, the quantifier closures
   `alls` and `exs`, and the existential quantification `exsLast k` of the last `k` slots.
 * `FirstOrder.Language.BoundedFormulaInf.IsAtomic`: equations and relational atoms.
+* `FirstOrder.Language.BoundedFormulaInf.iterate_not_injective`: the iterated negations of a
+  formula are pairwise distinct.
 * `FirstOrder.Language.BoundedFormula.toInf`: the carrier-generic embedding of finitary formulas,
-  with its `ι := ℕ` case `BoundedFormula.toOmega`.
+  with its `ι := ℕ` case `BoundedFormula.toOmega`; it is injective
+  (`FirstOrder.Language.BoundedFormula.toInf_injective`).
 
 ## References
 
@@ -208,6 +211,16 @@ theorem exsLast_zero (φ : L.BoundedFormulaInf ι α (n + 0)) : exsLast φ = φ 
 theorem exsLast_succ {k : ℕ} (φ : L.BoundedFormulaInf ι α (n + (k + 1))) :
     exsLast φ = exsLast (k := k) φ.ex := (rfl)
 
+/-- The iterated negations of any formula are pairwise distinct: each negation makes the formula
+strictly larger. -/
+theorem iterate_not_injective (φ : L.BoundedFormulaInf ι α n) :
+    Function.Injective fun k => BoundedFormulaInf.not^[k] φ := by
+  have h : StrictMono fun k => sizeOf (BoundedFormulaInf.not^[k] φ) :=
+    strictMono_nat_of_lt_succ fun k => by
+      simp only [Function.iterate_succ_apply', BoundedFormulaInf.not, imp.sizeOf_spec]
+      omega
+  exact h.injective.of_comp
+
 /-- An infinitary formula is **atomic** when it is an equation between terms or a relation symbol
 applied to terms, as for Mathlib's finitary `BoundedFormula.IsAtomic`. -/
 inductive IsAtomic : L.BoundedFormulaInf ι α n → Prop
@@ -285,6 +298,29 @@ theorem toInf_exs : ∀ {n} (φ : L.BoundedFormula α n),
     φ.exs.toInf = ((φ.toInf : L.BoundedFormulaInf ι α n).exs)
   | 0, _ => (rfl)
   | _ + 1, φ => toInf_exs φ.ex
+
+/-- The embedding of finitary formulas into the infinitary syntax is injective. -/
+theorem toInf_injective :
+    Function.Injective (toInf : L.BoundedFormula α n → L.BoundedFormulaInf ι α n) := by
+  intro φ ψ h
+  induction φ with
+  | falsum => cases ψ <;> simp_all
+  | equal t₁ t₂ => cases ψ <;> simp_all
+  | rel R ts => cases ψ <;> simp_all
+  | imp φ₁ φ₂ ih₁ ih₂ =>
+    cases ψ <;> simp only [toInf_imp, toInf_falsum, toInf_equal, toInf_rel, toInf_all,
+      reduceCtorEq, BoundedFormulaInf.imp.injEq] at h
+    rw [ih₁ h.1, ih₂ h.2]
+  | all φ ih =>
+    cases ψ <;> simp only [toInf_imp, toInf_falsum, toInf_equal, toInf_rel, toInf_all,
+      reduceCtorEq, BoundedFormulaInf.all.injEq] at h
+    rw [ih h]
+
+/-- Two finitary formulas have the same infinitary embedding exactly when they are equal. -/
+@[simp]
+theorem toInf_inj {φ ψ : L.BoundedFormula α n} :
+    (φ.toInf : L.BoundedFormulaInf ι α n) = ψ.toInf ↔ φ = ψ :=
+  toInf_injective.eq_iff
 
 /-- The embedding of finitary bounded formulas into `L_{ω₁ω}`. -/
 abbrev toOmega (φ : L.BoundedFormula α n) : L.BoundedFormulaω α n :=

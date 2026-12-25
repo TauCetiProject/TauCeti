@@ -69,8 +69,7 @@ lemma multiplicityFinsupp_subOfLe (D : EffectiveDivisorOfDegree X e)
     (subOfLe D E hED).multiplicityFinsupp =
       D.multiplicityFinsupp - E.multiplicityFinsupp := by
   ext x
-  rw [multiplicityFinsupp_apply, coe_subOfLe, WeilDivisor.coeff_sub, Finsupp.tsub_apply,
-    multiplicityFinsupp_apply, multiplicityFinsupp_apply]
+  simp only [Finsupp.tsub_apply, multiplicityFinsupp_apply, coe_subOfLe, WeilDivisor.coeff_sub]
   have hcoeff : coeff (E : WeilDivisor X) x ≤ coeff (D : WeilDivisor X) x :=
     WeilDivisor.coeff_le_coeff hED x
   have hnat : (coeff (E : WeilDivisor X) x).toNat ≤ (coeff (D : WeilDivisor X) x).toNat :=

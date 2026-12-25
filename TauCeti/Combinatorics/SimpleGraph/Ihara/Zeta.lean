@@ -40,8 +40,11 @@ connectivity or degree hypothesis.
 
 ## Main results
 
+* `SimpleGraph.coeff_iharaZeta_nonneg`: every coefficient of `ζ` is nonnegative.
 * `SimpleGraph.logOf_iharaZeta`: the logarithm of `ζ` is the walk-count series `∑ₘ N_m uᵐ / m`;
   together with `SimpleGraph.constantCoeff_iharaZeta` this determines `ζ` (`PowerSeries.logOf_inj`).
+* `SimpleGraph.iharaZeta_eq_one_iff_closedNonBacktrackingCount_eq_zero`: the formal series is one
+  exactly when all positive-length counts vanish.
 * `SimpleGraph.iharaZeta_mul_charpolyRev`: **the determinant formula** `ζ(u) det (1 - u B) = 1`.
 * `SimpleGraph.iharaZeta_eq_inv_charpolyRev`: `ζ(u) = det (1 - u B)⁻¹`.
 * `SimpleGraph.iharaZeta_eq_map_invOfUnit`: `ζ` is the image in `ℚ⟦X⟧` of the inverse in `ℤ⟦X⟧`
@@ -84,11 +87,32 @@ theorem iharaZeta_def :
 theorem constantCoeff_iharaZeta : constantCoeff G.iharaZeta = 1 :=
   constantCoeff_subst_exp (by simp)
 
+/-- Every coefficient of the formal Ihara zeta series is nonnegative. -/
+theorem coeff_iharaZeta_nonneg (k : ℕ) : 0 ≤ coeff k G.iharaZeta := by
+  rw [iharaZeta_def]
+  refine HasSubst.coeff_subst_exp_nonneg (.of_constantCoeff_zero' (by simp)) k (fun n _ ↦ ?_)
+  rw [coeff_mk]
+  exact div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+
 /-- The logarithm of the Ihara zeta function is the walk-count series `∑ₘ N_m uᵐ / m`. -/
 @[simp]
 theorem logOf_iharaZeta :
     logOf G.iharaZeta = PowerSeries.mk fun m ↦ (G.closedNonBacktrackingCount m : ℚ) / m :=
   logOf_subst_exp (by simp)
+
+/-- The formal Ihara zeta series equals one exactly when all positive-length counts vanish. -/
+theorem iharaZeta_eq_one_iff_closedNonBacktrackingCount_eq_zero :
+    G.iharaZeta = 1 ↔ ∀ m : ℕ, 0 < m → G.closedNonBacktrackingCount m = 0 := by
+  rw [← logOf_inj (g := (1 : ℚ⟦X⟧)) G.constantCoeff_iharaZeta (by simp),
+    logOf_iharaZeta, logOf_one]
+  constructor
+  · intro h m hm
+    simpa [div_eq_zero_iff, hm.ne'] using congrArg (coeff m) h
+  · intro h
+    ext m
+    by_cases hm : m = 0
+    · simp [hm]
+    · simp [h m (Nat.pos_of_ne_zero hm)]
 
 variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
 

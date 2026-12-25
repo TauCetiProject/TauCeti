@@ -18,7 +18,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.InnerProductSpace.OrthogonalLast
-import TauCeti.Geometry.Manifold.Instances.Sphere
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Gradient
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Immersion
@@ -130,7 +130,8 @@ theorem hessian_comp_coe_sphere [CompleteSpace E] {F : E → ℝ} {p : sphere (0
     (contMDiff_coe_sphere (m := 1) p).mdifferentiableAt one_ne_zero
   rw [ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient, ← hVp,
     (isLeviCivitaConnection_leviCivitaConnection (I := 𝓡 n)).inner_apply_eq_inner_mvfderiv
-      (contMDiff_coe_sphere (m := 2) p) inner_tangentSpace_sphere hV hY,
+      (contMDiff_coe_sphere (m := 2) p)
+      (Filter.Eventually.of_forall inner_tangentSpace_sphere) hV hY,
     hVp, hev.mvfderiv_eq, mvfderiv_comp_apply_of_differentiableAt hG.differentiableAt hι, hG.fderiv]
   simp only [sub_apply, add_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
     ContinuousLinearMap.id_apply, inner_sub_left, inner_add_left, real_inner_smul_left,
@@ -316,7 +317,7 @@ theorem laplacian_norm_rpow_mul_sphereExtend (μ : ℝ) {f : sphere (0 : E) 1 �
     contDiffAt_id.rpow_const_of_ne hnorm.ne'
   have hrad : deriv (deriv (fun r : ℝ ↦ r ^ μ)) ‖x‖ +
       n * deriv (fun r : ℝ ↦ r ^ μ) ‖x‖ / ‖x‖ = μ * (μ + n - 1) * ‖x‖ ^ (μ - 2) := by
-    have h := (hg.laplacian_comp_norm hx).symm.trans (laplacian_norm_rpow_of_ne μ hx)
+    have h := (hg.laplacian_comp_norm hx).symm.trans (laplacian_norm_rpow μ x)
     rw [(Fact.out : finrank ℝ E = n + 1)] at h
     push_cast at h
     rw [add_sub_cancel_right] at h

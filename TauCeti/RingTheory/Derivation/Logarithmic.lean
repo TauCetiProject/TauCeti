@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Algebra.MvPolynomial.Division
+import TauCeti.RingTheory.Derivation.Ideal
 public import TauCeti.RingTheory.Derivation.Localization
 public import TauCeti.RingTheory.Kaehler.MvPolynomial
 
@@ -110,15 +111,7 @@ elements of `s` into that ideal. -/
 theorem mem_logarithmic_span_iff {s : Set A} {D : Derivation R A A} :
     D ∈ logarithmic R (Ideal.span s) ↔ ∀ a ∈ s, D a ∈ Ideal.span s := by
   refine ⟨fun h a ha ↦ h a (Ideal.subset_span ha), fun h a ha ↦ ?_⟩
-  induction ha using Submodule.span_induction with
-  | mem y hy => exact h y hy
-  | zero => simp
-  | add y z _ _ hy hz =>
-    rw [map_add]
-    exact add_mem hy hz
-  | smul c y hy' hy =>
-    rw [smul_eq_mul, leibniz, smul_eq_mul, smul_eq_mul]
-    exact add_mem (Ideal.mul_mem_left _ c hy) (Ideal.mul_mem_right _ _ hy')
+  exact D.apply_mem_of_mem_span le_rfl h ha
 
 /-- A derivation `D` is logarithmic along the principal ideal `(f)` exactly when `f ∣ D f`. -/
 @[simp]
@@ -152,15 +145,15 @@ logarithmic along the image of `I` exactly when `D` is logarithmic along `I`. -/
 @[simp]
 theorem conjAlgEquiv_mem_logarithmic_iff {B : Type*} [CommSemiring B] [Algebra R B] (e : A ≃ₐ[R] B)
     {I : Ideal A} {D : Derivation R A A} :
-    D.conjAlgEquiv e ∈ logarithmic R (I.map e) ↔ D ∈ logarithmic R I := by
+    D.conjAlgEquiv e ∈ logarithmic R (I.map (e : A →+* B)) ↔ D ∈ logarithmic R I := by
   refine ⟨fun hD a ha ↦ ?_, fun hD b hb ↦ ?_⟩
-  · have h := hD (e a) (Ideal.mem_map_of_mem e ha)
+  · have h := hD (e a) (Ideal.mem_map_of_mem (e : A →+* B) ha)
     rw [conjAlgEquiv_apply, AlgEquiv.symm_apply_apply] at h
-    obtain ⟨a', ha', he⟩ := (Ideal.mem_map_of_equiv e _).mp h
+    obtain ⟨a', ha', he⟩ := (Ideal.mem_map_iff_of_surjective _ e.surjective).mp h
     rwa [← e.injective he]
-  · obtain ⟨a, ha, rfl⟩ := (Ideal.mem_map_of_equiv e b).mp hb
-    rw [conjAlgEquiv_apply, AlgEquiv.symm_apply_apply]
-    exact Ideal.mem_map_of_mem e (hD a ha)
+  · obtain ⟨a, ha, rfl⟩ := (Ideal.mem_map_iff_of_surjective _ e.surjective).mp hb
+    rw [RingHom.coe_coe, conjAlgEquiv_apply, AlgEquiv.symm_apply_apply]
+    exact Ideal.mem_map_of_mem (e : A →+* B) (hD a ha)
 
 /-! ### Products, intersections and powers -/
 

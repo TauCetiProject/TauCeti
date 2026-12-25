@@ -46,12 +46,17 @@ time.
 * `TauCeti.SmoothMappingTorus.isClosed_timeForm`,
   `TauCeti.SmoothMappingTorus.mpullback_mk_timeForm`: the time form is closed and vanishes on the
   fibers.
+* `TauCeti.SmoothMappingTorus.isSmoothForm_timeForm`,
+  `TauCeti.SmoothMappingTorus.mextDeriv_timeForm`: the time form is smooth of order `1` with
+  vanishing exterior derivative, the form in which period and primitive results take it.
 * `TauCeti.SmoothMappingTorus.mpullback_uncurry_mk_timeForm`: on `ℝ × M`, the time form is the
   differential of the real coordinate.
 * `TauCeti.SmoothMappingTorus.timeForm_apply_mfderiv_uncurry_mk`,
   `TauCeti.SmoothMappingTorus.eval₂_fiberForm_mfderiv_uncurry_mk`: on the image of a tangent
   vector `(b, v)` of `ℝ × M` under the differential of `(t, x) ↦ [t, x]`, the time form is `b`
   and the fiber form of a two-form `σ` evaluates as `σ` on the components `v`.
+  `TauCeti.SmoothMappingTorus.mpullback_uncurry_mk_timeForm_apply` reads the same value of the
+  time form through its pullback to `ℝ × M`.
 * `TauCeti.SmoothMappingTorus.mpullback_uncurry_mk_fiberForm`: on `ℝ × M`, the fiber form is the
   pullback of `σ` along the second projection; `TauCeti.SmoothMappingTorus.eq_fiberForm_iff` says
   that it is the only form on `Y_φ` with this pullback.
@@ -59,6 +64,7 @@ time.
   fiber.
 * `TauCeti.SmoothMappingTorus.isClosed_fiberForm_iff`: the fiber form is closed exactly when `σ`
   is.
+* `TauCeti.SmoothMappingTorus.fiberForm_neg`: the fiber form of `-σ` is minus that of `σ`.
 * `TauCeti.SmoothMappingTorus.mpullback_map_timeForm`,
   `TauCeti.SmoothMappingTorus.mpullback_map_fiberForm`: the map `[t, x] ↦ [t, g x]` induced by a
   smooth map `g` intertwining `φ` and `ψ` pulls the time form back to the time form, and the fiber
@@ -123,6 +129,14 @@ theorem timeForm_apply (y : SmoothMappingTorus φ) (v : Fin 1 → TangentSpace (
 theorem isClosed_timeForm : (timeForm φ).IsClosed :=
   (AddCircle.isClosed_timeForm 1).mpullback _ _
 
+/-- The time form of the mapping torus is a smooth form of order `1`. -/
+theorem isSmoothForm_timeForm : IsSmoothForm (𝓘(ℝ).prod I) 1 (timeForm φ).val :=
+  (timeForm φ).isSmoothForm.of_le (by simp)
+
+/-- The exterior derivative of the time form of the mapping torus vanishes. -/
+theorem mextDeriv_timeForm : mextDeriv (timeForm φ).val = 0 :=
+  (SmoothForm.isClosed_def _).1 (isClosed_timeForm φ)
+
 /-- On `ℝ × M`, the time form is the differential `dt` of the real coordinate: its pullback along
 `(t, x) ↦ [t, x]` is the pullback of `dt` along the first projection. -/
 theorem mpullback_uncurry_mk_timeForm :
@@ -153,6 +167,15 @@ theorem timeForm_apply_mfderiv_uncurry_mk (t : ℝ) (x : M)
   -- Tangent vectors of `ℝ` are real numbers, on which `NormedSpace.fromTangentSpace` is the
   -- identity.
   rfl
+
+/-- On `ℝ × M`, the pullback of the time form along `(t, x) ↦ [t, x]` sends a tangent vector
+`(b, v)` to its real component `b`. -/
+theorem mpullback_uncurry_mk_timeForm_apply (p : ℝ × M) (w : TangentSpace (𝓘(ℝ).prod I) p) :
+    (SmoothForm.mpullback (uncurry (mk φ)) (contMDiff_uncurry_mk φ) (timeForm φ)).val p ![w] =
+      w.1 := by
+  rw [SmoothForm.coe_mpullback, mpullback_apply_one]
+  exact (timeForm_apply_mfderiv_uncurry_mk φ p.1 p.2 w).trans
+    (congrArg Prod.fst (Manifold.tangentSpaceProdEquiv_apply p w))
 
 /-- The time form vanishes on each fiber `x ↦ [t, x]` of the mapping torus. -/
 theorem mpullback_mk_timeForm (t : ℝ) :
@@ -270,6 +293,11 @@ theorem isClosed_fiberForm_iff : (fiberForm φ σ hσ).IsClosed ↔ σ.IsClosed 
   refine ⟨fun h ↦ ?_, fun h ↦ SmoothForm.isClosed_descend_iff.mpr (h.mpullback _ _)⟩
   rw [← mpullback_mk_fiberForm (hσ := hσ) 0]
   exact h.mpullback _ _
+
+/-- The fiber form of `-σ` is minus the fiber form of `σ`. -/
+theorem fiberForm_neg (hσ' : SmoothForm.mpullback φ φ.contMDiff (-σ) = -σ) :
+    fiberForm φ (-σ) hσ' = -fiberForm φ σ hσ :=
+  (eq_fiberForm_iff.2 (by rw [map_neg, map_neg, mpullback_uncurry_mk_fiberForm])).symm
 
 /-! ### Naturality under maps of mapping tori -/
 

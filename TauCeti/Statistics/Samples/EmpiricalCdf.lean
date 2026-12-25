@@ -5,9 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Moments.Variance
+public import TauCeti.Analysis.Convex.FiniteMean
 public import TauCeti.Data.Fin.Tuple.OrderStatistic
 public import TauCeti.Probability.Process.EmpiricalMeasure
 public import TauCeti.Probability.Quantile
+import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Probability.Cdf
+import TauCeti.Probability.Moments.Sample.Mean
+import TauCeti.Probability.Moments.Variance
 import TauCeti.Probability.Quantile.Finite
 
 /-!
@@ -62,7 +68,20 @@ of an i.i.d. sample of size `n` is a function of `x : Fin n → ℝ`, and the se
   nonempty sample and `p ∈ (0, 1]`, the sample `p`-quantile of `n` observations is the order
   statistic in position `⌈n p⌉ - 1`;
 * `TauCeti.measurable_uncurry_empiricalCdf` and `TauCeti.measurable_uncurry_sampleQuantile` —
-  joint measurability in the sample and the point or level.
+  joint measurability in the sample and the point or level;
+* `MeasureTheory.Measure.measurable_uncurry_empiricalCdf_sub_cdf` — joint measurability of
+  the difference between the empirical and population distribution functions;
+* `MeasureTheory.Measure.empiricalCdf_cdf_comp_ae_eq` — for a probability law `P` with continuous
+  CDF `F`, the empirical CDF of `F ∘ x` at `F t` equals that of `x` at `t` for `P`-almost every `t`.
+* `MeasureTheory.Measure.empiricalCdf_quantile_comp` — the empirical distribution function of a
+  sample in `(0, 1)` transported by the quantile function of a law `P` is that of the sample
+  evaluated along the distribution function of `P`;
+* `TauCeti.empiricalCdf_eq_finiteMean` — the empirical distribution function at `t` as the sample
+  mean of the indicator of `Iic t`;
+* `MeasureTheory.Measure.integral_empiricalCdf_pi` and
+  `MeasureTheory.Measure.variance_empiricalCdf_sub_pi` — for independent observations from one
+  probability measure, the mean of the empirical distribution function (nonempty samples) and the
+  variance of its increments.
 
 ## References
 
@@ -107,6 +126,13 @@ theorem empiricalCdf_eq_card_filter_div (x : κ → ℝ) (t : ℝ) :
     Probability.empiricalFiniteMeasure_apply_eq_card_filter measurableSet_Iic]
   simp [div_eq_inv_mul]
 
+/-- The empirical distribution function at `t` is the sample mean of the indicator of `Iic t`.
+For an empty sample both sides are `0`. -/
+theorem empiricalCdf_eq_finiteMean (x : κ → ℝ) (t : ℝ) :
+    empiricalCdf x t = finiteMean ℝ fun i ↦ (Iic t).indicator 1 (x i) := by
+  simp [empiricalCdf_eq_card_filter_div, finiteMean_eq_inv_smul_sum, Set.indicator_apply,
+    div_eq_inv_mul]
+
 /-- The empirical distribution function of an empty sample is the junk value `0`. -/
 @[simp]
 theorem empiricalCdf_of_isEmpty [IsEmpty κ] (x : κ → ℝ) (t : ℝ) : empiricalCdf x t = 0 := by
@@ -124,6 +150,12 @@ theorem empiricalCdf_le_one (x : κ → ℝ) (t : ℝ) : empiricalCdf x t ≤ 1 
   · rw [empiricalCdf_def]
     exact measureReal_le_one
 
+/-- Two empirical distribution functions differ by at most `1`. -/
+theorem abs_empiricalCdf_sub_le_one (x : κ → ℝ) (y : κ' → ℝ) (t : ℝ) :
+    |empiricalCdf x t - empiricalCdf y t| ≤ 1 :=
+  abs_sub_le_iff.2 ⟨by linarith [empiricalCdf_le_one x t, empiricalCdf_nonneg y t],
+    by linarith [empiricalCdf_le_one y t, empiricalCdf_nonneg x t]⟩
+
 /-- Scaled by the sample size, the empirical distribution function counts the observations at
 most `t`: its value at `t` is `k / card κ`, where `k` is the number of observations at most `t`. -/
 theorem card_mul_empiricalCdf (x : κ → ℝ) (t : ℝ) :
@@ -137,7 +169,7 @@ theorem card_mul_empiricalCdf (x : κ → ℝ) (t : ℝ) :
 theorem monotone_empiricalCdf (x : κ → ℝ) : Monotone (empiricalCdf x) := by
   intro s t hst
   rw [empiricalCdf_def, empiricalCdf_def]
-  exact measureReal_mono (Iic_subset_Iic.2 hst)
+  exact measureReal_mono (Set.Iic_subset_Iic.2 hst)
 
 /-- The empirical distribution function vanishes exactly below every observation. -/
 @[simp]
@@ -157,6 +189,15 @@ theorem empiricalCdf_eq_one_iff [Nonempty κ] {x : κ → ℝ} {t : ℝ} :
     simp
   rw [empiricalCdf_eq_card_filter_div,
     div_eq_one_iff_eq (by exact_mod_cast Fintype.card_ne_zero), Nat.cast_inj, hcount]
+
+/-- Two samples with the same index type have the same empirical distribution function value at
+points above all their respective observations: the value is `1` for a nonempty index type and the
+junk value `0` for an empty one. -/
+theorem empiricalCdf_eq_of_forall_le {x x' : κ → ℝ} {t t' : ℝ} (h : ∀ i, x i ≤ t)
+    (h' : ∀ i, x' i ≤ t') : empiricalCdf x t = empiricalCdf x' t' := by
+  rcases isEmpty_or_nonempty κ with hκ | hκ
+  · rw [empiricalCdf_of_isEmpty, empiricalCdf_of_isEmpty]
+  · rw [empiricalCdf_eq_one_iff.2 h, empiricalCdf_eq_one_iff.2 h']
 
 /-- The empirical distribution function is invariant under reindexing the sample. -/
 @[simp]
@@ -195,10 +236,8 @@ theorem cdf_empiricalMeasure_sub_one (x : ℕ → ℝ) {n : ℕ} (hn : 0 < n) (t
 sequence is `#{i < n | x i ≤ t} / n`. -/
 theorem empiricalCdf_fin_eq_card_filter_range_div (x : ℕ → ℝ) (n : ℕ) (t : ℝ) :
     empiricalCdf (fun i : Fin n ↦ x i) t = (#{i ∈ range n | x i ≤ t} : ℝ) / n := by
-  have hcount : #{i : Fin n | x i ≤ t} = #{i ∈ range n | x i ≤ t} := by
-    simp only [card_filter]
-    exact Fin.sum_univ_eq_sum_range (fun i ↦ if x i ≤ t then 1 else 0) n
-  rw [empiricalCdf_eq_card_filter_div, Fintype.card_fin, hcount]
+  rw [empiricalCdf_eq_card_filter_div, Fintype.card_fin,
+    Fin.card_filter_univ_eq_card_filter_range fun i ↦ x i ≤ t]
 
 /-- The empirical distribution function is right continuous. -/
 theorem continuousWithinAt_Ici_empiricalCdf (x : κ → ℝ) (t : ℝ) :
@@ -332,6 +371,15 @@ theorem sampleQuantile_le_iff [Nonempty κ] (x : κ → ℝ) {p : ℝ} (hp0 : 0 
     Measure.quantile_le_iff_of_nonempty _ hp0 (Measure.nonempty_setOf_le_cdf_of_ae_mem_finset _
       (Probability.ae_mem_image_empiricalFiniteMeasure x) hp1)]
 
+/-- The median of a nonempty finite sample is at most `t` exactly when at least half the
+observations are at most `t`. -/
+theorem sampleQuantile_half_le_iff [Nonempty κ] (y : κ → ℝ) (t : ℝ) :
+    sampleQuantile y (1 / 2) ≤ t ↔ Fintype.card κ ≤ 2 * #{i | y i ≤ t} := by
+  rw [sampleQuantile_le_iff y (by norm_num) (by norm_num), empiricalCdf_eq_card_filter_div,
+    le_div_iff₀ (by positivity), ← Nat.cast_le (α := ℝ)]
+  push_cast
+  constructor <;> intro h <;> linarith
+
 /-- The set-level form of the Galois inequality `TauCeti.sampleQuantile_le_iff`: at a level
 `p ∈ (0, 1]`, the empirical distribution function of a nonempty sample reaches `p` exactly on the
 closed ray above the sample quantile. -/
@@ -415,3 +463,85 @@ theorem measurable_sampleQuantile (p : ℝ) : Measurable fun x : κ → ℝ ↦ 
   measurable_uncurry_sampleQuantile.comp (measurable_id.prodMk measurable_const)
 
 end TauCeti
+
+namespace MeasureTheory.Measure
+
+open TauCeti
+
+variable {κ : Type*} [Fintype κ]
+
+/-- The empirical distribution function and a distribution function differ by at most `1`. -/
+theorem abs_empiricalCdf_sub_cdf_le_one (P : Measure ℝ) (x : κ → ℝ) (t : ℝ) :
+    |empiricalCdf x t - cdf P t| ≤ 1 :=
+  abs_sub_le_of_nonneg_of_le (empiricalCdf_nonneg x t) (empiricalCdf_le_one x t)
+    (cdf_nonneg P t) (cdf_le_one P t)
+
+/-- The difference between the empirical CDF and a fixed CDF is jointly measurable
+in the sample and the evaluation point. -/
+theorem measurable_uncurry_empiricalCdf_sub_cdf (P : Measure ℝ) :
+    Measurable (Function.uncurry fun x : κ → ℝ ↦ empiricalCdf x - ⇑(cdf P)) := by
+  simpa only [Function.uncurry_def, Pi.sub_apply] using
+    (measurable_uncurry_empiricalCdf (κ := κ)).fun_sub
+      ((monotone_cdf P).measurable.fun_comp measurable_snd)
+
+/-- For a probability law `P` with continuous distribution function `F`, the empirical
+distribution function of the transformed sample `F ∘ x` at `F t` is the empirical distribution
+function of `x` at `t`, for `P`-almost every `t`. Almost surely `F t` differs from every
+`F (x i)`, and then `x i ≤ t` exactly when `F (x i) ≤ F t`. -/
+theorem empiricalCdf_cdf_comp_ae_eq (P : Measure ℝ) [IsProbabilityMeasure P]
+    (hP : Continuous (cdf P)) (x : κ → ℝ) :
+    (fun t ↦ empiricalCdf (fun i ↦ cdf P (x i)) (cdf P t)) =ᵐ[P] empiricalCdf x := by
+  have := (continuous_cdf_iff P).1 hP
+  -- The law of `F` under `P` is uniform on `[0, 1]`, which has no atoms.
+  have hne : ∀ i, ∀ᵐ t ∂P, cdf P t ≠ cdf P (x i) := fun i ↦
+    ae_of_ae_map (p := fun v ↦ v ≠ cdf P (x i)) (cdf P).mono.measurable.aemeasurable
+      (by rw [cdf_map_eq_volume_restrict]; exact Measure.ae_ne _ _)
+  filter_upwards [ae_all_iff.2 hne] with t ht
+  have hle (i : κ) : cdf P (x i) ≤ cdf P t ↔ x i ≤ t :=
+    ⟨fun h ↦ ((monotone_cdf P).reflect_lt (h.lt_of_ne (ht i).symm)).le, fun h ↦ monotone_cdf P h⟩
+  simp only [empiricalCdf_eq_card_filter_div, hle]
+
+/-- The empirical distribution function of a sample in `(0, 1)` transported by the quantile
+function of `P` is the empirical distribution function of the sample, evaluated along the
+distribution function of `P`.
+
+Adapted from B. Braams, [lean-CKSD](https://github.com/bjbraams/lean-CKSD),
+`CKSD/Nonparametric/GoodnessOfFit.lean`, `CKSD.finiteEmpiricalCDF_quantile_comp`. -/
+theorem empiricalCdf_quantile_comp (P : Measure ℝ) {u : κ → ℝ} (hu : ∀ i, u i ∈ Ioo (0 : ℝ) 1)
+    (t : ℝ) :
+    empiricalCdf (fun i ↦ P.quantile (u i)) t = empiricalCdf u (cdf P t) := by
+  rw [empiricalCdf_eq_card_filter_div, empiricalCdf_eq_card_filter_div]
+  simp only [quantile_le_iff P (hu _).1 (hu _).2]
+
+/-- The empirical distribution function of a nonempty sample drawn independently from a probability
+measure `P` is an unbiased estimator of the distribution function of `P`. -/
+theorem integral_empiricalCdf_pi [Nonempty κ] (P : Measure ℝ) [IsProbabilityMeasure P] (t : ℝ) :
+    ∫ x, empiricalCdf x t ∂(Measure.pi fun _ : κ ↦ P) = cdf P t := by
+  have hint : Integrable ((Iic t).indicator (1 : ℝ → ℝ)) P :=
+    (integrable_const (1 : ℝ)).indicator measurableSet_Iic
+  simp only [empiricalCdf_eq_finiteMean]
+  rw [integral_finiteMean_pi hint, integral_indicator_Iic_one_eq_cdf]
+
+/-- For an independent sample of size `n` from `P`, the signed increment of the empirical
+distribution function between `s` and `t` has variance `n⁻¹ d (1 - d)`, where `d` is the absolute
+value of the increment of the distribution function of `P`. This holds for every finite index
+type, including the empty one, where both sides are `0`. For `n ≥ 1` the absolute increment is a
+binomial proportion. -/
+theorem variance_empiricalCdf_sub_pi (P : Measure ℝ) [IsProbabilityMeasure P] (s t : ℝ) :
+    Var[fun x ↦ empiricalCdf x t - empiricalCdf x s; Measure.pi fun _ : κ ↦ P] =
+      (Fintype.card κ : ℝ)⁻¹ * (|cdf P t - cdf P s| * (1 - |cdf P t - cdf P s|)) := by
+  wlog hst : s ≤ t generalizing s t
+  · rw [abs_sub_comm, ← this t s (not_le.1 hst).le, ← variance_fun_neg]
+    simp only [neg_sub]
+  have hmem : MemLp ((Ioc s t).indicator (1 : ℝ → ℝ)) 2 P :=
+    (memLp_const (1 : ℝ)).indicator measurableSet_Ioc.nullMeasurableSet
+  have hsub (x : κ → ℝ) : empiricalCdf x t - empiricalCdf x s =
+      finiteMean ℝ fun i ↦ (Ioc s t).indicator 1 (x i) := by
+    rw [← Set.Iic_sdiff_Iic, empiricalCdf_eq_finiteMean, empiricalCdf_eq_finiteMean,
+      Set.indicator_sdiff (Set.Iic_subset_Iic.2 hst)]
+    simp only [finiteMean_eq_inv_smul_sum, ← smul_sub, ← Finset.sum_sub_distrib, Pi.sub_apply]
+  simp only [hsub]
+  rw [variance_finiteMean_pi hmem, variance_indicator_one measurableSet_Ioc,
+    P.measureReal_Ioc_eq_cdf_sub hst, abs_of_nonneg (sub_nonneg.2 (monotone_cdf P hst))]
+
+end MeasureTheory.Measure

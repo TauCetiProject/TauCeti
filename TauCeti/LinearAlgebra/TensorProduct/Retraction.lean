@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.RingTheory.Flat.Basic
 
 import Mathlib.LinearAlgebra.Basis.VectorSpace
-import TauCeti.LinearAlgebra.TensorProduct.Pi
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
 # Linear retractions of base-changed maps
@@ -27,6 +27,8 @@ inverse.
 
 ## Main results
 
+* `TensorProduct.AlgebraTensorModule.leftInverse_map`, `TensorProduct.leftInverse_map`: the tensor
+  product of retractions is a retraction of the tensor product of the maps.
 * `LinearMap.comp_mk_apply_of_leftInverse_baseChange`,
   `LinearMap.exists_leftInverse_baseChange_iff`,
   `LinearMap.exists_leftInverse_baseChange_iff_exists_leftInverse_restrictScalars`: `A`-linear
@@ -53,6 +55,33 @@ characterizations.
 public section
 
 open scoped TensorProduct
+
+namespace TensorProduct.AlgebraTensorModule
+
+/-- The tensor product of left inverses of an `A`-linear map `f` and an `R`-linear map `f'` is a
+left inverse of the tensor product of `f` and `f'`. -/
+theorem leftInverse_map {R A M N P Q : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
+    [AddCommMonoid P] [Module R P] [Module A P] [IsScalarTower R A P]
+    [AddCommMonoid N] [Module R N] [AddCommMonoid Q] [Module R Q]
+    {f : M →ₗ[A] P} {g : P →ₗ[A] M} {f' : N →ₗ[R] Q} {g' : Q →ₗ[R] N}
+    (h : Function.LeftInverse g f) (h' : Function.LeftInverse g' f') :
+    Function.LeftInverse (map g g') (map f f') := fun x ↦ by
+  rw [← LinearMap.comp_apply, ← map_comp, LinearMap.ext (f := g ∘ₗ f) (g := .id) h,
+    LinearMap.ext (f := g' ∘ₗ f') (g := .id) h', map_id, LinearMap.id_apply]
+
+end TensorProduct.AlgebraTensorModule
+
+/-- The tensor product of left inverses of two linear maps `f` and `f'` is a left inverse of
+`TensorProduct.map f f'`. -/
+theorem TensorProduct.leftInverse_map {R M N P Q : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid P] [Module R P]
+    [AddCommMonoid N] [Module R N] [AddCommMonoid Q] [Module R Q]
+    {f : M →ₗ[R] P} {g : P →ₗ[R] M} {f' : N →ₗ[R] Q} {g' : Q →ₗ[R] N}
+    (h : Function.LeftInverse g f) (h' : Function.LeftInverse g' f') :
+    Function.LeftInverse (map g g') (map f f') := by
+  rw [← AlgebraTensorModule.map_eq, ← AlgebraTensorModule.map_eq]
+  exact AlgebraTensorModule.leftInverse_map h h'
 
 namespace LinearMap
 
@@ -115,11 +144,9 @@ theorem exists_leftInverse_pi_baseChange_iff_baseChange_pi {κ : Type*} [Finite 
   have := Fintype.ofFinite κ
   let e := TensorProduct.piRight R A A N
   have hcomp : (e : A ⊗[R] ((i : κ) → N i) → ((i : κ) → A ⊗[R] N i)) ∘
-      ((LinearMap.pi f).baseChange A) = (LinearMap.pi fun i ↦ (f i).baseChange A) := by
-    funext x i
-    simpa only [Function.comp_apply, e, TensorProduct.piRight_apply,
-      LinearMap.baseChange_eq_lTensor, LinearMap.pi_apply] using
-      congrFun (TensorProduct.piRightHom_lTensor_pi (N := A) A f x) i
+      ((LinearMap.pi f).baseChange A) = (LinearMap.pi fun i ↦ (f i).baseChange A) :=
+    -- `LinearMap.baseChange_eq_lTensor` holds by `rfl`, so `.baseChange A` equals `.lTensor A`.
+    TensorProduct.piRight_comp_lTensor_pi (N := A) A f
   constructor
   · rintro ⟨Ψ, hΨ⟩
     exact ⟨Ψ ∘ₗ e.toLinearMap, fun x ↦ by simpa [← hcomp] using hΨ x⟩
@@ -163,13 +190,9 @@ theorem exists_leftInverse_pi_baseChange_iff_injective {κ : Type*} [Finite κ]
       Function.Injective (LinearMap.pi fun i ↦ (f i).baseChange A) := by
   refine ⟨fun ⟨_, hΨ⟩ ↦ hΨ.injective, fun hf ↦ ?_⟩
   rw [exists_leftInverse_pi_baseChange_iff_baseChange_pi,
-    exists_leftInverse_baseChange_iff_injective K]
-  intro x y hxy
-  apply hf
-  have hpi := congrArg (TensorProduct.piRightHom R A A N) hxy
-  funext i
-  simpa only [LinearMap.pi_apply, LinearMap.baseChange_eq_lTensor,
-    TensorProduct.piRightHom_lTensor_pi] using congrFun hpi i
+    exists_leftInverse_baseChange_iff_injective K, LinearMap.baseChange_eq_lTensor]
+  -- `LinearMap.baseChange_eq_lTensor` holds by `rfl`, so `.baseChange A` equals `.lTensor A`.
+  exact (TensorProduct.pi_lTensor_injective_iff (N := A) f).mp hf
 
 /-- Flat base change of an injective `R`-linear map admits an `A`-linear left inverse when `A`
 carries a compatible `K`-module structure over a division ring `K`. -/

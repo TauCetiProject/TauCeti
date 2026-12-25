@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.Topology.Algebra.GroupExtension.CohomFp
+import TauCeti.Topology.Algebra.Group.Covering
 
 /-!
 # Continuous `H²` classifies extensions of nonarchimedean groups with discrete kernel
@@ -94,13 +95,7 @@ theorem exists_isOpen_injOn_rightHom (hinl : IsEmbedding S.inl) :
   have hdisc : IsDiscrete (S.rightHom.ker : Set E) := by
     rw [← S.range_inl_eq_ker_rightHom, MonoidHom.coe_range, isDiscrete_iff_discreteTopology]
     exact hinl.toHomeomorph.discreteTopology
-  obtain ⟨U, hU, -, hUS⟩ := IsDiscrete.exists_nhds_eq_one_of_image_mulLeft_inter_nonempty _ hdisc
-  refine ⟨interior U, isOpen_interior, mem_interior_iff_mem_nhds.2 hU, fun x hx y hy hxy => ?_⟩
-  -- `y * x⁻¹` lies in the kernel and translates `x ∈ U` to `y ∈ U`
-  have h1 : y * x⁻¹ = 1 :=
-    hUS _ (by rw [MonoidHom.mem_ker, map_mul, map_inv, hxy, mul_inv_cancel])
-      ⟨y, ⟨x, interior_subset hx, inv_mul_cancel_right y x⟩, interior_subset hy⟩
-  exact (mul_inv_eq_one.1 h1).symm
+  exact S.rightHom.isLocallyInjective_of_isDiscrete_ker hdisc 1
 
 /-- **An extension of a nonarchimedean group with discrete kernel and open projection has a
 continuous normalized section.** The inclusion of the discrete group `M` is assumed to be an
@@ -197,6 +192,13 @@ theorem continuousSection_one : X.continuousSection 1 = 1 :=
   (GroupExtension.exists_continuous_section_of_isOpenMap X.isEmbedding_inl
     X.isOpenMap_rightHom).choose_spec.2
 
+/-- The continuous normalized section chosen for `X` has a continuous factor set. -/
+theorem continuous_factorSet_continuousSection :
+    Continuous ⇑(GroupExtension.factorSet X.continuousSection X.continuousSection_one
+      X.inducesAction) :=
+  GroupExtension.continuous_factorSet X.isEmbedding_inl X.continuous_continuousSection
+    X.continuousSection_one X.inducesAction
+
 end Section
 
 /-! ### The class of an extension -/
@@ -211,9 +213,7 @@ class of the factor set of a continuous normalized section, which is a continuou
 `TauCeti.TopologicalGroupExtension.contCohomologyClass_eq` it does not depend on the section. -/
 noncomputable def contCohomologyClass : H2 G (Additive M) :=
   (GroupExtension.factorSet X.continuousSection X.continuousSection_one
-    X.inducesAction).contCohomologyClass
-    (GroupExtension.continuous_factorSet X.isEmbedding_inl X.continuous_continuousSection
-      X.continuousSection_one X.inducesAction)
+    X.inducesAction).contCohomologyClass X.continuous_factorSet_continuousSection
 
 /-- The class of an extension is the class of the factor set of any continuous normalized
 section. -/

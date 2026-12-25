@@ -9,7 +9,8 @@ public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.Basic
 public import TauCeti.Geometry.Diffeomorphism.Topology
 public import Mathlib.Geometry.Manifold.Instances.Icc
 public import Mathlib.Topology.Homotopy.Contractible
-import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Icc
+import TauCeti.Analysis.Calculus.Deriv.Inverse
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Icc.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
 import TauCeti.Geometry.Manifold.Instances.Icc
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
@@ -130,8 +131,8 @@ private theorem exists_displacementIcc {f : Icc a b ≃ₘ^n⟮𝓡∂ 1, 𝓡�
       rw [displacementIcc, IccExtend])
 
 /-- The extended map `x ↦ x + d x` of a diffeomorphism equal to the identity near the endpoints
-has positive derivative: its inverse is the extended map of the inverse diffeomorphism, so its
-derivative never vanishes, and the derivative is `1` far out. -/
+has positive derivative: its inverse is the extended map of the inverse diffeomorphism, and the
+derivative is `1` far out. -/
 private theorem one_add_deriv_displacementIcc_pos (hn : n ≠ 0)
     {f : Icc a b ≃ₘ^n⟮𝓡∂ 1, 𝓡∂ 1⟯ Icc a b}
     (hf : f ∈ Diffeomorph.nhdsFixingSubgroup ((𝓡∂ 1).boundary (Icc a b))) (x : ℝ) :
@@ -154,33 +155,15 @@ private theorem one_add_deriv_displacementIcc_pos (hn : n ≠ 0)
         rw [mem_Icc, not_and_or, not_le, not_le] at hy
         exact hy.imp (fun h ↦ by linarith) fun h ↦ by linarith
       rw [hzero y (hout ε hε), add_zero, hzero' y (hout ε' hε'), add_zero]
-  have hdiff (y : ℝ) : HasDerivAt (fun y ↦ y + d y) (1 + deriv d y) y :=
-    (hasDerivAt_id y).add ((hd.differentiable hn y).hasDerivAt)
-  have hdiff' (y : ℝ) : HasDerivAt (fun y ↦ y + d' y) (1 + deriv d' y) y :=
-    (hasDerivAt_id y).add ((hd'.differentiable hn y).hasDerivAt)
-  -- So the derivative of `y ↦ y + d y` never vanishes.
-  have hne (y : ℝ) : 1 + deriv d y ≠ 0 := by
-    have hcomp := (hdiff' (y + d y)).comp y (hdiff y)
-    have hid : HasDerivAt ((fun y ↦ y + d' y) ∘ fun y ↦ y + d y) 1 y := by
-      convert hasDerivAt_id y using 1
-      funext z
-      exact hinv z
-    intro h0
-    rw [h0, mul_zero] at hcomp
-    exact zero_ne_one (hcomp.unique hid)
-  -- It is `1` to the left of `[a, b]`, hence positive everywhere by the intermediate value theorem.
+  -- The derivative is `1` to the left of `[a, b]`, hence positive everywhere.
   have hone : 1 + deriv d (a - 1) = 1 := by
     have ha : a - 1 < a + ε := by linarith
     have : d =ᶠ[𝓝 (a - 1)] fun _ ↦ 0 := by
       filter_upwards [Iio_mem_nhds ha] with y hy
       exact hzero y (Or.inl hy)
     rw [this.deriv_eq, deriv_const, add_zero]
-  have hcont : Continuous fun y ↦ 1 + deriv d y :=
-    continuous_const.add (hd.continuous_deriv (ENat.one_le_iff_ne_zero_withTop.mpr hn))
-  by_contra hx
-  obtain ⟨y, hy⟩ := intermediate_value_univ x (a - 1) hcont
-    ⟨not_lt.mp hx, by rw [hone]; exact zero_le_one⟩
-  exact hne y hy
+  exact Function.LeftInverse.one_add_deriv_pos hinv (hd.differentiable hn) (hd'.differentiable hn)
+    (x₀ := a - 1) (by rw [hone]; exact zero_lt_one) x
 
 /-- The real straight-line map `x ↦ x + (1 - t) d x`, from the extended map of `f` at `t = 0` to the
 identity at `t = 1`. -/

@@ -13,6 +13,7 @@ public import TauCeti.Topology.CWComplex.Abstract.Classical
 public import TauCeti.Topology.CWComplex.Classical.CompactSupport
 public import TauCeti.Topology.CWComplex.Classical.Map
 import Mathlib.Data.Set.PowersetCard
+import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Basic
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Preorder
 import TauCeti.Topology.CWComplex.Classical.Subcomplex
 
@@ -30,9 +31,10 @@ For any monomorphism `i : X ⟶ Y` in `SSet`, transporting Mathlib's simplicial 
 cells along `SSet.toTopBoundaryInclusionArrowIso` yields a categorical relative CW complex
 `SSet.toTopRelativeCWComplex i : TopCat.RelativeCWComplex (SSet.toTop.map i)`. In particular,
 monomorphisms of simplicial sets realize to closed embeddings (`SSet.isClosedEmbedding_toTop_map`),
-every realization `|X|` carries a categorical CW structure (`SSet.toTopCWComplex X`), is Hausdorff
-(`SSet.t2Space_toTop`), has CW type (`SSet.cwType_toTop`), and receives a classical CW structure
-`SSet.simplicialRealizationCW X`.
+so a continuous map into `|Y|` whose range lies in the range of `|i|` factors through `|X|`
+(`SSet.exists_toTop_map_comp_eq_of_range_subset`). Every realization `|X|` carries a categorical CW
+structure (`SSet.toTopCWComplex X`), is Hausdorff (`SSet.t2Space_toTop`), has CW type
+(`SSet.cwType_toTop`), and receives a classical CW structure `SSet.simplicialRealizationCW X`.
 
 Under this CW structure:
 * the `n`-cells identify canonically with `X.nonDegenerate n`
@@ -85,6 +87,17 @@ theorem isClosedEmbedding_toTop_map {X Y : SSet.{u}} (i : X ⟶ Y) [Mono i] :
 instance preservesMonomorphisms_toTop : toTop.{u}.PreservesMonomorphisms where
   preserves {_ _} {i} _ :=
     (TopCat.mono_iff_injective _).2 (isClosedEmbedding_toTop_map i).injective
+
+/-- A continuous map into `|X|` whose range lies in the range of the realization of a
+monomorphism `i : Y ⟶ X` factors through `|Y|`. -/
+theorem exists_toTop_map_comp_eq_of_range_subset {X Y : SSet.{u}} (i : Y ⟶ X) [Mono i]
+    {T : Type*} [TopologicalSpace T] (g : C(T, |X|)) (hg : Set.range g ⊆ Set.range (toTop.map i)) :
+    ∃ g' : C(T, |Y|), (toTop.map i).hom.comp g' = g := by
+  choose g' hg' using fun t ↦ hg ⟨t, rfl⟩
+  -- `|i|` is an embedding, so `g'` is continuous because `|i| ∘ g' = g` is.
+  have hcont : Continuous g' := (isClosedEmbedding_toTop_map i).isEmbedding.continuous_iff.2
+    ((funext hg' : toTop.map i ∘ g' = g) ▸ g.continuous)
+  exact ⟨⟨g', hcont⟩, ContinuousMap.ext hg'⟩
 
 private def toTopBotArrowIso (X : SSet.{u}) :
     Arrow.mk (toTop.map (Subcomplex.ι (⊥ : X.Subcomplex))) ≅ Arrow.mk (initial.to |X|) :=
@@ -565,8 +578,8 @@ lemma range_toTop_map_eq_toTopCWSubcomplex {X Y : SSet.{u}} (i : X ⟶ Y) :
     letI := simplicialRealizationCW Y
     Set.range (toTop.map i) = ((Subcomplex.range i).toTopCWSubcomplex : Set |Y|) := by
   let _ := simplicialRealizationCW Y
-  rw [Subcomplex.coe_toTopCWSubcomplex, ← Subcomplex.toRange_ι i, toTop.map_comp]
-  exact ((TopCat.epi_iff_surjective _).1 inferInstance).range_comp _
+  rw [Subcomplex.coe_toTopCWSubcomplex]
+  exact (toTop.range_map_range_ι i).symm
 
 /-- **Compact subsets of geometric realizations lie in finite simplicial subcomplexes.**
 For any compact subset `K ⊆ |X|`, there is a finite subcomplex `A : X.Subcomplex` (`SSet.Finite A`)

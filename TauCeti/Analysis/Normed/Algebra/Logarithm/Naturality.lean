@@ -8,22 +8,28 @@ module
 public import Mathlib.Topology.Germ
 public import TauCeti.Algebra.Algebra.Rat
 public import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic
+import TauCeti.Algebra.Ring.Action.ConjAct
 
 /-!
 # Naturality of the local logarithm
 
-This file proves that continuous ring homomorphisms commute with `NormedSpace.log` on the
-open unit ball about one. It also packages this local identity as an equality of germs at one.
+This file proves that continuous ring homomorphisms commute with `NormedSpace.log` wherever
+the source logarithm series is summable. On the open unit ball about one this gives a local
+identity, which also yields an equality of germs at one.
 
 ## Main results
 
 * `NormedSpace.map_logSeries_apply`: naturality of each homogeneous term.
+* `NormedSpace.map_log_of_summable`: naturality wherever the source series is summable.
 * `NormedSpace.map_log_of_mem_ball`: naturality on the open unit ball about one.
 * `NormedSpace.eventually_map_log`: naturality near one.
 * `NormedSpace.map_log_germ`: naturality as an equality of germs.
 * `NormedSpace.map_log_germ_continuousMapClass`: the `simp` form of `map_log_germ`.
+* `NormedSpace.algebraMap_log_comm_of_mem_ball`: the structure map of a normed algebra commutes
+  with `log` on the open unit ball about one of the scalar field.
 * `RingEquiv.map_log_of_continuous`: a ring isomorphism that is a homeomorphism commutes with
   `log` everywhere.
+* `NormedSpace.log_units_conj`: the logarithm commutes with conjugation by a unit.
 
 ## See also
 
@@ -60,6 +66,19 @@ theorem map_logSeries_apply {F : Type*} [FunLike F A B] [RingHomClass F A B]
     _ = ((-1 : 𝕃) ^ (n + 1) / n) • (List.ofFn (f ∘ v)).prod := by
       simp only [List.map_ofFn]
 
+/-- A continuous ring homomorphism into a Hausdorff topological ring commutes with the logarithm
+wherever the source logarithm series over a characteristic-zero coefficient field is summable. -/
+theorem map_log_of_summable [T2Space B] {F : Type*} [FunLike F A B] [RingHomClass F A B]
+    (f : F) (hf : Continuous f) {x : A}
+    (hx : Summable fun n : ℕ ↦ ((-1 : 𝕂) ^ (n + 1) / n) • (x - 1) ^ n) :
+    f (log x) = log (f x) := by
+  let _ := (((f : A →+* B).comp (algebraMap 𝕂 A)).comp (algebraMap ℚ 𝕂)).toRatAlgebra
+  rw [congrFun (log_eq_tsum 𝕂) x, congrFun (log_eq_tsum ℚ) (f x),
+    ← (hx.hasSum.map f hf).tsum_eq]
+  exact tsum_congr fun n ↦ by
+    simpa only [logSeries_apply_eq, Function.comp_def, map_sub, map_one] using
+      map_logSeries_apply (𝕂 := 𝕂) (𝕃 := ℚ) f (fun _ : Fin n ↦ x - 1)
+
 end Algebra
 
 section Normed
@@ -71,14 +90,8 @@ variable [Ring B] [TopologicalSpace B] [IsTopologicalRing B] [T2Space B]
 theorem map_log_of_mem_ball {F : Type*} [FunLike F A B] [RingHomClass F A B]
     (f : F) (hf : Continuous f) {x : A} (hx : x ∈ Metric.ball (1 : A) 1) :
     f (log x) = log (f x) := by
-  let _ := ((f : A →+* B).comp (algebraMap ℚ A)).toRatAlgebra
   have hx' : ‖x - 1‖ < 1 := by simpa [Metric.mem_ball, dist_eq_norm] using hx
-  rw [log_eq_tsum ℚ, log_eq_tsum ℚ,
-    ← ((logSeries_summable_of_norm_lt_one ℚ A hx').hasSum.map f hf).tsum_eq]
-  refine tsum_congr fun n ↦ ?_
-  simpa only [logSeries_apply, List.ofFn_const, List.prod_replicate, Function.comp_def,
-    map_sub, map_one] using
-    map_logSeries_apply (𝕂 := ℚ) (𝕃 := ℚ) f (fun _ : Fin n ↦ x - 1)
+  exact map_log_of_summable f hf (logSeries_summable_of_norm_lt_one ℚ A hx')
 
 /-- A continuous ring homomorphism commutes with `log` near one. -/
 theorem eventually_map_log {F : Type*} [FunLike F A B] [RingHomClass F A B]
@@ -109,6 +122,25 @@ theorem map_log_germ_continuousMapClass {F : Type*} [FunLike F A B]
 
 end Normed
 
+section AlgebraMap
+
+variable {𝕂 A : Type*} [NontriviallyNormedField 𝕂] [CharZero 𝕂] [CompleteSpace 𝕂]
+  [NormedRing A] [NormedAlgebra 𝕂 A]
+
+/-- The structure map of a normed algebra commutes with `log` on the open unit ball about one of
+the scalar field. No condition is put on `‖(1 : A)‖`, so `algebraMap 𝕂 A x` need not lie in the
+open unit ball about one of `A`. -/
+theorem algebraMap_log_comm_of_mem_ball {x : 𝕂} (hx : x ∈ Metric.ball (1 : 𝕂) 1) :
+    algebraMap 𝕂 A (log x) = log (algebraMap 𝕂 A x) := by
+  have hx' : ‖x - 1‖ < 1 := by simpa [Metric.mem_ball, dist_eq_norm] using hx
+  rw [log_eq_tsum 𝕂 (𝔸 := A)]
+  refine (HasSum.tsum_eq ?_).symm
+  simpa [Function.comp_def, Algebra.smul_def] using
+    (hasSum_log_of_norm_sub_one_lt_one 𝕂 hx').map (Algebra.linearMap 𝕂 A)
+      (continuous_algebraMap 𝕂 A)
+
+end AlgebraMap
+
 section RingEquiv
 
 variable {A B : Type*} [Ring A] [TopologicalSpace A] [IsTopologicalRing A]
@@ -137,6 +169,18 @@ theorem _root_.RingEquiv.map_log_of_continuous (σ : A ≃+* B) (hσ : Continuou
       ⟨(σ.symm.toRingHom.comp (algebraMap ℚ B)).toRatAlgebra⟩⟩
     have hA : IsEmpty (Algebra ℚ A) := ⟨fun h => hQ ⟨h⟩⟩
     rw [log_of_isEmpty_algebra_rat, log_of_isEmpty_algebra_rat, map_zero]
+
+/-- The logarithm commutes with conjugation by a unit. This is the counterpart for `log` of
+`NormedSpace.exp_units_conj`. -/
+theorem log_units_conj [T2Space A] (u : Aˣ) (x : A) :
+    log (u * x * ↑u⁻¹) = u * log x * ↑u⁻¹ := by
+  have hsymm (y : A) : (Units.conjRingEquiv u).symm y = ↑u⁻¹ * y * u := by
+    rw [RingEquiv.symm_apply_eq, Units.conjRingEquiv_apply]
+    simp [mul_assoc]
+  have h := (Units.conjRingEquiv u).map_log_of_continuous
+    (by simp only [funext (Units.conjRingEquiv_apply u)]; fun_prop)
+    (by simp only [funext hsymm]; fun_prop) x
+  rw [← Units.conjRingEquiv_apply, ← h, Units.conjRingEquiv_apply]
 
 end RingEquiv
 

@@ -76,6 +76,13 @@ def subsetDiagram (hU : Monotone U) : J ⥤ TopCat.{w} where
   map_id _ := by ext; rfl
   map_comp _ _ := by ext; rfl
 
+/-- Reindexing the diagram of subspaces of a monotone family `U` along a monotone map `g` gives
+the diagram of subspaces of `U ∘ g`. -/
+theorem _root_.Monotone.functor_comp_subsetDiagram {I : Type*} [Preorder I] {g : I → J}
+    (hg : Monotone g) (hU : Monotone U) :
+    hg.functor ⋙ subsetDiagram hU = subsetDiagram (hU.comp hg) :=
+  (rfl)
+
 /-- The cocone of inclusions `U j ⟶ X` over `TauCeti.subsetDiagram`. -/
 -- Exposed so `pt` computes definitionally in leg types and `@[simps]` elaborates.
 @[expose, simps]
@@ -99,7 +106,7 @@ def isColimitMapCoconeToSSetSubset (hU : Monotone U)
   have : Nonempty J := ⟨(hK ∅ isCompact_empty).choose⟩
   isColimitMapCoconeToSSet (subsetCocone hU)
     (fun _ ↦ IsEmbedding.subtypeVal)
-    fun K hKc ↦ (hK K hKc).imp fun _ hj x hx ↦ ⟨⟨x, hj hx⟩, rfl⟩
+    fun K hKc _ ↦ (hK K hKc).imp fun _ hj x hx ↦ ⟨⟨x, hj hx⟩, rfl⟩
 
 /-- **Singular homology of a family absorbing compact sets.** If `U` is a monotone family of
 subsets of `X` indexed by a directed preorder such that every compact subset of `X` lies in some
@@ -113,7 +120,7 @@ def isColimitMapCoconeSingularHomologySubset {C : Type u} [Category.{v} C] [HasC
   have : Nonempty J := ⟨(hK ∅ isCompact_empty).choose⟩
   isColimitMapCoconeSingularHomology R k (subsetCocone hU)
     (fun _ ↦ IsEmbedding.subtypeVal)
-    fun K hKc ↦ (hK K hKc).imp fun _ hj x hx ↦ ⟨⟨x, hj hx⟩, rfl⟩
+    fun K hKc _ ↦ (hK K hKc).imp fun _ hj x hx ↦ ⟨⟨x, hj hx⟩, rfl⟩
 
 end SubsetDiagram
 

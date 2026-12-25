@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Data.Nat.Factorization.Induction
 public import Mathlib.Data.Nat.Totient
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import Mathlib.RingTheory.RootsOfUnity.Complex
-import TauCeti.RingTheory.RootsOfUnity.Orthogonality
+import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
 
 /-!
 # Ramanujan sums
@@ -24,8 +26,6 @@ three-primes problem is `∑_q μ(q) c_q(N) / φ(q)³`.
 
 ## Main results
 
-* `TauCeti.sum_range_exp_two_pi_I_mul_div`: the complete sum `∑_{0 ≤ b < q} e(bn/q)` is `q` if
-  `q ∣ n` and `0` otherwise.
 * `TauCeti.sum_divisors_ramanujanSum`: grouping `0 ≤ b < q` by `gcd(b, q)`,
   `∑_{d ∣ q} c_d(n) = q · 1_{q ∣ n}`.
 * `TauCeti.ramanujanSum_eq_sum_divisors`: Möbius inversion of the previous identity,
@@ -35,15 +35,19 @@ three-primes problem is `∑_q μ(q) c_q(N) / φ(q)³`.
 * `TauCeti.ramanujanSum_congr`: `c_q(n)` depends only on `n` modulo `q`
   (`TauCeti.ramanujanSum_emod`, `TauCeti.ramanujanSum_add_natCast_mul`).
 * `TauCeti.ramanujanSum_mul`: `c_q(n)` is multiplicative in `q`.
+* `TauCeti.ramanujanSum_eq_sum_isUnit`: for `q ≠ 0`, the same sum over the units of `ZMod q`, with
+  the additive character `ZMod.toCircle`.
 * `TauCeti.ramanujanSum_zero_right`, `TauCeti.ramanujanSum_of_gcd_eq_one`: `c_q(0) = φ(q)`, and
   `c_q(n) = μ(q)` when `gcd(n, q) = 1`.
+* `TauCeti.ramanujanSum_of_squarefree`, `TauCeti.norm_ramanujanSum_of_squarefree`: for squarefree
+  `q` and `d = gcd(n, q)`, the sum is `μ(q/d) φ(d)` and its absolute value is `φ(d)`.
 * `TauCeti.ramanujanSum_prime_pow_succ`, `TauCeti.ramanujanSum_prime`,
   `TauCeti.ramanujanSum_prime_pow_eq_zero`: the values at prime powers; `c_p(n)` is `p - 1` or
   `-1` according as `p ∣ n`, and `c_{p^k}(n) = 0` for `k ≥ 2` and `p ∤ n`.
 * `TauCeti.norm_ramanujanSum_le`, `TauCeti.norm_ramanujanSum_le_totient`: `|c_q(n)| ≤ gcd(n, q)`
   and `|c_q(n)| ≤ φ(q)`.
 
-The sum is over `Finset.range q`, so `c_0(n) = 0`; every statement holds for all `q : ℕ`.
+The sum is over `Finset.range q`, so `c_0(n) = 0`. Both norm bounds include this case.
 
 ## References
 
@@ -60,25 +64,6 @@ open Complex Finset
 open scoped Real ArithmeticFunction.Moebius
 
 namespace TauCeti
-
-/-! ### The complete exponential sum -/
-
-/-- The complete exponential sum `∑_{0 ≤ b < q} e(bn/q)` is `q` if `q ∣ n` and `0` otherwise. -/
-theorem sum_range_exp_two_pi_I_mul_div (q : ℕ) (n : ℤ) :
-    ∑ b ∈ range q, Complex.exp (2 * π * I * ((b * n / q : ℝ) : ℂ)) =
-      if (q : ℤ) ∣ n then (q : ℂ) else 0 := by
-  rcases eq_or_ne q 0 with rfl | hq
-  · simp
-  have hprim := Complex.isPrimitiveRoot_exp q hq
-  have hterm (b : ℕ) : Complex.exp (2 * π * I * ((b * n / q : ℝ) : ℂ)) =
-      (Complex.exp (2 * π * I / q) ^ n) ^ b := by
-    rw [← Complex.exp_intCast_mul, ← Complex.exp_natCast_mul]
-    congr 1
-    push_cast
-    ring
-  simp_rw [hterm]
-  rw [← Fin.sum_univ_eq_sum_range (fun b ↦ (Complex.exp (2 * π * I / q) ^ n) ^ b),
-    hprim.sum_zpow_pow_eq]
 
 /-! ### Ramanujan sums -/
 
@@ -102,6 +87,19 @@ theorem ramanujanSum_zero_left (n : ℤ) : ramanujanSum 0 n = 0 := by
 @[simp]
 theorem ramanujanSum_zero_right (q : ℕ) : ramanujanSum q 0 = q.totient := by
   simp [ramanujanSum_def, Nat.totient]
+
+/-- For `q ≠ 0`, the Ramanujan sum is the sum over the units `b` of `ZMod q` of the standard
+additive character `ZMod.toCircle` at `nb`: `c_q(n) = ∑_{b ∈ (ℤ/qℤ)ˣ} e(nb/q)`. -/
+theorem ramanujanSum_eq_sum_isUnit (q : ℕ) [NeZero q] (n : ℤ) :
+    ramanujanSum q n = ∑ b : ZMod q with IsUnit b, (ZMod.toCircle ((n : ZMod q) * b) : ℂ) := by
+  rw [ramanujanSum_def, sum_filter, sum_filter, ← ZMod.sum_val_eq_sum_range fun b ↦
+    if q.Coprime b then Complex.exp (2 * π * I * ((b * n / q : ℝ) : ℂ)) else 0]
+  refine sum_congr rfl fun b _ ↦ if_congr ?_ ?_ rfl
+  · rw [Nat.coprime_comm, ← ZMod.isUnit_iff_coprime, ZMod.natCast_zmod_val]
+  · conv_rhs => rw [← ZMod.natCast_zmod_val b, ← Int.cast_natCast, ← Int.cast_mul,
+      ZMod.toCircle_intCast]
+    push_cast
+    ring_nf
 
 /-- The terms `0 ≤ b < q` with `gcd(q, b) = d` contribute the Ramanujan sum `c_{q/d}(n)`. -/
 private theorem ramanujanSum_div_eq_sum_filter_gcd {q d : ℕ} (hd : d ∣ q) (hq : q ≠ 0) (n : ℤ) :
@@ -258,6 +256,42 @@ theorem ramanujanSum_one_right (q : ℕ) : ramanujanSum q 1 = μ q :=
 theorem ramanujanSum_one_left (n : ℤ) : ramanujanSum 1 n = 1 := by
   simp [ramanujanSum_of_gcd_eq_one (Int.gcd_one_right n)]
 
+/-! ### Squarefree moduli
+
+For squarefree `q`, the two factors `gcd(n, q)` and `q / gcd(n, q)` separate the primes
+dividing `n` from those coprime to it. This is the case relevant to a series weighted
+by `μ(q)`, since every other modulus has zero weight. The formula includes `q = 1`
+and allows negative arguments and zero.
+-/
+
+/-- For a squarefree modulus `q`, the part of `q` dividing `n` contributes its totient and
+the coprime part contributes its Möbius value. -/
+theorem ramanujanSum_of_squarefree {q : ℕ} (hq : Squarefree q) (n : ℤ) :
+    ramanujanSum q n = (μ (q / Int.gcd n q) : ℂ) * (Int.gcd n q).totient := by
+  have hd : Int.gcd n q ∣ q := Int.natCast_dvd_natCast.mp (Int.gcd_dvd_right n q)
+  have hc : (q / Int.gcd n q).Coprime n.natAbs := by
+    rw [Int.gcd_def, Int.natAbs_natCast, Nat.gcd_comm]
+    exact Nat.coprime_div_gcd_of_squarefree hq
+  have hg : Int.gcd n (q / Int.gcd n q : ℕ) = 1 := by
+    rw [Int.gcd_def, Int.natAbs_natCast]
+    exact hc.symm.gcd_eq_one
+  have hcop := hc.of_dvd_right (Int.gcd_dvd_natAbs_left n q)
+  calc
+    ramanujanSum q n = ramanujanSum ((q / Int.gcd n q) * Int.gcd n q) n :=
+      congrArg (ramanujanSum · n) (Nat.div_mul_cancel hd).symm
+    _ = _ := by
+      rw [ramanujanSum_mul hcop, ramanujanSum_of_gcd_eq_one hg,
+        ramanujanSum_congr (Int.modEq_zero_iff_dvd.mpr (Int.gcd_dvd_left n q)),
+        ramanujanSum_zero_right]
+
+/-- For squarefree `q`, the absolute value of `c_q(n)` is exactly `φ(gcd(n, q))`. -/
+theorem norm_ramanujanSum_of_squarefree {q : ℕ} (hq : Squarefree q) (n : ℤ) :
+    ‖ramanujanSum q n‖ = (Int.gcd n q).totient := by
+  have hs := hq.squarefree_of_dvd (Nat.div_dvd_of_dvd (Nat.gcd_dvd_right n.natAbs q))
+  rw [ramanujanSum_of_squarefree hq, norm_mul, Complex.norm_natCast, Complex.norm_intCast]
+  simp only [Int.gcd_def, Int.natAbs_natCast, ← Int.cast_abs,
+    ArithmeticFunction.abs_moebius_eq_one_of_squarefree hs, Int.cast_one, one_mul]
+
 /-! ### Prime powers -/
 
 /-- `c_{p^{k+1}}(n) = p^{k+1} · 1_{p^{k+1} ∣ n} - p^k · 1_{p^k ∣ n}`. -/
@@ -347,6 +381,21 @@ example : ramanujanSum 2 1 = -1 := by
 example : ramanujanSum 6 0 = 2 := by
   rw [ramanujanSum_zero_right, show Nat.totient 6 = 2 by decide]
   norm_num
+
+-- For squarefree q the exact norm gives the first step in the chain of totient bounds.
+example {q : ℕ} (hq : Squarefree q) (n : ℤ) :
+    ‖ramanujanSum q n‖ = (Int.gcd n q).totient ∧ (Int.gcd n q).totient ≤ q.totient := by
+  have h := norm_ramanujanSum_of_squarefree hq n
+  refine ⟨h, ?_⟩
+  exact_mod_cast h.ge.trans (norm_ramanujanSum_le_totient q n)
+
+-- At modulus 6 the factor at 2 contributes -1 and the factor at 3 contributes 2.
+example : ramanujanSum 6 3 = -2 := by
+  have h6 : Squarefree 6 := (Nat.squarefree_mul_iff (m := 2) (n := 3)).mpr
+    ⟨by decide, Nat.prime_two.squarefree, Nat.prime_three.squarefree⟩
+  rw [ramanujanSum_of_squarefree h6]
+  norm_num [Int.gcd_def, Nat.totient_prime Nat.prime_three,
+    ArithmeticFunction.moebius_apply_prime Nat.prime_two]
 
 example : ramanujanSum 4 2 = -2 := by
   rw [show (4 : ℕ) = 2 ^ (1 + 1) by norm_num, ramanujanSum_prime_pow_succ Nat.prime_two]

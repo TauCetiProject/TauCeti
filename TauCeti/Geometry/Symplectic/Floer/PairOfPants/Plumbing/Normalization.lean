@@ -242,7 +242,7 @@ namespace SmoothTwoForm
 open Floer
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   {Ha Hb : Puncture → ℝ → M → ℝ} {ca cb : Puncture → ℝ → ℝ} {q : Puncture} {L : ℝ}
 
 /-- **Normalizing the Hamiltonians does not change the Floer equation on the plumbed

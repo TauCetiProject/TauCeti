@@ -57,7 +57,7 @@ theorem jetCongruenceError_le {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
     (le_self_pow₀ (by linarith : 1 ≤ L) (by decide : 100 ≠ 0)).trans D.log_b_pow_le
   have hxR : (20 : ℝ) ≤ x := by linarith
   have hx : 20 ≤ x := by exact_mod_cast hxR
-  have hxx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
+  have hxx₁ : x ≤ D.x₁ := D.x_le_x₁_and_x₁_le_b.1
   have hx₁b : D.x₁ ≤ D.b := (Nat.le_self_pow (by decide) D.x₁).trans D.pow_x₁_le_b
   have hm : m ≤ x := D.chainLength_le_cutoff
   have hn' : n ≤ x ^ 7 := hn.trans (definiteRank_le_pow_seven hx hm D.rank_mem.2)

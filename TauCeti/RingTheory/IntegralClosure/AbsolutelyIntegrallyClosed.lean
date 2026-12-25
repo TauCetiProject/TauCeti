@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Algebra.CharP.Frobenius.Fixed
 
 import Mathlib.Algebra.Polynomial.Lifts
@@ -16,6 +18,7 @@ import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.Polynomial.ScaleRoots
+import TauCeti.FieldTheory.Finite.RootsOfUnity
 import TauCeti.RingTheory.Subring.Basic
 
 /-!
@@ -41,9 +44,15 @@ be stable under the quotients and localizations used to cut a valuation ring int
   and only if every monic polynomial over `A` is a product of monic linear factors.
 * `TauCeti.IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq`: every element has `n`-th roots for
   all `n > 0`.
+* `PerfectRing.of_isAbsolutelyIntegrallyClosed`: a reduced absolutely integrally closed ring of
+  prime characteristic `p` is perfect.
 * `TauCeti.IsAbsolutelyIntegrallyClosed.natCard_frobeniusFixedSubring`: in an absolutely
   integrally closed domain of characteristic `p`, the subring fixed by the `p ^ n`-power
   Frobenius, `n ≠ 0`, has exactly `p ^ n` elements.
+* `TauCeti.IsAbsolutelyIntegrallyClosed.exists_isPrimitiveRoot_frobeniusFixedSubring`: in an
+  absolutely integrally closed domain of characteristic `p`, the subring fixed by the
+  `p ^ n`-power Frobenius, `n ≠ 0`, has a primitive `d`-th root of unity for every
+  `d ∣ p ^ n - 1`.
 * `TauCeti.isAbsolutelyIntegrallyClosed_iff_isAlgClosed`: for a field, the notion is
   `IsAlgClosed`.
 * `TauCeti.IsAbsolutelyIntegrallyClosed.of_surjective` and
@@ -118,6 +127,13 @@ theorem exists_pow_nat_eq [IsAbsolutelyIntegrallyClosed A] (x : A) {n : ℕ} (hn
   obtain ⟨z, hz⟩ := exists_root (X ^ n - C x) (monic_X_pow_sub_C x hn.ne')
     (by rwa [natDegree_X_pow_sub_C])
   exact ⟨z, by simpa [sub_eq_zero] using hz⟩
+
+/-- A reduced absolutely integrally closed ring of prime characteristic `p` is perfect. -/
+theorem _root_.PerfectRing.of_isAbsolutelyIntegrallyClosed (A : Type*) (p : ℕ) [CommRing A]
+    [IsAbsolutelyIntegrallyClosed A] [IsReduced A] [Fact p.Prime] [CharP A p] :
+    PerfectRing A p :=
+  PerfectRing.ofSurjective A p fun x ↦
+    IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq x (Fact.out : p.Prime).pos
 
 /-- **The field of `q` elements inside an absolutely integrally closed domain.** In an absolutely
 integrally closed domain of characteristic `p` and for `n ≠ 0`, the subring of elements fixed by the
@@ -206,6 +222,17 @@ theorem iSup_of_directed {R ι : Type*} [CommRing R] [Nonempty ι] {S : ι → S
       ((lifts_iff_coeff_lifts (f := inc) p).mpr fun n ↦ ⟨⟨(p.coeff n : R), hmem n⟩, rfl⟩) hp
     obtain ⟨a, ha⟩ := exists_root q hq (hqdeg ▸ hdeg)
     exact ⟨inc a, ha.map inc⟩
+
+/-- In an absolutely integrally closed domain of characteristic `p` and for `n ≠ 0`, the subring
+fixed by the `p ^ n`-power Frobenius, a field with `p ^ n` elements, contains a primitive `d`-th
+root of unity for every divisor `d` of `p ^ n - 1`. -/
+theorem exists_isPrimitiveRoot_frobeniusFixedSubring [IsAbsolutelyIntegrallyClosed A] [IsDomain A]
+    (p : ℕ) [Fact p.Prime] [CharP A p] {n d : ℕ} (hn : n ≠ 0) (hd : d ∣ p ^ n - 1) :
+    ∃ a : frobeniusFixedSubring A p n, IsPrimitiveRoot a d := by
+  let _ := (isField_frobeniusFixedSubring A p hn).toField
+  have := finite_frobeniusFixedSubring A p n hn
+  refine exists_isPrimitiveRoot_of_dvd_natCard_sub_one ?_
+  rwa [natCard_frobeniusFixedSubring (A := A) p hn]
 
 end IsAbsolutelyIntegrallyClosed
 

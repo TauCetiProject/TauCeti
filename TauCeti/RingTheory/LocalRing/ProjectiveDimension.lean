@@ -13,6 +13,7 @@ import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.Algebra.Category.ModuleCat.ProjectiveDimension
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Algebra.Category.ModuleCat.Projective.MinimalResolution.ChainComplex
 import TauCeti.Algebra.Homology.HomologicalComplex.Augmented
 import TauCeti.RingTheory.Ideal.Operations
@@ -125,7 +126,6 @@ dimension at most `n`, hence so does `𝔪 ⧸ x 𝔪` over `R ⧸ (x)`, and the
 theorem hasProjectiveDimensionLE_residueField_quotient {R : Type u} [CommRing R]
     [IsLocalRing R] [Small.{v} R] {n : ℕ} {x : R} (hxm : x ∈ maximalIdeal R)
     (hx2 : x ∉ maximalIdeal R ^ 2) (hx : x ∈ nonZeroDivisors R) [IsLocalRing (R ⧸ span {x})]
-    [Small.{v} (R ⧸ span {x})]
     [HasProjectiveDimensionLE (ModuleCat.of R (Shrink.{v} (R ⧸ maximalIdeal R))) (n + 1)] :
     HasProjectiveDimensionLE (ModuleCat.of (R ⧸ span {x})
       (Shrink.{v} ((R ⧸ span {x}) ⧸ maximalIdeal (R ⧸ span {x})))) n := by
@@ -148,8 +148,7 @@ theorem hasProjectiveDimensionLE_residueField_quotient {R : Type u} [CommRing R]
   obtain ⟨i, r, hri⟩ := exists_comp_eq_id_of_notMem_sq hxm hx2
   let e₁ : (M ⧸ I • (⊤ : Submodule R M)) ≃ₗ[R ⧸ I]
       (maximalIdeal R ⧸ I • (⊤ : Submodule R (maximalIdeal R))) :=
-    (Submodule.Quotient.equiv _ _ (Shrink.linearEquiv R (maximalIdeal R)) (by
-      rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range])).extendScalarsOfSurjective
+    ((Shrink.linearEquiv R (maximalIdeal R)).quotientSMulTopCongr I).extendScalarsOfSurjective
       (Ideal.Quotient.mk_surjective (I := I))
   let e₂ : Shrink.{v} ((R ⧸ I) ⧸ maximalIdeal (R ⧸ I)) ≃ₗ[R ⧸ I]
       (R ⧸ I) ⧸ (maximalIdeal R).map q :=

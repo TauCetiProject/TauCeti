@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Analytic.Sign
 public import TauCeti.Geometry.RealAnalytic.Semianalytic.Basic
 public import Mathlib.Topology.DiscreteSubset
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.Order.IntermediateValue
 
 /-!
@@ -19,7 +20,9 @@ is semianalytic. This gives the one-dimensional local normal form without a poly
 assumption on the analytic functions defining the set.
 
 In particular the frontier is locally contained in the center point. A set that is semianalytic
-at every point therefore has discrete frontier, meeting each compact set in finitely many points.
+at every point therefore has discrete frontier, meeting each compact set in finitely many points,
+and the same holds in every finite-dimensional real normed space of dimension at most one
+(`TauCeti.IsSemianalytic.finite_frontier_inter_of_finrank_le_one`).
 
 ## References
 
@@ -164,5 +167,29 @@ given compact set. No boundedness or closedness assumption on the semianalytic s
 theorem IsSemianalytic.finite_frontier_inter {s K : Set ℝ} (hs : IsSemianalytic s)
     (hK : IsCompact K) : (frontier s ∩ K).Finite :=
   (hK.inter_left isClosed_frontier).finite (hs.isDiscrete_frontier.mono inter_subset_left)
+
+section FiniteDimensional
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- In a finite-dimensional real normed space of dimension at most one, a semianalytic set has only
+finitely many frontier points in any compact set. -/
+theorem IsSemianalytic.finite_frontier_inter_of_finrank_le_one
+    (hE : Module.finrank ℝ E ≤ 1) {s C : Set E} (hs : IsSemianalytic s) (hC : IsCompact C) :
+    (frontier s ∩ C).Finite := by
+  rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hE with h | h
+  · have : Subsingleton E := ⟨fun x y => by
+      rw [finrank_zero_iff_forall_zero.1 h x, finrank_zero_iff_forall_zero.1 h y]⟩
+    exact (Set.subsingleton_of_subsingleton).finite
+  · -- Read `s` on the real line through a linear isomorphism.
+    let e : E ≃L[ℝ] ℝ := ContinuousLinearEquiv.ofFinrankEq (by rw [h, Module.finrank_self])
+    have hs' : IsSemianalytic (e.symm ⁻¹' s) := hs.preimage (e.symm.analyticOnNhd univ)
+    refine ((hs'.finite_frontier_inter (hC.image e.continuous)).image e.symm).subset ?_
+    rintro x ⟨hxs, hxC⟩
+    refine ⟨e x, ⟨?_, x, hxC, rfl⟩, e.symm_apply_apply x⟩
+    rw [← ContinuousLinearEquiv.coe_toHomeomorph, ← Homeomorph.preimage_frontier]
+    simpa using hxs
+
+end FiniteDimensional
 
 end TauCeti

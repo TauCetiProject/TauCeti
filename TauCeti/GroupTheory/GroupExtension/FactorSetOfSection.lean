@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.GroupExtension.Basic
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.GroupTheory.GroupExtension.Basic
 public import TauCeti.GroupTheory.GroupExtension.Of.FactorSet
+public import TauCeti.GroupTheory.GroupExtension.Pullback
 import TauCeti.Algebra.GroupAction.Trivial
 
 /-!
@@ -64,6 +65,9 @@ bookkeeping (`TauCeti.GroupExtension.factorSetFun`, `TauCeti.GroupExtension.norm
   `f` of the factor set of the section.
 * `TauCeti.GroupExtension.section_mul`: `σ g * σ h = inl (α (g, h)) * σ (g * h)`, the defining
   property of the factor set.
+* `GroupExtension.Section.inl_mul_section_mul_inl_mul_section`: the multiplication of an
+  extension with an arbitrary kernel in the coordinates `inl m * σ g` of a section, twisted by
+  conjugation by the section and by its factor set.
 * `TauCeti.GroupExtension.factorSetToGroupExtensionEquiv`: the extension is equivalent to the
   twisted product built from its factor set, and `TauCeti.GroupExtension.exists_factorSet` is the
   resulting existence statement for an arbitrary extension with abelian kernel.
@@ -71,6 +75,10 @@ bookkeeping (`TauCeti.GroupExtension.factorSetFun`, `TauCeti.GroupExtension.norm
   product built from `α`, using its canonical section, returns `α`.
 * `TauCeti.GroupExtension.isMulCoboundary₂_div`: two normalized sections give factor sets that
   differ by a multiplicative `2`-coboundary.
+* `GroupExtension.factorSetFun_pullbackSectionComap`: the factor set of the section that a pullback
+  gets along a homomorphism `f` is the original factor set, read along `f`.
+* `GroupExtension.Section.map_inl_factorSetFun`: a map of extensions that carries one section to
+  another carries the factor set of the first to that of the second.
 * `GroupExtension.Section.map_inl_factorSetFun_of_le_center`: a map of extensions into a central
   extension carries the factor set of a section to that of a target section, up to a coboundary.
 
@@ -175,11 +183,37 @@ theorem inl_factorSetFun (σ : S.Section) (g h : G) :
     S.inl (factorSetFun σ (g, h)) = σ g * σ h * (σ (g * h))⁻¹ :=
   MonoidHom.apply_ofInjective_symm S.inl_injective _
 
+/-- The kernel inclusion sends the factor of a section at the pair of identities to the value of
+the section at the identity. -/
+theorem inl_factorSetFun_one_one (σ : S.Section) : S.inl (factorSetFun σ (1, 1)) = σ 1 := by
+  simp
+
 /-- **The factor set measures the failure of a section to be a homomorphism.** This matches the
 convention of `TauCeti.FactorSet.canonicalSection_mul`. -/
 theorem section_mul (σ : S.Section) (g h : G) :
     (σ g : E) * σ h = S.inl (factorSetFun σ (g, h)) * σ (g * h) := by
   rw [inl_factorSetFun, inv_mul_cancel_right]
+
+/-- **A map of extensions that carries one section to another carries their factor sets to each
+other.** Let `φ : E →* E'` map a section `σ` of `S` to a section `σ'` of `S'` over a homomorphism
+`β` of the quotients: `φ (σ g) = σ' (β g)`. Then `φ` sends the factor `f(g, h)` of `σ` to the
+factor `f'(β g, β h)` of `σ'`. Neither section need be normalized, and no abelian-kernel
+hypothesis is required. -/
+theorem _root_.GroupExtension.Section.map_inl_factorSetFun {M' E' G' : Type*} [Group M']
+    [Group E'] [Group G'] {S' : GroupExtension M' E' G'} (σ : S.Section) (σ' : S'.Section)
+    (φ : E →* E') (β : G →* G') (hσ : ∀ g, φ (σ g) = σ' (β g)) (g h : G) :
+    φ (S.inl (factorSetFun σ (g, h))) = S'.inl (factorSetFun σ' (β g, β h)) := by
+  simp only [inl_factorSetFun, map_mul, map_inv, hσ]
+
+/-- **Multiplication in the coordinates of a section.** Writing the elements of an extension as
+`S.inl m * σ g`, the product of two of them has kernel coordinate twisted by conjugation by the
+section and by its factor set. No abelian-kernel hypothesis is required. -/
+theorem _root_.GroupExtension.Section.inl_mul_section_mul_inl_mul_section (σ : S.Section)
+    (m n : M) (g h : G) :
+    S.inl m * σ g * (S.inl n * σ h) =
+      S.inl (m * S.conjAct (σ g) n * factorSetFun σ (g, h)) * σ (g * h) := by
+  simp only [map_mul, GroupExtension.inl_conjAct_comm, inl_factorSetFun]
+  group
 
 /-- A normalized section has trivial factor whenever its first argument is the identity. -/
 @[simp]
@@ -253,14 +287,15 @@ theorem factorSet_monoidHomComp {N : Type*} [CommGroup N] [MulDistribMulAction G
     (hinl : φ.comp S.inl = S'.inl.comp f.toMonoidHom) (hright : S'.rightHom.comp φ = S.rightHom) :
     factorSet (σ.monoidHomComp φ hright) (by rw [σ.monoidHomComp_apply, hσ, map_one]) hact' =
       (factorSet σ hσ hact).map f := by
-  -- The two factor sets agree after the injective inclusion of the kernel into `E'`, where both
-  -- read `φ (σ g) * φ (σ h) * (φ (σ (g * h)))⁻¹`.
+  -- The two factor sets agree after the injective inclusion of the kernel into `E'`, since `φ`
+  -- carries `σ` to the transported section.
   ext ⟨g, h⟩
   refine S'.inl_injective ?_
   have key : S'.inl (f (factorSet σ hσ hact (g, h))) = φ (S.inl (factorSet σ hσ hact (g, h))) :=
     (DFunLike.congr_fun hinl _).symm
-  rw [inl_factorSet, FactorSet.map_apply, key, inl_factorSet, map_mul φ, map_mul φ, map_inv φ]
-  simp only [GroupExtension.Section.monoidHomComp_apply]
+  rw [FactorSet.map_apply, key, coe_factorSet, coe_factorSet,
+    σ.map_inl_factorSetFun (σ.monoidHomComp φ hright) φ (MonoidHom.id G)
+      (fun g ↦ (σ.monoidHomComp_apply φ hright g).symm), MonoidHom.id_apply, MonoidHom.id_apply]
 
 end FactorSet
 
@@ -295,6 +330,112 @@ noncomputable def factorSetToGroupExtensionEquiv : (factorSet σ hσ hact).group
 theorem factorSetToGroupExtensionEquiv_apply (x : (factorSet σ hσ hact).Extension) :
     factorSetToGroupExtensionEquiv σ hσ hact x = S.inl x.left * σ x.right :=
   (rfl)
+
+/-- The `G`-coordinate of the twisted-product form of `x : E` is its image in `G`. -/
+@[simp]
+theorem factorSetToGroupExtensionEquiv_symm_apply_right (x : E) :
+    ((factorSetToGroupExtensionEquiv σ hσ hact).symm x).right = S.rightHom x := by
+  simpa using
+    GroupExtension.Equiv.rightHom_map (factorSetToGroupExtensionEquiv σ hσ hact).symm x
+
+/-- The twisted-product form of `inl a * σ g` is `⟨a, g⟩`. -/
+@[simp]
+theorem factorSetToGroupExtensionEquiv_symm_inl_mul (a : M) (g : G) :
+    (factorSetToGroupExtensionEquiv σ hσ hact).symm (S.inl a * σ g) = ⟨a, g⟩ := by
+  rw [← factorSetToGroupExtensionEquiv_apply σ hσ hact ⟨a, g⟩,
+    GroupExtension.Equiv.symm_apply_apply]
+
+/-- Every `x : E` is `inl a * σ (rightHom x)`, with `a` the `M`-coordinate of its twisted-product
+form. -/
+theorem inl_factorSetToGroupExtensionEquiv_symm_left_mul (x : E) :
+    S.inl ((factorSetToGroupExtensionEquiv σ hσ hact).symm x).left * σ (S.rightHom x) = x := by
+  rw [← factorSetToGroupExtensionEquiv_symm_apply_right σ hσ hact x,
+    ← factorSetToGroupExtensionEquiv_apply, GroupExtension.Equiv.apply_symm_apply]
+
+section Map
+
+variable {N : Type*} [CommGroup N] [MulDistribMulAction G N] (f : M →*[G] N)
+
+/-- **The homomorphism from an extension to the twisted product of the pushforward of its factor
+set** along an equivariant `f : M → N`: identify `E` with the twisted product of the factor set of
+`σ`, by the inverse of `TauCeti.GroupExtension.factorSetToGroupExtensionEquiv`, and apply `f` to
+the `M`-coordinate (`TauCeti.FactorSet.mapExtension`). It restricts to `f` on the kernels
+(`TauCeti.GroupExtension.toFactorSetMapHom_comp_inl`) and covers the identity of `G`
+(`TauCeti.GroupExtension.rightHom_comp_toFactorSetMapHom`). -/
+noncomputable def toFactorSetMapHom : E →* ((factorSet σ hσ hact).map f).Extension :=
+  ((factorSet σ hσ hact).mapExtension f).comp
+    (factorSetToGroupExtensionEquiv σ hσ hact).symm.toMulEquiv.toMonoidHom
+
+/-- `TauCeti.GroupExtension.toFactorSetMapHom` is `TauCeti.FactorSet.mapExtension` after the inverse
+of `TauCeti.GroupExtension.factorSetToGroupExtensionEquiv`. -/
+theorem coe_toFactorSetMapHom :
+    ⇑(toFactorSetMapHom σ hσ hact f) =
+      (factorSet σ hσ hact).mapExtension f ∘ (factorSetToGroupExtensionEquiv σ hσ hact).symm :=
+  (rfl)
+
+@[simp]
+theorem toFactorSetMapHom_comp_inl :
+    (toFactorSetMapHom σ hσ hact f).comp S.inl =
+      (FactorSet.inl ((factorSet σ hσ hact).map f)).comp f.toMonoidHom := by
+  refine MonoidHom.ext fun m => ?_
+  rw [MonoidHom.comp_apply, coe_toFactorSetMapHom, Function.comp_apply,
+    GroupExtension.Equiv.map_inl, FactorSet.groupExtension_inl]
+  exact DFunLike.congr_fun (FactorSet.mapExtension_comp_inl _ f) m
+
+@[simp]
+theorem rightHom_comp_toFactorSetMapHom :
+    (FactorSet.rightHom ((factorSet σ hσ hact).map f)).comp (toFactorSetMapHom σ hσ hact f) =
+      S.rightHom := by
+  refine MonoidHom.ext fun x => ?_
+  rw [MonoidHom.comp_apply, coe_toFactorSetMapHom, Function.comp_apply,
+    ← factorSetToGroupExtensionEquiv_symm_apply_right σ hσ hact x]
+  exact (DFunLike.congr_fun (FactorSet.rightHom_comp_mapExtension _ f) _).trans
+    (FactorSet.rightHom_apply _ _)
+
+end Map
+
+section Comap
+
+variable {G' : Type*} [Group G'] [MulDistribMulAction G' M] (φ : G' →* G)
+  (hφ : ∀ (g : G') (m : M), g • m = φ g • m)
+
+/-- **The homomorphism from the twisted product of the pullback of the factor set of `σ`** along
+`φ : G' → G` to the extension: the homomorphism of twisted products
+`TauCeti.FactorSet.comapExtension` over `φ`, followed by the identification
+`TauCeti.GroupExtension.factorSetToGroupExtensionEquiv`. It is the identity on the kernels
+(`TauCeti.GroupExtension.ofFactorSetComapHom_comp_inl`) and covers `φ`
+(`TauCeti.GroupExtension.rightHom_comp_ofFactorSetComapHom`). -/
+noncomputable def ofFactorSetComapHom : ((factorSet σ hσ hact).comap φ hφ).Extension →* E :=
+  (factorSetToGroupExtensionEquiv σ hσ hact).toMulEquiv.toMonoidHom.comp
+    ((factorSet σ hσ hact).comapExtension φ hφ)
+
+/-- `TauCeti.GroupExtension.ofFactorSetComapHom` is `TauCeti.FactorSet.comapExtension` followed by
+`TauCeti.GroupExtension.factorSetToGroupExtensionEquiv`. -/
+theorem coe_ofFactorSetComapHom :
+    ⇑(ofFactorSetComapHom σ hσ hact φ hφ) =
+      factorSetToGroupExtensionEquiv σ hσ hact ∘ (factorSet σ hσ hact).comapExtension φ hφ :=
+  (rfl)
+
+@[simp]
+theorem ofFactorSetComapHom_comp_inl :
+    (ofFactorSetComapHom σ hσ hact φ hφ).comp (FactorSet.inl ((factorSet σ hσ hact).comap φ hφ)) =
+      S.inl := by
+  refine MonoidHom.ext fun m => ?_
+  rw [MonoidHom.comp_apply, coe_ofFactorSetComapHom, Function.comp_apply,
+    ← MonoidHom.comp_apply ((factorSet σ hσ hact).comapExtension φ hφ),
+    FactorSet.comapExtension_comp_inl, ← FactorSet.groupExtension_inl]
+  exact GroupExtension.Equiv.map_inl _ m
+
+@[simp]
+theorem rightHom_comp_ofFactorSetComapHom :
+    S.rightHom.comp (ofFactorSetComapHom σ hσ hact φ hφ) =
+      φ.comp (FactorSet.rightHom ((factorSet σ hσ hact).comap φ hφ)) := by
+  refine MonoidHom.ext fun x => ?_
+  rw [MonoidHom.comp_apply, coe_ofFactorSetComapHom, Function.comp_apply,
+    GroupExtension.Equiv.rightHom_map, FactorSet.groupExtension_rightHom]
+  exact DFunLike.congr_fun (FactorSet.rightHom_comp_comapExtension _ φ hφ) x
+
+end Comap
 
 end Equiv
 
@@ -480,3 +621,30 @@ theorem _root_.GroupExtension.evalFactorSet_single (σ : S.Section) (g h : G) (n
 end EvalFactorSet
 
 end TauCeti.GroupExtension
+
+namespace GroupExtension
+
+open TauCeti.GroupExtension
+
+section SectionComap
+
+variable {M E Q G G' : Type*} [Group M] [Group E] [Group Q] [Group G] [Group G']
+  (S : GroupExtension M E Q) (q : G →* Q) (f : G' →* G)
+
+/-- The factor set of `GroupExtension.pullbackSectionComap` is the factor set of the original
+section, read along `f`. -/
+@[simp]
+theorem factorSetFun_pullbackSectionComap (σ : (S.pullback q).Section) (p : G' × G') :
+    factorSetFun (S.pullbackSectionComap q f σ) p = factorSetFun σ (f p.1, f p.2) := by
+  obtain ⟨a, b⟩ := p
+  have h₁ := congrArg (S.pullbackSnd (q.comp f))
+    (inl_factorSetFun (S.pullbackSectionComap q f σ) a b)
+  have h₂ := congrArg (S.pullbackSnd q) (inl_factorSetFun σ (f a) (f b))
+  rw [← MonoidHom.comp_apply, pullbackSnd_comp_inl] at h₁ h₂
+  apply S.inl_injective
+  rw [h₁, h₂]
+  simp only [map_mul, map_inv, pullbackSnd_apply, coe_pullbackSectionComap_apply]
+
+end SectionComap
+
+end GroupExtension

@@ -563,8 +563,7 @@ private theorem exists_besselPotentialSpace_complexMethod_continuousLinearEquiv 
   set C := besselPotentialSpace E F s₀ p₀ s₁ p₁
   set D := besselPotentialSpace E F 0 p₀ 0 p₁
   set sθ := (1 - θ) * s₀ + θ * s₁
-  have hp_top : p ≠ ∞ := fun h ↦ hp₀_top ((eq_top_iff_of_inv_eq hθ hp).1 h).1
-  set eD := besselPotentialSpaceOfOrderComplexMethodEquiv E F 0 p₀ p₁ hθ hp hp_top
+  set eD := besselPotentialSpaceOfOrderComplexMethodEquiv E F 0 p₀ p₁ hθ hp
   -- `J^{s_θ}` maps `[H^{s₀,p₀}, H^{s₁,p₁}]_θ` to `[L^{p₀}, L^{p₁}]_θ`, and `J^{-s_θ}` back.
   obtain ⟨TB, hTB⟩ := exists_besselPotentialSpace_complexMethod_map (E := E) (F := F) hp₀
     hp₀_top hp₁ hp₁_top s₀ s₁ 0 0 (Ioo_subset_Icc_self hθ)
@@ -748,9 +747,8 @@ theorem MemSobolev.map_of_forall_intCast (hp : 1 < p) (hp_top : p ≠ ∞) (hq :
   have hθ' : Int.fract s ∈ Ioo (0 : ℝ) 1 :=
     ⟨(Int.fract_nonneg s).lt_of_ne' hs, Int.fract_lt_one s⟩
   have hr (r : ℝ≥0∞) :
-      r⁻¹ = ENNReal.ofReal (1 - Int.fract s) * r⁻¹ + ENNReal.ofReal (Int.fract s) * r⁻¹ := by
-    rw [← add_mul, ← ENNReal.ofReal_add (by linarith [hθ'.2]) hθ'.1.le, sub_add_cancel,
-      ENNReal.ofReal_one, one_mul]
+      r⁻¹ = ENNReal.ofReal (1 - Int.fract s) * r⁻¹ + ENNReal.ofReal (Int.fract s) * r⁻¹ :=
+    (ofReal_one_sub_mul_add_ofReal_mul (Ioo_subset_Icc_self hθ') _).symm
   rw [hθ] at hu ⊢
   exact map_of_memSobolev_of_memSobolev hp hp_top hp hp_top hq hq_top hq hq_top hθ' (hr p) (hr q)
     A (hA _ h₀) (hA _ (Int.natAbs_floor_add_one_le_natCeil_abs hs)) hu
@@ -775,9 +773,8 @@ theorem exists_norm_inclusion_le_mul_norm_inclusion_rpow_mul_norm_rpow (hp : 1 <
     (ht : t = (1 - θ) * r + θ * s) :
     ∃ C : ℝ, ∀ u : H^{s, p}(E, F),
       ‖inclusion hts u‖ ≤ C * ‖inclusion (hrt.trans hts) u‖ ^ (1 - θ) * ‖u‖ ^ θ := by
-  have hpθ : p⁻¹ = ENNReal.ofReal (1 - θ) * p⁻¹ + ENNReal.ofReal θ * p⁻¹ := by
-    rw [← add_mul, ← ENNReal.ofReal_add (by linarith [hθ.2]) hθ.1.le, sub_add_cancel,
-      ENNReal.ofReal_one, one_mul]
+  have hpθ : p⁻¹ = ENNReal.ofReal (1 - θ) * p⁻¹ + ENNReal.ofReal θ * p⁻¹ :=
+    (ofReal_one_sub_mul_add_ofReal_mul (Ioo_subset_Icc_self hθ) _).symm
   let C := besselPotentialSpace E F r p s p
   let e : C.ComplexMethodSpace θ ≃L[ℂ] H^{(1 - θ) * r + θ * s, p}(E, F) :=
     besselPotentialSpaceComplexMethodContinuousLinearEquiv E F r s p p hp hp_top hp hp_top hθ hpθ

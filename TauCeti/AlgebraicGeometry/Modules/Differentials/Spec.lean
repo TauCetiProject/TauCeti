@@ -83,11 +83,6 @@ variable (R : Type u) [CommRing R] (A : CommRingCat.{u}) [Algebra R A]
 /-- The basic open `D(f)`, as an open of the scheme `Spec A`. -/
 private abbrev basicOpen (f : A) : (Spec A).Opens := PrimeSpectrum.basicOpen f
 
-private instance (f : A) : IsLocalization.Away f Γ(Spec A, basicOpen A f) := by
-  -- `basicOpen A f` unfolds to Mathlib's basic open, for which the instance is stated.
-  unfold basicOpen
-  infer_instance
-
 variable {R A} in
 /-- An `R`-derivation of `𝒪_{Spec A}` is determined by its values on the global sections coming
 from `A`. -/
@@ -249,7 +244,7 @@ private def toTilde : (Spec A).relativeDifferentials R ⟶ tilde (.of A Ω[A⁄R
 
 private lemma toTilde_universalDerivation (U : (Spec A).Opensᵒᵖ) (s : (Spec A).presheaf.obj U) :
     (toTilde R A).val.app U (((Spec A).universalDerivation R).d s) = (tildeDerivation R A).d s :=
-  congr($(Scheme.relativeDifferentialsHomEquiv_symm_fac R (Spec A) (tildeDerivation R A)).d s)
+  (Spec A).relativeDifferentialsHomEquiv_symm_app_d R (tildeDerivation R A) s
 
 private lemma toTilde_liftKaehlerDifferential (ω : Ω[A⁄R]) :
     (toTilde R A).val.app (op ⊤)

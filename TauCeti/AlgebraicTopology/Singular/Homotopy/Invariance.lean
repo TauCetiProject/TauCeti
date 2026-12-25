@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Basic
 public import Mathlib.AlgebraicTopology.SingularHomology.HomotopyInvariance
 public import Mathlib.Topology.Homotopy.Equiv
 public import TauCeti.Topology.Category.TopPair
+import Mathlib.CategoryTheory.MorphismProperty.Retract
 
 /-!
 # Homotopy invariance of relative singular homology
@@ -19,8 +20,10 @@ A homotopy between maps of topological pairs induces a chain homotopy between th
 of relative singular chain complexes, so homotopic maps of pairs induce the same map on relative
 singular homology, and maps of pairs that are inverse to each other up to homotopy induce
 isomorphisms on it.  This is the homotopy axiom of Eilenberg--Steenrod for the relative singular
-theory.  In particular, if `s ⊆ c ⊆ t` and `t` strong deformation retracts onto `c`, the inclusion
-of pairs `(c, s) ⟶ (t, s)` induces isomorphisms on relative singular homology
+theory.  More generally, a retract up to homotopy of a map of pairs inducing an isomorphism induces
+one too (`TopPair.isIso_singularHomologyMap_of_retract`).  In particular, if `s ⊆ c ⊆ t` and `t`
+strong deformation retracts onto `c`, the inclusion of pairs `(c, s) ⟶ (t, s)` induces isomorphisms
+on relative singular homology
 (`TopPair.isIso_singularHomologyMap_ofInclusionMap_inclusion_of_homotopyRel`), and if `t` strong
 deformation retracts onto `s` the relative homology of `(t, s)` vanishes
 (`TopPair.isZero_singularHomology_ofInclusion_of_homotopyRel`), as it does whenever a homotopy
@@ -141,6 +144,30 @@ lemma isIso_singularHomologyMap (f : P ⟶ P') (f' : P' ⟶ P) (H : Homotopy (f 
     exact H.toSSetPair
   · rw [← Functor.map_comp, ← CategoryTheory.Functor.map_id]
     exact H'.toSSetPair
+
+/-- **Retracts up to homotopy of maps of pairs.** Let `f` be a retract of a map of pairs `g`, by
+maps `i, r` of the sources and `i', r'` of the targets whose composites `i ≫ r` and `i' ≫ r'` are
+homotopic to identities. If `g` induces an isomorphism on relative singular homology in degree `n`,
+so does `f`. -/
+theorem isIso_singularHomologyMap_of_retract {Q Q' : TopPair.{w}} {f : P ⟶ P'} {g : Q ⟶ Q'}
+    {i : P ⟶ Q} {r : Q ⟶ P} {i' : P' ⟶ Q'} {r' : Q' ⟶ P'} (hi : i ≫ g = f ≫ i')
+    (hr : r ≫ f = g ≫ r') (H : Homotopic (i ≫ r) (𝟙 P)) (H' : Homotopic (i' ≫ r') (𝟙 P')) (R : C)
+    (n : ℕ) [hg : IsIso (TopPair.singularHomologyMap g R n)] :
+    IsIso (TopPair.singularHomologyMap f R n) := by
+  have key {P Q : TopPair.{w}} {i : P ⟶ Q} {r : Q ⟶ P} (H : Homotopic (i ≫ r) (𝟙 P)) :
+      TopPair.singularHomologyMap i R n ≫ TopPair.singularHomologyMap r R n = 𝟙 _ := by
+    rw [← singularHomologyMap_comp, H.some.congr_singularHomologyMap R n, singularHomologyMap_id]
+  refine MorphismProperty.of_retract (P := .isomorphisms C) (g := TopPair.singularHomologyMap g R n)
+    { i := Arrow.homMk (TopPair.singularHomologyMap i R n) (TopPair.singularHomologyMap i' R n) ?_
+      r := Arrow.homMk (TopPair.singularHomologyMap r R n) (TopPair.singularHomologyMap r' R n) ?_
+      retract := ?_ } hg
+  · exact (singularHomologyMap_comp ..).symm.trans
+      ((congrArg (TopPair.singularHomologyMap · R n) hi).trans (singularHomologyMap_comp ..))
+  · exact (singularHomologyMap_comp ..).symm.trans
+      ((congrArg (TopPair.singularHomologyMap · R n) hr).trans (singularHomologyMap_comp ..))
+  · ext
+    · exact key H
+    · exact key H'
 
 /-- **A pair whose identity deforms into its subspace has no relative homology**: if the identity
 of `P` is homotopic, as a map of pairs, to a map whose map of ambient spaces factors through the
@@ -348,11 +375,22 @@ theorem singularHomologyFunctor_map_eq_of_homotopic {C : Type u} [Category.{v} C
 
 variable (k : Type w) [Ring k] (n : ℕ)
 
+/-- Homotopic continuous maps induce the same map on the homology of the singular chains
+`TauCeti.singularChains k`. -/
+theorem Homotopic.homologyMap_singularChains_map_eq {Y Z : Type w} [TopologicalSpace Y]
+    [TopologicalSpace Z] {g g' : C(Y, Z)} (H : g.Homotopic g') :
+    HomologicalComplex.homologyMap ((singularChains k).map (TopCat.ofHom g)) n =
+      HomologicalComplex.homologyMap ((singularChains k).map (TopCat.ofHom g')) n :=
+  -- The carriers agree by `TauCeti.singularHomologyFunctor_obj_obj`.
+  (singularHomologyFunctor_obj_map_eq_homologyMap (ModuleCat.of k k) n _).symm.trans
+    ((singularHomologyFunctor_map_eq_of_homotopic (ModuleCat.of k k) n H).trans
+      (singularHomologyFunctor_obj_map_eq_homologyMap (ModuleCat.of k k) n _))
+
 /-- Homotopic continuous maps induce the same map on singular homology. -/
 theorem singularHomologyMap_eq_of_homotopic {Y Z : Type w} [TopologicalSpace Y]
     [TopologicalSpace Z] {g g' : C(Y, Z)} (H : g.Homotopic g') :
     singularHomologyMap k n g = singularHomologyMap k n g' :=
-  congrArg ModuleCat.Hom.hom (singularHomologyFunctor_map_eq_of_homotopic (ModuleCat.of k k) n H)
+  congrArg ModuleCat.Hom.hom (H.homologyMap_singularChains_map_eq k n)
 
 /-- A continuous map with a left inverse up to homotopy is injective on singular homology. -/
 theorem injective_singularHomologyMap_of_homotopic_comp_id {Y Z : Type w} [TopologicalSpace Y]

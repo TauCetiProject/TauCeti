@@ -205,11 +205,21 @@ noncomputable def weylSimple (i : I) : R.weylGroup hA :=
 theorem coe_weylSimple (i : I) :
     (R.weylSimple hA i : Dual K H ≃ₗ[K] Dual K H) = R.simpleReflection hA i := (rfl)
 
+/-- The simple reflection `sᵢ` acts on a weight by `λ ↦ λ - λ(hᵢ) αᵢ`. -/
+theorem weylSimple_smul (i : I) (lam : Dual K H) :
+    R.weylSimple hA i • lam = lam - lam (R.coroot i) • R.root i := by
+  rw [weylGroup_smul_def, coe_weylSimple, simpleReflection_apply]
+
 /-- The difference between the actions of `v` and `v * sᵢ` on a weight `lam` is the translated
 simple root scaled by the value of `lam` on the simple coroot. -/
 theorem smul_sub_mul_weylSimple_smul (v : R.weylGroup hA) (i : I) (lam : Dual K H) :
     v • lam - (v * R.weylSimple hA i) • lam = lam (R.coroot i) • (v • R.root i) := by
   simp [mul_smul, Subgroup.smul_def, coe_weylSimple, simpleReflection_apply]
+
+/-- The simple reflection `sᵢ` sends `αᵢ` to `-αᵢ`. -/
+@[simp]
+theorem weylSimple_smul_root_self (i : I) : R.weylSimple hA i • R.root i = -R.root i := by
+  simp [weylSimple_smul, root_coroot, hA, two_smul]
 
 @[simp]
 theorem weylSimple_mul_self (i : I) :
@@ -365,6 +375,20 @@ theorem weylGroup_apply_apply (w : R.weylGroup hA) (φ : Dual K H) (h : H) :
     (w : Dual K H ≃ₗ[K] Dual K H) φ h = φ (R.ambientAction hA w⁻¹ h) := by
   rw [← R.ambientAction_symm_dualMap hA w, LinearEquiv.dualMap_apply, map_inv,
     LinearEquiv.coe_inv]
+
+/-- The Weyl conjugate `v sᵢ v⁻¹` acts by `λ ↦ λ - λ(v hᵢ) v(αᵢ)`. -/
+theorem mul_weylSimple_mul_inv_smul (v : R.weylGroup hA) (i : I) (lam : Dual K H) :
+    (v * R.weylSimple hA i * v⁻¹) • lam =
+      lam - lam (R.ambientAction hA v (R.coroot i)) • (v • R.root i) := by
+  have h : (v⁻¹ • lam) (R.coroot i) = lam (R.ambientAction hA v (R.coroot i)) := by
+    rw [weylGroup_smul_def, weylGroup_apply_apply, inv_inv]
+  rw [← h, mul_smul, ← R.smul_sub_mul_weylSimple_smul hA v i (v⁻¹ • lam),
+    smul_inv_smul, sub_sub_cancel]
+
+/-- The functional `v(αᵢ)` takes the value `2` on `v(hᵢ)`. -/
+theorem smul_root_apply_ambientAction (v : R.weylGroup hA) (i : I) :
+    (v • R.root i) (R.ambientAction hA v (R.coroot i)) = 2 := by
+  rw [weylGroup_smul_def, apply_ambientAction, root_coroot, hA]
 
 /-- **The Weyl group fixes the Cartan center pointwise.** -/
 theorem ambientAction_of_mem_cartanCenter (w : R.weylGroup hA) {h : H}

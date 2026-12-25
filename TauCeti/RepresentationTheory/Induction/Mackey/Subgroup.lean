@@ -95,6 +95,8 @@ along which the restriction and induction in each summand of the Mackey decompos
 * `TauCeti.mackeySubgroup_comap`, `TauCeti.finite_mackeySubgroup_comap`: pulling back subgroups
   along a group homomorphism commutes with forming the Mackey subgroup, and preserves finiteness
   when the homomorphism is injective.
+* `TauCeti.mackeySubgroup_pi`: the Mackey subgroup of a tuple at product subgroups is the product
+  of the Mackey subgroups of its coordinates.
 * `MonoidHom.natCard_comap_map_stabilizer_dvd`: the preimage under an injective `ψ : Δ →* Q` of the
   `π`-image of the `K`-stabilizer of a coset `g Γ` has order dividing `|Γ ∩ g⁻¹ K g|`.
 
@@ -531,6 +533,17 @@ theorem finite_mackeySubgroup_comap {G' : Type*} [Group G'] {f : G' →* G}
       (⟨f x.val, x.property⟩ : mackeySubgroup (f h) H K))
     fun x y hxy ↦ Subtype.ext (hf (congrArg Subtype.val hxy))
 
+/-- The Mackey subgroup `(∏ Γ i) ∩ g (∏ K i) g⁻¹` of a tuple `g` is the product of the Mackey
+subgroups `Γ i ∩ g_i K i g_i⁻¹` of its coordinates. -/
+@[simp]
+theorem mackeySubgroup_pi {ι : Type*} {G' : ι → Type*} [∀ i, Group (G' i)]
+    (Γ K : ∀ i, Subgroup (G' i)) (g : ∀ i, G' i) :
+    mackeySubgroup g (Subgroup.pi Set.univ K) (Subgroup.pi Set.univ Γ) =
+      Subgroup.pi Set.univ fun i ↦ mackeySubgroup (g i) (K i) (Γ i) := by
+  ext x
+  simp only [mem_mackeySubgroup_iff, Subgroup.mem_pi, Set.mem_univ, true_implies, Pi.mul_apply,
+    Pi.inv_apply, forall_and]
+
 end Comap
 
 end TauCeti
@@ -555,3 +568,23 @@ theorem natCard_comap_map_stabilizer_dvd {G Q Δ : Type*} [Group G] [Group Q] [G
         rw [TauCeti.stabilizer_eq_mackeySubgroup_subgroupOf, h_card]
 
 end MonoidHom
+
+namespace Function.Injective
+
+open TauCeti
+
+/-- At a point `g` with trivial stabilizer `mackeySubgroup g K φ.range`, for an injective `φ`,
+`φ h · g · k = g` with `k ∈ K` forces `h = 1` and `k = 1`. -/
+theorem eq_one_of_mackeySubgroup_eq_bot_of_map_mul_mul_eq {H G : Type*} [Group H] [Group G]
+    {φ : H →* G} (hφ : Function.Injective φ) {K : Subgroup G} {g : G}
+    (hfree : mackeySubgroup g K φ.range = ⊥) {h : H} {k : K} (he : φ h * g * k = g) :
+    h = 1 ∧ k = 1 := by
+  have hconj : g⁻¹ * φ h * g = (k : G)⁻¹ := by
+    rw [mul_assoc, eq_mul_inv_of_mul_eq he, inv_mul_cancel_left]
+  have hm : φ h ∈ mackeySubgroup g K φ.range :=
+    mem_mackeySubgroup_iff.mpr ⟨⟨h, rfl⟩, hconj ▸ K.inv_mem k.property⟩
+  rw [hfree, Subgroup.mem_bot] at hm
+  refine ⟨(map_eq_one_iff φ hφ).mp hm, Subtype.ext ?_⟩
+  simpa [hm] using hconj.symm
+
+end Function.Injective

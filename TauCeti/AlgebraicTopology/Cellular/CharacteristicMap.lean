@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cellular.SkeletonNeighborhood
+public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Excision
 public import TauCeti.AlgebraicTopology.Singular.Excision
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Excision
 public import TauCeti.Analysis.Normed.Module.Ball.Radial.Push
 public import TauCeti.Topology.CWComplex.Classical.OpenCells
 
 /-!
-# The characteristic maps of the `n`-cells induce isomorphisms on relative homology
+# The characteristic maps of the `n`-cells induce isomorphisms on relative homology and cohomology
 
 For a relative CW complex, the characteristic maps of the `n`-cells assemble into a map of pairs
 `TauCeti.characteristicPairMap C n : ∐ⱼ (Dⁿ, Sⁿ⁻¹) ⟶ (Xⁿ, Xⁿ⁻¹)` from the disjoint union, over
@@ -22,22 +23,29 @@ singular homology in every degree; in degree `n` it identifies the cellular chai
 `Hₙ(Xⁿ, Xⁿ⁻¹)` with the relative homology of the disjoint union of the disk pairs, through maps
 of pairs rather than abstract isomorphisms.
 
-The proof compares both pairs with their versions in which the subspace has been thickened.
-On the side of the complex, `TauCeti.isIso_singularHomologyMap_skeletonPairToNeighborhood`
-replaces `Xⁿ⁻¹` by its neighbourhood `TauCeti.skeletonNeighborhood C n`, obtained by removing the
-inner half of every open `n`-cell.  On the side of the disks, the radial deformation
-`TauCeti.radialPush 2⁻¹` replaces the boundary spheres by the shells `2⁻¹ ≤ ‖y‖ ≤ 1`.  The
-characteristic maps carry the thickened disk pairs to the thickened skeletal pair, and both
-thickened pairs contain the disjoint union of the open balls relative to their open shells: in the
-disks this is excision of the boundary spheres, and in the complex, where the open balls map
-homeomorphically onto the open `n`-cells (`TauCeti.iUnionOpenCellHomeomorph`), it is excision of
-`Xⁿ⁻¹`.
+The proof compares both pairs with their versions in which the subspace has been thickened to an
+open set.  On the side of the complex,
+`TauCeti.isIso_singularHomologyMap_skeletonPairToOpenNeighborhood` replaces `Xⁿ⁻¹` by its open
+neighbourhood `TauCeti.skeletonOpenNeighborhood C n`, obtained by removing the closed inner half of
+every open `n`-cell.  On the side of the disks, the radial deformation `TauCeti.radialPush 2⁻¹`
+replaces the boundary spheres by the open shells `2⁻¹ < ‖y‖ ≤ 1`.  The characteristic maps carry
+the thickened disk pairs to the thickened skeletal pair, and both thickened pairs contain the
+disjoint union of the open balls relative to their open shells: in the disks this is excision of
+the boundary spheres, and in the complex, where the open balls map homeomorphically onto the open
+`n`-cells (`TauCeti.iUnionOpenCellHomeomorph`), it is excision of `Xⁿ⁻¹`.  In both cases the
+inclusion of the open balls is an open embedding and the thickened subspace is open, which is the
+form of excision available for all three theories below.
 
 The same argument applies to relative homology with local coefficients: the thickenings are
 homotopy equivalences of pairs and excision holds with local coefficients, so for every local
 coefficient system `L` on `Xⁿ` the characteristic maps induce isomorphisms
 `Hₖ(∐ⱼ (Dⁿ, Sⁿ⁻¹); χ*L) ≅ Hₖ(Xⁿ, Xⁿ⁻¹; L)`
 (`TauCeti.isIso_twistedHomologyMap_characteristicPairMap`).
+
+So do they on relative cohomology with values in a local system,
+`Hᵏ(Xⁿ, Xⁿ⁻¹; L) ≅ Hᵏ(∐ⱼ (Dⁿ, Sⁿ⁻¹); χ*L)`
+(`TauCeti.isIso_directCohomologyMap_characteristicPairMap`), with excision in the form
+`TopPair.isIso_directCohomologyMap_of_isOpenEmbedding`.
 
 ## Main definitions and results
 
@@ -53,12 +61,15 @@ coefficient system `L` on `Xⁿ` the characteristic maps induce isomorphisms
   group `Hₙ(Xⁿ, Xⁿ⁻¹)` to the relative homology of `∐ⱼ (Dⁿ, Sⁿ⁻¹)`.
 * `TauCeti.isIso_twistedHomologyMap_characteristicPairMap`: the characteristic maps induce
   isomorphisms on relative homology with local coefficients in every degree.
+* `TauCeti.quasiIso_directCochainComplexMap_characteristicPairMap`,
+  `TauCeti.isIso_directCohomologyMap_characteristicPairMap`: they induce a quasi-isomorphism of
+  relative cochains, and isomorphisms on relative cohomology, with values in a local system.
 
 ## References
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
   Section 2.2, Lemma 2.34 and its proof, and Proposition 2.22 for the comparison through good
-  pairs; Section 3.H for homology with local coefficients.
+  pairs; Section 3.H for homology and cohomology with local coefficients.
 -/
 
 public section
@@ -82,16 +93,16 @@ abbrev sigmaDiskPair : TopPair.{w} :=
   TopPair.ofSubset (X := TopCat.of (Σ _ : ι, closedBall (0 : Fin n → ℝ) 1))
     {p | ‖(p.2 : Fin n → ℝ)‖ = 1}
 
-/-- The disks of `TauCeti.sigmaDiskPair` relative to the shells `2⁻¹ ≤ ‖y‖ ≤ 1`. -/
+/-- The disks of `TauCeti.sigmaDiskPair` relative to the open shells `2⁻¹ < ‖y‖ ≤ 1`. -/
 private abbrev sigmaShellPair : TopPair.{w} :=
   TopPair.ofSubset (X := TopCat.of (Σ _ : ι, closedBall (0 : Fin n → ℝ) 1))
-    {p | 2⁻¹ ≤ ‖(p.2 : Fin n → ℝ)‖}
+    {p | 2⁻¹ < ‖(p.2 : Fin n → ℝ)‖}
 
 /-- The open balls inside the disks of `TauCeti.sigmaDiskPair`, relative to the open shells
-`2⁻¹ ≤ ‖y‖ < 1`. -/
+`2⁻¹ < ‖y‖ < 1`. -/
 private abbrev sigmaOpenShellPair : TopPair.{w} :=
   TopPair.ofSubset (X := TopCat.of (Σ _ : ι, ball (0 : Fin n → ℝ) 1))
-    {p | 2⁻¹ ≤ ‖(p.2 : Fin n → ℝ)‖}
+    {p | 2⁻¹ < ‖(p.2 : Fin n → ℝ)‖}
 
 private lemma continuous_norm_sigma_snd :
     Continuous fun p : Σ _ : ι, closedBall (0 : Fin n → ℝ) 1 ↦ ‖(p.2 : Fin n → ℝ)‖ :=
@@ -162,14 +173,14 @@ lemma sigma_sphere_subset_shell :
 
 private lemma mapsTo_sphere_shell :
     MapsTo (𝟙 (TopCat.of (Σ _ : ι, closedBall (0 : Fin n → ℝ) 1)))
-      {p | ‖(p.2 : Fin n → ℝ)‖ = 1} {p | 2⁻¹ ≤ ‖(p.2 : Fin n → ℝ)‖} :=
-  fun _ hp ↦ sigma_sphere_subset_shell ι n hp
+      {p | ‖(p.2 : Fin n → ℝ)‖ = 1} {p | 2⁻¹ < ‖(p.2 : Fin n → ℝ)‖} :=
+  fun _ (hp : _ = _) ↦ (show (2 : ℝ)⁻¹ < 1 by norm_num).trans_eq hp.symm
 
 private lemma mapsTo_shell_sphere :
     MapsTo (TopCat.ofHom (X := TopCat.of (Σ _ : ι, closedBall (0 : Fin n → ℝ) 1))
       (Y := TopCat.of (Σ _ : ι, closedBall (0 : Fin n → ℝ) 1)) ((sigmaRadialPush ι n).curry 1))
-      {p | 2⁻¹ ≤ ‖(p.2 : Fin n → ℝ)‖} {p | ‖(p.2 : Fin n → ℝ)‖ = 1} :=
-  fun _ hp ↦ norm_sigmaRadialHomotopy_one ι n hp
+      {p | 2⁻¹ < ‖(p.2 : Fin n → ℝ)‖} {p | ‖(p.2 : Fin n → ℝ)‖ = 1} :=
+  fun _ (hp : _ < _) ↦ norm_sigmaRadialHomotopy_one ι n hp.le
 
 /-- The inclusion of pairs `∐ᵢ (Dⁿ, Sⁿ⁻¹) ⟶ ∐ᵢ (Dⁿ, shell)`. -/
 private def sigmaDiskPairToShellPair : sigmaDiskPair ι n ⟶ sigmaShellPair ι n :=
@@ -204,16 +215,15 @@ private def sigmaShellPairToDiskPairHomotopy :
     TopPair.Homotopy (sigmaShellPairToDiskPair ι n ≫ sigmaDiskPairToShellPair ι n)
       (𝟙 (sigmaShellPair ι n)) := by
   have h₂ : MapsTo (TopCat.ofHom ((sigmaRadialPush ι n).curry 1) ≫ 𝟙 _)
-      {p : Σ _ : ι, closedBall (0 : Fin n → ℝ) 1 | 2⁻¹ ≤ ‖(p.2 : Fin n → ℝ)‖}
-      {p | 2⁻¹ ≤ ‖(p.2 : Fin n → ℝ)‖} :=
+      {p : Σ _ : ι, closedBall (0 : Fin n → ℝ) 1 | 2⁻¹ < ‖(p.2 : Fin n → ℝ)‖}
+      {p | 2⁻¹ < ‖(p.2 : Fin n → ℝ)‖} :=
     fun _ hp ↦ mapsTo_sphere_shell ι n (mapsTo_shell_sphere ι n hp)
   rw [sigmaDiskPairToShellPair, sigmaShellPairToDiskPair, ← TopPair.ofSubsetMap_comp _ _ _ _ h₂,
     ← TopPair.ofSubsetMap_id (fun _ hx ↦ hx)]
-  refine TopPair.ofSubsetHomotopy (sigmaRadialHomotopy ι n).symm fun t p hp ↦ ?_
+  refine TopPair.ofSubsetHomotopy (sigmaRadialHomotopy ι n).symm fun t p (hp : _ < _) ↦ ?_
   -- As above, restate the goal on the deformation itself.
-  change 2⁻¹ ≤ ‖((sigmaRadialHomotopy ι n (σ t, p)).2 : Fin n → ℝ)‖
-  rw [mem_ofPred_eq] at hp
-  exact hp.trans (norm_le_norm_sigmaRadialHomotopy ι n _ p)
+  change 2⁻¹ < ‖((sigmaRadialHomotopy ι n (σ t, p)).2 : Fin n → ℝ)‖
+  exact hp.trans_le (norm_le_norm_sigmaRadialHomotopy ι n _ p)
 
 private lemma isIso_singularHomologyMap_sigmaDiskPairToShellPair
     {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Preadditive A]
@@ -233,55 +243,68 @@ private def sigmaOpenShellPairToShellPair : sigmaOpenShellPair ι n ⟶ sigmaShe
         continuous_subtypeVal |>.subtype_mk _⟩)
     rfl
 
-/-- The open cover of `∐ᵢ Dⁿ` by the open balls `‖y‖ < 1` and the open shells `2⁻¹ < ‖y‖`, along
-which the boundary spheres are excised. -/
-private def sigmaShellCover (b : Bool) : Set (Σ _ : ι, closedBall (0 : Fin n → ℝ) 1) :=
-  bif b then {p | ‖(p.2 : Fin n → ℝ)‖ < 1} else {p | 2⁻¹ < ‖(p.2 : Fin n → ℝ)‖}
+/-- The first component of `sigmaOpenShellPairToShellPair` is the inclusion of the open balls into
+the disks, by definition. -/
+private lemma coe_fst_sigmaOpenShellPairToShellPair :
+    ⇑(ConcreteCategory.hom (TopPair.Hom.fst (sigmaOpenShellPairToShellPair ι n))) =
+      @Sigma.map ι ι (fun _ ↦ ball (0 : Fin n → ℝ) 1) (fun _ ↦ closedBall (0 : Fin n → ℝ) 1) id
+        fun _ ↦ inclusion ball_subset_closedBall :=
+  rfl
 
-/-- The hypotheses of excision for `∐ᵢ (open ball, open shell) ⟶ ∐ᵢ (Dⁿ, shell)` along the cover
-`sigmaShellCover`: the map is an embedding whose subspace is the full preimage of the shells, and
-each member of the cover lies in the shells or in the open balls. -/
+/-- The open balls fill the disks of `∐ᵢ Dⁿ` outside the boundary spheres. -/
+private lemma range_fst_sigmaOpenShellPairToShellPair :
+    Set.range (TopPair.Hom.fst (sigmaOpenShellPairToShellPair ι n)) =
+      {p | ‖(p.2 : Fin n → ℝ)‖ < 1} := by
+  ext ⟨i, y⟩
+  refine ⟨?_, fun (hy : ‖(y : Fin n → ℝ)‖ < 1) ↦ ⟨⟨i, y, mem_ball_zero_iff.2 hy⟩, rfl⟩⟩
+  rintro ⟨⟨j, z⟩, h⟩
+  rw [coe_fst_sigmaOpenShellPairToShellPair, Sigma.map_mk] at h
+  obtain ⟨rfl, hzy⟩ := Sigma.mk.inj_iff.1 h
+  rw [← eq_of_heq hzy]
+  exact mem_ball_zero_iff.1 z.property
+
+/-- The hypotheses of excision for `∐ᵢ (open ball, open shell) ⟶ ∐ᵢ (Dⁿ, shell)`: the map is an open
+embedding whose subspace is the full preimage of the shells, the shells are open, and together
+with the open balls they cover the disks. -/
 private lemma excisive_sigmaOpenShellPairToShellPair :
-    IsEmbedding (TopPair.Hom.fst (sigmaOpenShellPairToShellPair ι n)) ∧
+    IsOpenEmbedding (TopPair.Hom.fst (sigmaOpenShellPairToShellPair ι n)) ∧
       (∀ x, TopPair.Hom.fst (sigmaOpenShellPairToShellPair ι n) x ∈
           Set.range (sigmaShellPair ι n).map → x ∈ Set.range (sigmaOpenShellPair ι n).map) ∧
-      (∀ b, IsOpen (sigmaShellCover ι n b)) ∧ ⋃ b, sigmaShellCover ι n b = univ ∧
-      ∀ b, sigmaShellCover ι n b ⊆ Set.range (sigmaShellPair ι n).map ∨
-        sigmaShellCover ι n b ⊆
-          Set.range (TopPair.Hom.fst (sigmaOpenShellPairToShellPair ι n)) := by
-  refine ⟨?_, ?_, fun b ↦ ?_, ?_, fun b ↦ ?_⟩
-  · -- `sigmaOpenShellPairToShellPair` is built by `TopPair.ofHom` from the bundled map
-    -- `Sigma.map id (inclusion _)`, so its first component is that map by definition; restating
-    -- the goal exposes the `Sigma.map` form that `isEmbedding_sigmaMap` matches.
-    change IsEmbedding (@Sigma.map ι ι (fun _ ↦ ball (0 : Fin n → ℝ) 1)
-      (fun _ ↦ closedBall (0 : Fin n → ℝ) 1) id fun _ ↦ inclusion ball_subset_closedBall)
-    rw [isEmbedding_sigmaMap Function.injective_id]
+      IsOpen (Set.range (sigmaShellPair ι n).map) ∧
+      Set.range (TopPair.Hom.fst (sigmaOpenShellPairToShellPair ι n)) ∪
+        Set.range (sigmaShellPair ι n).map = univ := by
+  refine ⟨⟨?_, ?_⟩, fun x hx ↦ ?_, ?_, ?_⟩
+  · rw [coe_fst_sigmaOpenShellPairToShellPair, isEmbedding_sigmaMap Function.injective_id]
     exact fun _ ↦ IsEmbedding.inclusion _
-  · rintro ⟨i, y⟩ ⟨⟨q, hqS⟩, hq⟩
-    have hq' : q = ⟨i, inclusion ball_subset_closedBall y⟩ := hq
-    have h : (2 : ℝ)⁻¹ ≤ ‖(y : Fin n → ℝ)‖ := by
-      rw [hq'] at hqS
-      exact hqS
-    exact ⟨⟨⟨i, y⟩, h⟩, rfl⟩
-  · cases b
-    · exact isOpen_lt continuous_const (continuous_norm_sigma_snd ι n)
-    · exact isOpen_lt (continuous_norm_sigma_snd ι n) continuous_const
-  · refine eq_univ_of_forall fun (p : Σ _ : ι, closedBall (0 : Fin n → ℝ) 1) ↦ mem_iUnion.2 ?_
+  · rw [range_fst_sigmaOpenShellPairToShellPair]
+    exact isOpen_lt (continuous_norm_sigma_snd ι n) continuous_const
+  · rw [TopPair.range_ofSubset_map, coe_fst_sigmaOpenShellPairToShellPair] at hx
+    rw [TopPair.range_ofSubset_map]
+    obtain ⟨i, y⟩ := x
+    -- Both shells are cut out by the norm of the coordinate, which the inclusion of the open
+    -- balls into the disks leaves unchanged. The shells are set-builder sets in the carrier of a
+    -- `TopCat.of`, where `mem_ofPred_eq` does not match syntactically, so `change` unfolds both
+    -- memberships to the defining norm inequalities.
+    rw [Sigma.map_mk] at hx
+    change 2⁻¹ < ‖((inclusion ball_subset_closedBall y : closedBall (0 : Fin n → ℝ) 1) :
+      Fin n → ℝ)‖ at hx
+    change 2⁻¹ < ‖(y : Fin n → ℝ)‖
+    rwa [coe_inclusion] at hx
+  · rw [TopPair.range_ofSubset_map]
+    exact isOpen_lt continuous_const (continuous_norm_sigma_snd ι n)
+  · rw [range_fst_sigmaOpenShellPairToShellPair, TopPair.range_ofSubset_map]
+    refine eq_univ_of_forall fun (p : Σ _ : ι, closedBall (0 : Fin n → ℝ) 1) ↦ ?_
     rcases lt_or_ge ‖(p.2 : Fin n → ℝ)‖ 1 with h | h
-    · exact ⟨true, h⟩
-    · exact ⟨false, show 2⁻¹ < ‖(p.2 : Fin n → ℝ)‖ by linarith⟩
-  · cases b
-    · exact Or.inl fun p (hp : 2⁻¹ < ‖(p.2 : Fin n → ℝ)‖) ↦ ⟨⟨p, hp.le⟩, rfl⟩
-    · exact Or.inr fun p (hp : ‖(p.2 : Fin n → ℝ)‖ < 1) ↦
-        ⟨⟨p.1, (p.2 : Fin n → ℝ), mem_ball_zero_iff.2 hp⟩, rfl⟩
+    · exact Or.inl h
+    · exact Or.inr (show 2⁻¹ < ‖(p.2 : Fin n → ℝ)‖ by linarith)
 
 /-- **Excision of the boundary spheres** from `∐ᵢ (Dⁿ, shell)`. -/
 private lemma isIso_singularHomologyMap_sigmaOpenShellPairToShellPair
     {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A] (R : A) (k : ℕ) :
     IsIso ((sigmaOpenShellPair ι n).singularHomologyMap
       (sigmaOpenShellPairToShellPair ι n) R k) :=
-  have ⟨hemb, hsnd, hU, hcov, hUf⟩ := excisive_sigmaOpenShellPairToShellPair ι n
-  TopPair.isIso_singularHomologyMap_of_open_cover R _ hemb hsnd _ hU hcov hUf k
+  have ⟨hf, hsnd, hB, hcov⟩ := excisive_sigmaOpenShellPairToShellPair ι n
+  TopPair.isIso_singularHomologyMap_of_isOpenEmbedding R _ hf hsnd hB hcov k
 
 end DiskPair
 
@@ -325,107 +348,106 @@ lemma characteristicPairMap_fst_apply (n : ℕ)
       (TopPair.Hom.fst (characteristicPairMap C n)) p).val = map n p.1 p.2 :=
   (rfl)
 
-@[simp]
 lemma characteristicPairMap_snd_apply (n : ℕ)
     (p : {p : Σ _ : cell C n, closedBall (0 : Fin n → ℝ) 1 // ‖(p.2 : Fin n → ℝ)‖ = 1}) :
     (ConcreteCategory.hom (Y := TopCat.of (skeletonLT C n))
       (TopPair.Hom.snd (characteristicPairMap C n)) p).val = map n p.val.1 p.val.2 :=
   (rfl)
 
-/-- The characteristic maps, as a map of pairs from the disks relative to their shells to the
-`n`-skeleton relative to `TauCeti.skeletonNeighborhood C n`. -/
-private def sigmaShellPairToNeighborhoodPair (n : ℕ) :
-    sigmaShellPair (cell C n) n ⟶ skeletonNeighborhoodPair C n :=
+/-- The characteristic maps, as a map of pairs from the disks relative to their open shells to the
+`n`-skeleton relative to `TauCeti.skeletonOpenNeighborhood C n`. -/
+private def sigmaShellPairToOpenNeighborhoodPair (n : ℕ) :
+    sigmaShellPair (cell C n) n ⟶ skeletonOpenNeighborhoodPair C n :=
   TopPair.ofHom (TopCat.ofHom (sigmaCharacteristicMap C n))
-    (TopCat.ofHom ⟨fun p ↦ ⟨map n p.val.1 p.val.2, (map_mem_skeletonNeighborhood_iff p.val.1
+    (TopCat.ofHom ⟨fun p ↦ ⟨map n p.val.1 p.val.2, (map_mem_skeletonOpenNeighborhood_iff p.val.1
       (mem_closedBall_zero_iff.1 p.val.2.property)).2 p.property⟩,
       (continuous_subtypeVal.comp ((sigmaCharacteristicMap C n).continuous.comp
         continuous_subtypeVal)).subtype_mk _⟩)
     rfl
 
-/-- The open cover of `Xⁿ` by the complement of `Xⁿ⁻¹` and the interior of
-`TauCeti.skeletonNeighborhood C n`, along which `Xⁿ⁻¹` is excised. -/
-private def skeletonNeighborhoodCover (n : ℕ) (b : Bool) :
-    Set (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) :=
-  bif b then (Subtype.val ⁻¹' (skeletonLT C n : Set X))ᶜ else
-    interior (Subtype.val ⁻¹' skeletonNeighborhood C n)
+/-- On the open balls the characteristic maps have image the union of the open `n`-cells, the
+complement of `Xⁿ⁻¹` in `Xⁿ`. -/
+private lemma range_fst_sigmaOpenShellPairToOpenNeighborhoodPair (n : ℕ) :
+    Set.range (TopPair.Hom.fst (sigmaOpenShellPairToShellPair (cell C n) n ≫
+        sigmaShellPairToOpenNeighborhoodPair C n)) =
+      (Subtype.val ⁻¹' (skeletonLT C n : Set X))ᶜ := by
+  ext x
+  refine ⟨?_, fun hx ↦ ?_⟩
+  · rintro ⟨⟨j, y⟩, rfl⟩
+    exact map_notMem_skeletonLT j (mem_ball_zero_iff.1 y.property)
+  · -- A point of `Xⁿ` outside `Xⁿ⁻¹` lies in an open `n`-cell.
+    obtain hx' | ⟨j, y, hy, hxy⟩ := mem_skeletonLT_succ_iff.1 x.property
+    · exact (hx hx').elim
+    · exact ⟨⟨j, y, mem_ball_zero_iff.2 hy⟩, Subtype.ext hxy⟩
 
-/-- The hypotheses of excision of `Xⁿ⁻¹` from `(Xⁿ, TauCeti.skeletonNeighborhood C n)`, read through
-the characteristic maps of the open `n`-cells, along the cover `skeletonNeighborhoodCover`. -/
-private lemma excisive_sigmaOpenShellPairToNeighborhoodPair (n : ℕ) :
-    IsEmbedding (TopPair.Hom.fst
-        (sigmaOpenShellPairToShellPair (cell C n) n ≫ sigmaShellPairToNeighborhoodPair C n)) ∧
-      (∀ x, TopPair.Hom.fst
-          (sigmaOpenShellPairToShellPair (cell C n) n ≫ sigmaShellPairToNeighborhoodPair C n) x ∈
-          Set.range (skeletonNeighborhoodPair C n).map →
+/-- The hypotheses of excision of `Xⁿ⁻¹` from `(Xⁿ, TauCeti.skeletonOpenNeighborhood C n)`, read
+through the characteristic maps of the open `n`-cells: on the open balls these are an open
+embedding whose subspace is the full preimage of `TauCeti.skeletonOpenNeighborhood C n`, which is
+open, and together with the open `n`-cells covers `Xⁿ`. -/
+private lemma excisive_sigmaOpenShellPairToOpenNeighborhoodPair (n : ℕ) :
+    IsOpenEmbedding (TopPair.Hom.fst (sigmaOpenShellPairToShellPair (cell C n) n ≫
+        sigmaShellPairToOpenNeighborhoodPair C n)) ∧
+      (∀ x, TopPair.Hom.fst (sigmaOpenShellPairToShellPair (cell C n) n ≫
+          sigmaShellPairToOpenNeighborhoodPair C n) x ∈
+          Set.range (skeletonOpenNeighborhoodPair C n).map →
         x ∈ Set.range (sigmaOpenShellPair (cell C n) n).map) ∧
-      (∀ b, IsOpen (skeletonNeighborhoodCover C n b)) ∧
-      ⋃ b, skeletonNeighborhoodCover C n b = univ ∧
-      ∀ b, skeletonNeighborhoodCover C n b ⊆ Set.range (skeletonNeighborhoodPair C n).map ∨
-        skeletonNeighborhoodCover C n b ⊆ Set.range (TopPair.Hom.fst
-          (sigmaOpenShellPairToShellPair (cell C n) n ≫ sigmaShellPairToNeighborhoodPair C n)) := by
+      IsOpen (Set.range (skeletonOpenNeighborhoodPair C n).map) ∧
+      Set.range (TopPair.Hom.fst (sigmaOpenShellPairToShellPair (cell C n) n ≫
+          sigmaShellPairToOpenNeighborhoodPair C n)) ∪
+        Set.range (skeletonOpenNeighborhoodPair C n).map = univ := by
   have hsub : (⋃ j : cell C n, openCell (C := C) n j) ⊆
       (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) := by
     rw [← skeletonLT_succ_diff_skeletonLT n]
     exact sdiff_subset
-  refine ⟨?_, ?_, fun b ↦ ?_, ?_, fun b ↦ ?_⟩
+  refine ⟨⟨?_, ?_⟩, fun ⟨j, y⟩ hy ↦ ?_, ?_, ?_⟩
   · -- On the open balls the characteristic maps are a homeomorphism onto the open `n`-cells.
     have h : ⇑(ConcreteCategory.hom (TopPair.Hom.fst
-        (sigmaOpenShellPairToShellPair (cell C n) n ≫ sigmaShellPairToNeighborhoodPair C n))) =
+        (sigmaOpenShellPairToShellPair (cell C n) n ≫ sigmaShellPairToOpenNeighborhoodPair C n))) =
         inclusion hsub ∘ iUnionOpenCellHomeomorph (C := C) n := by
       funext p
       exact Subtype.ext (iUnionOpenCellHomeomorph_apply n p).symm
     rw [h]
     exact (IsEmbedding.inclusion hsub).comp (iUnionOpenCellHomeomorph (C := C) n).isEmbedding
-  · rintro ⟨j, y⟩ ⟨⟨q, hqN⟩, hq⟩
-    have hy : map n j y ∈ skeletonNeighborhood C n := by
-      have : q = map n j y := congrArg Subtype.val hq
-      exact this ▸ hqN
-    exact ⟨⟨⟨j, y⟩, (map_mem_skeletonNeighborhood_iff j (mem_ball_zero_iff.1 y.property).le).1 hy⟩,
-        rfl⟩
-  · cases b
-    · exact isOpen_interior
-    · exact ((skeletonLT C n).closed.preimage continuous_subtypeVal).isOpen_compl
-  · refine eq_univ_of_forall fun (x : (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X)) ↦
-      mem_iUnion.2 ?_
+  · rw [range_fst_sigmaOpenShellPairToOpenNeighborhoodPair]
+    exact ((skeletonLT C n).closed.preimage continuous_subtypeVal).isOpen_compl
+  · rw [TopPair.range_ofInclusion_map] at hy
+    -- The first component of the composite sends `⟨j, y⟩` to `map n j y` by definition.
+    have hy' : map n j y ∈ skeletonOpenNeighborhood C n := hy
+    rw [map_mem_skeletonOpenNeighborhood_iff j (mem_ball_zero_iff.1 y.property).le] at hy'
+    exact ⟨⟨⟨j, y⟩, hy'⟩, rfl⟩
+  · rw [TopPair.range_ofInclusion_map]
+    exact isOpen_preimage_val_skeletonOpenNeighborhood C n
+  · rw [range_fst_sigmaOpenShellPairToOpenNeighborhoodPair, TopPair.range_ofInclusion_map]
+    refine eq_univ_of_forall fun (x : (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X)) ↦ ?_
     by_cases hx : (x : X) ∈ (skeletonLT C n : Set X)
-    · exact ⟨false, skeletonLT_subset_interior_skeletonNeighborhood C n hx⟩
-    · exact ⟨true, hx⟩
-  · cases b
-    · exact Or.inl fun (x : (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X))
-        (hx : x ∈ interior (Subtype.val ⁻¹' skeletonNeighborhood C n)) ↦
-          ⟨⟨x.val, interior_subset (s := Subtype.val ⁻¹' skeletonNeighborhood C n) hx⟩, rfl⟩
-    · -- A point of `Xⁿ` outside `Xⁿ⁻¹` lies in an open `n`-cell.
-      refine Or.inr fun (x : (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X)) hx ↦ ?_
-      obtain hx' | ⟨j, y, hy, hxy⟩ := mem_skeletonLT_succ_iff.1 x.property
-      · exact (hx hx').elim
-      · exact ⟨⟨j, y, mem_ball_zero_iff.2 hy⟩, Subtype.ext hxy⟩
+    · exact Or.inr (skeletonLT_subset_skeletonOpenNeighborhood n hx)
+    · exact Or.inl hx
 
-/-- **Excision of `Xⁿ⁻¹`** from `(Xⁿ, TauCeti.skeletonNeighborhood C n)`, read through the
+/-- **Excision of `Xⁿ⁻¹`** from `(Xⁿ, TauCeti.skeletonOpenNeighborhood C n)`, read through the
 characteristic maps of the open `n`-cells. -/
-private lemma isIso_singularHomologyMap_sigmaOpenShellPairToNeighborhoodPair
+private lemma isIso_singularHomologyMap_sigmaOpenShellPairToOpenNeighborhoodPair
     {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A] (R : A) (n k : ℕ) :
     IsIso ((sigmaOpenShellPair (cell C n) n).singularHomologyMap
-      (sigmaOpenShellPairToShellPair (cell C n) n ≫ sigmaShellPairToNeighborhoodPair C n)
+      (sigmaOpenShellPairToShellPair (cell C n) n ≫ sigmaShellPairToOpenNeighborhoodPair C n)
       R k) :=
-  have ⟨hemb, hsnd, hU, hcov, hUf⟩ := excisive_sigmaOpenShellPairToNeighborhoodPair C n
-  TopPair.isIso_singularHomologyMap_of_open_cover R _ hemb hsnd _ hU hcov hUf k
+  have ⟨hf, hsnd, hB, hcov⟩ := excisive_sigmaOpenShellPairToOpenNeighborhoodPair C n
+  TopPair.isIso_singularHomologyMap_of_isOpenEmbedding R _ hf hsnd hB hcov k
 
 /-- The square of pairs comparing the characteristic maps with their thickened versions: the
 characteristic maps followed by the thickening of the skeletal pair are the thickening of the disk
 pairs followed by the thickened characteristic maps. -/
-private lemma characteristicPairMap_comp_skeletonPairToNeighborhood (n : ℕ) :
-    characteristicPairMap C n ≫ skeletonPairToNeighborhood C n =
-      sigmaDiskPairToShellPair (cell C n) n ≫ sigmaShellPairToNeighborhoodPair C n := by
+private lemma characteristicPairMap_comp_skeletonPairToOpenNeighborhood (n : ℕ) :
+    characteristicPairMap C n ≫ skeletonPairToOpenNeighborhood C n =
+      sigmaDiskPairToShellPair (cell C n) n ≫ sigmaShellPairToOpenNeighborhoodPair C n := by
   ext x : 2
   · obtain ⟨⟨j, y⟩, hy⟩ := x
     have ha :
         (TopPair.Hom.snd (sigmaDiskPairToShellPair (cell C n) n) ⟨⟨j, y⟩, hy⟩).val = ⟨j, y⟩ :=
       TopPair.ofSubsetMap_snd_apply _ _ _
-    exact Subtype.ext ((skeletonPairToNeighborhood_snd_apply C n _).trans (congrArg
+    exact Subtype.ext ((skeletonPairToOpenNeighborhood_snd_apply C n _).trans (congrArg
       (fun p : Σ _ : cell C n, closedBall (0 : Fin n → ℝ) 1 ↦ map n p.1 p.2) ha.symm))
-  · exact (skeletonPairToNeighborhood_fst_apply C n _).trans (congrArg
-      (TopPair.Hom.fst (sigmaShellPairToNeighborhoodPair C n))
+  · exact (skeletonPairToOpenNeighborhood_fst_apply C n _).trans (congrArg
+      (TopPair.Hom.fst (sigmaShellPairToOpenNeighborhoodPair C n))
       (TopPair.ofSubsetMap_fst_apply _ (mapsTo_sphere_shell (cell C n) n) x)).symm
 
 section
@@ -439,23 +461,24 @@ instance isIso_singularHomologyMap_characteristicPairMap (n k : ℕ) :
   -- Thicken the subspaces on both sides: the square of pairs commutes, the thickening of the
   -- skeletal pair and of the disks are isomorphisms, and so is the thickened characteristic map,
   -- by excision on both sides.
-  have hsq := characteristicPairMap_comp_skeletonPairToNeighborhood C n
-  have := isIso_singularHomologyMap_sigmaOpenShellPairToNeighborhoodPair C R n k
+  have hsq := characteristicPairMap_comp_skeletonPairToOpenNeighborhood C n
+  have := isIso_singularHomologyMap_sigmaOpenShellPairToOpenNeighborhoodPair C R n k
   rw [TopPair.singularHomologyMap_comp] at this
   have := isIso_singularHomologyMap_sigmaOpenShellPairToShellPair (cell C n) n R k
   have := IsIso.of_isIso_comp_left
     ((sigmaOpenShellPair (cell C n) n).singularHomologyMap
       (sigmaOpenShellPairToShellPair (cell C n) n) R k)
-    ((sigmaShellPair (cell C n) n).singularHomologyMap (sigmaShellPairToNeighborhoodPair C n) R k)
+    ((sigmaShellPair (cell C n) n).singularHomologyMap
+      (sigmaShellPairToOpenNeighborhoodPair C n) R k)
   have := isIso_singularHomologyMap_sigmaDiskPairToShellPair (cell C n) n R k
-  have := isIso_singularHomologyMap_skeletonPairToNeighborhood C R n k
+  have := isIso_singularHomologyMap_skeletonPairToOpenNeighborhood C R n k
   have hcomp : IsIso ((sigmaDiskPair (cell C n) n).singularHomologyMap
-      (characteristicPairMap C n ≫ skeletonPairToNeighborhood C n) R k) := by
+      (characteristicPairMap C n ≫ skeletonPairToOpenNeighborhood C n) R k) := by
     rw [hsq, TopPair.singularHomologyMap_comp]
     infer_instance
   rw [TopPair.singularHomologyMap_comp] at hcomp
   exact IsIso.of_isIso_comp_right _
-    ((skeletonPair C n).singularHomologyMap (skeletonPairToNeighborhood C n) R k)
+    ((skeletonPair C n).singularHomologyMap (skeletonPairToOpenNeighborhood C n) R k)
 
 /-- The cellular chain group `Hₙ(Xⁿ, Xⁿ⁻¹)` is the relative singular homology of the disjoint
 union `∐ⱼ (Dⁿ, Sⁿ⁻¹)` of one disk pair for each `n`-cell; the inverse is induced by the
@@ -471,6 +494,17 @@ lemma cellularChainGroupIsoSigmaDiskPair_inv (n : ℕ) :
   (rfl)
 
 end
+
+/-- The thickening of the skeletal pair is the identity of `Xⁿ`, so the local coefficient system
+it pulls `L` back to is `L`, up to the canonical isomorphism. -/
+private def pullbackSkeletonPairToOpenNeighborhoodIso {R : Type u} [Ring R] (n : ℕ)
+    (L : LocalCoefficientSystem.{u, w, v} R (skeletonPair C n).fst) :
+    (LocalCoefficientSystem.pullback
+      (TopPair.Hom.fst (skeletonPairToOpenNeighborhood C n)).hom).obj L ≅ L :=
+  eqToIso (congrArg (fun g ↦ (LocalCoefficientSystem.pullback g).obj L)
+    (ContinuousMap.ext (skeletonPairToOpenNeighborhood_fst_apply C n) :
+      (TopPair.Hom.fst (skeletonPairToOpenNeighborhood C n)).hom = ContinuousMap.id _)) ≪≫
+    (LocalCoefficientSystem.pullbackIdIso _).app L
 
 section LocalCoefficients
 
@@ -490,17 +524,18 @@ private lemma isIso_twistedHomologyMap_sigmaDiskPairToShellPair (ι : Type w) (n
 private lemma isIso_twistedHomologyMap_sigmaOpenShellPairToShellPair (ι : Type w) (n k : ℕ)
     (L : LocalCoefficientSystem.{u, w, max w v} R (sigmaShellPair ι n).fst) :
     IsIso (TopPair.twistedHomologyMap (sigmaOpenShellPairToShellPair ι n) L k) :=
-  have ⟨hemb, hsnd, hU, hcov, hUf⟩ := excisive_sigmaOpenShellPairToShellPair ι n
-  TopPair.isIso_twistedHomologyMap_of_open_cover _ L hemb hsnd _ hU hcov hUf k
+  have ⟨hf, hsnd, hB, hcov⟩ := excisive_sigmaOpenShellPairToShellPair ι n
+  TopPair.isIso_twistedHomologyMap_of_isOpenEmbedding _ L hf hsnd hB hcov k
 
-/-- **Excision of `Xⁿ⁻¹`** from `(Xⁿ, TauCeti.skeletonNeighborhood C n)`, read through the
+/-- **Excision of `Xⁿ⁻¹`** from `(Xⁿ, TauCeti.skeletonOpenNeighborhood C n)`, read through the
 characteristic maps of the open `n`-cells, with local coefficients. -/
-private lemma isIso_twistedHomologyMap_sigmaOpenShellPairToNeighborhoodPair (n k : ℕ)
-    (L : LocalCoefficientSystem.{u, w, max w v} R (skeletonNeighborhoodPair C n).fst) :
+private lemma isIso_twistedHomologyMap_sigmaOpenShellPairToOpenNeighborhoodPair (n k : ℕ)
+    (L : LocalCoefficientSystem.{u, w, max w v} R (skeletonOpenNeighborhoodPair C n).fst) :
     IsIso (TopPair.twistedHomologyMap
-      (sigmaOpenShellPairToShellPair (cell C n) n ≫ sigmaShellPairToNeighborhoodPair C n) L k) :=
-  have ⟨hemb, hsnd, hU, hcov, hUf⟩ := excisive_sigmaOpenShellPairToNeighborhoodPair C n
-  TopPair.isIso_twistedHomologyMap_of_open_cover _ L hemb hsnd _ hU hcov hUf k
+      (sigmaOpenShellPairToShellPair (cell C n) n ≫ sigmaShellPairToOpenNeighborhoodPair C n)
+      L k) :=
+  have ⟨hf, hsnd, hB, hcov⟩ := excisive_sigmaOpenShellPairToOpenNeighborhoodPair C n
+  TopPair.isIso_twistedHomologyMap_of_isOpenEmbedding _ L hf hsnd hB hcov k
 
 /-- **The characteristic maps of the `n`-cells induce isomorphisms on relative homology with local
 coefficients**: for every local coefficient system `L` on the `n`-skeleton `Xⁿ`, the map
@@ -511,37 +546,117 @@ instance isIso_twistedHomologyMap_characteristicPairMap (n k : ℕ)
     IsIso (TopPair.twistedHomologyMap (characteristicPairMap C n) L k) := by
   -- As for constant coefficients, thicken the subspaces on both sides and use excision. The
   -- thickened skeletal pair has the same ambient space `Xⁿ`, so `L` is a system on it as well.
-  let L' : LocalCoefficientSystem.{u, w, max w v} R (skeletonNeighborhoodPair C n).fst := L
+  let L' : LocalCoefficientSystem.{u, w, max w v} R (skeletonOpenNeighborhoodPair C n).fst := L
   -- The thickened characteristic map is an isomorphism, by excision on both sides.
-  have hb : IsIso (TopPair.twistedHomologyMap (sigmaShellPairToNeighborhoodPair C n) L' k) := by
-    have h := isIso_twistedHomologyMap_sigmaOpenShellPairToNeighborhoodPair C n k L'
+  have hb : IsIso (TopPair.twistedHomologyMap (sigmaShellPairToOpenNeighborhoodPair C n) L' k) := by
+    have h := isIso_twistedHomologyMap_sigmaOpenShellPairToOpenNeighborhoodPair C n k L'
     rw [TopPair.twistedHomologyMap_comp] at h
     have := isIso_twistedHomologyMap_sigmaOpenShellPairToShellPair (cell C n) n k
       ((LocalCoefficientSystem.pullback
-        (TopPair.Hom.fst (sigmaShellPairToNeighborhoodPair C n)).hom).obj L')
+        (TopPair.Hom.fst (sigmaShellPairToOpenNeighborhoodPair C n)).hom).obj L')
     rwa [isIso_comp_left_iff, isIso_comp_left_iff] at h
   -- Hence so is the composite through the thickened disk pairs, which is the composite of the
   -- characteristic maps with the thickening of the skeletal pair.
   have hcomp : IsIso (TopPair.twistedHomologyMap
-      (characteristicPairMap C n ≫ skeletonPairToNeighborhood C n) L' k) := by
-    rw [characteristicPairMap_comp_skeletonPairToNeighborhood, TopPair.twistedHomologyMap_comp]
+      (characteristicPairMap C n ≫ skeletonPairToOpenNeighborhood C n) L' k) := by
+    rw [characteristicPairMap_comp_skeletonPairToOpenNeighborhood, TopPair.twistedHomologyMap_comp]
     have := isIso_twistedHomologyMap_sigmaDiskPairToShellPair (cell C n) n k
       ((LocalCoefficientSystem.pullback
-        (TopPair.Hom.fst (sigmaShellPairToNeighborhoodPair C n)).hom).obj L')
+        (TopPair.Hom.fst (sigmaShellPairToOpenNeighborhoodPair C n)).hom).obj L')
     infer_instance
   rw [TopPair.twistedHomologyMap_comp] at hcomp
-  have := isIso_twistedHomologyMap_skeletonPairToNeighborhood C n k L'
+  have := isIso_twistedHomologyMap_skeletonPairToOpenNeighborhood C n k L'
   rw [isIso_comp_left_iff, isIso_comp_right_iff] at hcomp
-  -- The thickening of the skeletal pair is the identity of `Xⁿ`, so the system it pulls `L` back
-  -- to is `L`, up to the canonical isomorphism, which the homology maps are natural in.
-  have hid : (TopPair.Hom.fst (skeletonPairToNeighborhood C n)).hom = ContinuousMap.id _ :=
-    ContinuousMap.ext (skeletonPairToNeighborhood_fst_apply C n)
-  let η : (LocalCoefficientSystem.pullback
-      (TopPair.Hom.fst (skeletonPairToNeighborhood C n)).hom).obj L' ≅ L :=
-    eqToIso (congrArg (fun g ↦ (LocalCoefficientSystem.pullback g).obj L') hid) ≪≫
-      (pullbackIdIso _).app L
-  exact (TopPair.isIso_twistedHomologyMap_iff_of_iso (characteristicPairMap C n) _ η k).1 hcomp
+  -- The system the thickening of the skeletal pair pulls `L` back to is `L`, up to the canonical
+  -- isomorphism, which the homology maps are natural in.
+  exact (TopPair.isIso_twistedHomologyMap_iff_of_iso (characteristicPairMap C n) _
+    (pullbackSkeletonPairToOpenNeighborhoodIso C n L) k).1 hcomp
 
 end LocalCoefficients
+
+section DirectCohomology
+
+/-! ### Relative cohomology with values in a local system -/
+
+open LocalCoefficientSystem
+
+variable {R : Type u} [Ring R]
+
+/-- **Excision of the boundary spheres** from `∐ᵢ (Dⁿ, shell)`, with values in a local system. -/
+private lemma quasiIso_directCochainComplexMap_sigmaOpenShellPairToShellPair (ι : Type w) (n : ℕ)
+    (L : LocalCoefficientSystem.{u, w, max u w v} R (sigmaShellPair ι n).fst) :
+    QuasiIso (TopPair.directCochainComplexMap (sigmaOpenShellPairToShellPair ι n) L) :=
+  have ⟨hf, hsnd, hB, hcov⟩ := excisive_sigmaOpenShellPairToShellPair ι n
+  TopPair.quasiIso_directCochainComplexMap_of_isOpenEmbedding.{u, w, v} L hf hsnd hB hcov
+
+/-- **Excision of `Xⁿ⁻¹`** from `(Xⁿ, TauCeti.skeletonOpenNeighborhood C n)`, read through the
+characteristic maps of the open `n`-cells, with values in a local system. -/
+private lemma quasiIso_directCochainComplexMap_sigmaOpenShellPairToOpenNeighborhoodPair (n : ℕ)
+    (L : LocalCoefficientSystem.{u, w, max u w v} R (skeletonOpenNeighborhoodPair C n).fst) :
+    QuasiIso (TopPair.directCochainComplexMap
+      (sigmaOpenShellPairToShellPair (cell C n) n ≫ sigmaShellPairToOpenNeighborhoodPair C n) L) :=
+  have ⟨hf, hsnd, hB, hcov⟩ := excisive_sigmaOpenShellPairToOpenNeighborhoodPair C n
+  TopPair.quasiIso_directCochainComplexMap_of_isOpenEmbedding.{u, w, v} L hf hsnd hB hcov
+
+/-- **The characteristic maps of the `n`-cells induce quasi-isomorphisms of relative cochains with
+values in a local system**: for every local coefficient system `L` on the `n`-skeleton `Xⁿ`, the
+map `C*(Xⁿ, Xⁿ⁻¹; L) ⟶ C*(∐ⱼ (Dⁿ, Sⁿ⁻¹); χ*L)` induced by the characteristic maps `χ` is a
+quasi-isomorphism. -/
+theorem quasiIso_directCochainComplexMap_characteristicPairMap (n : ℕ)
+    (L : LocalCoefficientSystem.{u, w, max u w v} R (skeletonPair C n).fst) :
+    QuasiIso (TopPair.directCochainComplexMap (characteristicPairMap C n) L) := by
+  -- The open thickening of the skeletal pair has the same ambient space `Xⁿ`, so `L` is a system
+  -- on it as well.
+  let L' : LocalCoefficientSystem.{u, w, max u w v} R (skeletonOpenNeighborhoodPair C n).fst := L
+  -- The thickened characteristic map is a quasi-isomorphism, by excision on both sides.
+  have hg : QuasiIso (TopPair.directCochainComplexMap
+      (sigmaShellPairToOpenNeighborhoodPair C n) L') := by
+    have h :=
+      quasiIso_directCochainComplexMap_sigmaOpenShellPairToOpenNeighborhoodPair.{w, v, u} C n L'
+    have := quasiIso_directCochainComplexMap_sigmaOpenShellPairToShellPair.{w, v, u}
+      (cell C n) n ((LocalCoefficientSystem.pullback
+        (TopPair.Hom.fst (sigmaShellPairToOpenNeighborhoodPair C n)).hom).obj L')
+    rw [TopPair.directCochainComplexMap_comp] at h
+    exact (quasiIso_iff_comp_right _ _).1 h
+  -- The thickenings of the disk pairs and of the skeletal pair are homotopy equivalences.
+  have hj : QuasiIso (TopPair.directCochainComplexMap
+      (sigmaDiskPairToShellPair (cell C n) n) ((LocalCoefficientSystem.pullback
+        (TopPair.Hom.fst (sigmaShellPairToOpenNeighborhoodPair C n)).hom).obj L')) :=
+    ⟨fun k ↦ (quasiIsoAt_iff_isIso_homologyMap _ k).2
+      (TopPair.isIso_directCohomologyMap_of_homotopyInverse.{u, w, max u v} _ _
+        (sigmaShellPairToDiskPair (cell C n) n)
+        ⟨sigmaDiskPairToShellPairHomotopy (cell C n) n⟩
+        ⟨sigmaShellPairToDiskPairHomotopy (cell C n) n⟩ k)⟩
+  have hi : QuasiIso (TopPair.directCochainComplexMap
+      (skeletonPairToOpenNeighborhood C n) L') :=
+    ⟨fun k ↦ (quasiIsoAt_iff_isIso_homologyMap _ k).2
+      (isIso_directCohomologyMap_skeletonPairToOpenNeighborhood.{w, max u v, u} C n k L')⟩
+  -- Hence the characteristic map is a quasi-isomorphism with values in the pullback of `L` along
+  -- the thickening of the skeletal pair.
+  have hcomp : QuasiIso (TopPair.directCochainComplexMap
+      (characteristicPairMap C n ≫ skeletonPairToOpenNeighborhood C n) L') := by
+    rw [characteristicPairMap_comp_skeletonPairToOpenNeighborhood,
+      TopPair.directCochainComplexMap_comp]
+    infer_instance
+  rw [TopPair.directCochainComplexMap_comp] at hcomp
+  have hχ := (quasiIso_iff_comp_right _ _).1 ((quasiIso_iff_comp_left _ _).1 hcomp)
+  -- The system the thickening of the skeletal pair pulls `L` back to is `L`, up to the canonical
+  -- isomorphism, which the cochain maps are natural in.
+  rw [← quasiIso_iff_comp_left ((skeletonPair C n).directCochainComplexCoefficientMap
+      (pullbackSkeletonPairToOpenNeighborhoodIso C n L).hom),
+    TopPair.directCochainComplexMap_naturality]
+  infer_instance
+
+/-- **The characteristic maps of the `n`-cells induce isomorphisms on relative cohomology with
+values in a local system**: for every local coefficient system `L` on the `n`-skeleton `Xⁿ`, the
+map `Hᵏ(Xⁿ, Xⁿ⁻¹; L) ⟶ Hᵏ(∐ⱼ (Dⁿ, Sⁿ⁻¹); χ*L)` induced by the characteristic maps `χ` is an
+isomorphism in every degree `k`. -/
+instance isIso_directCohomologyMap_characteristicPairMap (n k : ℕ)
+    (L : LocalCoefficientSystem.{u, w, max u w v} R (skeletonPair C n).fst) :
+    IsIso (TopPair.directCohomologyMap (characteristicPairMap C n) L k) := by
+  have := quasiIso_directCochainComplexMap_characteristicPairMap.{w, v, u} C n L
+  infer_instance
+
+end DirectCohomology
 
 end TauCeti

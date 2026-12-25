@@ -10,8 +10,11 @@ public import TauCeti.RingTheory.Frobenius
 public import TauCeti.NumberTheory.LegendreSymbol.Frobenius
 public import TauCeti.NumberTheory.NumberField.AutomorphismAction
 public import TauCeti.NumberTheory.NumberField.IntegralSqrt
+import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.NumberTheory.NumberField.AlgEquiv
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Galois
 import TauCeti.RingTheory.Ideal.LiesOver
+import TauCeti.RingTheory.Invariant.Profinite.Frobenius
 
 /-!
 # Frobenius elements of number fields and their action on square roots
@@ -25,7 +28,8 @@ This file specializes Mathlib's Frobenius API to number fields:
 
 * Frobenius elements exist at every nonzero prime in a Galois extension. The rational-prime
   form uses the base ring `ℤ`, with exponent `p`, whereas the relative form at `K = ℚ` uses
-  the carrier `𝓞 ℚ`.
+  the carrier `𝓞 ℚ`. In a possibly infinite Galois extension, relative Frobenius elements
+  also exist whenever the base residue ring is finite.
 * At an unramified prime, two Frobenius automorphisms coincide. This conditional uniqueness
   requires no Galois hypothesis on the extension.
 * An isomorphism of extensions transports the Frobenius condition to the matching ideal.
@@ -40,6 +44,8 @@ on every generator of a multiquadratic field.
 
 * `NumberField.exists_isArithFrobAt`: a relative Frobenius exists at every nonzero prime in
   a Galois extension of number fields.
+* `NumberField.exists_isArithFrobAt_of_finite_quotient`: a relative Frobenius exists for a
+  possibly infinite Galois extension when the base residue ring is finite.
 * `NumberField.exists_isArithFrobAt_int_of_liesOver`: a `ℤ`-carrier Frobenius exists at
   every prime above a rational prime.
 * `RingEquiv.isArithFrobAt_algAutCongr`: a commuting square of field isomorphisms transports
@@ -61,6 +67,21 @@ open Ideal
 open scoped NumberField
 
 namespace NumberField
+
+/-- **Relative Frobenius elements exist.** For a Galois extension `L/K` of fields and a
+prime `Q` of `𝓞 L`, if `𝓞 K ⧸ Q ∩ 𝓞 K` is finite, then some `σ ∈ Gal(L/K)` is an
+arithmetic Frobenius at `Q`. -/
+theorem exists_isArithFrobAt_of_finite_quotient (K : Type*) [Field K]
+    {L : Type*} [Field L] [Algebra K L] [IsGalois K L] (Q : Ideal (𝓞 L)) [Q.IsPrime]
+    [Finite (𝓞 K ⧸ Q.under (𝓞 K))] :
+    ∃ σ : Gal(L/K), IsArithFrobAt (𝓞 K) σ Q := by
+  let : TopologicalSpace (𝓞 L) := ⊥
+  have : DiscreteTopology (𝓞 L) := ⟨rfl⟩
+  have : ContinuousSMul Gal(L/K) (𝓞 L) :=
+    TauCeti.NumberField.RingOfIntegers.continuousSMul K L
+  have : Algebra.IsInvariant (𝓞 K) (𝓞 L) Gal(L/K) :=
+    TauCeti.NumberField.RingOfIntegers.isInvariant
+  exact IsArithFrobAt.exists_of_isInvariant_of_profinite (𝓞 K) Gal(L/K) Q
 
 variable {K : Type*} [Field K] [NumberField K] {p : ℕ} [Fact p.Prime]
 
@@ -107,14 +128,14 @@ theorem isArithFrobAt_algAutCongr (eK : K ≃+* K') (eL : L ≃+* L')
     (he : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (eK c)) {Q : Ideal (𝓞 L)}
     {σ : L ≃ₐ[K] L} (hσ : IsArithFrobAt (𝓞 K) σ Q) :
     IsArithFrobAt (𝓞 K') (algAutCongr eK eL he σ)
-      (Q.comap (NumberField.RingOfIntegers.mapRingEquiv eL).symm) := by
+      (Q.comap ((NumberField.RingOfIntegers.mapRingEquiv eL).symm : 𝓞 L' →+* 𝓞 L)) := by
   have hcard : Nat.card (𝓞 K' ⧸
-      (Q.comap (NumberField.RingOfIntegers.mapRingEquiv eL).symm).under (𝓞 K')) =
+      (Q.comap ((NumberField.RingOfIntegers.mapRingEquiv eL).symm : 𝓞 L' →+* 𝓞 L)).under (𝓞 K')) =
         Nat.card (𝓞 K ⧸ Q.under (𝓞 K)) := by
     rw [under_comap_mapRingEquiv_symm eK eL he]
     exact Nat.card_congr (Ideal.quotientEquiv _ _ _ rfl).toEquiv.symm
   intro x
-  rw [MulSemiringAction.toAlgHom_apply, hcard, Ideal.mem_comap, map_sub, map_pow,
+  rw [MulSemiringAction.toAlgHom_apply, hcard, Ideal.mem_comap, RingHom.coe_coe, map_sub, map_pow,
     mapRingEquiv_symm_algAutCongr_smul, ← MulSemiringAction.toAlgHom_apply (𝓞 K)]
   exact hσ _
 
@@ -130,12 +151,12 @@ at `Q`, then `AlgEquiv.autCongr e σ` is one at the prime of `𝓞 L'` matching 
 theorem isArithFrobAt_autCongr (e : L ≃ₐ[K] L') {Q : Ideal (𝓞 L)} {σ : L ≃ₐ[K] L}
     (hσ : IsArithFrobAt (𝓞 K) σ Q) :
     IsArithFrobAt (𝓞 K) (autCongr e σ)
-      (Q.comap (NumberField.RingOfIntegers.mapAlgEquiv e).symm) := by
+      (Q.comap ((NumberField.RingOfIntegers.mapAlgEquiv e).symm : 𝓞 L' →+* 𝓞 L)) := by
   have h := RingEquiv.isArithFrobAt_algAutCongr (RingEquiv.refl K) (e : L ≃+* L')
     (fun c ↦ by rw [RingEquiv.refl_apply]; exact e.commutes c) hσ
   rw [RingEquiv.algAutCongr_refl_toRingEquiv,
     ← NumberField.RingOfIntegers.toRingEquiv_mapAlgEquiv, AlgEquiv.toRingEquiv_symm,
-    ← Ideal.comap_coe, AlgEquiv.toRingEquiv_toRingHom, Ideal.comap_coe] at h
+    AlgEquiv.toRingEquiv_toRingHom] at h
   exact h
 
 end AlgEquiv
@@ -162,7 +183,7 @@ theorem isArithFrobAt_eq_of_isUnramifiedAt {K L : Type*} [Field K] [Field L]
   apply IsFractionRing.ringHom_ext (A := 𝓞 L)
   intro x
   simpa only [MulSemiringAction.toAlgHom_apply, algebraMap_smul_eq_apply,
-    RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv] using
+    RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv] using
     congrArg (algebraMap (𝓞 L) L) (DFunLike.congr_fun h x)
 
 /-- The Frobenius elements at an unramified prime form a subsingleton. -/

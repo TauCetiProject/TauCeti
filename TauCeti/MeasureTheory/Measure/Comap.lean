@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.Ergodic.MeasurePreserving
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Comap
 public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 
 import Mathlib.MeasureTheory.Measure.QuasiMeasurePreserving
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
-# Pullbacks of measures: composition and compact subspaces
+# Pullbacks of measures and injectivity of pushforwards
 
 Pulling a measure back along a measurable embedding `g` and then along an arbitrary map `f` is the
 same as pulling it back along `g ∘ f`. Mathlib's `MeasureTheory.Measure.comap_comap` needs a
@@ -21,10 +24,23 @@ hypothesis on `f`, which allows iterated pullbacks along maps such as arbitrary 
 A measure that is finite on compact sets restricts to a finite measure on every compact subspace,
 such as a closed ball of a proper space.
 
+Pushforward along a map that induces the domain measurable space is injective on measures
+(`MeasureTheory.Measure.map_injective_of_comap`). This lets equalities of laws be pulled back
+along maps such as the underlying-measure map of point measures. In particular this holds for
+topologically inducing maps between Borel spaces, such as the inclusion of a uniform space in its
+completion (`MeasureTheory.Measure.map_injective_of_isInducing`).
+
 ## Main declarations
+
+* `MeasurableEmbedding.measurePreserving_comap` gives a measure on the source of a measurable
+  embedding whose range has full measure. Its pushforward is the given measure.
 
 * `MeasurableEmbedding.comap_comap`: `(μ.comap g).comap f = μ.comap (g ∘ f)` for a measurable
   embedding `g` and any `f`.
+* `MeasureTheory.Measure.map_injective_of_comap`: pushforward is injective on measures along a
+  map inducing the measurable space of its domain.
+* `MeasureTheory.Measure.map_injective_of_isInducing`: pushforward is injective on measures along
+  a topologically inducing map between Borel spaces.
 * `MeasureTheory.Measure.isFiniteMeasure_comap_subtypeVal`: the pullback of a measure finite on
   compact sets to a compact subspace is finite.
 -/
@@ -36,6 +52,14 @@ open MeasureTheory Set
 namespace MeasurableEmbedding
 
 variable {α β γ : Type*} [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ] {g : β → γ}
+
+/-- If the range of a measurable embedding has full measure, the embedding preserves
+the pullback measure on the source and the given measure on the target. -/
+theorem measurePreserving_comap {μ : Measure γ} (hg : MeasurableEmbedding g)
+    (h : ∀ᵐ y ∂μ, y ∈ range g) : MeasurePreserving g (μ.comap g) μ := by
+  refine ⟨hg.measurable, ?_⟩
+  rw [hg.map_comap]
+  exact Measure.restrict_eq_self_of_ae_mem h
 
 /-- Pulling a measure back along a measurable embedding `g` and then along an arbitrary map `f`
 agrees with pulling it back along `g ∘ f`, with no injectivity or measurable-image assumption on
@@ -68,6 +92,26 @@ theorem comap_comap (hg : MeasurableEmbedding g) (f : α → β) (μ : Measure �
 end MeasurableEmbedding
 
 namespace MeasureTheory.Measure
+
+/-- Pushing forward along a map that induces the domain measurable space is injective on
+measures. Neither injectivity of the map nor measurability of its range is required. -/
+theorem map_injective_of_comap {α β : Type*} [mα : MeasurableSpace α]
+    [mβ : MeasurableSpace β] {f : α → β} (hf : mα = mβ.comap f) :
+    Function.Injective (Measure.map f) := by
+  have hmeas : Measurable f := Measurable.of_comap_le hf.ge
+  intro μ ν h
+  ext s hs
+  have hs' : MeasurableSet[mβ.comap f] s := hf ▸ hs
+  obtain ⟨t, ht, rfl⟩ := MeasurableSpace.measurableSet_comap.1 hs'
+  simpa only [map_apply hmeas ht] using congrArg (fun Q ↦ Q t) h
+
+/-- Pushing forward along a topologically inducing map between Borel spaces is injective on
+measures. Neither injectivity of the map nor measurability of its range is required. -/
+theorem map_injective_of_isInducing {α β : Type*} [TopologicalSpace α] [MeasurableSpace α]
+    [BorelSpace α] [TopologicalSpace β] [MeasurableSpace β] [BorelSpace β] {f : α → β}
+    (hf : Topology.IsInducing f) : Function.Injective (Measure.map f) := by
+  refine map_injective_of_comap ?_
+  rw [BorelSpace.measurable_eq (X := α), BorelSpace.measurable_eq (X := β), hf.comap_borel]
 
 variable {α : Type*} [MeasurableSpace α] [TopologicalSpace α] {μ : Measure α}
   [IsFiniteMeasureOnCompacts μ]

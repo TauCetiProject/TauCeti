@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.Defs
+public import Mathlib.Algebra.GroupWithZero.Action.Defs
 public import Mathlib.Algebra.GroupWithZero.Defs
 public import Mathlib.Algebra.Notation.Prod
 public import Mathlib.Data.Set.Operations
@@ -18,11 +19,14 @@ import Mathlib.Algebra.GroupWithZero.Units.Basic
 
 The scalar rescaling identity `TauCeti.div_mul_smul_smul_cancel_left` cancels a nonzero factor
 in the denominator against a scalar action, including when the remaining denominator is zero.
+An action commuting with a scalar action with zero fixes `0`
+(`TauCeti.smul_zero_of_smulCommClass`).
 If `t` is the preimage of `s` under scaling by a nonzero `r`, then `s` is the preimage of `t` under
 scaling by `r⁻¹` (`TauCeti.eq_preimage_inv_smul_of_eq_preimage_smul₀`).
 
 Rescaling a pair `(d, v)` by a nonzero factor does not change its velocity `d⁻¹ • v`
-(`Prod.inv_fst_smul_snd_smul`).
+(`Prod.inv_fst_smul_snd_smul`). Subtracting `r • b` in the second component of a pair is
+subtracting `r • (0, b)` (`Prod.mk_sub_smul`).
 -/
 
 public section
@@ -43,9 +47,20 @@ theorem eq_preimage_inv_smul_of_eq_preimage_smul₀ {G₀ X : Type*} [GroupWithZ
     s = (r⁻¹ • ·) ⁻¹' t := by
   rw [h, Set.preimage_smul_inv₀ hr, Set.preimage_smul₀ hr, smul_inv_smul₀ hr]
 
+/-- An action commuting with a scalar action with zero fixes `0`: `m • 0 = m • (0 • 0) = 0`. -/
+theorem smul_zero_of_smulCommClass (R : Type*) {M α : Type*} [Zero R] [Zero α]
+    [SMulWithZero R α] [SMul M α] [SMulCommClass M R α] (m : M) : m • (0 : α) = 0 := by
+  rw [← zero_smul R (0 : α), smul_comm, zero_smul, zero_smul]
+
 end TauCeti
 
 /-- Rescaling a pair `(d, v)` by a nonzero factor does not change the velocity `d⁻¹ • v`. -/
 theorem Prod.inv_fst_smul_snd_smul {R M : Type*} [GroupWithZero R] [MulAction R M] {a : R}
     (ha : a ≠ 0) (z : R × M) : (a • z).1⁻¹ • (a • z).2 = z.1⁻¹ • z.2 := by
   rw [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, mul_inv_rev, mul_smul, inv_smul_smul₀ ha]
+
+/-- Subtracting `r • b` in the second component of the pair `(x, a)` is subtracting `r • (0, b)`:
+`(x, a − r • b) = (x, a) − r • (0, b)`. -/
+theorem Prod.mk_sub_smul {R M N : Type*} [AddGroup M] [AddGroup N] [SMulZeroClass R M]
+    [SMul R N] (x : M) (a b : N) (r : R) : (x, a - r • b) = (x, a) - r • ((0 : M), b) := by
+  ext <;> simp

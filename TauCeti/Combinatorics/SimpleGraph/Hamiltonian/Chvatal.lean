@@ -12,10 +12,11 @@ public import TauCeti.Combinatorics.SimpleGraph.Hamiltonian.Closure
 
 Chvátal's condition guarantees a Hamilton cycle in graphs on at least three vertices.
 It is expressed by counting low and high values, so no sorting of the vertices is needed.
-The condition is preserved when degrees increase. A degree-closed graph on at least three
-vertices satisfying it must be complete; applying this to the Bondy–Chvátal closure proves
-Chvátal's theorem. Pósa's low-degree bounds imply Chvátal's condition, with a separate
-bound at the index `i` satisfying `2 * i + 1 = n` when the order `n` is odd.
+The condition is preserved when degrees increase and does not depend on the labelling of the
+vertices. A degree-closed graph on at least three vertices satisfying it must be complete;
+applying this to the Bondy–Chvátal closure proves Chvátal's theorem. Pósa's low-degree bounds
+imply Chvátal's condition, with a separate bound at the index `i` satisfying `2 * i + 1 = n` when
+the order `n` is odd.
 
 ## References
 
@@ -68,6 +69,16 @@ theorem ChvatalCondition.mono {d e : V → ℕ} (hd : ChvatalCondition d) (hde :
       (Finset.univ.filter fun v => Fintype.card V ≤ e v + i) :=
     Finset.monotone_filter_right _ (fun v _ hv => hv.trans (Nat.add_le_add_right (hde v) i))
   exact (hd i hi hni (hlo.trans (Finset.card_le_card hl))).trans (Finset.card_le_card hh)
+
+/-- Chvátal's condition does not depend on the labelling of the vertices. -/
+theorem chvatalCondition_comp_equiv {W : Type*} [Fintype W] (e : V ≃ W) {d : W → ℕ} :
+    ChvatalCondition (d ∘ e) ↔ ChvatalCondition d := by
+  have h₁ (i : ℕ) : (Finset.univ.filter fun v => d (e v) ≤ i).card =
+      (Finset.univ.filter fun w => d w ≤ i).card := Finset.card_equiv e (by simp)
+  have h₂ (i : ℕ) : (Finset.univ.filter fun v => Fintype.card W ≤ d (e v) + i).card =
+      (Finset.univ.filter fun w => Fintype.card W ≤ d w + i).card :=
+    Finset.card_equiv e (by simp)
+  simp only [chvatalCondition_iff, Function.comp_apply, Fintype.card_congr e, h₁, h₂]
 
 /-- Pósa's low-value bounds imply Chvátal's condition on `n` values: for `1 ≤ i`, fewer than
 `i` values may be at most `i` when `2 * i + 1 < n`, and at most `i` when `2 * i + 1 = n`. -/

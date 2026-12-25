@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import TauCeti.RingTheory.TwoSidedIdeal.Operations
 
 /-!
 # Quotients of idempotent corners
@@ -20,6 +21,9 @@ Here `eIe` consists of the elements of the corner whose ambient value lies in `I
 map is surjective on corners: lift an element of the target and multiply its lift by `e` on both
 sides. Its kernel is precisely `eIe`. The equivalence is also an algebra equivalence when `A`
 is an algebra over a commutative semiring.
+
+By `IsIdempotentElem.cornerIdeal_eq_bot_iff`, the corner ideal `eIe` vanishes exactly when
+`(AeA) I (AeA) = 0`.
 
 The ideal `eIe` is nilpotent whenever `I` is nilpotent, with the same vanishing exponent. Applied
 to the Jacobson radical of an Artinian algebra, these facts compute the quotient of a corner by
@@ -101,19 +105,57 @@ section Ring
 variable {A : Type*} [Ring A] {e : A} (he : IsIdempotentElem e)
   (I : Ideal A) [I.IsTwoSided]
 
+/-- For a two-sided ideal `I` and `J = AeA`, the corner ideal `eIe` vanishes exactly when
+`J I J = 0`. -/
+theorem cornerIdeal_eq_bot_iff :
+    he.cornerIdeal I = ⊥ ↔
+      (TwoSidedIdeal.span {e}).asIdeal * I * (TwoSidedIdeal.span {e}).asIdeal = ⊥ := by
+  rw [← le_bot_iff, ← le_bot_iff]
+  constructor
+  · intro h
+    -- It suffices to prove that the left ideal Ae annihilates Ie.
+    have hzero : Ideal.span {e} * (I * Ideal.span {e}) = ⊥ := by
+      refine le_bot_iff.mp (Ideal.mul_le.mpr ?_)
+      intro x hx y hy
+      obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.mp hx
+      obtain ⟨b, hb, rfl⟩ := Ideal.mem_mul_span_singleton.mp hy
+      have hmem : he.compress b ∈ he.cornerIdeal I := by
+        rw [mem_cornerIdeal, val_compress]
+        exact I.mul_mem_right e (I.mul_mem_left e hb)
+      have hebe : he.compress b = 0 := Ideal.mem_bot.mp (h hmem)
+      have heb : e * (b * e) = 0 := by
+        simpa only [val_compress, mul_assoc, Corner.val_zero] using congrArg Subtype.val hebe
+      simp only [Ideal.mem_bot, mul_assoc, heb, mul_zero]
+    have hJ : (TwoSidedIdeal.span {e}).asIdeal ≤ Ideal.span {e} * ⊤ := by
+      rw [TwoSidedIdeal.asIdeal_span_singleton_le_iff]
+      simpa only [mul_one] using Ideal.mul_mem_mul (J := ⊤) (s := 1)
+        (Ideal.mem_span_singleton_self e) Submodule.mem_top
+    refine (Ideal.mul_mono (Ideal.mul_mono_left hJ) hJ).trans ?_
+    calc
+      _ = (Ideal.span {e} * (I * Ideal.span {e})) * ⊤ := by
+        simp only [Ideal.mul_assoc, Ideal.top_mul]
+      _ ≤ ⊥ := by simp only [hzero, Ideal.bot_mul, le_refl]
+  · intro h x hx
+    have he' : e ∈ (TwoSidedIdeal.span {e}).asIdeal :=
+      TwoSidedIdeal.mem_asIdeal.mpr (TwoSidedIdeal.subset_span (Set.mem_singleton e))
+    have hzero := h (Ideal.mul_mem_mul (Ideal.mul_mem_mul he' ((he.mem_cornerIdeal _ _).mp hx)) he')
+    rw [he.mul_corner_val, he.corner_val_mul] at hzero
+    exact Ideal.mem_bot.mpr (Subtype.ext (Ideal.mem_bot.mp hzero))
+
 /-- The quotient homomorphism restricted to the corner `eAe`. -/
 def cornerQuotientHom :
     he.Corner →+* (he.map (Ideal.Quotient.mk I)).Corner :=
-  he.cornerMap (Ideal.Quotient.mk I).toNonUnitalRingHom
+  he.cornerMap (he.map _) (Ideal.Quotient.mk I).toNonUnitalRingHom rfl
 
 @[simp]
 theorem val_cornerQuotientHom (x : he.Corner) :
     (he.cornerQuotientHom I x).val = Ideal.Quotient.mk I x.val :=
-  he.val_cornerMap _ x
+  he.val_cornerMap _ _ _ x
 
 /-- The quotient homomorphism is surjective on the corner, even when `e` is not full. -/
 theorem cornerQuotientHom_surjective : Function.Surjective (he.cornerQuotientHom I) :=
-  he.cornerMap_surjective _ Ideal.Quotient.mk_surjective
+  he.cornerMap_surjective _ (Ideal.Quotient.mk I).toNonUnitalRingHom rfl
+    Ideal.Quotient.mk_surjective
 
 @[simp]
 theorem ker_cornerQuotientHom : RingHom.ker (he.cornerQuotientHom I) = he.cornerIdeal I := by

@@ -7,13 +7,15 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Multiset.Basic
 public import Mathlib.Data.Nat.Prime.Basic
+public import Mathlib.Order.Northcott
 
 import Mathlib.Algebra.BigOperators.Associated
+import Mathlib.Data.Nat.Factors
 import Mathlib.Data.Nat.Prime.Infinite
 
 /-!
-# Prime natural numbers: the `Fact` instance on the subtype, the primes prime to `6`, and
-gcd and lcm with a multiple by a prime
+# Prime natural numbers: the `Fact` and `Northcott` instances on the subtype, the primes
+prime to `6`, and gcd and lcm with a multiple by a prime
 
 Mathlib's `Nat.Primes` is the subtype of prime natural numbers. Much of the prime-indexed API
 (`ZMod p` as a field, the `p`-adic integers `ℤ_[p]`, Sylow theory) takes its prime as a natural
@@ -21,6 +23,9 @@ number `p : ℕ` together with an instance `[Fact p.Prime]`, so a family indexed
 as `∀ p : Nat.Primes, ℤ_[p]`, can only be written once the primality of `(p : ℕ)` is available to
 instance search. Mathlib supplies it only as a local instance
 (`Mathlib/NumberTheory/Padics/HeightOneSpectrum.lean`); this module makes it global.
+Only finitely many primes lie below any bound, so the coercion `Nat.Primes → ℕ` is `Northcott`;
+this lets Mathlib's Northcott-indexed products, such as
+`ArithmeticFunction.tendsTo_eulerProduct_ofPowerSeries`, be indexed by primes.
 
 Arguments that treat the primes `2` and `3` separately, as for Weierstrass equations, need the
 complementary fact that every other prime, that is, every prime `p ≥ 5`, does not divide `6`;
@@ -35,11 +40,16 @@ a level `q * n` with a multiple `q * m` of the same `q`-part, as for congruence 
 For coprime natural bases `b ≤ a`, a prime dividing `a ^ n - b ^ n` with `n > 0` divides
 neither base; this ensures that their ratio modulo the prime is a unit.
 
+Every `m ≥ 3` is divisible by a prime power `p ^ k ≥ 3`, which reduces congruences modulo `m`
+to congruences modulo a prime power, as in Serre's and Minkowski's lemmas on elements of finite
+order congruent to `1`.
+
 ## Main declarations
 
 * `Nat.Prime.le_of_dvd_multiset_prod_of_forall_dvd_le`: a prime dividing a nonzero multiset
   product is at most any common upper bound on the factors it divides.
 * `Nat.Primes.instFactPrime`: for `p : Nat.Primes`, the instance `Fact (p : ℕ).Prime`.
+* `Nat.Primes.instNorthcottCoe`: only finitely many primes lie below any bound.
 * `Nat.Prime.not_dvd_six_of_five_le`: a prime `p ≥ 5` does not divide `6`.
 * `Nat.Prime.not_dvd_two_pow`: an odd prime does not divide a power of `2`.
 * `Nat.Prime.prime_and_dvd_iff_eq`: the only prime divisible by a prime `p` is `p` itself.
@@ -53,6 +63,8 @@ neither base; this ensures that their ratio modulo the prime is a unit.
   `n ≠ 0`.
 * `Nat.pow_sub_one_pos_of_forall_prime_dvd`: if `1 < q` and every prime divisor of `n` divides
   `q - 1`, then `0 < q ^ n - 1`.
+* `Nat.exists_prime_pow_dvd_of_three_le`: every `m ≥ 3` is divisible by a prime power
+  `p ^ k ≥ 3`.
 -/
 
 public section
@@ -71,6 +83,10 @@ theorem Nat.Prime.le_of_dvd_multiset_prod_of_forall_dvd_le {n p : ℕ} {A : Mult
 the prime-indexed API, for instance the `p`-adic integers `ℤ_[p]`, can be used for `p : Nat.Primes`.
 -/
 instance Nat.Primes.instFactPrime (p : Nat.Primes) : Fact (p : ℕ).Prime := ⟨p.property⟩
+
+/-- Only finitely many primes lie below any bound. -/
+instance Nat.Primes.instNorthcottCoe : Northcott fun p : Nat.Primes ↦ (p : ℕ) where
+  finite_le b := (Set.finite_le_nat b).preimage Nat.Primes.coe_nat_injective.injOn
 
 /-- **A prime at least `5` does not divide `6`**: the primes dividing `6` are `2` and `3`. -/
 theorem Nat.Prime.not_dvd_six_of_five_le {p : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) : ¬ p ∣ 6 :=
@@ -145,5 +161,13 @@ theorem pow_sub_one_pos_of_forall_prime_dvd {q n : ℕ} (hq : 1 < q)
     (hdvd : ∀ r, r.Prime → r ∣ n → r ∣ q - 1) : 0 < q ^ n - 1 :=
   Nat.sub_pos_of_lt
     (Nat.one_lt_pow (ne_zero_of_forall_prime_dvd (Nat.sub_ne_zero_of_lt hq) hdvd) hq)
+
+/-- Every natural number `m ≥ 3` is divisible by a prime power `p ^ k ≥ 3`: `m` itself if it is
+a power of `2`, and an odd prime factor of `m` otherwise. -/
+theorem exists_prime_pow_dvd_of_three_le {m : ℕ} (hm : 3 ≤ m) :
+    ∃ p k : ℕ, p.Prime ∧ 3 ≤ p ^ k ∧ p ^ k ∣ m := by
+  rcases m.eq_two_pow_or_exists_odd_prime_and_dvd with ⟨k, rfl⟩ | ⟨p, hp, hd, ho⟩
+  · exact ⟨2, k, prime_two, hm, dvd_rfl⟩
+  · exact ⟨p, 1, hp, by simpa only [pow_one] using hp.odd_iff.mp ho, by simpa only [pow_one]⟩
 
 end Nat

@@ -33,6 +33,8 @@ weight.
 * `TauCeti.qExpansionOrderAtCusp_nat_mul`: linear rescaling in the width.
 * `TauCeti.orderAtCusp`: the `ℚ`-valued cusp order — the doubled-width exponent halved,
   the conventional half-integral order at irregular cusps.
+* `TauCeti.ModularForm.qExpansion_ne_zero` gives a nonzero expansion at each positive strict
+  period of a nonzero modular form.
 * `TauCeti.ModularForm.qExpansionOrderAtCusp_eq_zero_iff`: for a nonzero modular form, order zero
   is a nonzero constant term (the class-level interface lives in `TauCeti.ModularForm`).
 * `TauCeti.qExpansionOrderAtCusp_mul`: additivity on products (with `qExpansionOrderAtCusp_pow` and
@@ -345,6 +347,14 @@ lemma analyticOrderAt_cuspFunction_ne_top [ModularFormClass F Γ k] (hh : 0 < h)
     analyticOrderAt (cuspFunction h ⇑f) 0 ≠ ⊤ := by
   simp only [ne_eq, analyticOrderAt_eq_top]
   exact cuspFunction_not_eventually_zero hh hΓ hf
+
+/-- The `q`-expansion of a nonzero modular form is nonzero at any positive strict period. -/
+lemma qExpansion_ne_zero [ModularFormClass F Γ k] (hh : 0 < h)
+    (hΓ : h ∈ Γ.strictPeriods) (hf : (⇑f : ℍ → ℂ) ≠ 0) :
+    qExpansion h ⇑f ≠ 0 := by
+  rw [Ne, ← PowerSeries.order_eq_top, qExpansion_order_eq_analyticOrderAt_cuspFunction
+    (ModularFormClass.analyticAt_cuspFunction_zero f hh hΓ)]
+  exact analyticOrderAt_cuspFunction_ne_top hh hΓ hf
 
 /-- For a nonzero modular form the exponent vanishes iff the constant term is nonzero. -/
 @[simp]

@@ -17,6 +17,8 @@ Over an ultrametric non-unital seminormed ring `K`
 
 * `Matrix.norm_mulVec_le_of_norm_le`: if `0 ≤ c` and `‖M i j‖ ≤ c` for all `i, j`, then
   `‖M.mulVec x‖ ≤ c * ‖x‖` in the sup norm on `m → K` and `l → K`.
+* `Matrix.iSup_norm_mulVec_le`: if `‖M i j‖ ≤ 1` for all `i, j`, then
+  `⨆ i, ‖M.mulVec x i‖ ≤ ⨆ j, ‖x j‖`.
 * `Matrix.elementwise_norm_mulVec_le_of_isUltrametricDist`: with the elementwise sup norm on
   matrices (`Matrix.Norms.Elementwise`), `‖M.mulVec x‖ ≤ ‖M‖ * ‖x‖`.
 
@@ -46,6 +48,20 @@ theorem norm_mulVec_le_of_norm_le [Fintype l] [Fintype m] {M : Matrix l m K} {c 
   refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (mul_nonneg hc (norm_nonneg x))
     fun j _ ↦ ?_
   exact (norm_mul_le _ _).trans (mul_le_mul (hM i j) (norm_le_pi_norm x j) (norm_nonneg _) hc)
+
+/-- A matrix with entries in the closed unit ball of an ultrametric non-unital seminormed ring does
+not increase the largest norm of a coordinate (`Matrix.norm_mulVec_le_of_norm_le` with `c = 1`,
+stated with the supremum of the coordinate norms). -/
+theorem iSup_norm_mulVec_le [Finite l] [Fintype m] (M : Matrix l m K) (hM : ∀ i j, ‖M i j‖ ≤ 1)
+    (x : m → K) :
+    ⨆ i, ‖M.mulVec x i‖ ≤ ⨆ j, ‖x j‖ := by
+  let _ := Fintype.ofFinite l
+  have h0 : 0 ≤ ⨆ j, ‖x j‖ := Real.iSup_nonneg fun _ ↦ norm_nonneg _
+  have hx : ‖x‖ ≤ ⨆ j, ‖x j‖ :=
+    (pi_norm_le_iff_of_nonneg h0).2 fun j ↦
+      le_ciSup (f := fun j ↦ ‖x j‖) (Finite.bddAbove_range _) j
+  refine Real.iSup_le (fun i ↦ (norm_le_pi_norm (M.mulVec x) i).trans ?_) h0
+  exact (norm_mulVec_le_of_norm_le zero_le_one hM x).trans ((one_mul _).trans_le hx)
 
 section Elementwise
 

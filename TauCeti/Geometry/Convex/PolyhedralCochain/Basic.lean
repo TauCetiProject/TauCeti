@@ -6,7 +6,7 @@ Authors: Claude Code
 module
 
 public import TauCeti.Analysis.Convex.Polyhedron.Rational.Basic
-public import TauCeti.LinearAlgebra.Alternating.Conormal
+public import TauCeti.LinearAlgebra.Alternating.Conormal.Basic
 public import Mathlib.Analysis.Convex.Intrinsic
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 public import Mathlib.LinearAlgebra.Quotient.Basic
@@ -75,6 +75,14 @@ namespace OrientedCell
 
 variable {h : TauCeti.Toric.IsIntegralLattice i} {k : ℕ}
 
+/-- The support of a full-dimensional cell affinely spans the whole ambient space. -/
+@[simp]
+theorem affineSpan_eq_top (σ : OrientedCell h 0) : affineSpan ℝ σ.carrier = ⊤ := by
+  have := h.finiteDimensional
+  apply (AffineSubspace.direction_eq_top_iff_of_nonempty
+    (σ.nonempty.mono (subset_affineSpan ℝ _))).mp
+  exact Submodule.eq_top_of_finrank_eq (by simpa using σ.finrank_direction_add)
+
 /-- Containment between cells of the same codimension forces their tangent
 spaces to agree. -/
 theorem direction_eq_of_subset (σ τ : OrientedCell h k) (hστ : σ.carrier ⊆ τ.carrier) :
@@ -93,6 +101,28 @@ theorem finrank_quotient_direction (σ : OrientedCell h k) :
   have := (affineSpan ℝ σ.carrier).direction.finrank_quotient_add_finrank
   have := σ.finrank_direction_add
   omega
+
+/-- The dimension of a cell's vector span plus its codimension is the ambient dimension. -/
+theorem finrank_vectorSpan_add (σ : OrientedCell h k) :
+    finrank ℝ (vectorSpan ℝ σ.carrier) + k = finrank ℝ V := by
+  rw [← direction_affineSpan]
+  exact σ.finrank_direction_add
+
+/-- The difference in the affine dimensions of two cells equals the difference in
+their codimensions. -/
+theorem finrank_vectorSpan_add_of_codim_add (σ : OrientedCell h k) {d : ℕ}
+    (τ : OrientedCell h (k + d)) :
+    finrank ℝ (vectorSpan ℝ τ.carrier) + d = finrank ℝ (vectorSpan ℝ σ.carrier) := by
+  have hσ := σ.finrank_vectorSpan_add
+  have hτ := τ.finrank_vectorSpan_add
+  omega
+
+/-- A cell cannot lie inside a set of smaller affine dimension. -/
+theorem carrier_not_subset_of_finrank_vectorSpan_lt (σ : OrientedCell h k) {F : Set V}
+    (hd : finrank ℝ (vectorSpan ℝ F) < finrank ℝ (vectorSpan ℝ σ.carrier)) :
+    ¬ σ.carrier ⊆ F := by
+  have := h.finiteDimensional
+  exact fun hsub => hd.not_ge (Submodule.finrank_mono (vectorSpan_mono ℝ hsub))
 
 /-- The same polyhedron with the opposite orientation. -/
 def reverse (σ : OrientedCell h k) : OrientedCell h k where
@@ -202,6 +232,16 @@ theorem affineSpan_eq (hQ : IsOrientedSubdivision σ Q) (hτ : τ ∈ Q) :
   obtain ⟨x, hx⟩ := τ.nonempty
   exact AffineSubspace.ext_of_direction_eq (hQ.direction_eq hτ)
     ⟨x, subset_affineSpan ℝ _ hx, subset_affineSpan ℝ _ (hQ.carrier_subset hτ hx)⟩
+
+/-- Two pieces of an oriented subdivision have the same affine span. -/
+theorem affineSpan_eq_of_mem (hQ : IsOrientedSubdivision σ Q) {υ : OrientedCell h k}
+    (hτ : τ ∈ Q) (hυ : υ ∈ Q) : affineSpan ℝ τ.carrier = affineSpan ℝ υ.carrier :=
+  (hQ.affineSpan_eq hτ).trans (hQ.affineSpan_eq hυ).symm
+
+/-- Two pieces of an oriented subdivision carry the same orientation. -/
+theorem orientation_eq_of_mem (hQ : IsOrientedSubdivision σ Q) {υ : OrientedCell h k}
+    (hτ : τ ∈ Q) (hυ : υ ∈ Q) : τ.orientation = υ.orientation :=
+  (hQ.orientation_eq τ hτ).trans (hQ.orientation_eq υ hυ).symm
 
 /-- A subdivision has at least one piece. -/
 theorem nonempty (hQ : IsOrientedSubdivision σ Q) : Q.Nonempty := by

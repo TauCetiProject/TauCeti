@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Character
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normalizer
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Representability
 import TauCeti.LinearAlgebra.TensorProduct.Basis
@@ -27,6 +28,10 @@ normalizer quotients of split tori.
 The coefficient argument follows `TauCeti.Algebra.AlgebraicGroup.Center.Basic`, using the
 canonical basis of the group algebra in place of a chosen vector-space basis. The Hopf-ideal
 structure comes from `HopfIdeal.ofIdealOfPointsSubgroup`.
+
+Over a field, `BialgHom.normalizerHopfIdeal_eq_normalizer` identifies this explicit normalizer
+with the normalizer `TauCeti.HopfIdeal.normalizer` of an arbitrary closed subgroup, applied to
+`TauCeti.HopfIdeal.kerOfSurjective π`, the Hopf ideal cutting out `D(X)` in `G`.
 
 ## References
 
@@ -146,7 +151,7 @@ private def normalizerCoefficientIdeal : Ideal H :=
 
 private theorem normalizerCoefficientIdeal_le_ker_iff
     {A : Type u} [CommRing A] [Algebra R A] (g : H →ₐ[R] A) :
-    normalizerCoefficientIdeal π ≤ RingHom.ker g ↔
+    normalizerCoefficientIdeal π ≤ RingHom.ker (g : H →+* A) ↔
       ∀ x : H, π x = 0 →
         Algebra.TensorProduct.map g π.toAlgHom
           (HopfAlgebra.conjugationAlgHom (R := R) x) = 0 := by
@@ -235,8 +240,8 @@ private theorem conjugation_vanishes_iff
 include hπ in
 private theorem normalizer_equations_iff
     (A : CommAlgCat.{u} R) (g : WithConv (H →ₐ[R] A)) :
-    (normalizerCoefficientIdeal π ≤ RingHom.ker g.ofConv ∧
-      normalizerCoefficientIdeal π ≤ RingHom.ker g⁻¹.ofConv) ↔
+    (normalizerCoefficientIdeal π ≤ RingHom.ker (g.ofConv : H →+* A) ∧
+      normalizerCoefficientIdeal π ≤ RingHom.ker (g⁻¹.ofConv : H →+* A)) ↔
         g ∈ universalNormalizerPoints π A := by
   rw [normalizerCoefficientIdeal_le_ker_iff, normalizerCoefficientIdeal_le_ker_iff,
     conjugation_vanishes_iff π hπ, conjugation_vanishes_iff π hπ,
@@ -270,12 +275,13 @@ private def normalizerIdeal : Ideal H :=
 include hπ in
 private theorem normalizerIdeal_le_ker_iff
     (A : CommAlgCat.{u} R) (g : WithConv (H →ₐ[R] A)) :
-    normalizerIdeal π ≤ RingHom.ker g.ofConv ↔ g ∈ universalNormalizerPoints π A := by
+    normalizerIdeal π ≤ RingHom.ker (g.ofConv : H →+* A) ↔
+      g ∈ universalNormalizerPoints π A := by
   rw [normalizerIdeal, sup_le_iff, Ideal.map_le_iff_le_comap]
   have hker : Ideal.comap (_root_.HopfAlgebra.antipodeAlgHom R H)
-      (RingHom.ker g.ofConv) = RingHom.ker g⁻¹.ofConv := by
+      (RingHom.ker (g.ofConv : H →+* A)) = RingHom.ker (g⁻¹.ofConv : H →+* A) := by
     ext x
-    simp only [Ideal.mem_comap, RingHom.mem_ker,
+    simp only [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe,
       _root_.HopfAlgebra.antipodeAlgHom_apply, WithConv.algHom_inv_apply]
   rw [hker]
   exact normalizer_equations_iff π hπ A g
@@ -299,7 +305,7 @@ theorem normalizerHopfIdeal_toIdeal :
 /-- A point annihilates the normalizer ideal exactly when it normalizes the subgroup universally. -/
 theorem normalizerHopfIdeal_le_ker_iff
     (A : CommAlgCat.{u} R) (g : WithConv (H →ₐ[R] A)) :
-    (normalizerHopfIdeal π hπ).toIdeal ≤ RingHom.ker g.ofConv ↔
+    (normalizerHopfIdeal π hπ).toIdeal ≤ RingHom.ker (g.ofConv : H →+* A) ↔
       g ∈ universalNormalizerPoints π A := by
   rw [normalizerHopfIdeal, HopfIdeal.ofIdealOfPointsSubgroup_toIdeal]
   exact normalizerIdeal_le_ker_iff π hπ A g
@@ -313,7 +319,7 @@ theorem quotientPointsSubgroup_normalizerHopfIdeal (A : CommAlgCat.{u} R) :
   ext g
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff, ← normalizerHopfIdeal_le_ker_iff π hπ]
   exact forall_congr' fun x ↦ by
-    simp only [← HopfIdeal.mem_toIdeal, RingHom.mem_ker]
+    simp only [← HopfIdeal.mem_toIdeal, RingHom.mem_ker, RingHom.coe_coe]
 
 /-- The normalizer contains the original closed diagonalizable subgroup. The order on defining
 ideals reverses the inclusion of closed subgroup schemes. -/
@@ -324,10 +330,31 @@ theorem normalizerHopfIdeal_le_kerOfSurjective :
   have hker := (normalizerHopfIdeal_le_ker_iff π hπ _ _).mpr hg
   intro x hx
   apply (HopfIdeal.mem_kerOfSurjective π hπ).mpr
-  simpa only [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply,
+  simpa only [RingHom.coe_coe, BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply,
     AlgHom.id_apply, BialgHom.coe_toAlgHom]
     using RingHom.mem_ker.mp (hker (HopfIdeal.mem_toIdeal.mpr hx))
 
 end
+
+/-- **The diagonalizable normalizer is the normalizer of a closed subgroup.** Over a field, the
+explicit closed normalizer of `D(X) → G` is the normalizer `TauCeti.HopfIdeal.normalizer` of
+the closed subgroup cut out by the kernel of `π`, constructed as a stabilizer under conjugation. -/
+theorem normalizerHopfIdeal_eq_normalizer {k H X : Type u} [Field k] [CommRing H]
+    [HopfAlgebra k H] [CommGroup X] (π : H →ₐc[k] MonoidAlgebra k X) (hπ : Function.Surjective π) :
+    normalizerHopfIdeal π hπ =
+      (HopfIdeal.kerOfSurjective π hπ :
+        HopfIdeal k (_root_.CommHopfAlgCat.of k H)).normalizer := by
+  refine HopfIdeal.eq_normalizer_of_forall_mem_iff (k := k) (H := _root_.CommHopfAlgCat.of k H)
+    fun A g ↦ ?_
+  rw [quotientPointsSubgroup_normalizerHopfIdeal, mem_universalNormalizerPoints]
+  simp only [← Subgroup.mem_normalizer_iff]
+  -- Both sides ask the image of `g` to normalize the points of `D(X)` over every extension.
+  refine ⟨fun h C φ ↦ ?_, fun h B φ ↦ ?_⟩
+  · rw [HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range, HopfAlgebra.mapPoints_apply,
+      ← AlgHom.mapValue_apply]
+    exact h C φ.hom
+  · have := h B (CommAlgCat.ofHom φ)
+    rwa [HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range, HopfAlgebra.mapPoints_apply,
+      ← AlgHom.mapValue_apply, CommAlgCat.hom_ofHom] at this
 
 end BialgHom

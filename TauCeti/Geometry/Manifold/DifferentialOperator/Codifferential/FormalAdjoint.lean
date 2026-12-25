@@ -50,10 +50,14 @@ self-adjoint (`TauCeti.isFormalAdjoint_hodgeLaplacianSection`), so it is its own
 
 * `TauCeti.isFormalAdjoint_mextDerivSection_codifferentialSection`: `d*` is a formal adjoint of `d`
   for the Gram inner product of forms and the Riemannian volume.
+* `TauCeti.isFormalAdjoint_mextDerivSection_codifferentialSection_alternatingFormRiemannianMetric`:
+  the same for the smooth Gram metrics `TauCeti.alternatingFormRiemannianMetric` on forms.
 * `TauCeti.formalAdjoint_mextDerivSection`, `TauCeti.formalAdjoint_codifferentialSection`: the
   formal adjoint of `d` is `d*`, and that of `d*` is `d`.
 * `TauCeti.isFormalAdjoint_hodgeLaplacianSection`, `TauCeti.formalAdjoint_hodgeLaplacianSection`:
   the Hodge Laplacian is formally self-adjoint, so it is its own formal adjoint.
+* `TauCeti.isFormalAdjoint_hodgeLaplacianSection_alternatingFormRiemannianMetric`: the Hodge
+  Laplacian is formally self-adjoint for the smooth Gram metric.
 * `TauCeti.hodgeLaplacianSection_add_one_add_one_eq_formalAdjoint_comp_add_comp_formalAdjoint`,
   `TauCeti.hodgeLaplacianSection_zero_add_one_eq_formalAdjoint_comp`,
   `TauCeti.hodgeLaplacianSection_add_one_zero_eq_comp_formalAdjoint`: the Hodge Laplacian is
@@ -193,6 +197,29 @@ theorem isFormalAdjoint_mextDerivSection_codifferentialSection
     (tsupport_codifferentialSection_apply_subset o hkl)
     (SmoothForm.integralTopForm_inner_mextDeriv_eq_inner_codifferential o hkl)
 
+/-- **The codifferential is a formal adjoint of the exterior derivative for the smooth Gram
+metrics**: `TauCeti.isFormalAdjoint_mextDerivSection_codifferentialSection`, with the bundles of
+forms carrying the smooth Riemannian metrics `TauCeti.alternatingFormRiemannianMetric` instead of
+the continuous metrics `TauCeti.formMetric`. Both are the Gram inner product of forms. -/
+theorem isFormalAdjoint_mextDerivSection_codifferentialSection_alternatingFormRiemannianMetric
+    (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m) :
+    ((WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        (alternatingFormRiemannianMetric E I (TangentSpace I : M → Type _) ∞
+          (k + 1)).toContinuousRiemannianMetric).toLinearMap ∘ₗ mextDerivSection I M k ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        (alternatingFormRiemannianMetric E I (TangentSpace I : M → Type _) ∞
+          k).toContinuousRiemannianMetric).symm.toLinearMap).IsFormalAdjoint
+      ((WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        (alternatingFormRiemannianMetric E I (TangentSpace I : M → Type _) ∞
+          k).toContinuousRiemannianMetric).toLinearMap ∘ₗ codifferentialSection o hkl ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        (alternatingFormRiemannianMetric E I (TangentSpace I : M → Type _) ∞
+          (k + 1)).toContinuousRiemannianMetric).symm.toLinearMap)
+      (riemannianVolume I M) := by
+  have h := isFormalAdjoint_mextDerivSection_codifferentialSection o hkl
+  rwa [formMetric_eq_toContinuousRiemannianMetric (n := ∞),
+    formMetric_eq_toContinuousRiemannianMetric (n := ∞)] at h
+
 /-- **The formal adjoint of the exterior derivative is the codifferential**: on an oriented
 Riemannian manifold without boundary, of dimension `m = k + 1 + l`, the formal adjoint of
 `d : Γ(Λᵏ T*M) → Γ(Λᵏ⁺¹ T*M)` for the Gram inner product of forms and the Riemannian volume is
@@ -248,6 +275,28 @@ theorem isFormalAdjoint_hodgeLaplacianSection (o : Manifold.Orientation I M (Fin
     (tsupport_hodgeLaplacianSection_apply_subset o hkl)
     (tsupport_hodgeLaplacianSection_apply_subset o hkl)
     (SmoothForm.integralTopForm_inner_hodgeLaplacian_eq_inner_hodgeLaplacian o hkl)
+
+/-- **The Hodge Laplacian is formally self-adjoint for the smooth Gram metric**:
+`TauCeti.isFormalAdjoint_hodgeLaplacianSection`, with the bundle of forms carrying the smooth
+Riemannian metric `TauCeti.alternatingFormRiemannianMetric` instead of the continuous metric
+`TauCeti.formMetric`. Both are the Gram inner product of forms. -/
+theorem isFormalAdjoint_hodgeLaplacianSection_alternatingFormRiemannianMetric
+    (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) :
+    ((WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        (alternatingFormRiemannianMetric E I (TangentSpace I : M → Type _) ∞
+          k).toContinuousRiemannianMetric).toLinearMap ∘ₗ hodgeLaplacianSection o hkl ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        (alternatingFormRiemannianMetric E I (TangentSpace I : M → Type _) ∞
+          k).toContinuousRiemannianMetric).symm.toLinearMap).IsFormalAdjoint
+      ((WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        (alternatingFormRiemannianMetric E I (TangentSpace I : M → Type _) ∞
+          k).toContinuousRiemannianMetric).toLinearMap ∘ₗ hodgeLaplacianSection o hkl ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        (alternatingFormRiemannianMetric E I (TangentSpace I : M → Type _) ∞
+          k).toContinuousRiemannianMetric).symm.toLinearMap)
+      (riemannianVolume I M) := by
+  have h := isFormalAdjoint_hodgeLaplacianSection o hkl
+  rwa [formMetric_eq_toContinuousRiemannianMetric (n := ∞)] at h
 
 /-- **The formal adjoint of the Hodge Laplacian is the Hodge Laplacian**: on an oriented
 Riemannian manifold without boundary, of dimension `m = k + l`, the formal adjoint of

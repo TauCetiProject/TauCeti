@@ -144,19 +144,24 @@ theorem powerResidueSymbol_mk_of_pow_eq_one (hP : (absNorm P).Coprime n) {ζ : �
   rw [powerResidueSymbol_eq_iff hP (by rw [← pow_mul, mul_comm, pow_mul, hζ, one_pow]),
     map_pow]
 
-/-- **Compatibility with divisors of `n`.** If `d ∣ n` and `N P` is prime to `n`, then
+/-- **Compatibility with divisors of `n`.** If `d ∣ n` and `N P` is prime to `n / d`, then
 `((x / P)_n) ^ (n / d) = (x / P)_d`. -/
-theorem powerResidueSymbol_pow_div (hP : (absNorm P).Coprime n) {d : ℕ} [NeZero d]
+theorem powerResidueSymbol_pow_div {d : ℕ} [NeZero d] (h : (absNorm P).Coprime (n / d))
     [HasEnoughRootsOfUnity (𝓞 K) d] (hd : d ∣ n) (x : 𝓞 K ⧸ P) :
     powerResidueSymbol P n x ^ (n / d) = powerResidueSymbol P d x := by
-  obtain rfl | hx := eq_or_ne x 0
-  · rw [MulChar.map_zero, MulChar.map_zero,
-      zero_pow (Nat.div_ne_zero_iff_of_dvd hd |>.mpr ⟨NeZero.ne n, NeZero.ne d⟩)]
-  have hPd : (absNorm P).Coprime d := hP.coprime_dvd_right hd
-  refine ((powerResidueSymbol_eq_iff hPd ?_).mpr ?_).symm
-  · rw [← pow_mul, Nat.div_mul_cancel hd, powerResidueSymbol_pow_eq_one hx]
-  · rw [map_pow, mk_powerResidueSymbol hP, ← pow_mul,
-      Nat.div_mul_div (dvd_absNorm_sub_one hP) hd]
+  have hnd := (Nat.div_ne_zero_iff_of_dvd hd).mpr ⟨NeZero.ne n, NeZero.ne d⟩
+  by_cases hPd : (absNorm P).Coprime d
+  · have hP : (absNorm P).Coprime n := by
+      simpa only [Nat.div_mul_cancel hd] using h.mul_right hPd
+    obtain rfl | hx := eq_or_ne x 0
+    · rw [MulChar.map_zero, MulChar.map_zero, zero_pow hnd]
+    refine ((powerResidueSymbol_eq_iff hPd ?_).mpr ?_).symm
+    · rw [← pow_mul, Nat.div_mul_cancel hd, powerResidueSymbol_pow_eq_one hx]
+    · rw [map_pow, mk_powerResidueSymbol hP, ← pow_mul,
+        Nat.div_mul_div (dvd_absNorm_sub_one hP) hd]
+  · have hPn : ¬(absNorm P).Coprime n := fun hn ↦ hPd (hn.coprime_dvd_right hd)
+    rw [powerResidueSymbol_of_not_coprime hPn, powerResidueSymbol_of_not_coprime hPd,
+      ← MulChar.pow_apply' _ hnd, one_pow]
 
 /-- **The power residue symbol has order `n`** when `N P` is prime to `n`. -/
 theorem orderOf_powerResidueSymbol (hP : (absNorm P).Coprime n) :
@@ -235,19 +240,21 @@ No coprimality is assumed: since `N (σ P) = N P`, if `N P` is not prime to `n` 
 symbols are the trivial character. -/
 theorem map_powerResidueSymbol (P : Ideal (𝓞 K)) [P.IsMaximal] (σ : 𝓞 K ≃+* 𝓞 L) (α : 𝓞 K) :
     σ (powerResidueSymbol P n (Quotient.mk P α)) =
-      powerResidueSymbol (P.map σ) n (Quotient.mk (P.map σ) (σ α)) := by
+      powerResidueSymbol (P.map (σ : 𝓞 K →+* 𝓞 L)) n
+        (Quotient.mk (P.map (σ : 𝓞 K →+* 𝓞 L)) (σ α)) := by
   -- Transport the residue class of `α` along the induced isomorphism of residue fields.
-  let τ := quotientEquiv P (P.map σ) σ rfl
-  rw [← quotientEquiv_mk P (P.map σ) σ rfl]
+  let τ := quotientEquiv P (P.map (σ : 𝓞 K →+* 𝓞 L)) σ rfl
+  rw [← quotientEquiv_mk P (P.map (σ : 𝓞 K →+* 𝓞 L)) σ rfl]
   generalize Quotient.mk P α = x
-  have hN : absNorm (P.map σ) = absNorm P := absNorm_map_of_ringEquiv σ P
+  have hN : absNorm (P.map (σ : 𝓞 K →+* 𝓞 L)) = absNorm P := absNorm_map_of_ringEquiv σ P
   by_cases hP : (absNorm P).Coprime n
   · obtain rfl | hx := eq_or_ne x 0
     · rw [MulChar.map_zero, map_zero, map_zero, MulChar.map_zero]
     -- `σ ((x / P)_n)` is an `n`-th root of unity congruent to `τ x ^ ((N P - 1) / n)`.
     refine ((powerResidueSymbol_eq_iff (hN ▸ hP) ?_).mpr ?_).symm
     · rw [← map_pow, powerResidueSymbol_pow_eq_one hx, map_one]
-    · rw [← quotientEquiv_mk P (P.map σ) σ rfl, mk_powerResidueSymbol hP, map_pow, hN]
+    · rw [← quotientEquiv_mk P (P.map (σ : 𝓞 K →+* 𝓞 L)) σ rfl, mk_powerResidueSymbol hP,
+        map_pow, hN]
   · rw [powerResidueSymbol_of_not_coprime hP, powerResidueSymbol_of_not_coprime (hN ▸ hP),
       MulChar.map_one_apply σ τ]
 
@@ -257,7 +264,8 @@ because `N (σ P) = N P`. -/
 example (σ : 𝓞 K ≃+* 𝓞 K) (hP : (absNorm P).Coprime n) {ζ : 𝓞 K} (hζ : ζ ^ n = 1) {k : ℕ}
     (hσ : σ ζ = ζ ^ k) :
     σ (powerResidueSymbol P n (Quotient.mk P ζ)) = ζ ^ (k * ((absNorm P - 1) / n)) ∧
-      powerResidueSymbol (P.map σ) n (Quotient.mk (P.map σ) (σ ζ)) =
+      powerResidueSymbol (P.map (σ : 𝓞 K →+* 𝓞 K)) n
+          (Quotient.mk (P.map (σ : 𝓞 K →+* 𝓞 K)) (σ ζ)) =
         ζ ^ (k * ((absNorm P - 1) / n)) := by
   have hζk : (ζ ^ k) ^ n = 1 := by rw [← pow_mul, mul_comm, pow_mul, hζ, one_pow]
   refine ⟨by rw [powerResidueSymbol_mk_of_pow_eq_one hP hζ, map_pow, hσ, ← pow_mul], ?_⟩

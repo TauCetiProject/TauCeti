@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Density
 public import TauCeti.Analysis.Distribution.TestFunction.DualEquiv
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
+import TauCeti.Geometry.Manifold.VectorBundle.Section.CompactSupport.Barrelled
+import TauCeti.Geometry.Manifold.VectorBundle.Section.CompactSupport.Bounded
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CompactSupport.ChartTopology
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
@@ -24,7 +26,16 @@ locally convex topology of their fixed-compact support stages
 `trivializationAt F V x`. Every covering family of smooth frames gives the same topology
 (`TauCeti.BundleTest.instTopologicalSpace_eq_compactlySupportedTopology`), so this choice is
 only a normalization. The topology is Hausdorff and makes the bundle tests a locally convex
-real topological vector space.
+real topological vector space. Over a Hausdorff Lindelöf manifold, for instance a σ-compact one,
+modelled on a locally compact space (e.g. a finite-dimensional one) and with Banach model fibre,
+the bundle tests form a barrelled space
+(`ContMDiffSection.barrelledSpace_compactlySupportedTopology`), so the Banach–Steinhaus theorem
+applies to continuous linear maps out of them. Over a Hausdorff σ-compact locally compact manifold
+bounded sets of tests have a common compact support
+(`TauCeti.BundleTest.exists_compacts_forall_tsupport_subset_of_isVonNBounded`), and compact sets
+and compact continuous families of tests lie in, and are compact or continuous in, a single
+fixed-compact stage (`TauCeti.BundleTest.exists_compacts_subset_range_and_isCompact_preimage`,
+`TauCeti.BundleTest.exists_compacts_continuous_comp_eq_of_continuous`).
 
 A continuous linear functional `T : BundleTest I F V →L_c[ℝ] ℝ` is a distribution paired with
 `V`-valued tests; the space of these functionals carries the topology of uniform convergence on
@@ -61,8 +72,14 @@ charts whose source does not contain `x`
   test topology of any covering family of smooth frames, continuously identified with bundle tests.
 * `TauCeti.BundleTest.ofCompactSpace`: on a compact manifold, all smooth sections, linearly
   identified with bundle tests.
+* `TauCeti.BundleTest.ofCompactSpaceCLE`: on a compact manifold, the smooth sections with the
+  `C^∞` topology of a covering family of smooth frames, continuously identified with the bundle
+  tests.
 * `Bundle.Trivialization.chartTestCLM`: extension of native test functions on a chart target to
   bundle tests, as a continuous linear map.
+* `Bundle.Trivialization.chartTestCLE`: for a chart defined on all of `M`, the same extension as an
+  isomorphism of topological vector spaces, whose inverse reads a bundle test in the chart and the
+  frame (`Bundle.Trivialization.chartTestCLE_symm_apply`).
 * `Bundle.Trivialization.chartLocalizationCLM`: the chart localization of bundle tests, as a
   continuous linear map into the test functions supported in a compact subset of the chart target.
   Bundle tests supported near a compact set in the chart are the chart extensions of their chart
@@ -322,6 +339,52 @@ theorem ofCompactlySupportedCLE_symm_apply (s : BundleTest I F V) (x : M) :
   -- Native test evaluation is evaluation after the inverse original algebraic wrapper.
   rw [← ContinuousLinearEquiv.coe_symm_toLinearEquiv, ofCompactlySupportedCLE_toLinearEquiv]
 
+section CompactSpace
+
+variable [CompactSpace M]
+
+/-- **Smooth sections of a compact manifold are bundle tests.** On a compact manifold, the smooth
+sections with the `C^∞` topology `ContMDiffSection.frameTopology` of any covering family of smooth
+frames are continuously linearly equivalent to the bundle tests, through
+`TauCeti.BundleTest.ofCompactSpace`. This follows from
+`ContMDiffSection.compactlySupportedTopology_eq_induced`, by which on a compact base the test
+topology is the one induced from the `C^∞` topology of all sections. -/
+def ofCompactSpaceCLE :
+    let _ := frameTopology (I := I) (n := ∞) e U hU
+    Cₛ^∞⟮I; F, V⟯ ≃L[ℝ] BundleTest I F V := by
+  let _ := frameTopology (I := I) (n := ∞) e U hU
+  let _ := compactlySupportedTopology (I := I) (n := ∞) e U hU
+  have hind := compactlySupportedTopology_eq_induced (I := I) (n := ∞) e U hU
+  refine ContinuousLinearEquiv.mk (ofCompactSpace I F V) ?_ ?_
+  · -- `ofCompactSpace` is the inclusion into compactly supported sections, which carry the
+    -- topology induced from all sections, followed by `ofCompactlySupportedCLE`.
+    refine ((ofCompactlySupportedCLE e U hU hcover).continuous.comp (f := fun s ↦
+      (⟨s, compactlySupported_eq_top (I := I) (F := F) (n := ∞) (V := V) ▸ Submodule.mem_top⟩ :
+        compactlySupported I F ∞ V)) ?_).congr fun s ↦ ext fun x ↦ by simp
+    rw [hind]
+    exact continuous_induced_rng.2 continuous_id
+  · -- The inverse is `ofCompactlySupportedCLE⁻¹` followed by forgetting the compact support.
+    refine (continuous_val_compactlySupportedTopology (I := I) (n := ∞) e U hU).comp
+      (ofCompactlySupportedCLE e U hU hcover).symm.continuous |>.congr fun φ ↦ ?_
+    exact ContMDiffSection.ext fun x ↦ by simp
+
+/-- As a map, `TauCeti.BundleTest.ofCompactSpaceCLE` is `TauCeti.BundleTest.ofCompactSpace`. -/
+@[simp]
+theorem coe_ofCompactSpaceCLE :
+    let _ := frameTopology (I := I) (n := ∞) e U hU
+    ⇑(ofCompactSpaceCLE e U hU hcover) = ofCompactSpace I F V :=
+  (rfl)
+
+/-- As a map, the inverse of `TauCeti.BundleTest.ofCompactSpaceCLE` is the inverse of
+`TauCeti.BundleTest.ofCompactSpace`. -/
+@[simp]
+theorem coe_ofCompactSpaceCLE_symm :
+    let _ := frameTopology (I := I) (n := ∞) e U hU
+    ⇑(ofCompactSpaceCLE e U hU hcover).symm = (ofCompactSpace I F V).symm :=
+  (rfl)
+
+end CompactSpace
+
 end CompactlySupportedCLE
 
 instance : T2Space (BundleTest I F V) :=
@@ -352,6 +415,17 @@ theorem continuous_ofSupportedIn (K : Compacts M) :
     Continuous (ofCompactlySupported I F V ∘ ofSupportedIn (I := I) (F := F) (V := V) K) :=
   ContMDiffSection.continuous_ofSupportedIn _ _ _ K
 
+/-- **Bundle tests form a barrelled space**, over a Hausdorff Lindelöf manifold modelled on a
+locally compact space (for instance a σ-compact manifold of finite dimension) and for a Banach
+model fibre (`ContMDiffSection.barrelledSpace_compactlySupportedTopology`). So the Banach–Steinhaus
+theorem (`PolynormableSpace.banach_steinhaus`) applies to maps out of the bundle tests, and
+separately continuous bilinear maps on bundle tests are hypocontinuous
+(`LinearMap.continuous_of_barrelledSpace`). -/
+instance [LocallyCompactSpace E] [CompleteSpace F] [T2Space M] [LindelofSpace M] :
+    BarrelledSpace ℝ (BundleTest I F V) :=
+  barrelledSpace_compactlySupportedTopology (I := I) (n := ∞) _ _ _
+    fun x ↦ ⟨x, mem_baseSet_trivializationAt F V x⟩
+
 variable {G : Type*} [AddCommGroup G] [Module ℝ G] [TopologicalSpace G]
   [IsTopologicalAddGroup G] [ContinuousSMul ℝ G] [LocallyConvexSpace ℝ G]
 
@@ -365,6 +439,62 @@ theorem continuous_iff_continuous_comp (g : BundleTest I F V →ₗ[ℝ] G) :
       Continuous (g ∘ ofCompactlySupported I F V ∘ ofSupportedIn (I := I) (F := F) (V := V) K) :=
   continuous_compactlySupportedTopology_iff _ _ _
     (g ∘ₗ (ofCompactlySupported I F V).toLinearMap)
+
+section SingleStage
+
+variable [T2Space M] [SigmaCompactSpace M] [WeaklyLocallyCompactSpace M]
+
+/-! The three corollaries below are the `ContMDiffSection` results read through definitional
+unfolding: `BundleTest I F V` is a `def` synonym of `compactlySupported I F ∞ V` whose topology is
+by definition `compactlySupportedTopology` for the frames `trivializationAt F V x`, and
+`ofCompactlySupported I F V` is `LinearEquiv.refl`. So boundedness, compactness and continuity for
+the bundle-test topology are those for `compactlySupportedTopology`, and composing with
+`ofCompactlySupported I F V` changes nothing. -/
+
+/-- **Bounded sets of bundle tests have a common compact support.** Over a Hausdorff σ-compact
+locally compact manifold, every von Neumann bounded set of bundle tests is supported in a single
+compact set. -/
+theorem exists_compacts_forall_tsupport_subset_of_isVonNBounded {B : Set (BundleTest I F V)}
+    (hB : Bornology.IsVonNBounded ℝ B) :
+    ∃ K : Compacts M, ∀ s ∈ B, closure {x | s x ≠ 0} ⊆ K := by
+  -- `hB` is boundedness for `compactlySupportedTopology` by unfolding `instTopologicalSpace`, and
+  -- `s x` unfolds to `s.val x` (`ofCompactlySupported` is the identity), so `tsupport_def`
+  -- identifies `closure {x | s x ≠ 0}` with the section's `tsupport`.
+  obtain ⟨K, hK⟩ := ContMDiffSection.exists_compacts_forall_tsupport_subset_of_isVonNBounded
+    _ _ _ (fun x ↦ ⟨x, mem_baseSet_trivializationAt F V x⟩) hB
+  exact ⟨K, fun s hs ↦ (tsupport_def _).symm.trans_subset (hK _ hs)⟩
+
+/-- **Compact sets of bundle tests lie in a single support stage.** Over a Hausdorff σ-compact
+locally compact manifold, a compact set of bundle tests is contained in the image of one
+fixed-compact stage, and it is compact for the compact derivative topology of that stage. -/
+theorem exists_compacts_subset_range_and_isCompact_preimage {B : Set (BundleTest I F V)}
+    (hB : IsCompact B) :
+    letI := frameTopology (I := I) (n := ∞) (fun x : M ↦ trivializationAt F V x)
+      (fun x ↦ ⟨_, (trivializationAt F V x).open_baseSet⟩) fun _ ↦ subset_rfl
+    ∃ K : Compacts M,
+      B ⊆ range (ofCompactlySupported I F V ∘ ofSupportedIn (I := I) (F := F) (V := V) K) ∧
+      IsCompact (ofCompactlySupported I F V ∘ ofSupportedIn (I := I) (F := F) (V := V) K ⁻¹' B) :=
+  -- By definitional unfolding: `hB` is compactness for `compactlySupportedTopology`, and
+  -- `ofCompactlySupported I F V ∘ ofSupportedIn K` is `ofSupportedIn K`.
+  ContMDiffSection.exists_compacts_subset_range_ofSupportedIn_and_isCompact_preimage
+    _ _ _ (fun x ↦ ⟨x, mem_baseSet_trivializationAt F V x⟩) hB
+
+/-- **Compact families of bundle tests factor through a single support stage.** Over a Hausdorff
+σ-compact locally compact manifold, a continuous family of bundle tests parametrized by a compact
+space, such as a path or a homotopy, is the composite of a continuous family in one fixed-compact
+stage, with its compact derivative topology, and the inclusion of that stage. -/
+theorem exists_compacts_continuous_comp_eq_of_continuous {P : Type*} [TopologicalSpace P]
+    [CompactSpace P] {f : P → BundleTest I F V} (hf : Continuous f) :
+    letI := frameTopology (I := I) (n := ∞) (fun x : M ↦ trivializationAt F V x)
+      (fun x ↦ ⟨_, (trivializationAt F V x).open_baseSet⟩) fun _ ↦ subset_rfl
+    ∃ (K : Compacts M) (g : P → supportedIn I F ∞ V K), Continuous g ∧
+      ofCompactlySupported I F V ∘ ofSupportedIn (I := I) (F := F) (V := V) K ∘ g = f :=
+  -- By definitional unfolding: `hf` is continuity into `compactlySupportedTopology`, and
+  -- `ofCompactlySupported I F V ∘ ofSupportedIn K ∘ g` is `ofSupportedIn K ∘ g`.
+  ContMDiffSection.exists_compacts_continuous_ofSupportedIn_comp_eq_of_continuous
+    _ _ _ (fun x ↦ ⟨x, mem_baseSet_trivializationAt F V x⟩) hf
+
+end SingleStage
 
 /-! ### Point masses -/
 
@@ -600,6 +730,75 @@ theorem exists_chartTestCLM_chartLocalizationCLM_eq (hc : ContMDiffOn I 𝓘(ℝ
   by_cases hz : z ∈ closure {x | s x ≠ 0}
   · rw [hψ', ContMDiffMap.coeFn_mk, hN1 (hs hz), one_smul]
   · rw [Bundle.apply_eq_zero_of_notMem_closure hz, smul_zero]
+
+section GlobalChart
+
+/-- **Bundle tests supported in a chart are chart extensions.** A bundle test whose closed support
+lies in the source of a smooth chart `c` with smooth inverse is the extension, through `c` and the
+frame `t`, of a test function on the chart target. -/
+theorem exists_chartTestCLM_eq_of_tsupport_subset (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source)
+    (hcs : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target) (hct : c.source ⊆ t.baseSet)
+    {s : BundleTest I F V} (hs : closure {x | s x ≠ 0} ⊆ c.source) :
+    ∃ φ : 𝓓(⟨c.target, c.open_target⟩, F), t.chartTestCLM c hc hct φ = s := by
+  obtain ⟨N, -, hKN, L, hL, -, Ψ, hΨ⟩ := t.exists_chartTestCLM_chartLocalizationCLM_eq hc hcs hct
+    isOpen_univ s.isCompact_tsupport (by simpa using hs)
+  exact ⟨_, hΨ s hKN⟩
+
+variable (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source)
+  (hcs : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target) (hct : c.source ⊆ t.baseSet)
+  (hsrc : c.source = univ)
+
+include hcs hsrc in
+/-- When the source of a smooth chart `c` with smooth inverse is all of `M`, every bundle test is
+the extension of a test function on the chart target. -/
+theorem chartTestCLM_surjective : Function.Surjective (t.chartTestCLM c hc hct) := fun s ↦
+  t.exists_chartTestCLM_eq_of_tsupport_subset hc hcs hct (s := s) (hsrc ▸ subset_univ _)
+
+/-- **Bundle tests over a global chart are test functions on its target.** When the source of a
+smooth chart `c` with smooth inverse is all of `M`, and `t` is a bundle frame over it, extension of
+test functions on the chart target through the chart and the frame
+(`Bundle.Trivialization.chartTestCLM`) is an isomorphism of topological vector spaces onto the
+bundle tests. Its inverse reads a bundle test `s` in the chart and the frame: the test function
+`y ↦ t (s (c⁻¹ y))` (`Bundle.Trivialization.chartTestCLE_symm_apply`). -/
+def chartTestCLE : 𝓓(⟨c.target, c.open_target⟩, F) ≃L[ℝ] BundleTest I F V :=
+  let e := LinearEquiv.ofBijective (t.chartTestCLM c hc hct).toLinearMap
+    ⟨t.chartTestCLM_injective c hc hct, t.chartTestCLM_surjective hc hcs hct hsrc⟩
+  { toLinearEquiv := e
+    continuous_toFun := (t.chartTestCLM c hc hct).continuous
+    continuous_invFun := by
+      let := frameTopology (I := I) (n := ∞) (fun x : M ↦ trivializationAt F V x)
+        (fun x ↦ ⟨_, (trivializationAt F V x).open_baseSet⟩) fun _ ↦ subset_rfl
+      refine (BundleTest.continuous_iff_continuous_comp e.symm.toLinearMap).2 fun K ↦ ?_
+      -- On the tests supported in `K`, the inverse is the chart localization along a cutoff equal
+      -- to `1` near `K`, which is continuous.
+      obtain ⟨N, -, hKN, L, hL, -, Ψ, hΨ⟩ := t.exists_chartTestCLM_chartLocalizationCLM_eq hc hcs
+        hct isOpen_univ K.isCompact (by simp [hsrc])
+      have heq : e.symm.toLinearMap ∘ BundleTest.ofCompactlySupported I F V ∘ ofSupportedIn K =
+          TestFunction.ofSupportedIn hL ∘ Ψ ∘ BundleTest.ofCompactlySupported I F V ∘
+            ofSupportedIn K := by
+        funext s
+        refine e.symm.symm_apply_eq.1 ?_ |>.symm
+        exact hΨ _ (by simpa [tsupport_def] using (mem_supportedIn.1 s.property).trans hKN)
+      rw [heq]
+      exact (TestFunction.continuous_ofSupportedIn hL).comp
+        (Ψ.continuous.comp (BundleTest.continuous_ofSupportedIn K)) }
+
+@[simp]
+theorem coe_chartTestCLE :
+    ⇑(t.chartTestCLE hc hcs hct hsrc) = t.chartTestCLM c hc hct :=
+  (rfl)
+
+/-- The inverse of `Bundle.Trivialization.chartTestCLE` reads a bundle test in the chart and the
+frame. -/
+theorem chartTestCLE_symm_apply (s : BundleTest I F V) {y : E} (hy : y ∈ c.target) :
+    (t.chartTestCLE hc hcs hct hsrc).symm s y =
+      t.continuousLinearMapAt ℝ (c.symm y) (s (c.symm y)) := by
+  conv_rhs => rw [← (t.chartTestCLE hc hcs hct hsrc).apply_symm_apply s]
+  have hy' : c.symm y ∈ c.source := c.map_target hy
+  rw [coe_chartTestCLE, t.chartTestCLM_apply_of_mem c hc hct _ hy', c.right_inv hy,
+    t.continuousLinearMapAt_symmL (hct hy')]
+
+end GlobalChart
 
 end Bundle.Trivialization
 

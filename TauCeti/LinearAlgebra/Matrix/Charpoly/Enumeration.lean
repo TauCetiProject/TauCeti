@@ -44,6 +44,7 @@ field its values are the spectrum. See L. N. Trefethen and D. Bau,
   `Matrix.IsUpperTriangular.isEigenvalueEnumeration_diag`,
   `Matrix.IsLowerTriangular.isEigenvalueEnumeration_diag`: diagonal entries enumerate the
   eigenvalues of diagonal and triangular matrices.
+* `Matrix.IsEigenvalueEnumeration.smul`: scaling a matrix scales its eigenvalue enumerations.
 
 Analytic properties of these enumerations are developed in
 `TauCeti.Analysis.Matrix.Eigenvalues.Enumeration`.
@@ -116,7 +117,7 @@ theorem isEigenvalueEnumeration_iff_charpoly_eq_prod {A : Matrix n n R} {α : n 
   rw [isEigenvalueEnumeration_iff_isRootEnumeration]
   simpa only [Algebra.algebraMap_self, RingHom.id_apply, Function.comp_def] using
     A.charpoly_monic.isRootEnumeration_algebraMap_comp_iff
-      A.charpoly_natDegree_eq_dim (Function.injective_id : Function.Injective (algebraMap R R))
+      A.charpoly_natDegree_eq_dim.le (Function.injective_id : Function.Injective (algebraMap R R))
       (d := α)
 
 /-- Every entry of an eigenvalue enumeration is a root of the characteristic polynomial. -/
@@ -132,6 +133,12 @@ theorem IsEigenvalueEnumeration.eval_charpoly {A : Matrix n n R} {α : n → R}
 theorem isEigenvalueEnumeration_diagonal (d : n → R) :
     (diagonal d).IsEigenvalueEnumeration d := by
   rw [isEigenvalueEnumeration_iff_charpoly_eq_prod, charpoly_diagonal]
+
+/-- Scaling a matrix scales its eigenvalue enumerations. -/
+theorem IsEigenvalueEnumeration.smul {A : Matrix n n R} {α : n → R}
+    (h : A.IsEigenvalueEnumeration α) (c : R) : (c • A).IsEigenvalueEnumeration (c • α) :=
+  isEigenvalueEnumeration_iff_charpoly_eq_prod.2
+    (charpoly_smul_eq_prod_X_sub_C (isEigenvalueEnumeration_iff_charpoly_eq_prod.1 h) c)
 
 /-- The diagonal entries enumerate the eigenvalues of an upper triangular matrix. -/
 theorem IsUpperTriangular.isEigenvalueEnumeration_diag [LinearOrder n] {A : Matrix n n R}

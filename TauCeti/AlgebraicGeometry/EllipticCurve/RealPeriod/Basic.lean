@@ -31,7 +31,7 @@ import Mathlib.MeasureTheory.Function.JacobianOneDim
 -- Proof-only: where `Ψ₂Sq` is positive, with three real roots.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Real
 -- Proof-only: the area formula with multiplicity, and the Jacobian of a map `ℝ → ℝ`.
-import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.MeasureTheory.Function.AreaFormula.Multiplicity
 
 /-!
@@ -435,7 +435,7 @@ theorem ofReal_abs_mul_realPeriodLIntegral_eq_setLIntegral_encard {W' : Weierstr
       (hΨ x hx.1 hx.2)
   -- the area formula on `S`, where the derivative of `r` is injective
   have harea := TauCeti.lintegral_normDet_fderiv_mul_eq_lintegral_tsum_of_injective_fderiv
-    hSm (fun x hx ↦ (hd x hx).differentiableAt) (fun x hx ↦ ?_) (g := fun x ↦ g (r₀ x))
+    hSm (f := r) (fun x hx ↦ ?_) (g := fun x ↦ g (r₀ x))
     (hg.comp hr₀)
   swap
   · rw [(hd x hx).hasFDerivAt.fderiv]

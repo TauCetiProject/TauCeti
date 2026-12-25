@@ -19,7 +19,10 @@ induced by a continuous map is injective on objects exactly when the map is inje
 `CategoryTheory.Subgroupoid.im` requires), membership of a path class in a subgroupoid is
 unchanged by transporting its endpoints along equalities, a path that stays at its start has the
 class of an identity, paths that agree at every time have the same class, and the induced functor
-of a composite acts on a single morphism as the composite of the induced functors.
+of a composite acts on a single morphism as the composite of the induced functors, and the
+functor induced by a map into a product acts on path classes componentwise, in particular along a
+slice inclusion. The inverse of the class of a path is the class of the reversed path, and
+following the class of a path by an `eqToHom` is the class of the cast path.
 
 ## Main declarations
 
@@ -34,8 +37,16 @@ of a composite acts on a single morphism as the composite of the induced functor
 * `Path.Homotopic.Quotient.eqToHom_comp_mk_eq_mk_of_forall_apply_eq`: two paths that agree at
   every time have the same class, read along the equality of their starting points.
 * `FundamentalGroupoid.map_comp_map`: the morphism-level form of `FundamentalGroupoid.map_comp`.
+* `FundamentalGroupoid.map_prodMk_map_mk`: the functor induced by a map into a product carries
+  the class of a path to the class of the product of its two component paths.
+* `FundamentalGroupoid.map_const_prodMk_id_map_mk`: the slice inclusion `y ↦ (x, y)` carries the
+  class of a path `γ` to the class of the path `t ↦ (x, γ t)`.
 * `FundamentalGroupoid.fromPath_naturality_eqToHom`: naturality of `fromPath` up to `eqToHom`
   along a continuous map carrying one path to another.
+* `Path.fromPath_mk_trans` identifies path concatenation with composition of arrows.
+* `FundamentalGroupoid.inv_fromPath_mk`, `FundamentalGroupoid.fromPath_mk_comp_eqToHom`: the
+  inverse of the class of a path, and the class of a path followed by an `eqToHom`, are classes
+  of the reversed and of the cast path.
 * `FundamentalGroupoidFunctor.homotopicMapsNatIso_app`: the component at `x` of the natural
   isomorphism induced by a homotopy is the class of its trace at `x`.
 -/
@@ -94,6 +105,14 @@ theorem eqToHom_comp_mk_eq_mk_of_forall_apply_eq {X : Type*} [TopologicalSpace X
 
 end Path.Homotopic.Quotient
 
+/-- The arrow of the fundamental groupoid represented by the concatenation of two paths is
+the composite of the arrows they represent. -/
+theorem Path.fromPath_mk_trans {a b c : X} (p : Path a b) (q : Path b c) :
+    FundamentalGroupoid.fromPath (.mk (p.trans q)) =
+      FundamentalGroupoid.fromPath (.mk p) ≫ FundamentalGroupoid.fromPath (.mk q) := by
+  rw [FundamentalGroupoid.comp_eq]
+  exact Path.Homotopic.Quotient.mk_trans p q
+
 namespace FundamentalGroupoid
 
 /-- In the fundamental groupoid of a path-connected space every object receives a morphism from
@@ -113,6 +132,37 @@ theorem map_comp_map (g : C(Y, Z)) (f : C(X, Y)) {a b : FundamentalGroupoid X} (
   simp only [map_map]
   exact Path.Homotopic.Quotient.map_comp
 
+/-- The functor induced by a map `x ↦ (f x, g x)` into a product carries the class of a path `γ`
+to the class of the product of the paths `f ∘ γ` and `g ∘ γ`. -/
+theorem map_prodMk_map_mk (f : C(X, Y)) (g : C(X, Z)) {a b : X} (γ : Path a b) :
+    (map (f.prodMk g)).map (Path.Homotopic.Quotient.mk γ : mk a ⟶ mk b) =
+      (Path.Homotopic.Quotient.mk ((γ.map f.continuous).prod (γ.map g.continuous)) :
+        mk (f a, g a) ⟶ mk (f b, g b)) := by
+  -- Pointwise, both paths are `t ↦ (f (γ t), g (γ t))`. `simp` does not rewrite with
+  -- `Path.map_coe` at the map `f.prodMk g`, so that step is done by hand.
+  have h : ⇑(γ.map (f.prodMk g).continuous) =
+      ⇑((γ.map f.continuous).prod (γ.map g.continuous)) := by
+    rw [Path.map_coe]
+    funext t
+    simp
+  rw [map_map, ← Path.Homotopic.Quotient.mk_map]
+  exact congrArg _ (Path.ext h)
+
+/-- The slice inclusion `y ↦ (x, y)` carries the class of a path `γ` to the class of the path
+`t ↦ (x, γ t)`. -/
+theorem map_const_prodMk_id_map_mk (x : X) {a b : Y} (γ : Path a b) :
+    (map ((ContinuousMap.const Y x).prodMk (ContinuousMap.id Y))).map
+        (Path.Homotopic.Quotient.mk γ : mk a ⟶ mk b) =
+      (Path.Homotopic.Quotient.mk ((Path.refl x).prod γ) : mk (x, a) ⟶ mk (x, b)) := by
+  -- The first component path is the constant path at `x` and the second is `γ` itself. As in
+  -- `map_prodMk_map_mk`, `simp` does not rewrite with `Path.map_coe` at the constant map.
+  have h : ⇑(γ.map (ContinuousMap.const Y x).continuous) = ⇑(Path.refl x) := by
+    rw [Path.map_coe]
+    funext t
+    simp
+  rw [map_prodMk_map_mk]
+  exact congrArg _ (congrArg₂ Path.prod (Path.ext h) (Path.map_id γ))
+
 /-- Naturality of `FundamentalGroupoid.fromPath` up to `eqToHom` when a continuous map `φ` pushes
 a path `p` forward to `q` up to `Path.cast`. -/
 lemma fromPath_naturality_eqToHom {A : Type*} [TopologicalSpace A] {B : Type*}
@@ -125,6 +175,22 @@ lemma fromPath_naturality_eqToHom {A : Type*} [TopologicalSpace A] {B : Type*}
   exact (comp_eqToHom_iff _ _ _).2 <|
     ((Category.assoc _ _ _).trans
       (conj_eqToHom (p := .mk (p.map φ.continuous)) h₁.symm h₂.symm)).symm
+
+/-- The inverse of the class of a path in the fundamental groupoid is the class of the reversed
+path. -/
+theorem inv_fromPath_mk {a b : X} (p : Path a b) :
+    inv (fromPath (Path.Homotopic.Quotient.mk p)) =
+      fromPath (Path.Homotopic.Quotient.mk p.symm) :=
+  -- The groupoid inverse of the fundamental groupoid is reversal of paths by definition.
+  (Groupoid.inv_eq_inv _).symm
+
+/-- Following the class of a path by the `eqToHom` of an equality of its end gives the class of
+the path cast along that equality. -/
+theorem fromPath_mk_comp_eqToHom {a b b' : X} (p : Path a b) (h : b = b') :
+    fromPath (Path.Homotopic.Quotient.mk p) ≫ eqToHom (congrArg _root_.FundamentalGroupoid.mk h) =
+      fromPath (Path.Homotopic.Quotient.mk (p.cast rfl h.symm)) := by
+  subst h
+  simp
 
 end FundamentalGroupoid
 

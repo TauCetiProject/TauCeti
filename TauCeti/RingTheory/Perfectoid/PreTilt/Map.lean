@@ -11,7 +11,8 @@ public import TauCeti.RingTheory.Teichmuller
 public import TauCeti.RingTheory.WittVector.MapEquiv
 public import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 
-import Mathlib.NumberTheory.Basic
+import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.RingTheory.Ideal.Span
 import TauCeti.RingTheory.AdicCompletion.Pi
 
 /-!
@@ -39,6 +40,7 @@ the corresponding constructions on the rings themselves.
 ## Main definitions
 
 * `ModP.map p f : ModP A p →+* ModP B p`: reduction modulo `p` of a ring homomorphism.
+* `ModP.mapAddMonoidHom p f : ModP A p →+ ModP B p`: reduction modulo `p` of an additive map.
 * `PreTilt.map p f : PreTilt A p →+* PreTilt B p`: the induced homomorphism of tilts.
 * `PreTilt.mapEquiv p e : PreTilt A p ≃+* PreTilt B p`: the induced isomorphism of tilts, for a
   ring isomorphism `e`.
@@ -101,6 +103,39 @@ theorem map_id : map p (RingHom.id A) = RingHom.id (ModP A p) :=
 
 theorem map_comp (g : B →+* C) (f : A →+* B) : map p (g.comp f) = (map p g).comp (map p f) :=
   Ideal.Quotient.ringHom_ext <| RingHom.ext fun a ↦ by simp
+
+/-- The reduction modulo `p` of a surjective ring homomorphism is surjective. -/
+theorem map_surjective {f : A →+* B} (hf : Function.Surjective f) :
+    Function.Surjective (map p f) :=
+  quotientMap_surjective hf
+
+/-- The reduction modulo `p` of an additive map `f : A →+ B`, as an additive map
+`A ⧸ p → B ⧸ p`; it is well defined because `f (p a) = p (f a)`. -/
+noncomputable def mapAddMonoidHom (f : A →+ B) : ModP A p →+ ModP B p :=
+  QuotientAddGroup.map (span {(p : A)}).toAddSubgroup (span {(p : B)}).toAddSubgroup f <| by
+    intro x hx
+    obtain ⟨a, rfl⟩ := mem_span_singleton'.mp hx
+    rw [AddSubgroup.mem_comap, mul_comm, ← nsmul_eq_mul, map_nsmul, nsmul_eq_mul]
+    exact mul_mem_right _ _ (mem_span_singleton_self _)
+
+@[simp]
+theorem mapAddMonoidHom_mk (f : A →+ B) (a : A) :
+    mapAddMonoidHom p f (Ideal.Quotient.mk _ a) = Ideal.Quotient.mk _ (f a) :=
+  -- `Ideal.Quotient.mk` is the quotient map of the underlying additive groups
+  (rfl)
+
+@[simp]
+theorem mapAddMonoidHom_id :
+    mapAddMonoidHom p (AddMonoidHom.id A) = AddMonoidHom.id (ModP A p) :=
+  AddMonoidHom.ext fun x ↦ by
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+    simp
+
+theorem mapAddMonoidHom_comp (g : B →+ C) (f : A →+ B) :
+    mapAddMonoidHom p (g.comp f) = (mapAddMonoidHom p g).comp (mapAddMonoidHom p f) :=
+  AddMonoidHom.ext fun x ↦ by
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+    simp
 
 end ModP
 
@@ -207,14 +242,23 @@ theorem theta_natural (f : A →+* B) (w : WittVector p (PreTilt A p)) :
     fontaineTheta B p (map (PreTilt.map p f) w) = f (fontaineTheta A p w) :=
   congr($(theta_natural_comp f) w)
 
+/-- The Witt map on tilts sends the source Fontaine kernel into the target kernel. -/
+theorem ker_fontaineTheta_le_comap (f : A →+* B) :
+    RingHom.ker (fontaineTheta A p) ≤
+      (RingHom.ker (fontaineTheta B p)).comap (map (PreTilt.map p f)) := by
+  intro x hx
+  rw [Ideal.mem_comap, RingHom.mem_ker, theta_natural, RingHom.mem_ker.mp hx, map_zero]
+
 /-- **A ring isomorphism carries the kernel of Fontaine's map onto the kernel of Fontaine's map.**
 For `p`-adically complete `A` and `B` and `e : A ≃+* B`, the isomorphism `W(A♭) ≃+* W(B♭)` induced
 by `e` carries `ker θ_A` onto `ker θ_B`, by naturality of `θ`. -/
 theorem map_mapEquiv_ker_fontaineTheta (e : A ≃+* B) :
-    (RingHom.ker (fontaineTheta A p)).map (mapEquiv (PreTilt.mapEquiv p e)) =
+    (RingHom.ker (fontaineTheta A p)).map
+      (mapEquiv (p := p) (PreTilt.mapEquiv p e) : WittVector p (PreTilt A p) →+* _) =
       RingHom.ker (fontaineTheta B p) := by
   ext w
-  simp [← comap_symm, RingHom.mem_ker]
+  rw [← Ideal.comap_symm]
+  simp [RingHom.mem_ker]
 
 end WittVector
 

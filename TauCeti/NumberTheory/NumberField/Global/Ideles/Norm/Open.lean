@@ -86,7 +86,7 @@ theorem exists_ideleCongruenceSubgroup_le_range_ideleNormMap :
     exact ⟨m, hm⟩
   choose m hm using hdeep
   -- An `n`-th power of a local unit is a local norm.
-  have hpow := Algebra.range_powMonoidHom_le_range_normUnits_baseChange K L
+  have hpow := range_powMonoidHom_le_normGroup_baseChange K L
   -- The modulus `∏_{v ∈ S} v ^ m v`, divisible by every real place.
   let 𝔪 : Modulus K :=
     { finitePart := ∏ v ∈ S, v.asIdeal ^ m v
@@ -108,11 +108,11 @@ theorem exists_ideleCongruenceSubgroup_le_range_ideleNormMap :
       obtain ⟨u, hu, -⟩ := exists_unit_preimages_of_isUnramifiedAt K L v _
         (ideleCongruenceSubgroup.valued_ideleFiniteCoord_eq_one hx v)
         ⟨⟨⟨P, hP.isPrime, hP0⟩, hPv⟩, hS v hv _⟩
-      exact (mem_range_normUnits_adicCompletion_iff K L v _).mpr ⟨u, hu⟩
-  · -- An infinite place: the coordinate is positive at a real place, hence a power.
-    exact hpow _ (Completion.mem_range_powMonoidHom hn _ fun hw ↦
+      exact (mem_normGroup_adicCompletion_iff K L v _).mpr ⟨u, hu⟩
+  · -- An infinite place: the coordinate is positive at a real place, hence a local norm.
+    exact mem_normGroup_completion_of_pos L _ fun hw ↦
       ideleCongruenceSubgroup.extensionEmbeddingOfIsReal_pos hx (w := ⟨w, hw⟩)
-        (mem_narrowModulus_infinitePart ⟨w, hw⟩))
+        (mem_narrowModulus_infinitePart ⟨w, hw⟩)
 
 /-- **The idele norm group is open.** -/
 theorem isOpen_range_ideleNormMap :

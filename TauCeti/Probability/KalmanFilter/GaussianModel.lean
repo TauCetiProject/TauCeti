@@ -8,7 +8,9 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import TauCeti.Probability.KalmanFilter.Recursion
+public import TauCeti.Probability.KalmanFilter.Orthogonality
+import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # The linear Gaussian state-space model
@@ -29,6 +31,11 @@ are jointly Gaussian. This is what makes the conditional law of a state given th
 Gaussian, and the filtering and prediction errors independent of the observations once they are
 uncorrelated with them.
 
+The linear Gaussian model with positive semidefinite observation-noise covariances is also a
+second-order model in the sense of `TauCeti/Probability/KalmanFilter/Orthogonality.lean`: its
+primitive variables have the prescribed means and covariances and, being independent, are
+pairwise uncorrelated. So the orthogonality principle proved there holds in the Gaussian model.
+
 ## Main definitions
 
 * `TauCeti.obsWindow y k`: the observations `(y 0, …, y k)` up to time `k`, as one random vector
@@ -38,11 +45,17 @@ uncorrelated with them.
 
 ## Main results
 
+* `TauCeti.StateSpaceModel.exists_affineMap_filtMean_obsWindow`: along random observations, the
+  filtered mean is an affine function of the observation window.
 * `TauCeti.StateSpaceModel.IsLinearGaussianModel.hasGaussianLaw_states_obsWindow`: the states and
   the observations up to time `n` are jointly Gaussian.
 * `TauCeti.StateSpaceModel.IsLinearGaussianModel.hasGaussianLaw_state_state_succ_obsWindow`: the
   states at times `k` and `k + 1` and the observations up to time `N` are jointly Gaussian, for
   all `k` and `N`.
+* `TauCeti.StateSpaceModel.IsLinearGaussianModel.hasGaussianLaw_state_obsWindow`: the state at
+  time `k` and the observations up to time `N` are jointly Gaussian.
+* `TauCeti.StateSpaceModel.IsLinearGaussianModel.isSecondOrderModel`: a linear Gaussian model
+  whose observation-noise covariances are positive semidefinite is a second-order model.
 
 ## References
 
@@ -82,6 +95,16 @@ variable [MeasurableSpace Ω]
 namespace StateSpaceModel
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
+
+omit [MeasurableSpace Ω] in
+/-- The filtered mean `x̂(k|k)` along a random observation sequence is an affine function of the
+observation window `(y 0, …, y k)`. -/
+theorem exists_affineMap_filtMean_obsWindow (M : StateSpaceModel ι κ)
+    (y : ℕ → Ω → EuclideanSpace ℝ κ) (k : ℕ) :
+    ∃ g : (Fin (k + 1) → EuclideanSpace ℝ κ) →ᵃ[ℝ] EuclideanSpace ℝ ι,
+      ∀ ω, M.filtMean (fun j ↦ y j ω) k = g (obsWindow y k ω) := by
+  obtain ⟨g, hg⟩ := M.exists_affineMap_filtMean k
+  exact ⟨g, fun ω ↦ (hg _).trans (congrArg g (funext fun j ↦ (obsWindow_apply y k ω j).symm))⟩
 
 /-- The random sequences `x`, `y`, `w`, `v` on `(Ω, P)` form the linear Gaussian state-space model
 with the coefficients of `M`: `x (k + 1) = A k (x k) + w k` and `y k = C k (x k) + v k`
@@ -225,6 +248,87 @@ theorem hasGaussianLaw_state_state_succ_obsWindow (h : M.IsLinearGaussianModel P
     ext j : 3 <;> simp [L]
   rw [hrepr]
   exact (h.hasGaussianLaw_states_obsWindow n).map_fun _
+
+/-- In a linear Gaussian model, the state `x k` and the observations up to time `N` are jointly
+Gaussian. -/
+theorem hasGaussianLaw_state_obsWindow (h : M.IsLinearGaussianModel P x y w v) (k N : ℕ) :
+    HasGaussianLaw (fun ω ↦ (x k ω, obsWindow y N ω)) P := by
+  let T : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι × (Fin (N + 1) → EuclideanSpace ℝ κ) →L[ℝ]
+      EuclideanSpace ℝ ι × (Fin (N + 1) → EuclideanSpace ℝ κ) :=
+    (ContinuousLinearMap.fst ℝ _ _).prod
+      ((ContinuousLinearMap.snd ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _))
+  simpa [T] using (h.hasGaussianLaw_state_state_succ_obsWindow k N).map_fun T
+
+/-! ### The Gaussian model is a second-order model -/
+
+/-- The initial state of a linear Gaussian model is independent of every process noise. -/
+theorem indepFun_init_w (h : M.IsLinearGaussianModel P x y w v) (k : ℕ) :
+    IndepFun (x 0) (w k) P :=
+  h.indepFun_init.comp measurable_id
+    (by fun_prop : Measurable fun s : ℕ → EuclideanSpace ℝ ι × EuclideanSpace ℝ κ ↦ (s k).1)
+
+/-- The initial state of a linear Gaussian model is independent of every observation noise. -/
+theorem indepFun_init_v (h : M.IsLinearGaussianModel P x y w v) (k : ℕ) :
+    IndepFun (x 0) (v k) P :=
+  h.indepFun_init.comp measurable_id
+    (by fun_prop : Measurable fun s : ℕ → EuclideanSpace ℝ ι × EuclideanSpace ℝ κ ↦ (s k).2)
+
+/-- The process noises of a linear Gaussian model at distinct times are independent. -/
+theorem indepFun_w_w (h : M.IsLinearGaussianModel P x y w v) {j k : ℕ} (hjk : j ≠ k) :
+    IndepFun (w j) (w k) P :=
+  (h.iIndepFun_noise.indepFun hjk).comp measurable_fst measurable_fst
+
+/-- The observation noises of a linear Gaussian model at distinct times are independent. -/
+theorem indepFun_v_v (h : M.IsLinearGaussianModel P x y w v) {j k : ℕ} (hjk : j ≠ k) :
+    IndepFun (v j) (v k) P :=
+  (h.iIndepFun_noise.indepFun hjk).comp measurable_snd measurable_snd
+
+/-- Every process noise of a linear Gaussian model is independent of every observation noise. -/
+theorem indepFun_w_v (h : M.IsLinearGaussianModel P x y w v) (j k : ℕ) :
+    IndepFun (w j) (v k) P := by
+  obtain rfl | hjk := eq_or_ne j k
+  · exact h.indepFun_noise j
+  · exact (h.iIndepFun_noise.indepFun hjk).comp measurable_fst measurable_snd
+
+/-- A linear Gaussian model whose observation-noise covariances are positive semidefinite is a
+second-order model with the same coefficients: the initial state and the noises are square
+integrable, with the means and covariances of their Gaussian laws, and, being independent, they
+are pairwise uncorrelated. So every result about second-order models, such as the orthogonality
+principle `TauCeti.StateSpaceModel.IsSecondOrderModel.filtError_orthogonal`, holds in the linear
+Gaussian model under its hypotheses. -/
+theorem isSecondOrderModel (h : M.IsLinearGaussianModel P x y w v)
+    (hR : ∀ k, (M.R k).PosSemidef) : M.IsSecondOrderModel P x y w v := by
+  have := h.isProbabilityMeasure
+  have hx : MemLp (x 0) 2 P := h.hasLaw_init.memLp IsGaussian.memLp_two_id
+  have hw k : MemLp (w k) 2 P := (h.hasLaw_w k).memLp IsGaussian.memLp_two_id
+  have hv k : MemLp (v k) 2 P := (h.hasLaw_v k).memLp IsGaussian.memLp_two_id
+  exact
+    { state_succ := h.state_succ
+      obs := h.obs
+      memLp_init := hx
+      memLp_w := hw
+      memLp_v := hv
+      integral_init := Probability.integral_of_hasLaw_multivariateGaussian h.hasLaw_init
+      integral_w := fun k ↦ Probability.integral_of_hasLaw_multivariateGaussian (h.hasLaw_w k)
+      integral_v := fun k ↦ Probability.integral_of_hasLaw_multivariateGaussian (h.hasLaw_v k)
+      cov_init := h.hasLaw_init.covariance_inner_multivariateGaussian h.posSemidef_P₀
+      cov_w := fun k ↦ (h.hasLaw_w k).covariance_inner_multivariateGaussian (h.posSemidef_Q k)
+      cov_v := fun k ↦ (h.hasLaw_v k).covariance_inner_multivariateGaussian (hR k)
+      cov_init_w := fun k ↦
+        hasCrossCov_zero_iff.mp ((h.indepFun_init_w k).hasCrossCov_zero
+          h.measurable_init.aemeasurable (h.measurable_w k).aemeasurable)
+      cov_init_v := fun k ↦
+        hasCrossCov_zero_iff.mp ((h.indepFun_init_v k).hasCrossCov_zero
+          h.measurable_init.aemeasurable (h.measurable_v k).aemeasurable)
+      cov_w_w := fun j k hjk ↦
+        hasCrossCov_zero_iff.mp ((h.indepFun_w_w hjk).hasCrossCov_zero
+          (h.measurable_w j).aemeasurable (h.measurable_w k).aemeasurable)
+      cov_v_v := fun j k hjk ↦
+        hasCrossCov_zero_iff.mp ((h.indepFun_v_v hjk).hasCrossCov_zero
+          (h.measurable_v j).aemeasurable (h.measurable_v k).aemeasurable)
+      cov_w_v := fun j k ↦
+        hasCrossCov_zero_iff.mp ((h.indepFun_w_v j k).hasCrossCov_zero
+          (h.measurable_w j).aemeasurable (h.measurable_v k).aemeasurable) }
 
 end IsLinearGaussianModel
 

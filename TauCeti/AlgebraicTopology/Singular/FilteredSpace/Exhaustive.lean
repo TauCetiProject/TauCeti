@@ -89,7 +89,7 @@ theorem exists_mem_range_singularChainFiltration_arrow (hX : Monotone X)
       ((SSet.chainComplexFunctor (ModuleCat.{w} k)).obj M ⋙ HomologicalComplex.eval _ _ n)
       (isColimitMapCoconeToSSet (filteredSpaceCocone hX)
         (fun q ↦ Topology.IsEmbedding.subtypeVal)
-        (fun K hK' ↦ (hK K hK').imp fun q hq y hy ↦ ⟨⟨y, hq hy⟩, rfl⟩))
+        (fun K hK' _ ↦ (hK K hK').imp fun q hq y hy ↦ ⟨⟨y, hq hy⟩, rfl⟩))
     obtain ⟨q, y, hy⟩ := Concrete.isColimit_exists_rep _ hc
       ((((TopCat.toSSet.obj Y).chainComplex M).extendXIso _ hn).hom x)
     -- Transport the preimage `y` from degree `n` to degree `m = -n` of the extended complexes.
@@ -98,8 +98,6 @@ theorem exists_mem_range_singularChainFiltration_arrow (hX : Monotone X)
     refine ⟨q, (chainFiltrationIso ((singularChainComplexFunctor _).obj M) X q).inv.f m z, ?_⟩
     rw [← ModuleCat.comp_apply, ← HomologicalComplex.comp_f,
       ← chainFiltrationIso_hom_comp_chainFiltrationι, Iso.inv_hom_id_assoc, chainFiltrationι_def]
-    -- The two sides differ only in the coercion of a linear map to a function.
-    rfl
   · push Not at hm
     refine ⟨0, ?_⟩
     rw [(ModuleCat.isZero_iff_subsingleton.1 (isZero_extend_X _ _ m hm)).elim x 0]

@@ -91,9 +91,6 @@ theorem hasDerivAt_apply_of_contMDiffAt
   set G' : M → E := fun y ↦ deriv (fun s ↦ G s y) t
   have hG' : MDifferentiableAt I 𝓘(ℝ, E) G' x :=
     (contMDiffAt_deriv_of_contMDiffAt_uncurry hG (by norm_num)).mdifferentiableAt one_ne_zero
-  have hsymm (σ : Π y : M, TangentSpace I y) :
-      ∀ᶠ y in 𝓝 x, σ y = e.symm y ((e (TotalSpace.mk' E y (σ y))).2) :=
-    eventually_of_mem (e.open_baseSet.mem_nhds hx) fun y hy ↦ (e.symm_apply_apply_mk hy _).symm
   -- Near `(t, x)` the family is jointly `C¹`, so its slices are differentiable.
   have hW1 := (contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).mp (hW.of_le (by norm_num))
   have hslice : ∀ᶠ s in 𝓝 t, MDiffAt (T% (W s)) x :=
@@ -109,11 +106,7 @@ theorem hasDerivAt_apply_of_contMDiffAt
   have hformula (σ : Π y : M, TangentSpace I y) (g : M → E) (hσ : MDiffAt (T% σ) x)
       (hg : MDifferentiableAt I 𝓘(ℝ, E) g x) (heq : ∀ᶠ y in 𝓝 x, σ y = e.symm y (g y)) :
       cov σ x v = e.symm x (mvfderiv I g x v + christoffelMap b hcov x (g x) u) := by
-    have hread : ∀ᶠ y in 𝓝 x, (e ⟨y, e.symm y (g y)⟩).2 = g y :=
-      eventually_of_mem (e.open_baseSet.mem_nhds hx) fun y hy ↦ by rw [e.apply_mk_symm hy]
-    have hσ' : MDiffAt (T% (fun y ↦ e.symm y (g y))) x :=
-      (e.mdifferentiableAt_section_iff I _ hx).2 (hg.congr_of_eventuallyEq hread)
-    rw [hcov.congr_of_eventuallyEq hσ hσ' (e.open_baseSet.mem_nhds hx) heq, ← hv,
+    rw [hcov.congr_of_eventuallyEq_of_mem hσ heq hx, ← hv,
       covariantDerivative_symm_comp_apply_symm b hcov hx hg u]
   rw [hformula _ G' ((contMDiffAt_deriv_vectorField_of_contMDiffAt hW
     (by norm_num)).mdifferentiableAt one_ne_zero) hG'
@@ -135,7 +128,8 @@ theorem hasDerivAt_apply_of_contMDiffAt
   refine hd.congr_of_eventuallyEq ?_
   filter_upwards [hslice] with s hs
   exact (hformula (W s) (G s) hs ((e.mdifferentiableAt_section_iff I _ hx).1 hs)
-    (hsymm (W s))).trans (e.symmL_apply (R := ℝ) hx _).symm
+    (eventually_of_mem (e.open_baseSet.mem_nhds hx) fun y hy ↦
+      (e.symm_apply_apply_mk hy _).symm)).trans (e.symmL_apply (R := ℝ) hx _).symm
 
 end CovariantDerivative
 
@@ -193,8 +187,7 @@ theorem hasDerivAt_covariantDerivative_covariantDerivative_of_hasDerivAt_differe
       (hs.comp x (contMDiffAt_const.prodMk contMDiffAt_id)).mdifferentiableAt one_ne_zero
   have hderiv : ∀ᶠ y in 𝓝 x, deriv (fun s ↦ cov s Z y (Y y)) t = C y (Z y) (Y y) := by
     filter_upwards [hC, hZ] with y hy hZy
-    exact HasDerivAt.deriv (F := E)
-      (hasDerivAt_covariantDerivative_apply_of_hasDerivAt_difference hy hZy (Y y))
+    exact (hasDerivAt_covariantDerivative_apply_of_hasDerivAt_difference hy hZy (Y y)).deriv
   have hreg := (contMDiffAt_deriv_vectorField_of_contMDiffAt
     (W := fun s y ↦ cov s Z y (Y y)) hYZ (m := 1) (by norm_num)).mdifferentiableAt one_ne_zero
   -- The outer covariant derivative along `∇ᵗ`, commuted with the parameter derivative ...
@@ -257,7 +250,7 @@ theorem mdifferentiableAt_deriv_difference_of_hasDerivAt_difference
       (contMDiffAt_deriv_vectorField_of_contMDiffAt (W := fun s y ↦ cov s (F j) y (F k y)) (m := 1)
         (hreg (F k) (F j) (hF k) (hF j)) (by norm_num))
   obtain ⟨u, hu, huo, hxu⟩ := eventually_nhds_iff.mp
-    ((e.open_baseSet.eventually_mem hx).and (hC.and ((eventually_all.2 hFe).and
+    ((e.open_baseSet.eventually_mem hx).and (hC.and (hFe.and
       (eventually_all.2 fun j ↦ eventually_all.2 (hV j)))))
   have hin (j k : Fin (Module.finrank ℝ E)) : ContMDiffOn I (I.prod 𝓘(ℝ, E)) 1
       (fun y ↦ TotalSpace.mk' E y (C y (e.localFrame b j y) (e.localFrame b k y))) u := by

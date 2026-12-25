@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.LocalField.Tame.Character
 public import TauCeti.NumberTheory.LocalField.Unramified.ZHat
 public import TauCeti.Topology.Algebra.Group.Profinite.Rank
-import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.NumberTheory.LocalField.TamelyRamified.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Finite
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -166,13 +165,13 @@ instance : TotallyDisconnectedSpace (tameQuotient K) :=
 
 /-- The quotient map `G_K →ₜ* G_K^t` onto the tame quotient. -/
 def toTameQuotient : Field.absoluteGaloisGroup K →ₜ* tameQuotient K :=
-  Subgroup.quotientMkContinuousMonoidHom _
+  QuotientTopGroup.mk _
 
 variable {K} in
 /-- The quotient map onto the tame quotient sends `σ` to its class modulo wild inertia. -/
 theorem toTameQuotient_apply (σ : Field.absoluteGaloisGroup K) :
     toTameQuotient K σ = (σ : tameQuotient K) :=
-  Subgroup.quotientMkContinuousMonoidHom_apply _ σ
+  QuotientTopGroup.mk_apply _ σ
 
 variable {K} in
 /-- An element of `G_K` has trivial image in the tame quotient exactly when it is wild. -/
@@ -195,16 +194,34 @@ that topologically generates `ℤ̂^{(p')}(1)`. -/
 theorem exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top :
     ∃ τ : inertiaSubgroup K,
       (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤ := by
+  obtain ⟨τ, hτ⟩ := exists_forall_isPrimitiveRoot_proj_inertiaTameCharacter K
+  exact ⟨τ, PrimeToPTateModule.topologicalClosure_zpowers_eq_top hτ⟩
+
+variable {K} in
+/-- Every inertia element agrees modulo wild inertia with a limit of powers of any
+tame generator. -/
+theorem exists_mem_topologicalClosure_zpowers_tame_eq_and_inv_mul_mem_wildInertiaSubgroup
+    {τ : inertiaSubgroup K}
+    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
+    (σ : inertiaSubgroup K) :
+    ∃ c ∈ (Subgroup.zpowers τ).topologicalClosure,
+      inertiaTameCharacter K c = inertiaTameCharacter K σ ∧
+        c⁻¹ * σ ∈ (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K) := by
   have : CompactSpace (inertiaSubgroup K) :=
     isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
-  have hp := CharP.prime_ringChar 𝓀[K]
-  -- `K^{alg}` has a primitive `m`-th root of unity for each `m` prime to `p`, as `m ≠ 0` in `K`.
-  obtain ⟨τ, hτ⟩ := PrimeToPTateModule.exists_forall_isPrimitiveRoot_proj
-    (inertiaTameCharacter K).continuous (proj_inertiaTameCharacter_surjective K) fun m ↦ by
-      have : NeZero ((m : ℕ) : K) := ⟨natCast_ne_zero_of_isUnit
-        (IsLocalRing.isUnit_natCast_iff_not_dvd.2 (hp.coprime_iff_not_dvd.1 m.property.2.symm))⟩
-      exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure K) m
-  exact ⟨τ, PrimeToPTateModule.topologicalClosure_zpowers_eq_top hτ⟩
+  -- The tame character maps the compact closure `S` of the powers of `τ` in `I_K` onto
+  -- `ℤ̂^{(p')}(1)`, so `σ` agrees with some `c ∈ S` modulo the kernel `P_K`.
+  set S := (Subgroup.zpowers τ).topologicalClosure
+  have hS : S.map (inertiaTameCharacter K).toMonoidHom = ⊤ := by
+    rw [MonoidHom.map_topologicalClosure _ (inertiaTameCharacter K).continuous _
+      (Subgroup.zpowers τ).isClosed_topologicalClosure.isCompact, MonoidHom.map_zpowers]
+    exact hτ
+  obtain ⟨c, hcS, hc⟩ : inertiaTameCharacter K σ ∈
+      S.map (inertiaTameCharacter K).toMonoidHom := hS ▸ Subgroup.mem_top _
+  have hwild : c⁻¹ * σ ∈ (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K) := by
+    rw [← ker_inertiaTameCharacter, MonoidHom.mem_ker, map_mul, map_inv]
+    exact inv_mul_eq_one.2 hc
+  exact ⟨c, hcS, hc, hwild⟩
 
 variable {K} in
 /-- **A tame inertia generator and wild inertia generate inertia.** If the tame character of
@@ -214,23 +231,11 @@ theorem topologicalClosure_zpowers_sup_wildInertiaSubgroup {τ : inertiaSubgroup
     (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤) :
     (Subgroup.zpowers (τ : Field.absoluteGaloisGroup K) ⊔
       wildInertiaSubgroup K).topologicalClosure = inertiaSubgroup K := by
-  have : CompactSpace (inertiaSubgroup K) :=
-    isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
   refine le_antisymm (Subgroup.topologicalClosure_minimal _
     (sup_le (Subgroup.zpowers_le.2 τ.property) (wildInertiaSubgroup_le_inertiaSubgroup K))
     (isClosed_inertiaSubgroup K)) fun σ hσ ↦ ?_
-  -- The tame character maps the compact closure `S` of the powers of `τ` in `I_K` onto
-  -- `ℤ̂^{(p')}(1)`, so `σ` agrees with some `c ∈ S` modulo the kernel `P_K`.
-  set S := (Subgroup.zpowers τ).topologicalClosure
-  have hS : S.map (inertiaTameCharacter K).toMonoidHom = ⊤ := by
-    rw [MonoidHom.map_topologicalClosure _ (inertiaTameCharacter K).continuous _
-      (Subgroup.zpowers τ).isClosed_topologicalClosure.isCompact, MonoidHom.map_zpowers]
-    exact hτ
-  obtain ⟨c, hcS, hc⟩ : inertiaTameCharacter K ⟨σ, hσ⟩ ∈
-      S.map (inertiaTameCharacter K).toMonoidHom := hS ▸ Subgroup.mem_top _
-  have hwild : c⁻¹ * ⟨σ, hσ⟩ ∈ (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K) := by
-    rw [← ker_inertiaTameCharacter, MonoidHom.mem_ker, map_mul, map_inv]
-    exact inv_mul_eq_one.2 hc
+  obtain ⟨c, hcS, -, hwild⟩ :=
+    exists_mem_topologicalClosure_zpowers_tame_eq_and_inv_mul_mem_wildInertiaSubgroup hτ ⟨σ, hσ⟩
   have hcσ : (c : Field.absoluteGaloisGroup K) ∈ (Subgroup.zpowers
       (τ : Field.absoluteGaloisGroup K)).topologicalClosure := by
     have := (inertiaSubgroup K).subtype.map_topologicalClosure_le continuous_subtypeVal _

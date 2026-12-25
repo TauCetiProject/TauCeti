@@ -179,15 +179,13 @@ theorem accumulatedEnergy_finiteEnergyCutoff_le (μ : Measure ℝ≥0)
   split_ifs <;> simp
 
 /-- Up to any horizon with finite original accumulated energy, the finite-energy cutoff has the
-same accumulated energy as the original integrand. -/
-theorem accumulatedEnergy_finiteEnergyCutoff_of_lt_top (μ : Measure ℝ≥0) [NullSingletonClass μ]
+same accumulated energy as the original integrand. The time measure may have atoms. -/
+theorem accumulatedEnergy_finiteEnergyCutoff_of_lt_top (μ : Measure ℝ≥0)
     {H : ℝ≥0 → Ω → E} {t : ℝ≥0} {ω : Ω} (h : μ.accumulatedEnergy H t ω < ∞) :
     μ.accumulatedEnergy (μ.finiteEnergyCutoff H) t ω = μ.accumulatedEnergy H t ω := by
-  rw [μ.accumulatedEnergy_eq_setLIntegral_Ioc _ t ω, μ.accumulatedEnergy_eq_setLIntegral_Ioc H t ω]
-  exact setLIntegral_congr_fun measurableSet_Ioc fun s hs ↦ by
-    have hfe := μ.finiteEnergyCutoff_eqOn h hs.2
-    dsimp only at hfe
-    rw [hfe]
+  simp only [accumulatedEnergy_def]
+  exact setLIntegral_congr_fun measurableSet_Iic fun s hs ↦
+    congrArg (‖·‖ₑ ^ 2) (μ.finiteEnergyCutoff_eqOn h hs)
 
 /-- Product-space L² convergence implies uniform convergence in outer probability over all
 times of the real-valued accumulated square energies obtained via `ENNReal.toReal`. -/
@@ -207,7 +205,8 @@ theorem tendsto_measure_exists_eNorm_toReal_accumulatedEnergy_sub_gt {K : Type*}
     (tendsto_eLpNorm_norm_sq_sub hH hlim) hε
   refine hb.congr' ?_
   filter_upwards [hlim.eventually (gt_mem_nhds ENNReal.zero_lt_top)] with k hk
-  have hd : MemLp (Function.uncurry (F k) - Function.uncurry H) 2 (μ.prod P) := memLp_iff.2 hk
+  have hd : MemLp (Function.uncurry (F k) - Function.uncurry H) 2 (μ.prod P) :=
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 hk
   have hFk : MemLp (Function.uncurry (F k)) 2 (μ.prod P) := by
     simpa only [sub_add_cancel] using hd.add hH
   have hF₂ : Integrable (fun p : ℝ≥0 × Ω ↦ ‖F k p.1 p.2‖ ^ 2) (μ.prod P) :=

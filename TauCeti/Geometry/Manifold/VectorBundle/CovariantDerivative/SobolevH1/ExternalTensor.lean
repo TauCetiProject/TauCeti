@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SobolevH1
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.ExternalTensor
+public import TauCeti.Analysis.InnerProductSpace.TensorProduct.HilbertBasis
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Volume
 public import TauCeti.MeasureTheory.Function.LpSection.ExternalTensor
 import TauCeti.MeasureTheory.Integral.ContinuousMap
@@ -57,8 +58,19 @@ the `H¹` norm of `V ⊠ W` are equivalent on pure tensors, within a factor of `
 `‖u ⊗ v‖_{H¹} ≤ ‖u‖_{H¹} ‖v‖_{H¹}` (`CovariantDerivative.SobolevH1.norm_externalTensor_le`). These
 identities are the bundle form of the comparison of `H¹` of a product with the common domain of the
 amplified operators `D_P ⊗ 1` and `1 ⊗ D_Q` of the two factors, as needed for the external product
-of two elliptic operators; for functions, where eigenfunction expansions give all of `H¹(M × N)`,
-the full comparison is `TauCeti.Manifold.SobolevH1.mem_range_toLp_prod_iff`.
+of two elliptic operators. In
+`TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SobolevH1.ExternalTensor.Density`,
+pure tensors are shown to be dense in `H¹(V ⊠ W)`
+(`CovariantDerivative.SobolevH1.dense_span_ofSmooth_externalTensor`). Separately, for metric
+connections, an eigensection expansion identifies `H¹(V ⊠ W)` with the intersection of the two
+tensor products
+(`CovariantDerivative.SobolevH1.castₗᵢ_completedTensorProdEquiv_mem_range_toLp_iff`). For functions
+the comparison is `TauCeti.Manifold.SobolevH1.mem_range_toLp_prod_iff`.
+
+If the values of `uᵢ ∈ H¹(V)` and `vⱼ ∈ H¹(W)` form Hilbert bases `b` of `L²(V)` and `b'` of
+`L²(W)`, the values of the products `uᵢ ⊗ vⱼ` form the Hilbert basis of `L²(V ⊠ W)` obtained from
+`b ⊗ b'` through `TauCeti.LpSection.completedTensorProdEquiv`
+(`CovariantDerivative.SobolevH1.toLp_externalTensor_eq_mapₗᵢ_tensorProduct`).
 
 ## The construction
 
@@ -387,6 +399,22 @@ theorem norm_externalTensor_le (u : cov₁.SobolevH1) (v : cov₂.SobolevH1) :
   · rw [energyForm_externalTensor, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
   · rw [← real_inner_self_eq_norm_sq, inner_toLp_externalTensor, real_inner_self_eq_norm_sq,
       real_inner_self_eq_norm_sq]
+
+variable {cov₁ cov₂} in
+/-- **External tensor products of eigensections give the product basis.** If the values of
+`uᵢ ∈ H¹(V)` and `vⱼ ∈ H¹(W)` form Hilbert bases `b` of `L²(V)` and `b'` of `L²(W)`, then the value
+of `uᵢ ⊗ vⱼ ∈ H¹(V ⊠ W)` is the vector `(i, j)` of the product basis `U ∘ (b ⊗ b')` of `L²(V ⊠ W)`,
+where `U` sends `f ⊗ g` to `(x, y) ↦ f x ⊗ g y`. -/
+theorem toLp_externalTensor_eq_mapₗᵢ_tensorProduct {ι κ : Type*}
+    {b : HilbertBasis ι ℝ (LpSection ℝ F V 2 (riemannianVolume I M))}
+    {b' : HilbertBasis κ ℝ (LpSection ℝ G W 2 (riemannianVolume J N))}
+    {u : ι → cov₁.SobolevH1} {v : κ → cov₂.SobolevH1} (hu : ∀ i, toLp cov₁ (u i) = b i)
+    (hv : ∀ j, toLp cov₂ (v j) = b' j) (p : ι × κ) :
+    toLp _ (externalTensor cov₁ cov₂ (u p.1) (v p.2)) =
+      (b.tensorProduct b').mapₗᵢ (LpSection.completedTensorProdEquiv.trans
+        (LpSection.castₗᵢ riemannianVolume_prod.symm)) p := by
+  simp [toLp_externalTensor, hu, hv, HilbertBasis.tensorProduct_apply',
+    LpSection.completedTensorProdEquiv_coe_tmul]
 
 end SobolevH1
 

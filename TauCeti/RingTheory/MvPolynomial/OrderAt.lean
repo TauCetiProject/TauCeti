@@ -17,6 +17,7 @@ public import TauCeti.RingTheory.MvPowerSeries.Basic
 public import TauCeti.RingTheory.MvPowerSeries.Derivative
 public import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # The order of vanishing of a multivariate polynomial at a point
@@ -56,8 +57,23 @@ translation by `-a` of the affine group of `σ → R` (`MvPolynomial.constVAdd_s
 * `MvPolynomial.orderAt_eq_top_iff`: the order is `⊤` exactly for the zero polynomial.
 * `MvPolynomial.orderAt_eq_zero_iff`, `MvPolynomial.orderAt_pos_iff`: the order is positive
   exactly at the zeros of `p`.
+* `MvPolynomial.succ_le_orderAt_iff_le_orderAt_and_homogeneousComponent_eq_zero`: the order is at
+  least `n + 1` exactly when it is at least `n` and the degree-`n` part of the Taylor shift is zero.
+* `MvPolynomial.homogeneousComponent_mul_of_le_order`: if `p` and `q` have orders at least `m` and
+  `n`, the degree-`(m + n)` component of `p * q` is the product of the degree-`m` component of `p`
+  and the degree-`n` component of `q`.
 * `MvPolynomial.orderAt_mul`: over a domain, the order of a product is the sum of the orders.
 * `MvPolynomial.orderAt_eq_of_associated`: associated polynomials have the same order.
+* `MvPolynomial.orderAt_monomial`: over a domain, a monomial with nonzero coefficient vanishes at
+  `a` to order the sum of its exponents of the variables vanishing at `a`.
+* `MvPolynomial.le_orderAt_pderiv`, `MvPolynomial.le_orderAt_iterate_pderiv`: a partial
+  derivative lowers the order at a point by at most one, over any commutative semiring.
+* `MvPolynomial.eval_iterate_pderiv_eq_zero_of_lt_orderAt`: an iterated partial derivative of
+  length less than the order of `p` at `a` vanishes at `a`.
+* `MvPolynomial.orderAt_eq_of_eval_iterate_pderiv_ne_zero`: if `p` has order at least `k` at
+  `a` and `∂ᵏp/∂Xᵢᵏ` does not vanish there, then `p` has order exactly `k`.
+* `MvPolynomial.orderAt_iterate_pderiv_eq_one`: if `p` has order at least `k + 1` at `a` and
+  `∂ᵏ⁺¹p/∂Xᵢᵏ⁺¹` does not vanish there, then `∂ᵏp/∂Xᵢᵏ` has order exactly one at `a`.
 * `MvPolynomial.succ_le_orderAt_iff`: `p` has order at least `n + 1` at `a` if and only if
   `p` vanishes at `a` and every partial derivative of `p` has order at least `n` there.
 * `MvPolynomial.le_orderAt_iff_eval_foldl_pderiv`: the order is at least `n` if and only if
@@ -92,6 +108,12 @@ translation by `-a` of the affine group of `σ → R` (`MvPolynomial.constVAdd_s
   `MvPolynomial.coeff_taylor_snoc`: moving the last variable `Xₙ` into the coefficients turns the
   Taylor shift at `Fin.snoc α β` into the Taylor shift at the first coordinates `α`, followed by
   the univariate Taylor shift at `β` of each coefficient.
+* `MvPolynomial.optionEquivLeft_taylor_elim_zero`, `MvPolynomial.coeff_taylor_elim_zero_optionElim`:
+  moving the variable `X none` into the coefficients turns the Taylor shift at a point of the
+  hypersurface `X none = 0` into the coefficientwise Taylor shift.
+* `MvPolynomial.orderAt_elim_zero`, `MvPolynomial.natCast_le_orderAt_elim_zero_iff`: on the
+  hypersurface `X none = 0`, the order of `p` is the least value of `q` plus the order of the
+  coefficient of `X none ^ q`.
 
 ## References
 
@@ -296,6 +318,26 @@ theorem coeff_taylor_snoc {n : ℕ} (α : Fin n → R) (β : R) (f : MvPolynomia
     optionEquivRight_rename_finSuccEquivLast_taylor, coeff_map]
   simp
 
+/-- Moving the variable `X none` into the coefficients commutes with the Taylor shift at a point
+whose `none`-coordinate is zero: the remaining variables are shifted coefficientwise. -/
+theorem optionEquivLeft_taylor_elim_zero (a : σ → R) (p : MvPolynomial (Option σ) R) :
+    optionEquivLeft R σ (taylor (fun x ↦ x.elim 0 a) p) =
+      (optionEquivLeft R σ p).map (taylor a : MvPolynomial σ R →+* MvPolynomial σ R) := by
+  induction p using MvPolynomial.induction_on with
+  | C r => simp
+  | add p q hp hq => simp [hp, hq]
+  | mul_X p i hp => cases i <;> simp [hp, Polynomial.map_mul]
+
+/-- The Taylor coefficients of `p` at a point with `none`-coordinate zero, read off after moving
+`X none` into the coefficients: the coefficient of `X none ^ q * Xᵘ` is the coefficient of `Xᵘ`
+in the Taylor shift of the `q`-th coefficient of `p` in `X none`. -/
+theorem coeff_taylor_elim_zero_optionElim (a : σ → R) (p : MvPolynomial (Option σ) R)
+    (u : σ →₀ ℕ) (q : ℕ) :
+    (taylor (fun x ↦ x.elim 0 a) p).coeff (u.optionElim q) =
+      (taylor a ((optionEquivLeft R σ p).coeff q)).coeff u := by
+  rw [← optionEquivLeft_coeff_coeff, optionEquivLeft_taylor_elim_zero, Polynomial.coeff_map,
+    AlgHom.coe_toRingHom]
+
 /-- A Taylor shift over a commutative semiring is zero exactly when the original polynomial
 is zero. -/
 @[simp]
@@ -340,11 +382,16 @@ variable [CommRing R]
 theorem taylor_neg_taylor (a : σ → R) (p : MvPolynomial σ R) : taylor (-a) (taylor a p) = p := by
   rw [taylor_taylor, neg_add_cancel, taylor_zero]
 
+/-- The Taylor shift at `a` undoes the Taylor shift at `-a`. -/
+@[simp]
+theorem taylor_taylor_neg (a : σ → R) (p : MvPolynomial σ R) : taylor a (taylor (-a) p) = p := by
+  rw [taylor_taylor, add_neg_cancel, taylor_zero]
+
 /-- The Taylor shift `p ↦ p(X + a)` as an algebra automorphism, with inverse the Taylor shift
 at `-a`. -/
 noncomputable def taylorEquiv (a : σ → R) : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R :=
   AlgEquiv.ofAlgHom (taylor a) (taylor (-a))
-    (AlgHom.ext fun _ ↦ by simp [taylor_taylor]) (AlgHom.ext fun _ ↦ taylor_neg_taylor a _)
+    (AlgHom.ext fun _ ↦ taylor_taylor_neg a _) (AlgHom.ext fun _ ↦ taylor_neg_taylor a _)
 
 /-- The automorphism `taylorEquiv a` acts as the Taylor shift `taylor a`. -/
 @[simp]
@@ -424,6 +471,16 @@ theorem coe_homogeneousComponent (n : ℕ) (q : MvPolynomial σ R) :
       MvPowerSeries.homogeneousComponent n (q : MvPowerSeries σ R) := by
   ext d
   simp [MvPowerSeries.coeff_homogeneousComponent, coeff_homogeneousComponent]
+
+/-- If the polynomials `p` and `q` have orders at least `m` and `n` as power series, the
+degree-`(m + n)` component of `p * q` is the product of the degree-`m` component of `p` and the
+degree-`n` component of `q`. -/
+theorem homogeneousComponent_mul_of_le_order {p q : MvPolynomial σ R} {m n : ℕ}
+    (hp : m ≤ (p : MvPowerSeries σ R).order) (hq : n ≤ (q : MvPowerSeries σ R).order) :
+    homogeneousComponent (m + n) (p * q) =
+      homogeneousComponent m p * homogeneousComponent n q := by
+  rw [← coe_inj, coe_homogeneousComponent, coe_mul, coe_mul, coe_homogeneousComponent,
+    coe_homogeneousComponent, MvPowerSeries.homogeneousComponent_mul_of_le_order hp hq]
 
 /-- Renaming the variables of a polynomial along an injective map does not change its order as a
 power series. -/
@@ -507,6 +564,16 @@ theorem le_orderAt_iff {n : ℕ∞} :
 theorem orderAt_le {d : σ →₀ ℕ} (h : (taylor a p).coeff d ≠ 0) : p.orderAt a ≤ d.degree :=
   MvPowerSeries.order_le (by simpa using h)
 
+/-- `p` has order at least `n + 1` at `a` exactly when it has order at least `n` there and the
+degree-`n` homogeneous component of its Taylor shift is zero. -/
+theorem succ_le_orderAt_iff_le_orderAt_and_homogeneousComponent_eq_zero {n : ℕ} :
+    ((n + 1 : ℕ) : ℕ∞) ≤ p.orderAt a ↔
+      n ≤ p.orderAt a ∧ homogeneousComponent n (taylor a p) = 0 := by
+  rw [orderAt_def, ← coe_eq_zero_iff, coe_homogeneousComponent]
+  refine ⟨fun h ↦ ?_, fun h ↦ MvPowerSeries.succ_le_order_of_homogeneousComponent_eq_zero h.1 h.2⟩
+  have hn := (Nat.cast_lt.mpr n.lt_succ_self).trans_le h
+  exact ⟨hn.le, MvPowerSeries.homogeneousComponent_of_lt_order_eq_zero hn⟩
+
 /-- `p` has order exactly `n` at `a` when `n` is the least total degree of a nonzero Taylor
 coefficient of `p` at `a`: some Taylor coefficient of total degree `n` is nonzero, and every
 Taylor coefficient of smaller total degree vanishes. -/
@@ -540,6 +607,15 @@ theorem orderAt_C_of_ne_zero {r : R} (hr : r ≠ 0) (a : σ → R) : (C r).order
 theorem orderAt_one [Nontrivial R] (a : σ → R) : (1 : MvPolynomial σ R).orderAt a = 0 := by
   simpa using orderAt_C_of_ne_zero (one_ne_zero (α := R)) a
 
+/-- The coordinate function `Xᵢ` vanishes to order one at a point with `aᵢ = 0`, and does not
+vanish at any other point. -/
+@[simp]
+theorem orderAt_X [Nontrivial R] (a : σ → R) (i : σ) [Decidable (a i = 0)] :
+    (X i : MvPolynomial σ R).orderAt a = if a i = 0 then 1 else 0 := by
+  split_ifs with h
+  · simp [orderAt_def, taylor_X, h]
+  · exact orderAt_eq_zero_iff.mpr (by simpa using h)
+
 theorem min_orderAt_le_orderAt_add (p q : MvPolynomial σ R) (a : σ → R) :
     min (p.orderAt a) (q.orderAt a) ≤ (p + q).orderAt a := by
   simpa [orderAt_def] using MvPowerSeries.min_order_le_add
@@ -547,6 +623,41 @@ theorem min_orderAt_le_orderAt_add (p q : MvPolynomial σ R) (a : σ → R) :
 theorem le_orderAt_mul (p q : MvPolynomial σ R) (a : σ → R) :
     p.orderAt a + q.orderAt a ≤ (p * q).orderAt a := by
   simpa [orderAt_def] using MvPowerSeries.le_order_mul
+
+/-- The order of `p ^ n` at `a` is at least `n` times the order of `p` at `a`, over any
+commutative semiring. -/
+theorem le_orderAt_pow (p : MvPolynomial σ R) (a : σ → R) (n : ℕ) :
+    n • p.orderAt a ≤ (p ^ n).orderAt a := by
+  simpa [orderAt_def] using MvPowerSeries.le_order_pow n
+
+/-- The order of a finite product at `a` is at least the sum of the orders of its factors, over
+any commutative semiring. -/
+theorem le_orderAt_prod {ι : Type*} (p : ι → MvPolynomial σ R) (s : Finset ι) (a : σ → R) :
+    ∑ i ∈ s, (p i).orderAt a ≤ (∏ i ∈ s, p i).orderAt a := by
+  simpa only [orderAt_def, ← coeToMvPowerSeries.ringHom_apply, map_prod] using
+    MvPowerSeries.le_order_prod (fun i ↦ (taylor a (p i) : MvPowerSeries σ R)) s
+
+/-- A monomial vanishes at `a` to order at least the sum of its exponents along any set of
+variables vanishing at `a`. -/
+theorem sum_le_orderAt_monomial (e : σ →₀ ℕ) (c : R) {a : σ → R} {s : Finset σ}
+    (hs : ∀ i ∈ s, a i = 0) :
+    ((∑ i ∈ s, e i : ℕ) : ℕ∞) ≤ (monomial e c).orderAt a := by
+  classical
+  rcases subsingleton_or_nontrivial R with _ | _
+  · simp [Subsingleton.elim (monomial e c) 0]
+  calc ((∑ i ∈ s, e i : ℕ) : ℕ∞) = ∑ i ∈ s ∩ e.support, (e i : ℕ∞) := by
+        rw [Nat.cast_sum]
+        exact (Finset.sum_subset Finset.inter_subset_left fun i hi hi' ↦ by
+          simp_all [Finsupp.mem_support_iff]).symm
+    _ ≤ ∑ i ∈ s ∩ e.support, (X i ^ e i : MvPolynomial σ R).orderAt a :=
+        Finset.sum_le_sum fun i hi ↦ (le_orderAt_pow _ a _).trans' <| by
+          simp [hs i (Finset.mem_inter.mp hi).1]
+    _ ≤ ∑ i ∈ e.support, (X i ^ e i : MvPolynomial σ R).orderAt a :=
+        Finset.sum_le_sum_of_subset Finset.inter_subset_right
+    _ ≤ (∏ i ∈ e.support, X i ^ e i : MvPolynomial σ R).orderAt a := le_orderAt_prod _ _ a
+    _ ≤ (monomial e c).orderAt a := by
+        rw [monomial_eq, Finsupp.prod]
+        exact le_add_self.trans (le_orderAt_mul _ _ a)
 
 /-- Associated polynomials have the same order at every point. -/
 theorem orderAt_eq_of_associated (h : Associated p q) (a : σ → R) :
@@ -614,6 +725,29 @@ theorem orderAt_prod [NoZeroDivisors R] [Nontrivial R] {ι : Type*}
   simpa only [orderAt_def, ← coeToMvPowerSeries.ringHom_apply, map_prod] using
     MvPowerSeries.order_prod (fun i ↦ (taylor a (p i) : MvPowerSeries σ R)) s
 
+/-- Over a semiring without zero divisors, a monomial with nonzero coefficient vanishes at `a` to
+order the sum of its exponents of the variables vanishing at `a`. -/
+theorem orderAt_monomial [NoZeroDivisors R] (e : σ →₀ ℕ) {c : R} (hc : c ≠ 0) (a : σ → R)
+    [DecidablePred fun i ↦ a i = 0] :
+    (monomial e c).orderAt a = ((∑ i ∈ e.support with a i = 0, e i : ℕ) : ℕ∞) := by
+  have : Nontrivial R := ⟨⟨c, 0, hc⟩⟩
+  rw [monomial_eq, orderAt_mul, orderAt_C_of_ne_zero hc, zero_add, Finsupp.prod, orderAt_prod,
+    Finset.sum_filter, Nat.cast_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [orderAt_pow, orderAt_X]
+  split_ifs <;> simp
+
+/-- Over a semiring without zero divisors, a monomial vanishes at a point `a` to at least the
+order it has at a point `b` if every coordinate vanishing at `b` vanishes at `a`. -/
+theorem orderAt_monomial_le_orderAt_monomial [NoZeroDivisors R] (e : σ →₀ ℕ) (c : R)
+    {a b : σ → R} (h : ∀ i, b i = 0 → a i = 0) :
+    (monomial e c).orderAt b ≤ (monomial e c).orderAt a := by
+  classical
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  rw [orderAt_monomial e hc, orderAt_monomial e hc, Nat.cast_le]
+  exact Finset.sum_le_sum_of_subset (Finset.monotone_filter_right _ fun i _ ↦ h i)
+
 /-- Renaming the variables along an injective map does not change the order. -/
 theorem orderAt_rename {f : σ → τ} (hf : Function.Injective f) (p : MvPolynomial σ R)
     (b : τ → R) : (rename f p).orderAt b = p.orderAt (b ∘ f) := by
@@ -669,6 +803,104 @@ theorem orderAt_le_totalDegree (hp : p ≠ 0) (a : σ → R) : p.orderAt a ≤ p
     _ ≤ p.totalDegree := by
       exact_mod_cast (le_totalDegree (mem_support_iff.2 hd)).trans (totalDegree_taylor_le a p)
 
+/-- `p` has order at least `n` at the origin exactly when every exponent in the support of `p` has
+total degree at least `n`. -/
+theorem natCast_le_orderAt_zero_iff {n : ℕ} :
+    (n : ℕ∞) ≤ p.orderAt 0 ↔ ∀ γ ∈ p.support, n ≤ γ.degree := by
+  simp only [le_orderAt_iff, taylor_zero, Nat.cast_lt, mem_support_iff]
+  exact forall_congr' fun γ ↦ by rw [← not_lt, not_imp_not]
+
+/-- For a nonzero natural number `c`, `n ≤ c ord₀(p)` exactly when every exponent `γ` in the
+support of `p` satisfies `n ≤ c |γ|`. -/
+theorem natCast_le_mul_orderAt_zero_iff {c n : ℕ} (hc : c ≠ 0) :
+    (n : ℕ∞) ≤ c * p.orderAt 0 ↔ ∀ γ ∈ p.support, n ≤ c * γ.degree := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp [ENat.mul_top (by exact_mod_cast hc : (c : ℕ∞) ≠ 0)]
+  obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.mp (orderAt_eq_top_iff.not.mpr hp)
+  obtain ⟨⟨γ₀, hγ₀, hdeg⟩, hmin⟩ := orderAt_eq_coe_iff.mp hm.symm
+  rw [taylor_zero] at hγ₀ hmin
+  rw [← hm, ← Nat.cast_mul, Nat.cast_le]
+  refine ⟨fun h γ hγ ↦ h.trans (Nat.mul_le_mul_left c (not_lt.mp fun hlt ↦ ?_)),
+    fun h ↦ hdeg ▸ h γ₀ (mem_support_iff.mpr hγ₀)⟩
+  exact mem_support_iff.mp hγ (hmin γ hlt)
+
+/-- The order of `p` at a point on the hypersurface `X none = 0` is the least value of `q` plus
+the order of the coefficient of `X none ^ q`. -/
+theorem orderAt_elim_zero (p : MvPolynomial (Option σ) R) (a : σ → R) :
+    p.orderAt (fun x ↦ x.elim 0 a) =
+      ⨅ q : ℕ, (q + ((optionEquivLeft R σ p).coeff q).orderAt a) := by
+  -- For a fixed `q`, the bound `n ≤ q + ord(c)` tests the Taylor coefficients of `c` shifted
+  -- by `q` in degree.
+  have key (c : MvPolynomial σ R) (q : ℕ) (n : ℕ∞) :
+      n ≤ q + c.orderAt a ↔ ∀ u : σ →₀ ℕ, (q + u.degree : ℕ∞) < n → (taylor a c).coeff u = 0 := by
+    rw [← tsub_le_iff_left, le_orderAt_iff]
+    exact forall_congr' fun u ↦ by rw [(ENat.addLECancellable_natCast q).lt_tsub_iff_left]
+  refine eq_of_forall_le_iff fun n ↦ ?_
+  simp only [le_iInf_iff, key, le_orderAt_iff]
+  constructor
+  · intro h q u hu
+    rw [← coeff_taylor_elim_zero_optionElim]
+    exact h _ (by rwa [degree_optionElim, Nat.cast_add])
+  · intro h d hd
+    rw [← optionElim_some d, coeff_taylor_elim_zero_optionElim]
+    exact h _ _ (by rwa [← Nat.cast_add, ← degree_optionElim, optionElim_some])
+
+/-- At a point on the hypersurface `X none = 0`, `p` has order at least `d` exactly when, for
+each `q < d`, the coefficient of `X none ^ q` has order at least `d - q`. -/
+theorem natCast_le_orderAt_elim_zero_iff (p : MvPolynomial (Option σ) R) (a : σ → R) (d : ℕ) :
+    (d : ℕ∞) ≤ p.orderAt (fun x ↦ x.elim 0 a) ↔
+      ∀ q < d, ((d - q : ℕ) : ℕ∞) ≤ ((optionEquivLeft R σ p).coeff q).orderAt a := by
+  rw [orderAt_elim_zero, le_iInf_iff]
+  refine forall_congr' fun q ↦ ?_
+  rw [← tsub_le_iff_left, ← ENat.natCast_sub]
+  refine ⟨fun h _ ↦ h, fun h ↦ ?_⟩
+  by_cases hq : q < d
+  · exact h hq
+  · simp [Nat.sub_eq_zero_of_le (not_lt.mp hq)]
+
+/-- A partial derivative lowers the order at a point by at most one. -/
+theorem le_orderAt_pderiv {n : ℕ∞} (h : n + 1 ≤ p.orderAt a) (i : σ) :
+    n ≤ (pderiv i p).orderAt a := by
+  rw [orderAt_def] at h ⊢
+  rw [← pderiv_taylor, ← MvPowerSeries.pderiv_coe]
+  exact MvPowerSeries.le_order_pderiv h i
+
+/-- The `k`-th iterated partial derivative along `Xᵢ` lowers the order at a point by at most
+`k`. -/
+theorem le_orderAt_iterate_pderiv {n : ℕ∞} (i : σ) (k : ℕ) (h : n + k ≤ p.orderAt a) :
+    n ≤ ((pderiv i)^[k] p).orderAt a := by
+  induction k generalizing n with
+  | zero => simpa using h
+  | succ k ih =>
+    rw [Function.iterate_succ_apply']
+    exact le_orderAt_pderiv (ih (by rwa [Nat.cast_succ, ← add_assoc, add_right_comm] at h)) i
+
+/-- An iterated partial derivative of length less than the order of `p` at `a` vanishes at `a`. -/
+theorem eval_iterate_pderiv_eq_zero_of_lt_orderAt (i : σ) {k : ℕ} (h : (k : ℕ∞) < p.orderAt a) :
+    eval a ((pderiv i)^[k] p) = 0 := by
+  refine orderAt_pos_iff.mp (Order.one_le_iff_pos.mp (le_orderAt_iterate_pderiv i k ?_))
+  rw [add_comm]
+  exact Order.add_one_le_of_lt h
+
+/-- If `p` has order at least `k` at `a` and its `k`-th partial derivative along `Xᵢ` does not
+vanish there, then `p` has order exactly `k` at `a`. -/
+theorem orderAt_eq_of_eval_iterate_pderiv_ne_zero {i : σ} {k : ℕ}
+    (h : (k : ℕ∞) ≤ p.orderAt a) (hi : eval a ((pderiv i)^[k] p) ≠ 0) :
+    p.orderAt a = k :=
+  le_antisymm (not_lt.mp fun hlt ↦ hi (eval_iterate_pderiv_eq_zero_of_lt_orderAt i hlt)) h
+
+/-- **Order one of the contact derivative.** If `p` has order at least `k + 1` at `a` and its
+`(k + 1)`-st partial derivative along `Xᵢ` does not vanish there, then the `k`-th partial
+derivative along `Xᵢ` has order exactly one at `a`: it vanishes at `a` and its derivative along
+`Xᵢ` does not. Over a field this is the condition for `∂ᵏp/∂Xᵢᵏ = 0` to define a smooth
+hypersurface at `a`. -/
+theorem orderAt_iterate_pderiv_eq_one {i : σ} {k : ℕ} (h : ((k + 1 : ℕ) : ℕ∞) ≤ p.orderAt a)
+    (hi : eval a ((pderiv i)^[k + 1] p) ≠ 0) : ((pderiv i)^[k] p).orderAt a = 1 := by
+  refine orderAt_eq_one_of_eval_pderiv_ne_zero
+    (eval_iterate_pderiv_eq_zero_of_lt_orderAt i (lt_of_lt_of_le ?_ h)) (i := i) ?_
+  · exact_mod_cast k.lt_succ_self
+  · rwa [← Function.iterate_succ_apply' (pderiv i)]
+
 end CommSemiring
 
 section CommRing
@@ -681,8 +913,7 @@ theorem orderAt_neg (p : MvPolynomial σ R) (a : σ → R) : (-p).orderAt a = p.
 
 /-- The coordinate function `Xᵢ - aᵢ` vanishes to order one at `a`. -/
 theorem orderAt_X_sub_C [Nontrivial R] (a : σ → R) (i : σ) : (X i - C (a i)).orderAt a = 1 := by
-  rw [orderAt_def, map_sub, taylor_X, taylor_C, add_sub_cancel_right, coe_X, MvPowerSeries.X_def,
-    MvPowerSeries.order_monomial_of_ne_zero one_ne_zero, degree_single, Nat.cast_one]
+  simp [orderAt_def, taylor_X]
 
 /-- Substitution does not decrease the order: if `g` maps the point `b` to `a`, that is,
 `eval b (g i) = a i` for every `i`, then the order of `aeval g p` at `b` is at least the order

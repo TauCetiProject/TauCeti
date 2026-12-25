@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Toric.Algebraic.Examples.AffinePlane.Basic
-public import TauCeti.Geometry.Toric.Algebraic.Examples.ProjectiveLine
+public import TauCeti.Geometry.Toric.Algebraic.Examples.ProjectiveLine.Basic
 
 /-!
 # The projective-direction morphism of the plane blow-up fan

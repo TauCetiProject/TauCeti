@@ -41,6 +41,9 @@ group and the constant function `|G|⁻¹` it is the average over the group, the
 `Representation.averageMap`. The hypothesis on `c` forces each sum to have finitely many nonzero
 terms (`hasFiniteSupport_of_finsum_eq_one`).
 
+A monoid `G` also acts on the functions `G → A` by right translation, `(R(y) f)(g) = f (g * y)`
+(`Representation.rightRegular`). No inverse is needed, and the values are not acted on.
+
 For a finite group and a weight `u : X → ℤ` whose translates add up to `c`,
 `∑_{g ∈ G} u (g • x) = c` for every `x`, the operator `Ψ` multiplying a function pointwise by `u`
 has conjugates adding up to `c`: `∑_g g⁻¹ Ψ g = c`
@@ -51,9 +54,17 @@ version of Higman's criterion up to `c`. Such weights are characterised in
 ## Main declarations
 
 * `Representation.funLeft ρ X`: the representation of `G` on `X → A`.
+* `Representation.funLeft_trivial_apply`: for the trivial representation on `A`, the translation
+  of functions.
 * `Representation.mem_invariants_funLeft_iff`: the invariant functions.
+* `Representation.le_stabilizer_funLeft_trivial_iff`: for the trivial action on the values, the
+  subgroups fixing a function are those under which it is invariant.
+* `Representation.funLeft_trivial_comp_apply_eq_self`: the same for one element, after
+  restriction along a group homomorphism.
 * `Representation.map_proj_invariants_funLeft`: the values at `x` of the invariant functions are
   the invariants of the stabilizer of `x`.
+* `Representation.rightRegular k G A`: the representation of `G` on `G → A` by right
+  translation.
 * `Representation.cutoffAverage`: the average of a function against a function `c` whose
   translates sum to one.
 * `Representation.isProj_cutoffAverage`: the cutoff average is a projection onto the invariants.
@@ -105,7 +116,56 @@ variable {X}
 theorem funLeft_apply (g : G) (φ : X → A) (x : X) : ρ.funLeft X g φ x = ρ g (φ (g⁻¹ • x)) :=
   (rfl)
 
+/-- For the trivial representation on `A`, `Representation.funLeft` only translates the argument:
+`g • φ = φ ∘ (g⁻¹ • ·)`. -/
+theorem funLeft_trivial_apply (g : G) (φ : X → A) :
+    (trivial k G A).funLeft X g φ = fun x ↦ φ (g⁻¹ • x) :=
+  (rfl)
+
+variable (k) in
+/-- For the trivial action on the values, a subgroup `H` fixes `φ : X → A` under translation exactly
+when `φ` is `H`-invariant: `φ (h • x) = φ x` for all `h ∈ H` and `x`. -/
+theorem le_stabilizer_funLeft_trivial_iff {H : Subgroup G} {φ : X → A} :
+    H ≤ ((trivial k G A).funLeft X).stabilizer φ ↔ ∀ h ∈ H, ∀ x, φ (h • x) = φ x := by
+  refine ⟨fun hH h hh x ↦ ?_, fun hφ h hh ↦ mem_stabilizer.2 (funext fun x ↦ ?_)⟩
+  · simpa using congrFun (mem_stabilizer.1 (hH (inv_mem hh))) x
+  · simpa using hφ _ (inv_mem hh) x
+
+variable (k) in
+/-- For the trivial action on the values and a group homomorphism `f : H →* G`, the restriction of
+the translation representation along `f` fixes `φ : X → A` at every `h` with
+`φ (f h • x) = φ x` for all `x`. -/
+theorem funLeft_trivial_comp_apply_eq_self {H : Type*} [Group H] (f : H →* G) {h : H}
+    {φ : X → A} (hφ : ∀ x, φ (f h • x) = φ x) : ((trivial k G A).funLeft X).comp f h φ = φ :=
+  funext fun x ↦ by simpa using (hφ ((f h)⁻¹ • x)).symm
+
 end FunLeft
+
+section RightRegular
+
+variable (k G A : Type*) [Semiring k] [Monoid G] [AddCommMonoid A] [Module k A]
+
+/-- The representation of `G` on all functions `G → A` by right translation:
+`(R(y) f)(g) = f (g * y)`. Mathlib's `TannakaDuality.FiniteGroup.rightRegular` is the case of a
+group `G` and `A = k` a commutative ring in the universe of `G`. -/
+def rightRegular : Representation k G (G → A) where
+  toFun y := LinearMap.funLeft k A (· * y)
+  map_one' := by ext; simp
+  map_mul' _ _ := by ext; simp [mul_assoc]
+
+variable {k G A}
+
+@[simp]
+theorem rightRegular_apply (y : G) (f : G → A) (g : G) :
+    rightRegular k G A y f g = f (g * y) :=
+  (rfl)
+
+/-- Right translation by `y` is precomposition with `g ↦ g * y`. -/
+theorem rightRegular_eq_funLeft (y : G) :
+    rightRegular k G A y = LinearMap.funLeft k A (· * y) :=
+  (rfl)
+
+end RightRegular
 
 section CutoffAverage
 

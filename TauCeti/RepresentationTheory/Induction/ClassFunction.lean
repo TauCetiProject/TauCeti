@@ -56,6 +56,8 @@ and to deduce `TauCeti.character_ind` from `Subgroup.indClassFun_eq_natCard_inv_
   turns the formula into a finite explicit computation for a concrete group.
 * `Subgroup.indClassFun_apply_of_notMem`: induction from a normal subgroup is supported on the
   subgroup.
+* `Subgroup.indClassFun_apply_eq_zero_of_forall_conj_notMem`: induction of a function vanishing off
+  a set `A` vanishes at every element no conjugate of which lies in `A`.
 * `Function.indTerm_eq_of_mk_eq_of_conj`: a summand depends only on its coset representative when
   the inducing function is invariant under conjugation in the subgroup.
 * `Subgroup.indClassFun_conj` and `Subgroup.indClassFun_mem_classFunction`: induction preserves
@@ -71,8 +73,6 @@ and to deduce `TauCeti.character_ind` from `Subgroup.indClassFun_eq_natCard_inv_
 * `Subgroup.natCard_nsmul_indClassFun`: for a conjugation-invariant function `f`, the additive
   group-sum form `|S| • (Ind f)(g) = ∑_{x ∈ G} f(x⁻¹gx)`, and its averaged corollary
   `Subgroup.indClassFun_eq_natCard_inv_mul_sum`.
-* `Subgroup.indClassFun_apply_eq_zero_of_notMem`: induction from a normal subgroup vanishes
-  outside the subgroup.
 * `Subgroup.indClassFun_comp_subtype_apply_of_normal`: inducing the restriction of a
   conjugation-invariant function to a normal subgroup multiplies it by the index on the subgroup
   and gives zero outside it.
@@ -238,6 +238,17 @@ theorem indClassFun_apply (S : Subgroup G) [S.FiniteIndex] (f : S → k) (g : G)
         else 0 :=
   (rfl)
 
+/-- Evaluating an induced class function at `1` multiplies `f 1` by the subgroup index
+`[G : S]`. -/
+@[simp]
+theorem indClassFun_apply_one (S : Subgroup G) [S.FiniteIndex] (f : S → k) :
+    indClassFun S f 1 = S.index • f 1 := by
+  classical
+  -- Match the `Fintype.ofFinite (G ⧸ S)` instance used inside `indClassFun_apply`.
+  let _ := Fintype.ofFinite (G ⧸ S)
+  have h1 : (⟨1, S.one_mem⟩ : S) = 1 := rfl
+  simp [indClassFun_apply, h1, Subgroup.index_eq_card, Nat.card_eq_fintype_card]
+
 /-- **The induced class function is a sum over the cosets that `g` fixes.**  The summand attached
 to any other coset vanishes (`Function.indTerm_eq_zero_of_smul_mk_ne`), so summing over a finite
 set `T` of cosets that contains every fixed one already gives the whole sum.  In practice `T` is
@@ -259,6 +270,19 @@ theorem indClassFun_apply_of_notMem (S : Subgroup G) [S.FiniteIndex] [S.Normal] 
   refine Finset.sum_eq_zero fun t _ => Function.indTerm_eq_zero_of_smul_mk_ne f fun ht => hg ?_
   have hconj := (TauCeti.smul_quotientGroup_mk_eq_self_iff S g t.out).mp ht
   simpa [mul_assoc] using ‹S.Normal›.conj_mem _ hconj t.out
+
+/-- **Induction is supported on the conjugates of the support.**  If `f` vanishes at the points of
+`S` outside a set `A`, then `Ind_S^G f` vanishes at every `g` no conjugate of which lies in `A`:
+each summand of the coset formula is `0` or a value of `f` at a conjugate of `g`. -/
+theorem indClassFun_apply_eq_zero_of_forall_conj_notMem (S : Subgroup G) [S.FiniteIndex]
+    {A : Set G} {f : S → k} (hf : ∀ s : S, (s : G) ∉ A → f s = 0) {g : G}
+    (hg : ∀ x : G, x⁻¹ * g * x ∉ A) : indClassFun S f g = 0 := by
+  classical
+  rw [indClassFun_apply]
+  refine Finset.sum_eq_zero fun t _ => ?_
+  split_ifs
+  · exact hf _ (hg _)
+  · rfl
 
 /-! ### Additivity -/
 
@@ -518,15 +542,6 @@ theorem natCard_nsmul_indClassFun (S : Subgroup G) [Fintype G] {f : S → k}
         rw [← e.symm.sum_comp (fun x => Function.indTerm f g x), Fintype.sum_prod_type]
     -- the remaining step only unfolds the summand
     _ = _ := rfl
-
-/-- Induction from a finite-index normal subgroup vanishes outside it, even for an inducing
-function that is not conjugation-invariant. -/
-theorem indClassFun_apply_eq_zero_of_notMem (N : Subgroup G) [N.Normal] [N.FiniteIndex]
-    (f : N → k) {g : G} (hg : g ∉ N) : N.indClassFun f g = 0 := by
-  classical
-  rw [N.indClassFun_apply]
-  refine Finset.sum_eq_zero fun q _ => dite_eq_right fun h => hg ?_
-  simpa [mul_assoc] using (inferInstance : N.Normal).conj_mem _ h q.out
 
 /-- Inducing the restriction of a conjugation-invariant function to a normal subgroup of finite
 index multiplies it by the index on the subgroup and gives zero outside it. -/

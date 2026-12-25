@@ -25,10 +25,12 @@ Let `H₀ ⊆ Ω⁰` and `Hplus ⊆ Ω⁺` be finite-dimensional subspaces such 
 complement of the range of `δ₀`. On a closed manifold the expected complement is the kernel of the
 formal adjoint `δ₀*`, that is the closed functions and the closed self-dual forms, which represent
 `H⁰ ⊕ H⁺` (`TauCeti.SeibergWitten.ker_asdDeformationFormalAdjoint` identifies this kernel). Its
-complementarity to the range of `δ₀`, the Hodge decomposition, is not proved here: the theorems
-below take complementarity as the hypothesis `hH`. Since `R` preserves
-`H₀ ⊕ Hplus` (`TauCeti.SeibergWitten.map_deformationTargetRescale_prod`), the same space is a
-complement of the range of `T`, which is the image of the range of `δ₀` under `R`
+complementarity to the range of `δ₀`, the Hodge decomposition, holds on closed manifolds modelled
+on `ℝⁿ` (`TauCeti.SeibergWitten.isCompl_range_asdDeformationOperator_prod_harmonicForms`); the
+theorems below take complementarity as the hypothesis `hH`, so they apply to every such
+complement. Since `R` preserves `H₀ ⊕ Hplus`
+(`TauCeti.SeibergWitten.map_deformationTargetRescale_prod`), the same space is a complement
+of the range of `T`, which is the image of the range of `δ₀` under `R`
 (`TauCeti.SeibergWitten.range_abelianDeformationOperator_eq_map_range_asdDeformationOperator`,
 `TauCeti.SeibergWitten.isCompl_range_abelianDeformationOperator_iff`), and the kernels agree
 (`TauCeti.SeibergWitten.ker_abelianDeformationOperator_eq_ker_asdDeformationOperator`). So both
@@ -55,7 +57,8 @@ orientation.
 * `TauCeti.SeibergWitten.detLineEquivOfIsCompl_asdDeformationDetLineEquiv`: read through a
   complement `H₀ ⊕ Hplus`, the transport of determinant lines from `δ₀` to `T` is multiplication by
   `2⁻¹ ^ dim H₀ * √2 ^ dim Hplus`.
-* `TauCeti.SeibergWitten.sameRay_detLineEquivOfIsCompl_asdDeformationDetLineEquiv`: it preserves
+* `TauCeti.SeibergWitten.sameRay_detLineEquivOfIsCompl_asdDeformationDetLineEquiv`,
+  `TauCeti.SeibergWitten.map_detLineEquivOfIsCompl_map_asdDeformationDetLineEquiv`: it preserves
   the orientations induced by the kernel and the complement.
 
 ## References
@@ -119,6 +122,25 @@ theorem ker_abelianDeformationOperator_eq_ker_asdDeformationOperator :
     ker (abelianDeformationOperator o) = ker (asdDeformationOperator o) := by
   rw [← deformationTargetRescale_comp_asdDeformationOperator, LinearEquiv.ker_comp]
 
+/-- The determinant lines of the kernels of `δ₀ = (-d*, √2 d⁺)` and of `T = (-2 d*, d⁺)`, identified
+along their equality
+(`TauCeti.SeibergWitten.ker_abelianDeformationOperator_eq_ker_asdDeformationOperator`). -/
+def asdDeformationKerDetLineEquiv :
+    TauCeti.detLine ℝ (ker (asdDeformationOperator o)) ≃ₗ[ℝ]
+      TauCeti.detLine ℝ (ker (abelianDeformationOperator o)) :=
+  LinearEquiv.detLineCongr
+    (LinearEquiv.ofEq _ _ (ker_abelianDeformationOperator_eq_ker_asdDeformationOperator o).symm)
+
+/-- Unfolding `asdDeformationKerDetLineEquiv` as determinant-line transport along the equality of
+the kernels of `δ₀` and `T`. -/
+theorem asdDeformationKerDetLineEquiv_def :
+    asdDeformationKerDetLineEquiv o =
+      (LinearEquiv.detLineCongr (LinearEquiv.ofEq _ _
+          (ker_abelianDeformationOperator_eq_ker_asdDeformationOperator o).symm) :
+        TauCeti.detLine ℝ (ker (asdDeformationOperator o)) ≃ₗ[ℝ]
+          TauCeti.detLine ℝ (ker (abelianDeformationOperator o))) :=
+  (rfl)
+
 /-- The inverse of the target rescaling acts on `H₀ ⊕ Hplus` with determinant
 `2⁻¹ ^ dim H₀ * √2 ^ dim Hplus`. -/
 private theorem det_ofSubmodules_deformationTargetRescale_symm [FiniteDimensional ℝ H₀]
@@ -133,23 +155,19 @@ private theorem det_ofSubmodules_deformationTargetRescale_symm [FiniteDimensiona
   · exact coe_deformationTargetRescale_symm_apply_snd o _
 
 /-- **The target rescaling in the harmonic model.** Let `H₀ ⊕ Hplus` be a finite-dimensional
-complement of the range of `δ₀ = (-d*, √2 d⁺)`, such as the closed functions and closed self-dual
-forms on a closed manifold once the Hodge decomposition of `δ₀` is established (it is not proved
-here, so complementarity is the hypothesis `hH`). Identify the determinant lines of `δ₀` and of
-`T = (-2 d*, d⁺)` with `det (ker δ₀) ⊗ (det (H₀ ⊕ Hplus))^*` through this complement, using
-`ker T = ker δ₀`. Then the transport of determinant lines along the rescaling
-`(g, η) ↦ (2 g, (√2 / 2) η)` is multiplication by `2⁻¹ ^ dim H₀ * √2 ^ dim Hplus`. -/
+complement of the range of `δ₀ = (-d*, √2 d⁺)`, such as the harmonic functions and harmonic
+self-dual forms on a closed manifold
+(`TauCeti.SeibergWitten.isCompl_range_asdDeformationOperator_prod_harmonicForms`). Identify the
+determinant lines of `δ₀` and of `T = (-2 d*, d⁺)` with `det (ker δ₀) ⊗ (det (H₀ ⊕ Hplus))^*`
+through this complement, using `ker T = ker δ₀`. Then the transport of determinant lines along the
+rescaling `(g, η) ↦ (2 g, (√2 / 2) η)` is multiplication by `2⁻¹ ^ dim H₀ * √2 ^ dim Hplus`. -/
 theorem detLineEquivOfIsCompl_asdDeformationDetLineEquiv [FiniteDimensional ℝ H₀]
     [FiniteDimensional ℝ Hplus] (hH : IsCompl (range (asdDeformationOperator o)) (H₀.prod Hplus))
     (z : (asdDeformationOperator o).detLine) :
     detLineEquivOfIsCompl ((isCompl_range_abelianDeformationOperator_iff o).2 hH)
         (asdDeformationDetLineEquiv o z) =
       ((2⁻¹ : ℝ) ^ finrank ℝ H₀ * √2 ^ finrank ℝ Hplus) •
-        (LinearEquiv.detLineCongr (LinearEquiv.ofEq _ _
-            (ker_abelianDeformationOperator_eq_ker_asdDeformationOperator o).symm) :
-          TauCeti.detLine ℝ (ker (asdDeformationOperator o)) ≃ₗ[ℝ]
-            TauCeti.detLine ℝ (ker (abelianDeformationOperator o))).rTensor _
-          (detLineEquivOfIsCompl hH z) := by
+        (asdDeformationKerDetLineEquiv o).rTensor _ (detLineEquivOfIsCompl hH z) := by
   have : Module.Free ℝ (H₀.prod Hplus) := Module.Free.of_divisionRing ℝ (H₀.prod Hplus)
   rw [asdDeformationDetLineEquiv_def, ← det_ofSubmodules_deformationTargetRescale_symm]
   exact detLineEquivOfIsCompl_detLineCongr_of_map_eq_self (LinearEquiv.refl ℝ _) _ hH _
@@ -167,12 +185,24 @@ theorem sameRay_detLineEquivOfIsCompl_asdDeformationDetLineEquiv [FiniteDimensio
     SameRay ℝ
       (detLineEquivOfIsCompl ((isCompl_range_abelianDeformationOperator_iff o).2 hH)
         (asdDeformationDetLineEquiv o z))
-      ((LinearEquiv.detLineCongr (LinearEquiv.ofEq _ _
-            (ker_abelianDeformationOperator_eq_ker_asdDeformationOperator o).symm) :
-          TauCeti.detLine ℝ (ker (asdDeformationOperator o)) ≃ₗ[ℝ]
-            TauCeti.detLine ℝ (ker (abelianDeformationOperator o))).rTensor _
-          (detLineEquivOfIsCompl hH z)) := by
+      ((asdDeformationKerDetLineEquiv o).rTensor _ (detLineEquivOfIsCompl hH z)) := by
   rw [detLineEquivOfIsCompl_asdDeformationDetLineEquiv]
   exact SameRay.sameRay_pos_smul_left _ (by positivity)
+
+/-- **The target rescaling preserves the harmonic orientation**, for orientations: read through a
+finite-dimensional complement `H₀ ⊕ Hplus` of the range of `δ₀`, an orientation of the determinant
+line of `δ₀` and its transport to `T = (-2 d*, d⁺)` are the same orientation of
+`det (ker δ₀) ⊗ (det (H₀ ⊕ Hplus))^*`, up to the identification of the kernels of `δ₀` and `T`. -/
+theorem map_detLineEquivOfIsCompl_map_asdDeformationDetLineEquiv [FiniteDimensional ℝ H₀]
+    [FiniteDimensional ℝ Hplus] (hH : IsCompl (range (asdDeformationOperator o)) (H₀.prod Hplus))
+    (x : Module.Ray ℝ (asdDeformationOperator o).detLine) :
+    Module.Ray.map (detLineEquivOfIsCompl ((isCompl_range_abelianDeformationOperator_iff o).2 hH))
+        (Module.Ray.map (asdDeformationDetLineEquiv o) x) =
+      Module.Ray.map ((asdDeformationKerDetLineEquiv o).rTensor _)
+        (Module.Ray.map (detLineEquivOfIsCompl hH) x) := by
+  induction x using Module.Ray.ind with
+  | h z hz =>
+    simp only [Module.Ray.map_apply]
+    exact (ray_eq_iff _ _).2 (sameRay_detLineEquivOfIsCompl_asdDeformationDetLineEquiv o hH z)
 
 end TauCeti.SeibergWitten

@@ -121,6 +121,17 @@ theorem alternatingFormCoeffs_inj {k : ℕ} {α β : V [⋀^Fin k]→L[ℝ] ℝ}
     b.alternatingFormCoeffs k α = b.alternatingFormCoeffs k β ↔ α = β :=
   (b.alternatingFormCoeffs_injective k).eq_iff
 
+/-- For an index set `s = {i₁ < ⋯ < iₖ}` of cardinality `k`, there is a `k`-form with the
+coordinates `Pi.single s 1`, namely the wedge `e^{i₁} ∧ ⋯ ∧ e^{iₖ}` of the dual coframe. -/
+theorem exists_alternatingFormCoeffs_eq_single {k : ℕ} {s : Finset ι} (hs : s.card = k) :
+    ∃ α : V [⋀^Fin k]→L[ℝ] ℝ, b.alternatingFormCoeffs k α = Pi.single s 1 := by
+  subst hs
+  refine ⟨alternatingFormEquiv V s.card
+    ⟨b.toBasis.ExteriorAlgebra s, ExteriorAlgebra.basis_mem_exteriorPower _ s⟩, ?_⟩
+  rw [alternatingFormCoeffs_alternatingFormEquiv]
+  funext s'
+  simp only [Basis.equivFun_self, Pi.single_apply, eq_comm]
+
 /-- **Exterior multiplication in coordinates**: the coordinates of `eⁱ ∧ α` are the coordinate
 creation operator `εᵢ` applied to the coordinates of `α`. -/
 @[simp]

@@ -12,7 +12,7 @@ public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Distributions.NoncentralChiSquared.Gaussian
 import TauCeti.MeasureTheory.Measure.WithDensity
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
 
 /-!
 # Folded normal distributions
@@ -449,25 +449,17 @@ theorem foldedNormalMeasure_eq_withDensity (m s : ℝ) :
 all noncentralities, scales, and coordinates. -/
 theorem noncentralChiPDFReal_one (δ : ℝ≥0) (s x : ℝ) :
     noncentralChiPDFReal 1 δ s x = foldedNormalPDFReal (δ * s) s x := by
-  by_cases hsx : 0 < s ∧ 0 < x
-  swap
-  · rcases not_and_or.mp hsx with hs | hx
-    · rw [noncentralChiPDFReal_of_scale_nonpos (not_lt.mp hs),
-        foldedNormalPDFReal_of_scale_nonpos (not_lt.mp hs)]
-    · rw [noncentralChiPDFReal_of_nonpos (not_lt.mp hx),
-        foldedNormalPDFReal_of_nonpos (not_lt.mp hx)]
-  obtain ⟨hs, hx⟩ := hsx
+  rcases le_or_gt x 0 with hx | hx
+  · rw [noncentralChiPDFReal_of_nonpos hx, foldedNormalPDFReal_of_nonpos hx]
   -- Both measures agree and have continuous densities on `(0, ∞)`, so the densities agree
   -- everywhere on `(0, ∞)`.
   have hmeas_eq : volume.withDensity (noncentralChiPDF 1 δ s) =
       volume.withDensity (foldedNormalPDF (δ * s) s) := by
-    rw [← noncentralChiMeasure_eq_withDensity one_pos hs, noncentralChiMeasure_one,
+    rw [← noncentralChiMeasure_eq_withDensity one_ne_zero, noncentralChiMeasure_one,
       foldedNormalMeasure_eq_withDensity]
-  have hae : noncentralChiPDF 1 δ s =ᵐ[volume] foldedNormalPDF (δ * s) s := by
-    have h1 := Measure.rnDeriv_withDensity volume (measurable_noncentralChiPDF 1 δ s)
-    have h2 := Measure.rnDeriv_withDensity volume (measurable_foldedNormalPDF (δ * s) s)
-    rw [hmeas_eq] at h1
-    exact h1.symm.trans h2
+  have hae : noncentralChiPDF 1 δ s =ᵐ[volume] foldedNormalPDF (δ * s) s :=
+    (withDensity_eq_iff_of_sigmaFinite (measurable_noncentralChiPDF 1 δ s).aemeasurable
+      (measurable_foldedNormalPDF (δ * s) s).aemeasurable).1 hmeas_eq
   have hae_real : noncentralChiPDFReal 1 δ s =ᵐ[volume] foldedNormalPDFReal (δ * s) s := by
     filter_upwards [hae] with y hy
     simpa only [toReal_noncentralChiPDF, toReal_foldedNormalPDF] using
@@ -624,7 +616,7 @@ theorem HasLaw.abs_gaussianReal_foldedNormalMeasure {v : ℝ≥0}
 theorem HasLaw.hasPDF_foldedNormalMeasure
     (hX : HasLaw X (foldedNormalMeasure m s) P) : HasPDF X P := by
   rw [foldedNormalMeasure_eq_withDensity] at hX
-  exact hasPDF_of_hasLaw_withDensity (measurable_foldedNormalPDF m s).aemeasurable hX
+  exact hX.hasPDF (measurable_foldedNormalPDF m s).aemeasurable
 
 /-- The canonical density of a folded normal variable agrees almost everywhere with
 `foldedNormalPDF m s`. -/
@@ -632,7 +624,7 @@ theorem HasLaw.pdf_eq_foldedNormalPDF
     (hX : HasLaw X (foldedNormalMeasure m s) P) :
     pdf X P volume =ᵐ[volume] foldedNormalPDF m s := by
   rw [foldedNormalMeasure_eq_withDensity] at hX
-  exact pdf_eq_of_hasLaw_withDensity (measurable_foldedNormalPDF m s).aemeasurable hX
+  exact hX.pdf_eq (measurable_foldedNormalPDF m s).aemeasurable
 
 /-- Multiplying a folded normal variable by `c > 0` scales both its location and scale parameters
 by `c`. -/

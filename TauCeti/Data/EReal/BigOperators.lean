@@ -1,0 +1,55 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Data.EReal.Basic
+import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Data.EReal.BigOperators
+
+/-!
+# Finite sums in `EReal`
+
+`EReal.coe_div_le_sum` transfers a real lower bound `c ≤ ∑ i, w i * v i`, valid for every real
+vector `v` representing a family `a` of extended reals that are never `⊥`, to the normalized
+weighted sum `∑ i, (w i / ∑ j, w j) * a i` in `EReal`, where some `a i` may be `⊤`.
+-/
+
+public section
+
+open Finset
+
+namespace EReal
+
+/-- A lower bound `c ≤ ∑ i, w i * a i` for finite values `a i` gives the lower bound
+`c / ∑ i, w i` for the normalized weighted sum in `EReal`, where some `a i` may be `⊤`. -/
+theorem coe_div_le_sum {ι : Type*} [Fintype ι] {w : ι → ℝ} (hw : ∀ i, 0 < w i) {c : ℝ}
+    {a : ι → EReal} (ha : ∀ i, a i ≠ ⊥)
+    (hc : ∀ v : ι → ℝ, (∀ i, a i = v i) → c ≤ ∑ i, w i * v i) :
+    ((c / ∑ i, w i : ℝ) : EReal) ≤ ∑ i, ((w i / ∑ j, w j : ℝ) : EReal) * a i := by
+  classical
+  set s := ∑ i, w i
+  by_cases htop : ∀ i, a i ≠ ⊤
+  · set v : ι → ℝ := fun i ↦ (a i).toReal
+    have hav (i : ι) : a i = v i := (EReal.coe_toReal (htop i) (ha i)).symm
+    have hsum : ∑ i, ((w i / s : ℝ) : EReal) * a i = ((∑ i, w i * v i / s : ℝ) : EReal) := by
+      rw [EReal.coe_finsetSum]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [hav i, ← EReal.coe_mul, div_mul_eq_mul_div, mul_comm (w i)]
+    rw [hsum, EReal.coe_le_coe_iff, ← Finset.sum_div]
+    exact div_le_div_of_nonneg_right (hc v hav) (Finset.sum_nonneg fun i _ ↦ (hw i).le)
+  · obtain ⟨j, hj⟩ : ∃ j, a j = ⊤ := by simpa using htop
+    have hp (i : ι) : 0 < w i / s :=
+      _root_.div_pos (hw i) (Finset.sum_pos (fun i _ ↦ hw i) ⟨j, mem_univ j⟩)
+    have hrest : ∑ i ∈ Finset.univ.erase j, ((w i / s : ℝ) : EReal) * a i ≠ ⊥ :=
+      Finset.sum_induction _ (· ≠ ⊥) (fun _ _ h₁ h₂ ↦ EReal.add_ne_bot_iff.2 ⟨h₁, h₂⟩)
+        EReal.zero_ne_bot fun i _ ↦ (EReal.mul_ne_bot _ _).2 ⟨.inl (EReal.coe_ne_bot _),
+          .inr (ha i), .inl (EReal.coe_ne_top _), .inl (EReal.coe_nonneg.2 (hp i).le)⟩
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j), hj, EReal.coe_mul_top_of_pos (hp j),
+      EReal.top_add_of_ne_bot hrest]
+    exact le_top
+
+end EReal

@@ -13,6 +13,16 @@ public import Mathlib.Topology.ContinuousMap.Basic
 For a nontrivial space `Y`, the space `C(X, Y)` of continuous maps is a subsingleton exactly when
 `X` is empty (`TauCeti.subsingleton_continuousMap_iff_isEmpty`). In particular, for a nontrivial
 topological ring `R`, the ring `C(X, R)` is the zero ring exactly when `X` is empty.
+
+The iterates `φ^[n]` of a continuous self-map `φ`, as continuous maps, compose by adding the
+numbers of iterations (`ContinuousMap.mk_iterate_comp_mk_iterate`).
+
+The inclusion `s → t` of subsets, as a continuous map, takes only `a` to `a`
+(`ContinuousMap.preimage_inclusion_singleton`): this is the hypothesis under which it induces a map
+of local homology at a point.
+
+Commutative squares of continuous maps paste to commutative rectangles, side by side
+(`ContinuousMap.comp_eq_comp_horiz`) and on top of each other (`ContinuousMap.comp_eq_comp_vert`).
 -/
 
 public section
@@ -28,3 +38,50 @@ theorem subsingleton_continuousMap_iff_isEmpty {X Y : Type*} [TopologicalSpace X
     fun _ ↦ inferInstance⟩
 
 end TauCeti
+
+namespace ContinuousMap
+
+/-- The composite of the iterates `φ^[m]` and `φ^[n]` of a continuous self-map `φ`, as continuous
+maps, is the iterate `φ^[m + n]`. -/
+theorem mk_iterate_comp_mk_iterate {X : Type*} [TopologicalSpace X] (φ : C(X, X)) (m n : ℕ) :
+    (⟨φ^[m], φ.continuous.iterate m⟩ : C(X, X)).comp ⟨φ^[n], φ.continuous.iterate n⟩ =
+      ⟨φ^[m + n], φ.continuous.iterate (m + n)⟩ :=
+  ext fun z ↦ (Function.iterate_add_apply φ m n z).symm
+
+/-- The inclusion `s → t` of subsets, as a continuous map, takes only `a` to `a`. -/
+theorem preimage_inclusion_singleton {X : Type*} [TopologicalSpace X] {s t : Set X} (h : s ⊆ t)
+    (a : s) : inclusion h ⁻¹' {Set.inclusion h a} = {a} :=
+  Set.ext fun _ ↦ (Set.inclusion_injective h).eq_iff
+
+/-! ### Pasting commutative squares -/
+
+section Horiz
+
+variable {E E' E'' B B' B'' : Type*} [TopologicalSpace E] [TopologicalSpace E']
+  [TopologicalSpace E''] [TopologicalSpace B] [TopologicalSpace B'] [TopologicalSpace B'']
+  {α' : C(E'', E')} {α : C(E', E)} {p'' : C(E'', B'')} {p' : C(E', B')} {p : C(E, B)}
+  {h' : C(B'', B')} {h : C(B', B)}
+
+/-- Two strictly commutative squares side by side paste to a strictly commutative rectangle. -/
+theorem comp_eq_comp_horiz (hL : p'.comp α' = h'.comp p'') (hR : p.comp α = h.comp p') :
+    p.comp (α.comp α') = (h.comp h').comp p'' := by
+  rw [← comp_assoc, hR, comp_assoc, hL, comp_assoc]
+
+end Horiz
+
+section Vert
+
+variable {E E' B B' C C' : Type*} [TopologicalSpace E] [TopologicalSpace E']
+  [TopologicalSpace B] [TopologicalSpace B'] [TopologicalSpace C] [TopologicalSpace C']
+  {α : C(E', E)} {p' : C(E', B')} {p : C(E, B)} {h : C(B', B)} {q' : C(B', C')} {q : C(B, C)}
+  {k : C(C', C)}
+
+/-- Two strictly commutative squares on top of each other paste to a strictly commutative
+rectangle. -/
+theorem comp_eq_comp_vert (hT : p.comp α = h.comp p') (hS : q.comp h = k.comp q') :
+    (q.comp p).comp α = k.comp (q'.comp p') := by
+  rw [comp_assoc, hT, ← comp_assoc, hS, comp_assoc]
+
+end Vert
+
+end ContinuousMap

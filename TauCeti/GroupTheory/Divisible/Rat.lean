@@ -47,6 +47,10 @@ Consequently, in an `ℕ`-rootable group every element `x` is `r (ofAdd 1)` for 
   `TauCeti.pow_apply_inv_natCast_eq_one`, `TauCeti.exists_pow_eq_iff_apply_inv_natCast_eq_one`:
   powers of `χ (ofAdd q)` via rational scaling, `n`-th roots of unity from `χ (ofAdd 1) = 1`, and
   characterization of `n`-th powers of compatible systems in a commutative monoid.
+* `MonoidHom.apply_inv_natCast_pow_div`: for `m ≠ 0` and `n ∣ m`,
+  `χ (ofAdd (m : ℚ)⁻¹) ^ (m / n) = χ (ofAdd (n : ℚ)⁻¹)`.
+* `TauCeti.nsmul_apply_inv_natCast_eq_zero`, `TauCeti.nsmul_apply_inv_pow_succ`: for
+  `χ : ℚ →+ A` with `χ 1 = 0`, `n • χ (1 / n) = 0` and `ℓ • χ (1 / ℓ ^ (k + 1)) = χ (1 / ℓ ^ k)`.
 -/
 
 public section
@@ -94,6 +98,13 @@ theorem apply_ofAdd_pow (f : Multiplicative ℚ →* M) (q : ℚ) (n : ℕ) :
 theorem apply_inv_natCast_pow (f : Multiplicative ℚ →* M) {n : ℕ} (hn : n ≠ 0) :
     f (ofAdd (n : ℚ)⁻¹) ^ n = f (ofAdd 1) := by
   rw [apply_ofAdd_pow, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hn)]
+
+/-- The values `f (ofAdd (n : ℚ)⁻¹)` are compatible along the power maps: for `m ≠ 0` and
+`n ∣ m`, `f (ofAdd (m : ℚ)⁻¹) ^ (m / n) = f (ofAdd (n : ℚ)⁻¹)`. -/
+theorem apply_inv_natCast_pow_div (f : Multiplicative ℚ →* M) {m n : ℕ} (hm : m ≠ 0)
+    (h : n ∣ m) : f (ofAdd (m : ℚ)⁻¹) ^ (m / n) = f (ofAdd (n : ℚ)⁻¹) := by
+  rw [apply_ofAdd_pow, ← div_eq_mul_inv, Nat.cast_div_charZero h,
+    div_div_cancel_left₀ (Nat.cast_ne_zero.mpr hm)]
 
 end MonoidHom
 
@@ -213,7 +224,7 @@ theorem factorialRootsEquiv_symm_apply_val (f : Multiplicative ℚ →* G) (n : 
 
 /-- In an `ℕ`-rootable group every element `x` is the value at `ofAdd 1` of a homomorphism
 `Multiplicative ℚ →* G`, namely `TauCeti.ofFactorialRoots` of `factorialRoots x`. -/
-theorem exists_monoidHom_rat_apply_ofAdd_one [RootableBy G ℕ] (x : G) :
+theorem exists_monoidHom_rat_apply_ofAdd_one [IsRootableBy G ℕ] (x : G) :
     ∃ r : Multiplicative ℚ →* G, r (ofAdd 1) = x :=
   ⟨ofFactorialRoots (factorialRoots x) (factorialRoots_succ_pow x), by simp⟩
 
@@ -228,7 +239,7 @@ theorem forall_exists_monoidHom_rat_apply_ofAdd_one_iff :
     refine ⟨r (ofAdd (n : ℚ)⁻¹), ?_⟩
     dsimp only
     rw [← map_pow, ← ofAdd_nsmul, nsmul_eq_mul, mul_inv_cancel₀ (by exact_mod_cast hn)]
-  · let := rootableByOfPowLeftSurj G ℕ fun hn ↦ h _ hn
+  · have := (isRootableBy_iff_pow_surjective G ℕ).2 fun hn ↦ h _ hn
     exact exists_monoidHom_rat_apply_ofAdd_one
 
 /-- If `χ (ofAdd 1) = 1`, then `χ (ofAdd (n : ℚ)⁻¹)` is an `n`-th root of unity. -/
@@ -238,6 +249,26 @@ theorem pow_apply_inv_natCast_eq_one {χ : Multiplicative ℚ →* M}
   · simp [hn]
   · rw [χ.apply_inv_natCast_pow hn, h1]
 
+/-- If `χ 1 = 0` for `χ : ℚ →+ A`, then `χ (n : ℚ)⁻¹` is `n`-torsion: the additive form of
+`TauCeti.pow_apply_inv_natCast_eq_one`. -/
+theorem nsmul_apply_inv_natCast_eq_zero {A : Type*} [AddMonoid A] {χ : ℚ →+ A}
+    (h1 : χ 1 = 0) (n : ℕ) : n • χ (n : ℚ)⁻¹ = 0 := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · rw [← map_nsmul, nsmul_eq_mul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hn), h1]
+
+/-- If `χ 1 = 0` for `χ : ℚ →+ A`, then `ℓ • χ (1 / ℓ ^ (k + 1)) = χ (1 / ℓ ^ k)` for every
+`ℓ k : ℕ`. -/
+theorem nsmul_apply_inv_pow_succ {A : Type*} [AddMonoid A] {χ : ℚ →+ A} (h1 : χ 1 = 0)
+    (ℓ k : ℕ) : ℓ • χ ((ℓ : ℚ) ^ (k + 1))⁻¹ = χ ((ℓ : ℚ) ^ k)⁻¹ := by
+  rcases eq_or_ne ℓ 0 with rfl | hℓ
+  · -- For `ℓ = 0` the left side is `0`, and the right side is `χ 1` or `χ 0`.
+    rcases k with _ | k
+    · simpa using h1.symm
+    · simp
+  · rw [← map_nsmul, nsmul_eq_mul, pow_succ, mul_inv, mul_left_comm,
+      mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hℓ), mul_one]
+
 /-- In a commutative monoid `M`, `χ : Multiplicative ℚ →* M` is an `n`-th power of a compatible
 system (`τ (ofAdd 1) = 1`, `n ≠ 0`) iff `χ (ofAdd (n : ℚ)⁻¹) = 1`. -/
 theorem exists_pow_eq_iff_apply_inv_natCast_eq_one {M : Type*} [CommMonoid M]
@@ -246,10 +277,10 @@ theorem exists_pow_eq_iff_apply_inv_natCast_eq_one {M : Type*} [CommMonoid M]
       χ (ofAdd (n : ℚ)⁻¹) = 1 := by
   refine ⟨fun ⟨τ, hτ1, hτ⟩ ↦ ?_, fun hinv ↦
     ⟨χ.comp (AddMonoidHom.mulRight (n : ℚ)⁻¹).toMultiplicative, ?_, MonoidHom.ext fun q ↦ ?_⟩⟩
-  · simpa [← hτ, MonoidHom.pow_apply] using pow_apply_inv_natCast_eq_one hτ1 n
+  · simpa [← hτ, pow_apply] using pow_apply_inv_natCast_eq_one hτ1 n
   · simpa using hinv
   · have hq : (n : ℚ) * (q.toAdd * (n : ℚ)⁻¹) = q.toAdd := by
       rw [mul_left_comm, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hn), mul_one]
-    simp [MonoidHom.pow_apply, χ.apply_ofAdd_pow, hq]
+    simp [pow_apply, χ.apply_ofAdd_pow, hq]
 
 end TauCeti

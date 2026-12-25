@@ -7,7 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Hom.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.GroupLaw
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 import TauCeti.Data.ZMod.MonoidHomEquiv
 
 /-!
@@ -70,8 +72,12 @@ free of rank `n²`, which rests on the finiteness and flatness of `[n]`.
   closed subscheme of the ideal sheaf of `E[n]` is `E[n]` over `S`, so it is locally of finite
   presentation over `S` as well
   (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.locallyOfFinitePresentation_ker_torsionι_left`).
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.ker_torsionι_le_of_subschemeι_comp_mulBy`: a closed
+  subscheme of `E` that `[n]` sends to the origin is contained in `E[n]`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isPullback_torsionMap`: the `n`-torsion commutes
   with base change.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.mul_left_torsionMap`: the morphism `E'[n] ⟶ E[n]`
+  induced by a base change square carries the group law of `E'[n]` to that of `E[n]`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isPullback_torsionMap_torsionι` and
   `TauCeti.AlgebraicGeometry.EllipticCurveGeom.ker_torsionι_left_of_isPullback`: `E'[n]` is the
   inverse image of `E[n]` under `E' ⟶ E`, as a closed subscheme.
@@ -280,6 +286,17 @@ instance locallyOfFinitePresentation_ker_torsionι_left :
   rw [subschemeι_ker_torsionι_left_structureMap]
   infer_instance
 
+variable {E n} in
+/-- A closed subscheme of `E` that multiplication by `n` sends to the origin is contained in `E[n]`.
+The order on ideal sheaves reverses containment of the associated closed subschemes. -/
+theorem ker_torsionι_le_of_subschemeι_comp_mulBy {I : E.carrier.IdealSheafData}
+    (h : I.subschemeι ≫ (E.mulBy n).left = I.subschemeι ≫ E.structureMap ≫ E.zero) :
+    (E.torsionι n).left.ker ≤ I := by
+  have hker := (torsionLift _ (homMk_subschemeι_comp_mulBy_eq_one_iff.mpr h)).left.le_ker_comp
+    (E.torsionι n).left
+  simpa only [← Over.comp_left, torsionLift_torsionι, Over.homMk_left,
+    Scheme.IdealSheafData.ker_subschemeι] using hker
+
 /-! ### Base change -/
 
 section BaseChange
@@ -318,6 +335,19 @@ theorem one_left_torsionMap :
   have h' := congrArg CommaMorphism.left (MonObj.one_comp (X := 𝟙_ (Over S)) (E.torsionι n))
   simp only [Over.comp_left, hom_one_left] at h h'
   simp [reassoc_of% h, h', h0]
+
+/-- **The `n`-torsion of a base change square is multiplicative.** The morphism `E'[n] ⟶ E[n]`
+carries the group law of `E'[n]` to that of `E[n]`. -/
+@[reassoc]
+theorem mul_left_torsionMap :
+    μ[(E'.torsion n).X].left ≫ torsionMap n hg h0 =
+      pullback.map _ _ _ _ (torsionMap n hg h0) (torsionMap n hg h0) f
+          (torsionMap_hom n hg h0).symm (torsionMap_hom n hg h0).symm ≫
+        μ[(E.torsion n).X].left := by
+  -- compare after the inclusion into `E`, where `g` carries the addition of `E'` to that of `E`
+  rw [← cancel_mono (E.torsionι n).left]
+  simp [Over.mul_hom_left, Over.mul_hom_left_assoc, addition_comp_of_isPullback hg h0,
+    pullback.map_comp_assoc]
 
 /-- **The `n`-torsion commutes with base change.** For a morphism `g : E' ⟶ E` of elliptic curves
 lying over `f : S' ⟶ S`, forming a pullback square with the structure morphisms and carrying the

@@ -8,8 +8,9 @@ module
 public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.GroupTheory.Solvable
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
 import TauCeti.LinearAlgebra.ExtensionBasis
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Solvable
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Solvable
 import TauCeti.RepresentationTheory.Subrepresentation
 
@@ -23,7 +24,10 @@ image embeds in the upper-triangular subgroup of `GL_n(k)`, so it is solvable.
 On a two-dimensional vector space a proper nonzero subrepresentation is a line, and in a basis
 starting with a vector of that line every `ρ g` is upper triangular. Hence a two-dimensional
 representation whose image is not solvable is irreducible. The converse fails: an irreducible
-dihedral representation has solvable image.
+dihedral representation has solvable image. Over `𝔽₂` and `𝔽₃` even the full group `GL₂` is
+solvable, so every two-dimensional representation has solvable image. In particular this applies
+to the action on the geometric three-torsion of an elliptic curve in characteristic other than
+three and to its dual.
 
 Nonsolvability of the image also passes to a normal subgroup `N` of `G` with solvable quotient:
 the image of `N` is normal in the image of `G`, with quotient a quotient of `G ⧸ N`. So a
@@ -36,15 +40,14 @@ residual Galois representations, where it survives the solvable base changes of 
 
 * `Representation.isSolvable_range_asGroupHom_of_isUpperTriangular`: a representation that is
   upper triangular in some basis has solvable image.
+* `Representation.isSolvable_range_asGroupHom_of_finrank_eq_two_of_natCard_le_three` gives
+  solvability in dimension two over the two smallest fields.
 * `Subrepresentation.isSolvable_range_asGroupHom_of_finrank_eq_two`: a two-dimensional
   representation with a proper nonzero subrepresentation has solvable image.
 * `Representation.isIrreducible_of_not_isSolvable_range_asGroupHom`: a two-dimensional
   representation with nonsolvable image is irreducible.
 * `Representation.not_isSolvable_range_asGroupHom_comp_subtype`: restriction to a normal subgroup
   with solvable quotient keeps the image nonsolvable.
-* `Representation.isIrreducible_comp_subtype_of_not_isSolvable_range_asGroupHom`: a
-  two-dimensional representation with nonsolvable image stays irreducible on a normal subgroup
-  with solvable quotient.
 
 ## References
 
@@ -84,6 +87,19 @@ end CommRing
 section Field
 
 variable [Field k] [Module k V]
+
+/-- Every two-dimensional representation over a finite field of at most three elements has
+solvable image, including irreducible representations. -/
+theorem isSolvable_range_asGroupHom_of_finrank_eq_two_of_natCard_le_three [Finite k]
+    (ρ : Representation k G V) (hV : finrank k V = 2) (hk : Nat.card k ≤ 3) :
+    Group.IsSolvable ρ.asGroupHom.range := by
+  have : FiniteDimensional k V := Module.finite_of_finrank_eq_succ hV
+  have : Group.IsSolvable (GL (Fin 2) k) :=
+    (TauCeti.Matrix.GeneralLinearGroup.isSolvable_fin_two_iff k).mpr ⟨inferInstance, hk⟩
+  let e := Matrix.GeneralLinearGroup.toLin' (finBasisOfFinrankEq k V hV)
+  have : Group.IsSolvable (Module.End k V)ˣ :=
+    Group.isSolvable_of_surjective (f := e.toMonoidHom) e.surjective
+  infer_instance
 
 /-- A two-dimensional representation with a proper nonzero subrepresentation has solvable image:
 in a basis whose first vector spans the subrepresentation, every operator is upper triangular. -/
@@ -136,14 +152,5 @@ theorem not_isSolvable_range_asGroupHom_comp_subtype {ρ : Representation k G V}
   exact h (ρ.asGroupHom.isSolvable_range_of_isSolvable_map N)
 
 end Restriction
-
-/-- A two-dimensional representation with nonsolvable image stays irreducible on every normal
-subgroup with solvable quotient. -/
-theorem isIrreducible_comp_subtype_of_not_isSolvable_range_asGroupHom [Field k] [Module k V]
-    {ρ : Representation k G V} (hV : finrank k V = 2) (N : Subgroup G) [N.Normal]
-    [Group.IsSolvable (G ⧸ N)] (h : ¬ Group.IsSolvable ρ.asGroupHom.range) :
-    IsIrreducible (ρ.comp N.subtype) :=
-  isIrreducible_of_not_isSolvable_range_asGroupHom hV
-    (not_isSolvable_range_asGroupHom_comp_subtype N h)
 
 end Representation

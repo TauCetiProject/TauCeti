@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.QuadraticAlgebra.Discriminant
 public import TauCeti.Algebra.QuadraticAlgebra.UnitMatrix
 public import TauCeti.NumberTheory.QuadraticOrder.Reduction
+import Mathlib.Algebra.QuadraticAlgebra.Int
 import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Tactic.IntervalCases
 
@@ -25,11 +26,15 @@ onto the actual reduced unit subgroup `unitPeriodMatrixSubgroup a b N`.
 For any commutative ring `R` equipped with a ring isomorphism `e : R ≃+* QuadraticAlgebra ℤ a b`,
 this induces a canonical group isomorphism (`residueUnitsQuotientPeriodMatrixEquiv`) between
 `(R ⧸ (N))ˣ` modulo the image of `Rˣ` and the matrix quotient
-`periodMatrixGroup (a : ZMod N) (b : ZMod N) ⧸ unitPeriodMatrixSubgroup a b N`.
+`periodMatrixGroup (a : ZMod N) (b : ZMod N) ⧸ unitPeriodMatrixSubgroup a b N`. For `N ∣ N'`,
+`unitsQuotientSpanNatCastPeriodEquivOfRingEquiv` intertwines reduction of residue units from
+`R ⧸ (N')` to `R ⧸ (N)` with reduction of multiplication matrices from `ZMod N'` to `ZMod N`
+(`unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_map_factor`).
 
 When `discr a b < -4`, the only integral units of `ℤ[ω]` are `±1`
-(`units_eq_one_or_neg_one_of_discr_lt_neg_four`), so `unitPeriodMatrixSubgroup a b N` collapses to
-the scalar sign subgroup `Subgroup.zpowers (-1)` (`unitPeriodMatrixSubgroup_eq_zpowers_neg_one`).
+(Mathlib's `QuadraticAlgebra.Int.isUnit_iff_eq_one_or_neg_one`), so
+`unitPeriodMatrixSubgroup a b N` collapses to the scalar sign subgroup `Subgroup.zpowers (-1)`
+(`unitPeriodMatrixSubgroup_eq_zpowers_neg_one`).
 For equal discriminants, `unitPeriodMatrixSubgroup_eq_top_of_discr_eq` transports surjectivity
 (`= ⊤`) across models.
 
@@ -233,6 +238,33 @@ theorem unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_map_mk {R : Type*} [CommR
   dsimp only [unitsQuotientSpanNatCastPeriodEquivOfRingEquiv, MulEquiv.trans_apply]
   congr 1
 
+/-- **Change of level.** For `N ∣ N'`, `unitsQuotientSpanNatCastPeriodEquivOfRingEquiv`
+intertwines reduction of residue units from `R ⧸ (N')` to `R ⧸ (N)` with reduction of
+multiplication matrices from `ZMod N'` to `ZMod N` (`periodMatrixGroupMap`). -/
+theorem unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_map_factor {R : Type*} [CommRing R]
+    {a b : ℤ} (e : R ≃+* QuadraticAlgebra ℤ a b) {N N' : ℕ} (h : N ∣ N')
+    (u : (R ⧸ Ideal.span {(N' : R)})ˣ) :
+    unitsQuotientSpanNatCastPeriodEquivOfRingEquiv e N
+        (Units.map (Ideal.Quotient.factor (Ideal.span_singleton_le_span_singleton.mpr
+          (Nat.cast_dvd_cast h))).toMonoidHom u) =
+      periodMatrixGroupMap (ZMod.castHom h (ZMod N)) (map_intCast _ a) (map_intCast _ b)
+        (unitsQuotientSpanNatCastPeriodEquivOfRingEquiv e N' u) := by
+  -- Transport along `e` commutes with change of level; on the bottom row the change of level is
+  -- then `quotientSpanNatCastEquiv_factor`.
+  have hc : Ideal.quotientEquiv _ (Ideal.span {(N : QuadraticAlgebra ℤ a b)}) e
+      (by rw [Ideal.map_span, Set.image_singleton, map_natCast])
+      (Ideal.Quotient.factor (Ideal.span_singleton_le_span_singleton.mpr (Nat.cast_dvd_cast h))
+        (u : R ⧸ Ideal.span {(N' : R)})) =
+      Ideal.Quotient.factor (Ideal.span_singleton_le_span_singleton.mpr (Nat.cast_dvd_cast h))
+        (Ideal.quotientEquiv _ (Ideal.span {(N' : QuadraticAlgebra ℤ a b)}) e
+          (by rw [Ideal.map_span, Set.image_singleton, map_natCast]) u) := by
+    obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (u : R ⧸ Ideal.span {(N' : R)})
+    rw [← hx, Ideal.Quotient.factor_mk, Ideal.quotientEquiv_mk, Ideal.quotientEquiv_mk,
+      Ideal.Quotient.factor_mk]
+  refine periodMatrixGroup.ext ?_ ?_ <;>
+    simp [coe_unitsQuotientSpanNatCastPeriodEquivOfRingEquiv, GeneralLinearGroup.map_apply,
+      periodMulMatrix_eq, hc, quotientSpanNatCastEquiv_factor h]
+
 /-- Under `unitsQuotientSpanNatCastPeriodEquivOfRingEquiv`, the image of `Rˣ` in `(R ⧸ (N))ˣ`
 maps onto `unitPeriodMatrixSubgroup a b N`. -/
 theorem map_range_units_eq_unitPeriodMatrixSubgroup {R : Type*} [CommRing R] {a b : ℤ}
@@ -291,9 +323,11 @@ theorem unitPeriodMatrixSubgroup_eq_zpowers_neg_one {a b : ℤ} (hd : discr a b 
     unitPeriodMatrixSubgroup a b N = Subgroup.zpowers (-1) := by
   refine le_antisymm ?_ (Subgroup.zpowers_le.mpr ⟨-1, by simp⟩)
   rintro _ ⟨u, rfl⟩
-  rcases units_eq_one_or_neg_one_of_discr_lt_neg_four hd u with rfl | rfl
-  · exact ⟨0, by simp⟩
-  · exact ⟨1, by simp⟩
+  rcases (Int.isUnit_iff_eq_one_or_neg_one hd).mp u.isUnit with h | h
+  · obtain rfl : u = 1 := Units.ext h
+    exact ⟨0, by simp⟩
+  · obtain rfl : u = -1 := Units.ext h
+    exact ⟨1, by simp⟩
 
 /-- For `discr a b < -4`, rewriting `(a : ZMod N) = a'` and `(b : ZMod N) = b'` identifies
 `periodMatrixGroup a' b' ⧸ Subgroup.zpowers (-1)` with

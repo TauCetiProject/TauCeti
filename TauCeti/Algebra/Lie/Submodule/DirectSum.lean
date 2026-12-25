@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import TauCeti.Algebra.Lie.DirectSum
 public import TauCeti.LinearAlgebra.Projection
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Lie.Basic
 
 /-!
@@ -57,9 +58,7 @@ and `m` is the multiplicity.
   the labels of its summands.**
 * `TauCeti.LieModule.finrank_lieModuleHom_eq_sum_of_isInternal`: the finrank of a morphism space
   is additive over an internal decomposition of its target.
-* `DirectSum.IsInternal.lieSubmodule_disjoint`, `DirectSum.IsInternal.lieSubmodule_induction`:
-  distinct summands meet trivially, and a predicate holding at `0` and on every summand and closed
-  under addition holds everywhere.
+* `DirectSum.IsInternal.lieSubmodule_disjoint`: distinct summands meet trivially.
 * `DirectSum.sum_support_lieModuleEquivOfIsInternal_symm`: an element is the sum of its components
   in the summands.
 * `LieEquiv.eq_ofIsInternal_iff`: `LieEquiv.ofIsInternal` is the unique linear map acting by
@@ -143,13 +142,13 @@ whose underlying submodules decompose `M` presents `M` as the direct sum of the 
 modules. -/
 noncomputable def lieModuleEquivOfIsInternal (h : IsInternal fun i ↦ (N i).toSubmodule) :
     (⨁ i, N i) ≃ₗ⁅R,L⁆ M :=
-  TauCeti.LieModuleEquiv.ofBijective (coeLieModuleHom N)
+  LieModuleEquiv.ofBijective (coeLieModuleHom N)
     ((coeLieModuleHom_bijective_iff N).mpr h)
 
 @[simp]
 theorem lieModuleEquivOfIsInternal_apply (h : IsInternal fun i ↦ (N i).toSubmodule)
     (m : ⨁ i, N i) : lieModuleEquivOfIsInternal N h m = coeLieModuleHom N m :=
-  TauCeti.LieModuleEquiv.ofBijective_apply _ _ _
+  LieModuleEquiv.ofBijective_apply _ _ _
 
 /-- The underlying linear equivalence of the internal Lie-module decomposition is the canonical
 equivalence supplied by `DirectSum.IsInternal`. -/
@@ -200,6 +199,14 @@ theorem IsInternal.lieModuleProjection_toLinearMap
   exact IsInternal.coe_ofBijective_coeLinearMap_symm_apply_eq_internalProjection
     h i m
 
+/-- The canonical projection lands in its selected summand. -/
+@[simp]
+theorem IsInternal.lieModuleProjection_apply_mem
+    (h : IsInternal fun i ↦ (N i).toSubmodule) (i : ι) (m : M) :
+    h.lieModuleProjection i m ∈ N i := by
+  rw [h.lieModuleProjection_apply]
+  exact Subtype.property _
+
 /-- The canonical projection fixes every element of the selected summand. -/
 @[simp]
 theorem IsInternal.lieModuleProjection_apply_of_mem
@@ -225,13 +232,10 @@ theorem IsInternal.lieModuleProjection_apply_of_ne
   exact he
 
 /-- The canonical projection is idempotent. -/
-@[simp]
 theorem IsInternal.lieModuleProjection_apply_apply
     (h : IsInternal fun i ↦ (N i).toSubmodule) (i : ι) (m : M) :
     h.lieModuleProjection i (h.lieModuleProjection i m) = h.lieModuleProjection i m := by
-  apply h.lieModuleProjection_apply_of_mem
-  rw [h.lieModuleProjection_apply]
-  exact Subtype.property _
+  exact h.lieModuleProjection_apply_of_mem i (h.lieModuleProjection_apply_mem i m)
 
 /-- The range of the canonical projection is exactly its selected summand. -/
 @[simp]
@@ -240,8 +244,7 @@ theorem IsInternal.lieModuleProjection_range
     (h.lieModuleProjection i).range = N i := by
   apply le_antisymm
   · rintro _ ⟨m, rfl⟩
-    rw [h.lieModuleProjection_apply]
-    exact Subtype.property _
+    exact h.lieModuleProjection_apply_mem i m
   · intro m hm
     exact ⟨m, h.lieModuleProjection_apply_of_mem i hm⟩
 
@@ -301,13 +304,6 @@ include h
 theorem IsInternal.lieSubmodule_disjoint {i j : ι} (hij : i ≠ j) : Disjoint (N i) (N j) :=
   (LieSubmodule.iSupIndep_toSubmodule.mp h.submodule_iSupIndep).pairwiseDisjoint hij
 
-/-- **Induction over an internal direct sum of Lie submodules.** A predicate on `M` that holds on
-every summand and at `0`, and is closed under addition, holds everywhere. -/
-theorem IsInternal.lieSubmodule_induction {motive : M → Prop} (mem : ∀ i, ∀ x ∈ N i, motive x)
-    (zero : motive 0) (add : ∀ x y, motive x → motive y → motive (x + y)) (x : M) : motive x :=
-  Submodule.iSup_induction _ (motive := motive) (h.submodule_iSup_eq_top ▸ Submodule.mem_top) mem
-    zero add
-
 /-- An element of an internal direct sum of Lie submodules is the sum of its components. -/
 theorem sum_support_lieModuleEquivOfIsInternal_symm [∀ i (x : N i), Decidable (x ≠ 0)] (x : M) :
     ∑ i ∈ ((lieModuleEquivOfIsInternal N h).symm x).support,
@@ -353,11 +349,11 @@ private theorem linearOfIsInternal_mem {i : ι} {x : L} (hx : x ∈ I i) :
 
 private theorem linearOfIsInternal_map_lie (x y : L) :
     linearOfIsInternal h θ ⁅x, y⁆ = ⁅linearOfIsInternal h θ x, linearOfIsInternal h θ y⁆ := by
-  induction x using h.lieSubmodule_induction with
+  induction x using h.induction with
   | zero => simp
   | add x x' hx hx' => simp only [add_lie, map_add, hx, hx']
   | mem i x hx =>
-    induction y using h.lieSubmodule_induction with
+    induction y using h.induction with
     | zero => simp
     | add y y' hy hy' => simp only [lie_add, map_add, hy, hy']
     | mem j y hy =>
@@ -391,7 +387,7 @@ theorem eq_ofIsInternal_iff (f : L →ₗ[R] L) :
     f = (ofIsInternal h θ : L →ₗ[R] L) ↔ ∀ i (x : I i), f x = θ i x := by
   refine ⟨fun hf i x ↦ by rw [hf]; exact ofIsInternal_apply_coe h θ x, fun hf ↦ ?_⟩
   refine LinearMap.ext fun x ↦ ?_
-  induction x using h.lieSubmodule_induction with
+  induction x using h.induction with
   | zero => simp
   | add x x' hx hx' => simp only [map_add, hx, hx']
   | mem i x hx => exact (hf i ⟨x, hx⟩).trans (ofIsInternal_apply_of_mem h θ hx).symm

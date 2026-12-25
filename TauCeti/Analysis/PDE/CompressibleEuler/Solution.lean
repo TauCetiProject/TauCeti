@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.CompressibleEuler.EquationOfState
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import TauCeti.Analysis.Calculus.FDeriv.ConstSMul
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.SpacetimeDivergence
 
@@ -38,9 +39,20 @@ The main results are:
   admissible states is a classical solution exactly when it satisfies the conservation laws
   `∂ₜ ρ + div (ρ v) = 0`, `∂ₜ (ρ vʷ) + div (ρ vʷ v) + ∂_w P = 0` for every `w` (with
   `vʷ = ⟪v, w⟫`), and `∂ₜ (ρ s) + div (ρ s v) = 0`;
-* congruence with fields agreeing on `D`, restriction to smaller sets, spacetime translates (in
-  particular the translates by a period lattice), constant states, and the expanding flow
+* `TauCeti.CompressibleEuler.EquationOfState.IsSolution.inner_fderivWithin_velocity_polytropic`:
+  for the polytropic law `P = k ρ ^ γ`, the momentum equation in enthalpy form `Bv = −∇h`,
+  `h = c² / (γ − 1)`;
+* `TauCeti.CompressibleEuler.EquationOfState.fderivWithin_pressure_apply`: the derivative of the
+  pressure along a fluid field is the variation `∂_ρP r + ∂_sP σ` (`pressureVariation`) along the
+  derivative `(r, y, σ)` of the field;
+* `TauCeti.CompressibleEuler.EquationOfState.IsSolution.comp_smul_add`: the pullback
+  `q ↦ U (k q + b)`, `k ≠ 0`, of a classical solution is a classical solution;
+* congruence with fields agreeing on `D`, change of the equation of state away from the states of
+  the field, restriction to smaller sets, constant states, and the expanding flow
   `ρ = ρ₀ (1 + t)⁻ⁿ`, `v = x / (1 + t)`, which is a solution for every equation of state.
+
+Spacetime translates and the other Galilean transforms of solutions are in
+`TauCeti.Analysis.PDE.CompressibleEuler.Galilean`.
 
 See Demetrios Christodoulou and Shuang Miao, *Compressible Flow and Euler's Equations*,
 equations (1.4), (1.10) and (2.1)–(2.3), and Leonardo Abbrescia and Jared Speck,
@@ -51,7 +63,7 @@ equations (1.1)–(1.2).
 public section
 
 open Set
-open scoped Pointwise RealInnerProductSpace
+open scoped RealInnerProductSpace
 
 namespace TauCeti.CompressibleEuler
 
@@ -123,6 +135,16 @@ namespace EquationOfState
 
 variable (e : EquationOfState)
 
+/-- The derivative of the pressure at a state `U = (ρ, v, s)` along a variation `Y = (r, y, σ)`,
+`∂_ρP r + ∂_sP σ`. -/
+noncomputable def pressureVariation (U Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) : ℝ :=
+  e.densityDerivative (U.1, U.2.2) * Y.1 + e.entropyDerivative (U.1, U.2.2) * Y.2.2
+
+/-- The variation of the pressure is `∂_ρP r + ∂_sP σ`. -/
+theorem pressureVariation_def (U Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    e.pressureVariation U Y =
+      e.densityDerivative (U.1, U.2.2) * Y.1 + e.entropyDerivative (U.1, U.2.2) * Y.2.2 := (rfl)
+
 /-- A classical solution of the full compressible Euler system on a spacetime set `D` for the
 equation of state `e`. The fluid field `U = (ρ, v, s)` is `C¹` on `D` with admissible
 density–entropy pairs, and with `B = ∂ₜ + v · ∇` the material derivative,
@@ -163,6 +185,21 @@ theorem IsSolution.contDiffOn_pressure (h : e.IsSolution D U) :
     ((contDiff_fst.comp_contDiffOn h.contDiffOn).prodMk (contDiff_snd.comp_contDiffOn
       (contDiff_snd.comp_contDiffOn h.contDiffOn))) h.mem_domain
 
+/-- The derivative of the pressure along a fluid field is the variation of the pressure along the
+derivative of the field. -/
+theorem fderivWithin_pressure_apply {q : ℝ × EuclideanSpace ℝ (Fin n)}
+    (hq : UniqueDiffWithinAt ℝ D q) (hU : DifferentiableWithinAt ℝ U D q)
+    (hmem : ((U q).1, (U q).2.2) ∈ e.domain) (y : ℝ × EuclideanSpace ℝ (Fin n)) :
+    fderivWithin ℝ (fun r ↦ e.pressure ((U r).1, (U r).2.2)) D q y =
+      e.pressureVariation (U q) (fderivWithin ℝ U D q y) := by
+  have hP := ((e.contDiffOn_pressure.contDiffAt (e.isOpen_domain.mem_nhds hmem)).differentiableAt
+    (by simp)).hasFDerivAt
+  have hd := hU.hasFDerivWithinAt
+  have h := hP.comp_hasFDerivWithinAt q (hd.fst.prodMk hd.snd.snd)
+  rw [Function.comp_def] at h
+  rw [h.fderivWithin hq]
+  exact e.fderiv_pressure_apply hmem _
+
 /-- A classical solution restricts to a classical solution on every subset of unique
 differentiability. -/
 theorem IsSolution.mono (h : e.IsSolution D U) (hD' : UniqueDiffOn ℝ D') (hsub : D' ⊆ D) :
@@ -202,31 +239,35 @@ theorem isSolution_congr {U' : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × Eucl
     (hEq : EqOn U' U D) : e.IsSolution D U' ↔ e.IsSolution D U :=
   ⟨fun h ↦ h.congr hEq.symm, fun h ↦ h.congr hEq⟩
 
-/-- The translate `q ↦ U (q - a)` of a classical solution on `D` by a spacetime vector `a` is a
-classical solution on `a +ᵥ D`. Spatial translates by the elements of a period lattice are the
-case `a = (0, λ)`. -/
-theorem IsSolution.comp_sub (h : e.IsSolution D U) (a : ℝ × EuclideanSpace ℝ (Fin n)) :
-    e.IsSolution (a +ᵥ D) (fun q ↦ U (q - a)) := by
-  have hmem {q : ℝ × EuclideanSpace ℝ (Fin n)} (hq : q ∈ a +ᵥ D) : q - a ∈ D := by
-    rw [mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub] at hq
-    exact hq
-  have hD : -a +ᵥ (a +ᵥ D) = D := neg_vadd_vadd a D
-  have hU (q : ℝ × EuclideanSpace ℝ (Fin n)) :
-      fderivWithin ℝ (fun r ↦ U (r - a)) (a +ᵥ D) q = fderivWithin ℝ U D (q - a) := by
-    rw [fderivWithin_comp_sub, hD]
-  have hP (q : ℝ × EuclideanSpace ℝ (Fin n)) :
-      fderivWithin ℝ (fun r ↦ e.pressure ((U (r - a)).1, (U (r - a)).2.2)) (a +ᵥ D) q =
-        fderivWithin ℝ (fun r ↦ e.pressure ((U r).1, (U r).2.2)) D (q - a) := by
-    rw [fderivWithin_comp_sub (f := fun r ↦ e.pressure ((U r).1, (U r).2.2)), hD]
-  refine ⟨?_, ?_, fun q hq ↦ h.mem_domain _ (hmem hq), fun q hq ↦ ?_, fun q hq w ↦ ?_,
-    fun q hq ↦ ?_⟩
-  · rw [← image_vadd]
-    exact h.uniqueDiffOn.image (fun _ _ ↦ ((hasFDerivAt_id _).const_add a).hasFDerivWithinAt)
-      fun _ _ ↦ Function.surjective_id.denseRange
-  · exact h.contDiffOn.comp (contDiff_id.sub contDiff_const).contDiffOn fun _ hq ↦ hmem hq
-  · simpa only [hU q] using h.mass _ (hmem hq)
-  · simpa only [hU q, hP q] using h.momentum _ (hmem hq) w
-  · simpa only [hU q] using h.entropy _ (hmem hq)
+/-- The Euler system sees an equation of state only through the states of the field: a classical
+solution for `e` whose states are admissible for `e'`, with the same pressure, is one for `e'`. -/
+theorem IsSolution.of_pressure_eq {e' : EquationOfState} (h : e.IsSolution D U)
+    (hmem : ∀ q ∈ D, ((U q).1, (U q).2.2) ∈ e'.domain)
+    (hP : ∀ q ∈ D, e'.pressure ((U q).1, (U q).2.2) = e.pressure ((U q).1, (U q).2.2)) :
+    e'.IsSolution D U := by
+  refine ⟨h.uniqueDiffOn, h.contDiffOn, hmem, h.mass, fun q hq w ↦ ?_, h.entropy⟩
+  rw [h.momentum q hq w, fderivWithin_congr' (𝕜 := ℝ) hP hq]
+
+/-- The pullback `q ↦ U (k q + b)`, `k ≠ 0`, of a classical solution on `D` is a classical solution
+on the preimage of `D`. The map `q ↦ k q + b` preserves velocities, and the equations are
+homogeneous of degree one in the derivatives. -/
+theorem IsSolution.comp_smul_add (h : e.IsSolution D U) {k : ℝ} (hk : k ≠ 0)
+    (b : ℝ × EuclideanSpace ℝ (Fin n)) :
+    e.IsSolution ((fun q ↦ k • q + b) ⁻¹' D) (fun q ↦ U (k • q + b)) := by
+  have hU (q) (hq : k • q + b ∈ D) := fderivWithin_comp_smul_add (f := U)
+    (h.uniqueDiffOn _ hq) hk
+  have hP (q) (hq : k • q + b ∈ D) := fderivWithin_comp_smul_add
+    (f := fun r ↦ e.pressure ((U r).1, (U r).2.2)) (h.uniqueDiffOn _ hq) hk
+  refine ⟨h.uniqueDiffOn.preimage_smul_add hk b,
+    h.contDiffOn.comp (by fun_prop) (mapsTo_preimage _ _), fun q hq ↦ h.mem_domain _ hq,
+    fun q hq ↦ ?_, fun q hq w ↦ ?_, fun q hq ↦ ?_⟩
+  · simp only [hU q hq, smul_apply, Prod.smul_fst, Prod.smul_snd, PiLp.smul_apply, h.mass _ hq,
+      smul_eq_mul, ← Finset.mul_sum]
+    ring
+  · simp only [hU q hq, hP q hq, smul_apply, Prod.smul_fst, Prod.smul_snd, real_inner_smul_left,
+      h.momentum _ hq, smul_eq_mul]
+    ring
+  · simp only [hU q hq, smul_apply, Prod.smul_snd, h.entropy _ hq, smul_zero]
 
 /-- A constant state with admissible density and entropy is a classical solution on every set of
 unique differentiability. -/
@@ -346,6 +387,48 @@ theorem isSolution_iff_conservative (hD : UniqueDiffOn ℝ D) (hU : ContDiffOn �
     rw [fderivWithin_entropy_add_sum_eq (hD q hq) (hdiff q hq), hmass q hq, mul_zero, zero_add]
       at hent
     exact (mul_eq_zero.1 hent).resolve_left (hρ q hq).ne'
+
+/-- **The momentum equation of a polytropic gas in enthalpy form.** For the polytropic law
+`P = k ρ ^ γ` with `γ ≠ 1`, the enthalpy is `h = c² / (γ − 1)`, and along a classical solution
+the momentum equation reads `Bv = −∇h`: for every spatial vector `w`,
+`⟪Bv, w⟫ = −(2 / (γ − 1)) c ∂_w c`, with `c` the sound speed of the solution. -/
+theorem IsSolution.inner_fderivWithin_velocity_polytropic {k γ : ℝ} (hk : 0 < k) (hγ : 0 < γ)
+    (hγ1 : γ ≠ 1)
+    (h : (BarotropicEquationOfState.polytropic k γ hk hγ).toEquationOfState.IsSolution D U)
+    {q : ℝ × EuclideanSpace ℝ (Fin n)} (hq : q ∈ D) (w : EuclideanSpace ℝ (Fin n)) :
+    ⟪(fderivWithin ℝ U D q (1, (U q).2.1)).2.1, w⟫ =
+      -(2 / (γ - 1)) * (BarotropicEquationOfState.polytropic k γ hk hγ).soundSpeed (U q).1 *
+        fderivWithin ℝ (fun r ↦ (BarotropicEquationOfState.polytropic k γ hk hγ).soundSpeed
+          (U r).1) D q (0, w) := by
+  set P := BarotropicEquationOfState.polytropic k γ hk hγ
+  have hρ (r) (hr : r ∈ D) : 0 < (U r).1 := h.density_pos hr
+  have hρq := hρ q hq
+  have hU := ((h.contDiffOn.differentiableOn one_ne_zero) q hq).hasFDerivWithinAt
+  set Dρ := (ContinuousLinearMap.fst ℝ ℝ _).comp (fderivWithin ℝ U D q)
+  have hρd : HasFDerivWithinAt (fun r ↦ (U r).1) Dρ D q := hU.fst
+  -- The pressure along the solution is `k ρ ^ γ`.
+  have hP : fderivWithin ℝ (fun r ↦ P.toEquationOfState.pressure ((U r).1, (U r).2.2)) D q =
+      k • ((γ * (U q).1 ^ (γ - 1)) • Dρ) := by
+    refine (((hρd.rpow_const (.inl hρq.ne')).const_mul k).congr (fun r hr ↦ ?_) ?_).fderivWithin
+      (h.uniqueDiffOn q hq)
+    · simp [P, hρ r hr]
+    · simp [P, hρq]
+  -- The sound speed along the solution is `√(k γ ρ ^ (γ - 1))`.
+  have hc (r) (hr : r ∈ D) : P.soundSpeed (U r).1 = √(k * γ * (U r).1 ^ (γ - 1)) := by
+    rw [← BarotropicEquationOfState.soundSpeed_polytropic_sq hk hγ (hρ r hr),
+      Real.sqrt_sq (P.soundSpeed_pos (by simpa [P] using hρ r hr)).le]
+  have hX : 0 < k * γ * (U q).1 ^ (γ - 1) := by positivity
+  have hC : fderivWithin ℝ (fun r ↦ P.soundSpeed (U r).1) D q =
+      (1 / (2 * √(k * γ * (U q).1 ^ (γ - 1)))) •
+        ((k * γ) • (((γ - 1) * (U q).1 ^ (γ - 1 - 1)) • Dρ)) := by
+    refine ((((hρd.rpow_const (.inl hρq.ne')).const_mul (k * γ)).sqrt hX.ne').congr
+      (fun r hr ↦ hc r hr) (hc q hq)).fderivWithin (h.uniqueDiffOn q hq)
+  rw [h.momentum q hq w, hP, hC, hc q hq]
+  simp only [smul_apply, smul_eq_mul]
+  have hs : √(k * γ * (U q).1 ^ (γ - 1)) ≠ 0 := (Real.sqrt_pos.2 hX).ne'
+  have hγ1' : γ - 1 ≠ 0 := sub_ne_zero.2 hγ1
+  rw [Real.rpow_sub_one hρq.ne' (γ - 1)]
+  field_simp
 
 end EquationOfState
 

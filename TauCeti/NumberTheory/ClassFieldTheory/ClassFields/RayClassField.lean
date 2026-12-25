@@ -37,10 +37,14 @@ correspondence.
   (`rayClassField_le_rayClassField_iff`).
 * The ray-class Artin map of `rayClassField 𝔪` at `𝔪` is an isomorphism
   `Cl_𝔪 ≃* Gal(rayClassField 𝔪 / K)` (`rayClassArtinEquiv`), hence
-  `[rayClassField 𝔪 : K] = #Cl_𝔪` (`finrank_rayClassField`).
+  `[rayClassField 𝔪 : K] = #Cl_𝔪` (`finrank_rayClassField`). Conversely, an abelian extension
+  of this degree in which `𝔪` is admissible is the ray class field
+  (`AlgHom.fieldRange_eq_rayClassField_of_isAdmissibleModulus_of_finrank_eq_card`).
 
 For a totally complex base, the narrow and ordinary Hilbert class fields coincide
-(`narrowHilbertClassField_eq_hilbertClassField`), since there are no real places.
+(`narrowHilbertClassField_eq_hilbertClassField`), since there are no real places. In general they
+coincide exactly when the narrow Hilbert class field is unramified at the infinite places
+(`narrowHilbertClassField_eq_hilbertClassField_iff`).
 
 The **Hilbert class field** `hilbertClassField K` is the ray class field of the trivial modulus,
 and the **narrow Hilbert class field** `narrowHilbertClassField K` that of the modulus carrying
@@ -53,10 +57,14 @@ the order of the narrow class group (`finrank_narrowHilbertClassField`).
 The Hilbert class field is the **maximal unramified abelian extension** of `K`: a finite abelian
 extension of `K` embeds in it exactly when it is unramified at every finite prime and at every
 infinite place (`fieldRange_le_hilbertClassField_iff`), and it is itself unramified everywhere
-(`isUnramifiedAt_hilbertClassField`, `isUnramifiedAtInfinitePlaces_hilbertClassField`). The narrow
-Hilbert class field is the maximal abelian extension unramified at the finite primes, the real
-places being allowed to ramify (`fieldRange_le_narrowHilbertClassField_iff`,
-`isUnramifiedAt_narrowHilbertClassField`).
+(`isUnramifiedAt_hilbertClassField`, `isUnramifiedAtInfinitePlaces_hilbertClassField`), and so is
+each of its subextensions (`isUnramifiedAt_intermediateField_hilbertClassField`,
+`isUnramifiedAtInfinitePlaces_intermediateField_hilbertClassField`), as a modulus stays admissible
+for every subextension of its ray class field
+(`isAdmissibleModulus_intermediateField_rayClassField`). The narrow Hilbert class field is the
+maximal abelian extension unramified at the finite primes, the real places being allowed to
+ramify (`fieldRange_le_narrowHilbertClassField_iff`, `isUnramifiedAt_narrowHilbertClassField`,
+and `isUnramifiedAt_intermediateField_narrowHilbertClassField` for its subextensions).
 
 For any tower `K → L → Kˢ` with `L` a number field and `𝔪` a modulus of `L`, we also realize the
 ray class field of `𝔪` inside `Kˢ` itself (`rayClassFieldOver K 𝔪`). It specializes to
@@ -106,9 +114,10 @@ whenever `L/K` is Galois and `𝔪` is invariant under `Gal(L/K)`-transport
   `TauCeti.ClassFieldTheory.finrank_hilbertClassField` and
   `TauCeti.ClassFieldTheory.finrank_narrowHilbertClassField`: the degrees are the order of the ray
   class group, the class number and the order of the narrow class group.
-* `TauCeti.ClassFieldTheory.isArithFrobAt_hilbertClassArtinEquiv_mk0`: the Artin symbol of the
-  class of a prime of `K` is an arithmetic Frobenius at every prime of the Hilbert class field
-  above it.
+* `TauCeti.ClassFieldTheory.isArithFrobAt_hilbertClassArtinEquiv_mk0` and
+  `TauCeti.ClassFieldTheory.isArithFrobAt_narrowHilbertClassArtinEquiv_mk0`: the Artin symbol of
+  the (narrow) class of a prime of `K` is an arithmetic Frobenius at every prime of the (narrow)
+  Hilbert class field above it.
 * `TauCeti.ClassFieldTheory.hilbertClassField_eq_bot_iff`: the Hilbert class field is `K` itself
   exactly when `K` has class number one.
 * `TauCeti.ClassFieldTheory.exists_notMem_range_ideleClassNormMap_hilbertClassField`: when the
@@ -205,6 +214,12 @@ theorem range_ideleClassNormMap_rayClassField :
 theorem isAdmissibleModulus_rayClassField : IsAdmissibleModulus K (rayClassField 𝔪) 𝔪 :=
   isAdmissibleModulus_iff.2 (range_ideleClassNormMap_rayClassField 𝔪).ge
 
+variable {𝔪} in
+/-- **A modulus is admissible for every subextension of its ray class field.** -/
+theorem isAdmissibleModulus_intermediateField_rayClassField
+    (E : IntermediateField K (rayClassField 𝔪)) : IsAdmissibleModulus K E 𝔪 :=
+  (isAdmissibleModulus_rayClassField 𝔪).tower_bot
+
 variable {L : Type} [Field L] [NumberField L] [Algebra K L] [IsAbelianGalois K L]
 
 /-- **The ray class field is the largest abelian extension in which `𝔪` is admissible**: for a
@@ -278,6 +293,18 @@ theorem gal_rayClassField_equiv_rayClassGroup :
 theorem finrank_rayClassField :
     Module.finrank K (rayClassField 𝔪) = Nat.card (RayClassGroup 𝔪) := by
   rw [← IsGalois.card_aut_eq_finrank, Nat.card_congr (rayClassArtinEquiv 𝔪).toEquiv]
+
+variable {𝔪} in
+/-- **An abelian extension exhausting the ray class group is the ray class field**: if `𝔪` is
+admissible for the finite abelian extension `L/K` and `[L : K] = #Cl_𝔪`, then every `K`-embedding
+of `L` into `Kˢ` has image the ray class field of `𝔪`. -/
+theorem _root_.AlgHom.fieldRange_eq_rayClassField_of_isAdmissibleModulus_of_finrank_eq_card
+    (ι : L →ₐ[K] SeparableClosure K) (h𝔪 : IsAdmissibleModulus K L 𝔪)
+    (hdeg : Module.finrank K L = Nat.card (RayClassGroup 𝔪)) :
+    ι.fieldRange = rayClassField 𝔪 := by
+  apply IntermediateField.eq_of_le_of_finrank_eq
+    ((isAdmissibleModulus_iff_le_rayClassField 𝔪 ι).1 h𝔪)
+  rw [← ι.equivFieldRange.toLinearEquiv.finrank_eq, finrank_rayClassField, hdeg]
 
 /-! ### The Hilbert class field and the narrow Hilbert class field -/
 
@@ -425,6 +452,28 @@ theorem narrowHilbertClassArtinEquiv_symm_apply (σ : Gal(narrowHilbertClassFiel
       narrowEquivNarrowClassGroup ((rayClassArtinEquiv (narrowModulus K)).symm σ) :=
   (rfl)
 
+variable {K} in
+/-- **The splitting law for the narrow Hilbert class field**: the Artin symbol of the narrow class
+of a nonzero ideal `I` of `𝓞 K` is an arithmetic Frobenius at every prime of the narrow Hilbert
+class field above `I` (such a prime exists only when `I` is prime). -/
+theorem isArithFrobAt_narrowHilbertClassArtinEquiv_mk0 (I : (Ideal (𝓞 K))⁰)
+    (Q : Ideal (𝓞 (narrowHilbertClassField K))) [Q.IsPrime] [Q.LiesOver (I : Ideal (𝓞 K))] :
+    IsArithFrobAt (𝓞 K) (narrowHilbertClassArtinEquiv K (NarrowClassGroup.mk0 I)) Q := by
+  -- The narrow modulus has no finite part, so every nonzero ideal is prime to it.
+  have hJ : (I : Ideal (𝓞 K)) ∈ integralIdealsPrimeTo (narrowModulus K) := by
+    rw [Modulus.mem_integralIdealsPrimeTo, Modulus.isCoprimeTo_iff, narrowModulus_support]
+    exact ⟨nonZeroDivisors.coe_ne_zero I, by simp⟩
+  let J : integralIdealsPrimeTo (narrowModulus K) := ⟨I, hJ⟩
+  have hclass : NarrowClassGroup.mk0 I =
+      narrowEquivNarrowClassGroup (idealClass (narrowModulus K) J) := by
+    rw [idealClass_apply, narrowEquivNarrowClassGroup_rayClassMk, ← NarrowClassGroup.mk_mk0]
+    exact congrArg NarrowClassGroup.mk (Units.ext (by
+      rw [NumberFieldArithmetic.coe_integralIdealsAwayHom, FractionalIdeal.coe_mk0]))
+  -- The ideal underlying `J = ⟨I, hJ⟩` is that of `I` by definition.
+  have : Q.LiesOver (J : Ideal (𝓞 K)) := ‹_›
+  rw [hclass, narrowHilbertClassArtinEquiv_narrowEquivNarrowClassGroup, rayClassArtinEquiv_apply]
+  exact isArithFrobAt_rayClassArtinMap_idealClass _ J Q
+
 /-- **The degree of the narrow Hilbert class field is the order of the narrow class group.** -/
 @[simp high]
 theorem finrank_narrowHilbertClassField :
@@ -456,6 +505,21 @@ theorem fieldRange_le_hilbertClassField_iff (ι : L →ₐ[K] SeparableClosure K
   rw [← isAdmissibleModulus_iff_le_rayClassField, isAdmissibleModulus_one_iff]
 
 variable {K} in
+/-- **Subextensions of the Hilbert class field are unramified at every finite prime**: every prime
+of an intermediate field `E` of `H/K` is unramified over `𝓞 K`. -/
+theorem isUnramifiedAt_intermediateField_hilbertClassField
+    (E : IntermediateField K (hilbertClassField K)) (w : HeightOneSpectrum (𝓞 E)) :
+    Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal :=
+  (isAdmissibleModulus_one_iff.1 (isAdmissibleModulus_intermediateField_rayClassField E)).1 w
+
+variable {K} in
+/-- **Subextensions of the Hilbert class field are unramified at the infinite places**: every real
+place of `K` stays real in an intermediate field of `H/K`. -/
+instance isUnramifiedAtInfinitePlaces_intermediateField_hilbertClassField
+    (E : IntermediateField K (hilbertClassField K)) : IsUnramifiedAtInfinitePlaces K E :=
+  (isAdmissibleModulus_one_iff.1 (isAdmissibleModulus_intermediateField_rayClassField E)).2
+
+variable {K} in
 omit [NumberField L] in
 /-- An everywhere-unramified abelian extension whose degree equals the class number is the
 Hilbert class field, for every embedding into the separable closure of the base. -/
@@ -464,12 +528,11 @@ theorem fieldRange_eq_hilbertClassField_of_unramified_of_finrank_eq_classNumber
     (hfin : ∀ w : HeightOneSpectrum (𝓞 L), Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal)
     (hinf : IsUnramifiedAtInfinitePlaces K L) (hdeg : Module.finrank K L = classNumber K) :
     ι.fieldRange = hilbertClassField K := by
-  have hpos : 0 < Module.finrank K L := hdeg ▸ NumberField.classNumber_pos K
-  have : Module.Finite K L := Module.finite_of_finrank_pos hpos
+  have : Module.Finite K L := Module.finite_of_finrank_pos (hdeg ▸ NumberField.classNumber_pos K)
   have : NumberField L := NumberField.of_module_finite K L
-  apply IntermediateField.eq_of_le_of_finrank_eq
-  · exact (fieldRange_le_hilbertClassField_iff ι).2 ⟨hfin, hinf⟩
-  · rw [← ι.equivFieldRange.toLinearEquiv.finrank_eq, finrank_hilbertClassField, hdeg]
+  refine ι.fieldRange_eq_rayClassField_of_isAdmissibleModulus_of_finrank_eq_card
+    (isAdmissibleModulus_one_iff.2 ⟨hfin, hinf⟩) ?_
+  rw [hdeg, ← finrank_hilbertClassField, finrank_rayClassField]
 
 /-- **The narrow Hilbert class field is unramified at every finite prime**: every prime of the
 narrow Hilbert class field of `K` is unramified over `𝓞 K`. -/
@@ -477,6 +540,14 @@ theorem isUnramifiedAt_narrowHilbertClassField
     (w : HeightOneSpectrum (𝓞 (narrowHilbertClassField K))) :
     Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal :=
   isAdmissibleModulus_narrowModulus_iff.1 (isAdmissibleModulus_rayClassField _) w
+
+variable {K} in
+/-- **Subextensions of the narrow Hilbert class field are unramified at every finite prime**: every
+prime of an intermediate field `E` of the narrow Hilbert class field is unramified over `𝓞 K`. -/
+theorem isUnramifiedAt_intermediateField_narrowHilbertClassField
+    (E : IntermediateField K (narrowHilbertClassField K)) (w : HeightOneSpectrum (𝓞 E)) :
+    Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal :=
+  isAdmissibleModulus_narrowModulus_iff.1 (isAdmissibleModulus_intermediateField_rayClassField E) w
 
 variable {K} in
 /-- **The narrow Hilbert class field is the maximal abelian extension unramified at the finite
@@ -487,6 +558,35 @@ theorem fieldRange_le_narrowHilbertClassField_iff (ι : L →ₐ[K] SeparableClo
     ι.fieldRange ≤ narrowHilbertClassField K ↔
       ∀ w : HeightOneSpectrum (𝓞 L), Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal := by
   rw [← isAdmissibleModulus_iff_le_rayClassField, isAdmissibleModulus_narrowModulus_iff]
+
+variable {K} in
+omit [NumberField L] in
+/-- An abelian extension unramified at every finite prime whose degree equals the narrow class
+number is the narrow Hilbert class field, for every embedding into the separable closure. -/
+theorem _root_.AlgHom.fieldRange_eq_narrowHilbertClassField_of_unramified_of_finrank_eq_card
+    (ι : L →ₐ[K] SeparableClosure K)
+    (hfin : ∀ w : HeightOneSpectrum (𝓞 L), Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal)
+    (hdeg : Module.finrank K L = Nat.card (NarrowClassGroup K)) :
+    ι.fieldRange = narrowHilbertClassField K := by
+  have : Module.Finite K L := Module.finite_of_finrank_pos <| by
+    rw [hdeg, ← finrank_narrowHilbertClassField]
+    exact Module.finrank_pos
+  have : NumberField L := NumberField.of_module_finite K L
+  refine ι.fieldRange_eq_rayClassField_of_isAdmissibleModulus_of_finrank_eq_card
+    (isAdmissibleModulus_narrowModulus_iff.2 hfin) ?_
+  rw [hdeg, ← finrank_narrowHilbertClassField, finrank_rayClassField]
+
+/-- **The narrow and ordinary Hilbert class fields coincide exactly when the narrow Hilbert class
+field is unramified at the infinite places.** The Hilbert class field always lies in the narrow
+one, and the narrow one lies in the Hilbert class field once no real place ramifies in it. -/
+theorem narrowHilbertClassField_eq_hilbertClassField_iff :
+    narrowHilbertClassField K = hilbertClassField K ↔
+      IsUnramifiedAtInfinitePlaces K (narrowHilbertClassField K) := by
+  refine ⟨fun h ↦ h ▸ inferInstance, fun h ↦ le_antisymm ?_
+    (hilbertClassField_le_narrowHilbertClassField K)⟩
+  simpa only [IntermediateField.fieldRange_val] using
+    (fieldRange_le_hilbertClassField_iff (narrowHilbertClassField K).val).2
+      ⟨isUnramifiedAt_narrowHilbertClassField K, h⟩
 
 end
 
@@ -616,6 +716,12 @@ instance finiteDimensional_rayClassFieldOver :
     FiniteDimensional K (rayClassFieldOver K 𝔪) := by
   have := (algebraMap K L).charZero
   exact Module.Finite.of_restrictScalars_finite ℚ K (rayClassFieldOver K 𝔪)
+
+/-- `rayClassFieldOver K 𝔪` is the fraction field of its ring of integers. Instance search does
+not find this within its heartbeat budget, so it is stated directly. -/
+instance isFractionRing_rayClassFieldOver :
+    IsFractionRing (𝓞 (rayClassFieldOver K 𝔪)) (rayClassFieldOver K 𝔪) :=
+  NumberField.RingOfIntegers.instIsFractionRingOfIsAlgebraicRat
 
 /-- **The norm group of `rayClassFieldOver K 𝔪` over `L` is `raySubgroup 𝔪`.** -/
 @[simp]

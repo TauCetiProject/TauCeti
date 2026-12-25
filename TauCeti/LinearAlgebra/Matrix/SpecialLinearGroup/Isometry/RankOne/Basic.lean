@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.Basic
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.Map
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GraphAutomorphism
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Normalizer
 
@@ -23,6 +23,9 @@ of `SU₃`.
 They work in characteristic two as well as odd characteristic. The diagonal subgroup and its
 normalization by the signed reversal are defined for any ring endomorphism `σ`; involutivity is
 needed only for the unit parametrization and its exhaustion theorem.
+
+A ring homomorphism that intertwines two endomorphisms induces a homomorphism of rank-one unitary
+groups (`TauCeti.UnitaryRankOne.mapHom`), compatible with the torus and the Weyl representative.
 
 ## References
 
@@ -83,11 +86,12 @@ private def torusDiag : Rˣ →* (Fin 3 → Rˣ) where
 
 private def torusSL : Rˣ →* SpecialLinearGroup (Fin 3) R :=
   Matrix.SpecialLinearGroup.toGLKerEquiv.symm.toMonoidHom.comp
-    ((diagGL.comp (torusDiag R σ)).codRestrict _ fun t => by
+    ((GeneralLinearGroup.diagonal.comp (torusDiag R σ)).codRestrict _ fun t => by
       simp [MonoidHom.mem_ker, det_diagGL, torusDiag, Fin.prod_univ_three, mul_comm])
 
 private theorem toGL_torusSL (t : Rˣ) :
-    Matrix.SpecialLinearGroup.toGL (torusSL R σ t) = diagGL (torusDiag R σ t) := by
+    Matrix.SpecialLinearGroup.toGL (torusSL R σ t) = GeneralLinearGroup.diagonal
+        (torusDiag R σ t) := by
   rw [← Matrix.SpecialLinearGroup.toGLKerEquiv_apply_coe]
   simp [torusSL]
 
@@ -107,14 +111,15 @@ theorem coe_torusHom (hσ : Function.Involutive σ) (t : Rˣ) :
     ((torusHom R σ hσ t : SpecialLinearGroup (Fin 3) R) : Matrix (Fin 3) (Fin 3) R) =
       diagonal ![(t : R), σ (t : R) * ↑t⁻¹, σ (↑t⁻¹ : R)] := by
   simp only [torusHom, MonoidHom.codRestrict_apply, Subgroup.coe_mk]
-  rw [← Matrix.SpecialLinearGroup.coe_GL_coe_matrix, toGL_torusSL, diagGL_coe]
+  rw [← Matrix.SpecialLinearGroup.coe_GL_coe_matrix, toGL_torusSL,
+      GeneralLinearGroup.coe_diagonal_apply]
   congr 1
   funext i
   fin_cases i <;> simp [torusDiag]
 
 private theorem toGL_torusHom (hσ : Function.Involutive σ) (t : Rˣ) :
     Matrix.SpecialLinearGroup.toGL (torusHom R σ hσ t : SpecialLinearGroup (Fin 3) R) =
-      diagGL (torusDiag R σ t) := by
+      GeneralLinearGroup.diagonal (torusDiag R σ t) := by
   simpa only [torusHom, MonoidHom.codRestrict_apply, Subgroup.coe_mk] using
     toGL_torusSL R σ t
 
@@ -217,7 +222,7 @@ theorem torus_eq_range_torusHom (hσ : Function.Involutive σ) :
     have hfixed := (mem_group_iff R σ g.val).mp g.property
     rw [← hd, map_diagGL, typeAGraphAutomorphism_diagGL] at hfixed
     have h2 : d 2 = (Units.map σ.toMonoidHom (d 0))⁻¹ :=
-      (congrFun (diagGL_injective hfixed) 2).symm
+      (congrFun (GeneralLinearGroup.diagonal_injective hfixed) 2).symm
     have h1 : d 1 = Units.map σ.toMonoidHom (d 0) * (d 0)⁻¹ := by
       calc
         d 1 = (d 0)⁻¹ * (d 0 * d 1 * d 2) * (d 2)⁻¹ := by group
@@ -265,5 +270,57 @@ theorem weyl_notMem_torus [Nontrivial R] :
   intro h
   have := (mem_torus_iff R σ _).mp h (show (0 : Fin 3) ≠ 2 by decide)
   simp at this
+
+/-! ### Change of rings -/
+
+section MapHom
+
+variable {R S T : Type*} [CommRing R] [CommRing S] [CommRing T] {σ : R →+* R} {τ : S →+* S}
+  {υ : T →+* T}
+
+/-- A ring homomorphism that intertwines `σ` and `τ` induces a homomorphism of rank-one unitary
+groups. -/
+def mapHom (f : R →+* S) (hf : ∀ x, f (σ x) = τ (f x)) :
+    UnitaryRankOne.Group R σ →* UnitaryRankOne.Group S τ :=
+  specialIsometryGroupMap f hf (map_coe_typeAGraphConjugator f 2)
+
+/-- The induced homomorphism applies the ring homomorphism to the entries of a matrix. -/
+@[simp]
+theorem coe_mapHom (f : R →+* S) (hf : ∀ x, f (σ x) = τ (f x)) (g : UnitaryRankOne.Group R σ) :
+    ((mapHom f hf g : SpecialLinearGroup (Fin 3) S) : Matrix (Fin 3) (Fin 3) S) =
+      ((g : SpecialLinearGroup (Fin 3) R) : Matrix (Fin 3) (Fin 3) R).map f := by
+  rw [mapHom, coe_specialIsometryGroupMap, SpecialLinearGroup.map_apply_coe]
+
+/-- The identity of the ring induces the identity of the rank-one unitary group. -/
+@[simp]
+theorem mapHom_id (hf : ∀ x, RingHom.id R (σ x) = σ (RingHom.id R x)) :
+    mapHom (RingHom.id R) hf = MonoidHom.id (UnitaryRankOne.Group R σ) :=
+  specialIsometryGroupMap_id hf _
+
+/-- The homomorphisms induced by ring homomorphisms compose. -/
+theorem mapHom_comp (f : R →+* S) (g : S →+* T) (hf : ∀ x, f (σ x) = τ (f x))
+    (hg : ∀ x, g (τ x) = υ (g x)) :
+    (mapHom g hg).comp (mapHom f hf) = mapHom (g.comp f) fun x ↦ by simp [hf, hg] :=
+  specialIsometryGroupMap_comp f g hf hg _ _
+
+/-- Change of rings preserves the Weyl representative. -/
+@[simp]
+theorem mapHom_weyl (f : R →+* S) (hf : ∀ x, f (σ x) = τ (f x)) :
+    mapHom f hf (weyl R σ) = weyl S τ :=
+  specialIsometryGroup_ext <| by
+    rw [coe_mapHom, coe_weyl, coe_weyl, map_coe_typeAGraphConjugator]
+
+/-- Change of rings applies the ring homomorphism to the parameter of a torus element. -/
+@[simp]
+theorem mapHom_torusHom (f : R →+* S) (hf : ∀ x, f (σ x) = τ (f x)) (hσ : Function.Involutive σ)
+    (hτ : Function.Involutive τ) (t : Rˣ) :
+    mapHom f hf (torusHom R σ hσ t) = torusHom S τ hτ (Units.map (f : R →* S) t) := by
+  refine specialIsometryGroup_ext ?_
+  rw [coe_mapHom, coe_torusHom, coe_torusHom, diagonal_map (map_zero f)]
+  congr 1
+  ext i
+  fin_cases i <;> simp [hf, ← map_inv]
+
+end MapHom
 
 end TauCeti.UnitaryRankOne

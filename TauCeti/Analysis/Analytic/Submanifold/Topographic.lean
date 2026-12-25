@@ -15,6 +15,7 @@ import TauCeti.Analysis.Analytic.Submanifold.Immersion
 import TauCeti.Analysis.Analytic.Submanifold.Transport
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Prod
 import TauCeti.Topology.Maps.DomRestrict
+import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 
 /-!
 # Topographic analytic submanifolds with Lipschitz height
@@ -84,21 +85,12 @@ theorem exists_lipschitzOnWith_eq_graph
     ∃ f : (Fin n → 𝕜) → 𝕜, LipschitzOnWith A f (Fin.tail '' ψ) ∧
       (∀ v ∈ ψ, f (Fin.tail v) = v 0) ∧
         ψ = {v : Fin (n + 1) → 𝕜 | Fin.tail v ∈ Fin.tail '' ψ ∧ v 0 = f (Fin.tail v)} := by
-  let f : (Fin n → 𝕜) → 𝕜 := fun u ↦
-    Function.invFunOn (Fin.tail : (Fin (n + 1) → 𝕜) → Fin n → 𝕜) ψ u 0
-  have hf (v : Fin (n + 1) → 𝕜) (hv : v ∈ ψ) : f (Fin.tail v) = v 0 := by
-    have hv' : ∃ w ∈ ψ, (Fin.tail w : Fin n → 𝕜) = Fin.tail v := ⟨v, hv, rfl⟩
-    have := h _ (Function.invFunOn_mem hv') v hv
-    rw [Function.invFunOn_eq hv', dist_self, mul_zero] at this
-    exact dist_le_zero.1 this
-  refine ⟨f, LipschitzOnWith.of_dist_le_mul ?_, hf, ?_⟩
-  · rintro _ ⟨v, hv, rfl⟩ _ ⟨w, hw, rfl⟩
-    rw [hf v hv, hf w hw]
-    exact h v hv w hw
-  · ext v
-    refine ⟨fun hv ↦ ⟨⟨v, hv, rfl⟩, (hf v hv).symm⟩, ?_⟩
-    rintro ⟨⟨w, hw, hwv⟩, hv⟩
-    rwa [← Fin.cons_self_tail v, hv, ← hwv, hf w hw, Fin.cons_self_tail]
+  obtain ⟨f, hfL, hf⟩ := exists_lipschitzOnWith_image_of_dist_le h
+  refine ⟨f, hfL, hf, ?_⟩
+  ext v
+  refine ⟨fun hv ↦ ⟨⟨v, hv, rfl⟩, (hf v hv).symm⟩, ?_⟩
+  rintro ⟨⟨w, hw, hwv⟩, hv⟩
+  rwa [← Fin.cons_self_tail v, hv, ← hwv, hf w hw, Fin.cons_self_tail]
 
 /-! ### Topographic analytic submanifolds -/
 
@@ -124,17 +116,20 @@ private theorem exists_isAnalyticChart_image_tail (hψ : IsAnalyticSubmanifold d
   have hφ : AnalyticAt 𝕜 φ u₀ := hc.analyticAt_symm_firstCoords hvc hv
   have hφψ : ∀ᶠ u in 𝓝 u₀, φ u ∈ c.source ∩ ψ := hc.eventually_symm_firstCoords_mem hvc hv
   have hφu₀ : φ u₀ = v := hc.symm_firstCoords_firstCoords_apply hvc hv
-  let τ : (Fin (n + 1) → 𝕜) →L[𝕜] Fin n → 𝕜 := Pi.compRightL 𝕜 (fun _ ↦ 𝕜) Fin.succ
-  have hτ (w : Fin (n + 1) → 𝕜) : τ w = Fin.tail w := congrFun Fin.coe_compRightL_succ w
   set p : (Fin d → 𝕜) → Fin n → 𝕜 := fun u ↦ Fin.tail (φ u)
   have hp : AnalyticAt 𝕜 p u₀ := by
-    simpa only [p, Function.comp_def, hτ] using (τ.analyticAt _).comp hφ
+    simpa only [p, Function.comp_def, Fin.coe_compRightL_succ] using
+      ((Pi.compRightL 𝕜 (fun _ ↦ 𝕜) Fin.succ).analyticAt _).comp hφ
   -- The parametrization `φ` is an immersion, since `c ∘ φ` is the inclusion `u ↦ (u, 0)`.
   have hDφ : Function.Injective (fderiv 𝕜 φ u₀) :=
     hc.injective_fderiv_symm_firstCoords hvc hv hψ.le
   -- By the height inequality, so is its projection `p`.
   have hDp : Function.Injective (fderiv 𝕜 p u₀) :=
-    hφ.differentiableAt.injective_fderiv_finTail hDφ h (hφψ.mono fun u hu ↦ hu.2)
+    hp.differentiableAt.hasFDerivAt.injective_of_eventually_norm_sub_le
+      hφ.differentiableAt.hasFDerivAt hDφ (A := max (A : ℝ) 1) <|
+      hφψ.mono fun u hu ↦ (pi_norm_le_iff_of_nonneg (by positivity)).2 <| Fin.forall_fin_succ.2
+      ⟨le_trans (by simpa [dist_eq_norm] using h _ hu.2 _ (hφu₀ ▸ hv)) (by gcongr; simp),
+      fun j ↦ (norm_le_pi_norm (p u - p u₀) j).trans <| le_mul_of_one_le_left (by simp) (by simp)⟩
   have hd : d ≤ n := by
     simpa using LinearMap.finrank_le_finrank_of_injective (f := (fderiv 𝕜 p u₀).toLinearMap) hDp
   -- Points of `Fin.tail '' ψ` near `Fin.tail v` lift to points of `ψ` near `v`, since the
@@ -322,6 +317,6 @@ theorem dist_le_mul_dist_tail_of_mem_image_horizontalShear
     _ = A * ((1 - A * ‖z‖) * dist (Fin.tail v) (Fin.tail w)) := by ring
     _ ≤ A * dist (Fin.tail (horizontalShear z v)) (Fin.tail (horizontalShear z w)) :=
         mul_le_mul_of_nonneg_left
-          (mul_dist_tail_le_dist_tail_horizontalShear z (h v hv w hw)) A.property
+          (mul_dist_tail_le_dist_tail_horizontalShear z (h v hv w hw)) A.val_nonneg
 
 end TauCeti

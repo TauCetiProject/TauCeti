@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
+import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
@@ -50,9 +51,10 @@ conjugacy classes.
 * `AlgHom.Finite.finite_quotient_map_ker`: the fiber algebra of a finite map is a finite
   `k`-module.
 * `AlgHom.Finite.finite_range_of_comp_eq`: the image of a point over `y` is a finite `k`-module.
-* `AlgHom.Finite.finite_setOf_comp_eq`, `AlgHom.Finite.ncard_setOf_comp_eq_le`: over a field,
-  a finite map has finitely many points with values in a domain over `y`, at most the dimension
-  of the fiber algebra.
+* `AlgHom.Finite.finite_setOf_comp_eq`: a finite map has finitely many points with values in a
+  domain `Ω` over a given `Ω`-point of `A`.
+* `AlgHom.Finite.ncard_setOf_comp_eq_le`: over a field, the number of points with values in a
+  domain over `y` is at most the dimension of the fiber algebra.
 * `AlgHom.Finite.exists_finrank_quotient_map_ker_le`: a uniform dimension bound on the
   fiber algebras over rational points.
 
@@ -76,11 +78,13 @@ variable {k A B Ω : Type*} [CommRing k] [CommRing A] [Algebra k A] [CommRing B]
 /-- A point `x` of `B` lies over the `k`-point `y` of `A` along `f` exactly when its kernel
 contains the fiber ideal `(ker y) B`. -/
 theorem comp_eq_ofId_comp_iff_map_ker_le {f : A →ₐ[k] B} {y : A →ₐ[k] k} {x : B →ₐ[k] Ω} :
-    x.comp f = (Algebra.ofId k Ω).comp y ↔ (RingHom.ker y).map f ≤ RingHom.ker x := by
+    x.comp f = (Algebra.ofId k Ω).comp y ↔
+      (RingHom.ker (y : A →+* k)).map (f : A →+* B) ≤ RingHom.ker (x : B →+* Ω) := by
   rw [Ideal.map_le_iff_le_comap]
   refine ⟨fun h a ha ↦ ?_, fun h ↦ AlgHom.ext fun a ↦ ?_⟩
-  · simpa [RingHom.mem_ker.mp ha] using DFunLike.congr_fun h a
-  · have hmem : a - algebraMap k A (y a) ∈ RingHom.ker y := by
+  · have hya : y a = 0 := RingHom.mem_ker.mp ha
+    simpa [hya] using DFunLike.congr_fun h a
+  · have hmem : a - algebraMap k A (y a) ∈ RingHom.ker (y : A →+* k) := by
       simp [RingHom.mem_ker]
     simpa [sub_eq_zero] using RingHom.mem_ker.mp (h hmem)
 
@@ -89,7 +93,7 @@ algebra `B ⧸ (ker y) B`, the coordinate ring of the scheme-theoretic fiber of 
 over `y`. -/
 noncomputable def fiberPointsEquiv (f : A →ₐ[k] B) (y : A →ₐ[k] k) :
     {x : B →ₐ[k] Ω // x.comp f = (Algebra.ofId k Ω).comp y} ≃
-      (B ⧸ (RingHom.ker y).map f →ₐ[k] Ω) where
+      (B ⧸ (RingHom.ker (y : A →+* k)).map (f : A →+* B) →ₐ[k] Ω) where
   toFun x := Ideal.Quotient.liftₐ _ x.val fun _ hb ↦
     RingHom.mem_ker.mp (comp_eq_ofId_comp_iff_map_ker_le.mp x.property hb)
   invFun g := ⟨g.comp (Ideal.Quotient.mkₐ k _), comp_eq_ofId_comp_iff_map_ker_le.mpr fun b hb ↦ by
@@ -106,7 +110,7 @@ theorem fiberPointsEquiv_apply_mk (f : A →ₐ[k] B) (y : A →ₐ[k] k)
 
 @[simp]
 theorem coe_fiberPointsEquiv_symm_apply (f : A →ₐ[k] B) (y : A →ₐ[k] k)
-    (g : B ⧸ (RingHom.ker y).map f →ₐ[k] Ω) :
+    (g : B ⧸ (RingHom.ker (y : A →+* k)).map (f : A →+* B) →ₐ[k] Ω) :
     ((fiberPointsEquiv f y).symm g : B →ₐ[k] Ω) = g.comp (Ideal.Quotient.mkₐ k _) :=
   (rfl)
 
@@ -137,7 +141,7 @@ theorem finite_of_surjective_of_comp_eq {f : A →ₐ[k] B} {y : A →ₐ[k] k} 
 /-- The fiber algebra `B ⧸ (ker y) B` of a finite map `f` over a `k`-point `y` is a finite
 `k`-module: the fiber is a finite `k`-scheme. -/
 theorem finite_quotient_map_ker {f : A →ₐ[k] B} (hf : f.Finite) (y : A →ₐ[k] k) :
-    Module.Finite k (B ⧸ (RingHom.ker y).map f) :=
+    Module.Finite k (B ⧸ (RingHom.ker (y : A →+* k)).map (f : A →+* B)) :=
   hf.finite_of_surjective_of_comp_eq (Ideal.Quotient.mkₐ_surjective k _)
     (comp_eq_ofId_comp_iff_map_ker_le.mpr (Ideal.Quotient.mkₐ_ker k _).ge)
 
@@ -149,6 +153,22 @@ theorem finite_range_of_comp_eq {f : A →ₐ[k] B} {y : A →ₐ[k] k} {x : B �
   hf.finite_of_surjective_of_comp_eq x.rangeRestrict_surjective <| AlgHom.ext fun a ↦
     Subtype.ext (by simpa using DFunLike.congr_fun h a)
 
+/-- A finite map `f` has only finitely many points with values in a domain `Ω` lying over a given
+`Ω`-point of `A`. -/
+theorem finite_setOf_comp_eq [IsDomain Ω] {f : A →ₐ[k] B} (hf : f.Finite) (y : A →ₐ[k] Ω) :
+    {x : B →ₐ[k] Ω | x.comp f = y}.Finite := by
+  -- such a point is an `A`-algebra homomorphism from `B` to the fraction field of `Ω`
+  let : Algebra A B := f.toRingHom.toAlgebra
+  have : Module.Finite A B := hf
+  let : Algebra A (FractionRing Ω) := ((algebraMap Ω (FractionRing Ω)).comp y.toRingHom).toAlgebra
+  let g (x : {x : B →ₐ[k] Ω | x.comp f = y}) : B →ₐ[A] FractionRing Ω :=
+    { (algebraMap Ω (FractionRing Ω)).comp x.val.toRingHom with
+      commutes' a := by
+        simpa [RingHom.algebraMap_toAlgebra] using
+          congrArg (algebraMap Ω (FractionRing Ω)) (DFunLike.congr_fun x.property a) }
+  exact Set.finite_coe_iff.1 <| Finite.of_injective g fun x x' h ↦ Subtype.ext <|
+    AlgHom.ext fun b ↦ IsFractionRing.injective Ω (FractionRing Ω) (DFunLike.congr_fun h b)
+
 end Finite
 
 end CommRing
@@ -158,18 +178,11 @@ namespace Finite
 variable {k A B Ω : Type*} [Field k] [CommRing A] [Algebra k A] [CommRing B] [Algebra k B]
   [CommRing Ω] [IsDomain Ω] [Algebra k Ω]
 
-/-- Over a field `k`, a finite map `f` has only finitely many points with values in a domain
-lying over a given `k`-point of `A`. -/
-theorem finite_setOf_comp_eq {f : A →ₐ[k] B} (hf : f.Finite) (y : A →ₐ[k] k) :
-    {x : B →ₐ[k] Ω | x.comp f = (Algebra.ofId k Ω).comp y}.Finite := by
-  have := hf.finite_quotient_map_ker y
-  exact Set.finite_coe_iff.mp (_root_.Finite.of_equiv _ (fiberPointsEquiv f y).symm)
-
 /-- Over a field `k`, the number of points with values in a domain lying over a `k`-point `y` of
 `A` along a finite map `f` is at most the `k`-dimension of the fiber algebra `B ⧸ (ker y) B`. -/
 theorem ncard_setOf_comp_eq_le {f : A →ₐ[k] B} (hf : f.Finite) (y : A →ₐ[k] k) :
     {x : B →ₐ[k] Ω | x.comp f = (Algebra.ofId k Ω).comp y}.ncard ≤
-      finrank k (B ⧸ (RingHom.ker y).map f) := by
+      finrank k (B ⧸ (RingHom.ker (y : A →+* k)).map (f : A →+* B)) := by
   have := hf.finite_quotient_map_ker y
   rw [← Nat.card_coe_set_eq]
   exact (Nat.card_congr (fiberPointsEquiv f y)).trans_le (card_algHom_le_finrank k _ Ω)
@@ -178,12 +191,12 @@ theorem ncard_setOf_comp_eq_le {f : A →ₐ[k] B} (hf : f.Finite) (y : A →ₐ
 have a uniform upper bound. -/
 theorem exists_finrank_quotient_map_ker_le {f : A →ₐ[k] B} (hf : f.Finite) :
     ∃ N : ℕ, ∀ y : A →ₐ[k] k,
-      finrank k (B ⧸ (RingHom.ker y).map f) ≤ N := by
+      finrank k (B ⧸ (RingHom.ker (y : A →+* k)).map (f : A →+* B)) ≤ N := by
   let : Algebra A B := f.toRingHom.toAlgebra
   have : Module.Finite A B := hf
   obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A) (M := B)
   refine ⟨s.card, fun y ↦ ?_⟩
-  let J : Ideal B := (RingHom.ker y).map f
+  let J : Ideal B := (RingHom.ker (y : A →+* k)).map (f : A →+* B)
   let q := Ideal.Quotient.mkₐ k J
   have hcomp : q.comp f = (Algebra.ofId k (B ⧸ J)).comp y :=
     comp_eq_ofId_comp_iff_map_ker_le.mpr (Ideal.Quotient.mkₐ_ker k J).ge

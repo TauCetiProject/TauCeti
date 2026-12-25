@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Schrodinger.Dispersive
 public import TauCeti.Analysis.PDE.Strichartz.TTStar
+import TauCeti.Data.ENNReal.Finrank
 import TauCeti.Data.ENNReal.Inv
 
 /-!
@@ -98,7 +99,8 @@ private theorem eLpNorm_schrodingerPropagator_adjoint_le_of_finrank_eq_one
   · exact eLpNorm_schrodingerPropagator_le hst' g hg
   · have hg' : eLpNorm g 1 volume = ∞ := by
       by_contra h
-      exact hg (memLp_one_iff_integrable.1 (lt_top_iff_ne_top.2 h))
+      exact hg (memLp_one_iff_integrable.1
+        ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 (lt_top_iff_ne_top.2 h)))
     rw [hg', ENNReal.mul_top (by positivity)]
     exact le_top
 
@@ -217,9 +219,7 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 decay rate `n / 2` of the dispersive estimate, as the abstract Strichartz theorems take it. -/
 theorem one_lt_half_finrank_of_eq_two {q : ℝ≥0∞} (hn : q = 2 → 2 < Module.finrank ℝ E) :
     q = 2 → 1 < (Module.finrank ℝ E : ℝ) / 2 :=
-  fun h ↦ by
-    have : (2 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hn h
-    linarith
+  fun h ↦ by simpa [div_eq_mul_inv] using one_lt_finrank_mul_inv_toReal_two (hn h)
 
 /-- In every dimension `n`, the time pairings `S(s) S(t)* = S(s - t)` of the Schrödinger
 propagator decay from `L^{r'}` to `L^r` like `|s - t| ^ (-2 / q)` along an admissible pair

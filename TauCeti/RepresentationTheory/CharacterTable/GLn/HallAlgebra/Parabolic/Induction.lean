@@ -106,6 +106,18 @@ theorem toClassFunction_prod_rankPart_eq_indClassFun {n : Type*} [Fintype n] [De
       Subgroup.coe_subtype, Subgroup.coe_inv] using hrec
   exact (congrArg Subtype.val heq).trans (funext (Subgroup.indClassFunction_apply P f))
 
+/-- Evaluating the Hall-algebra product on `GL n k` at `1` gives the parabolic index
+`[GL n k : blockTriangularGroup k b]` times the product of the values at `1` on the diagonal
+blocks. -/
+theorem toClassFunction_prod_rankPart_one {n : Type*} [Fintype n] [DecidableEq n]
+    (b : n → ι) (F : ι → HallAlgebra k) {s : Finset ι} (hs : ∀ i, b i ∈ s) :
+    ((∏ a ∈ s, rankPart (Fintype.card {i // b i = a}) (F a)).toClassFunction n).val 1 =
+      ((blockTriangularGroup k b).index : ℂ) *
+        ∏ a ∈ s, ((F a).toClassFunction {i // b i = a}).val 1 := by
+  rw [congrFun (toClassFunction_prod_rankPart_eq_indClassFun b F hs) 1,
+    Subgroup.indClassFun_apply_one, nsmul_eq_mul]
+  simp only [map_one]
+
 /-- For multiplicative characters `χ : ι → MulChar k ℂ`, the restriction to `GL n k` of the
 Hall-algebra product of `(χ a).detChar` in the block sizes of `b` is the character of the
 representation induced from the determinant-product linear character of `blockTriangularGroup k b`.
@@ -121,7 +133,7 @@ theorem toClassFunction_prod_rankPart_detChar_eq_character_indFDRep {n : Type*} 
   rw [toClassFunction_prod_rankPart_eq_indClassFun b (fun a ↦ (χ a).detChar) hs,
     ← Subgroup.indClassFun_ofFDRep_character]
   congr 1; funext p
-  rw [FDRep.char_ofLinearCharacter, MonoidHom.finsetProd_apply,
+  rw [FDRep.char_ofLinearCharacter, prod_apply,
     ← Units.coeHom_apply, map_prod (Units.coeHom ℂ)]
   exact Finset.prod_congr rfl fun a _ ↦ by
     rw [MulChar.toClassFunction_detChar, Units.coeHom_apply, MonoidHom.comp_apply,
@@ -134,9 +146,8 @@ theorem toClassFunction_prod_rankPart_detChar_one {n : Type*} [Fintype n] [Decid
     ((∏ a ∈ s, rankPart (Fintype.card {i // b i = a}) (χ a).detChar).toClassFunction
         n).val 1 =
       ((blockTriangularGroup k b).index : ℂ) := by
-  rw [toClassFunction_prod_rankPart_detChar_eq_character_indFDRep b χ hs,
-    character_indFDRep_sum_quotient]
-  simp [Subgroup.index, ← Nat.card_eq_fintype_card]
+  rw [toClassFunction_prod_rankPart_one b (fun a ↦ (χ a).detChar) hs]
+  simp
 
 /-- On `GL n k`, the Hall-algebra product of `(χ a).detChar` in the block sizes of `b : n → ι`
 equals `(blockTriangularGroup k b).indClassFun` of `BlockTriangularGroup.detProdChar`. -/

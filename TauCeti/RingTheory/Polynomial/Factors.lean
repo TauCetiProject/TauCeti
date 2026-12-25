@@ -32,8 +32,8 @@ statements; the two are compared by Mathlib's `Polynomial.mem_normalizedFactors_
 conjunct order the predicate above follows.
 
 The factors are pairwise coprime, and when `f` is nonzero and squarefree their product is
-associated to `f`, so the ideal `(f)` is the intersection of the ideals `(p)`. That is the input
-for the Chinese Remainder decomposition of `K[X] ⧸ (f)` into the fields `K[X] ⧸ (p)`.
+associated to `f`. The Chinese Remainder Theorem then decomposes `K[X] ⧸ (f)` into the product
+of the fields `K[X] ⧸ (p)`.
 
 ## Main definitions
 
@@ -53,16 +53,22 @@ for the Chinese Remainder decomposition of `K[X] ⧸ (f)` into the fields `K[X] 
 * `Polynomial.Factors.subsingleton_iff_exists_associated_pow`: a polynomial has at most one factor
   exactly when it is a unit times a power of an irreducible polynomial.
 * `Polynomial.Factors.isCoprime`: distinct factors are coprime.
-* `Polynomial.Factors.span_eq_iInf_span`: for `f` nonzero and squarefree,
-  `(f) = ⨅ p, (p)`.
+* `Polynomial.Factors.associated_prod`: for `f` nonzero and squarefree, the product of its
+  distinct monic irreducible factors is associated to `f`.
 * `Polynomial.map_natDegree_normalizedFactors_eq_singleton_iff`: those degrees form a singleton
   exactly when the polynomial is irreducible.
 * `Polynomial.count_one_map_natDegree_normalizedFactors`: a nonzero squarefree polynomial has as
   many linear normalized factors as distinct roots.
 * `Polynomial.sum_natDegree_toFinset_normalizedFactors`: the degrees of the distinct normalized
   factors of a squarefree polynomial add up to its degree.
+* `Polynomial.card_normalizedFactors_le_natDegree`: a polynomial has at most as many normalized
+  irreducible factors, counted with multiplicity, as its degree.
 * `Polynomial.monic_squarefree_normalizedFactors_prod`: a product of distinct monic irreducible
   polynomials is monic and squarefree, and its normalized factors are those polynomials.
+* `Polynomial.aroots_le_of_mem_normalizedFactors`: the roots of a normalized factor of `g`, in any
+  domain over the base field, are roots of `g`.
+* `Polynomial.aroots_eq_bind_normalizedFactors`: the roots of `g` in such a domain are the roots of
+  its normalized factors.
 * `Polynomial.filter_aroots_eq_count_normalizedFactors_nsmul_aroots`: the roots of `g` in an
   extension field at which a monic irreducible `p` vanishes are the roots of `p`, repeated with the
   multiplicity of `p` in the normalized factorization of `g`.
@@ -73,6 +79,9 @@ for the Chinese Remainder decomposition of `K[X] ⧸ (f)` into the fields `K[X] 
   roots there.
 * `Polynomial.pairwise_isCoprime_map_primeFactors`: the images `q.map f` of distinct prime factors
   `q ∈ UniqueFactorizationMonoid.primeFactors P` under `f : K →+* S` are pairwise coprime in `S[X]`.
+* `Polynomial.pairwiseDisjoint_aroots_primeFactors`,
+  `Polynomial.aroots_eq_sum_primeFactors`: distinct prime factors have no common root, and the
+  roots of a squarefree polynomial are the roots of its prime factors.
 * `Polynomial.exists_forall_map_dvd_sub_primeFactors`: Chinese remainder theorem for the prime
   factors of `P` after base change along `f : K →+* S`.
 * `Polynomial.aeval_eq_of_forall_map_dvd_sub_primeFactors`: two polynomials in `S[X]` congruent
@@ -85,6 +94,8 @@ for the Chinese Remainder decomposition of `K[X] ⧸ (f)` into the fields `K[X] 
   `Polynomial.coe_primeFactorsPermOfMapEq_pow`, and `Polynomial.primeFactorsPermOfMapEq_pow`:
   functoriality of the permutation of `UniqueFactorizationMonoid.primeFactors P` induced by
   automorphisms fixing `P`.
+* `Polynomial.minimalPeriod_primeFactorsPermOfMapEq_eq_one_or_eq`: if `σ ^ p = 1` for a prime
+  `p`, the permutation induced by `σ` has minimal period `1`, at a factor fixed by `σ`, or `p`.
 
 ## Provenance
 
@@ -237,11 +248,6 @@ lemma isCoprime {p q : f.Factors} (hne : p ≠ q) : IsCoprime (p : K[X]) (q : K[
   p.irreducible.coprime_iff_not_dvd.mpr fun h ↦ hne <| Subtype.ext <|
     eq_of_monic_of_associated p.monic q.monic (p.irreducible.associated_of_dvd q.irreducible h)
 
-/-- Distinct monic irreducible factors of `f` span coprime ideals. -/
-lemma isCoprime_span {p q : f.Factors} (hne : p ≠ q) :
-    IsCoprime (Ideal.span {(p : K[X])}) (Ideal.span {(q : K[X])}) :=
-  (Ideal.isCoprime_span_singleton_iff _ _).mpr (isCoprime hne)
-
 /-- A nonzero squarefree polynomial is associated to the product of its distinct monic
 irreducible factors. -/
 lemma associated_prod [Fintype f.Factors] (hsq : Squarefree f) :
@@ -258,16 +264,6 @@ lemma sum_natDegree_le [Fintype f.Factors] :
   exact natDegree_le_of_dvd
     (Fintype.prod_dvd_of_coprime (fun p q hpq ↦ isCoprime hpq) fun p ↦ p.dvd)
     (finite_iff.mp inferInstance)
-
-/-- For `f` nonzero and squarefree, the ideal `(f)` is the intersection of the ideals `(p)` over
-the monic irreducible factors `p` of `f`. This is the input for the Chinese Remainder
-decomposition of `K[X] ⧸ (f)`. -/
-lemma span_eq_iInf_span (hsq : Squarefree f) :
-    Ideal.span {f} = ⨅ p : f.Factors, Ideal.span {(p : K[X])} := by
-  have hf := hsq.ne_zero
-  have : Fintype f.Factors := @Fintype.ofFinite _ (finite hf)
-  rw [Ideal.iInf_span_singleton fun _ _ hpq ↦ isCoprime hpq]
-  exact (Ideal.span_singleton_eq_span_singleton.mpr (associated_prod hsq)).symm
 
 /-- A prime factor of the image of `f` under a ring homomorphism to a commutative semiring
 divides the image of one of the monic irreducible factors of `f`.
@@ -333,6 +329,16 @@ lemma sum_natDegree_toFinset_normalizedFactors {g : K[X]} (hsq : Squarefree g) :
         rw [Finset.sum_eq_multiset_sum, Multiset.toFinset_val, hnodup.dedup]
     _ = g.natDegree := sum_natDegree_normalizedFactors g
 
+/-- A polynomial over a field has at most as many normalized irreducible factors, counted with
+multiplicity, as its degree, since each of them has positive degree. -/
+lemma card_normalizedFactors_le_natDegree (g : K[X]) :
+    Multiset.card (normalizedFactors g) ≤ g.natDegree := by
+  rw [← sum_natDegree_normalizedFactors g, ← Multiset.card_map natDegree]
+  simpa using Multiset.card_nsmul_le_sum (s := (normalizedFactors g).map natDegree) (a := 1)
+    fun n hn ↦ by
+      obtain ⟨p, hp, rfl⟩ := Multiset.mem_map.mp hn
+      exact (irreducible_of_normalized_factor p hp).natDegree_pos
+
 /-- The product of a duplicate-free multiset of monic irreducible polynomials is monic and
 squarefree, and its normalized factors are the multiset itself. -/
 theorem monic_squarefree_normalizedFactors_prod {s : Multiset K[X]}
@@ -359,6 +365,26 @@ section Roots
 
 variable {L : Type*} [Field L] [Algebra K L] [DecidableEq L]
 
+/-- The roots of a normalized irreducible factor `p` of `g`, in any domain over `K`, are roots of
+`g`, with multiplicity. -/
+theorem aroots_le_of_mem_normalizedFactors {S : Type*} [CommRing S] [IsDomain S] [Algebra K S]
+    {g p : K[X]} (hp : p ∈ normalizedFactors g) : p.aroots S ≤ g.aroots S := by
+  have hg : g ≠ 0 := by rintro rfl; simp at hp
+  exact roots.le_of_dvd (map_ne_zero hg) (Polynomial.map_dvd _ (dvd_of_mem_normalizedFactors hp))
+
+/-- The roots of `g`, counted with multiplicity in any domain over the base field, are the roots
+of its normalized factors. -/
+theorem aroots_eq_bind_normalizedFactors {S : Type*} [CommRing S] [IsDomain S] [Algebra K S]
+    (g : K[X]) : g.aroots S = (normalizedFactors g).bind fun q ↦ q.aroots S := by
+  rcases eq_or_ne g 0 with rfl | hg
+  · simp
+  conv_lhs => rw [← leadingCoeff_mul_prod_normalizedFactors g]
+  rw [aroots_C_mul _ (leadingCoeff_ne_zero.2 hg), aroots, Polynomial.map_multiset_prod,
+    roots_multiset_prod, Multiset.bind_map]
+  simp only [Multiset.mem_map, not_exists, not_and]
+  exact fun q hq h ↦ ((Polynomial.mem_normalizedFactors_iff hg).1 hq).1.ne_zero
+    ((Polynomial.map_eq_zero_iff (algebraMap K S).injective).1 h)
+
 /-- The roots in `L` of `g`, counted with multiplicity, at which a monic irreducible `p` vanishes
 are the roots of `p`, each repeated as often as `p` occurs in the normalized factorization of
 `g`. -/
@@ -369,14 +395,6 @@ theorem filter_aroots_eq_count_normalizedFactors_nsmul_aroots (g : K[X]) {p : K[
   · simp
   have hmem {q : K[X]} (hq : q ∈ normalizedFactors g) :=
     (Polynomial.mem_normalizedFactors_iff hg).1 hq
-  -- The roots of `g` are those of its normalized factors.
-  have haroots : g.aroots L = (normalizedFactors g).bind fun q ↦ q.aroots L := by
-    conv_lhs => rw [← leadingCoeff_mul_prod_normalizedFactors g]
-    rw [aroots_C_mul _ (leadingCoeff_ne_zero.2 hg), aroots, Polynomial.map_multiset_prod,
-      roots_multiset_prod, Multiset.bind_map]
-    simp only [Multiset.mem_map, not_exists, not_and]
-    exact fun q hq h ↦ (hmem hq).1.ne_zero
-      ((Polynomial.map_eq_zero_iff (algebraMap K L).injective).1 h)
   -- At a root of a normalized factor `q`, the polynomial `p` vanishes exactly when `p = q`.
   have hfactor : ∀ q ∈ normalizedFactors g, (q.aroots L).filter (fun a ↦ aeval a p = 0) =
       if q = p then p.aroots L else 0 := fun q hq ↦ by
@@ -386,7 +404,7 @@ theorem filter_aroots_eq_count_normalizedFactors_nsmul_aroots (g : K[X]) {p : K[
     · refine Multiset.filter_eq_nil.2 fun a ha hpa ↦ h ?_
       rw [minpoly.eq_of_irreducible_of_monic hqi (mem_aroots.1 ha).2 hqm,
         minpoly.eq_of_irreducible_of_monic hp hpa hpm]
-  rw [haroots, Multiset.filter_bind, Multiset.bind_congr hfactor]
+  rw [aroots_eq_bind_normalizedFactors, Multiset.filter_bind, Multiset.bind_congr hfactor]
   induction normalizedFactors g using Multiset.induction_on with
   | empty => simp
   | cons q s ih =>
@@ -487,6 +505,30 @@ theorem aeval_eq_of_forall_map_dvd_sub_primeFactors {A : Type*} [Ring A] [Algebr
   have hzero : aeval a (g - g') = 0 := aeval_eq_zero_of_dvd_aeval_eq_zero hdvd ha
   rwa [map_sub, sub_eq_zero] at hzero
 
+section Domain
+
+variable [IsDomain S] [Algebra K S]
+
+/-- Distinct prime factors of `P` have no common root in a domain over the base field. -/
+theorem pairwiseDisjoint_aroots_primeFactors (P : K[X]) :
+    (primeFactors P : Set K[X]).PairwiseDisjoint fun q ↦ q.aroots S := by
+  intro p hp q hq hpq
+  refine Multiset.disjoint_left.mpr fun {a} hap haq ↦ ?_
+  obtain ⟨u, v, h⟩ := pairwise_isCoprime_map_primeFactors (algebraMap K S) P hp hq hpq
+  have := congrArg (eval a) h
+  simp [(mem_aroots.mp hap).2, (mem_aroots.mp haq).2] at this
+
+/-- The roots of a squarefree polynomial `P`, counted with multiplicity in a domain over the base
+field, are the roots of its distinct prime factors. By
+`Polynomial.pairwiseDisjoint_aroots_primeFactors` the summands have no common elements. -/
+theorem aroots_eq_sum_primeFactors {P : K[X]} (hP : Squarefree P) :
+    P.aroots S = ∑ q ∈ primeFactors P, q.aroots S := by
+  rw [aroots_eq_bind_normalizedFactors, ← primeFactors_val_eq_normalizedFactors hP.isRadical,
+    Finset.sum_eq_multiset_sum]
+  simp [Multiset.bind, Multiset.join]
+
+end Domain
+
 end PrimeFactors
 
 section PrimeFactorsEquiv
@@ -582,6 +624,25 @@ theorem primeFactorsPermOfMapEq_pow (σ : K ≃+* K) {P : K[X]}
     primeFactorsPermOfMapEq (σ ^ n) hPn = (primeFactorsPermOfMapEq σ hP) ^ n := by
   ext q
   simp
+
+/-- An automorphism `σ` with `σ ^ p = 1` for a prime `p` that fixes `P` permutes the prime factors
+of `P` with minimal period `1`, at a factor fixed by `σ`, or `p`. -/
+theorem minimalPeriod_primeFactorsPermOfMapEq_eq_one_or_eq {σ : K ≃+* K} {p : ℕ}
+    (hp : p.Prime) (hσp : σ ^ p = 1) {P : K[X]} (hP : P.map (σ : K →+* K) = P)
+    (q : primeFactors P) :
+    q.val.map (σ : K →+* K) = q.val ∧
+        Function.minimalPeriod (primeFactorsPermOfMapEq σ hP) q = 1 ∨
+      Function.minimalPeriod (primeFactorsPermOfMapEq σ hP) q = p := by
+  have hper : Function.IsPeriodicPt (primeFactorsPermOfMapEq σ hP) p q := by
+    unfold Function.IsPeriodicPt Function.IsFixedPt
+    rw [Equiv.Perm.iterate_eq_pow]
+    apply Subtype.ext
+    rw [coe_primeFactorsPermOfMapEq_pow, hσp, RingAut.one_eq_refl]
+    simp
+  rcases hp.eq_one_or_self_of_dvd _ hper.minimalPeriod_dvd with h | h
+  · refine .inl ⟨?_, h⟩
+    simpa using congrArg Subtype.val (Function.minimalPeriod_eq_one_iff_isFixedPt.mp h)
+  · exact .inr h
 
 end PrimeFactorsAut
 

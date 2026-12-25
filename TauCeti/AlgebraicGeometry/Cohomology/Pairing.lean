@@ -8,10 +8,11 @@ module
 public import TauCeti.AlgebraicGeometry.Cohomology.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import TauCeti.AlgebraicGeometry.Modules.Biprod
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Colimits
 import TauCeti.AlgebraicGeometry.Cohomology.Biproduct
 import TauCeti.AlgebraicGeometry.Cohomology.FilteredColimit
 import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
+import TauCeti.CategoryTheory.Discrete.Basic
+import TauCeti.LinearAlgebra.Dual.Pi
 import Mathlib.Algebra.Category.Grp.FilteredColimits
 import Mathlib.CategoryTheory.Abelian.Basic
 import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
@@ -21,7 +22,7 @@ import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
 
 A functional on the cohomology of a fixed sheaf induces a functional on the cohomology of any
 sheaf mapping to it. Bijectivity of this pairing is preserved by finite biproducts, descends
-through a suitable presentation, and passes to filtered colimits of quasi-coherent sheaves.
+through a suitable presentation, and passes to filtered colimits.
 -/
 
 public section
@@ -55,6 +56,29 @@ theorem cohomologyFunctionalHom_comp {F G : X.Modules} (α : F ⟶ G) (φ : G �
       (cohomologyFunctionalHom τ G φ).comp (cohomologyMapBaseLinear R X α n) := by
   simp only [cohomologyFunctionalHom_apply, cohomologyMapBaseLinear_comp, LinearMap.comp_assoc]
 
+/-- When the cohomology-functional pairings are bijective, the inverses commute with
+precomposition by sheaf morphisms. -/
+theorem cohomologyFunctionalHom_ofBijective_symm_comp {F G : X.Modules}
+    (hF : Function.Bijective (cohomologyFunctionalHom τ F))
+    (hG : Function.Bijective (cohomologyFunctionalHom τ G)) (α : F ⟶ G)
+    (ℓ : Module.Dual R (Scheme.Modules.Cohomology G n)) :
+    (AddEquiv.ofBijective (cohomologyFunctionalHom τ F) hF).symm
+      (ℓ.comp (cohomologyMapBaseLinear R X α n)) =
+        α ≫ (AddEquiv.ofBijective (cohomologyFunctionalHom τ G) hG).symm ℓ := by
+  let eF := AddEquiv.ofBijective (cohomologyFunctionalHom τ F) hF
+  let eG := AddEquiv.ofBijective (cohomologyFunctionalHom τ G) hG
+  let precompose (l : Module.Dual R (Scheme.Modules.Cohomology G n)) :=
+    l.comp (cohomologyMapBaseLinear R X α n)
+  apply eF.toEquiv.symm_apply_eq.mpr
+  calc
+    precompose ℓ = precompose (eG (eG.symm ℓ)) :=
+      congrArg precompose (eG.apply_symm_apply ℓ).symm
+    _ = precompose (cohomologyFunctionalHom τ G (eG.symm ℓ)) :=
+      congrArg precompose (AddEquiv.ofBijective_apply _ _ _)
+    _ = cohomologyFunctionalHom τ F (α ≫ eG.symm ℓ) :=
+      (cohomologyFunctionalHom_comp τ α (eG.symm ℓ)).symm
+    _ = eF (α ≫ eG.symm ℓ) := (AddEquiv.ofBijective_apply _ _ _).symm
+
 /-- If the cohomology pairing is bijective for each summand, it is bijective for their finite
 biproduct. -/
 theorem bijective_cohomologyFunctionalHom_biproduct {J : Type v} [Finite J]
@@ -62,23 +86,23 @@ theorem bijective_cohomologyFunctionalHom_biproduct {J : Type v} [Finite J]
     Function.Bijective (cohomologyFunctionalHom τ (⨁ F)) := by
   classical
   let := Fintype.ofFinite J
-  constructor
-  · intro φ ψ h
-    apply biproduct.hom_ext'
-    intro j
-    apply (hF j).injective
-    rw [cohomologyFunctionalHom_comp, cohomologyFunctionalHom_comp, h]
-  · intro ℓ
-    choose φ hφ using fun j ↦ (hF j).surjective
-      (ℓ.comp (cohomologyMapBaseLinear R X (biproduct.ι F j) n))
-    refine ⟨biproduct.desc φ, LinearMap.ext fun x ↦ ?_⟩
-    obtain ⟨v, rfl⟩ := (cohomologyBiproductLinearEquiv R F n).symm.surjective x
-    rw [cohomologyBiproductLinearEquiv_symm_apply, map_sum, map_sum]
-    apply Finset.sum_congr rfl
-    intro j _
-    exact (LinearMap.congr_fun
-      (cohomologyFunctionalHom_comp τ (biproduct.ι F j) (biproduct.desc φ)) (v j)).symm.trans
-        (by rw [biproduct.ι_desc, hφ j, LinearMap.comp_apply])
+  let e : ((⨁ F) ⟶ W) ≃ ∀ j, F j ⟶ W :=
+    (biproduct.isColimit F).homEquiv.trans
+      ((piEquivalenceFunctorDiscrete J X.Modules).fullyFaithfulFunctor.homEquiv
+        (X := F) (Y := fun _ ↦ W)).symm
+  let H := cohomologyBiproductLinearEquiv R F n
+  apply TauCeti.bijective_of_sum_component_dualPairings e H
+    (fun j ↦ Equiv.ofBijective (cohomologyFunctionalHom τ (F j)) (hF j))
+  intro φ x
+  have hx := H.symm_apply_apply x
+  rw [cohomologyBiproductLinearEquiv_symm_apply] at hx
+  conv_lhs => rw [← hx]
+  rw [map_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  have hcomponent : e φ j = biproduct.ι F j ≫ φ := by
+    simpa only [e, Bicone.toCocone_ι_app_mk] using
+      (biproduct.isColimit F).piEquivalenceFunctorDiscrete_homEquiv_apply φ j
+  rw [Equiv.ofBijective_apply, hcomponent, cohomologyFunctionalHom_comp, LinearMap.comp_apply]
 
 /-- The cohomology pairing descends along an epimorphism `p : P ⟶ F` if it is bijective on
 `P`, injective on a sheaf mapping epimorphically onto the kernel of `p`, and `Hⁿ(p)` is
@@ -113,11 +137,11 @@ theorem bijective_cohomologyFunctionalHom_of_presentation {P Q F : X.Modules}
     simpa only [cohomologyFunctionalHom_comp, hφ, LinearMap.comp_apply] using
       LinearMap.congr_fun h y
 
-/-- If a cohomology pairing is bijective at each stage of a filtered diagram of quasi-coherent
-sheaves on a quasi-compact quasi-separated scheme, it is bijective on the colimit. -/
+/-- If a cohomology pairing is bijective at each stage of a filtered diagram of sheaves of modules
+on a quasi-compact quasi-separated scheme, it is bijective on the colimit. -/
 theorem bijective_cohomologyFunctionalHom_of_isColimit [CompactSpace X] [QuasiSeparatedSpace X]
     {J : Type u} [SmallCategory J] [IsFiltered J] {K : J ⥤ X.Modules} {c : Cocone K}
-    (hc : IsColimit c) (hK : ∀ j, (K.obj j).IsQuasicoherent)
+    (hc : IsColimit c)
     (h : ∀ j, Function.Bijective (cohomologyFunctionalHom τ (K.obj j))) :
     Function.Bijective (cohomologyFunctionalHom τ c.pt) := by
   constructor
@@ -143,8 +167,10 @@ theorem bijective_cohomologyFunctionalHom_of_isColimit [CompactSpace X] [QuasiSe
                    simpa only [cohomologyFunctionalHom_comp, hφ] using hw
                  · exact (Category.comp_id (φ i)).symm } }
     refine ⟨hc.desc c', LinearMap.ext fun x ↦ ?_⟩
-    have hH := TauCeti.AlgebraicGeometry.Scheme.Modules.isColimitMapCoconeCohomologyFunctor
-      hK hc n
+    have := TauCeti.AlgebraicGeometry.Scheme.Modules.preservesColimitsOfShape_cohomologyFunctor
+      (X := X) n J
+    have hH := isColimitOfPreserves (TauCeti.AlgebraicGeometry.Scheme.Modules.cohomologyFunctor X n)
+      hc
     obtain ⟨j, (y : Scheme.Modules.Cohomology (K.obj j) n), hy⟩ :=
       Concrete.isColimit_exists_rep _ hH x
     have hx : cohomologyMapBaseLinear R X (c.ι.app j) n y = x := by

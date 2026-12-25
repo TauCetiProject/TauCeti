@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Analysis.NeuralNetwork.ReLU.Breakpoints
 import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Tactic.FieldSimp
@@ -13,6 +14,8 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+import TauCeti.Order.Interval.Finset.Basic
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Functions on the line that are affine off a finite set
@@ -41,6 +44,8 @@ pointwise and adds the closure and rectifier lemmas.
   of `g` to `s` cuts the line into intervals on each of which `g` has a constant sign.
 * `TauCeti.AffineOffFinset.exists_card_le_max_zero`: `x ↦ max 0 (g x)` is affine off `s`
   together with at most `s.card + 1` zeros of `g`.
+* `TauCeti.AffineOffFinset.exists_eq_mul_add_add_sum_mul_max_zero`: a continuous function affine
+  off `s` is an affine function plus a combination of the units `x ↦ max 0 (a - x)`, `a ∈ s`.
 -/
 
 public section
@@ -75,10 +80,7 @@ theorem AffineOffFinset.exists_eq_mul_add (hg : AffineOffFinset g s) {a b : ℝ}
 /-- The sum of a function affine off `s` and one affine off `t` is affine off `s ∪ t`. -/
 theorem AffineOffFinset.add (hg : AffineOffFinset g s) (hh : AffineOffFinset h t) :
     AffineOffFinset (fun x => g x + h x) (s ∪ t) := by
-  refine affineOffFinset_iff_forall_notMem.2 fun a b hab => ?_
-  obtain ⟨c, e, hce⟩ := hg.exists_eq_mul_add fun z hz => hab z (Finset.mem_union_left t hz)
-  obtain ⟨c', e', hce'⟩ := hh.exists_eq_mul_add fun z hz => hab z (Finset.mem_union_right s hz)
-  exact ⟨c + c', e + e', fun x hx => by simp only [hce x hx, hce' x hx]; ring⟩
+  simpa using hg.mul_add_mul hh 1 1
 
 /-- A constant multiple of a function affine off `s` is affine off `s`. -/
 theorem AffineOffFinset.const_mul (hg : AffineOffFinset g s) (r : ℝ) :
@@ -123,38 +125,22 @@ private theorem injOn_card_filter_lt_signChanges (hg : AffineOffFinset g s) :
     InjOn (fun z => (s.filter (· < z)).card) (signChanges g s) := by
   -- Two distinct sign changes `z₁ < z₂` with no point of `s` between them lie in an interval
   -- avoiding `s`, where `g` is affine with two zeros, hence zero, contradicting `z₁`.
-  suffices key : ∀ z₁ ∈ signChanges g s, ∀ z₂ ∈ signChanges g s, z₁ < z₂ →
-      (s.filter (· < z₁)).card ≠ (s.filter (· < z₂)).card by
-    intro z₁ hz₁ z₂ hz₂ h
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hlt
-    · exact key z₁ hz₁ z₂ hz₂ hlt h
-    · exact key z₂ hz₂ z₁ hz₁ hlt h.symm
-  rintro z₁ ⟨hz₁s, hgz₁, hz₁⟩ z₂ ⟨hz₂s, hgz₂, -⟩ hlt hcard
-  have hsub : s.filter (· < z₁) ⊆ s.filter (· < z₂) :=
-    fun w hw => by
-      simp only [Finset.mem_filter] at hw ⊢
-      exact ⟨hw.1, hw.2.trans hlt⟩
-  have heq := Finset.eq_of_subset_of_card_le hsub hcard.ge
-  have hIcc : ∀ w ∈ s, w ∉ Icc z₁ z₂ := by
-    intro w hw ⟨h₁, h₂⟩
-    have hw₂ : w < z₂ := lt_of_le_of_ne h₂ fun h => hz₂s (h ▸ hw)
-    have : w ∈ s.filter (· < z₁) := heq ▸ Finset.mem_filter.2 ⟨hw, hw₂⟩
-    exact (Finset.mem_filter.1 this).2.not_ge h₁
+  refine s.injOn_card_filter_lt_of_uIcc_subset_compl_imp_eq
+    (Set.disjoint_left.2 fun z hz => hz.1) ?_
+  intro z₁ z₂ hz₁ hz₂ hseg
+  by_contra hne
+  wlog hlt : z₁ < z₂ generalizing z₁ z₂
+  · exact this hz₂ hz₁ (uIcc_comm z₁ z₂ ▸ hseg) (Ne.symm hne)
+      (lt_of_le_of_ne (not_lt.1 hlt) (Ne.symm hne))
+  obtain ⟨-, hgz₁, hz₁⟩ := hz₁
+  obtain ⟨-, hgz₂, -⟩ := hz₂
   -- Enlarge `[z₁, z₂]` to an open interval `(a, b)` avoiding `s`.
   have hopen : IsOpen (↑s : Set ℝ)ᶜ := s.finite_toSet.isClosed.isOpen_compl
-  obtain ⟨a, b₁, hz₁ab, hsub₁⟩ := mem_nhds_iff_exists_Ioo_subset.1 (hopen.mem_nhds hz₁s)
-  obtain ⟨a₂, b, hz₂ab, hsub₂⟩ := mem_nhds_iff_exists_Ioo_subset.1 (hopen.mem_nhds hz₂s)
-  have hab : ∀ w ∈ s, w ∉ Ioo a b := by
-    intro w hw hwab
-    rcases le_or_gt w z₁ with h₁ | h₁
-    · exact hsub₁ ⟨hwab.1, h₁.trans_lt hz₁ab.2⟩ (Finset.mem_coe.2 hw)
-    rcases le_or_gt z₂ w with h₂ | h₂
-    · exact hsub₂ ⟨hz₂ab.1.trans_le h₂, hwab.2⟩ (Finset.mem_coe.2 hw)
-    · exact hIcc w hw ⟨h₁.le, h₂.le⟩
+  obtain ⟨a, b, hinterval, hcomplement⟩ := hopen.exists_Ioo_subset_of_uIcc_subset hseg
+  have hab : ∀ w ∈ s, w ∉ Ioo a b := fun w hw hwab => hcomplement hwab (Finset.mem_coe.2 hw)
   obtain ⟨c, e, hce⟩ := hg.exists_eq_mul_add hab
-  have hm₁ : z₁ ∈ Ioo a b := ⟨hz₁ab.1, hlt.trans hz₂ab.2⟩
-  have hm₂ : z₂ ∈ Ioo a b := ⟨hz₁ab.1.trans hlt, hz₂ab.2⟩
+  have hm₁ : z₁ ∈ Ioo a b := hinterval left_mem_uIcc
+  have hm₂ : z₂ ∈ Ioo a b := hinterval right_mem_uIcc
   have h₁ : c * z₁ + e = 0 := (hce z₁ hm₁).symm.trans hgz₁
   have h₂ : c * z₂ + e = 0 := (hce z₂ hm₂).symm.trans hgz₂
   have hc : c = 0 := by
@@ -254,5 +240,88 @@ theorem not_affineOffFinset_abs_empty : ¬ AffineOffFinset (fun x => |x|) ∅ :=
   have h₂ := congrFun h (-1)
   norm_num at h₀ h₁ h₂
   linarith
+
+/-- The rectified unit `x ↦ max 0 (a - x)` is affine off `{a}`. -/
+theorem affineOffFinset_max_zero_sub (a : ℝ) : AffineOffFinset (fun x => max 0 (a - x)) {a} := by
+  refine affineOffFinset_iff.2 fun u v huv => ?_
+  have ha : a ∉ Ioo u v := fun ha => disjoint_left.1 huv ha (by simp)
+  rcases le_or_gt a u with hau | hua
+  · exact ⟨0, 0, fun x hx => by simp [hau.trans hx.1.le]⟩
+  · refine ⟨-1, a, fun x hx => ?_⟩
+    have hva : v ≤ a := not_lt.1 fun hav => ha ⟨hua, hav⟩
+    simp only [max_eq_right (sub_nonneg.2 (hx.2.le.trans hva))]
+    ring
+
+/-- At the least point `a` of its breakpoint set, the bend of a continuous function affine off
+`insert a s` is straightened by adding a multiple of `x ↦ max 0 (a - x)`. -/
+private theorem AffineOffFinset.exists_add_mul_max_zero_sub {a : ℝ}
+    (hg : AffineOffFinset g (insert a s)) (hc : Continuous g) (has : ∀ b ∈ s, a < b) :
+    ∃ k : ℝ, AffineOffFinset (fun x => g x + k * max 0 (a - x)) s := by
+  -- Left of `a`, `g` is affine with slope `c₁`, and by continuity also at `a`.
+  obtain ⟨c₁, e₁, h₁⟩ := hg.exists_eqOn_of_ordConnected ordConnected_Iio
+    (disjoint_left.2 fun x hx hxs => by
+      rcases Finset.mem_insert.1 hxs with rfl | hxs
+      · exact lt_irrefl _ (mem_Iio.1 hx)
+      · exact ((mem_Iio.1 hx).trans (has x hxs)).false)
+  have h₁' : EqOn g (fun x => c₁ * x + e₁) (Iic a) :=
+    h₁.of_subset_closure hc.continuousOn (by fun_prop) Iio_subset_Iic_self (by rw [closure_Iio])
+  -- Between `a` and the next point of `s`, `g` is affine with slope `c₂`.
+  let U : Set ℝ := Ioi a ∩ ⋂ b ∈ s, Iio b
+  obtain ⟨c₂, e₂, h₂⟩ := hg.exists_eqOn_of_ordConnected
+    (ordConnected_Ioi.inter (ordConnected_biInter fun _ _ => ordConnected_Iio))
+    (disjoint_left.2 fun x (hx : x ∈ U) hxs => by
+      rcases Finset.mem_insert.1 hxs with rfl | hxs
+      · exact lt_irrefl _ (mem_Ioi.1 hx.1)
+      · exact lt_irrefl _ (mem_Iio.1 (mem_iInter₂.1 hx.2 x hxs)))
+  refine ⟨c₁ - c₂, affineOffFinset_iff.2 fun u v huv => ?_⟩
+  by_cases hav : a ∈ Ioo u v
+  · -- Across `a`, the sum has slope `c₂` on both sides.
+    have hsub : Ioo a v ⊆ U := fun x hx => ⟨hx.1, mem_iInter₂.2 fun y hy => by
+      by_contra hyx
+      exact disjoint_left.1 huv ⟨hav.1.trans (has y hy), (not_lt.1 hyx).trans_lt hx.2⟩ hy⟩
+    have h₂' : EqOn g (fun x => c₂ * x + e₂) (Icc a v) :=
+      (h₂.mono hsub).of_subset_closure hc.continuousOn (by fun_prop) Ioo_subset_Icc_self
+        (by rw [closure_Ioo hav.2.ne'.symm])
+    refine ⟨c₂, e₂, fun x hx => ?_⟩
+    rcases le_or_gt x a with hxa | hxa
+    · have ha := (h₁' (mem_Iic.2 le_rfl)).symm.trans (h₂' (left_mem_Icc.2 hav.2.le))
+      simp only [max_eq_right (sub_nonneg.2 hxa), h₁' hxa]
+      linear_combination ha
+    · simp only [max_eq_left (sub_nonpos.2 hxa.le), mul_zero, add_zero, h₂' ⟨hxa.le, hx.2.le⟩]
+  · -- Away from `a`, both summands are affine.
+    refine affineOffFinset_iff.1 (hg.add ((affineOffFinset_max_zero_sub a).const_mul (c₁ - c₂)))
+      (disjoint_left.2 fun x hx hxs => ?_)
+    simp only [Finset.coe_union, Finset.coe_insert, Finset.coe_singleton, mem_union,
+      mem_insert_iff, mem_singleton_iff, Finset.mem_coe] at hxs
+    rcases hxs with (rfl | hxs) | rfl
+    · exact hav hx
+    · exact disjoint_left.1 huv hx hxs
+    · exact hav hx
+
+/-- A continuous function on `ℝ` that is affine off `s` is an affine function plus a combination
+of the rectified units `x ↦ max 0 (a - x)` placed at the points `a` of `s`. The unit at `a` turns
+off to the right of `a`, and its coefficient is the change of slope of `g` at `a`.
+
+This is the representation behind the one-hidden-layer networks of Arora, Basu, Mianjy and
+Mukherjee, *Understanding Deep Neural Networks with Rectified Linear Units*, Theorem 2.2. Both
+hypotheses are needed: the Heaviside function `x ↦ if 0 ≤ x then 1 else 0` is affine off `{0}`,
+but it is discontinuous, so it is no such combination. -/
+theorem AffineOffFinset.exists_eq_mul_add_add_sum_mul_max_zero (hg : AffineOffFinset g s)
+    (hc : Continuous g) :
+    ∃ c e : ℝ, ∃ t : ℝ → ℝ, ∀ x, g x = c * x + e + ∑ a ∈ s, t a * max 0 (a - x) := by
+  classical
+  induction s using Finset.induction_on_min generalizing g with
+  | empty =>
+    obtain ⟨c, e, rfl⟩ := affineOffFinset_empty_iff.1 hg
+    exact ⟨c, e, 0, fun x => by simp⟩
+  | insert a s has ih =>
+    -- Straighten `g` at its least breakpoint `a` and represent the result off `s`.
+    have has' : a ∉ s := fun h => (has a h).false
+    obtain ⟨k, hk⟩ := hg.exists_add_mul_max_zero_sub hc has
+    obtain ⟨c, e, t, ht⟩ := ih hk (by fun_prop)
+    refine ⟨c, e, Function.update t a (-k), fun x => ?_⟩
+    rw [Finset.sum_insert has', Function.update_self,
+      Finset.sum_congr rfl fun b hb => by rw [Function.update_of_ne (ne_of_mem_of_not_mem hb has')]]
+    linear_combination ht x
 
 end TauCeti

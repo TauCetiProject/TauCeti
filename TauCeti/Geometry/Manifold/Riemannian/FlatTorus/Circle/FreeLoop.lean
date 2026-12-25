@@ -116,7 +116,7 @@ private theorem exists_lift_path {γ γ' : MooreFreeLoopSpace (FlatTorus 1)} (p 
   obtain ⟨F, hF, -, hFg⟩ := isCoveringMap_circleMk.exists_continuousOn_lift_of_convex
     ((convex_Icc 0 1).prod (convex_Ici 0)) hg.continuousOn h0 (circleMk_surjective _).choose_spec
   have hmem (x : unitInterval × ℝ≥0) : ((x.1 : ℝ), (x.2 : ℝ)) ∈ Icc (0 : ℝ) 1 ×ˢ Ici (0 : ℝ) :=
-    ⟨x.1.property, mem_Ici.2 x.2.property⟩
+    ⟨x.1.property, mem_Ici.2 x.2.val_nonneg⟩
   refine ⟨⟨fun x ↦ F ((x.1 : ℝ), (x.2 : ℝ)), hF.comp_continuous (by fun_prop) hmem⟩,
     fun u t ↦ ?_⟩
   have h := hFg (hmem (u, t))
@@ -128,9 +128,9 @@ private theorem exists_lift_path {γ γ' : MooreFreeLoopSpace (FlatTorus 1)} (p 
 private theorem exists_circleMk_comp_eq_toMoorePath (γ : MoorePath (FlatTorus 1)) :
     ∃ Γ : C(ℝ≥0, ℝ), circleMk ∘ Γ = γ := by
   obtain ⟨s, hs⟩ := circleMk_surjective γ.source
-  let p : C(ℝ, FlatTorus 1) := ⟨circleMk, continuous_circleMk⟩
-  exact ⟨((isCoveringMap_circleMk : IsCoveringMap p).mooreLiftingFunction.lift s γ
-    hs.symm).toContinuousMap, funext fun t ↦ MooreLiftingFunction.apply_lift (p := p) _ _ _ _ t⟩
+  rw [← coe_circleMkMap] at hs ⊢
+  exact ⟨(isCoveringMap_circleMkMap.mooreLiftingFunction.lift s γ hs.symm).toContinuousMap,
+    funext fun t ↦ MooreLiftingFunction.apply_lift _ _ _ _ t⟩
 
 /-- **Joined free loops of the flat circle have the same winding number**: lifts to `ℝ` of two free
 loops joined by a path in the free loop space have the same displacement over the duration of the

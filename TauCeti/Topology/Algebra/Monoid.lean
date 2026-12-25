@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.GroupTheory.NoncommPiCoprod
 public import Mathlib.Topology.Algebra.Monoid
 public import Mathlib.Topology.CompactOpen
 
@@ -19,7 +20,10 @@ coordinate embeddings `Pi.mulSingle` of a product of pointed topological spaces,
 compact-open topology, also shows that the right translations carrying a compact set into an open
 set form an open set. In a topological monoid, the pointwise powers of a compact set are compact,
 next to Mathlib's `IsCompact.mul`. The partial products `Fin.partialProd` of a tuple of continuous
-functions into a topological monoid are continuous, next to Mathlib's `continuous_list_prod`.
+functions into a topological monoid are continuous, next to Mathlib's `continuous_list_prod`, and so
+is the homomorphism `MonoidHom.noncommPiCoprod` out of a finite product built from continuous
+homomorphisms with commuting images. In a Hausdorff monoid with separately continuous
+multiplication, the powers of an element tend to `1` only when the element is `1`.
 
 ## Main definitions
 
@@ -39,6 +43,9 @@ functions into a topological monoid are continuous, next to Mathlib's `continuou
 * `TauCeti.tendsto_mulSingle_cofinite`: in a product `∀ i, M i` of pointed topological spaces, the
   elements `Pi.mulSingle i (x i)` supported at a single coordinate tend to `1` along the cofinite
   filter on the index type.
+* `TauCeti.tendsto_pow_atTop_nhds_one_iff`: in a Hausdorff monoid with separately continuous
+  multiplication, `c ^ n → 1` exactly when `c = 1`, with additive version
+  `TauCeti.tendsto_nsmul_atTop_nhds_zero_iff`.
 -/
 
 public section
@@ -75,6 +82,26 @@ theorem Continuous.finPartialProd {X M : Type*} [TopologicalSpace X] [Monoid M]
   | succ i ih =>
     simp only [Fin.partialProd_succ]
     exact ih.mul (hf i)
+
+/-- **A finite coproduct of continuous homomorphisms is continuous.** The homomorphism
+`∏ᵢ Nᵢ → M` built from continuous homomorphisms `Nᵢ → M` with pairwise commuting images is
+continuous. -/
+@[to_additive /-- **A finite coproduct of continuous additive homomorphisms is continuous.** The
+additive homomorphism `∏ᵢ Nᵢ → M` built from continuous additive homomorphisms `Nᵢ → M` with
+pairwise commuting images is continuous. -/]
+theorem MonoidHom.continuous_noncommPiCoprod {ι M : Type*} [Fintype ι] [Monoid M]
+    [TopologicalSpace M] [ContinuousMul M] {N : ι → Type*} [∀ i, Monoid (N i)]
+    [∀ i, TopologicalSpace (N i)] {ϕ : ∀ i, N i →* M}
+    (hcomm : Pairwise fun i j ↦ ∀ x y, Commute (ϕ i x) (ϕ j y)) (hϕ : ∀ i, Continuous (ϕ i)) :
+    Continuous (MonoidHom.noncommPiCoprod ϕ hcomm) := by
+  classical
+  have h (f : ∀ i, N i) : MonoidHom.noncommPiCoprod ϕ hcomm f =
+      ((Finset.univ : Finset ι).toList.map fun i ↦ ϕ i (f i)).prod := by
+    rw [MonoidHom.noncommPiCoprod_apply,
+      Finset.noncommProd_congr Finset.univ.toList_toFinset.symm fun _ _ ↦ rfl]
+    exact Finset.noncommProd_toFinset _ _ _ (Finset.nodup_toList _)
+  rw [funext h]
+  exact continuous_list_prod _ fun i _ ↦ (hϕ i).comp (continuous_apply i)
 
 namespace IsCompact
 
@@ -124,5 +151,17 @@ theorem tendsto_mulSingle_cofinite (x : ∀ i, M i) :
   intro j
   refine tendsto_const_nhds.congr' ((eventually_cofinite_ne j).mono fun i hij ↦ ?_)
   exact (Pi.mulSingle_eq_of_ne hij.symm (x i)).symm
+
+/-- In a Hausdorff monoid with separately continuous multiplication, the powers of `c` tend to `1`
+exactly when `c = 1`. -/
+@[to_additive (attr := simp) /-- In a Hausdorff additive monoid with separately continuous addition,
+the multiples of `c` tend to `0` exactly when `c = 0`. -/]
+theorem tendsto_pow_atTop_nhds_one_iff {M : Type*} [Monoid M] [TopologicalSpace M] [T2Space M]
+    [SeparatelyContinuousMul M] {c : M} :
+    Tendsto (fun n : ℕ ↦ c ^ n) atTop (𝓝 1) ↔ c = 1 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
+  -- Both `c ^ (n + 1) = c ^ n * c → c` and `c ^ (n + 1) → 1`.
+  refine tendsto_nhds_unique ?_ (h.comp (tendsto_add_atTop_nat 1))
+  simpa [Function.comp_def, pow_succ] using h.mul_const c
 
 end TauCeti

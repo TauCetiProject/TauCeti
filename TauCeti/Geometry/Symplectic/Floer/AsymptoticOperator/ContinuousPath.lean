@@ -5,17 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fredholm.Spectral.CommonDomain.Homotopy
 public import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.SpectralFlow
 import TauCeti.Analysis.Fredholm.Spectral.CommonDomain.Shift
+import TauCeti.Analysis.ODE.DysonSeries.Path
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
+import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.ContinuousPath
 import TauCeti.Analysis.Sobolev.Circle.LinearODE.SelfAdjoint
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 import TauCeti.Topology.Instances.AddCircle.Coe
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.LocallyConstant.Preconnected
 
 /-!
-# The spectral flow of a continuous path of asymptotic operators
+# The spectral flow and the index of a continuous path of asymptotic operators
 
 Let `F` be a finite-dimensional complex inner product space, such as `ℂⁿ`, with its symplectic
 form `ω₀ = Im ⟪·, ·⟫` (`TauCeti.imInnerSymplecticForm`) and its complex structure `J₀ = i`, and
@@ -43,23 +46,41 @@ Conley–Zehnder difference
 
 * **Locally admissible shifts.** By compactness there is `δ > 0` such that near every parameter
   `p` some shift `c ∈ (0, 1)` keeps `A_μ - c ι` invertible for all `μ` within `δ` of `p`
-  (`ContinuousLinearMap.exists_pos_forall_exists_mem_Ioo_isInvertible_ofReal_smul_sub`).
+  (`ContinuousLinearMap.exists_pos_exists_forall_mem_Ioo_isInvertible_sub_smul`).
 * **Short intervals.** Over `[p, q]` of length less than `δ`, the spectral flow around the
-  rectangle `(ε, μ) ↦ A_μ - ε ι`, `ε ∈ [0, c]`, vanishes
-  (`TauCeti.domainSpectralFlow_add_domainSpectralFlow_eq_add`), and its top side `A_μ - c ι` is
-  invertible. So the spectral flow of `A` over `[p, q]` is the difference of the spectral flows of
-  the weight shifts at `p` and at `q`. On the symplectic side, the propagators of `S μ - c J₀`
-  along `[p, q]` have return maps without fixed vectors, so their Conley–Zehnder index does not
-  change (`TauCeti.SymplecticForm.conleyZehnderIndex_eq_zero_of_finrank_eigenspace_eq`).
+  rectangle `(ε, μ) ↦ A_μ - ε ι`, `ε ∈ [0, c]`, vanishes, and its top side `A_μ - c ι` is
+  invertible. So the spectral flow of `A` over `[p, q]` is the difference of the spectral flows
+  of the weight shifts at `p` and at `q`
+  (`TauCeti.domainSpectralFlow_eq_sub_of_forall_isInvertible_sub_smul`). On the symplectic side,
+  the propagators of `S μ - c J₀` along `[p, q]` have return maps without fixed vectors, so their
+  Conley–Zehnder index does not change
+  (`TauCeti.SymplecticForm.conleyZehnderIndex_eq_zero_of_finrank_eigenspace_eq`).
 * **Telescoping.** Both statements combine into a quantity of the parameter that is unchanged over
   short intervals, hence over `[a, b]` (`TauCeti.apply_eq_of_forall_sub_lt`); its values at the
   ends are the two sides of the formula.
+
+**The index.** The same holds for the Fredholm index of the trajectory operator
+`u ↦ (ι ∘ u)' + A(s) u` from `L²(ℝ, H¹(S¹, F)) ∩ W^{1,2}(ℝ, H⁰(S¹, F))` to `L²(ℝ, H⁰(S¹, F))`
+(`TauCeti.WeakDerivStep.familyDomainTrajectoryOperator`), the operator `∂s + J₀ (∂t - S(s, t))` on
+the cylinder read on paths of loops. For a continuous path `S` from `S₋` at `-∞` to `S₊` at `∞`,
+whose limits are infinitesimally symplectic with return maps without fixed vectors, its index is
+`CZ(Ψ₊) - CZ(Ψ₋)`
+(`TauCeti.Floer.index_familyDomainTrajectoryOperator_eq_conleyZehnderIndex_sub`).
+Since the index depends only on the limits
+(`TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_eq`), it is read along the smooth
+segment from `S₋` to `S₊`, whose loops are infinitesimally symplectic. There the index is the
+spectral flow of the asymptotic operators
+(`TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_eq_domainSpectralFlow`), which is the
+Conley–Zehnder difference by the first statement.
 
 ## Main results
 
 * `TauCeti.Floer.domainSpectralFlow_I_smul_loopOperator_eq_conleyZehnderIndex_sub`: the spectral
   flow of a continuous path of asymptotic operators is the difference of the Conley–Zehnder
   indices of the propagators at its ends.
+* `TauCeti.Floer.index_familyDomainTrajectoryOperator_eq_conleyZehnderIndex_sub`:
+  the index of the trajectory operator of a path of asymptotic operators is the difference of the
+  Conley–Zehnder indices of the propagators at its limits.
 
 ## References
 
@@ -75,8 +96,8 @@ public section
 
 noncomputable section
 
-open Complex Function Module Set
-open scoped InnerProductSpace
+open Complex Filter Function MeasureTheory Module Set Topology
+open scoped ENNReal InnerProductSpace
 
 namespace TauCeti.Floer
 
@@ -87,6 +108,8 @@ private local instance : CompleteSpace F := FiniteDimensional.completeSpace ℂ 
 /-- The inclusion `H¹(S¹, F) → H⁰(S¹, F)` as a real-linear map. -/
 local notation "ι" =>
   ContinuousLinearMap.restrictScalars ℝ (CircleSobolev.inclusion (E := F) zero_le_one)
+
+local notation "μ₀" => (MeasureTheory.volume.restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ))
 
 /-- The complex structure `J₀ = i` of `F` as a continuous real-linear map. -/
 local notation "J₀" =>
@@ -106,17 +129,14 @@ private theorem continuous_shift (S : C(AddCircle (1 : ℝ), F →L[ℝ] F)) (c 
 
 /-- The propagator of `ζ' = (S_t - c J₀) ζ` on `[0, 1]`, a path from the identity. -/
 private def shiftPropagator (S : C(AddCircle (1 : ℝ), F →L[ℝ] F)) (c : ℝ) :
-    Path (1 : F →L[ℝ] F) (dysonSeriesLeft (fun r : ℝ ↦ S r - c • J₀) 1) where
-  toFun t := dysonSeriesLeft (fun r : ℝ ↦ S r - c • J₀) t
-  continuous_toFun := (continuous_dysonSeriesLeft (continuous_shift S c)).comp continuous_subtypeVal
-  source' := by simp [dysonSeriesLeft_zero]
-  target' := by simp
+    Path (1 : F →L[ℝ] F) (dysonSeriesLeft (fun r : ℝ ↦ S r - c • J₀) 1) :=
+  propagatorPath (continuous_shift S c)
 
 /-- The shifted propagator at time `t` is the Dyson series of the field `S_t - c J₀`. -/
 private theorem shiftPropagator_apply (S : C(AddCircle (1 : ℝ), F →L[ℝ] F)) (c : ℝ)
     (t : unitInterval) :
     shiftPropagator S c t = dysonSeriesLeft (fun r : ℝ ↦ S r - c • J₀) t :=
-  (rfl)
+  propagatorPath_apply _ t
 
 /-- The field `S_t - c J₀` is infinitesimally symplectic for `ω₀ = Im ⟪·, ·⟫`. -/
 private theorem shift_skew (hS : ∀ t v w, (⟪S t v, w⟫_ℂ).im + (⟪v, S t w⟫_ℂ).im = 0) (c r : ℝ)
@@ -141,6 +161,17 @@ private def shiftConleyZehnderIndex (S : C(AddCircle (1 : ℝ), F →L[ℝ] F))
     (hS : ∀ t v w, (⟪S t v, w⟫_ℂ).im + (⟪v, S t w⟫_ℂ).im = 0) (c : ℝ) : ℝ :=
   (imInnerSymplecticForm F).conleyZehnderIndex (shiftPropagator S c)
     (shiftPropagator_apply_apply hS c)
+
+/-- At shift `0`, the Conley–Zehnder index of the shifted propagator is that of any path of
+symplectic maps that agrees with the propagator of `ζ' = S_t ζ` on `[0, 1]`. -/
+private theorem shiftConleyZehnderIndex_zero_eq
+    (hS : ∀ t v w, (⟪S t v, w⟫_ℂ).im + (⟪v, S t w⟫_ℂ).im = 0) {B : F →L[ℝ] F} (Ψ : Path 1 B)
+    (hΨ : ∀ t u v, imInnerSymplecticForm F (Ψ t u) (Ψ t v) = imInnerSymplecticForm F u v)
+    (hΨf : ∀ t : unitInterval, Ψ t = dysonSeriesLeft (fun r : ℝ ↦ S r) t) :
+    shiftConleyZehnderIndex S hS 0 = (imInnerSymplecticForm F).conleyZehnderIndex Ψ hΨ :=
+  (imInnerSymplecticForm F).conleyZehnderIndex_congr _ Ψ _ fun t ↦ by
+    rw [hΨf, shiftPropagator_apply]
+    simp
 
 /-- Every shift `A - t ι` of the asymptotic operator `A` of `S` has an invertible shift. -/
 private theorem exists_isInvertible_smul_sub_I_smul_loopOperator_sub_smul
@@ -220,27 +251,6 @@ private theorem shiftConleyZehnderIndex_eq_of_forall_isInvertible (hSc : Continu
   unfold shiftConleyZehnderIndex
   linarith
 
-/-- **Short intervals.** If `A_μ - c ι` is invertible for every `μ ∈ [p, q]`, with `c ≥ 0`, the
-spectral flow of `A` over `[p, q]` is the spectral flow of the weight shifts of `A_p` from `0` to
-`c` minus that of `A_q`: the spectral flow around the rectangle `(ε, μ) ↦ A_μ - ε ι` vanishes, and
-its side at `ε = c` has none. -/
-private theorem domainSpectralFlow_eq_sub_of_forall_isInvertible (hSc : Continuous S)
-    (hS : ∀ μ t v w, (⟪S μ t v, w⟫_ℂ).im + (⟪v, S μ t w⟫_ℂ).im = 0) {p q c : ℝ} (hpq : p ≤ q)
-    (hc : 0 ≤ c)
-    (hinv : ∀ μ ∈ Icc p q, (I • CircleSobolev.loopOperator 1 (S μ) - c • ι).IsInvertible) :
-    domainSpectralFlow ι (fun μ ↦ I • CircleSobolev.loopOperator 1 (S μ)) p q =
-      domainSpectralFlow ι (fun ε ↦ I • CircleSobolev.loopOperator 1 (S p) - ε • ι) 0 c -
-        domainSpectralFlow ι (fun ε ↦ I • CircleSobolev.loopOperator 1 (S q) - ε • ι) 0 c := by
-  have hι : IsCompactOperator ι := CircleSobolev.isCompactOperator_inclusion zero_lt_one
-  have hrect := domainSpectralFlow_add_domainSpectralFlow_eq_add hι
-    (G := fun ε μ ↦ I • CircleSobolev.loopOperator 1 (S μ) - ε • ι) hpq hc (by fun_prop)
-    (fun ε _ μ _ ↦ inner_I_smul_loopOperator_sub_smul_comm (hS μ) ε)
-    (fun ε _ μ _ ↦ exists_isInvertible_smul_sub_I_smul_loopOperator_sub_smul (hS μ) ε)
-  simp only [zero_smul, sub_zero] at hrect
-  rw [domainSpectralFlow_eq_zero_of_forall_isInvertible hι hpq (by fun_prop)
-    (fun μ _ ↦ inner_I_smul_loopOperator_sub_smul_comm (hS μ) c) hinv, add_zero] at hrect
-  omega
-
 /-- The spectral flow of a continuous path of asymptotic operators, everywhere infinitesimally
 symplectic and invertible at the ends, as the difference of the Conley–Zehnder indices of the
 propagators at the ends. -/
@@ -251,19 +261,15 @@ private theorem domainSpectralFlow_eq_shiftConleyZehnderIndex_sub (hSc : Continu
     (domainSpectralFlow ι (fun μ ↦ I • CircleSobolev.loopOperator 1 (S μ)) a b : ℝ) =
       shiftConleyZehnderIndex (S b) (hS b) 0 - shiftConleyZehnderIndex (S a) (hS a) 0 := by
   have hι : IsCompactOperator ι := CircleSobolev.isCompactOperator_inclusion zero_lt_one
-  have hAc : Continuous fun μ ↦ I • CircleSobolev.loopOperator 1 (S μ) :=
-    ((CircleSobolev.continuous_loopOperator 1).comp hSc).const_smul I
+  have hAc := CircleSobolev.continuous_I_smul_loopOperator 1 hSc
+  have hsymm (μ : ℝ) := CircleSobolev.real_inner_I_smul_loopOperator_comm 1 _ (hS μ)
+  have h₀ (μ : ℝ) :=
+    CircleSobolev.exists_isInvertible_smul_inclusion_sub_I_smul_loopOperator 1 (hS μ)
   -- Shifts in `(0, 1)` admissible within a uniform radius `δ` of every parameter.
-  obtain ⟨δ, hδ, hloc⟩ :=
-    ContinuousLinearMap.exists_pos_forall_exists_mem_Ioo_isInvertible_ofReal_smul_sub hι
-      isCompact_Icc hAc.continuousOn
-      (fun μ _ ↦ CircleSobolev.exists_isInvertible_smul_inclusion_sub_I_smul_loopOperator 1 (hS μ))
-      (p := 0) (q := 1) zero_lt_one
-  choose! c hc hinv using hloc
-  have hadm {p : ℝ} (hp : p ∈ Icc a b) {μ : ℝ} (hμ : μ ∈ Icc a b) (hμp : dist μ p < δ) :
-      (I • CircleSobolev.loopOperator 1 (S μ) - c p • ι).IsInvertible :=
-    ContinuousLinearMap.isInvertible_sub_comm.1 (by simpa using hinv p hp μ hμ hμp)
-  have hself {μ : ℝ} (hμ : μ ∈ Icc a b) := hadm hμ hμ (by simpa using hδ)
+  obtain ⟨δ, hδ, c, hc, hadm⟩ :=
+    ContinuousLinearMap.exists_pos_exists_forall_mem_Ioo_isInvertible_sub_smul hι isCompact_Icc
+      hAc.continuousOn (fun μ (_ : μ ∈ Icc a b) ↦ h₀ μ) zero_lt_one
+  have hself {μ : ℝ} (hμ : μ ∈ Icc a b) := hadm μ hμ μ hμ (by simpa using hδ)
   -- `Φ μ` is the spectral flow of `A` up to `μ`, followed by the weight shifts at `μ` up to the
   -- admissible shift `c μ`, minus the index of the shifted propagator at `μ`. It does not change
   -- over short intervals.
@@ -276,14 +282,13 @@ private theorem domainSpectralFlow_eq_shiftConleyZehnderIndex_sub (hSc : Continu
     have hq : q ∈ Icc a b := ⟨hap.trans hpq, hqb⟩
     -- The shift `c p` is admissible along `[p, q]`.
     have hpq' : ∀ μ ∈ Icc p q, (I • CircleSobolev.loopOperator 1 (S μ) - c p • ι).IsInvertible :=
-      fun μ hμ ↦ hadm hp (Icc_subset_Icc hap hqb hμ) (by
+      fun μ hμ ↦ hadm p hp μ (Icc_subset_Icc hap hqb hμ) (by
         rw [Real.dist_eq, abs_of_nonneg (by linarith [hμ.1])]
         linarith [hμ.2])
     have hcat := congrArg ((↑) : ℤ → ℝ) (domainSpectralFlow_add_adjacent_intervals hι hap hpq
-      hAc.continuousOn (fun μ _ ↦ CircleSobolev.real_inner_I_smul_loopOperator_comm 1 _ (hS μ))
-      fun μ _ ↦ CircleSobolev.exists_isInvertible_smul_inclusion_sub_I_smul_loopOperator 1 (hS μ))
-    have hshort := congrArg ((↑) : ℤ → ℝ)
-      (domainSpectralFlow_eq_sub_of_forall_isInvertible hSc hS hpq (hc p hp).1.le hpq')
+      hAc.continuousOn (fun μ _ ↦ hsymm μ) fun μ _ ↦ h₀ μ)
+    have hshort := congrArg ((↑) : ℤ → ℝ) (domainSpectralFlow_eq_sub_of_forall_isInvertible_sub_smul
+      hι hpq (hc p hp).1.le hAc.continuousOn (fun μ _ ↦ hsymm μ) hpq')
     have hvq := domainSpectralFlow_sub_domainSpectralFlow_eq_shiftConleyZehnderIndex_sub (hS q)
       (hc p hp).1.le (hc q hq).1.le (hpq' q ⟨hpq, le_rfl⟩) (hself hq)
     have hcz := shiftConleyZehnderIndex_eq_of_forall_isInvertible hSc hS hpq hpq'
@@ -332,24 +337,86 @@ theorem domainSpectralFlow_I_smul_loopOperator_eq_conleyZehnderIndex_sub
   have hS'a : S' a = S a := by simp [hS', projIcc_left]
   have hS'b : S' b = S b := by simp [hS', projIcc_right]
   -- Invertibility of the end operators is the absence of fixed vectors of the return maps.
-  have hinv {μ : ℝ} (h : ¬ End.HasEigenvalue ((dysonSeriesLeft (fun r : ℝ ↦ S μ r) 1 :
-      F →L[ℝ] F) : F →ₗ[ℝ] F) 1) : (I • CircleSobolev.loopOperator 1 (S μ)).IsInvertible := by
-    have := (isInvertible_I_smul_loopOperator_sub_smul_iff (S := S μ) 0).2
-      (by simpa [End.hasEigenvalue_iff] using h)
-    simpa using this
-  have hcz {μ : ℝ} (hμ : S' μ = S μ) {B : F →L[ℝ] F} (Ψ : Path 1 B)
-      (hΨ : ∀ t u v, imInnerSymplecticForm F (Ψ t u) (Ψ t v) = imInnerSymplecticForm F u v)
-      (hΨf : ∀ t : unitInterval, Ψ t = dysonSeriesLeft (fun r : ℝ ↦ S μ r) t) :
-      shiftConleyZehnderIndex (S' μ) (hS's μ) 0 =
-        (imInnerSymplecticForm F).conleyZehnderIndex Ψ hΨ :=
-    (imInnerSymplecticForm F).conleyZehnderIndex_congr _ Ψ _ fun t ↦ by
-      rw [hΨf]
-      simp [shiftPropagator, hμ]
   have key := domainSpectralFlow_eq_shiftConleyZehnderIndex_sub hS'c hS's hab
-    (by rw [hS'a]; exact hinv ha) (by rw [hS'b]; exact hinv hb)
-  rw [hcz hS'a Ψ₀ hΨ₀ h₀, hcz hS'b Ψ₁ hΨ₁ h₁,
+    (by rw [hS'a]; exact isInvertible_I_smul_loopOperator_iff_not_hasEigenvalue.2 ha)
+    (by rw [hS'b]; exact isInvertible_I_smul_loopOperator_iff_not_hasEigenvalue.2 hb)
+  rw [shiftConleyZehnderIndex_zero_eq (hS's a) Ψ₀ hΨ₀ fun t ↦ by simp [h₀, projIcc_left],
+    shiftConleyZehnderIndex_zero_eq (hS's b) Ψ₁ hΨ₁ fun t ↦ by simp [h₁, projIcc_right],
     domainSpectralFlow_congr (B := fun μ ↦ I • CircleSobolev.loopOperator 1 (S μ)) fun μ hμ ↦ by
       simp [hS', projIcc_of_mem hab hμ]] at key
   exact key
+
+/-- **The index of a path of asymptotic operators is a Conley–Zehnder difference.** Let `S` be a
+continuous path of loops of period one of real-linear maps of `F`, converging to `S₋` at `-∞` and
+to `S₊` at `∞`, where `S₋` and `S₊` are loops of infinitesimally symplectic maps for
+`ω₀ = Im ⟪·, ·⟫` such that the return maps of the propagators of `ζ' = S±_t ζ` have no fixed
+vector. Let `Ψ₋` and `Ψ₊` be these propagators on
+`[0, 1]`, paths of linear symplectic maps from the identity. Then the trajectory operator
+`u ↦ (ι ∘ u)' + A(s) u` of the asymptotic operators `A(s) = J₀ (d/dt - S(s))`, from
+`L²(ℝ, H¹(S¹, F)) ∩ W^{1,2}(ℝ, H⁰(S¹, F))` to `L²(ℝ, H⁰(S¹, F))`, has index
+`CZ(Ψ₊) - CZ(Ψ₋)`. -/
+theorem index_familyDomainTrajectoryOperator_eq_conleyZehnderIndex_sub
+    {S : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F)} (hSc : Continuous S)
+    {Sm Sp : C(AddCircle (1 : ℝ), F →L[ℝ] F)} (hbot : Tendsto S atBot (𝓝 Sm))
+    (htop : Tendsto S atTop (𝓝 Sp))
+    (hSm : ∀ t v w, (⟪Sm t v, w⟫_ℂ).im + (⟪v, Sm t w⟫_ℂ).im = 0)
+    (hSp : ∀ t v w, (⟪Sp t v, w⟫_ℂ).im + (⟪v, Sp t w⟫_ℂ).im = 0)
+    (hm : ¬ End.HasEigenvalue ((dysonSeriesLeft (fun r : ℝ ↦ Sm r) 1 : F →L[ℝ] F) :
+      F →ₗ[ℝ] F) 1)
+    (hp : ¬ End.HasEigenvalue ((dysonSeriesLeft (fun r : ℝ ↦ Sp r) 1 : F →L[ℝ] F) :
+      F →ₗ[ℝ] F) 1)
+    {AL : Lp (CircleSobolev 1 F →L[ℝ] CircleSobolev 0 F) ∞ μ₀}
+    (hAL : AL =ᵐ[μ₀] fun s ↦ I • CircleSobolev.loopOperator 1 (S s))
+    {B₀ B₁ : F →L[ℝ] F} (Ψ₀ : Path 1 B₀) (Ψ₁ : Path 1 B₁)
+    (hΨ₀ : ∀ t u v, imInnerSymplecticForm F (Ψ₀ t u) (Ψ₀ t v) = imInnerSymplecticForm F u v)
+    (hΨ₁ : ∀ t u v, imInnerSymplecticForm F (Ψ₁ t u) (Ψ₁ t v) = imInnerSymplecticForm F u v)
+    (h₀ : ∀ t : unitInterval, Ψ₀ t = dysonSeriesLeft (fun r : ℝ ↦ Sm r) t)
+    (h₁ : ∀ t : unitInterval, Ψ₁ t = dysonSeriesLeft (fun r : ℝ ↦ Sp r) t) :
+    ((WeakDerivStep.familyDomainTrajectoryOperator (p := 2) ι AL).index : ℝ) =
+      (imInnerSymplecticForm F).conleyZehnderIndex Ψ₁ hΨ₁ -
+        (imInnerSymplecticForm F).conleyZehnderIndex Ψ₀ hΨ₀ := by
+  have hι : IsCompactOperator ι := CircleSobolev.isCompactOperator_inclusion zero_lt_one
+  -- The index depends only on the limits, so it is read along the smooth segment `T` from `S₋` to
+  -- `S₊`, whose loops are infinitesimally symplectic.
+  set T : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F) := smoothSegmentPath Sm Sp with hT
+  have hTc : Continuous T := continuous_smoothSegmentPath Sm Sp
+  have hTbot : Tendsto T atBot (𝓝 Sm) := tendsto_smoothSegmentPath_atBot Sm Sp
+  have hTtop : Tendsto T atTop (𝓝 Sp) := tendsto_smoothSegmentPath_atTop Sm Sp
+  have hTs (μ : ℝ) : ∀ t v w, (⟪T μ t v, w⟫_ℂ).im + (⟪v, T μ t w⟫_ℂ).im = 0 := by
+    rw [hT, smoothSegmentPath_def]
+    exact CircleSobolev.im_inner_add_smul_sub_apply_add_eq_zero 1 Sm hSm hSp _
+  have hT0 : T 0 = Sm := smoothSegmentPath_of_nonpos Sm Sp le_rfl
+  have hT1 : T 1 = Sp := smoothSegmentPath_of_one_le Sm Sp le_rfl
+  -- Invertibility of the end operators is the absence of fixed vectors of the return maps.
+  have hinvm := isInvertible_I_smul_loopOperator_iff_not_hasEigenvalue.2 hm
+  have hinvp := isInvertible_I_smul_loopOperator_iff_not_hasEigenvalue.2 hp
+  have hInv (s : ℝ) (hs : s ∉ Ioo (0 : ℝ) 1) :
+      (I • CircleSobolev.loopOperator 1 (T s)).IsInvertible := by
+    rcases not_and_or.1 hs with h | h
+    · rwa [hT, smoothSegmentPath_of_nonpos Sm Sp (not_lt.1 h)]
+    · rwa [hT, smoothSegmentPath_of_one_le Sm Sp (not_lt.1 h)]
+  have hTm := (CircleSobolev.continuous_I_smul_loopOperator 1 hTc).memLp_top_of_tendsto
+    (CircleSobolev.tendsto_I_smul_loopOperator 1 hTbot)
+    (CircleSobolev.tendsto_I_smul_loopOperator 1 hTtop) μ₀
+  have hTb := CircleSobolev.forall_exists_ae_norm_I_smul_loopOperator_sub_apply_le 1 hTc hTbot
+    hTtop Sp
+  -- The index along `T` is the spectral flow of its asymptotic operators over `[0, 1]`.
+  rw [WeakDerivStep.index_familyDomainTrajectoryOperator_eq hι
+      (CircleSobolev.real_inner_I_smul_loopOperator_comm 1 Sm hSm) hinvm
+      (CircleSobolev.real_inner_I_smul_loopOperator_comm 1 Sp hSp) hinvp hAL
+      (CircleSobolev.tendsto_I_smul_loopOperator 1 hbot)
+      (CircleSobolev.tendsto_I_smul_loopOperator 1 htop)
+      (CircleSobolev.forall_exists_ae_norm_I_smul_loopOperator_sub_apply_le 1 hSc hbot htop Sp)
+      hTm.coeFn_toLp (CircleSobolev.tendsto_I_smul_loopOperator 1 hTbot)
+      (CircleSobolev.tendsto_I_smul_loopOperator 1 hTtop) hTb,
+    WeakDerivStep.index_familyDomainTrajectoryOperator_eq_domainSpectralFlow hι
+      (CircleSobolev.continuous_I_smul_loopOperator 1 hTc)
+      (fun s ↦ CircleSobolev.real_inner_I_smul_loopOperator_comm 1 _ (hTs s))
+      (fun s ↦ CircleSobolev.exists_isInvertible_smul_inclusion_sub_I_smul_loopOperator 1 (hTs s))
+      hinvm hinvp hTm.coeFn_toLp (CircleSobolev.tendsto_I_smul_loopOperator 1 hTbot)
+      (CircleSobolev.tendsto_I_smul_loopOperator 1 hTtop) hTb zero_le_one hInv]
+  exact domainSpectralFlow_I_smul_loopOperator_eq_conleyZehnderIndex_sub (fun μ _ ↦ hTs μ)
+    hTc.continuousOn zero_le_one (by rwa [hT0]) (by rwa [hT1]) Ψ₀ Ψ₁ hΨ₀ hΨ₁
+    (fun t ↦ by rw [hT0]; exact h₀ t) (fun t ↦ by rw [hT1]; exact h₁ t)
 
 end TauCeti.Floer

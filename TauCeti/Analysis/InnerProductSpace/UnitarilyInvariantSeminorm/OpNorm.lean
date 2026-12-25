@@ -25,11 +25,17 @@ assumes a finite-dimensional codomain.
   seminorm on `E →ₗ[𝕜] F`.
 * `TauCeti.UnitarilyInvariantSeminorm.opNorm_apply`: its value is the operator norm of the
   associated continuous linear map.
+* `TauCeti.UnitarilyInvariantSeminorm.norm_apply_le_opNorm_mul`,
+  `TauCeti.UnitarilyInvariantSeminorm.opNorm_le_bound`: `‖A x‖ ≤ ‖A‖ ‖x‖`, and a pointwise
+  bound `‖A x‖ ≤ C ‖x‖` gives `‖A‖ ≤ C`.
 * `TauCeti.UnitarilyInvariantSeminorm.opNorm_apply_adjoint_comp_self`: the C⋆-identity
   `‖A† A‖ = ‖A‖²`.
 * `TauCeti.UnitarilyInvariantSeminorm.opNorm_add_eq_max_of_twoSidedOrthogonal`: for
   finite-dimensional source and target, if `A† B = 0` and `A B† = 0`, then
   `‖A + B‖ = max ‖A‖ ‖B‖`.
+* `LinearMap.singularValues_le_opNorm`, `LinearMap.singularValues_opNorm_inv_smul_le_one`: every
+  singular value is at most the operator norm, so the singular values of the operator-norm
+  normalization `‖A‖⁻¹ A`, which are `σᵢ(A) / ‖A‖`, lie in `[0, 1]`.
 
 ## References
 
@@ -64,6 +70,15 @@ map. -/
 @[simp]
 theorem opNorm_apply (A : E →ₗ[𝕜] F) : opNorm 𝕜 E F A = ‖LinearMap.toContinuousLinearMap A‖ :=
   (rfl)
+
+/-- The operator-norm seminorm bounds `A` pointwise: `‖A x‖ ≤ ‖A‖ ‖x‖`. -/
+theorem norm_apply_le_opNorm_mul (A : E →ₗ[𝕜] F) (x : E) : ‖A x‖ ≤ opNorm 𝕜 E F A * ‖x‖ :=
+  (LinearMap.toContinuousLinearMap A).le_opNorm x
+
+/-- A pointwise bound `‖A x‖ ≤ C ‖x‖` with `C ≥ 0` bounds the operator-norm seminorm by `C`. -/
+theorem opNorm_le_bound (A : E →ₗ[𝕜] F) {C : ℝ} (hC : 0 ≤ C) (h : ∀ x, ‖A x‖ ≤ C * ‖x‖) :
+    opNorm 𝕜 E F A ≤ C :=
+  (LinearMap.toContinuousLinearMap A).opNorm_le_bound hC h
 
 /-- The operator norm of the Gram operator `A† A` is the square of the operator norm of `A`. -/
 theorem opNorm_apply_adjoint_comp_self [FiniteDimensional 𝕜 F] (A : E →ₗ[𝕜] F) :
@@ -140,3 +155,29 @@ theorem opNorm_add_eq_max_of_twoSidedOrthogonal [FiniteDimensional 𝕜 F] {A B 
   exact le_of_sq_le_sq hsq (mul_nonneg hM (norm_nonneg x))
 
 end TauCeti.UnitarilyInvariantSeminorm
+
+namespace LinearMap
+
+open TauCeti.UnitarilyInvariantSeminorm
+
+variable {𝕜 E F : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+
+/-- Every singular value is at most the operator norm. -/
+theorem singularValues_le_opNorm (A : E →ₗ[𝕜] F) (i : ℕ) :
+    A.singularValues i ≤ opNorm 𝕜 E F A :=
+  singularValues_le_of_norm_apply_le (apply_nonneg _ A) (norm_apply_le_opNorm_mul A) i
+
+/-- The singular values of the operator-norm normalization `‖A‖⁻¹ A` are `σᵢ(A) / ‖A‖`. -/
+theorem singularValues_opNorm_inv_smul (A : E →ₗ[𝕜] F) (i : ℕ) :
+    ((((opNorm 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A).singularValues i =
+      A.singularValues i / opNorm 𝕜 E F A :=
+  singularValues_ofReal_inv_smul (apply_nonneg _ A) A i
+
+/-- The singular values of the operator-norm normalization `‖A‖⁻¹ A` are at most `1`. -/
+theorem singularValues_opNorm_inv_smul_le_one (A : E →ₗ[𝕜] F) (i : ℕ) :
+    ((((opNorm 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A).singularValues i ≤ 1 :=
+  singularValues_ofReal_inv_smul_le_one A.singularValues_le_opNorm i
+
+end LinearMap

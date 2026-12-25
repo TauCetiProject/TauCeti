@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AddCircle
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Quadratic.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Radical
 
 /-!
 # Finite quadratic modules on the Klein four-group

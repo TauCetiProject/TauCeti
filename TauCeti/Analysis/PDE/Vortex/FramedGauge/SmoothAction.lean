@@ -171,13 +171,13 @@ theorem contMDiff_realSubRef_smul_ofRealSubRef :
       fun p : SobolevTopologicalGaugeGroup hs ×
           (Fin 4 → realSubmodule ℂ (k.cast_nonneg : (0 : ℝ) ≤ k)) ↦
         realSubRef k.cast_nonneg
-          (p.1 • ofRealSubRef (f := f) (m := m) (Nat.one_lt_cast.2 Fact.out) p.2) := by
+          (p.1 • ofRealSubRef (f := f) (m := m) p.2) := by
   -- The real coordinates are the real parts of the complex coordinates `subRef`, which are given
   -- by `smulCoord` (`subRef_smul`).
   have hfun : (fun p : SobolevTopologicalGaugeGroup hs ×
         (Fin 4 → realSubmodule ℂ (k.cast_nonneg : (0 : ℝ) ≤ k)) ↦
       realSubRef k.cast_nonneg
-        (p.1 • ofRealSubRef (f := f) (m := m) (Nat.one_lt_cast.2 Fact.out) p.2)) =
+        (p.1 • ofRealSubRef (f := f) (m := m) p.2)) =
       fun p ↦ realPartPi ℂ k.cast_nonneg
         (smulCoord f m (reSubOne p.1) (imPart p.1) (coordInclusion ℂ k.cast_nonneg p.2)) := by
     funext p j
@@ -192,8 +192,7 @@ theorem contMDiff_realSubRef_smul_ofRealSubRef :
 `u · x` are a smooth function of the real coordinates of `x`. -/
 theorem contDiff_realSubRef_smul_ofRealSubRef (u : SobolevTopologicalGaugeGroup hs) :
     ContDiff ℝ ∞ fun v : Fin 4 → realSubmodule ℂ (Nat.cast_nonneg k : (0 : ℝ) ≤ k) ↦
-      (u • ofRealSubRef (f := f) (m := m) (by exact_mod_cast (Fact.out : 1 < k)) v).realSubRef
-        (Nat.cast_nonneg k) :=
+      (u • ofRealSubRef (f := f) (m := m) v).realSubRef (Nat.cast_nonneg k) :=
   contMDiff_iff_contDiff.1 ((contMDiff_realSubRef_smul_ofRealSubRef f m hs).comp
     (contMDiff_const.prodMk contMDiff_id))
 
@@ -204,7 +203,7 @@ theorem contDiff_realSubRef_expGauge_smul_ofRealSubRef :
     ContDiff ℝ ∞ fun p : realSubmodule ℂ (zero_le_one.trans hs.le) ×
         (Fin 4 → realSubmodule ℂ (k.cast_nonneg : (0 : ℝ) ≤ k)) ↦
       realSubRef k.cast_nonneg
-        (expGauge hs p.1 • ofRealSubRef (f := f) (m := m) (Nat.one_lt_cast.2 Fact.out) p.2) :=
+        (expGauge hs p.1 • ofRealSubRef (f := f) (m := m) p.2) :=
   contMDiff_iff_contDiff.1 ((contMDiff_realSubRef_smul_ofRealSubRef f m hs).comp
     (((contMDiff_expGauge (hs := hs) ∞).comp contDiff_fst.contMDiff).prodMk
       contDiff_snd.contMDiff))
@@ -268,7 +267,7 @@ private theorem hasFDerivAt_connectionCoord {E : Type*} [NormedAddCommGroup E] [
   set ι : H^{(k : ℝ) + 1}(ℂ) →L[ℂ] H^{(k : ℝ)}(ℂ) := inclusion (lt_add_one _).le
   set D : H^{(k : ℝ) + 1}(ℂ) →L[ℂ] H^{(k : ℝ)}(ℂ) :=
     lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top v
-  set B := (mulCLM hk).bilinearRestrictScalars ℝ
+  set B := (mulCLM hk).bilinearRestrictScalars ℝ ℝ
   have hDJ : HasFDerivAt (fun F ↦ D (J F)) (D.restrictScalars ℝ ∘L J') e :=
     (D.restrictScalars ℝ).hasFDerivAt.comp e hJ
   refine ((hasFDerivAt_const (y a) e).sub ((hDJ.add (B.hasFDerivAt_of_bilinear
@@ -289,7 +288,7 @@ private theorem hasFDerivAt_smulCoord_comp {E : Type*} [NormedAddCommGroup E] [N
       ((gaugeDirectionCoord f m y).restrictScalars ℝ ∘L J') e := by
   have hk := finrank_lt (k := k)
   set ι : H^{(k : ℝ) + 1}(ℂ) →L[ℂ] H^{(k : ℝ)}(ℂ) := inclusion (lt_add_one _).le
-  set B := (mulCLM hk).bilinearRestrictScalars ℝ
+  set B := (mulCLM hk).bilinearRestrictScalars ℝ ℝ
   have hιR : HasFDerivAt (fun F ↦ ι (R F)) (ι.restrictScalars ℝ ∘L 0) e :=
     (ι.restrictScalars ℝ).hasFDerivAt.comp e hR
   have hιJ : HasFDerivAt (fun F ↦ ι (J F)) (ι.restrictScalars ℝ ∘L J') e :=
@@ -366,7 +365,7 @@ theorem hasFDerivAt_smulCoord_expGauge_prod_zero (y : Fin 4 → H^{(k : ℝ)}(�
   have hrefR (a : Fin 4) := ((referenceMulCLM f m k a).restrictScalars ℝ).hasFDerivAt.comp _ hιR
   have hrefJ (a : Fin 4) := ((referenceMulCLM f m k a).restrictScalars ℝ).hasFDerivAt.comp _ hιJ
   -- The product of `H^k(ℂ)`, as a real bilinear map.
-  set M := (mulCLM hk).bilinearRestrictScalars ℝ with hM
+  set M := (mulCLM hk).bilinearRestrictScalars ℝ ℝ with hM
   rw [hasFDerivAt_pi']
   intro j
   -- Assemble the derivative of each coordinate from the pieces above.
@@ -388,7 +387,8 @@ theorem hasFDerivAt_smulCoord_expGauge_prod_zero (y : Fin 4 → H^{(k : ℝ)}(�
       sub_zero, sub_apply, add_apply, neg_add_rev, ContinuousLinearMap.zero_comp,
       ContinuousLinearMap.comp_zero, ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', ContinuousLinearMap.proj_apply,
-      ContinuousLinearMap.precompL_apply, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
+      ContinuousLinearMap.precompL_apply, ContinuousLinearMap.bilinearRestrictScalars_apply,
+      ContinuousLinearMap.coe_restrictScalars',
       Submodule.coe_subtypeL, Submodule.subtype_apply, gaugeDirectionCoord_apply hk,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     abel

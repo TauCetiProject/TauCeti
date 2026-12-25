@@ -40,6 +40,7 @@ piece `ℬᵢ` as the base change `S ⊗[R] 𝒜ᵢ`.
 
 ## Main results
 
+* `HomogeneousIdeal.mem_comap`: membership in the preimage of a homogeneous ideal.
 * `HomogeneousIdeal.irrelevant_le_map_of_grade_subset_range`: `ℬ₊ ≤ 𝒜₊.map f` when the image of
   `f` contains every homogeneous element of positive degree.
 * `HomogeneousIdeal.irrelevant_le_map_of_surjective`: `ℬ₊ ≤ 𝒜₊.map f` for a surjective `f`.
@@ -58,6 +59,15 @@ piece `ℬᵢ` as the base change `S ⊗[R] 𝒜ᵢ`.
 public section
 
 namespace HomogeneousIdeal
+
+/-- An element lies in the preimage of a homogeneous ideal under a graded ring homomorphism exactly
+when its image lies in the ideal. -/
+@[simp]
+theorem mem_comap {ι A B σ τ : Type*} [Semiring A] [Semiring B] [SetLike σ A] [SetLike τ B]
+    [AddSubmonoidClass σ A] [AddSubmonoidClass τ B] [DecidableEq ι] [AddMonoid ι] {𝒜 : ι → σ}
+    {ℬ : ι → τ} [GradedRing 𝒜] [GradedRing ℬ] {f : 𝒜 →+*ᵍ ℬ} {I : HomogeneousIdeal ℬ} {x : A} :
+    x ∈ I.comap f ↔ f x ∈ I := by
+  rw [← SetLike.mem_coe, coe_comap, Set.mem_preimage, SetLike.mem_coe]
 
 section GradedRingHom
 
@@ -255,9 +265,9 @@ theorem irrelevant_le_map_baseChangeMap :
     | add y z hy hz => simpa only [map_add, Submodule.coe_add] using add_mem hy hz
     | tmul s a =>
       rw [HomogeneousIdeal.toIdeal_map]
-      have ha := Ideal.mem_map_of_mem (baseChangeMap S 𝒜)
+      have ha := Ideal.mem_map_of_mem (baseChangeMap S 𝒜 : A →+* S ⊗[R] A)
         (mem_irrelevant_of_mem 𝒜 hn a.property)
-      simpa only [Submodule.coe_toBaseChange_tmul, baseChangeMap_apply,
+      simpa only [Submodule.coe_toBaseChange_tmul, RingHom.coe_coe, baseChangeMap_apply,
         Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one] using
         Ideal.mul_mem_left _ (s ⊗ₜ[R] (1 : A)) ha
   -- `irrelevant_le` presents membership in the additive submonoid; the tensor induction

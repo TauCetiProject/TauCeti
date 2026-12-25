@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.RingTheory.PowerSeries.Expand
+import TauCeti.Algebra.Ring.TruncatedBinomial
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Order
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Power series with coefficients in a subring: division, expansion, and recurrences
@@ -30,6 +32,11 @@ zeros, so it neither creates nor destroys coefficients in `R`
 (`PowerSeries.forall_coeff_expand_mem_iff`). This is how integrality of a `q`-expansion is
 unchanged when it is read in a power of `q`, for instance at a multiple of the cusp width.
 
+Taking roots behaves the same way once the exponent is invertible: if `g` has constant coefficient
+`1`, `m` is a unit of `R`, and `g ^ m` has coefficients in `R`, then so does `g`
+(`PowerSeries.coeff_mem_of_coeff_pow_mem`). For instance, the binomial `m`-th root of an integral
+series with constant coefficient `1` has coefficients in `ℤ[1/m]`.
+
 Similarly, if a power series `u ∈ S⟦X⟧` satisfies a polynomial recurrence `u = X * P(X, u)`
 for a bivariate polynomial `P ∈ S[X][Y]` whose coefficients all lie in `R`, then every coefficient
 of `u` lies in `R` (`PowerSeries.coeff_mem_subring_of_eq_X_mul_aeval`).
@@ -45,10 +52,15 @@ of `u` lies in `R` (`PowerSeries.coeff_mem_subring_of_eq_X_mul_aeval`).
 * `PowerSeries.coeff_pow_mem_of_forall_lt`, `PowerSeries.coeff_pow_mem_of_two_le`: below degree
   `n`, and for `Y` without constant term in degree `n` from the square on, the coefficients of
   the powers of `Y` lie in `R` when those of `Y` below degree `n` do.
+* `PowerSeries.coeff_mem_of_coeff_pow_mem`: if `g(0) = 1`, `m` is invertible in `R` and `g ^ m`
+  has coefficients in `R`, then so does `g`.
 * `PowerSeries.coeff_mem_subring_of_eq_X_mul_aeval`: if `u = X * P(X, u)` with `P` having
   coefficients in a subring `R`, then all coefficients of `u` lie in `R`.
 * `PowerSeries.coeff_mem_of_coeff_add_sum_C_mul_pow_mem`: if `Y` has no constant term and
   `Y + ∑ aᵢ Y^(i + 2)` has coefficients in a subring containing every `aᵢ`, then so does `Y`.
+* `PowerSeries.coeff_mem_of_one_add_pow_mul_pow_eq`: if `Y` has no constant term and
+  `(1 + n ^ (j + 1) Y) ^ n = 1 + n ^ (j + 2) g` with `g` having coefficients in `R`, then so
+  does `Y`.
 -/
 
 public section
@@ -120,6 +132,30 @@ theorem coeff_pow_mem_of_forall_lt {S : Type*} [CommRing S] {A : Subring S} {Y :
     · have := Finset.mem_antidiagonal.mp hx
       omega
 
+/-- **Roots of principal units keep their coefficients in a subring where the exponent is a
+unit.** If `g` has constant coefficient `1`, the natural number `m` has an inverse `r` in a
+subring `R`, and `g ^ m` has coefficients in `R`, then so does `g`. In degree `n ≥ 1` the
+coefficient of `g ^ m` is `m` times that of `g` plus a polynomial in the coefficients of `g`
+below degree `n`, so the coefficients of `g` are solved for recursively. -/
+theorem coeff_mem_of_coeff_pow_mem {S : Type*} [CommRing S] {R : Subring S} {g : S⟦X⟧}
+    (hg : constantCoeff g = 1) {m : ℕ} {r : S} (hr : r ∈ R) (hrm : r * m = 1)
+    (h : ∀ n, coeff n (g ^ m) ∈ R) (n : ℕ) : coeff n g ∈ R := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  rcases eq_or_ne n 0 with rfl | hn
+  · rw [coeff_zero_eq_constantCoeff_apply, hg]
+    exact R.one_mem
+  set t : S⟦X⟧ := ((trunc n g : Polynomial S) : S⟦X⟧)
+  have ht : ∀ j < n + 1, coeff j t ∈ R := fun j _ ↦ by
+    rw [Polynomial.coeff_coe, coeff_trunc]
+    split_ifs with hj
+    exacts [ih j hj, R.zero_mem]
+  have hc : coeff n g = r * (coeff n (g ^ m) - coeff n (t ^ m)) := by
+    rw [coeff_pow_eq_coeff_trunc_pow_add g hn m, hg]
+    linear_combination (-coeff n g) * hrm
+  rw [hc]
+  exact R.mul_mem hr (R.sub_mem (h n) (coeff_pow_mem_of_forall_lt ht m (Nat.lt_succ_self n)))
+
 /-- If `Y` has no constant term and its coefficients below degree `n` lie in a subring `A`, then
 for `k ≥ 2` the coefficient of `Y ^ k` in degree `n` lies in `A`: it only involves coefficients of
 `Y` below degree `n`. -/
@@ -152,6 +188,24 @@ theorem coeff_mem_of_coeff_add_sum_C_mul_pow_mem {S : Type*} [CommRing S] {A : S
   rw [hc]
   exact A.sub_mem (h n) (A.sum_mem fun i hi ↦
     A.mul_mem (ha i hi) (coeff_pow_mem_of_two_le hY₀ ih (by omega)))
+
+/-- **Integrality of an `n`-th root of `1 + n ^ (j + 2) g`.** Let `Y` have no constant term and
+satisfy `(1 + n ^ (j + 1) Y) ^ n = 1 + n ^ (j + 2) g`, where multiplication by `n` is injective.
+If `g` has coefficients in a subring `R`, then so does `Y`: dividing the binomial expansion
+`TauCeti.one_add_pow_mul_pow_eq` by `n ^ (j + 2)` gives
+`Y + ∑_{i < n - 1} C(n, i + 2) n ^ (i (j + 1) + j) Y ^ (i + 2) = g`, which determines the
+coefficients of `Y` recursively without any division. -/
+theorem coeff_mem_of_one_add_pow_mul_pow_eq {S : Type*} [CommRing S] {R : Subring S} {n j : ℕ}
+    (hn : IsLeftRegular (n : S⟦X⟧)) {Y g : S⟦X⟧} (hY₀ : constantCoeff Y = 0)
+    (h : (1 + (n : S⟦X⟧) ^ (j + 1) * Y) ^ n = 1 + (n : S⟦X⟧) ^ (j + 2) * g)
+    (hg : ∀ k, coeff k g ∈ R) (k : ℕ) : coeff k Y ∈ R := by
+  rw [TauCeti.one_add_pow_mul_pow_eq] at h
+  have hsum := hn.pow (j + 2) (add_left_cancel h)
+  refine coeff_mem_of_coeff_add_sum_C_mul_pow_mem hY₀ (s := Finset.range (n - 1))
+    (a := fun i ↦ ((n.choose (i + 2) * n ^ (i * (j + 1) + j) : ℕ) : S))
+    (fun i _ ↦ natCast_mem R _) (fun m ↦ ?_) k
+  simp only [map_natCast]
+  exact hsum ▸ hg m
 
 /-- If `u ∈ S⟦X⟧` satisfies `u = X * P(X, u)` for a bivariate polynomial `P ∈ S[X][Y]` whose
 coefficients all lie in a subring `R ⊆ S`, then every coefficient of `u` lies in `R`. -/

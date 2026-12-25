@@ -10,6 +10,9 @@ import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Algebra.Module.Submodule.Union
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Submodule.Finrank
+import TauCeti.LinearAlgebra.Eigenspace.Intertwining
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.LinearAlgebra.Dimension.DirectSum
 
 /-!
 # Elementary identities for Lie algebra weights
@@ -19,6 +22,7 @@ weight-space theory. The transport and finrank identities hold over any commutat
 
 ## Main results
 
+* `LieModule.toSubmodule_weightSpace`: a weight space is the joint eigenspace of the action.
 * `LieModule.weightSpace_zero`: the zero-weight space is the submodule of invariant vectors.
 * `LieModule.map_weightSpace_le`: a Lie-module homomorphism preserves each weight space.
 * `LieModule.map_iSup_weightSpace_le`: a Lie-module homomorphism sends the sum of the weight
@@ -29,6 +33,9 @@ weight-space theory. The transport and finrank identities hold over any commutat
   weight space with the intersection of the target weight space and its range.
 * `LieModule.map_weightSpace_eq`: a Lie-module equivalence maps each weight space onto the
   corresponding weight space.
+* `LieModule.map_weightSpace_eq_of_surjective_of_iSup_weightSpace_eq_top`: over a field, a
+  surjective Lie-module homomorphism out of a module spanned by its weight spaces maps each weight
+  space onto the corresponding weight space.
 * `LieModule.chainBotCoeff_eq_zero_of_genWeightSpace_sub_eq_bot`: a weight string has no lower
   part as soon as one step down from its base is not a weight.
 * `LieModule.isTriangularizable_of_iSup_genWeightSpace_eq_top`: a module spanned by its
@@ -38,6 +45,8 @@ weight-space theory. The transport and finrank identities hold over any commutat
 * `LieModule.genWeightSpaceOf_eq_iSup_genWeightSpace`: for a finite-dimensional triangularizable
   module, a generalized eigenspace of one element is the sum of the generalized weight spaces of
   the weights taking that eigenvalue there.
+* `LieModule.finrank_genWeightSpaceOf_eq_sum`: the dimension of a generalized eigenspace is the
+  sum of the dimensions of the matching generalized weight spaces.
 * `LieModule.genWeightSpace_le_posFittingComp_of_ne_zero`: a generalized weight space of a nonzero
   weight lies in the positive Fitting component.
 * `LieModuleEquiv.finrank_weightSpace_eq`: equivalent Lie modules have weight spaces of equal
@@ -104,6 +113,12 @@ namespace LieModule
 variable {R L M M₂ : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
   [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
   [AddCommGroup M₂] [Module R M₂] [LieRingModule L M₂] [LieModule R L M₂]
+
+variable (M) in
+/-- The weight space of `χ` is the joint eigenspace of the action of `L` with eigenvalues `χ`. -/
+theorem toSubmodule_weightSpace (χ : L → R) :
+    (weightSpace M χ).toSubmodule = ⨅ x : L, (toEnd R L M x).eigenspace (χ x) :=
+  (rfl)
 
 variable (M) in
 /-- The zero-weight space is the submodule of invariant vectors. -/
@@ -193,17 +208,10 @@ surjective Lie-module homomorphism is triangularizable. -/
 theorem _root_.LieModuleHom.isTriangularizable_of_surjective {M₂ : Type*} [AddCommGroup M₂]
     [Module R M₂] [LieRingModule L M₂] [LieModule R L M₂] [IsTriangularizable R L M]
     (f : M →ₗ⁅R,L⁆ M₂) (hf : Function.Surjective f) : IsTriangularizable R L M₂ := by
-  refine ⟨fun x ↦ top_unique fun p _ ↦ ?_⟩
-  obtain ⟨n, rfl⟩ := hf p
-  have hn : n ∈ ⨆ φ, (toEnd R L M x).maxGenEigenspace φ := by
-    rw [IsTriangularizable.maxGenEigenspace_eq_top]; trivial
-  have hle : (⨆ φ, (toEnd R L M x).maxGenEigenspace φ).map f.toLinearMap ≤
-      ⨆ φ, (toEnd R L M₂ x).maxGenEigenspace φ := by
-    rw [Submodule.map_iSup]
-    refine iSup_mono fun φ ↦ ?_
-    exact Module.End.map_genEigenspace_le f.toLinearMap
-      (LinearMap.ext fun m ↦ (f.map_lie x m).symm) φ ⊤
-  exact hle (Submodule.mem_map_of_mem hn)
+  refine ⟨fun x ↦ ?_⟩
+  simpa using Module.End.biSup_maxGenEigenspace_eq_top_of_surjective_of_comp_eq (S := Set.univ)
+    (X := f.toLinearMap) hf (LinearMap.ext fun m ↦ (f.map_lie x m).symm)
+    (by simpa using IsTriangularizable.maxGenEigenspace_eq_top x)
 
 end Triangularizable
 
@@ -226,6 +234,25 @@ theorem genWeightSpaceOf_eq_iSup_genWeightSpace (μ : K) (x : L) :
   · have hdisj := (disjoint_genWeightSpaceOf K L M (Ne.symm hχ)).mono_right
       (genWeightSpace_le_genWeightSpaceOf M x χ)
     exact hdisj.eq_bot.le.trans bot_le
+
+open scoped Classical in
+/-- The dimension of a generalized eigenspace is the sum of the dimensions of the generalized
+weight spaces whose weights take that eigenvalue at the given element. -/
+theorem finrank_genWeightSpaceOf_eq_sum (x : L) (μ : K) :
+    Module.finrank K (genWeightSpaceOf M μ x) =
+      ∑ χ : Weight K L M with χ x = μ, Module.finrank K (genWeightSpace M χ) := by
+  classical
+  have hspace : (genWeightSpaceOf M μ x).toSubmodule =
+      ⨆ χ ∈ Finset.univ.filter (fun χ : Weight K L M ↦ χ x = μ),
+        (genWeightSpace M χ).toSubmodule := by
+    rw [genWeightSpaceOf_eq_iSup_genWeightSpace]
+    simp only [LieSubmodule.iSup_toSubmodule, Finset.mem_filter_univ]
+  have hindep : iSupIndep fun χ : Weight K L M ↦ (genWeightSpace M χ).toSubmodule := by
+    rw [LieSubmodule.iSupIndep_toSubmodule]
+    exact iSupIndep_genWeightSpace' K L M
+  rw [← LieSubmodule.finrank_toSubmodule, hspace,
+    TauCeti.finrank_biSup_eq_sum_finrank_of_iSupIndep hindep]
+  simp only [LieSubmodule.finrank_toSubmodule]
 
 end Field
 
@@ -353,54 +380,52 @@ variable {K L M : Type*} [Field K] [LieRing L] [LieAlgebra K L]
 
 /-- **The components of a sum of weight vectors lie in every Lie submodule containing the sum.**
 If `∑ χ ∈ s, v χ` lies in `N`, where each `v χ` is a weight vector of weight `χ`, then so does
-each `v χ`. No finiteness is assumed. -/
+each `v χ`. No finiteness is assumed. This is the case of
+`Submodule.mem_of_sum_mem_iInf_eigenspace` for the action of `L`. -/
 theorem mem_of_sum_mem_weightSpace (N : LieSubmodule K L M) {s : Finset (L → K)}
     {v : (L → K) → M} (hv : ∀ χ ∈ s, v χ ∈ weightSpace M χ) (hN : ∑ χ ∈ s, v χ ∈ N)
-    {χ : L → K} (hχ : χ ∈ s) : v χ ∈ N := by
-  classical
-  induction s using Finset.induction_on generalizing v χ with
-  | empty => simp at hχ
-  | insert a s ha ih =>
-    have hva (x : L) : ⁅x, v a⁆ = a x • v a :=
-      (mem_weightSpace _ _).1 (hv a (Finset.mem_insert_self a s)) x
-    rw [Finset.sum_insert ha] at hN
-    have hs : ∀ ψ ∈ s, v ψ ∈ N := by
-      intro ψ hψ
-      obtain ⟨x, hx⟩ : ∃ x, ψ x ≠ a x := by
-        by_contra! h
-        exact ha (funext h ▸ hψ)
-      -- `x - a x` kills the `a`-component and scales the `φ`-component by `φ x - a x`.
-      have hsum : ∑ φ ∈ s, (φ x - a x) • v φ =
-          ⁅x, v a + ∑ φ ∈ s, v φ⁆ - a x • (v a + ∑ φ ∈ s, v φ) := by
-        have hvs : ∀ φ ∈ s, ⁅x, v φ⁆ = φ x • v φ := fun φ hφ ↦
-          (mem_weightSpace _ _).1 (hv φ (Finset.mem_insert_of_mem hφ)) x
-        rw [lie_add, lie_sum, Finset.sum_congr rfl hvs, hva, smul_add, Finset.smul_sum]
-        simp only [sub_smul, Finset.sum_sub_distrib]
-        abel
-      have hmem := ih (v := fun φ ↦ (φ x - a x) • v φ)
-        (fun φ hφ ↦ (weightSpace M φ).smul_mem _ (hv φ (Finset.mem_insert_of_mem hφ)))
-        (hsum ▸ N.sub_mem (N.lie_mem hN) (N.smul_mem _ hN)) hψ
-      exact (N.toSubmodule.smul_mem_iff (sub_ne_zero.2 hx)).1 hmem
-    rcases Finset.mem_insert.1 hχ with rfl | hχ
-    · simpa using N.sub_mem hN (N.sum_mem hs)
-    · exact hs χ hχ
+    {χ : L → K} (hχ : χ ∈ s) : v χ ∈ N :=
+  N.toSubmodule.mem_of_sum_mem_iInf_eigenspace (f := toEnd K L M) (fun _ _ hm ↦ N.lie_mem hm)
+    (g := id) (Set.injOn_id _) hv hN hχ
 
 /-- **A Lie submodule meets a sum of weight spaces in the sum of its own weight spaces.** This is
-the weight-space analogue of `Submodule.inf_iSup_genEigenspace`; no finiteness is assumed. -/
+the weight-space analogue of `Submodule.inf_iSup_genEigenspace`, and the case of
+`Submodule.inf_iSup_iInf_eigenspace` for the action of `L`; no finiteness is assumed. -/
 theorem inf_iSup_weightSpace (N : LieSubmodule K L M) :
     N ⊓ ⨆ χ : L → K, weightSpace M χ = ⨆ χ : L → K, N ⊓ weightSpace M χ := by
-  refine le_antisymm (fun m hm ↦ ?_) (iSup_le fun χ ↦ inf_le_inf_left N (le_iSup _ χ))
-  obtain ⟨hmN, hm⟩ := (LieSubmodule.mem_inf _ _ _).1 hm
-  rw [← LieSubmodule.mem_toSubmodule, LieSubmodule.iSup_toSubmodule,
-    Submodule.mem_iSup_iff_exists_finset] at hm
-  obtain ⟨s, hs⟩ := hm
-  obtain ⟨μ, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum _ _).1 hs
-  refine sum_mem fun χ hχ ↦ ?_
-  exact le_iSup (fun χ ↦ N ⊓ weightSpace M χ) χ
-    ((LieSubmodule.mem_inf _ _ _).2
-      ⟨N.mem_of_sum_mem_weightSpace (fun ψ _ ↦ (μ ψ).property) hmN hχ, (μ χ).property⟩)
+  rw [← LieSubmodule.toSubmodule_inj]
+  simp only [LieSubmodule.inf_toSubmodule, LieSubmodule.iSup_toSubmodule]
+  exact N.toSubmodule.inf_iSup_iInf_eigenspace (f := toEnd K L M) (fun _ _ hm ↦ N.lie_mem hm) id
 
 end LieSubmodule
+
+namespace LieModule
+
+variable {K L M M₂ : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+  [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
+  [AddCommGroup M₂] [Module K M₂] [LieRingModule L M₂] [LieModule K L M₂]
+
+/-- **A surjection out of a module spanned by its weight spaces maps weight spaces onto weight
+spaces.** If `M` is the sum of its weight spaces and `f : M → M₂` is surjective, the image of the
+weight space of `M` of weight `χ` is the weight space of `M₂` of weight `χ`. The images of the
+weight spaces lie in the weight spaces of `M₂`, which are independent, and they span `M₂`, so
+each is the whole weight space. Compare `LieModule.map_weightSpace_eq_of_injective`. -/
+theorem map_weightSpace_eq_of_surjective_of_iSup_weightSpace_eq_top (f : M →ₗ⁅K,L⁆ M₂)
+    (hf : Function.Surjective f) (hM : ⨆ χ : L → K, weightSpace M χ = ⊤) (χ : L → K) :
+    (weightSpace M χ).map f = weightSpace M₂ χ := by
+  -- the weight spaces of `M₂`, as joint eigenspaces, are independent
+  have hind : iSupIndep fun ν : L → K ↦ (weightSpace M₂ ν).toSubmodule := by
+    simpa only [toSubmodule_weightSpace] using TauCeti.iSupIndep_iInf_eigenspace (toEnd K L M₂)
+  have hle : (fun ν ↦ ((weightSpace M ν).map f).toSubmodule) ≤
+      fun ν ↦ (weightSpace M₂ ν).toSubmodule :=
+    fun ν ↦ map_weightSpace_le f ν
+  have htop : ⨆ ν, ((weightSpace M ν).map f).toSubmodule = ⊤ := by
+    rw [← LieSubmodule.iSup_toSubmodule, ← LieSubmodule.map_iSup, hM, LieModuleHom.map_top,
+      f.range_eq_top.mpr hf, LieSubmodule.top_toSubmodule]
+  exact LieSubmodule.toSubmodule_injective <| congrFun
+    (hind.le_iff_eq_of_iSup_eq_top htop |>.mp hle) χ
+
+end LieModule
 
 namespace LieModule.Weight
 
@@ -467,8 +492,8 @@ theorem _root_.LinearMap.map_lie_eq_of_forall_mem_rootSpace {M : Type*} [LieRing
   have hle : (⊤ : Submodule K L) ≤
       LinearMap.eqLocus (f.comp (LieAlgebra.ad K L w)) ((LieAlgebra.ad K M (f w)).comp f) := by
     rw [← htop]
-    exact iSup_le fun χ₁ u hu ↦ LinearMap.map_lie_swap (hright χ₁ u hu w)
-  exact LinearMap.map_lie_swap (hle trivial)
+    exact iSup_le fun χ₁ u hu ↦ TauCeti.map_lie_swap (hright χ₁ u hu w)
+  exact TauCeti.map_lie_swap (hle trivial)
 
 omit [LieAlgebra.IsKilling K L] in
 /-- A linear map of `L` that squares to the identity on each root space is an involution. -/

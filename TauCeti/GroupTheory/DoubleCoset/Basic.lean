@@ -29,12 +29,15 @@ This file also records how membership in a double coset `HaK` interacts with mul
 * `DoubleCoset.indicator_doubleCoset_mul_left` and `DoubleCoset.indicator_doubleCoset_mul_right`:
   the indicator of `H g K` is invariant under left multiplication by `H` and right
   multiplication by `K`.
+* `DoubleCoset.mk_out_bijective`: the chosen representatives represent each double coset once.
 * `DoubleCoset.apply_out_mk`: a left `H`-invariant and right `K`-invariant function takes the
   same value at `g` and at the chosen representative of the double coset `H g K`.
 * `DoubleCoset.mul_mul_mem_doubleCoset`: membership in `HaK` is closed under left multiplication
   by `H` and right multiplication by `K`, for arbitrary subsemigroups `H` and `K`.
 * `DoubleCoset.mul_mem_doubleCoset_of_mem_right`: membership in `HaK` is closed under right
   multiplication by `K`, for an arbitrary set `H` and subsemigroup `K`.
+* `DoubleCoset.mul_mem_doubleCoset_pow_of_mem_right`: so is membership in the `m`-fold product
+  `(HaK) ^ m`, for `m ≠ 0`.
 * `DoubleCoset.mem_doubleCoset_of_quotient_eq`: recognising `HxK` from an equation in `G ⧸ K`.
 * `DoubleCoset.isEmpty_inv_mul_mul_mem_of_mk_ne`, `DoubleCoset.exists_inv_mul_mul_mem_iff`,
   `DoubleCoset.nonempty_inv_mul_mul_mem_iff`,
@@ -42,9 +45,22 @@ This file also records how membership in a double coset `HaK` interacts with mul
   with `x⁻¹ γ y ∈ K` exist exactly when `y ∈ HxK`. For `y' = γ₀ y k₀`, the map `γ ↦ γ γ₀` is a
   bijection from the index set at `y'` to the one at `y`; for `x' = γ₀ x k₀`, the map
   `γ ↦ γ₀⁻¹ γ` is a bijection from the index set at `x'` to the one at `x`.
+* `DoubleCoset.transporter_eq_empty`, `DoubleCoset.transporter_preimage_mul_right`:
+  the transporter into a left coset is empty off its double coset, and changes by a
+  right-translation preimage when the evaluation point is replaced by `γ₀ y k₀`.
 * `DoubleCoset.doubleCoset_mul_subset_mul_doubleCoset`: the double coset `H (r w) K` of a product
   lies in the product `(H r L) (L w K)` of double cosets, for arbitrary sets `H`, `K` and any set
   `L` containing `1`, in any monoid.
+* `Submonoid.mem_of_mem_doubleCoset`: the double coset `H₁gH₂` of `g ∈ Δ` lies in the submonoid
+  `Δ` when `H₁` and `H₂` do.
+* `Subgroup.exists_eq_mul_doubleCosetRep_mul`: factor an element through its chosen double coset
+  representative; `MonoidHom.exists_eq_mul_doubleCosetRep_mul` lifts the left factor along a
+  homomorphism.
+* `TauCeti.exists_mk_mul_eq_of_doubleCosetMk_eq`: if `HxK = HgK`, then `gK = (h * x) K` for some
+  `h ∈ H`.
+* `TauCeti.doubleCosetMk_eq_of_mk_inv_eq_mk_mul_inv`: if `x⁻¹ H = (k * y⁻¹) H` with `k ∈ K`, then
+  `HxK = HyK`; so the `K`-orbits of the cosets `x⁻¹ H` and `y⁻¹ H` for representatives of
+  distinct double cosets are disjoint.
 
 The left-coset decomposition `DoubleCoset.doubleCoset_eq_iUnion_leftCosets` is vendored from
 mathlib4 PR [#41253](https://github.com/leanprover-community/mathlib4/pull/41253)
@@ -134,6 +150,12 @@ theorem indicator_doubleCoset_mul_right {B : Type*} [Zero B] [One B]
   classical
   simp only [Set.indicator_apply, Pi.one_apply, mul_mem_doubleCoset_iff_right hk]
 
+/-- The chosen representatives `Quotient.out` of the double cosets `H \ G / K` represent each double
+coset exactly once. -/
+theorem mk_out_bijective (H K : Subgroup G) :
+    Function.Bijective fun q : Quotient (H : Set G) (K : Set G) ↦ mk H K q.out := by
+  simpa only [out_eq'] using! Function.bijective_id
+
 /-- A function invariant under left multiplication by `H` and right multiplication by `K` takes
 the same value at `g` and at the chosen representative of the double coset `H g K`. -/
 theorem apply_out_mk {H K : Subgroup G} {X : Type*} {f : G → X}
@@ -159,6 +181,17 @@ theorem mul_mem_doubleCoset_of_mem_right {M S : Type*} [Semigroup M] [SetLike S 
     (hb : b ∈ K) : z * b ∈ doubleCoset a H (K : Set M) := by
   obtain ⟨x, hx, y, hy, rfl⟩ := mem_doubleCoset.mp hz
   exact mem_doubleCoset.mpr ⟨x, hx, y * b, mul_mem hy hb, by simp only [mul_assoc]⟩
+
+/-- **Membership in a power of a double coset is closed under right multiplication** by the right
+subsemigroup: if `m ≠ 0`, `z ∈ (HaK) ^ m` and `b ∈ K`, then `z * b ∈ (HaK) ^ m`. -/
+theorem mul_mem_doubleCoset_pow_of_mem_right {M S : Type*} [Monoid M] [SetLike S M]
+    [MulMemClass S M] {H : Set M} {K : S} {a z b : M} {m : ℕ} (hm : m ≠ 0)
+    (hz : z ∈ doubleCoset a H (K : Set M) ^ m) (hb : b ∈ K) :
+    z * b ∈ doubleCoset a H (K : Set M) ^ m := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
+  rw [Nat.succ_eq_add_one, pow_succ] at hz ⊢
+  obtain ⟨x, hx, y, hy, rfl⟩ := hz
+  exact ⟨x, hx, y * b, mul_mem_doubleCoset_of_mem_right hy hb, (mul_assoc x y b).symm⟩
 
 /-- **Translating an inverse along a left coset.** If `w` and `x` lie in the same left coset of
 `H`, then `x⁻¹ d` belongs to the double coset `H g K` if and only if `w⁻¹ d` does. -/
@@ -197,6 +230,23 @@ theorem nonempty_inv_mul_mul_mem_iff {H K : Subgroup G} {x y : G} :
   rw [nonempty_subtype]
   simp
 
+/-- If `y` is outside `HxK`, the transporter from `y` into the left coset `xK` is empty. -/
+theorem transporter_eq_empty {H K : Subgroup G} {x y : G} (hy : y ∉ doubleCoset x H K) :
+    (fun γ : H ↦ (γ : G) * y) ⁻¹' (x • (K : Set G)) = ∅ := by
+  have hne : mk H K y ≠ mk H K x := fun he ↦ hy (mem_doubleCoset.mpr (DoubleCoset.eq.mp he.symm))
+  refine Set.eq_empty_iff_forall_notMem.mpr fun γ hγ ↦ ?_
+  exact (isEmpty_inv_mul_mul_mem_of_mk_ne hne).false
+    ⟨γ, by simpa only [SetLike.mem_coe, mul_assoc] using (mem_leftCoset_iff x).mp hγ⟩
+
+/-- The transporter from `γ₀ y k₀` into `xK` is the preimage under right multiplication by `γ₀`
+of the transporter from `y` into `xK`. The target `xK` need not be the coset of `y`. -/
+theorem transporter_preimage_mul_right {H K : Subgroup G} (x y : G) (γ₀ : H) (k₀ : K) :
+    (fun γ : H ↦ (γ : G) * ((γ₀ : G) * y * k₀)) ⁻¹' (x • (K : Set G)) =
+      (· * γ₀) ⁻¹' ((fun γ : H ↦ (γ : G) * y) ⁻¹' (x • (K : Set G))) := by
+  ext γ
+  simp only [Set.mem_preimage, mem_leftCoset_iff, SetLike.mem_coe, Subgroup.coe_mul,
+    ← mul_assoc, K.mul_mem_cancel_right k₀.property]
+
 /-- Changing the evaluation point: for `y' = γ₀ y k₀`, with `γ₀ ∈ H` and `k₀ ∈ K`, the map
 `γ ↦ γ γ₀` is a bijection from `{γ ∈ H | x⁻¹ γ y' ∈ K}` (the new index set) to
 `{γ ∈ H | x⁻¹ γ y ∈ K}` (the old one). -/
@@ -204,10 +254,10 @@ def invMulMulMemEquivOfEq {H K : Subgroup G} (x : G) {y y' : G} (γ₀ : H) (k�
     (hy : y' = γ₀ * y * k₀) : {γ : H // x⁻¹ * γ * y' ∈ K} ≃ {γ : H // x⁻¹ * γ * y ∈ K} :=
   (Equiv.mulRight γ₀).subtypeEquiv fun γ ↦ by
     subst hy
-    -- Regroup so that the factor `k₀ ∈ K` can be cancelled on the right.
-    have hassoc : x⁻¹ * γ * (γ₀ * y * k₀) = x⁻¹ * (γ * γ₀) * y * k₀ := by simp [mul_assoc]
-    rw [hassoc, Subgroup.mul_mem_cancel_right _ k₀.property]
-    simp
+    rw [Equiv.coe_mulRight]
+    simpa only [Set.mem_preimage, mem_leftCoset_iff, SetLike.mem_coe, Subgroup.coe_mul,
+      mul_assoc] using
+      Set.ext_iff.mp (transporter_preimage_mul_right x y γ₀ k₀) γ
 
 /-- `DoubleCoset.invMulMulMemEquivOfEq` sends `γ` to `γ γ₀`. -/
 @[simp]
@@ -262,4 +312,51 @@ theorem doubleCoset_mul_subset_mul_doubleCoset {M : Type*} [Monoid M] (B C D : S
   · exact mem_doubleCoset.mpr ⟨1, hC, b₂, hb₂, by simp⟩
   · simp only [mul_assoc]
 
+/-- Every member of the double coset `H₁gH₂` of an element `g ∈ Δ` lies in `Δ` when `H₁` and `H₂`
+lie in `Δ`. -/
+theorem _root_.Submonoid.mem_of_mem_doubleCoset {Δ : Submonoid G} {H₁ H₂ : Subgroup G}
+    (h₁ : H₁.toSubmonoid ≤ Δ) (h₂ : H₂.toSubmonoid ≤ Δ) {g x : G} (hg : g ∈ Δ)
+    (hx : x ∈ doubleCoset g (H₁ : Set G) H₂) : x ∈ Δ := by
+  obtain ⟨a, ha, b, hb, rfl⟩ := mem_doubleCoset.mp hx
+  exact Δ.mul_mem (Δ.mul_mem (h₁ ha) hg) (h₂ hb)
+
 end DoubleCoset
+
+/-- Factor a point through its chosen double coset representative, with factors in the left and
+right subgroups. -/
+theorem Subgroup.exists_eq_mul_doubleCosetRep_mul (Γ : Subgroup G) {K : Subgroup G}
+    {c : DoubleCoset.Quotient (Γ : Set G) K → G}
+    (hc : ∀ q, DoubleCoset.mk Γ K (c q) = q) (g : G) :
+    ∃ p : Γ × K, g = p.1 * c (DoubleCoset.mk Γ K g) * p.2 := by
+  obtain ⟨a, ha, b, hb, hg⟩ := DoubleCoset.eq.mp (hc (DoubleCoset.mk Γ K g))
+  exact ⟨(⟨a, ha⟩, ⟨b, hb⟩), hg⟩
+
+/-- Factor a point through the chosen representative of its double coset, with the left
+factor lifted along the homomorphism and the right factor bundled in the level subgroup. -/
+theorem MonoidHom.exists_eq_mul_doubleCosetRep_mul {H : Type*} [Group H]
+    (φ : H →* G) {K : Subgroup G} {c : DoubleCoset.Quotient (φ.range : Set G) K → G}
+    (hc : ∀ q, DoubleCoset.mk φ.range K (c q) = q) (g : G) :
+    ∃ p : H × K, g = φ p.1 * c (DoubleCoset.mk φ.range K g) * p.2 := by
+  obtain ⟨⟨⟨_, ⟨h, rfl⟩⟩, k⟩, hg⟩ := φ.range.exists_eq_mul_doubleCosetRep_mul hc g
+  exact ⟨(h, k), hg⟩
+
+namespace TauCeti
+
+/-- **A point lies in a left coset `h * x * K` of its double coset.** If `x` and `g` have the same
+double coset in `H \ G / K`, then `g K = (h * x) K` for some `h ∈ H`. -/
+theorem exists_mk_mul_eq_of_doubleCosetMk_eq {H K : Subgroup G} {x g : G}
+    (e : DoubleCoset.mk H K x = DoubleCoset.mk H K g) : ∃ h : H, ((h * x : G) : G ⧸ K) = g := by
+  obtain ⟨h, hh, k, hk, rfl⟩ := DoubleCoset.eq.1 e
+  exact ⟨⟨h, hh⟩, QuotientGroup.eq.2 (by simpa [mul_assoc] using hk)⟩
+
+/-- **Distinct double cosets have disjoint `K`-orbits of inverse cosets.** If
+`x⁻¹ H = (k * y⁻¹) H` in `G ⧸ H` with `k ∈ K`, then `x` and `y` have the same double coset in
+`H \ G / K`. -/
+theorem doubleCosetMk_eq_of_mk_inv_eq_mk_mul_inv {H K : Subgroup G} {x y k : G} (hk : k ∈ K)
+    (e : ((x⁻¹ : G) : G ⧸ H) = ((k * y⁻¹ : G) : G ⧸ H)) :
+    DoubleCoset.mk H K x = DoubleCoset.mk H K y := by
+  rw [DoubleCoset.eq]
+  have hh := QuotientGroup.eq.1 e
+  exact ⟨_, H.inv_mem hh, k, hk, by simp [mul_assoc]⟩
+
+end TauCeti

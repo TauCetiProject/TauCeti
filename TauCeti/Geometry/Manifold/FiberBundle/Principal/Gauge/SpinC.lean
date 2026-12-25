@@ -22,6 +22,11 @@ circle-valued maps into the gauge group, compatible with products and inverses.
 * `CliffordAlgebra.spinCGroup.centralGauge n hQ P`: the gauge transformation `[1, u ∘ π]` of a
   smooth map `u : B → U(1)`, as a group homomorphism into the gauge group of `P`.
 
+## Main results
+
+* `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_mpullback_gaugeMap_centralGauge`: the
+  central gauge transformations preserve the curvature of connection forms, `F_{Φ_u^* A} = F_A`.
+
 ## References
 
 * C. Okonek and A. Teleman, *Seiberg–Witten invariants and the Van de Ven conjecture*, 1995, p. 4
@@ -69,3 +74,43 @@ theorem centralGauge_apply (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
   (rfl)
 
 end CliffordAlgebra.spinCGroup
+
+/-! ### Gauge invariance of the curvature -/
+
+namespace TauCeti.PrincipalBundle.IsConnectionForm
+
+/-- **The curvature is invariant under the central gauge transformations.** For a smooth map
+`u : B → U(1)`, the central gauge transformation `Φ_u : p ↦ p · [1, u(π p)]` does not change the
+curvature of a connection form: `F_{Φ_u^* A} = F_A`, since its values `[1, u(π p)]` are
+central. -/
+theorem gaugeCurvature_mpullback_gaugeMap_centralGauge
+    {n : ℕ} {hQ : realCliffordForm n 0 ≠ 0}
+    {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+    {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} [IB.Boundaryless]
+    {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B]
+    {P : B → Type*} [TopologicalSpace (TotalSpace (spinCGroup (realCliffordForm n 0) hQ) P)]
+    [∀ x, TopologicalSpace (P x)] [FiberBundle (spinCGroup (realCliffordForm n 0) hQ) P]
+    [∀ x, MulAction (spinCGroup (realCliffordForm n 0) hQ)ᵐᵒᵖ (P x)]
+    [PrincipalBundle (spinCGroup (realCliffordForm n 0) hQ) P]
+    [ContMDiffFiberBundle ∞ (spinCGroup (realCliffordForm n 0) hQ) P IB
+      (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))]
+    {β : (realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) →L[ℝ]
+      (realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) →L[ℝ]
+        (realSpinLieModel n × EuclideanSpace ℝ (Fin 1))}
+    (hβ : ∀ a b : GroupLieAlgebra (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))
+      (spinCGroup (realCliffordForm n 0) hQ), β a b = ⁅a, b⁆)
+    {A : SmoothForm (IB.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)))
+      (ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) P)
+      (realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) 1}
+    (hA : IsConnectionForm A) (u : C^∞⟮IB, B; 𝓡 1, Circle⟯) :
+    gaugeCurvature β (SmoothForm.mpullback (gaugeMap (spinCGroup.centralGauge n hQ P u :
+        ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) P →
+          spinCGroup (realCliffordForm n 0) hQ))
+        (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup
+          (spinCGroup.centralGauge n hQ P u).property)) A) =
+      gaugeCurvature β A :=
+  hA.gaugeCurvature_mpullback_gaugeMap_of_forall_mem_center hβ
+    (contMDiff_of_mem_gaugeGroup (spinCGroup.centralGauge n hQ P u).property) fun x ↦
+      (spinCGroup.centralGauge_apply n hQ P u x).symm ▸ spinCGroup.ofCircle_mem_center _ hQ _
+
+end TauCeti.PrincipalBundle.IsConnectionForm

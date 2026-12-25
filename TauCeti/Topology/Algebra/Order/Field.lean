@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Order.Field
 
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Topology.Order.DenselyOrdered
 
@@ -24,8 +25,13 @@ from the right exactly when the exponent is positive, and likewise for `a - x` f
 These are the one-sided blow-ups of `tendsto_inv_nhdsGT_zero` along a vanishing power, and their
 consequence that `x / (a - x)` diverges as `x` tends to `a` from the left exactly when `a > 0`.
 Multiplication by a positive constant maps the right neighbourhoods of `0` into themselves, and
-`r * c` tends to `0` as `r` tends to `0` from above. Finally, it records the one-sided bound
-`x ^ n < 1`, for `n ≠ 0`, for `x` sufficiently close to `1` from below.
+`r * c` tends to `0` as `r` tends to `0` from above. More generally, the product of eventually
+positive convergent scales and scales tending to `0` from above tends to `0` from above, and if
+`ε / κ` tends to `0` from above with `κ` eventually positive, then any fixed multiple of `ε` is
+eventually at most any fixed positive multiple of `κ`. Finally,
+it records the one-sided bound `x ^ n < 1`, for `n ≠ 0`, for `x` sufficiently close to `1` from
+below. A strict bound `c < a` persists for `C ^ n * c` for some `C > 1` in a densely ordered
+topological monoid.
 
 ## Main results
 
@@ -34,6 +40,8 @@ Multiplication by a positive constant maps the right neighbourhoods of `0` into 
   eventually along `l`, `g - C₂ ≤ f ≤ g + C₁` for constants `C₁` and `C₂`, then `f / g` tends
   to `1`. No property of the denominator beyond divergence is used: the additive error washes
   out because `g` blows up.
+* `Filter.Tendsto.add_const_div_atTop` — if `f / g` tends to `b` and `g` to `atTop`, then
+  `(f + c) / g` tends to `b` for every constant `c`.
 * `TauCeti.tendsto_inv_pow_sub_nhdsGT_iff`, `TauCeti.tendsto_inv_pow_sub_nhdsLT_iff` —
   `((x - a) ^ k)⁻¹` tends to `atTop` as `x` tends to `a` from the right, and `((a - x) ^ k)⁻¹`
   tends to `atTop` as `x` tends to `a` from the left, if and only if `k ≠ 0`.
@@ -46,6 +54,12 @@ Multiplication by a positive constant maps the right neighbourhoods of `0` into 
   ordered field and in `ℝ≥0` alike.
 * `TauCeti.tendsto_mul_const_nhdsGT_zero` — `r * c` tends to `0` as `r` tends to `0` from
   above.
+* `TauCeti.tendsto_mul_nhdsGT_zero` — along eventually positive scales `ε → ε₀` and scales
+  `ε' → 0⁺`, the products `ε ε'` tend to `0⁺`.
+* `TauCeti.eventually_mul_le_mul_of_tendsto_div` — if `ε / κ → 0` and `κ` is eventually
+  positive, then `K ε ≤ r κ` eventually, for any `K` and any `r > 0`.
+* `TauCeti.exists_one_lt_pow_mul_lt` — a strict bound persists after multiplication by a fixed
+  natural power of a factor greater than one.
 
 ## Implementation notes
 
@@ -67,6 +81,14 @@ over `ℝ`; the statement here is over an arbitrary linearly ordered topological
 
 public section
 
+/-- Adding a constant to the numerator does not change the limit of a ratio whose denominator
+diverges. -/
+theorem Filter.Tendsto.add_const_div_atTop {𝕜 α : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {l : Filter α} {f g : α → 𝕜}
+    {b : 𝕜} (hf : Tendsto (fun s ↦ f s / g s) l (nhds b)) (hg : Tendsto g l atTop) (c : 𝕜) :
+    Tendsto (fun s ↦ (f s + c) / g s) l (nhds b) := by
+  simpa only [add_div, add_zero] using hf.add (hg.const_div_atTop c)
+
 namespace TauCeti
 
 open Filter Topology
@@ -87,6 +109,19 @@ theorem tendsto_div_nhds_one_of_le_add_const_of_sub_const_le {𝕜 α : Type*} [
       (hlower.mono fun s h ↦ by linarith) (hle.mono fun s h ↦ by linarith) hg
   exact (add_zero (1 : 𝕜) ▸ h0.const_add 1).congr' <|
     (hg.eventually_gt_atTop 0).mono fun s h ↦ by grind
+
+/-- A strict bound `c < a` persists after multiplication by a fixed natural power of some
+factor greater than one. -/
+theorem exists_one_lt_pow_mul_lt {α : Type*} [Monoid α] [LinearOrder α]
+    [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α] [NoMaxOrder α] [ContinuousMul α]
+    {c a : α} (hca : c < a) (n : ℕ) :
+    ∃ C : α, 1 < C ∧ C ^ n * c < a := by
+  have hcont : ContinuousAt (fun C : α ↦ C ^ n * c) 1 := by fun_prop
+  have hnear : ∀ᶠ C in 𝓝 (1 : α), C ^ n * c < a :=
+    hcont.eventually_lt_const (by simpa only [one_pow, one_mul] using hca)
+  obtain ⟨C, hCa, hC⟩ := ((hnear.filter_mono nhdsWithin_le_nhds).and self_mem_nhdsWithin).exists
+    (f := 𝓝[>] (1 : α))
+  exact ⟨C, hC, hCa⟩
 
 /-- A nonzero power is strictly less than one sufficiently close to one from below. -/
 theorem eventually_pow_lt_one_nhdsLT_one {𝕜 : Type*} [MonoidWithZero 𝕜] [LinearOrder 𝕜]
@@ -156,5 +191,29 @@ theorem tendsto_const_mul_nhdsGT_zero {𝕜 : Type*} [MulZeroClass 𝕜] [Preord
     Tendsto (c * ·) (𝓝[>] 0) (𝓝[>] 0) :=
   by simpa only [mul_zero, id_eq] using
     Filter.TendstoNhdsWithinIoi.const_mul hc (tendsto_id (x := 𝓝[>] (0 : 𝕜)))
+
+/-- **Composed scales.** Along eventually positive scales `ε → ε₀` and scales `ε' → 0⁺`, the
+composed scales `ε ε'` tend to `0⁺`. -/
+theorem tendsto_mul_nhdsGT_zero {𝕜 ι : Type*} [MulZeroClass 𝕜] [Preorder 𝕜]
+    [PosMulStrictMono 𝕜] [TopologicalSpace 𝕜] [ContinuousMul 𝕜] {l : Filter ι} {ε ε' : ι → 𝕜}
+    {ε₀ : 𝕜}
+    (hε : ∀ᶠ n in l, 0 < ε n) (hε₀ : Tendsto ε l (𝓝 ε₀)) (hε' : Tendsto ε' l (𝓝[>] 0)) :
+    Tendsto (fun n ↦ ε n * ε' n) l (𝓝[>] 0) := by
+  refine tendsto_nhdsWithin_iff.2
+    ⟨by simpa using hε₀.mul (tendsto_nhds_of_tendsto_nhdsWithin hε'), ?_⟩
+  filter_upwards [hε, hε'.eventually self_mem_nhdsWithin] with n h₁ h₂
+  exact mul_pos h₁ h₂
+
+/-- **Comparing scales.** If `εₙ / κₙ` tends to `0` and `κₙ` is eventually positive,
+then `K εₙ` is eventually at most `r κₙ`, for any `K` and any `r > 0`. With `κₙ = 1` this says
+that `K εₙ` is eventually at most `r` when `εₙ → 0⁺`. -/
+theorem eventually_mul_le_mul_of_tendsto_div {𝕜 ι : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {l : Filter ι} {ε κ : ι → 𝕜}
+    (hεκ : Tendsto (fun n ↦ ε n / κ n) l (𝓝 0)) (hκ : ∀ᶠ n in l, 0 < κ n) (K : 𝕜) {r : 𝕜}
+    (hr : 0 < r) : ∀ᶠ n in l, K * ε n ≤ r * κ n := by
+  filter_upwards [(hεκ.const_mul K).eventually_le_const
+    (by rwa [mul_zero]), hκ] with n hn hκn
+  calc K * ε n = K * (ε n / κ n) * κ n := by field_simp
+    _ ≤ r * κ n := mul_le_mul_of_nonneg_right hn hκn.le
 
 end TauCeti

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Multilinear.Curry
+public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
+import Mathlib.Algebra.Algebra.Bilinear
 import Mathlib.Algebra.Module.Submodule.EqLocus
 import Mathlib.LinearAlgebra.TensorProduct.Map
 import TauCeti.LinearAlgebra.Multilinear.Span
@@ -31,16 +33,29 @@ reading off a single entry of a matrix-valued map (`MultilinearMap.map_apply_eq_
 
 * `MultilinearMap.tensorMapₗ`: the bilinear map `(μ, ν) ↦ ((aᵢ ⊗ bᵢ)ᵢ ↦ μ a ⊗ ν b)`.
 * `MultilinearMap.tensorMap`: its value at `μ` and `ν`.
+* `MultilinearMap.lTensorMul`: the extension `B ⊗ −` of a multilinear map with values in linear
+  maps.
 
 ## Main results
 
 * `MultilinearMap.tensorMap_apply_tmul`: the value of `tensorMap μ ν` on pure tensors.
+* `MultilinearMap.lTensorMul_tmul_tmul`: the value of `F.lTensorMul B` on pure tensors.
 * `MultilinearMap.tensorMap_apply_eq_zero`: `tensorMap μ ν` vanishes when one of its arguments is
   a pure tensor `u ⊗ v` such that `μ` vanishes whenever the same argument is `u`.
 * `MultilinearMap.ext_tmul`: multilinear maps of tensor product arguments agreeing on pure tensors
   are equal.
 * `MultilinearMap.map_apply_eq_map_apply_of_tmul`: `φ ∘ f` and `ψ ∘ g` agree everywhere once they
   agree on pure tensors.
+
+**Extending the scalars of the arguments along an algebra.** For an `R`-algebra `B`, a
+multilinear map `F` of `n` arguments in `A` with values in linear maps `M → N` extends to the
+multilinear map of `n` arguments in `A ⊗ B` with values in linear maps `B ⊗ M → B ⊗ N` sending
+`(a₁ ⊗ b₁, …, aₙ ⊗ bₙ)` to `b₀ ⊗ m ↦ b₀ b₁ ⋯ bₙ ⊗ F (a₁, …, aₙ) m`
+(`MultilinearMap.lTensorMul`, `MultilinearMap.lTensorMul_tmul_tmul`). Its values are `B`-linear for
+left multiplication on the factor `B` (`MultilinearMap.lTensorMul_apply_smul`). Applied to the
+operations of an `A∞` module over `A` it gives the operations of `B ⊗ M` over `A ⊗ B`
+(`TauCeti.UngradedAInfinityRightModule.lTensor`), and applied to the components of morphisms and
+homotopies those of `B ⊗ −` on morphisms and homotopies.
 -/
 
 public section
@@ -186,5 +201,81 @@ theorem map_apply_eq_map_apply_of_tmul {N' P : Type*} [AddCommMonoid N'] [Module
   simpa only [LinearMap.compMultilinearMap_apply] using DFunLike.congr_fun hfg m
 
 end Ext
+
+section LTensorMul
+
+variable {R A B M N : Type*} [CommSemiring R] [AddCommMonoid A] [Module R A] [Semiring B]
+  [Algebra R B] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+
+/-- The evaluation `φ ⊗ b ↦ (b₀ ⊗ m ↦ b₀ b ⊗ φ m)`. -/
+private noncomputable def lTensorMulEval :
+    (M →ₗ[R] N) ⊗[R] B →ₗ[R] (B ⊗[R] M →ₗ[R] B ⊗[R] N) :=
+  TensorProduct.lift
+    ((TensorProduct.mapBilinear (RingHom.id R) B M B N).flip.compl₂ (LinearMap.mul R B).flip)
+
+private theorem lTensorMulEval_tmul_tmul (φ : M →ₗ[R] N) (b b₀ : B) (m : M) :
+    lTensorMulEval (φ ⊗ₜ[R] b) (b₀ ⊗ₜ[R] m) = (b₀ * b) ⊗ₜ[R] φ m := by
+  simp [lTensorMulEval]
+
+/-- The evaluation map is `B`-linear for left multiplication on the factor `B`. -/
+private theorem lTensorMulEval_smul (z : (M →ₗ[R] N) ⊗[R] B) (b : B) (y : B ⊗[R] M) :
+    lTensorMulEval z (b • y) = b • lTensorMulEval z y := by
+  induction z using TensorProduct.inductionOn with
+  | tmul φ c =>
+    induction y using TensorProduct.inductionOn with
+    | tmul b₀ m => simp [TensorProduct.smul_tmul', lTensorMulEval_tmul_tmul, mul_assoc]
+    | add y y' hy hy' => simp only [smul_add, map_add, hy, hy']
+  | add z z' hz hz' => simp only [map_add, LinearMap.add_apply, hz, hz', smul_add]
+
+variable (B) in
+/-- **Extension of a multilinear map along an algebra `B`.** For a multilinear map `F` of `n`
+arguments in `A` with values in linear maps `M → N`, the multilinear map of `n` arguments in
+`A ⊗ B` with values in linear maps `B ⊗ M → B ⊗ N` sending `(a₁ ⊗ b₁, …, aₙ ⊗ bₙ)` to
+`b₀ ⊗ m ↦ b₀ b₁ ⋯ bₙ ⊗ F (a₁, …, aₙ) m` (`MultilinearMap.lTensorMul_tmul_tmul`). For `n = 0` it
+is `b₀ ⊗ m ↦ b₀ ⊗ F () m`. -/
+noncomputable def lTensorMul {n : ℕ}
+    (F : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N)) :
+    MultilinearMap (RingHom.id R) (fun _ : Fin n => A ⊗[R] B) (B ⊗[R] M →ₗ[R] B ⊗[R] N) :=
+  lTensorMulEval.compMultilinearMap (F.tensorMap (MultilinearMap.mkPiAlgebraFin R n B))
+
+/-- **`F.lTensorMul B` on pure tensors**: `(a₁ ⊗ b₁, …, aₙ ⊗ bₙ)` sends `b₀ ⊗ m` to
+`b₀ b₁ ⋯ bₙ ⊗ F (a₁, …, aₙ) m`. -/
+@[simp]
+theorem lTensorMul_tmul_tmul {n : ℕ}
+    (F : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N)) (a : Fin n → A)
+    (b : Fin n → B) (b₀ : B) (m : M) :
+    F.lTensorMul B (fun i => a i ⊗ₜ[R] b i) (b₀ ⊗ₜ[R] m) =
+      (b₀ * (List.ofFn b).prod) ⊗ₜ[R] F a m := by
+  simp [lTensorMul, lTensorMulEval_tmul_tmul, MultilinearMap.mkPiAlgebraFin_apply]
+
+/-- **The values of `F.lTensorMul B` are `B`-linear** for left multiplication on the factor `B`. -/
+theorem lTensorMul_apply_smul {n : ℕ}
+    (F : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N)) (x : Fin n → A ⊗[R] B)
+    (b : B) (y : B ⊗[R] M) : F.lTensorMul B x (b • y) = b • F.lTensorMul B x y :=
+  lTensorMulEval_smul _ b y
+
+@[simp]
+theorem lTensorMul_zero {n : ℕ} :
+    (0 : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N)).lTensorMul B = 0 := by
+  rw [lTensorMul, tensorMap_zero_left, LinearMap.compMultilinearMap_zero]
+
+@[simp]
+theorem lTensorMul_add {n : ℕ}
+    (F G : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N)) :
+    (F + G).lTensorMul B = F.lTensorMul B + G.lTensorMul B := by
+  rw [lTensorMul, lTensorMul, lTensorMul, tensorMap_def, tensorMap_def, tensorMap_def,
+    LinearMap.map_add₂, LinearMap.compMultilinearMap_add]
+
+/-- **`F.lTensorMul B` vanishes along a factor on which `F` vanishes.** If `F` vanishes whenever
+its argument `i` is `u`, then `F.lTensorMul B` vanishes whenever its argument `i` is a pure tensor
+`u ⊗ v`. -/
+theorem lTensorMul_apply_eq_zero {n : ℕ}
+    {F : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N)} {i : Fin n} {u : A}
+    (hF : ∀ a : Fin n → A, a i = u → F a = 0) {v : B} {x : Fin n → A ⊗[R] B}
+    (hx : x i = u ⊗ₜ[R] v) : F.lTensorMul B x = 0 := by
+  rw [lTensorMul, LinearMap.compMultilinearMap_apply, tensorMap_apply_eq_zero _ hF hx]
+  exact LinearMap.map_zero _
+
+end LTensorMul
 
 end MultilinearMap

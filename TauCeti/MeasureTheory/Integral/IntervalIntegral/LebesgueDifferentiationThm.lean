@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Covering.OneDim
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
+import TauCeti.Topology.Algebra.Order.Group
 
 /-!
 # Lebesgue differentiation on the line for extended nonnegative densities
@@ -21,6 +25,9 @@ Stating it for `ℝ≥0∞`-valued densities avoids choosing a real representati
 `ENNReal.toReal` bookkeeping that comes with it, which is the convenient form when the density
 bounds a distance from above, as for the metric derivative of a curve.
 
+The Bochner form also shows that a locally integrable function on the line whose integrals over all
+bounded intervals vanish is zero almost everywhere.
+
 ## Main results
 
 * `TauCeti.ae_tendsto_setLIntegral_uIoc_div`: the one-dimensional Lebesgue differentiation theorem
@@ -29,6 +36,8 @@ bounds a distance from above, as for the metric derivative of a curve.
 * `TauCeti.ae_tendsto_inv_mul_measureReal_Ioc_of_mutuallySingular`: a locally finite measure on
   the line that is singular with respect to Lebesgue measure has right difference quotients
   `ρ (t, t + δ] / δ` tending to zero at almost every `t`.
+* `MeasureTheory.LocallyIntegrable.ae_eq_zero_of_forall_intervalIntegral_eq_zero`: a locally
+  integrable function with vanishing interval integrals is zero almost everywhere.
 -/
 
 public section
@@ -82,9 +91,7 @@ theorem ae_tendsto_inv_mul_measureReal_Ioc_of_mutuallySingular {ρ : Measure ℝ
   set v := IsUnifLocDoublingMeasure.vitaliFamily (volume : Measure ℝ) 1
   filter_upwards [v.ae_eventually_measure_zero_of_singular hρ] with t ht
   have hshift : Tendsto (fun δ : ℝ ↦ t + δ) (𝓝[>] 0) (𝓝[>] t) :=
-    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-      (((continuous_const_add t).tendsto' 0 t (add_zero t)).mono_left nhdsWithin_le_nhds)
-      (eventually_nhdsWithin_of_forall fun δ (hδ : 0 < δ) ↦ lt_add_of_pos_right t hδ)
+    tendsto_const_add_nhdsGT_zero t
   refine squeeze_zero' (eventually_nhdsWithin_of_forall fun δ (hδ : 0 < δ) ↦ by positivity)
     (eventually_nhdsWithin_of_forall fun δ (hδ : 0 < δ) ↦ ?_)
     ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
@@ -94,5 +101,15 @@ theorem ae_tendsto_inv_mul_measureReal_Ioc_of_mutuallySingular {ρ : Measure ℝ
         exacts [measure_Icc_lt_top.ne, Ioc_subset_Icc_self]
     _ = (ρ (Icc t (t + δ)) / volume (Icc t (t + δ))).toReal := by
         simp [ENNReal.toReal_div, measureReal_def, hδ.le, inv_mul_eq_div]
+
+/-- A locally integrable function `f : ℝ → E` with `∫ s in a..b, f s = 0` for all `a` and `b` is
+zero almost everywhere. -/
+theorem _root_.MeasureTheory.LocallyIntegrable.ae_eq_zero_of_forall_intervalIntegral_eq_zero
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E}
+    (hf : LocallyIntegrable f volume) (h : ∀ a b, ∫ s in a..b, f s = 0) : f =ᵐ[volume] 0 := by
+  filter_upwards [_root_.LocallyIntegrable.ae_hasDerivAt_integral hf] with t ht
+  have h0 := ht 0
+  simp only [h] at h0
+  exact h0.unique (hasDerivAt_const t 0)
 
 end TauCeti

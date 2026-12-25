@@ -17,8 +17,15 @@ sections `Γ(Y, U) ⟶ Γ(X, f⁻¹ U)` are all monomorphisms is an epimorphism
 presheafed-space criterion `AlgebraicGeometry.PresheafedSpace.epi_of_base_surjective_of_c_app_mono`.
 We also record left/right cancellation of global-section maps of an isomorphism
 (`iso_inv_c_app_top_comp_hom`, `iso_hom_c_app_top_comp_inv`) and stalk locality inherited from a
-factorization (`isLocalHom_stalkMap_of_comp_eq`). Descent along quotient maps is in
-`TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Descent`.
+factorization by its second factor (`isLocalHom_stalkMap_of_comp_eq`), and by its first factor when
+the second is surjective on stalks (`isLocalHom_stalkMap_of_comp_eq_of_surjective`). If the stalk
+map of `g` at `f x` is surjective, that of `f ≫ g` at `x` is surjective and every germ killed by the
+latter is killed by the former, then the stalk map of `f` at `x` is bijective
+(`stalkMap_bijective_of_comp`). The range on points of a composite is the image of the range of the
+first morphism (`range_comp_base`), so it lies in the range of the second one
+(`range_comp_base_subset`). The points of `X` sent into a subset by a composite are described
+through the factors (`range_base_subset_preimage_iff`, `base_mem_iff_of_comp_eq`). Descent along
+quotient maps is in `TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Descent`.
 -/
 
 public section
@@ -28,6 +35,31 @@ open CategoryTheory Opposite
 namespace AlgebraicGeometry
 
 namespace LocallyRingedSpace
+
+/-- The range on points of a composite `f ≫ g` of morphisms of locally ringed spaces is the image
+under `g` of the range of `f`. -/
+theorem range_comp_base {X Y Z : LocallyRingedSpace} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    Set.range (f ≫ g).base = g.base '' Set.range f.base := by
+  rw [comp_base, TopCat.coe_comp, Set.range_comp]
+
+/-- The range on points of a composite `f ≫ g` of morphisms of locally ringed spaces lies in the
+range of `g`. -/
+theorem range_comp_base_subset {X Y Z : LocallyRingedSpace} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    Set.range (f ≫ g).base ⊆ Set.range g.base := by
+  rw [range_comp_base]
+  exact Set.image_subset_range _ _
+
+/-- The range on points of `f` lies in the preimage under `g` of a subset `W` exactly when the
+range of `f ≫ g` lies in `W`. -/
+theorem range_base_subset_preimage_iff {X Y Z : LocallyRingedSpace} {f : X ⟶ Y} {g : Y ⟶ Z}
+    {W : Set Z} : Set.range f.base ⊆ g.base ⁻¹' W ↔ Set.range (f ≫ g).base ⊆ W := by
+  rw [range_comp_base, Set.image_subset_iff]
+
+/-- If `f ≫ g = h`, then `g` sends the image of a point under `f` into `W` exactly when `h` sends
+the point into `W`. -/
+theorem base_mem_iff_of_comp_eq {X Y Z : LocallyRingedSpace} {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}
+    (e : f ≫ g = h) {W : Set Z} {x : X} : g.base (f.base x) ∈ W ↔ h.base x ∈ W := by
+  rw [← e, comp_base, ConcreteCategory.comp_apply]
 
 /-- **A morphism of locally ringed spaces which is surjective on points and a monomorphism on
 sections is an epimorphism.** -/
@@ -69,6 +101,41 @@ theorem isLocalHom_stalkMap_of_comp_eq {X Y Z : LocallyRingedSpace.{_}}
   -- `(c.toHom ≫ g).base x'`, only definitionally equal to `g.base (c.base x')`.
   have : IsLocalHom ((c.toHom.stalkMap x').hom.comp (g.stalkMap (c.base x')).hom) := hloc
   exact isLocalHom_of_comp _ (c.toHom.stalkMap x').hom
+
+/-- If `f : X.toPresheafedSpace ⟶ Y.toPresheafedSpace` and `g : Y ⟶ Z` compose to the underlying
+morphism of `h : X ⟶ Z` and the stalk map of `g` at `f x` is surjective, then the stalk map of `f`
+at `x` is local. -/
+theorem isLocalHom_stalkMap_of_comp_eq_of_surjective {X Y Z : LocallyRingedSpace.{_}}
+    (f : X.toPresheafedSpace ⟶ Y.toPresheafedSpace) (g : Y ⟶ Z) (h : X ⟶ Z)
+    (hcomp : f ≫ g.toHom = h.toHom) (x : X) (hg : Function.Surjective (g.stalkMap (f.base x))) :
+    IsLocalHom (f.stalkMap x).hom := by
+  -- the stalk map of `h` is the surjective stalk map of `g` followed by that of `f`
+  have hloc : IsLocalHom ((f ≫ g.toHom).stalkMap x).hom := by
+    rw [hcomp]
+    exact h.prop x
+  rw [PresheafedSpace.stalkMap.comp] at hloc
+  refine ⟨fun a ha ↦ ?_⟩
+  obtain ⟨b, rfl⟩ := hg a
+  exact (hloc.map_nonunit b ha).map _
+
+/-- Let `f : X ⟶ Y` and `g : Y ⟶ Z` be morphisms of locally ringed spaces and `x` a point of `X`.
+If the stalk map of `g` at `f x` is surjective, the stalk map of `f ≫ g` at `x` is surjective,
+and every germ killed by the stalk map of `f ≫ g` at `x` is killed by that of `g` at `f x`, then
+the stalk map of `f` at `x` is bijective. -/
+theorem stalkMap_bijective_of_comp {X Y Z : LocallyRingedSpace.{_}} (f : X ⟶ Y) (g : Y ⟶ Z)
+    (x : X) (hg : Function.Surjective (g.stalkMap (f.base x)))
+    (hfg : Function.Surjective ((f ≫ g).stalkMap x))
+    (hker : ∀ b, (f ≫ g).stalkMap x b = 0 → g.stalkMap (f.base x) b = 0) :
+    Function.Bijective (f.stalkMap x) := by
+  have e (b) : f.stalkMap x (g.stalkMap (f.base x) b) = (f ≫ g).stalkMap x b := by
+    rw [stalkMap_comp]
+    exact (CommRingCat.comp_apply _ _ b).symm
+  refine ⟨(injective_iff_map_eq_zero (f.stalkMap x).hom).mpr fun a ha ↦ ?_, fun c ↦ ?_⟩
+  · -- a germ killed by `f` comes from a germ killed by `f ≫ g`, hence killed by `g`
+    obtain ⟨b, rfl⟩ := hg a
+    exact hker b ((e b).symm.trans ha)
+  · obtain ⟨b, rfl⟩ := hfg c
+    exact ⟨_, e b⟩
 
 end LocallyRingedSpace
 

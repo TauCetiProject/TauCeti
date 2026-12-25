@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Fubini
+public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Module
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport
 
 /-!
@@ -34,6 +35,8 @@ for instance `ℤ[1/p]` for a `p`-adic group.
 
 * `TauCeti.HaarMeasureWithValues.integral_compactlySupportedRep`: the integral is invariant under
   left translation.
+* `TauCeti.HaarMeasureWithValues.integral_rightTranslation`: integrating against the right
+  translate `(g • μ)(K) = μ(K g)` is integrating `x ↦ f(x g⁻¹)` against `μ`.
 * `TauCeti.HaarMeasureWithValues.convolution_assoc`: convolution is associative.
 * `TauCeti.HaarMeasureWithValues.convolution_smul_measure`: `f₁ ⋆_{cμ} f₂ = c (f₁ ⋆_μ f₂)`.
 * `TauCeti.HaarMeasureWithValues.support_convolution_subset`:
@@ -93,6 +96,25 @@ theorem integral_compactlySupportedRep (g : G) (f : compactlySupported A G M) :
     CompactOpensAddContent.integral_compactOpenIndicator, apply_smul]
 
 end Invariance
+
+section RightTranslation
+
+variable [SeparatelyContinuousMul G] [T2Space G] [AddCommMonoid M] [Module A M]
+  (μ : HaarMeasureWithValues A G)
+
+open MulOpposite in
+/-- **Integrating against a right translate.** For the right translate `(g • μ)(K) = μ(K g)`,
+`∫ f d(g • μ) = ∫ f(x g⁻¹) dμ(x)`. -/
+theorem integral_rightTranslation (g : G) (f : compactlySupported A G M) :
+    (rightTranslation A A G g μ).integral f =
+      μ.integral (compactlySupportedRep A Gᵐᵒᵖ G M (op g) f) := by
+  refine (LinearMap.congr_fun
+    ((rightTranslation A A G g μ).eq_integral_of_apply_compactOpenIndicator
+      (μ.integral ∘ₗ compactlySupportedRep A Gᵐᵒᵖ G M (op g)) fun K m ↦ ?_) f).symm
+  rw [LinearMap.comp_apply, compactlySupportedRep_apply_compactOpenIndicator,
+    CompactOpensAddContent.integral_compactOpenIndicator, rightTranslation_apply_apply]
+
+end RightTranslation
 
 /-! ### The convolution kernel and convolution -/
 
@@ -227,7 +249,7 @@ private noncomputable def assocKernel (f₁ f₂ f₃ : compactlySupported A G A
   ⟨(convolutionKernel f₁ f₂ : LocallyConstant (G × G) A) *
       (f₃ : LocallyConstant G A).comap ⟨fun p : G × G ↦ p.1⁻¹ * x, by fun_prop⟩,
     mem_compactlySupported.2 <| by
-      rw [LocallyConstant.coe_mul]
+      rw [FunLike.coe_mul]
       exact (mem_compactlySupported.1 (convolutionKernel f₁ f₂).property).mul_right⟩
 
 omit [T2Space G] in
@@ -281,7 +303,7 @@ theorem convolution_compactOpenIndicator_self (U : OpenSubgroup G) (hU : IsCompa
         compactOpenIndicator_mem_compactlySupported _ 1⟩ := by
   classical
   ext x
-  rw [convolution_apply, Submodule.coe_smul, LocallyConstant.coe_smul, Pi.smul_apply]
+  rw [convolution_apply, Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply]
   by_cases hx : x ∈ U
   · -- For `x ∈ U`, the integrand `y ↦ 1_U(y) 1_U(y⁻¹x)` is `1_U`.
     rw [compactOpenIndicator_of_mem (OpenSubgroup.mem_toCompactOpens.2 hx),

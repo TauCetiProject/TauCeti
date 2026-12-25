@@ -35,7 +35,8 @@ particular, a single subsequence makes countably many sequences converge at once
 subsequence of each of them has a convergent further subsequence
 (`TauCeti.extraction_forall_exists_tendsto`). This is the compactness step of the Arzelà–Ascoli
 theorem. For finitely many properties of extractions, each preserved by further
-extraction, the same holds one property at a time (`TauCeti.extraction_forall_mem_finset`).
+extraction, the same holds one property at a time (`TauCeti.extraction_forall_mem_finset`,
+and `TauCeti.extraction_forall_of_finite` for properties indexed by a finite type).
 
 Finally, a sequence converges along `atTop` exactly when it does so along real (or other floor
 semiring) cutoffs `x ↦ u ⌊x⌋₊` (`TauCeti.tendsto_comp_natFloor_iff`). This compares limits of
@@ -47,7 +48,9 @@ a partial product over the primes `p ≤ n` is a function of the prime count `π
 steps of at most one. For monotone cutoffs `B k` tending to infinity, the index of the block
 `B k ≤ x < B (k + 1)` containing `x` can be chosen to tend to infinity with `x`
 (`TauCeti.exists_tendsto_atTop_le_lt_succ`), which compares a sequence with its values at the
-cutoffs.
+cutoffs. Likewise, for `n : ℕ → ℕ` tending to infinity and `f` monotone, a bound `S k < f (n j)`
+for every `k` in each large block `n j < k ≤ n (j + 1)` gives `S m < f m` for every large `m`
+(`TauCeti.eventually_lt_of_eventually_forall_mem_Ioc_lt`).
 
 In a ring of characteristic zero without zero divisors, `a + k * b` vanishes for all large natural
 numbers `k` exactly when `a = b = 0`, and otherwise it is nonzero for all large `k`
@@ -205,6 +208,18 @@ theorem extraction_forall_mem_finset {ι : Type*} {s : Finset ι} {P : ι → (�
     exact ⟨ψ ∘ ψ', hψ.comp hψ', (Finset.forall_mem_insert _ _ _).2
       ⟨ha, fun i hi ↦ hP i (Finset.mem_insert_of_mem hi) ψ ψ' hψ' (hs i hi)⟩⟩
 
+/-- **Common extraction for properties indexed by a finite type.** Let `P i` be properties of
+extractions `ψ : ℕ → ℕ`, for `i` in a finite type `ι`, each preserved by passing to a further
+extraction. If every extraction has, for each `i`, a further extraction with property `P i`, then
+a single extraction has every property `P i`. -/
+theorem extraction_forall_of_finite {ι : Type*} [Finite ι] {P : ι → (ℕ → ℕ) → Prop}
+    (h : ∀ i (ψ : ℕ → ℕ), StrictMono ψ → ∃ ψ' : ℕ → ℕ, StrictMono ψ' ∧ P i (ψ ∘ ψ'))
+    (hP : ∀ i (ψ ψ' : ℕ → ℕ), StrictMono ψ' → P i ψ → P i (ψ ∘ ψ')) :
+    ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∀ i, P i ψ :=
+  have := Fintype.ofFinite ι
+  (extraction_forall_mem_finset (s := Finset.univ) (fun i _ ↦ h i) fun i _ ↦ hP i).imp
+    fun _ h ↦ ⟨h.1, fun i ↦ h.2 i (Finset.mem_univ i)⟩
+
 /-- A sequence `u` converges along `atTop` if and only if its values `u ⌊x⌋₊` at the natural
 floors of `x` converge as `x → ∞` in a floor semiring such as `ℝ`. -/
 theorem tendsto_comp_natFloor_iff {R X : Type*} [Semiring R] [LinearOrder R]
@@ -255,6 +270,25 @@ theorem exists_tendsto_atTop_le_lt_succ {α : Type*} [LinearOrder α] [NoMaxOrde
   filter_upwards [eventually_ge_atTop (B a)] with x hx
   by_contra! hlt
   exact (hκ x ((hBm (Nat.zero_le a)).trans hx)).2.not_ge ((hBm (Nat.succ_le_of_lt hlt)).trans hx)
+
+/-- Let `n : ℕ → ℕ` tend to infinity and `f` be monotone. If, for all large `j`, every `S k` with
+`n j < k ≤ n (j + 1)` is below `f (n j)`, then `S m < f m` for all large `m`: such an `m` lies in a
+block `n j < m ≤ n (j + 1)` with `j` large, and `f (n j) ≤ f m`. This turns a bound along blocks
+into a bound at every large index, as in Kolmogorov's proof of the law of the iterated
+logarithm. -/
+theorem eventually_lt_of_eventually_forall_mem_Ioc_lt {α : Type*} [Preorder α] {n : ℕ → ℕ}
+    (hn : Tendsto n atTop atTop) {f S : ℕ → α} (hf : Monotone f)
+    (h : ∀ᶠ j in atTop, ∀ k ∈ Set.Ioc (n j) (n (j + 1)), S k < f (n j)) :
+    ∀ᶠ m in atTop, S m < f m := by
+  obtain ⟨J, hJ⟩ := eventually_atTop.1 h
+  filter_upwards [eventually_all.2 fun i : Fin (J + 1) ↦ eventually_gt_atTop (n i)] with m hm
+  -- The first index `i` with `m ≤ n i` exceeds `J`, so it is `j + 1` for some `j ≥ J`.
+  have hex : ∃ i, m ≤ n i := (hn.eventually_ge_atTop m).exists
+  have hJi : J < Nat.find hex := not_le.1 fun hi ↦
+    (Nat.find_spec hex).not_gt (hm ⟨_, Nat.lt_succ_of_le hi⟩)
+  obtain ⟨j, hj⟩ : ∃ j, Nat.find hex = j + 1 := Nat.exists_eq_add_one.2 (J.zero_le.trans_lt hJi)
+  have hjm : n j < m := not_le.1 (Nat.find_min hex (by omega))
+  exact (hJ j (by omega) m ⟨hjm, hj ▸ Nat.find_spec hex⟩).trans_le (hf hjm.le)
 
 /-- In a ring of characteristic zero without zero divisors, `a + k * b` vanishes for all large
 natural numbers `k` exactly when `a = b = 0`, and otherwise it is nonzero for all large `k`. -/

@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Functor.OfSequence
 public import Mathlib.Topology.Category.TopCat.Limits.Pullbacks
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import Mathlib.Topology.Homotopy.TopCat.Basic
+public import Mathlib.Topology.Connected.PathConnected
 public import Mathlib.Topology.Path
 public import TauCeti.Topology.Category.TopCat.Fiber
+import TauCeti.Topology.Constructions.Basic
 
 /-!
 # Pullbacks in `TopCat`
@@ -25,7 +28,8 @@ same fibres as `p`: its fibre over `b'` is the fibre of `p` over `g b'`
 `CategoryTheory.CommSq.fiberMap_pullbackSnd`). A map `f` over `B` induces a map of base changes
 (`TopCat.pullbackMapOfCompEq`), which is `f` on these fibres
 (`TopCat.Hom.fiberPullbackFstIso_hom_naturality`). The square underlying the pullback commutes as a
-square of continuous maps (`TopCat.comp_pullbackSnd_eq_comp_pullbackFst`).
+square of continuous maps (`TopCat.comp_pullbackSnd_eq_comp_pullbackFst`) and is a pullback square
+(`TopCat.isPullback_pullbackSnd_pullbackFst`).
 The inclusion `e ↦ (k, e)` of a fibre of `p` into the base change along `g` at a point `k` over
 it is `TopCat.Hom.pullbackFiberι`; along a path in `K` on which `g` is constant, the fibre
 inclusions at its end points are homotopic (`TopCat.Hom.pullbackFiberιHomotopy`). A map of
@@ -34,6 +38,15 @@ changes (`CategoryTheory.CommSq.pullbackMapOfCompEq`), which is the map of fibre
 inclusions (`CategoryTheory.CommSq.pullbackFiberι_comp_pullbackMapOfCompEq`); for the identity of
 the parameter space and of the base it is `TopCat.pullbackMapOfCompEq`
 (`CategoryTheory.CommSq.pullbackMapOfCompEq_id_eq_topCatPullbackMapOfCompEq`).
+
+The maps of a diagram of spaces `F` are maps over the apex of any cocone `c` over it. So for a map
+`p : E ⟶ c.pt` the base changes `F j ×_{c.pt} E` of `p` along the legs form a diagram
+(`CategoryTheory.Limits.Cocone.pullbackFunctor`), and their projections to `E` form a cocone with
+apex `E` (`CategoryTheory.Limits.Cocone.pullback`), the base change of `c` along `p`. For a
+sequence of spaces `F` with base points `b n` carried to each other by its maps, the parts of these
+base changes over the path components of the base points form a sequence as well
+(`CategoryTheory.Limits.Cocone.pullbackPathComponentFunctor`), with the cocone of their projections
+to `E` (`CategoryTheory.Limits.Cocone.pullbackPathComponent`).
 -/
 
 public section
@@ -90,6 +103,12 @@ lemma comp_pullbackSnd_eq_comp_pullbackFst {X Y Z : TopCat.{u}} (f : X ⟶ Z) (g
     g.hom.comp (pullbackSnd f g).hom = f.hom.comp (pullbackFst f g).hom :=
   congrArg Hom.hom (pullbackCone f g).condition.symm
 
+/-- The base change `TopCat.pullbackFst g p : B' ×_B E ⟶ B'` of `p : E ⟶ B` along `g : B' ⟶ B` is a
+pullback of `p` along `g`, with top map the projection `TopCat.pullbackSnd g p` to `E`. -/
+lemma isPullback_pullbackSnd_pullbackFst (g : B' ⟶ B) (p : E ⟶ B) :
+    IsPullback (pullbackSnd g p) (pullbackFst g p) p g :=
+  (IsPullback.of_isLimit (pullbackConeIsLimit g p)).flip
+
 /-- The map `B' ×_B E ⟶ B' ×_B E'` of the base changes along `g : B' ⟶ B` induced by a map `f`
 over `B`, that is with `f ≫ p' = p`. -/
 def pullbackMapOfCompEq (g : B' ⟶ B) (hf : f ≫ p' = p) :
@@ -141,15 +160,7 @@ variable {E B B' : TopCat.{u}}
 `g b'`. -/
 def fiberPullbackFstIso (p : E ⟶ B) (g : B' ⟶ B) (b' : B') :
     (TopCat.pullbackFst g p).fiber b' ≅ p.fiber (g b') :=
-  TopCat.isoOfHomeo
-    { toFun x := ⟨x.val.val.2, by
-        rw [Set.mem_preimage, Set.mem_singleton_iff, ← x.val.property]
-        exact congrArg g x.property⟩
-      invFun e := ⟨⟨(b', e.val), e.property.symm⟩, rfl⟩
-      left_inv x := Subtype.ext (Subtype.ext (Prod.ext x.property.symm rfl))
-      right_inv _ := rfl
-      continuous_toFun := by fun_prop
-      continuous_invFun := by fun_prop }
+  TopCat.isoOfHomeo (Function.Pullback.fstPreimageHomeomorph (f := g) (g := p) b')
 
 @[reassoc (attr := simp)]
 lemma fiberPullbackFstIso_hom_comp_fiberι (p : E ⟶ B) (g : B' ⟶ B) (b' : B') :
@@ -157,17 +168,21 @@ lemma fiberPullbackFstIso_hom_comp_fiberι (p : E ⟶ B) (g : B' ⟶ B) (b' : B'
       (TopCat.pullbackFst g p).fiberι b' ≫ TopCat.pullbackSnd g p := by
   ext x
   rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, fiberι_apply, fiberι_apply]
-  rfl
+  exact Function.Pullback.fstPreimageHomeomorph_apply_coe (f := g) (g := p) b' x
 
 -- Not `@[simp]`: the reducible `TopCat.pullbackFst` in the fibre's type is unfolded when
 -- indexing, so `simp` never matches the left-hand sides of these two lemmas; use `rw` instead.
 lemma fiberPullbackFstIso_hom_apply_coe (p : E ⟶ B) (g : B' ⟶ B) (b' : B')
     (x : (TopCat.pullbackFst g p).fiber b') :
-    ((p.fiberPullbackFstIso g b').hom x : E) = x.val.val.2 := (rfl)
+    ((p.fiberPullbackFstIso g b').hom x : E) = x.val.val.2 :=
+  Function.Pullback.fstPreimageHomeomorph_apply_coe (f := g) (g := p) b' x
 
 lemma fiberPullbackFstIso_inv_apply_coe (p : E ⟶ B) (g : B' ⟶ B) (b' : B') (x : p.fiber (g b')) :
     ((p.fiberPullbackFstIso g b').inv x : ↑(TopCat.of { q : B' × E // g q.1 = p q.2 })) =
-      ⟨(b', x.val), x.property.symm⟩ := (rfl)
+      ⟨(b', x.val), x.property.symm⟩ :=
+  Subtype.ext <| Prod.ext
+    (Function.Pullback.fst_fstPreimageHomeomorph_symm_apply (f := g) (g := p) b' x)
+    (Function.Pullback.snd_fstPreimageHomeomorph_symm_apply (f := g) (g := p) b' x)
 
 /-- The inclusion `e ↦ (k, e)` of the fibre of `p` over `b` into the base change
 `{(k, e) | g k = p e}` of `p` along `g : K ⟶ B`, at a point `k` of `K` over `b`. For `b = g k` it
@@ -235,9 +250,11 @@ lemma fiberPullbackFstIso_hom_naturality {E' : TopCat.{u}} {p : E ⟶ B} {p' : E
   -- `rw` cannot see through the base point `(𝟙 B') b'` of the fibre map, so compare the points of
   -- `E'` directly: both sides send `x` to `f x.1.1.2`.
   ext x
-  exact (congrArg (fun y : TopCat.of { x : B' × E' // g x.1 = p' x.2 } ↦ y.val.2)
-    (sq'.fiberMap_apply_coe b' x)).trans
-    (sq.fiberMap_apply_coe (g b') ((p.fiberPullbackFstIso g b').hom x)).symm
+  exact (fiberPullbackFstIso_hom_apply_coe p' g b' (sq'.fiberMap b' x)).trans <|
+    (congrArg (fun y : TopCat.of { x : B' × E' // g x.1 = p' x.2 } ↦ y.val.2)
+      (sq'.fiberMap_apply_coe b' x)).trans <|
+    (congrArg f (fiberPullbackFstIso_hom_apply_coe p g b' x).symm).trans
+      (sq.fiberMap_apply_coe (g b') ((p.fiberPullbackFstIso g b').hom x)).symm
 
 /-- The identifications `TopCat.Hom.fiberPullbackFstIso` of the fibres of base changes are natural
 in maps over the base, in the form of restrictions to preimages: on the fibre over `b'`, the map of
@@ -350,3 +367,145 @@ lemma fiberMap_pullbackSnd {E B B' : TopCat.{u}} {p : E ⟶ B} {g : B' ⟶ B}
     ((TopCat.pullbackSnd_apply g p x.val).trans (p.fiberPullbackFstIso_hom_apply_coe g b' x).symm)
 
 end CategoryTheory.CommSq
+
+namespace CategoryTheory.Limits.Cocone
+
+universe u
+
+section PullbackFunctor
+
+variable {J : Type*} [Category J] {F : J ⥤ TopCat.{u}} (c : Cocone F) {E : TopCat.{u}}
+  (p : E ⟶ c.pt)
+
+/-- **The base change of a diagram of spaces along a map to the apex of a cocone.** For a cocone
+`c` over `F` and a map `p : E ⟶ c.pt`, the base change `F j ×_{c.pt} E` of `p` along each leg
+`c.ι.app j`, with the maps `(x, e) ↦ (F.map f x, e)`, which are maps over `E`. For the inclusion
+of a subset `S` of the apex this is the part of the diagram over `S`
+(`CategoryTheory.Limits.Cocone.preimageFunctor`), up to the identification of each base change
+with a preimage. -/
+@[expose, simps obj]
+def pullbackFunctor : J ⥤ TopCat.{u} where
+  obj j := TopCat.of {x : F.obj j × E // c.ι.app j x.1 = p x.2}
+  map {j j'} f := (⟨by simp⟩ : CommSq (𝟙 E) p p (𝟙 c.pt)).pullbackMapOfCompEq
+    (h := c.ι.app j) (h' := c.ι.app j') (F.map f) (by simp)
+  map_id j := by
+    ext x
+    · simp
+    · rfl
+  map_comp f g := by
+    ext x
+    · simp
+    · rfl
+
+@[simp]
+lemma coe_pullbackFunctor_map_apply {j j' : J} (f : j ⟶ j')
+    (x : {x : F.obj j × E // c.ι.app j x.1 = p x.2}) :
+    ((c.pullbackFunctor p).map f x).val = (F.map f x.val.1, x.val.2) :=
+  (rfl)
+
+/-- **The base change of a cocone of spaces along a map to its apex.** The second projections
+`F j ×_{c.pt} E → E` of the base changes of `p : E ⟶ c.pt` along the legs of `c` form a cocone with
+apex `E` over the base change of the diagram (`CategoryTheory.Limits.Cocone.pullbackFunctor`). For
+a fibration `p` over the free loop space and the closed broken geodesics `geoⁿ : 𝓛ⁿM → 𝓛M`, its
+legs are the restrictions of the fibration to the broken geodesics. -/
+@[expose, simps pt]
+def pullback : Cocone (c.pullbackFunctor p) where
+  pt := E
+  ι :=
+    { app j := TopCat.pullbackSnd (c.ι.app j) p
+      naturality _ _ _ := CommSq.pullbackMapOfCompEq_comp_pullbackSnd _ _ _ }
+
+@[simp]
+lemma pullback_ι_app (j : J) : (c.pullback p).ι.app j = TopCat.pullbackSnd (c.ι.app j) p :=
+  (rfl)
+
+end PullbackFunctor
+
+section PathComponent
+
+variable {F : ℕ ⥤ TopCat.{u}} (c : Cocone F) {E : TopCat.{u}} (p : E ⟶ c.pt) {b : ∀ n, F.obj n}
+  (hb : ∀ n, F.map (homOfLE (n.le_add_right 1)) (b n) = b (n + 1))
+
+/-- The map `(y, e) ↦ (F.map y, e)` of base changes `F n ×_{c.pt} E → F (n + 1) ×_{c.pt} E` of
+`p : E ⟶ c.pt` along the legs of a cocone `c` over a sequence of spaces, restricted to the parts
+over the path components of the base points `b n` and `b (n + 1)`, which the map of the sequence
+matches. -/
+def pullbackPathComponentMap (n : ℕ) :
+    TopCat.of (TopCat.pullbackFst (c.ι.app n) p ⁻¹' pathComponent (b n)) ⟶
+      TopCat.of (TopCat.pullbackFst (c.ι.app (n + 1)) p ⁻¹' pathComponent (b (n + 1))) :=
+  have h : MapsTo ((c.pullbackFunctor p).map (homOfLE (n.le_add_right 1)))
+      (TopCat.pullbackFst (c.ι.app n) p ⁻¹' pathComponent (b n))
+      (TopCat.pullbackFst (c.ι.app (n + 1)) p ⁻¹' pathComponent (b (n + 1))) := fun _ hy ↦
+    hb n ▸ (mem_pathComponent_iff.1 hy).map (F.map (homOfLE (n.le_add_right 1))).hom.continuous
+  TopCat.ofHom ⟨h.restrict _ _ _,
+    ((c.pullbackFunctor p).map (homOfLE (n.le_add_right 1))).hom.continuous.restrict h⟩
+
+/-- On points, `CategoryTheory.Limits.Cocone.pullbackPathComponentMap` is the map of base
+changes. Not `@[simp]`: `simp` unfolds the abbreviation `TopCat.pullbackFst` in the type of its
+left-hand side. -/
+lemma coe_pullbackPathComponentMap_apply (n : ℕ)
+    (y : TopCat.pullbackFst (c.ι.app n) p ⁻¹' pathComponent (b n)) :
+    (c.pullbackPathComponentMap p hb n y).val = (c.pullbackFunctor p).map
+      (homOfLE (n.le_add_right 1)) y.val :=
+  (rfl)
+
+/-- The restricted map of base changes followed by the inclusion of the part over the path
+component of `b (n + 1)` is the inclusion of the part over the path component of `b n` followed by
+the map of base changes. -/
+@[reassoc]
+lemma pullbackPathComponentMap_comp_subtypeVal (n : ℕ) :
+    c.pullbackPathComponentMap p hb n ≫ TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ =
+      TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ ≫
+        (c.pullbackFunctor p).map (homOfLE (n.le_add_right 1)) :=
+  (rfl)
+
+/-- **The parts of the base changes over the path components of the base points.** For a cocone
+`c` over a sequence of spaces `F`, points `b n` of the stages with `F.map (b n) = b (n + 1)`, and a
+map `p : E ⟶ c.pt`, the subspaces of the base changes `F n ×_{c.pt} E` lying over the path
+components of the `b n`, along the restrictions of the maps of base changes
+(`CategoryTheory.Limits.Cocone.pullbackPathComponentMap`). Its objects and successor maps are read
+off definitionally, as for `CategoryTheory.Functor.ofSequence`. -/
+@[expose] def pullbackPathComponentFunctor : ℕ ⥤ TopCat.{u} :=
+  Functor.ofSequence (c.pullbackPathComponentMap p hb)
+
+/-- The objects of `CategoryTheory.Limits.Cocone.pullbackPathComponentFunctor` are the parts of
+the base changes over the path components of the base points. -/
+@[simp]
+lemma pullbackPathComponentFunctor_obj (n : ℕ) :
+    (c.pullbackPathComponentFunctor p hb).obj n =
+      TopCat.of (TopCat.pullbackFst (c.ι.app n) p ⁻¹' pathComponent (b n)) :=
+  (rfl)
+
+/-- The successor maps of `CategoryTheory.Limits.Cocone.pullbackPathComponentFunctor` are the
+restrictions of the maps of base changes. -/
+@[simp]
+lemma pullbackPathComponentFunctor_map_homOfLE_succ (n : ℕ) :
+    (c.pullbackPathComponentFunctor p hb).map (homOfLE (n.le_add_right 1)) =
+      c.pullbackPathComponentMap p hb n :=
+  Functor.ofSequence_map_homOfLE_succ _ n
+
+/-- **The restriction of a base change to the path components of the base points.** The
+projections `(y, e) ↦ e` to `E` of the parts of the base changes `F n ×_{c.pt} E` over the path
+components of the `b n` form a cocone with apex `E` over
+`CategoryTheory.Limits.Cocone.pullbackPathComponentFunctor`. -/
+@[expose, simps pt]
+def pullbackPathComponent : Cocone (c.pullbackPathComponentFunctor p hb) where
+  pt := E
+  ι := NatTrans.ofSequence
+    (fun n ↦ TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ ≫ TopCat.pullbackSnd (c.ι.app n) p)
+    fun _ ↦ by
+      rw [pullbackPathComponentFunctor_map_homOfLE_succ]
+      -- Both sides are `(y, e) ↦ e` by definition: the maps of base changes keep the point of `E`.
+      rfl
+
+/-- The legs of `CategoryTheory.Limits.Cocone.pullbackPathComponent` are the inclusions of the
+parts into the base changes followed by their projections to `E`. -/
+@[simp]
+lemma pullbackPathComponent_ι_app (n : ℕ) :
+    (c.pullbackPathComponent p hb).ι.app n =
+      TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ ≫ TopCat.pullbackSnd (c.ι.app n) p :=
+  (rfl)
+
+end PathComponent
+
+end CategoryTheory.Limits.Cocone

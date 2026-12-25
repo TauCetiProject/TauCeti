@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.KrullDimension.Zero
 public import Mathlib.RingTheory.LocalProperties.Reduced
 public import TauCeti.RingTheory.CohenMacaulay.Basic
 public import TauCeti.RingTheory.RegularLocalRing.Locus
+public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import TauCeti.RingTheory.CohenMacaulay.Localization
 import TauCeti.RingTheory.Ideal.AssociatedPrime.Basic
 import TauCeti.RingTheory.KrullDimension.Module
@@ -57,7 +58,9 @@ the support of `M` imposes no condition.
 * `TauCeti.isReduced_iff_satisfiesSerreR_zero_and_satisfiesSerreS_one`: a Noetherian ring is
   reduced if and only if it satisfies `(R_0)` and `(S_1)` (Stacks, Lemma 10.157.3 (031R)); the
   forward half of `(R_0)` is `IsReduced.satisfiesSerreR_zero`, which needs no Noetherian
-  hypothesis.
+  hypothesis. More precisely `(R_0)` says that the localizations at the minimal primes are reduced
+  (`Ring.satisfiesSerreR_zero_iff`), so under `(S_1)` reducedness can be checked there
+  (`Module.SatisfiesSerreS.isReduced_iff_forall_mem_minimalPrimes`).
 
 The dimension input to `Module.satisfiesSerreS_one_iff` is
 `Module.supportDim_localizedModule_nonpos_iff`, in `TauCeti.RingTheory.KrullDimension.Module`:
@@ -172,6 +175,34 @@ theorem satisfiesSerreS_self_iff : SatisfiesSerreS n R R ↔ ∀ (p : Ideal R) [
   let e := LocalizedModule.equivLocalization p.primeCompl
   rw [supportDim_eq_of_equiv e, supportDim_self_eq_ringKrullDim, depth_eq_of_linearEquiv e]
 
+/-- In a domain `R` satisfying Serre's condition `(S₂)`, any open subset of `Spec R`
+containing the generic point and all primes of height one has depth at least two at every point
+outside it. -/
+theorem SatisfiesSerreS.two_le_depth_of_forall_height_eq_one [IsDomain R]
+    (hS₂ : Module.SatisfiesSerreS 2 R R) (W : TopologicalSpace.Opens (PrimeSpectrum R))
+    (hbot : (⊥ : PrimeSpectrum R) ∈ W)
+    (hheight : ∀ (p : Ideal R) (hp : p.IsPrime), p.height = 1 → (⟨p, hp⟩ : PrimeSpectrum R) ∈ W) :
+    ∀ p : PrimeSpectrum R, p ∉ W →
+      2 ≤ depth (ModuleCat.of (Localization.AtPrime p.asIdeal)
+        (Localization.AtPrime p.asIdeal)) := by
+  intro p hp
+  have hp_ne_bot : p.asIdeal ≠ ⊥ := fun h ↦
+    hp (PrimeSpectrum.ext (h.trans (PrimeSpectrum.asIdeal_bot).symm) ▸ hbot)
+  have hp_ht_ne_zero : p.asIdeal.height ≠ 0 := by
+    rwa [ne_eq, Ideal.height_eq_zero_iff_eq_bot]
+  have hp_ht_ne_one : p.asIdeal.height ≠ 1 := fun h ↦ hp (hheight p.asIdeal p.isPrime h)
+  have hp_ht_ge_two : 2 ≤ p.asIdeal.height := by
+    rcases lt_trichotomy p.asIdeal.height 1 with h0 | h1 | h2
+    · exact absurd (Order.lt_one_iff.mp h0) hp_ht_ne_zero
+    · exact absurd h1 hp_ht_ne_one
+    · exact Order.add_one_le_of_lt h2
+  have hdim : (2 : WithBot ℕ∞) ≤ ringKrullDim (Localization.AtPrime p.asIdeal) := by
+    rw [IsLocalization.AtPrime.ringKrullDim_eq_height p.asIdeal]
+    exact WithBot.coe_le_coe.mpr hp_ht_ge_two
+  have hserre := (Module.satisfiesSerreS_self_iff.mp hS₂ p.asIdeal)
+  rw [min_eq_left (by exact_mod_cast hdim), ← WithBot.coe_natCast, WithBot.coe_le_coe] at hserre
+  exact_mod_cast hserre
+
 end Module
 
 namespace Ring
@@ -225,16 +256,25 @@ theorem IsRegularRing.satisfiesSerreS {R : Type u} [CommRing R] [IsRegularRing R
   Module.satisfiesSerreS_self_iff.2 fun _ _ ↦
     (min_le_right _ _).trans TauCeti.IsRegularLocalRing.depth_eq_ringKrullDim.ge
 
+/-- A ring satisfies `(R_0)` if and only if its localizations at the minimal primes are reduced:
+these localizations have dimension zero, where reduced local rings are fields. -/
+theorem Ring.satisfiesSerreR_zero_iff {R : Type u} [CommRing R] : Ring.SatisfiesSerreR 0 R ↔
+    ∀ (p : Ideal R) [p.IsPrime], p ∈ minimalPrimes R → IsReduced (Localization.AtPrime p) := by
+  refine ⟨fun h p _ hp ↦ ?_, fun h p hp ↦ ?_⟩
+  · have := Ring.satisfiesSerreR_iff.1 h p (Ideal.height_eq_zero_iff.2 hp).le
+    infer_instance
+  · have hmin : p.asIdeal ∈ minimalPrimes R := Ideal.height_eq_zero_iff.1 (by simpa using hp)
+    have := h p.asIdeal hmin
+    have : Ring.KrullDimLE 0 (Localization.AtPrime p.asIdeal) := .of_isLocalization _ hmin _
+    have hfield := Ring.KrullDimLE.isField_of_isReduced (R := Localization.AtPrime p.asIdeal)
+    have := hfield.isDomain
+    have := hfield.isPrincipalIdealRing
+    exact TauCeti.Excellence.mem_regularLocus.2 inferInstance
+
 /-- A reduced ring satisfies `(R_0)`: its localizations at minimal primes are fields. -/
 theorem IsReduced.satisfiesSerreR_zero {R : Type u} [CommRing R] [IsReduced R] :
-    Ring.SatisfiesSerreR 0 R := fun p hp ↦ by
-  have : Ring.KrullDimLE 0 (Localization.AtPrime p.asIdeal) := Ring.krullDimLE_iff.2 <| by
-    rw [IsLocalization.AtPrime.ringKrullDim_eq_height p.asIdeal]
-    exact_mod_cast hp
-  have hfield := Ring.KrullDimLE.isField_of_isReduced (R := Localization.AtPrime p.asIdeal)
-  have := hfield.isDomain
-  have := hfield.isPrincipalIdealRing
-  exact TauCeti.Excellence.mem_regularLocus.2 inferInstance
+    Ring.SatisfiesSerreR 0 R :=
+  Ring.satisfiesSerreR_zero_iff.2 fun _ _ _ ↦ inferInstance
 
 namespace TauCeti
 
@@ -265,6 +305,15 @@ theorem isReduced_iff_satisfiesSerreR_zero_and_satisfiesSerreS_one {R : Type u} 
     exact hs (hxP (Submodule.mem_colon_singleton.2 (by simpa using hsx)))
 
 end TauCeti
+
+/-- A Noetherian ring satisfying `(S_1)`, that is, without embedded primes, is reduced if and only
+if its localizations at the minimal primes are reduced. -/
+theorem Module.SatisfiesSerreS.isReduced_iff_forall_mem_minimalPrimes {R : Type u} [CommRing R]
+    [IsNoetherianRing R] (h : Module.SatisfiesSerreS 1 R R) :
+    IsReduced R ↔ ∀ (p : Ideal R) [p.IsPrime], p ∈ minimalPrimes R →
+      IsReduced (Localization.AtPrime p) := by
+  rw [TauCeti.isReduced_iff_satisfiesSerreR_zero_and_satisfiesSerreS_one, and_iff_left h,
+    Ring.satisfiesSerreR_zero_iff]
 
 /-- A Noetherian domain, such as `ℤ` or a polynomial ring over a field, has no embedded primes. -/
 example {R : Type u} [CommRing R] [IsDomain R] [IsNoetherianRing R] :

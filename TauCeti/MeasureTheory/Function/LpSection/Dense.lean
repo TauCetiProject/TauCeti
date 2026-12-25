@@ -69,10 +69,16 @@ piece is at most a constant times the distance from `g` to `g'`.
 * `ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq`: if `Q` is a formal adjoint
   of an operator `P` on smooth sections of bundles with Hermitian fibres, then `P` is a formal
   adjoint of `Q`.
+* `ContMDiffSection.integral_inner_sum_comp_comp`: an operator `∑ₖ Lₖ Tₖ Rₖ` assembled from
+  blocks has the formal adjoint `∑ₖ R'ₖ T'ₖ L'ₖ` assembled from formal adjoints of the factors.
 * `ContMDiffSection.ker_comp_add_comp_eq_inf_ker`: for formally adjoint pairs `P`, `P'` and `Q`,
   `Q'` over a compact base, the kernel of the Laplacian `P P' + Q' Q` is `ker P' ⊓ ker Q`.
 * `ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq`: the range of `P` meets the
   kernel of its formal adjoint only in `0`.
+* `ContMDiffSection.re_integral_inner_comp_nonneg_of_forall_integral_inner_eq`,
+  `ContMDiffSection.integral_inner_comp_eq_norm_sq_of_forall_integral_inner_eq`: for a formal
+  adjoint `P'` of `P`, `P' P` is nonnegative on smooth sections, and over a compact base
+  `∫ ⟪P' (P u), u⟫ dμ = ‖P u‖²_{L²}`.
 * `ContMDiffSection.forall_integral_inner_add_eq`,
   `ContMDiffSection.comp_eq_zero_of_forall_integral_inner_eq`,
   `ContMDiffSection.ker_add_eq_inf_ker`: for a two-periodic complex `P : Γ(E) → Γ(E')`,
@@ -484,6 +490,21 @@ theorem integral_inner_symm_of_forall_integral_inner_eq
   -- The fibres `E x` and `E' x` vary with `x`, so conjugate under the integral pointwise.
   simpa only [← integral_conj, inner_conj_symm] using congr_arg (starRingEnd ℂ) (hPQ u v).symm
 
+/-- **`P' P` is nonnegative.** If `P' : Γ(E') → Γ(E)` is a formal adjoint of `P : Γ(E) → Γ(E')`
+for `μ` and the Hermitian metrics, then `0 ≤ re ∫ ⟪P' (P u), u⟫ dμ` for every smooth section `u`,
+since `∫ ⟪P' (P u), u⟫ dμ = ∫ ⟪P u, P u⟫ dμ`. Over a compact base and for a finite measure, this
+integral is `‖P u‖²` in `L²(E', μ)`
+(`ContMDiffSection.integral_inner_comp_eq_norm_sq_of_forall_integral_inner_eq`). -/
+theorem re_integral_inner_comp_nonneg_of_forall_integral_inner_eq
+    {P : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', E'⟯} {P' : Cₛ^∞⟮I; F', E'⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, E⟯}
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) (u : Cₛ^∞⟮I; F, E⟯) :
+    0 ≤ RCLike.re (∫ x, ⟪(P' ∘ₗ P) u x, u x⟫_ℂ ∂μ) := by
+  rw [LinearMap.comp_apply, integral_inner_symm_of_forall_integral_inner_eq hPP']
+  by_cases h : Integrable (fun x ↦ ⟪P u x, P u x⟫_ℂ) μ
+  · rw [← integral_re h]
+    exact integral_nonneg fun x ↦ inner_self_nonneg
+  · rw [integral_undef h, map_zero]
+
 end ContMDiffSection
 
 /-! ### Laplacians of formally adjoint pairs -/
@@ -531,7 +552,7 @@ theorem ker_comp_add_comp_eq_inf_ker [μ.IsOpenPosMeasure] [TauCeti.ContinuousFi
       rw [hq, h, map_zero, inner_zero_right]
     rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K] at this
     exact Complex.ofReal_eq_zero.1 (by push_cast; exact this)
-  have h' := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 h0
+  have h' := (add_eq_zero_iff_of_nonneg_left (sq_nonneg _) (sq_nonneg _)).1 h0
   refine ⟨toLp_injective 2 μ ?_, toLp_injective 2 μ ?_⟩
   · rw [map_zero, ← norm_eq_zero, ← pow_eq_zero_iff two_ne_zero, h'.1]
   · rw [map_zero, ← norm_eq_zero, ← pow_eq_zero_iff two_ne_zero, h'.2]
@@ -550,6 +571,16 @@ theorem disjoint_range_ker_of_forall_integral_inner_eq [μ.IsOpenPosMeasure]
   rw [map_zero, ← inner_self_eq_zero (𝕜 := ℂ), inner_toLp, hPP', LinearMap.mem_ker.1 hu]
   simp
 
+/-- **The quadratic form of `P' P`.** If `P' : Γ(E') → Γ(E)` is a formal adjoint of
+`P : Γ(E) → Γ(E')` for `μ` and the Hermitian metrics, then `∫ ⟪P' (P u), u⟫ dμ = ‖P u‖²` in
+`L²(E', μ)`. -/
+theorem integral_inner_comp_eq_norm_sq_of_forall_integral_inner_eq
+    {P : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', E'⟯} {P' : Cₛ^∞⟮I; F', E'⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, E⟯}
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) (u : Cₛ^∞⟮I; F, E⟯) :
+    ∫ x, ⟪P' (P u) x, u x⟫_ℂ ∂μ = (‖toLp 2 μ (P u)‖ : ℂ) ^ 2 := by
+  rw [integral_inner_symm_of_forall_integral_inner_eq hPP', ← inner_toLp,
+    inner_self_eq_norm_sq_to_K, RCLike.ofReal_eq_complex_ofReal]
+
 /-- **The formal adjoint of a folded operator.** If `P' : Γ(E') → Γ(E)` is a formal adjoint of
 `P : Γ(E) → Γ(E')` and `Q' : Γ(E) → Γ(E')` one of `Q : Γ(E') → Γ(E)`, for `μ` and the Hermitian
 metrics, then `P' + Q` is a formal adjoint of `P + Q'`. -/
@@ -563,6 +594,38 @@ theorem forall_integral_inner_add_eq [TauCeti.ContinuousFiberNorm F E]
   simp only [LinearMap.add_apply, ← inner_toLp, map_add, inner_add_left, inner_add_right]
   simp only [inner_toLp]
   rw [hPP', integral_inner_symm_of_forall_integral_inner_eq hQQ']
+
+/-- **The formal adjoint of an operator assembled from blocks.** If `L'ₖ`, `T'ₖ`, `R'ₖ` are
+formal adjoints of `Lₖ : Γ(Yₖ) → Γ(E')`, `Tₖ : Γ(Xₖ) → Γ(Yₖ)` and `Rₖ : Γ(E) → Γ(Xₖ)` for `μ`
+and the Hermitian metrics, then `∑ₖ R'ₖ T'ₖ L'ₖ` is a formal adjoint of `∑ₖ Lₖ Tₖ Rₖ`. -/
+theorem integral_inner_sum_comp_comp [TauCeti.ContinuousFiberNorm F E] {ι : Type*} [Fintype ι]
+    {FX : ι → Type*} [∀ k, NormedAddCommGroup (FX k)] [∀ k, NormedSpace ℂ (FX k)]
+    {X : ι → B → Type*} [∀ k, TopologicalSpace (TotalSpace (FX k) (X k))]
+    [∀ k x, NormedAddCommGroup (X k x)] [∀ k x, InnerProductSpace ℂ (X k x)]
+    [∀ k, FiberBundle (FX k) (X k)] [∀ k, VectorBundle ℝ (FX k) (X k)]
+    [∀ k, VectorBundle ℂ (FX k) (X k)] {FY : ι → Type*} [∀ k, NormedAddCommGroup (FY k)]
+    [∀ k, NormedSpace ℂ (FY k)] {Y : ι → B → Type*}
+    [∀ k, TopologicalSpace (TotalSpace (FY k) (Y k))] [∀ k x, NormedAddCommGroup (Y k x)]
+    [∀ k x, InnerProductSpace ℂ (Y k x)] [∀ k, FiberBundle (FY k) (Y k)]
+    [∀ k, VectorBundle ℝ (FY k) (Y k)] [∀ k, VectorBundle ℂ (FY k) (Y k)]
+    {L : ∀ k, Cₛ^∞⟮I; FY k, Y k⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', E'⟯}
+    {L' : ∀ k, Cₛ^∞⟮I; F', E'⟯ →ₗ[ℂ] Cₛ^∞⟮I; FY k, Y k⟯}
+    {T : ∀ k, Cₛ^∞⟮I; FX k, X k⟯ →ₗ[ℂ] Cₛ^∞⟮I; FY k, Y k⟯}
+    {T' : ∀ k, Cₛ^∞⟮I; FY k, Y k⟯ →ₗ[ℂ] Cₛ^∞⟮I; FX k, X k⟯}
+    {R : ∀ k, Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; FX k, X k⟯}
+    {R' : ∀ k, Cₛ^∞⟮I; FX k, X k⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, E⟯}
+    (hLL' : ∀ k u v, ∫ x, ⟪L k u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, L' k v x⟫_ℂ ∂μ)
+    (hTT' : ∀ k u v, ∫ x, ⟪T k u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, T' k v x⟫_ℂ ∂μ)
+    (hRR' : ∀ k u v, ∫ x, ⟪R k u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, R' k v x⟫_ℂ ∂μ) (u v) :
+    ∫ x, ⟪(∑ k, L k ∘ₗ T k ∘ₗ R k) u x, v x⟫_ℂ ∂μ =
+      ∫ x, ⟪u x, (∑ k, R' k ∘ₗ T' k ∘ₗ L' k) v x⟫_ℂ ∂μ := by
+  -- Expand in `L²` and move the three factors of each block across, one at a time.
+  rw [← inner_toLp, ← inner_toLp]
+  simp only [LinearMap.sum_apply, map_sum, sum_inner, inner_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [inner_toLp, inner_toLp]
+  simp only [LinearMap.comp_apply]
+  rw [hLL', hTT', hRR']
 
 omit [TauCeti.ContinuousFiberNorm F' E'] in
 /-- **Formal adjoints of a complex form a complex.** For a measure positive on nonempty open sets,

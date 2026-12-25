@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.WeberEquation
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Weber's parabolic cylinder functions `U`, `V` and `D`
@@ -26,6 +27,12 @@ function is `D_ν(z) = U(−ν − ½, z)` (DLMF 12.2.5).
 
 ## Main results
 
+* `TauCeti.parabolicCylinderU_conj`, `TauCeti.parabolicCylinderV_conj`,
+  `TauCeti.parabolicCylinderD_conj`: `U(conj a, conj z) = conj U(a, z)`, and the same for `V` and
+  `D`;
+* `TauCeti.parabolicCylinderU_ofReal_im`, `TauCeti.parabolicCylinderV_ofReal_im`,
+  `TauCeti.parabolicCylinderD_ofReal_im`: `U(a, x)`, `V(a, x)` and `D_ν(x)` are real for real
+  `a`, `ν` and `x`;
 * `TauCeti.differentiable_parabolicCylinderU`, `TauCeti.differentiable_parabolicCylinderU_left`,
   `TauCeti.differentiable_uncurry_parabolicCylinderU`, and the same for `V` and `D`: the three
   functions are entire in each variable and holomorphic in both jointly;
@@ -36,7 +43,11 @@ function is `D_ν(z) = U(−ν − ½, z)` (DLMF 12.2.5).
   `TauCeti.parabolicCylinderV_zero_right`, `TauCeti.deriv_parabolicCylinderV_zero_right`: the
   initial values DLMF 12.2.6–12.2.9, for every `a`, with Mathlib's totalized Gamma function;
 * `TauCeti.parabolicCylinderU_neg_one_half`, `TauCeti.parabolicCylinderU_neg_three_halves`:
-  `U(−½, z) = e^{−z²/4}` and `U(−3/2, z) = z e^{−z²/4}`.
+  `U(−½, z) = e^{−z²/4}` and `U(−3/2, z) = z e^{−z²/4}`;
+* `TauCeti.parabolicCylinderU_neg_natCast_sub_one_half_neg_right`,
+  `TauCeti.parabolicCylinderV_natCast_add_one_half_neg_right`: the parities
+  `U(−n − ½, −z) = (−1)ⁿ U(−n − ½, z)` and `V(n + ½, −z) = (−1)ⁿ V(n + ½, z)` (DLMF 12.2.13,
+  12.2.14).
 
 ## References
 
@@ -44,6 +55,8 @@ function is `D_ν(z) = U(−ν − ½, z)` (DLMF 12.2.5).
   §12.4, <https://dlmf.nist.gov/12.4>.
 * N. M. Temme, *Special Functions: An Introduction to the Classical Functions of Mathematical
   Physics*, Wiley, 1996, §7.3.3, p. 179, equation (7.21).
+* W. Magnus, F. Oberhettinger and R. P. Soni, *Formulas and Theorems for the Special Functions
+  of Mathematical Physics*, 3rd ed., Springer, 1966, §8.1.1, p. 325 (reality of `U` and `V`).
 
 The definitions follow the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
 `DLMF/ParabolicCylinder/Basic/Functions.lean` (`parabolicCylinderU`, `parabolicCylinderV`,
@@ -59,7 +72,7 @@ public section
 noncomputable section
 
 open Complex
-open scoped Real
+open scoped ComplexConjugate Real
 
 namespace TauCeti
 
@@ -107,6 +120,43 @@ def parabolicCylinderD (ν z : ℂ) : ℂ := parabolicCylinderU (-ν - 1 / 2) z
 /-- Whittaker's `D_ν(z)` is Weber's `U(−ν − ½, z)`. -/
 theorem parabolicCylinderD_def (ν z : ℂ) :
     parabolicCylinderD ν z = parabolicCylinderU (-ν - 1 / 2) z := (rfl)
+
+/-! ### Conjugation and reality -/
+
+/-- Weber's `U` commutes with complex conjugation: `U(conj a, conj z) = conj U(a, z)`. -/
+theorem parabolicCylinderU_conj (a z : ℂ) :
+    parabolicCylinderU (conj a) (conj z) = conj (parabolicCylinderU a z) := by
+  simp only [parabolicCylinderU_def, map_sub, map_mul, map_inv₀, conj_ofReal, ← ofNat_cpow_conj,
+    ← Gamma_conj, parabolicCylinderEven_conj, parabolicCylinderOdd_conj, map_neg, map_add,
+    map_div₀, map_one, map_ofNat]
+
+/-- Weber's `V` commutes with complex conjugation: `V(conj a, conj z) = conj V(a, z)`. -/
+theorem parabolicCylinderV_conj (a z : ℂ) :
+    parabolicCylinderV (conj a) (conj z) = conj (parabolicCylinderV a z) := by
+  simp only [parabolicCylinderV_def, map_sub, map_mul, map_inv₀, map_pow, conj_ofReal,
+    ← ofNat_cpow_conj, ← Gamma_conj, parabolicCylinderEven_conj, parabolicCylinderOdd_conj,
+    map_add, map_div₀, map_one, map_ofNat]
+
+/-- `U(a, x)` is real for real `a` and `x`. -/
+@[simp]
+theorem parabolicCylinderU_ofReal_im (a x : ℝ) : (parabolicCylinderU a x).im = 0 :=
+  conj_eq_iff_im.1 (by rw [← parabolicCylinderU_conj, conj_ofReal, conj_ofReal])
+
+/-- `V(a, x)` is real for real `a` and `x`. -/
+@[simp]
+theorem parabolicCylinderV_ofReal_im (a x : ℝ) : (parabolicCylinderV a x).im = 0 :=
+  conj_eq_iff_im.1 (by rw [← parabolicCylinderV_conj, conj_ofReal, conj_ofReal])
+
+/-- Whittaker's `D` commutes with complex conjugation: `D_{conj ν}(conj z) = conj D_ν(z)`. -/
+theorem parabolicCylinderD_conj (ν z : ℂ) :
+    parabolicCylinderD (conj ν) (conj z) = conj (parabolicCylinderD ν z) := by
+  simp only [parabolicCylinderD_def, ← parabolicCylinderU_conj, map_sub, map_neg, map_div₀,
+    map_one, map_ofNat]
+
+/-- `D_ν(x)` is real for real `ν` and `x`. -/
+@[simp]
+theorem parabolicCylinderD_ofReal_im (ν x : ℝ) : (parabolicCylinderD ν x).im = 0 :=
+  conj_eq_iff_im.1 (by rw [← parabolicCylinderD_conj, conj_ofReal, conj_ofReal])
 
 /-! ### Analyticity -/
 
@@ -293,5 +343,39 @@ theorem parabolicCylinderU_neg_three_halves (z : ℂ) :
     parabolicCylinderOdd_neg_three_halves]
   field_simp
   ring
+
+/-! ### Parity at special parameters -/
+
+/-- **DLMF 12.2.13**: at the Hermite parameters `a = −n − ½`, `n : ℕ`, Weber's function has the
+parity of `n`: `U(−n − ½, −z) = (−1)ⁿ U(−n − ½, z)`. -/
+theorem parabolicCylinderU_neg_natCast_sub_one_half_neg_right (n : ℕ) (z : ℂ) :
+    parabolicCylinderU (-n - 1 / 2) (-z) = (-1) ^ n * parabolicCylinderU (-n - 1 / 2) z := by
+  rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
+  · have h : (1 / 4 : ℂ) + (-((2 * m : ℕ) : ℂ) - 1 / 2) / 2 = -(m : ℂ) := by push_cast; ring
+    simp only [parabolicCylinderU_def, h, Gamma_neg_nat_eq_zero, inv_zero, mul_zero, zero_mul,
+      sub_zero, parabolicCylinderEven_neg_right,
+      Even.neg_one_pow ⟨m, two_mul m⟩, one_mul]
+  · have h : (3 / 4 : ℂ) + (-((2 * m + 1 : ℕ) : ℂ) - 1 / 2) / 2 = -(m : ℂ) := by
+      push_cast; ring
+    simp only [parabolicCylinderU_def, h, Gamma_neg_nat_eq_zero, inv_zero, mul_zero, zero_mul,
+      zero_sub, parabolicCylinderOdd_neg_right]
+    rw [Odd.neg_one_pow ⟨m, rfl⟩]
+    ring
+
+/-- **DLMF 12.2.14**: at the parameters `a = n + ½`, `n : ℕ`, the second function has the parity
+of `n`: `V(n + ½, −z) = (−1)ⁿ V(n + ½, z)`. -/
+theorem parabolicCylinderV_natCast_add_one_half_neg_right (n : ℕ) (z : ℂ) :
+    parabolicCylinderV (n + 1 / 2) (-z) = (-1) ^ n * parabolicCylinderV (n + 1 / 2) z := by
+  rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
+  · have h : (1 / 4 : ℂ) - (((2 * m : ℕ) : ℂ) + 1 / 2) / 2 = -(m : ℂ) := by push_cast; ring
+    simp only [parabolicCylinderV_def, h, Gamma_neg_nat_eq_zero, inv_zero, zero_pow two_ne_zero,
+      mul_zero, zero_mul, add_zero, parabolicCylinderEven_neg_right,
+      Even.neg_one_pow ⟨m, two_mul m⟩, one_mul]
+  · have h : (3 / 4 : ℂ) - (((2 * m + 1 : ℕ) : ℂ) + 1 / 2) / 2 = -(m : ℂ) := by
+      push_cast; ring
+    simp only [parabolicCylinderV_def, h, Gamma_neg_nat_eq_zero, inv_zero, zero_pow two_ne_zero,
+      mul_zero, zero_mul, zero_add, parabolicCylinderOdd_neg_right]
+    rw [Odd.neg_one_pow ⟨m, rfl⟩]
+    ring
 
 end TauCeti

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.NumberTheory.Padics.ValuativeRel
-import TauCeti.RingTheory.Valuation.PeriodTruncation
+import TauCeti.RingTheory.Valuation.PeriodTruncation.FilteredFrobeniusModule
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
@@ -19,7 +19,8 @@ characteristic `p`, and `Fil¹ A(ℚ_p) = 0`, since `v₀ x ≥ 1 / p` already f
 general theorem `Valuation.periodFiltration_eq_bot` only gives `Filⁱ = 0` for `i > r`.
 
 For a perfect ring `k` of characteristic `p` and any ring map `W(k) → v.integer`, the divided
-Frobenius is semilinear for the Witt-vector Frobenius `σ`.
+Frobenius is semilinear for the Witt-vector Frobenius `σ`, and the truncation is a filtered
+Frobenius module over `(W(k), σ, p)` with filtration supported in `[0, r]`.
 -/
 
 namespace Padic
@@ -65,3 +66,11 @@ example {E Γ₀ : Type*} [Field E] [LinearOrderedCommGroupWithZero Γ₀] {v : 
       Ideal.Quotient.mk _ (f (WittVector.frobenius w)) * v.periodFrobenius p r i a :=
   Valuation.periodFrobenius_smul_of_isFrobeniusLift hp0 hp1 hr
     (WittVector.isFrobeniusLift_frobenius p k) f w a
+
+-- Over `(W(k), σ, p)`, the truncation is a filtered Frobenius module supported in `[0, r]`.
+example {E Γ₀ : Type*} [Field E] [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation E Γ₀}
+    {p r : ℕ} [Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1) (hr : r + 1 < p)
+    {k : Type*} [CommRing k] [CharP k p] [PerfectRing k p] [Algebra (WittVector p k) v.integer] :
+    (Valuation.PeriodTruncation.filteredFrobeniusModule v p r
+      (WittVector.isFrobeniusLift_frobenius p k) hp0 hp1 hr).IsSupportedIn 0 r :=
+  Valuation.PeriodTruncation.isSupportedIn_filteredFrobeniusModule _ hp0 hp1 hr

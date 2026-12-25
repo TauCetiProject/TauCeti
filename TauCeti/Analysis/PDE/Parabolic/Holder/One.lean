@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Parabolic.Holder.Interpolation
+public import TauCeti.Analysis.PDE.Parabolic.Holder.Interpolation.Basic
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 
 /-!
@@ -125,14 +125,14 @@ and the supremum over `x` of the Hölder norms of the time slices. -/
         refine ⟨fun t x ↦ ?_, fun x t ↦ ?_⟩
         · simpa only [map_add, _root_.add_apply,
             HolderSpace.add_apply, Pi.add_def] using (hJ t x).add (hK t x)
-        · simp only [map_add, lp.coeFn_add, Pi.add_apply, HolderSpace.add_apply,
+        · simp only [map_add, HolderSpace.add_apply,
             _root_.add_apply, hJs x t, hKs x t]
       smul_mem' := by
         rintro c J ⟨hJ, hJs⟩
         refine ⟨fun t x ↦ ?_, fun x t ↦ ?_⟩
         · simpa only [map_smul, _root_.smul_apply,
             HolderSpace.smul_apply, Pi.smul_def] using (hJ t x).const_smul c
-        · simp only [map_smul, lp.coeFn_smul, Pi.smul_apply, HolderSpace.smul_apply,
+        · simp only [map_smul, HolderSpace.smul_apply,
             _root_.smul_apply, hJs x t] }
   graph
 

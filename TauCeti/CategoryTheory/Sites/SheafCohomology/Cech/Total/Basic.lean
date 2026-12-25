@@ -24,8 +24,17 @@ condition or topological hypothesis is needed.
 Actual morphisms of indexed families induce contravariant maps of totals. Two such morphisms
 induce homotopic maps, by extending and totalizing the Čech prism. Consequently their maps on
 total cohomology agree. This is the refinement independence needed before taking a colimit of
-fixed-cover hypercohomology groups. The construction allows unbounded coefficient complexes;
+fixed-cover hypercohomology groups. The refinement maps form a natural transformation of functors
+of the coefficients (`TauCeti.CategoryTheory.cechTotalComplexNatTrans`), and the prism is natural
+in the coefficients too (`TauCeti.CategoryTheory.cechTotalComplexMapHomotopy_hom_naturality`).
+The construction allows unbounded coefficient complexes;
 no convergence or derived comparison is asserted for them.
+
+The row `q` of the zero-extended Čech bicomplex is the zero-extended Čech complex of the presheaf
+of degree `q` terms (`TauCeti.CategoryTheory.extendedCechRowIso`). This identification is natural
+in the coefficients (`TauCeti.CategoryTheory.extendedCechRowIso_hom_naturality`) and carries the
+internal differential to the map of Čech complexes induced by the differential of the coefficients
+(`TauCeti.CategoryTheory.flip_d_extendedCechRowIso_hom`).
 
 ## References
 
@@ -122,6 +131,49 @@ lemma extendedCechRowIso_hom_comp_cechComplexMap
     apply (HomologicalComplex.eval A (ComplexShape.up ℤ) q).map_isZero
     exact ((cechComplexFunctor V).obj P).isZero_extend_X ComplexShape.embeddingUpNat p
       fun n hn ↦ hp ⟨n, hn⟩
+
+/-- The row comparison is natural in the coefficients: a morphism of presheaves of complexes acts
+on a row of the zero-extended Čech bicomplex as the map of Čech complexes induced by its
+components in that internal degree. -/
+@[reassoc]
+lemma extendedCechRowIso_hom_naturality {Q : Cᵒᵖ ⥤ CochainComplex A ℤ} (α : P ⟶ Q) (q : ℤ) :
+    ((flipFunctor A (ComplexShape.up ℤ) (ComplexShape.up ℤ)).map
+      (HomologicalComplex.extendMap ((cechComplexFunctor U).map α)
+        ComplexShape.embeddingUpNat)).f q ≫ (extendedCechRowIso U Q q).hom =
+      (extendedCechRowIso U P q).hom ≫ HomologicalComplex.extendMap
+        ((cechComplexFunctor U).map
+          (Functor.whiskerRight α (HomologicalComplex.eval A (ComplexShape.up ℤ) q)))
+          ComplexShape.embeddingUpNat := by
+  simp only [extendedCechRowIso, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
+    cechComplexFunctorMapIso_hom, ComplexShape.Embedding.extendFunctor_map]
+  -- the column `q` of the flipped bicomplex, the row `q` of the bicomplex, is the image of the
+  -- bicomplex under evaluation of its columns in degree `q`
+  -- (`HomologicalComplex₂.flip` and `Functor.mapHomologicalComplex` have the same fields)
+  refine (HomologicalComplex.mapExtendIso_hom_naturality_assoc
+    (HomologicalComplex.eval A (ComplexShape.up ℤ) q) _ _ _).trans ?_
+  rw [Category.assoc, ← HomologicalComplex.extendMap_comp, ← HomologicalComplex.extendMap_comp]
+  exact congrArg (_ ≫ HomologicalComplex.extendMap · _) ((cechComplexFunctorMap U _).naturality α)
+
+/-- The row comparison carries the differential of the flipped bicomplex from its column `q` to its
+column `q'` (the rows `q` and `q'` of the zero-extended Čech bicomplex), that is, the internal
+differential of the coefficients, to the map of Čech complexes induced by the differential
+`P^q ⟶ P^{q'}` of the presheaf of complexes. -/
+@[reassoc]
+lemma flip_d_extendedCechRowIso_hom (q q' : ℤ) :
+    (HomologicalComplex₂.flip (((cechComplexFunctor U).obj P).extend
+      ComplexShape.embeddingUpNat)).d q q' ≫ (extendedCechRowIso U P q').hom =
+      (extendedCechRowIso U P q).hom ≫ HomologicalComplex.extendMap
+        ((cechComplexFunctor U).map
+          (Functor.whiskerLeft P (HomologicalComplex.dNatTrans A (ComplexShape.up ℤ) q q')))
+          ComplexShape.embeddingUpNat := by
+  simp only [extendedCechRowIso, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
+    cechComplexFunctorMapIso_hom, ComplexShape.Embedding.extendFunctor_map]
+  -- the differential of the flipped bicomplex is the differential of the columns applied
+  -- termwise, that is, `NatTrans.mapHomologicalComplex` of `HomologicalComplex.dNatTrans`
+  refine (HomologicalComplex.mapExtendIso_hom_natTrans_assoc _ _ _
+    (HomologicalComplex.dNatTrans A (ComplexShape.up ℤ) q q') _).trans ?_
+  rw [Category.assoc, ← HomologicalComplex.extendMap_comp, ← HomologicalComplex.extendMap_comp]
+  exact congrArg (_ ≫ HomologicalComplex.extendMap · _) (cechComplexFunctorMap_app_natTrans U _ _ P)
 
 variable [HasCoproducts.{0} A]
 
@@ -250,6 +302,80 @@ lemma homologyMap_cechTotalComplexMap_eq
     HomologicalComplex.homologyMap (cechTotalComplexMap P φ) n =
       HomologicalComplex.homologyMap (cechTotalComplexMap P ψ) n :=
   (cechTotalComplexMapHomotopy P φ ψ).homologyMap_eq n
+
+/-- The refinement maps of total Čech complexes induced by a morphism of families, as a natural
+transformation of functors of the presheaf of coefficient complexes. Its components are the
+refinement maps `cechTotalComplexMap` by definition, which the spectral objects of total Čech
+complexes use to compare homotopies of components. -/
+@[expose]
+def cechTotalComplexNatTrans (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) :
+    cechTotalComplexFunctor (A := A) V ⟶ cechTotalComplexFunctor U where
+  app P := cechTotalComplexMap P φ
+  naturality _ _ α := cechTotalComplexMap_naturality _ α φ
+
+@[simp]
+lemma cechTotalComplexNatTrans_app (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V)
+    (P : Cᵒᵖ ⥤ CochainComplex A ℤ) :
+    (cechTotalComplexNatTrans φ).app P = cechTotalComplexMap P φ :=
+  (rfl)
+
+@[simp]
+lemma cechTotalComplexNatTrans_id :
+    cechTotalComplexNatTrans (A := A) (𝟙 (FormalCoproduct.mk _ U)) = 𝟙 _ :=
+  NatTrans.ext (funext fun P ↦ cechTotalComplexMap_id P)
+
+@[simp]
+lemma cechTotalComplexNatTrans_comp {ν : Type w} {W : ν → C}
+    (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V)
+    (ψ : FormalCoproduct.mk _ V ⟶ FormalCoproduct.mk _ W) :
+    cechTotalComplexNatTrans (A := A) (φ ≫ ψ) =
+      cechTotalComplexNatTrans ψ ≫ cechTotalComplexNatTrans φ :=
+  NatTrans.ext (funext fun P ↦ cechTotalComplexMap_comp P φ ψ)
+
+omit [HasCoproducts.{0} A] in
+/-- The extended Čech prism is natural in the presheaf of coefficient complexes. -/
+@[reassoc]
+private lemma extendMap_comp_extend_cechComplexMapHomotopy_hom
+    {P Q : Cᵒᵖ ⥤ CochainComplex A ℤ} (α : P ⟶ Q)
+    (φ ψ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) (p p' : ℤ) :
+    (HomologicalComplex.extendMap ((cechComplexFunctor V).map α)
+        ComplexShape.embeddingUpNat).f p ≫
+      ((cechComplexMapHomotopy Q φ ψ).extend ComplexShape.embeddingUpNat).hom p p' =
+    ((cechComplexMapHomotopy P φ ψ).extend ComplexShape.embeddingUpNat).hom p p' ≫
+      (HomologicalComplex.extendMap ((cechComplexFunctor U).map α)
+        ComplexShape.embeddingUpNat).f p' := by
+  by_cases hp : ∃ i : ℕ, (i : ℤ) = p
+  · obtain ⟨i, rfl⟩ := hp
+    by_cases hp' : ∃ j : ℕ, (j : ℤ) = p'
+    · obtain ⟨j, rfl⟩ := hp'
+      have hi : ComplexShape.embeddingUpNat.f i = (i : ℤ) := rfl
+      have hj : ComplexShape.embeddingUpNat.f j = (j : ℤ) := rfl
+      simp only [HomologicalComplex.extendMap_f _ _ hi, HomologicalComplex.extendMap_f _ _ hj,
+        Homotopy.extend_hom_eq _ _ hi hj, Category.assoc, Iso.inv_hom_id_assoc,
+        cechComplexMapHomotopy_hom_naturality_assoc]
+    · apply IsZero.eq_of_tgt
+      exact ((cechComplexFunctor U).obj Q).isZero_extend_X ComplexShape.embeddingUpNat p'
+        fun j hj ↦ hp' ⟨j, hj⟩
+  · apply IsZero.eq_of_src
+    exact ((cechComplexFunctor V).obj P).isZero_extend_X ComplexShape.embeddingUpNat p
+      fun i hi ↦ hp ⟨i, hi⟩
+
+/-- The totalized refinement prism is natural in the presheaf of coefficient complexes: its
+components commute with the maps of total Čech complexes induced by a morphism `α : P ⟶ Q`. -/
+@[reassoc]
+theorem cechTotalComplexMapHomotopy_hom_naturality {P Q : Cᵒᵖ ⥤ CochainComplex A ℤ}
+    (α : P ⟶ Q) (φ ψ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) (n m : ℤ) :
+    ((cechTotalComplexFunctor V).map α).f n ≫ (cechTotalComplexMapHomotopy Q φ ψ).hom n m =
+      (cechTotalComplexMapHomotopy P φ ψ).hom n m ≫ ((cechTotalComplexFunctor U).map α).f m := by
+  by_cases hnm : m = n - 1
+  · subst hnm
+    refine HomologicalComplex₂.total.hom_ext _ fun p q h ↦ ?_
+    simp only [cechTotalComplexFunctor_map, ιTotal_map_assoc, ι_cechTotalComplexMapHomotopy_hom,
+      ι_cechTotalComplexMapHomotopy_hom_assoc, ιTotal_map, ← HomologicalComplex.comp_f_assoc,
+      extendMap_comp_extend_cechComplexMapHomotopy_hom]
+  · have hr : ¬ (ComplexShape.up ℤ).Rel m n := fun h ↦ hnm (by simp at h; omega)
+    rw [(cechTotalComplexMapHomotopy Q φ ψ).zero n m hr,
+      (cechTotalComplexMapHomotopy P φ ψ).zero n m hr, comp_zero, zero_comp]
 
 variable (U) in
 /-- An empty family has zero total Čech complex, without requiring any value of the

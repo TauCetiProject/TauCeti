@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Subring.Basic
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.GroupTheory.Coset.Basic
 import Mathlib.Tactic.NoncommRing
 
@@ -17,6 +18,12 @@ For a subring `R` of a ring `A`, `R.residueClass g x₀` is the class
 lattice `R.latticeMultiple g = g R^ι`, so centre independence comes from Mathlib's coset API.
 These classes are the domains of local quadratic Gauss integrals.
 
+The set `R.congruentPairs g n` consists of the pairs `(ω₁, ω₂)` of vectors with `ω₁` integral and
+`ω₂` in the class of `ω₁`, that is, with `g⁻¹ (ω₁ - ω₂)` integral.
+
+The lattice `g R^ι` is stable under every matrix `M` whose conjugate `g⁻¹ M g` has entries in `R`
+(`Subring.mulVec_mem_latticeMultiple`).
+
 ## References
 
 The corresponding finite-place constructions are `New.Floors.IntegralPlace.latticeMultiple`
@@ -24,6 +31,11 @@ and `New.Floors.IntegralPlace.residueClass` in
 `grh/src/Lib/SiegelWeil/OneVector/ResidueClasses.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean), commit
 `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic PBC).
+
+`Subring.congruentPairs` is adapted from `New.Floors.IntegralPlace.congruentPairs` in
+`src/New/Spanning/Frames/StandardLevel.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0), which
+descends from https://github.com/lsernau/grh-lean (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -42,6 +54,19 @@ def latticeMultiple (g : Aˣ) : AddSubgroup (ι → A) :=
 theorem mem_latticeMultiple (g : Aˣ) (d : ι → A) :
     d ∈ R.latticeMultiple g ↔ ∀ i, (↑g⁻¹ : A) * d i ∈ R := by
   simp [latticeMultiple, AddSubgroup.mem_pi]
+
+open Matrix in
+/-- The lattice `g R^ι` is stable under a matrix `M` whose conjugate `g⁻¹ M g` has all its entries
+in `R`; over a commutative ring, under every matrix with entries in `R`. -/
+theorem mulVec_mem_latticeMultiple [Fintype ι] {g : Aˣ} {M : Matrix ι ι A}
+    (hM : ∀ i j, (↑g⁻¹ : A) * M i j * g ∈ R) {d : ι → A} (hd : d ∈ R.latticeMultiple g) :
+    M *ᵥ d ∈ R.latticeMultiple g := by
+  rw [mem_latticeMultiple] at hd ⊢
+  intro i
+  rw [Matrix.mulVec, dotProduct, Finset.mul_sum]
+  -- each term `g⁻¹ (M i j d j)` is the product of `g⁻¹ M i j g ∈ R` and `g⁻¹ d j ∈ R`
+  refine R.sum_mem fun j _ => ?_
+  simpa [mul_assoc] using R.mul_mem (hM i j) (hd j)
 
 /-- The class `x₀ + g R^ι`, described by its coordinates. -/
 def residueClass (g : Aˣ) (x₀ : ι → A) : Set (ι → A) :=
@@ -119,5 +144,19 @@ theorem add_mem_residueClass_of_mem_latticeMultiple (g : Aˣ) {x₀ x d : ι →
   convert R.add_mem (hx i) ((R.mem_latticeMultiple g d).1 hd i) using 1
   · dsimp
     noncomm_ring
+
+/-- The pairs `(ω₁, ω₂)` of vectors with `ω₁` and `g⁻¹ (ω₁ - ω₂)` integral: pairs of integral
+vectors congruent modulo `g`, when the unit `g` is integral. -/
+def congruentPairs (g : Aˣ) (n : Type*) : Set ((n → A) × (n → A)) :=
+  {ω | (∀ i, ω.1 i ∈ R) ∧ ∀ i, ↑g⁻¹ * (ω.1 i - ω.2 i) ∈ R}
+
+/-- Membership in the set of congruent pairs. -/
+@[simp]
+theorem mem_congruentPairs {g : Aˣ} {n : Type*} {ω : (n → A) × (n → A)} :
+    ω ∈ R.congruentPairs g n ↔ (∀ i, ω.1 i ∈ R) ∧ ∀ i, ↑g⁻¹ * (ω.1 i - ω.2 i) ∈ R := .rfl
+
+/-- The pair `(0, 0)` is congruent. -/
+theorem zero_mem_congruentPairs (g : Aˣ) (n : Type*) : 0 ∈ R.congruentPairs g n := by
+  simp [R.zero_mem]
 
 end Subring

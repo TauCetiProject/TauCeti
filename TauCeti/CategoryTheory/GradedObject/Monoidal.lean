@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Colim
 public import Mathlib.CategoryTheory.Functor.ReflectsIso.Exact
 public import Mathlib.CategoryTheory.GradedObject.Monoidal
 public import Mathlib.Algebra.Order.Antidiag.Prod
+import Mathlib.SetTheory.Cardinal.Arithmetic
 
 /-!
 # Exactness and reindexing for tensor products of graded objects
@@ -39,7 +40,11 @@ facts about these coproducts which are used to compare homology of tensor produc
   `CategoryTheory.GradedObject.Monoidal.isIso_ιTensorObj_of_isZero_left`), and the tensor
   product vanishes in a degree when one factor vanishes in every degree contributing to it
   (`CategoryTheory.GradedObject.Monoidal.isZero_tensorObj_of_isZero_right`,
-  `CategoryTheory.GradedObject.Monoidal.isZero_tensorObj_of_isZero_left`).
+  `CategoryTheory.GradedObject.Monoidal.isZero_tensorObj_of_isZero_left`). For any bifunctor
+  `F`, `CategoryTheory.GradedObject.mapBifunctorMapObj` vanishes in a degree all of whose summands
+  vanish (`CategoryTheory.GradedObject.isZero_mapBifunctorMapObj`), and the inclusion of a summand
+  is an isomorphism when the other summands of its degree vanish
+  (`CategoryTheory.GradedObject.isIso_ιMapBifunctorMapObj_of_isZero`).
 * If `Y` vanishes in the degrees which are not of the form `q + 1`, for instance in degree `0` for
   graded objects indexed by `ℕ`, then the summands of `X ⊗ Y` in degree `m + 1` are those of `X`
   tensored with `Y` shifted down by one, in degree `m`
@@ -61,6 +66,18 @@ facts about these coproducts which are used to compare homology of tensor produc
   tensor unit in the degrees satisfying a predicate `S` and zero in the others, the tensor product
   in degree `n` is the coproduct of the terms `Y q` with `S (n - q)`
   (`CategoryTheory.GradedObject.Monoidal.tensorObjIsoSigmaOfIsoTensorUnitOfIsZero`).
+* For an additive group `I`, left tensoring that preserves pair sums with constant right factor
+  `𝟙_ C` preserves all `I`-indexed coproducts
+  (`TauCeti.preservesColimitsOfShape_discrete_tensorLeft_of_hasGoodTensorTensor₂₃`).
+  For infinite `I` this includes the triple sums
+  (`hasTensor₄ObjExt_of_hasGoodTensorTensor₂₃`).
+* The inclusions of summands of a tensor product with equal bidegrees agree up to the
+  identification of the summands (`CategoryTheory.GradedObject.Monoidal.eqToHom_comp_ιTensorObj`),
+  and the unitors of graded objects act on the summands of bidegrees `(0, j)` and `(j, 0)` by the
+  unitors of `C` (`CategoryTheory.GradedObject.Monoidal.ιTensorObj_leftUnitor_hom`,
+  `CategoryTheory.GradedObject.Monoidal.ιTensorObj_rightUnitor_hom`). The identifications of the
+  units of two gradings in degree `0` with `𝟙_ C` agree
+  (`CategoryTheory.GradedObject.Monoidal.eqToHom_comp_tensorUnit₀_hom`).
 -/
 
 public section
@@ -148,6 +165,36 @@ lemma shortExact_mapMap [Abelian C] (S : ShortComplex (GradedObject I C)) (p : I
     mono_f := mono_mapMap S.f p j
     epi_g := epi_mapMap S.g p j }
 
+section Single
+
+variable {I J K : Type*} {C₁ C₂ C₃ : Type*} [Category* C₁] [Category* C₂] [Category* C₃]
+  [HasZeroMorphisms C₃] (F : C₁ ⥤ C₂ ⥤ C₃) (r : I × J → K) (X : GradedObject I C₁)
+  (Y : GradedObject J C₂) [HasMap (((mapBifunctor F I J).obj X).obj Y) r]
+
+/-- `mapBifunctorMapObj F r X Y k` vanishes when each of its summands `(F.obj (X i)).obj (Y j)`
+with `r (i, j) = k` vanishes. -/
+lemma isZero_mapBifunctorMapObj {k : K}
+    (h : ∀ i j, r ⟨i, j⟩ = k → IsZero ((F.obj (X i)).obj (Y j))) :
+    IsZero (mapBifunctorMapObj F r X Y k) :=
+  (IsZero.iff_id_eq_zero _).2 <| mapBifunctorMapObj_ext F r fun i j hij ↦
+    (h i j hij).eq_of_src _ _
+
+/-- The inclusion of the summand `(F.obj (X i)).obj (Y j)` into `mapBifunctorMapObj F r X Y k` is
+an isomorphism when every other summand vanishes. -/
+lemma isIso_ιMapBifunctorMapObj_of_isZero {i : I} {j : J} {k : K} (hij : r ⟨i, j⟩ = k)
+    (h : ∀ i' j', r ⟨i', j'⟩ = k → (i', j') ≠ (i, j) → IsZero ((F.obj (X i')).obj (Y j'))) :
+    IsIso (ιMapBifunctorMapObj F r X Y i j k hij) := by
+  classical
+  refine ⟨mapBifunctorMapObjDesc fun i' j' _ ↦ if hh : (i', j') = (i, j) then
+      eqToHom (by obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 hh; rfl) else 0,
+    by simp, mapBifunctorMapObj_ext F r fun i' j' h' ↦ ?_⟩
+  by_cases hh : (i', j') = (i, j)
+  · obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 hh
+    simp
+  · exact (h i' j' h' hh).eq_of_src _ _
+
+end Single
+
 namespace Monoidal
 
 /-- In a degree `n`, the tensor product of two morphisms of graded objects is a monomorphism as soon
@@ -199,48 +246,36 @@ graded objects in degree `i + j`. -/
 lemma isIso_ιTensorObj_of_isZero_right [AddMonoid I] [IsRightCancelAdd I] [MonoidalCategory C]
     [HasZeroMorphisms C] (X Y : GradedObject I C) [HasTensor X Y]
     [∀ i, (tensorLeft (X i)).PreservesZeroMorphisms] {j : I} (hY : ∀ j' ≠ j, IsZero (Y j'))
-    (i n : I) (h : i + j = n) : IsIso (ιTensorObj X Y i j n h) := by
-  classical
-  refine ⟨tensorObjDesc fun i' j' h' ↦ if hj : j' = j then
-      eqToHom (by subst hj; rw [add_right_cancel (h'.trans h.symm)]) else 0,
-    by simp, tensorObj_ext _ _ fun i' j' h' ↦ ?_⟩
-  by_cases hj : j' = j
-  · subst hj
-    obtain rfl : i' = i := add_right_cancel (h'.trans h.symm)
-    simp
-  · exact ((tensorLeft _).map_isZero (hY j' hj)).eq_of_src _ _
+    (i n : I) (h : i + j = n) : IsIso (ιTensorObj X Y i j n h) :=
+  isIso_ιMapBifunctorMapObj_of_isZero _ _ _ _ h fun i' j' h' hne ↦ (tensorLeft _).map_isZero <|
+    hY j' fun hj ↦ hne <| by
+      subst hj
+      exact Prod.ext (add_right_cancel (h'.trans h.symm)) rfl
 
 /-- If `X` vanishes outside degree `i`, the summand `X i ⊗ Y j` is all of the tensor product of
 graded objects in degree `i + j`. -/
 lemma isIso_ιTensorObj_of_isZero_left [AddMonoid I] [IsLeftCancelAdd I] [MonoidalCategory C]
     [HasZeroMorphisms C] (X Y : GradedObject I C) [HasTensor X Y]
     [∀ j, (tensorRight (Y j)).PreservesZeroMorphisms] {i : I} (hX : ∀ i' ≠ i, IsZero (X i'))
-    (j n : I) (h : i + j = n) : IsIso (ιTensorObj X Y i j n h) := by
-  classical
-  refine ⟨tensorObjDesc fun i' j' h' ↦ if hi : i' = i then
-      eqToHom (by subst hi; rw [add_left_cancel (h'.trans h.symm)]) else 0,
-    by simp, tensorObj_ext _ _ fun i' j' h' ↦ ?_⟩
-  by_cases hi : i' = i
-  · subst hi
-    obtain rfl : j' = j := add_left_cancel (h'.trans h.symm)
-    simp
-  · exact ((tensorRight _).map_isZero (hX i' hi)).eq_of_src _ _
+    (j n : I) (h : i + j = n) : IsIso (ιTensorObj X Y i j n h) :=
+  isIso_ιMapBifunctorMapObj_of_isZero _ _ _ _ h fun i' j' h' hne ↦ (tensorRight _).map_isZero <|
+    hX i' fun hi ↦ hne <| by
+      subst hi
+      exact Prod.ext rfl (add_left_cancel (h'.trans h.symm))
 
 /-- If `Y` vanishes in every degree `j` with `i + j = n` for some `i`, the tensor product of graded
 objects vanishes in degree `n`. -/
 lemma isZero_tensorObj_of_isZero_right [AddMonoid I] [MonoidalCategory C] [HasZeroMorphisms C]
     (X Y : GradedObject I C) [HasTensor X Y] [∀ i, (tensorLeft (X i)).PreservesZeroMorphisms]
     {n : I} (hY : ∀ i j, i + j = n → IsZero (Y j)) : IsZero (tensorObj X Y n) :=
-  (IsZero.iff_id_eq_zero _).2 <| tensorObj_ext _ _ fun i j h ↦
-    ((tensorLeft (X i)).map_isZero (hY i j h)).eq_of_src _ _
+  isZero_mapBifunctorMapObj _ _ _ _ fun i j h ↦ (tensorLeft (X i)).map_isZero (hY i j h)
 
 /-- If `X` vanishes in every degree `i` with `i + j = n` for some `j`, the tensor product of graded
 objects vanishes in degree `n`. -/
 lemma isZero_tensorObj_of_isZero_left [AddMonoid I] [MonoidalCategory C] [HasZeroMorphisms C]
     (X Y : GradedObject I C) [HasTensor X Y] [∀ j, (tensorRight (Y j)).PreservesZeroMorphisms]
     {n : I} (hX : ∀ i j, i + j = n → IsZero (X i)) : IsZero (tensorObj X Y n) :=
-  (IsZero.iff_id_eq_zero _).2 <| tensorObj_ext _ _ fun i j h ↦
-    ((tensorRight (Y j)).map_isZero (hX i j h)).eq_of_src _ _
+  isZero_mapBifunctorMapObj _ _ _ _ fun i j h ↦ (tensorRight (Y j)).map_isZero (hX i j h)
 
 section SuccRight
 
@@ -410,6 +445,20 @@ lemma eqToHom_comp_ιMapBifunctorMapObj {i i' : I} {j j' : J} {k : K} (hi : i = 
   simp
 
 end EqToHom
+
+namespace Monoidal
+
+/-- The inclusions of the summands of bidegrees `(i, j)` and `(i', j')` of a tensor product of
+graded objects agree when `i = i'` and `j = j'`, up to the identification of the summands. -/
+@[reassoc]
+lemma eqToHom_comp_ιTensorObj [AddMonoid I] [MonoidalCategory C] (X Y : GradedObject I C)
+    [HasTensor X Y] {i i' j j' : I} (hi : i = i') (hj : j = j') (h : X i ⊗ Y j = X i' ⊗ Y j')
+    (n : I) (h' : i' + j' = n) :
+    eqToHom h ≫ ιTensorObj X Y i' j' n h' = ιTensorObj X Y i j n (by rw [hi, hj, h']) := by
+  subst hi hj
+  simp
+
+end Monoidal
 
 section Antidiagonal
 
@@ -659,6 +708,87 @@ lemma ι_tensorObjIsoSigmaOfIsoTensorUnitOfIsZero_inv (eX : ∀ p, S p → (X p 
 
 end TensorUnitOfIsZero
 
+section Unitor
+
+variable [AddMonoid I] [DecidableEq I] [MonoidalCategory C] [HasInitial C]
+
+/-- The identifications `tensorUnit₀` of the units of graded objects in degree `0` with `𝟙_ C`
+agree for any two gradings, up to the identification of the units in degree `0`. -/
+@[reassoc (attr := simp)]
+lemma eqToHom_comp_tensorUnit₀_hom {K : Type*} [AddMonoid K] [DecidableEq K]
+    (h : (tensorUnit : GradedObject I C) 0 = (tensorUnit : GradedObject K C) 0) :
+    eqToHom h ≫ tensorUnit₀.hom = tensorUnit₀.hom :=
+  -- Both `tensorUnit₀` are `eqToIso` by definition of `singleObjApplyIsoOfEq`.
+  eqToHom_trans h (by simp [tensorUnit, single])
+
+/-- The left unitor of graded objects on the summand `tensorUnit 0 ⊗ X j` of degree `j`. -/
+@[reassoc]
+lemma ιTensorObj_leftUnitor_hom
+    [∀ X₂, PreservesColimit (Functor.empty.{0} C) ((curriedTensor C).flip.obj X₂)]
+    (X : GradedObject I C) (j : I) :
+    ιTensorObj tensorUnit X 0 j j (zero_add j) ≫ (leftUnitor X).hom j =
+      tensorUnit₀.hom ▷ X j ≫ (λ_ (X j)).hom := by
+  rw [← cancel_mono ((leftUnitor X).inv j), Category.assoc, Iso.hom_inv_id_eval,
+    Category.comp_id, leftUnitor_inv_apply]
+  simp [← comp_whiskerRight_assoc]
+
+/-- The right unitor of graded objects on the summand `X j ⊗ tensorUnit 0` of degree `j`. -/
+@[reassoc]
+lemma ιTensorObj_rightUnitor_hom
+    [∀ X₁, PreservesColimit (Functor.empty.{0} C) ((curriedTensor C).obj X₁)]
+    (X : GradedObject I C) (j : I) :
+    ιTensorObj X tensorUnit j 0 j (add_zero j) ≫ (rightUnitor X).hom j =
+      X j ◁ tensorUnit₀.hom ≫ (ρ_ (X j)).hom := by
+  rw [← cancel_mono ((rightUnitor X).inv j), Category.assoc, Iso.hom_inv_id_eval,
+    Category.comp_id, rightUnitor_inv_apply]
+  simp [← whiskerLeft_comp_assoc]
+
+end Unitor
+
 end Monoidal
+
+variable [MonoidalCategory C]
+
+/-- If tensoring on the left by `M` preserves the pair sums with constant right factor `𝟙_ C`,
+it preserves all coproducts indexed by `I`. -/
+lemma _root_.TauCeti.preservesColimitsOfShape_discrete_tensorLeft_of_hasGoodTensorTensor₂₃
+    [AddGroup I] (M : C)
+    [H : ∀ U, HasGoodTensorTensor₂₃ (fun _ : I ↦ M) U (fun _ ↦ 𝟙_ C)] :
+    PreservesColimitsOfShape (Discrete I) (tensorLeft M) := by
+  let A := {p : I × I // p.1 + p.2 = 0}
+  let e : A ≃ I :=
+    ⟨fun p ↦ p.val.1, fun k ↦ ⟨(k, -k), by simp⟩,
+      fun p ↦ Subtype.ext (Prod.ext rfl (eq_neg_of_add_eq_zero_right p.property).symm),
+      fun _ ↦ rfl⟩
+  apply +allowSynthFailures preservesColimitsOfShape_of_equiv (Discrete.equivalence e)
+  refine ⟨fun {K} ↦ ?_⟩
+  -- The degree-zero pair diagram for U and the constant unit recovers K by the right unitor.
+  let U : GradedObject I C := fun k ↦ K.obj ⟨e.symm k⟩
+  let J := Discrete.functor fun p : A ↦ U (e p) ⊗ 𝟙_ C
+  have : PreservesColimit J (tensorLeft M) := H U 0 0
+  refine preservesColimit_of_iso_diagram _ (K₁ := J) (Discrete.natIso fun p ↦ ?_)
+  exact (ρ_ (U (e p.as))) ≪≫ K.mapIso (eqToIso (by simp))
+
+/-- For an infinite grading group, if tensoring on the left by each component of `W` preserves the
+pair sums with constant right factor `𝟙_ C`, it preserves the triple sums. This is the
+`HasTensor₄ObjExt` hypothesis of fourfold tensor extensionality (`tensorObj₄_ext`), which also
+requires `HasGoodTensorTensor₂₃ X Y Z`. -/
+lemma hasTensor₄ObjExt_of_hasGoodTensorTensor₂₃ [AddGroup I] [Infinite I]
+    (W X Y Z : GradedObject I C)
+    [H : ∀ U, HasGoodTensorTensor₂₃ W U (fun _ ↦ 𝟙_ C)] : HasTensor₄ObjExt W X Y Z := by
+  intro i j
+  -- The first two coordinates determine a triple with sum `j`, and `I × I` has as many elements
+  -- as `I`.
+  let f : I × I ≃ {p : I × I × I // p.1 + p.2.1 + p.2.2 = j} :=
+    ⟨fun q ↦ ⟨(q.1, q.2, -(q.1 + q.2) + j), add_neg_cancel_left _ _⟩,
+      fun p ↦ (p.val.1, p.val.2.1), fun _ ↦ rfl,
+      fun p ↦ Subtype.ext (Prod.ext rfl (Prod.ext rfl (neg_add_eq_of_eq_add p.property.symm)))⟩
+  obtain ⟨g⟩ : Nonempty (I ≃ I × I) :=
+    Cardinal.eq.1 (by simp [Cardinal.mul_eq_self (Cardinal.aleph0_le_mk I)])
+  let e := g.trans f
+  have := TauCeti.preservesColimitsOfShape_discrete_tensorLeft_of_hasGoodTensorTensor₂₃
+    (I := I) (W i) (H := fun U _ ↦ H U i)
+  have := preservesColimitsOfShape_of_equiv (Discrete.equivalence e) (tensorLeft (W i))
+  infer_instance
 
 end CategoryTheory.GradedObject

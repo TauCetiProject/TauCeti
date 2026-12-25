@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Quotient.Basic
 
 /-!
@@ -21,7 +22,11 @@ For a linear surjection `A : V → V'` and a nonempty set `S ⊆ V'`, the differ
 direction of the affine span of `S`. Taking the product with a fixed nonempty set preserves and
 reflects equality of affine spans, and for nonempty sets also equality of their directions.
 
+An affine equivalence preserves the dimension of the vector span of a set.
+
 A predicate describing a set can be restricted to its own affine span without changing that set.
+
+The vector span of a Minkowski sum of nonempty sets is the sum of the vector spans.
 
 The vector span of a finite family of points is spanned by its edge vectors from the initial
 point.
@@ -39,6 +44,10 @@ constant on a nonempty set `W₁` whose affine span is a fiber of `ν`, then `ke
   and `u`.
 * `TauCeti.span_range_succ_vsub_zero_eq_vectorSpan`: the edge vectors `p j.succ -ᵥ p 0` of a
   family `p : Fin (n + 1) → P` span its vector span.
+* `TauCeti.vectorSpan_add`: the vector span of the Minkowski sum of two nonempty sets is the sum
+  of their vector spans.
+* `AffineEquiv.finrank_vectorSpan_image`: an affine equivalence preserves the dimension of the
+  vector span of a set.
 * `LinearMap.map_eq_zero_of_affineSpan_eq`: if `f` is constant on a set `W₁` containing a point
   `y`, and `affineSpan W₁ = affineSpan W₂` is a fiber of `ν`, then `ν q = 0` implies `f q = 0`.
 
@@ -53,6 +62,19 @@ Source: https://github.com/yuma-mizuno-lean/Mei/blob/68536122a97fed8e87bc6870b94
 public section
 
 open scoped Pointwise
+
+namespace AffineEquiv
+
+/-- An affine equivalence preserves the dimension of the vector span of a set. -/
+@[simp]
+theorem finrank_vectorSpan_image {k V₁ V₂ P₁ P₂ : Type*} [Ring k] [AddCommGroup V₁] [Module k V₁]
+    [AddTorsor V₁ P₁] [AddCommGroup V₂] [Module k V₂] [AddTorsor V₂ P₂] (e : P₁ ≃ᵃ[k] P₂)
+    (s : Set P₁) :
+    Module.finrank k (vectorSpan k (e '' s)) = Module.finrank k (vectorSpan k s) := by
+  rw [← e.coe_toAffineMap, ← AffineMap.map_vectorSpan, linear_toAffineMap]
+  exact e.linear.finrank_map_eq _
+
+end AffineEquiv
 
 namespace LinearMap
 
@@ -104,6 +126,14 @@ theorem direction_affineSpan_preimage {K V V' : Type*} [Ring K] [AddCommGroup V]
   rw [direction_affineSpan, direction_affineSpan, vectorSpan_def, vectorSpan_def, hvsub,
     Submodule.span_preimage_eq (hS.vsub hS) (by simp [LinearMap.range_eq_top.mpr hA])]
 
+/-- A linear map vanishing on a set kills its vector span. -/
+theorem vectorSpan_le_ker_of_forall_eq_zero {R V W : Type*} [Ring R]
+    [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
+    (f : V →ₗ[R] W) {S : Set V} (h : ∀ x ∈ S, f x = 0) : vectorSpan R S ≤ LinearMap.ker f := by
+  rw [vectorSpan_def, Submodule.span_le]
+  rintro _ ⟨x, hx, y, hy, rfl⟩
+  simp [h x hx, h y hy]
+
 end LinearMap
 
 namespace TauCeti
@@ -150,5 +180,24 @@ theorem direction_affineSpan_prod_eq_iff {s t : Set P} {u : Set Q}
     simpa only [Submodule.prod_map_fst] using
       congrArg (Submodule.map (LinearMap.fst k V E)) h
   · exact fun h => congrArg (fun S : Submodule k V => S.prod (vectorSpan k u)) h
+
+/-- The vector span of the Minkowski sum of two nonempty sets is the sum of their vector
+spans. -/
+theorem vectorSpan_add {k V : Type*} [Ring k] [AddCommGroup V] [Module k V] {s t : Set V}
+    (hs : s.Nonempty) (ht : t.Nonempty) :
+    vectorSpan k (s + t) = vectorSpan k s ⊔ vectorSpan k t := by
+  obtain ⟨p, hp⟩ := hs
+  obtain ⟨q, hq⟩ := ht
+  rw [vectorSpan_eq_span_vsub_set_right k hp, vectorSpan_eq_span_vsub_set_right k hq,
+    vectorSpan_eq_span_vsub_set_right k (Set.add_mem_add hp hq), ← Submodule.span_union]
+  simp only [vsub_eq_sub]
+  refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
+  · rintro _ ⟨_, ⟨x, hx, y, hy, rfl⟩, rfl⟩
+    simp only [SetLike.mem_coe, add_sub_add_comm]
+    exact Submodule.add_mem _ (Submodule.subset_span (Or.inl ⟨x, hx, rfl⟩))
+      (Submodule.subset_span (Or.inr ⟨y, hy, rfl⟩))
+  · rintro _ (⟨x, hx, rfl⟩ | ⟨y, hy, rfl⟩)
+    · exact Submodule.subset_span ⟨x + q, Set.add_mem_add hx hq, add_sub_add_right_eq_sub x p q⟩
+    · exact Submodule.subset_span ⟨p + y, Set.add_mem_add hp hy, add_sub_add_left_eq_sub y q p⟩
 
 end TauCeti

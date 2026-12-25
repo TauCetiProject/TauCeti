@@ -26,6 +26,8 @@ Definition 6.1). The values may lie in any group with zero, such as `ℝ≥0` or
 * `TauCeti.Probability.eq_mul_prod_papangelou`: a hereditary `f` is `f ∅` times the product of
   its Papangelou intensities along any list of points, repetitions allowed (van Lieshout (2019),
   Theorem 4.3, p. 109).
+* `TauCeti.Probability.IsHereditary.mul_apply_empty_eq_of_papangelou_eq`: hereditary functions
+  with the same Papangelou intensities at `x` are proportional there, `f x * g ∅ = g x * f ∅`.
 
 ## References
 
@@ -121,6 +123,23 @@ theorem eq_mul_prod_papangelou [CommGroupWithZero M] {f : Finset α → M}
     · refine Finset.prod_congr rfl fun i _ ↦ ?_
       simp [List.take_append_of_le_length i.isLt.le, List.getElem_append_left]
     · simp
+
+/-- Two hereditary functions whose Papangelou intensities agree at each point `ξ` of `x` and
+each subset of `x` not containing `ξ` are proportional at `x`: `f x * g ∅ = g x * f ∅`. -/
+theorem IsHereditary.mul_apply_empty_eq_of_papangelou_eq [CommGroupWithZero M]
+    {f g : Finset α → M} (hf : IsHereditary f) (hg : IsHereditary g) {x : Finset α}
+    (h : ∀ ξ ∈ x, ∀ y ⊆ x, ξ ∉ y → papangelou f y ξ = papangelou g y ξ) :
+    f x * g ∅ = g x * f ∅ := by
+  set l := x.toList
+  have hprod : ∏ i : Fin l.length, papangelou f (l.take i).toFinset l[i] =
+      ∏ i : Fin l.length, papangelou g (l.take i).toFinset l[i] := by
+    refine Finset.prod_congr rfl fun i _ ↦ h _ (Finset.mem_toList.1 (List.getElem_mem _)) _
+      (fun a ha ↦ Finset.mem_toList.1 (List.mem_of_mem_take (List.mem_toFinset.1 ha))) ?_
+    rw [List.mem_toFinset, List.mem_take_iff_getElem]
+    rintro ⟨j, hj, he⟩
+    exact (Nat.lt_min.1 hj).1.ne ((x.nodup_toList.getElem_inj_iff).1 he)
+  rw [← x.toList_toFinset, eq_mul_prod_papangelou hf, eq_mul_prod_papangelou hg, hprod]
+  ac_rfl
 
 end Papangelou
 

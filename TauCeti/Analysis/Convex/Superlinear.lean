@@ -8,6 +8,9 @@ module
 public import TauCeti.Analysis.Convex.Subgradient.Image
 public import TauCeti.Analysis.Convex.Differentiability
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
+import TauCeti.Analysis.Convex.Function.Minimizer
+import TauCeti.Analysis.Convex.Function.Uniform
 
 /-!
 # Conjugates of superlinear convex functions
@@ -21,7 +24,7 @@ unique point at which the conjugate supremum is attained, without assuming that 
 original function is differentiable; when the function is differentiable, the conjugate
 gradient is the two-sided inverse of its gradient.
 
-The conjugate and subgradient reciprocity are those of `TauCeti.Analysis.Convex.Conjugate`
+The conjugate and subgradient reciprocity are those of `TauCeti.Analysis.Convex.Conjugate.Basic`
 and `TauCeti.Analysis.Convex.Subdifferential.Basic`. Tilted minima are attained on compact
 sublevels.
 Continuity of the minimizer uses the local boundedness of
@@ -36,6 +39,8 @@ conjugate subgradients and `IsCompact.tendsto_nhds_of_unique_mapClusterPt`.
   as the attained maximum on a proper real inner product space.
 * `StrictConvexOn.contDiff_legendreTransformToReal_of_superlinear` gives continuous
   differentiability in finite dimension.
+* `StrictConvexOn.invFun_deriv_eq_gradient_legendreTransformToReal` identifies the inverse
+  derivative on the line with the gradient of the transform.
 
 ## References
 
@@ -131,6 +136,42 @@ theorem existsUnique_isMinOn_sub_of_superlinear (hs : StrictConvexOn ℝ univ h)
   exact ⟨x, hx, fun y hy =>
     (hs.sub_concaveOn (ℓ.toLinearMap.concaveOn convex_univ)).eq_of_isMinOn hy hx
       (mem_univ _) (mem_univ _)⟩
+
+/-- A real function with positive strong convexity modulus on a proper real normed space
+is superlinear. Continuity follows from convexity in finite dimension. -/
+theorem _root_.StrongConvexOn.tendsto_div_norm_cocompact_atTop {θ : ℝ}
+    (hs : StrongConvexOn univ θ h) (hθ : 0 < θ) :
+    Tendsto (fun x ↦ h x / ‖x‖) (cocompact E) atTop := by
+  have : FiniteDimensional ℝ E := .of_locallyCompactSpace ℝ
+  have hc : Continuous h :=
+    continuousOn_univ.1 ((hs.strictConvexOn hθ).convexOn.continuousOn isOpen_univ)
+  obtain ⟨x₀, ⟨_, hx₀⟩, _⟩ :=
+    hs.existsUnique_isMinOn hθ isComplete_univ univ_nonempty
+      (hc.lowerSemicontinuous.lowerSemicontinuousOn univ)
+  refine tendsto_atTop.2 fun A ↦ ?_
+  filter_upwards [tendsto_norm_cocompact_atTop.eventually_ge_atTop
+    (max 1 (max (2 * ‖x₀‖) (8 / θ * (A + |h x₀|))))] with x hx
+  have hn : 1 ≤ ‖x‖ := (le_max_left _ _).trans hx
+  have hrad : 2 * ‖x₀‖ ≤ ‖x‖ := (le_max_left _ _).trans ((le_max_right _ _).trans hx)
+  have hA : 8 / θ * (A + |h x₀|) ≤ ‖x‖ :=
+    (le_max_right _ _).trans ((le_max_right _ _).trans hx)
+  have hdist : ‖x‖ / 2 ≤ ‖x₀ - x‖ := by
+    have ht := norm_sub_le x₀ (x₀ - x)
+    rw [sub_sub_cancel] at ht
+    linarith
+  have hsq : ‖x‖ ^ 2 / 4 ≤ ‖x₀ - x‖ ^ 2 := by
+    nlinarith [norm_nonneg (x₀ - x), norm_nonneg x]
+  have hquad := hs.mul_norm_sub_sq_le_sub_of_isMinOn (mem_univ x₀) hx₀ (mem_univ x)
+  have hquad' : θ / 8 * ‖x‖ ^ 2 + h x₀ ≤ h x := by
+    nlinarith [mul_le_mul_of_nonneg_left hsq hθ.le]
+  have hA' : A + |h x₀| ≤ θ / 8 * ‖x‖ := by
+    rw [div_mul_eq_mul_div] at hA
+    have := (div_le_iff₀ hθ).1 hA
+    linarith
+  apply (le_div_iff₀ (by linarith : 0 < ‖x‖)).2
+  have := mul_le_mul_of_nonneg_right hA' (norm_nonneg x)
+  have := mul_le_mul_of_nonneg_left hn (abs_nonneg (h x₀))
+  nlinarith [neg_abs_le (h x₀)]
 
 end Normed
 
@@ -281,8 +322,7 @@ theorem _root_.StrictConvexOn.eq_gradient_iff_eq_gradient_legendreTransformToRea
     y = gradient h x ↔
       x = gradient (legendreTransformToReal h) y := by
   rw [← hs.mem_subdifferential_iff_eq_gradient_legendreTransformToReal_of_superlinear hh x y]
-  have hepi : Convex ℝ {p : E × ℝ | (h p.1 : EReal) ≤ p.2} := by
-    simpa only [mem_univ, ite_true] using convexOn_iff_convex_epigraph_ite.1 hs.convexOn
+  have hepi : Convex ℝ {p : E × ℝ | (h p.1 : EReal) ≤ p.2} := hs.convexOn.convex_epigraph_coe
   have hd' : DifferentiableAt ℝ (fun z => (h z : EReal).toReal) x := by
     simpa only [EReal.toReal_coe] using hd
   refine ⟨?_, fun hy => ?_⟩
@@ -314,6 +354,18 @@ theorem _root_.StrictConvexOn.rightInverse_gradient_legendreTransformToReal_of_s
       (gradient (legendreTransformToReal h))
       (gradient h) := fun y =>
   ((hs.eq_gradient_iff_eq_gradient_legendreTransformToReal_of_superlinear hh (hd _) y).2 rfl).symm
+
+/-- On the line, the inverse flux derivative is the gradient of the real Legendre
+transform, the velocity-to-state map in the Lax–Oleinik formula. -/
+theorem _root_.StrictConvexOn.invFun_deriv_eq_gradient_legendreTransformToReal {f : ℝ → ℝ}
+    (hf : StrictConvexOn ℝ univ f) (hs : Tendsto (fun p ↦ f p / ‖p‖) (cocompact ℝ) atTop)
+    (hd : Differentiable ℝ f) :
+    Function.invFun (deriv f) = gradient (legendreTransformToReal f) := by
+  have he : gradient f = deriv f := funext fun _ ↦ gradient_eq_deriv'
+  rw [← he]
+  exact Function.invFun_eq_of_injective_of_rightInverse
+    (hf.leftInverse_gradient_legendreTransformToReal_of_superlinear hs hd).injective
+    (hf.rightInverse_gradient_legendreTransformToReal_of_superlinear hs hd)
 
 end FiniteDimensional
 

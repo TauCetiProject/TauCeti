@@ -115,7 +115,7 @@ complex of the Heegaard diagram pointed at its `O`-markings
 theorem coarsenGrading_minusChainGrading_fst (q : ℤ) :
     coarsenGrading G.minusChainGrading.piece Prod.fst q =
       (G.val.heegaardRegionSystem.withBasepoints fun c =>
-          G.val.heegaardRegionSystem.basepoint (Sum.inl c)).fullGradedPiece
+          G.val.heegaardRegionSystem.basepoint (Sum.inl c)).fullGradedPiece (ZMod 2)
         (fun g => G.val.maslovO (G.val.gridStateEquivGenerator.symm g)) q := by
   apply le_antisymm
   · refine coarsenGrading_le_iff.2 fun p hp c hc => ?_

@@ -52,6 +52,11 @@ With the truncated polynomial ring `H*(RPᴺ; 𝔽₂) ≅ 𝔽₂[a] / (a ^ (N 
 * `TauCeti.RealProjectiveSpace.Infinite.finrank_modTwoCohomology`: `Hᵈ(RP∞; 𝔽₂) ≅ 𝔽₂`.
 * `TauCeti.RealProjectiveSpace.Infinite.span_singleton_eq_top_iff`: a class spans `H¹(RP∞; 𝔽₂)`
   exactly when it is nonzero.
+* `TauCeti.RealProjectiveSpace.Infinite.generator`,
+  `TauCeti.RealProjectiveSpace.Infinite.eq_generator_iff`: the generator `a`, the unique nonzero
+  class of `H¹(RP∞; 𝔽₂)`.
+* `TauCeti.RealProjectiveSpace.Infinite.singularCohomologyMap_generator_ne_zero`: it restricts to a
+  nonzero class on `RPᴺ` for `N ≥ 1`.
 * `TauCeti.RealProjectiveSpace.Infinite.of_one_pow_ne_zero`: its powers are all nonzero.
 * `TauCeti.RealProjectiveSpace.Infinite.singularCohomologyAlgEquiv`:
   `𝔽₂[X] ≃ₐ[𝔽₂] H*(RP∞; 𝔽₂)`, sending `X` to `a`.
@@ -137,6 +142,36 @@ theorem exists_ne_zero : ∃ a : ModTwoCohomology 1, a ≠ 0 := by
     ((finrank_modTwoCohomology 1).symm ▸ Nat.one_pos)
   exact exists_ne 0
 
+/-- **The generator `a ∈ H¹(RP∞; 𝔽₂)`**: the nonzero class of this one-dimensional group, which is
+unique (`TauCeti.RealProjectiveSpace.Infinite.eq_generator_iff`). Its pullbacks along classifying
+maps are the first Stiefel–Whitney classes of real line bundles. -/
+def generator : ModTwoCohomology 1 :=
+  exists_ne_zero.choose
+
+theorem generator_ne_zero : generator ≠ 0 :=
+  exists_ne_zero.choose_spec
+
+theorem span_generator : Submodule.span (ZMod 2) {generator} = ⊤ :=
+  span_singleton_eq_top_iff.2 generator_ne_zero
+
+/-- **`H¹(RP∞; 𝔽₂)` has a single nonzero class**: a class is the generator exactly when it is
+nonzero. -/
+theorem eq_generator_iff {a : ModTwoCohomology 1} : a = generator ↔ a ≠ 0 := by
+  refine ⟨fun h ↦ h ▸ generator_ne_zero, fun ha ↦ ?_⟩
+  obtain ⟨c, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' generator generator_ne_zero).1
+    (finrank_modTwoCohomology 1) a
+  have hc : c ≠ 0 := by rintro rfl; exact ha (zero_smul _ _)
+  fin_cases c
+  · exact absurd rfl hc
+  · exact one_smul _ _
+
+/-- **The generator of `H¹(RP∞; 𝔽₂)` restricts to a nonzero class on `RPᴺ`** for `N ≥ 1`, since
+restriction along the stage `RPᴺ → RP∞` is injective on `H¹`. -/
+theorem singularCohomologyMap_generator_ne_zero {N : ℕ} (hN : N ≠ 0) :
+    TopCat.singularCohomologyMap (TopCat.ofHom (toInfiniteGrassmannian N)) 1 generator ≠ 0 :=
+  fun h ↦ generator_ne_zero (injective_restrict (Nat.one_le_iff_ne_zero.2 hN)
+    (h.trans (map_zero _).symm))
+
 /-- **The powers of the generator of `H¹(RP∞; 𝔽₂)` are all nonzero.** For a class `a` spanning
 `H¹(RP∞; 𝔽₂)`, that is, the nonzero class, every power `aᵈ` in the mod `2` cohomology ring of
 `RP∞` is nonzero: it restricts to the nonzero power `aᵈ` of the restriction of `a` to `RPᵈ⁺¹`. -/
@@ -162,26 +197,24 @@ theorem surjective_aeval_of_one {a : ModTwoCohomology 1} (ha : Submodule.span (Z
 /-- There are no relations among the powers of a class `a` spanning `H¹(RP∞; 𝔽₂)`: evaluation of
 polynomials at `a` is injective. -/
 theorem injective_aeval_of_one {a : ModTwoCohomology 1} (ha : Submodule.span (ZMod 2) {a} = ⊤) :
-    Function.Injective (aeval (R := ZMod 2) (DirectSum.of ModTwoCohomology 1 a)) := by
-  rw [injective_iff_map_eq_zero]
-  intro p hp
-  ext d
-  rw [coeff_zero]
-  exact DirectSum.coeff_eq_zero_of_aeval_of_one_eq_zero hp (of_one_pow_ne_zero ha d)
+    Function.Injective (aeval (R := ZMod 2) (DirectSum.of ModTwoCohomology 1 a)) :=
+  DirectSum.injective_aeval_of_one fun d ↦
+    smul_left_injective _ (of_one_pow_apply_ne_zero (of_one_pow_ne_zero ha d))
 
 /-- **The mod `2` cohomology ring of `RP∞` is a polynomial ring** (Hatcher, Theorem 3.19): for a
 class `a` spanning `H¹(RP∞; 𝔽₂)`, that is, its nonzero class, evaluating polynomials at `a` is an
 isomorphism of `𝔽₂`-algebras `𝔽₂[X] ≃ H*(RP∞; 𝔽₂)`. -/
 def singularCohomologyAlgEquiv {a : ModTwoCohomology 1} (ha : Submodule.span (ZMod 2) {a} = ⊤) :
     (ZMod 2)[X] ≃ₐ[ZMod 2] ⨁ d, ModTwoCohomology d :=
-  AlgEquiv.ofBijective _ ⟨injective_aeval_of_one ha, surjective_aeval_of_one ha⟩
+  DirectSum.polynomialAlgEquiv (surjective_aeval_of_one ha) fun d ↦
+    smul_left_injective _ (of_one_pow_apply_ne_zero (of_one_pow_ne_zero ha d))
 
 /-- The isomorphism `𝔽₂[X] ≃ H*(RP∞; 𝔽₂)` evaluates a polynomial at `a`. -/
 @[simp]
 theorem singularCohomologyAlgEquiv_apply {a : ModTwoCohomology 1}
     (ha : Submodule.span (ZMod 2) {a} = ⊤) (p : (ZMod 2)[X]) :
     singularCohomologyAlgEquiv ha p = aeval (DirectSum.of ModTwoCohomology 1 a) p :=
-  (rfl)
+  DirectSum.polynomialAlgEquiv_apply _ _ p
 
 end Infinite
 

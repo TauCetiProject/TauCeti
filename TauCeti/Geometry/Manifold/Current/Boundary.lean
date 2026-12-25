@@ -170,7 +170,8 @@ theorem formEquiv_extDerivCLM_apply_finZero (s : TestForm I M 0) (x : M)
     formEquiv (extDerivCLM s) x ![v] = mvfderiv I (fun y ↦ formEquiv s y 0) x v := by
   have h := mextDeriv_ofFunction_apply (I := I) (fun y ↦ formEquiv s y 0) x v
   rw [← RoughForm.eq_ofFunction] at h
-  rw [formEquiv_extDerivCLM_apply, h, mvfderiv_apply_eq_mfderiv_apply]
+  rw [formEquiv_extDerivCLM_apply, h, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply]
 
 /-- **`d ∘ d = 0`** on test forms. -/
 @[simp]
@@ -295,6 +296,18 @@ theorem dsupport_smul_subset (a : ℝ) (T : Current I M k) :
     BundleTest.dsupport (a • T) ⊆ BundleTest.dsupport T := by
   rw [FunLike.coe_smul]
   exact BundleTest.dsupport_smul_subset a T
+
+/-- An integer multiple of a current is supported in the support of the current. -/
+theorem dsupport_zsmul_subset (a : ℤ) (T : Current I M k) :
+    BundleTest.dsupport (a • T) ⊆ BundleTest.dsupport T := by
+  rw [← Int.cast_smul_eq_zsmul ℝ]
+  exact dsupport_smul_subset _ T
+
+/-- The support of a finite sum of currents lies in the union of their supports. -/
+theorem dsupport_sum_subset {ι : Type*} (s : Finset ι) (T : ι → Current I M k) :
+    BundleTest.dsupport (∑ i ∈ s, T i : Current I M k) ⊆ ⋃ i ∈ s, BundleTest.dsupport (T i) := by
+  rw [FunLike.coe_sum]
+  exact BundleTest.dsupport_sum_subset s fun i ↦ T i
 
 /-- Negating a current does not change its support. -/
 theorem dsupport_neg (T : Current I M k) : BundleTest.dsupport (-T) = BundleTest.dsupport T := by

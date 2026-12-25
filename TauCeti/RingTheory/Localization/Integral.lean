@@ -7,8 +7,10 @@ module
 
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Localization.Integral
+public import Mathlib.RingTheory.MvPolynomial.Basic
 
 import Mathlib.RingTheory.Localization.Finiteness
+import Mathlib.RingTheory.MvPolynomial.Localization
 
 /-!
 # Integral closures of localizations
@@ -51,6 +53,9 @@ Mathlib's `IsLocalization.integralClosure` states this for the literal subalgebr
 * `TauCeti.IsLocalization.exists_mul_eq_mul_of_isIntegral_mk'`: an element of a localization of
   `R` at nonzerodivisors which is integral over `R` lies in `P⁻¹R` for every submonoid `P` with
   `P⁻¹R` integrally closed.
+* `RingHom.IsIntegralElem.exists_leadingCoeff_eq_C_eval₂_eq_zero`: for `K` the fraction ring of
+  `R`, integral dependence over `K[y₁, …, y_e]` gives an equation over `R[y₁, …, y_e]` whose
+  leading coefficient is a nonzerodivisor of `R`.
 -/
 
 public section
@@ -350,5 +355,29 @@ theorem IsLocalization.finite_localizedModule_integralClosure {A B : Type*} [Com
     rw [← IsLocalizedModule.mk_eq_mk', hbm]
     exact LocalizedModule.mk_cancel_common_left m t c
   exact ⟨hloc ▸ Submodule.localized'_fg _ _ _ (Submodule.fg_span_singleton 1)⟩
+
+
+/-- **Clearing denominators in integral dependence.** Let `K` be the fraction ring of `R`. If `z`
+is integral over `K[σ]` along `f`, it is a root, along `R[σ] → K[σ] → A`, of a polynomial over
+`R[σ]` whose leading coefficient is a nonzerodivisor of `R`. -/
+theorem RingHom.IsIntegralElem.exists_leadingCoeff_eq_C_eval₂_eq_zero {σ R K A : Type*}
+    [CommRing R] [CommRing K] [Algebra R K] [IsFractionRing R K] [CommRing A]
+    {f : MvPolynomial σ K →+* A} {z : A} (hz : f.IsIntegralElem z) :
+    ∃ (Q : Polynomial (MvPolynomial σ R)) (c : R), c ∈ nonZeroDivisors R ∧
+      Q.leadingCoeff = MvPolynomial.C c ∧
+      Q.eval₂ (f.comp (MvPolynomial.map (algebraMap R K))) z = 0 := by
+  let := MvPolynomial.algebraMvPolynomial (σ := σ) (R := R) (S := K)
+  obtain ⟨P, hP, hPz⟩ := hz
+  let N := (nonZeroDivisors R).map (MvPolynomial.C : R →+* MvPolynomial σ R)
+  have hinj : Function.Injective (algebraMap (MvPolynomial σ R) (MvPolynomial σ K)) := by
+    rw [MvPolynomial.algebraMap_def]
+    exact MvPolynomial.map_injective _ (IsFractionRing.injective R K)
+  obtain ⟨b, hb, hQ⟩ := IsLocalization.integerNormalization_spec N P
+  obtain ⟨c, hc, rfl⟩ := Submonoid.mem_map.mp hb
+  refine ⟨IsLocalization.integerNormalization N P, c, hc, hinj ?_, ?_⟩
+  · rw [← Polynomial.leadingCoeff_map_of_injective hinj, hQ, ← algebraMap_smul (MvPolynomial σ K),
+      Polynomial.smul_eq_C_mul, Polynomial.leadingCoeff_mul_monic hP, Polynomial.leadingCoeff_C]
+  · rw [← MvPolynomial.algebraMap_def]
+    exact IsLocalization.integerNormalization_eval₂_eq_zero N f P hPz
 
 end

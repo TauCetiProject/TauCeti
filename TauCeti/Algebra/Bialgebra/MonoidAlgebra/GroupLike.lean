@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Bialgebra.Convolution
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import Mathlib.RingTheory.Coalgebra.GroupLike
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.GroupLike
 public import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
-import TauCeti.Algebra.Coalgebra.MonoidAlgebra
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike.Coefficient
 
 /-!
 # Group-like elements of monoid algebras
@@ -33,12 +34,19 @@ inverse to `MonoidAlgebra.mapDomainBialgHom` on the corresponding hom-sets.
   `AddMonoidAlgebra.isGroupLikeElem_iff_eq_single`).
 * `TauCeti.MonoidAlgebra.groupLikeSetSpan_eq_top`: the group-like elements span every monoid
   algebra.
+* `TauCeti.MonoidAlgebra.groupLikeOf`: the standard basis elements as group-like elements.
 * `TauCeti.MonoidAlgebra.groupLikeEquiv`: the group-like elements are multiplicatively equivalent
   to the index monoid.
 * `TauCeti.MonoidAlgebra.mapDomainBialgHomPreimage`: recover the monoid homomorphism inducing a
   bialgebra morphism between monoid algebras over a connected base.
 * `TauCeti.MonoidAlgebra.mapDomainBialgHom_surjective`: every bialgebra morphism between monoid
   algebras over a connected base is induced by a monoid homomorphism.
+* `TauCeti.MonoidAlgebra.toConv_mapDomainBialgHom_mul` and
+  `TauCeti.MonoidAlgebra.toConv_mapDomainBialgHom_pow`: products and powers of homomorphisms into a
+  commutative monoid induce convolution products and powers.
+* `TauCeti.MonoidAlgebra.mapDomainBialgHomMulEquivOfConnectedSpace`: over a connected base, monoid
+  homomorphisms into a commutative monoid are the bialgebra morphisms of monoid algebras,
+  compatibly with the convolution product.
 -/
 
 public section
@@ -62,13 +70,7 @@ theorem isGroupLikeElem_iff_eq_single {R : Type u} [CommRing R]
   let : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
   constructor
   · intro hx
-    have hcoeff (g h : H) :
-        (if g = h then x.coeff g else 0) = x.coeff g * x.coeff h := by
-      have hcomul := congrArg
-        (fun y : TensorProduct R (MonoidAlgebra R H) (MonoidAlgebra R H) =>
-          (tensorEquiv R y).coeff (g, h)) hx.comul_eq_tmul_self
-      rw [tensorEquiv_comul_apply] at hcomul
-      simpa using hcomul
+    have hcoeff (g h : H) := (coeff_mul_coeff_of_isGroupLikeElem hx g h).symm
     have hcoeff_zero_or_one (g : H) : x.coeff g = 0 ∨ x.coeff g = 1 := by
       apply IsIdempotentElem.eq_zero_or_eq_one_of_preconnectedSpace
       exact isIdempotentElem_iff.mpr (by simpa using (hcoeff g g).symm)
@@ -99,7 +101,7 @@ theorem isGroupLikeElem_iff_eq_single {R : Type u} [CommRing R]
 
 end MonoidAlgebra
 
-open MonoidAlgebra
+open MonoidAlgebra WithConv
 
 namespace TauCeti
 
@@ -119,6 +121,20 @@ theorem groupLikeSetSpan_eq_top [CommSemiring R] (G : Type v) :
       ⟨fun ⟨g, hg⟩ ↦ hg ▸ g.isGroupLikeElem_val, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
   rw [hrange]
   exact span_isGroupLikeElem
+
+/-- The standard basis elements `[g]` of a monoid algebra, as a monoid homomorphism into its
+group-like elements. -/
+noncomputable def groupLikeOf [CommSemiring R] (G : Type v) [Monoid G] :
+    G →* GroupLike R (MonoidAlgebra R G) where
+  toFun g := ⟨of R G g, isGroupLikeElem_of g⟩
+  map_one' := GroupLike.val_injective (map_one (of R G))
+  map_mul' g h := GroupLike.val_injective (map_mul (of R G) g h)
+
+/-- The group-like element `groupLikeOf R G g` is the standard basis element `[g]`. -/
+@[simp]
+theorem val_groupLikeOf [CommSemiring R] {G : Type v} [Monoid G] (g : G) :
+    (groupLikeOf R G g).val = of R G g :=
+  (rfl)
 
 /-- The group-like elements of a monoid algebra over a connected base are its standard basis
 elements, multiplicatively identified with the index monoid. -/
@@ -181,6 +197,13 @@ theorem groupLikeEquiv_mk_single [CommRing R]
     (h : H) (hx : IsGroupLikeElem R (single h (1 : R))) :
     groupLikeEquiv (R := R) ⟨single h 1, hx⟩ = h :=
   (groupLikeEquiv_apply_eq_iff R ⟨single h 1, hx⟩ h).mpr rfl
+
+/-- The index of the group-like element `groupLikeOf R H h` is `h`. -/
+@[simp]
+theorem groupLikeEquiv_groupLikeOf [CommRing R]
+    [ConnectedSpace (PrimeSpectrum R)] {H : Type w} [Monoid H] (h : H) :
+    groupLikeEquiv R (groupLikeOf R H h) = h :=
+  (groupLikeEquiv_apply_eq_iff R _ h).mpr (val_groupLikeOf R h)
 
 /-- Scaling the standard basis element at `groupLikeEquiv x` gives the scalar multiple of `x`. -/
 @[simp]
@@ -300,6 +323,77 @@ theorem mapDomainBialgHom_surjective [CommRing R]
       (G →* H) → (MonoidAlgebra R G →ₐc[R] MonoidAlgebra R H)) := by
   intro F
   exact ⟨mapDomainBialgHomPreimage R F, mapDomainBialgHom_mapDomainBialgHomPreimage R F⟩
+
+/-! ### Convolution of the induced morphisms -/
+
+section Convolution
+
+variable [CommSemiring R] {G : Type v} {H : Type w} [Monoid G] [CommMonoid H]
+
+/-- The trivial homomorphism induces the unit for the convolution product. -/
+@[simp]
+theorem toConv_mapDomainBialgHom_one :
+    toConv (mapDomainBialgHom R (1 : G →* H)) = 1 :=
+  ofConv_injective <| bialgHom_ext (fun g ↦ by
+    rw [BialgHom.convOne_def, ofConv_toConv, ofConv_toConv]
+    simp [one_def]) (Subsingleton.elim _ _)
+
+/-- The product of two homomorphisms induces the convolution product of the induced morphisms.
+Mathlib's `MonoidAlgebra.mapDomainBialgHom_mul` is the case of a commutative source. -/
+@[simp]
+theorem toConv_mapDomainBialgHom_mul (φ ψ : G →* H) :
+    toConv (mapDomainBialgHom R (φ * ψ)) =
+      toConv (mapDomainBialgHom R φ) * toConv (mapDomainBialgHom R ψ) :=
+  ofConv_injective <| bialgHom_ext (fun g ↦ by
+    have h := congr(($(BialgHom.toAlgHom_convMul (toConv (mapDomainBialgHom R φ))
+      (toConv (mapDomainBialgHom R ψ)))).ofConv (single g 1))
+    simp only [AlgHom.convMul_apply] at h
+    simpa using h.symm) (Subsingleton.elim _ _)
+
+/-- The `n`-th power of a homomorphism induces the `n`-th convolution power of the induced
+morphism. -/
+@[simp]
+theorem toConv_mapDomainBialgHom_pow (φ : G →* H) (n : ℕ) :
+    toConv (mapDomainBialgHom R (φ ^ n)) = toConv (mapDomainBialgHom R φ) ^ n := by
+  induction n with
+  | zero => rw [pow_zero, pow_zero, toConv_mapDomainBialgHom_one]
+  | succ n ih => rw [pow_succ, pow_succ, toConv_mapDomainBialgHom_mul, ih]
+
+end Convolution
+
+/-- **Monoid homomorphisms are the bialgebra morphisms of monoid algebras**, over a base with
+connected prime spectrum. For homomorphisms into a commutative monoid, pointwise multiplication
+corresponds to convolution of bialgebra morphisms. Mathlib's
+`MonoidAlgebra.mapDomainBialgHomMulEquiv` is the case of commutative groups over a domain. -/
+noncomputable def mapDomainBialgHomMulEquivOfConnectedSpace [CommRing R]
+    [ConnectedSpace (PrimeSpectrum R)] (G : Type v) (H : Type w)
+    [Monoid G] [CommMonoid H] :
+    (G →* H) ≃* WithConv (MonoidAlgebra R G →ₐc[R] MonoidAlgebra R H) where
+  toFun φ := .toConv (mapDomainBialgHom R φ)
+  invFun F := mapDomainBialgHomPreimage R F.ofConv
+  left_inv := mapDomainBialgHomPreimage_mapDomainBialgHom R
+  right_inv F := WithConv.ofConv_injective (mapDomainBialgHom_mapDomainBialgHomPreimage R F.ofConv)
+  map_mul' := toConv_mapDomainBialgHom_mul R
+
+/-- The equivalence `mapDomainBialgHomMulEquivOfConnectedSpace` sends `φ` to the bialgebra morphism
+induced by `φ`. -/
+@[simp]
+theorem mapDomainBialgHomMulEquivOfConnectedSpace_apply [CommRing R]
+    [ConnectedSpace (PrimeSpectrum R)] {G : Type v} {H : Type w}
+    [Monoid G] [CommMonoid H] (φ : G →* H) :
+    mapDomainBialgHomMulEquivOfConnectedSpace R G H φ = .toConv (mapDomainBialgHom R φ) :=
+  (rfl)
+
+/-- The inverse of `mapDomainBialgHomMulEquivOfConnectedSpace` recovers the monoid homomorphism
+inducing a bialgebra morphism. -/
+@[simp]
+theorem mapDomainBialgHomMulEquivOfConnectedSpace_symm_apply [CommRing R]
+    [ConnectedSpace (PrimeSpectrum R)] {G : Type v} {H : Type w}
+    [Monoid G] [CommMonoid H]
+    (F : WithConv (MonoidAlgebra R G →ₐc[R] MonoidAlgebra R H)) :
+    (mapDomainBialgHomMulEquivOfConnectedSpace R G H).symm F =
+      mapDomainBialgHomPreimage R F.ofConv :=
+  (rfl)
 
 end MonoidAlgebra
 

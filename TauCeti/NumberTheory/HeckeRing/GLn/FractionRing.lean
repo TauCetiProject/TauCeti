@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
+public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.NumberTheory.HeckeRing.Associativity
@@ -14,6 +15,7 @@ public import TauCeti.NumberTheory.HeckeRing.Associativity
 import Mathlib.Tactic.Group
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.GroupTheory.DoubleCoset.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.Localization.IntegerMultiple
 
@@ -41,14 +43,23 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
 ## Main definitions
 
 * `HeckeRing.GLn.integralGL R K ι`: the subgroup `GL_ι(R)` of `GL_ι(K)`.
+* `HeckeRing.GLn.integralGLResidue R K ι`: for a local ring `R` with residue field `k` and
+  injective `algebraMap R K`, the reduction `GL_ι(R) → GL_ι(k)` on `integralGL R K ι`, which is
+  surjective (`HeckeRing.GLn.integralGLResidue_surjective`) and natural in `R ⊆ K`
+  (`HeckeRing.GLn.integralGLResidue_map_of_comp`).
 
 ## Main results
 
 * `HeckeRing.GLn.mem_integralGL_iff`: `g ∈ GL_ι(R)` exactly when `g` is the image of an integral
   matrix with unit determinant.
+* `HeckeRing.GLn.transpose_inv_mul_transpose_mem_integralGL_iff`: transposition swaps left and
+  right cosets of `GL_ι(R)`, `gᵀ GL_ι(R) = hᵀ GL_ι(R)` exactly when `GL_ι(R) g = GL_ι(R) h`.
 * `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_map_eq`: a conjugate `g⁻¹ γ g` of
   `γ ∈ GL_ι(R)` with integral entries lies in `GL_ι(R)`, since its determinant is that of `γ`
   (`HeckeRing.GLn.det_inv_mul_map_mul`).
+* `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul`: the conjugation step of the
+  congruence argument: if `b g` and `c g⁻¹` are integral, the conjugate of `γ = 1 + b c C` is the
+  integral matrix `g⁻¹ γ g = 1 + (c g⁻¹) C (b g)`, so it lies in `GL_ι(R)`.
 * `HeckeRing.GLn.commensurator_integralGL_eq_top`: the commensurator of `GL_ι(R)` in `GL_ι(K)` is
   the whole group.
 * the `IsHeckeTriple` instance for `(⊤, GL_ι(R))`.
@@ -98,7 +109,7 @@ theorem inverseTranspose_mem_integralGL_iff {g : GL ι K} :
   have hmap (u : GL ι R) :
       GeneralLinearGroup.map (algebraMap R K) (GeneralLinearGroup.inverseTranspose u) =
         GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map (algebraMap R K) u) :=
-    GeneralLinearGroup.map_inverseTranspose (algebraMap R K) u
+    Matrix.GeneralLinearGroup.map_inverseTranspose (algebraMap R K) u
   constructor
   · rintro ⟨u, hu⟩
     exact ⟨GeneralLinearGroup.inverseTranspose u, by
@@ -130,6 +141,16 @@ theorem transposeMulEquiv_mem_integralGL {g : GL ι K} (hg : g ∈ integralGL R 
   rw [GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv,
     inverseTranspose_mem_integralGL_iff]
   exact Subgroup.inv_mem _ hg
+
+/-- **Transposition swaps left and right cosets of `GL_ι(R)`**: `gᵀ GL_ι(R) = hᵀ GL_ι(R)` exactly
+when `GL_ι(R) g = GL_ι(R) h`. -/
+theorem transpose_inv_mul_transpose_mem_integralGL_iff (g h : GL ι K) :
+    ((GeneralLinearGroup.transposeMulEquiv ι g).unop)⁻¹ *
+        (GeneralLinearGroup.transposeMulEquiv ι h).unop ∈ integralGL R K ι ↔
+      h * g⁻¹ ∈ integralGL R K ι := by
+  simp only [GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv, ← map_inv,
+    ← map_mul, inverseTranspose_mem_integralGL_iff, ← inv_mem_iff (x := h * g⁻¹),
+    _root_.mul_inv_rev, inv_inv]
 
 /-- When `R → K` is injective, an invertible matrix over `K` whose determinant is the image of a
 unit of `R` lies in `GL_ι(R)` as soon as its entries lie in `R`. -/
@@ -167,12 +188,100 @@ theorem inv_mul_map_mul_mem_integralGL_of_map_eq (hinj : Function.Injective (alg
     g⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ * g ∈ integralGL R K ι :=
   mem_integralGL_of_map_eq hinj hA (det_inv_mul_map_mul g γ)
 
+/-- **The conjugation step of the congruence argument.** Let `algebraMap R K` be injective. If
+`b g = A` and `c g⁻¹ = B` are integral and `γ = 1 + b c C` for a matrix `C` over `R`, then the
+conjugate `g⁻¹ γ g`, which is the integral matrix `1 + B C A`, lies in `GL_ι(R)`. -/
+theorem inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul
+    (hinj : Function.Injective (algebraMap R K)) {g : GL ι K} {b c : R} {A B C : Matrix ι ι R}
+    (hA : A.map (algebraMap R K) = b • (g : Matrix ι ι K))
+    (hB : B.map (algebraMap R K) = c • (↑g⁻¹ : Matrix ι ι K)) {γ : GL ι R}
+    (hγ : (γ : Matrix ι ι R) = 1 + (b * c) • C) :
+    g⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ * g ∈ integralGL R K ι := by
+  refine inv_mul_map_mul_mem_integralGL_of_map_eq hinj (A := 1 + B * C * A) ?_
+  -- `g⁻¹ γ g = g⁻¹ (1 + b c C) g = 1 + (c g⁻¹) C (b g) = 1 + B C A`
+  have hg : (↑g⁻¹ : Matrix ι ι K) * g = 1 := by
+    rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
+  rw [← RingHom.mapMatrix_apply, map_add, map_one, map_mul, map_mul]
+  simp only [RingHom.mapMatrix_apply]
+  rw [hA, hB, Units.val_mul, Units.val_mul, GeneralLinearGroup.val_map_apply, hγ,
+    Matrix.map_add _ (map_add _), Matrix.map_one _ (map_zero _) (map_one _),
+    Matrix.map_smul _ _ fun a ↦ by rw [smul_eq_mul, map_mul, Algebra.smul_def], mul_add, add_mul,
+    Matrix.mul_one, hg]
+  simp only [smul_mul_assoc, mul_smul_comm, smul_smul, Matrix.mul_assoc]
+
+section Residue
+
+variable [IsLocalRing R] [FaithfulSMul R K]
+
+variable (R K ι) in
+/-- The **reduction** `GL_ι(R) → GL_ι(k)` on the integral points `GL_ι(R)` of `GL_ι(K)`, for a
+local ring `R` with residue field `k` and injective `algebraMap R K`. -/
+noncomputable def integralGLResidue : integralGL R K ι →* GL ι (IsLocalRing.ResidueField R) :=
+  (GeneralLinearGroup.map (IsLocalRing.residue R)).comp
+    (MonoidHom.ofInjective (GeneralLinearGroup.map_injective (n := ι)
+      (FaithfulSMul.algebraMap_injective R K))).symm.toMonoidHom
+
+/-- The reduction of the image of `k ∈ GL_ι(R)` in `GL_ι(K)` is the reduction of `k`. -/
+@[simp]
+theorem integralGLResidue_map (k : GL ι R) :
+    integralGLResidue R K ι ⟨GeneralLinearGroup.map (algebraMap R K) k, k, rfl⟩ =
+      GeneralLinearGroup.map (IsLocalRing.residue R) k := by
+  rw [integralGLResidue, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    (MulEquiv.symm_apply_eq _).2 (Subtype.ext (MonoidHom.ofInjective_apply _).symm)]
+
+variable (R K ι) in
+/-- The reduction `GL_ι(R) → GL_ι(k)` is surjective. -/
+theorem integralGLResidue_surjective : Function.Surjective (integralGLResidue R K ι) :=
+  (GeneralLinearGroup.map_surjective _ IsLocalRing.residue_surjective).comp
+    (MulEquiv.surjective _)
+
+end Residue
+
+section Map
+
+variable {R' K' : Type*} [CommRing R'] [CommRing K'] [Algebra R' K'] {φ : R →+* R'}
+  {ψ : K →+* K'} (h : ψ.comp (algebraMap R K) = (algebraMap R' K').comp φ)
+include h
+
+/-- For a ring homomorphism `ψ : K →+* K'` restricting to `φ : R →+* R'`, the image under `ψ` of
+the image of `k ∈ GL_ι(R)` in `GL_ι(K)` is the image in `GL_ι(K')` of `φ(k) ∈ GL_ι(R')`. -/
+theorem map_map_algebraMap_of_comp (k : GL ι R) :
+    GeneralLinearGroup.map ψ (GeneralLinearGroup.map (algebraMap R K) k) =
+      GeneralLinearGroup.map (algebraMap R' K') (GeneralLinearGroup.map φ k) := by
+  rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp, h,
+    GeneralLinearGroup.map_comp, GeneralLinearGroup.map_comp_apply]
+
+/-- A ring homomorphism `ψ : K →+* K'` restricting to `φ : R →+* R'` maps `GL_ι(R)` into
+`GL_ι(R')`. -/
+theorem map_mem_integralGL {g : GL ι K} (hg : g ∈ integralGL R K ι) :
+    GeneralLinearGroup.map ψ g ∈ integralGL R' K' ι := by
+  obtain ⟨k, rfl⟩ := hg
+  exact ⟨GeneralLinearGroup.map φ k, (map_map_algebraMap_of_comp h k).symm⟩
+
+/-- **Naturality of the reduction.** For a local homomorphism `φ : R →+* R'` of local rings and
+`ψ : K →+* K'` restricting to it, the reduction in `GL_ι(k')` of the image under `ψ` of
+`g ∈ GL_ι(R)` is the image of the reduction of `g` under the residue map `k → k'`. -/
+theorem integralGLResidue_map_of_comp [IsLocalRing R] [FaithfulSMul R K] [IsLocalRing R']
+    [FaithfulSMul R' K'] [IsLocalHom φ] (g : integralGL R K ι) :
+    integralGLResidue R' K' ι ⟨GeneralLinearGroup.map ψ g, map_mem_integralGL h g.property⟩ =
+      GeneralLinearGroup.map (IsLocalRing.ResidueField.map φ) (integralGLResidue R K ι g) := by
+  obtain ⟨_, k, rfl⟩ := g
+  have hk : (⟨GeneralLinearGroup.map ψ (GeneralLinearGroup.map (algebraMap R K) k),
+      map_mem_integralGL h ⟨k, rfl⟩⟩ : integralGL R' K' ι) =
+      ⟨GeneralLinearGroup.map (algebraMap R' K') (GeneralLinearGroup.map φ k), _, rfl⟩ :=
+    Subtype.ext (map_map_algebraMap_of_comp h k)
+  rw [hk, integralGLResidue_map, integralGLResidue_map, ← GeneralLinearGroup.map_comp_apply,
+    ← GeneralLinearGroup.map_comp, ← IsLocalRing.ResidueField.map_comp_residue φ,
+    GeneralLinearGroup.map_comp, GeneralLinearGroup.map_comp_apply]
+
+end Map
+
 section Commensurator
 
 variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
 
-/-- **The conjugation step.** If `b g` and `c g⁻¹` are integral and `γ ∈ GL_ι(R)` is congruent to
-`1` modulo `b c`, then `g⁻¹ γ g` lies in `GL_ι(R)`. -/
+/-- The conjugation step for the congruence subgroup: if `b g` and `c g⁻¹` are integral and
+`γ ∈ GL_ι(R)` is congruent to `1` modulo `b c`, then `g⁻¹ γ g` lies in `GL_ι(R)`. -/
 private theorem inv_mul_map_mul_mem_integralGL {g : GL ι K} {b c : R} {A B : Matrix ι ι R}
     (hA : A.map (algebraMap R K) = b • (g : Matrix ι ι K))
     (hB : B.map (algebraMap R K) = c • (↑g⁻¹ : Matrix ι ι K)) {γ : GL ι R}
@@ -193,18 +302,7 @@ private theorem inv_mul_map_mul_mem_integralGL {g : GL ι K} {b c : R} {A B : Ma
   have hγC : (γ : Matrix ι ι R) = 1 + (b * c) • Matrix.of C := by
     ext i j
     simp [hC]
-  -- `g⁻¹ γ g = g⁻¹ (1 + b c C) g = 1 + (c g⁻¹) C (b g) = 1 + B C A`
-  refine inv_mul_map_mul_mem_integralGL_of_map_eq (IsFractionRing.injective R K)
-    (A := 1 + B * Matrix.of C * A) ?_
-  have hg : (↑g⁻¹ : Matrix ι ι K) * g = 1 := by
-    rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
-  rw [← RingHom.mapMatrix_apply, map_add, map_one, map_mul, map_mul]
-  simp only [RingHom.mapMatrix_apply]
-  rw [hA, hB, Units.val_mul, Units.val_mul, GeneralLinearGroup.val_map_apply, hγC,
-    Matrix.map_add _ (map_add _), Matrix.map_one _ (map_zero _) (map_one _),
-    Matrix.map_smul _ _ fun a ↦ by rw [smul_eq_mul, map_mul, Algebra.smul_def], mul_add, add_mul,
-    Matrix.mul_one, hg]
-  simp only [smul_mul_assoc, mul_smul_comm, smul_smul, Matrix.mul_assoc]
+  exact inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul (IsFractionRing.injective R K) hA hB hγC
 
 variable [Ring.HasFiniteQuotients R]
 

@@ -36,6 +36,9 @@ increase strongly to their supremum.
 * `VonNeumannAlgebra.exists_partialIsometry_tendsto_of_extends`: a directed family of partial
   isometries in `M`, each extending the earlier ones, converges strongly to a partial isometry of
   `M` extending all of them.
+* `VonNeumannAlgebra.exists_partialIsometry_tendsto_sum_of_pairwise`: partial isometries in `M`
+  with mutually orthogonal initial and mutually orthogonal final projections have finite sums
+  converging strongly to a partial isometry of `M`.
 
 ## References
 
@@ -117,7 +120,7 @@ private theorem exists_tendsto_star_mul_self_of_extends {ι : Type*} [Preorder �
       (∀ ξ, Tendsto (fun i => (star (v i) * v i) ξ) atTop (𝓝 ((Pinf : H →L[ℂ] H) ξ))) ∧
         ∀ i, v i * Pinf = v i := by
   let P : ι → M.Projection := fun i => ⟨star (v i) * v i, hv i, mul_mem (star_mem (hvM i)) (hvM i)⟩
-  have hPI := fun i => TauCeti.isPartialIsometry_iff_isStarProjection_star_mul_self.2 (hv i)
+  have hPI := fun i => isStarPartialIsometry_iff_isStarProjection_star_mul_self.2 (hv i)
   have hmono : Monotone P := fun i j hij => Projection.le_iff_mul_eq_right.2 <| by
     simpa only [P, Projection.coe_mk] using
       (hPI i).star_mul_self_mul_star_mul_self_of_mul_eq (hPI j) (hext hij)
@@ -140,8 +143,8 @@ theorem exists_partialIsometry_tendsto_of_extends {ι : Type*} [Preorder ι] [Is
     ∃ w ∈ M, IsStarProjection (star w * w) ∧ (∀ i, w * (star (v i) * v i) = v i) ∧
       ∀ ξ, Tendsto (fun i => v i ξ) atTop (𝓝 (w ξ)) := by
   have hvPI : ∀ i, (v i).IsPartialIsometry := fun i =>
-    ContinuousLinearMap.isPartialIsometry_iff_starMul.2
-      (TauCeti.isPartialIsometry_iff_isStarProjection_star_mul_self.2 (hv i))
+    ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.2
+      (isStarPartialIsometry_iff_isStarProjection_star_mul_self.2 (hv i))
   obtain ⟨Pinf, hlim, hvP⟩ := exists_tendsto_star_mul_self_of_extends hvM hv hext
   choose y hy using ContinuousLinearMap.exists_tendsto_apply_of_extends hvPI
     (by simpa only [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.mul_def] using hext)
@@ -178,5 +181,58 @@ theorem exists_partialIsometry_tendsto_of_extends {ι : Type*} [Preorder ι] [Is
     simp only [← ContinuousLinearMap.star_eq_adjoint, ← ContinuousLinearMap.mul_def] at this
     rw [this, Pinf.star_coe, Pinf.mul_self]
   exact ⟨w, hwM, hstar ▸ Pinf.isStarProjection, hwP, hw⟩
+
+/-- **Strong sums of orthogonal partial isometries.** Partial isometries `v i ∈ M` with initial
+projections `p i` and final projections `q i`, where the `p i` have mutually orthogonal ranges and
+so do the `q i`, have finite sums converging strongly to a partial isometry `w ∈ M` with
+`w * p i = v i` for every `i`, vanishing off `⨆ i, p i` and taking values in `⨆ i, q i`. -/
+theorem exists_partialIsometry_tendsto_sum_of_pairwise {ι : Type*} {p q : ι → M.Projection}
+    (hp : Pairwise fun i j ↦ (p i : H →L[ℂ] H) * p j = 0)
+    (hq : Pairwise fun i j ↦ (q i : H →L[ℂ] H) * q j = 0) {v : ι → H →L[ℂ] H}
+    (hvM : ∀ i, v i ∈ M) (hvp : ∀ i, star (v i) * v i = p i) (hvq : ∀ i, v i * star (v i) = q i) :
+    ∃ w ∈ M, IsStarPartialIsometry w ∧ (∀ i, w * p i = v i) ∧
+      w * (⨆ i, p i : M.Projection) = w ∧ ((⨆ i, q i : M.Projection) : H →L[ℂ] H) * w = w ∧
+      ∀ ξ, Tendsto (fun s : Finset ι ↦ (∑ i ∈ s, v i) ξ) atTop (𝓝 (w ξ)) := by
+  have hv (i : ι) : IsStarPartialIsometry (v i) :=
+    .of_star_mul_self_eq (p i).isStarProjection (hvp i)
+  have hvpi (i : ι) : v i * p i = v i := by rw [← hvp i, (hv i).mul_star_mul_self_assoc]
+  have hqvi (i : ι) : (q i : H →L[ℂ] H) * v i = v i := by rw [← hvq i, (hv i).mul_star_mul_self]
+  -- Distinct `v i` have orthogonal initial and final projections.
+  have hortho : Pairwise fun i j ↦ IsStarOrtho (v i) (v j) := fun i j hij ↦ by
+    refine ⟨?_, ?_⟩
+    · rw [← hvpi i, ← hvpi j, star_mul, (p j).star_coe, mul_assoc, ← mul_assoc (p i : H →L[ℂ] H),
+        hp hij, zero_mul, mul_zero]
+    · rw [← hqvi i, ← hqvi j, star_mul, (q j).star_coe, mul_assoc, ← mul_assoc (q j : H →L[ℂ] H),
+        hq hij.symm, zero_mul, mul_zero]
+  -- The finite partial sums are partial isometries with initial projection `∑ i ∈ s, p i`, each
+  -- extending the earlier ones.
+  have hVV (s : Finset ι) :
+      star (∑ i ∈ s, v i) * ∑ i ∈ s, v i = ∑ i ∈ s, (p i : H →L[ℂ] H) := by
+    simp only [(hortho.set_pairwise _).star_sum_mul_sum_of_isStarOrtho, hvp]
+  have hP (s : Finset ι) : IsStarProjection (∑ i ∈ s, (p i : H →L[ℂ] H)) :=
+    IsStarProjection.sum (fun i _ ↦ (p i).isStarProjection) fun i _ j _ hij ↦
+      ((p i).isStarProjection.isSelfAdjoint.isStarOrtho_iff_mul_eq_zero
+        (p j).isStarProjection.isSelfAdjoint).2 (hp hij)
+  have hext ⦃s t : Finset ι⦄ (hst : s ≤ t) :
+      (∑ i ∈ t, v i) * (star (∑ i ∈ s, v i) * ∑ i ∈ s, v i) = ∑ i ∈ s, v i := by
+    simp only [hVV, Finset.mul_sum, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    rw [Finset.sum_eq_single_of_mem i (hst hi) fun j _ hji ↦ ?_, hvpi]
+    rw [← hvpi j, mul_assoc, hp hji, mul_zero]
+  obtain ⟨w, hwM, hw, hwV, hlim⟩ := exists_partialIsometry_tendsto_of_extends (ι := Finset ι)
+    (fun s ↦ sum_mem fun i _ ↦ hvM i) (fun s ↦ hVV s ▸ hP s) hext
+  -- `w` vanishes off `⨆ i, p i` and takes values in `⨆ i, q i`, since each partial sum does.
+  have hwP := ContinuousLinearMap.mul_eq_left_of_tendsto hlim
+    (b := ((⨆ i, p i : M.Projection) : H →L[ℂ] H)) fun s ↦ by
+      rw [Finset.sum_mul]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [← hvpi i, mul_assoc, Projection.le_iff_mul_eq_left.1 (le_iSup p i)]
+  have hQw := ContinuousLinearMap.mul_eq_right_of_tendsto hlim
+    (a := ((⨆ i, q i : M.Projection) : H →L[ℂ] H)) fun s ↦ by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [← hqvi i, ← mul_assoc, Projection.le_iff_mul_eq_right.1 (le_iSup q i)]
+  exact ⟨w, hwM, isStarPartialIsometry_iff_isStarProjection_star_mul_self.2 hw,
+    fun i ↦ by simpa only [Finset.sum_singleton, hvp] using hwV {i}, hwP, hQw, hlim⟩
 
 end VonNeumannAlgebra

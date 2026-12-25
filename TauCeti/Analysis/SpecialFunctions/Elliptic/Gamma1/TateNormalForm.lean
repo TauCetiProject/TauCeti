@@ -7,7 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TateNormalForm
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Moduli
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Invariants
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.DivisionValues
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Weighted
@@ -22,7 +23,8 @@ with the point `1 / N` of exact order `N` has a Tate normal form
 form is elliptic and `(0, 0)` has exact order `N`
 (`TauCeti.PointedWeierstrassCurve.tateNormalFormExactOrder`), and that it induces a bijection from
 `Γ₁(N) \ ℍ` onto them (`TauCeti.gamma1QuotientEquivTateNormalForm`). The comparison with the
-complex points of the scheme `Y₁(N)` is in `TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne`.
+complex points of the scheme `Y₁(N)` is in
+`TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne.Basic`.
 
 * **The coefficients.** For a lattice `Λ` and `w ∈ ℂ`, write `x = ℘(w; Λ)`, `y = ℘'(w; Λ)` and
   `Q = Ψ₃(x) = 3 x⁴ - (3 / 2) g₂ x² - 3 g₃ x - g₂² / 16` for the value of the `3`-division
@@ -55,7 +57,13 @@ complex points of the scheme `Y₁(N)` is in `TauCeti.Analysis.SpecialFunctions.
   curve of a lattice with the point of `w`, in terms of `℘(w)`, `℘'(w)`, `g₂` and `Ψ₃(℘(w))`.
 * `UpperHalfPlane.tateNormalFormCoeffs_pointedWeierstrassCurve`: the same formula for
   `(E_z, 1 / N)`.
+* `UpperHalfPlane.tateNormalFormScale_pointedWeierstrassCurve`,
+  `UpperHalfPlane.tateNormalFormScale_pointedWeierstrassCurve_smul_of_mem`: the scale of the
+  change of variables to Tate normal form is `℘'(1 / N)³ / Ψ₃(℘(1 / N))`, and it transforms with
+  weight one under `Γ₁(N)`.
 * `UpperHalfPlane.derivWeierstrassP_periodPair_one_div_ne_zero`: for `N ≥ 3`, `℘'(1 / N) ≠ 0`.
+* `UpperHalfPlane.tateNormalFormCoeffs_pointedWeierstrassCurve_of_lt_three`: for `N < 3` the
+  coefficients vanish.
 * `UpperHalfPlane.mdifferentiable_fst_tateNormalFormCoeffs_pointedWeierstrassCurve`,
   `UpperHalfPlane.mdifferentiable_snd_tateNormalFormCoeffs_pointedWeierstrassCurve`: the
   coefficients are holomorphic on `ℍ`.
@@ -94,6 +102,17 @@ theorem tateNormalFormCoeffs_mk_weierstrassPoint (L : PeriodPair) (w : ℂ) :
     WeierstrassCurve.a₂_of_isShortNF, weierstrassCurve_a₄, Prod.mk.injEq]
   constructor <;> ring
 
+/-- **The scale of the Tate normal form of a uniformized pointed curve.** For a lattice `Λ` and
+`w ∈ ℂ`, the scale of the curve of `Λ` with the point of `w` is `℘'(w)³ / Ψ₃(℘(w))`. For `w ∈ Λ`
+both sides are `0`. -/
+theorem tateNormalFormScale_mk_weierstrassPoint (L : PeriodPair) (w : ℂ) :
+    (⟨L.weierstrassCurve, L.weierstrassPoint w⟩ : PointedWeierstrassCurve ℂ).tateNormalFormScale =
+      ℘'[L] w ^ 3 / L.weierstrassCurve.Ψ₃.eval (℘[L] w) := by
+  by_cases hw : w ∈ L.lattice
+  · simp [L.weierstrassPoint_of_mem hw, L.derivWeierstrassP_coe ⟨w, hw⟩]
+  rw [L.weierstrassPoint_of_notMem hw, PointedWeierstrassCurve.tateNormalFormScale_mk_some,
+    WeierstrassCurve.evalEval_ψ₂_of_isCharNeTwoNF, mul_div_cancel₀ _ two_ne_zero]
+
 end PeriodPair
 
 namespace UpperHalfPlane
@@ -120,8 +139,43 @@ theorem tateNormalFormCoeffs_pointedWeierstrassCurve (z : ℍ) :
           ℘'[z.periodPair] (1 / N) ^ 8) := by
   rw [pointedWeierstrassCurve_def, tateNormalFormCoeffs_mk_weierstrassPoint]
 
+/-- **The scale of the Tate normal form of `(E_z, 1 / N)`** is `℘'(1 / N)³ / Ψ₃(℘(1 / N))`. -/
+theorem tateNormalFormScale_pointedWeierstrassCurve (z : ℍ) :
+    (z.pointedWeierstrassCurve N).tateNormalFormScale = ℘'[z.periodPair] (1 / N) ^ 3 /
+      z.periodPair.weierstrassCurve.Ψ₃.eval (℘[z.periodPair] (1 / N)) := by
+  rw [pointedWeierstrassCurve_def, tateNormalFormScale_mk_weierstrassPoint]
+
+/-- For `N ≥ 4`, the scale of the Tate normal form of `(E_z, 1 / N)` does not vanish. -/
+theorem tateNormalFormScale_pointedWeierstrassCurve_ne_zero (hN : 4 ≤ N) (z : ℍ) :
+    (z.pointedWeierstrassCurve N).tateNormalFormScale ≠ 0 :=
+  have : NeZero N := ⟨by omega⟩
+  PointedWeierstrassCurve.tateNormalFormScale_ne_zero hN
+    (pointedWeierstrassCurve_mem_exactOrder z)
+
+/-- For `N < 4` the point `1 / N` is killed by `2` or by `3`, and the scale of the Tate normal form
+vanishes. -/
+theorem tateNormalFormScale_pointedWeierstrassCurve_of_lt_four (hN : N < 4) (z : ℍ) :
+    (z.pointedWeierstrassCurve N).tateNormalFormScale = 0 := by
+  have h : N ∣ 2 ∨ N ∣ 3 ∨ N = 0 := by interval_cases N <;> simp
+  rw [pointedWeierstrassCurve_def, PointedWeierstrassCurve.tateNormalFormScale_eq_zero_iff]
+  obtain rfl | hN₀ := eq_zero_or_neZero N
+  · simp
+  simpa [← addOrderOf_dvd_iff_nsmul_eq_zero, addOrderOf_weierstrassPoint_one_div, hN₀.out,
+    -one_div] using h
+
+/-- The scale of the Tate normal form transforms with weight one under `Γ₁(N)`: that of
+`(E_{γ z}, 1 / N)` is `c z + d` times that of `(E_z, 1 / N)`, for `γ ∈ Γ₁(N)` with bottom row
+`(c, d)`. -/
+theorem tateNormalFormScale_pointedWeierstrassCurve_smul_of_mem {γ : SL(2, ℤ)}
+    (hγ : γ ∈ Gamma1 N) (z : ℍ) :
+    ((γ • z).pointedWeierstrassCurve N).tateNormalFormScale =
+      denom γ z * (z.pointedWeierstrassCurve N).tateNormalFormScale := by
+  rw [← smul_pointedWeierstrassCurve_of_mem_Gamma1 hγ,
+    PointedWeierstrassCurve.tateNormalFormScale_smul]
+  simp
+
 /-- For `N < 3` the point `1 / N` is a half-period of `ℤ z + ℤ`, and the coefficients vanish. -/
-private theorem tateNormalFormCoeffs_pointedWeierstrassCurve_of_lt_three (hN : N < 3) (z : ℍ) :
+theorem tateNormalFormCoeffs_pointedWeierstrassCurve_of_lt_three (hN : N < 3) (z : ℍ) :
     (z.pointedWeierstrassCurve N).tateNormalFormCoeffs = (0, 0) := by
   have h : ℘'[z.periodPair] (1 / N) = 0 := by
     have h₁ : (1 : ℂ) ∈ z.periodPair.lattice := by simpa using z.periodPair.ω₂_mem_lattice
@@ -151,12 +205,7 @@ private theorem mdifferentiable_eval_Ψ₃_weierstrassP_one_div :
   have hx := mdifferentiable_weierstrassP_periodPair_one_div (N := N)
   have hg₂ := mdifferentiable_g₂_periodPair
   have hg₃ := mdifferentiable_g₃_periodPair
-  have h (z : ℍ) : z.periodPair.weierstrassCurve.Ψ₃.eval (℘[z.periodPair] (1 / N)) =
-      3 * ℘[z.periodPair] (1 / N) ^ 4 - 3 / 2 * z.periodPair.g₂ * ℘[z.periodPair] (1 / N) ^ 2 -
-        3 * z.periodPair.g₃ * ℘[z.periodPair] (1 / N) - z.periodPair.g₂ ^ 2 / 16 := by
-    simp [WeierstrassCurve.eval_Ψ₃]
-    ring
-  rw [funext h]
+  simp only [eval_Ψ₃_weierstrassCurve]
   exact (((mdifferentiable_const.mul (hx.pow 4)).sub
     ((mdifferentiable_const.mul hg₂).mul (hx.pow 2))).sub
       ((mdifferentiable_const.mul hg₃).mul hx)).sub

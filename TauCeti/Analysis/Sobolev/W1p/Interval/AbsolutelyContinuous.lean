@@ -11,9 +11,11 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.AbsolutelyContinuous
 public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
+import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -27,10 +29,14 @@ existing construction of absolutely continuous representatives of interval Sobol
 For `p < ∞`, if the function also vanishes at both endpoints, the class lies in `W^{1,p}_0(a,b)`.
 
 The range of `W1p.intervalRepresentativeL` is exactly the continuous functions whose extension
-by endpoint projection is absolutely continuous and has derivative in `Lᵖ(a,b)`. In
-particular the characterization retains derivative integrability at `p = 2`; absolute
-continuity alone does not characterize `H¹`. A constant plus the primitive of an `Lᵖ` function is
-such a representative, with weak gradient that function
+by endpoint projection is absolutely continuous and has derivative in `Lᵖ(a,b)`. Likewise an
+absolutely continuous function represents a class of `W^{1,p}(a,b)` exactly when its derivative
+lies in `Lᵖ(a,b)` (`AbsolutelyContinuousOnInterval.exists_w1p_value_ae_eq_iff`). The derivative
+integrability cannot be dropped: on a nondegenerate interval (`a < b`), every absolutely continuous
+function on `[a,b]` represents a class of `W^{1,p}(a,b)` if and only if `p = 1`
+(`TauCeti.W1p.forall_absolutelyContinuousOnInterval_exists_value_ae_eq_iff`), so for `a < b`,
+`H¹(a,b)` is not the class of all absolutely continuous functions. A constant plus the primitive
+of an `Lᵖ` function is such a representative, with weak gradient that function
 (`TauCeti.W1p.exists_intervalRepresentativeL_eq_and_gradient_ae_eq`). The class of an absolutely
 continuous function with `Lᵖ` derivative has that function as representative and value, and its
 derivative as weak gradient
@@ -47,7 +53,10 @@ representative `C + ∫_a^x F` satisfies this identity with `u'` in place of `F`
 For `p = 2` the squared `L²` norms of the value and of the gradient are the interval integrals of
 the squares of the representative and of its derivative
 (`TauCeti.W1p.norm_value_sq_eq_integral_intervalRepresentativeL`,
-`TauCeti.W1p.norm_gradient_sq_eq_integral_deriv_intervalRepresentativeL`).
+`TauCeti.W1p.norm_gradient_sq_eq_integral_deriv_intervalRepresentativeL`). Averaging
+`ū(t)² - ū(s)² = ∫_s^t 2 ū ū'` over `s` bounds the values of the representative, in particular its
+trace, by `ū(t)² ≤ (1 / (b - a) + 1 / ε) ‖u‖² + ε ‖u'‖²` for every `ε > 0`
+(`TauCeti.W1p.intervalRepresentativeL_sq_le`).
 
 A class whose value agrees almost everywhere with a function continuous on `[a,b]` has that
 function as its continuous representative
@@ -380,5 +389,121 @@ theorem intervalIntegrable_deriv_intervalRepresentativeL_sq (hab : a < b)
   refine (Lp.memLp (gradient u)).norm.integrable_sq.congr ?_
   filter_upwards [deriv_intervalRepresentativeL_ae_eq_gradient hab u] with t ht
   rw [ht, Real.norm_eq_abs, sq_abs]
+
+/-- **The trace inequality with a small constant.** For `u ∈ H¹(a, b)`, `ε > 0` and `t ∈ [a, b]`,
+`ū(t)² ≤ (1 / (b - a) + 1 / ε) ‖u‖² + ε ‖u'‖²`, the norms being those of `L²(a, b)`. At the two
+endpoints it bounds the trace with an arbitrarily small multiple of the gradient. -/
+theorem intervalRepresentativeL_sq_le (hab : a < b) (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2)
+    {ε : ℝ} (hε : 0 < ε) (t : Icc a b) :
+    intervalRepresentativeL hab u t ^ 2 ≤
+      ((b - a)⁻¹ + ε⁻¹) * ‖value u‖ ^ 2 + ε * ‖gradient u‖ ^ 2 := by
+  set w : ℝ → ℝ := fun t ↦ intervalRepresentativeL hab u (projIcc a b hab.le t)
+  have hw : Continuous w := continuous_intervalRepresentativeL_projIcc hab u
+  have hw2 : IntervalIntegrable (fun s ↦ ε⁻¹ * w s ^ 2) volume a b :=
+    ((hw.pow 2).const_mul _).intervalIntegrable _ _
+  have hd2 : IntervalIntegrable (fun s ↦ ε * deriv w s ^ 2) volume a b :=
+    (intervalIntegrable_deriv_intervalRepresentativeL_sq hab u).const_mul ε
+  -- The oscillation of `w²` is at most `D`.
+  set D := ε⁻¹ * ‖value u‖ ^ 2 + ε * ‖gradient u‖ ^ 2
+  have hD : ∫ s in a..b, (ε⁻¹ * w s ^ 2 + ε * deriv w s ^ 2) = D := by
+    rw [intervalIntegral.integral_add hw2 hd2, intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_const_mul,
+      ← norm_value_sq_eq_integral_intervalRepresentativeL,
+      ← norm_gradient_sq_eq_integral_deriv_intervalRepresentativeL]
+  have hosc (s : ℝ) (hs : s ∈ Icc a b) : w t ^ 2 - D ≤ w s ^ 2 := by
+    have hAC := absolutelyContinuousOnInterval_intervalRepresentativeL hab u
+    have h := hAC.abs_sq_sub_sq_le_integral
+      (intervalIntegrable_deriv_intervalRepresentativeL_sq hab u) hε hs t.property
+    linarith [(le_abs_self _).trans h]
+  -- Average over `s`.
+  have hav : (b - a) * (w t ^ 2 - D) ≤ ‖value u‖ ^ 2 := by
+    rw [norm_value_sq_eq_integral_intervalRepresentativeL hab u, ← smul_eq_mul,
+      ← intervalIntegral.integral_const]
+    exact intervalIntegral.integral_mono_on hab.le intervalIntegrable_const
+      ((hw.pow 2).intervalIntegrable _ _) hosc
+  have hwt : intervalRepresentativeL hab u t = w t := by simp only [w, projIcc_val]
+  have := (le_div_iff₀' (sub_pos.2 hab)).2 hav
+  rw [div_eq_inv_mul] at this
+  rw [hwt]
+  linarith
+
+end TauCeti.W1p
+
+/-! ### Which absolutely continuous functions lie in `W^{1,p}` -/
+
+namespace AbsolutelyContinuousOnInterval
+
+variable {a b : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] {f : ℝ → ℝ}
+
+/-- An absolutely continuous function represents a class of `W^{1,p}(a, b)` if and only if its
+classical derivative lies in `Lᵖ(a, b)`. -/
+theorem exists_w1p_value_ae_eq_iff (hf : AbsolutelyContinuousOnInterval f a b) :
+    (∃ u : TauCeti.W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p,
+      TauCeti.W1p.value u =ᵐ[volume.restrict (Ioo a b)] f) ↔
+      MemLp (deriv f) p (volume.restrict (Ioo a b)) := by
+  refine ⟨fun ⟨u, hu⟩ ↦ ?_, fun hdf ↦ (hf.exists_w1p_value_gradient_ae_eq hdf).imp fun _ ↦ And.left⟩
+  rcases le_or_gt b a with hab | hab
+  · simp [Ioo_eq_empty_of_le hab]
+  refine (Lp.memLp (TauCeti.W1p.gradient u)).ae_eq ?_
+  filter_upwards [TauCeti.W1p.deriv_intervalRepresentativeL_ae_eq_gradient hab u,
+    ae_restrict_mem measurableSet_Ioo] with t ht htI
+  -- Near a point of `(a, b)` the representative of `u` is `f`, so their derivatives agree.
+  rw [← ht]
+  refine Filter.EventuallyEq.deriv_eq ?_
+  filter_upwards [Ioo_mem_nhds htI.1 htI.2] with s hs
+  rw [projIcc_of_mem hab.le (Ioo_subset_Icc_self hs)]
+  exact TauCeti.W1p.intervalRepresentativeL_apply_of_value_ae_eq hab
+    (uIcc_of_le hab.le ▸ hf.continuousOn) hu ⟨s, Ioo_subset_Icc_self hs⟩
+
+end AbsolutelyContinuousOnInterval
+
+namespace TauCeti.W1p
+
+variable {a b : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- **`W^{1,p}(a, b)` is the class of all absolutely continuous functions only for `p = 1`.** On a
+nondegenerate interval, every function absolutely continuous on `[a, b]` represents a class of
+`W^{1,p}(a, b)` if and only if `p = 1`. In particular `H¹(a, b)` is strictly smaller than the class
+of absolutely continuous functions on `[a, b]`. -/
+theorem forall_absolutelyContinuousOnInterval_exists_value_ae_eq_iff (hab : a < b) :
+    (∀ f : ℝ → ℝ, AbsolutelyContinuousOnInterval f a b →
+      ∃ u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p, value u =ᵐ[volume.restrict (Ioo a b)] f) ↔
+      p = 1 := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  -- For `1 < p` and `q = min p 2`, the primitive of `g t = (t - a) ^ (-1 / q)` is absolutely
+  -- continuous, but its derivative `g` is not in `L^q(a, b)`, hence not in `Lᵖ(a, b)`.
+  · by_contra hp1
+    set q : ℝ≥0∞ := min p 2
+    have hq1 : 1 < q := lt_min (lt_of_le_of_ne Fact.out (Ne.symm hp1)) ENNReal.one_lt_two
+    have hqtop : q ≠ ∞ := ((min_le_right p 2).trans_lt ENNReal.ofNat_lt_top).ne
+    have hq0 : 0 < q.toReal := ENNReal.toReal_pos (zero_lt_one.trans hq1).ne' hqtop
+    have hq1' : 1 < q.toReal := by
+      simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hqtop).2 hq1
+    set g : ℝ → ℝ := fun t ↦ (t - a) ^ (-q.toReal⁻¹)
+    have hg : IntervalIntegrable g volume a b :=
+      (intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).2
+        ((integrableOn_Ioo_sub_rpow_iff hab).2 (neg_lt_neg (inv_lt_one_of_one_lt₀ hq1')))
+    have hAC : AbsolutelyContinuousOnInterval (fun t ↦ ∫ s in a..t, g s) a b :=
+      hg.absolutelyContinuousOnInterval_intervalIntegral left_mem_uIcc
+    -- By Lebesgue's differentiation theorem the primitive has derivative `g` almost everywhere.
+    have hderiv : deriv (fun t ↦ ∫ s in a..t, g s) =ᵐ[volume.restrict (Ioo a b)] g := by
+      refine (ae_restrict_iff' measurableSet_Ioo).2 ?_
+      filter_upwards [hg.ae_hasDerivAt_integral] with t ht htI
+      exact (ht (Icc_subset_uIcc (Ioo_subset_Icc_self htI)) a left_mem_uIcc).deriv
+    have hgq : MemLp g q (volume.restrict (Ioo a b)) :=
+      ((hAC.exists_w1p_value_ae_eq_iff.1 (h _ hAC)).ae_eq hderiv).mono_exponent
+        (min_le_left p 2)
+    -- But `|g| ^ q = (t - a)⁻¹` is not integrable on `(a, b)`.
+    have hint : IntegrableOn (fun t ↦ ‖g t‖ ^ q.toReal) (Ioo a b) :=
+      hgq.integrable_norm_rpow (zero_lt_one.trans hq1).ne' hqtop
+    refine (lt_irrefl (-1 : ℝ)) ((integrableOn_Ioo_sub_rpow_iff hab).1 ?_)
+    refine hint.congr_fun (fun t ht ↦ ?_) measurableSet_Ioo
+    have hta : 0 ≤ t - a := sub_nonneg.2 ht.1.le
+    simp only [g]
+    rw [Real.norm_of_nonneg (Real.rpow_nonneg hta _), ← Real.rpow_mul hta, neg_mul,
+      inv_mul_cancel₀ hq0.ne']
+  · rintro rfl f hf
+    exact hf.exists_w1p_value_ae_eq_iff.2 (memLp_one_iff_integrable.2
+      ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).1 hf.intervalIntegrable_deriv))
 
 end TauCeti.W1p

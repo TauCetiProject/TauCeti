@@ -37,10 +37,17 @@ No hypothesis on `p` is needed. An open subgroup of `SL₂(ℤ_p)` contains ever
 `SL₂(ℤ_p)^ι` contains the product of the open subgroups of `SL₂(ℤ_p)` it meets in each factor,
 and the factorwise operators then span by `PiTensorProduct.span_range_map_eq_top`.
 
+## Main definitions
+
+* `TauCeti.symPowerSubgroupRep`: the representation `g ↦ Symᵏ(g)` of a subgroup `G` of
+  `SL_n(ℤ_p)` on `Symᵏ(Kⁿ)`, for a field `K` over `ℚ_p`.
+
 ## Main results
 
 * `TauCeti.span_range_symPowerRep_specialLinearGroupMap_eq_top`: an open subgroup of `SL₂(ℤ_p)`
   acts on `Symᵏ(K²)` with image spanning `End_K(Symᵏ(K²))`.
+* `TauCeti.span_range_symPowerSubgroupRep_eq_top`: the same for `symPowerSubgroupRep`, over a
+  field `K` over `ℚ_p`.
 * `TauCeti.span_range_piTensorProduct_map_symPowerRep_eq_top`: an open subgroup of `SL₂(ℤ_p)^ι`
   acts on `⨂ᵢ Sym^{kᵢ}(K²)` with image spanning its endomorphisms.
 * `TauCeti.surjective_of_apply_one_tmul_of_eq_piTensorProduct_map`: so a `K`-algebra map
@@ -61,7 +68,11 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-variable {p : ℕ} [Fact p.Prime] {K : Type} [Field K] [CharZero K] [Algebra ℤ_[p] K]
+variable {p : ℕ} [Fact p.Prime]
+
+section
+
+variable {K : Type} [Field K] [CharZero K] [Algebra ℤ_[p] K]
 
 /-- **`Symᵏ(K²)` is absolutely irreducible on an open subgroup of `SL₂(ℤ_p)`.** For a field `K` of
 characteristic zero with a ring homomorphism `ℤ_p → K` and an open subgroup `H` of `SL₂(ℤ_p)`, the
@@ -137,5 +148,44 @@ theorem surjective_of_apply_one_tmul_of_eq_piTensorProduct_map {ι : Type*} [Fin
     ← span_range_piTensorProduct_map_symPowerRep_eq_top hH k, Submodule.span_le]
   rintro _ ⟨h, rfl⟩
   exact ⟨_, hΦ h⟩
+
+end
+
+/-! ### The representation of a subgroup of `SL_n(ℤ_p)` on `Symᵏ(Kⁿ)` -/
+
+section SubgroupRep
+
+variable (K : Type) [Field K] [Algebra ℚ_[p] K]
+
+/-- The representation `g ↦ Symᵏ(g)` of a subgroup `G` of `SL_n(ℤ_p)` on `Symᵏ(Kⁿ)`, through
+`SL_n(ℤ_p) → GL_n(K)`. -/
+noncomputable def symPowerSubgroupRep {n : ℕ} (G : Subgroup (SpecialLinearGroup (Fin n) ℤ_[p]))
+    (k : ℕ) : Representation K G (Sym[K]^k(Fin n → K)) :=
+  (symPowerRep K n k).comp (SpecialLinearGroup.toGL.comp
+    ((SpecialLinearGroup.map ((algebraMap ℚ_[p] K).comp PadicInt.Coe.ringHom)).comp G.subtype))
+
+/-- `g ∈ G` acts on `Symᵏ(Kⁿ)` by `Symᵏ` of its image in `GL_n(K)`. -/
+@[simp]
+theorem symPowerSubgroupRep_apply {n : ℕ} (G : Subgroup (SpecialLinearGroup (Fin n) ℤ_[p]))
+    (k : ℕ) (g : G) :
+    symPowerSubgroupRep K G k g = symPowerRep K n k (SpecialLinearGroup.toGL
+      (SpecialLinearGroup.map ((algebraMap ℚ_[p] K).comp PadicInt.Coe.ringHom)
+        (g : SpecialLinearGroup (Fin n) ℤ_[p]))) :=
+  (rfl)
+
+/-- **`Symᵏ(K²)` is absolutely irreducible on an open subgroup.** On an open subgroup `G` of
+`SL₂(ℤ_p)`, the operators `Symᵏ(g)`, `g ∈ G`, span `End_K(Symᵏ(K²))`. -/
+theorem span_range_symPowerSubgroupRep_eq_top {G : Subgroup (SpecialLinearGroup (Fin 2) ℤ_[p])}
+    (hG : IsOpen (G : Set (SpecialLinearGroup (Fin 2) ℤ_[p]))) (k : ℕ) :
+    Submodule.span K (Set.range (symPowerSubgroupRep K G k)) = ⊤ := by
+  let : Algebra ℤ_[p] K := ((algebraMap ℚ_[p] K).comp PadicInt.Coe.ringHom).toAlgebra
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
+  -- `symPowerSubgroupRep` acts through `ℤ_p → ℚ_p → K`, the algebra map of the local instance.
+  have h := span_range_symPowerRep_specialLinearGroupMap_eq_top (K := K) hG k
+  convert h using 3
+  ext g : 1
+  rw [symPowerSubgroupRep_apply, RingHom.algebraMap_toAlgebra]
+
+end SubgroupRep
 
 end TauCeti

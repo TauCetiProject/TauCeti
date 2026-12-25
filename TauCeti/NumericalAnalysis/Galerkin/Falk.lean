@@ -11,13 +11,14 @@ public import Mathlib.Analysis.Normed.Operator.Bilinear
 /-!
 # Falk's estimate for variational inequalities
 
-Let `A : V →L[ℝ] StrongDual ℝ V` be a bounded bilinear form on a real normed space, coercive with
-constant `α > 0`, and let `f` be a bounded linear functional. If `u` solves the variational
-inequality `f (v - u) ≤ A u (v - u)` for all `v ∈ K` and `u_h` solves the variational inequality
-on a second set `K_h`, which need not be contained in `K`, then for all `v ∈ K` and `v_h ∈ K_h`
+Let `A : V →L[ℝ] StrongDual ℝ V` be a bounded bilinear form on a real seminormed space, coercive
+with constant `α > 0`, and let `f` be a bounded linear functional. If `u` solves the
+variational inequality `f (v - u) ≤ A u (v - u)` for all `v ∈ K` and `u_h` solves it on a second
+set `K_h` (possibly outside `K`), then for all `v ∈ K` and `v_h ∈ K_h`
 
   `(α / 2) ‖u - u_h‖² ≤ ‖A u - f‖ (‖u_h - v‖ + ‖u - v_h‖) + (‖A‖² / (2 α)) ‖u - v_h‖²`.
 
+The ambient and pivot seminorms need not separate points.
 The sets `K` and `K_h` are arbitrary: convexity is what makes the variational inequalities
 solvable, but the estimate does not use it. Both estimates below are instances of
 `TauCeti.falk_error_le_of_abs_residual_le`, in which the residual `A u - f` is measured by an
@@ -50,7 +51,7 @@ open scoped InnerProductSpace
 
 namespace TauCeti
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+variable {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- **Falk's estimate** with an arbitrary bound `ρ` on the residual: if `|(A u - f) w| ≤ ρ w` for
 all `w`, `A` is coercive with constant `α ≥ 0`, `f (v - u) ≤ A u (v - u)` and
@@ -112,11 +113,11 @@ theorem falk_obstacle_error_le (A : V →L[ℝ] StrongDual ℝ V) (f : StrongDua
     (hdisc vh hvh)
 
 /-- **Falk's estimate with a pivot space**: if the residual `A u - f` is represented as
-`w ↦ ⟪g, J w⟫` by some `g ∈ H` through a bounded linear map `J : V → H` into a real inner product
-space, the residual terms are measured in `H`:
+`w ↦ ⟪g, J w⟫` by some `g ∈ H` through a bounded linear map `J : V → H` into a real seminormed
+inner product space, the residual terms are measured in `H`:
 `(α / 2) ‖u - u_h‖² ≤ ‖g‖ (‖J (u_h - v)‖ + ‖J (u - v_h)‖) + (‖A‖² / (2 α)) ‖u - v_h‖²`,
 for a coercive bounded form `A` with constant `α ≥ 0` (trivial for `α = 0`). -/
-theorem falk_obstacle_error_le_of_pivot {H : Type*} [NormedAddCommGroup H]
+theorem falk_obstacle_error_le_of_pivot {H : Type*} [SeminormedAddCommGroup H]
     [InnerProductSpace ℝ H] (A : V →L[ℝ] StrongDual ℝ V) (f : StrongDual ℝ V) {α : ℝ}
     (hα : 0 ≤ α) (hcoerce : ∀ v, α * ‖v‖ ^ 2 ≤ A v v) (J : V →L[ℝ] H) (K Kh : Set V) {u uh : V}
     {g : H} (hg : ∀ w, (A u - f) w = ⟪g, J w⟫_ℝ)

@@ -18,7 +18,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.LinearAlgebra.Determinant.Prod
-import TauCeti.MeasureTheory.Measure.Haar.Prod
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
@@ -49,6 +49,7 @@ a doubly (twisted) periodic map are used.
   the strip `[a₁, b₁] × I` has the same integral over every wider strip `[c, d] × I`.
 * `TauCeti.setIntegral_Icc_add_prod_eq`: the integral over a translated strip
   `[c + L, d + L] × I` is the integral of the translate `z ↦ f (z + (L, 0))` over `[c, d] × I`.
+* `TauCeti.preimage_prodMap_neg_id_Icc`: the reflection `(s, t) ↦ (-s, t)` of a rectangle.
 * `TauCeti.setIntegral_preimage_prodMap_neg_id`: the reflection `(s, t) ↦ (-s, t)` preserves
   integrals over arbitrary sets.
 * `TauCeti.setIntegral_Icc_neg_prod_eq`: the integral over a reflected strip `[-d, -c] × I` is
@@ -69,6 +70,8 @@ a doubly (twisted) periodic map are used.
   segments `[a₁, b₁] × {t}`.
 * `TauCeti.neg_mul_setIntegral_le_setIntegral_deriv_mul`: for a monotone `C¹` profile `β` and
   `-B(t) ≤ f`, the lower bound `-(β(b₁) - β(a₁)) ∫ B ≤ ∫∫ β'(s) f`.
+* `TauCeti.setIntegral_abs_mul_le`: for a continuous weight `g` and `|f| ≤ B(t)`, the bound
+  `∫∫ |g(s) f| ≤ (∫ |g|) ∫ B`; for `g = β'` this is the total variation of a `C¹` profile `β`.
 * `TauCeti.setLIntegral_univ_prod_Icc_add_one_eq`,
   `TauCeti.setLIntegral_univ_prod_Icc_add_one_eq_of_periodic`,
   `TauCeti.setLIntegral_univ_prod_Icc_neg_one_two_le`,
@@ -215,6 +218,14 @@ private theorem preimage_neg_fst_Icc_prod (c d : ℝ) (I : Set ℝ) :
   ext z
   simp only [mem_preimage, mem_prod, mem_Icc, Prod.map_fst, Prod.map_snd, id_eq]
   constructor <;> rintro ⟨⟨h, h'⟩, h''⟩ <;> exact ⟨⟨by linarith, by linarith⟩, h''⟩
+
+/-- The reflection `(s, t) ↦ (-s, t)` carries the rectangle with corners `(-b.1, a.2)` and
+`(-a.1, b.2)` onto the rectangle with corners `a` and `b`. -/
+theorem preimage_prodMap_neg_id_Icc (a b : ℝ × ℝ) :
+    Prod.map Neg.neg id ⁻¹' Icc a b = Icc (-b.1, a.2) (-a.1, b.2) := by
+  ext z
+  simp only [mem_preimage, mem_Icc, Prod.le_def, Prod.map_fst, Prod.map_snd, id_eq]
+  constructor <;> rintro ⟨⟨h₁, h₂⟩, h₃, h₄⟩ <;> exact ⟨⟨by linarith, h₂⟩, by linarith, h₄⟩
 
 /-- **Integrals under the reflection.** The reflection `(s, t) ↦ (-s, t)` preserves integrals:
 the integral of `f` over a set `K` is the integral of `f` composed with the reflection over the
@@ -363,6 +374,33 @@ theorem neg_mul_setIntegral_le_setIntegral_deriv_mul {β : ℝ → ℝ} (hβ : C
       intervalIntegral.integral_deriv_eq_sub (fun x _ ↦ hβ.differentiable one_ne_zero x)
         (hβ'.intervalIntegrable _ _)]
   rwa [integral_neg, hvol, setIntegral_prod_mul (deriv β) B, ← hvol, hftc] at hle
+
+/-- **The integrated bound of a weighted product.** Let `g` be continuous on `[a₁, b₁]` and `f` a
+function continuous on `[a₁, b₁] × [a₂, b₂]` with `|f| ≤ B(t)` there, for a function `B`
+integrable on `[a₂, b₂]`. Then `∫∫ |g(s) f(s, t)| ≤ (∫_{[a₁, b₁]} |g|) ∫ B`. For `g = β'` the
+derivative of a `C¹` profile, the total variation of `β` over `[a₁, b₁]` takes the place of the
+increment `β(b₁) - β(a₁)` of a monotone profile in
+`TauCeti.neg_mul_setIntegral_le_setIntegral_deriv_mul`. Applied to `f = (H₁ - H₀)(t, u)` with
+`|H₁ - H₀| ≤ B`, this bounds the integrated curvature `∫∫ |∂_s H|` of a linear homotopy
+`H = H₀ + β(s) (H₁ - H₀)` along a map `u`, whatever the profile. -/
+theorem setIntegral_abs_mul_le {g : ℝ → ℝ} (hg : ContinuousOn g (Icc a₁ b₁)) {f : ℝ × ℝ → ℝ}
+    (hf : ContinuousOn f (Icc a₁ b₁ ×ˢ Icc a₂ b₂)) {B : ℝ → ℝ} (hB : IntegrableOn B (Icc a₂ b₂))
+    (hfB : ∀ z ∈ Icc a₁ b₁ ×ˢ Icc a₂ b₂, |f z| ≤ B z.2) :
+    ∫ z in Icc a₁ b₁ ×ˢ Icc a₂ b₂, |g z.1 * f z| ≤
+      (∫ s in Icc a₁ b₁, |g s|) * ∫ t in Icc a₂ b₂, B t := by
+  have hvol : (volume : Measure (ℝ × ℝ)) = volume.prod volume := Measure.volume_eq_prod ℝ ℝ
+  have hfi : IntegrableOn (fun z : ℝ × ℝ ↦ |g z.1 * f z|) (Icc a₁ b₁ ×ˢ Icc a₂ b₂) :=
+    ((hg.comp continuousOn_fst fun _ hz ↦ (mem_prod.1 hz).1).mul hf).abs.integrableOn_compact
+      (isCompact_Icc.prod isCompact_Icc)
+  have hgi : IntegrableOn (fun z : ℝ × ℝ ↦ |g z.1| * B z.2) (Icc a₁ b₁ ×ˢ Icc a₂ b₂) := by
+    rw [IntegrableOn, hvol, ← Measure.prod_restrict]
+    exact hg.abs.integrableOn_Icc.mul_prod hB
+  have hle : ∫ z in Icc a₁ b₁ ×ˢ Icc a₂ b₂, |g z.1 * f z| ≤
+      ∫ z in Icc a₁ b₁ ×ˢ Icc a₂ b₂, |g z.1| * B z.2 :=
+    setIntegral_mono_on hfi hgi (measurableSet_Icc.prod measurableSet_Icc) fun z hz ↦ by
+      rw [abs_mul]
+      exact mul_le_mul_of_nonneg_left (hfB z hz) (abs_nonneg _)
+  rwa [hvol, setIntegral_prod_mul (fun s ↦ |g s|) B, ← hvol] at hle
 
 /-! ### Periodicity in the second coordinate -/
 

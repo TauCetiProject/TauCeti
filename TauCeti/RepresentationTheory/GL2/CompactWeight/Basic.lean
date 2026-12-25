@@ -87,7 +87,8 @@ theorem gl2Rotation_add (θ φ : ℝ) : gl2Rotation (θ + φ) = gl2Rotation θ *
 /-- **The Cayley matrix diagonalizes the rotations**: `r_θ C = C diag(e^{iθ}, e^{-iθ})`. -/
 theorem gl2Rotation_mul_gl2Cayley (θ : ℝ) :
     gl2Rotation θ * gl2Cayley =
-      gl2Cayley * diagGL ![Circle.toUnits (Circle.exp θ), Circle.toUnits (Circle.exp (-θ))] := by
+      gl2Cayley * GeneralLinearGroup.diagonal ![Circle.toUnits (Circle.exp θ),
+          Circle.toUnits (Circle.exp (-θ))] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [compactCayley_def, mul_diagonal, ← neg_mul, -Circle.exp_neg, exp_mul_I] <;>
@@ -206,11 +207,10 @@ theorem compactWeightSpace_gl2CoefficientRep_eq_map (hab : b ≤ a) (i : ℤ) :
     rw [hl']
 
 /-- **The compact weights of `V_(a,b)` have multiplicity one.** -/
-theorem finrank_compactWeightSpace_gl2CoefficientRep (hab : b ≤ a) {i : ℤ} (hi₀ : 0 ≤ i)
-    (hi : i ≤ a - b) :
+theorem finrank_compactWeightSpace_gl2CoefficientRep {i : ℤ} (hi₀ : 0 ≤ i) (hi : i ≤ a - b) :
     finrank ℂ (compactWeightSpace (W := GL2CoefficientSpace ℂ a b) (gl2CoefficientRep ℂ a b)
       (a - b - 2 * i)) = 1 := by
-  rw [compactWeightSpace_gl2CoefficientRep_eq_map hab, ← (Submodule.equivMapOfInjective _
+  rw [compactWeightSpace_gl2CoefficientRep_eq_map (by omega), ← (Submodule.equivMapOfInjective _
     ((gl2CoefficientRep ℂ a b).apply_bijective gl2Cayley).injective _).finrank_eq]
   exact finrank_weightSpace_gl2CoefficientRep weightChar_injective (by simp; omega)
 

@@ -19,11 +19,18 @@ closed-point lifting along morphisms locally of finite type into Jacobson scheme
 A locally closed subset of a Jacobson space with only finitely many closed points is finite, since
 it lies in the closure of its closed points. For a scheme locally of finite type over a field,
 this reduces the finiteness of a closed subset, such as a fibre of a morphism, to counting its
-closed points.
+closed points. In particular, a finite locally closed subset is closed
+(`IsLocallyClosed.isClosed_of_finite`).
 
 Since the closed points of a Jacobson space are dense, the image of the closed points under a
 continuous map has the same closure as the whole image: `Continuous.closure_image_closedPoints`,
 the case of `Continuous.closure_image_of_dense` for the dense set of closed points.
+
+A locally closed subset of a Jacobson space lies in an open set as soon as its closed points do
+(`IsLocallyClosed.subset_iff_inter_closedPoints_subset`). This is how pointwise properties of
+sheaves that hold on open sets, such as the vanishing of a germ, propagate from the closed points.
+In particular, the closed points in each open of a Jacobson space determine inclusion and equality
+of opens.
 -/
 
 public section
@@ -50,13 +57,50 @@ theorem closure_image_closedPoints (hf : Continuous f) :
 
 end Continuous
 
+/-- A finite set of closed points is closed. -/
+theorem Set.Finite.isClosed_of_subset_closedPoints {X : Type*} [TopologicalSpace X] {S : Set X}
+    (h : S.Finite) (hS : S ⊆ closedPoints X) : IsClosed S := by
+  rw [← S.biUnion_of_singleton]
+  exact h.isClosed_biUnion fun _ hx ↦ hS hx
+
 /-- **A locally closed subset of a Jacobson space with finitely many closed points is finite**: it
 lies in the closure of its closed points, and a finite set of closed points is closed. -/
 theorem IsLocallyClosed.finite_of_finite_inter_closedPoints {X : Type*} [TopologicalSpace X]
     [JacobsonSpace X] {Z : Set X} (hZ : IsLocallyClosed Z) (h : (Z ∩ closedPoints X).Finite) :
     Z.Finite := by
-  have hc : IsClosed (Z ∩ closedPoints X) := by
-    rw [← (Z ∩ closedPoints X).biUnion_of_singleton]
-    exact h.isClosed_biUnion fun _ hx ↦ hx.2
   refine h.subset (subset_closure.trans ?_)
-  rw [← JacobsonSpace.closure_inter_closedPoints_eq_closure hZ, hc.closure_eq]
+  rw [← JacobsonSpace.closure_inter_closedPoints_eq_closure hZ,
+    (h.isClosed_of_subset_closedPoints Set.inter_subset_right).closure_eq]
+
+/-- **A finite locally closed subset of a Jacobson space is closed.** -/
+theorem IsLocallyClosed.isClosed_of_finite {X : Type*} [TopologicalSpace X] [JacobsonSpace X]
+    {Z : Set X} (hZ : IsLocallyClosed Z) (h : Z.Finite) : IsClosed Z := by
+  refine isClosed_of_closure_subset ?_
+  rw [← JacobsonSpace.closure_inter_closedPoints_eq_closure hZ,
+    ((h.inter_of_left _).isClosed_of_subset_closedPoints Set.inter_subset_right).closure_eq]
+  exact Set.inter_subset_left
+
+/-- **A locally closed subset of a Jacobson space lies in an open set if its closed points do.** -/
+theorem IsLocallyClosed.subset_iff_inter_closedPoints_subset {X : Type*} [TopologicalSpace X]
+    [JacobsonSpace X] {Z V : Set X} (hZ : IsLocallyClosed Z) (hV : IsOpen V) :
+    Z ⊆ V ↔ Z ∩ closedPoints X ⊆ V := by
+  refine ⟨fun h ↦ Set.inter_subset_left.trans h, fun h x hx ↦ ?_⟩
+  by_contra hxV
+  obtain ⟨y, ⟨hyZ, hyV⟩, hyc⟩ := nonempty_inter_closedPoints (Z := Z ∩ Vᶜ) ⟨x, hx, hxV⟩
+    (hZ.inter hV.isClosed_compl.isLocallyClosed)
+  exact hyV (h ⟨hyZ, hyc⟩)
+
+/-- An open in a Jacobson space lies in another open if all its closed points do. -/
+theorem TopologicalSpace.Opens.le_of_forall_closedPoints {X : Type*} [TopologicalSpace X]
+    [JacobsonSpace X] {U V : TopologicalSpace.Opens X}
+    (h : ∀ x : X, IsClosed {x} → x ∈ U → x ∈ V) : U ≤ V :=
+  (U.isOpen.isLocallyClosed.subset_iff_inter_closedPoints_subset V.isOpen).mpr
+    fun x hx ↦ h x (mem_closedPoints_iff.mp hx.2) hx.1
+
+/-- Opens in a Jacobson space are determined by the closed points they contain. -/
+theorem TopologicalSpace.Opens.ext_of_forall_closedPoints {X : Type*} [TopologicalSpace X]
+    [JacobsonSpace X] {U V : TopologicalSpace.Opens X}
+    (h : ∀ x : X, IsClosed {x} → (x ∈ U ↔ x ∈ V)) : U = V :=
+  le_antisymm
+    (le_of_forall_closedPoints fun x hx ↦ (h x hx).mp)
+    (le_of_forall_closedPoints fun x hx ↦ (h x hx).mpr)

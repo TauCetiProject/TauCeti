@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Algebra.FiniteSupport.Defs
 public import Mathlib.Data.Matrix.Composition
@@ -22,20 +23,30 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 /-!
 # Dimensions of boundaries of complexes of vector spaces
 
-In a homological complex of vector spaces, a homology group has dimension at most that of the
-finite-dimensional term it is computed from (`HomologicalComplex.finrank_homology_le_finrank_X`),
-with equality, even for complexes of modules over any ring, when the differentials into and out of
-that degree vanish (`HomologicalComplex.finrank_homology_eq_finrank_X_of_d_eq_zero`); over a
-division ring, equality holds exactly when they vanish
-(`HomologicalComplex.finrank_homology_eq_finrank_X_iff`). In general,
-the dimension of a finite-dimensional term is the sum of the dimensions of the boundaries, of the
-homology and of the image of the outgoing differential
+In a homological complex of modules over a ring with the strong rank condition, such as a
+division ring or `ℤ`, a homology group has rank at most that of the finitely generated term it is
+computed from (`HomologicalComplex.finrank_homology_le_finrank_X`), with equality, even for
+complexes of modules over any ring, when the differentials into and out of that degree vanish
+(`HomologicalComplex.finrank_homology_eq_finrank_X_of_d_eq_zero`); over a division ring, equality
+holds exactly when they vanish (`HomologicalComplex.finrank_homology_eq_finrank_X_iff`). Over a
+ring with rank--nullity, the rank of a finitely generated term is the sum of the ranks of the
+boundaries, of the homology and of the image of the outgoing differential
 (`HomologicalComplex.finrank_X_eq_finrank_range_add_finrank_homology_add`).
 For a based homological complex over a nontrivial ring whose chain bases have finitely supported
 ranks, the homology bases also have finitely supported ranks
 (`HomologicalComplex.finite_homology_of_finite`).
 Bases of two terms of a complex joined by a bijective differential have the same size
 (`HomologicalComplex.card_eq_card_of_bijective_d`).
+
+A chain map `f : C ⟶ D` commutes with the differentials as linear maps
+(`HomologicalComplex.hom_d_comp_hom_f`). If `f` is surjective in degree `i` and injective in degree
+`j`, the images of the differentials from `i` to `j` of `C` and `D` have the same rank
+(`HomologicalComplex.finrank_range_d_eq_of_surjective_of_injective`). Over a division ring, if `f`
+is injective in degree `j` and `D.X j` is finite-dimensional, the image for `D` has at least the
+dimension of that for `C`
+(`HomologicalComplex.finrank_range_d_le_finrank_range_d_of_injective`); if `f` is injective in
+degree `i` and `dim Dᵢ = dim Cᵢ + 1`, it has at most one more
+(`HomologicalComplex.finrank_range_d_le_finrank_range_d_add_one`).
 
 Let `C` be a homological complex of vector spaces over a field `F`. If `C.X j` is
 finite-dimensional, `C` is exact in degree `j` exactly when the dimensions of the images of the
@@ -72,11 +83,14 @@ public section
 
 open CategoryTheory Module
 
+universe u v
+
 namespace HomologicalComplex
 
-/-- **The weak Morse inequality.**  In a homological complex of vector spaces, a homology group
-has dimension at most that of the finite-dimensional term it is computed from. -/
-theorem finrank_homology_le_finrank_X {k : Type*} [DivisionRing k] {ι : Type*}
+/-- **The weak Morse inequality.**  In a homological complex of modules over a ring with the
+strong rank condition, such as a division ring or `ℤ`, a homology group has rank at most that of
+the finitely generated term it is computed from. -/
+theorem finrank_homology_le_finrank_X {k : Type*} [Ring k] [StrongRankCondition k] {ι : Type*}
     {c : ComplexShape ι} (K : HomologicalComplex (ModuleCat k) c) (i : ι)
     [Module.Finite k (K.X i)] :
     finrank k (K.homology i) ≤ finrank k (K.X i) :=
@@ -92,17 +106,24 @@ theorem finrank_homology_eq_finrank_X_of_d_eq_zero {R : Type*} [Ring R] {ι : Ty
     finrank R (K.homology i) = finrank R (K.X i) :=
   (K.XIsoHomologyOfDEqZero i h₁ h₂).toLinearEquiv.finrank_eq.symm
 
-/-- In a degree `j` with `i = c.prev j` and `l = c.next j`, the dimension of a finite-dimensional
-term `Cⱼ` of a complex of vector spaces is the sum of the dimensions of the boundaries `Bⱼ` (the
-image of `Cᵢ` in `Cⱼ`), of the homology `Hⱼ` and of the image of `Cⱼ` in `Cₗ`. -/
-theorem finrank_X_eq_finrank_range_add_finrank_homology_add {k : Type*} [DivisionRing k]
-    {ι : Type*} {c : ComplexShape ι} (C : HomologicalComplex (ModuleCat k) c) {i j l : ι}
-    (hi : c.prev j = i) (hl : c.next j = l) [Module.Finite k (C.X j)] :
+/-- In a degree `j` with `i = c.prev j` and `l = c.next j`, the rank of a finitely generated term
+`Cⱼ` of a complex of modules is the sum of the ranks of the boundaries `Bⱼ` (the image of `Cᵢ` in
+`Cⱼ`), of the homology `Hⱼ` and of the image of `Cⱼ` in `Cₗ`. The ring needs rank--nullity and the
+strong rank condition, as division rings and `ℤ` have; the cycles need not be finitely generated,
+only of finite rank. -/
+theorem finrank_X_eq_finrank_range_add_finrank_homology_add {k : Type u} [Ring k]
+    [StrongRankCondition k] [HasRankNullity.{v} k] {ι : Type*} {c : ComplexShape ι}
+    (C : HomologicalComplex (ModuleCat.{v} k) c) {i j l : ι} (hi : c.prev j = i)
+    (hl : c.next j = l) [Module.Finite k (C.X j)] :
     finrank k (C.X j) = finrank k (LinearMap.range (C.d i j).hom) + finrank k (C.homology j) +
       finrank k (LinearMap.range (C.d j l).hom) := by
-  have h₁ := (C.d j l).hom.finrank_range_add_finrank_ker
-  have h₂ := (C.exact_inclusion_moduleCatKerHomologyClass hl hi).finrank_eq_add
-    (Submodule.inclusion_injective _) (C.moduleCatKerHomologyClass_surjective hl)
+  subst hi hl
+  have h₁ := (C.d j (c.next j)).hom.finrank_range_add_finrank_ker
+  -- The short complex `C.sc j` is `Cᵢ ⟶ Cⱼ ⟶ Cₗ`, with homology `Hⱼ`.
+  have : Module.Finite k (C.sc j).X₂ := ‹Module.Finite k (C.X j)›
+  have h₂ : finrank k (C.homology j) + finrank k (LinearMap.range (C.d (c.prev j) j).hom) =
+      finrank k (LinearMap.ker (C.d j (c.next j)).hom) :=
+    (C.sc j).finrank_homology_add_finrank_range_f
   omega
 
 /-- In a homological complex of vector spaces, the homology in degree `i` has the dimension of the
@@ -134,6 +155,53 @@ theorem finite_homology_of_finite {R : Type*} [Ring R] [Nontrivial R] {ι : Type
     have hC : C.ExactAt i := .of_isZero (ModuleCat.isZero_of_subsingleton _)
     have := ModuleCat.subsingleton_of_isZero hC.isZero_homology
     exact hi (Nat.eq_zero_of_not_pos fun hm ↦ (h i).ne_zero ⟨0, hm⟩ (Subsingleton.elim _ _))
+
+/-- The commutation of a chain map with the differentials, read on linear maps. -/
+theorem hom_d_comp_hom_f {R : Type*} [Ring R] {ι : Type*} {c : ComplexShape ι}
+    {C D : HomologicalComplex (ModuleCat R) c} (f : C ⟶ D) (i j : ι) :
+    (D.d i j).hom.comp (f.f i).hom = (f.f j).hom.comp (C.d i j).hom := by
+  rw [← ModuleCat.hom_comp, ← ModuleCat.hom_comp, f.comm]
+
+/-- If a chain map is surjective in degree `i` and injective in degree `j`, the differentials
+from degree `i` to degree `j` of its source and target have images of the same rank. -/
+theorem finrank_range_d_eq_of_surjective_of_injective {R : Type*} [Ring R] {ι : Type*}
+    {c : ComplexShape ι} {C D : HomologicalComplex (ModuleCat R) c} (f : C ⟶ D) {i j : ι}
+    (hi : Function.Surjective (f.f i).hom) (hj : Function.Injective (f.f j).hom) :
+    finrank R (LinearMap.range (D.d i j).hom) = finrank R (LinearMap.range (C.d i j).hom) := by
+  rw [← LinearMap.range_comp_of_range_eq_top (D.d i j).hom (LinearMap.range_eq_top.2 hi),
+    hom_d_comp_hom_f, LinearMap.range_comp]
+  exact (Submodule.equivMapOfInjective _ hj _).finrank_eq.symm
+
+/-- If a chain map of complexes of vector spaces is injective in degree `j`, and its target is
+finite-dimensional in degree `j`, the image of the differential from degree `i` to degree `j` of
+its target has at least the dimension of that of its source. -/
+theorem finrank_range_d_le_finrank_range_d_of_injective {k : Type*} [DivisionRing k] {ι : Type*}
+    {c : ComplexShape ι} {C D : HomologicalComplex (ModuleCat k) c} (f : C ⟶ D) {i j : ι}
+    [Module.Finite k (D.X j)] (hj : Function.Injective (f.f j).hom) :
+    finrank k (LinearMap.range (C.d i j).hom) ≤ finrank k (LinearMap.range (D.d i j).hom) := by
+  rw [(Submodule.equivMapOfInjective _ hj _).finrank_eq, ← LinearMap.range_comp,
+    ← hom_d_comp_hom_f]
+  exact Submodule.finrank_mono (LinearMap.range_comp_le_range _ _)
+
+/-- If a chain map of complexes of vector spaces is injective in degree `i`, where the dimension
+of its target exceeds that of its source by one, the image of the differential from degree `i` to
+degree `j` of its target has at most one more dimension than that of its source. -/
+theorem finrank_range_d_le_finrank_range_d_add_one {k : Type*} [DivisionRing k] {ι : Type*}
+    {c : ComplexShape ι} {C D : HomologicalComplex (ModuleCat k) c} (f : C ⟶ D) {i j : ι}
+    (hi : Function.Injective (f.f i).hom) (hX : finrank k (D.X i) = finrank k (C.X i) + 1) :
+    finrank k (LinearMap.range (D.d i j).hom) ≤
+      finrank k (LinearMap.range (C.d i j).hom) + 1 := by
+  have : Module.Finite k (D.X i) := Module.finite_of_finrank_pos (by omega)
+  have : Module.Finite k (C.X i) := Module.Finite.of_injective _ hi
+  have hker : (LinearMap.ker (C.d i j).hom).map (f.f i).hom ≤ LinearMap.ker (D.d i j).hom := by
+    rintro _ ⟨x, hx, rfl⟩
+    simp only [SetLike.mem_coe, LinearMap.mem_ker] at hx ⊢
+    rw [← LinearMap.comp_apply, hom_d_comp_hom_f, LinearMap.comp_apply, hx, map_zero]
+  have h₁ := (Submodule.equivMapOfInjective _ hi (LinearMap.ker (C.d i j).hom)).finrank_eq
+  have h₂ := Submodule.finrank_mono hker
+  have h₃ := (C.d i j).hom.finrank_range_add_finrank_ker
+  have h₄ := (D.d i j).hom.finrank_range_add_finrank_ker
+  omega
 
 variable {F : Type*} [Field F] {ι : Type*} {s : ComplexShape ι}
 

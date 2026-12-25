@@ -186,6 +186,20 @@ theorem transition_comp_transition (hij : i ≤ j) (hjk : j ≤ k) :
 
 end Functoriality
 
+section Level
+
+variable {A : Type u} [CommRing A] (T : FiniteEtaleTorsorTower A)
+
+/-- The levels of a finite étale torsor tower are finite modules over the base. -/
+instance finite_level (i : T.ι) : Module.Finite A (T.level i) :=
+  Algebra.IsFiniteEtaleTorsor.finite (G := T.G i)
+
+/-- The levels of a finite étale torsor tower are étale over the base. -/
+instance etale_level (i : T.ι) : _root_.Algebra.Etale A (T.level i) :=
+  Algebra.IsFiniteEtaleTorsor.etale (G := T.G i)
+
+end Level
+
 section Colimit
 
 variable {A : Type u} [CommRing A] (T : FiniteEtaleTorsorTower A) {i j : T.ι}
@@ -240,6 +254,12 @@ noncomputable def toColimAlgHom (i : T.ι) : T.level i →ₐ[A] T.colim where
 @[simp]
 theorem toColimAlgHom_apply (i : T.ι) (a : T.level i) : T.toColimAlgHom i a = T.toColim i a :=
   (rfl)
+
+/-- The `A`-algebra maps to the colimit are compatible with the transition maps. -/
+@[simp]
+theorem toColimAlgHom_comp_transition (h : i ≤ j) :
+    (T.toColimAlgHom j).comp (T.transition h) = T.toColimAlgHom i :=
+  AlgHom.ext (T.toColim_transition h)
 
 end Colimit
 

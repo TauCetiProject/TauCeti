@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Basic
+public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Ideal.Colon
+import Mathlib.RingTheory.Finiteness.Ideal
 
 /-!
 # Colon ideals and quotient annihilators
@@ -28,6 +30,8 @@ Pullback along a surjective ring homomorphism commutes with colon of ideals.
 * `Submodule.le_annihilator_quotient_iff`: an ideal annihilates a quotient exactly when its
   multiples of the ambient module lie in the submodule.
 * `Submodule.mem_annihilator_quotient_iff`: the same for an element.
+* `Submodule.exists_pow_smul_le_of_forall_prime`: a power of a finitely generated ideal `I`
+  multiplies `L` into `N` if every prime not containing `I` avoids a scalar doing so.
 * `Submodule.comap_colon_singleton`: the ideal `(N : x)` of `R` is the preimage of the ideal
   `(N : x)` of `S`.
 * `Ideal.comap_colon_of_surjective`: pullback along a surjective ring homomorphism commutes with
@@ -77,15 +81,31 @@ theorem Submodule.comap_colon_singleton (N : Submodule S M) (x : M) :
   ext r
   simp [Submodule.mem_colon_singleton]
 
+/-- If every prime `p` not containing the finitely generated ideal `I` admits a multiplier outside
+`p` carrying `L` into `N`, then a power of `I` carries `L` into `N`. -/
+theorem Submodule.exists_pow_smul_le_of_forall_prime {I : Ideal R} {L N : Submodule R M}
+    (hI : I.FG)
+    (h : ∀ p : Ideal R, [p.IsPrime] → ¬ I ≤ p → ∃ r ∈ p.primeCompl, ∀ x ∈ L, r • x ∈ N) :
+    ∃ n : ℕ, I ^ n • L ≤ N := by
+  have hle : I ≤ (N.colon (L : Set M)).radical := by
+    rw [Ideal.radical_eq_sInf]
+    refine le_sInf fun p ⟨hLp, _⟩ ↦ ?_
+    by_contra hIp
+    obtain ⟨r, hr, hrL⟩ := h p hIp
+    exact hr (hLp (mem_colon.2 hrL))
+  obtain ⟨n, hn⟩ := Ideal.exists_pow_le_of_le_radical_of_fg hle hI
+  exact ⟨n, smul_le.2 fun r hr ↦ mem_colon.1 (hn hr)⟩
+
 namespace Ideal
 
 /-- Pullback along a surjective ring homomorphism commutes with colon of ideals. -/
 theorem comap_colon_of_surjective {R S F : Type*} [Semiring R] [Semiring S]
     [FunLike F R S] [RingHomClass F R S] {f : F} (hf : Function.Surjective f)
     (I J : Ideal S) :
-    (I.colon (J : Set S)).comap f = (I.comap f).colon (J.comap f : Set R) := by
+    (I.colon (J : Set S)).comap (f : R →+* S) =
+      (I.comap (f : R →+* S)).colon (J.comap (f : R →+* S) : Set R) := by
   ext x
-  simp only [mem_comap, Submodule.mem_colon, smul_eq_mul, SetLike.mem_coe]
+  simp only [mem_comap, Submodule.mem_colon, smul_eq_mul, SetLike.mem_coe, RingHom.coe_coe]
   refine ⟨fun h y hy ↦ ?_, fun h y hy ↦ ?_⟩
   · simpa only [map_mul] using h (f y) hy
   · obtain ⟨z, rfl⟩ := hf y

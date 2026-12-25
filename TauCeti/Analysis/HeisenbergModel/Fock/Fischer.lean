@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.Moment
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Basic
+public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Star
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.RingTheory.MvPolynomial.JetPairing.LinearSubstitution
 
 /-!
 # The Fischer pairing of polynomial vectors in the Fock model
@@ -26,7 +28,8 @@ the polynomial vectors are dense.
 * *The Fischer pairing.* Multiplication by `X_i` is adjoint to `∂_i`, so `⟨v_P, v_Q⟩` is the
   constant term of `(conj P)(∂) Q`, with `conj P` the polynomial with conjugate coefficients: the
   jet pairing `MvPolynomial.jetPairing`. The vectors of distinct monomials are orthogonal and
-  `⟨v_{X^μ}, v_{X^μ}⟩ = μ!`.
+  `⟨v_{X^μ}, v_{X^μ}⟩ = μ!`. A linear substitution of the variables by a matrix `g` is adjoint
+  to the substitution by `gᴴ`.
 * *Density.* The polynomial vectors are dense in `𝓕(ε)`.
 
 The commutation rules come from differentiating, at `t = 0`, the identity
@@ -48,6 +51,7 @@ values on these translates (`TauCeti.ReproducingModel.hom_ext`).
 * `TauCeti.Fock.innerSL_polyVector`: `⟨v_P, v_Q⟩ = ((conj P)(∂) Q)(0)`.
 * `TauCeti.Fock.innerSL_polyVector_monomial`: the monomial vectors are orthogonal with squared
   norms `μ!`.
+* `TauCeti.Fock.innerSL_polyVector_polynomialAction`: `⟨v_Q, v_{g · P}⟩ = ⟨v_{gᴴ · Q}, v_P⟩`.
 * `TauCeti.Fock.denseRange_polyVector`, `TauCeti.Fock.eq_zero_of_forall_innerSL_polyVector_eq_zero`:
   the polynomial vectors are dense, so a vector orthogonal to all of them is zero.
 
@@ -61,6 +65,9 @@ Copyright 2026 Anthropic, PBC), file `src/Lib/Weil/Fock/PolynomialVectors.lean`
 `TauCeti.Fock.weilRep_vacuum_apply_zero` in `TauCeti.Analysis.HeisenbergModel.Fock.Basic`. The
 source's `fockPairing` of two polynomials is here the jet pairing of a polynomial with a polynomial
 viewed as a power series, and its lowering rule is stated with the sign on the right.
+`TauCeti.Fock.innerSL_polyVector_polynomialAction` is the Fock form of `New.fockPairing_linSubst`
+in `src/Lib/GLn/SchurModule/Basic.lean` of leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6, Apache 2.0).
 
 ## References
 
@@ -72,7 +79,7 @@ viewed as a power series, and its lowering rule is stated with the sign on the r
 public noncomputable section
 
 open MeasureTheory Complex Finset MvPolynomial
-open scoped ComplexConjugate
+open scoped ComplexConjugate Matrix
 
 namespace TauCeti.Fock
 
@@ -209,7 +216,20 @@ theorem innerSL_polyVector_monomial (μ μ' : ι →₀ ℕ) :
       if μ = μ' then μ.prod fun _ n ↦ (n.factorial : ℂ) else 0 := by
   rw [innerSL_polyVector, map_monomial, map_one, jetPairing_monomial, MvPolynomial.coeff_coe,
     coeff_monomial]
-  simp [eq_comm]
+  simp
+
+/-- The substitution `X_b ↦ ∑ a, g_{ab} X_a` (`TauCeti.polynomialAction g`) is adjoint to the
+substitution by the conjugate transpose: `⟨v_Q, v_{g · P}⟩ = ⟨v_{gᴴ · Q}, v_P⟩`. -/
+theorem innerSL_polyVector_polynomialAction (g : Matrix ι ι ℂ) (P Q : MvPolynomial ι ℂ) :
+    ReproducingModel.innerSL (polyVector ε Q) (polyVector ε (polynomialAction g P)) =
+      ReproducingModel.innerSL (polyVector ε (polynomialAction gᴴ Q)) (polyVector ε P) := by
+  -- In the jet pairing, `linearSubst gᵀ` moves across as `linearSubst g`, and conjugating the
+  -- coefficients of `linearSubst gᴴᵀ Q` gives `linearSubst g` of the conjugated `Q`.
+  have h_map : (gᴴᵀ).map (starRingEnd ℂ) = g := by
+    ext i j
+    simp
+  simp only [innerSL_polyVector, polynomialAction_eq_linearSubst_transpose, jetPairing_linearSubst,
+    map_linearSubst, h_map, Matrix.transpose_transpose]
 
 /-! ### Density -/
 
@@ -218,8 +238,6 @@ theorem denseRange_polyVector : DenseRange (polyVector ε) := by
   -- The closure `V` of the range contains every translate of the vacuum: it has finite moments,
   -- so it is a limit of polynomial vectors in the moment of order `0`, which is the norm.
   let V := (LinearMap.range (polyVector ε)).topologicalClosure
-  -- The quotient by `V` is a Banach space because `V` is closed.
-  have hV : IsClosed (V : Set (FockSpace ε)) := Submodule.isClosed_topologicalClosure _
   have h_mem (y : ι → ℂ) : heisenbergRep y (vacuum : FockSpace ε) ∈ V := by
     obtain ⟨P, hP⟩ := exists_tendsto_moment (hasFiniteMoments_vacuum.heisenbergRep y)
     have h_tendsto : Filter.Tendsto (fun n ↦ polyVector ε (P n)) Filter.atTop
@@ -227,11 +245,8 @@ theorem denseRange_polyVector : DenseRange (polyVector ε) := by
       simpa [moment_zero, eNorm_sub_rev, tendsto_iff_eNorm_sub_tendsto_zero] using hP 0
     exact mem_closure_of_tendsto h_tendsto
       (.of_forall fun n ↦ LinearMap.mem_range_self _ (P n))
-  -- A bounded map is determined by its values on these translates, so the quotient map vanishes.
-  have h_zero : V.mkQL = 0 := hom_ext fun y ↦ by simpa using h_mem y
-  intro v
-  have hv : v ∈ V := (Submodule.Quotient.mk_eq_zero _).1 congr($h_zero v)
-  rwa [← LinearMap.coe_range]
+  simpa only [DenseRange, LinearMap.coe_range] using
+    dense_of_heisenbergRep_vacuum_mem_topologicalClosure h_mem
 
 /-- A Fock vector orthogonal to every polynomial vector is zero, since the polynomial vectors
 are dense. -/

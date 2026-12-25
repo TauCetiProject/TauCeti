@@ -170,7 +170,7 @@ theorem isSheaf_supportedSectionsPresheaf : (F.supportedSectionsPresheaf S).IsSh
       exact ⟨i, hi, hx.2⟩
     · have h := congr(F.obj.map (S.complInclusion (U i)).op $(hs i))
       rw [(F.mem_supportedSections_iff).1 (sf i).property] at h
-      simpa [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, Opens.leSupr] using h
+      simpa [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, Opens.leISup] using h
   refine ⟨⟨s, hmem⟩, fun i ↦ Subtype.ext (hs i), fun t ht ↦ Subtype.ext ?_⟩
   exact hs' t.val fun i ↦ congr_arg (Subtype.val : F.supportedSections S _ → F.obj.obj _) (ht i)
 
@@ -373,7 +373,8 @@ lemma supportedHZeroEquiv_naturality_right (f : F ⟶ G) (W : Opens X) (x : F.su
     G.supportedHZeroEquiv S W (x.comp (Abelian.Ext.mk₀ f) (add_zero 0)) =
       ((supportedSectionsFunctor S).map f).hom.app (op W) (F.supportedHZeroEquiv S W x) :=
   Subtype.ext <| (coe_supportedHZeroEquiv_apply G S W _).trans <|
-    (relativeH'.coe_zeroEquiv_naturality_right (S.complInclusion W) f x).trans
+    (TauCeti.CategoryTheory.FreeSheafSections.coe_relativeExtZeroEquiv_naturality_right
+      (TauCeti.CategoryTheory.freeYonedaSheafSections _) (S.complInclusion W) f x).trans
       congr(f.hom.app (op W) $((coe_supportedHZeroEquiv_apply F S W x).symm))
 
 instance mono_supportedSectionsFunctor_map (f : F ⟶ G) [Mono f] :
@@ -991,7 +992,7 @@ lemma supportedHZeroEquiv_supportedHPresheafEdgeIso_hom_app
       F.supportedHEdgeEquiv (fun q hq ↦ h q hq.ne) hZS W x := by
   simp only [supportedHPresheafEdgeIso, supportedHPresheafEdgeIsoZero, eqToIso_refl,
     Iso.refl_trans, Iso.trans_hom, Iso.symm_hom, supportedHPresheafZeroIso,
-    TopCat.Presheaf.comp_app, NatIso.ofComponents_hom_app, NatIso.ofComponents_inv_app]
+    NatTrans.comp_app, NatIso.ofComponents_hom_app, NatIso.ofComponents_inv_app]
   -- The goal is `e ((d.toAddCommGrpIso.hom ≫ e.toAddCommGrpIso.inv) x) = d x` for the edge
   -- equivalence `d` and `e = supportedHZeroEquiv`. Both components are typed only through the
   -- unfolding of `supportedHPresheaf`, so `ConcreteCategory.comp_apply` and

@@ -33,7 +33,9 @@ filtration `ℱ` is the central limit theorem normalized by `√n`
 `n⁻¹ ∑_{j < n} E[(X j) ^ 2 | ℱ j]` of the conditional variances tend in probability to `σ²`, and
 for every `ε > 0` the Lindeberg averages `n⁻¹ ∑_{j < n} E[(X j) ^ 2 1{|X j| > ε √n}]` tend to `0`,
 then `n^{-1/2} ∑_{j < n} X j` converges in law to `N(0, σ²)`. It is the theorem for the array
-`X j / √n`, `j < n`, whose conditional Lindeberg sums tend to `0` in `L¹`.
+`X j / √n`, `j < n`, whose conditional Lindeberg sums tend to `0` in `L¹`. For martingale
+differences bounded by a common constant the Lindeberg condition holds automatically
+(`TauCeti.MeasureTheory.tendstoInDistribution_inv_sqrt_mul_sum_of_condVar_of_abs_le`).
 
 ## Implementation notes
 
@@ -62,6 +64,8 @@ the sums of squares in place of the conditional variances.
   martingale central limit theorem with conditional variances.
 * `TauCeti.MeasureTheory.tendstoInDistribution_inv_sqrt_mul_sum_of_condVar`: its form for a single
   martingale difference sequence normalized by `√n`.
+* `TauCeti.MeasureTheory.tendstoInDistribution_inv_sqrt_mul_sum_of_condVar_of_abs_le`: the same
+  for uniformly bounded martingale differences, with no Lindeberg hypothesis.
 
 ## References
 
@@ -338,6 +342,34 @@ theorem tendstoInDistribution_inv_sqrt_mul_sum_of_condVar [IsProbabilityMeasure 
       _ = _ := by simp only [indicator_inv_sqrt_mul_sq hn, integral_const_mul, mul_sum]
   simpa only [← mul_sum] using hY.tendstoInDistribution_sum_of_condVar
     (fun _ j _ ↦ (hL2 j).const_mul _) σ2 hV' hL' hZ
+
+/-- **The martingale central limit theorem for bounded martingale differences.** Let `X j` be
+`ℱ (j + 1)`-measurable with `E[X j | ℱ j] = 0` and `|X j| ≤ B` almost everywhere for every `j`. If
+the averages `n⁻¹ ∑_{j < n} E[(X j) ^ 2 | ℱ j]` of the conditional variances tend in probability
+to a constant `σ² ≥ 0`, then `n^{-1/2} ∑_{j < n} X j` converges in law to any random variable `Z`
+with law `N(0, σ²)`: the Lindeberg averages vanish as soon as `ε √n ≥ B`. -/
+theorem tendstoInDistribution_inv_sqrt_mul_sum_of_condVar_of_abs_le [IsProbabilityMeasure μ]
+    {ℱ : Filtration ℕ m₀} {X : ℕ → Ω → ℝ}
+    (hadapt : ∀ j, StronglyMeasurable[ℱ (j + 1)] (X j)) (hmds : ∀ j, μ[X j | ℱ j] =ᵐ[μ] 0)
+    (B : ℝ) (hB : ∀ j, ∀ᵐ ω ∂μ, |X j ω| ≤ B) (σ2 : ℝ≥0)
+    (hV : TendstoInMeasure μ
+      (fun (n : ℕ) ω ↦ (n : ℝ)⁻¹ * ∑ j ∈ range n, μ[fun ω ↦ X j ω ^ 2 | ℱ j] ω) atTop
+      (fun _ ↦ (σ2 : ℝ)))
+    {Ω' : Type*} [MeasurableSpace Ω'] {μ' : Measure Ω'} [IsProbabilityMeasure μ']
+    {Z : Ω' → ℝ} (hZ : HasLaw Z (gaussianReal 0 σ2) μ') :
+    TendstoInDistribution (fun (n : ℕ) ω ↦ (√n)⁻¹ * ∑ j ∈ range n, X j ω) atTop Z
+      (fun _ ↦ μ) μ' := by
+  refine tendstoInDistribution_inv_sqrt_mul_sum_of_condVar hadapt
+    (fun j ↦ MemLp.of_bound ((hadapt j).mono (ℱ.le _)).aestronglyMeasurable B
+      ((hB j).mono fun ω hω ↦ by rwa [Real.norm_eq_abs])) hmds σ2 hV (fun ε hε ↦ ?_) hZ
+  have hev : ∀ᶠ n : ℕ in atTop, B ≤ ε * √n :=
+    ((Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).const_mul_atTop
+      hε).eventually_ge_atTop B
+  refine tendsto_const_nhds.congr' (hev.mono fun n hn ↦ ?_)
+  have hzero (j : ℕ) : ∫ ω, {ω | ε * √n < |X j ω|}.indicator (fun ω ↦ X j ω ^ 2) ω ∂μ = 0 :=
+    integral_eq_zero_of_ae ((hB j).mono fun ω hω ↦
+      Set.indicator_of_notMem (fun h ↦ (not_lt.2 (hω.trans hn)) h) _)
+  simp [hzero]
 
 end MeasureTheory
 

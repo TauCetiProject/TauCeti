@@ -21,7 +21,8 @@ product spaces it is the Hilbert direct sum, unitary when `π` and `ρ` are
 
 ## Main declarations
 
-* `ContRepresentation.withLpProd`: the direct sum `π ⊕ ρ` on `WithLp p (E × F)`.
+* `ContRepresentation.withLpProd`: the direct sum `π ⊕ ρ` on `WithLp p (E × F)`, acting by the
+  block sums of the two actions (`ContRepresentation.withLpProd_apply_eq_withLpProdMap`).
 * `ContRepresentation.continuous_withLpProd_apply`: the direct sum of strongly continuous
   representations is strongly continuous.
 * `ContRepresentation.Equiv.withLpProd`: the direct sum of two equivalences of representations.
@@ -56,6 +57,11 @@ variable {p} {π : ContRepresentation R G E} {ρ : ContRepresentation R G F}
 theorem withLpProd_apply (g : G) (x : WithLp p (E × F)) :
     π.withLpProd p ρ g x = WithLp.toLp p (π g x.fst, ρ g x.snd) :=
   ContinuousLinearMap.withLpProdMap_apply (π g) (ρ g) x
+
+/-- The action of `g` on the direct sum is the block sum of the actions of `g` on the summands. -/
+theorem withLpProd_apply_eq_withLpProdMap (g : G) :
+    π.withLpProd p ρ g = (π g).withLpProdMap p (ρ g) :=
+  (rfl)
 
 /-- The direct sum of two strongly continuous representations is strongly continuous. -/
 theorem continuous_withLpProd_apply [TopologicalSpace G] (hπ : ∀ v, Continuous fun g ↦ π g v)
@@ -95,5 +101,12 @@ theorem Equiv.withLpProd_symm_apply {E' F' : Type*} [SeminormedAddCommGroup E'] 
     (x : WithLp p (E' × F')) :
     (e₁.withLpProd p e₂).symm x = WithLp.toLp p (e₁.symm x.fst, e₂.symm x.snd) :=
   (rfl)
+
+variable (π ρ) in
+/-- The grading `1 ⊕ -1` of `E ⊕ F` commutes with the direct sum `π ⊕ ρ`. -/
+theorem commute_withLpProdMap_id_neg_withLpProd (g : G) :
+    Commute ((ContinuousLinearMap.id R E).withLpProdMap p (-ContinuousLinearMap.id R F))
+      (π.withLpProd p ρ g) :=
+  ContinuousLinearMap.ext fun x ↦ by simp [ContinuousLinearMap.mul_def, withLpProd_apply]
 
 end ContRepresentation

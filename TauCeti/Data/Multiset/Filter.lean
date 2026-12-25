@@ -17,10 +17,12 @@ by that predicate.
 Filtering a multiset is additive, so it distributes over a finite sum of multisets. Mathlib
 records the binary case as `Multiset.filter_add`; this file records the finite-sum case, used to
 recover the part of a concatenated unordered tuple lying in a given set from the parts of its
-summands.
+summands. Conversely, a multiset is the sum of its parts cut out by a family of predicates of
+which each element satisfies exactly one (`Multiset.sum_filter_eq_self`).
 
 It also counts the factors of a product of `if p x then a else 1` over a multiset: the product is
-`a` raised to the number of elements satisfying `p`. More generally, a product over the elements
+`a` raised to the number of elements satisfying `p`, and multiplying by `a` the factors `f x` with
+`p x` multiplies a product by that power (`Multiset.prod_map_ite_mul`). A product over the elements
 satisfying `p` is a product over all elements with the others replaced by `1`
 (`Multiset.prod_map_filter`), and the product of a function equal to `1` where `g = c` splits
 into the products over the elements with `g < c` and with `c < g`
@@ -33,11 +35,30 @@ recovers `μ i` (`Multiset.map_fst_filter_sum_map_prodMk`).
 Summing the multiplicities of the distinct elements satisfying `p` counts the elements satisfying
 `p` (`Multiset.sum_filter_count_eq_countP`), the multiset form of Mathlib's
 `Finset.sum_filter_count_eq_countP` for lists.
+
+Removing the copies of `a` from a multiset and adding them back recovers it
+(`Multiset.filter_ne_add_replicate_count`).
+
+In a linear order, the cardinality splits into the counts above, below, and at a given element
+(`Multiset.card_eq_countP_gt_add_countP_lt_add_count`).
 -/
 
 public section
 
 namespace Multiset
+
+/-- The cardinality of a multiset is the number of elements above `a`, below `a`, and equal to
+`a`, counted with multiplicity. -/
+theorem card_eq_countP_gt_add_countP_lt_add_count {α : Type*} [LinearOrder α]
+    (s : Multiset α) (a : α) :
+    s.card = s.countP (a < ·) + s.countP (· < a) + s.count a := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons b s ih =>
+    rcases lt_trichotomy b a with h | h | h
+    · simp [h, h.not_gt, h.ne.symm, ih, add_comm, add_left_comm]
+    · simp [h, ih, add_assoc, add_comm, add_left_comm]
+    · simp [h, h.not_gt, h.ne, ih, add_assoc, add_comm, add_left_comm]
 
 /-- A map that fixes a multiset and preserves a predicate on its members also fixes the
 filtered multiset. -/
@@ -48,6 +69,12 @@ theorem map_filter_eq_filter_of_map_eq_self {α : Type*} {s : Multiset α} {f : 
   rw [Multiset.filter_map] at hm
   have h : s.filter (P ∘ f) = s.filter P := Multiset.filter_congr hP
   exact (congrArg (Multiset.map f) h).symm.trans hm
+
+/-- Removing the copies of `a` from a multiset and adding them back recovers it. -/
+theorem filter_ne_add_replicate_count {α : Type*} [DecidableEq α] (s : Multiset α) (a : α) :
+    s.filter (· ≠ a) + replicate (s.count a) a = s := by
+  conv_rhs => rw [← filter_add_not (· ≠ a) s]
+  simp [filter_eq']
 
 variable {α ι : Type*} (p : α → Prop) [DecidablePred p]
 
@@ -64,11 +91,33 @@ theorem filter_sum (s : Finset ι) (f : ι → Multiset α) :
     filter p (∑ i ∈ s, f i) = ∑ i ∈ s, filter p (f i) :=
   map_sum (⟨⟨filter p, filter_zero p⟩, filter_add p⟩ : Multiset α →+ Multiset α) f s
 
+/-- If every element of `s` satisfies `P i` for exactly one `i ∈ S`, then `s` is the sum of its
+parts `s.filter (P i)` over `i ∈ S`. -/
+theorem sum_filter_eq_self {s : Multiset α} {S : Finset ι} {P : ι → α → Prop}
+    [∀ i, DecidablePred (P i)] (h : ∀ x ∈ s, ∃! i, i ∈ S ∧ P i x) :
+    ∑ i ∈ S, s.filter (P i) = s := by
+  classical
+  ext x
+  simp_rw [count_sum', count_filter]
+  by_cases hx : x ∈ s
+  · obtain ⟨i, ⟨hi, hix⟩, hu⟩ := h x hx
+    rw [Finset.sum_eq_single i (fun j hj hji ↦ ite_eq_right fun hjx ↦ hji (hu j ⟨hj, hjx⟩))
+      (fun hi' ↦ (hi' hi).elim), ite_eq_left hix]
+  · simp [count_eq_zero.2 hx]
+
 /-- The product of `if p x then a else 1` over a multiset is `a` raised to the number of its
 elements satisfying `p`, counted with multiplicity. -/
 theorem prod_map_ite_one {M : Type*} [CommMonoid M] (s : Multiset α) (a : M) :
     (s.map fun x ↦ if p x then a else 1).prod = a ^ (s.filter p).card :=
   Quot.inductionOn s fun l ↦ by simp [List.prod_map_ite]
+
+/-- Multiplying by `a` the factors `f x` of the elements satisfying `p` multiplies the product over
+a multiset by `a` raised to the number of those elements, counted with multiplicity. -/
+theorem prod_map_ite_mul {M : Type*} [CommMonoid M] (s : Multiset α) (f : α → M) (a : M) :
+    (s.map fun x ↦ if p x then f x * a else f x).prod =
+      (s.map f).prod * a ^ (s.filter p).card := by
+  rw [← prod_map_ite_one, ← prod_map_mul]
+  simp only [mul_ite, mul_one]
 
 /-- The product of `f` over the elements satisfying `p` is the product over all elements of
 `if p x then f x else 1`. -/

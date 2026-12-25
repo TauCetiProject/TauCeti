@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Exact.Functor
 public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Square
+import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
 # Transporting exact structures along equivalences
@@ -193,14 +194,6 @@ private theorem inverseImageHasPullbacks (P : MorphismProperty C) [P.HasPullback
     hasLimit_of_iso (cospanCompIso e.inverse f g).symm
   exact CategoryTheory.Adjunction.hasLimit_of_comp_equivalence (cospan f g) e.inverse
 
-private theorem inverseImageIsStableUnderBaseChange (P : MorphismProperty C)
-    [P.IsStableUnderBaseChange] (e : C ≌ D) :
-    (P.inverseImage e.inverse).IsStableUnderBaseChange := by
-  constructor
-  intro X Y Y' S f g f' g' sq hf
-  exact MorphismProperty.IsStableUnderBaseChange.of_isPullback (P := P)
-    (sq.map e.inverse) hf
-
 end MorphismProperty
 
 variable [Category.{v₁} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
@@ -235,7 +228,7 @@ noncomputable def transport (E : ExactStructure C) (e : C ≌ D) [e.functor.Addi
     exact inverseImageHasPullbacks E.deflations e
   isStableUnderBaseChange_deflations := by
     rw [transportConflationClass_deflations]
-    exact inverseImageIsStableUnderBaseChange E.deflations e
+    infer_instance
 
 /-- A short complex is a conflation in the transported exact structure exactly when its image
 under the inverse equivalence is a conflation in the source. -/
@@ -481,6 +474,16 @@ theorem conflation_map_inverse_iff (h : ExactEquiv E E') (S : ShortComplex D) :
 theorem trans_equiv (h : ExactEquiv E E') (h' : ExactEquiv E' E'') :
     (h.trans h').equiv = h.equiv.trans h'.equiv :=
   (rfl)
+
+/-- **Conjugating by exact equivalences.** If `e : E ≃ E₁` and `f : E' ≃ E₁'` are exact
+equivalences and `F` is conflation-exact from `E` to `E'`, then the conjugate functor
+`e.equiv.inverse ⋙ F ⋙ f.equiv.functor` is conflation-exact from `E₁` to `E₁'`. -/
+theorem isConflationExact_conj {C₁ : Type*} {D₁ : Type*} [Category C₁] [Preadditive C₁]
+    [HasZeroObject C₁] [HasBinaryBiproducts C₁] [Category D₁] [Preadditive D₁] [HasZeroObject D₁]
+    [HasBinaryBiproducts D₁] {E₁ : ExactStructure C₁} {E₁' : ExactStructure D₁} {F : C ⥤ D}
+    [F.Additive] (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁') (hF : E.IsConflationExact E' F) :
+    E₁.IsConflationExact E₁' (e.equiv.inverse ⋙ F ⋙ f.equiv.functor) :=
+  e.inverse_isConflationExact.comp (hF.comp f.isConflationExact)
 
 /-- An exact equivalence induces an exact equivalence between the opposite exact structures. -/
 protected def op (h : ExactEquiv E E') : ExactEquiv E.op E'.op :=

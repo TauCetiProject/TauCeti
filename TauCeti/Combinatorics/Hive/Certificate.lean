@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Combinatorics.Hive.Fibre
 public import TauCeti.Geometry.Convex.Cone.Farkas
+import TauCeti.Analysis.Convex.Polyhedron.Image
 import Mathlib.LinearAlgebra.Matrix.Dual
-import Mathlib.LinearAlgebra.Matrix.Integer
+import TauCeti.LinearAlgebra.Matrix.Integer
 
 /-!
 # Farkas certificates for hives with prescribed boundary
@@ -32,6 +33,8 @@ hives.
 * A boundary triple is the boundary of a hive exactly when every such functional is nonnegative
   on it (`TauCeti.Hive.exists_boundary_eq_iff_forall_dual_nonneg`): the hive boundary cone equals
   its bipolar, with no closure taken.
+* Over `ℝ` the hive boundary cone is the linear image of the convex polyhedron of hives, hence
+  itself a convex polyhedron (`TauCeti.Hive.isConvexPolyhedron_setOf_exists_boundary_eq`).
 
 Since certificates are finite data, the existence of a hive with given boundary is unchanged by
 an order-preserving extension of scalars (`TauCeti.Hive.exists_boundary_eq_map_iff`). For an
@@ -179,6 +182,21 @@ theorem exists_boundary_eq_iff_forall_dual_nonneg (B : Fin 3 → Fin n → K) :
       h.rhombusMatrix_mulVec_coe_nonpos h.eqMatrix_mulVec_coe
   · simpa [hz] using hlt
 
+/-- **The hive boundary cone is a convex polyhedron.** The boundary triples of real hives are the
+image of the convex polyhedron of real hives under the linear boundary map, so they are cut out by
+finitely many affine inequalities. -/
+theorem isConvexPolyhedron_setOf_exists_boundary_eq (n : ℕ) :
+    IsConvexPolyhedron {B : Fin 3 → Fin n → ℝ | ∃ h : Hive n ℝ, h.boundary = B} := by
+  convert (isConvexPolyhedron_pointedCone n).image (boundaryLinear ℝ n ℝ).toAffineMap using 1
+  ext B
+  simp only [Set.mem_ofPred_eq, Set.mem_image, SetLike.mem_coe, mem_pointedCone_iff,
+    LinearMap.coe_toAffineMap]
+  constructor
+  · rintro ⟨h, rfl⟩
+    exact ⟨h, ⟨h.apply_cornerA, h.isRhombusConcave⟩, boundaryLinear_coe ℝ h⟩
+  · rintro ⟨f, ⟨hA, hconc⟩, rfl⟩
+    exact ⟨⟨f, hA, fun hr => (isRhombusConcave_def f).mp hconc hr⟩, (boundaryLinear_coe ℝ _).symm⟩
+
 /-- The existence of a hive with prescribed boundary is unchanged by an order-preserving ring
 homomorphism `f : K →+* L` out of a linearly ordered field: a hive over `L` whose boundary is the
 image of `B` exists exactly when a hive over `K` with boundary `B` does. -/
@@ -213,9 +231,7 @@ multiple that is an integer hive. -/
 theorem exists_ofInt_eq_nsmul (h : Hive n ℚ) : ∃ N : ℕ, 0 < N ∧ ∃ g : IntegerHive n,
     ofInt ℚ g = N • h := by
   let a : Matrix Unit (Vertex n) ℚ := fun _ p => h p
-  have hnum (p : Vertex n) : (a.num () p : ℚ) = a.den * h p := by
-    have := (div_eq_iff (Nat.cast_ne_zero.mpr a.den_ne_zero)).mp (a.num_div_den () p)
-    rw [this, mul_comm]
+  have hnum (p : Vertex n) : (a.num () p : ℚ) = a.den * h p := a.num_apply_eq_den_mul () p
   have hden : (0 : ℚ) < a.den := Nat.cast_pos.mpr (Nat.pos_of_ne_zero a.den_ne_zero)
   refine ⟨a.den, Nat.pos_of_ne_zero a.den_ne_zero, ⟨a.num (), ?_, fun {w x y z} hr => ?_⟩, ?_⟩
   · have := hnum (Vertex.cornerA n)

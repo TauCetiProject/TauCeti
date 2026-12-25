@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 public import TauCeti.Geometry.Manifold.VectorBundle.ZeroSection
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
 public import TauCeti.Geometry.Symplectic.Lagrangian.Exact
+import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 
 /-!
 # Graphs of one-forms in a cotangent bundle
@@ -75,6 +76,8 @@ Lagrangian with primitive `0` (`TauCeti.CotangentBundle.isExactLagrangianMap_zer
   Lagrangian iff `α` is exact.
 * `TauCeti.CotangentBundle.isExactLagrangianMap_zeroSection`: the zero section is exact
   Lagrangian.
+* `TauCeti.CotangentBundle.mpullback_zeroSection_neg_liouvilleForm`: `-λ` pulls back to `0 = d0`
+  along the zero section.
 
 ## References
 
@@ -98,6 +101,16 @@ namespace CotangentBundle
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M]
+
+/-- **The graphs of the multiples of a one-form form a smooth family.** For a smooth one-form `θ`,
+the map `(s, x) ↦ s θ_x` from `ℝ × M` to the cotangent bundle is smooth. -/
+theorem contMDiff_smul_section (θ : SmoothForm I M ℝ 1) :
+    ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ fun q : ℝ × M ↦
+      TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) q.2
+        (SmoothForm.degreeOneEquiv (q.1 • θ) q.2) := by
+  refine (contMDiff_fst.smul_totalSpace (𝕜' := ℝ) (n := ∞)
+    ((SmoothForm.degreeOneEquiv θ).contMDiff.comp contMDiff_snd)).congr fun q ↦ ?_
+  simp [map_smul]
 
 /-- **The graph of a one-form pulls the symplectic form back to minus its derivative.** The
 section of the cotangent bundle defined by a smooth one-form `α` pulls the canonical symplectic
@@ -282,6 +295,20 @@ theorem isExactLagrangianMap_zeroSection :
     convert h using 2 with x
     simp [zeroSection]
   · exact mextDeriv_ofFunction_zero.symm
+
+omit [FiniteDimensional ℝ E] in
+/-- **The primitive `-λ` of `ω = -dλ` pulls back to `0 = d0` along the zero section.** This is the
+form in which the zero section, with primitive `0`, is a boundary condition for Floer strips and
+half-cylinders, whose energy identities use a primitive of `ω` itself. -/
+theorem mpullback_zeroSection_neg_liouvilleForm :
+    mpullback I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
+      (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))
+      (-liouvilleForm I M).val = mextDeriv (RoughForm.ofFunction I (0 : M → ℝ)) := by
+  rw [NegMemClass.coe_neg, map_neg, mextDeriv_ofFunction_zero, neg_eq_zero]
+  -- Write the zero section as `x ↦ (x, 0)` to identify it with the graph of the zero one-form.
+  unfold zeroSection
+  simpa [SmoothForm.coe_mpullback] using
+    congrArg Subtype.val (mpullback_liouvilleForm (0 : SmoothForm I M ℝ 1))
 
 end CotangentBundle
 

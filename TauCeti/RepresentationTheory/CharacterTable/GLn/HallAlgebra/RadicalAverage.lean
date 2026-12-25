@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Mackey
 public import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Radical
 import TauCeti.GroupTheory.Coset.Fiber
-import TauCeti.LinearAlgebra.Matrix.Submatrix
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.RepresentationTheory.Character.CosetAverage
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Frobenius
 

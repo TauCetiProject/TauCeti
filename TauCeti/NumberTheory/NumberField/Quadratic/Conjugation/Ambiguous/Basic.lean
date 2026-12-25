@@ -45,10 +45,11 @@ class group, where total positivity restores the sign for every quadratic field;
 
 The integral Hilbert 90 result used below is proved in `Quadratic.Conjugation.Hilbert90`.
 
-For a quadratic field of either signature, this file also defines a *strongly ambiguous class* to
-be an ordinary ideal class represented by an ambiguous ideal. The definition and its basic API do
-not require the totally complex hypothesis; only the converse from an ambiguous class to an
-ambiguous ideal does.
+For a quadratic field of either signature, the classes of ambiguous ideals form the subgroup
+`ClassGroup.stronglyAmbiguousSubgroup (ringOfIntegersQuadraticConj hmin hgen)` of
+`TauCeti/NumberTheory/ClassGroup/Ambiguous.lean`
+(`ClassGroup.mem_stronglyAmbiguousSubgroup_iff_exists_ideal`). Only the converse from an ambiguous
+class to an ambiguous ideal requires the totally complex hypothesis.
 
 See F. Lemmermeyer, *Reciprocity Laws: From Euler to Eisenstein*, §2.2, whose Proposition 2.9 is
 the statement proved here, and D. A. Cox, *Primes of the Form x² + ny²*, §6.A, for the classical
@@ -64,10 +65,6 @@ ambiguous class number formula.
   class of an imaginary quadratic field is the class of an ambiguous ideal.
 * `NumberField.classGroupMk0_sq_eq_one_of_map_ringOfIntegersQuadraticConj_eq_self`: conversely, the
   class of an ambiguous ideal is `2`-torsion.
-* `NumberField.IsStronglyAmbiguousClass`: an ordinary ideal class is strongly ambiguous when it is
-  represented by an ideal fixed by quadratic conjugation.
-* `NumberField.stronglyAmbiguousClassSubgroup`: the subgroup of strongly ambiguous ordinary ideal
-  classes.
 * `NumberField.sq_eq_one_iff_exists_map_ringOfIntegersQuadraticConj_eq_self`: the ambiguous classes
   are exactly the classes of ambiguous ideals.
 * `Ideal.map_map_of_involutive`: pushing an ideal forward twice along an involutive ring
@@ -85,10 +82,10 @@ variable {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K} {d : ℤ}
 
 /-- Pushing an ideal forward twice along an involutive ring automorphism returns it. -/
 theorem _root_.Ideal.map_map_of_involutive {R : Type*} [CommSemiring R] {f : R ≃+* R}
-    (hf : Function.Involutive f) (I : Ideal R) : Ideal.map f (Ideal.map f I) = I := by
+    (hf : Function.Involutive f) (I : Ideal R) :
+    Ideal.map (f : R →+* R) (Ideal.map (f : R →+* R) I) = I := by
   have hcomp : (f : R →+* R).comp (f : R →+* R) = RingHom.id R := RingHom.ext hf
-  rw [← Ideal.map_coe (f := f) I, ← Ideal.map_coe (f := f) (Ideal.map (f : R →+* R) I),
-    Ideal.map_map, hcomp, Ideal.map_id]
+  rw [Ideal.map_map, hcomp, Ideal.map_id]
 
 /-- **Two elements with associated norms and positive norm product have equal norms.** If
 `x σx` and `y σy` are associates in `𝓞 K` and the norm of `x y` is positive, then `x σx = y σy`:
@@ -148,31 +145,32 @@ positive; in a real quadratic field the positivity comes from total positivity o
 theorem mul_ringOfIntegersQuadraticConj_eq_of_span_mul_map_eq
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
     {J : Ideal (𝓞 K)} (hJ0 : J ≠ 0) {x y : 𝓞 K} (hnorm : 0 < Algebra.norm ℚ ((x : K) * (y : K)))
-    (hxy : Ideal.span {x} * Ideal.map (ringOfIntegersQuadraticConj hmin hgen) J =
+    (hxy : Ideal.span {x} * Ideal.map (ringOfIntegersQuadraticConj hmin hgen : 𝓞 K →+* 𝓞 K) J =
       Ideal.span {y} * J) :
     x * ringOfIntegersQuadraticConj hmin hgen x = y * ringOfIntegersQuadraticConj hmin hgen y := by
   set σ := ringOfIntegersQuadraticConj hmin hgen
   have hinv : Function.Involutive σ := ringOfIntegersQuadraticConj_involutive hmin hgen
-  have hJm0 : Ideal.map σ J ≠ 0 := by
-    rw [ne_eq, Ideal.zero_eq_bot, Ideal.map_eq_bot_iff_of_injective σ.injective,
+  have hJm0 : Ideal.map (σ : 𝓞 K →+* 𝓞 K) J ≠ 0 := by
+    rw [ne_eq, Ideal.zero_eq_bot,
+      Ideal.map_eq_bot_iff_of_injective (f := (σ : 𝓞 K →+* 𝓞 K)) σ.injective,
       ← Ideal.zero_eq_bot]
     exact hJ0
   -- Conjugating that identity gives the companion identity.
   have hxy2 : Ideal.span {σ x} * J =
-      Ideal.span {σ y} * Ideal.map σ J := by
-    have h := congrArg (Ideal.map σ) hxy
+      Ideal.span {σ y} * Ideal.map (σ : 𝓞 K →+* 𝓞 K) J := by
+    have h := congrArg (Ideal.map (σ : 𝓞 K →+* 𝓞 K)) hxy
     rwa [Ideal.map_mul, Ideal.map_mul, Ideal.map_span, Ideal.map_span, Set.image_singleton,
       Set.image_singleton, Ideal.map_map_of_involutive hinv] at h
   -- Multiplying the two identities and cancelling `σJ` leaves `(x σx) = (y σy)`.
   have hspan : Ideal.span {x * σ x} = Ideal.span ({y * σ y} : Set (𝓞 K)) := by
     refine mul_right_cancel₀ hJm0 ?_
     rw [← Ideal.span_singleton_mul_span_singleton, ← Ideal.span_singleton_mul_span_singleton]
-    calc Ideal.span {x} * Ideal.span {σ x} * Ideal.map σ J
-        = Ideal.span {σ x} * (Ideal.span {x} * Ideal.map σ J) := by ring
+    calc Ideal.span {x} * Ideal.span {σ x} * Ideal.map (σ : 𝓞 K →+* 𝓞 K) J
+        = Ideal.span {σ x} * (Ideal.span {x} * Ideal.map (σ : 𝓞 K →+* 𝓞 K) J) := by ring
       _ = Ideal.span {σ x} * (Ideal.span {y} * J) := by rw [hxy]
       _ = Ideal.span {y} * (Ideal.span {σ x} * J) := by ring
-      _ = Ideal.span {y} * (Ideal.span {σ y} * Ideal.map σ J) := by rw [hxy2]
-      _ = Ideal.span {y} * Ideal.span {σ y} * Ideal.map σ J := by ring
+      _ = Ideal.span {y} * (Ideal.span {σ y} * Ideal.map (σ : 𝓞 K →+* 𝓞 K) J) := by rw [hxy2]
+      _ = Ideal.span {y} * Ideal.span {σ y} * Ideal.map (σ : 𝓞 K →+* 𝓞 K) J := by ring
   exact mul_ringOfIntegersQuadraticConj_eq_mul_ringOfIntegersQuadraticConj_of_associated hmin hgen
     hnorm (Ideal.span_singleton_eq_span_singleton.mp hspan)
 
@@ -186,7 +184,8 @@ theorem exists_map_ringOfIntegersQuadraticConj_eq_self_of_sq_eq_one [IsTotallyCo
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
     {C : ClassGroup (𝓞 K)} (hC : C ^ 2 = 1) :
     ∃ I : (Ideal (𝓞 K))⁰,
-      Ideal.map (ringOfIntegersQuadraticConj hmin hgen) (I : Ideal (𝓞 K)) = (I : Ideal (𝓞 K)) ∧
+      Ideal.map (ringOfIntegersQuadraticConj hmin hgen : 𝓞 K →+* 𝓞 K) (I : Ideal (𝓞 K)) =
+        (I : Ideal (𝓞 K)) ∧
         ClassGroup.mk0 I = C := by
   classical
   obtain ⟨J, rfl⟩ := ClassGroup.mk0_surjective C
@@ -213,8 +212,9 @@ theorem exists_map_ringOfIntegersQuadraticConj_eq_self_of_sq_eq_one [IsTotallyCo
   · -- `(x) · σ((ε) J) = (x) · (ε) J`, and `(x) ≠ 0` cancels.
     refine mul_left_cancel₀ hspanx ?_
     rw [Ideal.map_mul, Ideal.map_span, Set.image_singleton]
-    calc Ideal.span {x} * (Ideal.span {σ ε} * Ideal.map σ (J : Ideal (𝓞 K)))
-        = Ideal.span {σ ε} * (Ideal.span {x} * Ideal.map σ (J : Ideal (𝓞 K))) := by ring
+    calc Ideal.span {x} * (Ideal.span {σ ε} * Ideal.map (σ : 𝓞 K →+* 𝓞 K) (J : Ideal (𝓞 K)))
+        = Ideal.span {σ ε} * (Ideal.span {x} * Ideal.map (σ : 𝓞 K →+* 𝓞 K) (J : Ideal (𝓞 K)))
+          := by ring
       _ = Ideal.span {σ ε} * (Ideal.span {y} * (J : Ideal (𝓞 K))) := by rw [hxy]
       _ = Ideal.span {y * σ ε} * (J : Ideal (𝓞 K)) := by
             rw [← Ideal.span_singleton_mul_span_singleton]; ring
@@ -231,89 +231,13 @@ signature of `K`. -/
 theorem classGroupMk0_sq_eq_one_of_map_ringOfIntegersQuadraticConj_eq_self
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
     {I : (Ideal (𝓞 K))⁰}
-    (hI : Ideal.map (ringOfIntegersQuadraticConj hmin hgen) (I : Ideal (𝓞 K)) =
+    (hI : Ideal.map (ringOfIntegersQuadraticConj hmin hgen : 𝓞 K →+* 𝓞 K) (I : Ideal (𝓞 K)) =
       (I : Ideal (𝓞 K))) :
     ClassGroup.mk0 I ^ 2 = 1 :=
   (mulEquiv_ringOfIntegersQuadraticConj_apply_eq_self_iff hmin hgen (ClassGroup.mk0 I)).mp <| by
     rw [ClassGroup.mulEquiv_mk0]
     congr 1
     exact Subtype.ext hI
-
-/-- An ordinary ideal class is **strongly ambiguous** if it is represented by an ideal fixed by
-quadratic conjugation. -/
-def IsStronglyAmbiguousClass (hmin : minpoly ℤ θ = X ^ 2 - C d)
-    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (C : ClassGroup (𝓞 K)) : Prop :=
-  ∃ I : (Ideal (𝓞 K))⁰,
-    Ideal.map (ringOfIntegersQuadraticConj hmin hgen) (I : Ideal (𝓞 K)) = (I : Ideal (𝓞 K)) ∧
-      ClassGroup.mk0 I = C
-
-/-- A class is strongly ambiguous exactly when it has a representative fixed by quadratic
-conjugation. -/
-theorem isStronglyAmbiguousClass_iff_exists_map_ringOfIntegersQuadraticConj_eq_self
-    (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
-    (C : ClassGroup (𝓞 K)) :
-    IsStronglyAmbiguousClass hmin hgen C ↔ ∃ I : (Ideal (𝓞 K))⁰,
-      Ideal.map (ringOfIntegersQuadraticConj hmin hgen) (I : Ideal (𝓞 K)) =
-          (I : Ideal (𝓞 K)) ∧
-        ClassGroup.mk0 I = C :=
-  Iff.rfl
-
-/-- A conjugation-fixed ideal represents a strongly ambiguous class. -/
-theorem IsStronglyAmbiguousClass.intro (hmin : minpoly ℤ θ = X ^ 2 - C d)
-    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (I : (Ideal (𝓞 K))⁰)
-    (hI : Ideal.map (ringOfIntegersQuadraticConj hmin hgen) (I : Ideal (𝓞 K)) =
-      (I : Ideal (𝓞 K))) :
-    IsStronglyAmbiguousClass hmin hgen (ClassGroup.mk0 I) :=
-  ⟨I, hI, rfl⟩
-
-/-- A strongly ambiguous class has a representative fixed by quadratic conjugation. -/
-theorem IsStronglyAmbiguousClass.elim {C : ClassGroup (𝓞 K)}
-    (hC : IsStronglyAmbiguousClass hmin hgen C) :
-    ∃ I : (Ideal (𝓞 K))⁰,
-      Ideal.map (ringOfIntegersQuadraticConj hmin hgen) (I : Ideal (𝓞 K)) =
-          (I : Ideal (𝓞 K)) ∧
-        ClassGroup.mk0 I = C :=
-  hC
-
-/-- Every strongly ambiguous class is fixed by quadratic conjugation. -/
-@[aesop safe apply]
-theorem IsStronglyAmbiguousClass.mulEquiv_ringOfIntegersQuadraticConj_eq_self
-    {C : ClassGroup (𝓞 K)} (hC : IsStronglyAmbiguousClass hmin hgen C) :
-    ClassGroup.mulEquiv (ringOfIntegersQuadraticConj hmin hgen) C = C := by
-  obtain ⟨I, hI, rfl⟩ := hC.elim
-  exact (mulEquiv_ringOfIntegersQuadraticConj_apply_eq_self_iff hmin hgen _).mpr
-    (classGroupMk0_sq_eq_one_of_map_ringOfIntegersQuadraticConj_eq_self hmin hgen hI)
-
-/-- The subgroup of the ordinary class group consisting of strongly ambiguous classes. -/
-noncomputable def stronglyAmbiguousClassSubgroup
-    (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
-    Subgroup (ClassGroup (𝓞 K)) where
-  carrier := {C | IsStronglyAmbiguousClass hmin hgen C}
-  one_mem' := by
-    refine ⟨1, ?_, by simp⟩
-    rw [Submonoid.coe_one, Ideal.one_eq_top, Ideal.map_top]
-  mul_mem' := by
-    rintro _ _ hC hD
-    obtain ⟨I, hI, rfl⟩ := hC.elim
-    obtain ⟨J, hJ, rfl⟩ := hD.elim
-    refine ⟨I * J, ?_, by simp⟩
-    simp only [Submonoid.coe_mul, Ideal.map_mul, hI, hJ]
-  inv_mem' := by
-    intro C hC
-    have hsq : C ^ 2 = 1 :=
-      (mulEquiv_ringOfIntegersQuadraticConj_apply_eq_self_iff hmin hgen C).mp
-        hC.mulEquiv_ringOfIntegersQuadraticConj_eq_self
-    have hinv : C⁻¹ = C := by
-      rw [inv_eq_iff_mul_eq_one, ← sq]
-      exact hsq
-    simpa only [hinv] using hC
-
-/-- Membership in the strongly ambiguous class subgroup means having a representative fixed by
-quadratic conjugation. -/
-@[simp] theorem mem_stronglyAmbiguousClassSubgroup {C : ClassGroup (𝓞 K)} :
-    C ∈ stronglyAmbiguousClassSubgroup hmin hgen ↔
-      IsStronglyAmbiguousClass hmin hgen C :=
-  Iff.rfl
 
 /-- **The ambiguous classes of an imaginary quadratic field are exactly the classes of ambiguous
 ideals.** For a totally complex quadratic number field, an ideal class is `2`-torsion — equivalently
@@ -325,7 +249,8 @@ theorem sq_eq_one_iff_exists_map_ringOfIntegersQuadraticConj_eq_self [IsTotallyC
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
     (C : ClassGroup (𝓞 K)) :
     C ^ 2 = 1 ↔ ∃ I : (Ideal (𝓞 K))⁰,
-      Ideal.map (ringOfIntegersQuadraticConj hmin hgen) (I : Ideal (𝓞 K)) = (I : Ideal (𝓞 K)) ∧
+      Ideal.map (ringOfIntegersQuadraticConj hmin hgen : 𝓞 K →+* 𝓞 K) (I : Ideal (𝓞 K)) =
+        (I : Ideal (𝓞 K)) ∧
         ClassGroup.mk0 I = C :=
   ⟨exists_map_ringOfIntegersQuadraticConj_eq_self_of_sq_eq_one hmin hgen, by
     rintro ⟨I, hI, rfl⟩

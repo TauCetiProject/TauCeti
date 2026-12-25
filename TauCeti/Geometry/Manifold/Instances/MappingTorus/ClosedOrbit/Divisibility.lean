@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Dynamics.CatMap
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.Flow
-public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.TorsionLabel
+public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.TorsionLabel.Torus
 import TauCeti.LinearAlgebra.Matrix.CokernelIndex
 
 /-!
@@ -235,8 +235,7 @@ theorem exists_isPrimitive_and_closedOrbitHomologyClass_eq_two_nsmul_of_coe_eq_c
   have hper := isPeriodicPt_minimalPeriod φ x
   rw [hx] at hper
   refine ⟨x, hper, (isPrimitive_flowClosedOrbit_iff hper two_pos).2 hx, ?_⟩
-  exact closedOrbitHomologyClass_eq_nsmul_of_isUnit_det hφ
-    (by rw [coe_catMapUnit, det_one_sub_catMap]; exact isUnit_one.neg) hper
+  exact closedOrbitHomologyClass_eq_nsmul_of_isUnit_det hφ isUnit_det_one_sub_coe_catMapUnit hper
 
 end CatMap
 

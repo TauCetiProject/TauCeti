@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 public import TauCeti.Combinatorics.Graph.Serre.Cycle.Basis
 public import TauCeti.Combinatorics.SimpleGraph.Dart.Matrix
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Orientation
+import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -21,7 +24,9 @@ the column of a dart `d` from `d.fst` to `d.snd` is `e_{d.fst} - e_{d.snd}`. It 
 of the start and end matrices of the darts (`SimpleGraph.dartFstMatrix`,
 `SimpleGraph.dartSndMatrix`), restricted to the chosen darts.
 
-The Laplacian factors as `L = B Bᵀ` over every ring, whatever the orientation. The transpose
+The Laplacian factors as `L = B Bᵀ` over every ring, whatever the orientation. Each column of `B`
+has one entry `1`, one entry `-1` and zeros elsewhere, so `B` is totally unimodular: its square
+minors are `0`, `1` or `-1`. The transpose
 `Bᵀ` sends a vertex function `f` to its differences `f d.fst - f d.snd` along the chosen darts;
 on the indicator of a vertex set `S` this is the cut vector of `S`, which is `1` on the chosen
 darts leaving `S` and `-1` on those entering it.
@@ -32,7 +37,8 @@ Through this identification the cycle rank of Serre graphs computes the kernel o
 space: its dimension plus the number `n` of vertices is the number `m` of edges plus the number
 `c` of connected components. Over a field the rank of `B` is therefore `n - c`. Over a field the
 range of `Bᵀ`, the cut space, is the orthogonal complement of the cycle space for the dot product;
-this is `Matrix.mem_range_mulVecLin_transpose_iff` applied to `B`.
+this is `Matrix.mem_range_mulVecLin_transpose_iff` applied to `B`. The cut vectors `Bᵀ 𝟙_S` lie
+in the cut space (`LinearMap.mem_range_self`), so they are orthogonal to the cycle space.
 
 ## Main definitions
 
@@ -41,6 +47,7 @@ this is `Matrix.mem_range_mulVecLin_transpose_iff` applied to `B`.
 ## Main results
 
 * `SimpleGraph.orientedIncMatrix_mul_transpose`: `B Bᵀ = L`.
+* `SimpleGraph.isTotallyUnimodular_orientedIncMatrix`: `B` is totally unimodular.
 * `SimpleGraph.lapMatrix_eq_sum_edgeLapMatrix`: the ordinary Laplacian over an additive
   commutative group with one is the sum of its edge contributions.
 * `SimpleGraph.transpose_orientedIncMatrix_mulVec_apply`: `(Bᵀ f) d = f d.fst - f d.snd`.
@@ -53,12 +60,14 @@ this is `Matrix.mem_range_mulVecLin_transpose_iff` applied to `B`.
 * `SimpleGraph.finrank_ker_mulVecLin_orientedIncMatrix_add_card`: `dim ker B + n = m + c` over
   every nontrivial commutative ring.
 * `SimpleGraph.rank_orientedIncMatrix`: over a field, `B` has rank `n - c`.
+* `SimpleGraph.mem_range_transpose_orientedIncMatrix_iff`: over a field, the range of `Bᵀ` (the
+  cut space) consists of the vectors orthogonal to the kernel of `B` (the cycle space).
 
 ## References
 
 * R. B. Bapat, *Graphs and Matrices*, 2nd ed., Springer, 2014: the introduction to Chapter 2
   (the incidence matrix), Theorem 2.3 (its rank) and the introduction to Chapter 4 (`L = QQᵀ`).
-* C. Godsil and G. Royle, *Algebraic Graph Theory*, Springer, 2001, §8.3 and Theorem 14.1.1.
+* C. Godsil and G. Royle, *Algebraic Graph Theory*, Springer, 2001, §8.3, Theorem 14.1.1 and §14.2.
 -/
 
 public section
@@ -142,6 +151,14 @@ theorem orientedIncMatrix_apply_eq_zero_iff [NeZero (1 : R)] {x : V} {d : O.carr
   · exact one_ne_zero (h ▸ orientedIncMatrix_apply_fst d).symm
   · exact neg_ne_zero.2 one_ne_zero (h ▸ orientedIncMatrix_apply_snd d).symm
 
+/-- The oriented incidence matrix is preserved by any additive map sending `1` to `1`. -/
+@[simp]
+theorem orientedIncMatrix_map {S F : Type*} [AddGroupWithOne S] [FunLike F R S]
+    [AddMonoidHomClass F R S] [OneHomClass F R S] (f : F) :
+    (G.orientedIncMatrix O R).map f = G.orientedIncMatrix O S := by
+  ext x d
+  simp [orientedIncMatrix_apply, apply_ite f]
+
 end AddGroupWithOne
 
 /-- Each column of the oriented incidence matrix sums to zero. -/
@@ -149,6 +166,15 @@ end AddGroupWithOne
 theorem sum_orientedIncMatrix_apply [Fintype V] {R : Type*} [AddCommGroupWithOne R]
     (d : O.carrier) : ∑ x, G.orientedIncMatrix O R x d = 0 := by
   simp [orientedIncMatrix_apply, sum_sub_distrib]
+
+/-- **The oriented incidence matrix is totally unimodular**, over every commutative ring: each
+column has one entry `1`, one entry `-1` and zeros elsewhere, so every square minor is `0`, `1`
+or `-1`. -/
+theorem isTotallyUnimodular_orientedIncMatrix (R : Type*) [CommRing R] :
+    (G.orientedIncMatrix O R).IsTotallyUnimodular :=
+  isTotallyUnimodular_of_col_eq_indicator_sub_indicator fun d =>
+    ⟨{d.val.fst}, {d.val.snd}, Set.subsingleton_singleton, Set.subsingleton_singleton, fun x => by
+      simp [orientedIncMatrix_apply, Set.indicator, eq_comm]⟩
 
 section NonAssocRing
 
@@ -242,9 +268,9 @@ theorem incidenceBoundary_eq_neg_mulVec [Fintype O.carrier] {R : Type*} [Ring R]
       -(G.orientedIncMatrix O R *ᵥ c) := by
   ext x
   simp only [Finsupp.equivFunOnFinite_symm_eq_sum, map_sum, SerreGraph.incidenceBoundary_single,
-    Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.coe_smul, Pi.smul_apply, Finsupp.coe_sub,
+    FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply, FunLike.coe_sub,
     Pi.sub_apply, Finsupp.single_apply, toSerreGraph_src, toSerreGraph_tgt, Pi.neg_apply, mulVec,
-    dotProduct, orientedIncMatrix_apply, ← sum_neg_distrib]
+    dotProduct, orientedIncMatrix_apply, ← sum_neg_distrib, @eq_comm _ _ x]
   refine sum_congr rfl fun d _ => ?_
   split_ifs <;> simp
 
@@ -257,7 +283,7 @@ theorem ker_incidenceBoundary_eq_comap [Fintype O.carrier] (R : Type*) [CommRing
   ext c
   have hb := incidenceBoundary_eq_neg_mulVec (G := G) (O := O) (R := R) c
   simp only [Finsupp.equivFunOnFinite_symm_coe] at hb
-  simp only [LinearMap.mem_ker, ← DFunLike.coe_fn_eq, hb, Finsupp.coe_zero, neg_eq_zero,
+  simp only [LinearMap.mem_ker, ← DFunLike.coe_fn_eq, hb, FunLike.coe_zero, neg_eq_zero,
     Submodule.mem_comap, LinearEquiv.coe_toLinearMap, Matrix.mulVecLin_apply]
   -- The goal is now `B *ᵥ ⇑c = 0 ↔ B *ᵥ linearEquivFunOnFinite c = 0`, closed by
   -- `Finsupp.linearEquivFunOnFinite_apply`. That lemma cannot fire here: `c` is indexed by
@@ -292,5 +318,14 @@ theorem rank_orientedIncMatrix [Fintype V] (K : Type*) [Field K] :
   have hle := (G.orientedIncMatrix O K).rank_le_card_width
   rw [O.card_carrier] at hrank hle
   omega
+
+/-- **The cut space is the orthogonal complement of the cycle space.** Over a field, a function
+on the chosen darts lies in the range of `Bᵀ` exactly when its dot product with every vector of
+the kernel of `B` vanishes. -/
+theorem mem_range_transpose_orientedIncMatrix_iff [Fintype V] [Fintype O.carrier] {K : Type*}
+    [Field K] (f : O.carrier → K) :
+    f ∈ LinearMap.range (G.orientedIncMatrix O K)ᵀ.mulVecLin ↔
+      ∀ g ∈ LinearMap.ker (G.orientedIncMatrix O K).mulVecLin, f ⬝ᵥ g = 0 :=
+  mem_range_mulVecLin_transpose_iff _ f
 
 end SimpleGraph

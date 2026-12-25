@@ -8,7 +8,9 @@ module
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import TauCeti.Topology.Algebra.Module.Equiv.Pi
-import Mathlib.LinearAlgebra.Matrix.ToLin
+public import TauCeti.Topology.Algebra.Module.Spaces.ContinuousLinearMap
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.LinearAlgebra.Dual.Lemmas
@@ -25,6 +27,8 @@ bounded-convergence continuity nor continuous inversion of linear equivalences r
   `TauCeti.continuousAt_pi_clm_iff_apply_single_one`,
   `TauCeti.continuousOn_pi_clm_iff_apply_single_one`, and
   `TauCeti.continuous_pi_clm_iff_apply_single_one`;
+* `ContinuousLinearMap.coe_eq_sum_mul_apply_single` writes a continuous linear functional `L` on
+  `ι → R`, over any topological semiring `R`, in coordinates: `L v = ∑ i, v i * L (Pi.single i 1)`;
 * `LinearIndependent.continuousLinearMap_pi_surjective` shows that finitely many linearly
   independent continuous linear functionals `ℓ i` assemble into a surjective map
   `ContinuousLinearMap.pi ℓ` onto the coordinate space, and conversely
@@ -50,27 +54,14 @@ namespace TauCeti
 /-- For a finite index type `ι` over a nontrivially normed field `𝕜` and a topological `𝕜`-module
 `G`, evaluating at the standard basis vectors `Pi.single i 1` gives a continuous linear equivalence
 between `(ι → 𝕜) →L[𝕜] G` (with the bounded-convergence topology) and `ι → G` without requiring
-`CompleteSpace 𝕜`. -/
+`CompleteSpace 𝕜`. It is `ContinuousLinearMap.piDomainEquivL` followed by evaluation at `1` on each
+factor. -/
 noncomputable def piRingContinuousLinearEquiv (𝕜 ι G : Type*) [NontriviallyNormedField 𝕜]
     [Finite ι] [DecidableEq ι] [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
     [Module 𝕜 G] [ContinuousSMul 𝕜 G] : ((ι → 𝕜) →L[𝕜] G) ≃L[𝕜] (ι → G) :=
   letI := Fintype.ofFinite ι
-  let e := LinearEquiv.piRing 𝕜 G ι 𝕜
-  let rankOne (i : ι) : G →L[𝕜] ((ι → 𝕜) →L[𝕜] G) :=
-    ((ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : ι ↦ 𝕜) i).precomp G).comp
-      ContinuousLinearMap.toSpanSingletonCLE.toContinuousLinearMap
-  { toFun L := e L.toLinearMap
-    map_add' L₁ L₂ := e.map_add L₁.toLinearMap L₂.toLinearMap
-    map_smul' c L := e.map_smul c L.toLinearMap
-    invFun g := ⟨e.symm g, (e.symm g).continuous_on_pi⟩
-    left_inv L := ContinuousLinearMap.ext fun v ↦ DFunLike.congr_fun (e.left_inv L.toLinearMap) v
-    right_inv := e.right_inv
-    continuous_toFun := continuous_pi fun i ↦ continuous_eval_const (Pi.single i 1)
-    continuous_invFun :=
-      (continuous_finsetSum Finset.univ fun i _ ↦
-        (rankOne i).continuous.comp (continuous_apply i)).congr
-        fun g ↦ ContinuousLinearMap.ext fun v ↦ by
-          simp [rankOne, e] }
+  (ContinuousLinearMap.piDomainEquivL 𝕜 𝕜 (fun _ : ι ↦ 𝕜) G).trans
+    (.piCongrRight fun _ ↦ ContinuousLinearMap.toSpanSingletonCLE.symm)
 
 section
 
@@ -80,9 +71,8 @@ variable {𝕜 ι Y G : Type*} [NontriviallyNormedField 𝕜] [Finite ι] [Topol
 /-- `TauCeti.piRingContinuousLinearEquiv` evaluates a continuous linear map on `Pi.single i 1`. -/
 @[simp] theorem piRingContinuousLinearEquiv_apply [DecidableEq ι]
     (L : (ι → 𝕜) →L[𝕜] G) (i : ι) :
-    piRingContinuousLinearEquiv 𝕜 ι G L i = L (Pi.single i 1) :=
-  letI := Fintype.ofFinite ι
-  LinearEquiv.piRing_apply (S := 𝕜) L.toLinearMap i
+    piRingContinuousLinearEquiv 𝕜 ι G L i = L (Pi.single i 1) := by
+  simp [piRingContinuousLinearEquiv]
 
 /-- The inverse of `TauCeti.piRingContinuousLinearEquiv` expands a vector in the standard basis. -/
 @[simp] theorem piRingContinuousLinearEquiv_symm_apply {κ : Type*} [Fintype κ] [DecidableEq κ]
@@ -90,8 +80,10 @@ variable {𝕜 ι Y G : Type*} [NontriviallyNormedField 𝕜] [Finite ι] [Topol
     (piRingContinuousLinearEquiv 𝕜 κ G).symm g v = ∑ i : κ, v i • g i := by
   -- `piRingContinuousLinearEquiv` only assumes `[Finite κ]` and uses `Fintype.ofFinite κ`
   -- internally, whereas the RHS sum uses the caller's `[Fintype κ]` instance.
-  let _ := Fintype.ofFinite κ
-  refine (LinearEquiv.piRing_symm_apply (S := 𝕜) g v).trans ?_
+  simp only [piRingContinuousLinearEquiv, ContinuousLinearEquiv.symm_trans_apply,
+    ContinuousLinearEquiv.piCongrRight_symm_apply, ContinuousLinearEquiv.symm_symm,
+    ContinuousLinearMap.piDomainEquivL_symm_apply,
+    ContinuousLinearMap.toSpanSingletonCLE_apply_apply]
   congr!
 
 /-- Over a nontrivially normed field `𝕜` and a finite index type `ι`, a family
@@ -101,8 +93,8 @@ theorem continuousWithinAt_pi_clm_iff_apply_single_one [DecidableEq ι]
     {T : Y → (ι → 𝕜) →L[𝕜] G} {s : Set Y} {y₀ : Y} :
     ContinuousWithinAt T s y₀ ↔
       ∀ i : ι, ContinuousWithinAt (fun y ↦ T y (Pi.single i 1)) s y₀ :=
-  (piRingContinuousLinearEquiv 𝕜 ι G).toHomeomorph.isInducing.continuousWithinAt_iff.trans
-    continuousWithinAt_pi
+  (piRingContinuousLinearEquiv 𝕜 ι G).toHomeomorph.isInducing.continuousWithinAt_iff.trans <| by
+    simp [Function.comp_def, continuousWithinAt_pi]
 
 /-- Over a nontrivially normed field `𝕜` and a finite index type `ι`, a family
 `T : Y → (ι → 𝕜) →L[𝕜] G` into a topological `𝕜`-module `G` is continuous at `y₀` if and only if
@@ -110,7 +102,8 @@ each basis evaluation `y ↦ T y (Pi.single i 1)` is continuous at `y₀`. -/
 theorem continuousAt_pi_clm_iff_apply_single_one [DecidableEq ι]
     {T : Y → (ι → 𝕜) →L[𝕜] G} {y₀ : Y} :
     ContinuousAt T y₀ ↔ ∀ i : ι, ContinuousAt (fun y ↦ T y (Pi.single i 1)) y₀ :=
-  (piRingContinuousLinearEquiv 𝕜 ι G).toHomeomorph.isInducing.continuousAt_iff.trans continuousAt_pi
+  (piRingContinuousLinearEquiv 𝕜 ι G).toHomeomorph.isInducing.continuousAt_iff.trans <| by
+    simp [Function.comp_def, continuousAt_pi]
 
 /-- Over a nontrivially normed field `𝕜` and a finite index type `ι`, a family
 `T : Y → (ι → 𝕜) →L[𝕜] G` into a topological `𝕜`-module `G` is continuous on `s` if and only if
@@ -118,20 +111,38 @@ each basis evaluation `y ↦ T y (Pi.single i 1)` is continuous on `s`. -/
 theorem continuousOn_pi_clm_iff_apply_single_one [DecidableEq ι]
     {T : Y → (ι → 𝕜) →L[𝕜] G} {s : Set Y} :
     ContinuousOn T s ↔ ∀ i : ι, ContinuousOn (fun y ↦ T y (Pi.single i 1)) s :=
-  (piRingContinuousLinearEquiv 𝕜 ι G).toHomeomorph.isInducing.continuousOn_iff.trans continuousOn_pi
+  (piRingContinuousLinearEquiv 𝕜 ι G).toHomeomorph.isInducing.continuousOn_iff.trans <| by
+    simp [Function.comp_def, continuousOn_pi]
 
 /-- Over a nontrivially normed field `𝕜` and a finite index type `ι`, a family
 `T : Y → (ι → 𝕜) →L[𝕜] G` into a topological `𝕜`-module `G` is continuous if and only if each
 basis evaluation `y ↦ T y (Pi.single i 1)` is continuous. -/
 theorem continuous_pi_clm_iff_apply_single_one [DecidableEq ι] {T : Y → (ι → 𝕜) →L[𝕜] G} :
     Continuous T ↔ ∀ i : ι, Continuous fun y ↦ T y (Pi.single i 1) :=
-  (piRingContinuousLinearEquiv 𝕜 ι G).toHomeomorph.isInducing.continuous_iff.trans continuous_pi_iff
+  (piRingContinuousLinearEquiv 𝕜 ι G).toHomeomorph.isInducing.continuous_iff.trans <| by
+    simp [Function.comp_def, continuous_pi_iff]
 
 end
 
 end TauCeti
 
 end EvalBasis
+
+section CoordinateFunctional
+
+variable {R ι : Type*} [Semiring R] [TopologicalSpace R] [Fintype ι] [DecidableEq ι]
+
+/-- **Covectors in coordinates, pointwise.** A continuous linear functional `L` on `ι → R` maps
+`v` to `∑ⱼ vⱼ L(eⱼ)`. -/
+theorem ContinuousLinearMap.coe_eq_sum_mul_apply_single (L : (ι → R) →L[R] R) :
+    ⇑L = fun v ↦ ∑ j, v j * L (Pi.single j 1) := by
+  ext v
+  rw [← L.coe_coe, L.toLinearMap.pi_apply_eq_sum_univ v]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [smul_eq_mul]
+  exact congrArg (fun w ↦ v j * L w) (funext fun i ↦ by simp [Pi.single_apply, eq_comm])
+
+end CoordinateFunctional
 
 section Surjective
 
@@ -251,3 +262,24 @@ theorem ContinuousOn.pi_clm_inverse (hT : ContinuousOn T s)
 end Pointwise
 
 end Inverse
+
+/-- The matrix representation of continuous endomorphisms in standard coordinates. -/
+noncomputable def ContinuousLinearMap.toMatrix'RingHom (𝕜 ι : Type*)
+    [NontriviallyNormedField 𝕜] [Fintype ι] [DecidableEq ι] :
+    ((ι → 𝕜) →L[𝕜] ι → 𝕜) →+* Matrix ι ι 𝕜 :=
+  LinearMap.toMatrixAlgEquiv'.toRingHom.comp ContinuousLinearMap.toLinearMapRingHom
+
+@[simp] theorem ContinuousLinearMap.toMatrix'RingHom_apply {𝕜 ι : Type*}
+    [NontriviallyNormedField 𝕜] [Fintype ι] [DecidableEq ι] (f : (ι → 𝕜) →L[𝕜] ι → 𝕜) :
+    ContinuousLinearMap.toMatrix'RingHom 𝕜 ι f = LinearMap.toMatrix' f.toLinearMap := (rfl)
+
+/-- The matrix of the inverse operator is the inverse matrix. -/
+theorem ContinuousLinearMap.toMatrix'_units_inv {𝕜 ι : Type*}
+    [NontriviallyNormedField 𝕜] [Fintype ι] [DecidableEq ι]
+    (u : ((ι → 𝕜) →L[𝕜] ι → 𝕜)ˣ) :
+    LinearMap.toMatrix' u⁻¹.val.toLinearMap = (LinearMap.toMatrix' u.val.toLinearMap)⁻¹ := by
+  have h := congrArg Units.val
+    (map_inv (Units.map (ContinuousLinearMap.toMatrix'RingHom 𝕜 ι).toMonoidHom) u)
+  rw [Matrix.coe_units_inv] at h
+  simpa only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    ContinuousLinearMap.toMatrix'RingHom_apply] using h

@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.Algebra.Algebra.Bilinear
 public import TauCeti.LinearAlgebra.FiniteDimensional.ScalarTower
 public import TauCeti.LinearAlgebra.End.Invariant
+public import TauCeti.LinearAlgebra.Quotient.Subquotient
+import TauCeti.LinearAlgebra.Charpoly.Degree
 
 /-!
 # The characteristic polynomial on an invariant submodule and its quotient
@@ -52,6 +54,11 @@ multiplicative counterpart of the additivity of the trace `LinearMap.trace_eq_ad
 * `LinearMap.charpoly_eq_mul_of_exact`: the characteristic polynomial of the middle endomorphism
   of a short exact sequence of finite free modules is the product of those of the outer ones.
 
+* `LinearMap.charpoly_restrict_eq_mul_charpoly_subquotient_map`,
+  `LinearMap.charpoly_subquotient_map_dvd_charpoly`: for stable submodules `p` and `q`, the
+  characteristic polynomial on `p` is the product of those on `q` and on the subquotient `p / q` if
+  `q ≤ p`, and the one on `p / q` divides that on the whole module in general.
+
 * `LinearMap.not_irreducible_charpoly_of_le_comap`: over a field, an endomorphism preserving a
   subspace other than `⊥` and `⊤` has a characteristic polynomial that is not irreducible.
 
@@ -78,27 +85,6 @@ public section
 open Module Module.Basis
 
 namespace LinearMap
-
-/-- The characteristic polynomial factors over two invariant complementary submodules. -/
-theorem charpoly_eq_mul_restrict_of_isCompl
-    {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Module.Free R V] [Module.Finite R V]
-    (f : End R V) {U W : Submodule R V}
-    [Module.Free R U] [Module.Finite R U] [Module.Free R W] [Module.Finite R W]
-    (hUW : IsCompl U W)
-    (hU : ∀ x ∈ U, f x ∈ U) (hW : ∀ x ∈ W, f x ∈ W) :
-    f.charpoly = (f.restrict hU).charpoly * (f.restrict hW).charpoly := by
-  let e := Submodule.prodEquivOfIsCompl U W hUW
-  have he : e.conj ((f.restrict hU).prodMap (f.restrict hW)) = f := by
-    ext x
-    obtain ⟨y, rfl⟩ := e.surjective x
-    simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.symm_apply_apply]
-    simp only [e, Submodule.coe_prodEquivOfIsCompl', LinearMap.prodMap_apply,
-      LinearMap.coe_restrict_apply, map_add]
-  calc
-    f.charpoly = (e.conj ((f.restrict hU).prodMap (f.restrict hW))).charpoly :=
-      congrArg LinearMap.charpoly he.symm
-    _ = _ := by rw [LinearEquiv.charpoly_conj, charpoly_prodMap]
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Module.Free R V]
   [Module.Finite R V] (W : Submodule R V) [Module.Free R W] [Module.Finite R W]
@@ -222,6 +208,34 @@ theorem charpoly_dvd_of_surjective_of_comp_eq_comp (f : Q →ₗ[R] Q) (g : M �
     _ = g.charpoly * (u * X ^ n + v * (X - 1) ^ n) := by ring
     _ = g.charpoly := by rw [huv, mul_one]
 
+section Subquotient
+
+variable {V : Type*} [AddCommGroup V] [Module R V] {φ : V →ₗ[R] V} {p q : Submodule R V}
+
+/-- For `φ`-stable submodules `q ≤ p`, the characteristic polynomial of `φ` on `p` is the product of
+its characteristic polynomials on `q` and on the subquotient `p / q`. -/
+theorem charpoly_restrict_eq_mul_charpoly_subquotient_map (hqp : q ≤ p)
+    (hp : p ≤ p.comap φ) (hq : q ≤ q.comap φ) [Module.Free R q] [Module.Finite R q]
+    [Module.Free R p] [Module.Finite R p] [Module.Free R (p.Subquotient q)] :
+    (φ.restrict hp).charpoly =
+      (φ.restrict hq).charpoly * (Submodule.Subquotient.map φ hp hq).charpoly := by
+  refine charpoly_eq_mul_of_exact (i := Submodule.inclusion hqp)
+    (π := (q.comap p.subtype).mkQ) (Submodule.inclusion_injective _)
+    (Submodule.mkQ_surjective _) ?_ (by ext; simp) (by ext; simp [restrict_apply])
+  rw [exact_iff, Submodule.ker_mkQ, Submodule.range_inclusion]
+
+/-- The characteristic polynomial of the endomorphism induced on a subquotient `p / q` by
+`φ`-stable submodules divides that of `φ`. The submodules need not be nested. -/
+theorem charpoly_subquotient_map_dvd_charpoly [Module.Free R V] [Module.Finite R V]
+    (hp : p ≤ p.comap φ) (hq : q ≤ q.comap φ) [Module.Free R p]
+    [Module.Finite R p] [Module.Free R (V ⧸ p)] [Module.Free R (p.Subquotient q)] :
+    (Submodule.Subquotient.map φ hp hq).charpoly ∣ φ.charpoly :=
+  (charpoly_dvd_of_surjective_of_comp_eq_comp _ (φ.restrict hp)
+    (q.comap p.subtype).mkQ (Submodule.mkQ_surjective _) (by ext; simp [restrict_apply])).trans
+  ⟨_, charpoly_eq_charpoly_restrict_mul_charpoly_mapQ p φ hp⟩
+
+end Subquotient
+
 end LinearMap
 
 namespace LinearMap
@@ -344,3 +358,20 @@ theorem Module.End.charpoly_invtRestrict_mul_charpoly_invtQuot {k V : Type*} [Fi
     (g.invtRestrict hU).charpoly * (g.invtQuot hU).charpoly = g.charpoly := by
   rw [Module.End.invtRestrict_def, Module.End.invtQuot_def]
   exact (LinearMap.charpoly_eq_charpoly_restrict_mul_charpoly_mapQ U g _).symm
+
+/-- A finite-dimensional endomorphism over a field with irreducible characteristic polynomial
+has exactly two invariant subspaces, zero and the whole space. -/
+theorem Module.End.isSimpleOrder_invtSubmodule_of_irreducible_charpoly {k V : Type*}
+    [Field k] [AddCommGroup V] [Module k V] [Module.Finite k V] (f : Module.End k V)
+    (hf : Irreducible f.charpoly) : IsSimpleOrder f.invtSubmodule := by
+  rcases subsingleton_or_nontrivial V with h | h
+  · exact (hf.not_isUnit (f.charpoly_eq_one_of_subsingleton ▸ isUnit_one)).elim
+  have hne : (⊥ : f.invtSubmodule) ≠ ⊤ := by
+    intro h
+    rw [← Subtype.mk_bot (invtSubmodule.bot_mem f)] at h
+    exact bot_ne_top ((invtSubmodule.mk_eq_top_iff f (invtSubmodule.bot_mem f)).mp h)
+  refine { toNontrivial := ⟨_, _, hne⟩, eq_bot_or_eq_top := ?_ }
+  rintro ⟨W, hW⟩
+  rw [invtSubmodule.mk_eq_bot_iff, invtSubmodule.mk_eq_top_iff]
+  by_contra! hn
+  exact f.not_irreducible_charpoly_of_le_comap ((f.mem_invtSubmodule).mp hW) hn.1 hn.2 hf

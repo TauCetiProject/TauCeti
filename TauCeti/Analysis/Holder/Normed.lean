@@ -45,6 +45,13 @@ parallel notion of Hölder continuity.
 * `TauCeti.HolderSpace.constL`, `TauCeti.HolderSpace.evalCLM`, and
   `TauCeti.HolderSpace.toBoundedContinuousFunctionCLM`: continuous linear maps for constants,
   evaluation, and inclusion, with operator-norm bounds.
+* `TauCeti.HolderSpace.holderWith_evalCLM`: evaluation is `α`-Hölder in the point, with constant
+  one, in the operator norm, hence continuous in the point for `α > 0`
+  (`TauCeti.HolderSpace.continuous_evalCLM`).
+* `TauCeti.HolderSpace.isCompact_closure_range`: the values of a bounded Hölder function in a
+  proper space form a relatively compact set, and
+  `TauCeti.HolderSpace.eventually_forall_apply_mem`: nearby functions take their values in any
+  given neighbourhood of its closure.
 * `TauCeti.HolderSpace.castLIE`: transport along an equality of Hölder exponents as a linear
   isometric equivalence.
 * `TauCeti.HolderSpace.compHolderL`: precomposition with a continuous `β`-Hölder map of constant
@@ -66,6 +73,7 @@ parallel notion of Hölder continuity.
   a map `ι` with `edist (ι x) (ι y) ^ β ≤ edist x y ^ α` has norm at most `‖F‖`.
 * `TauCeti.HolderSpace.ofHolderOnWith`: promotes a `HolderOnWith` map (`0 < α`) on a bounded set
   to `HolderSpace`.
+* `TauCeti.HolderSpace.subtypeVal`: the inclusion `x ↦ x` of a bounded set, for `0 < α ≤ 1`.
 * `TauCeti.HolderSpace.exists_apply_eq_and_norm_le_of_holderOnWith`: a bounded `HolderOnWith` map
   (`0 < α`) on any set agrees there with an element of `HolderSpace` of its closure.
 
@@ -335,6 +343,23 @@ theorem norm_apply_le (f : HolderSpace α X Y) (x : X) : ‖f x‖ ≤ ‖f‖ :
   simpa using (f.toBoundedContinuousFunction.norm_coe_le_norm x).trans
     f.norm_toBoundedContinuousFunction_le
 
+/-- The values of a bounded Hölder function in a proper space form a relatively compact set. -/
+theorem isCompact_closure_range [ProperSpace Y] (f : HolderSpace α X Y) :
+    IsCompact (closure (Set.range f)) := by
+  simpa using f.toBoundedContinuousFunction.isBounded_range.isCompact_closure
+
+/-- If `U` is a neighbourhood of the closure of the values of a bounded Hölder function `f₀` in a
+proper space, then every `f` close to `f₀` in the Hölder norm has all its values in `U`. -/
+theorem eventually_forall_apply_mem [ProperSpace Y] (f₀ : HolderSpace α X Y) {U : Set Y}
+    (hU : U ∈ 𝓝ˢ (closure (Set.range f₀))) : ∀ᶠ f in 𝓝 f₀, ∀ x, f x ∈ U := by
+  obtain ⟨V, hVo, hKV, hVU⟩ := mem_nhdsSet_iff_exists.1 hU
+  obtain ⟨δ, hδ, hsub⟩ := f₀.isCompact_closure_range.exists_thickening_subset_open hVo hKV
+  filter_upwards [Metric.ball_mem_nhds f₀ hδ] with f hf x
+  refine hVU (hsub (Metric.mem_thickening_iff.2
+    ⟨f₀ x, subset_closure (Set.mem_range_self x), ?_⟩))
+  rw [dist_eq_norm, ← sub_apply]
+  exact ((f - f₀).norm_apply_le x).trans_lt (mem_ball_iff_norm.1 hf)
+
 /-- A scalar Hölder function is bounded pointwise by its norm: `|c(p)| ≤ ‖c‖`. -/
 theorem abs_apply_le_norm (c : HolderSpace α X ℝ) (p : X) : |c p| ≤ ‖c‖ :=
   (Real.norm_eq_abs _).symm.trans_le (norm_apply_le c p)
@@ -472,6 +497,20 @@ theorem nnHolderNorm_le (f : HolderSpace α X Y) :
 /-- A bounded Hölder function is Hölder with constant its Hölder-space norm. -/
 theorem holderWith_nnnorm (f : HolderSpace α X Y) : HolderWith ‖f‖₊ α f :=
   f.holderWith.mono f.nnHolderNorm_le
+
+/-- Evaluation depends `α`-Hölder continuously on the point, with constant one, in the operator
+norm: `‖evalCLM x - evalCLM y‖ ≤ dist x y ^ α`, since every element of the space is `α`-Hölder
+with constant its norm. -/
+theorem holderWith_evalCLM : HolderWith 1 α (evalCLM (α := α) (X := X) (Y := Y)) :=
+  holderOnWith_univ.mp <| HolderOnWith.of_dist_le fun x _ y _ ↦ by
+    rw [dist_eq_norm, NNReal.coe_one, one_mul]
+    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun f ↦ ?_
+    simpa [← dist_eq_norm, mul_comm] using f.holderWith_nnnorm.dist_le x y
+
+/-- For a positive exponent, evaluation is continuous in the point, in the operator norm. -/
+theorem continuous_evalCLM (hα : 0 < α) :
+    Continuous (evalCLM (α := α) (X := X) (Y := Y)) :=
+  holderWith_evalCLM.continuous hα
 
 /-- A function equal on `s` to an element `f` of the Hölder space of `s` is `α`-Hölder on `s` with
 constant the Hölder-space norm of `f`. This reads Hölder bounds on a subset off Hölder-space
@@ -929,6 +968,18 @@ def ofHolderOnWith (hα : 0 < α) {s : Set X} (hs : Bornology.IsBounded s) {K : 
 theorem ofHolderOnWith_apply (hα : 0 < α) {s : Set X} (hs : Bornology.IsBounded s) {K : ℝ≥0}
     {f : X → Y} (hf : HolderOnWith K α f s) (x : s) :
     ofHolderOnWith hα hs hf x = f x := (rfl)
+
+/-- The inclusion `x ↦ x` of a bounded set `s` of a normed space, as an element of
+`HolderSpace α s Y` for `0 < α ≤ 1`. -/
+def subtypeVal (hα₀ : 0 < α) (hα : α ≤ 1) {s : Set Y} (hs : Bornology.IsBounded s) :
+    HolderSpace α s Y :=
+  ofHolderOnWith hα₀ hs (HolderOnWith.exists_holderOnWith_of_le
+    ⟨1, holderWith_id.holderOnWith s⟩ hα hs).choose_spec
+
+@[simp]
+theorem subtypeVal_apply (hα₀ : 0 < α) (hα : α ≤ 1) {s : Set Y} (hs : Bornology.IsBounded s)
+    (x : s) : subtypeVal hα₀ hα hs x = x :=
+  ofHolderOnWith_apply hα₀ hs _ x
 
 /-- If `f` is bounded in norm by `M` (`0 ≤ M`) and `α`-Hölder with constant `K` on a bounded set
 `s`, then `‖ofHolderOnWith hα hs hf‖ ≤ M + K`. -/

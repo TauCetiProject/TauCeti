@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Rat
+public import Mathlib.RingTheory.Derivation.MapCoeffs
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib.Algebra.CharP.Invertible
 import Mathlib.RingTheory.PowerSeries.Inverse
+import Mathlib.Tactic.FieldSimp
 
 /-!
 # Derivative identities for power series
@@ -47,8 +50,14 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
 * `PowerSeries.iterate_derivative_subst`,
   `PowerSeries.constantCoeff_iterate_of_derivative_subst`: iteration and coefficient extraction
   for an operator intertwined with the derivative by substitution.
-* `PowerSeries.derivative_map`: the derivative commutes with change of coefficients.
+* `PowerSeries.coeff_eq_smul_constantCoeff_of_derivative_eq`: over a `ℚ`-algebra, the coefficients
+  of a family of power series on which an operator acts as the derivative.
+* `PowerSeries.derivative_map`: the derivative commutes with change of coefficients;
+  `PowerSeries.derivative_restrictScalars_mapAlgHom` is the form for the derivative as a
+  `k`-derivation and a `k`-algebra homomorphism.
 * `PowerSeries.derivative_rescale`: the chain rule `(f(a X))' = a f'(a X)` for rescaling.
+* `PowerSeries.derivative_mk_inv_factorial_smul`: the derivative of an exponential generating
+  series `∑ₙ (cₙ / n!) Xⁿ` shifts the sequence `c`.
 * `PowerSeries.rescale_X_mul_derivative`, `PowerSeries.evalNegHom_X_mul_derivative`: rescaling
   and negating the variable commute with the Euler operator `X * d⁄dX`.
 * `PowerSeries.X_mul_derivative_mul`: the product rule for the Euler operator `X * d⁄dX`.
@@ -56,6 +65,8 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
   derivative of `∏_{x ∈ s} Q(x t)` is `∑ₘ gₘ pₘ(s) tᵐ`, with `pₘ(s)` the power sums of `s`.
 * `PowerSeries.X_mul_derivative_expand`: the Euler operator `X * d⁄dX` commutes with `X ↦ Xᵖ` up to
   the factor `p`.
+* `PowerSeries.derivative_pow_char`: in characteristic `p` the derivative of a `p`-th power
+  vanishes.
 * `PowerSeries.iterate_derivative_coe`: iterated derivatives of a polynomial are computed as
   polynomials.
 * `PowerSeries.coeff_iterate_derivative_eq_descFactorial`: the `M`-th coefficient of `f⁽ⁱ⁾` is
@@ -67,6 +78,9 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
 * `PowerSeries.derivative_algebraMap_polynomial`, `PowerSeries.derivative_polynomial_smul`: the
   derivative of the image of a polynomial, and the Leibniz rule for the action of `R[X]` on
   `A⟦X⟧`.
+* `PowerSeries.derivative_aeval_polynomial`: the chain rule
+  `(P(X, g))' = Q(X, g) + P_Y(X, g) g'` for a polynomial `P` with coefficients in `R[X]`, where `Q`
+  differentiates the coefficients of `P`.
 * `PowerSeries.polynomial_map_algebraMap_smul`: the actions of `R[X]` and `S[X]` on `A⟦X⟧` agree
   along a scalar tower `R → S → A`.
 * `PowerSeries.polynomial_C_smul`, `PowerSeries.polynomial_X_smul`,
@@ -84,7 +98,9 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
 * `PowerSeries.coeff_succ_pow_succ_eq_coeff_pow_mul_derivative`: the `e = 1` case
   `coeff (n + 1) (v ^ (n + 1)) = coeff n (v ^ n * v')`.
 * `PowerSeries.eq_of_X_mul_derivative_eq_mul`: with unique division by positive integers, a series
-  with prescribed logarithmic derivative `X f' / f` is determined by its constant coefficient.
+  with prescribed logarithmic derivative `X f' / f` is determined by its constant coefficient;
+  `PowerSeries.coeff_eq_coeff_of_X_mul_derivative_eq_mul_of_lt` is the version below a given
+  degree.
 * `PowerSeries.X_mul_derivative_mk_eq_mul_C_mul_X_iff`: `X f' = f · u X` for `f = ∑ γₖ Xᵏ` exactly
   when `(k + 1) γ_{k+1} = u γ_k`.
 * `PowerSeries.mul_coeff_val_zpow_neg_add_coeff_val_zpow_neg_sub_one_mul_derivative_eq_zero`:
@@ -99,6 +115,8 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
 * `PowerSeries.xLogDeriv`, `PowerSeries.toAdd_xLogDeriv`: `X` times the logarithmic derivative,
   `u ↦ X * u' * u⁻¹`, as a homomorphism from the units of `R⟦X⟧` to the additive group of `R⟦X⟧`,
   over any commutative ring.
+* `PowerSeries.X_pow_dvd_X_mul_derivative_prod_sub_mul_sum`: if `X f_i' ≡ f_i P_i` modulo `X ^ m`
+  for every factor, then `X (∏ f_i)' ≡ (∏ f_i) ∑ P_i` modulo `X ^ m`.
 * `PowerSeries.signedLogDerivCoeff`: signed coefficients of `u′ * u⁻¹` for unit power series
   over any commutative ring, without rational logarithms.
 * `PowerSeries.signedLogDerivCoeff_mul`, `PowerSeries.signedLogDerivCoeff_prod`,
@@ -122,6 +140,13 @@ variable {R S : Type*} [CommSemiring R] [CommSemiring S]
 theorem derivative_map (φ : R⟦X⟧) (f : R →+* S) : d⁄dX (map f φ) = map f (d⁄dX φ) := by
   ext n
   simp [coeff_derivative]
+
+/-- The derivative, as a `k`-derivation of power series over a `k`-algebra, commutes with change of
+coefficients along a `k`-algebra homomorphism. -/
+theorem derivative_restrictScalars_mapAlgHom {k : Type*} [CommSemiring k] [Algebra k R]
+    [Algebra k S] (φ : R →ₐ[k] S) (f : R⟦X⟧) :
+    d⁄dX.restrictScalars k (mapAlgHom φ f) = mapAlgHom φ (d⁄dX.restrictScalars k f) := by
+  simp only [Derivation.restrictScalars_apply, mapAlgHom_apply, derivative_map]
 
 /-- **The chain rule for rescaling**: the derivative of `f(a X)` is `a f'(a X)`. -/
 theorem derivative_rescale (φ : R⟦X⟧) (a : R) : d⁄dX (rescale a φ) = C a * rescale a (d⁄dX φ) := by
@@ -158,6 +183,12 @@ theorem coeff_X_mul_derivative (f : R⟦X⟧) (n : ℕ) :
     coeff n (X * d⁄dX f) = n * coeff n f := by
   have h := coeff_X_pow_mul_iterate_derivative f 1 n
   rwa [pow_one, Function.iterate_one, Nat.descFactorial_one] at h
+
+/-- In characteristic `p`, the derivative of a `p`-th power vanishes. In particular the Euler
+operator `X * d⁄dX` kills every `p`-th power, although `f ^ p` itself may be nonzero. -/
+theorem derivative_pow_char (p : ℕ) [CharP R p] (f : R⟦X⟧) : d⁄dX (f ^ p) = 0 := by
+  rw [derivative_pow, ← map_natCast (C (R := R)), CharP.cast_eq_zero, map_zero, zero_mul,
+    zero_mul]
 
 /-- Rescaling commutes with the Euler operator `X * d⁄dX`. -/
 theorem rescale_X_mul_derivative (a : R) (φ : R⟦X⟧) :
@@ -223,6 +254,30 @@ theorem coeff_succ_pow_succ_eq_coeff_pow_mul_derivative (v : R⟦X⟧) (n : ℕ)
     coeff (n + 1) (v ^ (n + 1)) = coeff n (v ^ n * d⁄dX v) := by
   simpa using nsmul_coeff_mul_succ_pow_succ_eq_coeff_pow_mul_derivative v one_ne_zero n
 
+/-- **Uniqueness of a series with prescribed logarithmic derivative, below a given degree.** Over
+a commutative semiring with unique division by positive integers, if `X f' = f P` and `X g' = g P`
+hold in degrees below `n`, for a series `P` without constant term, and `f`, `g` have the same
+constant coefficient, then `f` and `g` agree in degrees below `n`: comparing `k`-th coefficients
+gives `k f_k = ∑_{i + j = k, j ≥ 1} f_i P_j`. -/
+theorem coeff_eq_coeff_of_X_mul_derivative_eq_mul_of_lt [HasUniqueDiv R] {f g P : R⟦X⟧} {n : ℕ}
+    (hP : constantCoeff P = 0) (hf : ∀ k < n, coeff k (X * d⁄dX f) = coeff k (f * P))
+    (hg : ∀ k < n, coeff k (X * d⁄dX g) = coeff k (g * P))
+    (h₀ : constantCoeff f = constantCoeff g) {k : ℕ} (hk : k < n) : coeff k f = coeff k g := by
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    rcases k with _ | k
+    · simpa using h₀
+    have hsum : coeff (k + 1) (g * P) = coeff (k + 1) (f * P) := by
+      rw [coeff_mul, coeff_mul]
+      refine Finset.sum_congr rfl fun p hp => ?_
+      rcases Nat.eq_zero_or_pos p.2 with h2 | h2
+      · simp [h2, hP]
+      · have := Finset.mem_antidiagonal.1 hp
+        rw [ih p.1 (by omega) (by omega)]
+    refine nsmul_right_injective (M := R) (Nat.succ_ne_zero k) ?_
+    simp only [nsmul_eq_mul]
+    rw [← coeff_X_mul_derivative, ← coeff_X_mul_derivative, hf _ hk, hg _ hk, hsum]
+
 /-- **Uniqueness of a series with prescribed logarithmic derivative.** Over a commutative
 semiring with unique division by positive integers, a power series `f` with `X f' = f P`, for a
 series `P` without constant term, is determined by `P` and its constant coefficient: comparing
@@ -231,21 +286,8 @@ theorem eq_of_X_mul_derivative_eq_mul [HasUniqueDiv R] {f g P : R⟦X⟧} (hP : 
     (hf : X * d⁄dX f = f * P) (hg : X * d⁄dX g = g * P) (h₀ : constantCoeff f = constantCoeff g) :
     f = g := by
   ext k
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
-    rcases k with _ | k
-    · simpa using h₀
-    have hsum : ∀ h : R⟦X⟧, (∀ i < k + 1, coeff i h = coeff i f) →
-        coeff (k + 1) (h * P) = coeff (k + 1) (f * P) := fun h hh => by
-      rw [coeff_mul, coeff_mul]
-      refine Finset.sum_congr rfl fun p hp => ?_
-      rcases Nat.eq_zero_or_pos p.2 with h2 | h2
-      · simp [h2, hP]
-      · rw [hh p.1 (by have := Finset.mem_antidiagonal.1 hp; omega)]
-    refine (nsmul_right_injective (M := R) (Nat.succ_ne_zero k) ?_).symm
-    simp only [nsmul_eq_mul]
-    rw [← coeff_X_mul_derivative, ← coeff_X_mul_derivative, hf, hg,
-      hsum g fun i hi => (ih i hi).symm]
+  exact coeff_eq_coeff_of_X_mul_derivative_eq_mul_of_lt hP (fun k _ ↦ by rw [hf])
+    (fun k _ ↦ by rw [hg]) h₀ k.lt_succ_self
 
 /-- A power series `∑ γₖ Xᵏ` satisfies `X f' = f · u X` exactly when its coefficients satisfy
 `(k + 1) γ_{k+1} = u γ_k`, the recursion of the divided powers `uᵏ / k!`. -/
@@ -259,6 +301,19 @@ theorem X_mul_derivative_mk_eq_mul_C_mul_X_iff {γ : ℕ → R} {u : R} :
   · rcases k with _ | k
     · simp
     · rw [hc, ← h, coeff_X_mul_derivative, coeff_mk, nsmul_eq_mul]
+
+open scoped Nat in
+/-- The derivative of an exponential generating series `∑ₙ (cₙ / n!) Xⁿ` shifts its sequence:
+it is `∑ₙ (cₙ₊₁ / n!) Xⁿ`. -/
+@[simp]
+theorem derivative_mk_inv_factorial_smul [Module ℚ R] (c : ℕ → R) :
+    d⁄dX (mk fun n ↦ (n ! : ℚ)⁻¹ • c n) = mk fun n ↦ (n ! : ℚ)⁻¹ • c (n + 1) := by
+  ext n
+  rw [coeff_derivative, coeff_mk, coeff_mk, mul_comm, ← Nat.cast_succ, ← nsmul_eq_mul,
+    ← Nat.cast_smul_eq_nsmul ℚ, smul_smul, Nat.factorial_succ]
+  congr 1
+  push_cast
+  field_simp
 
 end CommSemiring
 
@@ -302,6 +357,17 @@ theorem constantCoeff_iterate_of_derivative_subst {a : R⟦X⟧} {D : R⟦X⟧ �
     rw [constantCoeff_eq, constantCoeff_subst_of_constantCoeff_zero ha,
       Algebra.algebraMap_self, RingHom.id_apply]
   rw [← hconst, ← iterate_derivative_subst hD, constantCoeff_iterate_derivative]
+
+/-- **Taylor's formula for a family of power series** `G c` over a `ℚ`-algebra on which an operator
+`T` acts as the derivative, `(G c)' = G (T c)`: the `n`-th coefficient of `G c` is the constant
+coefficient of `G (Tⁿ c)` divided by `n !`. -/
+theorem coeff_eq_smul_constantCoeff_of_derivative_eq [Algebra ℚ R] {C : Type*} {T : C → C}
+    {G : C → R⟦X⟧} (hG : ∀ c, d⁄dX (G c) = G (T c)) (c : C) (n : ℕ) :
+    coeff n (G c) = (n.factorial : ℚ)⁻¹ • constantCoeff (G (T^[n] c)) := by
+  have h : Function.Semiconj G T derivative := fun c ↦ (hG c).symm
+  rw [(h.iterate_right n).eq, constantCoeff_iterate_derivative, ← nsmul_eq_mul,
+    ← Nat.cast_smul_eq_nsmul ℚ, smul_smul, inv_mul_cancel₀ (mod_cast n.factorial_ne_zero),
+    one_smul]
 
 /-- If `a' = w(a)`, substitution by `a` intertwines the weighted derivative `w d/dX` with the
 ordinary derivative. -/
@@ -441,6 +507,22 @@ theorem signedLogDerivCoeff_div (n : ℕ) (u v : R⟦X⟧ˣ) :
 theorem signedLogDerivCoeff_prod (n : ℕ) (s : Finset ι) (f : ι → R⟦X⟧ˣ) :
     signedLogDerivCoeff n (∏ i ∈ s, f i) = ∑ i ∈ s, signedLogDerivCoeff n (f i) := by
   simp only [signedLogDerivCoeff_eq_xLogDeriv, map_prod, toAdd_prod, map_sum, Finset.mul_sum]
+
+/-- **The logarithmic derivative of a product, modulo `X ^ m`.** If `X f_i' ≡ f_i P_i` modulo
+`X ^ m` for every factor, then `X (∏ f_i)' ≡ (∏ f_i) ∑ P_i` modulo `X ^ m`. -/
+theorem X_pow_dvd_X_mul_derivative_prod_sub_mul_sum {ι : Type*} {m : ℕ} {s : Finset ι}
+    {f P : ι → R⟦X⟧} (h : ∀ i ∈ s, X ^ m ∣ X * d⁄dX (f i) - f i * P i) :
+    X ^ m ∣ X * d⁄dX (∏ i ∈ s, f i) - (∏ i ∈ s, f i) * ∑ i ∈ s, P i := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha, Finset.sum_insert ha, X_mul_derivative_mul]
+    have h₁ := h a (Finset.mem_insert_self a s)
+    have h₂ := ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi)
+    convert dvd_add (dvd_mul_of_dvd_left h₁ (∏ i ∈ s, f i)) (dvd_mul_of_dvd_right h₂ (f a))
+      using 1
+    ring
 
 /-- Over a commutative ring with unique division by positive integers, a formal power series `P`
 solving `u * d⁄dX P = w * P`, where `constantCoeff u` is not a zero divisor, is uniquely
@@ -617,6 +699,19 @@ theorem X_mul_derivative_multiset_prod_rescale {Q G : R⟦X⟧}
       (s.map fun x => rescale x (Q.map (algebraMap R A))).prod * hx
 
 end AlgebraCommRing
+
+/-- **The chain rule for a polynomial in a power series**: for `P(X, Y)` with coefficients in
+`R[X]` and a series `g`, `(P(X, g))' = Q(X, g) + P_Y(X, g) g'`, where `Q` differentiates every
+coefficient of `P` (Mathlib's `Derivation.mapCoeffs` for `Polynomial.derivative'`, read as a
+polynomial through `PolynomialModule.equivPolynomial`). -/
+theorem derivative_aeval_polynomial {R : Type*} [CommRing R] (g : R⟦X⟧)
+    (P : Polynomial (Polynomial R)) :
+    d⁄dX (Polynomial.aeval g P) =
+      Polynomial.aeval g (PolynomialModule.equivPolynomial (Polynomial.derivative'.mapCoeffs P)) +
+        Polynomial.aeval g (Polynomial.derivative P) * d⁄dX g := by
+  rw [PolynomialModule.aeval_equivPolynomial, ← smul_eq_mul]
+  exact Polynomial.derivative'.apply_aeval_eq' (derivative (R := R)) (Algebra.linearMap _ _)
+    (fun p ↦ (derivative_algebraMap_polynomial (A := R) p).symm) g P
 
 /-- In prime characteristic, a series with zero derivative has no coefficients outside the
 multiples of the characteristic. -/

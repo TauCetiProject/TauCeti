@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Pi
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.StdBasis
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # Semilinear maps on a product along one coordinate
@@ -17,7 +19,10 @@ vector to its value with the coordinate zeroed. Hence, over a semiring with left
 addition, replacing the coordinate `i` of `v` by the value `f v` of a semilinear functional
 `f : (ι → R) →ₛₗ[τ] R` is injective if `t ↦ τ t * f (Pi.single i 1)` is injective, for a linear
 functional if its coefficient `f (Pi.single i 1)` is right-regular. Forgetting the first
-coordinate of `Fin (n + 1) → R` has kernel the first coordinate axis.
+coordinate of `Fin (n + 1) → R` has kernel the first coordinate axis. A tuple lies in the kernel of
+the restriction `v ↦ v ∘ f` exactly when it vanishes on the image of `f`, and over a division ring
+the tuples vanishing on the image of an injective map `f : κ → ι` of finite types form a subspace of
+codimension `card κ`.
 
 ## Main results
 
@@ -32,6 +37,10 @@ coordinate of `Fin (n + 1) → R` has kernel the first coordinate axis.
   functional, if the coefficient `f (Pi.single i 1)` is right-regular.
 * `LinearMap.ker_funLeft_succ`: forgetting the first coordinate of `Fin (n + 1) → R` has kernel the
   first coordinate axis `R ∙ Pi.single 0 1`.
+* `LinearMap.mem_ker_funLeft`: a tuple lies in the kernel of `v ↦ v ∘ f` exactly when it vanishes
+  on the image of `f`.
+* `LinearMap.finrank_ker_funLeft_of_injective`: over a division ring, the kernel of the restriction
+  `v ↦ v ∘ f` along an injective map `f : κ → ι` of finite types has dimension `card ι - card κ`.
 
 These coordinate arguments are adapted from [KLS](https://github.com/human-ai-mathematics/kls-lean),
 commit `65810c73f9dd7945fc646ab484cb19d673f5291d`,
@@ -97,5 +106,22 @@ theorem ker_funLeft_succ {n : ℕ} :
   · rintro ⟨a, rfl⟩
     funext j
     simp [funLeft_apply, Fin.succ_ne_zero]
+
+omit [DecidableEq ι] in
+/-- A tuple lies in the kernel of the restriction `v ↦ v ∘ f` exactly when it vanishes on the image
+of `f`. -/
+theorem mem_ker_funLeft {κ : Type*} {f : κ → ι} {v : ι → M} :
+    v ∈ ker (funLeft S M f) ↔ ∀ a, v (f a) = 0 := by
+  simp [funext_iff, funLeft_apply]
+
+omit [DecidableEq ι] in
+/-- **Tuples vanishing on the image of an injective map.** Over a division ring, for an injective
+map `f : κ → ι` of finite types, the tuples `v : ι → K` with `v ∘ f = 0` form a subspace of
+dimension `card ι - card κ`. -/
+theorem finrank_ker_funLeft_of_injective {K κ : Type*} [DivisionRing K] [Fintype ι] [Fintype κ]
+    {f : κ → ι} (hf : Function.Injective f) :
+    Module.finrank K (ker (funLeft K K f)) = Fintype.card ι - Fintype.card κ := by
+  simpa only [Module.finrank_fintype_fun_eq_card] using
+    finrank_ker_eq_sub_of_surjective (funLeft K K f) (funLeft_surjective_of_injective K K f hf)
 
 end LinearMap

@@ -266,6 +266,13 @@ theorem signedMinusToHat_homologyπ {c : H.Generator →₀ ℤ[X]}
         LinearMap.map_mem_ker_of_comp_eq _ (reduceU_comp_signedMinusDifferential hfin) hc⟩ :=
   LinearMap.homologyMap_homologyπ _ _ _ _ hc
 
+/-- `HF⁻ → HF̂` is the map induced on integral homology by setting `U = 0`, in the form consumed by
+the generic `LinearMap.homologyMap` API outside this module. -/
+theorem homologyMap_reduceU_eq_signedMinusToHat :
+    LinearMap.homologyMap H.reduceU h (signedHatDifferential_comp_self_eq_zero hfin h)
+      (reduceU_comp_signedMinusDifferential hfin) = H.signedMinusToHat hfin h :=
+  (rfl)
+
 variable (H) in
 /-- The **integral Bockstein map** `HF̂ → HF⁻`, the connecting map of
 `0 → CF⁻ --U--> CF⁻ → CF̂ → 0` over `ℤ`: the class of the reduction of `b` modulo `U`, where
@@ -285,6 +292,13 @@ theorem signedHatToMinus_homologyπ {a b : H.Generator →₀ ℤ[X]}
     H.signedHatToMinus hfin h ((H.signedHatDifferential ε χ).homologyπ _ ⟨H.reduceU b, hb⟩) =
       (H.signedMinusDifferential ε χ).homologyπ h ⟨a, ha⟩ :=
   homologyHatToMinus_homologyπ _ _ hab hb ha
+
+/-- The integral Bockstein map is `TauCeti.HeegaardRegionSystem.homologyHatToMinus` for the signed
+minus differential, in the form consumed by the generic API outside this module. -/
+theorem homologyHatToMinus_eq_signedHatToMinus :
+    H.homologyHatToMinus (mapRange_constantCoeff_signedMinusDifferential hfin) h =
+      H.signedHatToMinus hfin h :=
+  (rfl)
 
 /-- **Exactness at the source of `HF⁻ → HF̂`.** A class of the integral `HF⁻` vanishes in `HF̂`
 exactly when it is divisible by `U`. -/
@@ -356,6 +370,13 @@ theorem signedHatToPlusHomology_homologyπ {c : H.Generator →₀ ℤ}
   rw [LinearMap.homologyπ_apply, LinearMap.homologyπ_apply]
   exact signedHatToPlusHomology_mk hfin h ⟨c, hc⟩
 
+/-- The integral map `HF̂ → HF⁺` is `TauCeti.HeegaardRegionSystem.homologyHatToPlus` for the signed
+differentials, in the form consumed by the generic API outside this module. -/
+theorem homologyHatToPlus_eq_signedHatToPlusHomology :
+    H.homologyHatToPlus signedInfinityDifferential_mapRange_toLaurent signedPlusDifferential_mk
+      (mapRange_constantCoeff_signedMinusDifferential hfin) h = H.signedHatToPlusHomology hfin h :=
+  (rfl)
+
 variable (H) in
 /-- The connecting map `HF⁺ → HF̂` of `0 → CF̂ → CF⁺ --U--> CF⁺ → 0` over `ℤ`: the class of `U b`,
 where `∂⁺ b = hatToPlus a`, goes to the class of `a`
@@ -376,6 +397,13 @@ theorem signedPlusToHat_homologyπ {a : H.Generator →₀ ℤ}
     H.signedPlusToHat hfin h ((H.signedPlusDifferential ε χ).homologyπ _ ⟨H.plusXSMul b, hb⟩) =
       (H.signedHatDifferential ε χ).homologyπ _ ⟨a, ha⟩ :=
   homologyPlusToHat_homologyπ _ _ _ _ hab hb ha
+
+/-- The integral connecting map `HF⁺ → HF̂` is `TauCeti.HeegaardRegionSystem.homologyPlusToHat` for
+the signed differentials, in the form consumed by the generic API outside this module. -/
+theorem homologyPlusToHat_eq_signedPlusToHat :
+    H.homologyPlusToHat signedInfinityDifferential_mapRange_toLaurent signedPlusDifferential_mk
+      (mapRange_constantCoeff_signedMinusDifferential hfin) h = H.signedPlusToHat hfin h :=
+  (rfl)
 
 /-- **Exactness at the source of `U` on `HF⁺`.** A class of the integral `HF⁺` is killed by `U`
 exactly when it comes from `HF̂`. -/
@@ -435,6 +463,13 @@ theorem signedPlusToMinus_homologyπ {a : H.Generator →₀ ℤ[X]}
     H.signedPlusToMinus h ((H.signedPlusDifferential ε χ).homologyπ _ ⟨Submodule.Quotient.mk b, hb⟩)
       = (H.signedMinusDifferential ε χ).homologyπ h ⟨a, ha⟩ :=
   homologyPlusToMinus_homologyπ _ _ _ hab hb ha
+
+/-- The integral connecting map `HF⁺ → HF⁻` is `TauCeti.HeegaardRegionSystem.homologyPlusToMinus`
+for the signed differentials, in the form consumed by the generic API outside this module. -/
+theorem homologyPlusToMinus_eq_signedPlusToMinus :
+    H.homologyPlusToMinus signedInfinityDifferential_mapRange_toLaurent signedPlusDifferential_mk
+      h = H.signedPlusToMinus h :=
+  (rfl)
 
 /-- **Exactness at `HF⁺`.** A class of the integral `HF⁺` comes from `HF^∞` exactly when its image
 in `HF⁻` under the connecting map vanishes. -/

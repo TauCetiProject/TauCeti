@@ -20,8 +20,20 @@ are closed under colimits of every shape. Combined with the closure of kernels a
 colimits of morphisms (`CategoryTheory.ObjectProperty.prop_kernel_colimMap`), this says that a
 colimit of isomorphisms is an isomorphism when colimits are exact.
 
+A property closed under colimits, or limits, of one connected shape is closed under isomorphisms,
+since an object is the colimit and the limit of the constant diagram with that value. This applies
+to coproducts and products indexed by a type with one element.
+
+The intersection of two properties closed under colimits, or limits, of a shape is again closed
+under them.
+
 Closure under finite and filtered colimits suffices for closure under all colimits
 of the given size, by expressing coproducts as filtered colimits of finite sums.
+
+When colimits of a shape exist, closure under them can be checked on the chosen colimits
+(`CategoryTheory.ObjectProperty.isClosedUnderColimitsOfShape_iff_forall_prop_colimit`), and in
+this form it transfers along an equivalence of categories
+(`CategoryTheory.Equivalence.forall_prop_colimit_iff`).
 -/
 
 public section
@@ -41,6 +53,36 @@ instance {C : Type*} [Category* C] [HasZeroMorphisms C] {J : Type*} [Category* J
 universe w
 
 variable {C : Type*} [Category* C]
+
+/-- A property closed under colimits of a connected shape is closed under isomorphisms. -/
+lemma isClosedUnderIsomorphisms_of_isClosedUnderColimitsOfShape (P : ObjectProperty C) (J : Type*)
+    [Category* J] [IsConnected J] [P.IsClosedUnderColimitsOfShape J] :
+    P.IsClosedUnderIsomorphisms where
+  of_iso {X _} e hX :=
+    P.prop_of_isColimit ((isColimitConstCocone J X).extendIso e.hom) fun _ ↦ hX
+
+/-- A property closed under limits of a connected shape is closed under isomorphisms. -/
+lemma isClosedUnderIsomorphisms_of_isClosedUnderLimitsOfShape (P : ObjectProperty C) (J : Type*)
+    [Category* J] [IsConnected J] [P.IsClosedUnderLimitsOfShape J] :
+    P.IsClosedUnderIsomorphisms where
+  of_iso {X _} e hX :=
+    P.prop_of_isLimit ((isLimitConstCone J X).extendIso e.inv) fun _ ↦ hX
+
+/-- The intersection of two properties closed under colimits of a shape is closed under them. -/
+instance isClosedUnderColimitsOfShape_inf (P Q : ObjectProperty C) (J : Type*) [Category* J]
+    [P.IsClosedUnderColimitsOfShape J] [Q.IsClosedUnderColimitsOfShape J] :
+    (P ⊓ Q).IsClosedUnderColimitsOfShape J where
+  colimitsOfShape_le := fun _ ⟨h⟩ ↦
+    ⟨P.prop_of_isColimit h.isColimit fun j ↦ (h.prop_diag_obj j).1,
+      Q.prop_of_isColimit h.isColimit fun j ↦ (h.prop_diag_obj j).2⟩
+
+/-- The intersection of two properties closed under limits of a shape is closed under them. -/
+instance isClosedUnderLimitsOfShape_inf (P Q : ObjectProperty C) (J : Type*) [Category* J]
+    [P.IsClosedUnderLimitsOfShape J] [Q.IsClosedUnderLimitsOfShape J] :
+    (P ⊓ Q).IsClosedUnderLimitsOfShape J where
+  limitsOfShape_le := fun _ ⟨h⟩ ↦
+    ⟨P.prop_of_isLimit h.isLimit fun j ↦ (h.prop_diag_obj j).1,
+      Q.prop_of_isLimit h.isLimit fun j ↦ (h.prop_diag_obj j).2⟩
 
 /-- A full subcategory whose inclusion preserves finite colimits and whose objects are closed
 under filtered colimits is closed under all small colimits, provided these exist in the ambient
@@ -74,4 +116,58 @@ lemma isClosedUnderColimitsOfShape_of_finite_and_filtered (P : ObjectProperty C)
   have := preservesColimits_of_preservesCoequalizers_and_coproducts.{w} P.ι
   exact P.isClosedUnderColimitsOfShape_of_preservesColimitsOfShape_ι J
 
+/-- When colimits of shape `J` exist, a property closed under isomorphisms is closed under colimits
+of shape `J` exactly when the chosen colimit of every diagram of objects with the property has
+it. -/
+lemma isClosedUnderColimitsOfShape_iff_forall_prop_colimit (P : ObjectProperty C)
+    [P.IsClosedUnderIsomorphisms] (J : Type*) [Category* J] [HasColimitsOfShape J C] :
+    P.IsClosedUnderColimitsOfShape J ↔ ∀ F : J ⥤ C, (∀ j, P (F.obj j)) → P (colimit F) :=
+  ⟨fun _ F hF ↦ P.prop_colimit F hF, fun h ↦ ⟨fun _ ⟨c⟩ ↦ P.prop_of_iso
+    ((colimit.isColimit c.diag).coconePointUniqueUpToIso c.isColimit) (h _ c.prop_diag_obj)⟩⟩
+
 end CategoryTheory.ObjectProperty
+
+namespace CategoryTheory.Equivalence
+
+open Limits
+
+variable {C D : Type*} [Category* C] [Category* D]
+
+/-- **Colimit closure along an equivalence.** For properties `P` of `C` and `Q` of `D` that
+correspond under an equivalence `e : C ≌ D`, `P` is closed under colimits of shape `J` exactly
+when `Q` is. This is `CategoryTheory.ObjectProperty.isClosedUnderColimitsOfShape_inverseImage_iff`,
+stated for the chosen colimits. -/
+lemma forall_prop_colimit_iff (e : C ≌ D) (J : Type*) [Category* J] [HasColimitsOfShape J C]
+    [HasColimitsOfShape J D] {P : ObjectProperty C} {Q : ObjectProperty D}
+    [Q.IsClosedUnderIsomorphisms] (hPQ : ∀ X, Q (e.functor.obj X) ↔ P X) :
+    (∀ F : J ⥤ C, (∀ j, P (F.obj j)) → P (colimit F)) ↔
+      ∀ G : J ⥤ D, (∀ j, Q (G.obj j)) → Q (colimit G) := by
+  obtain rfl : P = Q.inverseImage e.functor := funext fun X ↦ (propext (hPQ X)).symm
+  rw [← ObjectProperty.isClosedUnderColimitsOfShape_iff_forall_prop_colimit,
+    ← ObjectProperty.isClosedUnderColimitsOfShape_iff_forall_prop_colimit,
+    ObjectProperty.isClosedUnderColimitsOfShape_inverseImage_iff]
+
+end CategoryTheory.Equivalence
+
+namespace CategoryTheory.Functor
+
+open Limits
+
+universe w
+
+variable {C D : Type*} [Category* C] [Category* D] (G : C ⥤ D)
+
+/-- If `C` has the coproducts with index type `J` and `G` preserves them, then the essential image
+of `G` is closed under these coproducts. -/
+instance essImage_isClosedUnderColimitsOfShape_discrete (J : Type w)
+    [HasColimitsOfShape (Discrete J) C] [PreservesColimitsOfShape (Discrete J) G] :
+    G.essImage.IsClosedUnderColimitsOfShape (Discrete J) where
+  colimitsOfShape_le := by
+    rintro Y ⟨h⟩
+    let X : J → C := fun j ↦ (h.prop_diag_obj ⟨j⟩).witness
+    let e : Discrete.functor X ⋙ G ≅ h.diag :=
+      Discrete.natIso fun j ↦ (h.prop_diag_obj j).getIso
+    have hX := isColimitOfPreserves G (colimit.isColimit (Discrete.functor X))
+    exact ⟨∐ X, ⟨hX.coconePointsIsoOfNatIso h.isColimit e⟩⟩
+
+end CategoryTheory.Functor

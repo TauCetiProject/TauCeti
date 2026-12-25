@@ -16,7 +16,12 @@ which the Schwarz--Pick lemma and the hyperbolic distance on the disc are built.
 proves that the denominator is nonzero on the open unit disc — hence of positive norm
 (`TauCeti.norm_one_sub_conj_mul_pos_of_norm_le_one_of_norm_lt_one`), a positivity side condition
 used when manipulating inequalities involving that denominator — that the hyperbolic defect
-`1 - ‖z‖ ^ 2` is positive there (`TauCeti.one_sub_sq_norm_pos_of_norm_lt_one`), that the
+`1 - ‖z‖ ^ 2` is positive there (`TauCeti.one_sub_sq_norm_pos_of_norm_lt_one`) and equals
+`1 - z * conj z` (`TauCeti.one_sub_mul_conj_eq_ofReal`), that the Moebius map
+`z ↦ (z - w) / (1 - conj w * z)` moves `z` by at most `‖z‖ (1 + ‖w‖)` away from its value at `0`
+(`TauCeti.norm_div_one_sub_conj_mul_add_le`), that `z ↦ z * g z` maps the disc into
+itself when `g` maps it into the closed disc
+(`TauCeti.mapsTo_ball_id_mul_of_mapsTo_closedBall`), that the
 expression is symmetric, that it is strictly less than one for two points of the unit disc —
 hence lies in `Ioo (-1) 1`
 (`TauCeti.pseudoHyperbolicExpr_mem_Ioo_of_norm_lt_one`), the interval on which `Real.artanh` is a
@@ -156,6 +161,23 @@ lemma one_sub_conj_mul_ne_zero_unitDisc (z w : Complex.UnitDisc) :
 lemma one_sub_sq_norm_pos_of_norm_lt_one {z : ℂ} (hz : ‖z‖ < 1) : 0 < 1 - ‖z‖ ^ 2 :=
   sub_pos.2 (pow_lt_one₀ (norm_nonneg z) hz two_ne_zero)
 
+/-- For a complex number `a`, `1 - a * conj a` is the real number `1 - ‖a‖ ^ 2`. -/
+lemma one_sub_mul_conj_eq_ofReal (a : ℂ) : 1 - a * conj a = ((1 - ‖a‖ ^ 2 : ℝ) : ℂ) := by
+  rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
+  push_cast
+  ring
+
+/-- If `g` maps the open unit disc into the closed unit disc, then `z ↦ z * g z` maps the open
+unit disc into itself. -/
+lemma mapsTo_ball_id_mul_of_mapsTo_closedBall {g : ℂ → ℂ}
+    (hg : MapsTo g (ball 0 1) (closedBall 0 1)) :
+    MapsTo (fun z ↦ z * g z) (ball 0 1) (ball 0 1) := by
+  intro z hz
+  have h₁ := mem_ball_zero_iff.mp hz
+  have h₂ := mem_closedBall_zero_iff.mp (hg hz)
+  rw [mem_ball_zero_iff, norm_mul]
+  exact (mul_le_of_le_one_right (norm_nonneg z) h₂).trans_lt h₁
+
 /-- When `z` lies in the closed unit disc and `w` in the open unit disc, the denominator in the
 pseudo-hyperbolic expression has positive norm. This is a positivity side condition used when
 manipulating inequalities involving this denominator. -/
@@ -170,6 +192,32 @@ lemma norm_one_sub_conj_mul_self_of_norm_le_one {w : ℂ} (hw : ‖w‖ ≤ 1) :
     ‖(1 : ℂ) - (starRingEnd ℂ) w * w‖ = 1 - ‖w‖ ^ 2 := by
   rw [Complex.conj_mul']
   exact_mod_cast Complex.norm_of_nonneg (sub_nonneg.2 (pow_le_one₀ (norm_nonneg w) hw))
+
+/-- The Moebius map `z ↦ (z - w) / (1 - conj w * z)` of a point `w` of the closed unit disc
+moves a point `z` of the closed unit disc by at most `‖z‖ (1 + ‖w‖)` away from its value `-w`
+at `0`. -/
+lemma norm_div_one_sub_conj_mul_add_le {z w : ℂ} (hz : ‖z‖ ≤ 1) (hw : ‖w‖ ≤ 1) :
+    ‖(z - w) / (1 - (starRingEnd ℂ) w * z) + w‖ ≤ ‖z‖ * (1 + ‖w‖) := by
+  by_cases hD0 : 1 - (starRingEnd ℂ) w * z = 0
+  · -- then `conj w * z = 1`, which forces `‖w‖ = ‖z‖ = 1`
+    have h1 := congrArg norm (sub_eq_zero.1 hD0)
+    rw [norm_one, norm_mul, RCLike.norm_conj] at h1
+    rw [hD0, div_zero, zero_add]
+    nlinarith [norm_nonneg w, norm_nonneg z]
+  -- the denominator has norm at least `1 - ‖w‖ ‖z‖ ≥ 1 - ‖w‖`
+  have hD : 1 - ‖w‖ ≤ ‖1 - (starRingEnd ℂ) w * z‖ := by
+    have h := norm_sub_norm_le (1 : ℂ) ((starRingEnd ℂ) w * z)
+    rw [norm_one, norm_mul, RCLike.norm_conj] at h
+    nlinarith [norm_nonneg w, norm_nonneg z]
+  have heq : (z - w) / (1 - (starRingEnd ℂ) w * z) + w =
+      z * (1 - w * conj w) / (1 - (starRingEnd ℂ) w * z) := by
+    rw [div_add' _ _ _ hD0]
+    ring
+  rw [heq, one_sub_mul_conj_eq_ofReal, norm_div, norm_mul, Complex.norm_real,
+    Real.norm_of_nonneg (sub_nonneg.2 (pow_le_one₀ (norm_nonneg w) hw)),
+    div_le_iff₀ (norm_pos_iff.2 hD0)]
+  calc ‖z‖ * (1 - ‖w‖ ^ 2) = ‖z‖ * (1 + ‖w‖) * (1 - ‖w‖) := by ring
+    _ ≤ ‖z‖ * (1 + ‖w‖) * ‖1 - (starRingEnd ℂ) w * z‖ := by gcongr
 
 /-- For `z` in the closed unit disc and `w` in the open unit disc, zero pseudo-hyperbolic
 expression characterizes equality. -/

@@ -7,12 +7,20 @@ module
 
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+public import TauCeti.MeasureTheory.Group.Convolution.Power
+public import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 
 /-!
 # Convolution masses on the natural numbers
 
 Convolution on `ℕ` is a finite discrete convolution at every singleton. This formula
 allows renewal equations on integer time to be solved recursively.
+
+Weighting a measure on `ℕ` by the state, `μ ↦ μ.withDensity (fun n => n)` (size-biasing up to
+normalisation), obeys a Leibniz rule for convolution. For convolution powers this gives the
+exchangeability identity `k E[S_j 1{S_k = n}] = j n P(S_k = n)` for sums `S_r` of independent
+variables of a common law and `j ≤ k`, which is the combinatorial input of Dwass's formula for
+the total progeny of a Galton–Watson process.
 -/
 
 public section
@@ -46,5 +54,80 @@ theorem conv_apply_singleton_nat (μ ν : Measure ℕ) [SFinite ν] (n : ℕ) :
     simp [this])]
   exact Finset.sum_congr rfl fun j hj ↦ by
     simp [Nat.le_of_lt_succ (Finset.mem_range.1 hj), mul_comm]
+
+/-- **Exponential tilting commutes with convolution powers on `ℕ`.** If the masses of `μ` are those
+of `ν` tilted by `c` and normalized by `d`, in the form `d * μ {k} = c ^ k * ν {k}` (so
+`μ {k} = c ^ k ν {k} / d` when `0 < d < ∞`), then the convolution powers are tilted by `c` and
+normalized by `d ^ a`: `d ^ a * μ^{*a} {b} = c ^ b * ν^{*a} {b}`. For `d = c` with `0 < c < ∞`,
+this says that `μ^{*a} {b} = c ^ (b - a) ν^{*a} {b}`, with an integer exponent. -/
+theorem pow_mul_convolutionPower_singleton {μ ν : Measure ℕ} {c d : ℝ≥0∞}
+    (h : ∀ k, d * μ {k} = c ^ k * ν {k}) (a b : ℕ) :
+    d ^ a * μ.convolutionPower a {b} = c ^ b * ν.convolutionPower a {b} := by
+  induction a generalizing b with
+  | zero => rcases b with _ | b <;> simp
+  | succ a ih =>
+    rw [convolutionPower_succ, convolutionPower_succ, conv_apply_singleton_nat,
+      conv_apply_singleton_nat, Finset.mul_sum, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j hj => ?_
+    have hjb : j + (b - j) = b := Nat.add_sub_cancel' (Nat.le_of_lt_succ (Finset.mem_range.1 hj))
+    calc d ^ (a + 1) * (μ.convolutionPower a {j} * μ {b - j})
+        = (d ^ a * μ.convolutionPower a {j}) * (d * μ {b - j}) := by ring
+      _ = (c ^ j * ν.convolutionPower a {j}) * (c ^ (b - j) * ν {b - j}) := by rw [ih, h]
+      _ = c ^ b * (ν.convolutionPower a {j} * ν {b - j}) := by
+        rw [← hjb, pow_add, Nat.add_sub_cancel_left]
+        ring
+
+/-- The **Leibniz rule** for size-biasing: weighting the convolution of two measures on `ℕ` by the
+state is the sum of the two convolutions in which one factor is weighted. -/
+theorem withDensity_natCast_conv (μ ρ : Measure ℕ) :
+    (μ ∗ ρ).withDensity (fun n => (n : ℝ≥0∞)) =
+      μ.withDensity (fun n => (n : ℝ≥0∞)) ∗ ρ + μ ∗ ρ.withDensity (fun n => (n : ℝ≥0∞)) := by
+  refine ext_of_singleton fun n => ?_
+  simp only [add_apply, withDensity_apply_singleton (measurable_of_countable _),
+    conv_apply_singleton_nat, Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  have hin : i ≤ n := Nat.le_of_lt_succ (Finset.mem_range.1 hi)
+  have hcast : (n : ℝ≥0∞) = i + (n - i : ℕ) := by
+    rw [← Nat.cast_add, Nat.add_sub_cancel' hin]
+  rw [hcast]
+  ring
+
+/-- Size-biasing the convolution power `ν^{*(k+1)}` gives `k + 1` times the convolution of the
+size-biased `ν` with `ν^{*k}`. -/
+theorem withDensity_natCast_convolutionPower_succ (ν : Measure ℕ) (k : ℕ) :
+    (ν.convolutionPower (k + 1)).withDensity (fun n => (n : ℝ≥0∞)) =
+      ((k + 1 : ℕ) : ℝ≥0∞) • (ν.withDensity (fun n => (n : ℝ≥0∞)) ∗ ν.convolutionPower k) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [convolutionPower_succ, withDensity_natCast_conv, ih, conv_smul_left, conv_assoc,
+      ← convolutionPower_succ, conv_comm (ν.convolutionPower (k + 1)), Nat.cast_succ (k + 1),
+      add_smul, one_smul]
+
+/-- The exchangeability identity behind Dwass's formula: for sums `S_r` of independent variables
+of law `ν` and `j ≤ k`, `k E[S_j 1{S_k = n}] = j n P(S_k = n)`, written with the size-biased law
+of `S_j` convolved with the law `ν^{*(k-j)}` of the remaining sum. -/
+theorem natCast_mul_withDensity_convolutionPower_conv_apply (ν : Measure ℕ) {j k : ℕ}
+    (hjk : j ≤ k) (n : ℕ) :
+    (k : ℝ≥0∞) * ((ν.convolutionPower j).withDensity (fun n => (n : ℝ≥0∞)) ∗
+        ν.convolutionPower (k - j)) {n} =
+      j * (n * ν.convolutionPower k {n}) := by
+  rcases Nat.eq_zero_or_pos j with rfl | hj
+  · -- the size-biased point mass at `0` vanishes
+    simp [dirac_withDensity]
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hj
+  obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hjk
+  -- write `k = j + 1 + r` as `j + r + 1`, the index at which the Leibniz rule applies, and
+  -- evaluate the Leibniz rule for `ν^{*(j+r+1)}` at `{n}`
+  rw [Nat.add_sub_cancel_left, Nat.add_right_comm j 1 r]
+  have hD := congrArg (fun μ : Measure ℕ => μ {n})
+    (withDensity_natCast_convolutionPower_succ ν (j + r))
+  rw [withDensity_natCast_convolutionPower_succ, conv_smul_left, conv_assoc,
+    ← convolutionPower_add]
+  simp only [withDensity_apply_singleton (measurable_of_countable _), smul_apply,
+    smul_eq_mul] at hD ⊢
+  rw [hD]
+  push_cast
+  ring
 
 end MeasureTheory.Measure

@@ -83,7 +83,7 @@ theorem lipschitzSingularChainMass_add_le (c₁ c₂ : (lipschitzSingularChainCo
     Finsupp.sum_of_support_subset f₂ Finset.subset_union_right w (fun σ _ ↦ hw σ),
     ← Finset.sum_add_distrib]
   refine Finset.sum_le_sum fun σ _ ↦ ?_
-  simp only [w, Finsupp.add_apply, ← add_mul]
+  simp only [w, add_apply, ← add_mul]
   gcongr
   exact_mod_cast Int.natAbs_add_le (f₁ σ) (f₂ σ)
 

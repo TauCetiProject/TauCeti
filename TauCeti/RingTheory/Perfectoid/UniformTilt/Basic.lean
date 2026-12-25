@@ -64,6 +64,8 @@ coordinates of a Cauchy filter then form a compatible system, its limit in `B♭
 * `TauCeti.Perfectoid.uniformTilt.commRing`: its commutative ring structure (the instance
   `uniformTilt.instCommRing`), with the multiplication of `Perfection B p` and the limit addition.
 * `TauCeti.Perfectoid.uniformTilt.coeff n : uniformTilt p B →* B`: the `n`-th coordinate.
+* `TauCeti.Perfectoid.uniformTilt.coeffMonoidWithZeroHom n : uniformTilt p B →*₀ B`: the `n`-th
+  coordinate as a monoid-with-zero homomorphism.
 * `TauCeti.Perfectoid.uniformTilt.mk`: the element with a given compatible system of coordinates.
 * `TauCeti.Perfectoid.uniformTilt.map g hg : uniformTilt p B →+* uniformTilt p C`: the ring
   homomorphism `g♭`, `(x⁽ⁿ⁾)ₙ ↦ (g x⁽ⁿ⁾)ₙ`, induced by a continuous ring homomorphism `g : B → C`.
@@ -85,6 +87,8 @@ coordinates of a Cauchy filter then form a compatible system, its limit in `B♭
   is perfect, and of characteristic `p` when `B` is nonzero.
 * `TauCeti.Perfectoid.uniformTilt.coeff_map`, `TauCeti.Perfectoid.uniformTilt.map_id` and
   `TauCeti.Perfectoid.uniformTilt.map_comp`: `g♭` acts coordinatewise, and tilting is a functor.
+* `TauCeti.Perfectoid.uniformTilt.monoidHom_ext`: a multiplicative map from a perfect monoid to a
+  tilt is determined by the zeroth coordinates of its values.
 * `TauCeti.Perfectoid.uniformTilt.isEmbedding_coeff`: the coordinates embed the tilt into
   `ℕ → B`.
 * `TauCeti.Perfectoid.uniformTilt.tendsto_nhds_iff` and
@@ -665,6 +669,16 @@ theorem coeff_pow_p_pow (x : uniformTilt p B) (n m : ℕ) :
 @[simp]
 theorem coeff_zero (n : ℕ) : coeff p B n 0 = 0 := (rfl)
 
+variable (p B) in
+/-- The `n`-th coordinate `x ↦ x⁽ⁿ⁾` of the tilt as a monoid-with-zero homomorphism to `B`, so that
+lemmas such as `map_div₀` apply to it. -/
+noncomputable def coeffMonoidWithZeroHom (n : ℕ) : uniformTilt p B →*₀ B :=
+  { coeff p B n with map_zero' := coeff_zero n }
+
+@[simp]
+theorem coe_coeffMonoidWithZeroHom (n : ℕ) : ⇑(coeffMonoidWithZeroHom p B n) = coeff p B n :=
+  (rfl)
+
 /-- An element of the tilt is a unit exactly when its zeroth coordinate is a unit. -/
 @[simp]
 theorem isUnit_iff_coeff_zero {x : uniformTilt p B} :
@@ -1082,6 +1096,14 @@ theorem map_map (g₁ : B →+* C) (hg₁ : Continuous g₁) (g₂ : C →+* D) 
 @[fun_prop, continuity]
 theorem continuous_map (g : B →+* C) (hg : Continuous g) : Continuous (map (p := p) g hg) :=
   continuous_iff.mpr fun n ↦ by simp only [coeff_map]; fun_prop
+
+/-- **A multiplicative map from a perfect monoid to a tilt is determined by the zeroth coordinates
+of its values.** -/
+theorem monoidHom_ext {M : Type*} [CommMonoid M] [PerfectRing M p] {f g : M →* uniformTilt p C}
+    (h : ∀ x, coeff p C 0 (f x) = coeff p C 0 (g x)) : f = g :=
+  -- `uniformTilt p C` is the type synonym `Perfection C p` with the same multiplication, and the
+  -- inverse of Mathlib's `Perfection.liftMonoidHom` is composition with the zeroth coordinate
+  (Perfection.liftMonoidHom p M C).symm.injective (MonoidHom.ext h)
 
 end Map
 

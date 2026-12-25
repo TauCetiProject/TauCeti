@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Basic
+public import Mathlib.Algebra.Polynomial.RingDivision
+import Mathlib.Algebra.Polynomial.SpecificDegree
 public import TauCeti.Algebra.Group.Irreducible.Defs
 
 /-!
 # Irreducible polynomials over a nontrivial ring
 
 If the polynomial ring `D[X]` has an irreducible element, then `D` is not the zero ring, since
-over the zero ring every polynomial is a unit.
+over the zero ring every polynomial is a unit. Over a domain, an irreducible polynomial whose
+`natDegree` is not `1` has a nonzero constant coefficient. Over a domain, `X ^ 2 - a` is
+irreducible exactly when `a` is not a square.
 -/
 
 public section
@@ -26,4 +29,25 @@ theorem nontrivial_coeff {D : Type*} [Semiring D] {q : D[X]} (hq : Irreducible q
     Nontrivial D :=
   Polynomial.nontrivial_iff.1 hq.nontrivial
 
+/-- Over a domain, an irreducible polynomial whose `natDegree` is not `1` has a nonzero constant
+coefficient. -/
+theorem coeff_zero_ne_zero {R : Type*} [CommRing R] [IsDomain R] {P : R[X]} (hP : Irreducible P)
+    (hdeg : P.natDegree ≠ 1) : P.coeff 0 ≠ 0 := fun h0 ↦ hdeg <| by
+  -- `X` divides `P`, so `P` is associated to `X`
+  rw [← natDegree_eq_of_degree_eq (degree_eq_degree_of_associated
+    (irreducible_X.associated_of_dvd hP (X_dvd_iff.mpr h0))), natDegree_X]
+
 end Irreducible
+
+namespace TauCeti.Polynomial
+
+/-- Over a domain, `X ^ 2 - a` is irreducible exactly when `a` is not a square. For a field this
+is Mathlib's `irreducible_X_sq_sub_C_iff_not_isSquare`. -/
+theorem irreducible_X_sq_sub_C_iff_of_isDomain {R : Type*} [CommRing R] [IsDomain R] {a : R} :
+    Irreducible (X ^ 2 - C a) ↔ ¬IsSquare a := by
+  have hdeg : (X ^ 2 - C a).natDegree = 2 := natDegree_X_pow_sub_C a
+  rw [(monic_X_pow_sub_C a two_ne_zero).irreducible_iff_roots_eq_zero_of_degree_le_three hdeg.ge
+    (hdeg.trans_le (by decide))]
+  simpa only [nthRoots] using nthRoots_two_eq_zero_iff (r := a)
+
+end TauCeti.Polynomial

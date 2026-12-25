@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 public import TauCeti.Combinatorics.SimpleGraph.Copy
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+import TauCeti.Combinatorics.SimpleGraph.Covering
 import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
@@ -512,8 +513,6 @@ theorem Copy.exists_iso_of_sum_le_two_mul [Nonempty V] (f : Copy G H) (hH : H.Pr
   have := Fintype.ofFinite V
   have hpos : ∀ x, 0 < a x :=
     hH.pos_of_sum_le_smul ha0 ha fun x ↦ (hle x).trans_eq (smul_eq_mul 2 (a x)).symm
-  -- `f.toEmbedding` is `f` bundled with its injectivity.
-  have hcoe : ⇑f.toEmbedding = ⇑f := rfl
   -- Paired with `δ`, the sums over the edges of `G` dominate `2 * a (f v)`.
   have hswap : ∑ v, δ v * (2 * a (f v)) ≤ ∑ v, δ v * ∑ u ∈ G.neighborFinset v, a (f u) := by
     simp_rw [mul_sum]
@@ -526,9 +525,8 @@ theorem Copy.exists_iso_of_sum_le_two_mul [Nonempty V] (f : Copy G H) (hH : H.Pr
   have hnbr (v : V) : ∀ y ∈ H.neighborFinset (f v), ∃ u ∈ G.neighborFinset v, f u = y := by
     intro y hy
     by_contra hy'
-    have hlt := sum_lt_sum_of_subset (f.map_neighborFinset_subset v) hy
-      (by rwa [mem_map, hcoe]) (hpos y) fun z _ _ ↦ ha0 z
-    rw [sum_map, hcoe] at hlt
+    have hlt := f.sum_neighborFinset_comp_lt hy (by rwa [mem_map, Copy.coe_toEmbedding]) (hpos y)
+      fun z _ _ ↦ ha0 z
     have h₁ : ∑ w, δ w * ∑ u ∈ G.neighborFinset w, a (f u) <
         ∑ w, δ w * ∑ y ∈ H.neighborFinset (f w), a y :=
       sum_lt_sum
@@ -542,17 +540,10 @@ theorem Copy.exists_iso_of_sum_le_two_mul [Nonempty V] (f : Copy G H) (hH : H.Pr
     obtain ⟨w, hw, hwv⟩ := hnbr u (f v) ((mem_neighborFinset _ _ _).2 h)
     rwa [f.injective hwv, mem_neighborFinset] at hw
   -- The values of `f` are closed under adjacency in `H`, hence exhaust it.
-  have hsurj : Function.Surjective f := by
-    obtain ⟨v₀⟩ := ‹Nonempty V›
-    suffices ∀ {x y : W}, H.Walk x y → (∃ v, f v = x) → ∃ v, f v = y from
-      fun y ↦ this (hH (f v₀) y).some ⟨v₀, rfl⟩
-    intro x y w
-    induction w with
-    | nil => exact fun h ↦ h
-    | cons h _ ih =>
-      rintro ⟨v, rfl⟩
-      obtain ⟨u, -, hu⟩ := hnbr v _ ((mem_neighborFinset _ _ _).2 h)
-      exact ih ⟨u, hu⟩
+  have hsurj : Function.Surjective f :=
+    f.toHom.surjective_of_surjOn_neighborSet hH fun v y hy ↦ by
+      obtain ⟨u, hu, hfu⟩ := hnbr v y ((mem_neighborFinset _ _ _).2 hy)
+      exact ⟨u, (mem_neighborFinset _ _ _).1 hu, hfu⟩
   exact ⟨{ Equiv.ofBijective f ⟨f.injective, hsurj⟩ with
     map_rel_iff' := fun {u v} ↦ ⟨hadj u v, f.toHom.map_adj⟩ }, rfl⟩
 

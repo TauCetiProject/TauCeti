@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Determinant.Endomorphism
 public import TauCeti.LinearAlgebra.End.Fitting.Basic
 public import TauCeti.LinearAlgebra.End.InvariantCompl
+public import TauCeti.LinearAlgebra.End.Stable
 import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
@@ -286,7 +287,7 @@ private theorem exists_ne_zero_detLineEndEquiv_detLineRestrictEquiv :
   have hDκ := detLineEndEquiv_detLineRestrictEquiv_mul hpq hp hq hT v₀ z₀ hβ₀ hγ₀ hξ₀
     fun h ↦ hβ₀ne (by rw [hβγ₀, h, smul_zero])
   refine ⟨exteriorPower.ιMulti K _ u₀ ⊗ₜ ξ₀, fun h ↦ hβ₀ne ?_, ?_⟩
-  · rw [hβγ₀, h, map_zero, zero_smul]
+  · rw [hβγ₀, h, LinearEquiv.map_zero, zero_smul]
   have hdet := det_restrict_ne_zero hq hT.1
   have hck : finrank K (p ⧸ range T₀) = finrank K (ker T) := by
     have := T₀.finrank_range_add_finrank_ker
@@ -369,7 +370,8 @@ theorem detLineRestrictEquiv_iSup_ker_pow_detLineEndGenerator
     (hp : ∀ x ∈ ⨆ n, ker (T ^ n), T x ∈ ⨆ n, ker (T ^ n) := T.mapsTo_iSup_ker_pow)
     (hq : ∀ x ∈ ⨅ n, range (T ^ n), T x ∈ ⨅ n, range (T ^ n) := T.mapsTo_iInf_range_pow) :
     detLineRestrictEquiv (isCompl_iSup_ker_pow_iInf_range_pow T) hp hq
-        (bijective_restrict_iInf_range_pow T hq) (T.restrict hp).detLineEndGenerator =
+        ((Module.End.isStable_of_isArtinian_of_isNoetherian T).bijective_restrict_iInf_range_pow hq)
+        (T.restrict hp).detLineEndGenerator =
       (LinearMap.det (T.restrict hq))⁻¹ • T.detLineEndGenerator :=
   detLineRestrictEquiv_detLineEndGenerator _ _ _ _
 

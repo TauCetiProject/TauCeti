@@ -47,6 +47,8 @@ how membership in the big cell is read off a Bruhat normal form.
 * `Matrix.BlockUnitriangular`: block triangular with identity diagonal blocks, characterized by
   `Matrix.blockUnitriangular_iff`, and for a linear order of the blocks by
   `Matrix.blockUnitriangular_iff_forall_le`.
+* `Matrix.IsInCornerBlock`: matrices supported on the `(s, t)` block of a labelling `ε`, stable
+  under block-diagonal multiplication (`Matrix.IsInCornerBlock.mul_mul`).
 
 ## Main results
 
@@ -73,6 +75,9 @@ how membership in the big cell is read off a Bruhat normal form.
 * `Matrix.exists_blockLDU`: a block `LDU` factorization exists when the leading blocks on the
   strict initial segments have unit determinants.
 * `Matrix.eq_of_blockLDU_eq`: uniqueness of the factorization with invertible middle factor.
+* `Matrix.IsInCornerBlock.blockUnitriangular_of_sub_one`,
+  `Matrix.IsInCornerBlock.det_eq_one_of_sub_one`: if `x - 1` lies in one corner block, `x` is block
+  unitriangular for every ranking putting `s` before `t`, and `x.det = 1` when `s ≠ t`.
 * `Matrix.exists_blockLDU_iff`: a block `LDU` factorization with invertible middle factor exists
   exactly when all leading block minors are units.
 
@@ -84,6 +89,16 @@ how membership in the big cell is read off a Bruhat normal form.
   Chapter 5, Theorem 7.
 * J. C. Jantzen, *Representations of Algebraic Groups*, second edition, AMS (2003), Part II,
   Chapter 1.
+
+## Provenance
+
+`Matrix.IsInCornerBlock`, `Matrix.IsInCornerBlock.mul_mul` and
+`Matrix.IsInCornerBlock.blockUnitriangular_of_sub_one` are adapted from `New.IsInCornerBlock`,
+`IsInCornerBlock.mul_mul` and `IsInCornerBlock.isBorelMatrix_and_diagChar_eq_one` in
+`src/Lib/DiscreteSeries/Holomorphic/ModelFunction.lean` of grh-lean
+(https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh,
+Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from `ℂ` and `ℤˣ` to arbitrary rings and
+labellings and stated through `Matrix.BlockUnitriangular`.
 -/
 
 public section
@@ -111,12 +126,25 @@ theorem blockUnitriangular_iff : M.BlockUnitriangular b ↔
     M.BlockTriangular b ∧ ∀ ⦃i j⦄, b i = b j → M i j = (1 : Matrix m m R) i j :=
   Iff.rfl
 
+/-- Injective coefficient maps preserving zero and one reflect block unitriangularity. -/
+theorem blockUnitriangular_map_iff {S F : Type*} [Zero S] [One S] [FunLike F R S]
+    [ZeroHomClass F R S] [OneHomClass F R S] (f : F) (hf : Function.Injective f) :
+    (M.map f).BlockUnitriangular b ↔ M.BlockUnitriangular b := by
+  simp only [blockUnitriangular_iff, BlockTriangular, map_apply,
+    ← Matrix.map_one f (map_zero _) (map_one _), map_eq_zero_iff f hf, hf.eq_iff]
+
 theorem BlockUnitriangular.blockTriangular (h : M.BlockUnitriangular b) : M.BlockTriangular b :=
   h.1
 
 theorem BlockUnitriangular.apply_of_eq (h : M.BlockUnitriangular b) {i j : m} (hij : b i = b j) :
     M i j = (1 : Matrix m m R) i j :=
   h.2 hij
+
+/-- Each diagonal block of a block unitriangular matrix is the identity matrix. -/
+theorem BlockUnitriangular.toSquareBlock_eq_one (h : M.BlockUnitriangular b) (a : α) :
+    M.toSquareBlock b a = 1 := by
+  rw [← Matrix.toSquareBlock_one b a]
+  exact Matrix.ext fun i j ↦ h.apply_of_eq (i.property.trans j.property.symm)
 
 @[simp]
 theorem blockUnitriangular_one {α : Type*} [Preorder α] {b : m → α} :
@@ -148,6 +176,16 @@ theorem BlockUnitriangular.submatrix {n : Type*} [DecidableEq n] (h : M.BlockUni
     {f : n → m} (hf : Function.Injective f) : (M.submatrix f f).BlockUnitriangular (b ∘ f) :=
   ⟨h.1.submatrix, fun i j hij => by
     rw [submatrix_apply, h.2 hij, ← submatrix_one f hf, submatrix_apply]⟩
+
+/-- Restricting an upper unitriangular `(n + 1) × (n + 1)` matrix along `Fin.castSucc` keeps it
+upper unitriangular for the `ℕ`-valued ranking `Fin.val`. -/
+theorem BlockUnitriangular.submatrix_castSucc {n : ℕ} {M : Matrix (Fin (n + 1)) (Fin (n + 1)) R}
+    (h : M.BlockUnitriangular id) :
+    (M.submatrix Fin.castSucc Fin.castSucc).BlockUnitriangular fun a ↦ (a : ℕ) :=
+  let h' := h.submatrix (Fin.castSucc_injective n)
+  blockUnitriangular_iff.2
+    ⟨fun _ _ hij ↦ h'.blockTriangular (Fin.castSucc_lt_castSucc_iff.2 hij),
+      fun _ _ hij ↦ h'.apply_of_eq (congrArg _ (Fin.ext hij))⟩
 
 /-- Let `f` pick out some indices, ordered by a linear order on its domain. If each column `f b` of
 `A` agrees with the identity matrix outside the rows `f a` with `a < b`, then the block of `A` on
@@ -281,15 +319,7 @@ variable [Fintype m] [CommRing R] [LinearOrder α] {M : Matrix m m R} {b : m →
 /-- A block unitriangular matrix has determinant one. -/
 theorem BlockUnitriangular.det_eq_one (h : M.BlockUnitriangular b) : M.det = 1 := by
   rw [h.1.det]
-  refine Finset.prod_eq_one fun a _ => ?_
-  have : M.toSquareBlock b a = 1 := by
-    ext i j
-    rw [toSquareBlock_def, toBlock_apply, h.2 (i.property.trans j.property.symm)]
-    by_cases hij : i = j
-    · subst hij
-      simp
-    · rw [one_apply_ne hij, one_apply_ne fun h => hij (Subtype.ext h)]
-  rw [this, det_one]
+  exact Finset.prod_eq_one fun a _ ↦ by rw [h.toSquareBlock_eq_one a, det_one]
 
 theorem BlockUnitriangular.isUnit_det (h : M.BlockUnitriangular b) : IsUnit M.det :=
   h.det_eq_one ▸ isUnit_one
@@ -513,7 +543,69 @@ theorem IsHermitian.exists_blockLDU [StarRing R] {G : Matrix m m R} (hG : G.IsHe
     eq_of_blockLDU_eq hL hD hD' hU hU_conj hD_conj hD'_conj hL_conj hDdet hconj_eq
   exact ⟨D, U, hD, hD', hDD.symm, hDdet, hU, by rw [hG_eq, hLU]⟩
 
+/-- Changing the source and target by block unitriangular matrices preserves
+block triangularity and the diagonal blocks. -/
+theorem BlockUnitriangular.blockTriangular_and_toSquareBlock_eq_of_mul_eq_mul
+    {A B G H : Matrix m m R} (hG : G.BlockUnitriangular b) (hH : H.BlockUnitriangular b)
+    (hA : A.BlockTriangular b) (he : H * A = B * G) :
+    B.BlockTriangular b ∧ ∀ x, B.toSquareBlock b x = A.toSquareBlock b x := by
+  have hb : B = (H * A) * G⁻¹ := by
+    rw [he, Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hG.isUnit_det, Matrix.mul_one]
+  refine ⟨hb ▸ (hH.blockTriangular.mul hA).mul hG.inv.blockTriangular, fun x ↦ ?_⟩
+  rw [hb, (hH.blockTriangular.mul hA).toSquareBlock_mul hG.inv.blockTriangular,
+    hH.blockTriangular.toSquareBlock_mul hA, hH.toSquareBlock_eq_one,
+    hG.inv.toSquareBlock_eq_one, Matrix.one_mul, Matrix.mul_one]
+
 end CommRing
+
+section CornerBlock
+
+omit [DecidableEq m] in
+/-- A matrix `y` lies in the `(s, t)` **corner block** of a labelling `ε : m → β` if all its entries
+vanish except those in a row labelled `s` and a column labelled `t`. The block may be diagonal
+(`s = t`); the lemmas about `x - 1` below that need an off-diagonal block assume `s ≠ t`. -/
+def IsInCornerBlock {β : Type*} [Zero R] (y : Matrix m m R) (ε : m → β) (s t : β) : Prop :=
+  ∀ i j : m, ¬(ε i = s ∧ ε j = t) → y i j = 0
+
+omit [DecidableEq m] in
+/-- Characterization of `Matrix.IsInCornerBlock`. -/
+theorem isInCornerBlock_iff {β : Type*} [Zero R] {y : Matrix m m R} {ε : m → β} {s t : β} :
+    y.IsInCornerBlock ε s t ↔ ∀ i j : m, ¬(ε i = s ∧ ε j = t) → y i j = 0 :=
+  Iff.rfl
+
+omit [DecidableEq m] in
+/-- A corner block is stable under left and right multiplication by matrices that are
+block-diagonal for `ε`. -/
+theorem IsInCornerBlock.mul_mul {β : Type*} [Fintype m] [Semiring R] {ε : m → β} {s t : β}
+    {y p q : Matrix m m R} (hy : y.IsInCornerBlock ε s t)
+    (hp : ∀ i j, ε i ≠ ε j → p i j = 0) (hq : ∀ i j, ε i ≠ ε j → q i j = 0) :
+    (p * y * q).IsInCornerBlock ε s t := by
+  refine isInCornerBlock_iff.2 fun i j hij ↦ ?_
+  have hterm (a b : m) : p i a * y a b * q b j = 0 := by
+    by_cases hrow : ε i = ε a
+    · by_cases hcol : ε b = ε j
+      · simp [hy a b (by rwa [← hrow, hcol])]
+      · simp [hq b j hcol]
+    · simp [hp i a hrow]
+  simp only [Matrix.mul_apply, Finset.sum_mul, hterm, Finset.sum_const_zero]
+
+/-- If `x - 1` lies in the `(s, t)` corner block and the ranking `b` puts every `s`-labelled index
+strictly before every `t`-labelled index, then `x` is block unitriangular for `b`. -/
+theorem IsInCornerBlock.blockUnitriangular_of_sub_one {β : Type*} [Preorder α] [Ring R]
+    {ε : m → β} {s t : β} {b : m → α} {x : Matrix m m R} (hx : (x - 1).IsInCornerBlock ε s t)
+    (hfirst : ∀ i j : m, ε i = s → ε j = t → b i < b j) : x.BlockUnitriangular b :=
+  blockUnitriangular_of_apply_eq_one_apply_of_not_lt fun i j hij ↦ by
+    simpa [sub_eq_zero] using hx i j fun ⟨hs, ht⟩ ↦ hij (hfirst i j hs ht)
+
+/-- If `x - 1` lies in an off-diagonal corner block (`s ≠ t`), then `x.det = 1`. -/
+theorem IsInCornerBlock.det_eq_one_of_sub_one {β : Type*} [Fintype m] [CommRing R] {ε : m → β}
+    {s t : β} {x : Matrix m m R} (hx : (x - 1).IsInCornerBlock ε s t) (hst : s ≠ t) :
+    x.det = 1 := by
+  classical
+  exact (hx.blockUnitriangular_of_sub_one (b := fun i ↦ if ε i = s then 0 else 1)
+    fun i j hi hj ↦ by simp [hi, hj, hst.symm]).det_eq_one
+
+end CornerBlock
 
 end Matrix
 

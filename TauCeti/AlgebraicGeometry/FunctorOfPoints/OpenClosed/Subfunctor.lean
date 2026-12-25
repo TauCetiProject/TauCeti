@@ -8,10 +8,13 @@ module
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSubfunctor.Basic
 public import Mathlib.CategoryTheory.Sites.LocallySurjective
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Basic
-public import Mathlib.RingTheory.Nilpotent.Defs
+public import Mathlib.RingTheory.Nilpotent.Lemmas
 import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Polynomial.Eval.Coeff
+import TauCeti.Algebra.Category.CommAlgCat.Quotient
+import TauCeti.CategoryTheory.Sites.Subsheaf
+import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
 /-!
 # Open and closed subfunctors of a functor on the affine site
@@ -30,11 +33,17 @@ instead that `φ` kills `I`. Equivalently, the pullback of `G` along the point `
   `isOpenSubfunctor_iff_preimage` and `isClosedSubfunctor_iff_preimage`.
 * Stability: `IsOpenSubfunctor.preimage`, `IsOpenSubfunctor.inf`, `isOpenSubfunctor_top` and their
   closed analogues; `isOpenSubfunctor_openSubfunctor` and `isClosedSubfunctor_closedSubfunctor`
-  for the affine subfunctors `D(I)` and `V(I)` of `h_A`.
+  for the affine subfunctors `D(I)` and `V(I)` of `h_A`. `IsOpenSubfunctor.mem_of_map_mem`: an
+  open subfunctor is detected modulo a surjection with nil kernel.
+* `IsClosedSubfunctor.isOpenSubfunctor_of_mem_iff`: the points none of whose values in fields lies
+  in a closed subfunctor form an open subfunctor.
 * `TauCeti.FunctorOfPoints.IsOpenImmersion`, `TauCeti.FunctorOfPoints.IsClosedImmersion`:
-  componentwise injective maps whose range is open, respectively closed.
+  componentwise injective maps whose range is open, respectively closed; they are monomorphisms
+  (`IsOpenImmersion.mono`, `IsClosedImmersion.mono`). The map `h_(A[1/f]) ⟶ h_A` is an open
+  immersion onto `D(f)` (`isOpenImmersion_yoneda_map_principalLocalizationMap`).
 * `TauCeti.FunctorOfPoints.JointlySurjectiveZariski`: a family of subfunctors such that every
-  point lies in some member after passing to a Zariski cover of its test algebra.
+  point lies in some member after passing to a Zariski cover of its test algebra; it is stable
+  under pullback (`JointlySurjectiveZariski.preimage`).
 * Checks on the functor `A ↦ A` (`TauCeti.FunctorOfPoints.affineLine`): the units form an open
   subfunctor, `{0}` a closed one, and for nonzero `R` the nilpotents form neither.
 * `TauCeti.FunctorOfPoints.idempotentComponent`: on `h_(R × R)`, the two components where the
@@ -68,7 +77,7 @@ the unit ideal of `B`. -/
 def IsOpenSubfunctor (G : Subfunctor F) : Prop :=
   ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))), ∃ I : Ideal A,
     ∀ (B : CommAlgCat.{u} R) (φ : A ⟶ B),
-      F.map φ.op.op x ∈ G.obj (op (op B)) ↔ I.map φ.hom = ⊤
+      F.map φ.op.op x ∈ G.obj (op (op B)) ↔ I.map (φ.hom : A →+* B) = ⊤
 
 /-- A subfunctor `G ⊆ F` is closed when, for every point `x ∈ F(A)`, there is an ideal `I` of
 `A` such that `x` lands in `G` along `φ : A ⟶ B` exactly when `φ` kills `I`. -/
@@ -81,7 +90,7 @@ def IsClosedSubfunctor (G : Subfunctor F) : Prop :=
 theorem isOpenSubfunctor_iff (G : Subfunctor F) :
     IsOpenSubfunctor G ↔ ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))), ∃ I : Ideal A,
       ∀ (B : CommAlgCat.{u} R) (φ : A ⟶ B),
-        F.map φ.op.op x ∈ G.obj (op (op B)) ↔ I.map φ.hom = ⊤ :=
+        F.map φ.op.op x ∈ G.obj (op (op B)) ↔ I.map (φ.hom : A →+* B) = ⊤ :=
   Iff.rfl
 
 /-- Unfolds `TauCeti.FunctorOfPoints.IsClosedSubfunctor`. -/
@@ -116,7 +125,7 @@ theorem isClosedSubfunctor_iff_preimage (G : Subfunctor F) :
 
 /-- The whole functor is an open subfunctor. -/
 theorem isOpenSubfunctor_top : IsOpenSubfunctor (⊤ : Subfunctor F) :=
-  fun _ _ ↦ ⟨⊤, fun _ φ ↦ iff_of_true trivial (Ideal.map_top φ.hom)⟩
+  fun _ _ ↦ ⟨⊤, fun _ _ ↦ iff_of_true trivial (Ideal.map_top _)⟩
 
 /-- The whole functor is a closed subfunctor. -/
 theorem isClosedSubfunctor_top : IsClosedSubfunctor (⊤ : Subfunctor F) :=
@@ -145,6 +154,23 @@ theorem IsClosedSubfunctor.inf {G G' : Subfunctor F} (hG : IsClosedSubfunctor G)
     closedSubfunctor_sup, Subfunctor.min_obj, Set.mem_inter_iff, mem_closedSubfunctor_iff,
     mem_closedSubfunctor_iff]
 
+/-- Let `G` be a closed subfunctor of `F`, and let `H` consist of the points none of whose values in
+fields lies in `G`. Then `H` is open: for a point `x ∈ F(A)` and the ideal `J` of `A` cutting out
+where `x` lies in `G`, a map `A ⟶ B` lands in `H` exactly when no map from `B` to a field kills `J`,
+that is, when `J` generates the unit ideal of `B`. -/
+theorem IsClosedSubfunctor.isOpenSubfunctor_of_mem_iff {G H : Subfunctor F}
+    (hG : IsClosedSubfunctor G)
+    (hH : ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))), x ∈ H.obj (op (op A)) ↔
+      ∀ (K : CommAlgCat.{u} R) (φ : A ⟶ K), IsField K → F.map φ.op.op x ∉ G.obj (op (op K))) :
+    IsOpenSubfunctor H := by
+  refine (isOpenSubfunctor_iff _).2 fun A x ↦ ?_
+  obtain ⟨J, hJ⟩ := (isClosedSubfunctor_iff _).1 hG A x
+  refine ⟨J, fun B φ ↦ ?_⟩
+  rw [Ideal.map_eq_top_iff_forall_isField_not_le_ker, hH]
+  refine forall₃_congr fun K ψ _ ↦ not_congr ?_
+  rw [← Functor.map_comp_apply, ← op_comp, ← op_comp, hJ]
+  exact ⟨fun h a ha ↦ RingHom.mem_ker.2 (h a ha), fun h a ha ↦ RingHom.mem_ker.1 (h ha)⟩
+
 /-- The pullback of an open subfunctor along any morphism of presheaves is open. -/
 theorem IsOpenSubfunctor.preimage {G : Subfunctor F} (hG : IsOpenSubfunctor G) (p : F' ⟶ F) :
     IsOpenSubfunctor (G.preimage p) := by
@@ -161,19 +187,34 @@ theorem IsClosedSubfunctor.preimage {G : Subfunctor F} (hG : IsClosedSubfunctor 
   refine ⟨I, fun B φ ↦ ?_⟩
   rw [← hI, Subfunctor.preimage_obj, Set.mem_preimage, ← NatTrans.naturality_apply]
 
+/-- An open subfunctor contains every point whose image along a surjection with nil kernel lies in
+it: units lift along nilpotent thickenings. -/
+theorem IsOpenSubfunctor.mem_of_map_mem {G : Subfunctor F} (hG : IsOpenSubfunctor G)
+    {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (hφ : Function.Surjective φ.hom)
+    (hker : RingHom.ker (φ.hom : A →+* B) ≤ nilradical A) {x : F.obj (op (op A))}
+    (hx : F.map φ.op.op x ∈ G.obj (op (op B))) : x ∈ G.obj (op (op A)) := by
+  obtain ⟨I, hI⟩ := (isOpenSubfunctor_iff G).1 hG A x
+  have hId : x ∈ G.obj (op (op A)) ↔ I = ⊤ := by simpa using hI A (𝟙 A)
+  obtain ⟨i, hi, hi1⟩ := (Ideal.mem_map_iff_of_surjective _ hφ).1
+    (((hI B φ).1 hx).symm ▸ Submodule.mem_top : (1 : B) ∈ I.map (φ.hom : A →+* B))
+  have := (φ.hom : A →+* B).isLocalHom_of_surjective_of_isNilpotent_ker hφ fun a ha ↦
+    mem_nilradical.1 (hker (RingHom.mem_ker.2 ha))
+  exact hId.2 (Ideal.eq_top_of_isUnit_mem _ hi
+    (isUnit_of_map_unit (φ.hom : A →+* B) i (hi1 ▸ isUnit_one)))
+
 /-- The affine open `D(I)` is an open subfunctor of `h_A`. -/
 theorem isOpenSubfunctor_openSubfunctor (A : CommAlgCat.{u} R) (I : Ideal A) :
     IsOpenSubfunctor (openSubfunctor A I) := by
   rw [isOpenSubfunctor_iff_preimage]
   intro A' ψ
-  exact ⟨I.map ψ.unop.hom, preimage_openSubfunctor ψ.unop I⟩
+  exact ⟨I.map (ψ.unop.hom : A →+* A'), preimage_openSubfunctor ψ.unop I⟩
 
 /-- The affine closed `V(I)` is a closed subfunctor of `h_A`. -/
 theorem isClosedSubfunctor_closedSubfunctor (A : CommAlgCat.{u} R) (I : Ideal A) :
     IsClosedSubfunctor (closedSubfunctor A I) := by
   rw [isClosedSubfunctor_iff_preimage]
   intro A' ψ
-  exact ⟨I.map ψ.unop.hom, preimage_closedSubfunctor ψ.unop I⟩
+  exact ⟨I.map (ψ.unop.hom : A →+* A'), preimage_closedSubfunctor ψ.unop I⟩
 
 /-! ### Immersions and Zariski-jointly surjective families -/
 
@@ -189,6 +230,16 @@ structure IsClosedImmersion (p : F' ⟶ F) : Prop where
   injective (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) : Function.Injective (p.app X)
   isClosedSubfunctor_range : IsClosedSubfunctor (Subfunctor.range p)
 
+/-- An open immersion is a monomorphism. -/
+theorem IsOpenImmersion.mono {p : F' ⟶ F} (hp : IsOpenImmersion p) : Mono p :=
+  have (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) : Mono (p.app X) := (mono_iff_injective _).2 (hp.injective X)
+  NatTrans.mono_of_mono_app p
+
+/-- A closed immersion is a monomorphism. -/
+theorem IsClosedImmersion.mono {p : F' ⟶ F} (hp : IsClosedImmersion p) : Mono p :=
+  have (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) : Mono (p.app X) := (mono_iff_injective _).2 (hp.injective X)
+  NatTrans.mono_of_mono_app p
+
 /-- The inclusion of an open subfunctor is an open immersion. -/
 theorem IsOpenSubfunctor.isOpenImmersion_ι {G : Subfunctor F} (hG : IsOpenSubfunctor G) :
     IsOpenImmersion G.ι where
@@ -200,6 +251,15 @@ theorem IsClosedSubfunctor.isClosedImmersion_ι {G : Subfunctor F} (hG : IsClose
     IsClosedImmersion G.ι where
   injective _ := Subtype.val_injective
   isClosedSubfunctor_range := by rwa [Subfunctor.range_ι]
+
+/-- The map `h_(A[1/f]) ⟶ h_A` induced by the principal localization `A ⟶ A[1/f]` is an open
+immersion onto the principal open `D(f)`. -/
+theorem isOpenImmersion_yoneda_map_principalLocalizationMap (A : CommAlgCat.{u} R) (f : A) :
+    IsOpenImmersion (yoneda.map (principalLocalizationMap A f).op) where
+  injective _ := (mono_iff_injective _).1 inferInstance
+  isOpenSubfunctor_range := by
+    rw [← openSubfunctor_span_singleton_eq_range]
+    exact isOpenSubfunctor_openSubfunctor A _
 
 /-- A family of subfunctors is Zariski-jointly surjective when every point `x ∈ F(A)` lies in some
 member after restriction along each map of a Zariski covering sieve of `A`: the inclusion of the
@@ -236,11 +296,20 @@ theorem jointlySurjectiveZariski_iff {ι : Type*} (U : ι → Subfunctor F) :
   rw [jointlySurjectiveZariski_iff_sieveOfSection]
   refine forall₂_congr fun A x ↦ ?_
   rw [mem_zariskiTopology_iff]
-  refine exists₂_congr fun n f ↦ and_congr_right fun _ ↦ forall_congr' fun k ↦ ?_
-  -- Membership in `sieveOfSection` is membership of the restricted point; Mathlib states this
-  -- only as the definition of the sieve's arrows.
-  change F.map _ x ∈ (⨆ i, U i).obj _ ↔ _
-  rw [Subfunctor.iSup_obj, Set.mem_iUnion]
+  exact exists₂_congr fun n f ↦ and_congr_right fun _ ↦ forall_congr' fun k ↦
+    Subfunctor.mem_sieveOfSection_iSup_iff _ _
+
+/-- The pullback of a Zariski-jointly surjective family along any morphism of presheaves is
+Zariski-jointly surjective. -/
+theorem JointlySurjectiveZariski.preimage {ι : Type*} {U : ι → Subfunctor F}
+    (hU : JointlySurjectiveZariski U) (p : F' ⟶ F) :
+    JointlySurjectiveZariski fun i ↦ (U i).preimage p := by
+  rw [jointlySurjectiveZariski_iff_sieveOfSection] at hU ⊢
+  intro A x
+  refine (zariskiTopology R).superset_covering (fun B g hg ↦ ?_) (hU A (p.app _ x))
+  obtain ⟨i, hi⟩ := (Subfunctor.mem_sieveOfSection_iSup_iff _ _).1 hg
+  exact (Subfunctor.mem_sieveOfSection_iSup_iff _ _).2
+    ⟨i, by rwa [Subfunctor.preimage_obj, Set.mem_preimage, NatTrans.naturality_apply]⟩
 
 /-! ### Checks on the affine line -/
 
@@ -295,7 +364,7 @@ theorem mem_nilpotentSubfunctor_iff {A : CommAlgCat.{u} R} (a : A) :
 theorem isOpenSubfunctor_unitsSubfunctor : IsOpenSubfunctor (unitsSubfunctor R) :=
   fun _ a ↦ ⟨Ideal.span {a}, fun _ φ ↦ by
     rw [affineLine_map_op_op, mem_unitsSubfunctor_iff, Ideal.map_span, Set.image_singleton,
-      Ideal.span_singleton_eq_top]⟩
+      Ideal.span_singleton_eq_top, RingHom.coe_coe]⟩
 
 /-- `{0}` is a closed subfunctor of the affine line: at `a ∈ A` it is `V(a)`. -/
 theorem isClosedSubfunctor_zeroSubfunctor : IsClosedSubfunctor (zeroSubfunctor R) :=
@@ -340,27 +409,27 @@ theorem not_isOpenSubfunctor_nilpotentSubfunctor [Nontrivial R] :
   let A := of R (Polynomial R)
   obtain ⟨I, hI⟩ := h A (Polynomial.X : Polynomial R)
   have hI' (B : CommAlgCat.{u} R) (φ : A ⟶ B) :
-      IsNilpotent (φ.hom Polynomial.X) ↔ I.map φ.hom = ⊤ := by
+      IsNilpotent (φ.hom Polynomial.X) ↔ I.map (φ.hom : A →+* B) = ⊤ := by
     rw [← hI, affineLine_map_op_op, mem_nilpotentSubfunctor_iff]
   -- Evaluating at `0` kills `X`, so `I` maps onto `R`, and contains some `a` with `a(0) = 1`.
   let ev : A ⟶ of R R := ofHom (Polynomial.aeval (0 : R))
   have hev := (hI' _ ev).1 ⟨1, by rw [pow_one]; exact Polynomial.aeval_X (0 : R)⟩
   have hsurj : Function.Surjective ev.hom := fun r ↦ ⟨Polynomial.C r, by
     rw [hom_ofHom, Polynomial.aeval_C, Algebra.algebraMap_self_apply]⟩
-  obtain ⟨a, haI, ha⟩ := (Ideal.mem_map_iff_of_surjective _ hsurj).1 (hev ▸ Submodule.mem_top :
-    (1 : R) ∈ I.map ev.hom)
+  obtain ⟨a, haI, ha⟩ := (Ideal.mem_map_iff_of_surjective (ev.hom : A →+* of R R) hsurj).1
+    (hev ▸ Submodule.mem_top : (1 : R) ∈ I.map (ev.hom : A →+* of R R))
   -- Along `R[X] ⟶ R[X][1/a]` the ideal `I` becomes the unit ideal, so `X` would be nilpotent
   -- there: `aᵐ Xⁿ = 0` in `R[X]`, which is impossible as `a(0) = 1`.
   have hloc := (hI' _ (principalLocalizationMap A a)).2 <|
     Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ haI) <| by
-      rw [principalLocalizationMap_hom_apply]
+      rw [RingHom.coe_coe, principalLocalizationMap_hom_apply]
       exact IsLocalization.Away.algebraMap_isUnit (S := Localization.Away a) a
   obtain ⟨n, hn⟩ := hloc
   rw [← map_pow, principalLocalizationMap_hom_apply,
     IsLocalization.map_eq_zero_iff (Submonoid.powers a)] at hn
   obtain ⟨⟨_, m, rfl⟩, hm⟩ := hn
   have ha0 : Polynomial.eval 0 (a : Polynomial R) = 1 := by
-    rw [hom_ofHom] at ha
+    rw [RingHom.coe_coe, hom_ofHom] at ha
     rw [← Polynomial.coeff_zero_eq_eval_zero, Polynomial.coeff_zero_eq_aeval_zero, ha]
   have := congrArg (Polynomial.eval 0) (Polynomial.mul_X_pow_eq_zero hm)
   rw [Polynomial.eval_pow, ha0, one_pow, Polynomial.eval_zero] at this
@@ -444,11 +513,11 @@ theorem jointlySurjectiveZariski_idempotentComponent :
     rw [← hu.mul_right_eq_zero, ← map_mul, hm, map_zero]
   fin_cases k
   · refine ⟨false, ?_⟩
-    rw [yoneda_obj_op_map_op_op, mem_idempotentComponent_iff]
+    rw [yoneda_obj_map_op_op, mem_idempotentComponent_iff]
     simp only [Bool.false_eq_true, ↓reduceIte]
     exact kill _ _ (by rw [mul_comm]; exact hmul)
   · refine ⟨true, ?_⟩
-    rw [yoneda_obj_op_map_op_op, mem_idempotentComponent_iff]
+    rw [yoneda_obj_map_op_op, mem_idempotentComponent_iff]
     simp only [↓reduceIte]
     exact kill _ _ hmul
 

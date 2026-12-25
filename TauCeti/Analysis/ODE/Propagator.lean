@@ -38,6 +38,7 @@ so that `N_P(t, s) y` is the value at `t` of the Carathéodory solution of `x' =
 * `TauCeti.propagator_eq_one_add_integral`: the integral equation.
 * `TauCeti.propagator_apply_eq_add_integral`, `TauCeti.eq_propagator_apply`: `t ↦ N_P(t, s) y`
   solves `x t = y + ∫ r in s..t, P r (x r)`, and every continuous solution is of this form.
+  `TauCeti.eq_propagator_apply_of_hasDerivAt` is the same for differentiable solutions.
 * `TauCeti.propagator_self`, `TauCeti.propagator_comp_propagator`: `N_P(t, t) = 1` and the cocycle
   identity `N_P(t, r) N_P(r, s) = N_P(t, s)`, so that `N_P(t, s)` is invertible with inverse
   `N_P(s, t)` (`TauCeti.isUnit_propagator`, `TauCeti.ringInverse_propagator`).
@@ -375,6 +376,18 @@ theorem propagator_eq_of_hasDerivAt (hP : IntegrableOn P (Icc a b)) (hs : s ∈ 
   rw [integral_eq_sub_of_hasDerivAt (fun u hu ↦ hX u (uIcc_subset_Icc hs hr hu))
     (hP.intervalIntegrable_clm_comp hc hs hr), hXs, add_sub_cancel]
 
+/-- **Differentiable solutions are given by the propagator.** If `P` is integrable on `[a, b]` and
+`x` has derivative `P r (x r)` at every `r ∈ [a, b]`, then `x t = N_P(t, s) (x s)` for
+`s, t ∈ [a, b]`. -/
+theorem eq_propagator_apply_of_hasDerivAt (hP : IntegrableOn P (Icc a b)) (hs : s ∈ Icc a b)
+    (ht : t ∈ Icc a b) {x : ℝ → E} (hx : ∀ r ∈ Icc a b, HasDerivAt x (P r (x r)) r) :
+    x t = propagator P t s (x s) := by
+  have hc : ContinuousOn x (Icc a b) := fun r hr ↦ (hx r hr).continuousAt.continuousWithinAt
+  refine eq_propagator_apply hP hs ht hc fun r hr ↦ ?_
+  rw [integral_eq_sub_of_hasDerivAt (fun u hu ↦ hx u (uIcc_subset_Icc hs hr hu))
+    ((hP.clm_apply_continuousOn hc isCompact_Icc).mono_set
+      (uIcc_subset_Icc hs hr)).intervalIntegrable, add_sub_cancel]
+
 /-- **Constant coefficients.** For a constant coefficient `A`,
 `N_P(t, s) = exp ((t - s) A)`. -/
 @[simp]
@@ -622,8 +635,7 @@ theorem propagator_eq_one_add_integral_right (hP : IntegrableOn P (Icc a b)) (hs
       Measure.ae_ne volume b] with r hr hra hrb hmem
     have hr' := uIcc_subset_Icc hs ht (uIoc_subset_uIcc hmem)
     exact hr ⟨lt_of_le_of_ne hr'.1 (Ne.symm hra), lt_of_le_of_ne hr'.2 hrb⟩
-  have hint := hac.integral_eq_sub_of_ae_hasDerivAt_of_intervalIntegrable hV
-    (intervalIntegrable_propagator_comp_right hP hs ht).neg
+  have hint := hac.integral_eq_sub_of_ae_hasDerivAt hV
   rw [propagator_self, intervalIntegral.integral_neg] at hint
   rw [← neg_neg (∫ r in s..t, propagator P t r ∘L P r), hint]
   abel

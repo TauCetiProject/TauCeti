@@ -15,7 +15,9 @@ public import TauCeti.Algebra.Homology.Single.Kernel
 
 An additive functor `F : C ⥤ D` which preserves homology and injective objects sends an injective
 resolution `I` of `Z` to an injective resolution `F.mapInjectiveResolution I` of `F.obj Z`, whose
-complex is `F` applied to the complex of `I`. This is the dual of Mathlib's
+complex is `F` applied to the complex of `I`. The coaugmentation `F.mapResolutionι I`
+also exists without preservation of injectives; if `F` is exact, it is a quasi-isomorphism
+(`CategoryTheory.Functor.quasiIso_mapResolutionι`). This is the dual of Mathlib's
 `CategoryTheory.Functor.mapProjectiveResolution`.
 
 Consequently, choosing injective resolutions commutes with `F` up to homotopy: the functor
@@ -30,6 +32,9 @@ two such lifts agreeing on `Z` are homotopic
 The constructions follow Mathlib's `CategoryTheory.InjectiveResolution.desc` and
 `CategoryTheory.InjectiveResolution.descHomotopy`, whose source is required to be an injective
 resolution.
+If `L` preserves homology, a morphism `L Z ⟶ Y` therefore lifts to a morphism from `L` applied to
+an injective resolution of `Z` to an injective resolution of `Y`
+(`CategoryTheory.InjectiveResolution.exists_desc_mapHomologicalComplex`).
 
 The augmentation of an injective resolution `I` of `Z` is also available as
 `CategoryTheory.InjectiveResolution.ι₀ I : Z ⟶ I⁰`, whose source is `Z` itself rather than the
@@ -44,7 +49,7 @@ the comparison of the resolutions of the quotients in positive degrees
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits CochainComplex
 
 universe v v' u u'
 
@@ -53,7 +58,54 @@ namespace CategoryTheory.Functor
 section
 
 variable {C : Type u} [Category.{v} C] [HasZeroObject C] [Preadditive C]
-  {D : Type u'} [Category.{v'} D] [HasZeroObject D] [Preadditive D] [CategoryWithHomology D]
+  {D : Type u'} [Category.{v'} D] [HasZeroObject D] [Preadditive D]
+
+variable (F : C ⥤ D) [F.Additive]
+
+/-- The image under `F` of the coaugmentation `X[0] ⟶ I` of an injective resolution of `X`, a
+morphism from `(F X)[0]` to the complex `F(I)`. When `F` is exact it is a resolution of `F.obj X`
+(`CategoryTheory.Functor.quasiIso_mapResolutionι`), whose terms need not be injective. -/
+noncomputable def mapResolutionι {X : C} (I : InjectiveResolution X) :
+    (single₀ D).obj (F.obj X) ⟶ (F.mapHomologicalComplex _).obj I.cocomplex :=
+  (HomologicalComplex.singleMapHomologicalComplex F _ 0).inv.app X ≫
+    (F.mapHomologicalComplex _).map I.ι
+
+/-- `F.mapResolutionι I` is `F` applied to the coaugmentation of `I`, after identifying `F`
+applied to the single complex on `X` with the single complex on `F.obj X`. -/
+lemma mapResolutionι_def {X : C} (I : InjectiveResolution X) :
+    F.mapResolutionι I = (HomologicalComplex.singleMapHomologicalComplex F _ 0).inv.app X ≫
+      (F.mapHomologicalComplex _).map I.ι :=
+  (rfl)
+
+/-- In degree zero, `F.mapResolutionι I` is `F` applied to the coaugmentation of `I`. -/
+@[simp]
+lemma mapResolutionι_f_zero {X : C} (I : InjectiveResolution X) :
+    (F.mapResolutionι I).f 0 = F.map (I.ι.f 0) :=
+  singleMapHomologicalComplex_inv_app_comp_map_f_zero F I.ι
+
+/-- Applying `F` to a morphism of injective resolutions compatible with `f : X ⟶ Y` gives a
+morphism of the image resolutions compatible with `F.map f`. -/
+@[reassoc]
+lemma mapResolutionι_comp_map {X Y : C} (f : X ⟶ Y) (I : InjectiveResolution X)
+    (J : InjectiveResolution Y) (φ : I.cocomplex ⟶ J.cocomplex)
+    (comm : I.ι.f 0 ≫ φ.f 0 = f ≫ J.ι.f 0) :
+    F.mapResolutionι I ≫ (F.mapHomologicalComplex _).map φ =
+      (single₀ D).map (F.map f) ≫ F.mapResolutionι J := by
+  refine HomologicalComplex.hom_ext _ _ fun n ↦ ?_
+  rcases n with _ | n
+  · simp only [HomologicalComplex.comp_f, mapHomologicalComplex_map_f, mapResolutionι_f_zero,
+      single₀_map_f_zero, ← F.map_comp, comm]
+  · exact (HomologicalComplex.isZero_single_obj_X _ _ _ _ (by simp)).eq_of_src _ _
+
+variable [CategoryWithHomology D]
+
+/-- An exact functor sends an injective resolution of `X` to a resolution of `F.obj X`. -/
+instance quasiIso_mapResolutionι [F.PreservesHomology] {X : C} (I : InjectiveResolution X) :
+    QuasiIso (F.mapResolutionι I) := by
+  have : QuasiIso ((F.mapHomologicalComplex (ComplexShape.up ℕ)).map I.ι) :=
+    HomologicalComplex.quasiIso_map_of_preservesHomology _ _
+  dsimp only [mapResolutionι]
+  infer_instance
 
 /-- An additive functor `F` which preserves homology and sends injective objects to injective
 objects sends an injective resolution of `Z` to an injective resolution of `F.obj Z`.
@@ -66,9 +118,15 @@ noncomputable def mapInjectiveResolution (F : C ⥤ D) [F.Additive]
     InjectiveResolution (F.obj Z) where
   cocomplex := (F.mapHomologicalComplex _).obj I.cocomplex
   injective n := PreservesInjectiveObjects.injective_obj (I.injective n)
-  ι := (HomologicalComplex.singleMapHomologicalComplex F _ _).inv.app _ ≫
-    (F.mapHomologicalComplex _).map I.ι
+  ι := F.mapResolutionι I
   quasiIso := inferInstance
+
+/-- When `F` also preserves homology and injective objects, `F.mapResolutionι I` is the
+coaugmentation of the injective resolution `F.mapInjectiveResolution I`. -/
+lemma mapInjectiveResolution_ι (F : C ⥤ D) [F.Additive]
+    [F.PreservesInjectiveObjects] [F.PreservesHomology] {X : C} (I : InjectiveResolution X) :
+    (F.mapInjectiveResolution I).ι = F.mapResolutionι I :=
+  (rfl)
 
 /-- In degree zero, the coaugmentation of `F.mapInjectiveResolution I` is `F` applied to that
 of `I`. -/
@@ -76,7 +134,7 @@ of `I`. -/
 lemma mapInjectiveResolution_ι_f_zero (F : C ⥤ D) [F.Additive]
     [F.PreservesInjectiveObjects] [F.PreservesHomology] {Z : C} (I : InjectiveResolution Z) :
     (F.mapInjectiveResolution I).ι.f 0 = F.map (I.ι.f 0) := by
-  simp [mapInjectiveResolution]
+  rw [mapInjectiveResolution_ι, mapResolutionι_f_zero]
 
 end
 
@@ -374,6 +432,27 @@ lemma ι_comp_descOfQuasiIso : ι ≫ descOfQuasiIso f I ι = (single₀ C).map 
   · exact (isZero_single_obj_X _ _ _ _ (by simp)).eq_of_src _ _
 
 end Desc
+
+section Map
+
+variable {D : Type u'} [Category.{v'} D] [Abelian D] (L : D ⥤ C) [L.Additive]
+  [L.PreservesHomology]
+
+/-- **Lifting along a functor.** If `L` preserves homology, a morphism `φ : L Z ⟶ Y` lifts to a
+morphism of complexes from `L` applied to an injective resolution `R` of `Z` to an injective
+resolution `I` of `Y`, compatible with `φ` and the two augmentations. It is
+`CategoryTheory.InjectiveResolution.descOfQuasiIso` applied to the resolution `L R` of `L Z`. -/
+lemma exists_desc_mapHomologicalComplex {Z : D} {Y : C} (φ : L.obj Z ⟶ Y)
+    (R : InjectiveResolution Z) (I : InjectiveResolution Y) :
+    ∃ ψ : (L.mapHomologicalComplex _).obj R.cocomplex ⟶ I.cocomplex,
+      L.map (R.ι.f 0) ≫ ψ.f 0 = φ ≫ I.ι.f 0 := by
+  refine ⟨descOfQuasiIso φ I (L.mapResolutionι R), ?_⟩
+  have h := congrArg (fun f ↦ f.f 0) (ι_comp_descOfQuasiIso φ I (L.mapResolutionι R))
+  simp only [HomologicalComplex.comp_f, Functor.mapResolutionι_f_zero,
+    CochainComplex.single₀_map_f_zero] at h
+  exact h
+
+end Map
 
 section Homotopy
 

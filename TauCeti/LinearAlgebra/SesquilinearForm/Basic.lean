@@ -22,21 +22,32 @@ direction of `LinearMap.isAlt_iff_eq_neg_flip`, which is stated for scalar-value
 
 For a star-sesquilinear form `a : V →ₗ⋆[R] V →ₗ[R] R` over a commutative star semiring, Mathlib's
 `LinearMap.IsSymm` (`∀ u v, starRingEnd R (a u v) = a v u`) is equivalent to the Hermitian
-identity `∀ u v, a u v = star (a v u)` (`LinearMap.isSymm_iff_eq_star`).
+identity `∀ u v, a u v = star (a v u)` (`LinearMap.isSymm_iff_eq_star`). Multiplying a Hermitian
+form by a trace-zero scalar `i` (`star i = -i`) makes it skew-Hermitian.
 
 A sesquilinear form `B` with `B x x = 0` for every `x` is skew-symmetric. If moreover the
 involution `σ` moves some `z` with `z - σ z` cancellable, then `B` is zero: the skew symmetry for
 `x` and `z • y` gives `(z - σ z) B x y = 0`. This needs no hypothesis on `2`, so in characteristic
 two it replaces polarization.
 
+A nonzero `σ`-Hermitian form over a commutative semiring without zero divisors forces `σ` to be
+involutive: `σ (σ (B x y)) = B x y` for all `x` and `y`, and scaling `y` by `a` cancels a nonzero
+value `B x y`.
+
 ## Main results
 
 * `LinearMap.isSymm_iff_eq_star`: `a.IsSymm` holds if and only if `∀ u v, a u v = star (a v u)`.
+* `LinearMap.IsSymm.smul_apply_eq_neg_star`: a Hermitian form times a trace-zero scalar is
+  skew-Hermitian.
 * `LinearMap.IsAlt.of_neg_eq_flip`: a skew-symmetric sesquilinear map is alternating when doubling
   is injective on its values.
+* `LinearMap.IsSymm.involutive_of_ne_zero`: a nonzero `σ`-Hermitian form forces `σ` to be
+  involutive.
 * `LinearMap.eq_zero_of_forall_apply_self_eq_zero`: over a commutative ring with an involution
   moving some `z` with `z - σ z` cancellable, a sesquilinear form vanishing on the diagonal is
   zero.
+* `TauCeti.scalarSesqForm R a`: the sesquilinear form `(x, y) ↦ star x * a * y` on `R`, for any
+  `a` in a commutative star semiring.
 -/
 
 public section
@@ -52,6 +63,14 @@ theorem isSymm_iff_eq_star {R V : Type*} [CommSemiring R] [StarRing R] [AddCommM
   refine forall₂_congr fun u v ↦ ?_
   rw [starRingEnd_apply, star_eq_iff_star_eq, eq_comm]
 
+/-- **A Hermitian form twisted by a trace-zero scalar is skew-Hermitian**: if `a` is Hermitian and
+`star i = -i`, then `(i • a) v u = -star ((i • a) u v)`. -/
+theorem IsSymm.smul_apply_eq_neg_star {R V : Type*} [CommRing R] [StarRing R] [AddCommMonoid V]
+    [Module R V] {a : V →ₗ⋆[R] V →ₗ[R] R} (ha : a.IsSymm) {i : R} (hi : star i = -i) (u v : V) :
+    (i • a) v u = -star ((i • a) u v) := by
+  simp only [LinearMap.smul_apply, smul_eq_mul, star_mul, hi, ← ha.eq u v, starRingEnd_apply]
+  ring
+
 namespace IsAlt
 
 /-- A skew-symmetric sesquilinear map is alternating when doubling is injective on its values.
@@ -65,6 +84,22 @@ theorem of_neg_eq_flip {R R₁ M N : Type*} [CommSemiring R] [CommSemiring R₁]
   simpa only [two_nsmul, smul_zero, h x x] using neg_add_cancel (ω x x)
 
 end IsAlt
+
+/-- **A nonzero Hermitian form forces an involution**: if `B` is `σ`-Hermitian and nonzero over a
+commutative semiring without zero divisors, then `σ` is involutive. Indeed `σ (σ (B x y)) = B x y`
+for all `x` and `y`, and for `B u v ≠ 0` the case `y = a • v` gives `σ (σ a) * B u v = a * B u v`.
+-/
+theorem IsSymm.involutive_of_ne_zero {R M : Type*} [CommSemiring R] [IsCancelMulZero R]
+    [AddCommMonoid M] [Module R M] {σ : R →+* R} {B : M →ₛₗ[σ] M →ₗ[R] R} (hB : B.IsSymm)
+    (h0 : B ≠ 0) : Function.Involutive σ := by
+  obtain ⟨u, v, huv⟩ : ∃ u v, B u v ≠ 0 := by
+    by_contra! h
+    exact h0 (ext₂ h)
+  have h2 (y z : M) : σ (σ (B y z)) = B y z := by rw [hB.eq, hB.eq]
+  intro a
+  have h := h2 u (a • v)
+  rw [map_smul, smul_eq_mul, map_mul, map_mul, h2] at h
+  exact mul_right_cancel₀ huv h
 
 /-- **A sesquilinear form vanishing on the diagonal is zero** when the involution moves some `z`
 with `z - σ z` cancellable. Indeed `B y x = -B x y` by `LinearMap.IsAlt.neg`, and the
@@ -81,3 +116,25 @@ theorem eq_zero_of_forall_apply_self_eq_zero {K V : Type*} [CommRing K] [AddComm
   simpa using (mul_right_mem_nonZeroDivisors_eq_zero_iff hz).1 (by rwa [mul_comm] at h')
 
 end LinearMap
+
+namespace TauCeti
+
+section ScalarSesqForm
+
+variable (R : Type*) [CommSemiring R] [StarRing R]
+
+/-- The sesquilinear form `(x, y) ↦ star x * a * y` on the ring `R`. -/
+def scalarSesqForm (a : R) : R →ₛₗ[starRingEnd R] R →ₗ[R] R :=
+  LinearMap.mk₂'ₛₗ (starRingEnd R) (RingHom.id R) (fun x y => star x * a * y)
+    (fun _ _ _ => by simp [add_mul])
+    (fun _ _ _ => by simp only [smul_eq_mul, star_mul', starRingEnd_apply]; ring)
+    (fun _ _ _ => by simp [mul_add])
+    (fun _ _ _ => by simp only [smul_eq_mul, RingHom.id_apply]; ring)
+
+@[simp]
+theorem scalarSesqForm_apply (a x y : R) : scalarSesqForm R a x y = star x * a * y :=
+  (rfl)
+
+end ScalarSesqForm
+
+end TauCeti

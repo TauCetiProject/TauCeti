@@ -21,10 +21,12 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 The map `(q, p) ↦ (q² + p²) / 2` sends planar Lebesgue measure to `2π` times Lebesgue measure on
 the half-line `[0, ∞)` (`TauCeti.map_volume_half_sq_add_sq`): in polar coordinates `(r, θ)` the
 area element is `r dr dθ = ds dθ` for `s = r² / 2`, and the angle ranges over an interval of
-length `2π`. Taking products, the map `(q, p) ↦ ((q_i² + p_i²) / 2)_i` on `ℝ^ι × ℝ^ι` sends
-Lebesgue measure to `(2π)^|ι|` times Lebesgue measure on the closed positive orthant
-(`TauCeti.map_volume_pi_half_sq_add_sq`), and so does the same map on
-`EuclideanSpace ℝ ι × EuclideanSpace ℝ ι` (`TauCeti.map_volume_euclideanSpace_half_sq_add_sq`).
+length `2π`. Read on `ℂ`, half the squared modulus does the same
+(`TauCeti.map_volume_complex_half_sq_norm`). Taking products, the map
+`(q, p) ↦ ((q_i² + p_i²) / 2)_i` on `ℝ^ι × ℝ^ι` sends Lebesgue measure to `(2π)^|ι|` times
+Lebesgue measure on the closed positive orthant (`TauCeti.map_volume_pi_half_sq_add_sq`), and so
+does the same map on `EuclideanSpace ℝ ι × EuclideanSpace ℝ ι`
+(`TauCeti.map_volume_euclideanSpace_half_sq_add_sq`).
 
 Read on `ℂ^ι` with `z_i = q_i + i p_i`, these maps are the moment maps `|z_i|² / 2` of the reversed
 rotation actions `z_i ↦ exp(-i θ_i) z_i` of the circle and of the torus, and the statements
@@ -33,14 +35,19 @@ compute their Duistermaat–Heckman measures.
 Pushing forward instead by the total squared radius `ω ↦ ∑ ‖ω i‖²` of `ℂ^ι`, `k = card ι ≥ 1`,
 gives the measure on `(0, ∞)` with density `π ^ k r ^ (k - 1) / (k - 1)!`
 (`TauCeti.measurePreserving_sum_norm_sq`), read off from the volume `a ^ k π ^ k / k!` of the
-ball `∑ ‖ω i‖² < a` (`TauCeti.volume_sum_norm_sq_lt`).
+ball `∑ ‖ω i‖² < a` (`TauCeti.volume_sum_norm_sq_lt`). The density cancels the negative power
+`(∑ ‖ω i‖²) ^ -(k - 1)`, whose integral over the ball `∑ ‖ω i‖² ≤ a` is therefore
+`π ^ k / (k - 1)! * a` (`TauCeti.setLIntegral_inv_sum_norm_sq_pow`).
 
 ## Provenance
 
 `TauCeti.volume_sum_norm_sq_lt` and `TauCeti.measurePreserving_sum_norm_sq` are adapted from
 `New.volume_map_normSq_Iio` and `New.measurePreserving_normSq_sphereDensity` in
 `src/Lib/DiscreteSeries/Haar/TotalMass.lean` of grh-lean (https://github.com/lsernau/grh-lean,
-Apache 2.0, Copyright 2026 Anthropic, PBC).
+Apache 2.0, Copyright 2026 Anthropic, PBC). `TauCeti.setLIntegral_inv_sum_norm_sq_pow` is adapted
+from `New.Floors.setLIntegral_inv_pow_sphereDensity_le` in
+`src/New/Spanning/Frames/RealPlaceGauge.lean` of leanprover-community/riemann-hypothesis at commit
+bc0e48a9c6 (Apache 2.0, descended from grh-lean).
 
 ## References
 
@@ -110,6 +117,20 @@ theorem map_volume_half_sq_add_sq :
   rw [lintegral_mul_const _ hm, ← hrad, lintegral_indicator_one hA, Measure.restrict_apply hA,
     mul_comm]
   ring_nf
+
+/-- **Half the squared modulus pushes Lebesgue measure on `ℂ` to `2π` times Lebesgue measure on
+`[0, ∞)`**: the plane case `TauCeti.map_volume_half_sq_add_sq`, read in the coordinates
+`z = x + i y`. -/
+theorem map_volume_complex_half_sq_norm :
+    (volume : Measure ℂ).map (fun z ↦ ‖z‖ ^ 2 / 2) =
+      ENNReal.ofReal (2 * π) • volume.restrict (Ici 0) := by
+  have he := Complex.volume_preserving_equiv_real_prod.symm
+  have hfun : (fun z : ℂ ↦ ‖z‖ ^ 2 / 2) ∘ Complex.measurableEquivRealProd.symm =
+      fun x : ℝ × ℝ ↦ (x.1 ^ 2 + x.2 ^ 2) / 2 := by
+    ext x
+    rw [Function.comp_apply, ← Complex.normSq_eq_norm_sq]
+    simp [Complex.normSq_apply, sq]
+  rw [← he.map_eq, Measure.map_map (by fun_prop) he.measurable, hfun, map_volume_half_sq_add_sq]
 
 variable {ι : Type*} [Fintype ι]
 
@@ -218,6 +239,38 @@ theorem measurePreserving_sum_norm_sq [Nonempty ι] :
   push_cast [Nat.factorial_succ]
   field_simp
   ring
+
+/-- **The integral of a negative power of the length over a ball of `ℂ ^ ι`**, `k = card ι ≥ 1`: the
+integral of `(∑ ‖ω i‖²) ^ -(k - 1)` over the `ω` with `∑ ‖ω i‖² ≤ a` is `π ^ k / (k - 1)! * a`, read
+as `0` for `a ≤ 0`. -/
+theorem setLIntegral_inv_sum_norm_sq_pow [Nonempty ι] (a : ℝ) :
+    ∫⁻ ω : ι → ℂ in {ω | ∑ i, ‖ω i‖ ^ 2 ≤ a},
+        (ENNReal.ofReal (∑ i, ‖ω i‖ ^ 2))⁻¹ ^ (Fintype.card ι - 1) =
+      ENNReal.ofReal (π ^ Fintype.card ι / (Fintype.card ι - 1).factorial) * ENNReal.ofReal a := by
+  set s := Fintype.card ι - 1
+  set c : ℝ := π ^ Fintype.card ι / s.factorial with hc
+  have h_set : MeasurableSet (Iic a) := measurableSet_Iic
+  calc ∫⁻ ω : ι → ℂ in {ω | ∑ i, ‖ω i‖ ^ 2 ≤ a}, (ENNReal.ofReal (∑ i, ‖ω i‖ ^ 2))⁻¹ ^ s
+      = ∫⁻ r in Iic a, (ENNReal.ofReal r)⁻¹ ^ s ∂((volume.restrict (Ioi 0)).withDensity
+          fun r ↦ ENNReal.ofReal (π ^ Fintype.card ι * r ^ s / s.factorial)) :=
+        (measurePreserving_sum_norm_sq (ι := ι)).setLIntegral_comp_preimage
+          (f := fun r ↦ (ENNReal.ofReal r)⁻¹ ^ s) h_set (by fun_prop)
+    _ = ∫⁻ r in Ioc 0 a, ENNReal.ofReal (π ^ Fintype.card ι * r ^ s / s.factorial) *
+          (ENNReal.ofReal r)⁻¹ ^ s := by
+        rw [setLIntegral_withDensity_eq_setLIntegral_mul _ (by fun_prop) (by fun_prop) h_set,
+          Measure.restrict_restrict h_set, Iic_inter_Ioi]
+        simp only [Pi.mul_apply]
+    _ = ∫⁻ _ in Ioc 0 a, ENNReal.ofReal c := by
+        refine setLIntegral_congr_fun measurableSet_Ioc fun r hr ↦ ?_
+        -- the density cancels the negative power
+        have hr0 : 0 < r := hr.1
+        have h_real : π ^ Fintype.card ι * r ^ s / s.factorial * r⁻¹ ^ s = c := by
+          rw [hc, inv_pow]
+          field_simp
+        rw [← ENNReal.ofReal_inv_of_pos hr0, ← ENNReal.ofReal_pow (by positivity),
+          ← ENNReal.ofReal_mul (by positivity), h_real]
+    _ = ENNReal.ofReal c * ENNReal.ofReal a := by
+        rw [setLIntegral_const, Real.volume_Ioc, sub_zero]
 
 end SumNormSq
 

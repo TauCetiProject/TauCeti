@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Preadditive.Projective.Resolution
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Noetherian
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Restriction
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Submodule
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Basic
 
@@ -19,8 +20,9 @@ import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.Algebra.Homology.Embedding.TruncGEHomology
 import TauCeti.Algebra.Homology.Embedding.DownFin
 import TauCeti.Algebra.Homology.HomologicalComplex.Projective.Cycles
-import TauCeti.CategoryTheory.Abelian.Projective.Dimension
+import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Factorization
+import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Pure
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Tor
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Colimits
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.DimensionShift
@@ -55,6 +57,11 @@ sequences with flat middle term
 (`CategoryTheory.ShortComplex.ShortExact.hasFlatDimensionLT_X₃_iff`). Since `Tor` commutes with
 filtered colimits and direct sums, having flat dimension `< n` passes to them
 (`TauCeti.ModCat.HasFlatDimensionLT.of_isColimit`).
+
+An equivalence of module categories preserves flat dimension
+(`CategoryTheory.Equivalence.flatDimension_functor_obj`), since it preserves flatness
+(`CategoryTheory.Equivalence.flat_functor_obj_iff`) and so carries flat resolutions to flat
+resolutions.
 
 Since `Tor` over `Cᵒᵖ` swaps to `Tor` over `C` (`TauCeti.ModCat.forall_isZero_tor_op_iff`), a
 right module `G` has flat dimension `≤ n` exactly when `Tor_{n+1}(G, F) = 0` for every left module
@@ -111,7 +118,7 @@ noncomputable section
 
 open CategoryTheory Limits Opposite HomologicalComplex
 
-universe v u
+universe v u u'
 
 namespace TauCeti.ModCat
 
@@ -166,7 +173,7 @@ theorem hasFlatDimensionLT_zero_iff_isZero (F : ModCat.{v} C) :
       imageSubobject_zero_arrow]
   let e : ((tor 0).obj (cokernel (coyonedaSpan β).arrow)).obj F ≅ F.obj.obj X :=
     ((tor 0).mapIso (cokernelIsoOfEq harrow ≪≫ cokernelZeroIsoTarget)).app F ≪≫
-      asIso ((fromTorZero.app _).app F) ≪≫ (yonedaTensorIso X.unop).app F
+      (yonedaTorZeroIso X.unop).app F
   have hz := (h.isZero_tor_cokernel_coyonedaSpan le_rfl β).of_iso e.symm
   exact hx ((AddCommGrpCat.subsingleton_of_isZero hz).elim x 0)
 
@@ -333,6 +340,12 @@ has flat dimension `< i` for every natural number `i > d`. -/
 def flatDimension (F : ModCat.{v} C) : WithBot ℕ∞ :=
   sInf {d : WithBot ℕ∞ | ∀ i : ℕ, d < i → F.HasFlatDimensionLT i}
 
+/-- The flat dimension of `F` unfolded: the infimum of the `d` such that `F` has flat dimension
+`< i` for every natural number `i > d`. -/
+theorem flatDimension_def (F : ModCat.{v} C) :
+    F.flatDimension = sInf {d : WithBot ℕ∞ | ∀ i : ℕ, d < i → F.HasFlatDimensionLT i} :=
+  (rfl)
+
 /-- The flat dimension of `F` is `< n` exactly when `F` has flat dimension `< n`. -/
 theorem flatDimension_lt_iff {F : ModCat.{v} C} {n : ℕ} :
     F.flatDimension < n ↔ F.HasFlatDimensionLT n := by
@@ -482,3 +495,54 @@ theorem hasFlatDimensionLT_X₃_iff {S : ShortComplex (ModCat.{v} C)} (hS : S.Sh
     (TauCeti.ModCat.Flat.isZero_tor_succ n G) (TauCeti.ModCat.Flat.isZero_tor_succ (n + 1) G)
 
 end CategoryTheory.ShortComplex.ShortExact
+
+namespace CategoryTheory.Equivalence
+
+open TauCeti (ModCat)
+open TauCeti.ModCat (HasFlatDimensionLT HasFlatDimensionLE)
+
+variable {S : Type u'} [Category.{v} S] [Preadditive S] [EssentiallySmall.{v} S]
+  {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{v} C]
+
+variable (E : ModCat.{v} C ≌ ModCat.{v} S)
+
+/-- An equivalence of module categories preserves flat dimension `≤ n`, as it preserves flatness
+and so carries flat resolutions of length `≤ n` to flat resolutions of length `≤ n`. -/
+private theorem hasFlatDimensionLE_functor_obj (F : ModCat.{v} C) (n : ℕ)
+    (hF : HasFlatDimensionLE F n) : HasFlatDimensionLE (E.functor.obj F) n := by
+  obtain ⟨K, π, _, hflat, hzero⟩ := ((TauCeti.ModCat.hasFlatDimensionLE_tfae F n).out 1 4).1 hF
+  have : E.functor.Additive := E.functor.additive_of_preserves_binary_products
+  have h := (TauCeti.ModCat.hasFlatDimensionLE_tfae (E.functor.obj F) n).out 1 4
+  exact h.2 ⟨(E.functor.mapHomologicalComplex _).obj K,
+      (E.functor.mapHomologicalComplex _).map π ≫
+        (HomologicalComplex.singleMapHomologicalComplex E.functor _ 0).hom.app F,
+      inferInstance, fun i ↦ (E.flat_functor_obj_iff _).2 (hflat i),
+      fun i hi ↦ E.functor.map_isZero (hzero i hi)⟩
+
+/-- An equivalence of module categories preserves flat dimension `< n`. -/
+private theorem hasFlatDimensionLT_functor_obj (F : ModCat.{v} C) (n : ℕ)
+    (hF : HasFlatDimensionLT F n) : HasFlatDimensionLT (E.functor.obj F) n := by
+  cases n with
+  | zero =>
+    exact (TauCeti.ModCat.hasFlatDimensionLT_zero_iff_isZero _).2
+      (E.functor.map_isZero ((TauCeti.ModCat.hasFlatDimensionLT_zero_iff_isZero F).1 hF))
+  | succ n => exact hasFlatDimensionLE_functor_obj E F n hF
+
+/-- An equivalence of module categories preserves and reflects flat dimension `< n`. -/
+@[simp]
+theorem hasFlatDimensionLT_functor_obj_iff (F : ModCat.{v} C) (n : ℕ) :
+    HasFlatDimensionLT (E.functor.obj F) n ↔ HasFlatDimensionLT F n := by
+  refine ⟨fun h ↦ ?_, hasFlatDimensionLT_functor_obj E F n⟩
+  have : HasFlatDimensionLT (E.inverse.obj (E.functor.obj F)) n :=
+    hasFlatDimensionLT_functor_obj E.symm _ n h
+  exact TauCeti.ModCat.hasFlatDimensionLT_of_iso (F := E.inverse.obj (E.functor.obj F))
+    (E.unitIso.symm.app F) n
+
+/-- **Flat dimension is a categorical property.** An equivalence of module categories preserves
+flat dimension. -/
+@[simp]
+theorem flatDimension_functor_obj (F : ModCat.{v} C) :
+    (E.functor.obj F).flatDimension = F.flatDimension := by
+  simp only [TauCeti.ModCat.flatDimension_def, E.hasFlatDimensionLT_functor_obj_iff]
+
+end CategoryTheory.Equivalence

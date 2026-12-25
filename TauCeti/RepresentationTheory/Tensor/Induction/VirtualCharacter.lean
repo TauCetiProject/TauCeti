@@ -16,7 +16,7 @@ public import TauCeti.RepresentationTheory.Tensor.Induction.Trace
 
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.LinearAlgebra.PiTensorProduct.Finite
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.GroupTheory.GroupAction.Orbit.Finset
@@ -119,32 +119,22 @@ private noncomputable def subsetWreathRep {k G : Type*} [Field k] [Group G] (U :
   have : FiniteDimensional k (⨂[k] _ : ↥T, V) := PiTensorProduct.finite
   FDRep.ofShrink ((Representation.wreathTensor V.ρ ↥T).comp (subsetMonomialHom U s H T hT))
 
-private theorem subsetMonomialHom_orbit_prod {G : Type*} [Group G] (U : Subgroup G)
+private theorem cycleProduct_subsetMonomialHom {G : Type*} [Group G] (U : Subgroup G)
     (s : U.LeftTransversal) [DecidableEq (G ⧸ U)] {H : Subgroup G} (T : Finset (G ⧸ U))
     (hT : ∀ x : H, (x : G) • T = T) (x : H) (q₀ : ↥T) :
-    (List.ofFn fun t : Fin (Function.minimalPeriod ((MulAction.subsetPermOn H T hT x) • ·) q₀) ↦
-        (subsetMonomialHom U s H T hT x).left
-          (((MulAction.subsetPermOn H T hT x)⁻¹ ^ (t : ℕ)) q₀)).prod =
+    TauCeti.WreathProduct.cycleProduct (subsetMonomialHom U s H T hT x) q₀ =
       ⟨(U.leftTransversalRep s q₀.val)⁻¹ *
           x.val ^ Function.minimalPeriod (x.val • ·) q₀.val * U.leftTransversalRep s q₀.val,
         conj_pow_minimalPeriod_mem U x.val (U.leftTransversalRep_mk s q₀.val)⟩ := by
-  rw [← Subgroup.monomialHom_orbit_prod U s x.val q₀.val]
-  -- The restricted orbit list is the ambient orbit list of `U.monomialHom s x`.
-  refine congrArg List.prod (List.ext_getElem (by
-    simp only [List.length_ofFn]
-    rw [MulAction.minimalPeriod_subsetPermOn]
-    exact congrArg₂ _ (funext fun y ↦ (Subgroup.monomialHom_right U s x.val y).symm) rfl)
-    fun i _ _ ↦ ?_)
-  have ha : (((MulAction.subsetPermOn H T hT x)⁻¹ ^ i) q₀).val =
-      ((U.monomialHom s x.val).right⁻¹ ^ i) q₀.val := by
-    rw [← map_inv, ← zpow_natCast (MulAction.subsetPermOn H T hT x⁻¹),
-      MulAction.subsetPermOn_zpow_val hT x⁻¹ (i : ℕ) q₀, ← SemidirectProduct.inv_right,
-      ← map_inv (U.monomialHom s), ← zpow_natCast, Subgroup.monomialHom_right_zpow]
-    simp
-  simp only [List.getElem_ofFn]
-  -- Unfold `(subsetMonomialHom ... x).left` to `(U.monomialHom s x.val).left`.
-  change (U.monomialHom s x.val).left (((MulAction.subsetPermOn H T hT x)⁻¹ ^ i) q₀).val = _
-  rw [ha]
+  have hright : ⇑(U.monomialHom s x.val).right = (x.val • ·) :=
+    funext (U.monomialHom_right s x.val)
+  have hper : Function.minimalPeriod (MulAction.subsetPermOn H T hT x) q₀ =
+      Function.minimalPeriod (x.val • ·) q₀.val := MulAction.minimalPeriod_subsetPermOn ..
+  rw [← U.cycleProduct_monomialHom s x.val q₀.val, TauCeti.WreathProduct.cycleProduct_def,
+    TauCeti.WreathProduct.cycleProduct_def, subsetMonomialHom_right, hper, hright]
+  rw [← map_pow, ← map_pow, ← SubmonoidClass.coe_pow]
+  -- The base coordinates of `subsetMonomialHom` are by definition those of `U.monomialHom s`.
+  rfl
 
 private theorem character_subsetWreathRep {k G : Type*} [Field k] [Group G] (U : Subgroup G)
     [Finite (G ⧸ U)] [DecidableEq (G ⧸ U)] (s : U.LeftTransversal) (H : Subgroup G)
@@ -184,7 +174,7 @@ private theorem character_subsetWreathRep {k G : Type*} [Field k] [Group G] (U :
         ⟨(U.leftTransversalRep s ω.out)⁻¹ * x.val ^ Function.minimalPeriod (x.val • ·) ω.out *
             U.leftTransversalRep s ω.out,
           conj_pow_minimalPeriod_mem U x.val (U.leftTransversalRep_mk s ω.out)⟩).symm
-  have hm := subsetMonomialHom_orbit_prod U s T hT x q.out
+  have hm := cycleProduct_subsetMonomialHom U s T hT x q.out
   exact (congrArg (fun u : U ↦ LinearMap.trace k V (V.ρ u)) hm).trans
     (apply_conj_pow_minimalPeriod_eq_of_orbitRel (fun u v ↦ V.char_conj u v) x.val
       (MulAction.subsetOrbitEquiv_out_rel T hT x q) (U.leftTransversalRep_mk s q.out.val)
@@ -279,7 +269,7 @@ private theorem neg_one_pow_mul_stabilizerRep_character_conj {k G : Type*} [Fiel
 
 private theorem indClassFun_stabilizerRep_apply {k G : Type*} [Field k] [Group G] (U : Subgroup G)
     [Fintype (G ⧸ U)] [DecidableEq (G ⧸ U)] (s : U.LeftTransversal)
-    (S : Finset (G ⧸ U)) [(MulAction.stabilizer G S).FiniteIndex] [Fintype (MulAction.orbit G S)]
+    (S : Finset (G ⧸ U)) [Fintype (MulAction.orbit G S)]
     (A B : FDRep k U) (g : G)
     [Fintype (MulAction.orbitRel.Quotient (Subgroup.zpowers g) (G ⧸ U))] :
     (-1 : k) ^ S.card *
@@ -309,7 +299,6 @@ private theorem indClassFun_stabilizerRep_apply {k G : Type*} [Field k] [Group G
 private noncomputable def orbitStabTerm {k G : Type*} [Field k] [Group G] (U : Subgroup G)
     [Fintype (G ⧸ U)] [DecidableEq (G ⧸ U)] (s : U.LeftTransversal)
     (A B : FDRep k U) (O : MulAction.orbitRel.Quotient G (Finset (G ⧸ U))) : G → k :=
-  let := MulAction.finiteIndex_stabilizer (G := G) O.out
   (-1 : k) ^ O.out.card • (MulAction.stabilizer G O.out).indClassFun
     (stabilizerRep U s O.out A B).character
 
@@ -318,7 +307,6 @@ private theorem orbitStabTerm_mem_virtualCharacters {k G : Type*} [Field k] [Gro
     (s : U.LeftTransversal) (A B : FDRep k U)
     (O : MulAction.orbitRel.Quotient G (Finset (G ⧸ U))) :
     orbitStabTerm U s A B O ∈ TauCeti.virtualCharacters k G := by
-  let := MulAction.finiteIndex_stabilizer (G := G) O.out
   dsimp only [orbitStabTerm]
   rw [Subgroup.indClassFun_ofFDRep_character]
   exact TauCeti.neg_one_pow_smul_mem_virtualCharacters _ (TauCeti.character_mem_virtualCharacters _)
@@ -338,7 +326,6 @@ private theorem sum_orbitStabTerm_apply {k G : Type*} [Field k] [Group G] (U : S
           ∑ T : MulAction.orbit G O.out,
             if g • T.val = T.val then evalOrbitFactor U s A B g T.val else 0 := by
     refine Finset.sum_congr rfl fun O _ ↦ ?_
-    let := MulAction.finiteIndex_stabilizer (G := G) O.out
     let := Fintype.ofFinite (MulAction.orbit G O.out)
     exact indClassFun_stabilizerRep_apply U s O.out A B g
   have hsig :

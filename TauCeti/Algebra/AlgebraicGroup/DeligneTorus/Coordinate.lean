@@ -55,6 +55,7 @@ of the fact that complex conjugation of `S(ℂ)` exchanges the two factors
   `splittingPoint` is the basis element `X^{(p,q)}`.
 * `TauCeti.DeligneTorus.splittingBialgEquiv_one_tmul`: the isomorphism restricts to
   `splittingPoint` on `S`.
+* `TauCeti.DeligneTorus.splittingPoint_injective`: `splittingPoint` is injective on `O(S)`.
 * `TauCeti.DeligneTorus.splittingBialgEquiv_symm_single`: its inverse sends `X^{(p,q)}` to the
   character `(p, q)` of the universal point of `S`.
 * `TauCeti.DeligneTorus.liftEquiv_splittingBialgEquiv_symm_single`: read through the inverse, a
@@ -285,6 +286,11 @@ theorem splittingBialgEquiv_one_tmul (s : S) :
     splittingBialgEquiv (1 ⊗ₜ s) = splittingPoint.ofConv s := by
   simp [splittingBialgEquiv_apply, splittingAlgHom]
 
+/-- The universal point `splittingPoint` of the split torus `S_ℂ` is injective on `O(S)`. -/
+theorem splittingPoint_injective : Function.Injective splittingPoint.ofConv := fun s t hst ↦
+  Algebra.TensorProduct.includeRight_injective (algebraMap ℝ ℂ).injective
+    (splittingBialgEquiv.injective (by simpa using hst))
+
 /-- `splittingBialgEquiv` is the `ℂ`-linear extension of `splittingPoint`. -/
 theorem splittingBialgEquiv_toAlgHom :
     (splittingBialgEquiv : ℂ ⊗[ℝ] S →ₐ[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))) =
@@ -395,7 +401,7 @@ theorem splittingBialgEquiv_map_conj (z : ℂ ⊗[ℝ] S) :
     { toFun := conjSwap
       map_add' := map_add conjSwap
       map_smul' c x := by
-        rw [conjSwap_smul, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+        rw [conjSwap_smul, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
           AlgEquiv.coe_toRingEquiv, Complex.conjAe_coe] }
   let F : ℂ ⊗[ℝ] S →ₗ[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)) :=
     splittingBialgEquiv.toBialgHom

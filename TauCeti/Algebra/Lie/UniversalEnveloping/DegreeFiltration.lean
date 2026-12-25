@@ -1,12 +1,13 @@
 /-
-Copyright (c) 2026 Mei contributors. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors and Mei contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Codex
+Authors: The Tau Ceti contributors, Codex
 -/
 module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Augmentation.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Grading
+public import TauCeti.Algebra.Lie.Graded.Coarsen
 public import TauCeti.RingTheory.GradedAlgebra.Degree.Filtration
 
 /-!
@@ -14,10 +15,16 @@ public import TauCeti.RingTheory.GradedAlgebra.Degree.Filtration
 
 The word description of the enveloping grading shows that nonnegative support of the Lie
 algebra implies nonnegative support of its enveloping algebra, without a basis assumption.
-Every strictly positive degree ideal lies in the augmentation ideal. Conversely,
+Every strictly positive degree ideal lies in the augmentation ideal, so the counit vanishes on
+filtration order one. Conversely,
 the degree filtration contains the powers of the augmentation ideal when the Lie
 algebra is supported in strictly positive degrees. When the canonical map `L → U(L)` is
 injective, the Lie elements it sends into filtration order `k` are those of degree at least `k`.
+
+For an integer-valued degree map `d` with nonnegative support, the degree filtration equals
+the filtration of the natural-number grading coarsened along `n ↦ (d n).toNat`
+(`degreeFiltration_eq_degreeFiltration_coarsenGrading`). The natural-degree comultiplication
+bounds and truncated Friedrichs criterion therefore transfer to this filtration.
 
 ## Attribution
 
@@ -134,6 +141,12 @@ theorem degreeFiltration_le_augmentation (hneg : ∀ n, d n < 0 → ℒ n = ⊥)
           (TauCeti.UniversalEnvelopingAlgebra.ι_mem_augmentation R L (a.2 : L))))
   exact fun a ha => (Submodule.restrictScalars_mem R _ _).mp (hle ha)
 
+/-- The counit of the enveloping algebra vanishes on the first term of the degree filtration. -/
+theorem counit_eq_zero_of_mem_degreeFiltration_one (hneg : ∀ n, d n < 0 → ℒ n = ⊥) :
+    ∀ a ∈ (degreeFiltration ℒ d hneg).ideal 1, Coalgebra.counit (R := R) a = 0 := fun _ ha =>
+  (TauCeti.HopfIdeal.mem_augmentation R (_root_.UniversalEnvelopingAlgebra R L)).mp
+    (degreeFiltration_le_augmentation ℒ d hneg one_pos ha)
+
 /-- A strictly positive Lie grading puts every Lie generator in filtration order one. -/
 theorem ι_mem_degreeFiltration_one (hpos : ∀ n, d n ≤ 0 → ℒ n = ⊥) (x : L) :
     ι R x ∈ (degreeFiltration ℒ d (fun n hn => hpos n hn.le)).ideal 1 := by
@@ -156,11 +169,67 @@ theorem augmentation_le_degreeFiltration_one (hpos : ∀ n, d n ≤ 0 → ℒ n 
   rintro _ ⟨x, rfl⟩
   exact ι_mem_degreeFiltration_one ℒ d hpos x
 
+/-- For a positive Lie grading, the kernel of the counit lies in filtration order one. -/
+theorem mem_degreeFiltration_one_of_counit_eq_zero (hpos : ∀ n, d n ≤ 0 → ℒ n = ⊥)
+    {a : _root_.UniversalEnvelopingAlgebra R L} (ha : Coalgebra.counit (R := R) a = 0) :
+    a ∈ (degreeFiltration ℒ d (fun n hn => hpos n hn.le)).ideal 1 :=
+  augmentation_le_degreeFiltration_one ℒ d hpos
+    ((TauCeti.HopfIdeal.mem_augmentation R (_root_.UniversalEnvelopingAlgebra R L)).mpr ha)
+
 /-- Powers of the augmentation ideal have at least their corresponding total degree. -/
 theorem augmentation_pow_le_degreeFiltration (hpos : ∀ n, d n ≤ 0 → ℒ n = ⊥) (k : ℕ) :
     (TauCeti.HopfIdeal.augmentation R (_root_.UniversalEnvelopingAlgebra R L)).toIdeal ^ k ≤
       (degreeFiltration ℒ d (fun n hn => hpos n hn.le)).ideal k := by
   exact (Ideal.pow_right_mono (augmentation_le_degreeFiltration_one ℒ d hpos) k).trans
     ((degreeFiltration ℒ d (fun n hn => hpos n hn.le)).ideal_one_pow_le k)
+
+variable (hneg : ∀ n, d n < 0 → ℒ n = ⊥)
+
+/-- Coarsening a nonnegatively supported Lie grading along `n ↦ (d n).toNat` preserves the
+enveloping degree filtration identically. -/
+theorem degreeFiltration_eq_degreeFiltration_coarsenGrading :
+    let _ := gradedLieAlgebraCoarsen ℒ d hneg
+    degreeFiltration ℒ d hneg =
+      degreeFiltration (TauCeti.coarsenGrading ℒ fun n => (d n).toNat)
+        (Nat.castAddMonoidHom ℤ) (fun _ hn => absurd hn (by simp)) := by
+  let _ := gradedLieAlgebraCoarsen ℒ d hneg
+  let ℒₙ := TauCeti.coarsenGrading ℒ fun n => (d n).toNat
+  let Fₙ := degreeFiltration ℒₙ (Nat.castAddMonoidHom ℤ) (fun _ hn => absurd hn (by simp))
+  have hword₁ : ∀ m : List (Σ i, ℒ i),
+      (m.map fun x => ι R (x.2 : L)).prod ∈ Fₙ.ideal (d (m.map Sigma.fst).sum).toNat := by
+    intro m; induction m with
+    | nil => simp [Fₙ]
+    | cons a m ih =>
+      simp only [List.map_cons, List.prod_cons, List.sum_cons, map_add]
+      by_cases ha : d a.1 < 0
+      · have h0 : (a.2 : L) = 0 := by
+          simpa only [hneg _ ha, Submodule.mem_bot] using a.2.property
+        simp [h0]
+      · exact Fₙ.antitone (by omega) (Fₙ.mul_mem (ι_mem_degreeFiltration ℒₙ _ _
+          (TauCeti.mem_coarsenGrading_of_mem (fun i => (d i).toNat) a.2.property) le_rfl) ih)
+  have hι : ∀ j (x : L), x ∈ ℒₙ j → ι R x ∈ (degreeFiltration ℒ d hneg).ideal j := fun j x hx =>
+    TauCeti.coarsenGrading_induction hx (fun n hn y hy => by
+      by_cases h0 : d n < 0
+      · have hy0 : y = 0 := by
+          simpa only [hneg _ h0, Submodule.mem_bot] using hy
+        simp [hy0]
+      · exact ι_mem_degreeFiltration ℒ d hneg hy (by omega))
+      (by simp) (fun _ _ hy hz => by simpa only [map_add] using Ideal.add_mem _ hy hz)
+  have hword₂ : ∀ t : List (Σ j, ℒₙ j),
+      (t.map fun x => ι R (x.2 : L)).prod ∈
+        (degreeFiltration ℒ d hneg).ideal (t.map Sigma.fst).sum := by
+    intro t; induction t with
+    | nil => simp
+    | cons a t ih => exact (degreeFiltration ℒ d hneg).mul_mem (hι a.1 _ a.2.property) ih
+  refine AlgFiltration.ext (funext fun k => le_antisymm ?_ ?_)
+  · exact (degreeFiltration_ideal_le_iff ℒ d hneg k _).mpr fun n hn a ha =>
+      (Submodule.restrictScalars_mem R _ _).mp
+        ((homogeneousSubmodule_le_iff ℒ n ((Fₙ.ideal k).restrictScalars R)).mpr (fun l hl =>
+          Fₙ.antitone (by rw [hl]; omega) (hword₁ l)) ha)
+  · exact (degreeFiltration_ideal_le_iff ℒₙ _ _ k _).mpr fun m hm a ha =>
+      (Submodule.restrictScalars_mem R _ _).mp
+        ((homogeneousSubmodule_le_iff ℒₙ m
+          (((degreeFiltration ℒ d hneg).ideal k).restrictScalars R)).mpr (fun l hl =>
+          (degreeFiltration ℒ d hneg).antitone (by rw [hl]; simpa using hm) (hword₂ l)) ha)
 
 end TauCeti.UniversalEnvelopingAlgebra

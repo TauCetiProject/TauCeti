@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Expand
 public import Mathlib.Algebra.Polynomial.HasseDeriv
 
+import Mathlib.Algebra.Polynomial.Lifts
 import Mathlib.Data.ZMod.Basic
 
 /-!
@@ -15,6 +16,8 @@ import Mathlib.Data.ZMod.Basic
 
 `Polynomial.support_expand` identifies the support of a positive expansion by reindexing
 the support of the original polynomial, using Mathlib's coefficient formulas.
+`Polynomial.contractLinearMap` records Mathlib's `Polynomial.contract p`, the left inverse of
+`Polynomial.expand`, as a linear map for `p ≠ 0`.
 
 In exponential characteristic `p`, the Hasse derivatives of `g(X^(p^e))` vanish
 at every order not divisible by `p^e`. Consequently Hasse differentiation of order below
@@ -31,6 +34,10 @@ The power `f ^ p^e` is the expansion of the polynomial whose coefficients are th
 So its Hasse derivatives also vanish at every order not divisible by `p^e`
 (`Polynomial.hasseDeriv_pow_expChar_pow_eq_zero`, and `Polynomial.hasseDeriv_pow_expChar_eq_zero`
 for `e = 1`).
+
+In the other direction, over a commutative semiring of characteristic `p`, a polynomial with
+zero derivative is an expansion, so it is a `p`-th power as soon as its coefficients are
+(`Polynomial.exists_pow_eq_of_derivative_eq_zero`). The coefficient ring need not be perfect.
 
 The binomial-coefficient argument is the one underlying Iwaniec–Kowalski,
 *Analytic Number Theory*, §11.6, Lemma 11.17. We use Mathlib's `Polynomial.expand`
@@ -54,6 +61,25 @@ theorem support_expand {R : Type*} [CommSemiring R] (P : R[X]) {m : ℕ} (hm : 0
     · intro hk'
       obtain ⟨i, -, hi⟩ := Finset.mem_map.mp hk'
       exact hk ⟨i, hi.symm⟩
+
+/-- For `p ≠ 0`, `Polynomial.contract p`, which sends `∑ aₙ X^(n * p)` to `∑ aₙ X^n`, as a
+linear map. -/
+noncomputable def contractLinearMap {R : Type*} [CommSemiring R] {p : ℕ} (hp : p ≠ 0) :
+    R[X] →ₗ[R] R[X] where
+  toFun := contract p
+  map_add' := contract_add hp
+  map_smul' c f := by ext n; simp [coeff_contract hp]
+
+/-- `Polynomial.contractLinearMap hp` applies `Polynomial.contract p`. -/
+@[simp]
+theorem contractLinearMap_apply {R : Type*} [CommSemiring R] {p : ℕ} (hp : p ≠ 0) (f : R[X]) :
+    contractLinearMap hp f = contract p f :=
+  (rfl)
+
+/-- `Polynomial.contractLinearMap hp` is a left inverse of `Polynomial.expand R p`. -/
+theorem contractLinearMap_comp_expand {R : Type*} [CommSemiring R] {p : ℕ} (hp : p ≠ 0) :
+    contractLinearMap hp ∘ₗ (expand R p).toLinearMap = LinearMap.id :=
+  LinearMap.ext fun _ ↦ contract_expand _ hp
 
 variable {R : Type*} [CommSemiring R] {p : ℕ} [ExpChar R p]
 
@@ -122,5 +148,33 @@ whereas differentiating its cofactor `1` gives zero. -/
 example : hasseDeriv 2 (expand (ZMod 2) (2 ^ 1) X * 1) = 1 ∧
     expand (ZMod 2) (2 ^ 1) X * hasseDeriv 2 1 = 0 := by
   norm_num [← monomial_one_one_eq_X, monomial_pow, hasseDeriv_apply_one]
+
+/-- In prime characteristic `p`, a polynomial with zero derivative whose coefficients are all `p`-th
+powers is itself a `p`-th power. The coefficient semiring may have zero divisors. -/
+theorem exists_pow_eq_of_derivative_eq_zero (p : ℕ) [Fact p.Prime] [CharP R p] {f : R[X]}
+    (hf : derivative f = 0) (hcoeff : ∀ n, ∃ a, a ^ p = f.coeff n) : ∃ g, g ^ p = f := by
+  have hp : p.Prime := Fact.out
+  have hf' : expand R p (contract p f) = f := by
+    ext n
+    rw [coeff_expand hp.pos, coeff_contract hp.ne_zero]
+    split_ifs with hn
+    · rw [Nat.div_mul_cancel hn]
+    -- For `p ∤ n` the coefficient `n a` of the derivative is zero, and `n` is invertible.
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (n := n)
+      (by rintro rfl; exact hn (dvd_zero p))
+    obtain ⟨m, -, hm⟩ := Nat.exists_mul_mod_eq_one_of_coprime
+      ((Nat.Prime.coprime_iff_not_dvd hp).mpr hn).symm hp.one_lt
+    have h1 : (((n + 1) * m : ℕ) : R) = 1 := by
+      rw [CharP.cast_eq_mod R p, hm, Nat.cast_one]
+    have h0 : f.coeff (n + 1) * ((n : R) + 1) = 0 := by rw [← coeff_derivative, hf, coeff_zero]
+    calc 0 = f.coeff (n + 1) * ((n : R) + 1) * m := by rw [h0, zero_mul]
+      _ = f.coeff (n + 1) * ((n + 1) * m : ℕ) := by push_cast; ring
+      _ = f.coeff (n + 1) := by rw [h1, mul_one]
+  obtain ⟨g, hg⟩ : contract p f ∈ lifts (frobenius R p) := by
+    refine (lifts_iff_coeff_lifts _).mpr fun n ↦ ?_
+    rw [coeff_contract hp.ne_zero]
+    exact hcoeff _
+  refine ⟨g, ?_⟩
+  rw [← map_frobenius_expand, map_expand, ← coe_mapRingHom, hg, hf']
 
 end Polynomial

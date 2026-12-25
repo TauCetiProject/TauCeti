@@ -109,6 +109,16 @@ theorem activeMonomial_eq_X_mul_prod [Finite ι] {x : StrongDual ℝ V} {j : ι}
   · simp [hl, hj]
   · simp [hl]
 
+omit [Fintype ι] in
+/-- The monomial of the facets through `x` is the product over any finite set of facets whose
+coercion is the set of facets through `x`. -/
+theorem activeMonomial_eq_prod [Finite ι] {x : StrongDual ℝ V} {F : Finset ι}
+    (hF : (F : Set ι) = activeSet (facetPairing i u) c x) :
+    activeMonomial i u c k x = ∏ j ∈ F, X j := by
+  rw [activeMonomial_def]
+  congr 1
+  exact Finset.coe_injective (by rw [Finite.coe_toFinset, hF])
+
 namespace IsDelzant
 
 variable (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i)

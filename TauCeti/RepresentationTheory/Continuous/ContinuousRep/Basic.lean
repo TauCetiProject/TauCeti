@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.Transvection.Basic
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import Mathlib.Topology.Algebra.Algebra
@@ -16,6 +17,8 @@ public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.CompactOpen
 
@@ -92,6 +95,8 @@ finitely many vectors.
   `TauCeti.ContinuousRep.range_toContRepresentation`: a continuous representation is determined
   by its operators, and the Mathlib continuous representations arising this way are those with
   jointly continuous action.
+* `TauCeti.ContinuousRep.continuous_toContRepresentation`: on a finite-dimensional normed space,
+  the operators depend continuously on the group element in the operator norm.
 * `TauCeti.ContinuousRep.finite_range`: a continuous representation on a finite carrier has
   finite image.
 * `TauCeti.ContinuousRep.isClosed_ker`: a continuous representation of a group on a Hausdorff
@@ -428,6 +433,21 @@ theorem toContRepresentation_trivial :
 
 end ContRepresentation
 
+section FiniteDimensional
+
+variable {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup V]
+  [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]
+
+/-- **Operator-norm continuity in finite dimensions.** On a finite-dimensional normed space, the
+operators of a jointly continuous representation depend continuously on the group element in the
+operator norm: there the norm topology is that of pointwise convergence (`continuous_clm_apply`),
+and the orbits are continuous. -/
+theorem continuous_toContRepresentation (ρ : ContinuousRep Γ 𝕜 V) :
+    Continuous ρ.toContRepresentation :=
+  continuous_clm_apply.2 ρ.continuous_orbit
+
+end FiniteDimensional
+
 section Matrix
 
 variable {R V ι : Type*} [CommSemiring R] [TopologicalSpace R] [IsTopologicalSemiring R]
@@ -714,6 +734,12 @@ theorem characterExtension_one :
     characterExtension (1 : Γ →ₜ* Multiplicative A) = trivial Γ A (A × A) :=
   ext fun g x => by simp
 
+/-- The first coordinate axis is invariant under every shear. -/
+theorem characterExtension_stable_ker_snd (ψ : Γ →ₜ* Multiplicative A) :
+    ∀ g, ∀ x ∈ LinearMap.ker (LinearMap.snd A A A),
+      characterExtension ψ g x ∈ LinearMap.ker (LinearMap.snd A A A) := by
+  simp
+
 end characterExtension
 
 section BaseChange
@@ -732,17 +758,14 @@ private theorem continuous_baseChange_action (ρ : ContinuousRep Γ A M) :
   obtain ⟨n, m, hm⟩ := Module.Finite.exists_fin (R := A) (M := M)
   have := IsModuleTopology.toContinuousAdd B (B ⊗[A] M)
   -- The coefficient-extension map `x ↦ 1 ⊗ x` is continuous, being semilinear over `A → B`.
-  let ι : M →ₛₗ[algebraMap A B] B ⊗[A] M :=
-    { toFun x := (1 : B) ⊗ₜ x
-      map_add' := TensorProduct.tmul_add 1
-      map_smul' a x := by simp [TensorProduct.tmul_smul, algebraMap_smul] }
-  have hι : Continuous ι := IsModuleTopology.continuous_of_linearMapₛₗ (continuous_algebraMap A B) ι
+  have hι : Continuous (TensorProduct.mkSemilinear A B (T := M)) :=
+    IsModuleTopology.continuous_of_linearMapₛₗ (continuous_algebraMap A B) _
   -- The family `1 ⊗ m i` spans `B ⊗[A] M`, and its orbits `g ↦ 1 ⊗ ρ g (m i)` are continuous.
   have hspan := span_one_tmul_eq_top (A := B) hm
   refine (IsModuleTopology.continuous_linearMap_apply_iff_of_span_eq_top
     (Representation.baseChange B ρ.toRepresentation) hspan).mpr fun i => ?_
   refine (hι.comp (ρ.continuous_orbit (m i))).congr fun g => ?_
-  simp [ι, Representation.baseChange_apply]
+  simp [TensorProduct.mkSemilinear_apply, Representation.baseChange_apply]
 
 /-- **Extension of scalars of a continuous representation** along a continuous coefficient map
 `A → B`, for a finite module `M` with its module topology. The action on `B ⊗[A] M` is
@@ -767,9 +790,7 @@ theorem baseChange_apply (ρ : ContinuousRep Γ A M) (g : Γ) :
 theorem baseChange_apply_of_forall_apply_eq_smul (ρ : ContinuousRep Γ A M) {g : Γ} {c : A}
     (h : ∀ x, ρ g x = c • x) (y : B ⊗[A] M) : ρ.baseChange B g y = algebraMap A B c • y := by
   rw [baseChange_apply]
-  induction y using TensorProduct.inductionOn with
-  | add y z hy hz => rw [map_add, hy, hz, smul_add]
-  | tmul b x => rw [LinearMap.baseChange_tmul, h, TensorProduct.tmul_smul, algebraMap_smul]
+  exact Submodule.baseChange_apply_eq_smul (P := ⊤) c (fun x _ => h x) (by simp)
 
 section Iso
 
@@ -815,17 +836,17 @@ variable {Γ A M : Type*} [Monoid Γ] [TopologicalSpace Γ] [CommRing A] [Topolo
 /-- **Extension of scalars to the coefficient ring itself is trivial**: `A ⊗[A] M ≅ M` through
 `TensorProduct.lid`, equivariantly and homeomorphically. -/
 def baseChangeSelfIso (ρ : ContinuousRep Γ A M) : Iso (ρ.baseChange A) ρ :=
-  .ofEquiv (.mk (TensorProduct.lid A M) fun g => by ext; simp)
+  .ofEquiv ρ.toRepresentation.baseChangeSelfEquiv
 
 @[simp]
 theorem baseChangeSelfIso_tmul (ρ : ContinuousRep Γ A M) (a : A) (x : M) :
     ρ.baseChangeSelfIso (a ⊗ₜ x) = a • x :=
-  TensorProduct.lid_tmul x a
+  ρ.toRepresentation.baseChangeSelfEquiv_tmul a x
 
 @[simp]
 theorem baseChangeSelfIso_symm_apply (ρ : ContinuousRep Γ A M) (x : M) :
     ρ.baseChangeSelfIso.symm x = 1 ⊗ₜ x :=
-  TensorProduct.lid_symm_apply x
+  ρ.toRepresentation.baseChangeSelfEquiv_symm_apply x
 
 end BaseChangeSelf
 
@@ -846,18 +867,17 @@ extending to `C`, through `TensorProduct.AlgebraTensorModule.cancelBaseChange`, 
 `c ⊗ (b ⊗ x)` to `(b • c) ⊗ x`. -/
 def baseChangeTransIso (ρ : ContinuousRep Γ A M) :
     Iso ((ρ.baseChange B).baseChange C) (ρ.baseChange C) :=
-  .ofEquiv (.mk (TensorProduct.AlgebraTensorModule.cancelBaseChange A B C C M) fun g => by
-    ext; simp)
+  .ofEquiv (ρ.toRepresentation.baseChangeTowerEquiv (A := B) (B := C))
 
 @[simp]
 theorem baseChangeTransIso_tmul (ρ : ContinuousRep Γ A M) (c : C) (b : B) (x : M) :
     ρ.baseChangeTransIso B C (c ⊗ₜ (b ⊗ₜ x)) = (b • c) ⊗ₜ x :=
-  TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul A B C c x b
+  ρ.toRepresentation.baseChangeTowerEquiv_tmul c b x
 
 @[simp]
 theorem baseChangeTransIso_symm_tmul (ρ : ContinuousRep Γ A M) (c : C) (x : M) :
     (ρ.baseChangeTransIso B C).symm (c ⊗ₜ x) = c ⊗ₜ (1 ⊗ₜ x) :=
-  TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul A B C c x
+  ρ.toRepresentation.baseChangeTowerEquiv_symm_tmul c x
 
 end BaseChangeTrans
 
@@ -1019,6 +1039,19 @@ theorem dual_apply (ρ : ContinuousRep Γ A M) (g : Γ) :
 theorem dual_apply_apply (ρ : ContinuousRep Γ A M) (g : Γ) (ψ : Module.Dual A M) (x : M) :
     ρ.dual g ψ x = ψ (ρ g⁻¹ x) :=
   (rfl)
+
+variable [TopologicalSpace (Module.Dual A (A × A))] [IsModuleTopology A (Module.Dual A (A × A))] in
+/-- In dual coordinates the lower left entry is the negative of the original upper
+right entry. -/
+theorem dual_characterExtension_apply_basis_pair (ψ : Γ →ₜ* Multiplicative A) (g : Γ)
+    (φ : Module.Dual A (A × A)) :
+    let f := (characterExtension ψ).dual g φ
+    (f (1, 0), f (0, 1)) = (φ (1, 0), φ (0, 1) - (ψ g).toAdd * φ (1, 0)) := by
+  have he : (-(ψ g).toAdd, (1 : A)) = (0, 1) - (ψ g).toAdd • ((1, 0) : A × A) := by
+    ext <;> simp
+  simp only [dual_apply_apply, characterExtension_apply,
+    map_inv, toAdd_inv, mul_zero, add_zero, mul_one, zero_add, he, map_sub,
+    map_smul, smul_eq_mul]
 
 end Dual
 

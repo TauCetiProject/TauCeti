@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.Analysis.Calculus.DSlope
 import TauCeti.Analysis.Calculus.Deriv.Mul
 
@@ -17,8 +18,11 @@ congruence, and coordinate factorization also use the derivative at the base poi
 
 ## Main results
 
+* `TauCeti.eqOn_of_sub_smul_eq_sub_smul`: functions continuous on an open set that agree after
+  multiplication by `t - c` agree on the whole set.
 * `TauCeti.sub_inv_smul_eq_dslope_add_sub_inv_smul`: off the base point `a`, the Cauchy kernel
   `(b - a)⁻¹ • f b` is `dslope f a b` plus the polar part `(b - a)⁻¹ • f a`.
+* `Function.Odd.even_dslope_zero`: the divided difference at `0` of an odd function is even.
 * `TauCeti.dslope_comm`: `dslope` is symmetric in its two point arguments.
 * `TauCeti.norm_dslope_eq_one_of_norm_sub_map_eq`: a map that moves two points exactly as far
   apart as they already are has unimodular difference quotient between them. This is the
@@ -32,6 +36,8 @@ congruence, and coordinate factorization also use the derivative at the base poi
   remainder, `f b = Σ_{j<n} (b - a)^j • c_j + (b - a)^n • q_n b`, where `c_j` is the value at `a`
   of the `j`-th iterated divided difference `(swap dslope a)^[j] f` and `q_n` is the `n`-th one.
   For an analytic `f` the `c_j` are its Taylor coefficients at `a` and `q_n` is analytic.
+* `TauCeti.sub_mul_sub_smul_dslope_dslope_of_zero`: a function vanishing at two distinct points
+  `a` and `b` is `(z - a) (z - b)` times its double divided difference `dslope (dslope f a) b`.
 * `TauCeti.dslope_mul`: the product rule for divided differences.
 * `TauCeti.dslope_neg`: the divided difference of `-f` is the negative of that of `f`.
 * `TauCeti.dslope_const`, `TauCeti.dslope_id`: the divided differences of a constant and of the
@@ -54,6 +60,20 @@ theorem eq_const_add_sub_smul_dslope {𝕜 E : Type*} [NontriviallyNormedField �
     f = (fun _ ↦ f a) + (fun z ↦ z - a) • dslope f a := by
   funext z
   exact eq_add_of_sub_eq' (sub_smul_dslope f a z).symm
+
+/-- **Cancelling a linear factor.** Let `F` be a `𝕜`-module with a Hausdorff topology (no
+continuity of the operations is needed). Two functions `𝕜 → F` continuous on an open set `U` that
+agree on `U` after multiplication by `t - c` agree on all of `U`, also at `c`. This is the
+uniqueness of the continuous factor `dslope f c` in `f t - f c = (t - c) • dslope f c t`. -/
+theorem eqOn_of_sub_smul_eq_sub_smul {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommMonoid F] [Module 𝕜 F]
+    [TopologicalSpace F] [T2Space F] {U : Set 𝕜} (hU : IsOpen U) {g h : 𝕜 → F}
+    (hg : ContinuousOn g U) (hh : ContinuousOn h U) {c : 𝕜}
+    (hgh : ∀ t ∈ U, (t - c) • g t = (t - c) • h t) : Set.EqOn g h U :=
+  Set.EqOn.of_subset_closure (s := U ∩ {c}ᶜ)
+    (fun t ht ↦ smul_right_injective F (sub_ne_zero.2 ht.2) (hgh t ht.1)) hg hh
+    Set.inter_subset_left
+    ((dense_compl_singleton c).open_subset_closure_inter hU)
 
 /-- **The Cauchy kernel split through the divided difference.** Off the base point,
 `(b - a)⁻¹ • f b = dslope f a b + (b - a)⁻¹ • f a`: the divided difference is the regular part of
@@ -116,6 +136,17 @@ theorem sum_add_pow_sub_smul_iterate_dslope {𝕜 E : Type*} [NontriviallyNormed
       ← Finset.smul_sum, pow_zero, one_smul, Function.iterate_zero_apply]
     rw [add_right_comm, ← smul_add, ih]
     exact eq_sub_iff_add_eq.1 (sub_smul_dslope f a b)
+
+/-- **Factoring out two zeros.** A function vanishing at two distinct points `a` and `b` is
+`(z - a) (z - b)` times its double divided difference `dslope (dslope f a) b`. That divided
+difference is continuous when `f` is continuous and differentiable at `a` and `b`
+(`TauCeti.continuous_dslope_dslope`). -/
+theorem sub_mul_sub_smul_dslope_dslope_of_zero {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E} {a b : 𝕜} (ha : f a = 0) (hb : f b = 0)
+    (hab : a ≠ b) (z : 𝕜) : ((z - a) * (z - b)) • dslope (dslope f a) b z = f z := by
+  have h₁ : dslope f a b = 0 := by
+    rw [dslope_of_ne f hab.symm, slope_def_module, ha, hb, sub_zero, smul_zero]
+  rw [mul_smul, sub_smul_dslope_of_zero h₁, sub_smul_dslope_of_zero ha]
 
 /-- **Product rule for divided differences.** If `f` and `g` are differentiable at `a`, then
 `dslope (f * g) a b = f a * dslope g a b + dslope f a b * g b` for every `b`. -/
@@ -215,3 +246,14 @@ theorem eventuallyEq_dslope_update_of_factorization {𝕜 ι F : Type*}
     exact smul_right_injective _ (sub_ne_zero.mpr hzi) hmul
 
 end TauCeti
+
+/-- The divided difference at `0` of an odd function is even. -/
+theorem Function.Odd.even_dslope_zero {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E}
+    (hf : Function.Odd f) : Function.Even (dslope f 0) := by
+  intro t
+  by_cases ht : t = 0
+  · simp [ht]
+  have h0 : f 0 = -f 0 := by simpa only [neg_zero] using hf 0
+  have hsmul : -(t⁻¹ • f 0) = t⁻¹ • f 0 := by rw [← smul_neg, ← h0]
+  simp [dslope_of_ne, ht, slope_def_module, hf t, sub_eq_add_neg, ← h0, hsmul]

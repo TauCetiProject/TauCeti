@@ -8,8 +8,11 @@ module
 import Mathlib.Algebra.FiveLemma
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
-import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.RingTheory.Flat.Basic
+import TauCeti.Algebra.Exact.LongSequence
+import TauCeti.Algebra.Homology.Ext.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Prod
+public import TauCeti.Logic.Function.BijectiveUpTo
 
 /-!
 # Flat base change of `Ext`-groups along actions on the target
@@ -28,6 +31,10 @@ cokernels of monomorphisms between its members. The last point is the five lemma
 long exact sequences of `Ext`-groups, the first of which stays exact after `B ⊗[A] -` since `B`
 is flat over `A`.
 
+For two actions `ρ` of `A` and `ρ'` of `A'` on `F`, the identity of `Ext P F n` is an additive
+equivalence (`TauCeti.Abelian.ExtWithAction.addEquiv`); for a ring map `f : A' →+* A` with
+`ρ' a = ρ (f a)`, it is `f`-semilinear (`TauCeti.Abelian.ExtWithAction.restrictScalars`).
+
 This is the algebraic core of flat base change for the cohomology of quasi-coherent modules,
 where `P` runs through the free abelian sheaves `ℤ_U` on opens `U` and a short exact sequence
 `0 ⟶ ℤ_{U ∩ V} ⟶ ℤ_U ⊕ ℤ_V ⟶ ℤ_{U ∪ V} ⟶ 0` gives the Mayer–Vietoris sequence.
@@ -39,6 +46,12 @@ where `P` runs through the free abelian sheaves `ℤ_U` on opens `U` and a short
   `TauCeti.Abelian.ExtWithAction.bijective_X₁_of_shortExact`: two-out-of-three on short exact
   sequences for any family of additive maps `M ⊗[A] ExtWithAction ρ P n →+ ExtWithAction σ P n`
   commuting with `precompLinearMap`, with `M` flat over `A`.
+- `TauCeti.Abelian.ExtWithAction.addEquiv`: for actions `ρ` of `A` and `ρ'` of `A'` on `F`, the
+  identity of `Ext P F n` as an additive equivalence.
+- `TauCeti.Abelian.ExtWithAction.restrictScalars`: when moreover `ρ' a = ρ (f a)` along
+  `f : A' →+* A`, the same map is `f`-semilinear
+  (`TauCeti.Abelian.ExtWithAction.coe_restrictScalars`,
+  `TauCeti.Abelian.ExtWithAction.restrictScalars_bijective`).
 - `TauCeti.Abelian.ExtWithAction.bijective_baseChange_of_iso`,
   `TauCeti.Abelian.ExtWithAction.bijective_baseChange_biprod`,
   `TauCeti.Abelian.ExtWithAction.bijective_baseChange_of_shortExact`: the closure
@@ -107,21 +120,40 @@ lemma toExt_precompLinearMap {P P' : C} {m : ℕ} (α : Ext P P' m) {n n' : ℕ}
     (x : ExtWithAction ρ P' n) : toExt ρ (precompLinearMap ρ α h x) = α.comp (toExt ρ x) h :=
   (rfl)
 
+/-- Precomposition with the identity morphism is the identity map. -/
+@[simp]
+lemma precompLinearMap_mk₀_id {P : C} (n : ℕ) :
+    precompLinearMap ρ (mk₀ (𝟙 P)) (zero_add n) = LinearMap.id := by
+  ext x
+  apply (toExt ρ).injective
+  rw [toExt_precompLinearMap, mk₀_id_comp, LinearMap.id_apply]
+
+/-- Precomposition reverses composition: precomposing with `α.comp β` is precomposing with `β`,
+then with `α`. -/
+lemma precompLinearMap_comp {P P' P'' : C} {a b c : ℕ} (α : Ext P P' a) (β : Ext P' P'' b)
+    (h : a + b = c) {n n' n'' : ℕ} (h₁ : b + n = n') (h₂ : a + n' = n'') (h₃ : c + n = n'') :
+    precompLinearMap ρ (α.comp β h) h₃ =
+      (precompLinearMap ρ α h₂).comp (precompLinearMap ρ β h₁) := by
+  ext x
+  apply (toExt ρ).injective
+  rw [LinearMap.comp_apply, toExt_precompLinearMap, toExt_precompLinearMap, toExt_precompLinearMap]
+  exact comp_assoc α β (toExt ρ x) h h₁ (by omega)
+
+/-- Precomposing with `f ≫ g` is precomposing with `g`, then with `f`. -/
+lemma precompLinearMap_mk₀_comp {P P' P'' : C} (f : P ⟶ P') (g : P' ⟶ P'') (n : ℕ) :
+    precompLinearMap ρ (mk₀ (f ≫ g)) (zero_add n) =
+      (precompLinearMap ρ (mk₀ f) (zero_add n)).comp
+        (precompLinearMap ρ (mk₀ g) (zero_add n)) := by
+  rw [← mk₀_comp_mk₀]
+  exact precompLinearMap_comp ρ _ _ _ _ _ _
+
 /-- Precomposition with an isomorphism, as an `A`-linear equivalence. -/
 noncomputable def precompLinearEquiv {P P' : C} (e : P ≅ P') (n : ℕ) :
     ExtWithAction ρ P' n ≃ₗ[A] ExtWithAction ρ P n :=
   LinearEquiv.ofLinearMap (precompLinearMap ρ (mk₀ e.hom) (zero_add n))
     (precompLinearMap ρ (mk₀ e.inv) (zero_add n))
-    (LinearMap.ext fun x ↦ by
-      -- Forget the transported module structure and compute composition in Ext.
-      change (mk₀ e.hom).comp ((mk₀ e.inv).comp (toExt ρ x) (zero_add n)) (zero_add n) =
-        toExt ρ x
-      rw [← comp_assoc_of_second_deg_zero, mk₀_comp_mk₀, e.hom_inv_id, mk₀_id_comp])
-    (LinearMap.ext fun x ↦ by
-      -- Forget the transported module structure and compute composition in Ext.
-      change (mk₀ e.inv).comp ((mk₀ e.hom).comp (toExt ρ x) (zero_add n)) (zero_add n) =
-        toExt ρ x
-      rw [← comp_assoc_of_second_deg_zero, mk₀_comp_mk₀, e.inv_hom_id, mk₀_id_comp])
+    (by rw [← precompLinearMap_mk₀_comp, e.hom_inv_id, precompLinearMap_mk₀_id])
+    (by rw [← precompLinearMap_mk₀_comp, e.inv_hom_id, precompLinearMap_mk₀_id])
 
 @[simp]
 lemma toExt_precompLinearEquiv {P P' : C} (e : P ≅ P') (n : ℕ) (x : ExtWithAction ρ P' n) :
@@ -133,6 +165,12 @@ lemma toExt_precompLinearEquiv_symm {P P' : C} (e : P ≅ P') (n : ℕ) (x : Ext
     toExt ρ ((precompLinearEquiv ρ e n).symm x) =
       (mk₀ e.inv).comp (toExt ρ x) (zero_add n) :=
   (rfl)
+
+/-- The linear map underlying `precompLinearEquiv ρ e n` is precomposition with `mk₀ e.hom`. -/
+lemma precompLinearEquiv_toLinearMap {P P' : C} (e : P ≅ P') (n : ℕ) :
+    (precompLinearEquiv ρ e n).toLinearMap = precompLinearMap ρ (mk₀ e.hom) (zero_add n) :=
+  LinearMap.ext fun x ↦ (toExt ρ).injective <| by
+    rw [LinearEquiv.coe_toLinearMap, toExt_precompLinearEquiv, toExt_precompLinearMap]
 
 /-- Exactness of the rows of the long exact sequence of `Ext`-groups, in the form needed for the
 five lemma. -/
@@ -152,6 +190,62 @@ lemma exact_precompLinearMap_extClass_mk₀_g {S : ShortComplex C} (hS : S.Short
       (precompLinearMap ρ (mk₀ S.g) (zero_add (n + 1))) :=
   (ShortComplex.ab_exact_iff_function_exact _).1
     (contravariant_sequence_exact₃' hS F n (n + 1) (add_comm 1 n))
+
+section RestrictScalars
+
+variable {A' : Type*} [Semiring A'] (ρ' : A' →+* End F)
+
+/-- For two actions `ρ` of `A` and `ρ'` of `A'` on the same `F`, the identity of `Ext P F n`, as
+an additive equivalence `ExtWithAction ρ' P n ≃+ ExtWithAction ρ P n`. -/
+noncomputable def addEquiv (P : C) (n : ℕ) : ExtWithAction ρ' P n ≃+ ExtWithAction ρ P n :=
+  (toExt ρ').trans (toExt ρ).symm
+
+/-- `addEquiv` does not change the underlying `Ext` class. -/
+@[simp]
+lemma toExt_addEquiv (P : C) (n : ℕ) (x : ExtWithAction ρ' P n) :
+    toExt ρ (addEquiv ρ ρ' P n x) = toExt ρ' x :=
+  AddEquiv.apply_symm_apply _ _
+
+/-- The inverse of `addEquiv` does not change the underlying `Ext` class. -/
+@[simp]
+lemma toExt_addEquiv_symm (P : C) (n : ℕ) (x : ExtWithAction ρ P n) :
+    toExt ρ' ((addEquiv ρ ρ' P n).symm x) = toExt ρ x :=
+  AddEquiv.apply_symm_apply _ _
+
+variable (f : A' →+* A) {ρ'}
+
+/-- For an action `ρ'` of `A'` on `F` with `ρ' a = ρ (f a)`, the identity of `Ext P F n`, as an
+`f`-semilinear map from the `A'`-module `ExtWithAction ρ' P n` to the `A`-module
+`ExtWithAction ρ P n`. -/
+noncomputable def restrictScalars (h : ∀ a, ρ' a = ρ (f a)) (P : C) (n : ℕ) :
+    ExtWithAction ρ' P n →ₛₗ[f] ExtWithAction ρ P n where
+  toFun x := (toExt ρ).symm (toExt ρ' x)
+  map_add' x y := by simp only [map_add]
+  map_smul' a x := by rw [smul_toExt_symm, toExt_smul, h]
+
+/-- `restrictScalars` is the identity of `Ext P F n`. -/
+lemma restrictScalars_apply (h : ∀ a, ρ' a = ρ (f a)) (P : C) (n : ℕ) (x : ExtWithAction ρ' P n) :
+    restrictScalars ρ f h P n x = (toExt ρ).symm (toExt ρ' x) :=
+  (rfl)
+
+/-- `restrictScalars` is `addEquiv` as a function. -/
+lemma coe_restrictScalars (h : ∀ a, ρ' a = ρ (f a)) (P : C) (n : ℕ) :
+    ⇑(restrictScalars ρ f h P n) = addEquiv ρ ρ' P n :=
+  (rfl)
+
+/-- `restrictScalars` does not change the underlying `Ext` class. -/
+@[simp]
+lemma toExt_restrictScalars (h : ∀ a, ρ' a = ρ (f a)) (P : C) (n : ℕ)
+    (x : ExtWithAction ρ' P n) : toExt ρ (restrictScalars ρ f h P n x) = toExt ρ' x := by
+  rw [restrictScalars_apply, AddEquiv.apply_symm_apply]
+
+/-- `restrictScalars` is bijective. -/
+lemma restrictScalars_bijective (h : ∀ a, ρ' a = ρ (f a)) (P : C) (n : ℕ) :
+    Function.Bijective (restrictScalars ρ f h P n) := by
+  rw [coe_restrictScalars]
+  exact (addEquiv ρ ρ' P n).bijective
+
+end RestrictScalars
 
 end ExtWithAction
 
@@ -239,20 +333,11 @@ lemma bijective_baseChange_biprod {P₁ P₂ : C} {n : ℕ}
   have key : πG ∘ ⇑(baseChange ρ σ η hη (P₁ ⊞ P₂) n) =
       Prod.map (baseChange ρ σ η hη P₁ n) (baseChange ρ σ η hη P₂ n) ∘
         ⇑(TensorProduct.prodRight A A B _ _) ∘ ⇑(πF.lTensor B) := by
-    have hprod (z : B ⊗[A] ExtWithAction ρ (P₁ ⊞ P₂) n) :
-        TensorProduct.prodRight A A B _ _ (πF.lTensor B z) =
-          ((precompLinearMap ρ (mk₀ biprod.inl) (zero_add n)).lTensor B z,
-            (precompLinearMap ρ (mk₀ biprod.inr) (zero_add n)).lTensor B z) := by
-      induction z using TensorProduct.inductionOn with
-      | tmul b x => rfl
-      | add z z' hz hz' =>
-        simp only [map_add, hz, hz']
-        rfl
     funext z
     -- The canonical product splitting identifies both components with precomposition.
     change _ = Prod.map (baseChange ρ σ η hη P₁ n) (baseChange ρ σ η hη P₂ n)
       (TensorProduct.prodRight A A B _ _ (πF.lTensor B z))
-    rw [hprod]
+    rw [TensorProduct.prodRight_lTensor_prod]
     exact Prod.ext
       (baseChange_lTensor_precompLinearMap_apply ρ σ η hη (mk₀ biprod.inl) (zero_add n) z).symm
       (baseChange_lTensor_precompLinearMap_apply ρ σ η hη (mk₀ biprod.inr) (zero_add n) z).symm
@@ -304,6 +389,38 @@ lemma bijective_X₃_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
       (hg₂ := exact_precompLinearMap_extClass_mk₀_g σ hS n)
       (hg₃ := exact_precompLinearMap_mk₀_g_f σ hS (n + 1))
       (hi₁ := (h₂ n).surjective) (hi₂ := h₁ n) (hi₄ := h₂ (n + 1)) (hi₅ := (h₁ (n + 1)).injective)
+
+/-- The long exact sequence in `M ⊗[A] ExtWithAction ρ` induced by a short exact sequence `hS`
+for a flat `A`-module `M`. -/
+private noncomputable def longExactSeq_lTensor {A' : Type*} [CommRing A'] (M' : Type*)
+    [AddCommGroup M'] [Module A' M'] [Module.Flat A' M'] {F' : C} (ρ' : A' →+* End F')
+    {S : ShortComplex C} (hS : S.ShortExact) : TauCeti.LongExactSeq where
+  A n := M' ⊗[A'] ExtWithAction ρ' S.X₃ n
+  B n := M' ⊗[A'] ExtWithAction ρ' S.X₂ n
+  C n := M' ⊗[A'] ExtWithAction ρ' S.X₁ n
+  f n := ((precompLinearMap ρ' (mk₀ S.g) (zero_add n)).lTensor M').toAddMonoidHom
+  g n := ((precompLinearMap ρ' (mk₀ S.f) (zero_add n)).lTensor M').toAddMonoidHom
+  δ n := ((precompLinearMap ρ' hS.extClass (add_comm 1 n)).lTensor M').toAddMonoidHom
+  exact_f_g n := Module.Flat.lTensor_exact M' (exact_precompLinearMap_mk₀_g_f ρ' hS n)
+  exact_g_delta n := Module.Flat.lTensor_exact M' (exact_precompLinearMap_mk₀_f_extClass ρ' hS n)
+  exact_delta_f n := Module.Flat.lTensor_exact M' (exact_precompLinearMap_extClass_mk₀_g ρ' hS n)
+  injective_f := have := hS.epi_g
+    Module.Flat.lTensor_preserves_injective_linearMap _ (precomp_mk₀_injective_of_epi F' S.g)
+
+/-- **Stepwise four-lemma (right term)** for a family of maps
+`M ⊗[A] ExtWithAction ρ P n →+ ExtWithAction σ P n` commuting with `precompLinearMap`, with `M`
+flat over `A`: `r + 1` conditions of `BijectiveUpTo` on `S.X₂` and `r` on `S.X₁` yield `r + 1`
+conditions on `S.X₃`. -/
+lemma bijectiveUpTo_X₃_of_shortExact {S : ShortComplex C} (hS : S.ShortExact) {r : ℕ}
+    (h₂ : TauCeti.BijectiveUpTo (fun n ↦ (φ S.X₂ n : _ → _)) (r + 1))
+    (h₁ : TauCeti.BijectiveUpTo (fun n ↦ (φ S.X₁ n : _ → _)) r) :
+    TauCeti.BijectiveUpTo (fun n ↦ (φ S.X₃ n : _ → _)) (r + 1) :=
+  TauCeti.LongExactSeq.IsHom.four_lemma
+    (L := longExactSeq_lTensor M ρ hS) (L' := hS.extContravariantLongExactSeq G)
+    { comm_f_apply := fun n x ↦ DFunLike.congr_fun (hφ (mk₀ S.g) (zero_add n)) x
+      comm_g_apply := fun n x ↦ DFunLike.congr_fun (hφ (mk₀ S.f) (zero_add n)) x
+      comm_delta_apply := fun n x ↦ DFunLike.congr_fun (hφ hS.extClass (add_comm 1 n)) x }
+    (r := r + 1) h₂ h₁
 
 /-- **Two out of three (middle term)** for a family of maps
 `M ⊗[A] ExtWithAction ρ P n →+ ExtWithAction σ P n` commuting with `precompLinearMap`, with `M`

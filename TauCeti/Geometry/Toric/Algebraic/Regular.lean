@@ -41,9 +41,9 @@ the boundary coordinates, twists them by `B`, and acts on the torus coordinates 
 * `TauCeti.Toric.IsRegularCone`: a toric cone admitting an extending basis.
 * `TauCeti.Toric.isRegularCone_bot`: the zero cone, whose affine chart is the dense torus, is
   regular.
-* `TauCeti.Toric.isRegularCone_hull_singleton`: the cone spanned by a primitive lattice vector,
-  whose affine chart is the mixed chart `ℂ × (ℂ ^ *) ^ (n - 1)` with a single boundary coordinate,
-  is regular.
+* `TauCeti.Toric.isRegularCone_hull_singleton` and `TauCeti.Toric.isRegularCone_rayCone`: the
+  cone spanned by a primitive lattice vector, whose affine chart is the mixed chart
+  `ℂ × (ℂ ^ *) ^ (n - 1)` with a single boundary coordinate, is regular.
 * `TauCeti.Toric.IsRegularCone.of_isFaceOf` and `TauCeti.Toric.IsRegularCone.face`: a face of a
   regular cone is regular. Since the pairwise intersections of the cones of a fan are faces, this
   also makes the overlaps of the affine charts of a regular fan regular.
@@ -207,6 +207,12 @@ theorem isRegularCone_hull_singleton (hi : IsIntegralLattice i) {v : N} (hv : Is
   simp only [Function.Embedding.coeFn_mk, hbj]
   exact isPrimitiveGenerator_iff.2 ⟨hmem, hv⟩
 
+/-- The cone spanned by a primitive lattice vector is regular. -/
+theorem isRegularCone_rayCone (hi : IsIntegralLattice i) {v : N} (hv : IsPrimitive v) :
+    IsRegularCone i (rayCone i v) := by
+  rw [rayCone_def]
+  exact isRegularCone_hull_singleton hi hv
+
 /-! ### Faces -/
 
 namespace IsRegularCone
@@ -309,7 +315,7 @@ theorem isUnit_det_toMatrix_submatrix_inr {ι : Type*} [Fintype ι] [DecidableEq
     -- The ray block is the identity, since the two bases agree at the indices of a ray.
     · rw [Module.Basis.toMatrix_apply, (hB ρ).unique hi (hray ρ) (hB' ρ), Module.Basis.repr_self,
         Matrix.one_apply]
-      simp [Finsupp.single_apply, eq_comm]
+      simp [Finsupp.single_apply]
     -- The nonray-row, ray-column block vanishes, since a nonray index is not a ray index.
     · rw [Module.Basis.toMatrix_apply, (hB ρ).unique hi (hray ρ) (hB' ρ), Module.Basis.repr_self]
       simp
@@ -360,7 +366,6 @@ theorem toMatrix_apply (hi : IsIntegralLattice i) (hb : IsExtendingBasis i b r)
     (hρ : (ρ.toPointedCone : ConvexCone ℝ V).Salient)
     (j : Fin n') : b'.toMatrix b j (r ρ) = if j = r' ρ then 1 else 0 := by
   rw [Module.Basis.toMatrix_apply, hb.repr_basis_apply hi hb' ρ hρ, Finsupp.single_apply]
-  exact if_congr eq_comm rfl rfl
 
 /-- The nonray-row, ray-column block of the transition matrix between two extending bases
 vanishes at a salient ray. -/

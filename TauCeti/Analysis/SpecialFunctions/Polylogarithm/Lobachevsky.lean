@@ -39,6 +39,8 @@ equivalently `Λ(θ) = Im Li₂(e^{2iθ}) / 2`, which is how the series is prove
 * `TauCeti.Polylog.lobachevsky_neg`, `TauCeti.Polylog.lobachevsky_periodic`,
   `TauCeti.Polylog.lobachevsky_pi_sub` and `TauCeti.Polylog.lobachevsky_two_mul`: oddness,
   `π`-periodicity, reflection and duplication.
+* `TauCeti.Polylog.lobachevsky_arg_inv`: `Λ(arg w⁻¹) = -Λ(arg w)` for every complex `w`.
+* `TauCeti.Polylog.integral_log_two_mul_cos`: `∫₀^a log |2 cos t| dt = Λ(π/2 - a)`.
 * `TauCeti.Polylog.hasDerivAt_lobachevsky`: the derivative away from the multiples of `π`.
 * `TauCeti.Polylog.lobachevsky_eq_im_polylog_two`: `Λ(θ) = Im Li₂(e^{2iθ}) / 2`.
 * `TauCeti.Polylog.hasSum_lobachevsky` and `TauCeti.Polylog.tendstoUniformly_lobachevsky`:
@@ -136,6 +138,13 @@ theorem lobachevsky_periodic : Function.Periodic lobachevsky π := by
 theorem lobachevsky_pi_sub (θ : ℝ) : lobachevsky (π - θ) = -lobachevsky θ := by
   rw [sub_eq_neg_add, lobachevsky_periodic, lobachevsky_neg]
 
+/-- Lobachevsky's function at the argument of an inverse: `Λ(arg w⁻¹) = -Λ(arg w)`. On the
+negative real axis `arg w⁻¹ = arg w = π`, where `Λ` vanishes. -/
+@[simp] theorem lobachevsky_arg_inv (w : ℂ) :
+    lobachevsky (Complex.arg w⁻¹) = -lobachevsky (Complex.arg w) := by
+  rw [Complex.arg_inv]
+  split_ifs with h <;> simp [h]
+
 /-- Away from the zeros of `sin (2t)`, `log (2 sin 2t) = log (2 sin t) + log (2 sin (t + π/2))`;
 this holds off a discrete set, which is enough to integrate it. -/
 private lemma log_two_mul_sin_two_mul_eventuallyEq :
@@ -167,6 +176,17 @@ theorem lobachevsky_two_mul (θ : ℝ) :
     intervalIntegral.integral_add (intervalIntegrable_log_two_mul_sin _ _) hint,
     hshift, integral_log_two_mul_sin_zero_pi_div_two]
   ring
+
+/-- The log-cosine integral in terms of Lobachevsky's function: `∫₀^a log |2 cos t| dt = Λ(π/2 - a)`
+for every real `a`. -/
+theorem integral_log_two_mul_cos (a : ℝ) :
+    ∫ t in 0..a, log (2 * cos t) = lobachevsky (π / 2 - a) := by
+  have h := intervalIntegral.integral_comp_sub_left (a := 0) (b := a)
+    (fun u ↦ log (2 * sin u)) (π / 2)
+  simp only [sin_pi_div_two_sub, sub_zero] at h
+  rw [h, ← intervalIntegral.integral_interval_sub_left (a := 0)
+    (intervalIntegrable_log_two_mul_sin _ _) (intervalIntegrable_log_two_mul_sin _ _),
+    integral_log_two_mul_sin_zero_pi_div_two, zero_sub, lobachevsky_def]
 
 /-- Lobachevsky's function is continuous. -/
 theorem continuous_lobachevsky : Continuous lobachevsky :=

@@ -96,6 +96,9 @@ frequency derivative of its Fourier transform.
   of the position multiplies its quantization by `ψ`, `Op(ψ a) u = ψ Op(a) u`.
 * `TauCeti.Symbol.quantizeSchwartzValue_comp_comp`: quantizing `L ∘ a(x, ξ) ∘ K` for constant
   maps `L` and `K` of the fibres gives `L ∘ Op(a) (K ∘ u)`.
+* `TauCeti.Symbol.quantizeSchwartzValue_postcompCLM_of_comp_eq`: if constant maps `K` and `L` of
+  the fibres intertwine `a` with a coefficient `b`, `b(x, ξ) ∘ K = L ∘ a(x, ξ)`, then
+  `Op(b) (K ∘ u) = L ∘ Op(a) u`.
 * `TauCeti.Symbol.quantizeSchwartzValue_map_singleEntryMap`: a scalar symbol placed into
   `V →L[ℂ] W` by `w ∘ a(x, ξ) ∘ K` quantizes to `Op(a) (K ∘ u) • w`.
 * `TauCeti.differentiable_quantizeSchwartzValue` and
@@ -1118,6 +1121,25 @@ theorem quantizeSchwartzValue_comp_comp [CompleteSpace V] [CompleteSpace W] {V' 
   simp only [ContinuousLinearMap.comp_apply, SchwartzMap.fourier_postcompCLM_apply,
     Circle.smul_def, map_smul]
 
+/-- **Quantization intertwines constant maps of the fibres.** Let `K : V →L[ℂ] V'` and
+`L : W →L[ℂ] W'` intertwine a symbol `a` with a coefficient `b`, `b(x, ξ) ∘ K = L ∘ a(x, ξ)`.
+Then `Op(b) (K ∘ u) = L ∘ Op(a) u`. -/
+theorem quantizeSchwartzValue_postcompCLM_of_comp_eq [CompleteSpace V] [CompleteSpace W]
+    {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V'] [CompleteSpace V']
+    [NormedAddCommGroup W'] [NormedSpace ℂ W'] [CompleteSpace W'] (a : Symbol n V W m)
+    {b : CoordinateSpace n × CoordinateSpace n → V' →L[ℂ] W'} (K : V →L[ℂ] V') (L : W →L[ℂ] W')
+    (h : ∀ p, b p ∘L K = L ∘L a.coefficient p) (u : 𝓢(CoordinateSpace n, V))
+    (x : CoordinateSpace n) :
+    quantizeSchwartzValue b (u.postcompCLM K) x = L (quantizeSchwartzValue a.coefficient u x) := by
+  obtain ⟨C, -, hC⟩ := a.exists_bound_coefficient_slice x
+  rw [quantizeSchwartzValue_def, quantizeSchwartzValue_def, ← L.integral_comp_comm
+    (integrable_quantizeSchwartzValue_integrand
+      (a.continuous_coefficient_slice x).aestronglyMeasurable hC (𝓕 u))]
+  congr 1
+  funext ζ
+  rw [SchwartzMap.fourier_postcompCLM_apply, ← ContinuousLinearMap.comp_apply (b _) K, h]
+  simp only [ContinuousLinearMap.comp_apply, Circle.smul_def, map_smul]
+
 /-- Quantizing a scalar symbol placed into `V →L[ℂ] W` by `TauCeti.Symbol.singleEntryMap K w` on
 `u` gives the quantization of the scalar symbol on `K ∘ u`, times `w`. -/
 theorem quantizeSchwartzValue_map_singleEntryMap [CompleteSpace V] [CompleteSpace W]
@@ -1155,6 +1177,31 @@ theorem apply_quantizeSchwartzValue_eq_sum [FiniteDimensional ℂ V] [CompleteSp
     simp [b.sum_repr]
   conv_lhs => rw [hu, quantizeSchwartzValue_sum_right, map_sum]
   exact Finset.sum_congr rfl fun i _ ↦ (quantizeSchwartzValue_map_entryMap a ℓ (b i) _ x).symm
+
+/-- **Entries of a matrix symbol transported along a basis.** Transport a symbol `A` with values in
+matrices `ℂ^ι → ℂ^ι` to `W` by the coordinates along a basis `c` of `W`. Then the scalar
+quantizations of the entries of the transported symbol along `c`, applied to the components of `f`,
+add up to the components of the quantization of `A` on `f`. -/
+theorem sum_quantizeSchwartzValue_map_entryMap_equivFunL [FiniteDimensional ℂ W] {ι : Type*}
+    [Fintype ι] (c : Module.Basis ι ℂ W) (A : Symbol n (ι → ℂ) (ι → ℂ) m)
+    (f : 𝓢(CoordinateSpace n, ι → ℂ)) (x : CoordinateSpace n) (l : ι) :
+    ∑ k, quantizeSchwartzValue ((A.map ((c.equivFunL.symm.arrowCongr
+        c.equivFunL.symm).toContinuousLinearMap.restrictScalars ℝ)).map
+        (entryMap (c.coord l).toContinuousLinearMap (c k))).coefficient
+      (f.postcompCLM (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : ι ↦ ℂ) k)) x =
+      quantizeSchwartzValue A.coefficient f x l := by
+  have := FiniteDimensional.completeSpace ℂ W
+  have hc (v : ι → ℂ) (k : ι) : c.repr (c.equivFunL.symm v) k = v k :=
+    congrFun (c.equivFunL.apply_symm_apply v) k
+  have hf (k : ι) : f.postcompCLM (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : ι ↦ ℂ) k) =
+      (f.postcompCLM (c.equivFunL.symm : (ι → ℂ) →L[ℂ] W)).postcompCLM
+        (c.coord k).toContinuousLinearMap := by
+    ext z
+    simp [hc]
+  simp only [hf]
+  rw [← apply_quantizeSchwartzValue_eq_sum, coefficient_map_arrowCongr,
+    quantizeSchwartzValue_arrowCongr]
+  simp [hc]
 
 open scoped ContDiff in
 /-- **Multiplication by a smooth function of the position.** The quantization of the symbol

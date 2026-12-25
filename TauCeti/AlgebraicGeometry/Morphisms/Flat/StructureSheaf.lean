@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 public import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Geometrically.Connected
 
 /-!
 # The pushforward of the structure sheaf under flat base change
@@ -50,7 +51,9 @@ point is needed in this version.
   isomorphisms on the sections over all opens once it does so over a basis of opens.
 * `TauCeti.AlgebraicGeometry.isIso_app_pullback_fst_of_flat` and
   `TauCeti.AlgebraicGeometry.isIso_app_pullback_snd_of_flat`: `f_* 𝒪_X = 𝒪_S` is stable under
-  flat base change for quasi-compact quasi-separated `f`.
+  flat base change for quasi-compact quasi-separated `f`, and
+  `TauCeti.AlgebraicGeometry.isIso_app_of_isPullback_of_flat` is the same for the projection of
+  any pullback square.
 * `AlgebraicGeometry.Scheme.Hom.isIso_app_of_isIso_appTop_of_isAffine`: over an affine target,
   `f_* 𝒪_X = 𝒪_Y` for quasi-compact quasi-separated `X` as soon as `Γ(Y, 𝒪) ≅ Γ(X, 𝒪)`.
 * `TauCeti.AlgebraicGeometry.isIso_appTop_of_isPullback_of_flat`: over an affine base, an
@@ -58,6 +61,8 @@ point is needed in this version.
 * `TauCeti.AlgebraicGeometry.isIso_app_pullback_fst_of_isIso_appTop`: over a field, a
   quasi-compact quasi-separated scheme with constant global functions satisfies
   `p_* 𝒪_{X_T} = 𝒪_T` after every base change.
+* `TauCeti.AlgebraicGeometry.isIso_app_of_isPullback_of_isIso_appTop`: the same for the
+  projection `X ×_K T ⟶ T` of any pullback square.
 * `TauCeti.AlgebraicGeometry.isIso_app_pullback_fst_of_section`: the same for a universally
   closed quasi-separated integral scheme with a rational point, such as a proper one.
 * `TauCeti.AlgebraicGeometry.appTop_eq_of_comp_snd_eq`: for `X` quasi-compact and
@@ -69,6 +74,10 @@ point is needed in this version.
 * `isIso_app_pullback_fst_of_geometricallyReduced_of_geometricallyConnected`: the same universal
   base-change equality for a universally closed quasi-separated geometrically reduced and
   geometrically connected scheme over a field, without a rational point or irreducibility.
+  `appTop_pullback_fst_surjective_of_geometricallyReduced_of_geometricallyConnected` is the
+  resulting surjectivity on global functions, `Γ(T, 𝒪) ⟶ Γ(T ×_K X, 𝒪)`.
+* `AlgebraicGeometry.GeometricallyConnected.of_isIso_appTop`: a quasi-compact quasi-separated
+  scheme over a field with constant global functions is geometrically connected.
 
 ## References
 
@@ -188,18 +197,25 @@ theorem isIso_app_pullback_snd_of_flat [QuasiCompact f] [QuasiSeparated f] [Flat
   exact (isIso_app_pullback_fst_of_flat f g hf U).comp_isIso'
     ((pullbackSymmetry f g).hom.isIso_app _ fun x _ ↦ ⟨(pullbackSymmetry f g).inv x, by simp⟩)
 
+/-- **Flat base change for `f_* 𝒪_X = 𝒪_S`, for a pullback square.** If `f : X ⟶ S` is
+quasi-compact and quasi-separated and induces isomorphisms `Γ(S, V) ≅ Γ(X, f⁻¹ V)` on all affine
+opens `V` of `S`, then for every flat `g : T ⟶ S` and every pullback square `P = X ×_S T` the
+projection `π : P ⟶ T` induces isomorphisms on the sections over all opens of `T`. -/
+theorem isIso_app_of_isPullback_of_flat {P : Scheme.{u}} {f : X ⟶ S} {g : T ⟶ S} {pX : P ⟶ X}
+    {π : P ⟶ T} (H : IsPullback pX π f g) [QuasiCompact f] [QuasiSeparated f] [Flat g]
+    (hf : ∀ V : S.affineOpens, IsIso (f.app V)) (U : T.Opens) : IsIso (π.app U) := by
+  have h : IsIso (H.isoPullback.hom.app (pullback.snd f g ⁻¹ᵁ U)) := inferInstance
+  rw [← H.isoPullback_hom_snd, Scheme.Hom.comp_app]
+  exact (isIso_app_pullback_snd_of_flat f g hf U).comp_isIso' h
+
 /-- **Flat base change for `Γ(Y, 𝒪) = Γ(X, 𝒪)`.** Let `f : X ⟶ Y` be a morphism from a
 quasi-compact quasi-separated scheme to an affine scheme which induces an isomorphism on global
 sections, for instance `X ⟶ Spec Γ(X, ⊤)`. Then every base change of `f` along a flat morphism
 `g : T ⟶ Y` again induces an isomorphism on global sections. -/
 theorem isIso_appTop_of_isPullback_of_flat {P Y : Scheme.{u}} {f : X ⟶ Y} {g : T ⟶ Y}
     {f' : P ⟶ T} {g' : P ⟶ X} (H : IsPullback g' f' f g) [IsAffine Y] [CompactSpace X]
-    [QuasiSeparatedSpace X] [Flat g] [IsIso f.appTop] : IsIso f'.appTop := by
-  have h₁ := isIso_app_pullback_snd_of_flat f g
-    (fun V ↦ f.isIso_app_of_isIso_appTop_of_isAffine V) ⊤
-  have h₂ : IsIso H.isoPullback.hom.appTop := inferInstanceAs (IsIso (H.isoPullback.hom.app ⊤))
-  rw [← H.isoPullback_hom_snd, Scheme.Hom.comp_appTop]
-  exact h₁.comp_isIso' h₂
+    [QuasiSeparatedSpace X] [Flat g] [IsIso f.appTop] : IsIso f'.appTop :=
+  isIso_app_of_isPullback_of_flat H (fun V ↦ f.isIso_app_of_isIso_appTop_of_isAffine V) ⊤
 
 variable {K : Type u} [Field K]
 
@@ -210,6 +226,22 @@ theorem isIso_app_pullback_fst_of_isIso_appTop (f : X ⟶ Spec (.of K)) [QuasiCo
     [QuasiSeparated f] [IsIso f.appTop] (g : T ⟶ Spec (.of K)) (U : T.Opens) :
     IsIso ((pullback.fst g f).app U) :=
   isIso_app_pullback_fst_of_flat f g (fun V ↦ f.isIso_app_of_isIso_appTop V) U
+
+/-- **`f_* 𝒪_X = 𝒪` universally over a field, for a pullback square.** If `X` is quasi-compact
+and quasi-separated over a field `K` and its global functions are the constants, then for every
+pullback square `P = X ×_K T` the projection `π : P ⟶ T` induces isomorphisms on the sections over
+all opens of `T`. -/
+theorem isIso_app_of_isPullback_of_isIso_appTop {P : Scheme.{u}} {f : X ⟶ Spec (.of K)}
+    {g : T ⟶ Spec (.of K)} {pX : P ⟶ X} {π : P ⟶ T} (H : IsPullback pX π f g) [QuasiCompact f]
+    [QuasiSeparated f] [IsIso f.appTop] (U : T.Opens) : IsIso (π.app U) :=
+  isIso_app_of_isPullback_of_flat H (fun V ↦ f.isIso_app_of_isIso_appTop V) U
+
+/-- A quasi-compact quasi-separated scheme over a field `K` whose only global functions are the
+constants is geometrically connected. -/
+theorem _root_.AlgebraicGeometry.GeometricallyConnected.of_isIso_appTop (f : X ⟶ Spec (.of K))
+    [QuasiCompact f] [QuasiSeparated f] [IsIso f.appTop] : GeometricallyConnected f :=
+  .of_forall_isIso_appTop_pullback_snd fun _ _ y ↦
+    isIso_app_of_isPullback_of_isIso_appTop (IsPullback.of_hasPullback f y) ⊤
 
 /-- **`f_* 𝒪_X = 𝒪` universally for a proper integral scheme with a rational point.** If `X` is
 integral, universally closed and quasi-separated over a field `K` (for instance proper) and has a
@@ -285,5 +317,16 @@ theorem isIso_app_pullback_fst_of_geometricallyReduced_of_geometricallyConnected
   have : IsIso f.appTop := (ConcreteCategory.isIso_iff_bijective _).mpr
     (X.appTop_bijective_of_geometricallyReduced_of_geometricallyConnected K)
   exact TauCeti.AlgebraicGeometry.isIso_app_pullback_fst_of_isIso_appTop f g U
+
+/-- Let `X` be universally closed, quasi-separated, geometrically reduced and geometrically
+connected over a field `K`. Then for every scheme `T` over `K`, every global function on `T ×_K X`
+is the pullback of a global function on `T`. -/
+theorem appTop_pullback_fst_surjective_of_geometricallyReduced_of_geometricallyConnected
+    (f : X ⟶ Spec (.of K)) [UniversallyClosed f] [QuasiSeparated f]
+    [GeometricallyReduced f] [GeometricallyConnected f] (g : T ⟶ Spec (.of K)) :
+    Function.Surjective (pullback.fst g f).appTop := by
+  have : IsIso (pullback.fst g f).appTop :=
+    f.isIso_app_pullback_fst_of_geometricallyReduced_of_geometricallyConnected g ⊤
+  exact (ConcreteCategory.bijective_of_isIso _).surjective
 
 end AlgebraicGeometry.Scheme.Hom

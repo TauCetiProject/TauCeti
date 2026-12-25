@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.ASDDeformation.Hodge
+public import TauCeti.Analysis.PDE.SeibergWitten.ASDDeformation.Hodge.Basic
 public import TauCeti.Analysis.PDE.SeibergWitten.ComplexDeformation.Basic
 import TauCeti.Geometry.Manifold.DeRham.CompactSupport
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity

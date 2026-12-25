@@ -29,6 +29,8 @@ For homomorphisms `N` and `N'` into an Archimedean linearly ordered field, the p
 `N` are positive for `N'` exactly when `N` vanishes or `N'` is a positive multiple of `N`
 (`AddMonoidHom.forall_pos_imp_pos_iff`). So a homomorphism into such a field is determined, up to
 a positive factor, by the set of elements on which it is positive.
+This inclusion of positive sets restricts along any homomorphism into the source
+(`AddMonoidHom.forall_pos_imp_pos_comp`).
 -/
 
 public section
@@ -39,7 +41,7 @@ theorem AddMonoidHom.exists_pos_of_ne_zero {H G : Type*} [AddGroup H] [AddCommGr
     [LinearOrder G] [IsOrderedAddMonoid G] (N : H →+ G) (hN : N ≠ 0) :
     ∃ g, 0 < N g := by
   obtain ⟨g, hg⟩ := DFunLike.ne_iff.1 hN
-  simp only [AddMonoidHom.zero_apply] at hg
+  simp only [zero_apply] at hg
   rcases hg.lt_or_gt with hg | hg
   · exact ⟨-g, by simpa using hg⟩
   · exact ⟨g, hg⟩
@@ -114,3 +116,10 @@ theorem AddMonoidHom.forall_pos_imp_pos_iff {H K : Type*} [AddGroup H] [Field K]
   · rintro (rfl | ⟨c, hc, rfl⟩) h hh
     · simp at hh
     · simpa using mul_pos hc hh
+
+/-- **Nested positive sets restrict.** If `N'` is positive wherever `N` is, the same holds for
+their composites with any homomorphism `f`, for instance for their restrictions to a subgroup. -/
+theorem AddMonoidHom.forall_pos_imp_pos_comp {H K G : Type*} [AddZeroClass H] [AddZeroClass K]
+    [AddZeroClass G] [LT G] {N N' : H →+ G} (hN : ∀ h, 0 < N h → 0 < N' h) (f : K →+ H) :
+    ∀ k, 0 < N.comp f k → 0 < N'.comp f k :=
+  fun k ↦ hN (f k)

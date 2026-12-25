@@ -18,8 +18,12 @@ A formula of set theory is `Δ₀` when each of its quantifiers is bounded by me
 it is built from atomic formulas and `⊥` by implication and by the bounded universal quantifier
 `∀ x ∈ t, φ`. The bounded existential quantifier `∃ x ∈ t, φ`, negation, conjunction,
 disjunction and the biconditional are then derived. The truth of a `Δ₀` formula only depends on
-the transitive closure of its parameters: `Δ₀` formulas are absolute between transitive models,
-and between the universe and a Boolean-valued universe for the canonical names of ground sets
+the transitive closure of its parameters. A `Δ₀` formula has the same truth value in a structure
+and in an end extension of it, a larger structure in which the elements of the smaller one have no
+new members (`FirstOrder.Language.BoundedFormula.IsDeltaZero.realize_embedding`). So `Δ₀` formulas
+are absolute between a transitive set and the universe of sets
+(`FirstOrder.Language.BoundedFormula.IsDeltaZero.realize_val_comp`), and between the universe and a
+Boolean-valued universe for the canonical names of ground sets
 (`TauCeti.Forcing.BName.truth_eq_ite_of_isDeltaZero`).
 
 Mathlib's `FirstOrder.Language.BoundedFormula` records the number of bound variables in its type;
@@ -42,6 +46,8 @@ occur.
   variables (`FirstOrder.Language.BoundedFormula.IsDeltaZero.subst`), with the converse statements
   `FirstOrder.Language.BoundedFormula.isDeltaZero_imp_iff`,
   `FirstOrder.Language.BoundedFormula.isDeltaZero_allMem_iff` and their companions.
+* `FirstOrder.Language.BoundedFormula.IsDeltaZero.realize_embedding`: absoluteness of `Δ₀`
+  formulas for end extensions.
 
 ## References
 
@@ -254,6 +260,42 @@ theorem isDeltaZero_exMem_iff {φ : Language.set.BoundedFormula α (n + 1)}
 theorem IsDeltaZero.exMem {φ : Language.set.BoundedFormula α (n + 1)} (h : φ.IsDeltaZero)
     (t : Language.set.Term (α ⊕ Fin n)) : (φ.exMem t).IsDeltaZero :=
   isDeltaZero_exMem_iff.2 h
+
+/-! ### Absoluteness -/
+
+section Absoluteness
+
+variable {M N F : Type*} [Language.set.Structure M] [Language.set.Structure N] [FunLike F M N]
+  [EmbeddingLike F M N] [Language.set.StrongHomClass F M N]
+
+/-- **Absoluteness of `Δ₀` formulas.** A `Δ₀` formula has the same truth value in a structure for
+the language of set theory and in an end extension of it: a structure into which it embeds so that
+every member, in the larger structure, of an element of the image lies in the image. The
+quantifier `∀ x ∈ t` ranges over the members of `t`, which are the same in both structures.
+
+For a transitive set with the inherited membership, embedded into the universe of sets, this is
+`FirstOrder.Language.BoundedFormula.IsDeltaZero.realize_val_comp`. -/
+theorem IsDeltaZero.realize_embedding (h : φ.IsDeltaZero) (f : F)
+    (hf : ∀ (x : M) (y : N), Structure.RelMap mem ![y, f x] → y ∈ Set.range f)
+    {v : α → M} {xs : Fin n → M} :
+    φ.Realize (f ∘ v) (f ∘ xs) ↔ φ.Realize v xs := by
+  induction h with
+  | falsum => rfl
+  | of_isAtomic h => exact h.isQF.realize_embedding f
+  | imp _ _ ih₁ ih₂ => simp only [realize_imp, ih₁, ih₂]
+  | @allMem n φ t _ ih =>
+    have hmem (y x : M) : Structure.RelMap mem ![f y, f x] ↔ Structure.RelMap mem ![y, x] := by
+      rw [← StrongHomClass.map_rel f mem (![y, x])]
+      exact Iff.of_eq (congrArg _ (funext (Fin.forall_fin_two.2 ⟨rfl, rfl⟩)))
+    simp only [realize_allMem, ← Sum.comp_elim, HomClass.realize_term]
+    refine ⟨fun h y hy ↦ ?_, fun h y hy ↦ ?_⟩
+    · rw [← ih, Fin.comp_snoc]
+      exact h (f y) ((hmem _ _).2 hy)
+    · obtain ⟨y, rfl⟩ := hf _ y hy
+      rw [← Fin.comp_snoc, ih]
+      exact h y ((hmem _ _).1 hy)
+
+end Absoluteness
 
 end BoundedFormula
 

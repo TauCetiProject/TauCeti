@@ -193,6 +193,13 @@ to importing modules, so this equation is how they reach it. -/
 theorem SporadicName.presentation_Ru : SporadicName.Ru.presentation = Sporadic.ruPresentation :=
   (rfl)
 
+/-- The presentation selected for `Co₁` is the transcribed Praeger–Soicher presentation
+`TauCeti.Sporadic.co1Presentation`. The body of `TauCeti.SporadicName.presentation` is not exposed
+to importing modules, so this equation is how they reach it. -/
+@[simp]
+theorem SporadicName.presentation_Co1 : SporadicName.Co1.presentation = Sporadic.co1Presentation :=
+  (rfl)
+
 /-- The presentation selected for `Co₂` is the transcribed ATLAS presentation
 `TauCeti.Sporadic.co2Presentation`. The body of `TauCeti.SporadicName.presentation` is not exposed
 to importing modules, so this equation is how they reach it. -/
@@ -237,6 +244,14 @@ theorem SporadicName.presentation_J3 : SporadicName.J3.presentation = Sporadic.j
 to importing modules, so this equation is how they reach it. -/
 @[simp]
 theorem SporadicName.presentation_J4 : SporadicName.J4.presentation = Sporadic.j4Presentation :=
+  (rfl)
+
+/-- The presentation selected for `Th` is the transcribed Havas–Soicher–Wilson presentation
+`TauCeti.Sporadic.Thompson.presentation`. The body of `TauCeti.SporadicName.presentation` is not
+exposed to importing modules, so this equation is how they reach it. -/
+@[simp]
+theorem SporadicName.presentation_Th :
+    SporadicName.Th.presentation = Sporadic.Thompson.presentation :=
   (rfl)
 
 end TauCeti

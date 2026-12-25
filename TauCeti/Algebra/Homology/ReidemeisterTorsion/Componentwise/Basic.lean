@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Artinian.Module
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Ambiguity
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.MatrixBaseChange
+import TauCeti.Algebra.Homology.ReidemeisterTorsion.SquareMinor
 public import TauCeti.RingTheory.Artinian.EquivPi
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Determinant.Basic
@@ -41,7 +42,15 @@ coordinate base change of `C` along `f`
 (`HomologicalComplex.componentwiseReidemeisterTorsion_eq_reidemeisterTorsion_matrixBaseChange`);
 for a based complex over `F` and `f = RingHom.id F` it is the torsion
 `HomologicalComplex.reidemeisterTorsion` of the based complex itself
-(`HomologicalComplex.componentwiseReidemeisterTorsion_id`). The componentwise torsion is natural
+(`HomologicalComplex.componentwiseReidemeisterTorsion_id`). A complex concentrated in degrees `1`
+and `0`, with bases of the same size there, has componentwise torsion the componentwise inverse of
+the image under `f` of the determinant of its differential
+(`HomologicalComplex.componentwiseReidemeisterTorsion_eq_componentwiseInv_det`). In particular a
+complex with one basis vector in each of the degrees `1` and `0`, and none elsewhere, whose
+differential is multiplication by `a`, has componentwise torsion the componentwise inverse of `f a`
+(`HomologicalComplex.componentwiseReidemeisterTorsion_eq_componentwiseInv_of_rank_one`): its
+component is `(f a)⁻¹` in the residue fields where `f a` does not vanish, and `0` in the others,
+where the complex is not acyclic. The componentwise torsion is natural
 under ring homomorphisms `g : Q →+* Q'` between reduced Artinian rings
 (`HomologicalComplex.map_componentwiseReidemeisterTorsion`): `g` sends the componentwise torsion
 along `f` to the componentwise torsion along `g ∘ f`. The proof compares components through the
@@ -90,7 +99,10 @@ the two bases have the same class, whether or not some of their components vanis
 (`TauCeti.TorsionClass.mk_componentwiseParityTorsion_eq_of_mk_det_eq_one`,
 `TauCeti.TorsionClass.mk_componentwiseReidemeisterTorsion_eq_of_mk_det_eq_one`). This is the case
 when the new basis vectors are signed deck monomials times a permutation of the old ones
-(`TauCeti.TorsionClass.mk_det_eq_one_of_eq_smul`). The componentwise torsion of a two-periodic
+(`TauCeti.TorsionClass.mk_det_eq_one_of_eq_smul`), and the images of these determinants under a
+ring homomorphism have trivial classes when the basis is rescaled by units whose images have
+trivial classes (`TauCeti.TorsionClass.mk_map_det_unitsSMul_self_eq_one`,
+`TauCeti.TorsionClass.mk_map_det_unitsSMul_eq_one`). The componentwise torsion of a two-periodic
 complex is invariant under isomorphisms of based complexes
 (`HomologicalComplex.componentwiseParityTorsion_map`), so two isomorphic complexes whose bases
 correspond in this way, possibly indexed by different finite sets, have the same torsion class
@@ -118,6 +130,12 @@ transporting classes along ring homomorphisms (`TauCeti.TorsionClass.map_compone
   and zero detect acyclicity of every component, respectively of no component.
 * `HomologicalComplex.componentwiseReidemeisterTorsion_id`: over a field, the componentwise torsion
   is the torsion.
+* `HomologicalComplex.componentwiseReidemeisterTorsion_eq_componentwiseInv_det`: a complex
+  concentrated in degrees `1` and `0` has componentwise torsion the componentwise inverse of the
+  image of the determinant of its differential.
+* `HomologicalComplex.componentwiseReidemeisterTorsion_eq_componentwiseInv_of_rank_one`: a complex
+  of rank one in degrees `1` and `0` whose differential is multiplication by `a` has componentwise
+  torsion the componentwise inverse of `f a`.
 * `HomologicalComplex.map_componentwiseReidemeisterTorsion`: naturality in the reduced Artinian
   ring.
 * `HomologicalComplex.mk_componentwiseParityTorsion`,
@@ -148,6 +166,10 @@ transporting classes along ring homomorphisms (`TauCeti.TorsionClass.map_compone
   have the same torsion class.
 * `TauCeti.TorsionClass.mk_componentwiseParityTorsion_reindex`: reordering the bases of a based
   two-periodic complex does not change the class of its componentwise torsion.
+* `TauCeti.TorsionClass.mk_map_det_unitsSMul_self_eq_one`,
+  `TauCeti.TorsionClass.mk_map_det_unitsSMul_eq_one`:
+  rescaling a basis by units whose images have trivial classes changes it by determinants whose
+  images have trivial classes.
 
 ## References
 
@@ -255,6 +277,33 @@ theorem componentwiseReidemeisterTorsion_id {F : Type*} [Field F]
   (eq_componentwiseReidemeisterTorsion_iff.2 fun m ↦
     map_reidemeisterTorsion (Ideal.Quotient.mk m.asIdeal) fun i ↦ by
       rw [toMatrix_matrixBaseChange_d, RingHom.comp_id]).symm
+
+/-- **The componentwise torsion of a complex concentrated in degrees `1` and `0`.** If `C` has
+bases of the same size in the degrees `1` and `0`, and none elsewhere, then its componentwise
+torsion along `f` is the componentwise inverse of the image under `f` of the determinant of the
+matrix of its differential `C₁ → C₀` in these bases. -/
+theorem componentwiseReidemeisterTorsion_eq_componentwiseInv_det
+    (hn : ∀ i, i ≠ 0 → i ≠ 1 → n i = 0) (h : n 0 = n 1) :
+    C.componentwiseReidemeisterTorsion c f = IsArtinianRing.componentwiseInv
+      (f ((LinearMap.toMatrix (c 1) (c 0) (C.d 1 0).hom).submatrix _root_.id (Fin.cast h)).det) :=
+  (eq_componentwiseReidemeisterTorsion_iff.2 fun m ↦ by
+    rw [IsArtinianRing.mk_componentwiseInv, reidemeisterTorsion_eq_inv_det hn h,
+      toMatrix_matrixBaseChange_d, Matrix.submatrix_map, ← RingHom.mapMatrix_apply,
+      ← RingHom.map_det, RingHom.comp_apply]).symm
+
+/-- **The componentwise torsion of a complex of rank one in degrees `1` and `0`.** If `C` has one
+basis vector in each of the degrees `1` and `0`, and none elsewhere, and its differential `C₁ → C₀`
+is multiplication by `a` in these bases, then its componentwise torsion along `f` is the
+componentwise inverse of `f a`: `(f a)⁻¹` in the residue fields of `Q` where `f a` does not vanish,
+and `0` in the others, where the complex is not acyclic. -/
+theorem componentwiseReidemeisterTorsion_eq_componentwiseInv_of_rank_one
+    (hn : ∀ i, n i = if i = 0 ∨ i = 1 then 1 else 0) {a : A}
+    (ha : ∀ r k, LinearMap.toMatrix (c 1) (c 0) (C.d 1 0).hom r k = a) :
+    C.componentwiseReidemeisterTorsion c f = IsArtinianRing.componentwiseInv (f a) :=
+  (eq_componentwiseReidemeisterTorsion_iff.2 fun m ↦ by
+    rw [IsArtinianRing.mk_componentwiseInv,
+      reidemeisterTorsion_eq_inv_of_rank_one hn fun r k ↦ by
+        rw [toMatrix_matrixBaseChange_d, Matrix.map_apply, ha, RingHom.comp_apply]]).symm
 
 /-- **Naturality of the componentwise torsion.** A ring homomorphism `g : Q →+* Q'` between
 reduced Artinian rings sends the componentwise torsion along `f` to the componentwise torsion
@@ -588,6 +637,32 @@ theorem mk_det_eq_one_of_eq_smul {ι M : Type*} [Fintype ι] [DecidableEq ι] [A
   · simp only [h, Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg, one_mul, neg_one_mul,
       mk_neg, ← Units.coe_prod]
     exact (mk_coe_eq_one_iff m _).2 (prod_mem fun j _ ↦ hu _)
+
+omit [IsArtinianRing Q] [IsReduced Q] in
+/-- **Rescaled bases.** If the images under `f` of the units `w r` have trivial classes modulo
+signed deck monomials, then so does the image of the determinant of a basis `b` rescaled by `w`
+with respect to `b`. -/
+theorem mk_map_det_unitsSMul_self_eq_one {ι M : Type*} [Fintype ι] [DecidableEq ι]
+    [AddCommGroup M] [Module A M] (b : Basis ι A M) {w : ι → Aˣ}
+    (hw : ∀ r, mk m' (f (w r)) = 1) :
+    mk m' (f (b.det (b.unitsSMul w))) = 1 := by
+  rw [Basis.det_unitsSMul_self, map_prod, map_prod]
+  exact Finset.prod_eq_one fun r _ ↦ hw r
+
+omit [IsArtinianRing Q] [IsReduced Q] in
+/-- **Rescaled bases.** If the images under `f` of the units `w r` have trivial classes modulo
+signed deck monomials, then so does the image of the determinant of a basis `b` with respect to
+`b` rescaled by `w`. -/
+theorem mk_map_det_unitsSMul_eq_one {ι M : Type*} [Fintype ι] [DecidableEq ι] [AddCommGroup M]
+    [Module A M] (b : Basis ι A M) {w : ι → Aˣ} (hw : ∀ r, mk m' (f (w r)) = 1) :
+    mk m' (f ((b.unitsSMul w).det b)) = 1 := by
+  -- The determinant is the inverse of the unit `∏ r, w r`, whose image has trivial class.
+  have h : (b.unitsSMul w).det b = ↑(∏ r, w r)⁻¹ := by
+    rw [Basis.det_unitsSMul, smul_apply, Basis.det_self, smul_eq_mul, mul_one]
+  have h' := (mk_inv_eq_one_iff m' (Units.map (f : A →* Q) (∏ r, w r))).2 <| by
+    rw [Units.coe_map, MonoidHom.coe_ofClass, Units.coe_prod, ← Basis.det_unitsSMul_self b]
+    exact mk_map_det_unitsSMul_self_eq_one b hw
+  rwa [Units.coe_map_inv, MonoidHom.coe_ofClass, ← h] at h'
 
 /-- **Torsion classes of isomorphic based complexes.** Let `e : C ≅ D` be an isomorphism of
 two-periodic complexes with bases `c` and `c'`, which sends each basis vector `c i j` to a signed

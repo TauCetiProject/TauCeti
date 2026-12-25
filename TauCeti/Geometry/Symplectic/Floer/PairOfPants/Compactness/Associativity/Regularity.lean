@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Compactness.MovingDomain
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Global
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.MovingEnds
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
+import TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling
 import TauCeti.Topology.Separation.Basic
 import TauCeti.Topology.Separation.Hausdorff
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -122,7 +123,7 @@ open Floer
 
 variable {E E' M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace E'] {I : ModelWithCorners ℝ E E'} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace E' M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace E' M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Fin 3 → ℝ → M → ℝ} {Hout G G' : ℝ → M → ℝ}
   {L : ℝ} {e : M → F}
 

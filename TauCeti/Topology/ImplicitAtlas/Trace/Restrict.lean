@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.ImplicitAtlas.PartialComplex.Restrict
 public import TauCeti.Topology.ImplicitAtlas.Trace.Basic
+public import TauCeti.Topology.ImplicitAtlas.VirtualComplex.Restrict
 
 /-!
 # The traces of a restricted implicit atlas
@@ -24,6 +24,17 @@ the inclusion of the partial virtual complexes of the whole spaces
 `|Γ_J|⁻¹ · pr_e*` (`TauCeti.ImplicitAtlas.Core.partialVirtualComplexInclusionTop_comp_
 partialVirtualTrace`), which have the same weights and the same target for `𝒞` and for `𝒜`.
 
+Assembled over the flags, the inclusion of the virtual cochain complexes of the whole spaces
+`C_vir^𝒞(Y; B) ⟶ C_vir^𝒜(X; B)` (`TauCeti.ImplicitAtlas.Core.virtualComplexInclusionTop`)
+commutes with the global traces `C_vir(−; B) ⟶ T_B`
+(`TauCeti.ImplicitAtlas.Core.virtualComplexInclusionTop_comp_globalTrace`): the cocone of traces of
+`𝒜`, precomposed with the inclusion of the diagrams of partial complexes, is the cocone of traces
+of `𝒞`. In cohomology in degree `d`, the map induced by the inclusion followed by the trace
+`τ_B : H_vir^d(X; B) ⟶ H^0(B_B)` of `𝒜` is the trace of `𝒞`
+(`TauCeti.ImplicitAtlas.Core.homologyMap_virtualComplexInclusionTop_comp_globalTraceHomology`).
+This is the trace square behind the fiber-product property of virtual classes, here with both
+virtual complexes formed in the same virtual dimension `d`.
+
 ## References
 
 * J. Pardon, *An algebraic approach to virtual fundamental cycles on moduli spaces of
@@ -36,7 +47,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory TopologicalSpace Module
+open CategoryTheory Limits TopologicalSpace Module
 
 universe u
 
@@ -95,6 +106,49 @@ theorem partialVirtualComplexInclusionTop_comp_partialVirtualTrace (I : Finset A
   rw [Functor.map_comp] at h
   rw [partialVirtualComplexInclusionTop_def, partialVirtualTrace_def, partialVirtualTrace_def, ← h]
   exact Linear.comp_smul _ _ _ _ _ _
+
+/-- **The cocone of traces of `𝒜`, precomposed with the inclusion of the diagrams of partial
+virtual complexes of the whole spaces, is the cocone of traces of the restriction**: both have the
+point `T_B` in chain degrees, and their legs agree by
+`TauCeti.ImplicitAtlas.Core.partialVirtualComplexInclusionTop_comp_partialVirtualTrace`. -/
+theorem precompose_obj_partialVirtualTraceCocone (B : Finset A) :
+    (Cocone.precompose (partialVirtualChainDiagramInclusionTop hR k hΓ d B)).obj
+        (𝒜.partialVirtualTraceCocone k hΓ d B) =
+      ((𝒜.restrictThickening hC Y hY).restrictRegLocus hR).partialVirtualTraceCocone k hΓ d B :=
+  -- Both cocones are, by definition, built on the same point, so it suffices to compare legs.
+  congrArg (Cocone.mk _) (NatTrans.ext (funext fun x ↦ by
+    rw [NatTrans.comp_app, partialVirtualChainDiagramInclusionTop_app,
+      partialVirtualTraceCocone_ι_app]
+    -- `restrictionMap` is functorial by definition (`HomologicalComplex.restrictionMap_comp`).
+    exact congrArg (HomologicalComplex.restrictionMap · _)
+      (partialVirtualComplexInclusionTop_comp_partialVirtualTrace hR k hΓ d _ _)))
+
+/-- **The inclusion of virtual cochain complexes commutes with the global traces**: the inclusion
+`C_vir^𝒞(Y; B) ⟶ C_vir^𝒜(X; B)` of the virtual complexes of the whole spaces, followed by the
+global trace `C_vir^𝒜(X; B) ⟶ T_B` of `𝒜`, is the global trace of the restriction. Both traces land
+in the invariant chains `T_B` of the same obstruction pair `(E_B, E_B ∖ 0)`. -/
+@[reassoc]
+theorem virtualComplexInclusionTop_comp_globalTrace (B : Finset A) :
+    virtualComplexInclusionTop hR k hΓ d B ≫ 𝒜.globalTrace k hΓ d B =
+      ((𝒜.restrictThickening hC Y hY).restrictRegLocus hR).globalTrace k hΓ d B := by
+  rw [virtualComplexInclusionTop_def, globalTrace_def, globalTrace_def]
+  -- The map of totals followed by the map induced by the cocone of traces of `𝒜` is the map
+  -- induced by the precomposed cocone (`IntervalDiagram.totalMap_totalDesc`).
+  exact (HomologicalComplex.extendMap_comp_assoc ..).symm.trans
+    (congrArg (HomologicalComplex.extendMap · _ ≫ _)
+      ((IntervalDiagram.totalMap_totalDesc _ _).trans
+        (by congr 1; exact precompose_obj_partialVirtualTraceCocone hR k hΓ d B)))
+
+/-- **The inclusion of virtual cochain complexes commutes with the traces in the virtual
+dimension**: the map `H^d(C_vir^𝒞(Y; B)) ⟶ H^d(C_vir^𝒜(X; B))` induced by the inclusion, followed by
+the trace `τ_B : H_vir^d(X; B) ⟶ H^0(B_B)` of `𝒜`, is the trace of the restriction. -/
+@[reassoc]
+theorem homologyMap_virtualComplexInclusionTop_comp_globalTraceHomology (B : Finset A) :
+    HomologicalComplex.homologyMap (virtualComplexInclusionTop hR k hΓ d B) d ≫
+        𝒜.globalTraceHomology k hΓ d B =
+      ((𝒜.restrictThickening hC Y hY).restrictRegLocus hR).globalTraceHomology k hΓ d B := by
+  rw [globalTraceHomology_def, globalTraceHomology_def, ← HomologicalComplex.homologyMap_comp_assoc,
+    virtualComplexInclusionTop_comp_globalTrace]
 
 end Core
 

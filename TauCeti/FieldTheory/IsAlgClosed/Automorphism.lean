@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Infinite
+public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import Mathlib.FieldTheory.IsAlgClosed.Classification
+public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import Mathlib.FieldTheory.IsSepClosed
 
@@ -46,11 +48,16 @@ unique `p`-th root of `a` in `Ω` is fixed by every automorphism of `Ω` over `K
   extends to an automorphism of `Ω`.
 * `AlgEquiv.exists_algEquiv_apply_algebraMap`: every automorphism of a subring over a base ring
   extends to an automorphism of `Ω` over that base.
+* `TauCeti.exists_algEquiv_of_productMap_injective`: automorphisms of two subrings over a base ring
+  have a common extension to `Ω` if the subrings are linearly disjoint.
 * `Transcendental.exists_algEquiv_apply_eq_add_one`: an element transcendental over the
   base is sent to itself plus one by some automorphism of `Ω` over the base.
 * `TauCeti.IsAlgClosed.mem_range_algebraMap_iff_fixed`,
   `TauCeti.IsAlgClosed.fixedField_top_eq_bot`: the fixed field of all automorphisms of `Ω` over
   a perfect field `K` is `K`.
+* `TauCeti.IsAlgClosed.isGaloisGroup`: hence the automorphism group of `Ω` over a perfect field
+  `K` is a Galois group of `Ω / K` in the sense of `IsGaloisGroup`, also when `Ω` is
+  transcendental over `K`.
 * `TauCeti.IsAlgClosed.finsum_apply_mem_range_algebraMap`: in characteristic zero, the sum of the
   values at a point of all ring maps into `Ω` is rational.
 
@@ -141,6 +148,34 @@ theorem restrictNormalHom_surjective_of_isAlgClosed {F K Ω : Type*} [Field F] [
 
 end AlgEquiv
 
+namespace TauCeti
+
+open TensorProduct
+
+/-- **Gluing automorphisms.** Let `A` and `B` be algebras over `k` in an algebraically closed field
+`Ω` such that the multiplication `A ⊗[k] B → Ω` is injective, for instance linearly disjoint
+extensions of a field `k`. Then any two automorphisms of `A` and of `B` over `k` are the
+restrictions of one automorphism of `Ω`. -/
+theorem exists_algEquiv_of_productMap_injective {k A B : Type*} [CommRing k] [CommRing A]
+    [CommRing B] [Algebra k A] [Algebra k B] [Algebra k Ω] [Algebra A Ω] [Algebra B Ω]
+    [IsScalarTower k A Ω] [IsScalarTower k B Ω]
+    (h : Function.Injective (Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom k A Ω)
+      (IsScalarTower.toAlgHom k B Ω)))
+    (f : A ≃ₐ[k] A) (g : B ≃ₐ[k] B) :
+    ∃ σ : Ω ≃ₐ[k] Ω, (∀ a : A, σ (algebraMap A Ω a) = algebraMap A Ω (f a)) ∧
+      ∀ b : B, σ (algebraMap B Ω b) = algebraMap B Ω (g b) := by
+  set μ := Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom k A Ω)
+      (IsScalarTower.toAlgHom k B Ω)
+  let : Algebra (A ⊗[k] B) Ω := μ.toRingHom.toAlgebra
+  have : IsScalarTower k (A ⊗[k] B) Ω := .of_algebraMap_eq fun c ↦ (μ.commutes c).symm
+  have : FaithfulSMul (A ⊗[k] B) Ω := (faithfulSMul_iff_algebraMap_injective _ _).2 h
+  obtain ⟨σ, hσ⟩ := (Algebra.TensorProduct.congr f g).exists_algEquiv_apply_algebraMap (Ω := Ω)
+  refine ⟨σ, fun a ↦ ?_, fun b ↦ ?_⟩
+  · simpa [RingHom.algebraMap_toAlgebra, μ] using hσ (a ⊗ₜ 1)
+  · simpa [RingHom.algebraMap_toAlgebra, μ] using hσ (1 ⊗ₜ b)
+
+end TauCeti
+
 namespace Transcendental
 
 /-- An element `x` of an algebraically closed field `Ω` that is transcendental over `R` is sent
@@ -195,6 +230,17 @@ theorem fixedField_top_eq_bot :
   ext x
   simpa [IntermediateField.mem_fixedField_iff, IntermediateField.mem_bot] using
     (mem_range_algebraMap_iff_fixed (K := K) x).symm
+
+/-- The automorphism group of an algebraically closed field `Ω` over a perfect field `K` is a
+Galois group of `Ω / K`: it acts faithfully with fixed field `K`. The extension `Ω / K` need not
+be algebraic, so this covers for instance `ℂ` over a subfield, and an algebraically closed field
+over an algebraically closed subfield. Statements about an extension whose automorphism group has
+fixed field the base, such as descent of subspaces of a scalar extension, therefore apply to
+`Ω / K`. -/
+instance isGaloisGroup : IsGaloisGroup (Ω ≃ₐ[K] Ω) K Ω where
+  faithful := inferInstance
+  commutes := inferInstance
+  isInvariant := ⟨fun x hx ↦ (mem_range_algebraMap_iff_fixed x).mpr hx⟩
 
 /-- For a commutative ring `E` and an algebraically closed field `Ω` of characteristic zero, the
 sum `∑ᶠ φ : E →+* Ω, φ a` of the values at `a` of all ring maps `E → Ω` is rational: every

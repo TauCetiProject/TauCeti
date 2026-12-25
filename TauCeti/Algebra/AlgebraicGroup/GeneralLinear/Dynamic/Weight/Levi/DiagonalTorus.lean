@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.ClosedImmersion
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Levi.Basic
+public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive
 
 /-!
 # Injective-weight Levis and the diagonal torus
@@ -20,6 +21,8 @@ diagonal split torus.
 
 * `TauCeti.GeneralLinear.weightLeviDiagonalCoordinateIso`: the coordinate Hopf algebra of an
   injective-weight Levi is that of the diagonal split torus.
+* `TauCeti.GeneralLinear.isLinearlyReductive_leviDefiningHopfIdeal_weightCocharacter`: over a
+  field, this Levi is linearly reductive in every characteristic.
 
 ## References
 
@@ -125,8 +128,9 @@ private theorem bijective_mapPointsFunctor_weightLeviDiagonalCoordinateMap_app
       apply (pointsMulEquiv (R := R) (A := A) N).injective
       rw [pointsMulEquiv_diagonalTorusPoints]
       calc
-        diagGL (diagonalTorusCoordinates (SplitTorus.pointsMulEquiv f)) =
-            diagGL d := by
+        Matrix.GeneralLinearGroup.diagonal (diagonalTorusCoordinates
+            (SplitTorus.pointsMulEquiv f)) =
+            Matrix.GeneralLinearGroup.diagonal d := by
           congr 1
           funext i
           simpa only [diagonalTorusCoordinates_apply, ULift.up_down] using
@@ -177,5 +181,20 @@ theorem weightLeviCoordinateMap_comp_weightLeviDiagonalCoordinateIso_hom
   exact weightLeviCoordinateMap_comp_weightLeviDiagonalCoordinateMap R w
 
 end
+
+variable (k : Type u) [Field k]
+
+/-- The dynamic Levi subgroup of `GLₙ` defined by an injective weight vector is the diagonal torus,
+so it is linearly reductive in every characteristic. -/
+theorem isLinearlyReductive_leviDefiningHopfIdeal_weightCocharacter {n : ℕ}
+    {w : Fin n → ℤ} (hw : Function.Injective w) :
+    Coalgebra.IsLinearlyReductive.{u, u, u} k
+      (coordinateHopfAlgebra k n ⧸
+        (Cocharacter.leviDefiningHopfIdeal (weightCocharacter (R := k) w)).toIdeal) := by
+  rw [Dynamic.leviDefiningHopfIdeal_weightCocharacter]
+  exact (linearlyReductiveCommHopfAlgProperty_iff k (weightLeviCoordinateHopfAlgebra k w)).mp
+    ((linearlyReductiveCommHopfAlgProperty.{u, u} k).prop_of_iso
+      (weightLeviDiagonalCoordinateIso k w hw).symm
+      (linearlyReductiveCommHopfAlgProperty_monoidAlgebra k _))
 
 end TauCeti.GeneralLinear

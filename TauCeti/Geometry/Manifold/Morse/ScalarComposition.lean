@@ -43,11 +43,13 @@ assert properness of the reciprocal function or extension to a compactification.
   `f x`, the critical Hessian of `φ ∘ f` is `φ''(f x) df ⊗ df`.
 * `TauCeti.manifoldMorseIndex_scalar_comp_eq_zero_of_iteratedDeriv_two_nonneg`: there, if
   `φ''(f x) ≥ 0`, the Morse index of `φ ∘ f` is `0`.
-* `TauCeti.ker_criticalHessian_scalar_comp_of_deriv_eq_zero`: there, if `φ''(f x) ≠ 0` and `x` is
-  a regular point of `f`, the kernel of the critical Hessian of `φ ∘ f` is `ker df`.
+* `TauCeti.ker_criticalHessian_scalar_comp_of_deriv_eq_zero`: there, if `φ''(f x) ≠ 0`, the
+  kernel of the critical Hessian of `φ ∘ f` is `ker df`.
 * `TauCeti.manifoldMorseIndex_scalar_comp_eq_one_of_iteratedDeriv_two_neg`: there, if
   `φ''(f x) < 0` and `x` is a regular point of `f`, the Morse index of `φ ∘ f` is `1`.
 * `TauCeti.IsMorse.scalar_comp`: a scalar change with nonzero derivative preserves Morse functions.
+* `TauCeti.IsMorseOn.const_smul`, `TauCeti.IsMorse.const_smul` and `TauCeti.isMorse_const_smul_iff`:
+  scaling by a nonzero constant preserves Morse functions.
 
 ## References
 
@@ -172,24 +174,21 @@ theorem manifoldMorseIndex_scalar_comp_eq_zero_of_iteratedDeriv_two_nonneg [I.Bo
     criticalHessian_scalar_comp_apply_of_deriv_eq_zero hf hφ hφ']
   exact mul_nonneg hφ'' (mul_self_nonneg _)
 
-/-- Where the value `f x` is a nondegenerate critical point of `φ` and `x` is a regular point of
-`f`, the kernel of the critical Hessian `φ''(f x) df ⊗ df` of `φ ∘ f` at `x` is the hyperplane
-`ker df`. -/
+/-- Where the value `f x` is a nondegenerate critical point of `φ`, the kernel of the critical
+Hessian `φ''(f x) df ⊗ df` of `φ ∘ f` at `x` is `ker df`: a hyperplane if `x` is a regular point of
+`f`, and the whole tangent space otherwise. -/
 theorem ker_criticalHessian_scalar_comp_of_deriv_eq_zero [I.Boundaryless]
-    (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (hreg : IsRegularPoint I 𝓘(ℝ) f x)
-    (hφ : ContDiffAt ℝ 2 φ (f x)) (hφ' : deriv φ (f x) = 0)
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (hφ : ContDiffAt ℝ 2 φ (f x)) (hφ' : deriv φ (f x) = 0)
     (hφ'' : iteratedDeriv 2 φ (f x) ≠ 0) :
     (criticalHessian I (φ ∘ f) x).ker = (mfderiv I 𝓘(ℝ) f x).ker := by
   have hH := criticalHessian_scalar_comp_apply_of_deriv_eq_zero hf hφ hφ'
   rw [← ker_mvfderiv]
-  -- Pair a vector `v` with a vector `w` on which `df` is `1`.
-  obtain ⟨w, hw⟩ := isRegularPoint_iff_surjective_mvfderiv.1 hreg 1
   ext v
   simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
   refine ⟨fun hv ↦ ?_, fun hv ↦ ContinuousLinearMap.ext fun u ↦ ?_⟩
-  · have hvw := congr($hv w)
-    rw [hH, hw, mul_one, zero_apply] at hvw
-    exact (mul_eq_zero.1 hvw).resolve_left hφ''
+  · have hvv := congr($hv v)
+    rw [hH, zero_apply] at hvv
+    exact mul_self_eq_zero.1 ((mul_eq_zero.1 hvv).resolve_left hφ'')
   · rw [hH, hv, zero_mul, mul_zero, zero_apply]
 
 /-- Where the value `f x` is a critical point of `φ` with `φ''(f x) < 0` and `x` is a regular
@@ -211,7 +210,7 @@ theorem manifoldMorseIndex_scalar_comp_eq_one_of_iteratedDeriv_two_neg [I.Bounda
   have hrad : (criticalHessian I (φ ∘ f) x).toBilinForm.toQuadraticMap.radical =
       (mfderiv I 𝓘(ℝ) f x).ker := by
     rw [radical_toQuadraticMap_toBilinForm_criticalHessian (hφ.contMDiffAt.comp x hf),
-      ker_criticalHessian_scalar_comp_of_deriv_eq_zero hf hreg hφ hφ' hφ''.ne]
+      ker_criticalHessian_scalar_comp_of_deriv_eq_zero hf hφ hφ' hφ''.ne]
   have hsum := QuadraticForm.sigPos_add_sigNeg_add_radical
     (Q := (criticalHessian I (φ ∘ f) x).toBilinForm.toQuadraticMap)
   have hdim := hreg.finrank_ker_mfderiv_add_finrank
@@ -243,6 +242,22 @@ theorem IsMorse.scalar_comp (h : IsMorse I f)
     IsMorse I (φ ∘ f) :=
   isMorseOn_univ.mp <|
     (isMorseOn_univ.mpr h).scalar_comp (fun x _ ↦ hφ x) (fun x _ ↦ hφ' x)
+
+/-- Scaling a function by a nonzero constant preserves the property of being Morse on a set. -/
+theorem IsMorseOn.const_smul {s : Set M} (h : IsMorseOn I f s) {c : ℝ} (hc : c ≠ 0) :
+    IsMorseOn I (c • f) s :=
+  h.scalar_comp (φ := fun t ↦ c * t) (fun _ _ ↦ (contDiffAt_const.mul contDiffAt_id))
+    fun _ _ ↦ by simpa using hc
+
+/-- Scaling a Morse function by a nonzero constant gives a Morse function. -/
+theorem IsMorse.const_smul (h : IsMorse I f) {c : ℝ} (hc : c ≠ 0) : IsMorse I (c • f) :=
+  isMorseOn_univ.mp <| (isMorseOn_univ.mpr h).const_smul hc
+
+/-- Being Morse is invariant under scaling the function by a nonzero constant. -/
+@[simp]
+theorem isMorse_const_smul_iff {c : ℝ} (hc : c ≠ 0) : IsMorse I (c • f) ↔ IsMorse I f :=
+  ⟨fun h ↦ by simpa [smul_smul, inv_mul_cancel₀ hc] using h.const_smul (inv_ne_zero hc),
+    fun h ↦ h.const_smul hc⟩
 
 /-- The reciprocal of one plus a Morse function is Morse wherever the denominator is nonzero. -/
 theorem IsMorse.inv_one_add (h : IsMorse I f) (hf : ∀ x, 1 + f x ≠ 0) :

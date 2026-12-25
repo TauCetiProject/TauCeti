@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.TestFunction
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.Manifold.Composition
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Square
+import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame.Square
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Topology.LocallyFinite.Basic
 
@@ -81,11 +81,15 @@ near a compact set, `s` is a finite sum of cut-off frame sections with smooth co
 * `TauCeti.IsSectionProperlySupported`: proper support of an operator between bundles.
 * `TauCeti.sectionClassicalPseudodifferentialOperators m`: the classical pseudodifferential
   operators of order `m` from `Γ(E)` to `Γ(F)`, a complex submodule.
+* `TauCeti.sectionClassicalPseudodifferentialOperators.entry`: the matrix entry as a linear map from
+  the operators of order `m` between bundles to those on functions.
 
 ## Main results
 
 * `TauCeti.IsSectionProperlySupported.exists_isCompact_forall_eqOn`: near a compact set, a properly
   supported operator only sees its input on a compact set.
+* `TauCeti.isSectionProperlySupported_smul_comp_comp_smul`: compressions `s ↦ f · P (g s)` by
+  compactly supported functions are properly supported.
 * `IsSectionProperlySupported.locallyFinite_setOf_mem_union_and_smul_comp_comp_smul_ne_zero`:
   the nonzero pieces `gᵢ Q gⱼ` of a properly supported operator along a locally finite family are
   locally finite.
@@ -102,7 +106,12 @@ near a compact set, `s` is a finite sum of cut-off frame sections with smooth co
   (`TauCeti.sectionEntry_smulCommutator_pow`).
 * `TauCeti.mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul`: in particular an
   operator which is linear over the complex-valued smooth functions, that is, a smooth bundle map,
-  has order `0`; so does the identity.
+  has order `0`; so does the identity, and so does the inverse of such an invertible operator
+  (`TauCeti.symm_mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul`).
+* `TauCeti.mem_sectionClassicalPseudodifferentialOperators_zero_of_apply_eq` and
+  `TauCeti.symm_mem_sectionClassicalPseudodifferentialOperators_zero_of_apply_eq`: an operator
+  acting fibrewise by linear maps `Φ x : E x → F x`, and the inverse of such an invertible
+  operator, have order `0`.
 * `TauCeti.smul_mem_sectionClassicalPseudodifferentialOperators` and
   `TauCeti.comp_smul_mem_sectionClassicalPseudodifferentialOperators`: multiplying an operator of
   order `m` by a smooth function on either side gives an operator of order `m`.
@@ -121,6 +130,8 @@ near a compact set, `s` is a finite sum of cut-off frame sections with smooth co
 * `TauCeti.comp_mem_sectionClassicalPseudodifferentialOperators`: the composition of operators of
   orders `m'` and `m` between bundles, through a middle bundle with finite-dimensional fibre, has
   order `m' + m`.
+* `TauCeti.conj_mem_sectionClassicalPseudodifferentialOperators`: conjugating by a linear
+  isomorphism `G` with `G` and `G⁻¹` of order `0` preserves the order.
 * `TauCeti.cutoffFrameCoeff_comp_comp_toSpanSingleton_mem_classicalPseudodifferentialOperators`:
   reading an operator of order `m` along an arbitrary smooth section `s`,
   `f ↦ χ · ℓ(t' (P (f · s)))`, gives a classical pseudodifferential operator of order `m`; the
@@ -218,6 +229,28 @@ theorem IsSectionProperlySupported.smul (hP : IsSectionProperlySupported P) (c :
     LinearMap.ext fun s ↦ (ContMDiffSection.const_smul_of_normedAlgebra c (P s)).symm
   rw [hc]
   exact hP.smul_left _
+
+/-- **Compressions by compactly supported functions are properly supported.** For complex-valued
+smooth functions `f` and `g` with compact supports, the operator `s ↦ f · P (g s)` is properly
+supported, whatever `P` is, with `K' = supp f ∪ supp g`. This is
+`TauCeti.isProperlySupported_mulLeft_comp_comp_mulLeft` for operators between bundles. -/
+theorem isSectionProperlySupported_smul_comp_comp_smul
+    {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f)
+    (hg : HasCompactSupport g)
+    (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
+    IsSectionProperlySupported (f • (P ∘ₗ (g • LinearMap.id))) :=
+  isSectionProperlySupported_iff.2 fun _ _ ↦ ⟨tsupport f ∪ tsupport g,
+    hf.isCompact.union hg.isCompact, fun s _ ↦
+    (ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra f _).trans
+      (inter_subset_left.trans subset_union_left), fun s hs x _ ↦ by
+    -- `g s = 0`, since `s` vanishes near the support of `g`.
+    have hgs : g • s = 0 := by
+      ext y
+      rw [ContMDiffSection.smul_apply_of_normedAlgebra]
+      by_cases hy : y ∈ tsupport g
+      · simp [hs.self_of_nhdsSet y (subset_union_right hy)]
+      · simp [image_eq_zero_of_notMem_tsupport hy]
+    simp [hgs]⟩
 
 /-- **A properly supported operator between bundles only sees its input on a compact set.** For a
 properly supported operator `P` and a compact set `K`, there is a compact set `K'` such that `P u`
@@ -591,6 +624,31 @@ theorem mem_sectionClassicalPseudodifferentialOperators_iff :
         sectionEntry t ψ hψ v t' χ hχ ℓ P ∈ classicalPseudodifferentialOperators m :=
   Iff.rfl
 
+namespace sectionClassicalPseudodifferentialOperators
+
+variable (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+  (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ : tsupport ψ ⊆ t.baseSet) (v : V)
+  (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+  (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W →L[ℂ] ℂ)
+
+/-- The matrix entry `f ↦ χ ℓ(t' (P (f ψ t⁻¹ v)))` of a classical pseudodifferential operator `P`
+of order `m` between bundles, as a linear map to the classical pseudodifferential operators of order
+`m` on functions. -/
+def entry :
+    sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F) m
+      →ₗ[ℂ] classicalPseudodifferentialOperators (n := n) (M := M) m :=
+  (sectionEntry t ψ hψ v t' χ hχ ℓ).restrict fun _ hP ↦
+    (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).2 t ψ hψ v t' χ hχ ℓ
+
+@[simp]
+theorem coe_entry_apply
+    (P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+      m) :
+    (entry t ψ hψ v t' χ hχ ℓ P).val = sectionEntry t ψ hψ v t' χ hχ ℓ P.val :=
+  (rfl)
+
+end sectionClassicalPseudodifferentialOperators
+
 /-- **Inclusion of orders.** A classical pseudodifferential operator between bundles of order
 `m' = m - k`, `k ∈ ℕ`, has order `m`. -/
 theorem sectionClassicalPseudodifferentialOperators_le {m' : ℝ} (k : ℕ) (hk : m' = m - k) :
@@ -633,6 +691,50 @@ theorem id_mem_sectionClassicalPseudodifferentialOperators
     (LinearMap.id : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators 0 :=
   mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul fun _ _ ↦ rfl
+
+/-- **Bundle maps have order `0`.** An operator on smooth sections acting fibrewise by linear maps
+`Φ x : E x → F x` is a classical pseudodifferential operator of order `0`. -/
+theorem mem_sectionClassicalPseudodifferentialOperators_zero_of_apply_eq
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] {Φ : ∀ x, E x →ₗ[ℂ] F x}
+    {G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hGΦ : ∀ u x, G u x = Φ x (u x)) : G ∈ sectionClassicalPseudodifferentialOperators 0 :=
+  mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul
+    (ContMDiffSection.map_smul_of_apply_eq hGΦ)
+
+/-- **Inverses of bundle maps have order `0`.** The inverse of an invertible operator on smooth
+sections which is linear over the complex-valued smooth functions is a classical
+pseudodifferential operator of order `0`: its inverse is linear over them too. -/
+theorem symm_mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+    {G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ ≃ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hG : ∀ (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) u, G (f • u) = f • G u) :
+    (G.symm : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈
+      sectionClassicalPseudodifferentialOperators 0 :=
+  mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul fun f u ↦ by
+    rw [LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_eq, hG, LinearEquiv.apply_symm_apply]
+
+/-- **Inverses of fibrewise bundle maps have order `0`.** The inverse of an invertible operator on
+smooth sections acting fibrewise by linear maps `Φ x : E x → F x` is a classical
+pseudodifferential operator of order `0`. -/
+theorem symm_mem_sectionClassicalPseudodifferentialOperators_zero_of_apply_eq
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] {Φ : ∀ x, E x →ₗ[ℂ] F x}
+    {G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ ≃ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hGΦ : ∀ u x, G u x = Φ x (u x)) :
+    (G.symm : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈
+      sectionClassicalPseudodifferentialOperators 0 :=
+  symm_mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul
+    (ContMDiffSection.map_smul_of_apply_eq hGΦ)
+
+/-- **`1 + P` is classical.** If `P : Γ(E) → Γ(E)` is a classical pseudodifferential operator of
+order `m` and `m` is a natural number, then `1 + P` is a classical pseudodifferential operator of
+order `m`: the identity has order `0 ≤ m`. -/
+theorem id_add_mem_sectionClassicalPseudodifferentialOperators
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {k : ℕ} (hk : m = k) :
+    LinearMap.id + P ∈ sectionClassicalPseudodifferentialOperators m :=
+  add_mem (sectionClassicalPseudodifferentialOperators_le k (by rw [hk, sub_self])
+    id_mem_sectionClassicalPseudodifferentialOperators) hP
 
 /-- **Multiplication on the left.** If `P` is a classical pseudodifferential operator of order `m`
 between bundles, then so is `s ↦ g P s` for every complex-valued smooth function `g`: its entries
@@ -848,9 +950,8 @@ theorem comp_mem_sectionClassicalPseudodifferentialOperators [FiniteDimensional 
   -- writes the entry of `R ∘ P` on functions supported in `K` as a finite sum of compositions of
   -- entries of `R` and of `P`.
   obtain ⟨K', hK', hPK', -⟩ := hP.1 K hK
-  obtain ⟨ι, _, c, g, hg, hg1⟩ := hK'.exists_sum_sq_eq_one 𝓘(ℝ, CoordinateSpace n)
-    (U := fun x ↦ (trivializationAt W F x).baseSet) fun x _ ↦
-      (trivializationAt W F x).open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' x)
+  obtain ⟨ι, _, c, g, hg, hg1⟩ :=
+    hK'.exists_sum_sq_eq_one_trivializationAt 𝓘(ℝ, CoordinateSpace n) W F
   set b := Module.finBasis ℂ W
   have hg' (i : ι) : tsupport (g i) ⊆ (trivializationAt W F (c i)).baseSet := (hg i).2
   refine ⟨∑ i, ∑ j, sectionEntry (trivializationAt W F (c i)) (g i) (hg' i) (b j) t'' χ hχ ℓ R ∘ₗ
@@ -887,6 +988,22 @@ theorem comp_comp_mem_sectionClassicalPseudodifferentialOperators [FiniteDimensi
     A ∘ₗ P ∘ₗ B ∈ sectionClassicalPseudodifferentialOperators m := by
   simpa using comp_mem_sectionClassicalPseudodifferentialOperators hA
     (comp_mem_sectionClassicalPseudodifferentialOperators hP hB)
+
+/-- **Conjugation by an invertible operator of order `0` preserves the order.** Let
+`G : Γ(E) ≃ Γ(F)` be a linear isomorphism such that `G` and `G⁻¹` are classical pseudodifferential
+operators of order `0`. If `R : Γ(E) → Γ(E)` is a classical pseudodifferential operator of order
+`m`, then so is its conjugate `G R G⁻¹ : Γ(F) → Γ(F)`. -/
+theorem conj_mem_sectionClassicalPseudodifferentialOperators [FiniteDimensional ℂ V] {m : ℝ}
+    {R : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hR : R ∈ sectionClassicalPseudodifferentialOperators m)
+    (G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ ≃ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+    (hG : (G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) ∈
+      sectionClassicalPseudodifferentialOperators 0)
+    (hG' : (G.symm : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators 0) :
+    G.conj R ∈ sectionClassicalPseudodifferentialOperators m := by
+  rw [LinearEquiv.conj_apply, LinearMap.comp_assoc]
+  exact comp_comp_mem_sectionClassicalPseudodifferentialOperators hG hR hG'
 
 /-- **Powers.** If `P : Γ(E) → Γ(E)` is a classical pseudodifferential operator of order `m` on a
 bundle with finite-dimensional fibre, then `P ^ k` has order `k * m`. -/

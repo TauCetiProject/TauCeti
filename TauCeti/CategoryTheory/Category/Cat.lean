@@ -14,11 +14,17 @@ A 2-morphism in `Cat` is invertible if all its components are invertible. The as
 the left and right unitors of functors in the bicategory of categories are identity natural
 transformations. Componentwise identities also imply the modification conditions for
 unit-shaped and counit-shaped components, independently of any equivalence construction,
-as well as identity, composition, and modification coherence equations.
+as well as identity, composition, and modification coherence equations. Components respect
+heterogeneous equality of cells and points, so changing functor boundaries by equality
+leaves components heterogeneously equal. Heterogeneous equality of 2-morphisms over equal
+functors is equivalent to heterogeneous equality of their underlying natural transformations
+(`Cat.Hom₂.heq_iff_toNatTrans_heq`).
 
 ## Main results
 
 * `Cat.Hom₂.isIso_of_isIso_app`: componentwise invertibility of a 2-morphism implies invertibility.
+* `NatTrans.toCatHom₂_whiskerLeft` and `NatTrans.toCatHom₂_whiskerRight`: converting functor
+  whiskering of natural transformations to bicategory whiskering in `Cat`.
 * `Cat.associator_hom`, `Cat.associator_inv`, `Cat.leftUnitor_hom`, `Cat.leftUnitor_inv`,
   `Cat.rightUnitor_hom`, and `Cat.rightUnitor_inv`: the associator and the left and right
   unitors of functors are identities.
@@ -33,6 +39,8 @@ as well as identity, composition, and modification coherence equations.
 * `Cat.whiskerRight_comp_associator_hom_comp_whiskerLeft_eq_associator_hom_comp_whiskerLeft`:
   a componentwise compatibility criterion for whiskering a 2-morphism between composite
   1-morphisms across associators and left-whiskered 2-morphisms.
+* `Cat.map_id_map_comp_eqToHom` and `Cat.map_comp_map_comp_eqToHom`: the action on arrows of the
+  values of a functor into `Cat` at identities and composites, up to equalities of the endpoints.
 -/
 
 public section
@@ -43,6 +51,40 @@ open CategoryTheory Bicategory
 
 namespace CategoryTheory.Cat
 
+namespace Hom₂
+
+/-- Heterogeneous equality of 2-morphisms in `Cat` over equal source and target functors is
+equivalent to heterogeneous equality of their underlying natural transformations. -/
+theorem heq_iff_toNatTrans_heq {C D : Cat.{v, w}} {F₁ F₂ G₁ G₂ : C ⟶ D}
+    (hF : F₁ = F₂) (hG : G₁ = G₂) {α : F₁ ⟶ G₁} {β : F₂ ⟶ G₂} :
+    α ≍ β ↔ α.toNatTrans ≍ β.toNatTrans := by
+  subst hF hG
+  simp only [heq_eq_eq]
+  exact ⟨congrArg Hom₂.toNatTrans, Hom₂.ext⟩
+
+/-- Components respect heterogeneous equality of cells, including equalities of their
+endpoint categories and of the points at which they are evaluated. -/
+theorem app_heq {C C' D D' : Cat.{v, w}} (hC : C = C') (hD : D = D')
+    {F G : C ⟶ D} {F' G' : C' ⟶ D'} (hF : F ≍ F') (hG : G ≍ G')
+    {α : F ⟶ G} {β : F' ⟶ G'} (h : α ≍ β) {X : C} {X' : C'} (hX : X ≍ X') :
+    α.toNatTrans.app X ≍ β.toNatTrans.app X' := by
+  subst hC hD
+  cases eq_of_heq hF
+  cases eq_of_heq hG
+  cases eq_of_heq h
+  cases eq_of_heq hX
+  rfl
+
+/-- Changing a cell's boundaries by equality does not change its components,
+up to heterogeneous equality. -/
+theorem eqToHom_comp_app_heq {C D : Cat.{v, w}} {F F' G G' : C ⟶ D}
+    (hF : F' = F) (α : F ⟶ G) (hG : G = G') (X : C) :
+    (eqToHom hF ≫ α ≫ eqToHom hG).toNatTrans.app X ≍ α.toNatTrans.app X :=
+  app_heq rfl rfl (heq_of_eq hF) (heq_of_eq hG.symm)
+    ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)) (X := X) HEq.rfl
+
+end Hom₂
+
 /-- A 2-morphism in `Cat` is invertible if all its components are invertible. -/
 lemma Hom₂.isIso_of_isIso_app {C D : Cat.{v, w}} {F G : C ⟶ D} (α : F ⟶ G)
     [∀ X, IsIso (α.toNatTrans.app X)] : IsIso α := by
@@ -52,6 +94,24 @@ lemma Hom₂.isIso_of_isIso_app {C D : Cat.{v, w}} {F G : C ⟶ D} (α : F ⟶ G
     simp
   · apply Hom₂.ext
     simp
+
+/-- Left whiskering a natural transformation corresponds under `toCatHom₂` to left whiskering
+in `Cat`. -/
+@[simp]
+lemma _root_.CategoryTheory.NatTrans.toCatHom₂_whiskerLeft
+    {C D E : Type w} [Category.{v} C] [Category.{v} D] [Category.{v} E]
+    (F : C ⥤ D) {G H : D ⥤ E} (τ : G ⟶ H) :
+    (Functor.whiskerLeft F τ).toCatHom₂ = F.toCatHom ◁ τ.toCatHom₂ :=
+  Hom₂.ext (by simp)
+
+/-- Right whiskering a natural transformation corresponds under `toCatHom₂` to right whiskering
+in `Cat`. -/
+@[simp]
+lemma _root_.CategoryTheory.NatTrans.toCatHom₂_whiskerRight
+    {C D E : Type w} [Category.{v} C] [Category.{v} D] [Category.{v} E]
+    {F G : C ⥤ D} (τ : F ⟶ G) (H : D ⥤ E) :
+    (Functor.whiskerRight τ H).toCatHom₂ = τ.toCatHom₂ ▷ H.toCatHom :=
+  Hom₂.ext (by simp)
 
 /-- The associator of three composable functors in `Cat` is the identity. -/
 @[simp]
@@ -182,5 +242,34 @@ lemma whiskerRight_comp_associator_hom_comp_whiskerLeft_eq_associator_hom_comp_w
       (α_ F₁ G₁ H).hom ≫ F₁ ◁ β₁ ≫ α₁ := by
   ext X
   simpa using h X
+
+section Functor
+
+universe v₁ u₁
+
+variable {A : Type u₁} [Category.{v₁} A] (Γ : A ⥤ Cat.{v, w})
+
+/-- The functor `Γ (𝟙 R)` fixes every arrow, up to the equalities of the endpoints. -/
+lemma map_id_map_comp_eqToHom {R : A} {p p' : Γ.obj R} (h : (Γ.map (𝟙 R)).toFunctor.obj p = p)
+    (h' : (Γ.map (𝟙 R)).toFunctor.obj p' = p') (g : p ⟶ p') :
+    (Γ.map (𝟙 R)).toFunctor.map g ≫ eqToHom h' = eqToHom h ≫ g := by
+  simp [Functor.congr_hom (congrArg Hom.toFunctor (Γ.map_id R)) g]
+
+/-- If `Γ u` sends `g` to `g'` and `Γ v` sends `g'` to `g''`, up to equalities of the endpoints,
+then `Γ (u ≫ v)` sends `g` to `g''`. -/
+lemma map_comp_map_comp_eqToHom {R S T : A} (u : R ⟶ S) (v : S ⟶ T) {p p' : Γ.obj R}
+    {q q' : Γ.obj S} {r r' : Γ.obj T} {h : (Γ.map u).toFunctor.obj p = q}
+    {h' : (Γ.map u).toFunctor.obj p' = q'} {k : (Γ.map v).toFunctor.obj q = r}
+    {k' : (Γ.map v).toFunctor.obj q' = r'} {g : p ⟶ p'} {g' : q ⟶ q'} {g'' : r ⟶ r'}
+    (hg : (Γ.map u).toFunctor.map g ≫ eqToHom h' = eqToHom h ≫ g')
+    (hg' : (Γ.map v).toFunctor.map g' ≫ eqToHom k' = eqToHom k ≫ g'') :
+    (Γ.map (u ≫ v)).toFunctor.map g ≫ eqToHom (by simp [h', k']) =
+      eqToHom (by simp [h, k]) ≫ g'' := by
+  subst h h' k k'
+  obtain rfl : _ = g' := by simpa using hg
+  obtain rfl : _ = g'' := by simpa using hg'
+  simp [Functor.congr_hom (congrArg Hom.toFunctor (Γ.map_comp u v)) g]
+
+end Functor
 
 end CategoryTheory.Cat

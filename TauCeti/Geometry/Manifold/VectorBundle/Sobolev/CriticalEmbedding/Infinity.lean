@@ -28,7 +28,9 @@ the critical embedding: it is bounded, compact above the critical order and not 
   the chart data (`TauCeti.SobolevSection.exists_continuousLinearMap_top_of_finrank_le`): the
   critical operator into `C^{l,0}(V)` followed by the bounded inclusion
   `C^{l,0}(V) → W^{l,∞}(V)` of `TauCeti.HolderSection.toSobolevSectionL`. For `l = 0` this is the
-  embedding `W^{n,1}(V) → L^∞(V)`.
+  embedding `W^{n,1}(V) → L^∞(V)`. Between exponent inclusions it gives, for `1 ≤ q ≤ p`, a
+  bounded operator `W^{l+k,q}(V) → W^{l,p}(V)` that forgets `k` derivatives
+  (`TauCeti.SobolevSection.exists_continuousLinearMap_ofExponentLEL_eq_lowerOrdersL_of_finrank_le`).
 * **Compactness above the critical order.** If `n + l < k`, the operator
   `W^{k,1}(V) → W^{l,∞}(V)` is compact
   (`TauCeti.SobolevSection.exists_isCompactOperator_top_of_finrank_add_lt`), as the compact
@@ -49,6 +51,8 @@ the critical embedding: it is bounded, compact above the critical order and not 
 
 * `TauCeti.SobolevSection.exists_continuousLinearMap_top_of_finrank_le`: the bounded critical
   operator `W^{n+l,1}(V) → W^{l,∞}(V)`.
+* `TauCeti.SobolevSection.exists_continuousLinearMap_ofExponentLEL_eq_lowerOrdersL_of_finrank_le`:
+  the bounded operator `W^{l+n,q}(V) → W^{l,p}(V)` forgetting `n` derivatives, for `1 ≤ q ≤ p`.
 * `TauCeti.SobolevSection.exists_isCompactOperator_top_of_finrank_add_lt`: the operator
   `W^{k,1}(V) → W^{l,∞}(V)` is compact for `n + l < k`.
 * `TauCeti.SobolevSection.not_isCompactOperator_top_of_hasExtensionByZero` and
@@ -111,6 +115,28 @@ theorem exists_continuousLinearMap_top_of_finrank_le (hk : finrank ℝ E ≤ k) 
   exact ⟨(HolderSection.toSobolevSectionL volume).comp
       (toHolderSectionL A h (memHolderSection_toSection_of_finrank_le A hk l)),
     chartValueL_toSobolevSectionL_toHolderSectionL h _⟩
+
+/-- **Sobolev sections of `k ≥ n` more orders lie in `W^{l,p}` for every larger exponent.** If `M`
+has dimension `n ≤ k`, then for `1 ≤ q ≤ p` there is a bounded operator `W^{l+k,q}(V) → W^{l,p}(V)`
+whose output, read in `W^{l,q}(V)`, is its input with the `k` highest derivatives forgotten. It is
+the critical embedding `W^{k+l,1}(V) → W^{l,∞}(V)` between the inclusions
+`W^{l+k,q}(V) ⊆ W^{k+l,1}(V)` and `W^{l,∞}(V) ⊆ W^{l,p}(V)`. -/
+theorem exists_continuousLinearMap_ofExponentLEL_eq_lowerOrdersL_of_finrank_le
+    (hk : finrank ℝ E ≤ k) (l : ℕ) {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hqp : q ≤ p) :
+    ∃ S : SobolevSection A volume q (l + k) →L[ℝ] SobolevSection A volume p l,
+      ∀ w, A.sectionChartData.ofExponentLEL volume l hqp (S w) =
+        A.sectionChartData.lowerOrdersL volume q l k w := by
+  have h := exists_continuousLinearMap_top_of_finrank_le (A := A) hk l
+  rw [Nat.add_comm k l] at h
+  obtain ⟨T, hT⟩ := h
+  refine ⟨(A.sectionChartData.ofExponentLEL volume l le_top).comp
+      (T.comp (A.sectionChartData.ofExponentLEL volume (l + k) Fact.out)), fun w ↦
+    SectionChartData.eq_of_chartValueL_ae_eq fun i ↦ ?_⟩
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    SectionChartData.ofExponentLEL_ofExponentLEL, SectionChartData.chartValueL_lowerOrdersL,
+    SectionChartData.coeFn_chartValueL_ofExponentLEL,
+    ← SectionChartData.coeFn_chartValueL_ofExponentLEL (Fact.out : 1 ≤ q)]
+  exact hT _ i
 
 /-- **Compactness of the Sobolev embedding into `W^{l,∞}` sections above the critical order.** On a
 compact manifold without boundary of dimension `n`, given by a finite bundle atlas of a Hausdorff

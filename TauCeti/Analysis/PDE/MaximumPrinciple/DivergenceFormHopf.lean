@@ -22,7 +22,7 @@ import TauCeti.Analysis.PDE.Regularity.Classical
 import TauCeti.Analysis.PDE.EnergyForm.Poincare
 import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
-import TauCeti.Analysis.Sobolev.W1p.LipschitzRepresentative
+import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Representative
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Topology.Instances.Matrix
@@ -35,6 +35,10 @@ form, on the annulus `D = {1/2 < ‖z‖ < 1}` of `ℝ^{n+1}` (`TauCeti.PDE.unit
 coefficients close to a constant matrix and small lower-order terms. The general lemma at a point
 of the sphere of an interior ball, in
 `TauCeti.Analysis.PDE.MaximumPrinciple.DivergenceFormHopf.Ball`, is reduced to it by rescaling.
+The version with a flux term `eⁱ u` inside the divergence, in
+`TauCeti.Analysis.PDE.MaximumPrinciple.DivergenceFormHopf.Flux`
+(`TauCeti.PDE.exists_pos_mul_le_sub_of_forall_energyFormH1_add_setIntegral_flux_nonneg`), is in
+turn reduced to the lemma on a ball by a change of unknown.
 
 Let `b` be uniformly elliptic and `α`-Hölder, `0 < α < 1`, close to a matrix `A`, let `β ∈ L^q(D)`
 be a drift and `0 ≤ c ∈ L^{q/2}(D)` a mass coefficient in the Morrey space `L^{1, n + α}(D)`,
@@ -351,9 +355,10 @@ private theorem exists_ae_norm_gradient_le {α β : ℝ≥0} (hβ : 0 < β) (hβ
   obtain ⟨C, hC, H⟩ := exists_holderOnWith_gradient_closure_of_isBounded hβ hβ1 hβα hq hβq
     (Ω := unitAnnulus (n := n)) (isBounded_ball.subset unitAnnulus_subset_ball)
     (fun x hx => by
+      have : Fact (Module.finrank ℝ E = n + 1) := ⟨finrank_euclideanSpace_fin⟩
       rw [coe_unitAnnulus] at hx
       simpa only [← SetLike.mem_coe, coe_unitAnnulus] using
-        exists_affineIsometryEquiv_graph_of_mem_frontier_annulus (by norm_num) (by norm_num) hx
+        exists_affineIsometryEquiv_graph_of_mem_frontier_annulus (F := E) (n := n) (by norm_num) hx
           hα1) lam Lam 1
   refine ⟨C, hC, fun {w b G f Kb KG} hb hbh hKb hG hf hw => ?_⟩
   obtain ⟨g, hg, -, hgb⟩ := H (hb.mono_set closure_unitAnnulus_subset)
@@ -494,7 +499,7 @@ private theorem integrable_mul_mul_value {q : ℝ≥0∞} (hq2 : 2 < q) (hqn : (
       (volume.restrict (unitAnnulus (n := n) : Set E)) := by
     rw [hr]
     exact hc.fun_mul hu
-  exact W1p0.integrable_mul_value_of_memLp volume_unitAnnulus_ne_top hr1 hrn hcu v
+  exact W1p0.integrable_mul_value_of_memLp volume_unitAnnulus_ne_top hr1.le hrn hcu v
 
 /-- **The solution with a nonnegative datum in `L^q + L^{q/2}`.** Fix ellipticity constants and
 an exponent `q > max 2 (n + 1)`. There is `C ≥ 0` such that for coefficients `b`, uniformly
@@ -520,7 +525,7 @@ private theorem exists_nonpos_solution {q : ℝ≥0∞} (hq2 : 2 < q) (hqn : (n 
           (eLpNorm h (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E))).toReal) := by
   obtain ⟨hr, hr1, hrn⟩ := coe_toNNReal_div_two_and_one_lt_and_finrank_mul_sub_lt hq2 hqn
   have hfin : volume (unitAnnulus (n := n) : Set E) ≠ ⊤ := volume_unitAnnulus_ne_top
-  obtain ⟨CP, hCP, HP⟩ := W1p0.exists_norm_setIntegral_mul_value_le hfin hr1 hrn
+  obtain ⟨CP, hCP, HP⟩ := W1p0.exists_norm_setIntegral_mul_value_le hfin hr1.le hrn
   set μ := volume.restrict (unitAnnulus (n := n) : Set E)
   obtain ⟨V, hV⟩ := exists_eLpNorm_le_mul_eLpNorm_of_le (μ := μ) («E» := ℝ)
     (show q / 2 ≤ q from ENNReal.half_le_self)
@@ -532,7 +537,7 @@ private theorem exists_nonpos_solution {q : ℝ≥0∞} (hq2 : 2 < q) (hqn : (n 
     rw [hr]
     exact (hf.mono_exponent ENNReal.half_le_self).add hh
   obtain ⟨χ, hχ, -⟩ := hbD.existsUnique_forall_energyFormH1_eq_setIntegral_of_memLp (c := 0)
-    (gamma := 0) hm aestronglyMeasurable_const (fun _ _ => by simp) (fun _ _ => le_rfl) hfin hr1
+    (gamma := 0) hm aestronglyMeasurable_const (fun _ _ => by simp) (fun _ _ => le_rfl) hfin hr1.le
     (by simpa using hrn) hF.neg
   simp only [Pi.neg_apply, neg_mul, integral_neg] at hχ
   have hcoer := div_ten_mul_norm_sq_le_energyFormH1 hbD hm
@@ -615,9 +620,10 @@ private theorem exists_drift_correction {α : ℝ≥0} (hα : 0 < α)
     hβ (min_le_left _ _) hα1 hq2.le hβq (Ω := unitAnnulus (n := n))
     (isBounded_ball.subset unitAnnulus_subset_ball)
     (fun x hx => by
+      have : Fact (Module.finrank ℝ E = n + 1) := ⟨finrank_euclideanSpace_fin⟩
       rw [coe_unitAnnulus] at hx
       simpa only [← SetLike.mem_coe, coe_unitAnnulus] using
-        exists_affineIsometryEquiv_graph_of_mem_frontier_annulus (by norm_num) (by norm_num) hx
+        exists_affineIsometryEquiv_graph_of_mem_frontier_annulus (F := E) (n := n) (by norm_num) hx
           hα1.le) lam Lam 1
   have hp : 1 ≤ q / 2 :=
     (ENNReal.le_div_iff_mul_le (by simp) (by simp)).2 (by simpa using hq2.le)
@@ -1062,7 +1068,7 @@ private theorem energyFormH1_eq_split {b : E → Matrix (Fin (n + 1)) (Fin (n + 
       (Omega := unitAnnulus (n := n)) hfin hq2 hcard
   have hdrift := integrable_inner_gradient_mul_value (beta := 0) (d := fun z => ‖β z‖)
     hβ.aestronglyMeasurable hβ.norm (fun z _ => by simp) hpq u
-    (W1p.memLp_value_of_eLpNorm_le (hsob _ φ.property))
+    (W1p.memLp_value_of_eLpNorm_le (fun h ↦ by simp [h, eq_comm] at hpq) (hsob _ φ.property))
   have hmass := integrable_mul_mul_value hq2 hqn hcq hu φ
   have hsum : ∫ z in (unitAnnulus (n := n) : Set E),
       (⟪β z, W1p.gradient u z⟫_ℝ + c z * W1p.value u z) *

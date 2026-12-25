@@ -5,7 +5,7 @@ Authors: Claude, Codex
 -/
 module
 
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.CDF
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.Moments.Basic
@@ -354,12 +354,12 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- A random variable with a Laplace law has a density. -/
 theorem hasPDF_of_hasLaw_laplaceMeasure (hX : HasLaw X (laplaceMeasure μ b) P) :
     HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_laplacePDF μ b).aemeasurable hX
+  hX.hasPDF (measurable_laplacePDF μ b).aemeasurable
 
 /-- The density of a Laplace law is `laplacePDF`. -/
 theorem pdf_eq_laplacePDF_of_hasLaw_laplaceMeasure (hX : HasLaw X (laplaceMeasure μ b) P) :
     pdf X P volume =ᵐ[volume] laplacePDF μ b :=
-  pdf_eq_of_hasLaw_withDensity (measurable_laplacePDF μ b).aemeasurable hX
+  hX.pdf_eq (measurable_laplacePDF μ b).aemeasurable
 
 /-- The Radon–Nikodym derivative of a Laplace law against Lebesgue measure is `laplacePDF`. -/
 theorem rnDeriv_laplaceMeasure (μ b : ℝ) :
@@ -708,6 +708,16 @@ theorem charFun_laplaceMeasure (hb : 0 < b) (μ t : ℝ) :
   simp only [RCLike.inner_apply, conj_trivial]
   push_cast
   ring_nf
+
+-- The centered Laplace law at scale 1/c gives the values 1 at zero and 1/2 at c.
+example {c : ℝ} (hc : 0 < c) :
+    charFun (laplaceMeasure 0 c⁻¹) 0 = 1 := by
+  simp [charFun_laplaceMeasure (inv_pos.mpr hc)]
+
+example {c : ℝ} (hc : 0 < c) :
+    charFun (laplaceMeasure 0 c⁻¹) c = 1 / 2 := by
+  rw [charFun_laplaceMeasure (inv_pos.mpr hc)]
+  simp [hc.ne', one_add_one_eq_two]
 
 /-! ### Measurability in the parameters -/
 

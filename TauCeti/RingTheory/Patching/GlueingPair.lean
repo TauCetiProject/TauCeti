@@ -55,11 +55,13 @@ exact square already induces the isomorphisms modulo powers of `f`.
   surjective modulo every power of `f`.
 * `TauCeti.GlueingPair.exactSquare`: the square `R → R'`, `R_f → R'_f` of a glueing pair is
   exact.
+* `TauCeti.GlueingPair.exists_exactSquare`: for a glueing pair and a localization `R_f`, the
+  localization `R'_f` completes an exact square, so statements need not choose it.
 * `TauCeti.glueingPair_iff_exactSquare`: the torsion criterion. The pair is a glueing pair if
   and only if the square is exact.
 * `TauCeti.GlueingPair.exists_isPrime_comap_eq`: for a glueing pair, every prime of `R` comes
   from a prime of `R'` or of `R_f`. This specializes
-  `TauCeti.exists_isPrime_comap_eq_of_bijective_quotientMap`.
+  `TauCeti.exists_isPrime_comap_eq_of_surjective_comp`.
 * `TauCeti.glueingPair_self`: the identity `R → R` is a glueing pair for every `f`.
 
 ## References
@@ -76,7 +78,9 @@ public section
 
 namespace TauCeti
 
-variable {R R' : Type*} [CommRing R] [CommRing R']
+universe u v
+
+variable {R : Type u} {R' : Type v} [CommRing R] [CommRing R']
 
 section Definition
 
@@ -281,6 +285,24 @@ theorem GlueingPair.exactSquare (h : GlueingPair R' f) [IsLocalization.Away f R�
   exact := exact_of_surjOn_torsion' (fun n ↦ (h.quotient_injective n).le) h.torsion_bijOn.surjOn
   surjective := surjective_sub_of_quotient_surjective h.quotient_surjective
 
+variable (R₂) in
+/-- For a glueing pair `(R → R', f)` and a localization `R₂` of `R` away from `f`, the
+localization of `R'` away from the image of `f` completes an exact square `R → R'`, `R₂ → R'_f`.
+This lets statements about glueing pairs avoid choosing the overlap. -/
+theorem GlueingPair.exists_exactSquare [IsLocalization.Away f R₂] (h : GlueingPair R' f) :
+    ∃ (L : Type v) (_ : CommRing L) (_ : Algebra R L) (_ : Algebra R' L) (_ : Algebra R₂ L)
+      (_ : IsScalarTower R R' L) (_ : IsScalarTower R R₂ L)
+      (_ : IsLocalization.Away (algebraMap R R' f) L), ExactSquare R R' R₂ L := by
+  let : Algebra R₂ (Localization.Away (algebraMap R R' f)) :=
+    (IsLocalization.Away.map R₂ (Localization.Away (algebraMap R R' f))
+      (algebraMap R R') f).toAlgebra
+  have : IsScalarTower R R₂ (Localization.Away (algebraMap R R' f)) :=
+    IsScalarTower.of_algebraMap_eq fun r ↦ by
+      rw [RingHom.algebraMap_toAlgebra, IsLocalization.Away.map, IsLocalization.map_eq,
+        IsScalarTower.algebraMap_apply R R' (Localization.Away (algebraMap R R' f))]
+  exact ⟨Localization.Away (algebraMap R R' f), inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, inferInstance, inferInstance, h.exactSquare _ _⟩
+
 /-- In an exact square `R → R'`, `R_f → R'_f`, every element `y` of `R'` is congruent modulo
 `f'ⁿ` to the image of an element of `R`: write `y / f'ⁿ = a - s` in `R'_f`, so that the pair
 `(y - f'ⁿ a, -fⁿ s)` is compatible. -/
@@ -339,18 +361,22 @@ theorem glueingPair_iff_exactSquare [IsLocalization.Away f R₂]
         (injective_algebraMap_prod_iff_injOn_torsion' R' R₂).mp h.injective,
         surjOn_torsion'_of_exact h.exact⟩ }⟩
 
-omit [Algebra R L] [Algebra R' L] [Algebra R₂ L] [IsScalarTower R R' L] [IsScalarTower R R₂ L] in
+end ExactSquare
+
 /-- Every prime ideal of `R` is the contraction of a prime ideal of `R'` or of `R_f` for a glueing
 pair `(R → R', f)` (Stacks, Lemma 15.92.3). -/
-theorem GlueingPair.exists_isPrime_comap_eq (h : GlueingPair R' f) [IsLocalization.Away f R₂]
+theorem GlueingPair.exists_isPrime_comap_eq {R₂ : Type*} [CommSemiring R₂] [Algebra R R']
+    [Algebra R R₂] {f : R} (h : GlueingPair R' f) [IsLocalization.Away f R₂]
     (p : Ideal R) [p.IsPrime] :
     (∃ P : Ideal R', P.IsPrime ∧ P.comap (algebraMap R R') = p) ∨
       ∃ P : Ideal R₂, P.IsPrime ∧ P.comap (algebraMap R R₂) = p := by
-  have hi := h.quotient_injective 1
-  simp only [pow_one] at hi
-  exact exists_isPrime_comap_eq_of_bijective_quotientMap (H := hi.ge)
-    (by convert h.quotientMap_bijective 1 <;> simp [Ideal.map_span]) p
-
-end ExactSquare
+  have hsurj : Function.Surjective
+      ((Ideal.Quotient.mk ((Ideal.span {f ^ 1}).map (algebraMap R R'))).comp
+        (algebraMap R R')) := by
+    rw [← Ideal.quotientMap_comp_mk (H := Ideal.le_comap_map)]
+    exact (h.quotientMap_bijective 1).2.comp Ideal.Quotient.mk_surjective
+  refine exists_isPrime_comap_eq_of_surjective_comp f hsurj ?_ p
+  rw [← RingHom.comap_ker, Ideal.mk_ker]
+  simpa [Ideal.map_span] using (h.quotient_injective 1).le.trans Ideal.le_radical
 
 end TauCeti

@@ -25,7 +25,8 @@ algebra automorphism which is a homeomorphism
 (`TauCeti.CurrentAlgebra.coordinateCompletedEnvelopingAut`).
 
 * **Generators.** On the image of `U` in `Û` it is the action on `U`
-  (`TauCeti.CurrentAlgebra.coordinateCompletedEnvelopingAut_toLimQuotients`); in particular it
+  (`TauCeti.CurrentAlgebra.coordinateCompletedEnvelopingAut_toLimQuotients`,
+  `TauCeti.CurrentAlgebra.coordinateCompletedEnvelopingAut_toCompletedEnveloping`); in particular it
   substitutes `σ X` in the image of every current. Its `n`-th coordinate is computed from any
   representative of the `n`-th coordinate of its argument
   (`TauCeti.CurrentAlgebra.limπ_coordinateCompletedEnvelopingAut`).
@@ -60,7 +61,7 @@ noncomputable section
 
 open scoped LaurentSeries
 open PowerSeries TauCeti.UniversalEnvelopingAlgebra
-open LieAlgebra.ofTwoCocycle (centralElement envelopingι algHom_ext_envelopingι)
+open LieAlgebra.ofTwoCocycle (centralElement envelopingι)
 
 namespace TauCeti.CurrentAlgebra
 
@@ -99,21 +100,12 @@ extension of the automorphism `TauCeti.CurrentAlgebra.coordinateEnvelopingAut` o
 substitutes `σ X` in the current generators. These extensions form a group homomorphism for the
 product `σ * τ = σ ∘ τ`, and each of them is a homeomorphism
 (`TauCeti.CurrentAlgebra.continuous_coordinateCompletedEnvelopingAut`,
-`TauCeti.CurrentAlgebra.coordinateCompletedEnvelopingAut_symm`). -/
+`TauCeti.CurrentAlgebra.coordinateCompletedEnvelopingAut_symm`,
+`TauCeti.CurrentAlgebra.continuous_coordinateCompletedEnvelopingAut_symm`). -/
 def coordinateCompletedEnvelopingAut :
-    (K⟦X⟧ ≃ₐ[K] K⟦X⟧) →* (CompletedEnveloping Φ hΦ hΦs a ≃ₐ[K] CompletedEnveloping Φ hΦ hΦs a) where
-  toFun σ := completedEnvelopingEquiv (coordinateEnvelopingAut Φ hΦ hΦs a σ)
-    (fun n ↦ ⟨n, coordinateEnvelopingAut_envelopingι_mem Φ hΦ hΦs a σ n⟩)
-    (fun n ↦ ⟨n, coordinateEnvelopingAut_symm_envelopingι_mem Φ hΦ hΦs a σ n⟩)
-  -- Both sides are continuous and agree on the dense image of `U`.
-  map_one' := AlgEquiv.ext <| congrFun <|
-    (ModuleTower.denseRange_toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a)).equalizer
-      (continuous_completedEnvelopingEquiv _ _ _) continuous_id (funext fun x ↦ by simp)
-  map_mul' σ τ := AlgEquiv.ext <| congrFun <|
-    (ModuleTower.denseRange_toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a)).equalizer
-      (continuous_completedEnvelopingEquiv _ _ _)
-      ((continuous_completedEnvelopingEquiv _ _ _).comp (continuous_completedEnvelopingEquiv _ _ _))
-      (funext fun x ↦ by simp)
+    (K⟦X⟧ ≃ₐ[K] K⟦X⟧) →* (CompletedEnveloping Φ hΦ hΦs a ≃ₐ[K] CompletedEnveloping Φ hΦ hΦs a) :=
+  completedEnvelopingAutHom (coordinateEnvelopingAut Φ hΦ hΦs a)
+    fun σ n ↦ ⟨n, coordinateEnvelopingAut_envelopingι_mem Φ hΦ hΦs a σ n⟩
 
 /-- The lift of `σ` to the completion extends its lift to `U`, along the canonical map `U → Û`
 (`TauCeti.CurrentAlgebra.toCompletedEnveloping`, in the simp normal form
@@ -125,7 +117,14 @@ theorem coordinateCompletedEnvelopingAut_toLimQuotients (σ : K⟦X⟧ ≃ₐ[K]
         (ModuleTower.toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) x) =
       ModuleTower.toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a)
         (coordinateEnvelopingAut Φ hΦ hΦs a σ x) :=
-  completedEnvelopingEquiv_toLimQuotients _ _ _ x
+  completedEnvelopingAutHom_toLimQuotients _ _ σ x
+
+/-- The lift of `σ` to the completion extends its lift to `U`, along the canonical algebra map
+`TauCeti.CurrentAlgebra.toCompletedEnveloping`. -/
+theorem coordinateCompletedEnvelopingAut_toCompletedEnveloping (σ : K⟦X⟧ ≃ₐ[K] K⟦X⟧) (x : UK) :
+    coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ (toCompletedEnveloping Φ hΦ hΦs a x) =
+      toCompletedEnveloping Φ hΦ hΦs a (coordinateEnvelopingAut Φ hΦ hΦs a σ x) := by
+  simp only [coe_toCompletedEnveloping, coordinateCompletedEnvelopingAut_toLimQuotients]
 
 variable {Φ hΦ hΦs a}
 
@@ -138,17 +137,12 @@ theorem limπ_coordinateCompletedEnvelopingAut (σ : K⟦X⟧ ≃ₐ[K] K⟦X⟧
     (orderQuotientTower Φ hΦ hΦs a).limπ n (coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ x) =
       ModuleTower.quotientsπ _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) n
         (coordinateEnvelopingAut Φ hΦ hΦs a σ y) :=
-  have hg : ∀ m : ℕ, ∃ m' : ℕ, ∀ u ∈ orderSubmodule K L m',
-      (coordinateEnvelopingAut Φ hΦ hΦs a σ : UK →ₐ[K] UK) (envelopingι c a u) ∈
-        orderLeftIdeal Φ hΦ hΦs a m :=
-    fun m ↦ ⟨m, coordinateEnvelopingAut_envelopingι_mem Φ hΦ hΦs a σ m⟩
-  -- The lift of `σ` is by definition the extension `completedEnvelopingEquiv` of its lift to `U`.
-  (congrArg _ (AlgHom.congr_fun (completedEnvelopingEquiv_toAlgHom _ _ _) x)).trans
-    (limπ_completedEnvelopingMap _ hg (coordinateEnvelopingAut_envelopingι_mem Φ hΦ hΦs a σ n) hy)
+  limπ_completedEnvelopingAutHom _ _ σ
+    (coordinateEnvelopingAut_envelopingι_mem Φ hΦ hΦs a σ n) hy
 
 theorem continuous_coordinateCompletedEnvelopingAut (σ : K⟦X⟧ ≃ₐ[K] K⟦X⟧) :
     Continuous (coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ) :=
-  continuous_completedEnvelopingEquiv _ _ _
+  continuous_completedEnvelopingAutHom _ _ σ
 
 /-- The inverse of the lift of `σ` to the completion is the lift of `σ⁻¹`. -/
 theorem coordinateCompletedEnvelopingAut_symm (σ : K⟦X⟧ ≃ₐ[K] K⟦X⟧) :
@@ -156,13 +150,23 @@ theorem coordinateCompletedEnvelopingAut_symm (σ : K⟦X⟧ ≃ₐ[K] K⟦X⟧)
       coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ⁻¹ := by
   rw [map_inv, AlgEquiv.aut_inv]
 
+/-- The inverse of the lift of `σ` to the completion is continuous. -/
+theorem continuous_coordinateCompletedEnvelopingAut_symm (σ : K⟦X⟧ ≃ₐ[K] K⟦X⟧) :
+    Continuous (coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ).symm :=
+  continuous_completedEnvelopingAutHom_symm _ _ σ
+
 /-- **Coordinate changes preserve the completed left ideals.** The lift of `σ` carries the kernel
 of the projection `Û → U / I_n` onto itself. -/
 theorem coordinateCompletedEnvelopingAut_mem_completedOrderLeftIdeal_iff (σ : K⟦X⟧ ≃ₐ[K] K⟦X⟧)
     {n : ℕ} {x : CompletedEnveloping Φ hΦ hΦs a} :
     coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ x ∈ completedOrderLeftIdeal Φ hΦ hΦs a n ↔
-      x ∈ completedOrderLeftIdeal Φ hΦ hΦs a n :=
-  completedEnvelopingEquiv_mem_completedOrderLeftIdeal_iff _ _ _
+      x ∈ completedOrderLeftIdeal Φ hΦ hΦs a n := by
+  have hσ : ∀ m : ℕ, ∃ m' : ℕ, ∀ u ∈ orderSubmodule K L m',
+      (coordinateEnvelopingAut Φ hΦ hΦs a σ).symm (envelopingι c a u) ∈
+        orderLeftIdeal Φ hΦ hΦs a m :=
+    fun m ↦ ⟨m, coordinateEnvelopingAut_symm_envelopingι_mem Φ hΦ hΦs a σ m⟩
+  rw [coordinateCompletedEnvelopingAut, completedEnvelopingAutHom_apply _ _ σ hσ]
+  exact completedEnvelopingEquiv_mem_completedOrderLeftIdeal_iff _ _ _
     (coordinateEnvelopingAut_envelopingι_mem Φ hΦ hΦs a σ n)
     (coordinateEnvelopingAut_symm_envelopingι_mem Φ hΦ hΦs a σ n)
 
@@ -174,16 +178,8 @@ theorem eq_coordinateCompletedEnvelopingAut {σ : K⟦X⟧ ≃ₐ[K] K⟦X⟧}
       φ (toCompletedEnveloping Φ hΦ hΦs a (envelopingι c a u)) =
         toCompletedEnveloping Φ hΦ hΦs a
           (envelopingι c a (substLieEquiv (FormalCoordinate.ofAlgEquiv σ) u))) :
-    φ = (coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ : _ →ₐ[K] _) := by
-  -- The two algebra maps `U → Û` obtained by composing with `U → Û` agree on the generators.
-  have hU := algHom_ext_envelopingι c a
-    (g₁ := φ.comp (toCompletedEnveloping Φ hΦ hΦs a))
-    (g₂ := (coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ : _ →ₐ[K] _).comp
-      (toCompletedEnveloping Φ hΦ hΦs a)) fun u ↦ by simpa using h u
-  exact AlgHom.ext <| congrFun <|
-    (ModuleTower.denseRange_toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a)).equalizer
-      hφ (continuous_coordinateCompletedEnvelopingAut σ)
-      (funext fun x ↦ by simpa using AlgHom.congr_fun hU x)
+    φ = (coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ : _ →ₐ[K] _) :=
+  eq_completedEnvelopingAutHom _ _ hφ fun u ↦ by rw [h, coordinateEnvelopingAut_envelopingι]
 
 end Aut
 
@@ -202,13 +198,8 @@ theorem levelCompletedEnvelopingEquiv_coordinateCompletedEnvelopingAut (h : Ψ =
         (coordinateCompletedEnvelopingAut Ψ hΨ hΨs 1 σ x) =
       coordinateCompletedEnvelopingAut Φ hΦ hΦs k σ
         (levelCompletedEnvelopingEquiv hΦ hΦs hΨ hΨs h x) :=
-  congrFun ((ModuleTower.denseRange_toLimQuotients _
-    (orderLeftIdeal_natCast_antitone Ψ hΨ hΨs 1)).equalizer
-      ((continuous_levelCompletedEnvelopingEquiv hΦ hΦs hΨ hΨs h).comp
-        (continuous_coordinateCompletedEnvelopingAut σ))
-      ((continuous_coordinateCompletedEnvelopingAut σ).comp
-        (continuous_levelCompletedEnvelopingEquiv hΦ hΦs hΨ hΨs h))
-      (funext fun y ↦ by simp [levelEnvelopingEquiv_coordinateEnvelopingAut])) x
+  levelCompletedEnvelopingEquiv_completedEnvelopingAutHom hΦ hΦs hΨ hΨs h _ _ _ _
+    (levelEnvelopingEquiv_coordinateEnvelopingAut hΦ hΦs hΨ hΨs h σ) x
 
 end Level
 

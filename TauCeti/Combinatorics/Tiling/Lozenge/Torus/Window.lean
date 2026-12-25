@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Kasteleyn
-public import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Measure
+public import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Boltzmann
 import Mathlib.MeasureTheory.Measure.Real
 
 /-!
@@ -29,6 +28,9 @@ the cylinders of `ω` and `ω'` on `E` equal mass
 (`TauCeti.torusHeightMeasure_cylinder_eq`): these are the cylinder identities of lozenge Gibbs
 measures (`TauCeti.IsLozengeGibbs`), for the windows that fit in the torus. Since every finite
 window fits in all large tori, they pass to limits of the torus measures as the torus grows.
+For type weights the torus Boltzmann measure `μ^w_{n₁,n₂}` is a mixture of the measures
+`μ^{(a,b)}_{n₁,n₂}`, so it satisfies the same identities
+(`TauCeti.torusBoltzmannMeasure_cylinder_eq`).
 
 ## Main statements
 
@@ -38,6 +40,8 @@ window fits in all large tori, they pass to limits of the torus measures as the 
   `μ^{(a,b)}_{n₁,n₂}[ω]_E = μ^{(a,b)}_{n₁,n₂}[ω']_E`.
 * `TauCeti.torusHeightMeasure_setOf_not_isTiling`: `μ^{(a,b)}_{n₁,n₂}` is carried by plane
   tilings.
+* `TauCeti.torusBoltzmannMeasure_cylinder_eq`, `TauCeti.torusBoltzmannMeasure_setOf_not_isTiling`:
+  the same for the torus Boltzmann measures `μ^w_{n₁,n₂}`, the first for type weights.
 
 ## References
 
@@ -58,12 +62,6 @@ variable {n₁ n₂ : ℕ}
 private theorem mul_eq_zero_of_eq_mul_add {n : ℕ} {m x y : ℤ} (h : y = m * n + x)
     (h₁ : x - n < y) (h₂ : y < x + n) : m * n = 0 :=
   Int.eq_zero_of_abs_lt_dvd (dvd_mul_left _ m) (abs_lt.2 ⟨by linarith, by linarith⟩)
-
-/-- A window containing every edge of every face meeting `F` contains `F`. -/
-private theorem subset_of_faces_subset {F E : Finset TriEdge}
-    (hE : ∀ e ∈ F, ∀ (f : TriFace) (e' : TriEdge), e ∈ f.edges → e' ∈ f.edges → e' ∈ E) :
-    ∀ f ∈ F, f ∈ E := fun f hf =>
-  hE f hf f.whiteFace f f.mem_whiteFace_edges f.mem_whiteFace_edges
 
 section Reglue
 
@@ -264,7 +262,7 @@ private theorem reglue_mem [NeZero n₁] [NeZero n₂] {a b : ℕ} {F E : Finset
     reglue n₁ n₂ F ω' ζ ∈ torusConfigurations n₁ n₂ a b ∩ {η | ∀ e ∈ E, η e = ω' e} := by
   obtain ⟨hζc, hζE⟩ := hζ
   obtain ⟨hζt, hζh⟩ := mem_torusConfigurations.1 hζc
-  have hsub := subset_of_faces_subset hE
+  have hsub := subset_of_forall_mem_edges_imp_mem hE
   have hinj : InjOn (edgeClass n₁ n₂) E := fun e he e' he' hee' => by
     obtain ⟨m₁, m₂, rfl⟩ := exists_eq_vadd_of_edgeClass_eq hee'
     obtain ⟨h₁, h₂, h₃, h₄⟩ := hbox _ he
@@ -276,7 +274,7 @@ private theorem reglue_mem [NeZero n₁] [NeZero n₂] {a b : ℕ} {F E : Finset
   have h : ReglueData (n₁ := n₁) (n₂ := n₂) F E ω ω' ζ := ⟨hinj, hsub, hζt, hζE, hF⟩
   have ht := h.isTorusTiling hω' hE
   refine ⟨mem_torusConfigurations.2 ⟨ht, ?_⟩, fun e he => h.reglue_eq_of_mem he⟩
-  rw [heightChange_reglue hζt ht fun e he => hbox e (hsub e he), hζh]
+  rw [heightChange_reglue hζt ht fun e he => hbox e (hsub he), hζh]
 
 /-- **Regluing is a bijection**: if the plane tilings `ω`, `ω'` agree off `F`, the window `E`
 contains every edge of every face containing an edge of `F`, and `E` lies in a box
@@ -296,16 +294,16 @@ theorem ncard_torusConfigurations_inter_cylinder_eq {a b : ℕ} {F E : Finset Tr
   have : NeZero n₁ := ⟨by omega⟩
   have : NeZero n₂ := ⟨by omega⟩
   have hF' : ∀ e ∉ F, ω' e = ω e := fun e he => (hF e he).symm
-  have hsub := subset_of_faces_subset hE
+  have hsub := subset_of_forall_mem_edges_imp_mem hE
   refine ncard_congr (fun ζ _ => reglue n₁ n₂ F ω' ζ)
     (fun ζ hζ => reglue_mem hω' hF hE hbox hζ) (fun ζ ζ' hζ hζ' hζζ' => ?_)
     (fun ζ hζ => ⟨reglue n₁ n₂ F ω ζ, reglue_mem hω hF' hE hbox hζ, ?_⟩)
   · -- Regluing back with `ω` recovers the torus tiling.
-    rw [← reglue_eq_self (mem_torusConfigurations.1 hζ.1).1 fun f hf => hζ.2 f (hsub f hf),
-      ← reglue_eq_self (mem_torusConfigurations.1 hζ'.1).1 fun f hf => hζ'.2 f (hsub f hf),
+    rw [← reglue_eq_self (mem_torusConfigurations.1 hζ.1).1 fun f hf => hζ.2 f (hsub hf),
+      ← reglue_eq_self (mem_torusConfigurations.1 hζ'.1).1 fun f hf => hζ'.2 f (hsub hf),
       ← reglue_reglue F ω ω' ζ, hζζ', reglue_reglue]
   · rw [reglue_reglue,
-      reglue_eq_self (mem_torusConfigurations.1 hζ.1).1 fun f hf => hζ.2 f (hsub f hf)]
+      reglue_eq_self (mem_torusConfigurations.1 hζ.1).1 fun f hf => hζ.2 f (hsub hf)]
 
 /-- **The cylinder identities of the torus measures.** If the plane tilings `ω`, `ω'` agree off
 `F`, the window `E` contains every edge of every face containing an edge of `F`, and `E` lies in a
@@ -328,5 +326,28 @@ theorem torusHeightMeasure_setOf_not_isTiling (n₁ n₂ a b : ℕ) :
     eq_empty_of_forall_notMem fun ω ⟨hω, hω'⟩ => hω' (mem_torusConfigurations.1 hω).1.isTiling
   rw [← measureReal_eq_zero_iff, torusHeightMeasure_real_apply, h, ncard_empty, Nat.cast_zero,
     zero_div]
+
+/-- **The cylinder identities of the torus Boltzmann measures for type weights.** If the plane
+tilings `ω`, `ω'` agree off `F`, the window `E` contains every edge of every face containing an edge
+of `F`, and `E` lies in a box `[c, c + n₁ − 1) × [d, d + n₂ − 1)`, then the cylinders of `ω` and
+`ω'` on `E` have equal mass under `μ^w_{n₁,n₂}` for every type weight `w(e) = t(e.k)`: it is a
+mixture of the measures `μ^{(a,b)}_{n₁,n₂}` (`TauCeti.torusBoltzmannMeasure_typeWeight_eq_sum`),
+each of which satisfies the identity. -/
+theorem torusBoltzmannMeasure_cylinder_eq [NeZero n₁] [NeZero n₂] (t : Fin 3 → ℝ)
+    {F E : Finset TriEdge} {ω ω' : TriEdge → Bool}
+    (hω : IsTiling univ {e | ω e = true}) (hω' : IsTiling univ {e | ω' e = true})
+    (hF : ∀ e ∉ F, ω e = ω' e)
+    (hE : ∀ e ∈ F, ∀ (f : TriFace) (e' : TriEdge), e ∈ f.edges → e' ∈ f.edges → e' ∈ E)
+    {c d : ℤ} (hbox : ∀ e ∈ E, c ≤ e.v.1 ∧ e.v.1 < c + n₁ - 1 ∧ d ≤ e.v.2 ∧ e.v.2 < d + n₂ - 1) :
+    torusBoltzmannMeasure n₁ n₂ (fun e => t e.k) {η | ∀ e ∈ E, η e = ω e} =
+      torusBoltzmannMeasure n₁ n₂ (fun e => t e.k) {η | ∀ e ∈ E, η e = ω' e} := by
+  simp only [torusBoltzmannMeasure_typeWeight_eq_sum, FunLike.coe_sum, Finset.sum_apply,
+    smul_apply, torusHeightMeasure_cylinder_eq hω hω' hF hE hbox]
+
+/-- **The torus Boltzmann measures are carried by plane tilings.** -/
+theorem torusBoltzmannMeasure_setOf_not_isTiling [NeZero n₁] [NeZero n₂] (w : TriEdge → ℝ) :
+    torusBoltzmannMeasure n₁ n₂ w {ω | ¬IsTiling univ {e | ω e = true}} = 0 := by
+  refine measure_mono_null ?_ (torusBoltzmannMeasure_compl_eq_zero w)
+  exact fun ω hω hT => hω (mem_torusTilingConfigurations.1 hT).isTiling
 
 end TauCeti

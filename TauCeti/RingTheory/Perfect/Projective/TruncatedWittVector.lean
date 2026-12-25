@@ -84,7 +84,7 @@ private theorem projective_quotient_smul_top [NeZero n]
   -- The reduction of `F`.
   let σ : A ≃+* A := mapEquiv n (iterateFrobeniusEquiv R p a)
   have hφ : (iterateFrobeniusEquiv R p a : R →+* R) = iterateFrobenius R p a :=
-    RingHom.ext fun r ↦ by rw [RingEquiv.coe_toRingHom, coe_iterateFrobeniusEquiv]
+    RingHom.ext fun r ↦ by rw [RingHom.coe_coe, coe_iterateFrobeniusEquiv]
   have hσ (c : A) : σ c = TruncatedWittVector.map n (iterateFrobenius R p a) c := by
     rw [mapEquiv_apply, hφ]
   let Fσ : M ≃ₛₗ[(σ : A →+* A)] M :=
@@ -124,8 +124,7 @@ theorem projective_of_flat_of_addEquiv_map_iterateFrobenius
       F (c • x) = TruncatedWittVector.map n (iterateFrobenius R p a) c • F x) :
     Projective (TruncatedWittVector p n R) M := by
   rcases n.eq_zero_or_pos with rfl | hn
-  · have : Subsingleton (TruncatedWittVector p 0 R) := ⟨fun x y ↦ ext fun i ↦ i.elim0⟩
-    have : Subsingleton M := Module.subsingleton (TruncatedWittVector p 0 R) M
+  · have : Subsingleton M := Module.subsingleton (TruncatedWittVector p 0 R) M
     infer_instance
   have : NeZero n := ⟨hn.ne'⟩
   have := projective_quotient_smul_top p ha F hF

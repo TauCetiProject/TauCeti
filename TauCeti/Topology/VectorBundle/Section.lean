@@ -22,6 +22,9 @@ A section `s : Π x, E x` is continuous when `x ↦ TotalSpace.mk' F x (s x)` is
 Over the base set of a trivialization `e`, this is equivalent to continuity of the coordinate
 function `x ↦ (e ⟨x, s x⟩).2` (`Bundle.Trivialization.continuousAt_section_iff` and
 `Bundle.Trivialization.continuousOn_section_iff`), with no atlas or linearity assumption on `e`.
+A continuous family of maps of the fibres over a subset of the base sends the vectors with a
+constant coordinate in `e` to a continuous section over the base set
+(`Bundle.Trivialization.continuous_mk_apply_symm`).
 Sums, finite sums, scalar multiples by continuous functions and locally finite sums of continuous
 sections are continuous (`ContinuousAt.add_section`, `ContinuousAt.smul_section`,
 `ContinuousAt.sum_section`, `Continuous.finsum_section_of_locallyFinite`; for global scalar
@@ -29,7 +32,7 @@ multiples use `Continuous.smul_totalSpace`), and a function with
 closed support inside an open set multiplies a section continuous on that set into a globally
 continuous section (`ContinuousOn.smul_section_of_tsupport`). For global continuity of
 fibrewise sums and differences along a varying base map from another space, use
-`Continuous.add_totalSpace` and `Continuous.sub_totalSpace`.
+`Continuous.add_totalSpace`, `Continuous.sub_totalSpace` and `Continuous.sum_totalSpace`.
 The continuous sections form `TauCeti.VectorBundle.continuousSectionsSubmodule`.
 
 A linear trivialization reconstructs a section from arbitrary model coordinates by
@@ -85,6 +88,22 @@ theorem continuousOn_section_iff {a : Set B} (ha : a ⊆ e.baseSet) :
       ContinuousOn (fun x ↦ (e ⟨x, s x⟩).2) a :=
   forall₂_congr fun _ hx ↦ e.continuousWithinAt_section_iff (ha hx)
 
+/-- Let `P` be a family of maps `E x → E' x` over a subset `S` of the base that is continuous on the
+part of the total space over `S`. Over the points of `S` in the base set of a trivialization `e`
+of `E`, the image under `P` of the vector with constant coordinate `v` in `e` is continuous. -/
+theorem continuous_mk_apply_symm [∀ b, Zero (E b)] {F' : Type*} {E' : B → Type*}
+    [TopologicalSpace (TotalSpace F' E')] {S : Set B} {P : ∀ x : S, E x → E' x}
+    (hP : Continuous fun v : {v : TotalSpace F E // v.proj ∈ S} ↦
+      (⟨v.val.proj, P ⟨v.val.proj, v.property⟩ v.val.snd⟩ : TotalSpace F' E')) (v : F) :
+    Continuous fun x : (Subtype.val ⁻¹' e.baseSet : Set S) ↦
+      (⟨(x : S), P x (e.symm (x : S) v)⟩ : TotalSpace F' E') := by
+  have h : Continuous fun x : (Subtype.val ⁻¹' e.baseSet : Set S) ↦
+      (⟨(x : S), e.symm (x : S) v⟩ : TotalSpace F E) :=
+    e.continuousOn_symm.comp_continuous
+      ((continuous_subtypeVal.comp continuous_subtypeVal).prodMk continuous_const)
+      fun x ↦ ⟨x.property, trivial⟩
+  exact hP.comp (h.subtype_mk fun x ↦ (x : S).property)
+
 end Bundle.Trivialization
 
 section MovingBase
@@ -131,6 +150,28 @@ theorem Continuous.add_totalSpace
     (ht : Continuous (fun y ↦ TotalSpace.mk' F (b y) (t y))) :
     Continuous (fun y ↦ TotalSpace.mk' F (b y) (s y + t y)) :=
   continuous_iff_continuousAt.2 fun _ ↦ hs.continuousAt.add_totalSpace 𝕜 ht.continuousAt
+
+variable (𝕜) in
+include 𝕜 in
+/-- The fibrewise sum of a finite family of maps into a vector bundle over a common, possibly
+varying base map is continuous. -/
+theorem Continuous.sum_totalSpace {ι : Type*} (S : Finset ι) (s : ι → ∀ y, E (b y))
+    (hb : Continuous b)
+    (hs : ∀ i ∈ S, Continuous (fun y ↦ TotalSpace.mk' F (b y) (s i y))) :
+    Continuous (fun y ↦ TotalSpace.mk' F (b y) (∑ i ∈ S, s i y)) := by
+  classical
+  induction S using Finset.induction_on with
+  | empty =>
+      have hzero : Continuous fun y ↦ TotalSpace.mk' F (b y) (0 : E (b y)) :=
+        (Trivialization.continuous_zeroSection 𝕜 (F := F) (E := E)).comp hb
+      simpa only [Finset.sum_empty] using hzero
+  | insert i S hi ih =>
+      have hterm : Continuous fun y ↦ TotalSpace.mk' F (b y) (s i y) :=
+        hs i (Finset.mem_insert_self i S)
+      have hrest : Continuous fun y ↦ TotalSpace.mk' F (b y) (∑ j ∈ S, s j y) :=
+        ih (fun j hj ↦ hs j (Finset.mem_insert_of_mem hj))
+      refine (hterm.add_totalSpace 𝕜 hrest).congr fun y ↦ ?_
+      rw [Finset.sum_insert hi]
 
 end MovingBase
 

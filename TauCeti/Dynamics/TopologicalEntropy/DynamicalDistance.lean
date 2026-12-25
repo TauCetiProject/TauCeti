@@ -44,7 +44,7 @@ theorem dynamicalDistance_def (T : X → X) (n : ℕ) (x y : X) :
 
 /-- The dynamical distance over zero iterates is `0`. -/
 @[simp] theorem dynamicalDistance_zero (T : X → X) (x y : X) : dynamicalDistance T 0 x y = 0 := by
-  rw [dynamicalDistance_def, Finset.range_zero, Finset.sup_empty, NNReal.bot_eq_zero,
+  rw [dynamicalDistance_def, Finset.range_zero, Finset.sup_empty, bot_eq_zero,
     NNReal.coe_zero]
 
 /-- The dynamical distance is nonnegative, including at a horizon of zero. -/
@@ -169,5 +169,15 @@ theorem mem_ball_dynEntourage_iff_dynamicalDistance_le {T : X → X} {n : ℕ}
       dynamicalDistance T n x y ≤ ε := by
   rw [Dynamics.mem_ball_dynEntourage, dynamicalDistance_comm T n x y]
   simp only [SetRel.mem_ball, Set.mem_ofPred_eq, dynamicalDistance_le_iff hε]
+
+/-- The Bowen ball `B_n(x, ε)`, the set of `y` with `dist (T^[k] x) (T^[k] y) < ε` for all
+`k < n`, is the ball about `x` of the dynamical entourage of the strict `ε`-neighbourhood of the
+diagonal. -/
+theorem ball_dynEntourage_eq_setOf_forall_dist_lt (T : X → X) (x : X) (ε : ℝ) (n : ℕ) :
+    (Dynamics.dynEntourage T {p : X × X | dist p.1 p.2 < ε} n).ball x =
+      {y | ∀ k < n, dist (T^[k] x) (T^[k] y) < ε} := by
+  ext y
+  rw [Dynamics.mem_ball_dynEntourage]
+  simp [dist_comm]
 
 end TauCeti

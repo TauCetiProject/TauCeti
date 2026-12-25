@@ -9,12 +9,11 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.ResidueKe
 public import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PrescribedRowColumn
 import TauCeti.LinearAlgebra.Submodule.CardFinrank
 import TauCeti.NumberTheory.HeckeRing.Commensurated
 import TauCeti.NumberTheory.HeckeRing.Degree
+import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Parahoric
 import TauCeti.NumberTheory.HeckeRing.Multiplicity.Equiv
 import TauCeti.NumberTheory.HeckeRing.Multiplicity.Support
 
@@ -79,6 +78,7 @@ Applying the degree homomorphism to the relation and the identity
 public section
 
 open Matrix Module IsLocalRing DoubleCoset TauCeti
+open Matrix.GeneralLinearGroup (le_smul_zeroPrefixSubspace_iff)
 open scoped Pointwise HeckeCosetModule
 
 namespace HeckeRing.GLn
@@ -246,24 +246,13 @@ private theorem minusculeDiag_mul_map_mul_inv_mem_integralGL (hn : 1 ≤ n) (α 
       (α : Matrix (Fin n) (Fin n) R) a ⟨0, by omega⟩ = 0) :
     minusculeDiag π n 1 * GeneralLinearGroup.map (algebraMap R K) α * (minusculeDiag π n 1)⁻¹ ∈
       integralGL R K (Fin n) := by
-  rw [← inv_inv (minusculeDiag π n 1), minusculeDiag_inv]
-  -- the entries of `η₁ α η₁⁻¹` lie in `R`
-  suffices h : ∀ a b, (((minusculeDiag π⁻¹ n 1)⁻¹ * GeneralLinearGroup.map (algebraMap R K) α *
-      minusculeDiag π⁻¹ n 1 : GL (Fin n) K) : Matrix (Fin n) (Fin n) K) a b ∈
-        (algebraMap R K).range by
-    choose A hA using fun a b ↦ RingHom.mem_range.mp (h a b)
-    exact inv_mul_map_mul_mem_integralGL_of_map_eq
-      (IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ)
-      (A := Matrix.of A) (by ext a b; simp [hA])
-  intro a b
-  rw [coe_minusculeDiag_inv_mul_mul_apply, GeneralLinearGroup.map_apply]
-  -- an entry `x⁻¹ r y` with `x, y ∈ {1, π⁻¹}` is `(y⁻¹)⁻¹ r x⁻¹`; and `α_{a0} = 0` for `a ≠ 0`
-  convert inv_mul_algebraMap_mul_mem_range hϖ hπ ((b : ℕ) < 1) ((a : ℕ) < 1)
-      (r := (α : Matrix (Fin n) (Fin n) R) a b) fun hb ha ↦ by
-      rw [eq_mk_zero_of_val_lt_one hb, hα a fun h ↦ ha (by rw [h]; exact Nat.zero_lt_one)]
-      exact Ideal.zero_mem _
-    using 1
-  split_ifs <;> simp only [Units.val_inv_eq_inv_val, Units.val_one, inv_inv, inv_one] <;> field_simp
+  rw [minusculeDiag_mul_map_mul_minusculeDiag_inv_mem_integralGL_iff hϖ hπ, ← inv_mem_iff,
+    mem_parahoricSubgroup]
+  intro a b hab
+  obtain ⟨ha, hb⟩ := (TauCeti.GeneralLinear.twoBlockLabel_lt_iff 1 a b).mp hab
+  rw [GeneralLinearGroup.coe_inv_inverseTranspose, transpose_apply, eq_mk_zero_of_val_lt_one ha,
+    hα b fun h ↦ by rw [h] at hb; exact absurd hb (by simp)]
+  exact Ideal.zero_mem _
 
 /-- If the corner entry of `γ⁻¹` is a unit, then `η₁ γ η₁ ∈ K η₁² K`: writing `γ = α β` with the
 first column of `α` and the first row of `β` vanishing off the diagonal,
@@ -342,31 +331,27 @@ theorem multiplicity_minusculeDiag_one_two [Finite (ResidueField R)] (hn : 2 ≤
       (minusculeDiag π n 1) (minusculeDiag π n 1) (minusculeDiag π n 2) =
         Nat.card (ResidueField R) + 1 := by
   have := Fintype.ofFinite (ResidueField R)
-  have hφ : Function.Injective (GeneralLinearGroup.map (n := Fin n) (algebraMap R K)) :=
-    GeneralLinearGroup.map_injective
-      (IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ)
+  have : FaithfulSMul R K := (faithfulSMul_iff_algebraMap_injective R K).2
+    (IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ)
   -- the reduction `GL_n(R) → GL_n(k)`, on the subgroup `GL_n(R)` of `GL_n(K)`
-  set f : integralGL R K (Fin n) →* GL (Fin n) (ResidueField R) :=
-    (GeneralLinearGroup.map (residue R)).comp (MonoidHom.ofInjective hφ).symm.toMonoidHom
-  have hf : Function.Surjective f := (GeneralLinearGroup.map_surjective _ residue_surjective).comp
-    (MonoidHom.ofInjective hφ).symm.surjective
+  set f := integralGLResidue R K (Fin n)
   set S₁ := zeroPrefixSubspace (ResidueField R) n 1
   set S₂ := zeroPrefixSubspace (ResidueField R) n 2
   have hstab (γ : integralGL R K (Fin n)) :
       γ ∈ (ConjAct.toConjAct (minusculeDiag π n 1) • integralGL R K (Fin n)).subgroupOf
         (integralGL R K (Fin n)) ↔ f γ ∈ MulAction.stabilizer (GL (Fin n) (ResidueField R)) S₁ := by
-    rw [Subgroup.mem_subgroupOf, ← MonoidHom.apply_ofInjective_symm hφ γ,
-      map_mem_conjAct_minusculeDiag_iff_mem_stabilizer hϖ hπ]
-    simp only [f, S₁, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+    obtain ⟨_, k, rfl⟩ := γ
+    rw [Subgroup.mem_subgroupOf, map_mem_conjAct_minusculeDiag_iff_mem_stabilizer hϖ hπ,
+      integralGLResidue_map]
   -- the condition on `σ` is `S₂ ≤ (σ mod ϖ) S₁`
   have hcond (γ : integralGL R K (Fin n)) :
       ((γ : GL (Fin n) K) * minusculeDiag π n 1)⁻¹ * minusculeDiag π n 2 ∈
           doubleCoset (minusculeDiag π n 1) (integralGL R K (Fin n)) (integralGL R K (Fin n)) ↔
         S₂ ≤ f γ • S₁ := by
-    rw [← MonoidHom.apply_ofInjective_symm hφ γ,
-      inv_mul_minusculeDiag_two_mem_doubleCoset_iff hϖ hπ hn, le_smul_zeroPrefixSubspace_iff]
-    simp only [f, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, ← map_inv,
-      GeneralLinearGroup.map_apply, residue_eq_zero_iff]
+    obtain ⟨_, k, rfl⟩ := γ
+    rw [inv_mul_minusculeDiag_two_mem_doubleCoset_iff hϖ hπ hn, le_smul_zeroPrefixSubspace_iff]
+    simp only [f, integralGLResidue_map, ← map_inv, GeneralLinearGroup.map_apply,
+      residue_eq_zero_iff]
   -- the cosets are counted by the hyperplanes `(σ mod ϖ) S₁` containing `S₂`
   have hcard : Nat.card {W : Submodule (ResidueField R) (Fin n → ResidueField R) //
       W ∈ MulAction.orbit (GL (Fin n) (ResidueField R)) S₁ ∧ S₂ ≤ W} =
@@ -382,7 +367,8 @@ theorem multiplicity_minusculeDiag_one_two [Finite (ResidueField R)] (hn : 2 ≤
         (minusculeDiag π n 1) // S₂ ≤ f i.out • S₁} := by
     rw [multiplicity_eq_card_filter]
     exact Nat.card_congr (Equiv.subtypeEquivRight fun i ↦ hcond _)
-  rw [hcosets, MulAction.natCard_out_smul_eq f hf S₁ hstab (S₂ ≤ ·), hcard,
+  rw [hcosets, MulAction.natCard_out_smul_eq f (integralGLResidue_surjective R K (Fin n)) S₁ hstab
+      (S₂ ≤ ·), hcard,
     card_submodule_le_finrank_eq_gaussianBinomial, finrank_zeroPrefixSubspace]
   -- the plane `kⁿ ⧸ S₂` has `[2 1]_q = q + 1` lines
   simp [show n - (n - 2) = 1 + 1 by omega, gaussianBinomial_succ_succ, Nat.card_eq_fintype_card,
@@ -406,7 +392,8 @@ private theorem minusculeCoset_sq_ne (hϖ : Irreducible ϖ) (hπ : algebraMap R 
     exact mem_doubleCoset_self _ _ _
   obtain ⟨-, hinv, -⟩ := (mem_doubleCoset_minusculeDiag_iff_forall_mem_range hϖ hπ hn _).mp hmem
   have h0 := hinv ⟨0, by omega⟩ ⟨0, by omega⟩
-  rw [minusculeDiag_inv, minusculeDiag_def, diagGL_coe, diagonal_apply_eq] at h0
+  rw [minusculeDiag_inv, minusculeDiag_def, GeneralLinearGroup.coe_diagonal_apply,
+      diagonal_apply_eq] at h0
   simp only [Nat.lt_one_iff, ite_true, Units.val_inv_eq_inv_val, Units.val_pow_eq_pow_val] at h0
   rw [show (π : K) * ((π : K) ^ 2)⁻¹ = (π : K)⁻¹ * algebraMap R K 1 by
       rw [map_one]; field_simp,

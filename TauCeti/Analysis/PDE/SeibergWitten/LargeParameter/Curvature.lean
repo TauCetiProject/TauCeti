@@ -40,6 +40,14 @@ are:
   (`TauCeti.AlmostComplexStructure.hermitianForm_apply_eq`). Under Taubes's bounds
   `|α|² + |β|² ≤ 1 + K / r` and `|β|² ≤ (K / r) w₊ + K / r²` it satisfies
   `c = r w₊ / 8 + O(1)` (`abs_inner_div_two_sub_le`).
+* **The `ω`-component for any two-form `q`.** Only `⟪ω, q(Ψ)⟫` involves the spinors: for any
+  self-dual `ω` with `‖ω‖² = 2`, any real `κ` and any two-forms `G` and `q`, the equation
+  `G + ⋆G = κ ω - q - η` gives `⟪ω, G⟫ / 2 = κ / 2 - ⟪ω, q⟫ / 4 - ⟪ω, η⟫ / 4`
+  (`inner_div_two_eq_of_add_hodgeStar_eq_smul_sub_sub`), so the projection of `2 G + η` onto
+  `ℝ ω` is `(κ - ⟪ω, q⟫ / 2) ω`
+  (`starProjection_two_smul_add_eq_of_add_hodgeStar_eq_smul_sub_sub`), and
+  `⟪ω, G⟫ / 2` is `κ / 2 - ⟪ω, q⟫ / 4` up to `√2 ‖η‖ / 4`
+  (`abs_inner_div_two_sub_le_of_add_hodgeStar_eq_smul_sub_sub`).
 * **The self-dual part.** `‖2 F⁺ + η‖² ≤ (r² / 8) ((1 - |α|² + |β|²)² + 4 |α|² |β|²)`
   (`norm_add_hodgeStar_add_sq_le`), because the cross term `q'(α u₀, β)` of `q(Ψ)` is orthogonal
   to `ω`. Under the same two bounds this gives
@@ -50,7 +58,9 @@ are:
   `|F⁻| ≤ √2 (c + C)` (`TauCeti.AlmostComplexStructure.forall_le_hermitianForm_apply_self_iff`),
   and the formula for `c` turns this into
   `|F⁻| ≤ (r / (4 √2)) (1 - |α|² + |β|²) - ⟪ω, η⟫ / (2 √2) + √2 C`
-  (`norm_smul_sub_hodgeStar_le_of_forall_le_hermitianForm`), hence into the refined bound
+  (`norm_smul_sub_hodgeStar_le_of_forall_le_hermitianForm`), hence, for every `r ≥ 0`, into
+  `|F⁻| ≤ (r / (4 √2)) (w₊ + |β|²) + |η| / 2 + √2 C` (`norm_smul_sub_hodgeStar_le_mul_max_add`)
+  and into the refined bound
   `|F⁻| ≤ (r / (4 √2)) w₊ + K / (2 √2) + |η| / 2 + √2 C` (`norm_smul_sub_hodgeStar_le`).
 * **The full curvature.** Adding the two bounds, `F = F⁺ + F⁻` satisfies
   `|F| ≤ (r / (2 √2)) w₊ + (2 K + 1) / (2 √2) + |η| + √2 C` (`norm_le_of_add_hodgeStar_eq`), so
@@ -230,6 +240,50 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
 
 attribute [local instance] finiteDimensional_of_finrank_four
 
+/-! ### The `ω`-component of a curvature equation `G + ⋆G = κ ω - q - η` -/
+
+section Component
+
+variable {ω : ⋀[ℝ]^2 V} (hkl : 2 + 2 = finrank ℝ V) (hω : o.hodgeStar hkl ω = ω)
+  (hω₂ : ‖ω‖ ^ 2 = 2) {κ : ℝ} {G q η : ⋀[ℝ]^2 V}
+
+include hω hω₂
+
+/-- **The `ω`-component of a curvature equation**: for a self-dual `ω` with `‖ω‖² = 2`, if
+`G + ⋆G = κ ω - q - η`, then `⟪ω, G⟫ / 2 = κ / 2 - ⟪ω, q⟫ / 4 - ⟪ω, η⟫ / 4`. -/
+theorem inner_div_two_eq_of_add_hodgeStar_eq_smul_sub_sub
+    (hG : G + o.hodgeStar hkl G = κ • ω - q - η) :
+    ⟪ω, G⟫ / 2 = κ / 2 - ⟪ω, q⟫ / 4 - ⟪ω, η⟫ / 4 := by
+  have h := congrArg (⟪ω, ·⟫) hG
+  simp only [inner_add_right, inner_sub_right, real_inner_smul_right,
+    o.inner_hodgeStar_right_of_hodgeStar_eq_self even_two hkl hω, real_inner_self_eq_norm_sq,
+    hω₂] at h
+  linarith
+
+/-- **The projection of a curvature equation onto `ℝ ω`**: for a self-dual `ω` with `‖ω‖² = 2`,
+if `G + ⋆G = κ ω - q - η`, then the orthogonal projection of `2 G + η` onto `ℝ ω` is
+`(κ - ⟪ω, q⟫ / 2) ω`. -/
+theorem starProjection_two_smul_add_eq_of_add_hodgeStar_eq_smul_sub_sub
+    (hG : G + o.hodgeStar hkl G = κ • ω - q - η) :
+    (ℝ ∙ ω).starProjection ((2 : ℝ) • G + η) = (κ - ⟪ω, q⟫ / 2) • ω := by
+  have h := inner_div_two_eq_of_add_hodgeStar_eq_smul_sub_sub hkl hω hω₂ hG
+  rw [Submodule.starProjection_singleton, inner_add_right, real_inner_smul_right, hω₂]
+  congr 1
+  simp only [RCLike.ofReal_real_eq_id, id_eq]
+  linear_combination 2 * h
+
+/-- **The `ω`-component of a curvature equation, up to the forcing**: for a self-dual `ω` with
+`‖ω‖² = 2`, if `G + ⋆G = κ ω - q - η`, then `⟪ω, G⟫ / 2` is `κ / 2 - ⟪ω, q⟫ / 4` up to
+`√2 ‖η‖ / 4`. -/
+theorem abs_inner_div_two_sub_le_of_add_hodgeStar_eq_smul_sub_sub
+    (hG : G + o.hodgeStar hkl G = κ • ω - q - η) :
+    |⟪ω, G⟫ / 2 - (κ / 2 - ⟪ω, q⟫ / 4)| ≤ √2 * ‖η‖ / 4 := by
+  rw [inner_div_two_eq_of_add_hodgeStar_eq_smul_sub_sub hkl hω hω₂ hG, sub_sub_cancel_left,
+    abs_neg, abs_div, abs_of_pos (four_pos : (0 : ℝ) < 4)]
+  linarith [abs_inner_le_sqrt_two_mul_norm hω₂ η]
+
+end Component
+
 /-! ### The `ω`-component and the self-dual part -/
 
 section SelfDual
@@ -248,15 +302,9 @@ theorem inner_div_two_eq_of_add_hodgeStar_eq (hr : 0 ≤ r)
     (hF : F + o.hodgeStar hkl F =
       (r / 4) • ω - (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 V) - η) :
     ⟪ω, F⟫ / 2 = r / 8 * (1 - ‖φ‖ ^ 2 + ‖β‖ ^ 2) - ⟪ω, η⟫ / 4 := by
-  have h := congrArg (⟪ω, ·⟫) hF
-  have hq := inner_quadraticTwoForm_sqrt_smul_add_sub_smul o hQ hkl hω₂ hφ hβ hr
-  simp only [inner_add_right, inner_sub_right, inner_smul_right,
-    o.inner_hodgeStar_right_of_hodgeStar_eq_self even_two hkl hω] at h
-  rw [inner_sub_left, inner_smul_left, real_inner_self_eq_norm_sq, hω₂] at hq
-  rw [real_inner_self_eq_norm_sq, hω₂] at h
-  rw [real_inner_comm] at hq
-  simp only [RCLike.conj_to_real] at hq
-  linarith
+  rw [inner_div_two_eq_of_add_hodgeStar_eq_smul_sub_sub hkl hω hω₂ hF, ← real_inner_comm ω,
+    inner_quadraticTwoForm_sqrt_smul_add o hQ hkl hφ hβ hr]
+  ring
 
 /-- **The projected curvature equation**: if `F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η`, then the
 `ω`-component `⟪ω, F⟫ / 2` is `(r / 8) (1 - ‖φ‖² + ‖β‖²)` up to `√2 ‖η‖ / 4`. -/
@@ -264,9 +312,9 @@ theorem abs_inner_div_two_sub_le_of_add_hodgeStar_eq (hr : 0 ≤ r)
     (hF : F + o.hodgeStar hkl F =
       (r / 4) • ω - (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 V) - η) :
     |⟪ω, F⟫ / 2 - r / 8 * (1 - ‖φ‖ ^ 2 + ‖β‖ ^ 2)| ≤ √2 * ‖η‖ / 4 := by
-  rw [inner_div_two_eq_of_add_hodgeStar_eq hQ hkl hω hω₂ hφ hβ hr hF, sub_sub_cancel_left, abs_neg,
-    abs_div, abs_of_pos (four_pos : (0 : ℝ) < 4)]
-  linarith [abs_inner_le_sqrt_two_mul_norm hω₂ η]
+  convert abs_inner_div_two_sub_le_of_add_hodgeStar_eq_smul_sub_sub hkl hω hω₂ hF using 3
+  rw [← real_inner_comm ω, inner_quadraticTwoForm_sqrt_smul_add o hQ hkl hφ hβ hr]
+  ring
 
 /-- **The self-dual curvature, squared**: if `F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η`, then
 `‖F + ⋆F + η‖² ≤ (r² / 8) ((1 - ‖φ‖² + ‖β‖²)² + 4 ‖φ‖² ‖β‖²)`. The first term is the square of
@@ -421,6 +469,33 @@ theorem norm_smul_sub_hodgeStar_le_of_forall_le_hermitianForm (hr : 0 ≤ r)
         rw [Real.sq_sqrt zero_le_two]
         ring
 
+/-- **The anti-self-dual curvature bound for every nonnegative parameter**: if
+`F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η` for the Kähler two-vector `ω` of `J`, with `r ≥ 0`, and
+the Hermitian part of `F` satisfies `B ≥ -C g`, then the anti-self-dual part
+`F⁻ = (F - ⋆F) / 2` satisfies `‖F⁻‖ ≤ (r / (4 √2)) (w₊ + ‖β‖²) + ‖η‖ / 2 + √2 C`, where
+`w₊ = max (1 - ‖φ‖²) 0`. -/
+theorem norm_smul_sub_hodgeStar_le_mul_max_add (hr : 0 ≤ r)
+    (hF : F + o.hodgeStar hkl F = (r / 4) • J.kahlerForm -
+      (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 V) - η)
+    {C : ℝ} (hC : ∀ v, -C * ‖v‖ ^ 2 ≤ J.hermitianForm F v v) :
+    ‖(2⁻¹ : ℝ) • (F - o.hodgeStar hkl F)‖ ≤
+      r / (4 * √2) * (max (1 - ‖φ‖ ^ 2) 0 + ‖β‖ ^ 2) + ‖η‖ / 2 + √2 * C := by
+  have h := norm_smul_sub_hodgeStar_le_of_forall_le_hermitianForm h₀ h₂₃ hQ hkl he hφ hβ hr hF hC
+  -- `1 - ‖φ‖² ≤ w₊`.
+  have hA : r / (4 * √2) * (1 - ‖φ‖ ^ 2 + ‖β‖ ^ 2) ≤
+      r / (4 * √2) * (max (1 - ‖φ‖ ^ 2) 0 + ‖β‖ ^ 2) := by
+    gcongr
+    exact le_max_left _ _
+  -- `-⟪ω, η⟫ ≤ ‖ω‖ ‖η‖ = √2 ‖η‖`.
+  have hωη : -⟪J.kahlerForm, η⟫ ≤ √2 * ‖η‖ :=
+    (neg_le_abs _).trans <| abs_inner_le_sqrt_two_mul_norm
+      (AlmostComplexStructure.norm_kahlerForm_sq_eq_two
+        (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃)) η
+  have hB : -⟪J.kahlerForm, η⟫ / (2 * √2) ≤ ‖η‖ / 2 := by
+    rw [div_le_div_iff₀ (by positivity) two_pos]
+    nlinarith [Real.sq_sqrt (zero_le_two : (0 : ℝ) ≤ 2)]
+  linarith [neg_div (2 * √2) ⟪J.kahlerForm, η⟫]
+
 /-- **The refined anti-self-dual curvature bound**: if `F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η`
 for the Kähler two-vector `ω` of `J`, with `r ≥ 1` and `‖β‖² ≤ (K / r) w₊ + K / r²`, where
 `w₊ = max (1 - ‖φ‖²) 0`, and the Hermitian part of `F` satisfies `B ≥ -C g`, then the
@@ -433,31 +508,15 @@ theorem norm_smul_sub_hodgeStar_le (hr : 1 ≤ r) {K : ℝ}
     {C : ℝ} (hC : ∀ v, -C * ‖v‖ ^ 2 ≤ J.hermitianForm F v v) :
     ‖(2⁻¹ : ℝ) • (F - o.hodgeStar hkl F)‖ ≤
       r / (4 * √2) * max (1 - ‖φ‖ ^ 2) 0 + K / (2 * √2) + ‖η‖ / 2 + √2 * C := by
-  have hr0 : 0 < r := by linarith
-  have h := norm_smul_sub_hodgeStar_le_of_forall_le_hermitianForm h₀ h₂₃ hQ hkl he hφ hβ hr0.le
-    hF hC
-  set m := max (1 - ‖φ‖ ^ 2) 0
-  -- `1 - ‖φ‖² ≤ w₊` and `r ‖β‖² ≤ K w₊ + K / r ≤ 2 K`.
-  have hm1 : 1 - ‖φ‖ ^ 2 ≤ m := le_max_left _ _
+  have h := norm_smul_sub_hodgeStar_le_mul_max_add h₀ h₂₃ hQ hkl he hφ hβ (by linarith) hF hC
+  -- `r ‖β‖² ≤ K w₊ + K / r ≤ 2 K`.
   have hrb : r * ‖β‖ ^ 2 ≤ 2 * K :=
     mul_le_two_mul_of_le_div_mul_add_div (sq_nonneg _) (sq_nonneg _) hr hβK
-  -- `-⟪ω, η⟫ ≤ ‖ω‖ ‖η‖ = √2 ‖η‖`.
-  have hωη : -⟪J.kahlerForm, η⟫ ≤ √2 * ‖η‖ :=
-    (neg_le_abs _).trans <| abs_inner_le_sqrt_two_mul_norm
-      (AlmostComplexStructure.norm_kahlerForm_sq_eq_two
-        (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃)) η
-  have hA : r / (4 * √2) * (1 - ‖φ‖ ^ 2 + ‖β‖ ^ 2) ≤ r / (4 * √2) * m + K / (2 * √2) := by
-    have : r / (4 * √2) * (1 - ‖φ‖ ^ 2 + ‖β‖ ^ 2) =
-        r / (4 * √2) * (1 - ‖φ‖ ^ 2) + r * ‖β‖ ^ 2 / (4 * √2) := by ring
-    rw [this]
-    have h4 : r * ‖β‖ ^ 2 / (4 * √2) ≤ 2 * K / (4 * √2) := by gcongr
-    have h5 : 2 * K / (4 * √2) = K / (2 * √2) := by field_simp; ring
-    have h6 : r / (4 * √2) * (1 - ‖φ‖ ^ 2) ≤ r / (4 * √2) * m := by gcongr
-    linarith
-  have hB : -⟪J.kahlerForm, η⟫ / (2 * √2) ≤ ‖η‖ / 2 := by
-    rw [div_le_div_iff₀ (by positivity) two_pos]
-    nlinarith [Real.sq_sqrt (zero_le_two : (0 : ℝ) ≤ 2)]
-  linarith [neg_div (2 * √2) ⟪J.kahlerForm, η⟫]
+  have h4 : r * ‖β‖ ^ 2 / (4 * √2) ≤ 2 * K / (4 * √2) := by gcongr
+  have h5 : 2 * K / (4 * √2) = K / (2 * √2) := by field_simp; ring
+  have h6 : r / (4 * √2) * (max (1 - ‖φ‖ ^ 2) 0 + ‖β‖ ^ 2) =
+      r / (4 * √2) * max (1 - ‖φ‖ ^ 2) 0 + r * ‖β‖ ^ 2 / (4 * √2) := by ring
+  linarith
 
 omit hQ hφ hβ in
 /-- **The Hermitian part is bounded above by the defect density, from the projected equation**:

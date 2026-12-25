@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.ComplexProjectiveSpace.Inclusion
 public import TauCeti.Topology.ComplexProjectiveSpace.Projectivization
 public import TauCeti.Topology.Grassmannian.Infinite.Projectivization
 
@@ -36,6 +37,8 @@ homology of `CP∞`.
 
 * `TauCeti.ComplexProjectiveSpace.homeomorphFiniteGrassmannian`: `CPⁿ ≃ₜ Gr₁(ℂⁿ⁺¹)`.
 * `TauCeti.ComplexProjectiveSpace.toInfiniteGrassmannian`: the stage `CPⁿ → CP∞`.
+* `TauCeti.ComplexProjectiveSpace.toInfiniteGrassmannian_inclusion`: the stages are compatible
+  with the inclusions `CPⁿ → CPⁿ⁺¹`.
 
 ## References
 
@@ -48,6 +51,7 @@ public section
 noncomputable section
 
 open Metric
+open scoped LinearAlgebra.Projectivization
 
 namespace TauCeti.ComplexProjectiveSpace
 
@@ -67,6 +71,17 @@ theorem coe_homeomorphFiniteGrassmannian_mk (x : sphere (0 : EuclideanSpace ℂ 
   rw [homeomorphFiniteGrassmannian, Homeomorph.trans_apply, homeomorphProjectivization_mk,
     finiteGrassmannian.coe_projectivizationHomeomorph, Projectivization.submodule_mk]
 
+/-- The homeomorphism `CPⁿ ≃ₜ Gr₁(ℂⁿ⁺¹)` sends the point of `CPⁿ` of a line `p` of
+`ℙ ℂ (Fin (n + 1) → ℂ)`, under `TauCeti.ComplexProjectiveSpace.homeomorphProjectivization`, to the
+line `p` itself. -/
+@[simp]
+theorem coe_homeomorphFiniteGrassmannian_homeomorphProjectivization_symm
+    (p : ℙ ℂ (Fin (n + 1) → ℂ)) :
+    (homeomorphFiniteGrassmannian n ((homeomorphProjectivization n).symm p)).val =
+      p.submodule := by
+  rw [homeomorphFiniteGrassmannian, Homeomorph.trans_apply, Homeomorph.apply_symm_apply,
+    finiteGrassmannian.coe_projectivizationHomeomorph]
+
 /-- The inverse of `CPⁿ ≃ₜ Gr₁(ℂⁿ⁺¹)` sends the line `ℂ ∙ x` of a unit vector `x` to its class. -/
 @[simp]
 theorem homeomorphFiniteGrassmannian_symm_mk (x : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1)
@@ -76,6 +91,17 @@ theorem homeomorphFiniteGrassmannian_symm_mk (x : sphere (0 : EuclideanSpace ℂ
         ⟨Submodule.span ℂ {WithLp.ofLp (x : EuclideanSpace ℂ (Fin (n + 1)))}, h⟩ = mk n x :=
   (homeomorphFiniteGrassmannian n).symm_apply_eq.2
     (Subtype.ext (coe_homeomorphFiniteGrassmannian_mk n x).symm)
+
+/-- **The inclusion `CPⁿ → CPⁿ⁺¹` is ambient stabilization** `Gr₁(ℂⁿ⁺¹) → Gr₁(ℂⁿ⁺²)`, appending a
+zero last coordinate, under the homeomorphisms `CPᵐ ≃ₜ Gr₁(ℂᵐ⁺¹)`. -/
+theorem homeomorphFiniteGrassmannian_inclusion (p : ComplexProjectiveSpace n) :
+    homeomorphFiniteGrassmannian (n + 1) (inclusion n p) =
+      (homeomorphFiniteGrassmannian n p).ambientStabilization := by
+  induction p using ComplexProjectiveSpace.inductionOn with | h x => ?_
+  refine Subtype.ext ?_
+  rw [inclusion_mk, coe_homeomorphFiniteGrassmannian_mk, coe_sphereInclusion,
+    finiteGrassmannian.coe_ambientStabilization_of_coe_eq_span
+      (coe_homeomorphFiniteGrassmannian_mk n x)]
 
 /-- **The stage `CPⁿ → CP∞`**: the line of `ℂⁿ⁺¹` represented by a point of `CPⁿ`, viewed in
 `ℕ →₀ ℂ` through the coordinate inclusion. It is the generic stage
@@ -106,5 +132,12 @@ theorem coe_toInfiniteGrassmannian_mk (x : sphere (0 : EuclideanSpace ℂ (Fin (
         (WithLp.ofLp (x : EuclideanSpace ℂ (Fin (n + 1))))} := by
   rw [toInfiniteGrassmannian_apply, finiteGrassmannian.coe_toInfinite,
     coe_homeomorphFiniteGrassmannian_mk, Submodule.map_span, Set.image_singleton]
+
+/-- **The stages `CPⁿ → CP∞` are compatible with the inclusions `CPⁿ → CPⁿ⁺¹`.** -/
+@[simp]
+theorem toInfiniteGrassmannian_inclusion (p : ComplexProjectiveSpace n) :
+    toInfiniteGrassmannian (n + 1) (inclusion n p) = toInfiniteGrassmannian n p := by
+  rw [toInfiniteGrassmannian_apply, homeomorphFiniteGrassmannian_inclusion,
+    finiteGrassmannian.toInfinite_ambientStabilization, toInfiniteGrassmannian_apply]
 
 end TauCeti.ComplexProjectiveSpace

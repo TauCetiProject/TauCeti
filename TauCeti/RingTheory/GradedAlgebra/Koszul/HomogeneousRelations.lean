@@ -1,0 +1,115 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+
+/- Adapted from an earlier unpublished formalization by The Tau Ceti contributors. -/
+
+module
+
+public import TauCeti.RingTheory.GradedAlgebra.Koszul.FirstPresentation
+public import TauCeti.RingTheory.GradedAlgebra.QuadraticCover.Basic
+public import TauCeti.Algebra.DirectSum.Component
+
+/-!
+# Homogeneous reduction of the first-letter syzygies
+
+For a right Koszul grading, the multiplication kernel in suffix degree `p + 1` is spanned
+over the ground ring by quadratic relations followed by degree-`p` suffixes.
+
+## References
+
+* A. Beilinson, V. Ginzburg and W. Soergel, *Koszul duality patterns in representation theory*,
+  J. Amer. Math. Soc. 9 (1996), 473–527, Corollary 2.3.3.
+-/
+
+public noncomputable section
+
+namespace TauCeti.InternalGrading
+
+open MulOpposite GradedModuleCat
+open scoped Pointwise
+
+universe u v
+
+variable {k : Type v} {A : Type u} [CommRing k] [Ring A] [Algebra k A]
+    (G : InternalGrading k A ℤ) [SetLike.GradedMonoid G.piece]
+
+attribute [local instance] pieceRightModule pieceLeftModule degreeZeroModule degreeZeroActionsComm
+  firstLetterRightModule firstLetterRightTower
+
+local notation "S₀" => G.piece 0
+local notation "V₁" => G.piece 1
+
+private def appendLetter {p : ℤ} (a : G.piece p) : V₁ →ₗ[k] G.piece (p + 1) :=
+  (((LinearMap.mul k A).flip a.val).comp (G.piece 1).subtype).codRestrict _
+    (fun x => by
+      simpa only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.flip_apply,
+        LinearMap.mul_apply', add_comm 1 p] using SetLike.mul_mem_graded x.prop a.prop)
+
+/-- Append the homogeneous suffix on the right of the second letter of a balanced pair. -/
+def appendQuadraticSuffix {p : ℤ} (a : G.piece p) :
+    G.firstLetterStrand 1 →ₗ[k] G.firstLetterStrand (p + 1) :=
+  BalancedTensorProduct.map LinearMap.id (appendLetter G a) (fun _ _ => rfl)
+    (fun s x => Subtype.ext (mul_assoc s.val x.val a.val))
+
+/-- A quadratic pair followed by a suffix has that suffix on its second factor. -/
+@[simp] theorem appendQuadraticSuffix_tmul {p : ℤ} (a : G.piece p) (v w : V₁) :
+    DFunLike.coe (F := no_index (_)) (G.appendQuadraticSuffix a) (G.firstLetterTmul v w) =
+      G.firstLetterTmul v ⟨w.val * a.val, by
+        simpa only [add_comm 1 p] using SetLike.mul_mem_graded w.prop a.prop⟩ :=
+  BalancedTensorProduct.map_tmul ..
+
+/-- Appending in a strand agrees with the outer right action on the induced module. -/
+theorem rightInducedInclusion_appendQuadraticSuffix {p : ℤ} (a : G.piece p)
+    (z : G.firstLetterStrand 1) :
+    RightInduced.inclusion G V₁ (p + 1) (G.appendQuadraticSuffix a z) =
+      op a.val • RightInduced.inclusion G V₁ 1 z := by
+  induction z using BalancedTensorProduct.induction_on with
+  | ht v w =>
+    rw [G.appendQuadraticSuffix_tmul a v w, RightInduced.inclusion_tmul G V₁,
+      RightInduced.inclusion_tmul G V₁]
+    exact (BalancedTensorProduct.smul_tmul_right (k := k) (A := S₀) Aᵐᵒᵖ (op a.val) v w.val).symm
+  | ha x y hx hy => simp only [map_add, smul_add, hx, hy]
+
+/-- All homogeneous first-letter syzygies are the ground-linear span of actual degree-two
+relations followed by homogeneous suffixes of the required degree. -/
+theorem IsRightKoszul.ker_firstLetterMul_eq_span_appendQuadraticSuffix
+    {G : InternalGrading k A ℤ} [GradedAlgebra G.piece] (h : G.IsRightKoszul) (p : ℤ) :
+    LinearMap.ker (G.firstLetterMul (p + 1)) =
+      Submodule.span k {z | ∃ (w : G.firstLetterStrand 1) (a : G.piece p),
+        w ∈ G.degreeTwoRelations ∧ G.appendQuadraticSuffix a w = z} := by
+  let L := kernelObj G.firstPresentationMap
+  let _ := L.gradedSMul
+  let U := Submodule.span k {z | ∃ (w : G.firstLetterStrand 1) (a : G.piece p),
+    w ∈ G.degreeTwoRelations ∧ G.appendQuadraticSuffix a w = z}
+  have hL := h.isGeneratedInDegree_two_kernelObj_firstPresentationMap
+  refine le_antisymm (fun z hz => ?_) (Submodule.span_le.2 ?_)
+  · let t : L := ⟨RightInduced.inclusion G (G.piece 1) _ z,
+      (G.rightInducedInclusion_mem_ker_firstPresentationMap_iff _ z).2 (LinearMap.mem_ker.mp hz)⟩
+    have ht : t ∈ L.grading.piece (p + 2) := by
+      rw [← one_add_one_eq_two, ← add_assoc]
+      exact (G.mem_kernelObj_firstPresentationMap_piece_iff (p + 1) t).2 ⟨z, hz, rfl⟩
+    rw [hL.piece_add_eq_smul G.opposite.piece] at ht
+    suffices he : RightInduced.projection G (G.piece 1) _ t.val ∈ U by
+      simpa only [t, RightInduced.projection_inclusion G (G.piece 1)] using he
+    refine Submodule.smul_induction_on ht (fun b hb l hl => ?_) (fun x y hx hy => ?_)
+    · let a : G.piece p := ⟨b.unop, (G.mem_opposite_piece_iff _ _).1 hb⟩
+      obtain ⟨w, hw, he⟩ := (G.mem_kernelObj_firstPresentationMap_piece_iff 1 l).1 hl
+      have hr : w ∈ G.degreeTwoRelations :=
+        (G.mem_degreeTwoRelations_iff w).2 (LinearMap.mem_ker.mp hw)
+      have ha : op a.val = b := op_unop b
+      rw [Submodule.coe_smul, ← ha, ← he, ← G.rightInducedInclusion_appendQuadraticSuffix,
+        RightInduced.projection_inclusion G (G.piece 1)]
+      exact Submodule.subset_span ⟨w, a, hr, rfl⟩
+    · rw [Submodule.coe_add, map_add]
+      exact U.add_mem hx hy
+  · rintro _ ⟨w, a, hw, rfl⟩
+    apply LinearMap.mem_ker.mpr
+    apply (G.rightInducedInclusion_mem_ker_firstPresentationMap_iff _ _).1
+    rw [G.rightInducedInclusion_appendQuadraticSuffix]
+    exact Submodule.smul_mem _ _ ((G.rightInducedInclusion_mem_ker_firstPresentationMap_iff 1 w).2
+      ((G.mem_degreeTwoRelations_iff w).1 hw))
+
+end TauCeti.InternalGrading

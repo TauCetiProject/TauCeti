@@ -31,6 +31,9 @@ affine opens `U` of `S` with Weierstrass curves over `Γ(S, U)` and the chosen p
   with section `zero`.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.ofAffineOpen`: the pointed Weierstrass chart
   on an affine open of the base given by the data of the local-model condition there.
+* `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.ofIsPullback`: the pointed Weierstrass chart
+  given by a projective Weierstrass model which is the base change of `π` along an open immersion
+  `Spec R ⟶ S`.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.restrict c V`: the restriction of a chart to
   an affine open `V` of its base, with equation the coefficient extension of the equation of `c`
   to `Γ(base, V)`; its base is included in that of `c` by `restrictι`.
@@ -153,6 +156,12 @@ attribute [instance] PointedWeierstrassChart.baseMap_open PointedWeierstrassChar
 attribute [reassoc (attr := simp)] PointedWeierstrassChart.modelIso_over
   PointedWeierstrassChart.pulledZero_toBase PointedWeierstrassChart.pulledZero_toTotal
   PointedWeierstrassChart.modelIso_zero
+
+/-- On the base of a pointed Weierstrass chart, `zero` is a section of `π`. -/
+@[reassoc (attr := simp)]
+theorem PointedWeierstrassChart.baseMap_zero_comp {S X : Scheme.{u}} {π : X ⟶ S} {zero : S ⟶ X}
+    (c : PointedWeierstrassChart π zero) : c.baseMap ≫ zero ≫ π = c.baseMap := by
+  rw [← c.pulledZero_toTotal_assoc, c.isPullback.w, c.pulledZero_toBase_assoc]
 
 /-- A **pointed Weierstrass atlas** of a morphism `π : X ⟶ S` pointed by `zero : S ⟶ X`: a family
 of pointed Weierstrass charts whose images cover `S`. The images are open, so an atlas exhibits `π`
@@ -287,6 +296,36 @@ noncomputable def ofAffineOpen (hzero : zero ≫ π = 𝟙 S) (U : S.affineOpens
   pulledZero_toBase := pullback.lift_snd _ _ _
   pulledZero_toTotal := pullback.lift_fst _ _ _
   modelIso_zero := by simp [← hzero']
+
+-- The body is exposed so that the lemmas on the fields typecheck: the types of the later fields
+-- depend on the values of the earlier ones.
+/-- The pointed Weierstrass chart given by an elliptic Weierstrass curve `W` over `R` and a pullback
+square exhibiting its projective model as the base change of `π` along an open immersion
+`g : Spec R ⟶ S`, through a morphism `k` which carries the zero section `[0 : 1 : 0]` to the
+restriction of `zero`. The base of the chart is `Spec R`, and its identifications with `Spec R` and
+with the projective model are identities. -/
+@[expose, simps]
+noncomputable def ofIsPullback {R : Type u} [CommRing R] (g : Spec (.of R) ⟶ S) [IsOpenImmersion g]
+    (W : WeierstrassCurve R) [W.IsElliptic] (k : W.projModel ⟶ X)
+    (hk : IsPullback k W.projModelOver π g) (hz : W.projModelZero ≫ k = g ≫ zero) :
+    PointedWeierstrassChart π zero where
+  base := Spec (.of R)
+  baseMap := g
+  baseMap_open := inferInstance
+  ring := .of R
+  baseIso := .refl _
+  equation := W
+  equation_elliptic := inferInstance
+  pullbackCarrier := W.projModel
+  toTotal := k
+  toBase := W.projModelOver
+  isPullback := hk
+  modelIso := .refl _
+  modelIso_over := by simp
+  pulledZero := W.projModelZero
+  pulledZero_toBase := W.projModelZero_projModelOver
+  pulledZero_toTotal := hz
+  modelIso_zero := by simp
 
 section Restrict
 
@@ -628,8 +667,7 @@ theorem smoothOfRelativeDimension (A : PointedWeierstrassAtlas π zero) :
 theorem zero_comp (A : PointedWeierstrassAtlas π zero) : zero ≫ π = 𝟙 S :=
   A.openCover.hom_ext _ _ fun i ↦ by
     dsimp only [openCover_X, openCover_f]
-    rw [← (A.chart i).pulledZero_toTotal_assoc, (A.chart i).isPullback.w,
-      (A.chart i).pulledZero_toBase_assoc, Category.comp_id]
+    rw [(A.chart i).baseMap_zero_comp, Category.comp_id]
 
 end PointedWeierstrassAtlas
 

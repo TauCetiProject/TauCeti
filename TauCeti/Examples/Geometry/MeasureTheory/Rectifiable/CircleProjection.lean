@@ -9,6 +9,9 @@ public import TauCeti.Geometry.MeasureTheory.Rectifiable.TangentialFDeriv
 public import TauCeti.MeasureTheory.Function.AreaFormula.Circle
 import Mathlib.Analysis.Complex.OperatorNorm
 import Mathlib.MeasureTheory.Integral.CircleIntegral
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.SpecialFunctions.Integrals.AbsSin.Basic
 import TauCeti.Geometry.Euclidean.Volume.Density
 import TauCeti.Topology.Circle.Metric
@@ -76,7 +79,7 @@ theorem tangentialJacobian_re_circleMap (θ : ℝ) :
     left
     convert measure_empty (μ := μHE[finrank ℝ ℝ])
     refine eq_empty_of_forall_notMem fun z ⟨⟨hz, hzs⟩, hzr⟩ ↦ hzs ?_
-    obtain ⟨φ, hφ, rfl⟩ := exists_abs_sub_lt_and_circleMap_eq_of_mem_sphere_of_dist_lt 0 one_pos hz
+    obtain ⟨φ, hφ, rfl⟩ := exists_abs_sub_lt_and_circleMap_eq_of_mem_sphere_of_dist_lt 0 hz
       ((mem_closedBall.mp hzr).trans_lt hr)
     exact ⟨φ, ⟨by linarith [(abs_lt.1 hφ).1], by linarith [(abs_lt.1 hφ).2]⟩, rfl⟩
   have hgf : HasFDerivWithinAt ((fun z : ℂ ↦ z.re) ∘ circleMap 0 1)

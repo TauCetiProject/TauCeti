@@ -8,6 +8,9 @@ module
 public import TauCeti.RepresentationTheory.Compact.UnitaryModel
 public import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 public import TauCeti.RepresentationTheory.Subrepresentation
+public import TauCeti.RepresentationTheory.Continuous.Character
+
+import TauCeti.RepresentationTheory.Semisimple
 
 /-!
 # Complete reducibility for compact groups
@@ -29,12 +32,19 @@ in which the orthogonal complement of a subrepresentation is invariant
 (`ContRepresentation.IsUnitary.isCompl_orthogonalSubrepresentation`); pulling that complement back
 along the composite equivalence gives the complement in the original representation.
 
+Combined with the fact that semisimple representations in characteristic zero are determined by
+their characters (`Representation.nonempty_equiv_of_character_eq_of_isSemisimpleRepresentation`),
+complete reducibility shows that a continuous finite-dimensional representation of a compact group
+is determined up to equivalence by its character.
+
 ## Main results
 
 * `Representation.isSemisimpleRepresentation_of_continuous`: a finite-dimensional representation
   of a compact group with continuous matrix coefficients is semisimple.
 * `ContRepresentation.isSemisimpleRepresentation_of_continuous`: so is a representation on a
   finite-dimensional normed space that is continuous in operator norm.
+* `ContRepresentation.nonempty_equiv_iff_character_eq`: such representations are determined up to
+  equivalence by their characters.
 
 ## References
 
@@ -104,5 +114,20 @@ theorem _root_.ContRepresentation.isSemisimpleRepresentation_of_continuous {V : 
     π.toRepresentation.IsSemisimpleRepresentation :=
   Representation.isSemisimpleRepresentation_of_continuous _ fun f v ↦
     (LinearMap.continuous_of_finiteDimensional f).comp (continuous_clm_apply.mp hπ v)
+
+/-- **Continuous representations of a compact group are determined by their characters.** Two
+representations of a compact group on finite-dimensional normed spaces over `ℝ` or `ℂ`, continuous
+in operator norm, are equivalent exactly when their characters agree: both are semisimple, and
+semisimple representations in characteristic zero are determined by their characters. -/
+theorem _root_.ContRepresentation.nonempty_equiv_iff_character_eq {V W : Type*}
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V] [NormedAddCommGroup W]
+    [NormedSpace 𝕜 W] [FiniteDimensional 𝕜 W] {π : ContRepresentation 𝕜 G V} (hπ : Continuous π)
+    {σ : ContRepresentation 𝕜 G W} (hσ : Continuous σ) :
+    Nonempty (π.toRepresentation.Equiv σ.toRepresentation) ↔ π.character hπ = σ.character hσ := by
+  refine ⟨fun ⟨e⟩ ↦ character_eq_of_equiv hπ hσ e, fun h ↦ ?_⟩
+  have := π.isSemisimpleRepresentation_of_continuous hπ
+  have := σ.isSemisimpleRepresentation_of_continuous hσ
+  refine Representation.nonempty_equiv_of_character_eq_of_isSemisimpleRepresentation _ _ ?_
+  rw [← coe_character π hπ, ← coe_character σ hσ, h]
 
 end Representation

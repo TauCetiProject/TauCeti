@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Local algebras with a retraction to the base
@@ -23,6 +24,8 @@ is the residue field of `R`, has residue field `k`.
 * `AlgHom.maximalIdeal_eq_map_sup_ker`: `𝔪_A = 𝔪_R A + ker g`, for local rings `R` and `A`.
 * `AlgHom.bijective_algebraMap_residueField_tensor`: the residue field of the closed fibre
   `k ⊗[R] A` is `k`.
+* `IsLocalRing.exists_algHom_ker_eq_maximalIdeal`: over a field `k`, a local algebra with residue
+  field `k` has a retraction to `k` with kernel the maximal ideal.
 -/
 
 public section
@@ -42,11 +45,12 @@ variable [IsLocalRing R] [IsLocalRing A]
 /-- The maximal ideal of `A` is the sum of the extension of the maximal ideal of `R` and the
 kernel of the retraction. -/
 theorem maximalIdeal_eq_map_sup_ker (g : A →ₐ[R] R) :
-    maximalIdeal A = (maximalIdeal R).map (algebraMap R A) ⊔ RingHom.ker g := by
+    maximalIdeal A = (maximalIdeal R).map (algebraMap R A) ⊔ RingHom.ker (g : A →+* R) := by
   have := g.isLocalHom_algebraMap
   have : IsLocalHom (g : A →+* R) :=
     .of_surjective _ fun r ↦ ⟨algebraMap R A r, by simp⟩
-  refine le_antisymm (fun a ha ↦ ?_) (sup_le ?_ (le_maximalIdeal (RingHom.ker_ne_top g)))
+  refine le_antisymm (fun a ha ↦ ?_)
+    (sup_le ?_ (le_maximalIdeal (RingHom.ker_ne_top (g : A →+* R))))
   · rw [show a = algebraMap R A (g a) + (a - algebraMap R A (g a)) by ring]
     exact Submodule.add_mem_sup (mem_map_of_mem _ (map_nonunit (g : A →+* R) a ha))
       (by simp [RingHom.mem_ker])
@@ -67,10 +71,20 @@ theorem bijective_algebraMap_residueField_tensor (g : A →ₐ[R] R)
   -- `a` and `g a` agree modulo `ker g ≤ 𝔪_A`, which `ι` maps into the maximal ideal
   have hmem : ι (a - algebraMap R A (g a)) ∈ maximalIdeal _ :=
     map_maximalIdeal_of_surjective ι hι ▸ mem_map_of_mem ι
-      (le_maximalIdeal (RingHom.ker_ne_top g) (by simp [RingHom.mem_ker]))
+      (le_maximalIdeal (RingHom.ker_ne_top (g : A →+* R)) (by simp [RingHom.mem_ker]))
   rw [← residue_eq_zero_iff, map_sub, map_sub, sub_eq_zero] at hmem
   rw [hmem, IsScalarTower.algebraMap_apply _ (ResidueField R ⊗[R] A),
     ResidueField.algebraMap_eq, Algebra.TensorProduct.algebraMap_apply]
   simp [ι]
 
 end AlgHom
+
+/-- If a field `k` is the residue field of a local `k`-algebra `A`, reduction modulo the maximal
+ideal is a retraction `A →ₐ[k] k` with kernel the maximal ideal. -/
+theorem IsLocalRing.exists_algHom_ker_eq_maximalIdeal {k A : Type*} [Field k] [CommRing A]
+    [IsLocalRing A] [Algebra k A] (hk : Function.Surjective (algebraMap k (ResidueField A))) :
+    ∃ ρ : A →ₐ[k] k, RingHom.ker (ρ : A →+* k) = maximalIdeal A := by
+  let e : k ≃ₐ[k] ResidueField A := .ofBijective (Algebra.ofId k (ResidueField A))
+    ⟨(algebraMap k (ResidueField A)).injective, hk⟩
+  let ρ : A →ₐ[k] k := e.symm.toAlgHom.comp (IsScalarTower.toAlgHom k A (ResidueField A))
+  exact ⟨ρ, ker_eq_maximalIdeal (ρ : A →+* k) ρ.augmentation_surjective⟩

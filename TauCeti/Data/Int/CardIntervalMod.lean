@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Int.CardIntervalMod
 public import Mathlib.Algebra.Order.Floor.Semifield
+public import Mathlib.Data.Int.CardIntervalMod
 import Mathlib.Algebra.Ring.Divisibility.Basic
+import Mathlib.Data.Finset.Max
 import TauCeti.Algebra.Order.Floor.Abs
 import TauCeti.Data.Int.Progression
 
@@ -37,6 +38,10 @@ For `u` coprime to `q` and `Y ≥ 0`, the number of indices `k < ⌊Y⌋₊` wit
 `Nat.card_Ioc_filter_and_dvd` rescales the count of multiples of `u` in `(0, X]` satisfying
 any decidable predicate. For the residue class of `a` modulo `q`, this gives the preceding
 count with `Y = X / u`.
+
+For a real interval `(x, x + y]` of length `y ≥ 0`, any two natural numbers of it in one residue
+class modulo `r > 0` differ by a multiple of `r` less than `y`, so there are fewer than
+`y / r + 1` of them (`Nat.card_Ioc_floor_filter_modEq_lt`).
 
 ## Provenance
 
@@ -223,5 +228,55 @@ theorem card_Ioc_filter_and_dvd {K : Type*}
     | zero => simp at hs
     | succ k =>
       exact ⟨k, mem_filter.mpr ⟨mem_range.mpr ((hScale k).mpr hs.2), hp⟩, rfl⟩
+
+/-- For `y ≥ 0` and `r > 0`, the natural numbers of `(⌊x⌋₊, ⌊x + y⌋₊]` in one residue class
+modulo `r` number fewer than `y / r + 1`: any two of them differ by a multiple of `r` less
+than `y`. -/
+theorem card_Ioc_floor_filter_modEq_lt {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [FloorSemiring K] (x : K) {y : K} (hy : 0 ≤ y) {r : ℕ} (hr : 0 < r)
+    (v : ℕ) : (#{n ∈ Ioc ⌊x⌋₊ ⌊x + y⌋₊ | n ≡ v [MOD r]} : K) < y / r + 1 := by
+  rcases ({n ∈ Ioc ⌊x⌋₊ ⌊x + y⌋₊ | n ≡ v [MOD r]}).eq_empty_or_nonempty with hS | hS
+  · rw [hS, card_empty, Nat.cast_zero]
+    positivity
+  -- All members lie in the class of the least member `m`, in `[m, ⌊x + y⌋₊]`.
+  set m := Finset.min' _ hS
+  obtain ⟨hmI, hmv⟩ := mem_filter.mp (Finset.min'_mem _ hS)
+  obtain ⟨hm₁, hm₂⟩ := mem_Ioc.mp hmI
+  have hsub : {n ∈ Ioc ⌊x⌋₊ ⌊x + y⌋₊ | n ≡ v [MOD r]} ⊆
+      insert m {n ∈ Ioc m ⌊x + y⌋₊ | n ≡ m [MOD r]} := by
+    intro n hn
+    obtain ⟨hnI, hnv⟩ := mem_filter.mp hn
+    rcases (Finset.min'_le _ n hn).eq_or_lt with h | h
+    · rw [← h]
+      exact mem_insert_self _ _
+    · exact mem_insert_of_mem
+        (mem_filter.mpr ⟨mem_Ioc.mpr ⟨h, (mem_Ioc.mp hnI).2⟩, hnv.trans hmv.symm⟩)
+  -- The members above `m` number `⌊(⌊x + y⌋₊ - m) / r⌋`.
+  have hcount : (#{n ∈ Ioc m ⌊x + y⌋₊ | n ≡ m [MOD r]} : ℚ) ≤ ((⌊x + y⌋₊ : ℚ) - m) / r := by
+    have h := Nat.Ioc_filter_modEq_card m ⌊x + y⌋₊ hr m
+    rw [sub_self, zero_div, Int.floor_zero, sub_zero] at h
+    have hz : (0 : ℚ) ≤ ((⌊x + y⌋₊ : ℚ) - m) / r :=
+      div_nonneg (sub_nonneg.2 (by exact_mod_cast hm₂)) (by positivity)
+    have h' : ((#{n ∈ Ioc m ⌊x + y⌋₊ | n ≡ m [MOD r]} : ℤ) : ℚ) ≤ ((⌊x + y⌋₊ : ℚ) - m) / r := by
+      rw [h, Int.cast_max, Int.cast_zero]
+      exact max_le (Int.floor_le _) hz
+    exact_mod_cast h'
+  have hcountK := (Rat.cast_le (K := K)).mpr hcount
+  push_cast at hcountK
+  -- `⌊x + y⌋₊ ≤ x + y` and `m > x`, so `⌊x + y⌋₊ - m < y`.
+  have hxy : 0 ≤ x + y := by
+    have h := Nat.floor_pos.mp (by omega : 0 < ⌊x + y⌋₊)
+    linarith
+  have hlen : (⌊x + y⌋₊ : K) - m < y := by
+    have h₁ := Nat.floor_le hxy
+    have h₂ : x < m := (Nat.lt_floor_add_one x).trans_le (by exact_mod_cast hm₁)
+    linarith
+  have hS' := card_le_card hsub
+  have hins := card_insert_le m {n ∈ Ioc m ⌊x + y⌋₊ | n ≡ m [MOD r]}
+  have hcard : (#{n ∈ Ioc ⌊x⌋₊ ⌊x + y⌋₊ | n ≡ v [MOD r]} : K) ≤
+      #{n ∈ Ioc m ⌊x + y⌋₊ | n ≡ m [MOD r]} + 1 := by
+    exact_mod_cast hS'.trans hins
+  calc _ ≤ ((⌊x + y⌋₊ : K) - m) / r + 1 := by linarith
+    _ < y / r + 1 := by gcongr
 
 end Nat

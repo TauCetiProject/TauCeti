@@ -1,7 +1,8 @@
 /-
-Copyright (c) 2026 Kitware, Inc. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors and Kitware, Inc. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Jon Crall, Claude Opus 5, qwen3.8-27b-dbirks-hyperqwen-huge
+Authors: The Tau Ceti contributors, Jon Crall, Claude Opus 5,
+  qwen3.8-27b-dbirks-hyperqwen-huge, GPT-6
 -/
 module
 
@@ -30,6 +31,21 @@ This module collects operator identities independent of projection-valued measur
 * `ContinuousLinearMap.adjoint_ofReal_smul_comp_ofReal_smul` and
   `ContinuousLinearMap.ofReal_smul_comp_adjoint_ofReal_smul`: if `T† T` (respectively `T T†`)
   is a real scalar `s`, then the same product for `c T` is `c² s`.
+* `ContinuousLinearMap.re_inner_apply_ofReal_smul_add_ofReal_smul_one` and
+  `ContinuousLinearMap.re_inner_ofReal_smul_add_ofReal_smul_one`: for real `c` and `b`,
+  `re ⟪G (c T + b) v, v⟫ = c re ⟪G T v, v⟫ + b re ⟪G v, v⟫`, and for `G = 1`,
+  `re ⟪(c T + b) v, v⟫ = c re ⟪T v, v⟫ + b ‖v‖²`.
+* `ContinuousLinearMap.isSelfAdjoint_of_im_apply_one_eq_zero` and
+  `ContinuousLinearMap.re_inner_apply_self_eq_re_apply_one_mul`: an operator on `ℂ` with real
+  value `T 1` is self-adjoint, and every operator on `ℂ` has `re ⟪T v, v⟫ = re (T 1) ‖v‖²`.
+* `TauCeti.tendsto_inner_of_forall_mem`: for a family `A i` of linear maps and a filter on the
+  indices, if `⟪v, A i v⟫ → 0` for every vector `v` of a subspace `K`, then `⟪g, A i f⟫ → 0`
+  for any `f, g ∈ K`. `TauCeti.tendsto_average_norm_inner_of_forall_mem` is the same statement
+  for the norms along a family of averages, such as Cesàro means.
+* `TauCeti.inner_star_mul_right` and `TauCeti.norm_sq_apply_eq_re_inner_star_mul`: for any
+  multiplicative star-preserving map `π` into bounded operators on a real or complex Hilbert
+  space, `⟪ξ, π (star f * g) η⟫ = ⟪π f ξ, π g η⟫` and
+  `‖π f ξ‖² = re ⟪ξ, π (star f * f) ξ⟫`.
 
 The first two identities and the polarization bound use only linearity, so they are stated
 for linear maps on seminormed inner product spaces; apply them to a continuous linear map `T`
@@ -111,6 +127,24 @@ theorem eq_of_diagonal {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ
   coe_injective <| (ext_inner_map _ _).mp fun x => by
     simpa only [coe_coe, inner_conj_symm] using congrArg (starRingEnd ℂ) (h x)
 
+/-- The real part of the quadratic form of `G (c T + b)` for real scalars `c` and `b`:
+`re ⟪G (c T + b) v, v⟫ = c re ⟪G T v, v⟫ + b re ⟪G v, v⟫`. -/
+theorem re_inner_apply_ofReal_smul_add_ofReal_smul_one {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] (G T : H →L[ℂ] H) (c b : ℝ) (v : H) :
+    RCLike.re ⟪G ((((c : ℂ) • T + (b : ℂ) • (1 : H →L[ℂ] H))) v), v⟫_ℂ =
+      c * RCLike.re ⟪G (T v), v⟫_ℂ + b * RCLike.re ⟪G v, v⟫_ℂ := by
+  simp only [add_apply, smul_apply, one_apply_eq_self, map_add, map_smul, inner_add_left,
+    inner_smul_left, Complex.conj_ofReal, RCLike.re_to_complex, Complex.re_ofReal_mul]
+
+/-- The real part of the quadratic form of `c T + b` for real scalars `c` and `b`:
+`re ⟪(c T + b) v, v⟫ = c re ⟪T v, v⟫ + b ‖v‖²`. -/
+theorem re_inner_ofReal_smul_add_ofReal_smul_one {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] (T : H →L[ℂ] H) (c b : ℝ) (v : H) :
+    RCLike.re ⟪((c : ℂ) • T + (b : ℂ) • (1 : H →L[ℂ] H)) v, v⟫_ℂ =
+      c * RCLike.re ⟪T v, v⟫_ℂ + b * ‖v‖ ^ 2 := by
+  simpa [← inner_self_eq_norm_sq (𝕜 := ℂ)] using
+    re_inner_apply_ofReal_smul_add_ofReal_smul_one 1 T c b v
+
 section RCLike
 
 variable {𝕜 : Type*} [RCLike 𝕜]
@@ -155,4 +189,79 @@ theorem ofReal_smul_comp_adjoint_ofReal_smul {T : E →L[𝕜] F} {s : ℝ}
 
 end RCLike
 
+/-- An operator `T` on `ℂ` whose value `T 1` is real is self-adjoint. -/
+theorem isSelfAdjoint_of_im_apply_one_eq_zero {T : ℂ →L[ℂ] ℂ} (hT : (T 1).im = 0) :
+    IsSelfAdjoint T :=
+  ext_ring <| by rw [star_eq_adjoint, adjoint_apply_one, Complex.conj_eq_iff_im.2 hT]
+
+/-- The real part of the quadratic form of an operator `T` on `ℂ`, which is multiplication by
+`T 1`: `re ⟪T v, v⟫ = re (T 1) ‖v‖²`. -/
+theorem re_inner_apply_self_eq_re_apply_one_mul (T : ℂ →L[ℂ] ℂ) (v : ℂ) :
+    RCLike.re ⟪T v, v⟫_ℂ = (T 1).re * ‖v‖ ^ 2 := by
+  have hTv : T v = v * T 1 := by simpa using T.map_smul v 1
+  rw [hTv, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
+  simp [RCLike.inner_apply]
+  ring
+
 end ContinuousLinearMap
+
+namespace TauCeti
+
+/-- If the correlations `⟪v, A i v⟫` of every `v ∈ K` tend to `0` along a family of averages, so do
+the correlations of any two vectors of `K`. Here `L j a` is the `j`-th average of `a : ι → ℝ`; any
+monotone, additive average will do, for instance a Cesàro mean, or evaluation at `j` for the
+convergence along a filter of `TauCeti.tendsto_inner_of_forall_mem`. -/
+theorem tendsto_average_norm_inner_of_forall_mem {H ι κ : Type*} [SeminormedAddCommGroup H]
+    [InnerProductSpace ℂ H] {l : Filter κ} (A : ι → H →ₗ[ℂ] H) {K : Submodule ℂ H}
+    {L : κ → (ι → ℝ) → ℝ} (hLmono : ∀ j a b, (∀ i, a i ≤ b i) → L j a ≤ L j b)
+    (hLadd : ∀ j a b, L j (fun i ↦ a i + b i) = L j a + L j b)
+    (h : ∀ v ∈ K, Filter.Tendsto (fun j ↦ L j fun i ↦ ‖⟪v, A i v⟫_ℂ‖) l (nhds 0))
+    {f g : H} (hf : f ∈ K) (hg : g ∈ K) :
+    Filter.Tendsto (fun j ↦ L j fun i ↦ ‖⟪g, A i f⟫_ℂ‖) l (nhds 0) := by
+  -- Additivity forces `L j 0 = 0`, hence nonnegativity, and commuting with division by `4`.
+  have hL0 : ∀ j a, (∀ i, 0 ≤ a i) → 0 ≤ L j a := fun j a ha ↦ by
+    have h0 : L j 0 = L j 0 + L j 0 :=
+      (congrArg (L j) (funext fun _ ↦ (add_zero _).symm)).trans (hLadd j 0 0)
+    linarith [hLmono j 0 a ha]
+  have hLdiv : ∀ j a, L j (fun i ↦ a i / 4) = L j a / 4 := fun j a ↦ by
+    have h2 := hLadd j (fun i ↦ a i / 2) (fun i ↦ a i / 2)
+    have h4 := hLadd j (fun i ↦ a i / 4) (fun i ↦ a i / 4)
+    simp only [add_halves] at h2
+    rw [show (fun i ↦ a i / 4 + a i / 4) = fun i ↦ a i / 2 from funext fun i ↦ by ring] at h4
+    linarith
+  have hIg := K.smul_mem Complex.I hg
+  have hlim := ((((h _ (K.add_mem hf hg)).add (h _ (K.sub_mem hf hg))).add
+    (h _ (K.add_mem hf hIg))).add (h _ (K.sub_mem hf hIg))).div_const 4
+  simp only [add_zero, zero_div] at hlim
+  refine squeeze_zero (fun j ↦ hL0 j _ fun i ↦ norm_nonneg _) (fun j ↦ ?_) hlim
+  exact (hLmono j _ _ fun i ↦ (A i).norm_inner_le_add g f).trans_eq
+    (by simp only [hLdiv, hLadd])
+
+/-- If the correlations of the vectors of a subspace with themselves under a family of linear maps
+tend to `0` along a filter, so do the correlations of any two of its vectors. -/
+theorem tendsto_inner_of_forall_mem {H ι : Type*} [SeminormedAddCommGroup H]
+    [InnerProductSpace ℂ H] {l : Filter ι} (A : ι → H →ₗ[ℂ] H) {K : Submodule ℂ H}
+    (h : ∀ v ∈ K, Filter.Tendsto (fun i ↦ ⟪v, A i v⟫_ℂ) l (nhds 0)) {f g : H} (hf : f ∈ K)
+    (hg : g ∈ K) : Filter.Tendsto (fun i ↦ ⟪g, A i f⟫_ℂ) l (nhds 0) :=
+  tendsto_zero_iff_norm_tendsto_zero.2 <|
+    tendsto_average_norm_inner_of_forall_mem A (L := fun i a ↦ a i) (fun _ _ _ hab ↦ hab _)
+      (fun _ _ _ ↦ rfl) (fun v hv ↦ by simpa only [norm_zero] using (h v hv).norm) hf hg
+
+variable {𝕜 A H F : Type*} [RCLike 𝕜] [Mul A] [Star A]
+  [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+  [FunLike F A (H →L[𝕜] H)] [MulHomClass F A (H →L[𝕜] H)] [StarHomClass F A (H →L[𝕜] H)]
+
+/-- Moving the left factor of a multiplicative star-preserving map across an inner product
+takes its `star`: `⟪ξ, π (star f * g) η⟫ = ⟪π f ξ, π g η⟫`. -/
+theorem inner_star_mul_right (π : F) (ξ η : H) (f g : A) :
+    ⟪ξ, π (star f * g) η⟫_𝕜 = ⟪π f ξ, π g η⟫_𝕜 := by
+  simp [map_star, ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
+
+/-- The squared norm of a represented vector equals the real part of its
+quadratic matrix coefficient, for any multiplicative star-preserving map into bounded operators
+on a Hilbert space. -/
+theorem norm_sq_apply_eq_re_inner_star_mul (π : F) (ξ : H) (f : A) :
+    ‖π f ξ‖ ^ 2 = RCLike.re ⟪ξ, π (star f * f) ξ⟫_𝕜 := by
+  rw [inner_star_mul_right, inner_self_eq_norm_sq]
+
+end TauCeti

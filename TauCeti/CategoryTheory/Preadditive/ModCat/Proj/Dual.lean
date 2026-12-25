@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
 import Mathlib.Algebra.Group.Shrink
 import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
 import Mathlib.CategoryTheory.MorphismProperty.Retract
+import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 import TauCeti.CategoryTheory.Preadditive.Opposite
 
 /-!
@@ -207,18 +208,9 @@ local instance : HasFiniteBiproducts (proj C).FullSubcategoryᵒᵖ :=
 private theorem exists_retract_biproduct_projYoneda_op (P : (proj C).FullSubcategoryᵒᵖ) :
     ∃ (n : ℕ) (X : Fin n → Cᵒᵖ),
       Nonempty (Retract P (⨁ fun i ↦ (projYoneda C).op.obj (X i))) := by
-  obtain ⟨F, hF, ⟨r⟩⟩ := proj_iff_exists_retract_finiteFree.mp P.unop.property
-  obtain ⟨n, X, ⟨e⟩⟩ := isFiniteFree_iff_exists_iso_biproduct.mp hF
-  let Y := (projYoneda C).obj ∘ X
-  let L := ∐ Y
-  let c : (proj C).ι.obj L ≅ ⨁ (yoneda C).obj ∘ X :=
-    (asIso (sigmaComparison (proj C).ι Y)).symm ≪≫
-      (biproduct.isoCoproduct ((yoneda C).obj ∘ X)).symm
-  let s := r.trans (e ≪≫ c.symm).retract
-  let t : Retract P.unop L :=
-    ⟨ObjectProperty.homMk s.i, ObjectProperty.homMk s.r, ObjectProperty.hom_ext _ s.retract⟩
-  exact ⟨n, op ∘ X, ⟨t.op.trans
-    (opCoproductIsoProduct Y ≪≫ (biproduct.isoProduct _).symm).retract⟩⟩
+  obtain ⟨n, X, ⟨r⟩⟩ := exists_retract_biproduct_projYoneda P.unop
+  exact ⟨n, op ∘ X, ⟨(r.trans (biproduct.isoCoproduct _).retract).op.trans
+    (opCoproductIsoProduct _ ≪≫ (biproduct.isoProduct _).symm).retract⟩⟩
 
 private theorem proj_rightDual_obj (P : (proj C).FullSubcategoryᵒᵖ) :
     proj Cᵒᵖ (rightDual.obj P) := by
@@ -248,21 +240,13 @@ def projDualYonedaIso :
   exact ObjectProperty.hom_ext _ (dualYonedaIso.hom.naturality f)
 
 private def karoubiMatOpEquivProjOp (C : Type u) [Category.{v} C] [Preadditive C] :
-    Karoubi (Mat_ Cᵒᵖ) ≌ (proj C).FullSubcategoryᵒᵖ := by
+    Karoubi (Mat_ Cᵒᵖ) ≌ (proj C).FullSubcategoryᵒᵖ :=
   let H := (projYoneda C).op
-  let F := H.liftToBiproducts
-  let G := (functorExtension (Mat_ Cᵒᵖ) (proj C).FullSubcategoryᵒᵖ).obj F
-  let hF : F.FullyFaithful := (Functor.FullyFaithful.ofFullyFaithful H).liftToBiproducts
-  let hG : G.FullyFaithful := hF.functorExtension
-  letI : G.Full := hG.full
-  letI : G.Faithful := hG.faithful
-  letI : G.EssSurj := ⟨fun P ↦ by
-    rw [hF.essImage_functorExtension]
-    obtain ⟨n, X, ⟨r⟩⟩ := exists_retract_biproduct_projYoneda_op P
-    let M : Mat_ Cᵒᵖ := ⟨Fin n, X⟩
-    exact ⟨F.obj M, F.obj_mem_essImage M, ⟨r.trans (H.liftToBiproductsObjIso M).symm.retract⟩⟩⟩
-  letI : G.IsEquivalence := {}
-  exact G.asEquivalence
+  have : H.envelopeExtension.IsEquivalence :=
+    (Functor.FullyFaithful.ofFullyFaithful H).isEquivalence_envelopeExtension_iff.mpr fun P ↦
+      let ⟨n, X, r⟩ := exists_retract_biproduct_projYoneda_op P
+      ⟨Fin n, inferInstance, X, r⟩
+  H.envelopeExtension.asEquivalence
 
 private def toKaroubiCompKaroubiMatOpEquivProjOpIso :
     toKaroubi (Mat_ Cᵒᵖ) ⋙ (karoubiMatOpEquivProjOp C).functor ≅
@@ -384,6 +368,20 @@ theorem projDualValueEquiv_map_app {P Q : (proj C).FullSubcategory} (f : P ⟶ Q
     projDualValueEquiv P X (((projDualFunctor C).map f.op).hom.hom.app (op (op X)) a) =
       f.hom ≫ projDualValueEquiv Q X a := by
   rw [projDualValueEquiv_map_app_apply, (yoneda C).map_id, Category.comp_id]
+
+/-- Postcomposition with Yoneda corresponds, on the dual, to the right module action. -/
+theorem projDualValueEquiv_symm_comp_yoneda_map (P : (proj C).FullSubcategory) {X Y : C}
+    (g : X ⟶ Y) (x : P.obj ⟶ (yoneda C).obj X) :
+    (projDualValueEquiv P Y).symm (x ≫ (yoneda C).map g) =
+      ((projDualFunctor C).obj (op P)).obj.obj.map g.op.op ((projDualValueEquiv P X).symm x) := by
+  rw [AddEquiv.symm_apply_eq, projDualValueEquiv_obj_map, AddEquiv.apply_symm_apply]
+
+/-- Precomposition with a morphism between projectives corresponds to its dual. -/
+theorem projDualValueEquiv_symm_comp {P Q : (proj C).FullSubcategory} (f : P ⟶ Q) (X : C)
+    (x : Q.obj ⟶ (yoneda C).obj X) :
+    (projDualValueEquiv P X).symm (f.hom ≫ x) =
+      ((projDualFunctor C).map f.op).hom.hom.app (op (op X)) ((projDualValueEquiv Q X).symm x) := by
+  rw [AddEquiv.symm_apply_eq, projDualValueEquiv_map_app, AddEquiv.apply_symm_apply]
 
 -- The component is `dualYonedaValueEquiv` by definition: `rfl` unfolds `projDualYonedaIso`
 -- (`NatIso.ofComponents` of `ObjectProperty.isoMk`), then `dualYonedaObjIso` (a `preimageIso`
@@ -519,12 +517,8 @@ private theorem isIso_tensorEvaluation (P : (proj C).FullSubcategory) (M : ModCa
   let α := tensorEvaluationNatTrans M
   obtain ⟨n, X, ⟨r⟩⟩ := exists_retract_biproduct_projYoneda_op (op P)
   let Y := (projYoneda C).op.obj ∘ X
-  let K := Discrete.functor Y
-  let : ∀ j, IsIso ((Functor.whiskerLeft K α).app j) :=
-    fun j ↦ isIso_tensorEvaluation_projYoneda (X j.as).unop M
-  let : IsIso (Functor.whiskerLeft K α) := NatIso.isIso_of_isIso_app _
-  let h : IsIso (α.app (⨁ Y)) :=
-    isIso_app_coconePt_of_preservesColimit K α _ (biproduct.isColimit Y)
+  let h : IsIso (α.app (⨁ Y)) := isIso_app_coconePt_of_forall_isIso_app α
+    (biproduct.isColimit Y) fun j ↦ isIso_tensorEvaluation_projYoneda (X j.as).unop M
   exact MorphismProperty.of_retract (P := MorphismProperty.isomorphisms _)
     (α.retractArrowApp r) h
 

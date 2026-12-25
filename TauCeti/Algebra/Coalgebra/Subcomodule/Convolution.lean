@@ -6,81 +6,137 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Submodule
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
-import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 public import TauCeti.RepresentationTheory.Irreducible
+public import Mathlib.Algebra.Module.Projective
+import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Module
 
 /-!
 # Simple comodules and the convolution action
 
-Over a field, stability under every contraction of a coaction is equivalent to being
-a subcomodule. Consequently a simple comodule is irreducible as a representation of
-the multiplicative monoid of the convolution dual. Over an algebraically closed field,
-Burnside's theorem then makes the convolution action surjective onto all endomorphisms
-of a finite-dimensional simple comodule.
+Let `C` be a coalgebra that is projective over a commutative ring `R`, for instance any coalgebra
+over a field. Stability under every contraction of a coaction is then equivalent to being a
+subcomodule (`TauCeti.Subcomodule.convolutionSubmoduleOrderIso`). So the subcomodules of a comodule
+are exactly the subrepresentations of the multiplicative monoid of the convolution dual
+(`TauCeti.Subcomodule.convolutionSubrepresentationOrderIso`), and over a field a comodule is
+simple if and only if it is irreducible as such a representation
+(`TauCeti.Comodule.isIrreducible_convolutionAction_iff`).
 
 This uses the full linear dual of the coalgebra, rather than only rational points of
-an affine group. It applies to arbitrary coalgebras and includes nonreduced group schemes.
+an affine group. It applies to arbitrary projective coalgebras and includes nonreduced group
+schemes.
 
 ## References
 
 * M. Sweedler, *Hopf Algebras*, Chapter 2.
-* The density step uses `Representation.asAlgebraHom_surjective_of_isIrreducible`.
 -/
 
 public section
 
 open scoped TensorProduct
 
-namespace TauCeti.Comodule
+namespace TauCeti
+
+namespace Subcomodule
+
+open Comodule
+
+variable {R C M : Type*} [CommRing R]
+  [AddCommGroup C] [Module R C] [Coalgebra R C] [Module.Projective R C]
+  [AddCommGroup M] [Module R M] [Comodule R C M]
+
+attribute [local instance] convolutionModule in
+/-- The subcomodules of a comodule over a projective coalgebra are the subrepresentations of the
+multiplicative monoid of the convolution dual, with the same underlying submodules. Both directions
+pass through the submodules for the convolution-dual action
+(`TauCeti.Subcomodule.toConvolutionSubmodule` and `Submodule.toSubcomodule`). -/
+noncomputable def convolutionSubrepresentationOrderIso :
+    Subcomodule R C M ≃o
+      Subrepresentation
+        (convolutionAction (R := R) (C := C) (M := M) : WithConv (C →ₗ[R] R) →* Module.End R M)
+        where
+  toFun N :=
+    { toSubmodule := N.toSubmodule
+      apply_mem_toSubmodule := fun g v hv ↦ by
+        rw [AlgHom.coe_toMonoidHom, convolutionAction_apply, ← convolutionModule_smul]
+        exact (N.mem_toConvolutionSubmodule _).mp
+          (N.toConvolutionSubmodule.smul_mem g ((N.mem_toConvolutionSubmodule v).mpr hv)) }
+  invFun S := Submodule.toSubcomodule
+    { S.toSubmodule with
+      smul_mem' := fun g v hv ↦ by
+        rw [convolutionModule_smul, ← convolutionAction_apply]
+        exact S.apply_mem_toSubmodule g hv }
+  left_inv _ := ext fun m ↦ Submodule.mem_toSubcomodule _ m
+  right_inv _ := SetLike.ext fun m ↦ Submodule.mem_toSubcomodule _ m
+  map_rel_iff' := Iff.rfl
+
+/-- The subrepresentation of a subcomodule has the same underlying submodule. -/
+@[simp]
+theorem convolutionSubrepresentationOrderIso_toSubmodule (N : Subcomodule R C M) :
+    (convolutionSubrepresentationOrderIso N).toSubmodule = N.toSubmodule :=
+  (rfl)
+
+/-- Passing a subcomodule to the subrepresentations of the convolution dual does not change
+membership. -/
+@[simp]
+theorem mem_convolutionSubrepresentationOrderIso (N : Subcomodule R C M) (m : M) :
+    m ∈ convolutionSubrepresentationOrderIso N ↔ m ∈ N :=
+  Iff.rfl
+
+end Subcomodule
+
+end TauCeti
+
+namespace Subrepresentation
+
+open TauCeti Comodule
+
+variable {R C M : Type*} [CommRing R]
+  [AddCommGroup C] [Module R C] [Coalgebra R C] [Module.Projective R C]
+  [AddCommGroup M] [Module R M] [Comodule R C M]
+
+/-- Passing a subrepresentation of the convolution dual to the subcomodules does not change
+membership. -/
+@[simp]
+theorem mem_convolutionSubrepresentationOrderIso_symm
+    (S : Subrepresentation
+      (convolutionAction (R := R) (C := C) (M := M) : WithConv (C →ₗ[R] R) →* Module.End R M))
+    (m : M) : m ∈ Subcomodule.convolutionSubrepresentationOrderIso.symm S ↔ m ∈ S :=
+  Submodule.mem_toSubcomodule _ m
+
+/-- The subcomodule of a subrepresentation of the convolution dual has the same underlying
+submodule. -/
+@[simp]
+theorem convolutionSubrepresentationOrderIso_symm_toSubmodule
+    (S : Subrepresentation
+      (convolutionAction (R := R) (C := C) (M := M) : WithConv (C →ₗ[R] R) →* Module.End R M)) :
+    (Subcomodule.convolutionSubrepresentationOrderIso.symm S).toSubmodule = S.toSubmodule :=
+  Submodule.ext fun m ↦ S.mem_convolutionSubrepresentationOrderIso_symm m
+
+end Subrepresentation
+
+namespace TauCeti
+
+namespace Comodule
 
 variable {k C M : Type*} [Field k]
   [AddCommGroup C] [Module k C] [Coalgebra k C]
   [AddCommGroup M] [Module k M] [Comodule k C M]
 
+/-- A comodule over a field is irreducible under the multiplicative monoid of its convolution dual
+if and only if it is simple. -/
+theorem isIrreducible_convolutionAction_iff :
+    Representation.IsIrreducible
+        (convolutionAction (R := k) (C := C) (M := M) : WithConv (C →ₗ[k] k) →* Module.End k M) ↔
+      IsSimpleOrder (Subcomodule k C M) :=
+  Subcomodule.convolutionSubrepresentationOrderIso.isSimpleOrder_iff.symm
+
 /-- A simple comodule is irreducible under the multiplicative monoid of its convolution dual. -/
 theorem isIrreducible_convolutionAction [IsSimpleOrder (Subcomodule k C M)] :
     Representation.IsIrreducible
-      (convolutionAction (R := k) (C := C) (M := M)).toMonoidHom := by
-  have := nontrivial_of_isSimpleOrder k C M
-  refine ⟨fun S ↦ ?_⟩
-  let W : Subcomodule k C M := Subcomodule.ofSubmodule S.toSubmodule
-    (fun _ hm ↦ S.toSubmodule.coact_mem_range_of_forall_coactComponent_mem
-      (fun f x hx ↦ by
-        have hfx : convolutionAction (R := k) (C := C) (M := M)
-            (WithConv.toConv f) x ∈ S.toSubmodule :=
-          S.apply_mem_toSubmodule (WithConv.toConv f) hx
-        simpa only [convolutionAction_apply, WithConv.ofConv_toConv,
-          ← coactComponent_apply] using hfx) hm)
-  have hW : W.toSubmodule = S.toSubmodule := rfl
-  rcases eq_bot_or_eq_top W with h | h
-  · left
-    apply Subrepresentation.toSubmodule_injective
-    simpa only [hW, Subcomodule.bot_toSubmodule, Subrepresentation.toSubmodule_bot] using
-      congrArg Subcomodule.toSubmodule h
-  · right
-    apply Subrepresentation.toSubmodule_injective
-    simpa only [hW, Subcomodule.top_toSubmodule, Subrepresentation.toSubmodule_top] using
-      congrArg Subcomodule.toSubmodule h
+      (convolutionAction (R := k) (C := C) (M := M) : WithConv (C →ₗ[k] k) →* Module.End k M) :=
+  isIrreducible_convolutionAction_iff.mpr inferInstance
 
-/-- Over an algebraically closed field, the convolution dual acts as every endomorphism
-on a simple comodule, which is automatically finite dimensional. -/
-theorem convolutionAction_surjective [IsAlgClosed k] [IsSimpleOrder (Subcomodule k C M)] :
-    Function.Surjective (convolutionAction (R := k) (C := C) (M := M)) := by
-  have : Module.Finite k M := finite_of_isSimpleOrder (C := C)
-  let ρ : Representation k (WithConv (Module.Dual k C)) M :=
-    (convolutionAction (R := k) (C := C) (M := M)).toMonoidHom
-  intro T
-  obtain ⟨a, ha⟩ := ρ.asAlgebraHom_surjective_of_isIrreducible
-    isIrreducible_convolutionAction T
-  have hfactor : ρ.asAlgebraHom =
-      (convolutionAction (R := k) (C := C) (M := M)).comp
-        (MonoidAlgebra.lift k (WithConv (Module.Dual k C))
-          (WithConv (Module.Dual k C)) (MonoidHom.id _)) := by
-    ext f
-    simp [ρ]
-  rw [hfactor, AlgHom.comp_apply] at ha
-  exact ⟨_, ha⟩
+end Comodule
 
-end TauCeti.Comodule
+end TauCeti

@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
+public import TauCeti.Geometry.Symplectic.Floer.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Fredholm
+public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Sobolev.Strip.Glued.Index
-import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
-import TauCeti.Geometry.Symplectic.Floer.Continuation
 import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.ModelData
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Parametrix
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.TrajectoryIndex
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
@@ -53,6 +56,15 @@ ends, equal to that of the stationary cylinder over `y`. The additivity of the i
 gluing on the cylinder
 (`TauCeti.StripSobolev.exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq`)
 then gives the sum of the indices for long necks.
+
+**The comparison operators.** For every constant structure `J₀` in place of `i`, the coefficient
+field of the comparison operator from `x₋` to `x₊` is bounded on the whole cylinder
+(`TauCeti.SymplecticForm.`
+`exists_forall_norm_floerJetCoeff_continuationHomotopy_loopInterpolation_le`). For `J₀ = i` and
+nondegenerate orbits `x` and `x'`, the comparison operator from `x` to `x'` is moreover Fredholm,
+of index `CZ(H', x') - CZ(H, x)`
+(`TauCeti.SymplecticForm.`
+`exists_bound_and_isFredholm_and_index_floerSobolevOperator_loopInterpolation`).
 
 ## References
 
@@ -176,6 +188,45 @@ private theorem gluedContinuationHomotopy_of_nonneg {Hm H₀ Hp : ℝ → V → 
 
 end GluedHamiltonian
 
+section Coefficients
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- **The continuation cylinder between two loops has bounded coefficients.** For a constant
+structure `J₀`, period-one jointly `C²` Hamiltonians `H₀`, `H₁` and `C¹` loops `x₀`, `x₁` of
+period one, the coefficient field on jets of the linearized Floer operator of the continuation
+datum `H_{(s, t)} dt` from `H₀` to `H₁` along the interpolating cylinder from `x₀` to `x₁` is
+bounded on the whole cylinder: it is continuous, of period one in `t`, and constant in `s` off
+`[0, 1]`. -/
+theorem exists_forall_norm_floerJetCoeff_continuationHomotopy_loopInterpolation_le
+    (ω : SymplecticForm V) (J₀ : V →L[ℝ] V) {H₀ H₁ : ℝ → V → ℝ} (hH₀ : Periodic H₀ 1)
+    (hH₁ : Periodic H₁ 1) (hH₀s : ContDiff ℝ 2 (uncurry H₀)) (hH₁s : ContDiff ℝ 2 (uncurry H₁))
+    {x₀ x₁ : ℝ → V} (hx₀ : ContDiff ℝ 1 x₀) (hx₁ : ContDiff ℝ 1 x₁) (hx₀p : Periodic x₀ 1)
+    (hx₁p : Periodic x₁ 1) :
+    ∃ B, ∀ ζ, ‖ω.floerJetCoeff (fun _ _ ↦ J₀) (fun _ _ ↦ 0) (Floer.continuationHomotopy H₀ H₁)
+      (loopInterpolation x₀ x₁) ζ‖ ≤ B := by
+  have hc : Continuous (ω.floerJetCoeff (fun _ _ ↦ J₀) (fun _ _ ↦ 0)
+      (Floer.continuationHomotopy H₀ H₁) (loopInterpolation x₀ x₁)) :=
+    ω.continuous_floerJetCoeff (fun _ ↦ contDiffAt_const) (fun _ ↦ contDiffAt_const)
+      (fun _ ↦ (Floer.contDiff_uncurry_continuationHomotopy hH₀s hH₁s).contDiffAt)
+      (contDiff_loopInterpolation hx₀ hx₁)
+  obtain ⟨B, hB⟩ := (isCompact_Icc.prod isCompact_Icc :
+    IsCompact (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1)).exists_bound_of_continuousOn hc.continuousOn
+  refine ⟨B, fun ⟨s, t⟩ ↦ ?_⟩
+  -- The coefficient at `(s, t)` is the one at the clamp of `s` and the fractional part of `t`.
+  rw [ω.floerJetCoeff_const_congr J₀ (z := (s, t))
+    (z' := ((projIcc (0 : ℝ) 1 zero_le_one s : ℝ), Int.fract t)) (Ks := fun _ _ ↦ 0)
+    (Ks' := fun _ _ ↦ 0) (Kt := Floer.continuationHomotopy H₀ H₁)
+    (Kt' := Floer.continuationHomotopy H₀ H₁) (u := loopInterpolation x₀ x₁)
+    (u' := loopInterpolation x₀ x₁) rfl
+    (funext fun y ↦ by simp only [Floer.continuationHomotopy_def, smoothTransition.projIcc,
+      hH₀.apply_fract, hH₁.apply_fract])
+    (by simp only [loopInterpolation_apply, smoothSegmentPath_def, smoothTransition.projIcc,
+      hx₀p.apply_fract, hx₁p.apply_fract])]
+  exact hB _ ⟨(projIcc 0 1 zero_le_one s).property, ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩⟩
+
+end Coefficients
+
 section Unitary
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
@@ -210,8 +261,55 @@ private theorem isCylindricalNearEnds_gluedContinuationHomotopy {Hm H₀ Hp : �
 
 variable (ω : SymplecticForm F)
 
+/-- **The comparison operator between two orbits.** Let `x` and `x'` be one-periodic orbits of
+one-periodic, jointly `C³` Hamiltonians `H` and `H'` with globally Lipschitz suspended vector
+fields, starting at nondegenerate fixed points of the time-one maps. Along the interpolating
+cylinder from `x` to `x'`, the coefficient field of the data `(i, 0, H_{(s, t)})` of the
+continuation homotopy from `H` to `H'` is bounded, and the realization
+`D : W^{1,2}(ℝ × S¹, F) → L²` of its linearized operator is Fredholm, of index
+`CZ(H', x') - CZ(H, x)`. -/
+theorem exists_bound_and_isFredholm_and_index_floerSobolevOperator_loopInterpolation
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im) {H H' : ℝ → F → ℝ} {K K' : ℝ≥0}
+    (hX : LipschitzWith K (ω.timeDependentHamiltonianSuspension H))
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
+    (hX' : LipschitzWith K' (ω.timeDependentHamiltonianSuspension H'))
+    (hH' : ContDiff ℝ 3 (uncurry H')) (hH'per : Periodic H' 1) {x x' : ℝ → F}
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxper : Periodic x 1)
+    (hnd : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hX 0 1) (x 0))
+    (hx' : ∀ t, HasDerivAt x' (ω.hamiltonianVectorField (H' t) (x' t)) t) (hx'per : Periodic x' 1)
+    (hnd' : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H' hX' 0 1) (x' 0)) :
+    (∃ B, ∀ ζ, ‖ω.floerJetCoeff
+        (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) (Floer.continuationHomotopy H H') (loopInterpolation x x') ζ‖ ≤ B) ∧
+      (ω.floerSobolevOperator 2
+        (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) (Floer.continuationHomotopy H H') (loopInterpolation x x')).IsFredholm ∧
+      ((ω.floerSobolevOperator 2
+        (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) (Floer.continuationHomotopy H H') (loopInterpolation x x')).index : ℝ) =
+        ω.orbitConleyZehnderIndex (hH'.of_le (by norm_num))
+            (continuous_iff_continuousAt.2 fun t ↦ (hx' t).continuousAt) -
+          ω.orbitConleyZehnderIndex (hH.of_le (by norm_num))
+            (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt) := by
+  have hH₂ : ContDiff ℝ 2 (uncurry H) := hH.of_le (by norm_num)
+  have hH'₂ : ContDiff ℝ 2 (uncurry H') := hH'.of_le (by norm_num)
+  have hcyl := Floer.isCylindricalNearEnds_continuationHomotopy_ofComplexModule hH₂ hH'₂
+    (loopInterpolation x x')
+  have hxc := ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH₂.of_le one_le_two) hx
+  have hx'c := ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH'₂.of_le one_le_two) hx'
+  have hu := contDiff_loopInterpolation hxc hx'c
+  obtain ⟨⟨hux, hδ⟩, ⟨hux', hδ'⟩⟩ := tendstoUniformlyOn_loopInterpolation hx hx'
+  exact ⟨exists_forall_norm_floerJetCoeff_continuationHomotopy_loopInterpolation_le ω _ hHper
+      hH'per hH₂ hH'₂ hxc hx'c hxper hx'per,
+    ω.isFredholm_floerSobolevOperator_of_cylindrical hω hcyl hu.continuous hX hH hHper hx hxper
+      hnd hux hX' hH' hH'per hx' hx'per hnd' hux' le_rfl ENNReal.ofNat_ne_top,
+    index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub ω hω hcyl contDiff_const
+      contDiff_const (Floer.contDiff_uncurry_continuationHomotopy hH₂ hH'₂)
+      (fun _ _ ↦ ω.compatible_ofComplexModule_of_forall_eq_im_inner hω) hu hX hH hHper hx hxper
+      hnd hux hδ hX' hH' hH'per hx' hx'per hnd' hux' hδ'⟩
+
 /-- The comparison operator from `x` to `x'`, of the data `(i, 0, H_{(s, t)})` of the continuation
-homotopy along the interpolating cylinder, has bounded coefficients and is Fredholm. -/
+homotopy along the interpolating cylinder, has essentially bounded coefficients and is Fredholm. -/
 private theorem memLp_and_isFredholm_floerSobolevOperator_loopInterpolation
     (hω : ∀ v w, ω v w = (inner ℂ v w).im) {H H' : ℝ → F → ℝ} {K K' : ℝ≥0}
     (hX : LipschitzWith K (ω.timeDependentHamiltonianSuspension H))
@@ -231,16 +329,15 @@ private theorem memLp_and_isFredholm_floerSobolevOperator_loopInterpolation
         (fun _ _ ↦ 0) (Floer.continuationHomotopy H H') (loopInterpolation x x')).IsFredholm := by
   have hH₂ : ContDiff ℝ 2 (uncurry H) := hH.of_le (by norm_num)
   have hH'₂ : ContDiff ℝ 2 (uncurry H') := hH'.of_le (by norm_num)
-  have hcyl := Floer.isCylindricalNearEnds_continuationHomotopy_ofComplexModule hH₂ hH'₂
-    (loopInterpolation x x')
-  have hu := contDiff_loopInterpolation
-    (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH₂.of_le one_le_two) hx)
-    (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH'₂.of_le one_le_two) hx')
   obtain ⟨⟨hux, hδ⟩, ⟨hux', hδ'⟩⟩ := tendstoUniformlyOn_loopInterpolation hx hx'
-  exact ⟨ω.memLp_floerJetCoeff_of_cylindrical hcyl hu hH₂ contDiff_const hux hδ hH'₂
-      contDiff_const hux' hδ',
-    ω.isFredholm_floerSobolevOperator_of_cylindrical hω hcyl hu.continuous hX hH hHper hx hxper
-      hnd hux hX' hH' hH'per hx' hx'per hnd' hux' le_rfl ENNReal.ofNat_ne_top⟩
+  exact ⟨ω.memLp_floerJetCoeff_of_cylindrical
+      (Floer.isCylindricalNearEnds_continuationHomotopy_ofComplexModule hH₂ hH'₂ _)
+      (contDiff_loopInterpolation
+        (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH₂.of_le one_le_two) hx)
+        (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH'₂.of_le one_le_two) hx'))
+      hH₂ contDiff_const hux hδ hH'₂ contDiff_const hux' hδ',
+    (exists_bound_and_isFredholm_and_index_floerSobolevOperator_loopInterpolation ω hω hX hH hHper
+      hX' hH' hH'per hx hxper hnd hx' hx'per hnd').2.1⟩
 
 /-- The coefficient field of the comparison operator from `x` to `y` converges at `+∞`, uniformly
 in time, to that of the stationary cylinder over `y` with the data `(J₀, 0, H₀)`. -/

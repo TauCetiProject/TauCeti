@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.FiniteAbelian.Duality
 public import Mathlib.GroupTheory.Divisible
 public import Mathlib.Topology.Algebra.Group.Quotient
+public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 import TauCeti.GroupTheory.Divisible.Extension
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
@@ -37,6 +38,10 @@ extends trivially on `N` exactly when it kills `H ⊓ N`. The algebraic extensio
 finite index is needed. This is the extension step for prescribed local and archimedean data
 in constructing Hecke characters.
 
+Finally, let `G` be a commutative nonarchimedean group, so that every neighbourhood of `1`
+contains an open subgroup, and let the target be divisible abelian. A character of any subgroup
+`H` extends to a character of `G` with open kernel exactly when its own kernel is open in `H`.
+
 ## Main results
 
 * `MonoidHom.exists_continuous_domRestrict_eq_of_subgroupOf_le_ker`: a character of `H` trivial on
@@ -46,6 +51,9 @@ in constructing Hecke characters.
   exists if and only if the character is trivial on `H ⊓ N`.
 * `MonoidHom.exists_continuous_domRestrict_eq_iff_of_isOpen`: the extension criterion for a
   character on an open `H` with divisible abelian target.
+* `MonoidHom.exists_domRestrict_eq_and_isOpen_ker_iff`: on a commutative nonarchimedean group, a
+  character of a subgroup into a divisible abelian group extends to a character with open kernel
+  if and only if its kernel is open.
 
 ## References
 
@@ -111,7 +119,7 @@ variable {G A : Type*} [CommGroup G] [TopologicalSpace G] [ContinuousConstSMul G
 /-- When left translations are continuous and the target group is divisible, a character on an
 open subgroup extends continuously and trivially on `N` exactly when it is continuous and kills
 `H ∩ N`. -/
-theorem exists_continuous_domRestrict_eq_iff_of_isOpen [RootableBy A ℕ] (χ : H →* A)
+theorem exists_continuous_domRestrict_eq_iff_of_isOpen [IsRootableBy A ℕ] (χ : H →* A)
     (hH : IsOpen (H : Set G)) :
     (∃ ψ : G →* A, Continuous ψ ∧ ψ.domRestrict H = χ ∧ N ≤ ψ.ker) ↔
       Continuous χ ∧ N.subgroupOf H ≤ χ.ker := by
@@ -122,12 +130,44 @@ theorem exists_continuous_domRestrict_eq_iff_of_isOpen [RootableBy A ℕ] (χ : 
   let f := (QuotientGroup.mk' N).comp H.subtype
   have hf : f.ker = N.subgroupOf H := by
     rw [← comap_ker, QuotientGroup.ker_mk', Subgroup.comap_subtype]
-  obtain ⟨φ, hφ⟩ := (f.exists_comp_eq_iff_ker_le_ker_of_rootableBy χ).mpr (hf ▸ hχ)
+  obtain ⟨φ, hφ⟩ := (f.exists_comp_eq_iff_ker_le_ker_of_isRootableBy χ).mpr (hf ▸ hχ)
   let ψ := φ.comp (QuotientGroup.mk' N)
   have hψ : ψ.domRestrict H = χ := ext fun x ↦ by
     simpa [ψ, f] using DFunLike.congr_fun hφ x
   refine ⟨ψ, (ψ.continuous_iff_continuous_domRestrict_of_isOpen hH).mpr (hψ ▸ hc), hψ, ?_⟩
   intro x hx
   exact mem_ker.mpr (by simp [ψ, (QuotientGroup.eq_one_iff x).mpr hx])
+
+end MonoidHom
+
+namespace MonoidHom
+
+variable {G A : Type*} [CommGroup G] [TopologicalSpace G] [NonarchimedeanGroup G]
+  [CommGroup A] {H : Subgroup G}
+
+/-- **Extension of characters with open kernel.** Let `G` be a commutative nonarchimedean group
+and `A` a divisible commutative group. A character `χ` of a subgroup `H` of `G` with values in `A`
+is the restriction of a character of `G` with open kernel if and only if the kernel of `χ` is
+open in `H`. -/
+theorem exists_domRestrict_eq_and_isOpen_ker_iff [IsRootableBy A ℕ] (χ : H →* A) :
+    (∃ ψ : G →* A, ψ.domRestrict H = χ ∧ IsOpen (ψ.ker : Set G)) ↔
+      IsOpen (χ.ker : Set H) := by
+  refine ⟨?_, fun hχ ↦ ?_⟩
+  · rintro ⟨ψ, rfl, hψ⟩
+    rw [ker_domRestrict]
+    exact H.subgroupOf_isOpen _ hψ
+  -- An open subgroup `U` of `G` with `U ⊓ H` inside the kernel of `χ`.
+  obtain ⟨t, ht, hmem⟩ := (mem_nhds_subtype _ _ _).mp (hχ.mem_nhds χ.ker.one_mem)
+  obtain ⟨U, hU⟩ := NonarchimedeanGroup.is_nonarchimedean t ht
+  -- Extend `χ` to `G`, then change it off `H` so that it becomes trivial on `U`.
+  obtain ⟨ψ₀, hψ₀⟩ := exists_comp_eq_of_injective_of_isRootableBy H.subtype_injective χ
+  obtain ⟨ψ, hUψ, hψ⟩ := exists_le_ker_and_eqOn_of_inf_le_ker (R := U) (U := H) ψ₀
+    fun x hx ↦ by
+      have h := mem_ker.mp
+        (hmem (Set.mem_preimage.mpr (hU hx.1) : (⟨x, hx.2⟩ : H) ∈ Subtype.val ⁻¹' t))
+      simpa using (DFunLike.congr_fun hψ₀ ⟨x, hx.2⟩).trans h
+  refine ⟨ψ, ext fun x ↦ ?_, Subgroup.isOpen_mono hUψ U.isOpen⟩
+  rw [domRestrict_apply, hψ x.property]
+  exact DFunLike.congr_fun hψ₀ x
 
 end MonoidHom

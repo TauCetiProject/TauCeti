@@ -8,6 +8,8 @@ module
 public import Mathlib.GroupTheory.Complement
 public import Mathlib.GroupTheory.GroupExtension.Basic
 public import TauCeti.GroupTheory.GroupExtension.Basic
+public import Mathlib.GroupTheory.Subgroup.Centralizer
+import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # Splittings, their ranges, and semidirect-product decompositions
@@ -16,11 +18,17 @@ The range of a splitting complements the included kernel of an extension, and th
 determines the splitting uniquely. Conversely, a subgroup on which the projection to the quotient
 restricts to a bijection is the range of a splitting, `GroupExtension.Splitting.ofBijective`.
 Equivalences of extensions and compatible multiplicative equivalences on the middle and quotient
-groups transport splittings in both directions. These results allow splitting criteria to be
-interpreted as existence criteria for actual subgroup complements. This file also supplies the
-evaluation and inverse formulas for Mathlib's `GroupExtension.Splitting.semidirectProductMulEquiv`,
+groups transport splittings in both directions, and a homomorphism of extensions of the same
+quotient carries splittings to splittings, preserving kernel conjugacy
+(`GroupExtension.IsConj.map`). These results allow splitting criteria to be
+interpreted as existence criteria for actual subgroup complements. An endomorphism of the middle
+group that is compatible with the inclusion of the kernel and with a splitting is compatible with
+the projection, `GroupExtension.Splitting.rightHom_comp_eq_comp_rightHom`. This file also supplies
+the evaluation and inverse formulas for Mathlib's
+`GroupExtension.Splitting.semidirectProductMulEquiv`,
 expressing the semidirect-product components of an extension element `e` in terms of
 `S.rightHom e` and `e * (s (S.rightHom e))⁻¹`.
+`GroupExtension.Splitting.center_inf_range_inl` describes the part of the centre in the kernel.
 -/
 
 public section
@@ -147,6 +155,24 @@ theorem Splitting.eq_of_range_eq (s t : S.Splitting)
     simpa using congrArg S.rightHom hg'
   simpa [this] using hg'.symm
 
+/-- An endomorphism of an extension that is compatible with the inclusion of the kernel and with
+a splitting is compatible with the projection to the quotient. -/
+theorem Splitting.rightHom_comp_eq_comp_rightHom (s : S.Splitting) {FN : N →* N} {FE : E →* E}
+    {FG : G →* G} (hinl : S.inl.comp FN = FE.comp S.inl)
+    (hs : s.toMonoidHom.comp FG = FE.comp s.toMonoidHom) :
+    S.rightHom.comp FE = FG.comp S.rightHom := by
+  ext e
+  obtain ⟨n, hn⟩ : e * (s (S.rightHom e))⁻¹ ∈ S.inl.range := by
+    rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv, s.rightHom_splitting,
+      mul_inv_cancel]
+  have he : FE e = S.inl (FN n) * s (FG (S.rightHom e)) := by
+    have h₁ : FE (S.inl n) = S.inl (FN n) := (DFunLike.congr_fun hinl n).symm
+    have h₂ : FE (s (S.rightHom e)) = s (FG (S.rightHom e)) :=
+      (DFunLike.congr_fun hs (S.rightHom e)).symm
+    rw [← h₁, ← h₂, ← map_mul, hn, inv_mul_cancel_right]
+  rw [MonoidHom.comp_apply, MonoidHom.comp_apply, he, map_mul, S.rightHom_inl, one_mul,
+    s.rightHom_splitting]
+
 /-- The splitting of `S` with range a subgroup `K` of `E` on which `S.rightHom` restricts to a
 bijection onto `G`: it sends `g` to the unique element of `K` over `g`. -/
 noncomputable def Splitting.ofBijective (K : Subgroup E)
@@ -209,6 +235,42 @@ theorem Equiv.nonempty_splitting_iff (e : S.Equiv S') :
     Nonempty S.Splitting ↔ Nonempty S'.Splitting :=
   e.splittingEquiv.nonempty_congr
 
+section Map
+
+variable {N' : Type*} [Group N'] {T : GroupExtension N' E' G} (φ : E →* E')
+  (hφ : ∀ e, T.rightHom (φ e) = S.rightHom e)
+
+/-- A homomorphism `φ` of the middle groups of two extensions of `G`, compatible with the
+projections, carries a splitting `s` to the splitting `φ ∘ s`. -/
+def Splitting.map (s : S.Splitting) : T.Splitting where
+  toMonoidHom := φ.comp s.toMonoidHom
+  rightInverse_rightHom g := by simp [hφ]
+
+@[simp]
+theorem Splitting.coe_map (s : S.Splitting) : ⇑(s.map φ hφ) = φ ∘ s :=
+  (rfl)
+
+@[simp]
+theorem Splitting.map_id (s : S.Splitting) : s.map (MonoidHom.id E) (fun _ ↦ rfl) = s :=
+  (rfl)
+
+theorem Splitting.map_map {N'' E'' : Type*} [Group N''] [Group E''] {U : GroupExtension N'' E'' G}
+    (ψ : E' →* E'') (hψ : ∀ e, U.rightHom (ψ e) = T.rightHom e) (s : S.Splitting) :
+    (s.map φ hφ).map ψ hψ = s.map (ψ.comp φ) (fun e ↦ by simp [hψ, hφ]) :=
+  (rfl)
+
+/-- A homomorphism of extensions of `G` compatible with the projections preserves kernel conjugacy
+of splittings. -/
+theorem IsConj.map {t u : S.Splitting} (h : S.IsConj t u) :
+    T.IsConj (t.map φ hφ) (u.map φ hφ) := by
+  obtain ⟨n, hn⟩ := h
+  obtain ⟨n', hn'⟩ : φ (S.inl n) ∈ T.inl.range := by
+    rw [T.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, hφ, S.rightHom_inl]
+  refine ⟨n', funext fun g ↦ ?_⟩
+  simp [hn, hn']
+
+end Map
+
 section MulEquiv
 
 variable (S)
@@ -258,5 +320,31 @@ theorem splittingEquivOfMulEquiv_symm_apply {N' E' G' : Type*} [Group N'] [Group
   (rfl)
 
 end MulEquiv
+
+/-- The central elements in the kernel of a split extension are the central elements of the
+kernel group that commute with the chosen splitting. -/
+theorem Splitting.center_inf_range_inl (s : S.Splitting) :
+    Subgroup.center E ⊓ S.inl.range =
+      (Subgroup.center N).map S.inl ⊓ Subgroup.centralizer (Set.range s) := by
+  ext z
+  constructor
+  · rintro ⟨hz, c, rfl⟩
+    refine ⟨⟨c, Subgroup.mem_center_iff.mpr fun d ↦ S.inl_injective ?_, rfl⟩,
+      Subgroup.mem_centralizer_iff.mpr fun w _ ↦ Subgroup.mem_center_iff.mp hz w⟩
+    rw [map_mul, map_mul, Subgroup.mem_center_iff.mp hz (S.inl d)]
+  · rintro ⟨⟨c, hc, rfl⟩, hs⟩
+    refine ⟨Subgroup.mem_center_iff.mpr fun x ↦ ?_, c, rfl⟩
+    obtain ⟨y, rfl⟩ := s.semidirectProductMulEquiv.surjective x
+    have hd := congrArg S.inl (Subgroup.mem_center_iff.mp hc y.left)
+    rw [map_mul, map_mul] at hd
+    have hw := Subgroup.mem_centralizer_iff.mp hs _ ⟨y.right, rfl⟩
+    rw [s.semidirectProductMulEquiv_apply, mul_assoc, hw, ← mul_assoc, hd, mul_assoc]
+
+/-- If the quotient of a split extension has trivial centre, the centre of the middle group
+is the image of the centre of the kernel fixed by conjugation by the splitting. -/
+theorem Splitting.center_eq (s : S.Splitting) (hG : Subgroup.center G = ⊥) :
+    Subgroup.center E = (Subgroup.center N).map S.inl ⊓ Subgroup.centralizer (Set.range s) := by
+  rw [← s.center_inf_range_inl, S.range_inl_eq_ker_rightHom,
+    inf_eq_left.mpr (S.rightHom.center_le_ker S.rightHom_surjective hG)]
 
 end GroupExtension

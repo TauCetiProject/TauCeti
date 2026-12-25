@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsRealClosed.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Real
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Real.Sqrt
@@ -14,6 +15,7 @@ public import TauCeti.Data.SignType.Cardinality
 public import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
 public import TauCeti.LinearAlgebra.QuadraticForm.UInvariant
+import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 
 /-!
 # Classification of real quadratic forms by their signature
@@ -38,6 +40,8 @@ criteria for real orthogonal groups with the usual order-theoretic notion of def
 
 * `QuadraticForm.anisotropic_iff_posDef_or_negDef`: real anisotropic forms are exactly the
   positive and negative definite forms, including forms on the zero space.
+* `QuadraticForm.represents_of_apply_pos_of_apply_neg`: over an ordered real closed field, a form
+  that takes a positive and a negative value represents every scalar.
 * `QuadraticMap.Anisotropic.isSquare_inv_mul_inv`: for an anisotropic real form, the product of
   the inverse values of two vectors is a real square.
 * `QuadraticForm.anisotropic_iff_sigNeg_eq_zero_or_sigPos_eq_zero`: a real form with trivial
@@ -154,6 +158,18 @@ end AddCommGroup
 end QuadraticMap
 
 namespace QuadraticForm
+
+/-- Over an ordered real closed field, a quadratic form that takes a positive value and a negative
+value represents every scalar. -/
+theorem represents_of_apply_pos_of_apply_neg {K M : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [IsRealClosed K] [AddCommMonoid M] [Module K M]
+    (Q : _root_.QuadraticForm K M) {u v : M} (hu : 0 < Q u) (hv : Q v < 0) (a : K) :
+    QuadraticMap.Represents Q a := by
+  rcases le_total 0 a with ha | ha
+  · exact ((QuadraticMap.represents_iff Q _).mpr ⟨u, rfl⟩).of_isSquare_div hu.ne'
+      (.of_nonneg (div_nonneg ha hu.le))
+  · exact ((QuadraticMap.represents_iff Q _).mpr ⟨v, rfl⟩).of_isSquare_div hv.ne
+      (.of_nonneg (div_nonneg_of_nonpos ha hv.le))
 
 section Definiteness
 
@@ -480,7 +496,7 @@ theorem nonempty_isometryEquiv_toQuadraticForm'_one_of_posDef (hQ : Q.PosDef) :
   have hstandard : QuadraticMap.weightedSumSquares ℝ w =
       Matrix.toQuadraticForm' (1 : Matrix (Fin (Module.finrank ℝ V))
         (Fin (Module.finrank ℝ V)) ℝ) := by
-    rw [hwone, weightedSumSquares_eq_toQuadraticForm_diagonal, Matrix.diagonal_one']
+    rw [hwone, ← Matrix.toQuadraticForm'_diagonal, Matrix.diagonal_one']
   rw [hstandard] at e
   exact ⟨e⟩
 

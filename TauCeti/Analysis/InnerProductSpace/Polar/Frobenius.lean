@@ -16,7 +16,9 @@ import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Isometry
 The squared Frobenius seminorm and the nuclear seminorm of the canonical polar factor both equal
 the rank of the map, since its singular values are `1`, repeated `rank A` times, followed by zeros.
 Adding a block from the kernel to the orthogonal complement of the range increases the squared
-Frobenius seminorm by the squared Frobenius seminorm of the block.
+Frobenius seminorm by the squared Frobenius seminorm of the block. The Frobenius normalization
+`‖A‖_F⁻¹ A`, the starting point of Newton–Schulz iterations for the polar factor, has the same
+polar factor as `A`.
 -/
 
 public section
@@ -49,6 +51,11 @@ theorem _root_.LinearMap.nuclear_polarFactor (A : E →ₗ[𝕜] F) :
     Finset.sum_congr rfl (g := fun _ ↦ (1 : ℝ)) fun i hi ↦ by
       simp [A.singularValues_polarFactor, Finset.mem_range.1 hi]]
   simp
+
+/-- The Frobenius normalization `‖A‖_F⁻¹ A` has the same polar factor as `A`. -/
+theorem _root_.LinearMap.polarFactor_frobenius_inv_smul (A : E →ₗ[𝕜] F) :
+    ((((frobenius 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A).polarFactor = A.polarFactor :=
+  polarFactor_ofReal_inv_smul A.singularValues_le_frobenius
 
 /-- The squared Frobenius seminorm of the polar factor plus an orthogonal kernel block is the
 rank of the original map plus the squared Frobenius seminorm of that block. -/

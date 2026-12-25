@@ -39,7 +39,7 @@ theorem charFn_mul_charFn (hU : IsClopen U) (hV : IsClopen V) :
 
 /-- The characteristic function of a clopen set is an idempotent. -/
 theorem isIdempotentElem_charFn (hU : IsClopen U) : IsIdempotentElem (charFn R hU) :=
-  coe_injective (by rw [coe_mul, coe_charFn, ← Set.inter_indicator_one, Set.inter_self])
+  coe_injective (by rw [FunLike.coe_mul, coe_charFn, ← Set.inter_indicator_one, Set.inter_self])
 
 @[simp]
 theorem charFn_empty : charFn R (isClopen_empty : IsClopen (∅ : Set X)) = 0 :=
@@ -55,6 +55,13 @@ theorem charFn_eq_one_iff [Nontrivial R] (hU : IsClopen U) : charFn R hU = 1 ↔
   · rw [h, one_apply]
   · subst h
     exact charFn_univ R
+
+/-- Inclusion–exclusion for characteristic functions of clopen sets:
+`1_(U ∪ V) = 1_U + 1_V - 1_U * 1_V`. -/
+theorem charFn_union (R : Type*) [NonAssocRing R] (hU : IsClopen U) (hV : IsClopen V) :
+    charFn R (hU.union hV) = charFn R hU + charFn R hV - charFn R hU * charFn R hV := by
+  ext x
+  by_cases hxU : x ∈ U <;> by_cases hxV : x ∈ V <;> simp [coe_charFn, hxU, hxV]
 
 /-- Pulling back the characteristic function of a clopen set `U` along a continuous map `f` gives
 the characteristic function of the preimage `f ⁻¹' U`. -/
@@ -143,5 +150,10 @@ theorem charFn_top [CompactSpace X] : (⊤ : CompactOpens X).charFn R = 1 :=
 theorem charFn_eq_one_iff [Nontrivial R] {U : CompactOpens X} :
     U.charFn R = 1 ↔ (U : Set X) = Set.univ :=
   LocallyConstant.charFn_eq_one_iff R U.toClopens.isClopen
+
+/-- Inclusion–exclusion for characteristic functions: `1_(U ∪ V) = 1_U + 1_V - 1_U * 1_V`. -/
+theorem charFn_sup (R : Type*) [NonAssocRing R] (U V : CompactOpens X) :
+    (U ⊔ V).charFn R = U.charFn R + V.charFn R - U.charFn R * V.charFn R :=
+  LocallyConstant.charFn_union R U.toClopens.isClopen V.toClopens.isClopen
 
 end TopologicalSpace.CompactOpens

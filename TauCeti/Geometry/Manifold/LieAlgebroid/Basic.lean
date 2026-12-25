@@ -104,22 +104,23 @@ variable (A : LieAlgebroid I F V)
 
 /-- The anchor applied to smooth sections, a map to smooth vector fields which is linear over the
 smooth functions. -/
-def anchorField : Cₛ^∞⟮I; F, V⟯ →ₗ[C^∞⟮I, M; ℝ⟯] Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ where
-  toFun a :=
-    { toFun x := A.anchor x (a x)
-      contMDiff_toFun := A.anchor.contMDiff.clm_bundle_apply a.contMDiff }
-  map_add' a b := by ext x; simp
-  map_smul' f a := by ext x; simp
+def anchorField : Cₛ^∞⟮I; F, V⟯ →ₗ[C^∞⟮I, M; ℝ⟯] Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ :=
+  A.anchor.clmApplyLinearMap
+
+/-- The anchor field of a section is the anchor bundle map applied to it. -/
+theorem anchorField_eq_clmApply (a : Cₛ^∞⟮I; F, V⟯) : A.anchorField a = A.anchor.clmApply a :=
+  A.anchor.clmApplyLinearMap_apply a
 
 @[simp]
 theorem anchorField_apply (a : Cₛ^∞⟮I; F, V⟯) (x : M) :
-    A.anchorField a x = A.anchor x (a x) := (rfl)
+    A.anchorField a x = A.anchor x (a x) := by
+  simp [anchorField_eq_clmApply]
 
 /-- The derivative `ρ(a) f` of a smooth function `f` along the anchor of a smooth section `a`. -/
 def anchorDeriv (a : Cₛ^∞⟮I; F, V⟯) (f : C^∞⟮I, M; ℝ⟯) : C^∞⟮I, M; ℝ⟯ :=
   ⟨fun x ↦ mvfderiv I f x (A.anchor x (a x)),
     contMDiffOn_univ.1 <| f.contMDiff.contMDiffOn.contMDiffOn_mvfderiv_apply isOpen_univ
-      (A.anchorField a).contMDiff.contMDiffOn (by simp)⟩
+      (A.anchor.contMDiff.clm_bundle_apply a.contMDiff).contMDiffOn (by simp)⟩
 
 @[simp]
 theorem anchorDeriv_apply (a : Cₛ^∞⟮I; F, V⟯) (f : C^∞⟮I, M; ℝ⟯) (x : M) :
@@ -196,6 +197,19 @@ theorem anchorDeriv_const_smul_right (a : Cₛ^∞⟮I; F, V⟯) (c : ℝ) (f : 
   ext x
   simp only [anchorDeriv_apply, ContMDiffMap.coe_smul, Pi.smul_apply,
     mvfderiv_const_smul_field, _root_.smul_apply]
+
+/-- The derivative along the anchor commutes with negation of the function. -/
+@[simp]
+theorem anchorDeriv_neg_right (a : Cₛ^∞⟮I; F, V⟯) (f : C^∞⟮I, M; ℝ⟯) :
+    A.anchorDeriv a (-f) = -A.anchorDeriv a f :=
+  eq_neg_of_add_eq_zero_left <| by
+    rw [← anchorDeriv_add_right, neg_add_cancel, anchorDeriv_zero_right]
+
+/-- The derivative along the anchor is subtractive in the function. -/
+@[simp]
+theorem anchorDeriv_sub_right (a : Cₛ^∞⟮I; F, V⟯) (f g : C^∞⟮I, M; ℝ⟯) :
+    A.anchorDeriv a (f - g) = A.anchorDeriv a f - A.anchorDeriv a g := by
+  rw [sub_eq_add_neg, anchorDeriv_add_right, anchorDeriv_neg_right, ← sub_eq_add_neg]
 
 /-- The product rule `ρ(a) (f * g) = f * ρ(a) g + ρ(a) f * g`. -/
 @[simp]
@@ -317,6 +331,7 @@ theorem anchor_bracket (a b : Cₛ^∞⟮I; F, V⟯) (x : M) :
   rw [_root_.mvfderiv_mlieBracket f.contMDiff.contMDiffAt (by simp)
       ((A.anchorField a).contMDiff.mdifferentiableAt (by simp))
       ((A.anchorField b).contMDiff.mdifferentiableAt (by simp))]
+  simp only [anchorField_apply]
   exact congr($(A.anchorDeriv_bracket a b f) x)
 
 end Separation

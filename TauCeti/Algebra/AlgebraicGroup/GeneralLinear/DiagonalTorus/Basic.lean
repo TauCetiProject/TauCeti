@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Subgroup
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Scheme
+public import TauCeti.Algebra.Group.FreeAbelianCharacter
 
 /-!
 # The diagonal torus of the general linear group scheme
@@ -39,6 +40,8 @@ by the same equation required of a pinned Chevalley--Demazure group scheme.
 * `TauCeti.GeneralLinear.diagonalTorusPoints`: the diagonal embedding on algebra-valued points.
 * `TauCeti.GeneralLinear.diagonalTorusCoordinateMap`: its coordinate Hopf-algebra morphism.
 * `TauCeti.GeneralLinear.diagonalTorusCoordinateMap_X`: its value on each generic matrix entry.
+* `TauCeti.GeneralLinear.map_genericMatrix_diagonalTorusCoordinateMap`: the generic matrix
+  restricts to the diagonal matrix of coordinate characters.
 * `TauCeti.GeneralLinear.diagonalTorusCoordinateMap_baseChange`: compatibility with scalar
   extension and the canonical coordinate Hopf-algebra base-change isomorphisms.
 * `TauCeti.GeneralLinear.diagonalTorus`: the corresponding group-scheme morphism.
@@ -50,6 +53,8 @@ by the same equation required of a pinned Chevalley--Demazure group scheme.
   diagonal points of their coordinates.
 * `TauCeti.GeneralLinear.schemePointsMulEquiv_diagonalTorus`: on scheme-valued points, composing
   with the diagonal torus morphism is the diagonal matrix of the coordinates.
+* `TauCeti.GeneralLinear.tupleCocharacter`: the homomorphism `x ↦ ∑ xₐ νₐ` on the characters of the
+  diagonal torus that a tuple `ν` defines.
 
 ## References
 
@@ -91,12 +96,13 @@ section Points
 variable {A : Type w} [CommRing A] [Algebra R A]
 
 /-- The diagonal-torus homomorphism on `A`-points.  Under the split-torus and general-linear
-points equivalences it is the diagonal embedding `diagGL : (Fin N → Aˣ) →* GL (Fin N) A`. -/
+points equivalences it is the diagonal embedding
+`Matrix.GeneralLinearGroup.diagonal : (Fin N → Aˣ) →* GL (Fin N) A`. -/
 noncomputable def diagonalTorusPoints :
     WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ)) →ₐ[R] A) →*
       WithConv (coordinateHopfAlgebra R N →ₐ[R] A) :=
   (pointsMulEquiv (R := R) (A := A) N).symm.toMonoidHom.comp
-    ((diagGL (k := A)).comp
+    ((Matrix.GeneralLinearGroup.diagonal (R := A)).comp
       ((diagonalTorusCoordinates (N := N) (A := A)).comp
         (SplitTorus.pointsMulEquiv (R := R) (A := A)).toMonoidHom))
 
@@ -108,7 +114,8 @@ theorem pointsMulEquiv_diagonalTorusPoints
     (f : WithConv
       (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ)) →ₐ[R] A)) :
     pointsMulEquiv N (diagonalTorusPoints f) =
-      diagGL (diagonalTorusCoordinates (SplitTorus.pointsMulEquiv f)) := by
+      Matrix.GeneralLinearGroup.diagonal (diagonalTorusCoordinates (SplitTorus.pointsMulEquiv
+          f)) := by
   simp [diagonalTorusPoints]
 
 /-- The diagonal-torus homomorphism on points is injective. -/
@@ -116,10 +123,11 @@ theorem diagonalTorusPoints_injective :
     Function.Injective (diagonalTorusPoints (R := R) (N := N) (A := A)) := by
   intro f g h
   have hdiag :
-      diagGL (diagonalTorusCoordinates (SplitTorus.pointsMulEquiv f)) =
-        diagGL (diagonalTorusCoordinates (SplitTorus.pointsMulEquiv g)) := by
+      Matrix.GeneralLinearGroup.diagonal (diagonalTorusCoordinates (SplitTorus.pointsMulEquiv f)) =
+        Matrix.GeneralLinearGroup.diagonal (diagonalTorusCoordinates
+            (SplitTorus.pointsMulEquiv g)) := by
     rw [← pointsMulEquiv_diagonalTorusPoints, ← pointsMulEquiv_diagonalTorusPoints, h]
-  have hcoordinates := diagGL_injective hdiag
+  have hcoordinates := Matrix.GeneralLinearGroup.diagonal_injective hdiag
   apply (SplitTorus.pointsMulEquiv (R := R) (A := A)).injective
   funext i
   simpa only [diagonalTorusCoordinates, MonoidHom.coe_mk, OneHom.coe_mk, ULift.up_down] using
@@ -140,31 +148,33 @@ theorem mapValue_diagonalTorusPoints (phi : A →ₐ[R] B)
   apply (pointsMulEquiv (R := R) (A := B) N).injective
   rw [pointsMulEquiv_mapValue N phi (diagonalTorusPoints f),
     pointsMulEquiv_diagonalTorusPoints, pointsMulEquiv_diagonalTorusPoints, map_diagGL]
-  exact congrArg diagGL
+  exact congrArg Matrix.GeneralLinearGroup.diagonal
     (funext fun i ↦ (SplitTorus.pointsMulEquiv_mapValue phi f (ULift.up i)).symm)
 
 /-- The point of `GL_N` with values in `A` given by the invertible diagonal matrix with entries
 `t`. -/
 noncomputable def diagonalPoint (t : Fin N → Aˣ) :
     WithConv (coordinateHopfAlgebra R N →ₐ[R] A) :=
-  (pointsMulEquiv N).symm (diagGL t)
+  (pointsMulEquiv N).symm (Matrix.GeneralLinearGroup.diagonal t)
 
-/-- `diagonalPoint t` is the point of the invertible diagonal matrix `diagGL t`. -/
+/-- `diagonalPoint t` is the point of the invertible diagonal matrix
+`Matrix.GeneralLinearGroup.diagonal t`. -/
 theorem diagonalPoint_def (t : Fin N → Aˣ) :
-    diagonalPoint (R := R) t = (pointsMulEquiv N).symm (diagGL t) :=
+    diagonalPoint (R := R) t = (pointsMulEquiv N).symm (Matrix.GeneralLinearGroup.diagonal t) :=
   (rfl)
 
-/-- Read as an invertible matrix through `pointsMulEquiv`, `diagonalPoint t` is `diagGL t`. -/
+/-- Read as an invertible matrix through `pointsMulEquiv`, `diagonalPoint t` is
+`Matrix.GeneralLinearGroup.diagonal t`. -/
 -- Not `@[simp]`: `pointsMulEquiv_apply` already simplifies the left-hand side, and
 -- `pointToGeneralLinear_diagonalPoint` is the `simp` form.
 theorem pointsMulEquiv_diagonalPoint (t : Fin N → Aˣ) :
-    pointsMulEquiv N (diagonalPoint (R := R) t) = diagGL t :=
+    pointsMulEquiv N (diagonalPoint (R := R) t) = Matrix.GeneralLinearGroup.diagonal t :=
   MulEquiv.apply_symm_apply _ _
 
-/-- Read as an invertible matrix, `diagonalPoint t` is `diagGL t`. -/
+/-- Read as an invertible matrix, `diagonalPoint t` is `Matrix.GeneralLinearGroup.diagonal t`. -/
 @[simp]
 theorem pointToGeneralLinear_diagonalPoint (t : Fin N → Aˣ) :
-    pointToGeneralLinear N (diagonalPoint (R := R) t) = diagGL t := by
+    pointToGeneralLinear N (diagonalPoint (R := R) t) = Matrix.GeneralLinearGroup.diagonal t := by
   rw [← pointsMulEquiv_apply, pointsMulEquiv_diagonalPoint]
 
 /-- The diagonal point of the constant family `1` is the identity point. -/
@@ -187,7 +197,7 @@ theorem diagonalPoint_inv (t : Fin N → Aˣ) :
 /-- A diagonal point determines its diagonal entries. -/
 theorem diagonalPoint_injective :
     Function.Injective (diagonalPoint (R := R) (N := N) (A := A)) :=
-  (pointsMulEquiv N).symm.injective.comp diagGL_injective
+  (pointsMulEquiv N).symm.injective.comp Matrix.GeneralLinearGroup.diagonal_injective
 
 /-- The diagonal-torus point of a split-torus point `f` is the diagonal point of the coordinates
 of `f`. -/
@@ -205,7 +215,7 @@ theorem map_genericMatrix_diagonalPoint (t : Fin N → Aˣ) :
     (genericMatrix R N).map (diagonalPoint (R := R) t).ofConv =
       Matrix.diagonal fun i ↦ (t i : A) := by
   rw [map_genericMatrix_eq_coe_pointToGeneralLinear, toConv_ofConv,
-    pointToGeneralLinear_diagonalPoint, diagGL_coe]
+    pointToGeneralLinear_diagonalPoint, Matrix.GeneralLinearGroup.coe_diagonal_apply]
 
 /-- Diagonal points are natural in the value algebra. -/
 -- Not `@[simp]`: `AlgHom.mapValue_apply` already simplifies the left-hand side, so `simpNF`
@@ -353,11 +363,23 @@ theorem diagonalTorusCoordinateMap_X (i j : Fin N) :
   have hdiag := congrArg
     (fun g : Matrix.GeneralLinearGroup (Fin N) K ↦ g i j)
       (pointsMulEquiv_diagonalTorusPoints p)
-  rw [pointsMulEquiv_apply, pointToGeneralLinear_apply, diagGL_apply,
+  rw [pointsMulEquiv_apply, pointToGeneralLinear_apply,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply_apply,
     diagonalTorusCoordinates_apply, SplitTorus.pointsMulEquiv_apply_coe] at hdiag
   have h := heval.trans hdiag
   dsimp only [p, WithConv.toConv_ofConv, AlgHom.id_apply] at h
   exact h
+
+/-- The generic matrix restricts to the diagonal matrix of the coordinate characters. -/
+-- Match the mapped matrix before simplifying the coordinate morphism's coercion.
+@[simp↓]
+theorem map_genericMatrix_diagonalTorusCoordinateMap :
+    (genericMatrix R N).map (diagonalTorusCoordinateMap (R := R) (N := N)).hom =
+      Matrix.diagonal fun i ↦ MonoidAlgebra.single
+        (Multiplicative.ofAdd (Finsupp.single (ULift.up i) 1)) 1 := by
+  ext i j : 1
+  rw [Matrix.map_apply, genericMatrix_apply, Matrix.diagonal_apply]
+  exact diagonalTorusCoordinateMap_X (R := R) i j
 
 /-- **The diagonal-torus coordinate morphism commutes with base change.** After identifying the
 base changes of the general-linear and split-torus coordinate Hopf algebras with their direct
@@ -477,7 +499,8 @@ theorem schemePointsMulEquiv_diagonalTorus
     (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R)) ⟶
       (SplitTorus.groupScheme R (ULift.{u} (Fin N))).X) :
     schemePointsMulEquiv N A (p ≫ (diagonalTorus (R := R) (N := N)).hom.hom) =
-      diagGL (diagonalTorusCoordinates (SplitTorus.schemePointsMulEquiv (R := R) (A := A) p)) := by
+      Matrix.GeneralLinearGroup.diagonal (diagonalTorusCoordinates
+          (SplitTorus.schemePointsMulEquiv (R := R) (A := A) p)) := by
   let q := DiagonalizableGroup.groupSchemePointsMulEquiv (R := R) (A := A)
     (SplitTorus.characterGroup (ULift.{u} (Fin N))) p
   have hTorus : SplitTorus.schemePointsMulEquiv (R := R) (A := A) p =
@@ -491,5 +514,33 @@ theorem schemePointsMulEquiv_diagonalTorus
 end SchemePoints
 
 end Scheme
+
+section TupleCocharacter
+
+variable {n : ℕ} {M : Type*} [AddCommGroup M]
+
+/-- The homomorphism `x ↦ ∑ xₐ νₐ` on the characters `x = (x₀, …, xₙ₋₁)` of the diagonal torus of
+`GLₙ` that a tuple `ν` in an additive group defines. For an integral tuple it is the cocharacter
+`t ↦ diag(t ^ ν₀, …, t ^ νₙ₋₁)`, and for a rational tuple a rational cocharacter. -/
+noncomputable def tupleCocharacter (ν : Fin n → M) :
+    Multiplicative (ULift.{u} (Fin n) →₀ ℤ) →* Multiplicative M :=
+  freeAbelianCharEquiv.symm fun a : ULift.{u} (Fin n) ↦ Multiplicative.ofAdd (ν a.down)
+
+/-- The value of the homomorphism of `ν` at the character `x` is `∑ xₐ νₐ`. -/
+theorem toAdd_tupleCocharacter (ν : Fin n → M) (x : Multiplicative (ULift.{u} (Fin n) →₀ ℤ)) :
+    (tupleCocharacter ν x).toAdd = ∑ a, x.toAdd (ULift.up a) • ν a := by
+  obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
+  rw [tupleCocharacter, freeAbelianCharEquiv_symm_apply_ofAdd,
+    Finsupp.prod_fintype _ _ fun _ ↦ zpow_zero _, toAdd_prod]
+  exact (Equiv.sum_comp Equiv.ulift.symm fun a : ULift.{u} (Fin n) ↦ x a • ν a.down).symm
+
+/-- The value of the homomorphism of `ν` at the `a`-th coordinate character is `νₐ`. -/
+@[simp]
+theorem tupleCocharacter_ofAdd_single (ν : Fin n → M) (a : ULift.{u} (Fin n)) :
+    tupleCocharacter ν (Multiplicative.ofAdd (Finsupp.single a 1)) =
+      Multiplicative.ofAdd (ν a.down) :=
+  freeAbelianCharEquiv_symm_apply_ofAdd_single _ a
+
+end TupleCocharacter
 
 end TauCeti.GeneralLinear

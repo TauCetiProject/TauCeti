@@ -14,7 +14,9 @@ import Mathlib.LinearAlgebra.Center
 
 For a group `G` acting `K`-linearly on a module `V` over a division ring `K`, an element sending a
 nonzero vector `x` to a scalar multiple of a nonzero vector `y` sends `[x]` to `[y]`
-(`TauCeti.Projectivization.smul_mk_eq_mk_of_smul_eq_smul`).
+(`TauCeti.Projectivization.smul_mk_eq_mk_of_smul_eq_smul`, and
+`TauCeti.Projectivization.smul_eq_of_smul_rep_eq_smul` for the chosen representatives of two
+points).
 
 Over a field, an element of a group acting linearly on a vector space fixes every projective point
 iff its linear action is scalar (`TauCeti.Projectivization.forall_smul_eq_iff_exists_smul`). This
@@ -28,6 +30,10 @@ Moving a line by a group element and then by a semilinear equivalence `f` is mov
 composite of the linear action of that element with `f` (`LinearEquiv.mapProjectivization_smul`),
 and likewise for the map induced by an injective semilinear map
 (`Projectivization.map_smul_eq_map_comp`).
+
+A matrix of determinant one moves a point of `ℙ K (ι → K)` in the same way whether it is regarded
+as an element of `SL(ι, K)` or of `GL(ι, K)`
+(`Matrix.SpecialLinearGroup.toGL_smul_projectivization`).
 -/
 
 public section
@@ -78,6 +84,14 @@ theorem smul_mk_eq_mk_of_smul_eq_smul {G K V : Type*} [Group G] [DivisionRing K]
   rw [smul_mk, mk_eq_mk_iff']
   exact ⟨c, h.symm⟩
 
+/-- A linear group element sending the chosen representative of a point `p` to a scalar multiple
+of the chosen representative of a point `q` sends `p` to `q`. -/
+theorem smul_eq_of_smul_rep_eq_smul {G K V : Type*} [Group G] [DivisionRing K]
+    [AddCommGroup V] [Module K V] [DistribMulAction G V] [SMulCommClass G K V] {g : G}
+    {p q : ℙ K V} {c : K} (h : g • p.rep = c • q.rep) : g • p = q := by
+  rw [← p.mk_rep, ← q.mk_rep]
+  exact smul_mk_eq_mk_of_smul_eq_smul _ _ h
+
 variable {G K V : Type*} [Group G] [Field K] [AddCommGroup V] [Module K V]
   [DistribMulAction G V] [SMulCommClass G K V]
 
@@ -99,3 +113,18 @@ theorem forall_smul_eq_iff_exists_smul (g : G) :
     exact ⟨c, (hc v).symm⟩
 
 end TauCeti.Projectivization
+
+namespace Matrix.SpecialLinearGroup
+
+variable {ι K : Type*} [Fintype ι] [DecidableEq ι] [Field K]
+
+/-- An element of `SL(ι, K)` moves the points of `ℙ K (ι → K)` as its image in `GL(ι, K)` does. -/
+@[simp]
+theorem toGL_smul_projectivization (g : SpecialLinearGroup ι K) (x : ℙ K (ι → K)) :
+    toGL g • x = g • x := by
+  induction x using Projectivization.ind with
+  | h v hv =>
+    rw [smul_mk, smul_mk]
+    exact mk_eq_mk_of_eq (by rw [Units.smul_def, SpecialLinearGroup.smul_def, coe_GL_coe_matrix])
+
+end Matrix.SpecialLinearGroup

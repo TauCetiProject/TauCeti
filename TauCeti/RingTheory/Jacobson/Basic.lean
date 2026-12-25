@@ -32,7 +32,11 @@ mechanism behind the left-right symmetry of the radical, proved in
   the Jacobson radical of a ring.
 * `TauCeti.Ring.isUnit_add_iff_of_mem_jacobson`: adding an element of the radical does not change
   whether an element is a unit.
+* `TauCeti.Ring.isUnit_sum_smul_pow_iff_of_mem_jacobson`: a sum of powers of a radical element
+  with coefficients on the left is a unit exactly when its constant term is a unit.
 * `TauCeti.Ring.isUnit_one_sub_of_mem_jacobson`: `1 - x` is a unit for `x` in the radical.
+* `TauCeti.Ring.isUnit_natCast_of_coprime_of_mem_jacobson`: if a natural number `n` lies in the
+  Jacobson radical, every natural number coprime to `n` is a unit.
 * `TauCeti.Ring.mem_jacobson_of_forall_isNilpotent_mul`: an element all of whose left multiples
   are nilpotent lies in the radical.
 * `TauCeti.Ring.isLocalHom_of_ker_le_jacobson`: a surjective ring homomorphism whose kernel lies
@@ -131,10 +135,36 @@ theorem isUnit_add_iff_of_mem_jacobson {a j : R} (hj : j ∈ Ring.jacobson R) :
   refine ⟨fun h => ?_, key hj⟩
   simpa using key (neg_mem hj) h
 
+/-- A finite sum of powers of an element of the Jacobson radical with coefficients on
+the left is a unit exactly when its constant term is a unit in the ambient ring. -/
+theorem isUnit_sum_smul_pow_iff_of_mem_jacobson
+    {R A : Type*} [Ring A] [SMul R A] [IsScalarTower R A A]
+    {t : A} (ht : t ∈ Ring.jacobson A) (c : ℕ → R) (n : ℕ) :
+    IsUnit (∑ i ∈ Finset.range (n + 1), c i • t ^ i) ↔ IsUnit (c 0 • (1 : A)) := by
+  rw [Finset.sum_range_succ', add_comm, pow_zero]
+  apply isUnit_add_iff_of_mem_jacobson
+  refine sum_mem fun i _ ↦ ?_
+  rw [pow_succ, ← smul_mul_assoc]
+  exact Ideal.mul_mem_left _ _ ht
+
 /-- `1 - x` is a unit for every `x` in the Jacobson radical. -/
 theorem isUnit_one_sub_of_mem_jacobson {x : R} (hx : x ∈ Ring.jacobson R) : IsUnit (1 - x) := by
   rw [sub_eq_add_neg]
   exact (isUnit_add_iff_of_mem_jacobson (neg_mem hx)).2 isUnit_one
+
+/-- If a natural number `n` lies in the Jacobson radical of a ring `R`, then every natural number
+`m` coprime to `n` is a unit in `R`. -/
+theorem isUnit_natCast_of_coprime_of_mem_jacobson {n m : ℕ}
+    (hn : (n : R) ∈ Ring.jacobson R) (hm : n.Coprime m) : IsUnit (m : R) := by
+  have hbez := congrArg (Int.cast : ℤ → R) (Nat.gcd_eq_gcd_ab n m)
+  rw [hm.gcd_eq_one] at hbez
+  push_cast at hbez
+  have hunit : IsUnit ((m : R) * (Nat.gcdB n m : R)) := by
+    have hmul : (m : R) * (Nat.gcdB n m : R) = 1 + (n : R) * -(Nat.gcdA n m : R) := by
+      rw [mul_neg, eq_add_neg_iff_add_eq, add_comm, ← hbez]
+    rw [hmul]
+    exact mem_jacobson_iff_isUnit_one_add_mul_right.mp hn _
+  exact ((Nat.cast_commute m _).isUnit_mul_iff.mp hunit).left
 
 variable (R) in
 /-- The quotient of a nontrivial ring by its Jacobson radical is nontrivial, the radical being

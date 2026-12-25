@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Basic
 public import TauCeti.RepresentationTheory.Induction.Mackey.Basic
+public import TauCeti.RepresentationTheory.Induction.Mackey.Topology
 import TauCeti.Algebra.BigOperators.RightInverse
 
 /-!
@@ -55,8 +56,6 @@ single double coset shows that each summand depends only on the double coset `Vs
 ## Main definitions
 
 * `Subgroup.mackeyTransversal`: the transversal of `G ⧸ U` adapted to the double cosets `V \ G / U`.
-* `Subgroup.continuousMackeyToH`: the conjugation `V ⊓ sUs⁻¹ → U` as a continuous homomorphism;
-  `Subgroup.continuous_mackeyToH` states the continuity of `TauCeti.mackeyToH` itself.
 * `TauCeti.ContCohomology.explicitMackeyTerm0`, `explicitMackeyTerm1`, `explicitMackeyTerm2`: the
   summand `cor^V_{V ⊓ sUs⁻¹} ∘ (s)_* ∘ res` attached to `s` in degrees zero, one and two.
 
@@ -129,51 +128,6 @@ theorem lWord_mackeyTransversal (D : DoubleCoset.Quotient (V : Set G) (U : Set G
     mackeyTransversal_mackeyQuotientEquiv]
   simp only [Subgroup.coe_mul, Subgroup.coe_inv]
   group
-
-section Topological
-
-variable [TopologicalSpace G]
-
-/-- For an open subgroup `U` of a topological group, every Mackey subgroup `V ⊓ sUs⁻¹` is open in
-`V`. -/
-theorem isOpen_mackeySubgroup_subgroupOf [ContinuousMul G] (hU : IsOpen (U : Set G)) (s : G) :
-    IsOpen (((mackeySubgroup s U V).subgroupOf V : Subgroup V) : Set V) := by
-  have h : (((mackeySubgroup s U V).subgroupOf V : Subgroup V) : Set V) =
-      (fun x : V => s⁻¹ * (x : G) * s) ⁻¹' (U : Set G) := by
-    ext x
-    simp [Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff]
-  rw [h]
-  exact hU.preimage (by fun_prop)
-
-/-- The conjugation `TauCeti.mackeyToH s U V : V ⊓ sUs⁻¹ → U`, `y ↦ s⁻¹ y s`, as a continuous
-homomorphism. -/
-def continuousMackeyToH [ContinuousMul G] (s : G) :
-    ((mackeySubgroup s U V).subgroupOf V) →ₜ* U where
-  toMonoidHom := mackeyToH s U V
-  continuous_toFun := continuous_induced_rng.2 <| by
-    simp only [OneHom.toFun_eq_coe, MonoidHom.toOneHom_coe, Function.comp_def,
-      coe_mackeyToH_apply]
-    fun_prop
-
-/-- `Subgroup.continuousMackeyToH` evaluates as `TauCeti.mackeyToH`. -/
-@[simp]
-theorem continuousMackeyToH_apply [ContinuousMul G] (s : G)
-    (y : (mackeySubgroup s U V).subgroupOf V) :
-    continuousMackeyToH U V s y = mackeyToH s U V y :=
-  (rfl)
-
-/-- The homomorphism underlying `Subgroup.continuousMackeyToH` is `TauCeti.mackeyToH`. -/
-@[simp]
-theorem coe_continuousMackeyToH [ContinuousMul G] (s : G) :
-    (continuousMackeyToH U V s : (mackeySubgroup s U V).subgroupOf V →* U) = mackeyToH s U V :=
-  (rfl)
-
-/-- The conjugation `TauCeti.mackeyToH s U V : V ⊓ sUs⁻¹ → U`, `y ↦ s⁻¹ y s`, is continuous. -/
-@[fun_prop]
-theorem continuous_mackeyToH [ContinuousMul G] (s : G) : Continuous (mackeyToH s U V) :=
-  (continuousMackeyToH U V s).continuous
-
-end Topological
 
 end Subgroup
 

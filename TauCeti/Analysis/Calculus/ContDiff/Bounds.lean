@@ -18,6 +18,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Normed.Group.CompactSupport
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
+import TauCeti.Topology.Compactness.Normed
 import TauCeti.Data.Nat.Choose.Bounds
 import Mathlib.Data.Nat.Choose.Bounds
 
@@ -102,7 +103,9 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
 * `ContinuousLinearMap.norm_iteratedFDeriv_le_two_pow_mul_of_bilinear`: the Leibniz bound at a
   point for `x ↦ B (f x) (g x)` from bounds on the derivatives of `f` and `g` at that point;
   `TauCeti.norm_iteratedFDeriv_mul_le_of_tsupport_subset` is the version for a product `f g`
-  where `f` is only controlled near the support of `g`.
+  where `f` is only controlled near the support of `g`, and
+  `TauCeti.norm_iteratedFDeriv_mul_le_of_tsupport_inter_subset` the version at the points of a
+  set `T` where `f` is only controlled near `tsupport g ∩ T`.
 * `ContDiff.norm_iteratedFDeriv_mul_le_two_pow`: the same for a product `f * g` in a normed
   algebra, with one bound for all orders at most `N`.
 * `ContDiff.norm_iteratedFDeriv_pow_le_two_pow`: the resulting bound for a power `f ^ j`.
@@ -119,6 +122,12 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
 * `ContDiff.isBigO_iteratedFDeriv_smulRight`: the same for `y ↦ (f y).smulRight (g y)`.
 * `ContinuousLinearMap.isBigO_iteratedFDeriv_comp_left`: along any filter, if the order-`n`
   derivative of `f` is `O(ρ)`, then so is that of `y ↦ L (f y)`.
+* `ContDiff.isBigO_iteratedFDeriv_smul_const`: the same for `y ↦ f y • v` with `𝕜`-valued `f`
+  and a fixed vector `v`.
+* `ContDiff.isBigO_iteratedFDeriv_add`, `ContDiff.isBigO_iteratedFDeriv_sub`: if the order-`n`
+  derivatives of `f` and `g` are `O(ρ)`, then so are those of `f + g` and `f - g`.
+* `ContDiff.isBigO_iteratedFDeriv_mul`: the bilinear bound for the product `y ↦ f y * g y` in a
+  normed algebra.
 * `ContinuousLinearMap.norm_iteratedFDeriv_comp_left_le_of_forall_le`: bounded derivatives of `f`
   up to order `N` give bounded derivatives of `L ∘ f`, with the bound multiplied by `‖L‖`.
 * `ContinuousLinearMap.exists_bound_iteratedFDeriv_comp_left`: the same with a separate bound for
@@ -130,8 +139,6 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
   point of an open set on which both factors are smooth.
 * `TauCeti.norm_iteratedFDeriv_smul_le_of_forall_le`: the Leibniz bound for `z ↦ c z • f z` at a
   point from bounds on the derivatives of both factors there.
-* `TauCeti.exists_bound_iteratedFDeriv_of_forall_exists_bound`: a bound on the derivative of each
-  order at most `m` gives one bound on the derivatives of all orders at most `m`.
 * `IsCompact.exists_norm_iteratedFDeriv_comp_le_mul_pow`: composing with a map that is `C^m` near
   a compact set `K` turns derivative bounds `‖Dʲ f x‖ ≤ Dʲ` at points with `f x ∈ K` into bounds
   `(A D)ʲ`, with one constant `A` for all of `K`;
@@ -149,6 +156,13 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
   `TauCeti.nonneg_of_forall_pow_mul_norm_iteratedFDeriv_le` records that such a bound has `0 ≤ B`.
 * `ContDiff.pow_mul_norm_iteratedFDeriv_clm_apply_le_of_le_left`: the same for
   `y ↦ A y (f y)` with an operator-valued factor `A` obeying the bounds.
+* `TauCeti.isBigO_principal_norm_fst_le_exp_iff`: a family `X × Z → Y` is `O(exp (-κ ‖z‖))`
+  along the window `‖p‖ ≤ r` iff one constant `K` bounds it by `K exp (-κ ‖z‖)` there.
+* `TauCeti.exists_forall_norm_iteratedFDeriv_le_mul_exp_of_isBigO`: derivatives of a family
+  `P × E → G` of order at most `n` that are `O(exp (-c ‖z‖))` uniformly for `‖p‖ ≤ r` are bounded
+  by one constant times `exp (-c ‖z‖)` there for `‖z‖` large.
+* `TauCeti.exists_forall_norm_iteratedFDeriv_le_mul_exp_of_le_norm`: such a bound for `‖z‖` large
+  extends to all `z`, by compactness of the rest of the window.
 -/
 
 public section
@@ -732,6 +746,53 @@ theorem ContinuousLinearMap.isBigO_iteratedFDeriv_comp_left {D : Type*} [NormedA
   (IsBigO.of_bound ‖L‖ (Filter.Eventually.of_forall fun _ ↦
     L.norm_iteratedFDeriv_comp_left hf.contDiffAt hn)).trans hfn
 
+open Asymptotics in
+/-- **Asymptotic bounds on the derivatives of `y ↦ f y • v`.** Along any filter, if the derivative
+of order `n` of a `𝕜`-valued `Cⁿ` map `f` is `O(ρ)`, then so is that of `y ↦ f y • v` for a fixed
+vector `v`: this is `ContinuousLinearMap.isBigO_iteratedFDeriv_comp_left` for
+`ContinuousLinearMap.toSpanSingleton 𝕜 v`. -/
+theorem ContDiff.isBigO_iteratedFDeriv_smul_const {D : Type*} [NormedAddCommGroup D]
+    [NormedSpace 𝕜 D] {f : D → 𝕜} {N : WithTop ℕ∞} (hf : ContDiff 𝕜 N f) {n : ℕ} (hn : n ≤ N)
+    {l : Filter D} {R : Type*} [Norm R] {ρ : D → R} (hfn : iteratedFDeriv 𝕜 n f =O[l] ρ)
+    (v : E) : iteratedFDeriv 𝕜 n (fun y ↦ f y • v) =O[l] ρ := by
+  simpa only [ContinuousLinearMap.toSpanSingleton_apply] using
+    (ContinuousLinearMap.toSpanSingleton 𝕜 v).isBigO_iteratedFDeriv_comp_left hf hn hfn
+
+open Asymptotics in
+/-- **Asymptotic bounds on the derivatives of a sum.** Along any filter, if the order-`n`
+derivatives of `Cⁿ` maps `f` and `g` are `O(ρ)`, then so is that of `y ↦ f y + g y`. -/
+theorem ContDiff.isBigO_iteratedFDeriv_add {D : Type*} [NormedAddCommGroup D] [NormedSpace 𝕜 D]
+    {f g : D → E} {N : WithTop ℕ∞} (hf : ContDiff 𝕜 N f) (hg : ContDiff 𝕜 N g) {n : ℕ}
+    (hn : n ≤ N) {l : Filter D} {ρ : D → ℝ} (hfn : iteratedFDeriv 𝕜 n f =O[l] ρ)
+    (hgn : iteratedFDeriv 𝕜 n g =O[l] ρ) :
+    iteratedFDeriv 𝕜 n (fun y ↦ f y + g y) =O[l] ρ := by
+  refine (isBigO_of_le _ fun y ↦ (le_of_eq ?_)).trans (hfn.add hgn)
+  rw [fun_iteratedFDeriv_add_apply (hf.contDiffAt.of_le hn) (hg.contDiffAt.of_le hn)]
+
+open Asymptotics in
+/-- **Asymptotic bounds on the derivatives of a difference.** Along any filter, if the order-`n`
+derivatives of `Cⁿ` maps `f` and `g` are `O(ρ)`, then so is that of `y ↦ f y - g y`. -/
+theorem ContDiff.isBigO_iteratedFDeriv_sub {D : Type*} [NormedAddCommGroup D] [NormedSpace 𝕜 D]
+    {f g : D → E} {N : WithTop ℕ∞} (hf : ContDiff 𝕜 N f) (hg : ContDiff 𝕜 N g) {n : ℕ}
+    (hn : n ≤ N) {l : Filter D} {ρ : D → ℝ} (hfn : iteratedFDeriv 𝕜 n f =O[l] ρ)
+    (hgn : iteratedFDeriv 𝕜 n g =O[l] ρ) :
+    iteratedFDeriv 𝕜 n (fun y ↦ f y - g y) =O[l] ρ := by
+  refine (isBigO_of_le _ fun y ↦ (le_of_eq ?_)).trans (hfn.sub hgn)
+  rw [fun_iteratedFDeriv_sub_apply (hf.contDiffAt.of_le hn) (hg.contDiffAt.of_le hn)]
+
+open Asymptotics in
+/-- **Asymptotic bounds on the derivatives of a product.** The case of multiplication in a normed
+algebra of `ContinuousLinearMap.isBigO_iteratedFDeriv_of_bilinear`: along any filter, if the
+derivatives of order at most `n` of `f` and `g` are `O(ρ₁)` and `O(ρ₂)`, then the order-`n`
+derivative of `y ↦ f y * g y` is `O(ρ₁ ρ₂)`. -/
+theorem ContDiff.isBigO_iteratedFDeriv_mul {D A : Type*} [NormedAddCommGroup D] [NormedSpace 𝕜 D]
+    [NormedRing A] [NormedAlgebra 𝕜 A] {f g : D → A} {N : WithTop ℕ∞} (hf : ContDiff 𝕜 N f)
+    (hg : ContDiff 𝕜 N g) {n : ℕ} (hn : n ≤ N) {l : Filter D} {ρ₁ ρ₂ : D → ℝ}
+    (hfn : ∀ i ≤ n, iteratedFDeriv 𝕜 i f =O[l] ρ₁)
+    (hgn : ∀ i ≤ n, iteratedFDeriv 𝕜 i g =O[l] ρ₂) :
+    iteratedFDeriv 𝕜 n (fun y ↦ f y * g y) =O[l] fun y ↦ ρ₁ y * ρ₂ y := by
+  simpa using (ContinuousLinearMap.mul 𝕜 A).isBigO_iteratedFDeriv_of_bilinear hf hg hn hfn hgn
+
 /-- If the derivatives of `f` of order at most `N` are bounded by `M`, those of `L ∘ f` are
 bounded by `‖L‖ * M`, for a continuous linear map `L`. The map `L` may be linear over a normed
 `𝕜`-algebra `𝕜'`, such as `ℂ` over `ℝ`. -/
@@ -821,17 +882,6 @@ theorem norm_iteratedFDeriv_comp_le_factorial_mul_pow {N i : ℕ} {g : F → G} 
         (fun k hk hk' ↦ (hfD k hk (hk'.trans hi)).trans (le_self_pow₀ hD (Nat.ne_of_gt hk)))
     _ ≤ _ := by gcongr
 
-/-- A bound on the derivative of each order at most `m` gives one bound on the derivatives of all
-orders at most `m`. -/
-theorem exists_bound_iteratedFDeriv_of_forall_exists_bound {f : E → F} (m : ℕ)
-    (h : ∀ i ≤ m, ∃ C, ∀ x, ‖iteratedFDeriv 𝕜 i f x‖ ≤ C) :
-    ∃ C, ∀ i ≤ m, ∀ x, ‖iteratedFDeriv 𝕜 i f x‖ ≤ C := by
-  have h' (i : ℕ) : ∃ C, i ≤ m → ∀ x, ‖iteratedFDeriv 𝕜 i f x‖ ≤ C :=
-    if hi : i ≤ m then (h i hi).imp fun _ hC _ ↦ hC else ⟨0, fun hi' ↦ absurd hi' hi⟩
-  choose C hC using h'
-  exact ⟨(Finset.range (m + 1)).sup' Finset.nonempty_range_add_one C, fun i hi x ↦
-    (hC i hi x).trans (Finset.le_sup' C (Finset.mem_range_succ_iff.2 hi))⟩
-
 /-- **Composition bounds over a compact window.** Let `g` be `C^m` on an open set `U` containing a
 compact set `K`. Then there is `A ≥ 1` such that, for every map `f` that is `C^m` at a point `x`
 with `f x ∈ K` and derivatives of orders `1, …, m` at `x` bounded by `Dʲ`, the derivatives of
@@ -911,19 +961,21 @@ theorem exists_forall_norm_iteratedFDeriv_le_of_isCompact {ι : Type*} (s : Fins
   exact ⟨∑ i ∈ s, C i, Finset.sum_nonneg fun i _ ↦ hC0 i, fun i hi j hj y hy ↦
     (hC i hi j hj y hy).trans (Finset.single_le_sum (fun i _ ↦ hC0 i) hi)⟩
 
-/-- **Leibniz bound with uniform constants on a support.** Let `g` be `C^N` with topological
-support in `K`, and let `f` be `C^N` on an open set `W ⊇ K`. If the derivatives of order at most
-`n ≤ N` of `f` are bounded by `C ≥ 0` on `K` and those of `g` by `D` everywhere, then those of
-`f g` are bounded by `2 ^ n * C * D` everywhere; the values of `f` outside `W` do not matter. -/
-theorem norm_iteratedFDeriv_mul_le_of_tsupport_subset {A : Type*} [NormedRing A]
-    [NormedAlgebra 𝕜 A] {f g : E → A} {K W : Set E} (hW : IsOpen W) (hKW : K ⊆ W) {N : WithTop ℕ∞}
-    (hf : ContDiffOn 𝕜 N f W) (hg : ContDiff 𝕜 N g) (hgK : tsupport g ⊆ K) {n : ℕ}
-    (hn : n ≤ N) {C D : ℝ} (hC0 : 0 ≤ C)
+/-- **Leibniz bound with uniform constants on a support, relative to a set.** Let `g` be `C^N`,
+let `f` be `C^N` on an open set `W ⊇ K`, and let `tsupport g ∩ T ⊆ K`. If the derivatives of order
+at most `n ≤ N` of `f` are bounded by `C ≥ 0` on `K` and those of `g` by `D` everywhere, then those
+of `f g` are bounded by `2 ^ n * C * D` at every point of `T`; the values of `f` outside `W` do not
+matter. -/
+theorem norm_iteratedFDeriv_mul_le_of_tsupport_inter_subset {A : Type*} [NormedRing A]
+    [NormedAlgebra 𝕜 A] {f g : E → A} {K W T : Set E} (hW : IsOpen W) (hKW : K ⊆ W)
+    {N : WithTop ℕ∞} (hf : ContDiffOn 𝕜 N f W) (hg : ContDiff 𝕜 N g) (hgK : tsupport g ∩ T ⊆ K)
+    {n : ℕ} (hn : n ≤ N) {C D : ℝ} (hC0 : 0 ≤ C)
     (hfC : ∀ i ≤ n, ∀ y ∈ K, ‖iteratedFDeriv 𝕜 i f y‖ ≤ C)
-    (hgD : ∀ i ≤ n, ∀ y, ‖iteratedFDeriv 𝕜 i g y‖ ≤ D) (y : E) :
+    (hgD : ∀ i ≤ n, ∀ y, ‖iteratedFDeriv 𝕜 i g y‖ ≤ D) {y : E} (hyT : y ∈ T) :
     ‖iteratedFDeriv 𝕜 n (fun z ↦ f z * g z) y‖ ≤ 2 ^ n * C * D := by
   by_cases hy : y ∈ tsupport g
-  · have hyW := hKW (hgK hy)
+  · have hyK := hgK ⟨hy, hyT⟩
+    have hyW := hKW hyK
     have h := norm_iteratedFDerivWithin_mul_le hf hg.contDiffOn hW.uniqueDiffOn hyW hn
     simp_rw [iteratedFDerivWithin_of_isOpen _ hW hyW] at h
     refine h.trans ?_
@@ -931,7 +983,7 @@ theorem norm_iteratedFDeriv_mul_le_of_tsupport_subset {A : Type*} [NormedRing A]
           ‖iteratedFDeriv 𝕜 (n - i) g y‖
         ≤ ∑ i ∈ Finset.range (n + 1), (n.choose i : ℝ) * C * D := by
           gcongr with i hi
-          · exact hfC i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)) y (hgK hy)
+          · exact hfC i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)) y hyK
           · exact hgD _ (Nat.sub_le n i) y
       _ = 2 ^ n * C * D := by
           rw [← Finset.sum_mul, ← Finset.sum_mul]
@@ -944,6 +996,20 @@ theorem norm_iteratedFDeriv_mul_le_of_tsupport_subset {A : Type*} [NormedRing A]
       norm_zero]
     have hD0 : 0 ≤ D := (norm_nonneg _).trans (hgD 0 (Nat.zero_le _) y)
     positivity
+
+/-- **Leibniz bound with uniform constants on a support.** Let `g` be `C^N` with topological
+support in `K`, and let `f` be `C^N` on an open set `W ⊇ K`. If the derivatives of order at most
+`n ≤ N` of `f` are bounded by `C ≥ 0` on `K` and those of `g` by `D` everywhere, then those of
+`f g` are bounded by `2 ^ n * C * D` everywhere; the values of `f` outside `W` do not matter. -/
+theorem norm_iteratedFDeriv_mul_le_of_tsupport_subset {A : Type*} [NormedRing A]
+    [NormedAlgebra 𝕜 A] {f g : E → A} {K W : Set E} (hW : IsOpen W) (hKW : K ⊆ W) {N : WithTop ℕ∞}
+    (hf : ContDiffOn 𝕜 N f W) (hg : ContDiff 𝕜 N g) (hgK : tsupport g ⊆ K) {n : ℕ}
+    (hn : n ≤ N) {C D : ℝ} (hC0 : 0 ≤ C)
+    (hfC : ∀ i ≤ n, ∀ y ∈ K, ‖iteratedFDeriv 𝕜 i f y‖ ≤ C)
+    (hgD : ∀ i ≤ n, ∀ y, ‖iteratedFDeriv 𝕜 i g y‖ ≤ D) (y : E) :
+    ‖iteratedFDeriv 𝕜 n (fun z ↦ f z * g z) y‖ ≤ 2 ^ n * C * D :=
+  norm_iteratedFDeriv_mul_le_of_tsupport_inter_subset hW hKW hf hg
+    (inter_subset_left.trans hgK) hn hC0 hfC hgD (mem_univ y)
 
 /-- The Leibniz bound `norm_iteratedFDeriv_smul_le` at a point of an open set on which both
 factors are smooth. -/
@@ -1131,3 +1197,86 @@ theorem ContDiff.pow_mul_norm_iteratedFDeriv_smul_le_of_le_right (hg : ContDiff 
         (Finset.range_subset_range.2 (by omega)) fun j _ _ ↦ by positivity) (by positivity)
 
 end ScaledLeibniz
+
+/-! ### Exponential bounds over a window of parameters
+
+Bounds on the derivatives of a family `f : P × E → F` of functions of `z ∈ E`, uniform over a
+closed ball `‖p‖ ≤ r` of parameters. -/
+
+section ExpWindow
+
+open Asymptotics Filter
+open scoped Topology
+
+variable {P E G : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddCommGroup E]
+  [NormedSpace ℝ E] [ProperSpace E] [NormedAddCommGroup G] [NormedSpace ℝ G]
+
+namespace TauCeti
+
+/-- **Exponential decay over a window as a big-`O` bound.** A family `f : X × Z → Y` is
+`O(exp (-κ ‖z‖))` along the window `‖p‖ ≤ r` if and only if one constant `K` gives
+`‖f (p, z)‖ ≤ K exp (-κ ‖z‖)` for all `‖p‖ ≤ r` and all `z`. -/
+theorem isBigO_principal_norm_fst_le_exp_iff {X Z Y : Type*} [Norm X] [Norm Z] [Norm Y]
+    {f : X × Z → Y} {r κ : ℝ} :
+    f =O[𝓟 {w | ‖w.1‖ ≤ r}] (fun w ↦ Real.exp (-(κ * ‖w.2‖))) ↔
+      ∃ K, ∀ p : X, ‖p‖ ≤ r → ∀ z : Z, ‖f (p, z)‖ ≤ K * Real.exp (-(κ * ‖z‖)) := by
+  rw [isBigO_principal]
+  refine exists_congr fun K ↦ ⟨fun h p hp z ↦ ?_, fun h w hw ↦ ?_⟩
+  · simpa [Real.abs_exp] using h (p, z) hp
+  · simpa [Real.abs_exp] using h w.1 hw w.2
+
+/-- **One constant for finitely many orders.** If the derivatives of `g'` of order at most `n`
+are `O(exp (-c ‖z‖))` uniformly for `‖p‖ ≤ r`, and `g'` agrees with `g` near every point of the
+region `‖p‖ < r₂`, `‖z‖ > R₁`, with `r < r₂`, then one constant bounds the derivatives of `g` of
+order at most `n` for `‖p‖ ≤ r` and `‖z‖` large. -/
+theorem exists_forall_norm_iteratedFDeriv_le_mul_exp_of_isBigO {g g' : P × E → G}
+    {c r r₂ R₁ : ℝ} {n : ℕ} (hr₂ : r < r₂)
+    (hagree : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → g' =ᶠ[𝓝 w] g)
+    (hO : ∀ i ≤ n, iteratedFDeriv ℝ i g' =O[𝓟 (Metric.closedBall (0 : P) r) ×ˢ cocompact E]
+      fun w ↦ Real.exp (-(c * ‖w.2‖))) :
+    ∃ C R, ∀ w : P × E, ‖w.1‖ ≤ r → R ≤ ‖w.2‖ → ∀ j ≤ n,
+      ‖iteratedFDeriv ℝ j g w‖ ≤ C * Real.exp (-(c * ‖w.2‖)) := by
+  obtain ⟨C, hC⟩ := (isBigO_pi (f := fun w (j : Fin (n + 1)) ↦ ‖iteratedFDeriv ℝ j g' w‖).2
+    fun j ↦ (hO j (Nat.lt_succ_iff.1 j.isLt)).norm_left).bound
+  obtain ⟨R, hR⟩ := eventually_principal_closedBall_prod_cocompact_iff.1 hC
+  refine ⟨C, max R (R₁ + 1), fun w hw₁ hw₂ j hj ↦ ?_⟩
+  have hw : ‖w.1‖ < r₂ ∧ R₁ < ‖w.2‖ :=
+    ⟨by linarith, by linarith [le_max_right R (R₁ + 1)]⟩
+  have h := (norm_le_pi_norm (fun j : Fin (n + 1) ↦ ‖iteratedFDeriv ℝ j g' w‖)
+    ⟨j, Nat.lt_succ_of_le hj⟩).trans (hR w hw₁ ((le_max_left _ _).trans hw₂))
+  rw [((hagree w hw.1 hw.2).iteratedFDeriv ℝ j).eq_of_nhds, norm_norm,
+    Real.norm_of_nonneg (Real.exp_pos _).le] at h
+  exact h
+
+/-- **A bound for large `‖z‖` extends to all `z`.** If the derivative of order `n` of a `Cⁿ`
+family `f` is at most `C exp (-c ‖z‖)` for `‖p‖ ≤ r` and `‖z‖ ≥ R`, with `0 ≤ c`, then it is at
+most a constant times `exp (-c ‖z‖)` for `‖p‖ ≤ r` and all `z`, since it is bounded on the compact
+rest of the window. -/
+theorem exists_forall_norm_iteratedFDeriv_le_mul_exp_of_le_norm [ProperSpace P] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {f : P × E → F} {n : ℕ} (hf : ContDiff ℝ n f)
+    {r c C R : ℝ} (hc : 0 ≤ c)
+    (h : ∀ w : P × E, ‖w.1‖ ≤ r → R ≤ ‖w.2‖ →
+      ‖iteratedFDeriv ℝ n f w‖ ≤ C * Real.exp (-(c * ‖w.2‖))) :
+    ∃ K, ∀ w : P × E, ‖w.1‖ ≤ r → ‖iteratedFDeriv ℝ n f w‖ ≤ K * Real.exp (-(c * ‖w.2‖)) := by
+  have hcpt : IsCompact (Metric.closedBall (0 : P) r ×ˢ Metric.closedBall (0 : E) R) :=
+    (isCompact_closedBall _ _).prod (isCompact_closedBall _ _)
+  obtain ⟨M, hM⟩ := hcpt.exists_bound_of_continuousOn
+    (hf.continuous_iteratedFDeriv (m := n) le_rfl).continuousOn
+  refine ⟨max C 0 + max M 0 * Real.exp (c * R), fun w hw ↦ ?_⟩
+  rcases le_or_gt R ‖w.2‖ with hz | hz
+  · exact (h w hw hz).trans (mul_le_mul_of_nonneg_right
+      ((le_max_left C 0).trans (le_add_of_nonneg_right (by positivity))) (Real.exp_pos _).le)
+  · have hMz := hM w ⟨mem_closedBall_zero_iff.2 hw, mem_closedBall_zero_iff.2 hz.le⟩
+    have h1 : 1 ≤ Real.exp (c * R) * Real.exp (-(c * ‖w.2‖)) := by
+      rw [← Real.exp_add, Real.one_le_exp_iff]
+      nlinarith [hz.le]
+    calc ‖iteratedFDeriv ℝ n f w‖ ≤ max M 0 * 1 := by
+          rw [mul_one]; exact hMz.trans (le_max_left _ _)
+      _ ≤ max M 0 * (Real.exp (c * R) * Real.exp (-(c * ‖w.2‖))) := by gcongr
+      _ ≤ _ := by
+          rw [← mul_assoc, add_mul]
+          exact le_add_of_nonneg_left (by positivity)
+
+end TauCeti
+
+end ExpWindow

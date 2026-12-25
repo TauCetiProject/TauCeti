@@ -41,7 +41,10 @@ A normed field whose norm takes every positive real value is densely normed
 Finally, `NormedField.iSup_eNorm_eq_top` records that the extended norms of a nontrivially normed
 field have supremum `⊤`, `TauCeti.norm_sub_div_le_of_dist_inv_mul_le` turns a bound on the
 ratio `w⁻¹ * F` near `c⁻¹` into a relative error bound for `F - w / c`,
-`TauCeti.norm_pow_div_le_norm_inv` bounds `‖z ^ m / a‖` by `‖a⁻¹‖` when `‖z‖ ≤ 1`, and
+`TauCeti.norm_pow_div_le_norm_inv` bounds `‖z ^ m / a‖` by `‖a⁻¹‖` when `‖z‖ ≤ 1`,
+`TauCeti.norm_div_sub_one_le` bounds `‖D / x - 1‖` by `(‖D - 1‖ + ‖x - 1‖) / (1 - ‖x - 1‖)`,
+`TauCeti.norm_zpow_le_max_of_norm_le` bounds `‖z ^ m‖ ≤ max ‖z₀ ^ m‖ ‖z₁ ^ m‖` for
+`‖z₀‖ ≤ ‖z‖ ≤ ‖z₁‖` (`z₀ ≠ 0`) and `m : ℤ`, and
 `TauCeti.norm_inv_sub_inv_of_norm_eq_one` (with `b = 1` specialization
 `TauCeti.norm_inv_sub_one_eq_of_norm_eq_one`) shows `‖a⁻¹ - b⁻¹‖ = ‖a - b‖` for unit-norm elements
 (adapted from `New.Selmer.ellVal_inv_sub_inv` in `src/New/Congruences/Selmer/StickelbergerLine.lean`
@@ -268,5 +271,31 @@ theorem norm_div_sub_div_le_of_one_le_norm {𝕜 : Type*} [NormedDivisionRing �
   refine (div_le_self (norm_nonneg _) ha).trans ((norm_sub_le _ _).trans ?_)
   rw [norm_mul]
   exact add_le_add le_rfl (mul_le_of_le_one_left (norm_nonneg _) hdc)
+
+/-- A quotient of two elements near `1` is near `1`: if `‖x - 1‖ < 1`, then
+`‖D / x - 1‖ ≤ (‖D - 1‖ + ‖x - 1‖) / (1 - ‖x - 1‖)`. -/
+theorem norm_div_sub_one_le {𝕜 : Type*} [NormedDivisionRing 𝕜] {x D : 𝕜} (hx : ‖x - 1‖ < 1) :
+    ‖D / x - 1‖ ≤ (‖D - 1‖ + ‖x - 1‖) / (1 - ‖x - 1‖) := by
+  have hx1 : 1 - ‖x - 1‖ ≤ ‖x‖ := by
+    have := norm_sub_norm_le (1 : 𝕜) x
+    rw [norm_one, norm_sub_rev] at this
+    linarith
+  have hx0 : 0 < ‖x‖ := by linarith
+  rw [div_sub_one (norm_pos_iff.1 hx0), norm_div]
+  refine div_le_div₀ (by positivity) ?_ (by linarith) hx1
+  linarith [norm_sub_le_norm_sub_add_norm_sub D 1 x, norm_sub_rev (1 : 𝕜) x]
+
+/-- In a normed division ring, if `z₀ ≠ 0` and `‖z₀‖ ≤ ‖z‖ ≤ ‖z₁‖`, then
+`‖z ^ m‖ ≤ max ‖z₀ ^ m‖ ‖z₁ ^ m‖` for every integer `m`. -/
+theorem norm_zpow_le_max_of_norm_le {K : Type*} [NormedDivisionRing K] {z₀ z z₁ : K}
+    (hz₀ : z₀ ≠ 0) (hzr : ‖z₀‖ ≤ ‖z‖) (hzR : ‖z‖ ≤ ‖z₁‖) (m : ℤ) :
+    ‖z ^ m‖ ≤ max ‖z₀ ^ m‖ ‖z₁ ^ m‖ := by
+  have hr : 0 < ‖z₀‖ := norm_pos_iff.mpr hz₀
+  rw [norm_zpow, norm_zpow, norm_zpow]
+  rcases le_or_gt 0 m with hm | hm
+  · exact le_max_of_le_right (zpow_le_zpow_left₀ hm (norm_nonneg z) hzR)
+  · refine le_max_of_le_left ?_
+    have hle : ‖z₀‖ ^ (-m) ≤ ‖z‖ ^ (-m) := zpow_le_zpow_left₀ (by omega) hr.le hzr
+    simpa [zpow_neg] using inv_anti₀ (zpow_pos hr (-m)) hle
 
 end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Data.Rat.SquarefreePart
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Basic
+import TauCeti.Algebra.Group.Even
 
 /-!
 # The fundamental discriminant of a squarefree radicand
@@ -56,9 +57,12 @@ law in `Quadratic/Ramification.lean`: a prime coprime to `2` divides it exactly 
 * `TauCeti.Multiquadratic.two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one`:
   `2 ∤ fundamentalDiscriminant d ↔ d ≡ 1 (mod 4)` (`2` is unramified exactly then).
 * `TauCeti.Multiquadratic.fundamentalDiscriminant_ne_zero`: it is nonzero for nonzero `d`.
+* `TauCeti.Multiquadratic.fundamentalDiscriminant_pos_iff`: it is positive exactly when `d` is.
 * `TauCeti.Multiquadratic.abs_le_abs_fundamentalDiscriminant`: `|d| ≤ |fundamentalDiscriminant d|`.
 * `TauCeti.Multiquadratic.fundamentalDiscriminant_primeDiscriminantRadicand`: a prime discriminant
   is the fundamental discriminant of its own radicand.
+* `TauCeti.Multiquadratic.prod_neg_four_oddPrimeDiscriminant`: for an odd prime `p`, the
+  fundamental discriminant of `-p*` factors as `(-4) · p*`.
 -/
 
 public section
@@ -119,6 +123,16 @@ theorem exists_sq_mul_eq_fundamentalDiscriminant (d : ℤ) :
   · exact ⟨1, Or.inl rfl, by rw [h]; ring⟩
   · exact ⟨2, Or.inr rfl, by rw [h]; ring⟩
 
+/-- In a field of characteristic different from two, replacing the numerator `d` by
+`fundamentalDiscriminant d` (either `d` or `4 * d`) preserves squareness of a quotient.
+The replacement is a fundamental discriminant exactly when `d` is squarefree. -/
+theorem isSquare_fundamentalDiscriminant_div_iff {K : Type*} [Field K] [NeZero (2 : K)]
+    (d : ℤ) (a : K) :
+    IsSquare ((fundamentalDiscriminant d : K) / a) ↔ IsSquare ((d : K) / a) := by
+  obtain ⟨c, hc, he⟩ := exists_sq_mul_eq_fundamentalDiscriminant d
+  have hc0 : (c : K) ≠ 0 := by rcases hc with rfl | rfl <;> simp [NeZero.ne]
+  rw [← he, Int.cast_mul, Int.cast_pow, mul_div_assoc, hc0.isUnit.isSquare_sq_mul_iff]
+
 /-- `|d| ≤ |fundamentalDiscriminant d|`: the fundamental discriminant is `d` or `4 * d`. -/
 theorem abs_le_abs_fundamentalDiscriminant (d : ℤ) : |d| ≤ |fundamentalDiscriminant d| := by
   rcases fundamentalDiscriminant_eq_self_or_four_mul d with h | h <;> rw [h]
@@ -132,6 +146,13 @@ theorem fundamentalDiscriminant_ne_zero {d : ℤ} (hd : d ≠ 0) :
   obtain ⟨c, hc, hcd⟩ := exists_sq_mul_eq_fundamentalDiscriminant d
   rw [← hcd]
   exact mul_ne_zero (pow_ne_zero 2 (by rcases hc with rfl | rfl <;> norm_num)) hd
+
+/-- **The fundamental discriminant of `d` has the sign of `d`**: it is positive exactly when `d`
+is, being `d` or `4 * d`. -/
+@[simp] theorem fundamentalDiscriminant_pos_iff {d : ℤ} :
+    0 < fundamentalDiscriminant d ↔ 0 < d := by
+  rw [fundamentalDiscriminant_def]
+  split_ifs <;> omega
 
 /-- **The fundamental discriminant of a squarefree integer is a fundamental discriminant.** When
 `d ≡ 1 (mod 4)` the value is `d` itself (`≡ 1 (mod 4)`, squarefree); otherwise `d ≡ 2` or
@@ -252,5 +273,14 @@ theorem fundamentalDiscriminant_primeDiscriminantRadicand {D : ℤ} (hD : IsPrim
   · rw [primeDiscriminantRadicand_oddPrimeDiscriminant hodd,
       fundamentalDiscriminant_of_mod_four_eq_one
         (oddPrimeDiscriminant_mod_four_eq_one_iff.mpr hodd)]
+
+/-- For an odd prime `p`, the fundamental discriminant `-4p*` of `ℚ(√-p*)` is the product of the
+distinct prime discriminants `-4` and `p*`. -/
+theorem prod_neg_four_oddPrimeDiscriminant {p : ℕ} (hodd : Odd p) :
+    ∏ P ∈ ({-4, oddPrimeDiscriminant p} : Finset ℤ), P =
+      fundamentalDiscriminant (-oddPrimeDiscriminant p) := by
+  have hmod : oddPrimeDiscriminant p % 4 = 1 := oddPrimeDiscriminant_mod_four_eq_one_iff.2 hodd
+  rw [Finset.prod_pair (by omega), fundamentalDiscriminant_of_mod_four_ne_one (by omega)]
+  ring
 
 end TauCeti.Multiquadratic

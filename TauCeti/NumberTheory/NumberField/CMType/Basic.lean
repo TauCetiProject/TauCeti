@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 import Mathlib.Data.Sym.Sym2
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Algebra.Algebra.Prod
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
 # CM types
@@ -33,6 +34,8 @@ complex. In particular `ℚ` has no CM type.
 * `TauCeti.CMType E`: the CM types on `E`, a `SetLike` family of sets of embeddings `E →+* ℂ`.
 * `star Φ`: the complementary CM type `ιΦ = {conj ∘ φ : φ ∈ Φ}`, whose embeddings are those not in
   `Φ`; this makes `CMType E` an `InvolutiveStar`.
+* `TauCeti.CMType.evaluation Φ`: simultaneous evaluation `E →+* (Φ → ℂ)`,
+  `a ↦ (φ(a))_{φ ∈ Φ}`, at the embeddings of `Φ`.
 * `TauCeti.CMType.ofPair φ`: the CM type `{φ}` when the embeddings are exactly `φ` and its
   distinct conjugate, as for an imaginary quadratic field.
 * `TauCeti.CMType.induced Φ₀ f`: the CM type induced along `f : E₀ →+* E` by a CM type `Φ₀` on
@@ -58,7 +61,7 @@ complex. In particular `ℚ` has no CM type.
   `Φ₀`, CM types correspond to subsets of `Φ₀`, so there are `2 ^ #Φ₀` of them.
 * `TauCeti.CMType.two_mul_ncard_mem`, `TauCeti.CMType.four_mul_ncard_mem_and_mem`: half of the CM
   types contain a given embedding, and a quarter contain two embeddings from different conjugate
-  pairs.
+  pairs (when there are infinitely many CM types, both counts are `0`).
 * `TauCeti.CMType.nonempty_iff`: `E` has a CM type iff no embedding `E →+* ℂ` is real, and
   `TauCeti.CMType.nonempty_iff_isTotallyComplex`: a field has a CM type iff it is totally
   complex. In particular every CM field has a CM type.
@@ -78,11 +81,25 @@ complex. In particular `ℚ` has no CM type.
   `TauCeti.CMType.star_smul`: `ι(σΦ) = σ(ιΦ)`; complex conjugation acts as `Φ ↦ ιΦ`
   (`TauCeti.CMType.starRingAut_smul`).
 * `TauCeti.CMType.embedding_eq_iff`: `Φ_w` is the unique embedding of `Φ` inducing `w`.
+* `TauCeti.CMType.finsum_mem_eq_sum_embedding`: a finite sum over the embeddings of `Φ` is the
+  sum over the infinite places `w` of the terms at `Φ_w`.
+* `TauCeti.CMType.card_infinitePlace`: there are as many infinite places as embeddings in `Φ`.
+* `TauCeti.CMType.prod_ringHom_eq_prod_infinitePlace`: a product over the complex embeddings is a
+  product over the infinite places `w` of the factors at `Φ_w` and `conj Φ_w`. Hence
+  (`NumberField.IsCMField.prod_ringHom_eq_one_of_mul_star_eq_one`) the product of the `σ d` over
+  the complex embeddings `σ` of a CM field is `1` if `d * star d = 1`.
 
 ## References
 
 * J. S. Milne, *Complex Multiplication*, §1, Definition 1.8 and the paragraph after it, p.11, and
   p.13, footnote 3.
+
+## Provenance
+
+`TauCeti.CMType.prod_ringHom_eq_prod_infinitePlace` is adapted from
+`New.prod_embeddings_eq_prod_pairs` of the community repository
+`https://github.com/leanprover-community/riemann-hypothesis` at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), which descends from `https://github.com/lsernau/grh-lean`.
 -/
 
 public section
@@ -203,6 +220,17 @@ instance {K : Type*} [Field K] [IsTotallyComplex K] : Nonempty (CMType K) :=
 instance : IsEmpty (CMType ℚ) :=
   ⟨fun Φ ↦ Φ.ringHom_star_ne_self (Rat.castHom ℂ) (Subsingleton.elim _ _)⟩
 
+/-! ### Simultaneous evaluation -/
+
+/-- Simultaneous evaluation `a ↦ (φ(a))_{φ ∈ Φ}` of `E` at the embeddings of the CM type `Φ`. -/
+noncomputable def evaluation (Φ : CMType E) : E →+* Φ → ℂ :=
+  RingHom.pi fun φ : Φ ↦ (φ : E →+* ℂ)
+
+/-- The coordinates of the evaluation of `a` are the values `φ(a)`. -/
+@[simp]
+theorem evaluation_apply (Φ : CMType E) (a : E) (φ : Φ) : Φ.evaluation a φ = (φ : E →+* ℂ) a :=
+  (rfl)
+
 /-! ### The complementary type -/
 
 /-- The **complementary CM type** `ιΦ = {conj ∘ φ : φ ∈ Φ}`: its embeddings are exactly those not
@@ -301,14 +329,26 @@ theorem card_eq_two_pow [Finite (E →+* ℂ)] (Φ : CMType E) :
   rw [Nat.card_congr Φ.equivSet, Nat.card_eq_fintype_card, Fintype.card_set,
     Nat.card_eq_fintype_card]
 
+/-- If there are infinitely many CM types, then infinitely many of them contain a given
+embedding: taking the complementary type exchanges those containing it with those omitting it. -/
+private theorem infinite_setOf_mem [Infinite (CMType E)] (φ : E →+* ℂ) :
+    {Ψ : CMType E | φ ∈ Ψ}.Infinite := fun hS ↦
+  Set.infinite_univ (α := CMType E) <| by
+    rw [← Set.union_compl_self {Ψ : CMType E | φ ∈ Ψ}]
+    exact hS.union ((hS.image star).subset fun Ψ hΨ ↦ ⟨star Ψ, by simpa using hΨ, star_star Ψ⟩)
+
 /-- Exactly half of the CM types contain a given embedding: taking the complementary type
-exchanges those containing `φ` with those omitting it. -/
-theorem two_mul_ncard_mem [Finite (E →+* ℂ)] (φ : E →+* ℂ) :
+exchanges those containing `φ` with those omitting it. If there are infinitely many CM types, both
+sides are `0`. -/
+theorem two_mul_ncard_mem (φ : E →+* ℂ) :
     2 * {Ψ : CMType E | φ ∈ Ψ}.ncard = Nat.card (CMType E) := by
-  rw [← Set.ncard_add_ncard_compl {Ψ : CMType E | φ ∈ Ψ}, two_mul]
-  congr 1
-  exact Set.ncard_congr (fun Ψ _ ↦ star Ψ) (fun Ψ hΨ ↦ by simpa using hΨ)
-    (fun _ _ _ _ h ↦ star_injective h) fun Ψ hΨ ↦ ⟨star Ψ, by simpa using hΨ, star_star Ψ⟩
+  by_cases hfin : Finite (CMType E)
+  · rw [← Set.ncard_add_ncard_compl {Ψ : CMType E | φ ∈ Ψ}, two_mul]
+    congr 1
+    exact Set.ncard_congr (fun Ψ _ ↦ star Ψ) (fun Ψ hΨ ↦ by simpa using hΨ)
+      (fun _ _ _ _ h ↦ star_injective h) fun Ψ hΨ ↦ ⟨star Ψ, by simpa using hΨ, star_star Ψ⟩
+  · have := not_finite_iff_infinite.1 hfin
+    rw [Nat.card_eq_zero_of_infinite, (infinite_setOf_mem φ).ncard, mul_zero]
 
 /-- The CM type obtained from `Φ` by exchanging its choice in the conjugate pair `{φ, star φ}`. -/
 private def flipPair (Φ : CMType E) (φ : E →+* ℂ) : CMType E where
@@ -330,22 +370,32 @@ private theorem flipPair_flipPair (Φ : CMType E) (φ : E →+* ℂ) :
 
 /-- A quarter of the CM types contain two given embeddings from different conjugate pairs:
 exchanging the choice in the pair of `ψ` matches the types containing `φ` and `ψ` with those
-containing `φ` but not `ψ`. -/
-theorem four_mul_ncard_mem_and_mem [Finite (E →+* ℂ)] {φ ψ : E →+* ℂ} (h₁ : ψ ≠ φ)
-    (h₂ : ψ ≠ star φ) :
+containing `φ` but not `ψ`. If there are infinitely many CM types, both sides are `0`. -/
+theorem four_mul_ncard_mem_and_mem {φ ψ : E →+* ℂ} (h₁ : ψ ≠ φ) (h₂ : ψ ≠ star φ) :
     4 * {Ψ : CMType E | φ ∈ Ψ ∧ ψ ∈ Ψ}.ncard = Nat.card (CMType E) := by
   have h₃ : φ ≠ star ψ := fun h ↦ h₂ (by rw [h, star_star])
   have hφ (Ψ : CMType E) : φ ∈ flipPair Ψ ψ ↔ φ ∈ Ψ := by simp [mem_flipPair, h₁.symm, h₃]
   have hψ (Ψ : CMType E) : ψ ∈ flipPair Ψ ψ ↔ ψ ∉ Ψ := by simp [mem_flipPair]
+  have hmem : ∀ Ψ ∈ {Ψ : CMType E | φ ∈ Ψ} \ {Ψ | ψ ∈ Ψ},
+      flipPair Ψ ψ ∈ {Ψ : CMType E | φ ∈ Ψ ∧ ψ ∈ Ψ} := fun Ψ hΨ ↦ by simpa [hφ, hψ] using hΨ
   have h : ({Ψ : CMType E | φ ∈ Ψ} \ {Ψ | ψ ∈ Ψ}).ncard =
       {Ψ : CMType E | φ ∈ Ψ ∧ ψ ∈ Ψ}.ncard :=
-    Set.ncard_congr (fun Ψ _ ↦ flipPair Ψ ψ) (fun Ψ hΨ ↦ by simpa [hφ, hψ] using hΨ)
+    Set.ncard_congr (fun Ψ _ ↦ flipPair Ψ ψ) hmem
       (fun Ψ Ψ' _ _ h ↦ by rw [← flipPair_flipPair Ψ ψ, h, flipPair_flipPair])
       fun Ψ hΨ ↦ ⟨flipPair Ψ ψ, by simpa [hφ, hψ] using hΨ, flipPair_flipPair Ψ ψ⟩
-  rw [← two_mul_ncard_mem φ,
-    ← Set.ncard_inter_add_ncard_sdiff_eq_ncard {Ψ : CMType E | φ ∈ Ψ} {Ψ | ψ ∈ Ψ}, h]
-  simp only [Set.inter_ofPred_eq_sep, Set.sep_ofPred]
-  ring
+  by_cases hfin : Finite (CMType E)
+  · rw [← two_mul_ncard_mem φ,
+      ← Set.ncard_inter_add_ncard_sdiff_eq_ncard {Ψ : CMType E | φ ∈ Ψ} {Ψ | ψ ∈ Ψ}, h]
+    simp only [Set.inter_ofPred_eq_sep, Set.sep_ofPred]
+    ring
+  · have := not_finite_iff_infinite.1 hfin
+    have hA : {Ψ : CMType E | φ ∈ Ψ ∧ ψ ∈ Ψ}.Infinite := fun hA ↦ infinite_setOf_mem φ <|
+      (hA.union ((hA.image fun Ψ ↦ flipPair Ψ ψ).subset fun Ψ hΨ ↦
+        ⟨flipPair Ψ ψ, hmem Ψ hΨ, flipPair_flipPair Ψ ψ⟩)).subset fun Ψ hΨ ↦ by
+          by_cases hψΨ : ψ ∈ Ψ
+          · exact Or.inl ⟨hΨ, hψΨ⟩
+          · exact Or.inr ⟨hΨ, hψΨ⟩
+    rw [Nat.card_eq_zero_of_infinite, hA.ncard, mul_zero]
 
 /-! ### Induced types -/
 
@@ -395,6 +445,12 @@ theorem StarCompCommute.of_ringEquiv [StarCompCommute E] (e : E ≃+* E₀) : St
   star_comp σ φ := (RingHom.cancel_right (f := e.toRingHom) e.surjective).mp <| by
     simp only [RingHom.comp_assoc, ← RingHom.star_comp_right]
     exact StarCompCommute.star_comp σ (φ.comp e.toRingHom)
+
+/-- Postcomposing with an endomorphism of `ℂ` keeps an embedding non-real. -/
+theorem StarCompCommute.star_comp_ne [StarCompCommute E] (σ : ℂ →+* ℂ) {φ : E →+* ℂ}
+    (hφ : star φ ≠ φ) : star (σ.comp φ) ≠ σ.comp φ := by
+  rw [star_comp]
+  exact fun h ↦ hφ (RingHom.ext fun x ↦ σ.injective (RingHom.congr_fun h x))
 
 /-- On a CM field, complex conjugation commutes with every ring endomorphism of `ℂ` on
 embeddings (`RingHom.star_comp`). -/
@@ -584,6 +640,15 @@ theorem embedding_eq_iff {w : InfinitePlace E} {φ : E →+* ℂ} :
     have := (Φ.star_mem_iff (Φ.embedding w)).1 (h ▸ hφ)
     exact absurd (Φ.embedding_mem w) this
 
+/-- Restricting the representative of an induced CM type gives the representative at the
+underlying place in the base CM type. -/
+@[simp] theorem embedding_induced_comp {K L : Type*} [Field K] [Field L]
+    (Φ : CMType K) (f : K →+* L) (w : InfinitePlace L) :
+    ((Φ.induced f).embedding w).comp f = Φ.embedding (w.comap f) := by
+  symm
+  exact Φ.embedding_eq_iff.mpr ⟨mem_induced.mp ((Φ.induced f).embedding_mem w), by
+    rw [← InfinitePlace.comap_mk, mk_embedding]⟩
+
 /-- An embedding of `Φ` is the embedding of `Φ` above the place it induces. -/
 @[simp]
 theorem embedding_mk {φ : E →+* ℂ} (hφ : φ ∈ Φ) : Φ.embedding (InfinitePlace.mk φ) = φ :=
@@ -613,11 +678,51 @@ theorem equivInfinitePlace_symm_mk (φ : Φ) :
 theorem coe_equivInfinitePlace_symm_apply (w : InfinitePlace E) :
     (Φ.equivInfinitePlace.symm w).val = Φ.embedding w := (rfl)
 
+/-- A finite sum over the embeddings of `Φ` is the sum, over the infinite places `w`, of the
+terms at the embeddings `Φ_w`. -/
+theorem finsum_mem_eq_sum_embedding [Fintype (InfinitePlace E)] {M : Type*} [AddCommMonoid M]
+    (F : (E →+* ℂ) → M) :
+    ∑ᶠ φ ∈ (Φ : Set (E →+* ℂ)), F φ = ∑ w, F (Φ.embedding w) := by
+  rw [← finsum_set_coe_eq_finsum_mem, ← finsum_eq_sum_of_fintype]
+  exact (finsum_comp_equiv (f := fun σ : (Φ : Set (E →+* ℂ)) ↦ F σ)
+    Φ.equivInfinitePlace.symm).symm
+
 /-- The absolute value of `Φ_w x` is `|x|_w`. -/
 @[simp]
 theorem norm_embedding_apply (w : InfinitePlace E) (x : E) : ‖Φ.embedding w x‖ = w x := by
   rw [← InfinitePlace.apply, mk_embedding]
 
+/-- The number of infinite places is the size of the CM type. -/
+theorem card_infinitePlace : Nat.card (InfinitePlace E) = Nat.card Φ :=
+  (Nat.card_congr Φ.equivInfinitePlace).symm
+
+/-- A product over the complex embeddings of `E` is the product over the infinite places `v` of the
+factors at `Φ_v` and at its conjugate. -/
+theorem prod_ringHom_eq_prod_infinitePlace [Fintype (E →+* ℂ)] [Fintype (InfinitePlace E)]
+    {M : Type*} [CommMonoid M] (f : (E →+* ℂ) → M) :
+    ∏ σ, f σ = ∏ v : InfinitePlace E, f (Φ.embedding v) * f (star (Φ.embedding v)) := by
+  classical
+  have hstar (φ : E →+* ℂ) (hφ : φ ∉ Φ) : Φ.embedding (InfinitePlace.mk φ) = star φ :=
+    Φ.embedding_eq_iff.2 ⟨(Φ.star_mem_iff φ).2 hφ, InfinitePlace.mk_conjugate_eq φ⟩
+  rw [Finset.prod_mul_distrib, ← Fintype.prod_subtype_mul_prod_subtype (· ∈ Φ) f]
+  congr 1
+  · exact Fintype.prod_equiv Φ.equivInfinitePlace (fun φ ↦ f φ) (fun v ↦ f (Φ.embedding v))
+      fun φ ↦ by rw [equivInfinitePlace_apply, Φ.embedding_mk φ.property]
+  · exact Fintype.prod_equiv
+      ((Equiv.subtypeEquivRight fun _ ↦ mem_star.symm).trans (star Φ).equivInfinitePlace)
+      (fun φ ↦ f φ) (fun v ↦ f (star (Φ.embedding v))) fun φ ↦ by
+        rw [Equiv.trans_apply, equivInfinitePlace_apply, Equiv.subtypeEquivRight_apply_coe,
+          hstar φ φ.property, star_star]
+
 end CMType
 
 end TauCeti
+
+/-- For `d` in a CM field with `d * star d = 1`, the product of the `σ d` over all complex
+embeddings `σ` is `1`. -/
+theorem NumberField.IsCMField.prod_ringHom_eq_one_of_mul_star_eq_one {E : Type*} [Field E]
+    [NumberField E] [IsCMField E] {d : E} (hd : d * star d = 1) : ∏ σ : E →+* ℂ, σ d = 1 := by
+  obtain ⟨Φ⟩ : Nonempty (TauCeti.CMType E) := inferInstance
+  rw [Φ.prod_ringHom_eq_prod_infinitePlace]
+  refine Finset.prod_eq_one fun v _ ↦ ?_
+  rw [RingHom.star_apply, ← IsCMField.complexEmbedding_star, ← map_mul, hd, map_one]

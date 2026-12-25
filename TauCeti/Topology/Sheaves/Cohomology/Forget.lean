@@ -237,7 +237,8 @@ theorem equiv₀_moduleCohomologyForgetComparison_hom_app_toRightDerivedZero
     (ComplexShape.up ℕ)).obj K
   let c : ΓK.cycles 0 := ΓK.liftCycles ((Sheaf.Γ (Opens.grothendieckTopology X)
     (ModuleCat.{u} R)).map (K.fromSingle₀Equiv F ((toGodementResolution (ModuleCat.{u} R) X).app
-      F)).val) 1 (by simp) (Functor.map_fromSingle₀Equiv_val_comp_d _ _) s
+      F)).val) 1 (by simp)
+      (CochainComplex.map_augmentation_comp_d _ (K.fromSingle₀Equiv F _).property) s
   have hA := ConcreteCategory.congr_hom
     (toRightDerivedZero_app_comp_rightDerivedΓIsoGodement_hom_app F) s
   rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at hA
@@ -613,6 +614,7 @@ private lemma moduleCycleClass_restriction {F : X.Sheaf (ModuleCat.{u} R)}
   dsimp only [moduleCycleClass]
   rw [Sheaf.H'.cohomologyPresheaf_map_resolutionClass,
     cohomologyPresheafObjIsoSheafRestrictH_resolutionClass U (forgetModuleComplex I.cocomplex)]
+  simp only [forgottenIota, Functor.mapInjectiveResolution_ι_f_zero]
   congr 2
   -- The general theorem states its cocycle proof for the restricted forgotten complex, and the
   -- restricted resolution states it for the forgotten restricted complex; proofs are irrelevant.

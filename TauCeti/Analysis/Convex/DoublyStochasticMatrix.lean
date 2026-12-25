@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Analysis.Convex.DoublyStochasticMatrix
 public import Mathlib.Analysis.Convex.Jensen
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.Order.Monotone.Monovary
 
 import Mathlib.Algebra.Order.Rearrangement
 import Mathlib.Analysis.Convex.Birkhoff
+import Mathlib.Analysis.Convex.Mul
 import TauCeti.LinearAlgebra.Matrix.Permutation
 
 /-!
@@ -38,8 +40,13 @@ value on the doubly stochastic matrices at permutation matrices, where it is the
 
 * `Matrix.sum_smul_permMatrix_mem_doublyStochastic`: a convex combination of permutation matrices
   is doubly stochastic.
+* `Matrix.kronecker_mem_doublyStochastic`: a Kronecker product of doubly stochastic matrices is
+  doubly stochastic.
 * `ConvexOn.sum_map_mulVec_le_of_mem_doublyStochastic`: for a doubly stochastic `M` and a convex
   `φ`, `∑ i, φ ((M *ᵥ x) i) ≤ ∑ i, φ (x i)`.
+* `Matrix.mulVec_dotProduct_mulVec_le_of_mem_doublyStochastic`,
+  `Matrix.abs_dotProduct_mulVec_le_of_mem_doublyStochastic`: for a doubly stochastic `M`,
+  `(M *ᵥ x) ⬝ᵥ (M *ᵥ x) ≤ x ⬝ᵥ x` and `|x ⬝ᵥ (M *ᵥ x)| ≤ x ⬝ᵥ x`.
 * `Monovary.dotProduct_mulVec_le_of_mem_doublyStochastic`: for a doubly stochastic `M` and
   monovarying `x` and `y`, `x ⬝ᵥ (M *ᵥ y) ≤ x ⬝ᵥ y`.
 * `Matrix.exists_perm_sum_le_sum_mul_of_mem_doublyStochastic`,
@@ -76,6 +83,19 @@ theorem sum_smul_permMatrix_mem_doublyStochastic {R n : Type*} [Fintype n] [Deci
     simp_rw [← Finset.mul_sum, sum_col_of_mem_doublyStochastic
       (permMatrix_mem_doublyStochastic (R := R)), mul_one, hw₁]
 
+open scoped Kronecker in
+/-- The Kronecker product of two doubly stochastic matrices is doubly stochastic. -/
+theorem kronecker_mem_doublyStochastic {R m n : Type*} [Fintype m] [DecidableEq m] [Fintype n]
+    [DecidableEq n] [Semiring R] [PartialOrder R] [IsOrderedRing R] {A : Matrix m m R}
+    {B : Matrix n n R} (hA : A ∈ doublyStochastic R m) (hB : B ∈ doublyStochastic R n) :
+    A ⊗ₖ B ∈ doublyStochastic R (m × n) := by
+  refine mem_doublyStochastic_iff_sum.2 ⟨fun _ _ ↦ mul_nonneg (nonneg_of_mem_doublyStochastic hA)
+    (nonneg_of_mem_doublyStochastic hB), fun ⟨_, _⟩ ↦ ?_, fun ⟨_, _⟩ ↦ ?_⟩
+  · simp only [Fintype.sum_prod_type, kroneckerMap_apply, ← Finset.mul_sum,
+      sum_row_of_mem_doublyStochastic hB, mul_one, sum_row_of_mem_doublyStochastic hA]
+  · simp only [Fintype.sum_prod_type, kroneckerMap_apply, ← Finset.mul_sum,
+      sum_col_of_mem_doublyStochastic hB, mul_one, sum_col_of_mem_doublyStochastic hA]
+
 end Matrix
 
 variable {𝕜 β n : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup β]
@@ -98,6 +118,29 @@ theorem ConvexOn.sum_map_mulVec_le_of_mem_doublyStochastic {s : Set 𝕜} {φ : 
         rw [Finset.sum_comm]
         simp only [Finset.sum_smul]
     _ = ∑ j, φ (x j) := by simp [sum_col_of_mem_doublyStochastic hM]
+
+/-- **Doubly stochastic matrices do not increase the sum of squares.** If `M` is doubly
+stochastic, then `(M *ᵥ x) ⬝ᵥ (M *ᵥ x) ≤ x ⬝ᵥ x`: the case `φ = (· ^ 2)` of Jensen's inequality
+under doubly stochastic averaging. -/
+theorem Matrix.mulVec_dotProduct_mulVec_le_of_mem_doublyStochastic {M : Matrix n n 𝕜}
+    (hM : M ∈ doublyStochastic 𝕜 n) (x : n → 𝕜) : (M *ᵥ x) ⬝ᵥ (M *ᵥ x) ≤ x ⬝ᵥ x := by
+  simpa only [dotProduct, sq] using
+    (Even.convexOn_pow (𝕜 := 𝕜) even_two).sum_map_mulVec_le_of_mem_doublyStochastic hM
+      (fun _ ↦ Set.mem_univ _)
+
+/-- **The quadratic form of a doubly stochastic matrix is bounded by the sum of squares.** If
+`M` is doubly stochastic, then `|x ⬝ᵥ (M *ᵥ x)| ≤ x ⬝ᵥ x`, by the Cauchy–Schwarz inequality and
+`Matrix.mulVec_dotProduct_mulVec_le_of_mem_doublyStochastic`. -/
+theorem Matrix.abs_dotProduct_mulVec_le_of_mem_doublyStochastic {M : Matrix n n 𝕜}
+    (hM : M ∈ doublyStochastic 𝕜 n) (x : n → 𝕜) : |x ⬝ᵥ (M *ᵥ x)| ≤ x ⬝ᵥ x := by
+  have hx : 0 ≤ x ⬝ᵥ x := Finset.sum_nonneg fun i _ ↦ mul_self_nonneg (x i)
+  refine abs_le_of_sq_le_sq ?_ hx
+  calc (x ⬝ᵥ (M *ᵥ x)) ^ 2 ≤ (x ⬝ᵥ x) * ((M *ᵥ x) ⬝ᵥ (M *ᵥ x)) := by
+        simpa only [dotProduct, sq] using Finset.sum_mul_sq_le_sq_mul_sq univ x (M *ᵥ x)
+    _ ≤ (x ⬝ᵥ x) ^ 2 := by
+        rw [sq]
+        gcongr
+        exact mulVec_dotProduct_mulVec_le_of_mem_doublyStochastic hM x
 
 /-- **Doubly stochastic averaging decreases a sorted pairing.** If `x` and `y` monovary and `M` is
 doubly stochastic, then `x ⬝ᵥ (M *ᵥ y) ≤ x ⬝ᵥ y`. -/

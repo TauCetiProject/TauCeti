@@ -129,6 +129,23 @@ theorem harmonicExponent_of_notMem_infinitePart (χ : Grossencharacter K 𝔪)
   rw [χ.harmonicExponent_of_isReal w.property, χ.realParity_eq w hw,
     AlgebraicInfinityType.toContinuous_realParity]
 
+/-- If the unitary part is trivial, every harmonic exponent vanishes: the parities and the angular
+frequencies of the archimedean restriction are those of the unitary part. -/
+theorem harmonicExponent_eq_zero_of_unitaryPart_eq_one
+    (χ : Grossencharacter K 𝔪) (h : χ.toHeckeCharacter.unitaryPart = 1) (w : InfinitePlace K) :
+    χ.harmonicExponent w = 0 := by
+  classical
+  have ht := χ.infinityType_unitaryPart
+  rw [h, HeckeCharacter.infinityType_one] at ht
+  have hpar := congrArg ContinuousInfinityType.realParity ht
+  have hfreq := congrArg ContinuousInfinityType.complexAngularFrequency ht
+  simp only [ContinuousInfinityType.zero_realParity,
+    ContinuousInfinityType.zero_complexAngularFrequency] at hpar hfreq
+  rw [harmonicExponent_def]
+  split_ifs with hw
+  · simp [← hpar]
+  · simp only [← hfreq, Pi.zero_apply, Int.natAbs_zero]
+
 /-- Neukirch's `Tr(p)`: the total degree `∑_w P_w` of the harmonic polynomial of `χ`. -/
 def harmonicDegree (χ : Grossencharacter K 𝔪) : ℕ :=
   ∑ w : InfinitePlace K, χ.harmonicExponent w
@@ -682,7 +699,7 @@ theorem prod_infiniteComponent_unit_mul_harmonicFactor (χ : Grossencharacter K 
       ← mixedEmbedding.norm_apply, norm_unit, ofReal_one, one_cpow]
   conv_lhs =>
     rw [← χ.toHeckeCharacter.unitaryPart_mul_normPow_shift]
-  simp only [HeckeCharacter.infiniteComponent_mul, ContinuousMonoidHom.mul_apply,
+  simp only [HeckeCharacter.infiniteComponent_mul, mul_apply,
     Units.val_mul, Finset.prod_mul_distrib, hnorm_one, mul_one, ← hx]
   exact χ.prod_unitaryPart_infiniteComponent_mul_harmonicFactor x
 

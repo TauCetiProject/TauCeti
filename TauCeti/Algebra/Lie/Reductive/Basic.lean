@@ -19,11 +19,14 @@ public import TauCeti.Algebra.Lie.LeviDecomposition.Abelian
 -- Non-public: these appear only inside proofs, never in the type of an exported declaration.
 import Mathlib.Algebra.Lie.Derivation.Killing
 import Mathlib.Algebra.Lie.Normalizer
+import Mathlib.Algebra.Lie.Weights.Killing
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.Algebra.Lie.AdjointAction.Basic
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.Algebra.Lie.Perfect
 import TauCeti.Algebra.Lie.SemiDirect.Basic
+import TauCeti.LinearAlgebra.Semisimple
 
 /-!
 # Reductive Lie algebras: the structure theorem
@@ -143,7 +146,14 @@ the derived ideal is isomorphic to `L ⧸ Z(L)`, hence Killing and semisimple.
 * `TauCeti.hasCentralRadical_iff_isCompl_center_derivedSeries`: **the structure theorem**, `L` is
   reductive if and only if `L = Z(L) ⊕ ⁅L, L⁆` with `⁅L, L⁆` semisimple.
 * `TauCeti.centerDerivedEquiv`: the resulting splitting `L ≃ₗ⁅K⁆ z(L) × [L, L]`, natural for Lie
-  maps sending the centre into the centre (`TauCeti.centerDerivedEquiv_map`).
+  maps sending the centre into the centre (`TauCeti.centerDerivedEquiv_map`), and its second
+  component, the projection `TauCeti.derivedSeriesProj : L → [L, L]` along the centre, with
+  kernel the centre (`TauCeti.ker_derivedSeriesProj`).
+* `TauCeti.isSemisimple_ad_derivedSeriesProj`: this projection preserves `ad`-semisimplicity.
+* `TauCeti.isLieAbelian_comap_derivedSeriesProj` and
+  `TauCeti.isCartanSubalgebra_comap_derivedSeriesProj`: the preimage `z(L) ⊕ H` under the
+  projection of a subalgebra `H` of `[L, L]` is abelian if `H` is, and is a Cartan subalgebra of
+  `L` if `H` is one of `[L, L]`.
 
 ## References
 
@@ -456,7 +466,7 @@ theorem isCompl_center_derivedSeries_of_isKilling_derivedSeries
         rw [← lie_skew, hcomm u, neg_zero]
       have h2 : ⁅x - (d : L), ⁅(u : L), y⁆⁆ = 0 :=
         hcomm ⟨⁅(u : L), y⁆, LieAlgebra.lie_mem_derivedSeries_one (u : L) y⟩
-      rw [leibniz_lie, h1, zero_lie, zero_add, h2]
+      rw [lie_lie_comm_of_lie_eq_zero h1, h2]
     rw [hcenterD, LieSubmodule.mem_bot] at hmem
     have hzero : ⁅x - (d : L), y⁆ = 0 := congrArg Subtype.val hmem
     rw [← lie_skew, hzero, neg_zero]
@@ -577,6 +587,86 @@ theorem centerDerivedEquiv_center (z : center K L) : centerDerivedEquiv K L z = 
 theorem centerDerivedEquiv_derivedSeries (d : derivedSeries K L 1) :
     centerDerivedEquiv K L d = (0, d) :=
   LieIdeal.prodEquivOfIsCompl_symm_apply_right _ _ _ d
+
+/-- The projection of a reductive Lie algebra onto its derived ideal along the centre: the second
+component of the central/derived splitting `TauCeti.centerDerivedEquiv`. -/
+noncomputable def derivedSeriesProj : L →ₗ⁅K⁆ derivedSeries K L 1 :=
+  (LieHom.snd K (center K L) (derivedSeries K L 1)).comp (centerDerivedEquiv K L).toLieHom
+
+theorem derivedSeriesProj_apply (x : L) :
+    derivedSeriesProj K L x = (centerDerivedEquiv K L x).2 :=
+  (rfl)
+
+/-- The projection onto the derived ideal kills the centre. -/
+@[simp]
+theorem derivedSeriesProj_center (z : center K L) : derivedSeriesProj K L z = 0 := by
+  rw [derivedSeriesProj_apply, centerDerivedEquiv_center]
+
+/-- The projection onto the derived ideal is the identity on the derived ideal. -/
+@[simp]
+theorem derivedSeriesProj_derivedSeries (d : derivedSeries K L 1) :
+    derivedSeriesProj K L d = d := by
+  rw [derivedSeriesProj_apply, centerDerivedEquiv_derivedSeries]
+
+/-- Every element is the sum of its central component and its projection onto the derived
+ideal. -/
+theorem centerDerivedEquiv_fst_add_derivedSeriesProj (x : L) :
+    ((centerDerivedEquiv K L x).1 : L) + derivedSeriesProj K L x = x := by
+  rw [derivedSeriesProj_apply, ← centerDerivedEquiv_symm_apply, LieEquiv.symm_apply_apply]
+
+/-- The projection onto the derived ideal is surjective. -/
+theorem derivedSeriesProj_surjective : Function.Surjective (derivedSeriesProj K L) :=
+  fun d ↦ ⟨d, derivedSeriesProj_derivedSeries K L d⟩
+
+/-- The kernel of the projection onto the derived ideal is the centre. -/
+@[simp]
+theorem ker_derivedSeriesProj : (derivedSeriesProj K L).ker = center K L := by
+  ext x
+  rw [LieHom.mem_ker]
+  refine ⟨fun hx ↦ ?_, fun hx ↦ derivedSeriesProj_center K L ⟨x, hx⟩⟩
+  rw [← centerDerivedEquiv_fst_add_derivedSeriesProj K L x, hx, ZeroMemClass.coe_zero, add_zero]
+  exact (centerDerivedEquiv K L x).1.property
+
+variable {K L} in
+/-- An element of the derived ideal lies in `z(L) ⊕ S` exactly when it lies in `S`. -/
+theorem coe_mem_comap_derivedSeriesProj_iff {S : LieSubalgebra K (derivedSeries K L 1)}
+    {d : derivedSeries K L 1} : (d : L) ∈ S.comap (derivedSeriesProj K L) ↔ d ∈ S := by
+  simp
+
+/-- The projection `L → [L, L]` along the centre preserves `ad`-semisimplicity. -/
+theorem isSemisimple_ad_derivedSeriesProj {t : L} (ht : (ad K L t).IsSemisimple) :
+    (ad K (derivedSeries K L 1) (derivedSeriesProj K L t)).IsSemisimple := by
+  refine ht.of_surjective (derivedSeriesProj K L).toLinearMap (derivedSeriesProj_surjective K L)
+    (LinearMap.ext fun x ↦ ?_)
+  simp [LieHom.map_lie]
+
+/-- **`z(L) ⊕ H` is abelian** for every abelian subalgebra `H` of the derived ideal `[L, L]`. -/
+instance isLieAbelian_comap_derivedSeriesProj (H : LieSubalgebra K (derivedSeries K L 1))
+    [IsLieAbelian H] : IsLieAbelian (H.comap (derivedSeriesProj K L)) where
+  trivial x y := by
+    -- A bracket lies in `[L, L]`, where the projection is the identity, so a bracket in
+    -- `z(L) ⊕ H` is the bracket of the projections, which vanishes since `H` is abelian.
+    have hH : ⁅derivedSeriesProj K L x, derivedSeriesProj K L y⁆ = 0 :=
+      LieSubalgebra.lie_eq_zero_of_mem (H := H) x.property y.property
+    have hxy := derivedSeriesProj_derivedSeries K L ⟨_, lie_mem_derivedSeries_one (x : L) y⟩
+    rw [LieHom.map_lie, hH] at hxy
+    ext
+    rw [LieSubalgebra.coe_bracket, ZeroMemClass.coe_zero]
+    exact (congrArg Subtype.val hxy).symm
+
+/-- **`z(L) ⊕ H` is a Cartan subalgebra of `L`** for every Cartan subalgebra `H` of the derived
+ideal `[L, L]`. -/
+instance isCartanSubalgebra_comap_derivedSeriesProj (H : LieSubalgebra K (derivedSeries K L 1))
+    [H.IsCartanSubalgebra] : (H.comap (derivedSeriesProj K L)).IsCartanSubalgebra where
+  nilpotent := inferInstance
+  self_normalizing := by
+    refine le_antisymm (fun x hx ↦ ?_) (LieSubalgebra.le_normalizer _)
+    rw [LieSubalgebra.mem_comap, ← LieSubalgebra.IsCartanSubalgebra.self_normalizing (H := H),
+      LieSubalgebra.mem_normalizer_iff]
+    intro y hy
+    have := (LieSubalgebra.mem_normalizer_iff _ x).1 hx y
+      (coe_mem_comap_derivedSeriesProj_iff.2 hy)
+    rwa [LieSubalgebra.mem_comap, LieHom.map_lie, derivedSeriesProj_derivedSeries] at this
 
 variable {K L} {L' : Type w} [LieRing L'] [LieAlgebra K L'] [FiniteDimensional K L']
   [LieAlgebra.HasCentralRadical K L']

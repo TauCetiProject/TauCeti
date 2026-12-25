@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.NearIsometry.Basic
 public import TauCeti.Algebra.Module.LinearMap.BigOperators
 public import TauCeti.LinearAlgebra.Spreading
 public import TauCeti.RepresentationTheory.Unitary
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Gram
 
 /-!
 # One translate from a second moment
@@ -61,25 +62,16 @@ variable {𝕜 S T Γ : Type*} [RCLike 𝕜]
   [NormedAddCommGroup T] [InnerProductSpace 𝕜 T] [FiniteDimensional 𝕜 T]
   [Group Γ] {ρ : Representation 𝕜 Γ T}
 
-/-- **Gram entries of the translates.** For a norm-preserving representation `ρ`, the
-Hilbert–Schmidt inner product of `ρ(s) B B† ρ(s)⁻¹` and `ρ(t) B B† ρ(t)⁻¹` is the squared
-Frobenius seminorm of `B† ρ(s⁻¹ t) B`. -/
-theorem trace_adjoint_comp_eq_sq_frobenius_adjoint_comp_comp (hρ : ∀ s x, ‖ρ s x‖ = ‖x‖)
-    (B : S →ₗ[𝕜] T) (s t : Γ) :
+/-- **Gram entries of the translates.** If `ρ s` preserves norms, the Hilbert–Schmidt inner
+product of `(ρ(s) B)(ρ(s) B)†` and `(ρ(t) B)(ρ(t) B)†` is the squared Frobenius seminorm of
+`B† ρ(s⁻¹ t) B`. -/
+theorem trace_adjoint_comp_eq_sq_frobenius_adjoint_comp_comp
+    (B : S →ₗ[𝕜] T) (s t : Γ) (hρ : ∀ x, ‖ρ s x‖ = ‖x‖) :
     trace 𝕜 T (((ρ s ∘ₗ B) ∘ₗ (ρ s ∘ₗ B).adjoint).adjoint ∘ₗ ((ρ t ∘ₗ B) ∘ₗ (ρ t ∘ₗ B).adjoint)) =
       ((UnitarilyInvariantSeminorm.frobenius 𝕜 S S (B.adjoint ∘ₗ ρ (s⁻¹ * t) ∘ₗ B) ^ 2 : ℝ) :
         𝕜) := by
-  set X : S →ₗ[𝕜] T := ρ s ∘ₗ B
-  set Y : S →ₗ[𝕜] T := ρ t ∘ₗ B
-  have h_factor : B.adjoint ∘ₗ ρ (s⁻¹ * t) ∘ₗ B = X.adjoint ∘ₗ Y := by
-    simp [X, Y, adjoint_comp, ρ.adjoint_eq_inv hρ, Module.End.mul_eq_comp, comp_assoc]
-  rw [h_factor, sq_frobenius_eq_trace]
-  calc trace 𝕜 T ((X ∘ₗ X.adjoint).adjoint ∘ₗ Y ∘ₗ Y.adjoint)
-      = trace 𝕜 T (((X ∘ₗ X.adjoint) ∘ₗ Y) ∘ₗ Y.adjoint) := by
-        rw [adjoint_comp, adjoint_adjoint, comp_assoc _ Y]
-    _ = trace 𝕜 S (Y.adjoint ∘ₗ (X ∘ₗ X.adjoint) ∘ₗ Y) := trace_comp_comm' _ _
-    _ = trace 𝕜 S ((X.adjoint ∘ₗ Y).adjoint ∘ₗ X.adjoint ∘ₗ Y) := by
-        simp only [adjoint_comp, adjoint_adjoint, comp_assoc]
+  rw [trace_adjoint_comp_eq_sq_frobenius_adjoint_comp, adjoint_comp, ρ.adjoint_eq_inv hρ, map_mul,
+    Module.End.mul_eq_comp, comp_assoc, comp_assoc]
 
 /-- **The Gram identity.** Summed over all pairs, the Hilbert–Schmidt inner products of the
 translates `ρ(s) B B† ρ(s)⁻¹` give `#Γ` times the second moment `∑_s ‖B† ρ(s) B‖²`. -/
@@ -90,7 +82,7 @@ theorem sum_trace_adjoint_comp_eq_card_mul_sum_sq_frobenius [Fintype Γ]
       ((Fintype.card Γ * ∑ s : Γ,
         UnitarilyInvariantSeminorm.frobenius 𝕜 S S (B.adjoint ∘ₗ ρ s ∘ₗ B) ^ 2 : ℝ) : 𝕜) := by
   simp_rw [map_sum, LinearMap.finsetSum_comp, LinearMap.comp_finsetSum, map_sum,
-    trace_adjoint_comp_eq_sq_frobenius_adjoint_comp_comp hρ]
+    fun s t ↦ trace_adjoint_comp_eq_sq_frobenius_adjoint_comp_comp B s t (hρ s)]
   -- For each `s`, the map `t ↦ s⁻¹ * t` is a bijection of `Γ`.
   have h_row (s : Γ) : ∑ t : Γ, ((UnitarilyInvariantSeminorm.frobenius 𝕜 S S
       (B.adjoint ∘ₗ ρ (s⁻¹ * t) ∘ₗ B) ^ 2 : ℝ) : 𝕜) = ∑ u : Γ,

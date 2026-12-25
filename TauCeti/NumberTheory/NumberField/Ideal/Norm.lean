@@ -8,6 +8,8 @@ module
 public import Mathlib.NumberTheory.NumberField.Norm
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import Mathlib.Analysis.Complex.Norm
+import Mathlib.Algebra.CharZero.Infinite
+import Mathlib.RingTheory.Ideal.Norm.RelNorm
 
 /-!
 # Absolute norms of number-field ideals
@@ -18,6 +20,14 @@ an algebraic integer is the absolute norm of its principal ideal. This combines
 
 In degree at most two, a nonzero absolute ideal norm below `2 ^ [K : ℚ]` forces the ideal to
 contain `2` or `3`.
+
+The principal ideal of an algebraic integer `x` has absolute norm `|N_{K/ℚ}(x)|`
+(`Ideal.natCast_absNorm_span_singleton`).
+
+For an extension `F / K` of number fields, extending an ideal `v` of `𝓞 K` to `𝓞 F` raises its
+absolute norm to the power `[F : K]` (`Ideal.absNorm_algebraMap_ringOfIntegers`), so `𝓞 F ⧸ v 𝓞 F`
+has `N(v) ^ [F : K]` elements (`Ideal.natCard_quotient_algebraMap_ringOfIntegers`). For a prime `v`
+that stays prime in `F`, this is the size of the residue field of `v 𝓞 F`.
 -/
 
 public section
@@ -61,5 +71,25 @@ theorem absNorm_eq_zero_or_pow_finrank_le_of_finrank_le_two {K : Type*} [Field K
   · exact h₂ (by simp [Ideal.absNorm_eq_one_iff.mp h])
   · exact h₂ (by simpa [h] using hm)
   · exact h₃ (by simpa [h] using hm)
+
+variable {K F : Type*} [Field K] [NumberField K] [Field F] [NumberField F] [Algebra K F]
+
+/-- The principal ideal of an algebraic integer `x` has absolute norm `|N_{K/ℚ}(x)|`. -/
+theorem natCast_absNorm_span_singleton (x : 𝓞 K) :
+    (absNorm (span {x}) : ℚ) = |Algebra.norm ℚ (x : K)| := by
+  rw [absNorm_span_singleton, ← Algebra.coe_norm_int]
+  simp [Nat.cast_natAbs]
+
+/-- Extending an ideal `v` of `𝓞 K` to an extension `F` of number fields raises its absolute norm
+to the power `[F : K]`. -/
+theorem absNorm_algebraMap_ringOfIntegers (v : Ideal (𝓞 K)) :
+    absNorm (v.map (algebraMap (𝓞 K) (𝓞 F))) = absNorm v ^ Module.finrank K F := by
+  rw [absNorm_algebraMap, IsFractionRing.finrank_eq (𝓞 K) K (𝓞 F) F]
+
+/-- For an ideal `v` of `𝓞 K` and an extension `F` of number fields, `𝓞 F ⧸ v 𝓞 F` has
+`N(v) ^ [F : K]` elements. -/
+theorem natCard_quotient_algebraMap_ringOfIntegers (v : Ideal (𝓞 K)) :
+    Nat.card (𝓞 F ⧸ v.map (algebraMap (𝓞 K) (𝓞 F))) = absNorm v ^ Module.finrank K F := by
+  rw [← absNorm_eq_natCard, absNorm_algebraMap_ringOfIntegers]
 
 end Ideal

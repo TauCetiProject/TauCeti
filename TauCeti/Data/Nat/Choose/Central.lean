@@ -13,6 +13,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Nat.Factorial.DoubleFactorial
 
 /-!
 # Central binomial bounds for coefficient estimates
@@ -93,8 +94,7 @@ theorem two_pow_mul_factorial_le_two_mul_mul_doubleFactorial {n : ℕ} (hn : n �
     2 ^ n * n ! ≤ 2 * n * (2 * n - 1)‼ := by
   obtain ⟨k, rfl⟩ := exists_eq_add_one_of_ne_zero hn
   have hfac : (2 * (k + 1))! = 2 ^ (k + 1) * (k + 1)! * (2 * k + 1)‼ := by
-    rw [show 2 * (k + 1) = 2 * k + 1 + 1 by ring, factorial_eq_mul_doubleFactorial,
-      show 2 * k + 1 + 1 = 2 * (k + 1) by ring, doubleFactorial_two_mul]
+    rw [factorial_two_mul_eq_mul_doubleFactorial, show 2 * (k + 1) - 1 = 2 * k + 1 by omega]
   have hc := centralBinom_mul_factorial_mul_factorial (k + 1)
   rw [hfac] at hc
   have h4 := four_pow_le_two_mul_self_mul_centralBinom (k + 1) (succ_pos k)

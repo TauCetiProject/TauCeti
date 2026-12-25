@@ -267,14 +267,13 @@ theorem contDiffAt_uncurry_comp_extChartAt_tangent_symm (w₀ : TangentBundle I 
 /-- Along a curve differentiable at `t` and passing through the source of the extended chart at
 `w₀.proj` at time `t`, a Lagrangian jointly `C²` at the velocity, read in the tangent-bundle chart
 at `w₀`, is `C²` at the coordinates of the velocity. -/
-private theorem contDiffAt_uncurry_comp_extChartAt_tangent_symm_of_mdifferentiableAt
+theorem contDiffAt_uncurry_comp_extChartAt_tangent_symm_of_mdifferentiableAt
     (w₀ : TangentBundle I M) {c : ℝ → M} {t : ℝ} (hc : MDifferentiableAt 𝓘(ℝ, ℝ) I c t)
     (hsrc : c t ∈ (extChartAt I w₀.proj).source)
     (hL : ContMDiffAt (𝓘(ℝ, ℝ).prod I.tangent) 𝓘(ℝ, ℝ) 2 (uncurry L) (t, curveVelocityLift I c t)) :
     ContDiffAt ℝ 2 (uncurry fun t (y : E × E) ↦ L t ((extChartAt I.tangent w₀).symm y))
       (t, ((extChartAt I w₀.proj ∘ c) t, deriv (extChartAt I w₀.proj ∘ c) t)) := by
-  have hsrc' : curveVelocityLift I c t ∈ (extChartAt I.tangent w₀).source := by
-    simpa [extChartAt_source] using hsrc
+  have hsrc' := curveVelocityLift_mem_extChartAt_tangent_source w₀ hsrc
   have hmem := (extChartAt I.tangent w₀).map_source hsrc'
   rw [extChartAt_tangent_curveVelocityLift hc w₀ hsrc] at hmem
   refine contDiffAt_uncurry_comp_extChartAt_tangent_symm w₀ hmem ?_

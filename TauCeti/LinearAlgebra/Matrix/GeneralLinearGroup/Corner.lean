@@ -48,16 +48,38 @@ and `y` has entries in `I` (`TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`
 * `TauCeti.range_uncurry_leftCornerGL`, `TauCeti.range_uncurry_rightCornerGL`: the corner matrices
   are the invertible matrices fixing the last standard row, respectively the first standard
   column.
+* `TauCeti.inv_mul_mem_range_uncurry_rightCornerGL_iff`: `M⁻¹ g` is a right corner matrix exactly
+  when `M` and `g` have the same first column.
+* `TauCeti.coe_leftCornerGL_fin_three`, `TauCeti.coe_rightCornerGL_fin_three`: the corner matrices
+  of size three, by their entries.
 * `TauCeti.leftCornerGL_zero`: `L(a, 0)` is the stabilization `a ⊕ 1`.
+* `TauCeti.transvectionUnit_succ_eq_rightCornerGL`,
+  `TauCeti.transvectionUnit_castSucc_last_eq_leftCornerGL`,
+  `TauCeti.transvectionUnit_zero_succ_eq_rightCornerGL`: an elementary matrix whose two indices
+  avoid `0` is `R(e, 0)` for an elementary matrix `e` of size `n`, one of the last column is
+  `L(1, y)`, and one of the first row is `R(1, p)`.
+* `TauCeti.transvectionWeylElement_succ_eq_rightCornerGL`: the same for the signed Weyl word
+  exchanging two indices other than `0`.
 * `TauCeti.leftCornerGL_mem_elementarySubgroup`, `TauCeti.rightCornerGL_mem_elementarySubgroup`:
   corner matrices with an elementary block are elementary.
 * `TauCeti.leftCornerGL_map`, `TauCeti.rightCornerGL_map`: compatibility with ring
   homomorphisms, and `TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`,
-  `TauCeti.unitsMap_mapMatrix_rightCornerGL_eq_one_iff`: the congruence conditions.
+  `TauCeti.unitsMap_mapMatrix_rightCornerGL_eq_one_iff`,
+  `TauCeti.unitsMap_mapMatrix_leftCornerGL_mul_transvectionUnit_eq_one_iff`: the congruence
+  conditions, and `TauCeti.leftCornerGL_mem_ker_map_quotientMk_iff`,
+  `TauCeti.rightCornerGL_mem_ker_map_quotientMk_iff`,
+  `TauCeti.leftCornerGL_mul_transvectionUnit_mem_ker_map_quotientMk_iff`: the same conditions
+  modulo an ideal, and `TauCeti.exists_eq_mul_rightCornerGL_of_apply_zero_eq`: two matrices
+  congruent to the identity with the same first column differ by such a right corner matrix.
+* `Ideal.map_eq_one_of_coe_eq_leftCornerGL_one`, `Ideal.map_eq_one_of_coe_eq_rightCornerGL_one`: a
+  homomorphism that kills the elementary matrices at level `I` kills the corner matrices `L(1, y)`
+  and `R(1, p)` at level `I`.
 * `TauCeti.det_leftCornerGL`, `TauCeti.det_rightCornerGL`: over a commutative ring the
   determinant of a corner matrix is that of its block.
 * `TauCeti.coe_leftCornerGL_mul_transvectionUnit_mul_rightCornerGL_last_zero`: the lower left
-  entry of `L(a, y) e_{n,0}(t) R(b, p)` is `t`.
+  entry of `L(a, y) e_{n,0}(t) R(b, p)` is `t`, and
+  `TauCeti.coe_leftCornerGL_mul_transvectionUnit_castSucc_zero`: the other entries of the first
+  column of `L(a, y) e_{n,0}(t)`.
 
 ## References
 
@@ -123,6 +145,19 @@ theorem coe_leftCornerGL_last_castSucc (a : GL (Fin n) A) (y : Fin n → A) (j :
 theorem coe_leftCornerGL_last_last (a : GL (Fin n) A) (y : Fin n → A) :
     (leftCornerGL a y : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (Fin.last n) (Fin.last n) = 1 := by
   simp [coe_leftCornerGL]
+
+/-- The left corner matrix `L(a, y)` of size three, by its entries. -/
+theorem coe_leftCornerGL_fin_three (a : GL (Fin 2) A) (y : Fin 2 → A) :
+    (leftCornerGL a y : Matrix (Fin 3) (Fin 3) A) =
+      !![a 0 0, a 0 1, y 0; a 1 0, a 1 1, y 1; 0, 0, 1] := by
+  ext i j
+  induction i using Fin.lastCases with
+  | last => induction j using Fin.lastCases with
+    | last => rw [coe_leftCornerGL_last_last]; simp
+    | cast j => rw [coe_leftCornerGL_last_castSucc]; fin_cases j <;> simp
+  | cast i => induction j using Fin.lastCases with
+    | last => rw [coe_leftCornerGL_castSucc_last]; fin_cases i <;> simp
+    | cast j => rw [coe_leftCornerGL_castSucc_castSucc]; fin_cases i <;> fin_cases j <;> simp
 
 /-- The identity is the left corner matrix `L(1, 0)`. -/
 @[simp]
@@ -238,6 +273,19 @@ theorem coe_rightCornerGL_succ_succ (b : GL (Fin n) A) (p : Fin n → A) (i j : 
       (b : Matrix (Fin n) (Fin n) A) i j := by
   simp [coe_rightCornerGL]
 
+/-- The right corner matrix `R(b, p)` of size three, by its entries. -/
+theorem coe_rightCornerGL_fin_three (b : GL (Fin 2) A) (p : Fin 2 → A) :
+    (rightCornerGL b p : Matrix (Fin 3) (Fin 3) A) =
+      !![1, p 0, p 1; 0, b 0 0, b 0 1; 0, b 1 0, b 1 1] := by
+  ext i j
+  induction i using Fin.cases with
+  | zero => induction j using Fin.cases with
+    | zero => simp
+    | succ j => rw [coe_rightCornerGL_zero_succ]; fin_cases j <;> simp
+  | succ i => induction j using Fin.cases with
+    | zero => rw [coe_rightCornerGL_succ_zero]; fin_cases i <;> simp
+    | succ j => rw [coe_rightCornerGL_succ_succ]; fin_cases i <;> fin_cases j <;> simp
+
 /-- The identity is the right corner matrix `R(1, 0)`. -/
 @[simp]
 theorem rightCornerGL_one_zero : rightCornerGL (1 : GL (Fin n) A) 0 = 1 := by
@@ -302,6 +350,61 @@ theorem range_uncurry_rightCornerGL :
     induction i using Fin.cases <;> induction j using Fin.cases <;>
       simp [g', toBlocks₁₁, hg, Fin.succ_ne_zero]
 
+/-- `M⁻¹ g` is a right corner matrix exactly when `M` and `g` have the same first column. -/
+theorem inv_mul_mem_range_uncurry_rightCornerGL_iff {M g : GL (Fin (n + 1)) A} :
+    M⁻¹ * g ∈ Set.range (Function.uncurry (rightCornerGL : GL (Fin n) A → (Fin n → A) → _)) ↔
+      ∀ i, (M : Matrix (Fin (n + 1)) (Fin (n + 1)) A) i 0 =
+        (g : Matrix (Fin (n + 1)) (Fin (n + 1)) A) i 0 := by
+  rw [range_uncurry_rightCornerGL, SetLike.mem_coe, mem_columnRowFixingSubgroup_iff]
+  refine ⟨fun h i ↦ ?_, fun h ↦ ⟨fun j hj i ↦ ?_, fun i hi ↦ (Set.notMem_empty i hi).elim⟩⟩
+  · have hg : (g : Matrix (Fin (n + 1)) (Fin (n + 1)) A) =
+        M * ((M⁻¹ * g : GL (Fin (n + 1)) A) : Matrix (Fin (n + 1)) (Fin (n + 1)) A) := by
+      rw [← Units.val_mul, mul_inv_cancel_left]
+    rw [hg, Matrix.mul_apply]
+    simp_rw [h.1 0 (Set.mem_singleton 0)]
+    rw [← Matrix.mul_apply, Matrix.mul_one]
+  · rw [Set.mem_singleton_iff.1 hj, Units.val_mul, Matrix.mul_apply]
+    simp_rw [← h]
+    rw [← Matrix.mul_apply, ← Units.val_mul, inv_mul_cancel, Units.val_one]
+
+/-! ## Elementary matrices as corner matrices -/
+
+/-- An elementary matrix at two of the last `n` indices is the right corner matrix of the
+elementary matrix of size `n` at those indices. -/
+theorem transvectionUnit_succ_eq_rightCornerGL {i j : Fin n} (hij : i ≠ j) (t : A) :
+    transvectionUnit (Fin.succ_injective n |>.ne hij) t =
+      rightCornerGL (transvectionUnit hij t) 0 := by
+  ext k l
+  induction k using Fin.cases <;> induction l using Fin.cases <;>
+    simp [coe_transvectionUnit_eq_one_add_single, Matrix.one_apply, Matrix.single_apply,
+      Fin.succ_ne_zero, (Fin.succ_ne_zero _).symm]
+
+/-- The signed Weyl word at two of the last `n` indices is the right corner matrix of the signed
+Weyl word of size `n` at those indices. -/
+theorem transvectionWeylElement_succ_eq_rightCornerGL {i j : Fin n} (hij : i ≠ j) :
+    transvectionWeylElement (A := A) (Fin.succ_injective n |>.ne hij) =
+      rightCornerGL (transvectionWeylElement hij) 0 := by
+  rw [transvectionWeylElement_def, transvectionWeylElement_def,
+    transvectionUnit_succ_eq_rightCornerGL hij, transvectionUnit_succ_eq_rightCornerGL hij.symm,
+    rightCornerGL_mul_rightCornerGL, rightCornerGL_mul_rightCornerGL]
+  simp
+
+/-- An elementary matrix in the last column is a left corner matrix with identity block. -/
+theorem transvectionUnit_castSucc_last_eq_leftCornerGL (i : Fin n) (t : A) :
+    transvectionUnit (Fin.castSucc_ne_last i) t = leftCornerGL 1 (Pi.single i t) := by
+  ext k l
+  induction k using Fin.lastCases <;> induction l using Fin.lastCases <;>
+    simp [coe_transvectionUnit_eq_one_add_single, Matrix.one_apply, Matrix.single_apply,
+      Fin.castSucc_ne_last, (Fin.castSucc_ne_last _).symm, Pi.single_apply, eq_comm]
+
+/-- An elementary matrix in the first row is a right corner matrix with identity block. -/
+theorem transvectionUnit_zero_succ_eq_rightCornerGL (j : Fin n) (t : A) :
+    transvectionUnit (Fin.succ_ne_zero j).symm t = rightCornerGL 1 (Pi.single j t) := by
+  ext k l
+  induction k using Fin.cases <;> induction l using Fin.cases <;>
+    simp [coe_transvectionUnit_eq_one_add_single, Matrix.one_apply, Matrix.single_apply,
+      Fin.succ_ne_zero, (Fin.succ_ne_zero _).symm, Pi.single_apply, eq_comm]
+
 /-! ## Products with corner matrices and standard forms -/
 
 /-- Multiplying on the left by a left corner matrix does not change the last row. -/
@@ -318,6 +421,16 @@ theorem coe_mul_rightCornerGL_apply_zero (M : Matrix (Fin (n + 1)) (Fin (n + 1))
     (b : GL (Fin n) A) (p : Fin n → A) (i : Fin (n + 1)) :
     (M * (rightCornerGL b p : Matrix (Fin (n + 1)) (Fin (n + 1)) A)) i 0 = M i 0 := by
   simp [Matrix.mul_apply, Fin.sum_univ_succ]
+
+/-- Above its last entry, the first column of `L(a, y) e_{n,0}(t)` is `a e₀ + y t`. -/
+theorem coe_leftCornerGL_mul_transvectionUnit_castSucc_zero [NeZero n] (a : GL (Fin n) A)
+    (y : Fin n → A) (t : A) (k : Fin n) :
+    ((leftCornerGL a y * transvectionUnit Fin.last_pos'.ne' t : GL (Fin (n + 1)) A) :
+      Matrix (Fin (n + 1)) (Fin (n + 1)) A) k.castSucc 0 =
+        (a : Matrix (Fin n) (Fin n) A) k 0 + y k * t := by
+  simp only [coe_mul_transvectionUnit_apply, ↓reduceIte, coe_leftCornerGL_castSucc_last]
+  simpa only [Fin.castSucc_zero] using
+    congrArg (· + y k * t) (coe_leftCornerGL_castSucc_castSucc a y k 0)
 
 /-- The lower left entry of the standard form `L(a, y) e_{n,0}(t) R(b, p)` is `t`. -/
 theorem coe_leftCornerGL_mul_transvectionUnit_mul_rightCornerGL_last_zero (a : GL (Fin n) A)
@@ -358,6 +471,27 @@ theorem unitsMap_mapMatrix_leftCornerGL_eq_one_iff (f : A →+* B) (a : GL (Fin 
   rw [← leftCornerGL_map, ← leftCornerGL_one_zero, leftCornerGL_inj, funext_iff]
   simp only [Function.comp_apply, Pi.zero_apply]
 
+/-- `L(a, y) e_{n,0}(t)` is sent to the identity by a ring homomorphism `f` exactly when `a` is
+and `f` kills `t` and the entries of `y`. For the quotient map by an ideal `I`, this says that
+`L(a, y) e_{n,0}(t)` is congruent to the identity modulo `I` exactly when `a` is and `y` and `t`
+have entries in `I`. -/
+theorem unitsMap_mapMatrix_leftCornerGL_mul_transvectionUnit_eq_one_iff (f : A →+* B)
+    (a : GL (Fin n) A) (y : Fin n → A) (hn : Fin.last n ≠ 0) (t : A) :
+    Units.map (f.mapMatrix (m := Fin (n + 1))).toMonoidHom
+        (leftCornerGL a y * transvectionUnit hn t) = 1 ↔
+      Units.map (f.mapMatrix (m := Fin n)).toMonoidHom a = 1 ∧ (∀ i, f (y i) = 0) ∧ f t = 0 := by
+  rw [map_mul, RingHom.toMonoidHom_eq_coe, RingHom.unitsMap_mapMatrix_transvectionUnit,
+    ← RingHom.toMonoidHom_eq_coe]
+  refine ⟨fun h ↦ ?_, fun ⟨ha, hy, ht⟩ ↦ ?_⟩
+  · have ht : f t = 0 := by
+      have e := congr(($h : Matrix (Fin (n + 1)) (Fin (n + 1)) B) (Fin.last n) 0)
+      rwa [Units.val_mul, ← leftCornerGL_map, coe_leftCornerGL_mul_apply_last,
+        coe_transvectionUnit_apply_same, Units.val_one, Matrix.one_apply_ne hn] at e
+    rw [ht, transvectionUnit_zero, mul_one, unitsMap_mapMatrix_leftCornerGL_eq_one_iff] at h
+    exact ⟨h.1, h.2, ht⟩
+  · rw [(unitsMap_mapMatrix_leftCornerGL_eq_one_iff f a y).2 ⟨ha, hy⟩, ht, transvectionUnit_zero,
+      one_mul]
+
 /-- `R(b, p)` is sent to the identity by a ring homomorphism `f` exactly when `b` is and `f`
 kills the entries of `p`. For the quotient map by an ideal `I`, this says that `R(b, p)` is
 congruent to the identity modulo `I` exactly when `b` is and `p` has entries in `I`. -/
@@ -396,4 +530,123 @@ theorem det_rightCornerGL (b : GL (Fin n) R) (p : Fin n → R) :
 
 end CommRing
 
+/-! ## Congruence modulo an ideal -/
+
+section Congruence
+
+variable {R : Type*} [CommRing R] (I : Ideal R)
+
+/-- `L(a, y)` is congruent to the identity modulo `I` exactly when `a` is and `y` has entries in
+`I`. -/
+theorem leftCornerGL_mem_ker_map_quotientMk_iff (a : GL (Fin n) R) (y : Fin n → R) :
+    leftCornerGL a y ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker ↔
+      a ∈ (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker ∧ ∀ i, y i ∈ I := by
+  simp only [MonoidHom.mem_ker, GeneralLinearGroup.map, unitsMap_mapMatrix_leftCornerGL_eq_one_iff,
+    Ideal.Quotient.eq_zero_iff_mem]
+
+/-- `L(a, y) e_{n,0}(t)` is congruent to the identity modulo `I` exactly when `a` is and `y` and
+`t` have entries in `I`. -/
+theorem leftCornerGL_mul_transvectionUnit_mem_ker_map_quotientMk_iff (a : GL (Fin n) R)
+    (y : Fin n → R) (hn : Fin.last n ≠ 0) (t : R) :
+    leftCornerGL a y * transvectionUnit hn t ∈
+        (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker ↔
+      a ∈ (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker ∧ (∀ i, y i ∈ I) ∧
+        t ∈ I := by
+  simp only [MonoidHom.mem_ker, GeneralLinearGroup.map,
+    unitsMap_mapMatrix_leftCornerGL_mul_transvectionUnit_eq_one_iff,
+    Ideal.Quotient.eq_zero_iff_mem]
+
+/-- `R(b, p)` is congruent to the identity modulo `I` exactly when `b` is and `p` has entries in
+`I`. -/
+theorem rightCornerGL_mem_ker_map_quotientMk_iff (b : GL (Fin n) R) (p : Fin n → R) :
+    rightCornerGL b p ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker ↔
+      b ∈ (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker ∧ ∀ j, p j ∈ I := by
+  simp only [MonoidHom.mem_ker, GeneralLinearGroup.map,
+    unitsMap_mapMatrix_rightCornerGL_eq_one_iff, Ideal.Quotient.eq_zero_iff_mem]
+
+/-- If `M` and `g` are congruent to the identity modulo `I` and have the same first column, then
+`g = M R(b, p)` for a right corner matrix `R(b, p)` congruent to the identity modulo `I`. -/
+theorem exists_eq_mul_rightCornerGL_of_apply_zero_eq {M g : GL (Fin (n + 1)) R}
+    (hM : M ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
+    (hg : g ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
+    (h : ∀ i, (M : Matrix (Fin (n + 1)) (Fin (n + 1)) R) i 0 =
+      (g : Matrix (Fin (n + 1)) (Fin (n + 1)) R) i 0) :
+    ∃ b ∈ (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker,
+      ∃ p : Fin n → R, (∀ j, p j ∈ I) ∧ g = M * rightCornerGL b p := by
+  obtain ⟨⟨b, p⟩, hbp⟩ := inv_mul_mem_range_uncurry_rightCornerGL_iff.2 h
+  rw [Function.uncurry_apply_pair] at hbp
+  obtain ⟨hb, hp⟩ := (rightCornerGL_mem_ker_map_quotientMk_iff I b p).1
+    (hbp ▸ mul_mem (inv_mem hM) hg)
+  exact ⟨b, hb, p, hp, by rw [hbp, mul_inv_cancel_left]⟩
+
+end Congruence
+
 end TauCeti
+
+/-! ## Killing the corner matrices `L(1, y)` and `R(1, p)` -/
+
+namespace Ideal
+
+open TauCeti
+
+variable {A : Type*} [CommRing A] {C : Type*} [MulOneClass C] {n : ℕ} {I : Ideal A}
+  {κ : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker →* C}
+  (hkill : ∀ {i j : Fin (n + 1)} (hij : i ≠ j) {c : A}
+    (x : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker),
+      (x : GL (Fin (n + 1)) A) = transvectionUnit hij c → κ x = 1)
+
+include hkill in
+/-- If `κ` kills the elementary matrices at level `I`, it kills the values at vectors with entries
+in `I` of a homomorphism `U` from the additive group of vectors to `GL_{n+1}(A)` that carries the
+vectors with one nonzero entry to elementary matrices. -/
+private theorem map_eq_one_of_forall_single
+    (U : Multiplicative (Fin n → A) →* GL (Fin (n + 1)) A)
+    (hU : ∀ i t, ∃ (k l : Fin (n + 1)) (hkl : k ≠ l),
+      U (.ofAdd (Pi.single i t)) = transvectionUnit hkl t)
+    {y : Fin n → A} (hy : ∀ i, y i ∈ I)
+    (x : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
+    (hx : (x : GL (Fin (n + 1)) A) = U (.ofAdd y)) : κ x = 1 := by
+  suffices h : ∃ x' : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
+      (x' : GL (Fin (n + 1)) A) = U (.ofAdd y) ∧ κ x' = 1 by
+    obtain ⟨x', hx', h⟩ := h
+    rwa [Subtype.ext (hx.trans hx'.symm)]
+  rw [← Finset.univ_sum_single y]
+  refine Finset.sum_induction _ (fun z ↦ ∃ x' : (GeneralLinearGroup.map (n := Fin (n + 1))
+    (Ideal.Quotient.mk I)).ker, (x' : GL (Fin (n + 1)) A) = U (.ofAdd z) ∧ κ x' = 1) ?_
+    ⟨1, by simp⟩ fun i _ ↦ ?_
+  · rintro z z' ⟨x₁, h₁, h₁'⟩ ⟨x₂, h₂, h₂'⟩
+    exact ⟨x₁ * x₂, by simp [h₁, h₂], by simp [h₁', h₂']⟩
+  · obtain ⟨k, l, hkl, h⟩ := hU i (y i)
+    exact ⟨⟨_, transvectionUnit_mem_ker_map_quotientMk hkl (hy i)⟩, h.symm, hkill hkl _ rfl⟩
+
+include hkill in
+/-- If `κ` kills the elementary matrices at level `I`, it kills the left corner matrices
+`L(1, y) = [[1, y], [0, 1]]` at level `I`: such a matrix is the product of the last-column
+elementary matrices `e_{i,n}(yᵢ)`. -/
+theorem map_eq_one_of_coe_eq_leftCornerGL_one {y : Fin n → A}
+    (x : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
+    (hx : (x : GL (Fin (n + 1)) A) = leftCornerGL 1 y) : κ x = 1 :=
+  map_eq_one_of_forall_single hkill
+    { toFun := fun y ↦ leftCornerGL 1 y.toAdd
+      map_one' := leftCornerGL_one_zero
+      map_mul' := fun y z ↦ by simp [leftCornerGL_mul_leftCornerGL, add_comm] }
+    (fun i t ↦ ⟨_, _, Fin.castSucc_ne_last i,
+      (transvectionUnit_castSucc_last_eq_leftCornerGL i t).symm⟩)
+    ((leftCornerGL_mem_ker_map_quotientMk_iff I 1 y).1 (hx ▸ x.property)).2 x hx
+
+include hkill in
+/-- If `κ` kills the elementary matrices at level `I`, it kills the right corner matrices
+`R(1, p) = [[1, p], [0, 1]]` at level `I`: such a matrix is the product of the first-row elementary
+matrices `e_{0,j+1}(pⱼ)`. -/
+theorem map_eq_one_of_coe_eq_rightCornerGL_one {p : Fin n → A}
+    (x : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
+    (hx : (x : GL (Fin (n + 1)) A) = rightCornerGL 1 p) : κ x = 1 :=
+  map_eq_one_of_forall_single hkill
+    { toFun := fun p ↦ rightCornerGL 1 p.toAdd
+      map_one' := rightCornerGL_one_zero
+      map_mul' := fun p q ↦ by simp [rightCornerGL_mul_rightCornerGL, add_comm] }
+    (fun j t ↦ ⟨_, _, (Fin.succ_ne_zero j).symm,
+      (transvectionUnit_zero_succ_eq_rightCornerGL j t).symm⟩)
+    ((rightCornerGL_mem_ker_map_quotientMk_iff I 1 p).1 (hx ▸ x.property)).2 x hx
+
+end Ideal

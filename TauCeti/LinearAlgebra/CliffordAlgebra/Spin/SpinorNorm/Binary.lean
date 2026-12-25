@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.SpinorNorm.Range
-public import TauCeti.NumberTheory.HilbertSymbol.NormSubgroup
-import TauCeti.LinearAlgebra.QuadraticForm.Binary
+public import TauCeti.NumberTheory.HilbertSymbol.Norm.Subgroup
+import TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic
 
 /-!
 # The spinor norm of a binary quadratic space

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Logic.Equiv.Set
 public import Mathlib.Order.Hom.Basic
+import Mathlib.Order.Fin.Tuple
 import TauCeti.Logic.Equiv.Set
 
 /-!
@@ -20,7 +21,9 @@ When `α` is a linear order, a strictly monotone map out of `α` is an order emb
 identify `α ↪o β` with the subtype of strictly monotone maps `α → β`
 (`OrderEmbedding.equivSubtypeStrictMono`). An order embedding `s : α ↪o γ` whose values lie in
 the image `e '' H` of an order embedding `e : β ↪o γ` factors through `e` by an order embedding
-with values in `H` (`OrderEmbedding.exists_trans_eq_of_forall_mem_image`).
+with values in `H` (`OrderEmbedding.exists_trans_eq_of_forall_mem_image`). A map out of a linear
+order is injective as soon as it separates the two points of every increasing pair `Fin 2 ↪o α`
+(`Function.Injective.of_orderEmbedding_fin_two_ne`).
 
 `OrderIso.toOrderEmbedding_toEmbedding` records that viewing an order isomorphism `e : α ≃o β`
 as an order embedding preserves its underlying `Function.Embedding`, and
@@ -90,6 +93,12 @@ theorem exists_trans_eq_of_forall_mem_image {γ : Type*} [Preorder γ] (e : β �
 end StrictMono
 
 end OrderEmbedding
+
+/-- A map out of a linear order is injective if it takes different values at the two points of
+every increasing pair. -/
+theorem Function.Injective.of_orderEmbedding_fin_two_ne {α β : Type*} [LinearOrder α]
+    {f : α → β} (h : ∀ t : Fin 2 ↪o α, f (t 0) ≠ f (t 1)) : Function.Injective f :=
+  .of_lt_imp_ne fun x y hxy ↦ h (.ofStrictMono ![x, y] (by simpa using hxy))
 
 namespace OrderIso
 

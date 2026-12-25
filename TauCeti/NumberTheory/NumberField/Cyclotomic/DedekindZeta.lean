@@ -62,6 +62,9 @@ characters `χ.primitiveCharacter` of the characters `χ : DirichletCharacter �
   `TauCeti.NumberField.dedekindZeta_eq_riemannZeta_mul_prod_LFunction_primitiveCharacter`,
   `TauCeti.NumberField.dedekindZeta_mul_prod_eq_prod_LFunction`: factorization of `dedekindZeta K s`
   for `1 < s.re`.
+* `TauCeti.NumberField.dedekindZeta_eq_riemannZeta_mul_LFunction_primitiveCharacter`: when `ψ` is
+  the only nonprincipal character modulo `n`, `ζ_K(s) = ζ(s) L(s, ψ.primitiveCharacter)` for
+  `1 < s.re`.
 * `TauCeti.NumberField.dedekindZeta_residue_eq_prod_LFunction_one`: residue of `ζ_K` at `s = 1`.
 
 ## References
@@ -191,6 +194,19 @@ theorem dedekindZeta_eq_riemannZeta_mul_prod_LFunction_primitiveCharacter {s : �
         ∏ χ : DirichletCharacter ℂ n with χ ≠ 1, χ.primitiveCharacter.LFunction s := by
   rw [dedekindZeta_eq_prod_LFunction_primitiveCharacter (n := n) hs,
     DirichletCharacter.prod_LFunction_primitiveCharacter_eq_riemannZeta_mul]
+
+/-- **Factorization of `ζ_K` when there is a single nonprincipal character.** If `ψ` is the only
+nonprincipal Dirichlet character modulo `n` (as for `n = 3, 4, 6`, where `φ(n) = 2` and `K` is
+an imaginary quadratic field), then on `Re s > 1`,
+`dedekindZeta K s = riemannZeta s * ψ.primitiveCharacter.LFunction s`. -/
+theorem dedekindZeta_eq_riemannZeta_mul_LFunction_primitiveCharacter
+    {ψ : DirichletCharacter ℂ n} (hψ : ψ ≠ 1) (h : ∀ χ : DirichletCharacter ℂ n, χ ≠ 1 → χ = ψ)
+    {s : ℂ} (hs : 1 < s.re) :
+    dedekindZeta K s = riemannZeta s * ψ.primitiveCharacter.LFunction s := by
+  classical
+  rw [dedekindZeta_eq_riemannZeta_mul_prod_LFunction_primitiveCharacter (n := n) hs,
+    Finset.prod_filter, Finset.prod_eq_single ψ (fun χ _ hχ ↦ ite_eq_right fun h1 ↦ hχ (h χ h1))
+      (by simp), ite_eq_left hψ]
 
 /-- **Imprimitive level-`n` comparison for `ζ_K` on `Re s > 1`.** Multiplying `dedekindZeta K s` by
 the Euler factors missing at primes dividing `n` gives the product of the level-`n` Dirichlet

@@ -24,6 +24,12 @@ jointly continuous because `M` is discrete. Cup products formed with it are thos
 cochains with `M`-valued cochains; the class of the splitting torsor of a short exact sequence lives
 in `H¹(G, Hom_pt(C, A))`, and the connecting map of the sequence is the cup product with it.
 
+For finitely generated `M` the pointwise topology is discrete, and `Hom_pt(M, N)` is isomorphic in
+`TopRep ℤ G` to the discrete module `TauCeti.InternalHom G M N`
+(`TauCeti.PointwiseHom.topRepIsoInternalHom`), compatibly with the two evaluation pairings
+(`TauCeti.PointwiseHom.ofDiscreteModulePairing_bil_topRepIsoInternalHom_hom`). This brings
+`Hom_pt`-valued classes into the cohomology of discrete modules.
+
 The body of `TauCeti.PointwiseHom.topRep` is exposed, as is that of `TauCeti.ofDiscreteModule`: a
 homogeneous cochain with values in `topRep G M N` has values in the carrier `(topRep G M N).V`,
 which is `PointwiseHom G M N` only by unfolding. The operators, the coefficient maps and the
@@ -36,6 +42,8 @@ pairing are read off through `TauCeti.PointwiseHom.topRep_ρ_apply`,
 * `TauCeti.PointwiseHom.topRepMap`: postcomposition with an equivariant additive map `N → N'`.
 * `TauCeti.PointwiseHom.evalTopPairing`: the evaluation pairing `Hom_pt(M, N) × M → N`, natural in
   `N` (`TauCeti.PointwiseHom.ofDiscreteModulePair_evalTopPairing_bil`).
+* `TauCeti.PointwiseHom.topRepIsoInternalHom`: for finitely generated `M`, the isomorphism of
+  `Hom_pt(M, N)` with the discrete module `InternalHom G M N`.
 
 ## References
 
@@ -193,6 +201,89 @@ theorem ofDiscreteModulePair_evalTopPairing_flip_bil (f : N →+ N')
     _ = _ := (TopPairing.flip_bil (evalTopPairing G M N') m ((topRepMap f hf).hom φ)).symm
 
 end Pairing
+
+section FinitelyGenerated
+
+variable (G : Type u) [Group G] (M : Type v) [AddMonoid M] [AddMonoid.FG M]
+  [DistribMulAction G M] (N : Type w) [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]
+  [DistribMulAction G N]
+
+/-- For a finitely generated source and a discrete target, the underlying module of
+`PointwiseHom.topRep G M N` is discrete. This is the instance on `PointwiseHom G M N` read through
+the carrier, which instance search does not unfold. -/
+instance : DiscreteTopology (topRep G M N).V :=
+  inferInstanceAs (DiscreteTopology (PointwiseHom G M N))
+
+/-- **For a finitely generated source, the pointwise `Hom` is a discrete module**: the pointwise
+topology on `Hom_pt(M, N)` is then discrete, so `PointwiseHom.topRep G M N` is isomorphic to the
+discrete `G`-module `InternalHom G M N` of additive maps `M → N` with the conjugation action,
+entered through `TauCeti.ofDiscreteModule`. Both directions are the identity on additive maps. -/
+noncomputable def topRepIsoInternalHom :
+    topRep G M N ≅ ofDiscreteModule ℤ G (InternalHom G M N) where
+  hom := TopRep.ofHom (ρ := contRepresentation G M N)
+    (σ := (ofDiscreteModule ℤ G (InternalHom G M N)).ρ)
+    { toContinuousLinearMap :=
+        ⟨(toInternalHom (G := G) (M := M) (N := N)).toAddMonoidHom.toIntLinearMap,
+          continuous_of_discreteTopology⟩
+      isIntertwining' g := ContinuousLinearMap.ext fun f => by
+        simp only [ContinuousLinearMap.comp_apply, contRepresentation_apply]
+        -- `simp` cannot match `ofDiscreteModule_ρ_apply_apply` through the carrier, so cite it
+        exact (toInternalHom_smul g f).trans (ofDiscreteModule_ρ_apply_apply g _).symm }
+  inv := TopRep.ofHom (ρ := (ofDiscreteModule ℤ G (InternalHom G M N)).ρ)
+    (σ := contRepresentation G M N)
+    { toContinuousLinearMap :=
+        ⟨(toInternalHom (G := G) (M := M) (N := N)).symm.toAddMonoidHom.toIntLinearMap,
+          continuous_of_discreteTopology⟩
+      isIntertwining' g := ContinuousLinearMap.ext fun f => by
+        simp only [ContinuousLinearMap.comp_apply, contRepresentation_apply]
+        exact (congrArg _
+          (ofDiscreteModule_ρ_apply_apply (R := ℤ) (M := InternalHom G M N) g f)).trans
+          (toInternalHom_symm_smul g f) }
+  hom_inv_id := by ext f; exact toInternalHom.symm_apply_apply f
+  inv_hom_id := by ext f; exact toInternalHom.apply_symm_apply f
+
+variable {G M N}
+
+/-- The forward direction of `PointwiseHom.topRepIsoInternalHom` forgets the pointwise
+topology. -/
+@[simp]
+theorem topRepIsoInternalHom_hom_apply (f : PointwiseHom G M N) :
+    (topRepIsoInternalHom G M N).hom.hom f = toInternalHom f := by
+  -- after unfolding, both sides are `toInternalHom f`, read through `AddEquiv.toAddMonoidHom`
+  simp only [topRepIsoInternalHom]
+  rfl
+
+/-- The inverse direction of `PointwiseHom.topRepIsoInternalHom` regards an element of the
+internal `Hom` as a pointwise `Hom`. -/
+@[simp]
+theorem topRepIsoInternalHom_inv_apply (f : InternalHom G M N) :
+    (topRepIsoInternalHom G M N).inv.hom f = toInternalHom.symm f := by
+  -- after unfolding, both sides are `toInternalHom.symm f`, read through `AddEquiv.toAddMonoidHom`
+  simp only [topRepIsoInternalHom]
+  rfl
+
+end FinitelyGenerated
+
+section FinitelyGeneratedPairing
+
+variable {G : Type u} [Group G] {M : Type v} [AddCommGroup M] [AddMonoid.FG M]
+  [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M] {N : Type v} [AddCommGroup N]
+  [TopologicalSpace N] [DiscreteTopology N] [DistribMulAction G N]
+
+/-- **The evaluation pairings agree** along `PointwiseHom.topRepIsoInternalHom`: evaluating
+the image of `f` in the discrete module `InternalHom G M N` with the discrete evaluation pairing
+`TauCeti.InternalHom.evalPairing` is evaluating `f` with `PointwiseHom.evalTopPairing`. -/
+theorem ofDiscreteModulePairing_bil_topRepIsoInternalHom_hom
+    (f : PointwiseHom G M N) (m : M) :
+    (ofDiscreteModulePairing (InternalHom.evalPairing G)
+        (InternalHom.evalPairing_equivariant (G := G))).bil
+        ((topRepIsoInternalHom G M N).hom.hom f) m =
+      (evalTopPairing G M N).bil f m := by
+  rw [evalTopPairing_bil_apply, topRepIsoInternalHom_hom_apply, ← toInternalHom_apply f m,
+    ← InternalHom.evalPairing_apply]
+  exact ofDiscreteModulePairing_bil_apply _ _ (toInternalHom f) m
+
+end FinitelyGeneratedPairing
 
 end PointwiseHom
 

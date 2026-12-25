@@ -33,7 +33,8 @@ coclosed (`TauCeti.L2Form.toL2Form_mem_harmonicSpace_iff`), that is when it is h
 sense of `TauCeti.harmonicForms`; on a compact manifold every smooth form is compactly supported.
 That every form of `ℋᵏ⁺¹` is smooth, and that the two other summands are already closed on a
 compact manifold, are statements of elliptic regularity which this decomposition does not
-supply; the first is `TauCeti.L2Form.exists_smoothForm_ae_eq_of_mem_harmonicSpace`.
+supply; the first is `TauCeti.L2Form.exists_smoothForm_ae_eq_of_mem_harmonicSpace`, the second
+`TauCeti.L2Form.range_adjoint_weakCodifferential_sup_harmonicSpace_sup_range_adjoint_weakExtDeriv`.
 
 ## Main definitions
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import Mathlib.CategoryTheory.Generator.StrongGenerator
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.CategoryTheory.FinitelyPresentedFunctor.Basic
 
 import TauCeti.CategoryTheory.Functor.LocallySmall
@@ -48,13 +49,16 @@ finitely presented functors are additive, so `mod C` is a full subcategory of `M
   where `v` is the universe of the morphisms of `C`, by the Yoneda equivalence
   `ModCat.yonedaHomEquiv`.
 * `Projective ((ModCat.yoneda C).obj X)`: representable modules are projective.
-* `ModCat.preservesColimitsOfSize_of_evaluation`: a functor into modules preserves colimits if
-  each of its evaluations does.
+* `ModCat.preservesColimitsOfSize_of_evaluation` and
+  `ModCat.preservesColimitsOfShape_of_evaluation`: a functor into modules preserves colimits (of a
+  given shape) if each of its evaluations does.
 * `ModCat.exists_retract_coproduct_yoneda` shows that over an essentially small preadditive
   category, every projective module is a retract of a small coproduct of representable modules.
 * `TauCeti.ModCat.linear`: the scoped instance `Linear R (D ⥤+ AddCommGrpCat)` for an `R`-linear
   preadditive category `D`; after `open scoped TauCeti.ModCat`, specializing `D` to an opposite
   category gives `Linear R (ModCat D)`.
+* `(ModCat.yoneda C).Linear R`: for this structure, the Yoneda embedding of an `R`-linear
+  category is `R`-linear.
 
 ## References
 
@@ -91,16 +95,27 @@ instance hasFiniteBiproducts : HasFiniteBiproducts (ModCat.{w} C) :=
   HasFiniteBiproducts.of_hasFiniteProducts
 
 variable {C} in
-/-- A functor into modules preserves colimits if each of its evaluations does: colimits of
-additive functors are created by the inclusion into all functors, where they are computed
-objectwise. -/
+/-- A functor into modules preserves colimits of shape `J` if each of its evaluations does:
+colimits of additive functors are created by the inclusion into all functors, where they are
+computed objectwise. -/
+theorem preservesColimitsOfShape_of_evaluation {X : Type*} [Category* X] (G : X ⥤ ModCat.{w} C)
+    (J : Type*) [Category* J]
+    (h : ∀ c : C, PreservesColimitsOfShape J
+      (G ⋙ (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι ⋙ (evaluation _ _).obj (op c))) :
+    PreservesColimitsOfShape J G :=
+  have := Limits.preservesColimitsOfShape_of_evaluation
+    (G ⋙ (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι) J fun c ↦ h c.unop
+  preservesColimitsOfShape_of_reflects_of_preserves G (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι
+
+variable {C} in
+/-- A functor into modules preserves colimits if each of its evaluations does, by
+`ModCat.preservesColimitsOfShape_of_evaluation` at each shape. -/
 theorem preservesColimitsOfSize_of_evaluation {X : Type*} [Category* X] (G : X ⥤ ModCat.{w} C)
     (h : ∀ c : C, PreservesColimitsOfSize.{w₁, w₂}
       (G ⋙ (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι ⋙ (evaluation _ _).obj (op c))) :
-    PreservesColimitsOfSize.{w₁, w₂} G :=
-  have := preservesColimits_of_evaluation (G ⋙ (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι)
-    fun c ↦ h c.unop
-  preservesColimits_of_reflects_of_preserves G (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι
+    PreservesColimitsOfSize.{w₁, w₂} G where
+  preservesColimitsOfShape {J} _ :=
+    preservesColimitsOfShape_of_evaluation G J fun c ↦ (h c).preservesColimitsOfShape
 
 /-- The Yoneda embedding `X ↦ Hom(-, X)` of `C` into `Mod C`: the lift of `preadditiveYoneda`
 through the full subcategory of additive functors. It is fully faithful by the `ObjectProperty.lift`
@@ -257,6 +272,21 @@ open scoped TauCeti.ModCat in
 /-- **`Mod D` is `R`-linear** when `D` is, once the scope `TauCeti.ModCat` is open: specialize
 the scoped instance `ModCat.linear` to the source `Dᵒᵖ`. -/
 example (R : Type*) [Ring R] [Linear R D] : Linear R (ModCat.{w} D) := inferInstance
+
+open scoped TauCeti.ModCat in
+/-- The Yoneda embedding `X ↦ Hom(-, X)` of an `R`-linear category into `ModCat D`, with its
+`R`-linear structure `ModCat.linear`, is `R`-linear. -/
+instance ModCat.yoneda_linear (R : Type*) [Ring R] [Linear R D] : (ModCat.yoneda D).Linear R where
+  map_smul {X Y} f r := by
+    ext Z (g : Z.unop ⟶ X)
+    simp only [AdditiveFunctor.sourceLinear_smul_hom_app]
+    -- The elements of `((ModCat.yoneda D).obj X).obj.obj Z` are the arrows `Z.unop ⟶ X` only after
+    -- unfolding `ObjectProperty.lift`, so the evaluation lemmas `preadditiveYoneda_map_app_apply`
+    -- and `preadditiveYoneda_obj_map_apply` do not match the goal (rewriting with them leaves a
+    -- goal that is not type-correct at implicit transparency). After this unfolding Yoneda acts by
+    -- composition, so both sides are composites in `D` and equal `r • (g ≫ f)`.
+    change g ≫ (r • f) = (r • 𝟙 Z.unop) ≫ g ≫ f
+    simp
 
 end Linear
 

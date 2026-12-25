@@ -62,7 +62,8 @@ subgroup into congruence conditions on the bottom row of `γ`.
   effective image of `Γ` is a translate of `i` or `ρ`, with stabilizer order `2` or `3`.
 * `Subgroup.card_orderTwoElliptic_map_eq_zero` and `Subgroup.card_orderThreeElliptic_map_eq_zero`:
   a subgroup containing no conjugate of `S`, resp. of `T⁻¹ S`, has no elliptic points of order
-  `2`, resp. `3`.
+  `2`, resp. `3`. In particular a subgroup without `-1` has no elliptic points of order `2`
+  (`Subgroup.card_orderTwoElliptic_map_eq_zero_of_neg_one_notMem`).
 
 ## References
 
@@ -330,6 +331,28 @@ theorem _root_.Subgroup.exists_smul_eq_of_card_stabilizer_ne_one {z : ℍ}
     exacts [Or.inr ⟨γ, rfl, rfl⟩, absurd rfl hz]
   exact absurd (Γ.card_stabilizer_map_eq_one_of_orbit_ne hI hρ) hz
 
+/-- If neither elliptic generator has a conjugate in `Γ`, the effective action of `Γ`
+has trivial stabilizers on the upper half-plane. -/
+theorem _root_.Subgroup.stabilizer_map_eq_bot
+    (h₂ : ∀ γ : SL(2, ℤ), γ * S * γ⁻¹ ∉ Γ)
+    (h₃ : ∀ γ : SL(2, ℤ), γ * (T⁻¹ * S) * γ⁻¹ ∉ Γ) (z : ℍ) :
+    stabilizer (Γ.map sl2zToPSL2R) z = ⊥ := by
+  rw [← Subgroup.card_eq_one]
+  by_contra hcard
+  rcases Γ.exists_smul_eq_of_card_stabilizer_ne_one hcard with
+    ⟨γ, rfl, htwo⟩ | ⟨γ, rfl, hthree⟩
+  · rw [Γ.card_stabilizer_map_smul_I, ite_eq_right (h₂ γ)] at htwo
+    omega
+  · rw [Γ.card_stabilizer_map_smul_ρ, ite_eq_right (h₃ γ)] at hthree
+    omega
+
+/-- If neither elliptic generator has a conjugate in `Γ`, its effective action is free. -/
+theorem _root_.Subgroup.isCancelSMul_map
+    (h₂ : ∀ γ : SL(2, ℤ), γ * S * γ⁻¹ ∉ Γ)
+    (h₃ : ∀ γ : SL(2, ℤ), γ * (T⁻¹ * S) * γ⁻¹ ∉ Γ) :
+    IsCancelSMul (Γ.map sl2zToPSL2R) ℍ :=
+  isCancelSMul_iff_stabilizer_eq_bot.mpr (Γ.stabilizer_map_eq_bot h₂ h₃)
+
 /-- **No elliptic points of order two.** If no conjugate of `S` lies in `Γ`, then no orbit of the
 effective image of `Γ` has a stabilizer of order `2`. -/
 theorem _root_.Subgroup.card_orderTwoElliptic_map_eq_zero (h : ∀ γ : SL(2, ℤ), γ * S * γ⁻¹ ∉ Γ) :
@@ -342,6 +365,14 @@ theorem _root_.Subgroup.card_orderTwoElliptic_map_eq_zero (h : ∀ γ : SL(2, �
   · rw [Γ.card_stabilizer_map_smul_I] at hq
     simp [h γ] at hq
   · omega
+
+/-- **No elliptic points of order two without `-1`.** If `-1 ∉ Γ`, then no orbit of the effective
+image of `Γ` has a stabilizer of order `2`: a conjugate of `S` in `Γ` would square to `-1`. -/
+theorem _root_.Subgroup.card_orderTwoElliptic_map_eq_zero_of_neg_one_notMem (hΓ : -1 ∉ Γ) :
+    Nat.card {q : orbitRel.Quotient (Γ.map sl2zToPSL2R) ℍ // cardStabilizerOnOrbit q = 2} = 0 :=
+  Γ.card_orderTwoElliptic_map_eq_zero fun γ h ↦ hΓ <| by
+    have h2 := pow_mem h 2
+    rwa [conj_pow, sq, _root_.ModularGroup.S_mul_S_eq, mul_neg_one, neg_mul, mul_inv_cancel] at h2
 
 /-- **No elliptic points of order three.** If no conjugate of `T⁻¹ S` lies in `Γ`, then no orbit
 of the effective image of `Γ` has a stabilizer of order `3`. -/

@@ -48,6 +48,14 @@ homology are computed from those of the original fibration.
 * `TauCeti.fibrationLocalSystemSquareMap_id`, `TauCeti.fibrationLocalSystemSquareMap_comp`:
   over the identity of the base it is `TauCeti.fibrationLocalSystemMap`, and pasting squares
   composes the induced morphisms.
+* `TauCeti.fibrationLocalSystemSquareMap_id_id`,
+  `TauCeti.isQuasiIso_fibrationLocalSystemSquareMap_id_id`: the identity square induces the
+  identification with the pullback along the identity, a quasi-isomorphism.
+* `TauCeti.fibrationLocalSystemSquareMap_comp_pullback_map`: it is natural in maps over the two
+  bases.
+* `TauCeti.fibrationLocalSystemPullbackSndMap_comp_pullbackComp_hom_app`: the base-change square
+  along a composite is the paste of a square over the first map and the base-change square along
+  the second.
 * `TauCeti.isQuasiIso_fibrationLocalSystemSquareMap`: for Hurewicz fibrations, it is a
   quasi-isomorphism when `h` is a homotopy equivalence on the fibres.
 * `TauCeti.isQuasiIso_fibrationLocalSystemPullbackSndMap`: the DG local system of the base
@@ -122,6 +130,26 @@ theorem fibrationLocalSystemSquareMap_id {q : C(E', B)} (h : C(E, E')) (hh : q.c
     restrictScalarsEquiv_fibrationLocalSystemSquareMap_apply, fibrationLocalSystemMap_apply,
     MooreReplacement.Fiber.squareMap_id h hh]
 
+/-- **The identity square** of `p : E → B` induces the identification
+`C_*(F'_p) ≅ id^* C_*(F'_p)` of `TauCeti.DGLocalSystem.pullbackId`. -/
+theorem fibrationLocalSystemSquareMap_id_id :
+    fibrationLocalSystemSquareMap R (b := b) (.id E) (.id B) (p := p) (p' := p)
+        (by rw [ContinuousMap.comp_id, ContinuousMap.id_comp]) (ContinuousMap.id_apply b) =
+      (DGLocalSystem.pullbackId R).inv.app (fibrationLocalSystem R p b) := by
+  rw [← cancel_mono ((DGLocalSystem.pullbackId R).hom.app (fibrationLocalSystem R p b)),
+    fibrationLocalSystemSquareMap_id R (.id E) (ContinuousMap.comp_id p),
+    fibrationLocalSystemMap_id, Iso.inv_hom_id_app]
+  rfl
+
+/-- The morphism of DG local systems induced by the identity square of `p : E → B` is a
+quasi-isomorphism, being an isomorphism (`TauCeti.fibrationLocalSystemSquareMap_id_id`). -/
+theorem isQuasiIso_fibrationLocalSystemSquareMap_id_id :
+    DGRightModuleCat.IsQuasiIso (fibrationLocalSystemSquareMap R (b := b) (.id E) (.id B)
+      (p := p) (p' := p) (by rw [ContinuousMap.comp_id, ContinuousMap.id_comp])
+      (ContinuousMap.id_apply b)) := by
+  rw [fibrationLocalSystemSquareMap_id_id]
+  exact DGRightModuleCat.isQuasiIso_of_isIso _
+
 /-- **Pasting two commutative squares** induces the composite of the induced morphisms, read
 through the identification of the pullback along a composite with the composite of the pullbacks.
 -/
@@ -149,6 +177,33 @@ theorem fibrationLocalSystemSquareMap_comp {E'' B'' : Type u} [TopologicalSpace 
     MooreReplacement.Fiber.squareMap_comp h g h' g' hsq hsq' hg hg',
     cubicalChainModuleLinearMap_comp, LinearMap.comp_apply]
 
+/-- **Naturality of the morphism of a commutative square in maps over the two bases.** Let
+`p' ∘ h = g ∘ p` and `q' ∘ h' = g ∘ q` be commutative squares over the same map `g : B → B'`, and
+let `l : E → D` over `B` and `l' : E' → D'` over `B'` satisfy `h' ∘ l = l' ∘ h`. Then the morphism
+induced by the first square followed by the pullback along `g` of the morphism induced by `l'` is
+the morphism induced by `l` followed by the one induced by the second square. -/
+theorem fibrationLocalSystemSquareMap_comp_pullback_map {D D' : Type u} [TopologicalSpace D]
+    [TopologicalSpace D'] {q : C(D, B)} {q' : C(D', B')} (h : C(E, E')) (g : C(B, B'))
+    (hsq : p'.comp h = g.comp p) (hg : g b = b') (h' : C(D, D')) (hsq' : q'.comp h' = g.comp q)
+    (l : C(E, D)) (hl : q.comp l = p) (l' : C(E', D')) (hl' : q'.comp l' = p')
+    (hll' : h'.comp l = l'.comp h) :
+    fibrationLocalSystemSquareMap R h g hsq hg ≫
+        (DGLocalSystem.pullback R g hg).map (fibrationLocalSystemMap R l' hl') =
+      fibrationLocalSystemMap R l hl ≫ fibrationLocalSystemSquareMap R h' g hsq' hg := by
+  have hF : (MooreReplacement.Fiber.map (b := b') l' hl').comp
+      (MooreReplacement.Fiber.squareMap h g hsq hg) =
+        (MooreReplacement.Fiber.squareMap h' g hsq' hg).comp
+          (MooreReplacement.Fiber.map l hl) :=
+    ContinuousMap.ext fun x ↦ MooreReplacement.Fiber.ext (MooreReplacement.ext
+      (by simpa using (DFunLike.congr_fun hll' x.val.point).symm) (by simp))
+  ext x
+  apply (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) _).injective
+  rw [DGRightModuleCat.comp_apply, DGRightModuleCat.restrictScalars_map_apply,
+    DGRightModuleCat.comp_apply, restrictScalarsEquiv_fibrationLocalSystemSquareMap_apply,
+    restrictScalarsEquiv_fibrationLocalSystemSquareMap_apply, fibrationLocalSystemMap_apply,
+    fibrationLocalSystemMap_apply, ← LinearMap.comp_apply, ← LinearMap.comp_apply,
+    ← cubicalChainModuleLinearMap_comp, ← cubicalChainModuleLinearMap_comp, hF]
+
 /-- The morphism of DG local systems induced by the **base change square** of `p' : E' → B'`
 along `g : B → B'`, from the DG local system at `b` of the base change `B ×_{B'} E' → B` to the
 pullback along `g` of the DG local system of `p'` at `b'`. For a Hurewicz fibration `p'` it is a
@@ -158,6 +213,36 @@ abbrev fibrationLocalSystemPullbackSndMap (p' : C(E', B')) (g : C(B, B')) (hg : 
       (DGLocalSystem.pullback R g hg).obj (fibrationLocalSystem R p' b') :=
   fibrationLocalSystemSquareMap R (TopCat.pullbackSnd (TopCat.ofHom g) (TopCat.ofHom p')).hom g
     (TopCat.comp_pullbackSnd_eq_comp_pullbackFst (TopCat.ofHom g) (TopCat.ofHom p')) hg
+
+/-- **Pasting a square with a base-change square.** Let `q : E → X` be a map, `φ : B → B'` and
+`ψ : B' → X`, and let `h : B ×_X E → B' ×_X E` be a map of the base changes of `q` along `ψ ∘ φ`
+and `ψ` lying over `φ` and commuting with the projections to `E`. Then the morphism of DG local
+systems induced by the base-change square along `ψ ∘ φ`, read through
+`TauCeti.DGLocalSystem.pullbackComp`, is the one induced by the square of `h` over `φ` followed by
+the pullback along `φ` of the one induced by the base-change square along `ψ`. -/
+theorem fibrationLocalSystemPullbackSndMap_comp_pullbackComp_hom_app {X : Type u}
+    [TopologicalSpace X] {x : X} (q : C(E, X)) (ψ : C(B', X)) (φ : C(B, B')) (hψ : ψ b' = x)
+    (hφ : φ b = b') (hχ : (ψ.comp φ) b = x)
+    (h : TopCat.of {y : B × E // (ψ.comp φ) y.1 = q y.2} ⟶ TopCat.of {y : B' × E // ψ y.1 = q y.2})
+    (hsq : (TopCat.pullbackFst (TopCat.ofHom ψ) (TopCat.ofHom q)).hom.comp h.hom =
+      φ.comp (TopCat.pullbackFst (TopCat.ofHom (ψ.comp φ)) (TopCat.ofHom q)).hom)
+    (hh : h ≫ TopCat.pullbackSnd (TopCat.ofHom ψ) (TopCat.ofHom q) =
+      TopCat.pullbackSnd (TopCat.ofHom (ψ.comp φ)) (TopCat.ofHom q)) :
+    fibrationLocalSystemPullbackSndMap R q (ψ.comp φ) hχ ≫
+        (DGLocalSystem.pullbackComp R ψ φ hψ hφ).hom.app (fibrationLocalSystem R q x) =
+      fibrationLocalSystemSquareMap R h.hom φ hsq hφ ≫
+        (DGLocalSystem.pullback R φ hφ).map (fibrationLocalSystemPullbackSndMap R q ψ hψ) := by
+  -- The base-change square along `ψ ∘ φ` is the square of `pullbackSnd ψ ∘ h` over `ψ ∘ φ`, whose
+  -- top map is `pullbackSnd (ψ ∘ φ)` only propositionally.
+  have hcongr : ∀ (h₁ h₂ : C(TopCat.of {y : B × E // (ψ.comp φ) y.1 = q y.2}, E)) (_ : h₁ = h₂)
+      hsq₁ hsq₂, fibrationLocalSystemSquareMap R (p := (TopCat.pullbackFst (TopCat.ofHom
+        (ψ.comp φ)) (TopCat.ofHom q)).hom) (p' := q) h₁ (ψ.comp φ) hsq₁ hχ =
+        fibrationLocalSystemSquareMap R h₂ (ψ.comp φ) hsq₂ hχ := by
+    rintro _ _ rfl _ _
+    rfl
+  refine Eq.trans ?_ (fibrationLocalSystemSquareMap_comp R h.hom φ _ ψ hsq
+    (TopCat.comp_pullbackSnd_eq_comp_pullbackFst _ _) hφ hψ)
+  exact congrArg (· ≫ _) (hcongr _ _ (congrArg TopCat.Hom.hom hh).symm _ _)
 
 end SquareMap
 

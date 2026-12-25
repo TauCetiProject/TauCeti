@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Basic
+public import TauCeti.LinearAlgebra.IntegralLattice.Norm
 public import TauCeti.LinearAlgebra.Submodule.Primitive
 
 import TauCeti.LinearAlgebra.Quotient.Basic
@@ -64,6 +64,34 @@ namespace IsPrimitiveEmbedding
 
 variable {f : V →ₗ[ℚ] W} {g : W →ₗ[ℚ] X}
 
+/-- A primitive embedding restricts to a linear map between the integral carriers. -/
+def carrierMap (hf : IsPrimitiveEmbedding L M f) : L →ₗ[ℤ] M :=
+  (f.restrictScalars ℤ).restrict (fun x hx ↦ hf.map_carrier ⟨x, hx, rfl⟩)
+
+/-- The carrier map is the restriction of the ambient linear map. -/
+@[simp]
+theorem coe_carrierMap_apply (hf : IsPrimitiveEmbedding L M f) (x : L) :
+    (hf.carrierMap x : W) = f x := by
+  rfl
+
+/-- The integral carrier map preserves the integral form. -/
+@[simp]
+theorem integralForm_carrierMap (hf : IsPrimitiveEmbedding L M f) (x y : L) :
+    M.integralForm (hf.carrierMap x) (hf.carrierMap y) = L.integralForm x y := by
+  apply Int.cast_injective (α := ℚ)
+  simpa only [integralForm_cast, coe_carrierMap_apply] using hf.map_form x y
+
+/-- The rational pairing of embedded vectors is the cast integral pairing. -/
+theorem integralForm_cast_eq_form_apply (hf : IsPrimitiveEmbedding L M f) (x y : L) :
+    (L.integralForm x y : ℚ) = M.form (f x) (f y) := by
+  rw [integralForm_cast, hf.map_form]
+
+/-- The integral carrier map preserves the integral norm. -/
+@[simp]
+theorem integralNorm_carrierMap (hf : IsPrimitiveEmbedding L M f) (x : L) :
+    M.integralNorm (hf.carrierMap x) = L.integralNorm x := by
+  rw [integralNorm_apply, integralNorm_apply, hf.integralForm_carrierMap]
+
 /-- The identity is a primitive embedding, including for degenerate lattices. -/
 @[simp]
 theorem id (L : IntegralLattice V) : IsPrimitiveEmbedding L L LinearMap.id := by
@@ -88,6 +116,18 @@ theorem comp (hg : IsPrimitiveEmbedding M N g) (hf : IsPrimitiveEmbedding L M f)
     obtain ⟨a, ha, haz⟩ := hf.saturated z hz k hk ⟨x, hx, hfx⟩
     exact ⟨a, ha, by simp [LinearMap.comp_apply, haz]⟩
 
+/-- The carrier map of the identity embedding is the identity. -/
+@[simp]
+theorem carrierMap_id (L : IntegralLattice V) : (id L).carrierMap = LinearMap.id := by
+  ext x
+  simp
+
+/-- The carrier map of a composite embedding is the composite of the carrier maps.
+For simplification, supply both embedding proofs explicitly to this lemma. -/
+theorem carrierMap_comp (hg : IsPrimitiveEmbedding M N g) (hf : IsPrimitiveEmbedding L M f) :
+    (hg.comp hf).carrierMap = hg.carrierMap.comp hf.carrierMap := by
+  rfl
+
 /-- A primitive embedding has torsion-free integral cokernel. The submodule in the quotient
 is its image viewed inside the target carrier. -/
 theorem isTorsionFree_quotient (hf : IsPrimitiveEmbedding L M f) :
@@ -111,6 +151,24 @@ theorem apply_mem_carrier_iff (hf : IsPrimitiveEmbedding L M f) (x : V) :
     exact hf.map_carrier ⟨x, hx, rfl⟩
 
 end IsPrimitiveEmbedding
+
+/-- An injective form-preserving rational linear map is a primitive embedding exactly when the
+source carrier is the preimage of the target carrier. -/
+theorem isPrimitiveEmbedding_iff_forall_apply_mem_carrier_iff (f : V →ₗ[ℚ] W)
+    (hi : Function.Injective f) (hB : ∀ x y, M.form (f x) (f y) = L.form x y) :
+    IsPrimitiveEmbedding L M f ↔ ∀ x, f x ∈ M.carrier ↔ x ∈ L.carrier := by
+  refine ⟨fun hf ↦ hf.apply_mem_carrier_iff, fun h ↦ ⟨hi, hB, ?_, ?_⟩⟩
+  · rintro _ ⟨x, hx, rfl⟩
+    rw [LinearMap.restrictScalars_apply]
+    exact (h x).2 hx
+  · rintro y hy k hk ⟨x, -, hxy⟩
+    rw [LinearMap.restrictScalars_apply] at hxy
+    -- Over `ℚ`, `y` is the image of `k⁻¹ • x`, which is integral because `y` is.
+    have hk' : (k : ℚ) ≠ 0 := Int.cast_ne_zero.mpr hk
+    have hfy : f ((k : ℚ)⁻¹ • x) = y := by
+      rw [map_smul, hxy, ← Int.cast_smul_eq_zsmul ℚ, inv_smul_smul₀ hk']
+    refine ⟨(k : ℚ)⁻¹ • x, (h _).1 (hfy ▸ hy), ?_⟩
+    rw [LinearMap.restrictScalars_apply, hfy]
 
 /-- Postcomposition with a lattice isometry preserves and reflects primitivity. -/
 @[simp]

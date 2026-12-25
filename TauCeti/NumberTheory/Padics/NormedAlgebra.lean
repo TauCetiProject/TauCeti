@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.NumberTheory.Padics.PadicNumbers
+public import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
 
 /-!
@@ -21,7 +22,9 @@ spectral norm, so an element `x` whose minimal polynomial has degree `d` and con
 any algebraic element `x` over `ℚ_[p]` with `‖x‖ < 1` satisfies `‖x‖ ^ d ≤ p⁻¹`.
 
 In any normed field extension of `ℚ_[p]`, an element `π` with `‖π‖ ^ e = ‖p‖` behaves like a
-uniformizer: the nonzero terms `aᵢ πⁱ`, `i < e`, have pairwise distinct norms.
+uniformizer: the nonzero terms `aᵢ πⁱ`, `i < e`, have pairwise distinct norms. This is the case
+`d = 1`, `c = p` of `TauCeti.pairwise_norm_mul_pow_ne`, which also applies to coefficients in a
+subfield of degree `d` over `ℚ_[p]`, a relative expansion.
 
 ## Main results
 
@@ -85,28 +88,10 @@ theorem pairwise_norm_smul_pow_ne {p : ℕ} [Fact p.Prime] {K : Type*} [NormedFi
     [NormedAlgebra ℚ_[p] K] {π : K} {e : ℕ} {a : ℕ → ℚ_[p]} {s : Finset ℕ}
     (hπe : ‖π‖ ^ e = (p : ℝ)⁻¹) (hs : ∀ i ∈ s, i < e ∧ a i ≠ 0) :
     (s : Set ℕ).Pairwise fun i j ↦ ‖a i • π ^ i‖ ≠ ‖a j • π ^ j‖ := by
-  -- `0 < ‖π‖ < 1` follows from `‖π‖ ^ e = p⁻¹ < 1`.
-  have hp : 1 < (p : ℝ) := by exact_mod_cast (Fact.out : p.Prime).one_lt
-  have hp1 : (p : ℝ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ hp
-  have he : e ≠ 0 := by
-    rintro rfl
-    exact hp1.ne' (by rwa [pow_zero] at hπe)
-  have hπ1 : ‖π‖ < 1 := (pow_lt_one_iff_of_nonneg (norm_nonneg π) he).mp (hπe ▸ hp1)
-  have hπ0 : 0 < ‖π‖ := lt_of_pow_lt_pow_left₀ e (norm_nonneg π) (by
-    rw [zero_pow he, hπe]
-    exact inv_pos.mpr (zero_lt_one.trans hp))
-  have h_norm (i : ℕ) (ha : a i ≠ 0) : ‖a i • π ^ i‖ = ‖π‖ ^ ((e : ℤ) * (a i).valuation + i) := by
-    rw [norm_smul, norm_pow, Padic.norm_eq_zpow_neg_valuation ha, zpow_add₀ hπ0.ne', zpow_mul,
-      zpow_natCast, hπe, zpow_natCast, inv_zpow', zpow_neg]
-  intro i hi j hj hij h
-  obtain ⟨hie, hai⟩ := hs i hi
-  obtain ⟨hje, haj⟩ := hs j hj
-  rw [h_norm i hai, h_norm j haj, zpow_right_inj₀ hπ0 hπ1.ne] at h
-  have h_mod := congrArg (· % (e : ℤ)) h
-  simp only [Int.mul_add_emod_self_left] at h_mod
-  exact hij (by
-    rw [Int.emod_eq_of_lt (by positivity) (by exact_mod_cast hie),
-      Int.emod_eq_of_lt (by positivity) (by exact_mod_cast hje)] at h_mod
-    exact_mod_cast h_mod)
+  simp only [Algebra.smul_def]
+  refine pairwise_norm_mul_pow_ne (c := p) (d := 1) (by exact_mod_cast (Fact.out : p.Prime).pos)
+    (by exact_mod_cast (Fact.out : p.Prime).one_lt.ne') (by rwa [one_mul])
+    fun i hi ↦ ⟨(hs i hi).1, -(a i).valuation, ?_⟩
+  rw [pow_one, norm_algebraMap', Padic.norm_eq_zpow_neg_valuation (hs i hi).2]
 
 end TauCeti

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.GroupTheory.DoubleCoset.ClassSum
-public import TauCeti.Topology.Algebra.Group.Cocompact
+import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Finite class sets of compact quotients
@@ -93,11 +95,8 @@ theorem compactSpace_quotient_of_finite_doubleCoset
     (Γ K : Subgroup G) (hK : IsCompact (K : Set G))
     [Finite (DoubleCoset.Quotient (Γ : Set G) K)] : CompactSpace (G ⧸ Γ) := by
   obtain ⟨C, hC, hΓC⟩ := exists_isCompact_mul_eq_univ_of_finite_doubleCoset Γ K hK
-  have hCΓ : C⁻¹ * (Γ : Set G) = univ := by
-    have hinv := congrArg (fun S : Set G ↦ S⁻¹) hΓC
-    simpa only [mul_inv_rev, inv_coe_set, inv_univ] using hinv
-  have himage := QuotientGroup.image_mk_eq_univ_iff.mpr hCΓ
-  exact isCompact_univ_iff.mp (himage ▸ hC.inv.image QuotientGroup.continuous_mk)
+  refine QuotientGroup.compactSpace_of_isCompact_mul_eq_univ hC.inv ?_
+  simpa only [mul_inv_rev, inv_coe_set, inv_univ] using congrArg (·⁻¹) hΓC
 
 /-- A discrete subgroup has finite stabilizers at every compact level. -/
 theorem finite_mackeySubgroup_of_isCompact (Γ K : Subgroup G) [DiscreteTopology Γ]
@@ -112,6 +111,14 @@ theorem finite_mackeySubgroup_of_isCompact (Γ K : Subgroup G) [DiscreteTopology
         g⁻¹, mem_singleton _, by simp [mul_assoc]⟩⟩
   have : Finite {γ : Γ // (γ : G) ∈ ({g} * (K : Set G)) * {g⁻¹}} := hfin.to_subtype
   exact Finite.of_injective f fun x y h ↦ Subtype.ext (congrArg (fun z ↦ (z.val : G)) h)
+
+/-- A Mackey stabilizer of a discrete subgroup at a compact level has nonzero cardinality
+in a characteristic-zero ring. -/
+theorem natCast_card_mackeySubgroup_ne_zero {R : Type*} [AddMonoidWithOne R] [CharZero R]
+    (Γ K : Subgroup G) [DiscreteTopology Γ] (hK : IsCompact (K : Set G)) (g : G) :
+    (Nat.card (TauCeti.mackeySubgroup g K Γ) : R) ≠ 0 := by
+  have := Γ.finite_mackeySubgroup_of_isCompact K hK g
+  exact Nat.cast_ne_zero.2 Nat.card_pos.ne'
 
 /-- A discrete subgroup with compact coset space has finite type at every compact open level. -/
 theorem hasFiniteType_of_compactSpace_quotient

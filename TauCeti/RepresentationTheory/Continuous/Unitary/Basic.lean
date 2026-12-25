@@ -18,7 +18,10 @@ continuous linear operators, and records the basic inner-product identities, the
 and that unitarity passes to restrictions. For a group, each action map of a unitary representation
 is bundled as a linear isometric equivalence, `IsUnitary.toLinearIsometryEquiv`, and the adjoint of
 an intertwining map between unitary representations intertwines them in the reverse direction,
-`ContIntertwiningMap.adjoint`.
+`ContIntertwiningMap.adjoint`. The product of a word whose letters each move a vector by at most
+`m` moves it by at most the length of the word times `m` (`IsUnitary.norm_map_list_prod_sub_le`),
+and a unitary group representation moves a vector by `g⁻¹` as much as by `g`
+(`IsUnitary.norm_map_inv_sub`).
 
 The operator characterizations reuse Mathlib's adjoint and unitary-operator theory.
 
@@ -119,9 +122,28 @@ theorem norm_inner_map_le (hπ : IsUnitary π) (g : G) (v w : V) :
     ‖⟪π g v, w⟫_𝕜‖ ≤ ‖π g v‖ * ‖w‖ := norm_inner_le_norm _ _
     _ = ‖v‖ * ‖w‖ := by rw [hπ.norm_map]
 
+/-- **Displacement along a word.** If each letter of a word `l` moves `v` by at most `m` under a
+unitary representation, then the product of the word moves `v` by at most `|l| m`. -/
+theorem norm_map_list_prod_sub_le (hπ : IsUnitary π) {l : List G} {v : V} {m : ℝ}
+    (h : ∀ g ∈ l, ‖π g v - v‖ ≤ m) : ‖π l.prod v - v‖ ≤ l.length * m := by
+  have hmul (g k : G) : ‖π (g * k) v - v‖ ≤ ‖π g v - v‖ + ‖π k v - v‖ := by
+    rw [map_mul, mul_apply_eq_comp, add_comm, ← hπ.norm_map g (π k v - v), map_sub]
+    simpa only [dist_eq_norm] using dist_triangle (π g (π k v)) (π g v) v
+  exact (List.apply_prod_le_sum_map l (fun g ↦ ‖π g v - v‖) (by simp) hmul).trans
+    ((List.sum_le_length_nsmul _ m (by simpa using h)).trans_eq (by simp))
+
 section
 
 variable [CompleteSpace V]
+
+/-- The Riesz representative of an invariant continuous linear functional is fixed by the
+unitary action. -/
+theorem toDual_symm_mem_invariants (hπ : IsUnitary π) (ℓ : StrongDual 𝕜 V)
+    (hℓ : ∀ g v, ℓ (π g v) = ℓ v) : (InnerProductSpace.toDual 𝕜 V).symm ℓ ∈ π.invariants := by
+  refine (π.mem_invariants _).2 fun g ↦ ?_
+  apply eq_of_norm_le_re_inner_eq_norm_sq (𝕜 := 𝕜) (by rw [hπ.norm_map])
+  rw [inner_re_symm, InnerProductSpace.toDual_symm_apply, hℓ, ← InnerProductSpace.toDual_symm_apply,
+    inner_self_eq_norm_sq]
 
 /-- The adjoint of a unitary action operator is a left inverse. -/
 theorem adjoint_comp_self (hπ : IsUnitary π) (g : G) :
@@ -230,6 +252,12 @@ theorem norm_conj_apply_le (hπ : IsUnitary π) (R : V →L[𝕜] V) (g : G) (v 
     ‖π g (R (π g⁻¹ v))‖ ≤ ‖R‖ * ‖v‖ := by
   rw [hπ.norm_map]
   simpa only [hπ.norm_map] using R.le_opNorm (π g⁻¹ v)
+
+omit [CompleteSpace V] in
+/-- A unitary group representation moves a vector by `g⁻¹` exactly as much as by `g`. -/
+theorem norm_map_inv_sub (hπ : IsUnitary π) (g : G) (v : V) :
+    ‖π g⁻¹ v - v‖ = ‖π g v - v‖ := by
+  rw [← hπ.norm_map g, map_sub, π.apply_inv_apply, norm_sub_rev]
 
 end IsUnitary
 

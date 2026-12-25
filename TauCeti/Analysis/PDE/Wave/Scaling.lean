@@ -194,9 +194,10 @@ let `Pⱼ` be the `L²` Fourier multiplier with symbol `ψⱼ`, and let `q, r �
 
 holds on the whole time line for every `f ∈ L²(E)`, then `s = n / 2 - n / r - 1 / q`, where `1 / r`
 and `1 / q` are `0` for an infinite exponent. This is the regularity of the estimates
-`ContDiffBump.exists_eLpNorm_eLpNorm_halfWavePropagator_le_tsum_of_le_endpoint`, at the pairs
-`(2, r)`, and `ContDiffBump.exists_eLpNorm_top_eLpNorm_halfWavePropagator_le_tsum`, at the pairs
-`(∞, r)`, `r = ∞` included. -/
+`ContDiffBump.exists_eLpNorm_eLpNorm_halfWavePropagator_le_tsum_of_two_le`, at the
+wave-admissible pairs with `2 ≤ q < ∞`, and
+`ContDiffBump.exists_eLpNorm_top_eLpNorm_halfWavePropagator_le_tsum`, at the pairs `(∞, r)`,
+`r = ∞` included in both. -/
 theorem eq_of_eLpNorm_eLpNorm_halfWavePropagator_le_tsum [Nontrivial E]
     {m : ℤ → Lp ℂ ∞ (volume : Measure E)}
     (hm : ∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) {q r : ℝ≥0∞} (hq : q ≠ 0)

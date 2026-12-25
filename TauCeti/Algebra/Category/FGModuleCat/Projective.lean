@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Category.FGModuleCat.Basic
 public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.Algebra.Module.Shrink
-public import TauCeti.CategoryTheory.Abelian.Projective.Dimension
+public import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 
 /-!
 # Projective objects and projective dimension of finitely generated modules
@@ -122,6 +122,12 @@ theorem projective_obj_iff [Small.{v} R] (X : FGModuleCat.{v} R) :
     Projective X.obj ↔ Projective X :=
   (IsProjective.iff_projective X).symm.trans
     ⟨fun _ ↦ projective_of_moduleProjective R X, fun _ ↦ moduleProjective_of_projective X⟩
+
+/-- The inclusion of finitely generated modules into all modules preserves projectives. -/
+instance [Small.{v} R] :
+    (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)).PreservesProjectiveObjects :=
+  -- By definition, `forget₂` is the full-subcategory inclusion sending `X` to `X.obj`.
+  ⟨fun {X} hX ↦ (projective_obj_iff X).2 hX⟩
 
 /-- An equivalence between the categories of finitely generated modules carries the regular module
 to a projective module. -/

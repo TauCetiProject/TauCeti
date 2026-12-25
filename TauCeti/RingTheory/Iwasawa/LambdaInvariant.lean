@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.Iwasawa.MuInvariant
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.HeightOne
 
 import Mathlib.NumberTheory.Padics.PadicIntegers
-import TauCeti.NumberTheory.Padics.PowerSeriesIdeal
+import TauCeti.NumberTheory.Padics.PowerSeries.Ideal
 import TauCeti.RingTheory.Polynomial.Distinguished
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 
@@ -133,8 +133,7 @@ theorem monic_charPoly : (charPoly O M).Monic :=
 /-- The characteristic polynomial of a torsion module is read off its characteristic divisor. -/
 theorem charPoly_eq_prod_charDivisor (hM : Module.IsTorsion O⟦X⟧ M) :
     charPoly O M = (charDivisor O⟦X⟧ M).prod fun 𝔭 n ↦ 𝔭.distinguishedGenerator ^ n := by
-  rw [charPoly_def, (LinearEquiv.ofTop _
-    (eq_top_iff.mpr fun x _ ↦ (mem_torsion_iff x).mpr (@hM x))).charDivisor_eq]
+  rw [charPoly_def, hM.charDivisor_torsion_eq]
 
 /-- The characteristic polynomial of `M` is that of its torsion submodule. -/
 @[simp]
@@ -401,7 +400,7 @@ theorem finite_iff_muInvariant_eq_zero_and_lambdaInvariant_eq_zero
   rw [← isPseudoNull_iff_finite (PowerSeries.ringKrullDim_of_isDiscreteValuationRing (R := O))]
   refine ⟨fun h ↦ ⟨?_, h.lambdaInvariant_eq_zero⟩,
     fun ⟨hmu, hlam⟩ ↦ (charIdeal_eq_top_iff hM).mp ?_⟩
-  · rw [muInvariant_eq_charDivisor hM, h.charDivisor_eq_zero, Finsupp.zero_apply]
+  · rw [muInvariant_eq_charDivisor hM, h.charDivisor_eq_zero, zero_apply]
   · have hpoly : charPoly O M = 1 :=
       (monic_charPoly (O := O) (M := M)).natDegree_eq_zero.mp
         ((lambdaInvariant_def (O := O) (M := M)) ▸ hlam)

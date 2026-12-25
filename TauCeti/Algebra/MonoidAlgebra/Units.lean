@@ -22,6 +22,9 @@ additive submonoid `S` of a lattice, the permitted exponents are precisely those
 `MonoidAlgebra.unitsEquiv` identifies the unit group with the product of the coefficient
 unit group and the unit group of the monoid. `AddMonoidAlgebra.unitsEquiv` gives the additive
 version, with the additive unit group written multiplicatively.
+For an additive commutative group `Y`, `TauCeti.groupAlgebraUnit R y` is the monomial unit
+with exponent `y` and coefficient one.
+
 The support argument uses Mathlib's `TwoUniqueProds` and
 `MonoidAlgebra.coeff_mul_mul_of_uniqueMul`: a product with singleton support cannot have
 two distinct uniquely represented products with nonzero coefficients.
@@ -58,6 +61,16 @@ theorem coe_inv_unitsSingle (p : Rˣ × Mˣ) :
       single ((p.2⁻¹ : Mˣ) : M) ((p.1⁻¹ : Rˣ) : R) := by
   rw [← map_inv, coe_unitsSingle, Prod.snd_inv, Prod.fst_inv]
 
+/-- A monomial whose exponent and coefficient are units is a unit. -/
+@[to_additive (dont_translate := R) isUnit_single
+/-- A monomial whose exponent is an additive unit and whose coefficient is a unit is a unit. -/]
+theorem isUnit_single {a : M} {r : R} (ha : IsUnit a) (hr : IsUnit r) :
+    IsUnit (single a r : MonoidAlgebra R M) := by
+  obtain ⟨u, rfl⟩ := ha
+  obtain ⟨v, rfl⟩ := hr
+  exact isUnit_iff_exists.mpr ⟨single ((u⁻¹ : Mˣ) : M) ((v⁻¹ : Rˣ) : R),
+    by simp [single_mul_single, one_def], by simp [single_mul_single, one_def]⟩
+
 /-- A monomial is a unit exactly when its exponent and coefficient are units. This does not
 require a domain or a unique-products hypothesis. -/
 @[to_additive (dont_translate := R) (attr := simp) isUnit_single_iff
@@ -85,9 +98,7 @@ theorem isUnit_single_iff [Nontrivial R] (a : M) (r : R) :
       (fun _ _ ↦ Units.mul_eq_one_iff_eq_inv)] at hs
     exact ⟨u.isUnit, isUnit_iff_exists.mpr
       ⟨g.coeff ((u⁻¹ : Mˣ) : M), by simpa using hr, by simpa using hs⟩⟩
-  · rintro ⟨⟨u, rfl⟩, ⟨v, rfl⟩⟩
-    exact isUnit_iff_exists.mpr ⟨single ((u⁻¹ : Mˣ) : M) ((v⁻¹ : Rˣ) : R),
-      by simp [single_mul_single, one_def], by simp [single_mul_single, one_def]⟩
+  · exact fun h ↦ isUnit_single h.1 h.2
 
 /-- The coefficient unit and the unit exponent of a monomial unit are unique. -/
 theorem unitsSingle_injective [Nontrivial R] :
@@ -283,3 +294,36 @@ theorem val_eq_single_unitsEquiv (u : (AddMonoidAlgebra R M)ˣ) :
 end NoZeroDivisors
 
 end AddMonoidAlgebra
+
+namespace TauCeti
+
+variable (R : Type*) [CommSemiring R] {Y : Type*} [AddCommGroup Y]
+
+/-- The unit `e_y` of the group algebra `R[Y]`. -/
+noncomputable def groupAlgebraUnit (y : Y) : (AddMonoidAlgebra R Y)ˣ :=
+  (AddMonoidAlgebra.of R Y).toHomUnits (Multiplicative.ofAdd y)
+
+/-- The monomial unit is the canonical group-algebra homomorphism lifted to units. -/
+theorem groupAlgebraUnit_def (y : Y) :
+    groupAlgebraUnit R y = (AddMonoidAlgebra.of R Y).toHomUnits (Multiplicative.ofAdd y) := (rfl)
+
+@[simp] theorem val_groupAlgebraUnit (y : Y) :
+    (groupAlgebraUnit R y : AddMonoidAlgebra R Y) = AddMonoidAlgebra.single y 1 := by
+  simp [groupAlgebraUnit]
+
+theorem groupAlgebraUnit_add (y z : Y) :
+    groupAlgebraUnit R (y + z) = groupAlgebraUnit R y * groupAlgebraUnit R z :=
+  Units.ext (by simp [AddMonoidAlgebra.single_mul_single])
+
+@[simp] theorem groupAlgebraUnit_zero : groupAlgebraUnit R (0 : Y) = 1 :=
+  Units.ext (by simp [AddMonoidAlgebra.one_def])
+
+theorem groupAlgebraUnit_neg (y : Y) : groupAlgebraUnit R (-y) = (groupAlgebraUnit R y)⁻¹ :=
+  eq_inv_of_mul_eq_one_left (by rw [← groupAlgebraUnit_add, neg_add_cancel, groupAlgebraUnit_zero])
+
+@[simp] theorem val_inv_groupAlgebraUnit (y : Y) :
+    (((groupAlgebraUnit R y)⁻¹ : (AddMonoidAlgebra R Y)ˣ) : AddMonoidAlgebra R Y) =
+      AddMonoidAlgebra.single (-y) 1 := by
+  rw [← groupAlgebraUnit_neg, val_groupAlgebraUnit]
+
+end TauCeti

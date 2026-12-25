@@ -83,6 +83,44 @@ theorem integralNorm_rankOne_eq {a : ℤ} (w : rankOne a) {k : ℤ}
     (hw : (w : ℚ) = k) : (rankOne a).integralNorm w = a * k ^ 2 := by
   rw [integralNorm_apply, integralForm_rankOne_eq w w hw hw, pow_two, mul_assoc]
 
+/-- The rank-one lattice `⟨a⟩` has no vectors of integer norm `n` if no integer
+`k` satisfies `a * k ^ 2 = n`. -/
+theorem vectorsOfNorm_rankOne_intCast_eq_empty {a n : ℤ} (h : ∀ k : ℤ, a * k ^ 2 ≠ n) :
+    (rankOne a).vectorsOfNorm (n : ℚ) = ∅ := by
+  apply Set.eq_empty_iff_forall_notMem.mpr
+  intro x hx
+  obtain ⟨k, hk⟩ := (mem_rankOne_carrier_iff a x).mp x.property
+  exact h k ((integralNorm_rankOne_eq x hk.symm).symm.trans
+    ((rankOne a).mem_vectorsOfNorm_intCast.mp hx))
+
+/-- The identification of `ℤ` with the carrier of the rank-one lattice `⟨a⟩`. -/
+noncomputable def rankOneCarrierEquiv (a : ℤ) : ℤ ≃ₗ[ℤ] rankOne a :=
+  (LinearEquiv.funUnique (Fin 1) ℤ ℤ).symm.trans
+    (ofGramMatrix.basis (Basis.singleton (Fin 1) ℚ) (rankOneMatrix a)
+      (isSymm_rankOneMatrix a)).equivFun.symm
+
+/-- An integer viewed in `⟨a⟩` through `rankOneCarrierEquiv` is its rational cast. -/
+@[simp]
+theorem coe_rankOneCarrierEquiv_apply (a x : ℤ) :
+    ((rankOneCarrierEquiv a x : rankOne a) : ℚ) = (x : ℚ) := by
+  unfold rankOneCarrierEquiv rankOne
+  rw [LinearEquiv.trans_apply, Basis.equivFun_symm_apply]
+  simp
+
+/-- The inverse of `rankOneCarrierEquiv` recovers the integer coordinate of a carrier vector. -/
+@[simp]
+theorem coe_rankOneCarrierEquiv_symm_apply (a : ℤ) (w : rankOne a) :
+    (((rankOneCarrierEquiv a).symm w : ℤ) : ℚ) = (w : ℚ) := by
+  simpa only [coe_rankOneCarrierEquiv_apply] using
+    congrArg (fun u : rankOne a ↦ (u : ℚ)) ((rankOneCarrierEquiv a).apply_symm_apply w)
+
+/-- The integral form of `⟨a⟩` in integer coordinates is `a * x * y`. -/
+@[simp]
+theorem integralForm_rankOneCarrierEquiv (a x y : ℤ) :
+    (rankOne a).integralForm (rankOneCarrierEquiv a x) (rankOneCarrierEquiv a y) = a * x * y :=
+  integralForm_rankOne_eq _ _
+    (coe_rankOneCarrierEquiv_apply a x) (coe_rankOneCarrierEquiv_apply a y)
+
 /-- Every member of the family has rank one, including the zero form. -/
 @[simp]
 theorem finrank_rankOne (a : ℤ) : finrank ℤ (rankOne a) = 1 := by

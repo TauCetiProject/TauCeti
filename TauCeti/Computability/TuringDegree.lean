@@ -9,11 +9,13 @@ public import Mathlib.Algebra.Group.Indicator
 public import Mathlib.Computability.Reduce
 public import Mathlib.Computability.TuringDegree
 public import TauCeti.Data.Nat.Pairing
+import Mathlib.Algebra.GroupWithZero.Indicator
 import TauCeti.Computability.RE
 import TauCeti.Computability.RecursiveIn
+import TauCeti.Data.PFun.Basic
 
 /-!
-# Set oracles, the Turing join and the least degree
+# Set oracles, the Turing join, the least degree and extensions of oracles
 
 Mathlib's `TuringReducible` compares partial functions `ℕ →. ℕ`. A set of naturals is used as an
 oracle through its characteristic function: `A.oracle` is the total partial function with values
@@ -33,6 +35,16 @@ computable permutation of the naturals, and its part in a column `{⟨x, e⟩ | 
 equivalent to its `e`-th section. The least Turing degree consists of the partial computable
 functions; on sets, it is the degree of the computable sets.
 
+A total function Turing reducible to an oracle `f` is Turing reducible to every pointwise extension
+of `f` in the order of `Part`, since a computation that only queries the oracle at defined inputs
+cannot tell `f` from its extension. In particular, a total function, such as the characteristic
+function of a set, computable from an oracle extended by a constant function is computable
+(**constant simulation**). The restriction `PFun.res (fun _ => c) X` of a constant to a set `X` is
+such an oracle: it is computable from `X`, and it is partial computable only when `X` is c.e., yet
+every set computable from it is computable. So for `X` not c.e., its degree lies above `⊥` but
+bounds no nonzero degree of a set, which is why the degrees of partial functions do not represent
+the degrees of sets faithfully.
+
 ## Main definitions
 
 * `Set.oracle`: the characteristic function of a set of naturals, as an oracle.
@@ -43,11 +55,14 @@ functions; on sets, it is the degree of the computable sets.
 
 ## Main results
 
+* `Set.mem_oracle_iff`: membership characterization of the value of a set oracle.
+* `Set.oracle_injective`: a set is determined by its oracle.
 * `ManyOneReducible.turingReducible_oracle`, `OneOneReducible.turingReducible_oracle`: a many-one
   or one-one reduction of sets gives a Turing reduction of their oracles.
 * `TuringReducible.turingJoin_left`, `TuringReducible.turingJoin_right`,
   `PFun.turingJoin_turingReducible_iff`: the Turing join is the least upper bound for Turing
   reducibility.
+* `Set.rePred_mem_turingJoin`: the parity join of two c.e. sets is c.e.
 * `Set.oracle_turingJoin_turingEquivalent`: the oracle of the parity join of two sets is Turing
   equivalent to the Turing join of their oracles.
 * `Set.oracle_turingJoin_turingReducible_iff`: the parity join is the least upper bound of two sets
@@ -83,6 +98,17 @@ functions; on sets, it is the degree of the computable sets.
   computable functions.
 * `Function.turingEquivalent_oracle_preimage_unpair_graph`: graph coding, a total function is
   Turing equivalent to the set of codes `Nat.pair x (g x)` of its graph.
+* `TuringReducible.of_le_of_forall_dom`: a total function reducible to `f` is reducible to every
+  pointwise extension of `f`, in the order of `Part`.
+* `TuringReducible.partrec_of_le`: a total function reducible to an oracle extended by a partial
+  computable function is partial computable.
+* `TuringReducible.partrec_of_le_const`: **constant simulation**, a total function reducible to an
+  oracle extended by a constant function is partial computable.
+* `PFun.res_const_turingReducible_oracle`: `PFun.res (fun _ => c) X` is computable from `X`.
+* `PFun.res_turingReducible_const_iff`: the restriction of a computable function to `X` is
+  computable from a constant oracle only when `X` is c.e., although the function extends it.
+* `TuringReducible.computablePred_of_oracle_res`: every set computable from `PFun.res f X`, for a
+  computable `f`, is computable.
 
 ## References
 
@@ -122,11 +148,21 @@ noncomputable def oracle (A : Set ℕ) : ℕ →. ℕ :=
 theorem oracle_apply (A : Set ℕ) (n : ℕ) : A.oracle n = Part.some (A.indicator 1 n) :=
   (rfl)
 
+/-- `y` is the value of `A.oracle` at `n` exactly when `n ∈ A` and `y = 1`, or `n ∉ A` and
+`y = 0`. -/
+theorem mem_oracle_iff {A : Set ℕ} {n y : ℕ} :
+    y ∈ A.oracle n ↔ (n ∈ A ∧ y = 1) ∨ (n ∉ A ∧ y = 0) := by
+  by_cases hn : n ∈ A <;> simp [oracle_apply, hn]
+
 /-- The oracle of `A` is its characteristic function `A.indicator 1`, lifted to a partial
 function. -/
 theorem oracle_eq_indicator (A : Set ℕ) :
     A.oracle = ((A.indicator 1 : ℕ → ℕ) : ℕ →. ℕ) :=
   (rfl)
+
+/-- A set is determined by its oracle. -/
+theorem oracle_injective : Function.Injective Set.oracle := fun _ _ h =>
+  indicator_one_inj ℕ (funext fun n => Part.some_injective (congrFun h n))
 
 /-- A set's characteristic function is computable in its own oracle. -/
 theorem computableIn_indicator (A : Set ℕ) : ComputableIn {A.oracle} (A.indicator 1 : ℕ → ℕ) :=
@@ -530,6 +566,13 @@ odd, and in `A` if `n` is even. -/
 theorem mem_turingJoin : n ∈ A.turingJoin B ↔ n.div2 ∈ cond n.bodd B A := by
   obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' n <;> simp [Nat.div2_val, Nat.bodd_mul]
 
+/-- The parity join of two c.e. sets is c.e. -/
+theorem rePred_mem_turingJoin (hA : REPred (· ∈ A)) (hB : REPred (· ∈ B)) :
+    REPred (· ∈ A.turingJoin B) :=
+  ((Primrec.nat_double.to_comp.rePred_mem_image hA).or
+    (Primrec.nat_double_succ.to_comp.rePred_mem_image hB)).of_eq fun _ => by
+    simp [turingJoin]
+
 /-- The oracle of the parity join of two sets is Turing equivalent to the Turing join of their
 oracles. -/
 theorem oracle_turingJoin_turingEquivalent (A B : Set ℕ) :
@@ -582,3 +625,60 @@ theorem Set.toAntisymmetrization_oracle_compl (A : Set ℕ) :
     toAntisymmetrization TuringReducible Aᶜ.oracle =
       toAntisymmetrization TuringReducible A.oracle :=
   (toAntisymmetrization_eq TuringReducible _ _).2 A.oracle_compl_turingEquivalent
+
+/-! ### Extensions of oracles -/
+
+/-- A total function Turing reducible to `f` is Turing reducible to every pointwise extension `h`
+of `f`. -/
+theorem TuringReducible.of_le_of_forall_dom {f h g : ℕ →. ℕ} (hfh : ∀ n, f n ≤ h n)
+    (hg : ∀ n, (g n).Dom) (hgf : g ≤ᵀ f) : g ≤ᵀ h := by
+  rw [TuringReducible, RecursiveIn.iff_nat] at hgf ⊢
+  obtain ⟨g', hg', hle⟩ := hgf.exists_recursiveIn_ge (O' := {h})
+    (by simpa only [Set.mem_singleton_iff, exists_eq_left, forall_eq] using hfh)
+  -- an extension of a total function is the function itself
+  exact hg'.of_eq fun n => (Part.eq_some_iff.2 (hle n _ (Part.get_mem (hg n)))).trans
+    (Part.some_get (hg n))
+
+/-- A total function Turing reducible to an oracle that is extended pointwise by a partial
+computable function is partial computable. -/
+theorem TuringReducible.partrec_of_le {f h g : ℕ →. ℕ} (hh : Partrec h) (hfh : ∀ n, f n ≤ h n)
+    (hg : ∀ n, (g n).Dom) (hgf : g ≤ᵀ f) : Partrec g :=
+  RecursiveIn.partrec_of_oracle (by simpa only [Set.mem_singleton_iff, forall_eq] using hh)
+    (hgf.of_le_of_forall_dom hfh hg)
+
+/-- **Constant simulation.** A total function Turing reducible to an oracle that is extended by a
+constant function is partial computable. -/
+theorem TuringReducible.partrec_of_le_const {f g : ℕ →. ℕ} {s : Part ℕ} (hfs : ∀ n, f n ≤ s)
+    (hg : ∀ n, (g n).Dom) (hgf : g ≤ᵀ f) : Partrec g :=
+  hgf.partrec_of_le (Partrec.const' s) hfs hg
+
+namespace PFun
+
+/-- The restriction of the constant `c` to a set `X` is computable from `X`: return `c` where the
+oracle confirms that the input lies in `X`, and diverge elsewhere. -/
+theorem res_const_turingReducible_oracle (X : Set ℕ) (c : ℕ) :
+    res (fun _ => c) X ≤ᵀ X.oracle := by
+  classical
+  have hc : ComputableIn {X.oracle} fun n => X.indicator 1 n == (1 : ℕ) :=
+    (Primrec.beq.comp Primrec.id (Primrec.const (1 : ℕ))).to_comp.computableIn.comp
+      (Set.computableIn_indicator X)
+  refine RecursiveIn.iff_nat.2 ((Nat.RecursiveIn.cond hc (Nat.Primrec.const c).recursiveIn
+    Nat.Partrec.none.recursiveIn).of_eq fun n => Part.ext fun a => ?_)
+  by_cases hn : n ∈ X <;> simp [hn, mem_res, eq_comm]
+
+/-- **Oracle extension does not give reducibility.** The restriction `PFun.res f X` of a
+computable function is extended by `f` (`PFun.res_le_some`), but it is computable from a constant
+oracle only when `X` is c.e. -/
+theorem res_turingReducible_const_iff {f : ℕ → ℕ} (hf : Computable f) (X : Set ℕ) (s : Part ℕ) :
+    res f X ≤ᵀ (fun _ => s) ↔ REPred (· ∈ X) :=
+  ⟨fun h => (Computable.partrec_res_iff hf).1 h.partrec_of_const,
+    fun h => ((Computable.partrec_res_iff hf).2 h).turingReducible⟩
+
+end PFun
+
+/-- Every set computable from the restriction `PFun.res f X` of a computable function `f` is
+computable. -/
+theorem TuringReducible.computablePred_of_oracle_res {f : ℕ → ℕ} (hf : Computable f)
+    {X B : Set ℕ} (h : B.oracle ≤ᵀ PFun.res f X) : ComputablePred (· ∈ B) :=
+  (Set.partrec_oracle_iff B).1 <|
+    h.partrec_of_le hf.partrec (PFun.res_le_some f X) fun _ => by simp

@@ -12,6 +12,7 @@ public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.LinearAlgebra.Trace
 
 import Mathlib.LinearAlgebra.Dimension.Free
+import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import TauCeti.GroupTheory.Perm.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
@@ -31,6 +32,10 @@ endomorphism mapping a basis into itself, as the number of basis vectors it fixe
 * `TauCeti.LinearMap.trace_eq_zero_of_not_finite`: the trace vanishes on a module that is not
   finite.
 * `LinearMap.trace_eq_zero_of_subsingleton`: the trace vanishes on a subsingleton module.
+* `LinearMap.trace_id_eq_finrank`: the trace of the identity of a free module over a commutative
+  semiring is its `finrank`, including in infinite rank.
+* `LinearMap.trace_linearEquiv_conj`: the trace is invariant under conjugation by a linear
+  equivalence, over a commutative semiring.
 * `LinearMap.trace_list_prod_rotate`, `LinearMap.trace_list_prod_of_isRotated`:
   the trace of a product of endomorphisms is invariant under cyclic rotation of the factors.
 * `LinearMap.trace_list_ofFn_prod_orbit_eq_of_orbitRel`: the trace of the ordered product of
@@ -75,6 +80,39 @@ variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 theorem trace_eq_zero_of_subsingleton [Subsingleton M] (f : M →ₗ[R] M) :
     _root_.LinearMap.trace R M f = 0 := by
   rw [Subsingleton.elim f 0, map_zero]
+
+/-- The trace of the identity of a free module over a commutative semiring is its `finrank`.
+This extends Mathlib's `LinearMap.trace_id` to semirings and arbitrary rank: without a finite
+basis both sides are zero. -/
+@[simp]
+theorem trace_id_eq_finrank [Module.Free R M] :
+    _root_.LinearMap.trace R M LinearMap.id = (Module.finrank R M : R) := by
+  classical
+  by_cases hb : ∃ s : Finset M, Nonempty (Module.Basis s R M)
+  · obtain ⟨_, ⟨b⟩⟩ := hb
+    -- The basis cardinal computes `finrank` over a nontrivial commutative semiring.
+    nontriviality R
+    rw [trace_eq_matrix_trace R b, toMatrix_id, Matrix.trace_one, Module.finrank_eq_card_basis b]
+  · simp [TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis hb,
+      finrank_eq_zero_of_not_exists_basis_finset hb]
+
+/-- The trace is invariant under conjugation by a linear equivalence. This extends Mathlib's
+`LinearMap.trace_conj'` to commutative semirings. -/
+@[simp]
+theorem trace_linearEquiv_conj {N : Type*} [AddCommMonoid N] [Module R N] (e : M ≃ₗ[R] N)
+    (f : M →ₗ[R] M) : _root_.LinearMap.trace R N (e.conj f) = _root_.LinearMap.trace R M f := by
+  classical
+  nontriviality R
+  by_cases hb : ∃ s : Finset M, Nonempty (Module.Basis s R M)
+  · obtain ⟨_, ⟨b⟩⟩ := hb
+    rw [trace_eq_matrix_trace R (b.map e), trace_eq_matrix_trace R b]
+    congr 1
+    ext i j
+    simp [toMatrix_apply, LinearEquiv.conj_apply_apply]
+  · have hN : ¬∃ s : Finset N, Nonempty (Module.Basis s R N) := fun ⟨_, ⟨b⟩⟩ ↦
+      hb ⟨_, ⟨(b.map e.symm).reindexFinsetRange⟩⟩
+    simp [TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis hb,
+      TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis hN]
 
 /-- **Cyclic invariance of the trace of a product.** Rotating the list of factors of a product of
 endomorphisms does not change its trace. -/
@@ -184,7 +222,7 @@ theorem trace_eq_natCard_of_apply_basis_eq {R M ι : Type*} [CommSemiring R] [Ad
   classical
   have := Fintype.ofFinite ι
   rw [trace_eq_matrix_trace R b, Matrix.trace]
-  simp [LinearMap.toMatrix_apply, h, Finsupp.single_apply, Fintype.card_subtype]
+  simp [LinearMap.toMatrix_apply, h, Finsupp.single_apply, Fintype.card_subtype, eq_comm]
 
 open scoped Matrix in
 /-- Endomorphisms whose matrices in some bases indexed by the same type are `A` and `-Aᵀ` have

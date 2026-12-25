@@ -30,6 +30,8 @@ Teichmüller representative of the image of `a` in `𝓀[L]`. It also records th
 ## Main results
 
 * `TauCeti.residue_teichmullerLift`: the lift is a section of reduction.
+* `TauCeti.isPrimitiveRoot_teichmullerLift_iff`: the lift of `a` is a primitive `n`-th root of unity
+  exactly when `a` is a primitive `n`-th root of unity in `𝓀[K]`.
 * `TauCeti.isUnit_natCast_natCard_pow_sub_one`: for `f ≠ 0`, `q ^ f - 1` is a unit in `𝒪[K]`.
 * `TauCeti.exists_isPrimitiveRoot_natCard_residueField_sub_one`: `K` contains a primitive
   `(q - 1)`-st root of unity.
@@ -68,8 +70,6 @@ def teichmullerLift : 𝓀[K] →*₀ 𝒪[K] := by
   let p := ringChar 𝓀[K]
   letI : Fact p.Prime := ⟨CharP.prime_ringChar 𝓀[K]⟩
   letI : PerfectRing 𝓀[K] p := PerfectField.toPerfectRing p
-  letI := IsTopologicalAddGroup.rightUniformSpace K
-  letI := isUniformAddGroup_of_addCommGroup (G := K)
   have h : Perfection 𝓀[K] p →*₀ 𝒪[K] := Perfection.teichmuller₀ p 𝓂[K]
   exact h.comp (PerfectionMap.id p 𝓀[K]).equiv.toMonoidWithZeroHom
 
@@ -79,10 +79,16 @@ theorem residue_teichmullerLift (a : 𝓀[K]) : residue 𝒪[K] (teichmullerLift
   let p := ringChar 𝓀[K]
   let _ : Fact p.Prime := ⟨CharP.prime_ringChar 𝓀[K]⟩
   let _ : PerfectRing 𝓀[K] p := PerfectField.toPerfectRing p
-  let _ := IsTopologicalAddGroup.rightUniformSpace K
-  let _ := isUniformAddGroup_of_addCommGroup (G := K)
   exact (Perfection.mk_teichmuller₀ ((PerfectionMap.id p 𝓀[K]).equiv a)).trans
     (PerfectionMap.comp_equiv (PerfectionMap.id p 𝓀[K]) a)
+
+/-- The Teichmüller representative of `a` is a primitive `n`-th root of unity in `𝒪[K]` exactly
+when `a` is a primitive `n`-th root of unity in the residue field. -/
+@[simp]
+theorem isPrimitiveRoot_teichmullerLift_iff {a : 𝓀[K]} {n : ℕ} :
+    IsPrimitiveRoot (teichmullerLift K a) n ↔ IsPrimitiveRoot a n :=
+  IsPrimitiveRoot.map_iff_of_injective <|
+    Function.LeftInverse.injective (residue_teichmullerLift K)
 
 /-- Each Teichmüller representative is fixed by the `q`-th power map. -/
 theorem teichmullerLift_pow_natCard (a : 𝓀[K]) :
@@ -139,21 +145,8 @@ theorem eq_teichmullerLift_iff {a : 𝓀[K]} {x : 𝒪[K]} :
   refine ⟨?_, fun ⟨hres, hpow⟩ ↦ ?_⟩
   · rintro rfl
     exact ⟨residue_teichmullerLift K a, teichmullerLift_pow_natCard K a⟩
-  rcases eq_or_ne x 0 with rfl | hx
-  · rw [← hres, map_zero, map_zero]
-  have hq : Nat.card 𝓀[K] ≠ 0 := Nat.card_pos.ne'
-  have hq₁ : Nat.card 𝓀[K] - 1 ≠ 0 := Nat.sub_ne_zero_of_lt Finite.one_lt_card
-  have hunit : x ^ (Nat.card 𝓀[K] - 1) = 1 :=
-    mul_right_cancel₀ hx (by rw [pow_sub_one_mul hq, hpow, one_mul])
-  let u := Units.ofPowEqOne x _ hunit hq₁
-  have ha : a ≠ 0 := by
-    rw [← hres]
-    exact (residue_ne_zero_iff_isUnit x).2 u.isUnit
-  have hres' : residue 𝒪[K] (u : 𝒪[K]) = (Units.mk0 a ha : 𝓀[K]ˣ) := by
-    simpa [u] using hres
-  have h := (TauCeti.teichmuller_eq_iff 𝒪[K]
-    (x := Units.mk0 a ha) (u := u)).2 ⟨Units.pow_ofPowEqOne hunit hq₁, hres'⟩
-  rw [← Units.val_mk0 ha, ← coe_teichmuller_apply, h, Units.val_ofPowEqOne]
+  exact (TauCeti.bijOn_residue_setOf_pow_card_residueField_eq_self 𝒪[K]).injOn hpow
+    (teichmullerLift_pow_natCard K a) (by rw [hres, residue_teichmullerLift])
 
 /-- The zero-preserving Teichmüller lift is the unique multiplicative section of reduction. -/
 theorem teichmullerLift_unique (f : 𝓀[K] →*₀ 𝒪[K])

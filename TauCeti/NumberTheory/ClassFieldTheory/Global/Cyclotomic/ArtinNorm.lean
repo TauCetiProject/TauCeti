@@ -158,11 +158,11 @@ primitive `pⁿ`-th root of unity, then for every local norm `a` from `K_v ⊗[K
 `v` of `K`, the `p`-adic cyclotomic character of `Art_v(a)` is `≡ 1 mod pⁿ`. -/
 theorem abelianizedLocalCyclotomicCharacter_artinMap_mem_unitsPrincipal {n : ℕ} {ζ : L}
     (hζ : IsPrimitiveRoot ζ (p ^ n)) (v : HeightOneSpectrum (𝓞 K)) {a : (v.adicCompletion K)ˣ}
-    (ha : a ∈ (Algebra.normUnits (v.adicCompletion K) (S := v.adicCompletion K ⊗[K] L)).range) :
+    (ha : a ∈ normGroup (v.adicCompletion K) (v.adicCompletion K ⊗[K] L)) :
     abelianizedLocalCyclotomicCharacter p (v.adicCompletion K)
         (artinMap (v.adicCompletion K) a) ∈ unitsPrincipal p n := by
   classical
-  obtain ⟨u, rfl⟩ := (mem_range_normUnits_adicCompletion_iff K L v a).1 ha
+  obtain ⟨u, rfl⟩ := (mem_normGroup_adicCompletion_iff K L v a).1 ha
   let _ : Fintype {w : HeightOneSpectrum (𝓞 L) // w.asIdeal.LiesOver v.asIdeal} :=
     Fintype.ofFinite _
   rw [finprod_eq_prod_of_fintype, map_prod, map_prod]
@@ -178,11 +178,11 @@ place `v` of `K`, the `p`-adic cyclotomic character of the archimedean Artin sym
 `≡ 1 mod pⁿ`. -/
 theorem abelianizedLocalCyclotomicCharacter_infiniteArtinAt_mem_unitsPrincipal {n : ℕ} {ζ : L}
     (hζ : IsPrimitiveRoot ζ (p ^ n)) (v : InfinitePlace K) {a : v.Completionˣ}
-    (ha : a ∈ (Algebra.normUnits v.Completion (S := v.Completion ⊗[K] L)).range) :
+    (ha : a ∈ normGroup v.Completion (v.Completion ⊗[K] L)) :
     abelianizedLocalCyclotomicCharacter p v.Completion (infiniteArtinAt v a) ∈
       unitsPrincipal p n := by
   classical
-  obtain ⟨u, rfl⟩ := (mem_range_normUnits_completion_iff K L v a).1 ha
+  obtain ⟨u, rfl⟩ := (mem_normGroup_completion_iff K L v a).1 ha
   rw [finprod_eq_prod_of_fintype, map_prod, map_prod]
   refine Subgroup.prod_mem _ fun w _ ↦ ?_
   have := w.property
@@ -264,17 +264,8 @@ theorem prod_abelianizedLocalCyclotomicCharacter_infiniteArtinAt_normUnits (x : 
         (infiniteArtinAt v (Units.map (algebraMap K v.Completion) (Algebra.normUnits K x))) =
       ∏ w : InfinitePlace L, abelianizedLocalCyclotomicCharacter p w.Completion
         (infiniteArtinAt w (Units.map (algebraMap L w.Completion) x)) := by
-  classical
-  rw [← Fintype.prod_fiberwise (fun w : InfinitePlace L ↦ w.comap (algebraMap K L))]
-  refine Finset.prod_congr rfl fun v _ ↦ ?_
-  rw [abelianizedLocalCyclotomicCharacter_infiniteArtinAt_normUnits_eq_finprod,
-    ← finprod_eq_prod_of_fintype]
-  refine (finprod_comp_equiv (Equiv.subtypeEquivRight fun w ↦
-    ⟨fun hw ↦ hw ▸ inferInstance, fun _ ↦ InfinitePlace.LiesOver.comap_eq w v⟩ :
-      {w : InfinitePlace L // w.comap (algebraMap K L) = v} ≃
-        {w : InfinitePlace L // w.LiesOver v})).symm.trans (finprod_congr fun ⟨w, hw⟩ ↦ ?_)
-  -- The equivalence does not move the underlying place.
-  dsimp only [Equiv.subtypeEquivRight_apply]
-  rfl
+  rw [InfinitePlace.prod_eq_prod_finprod_liesOver (K := L) K]
+  exact Finset.prod_congr rfl fun v _ ↦
+    abelianizedLocalCyclotomicCharacter_infiniteArtinAt_normUnits_eq_finprod p v x
 
 end TauCeti.ClassFieldTheory

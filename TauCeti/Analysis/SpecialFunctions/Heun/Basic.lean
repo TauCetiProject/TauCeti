@@ -27,6 +27,7 @@ determine.
 
 * `TauCeti.heunEps α β γ δ`: the fifth exponent parameter `ε = α + β + 1 - γ - δ`.
 * `TauCeti.IsHeunSolutionOn a q α β γ δ w U`: `w` solves Heun's equation on the set `U`.
+* `TauCeti.heunOperator a α β γ δ w z`: Heun's operator `D` of DLMF 31.10.4 applied to `w`, at `z`.
 
 ## Main results
 
@@ -36,6 +37,9 @@ determine.
   conditions determine `C₁` and `C_a` from `C₀`. This is the algebraic step showing that the
   `w`-coefficient of such a Fuchsian equation is Heun's coefficient for one value of the free
   parameter `q`; it does not classify the equations with exactly four actual singularities.
+* `TauCeti.isHeunSolutionOn_iff_eq_mul`: off `0`, `1` and `a`, Heun's equation is the eigenvalue
+  equation `D w = q w` of Heun's operator `TauCeti.heunOperator`
+  `D w = z (z - 1) (z - a) w'' + (γ (z - 1) (z - a) + δ z (z - a) + ε z (z - 1)) w' + αβ z w`.
 * `TauCeti.isHeunSolutionOn_id`: `w(z) = z` solves Heun's equation off `{0, 1, a}` when
   `γ a = 0`, `γ + δ + ε + αβ = 0` and `q = -(γ (1 + a) + δ a + ε)`; for example for
   `(a, q, α, β, γ, δ) = (2, -3, -1, 1, 0, 2)`.
@@ -53,9 +57,11 @@ The solution predicate follows the design of `DLMF.Heun.IsHeunSolutionOn` and
 `DLMF/Heun/Basic/Definitions.lean`; no proofs were ported.
 -/
 
-@[expose] public section
+public section
 
 namespace TauCeti
+
+@[expose] public section
 
 /-- The fifth exponent parameter `ε = α + β + 1 - γ - δ` of Heun's equation, fixed by the Fuchs
 relation (DLMF 31.2.1). -/
@@ -71,6 +77,19 @@ theorem add_add_heunEps (α β γ δ : ℂ) : γ + δ + heunEps α β γ δ = α
   linear_combination add_add_heunEps α β γ (heunEps α β γ δ) -
     add_add_heunEps α β γ δ
 
+/-- Applying the Fuchs relation twice recovers the third exponent parameter. -/
+@[simp] theorem heunEps_heunEps_left (α β γ δ : ℂ) : heunEps α β (heunEps α β γ δ) δ = γ := by
+  rw [heunEps, heunEps]
+  ring
+
+/-- `ε` is symmetric in `α` and `β`. -/
+theorem heunEps_comm (α β γ δ : ℂ) : heunEps β α γ δ = heunEps α β γ δ := by
+  rw [heunEps, heunEps, add_comm β α]
+
+/-- `ε` is symmetric in `γ` and `δ`. -/
+theorem heunEps_swap (α β γ δ : ℂ) : heunEps α β δ γ = heunEps α β γ δ := by
+  rw [heunEps, heunEps, sub_right_comm]
+
 /-- Heun's equation (DLMF 31.2.1) holds for `w` on the set `U`: `w` is complex differentiable on
 `U` and `w'' + (γ/z + δ/(z - 1) + ε/(z - a)) w' + (αβz - q)/(z(z - 1)(z - a)) w = 0` at each
 point of `U`. It is meant for open sets `U` avoiding `0`, `1` and `a`. -/
@@ -78,6 +97,8 @@ def IsHeunSolutionOn (a q α β γ δ : ℂ) (w : ℂ → ℂ) (U : Set ℂ) : P
   DifferentiableOn ℂ w U ∧ ∀ z ∈ U,
     deriv (deriv w) z + (γ / z + δ / (z - 1) + heunEps α β γ δ / (z - a)) * deriv w z
       + (α * β * z - q) / (z * (z - 1) * (z - a)) * w z = 0
+
+end
 
 variable {a q α β γ δ : ℂ} {w : ℂ → ℂ} {U V : Set ℂ}
 
@@ -87,6 +108,40 @@ theorem isHeunSolutionOn_iff :
       deriv (deriv w) z + (γ / z + δ / (z - 1) + heunEps α β γ δ / (z - a)) * deriv w z
         + (α * β * z - q) / (z * (z - 1) * (z - a)) * w z = 0 :=
   Iff.rfl
+
+/-- **Heun's operator** (DLMF 31.10.4)
+`D w = z (z - 1) (z - a) w'' + (γ (z - 1) (z - a) + δ z (z - a) + ε z (z - 1)) w' + αβ z w`,
+evaluated at `z`. Off `0`, `1` and `a`, Heun's equation with accessory parameter `q` is the
+eigenvalue equation `D w = q w` (`TauCeti.isHeunSolutionOn_iff_eq_mul`). -/
+noncomputable def heunOperator (a α β γ δ : ℂ) (w : ℂ → ℂ) (z : ℂ) : ℂ :=
+  z * (z - 1) * (z - a) * deriv (deriv w) z +
+    (γ * (z - 1) * (z - a) + δ * z * (z - a) + heunEps α β γ δ * z * (z - 1)) * deriv w z +
+    α * β * z * w z
+
+/-- Heun's operator, written out. -/
+theorem heunOperator_apply (a α β γ δ : ℂ) (w : ℂ → ℂ) (z : ℂ) :
+    heunOperator a α β γ δ w z = z * (z - 1) * (z - a) * deriv (deriv w) z +
+      (γ * (z - 1) * (z - a) + δ * z * (z - a) + heunEps α β γ δ * z * (z - 1)) * deriv w z +
+      α * β * z * w z :=
+  (rfl)
+
+/-- Off the points `0`, `1` and `a`, Heun's equation is the eigenvalue equation `D w = q w` of
+Heun's operator `D` (DLMF 31.10.4). -/
+theorem isHeunSolutionOn_iff_eq_mul (hU : U ⊆ {0, 1, a}ᶜ) :
+    IsHeunSolutionOn a q α β γ δ w U ↔ DifferentiableOn ℂ w U ∧ ∀ z ∈ U,
+      heunOperator a α β γ δ w z = q * w z := by
+  rw [isHeunSolutionOn_iff]
+  simp only [heunOperator_apply]
+  refine and_congr_right fun _ ↦ forall₂_congr fun z hz ↦ ?_
+  have h := hU hz
+  simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at h
+  have h1 : z - 1 ≠ 0 := sub_ne_zero.mpr h.2.1
+  have ha : z - a ≠ 0 := sub_ne_zero.mpr h.2.2
+  have h0 := h.1
+  rw [← mul_right_inj' (mul_ne_zero (mul_ne_zero h0 h1) ha), mul_zero, ← sub_eq_zero (a := _ + _)]
+  refine Eq.congr_left ?_
+  field_simp
+  ring
 
 /-- A solution of Heun's equation on `U` is differentiable on `U`. -/
 theorem IsHeunSolutionOn.differentiableOn (h : IsHeunSolutionOn a q α β γ δ w U) :
@@ -103,6 +158,20 @@ theorem IsHeunSolutionOn.eq (h : IsHeunSolutionOn a q α β γ δ w U) {z : ℂ}
 theorem IsHeunSolutionOn.mono (h : IsHeunSolutionOn a q α β γ δ w U) (hVU : V ⊆ U) :
     IsHeunSolutionOn a q α β γ δ w V :=
   ⟨h.differentiableOn.mono hVU, fun _ hz ↦ h.eq (hVU hz)⟩
+
+/-- On an open set, a function that agrees with a solution of Heun's equation is a solution. -/
+theorem IsHeunSolutionOn.congr {w' : ℂ → ℂ} (h : IsHeunSolutionOn a q α β γ δ w U)
+    (hU : IsOpen U) (hw : Set.EqOn w w' U) : IsHeunSolutionOn a q α β γ δ w' U := by
+  refine ⟨h.differentiableOn.congr fun z hz ↦ (hw hz).symm, fun z hz ↦ ?_⟩
+  have e : w =ᶠ[nhds z] w' := Filter.eventuallyEq_of_mem (hU.mem_nhds hz) hw
+  rw [← e.deriv_eq, ← e.deriv.deriv_eq, ← hw hz]
+  exact h.eq hz
+
+/-- Heun's equation depends on `α` and `β` only through `α + β` and `αβ`, so they can be
+exchanged. -/
+theorem isHeunSolutionOn_comm :
+    IsHeunSolutionOn a q β α γ δ w U ↔ IsHeunSolutionOn a q α β γ δ w U := by
+  rw [isHeunSolutionOn_iff, isHeunSolutionOn_iff, heunEps_comm, mul_comm β α]
 
 /-- **The accessory parameter.** If `C₀ + C₁ + C_a = 0` and `C₁ + a C_a = αβ`, then
 `C₀/z + C₁/(z - 1) + C_a/(z - a) = (αβz - q)/(z(z - 1)(z - a))` with `q = -a C₀` at every

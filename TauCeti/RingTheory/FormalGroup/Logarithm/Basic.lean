@@ -55,6 +55,8 @@ and `e^T - 1`.
 * `TauCeti.FormalGroupHom.subst_invariantDifferential_mul_derivative`: every homomorphism pulls
   back the normalised invariant differential by its linear coefficient,
   `P_G(f(T)) · f'(T) = f'(0) • P_F(T)`.
+* `TauCeti.FormalGroupHom.C_coeff_one_dvd_derivative`: the linear coefficient of a homomorphism
+  divides its derivative.
 * `TauCeti.FormalGroupHom.derivative_eq_zero_iff`: a homomorphism has zero derivative exactly
   when its linear coefficient vanishes, over any commutative coefficient ring.
 
@@ -694,22 +696,32 @@ theorem subst_invariantDifferential_mul_derivative (f : FormalGroupHom F G) :
     _ = PowerSeries.coeff 1 f.toPowerSeries • F.invariantDifferential := by
         rw [hG, one_mul, smul_eq_C_mul]
 
+/-- **The linear coefficient of a homomorphism divides its derivative**:
+`f'(T) = f'(0) · G_X(0, f(T)) · P_F(T)`, over any commutative coefficient ring and without
+commutativity of the formal groups. -/
+theorem C_coeff_one_dvd_derivative (f : FormalGroupHom F G) :
+    PowerSeries.C (PowerSeries.coeff 1 f.toPowerSeries) ∣
+      PowerSeries.derivative f.toPowerSeries := by
+  have hG : PowerSeries.subst f.toPowerSeries G.derivZeroX *
+      PowerSeries.subst f.toPowerSeries G.invariantDifferential = 1 := by
+    rw [← PowerSeries.subst_mul f.hasSubst, mul_comm, G.invariantDifferential_mul_subst_pderiv,
+      PowerSeries.subst_one]
+  refine ⟨PowerSeries.subst f.toPowerSeries G.derivZeroX * F.invariantDifferential, ?_⟩
+  calc PowerSeries.derivative f.toPowerSeries
+    _ = PowerSeries.subst f.toPowerSeries G.derivZeroX *
+          (PowerSeries.subst f.toPowerSeries G.invariantDifferential *
+            PowerSeries.derivative f.toPowerSeries) := by rw [← mul_assoc, hG, one_mul]
+    _ = _ := by
+        rw [f.subst_invariantDifferential_mul_derivative, PowerSeries.smul_eq_C_mul]
+        ring
+
 /-- A homomorphism of formal groups has zero derivative exactly when its tangent map is zero.
 This holds over arbitrary coefficient rings, without commutativity of the formal groups. -/
 theorem derivative_eq_zero_iff (f : FormalGroupHom F G) :
     PowerSeries.derivative f.toPowerSeries = 0 ↔ PowerSeries.coeff 1 f.toPowerSeries = 0 := by
   refine ⟨fun h ↦ by simpa [PowerSeries.coeff_derivative] using congrArg (PowerSeries.coeff 0) h,
     fun hf ↦ ?_⟩
-  have h := f.subst_invariantDifferential_mul_derivative
-  rw [hf, zero_smul] at h
-  have hG : PowerSeries.subst f.toPowerSeries G.derivZeroX *
-      PowerSeries.subst f.toPowerSeries G.invariantDifferential = 1 := by
-    rw [← PowerSeries.subst_mul f.hasSubst, mul_comm, G.invariantDifferential_mul_subst_pderiv,
-      PowerSeries.subst_one]
-  calc PowerSeries.derivative f.toPowerSeries
-    _ = (PowerSeries.subst f.toPowerSeries G.derivZeroX *
-          PowerSeries.subst f.toPowerSeries G.invariantDifferential) *
-          PowerSeries.derivative f.toPowerSeries := by rw [hG, one_mul]
-    _ = 0 := by rw [mul_assoc, h, mul_zero]
+  obtain ⟨V, hV⟩ := f.C_coeff_one_dvd_derivative
+  rw [hV, hf, map_zero, zero_mul]
 
 end TauCeti.FormalGroupHom

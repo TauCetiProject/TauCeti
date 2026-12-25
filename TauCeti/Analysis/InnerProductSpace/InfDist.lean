@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.Orthogonal
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 /-!
@@ -22,6 +23,12 @@ the norm everywhere up to the distance to `s`: `c₀ ‖x‖ ≤ ⟪y, x⟫ + (�
 (`TauCeti.mul_norm_le_inner_add_mul_infDist`). For the cone of positive `(1,1)`-forms of an almost
 complex structure and a taming form `y`, this bounds the mass of a two-vector by its pairing with
 the taming form and its distance to the cone.
+
+Relative to a subspace `W`, Bessel's inequality bounds the squared coordinates of `x` along an
+orthonormal family in `Wᗮ` by the squared distance from `x` to `W`
+(`TauCeti.sum_inner_sq_le_infDist_sq`): these coordinates do not change when `x` is replaced by
+`x - w` for any `w ∈ W`. In the same way, a vector `w ∈ Wᗮ` pairs with any `z` to at most `‖w‖`
+times the distance from `z` to `W` (`TauCeti.norm_inner_le_norm_mul_infDist`), over `ℝ` or `ℂ`.
 -/
 
 public section
@@ -77,5 +84,40 @@ theorem mul_norm_le_inner_add_mul_infDist {F : Type*} [SeminormedAddCommGroup F]
       (le_infDist hs).2 fun κ hκs ↦ (div_le_iff₀ hA).2 (by linarith [hκ κ hκs])
     rw [div_le_iff₀ hA] at h
     linarith
+
+/-- The sum of the squared coordinates of `x` along an orthonormal family whose vectors are
+orthogonal to `W` is at most the squared distance from `x` to `W`. -/
+theorem sum_inner_sq_le_infDist_sq {F ι : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    (s : Finset ι) {u : ι → F} (hu : Orthonormal ℝ u) {W : Submodule ℝ F} (huW : ∀ j, u j ∈ Wᗮ)
+    (x : F) : ∑ j ∈ s, ⟪u j, x⟫ ^ 2 ≤ infDist x W ^ 2 := by
+  have hS : 0 ≤ ∑ j ∈ s, ⟪u j, x⟫ ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+  rw [← Real.sq_sqrt hS]
+  refine pow_le_pow_left₀ (Real.sqrt_nonneg _) ((le_infDist ⟨0, W.zero_mem⟩).2 fun w hw ↦ ?_) 2
+  rw [dist_eq_norm, Real.sqrt_le_left (norm_nonneg _)]
+  have hx : ∀ j, ⟪u j, x⟫ = ⟪u j, x - w⟫ := fun j ↦ by
+    rw [inner_sub_right, Submodule.inner_left_of_mem_orthogonal hw (huW j), sub_zero]
+  simpa [hx] using hu.sum_inner_products_le (s := s) (x - w)
+
+section Submodule
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+open scoped InnerProductSpace
+
+/-- A vector `w` orthogonal to a subspace `P` pairs with any vector `z` to at most `‖w‖` times the
+distance from `z` to `P`. -/
+theorem norm_inner_le_norm_mul_infDist {P : Submodule 𝕜 E} {w : E} (hw : w ∈ Pᗮ) (z : E) :
+    ‖⟪w, z⟫_𝕜‖ ≤ ‖w‖ * Metric.infDist z (P : Set E) := by
+  rcases eq_or_ne w 0 with rfl | hw0
+  · simp
+  have hpos : 0 < ‖w‖ := norm_pos_iff.mpr hw0
+  rw [← div_le_iff₀' hpos]
+  refine (Metric.le_infDist ⟨0, P.zero_mem⟩).mpr fun p hp ↦ ?_
+  rw [div_le_iff₀' hpos, dist_eq_norm]
+  calc ‖⟪w, z⟫_𝕜‖ = ‖⟪w, z - p⟫_𝕜‖ := by
+        rw [inner_sub_right, Submodule.inner_left_of_mem_orthogonal hp hw, sub_zero]
+    _ ≤ ‖w‖ * ‖z - p‖ := norm_inner_le_norm w (z - p)
+
+end Submodule
 
 end TauCeti

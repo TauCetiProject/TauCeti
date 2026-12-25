@@ -8,6 +8,8 @@ module
 public import TauCeti.Topology.VectorBundle.Complex.Structure
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
+public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
+public import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.Geometry.Manifold.Diffeomorph
 import Mathlib.Geometry.Manifold.Notation
@@ -34,13 +36,23 @@ derivatives, be stated on sections of the complex bundle `J.Fiber`.
 
 When `J` is `C^n` within a set `s` at `b₀`, the identity of the fibres is `C^n` within the part of
 either total space over `s`, at any point over `b₀`, in both directions; no regularity of `V` is
-needed for this chart-local statement. When `J` is a global `C^n` section of the endomorphism
-bundle of `V`, the identity of the fibres is a `C^n` diffeomorphism between the total spaces
-(`TauCeti.Bundle.ContinuousComplexStructure.totalSpaceDiffeomorph`), so it transports `C^n`
-sections both ways; again no regularity of `V` is needed. When moreover `V` is a `C^n` real
+needed for this chart-local statement. When `J` is `C^n` at `b₀`, the identity of the fibres is
+also `C^n` at `b₀` as a section of the bundle of real linear maps from `J.Fiber` to `V`
+(`TauCeti.Bundle.ContinuousComplexStructure.contMDiffAt_hom_fiberEquiv`), so `C^n` bilinear
+fields on `V` pull back to `C^n` bilinear fields on `J.Fiber`. When `J` is a global `C^n` section
+of the endomorphism bundle of `V`, the identity of the fibres is a `C^n` diffeomorphism between the
+total spaces (`TauCeti.Bundle.ContinuousComplexStructure.totalSpaceDiffeomorph`), so it transports
+`C^n` sections both ways and is a `C^n` section of the Hom bundle from `V` to `J.Fiber`
+(`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_hom_fiberEquiv_symm`); again no
+regularity of `V` is needed. When moreover `V` is a `C^n` real
 vector bundle, the induced bundle `J.Fiber`, viewed as a real vector bundle, has `C^n` transition
 operators and so is a `C^n` vector bundle
-(`TauCeti.Bundle.ContinuousComplexStructure.contMDiffVectorBundle_fiber`).
+(`TauCeti.Bundle.ContinuousComplexStructure.contMDiffVectorBundle_fiber`). Real linear isomorphisms
+of fibres covering a map of the bases and intertwining two `C^n` complex structures are `C^n`
+between the complex bundles when they are `C^n` between the real bundles
+(`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_totalSpace_fiberEquivOfIntertwines`), that is,
+they form a `C^n` section of the bundle of real linear maps into the pulled-back complex bundle
+(`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_hom_fiberEquivOfIntertwines`).
 -/
 
 public section
@@ -71,7 +83,7 @@ theorem mdifferentiableAt_section_fiberEquiv (J : ContinuousComplexStructure F V
     (hσ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, G)) (fun b ↦ TotalSpace.mk' G b (σ b)) b₀) :
     MDifferentiableAt IB (IB.prod 𝓘(ℝ, F)) (fun b ↦ TotalSpace.mk' F b (J.fiberEquiv b (σ b)))
       b₀ := by
-  rw [mdifferentiableAt_section] at hσ ⊢
+  rw [mdifferentiableAt_section_iff] at hσ ⊢
   have hc : MDiffAt (J.coord b₀) b₀ := by
     rw [funext (J.coord_eq_inCoordinates b₀)]
     exact ((mdifferentiableAt_hom_bundle _).1 hJ).2
@@ -211,6 +223,35 @@ theorem contMDiffWithinAt_section_fiberEquiv_symm {s : Set B} {b : B}
       (fun b ↦ TotalSpace.mk' G b ((J.fiberEquiv b).symm (σ b))) s b :=
   (J.contMDiffWithinAt_totalSpace_fiberEquiv_symm G (p₀ := ⟨b, σ b⟩) hJ).comp b hσ fun _ h ↦ h
 
+/-- If `J` is `C^n` at `b₀`, then the identification `J.fiberEquiv` of `J.Fiber` with `V` is `C^n`
+at `b₀` as a section of the bundle of real linear maps from `J.Fiber` to `V`. In the
+trivializations at `b₀` it reads `J.complexLinearPart b₀ b ∘ J.modelEquiv G b₀`. -/
+theorem contMDiffAt_hom_fiberEquiv {b₀ : B}
+    (hJ : ContMDiffAt IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
+      (fun b ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) b (J b)) b₀) :
+    letI := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
+    ContMDiffAt IB (IB.prod 𝓘(ℝ, G →L[ℝ] F)) n
+      (fun b ↦ TotalSpace.mk' (G →L[ℝ] F) (E := fun b ↦ J.Fiber b →L[ℝ] V b) b
+        (J.fiberEquiv b : J.Fiber b →L[ℝ] V b)) b₀ := by
+  let := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
+  have := FiniteDimensional.completeSpace ℝ F
+  rw [contMDiffAt_hom_bundle]
+  refine ⟨contMDiffAt_id, ?_⟩
+  have hA := contMDiffWithinAt_univ.1 (J.contMDiffWithinAt_complexLinearPart_self
+    hJ.contMDiffWithinAt)
+  refine (hA.clm_comp (contMDiffAt_const (c := (J.modelEquiv G b₀ : G →L[ℝ] F))))
+    |>.congr_of_eventuallyEq ?_
+  filter_upwards [(J.isOpen_unitSet b₀).mem_nhds (J.mem_unitSet_self b₀)] with b hb
+  have hbG : b ∈ (trivializationAt G J.Fiber b₀).baseSet := by
+    rw [J.baseSet_trivializationAt G]
+    exact hb
+  have hbV := J.unitSet_subset b₀ hb
+  ext z
+  simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
+    Trivialization.symmL_apply _ hbG, ContinuousLinearEquiv.coe_coe,
+    J.trivializationAt_symm_apply G hb, Trivialization.continuousLinearMapAt_apply,
+    Trivialization.linearMapAt_symm _ hbV]
+
 variable (hJ : ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
     (fun b ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) b (J b)))
 
@@ -224,6 +265,18 @@ theorem contMDiff_totalSpace_fiberEquiv_symm :
   fun p₀ ↦ contMDiffWithinAt_univ.1 (by
     simpa using
       J.contMDiffWithinAt_totalSpace_fiberEquiv_symm G (s := univ) (hJ p₀.proj).contMDiffWithinAt)
+
+include hJ in
+/-- If `J` is a `C^n` section of the endomorphism bundle of `V`, then the identity of the fibres,
+`b ↦ (J.fiberEquiv b).symm`, is a `C^n` section of the bundle of real linear maps from `V` to
+`J.Fiber`. -/
+theorem contMDiff_hom_fiberEquiv_symm :
+    letI := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
+    ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] G)) n
+      (fun b ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun b ↦ V b →L[ℝ] J.Fiber b) b
+        ((J.fiberEquiv b).symm : V b →L[ℝ] J.Fiber b)) :=
+  letI := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
+  (contMDiff_hom_bundle_iff _).2 (J.contMDiff_totalSpace_fiberEquiv_symm G hJ)
 
 /-- If `J` is a `C^n` section of the endomorphism bundle of `V`, then the identity of the fibres is
 a `C^n` diffeomorphism from the total space of `J.Fiber` to that of `V`, whose underlying
@@ -327,6 +380,71 @@ theorem contMDiffVectorBundle_fiber :
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
 
 end ContMDiffVectorBundle
+
+/-! ### Isomorphisms intertwining complex structures -/
+
+section Intertwines
+
+variable {EB' HB' B' : Type*} [NormedAddCommGroup EB'] [NormedSpace ℝ EB'] [TopologicalSpace HB']
+  {IB' : ModelWithCorners ℝ EB' HB'} [TopologicalSpace B'] [ChartedSpace HB' B']
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+  {W : B' → Type*} [∀ b, AddCommGroup (W b)] [∀ b, Module ℝ (W b)] [∀ b, TopologicalSpace (W b)]
+  [∀ b, IsTopologicalAddGroup (W b)] [∀ b, ContinuousSMul ℝ (W b)]
+  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
+  (G' : Type*) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
+  [Fact (finrank ℝ F' = 2 * finrank ℂ G')] {K : ContinuousComplexStructure F' W}
+  (hK : ContMDiff IB' (IB'.prod 𝓘(ℝ, F' →L[ℝ] F')) n
+    (fun b ↦ TotalSpace.mk' (F' →L[ℝ] F') (E := fun b ↦ W b →L[ℝ] W b) b (K b)))
+
+include hJ hK in
+/-- If `J` and `K` are `C^n` and the real linear isomorphisms `e b : V b ≃ W (f b)` are `C^n` on
+total spaces, then so are the complex linear isomorphisms `J.fiberEquivOfIntertwines K e he`. This
+is the `C^n` counterpart of
+`TauCeti.Bundle.ContinuousComplexStructure.continuous_fiberEquivOfIntertwines`. -/
+theorem contMDiff_totalSpace_fiberEquivOfIntertwines {f : B → B'} {e : ∀ b, V b ≃L[ℝ] W (f b)}
+    (he : ∀ b v, e b (J b v) = K (f b) (e b v))
+    (hc : ContMDiff (IB.prod 𝓘(ℝ, F)) (IB'.prod 𝓘(ℝ, F')) n
+      fun p : TotalSpace F V ↦ TotalSpace.mk' F' (f p.proj) (e p.proj p.snd)) :
+    ContMDiff (IB.prod 𝓘(ℝ, G)) (IB'.prod 𝓘(ℝ, G')) n fun p : TotalSpace G J.Fiber ↦
+      TotalSpace.mk' G' (f p.proj) (J.fiberEquivOfIntertwines K e he p.proj p.snd) :=
+  -- Both sides are `(K.fiberEquiv (f b))⁻¹ ∘ e b ∘ J.fiberEquiv b` on the fibre over `b`.
+  ((K.contMDiff_totalSpace_fiberEquiv_symm G' hK).comp
+    (hc.comp (J.contMDiff_totalSpace_fiberEquiv G hJ))).congr fun _ ↦ by
+      simp only [Function.comp_apply, fiberEquivOfIntertwines_apply]
+
+include hJ hK in
+/-- If `J` and `K` are `C^n` and the real linear isomorphisms `e b : V b ≃ W (f b)` over a map `f`
+are `C^n` on total spaces, then the complex linear isomorphisms `J.fiberEquivOfIntertwines K e he`
+form a `C^n` section of the bundle of real linear maps from `J.Fiber` to the pullback of `K.Fiber`
+along `f`. -/
+theorem contMDiff_hom_fiberEquivOfIntertwines {Φ : Type*} [FunLike Φ B B']
+    [ContinuousMapClass Φ B B'] {f : Φ} {e : ∀ b, V b ≃L[ℝ] W (f b)}
+    (he : ∀ b v, e b (J b v) = K (f b) (e b v))
+    (hc : ContMDiff (IB.prod 𝓘(ℝ, F)) (IB'.prod 𝓘(ℝ, F')) n
+      fun p : TotalSpace F V ↦ TotalSpace.mk' F' (f p.proj) (e p.proj p.snd)) :
+    letI := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
+    letI := VectorBundle.restrictScalars ℝ ℂ G' K.Fiber
+    ContMDiff IB (IB.prod 𝓘(ℝ, G →L[ℝ] G')) n (fun b ↦
+      TotalSpace.mk' (G →L[ℝ] G')
+        (E := fun b ↦ J.Fiber b →L[ℝ] ((f : B → B') *ᵖ K.Fiber) b) b
+        ((J.fiberEquivOfIntertwines K e he b).restrictScalars' ℝ :
+          J.Fiber b →L[ℝ] K.Fiber (f b))) := by
+  let := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
+  let := VectorBundle.restrictScalars ℝ ℂ G' K.Fiber
+  -- The base map is the projection of the total-space map along the zero section of `V`.
+  have hf : ContMDiff IB IB' n f :=
+    (contMDiff_proj W).comp (hc.comp (contMDiff_zeroSection ℝ (F := F) (E := V)))
+  refine (contMDiff_hom_bundle_iff (E₁ := J.Fiber) (E₂ := (f : B → B') *ᵖ K.Fiber) _).2
+    ((Bundle.Pullback.contMDiff_iff (E := K.Fiber) f hf).2 ⟨contMDiff_proj _, ?_⟩)
+  -- `Pullback.lift f` reads a point of the pullback in `K.Fiber` over `f`, and `restrictScalars'`
+  -- does not change the underlying map (`ContinuousLinearEquiv.coe_restrictScalars'`).
+  refine (J.contMDiff_totalSpace_fiberEquivOfIntertwines G hJ G' hK he hc).congr fun p ↦ ?_
+  exact (Pullback.lift_mk (E := K.Fiber) (f : B → B') p.proj _).trans
+    (congrArg (TotalSpace.mk' G' (E := K.Fiber) (f p.proj))
+      (congrFun (ContinuousLinearEquiv.coe_restrictScalars' (R := ℝ)
+        (J.fiberEquivOfIntertwines K e he p.proj)) p.snd))
+
+end Intertwines
 
 end Smooth
 

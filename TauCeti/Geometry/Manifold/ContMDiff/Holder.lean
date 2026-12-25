@@ -8,11 +8,14 @@ module
 public import Mathlib.Geometry.Manifold.ContMDiff.Basic
 public import Mathlib.Topology.MetricSpace.Holder
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
+import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.ExtChartAt.Prod
 import TauCeti.Geometry.Manifold.ExtChartAt.WrittenInModelSpace
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.ContMDiff.Constructions
+import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Normed.Module.Multilinear.Basic
 import TauCeti.Topology.MetricSpace.Holder
@@ -22,20 +25,21 @@ import TauCeti.Analysis.Holder.Leibniz
 /-!
 # Hölder differentiability in manifold charts
 
-A map is `C^{k,α}` at a point when its preferred coordinate representative is `C^k` on a
-relative ball in the domain model, and its `k`th derivative within that ball is `α`-Hölder.
-The setwise and global predicates require this local condition at each point in the set or
-manifold. They allow arbitrary exponents and impose no uniform bound over the manifold.
-A continuous `α`-Hölder map between normed spaces is `C^{0,α}`
-(`HolderWith.contMDiffHolder_zero`). For maps into a normed space the class is closed under sums,
-differences, negation, constant multiples and continuous linear maps of the values
-(`TauCeti.ContMDiffHolderAt.add`, `TauCeti.ContMDiffHolderAt.continuousLinearMap_comp` and their
-`On` and global versions). For
+A map is `C^{k,α}` at a point when its preferred coordinate representative is `C^k` on a relative
+ball in the domain model, and its `k`th derivative within that ball is `α`-Hölder. The setwise and
+global predicates require this local condition at each point in the set or manifold. They allow
+arbitrary exponents and impose no uniform bound over the manifold. A continuous `α`-Hölder map
+between normed spaces is `C^{0,α}` (`HolderWith.contMDiffHolder_zero`). For maps into a normed space
+the class is closed under finite sums, differences, negation, constant multiples and continuous
+linear maps of the values (`TauCeti.ContMDiffHolderAt.add`, `TauCeti.ContMDiffHolderAt.sum`,
+`TauCeti.ContMDiffHolderAt.continuousLinearMap_comp` and their `On` and global versions). For
 `α ≤ 1` it is also closed under continuous bilinear maps of the values
 (`TauCeti.ContMDiffHolderAt.continuousLinearMap_comp₂`), so under products with real functions
 (`TauCeti.ContMDiffHolderAt.smul`) and, for maps into a normed algebra, under products
-(`TauCeti.ContMDiffHolderAt.mul`). The bound on the relative chart ball is the Leibniz rule within
-a set, `ContinuousLinearMap.exists_holderOnWith_iteratedFDerivWithin_comp₂_of_convex`.
+(`TauCeti.ContMDiffHolderAt.mul`), and under congruence of fields of bilinear forms by fields of
+linear maps (`TauCeti.ContMDiffHolderAt.bilinearComp`), each with `On` and global versions. The
+bound on the relative chart ball is the Leibniz rule within a set,
+`ContinuousLinearMap.exists_holderOnWith_iteratedFDerivWithin_comp₂_of_convex`.
 
 The chart-based formulation is motivated by Kevin Buzzard's team, *100 definitions for Tau Ceti:
 textbook versions* (22 October 2026), Definition 32.2(b) and Remark 32(3). That scalar definition
@@ -200,6 +204,44 @@ theorem contMDiffHolderAt_congr (hfg : f =ᶠ[𝓝 x] g) :
     ContMDiffHolderAt I J k α f x ↔ ContMDiffHolderAt I J k α g x :=
   ⟨fun h ↦ h.congr_of_eventuallyEq hfg.symm, fun h ↦ h.congr_of_eventuallyEq hfg⟩
 
+/-- A map continuous at `x` whose representative is `C^k` on a relative chart ball inside its chart
+domain is `C^{k,α}` at `x` once the `k`th derivative within that ball is `α`-Hölder on some smaller
+relative ball around the chart image of `x`. -/
+theorem contMDiffHolderAt_of_holderOnWith_inter_ball {R ρ : ℝ} {L : ℝ≥0} (hc : ContinuousAt f x)
+    (hR : 0 < R) (hρ : 0 < ρ)
+    (hdom : range I ∩ Metric.ball (extChartAt I x x) R ⊆ (extChartAt I x).target ∩
+      (extChartAt I x).symm ⁻¹' (f ⁻¹' (extChartAt J (f x)).source))
+    (hd : ContDiffOn ℝ k (writtenInExtChartAt I J x f) (range I ∩ Metric.ball (extChartAt I x x) R))
+    (hH : HolderOnWith L α (iteratedFDerivWithin ℝ k (writtenInExtChartAt I J x f)
+      (range I ∩ Metric.ball (extChartAt I x x) R))
+      (range I ∩ Metric.ball (extChartAt I x x) R ∩ Metric.ball (extChartAt I x x) ρ)) :
+    ContMDiffHolderAt I J k α f x := by
+  have hsub : range I ∩ Metric.ball (extChartAt I x x) (min R ρ) ⊆
+      range I ∩ Metric.ball (extChartAt I x x) R :=
+    inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_left _ _))
+  exact ⟨hc, min R ρ, lt_min hR hρ, L, hsub.trans hdom, hd.mono hsub,
+    holderOnWith_iteratedFDerivWithin_inter_ball_of_le (min_le_left _ _) hd
+      (hH.mono fun z hz ↦ ⟨hsub hz, Metric.ball_subset_ball (min_le_right _ _) hz.2⟩)⟩
+
+/-- The chart test of a `C^{k,α}` map at `x` can be carried out on a relative chart ball whose image
+under the inverse extended chart lies in any prescribed neighbourhood `U` of `x`. -/
+theorem ContMDiffHolderAt.exists_chartBall_subset {U : Set M} (hf : ContMDiffHolderAt I J k α f x)
+    (hU : U ∈ 𝓝 x) : ∃ r > 0, ∃ C : ℝ≥0,
+      let s := range I ∩ Metric.ball (extChartAt I x x) r
+      s ⊆ (extChartAt I x).target ∩
+        (extChartAt I x).symm ⁻¹' (f ⁻¹' (extChartAt J (f x)).source ∩ U) ∧
+      ContDiffOn ℝ k (writtenInExtChartAt I J x f) s ∧
+      HolderOnWith C α (iteratedFDerivWithin ℝ k (writtenInExtChartAt I J x f) s) s := by
+  obtain ⟨ε, hε, hεU⟩ := exists_ball_inter_range_subset_extChartAt (I := I) hU
+  obtain ⟨-, r, hr, C, hdom, hd, hH⟩ := hf
+  have hsub : range I ∩ Metric.ball (extChartAt I x x) (min r ε) ⊆
+      range I ∩ Metric.ball (extChartAt I x x) r :=
+    inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_left _ _))
+  refine ⟨min r ε, lt_min hr hε, C, fun z hz ↦ ?_, hd.mono hsub,
+    holderOnWith_iteratedFDerivWithin_inter_ball_of_le (min_le_left _ _) hd (hH.mono hsub)⟩
+  obtain ⟨hz₁, hz₂⟩ := hdom (hsub hz)
+  exact ⟨hz₁, hz₂, (hεU ⟨Metric.ball_subset_ball (min_le_right _ _) hz.2, hz.1⟩).2⟩
+
 /-- One additional continuous derivative gives a Lipschitz bound for the top derivative
 in a neighborhood of the point. -/
 theorem _root_.ContMDiffAt.contMDiffHolderAt_one (hf : ContMDiffAt I J (k + 1 : ℕ) f x) :
@@ -289,6 +331,13 @@ theorem ContMDiffHolderAt.of_le {j : ℕ} {β : ℝ≥0}
     exact hd.contMDiffHolderAt_one.of_exponent_le hβ
   · exact hf.of_exponent_le ((add_le_add_iff_left _).1 horder)
 
+/-- Lowering the order and exponent preserves local Hölder regularity on a set. -/
+theorem ContMDiffHolderOn.of_le {j : ℕ} {β : ℝ≥0}
+    (hf : ContMDiffHolderOn I J k α f s) (hj : j ≤ k) (hβ : β ≤ 1)
+    (horder : (j : ℝ≥0) + β ≤ (k : ℝ≥0) + α) :
+    ContMDiffHolderOn I J j β f s :=
+  fun x hx ↦ (hf x hx).of_le hj hβ horder
+
 /-- Lowering the order and exponent preserves the local Hölder class. -/
 theorem ContMDiffHolder.of_le {j : ℕ} {β : ℝ≥0}
     (hf : ContMDiffHolder I J k α f) (hj : j ≤ k) (hβ : β ≤ 1)
@@ -301,6 +350,12 @@ theorem ContMDiffHolder.of_exponent_le {β : ℝ≥0}
     (hf : ContMDiffHolder I J k α f) (hβα : β ≤ α) :
     ContMDiffHolder I J k β f :=
   fun x ↦ (hf x).of_exponent_le hβα
+
+/-- On an open set, a map with one additional continuous derivative is locally Hölder for every
+exponent at most one. -/
+theorem _root_.ContMDiffOn.contMDiffHolderOn (hf : ContMDiffOn I J (k + 1 : ℕ) f s)
+    (hs : IsOpen s) (hα : α ≤ 1) : ContMDiffHolderOn I J k α f s :=
+  fun _ hx ↦ (hf.contMDiffAt (hs.mem_nhds hx)).contMDiffHolderAt_one.of_exponent_le hα
 
 /-- Smooth maps are locally Hölder in every finite order for exponents at most one. -/
 theorem _root_.ContMDiff.contMDiffHolder_of_top (hf : ContMDiff I J ∞ f) (hα : α ≤ 1) :
@@ -356,15 +411,11 @@ theorem ContMDiffHolderAt.prodMk (hf : ContMDiffHolderAt I J k α f x)
   obtain ⟨hs₁, hs₂, -⟩ := inter_ball_min_subset (I := I) z r₁ r₂
   have hU (r : ℝ) : UniqueDiffOn ℝ (range I ∩ Metric.ball z r) :=
     I.uniqueDiffOn.inter Metric.isOpen_ball
-  -- The representative of the pair is the pair of the representatives.
-  have hrep : writtenInExtChartAt I (J.prod J') x (fun y ↦ (f y, g' y)) =
-      fun w ↦ (writtenInExtChartAt I J x f w, writtenInExtChartAt I J' x g' w) := by
-    ext w <;> simp [writtenInExtChartAt]
   refine ⟨hcf.prodMk hcg, min r₁ r₂, lt_min hr₁ hr₂, max C₁ C₂, fun y hy ↦ ?_, ?_, ?_⟩
   · refine ⟨(hdom₁ (hs₁ hy)).1, ?_⟩
     simp only [mem_preimage, extChartAt_prod, PartialEquiv.prod_source, mem_prod]
     exact ⟨(hdom₁ (hs₁ hy)).2, (hdom₂ (hs₂ hy)).2⟩
-  · rw [hrep]
+  · rw [writtenInExtChartAt_prodMk]
     exact (hd₁.mono hs₁).prodMk (hd₂.mono hs₂)
   · -- The pair of derivatives is Hölder, and `ContinuousMultilinearMap.prodL` is an isometry.
     have hpair := (hH₁.mono hs₁).prodMk (hH₂.mono hs₂)
@@ -375,8 +426,9 @@ theorem ContMDiffHolderAt.prodMk (hf : ContMDiffHolderAt I J k α f x)
             (iteratedFDerivWithin ℝ k (writtenInExtChartAt I J x f) (range I ∩ Metric.ball z r₁) c,
               iteratedFDerivWithin ℝ k (writtenInExtChartAt I J' x g')
                 (range I ∩ Metric.ball z r₂) c) := by
-      rw [hrep, iteratedFDerivWithin_prodMk (hd₁.mono hs₁ c hc) (hd₂.mono hs₂ c hc) (hU _) hc
-          le_rfl, iteratedFDerivWithin_subset hs₁ (hU _) (hU _) hd₁ hc,
+      rw [writtenInExtChartAt_prodMk,
+        iteratedFDerivWithin_prodMk (hd₁.mono hs₁ c hc) (hd₂.mono hs₂ c hc) (hU _) hc le_rfl,
+        iteratedFDerivWithin_subset hs₁ (hU _) (hU _) hd₁ hc,
         iteratedFDerivWithin_subset hs₂ (hU _) (hU _) hd₂ hc, ContinuousMultilinearMap.prodL_apply,
         Equiv.toFun_as_coe, ContinuousMultilinearMap.prodEquiv_apply]
     rw [hderiv ha, hderiv hb, LinearIsometryEquiv.edist_map]
@@ -415,6 +467,17 @@ linear maps of the values. -/
 variable {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
   [NormedSpace ℝ G] {u v : M → F}
 
+/-- In model vector spaces, local Hölder differentiability gives a Hölder estimate on the
+ordinary iterated derivative throughout an open ball. -/
+theorem ContMDiffHolderAt.exists_holderOnWith_iteratedFDeriv_ball {f : E → F} {x : E}
+    (h : ContMDiffHolderAt 𝓘(ℝ, E) 𝓘(ℝ, F) k α f x) :
+    ∃ r > 0, ∃ C : ℝ≥0, HolderOnWith C α (iteratedFDeriv ℝ k f) (Metric.ball x r) := by
+  obtain ⟨-, r, hr, C, -, -, hC⟩ := contMDiffHolderAt_iff.1 h
+  simp only [modelWithCornersSelf_coe, range_id, univ_inter, extChartAt_model_space_eq_id,
+    PartialEquiv.refl_coe, id_eq, writtenInExtChartAt_model_space] at hC
+  exact ⟨r, hr, C, hC.congr fun y hy ↦
+    iteratedFDerivWithin_of_isOpen k Metric.isOpen_ball hy⟩
+
 /-- A continuous `α`-Hölder map between normed spaces is `C^{0,α}` in the model charts. -/
 theorem _root_.HolderWith.contMDiffHolder_zero {C : ℝ≥0} {g : E → F} (hg : HolderWith C α g)
     (hc : Continuous g) : ContMDiffHolder 𝓘(ℝ, E) 𝓘(ℝ, F) 0 α g := by
@@ -444,6 +507,13 @@ theorem ContMDiffHolderAt.add (hu : ContMDiffHolderAt I 𝓘(ℝ, F) k α u x)
       hd₂ (hH₂.mono hs₂))).congr fun a ha ↦ ?_
     rw [hrep, iteratedFDerivWithin_add_apply (hd₁.mono hs₁ a ha) (hd₂.mono hs₂ a ha) hU ha,
       Pi.add_apply]
+
+/-- A finite sum of maps into a normed space that are `C^{k,α}` at `x` is `C^{k,α}` at `x`. -/
+theorem ContMDiffHolderAt.sum {ι : Type*} {t : Finset ι} {w : ι → M → F}
+    (hw : ∀ i ∈ t, ContMDiffHolderAt I 𝓘(ℝ, F) k α (w i) x) :
+    ContMDiffHolderAt I 𝓘(ℝ, F) k α (fun y ↦ ∑ i ∈ t, w i y) x := by
+  simpa only [Finset.sum_fn] using Finset.sum_induction w
+    (fun f ↦ ContMDiffHolderAt I 𝓘(ℝ, F) k α f x) (fun _ _ ↦ .add) (contMDiffHolder_const 0 x) hw
 
 /-- Composing a map into a normed space that is `C^{k,α}` at `x` with a continuous linear map of
 the values gives a map that is `C^{k,α}` at `x`. -/
@@ -487,6 +557,12 @@ theorem ContMDiffHolderOn.add (hu : ContMDiffHolderOn I 𝓘(ℝ, F) k α u s)
     (hv : ContMDiffHolderOn I 𝓘(ℝ, F) k α v s) : ContMDiffHolderOn I 𝓘(ℝ, F) k α (u + v) s :=
   fun x hx ↦ (hu x hx).add (hv x hx)
 
+/-- A finite sum of maps into a normed space that are `C^{k,α}` on `s` is `C^{k,α}` on `s`. -/
+theorem ContMDiffHolderOn.sum {ι : Type*} {t : Finset ι} {w : ι → M → F}
+    (hw : ∀ i ∈ t, ContMDiffHolderOn I 𝓘(ℝ, F) k α (w i) s) :
+    ContMDiffHolderOn I 𝓘(ℝ, F) k α (fun y ↦ ∑ i ∈ t, w i y) s :=
+  fun x hx ↦ .sum fun i hi ↦ hw i hi x hx
+
 /-- Composing a map into a normed space that is `C^{k,α}` on `s` with a continuous linear map of
 the values gives a map that is `C^{k,α}` on `s`. -/
 theorem ContMDiffHolderOn.continuousLinearMap_comp (L : F →L[ℝ] G)
@@ -514,6 +590,12 @@ theorem ContMDiffHolderOn.const_smul (c : ℝ) (hu : ContMDiffHolderOn I 𝓘(�
 theorem ContMDiffHolder.add (hu : ContMDiffHolder I 𝓘(ℝ, F) k α u)
     (hv : ContMDiffHolder I 𝓘(ℝ, F) k α v) : ContMDiffHolder I 𝓘(ℝ, F) k α (u + v) :=
   fun x ↦ (hu x).add (hv x)
+
+/-- A finite sum of `C^{k,α}` maps into a normed space is `C^{k,α}`. -/
+theorem ContMDiffHolder.sum {ι : Type*} {t : Finset ι} {w : ι → M → F}
+    (hw : ∀ i ∈ t, ContMDiffHolder I 𝓘(ℝ, F) k α (w i)) :
+    ContMDiffHolder I 𝓘(ℝ, F) k α (fun y ↦ ∑ i ∈ t, w i y) :=
+  fun x ↦ .sum fun i hi ↦ hw i hi x
 
 /-- Composing a `C^{k,α}` map into a normed space with a continuous linear map of the values
 gives a `C^{k,α}` map. -/
@@ -568,6 +650,56 @@ theorem ContMDiffHolderAt.continuousLinearMap_comp₂ (B : F →L[ℝ] G →L[�
     exact B.isBoundedBilinearMap.contDiff.comp₂_contDiffOn hu' hw'
   · rw [hrep]
     exact hC
+
+/-- **Congruence of Hölder fields of bilinear forms.** If `B` is a field of continuous bilinear
+forms and `A₁`, `A₂` are fields of continuous linear maps, all `C^{k,α}` at `x` with `α ≤ 1`, then
+the field `y ↦ B y (A₁ y ·) (A₂ y ·)` is `C^{k,α}` at `x`. -/
+theorem ContMDiffHolderAt.bilinearComp {E₁ E₂ F₁ F₂ : Type*} [NormedAddCommGroup E₁]
+    [NormedSpace ℝ E₁] [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [NormedAddCommGroup F₁]
+    [NormedSpace ℝ F₁] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
+    {B : M → F₁ →L[ℝ] F₂ →L[ℝ] F} {A₁ : M → E₁ →L[ℝ] F₁} {A₂ : M → E₂ →L[ℝ] F₂} (hα : α ≤ 1)
+    (hB : ContMDiffHolderAt I 𝓘(ℝ, F₁ →L[ℝ] F₂ →L[ℝ] F) k α B x)
+    (hA₁ : ContMDiffHolderAt I 𝓘(ℝ, E₁ →L[ℝ] F₁) k α A₁ x)
+    (hA₂ : ContMDiffHolderAt I 𝓘(ℝ, E₂ →L[ℝ] F₂) k α A₂ x) :
+    ContMDiffHolderAt I 𝓘(ℝ, E₁ →L[ℝ] E₂ →L[ℝ] F) k α
+      (fun y ↦ (B y).bilinearComp (A₁ y) (A₂ y)) x := by
+  -- `B (A₁ ·) (A₂ ·)` is `(· ∘ A₂) ∘ B ∘ A₁`, a composite of two bilinear operations.
+  have h₁ := hB.continuousLinearMap_comp₂ (G := E₁ →L[ℝ] F₁) (K := E₁ →L[ℝ] F₂ →L[ℝ] F)
+    (ContinuousLinearMap.compL ℝ E₁ F₁ (F₂ →L[ℝ] F)) hα hA₁
+  have h₂ := hA₂.continuousLinearMap_comp (G := (F₂ →L[ℝ] F) →L[ℝ] E₂ →L[ℝ] F)
+    (ContinuousLinearMap.compL ℝ E₂ F₂ F).flip
+  refine (h₂.continuousLinearMap_comp₂ (G := E₁ →L[ℝ] F₂ →L[ℝ] F) (K := E₁ →L[ℝ] E₂ →L[ℝ] F)
+    (ContinuousLinearMap.compL ℝ E₁ (F₂ →L[ℝ] F) (E₂ →L[ℝ] F)) hα h₁).congr_of_eventuallyEq
+      (.of_forall fun y ↦ ?_)
+  ext v w
+  simp only [ContinuousLinearMap.bilinearComp_apply, ContinuousLinearMap.compL_apply,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply, Function.comp_apply]
+
+/-- The congruence of a field of continuous bilinear forms by fields of continuous linear maps, all
+`C^{k,α}` on `s` with `α ≤ 1`, is `C^{k,α}` on `s`. -/
+theorem ContMDiffHolderOn.bilinearComp {E₁ E₂ F₁ F₂ : Type*} [NormedAddCommGroup E₁]
+    [NormedSpace ℝ E₁] [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [NormedAddCommGroup F₁]
+    [NormedSpace ℝ F₁] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
+    {B : M → F₁ →L[ℝ] F₂ →L[ℝ] F} {A₁ : M → E₁ →L[ℝ] F₁} {A₂ : M → E₂ →L[ℝ] F₂} (hα : α ≤ 1)
+    (hB : ContMDiffHolderOn I 𝓘(ℝ, F₁ →L[ℝ] F₂ →L[ℝ] F) k α B s)
+    (hA₁ : ContMDiffHolderOn I 𝓘(ℝ, E₁ →L[ℝ] F₁) k α A₁ s)
+    (hA₂ : ContMDiffHolderOn I 𝓘(ℝ, E₂ →L[ℝ] F₂) k α A₂ s) :
+    ContMDiffHolderOn I 𝓘(ℝ, E₁ →L[ℝ] E₂ →L[ℝ] F) k α
+      (fun y ↦ (B y).bilinearComp (A₁ y) (A₂ y)) s :=
+  fun x hx ↦ (hB x hx).bilinearComp hα (hA₁ x hx) (hA₂ x hx)
+
+/-- The congruence of a `C^{k,α}` field of continuous bilinear forms by `C^{k,α}` fields of
+continuous linear maps is `C^{k,α}`, for `α ≤ 1`. -/
+theorem ContMDiffHolder.bilinearComp {E₁ E₂ F₁ F₂ : Type*} [NormedAddCommGroup E₁]
+    [NormedSpace ℝ E₁] [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [NormedAddCommGroup F₁]
+    [NormedSpace ℝ F₁] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
+    {B : M → F₁ →L[ℝ] F₂ →L[ℝ] F} {A₁ : M → E₁ →L[ℝ] F₁} {A₂ : M → E₂ →L[ℝ] F₂} (hα : α ≤ 1)
+    (hB : ContMDiffHolder I 𝓘(ℝ, F₁ →L[ℝ] F₂ →L[ℝ] F) k α B)
+    (hA₁ : ContMDiffHolder I 𝓘(ℝ, E₁ →L[ℝ] F₁) k α A₁)
+    (hA₂ : ContMDiffHolder I 𝓘(ℝ, E₂ →L[ℝ] F₂) k α A₂) :
+    ContMDiffHolder I 𝓘(ℝ, E₁ →L[ℝ] E₂ →L[ℝ] F) k α
+      (fun y ↦ (B y).bilinearComp (A₁ y) (A₂ y)) :=
+  fun x ↦ (hB x).bilinearComp hα (hA₁ x) (hA₂ x)
 
 /-- The bilinear product of two maps into normed spaces that are `C^{k,α}` on `s` is `C^{k,α}` on
 `s`, for `α ≤ 1`. -/

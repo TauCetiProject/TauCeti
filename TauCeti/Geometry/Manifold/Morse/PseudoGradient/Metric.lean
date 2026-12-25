@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.EuclideanMetric
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Metric
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.WithGradient
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
@@ -121,7 +122,7 @@ private theorem exists_nhds_of_mfderiv_ne_zero (hf : ContMDiff 𝓘(ℝ, E) 𝓘
   -- `-df` is positive on `X` there.
   have hpos : 0 < -mvfderiv 𝓘(ℝ, E) f z (X z) := neg_pos.2 hz
   refine ⟨⟨ContinuousLinearMap.withGradient_comm (g₀.symm z), fun v hv ↦
-    ContinuousLinearMap.withGradient_apply_self_pos (g₀.symm z) (g₀.pos z) hpos hv⟩,
+    ContinuousLinearMap.withGradient_apply_self_pos (g₀.symm z) (g₀.pos z) hpos.le hv⟩,
     fun w ↦ ?_⟩
   rw [ContinuousLinearMap.withGradient_apply_left_self hpos.ne', neg_apply]
 
@@ -150,7 +151,9 @@ theorem exists_contMDiffRiemannianMetric_inner_eq_euclideanForm [T2Space M] [Sig
     (c := metricCondition X f) hA hAf hAd (fun i ↦ (φ i).toChart.open_source) hAφ
     (fun i ↦ (φ i).contMDiffOn_euclideanForm) (fun i _ _ ↦ (φ i).euclideanForm_comm _)
     (fun i _ hy _ hv ↦ (φ i).euclideanForm_self_pos hy hv)
-    (fun _ s hs s' hs' a b _ _ hab w ↦ by simp [hs w, hs' w, ← add_mul, hab])
+    (fun _ s hs s' hs' a b _ _ hab w ↦ by
+      simp only [add_apply, smul_apply, smul_eq_mul, hs w, hs' w]
+      rw [← add_mul, hab, one_mul])
     (fun i _ hy ↦ (φ i).euclideanForm_apply_left_eq_neg_mvfderiv (hφ i) hy) fun y₀ _ ↦ by
       by_cases hcrit : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y₀ = 0
       · exact hX.exists_nhds_of_mfderiv_eq_zero hcrit
@@ -168,11 +171,7 @@ theorem exists_contMDiffRiemannianMetric_neg_mgradient_eq [T2Space M] [SigmaComp
   obtain ⟨g, hg, -⟩ := hX.exists_contMDiffRiemannianMetric_inner_eq_euclideanForm hf
     (p := (Empty.elim : Empty → M)) (fun i ↦ i.elim) (fun i ↦ i.elim) (A := Empty.elim)
     (fun i ↦ i.elim) (locallyFinite_of_finite _) (fun i ↦ i.elim) fun i ↦ i.elim
-  refine ⟨g, fun y ↦ ?_⟩
-  let : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) := ⟨g.toRiemannianMetric⟩
-  rw [neg_eq_iff_eq_neg]
-  refine ((Manifold.eq_mgradient_iff (I := 𝓘(ℝ, E)) (f := f) (x := y)).2 fun v ↦ ?_).symm
-  rw [inner_neg_left, g.inner_eq y (X y) v, hg, neg_neg]
+  exact ⟨g, fun y ↦ g.neg_mgradient_eq_of_inner_eq_neg_mvfderiv (hg y)⟩
 
 end IsAdaptedPseudoGradient
 

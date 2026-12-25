@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.WittVector.TeichmullerSeries
 
+import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.WittVector.Teichmuller.Basic
 
 /-!
@@ -31,10 +32,16 @@ valuations on `A_inf = W(𝒪_F)`.
 * `WittVector.pow_dvd_sub_sum_teichmullerCoeff` : the Teichmüller expansion modulo `p ^ (n + 1)`.
 * `WittVector.exists_eq_sum_teichmullerCoeff_add_pow_mul` : the splitting
   `x = ∑_{i < m} [xᵢ] pⁱ + pᵐ b` of the Teichmüller expansion.
+* `WittVector.exists_eq_teichmuller_add_natCast_mul` : the splitting `x = [x₀] + p s`, where `s`
+  has Teichmüller coordinates `sₙ = xₙ₊₁`.
 * `WittVector.teichmullerCoeff_sum_teichmuller_mul_pow` : the Teichmüller coordinates of a finite
   Teichmüller sum `∑_{j ∈ s} [aⱼ] pʲ` are the `aᵢ` for `i ∈ s`, and vanish off `s`.
 * `WittVector.pow_dvd_sub_iff_forall_teichmullerCoeff_eq` : two Witt vectors are congruent
   modulo `p ^ (n + 1)` exactly when their first `n + 1` Teichmüller coordinates agree.
+* `WittVector.map_teichmullerCoeff` : Teichmüller coordinates are natural in the ring.
+* `WittVector.p_pow_two_dvd_teichmuller_sub_teichmuller_add_iff`,
+  `WittVector.p_pow_two_dvd_teichmuller_mul_sub_teichmuller_mul_add_iff` : divisibility by `p ^ 2`
+  of `[a] - [b] + p x` and of `[a] x - [b] y + p z`, in Teichmüller coordinates.
 * `WittVector.teichmullerCoeff_teichmuller_mul` : `[c] x` has Teichmüller coordinates `c xₙ`.
 * `WittVector.teichmullerCoeff_injective` : a Witt vector is determined by its Teichmüller
   coordinates.
@@ -103,6 +110,12 @@ theorem teichmullerCoeff_zero (x : 𝕎 R) : x.teichmullerCoeff 0 = x.coeff 0 :=
 theorem zero_teichmullerCoeff (n : ℕ) : (0 : 𝕎 R).teichmullerCoeff n = 0 := by
   simp [teichmullerCoeff]
 
+/-- Teichmüller coordinates are natural in the perfect ring. -/
+@[simp]
+theorem map_teichmullerCoeff {S : Type*} [CommRing S] [CharP S p] [PerfectRing S p] (f : R →+* S)
+    (x : 𝕎 R) (n : ℕ) : (map f x).teichmullerCoeff n = f (x.teichmullerCoeff n) := by
+  rw [teichmullerCoeff_eq_iff, map_coeff, ← map_pow, teichmullerCoeff_pow]
+
 /-- The Teichmüller coordinates of a finite Teichmüller sum `∑_{j ∈ s} [aⱼ] pʲ` are the `aᵢ` for
 `i ∈ s`, and vanish off `s`. -/
 @[simp]
@@ -148,6 +161,24 @@ theorem exists_eq_sum_teichmullerCoeff_add_pow_mul (x : 𝕎 R) (m : ℕ) :
   | succ n =>
     obtain ⟨b, hb⟩ := pow_dvd_sub_sum_teichmullerCoeff x n
     exact ⟨b, by rw [Nat.range_succ_eq_Iic, ← hb, add_sub_cancel]⟩
+
+/-- Splitting off the zeroth Teichmüller coordinate: `x = [x₀] + p s`, where the Teichmüller
+coordinates of `s` are those of `x` shifted down by one, `sₙ = xₙ₊₁`. -/
+theorem exists_eq_teichmuller_add_natCast_mul (x : 𝕎 R) :
+    ∃ s : 𝕎 R, x = teichmuller p (x.teichmullerCoeff 0) + p * s ∧
+      ∀ n, s.teichmullerCoeff n = x.teichmullerCoeff (n + 1) := by
+  obtain ⟨s, hs⟩ := exists_eq_sum_teichmullerCoeff_add_pow_mul x 1
+  simp only [Finset.range_one, Finset.sum_singleton, pow_zero, mul_one, pow_one] at hs
+  refine ⟨s, hs, fun n ↦ ?_⟩
+  -- the Witt coordinates of `[x₀]` and of `p s` have disjoint supports
+  have hcoeff : x.coeff (n + 1) = s.coeff n ^ p := by
+    rw [hs, coeff_add_of_disjoint, teichmuller_coeff_pos p _ _ n.succ_pos, zero_add, mul_comm,
+      mul_charP_coeff_succ]
+    rintro (_ | k)
+    · exact .inr (by simpa [mul_comm] using mul_pow_charP_coeff_zero s (m := 0) (n := 1) one_pos)
+    · exact .inl (teichmuller_coeff_pos p _ _ k.succ_pos)
+  refine (teichmullerCoeff_eq_iff.mpr ?_).symm
+  rw [hcoeff, ← teichmullerCoeff_pow, ← pow_mul, ← pow_succ]
 
 /-- Two Witt vectors are congruent modulo `p ^ (n + 1)` exactly when their first `n + 1`
 Teichmüller coordinates agree. -/
@@ -219,6 +250,40 @@ theorem p_mem_nonZeroDivisors : (p : 𝕎 R) ∈ (𝕎 R)⁰ :=
 /-- Over a perfect ring of characteristic `p`, `p` is regular in `𝕎 R`. -/
 theorem isRegular_natCast : IsRegular (p : 𝕎 R) :=
   isRegular_iff_mem_nonZeroDivisors.mpr p_mem_nonZeroDivisors
+
+/-- **Two-term congruences modulo `p ^ 2`.** Over a perfect ring, `p ^ 2` divides
+`[a] - [b] + p x` exactly when `a = b` and `x₀ = 0`. -/
+theorem p_pow_two_dvd_teichmuller_sub_teichmuller_add_iff {a b : R} {x : 𝕎 R} :
+    (p : 𝕎 R) ^ 2 ∣ teichmuller p a - teichmuller p b + p * x ↔ a = b ∧ x.coeff 0 = 0 := by
+  have hx : (p : 𝕎 R) ^ 2 ∣ p * x ↔ x.coeff 0 = 0 := by
+    rw [pow_two, dvd_cancel_left_mem_nonZeroDivisors p_mem_nonZeroDivisors,
+      ← Ideal.mem_span_singleton, mem_span_p_iff_coeff_zero_eq_zero]
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain rfl : a = b := by
+      have := (dvd_pow_self (p : 𝕎 R) two_ne_zero).trans h
+      rw [dvd_add_left (dvd_mul_right _ _), ← pow_one (p : 𝕎 R), ← zero_add 1,
+        pow_dvd_sub_iff_forall_teichmullerCoeff_eq] at this
+      simpa using this 0 le_rfl
+    exact ⟨rfl, hx.mp (by simpa using h)⟩
+  · rintro ⟨rfl, h⟩
+    simpa using hx.mpr h
+
+/-- `p ^ 2` divides `[a] x - [b] y + p z` exactly when `a x₀ = b y₀` and
+`a x₁ - b y₁ + z₀ = 0`, where `xₙ`, `yₙ`, `zₙ` are the Teichmüller coordinates. -/
+theorem p_pow_two_dvd_teichmuller_mul_sub_teichmuller_mul_add_iff {a b : R} {x y z : 𝕎 R} :
+    (p : 𝕎 R) ^ 2 ∣ teichmuller p a * x - teichmuller p b * y + p * z ↔
+      a * x.teichmullerCoeff 0 = b * y.teichmullerCoeff 0 ∧
+        a * x.teichmullerCoeff 1 - b * y.teichmullerCoeff 1 + z.teichmullerCoeff 0 = 0 := by
+  obtain ⟨s, hs, hs'⟩ := exists_eq_teichmuller_add_natCast_mul x
+  obtain ⟨t, ht, ht'⟩ := exists_eq_teichmuller_add_natCast_mul y
+  have h : teichmuller p a * x - teichmuller p b * y + p * z =
+      teichmuller p (a * x.teichmullerCoeff 0) - teichmuller p (b * y.teichmullerCoeff 0) +
+        p * (teichmuller p a * s - teichmuller p b * t + z) := by
+    rw [map_mul, map_mul]
+    linear_combination teichmuller p a * hs - teichmuller p b * ht
+  rw [h, p_pow_two_dvd_teichmuller_sub_teichmuller_add_iff, ← hs' 0, ← ht' 0]
+  simp only [teichmullerCoeff_zero, ← constantCoeff_apply, map_add, map_sub, map_mul]
+  simp only [constantCoeff_apply, teichmuller_coeff_zero]
 
 /-- **Ring homomorphisms out of `𝕎 R` are determined on Teichmüller representatives**: two ring
 homomorphisms from the Witt vectors of a perfect ring of characteristic `p` to a `p`-adically

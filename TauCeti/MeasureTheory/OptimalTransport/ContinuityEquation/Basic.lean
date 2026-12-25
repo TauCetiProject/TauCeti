@@ -15,7 +15,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.FactorsThrough
-import TauCeti.Analysis.Calculus.FDeriv.Integrable
+import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
@@ -141,6 +141,17 @@ private lemma integral_fderiv_eq_zero_of_notMem {φ : ℝ × E → ℝ} {I : Set
   have h (x : E) : fderiv ℝ φ (t, x) = 0 := fderiv_of_notMem_tsupport ℝ fun hx ↦ ht (hφs hx).1
   simp [h]
 
+omit [MeasurableSpace E] [FiniteDimensional ℝ E] [BorelSpace E] in
+/-- The integrand of the continuity equation along a velocity `y` is bounded by `C (1 + ‖y‖)`, where
+`C` bounds the derivative of the test function. -/
+theorem eNorm_fderiv_apply_one_le {φ : ℝ × E → ℝ} {C : ℝ} (hC : ∀ q, ‖fderiv ℝ φ q‖ ≤ C)
+    (q : ℝ × E) (y : E) : ‖fderiv ℝ φ q (1, y)‖ₑ ≤ ENNReal.ofReal C * (1 + ‖y‖ₑ) := by
+  rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_one,
+    ← ENNReal.ofReal_add zero_le_one (norm_nonneg _),
+    ← ENNReal.ofReal_mul ((norm_nonneg _).trans (hC 0))]
+  exact ENNReal.ofReal_le_ofReal <|
+    (fderiv ℝ φ _).le_of_opNorm_le_of_le (hC _) (by simp [Prod.norm_def])
+
 namespace IsContinuityEquation
 
 /-- A solution of the continuity equation on `(a, b)` solves it on every subinterval `(c, d)`. -/
@@ -190,19 +201,13 @@ theorem lintegral_lintegral_enorm_fderiv_lt_top (h : IsContinuityEquation μ v a
     ∫⁻ t in Ioo a b, ∫⁻ x, ‖fderiv ℝ φ (t, x) (1, v t x)‖ₑ ∂μ t < ∞ := by
   obtain ⟨C, hC⟩ :=
     (hφ.continuous_fderiv one_ne_zero).bounded_above_of_compact_support (hφc.fderiv ℝ)
-  have hle (t : ℝ) (x : E) :
-      ‖fderiv ℝ φ (t, x) (1, v t x)‖ₑ ≤ ENNReal.ofReal C * (1 + ‖v t x‖ₑ) := by
-    rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_one,
-      ← ENNReal.ofReal_add zero_le_one (norm_nonneg _),
-      ← ENNReal.ofReal_mul ((norm_nonneg _).trans (hC 0))]
-    exact ENNReal.ofReal_le_ofReal <|
-      (fderiv ℝ φ _).le_of_opNorm_le_of_le (hC _) (by simp [Prod.norm_def])
   have hv (t : ℝ) : Measurable fun x ↦ 1 + ‖v t x‖ₑ :=
     measurable_const.add (h.measurable_velocity.comp measurable_prodMk_left).eNorm
   have hm : Measurable fun t ↦ μ t univ := (Measure.measurable_coe .univ).comp h.measurable
   calc ∫⁻ t in Ioo a b, ∫⁻ x, ‖fderiv ℝ φ (t, x) (1, v t x)‖ₑ ∂μ t
       ≤ ∫⁻ t in Ioo a b, ENNReal.ofReal C * (μ t univ + ∫⁻ x, ‖v t x‖ₑ ∂μ t) := by
-        refine lintegral_mono fun t ↦ (lintegral_mono (hle t)).trans_eq ?_
+        refine lintegral_mono fun t ↦
+          (lintegral_mono fun x ↦ eNorm_fderiv_apply_one_le hC _ _).trans_eq ?_
         rw [lintegral_const_mul _ (hv t), lintegral_add_left measurable_const, lintegral_one]
     _ < ∞ := by
         rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
@@ -394,51 +399,39 @@ theorem isContinuityEquation_map {Ω : Type*} [MeasurableSpace Ω] (P : Measure 
   filter_upwards [hac, hderiv] with ω hω hω'
   exact integral_fderiv_eq_zero_of_hasDerivAt hφ1 hφs hω hω'
 
-/-- Let `G : S → ℝ × E` record a time and a position, and let `u ∘ G` be the conditional expectation
-of a velocity `W : S → E` given `G`, for a finite measure `ν` on `S`. Then `u ∘ G` can replace `W`
-in the integrand of the continuity equation, integrated against `ν`: the space derivative of a test
-function, evaluated at `G`, is a bounded `G`-measurable factor which the conditional expectation
-pulls out. -/
-private lemma integral_fderiv_apply_comp_eq_of_condExp {S : Type*}
+omit [FiniteDimensional ℝ E] in
+/-- Let `G : S → ℝ × E` record a time and a position, and let `u ∘ G` be a version of the
+conditional expectation of a velocity `W : S → E` given `G`, for a finite measure `ν` on `S`.
+Then `u ∘ G` can replace `W` in the integrand of the continuity equation, integrated against `ν`:
+the space derivative of a test function, evaluated at `G`, is a bounded `G`-measurable factor which
+the conditional expectation pulls out. -/
+theorem integral_fderiv_apply_comp_eq_of_condExp {S : Type*}
     [MeasurableSpace S] {ν : Measure S} [IsFiniteMeasure ν] {G : S → ℝ × E} (hG : Measurable G)
     {W : S → E} (hWint : Integrable W ν) {u : ℝ × E → E}
-    (hcu : ν[W | MeasurableSpace.comap G inferInstance] = u ∘ G)
-    (hcint : Integrable (fun q ↦ u (G q)) ν) {φ : ℝ × E → ℝ} (hφ1 : ContDiff ℝ 1 φ)
-    (hφc : HasCompactSupport φ) :
+    (hcu : ν[W | MeasurableSpace.comap G inferInstance] =ᵐ[ν] u ∘ G) {φ : ℝ × E → ℝ}
+    (hφ1 : ContDiff ℝ 1 φ) (hφc : HasCompactSupport φ) :
     ∫ q, fderiv ℝ φ (G q) (1, u (G q)) ∂ν = ∫ q, fderiv ℝ φ (G q) (1, W q) ∂ν := by
   have hm : MeasurableSpace.comap G inferInstance ≤ (inferInstance : MeasurableSpace S) :=
     hG.comap_le
+  -- In infinite dimension the only test function is `0`.
+  obtain rfl | hfin := hφc.eq_zero_or_finiteDimensional ℝ hφ1.continuous
+  · simp
+  have : FiniteDimensional ℝ E :=
+    .of_surjective (LinearMap.snd ℝ ℝ E) LinearMap.snd_surjective
+  have hcint : Integrable (fun q ↦ u (G q)) ν := integrable_condExp.congr hcu
   have hDφ := hφ1.continuous_fderiv one_ne_zero
-  obtain ⟨C, hC⟩ := hDφ.bounded_above_of_compact_support (hφc.fderiv ℝ)
-  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0)
-  -- the space derivative of `φ` along `G`, a bounded `G`-measurable field of linear forms
+  -- the space derivative of `φ` along `G`, a `G`-measurable field of linear forms
   set L : S → E →L[ℝ] ℝ := fun q ↦ (fderiv ℝ φ (G q)).comp (ContinuousLinearMap.inr ℝ ℝ E)
-  have hLC (q : S) : ‖L q‖ ≤ C :=
-    ContinuousLinearMap.opNorm_le_bound _ hC0 fun w ↦
-      (fderiv ℝ φ (G q)).le_of_opNorm_le_of_le (hC _) (by simp [Prod.norm_def])
   have hL : StronglyMeasurable[MeasurableSpace.comap G inferInstance] L :=
     (hDφ.clm_comp continuous_const).stronglyMeasurable.comp_measurable (comap_measurable G)
-  have hL_apply (q : S) (w : E) : L q w = fderiv ℝ φ (G q) (0, w) := by simp [L]
-  -- the integrand splits into a time part and the space part `L q (Y q)`
-  have hsplit {Y : S → E} (hY : Integrable Y ν) :
-      ∫ q, fderiv ℝ φ (G q) (1, Y q) ∂ν =
-        ∫ q, fderiv ℝ φ (G q) (1, 0) ∂ν + ∫ q, L q (Y q) ∂ν := by
-    have hA : Integrable (fun q ↦ fderiv ℝ φ (G q) (1, 0)) ν :=
-      integrable_fderiv_apply_one hφ1 hφc hG.aestronglyMeasurable (integrable_zero S E ν)
-    have hLY : Integrable (fun q ↦ L q (Y q)) ν := by
-      refine ((integrable_fderiv_apply_one hφ1 hφc hG.aestronglyMeasurable hY).sub hA).congr
-        (.of_forall fun q ↦ ?_)
-      simp only [Pi.sub_apply, hL_apply, ← map_sub, Prod.mk_sub_mk, sub_self, sub_zero]
-    rw [← integral_add hA hLY]
-    congr 1 with q
-    rw [hL_apply, ← map_add, Prod.mk_add_mk, add_zero, zero_add]
-  rw [hsplit hcint, hsplit hWint]
-  congr 1
-  have := condExp_stronglyMeasurable_bilin_of_bound (ContinuousLinearMap.id ℝ (E →L[ℝ] ℝ)) hm
-    hL hWint C (.of_forall hLC)
-  simp only [ContinuousLinearMap.id_apply, hcu, Function.comp_apply] at this
-  rw [← integral_condExp hm (f := fun q ↦ L q (W q))]
-  exact (integral_congr_ae this).symm
+  -- the two integrands differ by `L q (W q - ν[W | G] q)`, whose integral vanishes
+  have h := MeasureTheory.integral_bilin_sub_condExp (ContinuousLinearMap.id ℝ (E →L[ℝ] ℝ)) hm
+    hL.aestronglyMeasurable hWint
+  rw [eq_comm, ← sub_eq_zero, ← integral_sub
+    (integrable_fderiv_apply_one hφ1 hφc hG.aestronglyMeasurable hWint)
+    (integrable_fderiv_apply_one hφ1 hφc hG.aestronglyMeasurable hcint), ← h]
+  refine integral_congr_ae (hcu.mono fun q hq ↦ ?_)
+  simp [L, hq, ← map_sub]
 
 /-- **The barycentric velocity of a law on curves.** Let `P` be a finite measure on a parameter
 space `Ω` and `γ : Ω → ℝ → E` a jointly measurable family of curves, `P`-almost every one of which
@@ -507,7 +500,7 @@ theorem exists_isContinuityEquation_map {Ω : Type*} [MeasurableSpace Ω] (P : M
       = ∫ q, fderiv ℝ φ (G q) (1, u (G q)) ∂ν :=
       (integral_prod _ (integrable_fderiv_apply_one hφ1 hφc hG.aestronglyMeasurable hcint)).symm
     _ = ∫ q, fderiv ℝ φ (G q) (1, W q) ∂ν :=
-      integral_fderiv_apply_comp_eq_of_condExp hG hWint hcu hcint hφ1 hφc
+      integral_fderiv_apply_comp_eq_of_condExp hG hWint (.of_eq hcu) hφ1 hφc
     _ = ∫ ω, (∫ t in Ioo a b, fderiv ℝ φ (t, γ ω t) (1, V ω t)) ∂P :=
       integral_prod_symm _ (integrable_fderiv_apply_one hφ1 hφc hG.aestronglyMeasurable hWint)
     _ = 0 := by

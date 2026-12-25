@@ -7,16 +7,16 @@ module
 
 public import Mathlib.Topology.Constructions
 public import Mathlib.Topology.ContinuousMap.Basic
+public import TauCeti.Data.Set.Prod
 import Mathlib.Topology.Maps.Proper.Basic
 import Mathlib.Topology.SeparatedMap
-import TauCeti.Data.Set.Prod
 
 /-!
 # Quotients by setoids, fibre products, and subtypes of topological spaces
 
 This file adds to Mathlib's quotient-topology API for `Quotient.mk s`, where `s : Setoid X`, to
 the topology of the fibre product `Function.Pullback f g`, a subspace of the product, and to the
-subtype-topology convergence API for continuous maps on subtypes.
+subtype-topology API for continuous maps on and into subtypes.
 
 ## Main results
 
@@ -29,6 +29,8 @@ subtype-topology convergence API for continuous maps on subtypes.
   that is closed in `X × X` is a closed map.
 * `Function.Pullback.continuous_fst`, `Function.Pullback.continuous_snd`: the projections of the
   fibre product are continuous.
+* `Function.Pullback.fstPreimageHomeomorph`: the fibre of the projection `X ×_Y Z → X` over `x`
+  is homeomorphic to the fibre of `g` over `f x`.
 * `Topology.IsInducing.isOpenMap_rangeFactorization_snd_comp`: open maps are stable under
   pullback; the projection of a fibre product to one factor is open onto its range when the map
   from the other factor is.
@@ -38,6 +40,8 @@ subtype-topology convergence API for continuous maps on subtypes.
 * `ContinuousMap.pullbackFst`, `ContinuousMap.pullbackSnd`, `ContinuousMap.mapPullback`,
   `ContinuousMap.mapPullbackSnd`, `Homeomorph.pullbackComm`: bundled projections, functoriality,
   and symmetry of the fibre product.
+* `Homeomorph.pullbackId`: the fibre product of a continuous map `φ : X → Y` with the identity of
+  `Y` is `X`.
 * `ContinuousMap.mapPullbackFst`: the map `X₁ ×_Y Z → X₂ ×_Y Z`, `(x, z) ↦ (g x, z)`, induced
   by a map `g` of first factors over `Y`, the first-factor counterpart of
   `ContinuousMap.mapPullbackSnd`.
@@ -46,6 +50,7 @@ subtype-topology convergence API for continuous maps on subtypes.
   pullback over an open part of the parameters into the pullback over all of them.
 * `ContinuousAt.tendsto_comap_val`, `Continuous.tendsto_comap_val`: a continuous function on a
   subtype tends to `f x` along `Filter.comap Subtype.val (𝓝 x.val)`.
+* `Topology.IsOpenEmbedding.codRestrict`: an open embedding stays one with its codomain restricted.
 * `Topology.IsQuotientMap.of_comp_eq_comp`: quotient maps are stable under pullback along a
   continuous injection when the pulled-back inclusion is a closed map, as for the restriction of a
   quotient map to the preimage of a closed set.
@@ -130,6 +135,39 @@ theorem Function.Pullback.continuous_fst : Continuous (Pullback.fst : f.Pullback
 @[fun_prop]
 theorem Function.Pullback.continuous_snd : Continuous (Pullback.snd : f.Pullback g → Z) :=
   _root_.continuous_snd.comp continuous_subtypeVal
+
+/-- The fibre over `x` of the projection `X ×_Y Z → X` is homeomorphic to the fibre of `g` over
+`f x`: this is `Function.Pullback.fstPreimageEquiv` with its continuity. -/
+def Function.Pullback.fstPreimageHomeomorph (x : X) :
+    (Pullback.fst : f.Pullback g → X) ⁻¹' {x} ≃ₜ g ⁻¹' {f x} where
+  toEquiv := Pullback.fstPreimageEquiv x
+  continuous_toFun := by
+    have h : Subtype.val ∘ Pullback.fstPreimageEquiv x =
+        fun y : (Pullback.fst : f.Pullback g → X) ⁻¹' {x} ↦ y.val.snd :=
+      funext (Pullback.fstPreimageEquiv_apply_coe x)
+    exact continuous_induced_rng.2 (h ▸ by fun_prop)
+  continuous_invFun := by
+    have h : Subtype.val ∘ Subtype.val ∘ (Pullback.fstPreimageEquiv x).symm =
+        fun z : g ⁻¹' {f x} ↦ (x, z.val) :=
+      funext fun z ↦ Prod.ext (Pullback.fst_fstPreimageEquiv_symm_apply x z)
+        (Pullback.snd_fstPreimageEquiv_symm_apply x z)
+    exact continuous_induced_rng.2 (continuous_induced_rng.2 (h ▸ by fun_prop))
+
+@[simp]
+theorem Function.Pullback.fstPreimageHomeomorph_apply_coe (x : X)
+    (y : (Pullback.fst : f.Pullback g → X) ⁻¹' {x}) :
+    (Pullback.fstPreimageHomeomorph x y : Z) = y.val.snd :=
+  Pullback.fstPreimageEquiv_apply_coe x y
+
+@[simp]
+theorem Function.Pullback.fst_fstPreimageHomeomorph_symm_apply (x : X) (z : g ⁻¹' {f x}) :
+    ((Pullback.fstPreimageHomeomorph x).symm z : f.Pullback g).fst = x :=
+  Pullback.fst_fstPreimageEquiv_symm_apply x z
+
+@[simp]
+theorem Function.Pullback.snd_fstPreimageHomeomorph_symm_apply (x : X) (z : g ⁻¹' {f x}) :
+    ((Pullback.fstPreimageHomeomorph x).symm z : f.Pullback g).snd = z :=
+  Pullback.snd_fstPreimageEquiv_symm_apply x z
 
 /-- **Open maps are stable under pullback.** Let `f : X → Y` be open onto its range and
 `g : Z → Y` continuous, and let `ι : P → X × Z` induce the topology of `P` and have image the
@@ -229,6 +267,27 @@ def Homeomorph.pullbackComm : f.Pullback g ≃ₜ g.Pullback f where
     (Homeomorph.pullbackComm g f).toContinuousMap.comp
       (Homeomorph.pullbackComm f g).toContinuousMap = .id (f.Pullback g) := by
   ext : 1; rfl
+
+/-- The fibre product of `φ : X → Y` with the identity map of `Y` is `X`: `(x, y) ↦ x`, with
+inverse `x ↦ (x, φ x)`. The identity is the bundled `ContinuousMap.id Y`, as in fibre products of
+bundled maps. -/
+def Homeomorph.pullbackId [TopologicalSpace Y] (φ : C(X, Y)) :
+    Function.Pullback ⇑φ ⇑(ContinuousMap.id Y) ≃ₜ X where
+  toFun x := x.val.1
+  invFun x := ⟨(x, φ x), rfl⟩
+  left_inv x := Subtype.ext (Prod.ext rfl x.property)
+  right_inv _ := rfl
+  continuous_toFun := Function.Pullback.continuous_fst
+  continuous_invFun := (continuous_id.prodMk φ.continuous).subtype_mk _
+
+-- Neither this lemma nor the next one is `@[simp]`: `simp` would rewrite `⇑(ContinuousMap.id Y)`
+-- to `id` in the type of their left-hand sides.
+theorem Homeomorph.pullbackId_apply [TopologicalSpace Y] (φ : C(X, Y))
+    (x : Function.Pullback ⇑φ ⇑(ContinuousMap.id Y)) : Homeomorph.pullbackId φ x = x.val.1 :=
+  (rfl)
+
+theorem Homeomorph.coe_pullbackId_symm_apply [TopologicalSpace Y] (φ : C(X, Y)) (x : X) :
+    ((Homeomorph.pullbackId φ).symm x).val = (x, φ x) := (rfl)
 
 variable {f g} in
 /-- **Embeddings are stable under pullback.** If `f : X → Y` is an embedding and `g : Z → Y` is
@@ -367,6 +426,14 @@ every point `x`. -/
 theorem Continuous.tendsto_comap_val (hf : Continuous f) (x : Subtype p) :
     Filter.Tendsto f (Filter.comap Subtype.val (𝓝 x.val)) (𝓝 (f x)) :=
   hf.continuousAt.tendsto_comap_val
+
+/-- An open embedding stays an open embedding when its codomain is restricted to a set containing
+its range. -/
+theorem Topology.IsOpenEmbedding.codRestrict {g : X → Y} (hg : IsOpenEmbedding g) (s : Set Y)
+    (hs : ∀ x, g x ∈ s) : IsOpenEmbedding (s.codRestrict g hs) :=
+  ⟨hg.isEmbedding.codRestrict s hs, by
+    rw [range_codRestrict]
+    exact hg.isOpen_range.preimage continuous_subtypeVal⟩
 
 end Subtype
 

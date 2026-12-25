@@ -68,7 +68,8 @@ None of these identities uses a property of `C`.
 * `TauCeti.ConstantFormSimilitude.definingHopfIdeal`: the Hopf ideal its entries generate, and
   `definingHopfIdeal_toIdeal_le_ker_iff`, the criterion for a coordinate morphism to kill it.
 * `TauCeti.ConstantFormSimilitude.coordinateMap`: the quotient coordinate morphism, with
-  `coordinateMap_relationMatrix`: the relations `X C Xᵀ = r C` hold in the quotient.
+  `coordinateMap_relationMatrix`: the relations `X C Xᵀ = r C` hold in the quotient, also written
+  with the generic matrix of `GLₙ` in `coordinateMap_inl_genericMatrix_mul_mul_transpose_apply`.
 * `TauCeti.ConstantFormSimilitude.groupScheme` and `TauCeti.ConstantFormSimilitude.inclusion`:
   the similitude group scheme and its closed immersion into `GLₙ × 𝔾_m`.
 * `TauCeti.ConstantFormSimilitude.multiplier` and
@@ -82,7 +83,9 @@ None of these identities uses a property of `C`.
   `TauCeti.ConstantFormSimilitude.pointsMulEquiv`: the points are the pairs `(h, r)` with
   `h C hᵀ = r C`, with `pointsMulEquiv_fst` and `pointsMulEquiv_snd` computing the two
   components, and `pointsMulEquiv_mapValue`: naturality in the value algebra, through the
-  componentwise map `pointsSubgroupMap`.
+  componentwise map `pointsSubgroupMap`, read for algebra homomorphisms as `pointsMulEquiv_comp`;
+  `coordinateHopfAlgebra_algHom_ext`: algebra homomorphisms out of the coordinate Hopf algebra
+  are determined by their similitudes.
 * `TauCeti.ConstantFormSimilitude.ambientPointsMulEquiv`: the points of `GLₙ × 𝔾_m` are
   `GLₙ(A) × Aˣ`, naturally in `A` (`ambientPointsMulEquiv_mapValue`).
 * `TauCeti.ConstantFormSimilitude.quotientPointsMulEquiv`: the points of the closed subgroup
@@ -133,6 +136,12 @@ noncomputable def inr : _root_.CommHopfAlgCat.of R R[T;T⁻¹] ⟶ ambientHopfAl
 /-- The generic matrix of the `GLₙ` factor, read in the ambient product coordinate algebra. -/
 noncomputable def matrixCoord : Matrix (Fin n) (Fin n) (ambientHopfAlgebra R n) :=
   (GeneralLinear.genericMatrix R n).map (inl R n).hom
+
+/-- The generic matrix of the product is the image of that of `GLₙ` under the left tensor
+inclusion. -/
+theorem matrixCoord_def :
+    matrixCoord R n = (GeneralLinear.genericMatrix R n).map (inl R n).hom := by
+  rw [matrixCoord]
 
 /-- The coordinate `T` of the `𝔾_m` factor, read in the ambient product coordinate algebra: the
 multiplier coordinate. -/
@@ -387,6 +396,27 @@ theorem coordinateMap_relationMatrix (i j : Fin n) :
   exact (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mpr
     (HopfIdeal.mem_toIdeal.mp (definingHopfIdeal_toIdeal R n C ▸
       Ideal.subset_span (relationMatrix_mem_relationSet R n C i j)))
+
+/-- In the coordinate Hopf algebra of the similitude group scheme of `C`, the image of the generic
+matrix `X` of `GLₙ` satisfies `X C Xᵀ = r C`, for the multiplier coordinate `r`. -/
+theorem coordinateMap_inl_genericMatrix_mul_mul_transpose_apply (i j : Fin n) :
+    (coordinateMap R n C).hom ((inl R n).hom ((GeneralLinear.genericMatrix R n *
+        C.map (algebraMap R (GeneralLinear.coordinateHopfAlgebra R n)) *
+          (GeneralLinear.genericMatrix R n)ᵀ) i j)) =
+      (coordinateMap R n C).hom (multiplierCoord R n) * algebraMap R _ (C i j) := by
+  have h := coordinateMap_relationMatrix R n C i j
+  rw [relationMatrix_def, Matrix.sub_apply, map_sub, sub_eq_zero, Matrix.smul_apply, smul_eq_mul,
+    map_mul] at h
+  have hC : (C.map (algebraMap R (GeneralLinear.coordinateHopfAlgebra R n))).map (inl R n).hom =
+      C.map (algebraMap R (ambientHopfAlgebra R n)) := by
+    ext a b
+    simp only [Matrix.map_apply, AlgHomClass.commutes]
+  have hX : (GeneralLinear.genericMatrix R n *
+        C.map (algebraMap R (GeneralLinear.coordinateHopfAlgebra R n)) *
+          (GeneralLinear.genericMatrix R n)ᵀ).map (inl R n).hom =
+      matrixCoord R n * C.map (algebraMap R _) * (matrixCoord R n)ᵀ := by
+    rw [matrixCoord_def, Matrix.map_mul, Matrix.map_mul, Matrix.transpose_map, hC]
+  rw [← Matrix.map_apply (f := (inl R n).hom), hX, h, Matrix.map_apply, AlgHomClass.commutes]
 
 /-! ### The group scheme, its closed immersion and the multiplier -/
 
@@ -662,6 +692,17 @@ theorem pointsMulEquiv_coe
       (pointsMulEquiv R n C (A := A) f : GL (Fin n) A × Aˣ) :=
   quotientPointsMulEquiv_coe R n _ _ _ f
 
+/-- Pullback along the matrix projection sends a similitude point `(h, r)` to `h`. -/
+theorem pointsMulEquiv_matrixProjection (A : CommAlgCat.{w} R)
+    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C) A) :
+    GeneralLinear.pointsMulEquiv n
+      ((CommHopfAlgCat.Hom.mapPointsFunctor (inl R n ≫ coordinateMap R n C)).app A p) =
+        (pointsMulEquiv R n C (A := A) p : GL (Fin n) A × Aˣ).1 := by
+  rw [← pointsMulEquiv_coe R n C p, ambientPointsMulEquiv_apply, coordinateMap_def]
+  -- On points, the quotient map is `quotientPointsHom` and `inl` acts by `BialgHom.mapDomain`.
+  exact congrArg (GeneralLinear.pointsMulEquiv (R := R) (A := A) n)
+    (CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply (inl R n) _ A p)
+
 /-- The multiplier of a point, read through the points identification, is its unit
 component. -/
 theorem pointsMulEquiv_snd
@@ -731,6 +772,22 @@ theorem pointsMulEquiv_mapValue (phi : A →ₐ[R] B)
   apply Subtype.ext
   rw [coe_pointsSubgroupMap]
   exact quotientPointsMulEquiv_mapValue R n _ phi _ _ _ _ f
+
+/-- The similitude of a point, mapped along an algebra homomorphism: the naturality
+`pointsMulEquiv_mapValue`, read for algebra homomorphisms `f : O(GSim(C)) →ₐ[R] A` rather than for
+points. -/
+theorem pointsMulEquiv_comp (phi : A →ₐ[R] B) (f : coordinateHopfAlgebra R n C →ₐ[R] A) :
+    (pointsMulEquiv R n C (A := B) (toConv (phi.comp f)) : GL (Fin n) B × Bˣ) =
+      Prod.map (Matrix.GeneralLinearGroup.map (phi : A →+* B)) (Units.map (phi : A →* B))
+        (pointsMulEquiv R n C (A := A) (toConv f)) := by
+  rw [← coe_pointsSubgroupMap, ← pointsMulEquiv_mapValue, AlgHom.mapValue_apply]
+
+/-- Algebra homomorphisms out of the coordinate Hopf algebra of `GSim(C)` are determined by their
+similitudes. -/
+theorem coordinateHopfAlgebra_algHom_ext {f g : coordinateHopfAlgebra R n C →ₐ[R] A}
+    (h : (pointsMulEquiv R n C (A := A) (toConv f) : GL (Fin n) A × Aˣ) =
+      pointsMulEquiv R n C (A := A) (toConv g)) : f = g :=
+  toConv_injective ((pointsMulEquiv R n C).injective (Subtype.ext h))
 
 end Points
 

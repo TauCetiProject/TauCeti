@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.QuotientKernel
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Similitude
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
-public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 
 /-!
 # The orthogonal group scheme is the kernel of the multiplier
@@ -27,7 +25,8 @@ exactly when its similitude `(g, c)` has `c = 1`
 (`TauCeti.CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff`), and `(g, 1) ↦ g` identifies these
 with the points of `O(q)` (`TauCeti.QuadraticSimilitude.kerMultiplierPointsMulEquiv`), naturally
 in the value algebra. By Yoneda (`TauCeti.CommHopfAlgCat.pointsFunctor` is fully faithful) the
-natural isomorphism of functors of points comes from an isomorphism of coordinate Hopf algebras.
+natural isomorphism of functors of points comes from an isomorphism of coordinate Hopf algebras;
+this form-independent step is `TauCeti.CommHopfAlgCat.isoQuotientOfMulEquiv`.
 Nothing is assumed of `q` or of `2`.
 
 ## Main declarations
@@ -69,19 +68,16 @@ theorem multiplierKernelHopfIdeal_def :
 /-- A point of `GO(q)` lies in the kernel of the multiplier, as cut out by
 `multiplierKernelHopfIdeal`, exactly when its similitude has multiplier `1`. -/
 @[simp]
-theorem mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff {A : Type u} [CommRing A]
+theorem mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff {A : Type*} [CommRing A]
     [Algebra R A]
     (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n q) (CommAlgCat.of R A)) :
     f ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R n q)
         (multiplierKernelHopfIdeal R n q) (CommAlgCat.of R A) ↔
       pointsMulEquiv R n q (A := A) f ∈ (multiplierPoints R n q A).ker := by
-  rw [multiplierKernelHopfIdeal_def, ← CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff,
-    ← MulEquiv.map_eq_one_iff MultiplicativeGroup.pointsMulEquiv]
-  simp only [mem_ker_multiplierPoints_iff, Units.ext_iff, Units.val_one]
-  -- `simp` does not fire `pointsMulEquiv_snd` here: it matches this goal only at the instance
-  -- transparency that `rw` uses, not at the reducible transparency of `simp`.
-  rw [pointsMulEquiv_snd]
-  simp [MultiplicativeGroup.pointsMulEquiv_apply]
+  rw [multiplierKernelHopfIdeal_def, multiplierCoordinateMap_def, coordinateMap_def,
+    ← ConstantFormSimilitude.quotientMultiplierKernelHopfIdeal_def,
+    ConstantFormSimilitude.mem_quotientPointsSubgroup_quotientMultiplierKernelHopfIdeal_iff,
+    pointsMulEquiv_coe, mem_ker_multiplierPoints_iff]
 
 /-- The points of `GO(q)` whose similitude has multiplier `1`. -/
 noncomputable def multiplierKernelPoints (A : CommAlgCat.{u} R) :
@@ -156,19 +152,16 @@ theorem multiplierKernelPointsMulEquiv_mapValue {A B : CommAlgCat.{u} R} (φ : A
   exact h
 
 /-- **`O(q)` represents the kernel of the multiplier on `GO(q)`**: the functor of points of the
-quotient of `O(GO(q))` by `multiplierKernelHopfIdeal` is naturally isomorphic to that of `O(q)`. -/
+quotient of `O(GO(q))` by `multiplierKernelHopfIdeal` is naturally isomorphic to that of `O(q)`,
+through `multiplierKernelPointsMulEquiv`. -/
 noncomputable def multiplierKernelPointsIso :
     HopfAlgebra.pointsFunctor (R := R) (H := CommHopfAlgCat.quotient
         (coordinateHopfAlgebra R n q) (multiplierKernelHopfIdeal R n q)) ≅
       HopfAlgebra.pointsFunctor (R := R) (H := QuadraticOrthogonal.coordinateHopfAlgebra R n q) :=
-  (CommHopfAlgCat.quotientPointsSubgroupRepresentingIso _ _ (multiplierKernelPoints R n q)
-      fun A f ↦ mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff R n q f).trans
-    (NatIso.ofComponents (fun A ↦ (multiplierKernelPointsMulEquiv R n q A).toGrpIso)
-      fun {A B} φ ↦ by
-      ext f
-      -- Both composites compute as `multiplierKernelPointsMulEquiv` and postcomposition with
-      -- `φ`; the explicitly typed naturality theorem avoids unfolding them.
-      exact multiplierKernelPointsMulEquiv_mapValue R n q φ f)
+  CommHopfAlgCat.quotientPointsIsoOfMulEquiv _ _ (multiplierKernelPoints R n q)
+    (fun A f ↦ (mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff R n q f).trans
+      (mem_multiplierKernelPoints_iff R n q A f).symm) _
+    (multiplierKernelPointsMulEquiv R n q) (multiplierKernelPointsMulEquiv_mapValue R n q)
 
 /-- The point of `O(q)` attached to a point of the quotient by `multiplierKernelHopfIdeal` is the
 matrix of its image in `GO(q)`. -/
@@ -180,12 +173,8 @@ theorem coe_pointsMulEquiv_multiplierKernelPointsIso_hom_app_apply (A : CommAlgC
         GL (Fin n) A) =
       ((pointsMulEquiv R n q (A := A) (CommHopfAlgCat.quotientPointsHom _ _ A f) :
         pointsSubgroup R n q A) : GL (Fin n) A × Aˣ).1 := by
-  rw [← CommHopfAlgCat.coe_quotientPointsSubgroupRepresentingIso_hom_app_apply _ _
-    (multiplierKernelPoints R n q)
-    (fun _ f ↦ mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff R n q f)]
-  -- The component of `multiplierKernelPointsIso` is by definition that of the representing
-  -- isomorphism followed by `multiplierKernelPointsMulEquiv`.
-  exact coe_pointsMulEquiv_multiplierKernelPointsMulEquiv R n q A _
+  rw [multiplierKernelPointsIso, CommHopfAlgCat.quotientPointsIsoOfMulEquiv_hom_app_apply,
+    coe_pointsMulEquiv_multiplierKernelPointsMulEquiv]
 
 /-- The point of `GO(q)` underlying the quotient point attached to a point `g` of `O(q)` is the
 similitude `(g, 1)`. -/
@@ -197,15 +186,9 @@ theorem coe_pointsMulEquiv_quotientPointsHom_multiplierKernelPointsIso_inv_app_a
         ((multiplierKernelPointsIso R n q).inv.app A g)) : pointsSubgroup R n q A) :
           GL (Fin n) A × Aˣ) =
       ((QuadraticOrthogonal.pointsMulEquiv R n q A g : GL (Fin n) A), 1) := by
-  -- The component of `multiplierKernelPointsIso.inv` is by definition the inverse of
-  -- `multiplierKernelPointsMulEquiv` followed by that of the representing isomorphism.
-  rw [← coe_pointsMulEquiv_multiplierKernelPointsMulEquiv_symm]
-  exact congrArg (fun f ↦ ((pointsMulEquiv R n q (A := A) f : pointsSubgroup R n q A) :
-    GL (Fin n) A × Aˣ))
-    (CommHopfAlgCat.quotientPointsHom_quotientPointsSubgroupRepresentingIso_inv_app_apply _ _
-      (multiplierKernelPoints R n q)
-      (fun _ f ↦ mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff R n q f) A
-      ((multiplierKernelPointsMulEquiv R n q A).symm g))
+  rw [multiplierKernelPointsIso,
+    CommHopfAlgCat.quotientPointsHom_quotientPointsIsoOfMulEquiv_inv_app_apply,
+    coe_pointsMulEquiv_multiplierKernelPointsMulEquiv_symm]
 
 /-- **`O(q)` is the kernel of the multiplier `ν : GO(q) → 𝔾_m`**: the coordinate Hopf algebra of
 `O(q)` is isomorphic to the quotient of that of `GO(q)` by the kernel Hopf ideal of `ν`. The
@@ -213,16 +196,17 @@ isomorphism is the Hopf morphism whose map on points is `multiplierKernelPointsI
 noncomputable def multiplierKernelCoordinateIso :
     QuadraticOrthogonal.coordinateHopfAlgebra R n q ≅
       CommHopfAlgCat.quotient (coordinateHopfAlgebra R n q) (multiplierKernelHopfIdeal R n q) :=
-  ((CommHopfAlgCat.pointsFunctor (R := R)).preimageIso (multiplierKernelPointsIso R n q)).unop
+  CommHopfAlgCat.isoQuotientOfMulEquiv _ _ (multiplierKernelPoints R n q)
+    (fun A f ↦ (mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff R n q f).trans
+      (mem_multiplierKernelPoints_iff R n q A f).symm) _
+    (multiplierKernelPointsMulEquiv R n q) (multiplierKernelPointsMulEquiv_mapValue R n q)
 
 /-- On points, `multiplierKernelCoordinateIso` is `multiplierKernelPointsIso`. -/
 @[simp]
 theorem mapPointsFunctor_multiplierKernelCoordinateIso_hom :
     CommHopfAlgCat.Hom.mapPointsFunctor.{u, u, u} (multiplierKernelCoordinateIso R n q).hom =
       (multiplierKernelPointsIso R n q).hom :=
-  -- `mapPointsFunctor` of a coordinate morphism is by definition the map of the functor of
-  -- points on its opposite, so this is `map_preimage` for that fully faithful functor.
-  (CommHopfAlgCat.pointsFunctor (R := R)).map_preimage (multiplierKernelPointsIso R n q).hom
+  CommHopfAlgCat.mapPointsFunctor_isoQuotientOfMulEquiv_hom ..
 
 /-- On points, the inverse of `multiplierKernelCoordinateIso` is the inverse of
 `multiplierKernelPointsIso`. -/
@@ -230,6 +214,6 @@ theorem mapPointsFunctor_multiplierKernelCoordinateIso_hom :
 theorem mapPointsFunctor_multiplierKernelCoordinateIso_inv :
     CommHopfAlgCat.Hom.mapPointsFunctor.{u, u, u} (multiplierKernelCoordinateIso R n q).inv =
       (multiplierKernelPointsIso R n q).inv :=
-  (CommHopfAlgCat.pointsFunctor (R := R)).map_preimage (multiplierKernelPointsIso R n q).inv
+  CommHopfAlgCat.mapPointsFunctor_isoQuotientOfMulEquiv_inv ..
 
 end TauCeti.QuadraticSimilitude

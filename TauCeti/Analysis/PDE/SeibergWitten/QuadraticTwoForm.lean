@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.CliffordRestriction
 public import TauCeti.Analysis.PDE.SeibergWitten.TracePairing
 
+import Mathlib.LinearAlgebra.Center
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Isometry
 
 /-!
@@ -44,6 +45,8 @@ rank.
 * `cliffordRestriction_quadraticTwoForm`, `quadraticTwoForm_eq_symm_cliffordRestrictionEquiv`:
   `C(i q(ψ)) = Q₀(ψ)`, that is `q = C⁻¹ ∘ Q₀`.
 * `cliffordRestriction_quadraticTwoForm_apply_self`: `C(i q(ψ)) ψ = (‖ψ‖² / 2) ψ`.
+* `exists_eq_smul_one_of_forall_commute_cliffordRestriction`: Schur's lemma, an endomorphism of a
+  two-dimensional `W⁺` commuting with every `C(iα)` is a homothety.
 * `quadraticTwoForm_smul`, `quadraticTwoForm_smul_of_norm_eq_one`: `q(c ψ) = |c|² q(ψ)`; in
   particular `q` is invariant under unit phases.
 * `quadraticTwoForm_sqrt_smul`: `q(√r ψ) = r q(ψ)` for `0 ≤ r`.
@@ -148,6 +151,34 @@ theorem cliffordRestriction_quadraticTwoForm_apply_self
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (ψ : positiveHalfSpinors o ρ) :
     cliffordRestriction o ρ (quadraticTwoForm o ρ hkl ψ) ψ = ((‖ψ‖ : ℂ) ^ 2 / 2) • ψ := by
   rw [cliffordRestriction_quadraticTwoForm o hQ hkl hρ h₂, quadraticEnd_apply_self]
+
+include hQ in
+variable {ρ} in
+/-- **Schur's lemma for the positive half-spinors.** If `W⁺` has complex dimension two, an
+endomorphism of `W⁺` commuting with the Clifford action `C(iα)` of every two-form is a
+homothety. -/
+theorem exists_eq_smul_one_of_forall_commute_cliffordRestriction
+    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+    (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
+    {T : Module.End ℂ (positiveHalfSpinors o ρ)}
+    (hT : ∀ x, Commute T (cliffordRestriction o ρ x : Module.End ℂ (positiveHalfSpinors o ρ))) :
+    ∃ c : ℂ, T = c • 1 := by
+  have hkl : 2 + 2 = finrank ℝ V := (Fact.out : finrank ℝ V = 4).symm
+  -- The operators `C(i q(ψ)) = ψψ* - (‖ψ‖² / 2) Id` force every `ψ` to be an eigenvector of `T`.
+  refine LinearMap.exists_eq_smul_id_of_forall_notLinearIndependent fun ψ hlin ↦ ?_
+  -- `T` commutes with `C(i q(ψ)) = Q₀(ψ)`, and `Q₀(ψ) ψ = (‖ψ‖² / 2) ψ`, so
+  -- `⟪ψ, T ψ⟫ ψ = ‖ψ‖² T ψ`.
+  have h := LinearMap.congr_fun (hT (quadraticTwoForm o ρ hkl ψ)).eq ψ
+  rw [cliffordRestriction_quadraticTwoForm o hQ hkl hρ h₂ ψ, mul_apply_eq_comp,
+    mul_apply_eq_comp, ContinuousLinearMap.coe_coe, quadraticEnd_apply_self, quadraticEnd_apply,
+    map_smul] at h
+  have hrel : ⟪ψ, T ψ⟫_ℂ • ψ + (-(‖ψ‖ : ℂ) ^ 2) • T ψ = 0 := by
+    rw [← sub_eq_zero.mpr h.symm]
+    module
+  rcases eq_or_ne ψ 0 with rfl | hψ
+  · exact hlin.ne_zero 0 rfl
+  · have := (LinearIndependent.pair_iff.mp hlin _ _ hrel).2
+    simp [hψ] at this
 
 /-- `q` is homogeneous of degree two for the real structure: `q(c ψ) = |c|² q(ψ)`. -/
 theorem quadraticTwoForm_smul (c : ℂ) (ψ : positiveHalfSpinors o ρ) :
@@ -464,12 +495,20 @@ private theorem quadraticTwoFormPolar_eq_comp (ψ : positiveHalfSpinors o ρ) :
   rw [quadraticTwoFormPolar_apply, ContinuousLinearMap.comp_apply,
     smul_apply]
 
+/-- Composing `Q₀` with a real-linear map of the endomorphisms has strict derivative `L ∘ B(ψ, ·)`.
+It is stated for an arbitrary complex inner product space for the same instance-search reason as
+`postcompQuadraticEndPolar`. -/
+private theorem hasStrictFDerivAt_comp_quadraticEnd {E F : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℂ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (L : (E →L[ℂ] E) →L[ℝ] F) (ψ : E) :
+    HasStrictFDerivAt (L ∘ quadraticEnd) (L.comp (quadraticEndPolar ψ)) ψ :=
+  L.hasStrictFDerivAt.comp ψ (hasStrictFDerivAt_quadraticEnd ψ)
+
 /-- The real Fréchet derivative of `q` at `ψ` is `q'(ψ, ·)`; this holds in the strict sense. -/
 theorem hasStrictFDerivAt_quadraticTwoForm (ψ : positiveHalfSpinors o ρ) :
     HasStrictFDerivAt (quadraticTwoForm o ρ hkl) (quadraticTwoFormPolar o ρ hkl ψ) ψ := by
   rw [quadraticTwoForm_eq_comp, quadraticTwoFormPolar_eq_comp]
-  exact ((4 : ℝ)⁻¹ • cliffordRestrictionAdjoint o ρ hkl).hasStrictFDerivAt.comp ψ
-    (hasStrictFDerivAt_quadraticEnd ψ)
+  exact hasStrictFDerivAt_comp_quadraticEnd ((4 : ℝ)⁻¹ • cliffordRestrictionAdjoint o ρ hkl) ψ
 
 /-- The real Fréchet derivative of `q` at `ψ` is `q'(ψ, ·)`. -/
 theorem hasFDerivAt_quadraticTwoForm (ψ : positiveHalfSpinors o ρ) :

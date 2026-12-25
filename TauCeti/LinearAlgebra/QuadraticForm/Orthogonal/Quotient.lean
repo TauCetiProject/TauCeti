@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 public import TauCeti.LinearAlgebra.SesquilinearForm.SymplecticNormal
+import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
@@ -16,7 +17,8 @@ import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 Write `Xᗮ` for the orthogonal of a submodule `X` under the polar form of `Q`. When
 `Q` vanishes on `X`, it induces a quadratic form on `Xᗮ / X` with the same values on
 representatives, including in characteristic two. A submodule `W` reduces to the image
-of `W ∩ Xᗮ` under the quotient projection.
+of `W ∩ Xᗮ` under the quotient projection. Reduction preserves total isotropy, and so does
+pulling a submodule of `Xᗮ / X` back to the original space.
 
 For any `X`, the quotient carrier is `LinearMap.SymplecticNormal Q.polarBilin X`, namely
 `Xᗮ / (X ∩ Xᗮ)`. When `X ≤ Xᗮ`, this is `Xᗮ / X`, and the restriction of `Q` descends
@@ -106,21 +108,19 @@ theorem exists_comp_mkQ_eq_restrict_iff_isTotallyIsotropic
 /-- Reduction by the zero submodule is canonically isometric to the original quadratic space. -/
 noncomputable def orthogonalQuotientBotIsometry :
     (Q.orthogonalQuotientForm ⊥ isTotallyIsotropic_bot).IsometryEquiv Q where
-  toLinearEquiv :=
-    (Submodule.quotEquivOfEqBot _ (by simp)).trans
-      (LinearEquiv.ofTop _ Submodule.orthogonalBilin_bot)
+  toLinearEquiv := Submodule.Subquotient.equivOfEqBotOfEqTop rfl Submodule.orthogonalBilin_bot
   map_app' u := by
     induction u using Submodule.Quotient.induction_on with
     | H v =>
       rw [orthogonalQuotientForm_mk]
-      exact congrArg Q (congrArg Subtype.val (Submodule.quotEquivOfEqBot_apply_mk _ _ v))
+      exact congrArg Q (Submodule.Subquotient.equivOfEqBotOfEqTop_mk _ _ v)
 
 /-- The isometry for reduction by zero sends each class to its representative. -/
 @[simp]
 theorem orthogonalQuotientBotIsometry_mk
     (x : (⊥ : Submodule R V).orthogonalBilin Q.polarBilin) :
-    Q.orthogonalQuotientBotIsometry (Submodule.Quotient.mk x) = (x : V) := by
-  exact congrArg Subtype.val (Submodule.quotEquivOfEqBot_apply_mk _ _ x)
+    Q.orthogonalQuotientBotIsometry (Submodule.Quotient.mk x) = (x : V) :=
+  Submodule.Subquotient.equivOfEqBotOfEqTop_mk _ _ x
 
 /-- The polar pairing on representatives of the orthogonal quotient is the original pairing. -/
 @[simp]
@@ -148,6 +148,18 @@ theorem IsTotallyIsotropic.symplecticNormalSubmodule {Q : QuadraticForm R V}
   rw [LinearMap.symplecticNormalSubmodule_eq_map, ← isTotallyIsotropic_comp_iff,
     orthogonalQuotientForm_comp_mkQ]
   exact hW.restrict _
+
+/-- A totally isotropic submodule of the orthogonal quotient pulls back to a totally isotropic
+submodule of the original space. -/
+theorem isTotallyIsotropic_map_comap_orthogonalQuotient {Q : QuadraticForm R V}
+    {X : Submodule R V} {hX : Q.IsTotallyIsotropic X}
+    {U : Submodule R (Q.polarBilin.SymplecticNormal X)}
+    (hU : (Q.orthogonalQuotientForm X hX).IsTotallyIsotropic U) :
+    Q.IsTotallyIsotropic ((U.comap (X.comap (X.orthogonalBilin Q.polarBilin).subtype).mkQ).map
+      (X.orthogonalBilin Q.polarBilin).subtype) := by
+  apply isTotallyIsotropic_restrict_iff.mp
+  rw [← Q.orthogonalQuotientForm_comp_mkQ X hX]
+  exact hU.comap _
 
 /-- A representative is orthogonal to a quotient submodule precisely when its ambient
 vector is orthogonal to the pullback of that submodule. -/

@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.BilinearForm.Basic
 public import Mathlib.LinearAlgebra.CrossProduct
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.RingTheory.Finiteness.Prod
+public import TauCeti.Algebra.Ring.Alternative.Basic
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -55,6 +57,8 @@ nothing more.
 * `TauCeti.Octonion.trialityTrilinearForm`: the trace of a triple octonion product as a bundled
   trilinear form.
 * `TauCeti.Octonion.imaginary`: the imaginary octonions, the kernel of the trace.
+* `TauCeti.Octonion.linearEquivProdImaginary`: when `2` is invertible, the splitting
+  `𝕆 ≃ R × imaginary R`, `x ↦ (½ trace x, x - ½ trace x • 1)`.
 
 ## Main results
 
@@ -76,8 +80,9 @@ nothing more.
   `TauCeti.Octonion.polar_normQuadraticForm_conj_left` and
   `TauCeti.Octonion.polar_normQuadraticForm_conj_right`; when `2` is invertible the
   associated form is half of it, `TauCeti.Octonion.associated_normQuadraticForm_apply`.
-* `TauCeti.Octonion.left_alternative`, `TauCeti.Octonion.right_alternative` and
-  `TauCeti.Octonion.flexible`: `𝕆` is **alternative** and **flexible**.
+* `TauCeti.Octonion.left_alternative`, `TauCeti.Octonion.right_alternative`,
+  `TauCeti.Octonion.alternativeLaws` and `TauCeti.Octonion.flexible`: `𝕆` is **alternative** and
+  **flexible**.
 * `TauCeti.Octonion.conj_mul_mul` and `TauCeti.Octonion.mul_mul_conj`: multiplication by
   an octonion and its conjugate cancels to its norm, on either side, and so does multiplication
   by the conjugate of a product with it (`TauCeti.Octonion.mul_conj_mul_self` and
@@ -89,6 +94,8 @@ nothing more.
   `x * x = trace x • x - norm x • 1`.
 * `TauCeti.Octonion.nondegenerate_associated_normQuadraticForm`: the symmetric bilinear form of the
   norm is nondegenerate when `2` is invertible.
+* `TauCeti.Octonion.separatingLeft_polarBilin_restrict_imaginary`: so is the polar form of the norm
+  on the imaginary octonions.
 * `TauCeti.Octonion.forall_mul_mul_eq_iff_exists_eq_smul_one`: the nucleus of `𝕆` is the
   scalars.
 * `TauCeti.Octonion.eq_zero_of_forall_smul_self_eq_smul_one`: a linear functional `f` with
@@ -179,6 +186,9 @@ instance [Zero R] : Zero (Octonion R) := ⟨⟨0, 0, 0, 0⟩⟩
 @[simp] theorem zero_b [Zero R] : (0 : Octonion R).b = 0 := (rfl)
 @[simp] theorem zero_v [Zero R] : (0 : Octonion R).v = 0 := (rfl)
 @[simp] theorem zero_w [Zero R] : (0 : Octonion R).w = 0 := (rfl)
+
+/-- The octonion with all four entries zero is `0`. -/
+theorem mk_zero [Zero R] : (⟨0, 0, 0, 0⟩ : Octonion R) = 0 := (rfl)
 
 instance [Zero R] : Inhabited (Octonion R) := ⟨0⟩
 
@@ -297,12 +307,26 @@ def wₗ : Octonion R →ₗ[S] Fin 3 → R where
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
+/-- The upper vector matrices `⟨0, 0, v, 0⟩`, as a linear map. -/
+def upperₗ : (Fin 3 → R) →ₗ[S] Octonion R where
+  toFun v := ⟨0, 0, v, 0⟩
+  map_add' _ _ := by refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+  map_smul' _ _ := by refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+/-- The lower vector matrices `⟨0, 0, 0, w⟩`, as a linear map. -/
+def lowerₗ : (Fin 3 → R) →ₗ[S] Octonion R where
+  toFun w := ⟨0, 0, 0, w⟩
+  map_add' _ _ := by refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+  map_smul' _ _ := by refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
 variable {S}
 
 @[simp] theorem aₗ_apply (x : Octonion R) : aₗ S x = x.a := (rfl)
 @[simp] theorem bₗ_apply (x : Octonion R) : bₗ S x = x.b := (rfl)
 @[simp] theorem vₗ_apply (x : Octonion R) : vₗ S x = x.v := (rfl)
 @[simp] theorem wₗ_apply (x : Octonion R) : wₗ S x = x.w := (rfl)
+@[simp] theorem upperₗ_apply (v : Fin 3 → R) : upperₗ S v = ⟨0, 0, v, 0⟩ := (rfl)
+@[simp] theorem lowerₗ_apply (w : Fin 3 → R) : lowerₗ S w = ⟨0, 0, 0, w⟩ := (rfl)
 
 end Coordinates
 
@@ -337,6 +361,48 @@ instance : Mul (Octonion R) :=
 
 @[simp] theorem mul_w (x y : Octonion R) :
     (x * y).w = y.a • x.w + x.b • y.w + x.v ⨯₃ y.v := (rfl)
+
+/-! ### Peirce products
+
+The products of the diagonal vector matrices `⟨a, b, 0, 0⟩`, the upper vector matrices
+`⟨0, 0, v, 0⟩` and the lower ones `⟨0, 0, 0, w⟩`. For the idempotent `e = ⟨1, 0, 0, 0⟩` they show
+that the upper and lower vector matrices are the two off-diagonal Peirce spaces of `e`: on the
+upper ones `e` acts by `1` on the left and `0` on the right, and on the lower ones the other way
+round. -/
+
+section Peirce
+
+variable (a b : R) (v v' w w' : Fin 3 → R)
+
+@[simp] theorem diag_mul_upper : (⟨a, b, 0, 0⟩ : Octonion R) * ⟨0, 0, v, 0⟩ = a • ⟨0, 0, v, 0⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem upper_mul_diag : (⟨0, 0, v, 0⟩ : Octonion R) * ⟨a, b, 0, 0⟩ = b • ⟨0, 0, v, 0⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem diag_mul_lower : (⟨a, b, 0, 0⟩ : Octonion R) * ⟨0, 0, 0, w⟩ = b • ⟨0, 0, 0, w⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem lower_mul_diag : (⟨0, 0, 0, w⟩ : Octonion R) * ⟨a, b, 0, 0⟩ = a • ⟨0, 0, 0, w⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem upper_mul_lower :
+    (⟨0, 0, v, 0⟩ : Octonion R) * ⟨0, 0, 0, w⟩ = (v ⬝ᵥ w) • ⟨1, 0, 0, 0⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem lower_mul_upper :
+    (⟨0, 0, 0, w⟩ : Octonion R) * ⟨0, 0, v, 0⟩ = (w ⬝ᵥ v) • ⟨0, 1, 0, 0⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem upper_mul_upper :
+    (⟨0, 0, v, 0⟩ : Octonion R) * ⟨0, 0, v', 0⟩ = ⟨0, 0, 0, v ⨯₃ v'⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem lower_mul_lower :
+    (⟨0, 0, 0, w⟩ : Octonion R) * ⟨0, 0, 0, w'⟩ = ⟨0, 0, -(w ⨯₃ w'), 0⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+end Peirce
 
 /- The vector simp set. Dot and cross products are pushed through the linear combinations that make
 up an entry of a product — the dot product by Mathlib's bilinearity `simp` lemmas, the cross product
@@ -825,6 +891,10 @@ theorem moufang_middle (x y z : Octonion R) : z * x * (y * z) = z * (x * y) * z 
 
 end Coordinates
 
+/-- `Octonion R` satisfies the left and right alternative laws. -/
+theorem alternativeLaws : AlternativeLaws (Octonion R) :=
+  alternativeLaws_iff.2 fun x y => ⟨left_alternative x y, right_alternative y x⟩
+
 /-! ### Worked examples: `Octonion ℤ` is neither commutative nor associative
 
 Alternativity is as much associativity as `𝕆` has, and the two vector entries are what break the
@@ -878,10 +948,82 @@ theorem mem_imaginary_iff_conj_eq_neg {x : Octonion R} : x ∈ imaginary R ↔ c
 theorem trace_surjective : Function.Surjective (trace : Octonion R →ₗ[R] R) :=
   fun r => ⟨⟨r, 0, 0, 0⟩, by simp⟩
 
+/-- **An imaginary octonion is orthogonal to the scalars** for the polar form of the norm, so
+subtracting a multiple of `1` from `y` does not change its pairing with an imaginary `x`. -/
+theorem polar_sub_smul_one_of_mem_imaginary {x : Octonion R} (hx : x ∈ imaginary R)
+    (y : Octonion R) (c : R) :
+    QuadraticMap.polar (normQuadraticForm R) x (y - c • 1) =
+      QuadraticMap.polar (normQuadraticForm R) x y := by
+  have h1 : QuadraticMap.polar (normQuadraticForm R) x 1 = 0 := by
+    rw [← trace_mul_conj, conj_one, mul_one]
+    exact mem_imaginary.1 hx
+  simp [QuadraticMap.polar_sub_right, QuadraticMap.polar_smul_right, h1]
+
+section Splitting
+
+variable [Invertible (2 : R)]
+
+/-- The imaginary part `x - ½ trace x • 1` of an octonion has vanishing trace. -/
+theorem sub_smul_one_mem_imaginary (x : Octonion R) :
+    x - (⅟2 * trace x) • (1 : Octonion R) ∈ imaginary R := by
+  rw [mem_imaginary, _root_.map_sub, _root_.map_smul, trace_one, smul_eq_mul, mul_comm (⅟2 : R),
+    invOf_mul_cancel_right, sub_self]
+
+/-- The scalar part of `c • 1 + y`, for `y` imaginary, is `c`. -/
+private theorem invOf_two_mul_trace_smul_one_add (c : R) {y : Octonion R}
+    (hy : y ∈ imaginary R) : ⅟2 * trace (c • (1 : Octonion R) + y) = c := by
+  rw [_root_.map_add, _root_.map_smul, trace_one, mem_imaginary.1 hy, add_zero, smul_eq_mul,
+    mul_comm c, invOf_mul_cancel_left]
+
+/-- **The splitting `𝕆 = R · 1 ⊕ imaginary R`** when `2` is invertible: an octonion `x` goes to
+its scalar part `½ trace x` and its imaginary part `x - ½ trace x • 1`. The inverse sends `(c, y)`
+to `c • 1 + y`. -/
+def linearEquivProdImaginary : Octonion R ≃ₗ[R] R × imaginary R where
+  toFun x := (⅟2 * trace x, ⟨x - (⅟2 * trace x) • 1, sub_smul_one_mem_imaginary x⟩)
+  invFun p := p.1 • 1 + p.2
+  map_add' x y := by
+    refine Prod.ext ?_ (Subtype.ext ?_)
+    · simp only [_root_.map_add, mul_add, Prod.fst_add]
+    · simp only [_root_.map_add, mul_add, add_smul, Prod.snd_add, Submodule.coe_add]
+      abel
+  map_smul' c x := by
+    refine Prod.ext ?_ (Subtype.ext ?_)
+    · simp only [_root_.map_smul, smul_eq_mul, Prod.smul_fst, RingHom.id_apply]
+      ring
+    · simp only [_root_.map_smul, smul_eq_mul, Prod.smul_snd, Submodule.coe_smul,
+        RingHom.id_apply, smul_sub, smul_smul]
+      rw [mul_left_comm]
+  left_inv x := add_sub_cancel _ x
+  right_inv p := by
+    obtain ⟨c, y, hy⟩ := p
+    refine Prod.ext (invOf_two_mul_trace_smul_one_add c hy) (Subtype.ext ?_)
+    simp only [invOf_two_mul_trace_smul_one_add c hy, add_sub_cancel_left]
+
+/-- The first component of the splitting is the scalar part `½ trace x`. -/
+@[simp]
+theorem linearEquivProdImaginary_apply_fst (x : Octonion R) :
+    (linearEquivProdImaginary x).1 = ⅟2 * trace x := by
+  simp [linearEquivProdImaginary]
+
+/-- The second component of the splitting is the imaginary part `x - ½ trace x • 1`. -/
+@[simp]
+theorem coe_linearEquivProdImaginary_apply_snd (x : Octonion R) :
+    ((linearEquivProdImaginary x).2 : Octonion R) = x - (⅟2 * trace x) • 1 := by
+  simp [linearEquivProdImaginary]
+
+/-- The inverse of the splitting reassembles `c • 1 + y`. -/
+@[simp]
+theorem linearEquivProdImaginary_symm_apply (p : R × imaginary R) :
+    linearEquivProdImaginary.symm p = p.1 • (1 : Octonion R) + p.2 := by
+  simp [linearEquivProdImaginary]
+
+end Splitting
+
 /-- The imaginary octonions are free on the entries `a`, `v`, `w`: a vanishing trace forces
-`b = -a`, so `⟨a, -a, v, w⟩ ↦ (a, v, w)` is an `R`-linear isomorphism. Private: it exists only to
-transport the dimension count in `TauCeti.Octonion.finrank_imaginary`. -/
-private def imaginaryLinearEquivProd (R : Type*) [CommRing R] :
+`b = -a`, so `⟨a, -a, v, w⟩ ↦ (a, v, w)` is an `R`-linear isomorphism. It gives the dimension count
+`TauCeti.Octonion.finrank_imaginary` and the branching of the imaginary octonions under the
+long-root `SL₃`. -/
+def imaginaryLinearEquivProd (R : Type*) [CommRing R] :
     imaginary R ≃ₗ[R] R × (Fin 3 → R) × (Fin 3 → R) where
   toFun x := (x.val.a, x.val.v, x.val.w)
   map_add' _ _ := rfl
@@ -891,6 +1033,18 @@ private def imaginaryLinearEquivProd (R : Type*) [CommRing R] :
     Subtype.ext (Octonion.ext rfl (neg_eq_iff_add_eq_zero.mpr (mem_imaginary.mp x.property)) rfl
         rfl)
   right_inv _ := rfl
+
+/-- The coordinates `(a, v, w)` of an imaginary octonion. -/
+@[simp]
+theorem imaginaryLinearEquivProd_apply (x : imaginary R) :
+    imaginaryLinearEquivProd R x = (x.val.a, x.val.v, x.val.w) :=
+  (rfl)
+
+/-- The imaginary octonion with coordinates `(a, v, w)` is `⟨a, -a, v, w⟩`. -/
+@[simp]
+theorem coe_imaginaryLinearEquivProd_symm_apply (p : R × (Fin 3 → R) × (Fin 3 → R)) :
+    ((imaginaryLinearEquivProd R).symm p : Octonion R) = ⟨p.1, -p.1, p.2.1, p.2.2⟩ :=
+  (rfl)
 
 /-- **The imaginary split octonions are `7`-dimensional**: a vanishing trace pins the second
 diagonal entry to `b = -a`, leaving the entries `a`, `v` and `w` free. -/
@@ -921,6 +1075,20 @@ theorem nondegenerate_associated_normQuadraticForm [Invertible (2 : R)] :
     (funext fun i => ?_)
   · simpa using hv i
   · simpa using hw i
+
+/-- **The polar form of the norm is nondegenerate on the imaginary octonions** when `2` is
+invertible: an imaginary octonion orthogonal to all imaginary octonions vanishes. -/
+theorem separatingLeft_polarBilin_restrict_imaginary [Invertible (2 : R)] :
+    (LinearMap.BilinForm.restrict (QuadraticMap.polarBilin (normQuadraticForm R))
+      (imaginary R)).SeparatingLeft := by
+  intro x hx
+  refine Submodule.coe_eq_zero.1
+    (nondegenerate_associated_normQuadraticForm.1 (x : Octonion R) fun y => ?_)
+  -- The pairing with `y` is the pairing with its imaginary part.
+  have h := hx ⟨_, sub_smul_one_mem_imaginary y⟩
+  simp only [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
+    QuadraticMap.polarBilin_apply_apply, polar_sub_smul_one_of_mem_imaginary x.property] at h
+  rw [associated_normQuadraticForm_apply, trace_mul_conj, h, mul_zero]
 
 /-- **The nucleus of the split octonions is the scalars**: an octonion `c` associates with every
 pair of octonions in the middle position, `(x c) y = x (c y)`, if and only if it is a scalar

@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Module.Multilinear.Topology
 public import TauCeti.Analysis.InnerProductSpace.BilinearForm.End
 public import TauCeti.Analysis.InnerProductSpace.KulkarniNomizu
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
+import Mathlib.Analysis.Normed.Module.Multilinear.Basic
 import Mathlib.Data.Fin.Tuple.Reflection
 import Mathlib.LinearAlgebra.Multilinear.Basis
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
@@ -30,6 +31,10 @@ the closed submodule `TauCeti.FourTensor.algebraicCurvatureSubmodule`. It is sta
 by every continuous linear map, in particular under the orthogonal group of `V`, and pullback along
 a continuous linear equivalence also reflects the curvature symmetries. With this sign
 convention `r(u, v, u, v)` is positive on the round sphere.
+
+`TauCeti.FourTensor.endomorphismSlotSum` applies an endomorphism to each input in turn and
+sums the four results. It is additive in the tensor and linear in the endomorphism.
+`TauCeti.FourTensor.raisedCurvature` raises the output slot to recover `R(u, v)`.
 
 On a finite-dimensional real inner product space the *Ricci contraction*
 `Ric(u, v) = ∑ᵢ r(eᵢ, u, eᵢ, v)` and the *scalar contraction* `Scal = ∑ᵢ Ric(eᵢ, eᵢ)` do not depend
@@ -173,6 +178,42 @@ variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddComm
 section Linearity
 
 variable (r : FourTensor V) (a b c d x y : V) (t : ℝ)
+
+/-- Sum of the actions of an endomorphism on the four input slots of a tensor. -/
+def endomorphismSlotSum (r : FourTensor V) : (V →L[ℝ] V) →L[ℝ] FourTensor V :=
+  r.fderivCompContinuousLinearMap (fun _ ↦ ContinuousLinearMap.id ℝ V) ∘L
+    ContinuousLinearMap.pi (fun _ ↦ ContinuousLinearMap.id ℝ (V →L[ℝ] V))
+
+/-- The slot-action sum is the multilinear derivative in the direction of the endomorphism
+applied to each input. -/
+theorem endomorphismSlotSum_apply (r : FourTensor V) (A : V →L[ℝ] V) (m : Fin 4 → V) :
+    r.endomorphismSlotSum A m = r.linearDeriv m (fun i ↦ A (m i)) := by
+  simp only [endomorphismSlotSum, ContinuousLinearMap.comp_apply, ContinuousLinearMap.pi_apply,
+    ContinuousLinearMap.id_apply, ContinuousMultilinearMap.fderivCompContinuousLinearMap_apply,
+    ContinuousMultilinearMap.linearDeriv_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  apply congrArg r
+  funext j
+  simpa only [ContinuousLinearMap.id_apply] using
+    Function.apply_update (fun j (B : V →L[ℝ] V) ↦ B (m j))
+      (fun _ ↦ ContinuousLinearMap.id ℝ V) i A j
+
+/-- Evaluation of the slot-action sum in the four arguments. -/
+@[simp] theorem endomorphismSlotSum_apply_vec (r : FourTensor V) (A : V →L[ℝ] V) (u v z w : V) :
+    r.endomorphismSlotSum A ![u, v, z, w] =
+      r ![A u, v, z, w] + r ![u, A v, z, w] + r ![u, v, A z, w] + r ![u, v, z, A w] := by
+  rw [endomorphismSlotSum_apply, ContinuousMultilinearMap.linearDeriv_apply, Fin.sum_univ_four]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
+    Matrix.update_vec4_zero, Matrix.update_vec4_one, Matrix.update_vec4_two,
+    Matrix.update_vec4_three, Matrix.head_cons, Matrix.tail_cons]
+
+/-- Acting on the slots of a sum of tensors distributes over the sum. -/
+@[simp] theorem add_endomorphismSlotSum (r s : FourTensor V) (A : V →L[ℝ] V) :
+    (r + s).endomorphismSlotSum A = r.endomorphismSlotSum A + s.endomorphismSlotSum A := by
+  ext m
+  simp only [endomorphismSlotSum, ContinuousLinearMap.comp_apply,
+    ContinuousMultilinearMap.fderivCompContinuousLinearMap_apply,
+    add_apply, Finset.sum_add_distrib]
 
 /-- A four-tensor is additive in its first argument. -/
 theorem apply_add_first : r ![x + y, b, c, d] = r ![x, b, c, d] + r ![y, b, c, d] := by
@@ -601,6 +642,31 @@ section InnerProductSpace
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
+/-- Raising the output slot of `r` gives the curvature endomorphism acting on the last input. -/
+def raisedCurvature (r : FourTensor V) (u v : V) : V →ₗ[ℝ] V :=
+  bilinFormToEnd ((r.toLinearMap₄ u v).flip)
+
+/-- Lowering the raised curvature endomorphism recovers the original tensor. -/
+@[simp] theorem inner_raisedCurvature_left (r : FourTensor V) (u v z w : V) :
+    inner ℝ (r.raisedCurvature u v w) z = r ![u, v, z, w] := by
+  simp only [raisedCurvature, LinearMap.BilinForm.inner_bilinFormToEnd_left,
+    LinearMap.flip_apply, toLinearMap₄_apply]
+
+/-- Transposing the coefficients of the raised curvature in a bilinear contraction
+changes the sign. -/
+theorem sum_apply_raisedCurvature_eq_neg_sum_mul (r : FourTensor V)
+    (hlast : ∀ a b c d, r ![a, b, c, d] = -r ![a, b, d, c])
+    {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ V)
+    (B : LinearMap.BilinForm ℝ V) (a c : V) :
+    (∑ i, B (r.raisedCurvature a (e i) c) (e i)) =
+      -(∑ i, ∑ j, B (e j) (e i) * r ![a, e i, c, e j]) := by
+  have hK (i : ι) (u v : V) : inner ℝ (r.raisedCurvature a (e i) u) v =
+      -inner ℝ u (r.raisedCurvature a (e i) v) := by
+    rw [← real_inner_comm u, inner_raisedCurvature_left, inner_raisedCurvature_left,
+      hlast a (e i) v u]
+  simpa only [inner_raisedCurvature_left] using
+    e.sum_apply_eq_neg_sum_mul_inner_of_skew (fun i ↦ r.raisedCurvature a (e i)) hK B c
+
 /-- The Ricci contraction `Ric(u, v) = tr (x, y ↦ r(x, u, y, v))` of a four-tensor, the metric
 trace over its first and third arguments. In an orthonormal basis it is
 `∑ᵢ r(eᵢ, u, eᵢ, v)`, see `TauCeti.FourTensor.ricci_apply_orthonormalBasis`. -/
@@ -639,6 +705,22 @@ theorem ricci_apply_orthonormalBasis {ι : Type*} [Fintype ι] (b : OrthonormalB
     (r : FourTensor V) (u v : V) : ricci r u v = ∑ i, r ![b i, u, b i, v] := by
   rw [ricci_apply, LinearMap.BilinMap.metricTrace_eq_sum (ricciSlice r u v) b]
   simp only [ricciSlice_apply]
+
+/-- Applying a linear functional to the vector-valued curvature trace contracts its
+coefficients with the Ricci tensor. Only antisymmetry within each pair is required. -/
+theorem sum_apply_raisedCurvature_last_two_diag_eq_sum_mul
+    (r : FourTensor V) (hfirst : ∀ a b c d, r ![a, b, c, d] = -r ![b, a, c, d])
+    (hlast : ∀ a b c d, r ![a, b, c, d] = -r ![a, b, d, c]) {ι F : Type*} [Fintype ι]
+    [FunLike F V ℝ] [LinearMapClass F ℝ V ℝ]
+    (e : OrthonormalBasis ι ℝ V) (B : F) (u : V) :
+    (∑ i, B (r.raisedCurvature u (e i) (e i))) = ∑ j, ricci r u (e j) * B (e j) := by
+  rw [e.sum_apply_eq_sum_mul_sum_inner]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [mul_comm, ricci_apply_orthonormalBasis e]
+  congr 1
+  exact Finset.sum_congr rfl fun i _ ↦ by
+    rw [← real_inner_comm (e j), inner_raisedCurvature_left, hfirst u (e i),
+      hlast (e i) u, neg_neg]
 
 /-- The Ricci curvature of a vector `u` is `‖u‖²` times that of `‖u‖⁻¹ • u`, which is a unit
 vector when `u ≠ 0`; for `u = 0` both sides vanish. -/
@@ -753,6 +835,17 @@ theorem constantCurvature_apply (u v z w : V) :
 theorem isAlgebraicCurvature_constantCurvature : IsAlgebraicCurvature (constantCurvature V) :=
   Submodule.smul_mem (algebraicCurvatureSubmodule V) _
     (isAlgebraicCurvature_kulkarniNomizu isSymm_innerₗ isSymm_innerₗ)
+
+variable (V) in
+/-- The constant-curvature tensor of the unit sphere as an element of
+`algebraicCurvatureSubmodule V`; its nonnegative multiples form the round ray. -/
+def roundTensor : algebraicCurvatureSubmodule V :=
+  ⟨constantCurvature V, mem_algebraicCurvatureSubmodule.mpr isAlgebraicCurvature_constantCurvature⟩
+
+variable (V) in
+@[simp]
+theorem coe_roundTensor : (roundTensor V : FourTensor V) = constantCurvature V :=
+  (rfl)
 
 /-- On a pair `(u, v)`, the constant-curvature tensor is the Gram determinant
 `‖u‖² ‖v‖² - ⟪u, v⟫²`. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
 public import TauCeti.LinearAlgebra.Orientation.Basic
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Basic
 
@@ -28,10 +29,17 @@ chosen.
 * `TauCeti.OrthonormalFrameLift.fiberOrientation_eq_map_frameAt`: when the structure group acts by
   transformations of positive determinant, every frame over a point carries the model orientation
   to the fibre orientation.
+* `TauCeti.OrthonormalFrameLift.fiberOrientation_eq_iff_frameDivision_mem_specialOrthogonalGroup`:
+  when the structure group acts by transformations of positive determinant, two lifts induce the
+  same orientation of a fibre exactly when their frames there differ by a special orthogonal
+  transformation.
 * `TauCeti.OrthonormalFrameLift.fiberOrientation_neg`: reversing the model orientation reverses
   every fibre orientation.
 * `TauCeti.OrthonormalFrameLift.Equiv.fiberOrientation_eq`: when the structure group
   acts by transformations of positive determinant, equivalent lifts induce the same orientations.
+* `TauCeti.OrthonormalFrameLift.fiberOrientation_pullback`: when the structure group acts by
+  transformations of positive determinant, the pullback of a lift induces the pulled-back
+  orientations.
 
 ## References
 
@@ -93,6 +101,21 @@ theorem fiberOrientation_eq_map_frameAt (s : OrthonormalFrameLift F E n G ρ)
   obtain rfl : op g • p₀ = p := hg ▸ PrincipalBundle.smul_division p₀ p
   rw [map_frameAt_op_smul s o p₀ (hρ g)]
 
+/-- If `G` acts by transformations of positive determinant, **two lifts induce the same
+orientation of a fibre exactly when their frames there differ by a special orthogonal
+transformation**. -/
+theorem fiberOrientation_eq_iff_frameDivision_mem_specialOrthogonalGroup
+    (hρ : ∀ g, 0 < (LinearEquiv.det (ρ g) : ℝ)) {s t : OrthonormalFrameLift F E n G ρ}
+    (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) {x : X} (p : s.P x) (p' : t.P x) :
+    s.fiberOrientation o x = t.fiberOrientation o x ↔
+      OrthonormalFrameBundle.frameDivision (s.frameAt p) (t.frameAt p') ∈
+        specialOrthogonalGroup (EuclideanSpace ℝ (Fin n)) := by
+  rw [s.fiberOrientation_eq_map_frameAt hρ o p, t.fiberOrientation_eq_map_frameAt hρ o p', eq_comm,
+    Orientation.map_eq_map_iff_det_pos o _ _ (by simp), mem_specialOrthogonalGroup_iff_det_pos]
+  congr! 3
+  ext v
+  simp
+
 /-- Reversing the model orientation reverses the induced orientation of every fibre. -/
 @[simp]
 theorem fiberOrientation_neg (s : OrthonormalFrameLift F E n G ρ)
@@ -109,5 +132,18 @@ theorem Equiv.fiberOrientation_eq {s t : OrthonormalFrameLift F E n G ρ}
   obtain ⟨p⟩ := s.nonempty_P x
   rw [t.fiberOrientation_eq_map_frameAt hρ o (φ.toEquiv x p), φ.frameAt_toEquiv,
     s.fiberOrientation_eq_map_frameAt hρ o p]
+
+/-- If `G` acts by transformations of positive determinant, **the pullback of a lift** along a
+continuous map `f` **induces the pulled-back orientations**: over `y`, the orientation that the lift
+induces over `f y`. -/
+theorem fiberOrientation_pullback {Y : Type*} [TopologicalSpace Y] {K : Type*} [FunLike K Y X]
+    [ContinuousMapClass K Y X] (s : OrthonormalFrameLift F E n G ρ)
+    (hρ : ∀ g, 0 < (LinearEquiv.det (ρ g) : ℝ)) (f : K)
+    (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (y : Y) :
+    (s.pullback f).fiberOrientation o y = s.fiberOrientation o (f y) := by
+  obtain ⟨p⟩ := s.nonempty_P (f y)
+  rw [s.fiberOrientation_eq_map_frameAt hρ o p,
+    (s.pullback f).fiberOrientation_eq_map_frameAt hρ o (x := y) p, frameAt_pullback]
+  rfl
 
 end TauCeti.OrthonormalFrameLift

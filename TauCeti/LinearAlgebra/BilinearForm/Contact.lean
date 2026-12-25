@@ -92,6 +92,9 @@ pointwise form of the Reeb vector field of a contact form and of its rescaling l
   `Module.Dual.IsContact.isCompl_ker_span_reebVector`: the Reeb line is the kernel of `B` and is
   complementary to `ker a`.
 * `Module.Dual.IsContact.reebVector_smul_eq_inv_smul_add_iff`: the rescaling law.
+* `Module.Dual.isContact_fst_compl₁₂_snd_iff`, `Module.Dual.reebVector_fst_compl₁₂_snd`: on
+  `K × F`, the first projection is contact for `τ` on the second components exactly when `τ` is
+  nondegenerate, with Reeb vector `(1, 0)`.
 
 ## References
 
@@ -269,6 +272,31 @@ theorem isContact_comp_linearEquiv_compl₁₂_iff {V' : Type*} [AddCommGroup V'
   ext v
   simpa using LinearMap.congr_fun h (e.symm v)
 
+/-- On `K × F`, the first projection is contact for the pullback of a bilinear form `τ` along the
+second projection exactly when `τ` is nondegenerate: the kernel of the first projection is
+`{0} × F`, on which the pulled-back form is `τ`. -/
+theorem isContact_fst_compl₁₂_snd_iff {F : Type*} [AddCommGroup F] [Module K F]
+    {τ : LinearMap.BilinForm K F} :
+    IsContact (LinearMap.fst K K F) (τ.compl₁₂ (LinearMap.snd K K F) (LinearMap.snd K K F)) ↔
+      τ.Nondegenerate := by
+  -- The kernel `{0} × F` of the first projection is a copy of `F`.
+  let e : F ≃ₗ[K] LinearMap.ker (LinearMap.fst K K F) :=
+    { toFun := fun w ↦ ⟨(0, w), rfl⟩
+      invFun := fun v ↦ (v : K × F).2
+      map_add' := fun _ _ ↦ Subtype.ext (by simp [-LinearMap.ker_fst])
+      map_smul' := fun _ _ ↦ Subtype.ext (by simp [-LinearMap.ker_fst])
+      left_inv := fun _ ↦ rfl
+      right_inv := fun v ↦ Subtype.ext (Prod.ext (LinearMap.mem_ker.1 v.property).symm rfl) }
+  have hrestrict : LinearMap.BilinForm.restrict
+      (τ.compl₁₂ (LinearMap.snd K K F) (LinearMap.snd K K F))
+      (LinearMap.ker (LinearMap.fst K K F)) = LinearMap.BilinForm.congr e τ := by
+    ext v w
+    simp [LinearMap.BilinForm.congr_apply, e, -LinearMap.ker_fst]
+  have hne : LinearMap.fst K K F ≠ 0 := fun h ↦ by
+    simpa using LinearMap.congr_fun h (1, 0)
+  rw [isContact_def, hrestrict, LinearMap.BilinForm.nondegenerate_congr_iff]
+  exact and_iff_right hne
+
 /-! ### The symplectization form -/
 
 section CommRing
@@ -383,12 +411,13 @@ theorem IsContact.separatingLeft_add_smulRight (hB : B.IsAlt) (h : a.IsContact B
   refine Subtype.ext_iff.1 (h.nondegenerate_restrict.1 ⟨v, hvv⟩ fun w ↦ ?_)
   simpa [w.property] using hv w
 
-/-- **The converse in odd dimension.** On a finite-dimensional space of odd dimension, if `B` is
+/-- **The converse in odd dimension.** On a space of odd finite dimension, if `B` is
 alternating and `B + a ⊗ a` is left-separating, then `a` is contact for `B`. The dimension
 hypothesis is needed: on a symplectic plane, `a = 0` is not contact although `B + a ⊗ a = B` is
 left-separating. -/
-theorem isContact_of_separatingLeft_add_smulRight [FiniteDimensional K V] (hB : B.IsAlt)
-    (hodd : Odd (finrank K V)) (h : (B + a.smulRight a).SeparatingLeft) : a.IsContact B := by
+theorem isContact_of_separatingLeft_add_smulRight (hB : B.IsAlt) (hodd : Odd (finrank K V))
+    (h : (B + a.smulRight a).SeparatingLeft) : a.IsContact B := by
+  have : FiniteDimensional K V := finite_of_finrank_pos hodd.pos
   have hBv (v w : V) : (B + a.smulRight a) v w = B v w + a v * a w := by simp
   -- An alternating form on an odd-dimensional space is degenerate: pick `k ≠ 0` in its kernel.
   obtain ⟨k, hkB, hk⟩ : ∃ k, (∀ w, B k w = 0) ∧ k ≠ 0 := by
@@ -407,10 +436,10 @@ theorem isContact_of_separatingLeft_add_smulRight [FiniteDimensional K V] (hB : 
     rw [map_sub, map_smul, smul_eq_mul, sub_add_cancel]
   rw [hBv, hv, zero_mul, add_zero, hsplit, hvw _ hw, hvk, mul_zero, add_zero]
 
-/-- On a finite-dimensional space of odd dimension, for an alternating `B`, the covector `a` is
+/-- On a space of odd finite dimension, for an alternating `B`, the covector `a` is
 contact for `B` exactly when `B + a ⊗ a` is left-separating. -/
-theorem isContact_iff_separatingLeft_add_smulRight [FiniteDimensional K V] (hB : B.IsAlt)
-    (hodd : Odd (finrank K V)) : a.IsContact B ↔ (B + a.smulRight a).SeparatingLeft :=
+theorem isContact_iff_separatingLeft_add_smulRight (hB : B.IsAlt) (hodd : Odd (finrank K V)) :
+    a.IsContact B ↔ (B + a.smulRight a).SeparatingLeft :=
   ⟨fun h ↦ h.separatingLeft_add_smulRight hB, isContact_of_separatingLeft_add_smulRight hB hodd⟩
 
 /-- For an alternating `B` and a contact covector `a`, a vector `r` solves `B r + a(r) a = a`
@@ -498,6 +527,18 @@ theorem reebVector_eq_zero_of_not_exists
     (hex : ¬∃ r, a r = 1 ∧ ∀ w, a w = 0 → B r w = 0) : a.reebVector B = 0 := by
   rw [reebVector, dite_eq_right_iff]
   exact fun h ↦ (hex h).elim
+
+/-- On `K × F`, the Reeb vector of the first projection for the pullback of a bilinear form `τ`
+along the second projection is `(1, 0)`, as soon as `τ` is left-separating. -/
+theorem reebVector_fst_compl₁₂_snd {F : Type*} [AddCommGroup F] [Module K F]
+    {τ : LinearMap.BilinForm K F} (hτ : τ.SeparatingLeft) :
+    reebVector (LinearMap.fst K K F) (τ.compl₁₂ (LinearMap.snd K K F) (LinearMap.snd K K F)) =
+      (1, 0) := by
+  obtain ⟨h1, h2⟩ := reebVector_spec_of_exists
+    (a := LinearMap.fst K K F) (B := τ.compl₁₂ (LinearMap.snd K K F) (LinearMap.snd K K F))
+    ⟨(1, 0), rfl, fun w _ ↦ by simp⟩
+  refine Prod.ext h1 (hτ _ fun w ↦ ?_)
+  simpa using h2 (0, w) rfl
 
 /-- Rescaling a contact covector by a nonzero scalar `c` divides its Reeb vector by `c`. This holds
 in every dimension: without a Reeb vector, both sides are the junk value `0`. -/

@@ -5,8 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Eval
+public import TauCeti.AlgebraicGeometry.Scheme.OverPoints
+public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
+public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import TauCeti.Topology.Algebra.PointTopology.Functoriality
+
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 
 /-!
 # The chart topology on scheme-valued points
@@ -25,7 +31,16 @@ on the units of `R`.
 The affine comparison uses Mathlib's `Spec.homEquivAlgHom`, rather than another
 algebraic dictionary between affine-scheme points and algebra homomorphisms. Morphisms
 over the base act on points by composition; the chart injectivity and range criteria
-follow from those for this general action.
+follow from those for this general action. At the chart point of an affine open `W` given by an
+algebra homomorphism `a`, a regular function takes the value of `a` at its restriction to `W`
+(`TauCeti.SchemePointTopology.sectionValue_chartPoint`); over a local ring, the value of the
+image of a polynomial under a map `k[Xᵢ] → Γ(X, W)` is the polynomial evaluated at the values of
+the images of the variables (`TauCeti.SchemePointTopology.sectionValue_algebraMap_eq_aeval`).
+
+The points (`TauCeti.SchemePointTopology.Points`) are also the morphisms from `Spec R` to `X` in
+the category of schemes over `Spec k` (`TauCeti.SchemePointTopology.overHomEquiv`, both in
+`TauCeti.AlgebraicGeometry.Scheme.OverPoints`); under this identification both actions on points,
+of a morphism over the base and of a homomorphism of coefficient algebras, are compositions.
 
 ## References
 
@@ -45,11 +60,6 @@ namespace TauCeti.SchemePointTopology
 variable {k R : Type u} [CommRing k] [CommRing R] [Algebra k R]
   {X : Scheme.{u}} (f : X ⟶ Spec (.of k))
 
-/-- The `R`-points of a scheme with structure morphism `f`, including the condition of
-being a morphism over `Spec k`. -/
-abbrev Points :=
-  {x : Spec (.of R) ⟶ X // x ≫ f = Spec.algebraMap k R}
-
 /-- A scheme whose structure morphism is a monomorphism, for instance the base `Spec k` itself,
 has at most one `R`-point. -/
 instance [Mono f] : Subsingleton (Points (R := R) f) :=
@@ -60,6 +70,16 @@ has exactly one `R`-point. -/
 noncomputable instance [IsIso f] : Unique (Points (R := R) f) where
   default := ⟨Spec.algebraMap k R ≫ inv f, by simp⟩
   uniq _ := Subsingleton.elim _ _
+
+/-- The rational points of a scheme over a field are determined by their images. No finiteness
+assumption on the scheme is needed. -/
+theorem Points.ext_of_apply_closedPoint_eq {K : Type u} [Field K] {f : X ⟶ Spec (.of K)}
+    {x y : Points (R := K) f}
+    (h : x.val (IsLocalRing.closedPoint K) = y.val (IsLocalRing.closedPoint K)) : x = y := by
+  have := AlgebraicGeometry.isIso_residueFieldMap_of_section
+    (x.property.trans (Spec.algebraMap_self K)) (IsLocalRing.closedPoint K)
+  exact Subtype.ext (AlgebraicGeometry.hom_ext_of_isIso_residueFieldMap (f := f)
+    (x.property.trans y.property.symm) h)
 
 section Map
 
@@ -110,6 +130,139 @@ theorem mem_range_map_iff_closedPoint [IsLocalRing R]
 
 end Map
 
+section MapAlgHom
+
+variable {f} {R' : Type u} [CommRing R'] [Algebra k R']
+
+/-- The map on points induced by a homomorphism `ψ : R →ₐ[k] R'` of coefficient algebras: an
+`R`-point `Spec R ⟶ X` gives an `R'`-point by composition with `Spec R' ⟶ Spec R`. -/
+noncomputable def mapAlgHom (ψ : R →ₐ[k] R') (x : Points (R := R) f) : Points (R := R') f :=
+  ⟨Spec.map (CommRingCat.ofHom ψ.toRingHom) ≫ x.val, by
+    rw [Category.assoc, x.property]
+    exact Spec.map_algHom_comp_map_algebraMap ψ⟩
+
+/-- The underlying morphism of the image of a point under a homomorphism of coefficient algebras
+is its composite with the morphism of spectra. -/
+@[simp]
+theorem mapAlgHom_val (ψ : R →ₐ[k] R') (x : Points (R := R) f) :
+    (mapAlgHom ψ x).val = Spec.map (CommRingCat.ofHom ψ.toRingHom) ≫ x.val :=
+  (rfl)
+
+/-- The action of a morphism of schemes on points commutes with a change of coefficient algebra. -/
+theorem map_mapAlgHom {Y : Scheme.{u}} {fY : Y ⟶ Spec (.of k)} (g : X ⟶ Y) (hg : g ≫ fY = f)
+    (ψ : R →ₐ[k] R') (x : Points (R := R) f) :
+    map g hg (mapAlgHom ψ x) = mapAlgHom ψ (map g hg x) :=
+  Subtype.ext (Category.assoc _ _ _)
+
+/-- The identity of the coefficient algebra acts trivially on points. -/
+@[simp]
+theorem mapAlgHom_id (x : Points (R := R) f) : mapAlgHom (AlgHom.id k R) x = x :=
+  Subtype.ext (by simp)
+
+/-- Changing the coefficient algebra along `ψ` and then along `ψ'` is changing it along the
+composite `ψ'.comp ψ`. -/
+@[simp]
+theorem mapAlgHom_mapAlgHom {R'' : Type u} [CommRing R''] [Algebra k R''] (ψ : R →ₐ[k] R')
+    (ψ' : R' →ₐ[k] R'') (x : Points (R := R) f) :
+    mapAlgHom ψ' (mapAlgHom ψ x) = mapAlgHom (ψ'.comp ψ) x :=
+  Subtype.ext (by
+    simp only [mapAlgHom_val, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
+      AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom])
+
+/-- **Change of coefficient algebra.** At the image under `ψ : R →ₐ[k] R'` of a point `x` that
+factors through `U`, a regular function on `U` takes the image under `ψ` of its value at `x`. -/
+theorem sectionValue_mapAlgHom (ψ : R →ₐ[k] R') (x : Points (R := R) f) {U : X.Opens}
+    (hx : x.val ⁻¹ᵁ U = ⊤) (s : Γ(X, U)) :
+    (mapAlgHom ψ x).val.sectionValue s = ψ (x.val.sectionValue s) := by
+  rw [mapAlgHom_val, Scheme.Hom.sectionValue_specMap_comp _ _ hx]
+  rfl
+
+end MapAlgHom
+
+section OverHom
+
+/-- The action of a morphism over `Spec k` on points is composition with it. -/
+theorem overHomEquiv_comp {X Y : Over (Spec (.of k))} (g : Over.mk (Spec.algebraMap k R) ⟶ X)
+    (h : X ⟶ Y) : overHomEquiv R Y (g ≫ h) = map h.left (Over.w h) (overHomEquiv R X g) :=
+  Subtype.ext (by rw [map_val, overHomEquiv_apply_val, overHomEquiv_apply_val, Over.comp_left])
+
+variable {R' : Type u} [CommRing R'] [Algebra k R']
+
+/-- The change of coefficient algebra on points is composition with the morphism of spectra
+`TauCeti.AlgebraicGeometry.specOverMap ψ`. -/
+theorem overHomEquiv_specOverMap_comp {X : Over (Spec (.of k))} (ψ : R →ₐ[k] R')
+    (g : Over.mk (Spec.algebraMap k R) ⟶ X) :
+    overHomEquiv R' X (AlgebraicGeometry.specOverMap ψ ≫ g) = mapAlgHom ψ (overHomEquiv R X g) :=
+  Subtype.ext (by
+    rw [mapAlgHom_val, overHomEquiv_apply_val, overHomEquiv_apply_val, Over.comp_left,
+      AlgebraicGeometry.specOverMap_left])
+
+/-- A point `x` with values in `R'`, as a morphism over `Spec k` from `Spec R'` whose structure
+morphism is written through `Spec R` along a homomorphism `ψ : R →ₐ[k] R'`. This is the form in
+which a point with values in `R'` is read over a point `Spec R ⟶ Spec k`, for instance in the
+definition of Lie charts (`TauCeti.GroupScheme.IsLieChart`). -/
+noncomputable def overHomOfAlgHom {X : Over (Spec (.of k))} (ψ : R →ₐ[k] R')
+    (x : Points (R := R') X.hom) :
+    Over.mk (Spec.map (CommRingCat.ofHom ψ.toRingHom) ≫ Spec.algebraMap k R) ⟶ X :=
+  Over.homMk x.val (x.property.trans (Spec.map_algHom_comp_map_algebraMap ψ).symm)
+
+/-- The underlying morphism of `overHomOfAlgHom ψ x` is that of `x`. -/
+@[simp]
+theorem overHomOfAlgHom_left {X : Over (Spec (.of k))} (ψ : R →ₐ[k] R')
+    (x : Points (R := R') X.hom) : (overHomOfAlgHom ψ x).left = x.val :=
+  (rfl)
+
+/-- The action of a morphism over `Spec k` on points is composition with it, in the form
+`overHomOfAlgHom`. -/
+theorem overHomOfAlgHom_map {X Y : Over (Spec (.of k))} (ψ : R →ₐ[k] R') (g : X ⟶ Y)
+    (x : Points (R := R') X.hom) :
+    overHomOfAlgHom ψ (map g.left (Over.w g) x) = overHomOfAlgHom ψ x ≫ g :=
+  Over.OverMorphism.ext (by
+    rw [Over.comp_left, overHomOfAlgHom_left, overHomOfAlgHom_left, map_val])
+
+end OverHom
+
+/-- The value at a point over `k` that factors through `U` of the pull-back to `U` of a function
+on the base `Spec k` is its image under `algebraMap`. -/
+theorem Points.sectionValue_appLE {f : X ⟶ Spec (.of k)} (x : Points (R := R) f) {U : X.Opens}
+    (h : U ≤ f ⁻¹ᵁ ⊤) (hx : x.val ⁻¹ᵁ U = ⊤) (t : Γ(Spec (.of k), ⊤)) :
+    x.val.sectionValue (f.appLE ⊤ U h t) = algebraMap k R ((Scheme.ΓSpecIso (.of k)).hom t) := by
+  rw [Scheme.Hom.sectionValue_appLE _ _ _ hx, x.property]
+  exact Scheme.Hom.sectionValue_specMap _ t
+
+/-- The value at a point over `k` of the pull-back of a function on the base `Spec k` is its
+image under `algebraMap`. -/
+theorem Points.sectionValue_app_top {f : X ⟶ Spec (.of k)} (x : Points (R := R) f)
+    (t : Γ(Spec (.of k), ⊤)) :
+    x.val.sectionValue (f.app ⊤ t) = algebraMap k R ((Scheme.ΓSpecIso (.of k)).hom t) := by
+  rw [← Scheme.Hom.sectionValue_comp, x.property]
+  exact Scheme.Hom.sectionValue_specMap _ t
+
+/-- The value at a point over `k` of the pull-back of a constant `c` on the base `Spec k` is its
+image `algebraMap k R c`. -/
+theorem Points.sectionValue_app_top_ΓSpecIso_inv {f : X ⟶ Spec (.of k)} (x : Points (R := R) f)
+    (c : k) :
+    x.val.sectionValue (f.app ⊤ ((Scheme.ΓSpecIso (.of k)).inv c)) = algebraMap k R c := by
+  rw [Points.sectionValue_app_top, Iso.inv_hom_id_apply]
+
+/-- **The germ of a function minus a constant.** Let `x` be an `R`-point of `X`, for a local
+`k`-algebra `R`, with closed point mapping to `y`. The germ at `y` of a regular function `s` differs
+from that of a constant `c` by a unit exactly when the value `s(x)` differs from `c` by a unit. -/
+theorem Points.isUnit_germ_sub_germ_app_iff [IsLocalRing R] {f : X ⟶ Spec (.of k)}
+    (x : Points (R := R) f) {y : X} (hy : x.val (IsLocalRing.closedPoint R) = y) {U : X.Opens}
+    (hU : y ∈ U) (s : Γ(X, U)) (c : k) :
+    IsUnit (X.presheaf.germ U y hU s - X.presheaf.germ (f ⁻¹ᵁ ⊤) y trivial
+      (f.app ⊤ ((Scheme.ΓSpecIso (.of k)).inv c))) ↔
+        IsUnit (x.val.sectionValue s - algebraMap k R c) := by
+  subst hy
+  -- evaluation at `x` is a local homomorphism from the stalk to `R`
+  have hs := Scheme.Hom.sectionValue_of_apply_closedPoint_mem x.val hU s
+  have hc := Scheme.Hom.sectionValue_of_apply_closedPoint_mem x.val (U := f ⁻¹ᵁ ⊤) trivial
+    (f.app ⊤ ((Scheme.ΓSpecIso (.of k)).inv c))
+  rw [CommRingCat.comp_apply] at hs hc
+  rw [← isUnit_map_iff (Scheme.stalkClosedPointTo x.val).hom, map_sub, ← hs, ← hc,
+    Points.sectionValue_app_top_ΓSpecIso_inv]
+
 /-- Apply an affine chart to a point of its coordinate algebra. The equality `hi` says
 that the chart is a morphism over the base. -/
 noncomputable def chartPoint (A : CommAlgCat.{u} k) (i : Spec (.of A) ⟶ X)
@@ -126,6 +279,29 @@ theorem chartPoint_val (A : CommAlgCat.{u} k) (i : Spec (.of A) ⟶ X)
     (hi : i ≫ f = Spec.algebraMap k A) (x : A →ₐ[k] R) :
     (chartPoint f A i hi x).val = Spec.map (CommRingCat.ofHom x.toRingHom) ≫ i :=
   (rfl)
+
+/-- Changing the coefficient algebra of a chart point along `ψ` composes its algebra homomorphism
+with `ψ`. -/
+@[simp]
+theorem mapAlgHom_chartPoint (A : CommAlgCat.{u} k) (i : Spec (.of A) ⟶ X)
+    (hi : i ≫ f = Spec.algebraMap k A) {R' : Type u} [CommRing R'] [Algebra k R']
+    (ψ : R →ₐ[k] R') (x : A →ₐ[k] R) :
+    mapAlgHom ψ (chartPoint f A i hi x) = chartPoint f A i hi (ψ.comp x) :=
+  Subtype.ext <| by
+    simp only [mapAlgHom_val, chartPoint_val, AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom,
+      CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc]
+
+/-- At the chart point of an affine open `W` given by an algebra homomorphism `a`, a regular
+function `t` on an open `U ⊇ W` takes the value of `a` at the restriction of `t` to `W`. -/
+theorem sectionValue_chartPoint {W U : X.Opens} (hW : IsAffineOpen W) (hWU : W ≤ U)
+    [Algebra k Γ(X, W)] (hi : hW.fromSpec ≫ f = Spec.algebraMap k (CommAlgCat.of k Γ(X, W)))
+    (a : Γ(X, W) →ₐ[k] R) (t : Γ(X, U)) :
+    (chartPoint f (.of k Γ(X, W)) hW.fromSpec hi a).val.sectionValue t =
+      a (X.presheaf.map (homOfLE hWU).op t) := by
+  rw [chartPoint_val, ← Scheme.Hom.sectionValue_res _ (homOfLE hWU) (by
+      rw [Scheme.Hom.comp_preimage, hW.fromSpec_preimage_self, Scheme.Hom.preimage_top]) t,
+    Scheme.Hom.sectionValue_specMap_comp_fromSpec]
+  simp only [CommRingCat.hom_ofHom, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
 
 /-- A chart precomposed with a map of affine schemes is the chart applied to composed points. -/
 theorem chartPoint_spec_map_comp {A C : CommAlgCat.{u} k} (i : Spec (.of C) ⟶ X)
@@ -183,6 +359,24 @@ theorem exists_mem_range_chartPoint [IsLocalRing R] (x : Points (R := R) f) :
   refine ⟨CommAlgCat.of k C, i, hbase, hi, ?_⟩
   exact (mem_range_chartPoint_iff_closedPoint f (CommAlgCat.of k C) i hbase x).2 ⟨p, hp⟩
 
+/-- At a point `x` over a local ring that maps the closed point into an affine chart `W` over
+`Spec k`, the value of the image of a polynomial `P` over `k` under a `k`-algebra map
+`k[Xᵢ] → Γ(X, W)` is `P` evaluated at the values of the images of the variables. -/
+theorem sectionValue_algebraMap_eq_aeval [IsLocalRing R] {W : X.Opens} (hW : IsAffineOpen W)
+    [Algebra k Γ(X, W)] (hi : hW.fromSpec ≫ f = Spec.algebraMap k (CommAlgCat.of k Γ(X, W)))
+    {σ : Type*} [Algebra (MvPolynomial σ k) Γ(X, W)] [IsScalarTower k (MvPolynomial σ k) Γ(X, W)]
+    (x : Points (R := R) f) (hx : x.val (IsLocalRing.closedPoint R) ∈ W) (P : MvPolynomial σ k) :
+    x.val.sectionValue (algebraMap (MvPolynomial σ k) Γ(X, W) P) =
+      MvPolynomial.aeval
+        (fun i ↦ x.val.sectionValue (algebraMap (MvPolynomial σ k) Γ(X, W) (.X i))) P := by
+  -- `x` is the chart point of `W` given by a `k`-algebra map `a : Γ(X, W) → R`, which takes
+  -- section values, so it evaluates the images of polynomials.
+  obtain ⟨a, rfl⟩ := (mem_range_chartPoint_iff_closedPoint f (.of k Γ(X, W)) hW.fromSpec hi
+    x).2 (by rwa [hW.opensRange_fromSpec])
+  simp only [chartPoint_val, Scheme.Hom.sectionValue_specMap_comp_fromSpec]
+  exact DFunLike.congr_fun (MvPolynomial.aeval_unique
+    (a.comp (IsScalarTower.toAlgHom k (MvPolynomial σ k) Γ(X, W)))) P
+
 variable [TopologicalSpace R]
 
 /-- The finest topology on scheme-valued points for which every affine open chart is
@@ -224,6 +418,20 @@ theorem continuous_iff {Y : Type*} [TopologicalSpace Y] (g : Points (R := R) f �
       (hi : i ≫ f = Spec.algebraMap k A), IsOpenImmersion i →
         Continuous (g ∘ chartPoint f A i hi) := by
   simp only [continuous_iSup_dom, continuous_coinduced_dom]
+
+/-- Continuity on an affine chart can be tested after an isomorphism `e` of the coordinate algebra:
+the chart `i` may be replaced by its composite with the spectrum of `e`. -/
+theorem continuous_comp_chartPoint_iff_of_algEquiv {Y : Type*} [TopologicalSpace Y]
+    (g : Points (R := R) f → Y) {A C : CommAlgCat.{u} k} (e : A ≃ₐ[k] C)
+    (i : Spec (.of A) ⟶ X) (hi : i ≫ f = Spec.algebraMap k A)
+    (h : (Spec.map (CommRingCat.ofHom e.toAlgHom.toRingHom) ≫ i) ≫ f = Spec.algebraMap k C) :
+    Continuous (g ∘ chartPoint f A i hi) ↔
+      Continuous
+        (g ∘ chartPoint f C (Spec.map (CommRingCat.ofHom e.toAlgHom.toRingHom) ≫ i) h) := by
+  have hcomp : chartPoint (R := R) f C _ h = chartPoint f A i hi ∘ e.pointComapHomeomorph := by
+    funext a
+    rw [chartPoint_spec_map_comp, Function.comp_apply, AlgEquiv.coe_pointComapHomeomorph]
+  rw [hcomp, ← Function.comp_assoc, Homeomorph.comp_continuous_iff']
 
 /-- On an affine scheme the chart topology is precisely the coordinate-evaluation topology.
 The bijection is Mathlib's native equivalence between algebra maps and morphisms over the base. -/

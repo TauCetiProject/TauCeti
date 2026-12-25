@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.RingTheory.Binomial
 public import Mathlib.Data.Nat.Choose.Central
 public import TauCeti.Algebra.Ring.Subgroup
 public import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Algebra.Algebra.Operations
+import Mathlib.Data.Nat.Multiplicity
 import TauCeti.Algebra.Module.Submodule.Lattice
 import TauCeti.RingTheory.Polynomial.Pochhammer
 -- Proof-only: modules over `ℚ` are torsion-free.
@@ -68,6 +70,12 @@ span. This gives independence of integral toral constructions from a choice of l
   element `ε` satisfy `(n + 1) • (ε choose (n + 1)) = (-1) ^ n * ε`.
 * `TauCeti.Ring.choose_succ_smul_of_sq_eq_zero`: over a rational module, `ε choose (j + 1)` acts
   as `ε • ((-1) ^ j / (j + 1))` for a square-zero element `ε`.
+* `TauCeti.Ring.finsum_choose_zero_mul_smul`: a sum weighted by the coefficients `(0 choose i)`
+  is its term at `i = 0`.
+* `TauCeti.Ring.natCast_dvd_choose_neg_natCast_sub_one`: `(-q i - 1 choose i)` is divisible by
+  `q + 1` for `i ≠ 0`.
+* `TauCeti.Ring.natCast_dvd_choose_add_natCast_sub`: modulo a prime `p`, the coefficient
+  `(r + p choose k)` is `(r choose k) + (r choose k - p)`.
 * `TauCeti.Ring.choose_intCast`: generalized binomial coefficients commute with integer casts.
 * `TauCeti.Ring.choose_add_intCast_mem`: additive subgroups containing the coefficients of `r`
   up to degree `n` contain the degree-`n` coefficient of every integer translate of `r`.
@@ -91,6 +99,8 @@ span. This gives independence of integral toral constructions from a choice of l
   characteristic zero.
 * `TauCeti.Ring.multichoose_inv_two`: the multiset coefficients of one half are the normalized
   central binomial coefficients `(2n choose n) / 4 ^ n`, the coefficients of `(1 - y) ^ (-1/2)`.
+* `Nat.add_multichoose_eq`: the Chu--Vandermonde identity for the multichoose numbers of natural
+  numbers.
 
 ## References
 
@@ -307,6 +317,15 @@ end Subring
 
 namespace Ring
 
+/-- The successor binomial coefficient multiplied by its index equals the shifted product. -/
+theorem add_one_mul_choose_add_one {R : Type*}
+    [NonAssocRing R] [Pow R ℕ] [NatPowAssoc R] [BinomialRing R]
+    (r : R) (k : ℕ) :
+    ((k : R) + 1) * _root_.Ring.choose r (k + 1) =
+      r * _root_.Ring.choose (r - 1) k := by
+  simpa [nsmul_eq_mul] using
+    (_root_.Ring.choose_smul_choose r (n := k + 1) (k := 1) (by omega))
+
 variable [Ring R] [BinomialRing R]
 
 /-- **The second binomial coefficient of a sum**: for commuting `r` and `s`,
@@ -475,15 +494,17 @@ The identity combines them without division, which is the integral step needed i
 * `TauCeti.Ring.add_multichoose_eq`: the Chu--Vandermonde identity for multiset coefficients,
   `(r + s multichoose k) = ∑_{i + j = k} (r multichoose i) (s multichoose j)` for commuting `r`
   and `s`, obtained from `Ring.add_choose_eq` at `-r` and `-s` by upper negation.
+* `TauCeti.Ring.multichoose_natCast`: the multiset coefficients of a natural number are its
+  `Nat.multichoose` numbers.
 * `TauCeti.ringChooseSpan_neg`: negation leaves the integral span unchanged.
 * `TauCeti.Ring.mul_weighted_choose_add_mul_choose`: a scalar-weighted Pascal identity.
 * `TauCeti.Ring.choose_mul_add_one_eq`: the analogue `(r choose k) (r + 1) =
   (r + 1 choose k) (r + 1 - k)` of `Nat.choose_mul_succ_eq`.
-* `TauCeti.Ring.add_one_nsmul_choose_add_one` and `TauCeti.Ring.add_one_nsmul_multichoose_add_one`:
-  the product recursions `(k + 1) (r choose (k + 1)) = (r choose k) (r - k)` and
+* `TauCeti.Ring.add_one_nsmul_multichoose_add_one`: the product recursion
   `(k + 1) (r multichoose (k + 1)) = (r multichoose k) (r + k)`.
-* `TauCeti.Ring.add_one_nsmul_choose_add_one_add_one`: the absorption identity
-  `(k + 1) (r + 1 choose (k + 1)) = (r + 1) (r choose k)`.
+* `TauCeti.Ring.choose_add_two_eq`: the two-step recursion
+  `(x choose (n + 2)) = (x choose n) (x - n) (x - (n + 1)) / ((n + 1) (n + 2))` over a
+  characteristic-zero field.
 * `TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer`: expression of
   `Ring.multichoose x n` as `(n!)⁻¹ * (ascPochhammer R n).eval x` over a characteristic-zero
   division semiring, and its analogue
@@ -526,12 +547,12 @@ theorem mul_weighted_choose_add_mul_choose (r c : R) (k : ℕ) :
         (r + c) * _root_.Ring.choose (r - 1) k =
       c * _root_.Ring.choose r (k + 1) +
         (k + 1) • _root_.Ring.choose r (k + 1) := by
-  have hmul :
-      (k + 1) • _root_.Ring.choose r (k + 1) =
-        r * _root_.Ring.choose (r - 1) k := by
-    simpa [Nat.choose_one_right] using
-      _root_.Ring.choose_smul_choose r (n := k + 1) (k := 1) (by omega)
-  rw [add_mul, ← hmul]
+  have hmul : r * _root_.Ring.choose (r - 1) k =
+      (k + 1) • _root_.Ring.choose r (k + 1) := by
+    rw [nsmul_eq_mul]
+    push_cast
+    exact (add_one_mul_choose_add_one r k).symm
+  rw [add_mul, hmul]
   have hpascal : _root_.Ring.choose r (k + 1) =
       _root_.Ring.choose (r - 1) k + _root_.Ring.choose (r - 1) (k + 1) := by
     simpa only [sub_add_cancel] using _root_.Ring.choose_succ_succ (r - 1) k
@@ -555,28 +576,6 @@ theorem choose_mul_add_one_eq (r : R) (k : ℕ) :
     Polynomial.smeval_X, Polynomial.smeval_one, npow_one, npow_zero, ← Polynomial.C_eq_natCast,
     Polynomial.smeval_C] at h
   simpa using h.symm
-
-/-- The product recursion for binomial coefficients:
-
-```text
-(k + 1) (r choose (k + 1)) = (r choose k) (r - k).
-```
--/
-theorem add_one_nsmul_choose_add_one (r : R) (k : ℕ) :
-    (k + 1) • _root_.Ring.choose r (k + 1) = _root_.Ring.choose r k * (r - k) := by
-  simpa [Nat.choose_succ_self_right] using
-    _root_.Ring.choose_smul_choose r (n := k + 1) (k := k) (Nat.le_succ k)
-
-/-- The absorption identity for generalized binomial coefficients:
-
-```text
-(k + 1) (r + 1 choose (k + 1)) = (r + 1) (r choose k).
-```
--/
-theorem add_one_nsmul_choose_add_one_add_one (r : R) (k : ℕ) :
-    (k + 1) • _root_.Ring.choose (r + 1) (k + 1) = (r + 1) * _root_.Ring.choose r k := by
-  simpa [Nat.choose_one_right] using
-    _root_.Ring.choose_smul_choose (r + 1) (n := k + 1) (k := 1) (by omega)
 
 end WeightedPascal
 
@@ -623,6 +622,34 @@ theorem choose_two_right {R : Type*} [Field R] [CharZero R] (x : R) :
   simp [Finset.prod_range_succ]
   ring
 
+/-- The third binomial coefficient over a field of characteristic zero. -/
+theorem choose_three_right {R : Type*} [Field R] [CharZero R] (x : R) :
+    _root_.Ring.choose x 3 = x * (x - 1) * (x - 2) / 6 := by
+  rw [choose_eq_inv_factorial_mul_eval_descPochhammer, descPochhammer_eval_eq_prod_range]
+  simp [Finset.prod_range_succ, Nat.factorial]
+  ring
+
+/-- Over a field of characteristic zero, two steps of the product recursion give
+`(x choose (n + 2)) = (x choose n) (x - n) (x - (n + 1)) / ((n + 1) (n + 2))`. -/
+theorem choose_add_two_eq {R : Type*} [Field R] [CharZero R] (x : R) (n : ℕ) :
+    _root_.Ring.choose x (n + 2) =
+      _root_.Ring.choose x n * ((x - n) * (x - (n + 1)) / ((n + 1) * (n + 2))) := by
+  have h₁ := _root_.Ring.choose_smul_choose x (n := n + 1) (k := n) (Nat.le_succ n)
+  have h₂ : (n + 2) • _root_.Ring.choose x (n + 2) =
+      _root_.Ring.choose x (n + 1) * (x - (n + 1 : ℕ)) := by
+    have h := _root_.Ring.choose_smul_choose x (n := n + 1 + 1) (k := n + 1) (Nat.le_succ _)
+    simp only [Nat.choose_succ_self_right, _root_.Ring.choose_one_right,
+      Nat.add_sub_cancel_left] at h
+    exact h
+  simp only [Nat.choose_succ_self_right, _root_.Ring.choose_one_right,
+    Nat.add_sub_cancel_left] at h₁
+  rw [nsmul_eq_mul, mul_comm] at h₁ h₂
+  push_cast at h₁ h₂
+  have hn₁ : (n + 1 : R) ≠ 0 := by exact_mod_cast n.succ_ne_zero
+  have hn₂ : (n + 2 : R) ≠ 0 := by exact_mod_cast (n + 1).succ_ne_zero
+  rw [eq_div_of_mul_eq hn₂ h₂, eq_div_of_mul_eq hn₁ h₁]
+  field_simp
+
 /-- In a binomial ring, `n! (x choose n) (-1)ⁿ` is the rising factorial
 `(-x)ₙ = (ascPochhammer R n).eval (-x)`. -/
 theorem factorial_mul_choose_mul_neg_one_pow {R : Type*} [CommRing R] [BinomialRing R] (x : R)
@@ -662,6 +689,30 @@ theorem multichoose_inv_two {R : Type*} [DivisionRing R] [CharZero R] (n : ℕ) 
   rw [show (2⁻¹ : R) = Rat.castHom R 2⁻¹ by simp, ← _root_.Ring.map_multichoose, hℚ, map_div₀,
     map_pow, map_natCast, map_ofNat]
 
+/-- The multiset coefficients of a natural number are those of `Nat.multichoose`, cast to `R`;
+the analogue of `Ring.choose_natCast`. -/
+theorem multichoose_natCast {R : Type*} [NonAssocSemiring R] [Pow R ℕ] [NatPowAssoc R]
+    [BinomialRing R] (n k : ℕ) :
+    _root_.Ring.multichoose (n : R) k = (n.multichoose k : R) := by
+  induction n generalizing k with
+  | zero => rcases k with _ | k <;> simp
+  | succ n ihn =>
+    induction k with
+    | zero => simp
+    | succ k ihk =>
+      rw [Nat.cast_succ, _root_.Ring.multichoose_succ_succ, ← Nat.cast_succ, ihn, ihk,
+        Nat.multichoose_succ_succ, Nat.cast_add]
+
+/-! ## The coefficients of zero -/
+
+/-- A sum weighted by the binomial coefficients `(0 choose i)` is its term at `i = 0`. -/
+theorem finsum_choose_zero_mul_smul {R X : Type*} [NonAssocRing R] [Pow R ℕ] [NatPowAssoc R]
+    [BinomialRing R] [AddCommMonoid X] [SMulWithZero R X] (c : ℕ → R) (f : ℕ → X) :
+    (∑ᶠ i : ℕ, (c i * _root_.Ring.choose (0 : R) i) • f i) = c 0 • f 0 := by
+  rw [finsum_eq_single _ 0 (fun i hi ↦ by
+    simp [_root_.Ring.choose_zero_pos R (Nat.pos_of_ne_zero hi)])]
+  simp
+
 /-! ## The coefficients of one -/
 
 /-- `(1 choose n) = 0` for `n ≥ 2`, the analogue of `Ring.choose_zero_pos` for `1`. -/
@@ -687,6 +738,56 @@ theorem choose_neg_natCast_sub_one (k i : ℕ) :
   have h₂ : (k : R) + 1 + (i : R) - 1 = ((k + i : ℕ) : R) := by push_cast; abel
   rw [h₁, _root_.Ring.choose_neg, h₂, _root_.Ring.choose_natCast, Units.smul_def,
     Int.coe_negOnePow_natCast, zsmul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one]
+
+/-- The generalized binomial coefficient `(-q i - 1 choose i)` is divisible by `q + 1` for `i ≠ 0`:
+up to sign it is `((q + 1) i choose i)`. For `q = 1` this is, up to sign, a central binomial
+coefficient. -/
+theorem natCast_dvd_choose_neg_natCast_sub_one (q : ℕ) {i : ℕ} (hi : i ≠ 0) :
+    ((q + 1 : ℕ) : R) ∣ _root_.Ring.choose (-((q * i : ℕ) : R) - 1) i := by
+  have h : q + 1 ∣ (q * i + i).choose i := by
+    rw [← add_one_mul, Nat.choose_mul_right hi]
+    exact Nat.dvd_mul_right _ _
+  rw [choose_neg_natCast_sub_one]
+  simpa using map_dvd (Int.castRingHom R) ((Int.natCast_dvd_natCast.2 h).mul_left ((-1) ^ i))
+
+/-- For a prime `p`, `(r + p choose k)` is congruent modulo `p` to
+`(r choose k) + (r choose k - p)`, where the second term is zero for `k < p`. In terms of the
+coefficients of `(1 + X) ^ (r + p)`, this is the congruence `(1 + X) ^ p = 1 + X ^ p`
+modulo `p`. -/
+theorem natCast_dvd_choose_add_natCast_sub {p : ℕ} (hp : p.Prime) (r : R) (k : ℕ) :
+    (p : R) ∣ _root_.Ring.choose (r + p) k -
+      (_root_.Ring.choose r k + if p ≤ k then _root_.Ring.choose r (k - p) else 0) := by
+  have key (ij : ℕ × ℕ) : (p : R) ∣ _root_.Ring.choose r ij.1 * _root_.Ring.choose (p : R) ij.2 -
+      ((if ij.2 = 0 then _root_.Ring.choose r ij.1 else 0) +
+        if ij.2 = p then _root_.Ring.choose r ij.1 else 0) := by
+    rw [_root_.Ring.choose_natCast]
+    by_cases h₀ : ij.2 = 0
+    · simp [h₀, hp.ne_zero.symm]
+    by_cases h₁ : ij.2 = p
+    · simp [h₁, hp.ne_zero]
+    obtain ⟨c, hc⟩ : p ∣ p.choose ij.2 := by
+      simpa only [pow_one] using hp.dvd_choose_pow (n := 1) h₀ (by rwa [pow_one])
+    refine ⟨_root_.Ring.choose r ij.1 * c, ?_⟩
+    rw [ite_eq_right h₀, ite_eq_right h₁, add_zero, sub_zero, hc, Nat.cast_mul, ← mul_assoc,
+      ← mul_assoc, (Nat.cast_commute p _).eq]
+  convert Finset.dvd_sum fun ij (_ : ij ∈ Finset.antidiagonal k) ↦ key ij using 1
+  rw [Finset.sum_sub_distrib, Finset.sum_add_distrib,
+    ← _root_.Ring.add_choose_eq k (Nat.cast_commute p r).symm]
+  congr 2
+  · symm
+    rw [Finset.sum_eq_single (k, 0)]
+    all_goals simp +contextual
+  · symm
+    split_ifs with h
+    · rw [Finset.sum_eq_single (k - p, p)]
+      · simp
+      · rintro ⟨i, j⟩ hij hne
+        rw [Finset.mem_antidiagonal] at hij
+        exact ite_eq_right fun hj ↦ hne (by simp only [Prod.mk.injEq]; lia)
+      · simp [h]
+    · refine Finset.sum_eq_zero fun ij hij ↦ ite_eq_right ?_
+      rw [Finset.mem_antidiagonal] at hij
+      lia
 
 /-- Multiplying `(-k - 1 choose i)` by `(-1) ^ i` cancels the upper-negation sign and gives
 `(k + i choose i)`. -/
@@ -897,5 +998,39 @@ theorem choose_mem_of_mem_span (S : G) {s : Set R}
   | add x y hx hy ihx ihy =>
     exact choose_add_mem S (hspan x hx y hy) (fun k _ ↦ ihx k) (fun k _ ↦ ihy k)
   | smul z x _ ih => exact choose_zsmul_mem S (fun k _ ↦ ih k) z
+
+end TauCeti.Ring
+
+namespace Nat
+
+open Finset in
+/-- **The Chu--Vandermonde identity for multichoose numbers**:
+`(a + b) multichoose k = ∑_{i + j = k} (a multichoose i) (b multichoose j)`. This is
+`TauCeti.Ring.add_multichoose_eq` in `ℤ`. -/
+theorem add_multichoose_eq (a b k : ℕ) :
+    (a + b).multichoose k = ∑ ij ∈ antidiagonal k, a.multichoose ij.1 * b.multichoose ij.2 := by
+  have h := TauCeti.Ring.add_multichoose_eq (r := (a : ℤ)) (s := b) k (Commute.all _ _)
+  rw [← Nat.cast_add] at h
+  simp only [TauCeti.Ring.multichoose_natCast] at h
+  exact_mod_cast h
+
+end Nat
+
+namespace TauCeti.Ring
+
+/-- The third binomial coefficient of an integer successor is the cubic
+`(m³ - m) / 6` in every rational algebra. -/
+theorem intCast_choose_add_one_three {R : Type*} [Ring R] [Algebra ℚ R] (m : ℤ) :
+    ((Ring.choose (m + 1) 3 : ℤ) : R) =
+      algebraMap ℚ R (1 / 6) * ((m : R) ^ 3 - m) := by
+  have hQ : ((Ring.choose (m + 1) 3 : ℤ) : ℚ) =
+      (1 / 6 : ℚ) * ((m : ℚ) ^ 3 - m) := by
+    rw [← TauCeti.Ring.choose_intCast,
+      TauCeti.Ring.choose_eq_inv_factorial_mul_eval_descPochhammer]
+    norm_num [descPochhammer_eval_eq_prod_range, Finset.prod_range_succ,
+      Nat.factorial_succ, Nat.factorial_zero]
+    ring
+  have hR := congrArg (algebraMap ℚ R) hQ
+  simpa only [map_intCast, map_mul, map_sub, map_pow] using hR
 
 end TauCeti.Ring

@@ -268,20 +268,14 @@ theorem contDiffOn_add_continuousValueIccExtend_of_ae_floer (ω : SymplecticForm
               (w z + StripSobolev.continuousValueIccExtend F₀ F₁ p x z)) = 0) :
     ContDiffOn ℝ ℓ (fun z ↦ w z + StripSobolev.continuousValueIccExtend F₀ F₁ p x z)
       (univ ×ˢ Ioo 0 1) := by
-  -- The Hamiltonian vector fields are of class `C^ℓ` where `Ks` and `Kt` are of class `C^(ℓ+1)`.
-  have hS : IsOpen (((univ : Set ℝ) ×ˢ Ioo (0 : ℝ) 1) ×ˢ (univ : Set V)) :=
-    (isOpen_univ.prod isOpen_Ioo).prod isOpen_univ
-  have hX {K : ℝ × ℝ → V → ℝ}
-      (hK : ContDiffOn ℝ (ℓ + 1) (Function.uncurry K) ((univ ×ˢ Ioo 0 1) ×ˢ univ)) :
-      ContDiffOn ℝ ℓ (fun y : (ℝ × ℝ) × V ↦ ω.hamiltonianVectorField (K y.1) y.2)
-        ((univ ×ˢ Ioo 0 1) ×ˢ univ) := fun y hy ↦
-    (ω.contDiffAt_hamiltonianVectorField_uncurry
-      ((hK y hy).contDiffAt (hS.mem_nhds hy))).contDiffWithinAt
+  -- `contDiffOn_uncurry_floerZerothOrder` takes `J` in the form `uncurry J`.
+  have hJ' : ContDiffOn ℝ ℓ (Function.uncurry J) ((univ ×ˢ Ioo 0 1) ×ˢ univ) := by
+    rwa [Function.uncurry_def]
   refine StripSobolev.contDiffOn_add_continuousValueIccExtend_of_ae_eq_zero hp hpt hw hJ
-    (G := fun z v ↦ -ω.hamiltonianVectorField (Ks z) v - J z v (ω.hamiltonianVectorField (Kt z) v))
-    ((hX hKs).neg.sub (hJ.clm_apply (hX hKt))) x hJ2 ?_
+    (G := ω.floerZerothOrder J Ks Kt)
+    (ω.contDiffOn_uncurry_floerZerothOrder (isOpen_univ.prod isOpen_Ioo) hJ' hKs hKt) x hJ2 ?_
   filter_upwards [h] with z hz
-  rw [← hz, map_sub]
+  rw [← hz, floerZerothOrder_def, map_sub]
   abel
 
 end TauCeti.SymplecticForm

@@ -68,7 +68,7 @@ theorem IsCoordinateIntegralAt.add {K : Type w} [SeminormedRing K] [IsUltrametri
     {place : R →+* K} {b : Basis ι R E} {x y : E} (hx : IsCoordinateIntegralAt place b x)
     (hy : IsCoordinateIntegralAt place b y) : IsCoordinateIntegralAt place b (x + y) := by
   intro j
-  rw [map_add, Finsupp.add_apply, map_add]
+  rw [map_add, add_apply, map_add]
   exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le (hx j) (hy j))
 
 /-- Multiplying by a scalar of norm at most one preserves coordinate integrality. -/
@@ -76,7 +76,7 @@ theorem IsCoordinateIntegralAt.smul {K : Type w} [SeminormedRing K] {place : R �
     {b : Basis ι R E} {x : E} {a : R} (hx : IsCoordinateIntegralAt place b x)
     (ha : ‖place a‖ ≤ 1) : IsCoordinateIntegralAt place b (a • x) := by
   intro j
-  rw [map_smul, Finsupp.smul_apply, smul_eq_mul, map_mul]
+  rw [map_smul, smul_apply, smul_eq_mul, map_mul]
   exact (norm_mul_le _ _).trans ((mul_le_of_le_one_right (norm_nonneg _) (hx j)).trans ha)
 
 end AddCommMonoid
@@ -91,7 +91,7 @@ theorem IsCoordinateIntegralAt.neg {K : Type w} [SeminormedRing K]
   -- Over a semiring, `ι →₀ R` has only additive monoid structure, so cancel in `K`.
   have hneg : place (b.repr (-x) j) = -place (b.repr x j) := by
     apply eq_neg_of_add_eq_zero_left
-    rw [← map_add, ← Finsupp.add_apply, ← map_add, neg_add_cancel]
+    rw [← map_add, ← add_apply, ← map_add, neg_add_cancel]
     simp
   rw [hneg, norm_neg]
   exact hx j

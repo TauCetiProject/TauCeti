@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Hom
+public import Mathlib.Algebra.Algebra.Equiv
+public import Mathlib.Algebra.Group.Submonoid.Basic
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.CategoryTheory.Endomorphism
+public import TauCeti.CategoryTheory.Functor.RingEquivEnd
+import Mathlib.RingTheory.SimpleRing.Basic
 
 /-!
 # The constructor `End.of` and the algebraic structure of `End X`
@@ -20,7 +23,8 @@ corresponding operations in `End X`. As `simp` lemmas they push `End.of` inside 
 from morphisms `X ⟶ X`, so that algebra maps out of `End X` can then be applied termwise. We also
 compute the structure map of an `R`-linear category, `(algebraMap R (End X) r).asHom = r • 𝟙 X`.
 When that structure map is surjective, every endomorphism is a scalar multiple of the identity
-(`CategoryTheory.End.exists_smul_id_eq_of_surjective`).
+(`CategoryTheory.End.exists_smul_id_eq_of_surjective`). Over a field the structure map is then
+bijective unless the object is zero (`CategoryTheory.End.bijective_algebraMap_iff`).
 
 The native precomposition action of `(End X)ᵐᵒᵖ` on `X ⟶ Y` respects the ground
 scalar tower.
@@ -33,13 +37,16 @@ an integer these apply in every preadditive category, through Mathlib's `ℕ`- a
 structures.
 An endomorphism with a scalar multiple equal to the identity is invertible
 (`CategoryTheory.Linear.isIso_of_smul_eq_id`); in particular so is `n • 𝟙` for a natural number
-`n` that is a unit of the ground semiring (`CategoryTheory.Linear.isIso_nsmul_id`).
+`n` that is a unit of the ground semiring (`CategoryTheory.Linear.isIso_nsmul_id`). The scalars that
+act on an object as isomorphisms are closed under products
+(`CategoryTheory.Linear.isIso_smul_id_of_mem_closure`).
 
 An additive linear functor induces an algebra homomorphism on endomorphisms,
 `Functor.mapEndAlgHom`, which has the same underlying function as Mathlib's monoid homomorphism
 `Functor.mapEnd` (`CategoryTheory.Functor.coe_mapEndAlgHom`); so, like it, it is injective,
 surjective or bijective exactly when the functor is so on the object's endomorphisms (for instance,
-injective when the functor is faithful).
+injective when the functor is faithful). For a fully faithful functor it is an isomorphism,
+`Functor.FullyFaithful.algEquivEnd`.
 -/
 
 public section
@@ -101,12 +108,27 @@ theorem algebraMap_asHom {R : Type w} [CommSemiring R] [Linear R C] (r : R) :
     (algebraMap R (End X) r).asHom = r • 𝟙 X := by
   rw [Algebra.algebraMap_eq_smul_one, smul_asHom, one_asHom]
 
+/-- A scalar maps to a unit precisely when it acts invertibly on the object. -/
+theorem isUnit_algebraMap_iff_isIso {R : Type w} [CommSemiring R] [Linear R C] (r : R) :
+    IsUnit (algebraMap R (End X) r) ↔ IsIso (r • 𝟙 X) := by
+  rw [isUnit_iff_isIso, algebraMap_asHom]
+
 /-- If the structure map `R → End X` is surjective, every endomorphism of `X` is a scalar
 multiple `r • 𝟙 X` of the identity. -/
 theorem exists_smul_id_eq_of_surjective {R : Type w} [CommSemiring R] [Linear R C]
     (h : Function.Surjective (algebraMap R (End X))) (f : X ⟶ X) : ∃ r : R, r • 𝟙 X = f := by
   obtain ⟨r, hr⟩ := h (End.of f)
   exact ⟨r, by rw [← algebraMap_asHom, hr]⟩
+
+/-- Over a field, the structure map `k → End X` is bijective exactly when it is surjective and `X`
+is not a zero object. -/
+theorem bijective_algebraMap_iff {k : Type w} [Field k] [Linear k C] :
+    Function.Bijective (algebraMap k (End X)) ↔
+      Function.Surjective (algebraMap k (End X)) ∧ ¬ Limits.IsZero X := by
+  refine ⟨fun h ↦ ⟨h.2, fun hX ↦ one_ne_zero (h.1 (a₁ := 1) (a₂ := 0) ?_)⟩, fun ⟨h, hX⟩ ↦ ⟨?_, h⟩⟩
+  · exact End.ext (hX.eq_of_src _ _)
+  · have := TauCeti.nontrivial_end_of_not_isZero hX
+    exact (algebraMap k (End X)).injective
 
 /-- The native precomposition action on morphisms respects ground-semiring scalars. -/
 instance hom_isScalarTower_opEnd {R : Type w} [Semiring R] [Linear R C] (Y : C) :
@@ -149,6 +171,19 @@ lemma Linear.isIso_nsmul_id {X : C} {n : ℕ} (h : IsUnit (n : R)) : IsIso (n �
   obtain ⟨u, hu⟩ := h
   refine Linear.isIso_of_smul_eq_id (c := (↑u⁻¹ : R)) ?_
   rw [← Nat.cast_smul_eq_nsmul R, smul_smul, ← hu, Units.inv_mul, one_smul]
+
+/-- If multiplication by each scalar in `S` is invertible on `X`, then multiplication by each
+product of elements of `S` is invertible on `X`. -/
+lemma Linear.isIso_smul_id_of_mem_closure {X : C} {S : Set R} (h : ∀ s ∈ S, IsIso (s • 𝟙 X))
+    {r : R} (hr : r ∈ Submonoid.closure S) : IsIso (r • 𝟙 X) := by
+  induction hr using Submonoid.closure_induction with
+  | mem s hs => exact h s hs
+  | one => rw [one_smul]; infer_instance
+  | mul a b _ _ ha hb =>
+    have : (a * b) • 𝟙 X = (b • 𝟙 X) ≫ (a • 𝟙 X) := by
+      rw [Linear.comp_smul, Category.comp_id, smul_smul]
+    rw [this]
+    infer_instance
 
 /-- If multiplication by a scalar `r` is invertible on `X`, then it is invertible on the image of
 `X` under any `R`-linear functor. -/
@@ -224,5 +259,27 @@ theorem mapEndAlgHom_bijective_iff (X : C) :
       Function.Bijective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) := by
   rw [coe_mapEndAlgHom]
   exact F.mapEnd_bijective_iff X
+
+variable {F} (hF : F.FullyFaithful)
+
+/-- A fully faithful additive linear functor induces an isomorphism of endomorphism algebras: the
+algebra version of `CategoryTheory.Functor.FullyFaithful.ringEquivEnd`. -/
+noncomputable def FullyFaithful.algEquivEnd (X : C) : End X ≃ₐ[R] End (F.obj X) :=
+  AlgEquiv.ofCommutes (hF.ringEquivEnd X) fun r ↦ End.ext <|
+    (hF.ringEquivEnd_apply_asHom X _).trans (congrArg End.asHom ((F.mapEndAlgHom R X).commutes r))
+
+/-- The isomorphism `FullyFaithful.algEquivEnd` acts by the functor on underlying
+endomorphisms. -/
+@[simp]
+theorem FullyFaithful.algEquivEnd_apply_asHom (X : C) (f : End X) :
+    (hF.algEquivEnd R X f).asHom = F.map f.asHom :=
+  hF.ringEquivEnd_apply_asHom X f
+
+/-- The inverse of `FullyFaithful.algEquivEnd` acts by the preimage under the functor on
+underlying endomorphisms. -/
+@[simp]
+theorem FullyFaithful.algEquivEnd_symm_apply_asHom (X : C) (f : End (F.obj X)) :
+    ((hF.algEquivEnd R X).symm f).asHom = hF.preimage f.asHom :=
+  hF.ringEquivEnd_symm_apply_asHom X f
 
 end CategoryTheory.Functor

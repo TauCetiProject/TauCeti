@@ -60,7 +60,8 @@ Recall that Mathlib orders topologies by *reverse* inclusion of their open sets,
 * `IsSpectralMap.isProConstructible_eq` — equalizers of spectral maps into T₀ prespectral
   spaces are pro-constructible.
 * `TauCeti.IsProConstructible.isCompact` — a pro-constructible subset of a compact, quasi-sober,
-  quasi-separated prespectral space is quasi-compact.
+  quasi-separated prespectral space is quasi-compact; `TauCeti.IsProConstructible.finite` — if it
+  is moreover discrete, it is finite.
 * `TauCeti.IsProConstructible.isSpectralMap_subtypeVal`, `.prespectralSpace`,
   `.quasiSeparatedSpace` — in a quasi-sober, quasi-separated prespectral space, a
   pro-constructible subspace has a spectral inclusion and is prespectral and quasi-separated.
@@ -71,7 +72,9 @@ Recall that Mathlib orders topologies by *reverse* inclusion of their open sets,
   space is quasi-sober.
 * `TauCeti.IsProConstructible.spectralSpace` — **a pro-constructible subspace of a spectral space
   is spectral**. `IsClosed.spectralSpace` is the closed special case, the
-  counterpart of Mathlib's `Topology.IsOpenEmbedding.spectralSpace`.
+  counterpart of Mathlib's `Topology.IsOpenEmbedding.spectralSpace`. More generally, a quasi-compact
+  pro-constructible subspace of a T₀, quasi-sober, quasi-separated prespectral space is spectral
+  (`TauCeti.IsProConstructible.spectralSpace_of_isCompact`).
 * `TauCeti.IsProConstructible.image` — a spectral map into a T₀ prespectral space carries
   pro-constructible subsets of a compact, quasi-sober, quasi-separated prespectral space to
   pro-constructible subsets, because the constructible topology of the target is Hausdorff.
@@ -265,6 +268,17 @@ theorem IsProConstructible.compactSpace [CompactSpace X] (hs : IsProConstructibl
     CompactSpace s :=
   isCompact_iff_compactSpace.1 hs.isCompact
 
+/-- **A discrete pro-constructible subset is finite.** In a compact, quasi-sober,
+quasi-separated prespectral space (for instance a spectral space), a pro-constructible subset
+whose subspace topology is discrete is finite: it is compact for the constructible topology,
+which refines the given one, so it is also discrete there. -/
+theorem IsProConstructible.finite [CompactSpace X] (hs : IsProConstructible s)
+    (hd : IsDiscrete s) : s.Finite := by
+  have hd' : IsDiscrete (WithTopology.ofTopology ⁻¹' s : Set (WithConstructibleTopology X)) :=
+    hd.preimage (continuous_ofTopology_withConstructibleTopology X).continuousOn
+      (WithTopology.ofTopology_injective _)
+  exact ((IsClosed.isCompact hs).finite hd').of_preimage (WithTopology.ofTopology_surjective _)
+
 /-- The inclusion of a pro-constructible subset of a quasi-sober, quasi-separated
 prespectral space is a spectral map. -/
 theorem IsProConstructible.isSpectralMap_subtypeVal (hs : IsProConstructible s) :
@@ -334,6 +348,16 @@ theorem IsProConstructible.quasiSober [QuasiSober X] {s : Set X}
 
 /-! ### Spectrality of pro-constructible subspaces -/
 
+/-- A quasi-compact pro-constructible subspace of a T0, quasi-sober, quasi-separated prespectral
+space, for instance of a quasi-separated locally spectral space, is spectral. -/
+theorem IsProConstructible.spectralSpace_of_isCompact [T0Space X] [QuasiSober X]
+    [QuasiSeparatedSpace X] [PrespectralSpace X] {s : Set X} (hs : IsProConstructible s)
+    (hc : IsCompact s) : SpectralSpace s where
+  __ := isCompact_iff_compactSpace.1 hc
+  __ := hs.quasiSober
+  __ := hs.quasiSeparatedSpace
+  __ := hs.prespectralSpace
+
 section Spectral
 
 variable [SpectralSpace X] {s : Set X}
@@ -343,11 +367,8 @@ variable [SpectralSpace X] {s : Set X}
 This is the transport principle behind the spectrality of `Cont A` and of `Spa(A,A⁺)` in adic
 geometry: both are obtained by cutting a space already known to be spectral along a
 pro-constructible condition. `Spv(A,I)` is not of this form and is handled separately. -/
-theorem IsProConstructible.spectralSpace (hs : IsProConstructible s) : SpectralSpace s where
-  __ := hs.compactSpace
-  __ := hs.quasiSober
-  __ := hs.quasiSeparatedSpace
-  __ := hs.prespectralSpace
+theorem IsProConstructible.spectralSpace (hs : IsProConstructible s) : SpectralSpace s :=
+  hs.spectralSpace_of_isCompact hs.isCompact
 
 /-- A closed subspace of a spectral space is spectral. Mathlib has the open counterpart,
 `Topology.IsOpenEmbedding.spectralSpace`; this is the closed one. -/

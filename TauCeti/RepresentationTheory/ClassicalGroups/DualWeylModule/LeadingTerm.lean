@@ -128,9 +128,10 @@ theorem coeff_coeff_lastRowEquiv (f : MvPolynomial (Fin (N + 1) × Fin n) R) (γ
   classical
   induction f using MvPolynomial.induction_on' with
   | monomial M r =>
-    have h_iff : ((Finsupp.equivFunOnFinite.symm fun s => M (Fin.last N, s)) = γ ∧
-        (Finsupp.equivFunOnFinite.symm fun p : Fin N × Fin n => M (p.1.castSucc, p.2)) = m) ↔
-        M = joinRows γ m := by
+    have h_iff : (γ = (Finsupp.equivFunOnFinite.symm fun s => M (Fin.last N, s)) ∧
+        m = (Finsupp.equivFunOnFinite.symm fun p : Fin N × Fin n => M (p.1.castSucc, p.2))) ↔
+        joinRows γ m = M := by
+      rw [eq_comm (a := γ), eq_comm (a := m), eq_comm (a := joinRows γ m)]
       constructor
       · rintro ⟨h₁, h₂⟩
         ext ⟨a, s⟩
@@ -423,7 +424,8 @@ theorem degree_lastRowEquiv_add_le (hf : f ∈ dualWeylModule R (N + 1) d) (hf0 
       split_ifs with hσ
       · rw [Polynomial.coeff_mul_X_pow']
         split_ifs with hle
-        · exact absurd (colex.le_degree hη) (not_le_of_gt (colex_lt_of_shift_eq hij hσ hle hne))
+        · exact absurd (colex.le_degree hη)
+            (not_le_of_gt (colex_lt_of_shift_eq hij hσ.symm hle hne))
         · rfl
       · simp
     · intro hγ
@@ -433,6 +435,24 @@ theorem degree_lastRowEquiv_add_le (hf : f ∈ dualWeylModule R (N + 1) d) (hf0 
     · subst hk
       simp [hP]
     · rfl
+
+/-- The column degrees of a nonzero dual Weyl polynomial are weakly decreasing. -/
+theorem antitone_of_mem_dualWeylModule {f : MvPolynomial (Fin N × Fin n) R}
+    (hf : f ∈ dualWeylModule R N d) (hf0 : f ≠ 0) : Antitone d := by
+  cases N with
+  | zero =>
+    obtain ⟨m, hm⟩ := Finset.ne_empty_iff_nonempty.mp (support_eq_empty.not.mpr hf0)
+    have hzero (i : Fin n) : d i = 0 := by
+      simpa using (sum_apply_eq_of_mem_support hf hm i).symm
+    simp only [Antitone, hzero, le_refl, implies_true]
+  | succ N =>
+    cases n with
+    | zero => exact fun i => Fin.elim0 i
+    | succ n =>
+      apply Fin.antitone_iff_succ_le.mpr
+      intro i
+      have h := degree_lastRowEquiv_add_le hf hf0 (i := i.castSucc) (j := i.succ) (by simp)
+      omega
 
 end CommRing
 

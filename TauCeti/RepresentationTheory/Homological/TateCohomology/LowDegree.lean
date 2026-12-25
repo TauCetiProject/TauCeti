@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.TateCohomology.Basic
 public import Mathlib.Data.ZMod.QuotientRing
+public import TauCeti.RepresentationTheory.Coinvariants.Torsion
 import TauCeti.RepresentationTheory.Invariants
 
 /-!
@@ -21,6 +22,13 @@ abelianization. For the trivial representation `R` the same descriptions evaluat
 `R ⧸ |G|R`, hence as `ZMod |G|` for the trivial integral representation, whose degree `-1` they
 make trivial.
 
+For a representation `M` on which multiplication by `|G|` is injective, degree `-1` is the
+`|G|`-torsion of the coinvariants `M_G`: the class of `x` in `M_G` is killed by `|G|` exactly when
+the norm of `x` is zero (`TauCeti/RepresentationTheory/Coinvariants/Torsion.lean`). If `M` is
+torsion-free and `|G|` is regular in `R`, for example for a lattice over `ℤ`, this is the whole
+torsion of `M_G`. This is the form of degree `-1` that the Tate–Nakayama isomorphism for a torus
+uses, with the cocharacter lattice as `M`.
+
 The degree-zero and degree-`-1` constructions are adapted from
 `ClassFieldTheory/Cohomology/TateCohomology.lean` and
 `ClassFieldTheory/Cohomology/FiniteCyclic/ExplicitTate.lean` in `kbuzzard/ClassFieldTheory`,
@@ -33,6 +41,10 @@ homology, `groupHomology.H1AddEquivOfIsTrivial`, and the tensor-product right un
 
 * `TauCeti.TateCohomology.H0IsoNormQuotient`: `Ĥ⁰(G, M) ≅ Mᴳ / N_G M`.
 * `TauCeti.TateCohomology.HNegOneIsoNormKernelQuotient`: `Ĥ⁻¹(G, M) ≅ ker N_G / I_G M`.
+* `TauCeti.TateCohomology.HNegOneIsoTorsionBy`: `Ĥ⁻¹(G, M) ≅ M_G[|G|]` when multiplication by
+  `|G|` is injective on `M`.
+* `TauCeti.TateCohomology.HNegOneIsoTorsion`: `Ĥ⁻¹(G, M) ≅ (M_G)_tors` for a torsion-free `M`
+  when `|G|` is regular in `R`.
 * `TauCeti.TateCohomology.HNegTwoAddEquivTensorOfIsTrivial`:
   `Ĥ⁻²(G, A) ≃+ Gᵃᵇ ⊗[ℤ] A` for a trivial representation `A`.
 * `TauCeti.TateCohomology.HNegTwoAddEquivAbelianization`:
@@ -41,6 +53,8 @@ homology, `groupHomology.H1AddEquivOfIsTrivial`, and the tensor-product right un
   is `R ⧸ |G|R`.
 * `TauCeti.TateCohomology.H0LinearEquivTrivialIntZModCard`: for the trivial integral
   representation, degree zero is `ZMod |G|`.
+* `TauCeti.TateCohomology.trivialOne`: the class of `1` in `Ĥ⁰(G, R)` for a `k`-algebra `R` with
+  the trivial action.
 
 ## Main results
 
@@ -435,6 +449,41 @@ theorem HNegOneπ_eq_HNegOneCyclesIso_inv_comp_homologyπ (M : Rep R G) :
   refine (congrArg (· ≫ e.inv) S.moduleCatCyclesIso_inv_π.symm).trans ?_
   exact (Category.assoc _ _ _).trans (congrArg (S.moduleCatCyclesIso.inv ≫ ·) h1.symm)
 
+/-- If multiplication by `|G|` is injective on `M`, degree `-1` Tate cohomology is the
+`|G|`-torsion of the coinvariants. -/
+def HNegOneIsoTorsionBy (M : Rep R G) (hM : IsSMulRegular M (Nat.card G : R)) :
+    tateCohomology M (-1) ≅
+      ModuleCat.of R (Submodule.torsionBy R M.ρ.Coinvariants (Nat.card G)) :=
+  HNegOneIsoNormKernelQuotient M ≪≫
+    (Representation.Coinvariants.kerNormQuotientEquivTorsionBy M.ρ hM).toModuleIso
+
+/-- `HNegOneIsoTorsionBy` sends the class of a norm-zero element to its class in the
+coinvariants. -/
+@[simp]
+theorem coe_HNegOneIsoTorsionBy_hom_HNegOneπ (M : Rep R G)
+    (hM : IsSMulRegular M (Nat.card G : R)) (x : ker M.ρ.norm) :
+    ((HNegOneIsoTorsionBy M hM).hom (HNegOneπ M x) : M.ρ.Coinvariants) =
+      Representation.Coinvariants.mk M.ρ x := by
+  simp [HNegOneIsoTorsionBy]
+
+/-- If `M` is torsion-free and `|G|` is regular in `R`, degree `-1` Tate cohomology is the
+torsion of the coinvariants. -/
+def HNegOneIsoTorsion (M : Rep R G) [Module.IsTorsionFree R M]
+    (hG : IsRegular (Nat.card G : R)) :
+    tateCohomology M (-1) ≅ ModuleCat.of R (Submodule.torsion R M.ρ.Coinvariants) :=
+  HNegOneIsoTorsionBy M hG.isSMulRegular ≪≫
+    (LinearEquiv.ofEq _ _
+      (Representation.Coinvariants.torsion_eq_torsionBy M.ρ hG).symm).toModuleIso
+
+/-- `HNegOneIsoTorsion` sends the class of a norm-zero element to its class in the
+coinvariants. -/
+@[simp]
+theorem coe_HNegOneIsoTorsion_hom_HNegOneπ (M : Rep R G) [Module.IsTorsionFree R M]
+    (hG : IsRegular (Nat.card G : R)) (x : ker M.ρ.norm) :
+    ((HNegOneIsoTorsion M hG).hom (HNegOneπ M x) : M.ρ.Coinvariants) =
+      Representation.Coinvariants.mk M.ρ x := by
+  simp [HNegOneIsoTorsion, coe_HNegOneIsoTorsionBy_hom_HNegOneπ M hG.isSMulRegular]
+
 variable (A : Rep R G) [A.IsTrivial]
 
 /-- For a trivial representation `A`, degree-`-2` Tate cohomology is the tensor product of the
@@ -558,6 +607,22 @@ theorem HNegTwoAddEquivAbelianization_symm_of (g : G) :
 
 end Abelianization
 
+section TrivialOne
+
+variable {k G : Type u} [CommRing k] [Group G] [Fintype G] (R : Type u) [Ring R] [Algebra k R]
+
+/-- The class of `1` in degree-zero Tate cohomology `Ĥ⁰(G, R)` of a `k`-algebra `R` with the
+trivial action. -/
+def trivialOne : tateCohomology (Rep.trivial k G R) 0 :=
+  H0π _ ⟨1, fun _ ↦ rfl⟩
+
+/-- `trivialOne` is the degree-zero class of the invariant `1`. -/
+theorem trivialOne_def :
+    trivialOne (k := k) (G := G) R = H0π (Rep.trivial k G R) ⟨1, fun _ ↦ rfl⟩ :=
+  (rfl)
+
+end TrivialOne
+
 section TrivialInt
 
 -- Mathlib's Tate cohomology takes its coefficient ring and its group in a single universe, so
@@ -578,22 +643,12 @@ theorem H0LinearEquivTrivialIntZModCard_H0π (x : (Rep.trivial ℤ H ℤ).ρ.inv
   rw [H0LinearEquivTrivialIntZModCard, LinearEquiv.trans_apply, H0LinearEquivTrivial_H0π]
   rfl
 
-/-- The class of `1 ∈ ℤ` in degree-zero Tate cohomology with trivial integral coefficients. -/
-def trivialTateHZeroOne : tateCohomology (Rep.trivial ℤ H ℤ) 0 :=
-  H0π (Rep.trivial ℤ H ℤ) ⟨1, by simp [Representation.invariants]⟩
-
-/-- The class of `1` is the degree-zero projection of the invariant `1`. -/
-theorem trivialTateHZeroOne_def :
-    trivialTateHZeroOne H = H0π (Rep.trivial ℤ H ℤ) ⟨1, by simp [Representation.invariants]⟩ :=
-  (rfl)
-
-/-- The canonical degree-zero class corresponds to `1` modulo the order of the group. -/
+/-- The class of `1` corresponds to `1` modulo the order of the group. -/
 @[simp]
-theorem H0LinearEquivTrivialIntZModCard_trivialTateHZeroOne :
-    H0LinearEquivTrivialIntZModCard H (trivialTateHZeroOne H) = 1 := by
-  simpa only [trivialTateHZeroOne, Subtype.coe_mk, Int.cast_one] using
-    (H0LinearEquivTrivialIntZModCard_H0π H
-      ⟨1, by simp [Representation.invariants]⟩)
+theorem H0LinearEquivTrivialIntZModCard_trivialOne :
+    H0LinearEquivTrivialIntZModCard H (trivialOne (k := ℤ) (G := H) ℤ) = 1 := by
+  simpa only [trivialOne_def, Subtype.coe_mk, Int.cast_one] using
+    (H0LinearEquivTrivialIntZModCard_H0π H ⟨1, fun _ ↦ rfl⟩)
 
 /-- The order of degree-zero Tate cohomology with trivial integral coefficients is the order of
 the group. -/

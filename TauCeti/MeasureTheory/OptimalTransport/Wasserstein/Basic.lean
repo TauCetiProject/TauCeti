@@ -38,9 +38,11 @@ primal Kantorovich problem of `TauCeti.transportCost` for the cost `edist ^ p`.
 The two-variable transport identities below assume joint measurability of the ground extended
 distance, `Measurable fun z : X × X ↦ edist z.1 z.2`. This is not automatic for an abstract
 `WeakPseudoEMetricSpace` sitting on an unrelated measurable space, and it is exactly what is needed
-to move the objective along a pushforward. When the topology is induced by the ground distance,
-Mathlib's `measurable_edist` supplies this on a second countable Borel space. The same hypothesis is
-what makes the objective computable at all, since
+to move the objective along the pushforward of an arbitrary coupling. The graph-plan bound
+`TauCeti.wassersteinEDist_map_le` moves it only along the graph plan, and asks for almost
+everywhere strong measurability for that plan alone. When the topology is induced by the ground
+distance, Mathlib's `measurable_edist` supplies joint measurability on a second countable Borel
+space. That hypothesis is what makes the objective computable at all, since
 `MeasureTheory.eLpNorm` is `∞` for a function that is not almost-everywhere strongly measurable:
 that is why the two endpoint readings at `p = 0` and `p = ∞` and the transport-cost bridge ask for
 it, even though no pushforward is involved. The pure finite-moment results use only
@@ -97,6 +99,9 @@ gluing lemma consumes.
   along a single coupling, and with
   `TauCeti.hasFiniteMoment_iff_forall_hasFiniteMoment_iff_wassersteinEDist_ne_top` recording that
   the finite-moment hypothesis on the anchor cannot be dropped;
+* `TauCeti.isProbabilityMeasure_of_sum_mul_wassersteinEDist_rpow_ne_top` — a law of finite
+  weighted Wasserstein cost against finitely many laws, one of positive weight a probability law,
+  is a probability law;
 * `TauCeti.hasFiniteMoment_of_sum_mul_wassersteinEDist_rpow_ne_top` — a law of finite weighted
   Wasserstein cost against finitely many laws, one of positive weight and finite moment, has finite
   moment;
@@ -213,13 +218,16 @@ theorem wassersteinEDist_le (hπ : IsCoupling π μ ν) (p : ℝ≥0∞) :
 
 /-- **The displacement bound.** The Wasserstein distance from a law to its pushforward along a
 map is at most the `L^p` seminorm of the displacement `x ↦ edist x (T x)`: the graph plan of `T`
-couples the two measures, and its objective is exactly that seminorm. -/
+couples the two measures, and its objective is exactly that seminorm. Here `T` is almost
+everywhere measurable, and the ground distance is almost everywhere strongly measurable for the
+graph plan. -/
 theorem wassersteinEDist_map_le {T : X → X}
-    (hd : Measurable fun z : X × X ↦ edist z.1 z.2) (hT : AEMeasurable T μ) (p : ℝ≥0∞) :
+    (hd : AEStronglyMeasurable (fun z : X × X ↦ edist z.1 z.2) (graphPlan T μ))
+    (hT : AEMeasurable T μ) (p : ℝ≥0∞) :
     wassersteinEDist p μ (μ.map T) ≤ eLpNorm (fun x ↦ edist x (T x)) p μ := by
   refine (wassersteinEDist_le (isCoupling_graphPlan_map hT) p).trans_eq ?_
-  rw [graphPlan_def,
-    eLpNorm_map_measure hd.aestronglyMeasurable (aemeasurable_prodMk_self hT)]
+  rw [graphPlan_def] at hd ⊢
+  rw [eLpNorm_map_measure hd (aemeasurable_prodMk_self hT)]
   exact eLpNorm_congr_ae (.of_forall fun x ↦ by
     simp only [Function.comp_apply])
 
@@ -280,6 +288,18 @@ theorem exists_isCoupling_of_wassersteinEDist_ne_top (h : wassersteinEDist p μ 
 theorem isProbabilityMeasure_right_of_wassersteinEDist_ne_top [IsProbabilityMeasure μ]
     (h : wassersteinEDist p μ ν ≠ ⊤) : IsProbabilityMeasure ν :=
   (exists_isCoupling_of_wassersteinEDist_ne_top h).choose_spec.isProbabilityMeasure_right
+
+/-- A measure of finite weighted Wasserstein cost `∑ j ∈ s, w j * W_p(ν, μ j) ^ q`, for `0 < q`,
+is a probability law, provided some law `μ i` with `i ∈ s` of positive weight is a probability law:
+the corresponding summand bounds `W_p(ν, μ i)`. -/
+theorem isProbabilityMeasure_of_sum_mul_wassersteinEDist_rpow_ne_top {ι : Type*} {s : Finset ι}
+    {w : ι → ℝ≥0∞} {μ : ι → Measure X} {i : ι} (hi : i ∈ s) (hwi : w i ≠ 0)
+    [IsProbabilityMeasure (μ i)] {q : ℝ} (hq : 0 < q)
+    (h : ∑ j ∈ s, w j * wassersteinEDist p ν (μ j) ^ q ≠ ∞) : IsProbabilityMeasure ν := by
+  have hW : wassersteinEDist p ν (μ i) ≠ ∞ := fun htop ↦ ENNReal.sum_ne_top.1 h i hi <| by
+    rw [htop, ENNReal.top_rpow_of_pos hq, ENNReal.mul_top hwi]
+  exact
+    (exists_isCoupling_of_wassersteinEDist_ne_top hW).choose_spec.swap.isProbabilityMeasure_right
 
 /-- At the exponent `0` the objective of a jointly measurable ground distance is identically `0`,
 so the Wasserstein distance of any two coupled measures vanishes. Thus distance-specific results
@@ -500,7 +520,7 @@ theorem memLp_edist_iff_wassersteinEDist_dirac_ne_top
     [IsProbabilityMeasure ν] :
     MemLp (fun y ↦ edist x y) p ν ↔ wassersteinEDist p (Measure.dirac x) ν ≠ ∞ := by
   rw [wassersteinEDist_dirac_left hd]
-  exact ⟨MemLp.eLpNorm_ne_top, fun h ↦ h.lt_top⟩
+  exact ⟨MemLp.eLpNorm_ne_top, fun h ↦ memLp_iff_eLpNorm_of_isFiniteMeasure.2 h.lt_top⟩
 
 /-- The existential finite-moment predicate is equivalently finite Wasserstein distance from some
 Dirac measure. -/
@@ -761,7 +781,7 @@ theorem hasFiniteMoment_iff_lintegral_edist_rpow_ne_top [OpensMeasurableSpace X]
     (hp0 : p ≠ 0) (hp : p ≠ ∞) (x : X) (ν : Measure X) [IsFiniteMeasure ν] :
     HasFiniteMoment p ν ↔ ∫⁻ y, edist x y ^ p.toReal ∂ν ≠ ∞ := by
   rw [hasFiniteMoment_iff_memLp_edist (x := x) measurable_edist_right.aestronglyMeasurable]
-  rw [MemLp, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hp
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top hp0 hp
       measurable_edist_right.aestronglyMeasurable, lt_top_iff_ne_top]
   simp only [eNorm_eq_self]
 
@@ -861,7 +881,9 @@ theorem hasFiniteMoment_iff_wassersteinEDist_ne_top_of_hasFiniteMoment
         hν).eLpNorm_ne_top (wassersteinEDist_le (isCoupling_prod μ₀ ν) p)
   · intro hν
     obtain ⟨π, hπ, hπtop⟩ := wassersteinEDist_lt_iff.mp hν.lt_top
-    exact (memLp_edist_iff_hasFiniteMoment_of_isCoupling hd hπ hx₀).mp hπtop
+    have := hπ.isFiniteMeasure_of_right
+    exact (memLp_edist_iff_hasFiniteMoment_of_isCoupling hd hπ hx₀).mp
+      (memLp_iff_eLpNorm_of_isFiniteMeasure.2 hπtop)
 
 /-- Finite moment of the anchor is exactly the condition under which its finite-distance component
 is the finite-moment space: the criterion above holds for every probability law if and only if the
@@ -895,7 +917,9 @@ theorem hasFiniteMoment_of_sum_mul_wassersteinEDist_rpow_ne_top
   obtain ⟨π, hπ, hπtop⟩ := wassersteinEDist_lt_iff.mp hW.lt_top
   have : IsFiniteMeasure ν := ⟨by rw [← hπ.measure_univ_eq]; exact measure_lt_top _ _⟩
   obtain ⟨x₀, hx₀⟩ := hasFiniteMoment_def.mp hμ
-  exact (memLp_edist_iff_hasFiniteMoment_of_isCoupling hd hπ hx₀).mp hπtop
+  have := hπ.isFiniteMeasure_of_right
+  exact (memLp_edist_iff_hasFiniteMoment_of_isCoupling hd hπ hx₀).mp
+    (memLp_iff_eLpNorm_of_isFiniteMeasure.2 hπtop)
 
 end Anchor
 
@@ -965,6 +989,14 @@ theorem HasFiniteMoment.memLp_id {ν : Measure E} [IsFiniteMeasure ν] (h : HasF
   (memLp_congr_eNorm aestronglyMeasurable_id measurable_edist_right.aestronglyMeasurable
     (.of_forall fun x ↦ by simp [eDist_eq_eNorm_sub])).2
     (h.memLp (x := 0) measurable_edist_right.aestronglyMeasurable)
+
+/-- On a seminormed additive group, a finite measure has finite `p`-moment exactly when the
+identity is in `L^p`. -/
+theorem hasFiniteMoment_iff_memLp_id {ν : Measure E} [IsFiniteMeasure ν] :
+    HasFiniteMoment p ν ↔ MemLp id p ν :=
+  ⟨HasFiniteMoment.memLp_id, fun h ↦ ⟨0, (memLp_congr_eNorm aestronglyMeasurable_id
+    measurable_edist_right.aestronglyMeasurable
+    (.of_forall fun x ↦ by simp [eDist_eq_eNorm_sub])).1 h⟩⟩
 
 /-- A function whose law under a finite measure has finite `q`-th moment lies in `Lq`. -/
 theorem memLp_of_hasFiniteMoment_map {α : Type*} [MeasurableSpace α] {π : Measure α}
@@ -1080,7 +1112,7 @@ theorem IsOptimalCoupling.memLp_edist (hd : Measurable fun z : X × X ↦ edist 
     (hπ : IsOptimalCoupling (fun z : X × X ↦ edist z.1 z.2 ^ p.toReal) π μ ν)
     (hfin : wassersteinEDist p μ ν ≠ ∞) :
     MemLp (fun z : X × X ↦ edist z.1 z.2) p π := by
-  rw [memLp_iff, ((isOptimalCoupling_edist_rpow_iff hd hp0 hp).1 hπ).2]
+  rw [memLp_iff_eLpNorm_of_ne_zero hp0, ((isOptimalCoupling_edist_rpow_iff hd hp0 hp).1 hπ).2]
   exact hfin.lt_top
 
 /-- The root form of `TauCeti.wassersteinEDist_rpow_eq_transportCost`: for a finite nonzero

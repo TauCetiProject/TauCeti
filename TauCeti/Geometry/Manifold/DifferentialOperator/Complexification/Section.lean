@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ComplexModule
+public import TauCeti.LinearAlgebra.End.GroupInverse
 
 /-!
 # Complexification of differential operators between vector bundles
@@ -18,6 +19,16 @@ At every regularity level, complexification preserves the order filtration of di
 operators. The key identity is that commutators with real functions commute with
 complexification. For a complex multiplier, decompose it into its real part plus `i` times its
 imaginary part and use complex linearity of the commutator in the multiplier.
+
+If the complexified operator has a finite-dimensional kernel, so does the original one
+(`ContMDiffSection.finiteDimensional_ker_of_complexifyLinearMap`), and likewise for the cokernel
+(`ContMDiffSection.finiteDimensional_quotient_range_of_complexifyLinearMap`). A section lies in the
+kernel of the complexified operator exactly when its real and imaginary parts lie in the kernel of
+the original one (`ContMDiffSection.mem_ker_complexifyLinearMap_iff`). Complexification preserves
+the identities `D D' = D' D`, `D D' D = D` and `D' D D' = D'` that recognize `D'` as the group
+inverse of `D`, so the complexification of `D'` is the group inverse of the complexification of
+`D` (`ContMDiffSection.isCompl_range_ker_complexifyLinearMap_of_commute`,
+`ContMDiffSection.groupInverse_complexifyLinearMap_eq_of_commute`).
 -/
 
 public noncomputable section
@@ -112,6 +123,61 @@ theorem imaginaryPartLinearMap_complexifyLinearMap (D : Cₛ^r⟮I; F, V⟯ →�
       D (imaginaryPartLinearMap I F r V s) := by
   simp [complexifyLinearMap_apply]
 
+/-- **Complexified operators commute with conjugation**: the complexification of a real operator
+`D` applies `D` to the real and imaginary parts, and conjugation negates the imaginary part. -/
+@[simp]
+theorem complexifyLinearMap_conjEquiv (D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯)
+    (σ : Γℂ⟮F, V; r⟯) :
+    complexifyLinearMap D (conjEquiv I F r V σ) = conjEquiv I G r' W (complexifyLinearMap D σ) := by
+  apply (complexificationEquivProd I G r' W).injective
+  simp
+
+/-- If the complexification of a section operator has a finite-dimensional kernel, so does the
+operator: `s ↦ 1 ⊗ s` embeds `ker D` into `ker D_ℂ`, injectively since the real part of `1 ⊗ s`
+is `s`. -/
+theorem finiteDimensional_ker_of_complexifyLinearMap {D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯}
+    (h : FiniteDimensional ℝ ((LinearMap.ker (complexifyLinearMap D)).restrictScalars ℝ)) :
+    FiniteDimensional ℝ (LinearMap.ker D) := by
+  refine Module.Finite.of_injective ((oneTmulLinearMap I F r V).restrict
+    (q := (LinearMap.ker (complexifyLinearMap D)).restrictScalars ℝ) fun s hs ↦ ?_) ?_
+  · simp [complexifyLinearMap_oneTmulLinearMap, LinearMap.mem_ker.1 hs]
+  · intro s t hst
+    simpa using congrArg (realPartLinearMap I F r V ∘ Subtype.val) hst
+
+/-- If the complexification of a section operator has a finite-dimensional cokernel, so does the
+operator: `s ↦ 1 ⊗ s` induces a map from `Γ(W) ⧸ range D` to `Γ(ℂ ⊗ W) ⧸ range D_ℂ`, injective
+since the real part of `D_ℂ u` is `D` applied to the real part of `u`. -/
+theorem finiteDimensional_quotient_range_of_complexifyLinearMap
+    {D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯}
+    (h : FiniteDimensional ℝ
+      (Γℂ⟮G, W; r'⟯ ⧸ (LinearMap.range (complexifyLinearMap D)).restrictScalars ℝ)) :
+    FiniteDimensional ℝ (Cₛ^r'⟮I; G, W⟯ ⧸ LinearMap.range D) := by
+  set P := (LinearMap.range (complexifyLinearMap D)).restrictScalars ℝ
+  have hle : LinearMap.range D ≤ LinearMap.ker (P.mkQ ∘ₗ oneTmulLinearMap I G r' W) := by
+    rintro _ ⟨s, rfl⟩
+    rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
+      Submodule.Quotient.mk_eq_zero]
+    exact ⟨oneTmulLinearMap I F r V s, complexifyLinearMap_oneTmulLinearMap D s⟩
+  refine Module.Finite.of_injective ((LinearMap.range D).liftQ _ hle) <| LinearMap.ker_eq_bot.1 <|
+    Submodule.ker_liftQ_eq_bot _ _ hle fun f hf ↦ ?_
+  -- If `1 ⊗ f = D_ℂ u`, then `f` is the real part of `D_ℂ u`, that is `D` of the real part of `u`.
+  rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
+    Submodule.Quotient.mk_eq_zero] at hf
+  obtain ⟨u, hu⟩ := hf
+  exact ⟨realPartLinearMap I F r V u, by simpa using congrArg (realPartLinearMap I G r' W) hu⟩
+
+/-- A section of the complexified bundle lies in the kernel of the complexification of `D`
+exactly when its real and imaginary parts lie in the kernel of `D`. -/
+theorem mem_ker_complexifyLinearMap_iff {D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯}
+    {σ : Γℂ⟮F, V; r⟯} :
+    σ ∈ LinearMap.ker (complexifyLinearMap D) ↔
+      realPartLinearMap I F r V σ ∈ LinearMap.ker D ∧
+        imaginaryPartLinearMap I F r V σ ∈ LinearMap.ker D := by
+  simp only [LinearMap.mem_ker]
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨h₁, h₂⟩ ↦ by simp [complexifyLinearMap_apply, h₁, h₂]⟩
+  · simpa using congrArg (realPartLinearMap I G r' W) h
+  · simpa using congrArg (imaginaryPartLinearMap I G r' W) h
+
 /-- Complexification commutes with composition of section operators. -/
 theorem complexifyLinearMap_comp {r'' : ℕ∞ω} {K : Type*} [NormedAddCommGroup K] [NormedSpace ℝ K]
     {U : M → Type*} [∀ x, AddCommGroup (U x)] [∀ x, Module ℝ (U x)]
@@ -122,6 +188,40 @@ theorem complexifyLinearMap_comp {r'' : ℕ∞ω} {K : Type*} [NormedAddCommGrou
     complexifyLinearMap (D' ∘ₗ D) = complexifyLinearMap D' ∘ₗ complexifyLinearMap D := by
   refine LinearMap.ext fun s ↦ (ContMDiffSection.complexificationEquivProd I K r'' U).injective ?_
   apply Prod.ext <;> simp
+
+/-- The complexification of the identity is the identity. -/
+@[simp]
+theorem complexifyLinearMap_id :
+    complexifyLinearMap (LinearMap.id : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r⟮I; F, V⟯) = LinearMap.id := by
+  refine LinearMap.ext fun s ↦ (ContMDiffSection.complexificationEquivProd I F r V).injective ?_
+  apply Prod.ext <;> simp
+
+/-- Complexification preserves commutation of section endomorphisms. -/
+theorem _root_.Commute.complexifyLinearMap {D D' : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r⟮I; F, V⟯}
+    (h : Commute D D') : Commute (complexifyLinearMap D) (complexifyLinearMap D') := by
+  rw [commute_iff_eq, Module.End.mul_eq_comp, Module.End.mul_eq_comp, ← complexifyLinearMap_comp,
+    ← complexifyLinearMap_comp]
+  exact congrArg ContMDiffSection.complexifyLinearMap h.eq
+
+/-- The range and the kernel of the complexification of a section endomorphism `D` are
+complementary as soon as some `D'` commuting with `D` satisfies `D D' D = D`. -/
+theorem isCompl_range_ker_complexifyLinearMap_of_commute
+    {D D' : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r⟮I; F, V⟯} (hDD' : Commute D D') (hDD'D : D ∘ₗ D' ∘ₗ D = D) :
+    IsCompl (LinearMap.range (complexifyLinearMap D)) (LinearMap.ker (complexifyLinearMap D)) :=
+  LinearMap.isCompl_range_ker_of_commute hDD'.complexifyLinearMap
+    (by rw [← complexifyLinearMap_comp, ← complexifyLinearMap_comp, hDD'D])
+
+/-- **Complexification preserves group inverses.** If `D'` commutes with the section endomorphism
+`D` and satisfies `D D' D = D` and `D' D D' = D'`, then the complexification of `D'` is the group
+inverse of the complexification of `D`. -/
+theorem groupInverse_complexifyLinearMap_eq_of_commute
+    {D D' : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r⟮I; F, V⟯}
+    (h : IsCompl (LinearMap.range (complexifyLinearMap D)) (LinearMap.ker (complexifyLinearMap D)))
+    (hDD' : Commute D D') (hDD'D : D ∘ₗ D' ∘ₗ D = D) (hD'DD' : D' ∘ₗ D ∘ₗ D' = D') :
+    (complexifyLinearMap D).groupInverse h = complexifyLinearMap D' :=
+  LinearMap.groupInverse_eq_of_commute h hDD'.complexifyLinearMap
+    (by rw [← complexifyLinearMap_comp, ← complexifyLinearMap_comp, hDD'D])
+    (by rw [← complexifyLinearMap_comp, ← complexifyLinearMap_comp, hD'DD'])
 
 /-- The commutator with multiplication by a real function commutes with complexification of a
 section operator. -/

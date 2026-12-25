@@ -9,6 +9,8 @@ public import Mathlib.AlgebraicTopology.SimplexCategory.Augmented.Monoidal
 public import Mathlib.CategoryTheory.Monoidal.Opposite
 public import Mathlib.CategoryTheory.Monoidal.Transport
 public import TauCeti.AlgebraicTopology.SimplexCategory.CutDuality
+import TauCeti.CategoryTheory.EqToHom
+import TauCeti.CategoryTheory.Monoidal.EqToHom
 
 /-!
 # Concatenation of finite intervals through cut duality
@@ -84,6 +86,69 @@ theorem tensorObj_len (X Y : EndpointPreserving) :
 theorem tensorObj_cut {X Y : AugmentedSimplexCategoryᵒᵖ} :
     cut.obj X ⊗ cut.obj Y = cut.obj (X ⊗ Y) := by
   simp only [tensorObj_def, ← Functor.comp_obj, cut_comp_uncut, Functor.id_obj]
+
+/-- Uncut takes interval concatenation to opposite ordinal sum without swapping its factors. -/
+theorem tensorObj_uncut (X Y : EndpointPreserving) :
+    uncut.obj X ⊗ uncut.obj Y = uncut.obj (X ⊗ Y) :=
+  (Functor.congr_obj cut_comp_uncut (uncut.obj X ⊗ uncut.obj Y)).symm
+
+/-- Cut intertwines opposite ordinal sum with interval concatenation, as an equality of
+two-variable functors. -/
+theorem tensor_comp_cut :
+    tensor AugmentedSimplexCategoryᵒᵖ ⋙ cut =
+      cut.prod cut ⋙ tensor EndpointPreserving := by
+  refine CategoryTheory.Functor.ext (fun X ↦ tensorObj_cut.symm) ?_
+  rintro ⟨X₁, X₂⟩ ⟨Y₁, Y₂⟩ ⟨f, g⟩
+  apply eq_of_heq
+  simp only [Functor.comp_map, Functor.prod_map, tensor_map,
+    heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
+  rw [tensorHom_def]
+  exact (cut.map_heq
+    (congrArg₂ (· ⊗ ·) (Functor.congr_obj cut_comp_uncut X₁)
+      (Functor.congr_obj cut_comp_uncut X₂))
+    (congrArg₂ (· ⊗ ·) (Functor.congr_obj cut_comp_uncut Y₁)
+      (Functor.congr_obj cut_comp_uncut Y₂))
+    (TauCeti.tensorHom_heq (Functor.congr_obj cut_comp_uncut X₁)
+      (Functor.congr_obj cut_comp_uncut Y₁) (Functor.congr_obj cut_comp_uncut X₂)
+      (Functor.congr_obj cut_comp_uncut Y₂)
+      (Functor.hcongr_hom cut_comp_uncut f)
+      (Functor.hcongr_hom cut_comp_uncut g))).symm
+
+/-- Cut sends an opposite ordinal-sum morphism to the interval concatenation of the cut maps,
+with explicit boundary transports. -/
+@[simp]
+theorem cut_map_tensorHom {X₁ Y₁ X₂ Y₂ : AugmentedSimplexCategoryᵒᵖ}
+    (f : X₁ ⟶ Y₁) (g : X₂ ⟶ Y₂) :
+    cut.map (f ⊗ₘ g) =
+      eqToHom (tensorObj_cut (X := X₁) (Y := X₂)).symm ≫
+        (cut.map f ⊗ₘ cut.map g) ≫
+          eqToHom (tensorObj_cut (X := Y₁) (Y := Y₂)) :=
+  Functor.congr_hom tensor_comp_cut (X := (X₁, X₂)) (Y := (Y₁, Y₂)) (f, g)
+
+/-- Uncut intertwines interval concatenation with opposite ordinal sum, as an equality of
+two-variable functors. -/
+theorem tensor_comp_uncut :
+    tensor EndpointPreserving ⋙ uncut =
+      uncut.prod uncut ⋙ tensor AugmentedSimplexCategoryᵒᵖ := by
+  apply cutIsoCat.comp_functor_injective
+  rw [cutIsoCat_functor, Functor.assoc, uncut_comp_cut, Functor.comp_id,
+    Functor.assoc, tensor_comp_cut]
+  -- `(uncut ⋙ cut).prod (uncut ⋙ cut)` is defeq to `uncut.prod uncut ⋙ cut.prod cut`
+  -- and `(𝟭 _).prod (𝟭 _)` is defeq to `𝟭 _`.
+  exact (congrArg
+    (fun H : EndpointPreserving ⥤ EndpointPreserving ↦
+      H.prod H ⋙ tensor EndpointPreserving)
+    uncut_comp_cut).symm
+
+/-- Uncut sends a concatenated interval map to the opposite ordinal sum of its uncut maps,
+with explicit boundary transports. -/
+@[simp]
+theorem uncut_map_tensorHom {X₁ Y₁ X₂ Y₂ : EndpointPreserving} (f : X₁ ⟶ Y₁) (g : X₂ ⟶ Y₂) :
+    uncut.map (f ⊗ₘ g) =
+      eqToHom (tensorObj_uncut X₁ X₂).symm ≫
+        (uncut.map f ⊗ₘ uncut.map g) ≫
+          eqToHom (tensorObj_uncut Y₁ Y₂) :=
+  Functor.congr_hom tensor_comp_uncut (X := (X₁, X₂)) (Y := (Y₁, Y₂)) (f, g)
 
 /-- Uncut is monoidal for interval concatenation and opposite ordinal sum. -/
 instance : uncut.Monoidal :=

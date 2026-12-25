@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Limits.Finite.Presentation
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
+import TauCeti.AlgebraicGeometry.Morphisms.QuasiSeparated
 
 /-!
 # Open immersions of finitely presented schemes descend along cofiltered limits
@@ -25,10 +26,19 @@ isomorphism over the limit, hence is an isomorphism at a later stage by
 `CategoryTheory.Limits.IsLimit.exists_isIso_pullbackMap` (Stacks, Lemma 32.8.11 (081E)), and
 the base change of `g` is this isomorphism followed by the inclusion of `V`.
 
+When all members are quasi-compact and quasi-separated, apply
+`CategoryTheory.Limits.IsLimit.exists_pullbackMap_comp_eq_with_property` to this inheritance
+result. An open immersion over `S` between the base changes of a finitely presented scheme and
+a quasi-separated locally finitely presented scheme over `Dᵢ` then descends to an open immersion
+over some `Dⱼ` whose pullback recovers the given map.
+
 ## Main declarations
 
 * `CategoryTheory.Limits.IsLimit.exists_isOpenImmersion_pullbackMap`: a morphism over `Dᵢ` whose
   base change to the limit is an open immersion is an open immersion over some `Dⱼ`.
+* `CategoryTheory.Limits.IsLimit.exists_isOpenImmersion_pullbackMap_comp_eq`: an open immersion
+  over `S` between base changes of finitely presented schemes over `Dᵢ` is the base change of an
+  open immersion over some `Dⱼ`.
 -/
 
 public section
@@ -210,5 +220,28 @@ theorem exists_isOpenImmersion_pullbackMap {i : I} {X Y : Scheme.{u}} {p : X ⟶
       MorphismProperty.cancel_right_of_respectsIso (P := @IsOpenImmersion)]
     exact hj
   exact key _ (D.map_comp hjl l.hom).symm
+
+include hc in
+/-- Let `S = lim Dⱼ` be a cofiltered limit of quasi-compact quasi-separated schemes with affine
+transition maps, and let `X` and `Y` be schemes over a member `Dᵢ`, with `X` of finite
+presentation over `Dᵢ` and `Y` quasi-separated and locally of finite presentation over `Dᵢ`.
+Every open immersion `X ×_{Dᵢ} S ⟶ Y ×_{Dᵢ} S` over `S` is the base change of an open immersion
+`X ×_{Dᵢ} Dⱼ ⟶ Y ×_{Dᵢ} Dⱼ` over some `Dⱼ`. Stacks, Lemmas 32.10.1 (01ZM) and 32.8.12 (0EUU). -/
+theorem exists_isOpenImmersion_pullbackMap_comp_eq [∀ i, CompactSpace (D.obj i)]
+    [∀ i, QuasiSeparatedSpace (D.obj i)] {i : I} {X Y : Scheme.{u}} {p : X ⟶ D.obj i}
+    {q : Y ⟶ D.obj i} [QuasiCompact p] [QuasiSeparated p] [LocallyOfFinitePresentation p]
+    [QuasiSeparated q] [LocallyOfFinitePresentation q]
+    (a : pullback (c.π.app i) p ⟶ pullback (c.π.app i) q) [IsOpenImmersion a]
+    (ha : a ≫ pullback.fst _ _ = pullback.fst _ _) :
+    ∃ (j : I) (hji : j ⟶ i) (b : pullback (D.map hji) p ⟶ pullback (D.map hji) q),
+      IsOpenImmersion b ∧ b ≫ pullback.fst _ _ = pullback.fst _ _ ∧
+        pullback.map (c.π.app i) p (D.map hji) p (c.π.app j) (𝟙 X) (𝟙 _) (by simp) (by simp) ≫ b =
+          a ≫ pullback.map (c.π.app i) q (D.map hji) q (c.π.app j) (𝟙 Y) (𝟙 _) (by simp)
+            (by simp) := by
+  refine hc.exists_pullbackMap_comp_eq_with_property (@IsOpenImmersion) ?_ a ha inferInstance
+  intro j f g hg h
+  have := locallyOfFinitePresentation_of_comp g (pullback.fst (D.map f) q)
+    (hfg := by rw [hg]; infer_instance)
+  exact hc.exists_isOpenImmersion_pullbackMap g hg
 
 end CategoryTheory.Limits.IsLimit

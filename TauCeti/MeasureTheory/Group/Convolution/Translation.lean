@@ -14,9 +14,12 @@ Translating two summands by `a` and `b` translates their convolution by `a + b`.
 Consequently, translating each of `n` summands by `a` translates the convolution power by
 `n • a`. These identities hold for measures on measurable commutative additive monoids,
 including measures of arbitrary total mass and the zeroth convolution power.
+For measurable distributive scalar multiplication, `Measure.convolutionPower_map_smul_add`
+also transports a common scaling of the summands.
 
 Adding an independent `ν`-distributed summand to `f y`, with `y` drawn from `μ`, gives the
-convolution of the law of `f` with `ν`: `Measure.bind_map_add_eq_conv`.
+convolution of the law of `f` with `ν`: `Measure.bind_map_add_eq_conv`, generated from its
+multiplicative form `Measure.bind_map_mul_eq_mconv`.
 -/
 
 public section
@@ -47,29 +50,46 @@ theorem convolutionPower_map_add (μ : Measure α) [SFinite μ] (a : α) (n : �
   | succ n ih =>
       rw [convolutionPower_succ, ih, conv_map_add, convolutionPower_succ, succ_nsmul]
 
-section AddMonoid
+/-- Applying the same affine map to every summand scales the convolution power and adds the
+translation once per summand, including for the empty sum. -/
+theorem convolutionPower_map_smul_add
+    {M : Type*} [DistribSMul M α] [MeasurableConstSMul M α]
+    (μ : Measure α) [SFinite μ] (a : M) (b : α) (n : ℕ) :
+    (μ.map fun x ↦ a • x + b).convolutionPower n =
+      (μ.convolutionPower n).map fun x ↦ a • x + n • b := by
+  let f : α →+ α := DistribSMul.toAddMonoidHom α a
+  have hf : Measurable f := measurable_id.const_smul a
+  have hmap (ρ : Measure α) (c : α) : (ρ.map fun x ↦ a • x + c) = (ρ.map f).map (c + ·) := by
+    rw [map_map (by fun_prop) hf]
+    simp [f, Function.comp_def, add_comm]
+  rw [hmap, convolutionPower_map_add, ← map_convolutionPower μ f hf, ← hmap]
 
-variable {M : Type*} [MeasurableSpace M] [AddMonoid M] [MeasurableAdd₂ M]
+section Monoid
 
-/-- Drawing `y` from `μ` and then translating `ν` by `f y` gives the convolution of the
-pushforward `μ.map f` with `ν`. -/
-theorem bind_map_add_eq_conv {β : Type*} [MeasurableSpace β] (μ : Measure β) (ν : Measure M)
+variable {M : Type*} [MeasurableSpace M] [Monoid M] [MeasurableMul₂ M]
+
+/-- Drawing `y` from `μ` and then translating `ν` on the left by `f y` gives the multiplicative
+convolution of the pushforward `μ.map f` with `ν`. -/
+@[to_additive
+  /-- Drawing `y` from `μ` and then translating `ν` by `f y` gives the convolution of the
+  pushforward `μ.map f` with `ν`. -/]
+theorem bind_map_mul_eq_mconv {β : Type*} [MeasurableSpace β] (μ : Measure β) (ν : Measure M)
     [SFinite ν] {f : β → M} (hf : Measurable f) :
-    μ.bind (fun y ↦ ν.map (f y + ·)) = μ.map f ∗ ν := by
+    μ.bind (fun y ↦ ν.map (f y * ·)) = μ.map f ∗ₘ ν := by
   have hpre (s : Set M) (y : β) :
-      (f y + ·) ⁻¹' s = Prod.mk (f y) ⁻¹' ((fun p : M × M ↦ p.1 + p.2) ⁻¹' s) := by
+      (f y * ·) ⁻¹' s = Prod.mk (f y) ⁻¹' ((fun p : M × M ↦ p.1 * p.2) ⁻¹' s) := by
     simp only [Set.preimage_preimage]
-  have hm : Measurable fun y ↦ ν.map (f y + ·) := by
+  have hm : Measurable fun y ↦ ν.map (f y * ·) := by
     refine measurable_of_measurable_coe _ fun s hs ↦ ?_
-    simp_rw [map_apply (measurable_const_add _) hs, hpre]
-    exact (measurable_measure_prodMk_left (measurable_add hs)).comp hf
+    simp_rw [map_apply (measurable_const_mul _) hs, hpre]
+    exact (measurable_measure_prodMk_left (measurable_mul hs)).comp hf
   ext s hs
-  rw [bind_apply hs hm.aemeasurable, conv, map_apply measurable_add hs,
-    prod_apply (measurable_add hs),
-    lintegral_map (measurable_measure_prodMk_left (measurable_add hs)) hf]
+  rw [bind_apply hs hm.aemeasurable, mconv, map_apply measurable_mul hs,
+    prod_apply (measurable_mul hs),
+    lintegral_map (measurable_measure_prodMk_left (measurable_mul hs)) hf]
   refine lintegral_congr fun y ↦ ?_
-  rw [map_apply (measurable_const_add _) hs, hpre]
+  rw [map_apply (measurable_const_mul _) hs, hpre]
 
-end AddMonoid
+end Monoid
 
 end MeasureTheory.Measure

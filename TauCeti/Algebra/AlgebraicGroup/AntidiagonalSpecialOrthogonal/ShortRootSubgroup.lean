@@ -88,6 +88,18 @@ theorem i_ne_rev : s.i ≠ Fin.rev s.i := by
 theorem rev_ne_m : Fin.rev s.i ≠ s.m := fun h =>
   s.ne (by rw [← Fin.rev_rev s.i, h, s.rev_m])
 
+/-- An index that is not its own mirror image, and its mirror image, differ from the middle
+index. -/
+theorem ne_m_and_rev_ne_m_of_ne_rev {k : Fin l} (hk : k ≠ k.rev) : k ≠ s.m ∧ k.rev ≠ s.m :=
+  ⟨fun h ↦ hk (by rw [h, s.rev_m]), fun h ↦ hk (by rw [h, ← s.rev_m, ← h, Fin.rev_rev])⟩
+
+/-- The middle index is unique: any two short root indices have the same one. -/
+theorem m_eq (u : ShortRootIndex l) : u.m = s.m := by
+  have e1 := congrArg Fin.val s.rev_m
+  have e2 := congrArg Fin.val u.rev_m
+  rw [Fin.val_rev] at e1 e2
+  exact Fin.ext (by omega)
+
 end ShortRootIndex
 
 section Matrices
@@ -462,7 +474,8 @@ theorem diagonalTorusPoints_mul_shortRootSubgroupPoints_mul_inv
   rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, pointsMulEquiv_diagonalTorusPoints,
     coe_shortRootPoints, coe_shortRootPoints]
   apply Units.ext
-  rw [Units.val_mul, Units.val_mul, ← map_inv, diagGL_coe, diagGL_coe, coe_shortRootHom,
+  rw [Units.val_mul, Units.val_mul, ← map_inv, GeneralLinearGroup.coe_diagonal_apply,
+      GeneralLinearGroup.coe_diagonal_apply, coe_shortRootHom,
     coe_shortRootHom, toAdd_ofAdd]
   exact diagonal_mul_shortRootMatrix_mul_diagonal_inv s _
     (fun k => by rw [diagonalTorusWeight_rev, torusCharacter_neg])

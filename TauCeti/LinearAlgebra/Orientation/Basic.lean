@@ -17,6 +17,11 @@ Orientation transport commutes with composition, and determinants characterize w
 rays agree. Integral unit signs retain or reverse orientations; signed Jacobians determine their
 compatibility under linear equivalences.
 
+## Main definitions
+
+* `LinearEquiv.mapOrientation`: the orientation `f_* ω` of `N` carried by a linear equivalence
+  `f : M ≃ₗ[R] N` from an orientation `ω` of `M`, both indexed by `Fin` of the dimension.
+
 ## Main results
 
 * `Orientation.map_trans`: transport along a composite is the composite of the transports.
@@ -31,6 +36,9 @@ compatibility under linear equivalences.
   reindexing along a cast moves across an equality.
 * `Orientation.map_units_smul`, `Orientation.reindex_units_smul`: transport and reindexing commute
   with scaling by units.
+* `LinearEquiv.mapOrientation_refl`, `LinearEquiv.mapOrientation_trans`,
+  `LinearEquiv.mapOrientation_symm`, `LinearEquiv.mapOrientation_neg`: the transport `f_* ω` is
+  functorial and commutes with reversal.
 * `Orientation.map_eq_map_iff_det_mul_pos`: `f` and `g` transport `x` to the same orientation
   if and only if `0 < det f * det g`.
 * `Orientation.map_eq_map_iff_det_pos`: two linear equivalences `S` and `T` transport `x` to the
@@ -40,6 +48,8 @@ compatibility under linear equivalences.
   `Orientation.eq_or_eq_neg_of_card_eq_finrank`, and
   `Orientation.ne_iff_eq_neg_of_card_eq_finrank`: the finite-dimensional facts about orientation
   transport and equality, valid without finite-dimensionality (the index type is then empty).
+* `Orientation.nonempty_of_card_eq_finrank`: a finite-dimensional space has an orientation indexed
+  by any type of its dimension.
 * `Orientation.map_smulOfNeZero_of_pos`: scaling by a positive scalar fixes every orientation.
 * `Orientation.intCast_units_smul_eq_ite`: an integer unit acts by retention or reversal.
 * `Orientation.intCast_units_smul_injective`: the two signs give distinct orientations.
@@ -50,6 +60,8 @@ compatibility under linear equivalences.
 * `Orientation.map_linearEquiv_neg`: transport along the negation of an `n`-dimensional space
   multiplies an orientation by `(-1) ^ n`.
 * `Orientation.intCast_units_smul_ite_eq`: the relative sign reconstructs an orientation.
+* `Orientation.neg_neg_one_pow_smul_eq_iff`: the sign `-(-1) ^ n` relating two orientations,
+  unfolded by the parity of `n`.
 * `Orientation.exists_eq_neg_one_pow_smul`: every orientation is a signed copy `(-1) ^ i • y` of
   any other orientation `y`.
 * `Orientation.ite_eq_neg_eq_neg_ite`, `Orientation.ite_neg_eq_eq_neg_ite`: reversing either
@@ -146,6 +158,42 @@ theorem Orientation.reindex_units_smul {ι' : Type*} (e : ι ≃ ι') (u : Rˣ)
     Orientation.reindex R M e (u • x) = u • Orientation.reindex R M e x :=
   Module.Ray.map_units_smul _ u x
 
+/-- **The orientation `f_* ω` carried by a linear equivalence `f : M ≃ₗ[R] N`**: the image of an
+orientation `ω` of `M` under `f` (`Orientation.map`), with its `dim N` vectors indexed by
+`Fin (dim N)` through `dim M = dim N`. -/
+noncomputable def LinearEquiv.mapOrientation (f : M ≃ₗ[R] N) :
+    Orientation R M (Fin (finrank R M)) ≃ Orientation R N (Fin (finrank R N)) :=
+  (Orientation.map _ f).trans (Orientation.reindex R N (finCongr f.finrank_eq))
+
+/-- The orientation `f_* ω` is the image `Orientation.map` of `ω` under `f`, reindexed along
+`Fin (dim M) ≃ Fin (dim N)`. -/
+theorem LinearEquiv.mapOrientation_apply (f : M ≃ₗ[R] N)
+    (ω : Orientation R M (Fin (finrank R M))) :
+    f.mapOrientation ω = Orientation.reindex R N (finCongr f.finrank_eq) (ω.map _ f) :=
+  (rfl)
+
+/-- The identity carries every orientation to itself. -/
+@[simp]
+theorem LinearEquiv.mapOrientation_refl (ω : Orientation R M (Fin (finrank R M))) :
+    (LinearEquiv.refl R M).mapOrientation ω = ω := by
+  simp [mapOrientation_apply, Orientation.map_refl, Orientation.reindex_refl]
+
+/-- Transporting along a composite is transporting along each factor. -/
+@[simp]
+theorem LinearEquiv.mapOrientation_trans (f : M ≃ₗ[R] N) (g : N ≃ₗ[R] P)
+    (ω : Orientation R M (Fin (finrank R M))) :
+    (f.trans g).mapOrientation ω = g.mapOrientation (f.mapOrientation ω) := by
+  rw [mapOrientation_apply, mapOrientation_apply, mapOrientation_apply, Orientation.map_trans,
+    Orientation.map_reindex, Orientation.reindex_finCongr_reindex_finCongr]
+
+/-- Transporting along the inverse of a linear equivalence is the inverse transport. -/
+@[simp]
+theorem LinearEquiv.mapOrientation_symm (f : M ≃ₗ[R] N) :
+    f.symm.mapOrientation = f.mapOrientation.symm := by
+  ext ω
+  rw [Equiv.eq_symm_apply, ← mapOrientation_trans, LinearEquiv.symm_trans_self,
+    mapOrientation_refl]
+
 end CommSemiring
 
 section CommRing
@@ -177,6 +225,25 @@ theorem Orientation.reindex_perm [Fintype ι] [DecidableEq ι] (σ : Equiv.Perm 
     simp only [Orientation.reindex_apply, AlternatingMap.domDomCongr_perm, smul_rayOfNeZero,
       Units.smul_def, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, eq_intCast,
       Int.cast_smul_eq_zsmul]
+
+/-- Transporting the opposite orientation gives the opposite orientation. -/
+@[simp]
+theorem LinearEquiv.mapOrientation_neg {N : Type*} [AddCommGroup N] [Module R N] (f : M ≃ₗ[R] N)
+    (ω : Orientation R M (Fin (finrank R M))) :
+    f.mapOrientation (-ω) = -f.mapOrientation ω := by
+  rw [mapOrientation_apply, mapOrientation_apply, Orientation.map_neg, Orientation.reindex_neg]
+
+/-- The sign `-(-1) ^ n` relating two orientations, unfolded by the parity of `n`. -/
+theorem Orientation.neg_neg_one_pow_smul_eq_iff {n : ℕ} (X Y : Orientation R M ι) :
+    -((-1 : Rˣ) ^ n • X) = Y ↔ X = if Even n then -Y else Y := by
+  rcases Nat.even_or_odd n with hn | hn
+  · rw [hn.neg_one_pow, one_smul]
+    simp only [hn, ↓reduceIte]
+    exact neg_eq_iff_eq_neg (G := Orientation R M ι)
+  · rw [hn.neg_one_pow, Module.Ray.units_smul_of_neg _ (by simp)]
+    simp only [Nat.not_even_iff_odd.mpr hn, ↓reduceIte]
+    -- `rw [neg_neg]` fails: the negation on `Module.Ray` is not syntactically `InvolutiveNeg.neg`.
+    exact Iff.of_eq (congrArg (· = Y) (neg_neg X))
 
 end CommRing
 
@@ -242,6 +309,12 @@ theorem Orientation.ne_iff_eq_neg_of_card_eq_finrank (x₁ x₂ : Orientation R 
     (h : Fintype.card ι = finrank R M) : x₁ ≠ x₂ ↔ x₁ = -x₂ :=
   ⟨fun hn ↦ (eq_or_eq_neg_of_card_eq_finrank x₁ x₂ h).resolve_left hn, fun he ↦
     he.symm ▸ (Module.Ray.ne_neg_self x₂).symm⟩
+
+/-- A finite-dimensional space has an orientation indexed by any type of its dimension. -/
+theorem Orientation.nonempty_of_card_eq_finrank [FiniteDimensional R M]
+    (h : Fintype.card ι = finrank R M) : Nonempty (Orientation R M ι) := by
+  classical
+  exact ⟨((Module.finBasisOfFinrankEq R M h.symm).reindex (Fintype.equivFin ι).symm).orientation⟩
 
 /-- When the index type has cardinality equal to the `finrank`, two linear equivalences `S` and `T`
 transport an orientation to the same orientation if and only if `S.trans T.symm` has positive

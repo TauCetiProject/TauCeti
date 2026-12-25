@@ -43,12 +43,24 @@ derivative of a map into the `m`-th derivative of its directional derivative in 
   applied to a map is `ContinuousMultilinearMap.curryLeft`.
 * `ContinuousLinearMap.compContinuousMultilinearMap_curryLeft`: separating the first variable
   commutes with postcomposition by a continuous linear map.
+* `ContinuousLinearMap.continuousMultilinearCurryLeftEquiv_symm_comp_compL` and
+  `ContinuousLinearMap.continuousMultilinearCurryFin1_symm_comp_compL`: joining the first
+  variable commutes with postcomposition by a continuous linear map.
+* `ContinuousLinearMap.compContinuousMultilinearMapL_comp_continuousMultilinearCurryFin0_symm`:
+  postcomposition by a continuous linear map commutes with the identification of `0`-multilinear
+  maps with constants, as an identity of continuous linear maps.
 * `ContinuousMultilinearMap.applyLastL`: evaluation with `h` in the last argument, as a
   continuous linear map; `ContinuousMultilinearMap.norm_applyLastL_le` bounds its operator norm
   by `‖h‖`, so it is `‖h‖`-Lipschitz (`ContinuousMultilinearMap.lipschitzWith_applyLastL`), and
   `ContinuousMultilinearMap.applyLastL_comp_curryLeft` says it commutes with `curryLeft`.
 * `ContinuousMultilinearMap.apply_const_eq_curryLeft`: on the diagonal `(h, …, h)`, a map agrees
   with its left currying at `h`.
+* `ContinuousMultilinearMap.smulFinAdd f g`: for a scalar continuous `k`-linear map `f` and a
+  continuous `l`-linear map `g`, the continuous `(k + l)`-linear map `(v, w) ↦ f(v) • g(w)`
+  obtained by uncurrying `ContinuousMultilinearMap.smulRight` along `Fin k ⊕ Fin l ≃ Fin (k + l)`,
+  with `f` taking the first `k` arguments and `g` the last `l`; `smulFinAdd_apply` gives its value.
+  For scalar-valued `g` this is the product `f(v) g(w)` used to multiply polynomials given by their
+  polarizations.
 -/
 
 public section
@@ -132,7 +144,53 @@ theorem ContinuousLinearMap.compContinuousMultilinearMap_curryLeft {G' : Type*}
   ext x v
   simp
 
+/-- Joining the first variable with `continuousMultilinearCurryLeftEquiv` commutes with
+postcomposition by a continuous linear map. -/
+theorem ContinuousLinearMap.continuousMultilinearCurryLeftEquiv_symm_comp_compL {G' : Type*}
+    [NormedAddCommGroup G'] [NormedSpace 𝕜 G'] (g : G →L[𝕜] G') :
+    ((continuousMultilinearCurryLeftEquiv 𝕜 Ei G').symm :
+        (Ei 0 →L[𝕜] ContinuousMultilinearMap 𝕜 (fun i : Fin n ↦ Ei i.succ) G') →L[𝕜]
+          ContinuousMultilinearMap 𝕜 Ei G').comp
+        (compL 𝕜 (Ei 0) _ _ (compContinuousMultilinearMapL 𝕜 (fun i : Fin n ↦ Ei i.succ) G G' g)) =
+      (compContinuousMultilinearMapL 𝕜 Ei G G' g).comp
+        ((continuousMultilinearCurryLeftEquiv 𝕜 Ei G).symm :
+          (Ei 0 →L[𝕜] ContinuousMultilinearMap 𝕜 (fun i : Fin n ↦ Ei i.succ) G) →L[𝕜]
+            ContinuousMultilinearMap 𝕜 Ei G) := by
+  ext D m
+  simp only [coe_comp, Function.comp_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv]
+  simp
+
 end CurryLeft
+
+section CurryFin
+
+variable {𝕜 E G G' : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedAddCommGroup G'] [NormedSpace 𝕜 G']
+
+/-- Postcomposition with a continuous linear map commutes with the identification
+`continuousMultilinearCurryFin0` of `0`-multilinear maps with their constant values. -/
+theorem ContinuousLinearMap.compContinuousMultilinearMapL_comp_continuousMultilinearCurryFin0_symm
+    (g : G →L[𝕜] G') :
+    (compContinuousMultilinearMapL 𝕜 (fun _ : Fin 0 ↦ E) G G' g).comp
+        ((continuousMultilinearCurryFin0 𝕜 E G).symm.toContinuousLinearEquiv :
+          G →L[𝕜] E [×0]→L[𝕜] G) =
+      ((continuousMultilinearCurryFin0 𝕜 E G').symm.toContinuousLinearEquiv :
+          G' →L[𝕜] E [×0]→L[𝕜] G').comp g := by
+  ext x m
+  simp
+
+/-- Reading a continuous linear map as a `1`-multilinear map with
+`continuousMultilinearCurryFin1` commutes with postcomposition by a continuous linear map. -/
+theorem ContinuousLinearMap.continuousMultilinearCurryFin1_symm_comp_compL (g : G →L[𝕜] G') :
+    ((continuousMultilinearCurryFin1 𝕜 E G').symm : (E →L[𝕜] G') →L[𝕜] E [×1]→L[𝕜] G').comp
+        (compL 𝕜 E G G' g) =
+      (compContinuousMultilinearMapL 𝕜 (fun _ : Fin 1 ↦ E) G G' g).comp
+        ((continuousMultilinearCurryFin1 𝕜 E G).symm : (E →L[𝕜] G) →L[𝕜] E [×1]→L[𝕜] G) := by
+  ext D m
+  simp
+
+end CurryFin
 
 noncomputable section applyLast
 
@@ -185,3 +243,27 @@ theorem apply_const_eq_curryLeft {n : ℕ} (L : E [×(n + 1)]→L[𝕜] F) (h : 
 end ContinuousMultilinearMap
 
 end applyLast
+
+noncomputable section smulFinAdd
+
+namespace ContinuousMultilinearMap
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W] {k l : ℕ}
+
+/-- The continuous `(k + l)`-linear map `(v, w) ↦ f(v) • g(w)` of a scalar continuous `k`-linear
+map `f` and a continuous `l`-linear map `g`: `f` takes the first `k` arguments and `g` the last
+`l`. -/
+def smulFinAdd (f : E [×k]→L[𝕜] 𝕜) (g : E [×l]→L[𝕜] W) : E [×(k + l)]→L[𝕜] W :=
+  (f.smulRight g).uncurrySum.domDomCongr finSumFinEquiv
+
+/-- The value of `ContinuousMultilinearMap.smulFinAdd f g` is `f` of the first `k` arguments times
+`g` of the last `l`. -/
+@[simp]
+theorem smulFinAdd_apply (f : E [×k]→L[𝕜] 𝕜) (g : E [×l]→L[𝕜] W) (v : Fin (k + l) → E) :
+    f.smulFinAdd g v = f (fun i ↦ v (Fin.castAdd l i)) • g fun j ↦ v (Fin.natAdd k j) :=
+  (rfl)
+
+end ContinuousMultilinearMap
+
+end smulFinAdd

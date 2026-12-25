@@ -6,17 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Data.Fintype.Perm
+public import Mathlib.GroupTheory.Perm.Support.Finset.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 
 /-!
-# Products and sums over all permutations evaluated at a point
+# Products and sums over all permutations
 
 For `f : α → M` with `α` finite, the product `∏ σ : Perm α, f (σ a)` over all permutations does
 not depend on the point `a` (`Equiv.Perm.prod_apply_eq_prod_apply`), and the product of these
 products over all points `a` is `(∏ a, f a) ^ |Perm α|` (`Equiv.Perm.prod_prod_apply`). The
 additive versions say that the coordinates of the symmetrization `∑ σ, f ∘ σ` are all equal, with
-sum `|Perm α| • ∑ a, f a`.
+sum `|Perm α| • ∑ a, f a`. Finally, weighting each permutation by `x` to the number of points it
+moves, the total weight is at most `(1 + n x) ^ n` for `n = |α|` and `x ≥ 0`
+(`Equiv.Perm.sum_pow_card_supportFinset_le`).
 
 ## Main results
 
@@ -24,6 +29,11 @@ sum `|Perm α| • ∑ a, f a`.
   `∏ σ, f (σ a) = ∏ σ, f (σ b)`.
 * `Equiv.Perm.prod_prod_apply`, `Equiv.Perm.sum_sum_apply`:
   `∏ a, ∏ σ, f (σ a) = (∏ a, f a) ^ |Perm α|`.
+* `Equiv.Perm.eq_of_forall_apply_mul_eq`, `Equiv.Perm.eq_of_forall_apply_add_eq`: if
+  `f (σ a) + f a = c` and `f (τ a) + f a = d` for all `a`, then `c = d`, in a codomain with
+  unique roots (`HasUniqueRoots`) or unique division (`HasUniqueDiv`).
+* `Equiv.Perm.sum_pow_card_supportFinset_le`: `∑ σ, x ^ σ.supportFinset.card ≤ (1 + n x) ^ n`
+  for `0 ≤ x`, where `n = |α|`.
 -/
 
 public section
@@ -31,6 +41,16 @@ public section
 namespace Equiv.Perm
 
 variable {α M : Type*} [Fintype α] [DecidableEq α] [CommMonoid M]
+
+omit [DecidableEq α] in
+/-- Pairing each factor of square one with its image under a permutation gives total product
+one. -/
+@[to_additive /-- If every term added to itself is zero, the sum of the terms paired with their
+images under a permutation is zero. -/]
+theorem prod_mul_eq_one_of_mul_self_eq_one (e : Perm α) (f : α → M)
+    (hf : ∀ i, f i * f i = 1) : ∏ i, (f i * f (e i)) = 1 := by
+  rw [Finset.prod_mul_distrib, Equiv.prod_comp e f, ← Finset.prod_mul_distrib]
+  exact Finset.prod_eq_one fun i _ ↦ hf i
 
 /-- The product `∏ σ, f (σ a)` over all permutations `σ` does not depend on the point `a`. -/
 @[to_additive /-- The sum `∑ σ, f (σ a)` over all permutations `σ` does not depend on the point
@@ -47,5 +67,51 @@ theorem prod_prod_apply (f : α → M) :
     ∏ a, ∏ σ : Perm α, f (σ a) = (∏ a, f a) ^ Fintype.card (Perm α) := by
   rw [Finset.prod_comm]
   simp [Equiv.prod_comp]
+
+omit [Fintype α] [DecidableEq α] in
+/-- If `f (σ a) * f a = c` and `f (τ a) * f a = d` for all `a`, for two permutations `σ` and `τ`
+of a nonempty finite type `α`, then `c = d` in a monoid `M` with unique roots. -/
+@[to_additive /-- If `f (σ a) + f a = c` and `f (τ a) + f a = d` for all `a`, for two permutations
+`σ` and `τ` of a nonempty finite type `α`, then `c = d` in an additive monoid `M` with unique
+division. -/]
+theorem eq_of_forall_apply_mul_eq [Finite α] [Nonempty α] [HasUniqueRoots M] {f : α → M}
+    {σ τ : Perm α} {c d : M} (hc : ∀ a, f (σ a) * f a = c) (hd : ∀ a, f (τ a) * f a = d) :
+    c = d := by
+  have := Fintype.ofFinite α
+  -- Both `c ^ |α|` and `d ^ |α|` are `(∏ a, f a) ^ 2`, and `|α|`-th powers are injective.
+  have key (π : Perm α) (e : M) (he : ∀ a, f (π a) * f a = e) :
+      e ^ Fintype.card α = (∏ a, f a) ^ 2 := by
+    rw [← Finset.card_univ, ← Finset.prod_const, ← Finset.prod_congr rfl fun a _ ↦ he a,
+      Finset.prod_mul_distrib, Equiv.prod_comp, sq]
+  exact pow_left_injective Fintype.card_ne_zero ((key σ c hc).trans (key τ d hd).symm)
+
+omit [CommMonoid M] in
+/-- Weighting each permutation of `α` by `x ≥ 0` to the number of points it moves, the total
+weight is at most `(1 + n x) ^ n`, where `n = |α|`. -/
+theorem sum_pow_card_supportFinset_le {R : Type*} [CommSemiring R] [PartialOrder R]
+    [IsOrderedRing R] {x : R} (hx : 0 ≤ x) :
+    ∑ σ : Perm α, x ^ σ.supportFinset.card ≤ (1 + Fintype.card α * x) ^ Fintype.card α := by
+  have hw (i j : α) : 0 ≤ (if j = i then 1 else x : R) := by split_ifs <;> simp [hx]
+  have hσ (σ : Perm α) : x ^ σ.supportFinset.card = ∏ i, (if σ i = i then 1 else x) := by
+    rw [Perm.supportFinset, Finset.prod_ite, Finset.prod_const_one, one_mul, Finset.prod_const]
+  -- Each permutation is a function `α → α`, and the sum of the weights
+  -- `∏ i, (if f i = i then 1 else x)` over all functions `f` is a product of sums.
+  calc ∑ σ : Perm α, x ^ σ.supportFinset.card
+      ≤ ∑ f : α → α, ∏ i, (if f i = i then 1 else x) :=
+        Finset.sum_le_sum_of_injOn (⇑) DFunLike.coe_injective.injOn (Finset.subset_univ _)
+          (fun σ _ ↦ (hσ σ).le) fun f _ _ ↦ Finset.prod_nonneg fun i _ ↦ hw i (f i)
+    _ = ∏ i : α, ∑ j : α, (if j = i then 1 else x) :=
+        (Fintype.prod_sum fun i j ↦ if j = i then (1 : R) else x).symm
+    _ ≤ ∏ _i : α, (1 + Fintype.card α * x) := by
+        refine Finset.prod_le_prod₀ (fun i _ ↦ Finset.sum_nonneg fun j _ ↦ hw i j) fun i _ ↦ ?_
+        calc ∑ j : α, (if j = i then 1 else x)
+            ≤ ∑ j : α, ((if j = i then 1 else 0) + x) :=
+              Finset.sum_le_sum fun j _ ↦ by
+                split_ifs
+                exacts [le_add_of_nonneg_right hx, (zero_add x).ge]
+          _ = 1 + Fintype.card α * x := by
+              rw [Finset.sum_add_distrib, Finset.sum_ite_eq', ite_eq_left (Finset.mem_univ _),
+                Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    _ = (1 + Fintype.card α * x) ^ Fintype.card α := by rw [Finset.prod_const, Finset.card_univ]
 
 end Equiv.Perm

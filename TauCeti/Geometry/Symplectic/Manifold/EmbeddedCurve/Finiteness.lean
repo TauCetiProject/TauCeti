@@ -23,9 +23,9 @@ This file proves it for the actual embedded curves of `X`, with every torsion cl
 
 The area of an embedded image is `|⟨[σ], [S]⟩|`, the class read with integer chain coefficients
 through `TauCeti.uliftIntHomologyIso`. The periods on the classes of embedded curves are
-`ε ∫_Σ u^* β` for one sign `ε = ±1` independent of the curve
+`-∫_Σ u^* β`
 (`TauCeti.EmbeddedPseudoholomorphicCurve.`
-`exists_forall_closedFormHomologyPeriod_homologyClass_eq_mul_integralTopForm`),
+`closedFormHomologyPeriod_homologyClass_eq_neg_integralTopForm`),
 and `σ` restricts to a positive area form on each complex tangent line. So:
 
 * **Comass bound.** For every closed two-form `θ` there is a constant `K`, independent of the
@@ -33,7 +33,7 @@ and `σ` restricts to a positive area form on each complex tangent line. So:
   (`TauCeti.SmoothTwoForm.Tames.exists_abs_closedFormHomologyPeriod_embeddedCurveClass_le_mul`),
   because `|θ(v, J v)| ≤ K σ(v, J v)` on the compact `X`
   (`TauCeti.SmoothTwoForm.Tames.exists_abs_eval₂_le_mul_eval₂`). The classes `[S]` therefore form
-  a comass bounded set (`TauCeti.IsComassBounded`), for the area `ε ⟨[σ], ·⟩` and finitely many
+  a comass bounded set (`TauCeti.IsComassBounded`), for the area `-⟨[σ], ·⟩` and finitely many
   closed forms whose periods have injective real extension, which exist by de Rham's theorem on
   periods because `H₂(X; ℤ)` is finitely generated.
 
@@ -52,6 +52,11 @@ The finiteness statements of `TauCeti.IsComassBounded` then give, on the compact
 * the class profiles `∑ l S • δ_[S]` of these cycles, which record the component classes with
   their multiplicities and forget the images, form a finite set
   (`TauCeti.SmoothTwoForm.Tames.finite_image_mapDomain_embeddedCurveClass`).
+
+The area `|⟨[σ], [S]⟩|` is the restriction to these classes of an additive functional on `H₂(X; ℤ)`
+(`TauCeti.SmoothTwoForm.Tames.`
+`exists_addMonoidHom_embeddedCurveClass_eq_abs_closedFormHomologyPeriod`), as the abstract counts
+require.
 
 Finiteness of the configurations themselves needs a further input, because a class can contain
 infinitely many embedded images, for instance a family of square-zero tori. For a set `s` of
@@ -96,14 +101,14 @@ variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
 namespace SmoothTwoForm.Tames
 
 open EmbeddedPseudoholomorphicCurve in
-/-- The universal sign `ε` of the classes of embedded curves turns the periods of `σ` into the
-positive areas `ε ⟨[σ], [S]⟩ = |⟨[σ], [S]⟩|`, which bound the periods of every closed two-form. -/
-private theorem exists_sign_forall_abs_le_mul (hσ : SmoothTwoForm.Tames σ.val J) :
-    ∃ ε : ℤ, (∀ S, IsEmbeddedPseudoholomorphicImage J S →
-        0 < ε * closedFormHomologyPeriod σ
+/-- The periods of `σ` on the classes of embedded curves are minus their positive areas,
+`-⟨[σ], [S]⟩ = |⟨[σ], [S]⟩|`, which bound the periods of every closed two-form. -/
+private theorem forall_abs_le_mul (hσ : SmoothTwoForm.Tames σ.val J) :
+    (∀ S, IsEmbeddedPseudoholomorphicImage J S →
+        0 < -closedFormHomologyPeriod σ
           ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom (embeddedCurveClass J S))) ∧
       (∀ S, IsEmbeddedPseudoholomorphicImage J S →
-        ε * closedFormHomologyPeriod σ
+        -closedFormHomologyPeriod σ
             ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom (embeddedCurveClass J S)) =
           |closedFormHomologyPeriod σ
             ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom (embeddedCurveClass J S))|) ∧
@@ -112,37 +117,35 @@ private theorem exists_sign_forall_abs_le_mul (hσ : SmoothTwoForm.Tames σ.val 
             ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom (embeddedCurveClass J S))| ≤
           K * |closedFormHomologyPeriod σ
             ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom (embeddedCurveClass J S))| := by
-  obtain ⟨ε, hε, hper⟩ :=
-    exists_forall_closedFormHomologyPeriod_homologyClass_eq_mul_integralTopForm (J := J)
-  have hεε : (ε : ℝ) * ε = 1 := by rcases hε with rfl | rfl <;> norm_num
-  have habs : |(ε : ℝ)| = 1 := by rcases hε with rfl | rfl <;> norm_num
-  -- On the image of `C`, the period of `β` times `ε` is the integral of `u^* β`.
+  -- On the image of `C`, minus the period of `σ` is the integral of `u^* σ`.
   have hσper (C : EmbeddedPseudoholomorphicCurve J) :
-      ε * closedFormHomologyPeriod σ ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom
+      -closedFormHomologyPeriod σ ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom
           (embeddedCurveClass J (range C.toFun))) =
         integralTopForm ((complexManifoldOrientation ℂ C.carrier).reindex
           (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
           (mpullback 𝓘(ℝ, ℂ) I C.toFun σ.val.val) := by
-    rw [embeddedCurveClass_range, hper C σ, ← mul_assoc, hεε, one_mul]
+    rw [embeddedCurveClass_range, closedFormHomologyPeriod_homologyClass_eq_neg_integralTopForm,
+      _root_.neg_neg]
   have hpos (S : Set X) (hS : IsEmbeddedPseudoholomorphicImage J S) :
-      0 < ε * closedFormHomologyPeriod σ
+      0 < -closedFormHomologyPeriod σ
         ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom (embeddedCurveClass J S)) := by
     obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
     rw [hσper]
     exact C.integralTopForm_mpullback_pos hσ
-  -- The positive number `ε ⟨[σ], [S]⟩` is the absolute value of `⟨[σ], [S]⟩`, as `|ε| = 1`.
+  -- The positive number `-⟨[σ], [S]⟩` is the absolute value of `⟨[σ], [S]⟩`.
   have heq (S : Set X) (hS : IsEmbeddedPseudoholomorphicImage J S) :
-      ε * closedFormHomologyPeriod σ
+      -closedFormHomologyPeriod σ
           ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom (embeddedCurveClass J S)) =
         |closedFormHomologyPeriod σ
-          ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom (embeddedCurveClass J S))| := by
-    rw [← abs_of_pos (hpos S hS), abs_mul, habs, one_mul]
-  refine ⟨ε, hpos, heq, fun θ ↦ ?_⟩
+          ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom (embeddedCurveClass J S))| :=
+    (abs_of_neg (neg_pos.1 (hpos S hS))).symm
+  refine ⟨hpos, heq, fun θ ↦ ?_⟩
   obtain ⟨K, hK, hθ⟩ := hσ.exists_abs_eval₂_le_mul_eval₂ θ.val
   refine ⟨K, hK, fun S hS ↦ ?_⟩
   rw [← heq S hS]
   obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
-  rw [hσper, embeddedCurveClass_range, hper C θ, abs_mul, habs, one_mul,
+  rw [hσper, embeddedCurveClass_range,
+    closedFormHomologyPeriod_homologyClass_eq_neg_integralTopForm, abs_neg,
     ← SmoothForm.coe_mpullback C.toFun C.contMDiff, ← SmoothForm.coe_mpullback C.toFun C.contMDiff]
   exact abs_integralTopForm_mpullback_le C.contMDiff
     (orientation_eq_orientationAt_of_apply_one_eq_ofComplexManifold (N := C.carrier)
@@ -160,10 +163,10 @@ theorem exists_abs_closedFormHomologyPeriod_embeddedCurveClass_le_mul
           ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom (embeddedCurveClass J S))| ≤
         K * |closedFormHomologyPeriod σ
           ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom (embeddedCurveClass J S))| :=
-  (exists_sign_forall_abs_le_mul hσ).choose_spec.2.2 θ
+  (forall_abs_le_mul hσ).2.2 θ
 
 /-- The comass bound of the classes of embedded images, read with integer chain coefficients, for
-the area `ε ⟨[σ], ·⟩` with the universal sign `ε`, and its consequences: on these classes the area
+the area `-⟨[σ], ·⟩`, and its consequences: on these classes the area
 is `|⟨[σ], ·⟩|`, only finitely many classes have area at most `R`, the areas are bounded below by a
 positive constant, and the cycles of these classes in a class `A` have bounded total multiplicity
 and are finitely many. -/
@@ -194,12 +197,12 @@ private theorem exists_area_consequences (hσ : SmoothTwoForm.Tames σ.val J) :
     addGroup_fg_singularHomology_of_isManifold I 2
   obtain ⟨s, hs⟩ := exists_finset_liftBaseChange_pi_injective
     (fun θ : closedForms I X 2 ↦ closedFormHomologyPeriod θ) span_range_closedFormHomologyPeriod
-  obtain ⟨ε, hpos, heq, hle⟩ := exists_sign_forall_abs_le_mul hσ
+  obtain ⟨hpos, heq, hle⟩ := forall_abs_le_mul hσ
   choose K hK hθ using hle
-  set area := (ε : ℝ) • closedFormHomologyPeriod σ
+  set area := -closedFormHomologyPeriod σ
   have harea (A : ((singularChains ℤ).obj (TopCat.of X)).homology 2) :
-      area A = ε * closedFormHomologyPeriod σ A := by
-    simp only [area, AddMonoidHom.smul_apply, smul_eq_mul]
+      area A = -closedFormHomologyPeriod σ A := by
+    simp only [area, _root_.neg_apply]
   -- The classes of embedded images are comass bounded for the forms of `s`.
   have hcomass : IsComassBounded (AddMonoidHom.pi fun θ : s ↦
       closedFormHomologyPeriod (θ : closedForms I X 2)).toIntLinearMap area (∑ θ : s, K θ)
@@ -243,9 +246,11 @@ private theorem mapDomain_mem_setOf_sum_smul_eq {A : secondHomology X} {l : Set 
     rw [← hlA, Finsupp.linearCombination_apply]
     exact (Finsupp.sum_congr fun _ _ ↦ (map_nsmul φ _ _).symm).trans (map_finsuppSum φ l _).symm
 
-/-- An additive area on `H₂(X; ℤ)` whose value on the class of every embedded image `S` is
-`|⟨[σ], [S]⟩|`, which is positive. -/
-private theorem exists_addMonoidHom_eq_abs (hσ : SmoothTwoForm.Tames σ.val J) :
+/-- **The area of embedded curves is additive.** On a compact boundaryless manifold, let the closed
+two-form `σ` tame `J`. There is an additive functional on `H₂(X; ℤ)` whose value on the class of
+every embedded pseudoholomorphic image `S` is its area `|⟨[σ], [S]⟩|`, which is positive. -/
+theorem exists_addMonoidHom_embeddedCurveClass_eq_abs_closedFormHomologyPeriod
+    (hσ : SmoothTwoForm.Tames σ.val J) :
     ∃ area : secondHomology X →+ ℝ, ∀ S, IsEmbeddedPseudoholomorphicImage J S →
       area (embeddedCurveClass J S) = |closedFormHomologyPeriod σ
         ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom (embeddedCurveClass J S))| ∧
@@ -359,7 +364,7 @@ theorem finite_compatibleConfigurations_embeddedCurveClass (hσ : SmoothTwoForm.
     (hs : ∀ S ∈ s, IsEmbeddedPseudoholomorphicImage J S)
     (hfin : ∀ B, {S ∈ s | embeddedCurveClass J S = B}.Finite) (A : secondHomology X) :
     (compatibleConfigurations r (embeddedCurveClass J) s A).Finite := by
-  obtain ⟨area, harea⟩ := exists_addMonoidHom_eq_abs hσ
+  obtain ⟨area, harea⟩ := exists_addMonoidHom_embeddedCurveClass_eq_abs_closedFormHomologyPeriod hσ
   refine finite_compatibleConfigurations (fun S hS ↦ (harea S (hs S hS)).2) ?_
   refine (finite_sep_abs_closedFormHomologyPeriod_embeddedCurveClass_le hσ hs hfin
     (area A)).subset fun S ⟨hS, hSA⟩ ↦ ⟨hS, ?_⟩

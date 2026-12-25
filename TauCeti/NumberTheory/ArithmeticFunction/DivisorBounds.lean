@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ArithmeticFunction.TwistedDivisorSum
 public import Mathlib.Analysis.PSeries
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.Algebra.Order.Floor.Semifield
+import TauCeti.Analysis.SpecialFunctions.Log.ProdPowDvd
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 public import TauCeti.NumberTheory.ArithmeticFunction.Zeta
 public import Mathlib.NumberTheory.Harmonic.Bounds
@@ -83,6 +84,10 @@ bounds `∑_{1 ≤ n ≤ x} τ_{k+1}(n)` by `x (log x + k)^k / k!` for real `x �
 Bordellès' class-number estimates, one bounds the class number by such a divisor sum, taking
 the order to be the field degree and the cutoff at least the Minkowski bound. The
 Nicolas–Tenenbaum estimate then gives an explicit upper bound without a regulator term.
+
+The coefficient-one summatory bound also shows that the number of `j`-tuples of positive integers
+with product at most `N` is `o(N (log N) ^ m)` for every `m ≥ j`
+(`ArithmeticFunction.tendsto_card_prod_le_div_of_le`).
 
 These mean bounds extend Arend Mellendijk's 2023 formalization of the squarefree divisor
 majorants in [Prime Number Theorem and More][PNT-Aux]. Heath-Brown's Lemma 3.1, in notes by
@@ -476,6 +481,39 @@ theorem sum_Ioc_sigma_zero_le_mul_one_add_log {Z : ℝ} (hZ : 1 ≤ Z) :
   simpa only [sq, zeta_mul_zeta, Nat.add_one_sub_one, pow_one] using
     sum_Ioc_zeta_pow_le_mul_one_add_log_pow 2 hZ
 
+open Filter Topology in
+/-- The number of `j`-tuples of positive integers with product at most `N` is of smaller order than
+`N (log N) ^ m` if `j ≤ m`. -/
+theorem tendsto_card_prod_le_div_of_le {j m : ℕ} (hjm : j ≤ m) :
+    Tendsto (fun N : ℕ ↦
+      (#{a ∈ Fintype.piFinset fun _ : Fin j ↦ Icc 1 N | ∏ i, a i ≤ N} : ℝ) /
+        (N * Real.log N ^ m)) atTop (𝓝 0) := by
+  have hlog : Tendsto (fun N : ℕ ↦ Real.log N) atTop atTop :=
+    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  have hpos (N : ℕ) : 0 ≤
+      (#{a ∈ Fintype.piFinset fun _ : Fin j ↦ Icc 1 N | ∏ i, a i ≤ N} : ℝ) /
+        (N * Real.log N ^ m) := by positivity
+  rcases j with _ | j
+  · -- There is at most one tuple of length zero.
+    refine squeeze_zero' (.of_forall hpos) ?_ tendsto_one_div_atTop_nhds_zero_nat
+    filter_upwards [hlog.eventually_ge_atTop 1, eventually_ge_atTop 1] with N hL hN
+    have hcard : #{a ∈ Fintype.piFinset fun _ : Fin 0 ↦ Icc 1 N | ∏ i, a i ≤ N} ≤ 1 :=
+      card_le_one_of_subsingleton _
+    gcongr
+    · exact_mod_cast hcard
+    · exact le_mul_of_one_le_right (Nat.cast_nonneg N) (one_le_pow₀ hL)
+  · refine squeeze_zero' (.of_forall hpos) ?_ (hlog.const_div_atTop ((2 : ℝ) ^ j))
+    filter_upwards [hlog.eventually_ge_atTop 1, eventually_ge_atTop 1] with N hL hN
+    have hN1 : (1 : ℝ) ≤ N := Nat.one_le_cast.mpr hN
+    have hcard := sum_Ioc_zeta_pow_le_mul_one_add_log_pow (j + 1) hN1
+    rw [Nat.floor_natCast, ← Nat.cast_sum, Nat.add_sub_cancel,
+      ← card_piFinset_Icc_filter_prod_le_eq_sum_zeta_pow] at hcard
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    calc _ ≤ N * (1 + Real.log N) ^ j * Real.log N := by gcongr
+      _ ≤ N * (2 * Real.log N) ^ j * Real.log N := by gcongr; linarith
+      _ = 2 ^ j * (N * Real.log N ^ (j + 1)) := by ring
+      _ ≤ 2 ^ j * (N * Real.log N ^ m) := by gcongr
+
 end ArithmeticFunction
 
 namespace TauCeti
@@ -607,10 +645,8 @@ theorem sum_primeFactors_filter_gt_log_factorization_add_one_le (n : ℕ) (hy : 
     rw [div_mul_eq_mul_div, le_div_iff₀ hlogy]
     exact (mul_le_mul_of_nonneg_right h1 hlogy.le).trans h3
   have hsum : ∑ p ∈ n.primeFactors with y < ((p : ℕ) : ℝ),
-      (n.factorization p * Real.log p : ℝ) ≤ Real.log n := by
-    rw [Real.log_nat_eq_sum_factorization n, Finsupp.sum, Nat.support_factorization]
-    exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
-      fun p _ _ ↦ mul_nonneg (Nat.cast_nonneg _) (Real.log_natCast_nonneg p)
+      (n.factorization p * Real.log p : ℝ) ≤ Real.log n :=
+    n.sum_factorization_mul_log_le_log _
   calc ∑ p ∈ n.primeFactors with y < ((p : ℕ) : ℝ), Real.log (n.factorization p + 1)
       ≤ ∑ p ∈ n.primeFactors with y < ((p : ℕ) : ℝ),
           Real.log 2 / Real.log y * (n.factorization p * Real.log p) := Finset.sum_le_sum hterm

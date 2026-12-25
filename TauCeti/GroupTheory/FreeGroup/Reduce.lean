@@ -11,6 +11,8 @@ public import Mathlib.Data.List.Rotate
 public import Mathlib.GroupTheory.FreeGroup.Reduce
 public import TauCeti.Data.List.CommonPrefix
 public import TauCeti.Data.List.Unsplit
+import TauCeti.Data.List.Infix
+import TauCeti.Data.List.Rotate
 import TauCeti.GroupTheory.FreeGroup.Basic
 import Mathlib.GroupTheory.FreeGroup.CyclicallyReduced
 
@@ -18,8 +20,9 @@ import Mathlib.GroupTheory.FreeGroup.CyclicallyReduced
 # Reduced words in free groups
 
 Elementary facts about reduced words complementing `Mathlib.GroupTheory.FreeGroup.Reduce`:
-the formal inverse of a one-letter word, uniqueness of reduced representatives, reducedness of
-formal inverses and of words of constant sign, powers of a letter, emptiness of formal inverses
+the formal inverse, the reduced word and the word length of a one-letter word, injectivity of
+letters (`FreeGroup.mk_singleton_injective`), uniqueness of reduced representatives, reducedness
+of formal inverses and of words of constant sign, powers of a letter, emptiness of formal inverses
 (`FreeGroup.invRev_eq_nil_iff`), compatibility of formal inversion with subwords, concatenation
 of lists of words (`FreeGroup.invRev_flatten`) and of powers of a word
 (`FreeGroup.invRev_flatten_replicate`; so a word is a power `uⁿ`, `n ≥ 2`, exactly when its
@@ -39,12 +42,13 @@ two consecutive nonempty words.
 
 A section on prefixes controls cancellation under left multiplication: if the reduced word of `g`
 does not begin with the formal inverse of `x₂`, then the reduced word of `(x₁ ++ x₂) * g` still
-begins with `x₁` whenever `x₁ ++ x₂` is reduced. This is the prefix calculus behind ping-pong
-arguments on reduced words, such as the big powers property of free groups. In the same calculus,
-a prefix of the reduced word of `x` and a suffix of that of `y` that both survive in the reduced
-word of `x * y` do not overlap there (`FreeGroup.exists_toWord_mul_eq_append_append`), and the
-cancellation in `x * y` is that in `z * y` whenever `x` and `z` end with the same word `M ++ R` and
-the nonempty word `M` survives in `z * y` (`FreeGroup.toWord_mul_eq_of_middle`).
+begins with `x₁` whenever `x₁ ++ x₂` is reduced. In particular, left multiplication by a letter
+changes the word length by one (`FreeGroup.norm_mk_singleton_mul`). This is the prefix calculus
+behind ping-pong arguments on reduced words, such as the big powers property of free groups. In the
+same calculus, a prefix of the reduced word of `x` and a suffix of that of `y` that both survive in
+the reduced word of `x * y` do not overlap there (`FreeGroup.exists_toWord_mul_eq_append_append`),
+and the cancellation in `x * y` is that in `z * y` whenever `x` and `z` end with the same word
+`M ++ R` and the nonempty word `M` survives in `z * y` (`FreeGroup.toWord_mul_eq_of_middle`).
 
 The reduced word of `g⁻¹ * f` arises from those of `g` and `f` by cancelling their
 longest common prefix, so `‖g⁻¹ * f‖ + 2 * commonPrefixLength g f = ‖g‖ + ‖f‖` for the word
@@ -83,7 +87,10 @@ Following Lyndon and Schützenberger [LS62, §2], if `a` is reduced and `invRev 
 more generally, it is a factor of `W₁ ++ a ++ W₂` only if it is a factor of `W₁` or of `W₂`
 (`FreeGroup.IsReduced.invRev_infix_append_append_iff`). Hence `invRev a` is a factor of a power
 of `aᵐ ++ b` with `m ≠ 0` only if it is a factor of `b` (Corollary 6.1), and of a power of `a`
-only if `a = []` (Corollary 6.2).
+only if `a = []` (Corollary 6.2). Consequently, if a reduced word `a` and its formal inverse both
+occur in powers of a word `b`, then `b` is a cyclic rotation of `a ++ v ++ invRev a ++ u`
+(`FreeGroup.IsReduced.exists_isRotated_append_invRev`, Lemma 7); in particular `b` is at least
+twice as long as `a`.
 
 ## References
 
@@ -102,6 +109,20 @@ variable {α : Type*}
 /-- The inverse of a one-letter word is the inverse letter. -/
 theorem inv_mk_singleton (w : α × Bool) : (mk [w])⁻¹ = mk [(w.1, !w.2)] := by
   simp [inv_mk, invRev]
+
+/-- The letter `mk [x]` has the reduced word `[x]`. -/
+@[simp]
+theorem toWord_mk_singleton [DecidableEq α] (x : α × Bool) : (mk [x]).toWord = [x] := by
+  rw [toWord_mk, IsReduced.singleton.reduce_eq]
+
+/-- The letter `mk [x]` has word length one. -/
+@[simp]
+theorem norm_mk_singleton [DecidableEq α] (x : α × Bool) : norm (mk [x]) = 1 := by
+  simp [norm]
+
+/-- Distinct letters are distinct elements of the free group. -/
+theorem mk_singleton_injective : Function.Injective fun x : α × Bool ↦ mk [x] := fun x y h ↦ by
+  classical simpa using congrArg toWord h
 
 /-- The word consisting of `n` copies of a letter represents the `n`-th power of that letter. -/
 theorem mk_replicate (n : ℕ) (y : α × Bool) : mk (List.replicate n y) = mk [y] ^ n := by
@@ -134,6 +155,21 @@ theorem isReduced_of_forall_snd_eq {w : List (α × Bool)} {e : Bool} (h : ∀ x
     IsReduced w :=
   (List.pairwise_of_forall_mem_list (r := fun a b : α × Bool ↦ a.1 = b.1 → a.2 = b.2)
     fun a ha b hb _ ↦ (h a ha).trans (h b hb).symm).isChain
+
+/-- Distinct positive words in a free family have distinct products, even when their lengths
+differ. -/
+theorem injective_prod_map_of_injective_lift {ι G : Type*} [Group G] {f : ι → G}
+    (hf : Function.Injective (lift f)) :
+    Function.Injective (fun w : List ι ↦ (w.map f).prod) := by
+  let pos : ι → ι × Bool := fun i ↦ (i, true)
+  have red (w : List ι) : IsReduced (w.map pos) := by
+    apply isReduced_of_forall_snd_eq (e := true)
+    simp [pos]
+  intro u v h
+  have heq : mk (u.map pos) = mk (v.map pos) := by
+    apply hf
+    simpa only [lift_mk, List.map_map, Function.comp_def, pos, Bool.cond_true] using h
+  exact (Prod.mk_left_injective true).list_map ((red u).eq_of_mk_eq (red v) heq)
 
 /-- The formal inverse of a word is empty exactly when the word is. -/
 @[simp]
@@ -323,6 +359,40 @@ theorem IsReduced.eq_nil_of_invRev_infix_flatten_replicate {a : List (α × Bool
   simpa [FreeGroup.invRev] using List.eq_nil_of_infix_nil
     (ha.invRev_infix_of_infix_flatten_replicate_append one_ne_zero (b := []) (by simpa using h))
 
+/-- **Lyndon–Schützenberger, Lemma 7.** If a reduced word `a` and its formal inverse both occur in
+powers of a word `b`, then `b` is a cyclic rotation of a word `a ++ v ++ invRev a ++ u`. In
+particular `2 * a.length ≤ b.length`. -/
+theorem IsReduced.exists_isRotated_append_invRev {a b : List (α × Bool)} {m n : ℕ}
+    (ha : IsReduced a) (h₁ : a <:+: (List.replicate m b).flatten)
+    (h₂ : FreeGroup.invRev a <:+: (List.replicate n b).flatten) :
+    ∃ u v : List (α × Bool), b ~r a ++ v ++ FreeGroup.invRev a ++ u := by
+  rcases eq_or_ne a [] with rfl | ha₀
+  · exact ⟨b, [], by simpa [FreeGroup.invRev] using List.IsRotated.refl b⟩
+  -- Rotating `bᵐ⁺ⁿ = s ++ (a ++ t ++ bⁿ)` gives a power of a rotation `b'` of `b` that begins
+  -- with `a` and contains `bⁿ`, hence `invRev a`.
+  obtain ⟨s, t, hst⟩ := h₁
+  obtain ⟨b', hb', hpow⟩ :=
+    List.exists_isRotated_flatten_replicate_of_append_eq (n := m + n) (s := s)
+      (t := a ++ t ++ (List.replicate n b).flatten)
+      (by rw [List.replicate_add, List.flatten_append, ← hst]; simp)
+  have ha' : a <+: (List.replicate (m + n) b').flatten :=
+    ⟨t ++ (List.replicate n b).flatten ++ s, by rw [← hpow]; simp⟩
+  have h₂' : FreeGroup.invRev a <:+: (List.replicate (m + n) b').flatten :=
+    h₂.trans ⟨a ++ t, s, by rw [← hpow]⟩
+  have hb'p : b' <+: (List.replicate (m + n) b').flatten := by
+    simpa using List.flatten_replicate_prefix_flatten_replicate b'
+      (Nat.one_le_iff_ne_zero.2 fun h ↦ ha₀ (by simpa [h] using ha'))
+  rcases List.prefix_or_prefix_of_prefix ha' hb'p with ⟨c, rfl⟩ | hba
+  · -- `b' = a ++ c`: by Corollary 6.1, `invRev a` is a factor of `c`.
+    obtain ⟨v, u, rfl⟩ := ha.invRev_infix_of_infix_flatten_replicate_append (m := 1) (b := c)
+      Nat.one_ne_zero (by simpa using h₂')
+    exact ⟨u, v, by simpa [List.append_assoc] using hb'.symm⟩
+  · -- `b'` is a prefix of `a`, so `invRev b'` is a factor of a power of `b'`: by Corollary 6.2,
+    -- `b' = []`, and then `a = []`.
+    have : b' = [] := (ha.infix hba.isInfix).eq_nil_of_invRev_infix_flatten_replicate
+      ((invRev_isInfix_invRev.2 hba.isInfix).trans h₂')
+    exact absurd (by simpa [this] using ha') ha₀
+
 end FormalInverseFactor
 
 /-- Conjugating a nonempty reduced word not involving the generator `x` by the letter `(x, b)`
@@ -468,6 +538,16 @@ theorem toWord_mk_singleton_mul_of_head?_ne {a : α × Bool} {g : FreeGroup α}
     (h : g.toWord.head? ≠ some (a.1, !a.2)) : (mk [a] * g).toWord = a :: g.toWord := by
   obtain ⟨a₁, a₂⟩ := a
   simp [toWord_mk_mul_eq, h]
+
+/-- **Word length after a letter.** Left multiplication by the letter `x` shortens `g` by one when
+the reduced word of `g` starts with the inverse letter `(x.1, !x.2)`, and lengthens it by one
+otherwise. -/
+theorem norm_mk_singleton_mul (x : α × Bool) (g : FreeGroup α) :
+    norm (mk [x] * g) =
+      if g.toWord.head? = some (x.1, !x.2) then norm g - 1 else norm g + 1 := by
+  obtain ⟨a, b⟩ := x
+  rw [norm, toWord_mk_mul_eq]
+  split_ifs <;> simp [norm]
 
 /-- The reduced word of a product of two generators is the two-letter word: no letter cancels. -/
 @[simp]

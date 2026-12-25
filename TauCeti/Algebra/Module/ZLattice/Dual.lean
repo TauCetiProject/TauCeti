@@ -12,6 +12,8 @@ public import Mathlib.NumberTheory.Real.Irrational
 public import TauCeti.Algebra.Module.ZLattice.Basic
 public import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 import TauCeti.LinearAlgebra.Basis.RestrictScalars
+import TauCeti.Topology.Algebra.Module.DiscreteSubgroup
+import TauCeti.Topology.Algebra.Module.Submodule
 
 /-!
 # The dual lattice in a real inner product space
@@ -54,6 +56,7 @@ defined from it.
 ## Main definitions
 
 * `ZLattice.dual L`: the dual of `L : Submodule ℤ E` with respect to the inner product.
+* `ZLattice.dualPairing L`: the integer pairing of the dual with the subgroup.
 * `OrthonormalBasis.latticeEquiv` converts between integer coordinates and lattice vectors
   using `Module.Basis.restrictScalars`.
 * `ZLattice.basisSpanOrthonormalBasis b`: an orthonormal basis `b` as a `ℤ`-basis of its
@@ -81,6 +84,8 @@ defined from it.
 * `ZLattice.mem_dual_of_mem_orthogonal_span`: a vector orthogonal to `L` lies in `L^∨`.
 * `ZLattice.dual_dual`: the dual of the dual of a discrete lattice in a finite-dimensional space is
   the lattice itself.
+* `ZLattice.exists_mem_dual_inner_ne_zero`: the dual of a discrete lattice in a finite-dimensional
+  space separates points: every nonzero vector pairs nontrivially with some vector of `L^∨`.
 * `ZLattice.span_eq_top_of_finite_quotient_smul_submoduleOf_dual`: a lattice in a
   finite-dimensional space with finite quotient `L^∨ ⧸ (cL ∩ L^∨)`, for some real `c`, spans the
   space.
@@ -131,6 +136,24 @@ an integer. -/
 theorem mem_dual {L : Submodule ℤ E} {x : E} : x ∈ dual L ↔ ∀ y ∈ L, ∃ m : ℤ, ⟪x, y⟫ = m := by
   simp only [dual_def, BilinForm.mem_dualSubmodule, Submodule.mem_one, innerₗ_apply_apply,
     algebraMap_int_eq, eq_intCast, eq_comm]
+
+/-- The integer pairing of a dual vector with a subgroup element. -/
+noncomputable def dualPairing (L : Submodule ℤ E) : dual L →ₗ[ℤ] L →ₗ[ℤ] ℤ :=
+  (BilinForm.dualSubmoduleToDual (innerₗ E) L).comp (inclusion (dual_def L).le)
+
+/-- The dual pairing is Mathlib's dual map restricted along the identification of the dual. -/
+theorem dualPairing_def (L : Submodule ℤ E) :
+    dualPairing L =
+      (BilinForm.dualSubmoduleToDual (innerₗ E) L).comp (inclusion (dual_def L).le) :=
+  (rfl)
+
+/-- The integer pairing recovers the ambient inner product. -/
+@[simp]
+theorem dualPairing_cast {L : Submodule ℤ E} (w : dual L) (x : L) :
+    (dualPairing L w x : ℝ) = ⟪(w : E), (x : E)⟫ := by
+  rw [dualPairing_def, LinearMap.comp_apply, BilinForm.dualSubmoduleToDual_apply_apply]
+  simpa only [eq_intCast, innerₗ_apply_apply, Submodule.coe_inclusion] using
+    BilinForm.dualSubmodulePairing_spec (innerₗ E) (inclusion (dual_def L).le w) x
 
 /-- Taking duals reverses inclusions. -/
 theorem dual_anti {L M : Submodule ℤ E} (h : L ≤ M) : dual M ≤ dual L :=
@@ -490,6 +513,17 @@ theorem dual_dual : dual (dual L) = L := by
     obtain ⟨m, hm⟩ := hy z hz
     exact ⟨m, by simpa using hm⟩
   simpa using (ZLattice.mem_comap ℝ L K.subtype).mp hyL
+
+omit [IsZLattice ℝ L] in
+/-- **The dual of a discrete lattice separates points.** For a discrete lattice `L` in a
+finite-dimensional space, full or not, every nonzero vector has nonzero inner product with some
+vector of `L^∨`. -/
+theorem exists_mem_dual_inner_ne_zero {x : E} (hx : x ≠ 0) : ∃ y ∈ dual L, ⟪y, x⟫ ≠ 0 := by
+  by_contra! h
+  have hmem (r : ℝ) : r • x ∈ L := by
+    rw [← dual_dual L, mem_dual]
+    exact fun y hy ↦ ⟨0, by rw [real_inner_smul_left, real_inner_comm, h y hy]; simp⟩
+  exact hx (L.toAddSubgroup.eq_zero_of_forall_smul_mem fun r ↦ L.mem_toAddSubgroup.2 (hmem r))
 
 end FiniteDimensional
 

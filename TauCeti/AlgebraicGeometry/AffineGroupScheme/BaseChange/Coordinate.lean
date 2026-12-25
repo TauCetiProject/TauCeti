@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Basic
+import all TauCeti.AlgebraicGeometry.AffineGroupScheme.Equivalence
 
 /-!
 # Coordinate compatibility of affine-group-scheme base change
@@ -25,8 +26,13 @@ anti-equivalence.
 
 * `TauCeti.AffineGroupSchemeCat.hopfSpecBaseChangeIso`: pullback of a Hopf spectrum is the
   Hopf spectrum of the scalar-extended coordinate Hopf algebra.
+  By `CommHopfAlgCat.hopfSpecBaseChangeIso_inv_fst`, the first projection of the inverse
+  is induced by the canonical algebra map `x ↦ 1 ⊗ₜ[R] x` from `H` to `S ⊗[R] H`.
 * `TauCeti.AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso_hom_naturality`: the underlying
   group-object comparison intertwines pullback and coordinate scalar extension on morphisms.
+* `TauCeti.AffineGroupSchemeCat.mapGrp_map_hopfSpec_eq_of_smul_eq`: coordinate morphisms that
+  agree after multiplication by an element becoming a unit in `S` induce equal morphisms of the
+  base-changed group schemes.
 * `TauCeti.AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso_trans_hom_naturality`: a commuting
   square of coordinate Hopf algebras, with the scalar extensions identified, gives the commuting
   square of group schemes over `S`; `hopfSpecBaseChangeGrpIso_trans_hom_naturality_inv` is the
@@ -84,6 +90,29 @@ private theorem pullbackSpecBaseChangeIso_inv_snd (H : CommHopfAlgCat.{u} R) :
       Spec.map (CommRingCat.ofHom
         (Algebra.TensorProduct.includeLeftRingHom : S →+* S ⊗[R] H)) := by
   simp [pullbackSpecBaseChangeIso]
+
+open CategoryTheory.Limits commHopfAlgCatOpEquivAffineGroupSchemeCat in
+open TauCeti renaming commHopfAlgCatOpEquivAffineGroupSchemeCat → E in
+/-- The first projection of the inverse Hopf spectrum comparison is induced by
+the canonical algebra map `x ↦ 1 ⊗ₜ[R] x` from `H` to `S ⊗[R] H`. -/
+@[reassoc (attr := simp↓)]
+theorem _root_.CommHopfAlgCat.hopfSpecBaseChangeIso_inv_fst (H : CommHopfAlgCat.{u} R) :
+    (hopfSpecBaseChangeIso (S := S) H).inv.hom.hom.hom.left ≫
+      pullback.fst ((E (CommRingCat.of R)).functor.obj (op H)).obj.X.hom (Spec.algebraMap R S) =
+        eqToHom (congrArg (fun G ↦ G.obj.X.left)
+          (functor_obj S (op (CommHopfAlgCat.baseChange (K := S) H)))) ≫
+        Spec.map (CommRingCat.ofHom
+          (Algebra.TensorProduct.includeRight (R := R) (A := S) (B := H)).toRingHom) ≫
+        eqToHom (congrArg (fun G ↦ G.obj.X.left) (functor_obj R (op H)).symm) := by
+  rw [hopfSpecBaseChangeIso_inv_hom, functorCompιIso_hom_app, functorCompιIso_inv_app,
+    eqToHom_map]
+  -- The two transports are identities on the underlying Hopf spectra.
+  have e := (eq_conj_eqToHom (hopfSpecBaseChangeGrpIso (S := S) H).inv).symm
+  refine (congrArg (fun f ↦ f.hom.hom.left ≫
+    pullback.fst (Spec.algebraMap R H) (Spec.algebraMap R S)) e).trans ?_
+  rw [hopfSpecBaseChangeGrpIso_inv_hom_hom_left]
+  refine (pullbackSpecBaseChangeIso_inv_fst (S := S) H).trans ?_
+  exact eq_conj_eqToHom _
 
 private theorem pullbackSpecIso'_natural {H K : CommHopfAlgCat.{u} R}
     (f : H ⟶ K) :
@@ -144,6 +173,29 @@ theorem hopfSpecBaseChangeGrpIso_hom_naturality {H K : CommHopfAlgCat.{u} R}
     hopfSpecBaseChangeGrpIso_inv_hom_hom_left, hopfSpecBaseChangeGrpIso_hom_hom_hom_left]
   rw [Functor.mapGrp_map_hom_hom]
   exact pullbackSpecIso'_natural (R := R) (S := S) f
+
+/-- Morphisms `F F' : A ⟶ B` of commutative Hopf algebras over `R` that agree after
+multiplication by an element `r` that becomes a unit in `S` induce morphisms of Hopf spectra that
+agree after base change to `Spec S`. -/
+theorem mapGrp_map_hopfSpec_eq_of_smul_eq {A B : CommHopfAlgCat.{u} R} {r : R}
+    (hr : IsUnit (algebraMap R S r)) {F F' : A ⟶ B} (h : ∀ a, r • F.hom a = r • F'.hom a) :
+    (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R S)))).mapGrp.map
+        ((hopfSpec (CommRingCat.of R)).map F.op) =
+      (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R S)))).mapGrp.map
+        ((hopfSpec (CommRingCat.of R)).map F'.op) := by
+  rw [← cancel_mono (hopfSpecBaseChangeGrpIso _).hom, hopfSpecBaseChangeGrpIso_hom_naturality,
+    hopfSpecBaseChangeGrpIso_hom_naturality]
+  congr 3
+  apply _root_.CommHopfAlgCat.hom_ext
+  rw [CommHopfAlgCat.hom_baseChangeMap, CommHopfAlgCat.hom_baseChangeMap]
+  ext z
+  induction z using TensorProduct.inductionOn with
+  | tmul s a =>
+    simp only [Bialgebra.TensorProduct.map_tmul, BialgHom.id_apply]
+    -- `r` is a unit in `S`, and `r • (s ⊗ y) = s ⊗ (r • y)`.
+    refine hr.smul_left_cancel.mp ?_
+    rw [algebraMap_smul, algebraMap_smul, ← TensorProduct.tmul_smul, ← TensorProduct.tmul_smul, h]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- **A coordinate square gives a group-scheme square.** If `(S ⊗ f) ≫ b = b' ≫ g`, then base
 change of `Spec f` followed by the comparison of the base change of `Spec H'` with `Spec A'`

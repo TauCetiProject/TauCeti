@@ -42,12 +42,12 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeas
 private theorem Martingale.ae_terminal_pos_imp_forall_pos_of_continuous
     {ℱ : Filtration ℝ≥0 mΩ} (hM : Martingale M ℱ μ) (hc : ∀ ω, Continuous (M · ω))
     (hT : 0 ≤ᵐ[μ] M T) : ∀ᵐ ω ∂μ, 0 < M T ω → ∀ t ≤ T, 0 < M t ω := by
-  let τ := hittingAfter M {0} 0
+  let τ := (fun ω ↦ Function.hittingAfter (M · ω) {0} 0)
   have hτ : IsStoppingTime ℱ τ :=
     hM.stronglyAdapted.adapted.isStoppingTime_hittingAfter_of_isClosed hc
       (isClosed_singleton) 0
   have hρ := hτ.min_const T
-  have hsamp := hM.stoppedValue_ae_eq_condExp_of_le_const_of_ae_isRightContinuous
+  have hsamp := hM.stoppedValue_ae_eq_condExp_of_le_const'
     (hM.stronglyAdapted.isStronglyProgressive_of_continuous hc)
     (Eventually.of_forall fun ω ↦ (hc ω).isRightContinuous) hρ
     (fun ω ↦ min_le_right (τ ω) (T : WithTop ℝ≥0))

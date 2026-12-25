@@ -14,9 +14,16 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 * `Finset.prod_update_mul_of_mem` / `Finset.sum_update_add_of_mem`: modifying a single coordinate
   `k ∈ s` of a function by multiplying by `m` (or adding `m`) multiplies the product over `s` by
   `m` (or increases the sum over `s` by `m`).
+* `Finset.prod_update_mul_apply_of_mem` / `Finset.sum_update_add_apply_of_mem`: replacing a single
+  coordinate `k ∈ s` of a function by `b` and multiplying by (or adding) its old value multiplies
+  the product over `s` by `b` (or adds `b` to the sum over `s`).
+* `Finset.prod_comp_piecewise_const` / `Finset.sum_comp_piecewise_const`: the product of `f (v i)`
+  over `s` after replacing the value `c` of `v` by `d` on a set of indices.
 * `Finset.prod_prod_ite_mul_pow`: splits a weighted double product of two singleton-supported
   factors into one product per selected index, using `Finset.prod_comm` and `Finset.prod_ite_eq'`.
   The indices may coincide, and an index outside the outer finset contributes `1`.
+* `Finset.sum_sum_ite_mem_and_mem`: restricts a double sum to the two finsets that guard its
+  summands.
 -/
 
 public section
@@ -31,6 +38,38 @@ theorem prod_update_mul_of_mem {ι M : Type*} [DecidableEq ι] [CommMonoid M]
   rw [Finset.prod_update_of_mem hk, Finset.sdiff_singleton_eq_erase, mul_right_comm,
     Finset.mul_prod_erase s d hk]
 
+/-- Replacing coordinate `k ∈ s` of `f` by `b` and multiplying by the old value `f k` multiplies
+the product over `s` by `b`. -/
+@[to_additive /-- Replacing coordinate `k ∈ s` of `f` by `b` and adding the old value `f k` adds
+`b` to the sum over `s`. -/]
+theorem prod_update_mul_apply_of_mem {ι M : Type*} [DecidableEq ι] [CommMonoid M]
+    {s : Finset ι} {k : ι} (hk : k ∈ s) (f : ι → M) (b : M) :
+    (∏ i ∈ s, Function.update f k b i) * f k = (∏ i ∈ s, f i) * b := by
+  rw [Finset.prod_update_of_mem hk, Finset.sdiff_singleton_eq_erase, ← Finset.prod_erase_mul s f hk,
+    mul_comm b, mul_right_comm]
+
+/-- If the value `c` of `v` is replaced by `d` at the indices in `A`, the product of the `f (v i)`
+over `s` is the product over the indices where `v` is not `c`, times one factor `f c` for each
+remaining index with value `c` and one factor `f d` for each index in `A`. For `f = X` this is the
+monomial of a word some of whose letters `c` are replaced by `d`. -/
+@[to_additive /-- If the value `c` of `v` is replaced by `d` at the indices in `A`, the sum of the
+`f (v i)` over `s` is the sum over the indices where `v` is not `c`, plus one term `f c` for each
+remaining index with value `c` and one term `f d` for each index in `A`. -/]
+theorem prod_comp_piecewise_const {ι α M : Type*} [DecidableEq ι] [DecidableEq α] [CommMonoid M]
+    (f : α → M) {c : α} (d : α) {s A : Finset ι} {v : ι → α} (hA : A ⊆ {i ∈ s | v i = c}) :
+    ∏ i ∈ s, f (A.piecewise (fun _ ↦ d) v i) =
+      (∏ i ∈ s with v i ≠ c, f (v i)) * (f c ^ #({i ∈ s | v i = c} \ A) * f d ^ #A) := by
+  rw [← prod_filter_not_mul_prod_filter s (fun i ↦ v i = c), ← prod_sdiff hA]
+  congr 1
+  · refine prod_congr rfl fun i hi ↦ ?_
+    rw [piecewise_eq_of_notMem _ _ _
+      fun h ↦ (mem_filter.mp hi).2 (mem_filter.mp (hA h)).2]
+  · rw [← prod_const, ← prod_const]
+    congr 1 <;> refine prod_congr rfl fun i hi ↦ ?_
+    · have hi := mem_sdiff.mp hi
+      rw [piecewise_eq_of_notMem _ _ _ hi.2, (mem_filter.mp hi.1).2]
+    · rw [piecewise_eq_of_mem _ _ _ hi]
+
 /-- The double product of two weighted singleton-supported factors splits into one
 product for each selected index that belongs to `s`, even if the indices coincide. -/
 theorem prod_prod_ite_mul_pow {M ι κ : Type*} [CommMonoid M] [DecidableEq ι]
@@ -41,5 +80,12 @@ theorem prod_prod_ite_mul_pow {M ι κ : Type*} [CommMonoid M] [DecidableEq ι]
   rw [prod_comm]
   simp_rw [mul_pow, prod_mul_distrib, ite_pow, one_pow, prod_ite_eq', prod_ite_irrel,
     prod_const_one]
+
+/-- A double sum whose summands vanish outside a rectangle of two finsets can be restricted
+to those finsets. -/
+theorem sum_sum_ite_mem_and_mem {ι κ M : Type*} [Fintype ι] [Fintype κ] [AddCommMonoid M]
+    (s : Finset ι) (t : Finset κ) [DecidablePred (· ∈ s)] [DecidablePred (· ∈ t)] (f : ι → κ → M) :
+    (∑ i, ∑ j, if i ∈ s ∧ j ∈ t then f i j else 0) = ∑ i ∈ s, ∑ j ∈ t, f i j := by
+  simp only [ite_and, sum_ite_irrel, sum_const_zero, sum_ite_mem_eq]
 
 end Finset

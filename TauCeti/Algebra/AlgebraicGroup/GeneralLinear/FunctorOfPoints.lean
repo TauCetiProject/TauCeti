@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 
 /-!
 # The functor of points of the general linear group
@@ -47,8 +48,13 @@ uniformizer `ϖ` does not, although its entries are integral and its determinant
 * `TauCeti.GeneralLinear.pointToGeneralLinear_mapValue` and
   `TauCeti.GeneralLinear.pointsMulEquiv_mapValue`: the point identification and the bundled
   equivalence are natural in the value algebra.
+* `TauCeti.GeneralLinear.pointsMulEquiv_pointsFunctor_map` and
+  `TauCeti.GeneralLinear.pointsFunctor_map_pointsMulEquiv_symm`: the same naturality for the maps of
+  `HopfAlgebra.pointsFunctor`.
 * `TauCeti.GeneralLinear.coe_inv_pointsMulEquiv_apply`: the entries of the inverse matrix of a
   point are its values on the antipodes of the generic entries.
+* `TauCeti.GeneralLinear.generalLinearToPoint_apply_mem`: a point of `GLₙ` whose matrix and
+  inverse determinant lie in a subalgebra takes values in that subalgebra.
 * `TauCeti.GeneralLinear.range_coe_pointsMulEquiv_mapValue`: the matrices coming from points with
   values in `A` are the images of the matrices over `A` with unit determinant.
 * `TauCeti.GeneralLinear.diagonal_mem_range_coe_pointsMulEquiv_mapValue_iff`: along an injective
@@ -346,6 +352,20 @@ theorem toConv_comp_generalLinearToPoint_ofConv (phi : A →ₐ[R] B)
   simpa only [AlgHom.mapValue_apply, pointsMulEquiv_symm_apply] using
     mapValue_pointsMulEquiv_symm_apply n phi g
 
+/-- **A point of `GLₙ` defined over a subalgebra takes its values there.** If the entries of an
+invertible matrix `g` and the inverse of its determinant lie in a subalgebra `S`, then the point
+of `GLₙ` attached to `g` sends every coordinate function into `S`: the matrix comes from an
+invertible matrix over `S`, and its point is the point of that matrix followed by the inclusion
+of `S`. -/
+theorem generalLinearToPoint_apply_mem (S : Subalgebra R A)
+    {g : Matrix.GeneralLinearGroup (Fin n) A} (hg : ∀ i j, g.val i j ∈ S)
+    (hdet : (↑(Matrix.GeneralLinearGroup.det g)⁻¹ : A) ∈ S) (f : coordinateHopfAlgebra R n) :
+    (generalLinearToPoint (R := R) n g).ofConv f ∈ S := by
+  obtain ⟨h, rfl⟩ :=
+    (Matrix.GeneralLinearGroup.mem_range_map_val_iff_inv_det_mem S g).mpr ⟨hg, hdet⟩
+  rw [← toConv_comp_generalLinearToPoint_ofConv]
+  exact ((generalLinearToPoint (R := R) n h).ofConv f).property
+
 /-- The matrices over `B` that come from points of `GL_n` with values in `A`, along a map
 `phi : A → B`, are the images of the matrices over `A` whose determinant is a unit of `A`. For the
 valuation ring `O` of a local field `E` and `phi : O → E`, these are the matrices with integral
@@ -387,6 +407,22 @@ theorem diagonal_mem_range_coe_pointsMulEquiv_mapValue_iff {phi : A →ₐ[R] B}
 end Naturality
 
 section Functor
+
+/-- The equivalence of points and invertible matrices is natural for the maps of the functor of
+points. -/
+theorem pointsMulEquiv_pointsFunctor_map {A B : CommAlgCat.{w} R} (phi : A ⟶ B)
+    (f : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
+    pointsMulEquiv n ((HopfAlgebra.pointsFunctor (H := coordinateHopfAlgebra R n)).map phi f) =
+      Matrix.GeneralLinearGroup.map (phi.hom : A →+* B) (pointsMulEquiv n f) := by
+  rw [HopfAlgebra.pointsFunctor_map_eq_mapValue, pointsMulEquiv_mapValue]
+
+/-- The inverse equivalence is natural for the maps of the functor of points. -/
+theorem pointsFunctor_map_pointsMulEquiv_symm {A B : CommAlgCat.{w} R} (phi : A ⟶ B)
+    (g : Matrix.GeneralLinearGroup (Fin n) A) :
+    (HopfAlgebra.pointsFunctor (H := coordinateHopfAlgebra R n)).map phi
+        ((pointsMulEquiv n).symm g) =
+      (pointsMulEquiv n).symm (Matrix.GeneralLinearGroup.map (phi.hom : A →+* B) g) := by
+  rw [HopfAlgebra.pointsFunctor_map_eq_mapValue, mapValue_pointsMulEquiv_symm_apply]
 
 /-- The group-valued functor sending a commutative `R`-algebra to its general linear group, before
 the universe lift used by `generalLinearFunctor`. -/

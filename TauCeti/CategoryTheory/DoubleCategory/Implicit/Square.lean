@@ -148,7 +148,7 @@ theorem mapSquare_hComp {a b c d e f : O₁}
     | apply HEq.trans ?_ (Cell.cast_heq _ _ _ _ _).symm
     | apply vComp_heq <;> try { solve | simp }
     | apply hComp_heq <;> try { solve | simp }
-  all_goals first | rfl | simp [hS.map_mul]
+  simp [hS.map_mul]
 
 /-- Vertical identity squares are preserved using the vertical representation condition. -/
 theorem mapSquare_vId

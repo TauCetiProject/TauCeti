@@ -39,6 +39,8 @@ left and one on the right, are therefore equal.
 
 * `TauCeti.TemperleyLieb.jonesWenzl_add_two`: Wenzl's quadratic recursion.
 * `TauCeti.TemperleyLieb.aug_jonesWenzl`: the augmentation of `f_n` is `1`.
+* `TauCeti.TemperleyLieb.mapRingHom_jonesWenzl`: a coefficient change along a ring homomorphism
+  reflecting units carries `f_n` to `f_n`.
 * `TauCeti.TemperleyLieb.star_jonesWenzl`: for a self-adjoint loop value, `f_n` is fixed by the
   analytic adjoint.
 * `TauCeti.TemperleyLieb.isIdempotentElem_jonesWenzl`, `TauCeti.TemperleyLieb.e_mul_jonesWenzl`,
@@ -73,25 +75,42 @@ section Uniqueness
 
 variable {R : Type*} [CommSemiring R] {δ : R} {n : ℕ}
 
+/-- In a representation `ρ` of the Temperley–Lieb algebra, an element killed on the right by the
+image of every generator multiplies the image of every element on the left as the scalar given by
+the augmentation. -/
+theorem mul_map_eq_aug_smul_of_mul_map_e_eq_zero {A : Type*} [Semiring A] [Algebra R A]
+    (ρ : TemperleyLieb R δ n →ₐ[R] A) {f : A} (hf : ∀ i, f * ρ (e δ i) = 0)
+    (x : TemperleyLieb R δ n) : f * ρ x = aug x • f := by
+  induction x using TemperleyLieb.induction with
+  | e i => simp [hf]
+  | algebraMap r => simp [Algebra.smul_def, Algebra.commutes]
+  | add x y hx hy => rw [map_add, mul_add, hx, hy, map_add, add_smul]
+  | mul x y hx hy => rw [map_mul, ← mul_assoc, hx, smul_mul_assoc, hy, smul_smul, map_mul]
+
 /-- An element killed on the right by every generator multiplies every element on the left as
 the scalar given by the augmentation. -/
 theorem mul_eq_aug_smul_of_mul_e_eq_zero {f : TemperleyLieb R δ n}
     (hf : ∀ i, f * e δ i = 0) (x : TemperleyLieb R δ n) : f * x = aug x • f := by
+  simpa only [AlgHom.id_apply] using
+    mul_map_eq_aug_smul_of_mul_map_e_eq_zero (AlgHom.id R _) (by simpa only [AlgHom.id_apply]) x
+
+/-- In a representation `ρ` of the Temperley–Lieb algebra, the elements act on an element killed on
+the left by the image of every generator as the scalars given by the augmentation. -/
+theorem map_mul_eq_aug_smul_of_map_e_mul_eq_zero {A : Type*} [Semiring A] [Algebra R A]
+    (ρ : TemperleyLieb R δ n →ₐ[R] A) {f : A} (hf : ∀ i, ρ (e δ i) * f = 0)
+    (x : TemperleyLieb R δ n) : ρ x * f = aug x • f := by
   induction x using TemperleyLieb.induction with
   | e i => simp [hf]
-  | algebraMap r => simp [Algebra.smul_def, Algebra.commutes]
-  | add x y hx hy => rw [mul_add, hx, hy, map_add, add_smul]
-  | mul x y hx hy => rw [← mul_assoc, hx, smul_mul_assoc, hy, smul_smul, map_mul]
+  | algebraMap r => simp [Algebra.smul_def]
+  | add x y hx hy => rw [map_add, add_mul, hx, hy, map_add, add_smul]
+  | mul x y hx hy => rw [map_mul, mul_assoc, hy, mul_smul_comm, hx, smul_smul, map_mul, mul_comm]
 
 /-- An element killed on the left by every generator multiplies every element on the right as
 the scalar given by the augmentation. -/
 theorem mul_eq_aug_smul_of_e_mul_eq_zero {f : TemperleyLieb R δ n}
     (hf : ∀ i, e δ i * f = 0) (x : TemperleyLieb R δ n) : x * f = aug x • f := by
-  induction x using TemperleyLieb.induction with
-  | e i => simp [hf]
-  | algebraMap r => simp [Algebra.smul_def]
-  | add x y hx hy => rw [add_mul, hx, hy, map_add, add_smul]
-  | mul x y hx hy => rw [mul_assoc, hy, mul_smul_comm, hx, smul_smul, map_mul, mul_comm]
+  simpa only [AlgHom.id_apply] using
+    map_mul_eq_aug_smul_of_map_e_mul_eq_zero (AlgHom.id R _) (by simpa only [AlgHom.id_apply]) x
 
 /-- **Uniqueness of the Jones–Wenzl projection**, with no invertibility hypothesis: an element of
 augmentation `1` killed on the left by every generator equals an element of augmentation `1`
@@ -154,6 +173,18 @@ theorem aug_jonesWenzl : ∀ n, aug (jonesWenzl δ n) = 1
   | 0 => by simp
   | 1 => by simp
   | m + 2 => by simp [jonesWenzl_add_two, aug_jonesWenzl (m + 1)]
+
+/-- The coefficient change along a ring homomorphism `φ` that reflects units carries the
+Jones–Wenzl projection at `δ` to the Jones–Wenzl projection at `δ' = φ δ`, with no invertibility
+assumption on the quantum integers. Reflecting units makes `φ` commute with `Ring.inverse`. -/
+@[simp]
+theorem mapRingHom_jonesWenzl {S : Type*} [CommRing S] {δ' : S} (φ : R →+* S) [IsLocalHom φ]
+    (hδ : φ δ = δ') : ∀ n : ℕ, mapRingHom n φ hδ (jonesWenzl δ n) = jonesWenzl δ' n
+  | 0 => by simp
+  | 1 => by simp
+  | m + 2 => by
+    have hq (k : ℕ) : φ (qInt R δ k) = qInt S δ' k := by rw [← hδ, RingHom.map_qInt]
+    simp [jonesWenzl_add_two, mapRingHom_jonesWenzl φ hδ (m + 1), map_ringInverse φ, hq]
 
 section Star
 

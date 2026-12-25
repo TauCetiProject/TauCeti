@@ -16,7 +16,9 @@ isomorphic, semilinearly over the constant-field isomorphism, so residue degrees
 This permits coefficient automorphisms to act on places even when they do not fix the constants
 pointwise, as in Galois actions on base-changed curves. Over the identity of the constants it is
 the transport `TauCeti.Place.map` along an algebra isomorphism
-(`TauCeti.Place.map_eq_equivOfRingEquiv`, `TauCeti.Place.mapEquiv_eq_equivOfRingEquiv`).
+(`TauCeti.Place.map_eq_equivOfRingEquiv`, `TauCeti.Place.mapEquiv_eq_equivOfRingEquiv`). A
+place fixed by a semilinear automorphism has an invariant valuation
+(`TauCeti.Place.valuation_apply_of_equivOfRingEquiv_eq_self`).
 
 ## References
 
@@ -72,6 +74,14 @@ theorem ord_equivOfRingEquiv (P : Place k L) (z : L') :
 theorem valuation_equivOfRingEquiv_symm (Q : Place k' L') (z : L) :
     ((equivOfRingEquiv σ τ h).symm Q).valuation z = Q.valuation (τ z) := (rfl)
 
+/-- **A place fixed by a semilinear automorphism has an invariant valuation.** If the transport
+along `τ : L ≃+* L` fixes `Q`, then `τ` preserves the valuation of `Q`. -/
+theorem valuation_apply_of_equivOfRingEquiv_eq_self {σ : k ≃+* k} {τ : L ≃+* L}
+    {h : ∀ c, τ (algebraMap k L c) = algebraMap k L (σ c)} {Q : Place k L}
+    (hQ : equivOfRingEquiv σ τ h Q = Q) (x : L) : Q.valuation (τ x) = Q.valuation x := by
+  conv_lhs => rw [← hQ]
+  rw [valuation_equivOfRingEquiv, RingEquiv.symm_apply_apply]
+
 /-- **Transport along an algebra isomorphism is semilinear transport over the identity** of the
 constants. -/
 theorem map_eq_equivOfRingEquiv {F F' : Type*} [Field F] [Field F'] [Algebra k F] [Algebra k F']
@@ -119,7 +129,7 @@ theorem degree_equivOfRingEquiv (P : Place k L) :
   have hc : integersEquivOfRingEquiv σ τ h P (algebraMap k P.integers c) =
       algebraMap k' (equivOfRingEquiv σ τ h P).integers (σ c) :=
     Subtype.ext (by simp [h])
-  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     IsLocalRing.ResidueField.mapEquiv_apply,
     IsScalarTower.algebraMap_apply k P.integers P.ResidueField,
     IsScalarTower.algebraMap_apply k' (equivOfRingEquiv σ τ h P).integers

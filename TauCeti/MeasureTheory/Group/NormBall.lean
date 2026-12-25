@@ -21,6 +21,8 @@ where `‖y * j s‖ ≤ R` and `‖(y * j s)⁻¹‖ ≤ R'` is covered by at m
 `(1 + 2 R R' / ε) ^ dim E` left translates of `{s | ‖j s - 1‖ ≤ ε}`.
 The theorem `MeasureTheory.measure_setOf_norm_le_and_norm_inv_le_le` gives the resulting
 bound for any left-invariant measure, without a measurability assumption on `j`.
+In particular, finite mass on the pulled-back closed ball implies σ-finiteness
+(`MeasureTheory.Measure.sigmaFinite_of_measure_setOf_norm_sub_one_le_ne_top`).
 For a right-invariant measure, the same estimate holds for `j s * y` by passing to
 the opposite group and the opposite ring.
 
@@ -101,6 +103,25 @@ theorem measure_setOf_norm_le_and_norm_inv_le_le (ν : Measure S) [ν.IsMulLeftI
         rw [hδ, Real.coe_toNNReal _ hR]
         field_simp
 
+/-- A left-invariant measure is σ-finite if it gives finite mass to the pullback of a closed ball
+of positive radius about `1` under a homomorphism to the units of a finite-dimensional real
+normed algebra. Sublevel sets bounding both the norm and the inverse norm span the group. -/
+theorem Measure.sigmaFinite_of_measure_setOf_norm_sub_one_le_ne_top (ν : Measure S)
+    [ν.IsMulLeftInvariant]
+    (j : S →* Eˣ) {ε : ℝ} (hε : 0 < ε) (hν : ν {s | ‖(j s : E) - 1‖ ≤ ε} ≠ ⊤) :
+    SigmaFinite ν := by
+  refine Measure.FiniteSpanningSetsIn.sigmaFinite (C := Set.univ)
+    { set := fun m ↦ {s | ‖(j s : E)‖ ≤ m ∧ ‖((j s)⁻¹ : Eˣ).val‖ ≤ m}
+      set_mem := fun _ ↦ Set.mem_univ _
+      finite := ?_
+      spanning := ?_ }
+  · intro m
+    have h := measure_setOf_norm_le_and_norm_inv_le_le ν j 1 (R := m) (R' := m) hε
+    simpa only [one_mul] using h.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hν.lt_top)
+  · refine Set.eq_univ_of_forall fun s ↦ ?_
+    obtain ⟨m, hm⟩ := exists_nat_ge (max ‖(j s : E)‖ ‖((j s)⁻¹ : Eˣ).val‖)
+    exact Set.mem_iUnion.2 ⟨m, max_le_iff.mp hm⟩
+
 open MulOpposite in
 /-- Let `ν` be a right-invariant measure, `j : S →* Eˣ` and `y : Eˣ`. For `ε > 0`,
 
@@ -114,10 +135,9 @@ theorem measure_setOf_norm_le_and_norm_inv_le_le_of_isMulRightInvariant
       ENNReal.ofReal ((1 + 2 * R * R' / ε) ^ finrank ℝ E) * ν {s | ‖(j s : E) - 1‖ ≤ ε} := by
   let : FiniteDimensional ℝ Eᵐᵒᵖ := (opLinearEquiv ℝ (M := E)).finiteDimensional
   have hdim : finrank ℝ Eᵐᵒᵖ = finrank ℝ E := (opLinearEquiv ℝ (M := E)).finrank_eq.symm
-  let e : S ≃ᵐ Sᵐᵒᵖ := ⟨opEquiv, measurable_mul_op, measurable_mul_unop⟩
   let νOp : Measure Sᵐᵒᵖ := Measure.map op ν
   have hmap (A : Set Sᵐᵒᵖ) : νOp A = ν (op ⁻¹' A) :=
-    e.measurableEmbedding.map_apply ν A
+    measurableEmbedding_mul_op.map_apply ν A
   let unitsOp : Eˣᵐᵒᵖ ≃* (Eᵐᵒᵖ)ˣ := Units.opEquiv.symm
   let jOp : Sᵐᵒᵖ →* (Eᵐᵒᵖ)ˣ := unitsOp.toMonoidHom.comp j.op
   let yOp : (Eᵐᵒᵖ)ˣ := unitsOp (op y)

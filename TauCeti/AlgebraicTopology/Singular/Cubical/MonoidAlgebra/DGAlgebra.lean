@@ -32,6 +32,8 @@ are also those of the DG right modules of chains of a space with a right action 
 
 ## Main results
 
+* `TauCeti.span_cubicalChainLof_ofCube_eq_top`: the chains of the cubes span the cubical chain
+  algebra.
 * `TauCeti.cubicalChainPoint_mem`, `TauCeti.cubicalChainDifferential_cubicalChainPoint`: the point
   chain `[g]` is a cycle of degree `0`.
 * `TauCeti.cubicalChainPoint_sub_one_mem`,
@@ -112,6 +114,22 @@ theorem eq_zero_of_mem_cubicalChainGrading_of_pos {i : ℤ} (hi : 0 < i)
 theorem cubicalChainLof_mem {n : ℕ} (y : NormalizedCubicalChain G R n) :
     cubicalChainLof G R n y ∈ cubicalChainGrading G R (-(n : ℤ)) :=
   (mem_cubicalChainGrading_iff G R).2 (Or.inr ⟨n, y, by simp, rfl⟩)
+
+/-- The chains of the cubes span the cubical chain algebra over `R`. -/
+theorem span_cubicalChainLof_ofCube_eq_top :
+    Submodule.span R (Set.range fun p : Σ n, SingularCube G n ↦
+      cubicalChainLof G R p.1 (NormalizedCubicalChain.ofCube G R p.2)) = ⊤ := by
+  refine Submodule.eq_top_iff'.2 fun a ↦ ?_
+  induction a using DirectSum.induction_on with
+  | zero => exact Submodule.zero_mem _
+  | of n y =>
+    rw [← DirectSum.lof_eq_of R]
+    induction y using NormalizedCubicalChain.induction_on with
+    | zero => rw [map_zero]; exact Submodule.zero_mem _
+    | add y z hy hz => rw [map_add]; exact Submodule.add_mem _ hy hz
+    | smul r y hy => rw [map_smul]; exact Submodule.smul_mem _ r hy
+    | ofCube σ => exact Submodule.subset_span ⟨⟨n, σ⟩, rfl⟩
+  | add a a' ha ha' => exact Submodule.add_mem _ ha ha'
 
 variable {G R} in
 /-- The point chain `[g]` lies in degree `0`. -/
@@ -385,6 +403,21 @@ theorem cubicalChainSumMap_lof (f : C(X, Y)) {n : ℕ} (c : NormalizedCubicalCha
 theorem cubicalChainSumMap_apply (f : C(X, Y)) (x : normalizedCubicalChainAlgebra X R) (n : ℕ) :
     cubicalChainSumMap R f x n = map R f n (x n) :=
   DirectSum.lmap_apply _ x n
+
+/-- The coefficient of the image `f x` of a point in the `0`-chain of a push-forward along an
+injective map is the coefficient of `x`. -/
+theorem zeroEquiv_cubicalChainSumMap_apply_of_injective {f : C(X, Y)} (hf : Function.Injective f)
+    (a : normalizedCubicalChainAlgebra X R) (x : X) :
+    NormalizedCubicalChain.zeroEquiv Y R (cubicalChainSumMap R f a 0) (f x) =
+      NormalizedCubicalChain.zeroEquiv X R (a 0) x := by
+  rw [cubicalChainSumMap_apply, NormalizedCubicalChain.zeroEquiv_map]
+  exact Finsupp.mapDomain_apply_of_injective hf _ x
+
+/-- The coefficient of a point in the `0`-chain of a multiple. -/
+theorem zeroEquiv_smul_apply_zero (r : R) (a : normalizedCubicalChainAlgebra X R) (x : X) :
+    NormalizedCubicalChain.zeroEquiv X R ((r • a) 0) x =
+      r * NormalizedCubicalChain.zeroEquiv X R (a 0) x := by
+  rw [DirectSum.smul_apply, map_smul, _root_.smul_apply, smul_eq_mul]
 
 /-- The push-forward along an injective map is injective. -/
 theorem cubicalChainSumMap_injective {f : C(X, Y)} (hf : Function.Injective f) :

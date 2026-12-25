@@ -290,7 +290,7 @@ private theorem HasCompactSpatialSupport.fourier_toLp_quantizeSobolev_toBesselPo
         (𝓕 (SchwartzMap.toBesselPotentialSpaceCLM t 2 v).toLp) := by
   have hw (r : ℝ) :
       (fun x : CoordinateSpace n ↦ (((1 + ‖x‖ ^ 2) ^ (r / 2) : ℝ) : ℂ)).HasTemperateGrowth :=
-    Complex.hasTemperateGrowth_ofReal.comp (Function.hasTemperateGrowth_one_add_norm_sq_rpow _ _)
+    TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow _
   set w := (ha.hasCompactSupport_quantizeSchwartzValue v).toSchwartzMap
     (a.contDiff_quantizeSchwartzValue v)
   rw [ha.quantizeSobolev_toBesselPotentialSpaceCLM,
@@ -298,7 +298,8 @@ private theorem HasCompactSpatialSupport.fourier_toLp_quantizeSobolev_toBesselPo
     SchwartzMap.fourier_toLp_toBesselPotentialSpaceCLM]
   refine Lp.ext ?_
   filter_upwards [SchwartzMap.coeFn_toLp (SchwartzMap.smulLeftCLM W
-      (fun x : CoordinateSpace n ↦ (((1 + ‖x‖ ^ 2) ^ ((t - m) / 2) : ℝ) : ℂ)) (𝓕 w)) 2,
+      (fun x : CoordinateSpace n ↦ (((1 + ‖x‖ ^ 2) ^ ((t - m) / 2) : ℝ) : ℂ)) (𝓕 w))
+      two_ne_zero volume,
     coeFn_integralOperatorLp (hA := hrow) (hB := hcol) ((SchwartzMap.smulLeftCLM V
       (fun x : CoordinateSpace n ↦ (((1 + ‖x‖ ^ 2) ^ (t / 2) : ℝ) : ℂ)) (𝓕 v)).toLp 2)]
     with ξ h₁ h₂
@@ -309,7 +310,8 @@ private theorem HasCompactSpatialSupport.fourier_toLp_quantizeSobolev_toBesselPo
     ← integral_smul]
   refine integral_congr_ae ?_
   filter_upwards [SchwartzMap.coeFn_toLp (SchwartzMap.smulLeftCLM V
-    (fun x : CoordinateSpace n ↦ (((1 + ‖x‖ ^ 2) ^ (t / 2) : ℝ) : ℂ)) (𝓕 v)) 2] with ζ hζ
+    (fun x : CoordinateSpace n ↦ (((1 + ‖x‖ ^ 2) ^ (t / 2) : ℝ) : ℂ)) (𝓕 v))
+    two_ne_zero volume] with ζ hζ
   rw [hζ, SchwartzMap.smulLeftCLM_apply_apply (hw _), fourierKernel, smul_apply, map_smul,
     smul_smul, ← Complex.ofReal_mul, mul_assoc, one_add_norm_sq_rpow_neg_mul_rpow, mul_one]
 
@@ -409,7 +411,7 @@ private theorem eLpNorm_lintegral_ofReal_mul_lt_top {B r : ℝ} (hB : 0 ≤ B) (
   have hk : AEMeasurable (uncurry fun ξ ζ : CoordinateSpace n ↦
       ENNReal.ofReal (B * (1 + ‖ξ - ζ‖) ^ (-r))) (volume.prod volume) := by
     fun_prop
-  exact (memLp_lintegral_mul hk (memLp_iff.2 hg) one_le_two
+  exact (memLp_lintegral_mul hk ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 hg) one_le_two
     (.of_forall fun ξ ↦ (hrow ξ).le) (.of_forall fun ζ ↦ (hcol ζ).le)).eLpNorm_lt_top
 
 /-- The Schur step behind conic regularity: if the integrand of the convolution formula for
@@ -432,8 +434,9 @@ private theorem HasCompactSpatialSupport.memLp_smul_fourier_toLp_quantizeSobolev
       (𝓕 (a.quantizeSobolev ha t u).toLp : Lp W 2 _) ξ) :=
     (contDiff_ofReal_one_add_norm_sq_rpow (n := 0) _).continuous.aestronglyMeasurable.smul
       (Lp.aestronglyMeasurable _)
-  refine lt_of_le_of_lt ?_ (eLpNorm_lintegral_ofReal_mul_lt_top hB hr hg)
-  refine (eLpNorm_mono_eNorm_ae hfm.restrict ?_).trans
+  refine (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
+    (lt_of_le_of_lt ?_ (eLpNorm_lintegral_ofReal_mul_lt_top hB hr hg))
+  refine (eLpNorm_mono_eNorm_ae (ε' := ℝ≥0∞) hfm.restrict ?_).trans
     (eLpNorm_mono_measure _ Measure.restrict_le_self)
   filter_upwards [ae_restrict_of_ae (ha.fourier_toLp_quantizeSobolev_ae_eq t u),
     ae_restrict_mem hΓ'] with ξ hξ hξΓ'
@@ -757,11 +760,10 @@ theorem HasCompactSpatialSupport.isMicrolocallySobolevAt_toDistribution_quantize
     exact φ.tsupport_subset (subset_tsupport _ hφ)
   obtain ⟨U, hU, Γ, hΓo, hξΓ, hcone, hL⟩ := hu.exists_nhds_cone_forall_memLp_quantizeSobolev
   -- Cutoffs `ψ` with `ψ x = 1`, and `φ` equal to `1` near `tsupport ψ`, both supported in `U`.
-  have hW : interior U ∩ Ω ∈ 𝓝 x := inter_mem (interior_mem_nhds.2 hU) (Ω.isOpen.mem_nhds hx)
   obtain ⟨ψ, hψW, hψx⟩ :=
-    TestFunction.exists_tsupport_subset_apply_eq (n := ⊤) hW inter_subset_right (1 : ℂ)
-  obtain ⟨φ, hφ1, hφW⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤)
-    ψ.hasCompactSupport (isOpen_interior.inter Ω.isOpen) hψW inter_subset_right
+    TestFunction.exists_tsupport_subset_apply_eq (n := ⊤) (interior_mem_nhds.2 hU) hx (1 : ℂ)
+  obtain ⟨φ, hφ1, hφW⟩ := TestFunction.exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ)
+    ψ.hasCompactSupport (isOpen_interior.mem_nhdsSet.2 hψW) ψ.tsupport_subset
   -- `ψ Op(a) = Op(c)` for the symbol `c = ψ # a`, which vanishes outside `tsupport ψ`.
   set ψ' := TestFunction.toSchwartzMapCLM ℂ ψ
   have hψ' : (ψ' : CoordinateSpace n → ℂ) = ψ := TestFunction.coe_toSchwartzMapCLM ψ
@@ -781,7 +783,7 @@ theorem HasCompactSpatialSupport.isMicrolocallySobolevAt_toDistribution_quantize
     have hTφ : (toDistribution Ω u.toDistr).cutoffTempered φ = v.toDistr := by simp [v]
     have hφS := hTφ ▸ v.memSobolev_toDistr
     have hφv : hφS.toBesselPotentialSpace = v := hφS.toBesselPotentialSpace_eq_of_toDistr_eq hTφ
-    have hLc := hφv ▸ hL φ (hφW.trans (inter_subset_left.trans interior_subset)) hφS c hc
+    have hLc := hφv ▸ hL φ (hφW.trans interior_subset) hφS c hc
     have hAS : MemSobolev (t - (0 + m)) 2 (TemperedDistribution.smulLeftCLM ℂ
         (ψ : CoordinateSpace n → ℂ) (a.quantizeSobolev ha t v).toDistr) :=
       hψc t v ▸ BesselPotentialSpace.memSobolev_toDistr _
@@ -840,8 +842,7 @@ private theorem isMicrolocallySobolevAt_toDistribution_of_forall_memLp {s t : �
       MemLp (fun η ↦ (((1 + ‖η‖ ^ 2) ^ ((s - t) / 2) : ℝ) : ℂ) •
         (𝓕 (BesselPotentialSpace.smulLeftCLM t φ u).toLp : Lp ℂ 2 _) η) 2 (volume.restrict Γ)) :
     (toDistribution Ω u.toDistr).IsMicrolocallySobolevAt s x ξ := by
-  obtain ⟨φ, hφU, hφx⟩ := TestFunction.exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem hU (Ω.isOpen.mem_nhds hx)) inter_subset_right (1 : ℂ)
+  obtain ⟨φ, hφU, hφx⟩ := TestFunction.exists_tsupport_subset_apply_eq (n := ⊤) hU hx (1 : ℂ)
   set v := BesselPotentialSpace.smulLeftCLM t (TestFunction.toSchwartzMapCLM ℂ φ) u
   have hφv : TemperedDistribution.smulLeftCLM ℂ (φ : CoordinateSpace n → ℂ) u.toDistr =
       v.toDistr := by
@@ -850,7 +851,7 @@ private theorem isMicrolocallySobolevAt_toDistribution_of_forall_memLp {s t : �
   refine TemperedDistribution.isMicrolocallySobolevAt_toDistribution_iff.2
     ⟨φ, by simp [hφx], Γ, hΓ, hξ, hcone, t, hφS, ?_⟩
   rw [hφS.toBesselPotentialSpace_eq_of_toDistr_eq hφv]
-  exact h _ (by rw [TestFunction.coe_toSchwartzMapCLM]; exact hφU.trans inter_subset_left)
+  exact h _ (by rw [TestFunction.coe_toSchwartzMapCLM]; exact hφU)
 
 /-- **Microlocal elliptic regularity on `H^t`.** Let `a` be a scalar symbol of order `m` with
 compact spatial support which is elliptic at the frequencies of norm at least `R` in an open cone

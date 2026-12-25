@@ -8,28 +8,41 @@ module
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
+public import Mathlib.RingTheory.TensorProduct.Maps
 
 import Mathlib.Algebra.Category.Ring.Constructions
+import Mathlib.RingTheory.RingHom.Surjective
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 import TauCeti.RingTheory.TensorProduct.Pi
 
 /-!
-# Faithful flatness of finite products under cobase change in `CommRingCat`
+# Pushouts in `CommRingCat`: finite products and generation
 
 If `Pᵢ = A' ⊗_A Bᵢ` are pushouts in `CommRingCat` along a common map `A → A'`, then `∏ Pᵢ` is the
 pushout of `∏ Bᵢ` along `A → A'` (`TauCeti.isPushout_pi`), so faithful flatness of a map
 `A → ∏ Bᵢ` passes to the cobase-changed map `A' → ∏ Pᵢ`, although the factors `A → Bᵢ` need not
 be faithfully flat individually.
 
+The same holds for bijectivity: if `A → ∏ Bᵢ` is bijective, exhibiting `A` as a finite product,
+then so is `A' → ∏ Pᵢ`. Injectivity follows from faithful flatness. For surjectivity, each
+`A' → Pᵢ` is surjective as a cobase change of the surjection `A → Bᵢ`, and the images in `A'` of
+the idempotents of `A` lifting the unit vectors of `∏ Bᵢ` glue the preimages of the components.
+
+A pushout is generated as a ring by the images of its two components.
+
 ## Main statements
 
 * `RingHom.FaithfullyFlat.pi_of_isPushout`: cobase change in `CommRingCat` of a faithfully flat
   map into a finite product.
+* `CommRingCat.bijective_pi_of_isPushout`: cobase change in `CommRingCat` of a decomposition of a
+  ring as a finite product.
+* `CommRingCat.surjective_productMap_of_isPushout`: the tensor product over `ℤ` of the two
+  components surjects onto a pushout in `CommRingCat`.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory TensorProduct
 
 universe u
 
@@ -68,3 +81,54 @@ theorem pi_of_isPushout {ι : Type*} [_root_.Finite ι] {A A' : CommRingCat.{u}}
     (.of_linearEquiv _ _ hpo.symm.out.equiv.symm)
 
 end RingHom.FaithfullyFlat
+
+namespace CommRingCat
+
+/-- **Cobase change of a finite product decomposition.** If `A → ∏ Bᵢ` is bijective and the
+squares `A ⟶ Bᵢ ⟶ Pᵢ`, `A ⟶ A' ⟶ Pᵢ` are pushouts in `CommRingCat`, then `A' → ∏ Pᵢ` is
+bijective. -/
+theorem bijective_pi_of_isPushout {ι : Type*} [_root_.Finite ι] {A A' : CommRingCat.{u}}
+    {B P : ι → CommRingCat.{u}} {f : ∀ i, A ⟶ B i} {g : A ⟶ A'} {inl : ∀ i, B i ⟶ P i}
+    {inr : ∀ i, A' ⟶ P i} (hf : Function.Bijective (RingHom.pi fun i ↦ (f i).hom))
+    (h : ∀ i, IsPushout (f i) g (inl i) (inr i)) :
+    Function.Bijective (RingHom.pi fun i ↦ (inr i).hom) := by
+  classical
+  cases nonempty_fintype ι
+  refine ⟨((RingHom.FaithfullyFlat.of_bijective hf).pi_of_isPushout h).injective, fun y ↦ ?_⟩
+  -- Each `A' → Pᵢ` is surjective, as a cobase change of the surjection `A → Bᵢ`.
+  have := RingHom.isStableUnderCobaseChange_toMorphismProperty_iff.mpr
+    RingHom.surjective_isStableUnderBaseChange
+  have hsurj (i : ι) : Function.Surjective (inr i) :=
+    MorphismProperty.of_isPushout (P := RingHom.toMorphismProperty
+      fun {X Y : Type u} [CommRing X] [CommRing Y] (φ : X →+* Y) ↦ Function.Surjective φ)
+      (h i).flip ((Function.surjective_eval i).comp hf.2)
+  choose x hx using fun i ↦ hsurj i (y i)
+  -- The idempotent `e i` of `A` maps to `1` in `Bᵢ` and to `0` in the other factors.
+  choose e he using fun i ↦ hf.2 (Pi.single i 1)
+  have hinr (i j : ι) : inr j (g (e i)) = Pi.single (M := fun i ↦ P i) i 1 j := by
+    rw [← CommRingCat.comp_apply, ← (h j).w, CommRingCat.comp_apply]
+    have hj := congrFun (he i) j
+    simp only [RingHom.pi_apply] at hj
+    rw [hj]
+    by_cases hij : j = i
+    · subst hij
+      simp
+    · simp [hij]
+  refine ⟨∑ i, g (e i) * x i, funext fun j ↦ ?_⟩
+  simp only [RingHom.pi_apply, map_sum, map_mul, hinr]
+  rw [Finset.sum_eq_single j (fun i _ hij ↦ by rw [Pi.single_eq_of_ne' hij, zero_mul])
+    (by simp), Pi.single_eq_same, one_mul, hx]
+
+/-- A pushout of commutative rings is generated, as a ring, by the images of its two components:
+the ring homomorphism from the tensor product over `ℤ` is surjective. -/
+theorem surjective_productMap_of_isPushout {R A B C : CommRingCat.{u}} {f : R ⟶ A}
+    {g : R ⟶ B} {i : A ⟶ C} {j : B ⟶ C} (h : IsPushout f g i j) :
+    Function.Surjective
+      (Algebra.TensorProduct.productMap i.hom.toIntAlgHom j.hom.toIntAlgHom) := by
+  rw [← AlgHom.coe_toRingHom, ← RingHom.range_eq_top, ← top_le_iff,
+    ← closure_range_union_range_eq_top_of_isPushout h, Subring.closure_le]
+  rintro _ (⟨a, rfl⟩ | ⟨b, rfl⟩)
+  · exact ⟨a ⊗ₜ 1, by simp⟩
+  · exact ⟨1 ⊗ₜ b, by simp⟩
+
+end CommRingCat

@@ -21,11 +21,12 @@ vanishes on every sphere: `c₁ : π₂(T*M, p) → ℤ` is zero at every point 
 `ω`, which makes the symplectic area of every sphere vanish, this is the symplectic asphericity of
 cotangent bundles that Hamiltonian Floer theory on `T*M` assumes.
 
-The proof uses the fibre negation `ν(q, p) = (q, -p)`, the fibre dilation by `-1`
-(`TauCeti.vectorBundleScalarDiffeomorph`).
+The proof uses the fibre negation `ν(q, p) = (q, -p)` (`TauCeti.CotangentBundle.fiberNeg`), the
+fibre dilation by `-1` (`TauCeti.vectorBundleScalarDiffeomorph`), defined in
+`TauCeti.Geometry.Symplectic.Cotangent.Bundle.Fiberwise`.
 
-* It is anti-symplectic, `ν^* ω = -ω` (`TauCeti.CotangentBundle.mpullback_fiberNeg_symplecticForm`),
-  so it reverses the first Chern number
+* It is anti-symplectic, `ν^* ω = -ω` (`TauCeti.CotangentBundle.mpullback_fiberNeg_symplecticForm`,
+  also from `Fiberwise`), so it reverses the first Chern number
   (`TauCeti.SmoothTwoForm.IsNondegenerate.firstChernHom_map_of_mpullback_eq_neg`).
 * It is homotopic to the identity through the fibre dilations by `1 - 2t`, `t ∈ [0, 1]`
   (`TauCeti.CotangentBundle.fiberNegHomotopy`), so it preserves the first Chern number.
@@ -52,8 +53,6 @@ base may have boundary or corners.
 
 ## Main results
 
-* `TauCeti.CotangentBundle.mpullback_fiberNeg_symplecticForm`: the fibre negation is
-  anti-symplectic.
 * `TauCeti.CotangentBundle.fiberNegHomotopy`: the fibre negation is homotopic to the identity.
 * `TauCeti.CotangentBundle.firstChernHom_symplecticForm_eq_zero`: the first Chern number of the
   canonical symplectic form vanishes on `π₂(T*M, p)`.
@@ -87,31 +86,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   [ChartedSpace H M] [IsManifold I ∞ M]
 
 variable (I M) in
-/-- The fibre negation `(q, p) ↦ (q, -p)` of the cotangent bundle, the fibre dilation by `-1`. -/
-def fiberNeg : CotangentBundle I M ≃ₘ⟮I.prod 𝓘(ℝ, E →L[ℝ] ℝ), I.prod 𝓘(ℝ, E →L[ℝ] ℝ)⟯
-    CotangentBundle I M :=
-  vectorBundleScalarDiffeomorph (I := I) (F := E →L[ℝ] ℝ)
-    (V := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (fun _ ↦ (-1 : ℝ)) (contMDiff_const (n := ∞))
-    fun _ ↦ neg_ne_zero.2 one_ne_zero
-
-@[simp]
-theorem fiberNeg_apply (p : CotangentBundle I M) : fiberNeg I M p = ⟨p.proj, -p.snd⟩ := by
-  simp [fiberNeg]
-
-/-- The fibre negation is an involution. -/
-@[simp]
-theorem fiberNeg_symm : (fiberNeg I M).symm = fiberNeg I M :=
-  Diffeomorph.ext fun p ↦ by simp [fiberNeg, vectorBundleScalarDiffeomorph_symm]
-
-/-- **The fibre negation is anti-symplectic**: it pulls the canonical symplectic form back to its
-negative, `ν^* ω = -ω`. -/
-theorem mpullback_fiberNeg_symplecticForm :
-    SmoothForm.mpullback _ (fiberNeg I M).contMDiff (symplecticForm I M) = -symplecticForm I M := by
-  rw [fiberNeg, mpullback_vectorBundleScalarDiffeomorph_symplecticForm (neg_ne_zero.2 one_ne_zero)]
-  ext x v
-  simp
-
-variable (I M) in
 /-- **The fibre negation is homotopic to the identity**, through the fibre dilations
 `(q, p) ↦ (q, (1 - 2t) p)`, `t ∈ [0, 1]`. -/
 def fiberNegHomotopy :
@@ -135,18 +109,17 @@ variable [FiniteDimensional ℝ E]
 
 /-- **The first Chern number of a cotangent bundle vanishes on tori.** For every almost complex
 structure `J` on `T*M` tamed by the canonical symplectic form `ω`, regarded at any smoothness level
-`n` and with any complex model fibre `G`, the clutching number of `(T(T*M), J)` vanishes on every
-map `u` of the torus, read as a map of the square agreeing on opposite edges. -/
+`n` and with any complex model fibre `G`, the torus clutching number of `(T(T*M), J)` vanishes on
+every map `u` of the square. -/
 theorem torusClutchingNumber_symplecticForm_eq_zero (G : Type*) [NormedAddCommGroup G]
     [NormedSpace ℂ G] [FiniteDimensional ℂ G]
     [Fact (Module.finrank ℝ (E × (E →L[ℝ] ℝ)) = 2 * Module.finrank ℂ G)]
     {J : SmoothAlmostComplexStructure (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (CotangentBundle I M)}
     (hJ : (symplecticForm I M).Tames J) (n : ℕ∞)
-    (u : C(Fin 2 → unitInterval, CotangentBundle I M)) (hR : ∀ t, u ![1, t] = u ![0, t])
-    (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    (u : C(Fin 2 → unitInterval, CotangentBundle I M)) :
     torusClutchingNumber G (J.toContMDiff n).toContinuousComplexStructure.Fiber u = 0 :=
   hJ.torusClutchingNumber_eq_zero_of_mpullback_eq_neg G n (fiberNeg I M)
-    mpullback_fiberNeg_symplecticForm (fiberNegHomotopy I M) u hR hT
+    mpullback_fiberNeg_symplecticForm (fiberNegHomotopy I M) u
 
 variable [T2Space M] [SigmaCompactSpace M]
 
@@ -165,18 +138,16 @@ theorem isSymplecticallyAtoroidal_symplecticForm :
     (symplecticForm I M).IsSymplecticallyAtoroidal where
   isNondegenerate := isSymplectic_symplecticForm.isNondegenerate
   vanishesOnTori := by
-    rw [symplecticForm_eq_neg_mextDeriv, ← mextDeriv_neg]
-    exact vanishesOnTori_mextDeriv ((liouvilleForm I M).isSmoothForm.of_le (by simp)).neg
+    rw [← mextDeriv_neg_liouvilleForm]
+    exact vanishesOnTori_mextDeriv ((-liouvilleForm I M).isSmoothForm.of_le (by simp))
   torusChernNumber_eq_zero u := by
     have h := (isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate
     let G := EuclideanSpace ℂ (Fin (Module.finrank ℝ (E × (E →L[ℝ] ℝ)) / 2))
     have : Fact (Module.finrank ℝ (E × (E →L[ℝ] ℝ)) = 2 * Module.finrank ℂ G) :=
       ⟨h.two_mul_finrank_euclideanSpace (u 0)⟩
     obtain ⟨J, hJ⟩ := h.exists_compatible
-    by_cases hu : (∀ t, u ![1, t] = u ![0, t]) ∧ ∀ s, u ![s, 1] = u ![s, 0]
-    · rw [h.torusChernNumber_eq_torusClutchingNumber G hJ.tames ⊤ u]
-      exact torusClutchingNumber_symplecticForm_eq_zero G hJ.tames ⊤ u hu.1 hu.2
-    · exact h.torusChernNumber_eq_zero_of_not_periodic hu
+    rw [h.torusChernNumber_eq_torusClutchingNumber G hJ.tames ⊤ u]
+    exact torusClutchingNumber_symplecticForm_eq_zero G hJ.tames ⊤ u
 
 /-- **Cotangent bundles are symplectically aspherical**: the symplectic area and the first Chern
 number of every sphere vanish. -/

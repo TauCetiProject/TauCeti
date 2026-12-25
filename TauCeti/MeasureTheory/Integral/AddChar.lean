@@ -12,12 +12,15 @@ import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
-# Integrals of additive characters over cosets
+# Integrals and Fourier coefficients of additive characters
 
 An additive character `χ` that is nontrivial on an additive subgroup `H` has integral zero over
 every coset `x₀ + H`, for any right-invariant measure: translating by an element `v ∈ H` with
 `χ v ≠ 1` multiplies the integral by `χ v` and leaves the coset unchanged. No finiteness of the
 measure or integrability of `χ` is needed, because the Bochner integral is totalized.
+
+Testing an absolutely summable character series against the inverse of a character selects all
+terms with that character, including when the coefficients are themselves integrals.
 
 ## Main results
 
@@ -27,8 +30,13 @@ measure or integrability of `χ` is needed, because the Bochner integral is tota
   right-invariant probability measure.
 * `AddChar.tsum_eq_integral_tsum_smul`: term-by-term extraction of the trivial-character sub-sum
   of an absolutely summable Banach-space series.
+* `AddChar.integral_inv_smul_tsum_coe_circle_smul`: extraction at a tested character.
+* `AddChar.integral_inv_smul_integral_tsum_coe_circle_smul`: extraction when the coefficients
+  are integrals over another measure space.
 * `AddChar.integral_smul_eq_zero_of_smul_comp_add`: vanishing of `∫ y, (ψ y : ℂ) • f y ∂μ` when
   `f` has a quasi-period `c • f (x + a) = f x` with `(ψ a : ℂ) ≠ c`.
+* `AddChar.prod_setIntegral_mul_eq_single`: a product of integrals of `ψ(t_j w) f_j(w)` over a set
+  of mass one in which all but one factor are trivial.
 
 ## References
 
@@ -124,6 +132,54 @@ theorem tsum_eq_integral_tsum_smul [IsProbabilityMeasure μ] {ι E : Type*}
         funext x
         exact tsum_subtype_eq_of_support_subset (hsupp_f x)
 
+section FourierCoefficients
+
+variable {G E ι : Type*} [AddCommGroup G] [MeasurableSpace G] [MeasurableAdd G]
+  {μ : Measure G} [μ.IsAddLeftInvariant] [IsProbabilityMeasure μ]
+  [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+/-- A Fourier coefficient of an absolutely summable character series with values in a complex
+Banach space is the sum of the coefficients with the tested character `ψ`. -/
+theorem integral_inv_smul_tsum_coe_circle_smul [CompleteSpace E]
+    (ψ : AddChar G Circle) (χ : ι → AddChar G Circle) (c : ι → E)
+    (hχ : ∀ i, AEStronglyMeasurable (fun x ↦ ((χ i - ψ : AddChar G Circle) x : ℂ)) μ)
+    (hc : Summable fun i ↦ ‖c i‖) :
+    ∫ x, (ψ x : ℂ)⁻¹ • (∑' i, (χ i x : ℂ) • c i) ∂μ =
+      ∑' i : ↑({i | χ i = ψ} : Set ι), c i := by
+  have hsum (x : G) : (ψ x : ℂ)⁻¹ • (∑' i, (χ i x : ℂ) • c i) =
+      ∑' i, ((χ i - ψ : AddChar G Circle) x : ℂ) • c i := by
+    rw [← tsum_const_smul'']
+    apply tsum_congr
+    intro i
+    simp only [smul_smul, sub_apply, map_neg_eq_inv, Circle.coe_mul, Circle.coe_inv]
+    rw [mul_comm]
+  simp_rw [hsum]
+  exact (tsum_eq_integral_tsum_smul μ hχ hc (S := {i | χ i = ψ}) (fun _ ↦ sub_eq_zero)).symm
+
+/-- Fourier extraction for a countable series whose terms are absolutely integrable in total
+norm over a second measure space. Only the character factor depends on the outer variable. -/
+theorem integral_inv_smul_integral_tsum_coe_circle_smul {X : Type*}
+    [Countable ι] [MeasurableSpace X] {ν : Measure X}
+    (ψ : AddChar G Circle) (χ : ι → AddChar G Circle) (k : ι → X → E)
+    (hχ : ∀ i, AEStronglyMeasurable (fun x ↦ ((χ i - ψ : AddChar G Circle) x : ℂ)) μ)
+    (hk : ∀ i, Integrable (k i) ν) (hs : Summable fun i ↦ ∫ x, ‖k i x‖ ∂ν) :
+    ∫ y, (ψ y : ℂ)⁻¹ • (∫ x, ∑' i, (χ i y : ℂ) • k i x ∂ν) ∂μ =
+      ∑' i : ↑({i | χ i = ψ} : Set ι), ∫ x, k i x ∂ν := by
+  by_cases hE : CompleteSpace E
+  · have hintegral (y : G) : (∫ x, ∑' i, (χ i y : ℂ) • k i x ∂ν) =
+        ∑' i, (χ i y : ℂ) • ∫ x, k i x ∂ν := by
+      calc
+        _ = ∑' i, ∫ x, (χ i y : ℂ) • k i x ∂ν :=
+          (integral_tsum_of_summable_integral_norm (F := fun i x ↦ (χ i y : ℂ) • k i x)
+            (fun i ↦ (hk i).smul (χ i y : ℂ)) (by simpa [norm_smul] using hs)).symm
+        _ = _ := by simp only [integral_smul]
+    simp_rw [hintegral]
+    exact ψ.integral_inv_smul_tsum_coe_circle_smul χ _ hχ
+      (hs.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun _ ↦ norm_integral_le_integral_norm _))
+  · simp [integral_of_not_completeSpace hE]
+
+end FourierCoefficients
+
 /-- If `f : G → E` satisfies the quasi-periodicity relation `∀ x, c • f (x + a) = f x` and
 `(ψ a : ℂ) ≠ c`, then `∫ y, (ψ y : ℂ) • f y ∂μ = 0`. -/
 theorem integral_smul_eq_zero_of_smul_comp_add {E : Type*} [NormedAddCommGroup E]
@@ -147,5 +203,16 @@ theorem integral_smul_eq_zero_of_smul_comp_add {E : Type*} [NormedAddCommGroup E
   have hsub : ((ψ a : ℂ) - c) • ∫ y, (ψ y : ℂ) • f y ∂μ = 0 := by
     rw [sub_smul, hcmul, sub_self]
   exact (smul_eq_zero.mp hsub).resolve_left (sub_ne_zero.mpr hψ)
+
+/-- **A product of integrals with one nontrivial factor.** Let `μ` give a set `s` of a ring `F`
+mass one and let `ψ` be an additive character of `F`. For finitely many `t_j ∈ F` and functions
+`f_j` on `F` with `t_j = 0` and `f_j = 1` for `j ≠ j₀`, the product over `j` of
+`∫_s ψ(t_j w) f_j(w) dμ(w)` is `∫_s f_{j₀}(w) ψ(t_{j₀} w) dμ(w)`. -/
+theorem prod_setIntegral_mul_eq_single {F : Type*} [Ring F] [MeasurableSpace F] {μ : Measure F}
+    {s : Set F} (hμ : μ s = 1) (ψ : AddChar F Circle) {ι : Type*} [Fintype ι] (j₀ : ι)
+    {t : ι → F} {f : ι → F → ℂ} (ht : ∀ j ≠ j₀, t j = 0) (hf : ∀ j ≠ j₀, f j = 1) :
+    ∏ j, ∫ w in s, (ψ (t j * w) : ℂ) * f j w ∂μ = ∫ w in s, f j₀ w * (ψ (t j₀ * w) : ℂ) ∂μ := by
+  rw [Fintype.prod_eq_single j₀ fun j hj ↦ by simp [ht j hj, hf j hj, measureReal_def, hμ]]
+  exact integral_congr_ae (Filter.Eventually.of_forall fun w ↦ mul_comm _ _)
 
 end AddChar

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.MaximumPrinciple.Drift
-import TauCeti.MeasureTheory.Function.Lp.Indicator
+import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 import TauCeti.Analysis.PDE.EnergyForm.LowerOrder
 import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.Basic
 import TauCeti.Analysis.Sobolev.W1p.LevelSet
@@ -209,7 +209,11 @@ private theorem UniformlyEllipticOn.ofReal_le_mul_eLpNorm_indicator_of_not_ae_va
   set Γ := {x | l < W1p.value u x ∧ W1p.gradient u x ≠ 0}
   have hmem : v ∈ w1p0Submodule mu Omega 2 :=
     W1p.posPartAbove_mem_w1p0Submodule_of_le (by norm_num) hk hkl hboundary
-  have hfq : MemLp f q μ := W1p.memLp_value_of_eLpNorm_le (hsob v hmem)
+  have hfq : MemLp f q μ := W1p.memLp_value_of_eLpNorm_le
+    (by
+      rintro rfl
+      rw [ENNReal.inv_zero, add_top] at hpq
+      exact ENNReal.inv_ne_top.2 two_ne_zero hpq.symm) (hsob v hmem)
   have hΓ : MeasurableSet Γ := W1p.measurableSet_lt_value_and_gradient_ne_zero u l
   -- `λ ‖∇v‖² ≤ ∫_Γ (σ + β + |d|) |∇v| v ≤ ‖1_Γ (σ + β + |d|)‖_p ‖∇v‖₂ ‖v‖_q`, since `∇v = 0`
   -- almost everywhere outside `Γ`.
@@ -287,7 +291,7 @@ private theorem UniformlyEllipticOn.value_le_const_of_memLp_drift_of_forall_posP
     rwa [ENNReal.zero_rpow_of_pos hexp, mul_zero] at h
   have hdrift : Tendsto (fun j ↦ eLpNorm ((Γ j).indicator fun x ↦ ‖d x‖) p μ) atTop (𝓝 0) := by
     simp_rw [eLpNorm_indicator_eq_eLpNorm_restrict (hΓ _).nullMeasurableSet]
-    exact hd.norm.tendsto_eLpNorm_restrict_of_tendsto_measure hp1 hp htend
+    exact hd.norm.tendsto_eLpNorm_restrict_of_tendsto_measure hp htend
   have hsum : Tendsto (fun j ↦ eLpNorm ((Γ j).indicator fun x ↦ C + ‖d x‖) p μ) atTop (𝓝 0) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (by simpa using hconst.add hdrift) (fun _ ↦ zero_le) fun j ↦ ?_
@@ -438,7 +442,12 @@ theorem UniformlyEllipticOn.value_le_of_memLp_drift_of_nonneg_of_forall_eLpNorm_
     he hc_bound he_bound hsign hm hpq hsob le_rfl (u := u - v) (by rwa [W1p.posPartAbove_zero])
     fun φ hφ ↦ by
       have hφq : MemLp (W1p.value (φ : W1p mu Omega 2)) q (mu.restrict Omega) :=
-        W1p.memLp_value_of_eLpNorm_le (hsob _ φ.property)
+        W1p.memLp_value_of_eLpNorm_le
+          (by
+            rintro rfl
+            rw [ENNReal.inv_zero, add_top] at hpq
+            exact ENNReal.inv_ne_top.2 two_ne_zero hpq.symm)
+          (hsob _ φ.property)
       have : r.HolderTriple s (r⁻¹ + s⁻¹)⁻¹ := ⟨(inv_inv _).symm⟩
       have : (r⁻¹ + s⁻¹)⁻¹.HolderTriple q 1 := ⟨by rw [inv_inv, inv_one, hrsq]⟩
       have hint_b : ∫ x in Omega, ⟪b x, W1p.gradient (u - v) x⟫_ℝ *

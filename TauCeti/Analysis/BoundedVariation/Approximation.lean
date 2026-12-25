@@ -13,7 +13,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.SmoothSeries
 import TauCeti.Analysis.Convolution.Basic
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 
@@ -354,7 +354,7 @@ private theorem sum_integral_mul_shrinking_convolution_le (hu : LocallyIntegrabl
     rw [mollifiedPiece, integral_mul_convolution_eq_integral_mul_integral_comp_sub ψ.continuous
       ψ.hasCompactSupport (ρn (n k)).integrable_normed (ρn (n k)).hasCompactSupport_normed
       ((hv k).locallyIntegrable.locallyIntegrableOn univ) fun _ _ _ _ => mem_univ _]
-    exact ContDiffBump.integral_shrinking_normed_mul one_pos (n k) (J k)
+    simpa only [smul_eq_mul] using ContDiffBump.integral_shrinking_normed_smul one_pos (n k) (J k)
   have hint (k : ℕ) : Integrable (fun s => ρ s * J k (((n k : ℝ) + 1)⁻¹ • s)) μ :=
     ((ρn 0).continuous_normed.mul
       ((hJ k).comp (continuous_const_smul _))).integrable_of_hasCompactSupport

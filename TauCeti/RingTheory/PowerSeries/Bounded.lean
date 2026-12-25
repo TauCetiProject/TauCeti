@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.TateAlgebra
+import TauCeti.Topology.UniformSpace.UniformConvergence.Weighted
 
 /-!
 # Power series with bounded weighted coefficients
@@ -25,13 +26,14 @@ evaluation of bounded series are in `TauCeti.RingTheory.PowerSeries.OpenDisc.Bou
 
 The norm and completeness constructions follow the restricted-series instances in
 `TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Basic`, using Mathlib's `PowerSeries.gaussNorm` and
-`PowerSeries.HasGaussNorm`; completeness reuses its uniform weighted limit
-`TauCeti.MvPowerSeries.exists_weighted_uniform_limit`.
+`PowerSeries.HasGaussNorm`; completeness reuses the uniform weighted limit
+`TauCeti.exists_uniform_weighted_error_le`.
 
 ## Main definitions
 
 * `PowerSeries.HasGaussNorm.subring R R₀`: the subring of series with bounded weighted
   coefficient norms at the radius `R₀`.
+* `PowerSeries.HasGaussNorm.submodule R R₀`: the same series as an `R`-submodule of `R⟦X⟧`.
 
 ## Main results
 
@@ -88,6 +90,28 @@ theorem IsRestricted.subring_le_hasGaussNormSubring :
     IsRestricted.subring R₀ ≤ HasGaussNorm.subring R R₀ :=
   fun _ hf ↦ TauCeti.PowerSeries.hasGaussNorm_of_isRestricted hf
 
+variable (R R₀) in
+/-- The power series over an ultrametric normed ring whose weighted coefficient norms
+`‖aₙ‖ R₀ⁿ` are bounded, as an `R`-submodule of the formal power series. -/
+protected noncomputable def HasGaussNorm.submodule : Submodule R R⟦X⟧ where
+  toAddSubmonoid := (HasGaussNorm.subring R R₀).toAddSubmonoid
+  smul_mem' a f hf := by
+    rw [smul_eq_C_mul]
+    exact (HasGaussNorm.subring R R₀).mul_mem
+      (IsRestricted.subring_le_hasGaussNormSubring (isRestricted_C R₀ a)) hf
+
+/-- Membership in the submodule of bounded series is boundedness of the weighted coefficient
+norms. -/
+@[simp]
+theorem HasGaussNorm.mem_submodule :
+    f ∈ HasGaussNorm.submodule R R₀ ↔ f.HasGaussNorm norm R₀ :=
+  HasGaussNorm.mem_subring
+
+/-- At the radius `1`, the submodule of bounded series consists of the series with bounded
+coefficients. -/
+theorem HasGaussNorm.mem_submodule_one_iff :
+    f ∈ HasGaussNorm.submodule R 1 ↔ BddAbove (Set.range fun n ↦ ‖coeff n f‖) :=
+  HasGaussNorm.mem_subring_one_iff
 
 end PowerSeries
 
@@ -178,7 +202,7 @@ instance [NormOneClass R] : NormOneClass (HasGaussNorm.subring R R₀) where
 /-- The Gauss norm on bounded series is complete over a complete coefficient ring. -/
 instance [CompleteSpace R] : CompleteSpace (HasGaussNorm.subring R R₀) := by
   refine Metric.complete_of_cauchySeq_tendsto fun F hF ↦ ?_
-  obtain ⟨a, hunif⟩ := TauCeti.MvPowerSeries.exists_weighted_uniform_limit (R₀ ^ ·)
+  obtain ⟨a, hunif⟩ := TauCeti.exists_uniform_weighted_error_le (R₀ ^ ·)
     (fun k n ↦ coeff n (F k : R⟦X⟧)) (by
       intro ε hε
       obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp hF ε hε

@@ -736,10 +736,7 @@ theorem finrank_quotient_range_sectionChartSobolevExtension_of_isFormalAdjoint
     Module.finrank ℂ (sectionChartSobolevSpace he' φ t' χ hχ b' (s - m) ⧸
       LinearMap.range (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s
         (s - m)).toLinearMap) = Module.finrank ℂ (LinearMap.ker Q) := by
-  have hQ := mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hE hF hP
-    (.of_compactSpace Q) hPQ
-  have hQe : IsSectionClassicalElliptic m Q :=
-    (isSectionClassicalElliptic_iff_of_isFormalAdjoint hμ hE hF hP (.of_compactSpace Q) hPQ).2 hPe
+  obtain ⟨hQ, hQe⟩ := mem_and_isSectionClassicalElliptic_of_isFormalAdjoint hμ hE hF hP hPe hPQ
   -- The extensions `P : H^s(M; E) → H^{s - m}(M; F)` and `Q : H^s(M; F) → H^{s - m}(M; E)`.
   have hLP : (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m)).IsFredholm :=
     hPe.isFredholm_sectionChartSobolevExtension hP hψ hρψ hφ hχφ s

@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
 public import TauCeti.Analysis.Matrix.Sqrt
 public import TauCeti.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Measure.WithDensity
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.Distributions.Gaussian.Pi
 
@@ -42,7 +43,8 @@ form into the one of `S⁻¹`.
 The real-valued density is continuous in the observation
 (`continuous_multivariateGaussianPDFReal`). For a positive covariance determinant the shifted
 and scaled density has a positive lower bound on each ball
-(`exists_pos_le_multivariateGaussianPDFReal_of_norm_le`).
+(`exists_pos_le_multivariateGaussianPDFReal_of_norm_le`), so a measure that integrates it is
+finite on balls (`measure_norm_le_lt_top_of_integrable_multivariateGaussianPDFReal`).
 
 ## Main definitions
 
@@ -54,6 +56,11 @@ and scaled density has a positive lower bound on each ball
 * `TauCeti.Probability.multivariateGaussianPDFReal_smul` — a scaling formula for the density
   expression at `c • S`, for every real `c` and every `S`; it is a Lebesgue density of
   `multivariateGaussian m (c • S)` only when `(c • S).PosDef`;
+* `TauCeti.Probability.log_multivariateGaussianPDFReal_smul` — for `c > 0` and `det S > 0`, the
+  logarithm of the density expression at `c • S` (the log-density of
+  `multivariateGaussian m (c • S)` when `S.PosDef`);
+* `TauCeti.Probability.multivariateGaussianPDFReal_sub_smul` — the centered isotropic likelihood
+  `φ_v(y - c • x)` is a constant multiple of the density of `N(c⁻¹ • y, (v / c ^ 2) • 1)` at `x`;
 * `TauCeti.Probability.hasGradientAt_multivariateGaussianPDFReal` and
   `TauCeti.Probability.hasGradientAt_log_multivariateGaussianPDFReal` — for symmetric `S`, the
   gradient `-φ(y) S⁻¹ (y - m)` of the density expression `φ`, and for positive definite `S` the
@@ -76,6 +83,11 @@ and scaled density has a positive lower bound on each ball
 * `TauCeti.Probability.ae_exists_sub_eq_mul_multivariateGaussian_vecMulVec_self` — at a rank-one
   covariance `c cᵀ` the law is almost surely on the line through `m` in the direction `c`;
 * `TauCeti.Probability.multivariateGaussian_eq_withDensity` — the density presentation of the law;
+* `TauCeti.Probability.integral_multivariateGaussianPDFReal_eq_one` — the density integrates to
+  `1`, and `TauCeti.Probability.integral_exp_neg_inner_div_two` gives the normalizing constant;
+* `TauCeti.Probability.multivariateGaussian_eq_tilted` — the law is Lebesgue measure tilted by
+  `x ↦ -⟪x - m, S⁻¹ (x - m)⟫ / 2`, the Gibbs-measure presentation through which entropies and
+  divergences relative to a Gaussian reduce to entropies relative to Lebesgue measure;
 * `TauCeti.Probability.hasPDF_of_hasLaw_multivariateGaussian` and
   `TauCeti.Probability.pdf_eq_multivariateGaussianPDF_of_hasLaw_multivariateGaussian` — the `HasPDF`
   bridge
@@ -132,6 +144,21 @@ theorem multivariateGaussianPDFReal_def (m : EuclideanSpace ℝ ι) (S : Matrix 
     multivariateGaussianPDFReal m S = fun x => (2 * π) ^ (-(Fintype.card ι : ℝ) / 2) *
       S.det ^ (-(1 : ℝ) / 2) * exp (-⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ / 2) := (rfl)
 
+/-- On the zero-dimensional Euclidean space, the real Gaussian density is identically one. -/
+@[simp]
+theorem multivariateGaussianPDFReal_of_isEmpty [IsEmpty ι]
+    (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) (x : EuclideanSpace ℝ ι) :
+    multivariateGaussianPDFReal m S x = 1 := by
+  have hx : x - m = 0 := Subsingleton.elim _ _
+  simp [multivariateGaussianPDFReal_def, Matrix.det_isEmpty, hx]
+
+/-- In positive dimension, the real Gaussian density at zero covariance is identically zero. -/
+@[simp]
+theorem multivariateGaussianPDFReal_zero_covariance [Nonempty ι]
+    (m x : EuclideanSpace ℝ ι) : multivariateGaussianPDFReal m (0 : Matrix ι ι ℝ) x = 0 := by
+  rw [multivariateGaussianPDFReal_def, Matrix.det_zero, Real.zero_rpow (by norm_num)]
+  ring
+
 /-- The `ℝ≥0∞`-valued density is the `ENNReal.ofReal` lift of the real-valued one. -/
 theorem multivariateGaussianPDF_def (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) :
     multivariateGaussianPDF m S =
@@ -149,6 +176,49 @@ theorem multivariateGaussianPDFReal_smul (c : ℝ) (m x : EuclideanSpace ℝ ι)
         exp (-(c⁻¹ * ⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫) / 2) := by
   rw [multivariateGaussianPDFReal_def, Matrix.det_smul, Matrix.nonsing_inv_smul]
   simp [inner_smul_right]
+
+/-- **The log-density in a scale family.** For `c > 0` and `det S > 0`, the logarithm of the
+density expression at `c • S` is
+`log φ_{m, c S}(x) = −(n/2) log 2π − (log det S)/2 − (n/2) log c − ⟪x − m, S⁻¹(x − m)⟫/(2c)`,
+where `n` is the dimension. It is the log-density of `multivariateGaussian m (c • S)` when
+`S.PosDef`. -/
+theorem log_multivariateGaussianPDFReal_smul {c : ℝ} (hc : 0 < c) (hS : 0 < S.det)
+    (m x : EuclideanSpace ℝ ι) :
+    Real.log (multivariateGaussianPDFReal m (c • S) x) =
+      -(Fintype.card ι / 2) * Real.log (2 * Real.pi) - Real.log S.det / 2 -
+        Fintype.card ι * Real.log c / 2 - ⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ / (2 * c) := by
+  have hcn : 0 < c ^ Fintype.card ι * S.det := by positivity
+  rw [multivariateGaussianPDFReal_smul, Real.log_mul (by positivity) (by positivity),
+    Real.log_mul (by positivity) (by positivity), Real.log_exp, Real.log_rpow (by positivity),
+    Real.log_rpow hcn, Real.log_mul (by positivity) hS.ne', Real.log_pow]
+  field_simp
+  ring
+
+/-- **The Gaussian likelihood as a density in the signal.** For `c ≠ 0` and `0 < v`, the
+likelihood `φ_v(y - c • x)` of the centered isotropic density, as a function of `x`, is a
+constant multiple of the density of `N(c⁻¹ • y, (v / c ^ 2) • 1)` at `x`. -/
+theorem multivariateGaussianPDFReal_sub_smul {c v : ℝ} (hc : c ≠ 0) (hv : 0 < v)
+    (y x : EuclideanSpace ℝ ι) :
+    multivariateGaussianPDFReal 0 (v • 1) (y - c • x) =
+      ((v / c ^ 2) ^ Fintype.card ι / v ^ Fintype.card ι) ^ ((1 : ℝ) / 2) *
+        multivariateGaussianPDFReal (c⁻¹ • y) ((v / c ^ 2) • 1) x := by
+  have hL (z : EuclideanSpace ℝ ι) : (1 : Matrix ι ι ℝ).toEuclideanLin z = z := by simp
+  rw [multivariateGaussianPDFReal_smul, multivariateGaussianPDFReal_smul]
+  simp only [Matrix.det_one, mul_one, inv_one, hL, sub_zero, real_inner_self_eq_norm_sq]
+  have hnorm : ‖y - c • x‖ ^ 2 = c ^ 2 * ‖x - c⁻¹ • y‖ ^ 2 := by
+    rw [show y - c • x = (-c) • (x - c⁻¹ • y) by
+      rw [smul_sub, smul_smul, neg_mul, mul_inv_cancel₀ hc]; module]
+    rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, neg_sq]
+  have hexp : v⁻¹ * (c ^ 2 * ‖x - c⁻¹ • y‖ ^ 2) = (v / c ^ 2)⁻¹ * ‖x - c⁻¹ • y‖ ^ 2 := by
+    field_simp
+  have hconst : ((v / c ^ 2) ^ Fintype.card ι / v ^ Fintype.card ι) ^ ((1 : ℝ) / 2) *
+      ((v / c ^ 2) ^ Fintype.card ι) ^ (-(1 : ℝ) / 2) =
+        (v ^ Fintype.card ι) ^ (-(1 : ℝ) / 2) := by
+    rw [neg_div, Real.rpow_neg (by positivity), Real.rpow_neg (by positivity),
+      Real.div_rpow (by positivity) (by positivity)]
+    field_simp
+  rw [hnorm, hexp, ← hconst]
+  ring
 
 /-- The density is positive wherever the determinant is, in particular at a positive-definite
 covariance, where `Matrix.PosDef.det_pos` supplies the hypothesis. -/
@@ -182,6 +252,15 @@ theorem exists_pos_le_multivariateGaussianPDFReal_of_norm_le
   intro x hx
   exact isMinOn_iff.mp ha x
     (by simpa only [Metric.mem_closedBall, dist_zero_right] using hx.trans (le_max_left R 0))
+
+/-- When the covariance determinant is positive, a measure against which the Gaussian likelihood
+`x ↦ φ(y - c • x)` is integrable is finite on every ball. -/
+theorem measure_norm_le_lt_top_of_integrable_multivariateGaussianPDFReal
+    {μ : Measure (EuclideanSpace ℝ ι)} (hdet : 0 < S.det) {c : ℝ} {m y : EuclideanSpace ℝ ι}
+    (hint : Integrable (fun x ↦ multivariateGaussianPDFReal m S (y - c • x)) μ) (R : ℝ) :
+    μ {x | ‖x‖ ≤ R} < ∞ := by
+  obtain ⟨ε, hε, hle⟩ := exists_pos_le_multivariateGaussianPDFReal_of_norm_le hdet c R m y
+  exact (measure_mono fun x hx ↦ hle x hx).trans_lt (hint.measure_ge_lt_top hε)
 
 /-- The real-valued density is nonnegative at every covariance parameter. At a negative
 determinant the real power `S.det ^ (-1/2)` vanishes, so the density is `0` there. -/
@@ -226,6 +305,15 @@ theorem toReal_multivariateGaussianPDF (m : EuclideanSpace ℝ ι) (S : Matrix �
 theorem measurable_multivariateGaussianPDFReal (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) :
     Measurable (multivariateGaussianPDFReal m S) :=
   (continuous_multivariateGaussianPDFReal m S).measurable
+
+/-- The density expression at the covariance `v • S` is jointly measurable in the scale `v` and
+the point, over all real `v`; it is a Gaussian density only for those `v` with `(v • S).PosDef`. -/
+theorem _root_.EuclideanSpace.measurable_multivariateGaussianPDFReal_smul (m : EuclideanSpace ℝ ι)
+    (S : Matrix ι ι ℝ) :
+    Measurable fun p : ℝ × EuclideanSpace ℝ ι ↦ multivariateGaussianPDFReal m (p.1 • S) p.2 := by
+  simp_rw [multivariateGaussianPDFReal_smul]
+  have hlin := S⁻¹.toEuclideanLin.continuous_of_finiteDimensional
+  fun_prop
 
 /-- The `ℝ≥0∞`-valued density is measurable. -/
 @[fun_prop]
@@ -530,20 +618,71 @@ theorem multivariateGaussian_eq_withDensity (hS : S.PosDef) (m : EuclideanSpace 
   congr 1
   ring
 
+/-- The density of a nondegenerate multivariate Gaussian law has total mass `1`. -/
+@[simp]
+theorem lintegral_multivariateGaussianPDF_eq_one (hS : S.PosDef) (m : EuclideanSpace ℝ ι) :
+    ∫⁻ x, multivariateGaussianPDF m S x = 1 := by
+  rw [← setLIntegral_univ, ← withDensity_apply _ MeasurableSet.univ,
+    ← multivariateGaussian_eq_withDensity hS, measure_univ]
+
+/-- The real density of a nondegenerate multivariate Gaussian law is integrable. -/
+theorem integrable_multivariateGaussianPDFReal (hS : S.PosDef) (m : EuclideanSpace ℝ ι) :
+    Integrable (multivariateGaussianPDFReal m S) := by
+  simpa using integrable_toReal_of_lintegral_ne_top (μ := volume)
+    (measurable_multivariateGaussianPDF m S).aemeasurable
+    (by simp [lintegral_multivariateGaussianPDF_eq_one hS m])
+
+/-- The real density of a nondegenerate multivariate Gaussian law integrates to `1`. -/
+theorem integral_multivariateGaussianPDFReal_eq_one (hS : S.PosDef) (m : EuclideanSpace ℝ ι) :
+    ∫ x, multivariateGaussianPDFReal m S x = 1 := by
+  simp_rw [← toReal_multivariateGaussianPDF]
+  rw [integral_toReal (measurable_multivariateGaussianPDF m S).aemeasurable
+    (.of_forall fun x ↦ multivariateGaussianPDF_lt_top m S x),
+    lintegral_multivariateGaussianPDF_eq_one hS m, ENNReal.toReal_one]
+
+/-- **The Gaussian normalizing constant.** For positive definite `S`, the integral of
+`exp (-⟪x - m, S⁻¹ (x - m)⟫ / 2)` is the reciprocal of the prefactor
+`(2π)^(-d/2) (det S)^(-1/2)` of the density. -/
+theorem integral_exp_neg_inner_div_two (hS : S.PosDef) (m : EuclideanSpace ℝ ι) :
+    ∫ x, exp (-⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ / 2) =
+      ((2 * π) ^ (-(Fintype.card ι : ℝ) / 2) * S.det ^ (-(1 : ℝ) / 2))⁻¹ :=
+  eq_inv_of_mul_eq_one_right <| by
+    simpa only [multivariateGaussianPDFReal_def, integral_const_mul] using
+      integral_multivariateGaussianPDFReal_eq_one hS m
+
+/-- For positive definite `S`, `exp (-⟪x - m, S⁻¹ (x - m)⟫ / 2)` is integrable. -/
+theorem integrable_exp_neg_inner_div_two (hS : S.PosDef) (m : EuclideanSpace ℝ ι) :
+    Integrable fun x ↦ exp (-⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ / 2) := by
+  refine Integrable.of_integral_ne_zero ?_
+  rw [integral_exp_neg_inner_div_two hS m]
+  have := hS.det_pos
+  positivity
+
+/-- **A nondegenerate Gaussian law is a Gibbs measure.** For positive definite `S`,
+`N(m, S)` is Lebesgue measure tilted by `x ↦ -⟪x - m, S⁻¹ (x - m)⟫ / 2`, whose normalizing
+constant is `TauCeti.Probability.integral_exp_neg_inner_div_two`. -/
+theorem multivariateGaussian_eq_tilted (hS : S.PosDef) (m : EuclideanSpace ℝ ι) :
+    multivariateGaussian m S =
+      volume.tilted fun x ↦ -⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ / 2 := by
+  rw [multivariateGaussian_eq_withDensity hS, Measure.tilted, integral_exp_neg_inner_div_two hS m,
+    multivariateGaussianPDF_def, multivariateGaussianPDFReal_def]
+  refine withDensity_congr_ae (.of_forall fun x ↦ ?_)
+  field_simp
+
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → EuclideanSpace ℝ ι}
 
 /-- A random vector with a nondegenerate multivariate Gaussian law has a density. -/
 theorem hasPDF_of_hasLaw_multivariateGaussian (hS : S.PosDef)
     (hX : HasLaw X (multivariateGaussian m S) P) : HasPDF X P :=
-  Probability.hasPDF_of_hasLaw_withDensity (measurable_multivariateGaussianPDF m S).aemeasurable
-    (by rwa [← multivariateGaussian_eq_withDensity hS])
+  HasLaw.hasPDF (by rwa [← multivariateGaussian_eq_withDensity hS])
+    (measurable_multivariateGaussianPDF m S).aemeasurable
 
 /-- The density of a nondegenerate multivariate Gaussian law is `multivariateGaussianPDF`. -/
 theorem pdf_eq_multivariateGaussianPDF_of_hasLaw_multivariateGaussian (hS : S.PosDef)
     (hX : HasLaw X (multivariateGaussian m S) P) :
     pdf X P =ᵐ[volume] multivariateGaussianPDF m S :=
-  Probability.pdf_eq_of_hasLaw_withDensity (measurable_multivariateGaussianPDF m S).aemeasurable
-    (by rwa [← multivariateGaussian_eq_withDensity hS])
+  HasLaw.pdf_eq (by rwa [← multivariateGaussian_eq_withDensity hS])
+    (measurable_multivariateGaussianPDF m S).aemeasurable
 
 /-- **The Radon–Nikodym derivative of a nondegenerate multivariate Gaussian law.** -/
 theorem rnDeriv_multivariateGaussian (hS : S.PosDef) (m : EuclideanSpace ℝ ι) :
@@ -613,6 +752,15 @@ theorem mutuallySingular_multivariateGaussian_volume (hS : ¬ S.PosDef)
       exact Measure.addHaar_affineSubspace volume A hAtop
   · rw [multivariateGaussian_of_not_posSemidef m hSS]
     exact mutuallySingular_dirac m volume
+
+/-- A multivariate Gaussian law is absolutely continuous with respect to Lebesgue measure exactly
+when its covariance is positive definite. -/
+theorem multivariateGaussian_absolutelyContinuous_volume_iff {m : EuclideanSpace ℝ ι} :
+    multivariateGaussian m S ≪ volume ↔ S.PosDef := by
+  refine ⟨fun h ↦ ?_, fun hS ↦ multivariateGaussian_absolutelyContinuous hS m⟩
+  by_contra hS
+  exact IsProbabilityMeasure.ne_zero _ (Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular
+    h (mutuallySingular_multivariateGaussian_volume hS m))
 
 /-- A degenerate multivariate Gaussian law has vanishing Radon–Nikodym derivative. -/
 theorem rnDeriv_multivariateGaussian_of_not_posDef (hS : ¬ S.PosDef)

@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
+public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Transitivity
+public import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
 public import TauCeti.RingTheory.Invariant.Profinite.Frobenius
 import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
 /-!
@@ -25,8 +28,11 @@ vocabulary, with no topology on `O` in the statements.
 
 * `D_Q` and `I_Q` are closed in `G_F`.
 * If the residue ring `𝓞 F ⧸ P` is finite, for instance if `F` is a number field and `Q ≠ ⊥`,
-  then an arithmetic Frobenius at `Q` exists, and the closure of the subgroup it generates
-  together with `I_Q` generates `D_Q`.
+  then an arithmetic Frobenius at `Q` exists, the closure of the subgroup it generates together with
+  `I_Q` generates `D_Q`, and its image topologically generates `D_Q ⧸ I_Q`
+  (`dense_zpowers_quotientMk_of_isArithFrobAtIntegralPrime`).
+* Arithmetic Frobenius elements transport along any ring automorphism `c` of `F^alg` restricting to
+  an automorphism `τ` of `F` (`IsArithFrobAtIntegralPrime.algAutCongr`).
 * `D_Q / I_Q ≃* Aut((O ⧸ Q)/(𝓞 F ⧸ P))`. For `Q` maximal, `O ⧸ Q` is an algebraic closure of
   `𝓞 F ⧸ P`, and a Galois extension of it when `𝓞 F ⧸ P` is perfect; so `D_Q / I_Q` is the
   absolute Galois group `Gal(k_v^alg / k_v)` of the residue field of the place `v` below `Q`.
@@ -58,9 +64,12 @@ of `O`.
   `D_Q` and `I_Q` are closed.
 * `TauCeti.GaloisRep.exists_isArithFrobAtIntegralPrime`: a Frobenius at `Q` exists when
   `𝓞 F ⧸ P` is finite; `TauCeti.GaloisRep.exists_isArithFrobAtIntegralPrime_of_ne_bot` is the
-  number-field form.
+  number-field form. `TauCeti.GaloisRep.exists_prime_and_isArithFrobAtIntegralPrime` chooses both
+  a prime above a given prime of `𝓞 F` with finite residue ring and a Frobenius at that prime.
 * `TauCeti.GaloisRep.topologicalClosure_zpowers_sup_inertiaGroup_eq_decompositionGroup`:
   `D_Q = cl⟨σ⟩ ⊔ I_Q` for a Frobenius `σ` at `Q`.
+* `TauCeti.GaloisRep.exists_mem_frobeniusSet_singleton`: the Frobenius set of a place with finite
+  residue ring is nonempty (such a field has characteristic zero, hence is perfect).
 * `TauCeti.GaloisRep.conj_mem_frobeniusSet`: the Frobenius set is stable under conjugation.
 * `TauCeti.GaloisRep.isAlgClosure_quotient`: `O ⧸ Q` is an algebraic closure of `𝓞 F ⧸ P`.
 * `TauCeti.GaloisRep.isGalois_quotient`: `O ⧸ Q` is Galois over a perfect `𝓞 F ⧸ P`.
@@ -128,6 +137,17 @@ theorem exists_isArithFrobAtIntegralPrime_of_ne_bot [NumberField F]
   have := Ideal.finiteQuotientOfFreeOfNeBot _ (Ideal.under_ne_bot (𝓞 F) hQ)
   exists_isArithFrobAtIntegralPrime Q
 
+/-- Above a prime of `𝓞 F` with finite residue ring, there is a prime together with an arithmetic
+Frobenius lift at that prime. -/
+theorem exists_prime_and_isArithFrobAtIntegralPrime [PerfectField F]
+    (P : Ideal (𝓞 F)) [P.IsPrime] [Finite (𝓞 F ⧸ P)] :
+    ∃ (Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))) (_ : Q.IsPrime),
+      Q.under (𝓞 F) = P ∧ ∃ σ : Field.absoluteGaloisGroup F, IsArithFrobAtIntegralPrime σ Q := by
+  obtain ⟨Q⟩ := Ideal.nonempty_primesOver (S := integralClosure (𝓞 F) (AlgebraicClosure F)) P
+  have hQP : Q.val.under (𝓞 F) = P := (Ideal.over_def Q.val P).symm
+  have : Finite (𝓞 F ⧸ Q.val.under (𝓞 F)) := hQP.symm ▸ inferInstance
+  exact ⟨Q.val, inferInstance, hQP, exists_isArithFrobAtIntegralPrime Q.val⟩
+
 /-- **A Frobenius and inertia generate the decomposition group**, as a product of subsets: for an
 arithmetic Frobenius `σ` at a prime `Q` of `O`, every element of `D_Q` is `s * i` with `s` in the
 closure of the powers of `σ` and `i ∈ I_Q`. -/
@@ -162,6 +182,20 @@ theorem mem_frobeniusSet :
     σ ∈ frobeniusSet Pl ↔ ∃ v ∈ Pl, ∃ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)),
       Q.IsMaximal ∧ Q.under (𝓞 F) = v.asIdeal ∧ IsArithFrobAtIntegralPrime σ Q :=
   Iff.rfl
+
+/-- **A Frobenius lift exists above every place with finite residue ring.** If the residue ring of
+a finite place `v` is finite, some `σ ∈ G_F` is an arithmetic Frobenius at some maximal ideal of
+`O` above `v`, that is, `frobeniusSet {v}` is nonempty. -/
+theorem exists_mem_frobeniusSet_singleton (v : HeightOneSpectrum (𝓞 F))
+    [Finite (𝓞 F ⧸ v.asIdeal)] : ∃ σ, σ ∈ frobeniusSet {v} := by
+  have := RingOfIntegers.charZero_of_heightOneSpectrum v
+  have := v.isPrime
+  have : v.asIdeal.IsMaximal :=
+    Ideal.Quotient.maximal_of_isField _ (Finite.isField_of_domain (𝓞 F ⧸ v.asIdeal))
+  obtain ⟨Q, hQp, hQv, σ, hσ⟩ := exists_prime_and_isArithFrobAtIntegralPrime v.asIdeal
+  have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
+  exact ⟨σ, mem_frobeniusSet.2 ⟨v, Set.mem_singleton v, Q,
+    Ideal.IsMaximal.of_liesOver_isMaximal Q v.asIdeal, hQv, hσ⟩⟩
 
 /-- A larger set of places has a larger Frobenius set. -/
 theorem frobeniusSet_mono (h : Pl ⊆ Pl') : frobeniusSet Pl ⊆ frobeniusSet Pl' :=
@@ -244,5 +278,79 @@ theorem IsArithFrobAtIntegralPrime.not_inv [Q.IsMaximal] (hσ : IsArithFrobAtInt
   letI := Ideal.Quotient.field Q
   haveI := (isAlgClosure_quotient (Q.under (𝓞 F)) Q).isAlgClosed
   IsArithFrobAt.not_inv hσ
+
+/-- **Arithmetic Frobenius transports along a ring automorphism.** Let `c` be a ring automorphism of
+`E^alg` restricting to `τ : E ≃+* E`, `Q` an ideal of `integralClosure (𝓞 E) E^alg`, and `Q'` the
+image of `Q` under `c`. Then `τ.algAutCongr c hc φ` is an arithmetic Frobenius at `Q'` whenever
+`φ` is an arithmetic Frobenius at `Q`. -/
+theorem IsArithFrobAtIntegralPrime.algAutCongr {E : Type*} [Field E]
+    {c : AlgebraicClosure E ≃+* AlgebraicClosure E} {τ : E ≃+* E}
+    (hc : ∀ x, c (algebraMap E (AlgebraicClosure E) x) =
+      algebraMap E (AlgebraicClosure E) (τ x))
+    {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))}
+    {φ : Field.absoluteGaloisGroup E} (hφ : IsArithFrobAtIntegralPrime φ Q) :
+    IsArithFrobAtIntegralPrime (τ.algAutCongr c hc φ)
+      (Q.map (c.integralClosureRingEquiv E).toRingHom) := by
+  set cO := c.integralClosureRingEquiv E
+  set Q' := Q.map cO.toRingHom
+  have hcard : Nat.card (𝓞 E ⧸ Q'.under (𝓞 E)) = Nat.card (𝓞 E ⧸ Q.under (𝓞 E)) := by
+    rw [RingEquiv.under_map_integralClosureRingEquiv hc Q]
+    exact Nat.card_congr
+      (Ideal.quotientEquiv (Q.under (𝓞 E)) _ (RingOfIntegers.mapRingEquiv τ) rfl).symm.toEquiv
+  let φe : AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E := φ
+  intro y
+  obtain ⟨x, rfl⟩ := cO.surjective y
+  have hsmul : MulSemiringAction.toAlgHom (𝓞 E) (integralClosure (𝓞 E) (AlgebraicClosure E))
+      (τ.algAutCongr c hc φe) (cO x) = cO (MulSemiringAction.toAlgHom (𝓞 E)
+        (integralClosure (𝓞 E) (AlgebraicClosure E)) φe x) := by
+    apply Subtype.ext
+    simp only [cO, MulSemiringAction.toAlgHom_apply, integralClosure.coe_smul, AlgEquiv.smul_def,
+      RingEquiv.coe_integralClosureRingEquiv]
+    exact (τ.semiconj_algAutCongr c hc φe x.val).symm
+  rw [hcard]
+  have hmem : cO (MulSemiringAction.toAlgHom (𝓞 E) (integralClosure (𝓞 E) (AlgebraicClosure E))
+      φe x - x ^ Nat.card (𝓞 E ⧸ Q.under (𝓞 E))) ∈ Q' :=
+    Ideal.mem_map_of_mem cO.toRingHom (hφ x)
+  rw [map_sub, map_pow, ← hsmul] at hmem
+  exact hmem
+
+/-- **The image of an arithmetic Frobenius topologically generates `D_Q ⧸ I_Q`.** -/
+theorem dense_zpowers_quotientMk_of_isArithFrobAtIntegralPrime {E : Type*} [Field E]
+    {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))} [Q.IsPrime]
+    {φ : Field.absoluteGaloisGroup E} (hφ : IsArithFrobAtIntegralPrime φ Q) :
+    Dense (Subgroup.zpowers
+      (QuotientGroup.mk (s := (inertiaGroup E Q).subgroupOf (decompositionGroup E Q))
+        ⟨φ, hφ.mem_stabilizer⟩) :
+      Set (decompositionGroup E Q ⧸ (inertiaGroup E Q).subgroupOf (decompositionGroup E Q))) := by
+  set D := decompositionGroup E Q
+  set I := (inertiaGroup E Q).subgroupOf D
+  set φD : D := ⟨φ, hφ.mem_stabilizer⟩
+  intro q
+  obtain ⟨d, rfl⟩ := QuotientGroup.mk_surjective q
+  have hd : (d : Field.absoluteGaloisGroup E) ∈
+      ((Subgroup.zpowers φ).topologicalClosure : Set (Field.absoluteGaloisGroup E)) *
+        (inertiaGroup E Q : Set (Field.absoluteGaloisGroup E)) := by
+    rw [topologicalClosure_zpowers_mul_inertiaGroup_eq_decompositionGroup hφ]
+    exact d.property
+  obtain ⟨s, hs, i, hi, hsi⟩ := hd
+  have hiD : i ∈ D := Ideal.inertia_le_stabilizer Q hi
+  have hsD : s ∈ D := by
+    have : s = (d : Field.absoluteGaloisGroup E) * i⁻¹ := by rw [← hsi, mul_inv_cancel_right]
+    rw [this]
+    exact mul_mem d.property (inv_mem hiD)
+  have hs_cl : (⟨s, hsD⟩ : D) ∈ closure (Subgroup.zpowers φD : Set D) := by
+    have hsub : Topology.IsInducing D.subtype := .subtypeVal
+    rw [hsub.closure_eq_preimage_closure_image, Set.mem_preimage, ← Subgroup.coe_map,
+      MonoidHom.map_zpowers]
+    exact Subgroup.topologicalClosure_coe (s := Subgroup.zpowers φ) ▸ hs
+  have hmk : QuotientGroup.mk (s := I) ⟨s, hsD⟩ = QuotientGroup.mk (s := I) d := by
+    rw [QuotientGroup.eq, Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv, ← hsi,
+      inv_mul_cancel_left]
+    exact hi
+  have himg_mk : QuotientGroup.mk (s := I) '' (Subgroup.zpowers φD : Set D) =
+      (Subgroup.zpowers (QuotientGroup.mk (s := I) φD) : Set (D ⧸ I)) := by
+    rw [← QuotientGroup.coe_mk', ← Subgroup.coe_map, MonoidHom.map_zpowers]
+  rw [← hmk, ← himg_mk]
+  exact image_closure_subset_closure_image QuotientGroup.continuous_mk ⟨⟨s, hsD⟩, hs_cl, rfl⟩
 
 end TauCeti.GaloisRep

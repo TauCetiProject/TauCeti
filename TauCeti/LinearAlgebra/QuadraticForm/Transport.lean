@@ -46,6 +46,8 @@ copy in another universe.
   the original forms are.
 * `QuadraticForm.baseChange_transport`: base change of a transported form is the transport of the
   base change along the semilinear scalar extension `LinearEquiv.baseChangeₛₗ`.
+* `QuadraticForm.equivalent_baseChange_iff_of_ringEquiv`: isometry of base changes is unchanged
+  by passing to an isomorphic algebra.
 -/
 
 public section
@@ -387,5 +389,19 @@ theorem baseChange_transport (Q : QuadraticForm R M) (f : M ≃ₛₗ[σ] M')
   refine baseChange_ext fun x ↦ ?_
   rw [QuadraticMap.transport_apply, LinearEquiv.baseChangeₛₗ_symm_tmul]
   simp [Algebra.smul_def, h]
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
+/-- Isometry of base changes is unchanged by replacing the algebra with an isomorphic one: for a
+ring isomorphism `e : A ≃+* B` of `R`-algebras commuting with the structure maps, the base changes
+of `Q₁` and `Q₂` to `A` are isometric exactly when their base changes to `B` are. -/
+theorem equivalent_baseChange_iff_of_ringEquiv [Algebra R B] {M₁ M₂ : Type*} [AddCommGroup M₁]
+    [Module R M₁] [AddCommGroup M₂] [Module R M₂] {Q₁ : QuadraticForm R M₁}
+    {Q₂ : QuadraticForm R M₂} (e : A ≃+* B) (he : ∀ r, e (algebraMap R A r) = algebraMap R B r) :
+    (Q₁.baseChange A).Equivalent (Q₂.baseChange A) ↔
+      (Q₁.baseChange B).Equivalent (Q₂.baseChange B) := by
+  have h₁ := baseChange_transport (σ := RingHom.id R) (τ := (e : A →+* B)) Q₁ (.refl R M₁) he
+  have h₂ := baseChange_transport (σ := RingHom.id R) (τ := (e : A →+* B)) Q₂ (.refl R M₂) he
+  rw [QuadraticMap.transport_refl] at h₁ h₂
+  rw [h₁, h₂, QuadraticMap.equivalent_transport_iff]
 
 end QuadraticForm
