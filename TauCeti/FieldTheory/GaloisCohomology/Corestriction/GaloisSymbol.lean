@@ -111,6 +111,7 @@ theorem kummerTensorCoeffMapSymm_tprod {h : ℕ} (x : Fin h → KummerCoeff L n)
 
 /-- `TauCeti.kummerTensorCoeffMapSymm` is equivariant along
 `absoluteGaloisGroupEquivFixingSubgroup K L σ : G_L ≃ₜ* Gal(Kˢ/σ(L))`. -/
+@[simp↓]
 theorem kummerTensorCoeffMapSymm_smul {h : ℕ} (k : σ.fieldRange.fixingSubgroup)
     (t : DiagonalTensorPower (AbsoluteGaloisGroup L) (KummerCoeff L n) h) :
     kummerTensorCoeffMapSymm K n L σ h
