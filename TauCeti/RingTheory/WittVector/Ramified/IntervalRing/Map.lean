@@ -49,6 +49,8 @@ identification is not proved here.
   functorial.
 * `TauCeti.RamifiedWittVector.norm_intervalRingFrobenius`: the Frobenius is isometric. It is an
   isomorphism for every `A`, perfect or not, because `F V = π` for the Verschiebung `V`.
+* `TauCeti.RamifiedWittVector.algebraMap_self_mul_intervalRingFrobeniusEquiv_symm_algebraMap`: the
+  inverse of the Frobenius is `V / π` on bounded vectors.
 * `TauCeti.RamifiedWittVector.intervalRingRestrict_intervalRingFrobenius`,
   `TauCeti.RamifiedWittVector.intervalRingMap_intervalRingFrobenius`,
   `TauCeti.RamifiedWittVector.intervalRingMap_intervalRingRestrict`: the three kinds of maps
@@ -377,7 +379,7 @@ noncomputable def intervalRingFrobeniusEquiv :
     let i : _ →ₗᵢ[O] B :=
       ⟨(intervalRingFrobenius hpow hπ hc hr hs).toLinearMap, norm_intervalRingFrobenius⟩
     exact ⟨i.injective, i.surjective_of_denseRange <| denseRange_intervalRingExtend _ fun y ↦
-      ⟨1, by simpa using exists_boundedFrobenius_eq_algebraMap_self_mul _ _ hπ y⟩⟩
+      ⟨1, boundedVerschiebung _ _ hπ y, by simp⟩⟩
 
 @[simp]
 theorem intervalRingFrobeniusEquiv_apply (x : IntervalRing hpow hπ hc
@@ -385,6 +387,40 @@ theorem intervalRingFrobeniusEquiv_apply (x : IntervalRing hpow hπ hc
     (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs : 0 < q * s)) :
     intervalRingFrobeniusEquiv hpow hπ hc hr hs x = intervalRingFrobenius hpow hπ hc hr hs x :=
   (rfl)
+
+@[simp]
+theorem intervalRingFrobenius_intervalRingFrobeniusEquiv_symm (x : B) :
+    intervalRingFrobenius hpow hπ hc hr hs ((intervalRingFrobeniusEquiv hpow hπ hc hr hs).symm x) =
+      x :=
+  (intervalRingFrobeniusEquiv hpow hπ hc hr hs).apply_symm_apply x
+
+@[simp]
+theorem intervalRingFrobeniusEquiv_symm_intervalRingFrobenius (x : IntervalRing hpow hπ hc
+    (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr : 0 < q * r)
+    (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs : 0 < q * s)) :
+    (intervalRingFrobeniusEquiv hpow hπ hc hr hs).symm (intervalRingFrobenius hpow hπ hc hr hs x) =
+      x :=
+  (intervalRingFrobeniusEquiv hpow hπ hc hr hs).symm_apply_apply x
+
+/-- The inverse of the Frobenius is isometric. -/
+@[simp]
+theorem norm_intervalRingFrobeniusEquiv_symm (x : B) :
+    ‖(intervalRingFrobeniusEquiv hpow hπ hc hr hs).symm x‖ = ‖x‖ := by
+  rw [← norm_intervalRingFrobenius, intervalRingFrobenius_intervalRingFrobeniusEquiv_symm]
+
+@[fun_prop]
+theorem continuous_intervalRingFrobeniusEquiv_symm :
+    Continuous (intervalRingFrobeniusEquiv hpow hπ hc hr hs).symm :=
+  (AddMonoidHomClass.isometry_of_norm (intervalRingFrobeniusEquiv hpow hπ hc hr hs).symm
+    norm_intervalRingFrobeniusEquiv_symm).continuous
+
+/-- On bounded vectors, the inverse of the Frobenius is `V / π` for the Verschiebung `V`. -/
+@[simp]
+theorem algebraMap_self_mul_intervalRingFrobeniusEquiv_symm_algebraMap (x : Wᵇ) :
+    algebraMap O _ π * (intervalRingFrobeniusEquiv hpow hπ hc hr hs).symm (algebraMap Wᵇ B x) =
+      algebraMap Wᵇ _ (boundedVerschiebung _ _ hπ x) :=
+  (intervalRingFrobeniusEquiv hpow hπ hc hr hs).injective <| by
+    simp [← IsScalarTower.algebraMap_apply]
 
 end Frobenius
 

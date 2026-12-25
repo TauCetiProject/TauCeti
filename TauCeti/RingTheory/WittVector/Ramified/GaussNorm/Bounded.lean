@@ -35,7 +35,8 @@ localization depends neither on `A⁺` nor on `ϖ`.
   of `[r, s]`, as a ring seminorm on the bounded vectors.
 * `TauCeti.RamifiedWittVector.mapBounded`: the map from the ramified Witt vectors over a subalgebra
   of `{f ≤ 1}` to the bounded vectors.
-* `TauCeti.RamifiedWittVector.boundedFrobenius`: the Frobenius on bounded vectors.
+* `TauCeti.RamifiedWittVector.boundedFrobenius`, `TauCeti.RamifiedWittVector.boundedVerschiebung`:
+  the Frobenius and the Verschiebung on bounded vectors.
 * `TauCeti.RamifiedWittVector.boundedMap`: functoriality in the coefficient algebra.
 
 ## Main results
@@ -48,8 +49,8 @@ localization depends neither on `A⁺` nor on `ϖ`.
   one that is no larger at smaller exponents and one that is no larger at larger exponents.
 * `TauCeti.RamifiedWittVector.boundedFrobenius_bijective`: the Frobenius is bijective if `A` is
   perfect and `f` is power-multiplicative.
-* `TauCeti.RamifiedWittVector.exists_boundedFrobenius_eq_algebraMap_self_mul`: the image of the
-  Frobenius contains all multiples of `π`, for every `A`.
+* `TauCeti.RamifiedWittVector.boundedFrobenius_boundedVerschiebung`: `F (V x) = π x`. So the image
+  of the Frobenius contains all multiples of `π`, for every `A`.
 * `TauCeti.RamifiedWittVector.isLocalizationAway_boundedSubalgebra`: the bounded vectors are
   `W(A⁺)[1 / [ϖ]]`.
 
@@ -232,7 +233,7 @@ theorem exists_add_eq_forall_gaussNorm_le (x : boundedSubalgebra (π := π) (f :
   exact ⟨gaussNorm_le fun n ↦ (h hc hρ hρσ n).1.trans (hx' (hρ.trans_le hρσ) n),
     gaussNorm_le fun n ↦ (h hc hρ hρσ n).2.trans (hx' hρ n)⟩
 
-/-! ### Frobenius on bounded vectors -/
+/-! ### Frobenius and Verschiebung on bounded vectors -/
 
 /-- The Frobenius of ramified Witt vectors preserves bounded vectors. -/
 noncomputable def boundedFrobenius :
@@ -254,14 +255,34 @@ theorem boundedFrobenius_boundedTeichmuller (a : A) :
       boundedTeichmuller hf hO hπ (a ^ q) :=
   Subtype.ext (by simp)
 
-/-- **The image of the Frobenius contains all multiples of `π`**, because `F (V x) = π x` for the
-Verschiebung `V`. So the Frobenius is surjective on bounded vectors after inverting `π`. -/
-theorem exists_boundedFrobenius_eq_algebraMap_self_mul
+/-- The Verschiebung of ramified Witt vectors preserves bounded vectors. -/
+noncomputable def boundedVerschiebung :
+    boundedSubalgebra (π := π) (f := f) hf hO hπ →ₗ[O]
+      boundedSubalgebra (π := π) (f := f) hf hO hπ where
+  toFun x := ⟨verschiebung x, (mem_boundedSubalgebra ..).2 <| .verschiebung zero_le_one <|
+    hasGaussNorm_of_mem_boundedSubalgebra hf hO hπ x.property zero_le_one le_rfl (by positivity)⟩
+  map_add' x y := Subtype.ext (by simp)
+  map_smul' a x := Subtype.ext (by simp)
+
+@[simp]
+theorem coe_boundedVerschiebung (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+    (boundedVerschiebung hf hO hπ x : W A) = verschiebung (x : W A) :=
+  (rfl)
+
+/-- The Frobenius after the Verschiebung is multiplication by `π`. So the Frobenius is surjective on
+bounded vectors after inverting `π`. -/
+@[simp]
+theorem boundedFrobenius_boundedVerschiebung
     (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
-    ∃ y, boundedFrobenius hf hO hπ y = algebraMap O _ π * x :=
-  ⟨⟨verschiebung x, (mem_boundedSubalgebra ..).2 <| .verschiebung zero_le_one <|
-    hasGaussNorm_of_mem_boundedSubalgebra hf hO hπ x.property zero_le_one le_rfl (by positivity)⟩,
-    Subtype.ext (by simp)⟩
+    boundedFrobenius hf hO hπ (boundedVerschiebung hf hO hπ x) = algebraMap O _ π * x :=
+  Subtype.ext (by simp)
+
+/-- The Verschiebung after the Frobenius is multiplication by `π`. -/
+@[simp]
+theorem boundedVerschiebung_boundedFrobenius
+    (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+    boundedVerschiebung hf hO hπ (boundedFrobenius hf hO hπ x) = algebraMap O _ π * x :=
+  Subtype.ext (by simp [verschiebung_frobenius hπ])
 
 /-- If `A` is perfect and `f` is power-multiplicative, the Frobenius is bijective on bounded
 vectors. -/
@@ -332,6 +353,13 @@ theorem boundedMap_boundedFrobenius (x : boundedSubalgebra (π := π) (f := f) h
     boundedMap hf hO hπ hf' hO' hπ' g hg (boundedFrobenius hf hO hπ x) =
       boundedFrobenius hf' hO' hπ' (boundedMap hf hO hπ hf' hO' hπ' g hg x) :=
   Subtype.ext (by simp [map_frobenius])
+
+/-- The map induced by a map of coefficient algebras commutes with the Verschiebung. -/
+@[simp]
+theorem boundedMap_boundedVerschiebung (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+    boundedMap hf hO hπ hf' hO' hπ' g hg (boundedVerschiebung hf hO hπ x) =
+      boundedVerschiebung hf' hO' hπ' (boundedMap hf hO hπ hf' hO' hπ' g hg x) :=
+  Subtype.ext (by simp)
 
 end Map
 
