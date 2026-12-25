@@ -13,14 +13,15 @@ import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.SchurComplement
 # The Hermite invariant of a positive definite form, Minkowski's bound and Hermite's inequality
 
 The *Hermite invariant* of a positive definite real form `A` of rank `n` is
-`γ(A) = min A / (det A)^{1/n}`, the minimum normalized by the determinant. Scaling `A` by `c > 0`
-multiplies both `min A` and `(det A)^{1/n}` by `c`, and the action of `GL_n(ℤ)` changes neither,
-so `γ` is a similarity invariant. In rank zero `γ = 0`.
+`γ(A) = min A / (det A)^{1/n}`, the minimum normalized by the determinant.
+In positive rank, scaling `A` by `c > 0` multiplies both `min A` and `(det A)^{1/n}` by `c`, and
+the action of `GL_n(ℤ)` changes neither, so `γ` is a similarity invariant. In rank zero `γ = 0`.
 
 The center density is a power of the Hermite invariant, `δ(A) = (γ(A) / 4)^{n/2}`, and hence the
-density is `Δ(A) = ω_n (γ(A) / 4)^{n/2}`. Maximizing `γ`, `δ` or `Δ` over the forms of a fixed rank
-is therefore the same problem, the lattice sphere packing problem; the supremum of `γ` over forms
-of rank `n` is the Hermite constant `γₙ`.
+density is `Δ(A) = ω_n (γ(A) / 4)^{n/2}`. In fixed positive rank, maximizing any of `γ`, `δ` or
+`Δ` gives the lattice sphere packing problem. The supremum of `γ` in these ranks is the Hermite
+constant `γₙ`. In rank zero the constant is defined to be `1`
+(see `TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Hermite.Constant`).
 
 The packing bound `Δ(A) ≤ 1` (`TauCeti.PosDefForm.density_le_one`) is, after writing
 `ω_n = √πⁿ / Γ(n/2 + 1)`, *Minkowski's bound* for real forms,
@@ -45,6 +46,7 @@ Hermite invariant of every form, so the Hermite constant is finite.
 
 * `TauCeti.PosDefForm.hermite_actGL`, `TauCeti.PosDefForm.hermite_smulPos` and
   `TauCeti.PosDefForm.Similar.hermite_eq`: the Hermite invariant is a similarity invariant.
+* `TauCeti.PosDefForm.hermite_pow_mul_det`: `γ(A)ⁿ det A = (min A)ⁿ`.
 * `TauCeti.PosDefForm.centerDensity_eq_rpow` and `TauCeti.PosDefForm.density_eq_rpow`:
   `δ(A) = (γ(A) / 4)^{n/2}` and `Δ(A) = ω_n (γ(A) / 4)^{n/2}`.
 * `TauCeti.PosDefForm.minimum_pow_mul_pi_pow_le`: `(min A)ⁿ πⁿ ≤ 4ⁿ Γ(n/2 + 1)² det A`.
@@ -55,6 +57,7 @@ Hermite invariant of every form, so the Hermite constant is finite.
   `3 ^ (n choose 2) · (min A) ^ n ≤ 4 ^ (n choose 2) · det A`.
 * `TauCeti.PosDefForm.minimum_le_rpow_mul_det_rpow`: its root form
   `min A ≤ (4 / 3) ^ ((n - 1) / 2) · (det A) ^ (1 / n)`.
+* `TauCeti.PosDefForm.hermite_le_pow`: the bound `γ(A) ≤ (4/3)^{(n-1)/2}`.
 * `TauCeti.PosDefForm.hermite_one`, `TauCeti.PosDefForm.hermite_fin_one`: the form `xᵀx` of
   positive rank and every form of rank one have Hermite invariant `1`.
 
@@ -123,6 +126,14 @@ theorem hermite_eq_zero_iff : A.hermite = 0 ↔ n = 0 := by
 @[simp]
 theorem hermite_fin_zero (A : PosDefForm 0) : A.hermite = 0 :=
   A.hermite_eq_zero_iff.2 rfl
+
+/-- The Hermite invariant in rank `n` satisfies `γ(A)ⁿ det A = (min A)ⁿ`.
+In rank zero both sides are one. -/
+theorem hermite_pow_mul_det : A.hermite ^ n * A.val.det = A.minimum ^ n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  rw [hermite_def, div_pow, one_div, Real.rpow_inv_natCast_pow A.prop.det_pos.le hn,
+    div_mul_cancel₀ _ A.prop.det_pos.ne']
 
 /-- The Hermite invariant is invariant under the action of `GL_n(ℤ)`. -/
 @[simp]
@@ -265,6 +276,12 @@ theorem minimum_le_rpow_mul_det_rpow :
     positivity
   exact Real.le_div_rpow_mul_rpow_of_pow_choose_two_mul_pow_le three_pos (by norm_num) hdet
     hn.ne' A.three_pow_mul_minimum_pow_le_four_pow_mul_det
+
+/-- **Hermite's inequality** for the invariant of a positive definite real form of rank `n`:
+`γ(A) ≤ (4/3)^{(n-1)/2}`. -/
+theorem hermite_le_pow : A.hermite ≤ (4 / 3 : ℝ) ^ (((n : ℝ) - 1) / 2) := by
+  rw [hermite_def, div_le_iff₀ (Real.rpow_pos_of_pos A.prop.det_pos _)]
+  exact A.minimum_le_rpow_mul_det_rpow
 
 /-! ### Examples -/
 
