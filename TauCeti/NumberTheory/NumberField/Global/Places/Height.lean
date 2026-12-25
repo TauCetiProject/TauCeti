@@ -34,9 +34,9 @@ The multiplicative height of a tuple `x` is likewise the product over all places
 normalized absolute value, `mulHeight x = ∏ᶠ v, max_i ‖x_i‖_v`.
 
 In the degree normalization `|x|_v = ‖x‖_v ^ (1 / [K : ℚ])`, the logarithms `log |x|_v` are the
-`ℓ_v(x)` divided by `[K : ℚ]`, so they also sum to zero. For an algebraic integer they are at most
-`0` at every finite place, so their sum over any finite set of finite places is at least minus
-their sum over the infinite places.
+`ℓ_v(x)` divided by `[K : ℚ]`, so they also sum to zero. If they are at most `0` at every finite
+place outside a finite set `S`, as for an algebraic integer, then their sum over `S` is at least
+minus their sum over the infinite places.
 
 ## Main results
 
@@ -63,8 +63,8 @@ their sum over the infinite places.
 * `TauCeti.GlobalNumberFields.finsum_log_normAbs`: the product formula for the degree-normalized
   absolute values, `∑ᶠ v, log |x|_v = 0`, where `log |x|_v = log ‖x‖_v / [K : ℚ]`
   (`TauCeti.GlobalNumberFields.log_normAbs`).
-* `TauCeti.GlobalNumberFields.neg_sum_log_normAbs_inr_le_sum_log_normAbs_inl`: for an algebraic
-  integer `x` and a finite set `S` of finite places,
+* `TauCeti.GlobalNumberFields.neg_sum_log_normAbs_inr_le_sum_log_normAbs_inl`: if `|x|_v ≤ 1`
+  at every finite place outside a finite set `S`, then
   `-∑_{w | ∞} log |x|_w ≤ ∑_{v ∈ S} log |x|_v`.
 * `TauCeti.GlobalNumberFields.sum_log_adicAbv_add_sum_mult_mul_log_eq_zero` and
   `TauCeti.GlobalNumberFields.two_mul_logHeight₁_eq_sum_abs_log_adicAbv_add_sum_mult_mul_abs_log`:
@@ -265,24 +265,22 @@ theorem finsum_log_normAbs (x : K) : ∑ᶠ v : Place K, log (normAbs v x) = 0 :
   simp_rw [log_normAbs, div_eq_mul_inv]
   rw [← finsum_mul, finsum_log_normalizedAbsValue, zero_mul]
 
-/-- For an algebraic integer `x` and a finite set `S` of finite places, the logarithms
-`log |x|_v` of its degree-normalized absolute values at the places of `S` sum to at least minus
-their sum over the infinite places. Indeed these logarithms sum to zero over all places, and are
-at most zero at every finite place. For `S = ∅` this says that the sum over the infinite places is
-nonnegative. -/
-theorem neg_sum_log_normAbs_inr_le_sum_log_normAbs_inl (x : 𝓞 K)
-    (S : Finset (HeightOneSpectrum (𝓞 K))) :
-    -∑ w : InfinitePlace K, log (normAbs (.inr w) (algebraMap (𝓞 K) K x)) ≤
-      ∑ v ∈ S, log (normAbs (.inl v) (algebraMap (𝓞 K) K x)) := by
-  rcases eq_or_ne (algebraMap (𝓞 K) K x) 0 with hx | hx
-  · simp only [hx, map_zero, log_zero, Finset.sum_const_zero, neg_zero, le_refl]
-  have hS := log_le_log (by simpa [Algebra.norm_eq_zero_iff] using hx)
-    (inv_abs_norm_le_prod_normalizedAbsValue_inl x S)
-  rw [Rat.cast_inv, log_inv, ← prod_normalizedAbsValue_inr,
-    log_prod fun w _ ↦ (normalizedAbsValue_pos _ hx).ne',
-    log_prod fun v _ ↦ (normalizedAbsValue_pos _ hx).ne'] at hS
-  simp_rw [log_normAbs, ← Finset.sum_div, ← neg_div]
-  gcongr
+/-- If `|x|_v ≤ 1` at every finite place `v` outside a finite set `S`, for instance if `x` is an
+algebraic integer (`TauCeti.GlobalNumberFields.normAbs_inl_le_one_of_isIntegral`), then the
+logarithms `log |x|_v` at the places of `S` sum to at least minus their sum over the infinite
+places. Indeed these logarithms sum to zero over all places, and are at most zero at the remaining
+ones. For `S = ∅` this says that the sum over the infinite places is nonnegative. -/
+theorem neg_sum_log_normAbs_inr_le_sum_log_normAbs_inl {x : K}
+    {S : Finset (HeightOneSpectrum (𝓞 K))} (hx : ∀ v ∉ S, normAbs (.inl v) x ≤ 1) :
+    -∑ w : InfinitePlace K, log (normAbs (.inr w) x) ≤ ∑ v ∈ S, log (normAbs (.inl v) x) := by
+  rcases eq_or_ne x 0 with rfl | h0
+  · simp only [map_zero, log_zero, Finset.sum_const_zero, neg_zero, le_refl]
+  have h := (S.disjSum Finset.univ).finprod_le_prod_of_le_one₀ (hasFiniteMulSupport_normAbs h0)
+    (fun v ↦ normAbs_nonneg v x) (by simpa using hx)
+  rw [finprod_normAbs_eq_one h0] at h
+  have hlog := log_nonneg h
+  rwa [log_prod fun v _ ↦ (normAbs_pos v h0).ne', Finset.sum_disjSum, ← neg_le_iff_add_nonneg]
+    at hlog
 
 end TauCeti.GlobalNumberFields
 

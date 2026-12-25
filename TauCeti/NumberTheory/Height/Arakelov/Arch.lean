@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import TauCeti.NumberTheory.Height.Arakelov.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 
-import TauCeti.NumberTheory.NumberField.Global.Places.Height
+import Mathlib.Algebra.FiniteSupport.Basic
 
 /-!
 # The archimedean part of the Euclidean height
@@ -33,11 +33,11 @@ and `height2` is invariant under scaling by `K^×` (`TauCeti.height2_smul`), the
 nonnegative and invariant under scaling; `TauCeti.absoluteHeight2_eq` identifies `height2` with
 the absolute Euclidean height `TauCeti.absoluteHeight2`.
 
-For a family of algebraic integers the finite terms are at most zero. So `arch f` plus the finite
-terms at any finite set of finite places bounds `log₂ height2 f` from above
-(`TauCeti.logb_height2_le_arch_add_sum`), and in particular `arch f ≥ 0`
-(`TauCeti.arch_nonneg`). These are the forms in which the archimedean size of an integral tensor
-enters bounds proved with the product formula, whose logarithmic form is
+If `f` is integral at every finite place outside a finite set `S`, the finite terms outside `S` are
+at most zero. So `arch f` plus the finite terms at the places of `S` bounds `log₂ height2 f` from
+above (`TauCeti.logb_height2_le_arch_add_sum`). In particular `arch f ≥ 0` for a family of
+algebraic integers (`TauCeti.arch_nonneg`). These are the forms in which the archimedean size of
+an integral tensor enters bounds proved with the product formula, whose logarithmic form is
 `TauCeti.GlobalNumberFields.finsum_log_normAbs`.
 
 ## Main definitions
@@ -52,8 +52,8 @@ enters bounds proved with the product formula, whose logarithmic form is
   in terms of `archNorm` and `normAbs`.
 * `TauCeti.logb_height2`: `log₂ height2 f = arch f + ∑_{v finite} log₂ max_i |f i|_v`.
 * `TauCeti.arch_smul`: `arch (c • f) = ∑_w log₂ |c|_w + arch f`.
-* `TauCeti.logb_height2_le_arch_add_sum`: for a family of algebraic integers and a finite set `S`
-  of finite places, `log₂ height2 f ≤ arch f + ∑_{v ∈ S} log₂ max_i |f i|_v`.
+* `TauCeti.logb_height2_le_arch_add_sum`: for a family that is integral at every finite place
+  outside a finite set `S`, `log₂ height2 f ≤ arch f + ∑_{v ∈ S} log₂ max_i |f i|_v`.
 * `TauCeti.arch_nonneg`: `arch f ≥ 0` for a family of algebraic integers.
 
 ## References
@@ -73,7 +73,7 @@ namespace NumberField.InfinitePlace
 
 variable {K : Type*} [Field K] {κ : Type*} [Fintype κ]
 
-/-- The Euclidean norm `‖f‖_w = √(∑ x, |f x|_w ^ 2)` of a finite family `f` of elements of a
+/-- The Euclidean norm `‖f‖_w = √(∑ x, w (f x) ^ 2)` of a finite family `f` of elements of a
 number field at an infinite place `w`: the Euclidean norm of the image of `f` under an embedding
 into `ℂ` inducing `w` (`NumberField.InfinitePlace.archNorm_eq_norm`). -/
 def archNorm (w : InfinitePlace K) (f : κ → K) : ℝ :=
@@ -96,8 +96,7 @@ theorem archNorm_zero (w : InfinitePlace K) : w.archNorm (0 : κ → K) = 0 := b
 
 @[simp]
 theorem archNorm_eq_zero_iff {w : InfinitePlace K} {f : κ → K} : w.archNorm f = 0 ↔ f = 0 := by
-  rw [archNorm_eq_norm, norm_eq_zero, ← WithLp.toLp_zero 2, (WithLp.toLp_injective 2).eq_iff,
-    funext_iff, funext_iff]
+  rw [archNorm_eq_norm, norm_eq_zero, WithLp.toLp_eq_zero, funext_iff, funext_iff]
   simp
 
 @[simp]
@@ -113,6 +112,19 @@ theorem archNorm_smul (w : InfinitePlace K) (c : K) (f : κ → K) :
     w.archNorm (c • f) = w c * w.archNorm f := by
   simp_rw [archNorm_def, Pi.smul_apply, smul_eq_mul, map_mul, mul_pow, ← mul_sum,
     sqrt_mul (sq_nonneg _), sqrt_sq (apply_nonneg w c)]
+
+/-- The Euclidean norm at `w` is unchanged by a bijective reindexing of the family. -/
+@[simp]
+theorem archNorm_comp_equiv {ι : Type*} [Fintype ι] (w : InfinitePlace K) (e : ι ≃ κ)
+    (f : κ → K) : w.archNorm (f ∘ e) = w.archNorm f := by
+  simp_rw [archNorm_def, Function.comp_apply, e.sum_comp fun x ↦ w (f x) ^ 2]
+
+/-- The Euclidean norm at `w` of a subfamily is at most that of the family. -/
+theorem archNorm_comp_le {ι : Type*} [Fintype ι] (w : InfinitePlace K) {e : ι → κ}
+    (he : Function.Injective e) (f : κ → K) : w.archNorm (f ∘ e) ≤ w.archNorm f := by
+  rw [archNorm_def, archNorm_def]
+  refine sqrt_le_sqrt ?_
+  simpa using sum_le_univ_sum_of_nonneg (s := univ.map ⟨e, he⟩) fun x ↦ sq_nonneg (w (f x))
 
 end NumberField.InfinitePlace
 
@@ -134,7 +146,15 @@ theorem arch_def (f : κ → K) :
 theorem arch_zero : arch (0 : κ → K) = 0 := by
   simp [arch_def]
 
-/-- Scaling a nonzero family by `c ≠ 0` adds `∑_w log₂ |c|_w` to its archimedean size. -/
+/-- The archimedean size is unchanged by a bijective reindexing of the family. -/
+@[simp]
+theorem arch_comp_equiv {ι : Type*} [Fintype ι] (e : ι ≃ κ) (f : κ → K) :
+    arch (f ∘ e) = arch f := by
+  simp [arch_def]
+
+/-- Scaling a nonzero family by `c ≠ 0` adds `∑_w log₂ |c|_w` to its archimedean size, where
+`|c|_w = w c ^ (mult w / [K : ℚ])` is the degree-normalized absolute value
+`TauCeti.GlobalNumberFields.normAbs`. -/
 theorem arch_smul {c : K} (hc : c ≠ 0) {f : κ → K} (hf : f ≠ 0) :
     arch (c • f) = ∑ w : InfinitePlace K, logb 2 (normAbs (.inr w) c) + arch f := by
   simp_rw [arch_def, ← sum_add_distrib, InfinitePlace.archNorm_smul,
@@ -183,24 +203,19 @@ theorem logb_height2 (f : κ → K) :
     ← log_div_log, log_finprod hsup, div_eq_mul_inv, finsum_mul, arch_def]
   simp_rw [logb_rpow_eq_mul_logb_of_pos (harch _), ← div_eq_mul_inv, log_div_log]
 
-/-- For a family of algebraic integers and a finite set `S` of finite places, the logarithmic
-Euclidean height is at most `arch f + ∑_{v ∈ S} log₂ max_i |f i|_v`: the terms at the finite
-places outside `S` are at most `0`. -/
-theorem logb_height2_le_arch_add_sum {f : κ → K} (hf : ∀ i, IsIntegral ℤ (f i))
-    (S : Finset (HeightOneSpectrum (𝓞 K))) :
+/-- If `|f i|_v ≤ 1` for all `i` at every finite place `v` outside a finite set `S`, for instance if
+`f` is a family of algebraic integers
+(`TauCeti.GlobalNumberFields.normAbs_inl_le_one_of_isIntegral`), then the logarithmic Euclidean
+height is at most `arch f + ∑_{v ∈ S} log₂ max_i |f i|_v`: the terms at the finite places outside
+`S` are at most `0`. -/
+theorem logb_height2_le_arch_add_sum {f : κ → K} {S : Finset (HeightOneSpectrum (𝓞 K))}
+    (hf : ∀ v ∉ S, ∀ i, normAbs (.inl v) (f i) ≤ 1) :
     logb 2 (height2 f) ≤ arch f + ∑ v ∈ S, logb 2 (⨆ i, normAbs (.inl v) (f i)) := by
   classical
   rcases eq_or_ne f 0 with rfl | hne
   · simp only [height2_zero, logb_zero, arch_zero, Pi.zero_apply, map_zero,
       Real.iSup_const_zero, sum_const_zero, add_zero, le_refl]
-  -- The finite terms are at most `0`, and vanish outside a finite set of places.
-  have hle (v : HeightOneSpectrum (𝓞 K)) : logb 2 (⨆ i, normAbs (.inl v) (f i)) ≤ 0 := by
-    refine logb_nonpos one_lt_two (Real.iSup_nonneg fun i ↦ normAbs_nonneg _ _) <|
-      Real.iSup_le (fun i ↦ ?_) zero_le_one
-    obtain ⟨y, hy⟩ := (IsIntegralClosure.isIntegral_iff (A := 𝓞 K)).mp (hf i)
-    rw [← hy, GlobalNumberFields.normAbs_apply]
-    exact rpow_le_one (GlobalNumberFields.normalizedAbsValue_nonneg _ _)
-      (GlobalNumberFields.normalizedAbsValue_inl_algebraMap_le_one v y) (by positivity)
+  -- The finite terms vanish outside a finite set of places, and are at most `0` outside `S`.
   have hfin : Function.HasFiniteSupport fun v : HeightOneSpectrum (𝓞 K) ↦
       logb 2 (⨆ i, normAbs (.inl v) (f i)) := by
     refine ((GlobalNumberFields.hasFiniteMulSupport_iSup_normAbs hne).comp_of_injective
@@ -209,7 +224,9 @@ theorem logb_height2_le_arch_add_sum {f : κ → K} (hf : ∀ i, IsIntegral ℤ 
     simp only [h, logb_one]
   rw [logb_height2, finsum_eq_finsetSum_of_support_subset _ (s := S ∪ hfin.toFinset)
     fun v hv ↦ mem_union_right S (hfin.mem_toFinset.mpr hv)]
-  exact add_le_add_right (sum_le_sum_of_subset_of_nonpos subset_union_left fun v _ _ ↦ hle v) _
+  exact add_le_add_right (sum_le_sum_of_subset_of_nonpos subset_union_left fun v _ hv ↦
+    logb_nonpos one_lt_two (Real.iSup_nonneg fun i ↦ normAbs_nonneg _ _)
+      (Real.iSup_le (hf v hv) zero_le_one)) _
 
 /-- The archimedean size of a family of algebraic integers is nonnegative. For a nonzero family it
 is at least the logarithmic Euclidean height (`TauCeti.logb_height2_le_arch_add_sum` with no finite
@@ -218,6 +235,7 @@ theorem arch_nonneg {f : κ → K} (hf : ∀ i, IsIntegral ℤ (f i)) : 0 ≤ ar
   rcases eq_or_ne f 0 with rfl | hne
   · exact arch_zero.ge
   · simpa using (logb_nonneg one_lt_two (one_le_height2_of_ne_zero hne)).trans
-      (logb_height2_le_arch_add_sum hf ∅)
+      (logb_height2_le_arch_add_sum (S := ∅) fun v _ i ↦
+        GlobalNumberFields.normAbs_inl_le_one_of_isIntegral v (hf i))
 
 end TauCeti

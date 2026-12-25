@@ -320,6 +320,14 @@ theorem normAbs_nonneg (v : Place K) (x : K) : 0 ≤ normAbs v x :=
 theorem normAbs_pos (v : Place K) {x : K} (hx : x ≠ 0) : 0 < normAbs v x :=
   Real.rpow_pos_of_pos (normalizedAbsValue_pos v hx) _
 
+/-- An algebraic integer has degree-normalized absolute value at most `1` at every finite place. -/
+theorem normAbs_inl_le_one_of_isIntegral (v : HeightOneSpectrum (𝓞 K)) {x : K}
+    (hx : IsIntegral ℤ x) : normAbs (Sum.inl v) x ≤ 1 := by
+  obtain ⟨y, rfl⟩ := (IsIntegralClosure.isIntegral_iff (A := 𝓞 K)).mp hx
+  rw [normAbs_apply]
+  exact Real.rpow_le_one (normalizedAbsValue_nonneg _ _)
+    (normalizedAbsValue_inl_algebraMap_le_one v y) (by positivity)
+
 /-- The `[K : ℚ]`-th power of the degree-normalized absolute value is the normalized absolute
 value. -/
 theorem normAbs_pow_finrank (v : Place K) (x : K) :
