@@ -293,6 +293,15 @@ def standardFactorComodule (i : ι) : Comodule R (coordinateHopfAlgebraPi R n) (
   letI : Comodule R (coordinateHopfAlgebra R (n i)) (Fin (n i) → R) := standardComodule R (n i)
   Corestrict (includeGLFactor R n i).hom.toCoalgHom
 
+/-- The coaction of the standard representation of the factor `GLₙᵢ` is the standard coaction of
+`GLₙᵢ` followed by the coordinate map of the projection to the factor. -/
+theorem standardFactorComodule_coact (i : ι) :
+    (standardFactorComodule R n i).coact =
+      TensorProduct.map LinearMap.id (includeGLFactor R n i).hom.toCoalgHom.toLinearMap ∘ₗ
+        standardCoact R (n i) := by
+  rw [← standardComodule_coact]
+  rfl
+
 attribute [local instance] standardFactorComodule
 
 /-- On the standard representation of the factor `i` a tuple `g` acts by multiplication by `g i`. -/

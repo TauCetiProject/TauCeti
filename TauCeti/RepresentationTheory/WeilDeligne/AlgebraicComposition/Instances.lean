@@ -131,6 +131,13 @@ theorem algebraicCompPiStandardIso_apply (v : V i) :
     algebraicCompPiStandardIso D b i v = (b i).equivFun v :=
   (D i).algebraicCompStandardIso_apply (b i) v
 
+@[simp]
+theorem algebraicCompPiStandardIso_symm_apply (x : Fin (n i) → E) :
+    (algebraicCompPiStandardIso D b i).symm x = (b i).equivFun.symm x :=
+  (algebraicCompPiStandardIso D b i).injective <| by
+    rw [Iso.coe_toLinearEquiv, Iso.apply_symm_apply, algebraicCompPiStandardIso_apply,
+      LinearEquiv.apply_symm_apply]
+
 /-- **The direct sum is a composite**, with the representation `Vᵢ ⊕ Vⱼ` of `∏ᵢ GL(Vᵢ)`. The
 isomorphism is given by the coordinates in the bases. -/
 def prodIsoAlgebraicCompPi :
@@ -151,6 +158,14 @@ theorem prodIsoAlgebraicCompPi_apply (x : V i × V j) :
     prodIsoAlgebraicCompPi D b i j x = ((b i).equivFun x.1, (b j).equivFun x.2) :=
   (Iso.prodCongr_apply (algebraicCompPiStandardIso D b i) (algebraicCompPiStandardIso D b j)
     x).trans (by simp only [algebraicCompPiStandardIso_apply])
+
+@[simp]
+theorem prodIsoAlgebraicCompPi_symm_apply (x : (Fin (n i) → E) × (Fin (n j) → E)) :
+    (prodIsoAlgebraicCompPi D b i j).symm x =
+      ((b i).equivFun.symm x.1, (b j).equivFun.symm x.2) :=
+  (prodIsoAlgebraicCompPi D b i j).injective <| by
+    rw [Iso.coe_toLinearEquiv, Iso.apply_symm_apply, prodIsoAlgebraicCompPi_apply,
+      LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
 
 /-- **The tensor product is a composite**, with the representation `Vᵢ ⊗ Vⱼ` of `∏ᵢ GL(Vᵢ)`. The
 isomorphism is given by the coordinates in the bases. -/
@@ -174,6 +189,14 @@ theorem tensorIsoAlgebraicCompPi_tmul (v : V i) (v' : V j) :
   (Iso.tensor_tmul (algebraicCompPiStandardIso D b i) (algebraicCompPiStandardIso D b j)
     v v').trans (by simp only [algebraicCompPiStandardIso_apply])
 
+@[simp]
+theorem tensorIsoAlgebraicCompPi_symm_tmul (x : Fin (n i) → E) (y : Fin (n j) → E) :
+    (tensorIsoAlgebraicCompPi D b i j).symm (x ⊗ₜ[E] y) =
+      (b i).equivFun.symm x ⊗ₜ[E] (b j).equivFun.symm y :=
+  (tensorIsoAlgebraicCompPi D b i j).injective <| by
+    rw [Iso.coe_toLinearEquiv, Iso.apply_symm_apply, tensorIsoAlgebraicCompPi_tmul,
+      LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
+
 /-- **The dual is a composite**, with the representation `Vᵢ*` of `∏ᵢ GL(Vᵢ)`. The isomorphism is
 the transpose of the inverse of the coordinates in the basis. -/
 def dualIsoAlgebraicCompPi :
@@ -194,9 +217,14 @@ theorem dualIsoAlgebraicCompPi_apply (φ : Module.Dual E (V i)) (x : Fin (n i) �
     dualIsoAlgebraicCompPi D b i φ x = φ ((b i).equivFun.symm x) := by
   refine (DFunLike.congr_fun
     (Iso.dual_apply (algebraicCompPiStandardIso D b i).symm φ) x).trans ?_
-  refine congrArg φ ((algebraicCompPiStandardIso D b i).injective ?_)
-  exact ((algebraicCompPiStandardIso D b i).apply_symm_apply x).trans
-    ((algebraicCompPiStandardIso_apply D b i _).trans ((b i).equivFun.apply_symm_apply x)).symm
+  exact congrArg φ (algebraicCompPiStandardIso_symm_apply D b i x)
+
+@[simp]
+theorem dualIsoAlgebraicCompPi_symm_apply (φ : Module.Dual E (Fin (n i) → E)) (v : V i) :
+    (dualIsoAlgebraicCompPi D b i).symm φ v = φ ((b i).equivFun v) := by
+  obtain ⟨ψ, rfl⟩ := (dualIsoAlgebraicCompPi D b i).surjective φ
+  rw [Iso.coe_toLinearEquiv, Iso.symm_apply_apply, dualIsoAlgebraicCompPi_apply,
+    LinearEquiv.symm_apply_apply]
 
 /-- **The character twist is a composite**, with the representation `Vᵢ ⊗ Vⱼ` of `∏ᵢ GL(Vᵢ)`, when
 the parameter at `j` is isomorphic to the rank-one parameter of the character. -/
@@ -219,6 +247,17 @@ theorem twistIsoAlgebraicCompPi_apply {χ : W →* Eˣ} {hχ : IsOpen (χ.ker : 
       (b i).equivFun v ⊗ₜ[E] (b j).equivFun (e.symm 1) := by
   rw [twistIsoAlgebraicCompPi, Iso.trans_apply, Iso.trans_apply, tensorOfCharacterIso_symm_apply,
     Iso.tensor_tmul, tensorIsoAlgebraicCompPi_tmul, Iso.refl_apply]
+
+/-- The inverse of the coordinates of the twist: `x ⊗ y` goes to the vector with coordinates `x`,
+multiplied by the scalar that `e` assigns to the vector of the line `Vⱼ` with coordinates `y`. -/
+@[simp]
+theorem twistIsoAlgebraicCompPi_symm_tmul {χ : W →* Eˣ} {hχ : IsOpen (χ.ker : Set W)}
+    (e : Iso (D j) (ofCharacter deg q χ hχ)) (x : Fin (n i) → E) (y : Fin (n j) → E) :
+    (twistIsoAlgebraicCompPi D b i j e).symm (x ⊗ₜ[E] y) =
+      e ((b j).equivFun.symm y) • (b i).equivFun.symm x := by
+  rw [twistIsoAlgebraicCompPi, Iso.trans_symm, Iso.trans_symm, Iso.trans_apply, Iso.trans_apply,
+    tensorIsoAlgebraicCompPi_symm_tmul, Iso.tensor_symm, Iso.tensor_tmul, Iso.symm_symm,
+    Iso.symm_symm, tensorOfCharacterIso_tmul, Iso.refl_symm, Iso.refl_apply]
 
 end Family
 

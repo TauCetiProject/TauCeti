@@ -157,24 +157,18 @@ theorem iteratedTensorProduct_points_induction {A : CommAlgCat.{v} R}
   have hs (i : ι) : BialgHom.mapDomain (projectFactor R H i).hom (e p i) =
       e.symm (Pi.mulSingle i (e p i)) :=
     e.eq_symm_apply.2 (iteratedTensorProductPointsMulEquiv_mapDomain_projectFactor R H A i _)
-  suffices h : ∀ s : Finset ι, P (e.symm (s.piecewise (e p) 1)) by
-    simpa only [Finset.piecewise_univ, MulEquiv.symm_apply_apply] using h Finset.univ
+  have hc (s : Finset ι) :
+      (s : Set ι).Pairwise (Function.onFun Commute fun i ↦ Pi.mulSingle i (e p i)) :=
+    fun i _ j _ _ ↦ Pi.mulSingle_apply_commute (e p) i j
+  suffices h : ∀ s : Finset ι,
+      P (e.symm (s.noncommProd (fun i ↦ Pi.mulSingle i (e p i)) (hc s))) by
+    simpa only [Finset.noncommProd_mulSingle, MulEquiv.symm_apply_apply] using h Finset.univ
   intro s
   induction s using Finset.induction_on with
-  | empty => rwa [Finset.piecewise_empty, map_one]
+  | empty => rwa [Finset.noncommProd_empty, map_one]
   | insert i s hi ih =>
-    have hc : Commute (Pi.mulSingle i (e p i)) (s.piecewise (e p) 1) := funext fun j ↦ by
-      by_cases h : j = i
-      · subst h
-        simp [hi]
-      · simp [h]
-    have hm : (insert i s).piecewise (e p) 1 = Pi.mulSingle i (e p i) * s.piecewise (e p) 1 := by
-      funext j
-      by_cases h : j = i
-      · subst h
-        simp [hi]
-      · by_cases hj : j ∈ s <;> simp [h, hj]
-    rw [hm, map_mul]
-    exact mul _ _ (hc.map e.symm) (hs i ▸ hp i) ih
+    rw [Finset.noncommProd_insert_of_notMem _ _ _ _ hi, map_mul]
+    exact mul _ _ ((Finset.noncommProd_commute _ _ _ _ fun j _ ↦
+      Pi.mulSingle_apply_commute (e p) i j).map e.symm) (hs i ▸ hp i) ih
 
 end CommHopfAlgCat
