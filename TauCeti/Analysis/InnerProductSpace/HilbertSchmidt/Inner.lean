@@ -265,13 +265,9 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 theorem hilbertSchmidtInner_symmPart_self_le (S : E →L[ℝ] E) :
     ((2 : ℝ)⁻¹ • (S + adjoint S)).hilbertSchmidtInner
       ((2 : ℝ)⁻¹ • (S + adjoint S)) ≤ S.hilbertSchmidtInner S := by
-  rw [hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm,
-    hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm, hilbertSchmidtNorm_smul,
-    Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-  have h := hilbertSchmidtNorm_add_le_of_finiteDimensional S (adjoint S)
-  rw [hilbertSchmidtNorm_adjoint] at h
-  exact pow_le_pow_left₀ (mul_nonneg (by positivity) (hilbertSchmidtNorm_nonneg _))
-    (by linarith) 2
+  simpa only [hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm] using
+    pow_le_pow_left₀ (hilbertSchmidtNorm_nonneg _)
+      S.hilbertSchmidtNorm_two_inv_smul_add_adjoint_le_of_finiteDimensional 2
 
 end SymmetricPart
 

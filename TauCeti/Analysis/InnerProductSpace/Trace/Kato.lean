@@ -61,10 +61,10 @@ private theorem kato_le_of_codazzi_of_isSymmetric (b : OrthonormalBasis ι ℝ V
     exact Finset.sum_congr rfl fun i _ ↦ real_inner_comm _ _
   have hcore : ((finrank ℝ V : ℝ) + 2) * (∑ k, ∑ i, t k i i ^ 2) ≤
       finrank ℝ V * D.bilinearHilbertSchmidtEnergy := by
-    have h := Finset.card_add_two_mul_sum_sq_diagonal_le_of_traceFree t
-      (fun k i j ↦ congrArg (⟪·, e j⟫_ℝ) (hCodazzi (e k) (e i)))
-      (fun k i j ↦ (hD (e k) (e i) (e j)).trans (real_inner_comm _ _)) htrace
-    rw [Fintype.card_fin] at h
+    have h := Finset.univ.card_add_two_mul_sum_sum_sq_le_card_mul_sum_sum_sum_sq t
+      (fun k _ i _ j _ ↦ congrArg (⟪·, e j⟫_ℝ) (hCodazzi (e k) (e i)))
+      (fun k _ i _ j _ ↦ (hD (e k) (e i) (e j)).trans (real_inner_comm _ _)) fun k _ ↦ htrace k
+    rw [Finset.card_fin] at h
     rw [D.bilinearHilbertSchmidtEnergy_eq_sum e e]
     simpa only [t, e.sum_sq_inner_left] using h
   have hnorm : S.hilbertSchmidtInner S = ∑ i, lam i ^ 2 := by
