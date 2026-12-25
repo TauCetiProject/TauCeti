@@ -127,7 +127,7 @@ theorem ContDiffWithinAt.isBigO_sub_dist_rpow_of_convex {𝕜 : Type*} [RCLike �
     (fun a : E × E ↦ φ a.1 - φ a.2) =O[𝓝[s] z₀ ×ˢ 𝓝[s] z₀]
       fun a ↦ dist a.1 a.2 ^ (α : ℝ) := by
   let : NormedSpace ℝ F := .restrictScalars ℝ 𝕜 F
-  have : IsScalarTower ℝ 𝕜 F := .of_algebraMap_smul fun _ _ ↦ rfl
+  have : IsScalarTower ℝ 𝕜 F := .restrictScalars ℝ 𝕜 F
   obtain ⟨L, U, hU, hL⟩ := (hφ.restrict_scalars ℝ).exists_lipschitzOnWith hs
   have hbound :
       (fun a : E × E ↦ φ a.1 - φ a.2) =O[𝓝[s] z₀ ×ˢ 𝓝[s] z₀]

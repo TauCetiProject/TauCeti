@@ -122,7 +122,7 @@ private theorem tendsto_and_isBigO_iteratedFDerivWithin_comp_right [NormedSpace 
         hst).isBigO_sub_dist_rpow_of_convex hs hα
   · -- At the top order, `τ` is Lipschitz near `z₀` within `s`.
     let : NormedSpace ℝ F := .restrictScalars ℝ 𝕜 F
-    have : IsScalarTower ℝ 𝕜 F := .of_algebraMap_smul fun _ _ ↦ rfl
+    have : IsScalarTower ℝ 𝕜 F := .restrictScalars ℝ 𝕜 F
     obtain ⟨L, W, hW, hL⟩ := (hτ.restrict_scalars ℝ).exists_lipschitzOnWith hs
     exact hH.isBigO_comp_sub_dist_rpow_of_lipschitzOnWith hW hL
       ((tendsto_nhdsWithin_iff.mpr ⟨hτ.continuousWithinAt,
@@ -162,7 +162,7 @@ theorem exists_holderOnWith_iteratedFDerivWithin_comp (hα : α ≤ 1) (hs : s �
     ∃ r > 0, ∃ L : ℝ≥0,
       HolderOnWith L α (iteratedFDerivWithin 𝕜 k (g ∘ τ) s) (Metric.ball z₀ r) := by
   let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
-  have : IsScalarTower ℝ 𝕜 E := .of_algebraMap_smul fun _ _ ↦ rfl
+  have : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
   -- Work on a ball inside `s`, which is convex and open.
   obtain ⟨ε, hε, hεs⟩ := Metric.mem_nhds_iff.mp hs
   obtain ⟨r, hr, L, hL⟩ :=

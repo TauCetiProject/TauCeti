@@ -67,7 +67,7 @@ theorem exists_holderOnWith_chartIteratedFDeriv_ball (hα : α ≤ 1) {hk : k �
       HolderOnWith L α (chartIteratedFDeriv f x k hk) (Metric.ball z₀ r) := by
   let := IsRCLikeNormedField.rclike 𝕜
   let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
-  have : IsScalarTower ℝ 𝕜 E := .of_algebraMap_smul fun _ _ ↦ rfl
+  have : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
   set τ := (extChartAt I x).symm ≫ extChartAt I y with hτ
   have hsrc : τ.source = (extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹'
       (extChartAt I y).source := by

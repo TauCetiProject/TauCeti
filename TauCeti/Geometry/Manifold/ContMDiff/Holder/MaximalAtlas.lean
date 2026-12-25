@@ -87,7 +87,7 @@ private theorem extend_image_overlap_mem_nhdsWithin (hf : Continuous f) {z : E}
     (hz : z ∈ e.extend I '' (e.source ∩ f ⁻¹' e'.source)) :
     e.extend I '' (e.source ∩ f ⁻¹' e'.source) ∈ 𝓝[range I] z := by
   obtain ⟨x, hx, rfl⟩ := hz
-  exact e.extend_image_mem_nhdsWithin hx.1
+  exact e.extend_image_nhds_mem_nhdsWithin hx.1
     ((e.open_source.inter (e'.open_source.preimage hf)).mem_nhds hx)
 
 /-- A `C^{k,α}` map read in charts of the maximal atlases is, on a ball around each point of the
