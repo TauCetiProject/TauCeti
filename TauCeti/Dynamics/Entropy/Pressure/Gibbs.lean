@@ -162,11 +162,10 @@ which an infinite pressure is replaced by `0`. -/
 theorem topologicalPressure_ne_top [OpensMeasurableSpace X] [IsFiniteMeasure μ]
     (h : IsGibbsMeasure T φ μ) (hT : Measurable T) : topologicalPressure T φ ≠ ⊤ := by
   refine ne_top_of_le_ne_top (EReal.coe_ne_top (topologicalPressure T φ).toReal) ?_
-  rw [topologicalPressure_eq_iSup_basis Metric.uniformity_basis_dist_le]
-  refine iSup₂_le fun ε hε ↦ ?_
+  refine (topologicalPressure_eq_iSup_basis Metric.uniformity_basis_dist_le T φ).trans_le
+    (iSup₂_le fun ε hε ↦ ?_)
   obtain ⟨C, hC, hle⟩ := h.exists_pressureNetSum_le hT hε
-  rw [← topologicalPressure_eq_iSup_basis Metric.uniformity_basis_dist_le,
-    netPressureEntourage_def]
+  rw [netPressureEntourage_def]
   calc expGrowthSup (pressureNetSum T φ {p | dist p.1 p.2 ≤ ε})
       ≤ expGrowthSup fun n : ℕ ↦ ENNReal.ofReal C *
           EReal.exp (((topologicalPressure T φ).toReal : EReal) * n) := by

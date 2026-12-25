@@ -18,6 +18,7 @@ import TauCeti.InformationTheory.LabelEntropy.Gibbs
 import TauCeti.InformationTheory.LabelEntropy.WeakConvergence
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Measure.SmallPartition
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Invariant measures bound topological pressure from above
@@ -102,8 +103,7 @@ private theorem injOn_iteratedPartitionLabel_of_small
   by_contra hne
   have : U.IsRefl := ⟨fun x ↦ hU (by simpa only [mem_ofPred_eq, dist_self] using hε)⟩
   have hsmall (z w : X) (hzw : a z = a w) : (z, w) ∈ U :=
-    hU ((Metric.dist_le_diam_of_mem (isCompact_univ.isBounded.subset (subset_univ _))
-      (by simpa using hzw) (by simp)).trans_lt (ha (a w)))
+    hU (Metric.dist_lt_of_forall_diam_preimage_singleton_lt ha hzw)
   exact hs.isSeparated hx hy hne
     (preimage_iteratedPartitionLabel_subset_ball_dynEntourage T hsmall n y hxy)
 

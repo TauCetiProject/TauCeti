@@ -14,6 +14,7 @@ import TauCeti.Dynamics.Ergodic.MeasureEntropy.Pressure.Basic
 import TauCeti.InformationTheory.ConditionalLabelEntropy.Countable
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Measure.SmallPartition
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Invariant Gibbs measures are equilibrium states
@@ -60,8 +61,7 @@ private theorem exists_ofReal_le_countablePartitionEntropy (h : IsGibbsMeasure T
   obtain ⟨m, a, ha, hdiam, -⟩ := (μ : Measure X).exists_partition_diam_lt_null_frontier hε
   refine ⟨m, a, Real.log K, ha, fun n hn ↦ ?_⟩
   have hsmall (x y : X) (hxy : a x = a y) : (x, y) ∈ {p : X × X | dist p.1 p.2 < ε} :=
-    (Metric.dist_le_diam_of_mem (isCompact_univ.isBounded.subset (subset_univ _))
-      (by simpa using hxy) (by simp)).trans_lt (hdiam (a y))
+    Metric.dist_lt_of_forall_diam_preimage_singleton_lt hdiam hxy
   let P := (topologicalPressure T φ).toReal
   let f (x : X) : ℝ := n * P - birkhoffSum T φ n x - Real.log K
   have hφi : Integrable φ (μ : Measure X) := hφ.integrable_of_compactSpace
