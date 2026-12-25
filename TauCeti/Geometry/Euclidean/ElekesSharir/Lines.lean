@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Incidence.Basic
 public import TauCeti.Geometry.Euclidean.ElekesSharir.RichMotions
+import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 
 /-!
 # The lines of Elekes and Sharir
@@ -90,10 +91,15 @@ theorem mem_esLine_iff {p q : ℂ} {x : Fin 3 → ℝ} :
     fin_cases i <;> simp only [Pi.smul_apply, vsub_eq_sub, Pi.sub_apply, smul_eq_mul, Fin.zero_eta,
       Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val] <;> linarith
 
+/-- The direction of `esLine p q` is spanned by `(i (q - p) / 2, 1)`. -/
+theorem direction_esLine (p q : ℂ) : (esLine p q).direction =
+    Submodule.span ℝ {![(I * (q - p) / 2).re, (I * (q - p) / 2).im, 1]} := by
+  rw [esLine, AffineSubspace.direction_mk']
+
 /-- `esLine p q` is a line: its direction has dimension one. -/
 @[simp]
 theorem finrank_direction_esLine (p q : ℂ) : Module.finrank ℝ (esLine p q).direction = 1 := by
-  rw [esLine, AffineSubspace.direction_mk']
+  rw [direction_esLine]
   exact finrank_span_singleton fun h ↦ by simpa using congrFun h 2
 
 /-- The line `esLine p q` determines `p` and `q`. -/
@@ -121,10 +127,10 @@ namespace Circle
 
 /-- The coordinates `(Re c, Im c, t)` in `ℝ³` of the rotation `z ↦ u z + b` of the plane, `u ≠ 1`:
 its fixed point `c = b / (1 - u)` and the real number `t = i (u + 1) / (u - 1)`, which is
-`cot (θ / 2)` for `u = exp (i θ)`. For `u = 1` the divisions by zero
-give the value `0`. -/
+`cot (θ / 2)` for `u = exp (i θ)`. The latter is the negative of the inverse Cayley coordinate
+`Complex.inverseCayleyCoord u`. For `u = 1` the divisions by zero give the value `0`. -/
 noncomputable def rotationCoord (u : Circle) (b : ℂ) : Fin 3 → ℝ :=
-  ![(b / (1 - u)).re, (b / (1 - u)).im, (I * (u + 1) / (u - 1)).re]
+  ![(b / (1 - u)).re, (b / (1 - u)).im, -inverseCayleyCoord u]
 
 /-- The first two coordinates of a rotation are its fixed point. -/
 theorem rotationCoord_zero_add_one_mul_I (u : Circle) (b : ℂ) :
@@ -134,17 +140,8 @@ theorem rotationCoord_zero_add_one_mul_I (u : Circle) (b : ℂ) :
 /-- The last coordinate of a rotation, as a complex number. -/
 theorem ofReal_rotationCoord_two (u : Circle) (b : ℂ) :
     (u.rotationCoord b 2 : ℂ) = I * (u + 1) / (u - 1) := by
-  rw [show u.rotationCoord b 2 = (I * (u + 1) / (u - 1) : ℂ).re by simp [rotationCoord],
-    ← conj_eq_iff_re]
-  rcases eq_or_ne (u : ℂ) 1 with hu | hu
-  · simp [hu]
-  have h0 : (u : ℂ) ≠ 0 := u.coe_ne_zero
-  have h1 : (u : ℂ) - 1 ≠ 0 := sub_ne_zero.2 hu
-  have h2 : (u : ℂ)⁻¹ - 1 ≠ 0 := sub_ne_zero.2 (inv_ne_one.2 hu)
-  simp only [map_div₀, map_mul, map_add, map_sub, map_one, conj_I, ← coe_inv_eq_conj, coe_inv]
-  rw [div_eq_div_iff h2 h1]
-  field_simp
-  ring
+  rw [show u.rotationCoord b 2 = -inverseCayleyCoord u by simp [rotationCoord], ofReal_neg,
+    ofReal_inverseCayleyCoord u.norm_coe, ← div_neg, neg_sub, add_comm]
 
 /-- **Guth–Katz, Proposition 2.7**. The coordinates of a rotation lie on the line `esLine p q` if
 and only if the rotation carries `p` to `q`. -/
@@ -173,27 +170,19 @@ theorem bijOn_rotationCoord :
       rw [← show u.rotationCoord b = v.rotationCoord d from h]
       exact (rotationCoord_mem_esLine_iff hu b p _).2 rfl
     exact Prod.ext_iff.2 (rigidMotion_inj.1 (AffineIsometryEquiv.ext key))
-  · -- The rotation with coordinates `(c, t)` has `u = (t + i) / (t - i)` and `b = c (1 - u)`.
-    have hz : (x 2 - I : ℂ) ≠ 0 := fun h ↦ by simpa using congrArg im h
-    obtain ⟨u, hu⟩ : ∃ u : Circle, (u : ℂ) = (x 2 + I) / (x 2 - I) :=
-      ⟨ofConjDivSelf _ hz, by simp [ofConjDivSelf]⟩
-    have hu1 : (u : ℂ) - 1 = 2 * I / (x 2 - I) := by rw [hu]; field_simp; ring
-    have hne : (u : ℂ) - 1 ≠ 0 := by
-      rw [hu1]
-      exact div_ne_zero (mul_ne_zero two_ne_zero I_ne_zero) hz
-    have hne' : 1 - (u : ℂ) ≠ 0 := by rwa [← neg_sub, neg_ne_zero]
-    refine ⟨(u, (x 0 + x 1 * I) * (1 - u)), fun h ↦ hne (by simp [show u = 1 from h]), ?_⟩
+  · -- The rotation with coordinates `(c, t)` has `b = c (1 - u)`, where `u` is the Cayley image
+    -- `(t + i) / (t - i)` of `-t`.
+    set u : Circle := TauCeti.boundaryCayley (-x 2) with hu
+    have hu1 : u ≠ 1 := TauCeti.boundaryCayley_ne_one _
+    have hne : 1 - (u : ℂ) ≠ 0 := sub_ne_zero.2 fun h ↦ hu1 (Circle.ext h.symm)
+    refine ⟨(u, (x 0 + x 1 * I) * (1 - u)), hu1, ?_⟩
     have h01 := u.rotationCoord_zero_add_one_mul_I ((x 0 + x 1 * I) * (1 - u))
-    rw [mul_div_cancel_right₀ _ hne'] at h01
-    have h2 : (u.rotationCoord ((x 0 + x 1 * I) * (1 - u)) 2 : ℂ) = x 2 := by
-      rw [ofReal_rotationCoord_two, hu1, hu]
-      field_simp
-      ring
+    rw [mul_div_cancel_right₀ _ hne] at h01
     funext i
     fin_cases i
     · simpa using congrArg re h01
     · simpa using congrArg im h01
-    · exact ofReal_injective h2
+    · simp [rotationCoord, hu, TauCeti.coe_boundaryCayley, -ofReal_neg]
 
 end Circle
 

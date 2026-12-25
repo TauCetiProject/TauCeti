@@ -42,7 +42,11 @@ A rigid motion is given by its pair `(u, b) : Circle × ℂ`, which it determine
 ## References
 
 * Larry Guth and Nets Hawk Katz, *On the Erdős distinct distances problem in the plane*,
-  arXiv:1011.4105, Proposition 2.3, Lemma 2.4, Proposition 2.5 and Lemma 2.12.
+  arXiv:1011.4105, Proposition 2.3, Lemma 2.4 and Lemma 2.12. The count of the quadruples by
+  thresholds is the identity that they combine with their Proposition 2.5, a bound for the number
+  of rich motions that is not proved here.
+* Larry Guth, *The polynomial method*, lecture notes for MIT 18.S997 (Fall 2012), lecture of
+  5 October 2012, Lemmas 4 and 5, for the count of the quadruples by thresholds.
 * György Elekes and Micha Sharir, *Incidences in three dimensions and distinct distances in the
   plane*, Combin. Probab. Comput. 20 (2011), 571–608.
 -/
@@ -149,17 +153,12 @@ theorem finite_richMotions {k : ℕ} (hk : 2 ≤ k) : (P.richMotions k).Finite :
 private theorem mul_sub_one_eq_sum_ite {m N : ℕ} (hm : m ≤ N) :
     m * (m - 1) = ∑ k ∈ Icc 2 N, if k ≤ m then 2 * k - 2 else 0 := by
   rw [← sum_filter, show {k ∈ Icc 2 N | k ≤ m} = Icc 2 m by ext; simp; omega]
-  clear hm
-  induction m with
+  cases m with
   | zero => rfl
-  | succ m ih =>
-    rcases Nat.eq_zero_or_pos m with rfl | hm
-    · rfl
-    · obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm.ne'
-      rw [sum_Icc_succ_top (by omega), ← ih]
-      simp only [Nat.succ_eq_add_one, Nat.add_sub_cancel]
-      rw [show 2 * (n + 1 + 1) - 2 = 2 * (n + 1) by omega]
-      ring
+  | succ n =>
+    rw [← sum_range_id_mul_two, sum_range_succ', add_zero, sum_mul, ← Ico_add_one_right_eq_Icc,
+      sum_Ico_eq_sum_range]
+    exact sum_congr (by congr 1) fun i _ ↦ by omega
 
 open scoped Classical in
 /-- The number of equal-distance quadruples whose rigid motion lies in a set `M` is the sum of
@@ -208,8 +207,10 @@ theorem card_filter_exists_rigidMotion_eq_sum (M : Set (Circle × ℂ)) :
     obtain ⟨-, -, -, -, hpq, hd⟩ := mem_distanceQuadruples.1 hQ
     exact (Circle.existsUnique_rigidMotion_apply_eq hpq hd).unique hx (mem_filter.1 hx').2
 
-/-- **Guth–Katz, Proposition 2.5**. The number of equal-distance quadruples of `P` is the sum of
-`(2 k - 2) * #(richMotions P k)` over the thresholds `2 ≤ k ≤ #P`. -/
+/-- The number of equal-distance quadruples of `P` is the sum of `(2 k - 2) * #(richMotions P k)`
+over the thresholds `2 ≤ k ≤ #P` (Guth, lecture of 5 October 2012, Lemmas 4 and 5). Guth and Katz
+combine this identity with their Proposition 2.5, a bound for `#(richMotions P k)` that is not
+proved here. -/
 theorem card_distanceQuadruples_eq_sum :
     #P.distanceQuadruples = ∑ k ∈ Icc 2 #P, (2 * k - 2) * (P.richMotions k).ncard := by
   classical
