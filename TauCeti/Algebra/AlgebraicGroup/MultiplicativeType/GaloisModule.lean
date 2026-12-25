@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Continuous
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 
@@ -17,10 +16,9 @@ contragredient actions of the absolute Galois group. The character action is alr
 continuous for the Krull topology and the discrete topology on the group. This file proves the
 corresponding statement for cocharacters.
 
-The key point is finite generation. Choose a finite generating family of the character group. The
-intersection of the open stabilizers of its generators fixes every character, hence fixes every
-functional on the character group under the contragredient action. This open subgroup therefore
-lies in the stabilizer of any prescribed cocharacter.
+The key point is finite generation of the character group: the contragredient of a finitely
+generated smooth representation is smooth, so every functional on the character group has an open
+stabilizer (`TauCeti.CommHopfAlgCat.isOpen_stabilizer_characterDualRepresentation`).
 
 ## Main declarations
 
@@ -102,38 +100,13 @@ theorem stabilizer_cocharacterLattice_isOpen (T : MultiplicativeTypeCommHopfAlgC
     (f : cocharacterLattice T) :
     IsOpen (MulAction.stabilizer (Field.absoluteGaloisGroup k) f :
       Set (Field.absoluteGaloisGroup k)) := by
-  obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin
-    (R := ℤ) (M := CommHopfAlgCat.additiveCharacterGroup T.obj.obj)
-  let U : Subgroup (Field.absoluteGaloisGroup k) :=
-    ⨅ i, MulAction.stabilizer (Field.absoluteGaloisGroup k) (s i)
-  apply Subgroup.isOpen_mono (H₁ := U)
-    (H₂ := MulAction.stabilizer (Field.absoluteGaloisGroup k) f)
-  · intro σ hσ
-    rw [Subgroup.mem_iInf] at hσ
-    rw [MulAction.mem_stabilizer_iff]
-    apply cocharacterLattice_ext
-    intro x
-    rw [cocharacterLattice_smul_def, cocharacterGaloisRepresentation_apply_apply]
-    -- `ofMulDistribMulAction_apply_apply` evaluates in `Additive` notation, whereas the
-    -- character-group action uses scalar notation on that abbreviation. No public lemma bridges
-    -- these definitionally equal forms, so the two `change`s below cross this type-tag boundary.
-    have hlinear :
-        Representation.ofMulDistribMulAction (Field.absoluteGaloisGroup k)
-            (CommHopfAlgCat.geometricCharacterGroup T.obj.obj) σ⁻¹ =
-          LinearMap.id := by
-      apply LinearMap.ext_on hs
-      rintro _ ⟨i, rfl⟩
-      change σ⁻¹ • s i = s i
-      exact inv_smul_eq_iff.mpr (MulAction.mem_stabilizer_iff.mp (hσ i)).symm
-    have hx : σ⁻¹ • x = x := by
-      change Representation.ofMulDistribMulAction (Field.absoluteGaloisGroup k)
-        (CommHopfAlgCat.geometricCharacterGroup T.obj.obj) σ⁻¹ x = x
-      exact LinearMap.congr_fun hlinear x
-    rw [hx]
-  · dsimp only [U]
-    rw [Subgroup.coe_iInf]
-    exact isOpen_iInter_of_finite fun i ↦
-      stabilizer_isOpen (Field.absoluteGaloisGroup k) (s i)
+  convert CommHopfAlgCat.isOpen_stabilizer_characterDualRepresentation T.obj.obj
+    (cocharacterLatticeLinearEquivDual T f) using 1
+  ext σ
+  rw [SetLike.mem_coe, SetLike.mem_coe, MulAction.mem_stabilizer_iff,
+    Representation.mem_stabilizer, cocharacterLattice_smul_def,
+    ← cocharacterLatticeLinearEquivDual_cocharacterGaloisRepresentation,
+    (cocharacterLatticeLinearEquivDual T).injective.eq_iff]
 
 /-- The contragredient absolute-Galois action on the cocharacter lattice is continuous for the
 Krull topology and the discrete topology on the lattice. -/
