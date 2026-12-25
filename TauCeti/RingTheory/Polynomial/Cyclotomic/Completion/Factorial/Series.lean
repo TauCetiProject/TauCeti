@@ -43,8 +43,8 @@ factorial digits are one.
 * `TauCeti.CycloCompletion.proj_factorialIndex_factorialSeries`: modulo `P_N` the sum is
   `∑_{n < N} b_n P_n`, and `TauCeti.CycloCompletion.eq_factorialSeries_iff` characterizes the sum
   by these residues.
-* `TauCeti.CycloCompletion.factorialSeries_single_zero`: a polynomial `p` is the series with the
-  single term `p P_0`.
+* `TauCeti.CycloCompletion.factorialSeries_single`: the series with the single term `p P_n` is the
+  polynomial `p P_n`.
 * `TauCeti.CycloCompletion.factorialSeries_add`, `TauCeti.CycloCompletion.factorialSeries_smul`,
   `TauCeti.CycloCompletion.fromPoly_mul_factorialSeries`,
   `TauCeti.CycloCompletion.map_factorialSeries`: additivity, scalar and polynomial multiplication,
@@ -153,13 +153,12 @@ theorem factorialSeries_eq_fromPoly_sum {b : ℕ → R[X]} {N : ℕ} (hb : ∀ n
   rw [factorialSeries, map_sum,
     tsum_eq_sum (s := range N) fun n hn ↦ by rw [hb n (by simpa using hn), zero_mul, map_zero]]
 
-/-- A polynomial `p` is the factorial series with the single term `p P_0`. -/
+/-- The factorial series with the single term `p P_n` is the polynomial `p P_n`. For `n = 0` it is
+`p`. -/
 @[simp]
-theorem factorialSeries_single_zero (p : R[X]) :
-    factorialSeries (Pi.single 0 p) = fromPoly R {n | 0 < n} p := by
-  rw [factorialSeries_eq_fromPoly_sum (N := 1)
-    fun n hn ↦ Pi.single_eq_of_ne (Nat.pos_iff_ne_zero.1 hn) _]
-  simp
+theorem factorialSeries_single (n : ℕ) (p : R[X]) :
+    factorialSeries (Pi.single n p) = fromPoly R {n | 0 < n} (p * factorialPoly R n) := by
+  rw [factorialSeries, tsum_eq_single n fun m hm ↦ by simp [hm], Pi.single_eq_same]
 
 /-- The factorial series with zero coefficients is zero. -/
 @[simp]
