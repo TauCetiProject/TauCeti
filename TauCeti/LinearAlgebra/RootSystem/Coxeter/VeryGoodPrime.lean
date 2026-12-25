@@ -73,7 +73,8 @@ theorem exists_mem_degrees_totient_dvd_of_not_isVeryGoodPrime {t : DynkinType} (
   by_cases hℓ3 : ℓ ≤ 3
   · -- For `ℓ ∈ {1, 2, 3}`, the totient divides `2`, which is always a degree.
     refine ⟨2, two_mem_degrees ht, ?_⟩
-    interval_cases ℓ <;> decide
+    interval_cases ℓ <;>
+      simp only [Nat.totient_one, Nat.totient_two, Nat.totient_prime Nat.prime_three] <;> norm_num
   rw [not_le] at hℓ3
   cases t with
   | A m =>
@@ -87,12 +88,20 @@ theorem exists_mem_degrees_totient_dvd_of_not_isVeryGoodPrime {t : DynkinType} (
     refine ⟨φ ℓ, mem_degrees_iff.mpr ⟨φ ℓ - 1, ?_, by omega⟩, dvd_rfl⟩
     rw [exponents_A, Coxeter.mem_aExponents]
     omega
-  | B m | C m | D m => simp at h; omega
-  | E6 | E7 | F4 | G2 => simp at h; omega
+  | B m | C m | D m =>
+    simp only [isVeryGoodPrime_B_iff, isVeryGoodPrime_C_iff, isVeryGoodPrime_D_iff, not_not] at h
+    omega
+  | E6 | E7 | F4 | G2 =>
+    simp only [isVeryGoodPrime_E6_iff, isVeryGoodPrime_E7_iff, isVeryGoodPrime_F4_iff,
+      isVeryGoodPrime_G2_iff, not_and_or, not_not] at h
+    omega
   | E8 =>
     -- The only bad prime of `E₈` above `3` is `5`, and `φ 5 = 4` divides the degree `8`.
-    obtain rfl : ℓ = 5 := by simp at h; omega
-    exact ⟨8, mem_degrees_iff.mpr ⟨7, by rw [exponents_E8]; decide, rfl⟩, by decide⟩
+    obtain rfl : ℓ = 5 := by
+      simp only [isVeryGoodPrime_E8_iff, not_and_or, not_not] at h
+      omega
+    exact ⟨8, mem_degrees_iff.mpr ⟨7, by rw [exponents_E8]; decide, rfl⟩,
+      by rw [Nat.totient_prime Nat.prime_five]; norm_num⟩
 
 /-- **The fundamental-degree criterion for very good characteristic.** Let `t` be a valid Dynkin
 type and let `q` be coprime to `ℓ`. If `ℓ` divides none of the numbers `q ^ (n d) - 1`, for `d`
