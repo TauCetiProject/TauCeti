@@ -39,12 +39,17 @@ their theta lifts.
   stable under `∏_w GL_n(𝔽_w)`.
 * `TauCeti.OneSidedBound.AdmissibleData.mem_goodForms_iff`: for characters injective on the
   relevant roots of unity, a form is good exactly when `e₀` fixes it.
+* `TauCeti.OneSidedBound.AdmissibleData.piTensor_mul_goodIdempotent_eq_zero`: for `T w` injective
+  on the relevant roots of unity, a pure tensor one of whose factors is a hyperplane character sum
+  `∑_h χ⁻¹(det h) h` with `χ ^ q₂(22 e) = 1` multiplies `e₀` to zero.
+* `TauCeti.OneSidedBound.AdmissibleData.asAlgebraHom_piTensor_apply_eq_zero_of_mem_goodForms`:
+  under the same hypotheses, such a pure tensor annihilates the good forms.
 
 ## Attribution
 
 Adapted from `New.Data.principalForms`,
-`New.Data.principalRep`, `New.Data.goodForms` and `New.Data.e₀` in
-`src/New/UpperBound/Objects/Rows.lean` and
+`New.Data.principalRep`, `New.Data.goodForms`, `New.Data.e₀` and `New.Data.hyperplaneSum_mul_e₀`
+in `src/New/UpperBound/Objects/Rows.lean` and
 `src/New/UpperBound/Objects/LabelsAndIndexTypes.lean` of leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0),
 which descends from lsernau/grh-lean (Copyright 2026 Anthropic, PBC). There the index type is
@@ -114,6 +119,35 @@ theorem residuePi_auxiliaryPrimePlaces_surjective (ι : Type*) [Fintype ι] [Dec
   residuePi_surjective Subtype.val_injective fun i j hij ↦
     D.conjPlace_notMem_auxiliaryPrimePlaces i.property (hij ▸ j.property)
 
+/-- **Hyperplane sums kill the good idempotent of `D`.** Let `w` be a chosen auxiliary place of
+`D` and let `T w` be injective on the `(|𝔽_w| ^ deg Q - 1)`-th roots of unity for irreducible
+`Q` of degree at most `|ι|`. If the factor `y w` of a pure tensor `⊗_v y v` is the hyperplane
+character sum `∑_h χ⁻¹(det h) h` over the invertible `h = 1 + u lᵀ` (`l ≠ 0`), with
+`χ ^ q₂(22 e) = 1`, then `(⊗_v y v) · e₀ = 0`: the label at `w` of each good tuple is allowed
+for `q₂(22 e)`. -/
+theorem piTensor_mul_goodIdempotent_eq_zero
+    (T : ∀ w : D.auxiliaryPrimePlaces,
+      MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {w : D.auxiliaryPrimePlaces}
+    (hT : ∀ Q : Polynomial (ResidueField (w.val.adicCompletionIntegers E)), Irreducible Q →
+      Q.natDegree ≤ Fintype.card ι →
+        Set.InjOn (T w) {y | y ^ (Nat.card (ResidueField (w.val.adicCompletionIntegers E)) ^
+          Q.natDegree - 1) = 1})
+    {χ : MulChar (ResidueField (w.val.adicCompletionIntegers E)) ℂ}
+    (hχ : χ ^ P.q₂ (22 * D.e) = 1)
+    {l : ι → ResidueField (w.val.adicCompletionIntegers E)} (hl : l ≠ 0)
+    [Fintype (TauCeti.Matrix.GeneralLinearGroup.hyperplaneFixingSubgroup l)]
+    {y : ∀ v : D.auxiliaryPrimePlaces,
+      MonoidAlgebra ℂ (GL ι (ResidueField (v.val.adicCompletionIntegers E)))}
+    (hy : y w = TauCeti.subgroupCharSum
+        ((χ⁻¹ : MulChar (ResidueField (w.val.adicCompletionIntegers E)) ℂ).toMonoidHom.comp
+          ((Units.coeHom (ResidueField (w.val.adicCompletionIntegers E))).comp
+            _root_.Matrix.GeneralLinearGroup.det))
+        (TauCeti.Matrix.GeneralLinearGroup.hyperplaneFixingSubgroup l)) :
+    MonoidAlgebra.piTensor y * D.goodIdempotent T ι = 0 := by
+  rw [goodIdempotent_def]
+  exact SecondMoment.piTensor_mul_goodIdempotent_eq_zero T hT _ hχ hl hy
+
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ}
   (V : FramedHermitianSpace (P.hostField (22 * D.e)) s)
   [MeasurableSpace (infiniteAdelicUnitaryGroup (P.hostField (22 * D.e)) s)]
@@ -169,5 +203,35 @@ theorem principalRep_apply_mem_goodForms
     V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) y F ∈
       D.goodForms V μ e T :=
   FramedHermitianSpace.principalRep_apply_mem_goodForms _ T _ _ y hF
+
+/-- **Hyperplane sums annihilate the good forms of `D`.** Under the hypotheses of
+`TauCeti.OneSidedBound.AdmissibleData.piTensor_mul_goodIdempotent_eq_zero`, a pure tensor `⊗_v y v`
+one of whose factors is a hyperplane character sum acts as zero on every good form. -/
+theorem asAlgebraHom_piTensor_apply_eq_zero_of_mem_goodForms
+    {T : ∀ w : D.auxiliaryPrimePlaces,
+      MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ}
+    {w : D.auxiliaryPrimePlaces}
+    (hT : ∀ Q : Polynomial (ResidueField (w.val.adicCompletionIntegers E)), Irreducible Q →
+      Q.natDegree ≤ Fintype.card ι →
+        Set.InjOn (T w) {y | y ^ (Nat.card (ResidueField (w.val.adicCompletionIntegers E)) ^
+          Q.natDegree - 1) = 1})
+    {χ : MulChar (ResidueField (w.val.adicCompletionIntegers E)) ℂ}
+    (hχ : χ ^ P.q₂ (22 * D.e) = 1)
+    {l : ι → ResidueField (w.val.adicCompletionIntegers E)} (hl : l ≠ 0)
+    [Fintype (TauCeti.Matrix.GeneralLinearGroup.hyperplaneFixingSubgroup l)]
+    {y : ∀ v : D.auxiliaryPrimePlaces,
+      MonoidAlgebra ℂ (GL ι (ResidueField (v.val.adicCompletionIntegers E)))}
+    (hy : y w = TauCeti.subgroupCharSum
+        ((χ⁻¹ : MulChar (ResidueField (w.val.adicCompletionIntegers E)) ℂ).toMonoidHom.comp
+          ((Units.coeHom (ResidueField (w.val.adicCompletionIntegers E))).comp
+            _root_.Matrix.GeneralLinearGroup.det))
+        (TauCeti.Matrix.GeneralLinearGroup.hyperplaneFixingSubgroup l))
+    {F : V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)}
+    (hF : F ∈ D.goodForms V μ e T) :
+    (V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι)).asAlgebraHom
+      (MonoidAlgebra.piTensor y) F = 0 :=
+  FramedHermitianSpace.asAlgebraHom_piTensor_apply_eq_zero_of_mem_goodForms (V := V) (μ := μ)
+    (e := e) (w := fun w : D.auxiliaryPrimePlaces ↦ w.val)
+    (hsurj := D.residuePi_auxiliaryPrimePlaces_surjective ι) hT hχ hl hy hF
 
 end TauCeti.OneSidedBound.AdmissibleData
