@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Roots
 public import TauCeti.LinearAlgebra.Charpoly.Quotient
 public import TauCeti.Probability.Kernel.Matrix.Transition
 public import TauCeti.Probability.Kernel.Reachability
@@ -37,6 +38,8 @@ that, for every initial probability measure `ν`, the image path `n ↦ f (X n)`
 * `ProbabilityTheory.Kernel.isStronglyLumpable_iff`: on a countable target space with measurable
   singletons, the Kemeny–Snell criterion characterizing strong lumpability along a measurable map
   `f` by constancy of block transition probabilities on each fibre of `f`.
+* `ProbabilityTheory.Kernel.IsLumping.isMarkovKernel`: along a surjective measurable map `f`, a
+  lumping of a Markov kernel is a Markov kernel.
 * `ProbabilityTheory.Kernel.IsLumping.invariant_map`,
   `ProbabilityTheory.Kernel.IsLumping.isReversible_map`,
   `ProbabilityTheory.Kernel.IsLumping.isIrreducible_map`,
@@ -46,6 +49,8 @@ that, for every initial probability measure `ν`, the image path `n ↦ f (X n)`
 * `ProbabilityTheory.Kernel.IsLumping.charpoly_dvd`: for a finite kernel lumped along a surjective
   map between finite spaces, the characteristic polynomial of the lumped transition matrix divides
   that of the original transition matrix.
+* `ProbabilityTheory.Kernel.IsLumping.aroots_charpoly_le`: hence the characteristic roots of the
+  lumped transition matrix are among those of the original one, with at most their multiplicities.
 
 ## References
 
@@ -160,6 +165,15 @@ section Inheritance
 variable {S T : Type*} [MeasurableSpace S] [MeasurableSpace T]
   [Countable T] [MeasurableSingletonClass T]
 
+/-- On a countable target space with measurable singletons, a lumping of a Markov kernel along a
+surjective measurable map `f` is a Markov kernel. -/
+theorem IsLumping.isMarkovKernel {κ : Kernel S S} [IsMarkovKernel κ] {f : S → T}
+    {κ' : Kernel T T} (h : κ.IsLumping f κ') (hf : Measurable f)
+    (hsurj : Function.Surjective f) : IsMarkovKernel κ' :=
+  ⟨hsurj.forall.2 fun x ↦ by
+    rw [← h.map_apply hf x]
+    infer_instance⟩
+
 /-- On a countable target space with measurable singletons, a lumping along a measurable map `f`
 sends every `κ`-invariant measure to a `κ'`-invariant measure. -/
 theorem IsLumping.invariant_map {κ : Kernel S S} {f : S → T} {κ' : Kernel T T}
@@ -233,6 +247,18 @@ theorem IsLumping.charpoly_dvd [DecidableEq S] {κ : Kernel S S} [IsFiniteKernel
   simpa only [Matrix.charpoly_mulVecLin] using
     LinearMap.charpoly_dvd_of_injective_of_comp_eq_comp
       κ'.transitionMatrix.mulVecLin κ.transitionMatrix.mulVecLin U.mulVecLin hU_inj hcomp
+
+/-- **The eigenvalues of a lumped chain.** If a finite kernel `κ` on a finite state space lumps
+along a surjective map, then the characteristic roots of the lumped transition matrix in a domain
+`K` over `ℝ` are characteristic roots of the original transition matrix, with at most their
+multiplicities. -/
+theorem IsLumping.aroots_charpoly_le [DecidableEq S] {κ : Kernel S S} [IsFiniteKernel κ]
+    {f : S → T} {κ' : Kernel T T} (h : κ.IsLumping f κ') (hsurj : Function.Surjective f)
+    (K : Type*) [CommRing K] [IsDomain K] [Algebra ℝ K] :
+    κ'.transitionMatrix.charpoly.aroots K ≤ κ.transitionMatrix.charpoly.aroots K := by
+  rw [Polynomial.aroots_def, Polynomial.aroots_def]
+  exact Polynomial.roots.le_of_dvd ((Matrix.charpoly_monic _).map _).ne_zero
+    (Polynomial.map_dvd _ (h.charpoly_dvd hsurj))
 
 end Spectrum
 
