@@ -26,6 +26,7 @@ rational over the base field.
 * `TauCeti.CurveX3SubX.curve_a₁` and its siblings: the coefficients of `y² = x³ - x`.
 * `TauCeti.CurveX3SubX.Δ_curve`: the discriminant of `y² = x³ - x` is `64`.
 * `TauCeti.CurveX3SubX.map_curve`: `y² = x³ - x` is preserved by every ring homomorphism.
+* `TauCeti.CurveX3SubX.pointZero_eq_some` and its siblings: the coordinates of `T₀`, `T₁` and `T₋₁`.
 * `TauCeti.CurveX3SubX.pointZero_ne_pointOne` and its siblings: `O`, `T₀`, `T₁` and `T₋₁` are
   pairwise distinct.
 * `TauCeti.CurveX3SubX.neg_eq_self_iff`: the points of order dividing two are `O`, `T₀`, `T₁`
@@ -109,6 +110,11 @@ def pointZero : (curve K).toAffine.Point :=
   .some 0 0 (Affine.nonsingular_zero.mpr ⟨curve_a₆ K, .inr (by simp)⟩)
 
 variable {K} in
+/-- `T₀` is the affine point `(0, 0)`. -/
+theorem pointZero_eq_some (h : (curve K).toAffine.Nonsingular 0 0) : pointZero K = .some 0 0 h :=
+  (rfl)
+
+variable {K} in
 /-- `T₀` is not the point at infinity. -/
 @[simp]
 theorem pointZero_ne_zero : pointZero K ≠ 0 :=
@@ -125,6 +131,15 @@ def pointNegOne : (curve K).toAffine.Point :=
   .mk ((equation_iff (-1) 0).mpr (by ring))
 
 variable {K}
+
+/-- `T₁` is the affine point `(1, 0)`. -/
+theorem pointOne_eq_some (h : (curve K).toAffine.Nonsingular 1 0) : pointOne K = .some 1 0 h :=
+  (rfl)
+
+/-- `T₋₁` is the affine point `(-1, 0)`. -/
+theorem pointNegOne_eq_some (h : (curve K).toAffine.Nonsingular (-1) 0) :
+    pointNegOne K = .some (-1) 0 h :=
+  (rfl)
 
 /-- `T₁` is not the point at infinity. -/
 @[simp]
