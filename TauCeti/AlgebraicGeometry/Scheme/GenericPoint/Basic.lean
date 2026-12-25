@@ -78,6 +78,8 @@ fibre of `X ×_S T` over `T` maps to that of `X` over `S`, in a unique way over 
   an open subset which does not vanish at the generic point is closed in the whole scheme.
 * `TauCeti.AlgebraicGeometry.Scheme.finite_of_isClosed_of_genericPoint_notMem`: on such a scheme,
   a closed set missing the generic point is finite.
+* `TauCeti.AlgebraicGeometry.Scheme.isOpen_insert_of_genericPoint_mem`: on such a scheme, adding a
+  point to a nonempty open set gives an open set.
 * `TauCeti.AlgebraicGeometry.Scheme.eq_bot_of_genericPoint_notMem`: on an irreducible scheme, an
   open missing the generic point is empty.
 * `TauCeti.AlgebraicGeometry.Scheme.subsingleton_of_genericPoint_notMem` and
@@ -248,6 +250,19 @@ theorem finite_of_isClosed_of_genericPoint_notMem [TopologicalSpace.NoetherianSp
       ⟨hx, (coheight_eq_one_iff_ne_genericPoint hX).mpr fun h ↦ hgs (h ▸ hx)⟩
   rw [hs.closure_eq]
   exact fun h ↦ hgs (h ▸ Set.mem_univ _)
+
+/-- On a Noetherian irreducible scheme of dimension at most one, adding a point to an open set
+containing the generic point gives an open set, since the complement is a finite set of closed
+points. -/
+theorem isOpen_insert_of_genericPoint_mem [TopologicalSpace.NoetherianSpace X]
+    (hX : topologicalKrullDim X ≤ 1) {W : X.Opens} (hW : genericPoint X ∈ W) (x : X) :
+    IsOpen (insert x (W : Set X)) := by
+  have hfin := finite_of_isClosed_of_genericPoint_notMem hX W.isOpen.isClosed_compl fun h ↦ h hW
+  have h : (insert x (W : Set X))ᶜ = ⋃ t ∈ (insert x (W : Set X))ᶜ, {t} :=
+    (Set.biUnion_of_singleton _).symm
+  rw [← isClosed_compl_iff, h]
+  exact (hfin.subset (Set.compl_subset_compl.2 (Set.subset_insert _ _))).isClosed_biUnion
+    fun t ht ↦ isClosed_singleton_of_ne_genericPoint hX fun h ↦ ht (.inr (h ▸ hW))
 
 open CategoryTheory in
 /-- For a closed map to an irreducible Noetherian curve, the complement of an open
