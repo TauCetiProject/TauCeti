@@ -103,6 +103,17 @@ theorem LatticePower.unique {y' : E} (h : LatticePower p x y) (h' : LatticePower
 
 end Defs
 
+/-- The absolute value of each coordinate is at most the lattice `ℓᵖ` sum. In particular, the
+coordinates belong to its principal order ideal. -/
+theorem LatticePower.abs_le [AddCommGroup E] [Lattice E] [Module ℝ E] {p : ℝ≥0∞} {x : ι → E}
+    {y : E} (h : LatticePower p x y) (i : ι) : |x i| ≤ y := by
+  classical
+  have hpos := h.sum_smul_le (b := Pi.single i 1) (by simp [PiLp.toLp_single])
+  have hneg := h.sum_smul_le (b := Pi.single i (-1)) (by simp [PiLp.toLp_single])
+  simp only [Pi.single_apply, ite_smul, zero_smul, Finset.sum_ite_eq',
+    Finset.mem_univ, ite_true, one_smul, neg_smul] at hpos hneg
+  exact sup_le hpos (by simpa using hneg)
+
 /-- **Existence of lattice `ℓᵖ` sums.** In a real Banach lattice every finite family `x` has a
 unique lattice `ℓᵖ` sum, for every exponent `p`; for `1 ≤ p < ∞` this is the lattice expression
 `(∑ i, |xᵢ| ^ p) ^ (1 / p)`. -/
