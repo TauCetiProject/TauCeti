@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.Correspondence
 import TauCeti.Algebra.Group.Subgroup.Map
-import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.GroupTheory.GroupAction.FixedPoints
 
 /-!

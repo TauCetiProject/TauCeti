@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.CrossedProduct
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Invariant
-import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Cyclic
 
 /-!

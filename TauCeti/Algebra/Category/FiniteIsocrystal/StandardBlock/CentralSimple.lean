@@ -58,14 +58,14 @@ universe u
 variable {E : Type*} {L : Type u} [Field E] [Field L] [Algebra E L]
   {σ : L ≃ₐ[E] L} {π : L} {hπ : π ≠ 0} {s : ℤ} {r : ℕ} [NeZero r] {c : L}
 
-/-- The hypotheses of `isSimpleRing_isCentral_finiteDimensional_end_standardBlock` hold for the
-field fixed by `σ ^ r` and the restriction of `σ`, if `σ` fixes exactly `E` and `π` and some `c` has
-minimal period `r` under `σ`. -/
+/-- If `σ` fixes exactly `E` and fixes `π`, and some `c` has minimal period `r` under `σ`, then
+`End D(s, r)` is a simple ring and central over `E`. -/
 private theorem isSimpleRing_and_isCentral_end_standardBlock
     (hσ : fixedField (Subgroup.zpowers σ) = ⊥) (hσπ : σ π = π)
     (hc : Function.minimalPeriod σ c = r) :
     IsSimpleRing (End (standardBlock σ hπ s r)) ∧
       Algebra.IsCentral E (End (standardBlock σ hπ s r)) := by
+  -- The general theorem applies to the field fixed by `σ ^ r` and the restriction of `σ` to it.
   have := AlgEquiv.isGalois_fixedField_zpowers_pow (n := r) hσ (NeZero.ne r)
   have h := isSimpleRing_isCentral_finiteDimensional_end_standardBlock (hπ := hπ) (s := s)
     ((Subgroup.eq_top_iff' _).1 (AlgEquiv.zpowers_restrictFixedFieldPow_eq_top hσ (NeZero.ne r)))

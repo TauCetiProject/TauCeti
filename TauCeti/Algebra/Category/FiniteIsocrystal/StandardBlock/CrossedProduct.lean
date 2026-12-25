@@ -25,9 +25,11 @@ The comparison uses `TauCeti.TwoCocycle.cyclic` and the unique shift-power coord
 `TauCeti.FiniteIsocrystal.standardBlockShiftPowEquiv` of standard-block endomorphisms.
 No classification or simplicity hypothesis is needed.
 
-If the fixed field is isomorphic to a finite Galois extension `F` of the base field, the comparison
-shows that the endomorphisms of `D(s,r)` form a central simple algebra, also when `s` and `r` are
-not coprime, and that its Brauer class is the class of the cyclic cocycle, read in `F`.
+Suppose that `σ` fixes `π`, and that an isomorphism `e` identifies the fixed field with a Galois
+extension `F` of degree `r` of the base field `E` and carries a generator of `Gal(F/E)` to `σ`. Then
+the comparison shows that the endomorphisms of `D(s,r)` form a central simple algebra over `E`, also
+when `s` and `r` are not coprime, and that its Brauer class is the class of the cyclic cocycle, read
+in `F`.
 
 ## Main definitions
 
