@@ -177,7 +177,8 @@ theorem polynomialLatticeChartEquiv_baseChange
     specMap_comp_stableCoproduct_toSpec _ _ _ (polynomialLatticeChartEquiv n hS hs Λ).property
       (IsScalarTower.toAlgHom R A B)
   have hAB : S.map (algebraMap R B) = algebraMap A[X] B[X] (S.map (algebraMap R A)) := by
-    rw [algebraMap_def, coe_mapRingHom, Polynomial.map_map, ← IsScalarTower.algebraMap_eq]
+    simpa only [algebraMap_def, coe_mapRingHom] using
+      IsScalarTower.algebraMap_apply R[X] A[X] B[X] S
   rw [← stableCoproductKernel_inj _ _ _ (polynomialLatticeChartEquiv n hS hs' _).property hf,
     stableCoproductKernel_polynomialLatticeChartEquiv,
     stableCoproductKernel_specMap_comp _ _ _ (polynomialLatticeChartEquiv n hS hs Λ).property,

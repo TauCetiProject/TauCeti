@@ -125,6 +125,13 @@ attribute [local instance] Polynomial.algebra
 
 variable (A B) [Algebra A B] [IsScalarTower R A B]
 
+/-- The image in `B[X]` of a polynomial over `R` does not depend on whether it is computed through
+`A[X]`. -/
+private theorem algebraMap_map_eq_map (S : R[X]) :
+    algebraMap A[X] B[X] (S.map (algebraMap R A)) = S.map (algebraMap R B) := by
+  simpa only [algebraMap_def, coe_mapRingHom] using
+    (IsScalarTower.algebraMap_apply R[X] A[X] B[X] S).symm
+
 /-- The algebra structure of `B[X][1/P]` over `A[X][1/P]`, for an `A`-algebra `B`. -/
 private noncomputable abbrev algebraAway : Algebra (AwayRing P A) (AwayRing P B) :=
   (awayPolynomialMap P (IsScalarTower.toAlgHom R A B)).toAlgebra
@@ -139,8 +146,7 @@ private theorem isScalarTower_away :
 private theorem isLocalization_away :
     IsLocalization (Algebra.algebraMapSubmonoid B[X] (.powers (P.map (algebraMap R A))))
       (AwayRing P B) := by
-  rw [Algebra.algebraMapSubmonoid_powers, algebraMap_def, coe_mapRingHom, Polynomial.map_map,
-    ← IsScalarTower.algebraMap_eq]
+  rw [Algebra.algebraMapSubmonoid_powers, algebraMap_map_eq_map]
   infer_instance
 
 end Instances
@@ -192,9 +198,8 @@ theorem isBoundedBy_polynomialLatticeMap {S : R[X]} (h : Λ.IsBoundedBy (S.map (
     (polynomialLatticeMap φ Λ).IsBoundedBy (S.map (algebraMap R B)) := by
   let := φ.toRingHom.toAlgebra
   have : IsScalarTower R A B := .of_algHom φ
-  have h := h.baseChange (B' := B[X]) (K' := AwayRing P B)
-    (.powers (P.map (algebraMap R A)))
-  rwa [algebraMap_def, coe_mapRingHom, Polynomial.map_map, ← IsScalarTower.algebraMap_eq] at h
+  rw [← algebraMap_map_eq_map A B S]
+  exact h.baseChange (.powers (P.map (algebraMap R A)))
 
 variable (φ)
 

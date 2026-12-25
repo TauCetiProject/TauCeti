@@ -60,15 +60,6 @@ theorem windowShift_apply (m : ι → AdjoinRoot Q) : windowShift Q ι m = Adjoi
 
 variable [Finite ι] (A : Type*) [CommRing A] [Algebra R A]
 
-omit [Finite ι] in
-/-- The base change of `AdjoinRoot Q` sends `a ⊗ p` to the class of `a p`. -/
-private theorem algebraTensorAlgEquiv_tmul_mk (a : A) (p : R[X]) :
-    AdjoinRoot.algebraTensorAlgEquiv A Q (a ⊗ₜ AdjoinRoot.mk Q p) =
-      AdjoinRoot.mk (Q.map (algebraMap R A)) (C a * p.map (algebraMap R A)) := by
-  rw [show a ⊗ₜ[R] AdjoinRoot.mk Q p = a • ((1 : A) ⊗ₜ AdjoinRoot.mk Q p) by simp [smul_tmul'],
-    map_smul, AdjoinRoot.algebraTensorAlgEquiv_one_tmul_mk, map_mul, AdjoinRoot.mk_C,
-    Algebra.smul_def, AdjoinRoot.algebraMap_eq]
-
 /-- Base change of the window `(R[X] ⧸ Q) ^ ι` to `A` is `(A[X] ⧸ Q) ^ ι`. -/
 noncomputable def windowBaseChangeEquiv :
     A ⊗[R] (ι → AdjoinRoot Q) ≃ₗ[A] (ι → AdjoinRoot (Q.map (algebraMap R A))) :=
@@ -121,14 +112,12 @@ theorem windowMap_X_smul (x : ι → A[X]) :
         AdjoinRoot.root (Q.map (algebraMap R A)) * windowBaseChangeEquiv Q ι A z i := by
     induction z with
     | tmul a m =>
-      rw [LinearMap.baseChange_tmul, windowBaseChangeEquiv_tmul, windowBaseChangeEquiv_tmul,
-        ← AdjoinRoot.algebraTensorAlgEquiv_one_tmul_root, ← map_mul,
-        Algebra.TensorProduct.tmul_mul_tmul, one_mul]
-      simp
+      have hroot : (1 ⊗ₜ AdjoinRoot.root Q) * (a ⊗ₜ m i) = a ⊗ₜ[R] (AdjoinRoot.root Q * m i) := by
+        simp
+      simp [← AdjoinRoot.algebraTensorAlgEquiv_one_tmul_root, ← map_mul, hroot]
     | add z w hz hw => simp [hz, hw, mul_add]
   refine (windowBaseChangeEquiv Q ι A).injective (funext fun i ↦ ?_)
-  rw [h, windowBaseChangeEquiv_windowMap, windowBaseChangeEquiv_windowMap, Pi.smul_apply,
-    smul_eq_mul, map_mul, AdjoinRoot.mk_X]
+  simp [h]
 
 omit [Finite ι] in
 /-- For `Q` monic, the window `(R[X] ⧸ Q) ^ ι` has rank `deg Q * #ι` at every prime of `R`. -/
@@ -137,39 +126,30 @@ theorem rankAtStalk_window [Fintype ι] (hQ : Q.Monic) (p : PrimeSpectrum R) :
   have : Nontrivial R := p.nontrivial
   have := hQ.free_adjoinRoot
   have := hQ.finite_adjoinRoot
-  rw [Module.rankAtStalk_eq_finrank_of_free, Pi.natCast_apply, Module.finrank_pi_fintype,
-    Finset.sum_const, (AdjoinRoot.powerBasis' hQ).finrank, AdjoinRoot.powerBasis'_dim,
-    Finset.card_univ, smul_eq_mul, mul_comm, Nat.cast_id]
+  rw [Module.rankAtStalk_eq_finrank_of_free]
+  simp [Module.finrank_pi_fintype, (AdjoinRoot.powerBasis' hQ).finrank, mul_comm]
 
 section BaseChange
 
 variable {B : Type*} [CommRing B] [Algebra R B] [Algebra A B] [IsScalarTower R A B]
 
 /-- The reduction maps for `A` and `B` agree along an algebra map `A → B`. -/
-theorem windowMap_mapRingHom (x : ι → A[X]) :
+theorem windowMap_map_comp (x : ι → A[X]) :
     windowMap Q ι B (Polynomial.map (algebraMap A B) ∘ x) =
       (IsScalarTower.toAlgHom R A B).toLinearMap.rTensor (ι → AdjoinRoot Q)
         (windowMap Q ι A x) := by
   let φ : AdjoinRoot (Q.map (algebraMap R A)) →+* AdjoinRoot (Q.map (algebraMap R B)) :=
     AdjoinRoot.map (algebraMap A B) _ _ (by rw [Polynomial.map_map, ← IsScalarTower.algebraMap_eq])
-  have hφ (p : A[X]) : φ (AdjoinRoot.mk _ p) = AdjoinRoot.mk _ (p.map (algebraMap A B)) := by
-    refine congr($(Polynomial.ringHom_ext (f := φ.comp (AdjoinRoot.mk _))
-      (g := (AdjoinRoot.mk _).comp (mapRingHom (algebraMap A B))) (fun a ↦ ?_) ?_) p)
-    · simp [φ]
-    · simp [φ]
   have h (z : A ⊗[R] (ι → AdjoinRoot Q)) (i : ι) : windowBaseChangeEquiv Q ι B
       ((IsScalarTower.toAlgHom R A B).toLinearMap.rTensor (ι → AdjoinRoot Q) z) i =
         φ (windowBaseChangeEquiv Q ι A z i) := by
     induction z with
     | tmul a m =>
       obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (m i)
-      rw [LinearMap.rTensor_tmul, windowBaseChangeEquiv_tmul, windowBaseChangeEquiv_tmul, ← hp,
-        algebraTensorAlgEquiv_tmul_mk, algebraTensorAlgEquiv_tmul_mk, hφ, Polynomial.map_mul,
-        Polynomial.map_map, map_C, ← IsScalarTower.algebraMap_eq]
-      simp
+      simp [φ, ← hp, Polynomial.map_map, ← IsScalarTower.algebraMap_eq]
     | add z w hz hw => simp [hz, hw]
   refine (windowBaseChangeEquiv Q ι B).injective (funext fun i ↦ ?_)
-  rw [h, windowBaseChangeEquiv_windowMap, windowBaseChangeEquiv_windowMap, hφ, Function.comp_apply]
+  simp [h, φ]
 
 /-- **Base change of window submodules.** The image in the window over `B` of the `B[X]`-span of the
 image of `L ⊆ A[X] ^ ι` is the `B`-span of the image of the window submodule of `L`. -/
@@ -191,7 +171,7 @@ theorem map_windowMap_span (L : Submodule A[X] (ι → A[X])) :
       (mem_invtSubmoduleLsmulOrderIso _ _).mpr (Submodule.subset_span hx)
     exact fun x hx ↦ (mem_invtSubmoduleLsmulOrderIso _ _).mp (hW hx)
   rw [hS, Submodule.map_span, Submodule.map_coe, Set.image_image, Set.image_image]
-  simp only [windowMap_mapRingHom, Submodule.coe_restrictScalars]
+  simp only [windowMap_map_comp, Submodule.coe_restrictScalars]
 
 end BaseChange
 
@@ -243,7 +223,7 @@ theorem fg_and_projective_iff_projective_quotient (hQ : Q.Monic)
     have := hQ.finite_adjoinRoot
     have : Module.Finite A ((ι → A[X]) ⧸ L) := .equiv (quotientWindowEquiv hL).symm
     have := Module.finitePresentation_of_projective A ((ι → A[X]) ⧸ L)
-    have := finitePresentation_of_finitePresentation A ((ι → A[X]) ⧸ L)
+    have := Module.FinitePresentation.polynomial_of_finitePresentation A ((ι → A[X]) ⧸ L)
     refine ⟨?_, projective_of_projective_quotient L⟩
     simpa using Module.FinitePresentation.fg_ker L.mkQ L.mkQ_surjective
 
