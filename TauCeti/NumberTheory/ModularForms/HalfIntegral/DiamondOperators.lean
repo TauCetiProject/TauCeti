@@ -56,6 +56,8 @@ forms on `Γ₁(N)` as an internal direct sum. Since `-1 ∈ Γ₀(N)` acts triv
 * `TauCeti.HalfIntegralForm.diamondOp_neg_one`: the diamond operator `⟨-1⟩` is the identity.
 * `TauCeti.HalfIntegralForm.coe_diamondOp`: `⟨d⟩` is slashing by any `g ∈ Γ₀(N)` with lower-right
   entry `d` modulo `N`.
+* `TauCeti.HalfIntegralForm.charSpace_one_eq_range`: `M_{k+1/2}(N, 1)` is the space of
+  restrictions of forms on `Γ₀(N)`.
 * `TauCeti.HalfIntegralForm.mem_charSpace_iff_nebentypus`: the nebentypus transformation law.
 * `TauCeti.HalfIntegralForm.isInternal_charSpace`: the forms on `Γ₁(N)` are the internal direct
   sum of the spaces `M_{k+1/2}(N, χ)`.
