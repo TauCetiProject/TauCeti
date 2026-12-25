@@ -40,8 +40,8 @@ homomorphisms with commuting images.
   set form an open set, with additive version `IsCompact.isOpen_setOf_mapsTo_add`.
 * `IsCompact.pow`: the powers of a compact subset of a topological monoid are compact, with
   additive version `IsCompact.nsmul`.
-* `TauCeti.isCompact_finsetProd`: a finite pointwise product of compact subsets of a topological
-  commutative monoid is compact, with additive version `TauCeti.isCompact_finsetSum`.
+* `Finset.isCompact_prod`: a finite pointwise product of compact subsets of a topological
+  commutative monoid is compact, with additive version `Finset.isCompact_sum`.
 * `TauCeti.tendsto_mulSingle_cofinite`: in a product `∀ i, M i` of pointed topological spaces, the
   elements `Pi.mulSingle i (x i)` supported at a single coordinate tend to `1` along the cofinite
   filter on the index type.
@@ -130,20 +130,20 @@ theorem pow {M : Type*} [Monoid M] [TopologicalSpace M] [ContinuousMul M] {s : S
 
 end IsCompact
 
-namespace TauCeti
+namespace Finset
 
 open scoped Pointwise in
 /-- A finite pointwise product of compact subsets of a topological commutative monoid is
 compact. -/
 @[to_additive /-- A finite Minkowski sum of compact subsets of a topological additive commutative
 monoid is compact. -/]
-theorem isCompact_finsetProd {ι M : Type*} [CommMonoid M] [TopologicalSpace M] [ContinuousMul M]
+theorem isCompact_prod {ι M : Type*} [CommMonoid M] [TopologicalSpace M] [ContinuousMul M]
     (s : Finset ι) {K : ι → Set M} (hK : ∀ i ∈ s, IsCompact (K i)) :
     IsCompact (∏ i ∈ s, K i) :=
   Finset.prod_induction _ IsCompact (fun _ _ ha hb ↦ ha.mul hb)
     (by simpa only [← Set.singleton_one] using isCompact_singleton) hK
 
-end TauCeti
+end Finset
 
 namespace TauCeti
 

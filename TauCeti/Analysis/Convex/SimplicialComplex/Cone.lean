@@ -13,7 +13,7 @@ import Mathlib.Analysis.Convex.Between
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Intrinsic
 import TauCeti.Analysis.Convex.Join
-import TauCeti.Analysis.Convex.Segment
+import TauCeti.Analysis.Convex.Segment.Basic
 
 /-!
 # Cones of geometric simplicial complexes

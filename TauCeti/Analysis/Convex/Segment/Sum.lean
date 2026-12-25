@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Group.Pointwise.Set.BigOperators
 public import Mathlib.Analysis.Convex.Segment
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Convex.Topology
-import TauCeti.Analysis.Convex.Segment
+import TauCeti.Analysis.Convex.Segment.Basic
 
 /-!
 # Minkowski sums with segments
@@ -32,12 +32,13 @@ norm `c` of the coordinate map, so the closed unit ball lies in the zonotope
 
 ## Main results
 
-* `TauCeti.mem_add_smul_segment_zero_iff`: `x ∈ K + r • [0, v] ↔ ∃ α ∈ [0, r], x - α • v ∈ K`.
-* `TauCeti.add_smul_segment_zero_union_vadd`:
+* `TauCeti.mem_add_smul_segment_zero_left_iff`:
+  `x ∈ K + r • [0, v] ↔ ∃ α ∈ [0, r], x - α • v ∈ K`.
+* `Set.add_smul_segment_zero_left_union_vadd`:
   `(K + s • [0, v]) ∪ (s • v + (K + r • [0, v])) = K + (s + r) • [0, v]`.
-* `TauCeti.add_smul_segment_zero_inter_vadd`:
+* `Convex.add_smul_segment_zero_left_inter_vadd`:
   `(K + s • [0, v]) ∩ (s • v + (K + r • [0, v])) = s • v + K` for convex `K`.
-* `TauCeti.add_smul_segment_eq_vadd`: `K + t • [u, v] = t • u + (K + t • [0, v - u])`.
+* `Set.add_smul_segment_eq_vadd`: `K + t • [u, v] = t • u + (K + t • [0, v - u])`.
 * `TauCeti.exists_closedBall_subset_sum_segment`: the closed unit ball of a finite-dimensional real
   normed space lies in a Minkowski sum of `finrank` centred segments.
 -/
@@ -47,10 +48,8 @@ public section
 open Metric Module Set
 open scoped Pointwise
 
-namespace TauCeti
-
 /-- `K + t • [u, v]` is the translate by `t • u` of `K + t • [0, v - u]`. -/
-theorem add_smul_segment_eq_vadd {𝕜 E : Type*} [Ring 𝕜] [PartialOrder 𝕜] [AddRightMono 𝕜]
+theorem Set.add_smul_segment_eq_vadd {𝕜 E : Type*} [Ring 𝕜] [PartialOrder 𝕜] [AddRightMono 𝕜]
     [AddCommGroup E] [Module 𝕜 E] (K : Set E) (t : 𝕜) (u v : E) :
     K + t • segment 𝕜 u v = (t • u) +ᵥ (K + t • segment 𝕜 0 (v - u)) := by
   have h : segment 𝕜 u v = u +ᵥ segment 𝕜 0 (v - u) := by
@@ -66,7 +65,7 @@ variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing �
 
 /-- For `r ≥ 0`, a point lies in `K + r • [0, v]` exactly when `x - α • v ∈ K` for some
 `α ∈ [0, r]`. -/
-theorem mem_add_smul_segment_zero_iff {K : Set E} {r : 𝕜} (hr : 0 ≤ r) (v x : E) :
+theorem TauCeti.mem_add_smul_segment_zero_left_iff {K : Set E} {r : 𝕜} (hr : 0 ≤ r) (v x : E) :
     x ∈ K + r • segment 𝕜 0 v ↔ ∃ α ∈ Icc 0 r, x - α • v ∈ K := by
   have h₁ : r • segment 𝕜 (0 : E) v = segment 𝕜 0 (r • v) := by
     convert image_segment 𝕜 (LinearMap.lsmul 𝕜 E r).toAffineMap 0 v using 1
@@ -86,13 +85,14 @@ theorem mem_add_smul_segment_zero_iff {K : Set E} {r : 𝕜} (hr : 0 ≤ r) (v x
 
 /-- For `s, r ≥ 0`, the union of `K + s • [0, v]` and `s • v + (K + r • [0, v])` is
 `K + (s + r) • [0, v]`. -/
-theorem add_smul_segment_zero_union_vadd (K : Set E) (v : E) {s r : 𝕜} (hs : 0 ≤ s)
+theorem Set.add_smul_segment_zero_left_union_vadd (K : Set E) (v : E) {s r : 𝕜} (hs : 0 ≤ s)
     (hr : 0 ≤ r) :
     (K + s • segment 𝕜 0 v) ∪ ((s • v) +ᵥ (K + r • segment 𝕜 0 v)) =
       K + (s + r) • segment 𝕜 0 v := by
   ext x
-  rw [mem_union, mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, mem_add_smul_segment_zero_iff hs,
-    mem_add_smul_segment_zero_iff hr, mem_add_smul_segment_zero_iff (add_nonneg hs hr)]
+  rw [mem_union, mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add,
+    TauCeti.mem_add_smul_segment_zero_left_iff hs, TauCeti.mem_add_smul_segment_zero_left_iff hr,
+    TauCeti.mem_add_smul_segment_zero_left_iff (add_nonneg hs hr)]
   constructor
   · rintro (⟨α, ⟨h₀, h₁⟩, h⟩ | ⟨α, ⟨h₀, h₁⟩, h⟩)
     · exact ⟨α, ⟨h₀, by linarith⟩, h⟩
@@ -110,12 +110,13 @@ theorem add_smul_segment_zero_union_vadd (K : Set E) (v : E) {s r : 𝕜} (hs : 
 
 /-- For a convex `K` and `s, r ≥ 0`, the intersection of `K + s • [0, v]` and
 `s • v + (K + r • [0, v])` is `s • v + K`. -/
-theorem add_smul_segment_zero_inter_vadd {K : Set E} (hKc : Convex 𝕜 K) (v : E) {s r : 𝕜}
-    (hs : 0 ≤ s) (hr : 0 ≤ r) :
+theorem Convex.add_smul_segment_zero_left_inter_vadd {K : Set E} (hKc : Convex 𝕜 K) (v : E)
+    {s r : 𝕜} (hs : 0 ≤ s) (hr : 0 ≤ r) :
     (K + s • segment 𝕜 0 v) ∩ ((s • v) +ᵥ (K + r • segment 𝕜 0 v)) = (s • v) +ᵥ K := by
   ext x
   rw [mem_inter_iff, mem_vadd_set_iff_neg_vadd_mem, mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add,
-    mem_add_smul_segment_zero_iff hs, mem_add_smul_segment_zero_iff hr, neg_add_eq_sub]
+    TauCeti.mem_add_smul_segment_zero_left_iff hs, TauCeti.mem_add_smul_segment_zero_left_iff hr,
+    neg_add_eq_sub]
   constructor
   · rintro ⟨⟨α, ⟨_, hαs⟩, hα⟩, ⟨β, ⟨hβ, _⟩, h⟩⟩
     -- The parameters `γ` with `x - γ • v ∈ K` form an interval containing `α ≤ s ≤ s + β`.
@@ -132,6 +133,8 @@ theorem add_smul_segment_zero_inter_vadd {K : Set E} (hKc : Convex 𝕜 K) (v : 
     exact ⟨⟨s, ⟨hs, le_rfl⟩, h⟩, ⟨0, ⟨le_rfl, hr⟩, by simpa using h⟩⟩
 
 end Segment
+
+namespace TauCeti
 
 /-- In a finite-dimensional real normed space, finitely many centred segments have a Minkowski sum
 containing the closed unit ball. -/

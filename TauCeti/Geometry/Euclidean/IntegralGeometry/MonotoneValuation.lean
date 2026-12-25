@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.Body.HausdorffContinuous
 public import TauCeti.Geometry.Euclidean.IntegralGeometry.IntrinsicVolume
-import TauCeti.Analysis.Convex.SegmentSum
+import TauCeti.Analysis.Convex.Segment.Sum
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Basic.NNReal.MonotoneAdditive
 import TauCeti.Topology.Algebra.Monoid
@@ -16,9 +16,10 @@ import TauCeti.Topology.Algebra.Monoid
 # Increasing valuations: segments act linearly, and continuity
 
 Let `φ` be a valuation on convex bodies (`TauCeti.IsConvexValuation`) that is invariant under
-translations and increasing on nonempty convex bodies. Such functionals are the hypotheses of the
-monotone form of Hadwiger's characterization theorem, which has no continuity assumption. This file
-proves the two facts that supply the missing continuity.
+translations and increasing on nonempty convex bodies. The monotone form of Hadwiger's
+characterization theorem concerns the special case of increasing valuations invariant under all
+proper rigid motions, and makes no continuity assumption. This file proves, for the more general
+functionals here, the two facts that supply the missing continuity.
 
 **Segments act linearly.** For a convex body `K` and a segment `[u, v]`, the function
 `t ↦ φ (K + t • [u, v])` is affine on `[0, ∞)` with nonnegative slope `φ (K + [u, v]) - φ K`.
@@ -74,7 +75,7 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [Conti
   [ContinuousSMul ℝ E] {φ : Set E → ℝ}
 
 /-- The case `u = 0` of `TauCeti.apply_add_smul_segment_eq`. -/
-private theorem apply_add_smul_segment_zero_eq (hval : IsConvexValuation φ)
+private theorem apply_add_smul_segment_zero_left_eq (hval : IsConvexValuation φ)
     (htr : ∀ (x : E) (K : Set E), IsCompact K → Convex ℝ K → φ (x +ᵥ K) = φ K)
     (hmono : ∀ K M : Set E, IsCompact K → Convex ℝ K → K.Nonempty → IsCompact M → Convex ℝ M →
       K ⊆ M → φ K ≤ φ M)
@@ -87,8 +88,9 @@ private theorem apply_add_smul_segment_zero_eq (hval : IsConvexValuation φ)
       φ (K + (s + r) • segment ℝ 0 v) + φ K =
         φ (K + s • segment ℝ 0 v) + φ (K + r • segment ℝ 0 v) := by
     have h := isConvexValuation_def.1 hval _ _ (hc s) (hv s) ((hc r).vadd (s • v))
-      ((hv r).vadd (s • v)) (add_smul_segment_zero_union_vadd K v hs hr ▸ hv _)
-    rwa [add_smul_segment_zero_union_vadd K v hs hr, add_smul_segment_zero_inter_vadd hKc v hs hr,
+      ((hv r).vadd (s • v)) (K.add_smul_segment_zero_left_union_vadd v hs hr ▸ hv _)
+    rwa [K.add_smul_segment_zero_left_union_vadd v hs hr,
+      hKc.add_smul_segment_zero_left_inter_vadd v hs hr,
       htr _ _ (hc r) (hv r), htr _ _ hK hKc] at h
   -- ... and is monotone.
   have hmonoP : Monotone fun r : ℝ≥0 ↦ φ (K + (r : ℝ) • segment ℝ 0 v) - φ K := by
@@ -96,10 +98,10 @@ private theorem apply_add_smul_segment_zero_eq (hval : IsConvexValuation φ)
     rcases K.eq_empty_or_nonempty with rfl | ⟨k, hk⟩
     · simp
     refine sub_le_sub_right (hmono _ _ (hc s) (hv s)
-      ⟨k, (mem_add_smul_segment_zero_iff s.coe_nonneg v k).2
+      ⟨k, (mem_add_smul_segment_zero_left_iff s.coe_nonneg v k).2
         ⟨0, ⟨le_rfl, s.coe_nonneg⟩, by simpa using hk⟩⟩ (hc r) (hv r) fun x hx ↦ ?_) _
-    obtain ⟨α, ⟨h₀, h₁⟩, hx⟩ := (mem_add_smul_segment_zero_iff s.coe_nonneg v x).1 hx
-    exact (mem_add_smul_segment_zero_iff r.coe_nonneg v x).2 ⟨α, ⟨h₀, h₁.trans hsr⟩, hx⟩
+    obtain ⟨α, ⟨h₀, h₁⟩, hx⟩ := (mem_add_smul_segment_zero_left_iff s.coe_nonneg v x).1 hx
+    exact (mem_add_smul_segment_zero_left_iff r.coe_nonneg v x).2 ⟨α, ⟨h₀, h₁.trans hsr⟩, hx⟩
   have hlin := hmonoP.apply_eq_mul_of_map_add (fun s r ↦ by
     simp only [NNReal.coe_add]
     linarith [hadd s.coe_nonneg r.coe_nonneg]) t.toNNReal
@@ -119,10 +121,10 @@ theorem apply_add_smul_segment_eq (hval : IsConvexValuation φ)
     hK.add ((isCompact_segment ℝ 0 _).smul r)
   have hv (r : ℝ) : Convex ℝ (K + r • segment ℝ 0 (v - u)) :=
     hKc.add ((convex_segment 0 _).smul r)
-  have h₁ := add_smul_segment_eq_vadd K (1 : ℝ) u v
+  have h₁ := K.add_smul_segment_eq_vadd (1 : ℝ) u v
   simp only [one_smul] at h₁
-  rw [add_smul_segment_eq_vadd, htr _ _ (hc t) (hv t), h₁, htr _ _ (by simpa using hc 1)
-    (by simpa using hv 1), apply_add_smul_segment_zero_eq hval htr hmono hK hKc _ ht]
+  rw [Set.add_smul_segment_eq_vadd, htr _ _ (hc t) (hv t), h₁, htr _ _ (by simpa using hc 1)
+    (by simpa using hv 1), apply_add_smul_segment_zero_left_eq hval htr hmono hK hKc _ ht]
 
 /-- **Segments act linearly on increasing valuations**, existence form. Let `φ` be a valuation on
 convex bodies, invariant under translations and increasing on nonempty convex bodies. For a convex
@@ -138,7 +140,7 @@ theorem exists_apply_add_smul_segment_eq (hval : IsConvexValuation φ)
     rw [apply_add_smul_segment_eq hval htr hmono hK hKc u v ht, mul_comm]⟩
   rcases K.eq_empty_or_nonempty with rfl | ⟨k, hk⟩
   · simp
-  have h₁ := add_smul_segment_eq_vadd K (1 : ℝ) u v
+  have h₁ := K.add_smul_segment_eq_vadd (1 : ℝ) u v
   simp only [one_smul] at h₁
   have hc : IsCompact (K + segment ℝ 0 (v - u)) := hK.add (isCompact_segment ℝ 0 _)
   have hv : Convex ℝ (K + segment ℝ 0 (v - u)) := hKc.add (convex_segment 0 _)
@@ -157,7 +159,7 @@ private theorem sum_smul_segment_neg_spec {ι : Type*} (s : Finset ι) (w : ι �
     IsCompact (∑ i ∈ s, r • segment ℝ (-w i) (w i)) ∧
       Convex ℝ (∑ i ∈ s, r • segment ℝ (-w i) (w i)) ∧
       (0 : E) ∈ ∑ i ∈ s, r • segment ℝ (-w i) (w i) :=
-  ⟨isCompact_finsetSum s fun _ _ ↦ (isCompact_segment ℝ _ _).smul r,
+  ⟨s.isCompact_sum fun _ _ ↦ (isCompact_segment ℝ _ _).smul r,
     convex_sum _ fun _ _ ↦ (convex_segment _ _).smul r,
     Finset.sum_induction _ (fun A : Set E ↦ (0 : E) ∈ A)
       (fun _ _ ha hb ↦ by simpa using add_mem_add ha hb) zero_mem_zero fun i _ ↦
