@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Module.GaussianSum.RandomizedSynthesis
 public import TauCeti.Analysis.Normed.Module.TypeCotype.SecondMoment
-import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.Probability.Distributions.Gaussian.Excess
 import TauCeti.Probability.RandomSums.Norm.Symmetric
 
@@ -41,79 +40,47 @@ namespace TauCeti
 variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
   {C : ℝ≥0}
 
-private theorem lawNorm_gaussianReal_le_add_excess (x : ι → E) {t : ℝ} (ht : 0 ≤ t) :
-    Measure.lawNorm (gaussianReal 0 1) 2 x ≤
+/-- **Gaussian comparison with an excess threshold.** If the Gaussian cotype-two constant
+times the `L²` norm of `max (|g| - t) 0` is at most one half, the Gaussian second moment
+is at most `2 * t` times the Rademacher second moment. -/
+theorem HasGaussianCotype.gaussianSecondMoment_le_of_excess
+    [DecidableEq ι] (hE : HasGaussianCotype E 2 C) {t : ℝ} (ht : 0 ≤ t)
+    (hCt : (C : ℝ≥0∞) *
+      eLpNorm (fun r : ℝ ↦ max (|r| - t) 0) 2 (gaussianReal 0 1) ≤ 1 / 2) (x : ι → E) :
+    gaussianSecondMoment x ≤ 2 * t * rademacherSecondMoment x := by
+  let A := (eLpNorm (fun r : ℝ ↦ max (|r| - t) 0) 2 (gaussianReal 0 1)).toNNReal
+  have hfin : eLpNorm (fun r : ℝ ↦ max (|r| - t) 0) 2 (gaussianReal 0 1) ≠ ∞ :=
+    ((memLp_id_gaussianReal' 2 (by norm_num)).of_le
+      (by fun_prop) (.of_forall fun r ↦ by
+        rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (le_max_right _ _)]
+        exact max_le (sub_le_self _ ht) (abs_nonneg _))).eLpNorm_ne_top
+  have hA (i : ι) : eLpNorm (fun z : ι → ℝ ↦ max (|z i| - t) 0) 2
+      (Measure.pi fun _ ↦ gaussianReal 0 1) ≤ A := by
+    rw [ENNReal.coe_toNNReal hfin]
+    exact (eLpNorm_comp_measurePreserving
+      (g := fun r : ℝ ↦ max (|r| - t) 0) (by fun_prop)
+      (measurePreserving_eval (fun _ : ι ↦ gaussianReal 0 1) i)).le
+  have hexcess := hE.eLpNorm_rademacherSecondMoment_smul_le hA x
+  simp only [← Measure.lawNorm_rademacherMeasure_two] at hexcess
+  have hsplit : Measure.lawNorm (gaussianReal 0 1) 2 x ≤
       ENNReal.ofReal t * Measure.lawNorm rademacherMeasure 2 x +
         eLpNorm (fun z : ι → ℝ ↦ Measure.lawNorm rademacherMeasure 2
           (fun i ↦ max (|z i| - t) 0 • x i)) 2 (Measure.pi fun _ ↦ gaussianReal 0 1) := by
-  let u : Measure.IsUnitLaw (rademacherMeasure : Measure ℝ) :=
-    Measure.isUnitLaw_rademacherMeasure
-  rw [Measure.lawNorm_eq_eLpNorm_lawNorm_smul
-    Measure.isStandardGaussianLaw_gaussianReal.symmetricLaw u.ae_norm_eq_one]
-  have hsplit (z : ι → ℝ) :
-      Measure.lawNorm rademacherMeasure 2 (fun i ↦ z i • x i) ≤
-        ENNReal.ofReal t * Measure.lawNorm rademacherMeasure 2 x +
-          Measure.lawNorm rademacherMeasure 2 (fun i ↦ max (|z i| - t) 0 • x i) := by
-    have hmod := Measure.lawNorm_ofReal_norm_smul (s := 2) u.symmetricLaw z x
-    simp only [Pi.smul_def', RCLike.ofReal_real_eq_id, id_eq] at hmod
-    rw [← hmod]
-    have heq : (fun i ↦ ‖z i‖ • x i) =
-        (fun i ↦ min (|z i|) t • x i) + (fun i ↦ max (|z i| - t) 0 • x i) := by
-      funext i
-      rw [Pi.add_apply, ← add_smul, Real.norm_eq_abs]
-      congr 1
-      grind
-    rw [heq]
-    refine (Measure.lawNorm_add_le one_le_two _ _).trans (add_le_add ?_ le_rfl)
-    simpa only [← ENNReal.ofReal_coe_nnreal, NNReal.coe_mk, Pi.smul_def'] using
-      Measure.lawNorm_smul_le_of_forall_norm_le u.symmetricLaw one_le_two
-        (a := fun i ↦ min (|z i|) t) (M := NNReal.mk t ht) (fun i ↦ by
-          rw [Real.norm_eq_abs, abs_of_nonneg (le_min (abs_nonneg _) ht)]
-          exact min_le_right _ _) x
-  calc
-    _ ≤ eLpNorm (fun z : ι → ℝ ↦ ENNReal.ofReal t *
-          Measure.lawNorm rademacherMeasure 2 x + Measure.lawNorm rademacherMeasure 2
-            (fun i ↦ max (|z i| - t) 0 • x i)) 2
-            (Measure.pi fun _ ↦ gaussianReal 0 1) :=
-      eLpNorm_mono_eNorm (Measure.measurable_lawNorm_smul x).aestronglyMeasurable
-        (fun z ↦ by simpa only [eNorm_eq_self] using hsplit z)
-    _ ≤ _ := by
-      simpa only [Pi.add_def, eLpNorm_const_of_isProbabilityMeasure _ two_ne_zero,
-        eNorm_eq_self] using
-        eLpNorm_add_le (μ := Measure.pi fun _ : ι ↦ gaussianReal 0 1) one_le_two
-          (f := fun _ ↦ ENNReal.ofReal t * Measure.lawNorm rademacherMeasure 2 x)
-          (g := fun z ↦ Measure.lawNorm rademacherMeasure 2
-            (fun i ↦ max (|z i| - t) 0 • x i))
-
-/-- **Gaussian comparison with an excess threshold.** If the Gaussian cotype-two constant
-times `exp (-t² / 4)` is at most one half, the Gaussian second moment is at most `2 * t`
-times the Rademacher second moment. -/
-theorem HasGaussianCotype.gaussianSecondMoment_le_of_excess
-    [DecidableEq ι] (hE : HasGaussianCotype E 2 C) {t : ℝ} (ht : 0 ≤ t)
-    (hCt : (C : ℝ) * Real.exp (-t ^ 2 / 4) ≤ 1 / 2) (x : ι → E) :
-    gaussianSecondMoment x ≤ 2 * t * rademacherSecondMoment x := by
-  let A : ℝ≥0 := NNReal.mk (Real.exp (-t ^ 2 / 4)) (Real.exp_pos _).le
-  have hA (i : ι) : eLpNorm (fun z : ι → ℝ ↦ max (|z i| - t) 0) 2
-      (Measure.pi fun _ ↦ gaussianReal 0 1) ≤ A := by
-    calc
-      _ = eLpNorm (fun r : ℝ ↦ max (|r| - t) 0) 2 (gaussianReal 0 1) :=
-        eLpNorm_comp_measurePreserving (by fun_prop)
-          (measurePreserving_eval (fun _ : ι ↦ gaussianReal 0 1) i)
-      _ ≤ _ := (Probability.eLpNorm_excess_gaussianReal_two_le ht).trans_eq
-        (ENNReal.ofReal_eq_coe_nnreal (Real.exp_pos _).le)
-  have hexcess := hE.eLpNorm_lawNorm_smul_le
-    (Measure.isUnitLaw_rademacherMeasure.memLp_id 2)
-    Probability.integral_id_rademacherMeasure hA x
-  rw [Measure.isUnitLaw_rademacherMeasure.eLpNorm_id two_ne_zero, mul_one] at hexcess
-  have h := (lawNorm_gaussianReal_le_add_excess x ht).trans (add_le_add le_rfl hexcess)
+    simpa only [Real.norm_eq_abs, RCLike.ofReal_real_eq_id, id_eq] using
+      Measure.lawNorm_le_add_excess Measure.isUnitLaw_rademacherMeasure
+        Measure.isStandardGaussianLaw_gaussianReal.symmetricLaw one_le_two x ht
+  have h := hsplit.trans (add_le_add le_rfl hexcess)
   rw [Measure.lawNorm_gaussianReal_two, Measure.lawNorm_rademacherMeasure_two] at h
   have hr := ENNReal.toReal_mono (by finiteness) h
   rw [ENNReal.toReal_add (by finiteness) (by finiteness)] at hr
   simp only [ENNReal.toReal_mul, ENNReal.toReal_ofReal
     (gaussianSecondMoment_nonneg x), ENNReal.toReal_ofReal ht,
     ENNReal.toReal_ofReal (rademacherSecondMoment_nonneg x), ENNReal.coe_toReal] at hr
-  have hsmall := mul_le_mul_of_nonneg_right hCt (gaussianSecondMoment_nonneg x)
-  simp only [A, NNReal.coe_mk] at hr
+  have hCt' : (C : ℝ) * (A : ℝ) ≤ 1 / 2 := by
+    simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal, ENNReal.toReal_div,
+      ENNReal.toReal_one, ENNReal.toReal_ofNat, A, ENNReal.coe_toNNReal_eq_toReal] using
+      ENNReal.toReal_mono (by finiteness) hCt
+  have hsmall := mul_le_mul_of_nonneg_right hCt' (gaussianSecondMoment_nonneg x)
   nlinarith
 
 /-- **Logarithmic Gaussian comparison.** A real space of Gaussian cotype two with constant
@@ -140,7 +107,18 @@ theorem HasGaussianCotype.gaussianSecondMoment_le_sqrt_log
     have : (C : ℝ) ≠ 0 := by positivity
     field_simp
     norm_num
-  exact (hE.gaussianSecondMoment_le_of_excess (by positivity) hhalf x).trans_eq (by ring)
+  have hexcess : (C : ℝ≥0∞) * eLpNorm
+      (fun r : ℝ ↦ max (|r| - 2 * Real.sqrt (Real.log (2 * C))) 0) 2
+        (gaussianReal 0 1) ≤ 1 / 2 := by
+    calc
+      _ ≤ C * ENNReal.ofReal
+          (Real.exp (-(2 * Real.sqrt (Real.log (2 * C))) ^ 2 / 4)) :=
+        mul_le_mul' le_rfl (Probability.eLpNorm_excess_gaussianReal_two_le (by positivity))
+      _ ≤ _ := by
+        rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul C.coe_nonneg]
+        simpa only [ENNReal.ofReal_div_of_pos (by norm_num : (0 : ℝ) < 2),
+          ENNReal.ofReal_one, ENNReal.ofReal_ofNat] using ENNReal.ofReal_le_ofReal hhalf
+  exact (hE.gaussianSecondMoment_le_of_excess (by positivity) hexcess x).trans_eq (by ring)
 
 namespace TypeCotype
 

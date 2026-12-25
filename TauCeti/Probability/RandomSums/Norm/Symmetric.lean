@@ -9,6 +9,7 @@ public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.UnitRandomization
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.Probability.RandomSums.Norm.Sign
 
 /-!
@@ -26,6 +27,10 @@ the lower comparison with the first absolute moment of `ν`:
 
 * `MeasureTheory.Measure.eLpNorm_one_mul_lawNorm_le`: `‖ξ‖₁ Hₚ^μ(x) ≤ Hₚ^ν(x)` for `1 ≤ p ≤ ∞`.
 
+Splitting coefficient moduli at a nonnegative threshold also gives an upper comparison
+with an excess term (`MeasureTheory.Measure.lawNorm_le_add_excess`). It holds without a
+finite-moment assumption on the symmetric law.
+
 These are the identities behind the comparison of type and cotype constants for different
 symmetric coefficient laws.
 
@@ -35,7 +40,7 @@ The proofs adapt the lower-comparison argument of Emiel Lorist in
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
-  Springer, 2017, Proposition 7.1.18, pp. 67–68.
+  Springer, 2017, Proposition 7.1.18, pp. 67–68, and §7.1, pp. 71–73.
 -/
 
 public section
@@ -82,6 +87,49 @@ end Seminormed
 
 variable [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+
+/-- **Threshold splitting for symmetric laws.** At moments at least one, splitting each
+coefficient modulus at a nonnegative threshold bounds its random norm by the threshold
+times the unit-law random norm plus the iterated random norm of the excess moduli.
+The symmetric coefficient law need not have finite moments. -/
+theorem lawNorm_le_add_excess (hμ : IsUnitLaw μ)
+    (hν : TauCeti.SymmetricLaw 𝕜 id ν) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (x : ι → E) {t : ℝ} (ht : 0 ≤ t) :
+    lawNorm ν p x ≤ ENNReal.ofReal t * lawNorm μ p x +
+      eLpNorm (fun z : ι → 𝕜 ↦ lawNorm μ p
+        (fun i ↦ ((max (‖z i‖ - t) 0 : ℝ) : 𝕜) • x i)) p (Measure.pi fun _ ↦ ν) := by
+  rw [lawNorm_eq_eLpNorm_lawNorm_smul hν hμ.ae_norm_eq_one]
+  have hsplit (z : ι → 𝕜) :
+      lawNorm μ p (fun i ↦ z i • x i) ≤ ENNReal.ofReal t * lawNorm μ p x +
+        lawNorm μ p (fun i ↦ ((max (‖z i‖ - t) 0 : ℝ) : 𝕜) • x i) := by
+    rw [← Pi.smul_def', ← lawNorm_ofReal_norm_smul hμ.symmetricLaw]
+    have heq : (fun i ↦ (‖z i‖ : 𝕜) • x i) =
+        (fun i ↦ ((min (‖z i‖) t : ℝ) : 𝕜) • x i) +
+          (fun i ↦ ((max (‖z i‖ - t) 0 : ℝ) : 𝕜) • x i) := by
+      funext i
+      rw [Pi.add_apply, ← add_smul, ← RCLike.ofReal_add]
+      congr 2
+      grind
+    rw [heq]
+    refine (lawNorm_add_le hp _ _).trans (add_le_add ?_ le_rfl)
+    simpa only [← ENNReal.ofReal_coe_nnreal, NNReal.coe_mk, Pi.smul_def'] using
+      lawNorm_smul_le_of_forall_norm_le hμ.symmetricLaw hp
+        (a := fun i ↦ ((min (‖z i‖) t : ℝ) : 𝕜)) (M := NNReal.mk t ht) (fun i ↦ by
+          rw [RCLike.norm_ofReal, abs_of_nonneg (le_min (norm_nonneg _) ht)]
+          exact min_le_right _ _) x
+  calc
+    _ ≤ eLpNorm (fun z : ι → 𝕜 ↦ ENNReal.ofReal t * lawNorm μ p x +
+          lawNorm μ p (fun i ↦ ((max (‖z i‖ - t) 0 : ℝ) : 𝕜) • x i)) p
+          (Measure.pi fun _ ↦ ν) :=
+      eLpNorm_mono_eNorm (measurable_lawNorm_smul x).aestronglyMeasurable
+        (fun z ↦ by simpa only [eNorm_eq_self] using hsplit z)
+    _ ≤ _ := by
+      simpa only [Pi.add_def, eLpNorm_const_of_isProbabilityMeasure _ (zero_lt_one.trans_le hp).ne',
+        eNorm_eq_self] using
+        eLpNorm_add_le (μ := Measure.pi fun _ : ι ↦ ν) hp
+          (f := fun _ ↦ ENNReal.ofReal t * lawNorm μ p x)
+          (g := fun z ↦ lawNorm μ p
+            (fun i ↦ ((max (‖z i‖ - t) 0 : ℝ) : 𝕜) • x i))
 
 /-- **Comparison with the first absolute moment.** For symmetric laws `μ` of unimodular scalars
 and `ν`, `‖ξ‖₁ Hₚ^μ(x) ≤ Hₚ^ν(x)` for `1 ≤ p ≤ ∞`. When `ν` has infinite first moment and
