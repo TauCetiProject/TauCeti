@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Depth.Basic
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapBijective
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
 
 /-!
 # The grade of a module over a ring
@@ -250,7 +251,8 @@ theorem grade_quotient_span_singleton_eq_one {x : R} (hx : IsRegular x) (hu : ¬
     obtain ⟨g, rfl⟩ := (Ext.mk₀_bijective _ _).2 y
     rw [Ext.mk₀_comp_mk₀] at hy
     have hg := congrArg (fun f ↦ e (f.hom (e.symm 1))) ((Ext.mk₀_bijective _ _).1 hy)
-    simp only [S, hom_comp, hom_ofHom, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    rw [shortComplexOfConj_f] at hg
+    simp only [hom_comp, hom_ofHom, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply, LinearMap.toSpanSingleton_apply, one_smul, hom_id,
       LinearMap.id_coe, id_eq] at hg
     have hxz : x * e (g.hom (e.symm 1)) = 1 := by
