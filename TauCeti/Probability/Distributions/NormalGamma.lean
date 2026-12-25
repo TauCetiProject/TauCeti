@@ -106,7 +106,7 @@ theorem fst_normalGammaMeasure (m κ₀ α β : ℝ) :
 theorem ae_pos_fst_normalGammaMeasure (m κ₀ α β : ℝ) :
     ∀ᵐ p ∂normalGammaMeasure m κ₀ α β, 0 < p.1 := by
   have h := ae_pos_gammaMeasure α β
-  rw [← fst_normalGammaMeasure m κ₀] at h
+  rw [← fst_normalGammaMeasure m κ₀, Measure.fst] at h
   exact ae_of_ae_map measurable_fst.aemeasurable h
 
 /-- For `0 < κ₀` the normal–gamma law has, with respect to Lebesgue measure on `ℝ × ℝ`, the density
@@ -179,12 +179,13 @@ theorem measurable_normalGammaMeasure :
   let κ : Kernel (ℝ × ℝ × ℝ × ℝ) ℝ :=
     (Kernel.const _ volume).withDensity fun p ↦ gammaPDF p.2.2.1 p.2.2.2
   have : IsSFiniteKernel κ :=
-    Kernel.IsSFiniteKernel.withDensity _ fun _ _ ↦ ENNReal.ofReal_ne_top
+    Kernel.IsSFiniteKernel.withDensity _ fun _ _ ↦ by rw [gammaPDF]; exact ENNReal.ofReal_ne_top
   let η : Kernel ((ℝ × ℝ × ℝ × ℝ) × ℝ) ℝ :=
     ⟨fun q ↦ gaussianReal q.1.1 ((q.1.2.1 * q.2)⁻¹).toNNReal, by fun_prop⟩
   have : IsMarkovKernel η := ⟨fun q ↦ instIsProbabilityMeasureGaussianReal _ _⟩
   convert (κ ⊗ₖ η).measurable with p
-  rw [Kernel.compProd_apply_eq_compProd_sectR, Kernel.withDensity_apply _ hf, Kernel.const_apply]
+  rw [Kernel.compProd_apply_eq_compProd_sectR, Kernel.withDensity_apply _ hf, Kernel.const_apply,
+    ← gammaMeasure]
   exact normalGammaMeasure_eq_compProd _ _ fun τ ↦ by rw [Kernel.sectR_apply, Kernel.coe_mk]
 
 end TauCeti.Probability
