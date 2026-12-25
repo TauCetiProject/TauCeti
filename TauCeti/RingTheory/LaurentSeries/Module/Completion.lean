@@ -37,6 +37,28 @@ open HahnModule
 
 namespace TauCeti.HahnModule
 
+section
+
+variable (R V : Type*) [Ring R] [AddCommGroup V] [Module R V]
+
+private noncomputable def jetSteps (a : ℤ) (n : ℕ) : Submodule R (lattice R V a) :=
+  (lattice R V (a + n)).comap (lattice R V a).subtype
+
+private theorem complete_jetSteps (a : ℤ) : IsCompleteFiltration (jetSteps R V a) := by
+  let ι := (ofLinearEquiv R (Γ := ℤ) (V := V)).symm.toLinearMap ∘ₗ (lattice R V a).subtype
+  have hc := (LaurentSeries.isCompleteFiltration_lattice R V a).comap ι
+    ((ofLinearEquiv R).symm.injective.comp (lattice R V a).subtype_injective) (by
+      intro y hy
+      simp only [Nat.cast_zero, add_zero] at hy
+      refine ⟨⟨of R y, (of_mem_lattice_iff R V).mpr hy⟩, ?_⟩
+      simp [ι])
+  convert hc using 1
+  funext n
+  ext x
+  simp [jetSteps, Submodule.mem_comap, mem_lattice_iff, LaurentSeries.mem_lattice_iff, ι]
+
+end
+
 variable (R V : Type*) [CommRing R] [AddCommGroup V] [Module R V]
 
 /-- The adic steps inside a lattice are precisely the higher lattices. -/
@@ -56,18 +78,16 @@ theorem pow_smul_top_powerSeriesLattice (a : ℤ) (n : ℕ) :
 instance isAdicComplete_powerSeriesLattice (a : ℤ) :
     IsAdicComplete (Ideal.span {PowerSeries.X} : Ideal R⟦X⟧) (powerSeriesLattice R V a) := by
   let L := powerSeriesLattice R V a
-  let ι := (ofLinearEquiv R (Γ := ℤ) (V := V)).symm.toLinearMap ∘ₗ L.subtype.restrictScalars R
-  have hc := (LaurentSeries.isCompleteFiltration_lattice R V a).comap ι
-    ((ofLinearEquiv R).symm.injective.comp L.subtype_injective) (by
-      intro y hy
-      simp only [Nat.cast_zero, add_zero] at hy
-      refine ⟨⟨of R y, (mem_powerSeriesLattice R V).mpr ((of_mem_lattice_iff R V).mpr hy)⟩, ?_⟩
-      simp [ι])
-  have he (n : ℕ) (x : L) : ι x ∈ LaurentSeries.lattice R V (a + n) ↔
+  let ι := (L.subtype.restrictScalars R).codRestrict (lattice R V a)
+    (fun x ↦ (mem_powerSeriesLattice R V).mp x.property)
+  have hc := (complete_jetSteps R V a).comap ι
+    (fun _ _ h ↦ Subtype.ext (congrArg (fun z : lattice R V a ↦ z.val) h)) (by
+      intro y _
+      exact ⟨⟨y.val, (mem_powerSeriesLattice R V).mpr y.property⟩, rfl⟩)
+  have he (n : ℕ) (x : L) : ι x ∈ jetSteps R V a n ↔
       x ∈ (Ideal.span {PowerSeries.X} : Ideal R⟦X⟧) ^ n • (⊤ : Submodule R⟦X⟧ L) := by
-    rw [pow_smul_top_powerSeriesLattice, Submodule.mem_comap, mem_powerSeriesLattice,
-      mem_lattice_iff, LaurentSeries.mem_lattice_iff]
-    simp [ι]
+    rw [pow_smul_top_powerSeriesLattice, Submodule.mem_comap, mem_powerSeriesLattice]
+    rfl
   rw [isAdicComplete_iff]
   constructor
   · constructor
@@ -124,22 +144,6 @@ theorem latticeJet_eq_iff (a : ℤ) (n : ℕ) (x y : powerSeriesLattice R V a) :
 section Jets
 
 variable (R V : Type*) [Ring R] [AddCommGroup V] [Module R V]
-
-private noncomputable def jetSteps (a : ℤ) (n : ℕ) : Submodule R (lattice R V a) :=
-  (lattice R V (a + n)).comap (lattice R V a).subtype
-
-private theorem complete_jetSteps (a : ℤ) : IsCompleteFiltration (jetSteps R V a) := by
-  let ι := (ofLinearEquiv R (Γ := ℤ) (V := V)).symm.toLinearMap ∘ₗ (lattice R V a).subtype
-  have hc := (LaurentSeries.isCompleteFiltration_lattice R V a).comap ι
-    ((ofLinearEquiv R).symm.injective.comp (lattice R V a).subtype_injective) (by
-      intro y hy
-      simp only [Nat.cast_zero, add_zero] at hy
-      refine ⟨⟨of R y, (of_mem_lattice_iff R V).mpr hy⟩, ?_⟩
-      simp [ι])
-  convert hc using 1
-  funext n
-  ext x
-  simp [jetSteps, Submodule.mem_comap, mem_lattice_iff, LaurentSeries.mem_lattice_iff, ι]
 
 open ModuleTower
 

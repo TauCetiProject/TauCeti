@@ -92,7 +92,7 @@ theorem exact_hahnModuleMap (h : Function.Exact f g) :
   intro y
   have he := HahnSeries.exact_map h ((of R).symm y)
   rw [hahnModuleMap_apply, ← (of R).symm.injective.eq_iff, Equiv.symm_apply_apply,
-    show (of R).symm (0 : HahnModule ℤ R W) = 0 from rfl, he]
+    HahnModule.of_symm_zero, he]
   exact ⟨fun ⟨x, hx⟩ ↦ ⟨of R x, by simp [hahnModuleMap_apply, hx]⟩,
     fun ⟨x, hx⟩ ↦ ⟨(of R).symm x, by rw [← hx, hahnModuleMap_apply, Equiv.symm_apply_apply]⟩⟩
 

@@ -176,8 +176,7 @@ theorem exact_map {T G : Type*} [Zero T] [FunLike G S T] [ZeroHomClass G S T]
     {f : F} {g : G} (h : Function.Exact f g) :
     Function.Exact (fun x : HahnSeries Γ R ↦ x.map f) (fun y ↦ y.map g) := by
   intro y
-  change y.map g = 0 ↔ ∃ x : HahnSeries Γ R, x.map f = y
-  rw [exists_map_eq_iff]
+  rw [Set.mem_range, exists_map_eq_iff]
   simp only [← h _, HahnSeries.ext_iff, funext_iff, map_coeff, coeff_zero]
 
 end Zero

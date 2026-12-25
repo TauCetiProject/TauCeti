@@ -28,25 +28,45 @@ open TauCeti.HahnModule
 
 variable {R : Type*} [CommSemiring R] (V : Type*) [AddCommMonoid V] [Module R V]
 
-/-- Dilation of the parameter on a Laurent series with coefficients in a module. -/
-def rescale (q : Rˣ) : Module.End R (HahnModule ℤ R V) :=
+private def rescaleLinear (q : Rˣ) : Module.End R (HahnModule ℤ R V) :=
   (ofLinearEquiv R).toLinearMap ∘ₗ
     HahnSeries.twistLinear (Units.coeHom R |>.comp (zpowersHom Rˣ q)) ∘ₗ
       (ofLinearEquiv R).symm.toLinearMap
+
+private theorem rescaleLinear_inv (q : Rˣ) (x : HahnModule ℤ R V) :
+    rescaleLinear V q⁻¹ (rescaleLinear V q x) = x := by
+  apply HahnModule.ext
+  funext i
+  simp [rescaleLinear, ← mul_smul, ← Units.val_mul]
+
+/-- Dilation of the parameter on a Laurent series with coefficients in a module. -/
+def rescale (q : Rˣ) : HahnModule ℤ R V ≃ₗ[R] HahnModule ℤ R V where
+  __ := rescaleLinear V q
+  invFun := rescaleLinear V q⁻¹
+  left_inv := rescaleLinear_inv V q
+  right_inv x := by
+    have h := rescaleLinear_inv V q⁻¹ x
+    rw [inv_inv] at h
+    exact h
+
+@[simp]
+theorem rescale_symm (q : Rˣ) : (rescale V q).symm = rescale V q⁻¹ := by
+  ext x
+  rfl
 
 variable {V}
 
 @[simp]
 theorem coeff_rescale (q : Rˣ) (x : HahnModule ℤ R V) (i : ℤ) :
     ((of R).symm (rescale V q x)).coeff i = (↑(q ^ i) : R) • ((of R).symm x).coeff i := by
-  simp [rescale]
+  simp [rescale, rescaleLinear]
 
 /-- Dilation of a Laurent monomial multiplies its coefficient by the matching power. -/
 @[simp]
 theorem rescale_single (q : Rˣ) (n : ℤ) (v : V) :
     rescale V q (of R (HahnSeries.single n v)) =
       of R (HahnSeries.single n ((↑(q ^ n) : R) • v)) := by
-  simp [rescale]
+  simp [rescale, rescaleLinear]
 
 @[simp]
 theorem support_rescale (q : Rˣ) (x : HahnModule ℤ R V) :
@@ -75,7 +95,7 @@ theorem rescale_one (x : HahnModule ℤ R V) : rescale V (1 : Rˣ) x = x := by
   have h : (Units.coeHom R).comp (zpowersHom Rˣ 1) = 1 := by
     ext
     simp
-  simp [rescale, h]
+  simp [rescale, rescaleLinear, h]
 
 theorem rescale_mul (q r : Rˣ) (x : HahnModule ℤ R V) :
     rescale V (q * r) x = rescale V q (rescale V r x) := by
@@ -83,7 +103,7 @@ theorem rescale_mul (q r : Rˣ) (x : HahnModule ℤ R V) :
       (Units.coeHom R).comp (zpowersHom Rˣ q) * (Units.coeHom R).comp (zpowersHom Rˣ r) := by
     ext
     simp
-  simp [rescale, h, HahnSeries.twistLinear_mul]
+  simp [rescale, rescaleLinear, h, HahnSeries.twistLinear_mul]
 
 @[simp]
 theorem rescale_mem_lattice_iff (q : Rˣ) (x : HahnModule ℤ R V) (a : ℤ) :
@@ -106,8 +126,8 @@ def latticeRescale (q : Rˣ) (a : ℤ) :
     simpa only [mem_powerSeriesLattice, rescale_mem_lattice_iff] using x.property⟩
   invFun x := ⟨rescale V q⁻¹ x.val, by
     simpa only [mem_powerSeriesLattice, rescale_mem_lattice_iff] using x.property⟩
-  left_inv x := Subtype.ext (by simp [← rescale_mul])
-  right_inv x := Subtype.ext (by simp [← rescale_mul])
+  left_inv x := Subtype.ext ((rescale V q).symm_apply_apply x.val)
+  right_inv x := Subtype.ext ((rescale V q).apply_symm_apply x.val)
   map_add' x y := Subtype.ext (map_add (rescale V q) x.val y.val)
   map_smul' r x := Subtype.ext (map_smul (rescale V q) r x.val)
 

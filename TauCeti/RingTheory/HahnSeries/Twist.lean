@@ -74,13 +74,12 @@ noncomputable def twistLinear (χ : Multiplicative Γ →* R) :
 theorem coeff_twistLinear (χ : Multiplicative Γ →* R) (x : HahnSeries Γ V) (g : Γ) :
     (twistLinear χ x).coeff g = χ (.ofAdd g) • x.coeff g := by rfl
 
-/-- The support inclusion for `twistLinear`, from which `HahnSeries.support_twist_subset` is
-derived. -/
+/-- A linear twist does not enlarge the support. -/
 theorem support_twistLinear_subset (χ : Multiplicative Γ →* R) (x : HahnSeries Γ V) :
     (twistLinear χ x).support ⊆ x.support := fun g hg ↦
   (mem_support x g).2 fun h ↦ (mem_support _ g).1 hg (by rw [coeff_twistLinear, h, smul_zero])
 
-/-- The monomial rule for `twistLinear`, from which `HahnSeries.twist_single` is derived. -/
+/-- Twisting a monomial of degree `g` multiplies its coefficient by the character at `g`. -/
 @[simp]
 theorem twistLinear_single (χ : Multiplicative Γ →* R) (g : Γ) (a : V) :
     twistLinear χ (single g a) = single g (χ (.ofAdd g) • a) := by

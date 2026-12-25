@@ -31,8 +31,8 @@ coefficient algebras. The coefficient-ring action is the native coefficientwise 
 action, and power series act by convolution. No Laurent-series algebra instance is used.
 
 The map `LinearMap.latticeQuotientMap` changes the coefficient module on a finite window.
-The jets `latticeJet` record these windows of a lattice element and commute with successive
-extensions of the coefficient ring.
+The jets `latticeJet` commute with projections and coefficient maps. The window comparison
+`latticeQuotientBaseChange` is compatible with successive extensions of the coefficient ring.
 -/
 
 public section
@@ -445,6 +445,18 @@ theorem latticeQuotientMap_mk (a b : ℤ) (x : lattice R V a) :
       Submodule.Quotient.mk (⟨f.hahnModuleMap x.val, f.hahnModuleMap_mem_lattice x.property⟩ :
         lattice R W a) := by
   exact Submodule.mapQ_apply _ _ _ x
+
+/-- Coefficient maps on a finite window commute with multiplication by power series. -/
+theorem latticeQuotientMap_smul (a b : ℤ) (p : R⟦X⟧) (x : latticeQuotient R V a b) :
+    latticeQuotientMap f a b (p • x) = p • latticeQuotientMap f a b x := by
+  induction x using Submodule.Quotient.induction_on with
+  | _ y =>
+    rw [smul_latticeQuotient_mk, latticeQuotientMap_mk, latticeQuotientMap_mk,
+      smul_latticeQuotient_mk]
+    apply congrArg Submodule.Quotient.mk
+    apply Subtype.ext
+    simp only [HahnModule.powerSeries_smul, hahnModuleMap_apply]
+    exact HahnModule.of_map_smul f _ _
 
 @[simp]
 theorem latticeQuotientEquiv_map (a b : ℤ) (x : latticeQuotient R V a b) (k : Finset.Ico a b) :
