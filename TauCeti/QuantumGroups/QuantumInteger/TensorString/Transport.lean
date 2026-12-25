@@ -18,7 +18,8 @@ that `f` intertwines with them. For a linear equivalence these can be the conjug
 * `TauCeti.IsTensorLadder.map`: the image of a tensor ladder.
 
 By `LinearMap.map_quantumDividedPower_smul`, `f` also intertwines the divided powers of the
-operators. The extremal vectors of the image are given by `LinearMap.extremalVector_map`.
+operators. The extremal vectors of the image are given by `LinearMap.extremalVector_map`, and the
+flipped family of the image by `LinearMap.flipLadder_map`.
 -/
 
 public section
@@ -35,11 +36,11 @@ for `F` and `E` to one for `F'` and `E'`. -/
 theorem IsTensorLadder.map (h : IsTensorLadder Q l m p F E) (f : P →ₗ[K] P')
     (hf : Function.Injective f) (hF : F' ∘ₗ f = f ∘ₗ F) (hE : E' ∘ₗ f = f ∘ₗ E) :
     IsTensorLadder Q l m (fun a b => f (p a b)) F' E' where
-  raising := isTensorStringRaising_iff.2 fun a b => by
-    rw [← LinearMap.comp_apply, hF, LinearMap.comp_apply, isTensorStringRaising_iff.1 h.raising,
+  isTensorStringF := isTensorStringF_iff.2 fun a b => by
+    rw [← LinearMap.comp_apply, hF, LinearMap.comp_apply, isTensorStringF_iff.1 h.isTensorStringF,
       map_add, map_smul, map_smul]
-  lowering := isTensorStringLowering_iff.2 fun a b => by
-    rw [← LinearMap.comp_apply, hE, LinearMap.comp_apply, isTensorStringLowering_iff.1 h.lowering,
+  isTensorStringE := isTensorStringE_iff.2 fun a b => by
+    rw [← LinearMap.comp_apply, hE, LinearMap.comp_apply, isTensorStringE_iff.1 h.isTensorStringE,
       map_add]
     congr 1 <;> split_ifs <;> simp
   eq_zero a b hab := by simp [h.eq_zero a b hab]

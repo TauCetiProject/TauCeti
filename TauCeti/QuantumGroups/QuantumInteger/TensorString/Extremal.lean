@@ -30,13 +30,12 @@ the quantum Clebsch-Gordan decomposition of `V(l) ⊗ V(m)`.
 ## Main definitions
 
 * `TauCeti.tensorHighestCoeff`, `TauCeti.extremalVector`: the coefficients and the extremal vector.
-* `TauCeti.IsTensorStringLowering`: the action of the raising generator on the family. It lowers
-  the indices, hence the name.
+* `TauCeti.IsTensorStringE`: the action of the raising generator `E` on the family.
 
 ## Main results
 
-* `TauCeti.IsTensorStringLowering.apply_extremalVector`: the extremal vector is killed.
-* `TauCeti.IsTensorStringLowering.eq_smul_extremalVector`: it is unique up to scalars.
+* `TauCeti.IsTensorStringE.apply_extremalVector`: the extremal vector is killed.
+* `TauCeti.IsTensorStringE.eq_smul_extremalVector`: it is unique up to scalars.
 * `LinearIndepOn.extremalVector_ne_zero`: it is nonzero if the `p (k - b) b` with `b ≤ k` and
   `b ≤ m` are independent.
 * `LinearMap.extremalVector_map`: a linear map sends the extremal vectors of a family to those of
@@ -172,22 +171,22 @@ theorem _root_.LinearIndepOn.extremalVector_ne_zero_of_le
     omega
   · exact fun b _ c _ hbc => congrArg Prod.snd hbc
 
-/-- The action of the raising generator on a tensor product of two strings of lengths `l`, `m`. It
-raises the weight and lowers one of the indices `a`, `b`; the name refers to the indices. -/
-def IsTensorStringLowering (Q : K) (l m : ℕ) (p : ℕ → ℕ → P) (g : P →ₗ[K] P) : Prop :=
+/-- The action of the raising generator `E` on a tensor product of two strings of lengths `l`, `m`.
+It raises the weight and lowers one of the indices `a`, `b`. -/
+def IsTensorStringE (Q : K) (l m : ℕ) (p : ℕ → ℕ → P) (g : P →ₗ[K] P) : Prop :=
   ∀ a b, g (p a b) =
     (if a = 0 then 0 else quantumInteger Q ((l : ℤ) - a + 1) • p (a - 1) b) +
       if b = 0 then 0 else (Q ^ ((l : ℤ) - 2 * a) * quantumInteger Q ((m : ℤ) - b + 1)) •
         p a (b - 1)
 
-theorem isTensorStringLowering_iff : IsTensorStringLowering Q l m p g ↔ ∀ a b, g (p a b) =
+theorem isTensorStringE_iff : IsTensorStringE Q l m p g ↔ ∀ a b, g (p a b) =
     (if a = 0 then 0 else quantumInteger Q ((l : ℤ) - a + 1) • p (a - 1) b) +
       if b = 0 then 0 else (Q ^ ((l : ℤ) - 2 * a) * quantumInteger Q ((m : ℤ) - b + 1)) •
         p a (b - 1) := by
-  rw [IsTensorStringLowering]
+  rw [IsTensorStringE]
 
 /-- The raising generator on a vector of the antidiagonal `a + b = k`. -/
-theorem IsTensorStringLowering.apply_sum (h : IsTensorStringLowering Q l m p g) (d : ℕ → K) :
+theorem IsTensorStringE.apply_sum (h : IsTensorStringE Q l m p g) (d : ℕ → K) :
     g (∑ b ∈ range (k + 1), d b • p (k - b) b) =
       ∑ b ∈ range k, (d b * quantumInteger Q ((l : ℤ) - (k - b - 1)) +
         d (b + 1) * (Q ^ ((l : ℤ) - 2 * (k - b - 1)) * quantumInteger Q ((m : ℤ) - b))) •
@@ -207,7 +206,7 @@ theorem IsTensorStringLowering.apply_sum (h : IsTensorStringLowering Q l m p g) 
   · congr 2 <;> · push_cast; omega
 
 /-- If `[m]! ≠ 0`, `k ≤ l` and `k ≤ m`, the raising generator kills the extremal vector. -/
-theorem IsTensorStringLowering.apply_extremalVector (h : IsTensorStringLowering Q l m p g)
+theorem IsTensorStringE.apply_extremalVector (h : IsTensorStringE Q l m p g)
     (hm : quantumFactorial Q m ≠ 0) (hkl : k ≤ l) (hkm : k ≤ m) :
     g (extremalVector Q l m k p) = 0 := by
   rw [extremalVector, h.apply_sum]
@@ -217,7 +216,7 @@ theorem IsTensorStringLowering.apply_extremalVector (h : IsTensorStringLowering 
 /-- **Uniqueness.** Let `[m]! ≠ 0`, `k ≤ l` and `k ≤ m`, and let the vectors `p (k - b - 1) b`
 with `b < k` be linearly independent. Then every combination of the `p (k - b) b` with `b ≤ k` that
 the raising generator kills is a multiple of the extremal vector. -/
-theorem IsTensorStringLowering.eq_smul_extremalVector (h : IsTensorStringLowering Q l m p g)
+theorem IsTensorStringE.eq_smul_extremalVector (h : IsTensorStringE Q l m p g)
     (hm : quantumFactorial Q m ≠ 0) (hkl : k ≤ l) (hkm : k ≤ m)
     (hp : LinearIndepOn K (fun b => p (k - b - 1) b) (range k : Set ℕ)) (d : ℕ → K)
     (hd : g (∑ b ∈ range (k + 1), d b • p (k - b) b) = 0) :
