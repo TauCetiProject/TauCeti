@@ -48,6 +48,8 @@ The Bromwich integrals are written with the path `z = σ + iy`, `dz = i dy`, as
 * `TauCeti.tendsto_inverseLaplace_of_differentiableAt`: the inversion formula DLMF 2.4.3.
 * `TauCeti.tendsto_inverseLaplace_cpow_neg`: the Bromwich integral of `z^{-α}` is
   `t^{α-1}/Γ(α)` for `Re α > 0`.
+* `MeasureTheory.Integrable.tendsto_inverseLaplace`: a Bromwich integral whose integrand is
+  integrable on the line converges, to the integral over the whole line.
 * `TauCeti.tendsto_inverseLaplace_sub`: Bromwich integrals of a function tending to `0` at
   infinity in a half-plane do not depend on the line.
 * `TauCeti.exists_inverseLaplace_isBigO_of_one_lt`,
@@ -188,9 +190,10 @@ theorem tendsto_inverseLaplace_sub {R : ℂ → ℂ} {c d e : ℝ} (t : ℝ) (hd
   simp only [inv_two_pi_I_mul_intervalIntegral_mul_I]
   simpa only [mul_comm (R _)] using h
 
-/-- The truncated Bromwich integrals on a line along which the integrand is integrable tend to the
-full integral. -/
-private theorem tendsto_inverseLaplace_of_integrable {R : ℂ → ℂ} {σ t : ℝ}
+/-- **Absolutely convergent Bromwich integrals.** If the Bromwich integrand
+`y ↦ e^{t(σ+iy)} R(σ+iy)` is integrable on `ℝ`, then the symmetric truncations of
+`(2πi)⁻¹ ∫_{σ-iη}^{σ+iη} e^{tz} R(z) dz` tend to `(2π)⁻¹ ∫ e^{t(σ+iy)} R(σ+iy) dy` as `η → ∞`. -/
+theorem _root_.MeasureTheory.Integrable.tendsto_inverseLaplace {R : ℂ → ℂ} {σ t : ℝ}
     (h : Integrable fun y : ℝ => cexp (t * (σ + y * I)) * R (σ + y * I)) :
     Tendsto (fun η : ℝ => (2 * π * I)⁻¹ *
         ∫ y in -η..η, cexp (t * (σ + y * I)) * R (σ + y * I) * I)
@@ -255,7 +258,7 @@ theorem exists_inverseLaplace_isBigO_of_one_lt {R : ℂ → ℂ} {c a : ℝ} (ha
   let q : ℝ → ℂ := fun t => (2 * π : ℂ)⁻¹ * ∫ y : ℝ, cexp (t * (S + y * I)) * R (S + y * I)
   have hspec (t : ℝ) (σ : ℝ) (hσ : c ≤ σ) : Tendsto (fun η : ℝ => (2 * π * I)⁻¹ *
       ∫ y in -η..η, cexp (t * (σ + y * I)) * R (σ + y * I) * I) atTop (𝓝 (q t)) := by
-    have h := (tendsto_inverseLaplace_of_integrable (hlarge S le_rfl t).1).add
+    have h := (hlarge S le_rfl t).1.tendsto_inverseLaplace.add
       (tendsto_inverseLaplace_sub t hcS hσ hRc hR hR0)
     rw [add_zero] at h
     exact h.congr fun η => add_sub_cancel _ _
@@ -265,7 +268,7 @@ theorem exists_inverseLaplace_isBigO_of_one_lt {R : ℂ → ℂ} {c a : ℝ} (ha
     (ht : 0 < t) hSt
   have hqt : q t = (2 * π : ℂ)⁻¹ * ∫ y : ℝ, cexp (t * (t⁻¹ + y * I)) * R (t⁻¹ + y * I) :=
     tendsto_nhds_unique (hspec t t⁻¹ (hcS.trans hSt))
-      (tendsto_inverseLaplace_of_integrable (hlarge t⁻¹ hSt t).1)
+      (hlarge t⁻¹ hSt t).1.tendsto_inverseLaplace
   rw [hqt, norm_mul, Real.norm_of_nonneg (Real.rpow_nonneg ht.le _)]
   calc _ ≤ ‖(2 * π : ℂ)⁻¹‖ * (Real.exp (t * t⁻¹) * C * ((t⁻¹) ^ (1 - a) *
         ∫ y : ℝ, ‖(1 : ℂ) + y * I‖ ^ (-a))) :=

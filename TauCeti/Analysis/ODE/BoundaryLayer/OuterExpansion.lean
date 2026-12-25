@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.ODE.ScalarLinear.TerminalValue
+import TauCeti.Topology.Order.OpenInterval
 
 /-!
 # The outer expansion of a two-point boundary value problem
@@ -191,14 +192,9 @@ theorem outerCoeff_spec (ha : ContDiff ℝ ∞ a) (hb : ContDiff ℝ ∞ b) (hf 
       (∀ x ∈ Icc (0 : ℝ) 1, a x * deriv (outerCoeff a b f β k) x + b x * outerCoeff a b f β k x =
         if k = 0 then f x else -iteratedDeriv 2 (outerCoeff a b f β (k - 1)) x) ∧
       outerCoeff a b f β k 1 = if k = 0 then β else 0 := by
-  -- An open interval containing `[0, 1]` on which `a` does not vanish.
   have h1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := right_mem_Icc.2 zero_le_one
-  have hU : IsOpen {x | a x ≠ 0} := isOpen_ne_fun ha.continuous continuous_const
-  set J := connectedComponentIn {x | a x ≠ 0} 1
-  have hJ : IsOpen J := hU.connectedComponentIn
-  have hJc : J.OrdConnected := isPreconnected_connectedComponentIn.ordConnected
-  have hIJ : Icc 0 1 ⊆ J := isPreconnected_Icc.subset_connectedComponentIn h1 ha0
-  have haJ : ∀ x ∈ J, a x ≠ 0 := fun x hx ↦ connectedComponentIn_subset _ _ hx
+  obtain ⟨J, hJ, hJc, hIJ, haJ⟩ := isPreconnected_Icc.exists_isOpen_ordConnected_between
+    (isOpen_ne_fun ha.continuous continuous_const) ha0
   refine ⟨?_, fun x hx ↦ ?_, ?_⟩
   · have h := contDiffOn_outerCoeff (β := β) (m := ⊤) (k := k) hJ hJc (hIJ h1) haJ
       (ha.contDiffOn.of_le (by simp)) (hb.contDiffOn.of_le (by simp))

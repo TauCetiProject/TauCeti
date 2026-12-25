@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Group.TypeTags.Basic
@@ -155,6 +156,22 @@ theorem map_pow_right {c : Rˣ → Rˣ → A} (hc : IsSteinbergPairing c) (a b :
 
 end Semiring
 
+section CommSemiring
+
+variable {R : Type u} [CommSemiring R] {A : Type v} [AddCommMonoid A] {c : Rˣ → Rˣ → A}
+
+/-- A Steinberg pairing sends a finite product in its first argument to a sum. -/
+theorem map_prod_left (hc : IsSteinbergPairing c) {ι : Type*} (s : Finset ι) (a : ι → Rˣ)
+    (b : Rˣ) : c (∏ i ∈ s, a i) b = ∑ i ∈ s, c (a i) b := by
+  simp only [← hc.addHomLeft_ofMul b, ofMul_prod, map_sum]
+
+/-- A Steinberg pairing sends a finite product in its second argument to a sum. -/
+theorem map_prod_right (hc : IsSteinbergPairing c) {ι : Type*} (s : Finset ι) (a : Rˣ)
+    (b : ι → Rˣ) : c a (∏ i ∈ s, b i) = ∑ i ∈ s, c a (b i) := by
+  simp only [← hc.addHomRight_ofMul a, ofMul_prod, map_sum]
+
+end CommSemiring
+
 section Ring
 
 variable {R : Type u} [Ring R] {A : Type v} [AddMonoid A] {c : Rˣ → Rˣ → A}
@@ -163,6 +180,10 @@ variable {R : Type u} [Ring R] {A : Type v} [AddMonoid A] {c : Rˣ → Rˣ → A
 theorem two_nsmul_map_neg_one_right (hc : IsSteinbergPairing c) (a : Rˣ) :
     2 • c a (-1) = 0 := by
   rw [two_nsmul, ← hc.map_mul_right, neg_mul_neg, one_mul, hc.map_one_right]
+
+/-- Changing the sign of the second argument adds the pairing of the first argument with `-1`. -/
+theorem map_neg_right (hc : IsSteinbergPairing c) (a b : Rˣ) : c a (-b) = c a (-1) + c a b := by
+  rw [← neg_one_mul, hc.map_mul_right]
 
 end Ring
 
@@ -250,6 +271,11 @@ theorem map_neg_one_left (hc : IsSteinbergPairing c) (a : Fˣ) : c (-1) a = c a 
   rw [two_nsmul] at htwo
   rw [hc.map_swap, ← eq_neg_of_add_eq_zero_left htwo]
 
+/-- Over a field, changing the sign of the first argument adds the pairing of the second argument
+with `-1`. -/
+theorem map_neg_left (hc : IsSteinbergPairing c) (a b : Fˣ) : c (-a) b = c b (-1) + c a b := by
+  rw [← neg_one_mul, hc.map_mul_left, hc.map_neg_one_left]
+
 /-- In characteristic `2`, every Steinberg pairing is alternating: `c(a, a) = 0`. -/
 theorem map_self_of_charTwo [CharP F 2] (hc : IsSteinbergPairing c) (a : Fˣ) : c a a = 0 := by
   have hneg : (-1 : Fˣ) = 1 := Units.ext (by simp [CharTwo.neg_eq])
@@ -318,6 +344,18 @@ theorem symbol_mul_left (a₁ a₂ b : Rˣ) : symbol (a₁ * a₂) b = symbol a�
 theorem symbol_mul_right (a b₁ b₂ : Rˣ) : symbol a (b₁ * b₂) = symbol a b₁ + symbol a b₂ :=
   isSteinbergPairing_symbol.map_mul_right a b₁ b₂
 
+/-- The symbol of a finite product in the first entry is the sum of the symbols. -/
+@[simp]
+theorem symbol_prod_left {ι : Type*} (s : Finset ι) (a : ι → Rˣ) (b : Rˣ) :
+    symbol (∏ i ∈ s, a i) b = ∑ i ∈ s, symbol (a i) b :=
+  isSteinbergPairing_symbol.map_prod_left s a b
+
+/-- The symbol of a finite product in the second entry is the sum of the symbols. -/
+@[simp]
+theorem symbol_prod_right {ι : Type*} (s : Finset ι) (a : Rˣ) (b : ι → Rˣ) :
+    symbol a (∏ i ∈ s, b i) = ∑ i ∈ s, symbol a (b i) :=
+  isSteinbergPairing_symbol.map_prod_right s a b
+
 /-- The Steinberg relation for `symbol`: complementary units give zero. -/
 theorem symbol_eq_zero_of_add_eq_one {a b : Rˣ} (h : (a : R) + b = 1) : symbol a b = 0 :=
   isSteinbergPairing_symbol.map_add_eq_one a b h
@@ -367,6 +405,12 @@ theorem two_nsmul_symbol_neg_one {R : Type u} [CommRing R] (a : Rˣ) :
     2 • symbol a (-1) = 0 :=
   isSteinbergPairing_symbol.two_nsmul_map_neg_one_right a
 
+/-- Changing the sign of the second entry adds the symbol of the first entry with `-1`:
+`{a, -b} = {a, -1} + {a, b}`. -/
+theorem symbol_neg_right {R : Type u} [CommRing R] (a b : Rˣ) :
+    symbol a (-b) = symbol a (-1) + symbol a b :=
+  isSteinbergPairing_symbol.map_neg_right a b
+
 section FieldSymbols
 
 variable {F : Type u} [Field F]
@@ -397,6 +441,11 @@ theorem symbol_add_symbol_swap (a b : Fˣ) : symbol a b + symbol b a = 0 := by
 /-- Over a field, `{a, a} = {a, -1}`. -/
 theorem symbol_self (a : Fˣ) : symbol a a = symbol a (-1) :=
   isSteinbergPairing_symbol.map_self a
+
+/-- Over a field, changing the sign of the first entry adds the symbol of the second entry with
+`-1`: `{-a, b} = {b, -1} + {a, b}`. -/
+theorem symbol_neg_left (a b : Fˣ) : symbol (-a) b = symbol b (-1) + symbol a b :=
+  isSteinbergPairing_symbol.map_neg_left a b
 
 /-- Over a field, `2 • {a, a} = 0`. -/
 theorem two_nsmul_symbol_self (a : Fˣ) : 2 • symbol a a = 0 :=

@@ -292,8 +292,8 @@ theorem massMeasure_eq_zero_iff (hT : HasLocallyFiniteMass T) : massMeasure T = 
 theorem massMeasure_eq_zero_of_not_finiteDimensional (hE : ¬FiniteDimensional ℝ E) :
     massMeasure T = 0 := by
   by_cases hT : HasLocallyFiniteMass T
-  · rw [massMeasure_eq_zero_iff hT]
-    exact funext fun φ => by simp [TestFunction.eq_zero_of_not_finiteDimensional φ hE]
+  · rw [← Measure.measure_univ_eq_zero, massMeasure_univ hT,
+      mass_eq_zero_of_not_finiteDimensional hE T]
   · exact massMeasure_of_not_hasLocallyFiniteMass hT
 
 /-- The mass measure is regular. In finite dimension `Ω` is locally compact; otherwise the mass

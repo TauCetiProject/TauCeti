@@ -19,6 +19,10 @@ nearby points of `s` into one that holds on the whole component.
 This is the form in which the frontier condition of a decomposition is globalized: if the closure
 of a piece contains every point of another piece near each of their common points, then a
 connected component of the second piece meeting that closure lies in it.
+
+The points of a set `v` in a set `u` form a clopen subset of `v` as soon as the frontier of `u`
+misses `v` (`TauCeti.isClopen_preimage_val_of_disjoint_frontier`), with no openness assumption on
+`u`, unlike Mathlib's `isClopen_preimage_val`.
 -/
 
 public section
@@ -52,3 +56,21 @@ theorem IsClosed.connectedComponentIn_subset_of_mem_nhdsWithin {x : α} (ht : Is
       s x hy.1, hy.2⟩)
   · rw [connectedComponentIn_eq_empty hxs]
     exact empty_subset t
+
+namespace TauCeti
+
+open Set.Notation in
+/-- When the frontier of `u` misses `v`, the points of `v` in `u` are those in the interior of `u`,
+so they form a clopen subset of `v`. This is `isClopen_preimage_val` without the assumption that
+`u` is open. -/
+theorem isClopen_preimage_val_of_disjoint_frontier {u v : Set α} (h : Disjoint (frontier u) v) :
+    IsClopen (v ↓∩ u) := by
+  have hu : v ↓∩ u = v ↓∩ interior u := by
+    ext x
+    refine ⟨fun hx ↦ ?_, fun hx ↦ interior_subset (s := u) hx⟩
+    by_contra hx'
+    exact h.notMem_of_mem_right x.property ⟨subset_closure hx, hx'⟩
+  rw [hu]
+  exact isClopen_preimage_val isOpen_interior (h.mono_left frontier_interior_subset)
+
+end TauCeti

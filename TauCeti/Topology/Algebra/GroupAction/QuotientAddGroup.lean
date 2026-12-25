@@ -18,7 +18,8 @@ let `N` be a `G`-stable additive subgroup of `M`. The restricted action
 because the inclusion of `N` in `M` is an equivariant topological embedding. Mathlib records this
 as the instance `SMulMemClass.continuousSMul` when the stability is part of a `SMulMemClass`
 structure; here the stability is a hypothesis, so the continuity is a theorem about the restricted
-action.
+action. It is an instance for the kernel of an equivariant homomorphism, whose stability is
+automatic.
 
 When `M` is commutative with separately continuous addition, the quotient action
 `AddSubgroup.quotientDistribMulAction` of `G` on `M ⧸ N` is continuous for the quotient topology
@@ -29,6 +30,8 @@ the descent of the continuous map `(g, x) ↦ ↑(g • x)` along `G × M → G 
 
 * `AddSubgroup.restrictDistribMulAction_continuousSMul`: the restricted action of `G` on a
   `G`-stable additive subgroup is continuous.
+* `DistribMulActionHom.instContinuousSMulKer`: the action of `G` on the kernel of an equivariant
+  homomorphism is continuous.
 * `AddSubgroup.quotientDistribMulAction_continuousSMul`: the quotient action of `G` on the
   quotient by a `G`-stable additive subgroup is continuous.
 -/
@@ -51,6 +54,12 @@ theorem restrictDistribMulAction_continuousSMul (N : AddSubgroup M)
     ContinuousSMul G N :=
   letI := N.restrictDistribMulAction hN
   Topology.IsInducing.subtypeVal.continuousSMul continuous_id fun {_ _} ↦ rfl
+
+/-- The action of `G` on the kernel of an equivariant homomorphism out of `M` is continuous for the
+subspace topology. -/
+instance _root_.DistribMulActionHom.instContinuousSMulKer {N : Type*} [AddMonoid N]
+    [DistribMulAction G N] (f : M →+[G] N) : ContinuousSMul G (f : M →+ N).ker :=
+  restrictDistribMulAction_continuousSMul _ f.smul_mem_ker
 
 end AddGroup
 
