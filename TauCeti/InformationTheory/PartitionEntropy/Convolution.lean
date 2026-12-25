@@ -35,8 +35,9 @@ for the Shannon entropy of a probability measure in natural units, with `H(0) = 
   the chain-rule identity `H(ρ ∗ₘ σ) + H(X | XY) = H(ρ) + H(σ)` for independent `X ∼ ρ`,
   `Y ∼ σ` on a left-cancellative monoid: the pair `(X, XY)` determines `(X, Y)`.
 * `MeasureTheory.Measure.countablePartitionEntropy_mconv_mconv_add_le_add` is the
-  Kaimanovich–Vershik inequality `H(α ∗ₘ β ∗ₘ γ) + H(β) ≤ H(α ∗ₘ β) + H(β ∗ₘ γ)` for probability
-  measures on a left-cancellative monoid, and
+  Kaimanovich–Vershik inequality `H(α ∗ₘ β ∗ₘ γ) + H(β) ≤ H(α ∗ₘ β) + H(β ∗ₘ γ)` for a
+  probability measure `α` and probability or zero measures `β`, `γ` on a left-cancellative
+  monoid, and
   `MeasureTheory.Measure.countablePartitionEntropy_mconvolutionPower_add_add_le_add` its form
   `H(μ^{*(l+m+n)}) + H(μ^{*m}) ≤ H(μ^{*(l+m)}) + H(μ^{*(m+n)})` for convolution powers.
 * `MeasureTheory.Measure.antitone_countablePartitionEntropy_mconvolutionPower_succ_sub`: the case
@@ -137,9 +138,17 @@ theorem countablePartitionEntropy_le_countablePartitionEntropy_mconv_left [IsLef
   · simp
   -- `μ ∗ₘ ν` is the mixture over `g ∼ μ` of the left translates `ν.map (g * ·)` of `ν`, which
   -- all have the entropy of `ν` since left multiplication is injective.
-  rw [← bind_multiplicativeWalk]
-  exact countablePartitionEntropy_le_countablePartitionEntropy_comp_of_injective ν μ _
-    mul_right_injective (multiplicativeWalk_apply ν)
+  have htr (g : M) :
+      countablePartitionEntropy (multiplicativeWalk ν g) id = countablePartitionEntropy ν id := by
+    rw [multiplicativeWalk_apply, ← countablePartitionEntropy_comp_of_measurePreserving
+      ((measurable_const_mul g).measurePreserving ν) measurable_id]
+    exact countablePartitionEntropy_comp_of_injective id (mul_right_injective g)
+  calc
+    _ = ∫⁻ g, countablePartitionEntropy (multiplicativeWalk ν g) id ∂μ := by
+      simp only [htr, lintegral_const, measure_univ, mul_one]
+    _ ≤ countablePartitionEntropy (multiplicativeWalk ν ∘ₘ μ) id :=
+      lintegral_countablePartitionEntropy_le_countablePartitionEntropy_comp μ _ measurable_id
+    _ = _ := by rw [bind_multiplicativeWalk]
 
 /-- On a countable discrete left-cancellative monoid, the entropies of the convolution powers of
 a probability measure or the zero measure are nondecreasing, even when they are infinite. -/
@@ -226,17 +235,24 @@ private theorem conditionalPartitionEntropy_prod_le_mconv_prod [IsLeftCancelMul 
     measure_univ, one_mul]
 
 /-- **The Kaimanovich–Vershik inequality.** On a countable discrete left-cancellative monoid, the
-entropies of convolutions of three probability measures satisfy
+entropies of convolutions of a probability measure `α` and two measures `β`, `γ`, each a
+probability measure or the zero measure, satisfy
 `H(α ∗ₘ β ∗ₘ γ) + H(β) ≤ H(α ∗ₘ β) + H(β ∗ₘ γ)`, with values in `[0, ∞]`. For random variables
 this is `H(ABC) + H(B) ≤ H(AB) + H(BC)` for independent `A`, `B`, `C`. -/
 @[to_additive
   /-- **The Kaimanovich–Vershik inequality.** On a countable discrete left-cancellative additive
-  monoid, the entropies of convolutions of three probability measures satisfy
+  monoid, the entropies of convolutions of a probability measure `α` and two measures `β`, `γ`,
+  each a probability measure or the zero measure, satisfy
   `H(α ∗ β ∗ γ) + H(β) ≤ H(α ∗ β) + H(β ∗ γ)`, with values in `[0, ∞]`. -/]
 theorem countablePartitionEntropy_mconv_mconv_add_le_add [IsLeftCancelMul M] (α β γ : Measure M)
-    [IsProbabilityMeasure α] [IsProbabilityMeasure β] [IsProbabilityMeasure γ] :
+    [IsProbabilityMeasure α] [IsZeroOrProbabilityMeasure β] [IsZeroOrProbabilityMeasure γ] :
     countablePartitionEntropy (α ∗ₘ β ∗ₘ γ) id + countablePartitionEntropy β id ≤
       countablePartitionEntropy (α ∗ₘ β) id + countablePartitionEntropy (β ∗ₘ γ) id := by
+  -- If `β = 0` both sides vanish; if `γ = 0` this is `H(β) ≤ H(α ∗ₘ β)`.
+  obtain rfl | _ := eq_zero_or_isProbabilityMeasure β
+  · simp
+  obtain rfl | _ := eq_zero_or_isProbabilityMeasure γ
+  · simpa using countablePartitionEntropy_le_countablePartitionEntropy_mconv_left α β
   -- An infinite entropy of `β` or of `γ` makes the right side infinite.
   by_cases hβ : countablePartitionEntropy β id = ⊤
   · have := countablePartitionEntropy_le_countablePartitionEntropy_mconv_left α β

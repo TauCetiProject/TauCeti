@@ -95,6 +95,31 @@ theorem le_avezEntropy_iff {μ : Measure M} {c : ℝ≥0∞} :
   refine ⟨fun h n hn ↦ h.trans (μ.avezEntropy_le_div hn), fun h ↦ le_iInf fun n ↦ ?_⟩
   simpa only [Nat.cast_succ] using h (n + 1) n.succ_pos
 
+/-- The Avez entropy of any measure on a monoid is at least the infimum of the entropy increments
+`H(μ^{*(n+1)}) - H(μ^{*n})`. -/
+theorem iInf_countablePartitionEntropy_mconvolutionPower_succ_sub_le_avezEntropy
+    (μ : Measure M) :
+    ⨅ n : ℕ, (countablePartitionEntropy (μ.mconvolutionPower (n + 1)) id -
+      countablePartitionEntropy (μ.mconvolutionPower n) id) ≤ μ.avezEntropy := by
+  set L := ⨅ n : ℕ, (countablePartitionEntropy (μ.mconvolutionPower (n + 1)) id -
+    countablePartitionEntropy (μ.mconvolutionPower n) id)
+  -- Each increment is at least `L`, so `n L ≤ H(μ^{*n})`.
+  have hmul (n : ℕ) : n * L ≤ countablePartitionEntropy (μ.mconvolutionPower n) id := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rcases le_total (countablePartitionEntropy (μ.mconvolutionPower n) id)
+        (countablePartitionEntropy (μ.mconvolutionPower (n + 1)) id) with h | h
+      · rw [Nat.cast_succ, add_mul, one_mul]
+        exact (add_le_add ih (iInf_le _ n)).trans_eq (add_tsub_cancel_of_le h)
+      · -- A decreasing step has increment `0`, which forces `L = 0`.
+        have hL : L = 0 := nonpos_iff_eq_zero.1 ((iInf_le _ n).trans_eq (tsub_eq_zero_of_le h))
+        simp [hL]
+  refine le_avezEntropy_iff.2 fun n hn ↦ ?_
+  rw [ENNReal.le_div_iff_mul_le (.inl (Nat.cast_ne_zero.2 hn.ne'))
+    (.inl (ENNReal.natCast_ne_top n)), mul_comm]
+  exact hmul n
+
 section MeasurableMul
 
 variable [MeasurableMul₂ M]
@@ -147,29 +172,6 @@ theorem tendsto_avezEntropy [IsLeftCancelMul M] (μ : Measure M) [IsZeroOrProbab
       monotone_countablePartitionEntropy_mconvolutionPower μ hn
 
 section Increment
-
-/-- For a probability measure (or the zero measure) on a countable discrete left-cancellative
-monoid, the Avez entropy is at least the infimum of the entropy increments
-`H(μ^{*(n+1)}) - H(μ^{*n})`. -/
-theorem iInf_countablePartitionEntropy_mconvolutionPower_succ_sub_le_avezEntropy
-    [IsLeftCancelMul M] (μ : Measure M) [IsZeroOrProbabilityMeasure μ] :
-    ⨅ n : ℕ, (countablePartitionEntropy (μ.mconvolutionPower (n + 1)) id -
-      countablePartitionEntropy (μ.mconvolutionPower n) id) ≤ μ.avezEntropy := by
-  set L := ⨅ n : ℕ, (countablePartitionEntropy (μ.mconvolutionPower (n + 1)) id -
-    countablePartitionEntropy (μ.mconvolutionPower n) id)
-  have hmono := monotone_countablePartitionEntropy_mconvolutionPower μ
-  -- Each increment is at least `L`, so `n L ≤ H(μ^{*n})`.
-  have hmul (n : ℕ) : n * L ≤ countablePartitionEntropy (μ.mconvolutionPower n) id := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [Nat.cast_succ, add_mul, one_mul]
-      exact (add_le_add ih (iInf_le _ n)).trans_eq
-        (add_tsub_cancel_of_le (hmono (Nat.le_add_right n 1)))
-  refine le_avezEntropy_iff.2 fun n hn ↦ ?_
-  rw [ENNReal.le_div_iff_mul_le (.inl (Nat.cast_ne_zero.2 hn.ne'))
-    (.inl (ENNReal.natCast_ne_top n)), mul_comm]
-  exact hmul n
 
 /-- For a probability measure (or the zero measure) of finite entropy on a countable discrete
 left-cancellative monoid, every entropy increment `H(μ^{*(m+1)}) - H(μ^{*m})` is at least the
