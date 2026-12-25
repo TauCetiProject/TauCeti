@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Data.Matrix.Lift
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
+import TauCeti.RingTheory.Idempotents.DirectPower
 
 /-!
 # Matrix algebras over a corner
@@ -62,13 +63,6 @@ namespace TauCeti
 
 variable [Semiring R] {f : R} {c r : n → R}
 
-/-- If `rᵢ cⱼ = δᵢⱼ f` and `∑ cᵢ rᵢ = 1`, then `f` fixes each row `rᵢ`. -/
-theorem mul_eq_right_of_mul_eq_ite_of_sum_mul_eq_one
-    (h : ∀ i j, r i * c j = if i = j then f else 0) (hsum : ∑ i, c i * r i = 1) (i : n) :
-    f * r i = r i := by
-  conv_rhs => rw [← mul_one (r i), ← hsum, Finset.mul_sum]
-  simp [← mul_assoc, h]
-
 /-- If `rᵢ cⱼ = δᵢⱼ f` and `∑ cᵢ rᵢ = 1`, then `f` fixes each column `cᵢ`. -/
 theorem mul_eq_left_of_mul_eq_ite_of_sum_mul_eq_one
     (h : ∀ i j, r i * c j = if i = j then f else 0) (hsum : ∑ i, c i * r i = 1) (i : n) :
@@ -87,7 +81,7 @@ private def cornerEntry (hf : IsIdempotentElem f)
     (h : ∀ i j, r i * c j = if i = j then f else 0) (hsum : ∑ i, c i * r i = 1)
     (x : R) (i j : n) : hf.Corner :=
   ⟨r i * x * c j, (Subsemigroup.mem_corner_iff hf).2
-    ⟨by simp only [← mul_assoc, TauCeti.mul_eq_right_of_mul_eq_ite_of_sum_mul_eq_one h hsum],
+    ⟨by simp only [← mul_assoc, TauCeti.mul_eq_self_of_mul_eq_ite h hsum (fun a ↦ mul_one (r a)) i],
       by rw [mul_assoc, TauCeti.mul_eq_left_of_mul_eq_ite_of_sum_mul_eq_one h hsum]⟩⟩
 
 private theorem val_cornerEntry (hf : IsIdempotentElem f)
