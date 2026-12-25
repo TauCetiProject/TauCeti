@@ -23,10 +23,6 @@ exactly the universally active constraints, and
 `TauCeti.exists_pos_lineMap_neg_forall_le` to move a short distance in any
 vector annihilated by those constraints.
 
-It also records that the points of an affine subspace satisfying a family of affine
-inequalities form a convex set (`TauCeti.convex_setOf_mem_and_forall_le`, and
-`TauCeti.convex_setOf_forall_le` for the whole space).
-
 ## Attribution
 
 Adapted from `Mei/Geometry/Convex/Polyhedron/Direction.lean` in
@@ -85,20 +81,6 @@ theorem vectorSpan_setOf_active_eq (g : ι → (V →ᵃ[ℝ] ℝ)) (A : AffineS
       simpa only [vsub_eq_sub, add_sub_cancel_right] using lineMap_vsub_left p (v + p) (-ε)
     rw [heq] at hv
     exact (Submodule.smul_mem_iff _ (neg_ne_zero.mpr hε.ne')).mp hv
-
-omit [Finite ι] in
-/-- The points of an affine subspace `A` that satisfy a family of affine inequalities `g j x ≤ 0`
-form a convex set. -/
-theorem convex_setOf_mem_and_forall_le (A : AffineSubspace ℝ V) (g : ι → (V →ᵃ[ℝ] ℝ)) :
-    Convex ℝ {x | x ∈ A ∧ ∀ j, g j x ≤ 0} := by
-  rw [Set.ofPred_and, SetLike.setOfPred_mem_eq, Set.ofPred_forall]
-  exact A.convex.inter (convex_iInter fun j => (convex_Iic (0 : ℝ)).affine_preimage (g j))
-
-omit [Finite ι] in
-/-- The solution set of a family of affine inequalities `g j x ≤ 0` is convex. -/
-theorem convex_setOf_forall_le (g : ι → (V →ᵃ[ℝ] ℝ)) :
-    Convex ℝ {x | ∀ j, g j x ≤ 0} := by
-  simpa using convex_setOf_mem_and_forall_le ⊤ g
 
 /-- The direction of a nonempty finite intersection of affine halfspaces is
 the common kernel of the universally active linear parts. -/

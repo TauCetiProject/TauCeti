@@ -40,6 +40,9 @@ polyhedron is assembled.
 
 * `TauCeti.isConvexPolyhedron_setOf_forall`: the defining form, with the inequalities indexed by
   an arbitrary finite type rather than by `Fin n`.
+* `TauCeti.convex_setOf_mem_and_forall_le` and `TauCeti.convex_setOf_forall_le`: the points of an
+  affine subspace, or of the whole space, that satisfy a family of affine inequalities form a
+  convex set, also for an infinite family.
 * `TauCeti.IsConvexPolyhedron.isClosed` and `TauCeti.IsConvexPolyhedron.convex`: a convex
   polyhedron is closed and convex, which is what its name claims.
 * `TauCeti.IsConvexPolyhedron.inter`: an intersection of two convex polyhedra is one.
@@ -97,12 +100,24 @@ theorem IsConvexPolyhedron.isClosed (h : IsConvexPolyhedron s) : IsClosed s := b
   rw [ofPred_forall]
   exact isClosed_iInter fun i => isClosed_le (g i).continuous continuous_const
 
-/-- A convex polyhedron is convex, being an intersection of preimages of `Set.Iic 0` under
-affine maps. -/
+/-- The points of an affine subspace `A` that satisfy a family of affine inequalities `g j x ≤ 0`
+form a convex set. -/
+theorem convex_setOf_mem_and_forall_le {V ι : Type*} [AddCommGroup V] [Module ℝ V]
+    (A : AffineSubspace ℝ V) (g : ι → (V →ᵃ[ℝ] ℝ)) :
+    Convex ℝ {x | x ∈ A ∧ ∀ j, g j x ≤ 0} := by
+  rw [ofPred_and, SetLike.setOfPred_mem_eq, ofPred_forall]
+  exact A.convex.inter (convex_iInter fun j => (convex_Iic (0 : ℝ)).affine_preimage (g j))
+
+/-- The solution set of a family of affine inequalities `g j x ≤ 0` is convex. -/
+theorem convex_setOf_forall_le {V ι : Type*} [AddCommGroup V] [Module ℝ V]
+    (g : ι → (V →ᵃ[ℝ] ℝ)) :
+    Convex ℝ {x | ∀ j, g j x ≤ 0} := by
+  simpa using convex_setOf_mem_and_forall_le ⊤ g
+
+/-- A convex polyhedron is convex, being the solution set of a family of affine inequalities. -/
 theorem IsConvexPolyhedron.convex (h : IsConvexPolyhedron s) : Convex ℝ s := by
   obtain ⟨n, g, rfl⟩ := h
-  rw [ofPred_forall]
-  exact convex_iInter fun i => (convex_Iic 0).affine_preimage (g i).toAffineMap
+  exact convex_setOf_forall_le fun i => (g i).toAffineMap
 
 /-- An intersection of two convex polyhedra is a convex polyhedron: concatenate the two families
 of defining inequalities. -/
