@@ -132,34 +132,46 @@ namespace Subgroup
 
 open CongruenceSubgroup
 
+/-- Scaling a conjugate of `T ^ (d * N)` by `diag(d, 1)` gives an integral conjugate
+of `T ^ (N * e ^ 2)`, where `e = gcd(σ₁₀, d)`. -/
+theorem exists_scaleGL_conj_T_pow_eq (d N : ℕ) [NeZero d] (σ : SL(2, ℤ)) :
+    ∃ δ : SL(2, ℤ), scaleGL d * mapGL ℝ (σ * ModularGroup.T ^ (d * N) * σ⁻¹) *
+      (scaleGL d)⁻¹ = mapGL ℝ (δ * ModularGroup.T ^ (N * (Int.gcd (σ 1 0) d) ^ 2) * δ⁻¹) := by
+  obtain ⟨δ, ha, hc⟩ := σ.exists_scaled_cusp_reduction (t := d)
+  obtain ⟨h00, h10, h11⟩ := σ.scaled_cusp_upperTriangular δ ha hc
+  let e := Int.gcd (σ 1 0) d
+  let β := (mapGL ℝ δ)⁻¹ * (scaleGL d * mapGL ℝ σ)
+  have hd : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne d)
+  have hσ : scaleGL d * mapGL ℝ σ = mapGL ℝ δ * β := by
+    dsimp [β]
+    rw [mul_inv_cancel_left]
+  refine ⟨δ, ?_⟩
+  simp only [map_mul, map_inv, ModularGroup.mapGL_T_pow_eq_upperRightHom]
+  symm
+  calc
+    mapGL ℝ δ * GeneralLinearGroup.upperRightHom ((N * e ^ 2 : ℕ) : ℝ) *
+        (mapGL ℝ δ)⁻¹
+      = mapGL ℝ δ * (β * GeneralLinearGroup.upperRightHom ((d * N : ℕ) : ℝ) * β⁻¹) *
+        (mapGL ℝ δ)⁻¹ := by
+        rw [GeneralLinearGroup.upperRightHom_conj_of_upperTriangular h10, h00, h11]
+        congr 3
+        push_cast
+        field_simp
+        rfl
+    _ = (scaleGL d * mapGL ℝ σ) * GeneralLinearGroup.upperRightHom ((d * N : ℕ) : ℝ) *
+        (scaleGL d * mapGL ℝ σ)⁻¹ := by rw [hσ]; group
+    _ = _ := by group
+
 /-- **The strict level after scaling.** If every `SL(2, ℤ)`-conjugate of `T ^ N` lies in `Γ`,
 then every conjugate of `T ^ (d N)` lies in the scaling `diag(d, 1)⁻¹ Γ diag(d, 1) ∩ SL(2, ℤ)`:
 the strict level of the scaling divides `d` times the strict level of `Γ`. -/
 theorem strictLevel_conjGL_scaleGL_dvd (Γ : Subgroup SL(2, ℤ)) (d : ℕ) [NeZero d] :
     (conjGL Γ (scaleGL d)).strictLevel ∣ d * Γ.strictLevel := by
   refine strictLevel_dvd_iff.mpr fun σ ↦ mem_conjGL.mpr ?_
-  -- write `diag(d, 1) σ = δ β` with `β` upper triangular with diagonal `(e, d / e)`
-  obtain ⟨δ, ha, hc⟩ := σ.exists_scaled_cusp_reduction (t := d)
-  obtain ⟨h00, h10, h11⟩ := σ.scaled_cusp_upperTriangular δ ha hc
-  set e := Int.gcd (σ 1 0) d
-  set β := (mapGL ℝ δ)⁻¹ * (scaleGL d * mapGL ℝ σ) with hβ
-  have hd : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne d)
-  -- then `diag(d, 1) σ T^(d N) σ⁻¹ diag(d, 1)⁻¹ = δ T^(N e²) δ⁻¹`, and `N ∣ N e²`
-  refine ⟨δ * ModularGroup.T ^ (Γ.strictLevel * e ^ 2) * δ⁻¹,
+  obtain ⟨δ, hδ⟩ := exists_scaleGL_conj_T_pow_eq d Γ.strictLevel σ
+  refine ⟨δ * ModularGroup.T ^ (Γ.strictLevel * (Int.gcd (σ 1 0) d) ^ 2) * δ⁻¹,
     strictLevel_dvd_iff.mp (dvd_mul_right _ _) δ, ?_⟩
-  have hσ : scaleGL d * mapGL ℝ σ = mapGL ℝ δ * β := by rw [hβ, mul_inv_cancel_left]
-  simp only [coe_GL_eq_mapGL, map_mul, map_inv, ModularGroup.mapGL_T_pow_eq_upperRightHom]
-  calc mapGL ℝ δ * GeneralLinearGroup.upperRightHom ((Γ.strictLevel * e ^ 2 : ℕ) : ℝ) *
-        (mapGL ℝ δ)⁻¹
-      = mapGL ℝ δ * (β * GeneralLinearGroup.upperRightHom ((d * Γ.strictLevel : ℕ) : ℝ) * β⁻¹) *
-        (mapGL ℝ δ)⁻¹ := by
-        rw [GeneralLinearGroup.upperRightHom_conj_of_upperTriangular h10, h00, h11]
-        congr 3
-        push_cast
-        field_simp
-    _ = (scaleGL d * mapGL ℝ σ) * GeneralLinearGroup.upperRightHom ((d * Γ.strictLevel : ℕ) : ℝ) *
-        (scaleGL d * mapGL ℝ σ)⁻¹ := by rw [hσ]; group
-    _ = _ := by group
+  simpa only [coe_GL_eq_mapGL] using hδ.symm
 
 /-- **The signed level after scaling** (Calegari–Dimitrov–Tang, Lemma 4.1.7). If every
 `SL(2, ℤ)`-conjugate of `T ^ N` lies in `±Γ`, then every conjugate of `T ^ (d N)` lies in `±Γ_A`
