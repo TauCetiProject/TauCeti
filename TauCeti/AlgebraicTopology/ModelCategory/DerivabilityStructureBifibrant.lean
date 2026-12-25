@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.ModelCategory.BifibrantObjectHomotopy
-public import Mathlib.AlgebraicTopology.ModelCategory.Opposite
 public import Mathlib.CategoryTheory.Localization.DerivabilityStructure.Constructor
 public import Mathlib.CategoryTheory.Localization.DerivabilityStructure.OfLocalizedEquivalences
+public import TauCeti.AlgebraicTopology.ModelCategory.Opposite
 
 /-!
 # Derivability structures for bifibrant objects
@@ -17,6 +17,15 @@ The inclusion of bifibrant objects into cofibrant objects is a right derivabilit
 structure, and the inclusion of bifibrant objects into fibrant objects is a left
 derivability structure. The second statement is deduced from the first by opposite-category
 duality and transport along the resulting equivalences of full subcategories.
+
+The proof of the first statement is adapted from the one for the inclusion of fibrant objects into
+all objects in `Mathlib/AlgebraicTopology/ModelCategory/DerivabilityStructureFibrant.lean`
+(Joël Riou), with bifibrant resolutions of cofibrant objects in place of fibrant resolutions.
+
+## References
+
+* B. Kahn and G. Maltsiniotis, *Structures de dérivabilité*, Advances in Mathematics 218 (2008),
+  1286-1318; Corollaire 10.10 is the statement for fibrant objects.
 -/
 
 public section
@@ -31,37 +40,13 @@ variable {C : Type u} [Category.{v} C] [ModelCategory C]
 
 namespace BifibrantObject
 
-private lemma isCofibrant_op_iff (X : Cᵒᵖ) : IsCofibrant X ↔ IsFibrant X.unop := by
-  rw [isCofibrant_iff_of_isInitial (terminal.from X.unop).op
-    (initialOpOfTerminal terminalIsTerminal), cofibration_op_iff]
-
-private lemma isFibrant_op_iff (X : Cᵒᵖ) : IsFibrant X ↔ IsCofibrant X.unop := by
-  rw [isFibrant_iff_of_isTerminal (initial.to X.unop).op
-    (terminalOpOfInitial initialIsInitial), fibration_op_iff]
-
-/-- An explicit opposite-category equivalence of full subcategories determined by an
-objectwise equivalence of their defining properties. -/
-private def opEquivalenceOfIff {P : ObjectProperty Cᵒᵖ} {Q : ObjectProperty C}
-    (h : ∀ X, P X ↔ Q X.unop) : P.FullSubcategory ≌ Q.FullSubcategoryᵒᵖ where
-  functor :=
-    { obj := fun X ↦ Opposite.op ⟨X.obj.unop, (h X.obj).1 X.property⟩
-      map := fun f ↦ (ObjectProperty.homMk f.hom.unop).op }
-  inverse :=
-    { obj := fun X ↦ ⟨Opposite.op X.unop.obj, (h _).2 X.unop.property⟩
-      map := fun f ↦ ObjectProperty.homMk f.unop.hom.op }
-  unitIso := Iso.refl _
-  counitIso := Iso.refl _
-  functor_unitIso_comp X := Quiver.Hom.unop_inj (by cat_disch)
-
 private def bifibrantOpEquivalence : BifibrantObject Cᵒᵖ ≌ (BifibrantObject C)ᵒᵖ :=
-  opEquivalenceOfIff (fun X ↦ by
-    -- Unfolding bifibrancy in the opposite model category swaps the two conjuncts.
-    change (IsCofibrant X ∧ IsFibrant X) ↔ (IsCofibrant X.unop ∧ IsFibrant X.unop)
-    rw [isCofibrant_op_iff, isFibrant_op_iff]
-    exact and_comm)
+  (ObjectProperty.fullSubcategoryCongr (bifibrantObjects_op C)).trans
+    (bifibrantObjects C).opEquivalence
 
 private def cofibrantOpEquivalence : CofibrantObject Cᵒᵖ ≌ (FibrantObject C)ᵒᵖ :=
-  opEquivalenceOfIff isCofibrant_op_iff
+  (ObjectProperty.fullSubcategoryCongr (cofibrantObjects_op C)).trans
+    (fibrantObjects C).opEquivalence
 
 private def bifibrantOpLocalizerMorphism :
     LocalizerMorphism (weakEquivalences (BifibrantObject Cᵒᵖ))
@@ -86,18 +71,13 @@ private lemma isConnected_rightResolution (X : CofibrantObject C) :
         simpa [ιCofibrantObjectLocalizerMorphism] using
           mem_weakEquivalences (CofibrantObject.iBifibrantResolutionObj X) }
   have hR₀ (R) : Nonempty (Zigzag R R₀) := by
-    have : Cofibration (CofibrantObject.iBifibrantResolutionObj X).hom := inferInstance
-    have : WeakEquivalence (CofibrantObject.iBifibrantResolutionObj X).hom := inferInstance
-    have : Fibration (terminal.from R.X₁.obj) := by
-      rw [← isFibrant_iff]
-      exact R.X₁.property.2
-    have hip : HasLiftingProperty (CofibrantObject.iBifibrantResolutionObj X).hom
-      (terminal.from R.X₁.obj) := inferInstance
     have sq : CommSq R.w.hom (CofibrantObject.iBifibrantResolutionObj X).hom
       (terminal.from R.X₁.obj)
       (terminal.from (CofibrantObject.bifibrantResolutionObj X).obj) :=
         ⟨Subsingleton.elim _ _⟩
-    have hsq : sq.HasLift := hip.sq_hasLift sq
+    have hip : HasLiftingProperty (CofibrantObject.iBifibrantResolutionObj X).hom
+      (terminal.from R.X₁.obj) := inferInstance
+    have : sq.HasLift := hip.sq_hasLift sq
     exact ⟨Zigzag.of_inv
       { f := homMk sq.lift
         comm := by
@@ -116,24 +96,19 @@ private lemma hasRightResolutions_arrow :
     hw := ⟨mem_weakEquivalences (CofibrantObject.iBifibrantResolutionObj f.left),
       mem_weakEquivalences (CofibrantObject.iBifibrantResolutionObj f.right)⟩ }⟩
 
-private lemma rightDerivability :
+/-- The inclusion of bifibrant objects into cofibrant objects is a right derivability
+structure. -/
+instance isRightDerivabilityStructure_ιCofibrantObjectLocalizerMorphism :
     (ιCofibrantObjectLocalizerMorphism C).IsRightDerivabilityStructure := by
   let _ := isConnected_rightResolution (C := C)
   let _ := hasRightResolutions_arrow (C := C)
   exact LocalizerMorphism.IsRightDerivabilityStructure.mk' _
-
-/-- The inclusion of bifibrant objects into cofibrant objects is a right derivability
-structure. -/
-instance isRightDerivabilityStructure_ιCofibrantObjectLocalizerMorphism :
-    (ιCofibrantObjectLocalizerMorphism C).IsRightDerivabilityStructure :=
-  rightDerivability
 
 /-- The inclusion of bifibrant objects into fibrant objects is a left derivability
 structure. -/
 instance isLeftDerivabilityStructure_ιFibrantObjectLocalizerMorphism :
     (ιFibrantObjectLocalizerMorphism C).IsLeftDerivabilityStructure := by
   rw [LocalizerMorphism.isLeftDerivabilityStructure_iff_op]
-  let _ := rightDerivability (C := Cᵒᵖ)
   let _ : (bifibrantOpLocalizerMorphism (C := C)).IsInduced := ⟨by
     ext X Y f
     rfl⟩

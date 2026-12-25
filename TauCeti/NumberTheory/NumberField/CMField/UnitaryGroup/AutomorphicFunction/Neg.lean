@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.FormOfType
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.Petersson
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.Transport
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
 import TauCeti.Algebra.Group.Units.Countable
 import TauCeti.Data.Matrix.Countable
@@ -25,28 +26,31 @@ signs `-s` such that `g ↦ g⁻` (`TauCeti.adelicUnitaryGroup.negEquiv`), the i
 supremum norm, the action of `G_f`, the Petersson product over the quotients by the rational
 points, and the forms of a type: forms of type `e` go to forms of type `e⁻`, `e⁻(x⁻) = e(x)`.
 
-As the measures on `G(s)` and `G_∞(s)` are parameters, those on `G(-s)` and `G_∞(-s)` are the
-measures carried over along `g ↦ g⁻`.
+Most of this is the case `φ = g ↦ g⁻`, `φ_f = id` of the transport along an isomorphism of adelic
+unitary groups (`TauCeti.FramedHermitianSpace.BoundedAutomorphicFunction.transport`,
+`TauCeti.FramedHermitianSpace.formsOfTypeTransport`); the Petersson product is proved here. As the
+measures on `G(s)` and `G_∞(s)` are parameters, those on `G(-s)` and `G_∞(-s)` are the measures
+carried over along `g ↦ g⁻`.
 
 ## Main definitions
 
 * `TauCeti.FramedHermitianSpace.BoundedAutomorphicFunction.negEquiv`: the linear isometry `F ↦ F⁻`
   from the bounded automorphic functions on `V` to those on `W`.
-* `TauCeti.FramedHermitianSpace.formsOfTypeNegEquiv`: its restriction to the forms of type `e`.
+* `TauCeti.FramedHermitianSpace.formsOfTypeNegEquiv`: its restriction to the forms of type `e`,
+  and `TauCeti.FramedHermitianSpace.formsOfTypeNegEquivOfEq`: the same onto a space whose signs
+  are only equal to `-s`, with the measure and type given up to equality; it commutes with the
+  action of `G_f` (`TauCeti.FramedHermitianSpace.formsOfTypeNegEquivOfEq_toRepresentation`).
 
 ## Main results
 
-* `TauCeti.adelicUnitaryGroup.infiniteConv_comp_negEquiv_symm`,
-  `TauCeti.adelicUnitaryGroup.petersson_comp_negEquiv_symm`: convolution over the real points and
-  the Petersson product of functions carried over along `g ↦ g⁻`.
+* `TauCeti.adelicUnitaryGroup.petersson_comp_negEquiv_symm`: the Petersson product of functions
+  carried over along `g ↦ g⁻`.
 * `TauCeti.FramedHermitianSpace.identDistrib_cutoffMeasure_comp_negEquiv`: integrals over
   `Γ_V \ G(s)` and over `Γ_W \ G(-s)` agree.
 * `TauCeti.FramedHermitianSpace.petersson_cutoffMeasure_negEquiv`: `⟨F⁻, F'⁻⟩ = ⟨F, F'⟩` over
   these quotients.
-* `FramedHermitianSpace.BoundedAutomorphicFunction.negEquiv_boundedAutomorphicRepresentation`:
-  `F ↦ F⁻` commutes with right translation by `G_f`.
-* `TauCeti.FramedHermitianSpace.BoundedAutomorphicFunction.negEquiv_mem_formsOfType_iff`: `F⁻` is a
-  form of type `e⁻` exactly when `F` is a form of type `e`.
+* `TauCeti.FramedHermitianSpace.formsOfTypeNegEquiv_toRepresentation`: on forms of a type, `F ↦ F⁻`
+  commutes with right translation by `G_f`.
 
 ## Attribution
 
@@ -75,22 +79,6 @@ variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [De
 
 namespace adelicUnitaryGroup
 
-/-- **Right convolution over the real points under `G(s) ≃ G(-s)`**: `R(k⁻)F⁻(g⁻) = R(k)F(g)` for
-`k⁻(x⁻) = k(x)`, `F⁻(g⁻) = F(g)` and the measure on `G_∞(-s)` carried over from `G_∞(s)`. -/
-@[simp]
-theorem infiniteConv_comp_negEquiv_symm [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
-    [BorelSpace (infiniteAdelicUnitaryGroup E s)]
-    [MeasurableSpace (infiniteAdelicUnitaryGroup E (-s))]
-    [BorelSpace (infiniteAdelicUnitaryGroup E (-s))]
-    (μ : Measure (infiniteAdelicUnitaryGroup E s)) (k : infiniteAdelicUnitaryGroup E s → ℂ)
-    (F : adelicUnitaryGroup E s → ℂ) (g : adelicUnitaryGroup E (-s)) :
-    infiniteConv (μ.map (infiniteAdelicUnitaryGroup.negEquiv E s))
-        (k ∘ (infiniteAdelicUnitaryGroup.negEquiv E s).symm) (F ∘ (negEquiv E s).symm) g =
-      infiniteConv μ k F ((negEquiv E s).symm g) := by
-  rw [infiniteConv_apply, infiniteConv_apply,
-    infiniteAdelicUnitaryGroup.measurableEmbedding_negEquiv.integral_map]
-  simp [← negEquiv_ofInfinite]
-
 variable [MeasurableSpace (adelicUnitaryGroup E s)] [BorelSpace (adelicUnitaryGroup E s)]
   [MeasurableSpace (adelicUnitaryGroup E (-s))] [BorelSpace (adelicUnitaryGroup E (-s))]
 
@@ -116,28 +104,9 @@ points of `V`, for instance `V⁻`, the isometry `F ↦ F⁻`, `F⁻(g⁻) = F(g
 automorphic functions on `V` to those on `W`. -/
 def BoundedAutomorphicFunction.negEquiv
     (hW : ∀ g, adelicUnitaryGroup.negEquiv E s g ∈ W.rationalPoints ↔ g ∈ V.rationalPoints) :
-    V.BoundedAutomorphicFunction ≃ₗᵢ[ℂ] W.BoundedAutomorphicFunction where
-  toFun F := ⟨F.val.compContinuous ⟨_, map_continuous (adelicUnitaryGroup.negEquiv E s).symm⟩, by
-    obtain ⟨K, hK⟩ := F.exists_openSubgroup
-    refine (W.mem_boundedAutomorphicFunctions_iff _).2 ⟨fun γ hγ g ↦ ?_, K, fun k hk g ↦ ?_⟩
-    · obtain ⟨γ, rfl⟩ := (adelicUnitaryGroup.negEquiv E s).surjective γ
-      simpa using F.rationalPoint_mul ((hW γ).1 hγ) _
-    · simpa using hK k hk _⟩
-  invFun F := ⟨F.val.compContinuous ⟨_, map_continuous (adelicUnitaryGroup.negEquiv E s)⟩, by
-    obtain ⟨K, hK⟩ := F.exists_openSubgroup
-    refine (V.mem_boundedAutomorphicFunctions_iff _).2 ⟨fun γ hγ g ↦ ?_, K, fun k hk g ↦ ?_⟩
-    · simpa using F.rationalPoint_mul ((hW γ).2 hγ) _
-    · simpa using hK k hk _⟩
-  map_add' F F' := by ext; simp
-  map_smul' c F := by ext; simp
-  left_inv F := by ext; simp
-  right_inv F := by ext; simp
-  norm_map' F := by
-    refine le_antisymm (BoundedContinuousFunction.norm_compContinuous_le _ _)
-      ((BoundedContinuousFunction.norm_le (norm_nonneg _)).2 fun g ↦ ?_)
-    simpa using (F.val.compContinuous
-      ⟨_, map_continuous (adelicUnitaryGroup.negEquiv E s).symm⟩).norm_coe_le_norm
-        (adelicUnitaryGroup.negEquiv E s g)
+    V.BoundedAutomorphicFunction ≃ₗᵢ[ℂ] W.BoundedAutomorphicFunction :=
+  BoundedAutomorphicFunction.transport (φf := ContinuousMulEquiv.refl _)
+    adelicUnitaryGroup.negEquiv_ofFinite hW
 
 section
 
@@ -147,21 +116,13 @@ variable (hW : ∀ g, adelicUnitaryGroup.negEquiv E s g ∈ W.rationalPoints ↔
 @[simp]
 theorem BoundedAutomorphicFunction.coe_negEquiv (F : V.BoundedAutomorphicFunction) :
     ⇑(BoundedAutomorphicFunction.negEquiv hW F) = F ∘ (adelicUnitaryGroup.negEquiv E s).symm :=
-  (rfl)
+  BoundedAutomorphicFunction.coe_transport _ hW F
 
 /-- The inverse of `F ↦ F⁻` is `F ↦ (g ↦ F(g⁻))`. -/
 @[simp]
 theorem BoundedAutomorphicFunction.coe_negEquiv_symm (F : W.BoundedAutomorphicFunction) :
     ⇑((BoundedAutomorphicFunction.negEquiv hW).symm F) = F ∘ adelicUnitaryGroup.negEquiv E s :=
-  (rfl)
-
-/-- `F ↦ F⁻` commutes with right translation by `G_f`. -/
-theorem BoundedAutomorphicFunction.negEquiv_boundedAutomorphicRepresentation
-    (k : finiteAdelicUnitaryGroup E ι) (F : V.BoundedAutomorphicFunction) :
-    BoundedAutomorphicFunction.negEquiv hW (V.boundedAutomorphicRepresentation k F) =
-      W.boundedAutomorphicRepresentation k (BoundedAutomorphicFunction.negEquiv hW F) := by
-  ext g
-  simp
+  BoundedAutomorphicFunction.coe_transport_symm _ hW F
 
 end
 
@@ -259,22 +220,6 @@ variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
   [BorelSpace (infiniteAdelicUnitaryGroup E (-s))]
   {μ : Measure (infiniteAdelicUnitaryGroup E s)} {e : infiniteAdelicUnitaryGroup E s → ℂ}
 
-/-- **Forms under `G(s) ≃ G(-s)`**: `F⁻` is a form of type `e⁻` on `W` exactly when `F` is a form
-of type `e` on `V`, where `e⁻(x⁻) = e(x)`. -/
-theorem BoundedAutomorphicFunction.negEquiv_mem_formsOfType_iff
-    (F : V.BoundedAutomorphicFunction) :
-    BoundedAutomorphicFunction.negEquiv hW F ∈
-        W.formsOfType (μ.map (infiniteAdelicUnitaryGroup.negEquiv E s))
-          (e ∘ (infiniteAdelicUnitaryGroup.negEquiv E s).symm) ↔
-      F ∈ V.formsOfType μ e := by
-  have he : Integrable (e ∘ (infiniteAdelicUnitaryGroup.negEquiv E s).symm)
-      (μ.map (infiniteAdelicUnitaryGroup.negEquiv E s)) ↔ Integrable e μ := by
-    simp [infiniteAdelicUnitaryGroup.measurableEmbedding_negEquiv.integrable_map_iff,
-      Function.comp_def]
-  simp only [mem_formsOfType_iff, he, coe_negEquiv,
-    adelicUnitaryGroup.infiniteConv_comp_negEquiv_symm, Function.comp_apply,
-    (adelicUnitaryGroup.negEquiv E s).symm.surjective.forall]
-
 variable (μ e) in
 /-- **Forms of a type under `G(s) ≃ G(-s)`**: the linear isomorphism `F ↦ F⁻`, `F⁻(g⁻) = F(g)`, from
 the forms of type `e` on `V` to the forms of type `e⁻` on `W`, where `e⁻(x⁻) = e(x)`. -/
@@ -282,37 +227,112 @@ def formsOfTypeNegEquiv :
     (V.formsOfType μ e).toSubmodule ≃ₗ[ℂ]
       (W.formsOfType (μ.map (infiniteAdelicUnitaryGroup.negEquiv E s))
         (e ∘ (infiniteAdelicUnitaryGroup.negEquiv E s).symm)).toSubmodule :=
-  (BoundedAutomorphicFunction.negEquiv hW).toLinearEquiv.ofSubmodules _ _ <| by
-    ext F
-    obtain ⟨F, rfl⟩ := (BoundedAutomorphicFunction.negEquiv hW).surjective F
-    simp [-mem_formsOfType_iff, BoundedAutomorphicFunction.negEquiv_mem_formsOfType_iff]
+  formsOfTypeTransport (φf := ContinuousMulEquiv.refl _) adelicUnitaryGroup.negEquiv_ofFinite hW
+    adelicUnitaryGroup.negEquiv_ofInfinite μ e
 
 /-- The bounded automorphic function underlying `formsOfTypeNegEquiv hW μ e F` is `F⁻`. -/
 @[simp]
 theorem coe_formsOfTypeNegEquiv (F : (V.formsOfType μ e).toSubmodule) :
     (formsOfTypeNegEquiv hW μ e F).val = BoundedAutomorphicFunction.negEquiv hW F.val :=
-  (rfl)
-
-/-- The bounded automorphic function underlying the inverse image of a form `F` of type `e⁻` on `W`
-is `g ↦ F(g⁻)`. -/
-@[simp]
-theorem coe_formsOfTypeNegEquiv_symm
-    (F : (W.formsOfType (μ.map (infiniteAdelicUnitaryGroup.negEquiv E s))
-      (e ∘ (infiniteAdelicUnitaryGroup.negEquiv E s).symm)).toSubmodule) :
-    ((formsOfTypeNegEquiv hW μ e).symm F).val =
-      (BoundedAutomorphicFunction.negEquiv hW).symm F.val :=
-  (rfl)
+  coe_formsOfTypeTransport _ hW _ F
 
 /-- On forms of a type, `F ↦ F⁻` commutes with right translation by `G_f`. -/
 theorem formsOfTypeNegEquiv_toRepresentation (k : finiteAdelicUnitaryGroup E ι)
     (F : (V.formsOfType μ e).toSubmodule) :
     formsOfTypeNegEquiv hW μ e ((V.formsOfType μ e).toRepresentation k F) =
       (W.formsOfType _ _).toRepresentation k (formsOfTypeNegEquiv hW μ e F) :=
-  Subtype.ext <| by
-    simp only [coe_formsOfTypeNegEquiv, Subrepresentation.coe_toRepresentation_apply,
-      BoundedAutomorphicFunction.negEquiv_boundedAutomorphicRepresentation]
+  formsOfTypeTransport_toRepresentation _ hW _ k F
 
 end FormsOfType
+
+/-! ### Forms of a type onto signs equal to `-s` -/
+
+section FormsOfTypeOfEq
+
+variable {s' : ι → ℤˣ} {W' : FramedHermitianSpace E s'}
+  [MeasurableSpace (infiniteAdelicUnitaryGroup E s)] [BorelSpace (infiniteAdelicUnitaryGroup E s)]
+  [MeasurableSpace (infiniteAdelicUnitaryGroup E s')]
+  [BorelSpace (infiniteAdelicUnitaryGroup E s')]
+
+/-- **Forms of a type under `G(s) ≃ G(s')` for `s' = -s`**: `formsOfTypeNegEquiv`, for a space
+`W'` whose signs are only equal to `-s`, and a measure and a type on `G_∞(s')` equal to the
+images of those on `G_∞(s)`. -/
+def formsOfTypeNegEquivOfEq (hs : s' = -s)
+    (hW : ∀ g, adelicUnitaryGroup.negEquivOfEq hs g ∈ W'.rationalPoints ↔ g ∈ V.rationalPoints)
+    (μ : Measure (infiniteAdelicUnitaryGroup E s)) (e : infiniteAdelicUnitaryGroup E s → ℂ)
+    {μ' : Measure (infiniteAdelicUnitaryGroup E s')} {e' : infiniteAdelicUnitaryGroup E s' → ℂ}
+    (hμ : μ' = μ.map (infiniteAdelicUnitaryGroup.negEquivOfEq hs))
+    (he : e' = e ∘ (infiniteAdelicUnitaryGroup.negEquivOfEq hs).symm) :
+    (V.formsOfType μ e).toSubmodule ≃ₗ[ℂ] (W'.formsOfType μ' e').toSubmodule := by
+  subst hs
+  exact (formsOfTypeNegEquiv (fun g ↦ adelicUnitaryGroup.negEquivOfEq_rfl (E := E) (s := s) ▸ hW g)
+    μ e).trans (LinearEquiv.ofEq _ _ (by rw [hμ, he, infiniteAdelicUnitaryGroup.negEquivOfEq_rfl]))
+
+/-- Along `rfl`, `formsOfTypeNegEquivOfEq` is `formsOfTypeNegEquiv` followed by the identification
+of the forms for the equal measures and types. -/
+private theorem formsOfTypeNegEquivOfEq_rfl {W'' : FramedHermitianSpace E (-s)}
+    [MeasurableSpace (infiniteAdelicUnitaryGroup E (-s))]
+    [BorelSpace (infiniteAdelicUnitaryGroup E (-s))]
+    (hW : ∀ g, adelicUnitaryGroup.negEquivOfEq (rfl : -s = -s) g ∈ W''.rationalPoints ↔
+      g ∈ V.rationalPoints)
+    (μ : Measure (infiniteAdelicUnitaryGroup E s)) (e : infiniteAdelicUnitaryGroup E s → ℂ)
+    {μ' : Measure (infiniteAdelicUnitaryGroup E (-s))}
+    {e' : infiniteAdelicUnitaryGroup E (-s) → ℂ}
+    (hμ : μ' = μ.map (infiniteAdelicUnitaryGroup.negEquivOfEq rfl))
+    (he : e' = e ∘ (infiniteAdelicUnitaryGroup.negEquivOfEq rfl).symm) :
+    formsOfTypeNegEquivOfEq rfl hW μ e hμ he =
+      (formsOfTypeNegEquiv (fun g ↦ adelicUnitaryGroup.negEquivOfEq_rfl (E := E) (s := s) ▸ hW g)
+        μ e).trans
+        (LinearEquiv.ofEq _ _ (by rw [hμ, he, infiniteAdelicUnitaryGroup.negEquivOfEq_rfl])) :=
+  rfl
+
+/-- The form `F⁻` takes at `g⁻` the value of `F` at `g`. -/
+@[simp]
+theorem formsOfTypeNegEquivOfEq_apply (hs : s' = -s)
+    (hW : ∀ g, adelicUnitaryGroup.negEquivOfEq hs g ∈ W'.rationalPoints ↔ g ∈ V.rationalPoints)
+    (μ : Measure (infiniteAdelicUnitaryGroup E s)) (e : infiniteAdelicUnitaryGroup E s → ℂ)
+    {μ' : Measure (infiniteAdelicUnitaryGroup E s')} {e' : infiniteAdelicUnitaryGroup E s' → ℂ}
+    (hμ : μ' = μ.map (infiniteAdelicUnitaryGroup.negEquivOfEq hs))
+    (he : e' = e ∘ (infiniteAdelicUnitaryGroup.negEquivOfEq hs).symm)
+    (F : (V.formsOfType μ e).toSubmodule) (g : adelicUnitaryGroup E s) :
+    (formsOfTypeNegEquivOfEq hs hW μ e hμ he F).val (adelicUnitaryGroup.negEquivOfEq hs g) =
+      F.val g := by
+  subst hs
+  rw [formsOfTypeNegEquivOfEq_rfl, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
+  simp only [adelicUnitaryGroup.negEquivOfEq_rfl]
+  rw [coe_formsOfTypeNegEquiv, BoundedAutomorphicFunction.coe_negEquiv, Function.comp_apply,
+    ContinuousMulEquiv.symm_apply_apply]
+
+/-- The inverse of `F ↦ F⁻` takes at `g` the value of `F` at `g⁻`. -/
+@[simp]
+theorem formsOfTypeNegEquivOfEq_symm_apply (hs : s' = -s)
+    (hW : ∀ g, adelicUnitaryGroup.negEquivOfEq hs g ∈ W'.rationalPoints ↔ g ∈ V.rationalPoints)
+    (μ : Measure (infiniteAdelicUnitaryGroup E s)) (e : infiniteAdelicUnitaryGroup E s → ℂ)
+    {μ' : Measure (infiniteAdelicUnitaryGroup E s')} {e' : infiniteAdelicUnitaryGroup E s' → ℂ}
+    (hμ : μ' = μ.map (infiniteAdelicUnitaryGroup.negEquivOfEq hs))
+    (he : e' = e ∘ (infiniteAdelicUnitaryGroup.negEquivOfEq hs).symm)
+    (F : (W'.formsOfType μ' e').toSubmodule) (g : adelicUnitaryGroup E s) :
+    ((formsOfTypeNegEquivOfEq hs hW μ e hμ he).symm F).val g =
+      F.val (adelicUnitaryGroup.negEquivOfEq hs g) := by
+  rw [← formsOfTypeNegEquivOfEq_apply hs hW μ e hμ he, LinearEquiv.apply_symm_apply]
+
+/-- On forms of a type, `F ↦ F⁻` onto signs `s' = -s` commutes with right translation by `G_f`. -/
+theorem formsOfTypeNegEquivOfEq_toRepresentation (hs : s' = -s)
+    (hW : ∀ g, adelicUnitaryGroup.negEquivOfEq hs g ∈ W'.rationalPoints ↔ g ∈ V.rationalPoints)
+    (μ : Measure (infiniteAdelicUnitaryGroup E s)) (e : infiniteAdelicUnitaryGroup E s → ℂ)
+    {μ' : Measure (infiniteAdelicUnitaryGroup E s')} {e' : infiniteAdelicUnitaryGroup E s' → ℂ}
+    (hμ : μ' = μ.map (infiniteAdelicUnitaryGroup.negEquivOfEq hs))
+    (he : e' = e ∘ (infiniteAdelicUnitaryGroup.negEquivOfEq hs).symm)
+    (k : finiteAdelicUnitaryGroup E ι) (F : (V.formsOfType μ e).toSubmodule) :
+    formsOfTypeNegEquivOfEq hs hW μ e hμ he ((V.formsOfType μ e).toRepresentation k F) =
+      (W'.formsOfType μ' e').toRepresentation k (formsOfTypeNegEquivOfEq hs hW μ e hμ he F) := by
+  subst hs
+  rw [formsOfTypeNegEquivOfEq_rfl, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    formsOfTypeNegEquiv_toRepresentation]
+  exact Subtype.ext (by simp only [LinearEquiv.coe_ofEq_apply,
+    Subrepresentation.coe_toRepresentation_apply])
+
+end FormsOfTypeOfEq
 
 end FramedHermitianSpace
 

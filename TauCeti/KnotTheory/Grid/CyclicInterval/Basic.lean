@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.ZMod.Defs
 public import Mathlib.Order.Interval.Finset.Fin
+import Mathlib.Data.ZMod.Basic
 import Mathlib.Order.Circular.ZMod
 import TauCeti.Data.Fin.SuccAbove
 
@@ -36,6 +38,8 @@ pairs in `TauCeti.KnotTheory.Grid.CyclicInterval.Noninterleaving`.
 * `TauCeti.Grid.mem_cIoo`, `TauCeti.Grid.mem_cIco`: membership in the clockwise open and half-open
   arcs, unfolded as inequalities between standard representatives.
 * `TauCeti.Grid.card_cIco`: the length of a half-open arc in standard representatives.
+* `TauCeti.Grid.natCast_add_card_cIco`: modulo `n`, the number of squares of the half-open arc from
+  `a` to `b` is the difference `b - a`.
 * `TauCeti.Grid.disjoint_cIco_swap`, `TauCeti.Grid.cIco_union_swap`: opposite nondegenerate
   half-open arcs partition the grid.
 * `TauCeti.Grid.disjoint_cIoo_swap`: opposite open arcs are disjoint.
@@ -280,6 +284,17 @@ theorem card_cIco (a b : Fin n) :
         simp only [Finset.mem_Ici, Finset.mem_Iio, Fin.le_def, Fin.lt_def] at hx hxb
         omega)]
     simp [hab, hlt, Fin.card_Ici, Fin.card_Iio]
+
+/-- The number of points of the half-open arc from `a` to `b` is the difference `b - a`
+modulo `n`. -/
+theorem natCast_add_card_cIco (a b : Fin n) :
+    ((a : ℕ) : ZMod n) + ((cIco a b).card : ℕ) = ((b : ℕ) : ZMod n) := by
+  rw [card_cIco]
+  split_ifs with h1 h2
+  · simp [h1]
+  · rw [Nat.cast_sub h2.le, add_sub_cancel]
+  · rw [Nat.cast_add, Nat.cast_sub a.isLt.le, ZMod.natCast_self, zero_sub,
+      add_neg_cancel_left]
 
 /-- Opposite half-open cyclic intervals are disjoint. -/
 theorem disjoint_cIco_swap (a b : Fin n) : Disjoint (cIco a b) (cIco b a) := by

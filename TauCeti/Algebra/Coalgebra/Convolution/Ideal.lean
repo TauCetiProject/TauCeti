@@ -15,8 +15,9 @@ import TauCeti.RingTheory.Nilpotent.UnipotentRoot
 
 Let `C` be a coalgebra over `R` and `I` an ideal of a commutative `R`-algebra `B`. A linear map
 `f : C → B` has values in `I` exactly when its reduction modulo `I` vanishes
-(`Ideal.Quotient.convPostcomp_mkₐ_eq_zero_iff`), and then its `n`-th convolution power has values
-in `I ^ n` (`LinearMap.convPow_apply_mem_ideal_pow`). So a linear map with values in a nilpotent
+(`Ideal.Quotient.convPostcomp_mkₐ_eq_zero_iff`). Convolution multiplies the ideals of values
+(`LinearMap.convMul_apply_mem_ideal_mul`), so the `n`-th convolution power of `f` has values in
+`I ^ n` (`LinearMap.convPow_apply_mem_ideal_pow`). So a linear map with values in a nilpotent
 ideal is nilpotent for convolution (`WithConv.isNilpotent_of_forall_mem`). If a family of ideals
 intersects in `0`, a linear map is determined by its reductions modulo the members of the family
 (`WithConv.eq_of_forall_convPostcomp_mkₐ_eq`); for the ideals `(t ^ M)` of a power series ring this
@@ -43,6 +44,14 @@ theorem convPostcomp_mkₐ_eq_zero_iff {I : Ideal B} {f : WithConv (C →ₗ[R] 
 end Ideal.Quotient
 
 namespace LinearMap
+
+/-- The convolution product of a linear map with values in an ideal `I` and one with values in an
+ideal `J` has values in `I * J`. -/
+theorem convMul_apply_mem_ideal_mul {B : Type*} [CommSemiring B] [Algebra R B] {I J : Ideal B}
+    {f g : WithConv (C →ₗ[R] B)} (hf : ∀ c, f.ofConv c ∈ I) (hg : ∀ c, g.ofConv c ∈ J) (c : C) :
+    (f * g).ofConv c ∈ I * J := by
+  have hmem := convMul_apply_mem_mul (M := I.restrictScalars R) (N := J.restrictScalars R) hf hg c
+  rwa [← Ideal.restrictScalars_mul, Submodule.restrictScalars_mem] at hmem
 
 /-- The `n`-th convolution power of a linear map with values in an ideal `I` has values in
 `I ^ n`. -/
