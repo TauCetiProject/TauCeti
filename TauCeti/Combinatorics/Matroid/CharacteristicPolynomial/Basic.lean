@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.Combinatorics.Matroid.Rank.ENat
+import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Data.Nat.Choose.Sum
 
 /-!
@@ -14,7 +15,8 @@ import Mathlib.Data.Nat.Choose.Sum
 
 For a finite matroid `M`, `Matroid.characteristicPolynomial_eq_sum` expresses
 `M.characteristicPolynomial` as Whitney's alternating sum over subsets of the ground set.
-The empty matroid has polynomial `1` (`Matroid.characteristicPolynomial_emptyOn`).
+Its degree is at most the rank of `M` (`Matroid.natDegree_characteristicPolynomial_le`), and the
+empty matroid has polynomial `1` (`Matroid.characteristicPolynomial_emptyOn`).
 
 If the ground set is nonempty, then `1` is a root (`Matroid.isRoot_characteristicPolynomial_one`),
 so the polynomial is divisible by `X - 1`. The quotient is the reduced characteristic polynomial
@@ -49,6 +51,14 @@ theorem characteristicPolynomial_eq_sum :
     M.characteristicPolynomial = ∑ A ∈ M.ground_finite.toFinset.powerset,
       (-1) ^ #A * X ^ (M.eRank.toNat - (M.eRk A).toNat) :=
   (rfl)
+
+/-- The degree of the characteristic polynomial is at most the rank. -/
+theorem natDegree_characteristicPolynomial_le :
+    M.characteristicPolynomial.natDegree ≤ M.eRank.toNat := by
+  rw [characteristicPolynomial_eq_sum]
+  refine natDegree_sum_le_of_forall_le _ _ fun A _ ↦ ?_
+  rw [← C_1, ← C_neg, ← C_pow]
+  exact (natDegree_C_mul_X_pow_le _ _).trans (Nat.sub_le _ _)
 
 /-- The empty matroid has characteristic polynomial `1`. -/
 @[simp]
