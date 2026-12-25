@@ -100,10 +100,8 @@ theorem AdjoinRoot.natCast_dvd_iff_forall_prime {R : Type*} [CommRing R] {f : R[
     ((TauCeti.natCast_pow_multiplicity_dvd p n).trans (h P))
   rw [map_pow, map_natCast, h0, zero_dvd_iff, ← RingHom.comp_apply, AdjoinRoot.map_comp_map] at ha
   simp only [hπ] at ha
-  rw [← RingHom.mem_ker, AdjoinRoot.ker_map_map_of_surjective Ideal.Quotient.mk_surjective,
-    Ideal.mk_ker, Ideal.span_singleton_pow, Ideal.map_span, Set.image_singleton, map_pow,
-    map_natCast, Ideal.mem_span_singleton] at ha
-  exact ha
+  rw [← RingHom.mem_ker, AdjoinRoot.ker_map_map_of_surjective Ideal.Quotient.mk_surjective] at ha
+  simpa [P, k, Ideal.span_singleton_pow, Ideal.map_span, Ideal.mem_span_singleton] using ha
 
 section
 

@@ -182,7 +182,7 @@ theorem exists_forall_natCast_dvd_sub_algebraMap {n : ℕ} (hn : n ≠ 0)
         Ideal.one_eq_top]
       exact Submodule.mem_top
   have h := sub_mem (hy p) (Ideal.mem_map_of_mem (algebraMap R _) hr')
-  rw [map_sub, sub_sub_sub_cancel_right, Ideal.map_pow, Ideal.map_span, Set.image_singleton,
+  simp only [map_sub, sub_sub_sub_cancel_right, Ideal.map_span, Set.image_singleton, map_pow,
     map_natCast, Ideal.span_singleton_pow, Ideal.mem_span_singleton] at h
   rwa [← Nat.ordProj_mul_ordCompl_eq_self n p, Nat.cast_mul, hu.mul_right_dvd, Nat.cast_pow]
 

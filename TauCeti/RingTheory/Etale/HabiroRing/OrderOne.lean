@@ -62,7 +62,7 @@ divisible by `ℓ` to the others.
 
 * `TauCeti.arithmeticHabiroRing.q R`: the element `q` of `H_R`.
 * `TauCeti.arithmeticHabiroRing.taylorOne R`: the map `c : H_R →+* R⟦X⟧`.
-* `TauCeti.arithmeticHabiroRing.quotientQSubOneEquiv R`: the isomorphism `H_R / (q - 1) ≃+* R`.
+* `TauCeti.arithmeticHabiroRing.quotientSpanQSubOneEquiv R`: the isomorphism `H_R / (q - 1) ≃+* R`.
 * `TauCeti.arithmeticHabiroRing.completionQSubOneEquiv R`: the isomorphism from the `(q - 1)`-adic
   completion of `H_R` onto `R⟦X⟧`.
 
@@ -77,7 +77,7 @@ divisible by `ℓ` to the others.
   read off from the component of order `1`.
 * `TauCeti.arithmeticHabiroRing.constantCoeff_taylorOne_surjective`: every element of `R` is the
   value at `q = 1` of an element of `H_R`.
-* `TauCeti.arithmeticHabiroRing.quotientQSubOneEquiv_quotientMap`,
+* `TauCeti.arithmeticHabiroRing.quotientSpanQSubOneEquiv_quotientMap`,
   `TauCeti.arithmeticHabiroRing.completionQSubOneEquiv_mapₐ`: the two isomorphisms are natural in
   `R`.
 
@@ -154,6 +154,7 @@ theorem constantCoeff_taylorOne (f : arithmeticHabiroRing R) :
 /-- The normalization `X = q - 1` of the completion map. -/
 @[simp]
 theorem taylorOne_q : taylorOne R (q R) = 1 + PowerSeries.X := by
+  -- `simp` does not rewrite in the coefficient ring `R[X]/(Φ_m)` with `m = ((1 : ℕ+) : ℕ)`.
   rw [taylorOne, RingHom.comp_apply, taylor_apply, coe_q_apply, map_add, PowerSeries.map_C,
     PowerSeries.map_X, RingHom.coe_coe, adjoinRootCyclotomicOneEquiv_root, map_one]
 
@@ -291,10 +292,10 @@ theorem constantCoeff_taylorOne_surjective :
       rw [map_algebraMap, Pi.sub_apply, h1]
       simp only [s, Pi.algebraMap_apply, sub_self, map_zero]
   refine ⟨⟨g, hg⟩, ?_⟩
+  -- As in `taylorOne_q`, `simp` does not rewrite in the component of order `1`.
   have h2 := mem_weightIdeal_iff_coeff_eq_zero.1 h 1 0 (by simp)
-  rw [Pi.sub_apply, map_sub, sub_eq_zero, Pi.algebraMap_apply,
-    PowerSeries.algebraMap_apply, PowerSeries.coeff_zero_C,
-    PowerSeries.coeff_zero_eq_constantCoeff_apply] at h2
+  rw [Pi.sub_apply, map_sub, sub_eq_zero, Pi.algebraMap_apply, PowerSeries.algebraMap_apply,
+    PowerSeries.coeff_zero_C, PowerSeries.coeff_zero_eq_constantCoeff_apply] at h2
   dsimp only
   rw [constantCoeff_taylorOne, h2, AlgEquiv.commutes, Algebra.algebraMap_self_apply]
 
@@ -367,30 +368,30 @@ theorem ker_constantCoeff_comp_taylorOne :
 
 /-- **The quotient by `q - 1`.** For `R` étale over `ℤ`, the value at `q = 1` is an isomorphism
 `H_R / (q - 1) ≃ R`. -/
-noncomputable def quotientQSubOneEquiv : (arithmeticHabiroRing R ⧸ span {q R - 1}) ≃+* R :=
+noncomputable def quotientSpanQSubOneEquiv : (arithmeticHabiroRing R ⧸ span {q R - 1}) ≃+* R :=
   (Ideal.quotEquivOfEq (ker_constantCoeff_comp_taylorOne R).symm).trans <|
     RingHom.quotientKerEquivOfSurjective (constantCoeff_taylorOne_surjective R)
 
 @[simp]
-theorem quotientQSubOneEquiv_mk (f : arithmeticHabiroRing R) :
-    quotientQSubOneEquiv R (Ideal.Quotient.mk _ f) = PowerSeries.constantCoeff (taylorOne R f) := by
-  simp [quotientQSubOneEquiv]
+theorem quotientSpanQSubOneEquiv_mk (f : arithmeticHabiroRing R) :
+    quotientSpanQSubOneEquiv R (Ideal.Quotient.mk _ f) = PowerSeries.constantCoeff (taylorOne R f) := by
+  simp [quotientSpanQSubOneEquiv]
 
 /-- The inverse of `H_R / (q - 1) ≃ R` sends the value of `f` at `q = 1` to the class of `f`. -/
 @[simp]
-theorem quotientQSubOneEquiv_symm_constantCoeff_taylorOne (f : arithmeticHabiroRing R) :
-    (quotientQSubOneEquiv R).symm (PowerSeries.constantCoeff (taylorOne R f)) =
+theorem quotientSpanQSubOneEquiv_symm_constantCoeff_taylorOne (f : arithmeticHabiroRing R) :
+    (quotientSpanQSubOneEquiv R).symm (PowerSeries.constantCoeff (taylorOne R f)) =
       Ideal.Quotient.mk _ f := by
-  rw [← quotientQSubOneEquiv_mk, RingEquiv.symm_apply_apply]
+  rw [← quotientSpanQSubOneEquiv_mk, RingEquiv.symm_apply_apply]
 
 /-- The isomorphism `H_R / (q - 1) ≃ R` is natural in the étale `ℤ`-algebra. -/
 @[simp]
-theorem quotientQSubOneEquiv_quotientMap {S : Type*} [CommRing S] [Algebra.Etale ℤ S] (g : R →+* S)
+theorem quotientSpanQSubOneEquiv_quotientMap {S : Type*} [CommRing S] [Algebra.Etale ℤ S] (g : R →+* S)
     (x : arithmeticHabiroRing R ⧸ span {q R - 1}) :
-    quotientQSubOneEquiv S (Ideal.quotientMap _ (map g) (span_q_sub_one_le_comap_map R g) x) =
-      g (quotientQSubOneEquiv R x) := by
+    quotientSpanQSubOneEquiv S (Ideal.quotientMap _ (map g) (span_q_sub_one_le_comap_map R g) x) =
+      g (quotientSpanQSubOneEquiv R x) := by
   obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [Ideal.quotientMap_mk, quotientQSubOneEquiv_mk, quotientQSubOneEquiv_mk, taylorOne_map,
+  rw [Ideal.quotientMap_mk, quotientSpanQSubOneEquiv_mk, quotientSpanQSubOneEquiv_mk, taylorOne_map,
     PowerSeries.constantCoeff_map]
 
 /-- The ring homomorphism from the `(q - 1)`-adic completion of `H_R` to `R⟦X⟧` which extends the
