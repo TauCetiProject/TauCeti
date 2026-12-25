@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.Cech
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.CauchyRiemann
+public import TauCeti.Topology.Sheaves.Cech.Cocycle.Class
 import TauCeti.Geometry.Manifold.PartitionOfUnity.CechSplitting
-import TauCeti.Topology.Sheaves.Cech.Cocycle.Class
+import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.LocalForcing
 
 /-!
-# Čech cocycles of holomorphic sections and the cokernel of `∂bar`
+# Čech cocycles of holomorphic sections and smooth `(0,1)`-forms
 
 Let `V` be a holomorphic vector bundle of finite rank over a Riemann surface `X`. This file compares
 Čech one-cocycles of the sheaf `𝒪(V)` of holomorphic sections with smooth `V`-valued `(0,1)`-forms
@@ -22,19 +23,18 @@ as `c i j = g j - g i` with `g i` a smooth section of `V` over `U i`. Since `c i
 `∂bar (g i)` and `∂bar (g j)` agree on `U i ∩ U j`, so the `∂bar (g i)` glue to a global smooth
 `(0,1)`-form `η`.
 
-The real subspace `TauCeti.cechDolbeault F V U` consists of all pairs `(c, η)` with common smooth
+The complex subspace `TauCeti.cechDolbeault F V U` consists of all pairs `(c, η)` with common smooth
 primitives: smooth sections `g i` over the `U i`, not necessarily from a partition of unity, with
 `c i j = g j - g i` and `η = ∂bar (g i)`. The splitting above gives one such pair for each cocycle
 `c`. In every such pair, `c` is a coboundary exactly when `η = ∂bar f` for a global smooth section
 `f`.
 
-So the classes of finitely many cocycles are linearly independent over `ℝ` as soon as the classes of
-the corresponding forms are, and conversely. As finitely many classes in `H¹(X, 𝒪(V))` are
-represented on one cover, `H¹(X, 𝒪(V))` is finite-dimensional whenever the cokernel of `∂bar` is.
+Conversely, `∂bar s = η` can be solved locally, for every smooth `(0,1)`-form `η`. If
+`η = ∂bar (g i)` on the members `U i` of a cover, then the differences `g j - g i` are holomorphic
+and form a cocycle which corresponds to `η`. So every form corresponds to a cocycle on some cover.
 
-These are the facts behind the injectivity of the Dolbeault isomorphism `H¹(X, 𝒪(V)) ≃ coker ∂bar`.
-The map itself is not constructed here, and neither is its surjectivity, which needs the local
-solvability of `∂bar g = η`.
+These are the facts behind the Dolbeault isomorphism `H¹(X, 𝒪(V)) ≃ coker ∂bar`, which is
+constructed in `TauCeti.Analysis.Complex.RiemannSurface.Cohomology.CechDolbeault.Isomorphism`.
 
 ## Main definitions
 
@@ -45,10 +45,12 @@ solvability of `∂bar g = η`.
 
 * `TopologicalSpace.IsOpenCover.exists_mem_cechDolbeault`: on a Hausdorff σ-compact surface every
   cocycle corresponds to some form.
+* `TauCeti.exists_pointOpenCover_mem_cechDolbeault`: on a Hausdorff surface every form corresponds
+  to some cocycle, on some cover.
 * `TopologicalSpace.IsOpenCover.exists_d₀₁_eq_iff_mem_range_dbarSmoothL`: of a cocycle and a form
   which correspond, the first is a coboundary exactly when the second is `∂bar` of a smooth section.
-* `TauCeti.finite_cechCohomology_one_of_finite_quotient_range_dbarSmoothL`: if the cokernel of
-  `∂bar` on smooth sections is finite-dimensional, so is `H¹(X, 𝒪(V))`.
+* `TauCeti.cocyclesMap₁_mem_cechDolbeault`: the correspondence is stable under refinement of the
+  cover.
 
 ## References
 
@@ -59,10 +61,11 @@ solvability of `∂bar g = η`.
 
 public noncomputable section
 
-open Bundle CategoryTheory Opposite Set TopologicalSpace TauCeti.Topology TauCeti.Topology.CechOne
+open Bundle CategoryTheory CategoryTheory.Limits Opposite Set TopologicalSpace TauCeti.Topology
+  TauCeti.Topology.CechOne
 open scoped ContDiff Manifold Topology TauCeti.ComplexManifold
 
-universe u v
+universe u v w
 
 namespace TauCeti
 
@@ -71,24 +74,25 @@ open SmoothAlmostComplexStructure
 variable {X : Type u} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) ∞ X]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
   {V : X → Type v} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
-  [∀ x, Module ℂ (V x)] [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
-  [∀ x, ContinuousSMul ℂ (V x)] [FiberBundle F V] [VectorBundle ℂ F V]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℂ)]
+  [∀ x, Module ℂ (V x)] [∀ x, Module ℝ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
+  [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
+  [∀ x, ContinuousSMul ℂ (V x)] [∀ x, ContinuousSMul ℝ (V x)] [FiberBundle F V]
+  [VectorBundle ℂ F V] [ContMDiffVectorBundle ∞ F V 𝓘(ℂ)]
 
 local instance instVectorBundleRealCechDolbeault : VectorBundle ℝ F V :=
   VectorBundle.restrictScalars ℝ ℂ F V
 
-variable {ι : Type*} {U : ι → Opens (TopCat.of X)}
+variable {ι : Type w} {U : ι → Opens (TopCat.of X)}
 
 /-! ### Cocycles and forms with common primitives -/
 
 variable (F V U) in
-/-- **The Čech–Dolbeault correspondence.** The real subspace of pairs `(c, η)` of a Čech one-cocycle
-`c` of holomorphic sections of `V` for `U` and a smooth `(0,1)`-form `η` with values in `V` which
-have common smooth primitives: sections `g i` of `V`, smooth on `U i`, with `c i j = g j - g i` on
-`U i ∩ U j` and `η = ∂bar (g i)` on `U i`. -/
+/-- **The Čech–Dolbeault correspondence.** The complex subspace of pairs `(c, η)` of a Čech
+one-cocycle `c` of holomorphic sections of `V` for `U` and a smooth `(0,1)`-form `η` with values in
+`V` which have common smooth primitives: sections `g i` of `V`, smooth on `U i`, with
+`c i j = g j - g i` on `U i ∩ U j` and `η = ∂bar (g i)` on `U i`. -/
 def cechDolbeault :
-    Submodule ℝ (cocycles₁ (holomorphicSectionSheaf 𝓘(ℂ) F V).obj U ×
+    Submodule ℂ (cocycles₁ (holomorphicSectionSheaf 𝓘(ℂ) F V).obj U ×
       smoothZeroOneSections F V) where
   carrier := {p | ∃ g : ι → Π x, V x,
     (∀ i, ContMDiffOn 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ (T% (g i)) (U i)) ∧
@@ -109,13 +113,10 @@ def cechDolbeault :
         (((hg' i).mdifferentiableOn (by simp)).mdifferentiableAt hU)]
   smul_mem' := by
     rintro a ⟨c, η⟩ ⟨g, hg, hc, hη⟩
-    refine ⟨a • g, fun i ↦ (hg i).const_smul_section, fun i j x hi hj ↦ ?_, fun i x hx ↦ ?_⟩
-    · -- Real scalars act on cocycles through `ℂ`.
-      have hac : (a • c).val i j ⟨x, hi, hj⟩ = a • c.val i j ⟨x, hi, hj⟩ := by
-        rw [← Complex.coe_smul a c, ← Complex.coe_smul a]
-        simp [-Complex.coe_smul]
-      simpa [hc i j x hi hj, smul_sub] using hac
-    · simp [hη i x hx, isRealCauchyRiemannOperator_dbarSection.smul_const a
+    refine ⟨a • g, fun i ↦ contMDiffOn_const.smul_totalSpace (hg i), fun i j x hi hj ↦ ?_,
+      fun i x hx ↦ ?_⟩
+    · simp [hc i j x hi hj, smul_sub]
+    · simp [hη i x hx, isComplexLinearOperator_dbarSection.map_smul a
         (((hg i).mdifferentiableOn (by simp)).mdifferentiableAt ((U i).isOpen.mem_nhds hx))]
 
 /-- A cocycle `c` and a form `η` correspond when there are sections `g i`, smooth on `U i`, with
@@ -215,6 +216,21 @@ private theorem mem_range_dbarSmoothL_of_d₀₁_eq (hU : IsOpenCover U)
     (a (i x)) ((hloc x).mono fun y hy ↦ ?_)).symm
   rw [hf, hy, Pi.sub_apply, sub_add_cancel]
 
+/-- A section of `V` which is smooth over an open set `W` and has `∂bar = 0` there is a holomorphic
+section over `W`. -/
+theorem holomorphicSectionSheaf.exists_apply_eq_of_dbarSection_eq_zero {W : Opens (TopCat.of X)}
+    {σ : Π x, V x} (hσ : ContMDiffOn 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ (T% σ) W)
+    (h : ∀ x ∈ W, dbarSection ℂ F σ x = 0) :
+    ∃ s : (holomorphicSectionSheaf 𝓘(ℂ) F V).obj.obj (op W), ∀ x hx, s ⟨x, hx⟩ = σ x := by
+  have hhol : ContMDiffOn 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) ω (T% σ) W :=
+    MDifferentiableOn.contMDiffOn (fun x hx ↦ ((dbarSection_eq_zero_iff
+      ((hσ.mdifferentiableOn (by simp)).mdifferentiableAt (W.isOpen.mem_nhds hx))).1
+        (h x hx)).mdifferentiableWithinAt) W.isOpen
+  exact ⟨holomorphicSectionSheaf.ofContMDiff (fun x : W ↦ σ x) fun x ↦
+    (contMDiffAt_mk_subtype_iff _ σ (fun _ ↦ rfl) x).2
+      (hhol.contMDiffAt (W.isOpen.mem_nhds x.property)),
+    fun _ _ ↦ holomorphicSectionSheaf.ofContMDiff_apply _ _ _⟩
+
 /-- If a cocycle corresponds to `∂bar f` for a global smooth section `f`, then it is a coboundary:
 its smooth primitives become holomorphic after subtracting `f`. -/
 private theorem exists_d₀₁_eq_of_mem_cechDolbeault_dbarSmoothL
@@ -222,22 +238,17 @@ private theorem exists_d₀₁_eq_of_mem_cechDolbeault_dbarSmoothL
     (h : (c, dbarSmoothL F V f) ∈ cechDolbeault F V U) :
     ∃ a, d₀₁ (holomorphicSectionSheaf 𝓘(ℂ) F V).obj U a = c := by
   obtain ⟨g, hg, hc, hη⟩ := mem_cechDolbeault_iff.1 h
-  have hhol (i : ι) : ContMDiffOn 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) ω (T% (g i - ⇑f)) (U i) := by
-    refine MDifferentiableOn.contMDiffOn (fun x hx ↦ ?_) (U i).isOpen
-    have hgx := ((hg i).mdifferentiableOn (by simp)).mdifferentiableAt ((U i).isOpen.mem_nhds hx)
-    have hfx := (f.contMDiff x).mdifferentiableAt (by simp)
-    refine ((dbarSection_eq_zero_iff (mdifferentiableAt_sub_section hgx hfx)).1
-      ?_).mdifferentiableWithinAt
-    rw [isRealCauchyRiemannOperator_dbarSection.sub hgx hfx, ← hη i x hx,
-      ContMDiffSection.dbarSmoothL_apply, sub_self]
-  refine ⟨fun i ↦ holomorphicSectionSheaf.ofContMDiff (fun x : U i ↦ (g i - ⇑f) x) fun x ↦
-    (contMDiffAt_mk_subtype_iff _ (g i - ⇑f) (fun _ ↦ rfl) x).2
-      ((hhol i).contMDiffAt ((U i).isOpen.mem_nhds x.property)), ?_⟩
-  funext i j
-  refine holomorphicSectionSheaf.ext fun x ↦ ?_
+  choose a ha using fun i ↦ holomorphicSectionSheaf.exists_apply_eq_of_dbarSection_eq_zero
+    ((hg i).sub_section f.contMDiff.contMDiffOn) fun x hx ↦ by
+      rw [isRealCauchyRiemannOperator_dbarSection.sub
+        (((hg i).mdifferentiableOn (by simp)).mdifferentiableAt ((U i).isOpen.mem_nhds hx))
+        ((f.contMDiff x).mdifferentiableAt (by simp)), ← hη i x hx,
+        ContMDiffSection.dbarSmoothL_apply, sub_self]
+  refine ⟨a, funext fun i ↦ funext fun j ↦ holomorphicSectionSheaf.ext fun x ↦ ?_⟩
   rw [d₀₁_apply, holomorphicSectionSheaf.sub_apply, holomorphicSectionSheaf.map_apply,
     holomorphicSectionSheaf.map_apply]
-  simp only [holomorphicSectionSheaf.ofContMDiff_apply, Pi.sub_apply, sub_sub_sub_cancel_right]
+  refine (congrArg₂ _ (ha j x x.property.2) (ha i x x.property.1)).trans ?_
+  rw [Pi.sub_apply, Pi.sub_apply, sub_sub_sub_cancel_right]
   exact (hc i j x x.property.1 x.property.2).symm
 
 /-- **Coboundaries correspond to exact forms.** If a Čech one-cocycle `c` of holomorphic sections of
@@ -250,37 +261,60 @@ theorem _root_.TopologicalSpace.IsOpenCover.exists_d₀₁_eq_iff_mem_range_dbar
   ⟨fun ⟨_, ha⟩ ↦ mem_range_dbarSmoothL_of_d₀₁_eq hU h ha,
     fun ⟨_, hf⟩ ↦ exists_d₀₁_eq_of_mem_cechDolbeault_dbarSmoothL (hf ▸ h)⟩
 
-/-! ### Finiteness of `H¹` from finiteness of the cokernel -/
+/-! ### Restriction to a finer cover -/
 
-variable (F V) in
-/-- **`H¹(X, 𝒪(V))` is finite-dimensional if the cokernel of `∂bar` is.** On a Hausdorff
-σ-compact Riemann surface, if the smooth `V`-valued `(0,1)`-forms modulo `∂bar` of smooth sections
-are finite-dimensional over `ℝ`, then the first Čech cohomology of the sheaf of holomorphic sections
-of `V` is finite-dimensional over `ℂ`. -/
-theorem finite_cechCohomology_one_of_finite_quotient_range_dbarSmoothL [T2Space X]
-    [SigmaCompactSpace X]
-    [Module.Finite ℝ (smoothZeroOneSections F V ⧸ (dbarSmoothL F V).range)] :
-    Module.Finite ℂ ((cechCohomology (TopCat.of X) (ModuleCat.{max u v} ℂ) 1).obj
-      (holomorphicSectionSheaf 𝓘(ℂ) F V).obj) := by
-  refine Module.rank_lt_aleph0_iff.1 ((rank_le (n := Module.finrank ℝ
-    (smoothZeroOneSections F V ⧸ (dbarSmoothL F V).range)) fun s hs ↦ ?_).trans_lt
-      Cardinal.natCast_lt_aleph0)
-  -- Represent the independent classes in `s` on one cover, and pass to corresponding forms.
-  obtain ⟨W, c, hc⟩ := exists_forall_toCechCohomology_toHomology_eq fun k : s ↦ k.val
-  choose η hη using fun k ↦ W.isOpenCover.exists_mem_cechDolbeault (c k)
-  have hli : LinearIndependent ℝ fun k ↦ (dbarSmoothL F V).range.mkQ (η k) := by
-    refine Fintype.linearIndependent_iff.2 fun a ha k ↦ ?_
-    simp_rw [← map_smul] at ha
-    rw [← map_sum, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at ha
-    have hmem : (∑ k, a k • c k, ∑ k, a k • η k) ∈ cechDolbeault F V W.opens := by
-      simp_rw [prod_mk_sum, ← Prod.smul_mk]
-      exact sum_mem fun k _ ↦ Submodule.smul_mem _ (a k) (hη k)
-    have h := (toCechCohomology_toHomology_eq_zero_iff _ W.isOpenCover _).2
-      ((W.isOpenCover.exists_d₀₁_eq_iff_mem_range_dbarSmoothL hmem).2 ha)
-    -- Real scalars act on cocycles through `ℂ`.
-    have hac (k : s) : a k • c k = (a k : ℂ) • c k := (Complex.coe_smul (a k) (c k)).symm
-    simp only [hac, map_sum, map_smul, hc] at h
-    exact Complex.ofReal_eq_zero.1 (Fintype.linearIndependent_iff.1 hs _ h k)
-  simpa using hli.fintype_card_le_finrank
+/-- **The correspondence is stable under refinement.** If a cocycle `c` for `U` corresponds to a
+form `η`, then so does the restriction of `c` along any refinement of `U`. -/
+theorem cocyclesMap₁_mem_cechDolbeault {κ : Type w} {W : κ → Opens (TopCat.of X)}
+    (φ : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ U)
+    {c : cocycles₁ (holomorphicSectionSheaf 𝓘(ℂ) F V).obj U} {η : smoothZeroOneSections F V}
+    (h : (c, η) ∈ cechDolbeault F V U) : (cocyclesMap₁ φ c, η) ∈ cechDolbeault F V W := by
+  obtain ⟨g, hg, hc, hη⟩ := mem_cechDolbeault_iff.1 h
+  have hle (k : κ) : W k ≤ U (φ.f k) := leOfHom (φ.φ k)
+  refine mem_cechDolbeault_iff.2 ⟨fun k ↦ g (φ.f k), fun k ↦ (hg _).mono (hle k),
+    fun k l x hk hl ↦ ?_, fun k x hx ↦ hη _ x (hle k hx)⟩
+  rw [cocyclesMap₁_apply_coe, cochainsMap₁_apply, holomorphicSectionSheaf.map_apply]
+  exact hc _ _ x (hle k hk) (hle l hl)
+
+/-! ### From forms to cocycles -/
+
+/-- If smooth sections `g i` over the members of `U` all have the same `∂bar`, a smooth
+`(0,1)`-form `η`, then their differences `g j - g i` form a cocycle of holomorphic sections, which
+corresponds to `η`. -/
+theorem exists_mem_cechDolbeault_of_dbarSection_eq {g : ι → Π x, V x}
+    (hg : ∀ i, ContMDiffOn 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ (T% (g i)) (U i))
+    {η : smoothZeroOneSections F V} (hη : ∀ i, ∀ x ∈ U i, dbarSection ℂ F (g i) x = η.val x) :
+    ∃ c : cocycles₁ (holomorphicSectionSheaf 𝓘(ℂ) F V).obj U, (c, η) ∈ cechDolbeault F V U := by
+  have hd (i : ι) {x : X} (hx : x ∈ U i) :=
+    ((hg i).mdifferentiableOn (by simp)).mdifferentiableAt ((U i).isOpen.mem_nhds hx)
+  choose c hc using fun i j ↦ holomorphicSectionSheaf.exists_apply_eq_of_dbarSection_eq_zero
+    (W := U i ⊓ U j) (((hg j).mono inf_le_right).sub_section ((hg i).mono inf_le_left))
+      fun x hx ↦ by
+        rw [isRealCauchyRiemannOperator_dbarSection.sub (hd j hx.2) (hd i hx.1), hη j x hx.2,
+          hη i x hx.1, sub_self]
+  have hcoc : c ∈ cocycles₁ (holomorphicSectionSheaf 𝓘(ℂ) F V).obj U := by
+    refine (mem_cocycles₁_iff _ _).2 fun i j k ↦ holomorphicSectionSheaf.ext fun x ↦ ?_
+    simp only [holomorphicSectionSheaf.add_apply, holomorphicSectionSheaf.sub_apply,
+      holomorphicSectionSheaf.map_apply, holomorphicSectionSheaf.zero_apply, Opens.inclusion]
+    refine (congrArg₂ _ (congrArg₂ _ (hc j k _ _) (hc i k _ _)) (hc i j _ _)).trans ?_
+    simp only [Pi.sub_apply]
+    abel
+  exact ⟨⟨c, hcoc⟩, mem_cechDolbeault_iff.2
+    ⟨g, hg, fun i j x hi hj ↦ hc i j x ⟨hi, hj⟩, fun i x hx ↦ (hη i x hx).symm⟩⟩
+
+/-- **Every form corresponds to a cocycle.** On a Hausdorff Riemann surface, every smooth
+`(0,1)`-form with values in `V` corresponds to a Čech one-cocycle of holomorphic sections of `V`, on
+a cover on whose members the form is `∂bar` of smooth sections. -/
+theorem exists_pointOpenCover_mem_cechDolbeault [T2Space X] (η : smoothZeroOneSections F V) :
+    ∃ (W : PointOpenCover (TopCat.of X))
+      (c : cocycles₁ (holomorphicSectionSheaf 𝓘(ℂ) F V).obj W.opens),
+      (c, η) ∈ cechDolbeault F V W.opens := by
+  choose s _ _ _ hs using fun x : X ↦
+    exists_contMDiffSection_eventually_dbarSection_eq η isOpen_univ (mem_univ x) 0
+  choose N hN hNo hxN using fun x ↦ eventually_nhds_iff.1 (hs x)
+  let W : PointOpenCover (TopCat.of X) := ⟨fun x ↦ ⟨N x, hNo x⟩, hxN⟩
+  obtain ⟨c, hc⟩ := exists_mem_cechDolbeault_of_dbarSection_eq (U := W.opens)
+    (g := fun x ↦ ⇑(s x)) (fun x ↦ (s x).contMDiff.contMDiffOn) hN
+  exact ⟨W, c, hc⟩
 
 end TauCeti
