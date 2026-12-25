@@ -22,7 +22,8 @@ These examples test `MonoidHom.TwistedConjClasses`, `MonoidHom.TwistedConjGroupo
 * in a noncommutative group the composite of `g : b ⟶ c` and `h : c ⟶ d` has conjugator `h * g`,
   and `g * h` need not give an arrow `b ⟶ d`;
 * the class of a Laurent polynomial algebra map corresponds to the class of the image of `T`;
-* over a nonarchimedean local field, the uniformizers and `1` have different classes in `B(𝔾ₘ)`.
+* over a nonarchimedean local field, the uniformizers and `1` have different classes in `B(𝔾ₘ)`;
+* for a commutative affine group `G`, the group laws of `B(G)` are computed on representatives.
 -/
 
 open CategoryTheory LaurentPolynomial TauCeti TauCeti.MaxUnramifiedCompletion ValuativeRel
@@ -76,3 +77,22 @@ example {π : Eˣ} (hπ : IsUniformizer E π) :
   have hx0 : valuation (Breve E) (x : Breve E) ≠ 0 := by simp
   exact (isUniformizer_algebraMap hπ).val_lt_one.ne' <| by
     simpa [MonoidHom.commutatorMap_apply, frobenius_valuation_eq, hx0] using hv
+
+/-! ### The group structure on `B(G)` for commutative `G` -/
+
+section IsCocomm
+
+variable {H : Type*} [Semiring H] [HopfAlgebra E H] [Coalgebra.IsCocomm E H]
+
+example : (.mk _ 1 : KottwitzSet E H) = 1 := by
+  rw [← AlgHom.TwistedConjClasses.mkHom_apply, map_one]
+
+example (a b : WithConv (H →ₐ[E] Breve E)) :
+    (.mk _ (a * b) : KottwitzSet E H) = .mk _ a * .mk _ b := by
+  simp only [← AlgHom.TwistedConjClasses.mkHom_apply, map_mul]
+
+example (a : WithConv (H →ₐ[E] Breve E)) : (.mk _ a⁻¹ : KottwitzSet E H) = (.mk _ a)⁻¹ := by
+  simp only [← AlgHom.TwistedConjClasses.mkHom_apply]
+  exact map_inv _ a
+
+end IsCocomm
