@@ -23,6 +23,7 @@ Gaussian coefficient needs neither inverses nor a square root of the parameter.
   `TauCeti.quantumBinomial`.
 * `TauCeti.quantumBinomial_eq_qPochhammer_div`: the quotient formula for
   `TauCeti.quantumBinomial` in terms of the products `(q²; q²)_n`.
+* `TauCeti.qPochhammer_sq_self_ne_zero`: these products do not vanish for generic `q`.
 -/
 
 public section
@@ -51,6 +52,15 @@ theorem gaussianBinomial_sq {K : Type*} [Field K] {q : K} (hq : q ≠ 0) (n k : 
         rw [inv_pow]
         field_simp
         ring
+
+/-- The products `(q²; q²)_n`, the denominators in `TauCeti.quantumBinomial_eq_qPochhammer_div`, do
+not vanish at a generic quantum parameter. -/
+@[simp]
+theorem qPochhammer_sq_self_ne_zero {K : Type*} [Field K] {q : K}
+    (hq : IsGenericQuantumParameter q) (n : ℕ) : qPochhammer (q ^ 2) (q ^ 2) n ≠ 0 := by
+  rw [Ne, qPochhammer_eq_zero_iff]
+  rintro ⟨i, -, hi⟩
+  exact hq.pow_ne_one (n := 2 * (i + 1)) (by omega) (by rw [pow_mul, pow_succ', hi])
 
 /-- The quotient formula
 `[n choose k]_q = (q²; q²)_n / (q^(k (n-k)) (q²; q²)_k (q²; q²)_(n-k))` over a field, for `k ≤ n`

@@ -45,30 +45,10 @@ open Finset LaurentPolynomial
 
 variable {K : Type*} [Field K] {q : K}
 
-/-- `(q²; q²)_n ≠ 0` for generic `q`. -/
-private theorem qPochhammer_sq_self_ne_zero (hq : IsGenericQuantumParameter q) (n : ℕ) :
-    qPochhammer (q ^ 2) (q ^ 2) n ≠ 0 := by
-  rw [Ne, qPochhammer_eq_zero_iff]
-  rintro ⟨i, -, hi⟩
-  exact hq.pow_ne_one (n := 2 * (i + 1)) (by omega) (by rw [pow_mul, pow_succ', hi])
-
 /-- The summand of the identity. -/
 private noncomputable def identityTerm (q : K) (c m j : ℕ) : K :=
   (-1) ^ j * quantumBinomial q (c + j) j * quantumBinomial q (m + c + 1 + j) (c + 1 + j) *
     quantumBinomial q (c + 1 + m) (c + 1 + j)
-
-/-- The products `(Q^(-n); Q)_k` at `Q = q²`, with the power of `q` written without `k(k-1)/2`. -/
-private theorem qPochhammer_sq_inv_pow (hq : IsGenericQuantumParameter q) {n k : ℕ} (h : k ≤ n) :
-    qPochhammer ((q ^ 2) ^ n)⁻¹ (q ^ 2) k = (-1) ^ k * q ^ (k * k) * qPochhammer (q ^ 2) (q ^ 2) n /
-      (q ^ (2 * k * n + k) * qPochhammer (q ^ 2) (q ^ 2) (n - k)) := by
-  have h0 := hq.ne_zero
-  have hP := qPochhammer_sq_self_ne_zero hq (n - k)
-  have he : q ^ (k * k) = (q ^ 2) ^ (k * (k - 1) / 2) * q ^ k := by
-    rw [← pow_mul, Nat.mul_div_cancel' (Nat.even_mul_pred_self k).two_dvd, ← pow_add]
-    cases k <;> simp [Nat.mul_add_one]
-  rw [qPochhammer_inv_pow_eq_div (pow_ne_zero 2 h0) h hP, he]
-  field_simp
-  ring
 
 /-- The summand of the identity, multiplied by the right side of the q-Pfaff–Saalschütz identity at
 `(a, b, c) = (Q^(c+1), Q^(m+c+2), Q^(-m-c-1))` and base `Q = q²`, is the summand of the latter.
@@ -83,6 +63,16 @@ private theorem identityTerm_mul (hq : IsGenericQuantumParameter q) (c j s : ℕ
         qPochhammer ((q ^ 2) ^ (c + j + 2)) (q ^ 2) s := by
   have h0 := hq.ne_zero
   have hP := qPochhammer_sq_self_ne_zero hq
+  -- The products `(Q^(-n); Q)_k`, with the power of `q` written without `k(k-1)/2`.
+  have hinv {n k : ℕ} (h : k ≤ n) : qPochhammer ((q ^ 2) ^ n)⁻¹ (q ^ 2) k =
+      (-1) ^ k * q ^ (k * k) * qPochhammer (q ^ 2) (q ^ 2) n /
+        (q ^ (2 * k * n + k) * qPochhammer (q ^ 2) (q ^ 2) (n - k)) := by
+    have he : q ^ (k * k) = (q ^ 2) ^ (k * (k - 1) / 2) * q ^ k := by
+      rw [← pow_mul, Nat.mul_div_cancel' (Nat.even_mul_pred_self k).two_dvd, ← pow_add]
+      cases k <;> simp [Nat.mul_add_one]
+    rw [qPochhammer_inv_pow_eq_div (pow_ne_zero 2 h0) h (hP _), he]
+    field_simp [hP]
+    ring
   -- Write every factor as a quotient of products `(Q; Q)_n`.
   simp only [identityTerm,
     quantumBinomial_eq_qPochhammer_div (Nat.le_add_left j c) (hP _) (hP _),
@@ -90,8 +80,8 @@ private theorem identityTerm_mul (hq : IsGenericQuantumParameter q) (c j s : ℕ
     quantumBinomial_eq_qPochhammer_div (show c + 1 + j ≤ c + 1 + (j + s) by omega) (hP _) (hP _),
     gaussianBinomial_eq_qPochhammer_div (Nat.le_add_right j s) (hP _) (hP _),
     qPochhammer_pow_succ_eq_div (hP c), qPochhammer_pow_succ_eq_div (hP (j + s + c + 1)),
-    qPochhammer_pow_succ_eq_div (hP (c + j + 1)), qPochhammer_sq_inv_pow hq (le_refl (j + s)),
-    qPochhammer_sq_inv_pow hq (show s ≤ j + s + c + 1 by omega)]
+    qPochhammer_pow_succ_eq_div (hP (c + j + 1)), hinv (le_refl (j + s)),
+    hinv (show s ≤ j + s + c + 1 by omega)]
   -- Bring the indices to a normal form.
   simp only [Nat.sub_self, qPochhammer_zero, Nat.add_sub_cancel, Nat.add_sub_cancel_left, inv_pow,
     show c + 1 + (j + s) = j + s + c + 1 by omega, show c + j + 1 = c + 1 + j by omega,
