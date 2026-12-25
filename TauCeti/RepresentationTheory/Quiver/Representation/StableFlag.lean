@@ -271,8 +271,8 @@ variable [Quiver.{w} Q]
 
 /-- **A point stabilizing a flag lowers it by one step.** For a quiver without loops, a point
 stabilizing a flag of type `(c, m)` maps `W l a` into `W (l - 1) b` along every arrow
-`e : a ⟶ b`: the `l`-th step lives at the single vertex `c (l - 1)`, and no arrow starts and ends
-there. -/
+`e : a ⟶ b`: the step from `W (l - 1)` to `W l` lives at the single vertex `c (l - 1)` (for
+`0 < l ≤ n`), and no arrow starts and ends there. -/
 theorem apply_mem_pred [∀ a : Q, IsEmpty (a ⟶ a)] (hW : IsFlagOfType W c m)
     {x : RepresentationSpace k V} (hx : x ∈ RepresentationSpace.familyInvariant W) {l : ℕ}
     {a b : Q} (e : a ⟶ b) {v : V a} (hv : v ∈ W l a) : x a b e v ∈ W (l - 1) b := by
