@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Ring.Constructions
-public import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
-public import Mathlib.RingTheory.LocalRing.Pullback
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
-public import TauCeti.RingTheory.Pullback
+public import TauCeti.Algebra.Category.Ring.Pullback
 
 /-!
 # When is the quotient square of a ring map cartesian?
@@ -113,8 +110,7 @@ theorem eq_toQuotientPullback
 /-- The kernel of the comparison map is `ker f ⊓ I`. -/
 @[simp]
 theorem ker_toQuotientPullback : ker (f.toQuotientPullback J hIJ) = ker f ⊓ I := by
-  ext a
-  simp [mem_ker, Subtype.ext_iff, Ideal.Quotient.eq_zero_iff_mem]
+  rw [toQuotientPullback, ker_pullbackLift, Ideal.mk_ker]
 
 /-- The comparison map is injective exactly when `ker f ⊓ I = ⊥`. -/
 theorem toQuotientPullback_injective_iff :
@@ -125,16 +121,8 @@ theorem toQuotientPullback_injective_iff :
 element of `I`. -/
 theorem toQuotientPullback_surjective_iff :
     Function.Surjective (f.toQuotientPullback J hIJ) ↔ (J : Set B) ⊆ f '' I := by
-  refine ⟨fun h b hb ↦ ?_, fun h ⟨⟨b, x⟩, hx⟩ ↦ ?_⟩
-  · obtain ⟨a, ha⟩ := h ⟨(b, 0), by simpa [Ideal.Quotient.eq_zero_iff_mem] using hb⟩
-    simp only [Subtype.ext_iff, coe_toQuotientPullback_apply, Prod.ext_iff,
-      Ideal.Quotient.eq_zero_iff_mem] at ha
-    exact ⟨a, ha.2, ha.1⟩
-  · obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-    obtain ⟨i, hi, hfi⟩ := h <| Ideal.Quotient.eq.mp <| by simpa using hx
-    refine ⟨a + i, Subtype.ext <| Prod.ext ?_ ?_⟩
-    · simp [hfi]
-    · simpa using Ideal.Quotient.eq_zero_iff_mem.mpr hi
+  rw [toQuotientPullback, pullbackLift_surjective_iff _ Ideal.Quotient.mk_surjective,
+    Ideal.mk_ker, Ideal.mk_ker]
 
 /-- The comparison map is bijective exactly when `ker f ⊓ I = ⊥` and every element of `J` is
 the image of an element of `I`. -/
@@ -192,17 +180,8 @@ theorem isPullback_quotient_iff :
     IsPullback (CommRingCat.ofHom f) (CommRingCat.ofHom (Ideal.Quotient.mk I))
         (CommRingCat.ofHom (Ideal.Quotient.mk J)) (CommRingCat.ofHom (Ideal.quotientMap J f hIJ)) ↔
       ker f ⊓ I = ⊥ ∧ (J : Set B) ⊆ f '' I := by
-  have hsq : CommSq (CommRingCat.ofHom f) (CommRingCat.ofHom (Ideal.Quotient.mk I))
-      (CommRingCat.ofHom (Ideal.Quotient.mk J)) (CommRingCat.ofHom (Ideal.quotientMap J f hIJ)) :=
-    ⟨by ext; simp⟩
-  have hlift : (CommRingCat.pullbackConeIsLimit _ _).lift hsq.cone =
-      CommRingCat.ofHom (f.toQuotientPullback J hIJ) :=
-    PullbackCone.IsLimit.hom_ext (CommRingCat.pullbackConeIsLimit _ _)
-      (by simpa using CommRingCat.hom_ext (pullbackFst_comp_toQuotientPullback f J hIJ).symm)
-      (by simpa using CommRingCat.hom_ext (pullbackSnd_comp_toQuotientPullback f J hIJ).symm)
-  refine (⟨fun h ↦ h.isLimit', fun h ↦ ⟨hsq, h⟩⟩ : _ ↔ Nonempty (IsLimit hsq.cone)).trans ?_
-  rw [(CommRingCat.pullbackConeIsLimit _ _).nonempty_isLimit_iff_isIso_lift, hlift]
-  exact (ConcreteCategory.isIso_iff_bijective _).trans (toQuotientPullback_bijective_iff f J hIJ)
+  rw [isPullback_iff_of_surjective (RingHom.ext fun _ ↦ by simp) Ideal.Quotient.mk_surjective,
+    Ideal.mk_ker, Ideal.mk_ker]
 
 end RingHom
 

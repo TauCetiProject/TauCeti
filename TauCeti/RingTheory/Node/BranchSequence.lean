@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Node.Flat
+public import TauCeti.RingTheory.CoordinateAxes.Node
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
@@ -68,72 +68,34 @@ def branchDifference : (R[X] × R[X]) →ₗ[R] R :=
 lemma branchDifference_apply (p : R[X] × R[X]) :
     branchDifference R p = p.1.coeff 0 - p.2.coeff 0 := (rfl)
 
-private lemma branchMap_aeval (i : Fin 2) (p : R[X]) :
-    branchMap R (aeval (coord (0 : R) i) p) =
-      if i = 0 then (p, C (p.coeff 0)) else (C (p.coeff 0), p) := by
-  rw [← Polynomial.aeval_algHom_apply]
-  fin_cases i <;> simp [Polynomial.aeval_prod_apply, ← Polynomial.coeff_zero_eq_aeval_zero',
-    branchMap_coord_zero, branchMap_coord_one]
-
-private lemma branchMap_aeval_sum (p : R[X]) :
-    branchMap R (aeval (coord (0 : R) 0 + coord 0 1) p) = (p, p) := by
-  rw [← Polynomial.aeval_algHom_apply]
-  simp [Polynomial.aeval_prod_apply]
-
-private lemma exists_eq_aeval_sum_add_mul [Nontrivial R] (z : NodeAlgebra R 0) :
-    ∃ p q : R[X], z = aeval (coord (0 : R) 0 + coord 0 1) p +
-      aeval (coord (0 : R) 0 + coord 0 1) q * coord 0 0 := by
-  -- The existing monic quadratic presentation is free on `1,x` over `R[x+y]`.
-  let e := adjoinRootEquiv (0 : R)
-  have := e.symm.injective.nontrivial
-  let pb := AdjoinRoot.powerBasis' (monic_quadratic (0 : R))
-  obtain ⟨f, hf, he⟩ := pb.exists_eq_aeval (e.symm z)
-  have hf2 : f.natDegree < 2 := by
-    simpa only [pb, AdjoinRoot.powerBasis'_dim, natDegree_quadratic] using hf
-  simp only [pb, AdjoinRoot.powerBasis'_gen] at he
-  refine ⟨f.coeff 0, f.coeff 1, ?_⟩
-  have hz := congrArg (adjoinRootEquiv (0 : R)) he
-  rw [AlgEquiv.apply_symm_apply] at hz
-  rw [Polynomial.aeval_eq_sum_range' hf2] at hz
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, pow_zero, pow_one,
-    Algebra.smul_def, AdjoinRoot.algebraMap_eq, mul_one] at hz
-  simpa only [map_add, map_mul, adjoinRootEquiv_of, adjoinRootEquiv_root] using hz
+/-- The isomorphism of the coordinate ring of the axes in the plane with the nodal algebra matches
+the restrictions to the two axes with the restrictions to the two branches. -/
+@[simp]
+theorem branchMap_nodeEquiv (z : AxesAlgebra (Fin 2) R) :
+    branchMap R (AxesAlgebra.nodeEquiv R z) =
+      (AxesAlgebra.branchMap (Fin 2) R z 0, AxesAlgebra.branchMap (Fin 2) R z 1) := by
+  have h : (branchMap R).comp (AxesAlgebra.nodeEquiv R : _ →ₐ[R] _) =
+      ((Pi.evalAlgHom R _ 0).prod (Pi.evalAlgHom R _ 1)).comp
+        (AxesAlgebra.branchMap (Fin 2) R) := by
+    ext i : 1
+    fin_cases i <;> simp
+  exact DFunLike.congr_fun h z
 
 /-- Restriction to the two branches loses no regular functions, over any commutative base. -/
 theorem branchMap_injective : Function.Injective (branchMap R) := by
-  cases subsingleton_or_nontrivial R with
-  | inl h =>
-    let := h
-    have : Subsingleton (NodeAlgebra R 0) := Module.subsingleton R _
-    exact fun _ _ _ ↦ Subsingleton.elim _ _
-  | inr h =>
-    let := h
-    rw [injective_iff_map_eq_zero]
-    intro z hz
-    obtain ⟨p, q, rfl⟩ := exists_eq_aeval_sum_add_mul R z
-    have hpair : (p + q * X, p) = (0, 0) := by
-      simpa [branchMap_aeval_sum] using hz
-    have hp : p = 0 := congrArg Prod.snd hpair
-    have hq : q = 0 := Polynomial.isRegular_X.right.eq_iff.mp
-      (by simpa [hp] using congrArg Prod.fst hpair)
-    simp [hp, hq]
+  refine (injective_iff_map_eq_zero _).mpr fun w hw ↦ ?_
+  obtain ⟨z, rfl⟩ := (AxesAlgebra.nodeEquiv R).surjective w
+  rw [branchMap_nodeEquiv, Prod.mk_eq_zero] at hw
+  have hz : AxesAlgebra.branchMap (Fin 2) R z = 0 := funext (Fin.forall_fin_two.mpr hw)
+  rw [(map_eq_zero_iff _ (AxesAlgebra.branchMap_injective (Fin 2) R)).mp hz, map_zero]
 
 /-- A pair of branch functions descends to the node exactly when their constant terms agree. -/
 theorem mem_range_branchMap_iff (p : R[X] × R[X]) :
     p ∈ (branchMap R).range ↔ p.1.coeff 0 = p.2.coeff 0 := by
-  constructor
-  · rintro ⟨z, rfl⟩
-    have hhom :
-        ((aeval (0 : R) : R[X] →ₐ[R] R).comp (AlgHom.fst R R[X] R[X])).comp (branchMap R) =
-        ((aeval (0 : R) : R[X] →ₐ[R] R).comp (AlgHom.snd R R[X] R[X])).comp (branchMap R) := by
-      ext <;> simp
-    simpa [← Polynomial.coeff_zero_eq_eval_zero] using AlgHom.congr_fun hhom z
-  · intro h
-    refine ⟨aeval (coord (0 : R) 0) p.1 + aeval (coord (0 : R) 1) p.2 -
-      algebraMap R (NodeAlgebra R 0) (p.1.coeff 0), ?_⟩
-    simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
-    rw [map_sub, map_add, branchMap_aeval R 0, branchMap_aeval R 1, AlgHom.commutes]
-    simp [h]
+  rw [AlgHom.mem_range, (AxesAlgebra.nodeEquiv R).surjective.exists]
+  simp_rw [branchMap_nodeEquiv]
+  have h := AxesAlgebra.mem_range_branchMap_iff (f := ![p.1, p.2])
+  simpa [funext_iff, Fin.forall_fin_two, Prod.ext_iff, eq_comm] using h
 
 /-- The difference of branch values is onto: every value is represented by `(C r, 0)`. -/
 theorem branchDifference_surjective : Function.Surjective (branchDifference R) :=
@@ -204,21 +166,30 @@ theorem nodeValue_coord_zero : nodeValue R (coord (0 : R) 0) = 0 :=
 theorem nodeValue_coord_one : nodeValue R (coord (0 : R) 1) = 0 :=
   lift_coord_one _ _ _ _
 
+/-- The isomorphism of the coordinate ring of the axes in the plane with the nodal algebra matches
+the values at the origin with the values at the node. -/
+@[simp]
+theorem nodeValue_nodeEquiv (z : AxesAlgebra (Fin 2) R) :
+    nodeValue R (AxesAlgebra.nodeEquiv R z) = AxesAlgebra.originValue (Fin 2) R z := by
+  have h : (nodeValue R).comp (AxesAlgebra.nodeEquiv R : _ →ₐ[R] _) =
+      AxesAlgebra.originValue (Fin 2) R := by
+    ext i
+    fin_cases i <;> simp
+  exact DFunLike.congr_fun h z
+
 /-- The value on the first branch at its origin is the value at the node. -/
 @[simp]
 theorem coeff_zero_branchMap_fst (z : NodeAlgebra R 0) :
     (branchMap R z).1.coeff 0 = nodeValue R z := by
-  have h : ((aeval (0 : R)).comp ((AlgHom.fst R R[X] R[X]).comp (branchMap R))) =
-      nodeValue R := by ext <;> simp
-  simpa only [AlgHom.comp_apply, AlgHom.fst_apply, ← coeff_zero_eq_aeval_zero',
-    Algebra.algebraMap_self, RingHom.id_apply] using
-    AlgHom.congr_fun h z
+  obtain ⟨z, rfl⟩ := (AxesAlgebra.nodeEquiv R).surjective z
+  rw [branchMap_nodeEquiv, nodeValue_nodeEquiv, AxesAlgebra.coeff_zero_branchMap]
 
 /-- The value on the second branch at its origin is the value at the node. -/
 @[simp]
 theorem coeff_zero_branchMap_snd (z : NodeAlgebra R 0) :
-    (branchMap R z).2.coeff 0 = nodeValue R z :=
-  ((mem_range_branchMap_iff R _).mp ⟨z, rfl⟩).symm.trans (coeff_zero_branchMap_fst R z)
+    (branchMap R z).2.coeff 0 = nodeValue R z := by
+  obtain ⟨z, rfl⟩ := (AxesAlgebra.nodeEquiv R).surjective z
+  rw [branchMap_nodeEquiv, nodeValue_nodeEquiv, AxesAlgebra.coeff_zero_branchMap]
 
 /-- The branch inclusion, linear over the node algebra via restriction of scalars. -/
 def branchInclusion : ModuleCat.of (NodeAlgebra R 0) (NodeAlgebra R 0) ⟶
