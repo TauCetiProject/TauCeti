@@ -435,9 +435,7 @@ lemma supportedDerivedι_app_fac (K : CochainComplex X.Modules ℤ) :
       exact (Category.comp_id _).symm.trans (congrArg _ (DerivedCategory.Q.map_id _).symm)
     simp only [Category.assoc, Iso.inv_hom_id_app_assoc, reassoc_of% hid]
     rw [← Functor.map_comp_assoc]
-    have hL : ((restrictToClosedFunctor Z).mapHomotopyCategoryFactors (.up ℤ)).inv.app N =
-        𝟙 _ := rfl
-    simp [hL]
+    simp [Functor.mapHomotopyCategoryFactors_inv_app]
   have h₁ := (restrictToClosedDerivedπ Z).naturality
     ((supportedSubsheafFunctor Z).rightDerivedFunctorUnith.app
       ((HomotopyCategory.quotient _ _).obj K))
@@ -450,11 +448,9 @@ lemma supportedDerivedι_app_fac (K : CochainComplex X.Modules ℤ) :
   congr 2
   refine HomologicalComplex.hom_ext _ _ fun n ↦ ?_
   simp only [HomologicalComplex.comp_f, NatTrans.mapHomologicalComplex_app_f,
-    Adjunction.mapHomologicalComplex_counit_app_f]
-  -- The components of `Functor.mapHomologicalComplexIdIso` are identities by definition.
-  exact (Category.id_comp _).trans
-    ((restrictToClosedπ_app_comp_restrictToClosedAdjunction_counit_app Z (K.X n)).trans
-      (Category.comp_id _).symm)
+    Adjunction.mapHomologicalComplex_counit_app_f, Functor.mapHomologicalComplexIdIso_hom_app_f,
+    Functor.mapHomologicalComplexIdIso_inv_app_f, Category.id_comp]
+  exact restrictToClosedπ_app_comp_restrictToClosedAdjunction_counit_app Z (K.X n)
 
 /-- **`RH_Z` is right adjoint to the inclusion of the objects supported in `Z`.** For an object
 `E` of `D(𝒪_X)` whose restriction to the complement of `Z` is zero, morphisms `E ⟶ RH_Z(N)` are
