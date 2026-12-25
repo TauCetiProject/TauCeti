@@ -106,6 +106,19 @@ theorem exists_dvd_and_isPValuation_comap {W : ValuationSubring L} (h : IsPValua
   rintro rfl
   exact h.rank_pos.ne' (by simpa using hd)
 
+/-- In a tower of fields `L / M / K`, if the p-valuations on `K` and `L` have the same
+p-rank, then the induced p-valuation on `M` has that p-rank. -/
+theorem isPValuation_comap_of_sameRank {V : ValuationSubring K} {W : ValuationSubring L}
+    (hV : IsPValuation p d V) (hW : IsPValuation p d W)
+    {M : Type*} [Field M] [Algebra K M] [Algebra M L] [Algebra K L] [IsScalarTower K M L]
+    (hVW : W.comap (algebraMap K L) = V) : IsPValuation p d (W.comap (algebraMap M L)) := by
+  have hUV : (W.comap (algebraMap M L)).comap (algebraMap K M) = V :=
+    W.comap_comap_algebraMap.trans hVW
+  obtain ⟨e, he, hU⟩ := hW.exists_dvd_and_isPValuation_comap (algebraMap M L)
+  have heq : e = d :=
+    le_antisymm (Nat.le_of_dvd hV.rank_pos he) (hV.rank_le_of_comap_eq hU hUV)
+  exact heq ▸ hU
+
 /-- **The p-valuation of a place.** Let `A` be a valuation subring of `K` and `φ : κ(A) →+* L` a
 field homomorphism from its residue field, so that `A` and `φ` form a place of `K` with values in
 `L`. If `W` is a p-valuation of p-rank `d` on `L`, then the composite of `A` with the pullback of
