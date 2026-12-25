@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
+public import Mathlib.RingTheory.Localization.Submodule
 public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 
@@ -36,6 +37,9 @@ maps to zero.
 * `TauCeti.HasLeadingZPow.exists_algebraMap_eq_iff`,
   `TauCeti.HasLeadingZPow.exists_mem_maximalIdeal_iff`, `TauCeti.hasLeadingZPow_zero_iff`: the
   elements that come from `O`, from `𝔪` and from `1 + 𝔪`.
+* `TauCeti.hasLeadingZPow_zero_iff_sub_one_mem`, `TauCeti.HasLeadingZPow.mul_mem_coeSubmodule`:
+  leading terms and congruences modulo the image of `𝔪` in `K`, which is
+  `IsLocalization.coeSubmodule K 𝔪`.
 -/
 
 public section
@@ -70,6 +74,17 @@ theorem hasLeadingZPow_zero_iff (ht : algebraMap O K t ≠ 0) :
     obtain ⟨u, rfl⟩ := isUnit_of_mem_nonunits_one_sub_self a
       ((mem_maximalIdeal _).mp (by simpa using neg_mem ha))
     exact ⟨ht, u, Ideal.mem_principalUnitGroup.mpr ha, by simp⟩
+
+/-- When `t` has nonzero image in `K`, the elements with leading term `t ^ 0` are those congruent to
+`1` modulo the image of `𝔪`. -/
+theorem hasLeadingZPow_zero_iff_sub_one_mem (ht : algebraMap O K t ≠ 0) :
+    HasLeadingZPow t 0 x ↔ x - 1 ∈ IsLocalization.coeSubmodule K (maximalIdeal O) := by
+  rw [hasLeadingZPow_zero_iff ht, IsLocalization.mem_coeSubmodule]
+  constructor
+  · rintro ⟨a, ha, rfl⟩
+    exact ⟨a - 1, ha, by simp⟩
+  · rintro ⟨a, ha, h⟩
+    exact ⟨a + 1, by simpa using ha, by simp [h]⟩
 
 namespace HasLeadingZPow
 
@@ -190,6 +205,28 @@ theorem add_of_lt (htm : t ∈ maximalIdeal O) (hde : d < e)
       ⟨1 + a, by simpa using ha, by rw [map_add, map_one, hax]⟩
   rw [show x + y = x * (1 + y / x) by rw [mul_add, mul_one, mul_div_cancel₀ _ hx.ne_zero]]
   simpa using hx.mul h
+
+/-- If `t ∈ 𝔪` and `d > 0`, an element with leading term `t ^ d` lies in the image of `𝔪`. -/
+theorem mem_coeSubmodule (htm : t ∈ maximalIdeal O) (hd : 0 < d) (hx : HasLeadingZPow t d x) :
+    x ∈ IsLocalization.coeSubmodule K (maximalIdeal O) :=
+  (IsLocalization.mem_coeSubmodule K _).mpr (hx.exists_mem_maximalIdeal htm hd)
+
+/-- For `d ≥ 0`, multiplication by an element with leading term `t ^ d` preserves the image
+of `𝔪`. -/
+theorem mul_mem_coeSubmodule (hd : 0 ≤ d) (hx : HasLeadingZPow t d x)
+    (hy : y ∈ IsLocalization.coeSubmodule K (maximalIdeal O)) :
+    x * y ∈ IsLocalization.coeSubmodule K (maximalIdeal O) := by
+  obtain ⟨-, u, -, rfl⟩ := hx
+  lift d to ℕ using hd
+  rw [zpow_natCast, ← map_pow, ← map_mul, ← Algebra.smul_def]
+  exact Submodule.smul_mem _ _ hy
+
+/-- If `t ∈ 𝔪` and `x` has leading term `t ^ d` with `d > 0`, then `1 - x` has leading term
+`t ^ 0`. -/
+theorem one_sub (htm : t ∈ maximalIdeal O) (hd : 0 < d) (hx : HasLeadingZPow t d x) :
+    HasLeadingZPow t 0 (1 - x) := by
+  rw [hasLeadingZPow_zero_iff_sub_one_mem hx.algebraMap_ne_zero, sub_sub_cancel_left]
+  exact neg_mem (hx.mem_coeSubmodule htm hd)
 
 end HasLeadingZPow
 
