@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.RingTheory.Ideal.Operations
 import TauCeti.LinearAlgebra.Determinant.Basic
 
@@ -31,7 +32,14 @@ statement needs the index type to be nonempty.
 
 By multilinearity of the determinant in its columns, the determinant of an `R`-linear combination
 `∑ i, s i • G i` of matrices lies in an ideal `P` whenever every matrix formed by picking each
-column `j` from some `G (f j)` has determinant in `P`.
+column `j` from some `G (f j)` has determinant in `P`. Applied to a sum `Z + G` with the entries of
+`G` in an ideal `I`, this bounds the determinant by the rank of `Z`: a column selection taking more
+than `rank Z` columns from `Z` has dependent columns, and one taking at most `r` columns from `Z`
+takes at least `card m - r` columns from `G`. So `det (Z + G) ∈ I ^ (card m - r)` when `Z` has rank
+at most `r`, the rank being read in a domain into which `R` embeds: `R` itself when it is a domain,
+or a field containing `R`. For `Z` with entries in `p ^ (-b) ℤ` and `G` with entries in `p ^ q ℤ`,
+scaling by `p ^ b` reduces to the integral case, and `det (Z + G) ∈ p ^ (q (s - r) - b r) ℤ` for
+matrices of size `s`.
 
 ## Main results
 
@@ -51,6 +59,13 @@ column `j` from some `G (f j)` has determinant in `P`.
 * `Matrix.det_sum_smul_mem_of_forall_det_mem`: the determinant of `∑ i, s i • G i` lies in an
   ideal `P` whenever every column-selection matrix `of fun r j ↦ G (f j) r j` has determinant in
   `P`.
+* `Matrix.det_add_mem_pow_of_rank_map_le`, `Matrix.pow_dvd_det_add_of_rank_map_le`: if `Z` has
+  rank at most `r` over a domain containing `R` and the entries of `G` lie in `I` (or are divisible
+  by `d`), then `det (Z + G) ∈ I ^ (card m - r)` (or `d ^ (card m - r) ∣ det (Z + G)`).
+* `Matrix.exists_det_add_eq_pow_mul_of_rank_le`: if `Z` has integer entries and rank at most `r`
+  and `G` has entries in `d ℤ`, then `det (Z + G) ∈ d ^ (s - r) ℤ`, for matrices of size `s`.
+* `Matrix.exists_det_add_eq_zpow_mul_of_rank_le`: if `Z` has entries in `p ^ (-b) ℤ` and rank at
+  most `r` and `G` has entries in `p ^ q ℤ`, then `det (Z + G) ∈ p ^ (q (s - r) - b r) ℤ`.
 
 ## References
 
@@ -184,6 +199,125 @@ theorem det_sum_smul_mem_of_forall_det_mem {ι : Type*} [Fintype ι] {P : Ideal 
   refine P.smul_mem _ ?_
   have h_mem := hcol f
   rwa [← det_transpose] at h_mem
+
+/-- **The determinant of a matrix of small rank plus a matrix in an ideal.** Let `R` embed into a
+domain `K` by `f`. If the image of `Z` in `K` has rank at most `r` and every entry of `G` lies in
+the ideal `I`, then `det (Z + G) ∈ I ^ (card m - r)`. -/
+theorem det_add_mem_pow_of_rank_map_le {K : Type*} [CommRing K] [IsDomain K] {f : R →+* K}
+    (hf : Function.Injective f) {I : Ideal R} {Z G : Matrix m m R} {r : ℕ}
+    (hZ : (Z.map f).rank ≤ r) (hG : ∀ i j, G i j ∈ I) :
+    (Z + G).det ∈ I ^ (Fintype.card m - r) := by
+  have hsum : Z + G = ∑ k : Fin 2, (1 : R) • ![Z, G] k := by
+    simp [Fin.sum_univ_two]
+  rw [hsum]
+  -- Expand by columns: the column selection `c` takes column `j` from `Z` when `c j = 0` and from
+  -- `G` otherwise.
+  refine det_sum_smul_mem_of_forall_det_mem fun c ↦ ?_
+  generalize hM : (of fun i j ↦ ![Z, G] (c j) i j) = M
+  have hZcol (j : m) (hj : c j = 0) : M.col j = Z.col j := by
+    ext i
+    simp [← hM, hj]
+  have hGcol (i j : m) (hj : c j ≠ 0) : M i j = G i j := by
+    simp [← hM, Fin.eq_one_of_ne_zero _ hj]
+  by_cases hJr : #{j | c j = 0} ≤ r
+  · -- At least `card m - r` columns come from `G`.
+    have hmem := det_mem_prod_col_ideals M (fun j ↦ if c j = 0 then ⊤ else I) fun i j ↦ by
+      split_ifs with hj
+      · exact Submodule.mem_top
+      · exact hGcol i j hj ▸ hG i j
+    rw [prod_ite, prod_const, prod_const, Ideal.top_pow, Ideal.top_mul] at hmem
+    refine Ideal.pow_le_pow_right ?_ hmem
+    rw [filter_not, card_sdiff_of_subset (filter_subset _ _), card_univ]
+    omega
+  · -- More than `r` columns come from `Z`, so they are dependent and the determinant vanishes.
+    suffices hdet : M.det = 0 by
+      rw [hdet]
+      exact zero_mem _
+    by_contra hne
+    have hli := linearIndependent_cols_of_det_ne_zero (A := M.map f)
+      (by rwa [← RingHom.mapMatrix_apply, ← RingHom.map_det, map_ne_zero_iff f hf])
+    have hcols : ((Z.map f).submatrix id (Subtype.val : {j // c j = 0} → m)).col =
+        (M.map f).col ∘ Subtype.val := by
+      ext ⟨j, hj⟩ i
+      simpa using congrArg f (congrFun (hZcol j hj) i).symm
+    have := rank_submatrix_le_of_finite_width (Z.map f) id (Subtype.val : {j // c j = 0} → m)
+    rw [← finrank_span_range_col, hcols, finrank_span_eq_card (hli.comp _ Subtype.val_injective),
+      Fintype.card_subtype] at this
+    omega
+
+/-- **Divisibility form.** Let `R` embed into a domain `K` by `f`. If the image of `Z` in `K` has
+rank at most `r` and `d` divides every entry of `G`, then `d ^ (card m - r) ∣ det (Z + G)`. -/
+theorem pow_dvd_det_add_of_rank_map_le {K : Type*} [CommRing K] [IsDomain K] {f : R →+* K}
+    (hf : Function.Injective f) {d : R} {Z G : Matrix m m R} {r : ℕ}
+    (hZ : (Z.map f).rank ≤ r) (hG : ∀ i j, d ∣ G i j) :
+    d ^ (Fintype.card m - r) ∣ (Z + G).det := by
+  rw [← Ideal.mem_span_singleton, ← Ideal.span_singleton_pow]
+  exact det_add_mem_pow_of_rank_map_le hf hZ fun i j ↦ Ideal.mem_span_singleton.2 (hG i j)
+
+/-- **Divisible minors, integral form.** Let `Z` and `G` be square matrices of size `s` over a
+domain `K` with entries in the image of `ℤ`, every entry of `G` an integer multiple of the integer
+`d`. If `Z` has rank at most `r`, then `det (Z + G)` lies in `d ^ (s - r) ℤ`. -/
+theorem exists_det_add_eq_pow_mul_of_rank_le {K : Type*} [CommRing K] [IsDomain K] {d : ℤ}
+    {r : ℕ} {Z G : Matrix m m K} (hZ : Z.rank ≤ r) (hZi : ∀ i j, ∃ k : ℤ, Z i j = k)
+    (hG : ∀ i j, ∃ k : ℤ, G i j = d * k) :
+    ∃ l : ℤ, (Z + G).det = (d : K) ^ (Fintype.card m - r) * l := by
+  choose kZ hkZ using hZi
+  choose kG hkG using hG
+  -- Work in the image `S` of `ℤ` in `K`, through `φ : ℤ →+* S`.
+  let S := (Int.castRingHom K).range
+  let φ : ℤ →+* S := (Int.castRingHom K).rangeRestrict
+  have hφ (k : ℤ) : (φ k : K) = k := by simp [φ]
+  have hZS : S.subtype.mapMatrix (of fun i j ↦ φ (kZ i j)) = Z := by
+    ext i j
+    simp [hkZ]
+  have hGS : S.subtype.mapMatrix (of fun i j ↦ φ (d * kG i j)) = G := by
+    ext i j
+    simp [hkG]
+  obtain ⟨x, hx⟩ := pow_dvd_det_add_of_rank_map_le (f := S.subtype) Subtype.val_injective
+    (r := r) (by rwa [← RingHom.mapMatrix_apply, hZS]) (d := φ d)
+    (G := of fun i j ↦ φ (d * kG i j)) fun i j ↦ by simp
+  obtain ⟨l, rfl⟩ := RingHom.rangeRestrict_surjective _ x
+  refine ⟨l, ?_⟩
+  have hdet := congrArg S.subtype hx
+  rw [RingHom.map_det, map_add, hZS, hGS] at hdet
+  simpa [hφ] using hdet
+
+/-- **Divisible minors.** Let `p` be an integer, nonzero in the field `K`, and `Z` and `G` square
+matrices over `K` of size `s`. If the entries of `Z` lie in `p ^ (-b) ℤ`, the rank of `Z` is at
+most `r` and the entries of `G` lie in `p ^ q ℤ`, then `det (Z + G)` lies in
+`p ^ (q (s - r) - b r) ℤ`. -/
+theorem exists_det_add_eq_zpow_mul_of_rank_le {K : Type*} [Field K] {p : ℤ} (hp : (p : K) ≠ 0)
+    {b q r : ℕ} {Z G : Matrix m m K} (hZ : Z.rank ≤ r)
+    (hZp : ∀ i j, ∃ k : ℤ, Z i j = k / (p : K) ^ b)
+    (hG : ∀ i j, ∃ k : ℤ, G i j = (p : K) ^ q * k) :
+    ∃ l : ℤ, (Z + G).det = (p : K) ^ ((q : ℤ) * (Fintype.card m - r) - b * r) * l := by
+  have hpb : (p : K) ^ b ≠ 0 := pow_ne_zero _ hp
+  -- Scaling by `p ^ b` makes `Z` integral and `G` divisible by `p ^ (b + q)`.
+  have hrank : ((p : K) ^ b • Z).rank ≤ r :=
+    (rank_smul_of_mem_nonZeroDivisors Z (mem_nonZeroDivisors_of_ne_zero hpb)).trans_le hZ
+  obtain ⟨l, hl⟩ := exists_det_add_eq_pow_mul_of_rank_le (d := p ^ (b + q))
+    (G := (p : K) ^ b • G) hrank
+    (fun i j ↦ by
+      obtain ⟨k, hk⟩ := hZp i j
+      exact ⟨k, by simp [hk, mul_div_cancel₀ _ hpb]⟩)
+    (fun i j ↦ by
+      obtain ⟨k, hk⟩ := hG i j
+      exact ⟨k, by rw [Matrix.smul_apply, hk, smul_eq_mul]; push_cast; ring⟩)
+  rw [← smul_add, det_smul] at hl
+  -- Now `p ^ (b s) det (Z + G) = p ^ ((b + q) (s - r)) l`; compare the exponents.
+  have hpow : ((p : K) ^ b) ^ Fintype.card m * (p : K) ^ ((q : ℤ) * (Fintype.card m - r) - b * r) *
+      ((p : K) ^ (b + q)) ^ (r - Fintype.card m) =
+        ((p : K) ^ (b + q)) ^ (Fintype.card m - r) := by
+    have h : ((Fintype.card m - r : ℕ) : ℤ) - (r - Fintype.card m : ℕ) = Fintype.card m - r := by
+      omega
+    simp only [← zpow_natCast, ← zpow_mul, ← zpow_add₀ hp]
+    congr 1
+    push_cast
+    linear_combination -(b + q : ℤ) * h
+  refine ⟨(p ^ (b + q)) ^ (r - Fintype.card m) * l,
+    mul_left_cancel₀ (pow_ne_zero (Fintype.card m) hpb) ?_⟩
+  push_cast at hl ⊢
+  linear_combination hl - (l : K) * hpow
 
 /-- If every row of a square matrix `N` lies in the row span of a matrix `M`, then any common
 divisor `x` of the full-column minors `(M.submatrix f id).det` divides `N.det`. -/
