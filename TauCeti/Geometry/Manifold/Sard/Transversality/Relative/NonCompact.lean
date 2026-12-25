@@ -10,6 +10,7 @@ import TauCeti.Geometry.Manifold.Gluing.Boundary.Double.Envelope
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Transversality
 import TauCeti.Geometry.Manifold.SmoothApprox.Basic
 
 /-!
@@ -68,53 +69,6 @@ variable {EX HX X EZ HZ Z EN HN N EP HP P : Type*}
   [TopologicalSpace N] [ChartedSpace HN N] [TopologicalSpace P] [ChartedSpace HP P]
 
 
-/-- Following both maps by a local diffeomorphism at their common value does not change
-transversality. -/
-private theorem sup_range_mfderiv_comp_eq_top_iff {Φ : N → P} {h : X → N} {g : Z → N} {x : X}
-    {z : Z} (hz : h x = g z) (hΦ : IsLocalDiffeomorphAt IN IP ∞ Φ (h x))
-    (hh : MDifferentiableAt IX IN h x) (hg : MDifferentiableAt IZ IN g z) :
-    (mfderiv IX IP (Φ ∘ h) x).range ⊔
-        (((tangentSpaceCast IP (Φ (g z)) (Φ (h x))).toContinuousLinearMap).comp
-          (mfderiv IZ IP (Φ ∘ g) z)).range = ⊤ ↔
-      (mfderiv IX IN h x).range ⊔
-        (((tangentSpaceCast IN (g z) (h x)).toContinuousLinearMap).comp
-          (mfderiv IZ IN g z)).range = ⊤ := by
-  have hΦ' : IsLocalDiffeomorphAt IN IP ∞ Φ (g z) := hz ▸ hΦ
-  rw [mfderiv_comp x (hΦ.mdifferentiableAt (by simp)) hh,
-    mfderiv_comp z (hΦ'.mdifferentiableAt (by simp)) hg]
-  -- Over the common value, the casts are identities and both differentials of `Φ` agree.
-  have key : ∀ y y' : N, y' = y → ∀ A : TangentSpace IZ z →L[ℝ] TangentSpace IN y',
-      ((tangentSpaceCast IP (Φ y') (Φ y)).toContinuousLinearMap).comp
-          ((mfderiv IN IP Φ y').comp A) =
-        (mfderiv IN IP Φ y).comp (((tangentSpaceCast IN y' y).toContinuousLinearMap).comp A) := by
-    rintro y _ rfl A
-    rfl
-  rw [key _ _ hz.symm, ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.toLinearMap_comp,
-    LinearMap.range_comp, LinearMap.range_comp, ← Submodule.map_sup,
-    ← hΦ.mfderivToContinuousLinearEquiv_coe (by simp)]
-  exact Submodule.map_eq_top_iff (e := (hΦ.mfderivToContinuousLinearEquiv (by simp)).toLinearEquiv)
-
-/-- Transversality to `Φ ∘ g` restricted to an open subset `u` of `Z`, at a point of `u`, is
-transversality to `g`, when `Φ` is a local diffeomorphism at the common value. -/
-private theorem sup_range_mfderiv_comp_subtypeVal_eq_top_iff {Φ : N → P}
-    {h : X → N} {g : Z → N} {u : Opens Z} {x : X} {z : u} (hz : h x = g z)
-    (hΦ : IsLocalDiffeomorphAt IN IP ∞ Φ (h x)) (hh : MDifferentiableAt IX IN h x)
-    (hg : MDifferentiableAt IZ IN g z) :
-    (mfderiv IX IP (Φ ∘ h) x).range ⊔
-        (((tangentSpaceCast IP (Φ (g z)) (Φ (h x))).toContinuousLinearMap).comp
-          (mfderiv IZ IP (Φ ∘ g ∘ Subtype.val) z)).range = ⊤ ↔
-      (mfderiv IX IN h x).range ⊔
-        (((tangentSpaceCast IN (g z) (h x)).toContinuousLinearMap).comp
-          (mfderiv IZ IN g z)).range = ⊤ := by
-  rw [← sup_range_mfderiv_comp_eq_top_iff hz hΦ hh hg]
-  have hval : IsLocalDiffeomorphAt IZ IZ ∞ (Subtype.val : u → Z) z :=
-    TauCeti.isLocalDiffeomorph_subtype_val z
-  rw [show Φ ∘ g ∘ Subtype.val = (Φ ∘ g) ∘ (Subtype.val : u → Z) from rfl,
-    hval.mfderiv_comp (by simp), ← ContinuousLinearMap.comp_assoc,
-    ContinuousLinearMap.toLinearMap_comp (_ : TangentSpace IZ (z : Z) →L[ℝ] _),
-    LinearMap.range_comp_of_range_eq_top]
-  exact LinearMap.range_eq_top.mpr (hval.isInvertible_mfderiv (by simp)).surjective
-
 /-- **Reduction to a compact envelope.** Let `Φ` be a partial diffeomorphism from `N` to `P` whose
 source contains the closure `K` of the range of `f : X → N`, assumed compact. Suppose that for
 every neighbourhood `D'` of the diagonal of `P`, the map `Φ ∘ f` is homotopic relative to `C`,
@@ -168,6 +122,8 @@ private theorem exists_homotopyRel_of_partialDiffeomorph [T2Space P]
     hΦf' ▸ hT', ⟨⟨⟨fun p ↦ e.symm (FP p), e.continuousOn_symm.comp_continuous FP.continuous
       fun p ↦ (htr p.1 p.2).1⟩, fun x ↦ ?_, fun x ↦ ?_⟩, fun t x hx ↦ ?_⟩,
     fun t x ↦ (htr t x).2⟩
+  -- The first two goals read the new homotopy at times `0` and `1` through the coercions of its
+  -- bundled structures; `change` states them for the underlying map `e.symm ∘ FP`.
   · change e.symm (FP (0, x)) = f x
     rw [FP.apply_zero]
     exact e.left_inv (hfK x)
@@ -204,8 +160,8 @@ private theorem sup_range_mfderiv_comp_sourceOpens_eq_top (Φ : PartialDiffeomor
       (((tangentSpaceCast IP (Φ (g z)) (Φ (k x))).toContinuousLinearMap).comp
         (mfderiv IZ IP (Φ ∘ g ∘ Subtype.val) z)).range = ⊤ := by
   have hkz : k x = g z := Φ.toOpenPartialHomeomorph.injOn hkΦ z.property hxz
-  exact (sup_range_mfderiv_comp_subtypeVal_eq_top_iff hkz (Φ.isLocalDiffeomorphAt _ _ _ hkΦ) hk
-    (hg.mdifferentiableAt (by simp))).2 (htr hkz)
+  exact (IsLocalDiffeomorphAt.sup_range_mfderiv_comp_subtypeVal_eq_top_iff hkz
+    (Φ.isLocalDiffeomorphAt _ _ _ hkΦ) hk (hg.mdifferentiableAt (by simp))).2 (htr hkz)
 
 /-- A map `k` into the source of `Φ` whose composite with `Φ` is transverse to `Φ ∘ g` on
 `sourceOpens Φ hg` is transverse to `g`. -/
@@ -220,7 +176,7 @@ private theorem sup_range_mfderiv_eq_top_of_comp_sourceOpens (Φ : PartialDiffeo
       (((tangentSpaceCast IN (g z) (k x)).toContinuousLinearMap).comp
         (mfderiv IZ IN g z)).range = ⊤ := by
   have hz : g z ∈ Φ.source := hxz ▸ hkΦ
-  exact (sup_range_mfderiv_comp_subtypeVal_eq_top_iff (z := ⟨z, hz⟩) hxz
+  exact (IsLocalDiffeomorphAt.sup_range_mfderiv_comp_subtypeVal_eq_top_iff (z := ⟨z, hz⟩) hxz
     (Φ.isLocalDiffeomorphAt _ _ _ hkΦ) hk (hg.mdifferentiableAt (by simp))).1
     (htr ⟨z, hz⟩ (congrArg Φ hxz))
 
