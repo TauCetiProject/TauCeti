@@ -93,10 +93,8 @@ private theorem tendsto_zero_of_quasiperiodic_phase
   have hdtendsto : Tendsto d atImInfty (nhds 0) :=
     UpperHalfPlane.qParam_tendsto_atImInfty (div_pos hh hbeta0)
   have hgzero : IsZeroAtImInfty g := by
-    change Tendsto g atImInfty (nhds 0)
-    convert hdtendsto.zero_mul_isBoundedUnder_le hfbdd.isBoundedUnder_le using 1
-    funext z
-    exact (hdg z).symm
+    rw [IsZeroAtImInfty, ZeroAtFilter]
+    exact (hdtendsto.zero_mul_isBoundedUnder_le hfbdd.isBoundedUnder_le).congr hdg
   exact tendsto_zero_of_exponentGauge_isZeroAtImInfty hh hbeta1 hgper hghol hgzero
 
 /-- Bounded quasiperiodicity with an expanding multiplier forces zero near the cusp. -/
