@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Action.KMS.StateSpace
 public import TauCeti.Analysis.CStarAlgebra.GNS.RadonNikodym
 public import TauCeti.Analysis.CStarAlgebra.GNS.VonNeumannAlgebra
+public import TauCeti.Analysis.CStarAlgebra.State.Tracial
 public import TauCeti.Analysis.VonNeumannAlgebra.Factor
 import TauCeti.Analysis.CStarAlgebra.Action.Covariant.RadonNikodym
 import TauCeti.Analysis.CStarAlgebra.Action.GaussianSmearing
@@ -41,6 +42,9 @@ in `Z`.
   operator of a dominated β-KMS functional lies in `M ⊓ M.commutant`.
 * `TauCeti.CStarAction.mem_extremePoints_kmsStates_iff`: a β-KMS state is an extreme point of
   `α.kmsStates β` if and only if its GNS von Neumann algebra `M` is a factor.
+* `TauCeti.mem_extremePoints_tracialStates_iff`: the case of the trivial action, for tracial
+  states; in particular a unique tracial state has a factor GNS von Neumann algebra
+  (`TauCeti.isFactor_gnsVonNeumannAlgebra_of_forall_eq`).
 
 ## References
 
@@ -338,3 +342,31 @@ theorem mem_extremePoints_kmsStates_iff (α : CStarAction (Multiplicative ℝ) A
     rw [hc₁, hc₂, smul_smul, ← add_smul]
 
 end TauCeti.CStarAction
+
+namespace TauCeti
+
+variable {A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+
+/-- **Extreme tracial states are the factor tracial states.** A tracial state is an extreme point
+of the tracial state space `T(A)` if and only if its GNS von Neumann algebra is a factor. -/
+theorem mem_extremePoints_tracialStates_iff {τ : A →P[ℂ] ℂ} (hτ : τ.IsTracialState) :
+    StrongDual.toWeakDual (τ : A →L[ℂ] ℂ) ∈ extremePoints ℝ (tracialStates A) ↔
+      τ.toPositiveLinearMap.gnsVonNeumannAlgebra.IsFactor := by
+  rw [tracialStates_eq_kmsStates 0]
+  exact CStarAction.mem_extremePoints_kmsStates_iff _ 0 τ
+    (CStarAction.isKMSState_trivial_iff_isTracialState.2 hτ)
+
+/-- **A unique tracial state is a factor state.** If `τ` is the only tracial state of `A`, its GNS
+von Neumann algebra is a factor. -/
+theorem isFactor_gnsVonNeumannAlgebra_of_forall_eq {τ : A →P[ℂ] ℂ} (hτ : τ.IsTracialState)
+    (huniq : ∀ φ : A →P[ℂ] ℂ, φ.IsTracialState → φ = τ) :
+    τ.toPositiveLinearMap.gnsVonNeumannAlgebra.IsFactor := by
+  refine (mem_extremePoints_tracialStates_iff hτ).1 ?_
+  have h : tracialStates A = {StrongDual.toWeakDual (τ : A →L[ℂ] ℂ)} := by
+    refine Set.eq_singleton_iff_unique_mem.2 ⟨toWeakDual_mem_tracialStates_iff.2 hτ, fun φ hφ ↦ ?_⟩
+    obtain ⟨φ', hφ', rfl⟩ := mem_tracialStates_iff_exists_isTracialState.1 hφ
+    rw [huniq φ' hφ']
+  rw [h, extremePoints_singleton]
+  exact mem_singleton _
+
+end TauCeti
