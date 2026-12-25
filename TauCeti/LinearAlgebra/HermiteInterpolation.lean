@@ -954,6 +954,12 @@ noncomputable def hermiteCubic : K[X] :=
   C ya + C da * (X - C a) + C ((yb - ya - da * (b - a)) / (b - a) ^ 2) * (X - C a) ^ 2 +
     C ((da + db) / (b - a) ^ 2 - 2 * (yb - ya) / (b - a) ^ 3) * (X - C a) ^ 2 * (X - C b)
 
+/-- The value of the cubic Hermite interpolant at `x`, in Newton form. -/
+theorem eval_hermiteCubic (x : K) : (hermiteCubic a b ya da yb db).eval x =
+    ya + da * (x - a) + (yb - ya - da * (b - a)) / (b - a) ^ 2 * (x - a) ^ 2 +
+      ((da + db) / (b - a) ^ 2 - 2 * (yb - ya) / (b - a) ^ 3) * (x - a) ^ 2 * (x - b) := by
+  simp [hermiteCubic]
+
 /-- The cubic Hermite interpolant takes the value `ya` at `a`, even when `a = b`. -/
 @[simp]
 theorem eval_hermiteCubic_left : (hermiteCubic a b ya da yb db).eval a = ya := by
