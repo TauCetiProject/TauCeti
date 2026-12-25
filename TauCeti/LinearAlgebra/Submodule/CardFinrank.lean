@@ -125,8 +125,8 @@ theorem card_submodule_le_finrank_eq_gaussianBinomial (U : Submodule K V) (k : �
 omit [Fintype K] [Finite V] in
 /-- **The number of subspaces of a given dimension in an interval.** Between subspaces `W ≤ U` there
 are `[dim U - dim W, k - dim W]_q` subspaces of dimension `k ≥ dim W`. -/
-theorem card_submodule_Icc_finrank_eq_gaussianBinomial [Finite K] [FiniteDimensional K V]
-    {W U : Submodule K V} (hWU : W ≤ U) {k : ℕ} (hk : finrank K W ≤ k) :
+theorem card_submodule_Icc_finrank_eq_gaussianBinomial [Finite K]
+    {W U : Submodule K V} [FiniteDimensional K U] (hWU : W ≤ U) {k : ℕ} (hk : finrank K W ≤ k) :
     Nat.card {Y : Submodule K V // W ≤ Y ∧ Y ≤ U ∧ finrank K Y = k} =
       gaussianBinomial (Nat.card K) (finrank K U - finrank K W) (k - finrank K W) := by
   have := Fintype.ofFinite K

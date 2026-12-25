@@ -8,7 +8,9 @@ module
 public import TauCeti.LinearAlgebra.Submodule.Flag.Basic
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Multinomial
 public import Mathlib.Order.Interval.Finset.Fin
+import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import Mathlib.FieldTheory.Finiteness
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import TauCeti.Algebra.Group.Subgroup.Sdiff
 import TauCeti.LinearAlgebra.Submodule.CardFinrank
 import TauCeti.Order.Fin.Basic
@@ -58,11 +60,12 @@ section Finite
 
 variable [Finite K] [FiniteDimensional K V]
 
+omit [FiniteDimensional K V] in
 /-- **Chains of subspaces of prescribed dimensions inside a subspace.** For dimensions `d₀, …, dₖ`
 with `dₖ = dim U`, the chains `W₀ ≤ ⋯ ≤ Wₖ₋₁` of subspaces of `U` with `dim Wᵢ = dᵢ` number
 `∏_{i < k} [dᵢ₊₁, dᵢ]_q`. If the `dᵢ` are not weakly increasing, both sides are `0`. -/
-theorem card_partialFlag_le_eq_prod_gaussianBinomial (U : Submodule K V) {k : ℕ}
-    (d : Fin (k + 1) → ℕ) (hd : d (Fin.last k) = finrank K U) :
+theorem card_partialFlag_le_eq_prod_gaussianBinomial (U : Submodule K V)
+    [FiniteDimensional K U] {k : ℕ} (d : Fin (k + 1) → ℕ) (hd : d (Fin.last k) = finrank K U) :
     Nat.card {W : Fin k → Submodule K V //
         Monotone W ∧ (∀ i, W i ≤ U) ∧ ∀ i, finrank K (W i) = d i.castSucc} =
       ∏ i : Fin k, gaussianBinomial (Nat.card K) (d i.succ) (d i.castSucc) := by
@@ -74,11 +77,19 @@ theorem card_partialFlag_le_eq_prod_gaussianBinomial (U : Submodule K V) {k : �
         uniq := fun _ ↦ Subtype.ext (Subsingleton.elim _ _) }
     rw [Nat.card_unique, Fin.prod_univ_zero]
   | succ k ih =>
-    have : Finite V := Module.finite_of_finite K
-    have : Finite (Submodule K V) := .of_injective _ SetLike.coe_injective
+    have : Finite U := Module.finite_of_finite K
+    have : Finite (Submodule K U) := .of_injective _ SetLike.coe_injective
+    have : Finite (Set.Iic U) := .of_equiv _ U.mapIic.toEquiv
     -- the largest subspace of the chain, of dimension `d k`
     let Top := {Y : Submodule K V // Y ≤ U ∧ finrank K Y = d (Fin.last k).castSucc}
-    have : Fintype Top := @Fintype.ofFinite _ Subtype.finite
+    have : Finite Top :=
+      .of_injective _ (Subtype.impEmbedding _ (· ∈ Set.Iic U) fun _ hY ↦ hY.1).injective
+    have : Fintype Top := .ofFinite _
+    have (Y : Top) : FiniteDimensional K Y.val := finiteDimensional_of_le Y.property.1
+    have (Y : Top) : Finite {W : Fin k → Submodule K V //
+        Monotone W ∧ (∀ i, W i ≤ Y.val) ∧ ∀ i, finrank K (W i) = d i.castSucc.castSucc} :=
+      .of_injective (fun W i ↦ (⟨W.val i, (W.property.2.1 i).trans Y.property.1⟩ : Set.Iic U))
+        fun _ _ h ↦ Subtype.ext (funext fun i ↦ congrArg Subtype.val (congrFun h i))
     let e : {W : Fin (k + 1) → Submodule K V //
           Monotone W ∧ (∀ i, W i ≤ U) ∧ ∀ i, finrank K (W i) = d i.castSucc} ≃
         Σ Y : Top, {W : Fin k → Submodule K V //
@@ -119,7 +130,6 @@ theorem card_partialFlag_eq_qMultinomial {k : ℕ} (a : Fin (k + 1) → ℕ)
     Nat.card {W : Fin k → Submodule K V //
         Monotone W ∧ ∀ i, finrank K (W i) = ∑ j ∈ Iic i.castSucc, a j} =
       Multiset.qMultinomial (Nat.card K) (univ.val.map a) := by
-  have hIic (i : Fin (k + 1)) : ({b | b ≤ i} : Finset (Fin (k + 1))) = Iic i := by ext; simp
   rw [card_partialFlag_eq_prod_gaussianBinomial (fun i ↦ ∑ j ∈ Iic i, a j)
       (by rw [← ha, ← Fin.top_eq_last, Iic_top]),
     ← prod_gaussianBinomial_eq_qMultinomial, Fin.prod_univ_succ]
@@ -127,12 +137,9 @@ theorem card_partialFlag_eq_qMultinomial {k : ℕ} (a : Fin (k + 1) → ℕ)
   rw [hzero, gaussianBinomial_self, one_mul]
   refine prod_congr rfl fun i _ ↦ ?_
   have hsucc : ∑ j ∈ Iic i.succ, a j = ∑ j ∈ Iic i.castSucc, a j + a i.succ := by
-    have h : Iic i.succ = insert i.succ (Iic i.castSucc) := by
-      ext j
-      simp only [mem_Iic, mem_insert, Fin.le_def, Fin.ext_iff, Fin.val_succ, Fin.val_castSucc]
-      omega
-    rw [h, sum_insert (by simp), add_comm]
-  rw [hIic, hsucc, gaussianBinomial_symm_add]
+    have h : Iio i.succ = Iic i.castSucc := by ext; simp [Fin.le_castSucc_iff]
+    rw [← sum_Iio_add_eq_sum_Iic, h]
+  rw [filter_ge_eq_Iic, hsucc, gaussianBinomial_symm_add]
 
 /-- **The number of partial flags of a given type**, with the q-factorials cleared: for a weak
 composition `a` of `dim V` into `k + 1` parts, the number of chains `W₀ ≤ ⋯ ≤ Wₖ₋₁` of subspaces of

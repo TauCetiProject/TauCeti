@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Basis.Flag
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.Order.OrderIsoNat
+import Mathlib.RingTheory.Artinian.Module
 import TauCeti.Data.Fin.FlagRange
 import TauCeti.LinearAlgebra.Basis.Flag
 import TauCeti.LinearAlgebra.Dimension.CovBy
@@ -82,14 +84,7 @@ variable [FiniteDimensional K V]
 /-- Every complete flag of an `n`-dimensional space is the flag of a basis. -/
 theorem exists_basis_toFlag_eq (Φ : Flag (Submodule K V)) (hn : finrank K V = n) :
     ∃ b : Basis (Fin n) K V, b.toFlag = Φ := by
-  -- the dimension embeds the chain `Φ` in `{0, …, n}`
-  have hinj : Function.Injective fun W : Φ ↦ (⟨finrank K W.val,
-      Nat.lt_succ_of_le W.val.finrank_le⟩ : Fin (finrank K V + 1)) := fun W W' h ↦ by
-    have h : finrank K W.val = finrank K W'.val := congrArg Fin.val h
-    rcases Φ.le_or_le W.property W'.property with hle | hle
-    · exact Subtype.ext (eq_of_le_of_finrank_eq hle h)
-    · exact Subtype.ext (eq_of_le_of_finrank_eq hle h.symm).symm
-  have : Finite Φ := Finite.of_injective _ hinj
+  have : Finite Φ := Φ.chain_lt.finite_of_wellFoundedLT_of_wellFoundedGT.to_subtype
   obtain ⟨m, f, h0, hlast, hcov, rfl⟩ := Φ.exists_rangeFin_eq
   -- along a saturated chain the dimension goes up by one at each step
   have hdim (i : Fin (m + 1)) : finrank K (f i) = i := by
@@ -130,10 +125,12 @@ noncomputable def flagEquiv (hn : finrank K V = n) : Flag (Submodule K V) ≃
         ⟨W.property.1.monotone i.castSucc_lt_succ.le, by simp [W.property.2]⟩).wcovBy
   left_inv Φ := by
     conv_rhs => rw [← (Φ.exists_basis_toFlag_eq hn).choose_spec]
-    exact SetLike.ext fun _ ↦ Iff.rfl
+    exact SetLike.ext fun _ ↦ by rw [Flag.mem_rangeFin, Basis.mem_toFlag]
   right_inv W := by
     refine Subtype.ext (((Basis.flag_strictMono _).range_inj_of_wellFoundedLT W.property.1).1 ?_)
-    exact congrArg SetLike.coe (Flag.exists_basis_toFlag_eq _ hn).choose_spec
+    exact Set.ext fun U ↦ by
+      rw [Set.mem_range, Set.mem_range, ← Basis.mem_toFlag,
+        (Flag.exists_basis_toFlag_eq _ hn).choose_spec, Flag.mem_rangeFin]
 
 /-- The members of the complete flag with the sequence `W` of subspaces are the terms of `W`. -/
 @[simp]
@@ -160,7 +157,7 @@ theorem flagEquiv_toFlag (hn : finrank K V = n) (b : Basis (Fin n) K V) :
     (flagEquiv hn b.toFlag).val = b.flag := by
   refine congrArg Subtype.val (?_ : _ = (⟨b.flag, b.flag_strictMono, by simp⟩ : Subtype _))
   rw [← Equiv.eq_symm_apply]
-  exact SetLike.ext fun _ ↦ Iff.rfl
+  exact SetLike.ext fun _ ↦ by rw [Basis.mem_toFlag, mem_flagEquiv_symm]
 
 end Submodule
 
