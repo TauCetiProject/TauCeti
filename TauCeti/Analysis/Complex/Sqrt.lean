@@ -36,7 +36,8 @@ real `x` squares to `x` (`Complex.sq_ofReal_sqrt`, and `Complex.sq_ofReal_sqrt_t
 these at `x = 2` are the arithmetic facts behind `e^{π i / 4} = (1 + i) / √2`. It also follows
 that `i√x` squares to `-x` (`Complex.I_mul_ofReal_sqrt_sq`). On the real axis the principal
 square root of `x` is `√x` for `x ≥ 0` (`Complex.sqrt_ofReal_of_nonneg`) and `√(-x) i` for `x ≤ 0`
-(`Complex.sqrt_ofReal_of_nonpos`).
+(`Complex.sqrt_ofReal_of_nonpos`). The principal square root has norm `√‖z‖`
+(`Complex.norm_sqrt`).
 -/
 
 public section
@@ -55,6 +56,11 @@ theorem mul_self_ofReal_sqrt {x : ℝ} (hx : 0 ≤ x) : (√x : ℂ) * √x = x 
 @[simp]
 theorem sq_sqrt (z : ℂ) : sqrt z ^ 2 = z :=
   cpow_ofNat_inv_pow z 2
+
+/-- The principal square root has norm `√‖z‖`. -/
+@[simp]
+theorem norm_sqrt (z : ℂ) : ‖sqrt z‖ = √‖z‖ := by
+  rw [← Real.sqrt_sq (norm_nonneg (sqrt z)), ← norm_pow, sq_sqrt]
 
 /-- The principal square root vanishes only at zero. -/
 @[simp]
