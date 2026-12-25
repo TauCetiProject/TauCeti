@@ -80,6 +80,12 @@ theorem degreeValuation_of_not_prime {p : ℕ} (hp : ¬p.Prime) (χ : G → K) :
     degreeValuation p χ = 0 := by
   rw [degreeValuation_def, Nat.factorization_eq_zero_of_not_prime _ hp]
 
+/-- The trivial character has degree `1`, so the exponent of every `p` in its degree is `0`. -/
+@[simp]
+theorem degreeValuation_const_one [CharZero K] (p : ℕ) :
+    degreeValuation p (fun _ : G ↦ (1 : K)) = 0 := by
+  rw [degreeValuation_eq (n := 1) (by simp), Nat.factorization_one, zero_apply]
+
 /-- A linear character has degree `1`, so the exponent of every `p` in its degree is `0`. -/
 @[simp]
 theorem degreeValuation_linear {G K : Type*} [Monoid G] [Semiring K] [CharZero K] (p : ℕ)
@@ -90,12 +96,12 @@ end DegreeValuation
 
 section DegreeOfCharacter
 
-variable {G K : Type*} [Group G] [Field K] [CharZero K]
+variable {G K : Type*} [Field K] [CharZero K]
 
 /-- The exponent of `p` in the degree of the character of a representation `V` is the exponent of
 `p` in `dim V`. -/
 @[simp]
-theorem degreeValuation_character {V : Type*} [AddCommGroup V] [Module K V] (p : ℕ)
+theorem degreeValuation_character [Monoid G] {V : Type*} [AddCommGroup V] [Module K V] (p : ℕ)
     (ρ : Representation K G V) :
     degreeValuation p ρ.character = (Module.finrank K V).factorization p := by
   by_cases hV : FiniteDimensional K V
@@ -107,8 +113,8 @@ theorem degreeValuation_character {V : Type*} [AddCommGroup V] [Module K V] (p :
 
 /-- **The exponent of `p` in the degree of an absolutely irreducible character is at most that in
 `|G|`**, since the degree divides `|G|`. -/
-theorem _root_.Representation.IsAbsolutelyIrreducible.degreeValuation_character_le [Finite G]
-    {V : Type*} [AddCommGroup V] [Module K V] {ρ : Representation K G V}
+theorem _root_.Representation.IsAbsolutelyIrreducible.degreeValuation_character_le [Group G]
+    [Finite G] {V : Type*} [AddCommGroup V] [Module K V] {ρ : Representation K G V}
     (hρ : ρ.IsAbsolutelyIrreducible) (p : ℕ) :
     degreeValuation p ρ.character ≤ (Nat.card G).factorization p := by
   have := hρ.finiteDimensional
@@ -120,7 +126,7 @@ open CategoryTheory in
 most that in `|G|`.** The field `K` splits `G`: every simple finite-dimensional representation of
 `G` over `K` has a one-dimensional endomorphism space. This applies to every character of a block,
 by `TauCeti.blockCharacters_subset_irreducibleCharacters`. -/
-theorem degreeValuation_le_of_mem_irreducibleCharacters [Finite G]
+theorem degreeValuation_le_of_mem_irreducibleCharacters [Group G] [Finite G]
     (hK : ∀ V : FDRep K G, Simple V → Module.finrank K (V ⟶ V) = 1) (p : ℕ) {χ : G → K}
     (hχ : χ ∈ irreducibleCharacters K G) :
     degreeValuation p χ ≤ (Nat.card G).factorization p := by

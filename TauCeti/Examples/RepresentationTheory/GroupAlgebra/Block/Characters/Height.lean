@@ -79,9 +79,7 @@ variable [Algebra O K]
 /-- `S₃`, `p = 2`: the trivial character is a character of height zero of the block `b₀`. -/
 theorem one_mem_heightZeroCharacters_b₀ :
     (fun _ ↦ 1 : S₃ → K) ∈ heightZeroCharacters K 2 π (b₀ O : MonoidAlgebra O S₃) :=
-  mem_heightZeroCharacters_iff.2 ⟨one_mem_blockCharacters_b₀, by
-    simpa only [one_apply, Units.val_one] using
-      characterHeight_linear 2 _ (1 : S₃ →* Kˣ)⟩
+  mem_heightZeroCharacters_iff.2 ⟨one_mem_blockCharacters_b₀, characterHeight_const_one 2 _⟩
 
 /-- `S₃`, `p = 2`: the sign character is a character of height zero of the block `b₀`. -/
 theorem sign_mem_heightZeroCharacters_b₀ :
@@ -162,11 +160,10 @@ example (ψ : AddChar (ZMod 4) K) :
 
 -- The trivial character of the trivial group has height `0` and defect `0` at every prime.
 example (p : ℕ) [Fact p.Prime] :
-    characterHeight p (1 : MonoidAlgebra (ZMod p) (Multiplicative Unit)) (fun _ ↦ (1 : K)) = 0 := by
-  simpa only [one_apply, Units.val_one] using
-    characterHeight_linear p _ (1 : Multiplicative Unit →* Kˣ)
+    characterHeight p (1 : MonoidAlgebra (ZMod p) (Multiplicative Unit)) (fun _ ↦ (1 : K)) = 0 :=
+  characterHeight_const_one p _
 
 example (p : ℕ) : characterDefect p (fun _ : Multiplicative Unit ↦ (1 : K)) = 0 := by
-  simpa using characterDefect_linear p (1 : Multiplicative Unit →* Kˣ)
+  simp
 
 end TauCeti.Examples.CharacterHeight

@@ -116,6 +116,12 @@ theorem characterDefect_add_degreeValuation
     characterDefect p χ + degreeValuation p χ = (Nat.card G).factorization p := by
   rw [characterDefect_def, Nat.sub_add_cancel hχ]
 
+/-- The trivial character has defect `a`, where `|G|_p = p ^ a`. -/
+@[simp]
+theorem characterDefect_const_one [CharZero K] (p : ℕ) :
+    characterDefect p (fun _ : G ↦ (1 : K)) = (Nat.card G).factorization p := by
+  rw [characterDefect_def, degreeValuation_const_one, Nat.sub_zero]
+
 /-- A linear character has defect `a`, where `|G|_p = p ^ a`. -/
 @[simp]
 theorem characterDefect_linear {K : Type*} [Semiring K] [CharZero K] (p : ℕ) (χ : G →* Kˣ) :
@@ -138,6 +144,12 @@ theorem characterHeight_one [Nontrivial k] [Finite G] (p : ℕ) (χ : G → K) :
 theorem characterHeight_eq_zero_iff : characterHeight p e χ = 0 ↔
     degreeValuation p χ ≤ (Nat.card G).factorization p - blockDefect p e := by
   rw [characterHeight_def, Nat.sub_eq_zero_iff_le]
+
+/-- The trivial character has height `0` in every block. -/
+@[simp]
+theorem characterHeight_const_one [CharZero K] (p : ℕ) (e : MonoidAlgebra k G) :
+    characterHeight p e (fun _ : G ↦ (1 : K)) = 0 := by
+  rw [characterHeight_def, degreeValuation_const_one, Nat.zero_sub]
 
 /-- A linear character has height `0` in every block. -/
 @[simp]
