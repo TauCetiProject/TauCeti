@@ -67,6 +67,7 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 ## Main definitions
 
 * `TauCeti.FramedHermitianSpace E s`: the hermitian spaces with an adelic frame of signs `s`.
+* `TauCeti.FramedHermitianSpace.castSigns`: the same space read with signs `s'`, given `s = s'`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding`, `rationalPoints`, `finiteRationalPoints`:
   the embedding `γ ↦ x⁻¹ γ x` and the groups `Γ_V` and `Γ_{V,f}`, and
   `TauCeti.FramedHermitianSpace.infiniteRationalEmbedding`, `finiteRationalEmbedding`: the
@@ -132,6 +133,8 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 * `TauCeti.FramedHermitianSpace.mem_finiteRationalPoints_standard_iff`: `Γ_{I_n,f}` consists of
   the elements of `G_f` with entries in `E` (adapted from grh-lean `New.mem_stdRatPoints_iff`).
 * `TauCeti.FramedHermitianSpace.mem_lattice_standard_iff`: the lattice of `I_n` is `𝓞_E^n`.
+* `TauCeti.FramedHermitianSpace.mem_lattice_iff_of_frame_snd_eq_mul`: if the finite frame is
+  `B k` with `k ∈ GL_n(Ô)`, the lattice is the set of vectors with integral coordinates in `B`.
 * `TauCeti.FramedHermitianSpace.forall_col_mem_lattice_iff`: the columns of a (possibly
   rectangular) matrix `Y` lie in `Λ_V` exactly when all entries of `x_f⁻¹ Y` are integral finite
   adeles (adapted from Tau Ceti PR #51030 by sqrt-of-2).
@@ -210,6 +213,26 @@ its image over the infinite adeles back to the invertible `diag(s)`. -/
 theorem isUnit_gram : IsUnit V.gram :=
   isUnit_of_star_mul_map_mul_eq_diagonal (algebraMap E (InfiniteAdeleRing E)) s
     V.star_mul_gram_mul_fst
+
+/-- The space `V` with its signs rewritten along an equality `s = s'`: the same Gram matrix and
+frame. -/
+def castSigns {s' : ι → ℤˣ} (h : s = s') : FramedHermitianSpace E s' where
+  gram := V.gram
+  frame := V.frame
+  star_mul_gram_mul_fst := h ▸ V.star_mul_gram_mul_fst
+  star_mul_gram_mul_snd := V.star_mul_gram_mul_snd
+
+/-- Rewriting the signs keeps the Gram matrix. -/
+@[simp]
+theorem gram_castSigns {s' : ι → ℤˣ} (h : s = s') : (V.castSigns h).gram = V.gram := (rfl)
+
+/-- Rewriting the signs keeps the frame. -/
+@[simp]
+theorem frame_castSigns {s' : ι → ℤˣ} (h : s = s') : (V.castSigns h).frame = V.frame := (rfl)
+
+/-- Rewriting the signs along `rfl` gives back the space. -/
+@[simp]
+theorem castSigns_rfl : V.castSigns rfl = V := (rfl)
 
 /-- The matrix `J x_∞` is invertible. -/
 theorem isUnit_gram_map_mul_frame_fst :
@@ -776,6 +799,21 @@ theorem mem_lattice_iff {y : ι → E} :
   -- `E`, which agrees with it only up to unfolding.
   exact Iff.rfl
 
+/-- If the finite frame of `V` is `B k` with `k ∈ GL_n(Ô)`, the lattice of `V` consists of the
+vectors whose coordinates in `B` are integral finite adeles. -/
+theorem mem_lattice_iff_of_frame_snd_eq_mul {B : Matrix ι ι 𝔸ᶠ[E]} {k : GL ι 𝔸ᶠ[E]}
+    (hk : k ∈ (FiniteAdeleRing.integralGL E ι).range)
+    (h : (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) = B * k) {y : ι → E} :
+    y ∈ V.lattice ↔ ∀ i, (B⁻¹ *ᵥ (algebraMap E 𝔸ᶠ[E] ∘ y)) i ∈
+      FiniteAdeleRing.integralAdeles (𝓞 E) E := by
+  -- `B = x_f k⁻¹`, so `B⁻¹ y = k (x_f⁻¹ y)`, and `k ∈ GL_n(Ô)` preserves integrality.
+  obtain rfl : B = ((V.frame.2 * k⁻¹ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) := by
+    rw [Units.val_mul, h, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,
+      Matrix.mul_one]
+  rw [mem_lattice_iff, ← Matrix.coe_units_inv, _root_.mul_inv_rev, inv_inv, Units.val_mul,
+    ← mulVec_mulVec]
+  exact (FiniteAdeleRing.forall_mulVec_mem_integralAdeles_iff hk).symm
+
 /-- The columns of a matrix `Y` over `E` belong to the point lattice precisely when applying the
 inverse finite frame to `Y` yields a matrix of integral finite adeles. -/
 theorem forall_col_mem_lattice_iff {κ : Type*} (Y : Matrix ι κ E) :
@@ -921,6 +959,15 @@ theorem rationalEmbedding_op_smul (x : adelicUnitaryGroup E s) (γ : unitaryGrou
   simpa only [MulOpposite.unop_op, MulAut.conj_apply, inv_inv] using
     V.rationalEmbedding_smul (MulOpposite.op x) γ
 
+/-- **A rational point of a moved space moves the space by a rational point**: moving `V · g` by the
+point `γ` embedded in it is moving `V` by `γ g`. -/
+theorem op_rationalEmbedding_smul_op_smul (g : adelicUnitaryGroup E s)
+    (γ : unitaryGroupOf V.gram) :
+    MulOpposite.op ((MulOpposite.op g • V).rationalEmbedding γ) • MulOpposite.op g • V =
+      MulOpposite.op (V.rationalEmbedding γ * g) • V := by
+  rw [smul_smul, ← MulOpposite.op_mul, rationalEmbedding_op_smul, ← mul_assoc, ← mul_assoc,
+    mul_inv_cancel, one_mul]
+
 /-- **Rational points of a moved space**: `Γ_{V·g} = g⁻¹ Γ_V g`. -/
 theorem rationalPoints_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) :
     (g • V).rationalPoints = V.rationalPoints.map (MulAut.conj g.unop⁻¹).toMonoidHom := by
@@ -1051,15 +1098,14 @@ theorem exists_nsmul_mulVec_mem_lattice_smul {Ω : Set (finiteAdelicUnitaryGroup
 theorem lattice_smul_of_mem_integralAdelicUnitaryGroup (g : (adelicUnitaryGroup E s)ᵐᵒᵖ)
     (hg : adelicUnitaryGroup.finitePart E s g.unop ∈ integralAdelicUnitaryGroup E ι) :
     (g • V).lattice = V.lattice := by
-  -- `(x g)_f⁻¹ y = g_f⁻¹ (x_f⁻¹ y)`, and `g_f⁻¹ ∈ GL_n(Ô)` preserves the integral vectors.
-  have hg' : (g.unop : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2⁻¹ ∈
+  -- `(x g)_f = x_f g_f` with `g_f ∈ GL_n(Ô)`.
+  have hg' : (g.unop : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 ∈
       (FiniteAdeleRing.integralGL E ι).range := by
-    simpa only [InvMemClass.coe_inv, adelicUnitaryGroup.coe_finitePart] using
-      mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.1 (inv_mem hg)
+    simpa only [adelicUnitaryGroup.coe_finitePart] using
+      mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.1 hg
   ext y
-  rw [mem_lattice_iff, mem_lattice_iff, frame_smul, Prod.snd_mul, _root_.mul_inv_rev,
-    Units.val_mul, ← mulVec_mulVec]
-  exact FiniteAdeleRing.forall_mulVec_mem_integralAdeles_iff hg'
+  rw [(g • V).mem_lattice_iff_of_frame_snd_eq_mul hg'
+    (by rw [frame_smul, Prod.snd_mul, Units.val_mul]), mem_lattice_iff, Matrix.coe_units_inv]
 
 /-! ### The standard space -/
 

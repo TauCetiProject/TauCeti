@@ -141,10 +141,8 @@ theorem apply_detNormOne (h : Φ.IsTameFor 𝔪 ν d χ) (k : integralAdelicUnit
   obtain ⟨-, Q, hQ, ψ, hν, -, rfl⟩ := isTameFor_iff.1 h
   rw [hν.apply_detNormOne, tamePartCharacter_apply]
   refine Finset.prod_congr rfl fun v _ ↦ congrArg (ψ v) (Units.ext ?_)
-  obtain ⟨a, rfl⟩ := (integralAdelicUnitaryGroupEquiv E ι).surjective k
-  rw [residueProj_apply, integralProj_integralAdelicUnitaryGroupEquiv,
-    integralAdelicUnitaryReduction_apply, MulEquiv.symm_apply_apply,
-    GeneralLinearGroup.map_det, GeneralLinearGroup.map_det, GeneralLinearGroup.map_det]
+  rw [residueProj_eq_map_integralAdelicUnitaryReduction ((hQ v.val).1 v.property),
+    GeneralLinearGroup.map_det]
   simp
 
 /-- If `ν` is tame for `𝔪` with character `χ`, then `ν(det (1, k)) = χ(det(k mod 𝔪))` for the point

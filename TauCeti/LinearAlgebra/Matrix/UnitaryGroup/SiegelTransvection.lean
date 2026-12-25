@@ -42,6 +42,8 @@ With `w = -u` and `c = -ς`, `S(x, w, c)` is the Eichler map
 ## Main results
 
 * `Matrix.star_siegelTransvection_mul_mul_self`: `star S J S = J` under the same hypotheses.
+* `Matrix.IsHermitian.sub_mul_norm_add_star_add_norm`: if `τ + star τ = 1` and `star β = -β`, then
+  `c = β - τ * h(w, w)` satisfies `c + star c + h(w, w) = 0`.
 
 ## Attribution
 
@@ -79,6 +81,15 @@ theorem star_siegelTransvection_mul_mul_self (hJ : J.IsHermitian) (hx : star x �
     (by rwa [one_mul, one_mul])
 
 omit [DecidableEq n] in
+/-- For a Hermitian form `h`, a scalar `τ` with `τ + star τ = 1` and a skew-adjoint `β`, the scalar
+`β - τ * h(w, w)` is an admissible parameter for a Siegel transformation. -/
+theorem IsHermitian.sub_mul_norm_add_star_add_norm (hJ : J.IsHermitian) {τ β : R}
+    (hτ : τ + star τ = 1) (hβ : star β = -β) (w : n → R) :
+    (β - τ * (star w ⬝ᵥ J *ᵥ w)) + star (β - τ * (star w ⬝ᵥ J *ᵥ w)) + star w ⬝ᵥ J *ᵥ w = 0 := by
+  simp only [star_sub, star_mul', hβ, hJ.star_dotProduct_mulVec_comm w w]
+  linear_combination -(star w ⬝ᵥ J *ᵥ w) * hτ
+
+omit [DecidableEq n] in
 /-- For a Hermitian form with invertible `2`, minus half the norm is an admissible
 scalar parameter for a Siegel transformation. -/
 theorem IsHermitian.neg_half_norm_add_star_add_norm [Invertible (2 : R)]
@@ -86,8 +97,8 @@ theorem IsHermitian.neg_half_norm_add_star_add_norm [Invertible (2 : R)]
     -(⅟2 * (star w ⬝ᵥ J *ᵥ w)) + star (-(⅟2 * (star w ⬝ᵥ J *ᵥ w))) +
       star w ⬝ᵥ J *ᵥ w = 0 := by
   have h2 : star (⅟2 : R) = ⅟2 := ((IsSelfAdjoint.invOf_iff (2 : R)).2 (.ofNat 2)).star_eq
-  simp only [star_neg, star_mul', hJ.star_dotProduct_mulVec_comm w w, h2]
-  rw [← neg_add, ← smul_eq_mul, invOf_two_smul_add_invOf_two_smul R, neg_add_cancel]
+  rw [← zero_sub]
+  exact hJ.sub_mul_norm_add_star_add_norm (by rw [h2, invOf_two_add_invOf_two]) (by simp) w
 
 namespace unitaryGroupOf
 

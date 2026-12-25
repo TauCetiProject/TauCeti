@@ -26,6 +26,12 @@ For an arbitrary ring `R`, the quotient by `I = R` is the zero ring, so the diff
 `K₀(R, R) → K₀(R)` is an isomorphism; for `I = 0` the quotient map is an isomorphism and the exact
 sequence gives `K₀(R, 0) = 0`. The sequence is exact at its three interior terms for every
 two-sided ideal, and natural in morphisms of ring/ideal pairs.
+
+Extension of scalars along `ℤ → ℚ` is not full, since `1/2 : ℚ → ℚ` does not come from `ℤ → ℤ`
+(`RingHom.not_full_finiteProjectiveModulesExtendScalars_int_rat`). Still, the lower
+unipotent automorphisms of `T (P ⊞ Q)`, for `T` this extension of scalars, such as those of `ℚ²`,
+have class zero in the relative group of `ℤ → ℚ` presented by short exact sequences of triples,
+whatever their off-diagonal block.
 -/
 
 public noncomputable section
@@ -222,5 +228,22 @@ example {R : Type} [Ring R] :
   obtain ⟨y, rfl⟩ := KZero.Relative.surjective_boundary_of_injective_map f hinj z
   rw [← ofMul_toMul y, ← AlgebraicK1.map_map_of_comp_eq_id hs' y.toMul,
     KZero.Relative.boundary_ofMul_algebraicK1Map_eq_zero]
+
+/-- Let `T` be extension of scalars along `ℤ → ℚ`, and let `u` be the lower unipotent automorphism
+of `T (P ⊞ Q)` with an arbitrary off-diagonal block `r : T Q ⟶ T P`, such as `1/2 : ℚ ⟶ ℚ` for
+`P = Q = ℤ`, which is not the image of a map of `ℤ`-modules. The triple `(P ⊞ Q, u, P ⊞ Q)` is an
+extension of the identity triple on `Q` by the identity triple on `P`, so its class vanishes in the
+presentation by short exact sequences. -/
+example (P Q : FiniteProjectiveRight ℤ)
+    (r : (RingHom.op (Int.castRingHom ℚ)).finiteProjectiveModulesExtendScalars.obj Q ⟶
+      (RingHom.op (Int.castRingHom ℚ)).finiteProjectiveModulesExtendScalars.obj P) :
+    letI T := (RingHom.op (Int.castRingHom ℚ)).finiteProjectiveModulesExtendScalars
+    (RelativeExactK0.of ⟨P ⊞ Q, P ⊞ Q, T.mapBiprod P Q ≪≫ Biprod.unipotentLower r ≪≫
+      (T.mapBiprod P Q).symm⟩ :
+        RelativeExactK0.{0} (finiteProjectiveModulesExactStructure ℤᵐᵒᵖ) T) = 0 := by
+  rw [← KZero.Relative.equivRelativeExactK0_of,
+    RelativeK0.of_eq_zero_of_inl_comp_eq_of_comp_snd_eq, map_zero]
+  · simp [Biprod.ofComponents, ← Functor.map_comp, ← Functor.map_comp_assoc]
+  · simp [Biprod.ofComponents, ← Functor.map_comp]
 
 end TauCeti.Examples.KZeroRelative

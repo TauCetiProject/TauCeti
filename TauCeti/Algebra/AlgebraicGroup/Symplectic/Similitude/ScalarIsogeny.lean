@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.ScalarIsogeny
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude
+import TauCeti.Data.Rat.Lemmas
 
 /-!
 # Rational points of `GSp₂ₘ` that are not scalar multiples of symplectic matrices
@@ -68,8 +69,6 @@ multiplier `2`, which is not a square. -/
 theorem not_surjective_scalarMulPoints_rat (R : Type u) [CommRing R] [Algebra R ℚ] (m : ℕ) :
     ¬ Function.Surjective (ConstantFormSimilitude.scalarMulPoints R (m + m) (JFin m R) ℚ) := by
   rw [scalarMulPoints_surjective_iff]
-  intro h
-  have h2 : IsSquare (2 : ℚ) := (h (Units.mk0 2 two_ne_zero)).map (Units.coeHom ℚ)
-  exact Nat.prime_two.prime.not_isSquare (Rat.isSquare_ofNat_iff.mp h2)
+  exact fun h ↦ Rat.not_isSquare_two (Units.isSquare_coe_iff.mpr (h (Units.mk0 2 two_ne_zero)))
 
 end TauCeti.SymplecticSimilitude
