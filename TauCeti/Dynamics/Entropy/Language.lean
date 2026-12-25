@@ -110,8 +110,6 @@ topological entropy of the one-sided shift on any `F ⊆ ℕ → α` is the expo
 the number of words of length `n` read off `F`. -/
 theorem coverEntropy_shift_nat_eq_expGrowthSup :
     coverEntropy (shift (1 : ℕ)) F = expGrowthSup fun n ↦ (languageCount F n : ℝ≥0∞) := by
-  have hmono : Monotone fun n ↦ (languageCount F n : ℝ≥0∞) :=
-    fun _ _ h ↦ Nat.cast_le.2 (languageCount_mono F h)
   rw [coverEntropy_eq_iSup_basis Pi.hasBasis_uniformity_of_discreteUniformity]
   refine le_antisymm (iSup₂_le fun S hS ↦ ?_) ?_
   · obtain ⟨c, hc⟩ := hS.bddAbove
@@ -120,7 +118,7 @@ theorem coverEntropy_shift_nat_eq_expGrowthSup :
           expGrowthSup_monotone fun n ↦ (ENat.toENNReal_mono
             (coverMincard_shift_le_languageCount F (c := c + 1)
               (fun i hi ↦ Nat.lt_add_one_of_le (hc hi)) n)).trans_eq (by simp)
-      _ = _ := hmono.expGrowthSup_comp_add (c + 1)
+      _ = _ := expGrowthSup_comp_add (fun n ↦ (languageCount F n : ℝ≥0∞)) (c + 1)
   · refine le_iSup₂_of_le {0} (finite_singleton 0) ?_
     exact expGrowthSup_monotone fun n ↦
       (ENat.toENNReal_mono (languageCount_le_coverMincard_shift F n)).trans_eq' (by simp)

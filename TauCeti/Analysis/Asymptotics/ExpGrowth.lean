@@ -20,6 +20,8 @@ Along the times `k * n`, the upper exponential growth is at most `k` times the o
 equality when `exp (c * n) * u n` is monotone for some real `c`. This extends Mathlib's
 `Monotone.expGrowthSup_comp_mul`, the case `c = 0`.
 
+Along the shifted times `n + k`, the upper exponential growth does not change, for every sequence.
+
 For a function `f` on real horizons with `f a ≤ exp (K * (b - a)) * f b` whenever `0 ≤ a ≤ b`,
 rounding a horizon to a neighbouring integer changes `f` by at most the factor `exp |K|`. Its
 growth rates over real horizons therefore equal those of its restriction to natural horizons.
@@ -38,8 +40,8 @@ growth rates over real horizons therefore equal those of its restriction to natu
   `a ≤ c * exp (m * expGrowthSup u)`.
 * `ExpGrowth.expGrowthSup_comp_mul_of_monotone_exp_mul` — if `exp (c * n) * u n` is monotone
   for some real `c`, then `expGrowthSup (fun n ↦ u (k * n)) = k * expGrowthSup u` for `k ≠ 0`.
-* `Monotone.expGrowthSup_comp_add`: a monotone sequence has the same upper exponential growth
-  along the shifted times `n + k`.
+* `ExpGrowth.expGrowthSup_comp_add`, `ExpGrowth.expGrowthSup_comp_add_one`: every sequence has
+  the same upper exponential growth along the shifted times `n + k`.
 * `ExpGrowth.expGrowthSup_rpow` — `expGrowthSup (fun n ↦ u n ^ t) = t * expGrowthSup u` for
   real `t ≥ 0`.
 * `ExpGrowth.expGrowthSup_eq_log_of_tendsto_rpow` — if `u n ^ (1 / n) → a`, then
@@ -280,22 +282,56 @@ theorem liminf_log_div_eq_expGrowthInf_of_le_exp_mul
 
 end RealHorizon
 
-end ExpGrowth
+section Shift
 
-open ENNReal EReal ExpGrowth Filter Topology in
-/-- A monotone sequence has the same upper exponential growth along the shifted times `n + k`. -/
-theorem Monotone.expGrowthSup_comp_add {u : ℕ → ℝ≥0∞} (h : Monotone u) (k : ℕ) :
+/-- For `c < b` in `[-∞, ∞]`, eventually `c (n + 1) ≤ b n` and `c n ≤ b (n + 1)`. -/
+private theorem eventually_mul_add_one_le {c b : EReal} (h : c < b) :
+    ∀ᶠ n : ℕ in atTop, c * ((n + 1 : ℕ) : EReal) ≤ b * n ∧ c * n ≤ b * ((n + 1 : ℕ) : EReal) := by
+  obtain ⟨r, hcr, hrb⟩ := EReal.lt_iff_exists_real_btwn.1 h
+  obtain ⟨r', hrr', hr'b⟩ := EReal.lt_iff_exists_real_btwn.1 hrb
+  have hpos : 0 < r' - r := sub_pos.2 (EReal.coe_lt_coe_iff.1 hrr')
+  filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop ((|r| + |r'|) / (r' - r))]
+    with n hn
+  rw [div_le_iff₀ hpos] at hn
+  have h₁ : r * ((n : ℝ) + 1) ≤ r' * n := by linarith [le_abs_self r, abs_nonneg r']
+  have h₂ : r * (n : ℝ) ≤ r' * ((n : ℝ) + 1) := by linarith [neg_abs_le r', abs_nonneg r]
+  have hn0 : (0 : EReal) ≤ n := by exact_mod_cast Nat.zero_le n
+  have hn1 : (0 : EReal) ≤ ((n + 1 : ℕ) : EReal) := by exact_mod_cast Nat.zero_le (n + 1)
+  constructor
+  · refine (mul_le_mul_of_nonneg_right hcr.le hn1).trans ?_
+    refine le_trans ?_ (mul_le_mul_of_nonneg_right hr'b.le hn0)
+    exact_mod_cast h₁
+  · refine (mul_le_mul_of_nonneg_right hcr.le hn0).trans ?_
+    refine le_trans ?_ (mul_le_mul_of_nonneg_right hr'b.le hn1)
+    exact_mod_cast h₂
+
+/-- Shifting a sequence by one step does not change its upper exponential growth. -/
+theorem expGrowthSup_comp_add_one (u : ℕ → ℝ≥0∞) :
+    expGrowthSup (fun n ↦ u (n + 1)) = expGrowthSup u := by
+  apply le_antisymm
+  · refine expGrowthSup_le_iff.2 fun b hb ↦ ?_
+    obtain ⟨c, hc, hcb⟩ := exists_between hb
+    filter_upwards [(tendsto_add_atTop_nat 1).eventually (eventually_le_exp hc),
+      eventually_mul_add_one_le hcb] with n hn hcn
+    exact hn.trans (EReal.exp_monotone hcn.1)
+  · refine expGrowthSup_le_iff.2 fun b hb ↦ ?_
+    obtain ⟨c, hc, hcb⟩ := exists_between hb
+    obtain ⟨N, hN⟩ :=
+      eventually_atTop.1 ((eventually_le_exp hc).and (eventually_mul_add_one_le hcb))
+    filter_upwards [eventually_ge_atTop (N + 1)] with n hn
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+    have hm := hN m (by omega)
+    exact hm.1.trans (EReal.exp_monotone hm.2.2)
+
+/-- Shifting a sequence by `k` steps does not change its upper exponential growth. -/
+theorem expGrowthSup_comp_add (u : ℕ → ℝ≥0∞) (k : ℕ) :
     expGrowthSup (fun n ↦ u (n + k)) = expGrowthSup u := by
-  have hr : Tendsto (fun n : ℕ ↦ (1 : ℝ) + k * (1 / (n : ℝ))) atTop (𝓝 1) := by
-    have := (tendsto_const_nhds (x := (1 : ℝ))).add
-      ((tendsto_const_nhds (x := (k : ℝ))).mul tendsto_one_div_atTop_nhds_zero_nat)
-    rwa [mul_zero, add_zero] at this
-  have hv : Tendsto (fun n : ℕ ↦ ((n + k : ℕ) : EReal) / n) atTop (𝓝 1) := by
-    refine (EReal.tendsto_coe.2 hr).congr' ((eventually_gt_atTop 0).mono fun n hn ↦ ?_)
-    have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
-    dsimp only
-    rw [← EReal.coe_natCast, ← EReal.coe_natCast, ← EReal.coe_div, Nat.cast_add]
-    congr 1
-    field_simp
-  have := h.expGrowthSup_comp (v := fun n ↦ n + k) hv one_ne_zero (EReal.coe_ne_top 1)
-  rwa [one_mul] at this
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    simpa only [add_right_comm _ 1 k, add_assoc] using
+      (expGrowthSup_comp_add_one fun n ↦ u (n + k)).trans ih
+
+end Shift
+
+end ExpGrowth
