@@ -18,7 +18,7 @@ For any scheme morphism `f : X ⟶ Y` and finite locally free sheaf `E` on `Y`, 
 No quasi-coherence condition on `F` or finiteness condition on `f` is needed.
 
 This is the tensor identity for right derived functors
-(`CategoryTheory.Adjunction.rightDerivedTensorIdentity`), for the adjunction between pullback and
+(`CategoryTheory.Adjunction.rightDerivedTensorIdentityIso`), for the adjunction between pullback and
 direct image. It applies because tensoring by a finite locally free sheaf is exact.
 
 The structure-sheaf specialization computes the higher direct images of `f^*E` from those
@@ -58,7 +58,7 @@ def higherDirectImageTensorLeftIso (n : ℕ) :
   have : Limits.PreservesLimits (tensorLeft (F.obj (dual E).obj)) :=
     (tensorLeftAdjunction (F.obj (dual E).obj) (F.obj E.obj)).rightAdjoint_preservesLimits
   have := (Scheme.Modules.pushforward f).additive_of_preserves_binary_products
-  exact (Scheme.Modules.pullbackPushforwardAdjunction f).rightDerivedTensorIdentity
+  exact (Scheme.Modules.pullbackPushforwardAdjunction f).rightDerivedTensorIdentityIso
       E.obj (dual E).obj n ≪≫
     eqToIso (congrArg (fun M ↦ tensorLeft M ⋙ f.higherDirectImage n) (pullback_obj_obj f E).symm)
 
