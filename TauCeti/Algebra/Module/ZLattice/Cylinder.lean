@@ -14,11 +14,11 @@ import TauCeti.Topology.Circle.AddCircle
 /-!
 # Quotients by discrete subgroups are cylinders `Tʳ × ℝⁿ⁻ʳ`
 
-Let `L` be a discrete subgroup of a finite-dimensional real normed space `E` of dimension `n`.
-It need not span `E`. Then `L` is a free abelian group of some rank `r`, a `ℤ`-basis of `L` is
-linearly independent over `ℝ`, and completing it to a real basis of `E` gives coordinates in which
-`L` is the standard lattice `ℤʳ × 0`. Reducing the first `r` coordinates modulo one identifies
-the quotient with a cylinder:
+Let `L` be a discrete subgroup of a finite-dimensional Hausdorff real topological vector space `E`
+of dimension `n`. It need not span `E`. Then `L` is a free abelian group of some rank `r`, a
+`ℤ`-basis of `L` is linearly independent over `ℝ`, and completing it to a real basis of `E` gives
+coordinates in which `L` is the standard lattice `ℤʳ × 0`. Reducing the first `r` coordinates modulo
+one identifies the quotient with a cylinder:
 
 `E ⧸ L ≃ₜ+ (ℝ / ℤ)ʳ × ℝⁿ⁻ʳ`.
 
@@ -60,8 +60,8 @@ open Module Submodule
 
 namespace Module.Basis
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {ι κ : Type*} (B : Basis (ι ⊕ κ) ℝ E)
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousSMul ℝ E] [T2Space E] [FiniteDimensional ℝ E] {ι κ : Type*} (B : Basis (ι ⊕ κ) ℝ E)
 
 /-- Cylinder coordinates for a real basis indexed by `ι ⊕ κ`: the `ι`-coordinates reduced modulo
 one, and the `κ`-coordinates. -/
@@ -162,8 +162,8 @@ end Module.Basis
 
 namespace AddSubgroup
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  (L : AddSubgroup E) [DiscreteTopology L]
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousSMul ℝ E] [T2Space E] [FiniteDimensional ℝ E] (L : AddSubgroup E) [DiscreteTopology L]
 
 /-- **Adapted bases of discrete subgroups.** A discrete subgroup `L` of rank `r` of a real space of
 dimension `n` is the integer span of the first `r` vectors of a real basis indexed by
@@ -173,7 +173,16 @@ theorem exists_basis_span_range_comp_inl_eq :
         Fin (finrank ℝ E - finrank ℤ L.toIntSubmodule)) ℝ E,
       (span ℤ (Set.range (B ∘ Sum.inl))).toAddSubgroup = L := by
   set r := finrank ℤ L.toIntSubmodule
-  have : DiscreteTopology L.toIntSubmodule := ‹DiscreteTopology L›
+  -- Finiteness and the rank comparison need a norm, so read `L` in `ℝⁿ`.
+  let φ := (Module.finBasis ℝ E).equivFunL
+  let M := L.toIntSubmodule.map (φ.toLinearEquiv.restrictScalars ℤ).toLinearMap
+  let eM : L.toIntSubmodule ≃ₗ[ℤ] M := (φ.toLinearEquiv.restrictScalars ℤ).submoduleMap _
+  have : DiscreteTopology M :=
+    have : DiscreteTopology L.toIntSubmodule := ‹DiscreteTopology L›
+    .of_continuous_injective (Y := L.toIntSubmodule) (f := eM.symm)
+      ((φ.symm.continuous.comp continuous_subtypeVal).subtype_mk _) eM.symm.injective
+  have : Module.Finite ℤ L.toIntSubmodule := .equiv eM.symm
+  have : Module.Free ℤ L.toIntSubmodule := .of_equiv eM.symm
   -- A `ℤ`-basis of `L`, read in `E`.
   let b := Module.finBasis ℤ L.toIntSubmodule
   let v : Fin r → E := fun i ↦ b i
@@ -184,7 +193,10 @@ theorem exists_basis_span_range_comp_inl_eq :
   have hv : LinearIndependent ℝ v := by
     rw [linearIndependent_iff_card_eq_finrank_span, Fintype.card_fin, Set.finrank,
       ← Submodule.span_span_of_tower ℤ, hspan]
-    exact (setFinrank_real_eq_finrank_int L.toIntSubmodule).symm
+    refine eM.finrank_eq.trans ?_
+    rw [← setFinrank_real_eq_finrank_int M, Set.finrank]
+    exact (congrArg (fun W : Submodule ℝ (Fin (finrank ℝ E) → ℝ) ↦ finrank ℝ W)
+      (Submodule.map_span _ _)).symm.trans (φ.toLinearEquiv.finrank_map_eq _)
   -- Complete it to a real basis and count the new vectors.
   let B₀ := Basis.sumExtend hv
   have := Module.Finite.finite_basis B₀

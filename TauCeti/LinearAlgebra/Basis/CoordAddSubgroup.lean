@@ -100,7 +100,7 @@ theorem coordAddSubgroup_eq_sup (hst : Disjoint s t) : v.coordAddSubgroup s t =
   · have h := v.mem_span_image_iff_repr_eq_zero.1 hx
     exact mem_coordAddSubgroup.2 ⟨fun i hi ↦ ⟨0, by simpa using h i (hst.notMem_of_mem_right hi)⟩,
       fun i hi ↦ h i fun hs ↦ hi (.inl hs)⟩
-  · refine (span_le (p := (v.coordAddSubgroup s t).toIntSubmodule)).2 ?_
+  · rw [span_int_eq_addSubgroupClosure, AddSubgroup.closure_le]
     rintro _ ⟨i, hi, rfl⟩
     exact v.apply_mem_coordAddSubgroup (.inr hi)
 

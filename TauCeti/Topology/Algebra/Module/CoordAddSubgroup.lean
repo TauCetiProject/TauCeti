@@ -143,6 +143,7 @@ noncomputable def coordAddSubgroupEquiv (hst : Disjoint s t) :
   invFun p := ⟨v.equivFun.symm (extendCoord p), v.symm_extendCoord_mem hst p⟩
   left_inv x := by
     refine Subtype.ext (v.equivFun.symm_apply_eq.2 (funext fun i ↦ ?_))
+    rw [v.equivFun_apply]
     by_cases hi : i ∈ s ∪ t
     · obtain hs | ht := hi
       · exact extendCoord_left _ ⟨i, hs⟩

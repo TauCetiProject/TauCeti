@@ -50,25 +50,6 @@ namespace AddSubgroup
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
   [ContinuousSMul ℝ E] [T2Space E] [FiniteDimensional ℝ E]
 
-/-- A discrete additive subgroup of a finite-dimensional Hausdorff real topological vector space is
-the `ℤ`-span of a finite family which is linearly independent over `ℝ`. -/
-private theorem exists_linearIndependent_span_int_eq (L : AddSubgroup E) [DiscreteTopology L] :
-    ∃ (r : ℕ) (w : Fin r → E),
-      LinearIndependent ℝ w ∧ (span ℤ (Set.range w)).toAddSubgroup = L := by
-  -- Pass to `ℝⁿ`, which has a norm, and take a `ℤ`-basis there.
-  let φ := (Module.finBasis ℝ E).equivFunL
-  let f := φ.symm.toLinearEquiv.toLinearMap
-  have hf : Function.Surjective f.toAddMonoidHom := φ.symm.surjective
-  let L' := L.comap f.toAddMonoidHom
-  have : DiscreteTopology L' :=
-    DiscreteTopology.preimage_of_continuous_injective (L : Set E) φ.symm.continuous φ.symm.injective
-  obtain ⟨B, hB⟩ := L'.exists_basis_span_range_comp_inl_eq
-  refine ⟨_, f ∘ B ∘ Sum.inl,
-    (B.linearIndependent.comp _ Sum.inl_injective).map' f φ.symm.toLinearEquiv.ker, ?_⟩
-  rw [Set.range_comp, ← LinearMap.coe_restrictScalars ℤ f, Submodule.span_image,
-    Submodule.map_toAddSubgroup, hB]
-  exact AddSubgroup.map_comap_eq_self_of_surjective hf L
-
 /-- **Closed subgroups of a finite-dimensional real space.** A closed additive subgroup `H` of a
 finite-dimensional Hausdorff real topological vector space `E` is, in the coordinates of a suitable
 basis, the set of vectors with arbitrary coordinates on a set `s` of indices, integer coordinates on
@@ -84,7 +65,9 @@ theorem exists_basis_of_isClosed (H : AddSubgroup E) (hH : IsClosed (H : Set E))
     (discreteTopology_iff_forall_smul_mem_imp_eq_zero hLc).2 fun x hx ↦
       Submodule.disjoint_def.1 hVW.disjoint x (mem_lineal.2 fun r ↦ (hx r).1)
         (by simpa using (hx 1).2)
-  obtain ⟨r, w, hw, hwL⟩ := exists_linearIndependent_span_int_eq L
+  obtain ⟨B, hwL⟩ := L.exists_basis_span_range_comp_inl_eq
+  let w := B ∘ Sum.inl
+  have hw : LinearIndependent ℝ w := B.linearIndependent.comp _ Sum.inl_injective
   have hH' : H = (H.lineal ℝ).toAddSubgroup ⊔ L := by
     rw [show L = W.toAddSubgroup ⊓ H from inf_comm _ _, ← sup_inf_assoc_of_le _ (lineal_le ℝ H),
       ← Submodule.sup_toAddSubgroup, hVW.sup_eq_top, Submodule.top_toAddSubgroup, top_inf_eq]

@@ -88,13 +88,15 @@ theorem compactSpace_quotient_iff_span_eq_top (H : AddSubgroup V) :
   -- The quotient by the integer lattice is compact, hence so is the quotient by its image.
   have : CompactSpace (V ⧸ Λ.map f) :=
     Λ.compactSpace_quotient_map e.symm.continuous e.symm.surjective
-  refine compactSpace_quotient_of_le (H := Λ.map f) <| AddSubgroup.map_le_iff_le_comap.2 <|
-    (Submodule.span_le (p := (H.comap f).toIntSubmodule)).2 <| Set.range_subset_iff.2 fun i ↦ ?_
+  refine compactSpace_quotient_of_le (H := Λ.map f) <| AddSubgroup.map_le_iff_le_comap.2 ?_
+  dsimp only [Λ]
+  rw [Submodule.span_int_eq_addSubgroupClosure, AddSubgroup.closure_le]
+  refine Set.range_subset_iff.2 fun i ↦ ?_
   have hi : f (Pi.basisFun ℝ ι i) = b i := by
     classical
     rw [Pi.basisFun_apply]
     exact _root_.Basis.equivFun_symm_single b i
-  rw [AddSubgroup.coe_toIntSubmodule, SetLike.mem_coe, AddSubgroup.mem_comap, hi]
+  rw [SetLike.mem_coe, AddSubgroup.mem_comap, hi]
   exact hbH i
 
 end AddSubgroup
