@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum.Basic
 import Mathlib.Analysis.MeanInequalitiesPow
 import TauCeti.Algebra.BigOperators.Finset.Average
+import TauCeti.Algebra.Order.Group.Finset
 import TauCeti.Analysis.MeanInequalities.LogSum
 
 /-!
@@ -289,9 +290,7 @@ theorem softMax_le_sup_add_mul_logb_card (hw : 0 ≤ w) (c : ι → WithBot ℝ)
 @[simp] theorem softMax_add_const (w : ℝ) (c : ι → WithBot ℝ) (t : WithBot ℝ) :
     softMax w (fun i => c i + t) = softMax w c + t := by
   rcases le_or_gt w 0 with hw | hw
-  · rw [softMax_of_nonpos hw, softMax_of_nonpos hw]
-    exact (Finset.apply_sup_eq_sup_comp_of_linearOrder (· + t)
-      (fun _ _ h => add_le_add h le_rfl) (WithBot.bot_add _)).symm
+  · rw [softMax_of_nonpos hw, softMax_of_nonpos hw, WithBot.finset_sup_add]
   induction t using WithBot.recBotCoe with
   | bot => simp
   | coe t =>
