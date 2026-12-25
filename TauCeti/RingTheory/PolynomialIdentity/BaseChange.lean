@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.RingTheory.PolynomialIdentity.Basic
 public import TauCeti.RingTheory.PolynomialIdentity.MultilinearPolynomial
 import Mathlib.LinearAlgebra.PiTensorProduct.Generators
-import TauCeti.Algebra.FreeAlgebra
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
