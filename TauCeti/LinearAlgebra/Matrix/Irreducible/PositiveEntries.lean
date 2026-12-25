@@ -6,19 +6,27 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
+import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible
 
 /-!
-# Primitivity depends only on the positions of the positive entries
+# Primitivity and irreducibility from the positions of the positive entries
 
 The positive entries of a power of an entrywise nonnegative square matrix are determined by the
 positions of the positive entries of the matrix (`Matrix.pow_apply_pos_congr`). Hence two such
 matrices with the same positive entries are primitive together (`Matrix.isPrimitive_congr`). This
 applies for instance to a weighted adjacency matrix and the adjacency matrix of the same graph.
+
+Irreducibility can be read off the positive entries as well. An entrywise nonnegative matrix is
+irreducible when its positive entries contain a directed cycle through all indices
+(`Matrix.isIrreducible_of_forall_pos_add_one`), or, on at least two indices, the arrows in both
+directions between one index and every other (`Matrix.isIrreducible_of_forall_ne_pos`).
 -/
 
 public section
 
 namespace Matrix
+
+section Primitive
 
 variable {n R : Type*} [Fintype n] [DecidableEq n] [Ring R] [LinearOrder R]
   [IsStrictOrderedRing R] {A B : Matrix n n R}
@@ -43,5 +51,43 @@ theorem pow_apply_pos_congr (hA : ∀ i j, 0 ≤ A i j) (hB : ∀ i j, 0 ≤ B i
 theorem isPrimitive_congr (hA : ∀ i j, 0 ≤ A i j) (hB : ∀ i j, 0 ≤ B i j)
     (h : ∀ i j, 0 < A i j ↔ 0 < B i j) : A.IsPrimitive ↔ B.IsPrimitive := by
   simp only [isPrimitive_iff, hA, hB, pow_apply_pos_congr hA hB h, implies_true, true_and]
+
+end Primitive
+
+section Irreducible
+
+variable {R : Type*} [Ring R] [LinearOrder R]
+
+open Fin.CommRing in
+/-- An entrywise nonnegative matrix indexed by `Fin m` with a positive entry from each index to the
+cyclically next one is irreducible. -/
+theorem isIrreducible_of_forall_pos_add_one {m : ℕ} [NeZero m] {A : Matrix (Fin m) (Fin m) R}
+    (hA : ∀ i j, 0 ≤ A i j) (h : ∀ i, 0 < A i (i + 1)) : A.IsIrreducible := by
+  refine (isIrreducible_iff_forall_transGen hA).mpr fun i j ↦ ?_
+  have key (k : ℕ) : Relation.TransGen (fun i j ↦ 0 < A i j) i (i + ((k + 1 : ℕ) : Fin m)) := by
+    induction k with
+    | zero => exact .single (by simpa using h i)
+    | succ k ih => exact ih.tail (by rw [Nat.cast_succ (k + 1), ← add_assoc]; exact h _)
+  have := key (j - i - 1).val
+  rwa [Nat.cast_succ, Fin.cast_val_eq_self, sub_add_cancel, add_sub_cancel] at this
+
+/-- An entrywise nonnegative matrix on at least two indices is irreducible if the entries in both
+directions between one index `c` and every other index are positive. -/
+theorem isIrreducible_of_forall_ne_pos {n : Type*} [Nontrivial n] {A : Matrix n n R}
+    (hA : ∀ i j, 0 ≤ A i j) (c : n) (h : ∀ i, i ≠ c → 0 < A i c ∧ 0 < A c i) :
+    A.IsIrreducible := by
+  have hc : Relation.TransGen (fun i j ↦ 0 < A i j) c c := by
+    obtain ⟨k, hk⟩ := exists_ne c
+    exact .tail (.single (h k hk).2) (h k hk).1
+  refine (isIrreducible_iff_forall_transGen hA).mpr fun i j ↦ ?_
+  have hi : Relation.TransGen (fun i j ↦ 0 < A i j) i c := by
+    by_cases hi : i = c
+    · exact hi ▸ hc
+    · exact .single (h i hi).1
+  by_cases hj : j = c
+  · exact hj ▸ hi
+  · exact hi.tail (h j hj).2
+
+end Irreducible
 
 end Matrix
