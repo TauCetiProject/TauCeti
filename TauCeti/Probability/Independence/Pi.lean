@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finset.Update
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 import Mathlib.Probability.Independence.Process.Basic
@@ -27,9 +26,9 @@ Conversely, whenever a measurable equivalence `e : E ≃ᵐ (∀ i, α i)` over 
 pushes a measure `μ` forward to a product of probability measures `Measure.pi ν`, having law `μ`
 is equivalent to the `e`-coordinates being mutually independent with marginal laws `ν i`.
 
-Under a product of probability measures, two measurable functions that depend on disjoint finite
-sets of coordinates, in the sense of Mathlib's `DependsOn`, are independent: each factors through
-the restriction to its set of coordinates, and these restrictions are independent.
+Two measurable functions of an independent family that depend on disjoint sets of coordinates, in
+the sense of Mathlib's `DependsOn`, are independent: each factors through the restriction to its
+set of coordinates, and these restrictions are independent.
 
 In the same way, a linear combination `∑ i ∈ s, a i * X i` of independent variables over a
 finite set `s` has the image of the product of the marginal laws under the linear form
@@ -41,8 +40,8 @@ finite set `s` has the image of the product of the marginal laws under the linea
 * `ProbabilityTheory.Kernel.indepFun_select_iff_range`: independence of a selection of
   coordinates only depends on the set of selected coordinates.
 * `ProbabilityTheory.Kernel.indepFun_select_select_iff_range`: the same for two selections.
-* `ProbabilityTheory.indepFun_pi_of_dependsOn`: under a product of probability measures, functions
-  of disjoint finite sets of coordinates are independent.
+* `ProbabilityTheory.iIndepFun.indepFun_of_dependsOn`: functions of disjoint sets of coordinates
+  of an independent family are independent.
 * `ProbabilityTheory.iIndepFun.hasLaw_sum_mul`
 * `TauCeti.Probability.hasLaw_iff_iIndepFun_of_map_eq_pi`
 -/
@@ -135,25 +134,31 @@ theorem indepFun_select_select_iff_range {Ω' β' γ κ τ : Type*}
     Kernel.indepFun_select_select_iff_range (K := Kernel.const Unit μ)
       (μ := Measure.dirac ()) F p q
 
-/-- Under a product of probability measures, two measurable functions of the coordinates that
-depend on disjoint finite sets of coordinates are independent. -/
-theorem indepFun_pi_of_dependsOn {κ : Type*} [Fintype κ] {X : κ → Type*}
-    [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)} [∀ i, IsProbabilityMeasure (μ i)]
-    {f : (∀ i, X i) → α} {g : (∀ i, X i) → β} {S T : Finset κ} (hST : Disjoint S T)
-    (hf : Measurable f) (hg : Measurable g) (hfS : DependsOn f S) (hgT : DependsOn g T) :
-    IndepFun f g (Measure.pi μ) := by
+/-- Functions of disjoint sets of coordinates of an independent family are independent: if `f`
+depends only on the coordinates in `S` and `g` only on those in `T`, with `S` and `T` disjoint,
+then `ω ↦ f (X · ω)` and `ω ↦ g (X · ω)` are independent. -/
+theorem iIndepFun.indepFun_of_dependsOn {𝓧 : ι → Type*} [∀ i, MeasurableSpace (𝓧 i)]
+    {X : ∀ i, Ω → 𝓧 i} (h : iIndepFun X P) (hX : ∀ i, AEMeasurable (X i) P) {S T : Set ι}
+    (hST : Disjoint S T) {f : (∀ i, 𝓧 i) → α} {g : (∀ i, 𝓧 i) → β} (hf : Measurable f)
+    (hg : Measurable g) (hfS : DependsOn f S) (hgT : DependsOn g T) :
+    IndepFun (fun ω ↦ f (X · ω)) (fun ω ↦ g (X · ω)) P := by
   classical
-  have := fun i ↦ nonempty_of_isProbabilityMeasure (μ i)
-  let x₀ : ∀ i, X i := fun _ ↦ Classical.arbitrary _
-  -- a function of the coordinates in `S` factors through the restriction to `S`
-  have hf' : f = (f ∘ Function.updateFinset x₀ S) ∘ S.restrict :=
-    funext fun x ↦ hfS fun i hi ↦ by simp [Function.updateFinset, Finset.mem_coe.1 hi]
-  have hg' : g = (g ∘ Function.updateFinset x₀ T) ∘ T.restrict :=
-    funext fun x ↦ hgT fun i hi ↦ by simp [Function.updateFinset, Finset.mem_coe.1 hi]
+  have := h.isProbabilityMeasure
+  obtain ⟨ω₀⟩ := nonempty_of_isProbabilityMeasure P
+  -- extend a family of coordinates in `U` by the values of `X · ω₀` elsewhere
+  let fill (U : Set ι) (y : ∀ i : U, 𝓧 i) (i : ι) : 𝓧 i :=
+    if hi : i ∈ U then y ⟨i, hi⟩ else X i ω₀
+  have hfill (U : Set ι) : Measurable (fill U) := Measurable.of_eval fun i ↦ by
+    by_cases hi : i ∈ U
+    · simpa [fill, hi] using measurable_pi_apply (⟨i, hi⟩ : U)
+    · simp [fill, hi]
+  -- a function of the coordinates in `U` factors through the restriction to `U`
+  have hf' : (fun ω ↦ f (X · ω)) = (f ∘ fill S) ∘ fun ω (i : S) ↦ X i ω :=
+    funext fun ω ↦ hfS fun i hi ↦ by simp [fill, hi]
+  have hg' : (fun ω ↦ g (X · ω)) = (g ∘ fill T) ∘ fun ω (i : T) ↦ X i ω :=
+    funext fun ω ↦ hgT fun i hi ↦ by simp [fill, hi]
   rw [hf', hg']
-  exact ((iIndepFun_pi (X := fun _ ↦ id) fun _ ↦ aemeasurable_id).indepFun_finset S T hST
-    fun _ ↦ measurable_pi_apply _).comp (hf.comp measurable_updateFinset)
-    (hg.comp measurable_updateFinset)
+  exact (h.indepFun_set₀ hST hX).comp (hf.comp (hfill S)) (hg.comp (hfill T))
 
 /-- **Laws of linear combinations of independent variables.** If the variables indexed by `s` are
 independent with laws `μ i`, then `∑ i ∈ s, a i * X i` has the image of the product law

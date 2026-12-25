@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Probability.Approximation.Poisson.LocalDependence
+import TauCeti.Data.Fin.PrefixCount
+import TauCeti.MeasureTheory.Constructions.Pi.Real
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Independence.Map
 import TauCeti.Probability.Independence.Pi
 
@@ -161,12 +164,9 @@ private def headRunNbhd (k : ℕ) (i : Fin n) : Finset (Fin n) :=
   Finset.univ.filter fun j : Fin n ↦ (j : ℕ) ≤ i + k ∧ (i : ℕ) ≤ j + k
 
 private theorem card_headRunNbhd_le (k : ℕ) (i : Fin n) : (headRunNbhd k i).card ≤ 2 * k + 1 := by
-  calc (headRunNbhd k i).card ≤ (Finset.Icc ((i : ℕ) - k) (i + k)).card :=
-        Finset.card_le_card_of_injOn Fin.val
-          (fun j hj ↦ by simp only [headRunNbhd, Finset.coe_filter, Finset.mem_univ, true_and,
-            Set.mem_ofPred_eq] at hj; simp only [Finset.coe_Icc, Set.mem_Icc]; omega)
-          Fin.val_injective.injOn
-    _ ≤ 2 * k + 1 := by rw [Nat.card_Icc]; omega
+  rw [headRunNbhd, Finset.filter_congr (q := fun j : Fin n ↦ (i : ℕ) - k ≤ j ∧ (j : ℕ) < i + k + 1)
+    fun j _ ↦ by omega, Fin.card_filter_le_val_lt]
+  omega
 
 /-- Under independent tosses, the run-start indicator at `i` is independent of the indicators
 outside the neighbourhood of `i`. -/
@@ -178,27 +178,23 @@ private theorem indepFun_headRunStarts (k : ℕ) (p : unitInterval) (i : Fin n) 
   rw [indepFun_map_iff_comp (measurable_of_finite _).aemeasurable
     (measurable_of_finite _).aemeasurable (measurable_of_finite _).aemeasurable]
   set T : Finset (Fin n) := (Finset.univ.filter (· ∉ headRunNbhd k i)).biUnion (headRunWindow k)
-  refine indepFun_pi_of_dependsOn (S := headRunWindow k i) (T := T) ?_
-    (measurable_of_finite _) (measurable_of_finite _) (dependsOn_headRunStarts k i) ?_
-  · refine Finset.disjoint_left.2 fun l hl hlT ↦ ?_
+  have hST : Disjoint (headRunWindow k i : Set (Fin n)) T := by
+    refine Finset.disjoint_coe.2 <| Finset.disjoint_left.2 fun l hl hlT ↦ ?_
     obtain ⟨j, hj, hlj⟩ := Finset.mem_biUnion.1 hlT
     simp only [headRunWindow, headRunNbhd, Finset.mem_filter, Finset.mem_univ, true_and]
       at hl hj hlj
     omega
-  · intro y y' h
+  have hT : DependsOn (fun y (j : {j // j ∉ headRunNbhd k i}) ↦ headRunStarts k y j)
+      (T : Set (Fin n)) := by
+    intro y y' h
     funext j
     exact dependsOn_headRunStarts k j.val fun l hl ↦ h l (Finset.mem_coe.2
       (Finset.mem_biUnion.2 ⟨j.val, by simpa using j.property, hl⟩))
+  exact (iIndepFun_pi (X := fun _ ↦ id) fun _ ↦ aemeasurable_id).indepFun_of_dependsOn
+    (fun j ↦ (measurable_pi_apply j).aemeasurable) hST (measurable_of_finite _)
+    (measurable_of_finite _) (dependsOn_headRunStarts k i) hT
 
 /-! ### The probabilities of run starts -/
-
-/-- Under independent tosses, the probability of the box of toss sequences with the toss at `j`
-in `s j` is the product of the Bernoulli probabilities. -/
-private theorem measureReal_pi_bernoulli (p : unitInterval) (s : Fin n → Set Bool) :
-    (Measure.pi fun _ : Fin n ↦ bernoulliMeasure true false p).real (Set.univ.pi s) =
-      ∏ j, (bernoulliMeasure true false p).real (s j) := by
-  rw [measureReal_def, Measure.pi_pi, ENNReal.toReal_prod]
-  rfl
 
 /-- The probability of a run of at least `k` heads starting at `i`, for `i + k ≤ n`: `p^k` at
 `i = 0`, and `(1 - p) p^k` otherwise. -/
@@ -235,10 +231,8 @@ private theorem measureReal_isHeadRunStart {k : ℕ} (p : unitInterval) {i : Fin
     simp only [s]
     split_ifs <;> simp
   have hA : (Finset.univ.filter A).card = k := by
-    refine (Finset.card_nbij (t := Finset.Ico (i : ℕ) (i + k)) Fin.val
-      (fun j hj ↦ by simpa [A] using hj) Fin.val_injective.injOn fun m hm ↦ ?_).trans (by simp)
-    simp only [Finset.coe_Ico, Set.mem_Ico] at hm
-    exact ⟨⟨m, by omega⟩, Finset.mem_coe.2 (Finset.mem_filter.2 ⟨Finset.mem_univ _, hm⟩), rfl⟩
+    rw [Fin.card_filter_le_val_lt]
+    omega
   have hB : ((Finset.univ.filter fun j ↦ ¬ A j).filter fun j : Fin n ↦ (j : ℕ) + 1 = i).card =
       if (i : ℕ) = 0 then 0 else 1 := by
     split_ifs with hi
@@ -249,19 +243,19 @@ private theorem measureReal_isHeadRunStart {k : ℕ} (p : unitInterval) {i : Fin
       simp only [Finset.mem_filter] at hj
       simp only
       omega
-  rw [hset, measureReal_pi_bernoulli, Finset.prod_congr rfl fun j _ ↦ hprob j, Finset.prod_ite,
+  rw [hset, measureReal_pi_pi, Finset.prod_congr rfl fun j _ ↦ hprob j, Finset.prod_ite,
     Finset.prod_const, hA, Finset.prod_ite, Finset.prod_const, Finset.prod_const_one, hB, mul_one]
   split_ifs <;> simp
 
-/-- The probability of a run of at least `k` heads starting at `i`, for `i + k > n`, is `0`. -/
+/-- No run of at least `k` heads starts at `i` when `i + k > n`: the set of such toss sequences is
+empty. -/
 private theorem isHeadRunStart_eq_empty {k : ℕ} {i : Fin n} (hik : n < (i : ℕ) + k) :
     {y : Fin n → Bool | IsHeadRunStart k y i} = ∅ :=
   Set.eq_empty_iff_forall_notMem.2 fun _ h ↦ by
     have := h.1
     omega
 
-/-- Each run-start probability is at most `(1 - p) p^k`, except at `0`, where it is at most
-`p^k`. -/
+/-- Each run-start probability is at most `(1 - p) p^k`, plus an extra `p^k` at position `0`. -/
 private theorem measureReal_isHeadRunStart_le (k : ℕ) (p : unitInterval) (j : Fin n) :
     (Measure.pi fun _ : Fin n ↦ bernoulliMeasure true false p).real
         {y | IsHeadRunStart k y j} ≤
@@ -422,8 +416,7 @@ theorem abs_measureReal_headRunCount_eq_zero_sub_exp_le {k : ℕ} (hk : 1 ≤ k)
   have h := abs_measureReal_sub_le_tvDist_div_two
     (μ := P.map (headRunCount k)) (ν := poissonMeasure lam) (by simp) {0}
   rw [map_measureReal_apply (measurable_of_finite _) (measurableSet_singleton 0),
-    poissonMeasure_real_singleton] at h
-  simp only [pow_zero, mul_one, Nat.factorial_zero, Nat.cast_one, div_one] at h
+    poissonMeasure_real_singleton_zero] at h
   refine h.trans ?_
   linarith [tvDist_headRunCount_le hk hkn p hlam]
 
