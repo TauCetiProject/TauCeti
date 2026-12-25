@@ -10,16 +10,17 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.RingTheory.PowerSeries.Expand
 import TauCeti.RingTheory.PowerSeries.EvalAt
 import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
+import TauCeti.Topology.Algebra.InfiniteSum.PowShift
 
 /-!
 # The series `∏ᵢ (1 - t ^ dᵢ)⁻¹` near `t = 1`
 
 Let `d i` be finitely many natural numbers and let `f` be the formal inverse of
-`∏ i, (1 - X ^ d i)` over the real numbers, so that no `d i` is zero. For `|t| < 1` the series
-`f` converges at `t`, to `∏ i, (1 - t ^ d i)⁻¹`
-(`PowerSeries.hasSum_coeff_mul_pow_of_mul_prod_one_sub_X_pow_eq_one`), and as `t` increases to `1`
-this value has a pole whose order is the number of factors and whose leading coefficient is
-`(∏ i, d i)⁻¹` (`Real.tendsto_one_sub_pow_card_mul_prod_inv_one_sub_pow`).
+`∏ i, (1 - X ^ d i)` over a complete normed field, so that no `d i` is zero. For `‖t‖ < 1` the
+series `f` converges at `t`, to `∏ i, (1 - t ^ d i)⁻¹`
+(`PowerSeries.hasSum_coeff_mul_pow_of_mul_prod_one_sub_X_pow_eq_one`). As a real number `t`
+increases to `1`, this value has a pole whose order is the number of factors and whose leading
+coefficient is `(∏ i, d i)⁻¹` (`Real.tendsto_one_sub_pow_card_mul_prod_inv_one_sub_pow`).
 
 So the number of factors and the product of the exponents can be read off from the growth of the
 coefficients of `f`: two functions of `t` that are asymptotically squeezed together at `1` have the
@@ -34,34 +35,6 @@ public section
 
 open Filter Finset Topology
 
-section
-
-variable {R : Type*} [CommSemiring R] [TopologicalSpace R] [IsTopologicalSemiring R]
-
-/-- Shifting a convergent power series by `c` multiplies its value by `t ^ c`. -/
-theorem HasSum.mul_pow_shift {a : ℕ → R} {t α : R} (h : HasSum (fun n ↦ a n * t ^ n) α)
-    (c : ℕ) :
-    HasSum (fun n ↦ (if c ≤ n then a (n - c) else 0) * t ^ n) (t ^ c * α) := by
-  refine ((add_left_injective c).hasSum_iff fun n hn ↦ ?_).1 ?_
-  · have : ¬c ≤ n := fun h ↦ hn ⟨n - c, Nat.sub_add_cancel h⟩
-    simp [this]
-  · refine (h.mul_left (t ^ c)).congr_fun fun n ↦ ?_
-    simp only [Function.comp_apply, Nat.le_add_left, ↓reduceIte, Nat.add_sub_cancel, pow_add]
-    ring
-
-/-- If the power series with natural coefficients `a` sums to `α` at `t`, the series obtained
-by summing the shifts of `a` by `δ j` sums to `(∑ j, t ^ δ j) * α` at `t`. -/
-theorem HasSum.sum_mul_pow_shift {J : Type*} [Fintype J] {a : ℕ → ℕ} {t α : R}
-    (h : HasSum (fun n ↦ (a n : R) * t ^ n) α) (δ : J → ℕ) :
-    HasSum (fun n ↦ ((∑ j, if δ j ≤ n then a (n - δ j) else 0 : ℕ) : R) * t ^ n)
-      ((∑ j, t ^ δ j) * α) := by
-  rw [sum_mul]
-  refine (hasSum_sum fun j (_ : j ∈ univ) ↦ h.mul_pow_shift (δ j)).congr_fun fun n ↦ ?_
-  push_cast
-  rw [sum_mul]
-
-end
-
 /-- The series `∑ t ^ (p * k)` as a series over all exponents `n`. -/
 theorem PowerSeries.hasSum_coeff_expand_mk_one_mul_pow {𝕜 : Type*} [NormedField 𝕜]
     {p : ℕ} (hp : p ≠ 0) {t : 𝕜} (ht : ‖t‖ < 1) :
@@ -72,26 +45,22 @@ theorem PowerSeries.hasSum_coeff_expand_mk_one_mul_pow {𝕜 : Type*} [NormedFie
   · simpa [Function.comp_def, pow_mul] using
       hasSum_geometric_of_norm_lt_one (norm_pow t p ▸ pow_lt_one₀ (norm_nonneg t) ht hp)
 
-/-- The Cauchy product of two power series converging absolutely at a real number `t`. -/
-theorem PowerSeries.hasSum_coeff_mul_mul_pow {f g : PowerSeries ℝ} {t a b : ℝ}
-    (hf : HasSum (fun n ↦ PowerSeries.coeff n f * t ^ n) a)
-    (hg : HasSum (fun n ↦ PowerSeries.coeff n g * t ^ n) b) :
-    HasSum (fun n ↦ PowerSeries.coeff n (f * g) * t ^ n) (a * b) := by
-  have hf' : Summable fun n ↦ ‖PowerSeries.coeff n f • t ^ n‖ := by
-    simpa only [smul_eq_mul, Real.norm_eq_abs] using hf.summable.abs
-  have hg' : Summable fun n ↦ ‖PowerSeries.coeff n g • t ^ n‖ := by
-    simpa only [smul_eq_mul, Real.norm_eq_abs] using hg.summable.abs
-  have h := PowerSeries.hasSum_evalAt_of_summable_norm (f := f * g) (b := t)
-    (PowerSeries.summable_norm_coeff_mul_smul_pow (f := f) (g := g) (b := t) hf' hg')
-  rw [PowerSeries.evalAt_mul_of_summable_norm (f := f) (g := g) (b := t) hf' hg',
-    PowerSeries.evalAt_def, PowerSeries.evalAt_def] at h
-  simpa only [smul_eq_mul, hf.tsum_eq, hg.tsum_eq] using h
+/-- For `‖t‖ < 1`, the terms at `t` of the series `∑ X ^ (p * k)` are absolutely summable. -/
+private theorem summable_norm_coeff_expand_mk_one_smul_pow {𝕜 : Type*} [NormedField 𝕜]
+    {p : ℕ} (hp : p ≠ 0) {t : 𝕜} (ht : ‖t‖ < 1) :
+    Summable fun n ↦ ‖PowerSeries.coeff n
+      (PowerSeries.expand p hp (PowerSeries.mk 1 : PowerSeries 𝕜)) • t ^ n‖ := by
+  refine (PowerSeries.hasSum_coeff_expand_mk_one_mul_pow (t := ‖t‖) hp
+    (by rwa [norm_norm])).summable.congr fun n ↦ ?_
+  rw [norm_smul, norm_pow, PowerSeries.coeff_expand, PowerSeries.coeff_expand]
+  split_ifs <;> simp
 
-/-- The formal inverse `f` of `∏ i, (1 - X ^ d i)` converges on `(-1, 1)`, to
-`∏ i, (1 - t ^ d i)⁻¹`. The hypothesis on `f` forces every `d i` to be positive. -/
-theorem PowerSeries.hasSum_coeff_mul_pow_of_mul_prod_one_sub_X_pow_eq_one {ι : Type*} [Fintype ι]
-    {d : ι → ℕ} {f : PowerSeries ℝ} (hf : f * ∏ i, (1 - PowerSeries.X ^ d i) = 1) {t : ℝ}
-    (ht : |t| < 1) :
+/-- Over a complete normed field, the formal inverse `f` of `∏ i, (1 - X ^ d i)` converges on the
+open unit disc, to `∏ i, (1 - t ^ d i)⁻¹`. The hypothesis on `f` forces every `d i` to be
+positive. -/
+theorem PowerSeries.hasSum_coeff_mul_pow_of_mul_prod_one_sub_X_pow_eq_one {𝕜 : Type*}
+    [NormedField 𝕜] [CompleteSpace 𝕜] {ι : Type*} [Fintype ι] {d : ι → ℕ} {f : PowerSeries 𝕜}
+    (hf : f * ∏ i, (1 - PowerSeries.X ^ d i) = 1) {t : 𝕜} (ht : ‖t‖ < 1) :
     HasSum (fun n ↦ PowerSeries.coeff n f * t ^ n) (∏ i, (1 - t ^ d i)⁻¹) := by
   classical
   have hd := PowerSeries.ne_zero_of_mul_prod_one_sub_X_pow_eq_one hf
@@ -101,20 +70,26 @@ theorem PowerSeries.hasSum_coeff_mul_pow_of_mul_prod_one_sub_X_pow_eq_one {ι : 
     rw [← prod_mul_distrib]
     exact prod_eq_one fun i _ ↦ by
       rw [mul_comm, PowerSeries.expand_mk_one_mul_one_sub_X_pow]
-  rw [hf']
-  suffices h : ∀ s : Finset ι, HasSum (fun n ↦ PowerSeries.coeff n
-      (∏ i ∈ s, PowerSeries.expand (d i) (hd i) (PowerSeries.mk 1 : PowerSeries ℝ)) * t ^ n)
-      (∏ i ∈ s, (1 - t ^ d i)⁻¹) from h univ
-  intro s
-  induction s using Finset.induction_on with
-  | empty =>
-    simp only [prod_empty]
-    refine (hasSum_ite_eq 0 (1 : ℝ)).congr_fun fun n ↦ ?_
-    by_cases hn : n = 0 <;> simp [PowerSeries.coeff_one, hn]
-  | insert i s hi ih =>
-    simp only [prod_insert hi]
-    exact PowerSeries.hasSum_coeff_mul_mul_pow
-      (PowerSeries.hasSum_coeff_expand_mk_one_mul_pow (hd i) (by rwa [Real.norm_eq_abs])) ih
+  -- Partial products converge absolutely at `t`, so evaluation at `t` is multiplicative on them.
+  have h (s : Finset ι) :
+      (Summable fun n ↦ ‖PowerSeries.coeff n (∏ i ∈ s, PowerSeries.expand (d i) (hd i)
+        (PowerSeries.mk 1 : PowerSeries 𝕜)) • t ^ n‖) ∧
+      (∏ i ∈ s, PowerSeries.expand (d i) (hd i) (PowerSeries.mk 1 : PowerSeries 𝕜)).evalAt t =
+        ∏ i ∈ s, (1 - t ^ d i)⁻¹ := by
+    induction s using Finset.induction_on with
+    | empty =>
+      simp only [prod_empty]
+      rw [← Polynomial.coe_one]
+      exact ⟨PowerSeries.summable_norm_coeff_coe_smul_pow _ _, by simp⟩
+    | insert i s hi ih =>
+      have hi' := summable_norm_coeff_expand_mk_one_smul_pow (hd i) ht
+      simp only [prod_insert hi]
+      refine ⟨PowerSeries.summable_norm_coeff_mul_smul_pow hi' ih.1, ?_⟩
+      rw [PowerSeries.evalAt_mul_of_summable_norm hi' ih.1, ih.2, PowerSeries.evalAt_def]
+      simp only [smul_eq_mul,
+        (PowerSeries.hasSum_coeff_expand_mk_one_mul_pow (hd i) ht).tsum_eq]
+  rw [hf', ← (h univ).2]
+  simpa only [smul_eq_mul] using PowerSeries.hasSum_evalAt_of_summable_norm (h univ).1
 
 /-- As `t` increases to `1`, the product `∏ i, (1 - t ^ d i)⁻¹` has a pole of order the number of
 factors with leading coefficient `(∏ i, d i)⁻¹`. If some `d i` is zero, then the inverse of zero
@@ -207,7 +182,7 @@ theorem PowerSeries.card_eq_and_card_mul_prod_eq_prod_of_mk_mul_prod_eq_one {ι 
       ext n
       simpa using h₂ n
     simp [hb0] at hb
-  have ht' {t : ℝ} (ht : t ∈ Set.Ioo (0 : ℝ) 1) : |t| < 1 := abs_lt.2 ⟨by linarith [ht.1], ht.2⟩
+  have ht' {t : ℝ} (ht : t ∈ Set.Ioo (0 : ℝ) 1) : ‖t‖ < 1 := abs_lt.2 ⟨by linarith [ht.1], ht.2⟩
   have hlim {f : ℝ → ℝ} (hf : Continuous f) : Tendsto f (𝓝[<] 1) (𝓝 (f 1)) :=
     (hf.tendsto 1).mono_left nhdsWithin_le_nhds
   have hsum {t : ℝ} (ht : t ∈ Set.Ioo (0 : ℝ) 1) :=
@@ -218,19 +193,23 @@ theorem PowerSeries.card_eq_and_card_mul_prod_eq_prod_of_mk_mul_prod_eq_one {ι 
   have hIoo : ∀ᶠ t in 𝓝[<] (1 : ℝ), t ∈ Set.Ioo (0 : ℝ) 1 := Ioo_mem_nhdsLT one_pos
   have hd' : ∏ i, (d i : ℝ) ≠ 0 := prod_ne_zero_iff.2 fun i _ ↦ Nat.cast_ne_zero.2 (hd i)
   have he' : ∏ j, (e j : ℝ) ≠ 0 := prod_ne_zero_iff.2 fun j _ ↦ Nat.cast_ne_zero.2 (he j)
+  -- The hypotheses on the shifts, for real coefficients.
+  have h₁' (n : ℕ) : ∑ j, (if δ j ≤ n then (a (n - δ j) : ℝ) else 0) ≤ b n := mod_cast h₁ n
+  have h₂' (n : ℕ) : (b n : ℝ) ≤ ∑ j, if δ j ≤ n + c then (a (n + c - δ j) : ℝ) else 0 :=
+    mod_cast h₂ n
   have hα := ((hlim (f := fun t ↦ ∑ j, t ^ δ j) (by fun_prop)).mul
     (Real.tendsto_one_sub_pow_card_mul_prod_inv_one_sub_pow d)).congr fun t ↦ mul_left_comm _ _ _
   obtain ⟨h, h'⟩ := TauCeti.eq_and_eq_of_tendsto_one_sub_pow_mul_of_le (T := fun t ↦ t ^ c)
     (by simp [hd']) (inv_ne_zero he') (by simpa using hlim (continuous_pow c)) hα
     (Real.tendsto_one_sub_pow_card_mul_prod_inv_one_sub_pow e)
     (hIoo.mono fun t ht ↦ hasSum_le (fun n ↦ mul_le_mul_of_nonneg_right
-      (Nat.cast_le.2 (h₁ n)) (pow_nonneg ht.1.le n)) ((hsum ht).sum_mul_pow_shift δ) (hsumb ht))
+      (h₁' n) (pow_nonneg ht.1.le n)) ((hsum ht).sum_mul_pow_shift δ) (hsumb ht))
     (hIoo.mono fun t ht ↦ by
       refine hasSum_le_inj (· + c) (add_left_injective c) (fun n _ ↦ ?_) (fun n ↦ ?_)
         ((hsumb ht).mul_left (t ^ c)) ((hsum ht).sum_mul_pow_shift δ)
-      · exact mul_nonneg (Nat.cast_nonneg _) (pow_nonneg ht.1.le n)
+      · exact mul_nonneg (sum_nonneg fun j _ ↦ by positivity) (pow_nonneg ht.1.le n)
       · rw [pow_add, mul_left_comm, mul_comm (t ^ c)]
-        exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 (h₂ n))
+        exact mul_le_mul_of_nonneg_right (h₂' n)
           (mul_nonneg (pow_nonneg ht.1.le n) (pow_nonneg ht.1.le c)))
   refine ⟨h, ?_⟩
   simp only [one_pow, sum_const, card_univ, nsmul_eq_mul, mul_one] at h'
