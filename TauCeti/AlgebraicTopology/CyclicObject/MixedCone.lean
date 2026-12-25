@@ -314,8 +314,10 @@ variable {C : Type u} [Category.{v} C] [Abelian C] {X Y : PrecyclicObject C}
 /-- A morphism of precyclic objects which induces quasi-isomorphisms of the Hochschild complexes
 `(X, b)` and of the bar complexes `(X, b')` induces a quasi-isomorphism of mixed cones. -/
 lemma quasiIso_mixedConeMap (f : X ⟶ Y) [QuasiIso (hochschildComplexMap f)]
-    [QuasiIso (barComplexMap f)] : MixedComplex.quasiIso C (mixedConeMap f) :=
-  MixedComplex.quasiIso_cofiberMap ..
+    [QuasiIso (barComplexMap f)] : MixedComplex.quasiIso C (mixedConeMap f) := by
+  -- The extensions by zero of the two maps are quasi-isomorphisms by instance search.
+  rw [mixedConeMap]
+  exact MixedComplex.quasiIso_cofiberMap ..
 
 end QuasiIso
 

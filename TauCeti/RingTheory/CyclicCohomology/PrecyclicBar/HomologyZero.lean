@@ -68,6 +68,14 @@ lemma objZeroEquiv_symm_apply (x : A) : (objZeroEquiv R A).symm x = tprod R fun 
   subsingletonEquiv_symm_apply' ..
 
 variable {R A} in
+/-- An element of the term of degree zero is the pure tensor with entry its image under
+`objZeroEquiv`. -/
+@[simp]
+lemma tprod_objZeroEquiv (y : (precyclicBar R A).obj 0) :
+    (tprod R fun _ ↦ objZeroEquiv R A y) = y := by
+  rw [← objZeroEquiv_symm_apply, LinearEquiv.symm_apply_apply]
+
+variable {R A} in
 /-- The Hochschild boundary from degree one to degree zero is the commutator. -/
 lemma objZeroEquiv_hochschildBoundary_tprod (a : Fin 2 → A) :
     objZeroEquiv R A (((precyclicBar R A).hochschildBoundary 0).hom (tprod R a)) =
@@ -75,10 +83,12 @@ lemma objZeroEquiv_hochschildBoundary_tprod (a : Fin 2 → A) :
   rw [precyclicBar.hochschildBoundary_tprod, hochschildCoboundary_zero_apply, map_sub,
     objZeroEquiv_tprod, objZeroEquiv_tprod]
 
-/-- The image of the Hochschild boundary in degree zero is the commutator submodule. -/
-lemma map_range_hochschildBoundary_zero :
-    (LinearMap.range ((precyclicBar R A).hochschildBoundary 0).hom).map
+/-- The image of the differential of the Hochschild complex in degree zero is the commutator
+submodule. -/
+lemma map_range_hochschildComplex_d_one_zero :
+    (LinearMap.range ((precyclicBar R A).hochschildComplex.d 1 0).hom).map
       (objZeroEquiv R A).toLinearMap = commutatorSubmodule R A := by
+  rw [PrecyclicObject.hochschildComplex_d]
   refine le_antisymm ?_ (commutatorSubmodule_le_iff.2 fun x y ↦
     ⟨_, ⟨tprod R ![x, y], rfl⟩, by simpa using objZeroEquiv_hochschildBoundary_tprod ![x, y]⟩)
   rw [Submodule.map_le_iff_le_comap, LinearMap.range_le_iff_comap, eq_top_iff,
@@ -93,9 +103,7 @@ noncomputable def homologyZeroEquiv :
     (precyclicBar R A).hochschildComplex.homology 0 ≃ₗ[R] cyclicQuotient R A :=
   ((precyclicBar R A).hochschildComplex.homologyZeroIsoCokernel ≪≫
       ModuleCat.cokernelIsoRangeQuotient _).toLinearEquiv ≪≫ₗ
-    Submodule.Quotient.equiv _ _ (objZeroEquiv R A) (by
-      rw [PrecyclicObject.hochschildComplex_d]
-      exact map_range_hochschildBoundary_zero R A)
+    Submodule.Quotient.equiv _ _ (objZeroEquiv R A) (map_range_hochschildComplex_d_one_zero R A)
 
 variable {R A}
 
@@ -109,9 +117,9 @@ lemma homologyZeroEquiv_homologyπ (z : (precyclicBar R A).hochschildComplex.cyc
   have h := (precyclicBar R A).hochschildComplex.homologyπ_comp_homologyZeroIsoCokernel_hom =≫
     (ModuleCat.cokernelIsoRangeQuotient _).hom
   rw [Category.assoc, Category.assoc, ModuleCat.cokernel_π_cokernelIsoRangeQuotient_hom] at h
-  exact congrArg (Submodule.Quotient.equiv _ _ (objZeroEquiv R A)
-    (by rw [PrecyclicObject.hochschildComplex_d]; exact map_range_hochschildBoundary_zero R A))
-    congr(($h).hom z)
+  rw [homologyZeroEquiv, LinearEquiv.trans_apply, Iso.toLinearEquiv_apply, Iso.trans_hom,
+    ← ConcreteCategory.comp_apply, h, ConcreteCategory.comp_apply]
+  simp
 
 /-- If a morphism of precyclic bar constructions acts in degree zero, modulo commutators, as a
 linear map `φ` of cyclic quotients, then it induces `φ` on Hochschild homology in degree zero. -/
@@ -129,8 +137,7 @@ lemma homologyZeroEquiv_homologyMap {B : Type v} [NonUnitalRing B] [Module R B]
   have h₂ := congr(($(HomologicalComplex.cyclesMap_i
     (PrecyclicObject.hochschildComplexMap f) 0)).hom z)
   rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply] at h₁ h₂
-  rw [h₁, homologyZeroEquiv_homologyπ, homologyZeroEquiv_homologyπ, h, h₂,
-    ← objZeroEquiv_symm_apply, LinearEquiv.symm_apply_apply, PrecyclicObject.hochschildComplexMap_f]
+  simp [h₁, h₂, h]
 
 /-- The identification of Hochschild homology in degree zero with the cyclic quotient is natural in
 homomorphisms of nonunital algebras. -/

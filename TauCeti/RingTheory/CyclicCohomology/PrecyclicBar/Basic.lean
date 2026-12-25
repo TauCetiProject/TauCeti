@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 public import TauCeti.Algebra.Homology.Homotopy
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.AlgebraicTopology.CyclicObject.Precyclic
 public import TauCeti.Logic.Equiv.Fin.Rotate
 public import TauCeti.RingTheory.CyclicCohomology.ConnesOperator
@@ -263,11 +264,10 @@ variable {B : Type v} [Ring B] [Algebra R B]
 /-- Every morphism between the precyclic bar constructions of unital algebras induces a
 quasi-isomorphism of bar complexes, since both complexes are contractible. The morphism need not
 come from a unital homomorphism of algebras. -/
-lemma quasiIso_barComplexMap (f : precyclicBar R A ⟶ precyclicBar R B) :
+instance quasiIso_barComplexMap (f : precyclicBar R A ⟶ precyclicBar R B) :
     QuasiIso (PrecyclicObject.barComplexMap f) :=
-  (quasiIso_iff _).2 fun i ↦ (quasiIsoAt_iff_isIso_homologyMap _ _).2 <|
-    ((barContraction R A).acyclic i).isZero_homology.isIso
-      ((barContraction R B).acyclic i).isZero_homology _
+  HomologicalComplex.quasiIso_of_acyclic _ (barContraction R A).acyclic
+    (barContraction R B).acyclic
 
 end precyclicBar
 

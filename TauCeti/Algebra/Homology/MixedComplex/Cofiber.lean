@@ -173,10 +173,13 @@ variable {C : Type u} [Category.{v} C] [Abelian C] {F G F' G' : ChainComplex C �
 quasi-isomorphism. -/
 lemma quasiIso_cofiberMap (α : F ⟶ F') (β : G ⟶ G') (hφ : α ≫ φ' = φ ≫ β)
     (hν : β ≫ ν' = ν ≫ α) [QuasiIso α] [QuasiIso β] :
-    quasiIso C (cofiberMap hφν hνφ hφν' hνφ' α β hφ hν) :=
-  have : QuasiIso (Arrow.homMk (f := Arrow.mk φ) (g := Arrow.mk φ') α β hφ).left := ‹QuasiIso α›
-  have : QuasiIso (Arrow.homMk (f := Arrow.mk φ) (g := Arrow.mk φ') α β hφ).right := ‹QuasiIso β›
-  quasiIso_mapArrowHom φ φ' _ _
+    quasiIso C (cofiberMap hφν hνφ hφν' hνφ' α β hφ hν) := by
+  have : QuasiIso (Arrow.homMk (f := Arrow.mk φ) (g := Arrow.mk φ') α β hφ).left := by
+    simpa only [Arrow.homMk_left]
+  have : QuasiIso (Arrow.homMk (f := Arrow.mk φ) (g := Arrow.mk φ') α β hφ).right := by
+    simpa only [Arrow.homMk_right]
+  rw [mem_quasiIso_iff, cofiberMap]
+  exact quasiIso_mapArrowHom φ φ' _ _
 
 end QuasiIso
 

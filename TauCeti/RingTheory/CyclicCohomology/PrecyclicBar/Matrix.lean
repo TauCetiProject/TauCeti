@@ -9,7 +9,9 @@ public import TauCeti.LinearAlgebra.Matrix.Trace.CyclicQuotient
 public import TauCeti.RingTheory.CyclicCohomology.PrecyclicBar.HomologyZero
 public import TauCeti.RingTheory.HochschildCohomology.Matrix.Basic
 public import TauCeti.AlgebraicTopology.CyclicObject.MixedCone
-public import TauCeti.Algebra.Homology.MixedComplex.DerivedCategory.Totalization
+public import TauCeti.Algebra.Homology.MixedComplex.Cyclic.QuasiIso
+public import TauCeti.Algebra.Homology.MixedComplex.DerivedCategory.Basic
+public import TauCeti.Algebra.Homology.MixedComplex.Periodic.QuasiIso
 
 /-!
 # Matrix Morita invariance of Hochschild and cyclic homology
@@ -128,8 +130,8 @@ lemma app_comp_desc {M : ModuleCat.{max u v} R}
 
 /-- In degree zero the generalized trace is the trace of matrices. -/
 lemma app_zero_tprod (a : Matrix ι ι A) :
-    ((precyclicBarMatrixTrace R A ι).app 0).hom (tprod R fun _ ↦ a) = tprod R fun _ ↦ a.trace :=
-  (precyclicBar.desc_tprod _ _).trans (matrixCochainExtension_zero_eq_trace ι _ a)
+    ((precyclicBarMatrixTrace R A ι).app 0).hom (tprod R fun _ ↦ a) = tprod R fun _ ↦ a.trace := by
+  rw [app_tprod, ← matrixCochainExtension_apply, matrixCochainExtension_zero_eq_trace]
 
 end precyclicBarMatrixTrace
 
@@ -267,8 +269,6 @@ units. -/
 theorem quasiIso_mixedConeMap_precyclicBarMap_single :
     MixedComplex.quasiIso (ModuleCat R) (PrecyclicObject.mixedConeMap
       (precyclicBarMap (Matrix.singleNonUnitalAlgHom R (A := A) r))) :=
-  have := precyclicBar.quasiIso_barComplexMap
-    (precyclicBarMap (Matrix.singleNonUnitalAlgHom R (A := A) r))
   PrecyclicObject.quasiIso_mixedConeMap _
 
 end Unital
@@ -291,7 +291,6 @@ theorem quasiIso_mixedConeMap_precyclicBarMatrixTrace :
     MixedComplex.quasiIso (ModuleCat R)
       (PrecyclicObject.mixedConeMap (precyclicBarMatrixTrace R A ι)) := by
   classical
-  have := precyclicBar.quasiIso_barComplexMap (A := Matrix ι ι A) (precyclicBarMatrixTrace R A ι)
   exact PrecyclicObject.quasiIso_mixedConeMap _
 
 /-- **Matrix Morita invariance of cyclic homology**, on cyclic complexes. -/
