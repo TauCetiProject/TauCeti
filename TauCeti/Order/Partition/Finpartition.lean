@@ -15,6 +15,7 @@ import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.Data.Set.Card
 import Mathlib.Data.Set.Finite.Range
 
@@ -35,7 +36,8 @@ the order hierarchy:
   `Finpartition.bind`; the reconstruction of each coarse part as the supremum of the fine parts
   below it (`Finpartition.sup_filter_le_eq_of_le`, `Finpartition.sup_filter_refinementParent_eq`);
   and the fact that a refinement with no more parts than the coarser partition equals it
-  (`Finpartition.eq_of_le_of_card_parts_le`).
+  (`Finpartition.eq_of_le_of_card_parts_le`), so that a strictly coarser partition has strictly
+  fewer parts (`Finpartition.card_parts_strictAnti`).
 * **Distributive lattices and generalized Boolean algebras:** cardinality bounds for common
   refinements, `Finpartition.sup_filter_le_eq`, interaction of `Finpartition.restrict` with parts,
   `Finpartition.extend`, `Finpartition.bind`, and complementary or union-of-parts cuts
@@ -180,6 +182,13 @@ theorem refinementParent_eq_iff (h : Q ≤ P) {B : Q.parts} {A : P.parts} :
   exact Subtype.ext (eq_of_le_of_le_of_ne_bot (refinementParent h B).property A.property
     (le_refinementParent h B) hBA (Q.ne_bot B.property))
 
+/-- Every part of a finite partition `P` is the coarse parent of a part of each refinement
+`Q ≤ P`. -/
+theorem refinementParent_surjective (h : Q ≤ P) : Function.Surjective (refinementParent h) :=
+  fun A => by
+    obtain ⟨B, hB, hBA⟩ := exists_le_of_le h A.property
+    exact ⟨⟨B, hB⟩, (refinementParent_eq_iff h).2 hBA⟩
+
 /-- A double sum over the fine parts can be grouped by the coarse parents of both parts. -/
 theorem sum_sum_eq_sum_sum_fiber [DecidableEq P.parts] {M : Type*} [AddCommMonoid M] (h : Q ≤ P)
     (F : Q.parts → Q.parts → M) :
@@ -232,9 +241,7 @@ theorem sup_filter_refinementParent_eq {P Q : Finpartition a} [DecidableEq P.par
 theorem eq_of_le_of_card_parts_le {P Q : Finpartition a} (h : Q ≤ P)
     (hc : Q.parts.card ≤ P.parts.card) : Q = P := by
   classical
-  have hsurj : Function.Surjective (refinementParent h) := fun A => by
-    obtain ⟨B, hB, hBA⟩ := exists_le_of_le h A.property
-    exact ⟨⟨B, hB⟩, (refinementParent_eq_iff h).2 hBA⟩
+  have hsurj := refinementParent_surjective h
   have hinj : Function.Injective (refinementParent h) :=
     ((Fintype.bijective_iff_surjective_and_card _).2
       ⟨hsurj, by simpa using hc.antisymm (card_mono h)⟩).1
@@ -247,6 +254,18 @@ theorem eq_of_le_of_card_parts_le {P Q : Finpartition a} (h : Q ≤ P)
   refine le_antisymm h (le_def.2 fun A hA => ?_)
   obtain ⟨B, hB⟩ := hsurj ⟨A, hA⟩
   exact ⟨B.val, B.property, by rw [key B, hB]⟩
+
+/-- A strictly coarser finite partition has strictly fewer parts. -/
+theorem card_parts_strictAnti : StrictAnti fun P : Finpartition a => #P.parts :=
+  fun _ _ h => lt_of_not_ge fun hc => h.ne (eq_of_le_of_card_parts_le h.le hc)
+
+/-- If `P` strictly refines `Q`, some part of `Q` lies above two distinct parts of `P`. -/
+theorem exists_ne_le_of_lt {P Q : Finpartition a} (h : P < Q) :
+    ∃ b ∈ P.parts, ∃ c ∈ P.parts, b ≠ c ∧ ∃ d ∈ Q.parts, b ≤ d ∧ c ≤ d := by
+  obtain ⟨b, c, hne, hbc⟩ := Fintype.exists_ne_map_eq_of_card_lt (refinementParent h.le)
+    (by simpa using card_parts_strictAnti h)
+  exact ⟨b, b.property, c, c.property, Subtype.coe_ne_coe.2 hne, _,
+    (refinementParent h.le b).property, le_refinementParent _ _, hbc ▸ le_refinementParent _ _⟩
 
 /-- Juxtaposing finite partitions of the parts of `P` refines `P`. -/
 theorem bind_le [DecidableEq α] (P : Finpartition a) (Q : ∀ i ∈ P.parts, Finpartition i) :
@@ -666,6 +685,12 @@ theorem coe_partOf (P : Finpartition s) {x : α} (hx : x ∈ s) :
 theorem mem_partOf (P : Finpartition s) {x : α} (hx : x ∈ s) : x ∈ (P.partOf hx : Finset α) :=
   P.coe_partOf hx ▸ P.mem_part hx
 
+/-- Every part of a finite partition of `s` is the part through a point of `s`. -/
+theorem partOf_subtype_surjective (P : Finpartition s) :
+    Function.Surjective fun x : s => P.partOf x.property := fun B => by
+  obtain ⟨x, hx, hB⟩ := P.part_surjOn B.property
+  exact ⟨⟨x, hx⟩, Subtype.ext ((P.coe_partOf hx).trans hB)⟩
+
 /-- The part of `P` through `x` is `B` exactly when `x` lies in `B`. -/
 theorem partOf_eq_iff {x : α} (hx : x ∈ s) {B : P.parts} : P.partOf hx = B ↔ x ∈ B.val := by
   rw [Subtype.ext_iff, coe_partOf, P.part_eq_iff_mem B.property]
@@ -753,6 +778,10 @@ theorem part_eq_sdiff_part {a b : α} (hab : P.part a ∪ P.part b = s)
       (P.part_eq_of_mem (P.part_mem.2 (P.part_nonempty.1 ⟨w, hwb⟩)) hwb)
   exact (hdisj.symm.sdiff_eq_of_sup_eq ((union_comm _ _).trans hab)).symm
 
+/-- The parts of a finite partition of `s` are the parts through the points of `s`. -/
+theorem image_part (P : Finpartition s) : P.part '' s = P.parts :=
+  P.part_surjOn.image_eq_of_mapsTo fun _ ha => P.part_mem.2 ha
+
 /-- A finite partition of a finset is determined by the part containing each point. -/
 theorem part_injective : Function.Injective (part : Finpartition s → α → Finset α) := by
   have key {P Q : Finpartition s} (h : P.part = Q.part) {B : Finset α} (hB : B ∈ P.parts) :
@@ -787,6 +816,16 @@ theorem le_iff_forall_part_subset : P ≤ Q ↔ ∀ a, P.part a ⊆ Q.part a := 
   refine ⟨part_mono, fun h B hB => ?_⟩
   obtain ⟨a, ha⟩ := P.nonempty_of_mem_parts hB
   exact ⟨Q.part a, Q.part_mem.2 (P.le hB ha), P.part_eq_of_mem hB ha ▸ h a⟩
+
+/-- A finite partition of `s` refines another exactly when any two points of `s` in the same part of
+the first lie in the same part of the second. -/
+theorem le_iff_forall_part_eq_part :
+    P ≤ Q ↔ ∀ a ∈ s, ∀ b ∈ s, P.part a = P.part b → Q.part a = Q.part b := by
+  refine ⟨fun h a _ b _ => part_eq_part_of_le h,
+    fun h => le_iff_forall_part_subset.2 fun a b hb => ?_⟩
+  have ha : a ∈ s := P.part_nonempty.1 ⟨b, hb⟩
+  exact Q.mem_part_of_part_eq_part ha
+    (h a ha b (P.part_subset a hb) (P.part_eq_of_mem (P.part_mem.2 ha) hb).symm)
 
 /-- In the common refinement of two finite partitions, the part through a point is the
 intersection of the parts through it. -/
