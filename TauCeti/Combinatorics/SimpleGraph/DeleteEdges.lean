@@ -39,14 +39,9 @@ theorem isIsolated_deleteIncidenceSet_self (G : SimpleGraph V) (v : V) :
 /-- Erasing the edges at an isolated vertex changes nothing. -/
 @[simp]
 theorem IsIsolated.deleteIncidenceSet_eq {G : SimpleGraph V} {v : V} (h : G.IsIsolated v) :
-    G.deleteIncidenceSet v = G := by
-  ext a b
-  rw [deleteIncidenceSet_adj]
-  refine ⟨fun hab ↦ hab.1, fun hab ↦ ⟨hab, ?_, ?_⟩⟩
-  · rintro rfl
-    exact h b hab
-  · rintro rfl
-    exact h a hab.symm
+    G.deleteIncidenceSet v = G :=
+  deleteEdges_eq_self.2 <| Set.disjoint_left.2 fun e he h' ↦
+    isIsolated_iff_forall_edgeSet_notMem.1 h e he h'.2
 
 /-- After erasing the edges at `v`, a vertex `w ≠ v` is isolated exactly when it was isolated or
 its only neighbour was `v`. -/
