@@ -115,6 +115,10 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 * `Matrix.vecMulVec_apply_mul_vecMulVec_apply`: the `2 × 2` minors of an outer product vanish.
 * `Matrix.eq_vecMulVec_of_isUnit_apply`: conversely, a matrix with vanishing `2 × 2` minors and a
   unit entry `A i j` is the outer product of its column `j` and its row `i` divided by `A i j`.
+* `Matrix.mul_eq_sum_vecMulVec`: `A * B` is the sum of the outer products of the columns of `A` and
+  the rows of `B`.
+* `Matrix.sum_smul_vecMulVec`: over a commutative semiring, possibly without a unit,
+  `∑ i, s i • vecMulVec (A i) (B i) = Aᵀ * diagonal s * B`.
 * `Matrix.transpose_mul_of_commute`: `(M * N)ᵀ = Nᵀ * Mᵀ` over a noncommutative ring, when the
   entries of `M` commute with those of `N`.
 * `Matrix.transpose_mul_map_op`, `Matrix.transpose_mul_map_unop`, `Matrix.op_comp_mulVec`,
@@ -464,6 +468,24 @@ theorem eq_vecMulVec_of_isUnit_apply {α m n : Type*} [CommMonoid α] {A : Matri
   ext k l
   rw [vecMulVec_apply, col_apply, Pi.smul_apply, row_apply, smul_eq_mul, mul_left_comm,
     hA k j i l, mul_left_comm, h.val_inv_mul, mul_one]
+
+/-- A matrix product is the sum, over the inner index `k`, of the outer products of column `k` of
+the left factor and row `k` of the right factor. -/
+theorem mul_eq_sum_vecMulVec {R m n o : Type*} [Mul R] [AddCommMonoid R] [Fintype n]
+    (A : Matrix m n R) (B : Matrix n o R) : A * B = ∑ k, vecMulVec (A.col k) (B k) := by
+  ext i j
+  simp only [Matrix.mul_apply, Matrix.sum_apply, vecMulVec_apply, col_apply]
+
+/-- Over a commutative semiring, possibly without a unit, the sum of the outer products of the rows
+of `A` and of `B`, with weights `s`, is `Aᵀ * diagonal s * B`. -/
+theorem sum_smul_vecMulVec {R m n o : Type*} [NonUnitalCommSemiring R] [Fintype m] [DecidableEq m]
+    (s : m → R) (A : Matrix m n R) (B : Matrix m o R) :
+    ∑ i, s i • vecMulVec (A i) (B i) = Aᵀ * diagonal s * B := by
+  rw [mul_eq_sum_vecMulVec]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  ext j k
+  simp only [Matrix.smul_apply, vecMulVec_apply, col_apply, mul_diagonal, transpose_apply,
+    smul_eq_mul, mul_left_comm, mul_assoc]
 
 section MulOpposite
 
