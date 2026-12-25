@@ -38,15 +38,16 @@ neighbourhood of `u(M)`
   `TauCeti.SobolevSection.expChart_target`: its values, source and target, with simpler forms
   `TauCeti.SobolevSection.expChart_source_of_forall_mem` and
   `TauCeti.SobolevSection.expChart_target_of_forall_mem` when `u(M) ⊆ U`.
+* `TauCeti.SobolevSection.toSection_expChart_symm`: its inverse sends `f` to the section
+  `x ↦ log_{u x} (f x)`, for the Riemannian logarithm.
 * `TauCeti.SobolevSection.expChart_zero`: it sends the zero section to `u`.
 * `TauCeti.SobolevSection.isOpen_expChart_source`: its source is open.
 * `TauCeti.SobolevSection.contDiffOn_expChart_trans_symm`: the transition map between the
   exponential charts at two smooth maps is smooth, on an open domain
   (`TauCeti.SobolevSection.isOpen_expChart_trans_symm_source`).
-* `TauCeti.SobolevSection.exists_bijOn_expChart`: for some radius `r > 0`, the exponential chart is
-  a bijection from the sections of pointwise norm less than `r` onto the Sobolev maps `f` with
-  `f x ∈ exp_{u x} (B(0, r))` for all `x`, and the graphs of these maps are those lying in an open
-  neighbourhood of the graph of `u`.
+* `TauCeti.SobolevSection.exists_bijOn_riemannianExp_toSection`: for some radius `r > 0`, the map
+  `ξ ↦ (x ↦ exp_{u x} (ξ x))` is a bijection from the sections of pointwise norm less than `r` onto
+  the Sobolev maps with graph in an open neighbourhood of the graph of `u`.
 
 ## References
 
@@ -142,6 +143,17 @@ theorem expChart_target_of_forall_mem (huU : ∀ x, u x ∈ U) : (expChart hu h 
       ∀ x, f x ∈ Manifold.riemannianExp J N (u x) '' Metric.ball 0 r} := by
   simp only [expChart_target, huU, true_and]
 
+/-- The inverse of the exponential chart sends a Sobolev map `f` in its target to the element of
+`W^{1,p}(u^* TN)` with continuous representative `x ↦ log_{u x} (f x)`, for the Riemannian logarithm
+relative to the ball of radius `r`. -/
+theorem toSection_expChart_symm {f : M → N} (hf : f ∈ (expChart (A := A) hu h hU hr).target)
+    (x : M) : toSection ((expChart (A := A) hu h hU hr).symm f) x =
+      Manifold.riemannianLog J N (u x) (Metric.ball 0 r) (f x) := by
+  have := contMDiffVectorBundle_one_pullback hu
+  rw [expChart] at hf ⊢
+  exact TotalSpace.mk_injective (F := E') x ((mk_toSection_mapChart_symm h _ _ hf x).trans
+    (Manifold.riemannianExpGraphTube_symm_apply hr hu hU (x, f x)))
+
 /-- The exponential chart sends the zero section to `u`. -/
 @[simp]
 theorem expChart_zero : expChart hu h hU hr 0 = u := by
@@ -162,9 +174,9 @@ be a smooth map from a closed manifold to a Riemannian manifold without boundary
 the elements of `W^{1,p}(u^* TN)` have continuous representatives. There are a radius `r > 0` and an
 open neighbourhood `W` of the graph of `u` in `M × N` such that `ξ ↦ (x ↦ exp_{u x} (ξ x))` is a
 bijection from the elements of `W^{1,p}(u^* TN)` of pointwise norm less than `r` onto the Sobolev
-maps with graph in `W`. By `ContinuousMap.isOpen_setOf_forall_prodMk_mem`, the last condition
+maps with graph in `W`. By `ContinuousMap.isOpen_setOfPred_forall_prodMk_mem`, the last condition
 defines a neighbourhood of `u` for the topology of uniform convergence. -/
-theorem exists_bijOn_expChart :
+theorem exists_bijOn_riemannianExp_toSection :
     ∃ r > 0, ∃ W : Set (M × N), IsOpen W ∧ (∀ x, (x, u x) ∈ W) ∧
       BijOn (fun (ξ : SobolevSection A volume p 1) x ↦
           Manifold.riemannianExp J N (u x) (toSection ξ x))

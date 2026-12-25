@@ -24,7 +24,7 @@ for instance for `p` above the dimension of `M`, composition with `Φ` turns sec
 file shows that `w ↦ (x ↦ φ_x (w x))` is a bijection from the elements of the Banach space
 `W^{1,p}(V)` with values in the source of `Φ` onto the Sobolev maps `f : M → N` whose graph lies in
 the target of `Φ`. The graph condition is open in the topology of uniform convergence
-(`ContinuousMap.isOpen_setOf_forall_prodMk_mem`).
+(`ContinuousMap.isOpen_setOfPred_forall_prodMk_mem`).
 
 ## Main definitions
 
@@ -38,6 +38,8 @@ the target of `Φ`. The graph condition is open in the topology of uniform conve
 * `TauCeti.SobolevSection.mk_toSection_mapChart_symm`: the inverse sends `f` to the section
   `x ↦ Φ⁻¹ (x, f x)`.
 * `TauCeti.SobolevSection.isOpen_mapChart_source`: the source is open in `W^{1,p}(V)`.
+* `PartialDiffeomorph.prodMk_snd_apply_mk`, `PartialDiffeomorph.exists_mk_eq_symm`: a fibrewise
+  chart `Φ` satisfies `Φ (x, v) = (x, (Φ (x, v)).2)`, and `Φ⁻¹ (x, y)` lies in the fibre over `x`.
 
 ## References
 
@@ -53,6 +55,35 @@ open Bundle MeasureTheory Module Set TopologicalSpace
 open scoped Manifold ContDiff ENNReal Topology
 
 universe u
+
+namespace PartialDiffeomorph
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E₁ : Type*} [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁] {H₁ : Type*} [TopologicalSpace H₁]
+  {I₁ : ModelWithCorners 𝕜 E₁ H₁}
+  {E₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂] {H₂ : Type*} [TopologicalSpace H₂]
+  {I₂ : ModelWithCorners 𝕜 E₂ H₂}
+  {M N F : Type*} {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [ChartedSpace H₁ (TotalSpace F V)] [TopologicalSpace M] [TopologicalSpace N]
+  [ChartedSpace H₂ (M × N)] {n : ℕ∞ω}
+  (Φ : PartialDiffeomorph I₁ I₂ (TotalSpace F V) (M × N) n)
+
+/-- A fibrewise chart `Φ`, a partial diffeomorphism from the total space of `V` to `M × N` over the
+identity of `M`, sends a vector `v` over `x` in its source to a pair with first component `x`. -/
+theorem prodMk_snd_apply_mk (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj) {x : M} {v : V x}
+    (hv : TotalSpace.mk' F x v ∈ Φ.source) :
+    (x, (Φ (TotalSpace.mk' F x v)).2) = Φ (TotalSpace.mk' F x v) :=
+  Prod.ext (hproj _ hv).symm rfl
+
+/-- The inverse of a fibrewise chart `Φ`, a partial diffeomorphism from the total space of `V` to
+`M × N` over the identity of `M`, sends `(x, y)` in its domain to a vector over `x`. -/
+theorem exists_mk_eq_symm (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj) {x : M} {y : N}
+    (h : (x, y) ∈ Φ.target) : ∃ v : V x, TotalSpace.mk' F x v = Φ.symm (x, y) := by
+  rw [← mem_range, TotalSpace.range_mk, mem_preimage, mem_singleton_iff]
+  exact (hproj _ (Φ.toPartialEquiv.map_target h)).symm.trans
+    (congrArg Prod.fst (Φ.toPartialEquiv.right_inv h))
+
+end PartialDiffeomorph
 
 namespace TauCeti
 
@@ -89,14 +120,7 @@ theorem exists_forall_mk_toSection_eq_symm (hn : 1 ≤ n)
     (hfΦ : ∀ x, (x, f x) ∈ Φ.target) :
     ∃ w : SobolevSection A volume p 1,
       ∀ x, TotalSpace.mk' F x (toSection w x) = Φ.symm (x, f x) := by
-  have hbase (x : M) : (Φ.symm (x, f x)).proj = x :=
-    (hproj _ (Φ.toPartialEquiv.map_target (hfΦ x))).symm.trans
-      (congrArg Prod.fst (Φ.toPartialEquiv.right_inv (hfΦ x)))
-  have hex (x : M) : ∃ v : V x, TotalSpace.mk' F x v = Φ.symm (x, f x) := by
-    generalize hz : Φ.symm (x, f x) = z
-    obtain rfl : z.proj = x := hz ▸ hbase x
-    exact ⟨z.snd, rfl⟩
-  choose s hs using hex
+  choose s hs using fun x ↦ Φ.exists_mk_eq_symm hproj (hfΦ x)
   have hS : IsSobolevMap 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) p fun x ↦ TotalSpace.mk' F x (s x) := by
     simp only [hs]
     exact (isSobolevMap_id.prodMk hf).contMDiffOn_comp Φ.symm.contMDiffOn hn Φ.open_target hfΦ
@@ -120,17 +144,15 @@ def mapChart (h : HasContinuousRepresentatives A volume p 1) (hn : 1 ≤ n)
   target := {f | IsSobolevMap 𝓘(ℝ, E) J p f ∧ ∀ x, (x, f x) ∈ Φ.target}
   map_source' w hw := by
     refine ⟨isSobolevMap_snd_comp_toSection h hn hw, fun x ↦ ?_⟩
-    have := Φ.toPartialEquiv.map_source (hw x)
-    rwa [← Prod.mk.eta (p := Φ.toPartialEquiv _),
-      show (Φ.toPartialEquiv (TotalSpace.mk' F x (toSection w x))).1 = x from hproj _ (hw x)]
-      at this
+    rw [Φ.prodMk_snd_apply_mk hproj (hw x)]
+    exact Φ.toPartialEquiv.map_source (hw x)
   map_target' f hf := by
     have hex := exists_forall_mk_toSection_eq_symm (A := A) hn hproj hf.1 hf.2
     rw [dite_eq_left hex]
     exact fun x ↦ hex.choose_spec x ▸ Φ.toPartialEquiv.map_target (hf.2 x)
   left_inv' w hw := by
     have hw' (x : M) : (x, (Φ (TotalSpace.mk' F x (toSection w x))).2) =
-        Φ (TotalSpace.mk' F x (toSection w x)) := Prod.ext (hproj _ (hw x)).symm rfl
+        Φ (TotalSpace.mk' F x (toSection w x)) := Φ.prodMk_snd_apply_mk hproj (hw x)
     have hex : ∃ v : SobolevSection A volume p 1, ∀ x, TotalSpace.mk' F x (toSection v x) =
         Φ.symm (x, (Φ (TotalSpace.mk' F x (toSection w x))).2) :=
       ⟨w, fun x ↦ by rw [hw' x]; exact (Φ.toPartialEquiv.left_inv (hw x)).symm⟩
@@ -163,7 +185,7 @@ theorem mapChart_source : (mapChart (A := A) (p := p) Φ h hn hproj).source =
 /-- The source of the chart is open in the Banach space `W^{1,p}(V)`. -/
 theorem isOpen_mapChart_source : IsOpen (mapChart (A := A) (p := p) Φ h hn hproj).source := by
   rw [mapChart_source]
-  exact isOpen_setOf_forall_mk_toSection_mem h Φ.open_source
+  exact isOpen_setOfPred_forall_mk_toSection_mem h Φ.open_source
 
 /-- The target of the chart consists of the Sobolev maps with graph in the target of `Φ`. -/
 @[simp]

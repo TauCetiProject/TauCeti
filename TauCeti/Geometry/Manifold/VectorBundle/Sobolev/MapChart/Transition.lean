@@ -82,10 +82,8 @@ theorem mapChart_trans_symm_source :
     funext (mapChart_apply h₁ hn hproj₁ w) ▸
       isSobolevMap_snd_comp_toSection h₁ hn fun x ↦ (hw x).1, fun x ↦ ?_⟩⟩
   · have := hw.2.2 x
-    rwa [mapChart_apply, show (x, (Φ₁ (TotalSpace.mk' F x (toSection w x))).2) =
-      Φ₁ (TotalSpace.mk' F x (toSection w x)) from Prod.ext (hproj₁ _ (hw.1 x)).symm rfl] at this
-  · rw [mapChart_apply, show (x, (Φ₁ (TotalSpace.mk' F x (toSection w x))).2) =
-      Φ₁ (TotalSpace.mk' F x (toSection w x)) from Prod.ext (hproj₁ _ (hw x).1).symm rfl]
+    rwa [mapChart_apply, Φ₁.prodMk_snd_apply_mk hproj₁ (hw.1 x)] at this
+  · rw [mapChart_apply, Φ₁.prodMk_snd_apply_mk hproj₁ (hw x).1]
     exact (hw x).2
 
 /-- The domain of the transition map between two charts of the space of Sobolev maps is open. -/
@@ -93,8 +91,8 @@ theorem isOpen_mapChart_trans_symm_source :
     IsOpen ((mapChart (A := A) (p := p) Φ₁ h₁ hn hproj₁).trans
       (mapChart (A := B) (p := p) Φ₂ h₂ hn hproj₂).symm).source := by
   rw [mapChart_trans_symm_source]
-  exact isOpen_setOf_forall_mk_toSection_mem h₁ (Φ₁.contMDiffOn.continuousOn.isOpen_inter_preimage
-    Φ₁.open_source Φ₂.open_target)
+  exact isOpen_setOfPred_forall_mk_toSection_mem h₁
+    (Φ₁.contMDiffOn.continuousOn.isOpen_inter_preimage Φ₁.open_source Φ₂.open_target)
 
 end Domain
 
@@ -115,12 +113,9 @@ theorem contDiffOn_mapChart_trans_symm [IsManifold 𝓘(ℝ, E) ∞ M]
   have hex (x : M) (v : V x) : ∃ v' : W x, TotalSpace.mk' F x v ∈ Φ₁.source ∩ Φ₁ ⁻¹' Φ₂.target →
       TotalSpace.mk' G x v' = Φ₂.symm (Φ₁ (TotalSpace.mk' F x v)) := by
     by_cases hv : TotalSpace.mk' F x v ∈ Φ₁.source ∩ Φ₁ ⁻¹' Φ₂.target
-    · have hbase : (Φ₂.symm (Φ₁ (TotalSpace.mk' F x v))).proj = x :=
-        (hproj₂ _ (Φ₂.toPartialEquiv.map_target hv.2)).symm.trans
-          ((congrArg Prod.fst (Φ₂.toPartialEquiv.right_inv hv.2)).trans (hproj₁ _ hv.1))
-      generalize Φ₂.symm (Φ₁ (TotalSpace.mk' F x v)) = z at hbase
-      subst hbase
-      exact ⟨z.snd, fun _ ↦ rfl⟩
+    · have hx := Φ₁.prodMk_snd_apply_mk hproj₁ hv.1
+      obtain ⟨v', hv'⟩ := Φ₂.exists_mk_eq_symm hproj₂ (by rw [hx]; exact hv.2)
+      exact ⟨v', fun _ ↦ hv'.trans (congrArg Φ₂.symm hx)⟩
     · exact ⟨0, fun h ↦ (hv h).elim⟩
   choose Ψ hΨ using hex
   have hΨs : ContMDiffOn (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (𝓘(ℝ, E).prod 𝓘(ℝ, G)) n
@@ -135,11 +130,9 @@ theorem contDiffOn_mapChart_trans_symm [IsManifold 𝓘(ℝ, E) ∞ M]
   rw [← mapChart_trans_symm_source hn h₁ h₂ hproj₁ hproj₂] at hw'
   have hs := toSection_superposition B h₁ (Φ := Ψ) (w := w) fun x ↦
     ((hΨs.contMDiffAt (hO.mem_nhds (hw x))).of_le hn)
-  have hx : (x, (Φ₁ (TotalSpace.mk' F x (toSection w x))).2) =
-      Φ₁ (TotalSpace.mk' F x (toSection w x)) := Prod.ext (hproj₁ _ (hw x).1).symm rfl
   refine (mk_toSection_mapChart_symm h₂ hn hproj₂ hw'.2 x).trans ?_
   refine (congrArg (fun y ↦ Φ₂.symm (x, y)) (mapChart_apply h₁ hn hproj₁ w x)).trans
-    ((congrArg Φ₂.symm hx).trans ?_)
+    ((congrArg Φ₂.symm (Φ₁.prodMk_snd_apply_mk hproj₁ (hw x).1)).trans ?_)
   rw [hs]
   exact (hΨ x _ (hw x)).symm
 

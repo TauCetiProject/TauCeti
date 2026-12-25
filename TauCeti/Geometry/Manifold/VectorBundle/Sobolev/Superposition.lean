@@ -222,7 +222,7 @@ private theorem eventually_contMDiffAt {w : SobolevSection A μ p 1}
     Bundle.TotalSpace.isManifold (IB := 𝓘(ℝ, E)) F V
   have : IsManifold (𝓘(ℝ, E).prod 𝓘(ℝ, G)) 1 (TotalSpace G W) :=
     Bundle.TotalSpace.isManifold (IB := 𝓘(ℝ, E)) G W
-  exact (isOpen_setOf_forall_mk_toSection_mem h (U := {z | ContMDiffAt (𝓘(ℝ, E).prod 𝓘(ℝ, F))
+  exact (isOpen_setOfPred_forall_mk_toSection_mem h (U := {z | ContMDiffAt (𝓘(ℝ, E).prod 𝓘(ℝ, F))
     (𝓘(ℝ, E).prod 𝓘(ℝ, G)) 1 (fun z : TotalSpace F V ↦ TotalSpace.mk' G z.proj (Φ z.proj z.snd)) z})
       (isOpen_iff_mem_nhds.2 fun _ hz ↦
         (contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hz)).mem_nhds hw
@@ -320,7 +320,7 @@ theorem contDiffAt_superposition (h : HasContinuousRepresentatives A μ p 1) (n 
 
 /-- **The omega lemma for `W^{1,p}` sections** on the open set of the elements with values in an
 open subset `U` of the total space
-(`TauCeti.SobolevSection.isOpen_setOf_forall_mk_toSection_mem`) on
+(`TauCeti.SobolevSection.isOpen_setOfPred_forall_mk_toSection_mem`) on
 which the map of total spaces defined by `Φ` is `C^{n+1}`. -/
 theorem contDiffOn_superposition (h : HasContinuousRepresentatives A μ p 1) (n : ℕ∞)
     {U : Set (TotalSpace F V)} (hU : IsOpen U)
@@ -361,8 +361,8 @@ theorem toSection_fderiv_superposition_apply
 
 variable (A) in
 omit [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
-/-- Superposition with the identity is the change of atlas, which keeps the section: for one atlas
-it is the identity. -/
+/-- Superposition with the identity family, from `W^{1,p}(V)` to itself for one atlas `A`, is the
+identity. -/
 @[simp]
 theorem superposition_id (h : HasContinuousRepresentatives A μ p 1) (w : SobolevSection A μ p 1) :
     superposition A (fun _ v ↦ v) w = w := by

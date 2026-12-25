@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.ContinuousW1p.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.ClosureImage
+public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.TotalSpace
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Chart.Deriv
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Morrey
 import TauCeti.Analysis.Calculus.ContDiff.LinearIsometry
 import TauCeti.Analysis.Sobolev.ContinuousW1p.Superposition
-import TauCeti.Analysis.Sobolev.GraphStep.ScalarProjection
 
 /-!
 # Chart readings of continuous `W^{1,p}` sections
@@ -32,8 +31,8 @@ and that these readings characterize the space `W^{1,p}(V)` and the smooth maps 
 
 ## Main results
 
-* `TauCeti.SobolevSection.isOpen_setOf_forall_mk_toSection_mem`: the elements of `W^{1,p}(V)` whose
-  continuous representative has values in an open subset of the total space form an open set.
+* `TauCeti.SobolevSection.isOpen_setOfPred_forall_mk_toSection_mem`: the elements of `W^{1,p}(V)`
+  whose continuous representative has values in an open subset of the total space form an open set.
 * `TauCeti.SobolevSection.exists_represents_of_continuousW1p`: a section whose readings are elements
   of `W^{1,p} ∩ C⁰` represents an element of `W^{1,p}(V)`.
 * `TauCeti.SobolevSection.contDiffAt_of_continuousW1p`: a map into `W^{1,p}(V)` whose readings are
@@ -183,22 +182,18 @@ private theorem value_componentL (Ω : Opens E) [CompactSpace (closure (Ω : Set
     (j : Fin (finrank ℝ F)) (v : ContinuousW1p μ Ω p F) :
     (Wkp.value 1 (componentL Ω j v) : E → ℝ) =ᵐ[μ.restrict Ω]
       fun y ↦ (finBasis ℝ F).repr ((WeakDerivStep.prev _ v).extendZero y) j := by
-  have hval : Wkp.value 1 (componentL Ω j v) =
-      (LinearMap.toContinuousLinearMap ((finBasis ℝ F).coord j)).compLpL p (μ.restrict Ω)
-        (closureToLp μ p ℝ (WeakDerivStep.prev _ v)) :=
-    (Wkp.value_one _).trans (WeakDerivStep.value_toW1pL _ _ v)
-  rw [hval]
-  filter_upwards [ContinuousLinearMap.coeFn_compLpL (p := p) (μ := μ.restrict Ω)
-      (LinearMap.toContinuousLinearMap ((finBasis ℝ F).coord j))
-      (closureToLp μ p ℝ (WeakDerivStep.prev _ v)),
-    ContinuousMap.coeFn_closureToLp μ p ℝ (WeakDerivStep.prev _ v)] with y h₁ h₂
-  rw [h₁, h₂, LinearMap.coe_toContinuousLinearMap', Basis.coord_apply]
+  have hv := ContinuousW1p.coeFn_value_toW1pL
+    (LinearMap.toContinuousLinearMap ((finBasis ℝ F).coord j)) v
+  simp only [LinearMap.coe_toContinuousLinearMap', Basis.coord_apply] at hv
+  rw [Wkp.value_one]
+  exact hv
 
 omit [IsManifold 𝓘(ℝ, E) 1 M] in
 /-- **Sections with readings in `W^{1,p} ∩ C⁰`.** If in every chart `i` the reading of the section
-`s` agrees on the chart image with an element of `W^{1,p} ∩ C⁰`, then `s` represents an element of
-`W^{1,p}(V)`. The open sets `Ω i` are the chart images; they are kept as variables because the chart
-images of atlases built from `A` are often only propositionally equal to those of `A`. -/
+`s` agrees on the closure of the chart image with an element of `W^{1,p} ∩ C⁰`, then `s` represents
+an element of `W^{1,p}(V)`. The open sets `Ω i` are the chart images; they are kept as variables
+because the chart images of atlases built from `A` are often only propositionally equal to those of
+`A`. -/
 theorem exists_represents_of_continuousW1p {s : ∀ x, V x} {Ω : Fin A.n → Opens E}
     [∀ i, CompactSpace (closure (Ω i : Set E))] (hΩ : ∀ i, Ω i = A.image i)
     (v : ∀ i, ContinuousW1p μ (Ω i) p F)
@@ -239,7 +234,7 @@ theorem contDiffAt_of_continuousW1p {X : Type*} [NormedAddCommGroup X] [NormedSp
 
 /-- **Sections with values in an open set.** For an open subset `U` of the total space of `V`, the
 elements of `W^{1,p}(V)` whose continuous representative takes values in `U` form an open set. -/
-theorem isOpen_setOf_forall_mk_toSection_mem (h : HasContinuousRepresentatives A μ p 1)
+theorem isOpen_setOfPred_forall_mk_toSection_mem (h : HasContinuousRepresentatives A μ p 1)
     {U : Set (TotalSpace F V)} (hU : IsOpen U) :
     IsOpen {w : SobolevSection A μ p 1 | ∀ x, TotalSpace.mk' F x (toSection w x) ∈ U} := by
   -- In chart `i` the condition says that the graph of the reading over the compact set
