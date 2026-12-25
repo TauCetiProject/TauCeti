@@ -53,6 +53,9 @@ they therefore commute with the connecting maps, up to the sign `(-1)^(n' - n)` 
 connecting map of a shifted sequence differs from that of the sequence
 (`CategoryTheory.ShortComplex.ShortExact.δ_comp_shiftMap_τ₁`).
 
+The naturality of the two maps in the coefficients and their independence of the continuation chain
+system are proved in `TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Relative.Naturality`.
+
 ## Main definitions
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
