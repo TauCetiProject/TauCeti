@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Topology.Order.Compact
 import TauCeti.Analysis.InnerProductSpace.Operator.InnerComponent
+import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Topology.VectorBundle.Hom
 
@@ -40,6 +41,8 @@ which are therefore smooth hypersurfaces of `T*M` when `M` has no boundary.
 * `TauCeti.CotangentBundle.contMDiff_norm_snd_sq`: the squared norm of covectors is as smooth as
   the metric.
 * `TauCeti.CotangentBundle.continuous_norm_snd`: the norm of covectors is continuous on `T*M`.
+* `TauCeti.CotangentBundle.norm_comp_mfderiv_of_isInvertible`: pulling a covector back along an
+  invertible differential that preserves the inner products preserves its norm.
 * `Continuous.norm_clm_trivial`: the operator norm of a continuous field of maps from `TM` to a
   finite-dimensional inner product space `F`, such as a complex-valued one-form, is continuous.
 * `TauCeti.CotangentBundle.contMDiffAt_norm_snd`: the norm of covectors is as smooth as the
@@ -92,6 +95,25 @@ instance search does not find `NormSMulClass` for covectors of the Riemannian fi
 supplied from the `NormedSpace` instance. -/
 theorem norm_smul_snd (t : ℝ) (z : CotangentBundle I M) : ‖t • z.snd‖ = ‖t‖ * ‖z.snd‖ :=
   (NormedSpace.toNormSMulClass (𝕜 := ℝ) (E := TangentSpace I z.proj →L[ℝ] ℝ)).norm_smul t z.snd
+
+omit [FiniteDimensional ℝ E] [IsManifold I 1 M] in
+/-- **Isometric differentials preserve the length of covectors.** If the differential of `f` at `x`
+is invertible and preserves the Riemannian inner products, then the pullback `ξ ∘ df_x` of a
+covector `ξ` at `y = f x` has the length of `ξ`. -/
+theorem norm_comp_mfderiv_of_isInvertible {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ F H'}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
+    [RiemannianBundle (fun y : N ↦ TangentSpace I' y)] {f : M → N} {x : M} {y : N} (hy : f x = y)
+    (hinv : (mfderiv I I' f x).IsInvertible)
+    (hinner : ∀ v w : TangentSpace I x,
+      inner ℝ (mfderiv I I' f x v) (mfderiv I I' f x w) = inner ℝ v w)
+    (ξ : TangentSpace I' y →L[ℝ] ℝ) : ‖ξ.comp (mfderiv I I' f x)‖ = ‖ξ‖ := by
+  subst hy
+  obtain ⟨e, he⟩ := exists_linearIsometryEquiv_eq_mfderiv_of_isInvertible hinv hinner
+  rw [← ξ.opNorm_comp_linearIsometryEquiv e]
+  congr 1
+  ext v
+  simp [he]
 
 section Smooth
 

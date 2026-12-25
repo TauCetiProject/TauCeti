@@ -60,8 +60,9 @@ restriction, and conjugation transport properties.
   intermediate field agrees with direct restriction.
 * `IntermediateField.restrictNormalHom_inclusion_restrictNormalHom_inclusion`: restriction along
   inclusions of intermediate fields is transitive.
-* `IntermediateField.normalClosure_eq_fieldRange` and `AlgHom.exists_comp_eq_of_normal`: the
-  embeddings of a normal extension all have the same image and differ by automorphisms.
+* `IntermediateField.normalClosure_eq_fieldRange`, `AlgHom.exists_comp_eq_of_normal` and
+  `AlgHom.existsUnique_comp_eq_of_normal` show that embeddings of a normal extension
+  have the same image and differ by a unique automorphism.
 * `AlgHom.restrictNormalHom_surjective` and `AlgHom.ker_restrictNormalHom`: for a normal `K/F`
   restriction is surjective, and its kernel is the subgroup fixing the image of `f`.
 * `IntermediateField.fixingSubgroup_normal`: the fixing subgroup of a normal intermediate field is
