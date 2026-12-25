@@ -74,7 +74,7 @@ theorem exists_seq_tendsto_top_eventually_le [LinearOrder ι] [TopologicalSpace 
 
 /-- If `atTop` on a nonempty `ι` is countably generated, there is a nondecreasing sequence `T`
 tending to `⊤` in `WithTop ι` such that, for each `n`, taking the minimum with `T n` is taking the
-minimum with an element of `ι`. If `ι` has a greatest element, `T` is constantly `⊤`. -/
+minimum with an element of `ι`. -/
 theorem exists_monotone_tendsto_top_min_eq [LinearOrder ι] [TopologicalSpace ι]
     [OrderTopology ι] [Nonempty ι] [(atTop : Filter ι).IsCountablyGenerated] :
     ∃ T : ℕ → WithTop ι, Monotone T ∧ Tendsto T atTop (𝓝 ⊤) ∧

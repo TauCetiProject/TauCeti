@@ -175,19 +175,14 @@ theorem isLocalMartingale_const_of_stronglyMeasurable [CompleteSpace E]
 martingale. -/
 theorem IsLocalMartingale.continuousLinearMap_comp [CompleteSpace E] [CompleteSpace F]
     (hX : IsLocalMartingale X 𝓕 P) (L : E →L[ℝ] F) :
-    IsLocalMartingale (fun t ω ↦ L (X t ω)) 𝓕 P := by
-  obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 hX
-  refine locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩
-  rw [stopIndicator_comp _ _ _ (map_zero L)]
-  exact ⟨L.martingale_comp (h n).1, fun ω ↦ ((h n).2 ω).continuous_comp L.continuous⟩
+    IsLocalMartingale (fun t ω ↦ L (X t ω)) 𝓕 P :=
+  Locally.map hX L (map_zero L) fun _ h ↦
+    ⟨L.martingale_comp h.1, fun ω ↦ (h.2 ω).continuous_comp L.continuous⟩
 
 /-- A real multiple of a Banach-valued local martingale is a local martingale. -/
 theorem IsLocalMartingale.const_smul [CompleteSpace E] (hX : IsLocalMartingale X 𝓕 P) (c : ℝ) :
-    IsLocalMartingale (c • X) 𝓕 P := by
-  obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 hX
-  refine locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩
-  rw [stopIndicator_const_smul]
-  exact ⟨(h n).1.smul c, fun ω ↦ ((h n).2 ω).const_smul c⟩
+    IsLocalMartingale (c • X) 𝓕 P :=
+  hX.continuousLinearMap_comp (c • ContinuousLinearMap.id ℝ E)
 
 /-- The negation of a Banach-valued local martingale is a local martingale. -/
 theorem IsLocalMartingale.neg [CompleteSpace E] (hX : IsLocalMartingale X 𝓕 P) :
@@ -202,13 +197,14 @@ theorem isLocalMartingale_neg_iff [CompleteSpace E] :
 
 /-- A local martingale minus its initial value is a local martingale. The initial value need not
 be integrable. -/
-theorem IsLocalMartingale.sub_bot [CompleteSpace E] [SigmaFiniteFiltration P 𝓕]
-    (hX : IsLocalMartingale X 𝓕 P) : IsLocalMartingale (X - fun _ ↦ X ⊥) 𝓕 P := by
+theorem IsLocalMartingale.sub_bot [CompleteSpace E] (hX : IsLocalMartingale X 𝓕 P) :
+    IsLocalMartingale (X - fun _ ↦ X ⊥) 𝓕 P := by
   obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 hX
   refine locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩
   rw [stopIndicator_sub, stopIndicator_const, ← stopIndicator_bot]
-  exact ⟨(h n).1.sub (martingale_const_fun 𝓕 P ((h n).1.stronglyAdapted ⊥) ((h n).1.integrable ⊥)),
-    fun ω ↦ ((h n).2 ω).sub IsCadlag.const⟩
+  exact ⟨⟨fun t ↦ ((h n).1.stronglyAdapted t).sub
+      (((h n).1.stronglyAdapted ⊥).mono (𝓕.mono bot_le)),
+    fun hst ↦ (h n).1.condExp_sub_ae_eq bot_le hst⟩, fun ω ↦ ((h n).2 ω).sub IsCadlag.const⟩
 
 /-! ### Progressive measurability and versions -/
 
@@ -300,10 +296,7 @@ theorem IsLocalMartingale.locally_martingale_uniformIntegrable (hX : IsLocalMart
     -- The martingale frozen at time `w` is closed by its value `M w`.
     exact ⟨hM.const_min w, (hM.uniformIntegrable_Iic le_rfl ENNReal.one_ne_top
       (memLp_one_iff_integrable.2 (hM.integrable w))).comp fun t ↦ ⟨min w t, min_le_left w t⟩⟩
-  · have hstop : stopIndicator (fun _ ↦ T n) M = 0 := by
-      ext t ω
-      exact stopIndicator_apply_of_eq_bot (not_bot_lt_iff.1 hbot)
-    rw [hstop]
+  · rw [not_bot_lt_iff.1 hbot, stopIndicator_const_bot]
     exact ⟨martingale_zero E 𝓕 P, uniformIntegrable_const le_rfl ENNReal.one_ne_top .zero⟩
 
 /-- A process with càdlàg paths is a local martingale iff it is locally a uniformly integrable
