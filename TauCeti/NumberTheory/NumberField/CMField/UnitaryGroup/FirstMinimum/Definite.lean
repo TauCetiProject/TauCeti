@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Growth
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Signature
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TraceCoordinates
 
 /-!
@@ -59,18 +60,8 @@ theorem firstMinimum_eq_one_of_forall_eq {s : ι → ℤˣ} (V : FramedHermitian
     (hs : ∀ i, s i = u) : V.firstMinimum = 1 := by
   refine (firstMinimum_eq_one_iff _).2 fun y hy hy₀ ↦ ?_
   have hlen := V.vectorLength_pos hy₀
-  have ha₀ : star y ⬝ᵥ V.gram *ᵥ y ≠ 0 := by
-    intro ha
-    -- The trace of `y* J y` is `2 u ‖y‖²`.
-    have h := V.trace_gram_eq_two_mul_inner_archCoords_sign y y
-    have hsign : PiLp.sign (𝕜 := ℝ) (s ∘ Prod.fst) (V.archCoords y) =
-        ((u : ℤ) : ℝ) • V.archCoords y := by
-      ext i
-      simp [hs, Units.smul_def]
-    rw [ha, map_zero, Rat.cast_zero, hsign, real_inner_smul_right, real_inner_self_eq_norm_sq,
-      ← vectorLength_def] at h
-    have hu : ((u : ℤ) : ℝ) ≠ 0 := by simp
-    exact mul_ne_zero two_ne_zero (mul_ne_zero hu (pow_pos hlen 2).ne') h.symm
+  have ha₀ : star y ⬝ᵥ V.gram *ᵥ y ≠ 0 := fun ha ↦
+    hy₀ (V.eq_zero_of_forall_sign_eq_of_isotropic (fun i j ↦ (hs i).trans (hs j).symm) ha)
   by_contra! h
   apply ha₀
   simpa only [gramForm_apply] using V.gramForm_eq_zero_of_vectorLength_mul_lt_one hy hy
