@@ -61,7 +61,9 @@ factorial.
   the shift law `TauCeti.qPochhammer_succ'`: `(x; q)_{n + 1} = (1 - x) (x q; q)_n`.
 * `TauCeti.qPochhammer_eq_prod_qPochhammer_pow`: the factors sorted by exponent modulo `d`,
   `(x; q)_{d N} = ∏_{r < d} (x q ^ r; q ^ d)_N`.
-* `TauCeti.sum_range_mul_pow_mul_qPochhammer`: the telescoping sum
+* `TauCeti.mul_sum_sum_mul_pow_mul_qPochhammer`: summation by parts, a formula for `x` times the
+  sum of the terms `(b_0 + ⋯ + b_n) q ^ n (x; q)_n`, and its special case
+  `TauCeti.sum_range_mul_pow_mul_qPochhammer`: the telescoping sum
   `∑_{n < N} x q ^ n (x; q)_n = 1 - (x; q)_N`.
 * `TauCeti.one_sub_pow_mul_qFactorial`: `(1 - q) ^ n [n]_q! = (q; q)_n`.
 * `TauCeti.qPochhammer_base_one`: at base `q = 1`, `(x; 1)_n = (1 - x) ^ n`.
@@ -217,15 +219,27 @@ theorem qPochhammer_succ (x q : R) (n : ℕ) :
     qPochhammer x q (n + 1) = qPochhammer x q n * (1 - x * q ^ n) := by
   simp [qPochhammer_def, prod_range_succ]
 
-/-- Telescoping sum of q-Pochhammer products: `∑_{n < N} x q ^ n (x; q)_n = 1 - (x; q)_N`, since
+/-- **Summation by parts for q-Pochhammer products.** With the partial sums `s_n = ∑_{m ≤ n} b_m`,
+`x ∑_{n < N} s_n q ^ n (x; q)_n = ∑_{n < N} b_n (x; q)_n - (∑_{n < N} b_n) (x; q)_N`, since
 `x q ^ n (x; q)_n = (x; q)_n - (x; q)_{n + 1}`. -/
-theorem sum_range_mul_pow_mul_qPochhammer (x q : R) (N : ℕ) :
-    ∑ n ∈ range N, x * q ^ n * qPochhammer x q n = 1 - qPochhammer x q N := by
+theorem mul_sum_sum_mul_pow_mul_qPochhammer (x q : R) (b : ℕ → R) (N : ℕ) :
+    x * ∑ n ∈ range N, (∑ m ∈ range (n + 1), b m) * q ^ n * qPochhammer x q n =
+      ∑ n ∈ range N, b n * qPochhammer x q n - (∑ n ∈ range N, b n) * qPochhammer x q N := by
   induction N with
   | zero => simp
   | succ N ih =>
-    rw [sum_range_succ, ih, qPochhammer_succ]
+    simp only [sum_range_succ _ N, mul_add, ih, qPochhammer_succ]
     ring
+
+/-- Telescoping sum of q-Pochhammer products: `∑_{n < N} x q ^ n (x; q)_n = 1 - (x; q)_N`. This is
+`TauCeti.mul_sum_sum_mul_pow_mul_qPochhammer` for the coefficients `1, 0, 0, …`. -/
+theorem sum_range_mul_pow_mul_qPochhammer (x q : R) (N : ℕ) :
+    ∑ n ∈ range N, x * q ^ n * qPochhammer x q n = 1 - qPochhammer x q N := by
+  cases N with
+  | zero => simp
+  | succ N =>
+    simpa [mul_add, mul_sum, mul_assoc, sum_range_succ'] using
+      mul_sum_sum_mul_pow_mul_qPochhammer x q (Pi.single 0 1) (N + 1)
 
 /-- Concatenation of q-Pochhammer products: `(x; q)_{m + n} = (x; q)_m (x q ^ m; q)_n`. -/
 theorem qPochhammer_add (x q : R) (m n : ℕ) :
