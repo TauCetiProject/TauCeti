@@ -43,6 +43,8 @@ of some fixed radius centred in that set have finite mass, in particular under a
 * `MeasureTheory.IsLocallyFiniteMeasure.add`: a sum of locally finite measures is locally finite.
 * `MeasureTheory.isFiniteMeasureOnCompacts_of_le`: finiteness on compact sets passes to smaller
   measures.
+* `MeasureTheory.Measure.isLocallyFiniteMeasure_of_measure_closedBall_lt_top`: a measure on a
+  pseudometric space is locally finite if the closed balls about one point have finite mass.
 * `MeasureTheory.isFiniteMeasureOnCompacts_add_iff`: a sum is finite on compact sets if and only
   if both summands are.
 * `MeasureTheory.isFiniteMeasureOnCompacts_smul_nnreal_iff`: scaling by a nonzero scalar
@@ -93,6 +95,14 @@ theorem Measure.isLocallyFiniteMeasure_of_measure_Ici_lt_top {α : Type*} [Linea
     [TopologicalSpace α] [ClosedIicTopology α] [MeasurableSpace α] (μ : Measure α)
     (hfin : ∀ t : α, μ (Ici t) < ∞) : IsLocallyFiniteMeasure μ :=
   μ.isLocallyFiniteMeasure_of_measure_Iic_lt_top (α := αᵒᵈ) hfin
+
+/-- A measure on a pseudometric space is locally finite if all closed balls of positive radius about
+one point have finite mass. -/
+theorem Measure.isLocallyFiniteMeasure_of_measure_closedBall_lt_top {X : Type*}
+    [PseudoMetricSpace X] [MeasurableSpace X] (μ : Measure X) {x₀ : X}
+    (hfin : ∀ r, 0 < r → μ (Metric.closedBall x₀ r) < ∞) : IsLocallyFiniteMeasure μ :=
+  ⟨fun x ↦ ⟨Metric.closedBall x₀ (dist x x₀ + 1),
+    Metric.closedBall_mem_nhds_of_mem (Metric.mem_ball.2 (lt_add_one _)), hfin _ (by positivity)⟩⟩
 
 /-- A measure admitting a continuous, strictly positive integrable real function is locally
 finite. No compatibility between the topology and the measurable structure is required. -/
