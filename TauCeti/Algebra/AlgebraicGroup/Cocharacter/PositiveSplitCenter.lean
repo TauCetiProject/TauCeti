@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Group.Unbundled.Basic
 public import Mathlib.Data.ZMod.QuotientGroup
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Power
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -78,12 +78,38 @@ theorem isCentral_iff_leviDefiningHopfIdeal_eq_bot :
     rw [genericPoint_eq_pointsHom, mapValue_pointsHom]
     exact (commute_pointsHom_of_leviDefiningHopfIdeal_eq_bot h g _).symm
 
+@[simp]
+theorem isCentral_oppositeCocharacter_iff :
+    IsCentral a.oppositeCocharacter ↔ IsCentral a := by
+  rw [isCentral_iff_leviDefiningHopfIdeal_eq_bot, leviDefiningHopfIdeal_oppositeCocharacter,
+    isCentral_iff_leviDefiningHopfIdeal_eq_bot]
+
+/-- Values of a central cocharacter stay central under every change of value algebra. -/
+theorem IsCentral.isCentralPoint_pointsHom (ha : IsCentral a)
+    {A : Type*} [CommRing A] [Algebra R A] (u : Aˣ) :
+    HopfAlgebra.IsCentralPoint (pointsHom A a u) := by
+  rw [HopfAlgebra.isCentralPoint_def]
+  intro B _ _ φ g
+  rw [mapValue_pointsHom]
+  exact (commute_pointsHom_of_leviDefiningHopfIdeal_eq_bot
+    (isCentral_iff_leviDefiningHopfIdeal_eq_bot.mp ha) g _).symm
+
 /-- A central cocharacter takes central values over every value algebra. -/
 theorem IsCentral.pointsHom_mem_center (ha : IsCentral a) {A : Type*} [CommRing A] [Algebra R A]
     (u : Aˣ) : pointsHom A a u ∈ Subgroup.center (WithConv (H →ₐ[R] A)) :=
-  Subgroup.mem_center_iff.mpr fun g ↦
-    commute_pointsHom_of_leviDefiningHopfIdeal_eq_bot
-      (isCentral_iff_leviDefiningHopfIdeal_eq_bot.mp ha) g u
+  HopfAlgebra.center_le_center (HopfAlgebra.mem_center.mpr (ha.isCentralPoint_pointsHom u))
+
+/-- Powers of a central cocharacter are central, including the zeroth power. -/
+theorem IsCentral.powCocharacter (ha : IsCentral a) (n : ℤ) : IsCentral (a.powCocharacter n) := by
+  rw [isCentral_iff, ← (a.powCocharacter n).genericPoint_self, genericPoint_eq_pointsHom,
+    BialgHom.pointsHom_powCocharacter]
+  exact ha.isCentralPoint_pointsHom _
+
+@[simp]
+theorem isCentral_powCocharacter_iff {n : ℤ} (hn : n ≠ 0) :
+    IsCentral (a.powCocharacter n) ↔ IsCentral a := by
+  rw [isCentral_iff_leviDefiningHopfIdeal_eq_bot, a.leviDefiningHopfIdeal_powCocharacter hn,
+    isCentral_iff_leviDefiningHopfIdeal_eq_bot]
 
 /-- The value of a central cocharacter at `-1` belongs to every maximal
 compact subgroup, including those with more than one connected component. -/
@@ -138,12 +164,18 @@ theorem positiveSplitCenter_le_iff {S : Subgroup (WithConv (H →ₐ[R] R))} :
   rintro _ ⟨a, ha, u, hu, rfl⟩
   exact h a ha u hu
 
+/-- The entire positive split centre is scheme-theoretically central. -/
 theorem positiveSplitCenter_le_center :
+    positiveSplitCenter R H ≤ HopfAlgebra.center R H R :=
+  positiveSplitCenter_le_iff.mpr fun _ ha u _ ↦
+    HopfAlgebra.mem_center.mpr (ha.isCentralPoint_pointsHom u)
+
+theorem positiveSplitCenter_le_subgroup_center :
     positiveSplitCenter R H ≤ Subgroup.center (WithConv (H →ₐ[R] R)) :=
-  positiveSplitCenter_le_iff.mpr fun _ ha u _ ↦ ha.pointsHom_mem_center u
+  positiveSplitCenter_le_center.trans HopfAlgebra.center_le_center
 
 instance : (positiveSplitCenter R H).Normal :=
-  Subgroup.normal_of_le_center positiveSplitCenter_le_center
+  Subgroup.normal_of_le_center positiveSplitCenter_le_subgroup_center
 
 end Ordered
 

@@ -25,8 +25,11 @@ normalized derivative, at an arbitrary positive width.
 
 ## Main results
 
-* `TauCeti.UpperHalfPlane.summable_norm_mul_exp_of_summable_cexp`: absolute convergence of a
+* `TauCeti.UpperHalfPlane.summable_norm_mul_exp_of_summable_cexp` and
+  `TauCeti.UpperHalfPlane.summable_norm_mul_qParam_pow_of_summable`: absolute convergence of a
   `q`-series that converges on `ℍ`.
+* `TauCeti.UpperHalfPlane.norm_le_mul_exp_of_hasSum_cexp`: the explicit bound
+  `‖f(τ)‖ ≤ C exp(-2π m Im τ / N)` on half-planes when the coefficients below `m` vanish.
 * `TauCeti.UpperHalfPlane.hasDerivAt_comp_ofComplex_of_hasSum_cexp`: the term-by-term derivative.
 * `TauCeti.UpperHalfPlane.mdifferentiable_of_hasSum_cexp`: such a series is holomorphic.
 * `TauCeti.UpperHalfPlane.hasSum_normalizedDerivOfComplex_of_hasSum_cexp`: the normalized
@@ -64,6 +67,41 @@ theorem summable_norm_mul_exp_of_summable_cexp (hN : 0 < N)
     ring
   rw [h1]
   exact mul_le_mul_of_nonneg_right (hC ⟨n, rfl⟩) (by positivity)
+
+/-- **Explicit exponential bound at `i∞`.** Let `f(τ) = ∑ a(n) exp(2πi n τ / N)` on `ℍ` with
+`N > 0` and `a(n) = 0` for `n < m`. Then `‖f(τ)‖ ≤ C exp(-2π m Im τ / N)` on every half-plane
+`Im τ ≥ t₀ > 0`, with `C = exp(2π m t₀ / N) ∑ ‖a(n)‖ exp(-2π n t₀ / N)`. For `m = 0` this is
+boundedness, and for `m = 1` it is exponential decay when the constant coefficient vanishes. -/
+theorem norm_le_mul_exp_of_hasSum_cexp {f : ℍ → ℂ} (hN : 0 < N) {m : ℕ}
+    (ha : ∀ n < m, a n = 0)
+    (hf : ∀ τ : ℍ, HasSum (fun n : ℕ ↦ a n * cexp (2 * π * I * n * τ / N)) (f τ))
+    {t₀ : ℝ} (ht₀ : 0 < t₀) {τ : ℍ} (hτ : t₀ ≤ τ.im) :
+    ‖f τ‖ ≤ Real.exp (2 * π * m * t₀ / N) *
+      (∑' n : ℕ, ‖a n‖ * Real.exp (-(2 * π * n * t₀ / N))) *
+        Real.exp (-(2 * π * m * τ.im / N)) := by
+  have hs := summable_norm_mul_exp_of_summable_cexp hN (fun τ ↦ (hf τ).summable) ht₀
+  rw [mul_right_comm, ← tsum_mul_left]
+  refine (hf τ).norm_le_of_bounded (hs.mul_left _).hasSum fun n ↦ ?_
+  rw [norm_mul, Periodic.norm_exp_two_pi_mul_I_mul_natCast_mul_div, coe_im, mul_left_comm]
+  rcases lt_or_ge n m with hn | hn
+  · simp [ha n hn]
+  refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
+  rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
+  have hnm : (m : ℝ) ≤ n := by exact_mod_cast hn
+  have key : 0 ≤ 2 * π / N * (((n : ℝ) - m) * (τ.im - t₀)) :=
+    mul_nonneg (by positivity) (mul_nonneg (by linarith) (by linarith))
+  linear_combination key
+
+/-- A `q`-series of width `N` that converges at every point of `ℍ` converges absolutely there. -/
+theorem summable_norm_mul_qParam_pow_of_summable (hN : 0 < N)
+    (hf : ∀ τ : ℍ, Summable fun n : ℕ ↦ a n * Function.Periodic.qParam N τ ^ n) (τ : ℍ) :
+    Summable fun n : ℕ ↦ ‖a n * Function.Periodic.qParam N τ ^ n‖ := by
+  have hq (τ : ℍ) (n : ℕ) :
+      Function.Periodic.qParam N τ ^ n = cexp (2 * π * I * n * τ / N) := by
+    rw [← zpow_natCast, Periodic.qParam_zpow, Int.cast_natCast]
+  refine (summable_norm_mul_exp_of_summable_cexp hN
+    (fun τ ↦ (hf τ).congr fun n ↦ by rw [hq]) τ.im_pos).congr fun n ↦ ?_
+  rw [norm_mul, hq, Periodic.norm_exp_two_pi_mul_I_mul_natCast_mul_div, UpperHalfPlane.coe_im]
 
 /-- On the half-plane `Im z > ε`, the differentiated terms `a(n) (2πi n / N) exp(2πi n z / N)` are
 dominated by `(2 / ε) ‖a(n)‖ exp(-π n ε / N)`, a series that converges by hypothesis. -/

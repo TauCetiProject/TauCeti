@@ -15,8 +15,9 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 Every algebraic map from the Deligne torus to the real extension of a rational torus
 defines a pure Shimura datum. Its marked class consists of exactly that map. The adjoint
 action is trivial and the center quotient is the trivial group, so the Cartan and rational
-nontriviality conditions are automatic. A homomorphism from the torus to the group of a pure Shimura
-datum that carries the map to a point of the datum gives a morphism of data.
+nontriviality conditions are automatic. For any pure Shimura datum whose group is trivial, the
+conjugacy class is likewise a single point. A homomorphism from the torus to the group of a pure
+Shimura datum that carries the map to a point of the datum gives a morphism of data.
 -/
 
 public section
@@ -75,6 +76,14 @@ instance : Unique (ofTorus T h).Point where
 @[simp]
 theorem coe_point_ofTorus (x : (ofTorus T h).Point) : x.val = h := by
   rw [Subsingleton.elim x (ofTorus.point T h), ofTorus.point, ofHom.coe_point]
+
+/-- If `G` is the trivial group, then `X` is a single point. -/
+theorem subsingleton_point_of_augmentation_eq_bot {D : PureDatum}
+    (hD : HopfIdeal.augmentation ℚ D.G.obj.obj = ⊥) : Subsingleton D.Point :=
+  ⟨fun x y ↦ Subtype.ext <| CommHopfAlgCat.hom_ext <| BialgHom.coe_toAlgHom_injective <|
+    AlgHom.ext_of_augmentation_eq_bot _ _ <| by
+      rw [← CommHopfAlgCat.baseChangeHopfIdeal_augmentation, hD,
+        CommHopfAlgCat.baseChangeHopfIdeal_bot]⟩
 
 variable {T h}
 
