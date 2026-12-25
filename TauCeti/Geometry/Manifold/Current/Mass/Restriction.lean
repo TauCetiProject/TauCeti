@@ -1,0 +1,322 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Current.Mass.Polar
+public import TauCeti.Geometry.Manifold.Current.SmulLeft
+
+/-!
+# Borel weights and Borel restriction of a current of locally finite mass
+
+Let `T` be a `k`-current of locally finite mass on a second countable manifold without boundary with
+a continuous Riemannian metric, with mass measure `‖T‖` and polar density `τ`. A Borel function `w`
+which is locally integrable for `‖T‖` defines the current `w T`, with
+`(w T) s = ∫ w x τ x (s x) d‖T‖(x)` (`TauCeti.Current.withWeight`). Its mass measure is `|w| ‖T‖`.
+For smooth `w` it is the product `s ↦ T (w s)` of a current and a smooth function. Every locally
+bounded Borel function is locally integrable for the locally finite measure `‖T‖`
+(`MeasureTheory.Measure.FiniteAtFilter.integrableAtFilter`), so locally bounded Borel weights are
+allowed.
+
+The weight `1_A` of a Borel set `A` gives the restriction `T ⌞ A`
+(`TauCeti.Current.massRestrict`), with mass measure the restriction of `‖T‖` to `A`.
+
+## Main declarations
+
+* `TauCeti.Current.withWeight`: the current `w T`.
+* `TauCeti.Current.massMeasure_withWeight`: its mass measure is `|w| ‖T‖`.
+* `TauCeti.Current.withWeight_contMDiffMap`: agreement with smooth multiplication.
+* `TauCeti.Current.massMeasure_smulLeftDualCLM`: the mass measure of a smooth multiple.
+* `TauCeti.Current.massRestrict`: the restriction `T ⌞ A` to a Borel set.
+* `TauCeti.Current.massMeasure_massRestrict`: its mass measure is the restriction of `‖T‖` to `A`.
+* `TauCeti.Current.massRestrict_add_massRestrict_compl`: `T ⌞ A + T ⌞ Aᶜ = T`.
+* `TauCeti.Current.massRestrict_massRestrict`: iterated restriction is restriction to the
+  intersection.
+
+## References
+
+* H. Federer, *Geometric Measure Theory*, §4.1.7 (the currents `T ⌞ A` and `T ⌞ w` for a current
+  representable by integration).
+* L. Simon, *Introduction to Geometric Measure Theory*.
+-/
+
+public noncomputable section
+
+open Bundle MeasureTheory Set TopologicalSpace Topology
+open scoped ContDiff ENNReal Manifold NNReal
+
+namespace TauCeti
+
+/-- The extended norm of a multiple of a functional, stated for a normed space so that it applies to
+the fibres of the bundle of alternating forms. -/
+private theorem enorm_smul_strongDual {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] (a : ℝ)
+    (τ : StrongDual ℝ W) : ‖a • τ‖ₑ = ‖a‖ₑ * ‖τ‖ₑ :=
+  eNorm_smul a τ
+
+/-- The indicator function of a measurable set is locally integrable for a locally finite
+measure. -/
+private theorem locallyIntegrable_indicator_one {X : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] (μ : Measure X) [IsLocallyFiniteMeasure μ] {A : Set X}
+    (hA : MeasurableSet A) : LocallyIntegrable (A.indicator 1 : X → ℝ) μ :=
+  (locallyIntegrable_const 1).indicator hA
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
+  [ChartedSpace H M] [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] [I.Boundaryless] [T2Space M]
+  [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] {k : ℕ}
+
+namespace Current
+
+variable {T : Current I M k} {w w' : M → ℝ} {A B : Set M}
+
+/-! ### Borel weights -/
+
+/-- The norm of `w τ` is `|w|` almost everywhere. -/
+private theorem ae_enorm_smul_polarDensity (T : Current I M k) (w : M → ℝ) :
+    (fun x ↦ ‖w x • T.polarDensity x‖ₑ) =ᵐ[T.massMeasure] fun x ↦ ‖w x‖ₑ := by
+  filter_upwards [T.ae_norm_polarDensity_eq_one] with x hx
+  have h₁ : ‖T.polarDensity x‖ₑ = 1 := by rw [← ofReal_norm, hx, ENNReal.ofReal_one]
+  exact (enorm_smul_strongDual (W := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) (w x) _).trans
+    (by rw [h₁, mul_one])
+
+/-- The product of the polar density with a locally integrable weight is locally integrable. -/
+theorem isLocallyIntegrableMultivector_smul_polarDensity
+    (hw : LocallyIntegrable w T.massMeasure) :
+    IsLocallyIntegrableMultivector T.massMeasure fun x ↦ w x • T.polarDensity x := by
+  have := Manifold.locallyCompact_of_finiteDimensional (M := M) I
+  refine ⟨fun s ↦ hw.aestronglyMeasurable.mul
+    (T.isLocallyIntegrableMultivector_polarDensity.aestronglyMeasurable_apply s), fun {K} hK ↦ ?_⟩
+  rw [lintegral_congr_ae (ae_restrict_of_ae (T.ae_enorm_smul_polarDensity w))]
+  exact (hw.integrableOn_isCompact hK).2
+
+open scoped Classical in
+/-- The current **`w T`** of a current `T` of locally finite mass and a weight `w` which is locally
+integrable for the mass measure of `T`: its value on a test form `s` is
+`∫ w x τ x (s x) d‖T‖(x)`, where `τ` is the polar density of `T`. It has the junk value zero if `w`
+is not locally integrable, and if `T` does not have locally finite mass. -/
+def withWeight (T : Current I M k) (w : M → ℝ) : Current I M k :=
+  if hw : LocallyIntegrable w T.massMeasure then
+    ofMultivector T.massMeasure (fun x ↦ w x • T.polarDensity x)
+      (isLocallyIntegrableMultivector_smul_polarDensity hw)
+  else 0
+
+private theorem withWeight_eq (hw : LocallyIntegrable w T.massMeasure) :
+    T.withWeight w = ofMultivector T.massMeasure (fun x ↦ w x • T.polarDensity x)
+      (isLocallyIntegrableMultivector_smul_polarDensity hw) :=
+  dite_eq_left hw
+
+/-- The current `w T` evaluates a test form by integration. -/
+theorem withWeight_apply (hw : LocallyIntegrable w T.massMeasure) (s : TestForm I M k) :
+    T.withWeight w s =
+      ∫ x, w x * T.polarDensity x (TestForm.formEquiv s x) ∂T.massMeasure := by
+  rw [withWeight_eq hw, ofMultivector_apply]
+  rfl
+
+/-- The integrand of `withWeight_apply` is integrable. -/
+theorem integrable_mul_polarDensity (hw : LocallyIntegrable w T.massMeasure) (s : TestForm I M k) :
+    Integrable (fun x ↦ w x * T.polarDensity x (TestForm.formEquiv s x)) T.massMeasure :=
+  (isLocallyIntegrableMultivector_smul_polarDensity hw).integrable_apply s
+
+/-- The current `w T` has locally finite mass. -/
+theorem hasLocallyFiniteMass_withWeight (T : Current I M k) (w : M → ℝ) :
+    (T.withWeight w).HasLocallyFiniteMass := by
+  by_cases hw : LocallyIntegrable w T.massMeasure
+  · rw [withWeight_eq hw]
+    exact hasLocallyFiniteMass_ofMultivector _
+  · rw [withWeight, dite_eq_right hw]
+    exact hasLocallyFiniteMass_zero
+
+/-- **The mass measure of `w T` is `|w| ‖T‖`.** -/
+theorem massMeasure_withWeight (hw : LocallyIntegrable w T.massMeasure) :
+    (T.withWeight w).massMeasure = T.massMeasure.withDensity fun x ↦ ‖w x‖ₑ := by
+  rw [withWeight_eq hw, massMeasure_ofMultivector,
+    withDensity_congr_ae (T.ae_enorm_smul_polarDensity w)]
+
+/-- The mass of `w T` is the integral of `|w|` with respect to the mass measure of `T`. -/
+theorem mass_withWeight (hw : LocallyIntegrable w T.massMeasure) :
+    (T.withWeight w).mass = ∫⁻ x, ‖w x‖ₑ ∂T.massMeasure := by
+  rw [withWeight_eq hw, mass_ofMultivector, lintegral_congr_ae (T.ae_enorm_smul_polarDensity w)]
+
+/-- A weight of absolute value at most `C` multiplies the mass by at most `C`. -/
+theorem mass_withWeight_le (hT : T.HasLocallyFiniteMass) (hw : LocallyIntegrable w T.massMeasure)
+    {C : ℝ≥0} (hC : ∀ᵐ x ∂T.massMeasure, ‖w x‖ ≤ C) : (T.withWeight w).mass ≤ C * T.mass := by
+  rw [mass_withWeight hw, ← massMeasure_univ T hT, ← lintegral_const]
+  refine lintegral_mono_ae ?_
+  filter_upwards [hC] with x hx
+  rw [← ofReal_norm]
+  exact (ENNReal.ofReal_le_ofReal hx).trans_eq ENNReal.ofReal_coe_nnreal
+
+/-- Weights which agree almost everywhere for the mass measure give the same current. -/
+theorem withWeight_congr_ae (h : w =ᵐ[T.massMeasure] w') : T.withWeight w = T.withWeight w' := by
+  by_cases hw : LocallyIntegrable w T.massMeasure
+  · refine DFunLike.ext _ _ fun s ↦ ?_
+    rw [withWeight_apply hw, withWeight_apply (hw.congr h)]
+    refine integral_congr_ae ?_
+    filter_upwards [h] with x hx
+    rw [hx]
+  · have hw' : ¬LocallyIntegrable w' T.massMeasure := fun h' ↦ hw (h'.congr h.symm)
+    rw [withWeight, withWeight, dite_eq_right hw, dite_eq_right hw']
+
+/-- The weighted current is additive in the weight. -/
+theorem withWeight_add (hw : LocallyIntegrable w T.massMeasure)
+    (hw' : LocallyIntegrable w' T.massMeasure) :
+    T.withWeight (w + w') = T.withWeight w + T.withWeight w' := by
+  refine DFunLike.ext _ _ fun s ↦ ?_
+  rw [add_apply, withWeight_apply (hw.add hw'), withWeight_apply hw, withWeight_apply hw',
+    ← integral_add (integrable_mul_polarDensity hw s) (integrable_mul_polarDensity hw' s)]
+  exact integral_congr_ae (.of_forall fun x ↦ add_mul _ _ _)
+
+/-- **Agreement with smooth multiplication.** For a smooth function `g`, the current `g T` is the
+product of `T` and `g`, which evaluates a test form `s` as `T (g s)`. -/
+theorem withWeight_contMDiffMap (hT : T.HasLocallyFiniteMass) (g : C^∞⟮I, M; ℝ⟯) :
+    T.withWeight g = BundleTest.smulLeftDualCLM g T := by
+  refine DFunLike.ext _ _ fun s ↦ ?_
+  rw [withWeight_apply g.contMDiff.continuous.locallyIntegrable, BundleTest.smulLeftDualCLM_apply,
+    apply_eq_integral_polarDensity hT]
+  exact integral_congr_ae (.of_forall fun x ↦
+    (TestForm.apply_formEquiv_smulLeftCLM g s (T.polarDensity x)).symm)
+
+/-- The mass measure of the product of a current `T` of locally finite mass and a smooth function
+`g` is `|g| ‖T‖`. -/
+theorem massMeasure_smulLeftDualCLM (hT : T.HasLocallyFiniteMass) (g : C^∞⟮I, M; ℝ⟯) :
+    massMeasure (BundleTest.smulLeftDualCLM g T) = T.massMeasure.withDensity fun x ↦ ‖g x‖ₑ := by
+  rw [← withWeight_contMDiffMap hT, massMeasure_withWeight g.contMDiff.continuous.locallyIntegrable]
+
+/-- The weight `1` does not change a current of locally finite mass. -/
+theorem withWeight_one (hT : T.HasLocallyFiniteMass) : T.withWeight 1 = T := by
+  refine DFunLike.ext _ _ fun s ↦ ?_
+  have h₁ : LocallyIntegrable (1 : M → ℝ) T.massMeasure := locallyIntegrable_const 1
+  rw [withWeight_apply h₁, apply_eq_integral_polarDensity hT s]
+  exact integral_congr_ae (.of_forall fun x ↦ one_mul _)
+
+/-! ### Restriction to Borel sets -/
+
+/-- The **restriction `T ⌞ A`** of a current `T` of locally finite mass to a Borel set `A`: its
+value on a test form `s` is `∫_A τ x (s x) d‖T‖(x)`, where `τ` is the polar density of `T`. -/
+def massRestrict (T : Current I M k) (A : Set M) : Current I M k :=
+  T.withWeight (A.indicator 1)
+
+/-- The restriction `T ⌞ A` evaluates a test form by integration over `A`. -/
+theorem massRestrict_apply (T : Current I M k) (hA : MeasurableSet A) (s : TestForm I M k) :
+    T.massRestrict A s =
+      ∫ x in A, T.polarDensity x (TestForm.formEquiv s x) ∂T.massMeasure := by
+  rw [massRestrict, withWeight_apply (locallyIntegrable_indicator_one _ hA),
+    ← integral_indicator hA]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  by_cases hx : x ∈ A <;> simp [hx]
+
+/-- The restriction `T ⌞ A` has locally finite mass. -/
+theorem hasLocallyFiniteMass_massRestrict (T : Current I M k) (A : Set M) :
+    (T.massRestrict A).HasLocallyFiniteMass :=
+  T.hasLocallyFiniteMass_withWeight _
+
+/-- **The mass measure of `T ⌞ A`** is the restriction to `A` of the mass measure of `T`. -/
+theorem massMeasure_massRestrict (T : Current I M k) (hA : MeasurableSet A) :
+    (T.massRestrict A).massMeasure = T.massMeasure.restrict A := by
+  have h : (fun x ↦ ‖(A.indicator 1 : M → ℝ) x‖ₑ) = A.indicator 1 := by
+    ext x
+    by_cases hx : x ∈ A <;> simp [hx]
+  rw [massRestrict, massMeasure_withWeight (locallyIntegrable_indicator_one _ hA), h,
+    withDensity_indicator_one hA]
+
+/-- The mass of `T ⌞ A` is `‖T‖(A)`. -/
+theorem mass_massRestrict (T : Current I M k) (hA : MeasurableSet A) :
+    (T.massRestrict A).mass = T.massMeasure A := by
+  rw [← massMeasure_univ _ (T.hasLocallyFiniteMass_massRestrict A), T.massMeasure_massRestrict hA,
+    Measure.restrict_apply_univ]
+
+/-- Restriction does not increase the mass. In particular the restriction of a current of finite
+mass has finite mass. -/
+theorem mass_massRestrict_le (T : Current I M k) (hA : MeasurableSet A) :
+    (T.massRestrict A).mass ≤ T.mass := by
+  rw [T.mass_massRestrict hA]
+  by_cases hT : T.HasLocallyFiniteMass
+  · exact (measure_mono (subset_univ A)).trans_eq (massMeasure_univ T hT)
+  · simp [massMeasure_of_not_hasLocallyFiniteMass hT]
+
+/-- Restrictions to sets which agree up to a null set of the mass measure are equal. -/
+theorem massRestrict_congr_ae (h : A =ᵐ[T.massMeasure] B) :
+    T.massRestrict A = T.massRestrict B :=
+  withWeight_congr_ae (indicator_ae_eq_of_ae_eq_set h)
+
+/-- The restriction to a Borel set is zero exactly if the set is null for the mass measure. -/
+theorem massRestrict_eq_zero_iff (hA : MeasurableSet A) :
+    T.massRestrict A = 0 ↔ T.massMeasure A = 0 := by
+  refine ⟨fun h ↦ by rw [← T.mass_massRestrict hA, h, mass_zero], fun h ↦ ?_⟩
+  refine DFunLike.ext _ _ fun s ↦ ?_
+  rw [T.massRestrict_apply hA, setIntegral_measure_zero _ h, zero_apply]
+
+/-- Restriction to the empty set is zero. -/
+@[simp]
+theorem massRestrict_empty (T : Current I M k) : T.massRestrict ∅ = 0 :=
+  (massRestrict_eq_zero_iff .empty).2 measure_empty
+
+/-- A current of locally finite mass is its own restriction to the whole manifold. -/
+theorem massRestrict_univ (hT : T.HasLocallyFiniteMass) : T.massRestrict univ = T := by
+  rw [massRestrict, indicator_univ, withWeight_one hT]
+
+/-- Restriction is additive over disjoint Borel sets. -/
+theorem massRestrict_union (T : Current I M k) (hA : MeasurableSet A) (hB : MeasurableSet B)
+    (hAB : Disjoint A B) : T.massRestrict (A ∪ B) = T.massRestrict A + T.massRestrict B := by
+  rw [massRestrict, massRestrict, massRestrict,
+    ← withWeight_add (locallyIntegrable_indicator_one _ hA) (locallyIntegrable_indicator_one _ hB),
+    indicator_union_of_disjoint hAB]
+  rfl
+
+/-- A current of locally finite mass is the sum of its restrictions to a Borel set and to the
+complement. -/
+theorem massRestrict_add_massRestrict_compl (hT : T.HasLocallyFiniteMass) (hA : MeasurableSet A) :
+    T.massRestrict A + T.massRestrict Aᶜ = T := by
+  rw [← T.massRestrict_union hA hA.compl disjoint_compl_right, union_compl_self,
+    massRestrict_univ hT]
+
+/-- **Locality.** The restriction `T ⌞ A` vanishes on test forms which vanish on `A`, up to a null
+set of the mass measure. -/
+theorem massRestrict_apply_eq_zero (hA : MeasurableSet A) {s : TestForm I M k}
+    (hs : ∀ᵐ x ∂T.massMeasure, x ∈ A → s x = 0) : T.massRestrict A s = 0 := by
+  rw [T.massRestrict_apply hA]
+  refine setIntegral_eq_zero_of_ae_eq_zero ?_
+  filter_upwards [hs] with x hx hxA
+  rw [TestForm.formEquiv_apply_eq_zero_iff.2 (hx hxA), map_zero]
+
+/-- **Locality.** The restriction `T ⌞ A` agrees with `T` on test forms which vanish off `A`, up to
+a null set of the mass measure. -/
+theorem massRestrict_apply_eq_apply (hT : T.HasLocallyFiniteMass) (hA : MeasurableSet A)
+    {s : TestForm I M k} (hs : ∀ᵐ x ∂T.massMeasure, x ∉ A → s x = 0) :
+    T.massRestrict A s = T s := by
+  have h : T.massRestrict A s + T.massRestrict Aᶜ s = T s :=
+    DFunLike.congr_fun (massRestrict_add_massRestrict_compl hT hA) s
+  rwa [massRestrict_apply_eq_zero hA.compl hs, add_zero] at h
+
+/-- The polar density of `T ⌞ A` is that of `T`, almost everywhere on `A`. -/
+theorem polarDensity_massRestrict_ae_eq (T : Current I M k) (hA : MeasurableSet A) :
+    ∀ᵐ x ∂T.massMeasure.restrict A,
+      (T.massRestrict A).polarDensity x = T.polarDensity x := by
+  have hτ := T.isLocallyIntegrableMultivector_polarDensity
+  have hσ : IsLocallyIntegrableMultivector (T.massRestrict A).massMeasure T.polarDensity := by
+    rw [T.massMeasure_massRestrict hA]
+    exact ⟨fun s ↦ (hτ.aestronglyMeasurable_apply s).restrict, fun hK ↦
+      (lintegral_mono' (Measure.restrict_mono subset_rfl Measure.restrict_le_self) le_rfl).trans_lt
+        (hτ.setLIntegral_enorm_lt_top hK)⟩
+  have h := ae_eq_polarDensity hσ <| DFunLike.ext _ _ fun s ↦ by
+    rw [ofMultivector_apply, T.massRestrict_apply hA, T.massMeasure_massRestrict hA]
+  rw [T.massMeasure_massRestrict hA] at h
+  exact h.mono fun x hx ↦ hx.symm
+
+/-- Restricting to `A` and then to `B` is restricting to `A ∩ B`. -/
+theorem massRestrict_massRestrict (T : Current I M k) (hA : MeasurableSet A)
+    (hB : MeasurableSet B) : (T.massRestrict A).massRestrict B = T.massRestrict (A ∩ B) := by
+  refine DFunLike.ext _ _ fun s ↦ ?_
+  rw [massRestrict_apply _ hB, T.massRestrict_apply (hA.inter hB), T.massMeasure_massRestrict hA,
+    Measure.restrict_restrict hB, inter_comm B A]
+  refine integral_congr_ae ?_
+  filter_upwards [ae_mono (Measure.restrict_mono inter_subset_left le_rfl)
+    (T.polarDensity_massRestrict_ae_eq hA)] with x hx
+  rw [hx]
+
+end Current
+
+end TauCeti

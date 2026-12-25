@@ -1,0 +1,224 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
+public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
+import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.Analysis.Normed.Module.HahnBanach
+import Mathlib.Analysis.InnerProductSpace.Dual
+import Mathlib.Analysis.Normed.Operator.Extend
+
+/-!
+# Integrals against smooth compactly supported functions on a manifold
+
+Let `μ` be a locally finite Borel measure on a σ-compact Hausdorff manifold `M` of finite
+dimension. Integrals against the smooth compactly supported functions determine inequalities
+between locally integrable functions, and a linear functional on these functions that is dominated
+by an integral is itself an integral.
+
+## Main results
+
+* `TauCeti.ae_nonneg_of_forall_integral_contMDiff_mul_nonneg`: a locally integrable function `u`
+  with `∫ g u dμ ≥ 0` for every smooth compactly supported `g ≥ 0` is nonnegative almost
+  everywhere.
+* `TauCeti.ae_abs_le_of_forall_abs_integral_contMDiff_mul_le`: if `|∫ g u dμ| ≤ ∫ |g| v dμ` for
+  every smooth compactly supported `g`, then `|u| ≤ v` almost everywhere.
+* `TauCeti.exists_integrable_forall_eq_integral_mul`: a linear functional `ℓ` on smooth functions
+  with `|ℓ g| ≤ ∫ |g| v dμ`, for a bounded measurable `v` vanishing off a compact set, is
+  `g ↦ ∫ g u dμ` for an integrable function `u` with `|u| ≤ v` almost everywhere.
+-/
+
+public section
+
+open Filter Function MeasureTheory Metric Set Topology
+open scoped ContDiff Manifold ENNReal
+
+namespace TauCeti
+
+/-- A linear functional bounded by the norm of a linear map into `L²` is an inner product with a
+fixed function. -/
+private theorem exists_forall_eq_inner {M X : Type*} [MeasurableSpace M]
+    {μ : Measure M} [AddCommGroup X] [Module ℝ X] (j : X →ₗ[ℝ] Lp ℝ 2 μ) (ℓ : X →ₗ[ℝ] ℝ)
+    {C : ℝ} (hℓ : ∀ g, ‖ℓ g‖ ≤ C * ‖j g‖) :
+    ∃ w : Lp ℝ 2 μ, ∀ g, ℓ g = inner ℝ w (j g) := by
+  obtain ⟨L, hL, -⟩ := exists_extension_norm_eq (LinearMap.range j) (ℓ.compLeftInverse j)
+  refine ⟨(InnerProductSpace.toDual ℝ (Lp ℝ 2 μ)).symm L, fun g ↦ ?_⟩
+  rw [InnerProductSpace.toDual_symm_apply, hL ⟨j g, g, rfl⟩]
+  exact (LinearMap.compLeftInverse_apply_of_bdd _ _ ⟨_, hℓ⟩ g _ rfl).symm
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [MeasurableSpace M] [BorelSpace M] [T2Space M] [SigmaCompactSpace M] {μ : Measure M}
+
+/-- The integral of a locally integrable function over a compact set is a limit of its integrals
+against smooth compactly supported functions with values in `[0, 1]`. -/
+private theorem exists_seq_tendsto_integral_mul {u : M → ℝ} (hu : LocallyIntegrable u μ)
+    {s : Set M} (hs : IsCompact s) :
+    ∃ g : ℕ → M → ℝ, (∀ n, CMDiff ∞ (g n)) ∧ (∀ n, HasCompactSupport (g n)) ∧
+      (∀ n x, 0 ≤ g n x) ∧ Tendsto (fun n ↦ ∫ x, g n x * u x ∂μ) atTop (𝓝 (∫ x in s, u x ∂μ)) := by
+  have := I.locallyCompactSpace
+  have := ChartedSpace.locallyCompactSpace H M
+  have := I.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_sigmaCompact H M
+  let _ : MetricSpace M := TopologicalSpace.metrizableSpaceMetric M
+  obtain ⟨δ, δpos, hδ⟩ : ∃ δ, 0 < δ ∧ IsCompact (cthickening δ s) := hs.exists_isCompact_cthickening
+  obtain ⟨ε, -, hε, hε₀⟩ := exists_seq_strictAnti_tendsto' δpos
+  have hsub (n : ℕ) : thickening (ε n) s ⊆ cthickening δ s :=
+    thickening_subset_cthickening_of_le (hε n).2.le _
+  have hg (n : ℕ) : ∃ g : M → ℝ, support g = thickening (ε n) s ∧ CMDiff ∞ g ∧
+      (∀ x, g x ∈ Icc (0 : ℝ) 1) ∧ ∀ x ∈ s, g x = 1 := by
+    obtain ⟨g, hg, hr, hsupp, h₁⟩ := exists_contMDiff_support_eq_eq_one_iff I
+      (isOpen_thickening (δ := ε n) (E := s)) hs.isClosed (self_subset_thickening (hε n).1 s)
+    exact ⟨g, hsupp, hg, fun x ↦ hr (mem_range_self x), fun x hx ↦ (h₁ x).1 hx⟩
+  choose g hsupp hg hr h₁ using hg
+  have hzero (n : ℕ) {x : M} (hx : x ∉ thickening (ε n) s) : g n x = 0 := by
+    rwa [← hsupp n, notMem_support] at hx
+  refine ⟨g, hg, fun n ↦ .of_support_subset_isCompact hδ ((hsupp n).trans_subset (hsub n)),
+    fun n x ↦ (hr n x).1, ?_⟩
+  rw [← integral_indicator hs.measurableSet]
+  refine tendsto_integral_of_dominated_convergence
+    ((cthickening δ s).indicator fun x ↦ ‖u x‖) (fun n ↦ ?_) ?_ (fun n ↦ .of_forall fun x ↦ ?_)
+    (.of_forall fun x ↦ ?_)
+  · exact (hg n).continuous.aestronglyMeasurable.mul hu.aestronglyMeasurable
+  · exact (integrable_indicator_iff hδ.measurableSet).2 (hu.integrableOn_isCompact hδ).norm
+  · by_cases hx : x ∈ cthickening δ s
+    · rw [indicator_of_mem hx, norm_mul, Real.norm_of_nonneg (hr n x).1]
+      exact mul_le_of_le_one_left (norm_nonneg _) (hr n x).2
+    · rw [indicator_of_notMem hx, hzero n fun h ↦ hx (hsub n h), zero_mul, norm_zero]
+  · by_cases hx : x ∈ s
+    · simp [h₁ _ x hx, indicator_of_mem hx]
+    · rw [indicator_of_notMem hx]
+      rw [← hs.isClosed.closure_eq, closure_eq_iInter_thickening s] at hx
+      obtain ⟨η, hη, hxη⟩ : ∃ η, 0 < η ∧ x ∉ thickening η s := by simpa using hx
+      refine tendsto_const_nhds.congr' ?_
+      filter_upwards [(tendsto_order.1 hε₀).2 _ hη] with n hn
+      rw [hzero n fun h ↦ hxη (thickening_mono hn.le s h), zero_mul]
+
+/-- **Smooth tests detect nonnegativity.** A locally integrable function whose integrals against
+the nonnegative smooth compactly supported functions are nonnegative is nonnegative almost
+everywhere. -/
+theorem ae_nonneg_of_forall_integral_contMDiff_mul_nonneg [IsLocallyFiniteMeasure μ] {u : M → ℝ}
+    (hu : LocallyIntegrable u μ)
+    (h : ∀ g : M → ℝ, CMDiff ∞ g → HasCompactSupport g → (∀ x, 0 ≤ g x) →
+      0 ≤ ∫ x, g x * u x ∂μ) :
+    ∀ᵐ x ∂μ, 0 ≤ u x := by
+  have := I.locallyCompactSpace
+  have := ChartedSpace.locallyCompactSpace H M
+  have := I.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_sigmaCompact H M
+  let _ : MetricSpace M := TopologicalSpace.metrizableSpaceMetric M
+  have hK (s : Set M) (hs : IsCompact s) : 0 ≤ ∫ x in s, u x ∂μ := by
+    obtain ⟨g, hg, hgc, hg₀, hlim⟩ := exists_seq_tendsto_integral_mul I hu hs
+    exact ge_of_tendsto' hlim fun n ↦ h _ (hg n) (hgc n) (hg₀ n)
+  -- The set where a measurable representative is negative contains no compact set of positive
+  -- measure.
+  let v := hu.aestronglyMeasurable.mk u
+  have huv : u =ᵐ[μ] v := hu.aestronglyMeasurable.ae_eq_mk
+  have hv : MeasurableSet {x | v x < 0} :=
+    hu.aestronglyMeasurable.stronglyMeasurable_mk.measurable measurableSet_Iio
+  suffices h₀ : μ {x | v x < 0} = 0 by
+    filter_upwards [huv, measure_eq_zero_iff_ae_notMem.1 h₀] with x hx hxv
+    rw [hx]
+    exact not_lt.1 hxv
+  by_contra hne
+  obtain ⟨K, hKv, hKc, hKμ⟩ := hv.exists_lt_isCompact (pos_iff_ne_zero.2 hne)
+  refine hKμ.ne' ?_
+  have hint : IntegrableOn v K μ :=
+    (hu.integrableOn_isCompact hKc).congr (ae_restrict_of_ae huv)
+  have hneg : ∀ᵐ x ∂μ.restrict K, 0 ≤ -v x :=
+    (ae_restrict_iff' hKc.measurableSet).2 (.of_forall fun x hx ↦ (neg_pos.2 (hKv hx)).le)
+  have hzero : ∫ x in K, -v x ∂μ = 0 := by
+    refine le_antisymm ?_ (integral_nonneg_of_ae hneg)
+    rw [integral_neg, neg_nonpos, ← integral_congr_ae (ae_restrict_of_ae huv)]
+    exact hK K hKc
+  have hae := (integral_eq_zero_iff_of_nonneg_ae hneg hint.neg).1 hzero
+  have : ∀ᵐ _ ∂μ.restrict K, False := by
+    filter_upwards [hae, ae_restrict_mem hKc.measurableSet] with x hx hxK
+    exact (neg_pos.2 (hKv hxK)).ne' hx
+  simpa using this
+
+/-- **Smooth tests detect pointwise bounds.** If `|∫ g u dμ| ≤ ∫ |g| v dμ` for every smooth
+compactly supported `g`, then `|u| ≤ v` almost everywhere. -/
+theorem ae_abs_le_of_forall_abs_integral_contMDiff_mul_le [IsLocallyFiniteMeasure μ]
+    {u v : M → ℝ} (hu : LocallyIntegrable u μ) (hv : LocallyIntegrable v μ)
+    (h : ∀ g : M → ℝ, CMDiff ∞ g → HasCompactSupport g →
+      |∫ x, g x * u x ∂μ| ≤ ∫ x, |g x| * v x ∂μ) :
+    ∀ᵐ x ∂μ, |u x| ≤ v x := by
+  have key {w : M → ℝ} (hw : LocallyIntegrable w μ) {g : M → ℝ} (hg : CMDiff ∞ g)
+      (hgc : HasCompactSupport g) : Integrable (fun x ↦ g x * w x) μ :=
+    hw.integrable_smul_left_of_hasCompactSupport hg.continuous hgc
+  have h₁ : ∀ᵐ x ∂μ, 0 ≤ v x - u x := by
+    refine ae_nonneg_of_forall_integral_contMDiff_mul_nonneg I (hv.sub hu) fun g hg hgc hg₀ ↦ ?_
+    simp only [mul_sub]
+    rw [integral_sub (key hv hg hgc) (key hu hg hgc), sub_nonneg]
+    simpa only [abs_of_nonneg (hg₀ _)] using (abs_le.1 (h g hg hgc)).2
+  have h₂ : ∀ᵐ x ∂μ, 0 ≤ v x + u x := by
+    refine ae_nonneg_of_forall_integral_contMDiff_mul_nonneg I (hv.add hu) fun g hg hgc hg₀ ↦ ?_
+    simp only [mul_add]
+    rw [integral_add (key hv hg hgc) (key hu hg hgc)]
+    have := (abs_le.1 (h g hg hgc)).1
+    simp only [abs_of_nonneg (hg₀ _)] at this
+    linarith
+  filter_upwards [h₁, h₂] with x hx₁ hx₂
+  exact abs_le.2 ⟨by linarith, by linarith⟩
+
+/-- **A functional dominated by an integral has a density.** Let `v` be a bounded measurable
+function vanishing off a compact set, and `ℓ` a linear functional on the smooth functions of `M`
+with `|ℓ g| ≤ ∫ |g| v dμ`. Then there is an integrable function `u` with `|u| ≤ v` almost
+everywhere and `ℓ g = ∫ g u dμ` for every smooth function `g`. -/
+theorem exists_integrable_forall_eq_integral_mul [IsLocallyFiniteMeasure μ] {v : M → ℝ}
+    (hv : AEStronglyMeasurable v μ) {C : ℝ} (hvC : ∀ x, |v x| ≤ C) {K : Set M} (hK : IsCompact K)
+    (hvK : ∀ x ∉ K, v x = 0) (ℓ : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] ℝ)
+    (hℓ : ∀ g : C^∞⟮I, M; ℝ⟯, |ℓ g| ≤ ∫ x, |g x| * v x ∂μ) :
+    ∃ u : M → ℝ, Integrable u μ ∧ (∀ᵐ x ∂μ, |u x| ≤ v x) ∧
+      ∀ g : C^∞⟮I, M; ℝ⟯, ℓ g = ∫ x, g x * u x ∂μ := by
+  let ν := μ.restrict K
+  have hKfin : IsFiniteMeasure ν := isFiniteMeasure_restrict.2 hK.measure_lt_top.ne
+  have hmem (g : C^∞⟮I, M; ℝ⟯) : MemLp g 2 ν := by
+    obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn g.contMDiff.continuous.continuousOn
+    exact .of_bound g.contMDiff.continuous.aestronglyMeasurable B
+      ((ae_restrict_iff' hK.measurableSet).2 (.of_forall hB))
+  have hvmem : MemLp v 2 ν := .of_bound hv.restrict C (.of_forall hvC)
+  let j : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] Lp ℝ 2 ν :=
+    { toFun g := (hmem g).toLp g
+      map_add' g g' := MemLp.toLp_add (hmem g) (hmem g')
+      map_smul' a g := MemLp.toLp_const_smul a (hmem g) }
+  -- By the Cauchy-Schwarz inequality `ℓ` is bounded for the norm of `L²(μ|K)`.
+  have hbound (g : C^∞⟮I, M; ℝ⟯) : ‖ℓ g‖ ≤ ‖hvmem.toLp v‖ * ‖j g‖ := by
+    have hinner : ∫ x, |g x| * v x ∂μ = inner ℝ (hvmem.toLp v) |j g| := by
+      rw [L2.inner_def, ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := K)
+        fun x hx ↦ by rw [hvK x hx, mul_zero]]
+      refine integral_congr_ae ?_
+      filter_upwards [hvmem.coeFn_toLp, (hmem g).coeFn_toLp, Lp.coeFn_abs (j g)] with x h₁ h₂ h₃
+      rw [h₁, h₃, show j g x = g x from h₂]
+      rfl
+    calc ‖ℓ g‖ ≤ inner ℝ (hvmem.toLp v) |j g| := (hℓ g).trans_eq hinner
+      _ ≤ ‖hvmem.toLp v‖ * ‖|j g|‖ := real_inner_le_norm _ _
+      _ = ‖hvmem.toLp v‖ * ‖j g‖ := by rw [norm_abs_eq_norm]
+  -- So it is an inner product with a function `w`.
+  obtain ⟨w, hwj⟩ := exists_forall_eq_inner j ℓ hbound
+  have hw (g : C^∞⟮I, M; ℝ⟯) : ℓ g = ∫ x, g x * K.indicator w x ∂μ := by
+    rw [hwj, L2.inner_def, ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := K)
+      (f := fun x ↦ g x * K.indicator w x) fun x hx ↦ by rw [indicator_of_notMem hx, mul_zero]]
+    refine integral_congr_ae ?_
+    filter_upwards [(hmem g).coeFn_toLp, ae_restrict_mem hK.measurableSet] with x h₂ hx
+    rw [show j g x = g x from h₂, indicator_of_mem hx]
+    rfl
+  have hint : Integrable (K.indicator w) μ :=
+    (integrable_indicator_iff hK.measurableSet).2 ((Lp.memLp w).integrable one_le_two)
+  have hvint : Integrable v μ := by
+    have : K.indicator v = v := indicator_eq_self.2 fun x hx ↦ not_not.1 fun h ↦ hx (hvK x h)
+    rw [← this]
+    exact (integrable_indicator_iff hK.measurableSet).2 (hvmem.integrable one_le_two)
+  refine ⟨K.indicator w, hint, ?_, hw⟩
+  refine ae_abs_le_of_forall_abs_integral_contMDiff_mul_le I hint.locallyIntegrable
+    hvint.locallyIntegrable fun g hg _ ↦ ?_
+  let G : C^∞⟮I, M; ℝ⟯ := ⟨g, hg⟩
+  exact (congrArg abs (hw G)).symm.trans_le (hℓ G)
+
+end TauCeti

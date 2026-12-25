@@ -11,6 +11,7 @@ public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.VectorBundle.Riemannian
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
+import TauCeti.Topology.VectorBundle.Riemannian.ContinuousAlternatingMap
 
 /-!
 # Mass of currents on a Riemannian manifold
@@ -50,6 +51,12 @@ theorem norm_formEquiv_eq_zero {s : TestForm I M k} {x : M} (hx : s x = 0) :
     ‖formEquiv s x‖ = 0 :=
   (congrArg norm (formEquiv_apply_eq_zero_iff.2 hx)).trans
     (norm_zero (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ))
+
+/-- The comass of a test form is a continuous function when the Riemannian metric is
+continuous. -/
+theorem continuous_norm_formEquiv [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    (s : TestForm I M k) : Continuous fun x ↦ ‖formEquiv s x‖ :=
+  (formEquiv s).contMDiff.continuous.norm_continuousAlternatingMap
 
 /-- The comass of a test form is uniformly bounded when the Riemannian metric is continuous. -/
 theorem exists_bound_norm_formEquiv [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
