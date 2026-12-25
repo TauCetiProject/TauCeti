@@ -40,7 +40,11 @@ the empty set is the whole space by its universal definition.
 * `PointedCone.recessionCone_coe`: the recession cone of a pointed cone is itself.
 * `PointedCone.mem_iff_forall_linear_nonpos`: a cone cut out by affine inequalities is cut out by
   their linear parts.
+* `Convex.mem_recessionCone_iff_forall_add_mem`: for a convex set, preservation under the single
+  translation by `v` is enough.
 * `Set.isClosed_recessionCone`: closed sets have closed recession cones.
+* `Convex.mem_recessionCone_iff_of_mem`: for a closed convex set, one ray in the direction `v` is
+  enough.
 * `Convex.recessionCone_eq_asymptoticCone`: agreement with asymptotic directions for
   nonempty closed convex sets.
 * `Convex.salient_recessionCone_iff`: the recession cone of a nonempty closed convex set is salient
@@ -204,6 +208,29 @@ theorem salient_recessionCone_of_extremePoints_nonempty {P : Set V}
 
 end ExtremePoints
 
+section Archimedean
+
+variable {R V : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [Archimedean R]
+  [AddCommGroup V] [Module R V]
+
+/-- A vector is a recession direction of a convex set as soon as the translation by that vector
+preserves the set. No closedness assumption is needed. -/
+theorem _root_.Convex.mem_recessionCone_iff_forall_add_mem {P : Set V} (hP : Convex R P) {v : V} :
+    v ∈ recessionCone R P ↔ ∀ x ∈ P, x + v ∈ P := by
+  refine ⟨fun h x hx ↦ by simpa using mem_recessionCone.1 h x hx 1 zero_le_one, fun h ↦ ?_⟩
+  refine mem_recessionCone.2 fun x hx t ht ↦ ?_
+  have hn (n : ℕ) : x + (n : R) • v ∈ P := by
+    induction n with
+    | zero => simpa using hx
+    | succ n ih => simpa [add_smul, ← add_assoc] using h _ ih
+  -- The point `x + t • v` lies on the segment from `x` to `x + n • v` for a natural `n > t`.
+  obtain ⟨n, hn'⟩ := exists_nat_gt t
+  have hn₀ : (0 : R) < n := ht.trans_lt hn'
+  have h' := hP.add_smul_mem hx (hn n) ⟨div_nonneg ht hn₀.le, (div_le_one hn₀).2 hn'.le⟩
+  rwa [smul_smul, div_mul_cancel₀ t hn₀.ne'] at h'
+
+end Archimedean
+
 section Topology
 
 variable {R V : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
@@ -255,6 +282,15 @@ theorem _root_.Convex.recessionCone_eq_asymptoticCone {P : Set V}
     simpa [vadd_eq_add, add_comm] using
       hconvex.smul_vadd_mem_of_isClosed_of_mem_asymptoticCone hclosed ht hv hp
 
+/-- A vector is a recession direction of a closed convex set as soon as the set contains one ray in
+the direction of that vector. -/
+theorem _root_.Convex.mem_recessionCone_iff_of_mem {P : Set V} (hconvex : Convex ℝ P)
+    (hclosed : IsClosed P) {p v : V} (hp : p ∈ P) :
+    v ∈ recessionCone ℝ P ↔ ∀ t : ℝ, 0 ≤ t → p + t • v ∈ P := by
+  refine ⟨fun h ↦ mem_recessionCone.1 h p hp, fun h ↦ ?_⟩
+  rw [← SetLike.mem_coe, hconvex.recessionCone_eq_asymptoticCone hclosed ⟨p, hp⟩]
+  exact TauCeti.mem_asymptoticCone_of_forall_add_smul_mem h
+
 /-- The recession cone of a nonempty closed convex set is salient if and only if the set contains no
 line. -/
 theorem _root_.Convex.salient_recessionCone_iff {P : Set V} (hconvex : Convex ℝ P)
@@ -263,11 +299,10 @@ theorem _root_.Convex.salient_recessionCone_iff {P : Set V} (hconvex : Convex �
       ∀ x v : V, (∀ t : ℝ, x + t • v ∈ P) → v = 0 := by
   constructor
   · intro h x v hv
-    have hmem (w : V) (hw : ∀ t : ℝ, 0 ≤ t → x + t • w ∈ P) : w ∈ recessionCone ℝ P := by
-      rw [← SetLike.mem_coe, hconvex.recessionCone_eq_asymptoticCone hclosed hne]
-      exact TauCeti.mem_asymptoticCone_of_forall_add_smul_mem hw
+    have hmem (w : V) := hconvex.mem_recessionCone_iff_of_mem hclosed (v := w)
+      (show x ∈ P by simpa using hv 0)
     by_contra hv0
-    exact h v (hmem v fun t _ ↦ hv t) hv0 (hmem (-v) fun t _ ↦ by simpa using hv (-t))
+    exact h v ((hmem v).2 fun t _ ↦ hv t) hv0 ((hmem (-v)).2 fun t _ ↦ by simpa using hv (-t))
   · intro h v hv hv0 hnv
     obtain ⟨x, hx⟩ := hne
     refine hv0 (h x v fun t ↦ ?_)

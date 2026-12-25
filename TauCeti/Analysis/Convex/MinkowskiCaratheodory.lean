@@ -196,10 +196,8 @@ theorem Convex.convexHull_extremePoints_add_recessionCone {K : Set V} (hK : Conv
       ((convex_convexHull ℝ _).add (recessionCone ℝ K).convex)
     · exact ⟨x, subset_convexHull ℝ _ hx, 0, zero_mem _, add_zero x⟩
     · obtain ⟨p, hp, v, -, rfl⟩ := exists_mem_extremePoints_of_mem_extremeRays hR
-      have hv : v ∈ (recessionCone ℝ K : Set V) := by
-        rw [hK.recessionCone_eq_asymptoticCone hKc ⟨p, hp.1⟩]
-        exact TauCeti.mem_asymptoticCone_of_forall_add_smul_mem
-          fun t ht ↦ sUnion_extremeRays_subset ⟨_, hR, mem_image_of_mem _ ht⟩
+      have hv : v ∈ recessionCone ℝ K := (hK.mem_recessionCone_iff_of_mem hKc hp.1).2
+        fun t ht ↦ sUnion_extremeRays_subset ⟨_, hR, mem_image_of_mem _ ht⟩
       rintro _ ⟨t, ht, rfl⟩
       exact ⟨p, subset_convexHull ℝ _ hp, t • v, PointedCone.smul_mem _ ht hv, rfl⟩
 

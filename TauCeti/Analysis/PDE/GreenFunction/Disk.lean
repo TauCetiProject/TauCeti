@@ -55,9 +55,10 @@ theorem planarGreenKernelDisk_def (c : ℂ) (R : ℝ) (a z : ℂ) :
   simp [planarGreenKernelDisk]
 
 /-- The Green kernel is harmonic in the disk away from its pole. -/
-theorem harmonicAt_planarGreenKernelDisk {c a z : ℂ} {R : ℝ} (hR : 0 < R)
+theorem harmonicAt_planarGreenKernelDisk {c a z : ℂ} {R : ℝ}
     (ha : ‖a - c‖ < R) (hz : ‖z - c‖ < R) (hza : z ≠ a) :
     HarmonicAt (planarGreenKernelDisk c R a) z := by
+  have hR : 0 < R := (norm_nonneg _).trans_lt ha
   have hRne : R⁻¹ ≠ 0 := inv_ne_zero hR.ne'
   have hnormalized : R⁻¹ • (z - c) ≠ R⁻¹ • (a - c) := by
     intro heq
@@ -73,17 +74,19 @@ theorem harmonicAt_planarGreenKernelDisk {c a z : ℂ} {R : ℝ} (hR : 0 < R)
   exact (harmonicAt_comp_const_add_smul_iff (x := -(R⁻¹ • c)) hRne).2
     (by simpa only [smul_sub, neg_add_eq_sub] using hh)
 
-/-- The Green kernel vanishes on the boundary circle of its disk. -/
+/-- The Green kernel vanishes on the boundary circle of its disk. For `R = 0` the circle is the
+point `c`, and the kernel is identically zero. -/
 @[simp] theorem planarGreenKernelDisk_eq_zero_of_norm_sub_eq {c a z : ℂ} {R : ℝ}
-    (hR : 0 < R) (hz : ‖z - c‖ = R) :
-    planarGreenKernelDisk c R a z = 0 := by
-  apply planarGreenKernel_eq_zero_of_norm_eq_one
-  exact (norm_inv_smul_eq_one_iff hR).2 hz
+    (hz : ‖z - c‖ = R) : planarGreenKernelDisk c R a z = 0 := by
+  rcases ((norm_nonneg _).trans_eq hz).eq_or_lt with rfl | hR
+  · simp [planarGreenKernelDisk_def]
+  · exact planarGreenKernel_eq_zero_of_norm_eq_one ((norm_inv_smul_eq_one_iff hR).2 hz)
 
 /-- The Green kernel is strictly positive inside the disk away from its pole. -/
-theorem planarGreenKernelDisk_pos {c a z : ℂ} {R : ℝ} (hR : 0 < R)
+theorem planarGreenKernelDisk_pos {c a z : ℂ} {R : ℝ}
     (ha : ‖a - c‖ < R) (hz : ‖z - c‖ < R) (hza : z ≠ a) :
     0 < planarGreenKernelDisk c R a z := by
+  have hR : 0 < R := (norm_nonneg _).trans_lt ha
   have hRne : R⁻¹ ≠ 0 := inv_ne_zero hR.ne'
   have hnormalized : R⁻¹ • (z - c) ≠ R⁻¹ • (a - c) := by
     intro heq
@@ -96,9 +99,10 @@ theorem planarGreenKernelDisk_pos {c a z : ℂ} {R : ℝ} (hR : 0 < R)
 harmonic throughout the disk, including at the pole. The scale matters at the pole because
 the totalized logarithmic kernel has the assigned value zero there. -/
 theorem harmonicAt_planarGreenKernelDisk_sub_newtonianKernel {c a z : ℂ} {R : ℝ}
-    (hR : 0 < R) (ha : ‖a - c‖ < R) (hz : ‖z - c‖ < R) :
+    (ha : ‖a - c‖ < R) (hz : ‖z - c‖ < R) :
     HarmonicAt (fun w : ℂ ↦ planarGreenKernelDisk c R a w -
       planarNewtonianKernel (R⁻¹ • (w - a))) z := by
+  have hR : 0 < R := (norm_nonneg _).trans_lt ha
   have hRne : R⁻¹ ≠ 0 := inv_ne_zero hR.ne'
   have hh := harmonicAt_planarGreenKernel_sub_newtonianKernel
     ((norm_inv_smul_lt_one_iff hR).2 ha) ((norm_inv_smul_lt_one_iff hR).2 hz)
@@ -141,7 +145,7 @@ theorem differentiableAt_planarGreenKernelDisk {c a z : ℂ} {R : ℝ}
   rcases ha.lt_or_eq with ha | ha
   swap
   · have h0 : planarGreenKernelDisk c R a = fun _ ↦ 0 := funext fun w ↦ by
-      rw [planarGreenKernelDisk_comm, planarGreenKernelDisk_eq_zero_of_norm_sub_eq hR ha]
+      rw [planarGreenKernelDisk_comm, planarGreenKernelDisk_eq_zero_of_norm_sub_eq ha]
     rw [h0]
     exact differentiableAt_const _
   have hcoord : DifferentiableAt ℝ (fun w : ℂ => R⁻¹ • (w - c)) z := by
@@ -184,14 +188,12 @@ disk: it is positive in the open disk and zero as soon as the pole or the point 
 boundary circle. -/
 theorem planarGreenKernelDisk_nonneg {c a z : ℂ} {R : ℝ} (ha : ‖a - c‖ ≤ R)
     (hz : ‖z - c‖ ≤ R) (hza : z ≠ a) : 0 ≤ planarGreenKernelDisk c R a z := by
-  have hR : 0 < R := Metric.pos_of_mem_closedBall_of_ne
-    (mem_closedBall_iff_norm.2 hz) (mem_closedBall_iff_norm.2 ha) hza
   rcases ha.lt_or_eq with ha | ha
   · rcases hz.lt_or_eq with hz | hz
-    · exact (planarGreenKernelDisk_pos hR ha hz hza).le
-    · exact (planarGreenKernelDisk_eq_zero_of_norm_sub_eq hR hz).ge
+    · exact (planarGreenKernelDisk_pos ha hz hza).le
+    · exact (planarGreenKernelDisk_eq_zero_of_norm_sub_eq hz).ge
   · rw [planarGreenKernelDisk_comm]
-    exact (planarGreenKernelDisk_eq_zero_of_norm_sub_eq hR ha).ge
+    exact (planarGreenKernelDisk_eq_zero_of_norm_sub_eq ha).ge
 
 /-- On the diagonal of the closed disk the kernel is nonpositive: `G(z, z) = -Φ(1 - ‖z'‖²)` for
 the normalized point `z' = R⁻¹ • (z - c)`, and `0 ≤ 1 - ‖z'‖² ≤ 1`. -/

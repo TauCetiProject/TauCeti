@@ -251,6 +251,16 @@ lemma const_horn_const_zero :
   fin_cases i
   rfl
 
+/-- The vertex `1` of `Λ[2, 2]` is the source of its edge from `1` to `2`. -/
+lemma const_horn_const_one :
+    (const (horn.const 0 2 1 (.op ⦋0⦌)) : Δ[0] ⟶ (Λ[2, 2] : SSet.{u})) =
+      stdSimplex.δ 1 ≫ ι₁₂ := by
+  rw [← yonedaEquiv_symm_zero, Equiv.symm_apply_eq]
+  apply Subtype.ext
+  ext i
+  fin_cases i
+  rfl
+
 /-- Reversal exchanges the vertices `0` and `2` and fixes the vertex `1`, so through
 `SSet.horn.opIso` it carries the two sources of the cospan `Λ[2, 2]` to the two targets of the
 span `Λ[2, 0]`, in swapped order. -/

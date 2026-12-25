@@ -41,8 +41,7 @@ theorem Convex.exists_add_smul_mem_intrinsicFrontier (hK : Convex ℝ K) (hKc : 
   -- the half-line from `x` leaves `K` at some parameter `r`
   obtain ⟨r, hr, hrK⟩ : ∃ r : ℝ, 0 ≤ r ∧ x + r • w ∉ K := by
     by_contra! h
-    rw [← SetLike.mem_coe, hK.recessionCone_eq_asymptoticCone hKc ⟨x, hxK⟩] at hwr
-    exact hwr (TauCeti.mem_asymptoticCone_of_forall_add_smul_mem h)
+    exact hwr ((hK.mem_recessionCone_iff_of_mem hKc hxK).2 h)
   -- start from a point `x + ε • -w` of `K` a little behind `x`
   have hw' : -w ∈ (affineSpan ℝ K).direction := by
     rw [direction_affineSpan]
