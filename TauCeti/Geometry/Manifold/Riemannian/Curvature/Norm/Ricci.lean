@@ -52,4 +52,13 @@ theorem abs_scalarCurvature_le_finrank_sq_mul_riemannCurvatureNorm (x : M) :
   exact CovariantDerivative.abs_scalarCurvature_le_finrank_sq_mul_riemannCurvatureNorm
     (CovariantDerivative.leviCivitaConnection I M) x
 
+/-- Nonzero scalar curvature at a point implies positive full Riemann curvature norm there. -/
+theorem riemannCurvatureNorm_pos_of_scalarCurvature_ne_zero {x : M}
+    (hx : g.scalarCurvature x ≠ 0) : 0 < g.riemannCurvatureNorm x := by
+  apply lt_of_le_of_ne (g.riemannCurvatureNorm_nonneg x)
+  intro hz
+  have h := g.abs_scalarCurvature_le_finrank_sq_mul_riemannCurvatureNorm x
+  rw [← hz, mul_zero] at h
+  exact (abs_pos.2 hx).not_ge h
+
 end Bundle.ContMDiffRiemannianMetric
