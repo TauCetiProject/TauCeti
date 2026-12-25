@@ -8,7 +8,9 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Component.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 import TauCeti.LinearAlgebra.RootSystem.Base.SimplePairing
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 import TauCeti.LinearAlgebra.RootSystem.Component.Base
 import TauCeti.LinearAlgebra.RootSystem.Dominance.Majorant
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
@@ -20,7 +22,8 @@ Let `b` be a base of a root pairing over an ordered ring. Cone dominance `x ≤ 
 (`RootPairing.rootConeLE`) says that `y - x` is a combination of the simple roots with nonnegative
 coefficients. This file studies the relation `x ≪ y` that all these coefficients are positive
 (`RootPairing.rootConeStrongLT`). Like Mathlib's `StrongLT` on functions, it is a strict inequality
-in every coordinate, and it is stronger than `x ≤ y` together with `x ≠ y`.
+in every coordinate. So it implies `x ≤ y`, and also `x ≠ y` if there is at least one simple root;
+without roots, `x ≪ y` means `x = y`.
 
 If `x ≪ y`, then `y - x` does not lie in the span of a proper subset of the simple roots
 (`RootPairing.sub_notMem_span_of_rootConeStrongLT`). So `x` and `y` are told apart by a character of
@@ -37,8 +40,11 @@ the centre of every proper standard Levi subgroup.
 * `RootPairing.rootConeStrongLT_of_rootConeLE_of_rootConeStrongLT` and
   `RootPairing.rootConeStrongLT_of_rootConeStrongLT_of_rootConeLE`: transitivity with cone
   dominance.
+* `RootPairing.Base.rootConeStrongLT_smul_smul_iff_of_mem_basedAut`: a based automorphism preserves
+  strong cone dominance.
 * `RootPairing.rootConeStrongLT_zero_of_mem_openDominantChamber`: a strictly dominant weight in the
   span of the roots is `≫ 0`.
+* `RootPairing.rootConeStrongLT_of_add_twoWeylVector_rootConeLE`: if `x + 2ρ ≤ y`, then `x ≪ y`.
 * `RootPairing.Base.pos_of_sum_smul_root_mem_dominantChamber`: if a simple root occurs with positive
   coefficient in a dominant combination of simple roots, so does every simple root of the same
   irreducible component.
@@ -100,7 +106,7 @@ theorem rootConeStrongLT_zero_sub_iff {x y : M} :
 
 variable {P b} in
 /-- A based automorphism preserves strong cone dominance. -/
-theorem rootConeStrongLT_smul_smul_iff_of_mem_basedAut {g : P.Aut} (hg : g ∈ b.basedAut)
+theorem Base.rootConeStrongLT_smul_smul_iff_of_mem_basedAut {g : P.Aut} (hg : g ∈ b.basedAut)
     {x y : M} : P.rootConeStrongLT b (g • x) (g • y) ↔ P.rootConeStrongLT b x y := by
   have key {g : P.Aut} (hg : g ∈ b.basedAut) {x y : M} (h : P.rootConeStrongLT b x y) :
       P.rootConeStrongLT b (g • x) (g • y) := by
@@ -170,6 +176,23 @@ theorem rootConeStrongLT_trans {x y z : M} (hxy : P.rootConeStrongLT b x y)
   P.rootConeStrongLT_of_rootConeStrongLT_of_rootConeLE b hxy
     (P.rootConeLE_of_rootConeStrongLT b hyz)
 
+/-- **If `x + 2ρ ≤ y`, then `x ≪ y`**, since every simple root occurs in `2ρ`, the sum of the
+positive roots, with a positive coefficient. -/
+theorem rootConeStrongLT_of_add_twoWeylVector_rootConeLE [Finite ι] {x y : M}
+    (h : P.rootConeLE b (x + twoWeylVector P b) y) : P.rootConeStrongLT b x y := by
+  classical
+  refine P.rootConeStrongLT_of_rootConeStrongLT_of_rootConeLE b ?_ h
+  rw [← rootConeStrongLT_zero_sub_iff, add_sub_cancel_left]
+  -- The sum of the simple roots is `≫ 0`, and the other positive roots are `≥ 0`.
+  have hsimple : P.rootConeStrongLT b 0 (∑ i ∈ b.support, P.root i) := by
+    simpa using P.rootConeStrongLT_zero_sum_smul_root_iff b 1
+  refine P.rootConeStrongLT_of_rootConeStrongLT_of_rootConeLE b hsimple
+    (P.rootConeLE_of_rootLE b ?_)
+  have hsub : b.support ⊆ posRootsFinset P b := fun i hi ↦
+    (mem_posRootsFinset P b i).mpr (support_subset_posRoots P b hi)
+  rw [rootLE_iff_sub_mem_posRootCone, twoWeylVector_def, ← sum_sdiff_eq_sub hsub]
+  exact sum_root_mem_posRootCone_of_subset P b sdiff_subset
+
 /-- The weights strongly above a given weight form a convex set. -/
 theorem convex_setOf_rootConeStrongLT (x : M) : Convex R {y | P.rootConeStrongLT b x y} := by
   rintro y ⟨c, hc, hy⟩ z ⟨d, hd, hz⟩ s t hs ht hst
@@ -227,16 +250,10 @@ theorem pos_of_sum_smul_root_mem_dominantChamber [P.IsCrystallographic] {c : ι 
 
 end Base
 
-omit [LinearOrder R] [IsStrictOrderedRing R] [Finite ι] in
-/-- A weight in the span of the roots is a combination of the simple roots. -/
-private theorem exists_eq_sum_smul_root {x : M} (hx : x ∈ P.rootSpan R) (b : P.Base) :
-    ∃ c : ι → R, ∑ i ∈ b.support, c i • P.root i = x := by
-  rwa [← b.span_root_support, Submodule.mem_span_image_finset_iff_exists_fun'] at hx
-
 /-- **A strictly dominant weight in the span of the roots is `≫ 0`**. -/
 theorem rootConeStrongLT_zero_of_mem_openDominantChamber {x : M}
     (hx : x ∈ openDominantChamber P b) (hspan : x ∈ P.rootSpan R) : P.rootConeStrongLT b 0 x := by
-  obtain ⟨c, rfl⟩ := exists_eq_sum_smul_root hspan b
+  obtain ⟨c, rfl⟩ := b.mem_rootSpan_iff_exists_sum_smul_root.mp hspan
   have hc {i : ι} (hi : i ∈ b.support) : 0 ≤ c i :=
     Base.nonneg_of_sum_smul_root_mem_dominantChamber
       (openDominantChamber_subset_dominantChamber P b hx) hi
@@ -250,7 +267,7 @@ contains a coroot on which it is not zero. -/
 theorem rootConeStrongLT_zero_of_forall_component [P.IsCrystallographic] {x : M}
     (hx : x ∈ dominantChamber P b) (hspan : x ∈ P.rootSpan R)
     (hC : ∀ C : P.Component, ∃ i ∈ C.supp, P.coroot' i x ≠ 0) : P.rootConeStrongLT b 0 x := by
-  obtain ⟨c, rfl⟩ := exists_eq_sum_smul_root hspan b
+  obtain ⟨c, rfl⟩ := b.mem_rootSpan_iff_exists_sum_smul_root.mp hspan
   refine (P.rootConeStrongLT_zero_sum_smul_root_iff b c).2 fun j hj ↦ ?_
   obtain ⟨i, hi, hne⟩ := hC (P.componentOf j)
   -- Some simple root of the component of `αⱼ` occurs, for otherwise `αᵢ^∨` kills the combination.

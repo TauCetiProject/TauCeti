@@ -82,7 +82,7 @@ theorem rootConeStrongLT_smoothAverage {x y : N} (h : P.flip.rootConeStrongLT b.
   refine (P.flip.convex_setOf_rootConeStrongLT b.flip 0).smoothAverage_mem hΓ fun γ ↦ ?_
   rw [Set.mem_ofPred_eq, map_sub, rootConeStrongLT_zero_sub_iff, dualGaloisRepresentation_apply,
     dualGaloisRepresentation_apply]
-  exact (rootConeStrongLT_smul_smul_iff_of_mem_basedAut
+  exact (Base.rootConeStrongLT_smul_smul_iff_of_mem_basedAut
     (dualGaloisAction_preserves_dualBase hμ γ)).mpr h
 
 /-- **The average of a nonzero dominant coweight is `≫ 0`** when `Γ` permutes the irreducible

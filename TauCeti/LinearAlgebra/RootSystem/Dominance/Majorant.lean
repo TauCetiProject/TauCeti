@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 import TauCeti.LinearAlgebra.RootSystem.Base.SimplePairing
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 import TauCeti.LinearAlgebra.RootSystem.Finite.CanonicalBilinear
 
 /-!
@@ -87,8 +88,7 @@ variable {b} in
 /-- **A dominant weight in the span of the roots is `≥ 0`** in cone dominance. -/
 theorem _root_.RootPairing.rootConeLE_zero_of_mem_dominantChamber {x : M}
     (hx : x ∈ dominantChamber P b) (hspan : x ∈ P.rootSpan R) : P.rootConeLE b 0 x := by
-  rw [← b.span_root_support, Submodule.mem_span_image_finset_iff_exists_fun'] at hspan
-  obtain ⟨c, rfl⟩ := hspan
+  obtain ⟨c, rfl⟩ := b.mem_rootSpan_iff_exists_sum_smul_root.mp hspan
   exact (P.rootConeLE_zero_sum_smul_root_iff b c).2 fun _ ↦
     nonneg_of_sum_smul_root_mem_dominantChamber hx
 

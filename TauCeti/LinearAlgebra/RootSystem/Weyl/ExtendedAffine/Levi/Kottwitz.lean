@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Coinvariants
+public import TauCeti.LinearAlgebra.RootSystem.DualAction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Levi.Basic
+public import TauCeti.RepresentationTheory.Smooth.Averaging
 
 /-!
 # The Kottwitz homomorphism of a standard Levi subgroup
@@ -14,14 +16,18 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Levi.Basic
 Let `b` be a base of a finite reduced crystallographic root pairing `P` with coweight lattice `P∨`,
 and let `J` be a set of simple roots. The extended affine Weyl group of the standard Levi subgroup
 `M_J` is `W_{ext,J} = P∨ ⋊ W_J` (`RootPairing.Base.leviExtendedAffineWeylGroup`). Let `Γ` act on `P`
-by `μ`. The **Kottwitz homomorphism** of `M_J` sends `f ∈ W_{ext,J}` to the class of its translation
-part `f 0` in
+by `μ`. If `J` is stable under `Γ`, the **Kottwitz homomorphism** of `M_J` sends `f ∈ W_{ext,J}` to
+the class of its translation part `f 0` in
 
 `P∨ / (Q_J∨ + ⟨γ v - v⟩)`,
 
-where `Q_J∨` is spanned by the simple coroots of `J`, and `γ` and `v` run through `Γ` and `P∨`. This
-quotient is the group of `Γ`-coinvariants of `P∨ / Q_J∨`, the algebraic fundamental group of `M_J`
-for the coweight lattice. Torsion is retained.
+where `Q_J∨` is spanned by the simple coroots of `J`, and `γ` and `v` run through `Γ` and `P∨`. For
+such `J` this quotient is the group of `Γ`-coinvariants of `P∨ / Q_J∨`, the algebraic fundamental
+group of `M_J` for the coweight lattice. Torsion is retained.
+
+The definitions make sense for every `J`. If `J` is not `Γ`-stable, then `Γ` does not act on
+`P∨ / Q_J∨` and the quotient above also kills the coroots `γ α^∨` for `α` in `J`, so it is only a
+quotient of the translation lattice and not the target of a Kottwitz homomorphism of `M_J`.
 
 The translation part of `f` is taken for the action on the coweight space `N`. In the convention in
 which a cocharacter `λ` acts on the apartment by `-λ`, the homomorphism here is the negative of the
@@ -34,6 +40,8 @@ usual one.
 
 ## Main results
 
+* `RootPairing.Base.leviKottwitz_eq_iff`: two elements have the same value exactly when their
+  translation parts differ by an element of `Q_J∨ + ⟨γ v - v⟩`.
 * `RootPairing.Base.leviKottwitz_constVAdd_mul`: the value at `t_x w` is the class of `x`.
 * `RootPairing.Base.leviKottwitz_conj`: invariance under conjugation by an element of `Γ`.
 * `RootPairing.Base.leviKottwitzKer_univ`: for the set of all simple roots the target is that of
@@ -41,6 +49,9 @@ usual one.
 * `RootPairing.Base.exists_mk_leviKottwitzKer_pow_apply_zero`: `(z γ)ⁿ` moves the origin by a
   coweight of class `n κ(z)`, so the Kottwitz invariant of `z` is seen by the translations among its
   twisted powers.
+* `RootPairing.Base.smoothAverage_mem_span_of_mem_leviKottwitzKer`: over an ordered field and for a
+  `Γ`-stable `J`, the class of a coweight determines its `Γ`-average modulo the span of the coroots
+  of `M_J`.
 
 ## References
 
@@ -60,7 +71,8 @@ variable {ι R M N Γ : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCo
   (μ : Γ →* P.Aut)
 
 /-- The subgroup `Q_J∨ + ⟨γ v - v⟩` of the coweight lattice: the sums of an integral combination of
-the simple coroots of `J` and of differences `γ v - v` with `γ` in `Γ` and `v` in `P∨`. -/
+the simple coroots of `J` and of differences `γ v - v` with `γ` in `Γ` and `v` in `P∨`. If `J` is
+`Γ`-stable, it is the kernel of the map from `P∨` to the `Γ`-coinvariants of `P∨ / Q_J∨`. -/
 noncomputable def leviKottwitzKer : Submodule ℤ P.coweightLattice :=
   (span ℤ (P.coroot '' (Subtype.val '' J))).comap P.coweightLattice.subtype ⊔
     Coinvariants.ker (P.coweightLatticeRepresentation μ)
@@ -84,6 +96,7 @@ variable {b J μ}
 
 /-- The class of a coweight in the target of the Kottwitz homomorphism does not change under
 `Γ`. -/
+@[simp]
 theorem mk_leviKottwitzKer_coweightLatticeHom (γ : Γ) (v : P.coweightLattice) :
     (Submodule.Quotient.mk (P.coweightLatticeHom (μ γ) v) : _ ⧸ b.leviKottwitzKer J μ) =
       Submodule.Quotient.mk v :=
@@ -135,7 +148,8 @@ theorem exists_mk_leviKottwitzKer_apply_eq {f : N ≃ᵃ[R] N}
 variable (b J μ) in
 /-- **The Kottwitz homomorphism of the standard Levi subgroup** of a set `J` of simple roots: it
 sends an element of `W_{ext,J} = P∨ ⋊ W_J` to the class of its translation part modulo the simple
-coroots of `J` and the differences `γ v - v`. -/
+coroots of `J` and the differences `γ v - v`. It is the Kottwitz homomorphism if `J` is stable under
+`Γ`; for other `J` the target is a smaller quotient of `P∨`, see the module documentation. -/
 noncomputable def leviKottwitz :
     b.leviExtendedAffineWeylGroup J →*
       Multiplicative (P.coweightLattice ⧸ b.leviKottwitzKer J μ) :=
@@ -143,13 +157,22 @@ noncomputable def leviKottwitz :
     ⟨(f : N ≃ᵃ[R] N) 0, leviExtendedAffineWeylGroup_apply_zero_mem f.property⟩)) fun f g ↦ by
       obtain ⟨_, hfg⟩ := exists_mk_leviKottwitzKer_apply_eq (μ := μ) f.property
         ⟨(g : N ≃ᵃ[R] N) 0, leviExtendedAffineWeylGroup_apply_zero_mem g.property⟩
-      exact congrArg Multiplicative.ofAdd hfg
+      simp only [Subgroup.coe_mul, AffineEquiv.coe_mul, Function.comp_apply, hfg, ofAdd_add]
 
 /-- The Kottwitz homomorphism is the class of the translation part, by definition. -/
 theorem leviKottwitz_apply (f : b.leviExtendedAffineWeylGroup J) :
     b.leviKottwitz J μ f = .ofAdd (Submodule.Quotient.mk
       ⟨(f : N ≃ᵃ[R] N) 0, leviExtendedAffineWeylGroup_apply_zero_mem f.property⟩) :=
   (rfl)
+
+/-- **Two elements of `W_{ext,J}` have the same Kottwitz invariant** exactly when their translation
+parts differ by an element of `Q_J∨ + ⟨γ v - v⟩`. -/
+theorem leviKottwitz_eq_iff {f g : b.leviExtendedAffineWeylGroup J} :
+    b.leviKottwitz J μ f = b.leviKottwitz J μ g ↔
+      (⟨(f : N ≃ᵃ[R] N) 0, leviExtendedAffineWeylGroup_apply_zero_mem f.property⟩ -
+        ⟨(g : N ≃ᵃ[R] N) 0, leviExtendedAffineWeylGroup_apply_zero_mem g.property⟩ :
+          P.coweightLattice) ∈ b.leviKottwitzKer J μ := by
+  rw [leviKottwitz_apply, leviKottwitz_apply, EmbeddingLike.apply_eq_iff_eq, Submodule.Quotient.eq]
 
 /-- **The Kottwitz homomorphism at `t_x w`** is the class of `x`. -/
 theorem leviKottwitz_constVAdd_mul {x : N} {w : P.weylGroup}
@@ -194,5 +217,45 @@ theorem exists_mk_leviKottwitzKer_pow_apply_zero (z : b.leviExtendedAffineWeylGr
     refine ⟨hsucc ▸ h', ?_⟩
     rw [mk_leviKottwitzKer_coweightLatticeHom, ih] at hz
     simp only [hsucc, hz, succ_nsmul', leviKottwitz_apply, toAdd_ofAdd]
+
+/-! ### The average of a coweight -/
+
+section Average
+
+variable {ι R M N Γ : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup M]
+  [Module R M] [AddCommGroup N] [Module R N] [Group Γ] [TopologicalSpace Γ]
+  [SeparatelyContinuousMul Γ] [CompactSpace Γ] {P : RootPairing ι R M N} {b : P.Base}
+  {J : Set b.support} {μ : Γ →* P.Aut} [IsSmooth (P.dualGaloisRepresentation μ)]
+
+/-- **The rational Kottwitz invariant**: if a coweight `v` has the class zero in the target of the
+Kottwitz homomorphism of `M_J`, for a `Γ`-stable `J`, then its average lies in the span of the
+simple coroots of `J`. -/
+theorem smoothAverage_mem_span_of_mem_leviKottwitzKer (hΓ : HasUnitProOrder R Γ)
+    (hμ : ∀ γ, μ γ ∈ b.basedAut) (hJ : ∀ γ, b.basedAutSupportPerm ⟨μ γ, hμ γ⟩ '' J = J)
+    {v : P.coweightLattice} (hv : v ∈ b.leviKottwitzKer J μ) :
+    (P.dualGaloisRepresentation μ).smoothAverage hΓ v ∈
+      span R (P.coroot '' (Subtype.val '' J)) := by
+  let A := (P.dualGaloisRepresentation μ).smoothAverage hΓ
+  let S := span R (P.coroot '' (Subtype.val '' J))
+  suffices b.leviKottwitzKer J μ ≤
+      (S.restrictScalars ℤ).comap (A.restrictScalars ℤ ∘ₗ P.coweightLattice.subtype) from this hv
+  rw [leviKottwitzKer_def]
+  refine sup_le (fun x hx ↦ ?_) (span_le.mpr ?_)
+  · refine S.convex.smoothAverage_mem hΓ fun γ ↦ ?_
+    -- `Γ` permutes the simple coroots of `J`, so it preserves their span.
+    have hS : S ≤ S.comap (P.dualGaloisRepresentation μ γ) := by
+      refine span_le.mpr ?_
+      rintro _ ⟨_, ⟨j, hj, rfl⟩, rfl⟩
+      refine subset_span ⟨_, ⟨_, (hJ γ).subset ⟨j, hj, rfl⟩, rfl⟩, ?_⟩
+      rw [dualGaloisRepresentation_coroot, coe_basedAutSupportPerm_apply]
+    exact hS (span_le_restrictScalars ℤ R _ hx)
+  · -- The differences `γ v - v` have average zero.
+    rintro _ ⟨⟨γ, v⟩, rfl⟩
+    have h := (P.dualGaloisRepresentation μ).smoothAverage_apply_apply hΓ γ (v : N)
+    rw [dualGaloisRepresentation_apply, dualGaloisAction_apply,
+      Equiv.autFlip_smul_coweight] at h
+    simp [A, h]
+
+end Average
 
 end RootPairing.Base
