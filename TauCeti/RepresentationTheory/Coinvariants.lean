@@ -96,6 +96,9 @@ the identity of `B` induces the natural map `Rep.coinvariantsCoresNatTrans f : (
   by such an element.
 * `Representation.mem_range_ofMulAction_sub_id_iff`: an element of `k[X]` lies in the range of
   `ρ g - 1` if and only if its coefficient sums along the orbits of `⟨g⟩` vanish.
+* `Representation.mem_range_ofMulAction_sub_id_of_sum_pow_eq_zero`: if multiplication by `n` is
+  injective on `k` and `∑ i < n, g ^ i • v = 0` in `k[X]`, then `v` lies in the range of
+  `ρ g - 1`.
 * `MonoidAlgebra.coeff_mapDomainLinearMap_orbitRel_sum_single`: the orbit sums of
   `∑ x ∈ s, single x r` are all equal to `r` when the finset `s` is a set of orbit representatives.
 * `Rep.quotientToCoinvariantsFunctor_map_hom_mk`: the functor of `S`-coinvariants sends `f` to
@@ -558,6 +561,23 @@ theorem mem_range_ofMulAction_sub_id_iff [CommRing k] [Group G] [MulAction G X] 
   rw [← ofMulAction_subgroup (Subgroup.zpowers g) ⟨g, Subgroup.mem_zpowers g⟩,
     ← coinvariantsKer_eq_range_of_forall_mem_zpowers _ _ hg, coinvariantsKer_ofMulAction_eq_ker,
     LinearMap.mem_ker]
+
+/-- If multiplication by `n` is injective on the coefficient ring and the sum of the first `n`
+translates `g ^ i • v` of `v : k[X]` vanishes, then `v` lies in the range of `ρ g - 1`. Neither the
+group nor the order of `g` needs to be finite. -/
+theorem mem_range_ofMulAction_sub_id_of_sum_pow_eq_zero [CommRing k] [Group G] [MulAction G X]
+    (g : G) {n : ℕ} (hn : IsSMulRegular k n) {v : k[X]}
+    (h : ∑ i ∈ Finset.range n, ofMulAction k G X (g ^ i) v = 0) :
+    v ∈ LinearMap.range (ofMulAction k G X g - LinearMap.id) := by
+  rw [mem_range_ofMulAction_sub_id_iff]
+  -- the sum of `n` translates of `v` has the orbit sums of `n • v`
+  have hsum := sum_apply_sub_card_nsmul_mem_coinvariantsKer (ofMulAction k (Subgroup.zpowers g) X)
+    (Finset.range n) (fun i ↦ ⟨g ^ i, Subgroup.npow_mem_zpowers g i⟩) v
+  simp only [ofMulAction_subgroup, h, Finset.card_range, zero_sub, neg_mem_iff,
+    coinvariantsKer_ofMulAction_eq_ker, LinearMap.mem_ker, map_nsmul] at hsum
+  refine MonoidAlgebra.coeff_injective (hn.finsupp ?_)
+  simpa only [MonoidAlgebra.coeff_smul] using
+    congrArg MonoidAlgebra.coeff (hsum.trans (smul_zero n).symm)
 
 end OrbitSum
 

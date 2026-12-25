@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Basic
 import Mathlib.Algebra.Module.Torsion.Basic
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Iterated adic completion
@@ -230,7 +231,7 @@ theorem iteratedToSup_bijective {p : R}
     Function.Bijective (iteratedToSup (Ideal.span {p}) J M) := by
   set I := Ideal.span {p}
   have hle (n m : ℕ) : ((I ⊔ J) ^ (n + m) • ⊤ : Submodule R M) ≤ I ^ n • ⊤ ⊔ J ^ m • ⊤ :=
-    (smul_mono_left (Ideal.sup_pow_add_le_pow_sup_pow)).trans (sup_smul _ _ _).le
+    sup_pow_add_smul_le_sup I J n m ⊤
   constructor
   · -- Injectivity: a class `c` in the kernel at level `n` dies modulo every `pⁿ M + Jᵐ M`.
     refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ext fun n ↦ ?_

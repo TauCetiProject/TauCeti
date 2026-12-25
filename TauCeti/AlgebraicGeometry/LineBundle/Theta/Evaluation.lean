@@ -62,6 +62,9 @@ section with the translate of the theta evaluation.
   theta evaluation of sections of a line bundle along a dense family of points is injective.
 * `TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_thetaEval_apply_eq_mul`: compatibility
   with a lift of a morphism of schemes, up to a nowhere vanishing function.
+* `TauCeti.AlgebraicGeometry.HasThetaCoordinates.thetaEval_pullback_of_isSectionLift`: along
+  pulled-back theta coordinates, the theta evaluation of a pulled-back section is the theta
+  evaluation of the section, composed with the map of parameters.
 
 ## References
 
@@ -186,6 +189,25 @@ theorem exists_thetaEval_apply_eq_mul {g : X' ⟶ X} {M' : X'.Modules} {Λ : Γ(
   refine ⟨fun z ↦ (Scheme.ΓSpecIso (.of ℂ)).hom (u z),
     fun z ↦ ((u z).isUnit.map (Scheme.ΓSpecIso (.of ℂ)).hom.hom).ne_zero, fun t z ↦ ?_⟩
   rw [thetaEval_def, hu, map_mul, thetaEval_def]
+
+/-- **Theta evaluation along pulled-back theta coordinates.** If `f` maps the points `φ' w` to
+`φ (A w)` and `Λ'` lifts `f`, then along the pulled-back theta coordinates
+(`pullback_of_isSectionLift`) the theta evaluation of `Λ' t` at `w` is that of `t` at `A w`, when
+the coordinates `θ (A w)` are not all zero. -/
+theorem thetaEval_pullback_of_isSectionLift {f : X' ⟶ X} {M' : X'.Modules}
+    {Λ' : Γ(M, ⊤) → Γ(M', ⊤)} {φ' : V' → (Spec (.of ℂ) ⟶ X')}
+    (h : HasThetaCoordinates M s φ D θ) (hΛ' : f.IsSectionLift M M' Λ') (A : V' →L[ℂ] V)
+    (hA : Set.MapsTo A L' L) (hf : ∀ w, φ' w ≫ f = φ (A w)) (t : Γ(M, ⊤)) (w : V')
+    (hθ : ∃ i, θ (A w) i ≠ 0) :
+    (h.pullback_of_isSectionLift hΛ' A hA hf).thetaEval (Λ' t) w = h.thetaEval t (A w) := by
+  have h' := h.pullback_of_isSectionLift hΛ' A hA hf
+  obtain ⟨κ, -, hκ⟩ := exists_thetaEval_apply_eq_mul hΛ' h h' (⇑A) hf
+  obtain ⟨i, hi⟩ := hθ
+  have h1 := hκ (s i) w
+  have hsi : h'.thetaEval (Λ' (s i)) w = θ (A w) i := by
+    simpa only [Function.comp_apply] using h'.thetaEval_section i w
+  rw [hsi, h.thetaEval_section] at h1
+  rw [hκ, (mul_eq_right₀ hi).1 h1.symm, one_mul]
 
 section Invertible
 

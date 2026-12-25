@@ -18,9 +18,9 @@ of the additive center. On a module with strict central character `χ`, they are
 comparing representatives of outer derivations.
 
 This file also lifts the inner comparisons to isomorphisms of the actual short complexes in
-the category of discrete modules, with identity, composition and inverse laws. No topology on
-the center or continuity of the map `c ↦ ad c` is required for these comparisons: continuity
-is required only of the derivations indexing the discrete self-extensions.
+the category of discrete modules, natural in the module, with identity, composition and inverse
+laws. No topology on the center or continuity of the map `c ↦ ad c` is required for these
+comparisons: continuity is required only of the derivations indexing the discrete self-extensions.
 
 The constructions use `DerivationExtension.innerEquiv`, `innerEquiv_trans` and
 `functorInnerIso` from `DerivationExtension.Basic`.
@@ -215,6 +215,31 @@ theorem mapShortComplex_discreteInnerIso :
   -- middle map is the same innerEquiv.toLinearMap as in functorInnerIso. The final rfl
   -- identifies these maps after reducing the short-complex object projections and wrappers.
   ext : 2 <;> simp <;> rfl
+
+/-- The isomorphisms `discreteInnerIso` are natural in the discrete module. -/
+def discreteFunctorInnerIso :
+    (discreteFunctor hδ : (discreteModules.{v} A).FullSubcategory ⥤ _) ≅ discreteFunctor hδ' :=
+  NatIso.ofComponents (discreteInnerIso hδ hδ' h) fun f ↦ by
+    ext : 1
+    · rw [ShortComplex.comp_τ₁, ShortComplex.comp_τ₁, discreteInnerIso_hom_τ₁,
+        discreteInnerIso_hom_τ₁]
+      exact (Category.comp_id f).trans (Category.id_comp f).symm
+    · rw [ShortComplex.comp_τ₂, ShortComplex.comp_τ₂, discreteInnerIso_hom_τ₂,
+        discreteInnerIso_hom_τ₂]
+      exact InducedCategory.hom_ext <| ModuleCat.hom_ext (map_comp_innerEquiv _ h f.hom.hom).symm
+    · rw [ShortComplex.comp_τ₃, ShortComplex.comp_τ₃, discreteInnerIso_hom_τ₃,
+        discreteInnerIso_hom_τ₃]
+      exact (Category.comp_id f).trans (Category.id_comp f).symm
+
+@[simp]
+theorem discreteFunctorInnerIso_hom_app :
+    (discreteFunctorInnerIso hδ hδ' h).hom.app M = (discreteInnerIso hδ hδ' h M).hom :=
+  (rfl)
+
+@[simp]
+theorem discreteFunctorInnerIso_inv_app :
+    (discreteFunctorInnerIso hδ hδ' h).inv.app M = (discreteInnerIso hδ hδ' h M).inv :=
+  (rfl)
 
 /-- The discrete inner comparison for zero is the identity of the whole short complex. -/
 @[simp]
