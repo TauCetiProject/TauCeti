@@ -56,15 +56,22 @@ theorem measurableSet_mem_map_of_measurableSet {H : Ω → Subgroup G}
 @[to_additive /-- For `H ≤ K`, the isomorphism from `H` as an additive subgroup of `K` to `H` is
 measurable. -/]
 theorem measurable_subgroupOfEquivOfLe {H K : Subgroup G} (h : H ≤ K) :
-    Measurable (subgroupOfEquivOfLe h) :=
-  (measurable_subtypeVal.comp measurable_subtypeVal).subtype_mk
+    Measurable (subgroupOfEquivOfLe h) := by
+  have h_eq : ⇑(subgroupOfEquivOfLe h) = fun a ↦ ⟨((a : K) : G), mem_subgroupOf.1 a.property⟩ :=
+    funext fun a ↦ Subtype.ext (subgroupOfEquivOfLe_apply_coe h a)
+  rw [h_eq]
+  exact (measurable_subtypeVal.comp measurable_subtypeVal).subtype_mk
 
 /-- For `H ≤ K`, the isomorphism from `H` to `H` as a subgroup of `K` is measurable. -/
 @[to_additive /-- For `H ≤ K`, the isomorphism from `H` to `H` as an additive subgroup of `K` is
 measurable. -/]
 theorem measurable_subgroupOfEquivOfLe_symm {H K : Subgroup G} (h : H ≤ K) :
-    Measurable (subgroupOfEquivOfLe h).symm :=
-  (measurable_subtypeVal.subtype_mk (h := fun a : H ↦ h a.property)).subtype_mk
+    Measurable (subgroupOfEquivOfLe h).symm := by
+  have h_eq : ⇑(subgroupOfEquivOfLe h).symm =
+      fun a ↦ ⟨⟨(a : G), h a.property⟩, mem_subgroupOf.2 a.property⟩ :=
+    funext fun a ↦ Subtype.ext (Subtype.ext (subgroupOfEquivOfLe_symm_apply_coe_coe h a))
+  rw [h_eq]
+  exact (measurable_subtypeVal.subtype_mk (h := fun a : H ↦ h a.property)).subtype_mk
 
 /-- For `g : G`, the map from the right cosets of `H.subgroupOf K` in `K` to the right cosets of `H`
 in `G` that sends the coset of `b` to the coset of `b * g` (`Subgroup.quotientMk_out_mul`) is

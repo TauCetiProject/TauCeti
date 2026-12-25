@@ -171,10 +171,10 @@ theorem orbitUnfold_zero : ν.orbitUnfold (0 : Measure (orbitRel.Quotient H X)) 
   rw [orbitUnfold_def, bind_zero_left]
 
 /-- The **quotient measure** on the orbit space `H \ X` of a measure `μ` on `X`, for a measure `ν`
-on `H`: the image of `μ` weighted by an orbit cutoff. When the action has an orbit cutoff and
-`(x, h) ↦ h • x` carries `ν.cutoffMeasure μ × ν` to `μ`, it is the only measure on `H \ X` with
-`∫_{H \ X} ∫_H f (h • x) dν(h) = ∫_X f dμ` for all measurable `f ≥ 0`
-(`MeasureTheory.Measure.eq_quotientMeasure_iff`). -/
+on `H`: the image of `μ` weighted by an orbit cutoff. When `ν` is right invariant and s-finite, the
+action is measurable and has an orbit cutoff, and `(x, h) ↦ h • x` carries `ν.cutoffMeasure μ × ν`
+to `μ`, it is the only measure on `H \ X` with `∫_{H \ X} ∫_H f (h • x) dν(h) = ∫_X f dμ` for all
+measurable `f ≥ 0` (`MeasureTheory.Measure.eq_quotientMeasure_iff`). -/
 noncomputable def quotientMeasure (μ : Measure X) : Measure (orbitRel.Quotient H X) :=
   (ν.cutoffMeasure μ).map (Quotient.mk (orbitRel H X))
 

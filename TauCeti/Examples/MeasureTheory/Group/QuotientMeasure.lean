@@ -24,7 +24,7 @@ Worked examples for `TauCeti/MeasureTheory/Group/QuotientMeasure/Subgroup.lean`.
   measure of its part over `(0, 1]` (`quotientMeasure_int_apply`), and Weil's formula reads
   `∫_{ℤ \ ℝ} ∑_n f(n + x) = ∫_ℝ f` (`integral_tsum_int`). The groups are written multiplicatively,
   as `Multiplicative ℝ`.
-* *Discrete groups* (`quotientMeasure_count_count`). For a countable discrete group and a subgroup,
+* *Discrete groups* (`Subgroup.quotientMeasure_count_count`). For a countable group and a subgroup,
   both with counting measure, every right coset has mass `1`. In the symmetric group `S₃` with the
   subgroup `H = {1, (1 2)}` there are three right cosets (`card_rightCosets_perm`), so the formula
   reads `6 = 3 · 2 · 1` for `f = 1`; with the Haar probability measure `count / 2` on `H` each coset
@@ -119,53 +119,16 @@ end Int
 
 section Discrete
 
-variable {G : Type*} [Group G] [TopologicalSpace G] [DiscreteTopology G] [Countable G]
-  [MeasurableSpace G] [BorelSpace G] (H : Subgroup G)
+variable {G : Type*} [Group G] [Countable G] [MeasurableSpace G] [MeasurableSingletonClass G]
+  (H : Subgroup G)
 
-/-- The hypothesis of the results on quotient measures holds in a countable discrete group. -/
-private theorem measurePreserving_smul_count :
-    MeasurePreserving (fun p : G × H ↦ p.2 • p.1)
-      (((count : Measure H).cutoffMeasure count).prod count) (count : Measure G) :=
-  have : IsClosed (H : Set G) := isClosed_discrete _
-  H.measurePreserving_smul_cutoffMeasure
-    (H.modularCharacter_coe_eq_of_discreteTopology fun _ ↦
-      TauCeti.modularCharacter_eq_one_of_discreteTopology _)
-
-/-- In a countable discrete group with counting measure, every right coset of a subgroup with
-counting measure has mass `1`. -/
-theorem quotientMeasure_count_count (q : orbitRel.Quotient H G) :
-    (count : Measure H).quotientMeasure (count : Measure G) {q} = 1 := by
-  classical
-  have hq : MeasurableSet {q} := measurableSet_quotient.2 (.of_discrete)
-  -- Apply Weil's formula to the indicator of a representative of `q`.
-  have h_sum (q' : orbitRel.Quotient H G) :
-      ∫⁻ h : H, ({q.out} : Set G).indicator 1 (h • q'.out) ∂count =
-        ({q} : Set (orbitRel.Quotient H G)).indicator (1 : orbitRel.Quotient H G → ℝ≥0∞) q' := by
-    have h_mk (h : H) : Quotient.mk (orbitRel H G) (h • q'.out) = q' :=
-      (Quotient.sound (mem_orbit q'.out h)).trans q'.out_eq
-    rw [lintegral_count]
-    by_cases hq' : q' = q
-    · subst hq'
-      rw [tsum_eq_single 1 fun h hh ↦ indicator_of_notMem (fun h_eq ↦ hh ?_) _]
-      · simp
-      · simpa [Subgroup.smul_def] using h_eq
-    · rw [indicator_of_notMem (by simpa using hq')]
-      refine tsum_eq_zero_iff.2 fun h ↦ indicator_of_notMem (fun h_eq ↦ hq' ?_) _
-      rw [← h_mk h, mem_singleton_iff.1 h_eq]
-      exact q.out_eq
-  have h := lintegral_quotientMeasure_lintegral (measurePreserving_smul_count H)
-    (f := ({q.out} : Set G).indicator 1) (measurable_of_countable _)
-  simpa only [h_sum, lintegral_indicator_one hq,
-    lintegral_indicator_one (measurableSet_singleton q.out), count_singleton] using h
-
-/-- In a countable discrete group with counting measure, every right coset of a subgroup `H` with
-the measure `count / 2` has mass `2`. For `H` of order `2`, `count / 2` is the Haar probability
-measure. -/
+/-- In a countable group with counting measure, every right coset of a subgroup `H` with the measure
+`count / 2` has mass `2`. For `H` of order `2`, `count / 2` is the Haar probability measure. -/
 theorem quotientMeasure_half_count (q : orbitRel.Quotient H G) :
     ((2 : ℝ≥0∞)⁻¹ • (count : Measure H)).quotientMeasure (count : Measure G) {q} = 2 := by
-  have : IsClosed (H : Set G) := isClosed_discrete _
-  rw [quotientMeasure_smul_left (measurePreserving_smul_count H) (by simp) (by simp), inv_inv,
-    smul_apply, quotientMeasure_count_count, smul_eq_mul, mul_one]
+  have : MeasurableSMul₂ H G := measurableSMul₂_of_countable
+  rw [quotientMeasure_smul_left measurePreserving_cutoffMeasure (by simp) (by simp), inv_inv,
+    smul_apply, H.quotientMeasure_count_count, smul_eq_mul, mul_one]
 
 /-- The subgroup `{1, (1 2)}` of `S₃`, for the symmetric group on `{0, 1, 2}`. -/
 abbrev swapSubgroup : Subgroup (Equiv.Perm (Fin 3)) := Subgroup.zpowers (Equiv.swap 0 1)
@@ -174,8 +137,11 @@ abbrev swapSubgroup : Subgroup (Equiv.Perm (Fin 3)) := Subgroup.zpowers (Equiv.s
 theorem card_rightCosets_perm :
     Nat.card (orbitRel.Quotient swapSubgroup (Equiv.Perm (Fin 3))) = 3 := by
   have h_index : Nat.card (orbitRel.Quotient swapSubgroup (Equiv.Perm (Fin 3))) =
-      swapSubgroup.index :=
-    Nat.card_congr (QuotientGroup.quotientRightRelEquivQuotientLeftRel swapSubgroup)
+      swapSubgroup.index := by
+    rw [Subgroup.index_eq_card]
+    -- `QuotientGroup.rightRel H` is `orbitRel H G` by definition, so the domain of the equivalence
+    -- is `orbitRel.Quotient H G`.
+    exact Nat.card_congr (QuotientGroup.quotientRightRelEquivQuotientLeftRel swapSubgroup)
   have h_card := swapSubgroup.card_mul_index
   rw [Nat.card_zpowers, orderOf_eq_prime (p := 2) (by decide) (by decide), Nat.card_perm,
     Nat.card_fin] at h_card
@@ -229,7 +195,9 @@ theorem eq_zero_of_invariant_dilations (ρ : Measure (orbitRel.Quotient dilation
     [SMulInvariantMeasure AxBᵐᵒᵖ (orbitRel.Quotient dilations AxB) ρ] : ρ = 0 := by
   by_contra h_ne
   have : NeZero ρ := ⟨h_ne⟩
-  have h_closed : IsClosed (dilations : Set AxB) := isClosed_eq AxB.continuous_b continuous_const
+  have h_closed : IsClosed (dilations : Set AxB) := by
+    rw [show (dilations : Set AxB) = {g | g.b = 0} from Set.ext fun _ ↦ mem_dilations]
+    exact isClosed_eq AxB.continuous_b continuous_const
   have : LocallyCompactSpace dilations := h_closed.locallyCompactSpace
   -- The dilation by `2` has modular character `2` in `G`, and `1` in the commutative group `H`.
   let g : dilations := ⟨AxB.mk 2 0 two_pos, mem_dilations.2 (AxB.b_mk 2 0 two_pos)⟩

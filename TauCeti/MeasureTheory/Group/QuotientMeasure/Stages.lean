@@ -63,10 +63,6 @@ private theorem measurePreserving_quotientMk_mul (h : H₁ ≤ H₂)
     MeasurePreserving (fun p : G × H₂ ↦ Quotient.mk (orbitRel H₁ G) (p.2 * p.1))
       ((ν₂.cutoffMeasure μ).prod ((measureSubgroupOf h ν₁).cutoffMeasure ν₂))
       (ν₁.quotientMeasure μ) := by
-  have : SecondCountableTopology H₁ :=
-    TopologicalSpace.Subtype.secondCountableTopology (H₁ : Set G)
-  have : SecondCountableTopology H₂ :=
-    TopologicalSpace.Subtype.secondCountableTopology (H₂ : Set G)
   have := locallyCompactSpace_subgroupOf h
   -- Unfold `H₂` along `H₁`, then `G` along `H₂`.
   have h_H₂ : MeasurePreserving (fun p : H₂ × H₁ ↦ (subgroupOfEquivOfLe h).symm p.2 • p.1)
@@ -101,8 +97,6 @@ private theorem exists_measurePreserving_quotientMk_out (h : H₁ ≤ H₂)
       ∀ b : H₂, Quotient.mk (orbitRel H₁ G)
         ((T b).out * (Quotient.mk (orbitRel H₂ G) g).out) =
           Quotient.mk (orbitRel H₁ G) (b * g) := by
-  have : SecondCountableTopology H₂ :=
-    TopologicalSpace.Subtype.secondCountableTopology (H₂ : Set G)
   have := locallyCompactSpace_subgroupOf h
   obtain ⟨a, ha⟩ := TauCeti.MulAction.exists_smul_out_eq (G := H₂) (y := g) rfl
   have := (H₁.subgroupOf H₂).smulInvariantMeasure_quotientMeasure (μ := ν₂)
@@ -137,8 +131,6 @@ private theorem measurable_lintegral_quotientMk_out_mul (h : H₁ ≤ H₂)
     Measurable fun q : orbitRel.Quotient H₂ G ↦
       ∫⁻ p, F (Quotient.mk (orbitRel H₁ G) (p.out * q.out))
         ∂(measureSubgroupOf h ν₁).quotientMeasure ν₂ := by
-  have : SecondCountableTopology H₂ :=
-    TopologicalSpace.Subtype.secondCountableTopology (H₂ : Set G)
   refine measurable_from_quotient.2 ?_
   simp only [Function.comp_def, Quotient.mk''_eq_mk, lintegral_quotientMk_out_mul h hmod₁ hmod₂ hF]
   have h_mk : Measurable fun p : G × H₂ ↦ Quotient.mk (orbitRel H₁ G) (p.2 * p.1) :=
@@ -169,8 +161,6 @@ theorem lintegral_quotientMeasure_stages (h : H₁ ≤ H₂)
     ∫⁻ q, F q ∂ν₁.quotientMeasure μ =
       ∫⁻ q, ∫⁻ p, F (Quotient.mk (orbitRel H₁ G) (p.out * q.out))
         ∂(measureSubgroupOf h ν₁).quotientMeasure ν₂ ∂ν₂.quotientMeasure μ := by
-  have : SecondCountableTopology H₂ :=
-    TopologicalSpace.Subtype.secondCountableTopology (H₂ : Set G)
   have hπ := measurePreserving_quotientMk_mul (μ := μ) (ν₁ := ν₁) (ν₂ := ν₂) h hmod₁ hmod₂
   have h_meas : Measurable fun p : G × H₂ ↦ F (Quotient.mk (orbitRel H₁ G) (p.2 * p.1)) :=
     hF.comp hπ.measurable

@@ -33,10 +33,17 @@ measure on `Γ \ G` to the one on `G ⧸ Γ`, and the unfolding
 `∫_{Γ \ G} ∑_γ f(γ g) = ∫_G f` to Mathlib's unfolding by
 `QuotientGroup.automorphize`.
 
+Agreement and unfolding are proved for a countable group acting on a measurable space `X`, with
+counting measure and an invariant measure on `X`, and then specialized to `Γ` acting on `G`.
+
 ## Main results
 
-* `Subgroup.quotientMeasure_count_eq`: agreement with Mathlib's quotient measure on `Γ \ G`.
-* `Subgroup.integral_quotientMeasure_count_tsum`: the unfolding formula on `Γ \ G`.
+* `MeasureTheory.Measure.quotientMeasure_count_eq`, `Subgroup.quotientMeasure_count_eq`: agreement
+  with Mathlib's quotient measure on `H \ X` and on `Γ \ G`.
+* `MeasureTheory.Measure.integral_quotientMeasure_count_tsum`,
+  `Subgroup.integral_quotientMeasure_count_tsum`: the unfolding formula on `H \ X` and on `Γ \ G`.
+* `Subgroup.quotientMeasure_count_count`: for a subgroup of a countable group, both with counting
+  measure, every right coset has mass `1`.
 * `Subgroup.quotientMeasureEqMeasurePreimage_map_quotientRightRelHomeomorphQuotientLeftRel`:
   inversion carries the quotient measure on `Γ \ G` to that on `G ⧸ Γ`.
 * `Subgroup.integral_automorphize_map_quotientRightRelHomeomorphQuotientLeftRel`: inversion carries
@@ -53,41 +60,136 @@ open MeasureTheory Measure MulAction Set
 
 open scoped ENNReal NNReal
 
+/-! ### Countable groups -/
+
+namespace MeasureTheory.Measure
+
+variable {H X : Type*} [Group H] [MulAction H X] [MeasurableSpace H] [MeasurableSpace X]
+  [Countable H] [MeasurableSingletonClass H] [MeasurableConstSMul H X]
+  [HasOrbitCutoff (count : Measure H) X] (μ : Measure X) [SMulInvariantMeasure H X μ]
+
+/-- **Agreement with Mathlib's quotient measure**: for a countable group `H` with counting measure
+whose action on `X` has an orbit cutoff, and an `H`-invariant measure `μ` with a fundamental domain,
+the only measure `ρ` on `H \ X` satisfying `MeasureTheory.QuotientMeasureEqMeasurePreimage μ ρ` is
+`Measure.count.quotientMeasure μ`. -/
+theorem quotientMeasure_count_eq [HasFundamentalDomain H X μ] (ρ : Measure (orbitRel.Quotient H X))
+    [QuotientMeasureEqMeasurePreimage μ ρ] : (count : Measure H).quotientMeasure μ = ρ := by
+  rw [quotientMeasure_def]
+  exact (measurePreserving_quotient_mk_cutoffMeasure ρ).map_eq
+
+/-- For a countable group `H` with counting measure and an `H`-invariant measure `μ` on `X`, the
+quotient measure of a set `U` of orbits is the measure of the part of a fundamental domain over
+`U`. -/
+instance quotientMeasureEqMeasurePreimage_quotientMeasure_count [HasFundamentalDomain H X μ] :
+    QuotientMeasureEqMeasurePreimage μ ((count : Measure H).quotientMeasure μ) := by
+  obtain ⟨s, hs⟩ := HasFundamentalDomain.ExistsIsFundamentalDomain (G := H) (ν := μ)
+  have h := hs.quotientMeasureEqMeasurePreimage_quotientMeasure
+  rwa [quotientMeasure_count_eq μ ((μ.restrict s).map (Quotient.mk (orbitRel H X)))]
+
+/-- **Unfolding over a countable group**: `∫_{H \ X} ∑_h f(h • x) = ∫_X f dμ` for integrable `f`,
+for any s-finite `H`-invariant measure `μ` on `X`. -/
+theorem integral_quotientMeasure_count_tsum [SFinite μ]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : X → E} (hf : Integrable f μ) :
+    ∫ q, ∑' h : H, f (h • q.out) ∂(count : Measure H).quotientMeasure μ = ∫ x, f x ∂μ := by
+  by_cases hE : CompleteSpace E; swap; · simp [integral_of_not_completeSpace hE]
+  have : MeasurableSMul₂ H X := measurableSMul₂_of_countable
+  have hμ := measurePreserving_cutoffMeasure (ν := (count : Measure H)) (μ := μ)
+  rw [← integral_quotientMeasure_integral hμ hf]
+  exact integral_congr_ae ((ae_integrable_smul_out hμ hf).mono fun q hq ↦
+    (integral_count_eq_tsum hq).symm)
+
+end MeasureTheory.Measure
+
 namespace Subgroup
+
+/-! ### Subgroups of a countable group -/
+
+section Countable
+
+variable {G : Type*} [Group G] [Countable G] [MeasurableSpace G] [MeasurableSingletonClass G]
+  (H : Subgroup G)
+
+/-- The action of a subgroup of a countable group by left multiplication has an orbit cutoff for
+counting measure. -/
+instance hasOrbitCutoff_count : HasOrbitCutoff (count : Measure H) G := by
+  let _ : TopologicalSpace G := ⊥
+  have : DiscreteTopology G := ⟨rfl⟩
+  have : IsClosed (H : Set G) := isClosed_discrete _
+  exact MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed _
+
+/-- In a countable group with counting measure, every right coset of a subgroup with counting
+measure has mass `1`. -/
+theorem quotientMeasure_count_count (q : orbitRel.Quotient H G) :
+    (count : Measure H).quotientMeasure (count : Measure G) {q} = 1 := by
+  classical
+  have hq : MeasurableSet {q} := measurableSet_quotient.2 (.of_discrete)
+  -- Apply Weil's formula to the indicator of a representative of `q`.
+  have h_sum (q' : orbitRel.Quotient H G) :
+      ∫⁻ h : H, ({q.out} : Set G).indicator 1 (h • q'.out) ∂count =
+        ({q} : Set (orbitRel.Quotient H G)).indicator (1 : orbitRel.Quotient H G → ℝ≥0∞) q' := by
+    have h_mk (h : H) : Quotient.mk (orbitRel H G) (h • q'.out) = q' :=
+      (Quotient.sound (mem_orbit q'.out h)).trans q'.out_eq
+    rw [lintegral_count]
+    by_cases hq' : q' = q
+    · subst hq'
+      rw [tsum_eq_single 1 fun h hh ↦ indicator_of_notMem (fun h_eq ↦ hh ?_) _]
+      · simp
+      · simpa [Subgroup.smul_def] using h_eq
+    · rw [indicator_of_notMem (by simpa using hq')]
+      refine tsum_eq_zero_iff.2 fun h ↦ indicator_of_notMem (fun h_eq ↦ hq' ?_) _
+      rw [← h_mk h, mem_singleton_iff.1 h_eq]
+      exact q.out_eq
+  have : MeasurableSMul₂ H G := measurableSMul₂_of_countable
+  have h := Measure.lintegral_quotientMeasure_lintegral
+    (measurePreserving_cutoffMeasure (ν := (count : Measure H)) (μ := (count : Measure G)))
+    (f := ({q.out} : Set G).indicator 1) (measurable_of_countable _)
+  simpa only [h_sum, lintegral_indicator_one hq,
+    lintegral_indicator_one (measurableSet_singleton q.out), count_singleton] using h
+
+end Countable
+
+/-! ### Discrete subgroups -/
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
   [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
   (Γ : Subgroup G) [DiscreteTopology Γ] (μ : Measure G)
 
-/-- **Agreement with Mathlib's quotient measure**: for a left invariant `μ` and a discrete subgroup
-`Γ` with counting measure, the only measure `ρ` on `Γ \ G` satisfying
-`MeasureTheory.QuotientMeasureEqMeasurePreimage μ ρ` is `Measure.count.quotientMeasure μ`. -/
-theorem quotientMeasure_count_eq [μ.IsMulLeftInvariant] (ρ : Measure (orbitRel.Quotient Γ G))
-    [QuotientMeasureEqMeasurePreimage μ ρ] : (count : Measure Γ).quotientMeasure μ = ρ := by
-  rw [quotientMeasure_def]
-  exact (Γ.measurePreserving_quotient_mk_cutoffMeasure ρ).map_eq
+section Invariant
 
-/-- For a left invariant `μ` and a discrete subgroup `Γ` with counting measure, the quotient measure
-of a set `U` of cosets is the measure of the part of a fundamental domain over `U`. -/
-instance quotientMeasureEqMeasurePreimage_quotientMeasure_count [μ.IsMulLeftInvariant] :
+variable [SMulInvariantMeasure Γ G μ]
+
+/-- **Agreement with Mathlib's quotient measure**: for a discrete subgroup `Γ` with counting measure
+and a measure `μ` preserved by left multiplication by `Γ`, the only measure `ρ` on `Γ \ G`
+satisfying `MeasureTheory.QuotientMeasureEqMeasurePreimage μ ρ` is
+`Measure.count.quotientMeasure μ`. -/
+theorem quotientMeasure_count_eq (ρ : Measure (orbitRel.Quotient Γ G))
+    [QuotientMeasureEqMeasurePreimage μ ρ] : (count : Measure Γ).quotientMeasure μ = ρ := by
+  have : Countable Γ := Γ.countable_of_discreteTopology
+  have : IsClosed (Γ : Set G) := Γ.isClosed_of_discreteTopology
+  have := Γ.hasFundamentalDomain_mul_left μ
+  exact Measure.quotientMeasure_count_eq μ ρ
+
+/-- For a discrete subgroup `Γ` with counting measure and a measure `μ` preserved by left
+multiplication by `Γ`, the quotient measure of a set `U` of cosets is the measure of the part of a
+fundamental domain over `U`. -/
+instance quotientMeasureEqMeasurePreimage_quotientMeasure_count :
     QuotientMeasureEqMeasurePreimage μ ((count : Measure Γ).quotientMeasure μ) := by
   have : Countable Γ := Γ.countable_of_discreteTopology
-  obtain ⟨s, hs⟩ := (Γ.hasFundamentalDomain_mul_left μ).ExistsIsFundamentalDomain
-  have h := hs.quotientMeasureEqMeasurePreimage_quotientMeasure
-  rwa [Γ.quotientMeasure_count_eq μ ((μ.restrict s).map (Quotient.mk (orbitRel Γ G)))]
+  have : IsClosed (Γ : Set G) := Γ.isClosed_of_discreteTopology
+  have := Γ.hasFundamentalDomain_mul_left μ
+  exact Measure.quotientMeasureEqMeasurePreimage_quotientMeasure_count μ
 
 /-- **Unfolding over a discrete subgroup**, on `Γ \ G`: `∫_{Γ \ G} ∑_γ f(γ g) = ∫_G f` for
 integrable `f`, for any s-finite `μ` preserved by left multiplication by `Γ`. -/
-theorem integral_quotientMeasure_count_tsum [SMulInvariantMeasure Γ G μ] [SFinite μ]
+theorem integral_quotientMeasure_count_tsum [SFinite μ]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : G → E} (hf : Integrable f μ) :
     ∫ q, ∑' γ : Γ, f (γ * q.out) ∂(count : Measure Γ).quotientMeasure μ = ∫ g, f g ∂μ := by
-  by_cases hE : CompleteSpace E; swap; · simp [integral_of_not_completeSpace hE]
   have : Countable Γ := Γ.countable_of_discreteTopology
   have : IsClosed (Γ : Set G) := Γ.isClosed_of_discreteTopology
-  have hμ := measurePreserving_cutoffMeasure (ν := (count : Measure Γ)) (μ := μ)
-  rw [← Measure.integral_quotientMeasure_integral hμ hf]
-  refine integral_congr_ae ((Measure.ae_integrable_smul_out hμ hf).mono fun q hq ↦ ?_)
-  simpa only [Subgroup.smul_def, smul_eq_mul] using (integral_count_eq_tsum hq).symm
+  simpa only [Subgroup.smul_def, smul_eq_mul] using
+    Measure.integral_quotientMeasure_count_tsum (H := Γ) μ hf
+
+end Invariant
 
 variable [μ.IsHaarMeasure] [μ.IsMulRightInvariant]
 
