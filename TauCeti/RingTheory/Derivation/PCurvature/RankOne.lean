@@ -300,10 +300,10 @@ theorem exists_unit_horizontal_iff (p : ℕ) [Fact p.Prime] [CharP A p] [IsLocal
     simp only [smul_eq_mul] at htaylor
     exact IsLocalRing.exists_of_isUnit_sum (htaylor.symm ▸ isUnit_one)
   refine ⟨(isUnit_of_mul_isUnit_right hj).unit, ?_⟩
-  have hleib (b m : A) : N (b • m) = b • N m + D b • m := by
-    simp [N, D.leibniz, smul_eq_mul]
+  have hleib (m : A) : N (x • m) = x • N m + m := by
+    simp [N, D.leibniz, smul_eq_mul, hx]
     ring
-  have hproj := N.apply_katzProjector_eq_zero D hleib hx hfac ((N ^ j) 1) (by simp [hN])
+  have hproj := N.apply_katzProjector_eq_zero hleib hfac ((N ^ j) 1) (by simp [hN])
   rw [IsUnit.unit_spec]
   simpa only [N, LinearMap.add_apply, coeFn_coe, LinearMap.mulLeft_apply] using hproj
 

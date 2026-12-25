@@ -26,7 +26,7 @@ vanishing `p`-curvature imply that the horizontal sections generate the module o
 The coordinate covariant derivatives commute and each is `p`-nilpotent. For each section,
 successive Taylor projections in its finitely many nonhorizontal directions express it as a
 linear combination of horizontal sections. This proves surjectivity of the Cartier comparison
-map in exact coordinates. Injectivity and the descent equivalence are separate steps.
+map in exact coordinates.
 
 ## References
 
@@ -52,9 +52,7 @@ def horizontalSections : Submodule (frobeniusImage R A p) M where
     have hm' := (AddMonoidHom.mem_mker (f := c) (x := m)).mp hm
     apply (AddMonoidHom.mem_mker (f := c)).mpr
     have ha := apply_eq_zero_of_mem_frobeniusImage p (CharP.cast_eq_zero A p) d a.property
-    -- The scalar action of the subalgebra is the restriction of the `A`-action.
-    change c ((a : A) • m) = 0
-    simp [hm', ha]
+    simp [Subalgebra.smul_def, hm', ha]
 
 /-- Membership in the horizontal sections means that the connection vanishes on the section. -/
 @[simp]
@@ -83,7 +81,7 @@ theorem cartierComparison_tmul (a : A) (m : c.horizontalSections p) :
 theorem range_cartierComparison :
     LinearMap.range (c.cartierComparison p) = Submodule.span A {m : M | c m = 0} := by
   rw [cartierComparison, LinearMap.range_liftBaseChange, Submodule.range_subtype]
-  rfl
+  exact congrArg (Submodule.span A) (Set.ext fun m ↦ c.mem_horizontalSections p m)
 
 end HorizontalSections
 
@@ -128,12 +126,11 @@ private theorem mem_span_horizontal_of_evalDerivation (p : ℕ) [Fact p.Prime] [
     apply ih
     intro k hk
     rcases eq_or_ne k i with rfl | hki
-    · exact (N k).apply_katzProjector_eq_zero (b.dualDerivation k)
-        (c.evalDerivation_leibniz _) (x := s k) (by simp [hs]) hfac _ (by simp [hnil k])
+    · exact (N k).apply_katzProjector_eq_zero (x := s k)
+        (fun y ↦ by simp [N, hs]) hfac _ (by simp [hnil k])
     · -- The projector and powers preserve horizontality in the other directions.
-      have hproj := (N i).commute_katzProjector (N k) (b.dualDerivation k)
-        (c.evalDerivation_leibniz _) (x := s i)
-        (by simp [b.dualDerivation_apply_of_kaehlerD_eq hs, hki.symm])
+      have hproj := (N i).commute_katzProjector (N k) (x := s i)
+        (fun y ↦ by simp [N, b.dualDerivation_apply_of_kaehlerD_eq hs, hki.symm])
         (hcomm k i) p
       exact SemiconjBy.apply_eq_zero (hproj.mul_right ((hcomm k i).pow_right j)).symm
         (hm k (by simp [hki, hk]))
