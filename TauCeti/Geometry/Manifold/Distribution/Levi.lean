@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Distribution.Diffeomorph
 public import TauCeti.Geometry.Manifold.Distribution.Quotient
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Subbundle
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Related
@@ -128,12 +129,14 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 namespace IsDistributionFrameOn
 
-variable {ι : Type*} [Fintype ι] {X : ι → Π y : M, TangentSpace I y} {U : Set M}
+variable {ι : Type*} {X : ι → Π y : M, TangentSpace I y} {U : Set M}
   {V V' W W' : Π y : M, TangentSpace I y}
 
 private theorem mdifferentiableAt_extend (hX : IsDistributionFrameOn I n D X U) (hn : 1 ≤ n)
-    (hU : U ∈ 𝓝 x) (u : D x) : MDiffAt (T% (hX.extend (mem_of_mem_nhds hU) u)) x :=
-  ((hX.contMDiffOn_extend _ u).contMDiffAt hU).mdifferentiableAt (zero_lt_one.trans_le hn).ne'
+    (hU : U ∈ 𝓝 x) (u : D x) :
+    MDiffAt (T% (hX.isSubbundleFrameOn.extend (mem_of_mem_nhds hU) u)) x :=
+  ((hX.isSubbundleFrameOn.contMDiffOn_extend hX.contMDiffOn _ u).contMDiffAt hU).mdifferentiableAt
+    (zero_lt_one.trans_le hn).ne'
 
 variable [CompleteSpace E]
 
@@ -142,17 +145,17 @@ constant-coefficient extensions of vectors of `D x`. -/
 private def leviForm (hX : IsDistributionFrameOn I 1 D X U) (hU : U ∈ 𝓝 x) :
     D x →ₗ[𝕜] D x →ₗ[𝕜] TangentSpace I x ⧸ D x :=
   have hd := hX.mdifferentiableAt_extend le_rfl hU
+  let hF := hX.isSubbundleFrameOn
   LinearMap.mk₂ 𝕜
-    (fun u v ↦ -(D x).mkQ (mlieBracket I (hX.extend (mem_of_mem_nhds hU) u)
-      (hX.extend (mem_of_mem_nhds hU) v) x))
-    (fun u u' v ↦ by rw [extend_add, mlieBracket_add_left (hd u) (hd u'), map_add, neg_add])
-    (fun c u v ↦ by rw [extend_smul, mlieBracket_const_smul_left (hd u), map_smul, smul_neg])
-    (fun u v v' ↦ by rw [extend_add, mlieBracket_add_right (hd v) (hd v'), map_add, neg_add])
-    (fun c u v ↦ by rw [extend_smul, mlieBracket_const_smul_right (hd v), map_smul, smul_neg])
+    (fun u v ↦ -(D x).mkQ (mlieBracket I (hF.extend (mem_of_mem_nhds hU) u)
+      (hF.extend (mem_of_mem_nhds hU) v) x))
+    (fun u u' v ↦ by rw [hF.extend_add, mlieBracket_add_left (hd u) (hd u'), map_add, neg_add])
+    (fun c u v ↦ by rw [hF.extend_smul, mlieBracket_const_smul_left (hd u), map_smul, smul_neg])
+    (fun u v v' ↦ by rw [hF.extend_add, mlieBracket_add_right (hd v) (hd v'), map_add, neg_add])
+    (fun c u v ↦ by rw [hF.extend_smul, mlieBracket_const_smul_right (hd v), map_smul, smul_neg])
 
 variable [IsRCLikeNormedField 𝕜]
 
-omit [Fintype ι] in
 /-- The Lie bracket at `x` of a vector field `V` with any vector field `W` lies in `D x` when `V`
 is differentiable at `x`, tangent to `D` near `x` and zero at `x`, provided `D` has a `C^n` local
 frame near `x` with `1 ≤ n`. -/
@@ -185,7 +188,6 @@ theorem mlieBracket_mem_of_apply_eq_zero [Finite ι] (hX : IsDistributionFrameOn
   rw [hVc'.mlieBracket_vectorField_eq (EventuallyEq.refl _ W)]
   exact key Finset.univ
 
-omit [Fintype ι] in
 /-- **Tensoriality of the Lie bracket modulo a distribution.** If `D` has a `C^n` local frame near
 `x` with `1 ≤ n`, and the vector fields `V, V', W, W'` are differentiable at `x` and tangent to `D`
 near `x`, with `V x = V' x` and `W x = W' x`, then `[V, W] x - [V', W'] x ∈ D x`. -/
@@ -210,19 +212,20 @@ theorem mlieBracket_sub_mlieBracket_mem [Finite ι] (hX : IsDistributionFrameOn 
   convert (D x).sub_mem h₁ h₂ using 1
   abel
 
-private theorem leviForm_apply (hX : IsDistributionFrameOn I 1 D X U) (hU : U ∈ 𝓝 x)
+private theorem leviForm_apply [Finite ι] (hX : IsDistributionFrameOn I 1 D X U) (hU : U ∈ 𝓝 x)
     {V W : Π y : M, TangentSpace I y} (hV : MDiffAt (T% V) x) (hW : MDiffAt (T% W) x)
     (hVD : ∀ᶠ y in 𝓝 x, V y ∈ D y) (hWD : ∀ᶠ y in 𝓝 x, W y ∈ D y) :
     hX.leviForm hU ⟨V x, hVD.self_of_nhds⟩ ⟨W x, hWD.self_of_nhds⟩ =
       -(D x).mkQ (mlieBracket I V W x) := by
   have hx := mem_of_mem_nhds hU
-  have hext (u : D x) : ∀ᶠ y in 𝓝 x, hX.extend hx u y ∈ D y :=
-    eventually_of_mem hU fun _ hy ↦ hX.extend_mem hx u hy
+  let hF := hX.isSubbundleFrameOn
+  have hext (u : D x) : ∀ᶠ y in 𝓝 x, hF.extend hx u y ∈ D y :=
+    eventually_of_mem hU fun _ hy ↦ hF.extend_mem hx u hy
   let u : D x := ⟨V x, hVD.self_of_nhds⟩
   let v : D x := ⟨W x, hWD.self_of_nhds⟩
   have h := hX.mlieBracket_sub_mlieBracket_mem le_rfl hU (hX.mdifferentiableAt_extend le_rfl hU u)
     hV (hX.mdifferentiableAt_extend le_rfl hU v) hW (hext u) hVD (hext v) hWD
-    (hX.extend_apply_self hx u) (hX.extend_apply_self hx v)
+    (hF.extend_apply_self hx u) (hF.extend_apply_self hx v)
   simp only [leviForm, LinearMap.mk₂_apply, neg_inj]
   exact (Submodule.Quotient.eq (D x)).mpr h
 
@@ -411,20 +414,21 @@ theorem IsInvolutiveDistribution.distributionLeviForm_eq_zero
   · obtain ⟨m, X, U, hU, hX⟩ := hframe
     have hx := mem_of_mem_nhds hU
     have hxU := mem_interior_iff_mem_nhds.2 hU
-    have hd (w : D x) : MDiff[interior U] (T% (hX.extend hx w)) :=
-      ((hX.contMDiffOn_extend hx w).mono interior_subset).mdifferentiableOn (by simp)
-    have hda (w : D x) : MDiffAt (T% (hX.extend hx w)) x :=
-      ((hX.contMDiffOn_extend hx w).contMDiffAt hU).mdifferentiableAt (by simp)
-    have hev (w : D x) : ∀ᶠ y in 𝓝 x, hX.extend hx w y ∈ D y :=
-      eventually_of_mem hU fun _ hy ↦ hX.extend_mem hx w hy
+    let hF := hX.isSubbundleFrameOn
+    have hd (w : D x) : MDiff[interior U] (T% (hF.extend hx w)) :=
+      ((hF.contMDiffOn_extend hX.contMDiffOn hx w).mono interior_subset).mdifferentiableOn (by simp)
+    have hda (w : D x) : MDiffAt (T% (hF.extend hx w)) x :=
+      ((hF.contMDiffOn_extend hX.contMDiffOn hx w).contMDiffAt hU).mdifferentiableAt (by simp)
+    have hev (w : D x) : ∀ᶠ y in 𝓝 x, hF.extend hx w y ∈ D y :=
+      eventually_of_mem hU fun _ hy ↦ hF.extend_mem hx w hy
     ext u v
     have hmem := hinv.mlieBracket_mem isOpen_interior (hd u) (hd v)
-      (fun y hy ↦ hX.extend_mem hx u (interior_subset hy))
-      (fun y hy ↦ hX.extend_mem hx v (interior_subset hy)) hxU
+      (fun y hy ↦ hF.extend_mem hx u (interior_subset hy))
+      (fun y hy ↦ hF.extend_mem hx v (interior_subset hy)) hxU
     have key := (hX.distributionLeviForm_apply_eq_zero_iff le_rfl hU (hda u) (hda v) (hev u)
       (hev v)).2 hmem
-    have e (w : D x) : (⟨hX.extend hx w x, (hev w).self_of_nhds⟩ : D x) = w :=
-      Subtype.ext (hX.extend_apply_self hx w)
+    have e (w : D x) : (⟨hF.extend hx w x, (hev w).self_of_nhds⟩ : D x) = w :=
+      Subtype.ext (hF.extend_apply_self hx w)
     rw [e u, e v] at key
     simpa using key
   · unfold distributionLeviForm
