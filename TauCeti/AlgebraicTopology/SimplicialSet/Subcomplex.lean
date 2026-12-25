@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.AlgebraicTopology.SimplicialSet.Restrict
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
 public import Mathlib.CategoryTheory.MorphismProperty.Basic
 import Mathlib.AlgebraicTopology.SimplicialSet.SubcomplexEvaluation
@@ -236,5 +237,18 @@ lemma exists_ι_comp_eq_of_iSup_eq_top {A : ℕ →o X.Subcomplex} (hA : ⨆ n, 
   have h := hc.fac s n
   rw [Functor.mapCocone_ι_app, toSSetFunctor_map] at h
   exact (Category.assoc _ _ _).symm.trans ((hι =≫ hc.desc s).trans h)
+
+/-- If a subcomplex lies in the range of a monomorphism, its preimage maps isomorphically
+onto it. The comparison with the ambient inclusion is `Subcomplex.fromPreimage_ι`. -/
+lemma isIso_fromPreimage_of_le_range {A B : SSet.{u}} (f : A ⟶ B) [Mono f]
+    {D : B.Subcomplex} (hD : D ≤ range f) : IsIso (D.fromPreimage f) := by
+  have (n : SimplexCategoryᵒᵖ) : IsIso ((D.fromPreimage f).app n) := by
+    have hinj : Function.Injective (f.app n) :=
+      (CategoryTheory.mono_iff_injective (f.app n)).1 inferInstance
+    refine (isIso_iff_bijective _).2 ⟨fun x y hxy ↦ Subtype.ext ?_, fun y ↦ ?_⟩
+    · exact hinj (congrArg Subtype.val hxy)
+    · exact (D.mem_range_fromPreimage_app_iff f y).2
+        (hD n y.property)
+  exact NatIso.isIso_of_isIso_app _
 
 end SSet.Subcomplex

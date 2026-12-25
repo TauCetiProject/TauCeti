@@ -110,3 +110,121 @@ lemma smallSingularSubcomplex_le_preimage :
   (TopCat.preimage_smallSingularSubcomplex U (Hom.fst f)).ge
 
 end TopPair
+
+namespace TopCat
+
+section Subset
+
+variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] (R : C)
+  (X : TopCat.{w}) {ι : Type*} (W : ι → Set X) {S : Set X} (hW : ∀ i, W i ⊆ S)
+
+/-- The map of pairs from `X` relative to its singular simplices lying in a member of a family of
+subsets of `S` to `(X, S)`, given by `TopCat.smallSingularSubcomplexToSubset` on subobjects and the
+identity on the singular simplicial set of `X`. -/
+def smallSingularSubcomplexPairToSubset :
+    (X.smallSingularSubcomplex W).pair ⟶ TopPair.toSSetPair.obj (TopPair.ofSubset S) :=
+  SSetPair.homMk (X.smallSingularSubcomplexToSubset W hW) (𝟙 _)
+    ((X.smallSingularSubcomplexToSubset_comp W hW).trans (Category.comp_id _).symm)
+
+@[simp]
+lemma smallSingularSubcomplexPairToSubset_left :
+    (X.smallSingularSubcomplexPairToSubset W hW).left = X.smallSingularSubcomplexToSubset W hW :=
+  (rfl)
+
+@[simp]
+lemma smallSingularSubcomplexPairToSubset_right :
+    (X.smallSingularSubcomplexPairToSubset W hW).right = 𝟙 (toSSet.obj X) :=
+  (rfl)
+
+section FamilyMap
+
+variable {Y : TopCat.{w}} {κ : Type*} (V : κ → Set Y) (f : X ⟶ Y)
+  (r : ι → κ) (hf : ∀ i, Set.MapsTo f (W i) (V (r i)))
+
+/-- The map of pairs for a map of spaces carrying one indexed family into another. -/
+def smallSingularSubcomplexPairMapOfFamily :
+    (X.smallSingularSubcomplex W).pair ⟶ (Y.smallSingularSubcomplex V).pair :=
+  SSetPair.homMk (X.smallSingularSubcomplexMap W V f r hf) (toSSet.map f)
+    (smallSingularSubcomplexMap_ι _ _ _ _ _)
+
+@[simp]
+lemma smallSingularSubcomplexPairMapOfFamily_left :
+    (X.smallSingularSubcomplexPairMapOfFamily W V f r hf).left =
+      X.smallSingularSubcomplexMap W V f r hf := (rfl)
+
+@[simp]
+lemma smallSingularSubcomplexPairMapOfFamily_right :
+    (X.smallSingularSubcomplexPairMapOfFamily W V f r hf).right = toSSet.map f := (rfl)
+
+/-- On singular simplicial sets of subspaces, the map of pairs induced by `f` is the map induced by
+the restriction of `f`. -/
+lemma toSSetPair_map_ofSubsetMap_left_restrict {A : Set X} {A' : Set Y}
+    (hA : Set.MapsTo f A A') :
+    (TopPair.toSSetPair.map (TopPair.ofSubsetMap f hA)).left =
+      toSSet.map (ofHom ⟨hA.restrict, f.hom.continuous.restrict hA⟩) := by
+  rw [TopPair.toSSetPair_map_left]
+  congr 1
+  ext x
+  exact Subtype.ext (TopPair.ofSubsetMap_snd_apply _ _ x)
+
+/-- The relative comparison commutes with maps of indexed families over maps of subsets. -/
+@[reassoc]
+lemma smallSingularSubcomplexPairToSubset_comp_ofSubsetMap {T : Set Y} (hV : ∀ i, V i ⊆ T)
+    (h : Set.MapsTo f S T) :
+    X.smallSingularSubcomplexPairToSubset W hW ≫ TopPair.toSSetPair.map (TopPair.ofSubsetMap f h) =
+      X.smallSingularSubcomplexPairMapOfFamily W V f r hf ≫
+        Y.smallSingularSubcomplexPairToSubset V hV := by
+  refine MorphismProperty.Arrow.Hom.ext ?_ ?_
+  · rw [MorphismProperty.Comma.comp_left, MorphismProperty.Comma.comp_left,
+      toSSetPair_map_ofSubsetMap_left_restrict]
+    exact X.smallSingularSubcomplexToSubset_comp_restrict W hW V hV f r hf h
+  · rw [MorphismProperty.Comma.comp_right, MorphismProperty.Comma.comp_right,
+      TopPair.toSSetPair_map_right, TopPair.ofSubsetMap_fst]
+    exact (Category.id_comp _).trans (Category.comp_id _).symm
+
+end FamilyMap
+
+section Comparison
+
+variable [Preadditive C] [CategoryWithHomology C]
+
+/-- The map `TopCat.smallSingularSubcomplexToSubset` is a quasi-isomorphism on chains exactly when,
+among the singular simplices of `X`, those lying in a member of the family include into those lying
+in `S` by a quasi-isomorphism on chains. -/
+lemma quasiIso_chainComplexMap_smallSingularSubcomplexToSubset_iff_homOfLE :
+    QuasiIso (SSet.chainComplexMap (X.smallSingularSubcomplexToSubset W hW) R) ↔
+      QuasiIso (SSet.chainComplexMap (SSet.Subcomplex.homOfLE
+        (X.smallSingularSubcomplex_le_range W hW)) R) := by
+  simp only [smallSingularSubcomplexToSubset_def, SSet.chainComplexMap, Functor.map_comp]
+  exact quasiIso_iff_comp_right _ _
+
+end Comparison
+
+variable [Abelian C]
+
+/-- The relative comparison intertwines the quotient maps out of the absolute chains. -/
+@[reassoc]
+lemma chainComplexπ_smallSingularSubcomplexPairToSubset :
+    (X.smallSingularSubcomplex W).pair.chainComplexπ R ≫
+        SSetPair.chainComplexMap (X.smallSingularSubcomplexPairToSubset W hW) R =
+      (TopPair.ofSubset S).singularChainComplexπ R := by
+  rw [← SSetPair.chainComplexπ_naturality, smallSingularSubcomplexPairToSubset_right]
+  exact (SSet.chainComplexMap_id (toSSet.obj X) R =≫
+    (TopPair.ofSubset S).singularChainComplexπ R).trans (Category.id_comp _)
+
+/-- If `TopCat.smallSingularSubcomplexToSubset` is a quasi-isomorphism on chains, then the chains of
+`X` relative to its singular simplices lying in a member of the family map to the relative chains of
+`(X, S)` by a quasi-isomorphism. -/
+lemma quasiIso_chainComplexMap_smallSingularSubcomplexPairToSubset_of_quasiIso
+    (h : QuasiIso (SSet.chainComplexMap (X.smallSingularSubcomplexToSubset W hW) R)) :
+    QuasiIso (SSetPair.chainComplexMap (X.smallSingularSubcomplexPairToSubset W hW) R) := by
+  have : QuasiIso (SSet.chainComplexMap (X.smallSingularSubcomplexPairToSubset W hW).left R) := h
+  have : IsIso (SSet.chainComplexMap (X.smallSingularSubcomplexPairToSubset W hW).right R) :=
+    Functor.map_isIso _ (𝟙 (toSSet.obj X))
+  have : QuasiIso (SSet.chainComplexMap (X.smallSingularSubcomplexPairToSubset W hW).right R) :=
+    quasiIso_of_isIso _
+  exact SSetPair.quasiIso_chainComplexMap _ R
+
+end Subset
+
+end TopCat

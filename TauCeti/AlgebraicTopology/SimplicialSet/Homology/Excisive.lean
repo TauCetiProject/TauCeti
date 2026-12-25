@@ -10,7 +10,7 @@ public import Mathlib.Order.Hom.Lattice
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.MayerVietoris
 import Mathlib.AlgebraicTopology.SimplicialSet.SubcomplexEvaluation
 import TauCeti.Algebra.Homology.ShortComplex.Colimit
-import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Coproduct
+import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 import TauCeti.CategoryTheory.Subfunctor.Image
 
 /-!
@@ -26,31 +26,37 @@ quasi-isomorphism.
 
 This file shows that finite families are then excisive too: if every couple of elements of `L` is
 excisive, then `C(S a₁) + ⋯ + C(S aₘ) ⟶ C(S (a₁ ⊔ ⋯ ⊔ aₘ))` is a quasi-isomorphism for all
-`a₁, …, aₘ ∈ L`, `m ≥ 1` (`SSet.quasiIso_chainComplexMap_homOfLE_finsetSup'`). The induction on `m`
+`a₁, …, aₘ ∈ L`, `m ≥ 1` (`TauCeti.SSet.quasiIso_chainComplexMap_homOfLE_finsetSup'`). The
+induction on `m`
 uses the comparison of the Mayer–Vietoris sequences of two couples of subcomplexes
-(`SSet.quasiIso_chainComplexMap_homOfLE_sup`): the intersection of `S a₁` with
+(`TauCeti.SSet.quasiIso_chainComplexMap_homOfLE_sup`): the intersection of `S a₁` with
 `S a₂ ⊔ ⋯ ⊔ S aₘ` is `S (a₁ ⊓ a₂) ⊔ ⋯ ⊔ S (a₁ ⊓ aₘ)`, which is again of the form considered, with
 one element less.
 
 Quasi-isomorphisms on chains also pass to directed unions of subcomplexes when directed colimits are
-exact (`SSet.quasiIso_chainComplexMap_homOfLE_iSup`), which reduces statements on infinite families
+exact (`TauCeti.SSet.quasiIso_chainComplexMap_homOfLE_iSup`), which reduces statements on
+infinite families
 to finite ones.
 
 For a subcomplex `K` of `X` contained in the image of a monomorphism `f : Y ⟶ X`, the inclusion of
 `K` into that image is the inclusion of the preimage of `K` into `Y`, up to isomorphism; on chains
 one is a quasi-isomorphism exactly when the other is
-(`SSet.quasiIso_chainComplexMap_preimage_ι_iff`). This passes between the singular simplices of a
+(`TauCeti.SSet.quasiIso_chainComplexMap_preimage_ι_iff`). This passes between the singular
+simplices of a
 subspace and those of the ambient space lying in it.
 
 ## Main results
 
-* `SSet.quasiIso_chainComplexMap_homOfLE_sup`: inclusions `A₁ ⊆ B₁` and `A₂ ⊆ B₂` of subcomplexes
+* `TauCeti.SSet.quasiIso_chainComplexMap_homOfLE_sup`: inclusions `A₁ ⊆ B₁` and `A₂ ⊆ B₂` of
+  subcomplexes
   which are quasi-isomorphisms on chains, as well as `A₁ ⊓ A₂ ⊆ B₁ ⊓ B₂`, give a quasi-isomorphism
   on the chains of `A₁ ⊔ A₂ ⊆ B₁ ⊔ B₂`.
-* `SSet.quasiIso_chainComplexMap_homOfLE_finsetSup'`: finite families are excisive when couples are.
-* `SSet.quasiIso_chainComplexMap_homOfLE_iSup`: a directed union of inclusions which are
+* `TauCeti.SSet.quasiIso_chainComplexMap_homOfLE_finsetSup'`: finite families are excisive when
+  couples are.
+* `TauCeti.SSet.quasiIso_chainComplexMap_homOfLE_iSup`: a directed union of inclusions which are
   quasi-isomorphisms on chains is one.
-* `SSet.quasiIso_chainComplexMap_preimage_ι_iff`: comparison with the preimage under a monomorphism.
+* `TauCeti.SSet.quasiIso_chainComplexMap_preimage_ι_iff`: comparison with the preimage under a
+  monomorphism.
 
 ## References
 
@@ -65,9 +71,15 @@ open CategoryTheory Limits
 
 universe w v u
 
-namespace SSet
+open _root_.SSet
 
-variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
+namespace TauCeti.SSet
+
+variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] (R : C)
+
+section Comparison
+
+variable [Preadditive C] [CategoryWithHomology C]
 
 /-- Whether an inclusion of subcomplexes is a quasi-isomorphism on chains only depends on the two
 subcomplexes, which may be replaced by equal ones. -/
@@ -77,6 +89,24 @@ lemma quasiIso_chainComplexMap_homOfLE_congr {X : SSet.{w}} {A A' B B' : X.Subco
       QuasiIso (chainComplexMap (Subcomplex.homOfLE h') R) := by
   subst hA hB
   rfl
+
+/-- For a subcomplex `K` of `X` contained in the image of a monomorphism `f : Y ⟶ X`, the inclusion
+of the preimage of `K` into `Y` is a quasi-isomorphism on chains exactly when the inclusion of `K`
+into the image of `f` is one. -/
+lemma quasiIso_chainComplexMap_preimage_ι_iff {X Y : SSet.{w}} (f : Y ⟶ X) [Mono f]
+    {K : X.Subcomplex} (hK : K ≤ Subcomplex.range f) :
+    QuasiIso (chainComplexMap (K.preimage f).ι R) ↔
+      QuasiIso (chainComplexMap (Subcomplex.homOfLE hK) R) := by
+  refine Subcomplex.morphismProperty_iff_homOfLE_of_range_eq
+    ((HomologicalComplex.quasiIso C _).inverseImage ((chainComplexFunctor C).obj R))
+    (K.preimage f).ι f hK ?_ rfl
+  change Subfunctor.range ((K.preimage f).ι ≫ f) = K
+  rw [Subfunctor.range_comp, Subfunctor.range_ι]
+  exact (Subfunctor.image_preimage_eq_range_inf K f).trans (inf_eq_right.2 hK)
+
+end Comparison
+
+variable [Abelian C]
 
 section Sup
 
@@ -104,7 +134,8 @@ section FinsetSup
 
 variable {X : SSet.{w}} {L ι : Type*} [DistribLattice L]
 
-/-- The induction behind `SSet.quasiIso_chainComplexMap_homOfLE_finsetSup'`, with the inclusion of
+/-- The induction behind `TauCeti.SSet.quasiIso_chainComplexMap_homOfLE_finsetSup'`, with the
+inclusion of
 subcomplexes as part of the conclusion, so that the subcomplexes can be rewritten. -/
 private lemma exists_quasiIso_chainComplexMap_homOfLE_finsetSup' (S : InfHom L X.Subcomplex)
     (hS : ∀ a b, ∃ h : S a ⊔ S b ≤ S (a ⊔ b),
@@ -181,24 +212,4 @@ lemma quasiIso_chainComplexMap_homOfLE_iSup (hK : Monotone K) (hK' : Monotone K'
 
 end Directed
 
-/-- For a subcomplex `K` of `X` contained in the image of a monomorphism `f : Y ⟶ X`, the inclusion
-of the preimage of `K` into `Y` is a quasi-isomorphism on chains exactly when the inclusion of `K`
-into the image of `f` is one. -/
-lemma quasiIso_chainComplexMap_preimage_ι_iff {X Y : SSet.{w}} (f : Y ⟶ X) [Mono f]
-    {K : X.Subcomplex} (hK : K ≤ Subcomplex.range f) :
-    QuasiIso (chainComplexMap (K.preimage f).ι R) ↔
-      QuasiIso (chainComplexMap (Subcomplex.homOfLE hK) R) := by
-  -- The preimage of `K` is isomorphic to `K`, and `Y` to the image of `f`.
-  let e := Subfunctor.isoOfRangeEq (G := K) ((K.preimage f).ι ≫ f) (by
-    rw [Subfunctor.range_comp, Subfunctor.range_ι]
-    exact (Subfunctor.image_preimage_eq_range_inf K f).trans (inf_eq_right.2 hK))
-  have he : e.hom ≫ Subcomplex.homOfLE hK = (K.preimage f).ι ≫ Subcomplex.toRange f := by
-    rw [← cancel_mono (Subcomplex.range f).ι, Category.assoc, Category.assoc,
-      Subcomplex.homOfLE_ι, Subcomplex.toRange_ι]
-    exact Subfunctor.isoOfRangeEq_hom_ι _ _
-  have he' := congrArg (chainComplexMap · R) he
-  simp only [chainComplexMap, Functor.map_comp] at he' ⊢
-  rw [← quasiIso_iff_comp_left (((chainComplexFunctor C).obj R).map e.hom), he',
-    quasiIso_iff_comp_right]
-
-end SSet
+end TauCeti.SSet

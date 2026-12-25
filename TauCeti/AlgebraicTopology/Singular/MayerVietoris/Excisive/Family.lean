@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Relative
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Excisive
+import Mathlib.Order.CompleteLattice.Finset
 
 /-!
 # Singular simplices small for a family of subsets, inside those of the union
@@ -56,18 +57,10 @@ universe w v u
 
 namespace TopCat
 
-variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
+variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] (R : C)
   (X : TopCat.{w}) {ι : Type*} (U : ι → Set X)
 
-/-- The singular simplices of `X` lying in a member of the family `U` are those of the subspaces
-`U i`. -/
-lemma smallSingularSubcomplex_eq_iSup :
-    X.smallSingularSubcomplex U =
-      ⨆ i, SSet.Subcomplex.range (toSSet.map (ofHom (ContinuousMap.subtypeVal (U i)))) := by
-  ext n σ
-  rw [mem_smallSingularSubcomplex_iff, Subfunctor.iSup_obj, Set.mem_iUnion]
-  exact exists_congr fun i ↦ (mem_range_toSSet_subtypeVal_iff (U i) n σ).symm
-
+variable [Preadditive C] [CategoryWithHomology C] in
 /-- For a family `U` of subsets of a subspace `S` of `X`, the chains of the singular simplices of
 `S` lying in a member of `U` include into the singular chains of `S` by a quasi-isomorphism exactly
 when, among the singular simplices of `X`, those lying in a member of `U` include into those lying
@@ -78,12 +71,16 @@ lemma quasiIso_chainComplexMap_smallSingularSubcomplex_ι_iff_homOfLE {S : Set X
     QuasiIso (SSet.chainComplexMap
         ((of S).smallSingularSubcomplex fun i ↦ Subtype.val ⁻¹' U i).ι R) ↔
       QuasiIso (SSet.chainComplexMap (SSet.Subcomplex.homOfLE h) R) := by
-  rw [← SSet.quasiIso_chainComplexMap_preimage_ι_iff, preimage_smallSingularSubcomplex]
+  rw [← TauCeti.SSet.quasiIso_chainComplexMap_preimage_ι_iff, preimage_smallSingularSubcomplex]
   exact Iff.rfl
 
+variable [Abelian C]
+
 /-- **Passage from finite families to arbitrary ones.** Let `U` be a family of subsets of `X` such
-that every compact subset of `⋃ᵢ Uᵢ` lies in the union of finitely many members. If the finite
-subfamilies are excisive, then so is `U`: the singular simplices of `X` lying in a member of `U`
+that every compact subset of `⋃ᵢ Uᵢ` lies in the union of finitely many members. Assume that
+colimits indexed by the finite subsets exist in types and in the coefficient category, and they
+are exact in the latter. If the finite subfamilies are excisive, then so is `U`: the singular
+simplices of `X` lying in a member of `U`
 include into those lying in `⋃ᵢ Uᵢ` by a quasi-isomorphism on chains. -/
 theorem quasiIso_chainComplexMap_homOfLE_iUnion_of_finset
     [HasColimitsOfShape (Finset ι) (Type w)] [HasColimitsOfShape (Finset ι) C]
@@ -97,12 +94,9 @@ theorem quasiIso_chainComplexMap_homOfLE_iUnion_of_finset
   -- Both sides are the directed unions of those of the finite subfamilies.
   have h₁ : ⨆ s : Finset ι, X.smallSingularSubcomplex (fun i : s ↦ U i) =
       X.smallSingularSubcomplex U := by
-    refine le_antisymm (iSup_le fun s n σ hσ ↦ ?_) fun n σ hσ ↦ ?_
-    · obtain ⟨i, hi⟩ := (mem_smallSingularSubcomplex_iff X _ σ).1 hσ
-      exact (mem_smallSingularSubcomplex_iff X _ σ).2 ⟨i, hi⟩
-    · obtain ⟨i, hi⟩ := (mem_smallSingularSubcomplex_iff X _ σ).1 hσ
-      exact le_iSup (fun s : Finset ι ↦ X.smallSingularSubcomplex fun i : s ↦ U i) {i} n
-        ((mem_smallSingularSubcomplex_iff X _ σ).2 ⟨⟨i, Finset.mem_singleton_self i⟩, hi⟩)
+    simp only [smallSingularSubcomplex_eq_iSup, iSup_subtype]
+    exact (iSup_eq_iSup_finset (fun i ↦ SSet.Subcomplex.range
+      (toSSet.map (ofHom (ContinuousMap.subtypeVal (U i)))))).symm
   have h₂ : ⨆ s : Finset ι,
       SSet.Subcomplex.range (toSSet.map (ofHom (ContinuousMap.subtypeVal (⋃ i : s, U i)))) =
         SSet.Subcomplex.range (toSSet.map (ofHom (ContinuousMap.subtypeVal (⋃ i, U i)))) := by
@@ -116,18 +110,18 @@ theorem quasiIso_chainComplexMap_homOfLE_iUnion_of_finset
       exact le_iSup (fun s : Finset ι ↦ SSet.Subcomplex.range
         (toSSet.map (ofHom (ContinuousMap.subtypeVal (⋃ i : s, U i))))) s n
           ((mem_range_toSSet_subtypeVal_iff _ n σ).2 (hs.trans (Set.biUnion_eq_iUnion _ _).subset))
-  have hq := SSet.quasiIso_chainComplexMap_homOfLE_iSup R
+  have hq := TauCeti.SSet.quasiIso_chainComplexMap_homOfLE_iSup R
     (K := fun s : Finset ι ↦ X.smallSingularSubcomplex fun i : s ↦ U i)
     (K' := fun s : Finset ι ↦ SSet.Subcomplex.range
       (toSSet.map (ofHom (ContinuousMap.subtypeVal (⋃ i : s, U i)))))
-    (fun s t hst n σ hσ ↦ by
-      obtain ⟨i, hi⟩ := (mem_smallSingularSubcomplex_iff X _ σ).1 hσ
-      exact (mem_smallSingularSubcomplex_iff X _ σ).2
-        ⟨⟨i, Finset.mem_of_subset hst i.property⟩, hi⟩)
+    (fun s t hst ↦ by
+      simp only [smallSingularSubcomplex_eq_iSup, iSup_subtype]
+      exact biSup_mono (f := fun i ↦ SSet.Subcomplex.range
+        (toSSet.map (ofHom (ContinuousMap.subtypeVal (U i))))) (fun _ hi ↦ hst hi))
     (fun s t hst n σ hσ ↦ (mem_range_toSSet_subtypeVal_iff _ n σ).2
       (((mem_range_toSSet_subtypeVal_iff _ n σ).1 hσ).trans (Set.iUnion_subset fun i ↦
         Set.subset_iUnion (fun i : t ↦ U i) ⟨i, Finset.mem_of_subset hst i.property⟩)))
     (fun s ↦ X.smallSingularSubcomplex_le_range (fun i : s ↦ U i) (Set.subset_iUnion _)) h
-  exact (SSet.quasiIso_chainComplexMap_homOfLE_congr R h₁ h₂).1 hq
+  exact (TauCeti.SSet.quasiIso_chainComplexMap_homOfLE_congr R h₁ h₂).1 hq
 
 end TopCat
