@@ -9,8 +9,9 @@ public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.Probability.Distributions.Gaussian.Real
+import TauCeti.MeasureTheory.Integral.NormRpow
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.Probability.LawOfTheIteratedLogarithm.ClusterSet
 import TauCeti.Probability.LawOfTheIteratedLogarithm.InfiniteMoment
 import TauCeti.Probability.LawOfTheIteratedLogarithm.Khinchin
@@ -26,8 +27,8 @@ variables, and let `a n = √(2 n log log n)`.
   returns infinitely often to every neighbourhood of `1` and of `-1`: the cluster set is an
   interval, not the pair of the two extreme limits. On the smaller scale `√n` the sums are almost
   surely unbounded in both directions.
-* For centred Gaussian variables of variance `v` the cluster set is `[-√v, √v]`. These variables
-  are not bounded.
+* For centred Gaussian variables of variance `v` the cluster set is `[-√v, √v]`. For `v > 0`
+  these variables are not bounded.
 * For variables that vanish almost surely, the only cluster point is `0`.
 * The law `heavyTail` with density `(3 / 4) * |x| ^ (-5 / 2)` on `|x| > 1` has mean `0` but
   `∫ |x| ^ (3 / 2) = ∞`, and for it `S n / a n` is almost surely unbounded: a finite first moment
@@ -88,20 +89,23 @@ example (hX : ∀ k, HasLaw (X k) (Measure.dirac 0) P) (hindep : iIndepFun X P) 
   have h0 : X 0 =ᵐ[P] 0 := (hX 0).ae_eq_of_dirac
   have h := hartman_wintner_clusterPt (fun k ↦ (hX k).identDistrib (hX 0))
     ((memLp_congr_ae h0).2 MemLp.zero') (by simp [integral_congr_ae h0]) hindep
-  have hsq : ∫ ω, X 0 ω ^ 2 ∂P = 0 := by
-    rw [integral_congr_ae (h0.mono fun ω hω ↦ by simp only [hω]; rfl)]
-    simp
+  have hsq : ∫ ω, X 0 ω ^ 2 ∂P = 0 := integral_eq_zero_of_ae (h0.mono fun ω hω ↦ by simp [hω])
   simpa [hsq] using h
 
 /-! ### A law without moment of order `3 / 2` -/
 
 /-- The even function equal to `(3 / 4) * |x| ^ (-5 / 2)` for `|x| > 1` and to `0` elsewhere. -/
-noncomputable def heavyTailDensity (x : ℝ) : ℝ :=
+private noncomputable def heavyTailDensity (x : ℝ) : ℝ :=
   (Set.Ioi 1).indicator (fun t : ℝ ↦ 3 / 4 * t ^ (-5 / 2 : ℝ)) |x|
 
-/-- The law on `ℝ` with density `heavyTailDensity`. -/
+/-- The law on `ℝ` with density `(3 / 4) * |x| ^ (-5 / 2)` on `|x| > 1` and `0` elsewhere. -/
 noncomputable def heavyTail : Measure ℝ :=
   volume.withDensity fun x ↦ ENNReal.ofReal (heavyTailDensity x)
+
+/-- The density of `heavyTail`, written out. -/
+theorem heavyTail_eq_withDensity : heavyTail = volume.withDensity fun x ↦
+    ENNReal.ofReal ((Set.Ioi 1).indicator (fun t : ℝ ↦ 3 / 4 * t ^ (-5 / 2 : ℝ)) |x|) := by
+  rfl
 
 private theorem heavyTailDensity_nonneg (x : ℝ) : 0 ≤ heavyTailDensity x :=
   Set.indicator_nonneg (fun t (ht : 1 < t) ↦ by positivity) _
@@ -113,19 +117,19 @@ private theorem measurable_heavyTailDensity : Measurable heavyTailDensity :=
 private theorem integrable_heavyTailDensity_mul_iff {r : ℝ} :
     Integrable (fun x : ℝ ↦ heavyTailDensity x * |x| ^ r) ↔ r < 3 / 2 := by
   have hind : (fun x : ℝ ↦ heavyTailDensity x * |x| ^ r) =
-      fun x ↦ (Set.Ioi 1).indicator (fun t : ℝ ↦ 3 / 4 * t ^ (r - 5 / 2)) ‖x‖ := by
+      (Metric.closedBall (0 : ℝ) 1)ᶜ.indicator fun x ↦ 3 / 4 * ‖x‖ ^ (r - 5 / 2) := by
     ext x
-    rw [Real.norm_eq_abs, heavyTailDensity]
-    by_cases hx : |x| ∈ Set.Ioi 1
-    · rw [Set.indicator_of_mem hx, Set.indicator_of_mem hx, mul_assoc,
-        ← rpow_add (one_pos.trans hx)]
+    by_cases hx : 1 < |x|
+    · rw [heavyTailDensity, Set.indicator_of_mem (Set.mem_Ioi.2 hx),
+        Set.indicator_of_mem (by simpa using hx), mul_assoc, ← rpow_add (one_pos.trans hx),
+        Real.norm_eq_abs]
       ring_nf
-    · rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem hx, zero_mul]
-  rw [hind, integrable_fun_norm_addHaar volume]
-  simp only [Module.finrank_self, tsub_self, pow_zero, one_smul]
-  rw [IntegrableOn, integrable_indicator_iff measurableSet_Ioi, IntegrableOn,
-    Measure.restrict_restrict measurableSet_Ioi, Set.Ioi_inter_Ioi, max_eq_left zero_le_one,
-    integrable_const_mul_iff (by norm_num), ← IntegrableOn, integrableOn_Ioi_rpow_iff one_pos]
+    · rw [heavyTailDensity, Set.indicator_of_notMem (by simpa using hx),
+        Set.indicator_of_notMem (by simpa using hx), zero_mul]
+  rw [hind, integrable_indicator_iff Metric.isClosed_closedBall.measurableSet.compl, IntegrableOn,
+    integrable_const_mul_iff (by norm_num), ← IntegrableOn,
+    TauCeti.integrableOn_norm_rpow_compl_closedBall_iff one_pos, Module.finrank_self,
+    Nat.cast_one]
   constructor <;> intro h <;> linarith
 
 /-- The moment `∫ |x| ^ r` of `heavyTail` is finite exactly for `r < 3 / 2`. -/
@@ -153,10 +157,7 @@ instance : IsProbabilityMeasure heavyTail := by
 theorem integral_id_heavyTail : ∫ x, x ∂heavyTail = 0 := by
   rw [heavyTail, integral_withDensity_eq_integral_toReal_smul
     measurable_heavyTailDensity.ennreal_ofReal (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-  have h := integral_neg_eq_self
-    (fun x : ℝ ↦ (ENNReal.ofReal (heavyTailDensity x)).toReal • x) volume
-  simp only [heavyTailDensity, abs_neg, smul_neg, integral_neg] at h ⊢
-  linarith
+  exact integral_eq_zero_of_odd (.of_forall fun x ↦ by simp [heavyTailDensity])
 
 /-- For independent variables with the law `heavyTail`, which are integrable with mean `0`, the
 normalised sums are almost surely unbounded. -/

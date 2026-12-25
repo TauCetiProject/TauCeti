@@ -12,23 +12,27 @@ public import Mathlib.Topology.Instances.EReal.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Log.LogLog
 import TauCeti.Analysis.SpecificLimits.RpowIncrements
 import TauCeti.Probability.Independence.Growth
+import TauCeti.Topology.Instances.EReal
 
 /-!
-# Failure of the law of the iterated logarithm without second moments
+# Failure of the law of the iterated logarithm under an infinite moment of order less than `2`
 
 Let `X 0, X 1, …` be independent, identically distributed real random variables with partial sums
-`S n = ∑ k < n, X k`. The Hartman–Wintner law of the iterated logarithm
-(`TauCeti.Probability.hartman_wintner`) assumes a finite second moment. This file shows that the
-assumption cannot be weakened to a finite moment of a lower order: if `E|X 0| ^ p = ∞` for some
-`0 < p < 2`, then almost surely `S n / √(2 n log log n)` is unbounded, whether or not `X 0` is
-centred.
-
-On a path along which `S n / √(2 n log log n)` stays bounded, `S n / n ^ (1 / p)` tends to `0`, as
-`1 / p > 1 / 2`; hence so does `|X n| ^ p / n`. But if `|X 0| ^ p` is not integrable, then by the
+`S n = ∑ k < n, X k`. If `E|X 0| ^ p = ∞` for some `p > 0`, then almost surely `S n / n ^ (1 / p)`
+is unbounded, whether or not `X 0` is centred. Indeed, on a path along which `S n / n ^ (1 / p)`
+stays bounded, `|X n| ^ p / n` stays bounded too. But if `|X 0| ^ p` is not integrable, then by the
 second Borel–Cantelli lemma `|X n| ^ p / n` is almost surely unbounded.
+
+The Hartman–Wintner law of the iterated logarithm (`TauCeti.Probability.hartman_wintner`) assumes a
+finite second moment. If `p < 2`, then `√(2 n log log n)` is negligible against `n ^ (1 / p)`, so
+`S n / √(2 n log log n)` is almost surely unbounded as well: the assumption cannot be weakened to a
+finite moment of a lower order. The case of an infinite second moment with all moments of order
+less than `2` finite is not covered here.
 
 ## Main results
 
+* `TauCeti.Probability.ae_limsup_abs_sum_div_rpow_eq_top`: if `|X 0| ^ p` is not integrable for
+  some `p > 0`, then almost surely the upper limit of `|S n / n ^ (1 / p)|` is `⊤`.
 * `TauCeti.Probability.ae_limsup_abs_sum_div_sqrt_two_mul_log_log_eq_top`: if `|X 0| ^ p` is not
   integrable for some `0 < p < 2`, then almost surely the upper limit of
   `|S n / √(2 n log log n)|` is `⊤`.
@@ -47,40 +51,42 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → ℝ}
 
-/-- A real sequence that is bounded on the scale `√(2 * n * log (log n))` is negligible against
-`n ^ (1 / p)` for `0 < p < 2`. -/
-private theorem tendsto_div_rpow_of_isBoundedUnder {S : ℕ → ℝ} {p : ℝ} (hp : 0 < p) (hp2 : p < 2)
-    (hS : IsBoundedUnder (· ≤ ·) atTop fun n : ℕ ↦ |S n / √(2 * n * log (log n))|) :
-    Tendsto (fun n : ℕ ↦ S n / (n : ℝ) ^ (1 / p)) atTop (𝓝 0) := by
-  have h := isBoundedUnder_le_mul_tendsto_zero (f := fun n : ℕ ↦ S n / √(2 * n * log (log n))) hS
-    (TauCeti.tendsto_sqrt_two_mul_log_log_div_rpow (one_div_lt_one_div_of_lt hp hp2))
-  refine h.congr' ?_
-  filter_upwards [TauCeti.tendsto_sqrt_mul_log_log.eventually_gt_atTop 0] with n hn
-  have ha : 0 < √(2 * n * log (log n)) :=
-    hn.trans_le (sqrt_le_sqrt (by nlinarith [sqrt_pos.1 hn]))
-  exact div_mul_div_cancel₀ ha.ne'
-
-/-- **The law of the iterated logarithm fails without second moments** (Durrett, Exercise 8.5.1).
-Let `X 0, X 1, …` be independent and identically distributed with `E|X 0| ^ p = ∞` for some
-`0 < p < 2`. Then almost surely `(∑ k < n, X k) / √(2 * n * log (log n))` is unbounded: the upper
-limit of its absolute value, taken in `EReal`, is `⊤`. -/
-theorem ae_limsup_abs_sum_div_sqrt_two_mul_log_log_eq_top
+/-- **Partial sums are unbounded on the scale `n ^ (1 / p)` if the moment of order `p` is
+infinite.** Let `X 0, X 1, …` be independent and identically distributed with `E|X 0| ^ p = ∞` for
+some `p > 0`. Then almost surely `(∑ k < n, X k) / n ^ (1 / p)` is unbounded: the upper limit of its
+absolute value, taken in `EReal`, is `⊤`. -/
+theorem ae_limsup_abs_sum_div_rpow_eq_top
     (hident : ∀ k, IdentDistrib (X k) (X 0) P P) (hindep : iIndepFun X P) {p : ℝ} (hp : 0 < p)
-    (hp2 : p < 2) (hX : ¬ Integrable (fun ω ↦ |X 0 ω| ^ p) P) :
+    (hX : ¬ Integrable (fun ω ↦ |X 0 ω| ^ p) P) :
     ∀ᵐ ω ∂P, limsup (fun n : ℕ ↦
-      ((|(∑ k ∈ range n, X k ω) / √(2 * n * log (log n))| : ℝ) : EReal)) atTop = ⊤ := by
+      ((|(∑ k ∈ range n, X k ω) / (n : ℝ) ^ (1 / p)| : ℝ) : EReal)) atTop = ⊤ := by
   have hm : Measurable fun x : ℝ ↦ |x| ^ p := continuous_abs.measurable.pow_const p
   filter_upwards [(hindep.comp (fun _ x ↦ |x| ^ p) fun _ ↦ hm)
     |>.ae_frequently_lt_div_of_not_integrable (fun k ↦ (hident k).comp hm)
       (.of_forall fun _ ↦ rpow_nonneg (abs_nonneg _) p) hX] with ω hω
   by_contra htop
-  obtain ⟨C, hC, -⟩ := EReal.lt_iff_exists_real_btwn.1 (lt_top_iff_ne_top.2 htop)
-  have hS := tendsto_div_rpow_of_isBoundedUnder (S := fun n ↦ ∑ k ∈ range n, X k ω) hp hp2
-    (isBoundedUnder_of_eventually_le ((eventually_lt_of_limsup_lt hC).mono fun n hn ↦
-      (EReal.coe_lt_coe_iff.1 hn).le))
-  have hlim := TauCeti.tendsto_abs_sub_rpow_div_of_tendsto_div_rpow hp hS
-  simp only [sum_range_succ, add_sub_cancel_left] at hlim
-  obtain ⟨n, hn, hn'⟩ := ((hω 1).and_eventually (hlim.eventually_lt_const one_pos)).exists
-  exact hn.not_gt hn'
+  have hbdd := TauCeti.isBoundedUnder_abs_sub_rpow_div_of_isBoundedUnder_div_rpow
+    (s := fun n ↦ ∑ k ∈ range n, X k ω) hp (EReal.isBoundedUnder_le_of_limsup_ne_top htop)
+  simp only [sum_range_succ, add_sub_cancel_left] at hbdd
+  obtain ⟨C, hC⟩ := hbdd.eventually_le
+  obtain ⟨n, hn, hn'⟩ := ((hω C).and_eventually hC).exists
+  exact hn.not_ge hn'
+
+/-- **The law of the iterated logarithm fails if a moment of order less than `2` is infinite**
+(Durrett, Exercise 8.5.1). Let `X 0, X 1, …` be independent and identically distributed with
+`E|X 0| ^ p = ∞` for some `0 < p < 2`. Then almost surely
+`(∑ k < n, X k) / √(2 * n * log (log n))` is unbounded: the upper limit of its absolute value, taken
+in `EReal`, is `⊤`. -/
+theorem ae_limsup_abs_sum_div_sqrt_two_mul_log_log_eq_top
+    (hident : ∀ k, IdentDistrib (X k) (X 0) P P) (hindep : iIndepFun X P) {p : ℝ} (hp : 0 < p)
+    (hp2 : p < 2) (hX : ¬ Integrable (fun ω ↦ |X 0 ω| ^ p) P) :
+    ∀ᵐ ω ∂P, limsup (fun n : ℕ ↦
+      ((|(∑ k ∈ range n, X k ω) / √(2 * n * log (log n))| : ℝ) : EReal)) atTop = ⊤ := by
+  filter_upwards [ae_limsup_abs_sum_div_rpow_eq_top hident hindep hp hX] with ω hω
+  by_contra htop
+  have hlim := (TauCeti.tendsto_div_rpow_of_isBoundedUnder_div_sqrt_two_mul_log_log
+    (one_div_lt_one_div_of_lt hp hp2) (EReal.isBoundedUnder_le_of_limsup_ne_top htop)).abs
+  exact EReal.coe_ne_top _
+    (((continuous_coe_real_ereal.tendsto _).comp hlim).limsup_eq.symm.trans hω)
 
 end TauCeti.Probability

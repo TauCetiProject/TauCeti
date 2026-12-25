@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -33,6 +34,10 @@ This file records elementary facts about the iterated logarithm `log ∘ log` an
   `√(2 * n * log (log n))` have ratio tending to `1`;
 * `TauCeti.tendsto_sqrt_two_mul_log_log_div_rpow`: `√(2 * n * log (log n))` is negligible against
   `n ^ r` for `r > 1 / 2`;
+* `TauCeti.tendsto_div_rpow_of_isBoundedUnder_div_sqrt_two_mul_log_log`: hence so is every sequence
+  that is bounded on the scale `√(2 * n * log (log n))`;
+* `TauCeti.limsup_div_sqrt_eq_top_of_limsup_div_sqrt_two_mul_log_log_pos`: a sequence with positive
+  upper limit on the scale `√(2 * n * log (log n))` has upper limit `⊤` on the scale `√n`;
 * `TauCeti.monotoneOn_div_log_log` and `TauCeti.tendsto_div_log_log_atTop`: the function
   `x ↦ x / log (log x)`, whose square root is the scale of the bounds on the summands in the law
   of the iterated logarithm, is monotone on `[exp (exp 1), ∞)` and tends to infinity;
@@ -166,6 +171,45 @@ theorem tendsto_sqrt_two_mul_log_log_div_rpow {r : ℝ} (hr : 1 / 2 < r) :
   push_cast
   rw [mul_comm r 2]
   field_simp
+
+/-- A real sequence that is bounded on the scale `√(2 * n * log (log n))` is negligible against
+every power `n ^ r` with `r > 1 / 2`. -/
+theorem tendsto_div_rpow_of_isBoundedUnder_div_sqrt_two_mul_log_log {S : ℕ → ℝ} {r : ℝ}
+    (hr : 1 / 2 < r)
+    (hS : IsBoundedUnder (· ≤ ·) atTop fun n : ℕ ↦ |S n / √(2 * n * log (log n))|) :
+    Tendsto (fun n : ℕ ↦ S n / (n : ℝ) ^ r) atTop (𝓝 0) := by
+  have h := isBoundedUnder_le_mul_tendsto_zero (f := fun n : ℕ ↦ S n / √(2 * n * log (log n))) hS
+    (tendsto_sqrt_two_mul_log_log_div_rpow hr)
+  refine h.congr' ?_
+  filter_upwards [tendsto_sqrt_mul_log_log.eventually_gt_atTop 0] with n hn
+  have ha : 0 < √(2 * n * log (log n)) :=
+    hn.trans_le (sqrt_le_sqrt (by nlinarith [sqrt_pos.1 hn]))
+  exact div_mul_div_cancel₀ ha.ne'
+
+/-- A real sequence whose upper limit on the scale `√(2 * n * log (log n))` is positive has upper
+limit `⊤` on the smaller scale `√n`. Upper limits are taken in `EReal`. -/
+theorem limsup_div_sqrt_eq_top_of_limsup_div_sqrt_two_mul_log_log_pos {S : ℕ → ℝ}
+    (hS : 0 < limsup (fun n : ℕ ↦ ((S n / √(2 * n * log (log n)) : ℝ) : EReal)) atTop) :
+    limsup (fun n : ℕ ↦ ((S n / √n : ℝ) : EReal)) atTop = ⊤ := by
+  rw [EReal.eq_top_iff_forall_lt]
+  intro C
+  obtain ⟨c, hc, hcS⟩ := EReal.lt_iff_exists_real_btwn.1 hS
+  rw [EReal.coe_pos] at hc
+  have hlog : Tendsto (fun n : ℕ ↦ log (log (n : ℝ))) atTop atTop :=
+    (tendsto_log_atTop.comp tendsto_log_atTop).comp tendsto_natCast_atTop_atTop
+  -- `S n / √n = S n / √(2 * n * log (log n)) * √(2 * log (log n))`, and the last factor diverges.
+  have hfac : Tendsto (fun n : ℕ ↦ c * √(2 * log (log (n : ℝ)))) atTop atTop :=
+    (tendsto_sqrt_atTop.comp (hlog.const_mul_atTop two_pos)).const_mul_atTop hc
+  refine (EReal.coe_lt_coe_iff.2 (lt_add_one C)).trans_le (le_limsup_of_frequently_le
+    (((frequently_lt_of_lt_limsup (by isBoundedDefault) hcS).and_eventually
+      ((hfac.eventually_ge_atTop (C + 1)).and (hlog.eventually_gt_atTop 0))).mono ?_))
+  rintro n ⟨hn, hC, hL⟩
+  have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero fun h ↦ by simp [h] at hL)
+  rw [EReal.coe_lt_coe_iff] at hn
+  refine EReal.coe_le_coe_iff.2 (hC.trans ((mul_le_mul_of_nonneg_right hn.le
+    (sqrt_nonneg _)).trans_eq ?_))
+  rw [show 2 * (n : ℝ) * log (log n) = n * (2 * log (log n)) by ring, sqrt_mul hn0.le,
+    ← div_div, div_mul_cancel₀ _ (by positivity)]
 
 /-- The function `x ↦ x / log (log x)` is monotone on `[exp (exp 1), ∞)`, where
 `log x * log (log x) ≥ 1`, so that its derivative `(log (log x) - 1 / log x) / log (log x) ^ 2` is
