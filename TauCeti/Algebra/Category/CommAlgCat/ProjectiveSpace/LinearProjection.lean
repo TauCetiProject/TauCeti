@@ -40,8 +40,9 @@ projective space `projSpace k ι`, with `ι` finite.
   * file `src/Lib/Cohomology/PointClass/ProjectiveSpace.lean`:
     `New.Variety.projSpace.mk_eq_mk_iff_cross_mul` (equal points iff vanishing `2 × 2` minors),
     behind `isOverPoint_iff_mk_eq`, and the lemmas before
-    `New.Variety.CutsOutLocus.IsNoetherNormalization.pullback_injective`, from which main's
-    `coneProjection` (now built from `linearProjection`) was adapted.
+    `New.Variety.CutsOutLocus.IsNoetherNormalization.pullback_injective`, from which
+    `linearProjection` and its restriction `TauCeti.CommAlgCat.projSpace.coneProjection` are
+    adapted.
 -/
 
 public section
