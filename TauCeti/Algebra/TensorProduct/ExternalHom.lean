@@ -27,7 +27,9 @@ noncomputable section
 
 open TensorProduct
 
-namespace TauCeti.Algebra.TensorProduct.External
+open TauCeti.Algebra.TensorProduct.External
+
+namespace TensorProduct.External
 
 variable {k A B M N P Q : Type*} [Field k] [Ring A] [Ring B] [Algebra k A] [Algebra k B]
   [AddCommGroup M] [Module k M] [Module A M] [IsScalarTower k A M]
@@ -203,4 +205,4 @@ given by composition on both sides. -/
 @[simp] theorem endAlgEquiv_tmul_apply (f : Module.End A M) (g : Module.End B N) (m : M) (n : N) :
     endAlgEquiv k A B M N (f ⊗ₜ[k] g) (m ⊗ₜ[k] n) = f m ⊗ₜ[k] g n := rfl
 
-end TauCeti.Algebra.TensorProduct.External
+end TensorProduct.External
