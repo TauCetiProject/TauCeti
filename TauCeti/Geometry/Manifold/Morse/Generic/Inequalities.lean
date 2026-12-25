@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Morse.Inequalities
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 import TauCeti.Topology.Maps.Proper.Basic
+import TauCeti.Topology.Maps.Proper.LocallyCompact
 import TauCeti.Topology.Maps.Proper.Metric
 
 /-!
@@ -230,16 +231,13 @@ theorem finite_singularHomology_sublevel_of_contMDiff {k : Type u} [Ring k] [IsN
     (hbdd : BddBelow (range f)) {b : ℝ} (hb : IsRegularValue I 𝓘(ℝ) f b) (n : ℕ) :
     Module.Finite k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj V).obj
       (TopCat.of {x | f x ≤ b})) := by
-  -- Below all values of `f` the sublevel is empty, so the homology of `{f ≤ b}` is that of the
-  -- sublevel pair, and the value is regular.
-  obtain ⟨m, hm⟩ := hbdd
-  have ha (x : M) : min (m - 1) b < f x :=
-    (min_le_left _ _).trans_lt (by linarith [hm (mem_range_self x)])
-  have hab : min (m - 1) b ≤ b := min_le_right _ _
-  have := finite_singularHomology_sublevelPair_of_contMDiff V hf hp hab
-    (isRegularValue_of_notMem_range fun ⟨x, hx⟩ ↦ (ha x).ne' hx) hb n
-  exact Module.Finite.equiv
-    (@asIso _ _ _ _ _ (isIso_singularHomologyπ_sublevelPair hab ha V n)).symm.toLinearEquiv
+  -- Below the compact sublevel `{f ≤ b}` there is a regular value with empty sublevel, so the
+  -- homology of `{f ≤ b}` is that of the sublevel pair.
+  obtain ⟨a, hab, he, -, ha⟩ := exists_isEmpty_sublevelPair_of_isCompact_sublevel (I := I)
+    hf.continuous (hp.isCompact_preimage_Iic hbdd b)
+  have := finite_singularHomology_sublevelPair_of_contMDiff V hf hp hab ha hb n
+  exact Module.Finite.equiv (singularHomologySublevelIsoSublevelPair hab
+    (fun x ↦ not_le.1 fun h ↦ he.false ⟨x, h⟩) V n).symm.toLinearEquiv
 
 variable (I M) in
 include I in

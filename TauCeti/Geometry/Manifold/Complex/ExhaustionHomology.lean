@@ -14,6 +14,7 @@ import TauCeti.AlgebraicTopology.Singular.Basic
 import TauCeti.Geometry.Manifold.Exhaustion
 import TauCeti.Geometry.Manifold.Morse.Generic.Inequalities
 import TauCeti.Topology.Maps.Proper.Basic
+import TauCeti.Topology.Maps.Proper.LocallyCompact
 
 /-!
 # Morse approximation and homology vanishing on pseudoconvex complex manifolds
@@ -69,9 +70,10 @@ homology `Hₖ({f ≤ b}; R)` of every regular sublevel when `f` is bounded belo
 their strictly plurisubharmonic forms). With coefficients in a finite-dimensional vector space over
 a field these groups are finite-dimensional
 (`TauCeti.finite_singularHomology_sublevelPair_of_contMDiff`,
-`TauCeti.finite_singularHomology_sublevel_of_contMDiff`), and the Betti numbers of the band are at
-most the numbers of critical points of `g` of each index in the band
-(`TauCeti.IsMorse.finrank_singularHomology_sublevelPair_le`), which vanish above `n + q`.
+`TauCeti.finite_singularHomology_sublevel_of_contMDiff`), and the Betti numbers of the band in
+degree `k` are at most `dim V` times the number of critical points of `g` of index `k` with values
+in `(a, b]` (`TauCeti.IsMorse.finrank_singularHomology_sublevelPair_le`), which vanishes above
+`n + q`.
 
 ## Main results
 
@@ -347,15 +349,13 @@ theorem isZero_singularHomology_sublevel_of_isProperMap_of_isManifoldStronglyPse
     (hq : ∀ x, IsManifoldStronglyPseudoconvexAt E q f x) {b : ℝ}
     (hb : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f b) (R : 𝒜) {k : ℕ} (hk : finrank ℂ E + q < k) :
     IsZero (((singularHomologyFunctor 𝒜 k).obj R).obj (TopCat.of {x | f x ≤ b})) := by
-  -- Below all values of `f` the sublevel is empty, so the homology of `{f ≤ b}` is that of the
-  -- sublevel pair, and the value is regular.
-  obtain ⟨m, hm⟩ := hbdd
-  have ha (x : M) : min (m - 1) b < f x :=
-    (min_le_left _ _).trans_lt (by linarith [hm (mem_range_self x)])
-  have hab : min (m - 1) b ≤ b := min_le_right _ _
+  -- Below the compact sublevel `{f ≤ b}` there is a regular value with empty sublevel, so the
+  -- homology of `{f ≤ b}` is that of the sublevel pair.
+  obtain ⟨a, hab, he, -, ha⟩ := exists_isEmpty_sublevelPair_of_isCompact_sublevel (I := 𝓘(ℝ, E))
+    hf.continuous (hp.isCompact_preimage_Iic hbdd b)
   exact (isZero_singularHomology_sublevelPair_of_isProperMap_of_isManifoldStronglyPseudoconvexAt hf
-    hp hq hab (isRegularValue_of_notMem_range fun ⟨x, hx⟩ ↦ (ha x).ne' hx) hb R hk).of_iso
-    (@asIso _ _ _ _ _ (isIso_singularHomologyπ_sublevelPair hab ha R k))
+    hp hq hab ha hb R hk).of_iso (singularHomologySublevelIsoSublevelPair hab
+      (fun x ↦ not_le.1 fun h ↦ he.false ⟨x, h⟩) R k)
 
 end StronglyPseudoconvex
 
@@ -373,7 +373,7 @@ theorem isZero_singularHomology_sublevelPair_of_isProperMap_of_isManifoldStrictl
   rcases isEmpty_or_nonempty M with _ | _
   · -- The relative homology is that of the empty space `{f ≤ b}`.
     exact (isZero_singularHomology_of_isEmpty R (TopCat.of {x : M | f x ≤ b}) k).of_iso
-      (@asIso _ _ _ _ _ (isIso_singularHomologyπ_sublevelPair hab isEmptyElim R k)).symm
+      (singularHomologySublevelIsoSublevelPair hab isEmptyElim R k).symm
   · have := hp.finiteDimensional_of_manifold 𝓘(ℂ, E)
     exact isZero_singularHomology_sublevelPair_of_isProperMap_of_isManifoldStronglyPseudoconvexAt
       (q := 0) hf hp (fun x ↦ (hpsh x).isManifoldStronglyPseudoconvexAt 0) hab ha hb R hk
