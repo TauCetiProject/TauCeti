@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
 
 /-!
@@ -16,7 +17,8 @@ import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
 Let `Ω` be the open region covered by a simplicial mesh of `ℝᵈ` of mesh size `h` whose cells satisfy
 `h_K ≤ σ ρ_K`, and let `v` be the Lagrange interpolant of degree `k` of a function
 `u ∈ W^{s+1,p}(Ω)`, `s ≤ k`, with a representative continuous on the closed region. This file sums
-the cellwise estimates of `TauCeti.exists_globalInterpolation_error_le` over the mesh:
+the cellwise estimates of
+`TauCeti.exists_globalInterpolation_norm_value_add_mul_norm_gradient_le` over the mesh:
 
 `‖u - v‖_{Lᵖ(Ω)} ≤ C h ^ (s + 1) |u|_{s+1,p}` and `‖∇(u - v)‖_{Lᵖ(Ω)} ≤ C h ^ s |u|_{s+1,p}`
 
@@ -61,46 +63,38 @@ theorem exists_norm_value_sub_le_and_norm_gradient_sub_le_of_eqOn_globalNodes (�
               C * M.meshSize ^ (s + 1) * Wkp.seminorm (s + 1) (s + 1) le_rfl u ∧
             ‖W1p.gradient (Wkp.firstOrder s u - V)‖ ≤
               C * M.meshSize ^ s * Wkp.seminorm (s + 1) (s + 1) le_rfl u := by
-  obtain ⟨C₀, hC₀, hC₀M⟩ := exists_globalInterpolation_error_le (d := d) (p := p) σ (k := k)
-    (r := s + 1) (m := 0) hk (by omega) (by omega) hsob
-  obtain ⟨C₁, -, hC₁M⟩ := exists_globalInterpolation_error_le (d := d) (p := p) σ (k := k)
-    (r := s + 1) (m := 1) hk (by omega) (by omega) hsob
-  refine ⟨max C₀ C₁, hC₀.trans (le_max_left _ _), fun M hM u f v hf hu hv hvf V hV => ?_⟩
+  obtain ⟨C, hC, hCM⟩ := exists_globalInterpolation_norm_value_add_mul_norm_gradient_le
+    (d := d) (p := p) σ hk hs hsob
+  refine ⟨C, hC, fun M hM u f v hf hu hv hvf V hV => ?_⟩
   have hh := M.meshSize_nonneg
   have hdiam (i : Fin M.numCells) : (M.cell i).cellDiam ≤ M.meshSize :=
     (M.cell i).cellDiam_def ▸ M.diam_le_meshSize i
-  set D := Wkp.firstOrder s u - V
-  -- On a cell, a representative of the local error is the restriction of `D`.
-  have hrep (i : Fin M.numCells) {e : Wkp volume (M.cell i).cellOpen p (s + 1)}
-      (he : ⇑(Wkp.value (s + 1) e) =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f - v) :
-      Wkp.firstOrder s e = W1p.restrictL (M.cellOpen_le_domainOpens i) D := by
-    refine W1p.ext_value_ae ?_
-    have hDv : W1p.value D =ᵐ[volume.restrict M.domainOpens] f - v := by
-      refine (W1p.value_sub_ae _ _).trans (Filter.EventuallyEq.sub ?_ hV)
-      rwa [Wkp.value_firstOrder]
-    rw [Wkp.value_firstOrder]
-    exact he.trans ((W1p.value_restrictL_ae _ D).trans (ae_restrict_of_ae_restrict_of_subset
-      (SetLike.coe_subset_coe.2 (M.cellOpen_le_domainOpens i)) hDv)).symm
+  obtain rfl := (M.coe_lagrangeEquivW1p_eq_iff ⟨v, hv⟩ V).2 hV
   rw [Wkp.seminorm_succ_self_apply]
   constructor
   · refine M.norm_le_mul_norm_of_forall_cellOpen (by positivity) fun i => ?_
-    obtain ⟨e, he, heb⟩ := hC₀M M hM u f v hf hu hv hvf i
-    rw [Wkp.seminorm_zero_apply, ← Wkp.value_firstOrder, hrep i he, Wkp.seminorm_succ_self_apply,
-      Nat.sub_zero] at heb
+    have hK := (M.cell i).cellDiam_nonneg
+    have hb := hCM M u hf hu ⟨v, hv⟩ hvf i (hM i)
+    rw [Wkp.seminorm_succ_self_apply] at hb
     refine Lp.eLpNorm_le_mul_eLpNorm_of_norm_le
-      (W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) D)
-      (Wkp.iteratedGradient_restrictL_ae (M.cellOpen_le_domainOpens i) s u) (heb.trans ?_)
+      (W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) _)
+      (Wkp.iteratedGradient_restrictL_ae (M.cellOpen_le_domainOpens i) s u)
+      ((le_of_add_le_of_nonneg_left hb (by positivity)).trans ?_)
     gcongr
-    exacts [pow_nonneg (M.cell i).cellDiam_nonneg _, le_max_left _ _, (M.cell i).cellDiam_nonneg,
-      hdiam i]
+    exact hdiam i
   · refine M.norm_le_mul_norm_of_forall_cellOpen (by positivity) fun i => ?_
-    obtain ⟨e, he, heb⟩ := hC₁M M hM u f v hf hu hv hvf i
-    rw [Wkp.seminorm_one_apply, hrep i he, Wkp.seminorm_succ_self_apply, Nat.add_sub_cancel] at heb
+    have hK := (M.cell i).cellDiam_pos
+    have hb := hCM M u hf hu ⟨v, hv⟩ hvf i (hM i)
+    rw [Wkp.seminorm_succ_self_apply] at hb
     refine Lp.eLpNorm_le_mul_eLpNorm_of_norm_le
-      (W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) D)
-      (Wkp.iteratedGradient_restrictL_ae (M.cellOpen_le_domainOpens i) s u) (heb.trans ?_)
-    gcongr
-    exacts [pow_nonneg (M.cell i).cellDiam_nonneg _, le_max_right _ _, (M.cell i).cellDiam_nonneg,
-      hdiam i]
+      (W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) _)
+      (Wkp.iteratedGradient_restrictL_ae (M.cellOpen_le_domainOpens i) s u) ?_
+    calc _ ≤ C * (M.cell i).cellDiam ^ s *
+          ‖Wkp.iteratedGradient s (Wkp.restrictL (M.cellOpen_le_domainOpens i) (s + 1) u)‖ :=
+          le_of_mul_le_mul_left ((le_of_add_le_of_nonneg_right hb
+            (norm_nonneg _)).trans_eq (by ring)) hK
+      _ ≤ _ := by
+        gcongr
+        exact hdiam i
 
 end TauCeti

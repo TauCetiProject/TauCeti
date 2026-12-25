@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.StandardTableau.Reading
-public import TauCeti.Combinatorics.Young.StandardTableau.Skew
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Monomial
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PowerSum
+public import TauCeti.Combinatorics.Young.StandardTableau.Skew.Basic
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MultiplicativeBasis
 import TauCeti.Combinatorics.Enumerative.Partition.Dominance
 import TauCeti.Combinatorics.Enumerative.Partition.MergeCount
 import Mathlib.Data.Nat.Choose.Cast
@@ -21,9 +20,9 @@ The **squarefree coefficient** `sf(f)` of a symmetric function `f` of degree `n`
 of the squarefree monomial `x₀ x₁ ⋯ x_{n-1}` in its specialization to `n` variables, that is, its
 coordinate at the monomial symmetric function `m_(1ⁿ)`. By symmetry it is the coefficient of every
 squarefree monomial `∏_{i ∈ S} xᵢ` with `#S = n`, in every alphabet
-(`TauCeti.SymmetricFunction.coeff_sum_single_specialization`). On all of `Λ_R`,
-`TauCeti.SymmetricFunction.squarefreeCoeff R n` reads `sf` off the homogeneous component of degree
-`n`.
+(`TauCeti.SymmetricFunction.coeff_sum_single_specialization`), and it is the pairing `⟨f, h_1ⁿ⟩`
+for the Hall inner product. On all of `Λ_R`, `TauCeti.SymmetricFunction.squarefreeCoeff R n` reads
+`sf` off the homogeneous component of degree `n`.
 
 Splitting a squarefree monomial of degree `N` into two squarefree monomials amounts to choosing a
 subset of its variables, so the squarefree coefficients satisfy the Leibniz rule
@@ -50,6 +49,7 @@ and `s_λ` to `f^λ tⁿ / n!`.
 
 ## Main results
 
+* `TauCeti.SymmetricFunction.hallInner_of_stableHsymm_one_pow_right`: `⟨x, h_1ⁿ⟩ = sf_n(x)`.
 * `TauCeti.SymmetricFunction.squarefreeCoeff_of_mul_of`: `sf(f g) = C(n + m, n) sf(f) sf(g)`.
 * `TauCeti.SymmetricFunction.squarefreeCoeff_of_stableSchur`: `sf(s_λ) = f^λ`.
 * `TauCeti.SymmetricFunction.exponentialSpecialization_of_stablePsum_one`,
@@ -60,6 +60,8 @@ and `s_λ` to `f^λ tⁿ / n!`.
   `TauCeti.SymmetricFunction.exponentialSpecialization_of_stableEsymm`,
   `TauCeti.SymmetricFunction.exponentialSpecialization_of_stableSchur`:
   `ex(h_n) = ex(e_n) = tⁿ / n!` and `ex(s_λ) = f^λ tⁿ / n!`.
+* `Int.exponentialSpecialization_hsymmInt`, `Int.exponentialSpecialization_esymmInt`: the values at
+  `h_m` and `e_m` for an integer `m`, which vanish for `m < 0`.
 
 ## References
 
@@ -100,6 +102,19 @@ coordinate at `m_(1ⁿ)`. -/
 theorem squarefreeCoeff_of (f : stableSymmetricSubmodule R n) :
     squarefreeCoeff R n (of _ n f) = (stableMsymmBasis R n).repr f (Nat.Partition.ones n) := by
   rw [squarefreeCoeff_apply, of_eq_same]
+
+/-- **The squarefree coefficient is the pairing with a power of `h_1`**: `⟨x, h_1ⁿ⟩ = sf_n(x)`.
+
+Not a `simp` lemma: at a Schur function `x` it would compete with
+`TauCeti.SymmetricFunction.hallInner_of_stableSchur_left`. -/
+theorem hallInner_of_stableHsymm_one_pow_right (x : SymmetricFunction R) (n : ℕ) :
+    hallInner R x (of _ 1 (stableHsymm R 1) ^ n) = squarefreeCoeff R n x := by
+  have h : (of _ 1 (stableHsymm R 1) ^ n : SymmetricFunction R) =
+      of _ n (stableHsymmPart R (Nat.Partition.ones n)) := by
+    rw [of_stableHsymmPart, Nat.Partition.ones_parts, Multiset.map_replicate,
+      Multiset.prod_replicate]
+  rw [h, hallInner_comm, hallInner_of_left, stableHallInner_stableHsymmPart_left,
+    squarefreeCoeff_apply]
 
 /-- A symmetric function of degree `n` has no squarefree coefficient in any other degree. -/
 @[simp]
@@ -279,15 +294,22 @@ theorem exponentialSpecialization_of (f : stableSymmetricSubmodule R n) :
   · rw [ite_eq_left rfl, smul_eq_mul, mul_one]
   · rw [ite_eq_right hk, squarefreeCoeff_of_of_ne (Ne.symm hk), smul_zero, smul_eq_mul, mul_zero]
 
+/-- **The exponential specialization of a homogeneous symmetric function with a natural number as
+squarefree coefficient**: if `sf(f) = c` for `f` of degree `n`, then `ex(f) = c tⁿ / n!`. -/
+theorem exponentialSpecialization_of_eq_natCast_div_smul {f : stableSymmetricSubmodule R n} {c : ℕ}
+    (h : squarefreeCoeff R n (of _ n f) = c) :
+    exponentialSpecialization R (of _ n f) = ((c : ℚ) / n.factorial) • PowerSeries.X ^ n := by
+  rw [exponentialSpecialization_of, h, smul_assoc]
+  -- The natural number `c` acts on `R⟦t⟧` through `R` and through `ℚ` alike.
+  rw [Nat.cast_smul_eq_nsmul, ← Nat.cast_smul_eq_nsmul ℚ, smul_smul, inv_mul_eq_div]
+
 /-- **The exponential specialization of a Schur function**: `ex(s_λ) = f^λ tⁿ / n!`, with `f^λ`
 the number of standard Young tableaux of the shape of `λ`. -/
 @[simp]
 theorem exponentialSpecialization_of_stableSchur (μ : n.Partition) :
     exponentialSpecialization R (of _ n (stableSchur R μ)) =
-      ((standardCount (YoungDiagram.ofPartition μ) : ℚ) / n.factorial) • PowerSeries.X ^ n := by
-  rw [exponentialSpecialization_of, squarefreeCoeff_of_stableSchur, smul_assoc]
-  -- The number of tableaux acts on `R⟦t⟧` through `R` and through `ℚ` alike.
-  rw [Nat.cast_smul_eq_nsmul, ← Nat.cast_smul_eq_nsmul ℚ, smul_smul, inv_mul_eq_div]
+      ((standardCount (YoungDiagram.ofPartition μ) : ℚ) / n.factorial) • PowerSeries.X ^ n :=
+  exponentialSpecialization_of_eq_natCast_div_smul (squarefreeCoeff_of_stableSchur μ)
 
 /-- **The exponential specialization of a complete homogeneous symmetric function**:
 `ex(h_n) = tⁿ / n!`. -/
@@ -303,6 +325,26 @@ theorem exponentialSpecialization_of_stableEsymm (n : ℕ) :
     exponentialSpecialization R (of _ n (stableEsymm R n)) =
       (n.factorial : ℚ)⁻¹ • PowerSeries.X ^ n := by
   rw [exponentialSpecialization_of, squarefreeCoeff_of_stableEsymm, smul_one_smul]
+
+/-- **The exponential specialization of a complete homogeneous symmetric function of integer
+degree**: `ex(h_m) = tᵐ / m!` for `m ≥ 0`, and `ex(h_m) = 0` for `m < 0`. -/
+@[simp]
+theorem _root_.Int.exponentialSpecialization_hsymmInt (m : ℤ) :
+    exponentialSpecialization R (hsymmInt R m) =
+      if 0 ≤ m then (m.toNat.factorial : ℚ)⁻¹ • PowerSeries.X ^ m.toNat else 0 := by
+  split_ifs with hm
+  · rw [hsymmInt_of_nonneg hm, exponentialSpecialization_of_stableHsymm]
+  · rw [hsymmInt_of_neg (not_le.mp hm), map_zero]
+
+/-- **The exponential specialization of an elementary symmetric function of integer degree**:
+`ex(e_m) = tᵐ / m!` for `m ≥ 0`, and `ex(e_m) = 0` for `m < 0`. -/
+@[simp]
+theorem _root_.Int.exponentialSpecialization_esymmInt (m : ℤ) :
+    exponentialSpecialization R (esymmInt R m) =
+      if 0 ≤ m then (m.toNat.factorial : ℚ)⁻¹ • PowerSeries.X ^ m.toNat else 0 := by
+  split_ifs with hm
+  · rw [esymmInt_of_nonneg hm, exponentialSpecialization_of_stableEsymm]
+  · rw [esymmInt_of_neg (not_le.mp hm), map_zero]
 
 /-- **The exponential specialization of `p_1`** is the variable: `ex(p_1) = t`. -/
 @[simp]

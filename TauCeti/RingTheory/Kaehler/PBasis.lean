@@ -58,6 +58,8 @@ formula `[k : k ^ p] = p ^ dim_k Ω[k⁄R]` when `[k : k ^ p]` is finite.
   `k` is finite-dimensional over `k ^ p`.
 * `TauCeti.finrank_fieldRange_frobenius_eq_pow_finrank_kaehlerDifferential`:
   `[k : k ^ p] = p ^ Module.finrank k Ω[k⁄R]` when `[k : k ^ p]` is finite.
+* `TauCeti.finrank_kaehlerDifferential_le_of_rank_le_pow`: `dim_k Ω[k⁄R] ≤ n` when
+  `[k : k ^ p] ≤ p ^ n`, for any base ring `R`.
 * `TauCeti.log_finrank_fieldRange_frobenius_eq_finrank_kaehlerDifferential`:
   the logarithmic degree formula with no finiteness assumption.
 * `TauCeti.subsingleton_kaehlerDifferential_iff_perfectRing`: `Ω[k⁄R]` vanishes iff `k` is perfect.
@@ -278,6 +280,24 @@ theorem finrank_fieldRange_frobenius_eq_pow_finrank_kaehlerDifferential (p : ℕ
   have : Fintype t := Fintype.ofFinite t
   rw [ht.finrank_fieldRange_frobenius, Nat.card_eq_fintype_card,
     Module.finrank_eq_card_basis (ht.kaehlerBasis hR)]
+
+/-- If `k` has degree at most `p ^ n` over `k ^ p`, then `Ω[k⁄R]` has dimension at most `n`, for any
+base ring `R`. -/
+theorem finrank_kaehlerDifferential_le_of_rank_le_pow (p : ℕ) [hp : Fact p.Prime] (R : Type*)
+    {k : Type*} [CommRing R] [Field k] [ExpChar k p] [Algebra R k] {n : ℕ}
+    (hrank : Module.rank (frobenius k p).fieldRange k ≤ (p ^ n : ℕ)) :
+    Module.finrank k Ω[k⁄R] ≤ n := by
+  -- `Ω[k⁄R]` is a quotient of `Ω[k⁄ℤ]`, to which the degree formula applies.
+  have hZ (r : ℤ) : algebraMap ℤ k r ∈ (frobenius k p).fieldRange := by simp
+  have : FiniteDimensional (frobenius k p).fieldRange k :=
+    Module.rank_lt_aleph0_iff.mp (hrank.trans_lt Cardinal.natCast_lt_aleph0)
+  have : FiniteDimensional k Ω[k⁄ℤ] :=
+    (finiteDimensional_kaehlerDifferential_iff p ℤ k hZ).mpr this
+  rw [← Module.finrank_eq_rank, Nat.cast_le,
+    finrank_fieldRange_frobenius_eq_pow_finrank_kaehlerDifferential p ℤ k hZ] at hrank
+  exact (LinearMap.finrank_le_finrank_of_surjective
+    (KaehlerDifferential.map_surjective ℤ R k)).trans
+      ((Nat.pow_le_pow_iff_right hp.out.one_lt).mp hrank)
 
 /-- The base-`p` logarithm of the Frobenius degree equals the dimension of the field
 differentials over any base mapping into `k ^ p`. For infinite degree both sides are zero

@@ -289,8 +289,9 @@ theorem exists_isElliptic_eq_sub_spectralParameter_of_laplaceType [CompleteSpace
   obtain ⟨R, hR⟩ := exists_isElliptic_ofDifferentialSymbol_sub_spectralParameter s' v' b' hb' hk'
     (lt_min hμ one_pos) hc (fun x ξ => ⟨q (x, ξ), hq x ξ, hpq x ξ⟩) hlow
   refine ⟨R, fun Λ hΛ => ⟨ofDifferentialSymbol 2 s' v' b' hb' hk' - spectralParameter V, hR Λ hΛ,
-    fun x z hz w hw => coordinateDeriv_ofDifferentialSymbol_sub_spectralParameter_eq_zero _ _ _
-      hb' hk' x hz (by omega), ?_, fun z hz u hu x => ?_⟩⟩
+    fun x z _ w hw => coordinateDeriv_ofDifferentialSymbol_sub_spectralParameter_eq_zero _ _ _
+      hb' hk' x z (List.ne_nil_of_length_pos (by omega))
+        (fun i hi => (hk' i hi).trans_lt (by omega)), ?_, fun z hz u hu x => ?_⟩⟩
   · filter_upwards [heq] with x hx ξ z hz
     simp [hz, hx]
   · rw [quantizeSchwartzValue_toSymbol_ofDifferentialSymbol_sub_spectralParameter _ _ _ hb' hk' hz,

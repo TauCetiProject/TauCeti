@@ -36,6 +36,8 @@ the integral of the paired sum.
 
 ## Main declarations
 
+* `MeasureTheory.tendsto_integral_zero_of_dominated_convergence`: dominated convergence to zero,
+  which needs no measurability of the family.
 * `TauCeti.tendsto_integral_mul_of_dominated_away`: dominated convergence for a family multiplied
   by a fixed weight, with domination and convergence away from a null point.
 * `TauCeti.tendsto_integral_mul_of_bounded_cutoff`: multiplying an integrable function by bounded
@@ -49,6 +51,9 @@ the integral of the paired sum.
   to one on `ball 0 (R i)` with `R i → ∞` tend to the integral over the whole space.
 * `TauCeti.tendsto_setIntegral_compl_ball`: the integral of an integrable function outside
   `ball x R` tends to zero as `R → ∞`.
+* `TauCeti.exists_pos_eventually_setIntegral_compl_ball_lt`: if integrals converge in total and on
+  every ball to those of an integrable function, then for every `ε > 0` they are eventually less
+  than `ε` outside some ball. For nonnegative functions this says that no mass escapes to infinity.
 * `TauCeti.tendsto_setIntegral_setOf_le`: the integral of an integrable function over the
   superlevel set `{R ≤ ν}` of a measurable function `ν` tends to zero as `R → ∞`.
 * `TauCeti.tendsto_integral_abs_gt`: removing a shrinking neighbourhood of zero recovers the
@@ -79,6 +84,9 @@ the integral of the paired sum.
   differs from the integral of one term by at most the sum of the integrated norms of the others.
 * `MeasureTheory.aestronglyMeasurable_of_ae_hasSum`: an a.e. sum of countably many
   a.e.-strongly measurable functions is a.e.-strongly measurable.
+* `MeasureTheory.hasSum_integral_smul_of_tsum_lintegral_ne_top`: an absolutely integrable series
+  of real functions can be integrated term by term against a function with values in a real
+  normed space that is uniformly bounded where the summands are nonzero.
 * `TauCeti.hasSum_integral_of_dominated_partialSums`: dominated convergence for countable
   `HasSum` series of Bochner integrals under a uniform integrable bound on finite partial sums.
 * `MeasureTheory.hasSum_integral_apply_of_ae_hasSum`: if the partial sums of `‖fᵢ‖` are bounded
@@ -110,6 +118,35 @@ theorem aestronglyMeasurable_of_tendsto_ae_of_eventually {ι β : Type*} [Topolo
     (fun n ↦ hN _ (Nat.le_add_left N n)) ?_
   filter_upwards [lim] with x hx
   exact hx.comp (hu.comp (tendsto_add_atTop_nat N))
+
+/-- **Dominated convergence to zero.** If the functions `f i` tend to `0` almost everywhere and are
+eventually dominated by an integrable function, then their integrals tend to `0`. Unlike in
+`MeasureTheory.tendsto_integral_filter_of_dominated_convergence`, no measurability of the `f i` is
+needed: the integral of a function that is not almost everywhere strongly measurable is `0`. -/
+theorem _root_.MeasureTheory.tendsto_integral_zero_of_dominated_convergence {ι E : Type*}
+    {l : Filter ι} [l.IsCountablyGenerated] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ι → α → E} {bound : α → ℝ} (hbound : Integrable bound μ)
+    (hf : ∀ᶠ i in l, ∀ᵐ x ∂μ, ‖f i x‖ ≤ bound x)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun i ↦ f i x) l (𝓝 0)) :
+    Tendsto (fun i ↦ ∫ x, f i x ∂μ) l (𝓝 0) := by
+  classical
+  -- Replace the functions that are not measurable by `0`; this does not change the integrals.
+  set g : ι → α → E := fun i ↦ if AEStronglyMeasurable (f i) μ then f i else 0
+  have hg (i : ι) : ∫ x, g i x ∂μ = ∫ x, f i x ∂μ := by
+    by_cases h : AEStronglyMeasurable (f i) μ
+    · simp only [g, ite_eq_left h]
+    · simp only [g, ite_eq_right h, Pi.zero_apply, integral_zero,
+        integral_non_aestronglyMeasurable h]
+  have hgf (i : ι) (x : α) : ‖g i x‖ ≤ ‖f i x‖ := by
+    by_cases h : AEStronglyMeasurable (f i) μ <;> simp [g, h]
+  have key := tendsto_integral_filter_of_dominated_convergence (F := g) (f := fun _ ↦ (0 : E))
+    bound (.of_forall fun i ↦ ?_)
+    (hf.mono fun i hi ↦ hi.mono fun x hx ↦ (hgf i x).trans hx) hbound
+    (hlim.mono fun x hx ↦ squeeze_zero_norm (hgf · x) (by simpa using hx.norm))
+  · simpa only [hg, integral_zero] using key
+  · by_cases h : AEStronglyMeasurable (f i) μ
+    · simpa only [g, ite_eq_left h] using h
+    · simpa only [g, ite_eq_right h] using aestronglyMeasurable_zero
 
 /-- The almost everywhere sum of a countable family of almost everywhere strongly measurable
 functions is almost everywhere strongly measurable. -/
@@ -187,6 +224,45 @@ theorem norm_integral_tsum_sub_integral_le {E ι : Type*} [NormedAddCommGroup E]
   rw [← ht.tsum_eq, ← heq, add_sub_cancel_left]
   exact (norm_tsum_le_tsum_norm hn).trans
     (hn.tsum_le_tsum (fun i ↦ norm_integral_le_integral_norm (f i)) hs)
+
+open scoped ENNReal in
+/-- An absolutely integrable series of real functions can be integrated term by term
+against an almost everywhere strongly measurable function with values in a real normed space
+that is uniformly bounded almost everywhere on the nonzero set of each summand. This is
+`MeasureTheory.hasSum_integral_of_summable_integral_norm` applied to the weighted summands. -/
+theorem _root_.MeasureTheory.hasSum_integral_smul_of_tsum_lintegral_ne_top
+    {X ι F : Type*} [MeasurableSpace X] [Countable ι] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {μ : Measure X} {w : ι → X → ℝ}
+    {v : X → ℝ} (hw : ∀ i, AEStronglyMeasurable (w i) μ)
+    (hmass : (∑' i, ∫⁻ y, ‖w i y‖ₑ ∂μ) ≠ ∞)
+    (hv : ∀ᵐ y ∂μ, HasSum (fun i ↦ w i y) (v y))
+    {g : X → F} (hg : AEStronglyMeasurable g μ) {C : ℝ}
+    (hC : ∀ i, ∀ᵐ y ∂μ, w i y ≠ 0 → ‖g y‖ ≤ C) :
+    HasSum (fun i ↦ ∫ y, w i y • g y ∂μ) (∫ y, v y • g y ∂μ) := by
+  have hle (i : ι) : ∀ᵐ y ∂μ, ‖w i y • g y‖ₑ ≤ ‖C * w i y‖ₑ :=
+    (hC i).mono fun y hy ↦ by
+      by_cases hw0 : w i y = 0
+      · simp [hw0]
+      rw [mul_comm C, eNorm_smul, eNorm_mul]
+      gcongr
+      rw [← ofReal_norm, ← ofReal_norm]
+      exact ENNReal.ofReal_le_ofReal ((hy hw0).trans (Real.le_norm_self C))
+  have hright (i : ι) : Integrable (fun y ↦ w i y • g y) μ := by
+    have hwi : Integrable (w i) μ := ⟨hw i, (le_tsum _ i).trans_lt hmass.lt_top⟩
+    exact (hwi.const_mul C).mono_eNorm ((hw i).smul hg) (hle i)
+  have hmass' : (∑' i : ι, ∫⁻ y, ‖w i y • g y‖ₑ ∂μ) ≠ ∞ := by
+    refine ne_top_of_le_ne_top (ENNReal.mul_ne_top (b := ‖C‖ₑ) hmass eNorm_ne_top) ?_
+    rw [← ENNReal.tsum_mul_right]
+    refine tsum_le_tsum fun i ↦ ?_
+    rw [mul_comm, ← lintegral_const_mul' _ _ eNorm_ne_top]
+    exact lintegral_mono_ae (by simpa only [eNorm_mul] using hle i)
+  have habs : Summable (fun i : ι ↦ ∫ y, ‖w i y • g y‖ ∂μ) := by
+    have he : Summable (fun i : ι ↦ ‖∫ y, ‖w i y • g y‖ ∂μ‖) :=
+      tsum_eNorm_ne_top_iff_summable_norm.mp (by
+        simpa only [eNorm_integral_norm_eq_lintegral_eNorm (hright _)] using hmass')
+    simpa only [Real.norm_of_nonneg (integral_nonneg (fun _ ↦ norm_nonneg _))] using he
+  convert hasSum_integral_of_summable_integral_norm hright habs using 1
+  exact integral_congr_ae (hv.mono fun y hy ↦ (hy.smul_const (g y)).tsum_eq.symm)
 
 /-- **Dominated convergence for countable `HasSum` series of Bochner integrals.** If `ι` is
 countable, each `F a` is a.e. strongly measurable, the finite partial sums `∑ a ∈ s, F a x` are
@@ -409,6 +485,27 @@ theorem tendsto_setIntegral_compl_ball {X F : Type*} [PseudoMetricSpace X] [Meas
     simp
   simpa only [hset] using tendsto_setIntegral_setOf_le (ν := fun y ↦ dist y x) hg
     (continuous_id.dist continuous_const).measurable
+
+/-- **Integrals outside a large ball.** Let `f i` be integrable real functions whose integrals tend
+to that of an integrable `ρ`, and whose integrals over every ball `ball x R` tend to that of `ρ`.
+Then for every `ε > 0` there is a ball about `x` outside which the integrals of the `f i` are
+eventually less than `ε`. For nonnegative `f i` this says that no mass escapes to infinity. -/
+theorem exists_pos_eventually_setIntegral_compl_ball_lt {X ι : Type*} [PseudoMetricSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} {l : Filter ι} {f : ι → X → ℝ}
+    {ρ : X → ℝ} (hf : ∀ i, Integrable (f i) μ) (hρ : Integrable ρ μ)
+    (hfρ : Tendsto (fun i ↦ ∫ y, f i y ∂μ) l (𝓝 (∫ y, ρ y ∂μ))) (x : X)
+    (hball : ∀ R, Tendsto (fun i ↦ ∫ y in ball x R, f i y ∂μ) l (𝓝 (∫ y in ball x R, ρ y ∂μ)))
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ R > 0, ∀ᶠ i in l, ∫ y in (ball x R)ᶜ, f i y ∂μ < ε := by
+  -- Outside a large ball `ρ` has integral less than `ε / 2`.
+  obtain ⟨R, hR, hR0⟩ := (((tendsto_setIntegral_compl_ball hρ x).eventually
+    (gt_mem_nhds (half_pos hε))).and (eventually_gt_atTop 0)).exists
+  have hρR := integral_add_compl (measurableSet_ball (x := x) (ε := R)) hρ
+  refine ⟨R, hR0, ?_⟩
+  filter_upwards [(hball R).eventually (lt_mem_nhds (by linarith :
+      ∫ y, ρ y ∂μ - ε / 2 < ∫ y in ball x R, ρ y ∂μ)),
+    hfρ.eventually (gt_mem_nhds (by linarith : ∫ y, ρ y ∂μ < ∫ y, ρ y ∂μ + ε / 2))] with i h1 h2
+  linarith [integral_add_compl (measurableSet_ball (x := x) (ε := R)) (hf i)]
 
 /-- **Dominated convergence for bounded continuous functions of converging maps.** Let
 `Φ : ℝ × V → E` be continuous, and let the maps `y i : ℝ → V` be eventually continuous on

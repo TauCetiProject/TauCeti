@@ -8,9 +8,11 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Pullback
 
 /-!
 # Products and base-change factorizations in a slice category
@@ -43,7 +45,12 @@ pair of their transposes. Consequently
 `CategoryTheory.Over.mapPullbackAdj_homEquiv_symm_smul` identifies the transpose of an action
 on base-changed points with the action on their transposes. For monoid objects the transpose
 preserves the product, unit and natural powers of points; for group objects it also preserves
-inverses and integer powers.
+inverses and integer powers. A point of a base change is killed by the base change of a morphism
+into a monoid object exactly when its transpose is killed by the morphism
+(`CategoryTheory.Over.comp_pullback_map_eq_one_iff`).
+
+A property of morphisms stable under base change and composition passes from the underlying
+morphisms of `a` and `b` to that of `a ⊗ₘ b` (`CategoryTheory.MorphismProperty.tensorHom_left`).
 
 `CategoryTheory.Over.Hom.left_comp_one_left`: the unit point of a monoid object of `Over S`
 restricts to the unit point along every morphism `q : X ⟶ Y` over `S`.
@@ -120,8 +127,8 @@ theorem isPullback_whiskerLeft (G : Over S) {A B : Over S} (p : A ⟶ B) :
 theorem isPullback_whiskerRight {X Y : Over S} (g : X ⟶ Y) (Z : Over S) :
     IsPullback (pullback.fst X.hom Z.hom) (g ▷ Z).left g.left
       (pullback.fst Y.hom Z.hom) := by
-  refine IsPullback.of_bot ?_ (Over.whiskerRight_left_fst g).symm (.of_hasPullback _ _)
-  simpa only [Over.whiskerRight_left_snd, Over.w] using IsPullback.of_hasPullback X.hom Z.hom
+  simpa only [Over.forget_map, Over.fst_left] using
+    (TauCeti.isPullback_fst_whiskerRight g Z).map (Over.forget S)
 
 /-- The pullback of two sections `a` and `b` over the same base has equal projections to that base,
 so the map it induces to `pullback D.hom D'.hom` is the first projection followed by the pairing
@@ -186,6 +193,14 @@ lemma mapPullbackAdj_homEquiv_symm_pow (p : T ⟶ (Over.pullback s).obj G) (n : 
       ((Over.mapPullbackAdj s).homEquiv T G).symm p ^ n :=
   map_pow (⟨⟨_, mapPullbackAdj_homEquiv_symm_one s⟩, mapPullbackAdj_homEquiv_symm_mul s⟩ :
     (T ⟶ (Over.pullback s).obj G) →* ((Over.map s).obj T ⟶ G)) p n
+
+/-- A morphism `y` into the base change of `X` is killed by the base change of `h : X ⟶ G`
+exactly when its transpose along `Over.map s ⊣ Over.pullback s` is killed by `h`. -/
+lemma comp_pullback_map_eq_one_iff {X : Over S} (h : X ⟶ G) (y : T ⟶ (Over.pullback s).obj X) :
+    y ≫ (Over.pullback s).map h = 1 ↔ ((Over.mapPullbackAdj s).homEquiv T X).symm y ≫ h = 1 := by
+  rw [← Adjunction.homEquiv_naturality_right_symm,
+    ← ((Over.mapPullbackAdj s).homEquiv T G).symm.injective.eq_iff,
+    mapPullbackAdj_homEquiv_symm_one]
 
 end
 
@@ -430,3 +445,18 @@ theorem left_comp_one_left {G : Over S} [MonObj G] {X Y : Over S} (q : X ⟶ Y) 
 end Hom
 
 end CategoryTheory.Over
+
+namespace CategoryTheory.MorphismProperty
+
+variable {C : Type*} [Category* C] [HasPullbacks C] {S : C}
+
+/-- A property of morphisms that is stable under base change and composition holds for the
+underlying morphism of a tensor product `a ⊗ₘ b` in `Over S`, the induced morphism of fibre
+products over `S`, when it holds for the underlying morphisms of `a` and `b`. -/
+theorem tensorHom_left (P : MorphismProperty C) [P.IsStableUnderBaseChange]
+    [P.IsStableUnderComposition] {X Y U V : Over S} {a : X ⟶ Y} {b : U ⟶ V} (ha : P a.left)
+    (hb : P b.left) : P (a ⊗ₘ b).left := by
+  rw [Over.tensorHom_left]
+  exact P.pullbackMap ha hb (Over.w a).symm (Over.w b).symm
+
+end CategoryTheory.MorphismProperty

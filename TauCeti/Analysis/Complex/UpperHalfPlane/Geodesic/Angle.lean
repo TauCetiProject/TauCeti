@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Angle
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Rotation
 public import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
+import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.FromTo
 
 /-!
 # Velocities of geodesic lines and the angle between two geodesics
@@ -20,6 +21,10 @@ The angle `geodesicAngle g₁ g₂` between two geodesic lines starting at the s
 Euclidean angle between their velocities at parameter `0`. Since Möbius transformations act on
 velocities by multiplication by the nonzero complex number `smulDeriv`, the angle is invariant
 under the action (`geodesicAngle_mul`): this is the conformality of `PSL(2, ℝ)`.
+
+`GeodesicPerpendicularAt` expresses a right angle at a common point of two complete geodesics.
+It is symmetric (`geodesicPerpendicularAt_comm`) and invariant under Möbius transformations.
+It depends only on the images of the two geodesic lines (`geodesicPerpendicularAt_congr_range`).
 
 Source: Katok, *Fuchsian groups, geodesic flows…*, Clay Math. Proc. 10 (2010): the definition of
 the angle between geodesics as the angle between tangent vectors, §2 p. 7; Theorem 5.1 and
@@ -184,6 +189,135 @@ theorem geodesicAngle_mul (h g₁ g₂ : PSL(2, ℝ)) (h0 : geodesicLine g₁ 0 
     geodesicAngle (h * g₁) (h * g₂) = geodesicAngle g₁ g₂ := by
   rw [geodesicAngle_eq_abs_arg, geodesicAngle_eq_abs_arg, velocity_mul, velocity_mul, h0,
     mul_div_mul_left _ _ (smulDeriv_ne_zero h _)]
+
+/-- Two complete geodesics meet perpendicularly at `p` if their angle is `π / 2` after each
+geodesic is reparametrized to start at `p`. -/
+def GeodesicPerpendicularAt (g h : PSL(2, ℝ)) (p : ℍ) : Prop :=
+  ∃ s t : ℝ, geodesicLine g s = p ∧ geodesicLine h t = p ∧
+    geodesicAngle (g * ↑(dilation s)) (h * ↑(dilation t)) = Real.pi / 2
+
+/-- Perpendicularity at `p` means that both lines pass through `p` and their angle there is
+`π / 2`. -/
+theorem geodesicPerpendicularAt_def {g h : PSL(2, ℝ)} {p : ℍ} :
+    GeodesicPerpendicularAt g h p ↔ ∃ s t : ℝ, geodesicLine g s = p ∧ geodesicLine h t = p ∧
+      geodesicAngle (g * ↑(dilation s)) (h * ↑(dilation t)) = Real.pi / 2 := Iff.rfl
+
+/-- At a common point of the two geodesics, perpendicularity is equivalent to the vanishing of
+the real inner product of their velocities. -/
+theorem geodesicPerpendicularAt_iff_inner_eq_zero {g h : PSL(2, ℝ)} {p : ℍ} {s t : ℝ}
+    (hs : geodesicLine g s = p) (ht : geodesicLine h t = p) :
+    GeodesicPerpendicularAt g h p ↔ inner ℝ (velocity g s) (velocity h t) = 0 := by
+  simp only [geodesicPerpendicularAt_def, geodesicAngle_def, velocity_mul_dilation, add_zero,
+    ← InnerProductGeometry.inner_eq_zero_iff_angle_eq_pi_div_two]
+  constructor
+  · rintro ⟨s', t', hs', ht', huv⟩
+    rwa [geodesicLine_injective g (hs'.trans hs.symm),
+      geodesicLine_injective h (ht'.trans ht.symm)] at huv
+  · exact fun huv ↦ ⟨s, t, hs, ht, huv⟩
+
+/-- A point where two geodesics meet perpendicularly lies on both complete lines. -/
+theorem GeodesicPerpendicularAt.mem_ranges {g h : PSL(2, ℝ)} {p : ℍ}
+    (hp : GeodesicPerpendicularAt g h p) :
+    p ∈ Set.range (geodesicLine g) ∧ p ∈ Set.range (geodesicLine h) := by
+  obtain ⟨s, t, hs, ht, -⟩ := geodesicPerpendicularAt_def.1 hp
+  exact ⟨⟨s, hs⟩, ⟨t, ht⟩⟩
+
+/-- Perpendicularity at a point is symmetric in the two geodesics. -/
+theorem GeodesicPerpendicularAt.symm {g h : PSL(2, ℝ)} {p : ℍ}
+    (hp : GeodesicPerpendicularAt g h p) : GeodesicPerpendicularAt h g p := by
+  obtain ⟨s, t, hs, ht, hangle⟩ := geodesicPerpendicularAt_def.1 hp
+  rw [geodesicAngle_comm] at hangle
+  exact geodesicPerpendicularAt_def.2 ⟨t, s, ht, hs, hangle⟩
+
+/-- Swapping the two geodesics preserves perpendicularity at the same point. -/
+theorem geodesicPerpendicularAt_comm (g h : PSL(2, ℝ)) (p : ℍ) :
+    GeodesicPerpendicularAt g h p ↔ GeodesicPerpendicularAt h g p :=
+  ⟨GeodesicPerpendicularAt.symm, GeodesicPerpendicularAt.symm⟩
+
+/-- Applying the same Möbius transformation to both geodesics and their intersection preserves
+perpendicularity. -/
+@[simp]
+theorem geodesicPerpendicularAt_mul_iff (k g h : PSL(2, ℝ)) (p : ℍ) :
+    GeodesicPerpendicularAt (k * g) (k * h) (k • p) ↔ GeodesicPerpendicularAt g h p := by
+  have translate (k : PSL(2, ℝ)) {g h : PSL(2, ℝ)} {p : ℍ}
+      (hp : GeodesicPerpendicularAt g h p) :
+      GeodesicPerpendicularAt (k * g) (k * h) (k • p) := by
+    obtain ⟨s, t, hs, ht, hangle⟩ := geodesicPerpendicularAt_def.1 hp
+    have hzero : geodesicLine (g * ↑(dilation s)) 0 = geodesicLine (h * ↑(dilation t)) 0 := by
+      simp only [geodesicLine_mul_dilation, add_zero, hs, ht]
+    refine geodesicPerpendicularAt_def.2 ⟨s, t, ?_, ?_, ?_⟩
+    · rw [← smul_geodesicLine, hs]
+    · rw [← smul_geodesicLine, ht]
+    · rw [mul_assoc, mul_assoc, geodesicAngle_mul _ _ _ hzero, hangle]
+  exact ⟨fun hp ↦ by simpa only [inv_mul_cancel_left, inv_smul_smul] using translate k⁻¹ hp,
+    translate k⟩
+
+/-- A reparametrization with a nonzero real velocity factor preserves perpendicularity. -/
+private theorem geodesicPerpendicularAt_congr_left {g g' h : PSL(2, ℝ)} {p : ℍ}
+    (hrange : Set.range (geodesicLine g') = Set.range (geodesicLine g))
+    (hvelocity : ∀ s, geodesicLine g' s = p → ∃ s' c : ℝ,
+      geodesicLine g s' = p ∧ c ≠ 0 ∧ velocity g' s = c • velocity g s') :
+    GeodesicPerpendicularAt g' h p ↔ GeodesicPerpendicularAt g h p := by
+  have hperp (hg' : p ∈ Set.range (geodesicLine g')) (hh : p ∈ Set.range (geodesicLine h)) :
+      GeodesicPerpendicularAt g' h p ↔ GeodesicPerpendicularAt g h p := by
+    obtain ⟨s, hs⟩ := hg'
+    obtain ⟨t, ht⟩ := hh
+    obtain ⟨s', c, hs', hc, hv⟩ := hvelocity s hs
+    rw [geodesicPerpendicularAt_iff_inner_eq_zero hs ht,
+      geodesicPerpendicularAt_iff_inner_eq_zero hs' ht, hv, real_inner_smul_left,
+      mul_eq_zero, or_iff_right hc]
+  refine ⟨fun hp ↦ (hperp hp.mem_ranges.1 hp.mem_ranges.2).1 hp, ?_⟩
+  intro hp
+  have hg' : p ∈ Set.range (geodesicLine g') := by
+    simpa only [hrange] using hp.mem_ranges.1
+  exact (hperp hg' hp.mem_ranges.2).2 hp
+
+/-- Reversing the first geodesic preserves perpendicularity at the same point. -/
+@[simp]
+theorem geodesicPerpendicularAt_mul_pslS_left_iff (g h : PSL(2, ℝ)) (p : ℍ) :
+    GeodesicPerpendicularAt (g * pslS) h p ↔ GeodesicPerpendicularAt g h p := by
+  apply geodesicPerpendicularAt_congr_left (range_geodesicLine_mul_pslS g)
+  intro s hs
+  refine ⟨-s, -1, ?_, neg_ne_zero.2 one_ne_zero, ?_⟩
+  · exact (geodesicLine_mul_pslS g s).symm.trans hs
+  · rw [velocity_mul_pslS, neg_one_smul]
+
+/-- Reversing the second geodesic preserves perpendicularity at the same point. -/
+@[simp]
+theorem geodesicPerpendicularAt_mul_pslS_right_iff (g h : PSL(2, ℝ)) (p : ℍ) :
+    GeodesicPerpendicularAt g (h * pslS) p ↔ GeodesicPerpendicularAt g h p := by
+  rw [geodesicPerpendicularAt_comm g (h * pslS) p, geodesicPerpendicularAt_comm g h p,
+    geodesicPerpendicularAt_mul_pslS_left_iff]
+
+/-- Shifting the parameter of the first geodesic preserves perpendicularity at the same point. -/
+@[simp]
+theorem geodesicPerpendicularAt_mul_dilation_left_iff (g h : PSL(2, ℝ)) (p : ℍ) (u : ℝ) :
+    GeodesicPerpendicularAt (g * ↑(dilation u)) h p ↔ GeodesicPerpendicularAt g h p := by
+  apply geodesicPerpendicularAt_congr_left (range_geodesicLine_mul_dilation g u)
+  intro s hs
+  refine ⟨u + s, 1, ?_, one_ne_zero, ?_⟩
+  · exact (geodesicLine_mul_dilation g u s).symm.trans hs
+  · rw [velocity_mul_dilation, one_smul]
+
+/-- Shifting the parameter of the second geodesic preserves perpendicularity at the same point. -/
+@[simp]
+theorem geodesicPerpendicularAt_mul_dilation_right_iff (g h : PSL(2, ℝ)) (p : ℍ) (u : ℝ) :
+    GeodesicPerpendicularAt g (h * ↑(dilation u)) p ↔ GeodesicPerpendicularAt g h p := by
+  rw [geodesicPerpendicularAt_comm g (h * ↑(dilation u)) p, geodesicPerpendicularAt_comm g h p,
+    geodesicPerpendicularAt_mul_dilation_left_iff]
+
+/-- Perpendicularity at a point depends only on the images of the two geodesic lines. -/
+theorem geodesicPerpendicularAt_congr_range {g g' h h' : PSL(2, ℝ)} {p : ℍ}
+    (hg : Set.range (geodesicLine g) = Set.range (geodesicLine g'))
+    (hh : Set.range (geodesicLine h) = Set.range (geodesicLine h')) :
+    GeodesicPerpendicularAt g h p ↔ GeodesicPerpendicularAt g' h' p := by
+  rcases exists_eq_mul_dilation_or_eq_mul_pslS_mul_dilation_of_range_eq hg with
+    ⟨s, rfl⟩ | ⟨s, rfl⟩ <;>
+    rcases exists_eq_mul_dilation_or_eq_mul_pslS_mul_dilation_of_range_eq hh with
+      ⟨t, rfl⟩ | ⟨t, rfl⟩ <;>
+    simp only [geodesicPerpendicularAt_mul_dilation_left_iff,
+      geodesicPerpendicularAt_mul_dilation_right_iff, geodesicPerpendicularAt_mul_pslS_left_iff,
+      geodesicPerpendicularAt_mul_pslS_right_iff]
 
 /-- Reversing the first line replaces the angle by its supplement. -/
 theorem geodesicAngle_mul_pslS_left (g₁ g₂ : PSL(2, ℝ)) :

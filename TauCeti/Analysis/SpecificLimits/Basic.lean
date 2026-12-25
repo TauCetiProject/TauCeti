@@ -14,8 +14,8 @@ import Mathlib.Analysis.SpecificLimits.ArithmeticGeometric
 
 This module extends `Mathlib.Analysis.SpecificLimits.Basic` with asymptotic divergence for real
 sequences under eventual multiplicative step growth, with the comparison of two geometric
-sequences of different ratios, with the summability over `ℤ` of a geometric sequence cut off
-below, with the summability of `ρ^(n²) / (1 - ρ)^n` for `0 ≤ ρ < 1`, with the eventual bound
+sequences of different ratios, with the sum over `ℤ` of a geometric sequence cut off below, with
+the summability of `ρ^(n²) / (1 - ρ)^n` for `0 ≤ ρ < 1`, with the eventual bound
 `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for `θ < 1`, with the eventual positivity at `+∞` of a power series whose
 coefficients are nonnegative from some index `m` onward and whose coefficient at `m` is
 positive, with rescaling a convergent sequence `(n : ℝ)⁻¹ • u n` along Euclidean division
@@ -39,8 +39,8 @@ that holds only on it.
   is eventually at most `δ / d ^ (k + 1)`, for every `δ > 0`.
 * `TauCeti.zpow_le_add_zpow_of_le_of_le`: for `0 < x ≤ y ≤ z` and `n ∈ ℤ`,
   `y ^ n ≤ x ^ n + z ^ n`.
-* `TauCeti.summable_ite_le_zpow`: for `0 < ρ < 1`, `n ↦ ρ ^ n` on `n ≥ N` (and `0` below) is
-  summable over `ℤ`.
+* `TauCeti.hasSum_ite_le_zpow`, `TauCeti.summable_ite_le_zpow`: for `0 < ρ < 1`, `n ↦ ρ ^ n` on
+  `n ≥ N` (and `0` below) is summable over `ℤ`, with sum `ρ ^ N / (1 - ρ)`.
 * `TauCeti.summable_pow_sq_div_one_sub_pow`: for `0 ≤ ρ < 1`, `ρ^(n²) / (1 - ρ)^n` is summable.
 * `TauCeti.eventually_mul_inv_pow_le_inv_add_one_pow`: for `θ < 1` and every `m`,
   `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for large natural `k`.
@@ -62,6 +62,8 @@ that holds only on it.
 * `Filter.Tendsto.add_div_natCast_add_one`: if `r n → t`, then `r n + d / (n + 1) → t`.
 * `TauCeti.tendsto_const_div_atTop_nhdsGT_zero_nat`: `C / n → 0+` for `0 < C`. This refines
   `tendsto_const_div_atTop_nhds_zero_nat`, which gives the limit in `𝓝 0`.
+* `TauCeti.tendsto_nat_floor_mul_add_one_div_atTop`: `(⌊c * n⌋₊ + 1) / n → c` for `0 ≤ c`, with
+  the `ℝ≥0∞`-valued form `TauCeti.tendsto_ennreal_nat_floor_mul_add_one_div_atTop`.
 * `TauCeti.forall_lt_and_tendsto_zero_of_le_mul`: a nonnegative sequence with `u 0 < r` that
   contracts by a factor `q < 1` at every term below `r` stays below `r` and tends to `0`.
 
@@ -122,19 +124,22 @@ theorem zpow_le_add_zpow_of_le_of_le {α : Type*} [Field α] [LinearOrder α]
     rw [zpow_neg, zpow_neg, inv_inv, inv_inv] at h
     exact le_add_of_le_of_nonneg h (zpow_nonneg (hx.le.trans (hxy.trans hyz)) n)
 
+/-- For `0 < ρ < 1`, the geometric sum of `ρ ^ n` over the integers `n ≥ N` is
+`ρ ^ N / (1 - ρ)`. -/
+theorem hasSum_ite_le_zpow (N : ℤ) {ρ : ℝ} (hρ₀ : 0 < ρ) (hρ : ρ < 1) :
+    HasSum (fun n : ℤ ↦ if N ≤ n then ρ ^ n else 0) (ρ ^ N / (1 - ρ)) := by
+  have hinj : Function.Injective fun m : ℕ ↦ N + (m : ℤ) := fun m₁ m₂ h ↦ by simpa using h
+  rw [← hinj.hasSum_iff, div_eq_mul_inv]
+  · refine ((hasSum_geometric_of_lt_one hρ₀.le hρ).mul_left (ρ ^ N)).congr_fun fun m ↦ ?_
+    rw [Function.comp_apply, ite_eq_left (le_add_of_nonneg_right m.cast_nonneg),
+      zpow_add₀ hρ₀.ne', zpow_natCast]
+  · exact fun n hn ↦ ite_eq_right fun hNn ↦ hn ⟨(n - N).toNat, by simp only; omega⟩
+
 /-- The two-sided geometric sequence `n ↦ ρ ^ n` on `ℤ`, cut off below `N`, is summable for
 `0 < ρ < 1`. -/
 theorem summable_ite_le_zpow (N : ℤ) {ρ : ℝ} (hρ₀ : 0 < ρ) (hρ : ρ < 1) :
-    Summable fun n : ℤ ↦ if N ≤ n then ρ ^ n else 0 := by
-  refine Summable.of_nat_of_neg_add_one ?_ ?_
-  · refine (summable_geometric_of_lt_one hρ₀.le hρ).of_nonneg_of_le
-      (fun k ↦ by split_ifs; exacts [zpow_nonneg hρ₀.le _, le_rfl]) fun k ↦ ?_
-    split_ifs
-    · rw [zpow_natCast]
-    · exact pow_nonneg hρ₀.le k
-  · refine summable_of_ne_finset_zero (s := Finset.range (-N).toNat) fun k hk ↦ ?_
-    rw [Finset.mem_range, not_lt] at hk
-    exact ite_eq_right_iff.2 fun h ↦ absurd h (by omega)
+    Summable fun n : ℤ ↦ if N ≤ n then ρ ^ n else 0 :=
+  (hasSum_ite_le_zpow N hρ₀ hρ).summable
 
 /-- The sequence `ρ^(n²) / (1 - ρ)^n` is summable for `0 ≤ ρ < 1`: its `n`-th term is
 `(ρ^n / (1 - ρ))^n`, eventually at most `2⁻ⁿ`. -/
@@ -329,6 +334,27 @@ theorem tendsto_const_div_atTop_nhdsGT_zero_nat {𝕜 : Type*} [DivisionSemiring
   exact tendsto_nhdsWithin_iff.2 ⟨h0,
     (eventually_gt_atTop 0).mono fun _ hn ↦ div_pos hC (Nat.cast_pos.2 hn)⟩
 
+open Topology in
+/-- For `0 ≤ c`, the quotient `(⌊c * n⌋₊ + 1) / n` tends to `c` as the natural number `n` tends
+to infinity. -/
+theorem tendsto_nat_floor_mul_add_one_div_atTop {R : Type*} [TopologicalSpace R] [Field R]
+    [LinearOrder R] [IsStrictOrderedRing R] [OrderTopology R] [FloorRing R] {c : R}
+    (hc : 0 ≤ c) :
+    Tendsto (fun n : ℕ ↦ ((⌊c * n⌋₊ + 1 : ℕ) : R) / n) atTop (𝓝 c) := by
+  have h := ((tendsto_nat_floor_mul_div_atTop hc).comp (tendsto_natCast_atTop_atTop (R := R))).add
+    (tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop (R := R)))
+  rw [add_zero] at h
+  refine h.congr fun n ↦ ?_
+  simp [add_div]
+
+open Topology in
+/-- The `ℝ≥0∞`-valued form of `TauCeti.tendsto_nat_floor_mul_add_one_div_atTop`. -/
+theorem tendsto_ennreal_nat_floor_mul_add_one_div_atTop {c : ℝ} (hc : 0 ≤ c) :
+    Tendsto (fun n : ℕ ↦ ((⌊c * n⌋₊ + 1 : ℕ) : ENNReal) / n) atTop (𝓝 (ENNReal.ofReal c)) := by
+  refine (ENNReal.tendsto_ofReal (tendsto_nat_floor_mul_add_one_div_atTop hc)).congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  rw [ENNReal.ofReal_div_of_pos (by exact_mod_cast hn), ENNReal.ofReal_natCast,
+    ENNReal.ofReal_natCast]
 
 open Topology in
 /-- **Invariance and decay under a conditional contraction.** Let `u` be a nonnegative real

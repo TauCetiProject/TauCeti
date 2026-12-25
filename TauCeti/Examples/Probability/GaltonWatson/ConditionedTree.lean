@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Probability.GaltonWatson.ConditionedTree
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # Examples: the size of a Bienaymé–Galton–Watson tree
@@ -13,8 +15,8 @@ public import TauCeti.Probability.GaltonWatson.ConditionedTree
 Worked values for the number of vertices `|T|` of the Bienaymé–Galton–Watson (BGW) tree and for the
 tree conditioned on its size.
 
-* `ν = ½ δ₀ + ½ δ₂`: the span is `2`, `P(|T| = 2) = 0` and the law conditioned on two vertices is
-  zero, `P(|T| = 3) = ⅛`, and the tree conditioned on three vertices is the cherry.
+* `ν = ½ δ₀ + ½ δ₂`: the mean is `1`, the span is `2`, `P(|T| = 2) = 0` and the law conditioned on
+  two vertices is zero, `P(|T| = 3) = ⅛`, and the tree conditioned on three vertices is the cherry.
 * `ν = δ₁`: the span is `1` but no finite size has positive probability, so the hypothesis
   `ν {0} ≠ 0` of `MeasureTheory.Measure.eventually_bgwLaw_vertexCount_ne_zero` is needed.
 * `ν = ½ δ₀ + ½ δ₁`: the span is `1` and `P(|T| = n) = 2⁻ⁿ` for `n ≥ 1`. This is a case of
@@ -61,10 +63,12 @@ theorem bgwLaw_vertexCount_three (ν : Measure ℕ) [IsProbabilityMeasure ν] :
 
 section Binary
 
-/-- The offspring law `½ δ₀ + ½ δ₂`. -/
-noncomputable abbrev binary : Measure ℕ := (2 : ℝ≥0∞)⁻¹ • dirac 0 + (2 : ℝ≥0∞)⁻¹ • dirac 2
+/-- The critical binary offspring law `½ δ₀ + ½ δ₂`, a Bernoulli law on `{0, 2}`. -/
+noncomputable abbrev binary : Measure ℕ := bernoulliMeasure 0 2 unitInterval.half
 
-instance : IsProbabilityMeasure binary := ⟨by simp [ENNReal.inv_two_add_inv_two]⟩
+/-- The offspring law `½ δ₀ + ½ δ₂` is critical. -/
+theorem offspringMean_binary : binary.offspringMean = 1 := by
+  simp [bernoulliMeasure_def, ENNReal.smul_def, ENNReal.inv_mul_cancel]
 
 theorem offspringSpan_binary : binary.offspringSpan = 2 := by
   refine Nat.dvd_antisymm (offspringSpan_dvd (by simp)) (dvd_offspringSpan_iff.2 fun k hk ↦ ?_)

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Gluing.Boundary.DefiningFunction
-public import TauCeti.Geometry.Manifold.Gluing.Boundary.Double
+public import TauCeti.Geometry.Manifold.Gluing.Boundary.Double.Basic
 
 /-!
 # The defining function on the double

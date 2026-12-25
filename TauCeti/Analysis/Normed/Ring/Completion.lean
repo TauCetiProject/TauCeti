@@ -34,6 +34,8 @@ of norm at most one (`TauCeti.Huber.IsPseudoUniformizer.isPowerBounded_iff_norm_
   ring is a nonunital normed ring.
 * `UniformSpace.Completion.isBounded_coeRingHom`: the embedding of a seminormed ring into its
   completion is a bounded ring homomorphism.
+* `UniformSpace.Completion.isBounded_mapRingHom`: the extension of a bounded ring homomorphism to
+  the completions is bounded.
 -/
 
 public section
@@ -83,3 +85,14 @@ preserves norms. -/
 theorem UniformSpace.Completion.isBounded_coeRingHom {R : Type*} [SeminormedRing R] :
     (Completion.coeRingHom : R →+* Completion R).IsBounded :=
   ⟨1, one_pos, fun a => by simp⟩
+
+/-- The extension of a bounded ring homomorphism to the completions is bounded. -/
+theorem UniformSpace.Completion.isBounded_mapRingHom {R S : Type*} [SeminormedRing R]
+    [SeminormedRing S] {f : R →+* S} (hf : f.IsBounded) (hc : Continuous f) :
+    (Completion.mapRingHom f hc).IsBounded := by
+  obtain ⟨C, hC, hfC⟩ := hf
+  refine ⟨C, hC, fun x => ?_⟩
+  induction x using Completion.induction_on with
+  | hp =>
+    exact isClosed_le (Completion.continuous_map.norm) (continuous_const.mul continuous_norm)
+  | ih a => simpa only [Completion.mapRingHom_coe, Completion.norm_coe] using hfC a
