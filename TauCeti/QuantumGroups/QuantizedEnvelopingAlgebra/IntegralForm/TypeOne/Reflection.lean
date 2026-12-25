@@ -7,7 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.DividedPower
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization.DividedPower
-import TauCeti.QuantumGroups.QuantumInteger.Laurent.Vandermonde
+import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 
 /-!
 # Weight spaces of type-1 modules related by a simple reflection
@@ -23,9 +23,9 @@ by all of them for large `r`. For every weight `μ` this file constructs an isom
 
 and its inverse is given by the same sums with `Eᵢ` and `Fᵢ` exchanged and `qᵢ` replaced by `qᵢ⁻¹`.
 That the two are inverse to each other is an identity in the coefficients of
-`Fᵢ^(r) Eᵢ^(r)`, which follows from the commutation formulas on weight spaces, the signed quantum
-Vandermonde convolution and the alternating `q`-binomial sum. It uses no genericity of `q`, so roots
-of unity are included.
+`Fᵢ^(r) Eᵢ^(r)`, which follows from the commutation formulas on weight spaces and the double
+alternating sum `sum_sum_neg_one_pow_mul_zpow_mul_quantumBinomial` of Gaussian binomials. It uses no
+genericity of `q`, so roots of unity are included.
 
 No compatibility with the braid group action is proved here: neither that these isomorphisms
 intertwine the action of `U_k` with a braid automorphism of `U_k`, nor that they satisfy braid
@@ -61,67 +61,34 @@ section Coefficients
 
 variable {k : Type*} [Field k]
 
-/-- The sum over `d` in the coefficient of `Fᵢ^(r) Eᵢ^(r)`. -/
-private theorem sum_quantumBinomial_mul (u : kˣ) (N : ℕ) {r B : ℕ} (hr : r < B) :
-    ∑ d ∈ range B, (-1 : k) ^ d * (u : k) ^ (-(d : ℤ)) * quantumBinomial (u : k) (N + d) d *
+/-- The coefficient of `f^(r) e^(r)` that comes from the commutation formula, as a product without
+a case distinction. -/
+private theorem quantumBinomial_mul_ite (u : kˣ) (N d r : ℕ) :
+    quantumBinomial (u : k) (N + d) d *
         (if d ≤ r then quantumBinomial (u : k) N (r - d) else 0) =
-      (-1) ^ r * (u : k) ^ (-((N + 1 : ℤ) * r)) := by
-  have hu : (u : k) ≠ 0 := u.ne_zero
-  have h := congrArg (laurentEval (R := ℤ) u)
-    (signedLaurentQuantumBinomial_add_left_eq (-((N : ℤ) + 1)) N r)
-  rw [show -((N : ℤ) + 1) + N = -1 by ring, signedLaurentQuantumBinomial_neg_one, map_sum,
-    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-  have h' : (-1 : k) ^ r = ∑ d ∈ range (r + 1), (u : k) ^ ((N + 1 : ℤ) * r - d) *
-      ((-1) ^ d * quantumBinomial (u : k) (N + d) d) * quantumBinomial (u : k) N (r - d) := by
-    simp only [map_pow, map_neg, map_one] at h
-    rw [h]
-    refine sum_congr rfl fun d hd => ?_
-    have hdr : d ≤ r := Nat.lt_succ_iff.mp (mem_range.mp hd)
-    rw [signedLaurentQuantumBinomial_neg_succ, signedLaurentQuantumBinomial_natCast]
-    simp only [map_mul, map_pow, map_neg, map_one, laurentEval_T,
-      laurentEval_laurentQuantumBinomial, Units.val_zpow_eq_zpow_val]
-    congr 3
-    rw [Nat.cast_sub hdr]
-    ring
-  rw [h', sum_mul, ← sum_filter_add_sum_filter_not (range B) (· ≤ r),
-    sum_eq_zero (s := (range B).filter (¬ · ≤ r)) (fun d hd => by
-      rw [ite_eq_right (mem_filter.mp hd).2, mul_zero]), add_zero]
-  refine sum_congr (by ext d; simp only [mem_filter, mem_range]; omega) fun d hd => ?_
-  rw [mem_range] at hd
-  rw [ite_eq_left (by omega), show -(d : ℤ) = ((N + 1 : ℤ) * r - d) + (-((N + 1 : ℤ) * r)) by ring,
-    zpow_add₀ hu]
-  ring
+      quantumBinomial (u : k) r d * quantumBinomial (u : k) (N + d) r := by
+  split_ifs with h
+  · have key := congrArg (laurentEval u)
+      (laurentQuantumBinomial_mul_laurentQuantumBinomial_sub (N + d) (r - d) d)
+    simp only [map_mul, laurentEval_laurentQuantumBinomial, Nat.add_sub_cancel,
+      Nat.sub_add_cancel h] at key
+    rw [key, quantumBinomial_symm _ h]
+  · rw [quantumBinomial_eq_zero_of_lt _ (not_le.mp h), mul_zero, zero_mul]
 
-/-- The coefficient of `Fᵢ^(r) Eᵢ^(r)` in the composite of the two reflection operators. -/
-private theorem sum_sum_quantumBinomial_mul (u : kˣ) (n : ℕ) {r B : ℕ} (hr : r < B) :
-    ∑ c ∈ range B, ∑ d ∈ range B, (-1 : k) ^ c * (u : k) ^ (c : ℤ) *
-        ((-1 : k) ^ d * (u : k) ^ (-(d : ℤ)) * quantumBinomial (u : k) (n + c + d) d *
-          (if d ≤ r then quantumBinomial (u : k) (n + c) (r - d) else 0)) *
-        (if c ≤ r then quantumBinomial (u : k) r c else 0) = if r = 0 then 1 else 0 := by
-  have hu : (u : k) ≠ 0 := u.ne_zero
-  simp only [← sum_mul, ← mul_sum, sum_quantumBinomial_mul u _ hr]
-  rw [← sum_filter_add_sum_filter_not (range B) (· ≤ r),
-    sum_eq_zero (s := (range B).filter (¬ · ≤ r)) (fun c hc => by
-      rw [ite_eq_right (mem_filter.mp hc).2, mul_zero]), add_zero,
-    show (range B).filter (· ≤ r) = range (r + 1) by
-      ext c; simp only [mem_filter, mem_range]; omega]
-  trans (-1) ^ r * (u : k) ^ (-((n + 1 : ℤ) * r)) *
-    ∑ c ∈ range (r + 1), (-1 : k) ^ c * (u : k) ^ ((c : ℤ) * (1 - (r : ℤ))) *
-      quantumBinomial (u : k) r c
-  · rw [mul_sum]
-    refine sum_congr rfl fun c hc => ?_
-    rw [mem_range] at hc
-    have : (u : k) ^ (c : ℤ) * (u : k) ^ (-(((n + c : ℕ) + 1 : ℤ) * r)) =
-        (u : k) ^ (-((n + 1 : ℤ) * r)) * (u : k) ^ ((c : ℤ) * (1 - (r : ℤ))) := by
-      rw [← zpow_add₀ hu, ← zpow_add₀ hu]
-      congr 1
-      push_cast
-      ring
-    rw [ite_eq_left (by omega)]
-    linear_combination (-1 : k) ^ c * (-1) ^ r * quantumBinomial (u : k) r c * this
-  · split_ifs with h0
-    · subst h0; simp
-    · rw [sum_neg_one_pow_mul_zpow_one_sub_mul_quantumBinomial hu h0, mul_zero]
+/-- `sum_sum_neg_one_pow_mul_zpow_mul_quantumBinomial`, with both sums taken up to a common bound
+`B > r`. -/
+private theorem sum_range_sum_range_quantumBinomial (u : kˣ) (n : ℕ) {r B : ℕ} (hr : r < B) :
+    ∑ c ∈ range B, ∑ d ∈ range B, (-1 : k) ^ (c + d) * (u : k) ^ ((c : ℤ) - d) *
+      quantumBinomial (u : k) r c * quantumBinomial (u : k) r d *
+        quantumBinomial (u : k) (n + c + d) r = if r = 0 then 1 else 0 := by
+  have hB : range (r + 1) ⊆ range B := range_subset_range.mpr hr
+  have h0 {c : ℕ} (hc : c ∉ range (r + 1)) : quantumBinomial (u : k) r c = 0 :=
+    quantumBinomial_eq_zero_of_lt _ (by rw [mem_range] at hc; omega)
+  rw [← sum_sum_neg_one_pow_mul_zpow_mul_quantumBinomial u.ne_zero n r]
+  refine (sum_subset hB fun c _ hc => sum_eq_zero fun d _ => ?_).symm.trans
+    (sum_congr rfl fun c _ => (sum_subset hB fun d _ hd => ?_).symm)
+  · simp [h0 hc]
+  · simp [h0 hd]
 
 end Coefficients
 
@@ -147,7 +114,7 @@ private theorem e_f_e_apply (u : kˣ) (n B : ℕ) (f e : ℕ → V →ₗ[k] V) 
       quantumBinomial (u : k) (n + c) t • f (n + c + d - t) (e (n + d - t) (e c x))) (c d : ℕ) :
     e (n + d) (f (n + c + d) (e c x)) = ∑ r ∈ range B,
       ((if d ≤ r then quantumBinomial (u : k) (n + c) (r - d) else 0) *
-        (if c ≤ r then quantumBinomial (u : k) r c else 0)) • f r (e r x) := by
+        quantumBinomial (u : k) r c) • f r (e r x) := by
   rw [hef, ← sum_filter_of_ne (p := fun t => n + c + d - t < B ∧ t ≤ n + c),
     ← sum_filter_of_ne (s := range B) (p := fun r => c ≤ r ∧ d ≤ r ∧ r ≤ n + c + d)]
   · refine sum_nbij' (n + c + d - ·) (n + c + d - ·) ?_ ?_ ?_ ?_ ?_ <;>
@@ -160,7 +127,7 @@ private theorem e_f_e_apply (u : kˣ) (n B : ℕ) (f e : ℕ → V →ₗ[k] V) 
       have h1 : n + d - t + c = n + c + d - t := by omega
       have h2 : n + c + d - t - d = n + c - t := by omega
       have h3 : n + d - t = n + c + d - t - c := by omega
-      rw [hee, h1, map_smul, smul_smul, ite_eq_left (by omega), ite_eq_left (by omega), h2,
+      rw [hee, h1, map_smul, smul_smul, ite_eq_left (by omega), h2,
         quantumBinomial_symm _ htc, h3, quantumBinomial_symm _ (by omega)]
   · intro r _ hr
     by_contra hcon
@@ -169,7 +136,7 @@ private theorem e_f_e_apply (u : kˣ) (n B : ℕ) (f e : ℕ → V →ₗ[k] V) 
     · by_cases hd : d ≤ r
       · rw [ite_eq_left hd, quantumBinomial_eq_zero_of_lt _ (by omega), zero_mul, zero_smul]
       · rw [ite_eq_right hd, zero_mul, zero_smul]
-    · rw [ite_eq_right hc, mul_zero, zero_smul]
+    · rw [quantumBinomial_eq_zero_of_lt _ (not_le.mp hc), mul_zero, zero_smul]
   · intro t ht htne
     rw [mem_range] at ht
     by_contra hcon
@@ -191,10 +158,10 @@ private theorem reflectionOp_reflectionOp (u : kˣ) (n B : ℕ) (f e : ℕ → V
   rcases Nat.eq_zero_or_pos B with hBz | hBpos
   · rw [hB0 hBz, map_zero, map_zero]
   calc reflectionOp u⁻¹ n B e f (reflectionOp u n B f e x)
-      = ∑ d ∈ range B, ∑ c ∈ range B, ∑ r ∈ range B, ((-1 : k) ^ c * (u : k) ^ (c : ℤ) *
-          ((-1 : k) ^ d * (u : k) ^ (-(d : ℤ)) * quantumBinomial (u : k) (n + c + d) d *
-            (if d ≤ r then quantumBinomial (u : k) (n + c) (r - d) else 0)) *
-          (if c ≤ r then quantumBinomial (u : k) r c else 0)) • f r (e r x) := by
+      = ∑ d ∈ range B, ∑ c ∈ range B, ∑ r ∈ range B,
+          ((-1 : k) ^ (c + d) * (u : k) ^ ((c : ℤ) - d) * quantumBinomial (u : k) r c *
+            quantumBinomial (u : k) r d * quantumBinomial (u : k) (n + c + d) r) •
+              f r (e r x) := by
         rw [reflectionOp_apply, reflectionOp_apply]
         refine sum_congr rfl fun d _ => ?_
         simp only [map_sum, map_smul, smul_sum]
@@ -202,14 +169,16 @@ private theorem reflectionOp_reflectionOp (u : kˣ) (n B : ℕ) (f e : ℕ → V
         rw [hff, show d + (n + c) = n + c + d by omega, map_smul,
           e_f_e_apply u n B f e x hB hee hef, smul_sum, smul_sum, smul_sum]
         refine sum_congr rfl fun r _ => ?_
-        rw [smul_smul, smul_smul, smul_smul, Units.val_inv_eq_inv_val, inv_zpow']
+        rw [smul_smul, smul_smul, smul_smul, Units.val_inv_eq_inv_val, inv_zpow', pow_add,
+          sub_eq_add_neg, zpow_add₀ u.ne_zero]
         congr 1
-        ring
+        linear_combination (-1 : k) ^ c * (-1) ^ d * (u : k) ^ (c : ℤ) * (u : k) ^ (-(d : ℤ)) *
+          quantumBinomial (u : k) r c * quantumBinomial_mul_ite u (n + c) d r
     _ = ∑ r ∈ range B, (if r = 0 then (1 : k) else 0) • f r (e r x) := by
         rw [sum_comm, sum_congr rfl fun c _ => sum_comm, sum_comm]
         refine sum_congr rfl fun r hr => ?_
         simp only [← sum_smul]
-        rw [sum_sum_quantumBinomial_mul u n (mem_range.mp hr)]
+        rw [sum_range_sum_range_quantumBinomial u n (mem_range.mp hr)]
     _ = x := by simp [ite_smul, hBpos.ne', h0]
 
 private theorem hasFiniteSupport_nilpotentSum (s : k) (n : ℕ) (f : ℕ → V →ₗ[k] V)
@@ -351,21 +320,11 @@ private theorem SatisfiesWeightLaws.nilpotentSum_F_E (h : SatisfiesWeightLaws D 
     ring
   rw [hc, signedLaurentQuantumBinomial_natCast, laurentEval_pow_laurentQuantumBinomial, hu]
 
-omit [DecidableEq ι] in
-private theorem reflection_eq_sub {μ : X} {n : ℕ} (hn : D.pairing μ (D.coroot i) = n) :
-    D.reflection i μ = μ - n • D.root i := by
-  rw [D.reflection_apply, hn, natCast_zsmul]
-
-omit [DecidableEq ι] in
-private theorem reflection_eq_add {μ : X} {n : ℕ} (hn : D.pairing μ (D.coroot i) = -n) :
-    D.reflection i μ = μ + n • D.root i := by
-  rw [D.reflection_apply, hn, neg_smul, natCast_zsmul, sub_neg_eq_add]
-
 private theorem SatisfiesWeightLaws.nilpotentSum_F_E_mem (h : SatisfiesWeightLaws D M w) (s : k)
     (hE : ∀ x : M, ∃ B, ∀ r, B ≤ r → actE D k M i r x = 0) {μ : X} {n : ℕ}
     (hn : D.pairing μ (D.coroot i) = n) {x : M} (hx : x ∈ w μ) :
     nilpotentSum s n (actF D k M i) (actE D k M i) hE x ∈ w (D.reflection i μ) := by
-  rw [nilpotentSum_apply, reflection_eq_sub hn]
+  rw [nilpotentSum_apply, D.reflection_of_pairing_eq_natCast hn]
   refine finsum_induction (· ∈ w (μ - n • D.root i)) (zero_mem _) (fun _ _ => add_mem) fun c =>
     Submodule.smul_mem _ _ ?_
   simp only [actE_apply, actF_apply]
@@ -377,7 +336,7 @@ private theorem SatisfiesWeightLaws.nilpotentSum_E_F_mem (h : SatisfiesWeightLaw
     (hF : ∀ x : M, ∃ B, ∀ r, B ≤ r → actF D k M i r x = 0) {μ : X} {n : ℕ}
     (hn : D.pairing μ (D.coroot i) = -n) {x : M} (hx : x ∈ w μ) :
     nilpotentSum s n (actE D k M i) (actF D k M i) hF x ∈ w (D.reflection i μ) := by
-  rw [nilpotentSum_apply, reflection_eq_add hn]
+  rw [nilpotentSum_apply, D.reflection_of_pairing_eq_neg_natCast hn]
   refine finsum_induction (· ∈ w (μ + n • D.root i)) (zero_mem _) (fun _ _ => add_mem) fun c =>
     Submodule.smul_mem _ _ ?_
   simp only [actE_apply, actF_apply]
@@ -455,11 +414,6 @@ private theorem pairing_cases (μ : X) : (∃ n : ℕ, D.pairing μ (D.coroot i)
   · exact .inl ⟨_, (Int.toNat_of_nonneg h).symm⟩
   · exact .inr ⟨(-D.pairing μ (D.coroot i)).toNat, by omega, by omega⟩
 
-omit [DecidableEq ι] in
-private theorem pairing_reflection_coroot (μ : X) :
-    D.pairing (D.reflection i μ) (D.coroot i) = -D.pairing μ (D.coroot i) := by
-  rw [D.pairing_reflection, D.coreflection_coroot_self, map_neg]
-
 omit [Algebra ℤ[T;T⁻¹] k] in
 private theorem neg_pow_mul_neg_inv_pow (u : kˣ) (n : ℕ) :
     (-(u : k)) ^ n * (-((u⁻¹ : kˣ) : k)) ^ n = 1 := by
@@ -485,7 +439,7 @@ private theorem SatisfiesWeightLaws.reflectionFun_reflectionInv (h : SatisfiesWe
   have hu' (n m : ℕ) : quantumBinomial ((u⁻¹ : kˣ) : k) n m =
       quantumBinomial (laurentParameter k ^ D.symmetrizer i) n m := by
     rw [Units.val_inv_eq_inv_val, quantumBinomial_inv, hu]
-  have hp := pairing_reflection_coroot (D := D) (i := i) μ
+  have hp := D.pairing_reflection_coroot_self i μ
   rcases pairing_cases (D := D) (i := i) μ with ⟨n, hn⟩ | ⟨n, h0, hn⟩
   · have := h.nilpotentSum_F_E hu' (actE_nilpotent hE) (actF_nilpotent hF)
       (hp.trans (by rw [hn])) hx
@@ -509,7 +463,7 @@ private theorem SatisfiesWeightLaws.reflectionFun_mem (h : SatisfiesWeightLaws D
 
 private theorem SatisfiesWeightLaws.reflectionInv_mem (h : SatisfiesWeightLaws D M w)
     {x : M} (hx : x ∈ w (D.reflection i μ)) : reflectionInv u hE hF μ x ∈ w μ := by
-  have hp := pairing_reflection_coroot (D := D) (i := i) μ
+  have hp := D.pairing_reflection_coroot_self i μ
   rw [← D.reflection_reflection i μ]
   rcases pairing_cases (D := D) (i := i) μ with ⟨n, hn⟩ | ⟨n, h0, hn⟩
   · rw [D.reflection_reflection, reflectionInv_of_eq_natCast hn, ← D.reflection_reflection i μ]
@@ -606,7 +560,7 @@ theorem SatisfiesWeightLaws.reflectionEquiv_symm_apply_of_eq_neg_natCast
   · rw [h.reflectionEquiv_symm_apply_of_eq_natCast hE hF (n := 0) (by simpa using hn)]
     refine finsum_congr fun c => ?_
     rw [zero_add, h.dividedE_smul_dividedF_smul_comm y.property
-      (by rw [pairing_reflection_coroot, hn]; simp)]
+      (by rw [D.pairing_reflection_coroot_self, hn]; simp)]
   rw [coe_reflectionEquiv_symm, reflectionInv_of_eq_neg h0 hn, nilpotentSum_apply]
   simp only [actE_apply, actF_apply, Units.val_inv_eq_inv_val, Units.val_pow_eq_pow_val,
     val_laurentParameterUnit]

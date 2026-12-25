@@ -60,6 +60,9 @@ comparisons of quantum divided-power relations at opposite parameters.
   `TauCeti.sum_neg_one_pow_mul_zpow_one_sub_mul_quantumBinomial`: the alternating `q`-binomial
   vanishing `∑_k (-1)^k q^(±k(n-1)) [n choose k]_q = 0` for `n ≠ 0` and `q ≠ 0`, from the case
   `k = m = 0` of the convolution.
+* `TauCeti.sum_sum_neg_one_pow_mul_zpow_mul_quantumBinomial`: the double alternating sum
+  `∑_(c, d ≤ r) (-1)^(c+d) q^(c-d) [r choose c]_q [r choose d]_q [n+c+d choose r]_q`, which
+  vanishes for `r ≠ 0`.
 
 ## References
 
@@ -462,5 +465,41 @@ theorem sum_neg_one_pow_mul_zpow_mul_quantumBinomial {q : K} (hq : q ≠ 0) {n :
     (sum_neg_one_pow_mul_zpow_one_sub_mul_quantumBinomial (inv_ne_zero hq) hn)
   rw [quantumBinomial_inv, inv_zpow, ← zpow_neg]
   exact congrArg (fun e => (-1 : K) ^ k * q ^ e * quantumBinomial q n k) (by ring)
+
+/-- For `q ≠ 0` and natural numbers `n` and `r`, the double alternating sum
+`∑_(c, d ≤ r) (-1)^(c+d) q^(c-d) [r choose c]_q [r choose d]_q [n+c+d choose r]_q` is `1` for
+`r = 0` and `0` for `r ≠ 0`. -/
+theorem sum_sum_neg_one_pow_mul_zpow_mul_quantumBinomial {q : K} (hq : q ≠ 0) (n r : ℕ) :
+    ∑ c ∈ range (r + 1), ∑ d ∈ range (r + 1), (-1 : K) ^ (c + d) * q ^ ((c : ℤ) - d) *
+      quantumBinomial q r c * quantumBinomial q r d * quantumBinomial q (n + c + d) r =
+        if r = 0 then 1 else 0 := by
+  -- The sum over `d` is the convolution at `q⁻¹`; the sum over `c` is then the alternating sum.
+  have hd (c : ℕ) : ∑ d ∈ range (r + 1), (-1 : K) ^ d * q ^ (-(d : ℤ)) * quantumBinomial q r d *
+      quantumBinomial q (n + c + d) r = (-1) ^ r * q ^ (-((r * (n + c + 1) : ℕ) : ℤ)) := by
+    have h := sum_neg_one_pow_mul_zpow_mul_quantumBinomial_mul_quantumBinomial_add
+      (inv_ne_zero hq) r r (n + c)
+    simp only [quantumBinomial_inv, le_refl, ite_true, Nat.sub_self, quantumBinomial_zero_right,
+      mul_one, add_sub_cancel_left, inv_zpow', inv_pow] at h
+    rw [zpow_neg, zpow_natCast, ← h]
+    exact sum_congr rfl fun d _ => by rw [add_comm d]
+  trans (-1) ^ r * q ^ (-((r * (n + 1) : ℕ) : ℤ)) *
+    ∑ c ∈ range (r + 1), (-1 : K) ^ c * q ^ ((c : ℤ) * (1 - (r : ℤ))) * quantumBinomial q r c
+  · rw [mul_sum]
+    refine sum_congr rfl fun c _ => ?_
+    have hexp : q ^ (c : ℤ) * q ^ (-((r * (n + c + 1) : ℕ) : ℤ)) =
+        q ^ (-((r * (n + 1) : ℕ) : ℤ)) * q ^ ((c : ℤ) * (1 - (r : ℤ))) := by
+      rw [← zpow_add₀ hq, ← zpow_add₀ hq]
+      exact congrArg (q ^ ·) (by push_cast; ring)
+    trans (-1 : K) ^ c * q ^ (c : ℤ) * quantumBinomial q r c *
+      ((-1) ^ r * q ^ (-((r * (n + c + 1) : ℕ) : ℤ)))
+    · rw [← hd c, mul_sum]
+      refine sum_congr rfl fun d _ => ?_
+      rw [pow_add, sub_eq_add_neg, zpow_add₀ hq]
+      ring
+    · linear_combination (-1 : K) ^ c * (-1) ^ r * quantumBinomial q r c * hexp
+  · split_ifs with hr
+    · subst hr
+      simp
+    · rw [sum_neg_one_pow_mul_zpow_one_sub_mul_quantumBinomial hq hr, mul_zero]
 
 end TauCeti

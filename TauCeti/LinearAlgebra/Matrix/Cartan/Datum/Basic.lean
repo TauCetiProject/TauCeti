@@ -53,6 +53,7 @@ uses it, and the lattices of root data are the case of free `ℤ`-modules of fin
 * `TauCeti.CartanDatum.cartan_pair_cases_of_mul_lt_four`: the six pairs `(aᵢⱼ, aⱼᵢ)` with
   `aᵢⱼ aⱼᵢ < 4`.
 * `TauCeti.CartanDatum.pairing_reflection_coreflection`: the two reflections preserve the pairing.
+* `TauCeti.CartanDatum.pairing_reflection_coroot_self`: `⟨sᵢ λ, hᵢ⟩ = -⟨λ, hᵢ⟩`.
 * `TauCeti.CartanDatum.pairing_linearCombination_root_coroot_eq_mulVec`: `⟨Σⱼ cⱼαⱼ, hᵢ⟩` is the
   entry at `i` of the Cartan matrix applied to `c`.
 * `TauCeti.CartanDatum.linearIndependent_simpleTorus`: the toral directions `dᵢ hᵢ` are linearly
@@ -277,6 +278,16 @@ lemma reflection_of_pairing_eq_zero {i : ι} {x : X} (h : D.pairing x (D.coroot 
     D.reflection i x = x := by
   rw [reflection_apply, h, zero_smul, sub_zero]
 
+/-- If `⟨λ, hᵢ⟩ = n` for a natural number `n`, then `sᵢ λ = λ - n αᵢ`. -/
+lemma reflection_of_pairing_eq_natCast {i : ι} {x : X} {n : ℕ}
+    (h : D.pairing x (D.coroot i) = n) : D.reflection i x = x - n • D.root i := by
+  rw [reflection_apply, h, natCast_zsmul]
+
+/-- If `⟨λ, hᵢ⟩ = -n` for a natural number `n`, then `sᵢ λ = λ + n αᵢ`. -/
+lemma reflection_of_pairing_eq_neg_natCast {i : ι} {x : X} {n : ℕ}
+    (h : D.pairing x (D.coroot i) = -n) : D.reflection i x = x + n • D.root i := by
+  rw [reflection_apply, h, neg_smul, natCast_zsmul, sub_neg_eq_add]
+
 /-- The simple reflection `sᵢ` of the root lattice `ι →₀ ℤ`: `sᵢ c = c - ⟨c, hᵢ⟩ εᵢ`, where
 `⟨εⱼ, hᵢ⟩ = aᵢⱼ` and `εᵢ = Finsupp.single i 1`. It is Mathlib's `Module.reflection`. -/
 noncomputable def rootLatticeReflection (i : ι) : (ι →₀ ℤ) ≃ₗ[ℤ] (ι →₀ ℤ) :=
@@ -314,6 +325,12 @@ lemma pairing_reflection (i : ι) (x : X) (y : Y) :
   simp only [reflection_apply, coreflection_apply, map_sub, map_smul, LinearMap.sub_apply,
     LinearMap.smul_apply, smul_eq_mul]
   ring
+
+/-- The simple reflection `sᵢ` changes the sign of the value of a weight on `hᵢ`. -/
+@[simp]
+lemma pairing_reflection_coroot_self (i : ι) (x : X) :
+    D.pairing (D.reflection i x) (D.coroot i) = -D.pairing x (D.coroot i) := by
+  rw [pairing_reflection, coreflection_coroot_self, map_neg]
 
 /-- The simple reflections preserve the pairing: `⟨sᵢλ, sᵢy⟩ = ⟨λ, y⟩`. -/
 @[simp]
