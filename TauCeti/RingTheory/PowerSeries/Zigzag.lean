@@ -327,6 +327,7 @@ theorem zigzagQuotientRangeEquiv_symm_apply (h : ∀ i, IsZigzagMinimum (d i) (j
 /-- **The coordinate vector of the path `i`** goes, under the inverse of
 `PowerSeries.zigzagQuotientRangeEquiv`, to the class of the chosen minimum `node (i, j i)` of the
 path in the cokernel of a product of unimodal zigzags. -/
+@[simp]
 theorem zigzagQuotientRangeEquiv_symm_single [DecidableEq I] [DecidableEq N]
     (h : ∀ i, IsZigzagMinimum (d i) (j i))
     (hT : ∀ a i k, T a (node (i, k)) = zigzagMap (d i) (fun l => a (edge (i, l))) k)
