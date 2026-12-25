@@ -65,6 +65,8 @@ so their total degrees are bounded.
   over a multivariate polynomial ring have bounded total degree.
 * `MvPolynomial.exists_totalDegree_le_one_aeval_eq_of_mem_span`: every
   `t ∈ Submodule.span R (Set.range x)` is `aeval x P` for some `P` with `P.totalDegree ≤ 1`.
+* `MvPolynomial.sum_support_le_totalDegree_mul`: if `m ∈ p.support` and `g j ≤ m j * D` for every
+  `j ∈ m.support`, then `∑ j ∈ m.support, g j ≤ p.totalDegree * D`.
 * `MvPolynomial.totalDegree_eval₂_C_comp_le`: if every `f i` with `i ∈ p.vars` has total degree
   at most `D`, then `p.eval₂ (C.comp φ) f` has total degree at most `p.totalDegree * D`.
 * `MvPolynomial.totalDegree_aeval_le`: the same bound for `aeval f p`.
@@ -75,6 +77,8 @@ so their total degrees are bounded.
   polynomials of total degree at most `d` have total degree at most `l * d`.
 * `MvPolynomial.totalDegree_det_le_sum`: if the entries of row `i` of a matrix of polynomials have
   total degree at most `d i`, then its determinant has total degree at most `∑ i, d i`.
+* `MvPolynomial.degreeOf_eval₂_le`: the partial-degree form, for coefficients mapped to polynomials
+  of degree at most `c` in `Xᵢ`: the bound is `c + p.totalDegree * D`.
 * `MvPolynomial.totalDegree_det_le`: a determinant of polynomials of total degree at most `d` has
   total degree at most `d` times the size of the matrix.
 * `MvPolynomial.totalDegree_adjugate_apply_le`: the entries of the adjugate of such a matrix have
@@ -157,6 +161,15 @@ theorem exists_totalDegree_le_one_aeval_eq_of_mem_span {σ R S : Type*} [CommSem
     obtain ⟨P, hPd, rfl⟩ := hp
     exact ⟨c • P, (totalDegree_smul_le c P).trans hPd, map_smul _ c P⟩
 
+/-- If `m` is an exponent in the support of `p` and `g j ≤ m j * D` for every variable `j` in the
+support of `m`, then `∑ j ∈ m.support, g j ≤ p.totalDegree * D`. -/
+theorem sum_support_le_totalDegree_mul {σ R : Type*} [CommSemiring R]
+    {p : MvPolynomial σ R} {m : σ →₀ ℕ} (hm : m ∈ p.support) {g : σ → ℕ} {D : ℕ}
+    (hg : ∀ j ∈ m.support, g j ≤ m j * D) : ∑ j ∈ m.support, g j ≤ p.totalDegree * D :=
+  calc ∑ j ∈ m.support, g j ≤ ∑ j ∈ m.support, m j * D := Finset.sum_le_sum hg
+    _ = (m.sum fun _ e ↦ e) * D := by rw [Finsupp.sum, Finset.sum_mul]
+    _ ≤ p.totalDegree * D := Nat.mul_le_mul_right _ (le_totalDegree hm)
+
 /-- Substituting polynomials of total degree at most `D` for the variables of `p`, while mapping
 the coefficients along a ring homomorphism `φ`, multiplies the total degree by at most `D`. Only
 the variables that occur in `p` need to be bounded. -/
@@ -168,12 +181,9 @@ theorem totalDegree_eval₂_C_comp_le {σ τ R S : Type*} [CommSemiring R] [Comm
   refine totalDegree_finsetSum_le fun s hs ↦ ?_
   rw [RingHom.comp_apply, ← smul_eq_C_mul]
   refine (totalDegree_smul_le _ _).trans <| (totalDegree_finsetProd _ _).trans ?_
-  calc ∑ i ∈ s.support, (f i ^ s i).totalDegree ≤ ∑ i ∈ s.support, s i * D :=
-        Finset.sum_le_sum fun i hi ↦ (totalDegree_pow _ _).trans <|
-          Nat.mul_le_mul_left _ <| hf i <| support_subset_vars_of_mem_support hs hi
-    _ = (s.sum fun _ e ↦ e) * D := by
-        simpa only [Finsupp.sum] using (Finsupp.sum_mul D s (f := fun _ e ↦ e)).symm
-    _ ≤ p.totalDegree * D := Nat.mul_le_mul_right _ (le_totalDegree hs)
+  exact sum_support_le_totalDegree_mul hs fun i hi ↦
+    (totalDegree_pow _ _).trans <|
+      Nat.mul_le_mul_left _ (hf i (support_subset_vars_of_mem_support hs hi))
 
 /-- Substituting polynomials of total degree at most `D` for the variables of `p` multiplies the
 total degree by at most `D`. Only the variables that occur in `p` need to be bounded. -/
@@ -229,6 +239,22 @@ theorem totalDegree_det_le_sum {R σ ι : Type*} [CommRing R] [Fintype ι] [Deci
   refine (totalDegree_smul_le _ _).trans ((totalDegree_finsetProd _ _).trans ?_)
   calc ∑ j, (M (τ j) j).totalDegree ≤ ∑ j, d (τ j) := Finset.sum_le_sum fun j _ ↦ h _ _
     _ = ∑ i, d i := Equiv.sum_comp τ d
+
+/-- Let `φ` map the coefficients of `p` to polynomials of degree at most `c` in `Xᵢ`, and let `f`
+replace the variables of `p` by polynomials of degree at most `D` in `Xᵢ`. Then `p.eval₂ φ f` has
+degree at most `c + p.totalDegree * D` in `Xᵢ`. Only the coefficients on the support of `p` and the
+variables that occur in `p` need to be bounded. -/
+theorem degreeOf_eval₂_le {σ τ R S : Type*} [CommSemiring R] [CommSemiring S] (i : τ)
+    (p : MvPolynomial σ R) (φ : R →+* MvPolynomial τ S) {f : σ → MvPolynomial τ S} {c D : ℕ}
+    (hφ : ∀ m ∈ p.support, degreeOf i (φ (p.coeff m)) ≤ c)
+    (hf : ∀ j ∈ p.vars, degreeOf i (f j) ≤ D) :
+    degreeOf i (p.eval₂ φ f) ≤ c + p.totalDegree * D := by
+  rw [eval₂_eq]
+  refine (degreeOf_sum_le i _ _).trans (Finset.sup_le fun m hm ↦ ?_)
+  refine (degreeOf_mul_le i _ _).trans (add_le_add (hφ m hm) ?_)
+  exact (degreeOf_prod_le i _ _).trans <| sum_support_le_totalDegree_mul hm fun j hj ↦
+    (degreeOf_pow_le i _ _).trans <|
+      Nat.mul_le_mul_left _ (hf j (support_subset_vars_of_mem_support hm hj))
 
 /-- The determinant of a square matrix of polynomials of total degree at most `d` has total
 degree at most `d` times the size of the matrix. -/
