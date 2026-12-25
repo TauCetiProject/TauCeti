@@ -34,7 +34,8 @@ constructs the Itô integral of `H` against `W`, identifies it with the terminal
   `hW.l2Integral T`, characterizing `IsItoIntegral` for `BrownianIntegrable` integrands, together
   with the fixed-time `L²` `ℱ s`-measurable multiplier rule on `(s, u]`.
 * `TauCeti.Probability.IsItoIntegral.martingale`: every adapted Itô integral of `H` is a
-  martingale.
+  martingale. `TauCeti.Probability.IsItoIntegral.condExp_ae_eq` is its conditional form, without
+  adaptedness.
 * `TauCeti.Probability.IsItoIntegral.memLp`, `TauCeti.Probability.IsItoIntegral.eLpNorm_eq`,
   `TauCeti.Probability.IsItoIntegral.integral_sq`, `eLpNorm_sub_eq`,
   `eLpNorm_simpleGains_sub_eq`, `integral_mul`, `integral_sub_sq`: `L²(P)` membership, the Itô
@@ -198,15 +199,23 @@ theorem IsFilteredPreBrownianReal.isItoIntegral_iff_ae_eq_l2Integral
   exact isItoIntegral_of_tendstoInMeasure h hIcont fun T ↦
     (h.tendstoInMeasure_l2Integral T).congr_right (hT T).symm
 
+/-- The conditional expectation of an Itô integral of a Brownian-integrable integrand, given an
+earlier time, is its value at that time. The integral need not be adapted. -/
+theorem IsItoIntegral.condExp_ae_eq (hI : IsItoIntegral ℱ P W H I)
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hH : BrownianIntegrable ℱ P H) {s t : ℝ≥0}
+    (hst : s ≤ t) : P[I t | ℱ s] =ᵐ[P] I s := by
+  obtain ⟨Z, hZ, hZL, -⟩ :=
+    hW.exists_martingale_l2Integral fun t ↦ hH.memLp_predictableMeasure t
+  have h (t : ℝ≥0) : I t =ᵐ[P] Z t := (hI.ae_eq_l2Integral hW hH t).trans (hZL t).symm
+  exact (condExp_congr_ae (h t)).trans ((hZ.condExp_ae_eq hst).trans (h s).symm)
+
 /-- **The martingale property of the Itô integral.** Against a pre-Brownian motion relative to
 the filtration, an adapted Itô integral of a Brownian-integrable integrand is a martingale.
 Neither path continuity of the integrator nor usual conditions on the filtration are needed. -/
 theorem IsItoIntegral.martingale (hI : IsItoIntegral ℱ P W H I)
     (hW : IsFilteredPreBrownianReal ℱ W P) (hH : BrownianIntegrable ℱ P H)
-    (hIa : StronglyAdapted ℱ I) : Martingale I ℱ P := by
-  obtain ⟨Z, hZ, hZL, -⟩ :=
-    hW.exists_martingale_l2Integral fun t ↦ hH.memLp_predictableMeasure t
-  exact hZ.congr hIa fun t ↦ (hZL t).trans (hI.ae_eq_l2Integral hW hH t).symm
+    (hIa : StronglyAdapted ℱ I) : Martingale I ℱ P :=
+  ⟨hIa, fun hst ↦ hI.condExp_ae_eq hW hH hst⟩
 
 /-- An Itô integral of a Brownian-integrable integrand against a pre-Brownian motion relative to
 the filtration is square integrable at every time. -/
