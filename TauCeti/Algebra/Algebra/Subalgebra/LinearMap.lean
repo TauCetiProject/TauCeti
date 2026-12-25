@@ -20,7 +20,7 @@ scalars on a subalgebra, it is therefore enough to check generators.
 
 ## Main definitions
 
-* `TauCeti.leftEigenSubalgebra`: the `x` with `ψ (x u) = a ψ u` for a scalar `a`.
+* `LinearMap.leftEigenSubalgebra`: the `x` with `ψ (x u) = a ψ u` for a scalar `a`.
 -/
 
 public section
@@ -38,7 +38,7 @@ theorem coe_linearMapRestrict_apply (T : Subalgebra R A) (f : A →ₗ[R] A)
 
 end Subalgebra
 
-namespace TauCeti
+namespace LinearMap
 
 variable {S B N : Type*} [CommSemiring S] [Semiring B] [Algebra S B] [AddCommMonoid N] [Module S N]
 
@@ -55,7 +55,7 @@ def leftEigenSubalgebra (ψ : B →ₗ[S] N) : Subalgebra S B where
     exact ⟨a * b, fun u => by rw [mul_assoc, ha, hb, mul_smul]⟩
 
 theorem mem_leftEigenSubalgebra_iff {ψ : B →ₗ[S] N} {x : B} :
-    x ∈ leftEigenSubalgebra ψ ↔ ∃ a : S, ∀ u, ψ (x * u) = a • ψ u :=
+    x ∈ ψ.leftEigenSubalgebra ↔ ∃ a : S, ∀ u, ψ (x * u) = a • ψ u :=
   (Iff.rfl)
 
-end TauCeti
+end LinearMap

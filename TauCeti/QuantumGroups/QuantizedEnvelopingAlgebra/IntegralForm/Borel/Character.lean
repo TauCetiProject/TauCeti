@@ -111,21 +111,22 @@ local notation "ψA" => LinearMap.restrictScalars ℤ[T;T⁻¹]
   (weightFunctional D (laurentParameter_ne_zero K) μ)
 
 private theorem quantumDividedPower_f_mem_leftEigenSubalgebra (i : ι) (n : ℕ) :
-    quantumDividedPower (v ^ D.symmetrizer i) (f D v i) n ∈ leftEigenSubalgebra ψA := by
+    quantumDividedPower (v ^ D.symmetrizer i) (f D v i) n ∈ (ψA).leftEigenSubalgebra := by
   rcases eq_or_ne n 0 with rfl | hn
   · rw [quantumDividedPower_zero]
     exact one_mem _
-  · exact mem_leftEigenSubalgebra_iff.2 ⟨0, fun u => by
+  · exact LinearMap.mem_leftEigenSubalgebra_iff.2 ⟨0, fun u => by
       rw [LinearMap.restrictScalars_apply, weightFunctional_quantumDividedPower_f_mul D _ μ _ i hn,
         zero_smul]⟩
 
 private theorem integralFormTorus_le_leftEigenSubalgebra
     (hv : IsGenericQuantumParameter (laurentParameter K)) :
-    integralFormTorus D K ≤ leftEigenSubalgebra ψA := by
+    integralFormTorus D K ≤ (ψA).leftEigenSubalgebra := by
   rw [integralFormTorus_def, Algebra.adjoin_le_iff]
   rintro _ (⟨y, rfl⟩ | ⟨⟨y, c, n⟩, rfl⟩)
-  · exact mem_leftEigenSubalgebra_iff.2 ⟨_, weightFunctional_k_mul_eq D μ y⟩
-  · exact mem_leftEigenSubalgebra_iff.2 ⟨_, weightFunctional_toralBinomial_mul D μ hv y c n⟩
+  · exact LinearMap.mem_leftEigenSubalgebra_iff.2 ⟨_, weightFunctional_k_mul_eq D μ y⟩
+  · exact LinearMap.mem_leftEigenSubalgebra_iff.2
+      ⟨_, weightFunctional_toralBinomial_mul D μ hv y c n⟩
 
 /-- If the image of `v` in the field `K` is not a root of unity, then `weightFunctional` maps
 Lusztig's integral form into the image of `ℤ[v, v⁻¹]`. For the field of fractions of `ℤ[v, v⁻¹]`,
@@ -136,10 +137,11 @@ theorem weightFunctional_mem_range (hv : IsGenericQuantumParameter (laurentParam
   rw [← Subalgebra.mem_toSubmodule, toSubmodule_integralForm_eq_mul hv] at hx
   induction hx using Submodule.mul_induction_on' with
   | mem_mul_mem b hb z hz =>
-    have hle : integralFormNegative D K ⊔ integralFormTorus D K ≤ leftEigenSubalgebra ψA :=
+    have hle : integralFormNegative D K ⊔ integralFormTorus D K ≤ (ψA).leftEigenSubalgebra :=
       sup_le (integralFormNegative_le_iff.2 (quantumDividedPower_f_mem_leftEigenSubalgebra D μ))
         (integralFormTorus_le_leftEigenSubalgebra D μ hv)
-    obtain ⟨a, ha⟩ := mem_leftEigenSubalgebra_iff.1 (hle (Subalgebra.mul_toSubmodule_le _ _ hb))
+    obtain ⟨a, ha⟩ :=
+      LinearMap.mem_leftEigenSubalgebra_iff.1 (hle (Subalgebra.mul_toSubmodule_le _ _ hb))
     -- `z` acts by a scalar `c` on the highest vector of the Verma module, so `z - c` is in the
     -- Verma ideal, and `φ` kills its left multiples.
     obtain ⟨c, hc⟩ := exists_smul_eq_of_mem_integralFormPositive (m := vermaVector D v μ)
@@ -313,14 +315,15 @@ theorem specializedWeightFunctional_mul_of_mem {b : IntegralFormBaseChange D k}
     specializedWeightFunctional D μ k (b * u) =
       specializedWeightFunctional D μ k b * specializedWeightFunctional D μ k u := by
   have hle : specializedNegativeBorel D k ≤
-      leftEigenSubalgebra (specializedWeightFunctional D μ k) := by
+      (specializedWeightFunctional D μ k).leftEigenSubalgebra := by
     refine specializedNegativeBorel_le_iff.2 ⟨fun i n => ?_, fun a => ?_⟩
     · rcases eq_or_ne n 0 with rfl | hn
       · simp
-      · exact mem_leftEigenSubalgebra_iff.2 ⟨0, fun u =>
+      · exact LinearMap.mem_leftEigenSubalgebra_iff.2 ⟨0, fun u =>
           (specializedWeightFunctional_dividedF_mul D μ k i hn u).trans (zero_smul _ _).symm⟩
-    · exact mem_leftEigenSubalgebra_iff.2 ⟨_, specializedWeightFunctional_toral_mul D μ k a⟩
-  obtain ⟨c, hc⟩ := mem_leftEigenSubalgebra_iff.1 (hle hb)
+    · exact LinearMap.mem_leftEigenSubalgebra_iff.2
+        ⟨_, specializedWeightFunctional_toral_mul D μ k a⟩
+  obtain ⟨c, hc⟩ := LinearMap.mem_leftEigenSubalgebra_iff.1 (hle hb)
   have h := hc 1
   rw [mul_one, specializedWeightFunctional_one, smul_eq_mul, mul_one] at h
   rw [hc, h, smul_eq_mul]
