@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Naturality
 public import TauCeti.Topology.Instances.AddCircle.MobiusModule.Complex
+import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Invertible
 
 /-!
 # Complexification kills the Möbius class in projective K₀
@@ -32,7 +33,7 @@ local notation "ofRealCM" =>
   RingHom.compLeftContinuous (AddCircle (1 : ℝ)) (algebraMap ℝ ℂ) Complex.continuous_ofReal
 
 /-- The order-two class of the real Möbius line maps to zero under complexification. -/
-theorem kZero_map_mobiusSections :
+theorem kZero_map_ofReal_mobiusSections_eq_zero :
     KZero.map ofRealCM
       (SplitK0.of.{0} ((KZero.finiteProjectiveRightEquivalence R).functor.obj
           (FiniteProjectiveModules.of R (mobiusSections ℝ))) -
@@ -40,16 +41,17 @@ theorem kZero_map_mobiusSections :
   rw [← one_nsmul (SplitK0.of.{0} (finiteProjectiveModulesRegular Rᵐᵒᵖ)),
     ← KZero.splitK0Equiv_symm_classOf, KZero.map_splitK0Equiv_symm,
     FiniteProjectiveModules.map_extendScalars_classOf,
-    FiniteProjectiveModules.classOf_congr mobiusSectionsComplexTrivializationEquiv]
-  simp [FiniteProjectiveModules.classOf_def]
+    FiniteProjectiveModules.classOf_one_eq_zero_iff.mpr ⟨mobiusSectionsComplexTrivializationEquiv⟩,
+    map_zero]
 
 /-- Extension from real to complex continuous functions on the circle is not injective
 on projective K₀. -/
-theorem not_injective_kZero_map_ofReal_circle :
+theorem not_injective_kZero_map_ofReal_addCircle :
     ¬ Function.Injective (KZero.map ofRealCM) := by
   intro h
-  have hzero := h (kZero_map_mobiusSections.trans (map_zero _).symm)
+  have hzero := h (kZero_map_ofReal_mobiusSections_eq_zero.trans (map_zero _).symm)
   have horder := addOrderOf_kZero_mobiusSections
-  simp [hzero] at horder
+  rw [hzero] at horder
+  simp at horder
 
 end TauCeti

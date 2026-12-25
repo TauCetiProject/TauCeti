@@ -30,21 +30,6 @@ universe u
 
 variable {R S : Type u} [CommRing R] [CommRing S]
 
-attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
-/-- Viewing left modules as right modules on projective K₀ amounts to extending scalars
-along the canonical isomorphism from a commutative ring to its opposite. -/
-theorem splitK0Equiv_symm_toAddMonoidHom (R : Type u) [CommRing R] :
-    (splitK0Equiv R).symm.toAddMonoidHom =
-      SplitK0.map.{u, u}
-        (RingEquiv.toOpposite R).toRingHom.finiteProjectiveModulesExtendScalars := by
-  refine SplitK0.hom_ext fun P ↦ ?_
-  rw [AddEquiv.coe_toAddMonoidHom, splitK0Equiv_symm_of, SplitK0.map_of]
-  let e := RingEquiv.toOpposite R
-  refine (SplitK0.of_extendScalars_obj ?_).symm
-  exact (BalancedExtension.equivOfSemilinearEquiv
-    (e.symm.restrictScalarsSemilinearEquiv P.obj).symm).trans
-      (eqToIso (finiteProjectiveRightEquivalence_functor_obj_obj R P)).symm.toLinearEquiv
-
 /-- Converting a left-module class to a right-module class commutes with scalar extension. -/
 @[simp]
 theorem map_splitK0Equiv_symm {f : R →+* S}
