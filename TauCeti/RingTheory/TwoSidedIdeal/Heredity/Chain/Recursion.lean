@@ -78,6 +78,12 @@ private theorem bot_eq_top_of_length_eq_zero (s : HereditySeries A)
     (hs : s.head = ⊥) (ht : s.last = ⊤) (hn : s.length = 0) : (⊥ : TwoSidedIdeal A) = ⊤ :=
   hs.symm.trans ((s.subsingleton_of_length_eq_zero hn s.head_mem s.last_mem).trans ht)
 
+/-- The singleton series at zero is a full heredity chain in the zero ring. -/
+theorem _root_.TauCeti.HasHeredityChain.of_subsingleton [Subsingleton A] :
+    HasHeredityChain A :=
+  hasHeredityChain_iff.mpr
+    ⟨RelSeries.singleton _ ⊥, RelSeries.head_singleton _, Subsingleton.elim _ _⟩
+
 /-- A nonzero ring admits a full chain if and only if a nonzero left heredity
 ideal can be removed leaving a quotient with a full chain. -/
 theorem _root_.TauCeti.hasHeredityChain_iff_exists_isLeftHeredity [Nontrivial A] :

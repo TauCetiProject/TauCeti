@@ -41,14 +41,10 @@ theorem isHeredityStep_map_equiv_iff (e : A ≃+* B) :
 
 /-- A full heredity chain transfers along a ring equivalence. -/
 theorem _root_.RingEquiv.hasHeredityChain (e : A ≃+* B) (h : HasHeredityChain A) :
-    HasHeredityChain B := by
-  obtain ⟨s, hs, ht⟩ := hasHeredityChain_iff.mp h
-  refine hasHeredityChain_iff.mpr ⟨s.map ⟨map e, fun h ↦
-    (isHeredityStep_map_equiv_iff e).mpr h⟩, ?_, ?_⟩
-  · rw [RelSeries.head_map, hs]
-    exact (map_equiv_eq_mapTwoSidedIdeal e ⊥).trans e.mapTwoSidedIdeal.map_bot
-  · rw [RelSeries.last_map, ht]
-    exact (map_equiv_eq_mapTwoSidedIdeal e ⊤).trans e.mapTwoSidedIdeal.map_top
+    HasHeredityChain B :=
+  h.of_map (map e) (fun _ _ ↦ (isHeredityStep_map_equiv_iff e).mpr)
+    ((map_equiv_eq_mapTwoSidedIdeal e ⊥).trans e.mapTwoSidedIdeal.map_bot)
+    ((map_equiv_eq_mapTwoSidedIdeal e ⊤).trans e.mapTwoSidedIdeal.map_top)
 
 /-- Existence of a full heredity chain is invariant under ring equivalence. -/
 theorem _root_.RingEquiv.hasHeredityChain_iff (e : A ≃+* B) :

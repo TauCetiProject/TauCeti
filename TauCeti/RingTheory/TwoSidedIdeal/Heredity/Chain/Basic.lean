@@ -64,6 +64,19 @@ theorem _root_.TauCeti.hasHeredityChain_iff :
     HasHeredityChain A ↔ ∃ s : HereditySeries A, s.head = ⊥ ∧ s.last = ⊤ :=
   Iff.rfl
 
+/-- A map of ideals preserving heredity steps and both endpoints carries a full
+heredity chain to a full heredity chain. -/
+theorem _root_.TauCeti.HasHeredityChain.of_map {B : Type*} [Ring B] (h : HasHeredityChain A)
+    (f : TwoSidedIdeal A → TwoSidedIdeal B)
+    (hf : ∀ U V, IsHeredityStep U V → IsHeredityStep (f U) (f V))
+    (h₀ : f ⊥ = ⊥) (h₁ : f ⊤ = ⊤) : HasHeredityChain B := by
+  obtain ⟨s, hs, ht⟩ := hasHeredityChain_iff.mp h
+  refine hasHeredityChain_iff.mpr ⟨s.map ⟨f, fun e ↦ hf _ _ e⟩, ?_, ?_⟩
+  · rw [RelSeries.head_map, hs]
+    exact h₀
+  · rw [RelSeries.last_map, ht]
+    exact h₁
+
 /-- Each term contains the starting ideal. -/
 theorem HereditySeries.head_le (s : HereditySeries A) (i : Fin (s.length + 1)) :
     s.head ≤ s i := by

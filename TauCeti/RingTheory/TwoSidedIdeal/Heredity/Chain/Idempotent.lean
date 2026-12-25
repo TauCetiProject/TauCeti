@@ -31,8 +31,8 @@ open TauCeti
 
 variable {A : Type*} [Ring A] {I J K : TwoSidedIdeal A}
 
-/-- Idempotence propagates along the whole chain. -/
-theorem HereditySeries.asIdeal_mul_self (s : HereditySeries A)
+/-- If the first ideal is idempotent, so is the last. -/
+theorem HereditySeries.asIdeal_last_mul_self (s : HereditySeries A)
     (hi : s.head.asIdeal * s.head.asIdeal = s.head.asIdeal) :
     s.last.asIdeal * s.last.asIdeal = s.last.asIdeal := by
   induction s using RelSeries.inductionOn' with
@@ -50,7 +50,7 @@ theorem HereditySeries.asIdeal_mul_self_of_mem (s : HereditySeries A)
     K.asIdeal * K.asIdeal = K.asIdeal := by
   obtain ⟨i, rfl⟩ := hk
   rw [← s.last_take i]
-  exact HereditySeries.asIdeal_mul_self (s.take i) (by rwa [RelSeries.head_take])
+  exact HereditySeries.asIdeal_last_mul_self (s.take i) (by rwa [RelSeries.head_take])
 
 section Semilocal
 
@@ -66,10 +66,9 @@ theorem isHeredityStep_iff_exists_isIdempotentElem :
   refine and_congr_right fun h ↦ ⟨?_, ?_⟩
   · rintro ⟨e, he, hs, hc⟩
     refine ⟨e, he, ?_, hs, hc⟩
-    rintro rfl
-    have hz : J.map (Quotient.mk I) ≤ ⊥ := by
-      rw [← hs, span_le, Set.singleton_subset_iff]
-      exact zero_mem _
+    intro he₀
+    have hz : J.map (Quotient.mk I) ≤ ⊥ :=
+      (hs.symm.trans (span_singleton_eq_bot_iff.mpr he₀)).le
     exact h.not_ge ((map_le_iff_le_comap.mp hz).trans_eq
       (Quotient.comap_mk_eq_iff_eq_bot.mpr rfl))
   · rintro ⟨e, he, _, hs, hc⟩
@@ -101,14 +100,9 @@ theorem _root_.TauCeti.hasHeredityChain_iff_exists_isIdempotentElem [Nontrivial 
   constructor
   · rintro ⟨I, hi, hh, hq⟩
     obtain ⟨e, he, rfl, hc, hm⟩ := I.isLeftHeredity_iff_exists_isIdempotentElem.mp hh
-    refine ⟨e, he, ?_, hc, hm, hq⟩
-    rintro rfl
-    exact hi (bot_unique (span_le.mpr (Set.singleton_subset_iff.mpr (zero_mem _))))
+    exact ⟨e, he, mt span_singleton_eq_bot_iff.mpr hi, hc, hm, hq⟩
   · rintro ⟨e, he, hn, hc, hm, hq⟩
-    refine ⟨span {e}, ?_, he.isLeftHeredity_span_iff.mpr ⟨hc, hm⟩, hq⟩
-    intro hz
-    have hmem : e ∈ span {e} := subset_span (Set.mem_singleton e)
-    rw [hz, mem_bot] at hmem
-    exact hn hmem
+    exact ⟨span {e}, mt span_singleton_eq_bot_iff.mp hn,
+      he.isLeftHeredity_span_iff.mpr ⟨hc, hm⟩, hq⟩
 
 end TwoSidedIdeal

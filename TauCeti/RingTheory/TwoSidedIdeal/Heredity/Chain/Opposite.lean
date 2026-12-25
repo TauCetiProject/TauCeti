@@ -49,21 +49,10 @@ theorem _root_.TauCeti.hasHeredityChain_mulOpposite_iff :
   have hop (U V : TwoSidedIdeal A) : IsHeredityStep U.op V.op ↔ IsHeredityStep U V := by
     have := Quotient.isSemilocalRing_of_le (bot_le : ⊥ ≤ U)
     exact isHeredityStep_op_iff
-  rw [hasHeredityChain_iff, hasHeredityChain_iff]
   constructor
-  · rintro ⟨s, hs, ht⟩
-    refine ⟨s.map ⟨unop, fun h ↦ (hop _ _).mp ?_⟩, ?_, ?_⟩
-    · rw [op_unop, op_unop]
-      exact h
-    · rw [RelSeries.head_map, hs]
-      exact unop_bot
-    · rw [RelSeries.last_map, ht]
-      exact unop_top
-  · rintro ⟨s, hs, ht⟩
-    refine ⟨s.map ⟨op, fun h ↦ (hop _ _).mpr h⟩, ?_, ?_⟩
-    · rw [RelSeries.head_map, hs]
-      exact op_bot
-    · rw [RelSeries.last_map, ht]
-      exact op_top
+  · intro h
+    refine h.of_map unop (fun U V e ↦ (hop U.unop V.unop).mp ?_) unop_bot unop_top
+    rwa [op_unop, op_unop]
+  · exact fun h ↦ h.of_map op (fun U V ↦ (hop U V).mpr) op_bot op_top
 
 end TwoSidedIdeal

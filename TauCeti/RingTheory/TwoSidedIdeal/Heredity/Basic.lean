@@ -94,7 +94,7 @@ theorem _root_.RingEquiv.isLeftHeredity_map_equiv_iff (e : A ≃+* B) (J : TwoSi
     (J.map e).IsLeftHeredity ↔ J.IsLeftHeredity := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.map_equiv e⟩
   have he : (J.map e).map e.symm = J := by
-    rw [map_map]
+    rw [map_map_eq_span_image]
     simp
   exact he ▸ h.map_equiv e.symm
 
