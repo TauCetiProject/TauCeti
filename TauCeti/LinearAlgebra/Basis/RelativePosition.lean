@@ -40,13 +40,18 @@ pivots of the subspaces `F'_c` relative to `F`.
 
 ## Main results
 
+* `Module.Basis.flagPivots_flag_succ_sdiff`, `Module.Basis.flagRelativePosition_apply_eq_iff`:
+  `w c` is the pivot that `F'_(c+1)` adds to those of `F'_c`.
 * `Module.Basis.flagPivots_flag`: the pivots of `F'_c` relative to `F` are the `w j` with `j < c`.
 * `Module.Basis.finrank_flag_inf_flag`: the dimension of `F_a ⊓ F'_c` is `#{j < c | w j < a}`.
 * `Module.Basis.flagRelativePosition_eq_iff_finrank`: these dimensions determine `w`.
 * `Module.Basis.flagRelativePosition_eq_iff_exists_basis`: `w` is the only permutation for which a
   basis adapted to both flags exists.
 * `Module.Basis.flagRelativePosition_congr`: the relative position depends only on the flags.
-* `Module.Basis.flagRelativePosition_reindex`: every permutation is a relative position.
+* `Module.Basis.flagRelativePosition_reindex`: every permutation is a relative position;
+  `Module.Basis.flagRelativePosition_reindex_reindex` and
+  `Module.Basis.flagRelativePosition_reindex_left` compute the relative position of any two
+  reindexings of the same basis.
 * `Module.Basis.flagRelativePosition_eq_iff_exists_linearEquiv`: two pairs of flags are related by
   a linear equivalence exactly when they have the same relative position.
 * `Module.Basis.symm_flagRelativePosition`: exchanging the flags inverts the relative position.
@@ -102,6 +107,21 @@ private theorem injective_newPivot : Function.Injective (newPivot b b') :=
 noncomputable def flagRelativePosition : Equiv.Perm (Fin n) :=
   Equiv.ofBijective (newPivot b b') (Finite.injective_iff_bijective.mp (injective_newPivot b b'))
 
+/-- The defining property of the relative position: passing from `b'.flag c.castSucc` to
+`b'.flag c.succ` adds exactly the pivot `b.flagRelativePosition b' c` relative to the flag of
+`b`. -/
+theorem flagPivots_flag_succ_sdiff (c : Fin n) :
+    b.flagPivots (b'.flag c.succ) \ b.flagPivots (b'.flag c.castSucc) =
+      {b.flagRelativePosition b' c} := by
+  rw [flagRelativePosition, Equiv.ofBijective_apply, sdiff_eq_singleton_newPivot]
+
+/-- The value of the relative position at `c` is the pivot of `b'.flag c.succ` relative to the flag
+of `b` that is not a pivot of `b'.flag c.castSucc`. -/
+theorem flagRelativePosition_apply_eq_iff {c i : Fin n} :
+    b.flagRelativePosition b' c = i ↔
+      i ∈ b.flagPivots (b'.flag c.succ) ∧ i ∉ b.flagPivots (b'.flag c.castSucc) := by
+  rw [← mem_sdiff, flagPivots_flag_succ_sdiff, mem_singleton, eq_comm]
+
 /-- The pivots of the members of the flag of `b'` relative to the flag of `b`: those of
 `b'.flag c` are the values of `b.flagRelativePosition b'` at the indices below `c`. -/
 theorem flagPivots_flag (c : Fin (n + 1)) :
@@ -111,11 +131,9 @@ theorem flagPivots_flag (c : Fin (n + 1)) :
   | zero => simp
   | succ c ih =>
     rw [← union_sdiff_of_subset (flagPivots_mono (b'.flag_mono Fin.castSucc_lt_succ.le)),
-      sdiff_eq_singleton_newPivot, ih]
+      flagPivots_flag_succ_sdiff, ih]
     ext i
-    have hc : b.flagRelativePosition b' c = newPivot b b' c := by
-      rw [flagRelativePosition, Equiv.ofBijective_apply]
-    simp only [mem_union, mem_filter, mem_univ, true_and, mem_singleton, ← hc,
+    simp only [mem_union, mem_filter, mem_univ, true_and, mem_singleton,
       Fin.castSucc_lt_castSucc_iff, Fin.castSucc_lt_succ_iff, ← Equiv.symm_apply_eq]
     exact le_iff_lt_or_eq.symm
 
@@ -177,6 +195,16 @@ theorem flagRelativePosition_reindex (σ : Equiv.Perm (Fin n)) :
   intro c
   ext i
   simp [flag_reindex]
+
+/-- The relative position of the flags of two reindexings of the same basis: the flag of
+`b.reindex τ` is in relative position `σ ∘ τ⁻¹` with respect to the flag of `b.reindex σ`. -/
+@[simp]
+theorem flagRelativePosition_reindex_reindex (σ τ : Equiv.Perm (Fin n)) :
+    (b.reindex σ).flagRelativePosition (b.reindex τ) = τ.symm.trans σ := by
+  rw [show b.reindex τ = (b.reindex σ).reindex (σ.symm.trans τ) from
+    eq_of_apply_eq fun i ↦ by simp, flagRelativePosition_reindex]
+  ext
+  simp
 
 /-- A complete flag is in relative position `1` with respect to itself. -/
 @[simp]
@@ -259,6 +287,7 @@ theorem flagRelativePosition_eq_iff_exists_linearEquiv {V₂ : Type*} [AddCommGr
       (funext fun k ↦ by rw [flag_map, hg'])
 
 /-- Exchanging the two flags inverts their relative position. -/
+@[simp]
 theorem symm_flagRelativePosition :
     (b.flagRelativePosition b').symm = b'.flagRelativePosition b := by
   obtain ⟨e, he, he'⟩ := (b.flagRelativePosition_eq_iff_exists_basis b').mp rfl
@@ -266,5 +295,11 @@ theorem symm_flagRelativePosition :
   have h : (e.reindex w.symm).reindex w = e := eq_of_apply_eq fun i ↦ by simp
   rw [flagRelativePosition_congr b' b (e := e.reindex w.symm)
     (e' := (e.reindex w.symm).reindex w) he'.symm (by rw [h, he]), flagRelativePosition_reindex]
+
+/-- The relative position of the flag of `b` with respect to the flag of `b.reindex σ` is `σ`. -/
+@[simp]
+theorem flagRelativePosition_reindex_left (σ : Equiv.Perm (Fin n)) :
+    (b.reindex σ).flagRelativePosition b = σ := by
+  rw [← symm_flagRelativePosition, flagRelativePosition_reindex, Equiv.symm_symm]
 
 end Module.Basis

@@ -268,11 +268,11 @@ theorem lt_of_mem_support_repr_of_mem_span_range {k : ℕ} (b : Basis (Fin n) R 
   rw [← hi']
   exact he i'
 
-/-- The flag of a reindexed basis: `(b.reindex σ).flag k` is spanned by the vectors `b i` with
-`σ i < k`. -/
-theorem flag_reindex (b : Basis (Fin n) R M) (σ : Equiv.Perm (Fin n)) (k : Fin (n + 1)) :
-    (b.reindex σ).flag k = span R (b '' {i | (σ i).castSucc < k}) := by
-  rw [flag, coe_reindex, Set.image_comp, σ.symm.image_eq_preimage_symm, Equiv.symm_symm,
+/-- The flag of a reindexed basis: for `e : ι ≃ Fin n`, `(b.reindex e).flag k` is spanned by the
+vectors `b i` with `e i < k`. -/
+theorem flag_reindex {ι : Type*} (b : Basis ι R M) (e : ι ≃ Fin n) (k : Fin (n + 1)) :
+    (b.reindex e).flag k = span R (b '' {i | (e i).castSucc < k}) := by
+  rw [flag, coe_reindex, Set.image_comp, e.symm.image_eq_preimage_symm, Equiv.symm_symm,
     Set.preimage_ofPred_eq]
 
 /-- A larger subspace has more pivots. -/
