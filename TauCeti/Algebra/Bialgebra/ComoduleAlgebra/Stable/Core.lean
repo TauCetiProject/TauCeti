@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Coalgebra.Subcomodule.Core
 import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
 import Mathlib.RingTheory.Ideal.GoingDown
 import TauCeti.RingTheory.TensorProduct.Basic
-import TauCeti.Topology.Generalizing
+import TauCeti.Topology.Maps.GeneralizingMap
 
 /-!
 # The largest stable ideal contained in an ideal
