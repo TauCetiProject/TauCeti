@@ -60,8 +60,8 @@ Points of `ℝⁿ` are functions `ι → ℝ`, so distances and balls are taken 
 * `ContinuousLinearMap.mul_volume_lt_enorm_le_of_setLIntegral_compl_closedBall_le`: an
   `L²`-bounded operator satisfying the cancellation condition is of weak type `(1, 1)`.
 * `TauCeti.setLIntegral_enorm_le_of_hormander`: Hörmander's kernel condition bounds `∫_t ‖h‖` by
-  `B ‖b‖₁` if `b` vanishes off a set `s`, `h` is given by the kernel on `t`, and
-  `2 dist y y₀ < dist x y₀` for `y ∈ s` and `x ∈ t`.
+  `B ‖b‖₁` if `b` is integrable with integral zero and vanishes off a set `s`, `h` is given by the
+  kernel on `t`, and `2 dist y y₀ < dist x y₀` for `y ∈ s` and `x ∈ t`.
 * `TauCeti.setLIntegral_compl_closedBall_enorm_le_of_hormander`: Hörmander's kernel condition
   implies the cancellation condition, for an s-finite measure on a pseudometric space and functions
   with values in a complete space.

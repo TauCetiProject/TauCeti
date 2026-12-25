@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.HardySpace.Atom
 public import TauCeti.MeasureTheory.Measure.Doubling
 import TauCeti.MeasureTheory.Function.Lp.Operator.LocalBound
+import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.WeakType
 
 /-!
@@ -69,8 +70,7 @@ theorem eLpNorm_one_le_of_isHardyAtom_of_hormander {p : ℝ≥0∞} [Fact (1 ≤
   rcases hf.mono_exponent hp1 hq with @⟨x₀, r, _, hr, hsupp, hnorm, hmean⟩ | ⟨_, hμ, hae⟩
   · rw [one_div, ← Lp.eNorm_def] at hnorm
     -- On a ball of infinite measure the size bound of an atom reads `‖f‖ₚ ≤ 0`.
-    have hp' : p.toReal⁻¹ - 1 < 0 := sub_neg.2 <| by
-      simpa using ENNReal.toReal_strict_mono ENNReal.one_ne_top (ENNReal.inv_lt_one.2 hp)
+    have hp' : p.toReal⁻¹ - 1 < 0 := sub_neg.2 (ENNReal.toReal_inv_lt_one hp)
     have := hD.sigmaFinite_of_measure_ball_ne_top (x := x₀) hr fun htop ↦ hf0 <| eNorm_eq_zero.1 <|
       le_bot_iff.1 <| hnorm.trans_eq (by rw [htop]; exact ENNReal.top_rpow_of_neg hp')
     rw [← setLIntegral_univ, ← union_compl_self (ball x₀ (2 * r))]
