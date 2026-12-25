@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.Complex.Liouville
+import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.Analysis.LaplaceTransform.Truncated
 import TauCeti.Analysis.LaplaceTransform.Uniqueness
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.MeasureTheory.Integral.Exp.Complex
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
@@ -154,9 +156,8 @@ private theorem eq_zero_of_forall_smul_integral_eq {Q : ℝ → E} {B : ℝ} {k 
       (hint continuousOn_const fun _ _ ↦ le_rfl) hQc' continuousOn_const
       ((eventually_gt_atTop 0).mono fun x hx ↦ ?_)
     have hx0 : (x : ℂ) ≠ 0 := by exact_mod_cast hx.ne'
-    have h1 : ∫ t in Ioi (0 : ℝ), cexp (-(x * t)) = (x : ℂ)⁻¹ := by
-      simpa [neg_mul] using integral_exp_mul_complex_Ioi (a := -(x : ℂ)) (by simpa using hx) 0
-    rw [integral_smul_const, h1, eq_inv_smul_iff₀ hx0]
+    rw [integral_smul_const,
+      (hasLaplace_const k (s := (x : ℂ)) (by simpa using hx)).integral_eq, eq_inv_smul_iff₀ hx0]
     simpa only [neg_mul] using hk x hx
   -- By continuity at `0` the constant is `Q 0 = 0`.
   have hk0 : k = 0 := by
@@ -280,13 +281,8 @@ theorem ae_eq_zero_Ioi_iff_exists_entire {s₀ : ℂ} {F₀ : E} (hh : 0 ≤ h)
     have hc : ContinuousOn (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, cexp (-s₀ * t) • f t) (Ici 0) :=
       (hf.continuousOn_smul isClosed_Ici.isLocallyClosed
         (by fun_prop)).continuousOn_primitive_of_ordConnected ordConnected_Ici 0
-    obtain ⟨T₀, hT₀⟩ := eventually_atTop.1 (hF₀.norm.eventually_le_const (lt_add_one ‖F₀‖))
-    obtain ⟨B, hB⟩ := isCompact_Icc.exists_bound_of_continuousOn
-      (hc.mono (Icc_subset_Ici_self : Icc 0 T₀ ⊆ Ici 0))
-    refine ae_eq_zero_Ioi_of_norm_le_mul_exp (B := max B (‖F₀‖ + 1)) hh hf (fun T hT ↦ ?_) hG hGf hC
-    rcases le_total T T₀ with hle | hle
-    · exact (hB T ⟨hT, hle⟩).trans (le_max_left _ _)
-    · exact (hT₀ T hle).trans (le_max_right _ _)
+    obtain ⟨B, hB⟩ := hc.exists_forall_ge_norm_le_of_tendsto hF₀
+    exact ae_eq_zero_Ioi_of_norm_le_mul_exp hh hf hB hG hGf hC
 
 /-- **Functions vanishing on a half-line**, for an absolutely convergent Laplace integral. If the
 Laplace integral of `f` converges absolutely at `s₀` and `h ≥ 0`, then `f` vanishes almost
