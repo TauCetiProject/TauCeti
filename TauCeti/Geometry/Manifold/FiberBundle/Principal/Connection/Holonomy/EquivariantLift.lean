@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonom
 public import TauCeti.Geometry.Manifold.Instances.UniversalCover
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Representation
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.LocalPotential
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.UniversalCover
 
 /-!
@@ -24,14 +23,8 @@ holonomy `ρ` (`TauCeti.PrincipalBundle.exists_flatHolonomy_eq`). The connection
 the flat connection on the flat bundle of `ρ`, along the bundle map determined by `s`
 (`TauCeti.PrincipalBundle.exists_equivariant_map_of_smul_eq`).
 
-It also gives the local form of a connection for which such a lift is horizontal: near every point
-it is the pullback `h^* θ` of the left Maurer–Cartan form by the coordinate `h` relative to the lift
-(`TauCeti.PrincipalBundle.IsConnectionForm.apply_eq_mpullback_leftMaurerCartanForm`).
-
 ## Main results
 
-* `TauCeti.PrincipalBundle.IsConnectionForm.apply_eq_mpullback_leftMaurerCartanForm`: the local form
-  of a connection along a horizontal map.
 * `TauCeti.PrincipalBundle.exists_equivariant_map_of_smul_eq`: a map of principal bundles from
   equivariant lifts of the universal cover.
 * `TauCeti.PrincipalBundle.exists_flatHolonomy_eq`: a flat connection with prescribed horizontal
@@ -64,31 +57,6 @@ variable {B G : Type*}
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
-
-/-- **Local form of a connection along a horizontal map.** Let `A` be a connection form and `t` a
-map of the total space to itself whose differential at `x` takes horizontal values. If
-`y = t y · h y` for `y` near `x`, then `A` is at `x` the pullback `h^* θ` of the left Maurer–Cartan
-form. The main case is `t = σ ∘ π` for a horizontal local section `σ`. -/
-theorem IsConnectionForm.apply_eq_mpullback_leftMaurerCartanForm
-    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A)
-    {t : ManifoldTotalSpace G P → ManifoldTotalSpace G P} {h : ManifoldTotalSpace G P → G}
-    {x : ManifoldTotalSpace G P} (ht : MDifferentiableAt (IB.prod IG) (IB.prod IG) t x)
-    (hh : MDifferentiableAt (IB.prod IG) IG h x) (hth : ∀ᶠ y in 𝓝 x, op (h y) • t y = y)
-    (hor : ∀ v, mfderiv (IB.prod IG) (IB.prod IG) t x v ∈ horizontalDistribution A (t x)) :
-    A.val x = TauCeti.mpullback (IB.prod IG) IG h (leftMaurerCartanForm IG G).val x := by
-  refine ContinuousAlternatingMap.ext fun w ↦ ?_
-  have hw : w = ![w 0] := by
-    funext i
-    fin_cases i
-    rfl
-  -- The identity is `t · h`, so `A - h^* θ = Ad(h⁻¹) (t^* A) = 0` at `x`.
-  have key := hA.mpullback_op_smul_apply_sub_mpullback_apply ht hh (w 0)
-  have hid : (fun y ↦ op (h y) • t y) =ᶠ[𝓝 x] id := hth
-  rw [hid.mpullback_eq, mpullback_id] at key
-  have h₀ := (mpullback_apply_one (F := EG) t A.val x (w 0)).trans
-    (mem_horizontalDistribution.1 (hor (w 0)))
-  rw [hw]
-  exact sub_eq_zero.1 (key.trans ((congrArg _ h₀).trans (map_zero _)))
 
 variable [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B] {b₀ : B}
   [PathConnectedSpace B]
@@ -153,8 +121,7 @@ open WithHorizontalLeafTopology in
 smooth lift of the covering projection of the universal cover to the total space of `P` with
 `s (γ • e) = s e · ρ(γ)⁻¹`, for a homomorphism `ρ : π₁(B, b₀) →* G`, and let `y₀` be its value at
 the constant path. Then `P` has a flat connection for which `s` is horizontal, and whose holonomy at
-`y₀` is `ρ`: the pullback of the flat connection of `ρ` along the bundle map to the flat bundle of
-`ρ` that carries `s` to `e ↦ [e, 1]`. -/
+`y₀` is `ρ`. -/
 theorem exists_flatHolonomy_eq (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     {ρ : FundamentalGroup B b₀ →* G}
     {s : UniversalCover b₀ → ManifoldTotalSpace G P} (hs : ContMDiff IB (IB.prod IG) ∞ s)

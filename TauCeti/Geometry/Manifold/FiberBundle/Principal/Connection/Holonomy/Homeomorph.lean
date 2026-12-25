@@ -7,14 +7,15 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Image
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Topology
+import TauCeti.AlgebraicTopology.UniversalCover.FiniteGeneration
 import TauCeti.Geometry.Lie.Tangent.Bracket
+import TauCeti.Geometry.Manifold.Algebra.Pi
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Family
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.EquivariantLift
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.UniversalCover
 import TauCeti.Geometry.Manifold.GroupAction.EquivariantFamily
 import TauCeti.Geometry.Manifold.IsManifold.Pi
-import TauCeti.Topology.Covering.FiniteGeneration
 
 /-!
 # The moduli spaces of flat connections are homeomorphic to the representation loci
@@ -85,20 +86,6 @@ noncomputable section
 open Bundle Filter Function Manifold MulOpposite Set Topology TopologicalSpace
 open scoped ContDiff Manifold TauCeti.ManifoldWeakWhitney TauCeti.PointwiseTopology
 
-/-- The value of a word in a free group on finitely many generators is a smooth function of the
-values of the generators in a Lie group. -/
-private theorem contMDiff_freeGroup_lift_apply {S G EG HG : Type*} [Fintype S] [Group G]
-    [NormedAddCommGroup EG] [NormedSpace ℝ EG] [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-    [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG ∞ G] (w : FreeGroup S) :
-    ContMDiff (ModelWithCorners.pi fun _ : S ↦ IG) IG ∞ fun c : S → G ↦ FreeGroup.lift c w := by
-  have happ (x : S) : ContMDiff (ModelWithCorners.pi fun _ : S ↦ IG) IG ∞ fun c : S → G ↦ c x :=
-    contMDiff_pi_iff.1 contMDiff_id x
-  induction w with
-  | one => simpa using contMDiff_const
-  | of x => simpa using happ x
-  | inv_of x _ => simpa using (happ x).inv
-  | mul x y hx hy => exact (hx.mul hy).congr fun c ↦ _root_.map_mul (FreeGroup.lift c) x y
-
 namespace TauCeti.PrincipalBundle
 
 open TauCeti.UniversalCover
@@ -141,7 +128,7 @@ private theorem exists_twist (ρ₀ : FundamentalGroup B b₀ →* G) :
   obtain ⟨F, hF, hF₀, hFρ, hsm⟩ := hp.exists_family_apply_smul_eq (IB := IB) (IE := IB) (IG := IG)
     (IC := ModelWithCorners.pi fun _ : S ↦ IG)
     (R := fun c γ ↦ FreeGroup.lift c (surjInv hsurj γ)) (c₀ := fun s : S ↦ ρ₀ s) (hR ρ₀)
-    (fun γ ↦ contMDiff_freeGroup_lift_apply _) (UniversalCover.contMDiff_proj b₀)
+    (fun γ ↦ FreeGroup.contMDiff_lift_apply _) (UniversalCover.contMDiff_proj b₀)
     (basepointLift b₀ : UniversalCover b₀)
   have hc : Continuous fun (ρ : FundamentalGroup B b₀ →* G) (s : S) ↦ ρ s :=
     continuous_pi fun s ↦ PointwiseTopology.continuous_eval _

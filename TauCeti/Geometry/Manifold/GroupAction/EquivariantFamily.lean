@@ -9,8 +9,8 @@ public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 public import TauCeti.Topology.Covering.DeckChange
 import Mathlib.Geometry.Manifold.Algebra.SMul
-import Mathlib.Geometry.Manifold.BumpFunction
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.ExtChartAt
 
 /-!
@@ -175,7 +175,7 @@ variable [LieGroup IG ∞ G] [IG.Boundaryless]
 
 /-- The interpolation is smooth over the points where `F` is, also on the domain of the local
 inverse. -/
-private theorem eventually_contMDiffAt_patch_of_mem_tsupport (h₀ : ∀ γ, R c₀ γ = ρ₀ γ)
+private theorem eventually_contMDiffAt_patch_of_mem_source (h₀ : ∀ γ, R c₀ γ = ρ₀ γ)
     (hR : ∀ γ, ContMDiff IC IG ∞ fun c ↦ R c γ) (hpsm : ContMDiff IE IB ∞ p)
     {F : C → E → G} {e y : E} {χ : X → ℝ}
     (hF : ∀ᶠ q in 𝓝 (c₀, e), ContMDiffAt (IC.prod IE) IG ∞ (uncurry F) q) (hF₀ : F c₀ e = 1)
@@ -246,7 +246,7 @@ private theorem IsPartialSolution.patch (h₀ : ∀ γ, R c₀ γ = ρ₀ γ)
   refine ⟨fun e he ↦ ?_, fun e ↦ ?_, fun c ρ hρ δ e ↦ ?_⟩
   · rcases he with he | he
     · by_cases hx : p e ∈ tsupport χ
-      · exact hp.eventually_contMDiffAt_patch_of_mem_tsupport h₀ hR hpsm
+      · exact hp.eventually_contMDiffAt_patch_of_mem_source h₀ hR hpsm
           (hF.eventually_contMDiffAt e he) (hF.apply_base e) hχ (hχs hx)
       · have hpq : ContinuousAt (fun q : C × E ↦ p q.2) (c₀, e) :=
           (hp.continuous.comp continuous_snd).continuousAt
@@ -273,13 +273,6 @@ private theorem IsPartialSolution.patch (h₀ : ∀ γ, R c₀ γ = ρ₀ γ)
           (ρ₀ (hp.deckChange y e (p e)))⁻¹ * F c e * ρ (hp.deckChange y e (p e)) := by group
       rw [h]
       group
-
-/-- Smooth cutoff functions equal to `1` near a point and supported in a given neighbourhood. -/
-private theorem exists_cutoff [FiniteDimensional ℝ EB] [T2Space X] [IsManifold IB ∞ X]
-    {x : X} {s : Set X} (hs : s ∈ 𝓝 x) :
-    ∃ χ : X → ℝ, ContMDiff IB 𝓘(ℝ, ℝ) ∞ χ ∧ tsupport χ ⊆ s ∧ ∀ᶠ x' in 𝓝 x, χ x' = 1 := by
-  obtain ⟨f, -, hf⟩ := (SmoothBumpFunction.nhds_basis_tsupport (I := IB) x).mem_iff.1 hs
-  exact ⟨f, f.contMDiff, hf, f.eventuallyEq_one⟩
 
 omit [LieGroup IG ∞ G] [IG.Boundaryless] in
 include hp in
@@ -329,7 +322,8 @@ theorem exists_family_apply_smul_eq [CompactSpace X] [FiniteDimensional ℝ EB] 
       (∀ (c : C) (ρ : Γ →* G), (∀ γ, R c γ = ρ γ) →
         F c e₀ = 1 ∧ ∀ δ e, F c (δ • e) = ρ₀ δ * F c e * (ρ δ)⁻¹) ∧
       ∀ᶠ c in 𝓝 c₀, ∀ ρ : Γ →* G, (∀ γ, R c γ = ρ γ) → ContMDiff IE IG ∞ (F c) := by
-  choose χ hχ hχs hχ₁ using fun x : X ↦ exists_cutoff (IB := IB)
+  choose χ hχs hχ₁ using fun x : X ↦
+    ContMDiffMap.exists_tsupport_subset_eventually_eq_one (I := IB) (n := ∞)
     ((hp.isLocalHomeomorph.localInverseAt (surjInv hp.surjective x)).open_source.mem_nhds
       (hp.isLocalHomeomorph.mem_localInverseAt_surjInv_source hp.surjective x))
   -- Interpolate successively over a finite cover of `X`.
@@ -341,17 +335,17 @@ theorem exists_family_apply_smul_eq [CompactSpace X] [FiniteDimensional ℝ EB] 
     | insert i t _ ih =>
       obtain ⟨F, hF⟩ := ih
       refine ⟨hp.patch IG R ρ₀ F (surjInv hp.surjective i) (χ i), ?_⟩
-      convert hF.patch hp h₀ hR hpsm (hχ i) (hχs i) using 1
+      convert hF.patch hp h₀ hR hpsm (χ i).contMDiff (hχs i) using 1
       ext x
       simp [or_comm]
   obtain ⟨t, ht⟩ := isCompact_univ.elim_nhds_subcover (fun i ↦ {x | ∀ᶠ x' in 𝓝 x, χ i x' = 1})
     fun i _ ↦ eventually_eventually_nhds.2 (hχ₁ i)
   obtain ⟨F, hF⟩ := hfin t
   -- One more interpolation, near `p e₀`, makes the value at `e₀` equal to `1`.
-  obtain ⟨ψ, hψ, hψs, hψ₁⟩ := exists_cutoff (IB := IB)
+  obtain ⟨ψ, hψs, hψ₁⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one (I := IB) (n := ∞)
     ((hp.isLocalHomeomorph.localInverseAt e₀).open_source.mem_nhds
       (hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source (x := e₀)))
-  have hF' := hF.patch hp h₀ hR hpsm hψ hψs
+  have hF' := hF.patch hp h₀ hR hpsm ψ.contMDiff hψs
   have hsm (e : E) := hF'.eventually_contMDiffAt e <| Or.inl <| by
     obtain ⟨i, hi, h⟩ := mem_iUnion₂.1 (ht.2 (mem_univ (p e)))
     exact ⟨i, hi, h⟩

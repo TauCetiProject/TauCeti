@@ -253,16 +253,9 @@ theorem proj_flatBundleLift (e : E) :
 @[simp]
 theorem flatBundleLift_smul (g : Γ) (e : E) :
     ρ.flatBundleLift hp (g • e) = MulOpposite.op (ρ g)⁻¹ • ρ.flatBundleLift hp e := by
-  have hge : p e ∈ (hp.isLocalHomeomorph.localInverseAt (g • e)).source := by
-    simpa only [hp.map_smul] using hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source
-      (x := g • e)
-  -- The deck transformation from the chosen point to `g • e` is `g` times that to `e`.
-  have hδ := hp.deckChange_mul_deckChange (x := p e)
-    ⟨⟨hp.isLocalHomeomorph.mem_localInverseAt_surjInv_source hp.surjective (p e),
-      hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source (x := e)⟩, hge⟩
-  rw [hp.deckChange_self_smul] at hδ
-  rw [flatBundleLift, flatBundleLift, hp.map_smul, ← hδ, smul_smul, ← MulOpposite.op_mul, map_mul,
-    mul_inv_rev]
+  rw [flatBundleLift, flatBundleLift, hp.map_smul, hp.deckChange_smul_right
+    (hp.isLocalHomeomorph.mem_localInverseAt_surjInv_source hp.surjective (p e)) g, smul_smul,
+    ← MulOpposite.op_mul, map_mul, mul_inv_rev]
 
 /-- Over the base set of the chart at `j`, the point `[e, 1]` is the right translate of the
 preferred section of chart `j` by `ρ (δ)⁻¹`, for `δ = hp.deckChange eⱼ e (p e)` the deck
