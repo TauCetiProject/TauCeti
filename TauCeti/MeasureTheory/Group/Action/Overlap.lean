@@ -15,6 +15,8 @@ import Mathlib.Topology.ContinuousMap.Algebra
 For a continuous action on an R₁ space that preserves a locally finite,
 inner regular measure, each null measurable set of positive finite measure
 overlaps all sufficiently small translates in positive measure.
+For a null measurable set of finite measure, `tendsto_measure_symmDiff_preimage_smul`
+gives continuity in measure of its preimage as the group element tends to the identity.
 -/
 
 public section

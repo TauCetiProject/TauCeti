@@ -142,11 +142,16 @@ theorem tmul_add (b : B) (m m' : M) :
   letI := f.toAlgebra
   TensorProduct.tmul_add b m m'
 
-/-- `B` acts on `B ⊗[A, f] M` through the left factor. -/
+/-- Scalars whose action on `B ⊗[A, f] M` factors through `B` act on the left factor. This covers
+`S = B`, and any `S` acting by restriction of scalars from `B`. -/
 @[simp]
-theorem smul_tmul' (b b' : B) (m : M) : b • (tmul b' m : TensorAlong f M) = tmul (b * b') m :=
-  letI := f.toAlgebra
-  TensorProduct.smul_tmul' b b' m
+theorem smul_tmul' {S : Type*} [SMul S B] [SMul S (TensorAlong f M)]
+    [IsScalarTower S B (TensorAlong f M)] (s : S) (b : B) (m : M) :
+    s • (tmul b m : TensorAlong f M) = tmul (s • b) m := by
+  have h (c : B) : c • (tmul 1 m : TensorAlong f M) = tmul c m :=
+    letI := f.toAlgebra
+    (TensorProduct.tmul_eq_smul_one_tmul c m).symm
+  rw [← h b, ← h (s • b), smul_assoc]
 
 /-- Scalars of `A` move across the tensor sign through `f`. -/
 theorem tmul_smul (b : B) (a : A) (m : M) :
@@ -169,7 +174,7 @@ theorem ext {N : Type*} [AddCommMonoid N] [Module B N] {φ ψ : TensorAlong f M 
     (h : ∀ m : M, φ (tmul 1 m) = ψ (tmul 1 m)) : φ = ψ := by
   refine LinearMap.ext fun x => inductionOn x (fun b m => ?_) fun x y hx hy => by
     rw [map_add, map_add, hx, hy]
-  rw [← mul_one b, ← smul_tmul', map_smul, map_smul, h]
+  rw [← mul_one b, ← smul_eq_mul, ← smul_tmul', map_smul, map_smul, h]
 
 variable (f) in
 /-- The basis `1 ⊗ b i` of `B ⊗[A, f] M` extending a basis `b` of `M`. -/
@@ -245,7 +250,7 @@ variable (f M) in
 def includeRight : M →ₛₗ[f] TensorAlong f M where
   toFun m := tmul 1 m
   map_add' := tmul_add 1
-  map_smul' a m := by rw [tmul_smul, smul_tmul']
+  map_smul' a m := by rw [tmul_smul, smul_tmul', smul_eq_mul]
 
 @[simp]
 theorem includeRight_apply (m : M) : includeRight f M m = tmul 1 m :=

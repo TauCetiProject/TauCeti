@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.AEStabilizer
-public import Mathlib.MeasureTheory.Measure.ContinuousPreimage
 public import Mathlib.Topology.Algebra.Group.ClosedSubgroup
 public import TauCeti.MeasureTheory.Measure.SeparableMeasure
 public import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
@@ -23,7 +22,7 @@ with `g • s =ᵐ[μ] s`, is a closed subgroup of `G`, whatever the measure of 
 Mathlib's `isClosed_setOfPred_preimage_ae_eq` (Yury Kudryashov) gives this when `μ s` is finite.
 Here `s` is instead tested against sets `E` of finite measure: moving the translation onto `E`
 gives `μ (g • s ∩ E) = μ (s ∩ (g • ·) ⁻¹' E)`, and `g ↦ (g • ·) ⁻¹' E` is continuous in measure
-(`tendsto_measure_symmDiff_preimage_nhds_zero`). So `g • s` and `s` meet every set of finite
+(`tendsto_measure_symmDiff_preimage_smul`). So `g • s` and `s` meet every set of finite
 measure in the same measure when `g` lies in the closure of the a.e. stabilizer, and σ-finiteness
 then makes them a.e. equal (`TauCeti.ae_eq_of_forall_measure_inter_eq`).
 
@@ -42,8 +41,6 @@ choose one direction that tests invariance of events under the group.
 
 ## Main results
 
-* `MeasureTheory.NullMeasurableSet.tendsto_measure_symmDiff_preimage_smul` gives
-  continuity in measure of preimages under translations.
 * `MeasureTheory.Measure.measure_symmDiff_preimage_mul_mul_smul_of_mem_aestabilizer` and
   `MeasureTheory.Measure.measure_symmDiff_preimage_add_add_vadd_of_mem_addAestabilizer`
   show that the measure of the symmetric difference is constant on double cosets.
