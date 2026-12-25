@@ -9,7 +9,10 @@ public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Group
 import TauCeti.Analysis.Sobolev.GraphStep.Derivative
 import TauCeti.Analysis.Sobolev.GraphStep.Local
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Bilinear
+import TauCeti.Analysis.Sobolev.Local.FirstOrder.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
+import TauCeti.Analysis.Sobolev.WeakDeriv.Dilation
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
 
 /-!
 # Gauge transformations of the critical class of order two
@@ -32,6 +35,10 @@ almost everywhere (`ClosedSubgroup.MemWkpLoc.ae_rightMaurerCartan_mem_matrixLieA
 
 ## Main results
 
+* `ClosedSubgroup.memWkpLoc_two_iff`: `G^{2,p}_loc` consists of the elements of `G^{1,p}_loc` with
+  derivative in `W^{1,p}_loc`.
+* `ClosedSubgroup.MemWkpLoc.comp_add_right`, `ClosedSubgroup.MemWkpLoc.comp_smul`: translations and
+  dilations act on `G^{2,p}_loc`.
 * `ClosedSubgroup.MemWkpLoc.memW1pLoc_weakDeriv`, `ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank`:
   the derivative is in `W^{1,p}_loc`, and `G^{2,d/2}_loc ⊆ G^{1,d}_loc`.
 * `ClosedSubgroup.MemWkpLoc.memW1pLoc_bilin`, `ClosedSubgroup.MemWkpLoc.hasWeakFDerivOn_bilin`:
@@ -73,6 +80,41 @@ theorem MemWkpLoc.memW1pLoc_weakDeriv (h : G.MemWkpLoc 2 p Ω O μ) {D}
     (hD : TauCeti.HasWeakFDerivOn μ Ω O D) : TauCeti.MemW1pLoc p Ω D μ :=
   TauCeti.memW1pLoc_iff_forall_memWkp_one.2 fun _ hW hWΩ =>
     (h.memWkp hW hWΩ).memWkp_of_hasWeakFDerivOn (hD.mono (subset_closure.trans hWΩ))
+
+/-- A map `O` with weak derivative `D` on `Ω` lies in `G^{2,p}_loc(Ω)` exactly when `O` lies in
+`G^{1,p}_loc(Ω)` and `D` is of class `W^{1,p}_loc(Ω)`. -/
+theorem memWkpLoc_two_iff {D} (hD : TauCeti.HasWeakFDerivOn μ Ω O D) :
+    G.MemWkpLoc 2 p Ω O μ ↔ G.MemWkpLoc 1 p Ω O μ ∧ TauCeti.MemW1pLoc p Ω D μ := by
+  refine ⟨fun h => ⟨h.of_le one_le_two, h.memW1pLoc_weakDeriv hD⟩, fun ⟨h, hD₁⟩ =>
+    memWkpLoc_iff.2 ⟨fun W hW hWΩ => ?_, h.ae_mem⟩⟩
+  exact (hD.mono (subset_closure.trans hWΩ)).memWkp_succ (k := 1) (h.memWkp hW hWΩ).memLp
+    (hD₁.memWkp_one hW hWΩ)
+
+section ChangeOfVariables
+
+variable [μ.IsAddHaarMeasure] {Ω' : Opens E}
+
+/-- **Translations in `G^{2,p}_loc`.** If `O ∈ G^{2,p}_loc(Ω)`, then `x ↦ O (x + b)` lies in
+`G^{2,p}_loc` on every open set mapped into `Ω` by `x ↦ x + b`. -/
+theorem MemWkpLoc.comp_add_right (h : G.MemWkpLoc 2 p Ω O μ) {b : E}
+    (hΩ : MapsTo (· + b) (Ω' : Set E) Ω) : G.MemWkpLoc 2 p Ω' (fun x => O (x + b)) μ := by
+  obtain ⟨D, hD, -⟩ := (h.memW1pLoc one_le_two).exists_hasWeakFDerivOn
+  exact (memWkpLoc_two_iff (hD.comp_add_right hΩ)).2 ⟨memWkpLoc_one_iff.2
+    ⟨(h.memW1pLoc one_le_two).comp_add_right hΩ,
+      ((quasiMeasurePreserving_add_right μ b).restrict hΩ).ae h.ae_mem⟩,
+    (h.memW1pLoc_weakDeriv hD).comp_add_right hΩ⟩
+
+/-- **Dilations in `G^{2,p}_loc`.** If `O ∈ G^{2,p}_loc(Ω)` and `c ≠ 0`, then `x ↦ O (c x)` lies in
+`G^{2,p}_loc` on every open set mapped into `Ω` by `x ↦ c x`. -/
+theorem MemWkpLoc.comp_smul (h : G.MemWkpLoc 2 p Ω O μ) {c : ℝ} (hc : c ≠ 0)
+    (hΩ : MapsTo (c • ·) (Ω' : Set E) Ω) : G.MemWkpLoc 2 p Ω' (fun x => O (c • x)) μ := by
+  obtain ⟨D, hD, -⟩ := (h.memW1pLoc one_le_two).exists_hasWeakFDerivOn
+  exact (memWkpLoc_two_iff (hD.comp_smul hc hΩ)).2 ⟨memWkpLoc_one_iff.2
+    ⟨(h.memW1pLoc one_le_two).comp_smul hc hΩ,
+      ((Measure.quasiMeasurePreserving_smul μ hc).restrict hΩ).ae h.ae_mem⟩,
+    ((h.memW1pLoc_weakDeriv hD).comp_smul hc hΩ).const_smul c⟩
+
+end ChangeOfVariables
 
 end NormedSpace
 

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.Energy
 public import TauCeti.MeasureTheory.Function.LpSeminorm.ConcentrationRadius
-import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
 
 /-!
 # Concentration radii of rough connection potentials
@@ -127,13 +126,6 @@ theorem innerConcentrationRadius_eq_zero (h : ¬∃ F, S.HasCurvatureOn Ω A F �
 theorem outerConcentrationRadius_eq_top (h : ¬∃ F, S.HasCurvatureOn ⊤ A F μ) :
     S.outerConcentrationRadius A η μ = ⊤ :=
   iInf₂_eq_top.2 fun F hF ↦ (h ⟨F, hF⟩).elim
-
-/-- A curvature in `Lᵖ` for the operator norm has its size `|F|` in `Lᵖ`: the normalisation `½` of
-`MeasureTheory.MemLp.sqrt_bilinearHilbertSchmidtEnergy`. -/
-private theorem memLp_sqrt_half_bilinearHilbertSchmidtEnergy {p : ℝ≥0∞} {ν : Measure E}
-    (hF : MemLp F p ν) : MemLp (fun x ↦ √(2⁻¹ * (F x).bilinearHilbertSchmidtEnergy)) p ν := by
-  simpa only [Real.sqrt_mul (inv_nonneg.2 zero_le_two)] using
-    hF.sqrt_bilinearHilbertSchmidtEnergy.const_mul √2⁻¹
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] in
 /-- The critical exponent `d / 2` is finite. -/

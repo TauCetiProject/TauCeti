@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Bilinear
 public import TauCeti.Analysis.PDE.YangMills.Rough.Curvature
+import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Dilation
 
@@ -46,6 +47,10 @@ under the dilations `A ↦ c A(c ·)`; in dimension `d` a dilation multiplies it
 * `TauCeti.CompactMatrixStructureGroup.IsFiniteEnergyPotential`: finite-energy potentials, which
   are the rough potentials with square integrable curvature
   (`TauCeti.CompactMatrixStructureGroup.isFiniteEnergyPotential_iff`).
+* `TauCeti.CompactMatrixStructureGroup.memLp_sqrt_half_bilinearHilbertSchmidtEnergy`: `|F|` is in
+  `Lᵖ` if `F` is.
+* `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.memLpLoc_sqrt_bilinearHilbertSchmidtEnergy`:
+  `|F|` is in `L^{d/2}_loc` for a rough potential.
 * `TauCeti.CompactMatrixStructureGroup.energy_dilate`: the scaling of the energy.
 * `TauCeti.CompactMatrixStructureGroup.energy_Ad`: invariance under constant gauge
   transformations.
@@ -156,6 +161,22 @@ theorem HasCurvatureOn.energy_lt_top_iff
       rw [mul_assoc]
       gcongr
       exact (F x).bilinearHilbertSchmidtEnergy_le_finrank_mul_finrank_mul_sq_norm⟩
+
+omit [BorelSpace E] in
+/-- A curvature in `Lᵖ` for the operator norm has its size `|F|` in `Lᵖ`: the normalisation `½` of
+`MeasureTheory.MemLp.sqrt_bilinearHilbertSchmidtEnergy`. -/
+theorem memLp_sqrt_half_bilinearHilbertSchmidtEnergy {p : ℝ≥0∞} {ν : Measure E}
+    (hF : MemLp F p ν) : MemLp (fun x ↦ √(2⁻¹ * (F x).bilinearHilbertSchmidtEnergy)) p ν := by
+  simpa only [Real.sqrt_mul (inv_nonneg.2 zero_le_two)] using
+    hF.sqrt_bilinearHilbertSchmidtEnergy.const_mul √2⁻¹
+
+/-- **The size `|F| = (½ ∑_{j,k} |F_{jk}|²)^{1/2}` of the curvature of a rough potential lies in
+`L^{d/2}_loc`**, in dimension `d`. -/
+theorem HasCurvatureOn.memLpLoc_sqrt_bilinearHilbertSchmidtEnergy [μ.IsAddHaarMeasure]
+    (h : S.HasCurvatureOn Ω A F μ) (hA : S.IsRoughPotential Ω A μ) :
+    MemLpLoc (finrank ℝ E / 2) Ω (fun x => √(2⁻¹ * (F x).bilinearHilbertSchmidtEnergy)) μ :=
+  memLpLoc_iff.2 fun K hKΩ hK =>
+    memLp_sqrt_half_bilinearHilbertSchmidtEnergy (memLpLoc_iff.1 (h.memLpLoc hA) K hKΩ hK)
 
 private theorem energy_Ad_le (g : S.group) (A : E → E →L[ℝ] S.NormedLieAlgebra) :
     S.energy Ω (fun x => (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L A x) μ ≤
