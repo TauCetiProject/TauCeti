@@ -29,23 +29,34 @@ Teichmüller representative `ω(u)` (`TauCeti.coe_normResidueSymbol_uniformizer`
 primitive `(q - 1)`-st root of unity, and its residue, which is the residue of `u`, generates
 `𝔽_qˣ`.
 
+The identity `σ α / α = ω(u)` holds for every representative `σ` of the geometric Artin symbol of a
+unit `u`, not only for tame generators. So such a `σ` acts on a `(q - 1)`-st root of a uniformizer
+by a root of unity in `F` that is congruent to `u`, and this is stated as a second result.
+
 ## Main results
 
-* `TauCeti.ClassFieldTheory.exists_zpowers_residue_eq_top_and_geometricArtinMap_eq`: an inertia
-  element whose tame character topologically generates is the geometric Artin symbol of a unit
-  whose residue generates the multiplicative group of the residue field.
-* `ClassFieldTheory.exists_rootsOfUnity_mul_inv_mem_unitFiltration_one_of_geometricArtinMap_eq`:
-  a geometric Artin representative of a unit `u` acts on a `(q - 1)`-st root of a uniformizer by
-  the Teichmüller representative of `u`, which is congruent to `u`.
+Both are in the namespace `TauCeti.ClassFieldTheory`.
+
+* `exists_zpowers_residue_eq_top_and_geometricArtinMap_eq`: an inertia element whose tame character
+  topologically generates is the geometric Artin symbol of a unit whose residue generates the
+  multiplicative group of the residue field.
+* `exists_rootsOfUnity_mul_inv_mem_unitFiltration_one_of_geometricArtinMap_eq`: a geometric Artin
+  representative of a unit `u` acts on a `(q - 1)`-st root of a uniformizer by the Teichmüller
+  representative of `u`, which is congruent to `u`.
 
 ## Provenance
 
-This is the local counterpart of `New.IsPlaceOver.exists_isTameUnit` and of the predicate
-`New.IsPlaceOver.IsTameUnit` in `grh/src/Lib/ClassField/Local/ArtinMap.lean` of grh-lean
+The first result is the local counterpart of `New.IsPlaceOver.exists_isTameUnit` and of the
+predicate `New.IsPlaceOver.IsTameUnit` in `grh/src/Lib/ClassField/Local/ArtinMap.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC). The statement there concerns one chosen tame generator;
 here it is proved for every tame generator. The proof goes through the tame formula for the
 norm-residue symbol and the tame character of the local field.
+
+The second result is the local form of `New.IsPlaceOver.valuation_sub_lt_one_iff_of_localArtin_eq`
+in `src/Lib/ClassField/Local/ArtinMap.lean` of the community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 
 ## References
 

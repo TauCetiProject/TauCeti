@@ -13,11 +13,11 @@ import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 /-!
 # Evaluating a power of a character on the image of `thetaCharMulEquiv`
 
-Let `k` be a finite field with `q` elements, `T` a multiplicative character of a field `K ⊇ k`
-that is injective on `kˣ`, and `χ` a character of `k`. If `T z` is the `a`-th power of the
-standard primitive `(q ^ f - 1)`-st root of unity in `ℂ` and `z ^ (1 + q + ⋯ + q ^ (f - 1))` is a
-`u ∈ k`, then `T ^ a` takes the value `χ u` at `T.thetaCharMulEquiv hT χ`
-(`MulChar.pow_apply_thetaCharMulEquiv_of_pow_geom_sum_eq`).
+Let `k` be a finite field with `q` elements, `T` a multiplicative character of a nontrivial
+commutative `k`-algebra `K` that is injective on `kˣ`, and `χ` a character of `k`. If `T z` is the
+`a`-th power of the standard primitive `(q ^ f - 1)`-st root of unity in `ℂ` and
+`z ^ (1 + q + ⋯ + q ^ (f - 1))` is a `u ∈ k`, then `T ^ a` takes the value `χ u` at
+`T.thetaCharMulEquiv hT χ` (`MulChar.pow_apply_thetaCharMulEquiv_of_pow_geom_sum_eq`).
 
 `MulChar.pow_apply_thetaCharMulEquiv_of_valuation_pow_geom_sum_sub_lt_one` derives the hypothesis
 on `z` from a congruence: `z` is the image `φ t` of an integral element `t` under a map `φ` that
@@ -45,8 +45,8 @@ namespace MulChar
 `q` is the cardinality of `k`, and `z ^ (1 + q + ⋯ + q ^ (f - 1)) = u`, then
 `(T ^ a) (thetaCharMulEquiv χ) = χ u`. -/
 theorem pow_apply_thetaCharMulEquiv_of_pow_geom_sum_eq
-    {k K : Type*} [Field k] [Finite k] [Field K] [Algebra k K] (T : MulChar K ℂ)
-    (hT : ∀ x : kˣ, T (algebraMap k K x) = 1 → x = 1) (χ : MulChar k ℂ)
+    {k K : Type*} [Field k] [Finite k] [CommRing K] [Nontrivial K] [Algebra k K]
+    (T : MulChar K ℂ) (hT : ∀ x : kˣ, T (algebraMap k K x) = 1 → x = 1) (χ : MulChar k ℂ)
     {f a : ℕ} (hf : f ≠ 0) {z : K} {u : k}
     (hz : T z = Complex.exp (2 * Real.pi * Complex.I / (Nat.card k ^ f - 1 : ℕ)) ^ a)
     (hres : z ^ (∑ i ∈ Finset.range f, Nat.card k ^ i) = algebraMap k K u) :
@@ -69,7 +69,7 @@ valuation subring `A` of `Ω`. If `T (φ t)` is the `a`-th power of the standard
 `x : R` whose image in `F` is that of `u ∈ k`, then `(T ^ a) (thetaCharMulEquiv χ) = χ u`. -/
 theorem pow_apply_thetaCharMulEquiv_of_valuation_pow_geom_sum_sub_lt_one
     {R Ω k F : Type*} [CommRing R] [Field Ω] [Algebra R Ω] [Field k] [Finite k]
-    [Field F] [Algebra R F] [Algebra k F] {A : ValuationSubring Ω}
+    [CommRing F] [Nontrivial F] [Algebra R F] [Algebra k F] {A : ValuationSubring Ω}
     (T : MulChar F ℂ) (hT : ∀ x : kˣ, T (algebraMap k F x) = 1 → x = 1)
     (χ : MulChar k ℂ) {f a : ℕ} (hf : f ≠ 0) {u : k} {x : R}
     (hx : algebraMap R F x = algebraMap k F u)

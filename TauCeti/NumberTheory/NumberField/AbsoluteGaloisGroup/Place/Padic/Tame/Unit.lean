@@ -24,7 +24,7 @@ The local module also describes how the geometric Artin symbol of a unit acts on
 of a uniformizer, where `q` is the cardinality of the residue field. This file restates that at `A`:
 for a `(q - 1)`-st root `z ∈ Ω` of an element of `K` that is a uniformizer at `v`, the Artin symbol
 `s` of a unit `u` sends `z` to `ζ z`, where `ζ` is a root of unity with `ζ u⁻¹` a principal unit.
-It is the input for reading residues off tame exponents (`Tame/ArtinValue.lean`).
+It is the input for reading residues off tame exponents (`Tame/Artin/Value.lean`).
 
 ## Main results
 
