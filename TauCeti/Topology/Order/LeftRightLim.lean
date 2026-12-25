@@ -36,6 +36,8 @@ function at its jump, when the jump time is not isolated on the left.
   side, provided the point is not isolated on that side.
 * `Filter.Tendsto.leftLim_nhdsGT`: if `f` converges from the right at `x` in a regular space, its
   strict left limit also converges from the right to the same limit.
+* `Filter.Tendsto.comp_min_const_of_forall_lt`: the limit of a function stopped at a constant, along
+  times `< t` which eventually pass every `u < t`.
 * `Filter.Tendsto.comp_min_const_nhdsLT`: the limit from the left of a function stopped at a
   constant.
 * `TauCeti.leftLim_ite_le`: the left limit of a step function at its jump is the value before it.
@@ -210,19 +212,30 @@ end TauCeti
 
 end RightConvergence
 
+/-- Along times `g a < t` which eventually pass every `u < t`, a path stopped at the constant time
+`u` tends to the value `f u` if `u < t`, and to the limit `l` of `f` along these times if `t ≤ u`.
+The times `g a` may stay at the predecessor of `t`, when there is one. -/
+theorem Filter.Tendsto.comp_min_const_of_forall_lt {α X Y : Type*} [LinearOrder X]
+    [TopologicalSpace Y] {k : Filter α} {g : α → X} {f : X → Y} {t : X} {l : Y}
+    (hf : Tendsto (fun a ↦ f (g a)) k (𝓝 l)) (hgt : ∀ᶠ a in k, g a < t)
+    (hg : ∀ u < t, ∀ᶠ a in k, u ≤ g a) (u : X) :
+    Tendsto (fun a ↦ f (min (g a) u)) k (𝓝 (if t ≤ u then l else f u)) := by
+  split_ifs with htu
+  · refine hf.congr' ?_
+    filter_upwards [hgt] with a ha
+    rw [min_eq_left (ha.trans_le htu).le]
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [hg u (lt_of_not_ge htu)] with a ha
+    rw [min_eq_right ha]
+
 /-- Along times increasing strictly to `t`, a path stopped at the constant time `u` tends to the
 value `f u` if `u < t`, and to the left limit `l` of `f` at `t` if `t ≤ u`. -/
 theorem Filter.Tendsto.comp_min_const_nhdsLT {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
     [ClosedIicTopology X] [TopologicalSpace Y] {f : X → Y} {t : X} {l : Y}
     (hf : Tendsto f (𝓝[<] t) (𝓝 l)) (u : X) :
-    Tendsto (fun s ↦ f (min s u)) (𝓝[<] t) (𝓝 (if t ≤ u then l else f u)) := by
-  split_ifs with htu
-  · refine hf.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with s hs
-    rw [min_eq_left (le_of_lt (lt_of_lt_of_le hs htu))]
-  · refine tendsto_const_nhds.congr' ?_
-    filter_upwards [Ioo_mem_nhdsLT (lt_of_not_ge htu)] with s hs
-    rw [min_eq_right hs.1.le]
+    Tendsto (fun s ↦ f (min s u)) (𝓝[<] t) (𝓝 (if t ≤ u then l else f u)) :=
+  hf.comp_min_const_of_forall_lt self_mem_nhdsWithin
+    (fun _ hu ↦ mem_of_superset (Ioo_mem_nhdsLT hu) fun _ hs ↦ hs.1.le) u
 
 /-- The left limit of a single step at its jump time is the value before the step. -/
 @[simp] theorem TauCeti.leftLim_ite_le {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι]

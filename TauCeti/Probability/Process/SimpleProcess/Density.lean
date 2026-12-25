@@ -40,6 +40,8 @@ initial slice `{⊥} × Ω`.
   predictable sets, times a constant, is the process of a simple process. In particular
   (`MeasureTheory.Filtration.exists_simpleProcess_eq_indicator_Iic_prod_univ`) a process which is
   constant up to a time `T` and vanishes after `T` is the process of a simple process.
+* `TauCeti.SimpleProcess.exists_forall_norm_le_norm`: a simple process is dominated in norm by a
+  simple process with values in any given nontrivial space.
 * `TauCeti.SimpleProcess.exists_eLpNorm_sub_lt`: simple processes approximate strongly predictable
   processes in `Lᵖ(ν)`.
 * `TauCeti.SimpleProcess.denseRange_toL2Predictable`: simple processes are dense in
@@ -157,6 +159,29 @@ theorem _root_.MeasureTheory.Filtration.exists_simpleProcess_eq_indicator_Iic_pr
       (𝓕.Ioc_prod_mem_elementarySets ⊥ T .univ)) c
   exact ⟨W, by
     rw [hW, sUnion_pair, ← union_prod, ← insert_eq, insert_left_Ioc bot_le, Icc_bot]⟩
+
+/-- The process of a simple process vanishes after some time, which does not depend on `ω`. -/
+theorem exists_forall_lt_apply_eq_zero (V : SimpleProcess E 𝓕) :
+    ∃ T, ∀ t ω, T < t → V t ω = 0 := by
+  refine ⟨V.value.support.sup Prod.snd, fun t ω ht ↦ ?_⟩
+  rw [V.apply_of_ne_bot (bot_le.trans_lt ht).ne']
+  exact Finset.sum_eq_zero fun p hp ↦ indicator_of_notMem
+    (fun h ↦ (h.2.trans (Finset.le_sup (f := Prod.snd) hp)).not_gt ht) _
+
+/-- Every simple process is dominated in norm by a simple process with values in any given
+nontrivial space. -/
+theorem exists_forall_norm_le_norm {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [Nontrivial E'] (V : SimpleProcess E 𝓕) :
+    ∃ W : SimpleProcess E' 𝓕, ∀ t ω, ‖V t ω‖ ≤ ‖W t ω‖ := by
+  obtain ⟨C, hC⟩ := V.exists_norm_coe_le
+  obtain ⟨T, hT⟩ := V.exists_forall_lt_apply_eq_zero
+  obtain ⟨e, he⟩ := exists_norm_eq E' (le_max_left 0 C)
+  obtain ⟨W, hW⟩ := 𝓕.exists_simpleProcess_eq_indicator_Iic_prod_univ T e
+  refine ⟨W, fun t ω ↦ ?_⟩
+  rw [← uncurry_apply_pair ⇑W, hW]
+  rcases le_or_gt t T with ht | ht
+  · simpa [ht, he] using Or.inr (hC t ω)
+  · simp [hT t ω ht]
 
 /-! ### Approximation in `Lᵖ` of the predictable σ-algebra -/
 
