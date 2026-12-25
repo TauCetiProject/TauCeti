@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.Flow.LocalProduct
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Order.Filter.Ultrafilter.Basic
 import TauCeti.Dynamics.Flow.Basic
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # Shadowing for flows with hyperbolic local product structure
@@ -252,10 +253,8 @@ theorem exists_forall_dist_apply_le [CompactSpace X]
       rw [add_zero, zero_add] at h₀
       rw [show S j - v j + t = (t - v j) + S j by ring, g.map_add,
         show g t (x j) = g (t - v j) (g (v j) (x j)) by rw [← g.map_add, sub_add_cancel]]
-      linarith [dist_triangle4 (g (t - v j) (g (S j) (g (-S K) (y K)))) (g (S j) (g (-S K) (y K)))
-        (g (v j) (x j)) (g (t - v j) (g (v j) (x j))), hdisp _ hsmall (g (S j) (g (-S K) (y K))),
-        hdisp _ hsmall (g (v j) (x j)),
-        dist_comm (g (v j) (x j)) (g (t - v j) (g (v j) (x j)))]
+      linarith [dist_le_dist_add_add (hdisp _ hsmall (g (S j) (g (-S K) (y K))))
+        (hdisp _ hsmall (g (v j) (x j)))]
 
 /-- Start times that follow the lengths `T j` up to an error `β` for `-n ≤ j < n` are bounded for
 each `j`, independently of `n`. -/

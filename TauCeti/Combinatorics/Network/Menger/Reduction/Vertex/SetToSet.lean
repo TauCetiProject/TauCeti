@@ -27,9 +27,9 @@ into an instance of max-flow/min-cut, recovering actual separators and path fami
 * `TauCeti.setSeparator_of_arrowSum_setVertexMengerCapacity_lt`: a cut cheaper than `M` crosses
   only split arrows, and its crossing split arrows form a separator between `A` and `B` of exactly
   the capacity of the cut. The separator may meet `A ∪ B`.
-* `TauCeti.exists_arrowSum_setVertexMengerCapacity_le_of_setSeparator`: conversely, every
-  separator between `A` and `B` gives a cut of no greater capacity; with the separator of all
-  vertices, some cut is cheaper than `M`.
+* `TauCeti.setSeparator_iff_exists_arrowSum_setVertexMengerCapacity_eq`: the separators
+  between `A` and `B` are exactly the sets of cut vertices of terminal cuts whose capacity equals
+  the weight of those vertices.
 * `TauCeti.Flow.IsMaximum.exists_setSeparator_sum_eq_val`: a maximum flow has the value of the
   weight of some separator.
 * `TauCeti.PathCycleDecomposition.exists_paths_card_eq_val_setVertexMenger`: an integral flow
@@ -160,69 +160,64 @@ theorem setSeparator_of_arrowSum_setVertexMengerCapacity_lt (hσ : inr false ∈
         (eq_empty_iff_forall_notMem.1 hF) ⟨v, w, e⟩ ((mem_cutArrows Q _).2 ⟨hv, h⟩)) hw
   exact (eq_empty_iff_forall_notMem.1 hB) (b, true) (mem_inter.2 ⟨mem_exits.2 ⟨hb, rfl⟩, hb'⟩)
 
-/-- **Separators give cuts.** Every set `X` of vertices meeting every walk from a vertex of `A` to
-a vertex of `B` gives a cut between the fresh terminals whose capacity is at most the weight of
-`X`. -/
-theorem exists_arrowSum_setVertexMengerCapacity_le_of_setSeparator (c : V → ℕ) {X : Finset V}
-    (hX : ∀ a ∈ A, ∀ b ∈ B, ¬ReachableAvoiding Q (X : Set V) a b) :
-    ∃ S : Finset ((V × Bool) ⊕ Bool), inr false ∈ S ∧ inr true ∉ S ∧
-      arrowSum (setVertexMengerCapacity (Q := Q) c A B) S Sᶜ ≤ ∑ v ∈ X, (c v : ℤ) := by
+/-- A set `X` separates `A` from `B` if and only if some cut between the fresh terminals has
+cut vertices exactly `X` and capacity equal to the weight of `X`. -/
+theorem setSeparator_iff_exists_arrowSum_setVertexMengerCapacity_eq (c : V → ℕ) (X : Finset V) :
+    (∀ a ∈ A, ∀ b ∈ B, ¬ReachableAvoiding Q (X : Set V) a b) ↔
+      ∃ S : Finset ((V × Bool) ⊕ Bool), inr false ∈ S ∧ inr true ∉ S ∧
+        cutVertices S.toLeft = X ∧
+        arrowSum (setVertexMengerCapacity (Q := Q) c A B) S Sᶜ = ∑ v ∈ X, (c v : ℤ) := by
   classical
-  -- The exits in the cut are those of the vertices reachable from `A` avoiding `X`; the entrances
-  -- are those of `A` and of the vertices one arrow beyond.
-  let R : V → Prop := fun y ↦ ∃ a ∈ A, ReachableAvoiding Q (X : Set V) a y
-  let T : Finset (V × Bool) :=
-    {x | if x.2 then R x.1 else x.1 ∈ A ∨ ∃ y, R y ∧ Nonempty (Q y x.1)}
-  have hT {v : V} {d : Bool} :
-      (v, d) ∈ T ↔ if d then R v else v ∈ A ∨ ∃ y, R y ∧ Nonempty (Q y v) := by
-    simp [T]
-  refine ⟨T.disjSum {false}, by simp, by simp, ?_⟩
-  have hentrances : entrances A \ T = ∅ := by
-    refine sdiff_eq_empty_iff_subset.2 fun x hx ↦ ?_
-    obtain ⟨hxA, hx2⟩ := mem_entrances.1 hx
-    obtain ⟨v, d⟩ := x
-    subst hx2
-    exact hT.2 (by simpa using Or.inl hxA)
-  have hexits : exits B ∩ T = ∅ := by
-    refine eq_empty_iff_forall_notMem.2 fun x hx ↦ ?_
-    obtain ⟨hxB, hxT⟩ := mem_inter.1 hx
-    obtain ⟨hb, hx2⟩ := mem_exits.1 hxB
-    obtain ⟨v, d⟩ := x
-    subst hx2
-    obtain ⟨a, ha, hav⟩ := by simpa using hT.1 hxT
-    exact hX a ha v hb hav
-  have harrows : cutArrows Q T = ∅ := by
-    refine eq_empty_iff_forall_notMem.2 fun ⟨y, x, e⟩ he ↦ ?_
-    obtain ⟨hy, hx⟩ := (mem_cutArrows Q T).1 he
-    exact hx (hT.2 (by simpa using Or.inr ⟨y, by simpa using hT.1 hy, ⟨e⟩⟩))
-  have hvertices : cutVertices T ⊆ X := by
-    intro v hv
-    obtain ⟨hentrance, hexit⟩ := (mem_cutVertices T).1 hv
-    by_contra hvX
-    have hvX' : v ∉ (X : Set V) := by simpa using hvX
-    refine hexit (hT.2 ?_)
-    simp only [↓reduceIte]
-    rcases (by simpa using hT.1 hentrance : v ∈ A ∨ ∃ y, R y ∧ Nonempty (Q y v)) with
-      hvA | ⟨y, ⟨a, ha, hay⟩, ⟨e⟩⟩
-    · exact ⟨v, hvA, ReachableAvoiding.refl hvX'⟩
-    · exact ⟨a, ha, hay.tail e hvX'⟩
-  rw [arrowSum_setVertexMengerCapacity c (by simp) (by simp), toLeft_disjSum, hentrances,
-    hexits, harrows]
-  simpa using sum_le_sum_of_subset_of_nonneg hvertices fun _ _ _ ↦ Int.natCast_nonneg _
+  constructor
+  · intro hX
+    -- Include both copies of every reachable vertex and the entrance of every vertex of X.
+    let R (v : V) := ∃ a ∈ A, ReachableAvoiding Q (X : Set V) a v
+    let T : Finset (V × Bool) := {x | x.2 = false ∧ x.1 ∈ X ∨ R x.1}
+    have hin (v : V) : (v, false) ∈ T ↔ v ∈ X ∨ R v := by simp [T]
+    have hout (v : V) : (v, true) ∈ T ↔ R v := by simp [T]
+    have hvertices : cutVertices T = X := by
+      ext v
+      rw [mem_cutVertices, hin, hout]
+      exact ⟨fun h ↦ h.1.resolve_right h.2, fun hv ↦
+        ⟨Or.inl hv, fun ⟨_, _, h⟩ ↦ h.target_notMem hv⟩⟩
+    have hentrances : entrances A \ T = ∅ := by
+      apply sdiff_eq_empty_iff_subset.mpr
+      rintro ⟨v, d⟩ h
+      obtain ⟨hv, rfl⟩ : v ∈ A ∧ d = false := mem_entrances.mp h
+      exact (hin v).mpr (or_iff_not_imp_left.mpr fun hx ↦ ⟨v, hv, .refl hx⟩)
+    have hexits : exits B ∩ T = ∅ := by
+      apply eq_empty_iff_forall_notMem.mpr
+      rintro ⟨v, d⟩ h
+      obtain ⟨hb, ht⟩ := mem_inter.mp h
+      obtain ⟨hv, rfl⟩ : v ∈ B ∧ d = true := mem_exits.mp hb
+      obtain ⟨a, ha, hav⟩ := (hout v).mp ht
+      exact hX a ha v hv hav
+    have harrows : cutArrows Q T = ∅ := by
+      refine eq_empty_iff_forall_notMem.mpr fun ⟨y, x, e⟩ he ↦ ?_
+      obtain ⟨hy, hx⟩ := (mem_cutArrows Q T).mp he
+      obtain ⟨a, ha, hay⟩ := (hout y).mp hy
+      exact hx ((hin x).mpr (or_iff_not_imp_left.mpr fun h ↦ ⟨a, ha, hay.tail e h⟩))
+    refine ⟨T.disjSum {false}, by simp, by simp, by simpa using hvertices, ?_⟩
+    rw [arrowSum_setVertexMengerCapacity c (by simp) (by simp), toLeft_disjSum, hvertices,
+      hentrances, hexits, harrows]
+    simp
+  · rintro ⟨S, hs, ht, rfl, he⟩
+    exact (setSeparator_of_arrowSum_setVertexMengerCapacity_lt hs ht
+      (he.trans_lt (sum_lt_vertexMengerBound c _))).1
 
 /-- Deleting all split arrows separates the fresh terminals, so some cut between them is cheaper
 than the large capacity. -/
 theorem exists_arrowSum_setVertexMengerCapacity_lt (c : V → ℕ) (A B : Finset V) :
     ∃ S : Finset ((V × Bool) ⊕ Bool), inr false ∈ S ∧ inr true ∉ S ∧
       arrowSum (setVertexMengerCapacity (Q := Q) c A B) S Sᶜ < vertexMengerBound c := by
-  obtain ⟨S, hσ, hτ, h⟩ := exists_arrowSum_setVertexMengerCapacity_le_of_setSeparator
-    (Q := Q) (A := A) (B := B) c (X := univ) fun _ _ _ _ h ↦ h.source_notMem (by simp)
+  obtain ⟨S, hσ, hτ, _, h⟩ :=
+    (setSeparator_iff_exists_arrowSum_setVertexMengerCapacity_eq
+      (Q := Q) (A := A) (B := B) c univ).mp fun _ _ _ _ h ↦ h.source_notMem (by simp)
   exact ⟨S, hσ, hτ, h.trans_lt (sum_lt_vertexMengerBound c univ)⟩
 
 /-- **Maximum flows give separators.** The value of a maximum flow of the split network with
 auxiliary terminals is the weight of a set of vertices meeting every walk from a vertex of `A` to
-a vertex of `B`. This theorem does not state minimality of that separator; it follows from
-`TauCeti.exists_arrowSum_setVertexMengerCapacity_le_of_setSeparator` and `Flow.val_le_arrowSum`. -/
+a vertex of `B`. -/
 theorem Flow.IsMaximum.exists_setSeparator_sum_eq_val
     {f : Flow (setVertexMengerCapacity (Q := Q) c A B) (inr false) (inr true)}
     (hf : f.IsMaximum) :
