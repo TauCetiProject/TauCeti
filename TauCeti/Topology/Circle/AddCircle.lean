@@ -58,6 +58,7 @@ on `(0, 1)`.
   class of `x`.
 * `AddCircle.re_toCircle_coe`, `AddCircle.im_toCircle_coe` — the real and imaginary parts of
   `AddCircle.toCircle` at the class of `t` are `cos (2πt / T)` and `sin (2πt / T)`.
+* `AddCircle.coe_mul_arg_toCircle` — the class of `T / (2π) * arg z` inverts `AddCircle.toCircle`.
 * `AddCircle.toCircle_half_period`, `AddCircle.coe_half_period_ne_zero` — the half period is sent
   to `-1`, so it is not `0`.
 * `AddCircle.coe_add_half_period_ne` — adding the half period moves every point.

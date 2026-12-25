@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Poisson.Dilation
+public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Periodic.Basic
 import Mathlib.Analysis.Convolution
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Poisson.Series
@@ -38,14 +39,12 @@ For `r ≠ 1`, the Poisson integral `P_r ∗ f` is `TauCeti.poissonDilation r f`
 * `TauCeti.circleConjugatePoissonKernel_one_left`,
   `TauCeti.tendsto_circleConjugatePoissonKernel`: `Q_1(t) = cot (πt)`, and `Q_r(t) → cot (πt)` as
   `r → 1`.
-* `TauCeti.circleConjugatePoissonKernel_neg_right` and `intervalIntegral.integral_eq_zero_of_odd`,
-  let `simp` reduce the symmetric interval integral to zero. Lean assigns zero to a nonintegrable
-  interval integral by convention, so this gives neither convergence nor a principal value at
-  singular radii.
+* `TauCeti.circleConjugatePoissonKernel_neg_right`: `Q_r` is odd.
 * `TauCeti.hasSum_circleConjugatePoissonKernel`,
   `TauCeti.hasSum_fourier_circleConjugatePoissonKernel`: the sine series and the Fourier series of
   `Q_r`, for `|r| < 1`.
-* `TauCeti.integral_circleConjugatePoissonKernel_smul_fourier`: the action on characters.
+* `TauCeti.integral_circleConjugatePoissonKernel_smul_fourier`: the action on characters, where
+  `-i sign(m)` is the symbol `Int.periodicHilbertSymbol` of the periodic Hilbert transform.
 * `TauCeti.integral_herglotzRieszKernel_mul_toCircle_smul`: the Herglotz–Riesz integral of `f` is
   `P_r ∗ f + i Q_r ∗ f` for `r ≠ 1`.
 * `MeasureTheory.Integrable.differentiableOn_poissonDilation_add_I_smul_integral`:
@@ -177,10 +176,11 @@ theorem hasSum_circleConjugatePoissonKernel {r : ℝ} (hr : |r| < 1) (t : ℝ) :
     AddCircle.im_toCircle_coe, div_one]
 
 /-- **The Fourier series of the conjugate Poisson kernel**: for `|r| < 1`,
-`Q_r(t) = ∑_{m ∈ ℤ} -i sign(m) r^{|m|} e^{2πimt}`. -/
+`Q_r(t) = ∑_{m ∈ ℤ} -i sign(m) r^{|m|} e^{2πimt}`, where `-i sign(m)` is
+`Int.periodicHilbertSymbol m`. -/
 theorem hasSum_fourier_circleConjugatePoissonKernel {r : ℝ} (hr : |r| < 1) (t : ℝ) :
     HasSum (fun m : ℤ ↦ AddCircle.fourier m (t : AddCircle (1 : ℝ)) •
-        (-I * (Int.sign m : ℂ) * (r : ℂ) ^ m.natAbs))
+        (Int.periodicHilbertSymbol m * (r : ℂ) ^ m.natAbs))
       (circleConjugatePoissonKernel r t : ℂ) := by
   simpa only [im_herglotzRieszKernel_mul_toCircle_one] using
     hasSum_fourier_im_herglotzRieszKernel hr (t : AddCircle (1 : ℝ))
@@ -201,12 +201,12 @@ private theorem setIntegral_circleConjugatePoissonKernel_smul {E : Type*} [Norme
   simp only [im_herglotzRieszKernel_mul_toCircle_one]
 
 /-- **The conjugate Poisson integral of a character**: `Q_r ∗ e_m = -i sign(m) r^{|m|} e_m` for
-`|r| < 1`, where `e_m(x) = e^{2πimx}`. -/
+`|r| < 1`, where `e_m(x) = e^{2πimx}` and `-i sign(m)` is `Int.periodicHilbertSymbol m`. -/
 theorem integral_circleConjugatePoissonKernel_smul_fourier {r : ℝ} (hr : |r| < 1) (m : ℤ)
     (x : AddCircle (1 : ℝ)) :
     ∫ t in Ioc (-1 / 2 : ℝ) (1 / 2), circleConjugatePoissonKernel r t •
         AddCircle.fourier m (x - (t : AddCircle (1 : ℝ))) =
-      -I * (Int.sign m : ℂ) * (r : ℂ) ^ m.natAbs * AddCircle.fourier m x := by
+      Int.periodicHilbertSymbol m * (r : ℂ) ^ m.natAbs * AddCircle.fourier m x := by
   have h := congrFun (AddCircle.fourierCoeff_eq_of_hasSum
     (hasSum_fourier_im_herglotzRieszKernel hr)) m
   rw [setIntegral_circleConjugatePoissonKernel_smul, ← h, AddCircle.fourierCoeff,
