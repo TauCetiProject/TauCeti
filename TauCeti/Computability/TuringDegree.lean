@@ -57,6 +57,9 @@ the degrees of sets faithfully.
 
 * `Set.mem_oracle_iff`: membership characterization of the value of a set oracle.
 * `Set.oracle_injective`: a set is determined by its oracle.
+* `Set.recursiveIn_oracle_iff_exists_computableIn_bool`,
+  `ComputableIn.recursiveIn_oracle_setOf_eq_true`: recursiveness of a set oracle relative to an
+  oracle set `O` is equivalent to deciding membership by an `O`-computable Boolean function.
 * `ManyOneReducible.turingReducible_oracle`, `OneOneReducible.turingReducible_oracle`: a many-one
   or one-one reduction of sets gives a Turing reduction of their oracles.
 * `TuringReducible.turingJoin_left`, `TuringReducible.turingJoin_right`,
@@ -173,6 +176,25 @@ theorem turingReducible_iff_computableIn_indicator (A : Set ℕ) (O : ℕ →. �
     TuringReducible A.oracle O ↔ ComputableIn {O} (A.indicator 1 : ℕ → ℕ) := by
   rw [TuringReducible, funext A.oracle_apply, ComputableIn]
 
+/-- A set oracle is recursive in `O` if and only if some `O`-computable Boolean function decides
+membership in the set. -/
+theorem recursiveIn_oracle_iff_exists_computableIn_bool (A : Set ℕ) (O : Set (ℕ →. ℕ)) :
+    RecursiveIn O A.oracle ↔ ∃ g : ℕ → Bool, ComputableIn O g ∧ ∀ n, g n = true ↔ n ∈ A := by
+  constructor
+  · intro hA
+    have hχ : ComputableIn O (A.indicator 1 : ℕ → ℕ) :=
+      RecursiveIn.of_eq hA fun n => A.oracle_apply n
+    refine ⟨fun n => A.indicator 1 n == 1,
+      (Primrec.beq.comp Primrec.id (Primrec.const 1)).computableIn.comp hχ, fun n => ?_⟩
+    by_cases hn : n ∈ A <;> simp [hn]
+  · rintro ⟨g, hg, hmem⟩
+    have h01 : Primrec fun b : Bool => cond b (1 : ℕ) 0 :=
+      Primrec.cond Primrec.id (Primrec.const 1) (Primrec.const 0)
+    refine (h01.computableIn.comp hg).recursiveIn.of_eq fun n => ?_
+    by_cases hn : n ∈ A
+    · simp [hn, (hmem n).2 hn]
+    · simp [hn, Bool.eq_false_iff.2 (mt (hmem n).1 hn)]
+
 /-- The empty set answers zero on every input. -/
 @[simp]
 theorem oracle_empty : (∅ : Set ℕ).oracle = fun _ => Part.some 0 := by
@@ -200,6 +222,12 @@ theorem empty_turingReducible (g : ℕ →. ℕ) : TuringReducible (∅ : Set �
   exact (Computable.const 0).partrec.turingReducible
 
 end Set
+
+/-- If `g : ℕ → Bool` is computable in `O`, then the oracle of `{n | g n = true}` is recursive in
+`O`. -/
+theorem ComputableIn.recursiveIn_oracle_setOf_eq_true {O : Set (ℕ →. ℕ)} {g : ℕ → Bool}
+    (hg : ComputableIn O g) : RecursiveIn O {n | g n = true}.oracle :=
+  (Set.recursiveIn_oracle_iff_exists_computableIn_bool _ O).2 ⟨g, hg, fun _ => Iff.rfl⟩
 
 /-- A partial function is Turing reducible to the empty oracle exactly when it is partial
 computable. This is a `simp↓` lemma so that it fires before `Set.oracle_empty`. -/

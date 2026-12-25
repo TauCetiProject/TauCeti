@@ -273,18 +273,6 @@ theorem exists_computableIn_isDNC2_iff_forall_extends_bool (O : Set (ℕ →. �
   · exact hext e true (Part.mem_map (· == 0) h0)
   · exact hext e false (Part.mem_map (· == 0) h1)
 
-private theorem exists_recursiveIn_oracle_separates {O : Set (ℕ →. ℕ)} {A B : Set ℕ}
-    {g : ℕ → Bool} (hg : ComputableIn O g)
-    (hgA : ∀ n ∈ A, g n = true) (hgB : ∀ n ∈ B, g n = false) :
-    ∃ C : Set ℕ, RecursiveIn O C.oracle ∧ A ⊆ C ∧ Disjoint C B := by
-  have h01 : Primrec fun b : Bool => cond b (1 : ℕ) 0 :=
-    Primrec.cond Primrec.id (Primrec.const 1) (Primrec.const 0)
-  refine ⟨{n | g n = true},
-    (h01.computableIn.comp hg).recursiveIn.of_eq fun n => ?_,
-    hgA, Set.disjoint_left.2 fun n hnC hnB => ?_⟩
-  · cases h : g n <;> simp [h]
-  · simp [hgB n hnB] at hnC
-
 /-- The oracle set `O` computes a `DNC₂(X)` function if and only if every pair of disjoint `Σ⁰₁(X)`
 subsets of `ℕ` is separated by a set whose oracle is `O`-recursive [DM, Prop. 2.8.14,
 Thm. 2.8.25]. -/
@@ -295,7 +283,8 @@ theorem exists_computableIn_isDNC2_iff_forall_separates_isSigma_one (O : Set (�
   constructor
   · rintro ⟨_, hO, hf⟩ A B hA hB hAB
     obtain ⟨g, hg, hgA, hgB⟩ := hf.exists_computableIn_separates_isSigma_one hO hA hB hAB
-    exact exists_recursiveIn_oracle_separates hg hgA hgB
+    exact ⟨{n | g n = true}, hg.recursiveIn_oracle_setOf_eq_true, hgA,
+      Set.disjoint_left.2 fun n hnC hnB => Bool.noConfusion (hnC.symm.trans (hgB n hnB))⟩
   · intro h
     let A : Set ℕ := {e | 0 ∈ Code.eval X.oracle (ofNat Code e) e}
     let B : Set ℕ := {e | 1 ∈ Code.eval X.oracle (ofNat Code e) e}
@@ -313,15 +302,9 @@ theorem exists_computableIn_isDNC2_iff_forall_separates_isSigma_one (O : Set (�
     have hAB : Disjoint A B := Set.disjoint_left.2 fun e h0 h1 =>
       zero_ne_one (Part.mem_unique h0 h1)
     obtain ⟨C, hCO, hAC, hCB⟩ := h A B hA hB hAB
-    have hχ : ComputableIn O (C.indicator 1 : ℕ → ℕ) := by
-      unfold ComputableIn
-      exact hCO.of_eq C.oracle_apply
-    let f : ℕ → Bool := fun n => C.indicator 1 n == 1
-    have hf : ComputableIn O f :=
-      (Primrec.beq.comp Primrec.id (Primrec.const 1)).computableIn.comp hχ
-    refine ⟨f, hf, isDNC2_iff_separates_diagonal.2 fun e => ⟨fun h0 => ?_, fun h1 => ?_⟩⟩
-    · simp [f, hAC h0]
-    · simp [f, Set.disjoint_right.1 hCB h1]
+    obtain ⟨f, hf, hC⟩ := (C.recursiveIn_oracle_iff_exists_computableIn_bool O).1 hCO
+    refine ⟨f, hf, isDNC2_iff_separates_diagonal.2 fun e => ⟨fun h0 => (hC e).2 (hAC h0),
+      fun h1 => Bool.eq_false_iff.2 fun ht => Set.disjoint_left.1 hCB ((hC e).1 ht) h1⟩⟩
 
 /-- The oracle set `O` computes a `DNC₂(X)` function if and only if for every pair of `Π⁰₁(X)`
 predicates on `ℕ`, an `O`-computable function selects a true disjunct wherever one holds
@@ -337,7 +320,8 @@ theorem exists_computableIn_isDNC2_iff_forall_select_isPi_one (O : Set (ℕ →.
   obtain ⟨g, hg, hsel⟩ := h (fun n => n ∉ A) (fun n => n ∉ B)
     (isPi_not_iff.2 hA) (isPi_not_iff.2 hB)
   obtain ⟨hgA, hgB⟩ := hAB.separates_of_select_notMem hsel
-  exact exists_recursiveIn_oracle_separates hg hgA hgB
+  exact ⟨{n | g n = true}, hg.recursiveIn_oracle_setOf_eq_true, hgA,
+    Set.disjoint_left.2 fun n hnC hnB => Bool.noConfusion (hnC.symm.trans (hgB n hnB))⟩
 
 /-- The oracle set `O` computes a `DNC₂(X)` function if and only if a single `O`-computable
 function uniformly selects a diverging program from any pair of single-oracle programs at least
