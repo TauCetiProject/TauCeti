@@ -157,22 +157,19 @@ theorem mem_closure_setOf_exists_pos_mem_periods_iff [CompactSpace X]
     (h : HasFlowHyperbolicLocalProductStructure g) {x : X} :
     x ∈ closure {z | ∃ T > (0 : ℝ), T ∈ g.periods z} ↔
       ∀ U ∈ 𝓝 x, ∀ R : ℝ, ∃ T ≥ R, (g T '' U ∩ U).Nonempty := by
-  refine ⟨fun hx U hU R ↦ ?_, fun hx ↦ Metric.mem_closure_iff.2 fun r hr ↦ ?_⟩
-  · -- a periodic point of `U` returns to `U` at all multiples of its period
-    obtain ⟨z, hzU, T, hT, hz⟩ := mem_closure_iff_nhds.1 hx U hU
-    obtain ⟨n, hn⟩ := Archimedean.arch R hT
-    exact ⟨n • T, hn, z, ⟨z, hzU, (mem_periods g).1 (nsmul_mem hz n)⟩, hzU⟩
-  · obtain ⟨η, hη, R, hR, hclose⟩ :=
-      h.exists_mem_periods_forall_dist_apply_le (show 0 < r / 3 by positivity)
-    -- a point `y` near `x` that returns near `x` after a long time
-    obtain ⟨T, hT, _, ⟨y, hy, rfl⟩, hTy⟩ := hx _
-      (Metric.ball_mem_nhds x (show 0 < min (r / 3) (η / 2) by positivity)) R
-    rw [Metric.mem_ball, lt_min_iff] at hy hTy
-    obtain ⟨z, T', hT'₀, hT', -, hz⟩ := hclose y T hT
-      (by linarith [dist_triangle_right (g T y) y x])
-    have h₀ := hz 0 ⟨le_rfl, hR.le.trans hT⟩
-    rw [g.map_zero_apply, g.map_zero_apply] at h₀
-    exact ⟨z, ⟨T', hT'₀, hT'⟩, by linarith [dist_triangle_right x z y, dist_comm x y]⟩
+  refine ⟨fun hx _ hU R ↦ g.exists_ge_and_image_inter_nonempty_of_mem_closure hx hU R,
+    fun hx ↦ Metric.mem_closure_iff.2 fun r hr ↦ ?_⟩
+  obtain ⟨η, hη, R, hR, hclose⟩ :=
+    h.exists_mem_periods_forall_dist_apply_le (show 0 < r / 3 by positivity)
+  -- a point `y` near `x` that returns near `x` after a long time
+  obtain ⟨T, hT, _, ⟨y, hy, rfl⟩, hTy⟩ := hx _
+    (Metric.ball_mem_nhds x (show 0 < min (r / 3) (η / 2) by positivity)) R
+  rw [Metric.mem_ball, lt_min_iff] at hy hTy
+  obtain ⟨z, T', hT'₀, hT', -, hz⟩ := hclose y T hT
+    (by linarith [dist_triangle_right (g T y) y x])
+  have h₀ := hz 0 ⟨le_rfl, hR.le.trans hT⟩
+  rw [g.map_zero_apply, g.map_zero_apply] at h₀
+  exact ⟨z, ⟨T', hT'₀, hT'⟩, by linarith [dist_triangle_right x z y, dist_comm x y]⟩
 
 /-- **Density of periodic orbits.** For a flow on a compact metric space with hyperbolic local
 product structure which is topologically transitive in forward time, the points with a positive
