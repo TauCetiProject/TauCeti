@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -62,20 +63,15 @@ variable [CommRing R] {T M : Matrix m m R}
 /-- A similarity by an upper triangular matrix keeps an upper triangular matrix upper
 triangular. -/
 theorem IsUpperTriangular.mul_mul_inv (hT : T.IsUpperTriangular) (hM : M.IsUpperTriangular) :
-    (T * M * T⁻¹).IsUpperTriangular := by
-  by_cases hdet : IsUnit T.det
-  · let _ := invertibleOfIsUnitDet T hdet
-    exact (hT.mul hM).mul (blockTriangular_inv_of_blockTriangular hT)
-  · rw [nonsing_inv_apply_not_isUnit T hdet, Matrix.mul_zero]
-    exact BlockTriangular.zero
+    (T * M * T⁻¹).IsUpperTriangular :=
+  (hT.mul hM).mul (BlockTriangular.inv hT)
 
 /-- A similarity by a nonsingular upper triangular matrix keeps the diagonal of an upper
 triangular matrix. -/
 theorem IsUpperTriangular.diag_mul_mul_inv (hT : T.IsUpperTriangular) (hM : M.IsUpperTriangular)
     (hdet : IsUnit T.det) : (T * M * T⁻¹).diag = M.diag := by
-  let _ := invertibleOfIsUnitDet T hdet
   have hTM : (T * M).IsUpperTriangular := hT.mul hM
-  rw [hTM.diag_mul (blockTriangular_inv_of_blockTriangular hT), hT.diag_mul hM, mul_right_comm,
+  rw [hTM.diag_mul (BlockTriangular.inv hT), hT.diag_mul hM, mul_right_comm,
     mul_comm T.diag T⁻¹.diag, BlockTriangular.diag_inv_mul_diag Function.injective_id hT hdet,
     one_mul]
 

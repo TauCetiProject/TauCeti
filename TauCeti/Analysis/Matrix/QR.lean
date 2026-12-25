@@ -13,6 +13,7 @@ import Mathlib.Analysis.CStarAlgebra.Matrix
 import TauCeti.Analysis.Matrix.LDL
 import TauCeti.Analysis.Matrix.Triangular
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Cholesky.Equiv
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Triangular
@@ -409,13 +410,13 @@ theorem exists_phase_tendsto_of_tendsto_mul {P V : ι → Matrix n n 𝕜} {U T 
       Tendsto (fun k ↦ (diagonal (s k))ᴴ * V k) l (𝓝 T) := by
   have hUU : Uᴴ * U = 1 := Unitary.star_mul_self_of_mem hU
   have hUU' : U * Uᴴ = 1 := Unitary.mul_star_self_of_mem hU
-  let _ := invertibleOfIsUnitDet T (isUnit_iff_ne_zero.mpr hdet)
   -- Apply the previous lemma to `W k = Uᴴ * P k` and `N k = V k * T⁻¹`.
   have hW := tendsto_mul_diagonal_conjPhase (l := l)
     (fun k ↦ mul_mem (Unitary.star_mem hU) (hP k))
-    (fun k ↦ (hV k).mul (blockTriangular_inv_of_blockTriangular hT)) (by
+    (fun k ↦ (hV k).mul (BlockTriangular.inv hT)) (by
       have hlim := (h.const_mul Uᴴ).mul_const T⁻¹
-      rw [Matrix.mul_mul_of_mul_eq hUU, Matrix.one_mul, mul_inv_of_invertible] at hlim
+      rw [Matrix.mul_mul_of_mul_eq hUU, Matrix.one_mul,
+        mul_nonsing_inv T (isUnit_iff_ne_zero.mpr hdet)] at hlim
       simpa only [star_eq_conjTranspose, Matrix.mul_assoc] using hlim)
   have hPs := hW.const_mul U
   simp only [star_eq_conjTranspose, ← Matrix.mul_assoc, hUU', Matrix.one_mul,
