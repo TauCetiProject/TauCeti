@@ -34,8 +34,8 @@ For the first, `γ(b, x)` is `Γ(b) x^b e^{−x} 𝐅(1; b + 1; x)`, and the ser
 term by term. For the second, `Γ(b, x) = x^b ∫₀^∞ (1 + v)^{b−1} e^{−(1+v)x} dv`; Fubini's theorem
 turns the transform into `Γ(a + b) ∫₀^∞ (1 + v)^{b−1} (1 + s + v)^{−(a+b)} dv`, which is Euler's
 half-line integral (DLMF 15.6.2_5) at `z = s/(1 + s)`. It converges for `Re s > −1`, and there the
-formula holds with the principal branch of the Gauss function; the Gauss series itself converges
-exactly when `Re s > −1/2`.
+formula holds with the principal branch of the Gauss function. The point `s/(1 + s)` lies in the
+open unit disk, where the Gauss series converges, exactly when `Re s > −1/2`.
 
 The special cases are `a = 1` (Laplace transforms) and `s = 0` (Mellin transforms). The Mellin
 transform of `γ(b, ·)` needs `Re a < 0` and follows from Fubini's theorem applied to
@@ -43,21 +43,21 @@ transform of `γ(b, ·)` needs `Re a < 0` and follows from Fubini's theorem appl
 
 ## Main results
 
-* `Complex.integral_exp_neg_mul_mul_regularizedGamma_Ioi`: the Laplace transform of `P(b, ·)`
+* `TauCeti.integral_exp_neg_mul_mul_regularizedGamma_Ioi`: the Laplace transform of `P(b, ·)`
   (DLMF 8.14.1).
-* `Complex.integral_exp_neg_mul_mul_upperIncompleteGamma_Ioi`: the Laplace transform of `Γ(b, ·)`
+* `TauCeti.integral_exp_neg_mul_mul_upperIncompleteGamma_Ioi`: the Laplace transform of `Γ(b, ·)`
   for `a ≠ 0` and `b ≠ 0` (DLMF 8.14.2), with the limiting cases
-  `Complex.integral_exp_neg_mul_mul_upperIncompleteGamma_zero_Ioi` at `b = 0` and
-  `Complex.integral_upperIncompleteGamma_Ioi` at `a = 0`.
-* `Complex.integral_cpow_mul_lowerIncompleteGamma_Ioi` and
-  `Complex.integral_cpow_mul_upperIncompleteGamma_Ioi`: the Mellin transforms of `γ(b, ·)` and
+  `TauCeti.integral_exp_neg_mul_mul_upperIncompleteGamma_zero_Ioi` at `b = 0` and
+  `TauCeti.integral_upperIncompleteGamma_Ioi` at `a = 0`.
+* `TauCeti.integral_cpow_mul_lowerIncompleteGamma_Ioi` and
+  `TauCeti.integral_cpow_mul_upperIncompleteGamma_Ioi`: the Mellin transforms of `γ(b, ·)` and
   `Γ(b, ·)` (DLMF 8.14.3 and 8.14.4).
-* `Complex.integral_cpow_mul_exp_neg_mul_mul_lowerIncompleteGamma_Ioi`: DLMF 8.14.5, and
-  `Complex.integral_cpow_mul_exp_neg_mul_mul_regularizedGamma_Ioi`, its form for `P(b, ·)` without
+* `TauCeti.integral_cpow_mul_exp_neg_mul_mul_lowerIncompleteGamma_Ioi`: DLMF 8.14.5, and
+  `TauCeti.integral_cpow_mul_exp_neg_mul_mul_regularizedGamma_Ioi`, its form for `P(b, ·)` without
   a condition on `b` alone.
-* `Complex.integral_cpow_mul_exp_neg_mul_mul_upperIncompleteGamma_Ioi`: DLMF 8.14.6 for
+* `TauCeti.integral_cpow_mul_exp_neg_mul_mul_upperIncompleteGamma_Ioi`: DLMF 8.14.6 for
   `Re s > −1`, and
-  `Complex.integral_cpow_mul_exp_neg_mul_mul_upperIncompleteGamma_Ioi_eq_ordinaryHypergeometric`,
+  `TauCeti.integral_cpow_mul_exp_neg_mul_mul_upperIncompleteGamma_Ioi_eq_ordinaryHypergeometric`,
   its form with Mathlib's Gauss series for `Re s > −1/2`.
 
 ## References
@@ -69,10 +69,10 @@ transform of `γ(b, ·)` needs `Re a < 0` and follows from Fubini's theorem appl
 
 public section
 
-open Set MeasureTheory Filter
+open Set MeasureTheory Filter Complex
 open scoped Real
 
-namespace Complex
+namespace TauCeti
 
 variable {a b s : ℂ}
 
@@ -100,7 +100,7 @@ theorem integrableOn_cpow_mul_exp_neg_mul_mul_regularizedGamma_Ioi (hs : 0 < s.r
 /-- **The Laplace–Mellin transform of `P(b, ·)`**: for `Re s > 0` and `Re (a + b) > 0`,
 `∫₀^∞ x^{a−1} e^{−sx} P(b, x) dx = Γ(a + b) (1 + s)^{−(a+b)} 𝐅(1, a + b; b + 1; 1/(1 + s))`,
 where `𝐅` is the regularized Gauss function. There is no condition on `b` alone; DLMF 8.14.5,
-`Complex.integral_cpow_mul_exp_neg_mul_mul_lowerIncompleteGamma_Ioi`, is this identity times
+`TauCeti.integral_cpow_mul_exp_neg_mul_mul_lowerIncompleteGamma_Ioi`, is this identity times
 `Γ(b)`. -/
 theorem integral_cpow_mul_exp_neg_mul_mul_regularizedGamma_Ioi (hs : 0 < s.re)
     (hab : 0 < (a + b).re) :
@@ -271,24 +271,11 @@ private theorem one_sub_div_one_add_eq_inv (hs : -1 < s.re) : 1 - s / (1 + s) = 
   field_simp
   ring
 
-/-- For `Re s > −1` and `0 ≤ t ≤ 1`, the point `1 − z t` with `z = s/(1 + s)` is a convex
-combination of `1` and `1 − z = (1 + s)⁻¹`, so it lies in the right half-plane. -/
-private theorem re_one_sub_div_one_add_mul_pos (hs : -1 < s.re) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
-    0 < (1 - s / (1 + s) * t).re := by
-  have h1 : 0 < (1 + s).re := by rw [add_re, one_re]; linarith
-  have h2 : 0 < ((1 + s)⁻¹).re := by
-    rw [inv_re]
-    exact div_pos h1 (normSq_pos.2 (ne_zero_of_re_pos h1))
-  rw [show 1 - s / (1 + s) * t = ((1 - t : ℝ) : ℂ) + (t : ℂ) * (1 - s / (1 + s)) by
-      push_cast; ring,
-    one_sub_div_one_add_eq_inv hs, add_re, ofReal_re, re_ofReal_mul]
-  rcases ht.1.eq_or_lt with rfl | h0
-  · simp
-  · exact add_pos_of_nonneg_of_pos (sub_nonneg.2 ht.2) (mul_pos h0 h2)
-
+/-- For `Re s > −1`, `1 − s/(1 + s) = (1 + s)⁻¹` lies in the slit plane. -/
 private theorem one_sub_div_one_add_mem_slitPlane (hs : -1 < s.re) :
-    1 - s / (1 + s) ∈ slitPlane :=
-  Or.inl (by simpa using re_one_sub_div_one_add_mul_pos hs (right_mem_Icc.2 zero_le_one))
+    1 - s / (1 + s) ∈ slitPlane := by
+  rw [one_sub_div_one_add_eq_inv hs, inv_mem_slitPlane_iff]
+  exact Or.inl (by rw [add_re, one_re]; linarith)
 
 /-- The weight `(1 + v)^{b−1}` on `(0, ∞)` satisfies the integrability condition for the rates
 `1 + s + v` at the exponent `a + b` when `Re a > 0` and `Re s > −1`. -/
@@ -331,7 +318,7 @@ theorem integrableOn_cpow_mul_exp_neg_mul_mul_upperIncompleteGamma_Ioi (hs : -1 
 `∫₀^∞ x^{a−1} e^{−sx} Γ(b, x) dx = Γ(a + b) / (a (1 + s)^{a+b}) F(1, a + b; 1 + a; s/(1 + s))`,
 where `F` is the principal branch `Complex.gaussHypergeometric` on the cut plane. For
 `Re s > −1/2` it is the sum of the Gauss series
-(`Complex.integral_cpow_mul_exp_neg_mul_mul_upperIncompleteGamma_Ioi_eq_ordinaryHypergeometric`). -/
+(`TauCeti.integral_cpow_mul_exp_neg_mul_mul_upperIncompleteGamma_Ioi_eq_ordinaryHypergeometric`). -/
 theorem integral_cpow_mul_exp_neg_mul_mul_upperIncompleteGamma_Ioi (hs : -1 < s.re)
     (ha : 0 < a.re) (hab : 0 < (a + b).re) :
     ∫ x in Ioi (0 : ℝ), (x : ℂ) ^ (a - 1) * cexp (-(s * x)) * upperIncompleteGamma b x =
@@ -339,19 +326,28 @@ theorem integral_cpow_mul_exp_neg_mul_mul_upperIncompleteGamma_Ioi (hs : -1 < s.
         gaussHypergeometric 1 (a + b) (1 + a) (s / (1 + s)) := by
   have ha0 : a ≠ 0 := ne_zero_of_re_pos ha
   have hΓ := Gamma_ne_zero_of_re_pos ha
-  rw [setIntegral_congr_fun measurableSet_Ioi
-      fun _ hx => cpow_mul_exp_neg_mul_mul_upperIncompleteGamma a b s hx,
-    integral_cpow_mul_integral_mul_exp_neg_mul_Ioi hab
-      (measurable_ofReal.const_add _).aestronglyMeasurable (ae_re_one_add_add_pos hs)
-      (integrableOn_norm_one_add_cpow_mul_rpow_Ioi hs ha b),
-    setIntegral_congr_fun measurableSet_Ioi
-      fun _ hv => one_add_cpow_mul_one_add_add_cpow_neg a b hs hv,
-    integral_const_mul, gaussHypergeometric_def, regularizedGaussHypergeometric_comm,
-    regularizedGaussHypergeometric_eq_eulerIntegral (one_sub_div_one_add_mem_slitPlane hs)
-      (by simp) (by simpa using ha),
-    eulerIntegral_eq_integral_Ioi, add_sub_cancel_left, Gamma_one, one_mul, add_comm 1 a,
-    Gamma_add_one a ha0, cpow_neg]
-  field_simp
+  set z := s / (1 + s)
+  calc _ = Gamma (a + b) *
+        ∫ v in Ioi (0 : ℝ), (1 + (v : ℂ)) ^ (b - 1) * (1 + s + v) ^ (-(a + b)) := by
+        -- Fubini: integrate out `x` first, a Gamma integral at the rate `1 + s + v`
+        rw [setIntegral_congr_fun measurableSet_Ioi
+            fun _ hx => cpow_mul_exp_neg_mul_mul_upperIncompleteGamma a b s hx,
+          integral_cpow_mul_integral_mul_exp_neg_mul_Ioi hab
+            (measurable_ofReal.const_add _).aestronglyMeasurable (ae_re_one_add_add_pos hs)
+            (integrableOn_norm_one_add_cpow_mul_rpow_Ioi hs ha b)]
+    _ = Gamma (a + b) * (1 + s) ^ (-(a + b)) * Gamma a *
+        regularizedGaussHypergeometric (a + b) 1 (1 + a) z := by
+        -- Euler's half-line integral of `𝐅(a + b, 1; 1 + a; z)`
+        rw [setIntegral_congr_fun measurableSet_Ioi
+            fun _ hv => one_add_cpow_mul_one_add_add_cpow_neg a b hs hv,
+          integral_const_mul, regularizedGaussHypergeometric_eq_eulerIntegral
+            (one_sub_div_one_add_mem_slitPlane hs) (by simp) (by simpa using ha),
+          eulerIntegral_eq_integral_Ioi, add_sub_cancel_left, Gamma_one, one_mul]
+        field_simp
+    _ = _ := by
+        rw [gaussHypergeometric_def, regularizedGaussHypergeometric_comm, add_comm 1 a,
+          Gamma_add_one a ha0, cpow_neg]
+        field_simp
 
 /-- **The Laplace–Mellin transform of `Γ(b, ·)`** (DLMF 8.14.6): for `Re s > −1/2`, `Re a > 0` and
 `Re (a + b) > 0`,
@@ -420,17 +416,17 @@ private theorem integral_one_sub_div_one_add_mul_cpow (ha : -1 < a.re) (b : ℂ)
   refine intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t ht => ?_)
     (ContinuousOn.intervalIntegrable_of_Icc zero_le_one ?_)
   · rw [uIcc_of_le zero_le_one] at ht
-    exact hF t ht (Or.inl (re_one_sub_div_one_add_mul_pos ha ht))
+    exact hF t ht (one_sub_mul_ofReal_mem_slitPlane (one_sub_div_one_add_mem_slitPlane ha) ht)
   · exact ContinuousOn.cpow_const (by fun_prop)
-      fun t ht => Or.inl (re_one_sub_div_one_add_mul_pos ha ht)
+      fun t ht => one_sub_mul_ofReal_mem_slitPlane (one_sub_div_one_add_mem_slitPlane ha) ht
 
 private theorem hasDerivAt_one_sub_mul (z w : ℂ) : HasDerivAt (fun w => 1 - z * w) (-z) w := by
   simpa using ((hasDerivAt_id w).const_mul z).const_sub 1
 
 /-- **The Laplace transform of `Γ(b, ·)`** (DLMF 8.14.2): for `Re a > −1`, `Re b > −1`, `a ≠ 0`
 and `b ≠ 0`, `∫₀^∞ e^{−ax} Γ(b, x) dx = Γ(b) (1 − (1 + a)^{−b}) / a`. The limiting cases are
-`Complex.integral_exp_neg_mul_mul_upperIncompleteGamma_zero_Ioi` (`b = 0`) and
-`Complex.integral_upperIncompleteGamma_Ioi` (`a = 0`). -/
+`TauCeti.integral_exp_neg_mul_mul_upperIncompleteGamma_zero_Ioi` (`b = 0`) and
+`TauCeti.integral_upperIncompleteGamma_Ioi` (`a = 0`). -/
 theorem integral_exp_neg_mul_mul_upperIncompleteGamma_Ioi (ha : -1 < a.re) (hb : -1 < b.re)
     (ha0 : a ≠ 0) (hb0 : b ≠ 0) :
     ∫ x in Ioi (0 : ℝ), cexp (-(a * x)) * upperIncompleteGamma b x =
@@ -453,7 +449,7 @@ theorem integral_exp_neg_mul_mul_upperIncompleteGamma_Ioi (ha : -1 < a.re) (hb :
 
 /-- **The Laplace transform of `Γ(0, ·)`**, the case `b = 0` of DLMF 8.14.2: for `Re a > −1` and
 `a ≠ 0`, `∫₀^∞ e^{−ax} Γ(0, x) dx = log(1 + a) / a`, with the principal logarithm. At `a = 0` the
-integral is `1`, by `Complex.integral_upperIncompleteGamma_Ioi`. -/
+integral is `1`, by `TauCeti.integral_upperIncompleteGamma_Ioi`. -/
 theorem integral_exp_neg_mul_mul_upperIncompleteGamma_zero_Ioi (ha : -1 < a.re) (ha0 : a ≠ 0) :
     ∫ x in Ioi (0 : ℝ), cexp (-(a * x)) * upperIncompleteGamma 0 x = log (1 + a) / a := by
   have h1 : 0 < (1 + a).re := by rw [add_re, one_re]; linarith
@@ -477,4 +473,4 @@ theorem integral_upperIncompleteGamma_Ioi (hb : -1 < b.re) :
   simpa [add_comm] using integral_cpow_mul_upperIncompleteGamma_Ioi (a := 1) (b := b) (by simp)
     (by rw [add_re, one_re]; linarith)
 
-end Complex
+end TauCeti

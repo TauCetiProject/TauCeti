@@ -6,37 +6,38 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 
 /-!
 # Gamma integrals over a family of rates
 
-Let `r v` be a family of complex rates with `Re (r v) > 0`, integrated against a weight `g` with
-respect to a measure `μ`. For `Re s > 0`, Fubini's theorem and
-`∫₀^∞ x^{s−1} e^{−r x} dx = Γ(s) r^{−s}` give
+Let `r v` be an almost everywhere strongly measurable family of complex rates with `Re (r v) > 0`,
+integrated against a weight `g` with respect to a measure `μ`. For `Re s > 0`, Fubini's theorem
+and `∫₀^∞ x^{s−1} e^{−r x} dx = Γ(s) r^{−s}` give
 
 `∫₀^∞ x^{s−1} (∫ g(v) e^{−r(v) x} dμ(v)) dx = Γ(s) ∫ g(v) r(v)^{−s} dμ(v)`.
 
 The interchange is justified as soon as `‖g(v)‖ (Re r(v))^{−Re s}` is integrable; `μ` need not be
-σ-finite, since `g` then vanishes almost everywhere off a set on which `μ` is σ-finite. The
-weight `g` need not be measurable: if it is not a.e. strongly measurable, then both sides are `0`,
-the value of the Bochner integral at a nonmeasurable function. With `r v = v` the left side is the
+σ-finite, since `g` then vanishes almost everywhere off a set on which `μ` is σ-finite
+(`TauCeti.exists_sigmaFinite_restrict_of_integrable_norm_mul`). The weight `g` need not be
+measurable: if it is not a.e. strongly measurable, then both sides are `0`, the value of the
+Bochner integral at a nonmeasurable function. With `r v = v` the left side is the
 Mellin transform of a Laplace transform.
 
 ## Main results
 
-* `Complex.integrableOn_cpow_mul_integral_mul_exp_neg_mul_Ioi`: the outer integrand on the left is
-  integrable.
-* `Complex.integral_cpow_mul_integral_mul_exp_neg_mul_Ioi`: the identity.
+* `TauCeti.integrableOn_cpow_mul_integral_mul_exp_neg_mul_Ioi`: the outer integrand on the left
+  is integrable.
+* `TauCeti.integral_cpow_mul_integral_mul_exp_neg_mul_Ioi`: the identity.
 -/
 
 public section
 
-open Set MeasureTheory
+open Set MeasureTheory Complex
 
-namespace Complex
+namespace TauCeti
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {g r : α → ℂ} {s : ℂ}
 
@@ -45,11 +46,11 @@ its Bochner integral is `0`. -/
 private theorem integral_mul_exp_neg_mul_of_not_aestronglyMeasurable
     (hr : AEStronglyMeasurable r μ) (hg : ¬AEStronglyMeasurable g μ) (x : ℝ) :
     ∫ v, g v * cexp (-(r v * x)) ∂μ = 0 := by
+  have hc : AEStronglyMeasurable (fun v => cexp (-(r v * x))) μ :=
+    continuous_exp.comp_aestronglyMeasurable (hr.mul_const (x : ℂ)).neg
   refine integral_non_aestronglyMeasurable fun h => hg ?_
-  refine (h.mul (continuous_exp.comp_aestronglyMeasurable (hr.mul_const (x : ℂ)))).congr
-    (ae_of_all _ fun v => ?_)
-  simp only [Pi.mul_apply]
-  rw [mul_assoc, ← Complex.exp_add, neg_add_cancel, Complex.exp_zero, mul_one]
+  refine (aestronglyMeasurable_fun_smul_iff₀ hc (ae_of_all _ fun v => Complex.exp_ne_zero _)).1 ?_
+  simpa only [smul_eq_mul, mul_comm] using h
 
 variable [SFinite μ]
 
@@ -94,11 +95,12 @@ private theorem integral_cpow_mul_integral_mul_exp_neg_mul_Ioi_of_sFinite (hs : 
     ∫ x in Ioi (0 : ℝ), (x : ℂ) ^ (s - 1) * ∫ v, g v * cexp (-(r v * x)) ∂μ =
       Gamma s * ∫ v, g v * r v ^ (-s) ∂μ := by
   by_cases hg : AEStronglyMeasurable g μ; swap
-  · have h : ¬AEStronglyMeasurable (fun v => g v * r v ^ (-s)) μ := fun h => hg <| by
-      refine (h.mul (hr.aemeasurable.pow_const s).aestronglyMeasurable).congr ?_
+  · have hc0 : ∀ᵐ v ∂μ, r v ^ (-s) ≠ 0 := by
       filter_upwards [hr0] with v hv
-      have hv0 : r v ≠ 0 := ne_zero_of_re_pos hv
-      rw [Pi.mul_apply, mul_assoc, ← cpow_add _ _ hv0, neg_add_cancel, cpow_zero, mul_one]
+      simp [cpow_eq_zero_iff, ne_zero_of_re_pos hv]
+    have h : ¬AEStronglyMeasurable (fun v => g v * r v ^ (-s)) μ := fun h => hg <|
+      (aestronglyMeasurable_fun_smul_iff₀ (hr.aemeasurable.pow_const _).aestronglyMeasurable
+        hc0).1 (by simpa only [smul_eq_mul, mul_comm] using h)
     simp [integral_mul_exp_neg_mul_of_not_aestronglyMeasurable hr hg,
       integral_non_aestronglyMeasurable h]
   calc ∫ x in Ioi (0 : ℝ), (x : ℂ) ^ (s - 1) * ∫ v, g v * cexp (-(r v * x)) ∂μ
@@ -115,33 +117,24 @@ private theorem integral_cpow_mul_integral_mul_exp_neg_mul_Ioi_of_sFinite (hs : 
 
 omit [SFinite μ]
 
-/-- The integrability hypothesis makes `g` vanish almost everywhere off a set on which `μ` is
-σ-finite. -/
-private theorem exists_sigmaFinite_restrict (hr0 : ∀ᵐ v ∂μ, 0 < (r v).re)
-    (hint : Integrable (fun v => ‖g v‖ * (r v).re ^ (-s.re)) μ) :
-    ∃ t, SigmaFinite (μ.restrict t) ∧ ∀ᵐ v ∂μ, v ∉ t → g v = 0 := by
-  have hf := hint.aefinStronglyMeasurable
-  refine ⟨hf.sigmaFiniteSet, hf.sigmaFinite_restrict, ?_⟩
-  have h0 := hf.ae_eq_zero_compl
-  rw [Filter.EventuallyEq, ae_restrict_iff' hf.measurableSet.compl] at h0
-  filter_upwards [h0, hr0] with v hv hv0 hvt
-  simpa [(Real.rpow_pos_of_pos hv0 _).ne'] using hv hvt
-
-/-- Let `0 < Re s`, let `0 < Re (r v)` for almost every `v`, and let `‖g v‖ (Re (r v))^{−Re s}` be
-integrable. Then `x ↦ x^{s−1} ∫ g(v) e^{−r(v) x} dμ(v)` is integrable on `(0, ∞)`. -/
+/-- Let `0 < Re s`, let `r` be almost everywhere strongly measurable with `0 < Re (r v)` for almost
+every `v`, and let `‖g v‖ (Re (r v))^{−Re s}` be integrable. Then
+`x ↦ x^{s−1} ∫ g(v) e^{−r(v) x} dμ(v)` is integrable on `(0, ∞)`. -/
 theorem integrableOn_cpow_mul_integral_mul_exp_neg_mul_Ioi (hs : 0 < s.re)
     (hr : AEStronglyMeasurable r μ) (hr0 : ∀ᵐ v ∂μ, 0 < (r v).re)
     (hint : Integrable (fun v => ‖g v‖ * (r v).re ^ (-s.re)) μ) :
     IntegrableOn (fun x : ℝ => (x : ℂ) ^ (s - 1) * ∫ v, g v * cexp (-(r v * x)) ∂μ) (Ioi 0) := by
   -- pass to the σ-finite restriction of `μ` off which `g` vanishes
-  obtain ⟨t, _, hgt⟩ := exists_sigmaFinite_restrict hr0 hint
+  obtain ⟨t, _, hgt⟩ := exists_sigmaFinite_restrict_of_integrable_norm_mul
+    (hr0.mono fun _ hv => Real.rpow_pos_of_pos hv _) hint
   refine (integrableOn_cpow_mul_integral_mul_exp_neg_mul_Ioi_of_sFinite (μ := μ.restrict t) hs
     hr.restrict (ae_restrict_of_ae hr0) hint.restrict).congr_fun (fun x _ => ?_) measurableSet_Ioi
   dsimp only
   rw [setIntegral_eq_integral_of_ae_compl_eq_zero (hgt.mono fun v hv hvt => by simp [hv hvt])]
 
-/-- **Gamma integrals over a family of rates.** Let `0 < Re s`, let `0 < Re (r v)` for almost every
-`v`, and let `‖g v‖ (Re (r v))^{−Re s}` be integrable. Then
+/-- **Gamma integrals over a family of rates.** Let `0 < Re s`, let `r` be almost everywhere
+strongly measurable with `0 < Re (r v)` for almost every `v`, and let `‖g v‖ (Re (r v))^{−Re s}`
+be integrable. Then
 `∫₀^∞ x^{s−1} (∫ g(v) e^{−r(v) x} dμ(v)) dx = Γ(s) ∫ g(v) r(v)^{−s} dμ(v)`, with principal
 powers. -/
 theorem integral_cpow_mul_integral_mul_exp_neg_mul_Ioi (hs : 0 < s.re)
@@ -150,7 +143,8 @@ theorem integral_cpow_mul_integral_mul_exp_neg_mul_Ioi (hs : 0 < s.re)
     ∫ x in Ioi (0 : ℝ), (x : ℂ) ^ (s - 1) * ∫ v, g v * cexp (-(r v * x)) ∂μ =
       Gamma s * ∫ v, g v * r v ^ (-s) ∂μ := by
   -- pass to the σ-finite restriction of `μ` off which `g` vanishes
-  obtain ⟨t, _, hgt⟩ := exists_sigmaFinite_restrict hr0 hint
+  obtain ⟨t, _, hgt⟩ := exists_sigmaFinite_restrict_of_integrable_norm_mul
+    (hr0.mono fun _ hv => Real.rpow_pos_of_pos hv _) hint
   have h := integral_cpow_mul_integral_mul_exp_neg_mul_Ioi_of_sFinite (μ := μ.restrict t) hs
     hr.restrict
     (ae_restrict_of_ae hr0) hint.restrict
@@ -159,4 +153,4 @@ theorem integral_cpow_mul_integral_mul_exp_neg_mul_Ioi (hs : 0 < s.re)
       rw [setIntegral_eq_integral_of_ae_compl_eq_zero
         (hgt.mono fun v hv hvt => by simp [hv hvt])]] at h
 
-end Complex
+end TauCeti

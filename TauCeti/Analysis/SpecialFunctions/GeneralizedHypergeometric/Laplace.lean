@@ -43,10 +43,10 @@ from the unit disk to the half-plane.
 
 ## Main results
 
-* `Complex.integral_cpow_mul_exp_neg_mul_mul_regularizedHGFun_Ioi`: the Laplace transform of
+* `TauCeti.integral_cpow_mul_exp_neg_mul_mul_regularizedHGFun_Ioi`: the Laplace transform of
   Mathlib's series with a complex rate `w`,
   `∫₀^∞ t^{a₀−1} e^{−wt} 𝐅(𝐚; 𝐛; z t) dt = Γ(a₀) w^{−a₀} 𝐅(a₀, 𝐚; 𝐛; z / w)`, for `0 < Re w` and,
-  when `p = q`, `‖z‖ < Re w`; `Complex.integrableOn_cpow_mul_exp_neg_mul_mul_regularizedHGFun_Ioi`
+  when `p = q`, `‖z‖ < Re w`; `TauCeti.integrableOn_cpow_mul_exp_neg_mul_mul_regularizedHGFun_Ioi`
   is the integrability of its integrand.
 * `Complex.regularizedHGFun_cons_eq_laplace`: the Laplace transform for Mathlib's series, inside
   the disk of convergence of `𝐅(a₀, 𝐚; 𝐛; ·)`.
@@ -125,8 +125,14 @@ private theorem summable_integral_norm_laplaceTerm {a₀ : ℂ} {a b : Multiset 
     Real.norm_of_nonneg hw.le]
   ring
 
+end Complex
+
+namespace TauCeti
+
+open Complex
+
 /-- The integrand of the Laplace transform with complex rate `w`,
-`Complex.integral_cpow_mul_exp_neg_mul_mul_regularizedHGFun_Ioi`, is integrable. -/
+`TauCeti.integral_cpow_mul_exp_neg_mul_mul_regularizedHGFun_Ioi`, is integrable. -/
 theorem integrableOn_cpow_mul_exp_neg_mul_mul_regularizedHGFun_Ioi {a₀ : ℂ} {a b : Multiset ℂ}
     (h : a.card ≤ b.card) (ha₀ : 0 < a₀.re) {w z : ℂ} (hw : 0 < w.re)
     (hz : a.card = b.card → ‖z‖ < w.re) :
@@ -165,6 +171,10 @@ theorem integral_cpow_mul_exp_neg_mul_mul_regularizedHGFun_Ioi {a₀ : ℂ} {a b
     regularizedHGFunCoeff_cons_left, neg_add, cpow_add _ _ hw0, cpow_neg w n, cpow_natCast, div_pow]
   ring
 
+end TauCeti
+
+namespace Complex
+
 /-- **The Laplace transform of Mathlib's series.** When there are at most as many upper as lower
 parameters (`a.card ≤ b.card`) and `0 < Re a₀`,
 `𝐅(a₀, 𝐚; 𝐛; z) = Γ(a₀)⁻¹ ∫₀^∞ e^{−t} t^{a₀−1} 𝐅(𝐚; 𝐛; z t) dt` inside the disk of convergence of
@@ -174,7 +184,7 @@ theorem regularizedHGFun_cons_eq_laplace {a₀ : ℂ} {a b : Multiset ℂ} (h : 
     regularizedHGFun (a₀ ::ₘ a) b z =
       (Gamma a₀)⁻¹ * ∫ t in Ioi (0 : ℝ),
         (Real.exp (-t) : ℂ) * (t : ℂ) ^ (a₀ - 1) * regularizedHGFun a b (z * t) := by
-  have hI := integral_cpow_mul_exp_neg_mul_mul_regularizedHGFun_Ioi h ha₀ (w := 1) (z := z)
+  have hI := TauCeti.integral_cpow_mul_exp_neg_mul_mul_regularizedHGFun_Ioi h ha₀ (w := 1) (z := z)
     (by simp) (by simpa using hz)
   rw [one_cpow, mul_one, div_one] at hI
   rw [eq_inv_mul_iff_mul_eq₀ (Gamma_ne_zero_of_re_pos ha₀), ← hI]

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
+public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
@@ -54,6 +56,11 @@ strongly measurable function, such as a function in `Lᵖ` with `0 < p < ∞`, l
 many sets of any family that covers every set of finite measure, up to a null set, by countably
 many of its members
 (`MeasureTheory.AEFinStronglyMeasurable.exists_countable_ae_mem_biUnion_of_ne_zero`).
+
+If `‖g‖ w` is integrable for a weight `w` that is positive almost everywhere, then `g` vanishes
+almost everywhere off a set on which the measure is σ-finite
+(`TauCeti.exists_sigmaFinite_restrict_of_integrable_norm_mul`); this reduces integrals against an
+arbitrary measure to integrals against a σ-finite one.
 -/
 
 public section
@@ -275,5 +282,22 @@ theorem finStronglyMeasurable_comp_of_forall_measure_fiber_eq_top [Countable ι]
         ((trim_measurableSet_eq hm (hA i)).trans_lt (lt_top_iff_ne_top.2 hi))
   exact hFm.finStronglyMeasurable_of_set_sigmaFinite ⟨_, trivial, rfl⟩
     (fun x hx ↦ hF _ (by simpa [T] using hx)) hσ
+
+end TauCeti
+
+namespace TauCeti
+
+/-- If `‖g‖ w` is integrable for a weight `w` that is positive almost everywhere, then `g` vanishes
+almost everywhere off a set on which `μ` is σ-finite. -/
+theorem exists_sigmaFinite_restrict_of_integrable_norm_mul {α E : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedAddCommGroup E] {g : α → E} {w : α → ℝ} (hw : ∀ᵐ v ∂μ, 0 < w v)
+    (hint : Integrable (fun v ↦ ‖g v‖ * w v) μ) :
+    ∃ t, SigmaFinite (μ.restrict t) ∧ ∀ᵐ v ∂μ, v ∉ t → g v = 0 := by
+  have hf := hint.aefinStronglyMeasurable
+  refine ⟨hf.sigmaFiniteSet, hf.sigmaFinite_restrict, ?_⟩
+  have h0 := hf.ae_eq_zero_compl
+  rw [Filter.EventuallyEq, ae_restrict_iff' hf.measurableSet.compl] at h0
+  filter_upwards [h0, hw] with v hv hv0 hvt
+  simpa [hv0.ne'] using hv hvt
 
 end TauCeti
