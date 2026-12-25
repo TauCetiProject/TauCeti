@@ -55,9 +55,8 @@ variable {m : ℕ → ℝ}
 theorem Represents.isCompletelyMonotoneSeq {μ : Measure ℝ} (h : Represents μ m)
     (hμ : ∀ᵐ x ∂μ, x ∈ Set.Icc 0 1) : IsCompletelyMonotoneSeq m := by
   refine isCompletelyMonotoneSeq_iff_rieszFunctional_nonneg.mpr fun n k => ?_
-  rw [← (h.representsUpTo (k + n)).integral_eval (by compute_degree!)]
-  refine integral_nonneg_of_ae (hμ.mono fun x hx => ?_)
-  simp only [eval_mul, eval_pow, eval_X, eval_sub, eval_one, Pi.zero_apply]
+  refine h.rieszFunctional_nonneg (hμ.mono fun x hx => ?_)
+  simp only [eval_mul, eval_pow, eval_X, eval_sub, eval_one]
   exact mul_nonneg (pow_nonneg hx.1 _) (pow_nonneg (sub_nonneg.mpr hx.2) _)
 
 /-- The atomic measure `∑_{j ≤ n} (L_m (bernsteinPolynomial ℝ n j) / m 0) δ_{j / n}` on

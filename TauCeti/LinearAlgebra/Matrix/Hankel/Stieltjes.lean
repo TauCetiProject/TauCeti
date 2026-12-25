@@ -107,7 +107,8 @@ theorem hankelDet_pos_and_shift_iff_exists_represents (m : ℕ → ℝ) :
   · refine posDef_hankelMatrix_iff_forall_hankelDet_pos.mp
       ((posDef_hankelMatrix_iff _ n).mpr fun p hp _ => ?_) n le_rfl
     rw [← rieszFunctional_mul_X_pow m (p * p) 1]
-    refine h.rieszFunctional_pos hinf (by simp [hp]) (hμ.mono fun x hx => ?_)
+    refine (h.representsUpTo _).rieszFunctional_pos hinf le_rfl (by simp [hp])
+      (hμ.mono fun x hx => ?_)
     simpa using mul_nonneg (mul_self_nonneg _) hx
 
 /-! ### Checks -/
