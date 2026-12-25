@@ -8,13 +8,14 @@ module
 public import TauCeti.CategoryTheory.Monoidal.GradedCentralRing.Commutativity
 
 /-!
-# The quantum torus as a graded central ring
+# A graded central ring with the commutation relation of the quantum torus
 
 Let `C` be a braided monoidal category and `q` an automorphism of its unit. The constant family
 `m ↦ 𝟙_ C` over `ℤ × ℤ` is a monoidal functor for the structure maps
-`𝟙_ C ⊗ 𝟙_ C ≅ 𝟙_ C ⟶ 𝟙_ C` given by `q ^ (m.1 * n.2)`. Its graded central ring is the quantum torus
-over `End (𝟙_ C)`: it has homogeneous elements `x` of degree `(1, 0)` and `y` of degree `(0, 1)`
-with `x * y = q * (y * x)`.
+`𝟙_ C ⊗ 𝟙_ C ≅ 𝟙_ C ⟶ 𝟙_ C` given by `q ^ (m.1 * n.2)`. Its graded central ring has homogeneous
+elements `x` of degree `(1, 0)` and `y` of degree `(0, 1)` with `x * y = q * (y * x)`, the relation
+that defines the quantum torus. That the ring is isomorphic to a quantum torus over `End (𝟙_ C)` is
+the motivation for the name of the family, and is not proved here.
 
 So the sign function of a graded central ring can have values other than `1` and `-1`, although all
 objects of the family are the unit. The example also fixes the direction of the sign. The
@@ -68,18 +69,20 @@ def quantumTorusFamilyCore (q : Aut (𝟙_ C)) : (quantumTorusFamily q).CoreMono
 instance (q : Aut (𝟙_ C)) : (quantumTorusFamily q).Monoidal :=
   (quantumTorusFamilyCore q).toMonoidal
 
+/-- The structure map `φ m ⊗ φ n ⟶ φ k` of the family is the unitor followed by
+`q ^ (m.1 * n.2)`. -/
 theorem discreteμ_quantumTorusFamily (q : Aut (𝟙_ C)) {m n k : ℤ × ℤ} (h : m + n = k) :
     (quantumTorusFamily q).discreteμ h =
       (λ_ (𝟙_ C)).hom ≫ (q ^ (m.1 * n.2)).asIso.hom := by
-  have h' : (quantumTorusFamily q).discreteμ h = ((quantumTorusFamilyCore q).μIso ⟨m⟩ ⟨n⟩).hom ≫
-      (quantumTorusFamily q).map (Discrete.eqToHom h) := Functor.discreteμ_def _ h
-  rw [h']
+  rw [Functor.discreteμ_def, Functor.CoreMonoidal.toMonoidal_toLaxMonoidal,
+    Functor.CoreMonoidal.toLaxMonoidal_μ]
   simp [quantumTorusFamilyCore, quantumTorusFamily]
 
 section Braided
 
 variable [BraidedCategory C] (q : Aut (𝟙_ C))
 
+/-- The sign function of the family is `q ^ (m.1 * n.2 - m.2 * n.1)`. -/
 theorem braidingSign_quantumTorusFamily (m n : ℤ × ℤ) :
     (GradedCentralRing.braidingSign (quantumTorusFamily q) m n : End (𝟙_ C)) =
       Aut.toEnd (q ^ (m.1 * n.2 - m.2 * n.1)) := by
@@ -92,8 +95,8 @@ theorem braidingSign_quantumTorusFamily (m n : ℤ × ℤ) :
     ring_nf
   -- The objects of the family are the unit by definition.
   have he (r : End (𝟙_ C)) :
-      (endTensorUnitMulEquiv ((quantumTorusFamily q).obj ⟨m + n⟩) r).asHom = r.asHom :=
-    congrArg End.asHom (DFunLike.congr_fun endTensorUnitMulEquiv_tensorUnit r)
+      (scalarRightHom ((quantumTorusFamily q).obj ⟨m + n⟩) r).asHom = r.asHom :=
+    congrArg End.asHom (DFunLike.congr_fun scalarRightHom_tensorUnit r)
   rw [he, h]
   simp [quantumTorusFamily, hβ]
 

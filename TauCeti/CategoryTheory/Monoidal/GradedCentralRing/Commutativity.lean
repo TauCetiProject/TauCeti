@@ -81,22 +81,23 @@ by the structure map `φ n ⊗ φ m ⟶ φ k` and the action of the sign. -/
 @[reassoc]
 theorem braiding_comp_discreteμ_comp_braidingSign {m n k : M} (h : m + n = k) (h' : n + m = k) :
     (β_ (φ.obj ⟨m⟩) (φ.obj ⟨n⟩)).hom ≫ φ.discreteμ h' ≫
-      (endTensorUnitMulEquiv (φ.obj ⟨k⟩) (braidingSign φ m n)).asHom = φ.discreteμ h := by
+      (scalarRightHom (φ.obj ⟨k⟩) (braidingSign φ m n)).asHom = φ.discreteμ h := by
   subst h
   have key : (endTensorUnitMulEquiv (φ.obj ⟨m + n⟩) (braidingSign φ m n)).asHom =
       (φ.discreteμIso h').inv ≫ (β_ (φ.obj ⟨m⟩) (φ.obj ⟨n⟩)).inv ≫ φ.discreteμ rfl :=
     (congrArg (fun u : (End (φ.obj ⟨m + n⟩))ˣ ↦ (u : End (φ.obj ⟨m + n⟩)).asHom)
       (show Units.mapEquiv (endTensorUnitMulEquiv (φ.obj ⟨m + n⟩)) (braidingSign φ m n) = _ from
         MulEquiv.apply_symm_apply _ _)).trans (by simp [Aut.unitsEndEquivAut])
-  rw [key, ← φ.discreteμIso_hom h', Iso.hom_inv_id_assoc, Iso.hom_inv_id_assoc]
+  rw [← endTensorUnitMulEquiv_apply, key, ← φ.discreteμIso_hom h', Iso.hom_inv_id_assoc,
+    Iso.hom_inv_id_assoc]
 
 /-- `braidingSign φ m n` is the only scalar that relates the two structure maps. -/
 theorem eq_braidingSign_iff {m n k : M} (h : m + n = k) (h' : n + m = k) (r : End (𝟙_ C)) :
     r = braidingSign φ m n ↔
       (β_ (φ.obj ⟨m⟩) (φ.obj ⟨n⟩)).hom ≫ φ.discreteμ h' ≫
-        (endTensorUnitMulEquiv (φ.obj ⟨k⟩) r).asHom = φ.discreteμ h := by
+        (scalarRightHom (φ.obj ⟨k⟩) r).asHom = φ.discreteμ h := by
   rw [← braiding_comp_discreteμ_comp_braidingSign φ h h', cancel_epi, cancel_epi, ← End.ext_iff,
-    EmbeddingLike.apply_eq_iff_eq]
+    ← endTensorUnitMulEquiv_apply, ← endTensorUnitMulEquiv_apply, EmbeddingLike.apply_eq_iff_eq]
 
 /-- The sign is multiplicative in the first degree. -/
 theorem braidingSign_add_left (m m' n : M) :
@@ -108,21 +109,21 @@ theorem braidingSign_add_left (m m' n : M) :
   have key : φ.obj ⟨m⟩ ◁ φ.discreteμ (add_comm n m') ≫ φ.discreteμ h =
       (α_ _ _ _).inv ≫ (β_ (φ.obj ⟨m⟩) (φ.obj ⟨n⟩)).hom ▷ φ.obj ⟨m'⟩ ≫ (α_ _ _ _).hom ≫
         φ.obj ⟨n⟩ ◁ φ.discreteμ rfl ≫ φ.discreteμ (add_comm n (m + m')) ≫
-          (endTensorUnitMulEquiv (φ.obj ⟨m + m' + n⟩) (braidingSign φ m n)).asHom := by
+          (scalarRightHom (φ.obj ⟨m + m' + n⟩) (braidingSign φ m n)).asHom := by
     have h' : m + n + m' = m + m' + n := add_right_comm m n m'
     rw [Iso.eq_inv_comp, ← φ.discreteμ_associativity rfl (add_comm n m') h',
       ← braiding_comp_discreteμ_comp_braidingSign φ rfl (add_comm n m),
       ← φ.discreteμ_associativity_assoc (add_comm n m) rfl h']
-    simp only [comp_whiskerRight, Category.assoc, endTensorUnitMulEquiv_whiskerRight,
-      endTensorUnitMulEquiv_naturality _ (φ.discreteμ _)]
+    simp only [comp_whiskerRight, Category.assoc, scalarRightHom_whiskerRight,
+      scalarRightHom_naturality _ (φ.discreteμ _)]
   rw [eq_braidingSign_iff φ rfl (add_comm n (m + m')), ← cancel_epi (φ.discreteμ rfl ▷ φ.obj ⟨n⟩),
     φ.discreteμ_associativity rfl rfl rfl h,
     ← braiding_comp_discreteμ_comp_braidingSign φ (m := m') rfl (add_comm n m')]
   simp only [MonoidalCategory.whiskerLeft_comp, Category.assoc,
-    whiskerLeft_endTensorUnitMulEquiv, endTensorUnitMulEquiv_naturality _ (φ.discreteμ _),
+    whiskerLeft_scalarRightHom, scalarRightHom_naturality _ (φ.discreteμ _),
     reassoc_of% key, Units.val_mul, map_mul, End.mul_asHom,
     BraidedCategory.braiding_naturality_left_assoc, BraidedCategory.braiding_tensor_left_hom]
-  rw [endTensorUnitMulEquiv_naturality]
+  rw [scalarRightHom_naturality]
 
 /-- The sign is multiplicative in the second degree. -/
 theorem braidingSign_add_right (m n n' : M) :
@@ -134,33 +135,35 @@ theorem braidingSign_add_right (m n n' : M) :
   have key : φ.discreteμ (add_comm n m) ▷ φ.obj ⟨n'⟩ ≫ φ.discreteμ h =
       (α_ _ _ _).hom ≫ φ.obj ⟨n⟩ ◁ (β_ (φ.obj ⟨m⟩) (φ.obj ⟨n'⟩)).hom ≫ (α_ _ _ _).inv ≫
         φ.discreteμ rfl ▷ φ.obj ⟨m⟩ ≫ φ.discreteμ (add_comm (n + n') m) ≫
-          (endTensorUnitMulEquiv (φ.obj ⟨m + (n + n')⟩) (braidingSign φ m n')).asHom := by
+          (scalarRightHom (φ.obj ⟨m + (n + n')⟩) (braidingSign φ m n')).asHom := by
     have h' : n + (m + n') = m + (n + n') := add_left_comm n m n'
     rw [φ.discreteμ_associativity (add_comm n m) rfl h h',
       ← braiding_comp_discreteμ_comp_braidingSign φ (n := n') rfl (add_comm n' m),
       φ.discreteμ_associativity_assoc rfl (add_comm n' m) _ h', Iso.inv_hom_id_assoc]
     simp only [MonoidalCategory.whiskerLeft_comp, Category.assoc,
-      whiskerLeft_endTensorUnitMulEquiv, endTensorUnitMulEquiv_naturality _ (φ.discreteμ _)]
+      whiskerLeft_scalarRightHom, scalarRightHom_naturality _ (φ.discreteμ _)]
   rw [eq_braidingSign_iff φ rfl (add_comm (n + n') m), ← cancel_epi (φ.obj ⟨m⟩ ◁ φ.discreteμ rfl),
     ← cancel_epi (α_ _ _ _).hom, ← φ.discreteμ_associativity rfl rfl h rfl,
     ← braiding_comp_discreteμ_comp_braidingSign φ (n := n) rfl (add_comm n m)]
-  simp only [comp_whiskerRight, Category.assoc, endTensorUnitMulEquiv_whiskerRight,
-    endTensorUnitMulEquiv_naturality _ (φ.discreteμ _), reassoc_of% key, Units.val_mul,
+  simp only [comp_whiskerRight, Category.assoc, scalarRightHom_whiskerRight,
+    scalarRightHom_naturality _ (φ.discreteμ _), reassoc_of% key, Units.val_mul,
     map_mul, End.mul_asHom, BraidedCategory.braiding_naturality_right_assoc,
     BraidedCategory.braiding_tensor_right_hom, Iso.hom_inv_id_assoc]
 
 omit [BraidedCategory C] in
 /-- A scalar is trivial if it acts trivially after a structure map of `φ`. -/
 private theorem eq_one_of_discreteμ_comp {m n k : M} (h : m + n = k) {r : End (𝟙_ C)}
-    (hr : φ.discreteμ h ≫ (endTensorUnitMulEquiv (φ.obj ⟨k⟩) r).asHom = φ.discreteμ h) :
+    (hr : φ.discreteμ h ≫ (scalarRightHom (φ.obj ⟨k⟩) r).asHom = φ.discreteμ h) :
     r = 1 :=
   (EmbeddingLike.map_eq_one_iff (f := endTensorUnitMulEquiv (φ.obj ⟨k⟩))).1 <|
-    End.ext <| by rw [← cancel_epi (φ.discreteμ h), hr, End.one_asHom, Category.comp_id]
+    End.ext <| by rw [endTensorUnitMulEquiv_apply, ← cancel_epi (φ.discreteμ h), hr, End.one_asHom, Category.comp_id]
 
+/-- The sign of the degree zero with any degree is trivial. -/
 @[simp]
 theorem braidingSign_zero_left (n : M) : braidingSign φ 0 n = 1 := by
   simpa using braidingSign_add_left φ 0 0 n
 
+/-- The sign of any degree with the degree zero is trivial. -/
 @[simp]
 theorem braidingSign_zero_right (m : M) : braidingSign φ m 0 = 1 := by
   simpa using braidingSign_add_right φ m 0 0
@@ -172,8 +175,8 @@ theorem coe_inv_braidingSign_self (m : M) :
   refine Units.inv_eq_of_mul_eq_one_right (eq_one_of_discreteμ_comp φ (rfl : m + m = _) ?_)
   conv_rhs => rw [← braiding_comp_discreteμ_comp_braidingSign φ (m := m) rfl rfl,
     braiding_eq_selfBraidingScalar,
-    ← endTensorUnitMulEquiv_apply_asHom _ (.of (selfBraidingScalar (φ.obj ⟨m⟩))),
-    endTensorUnitMulEquiv_naturality_assoc]
+    ← scalarRightHom_apply_asHom _ (.of (selfBraidingScalar (φ.obj ⟨m⟩))),
+    scalarRightHom_naturality_assoc]
   rw [map_mul, End.mul_asHom]
 
 end Sign
@@ -183,7 +186,8 @@ section Symmetric
 variable [SymmetricCategory C] (φ : Discrete M ⥤ C) [φ.Monoidal]
   [∀ m : M, IsInvertible (φ.obj ⟨m⟩)]
 
-/-- In a symmetric monoidal category, exchanging the two degrees inverts the sign. -/
+/-- In a symmetric monoidal category, the signs of two degrees in the two orders are inverse to each
+other. -/
 theorem braidingSign_mul_swap (m n : M) : braidingSign φ m n * braidingSign φ n m = 1 := by
   ext1
   refine eq_one_of_discreteμ_comp φ (add_comm n m) ?_
@@ -191,8 +195,10 @@ theorem braidingSign_mul_swap (m n : M) : braidingSign φ m n * braidingSign φ 
     ← braiding_comp_discreteμ_comp_braidingSign φ rfl (add_comm n m)]
   simp only [Units.val_mul, map_mul, End.mul_asHom, SymmetricCategory.symmetry_assoc,
     Category.assoc]
-  rw [endTensorUnitMulEquiv_naturality]
+  rw [scalarRightHom_naturality]
 
+/-- In a symmetric monoidal category, exchanging the two degrees inverts the sign, as a formula for
+the exchanged sign. -/
 theorem braidingSign_swap (m n : M) : braidingSign φ n m = (braidingSign φ m n)⁻¹ :=
   eq_inv_of_mul_eq_one_right (braidingSign_mul_swap φ m n)
 
@@ -208,12 +214,14 @@ section Group
 
 variable {G : Type*} [AddCommGroup G] [BraidedCategory C] (φ : Discrete G ⥤ C) [φ.Monoidal]
 
+/-- The sign takes integer multiples of the first degree to powers. -/
 theorem braidingSign_zsmul_left (k : ℤ) (m n : G) :
     braidingSign φ (k • m) n = braidingSign φ m n ^ k :=
   congrArg Additive.toMul <| map_zsmul (AddMonoidHom.mk'
     (fun x ↦ Additive.ofMul (braidingSign φ x n))
     fun x y ↦ congrArg Additive.ofMul (braidingSign_add_left φ x y n)) k m
 
+/-- The sign takes integer multiples of the second degree to powers. -/
 theorem braidingSign_zsmul_right (k : ℤ) (m n : G) :
     braidingSign φ m (k • n) = braidingSign φ m n ^ k :=
   congrArg Additive.toMul <| map_zsmul (AddMonoidHom.mk'
@@ -245,8 +253,8 @@ theorem homMul_eq_braidingSign_comp {m n k : M} (h : m + n = k) (h' : n + m = k)
     (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) (g : 𝟙_ C ⟶ φ.obj ⟨n⟩) :
     homMul φ h f g = (braidingSign φ m n : End (𝟙_ C)).asHom ≫ homMul φ h' g f := by
   have hβ : (β_ (𝟙_ C) (𝟙_ C)).hom = 𝟙 _ := by simp [← unitors_equal]
-  have hr := endTensorUnitMulEquiv_naturality (braidingSign φ m n : End (𝟙_ C)) (homMul φ h' g f)
-  rw [endTensorUnitMulEquiv_tensorUnit, MulEquiv.refl_apply] at hr
+  have hr := scalarRightHom_naturality (braidingSign φ m n : End (𝟙_ C)) (homMul φ h' g f)
+  rw [scalarRightHom_tensorUnit, MonoidHom.id_apply] at hr
   rw [hr, homMul_def, homMul_def, ← braiding_comp_discreteμ_comp_braidingSign φ h h',
     BraidedCategory.braiding_naturality_assoc, hβ]
   simp

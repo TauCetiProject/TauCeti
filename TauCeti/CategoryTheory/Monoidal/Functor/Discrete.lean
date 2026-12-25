@@ -58,6 +58,8 @@ lemma discreteμ_comp_map {m n k l : M} (h : m + n = k) (f : (⟨k⟩ : Discrete
   rw [discreteμ_def, discreteμ_def, Category.assoc, ← φ.map_comp]
   exact congrArg (fun g ↦ μ φ _ _ ≫ φ.map g) (Subsingleton.elim _ _)
 
+/-- Associativity of the structure maps, for arbitrary names `mn`, `np` and `k` of the intermediate
+and total degrees. -/
 @[reassoc]
 lemma discreteμ_associativity {m n p mn np k : M} (hmn : m + n = mn) (hnp : n + p = np)
     (h : mn + p = k) (h' : m + np = k) :
@@ -72,11 +74,13 @@ lemma discreteμ_associativity {m n p mn np k : M} (hmn : m + n = mn) (hnp : n +
 
 -- The unit laws are not `@[simp]`: the simp lemma `LaxMonoidal.left_unitality` of Mathlib rewrites
 -- the unitor of `φ.obj ⟨m⟩` in the opposite direction.
+/-- The left unit law of the structure maps. -/
 @[reassoc]
 lemma discreteε_whiskerRight_comp_discreteμ (m : M) :
     φ.discreteε ▷ φ.obj ⟨m⟩ ≫ φ.discreteμ (zero_add m) = (λ_ _).hom :=
   (left_unitality φ ⟨m⟩).symm
 
+/-- The right unit law of the structure maps. -/
 @[reassoc]
 lemma whiskerLeft_discreteε_comp_discreteμ (m : M) :
     φ.obj ⟨m⟩ ◁ φ.discreteε ≫ φ.discreteμ (add_zero m) = (ρ_ _).hom :=
@@ -84,9 +88,11 @@ lemma whiskerLeft_discreteε_comp_discreteμ (m : M) :
 
 variable (F : C ⥤ D) [F.LaxMonoidal]
 
+/-- The unit map of a composite lax monoidal functor. -/
 @[simp]
 lemma discreteε_comp : (φ ⋙ F).discreteε = ε F ≫ F.map φ.discreteε := (rfl)
 
+/-- The structure maps of a composite lax monoidal functor. -/
 @[simp]
 lemma discreteμ_comp {m n k : M} (h : m + n = k) :
     (φ ⋙ F).discreteμ h = μ F _ _ ≫ F.map (φ.discreteμ h) := by

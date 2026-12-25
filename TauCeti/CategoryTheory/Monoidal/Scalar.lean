@@ -31,6 +31,12 @@ one, for a commutative semiring `R`, in which every scalar is a multiple of the 
 (`TauCeti.bijective_algebraMap_end_of_simple`) this holds over an algebraically closed field when
 the unit is simple with finite-dimensional endomorphisms.
 
+The action from the right is the monoid homomorphism `TauCeti.scalarRightHom Y` from the
+endomorphisms of the unit to those of `Y`. It is natural in `Y`
+(`TauCeti.scalarRightHom_naturality`). On a tensor product it is the action on the right factor
+(`TauCeti.whiskerLeft_scalarRightHom`), and in a braided category also the action on the left
+factor (`TauCeti.scalarRightHom_whiskerRight`).
+
 `TauCeti.CirclesCommuteAt d X` records agreement of the two actions of a particular scalar `d`
 on a particular object `X`. These objects form a replete monoidal full subcategory: agreement
 holds at the unit, is preserved by isomorphisms, and is closed under tensor products. Thus a
@@ -104,6 +110,44 @@ theorem leftUnitor_inv_scalar_whiskerRight_leftUnitor_hom [BraidedCategory C]
   -- The braiding `𝟙_ C ⊗ Y ≅ Y ⊗ 𝟙_ C` is natural and identifies the two unitors.
   rw [← braiding_rightUnitor, BraidedCategory.braiding_naturality_left_assoc,
     leftUnitor_inv_braiding_assoc]
+
+/-- The action of the scalars on an object `X` from the right, as a monoid homomorphism: `r` acts as
+`X ≅ X ⊗ 𝟙_ C ⟶ X ⊗ 𝟙_ C ≅ X`. In a preadditive category in which tensoring is additive, this is
+the component at `X` of `TauCeti.scalarRightRingHom`. -/
+def scalarRightHom (X : C) : End (𝟙_ C) →* End X where
+  toFun r := .of ((ρ_ X).inv ≫ X ◁ r.asHom ≫ (ρ_ X).hom)
+  map_one' := by ext; simp
+  map_mul' r s := by ext; simp
+
+theorem scalarRightHom_apply_asHom (X : C) (r : End (𝟙_ C)) :
+    (scalarRightHom X r).asHom = (ρ_ X).inv ≫ X ◁ r.asHom ≫ (ρ_ X).hom := (rfl)
+
+/-- A scalar acts on the unit as itself. -/
+@[simp]
+theorem scalarRightHom_tensorUnit : scalarRightHom (𝟙_ C) = MonoidHom.id (End (𝟙_ C)) := by
+  ext r
+  simp [scalarRightHom_apply_asHom, ← unitors_equal, ← unitors_inv_equal]
+
+/-- The action of the scalars is natural. -/
+@[reassoc]
+theorem scalarRightHom_naturality (r : End (𝟙_ C)) {X Y : C} (f : X ⟶ Y) :
+    (scalarRightHom X r).asHom ≫ f = f ≫ (scalarRightHom Y r).asHom := by
+  simp only [scalarRightHom_apply_asHom, Category.assoc]
+  rw [← rightUnitor_naturality, whisker_exchange_assoc, rightUnitor_inv_naturality_assoc]
+
+/-- A scalar acts on a tensor product through its action on the right factor. -/
+@[reassoc]
+theorem whiskerLeft_scalarRightHom (r : End (𝟙_ C)) (X Y : C) :
+    X ◁ (scalarRightHom Y r).asHom = (scalarRightHom (X ⊗ Y) r).asHom := by
+  simp [scalarRightHom_apply_asHom]
+
+/-- In a braided category, a scalar acts on a tensor product through its action on the left
+factor. -/
+@[reassoc]
+theorem scalarRightHom_whiskerRight [BraidedCategory C] (r : End (𝟙_ C)) (X Y : C) :
+    (scalarRightHom X r).asHom ▷ Y = (scalarRightHom (X ⊗ Y) r).asHom := by
+  rw [← cancel_mono (β_ X Y).hom, BraidedCategory.braiding_naturality_left,
+    whiskerLeft_scalarRightHom, scalarRightHom_naturality]
 
 /-- If every scalar is a multiple of the identity, that is if the structure map
 `R → End (𝟙_ C)` of an `R`-linear monoidal category is surjective, a scalar acts on every object

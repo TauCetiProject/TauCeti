@@ -84,6 +84,7 @@ def homMul {m n k : M} (h : m + n = k) (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) (g : �
     𝟙_ C ⟶ φ.obj ⟨k⟩ :=
   (λ_ (𝟙_ C)).inv ≫ (f ⊗ₘ g) ≫ φ.discreteμ h
 
+/-- The formula that defines the product of homogeneous elements. -/
 lemma homMul_def {m n k : M} (h : m + n = k) (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) (g : 𝟙_ C ⟶ φ.obj ⟨n⟩) :
     homMul φ h f g = (λ_ (𝟙_ C)).inv ≫ (f ⊗ₘ g) ≫ φ.discreteμ h := (rfl)
 
@@ -100,6 +101,8 @@ lemma homMul_eq_comp_whiskerRight {m n k : M} (h : m + n = k) (f : 𝟙_ C ⟶ �
     homMul φ h f g = g ≫ (λ_ _).inv ≫ f ▷ φ.obj ⟨n⟩ ≫ φ.discreteμ h := by
   rw [homMul_def, tensorHom_def', Category.assoc, leftUnitor_inv_naturality_assoc]
 
+/-- The product of homogeneous elements is associative, for arbitrary names `mn`, `np` and `k` of the
+intermediate and total degrees. -/
 lemma homMul_assoc {m n p mn np k : M} (hmn : m + n = mn) (hnp : n + p = np) (h : mn + p = k)
     (h' : m + np = k) (a : 𝟙_ C ⟶ φ.obj ⟨m⟩) (b : 𝟙_ C ⟶ φ.obj ⟨n⟩) (c : 𝟙_ C ⟶ φ.obj ⟨p⟩) :
     homMul φ h (homMul φ hmn a b) c = homMul φ h' a (homMul φ hnp b c) := by
@@ -175,10 +178,13 @@ instance gRing : DirectSum.GRing fun m : M ↦ (𝟙_ C ⟶ φ.obj ⟨m⟩) :=
       (congrArg (GradedMonoid.mk (A := fun m : M ↦ (𝟙_ C ⟶ φ.obj ⟨m⟩)) _)
         (homMul_assoc φ rfl rfl _ rfl f g h)))
 
+/-- The multiplication of the graded ring of homogeneous elements is
+`TauCeti.GradedCentralRing.homMul`. -/
 @[simp]
 lemma gMul_def {m n : M} (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) (g : 𝟙_ C ⟶ φ.obj ⟨n⟩) :
     GradedMonoid.GMul.mul (A := fun m : M ↦ (𝟙_ C ⟶ φ.obj ⟨m⟩)) f g = homMul φ rfl f g := (rfl)
 
+/-- The unit of the graded ring of homogeneous elements is the unit map `𝟙_ C ⟶ φ 0`. -/
 @[simp]
 lemma gOne_def :
     GradedMonoid.GOne.one (A := fun m : M ↦ (𝟙_ C ⟶ φ.obj ⟨m⟩)) = φ.discreteε := (rfl)
@@ -213,6 +219,7 @@ lemma of_mul_of' {m n k : M} (h : m + n = k) (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) (g
   rw [DirectSum.of_mul_of, gMul_def]
   exact DirectSum.of_eq_of_gradedMonoid_eq (gradedMonoid_mk_homMul φ h f g)
 
+/-- The unit of the graded central ring is the unit map `𝟙_ C ⟶ φ 0`, in degree zero. -/
 lemma one_def : (1 : GradedCentralRing φ) = of φ 0 φ.discreteε := (rfl)
 
 /-- The ring homomorphism from the central ring `End (𝟙_ C)` to the graded central ring. A scalar
@@ -226,6 +233,7 @@ def scalarRingHom : End (𝟙_ C) →+* GradedCentralRing φ where
   map_zero' := by simp
   map_add' r s := by simp
 
+/-- The element of degree zero given by a scalar. -/
 lemma scalarRingHom_apply (r : End (𝟙_ C)) :
     scalarRingHom φ r = of φ 0 (r.asHom ≫ φ.discreteε) := (rfl)
 
@@ -235,6 +243,7 @@ lemma scalarRingHom_mul_of (r : End (𝟙_ C)) {m : M} (f : 𝟙_ C ⟶ φ.obj �
     scalarRingHom φ r * of φ m f = of φ m (r.asHom ≫ f) := by
   rw [scalarRingHom_apply, of_mul_of' φ (zero_add m), homMul_scalar_left]
 
+/-- Scalars act on homogeneous elements by composition, also from the right. -/
 @[simp]
 lemma of_mul_scalarRingHom (r : End (𝟙_ C)) {m : M} (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) :
     of φ m f * scalarRingHom φ r = of φ m (r.asHom ≫ f) := by
@@ -281,6 +290,7 @@ noncomputable def gradeZeroRingEquiv : End (𝟙_ C) ≃+* grading φ 0 :=
       exact ⟨.of (f ≫ inv φ.discreteε), Subtype.ext <|
         (scalarRingHom_apply φ _).trans (by simp)⟩
 
+/-- The isomorphism with the degree-zero part is `TauCeti.GradedCentralRing.scalarRingHom`. -/
 @[simp]
 lemma coe_gradeZeroRingEquiv (r : End (𝟙_ C)) :
     (gradeZeroRingEquiv φ r : GradedCentralRing φ) = scalarRingHom φ r := (rfl)
@@ -308,6 +318,7 @@ def map : GradedRingHom (grading φ) (grading (φ ⋙ F)) where
     refine (congrArg (· ∈ grading (φ ⋙ F) _) (DirectSum.toSemiring_of _ _ _ _ _)).mpr ?_
     exact DirectSum.of_mem_summand (M := fun m : M ↦ (𝟙_ D ⟶ (φ ⋙ F).obj ⟨m⟩)) _ _
 
+/-- The value of `TauCeti.GradedCentralRing.map` on a homogeneous element. -/
 @[simp]
 lemma map_of {m : M} (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) :
     map F φ (of φ m f) = of (φ ⋙ F) m (Functor.LaxMonoidal.ε F ≫ F.map f) := by
