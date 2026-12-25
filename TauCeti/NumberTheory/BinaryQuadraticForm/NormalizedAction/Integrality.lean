@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Adjugate.Line
 public import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.NumberTheory.BinaryQuadraticForm.NormalizedAction.Basic
-public import TauCeti.NumberTheory.BinaryQuadraticForm.ProjectiveZeros
+public import TauCeti.NumberTheory.BinaryQuadraticForm.ProjectiveZeros.Basic
 public import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.LinearAlgebra.Matrix.Adjugate.FinTwo
