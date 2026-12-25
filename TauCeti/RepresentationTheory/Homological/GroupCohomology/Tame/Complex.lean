@@ -19,8 +19,9 @@ Let `F` and `τ` be elements of a monoid `Γ` with `F * τ = τ ^ q * F`. For a 
 `TauCeti.TameCohomology.tameComplex h A` of `k`-modules, functorially in `A`.
 
 When `k` is commutative and `Γ` is the tame group, with the presentation `F * τ * F⁻¹ = τ ^ q`, the
-tame complex is the complex `Hom(P, A)` for the free resolution `P` of length two of the trivial representation. So it
-is quasi-isomorphic to the complex of inhomogeneous cochains, naturally in `A`.
+tame complex is the complex `Hom(P, A)` for the free resolution `P` of length two of the trivial
+representation. So it is quasi-isomorphic to the complex of inhomogeneous cochains, naturally in
+`A`.
 
 ## Main declarations
 
@@ -227,8 +228,9 @@ private theorem linearYonedaObjXIso_comm : ∀ n : ℕ,
     have key : d₀ (A.ρ (e (.of true))) (A.ρ (e (.of false))) (g.hom (.single 1 1)) =
         ((f ≫ g).hom (.single false (.single 1 1)), (f ≫ g).hom (.single true (.single 1 1))) := by
       rw [d₀_apply, hg, hg, Bool.cond_false, Bool.cond_true]
-    -- `key` is the goal after evaluation of `linearYonedaObjXIso`. The steps are given as terms: the
-    -- terms of `Hom(P, A)` are the types of `g` and `f ≫ g` only by unfolding, which blocks `rw`.
+    -- `key` is the goal after evaluation of `linearYonedaObjXIso`. The steps are given as terms:
+    -- the terms of `Hom(P, A)` are the types of `g` and `f ≫ g` only by unfolding, which blocks
+    -- `rw`.
     exact (congrArg (d₀ _ _) (linearYonedaObjXIso_zero_hom_apply e A g)).trans <| key.trans <|
       (linearYonedaObjXIso_one_hom_apply e A (f ≫ g)).symm.trans
         (congrArg (linearYonedaObjXIso e A 1).hom.hom h).symm
@@ -283,7 +285,7 @@ theorem linearYonedaObjIsoTameComplex_hom_naturality :
   ext n : 1
   match n with
   | 0 | 1 | 2 =>
-    -- Both sides evaluate `g ≫ φ` at the basis vectors. For the right side this holds by definition:
+    -- Both sides evaluate `g ≫ φ` at the basis vectors. For the right side this is by definition:
     -- the identifications are evaluations (`linearYonedaObjIsoTameComplex_hom_f_zero_apply` and the
     -- lemmas after it) and the components of `tameComplexMap` apply `φ`. `rw` with these lemmas is
     -- blocked, since the terms of the two complexes are the types in the lemmas only by unfolding.

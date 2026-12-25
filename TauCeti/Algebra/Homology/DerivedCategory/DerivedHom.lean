@@ -596,8 +596,8 @@ private theorem homologyQhIso_hom_app_apply (M : CochainComplex (ModuleCat.{v} R
     simp [homologyQhIso, homologyFunctorFactorsh_hom_app_quotient_obj]
   exact LinearMap.congr_fun (congrArg ModuleCat.Hom.hom h) z
 
-/-- Let `z` be a class in the cohomology of `RHom` and `w` a class in the cohomology of the linear Hom
-complex. If their images in the cohomology of the linear Hom complex from `K` to the K-injective
+/-- Let `z` be a class in the cohomology of `RHom` and `w` a class in the cohomology of the linear
+Hom complex. If their images in the cohomology of the linear Hom complex from `K` to the K-injective
 replacement of `L` agree, then `z` corresponds to the image under `Qh` of the morphism that
 corresponds to `w`. -/
 private theorem derivedHomHomologyLinearEquiv_Qh_obj_apply (K L : CochainComplex C ℤ) (n : ℤ)
@@ -629,8 +629,8 @@ private theorem derivedHomHomologyLinearEquiv_Qh_obj_apply (K L : CochainComplex
       (kInjectiveReplacementAdjunction C).counit.app _ = 𝟙 _ := by
     rw [hr]
     exact (kInjectiveReplacementAdjunction C).left_triangle_components _
-  -- The identity is removed by a term: `Category.comp_id` does not rewrite here, since the target of
-  -- the commutation isomorphism is `(Qh ⋙ shiftFunctor _ n).obj _`, not `(Qh.obj _)⟦n⟧`.
+  -- The identity is removed by a term: `Category.comp_id` does not rewrite here, since the target
+  -- of the commutation isomorphism is `(Qh ⋙ shiftFunctor _ n).obj _`, not `(Qh.obj _)⟦n⟧`.
   have hs := (Qh_map_shift_comp_shiftKInjectiveReplacementIso_hom r _ hr' n).trans <|
     congrArg (_ ≫ ·) <| (congrArg (_ ≫ ·) ((shiftFunctor _ n).map_id _)).trans (Category.comp_id _)
   have h'' := (linearHomComplexHomologyLinearEquiv_homologyMap_precomp R p _).symm.trans

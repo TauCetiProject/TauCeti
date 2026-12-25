@@ -106,7 +106,8 @@ theorem twistedDualMap_id (χ : G →* Rˣ) (V : Rep.{w} R G) :
     twistedDualMap χ (𝟙 V) = 𝟙 (twistedDual χ V) := by
   ext φ x
   -- A term, since `φ` has the type `twistedDual χ V`, which is `Module.Dual R V` only by unfolding;
-  -- this blocks `rw` and `simp` with `twistedDualMap_hom_apply`. The same applies to the next proof.
+  -- this blocks `rw` and `simp` with `twistedDualMap_hom_apply`. The next proof is a term for the
+  -- same reason.
   exact twistedDualMap_hom_apply χ (𝟙 V) φ x
 
 @[simp]
