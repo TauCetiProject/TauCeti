@@ -118,11 +118,8 @@ theorem IsNormalFunctional.hasSum_iSup {τ : M.toStarSubalgebra →ₗ[ℂ] ℂ}
     rintro _ ⟨i, -, rfl⟩ _ ⟨j, -, rfl⟩ hne
     exact hp fun h ↦ hne (congrArg p h)
   have hsup : sSup (p '' s) = ⨆ i, p i := by
-    rw [sSup_image]
-    refine le_antisymm (iSup₂_le fun i _ ↦ le_iSup p i) (iSup_le fun i ↦ ?_)
-    by_cases hi : p i = ⊥
-    · simp [hi]
-    · exact le_iSup₂_of_le (f := fun i (_ : i ∈ s) ↦ p i) i hi le_rfl
+    rw [sSup_image']
+    exact iSup_ne_bot_subtype p
   have hsupp : Function.support (fun i ↦ τ ⟨p i, (p i).coe_mem⟩) ⊆ s := fun i hi hpi ↦ hi <| by
     have h0 : (⟨p i, (p i).coe_mem⟩ : M.toStarSubalgebra) = 0 := Subtype.ext (by simp [hpi])
     dsimp only

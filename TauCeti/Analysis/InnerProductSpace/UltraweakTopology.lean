@@ -502,12 +502,7 @@ theorem tendsto_ofCLM_of_monotone {ι : Type*} [Preorder ι]
   have hle (i : ι) : f i ≤ T := (ContinuousLinearMap.isLUB_of_tendsto_pointwise hf hT).1 ⟨i, rfl⟩
   refine (tendsto_iff_tendsto_toWOT_of_eventually_norm_le (C := ‖f i₀‖ + ‖T - f i₀‖)
     ((eventually_ge_atTop i₀).mono fun i hi ↦ ?_)).2 ?_
-  · calc ‖f i‖ = ‖f i₀ + (f i - f i₀)‖ := by rw [add_sub_cancel]
-      _ ≤ ‖f i₀‖ + ‖f i - f i₀‖ := norm_add_le _ _
-      _ ≤ ‖f i₀‖ + ‖T - f i₀‖ := by
-        gcongr
-        exact ContinuousLinearMap.norm_le_norm_of_nonneg_of_le (sub_nonneg.2 (hf hi))
-          (sub_le_sub_right (hle i) _)
+  · exact ContinuousLinearMap.norm_le_norm_add_norm_sub_of_le_of_le (hf hi) (hle i)
   · exact ContinuousLinearMapWOT.tendsto_iff_forall_inner_apply_tendsto.2 fun x y ↦
       tendsto_const_nhds.inner (hT x)
 
