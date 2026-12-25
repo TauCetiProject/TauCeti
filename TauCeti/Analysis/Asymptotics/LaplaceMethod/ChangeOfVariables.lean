@@ -9,6 +9,7 @@ public import TauCeti.Analysis.LaplaceTransform.Watson.Basic
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
 # Laplace's method by change of variables
@@ -135,12 +136,9 @@ theorem isBigO_exp_mul_smul_setIntegral_Ici {η x₀ : ℝ} (hpη : ∀ t ∈ Ic
   have hle : ∀ t ∈ Ici b, ‖Real.exp (x * p a) • (Real.exp (-x * p t) • q t)‖ ≤
       Real.exp (x₀ * (p a + η)) * Real.exp (-η * x) * ‖Real.exp (-x₀ * p t) • q t‖ := by
     intro t ht
-    have hexp : Real.exp (x * p a) * Real.exp (-x * p t) ≤
-        Real.exp (x₀ * (p a + η)) * Real.exp (-η * x) * Real.exp (-x₀ * p t) := by
-      simp only [← Real.exp_add, Real.exp_le_exp]
-      nlinarith [hpη t ht]
-    simp only [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, ← mul_assoc]
-    exact mul_le_mul_of_nonneg_right hexp (norm_nonneg _)
+    rw [smul_smul, ← Real.exp_add, show x * p a + -x * p t = -(x * (p t - p a)) by ring,
+      neg_mul x₀]
+    exact TauCeti.norm_exp_neg_mul_sub_smul_le hx (hpη t ht) (q t)
   calc ‖Real.exp (x * p a) • ∫ t in Ici b, Real.exp (-x * p t) • q t‖
       = ‖∫ t in Ici b, Real.exp (x * p a) • (Real.exp (-x * p t) • q t)‖ := by
         rw [integral_smul]

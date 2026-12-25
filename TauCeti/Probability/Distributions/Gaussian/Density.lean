@@ -630,6 +630,24 @@ theorem integral_exp_neg_inner_div_two (hS : S.PosDef) (m : EuclideanSpace ℝ �
     simpa only [multivariateGaussianPDFReal_def, integral_const_mul] using
       integral_multivariateGaussianPDFReal_eq_one hS m
 
+open scoped Matrix in
+/-- The Gaussian integral of a positive definite matrix in product coordinates. -/
+theorem integral_exp_neg_dotProduct_mulVec_div_two {H : Matrix ι ι ℝ}
+    (hH : H.PosDef) :
+    ∫ v : ι → ℝ, exp (-(v ⬝ᵥ (H *ᵥ v) / 2)) =
+      (2 * π) ^ ((Fintype.card ι : ℝ) / 2) * H.det ^ (-(1 / 2 : ℝ)) := by
+  have h := integral_exp_neg_inner_div_two hH.inv 0
+  rw [← (PiLp.volume_preserving_toLp ι).integral_comp
+    (MeasurableEquiv.toLp 2 (ι → ℝ)).measurableEmbedding] at h
+  have hdet := hH.det_pos
+  simp only [sub_zero, Matrix.nonsing_inv_nonsing_inv _ hdet.ne'.isUnit] at h
+  convert h using 1
+  · refine integral_congr_ae (.of_forall fun v => ?_)
+    simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm, neg_div]
+  · rw [Matrix.det_nonsing_inv, Ring.inverse_eq_inv', mul_inv, ← rpow_neg (by positivity),
+      ← rpow_neg (by positivity), inv_rpow hdet.le, ← rpow_neg hdet.le]
+    ring_nf
+
 /-- For positive definite `S`, `exp (-⟪x - m, S⁻¹ (x - m)⟫ / 2)` is integrable. -/
 theorem integrable_exp_neg_inner_div_two (hS : S.PosDef) (m : EuclideanSpace ℝ ι) :
     Integrable fun x ↦ exp (-⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ / 2) := by

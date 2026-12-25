@@ -967,4 +967,53 @@ theorem memLp_exp_mul_smul_exp_neg_smul_add_smul {E : Type*} [NormedAddCommGroup
 
 end Cutoff
 
+section
+
+open Real Topology
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- A lower bound on the phase controls the shifted exponential weight by its value at
+a reference parameter times a uniform exponential factor. -/
+theorem norm_exp_neg_mul_sub_smul_le {lam₀ lam c η t : ℝ} (hlam : lam₀ ≤ lam)
+    (ht : c + η ≤ t) (v : F) :
+    ‖exp (-(lam * (t - c))) • v‖ ≤
+      exp (lam₀ * (c + η)) * exp (-η * lam) * ‖exp (-(lam₀ * t)) • v‖ := by
+  simp only [norm_smul, norm_of_nonneg (exp_pos _).le, ← mul_assoc, ← exp_add]
+  refine mul_le_mul_of_nonneg_right (exp_le_exp.mpr ?_) (norm_nonneg _)
+  nlinarith [mul_le_mul_of_nonneg_left ht (sub_nonneg.mpr hlam)]
+
+/-- The part of the integral away from the minimum is negligible: if `c + η ≤ phi` almost
+everywhere with `η > 0`, then `λ ^ s ∫ e^{-λ (phi - c)} A → 0`. -/
+theorem tendsto_rpow_smul_integral_of_add_le {X : Type*} [MeasurableSpace X]
+    {μ : Measure X} {phi : X → ℝ} {A : X → F} {c η : ℝ} (hη : 0 < η)
+    (hle : ∀ᵐ x ∂μ, c + η ≤ phi x) (s : ℝ) :
+    Tendsto (fun lam : ℝ => lam ^ s • ∫ x, exp (-(lam * (phi x - c))) • A x ∂μ) atTop (𝓝 0) := by
+  -- if no `e^{-λ₀ phi} A` is integrable, all the integrals are `0`
+  by_cases hex : ∃ lam₀, Integrable (fun x => exp (-(lam₀ * phi x)) • A x) μ
+  swap
+  · push Not at hex
+    refine tendsto_const_nhds.congr fun lam => ?_
+    have heq : (fun x => exp (-(lam * (phi x - c))) • A x) =
+        fun x => exp (lam * c) • (exp (-(lam * phi x)) • A x) := by
+      funext x
+      rw [smul_smul, ← exp_add]
+      congr 2
+      ring
+    rw [heq, integral_smul, integral_undef (hex lam), smul_zero, smul_zero]
+  obtain ⟨lam₀, hint⟩ := hex
+  set K : ℝ := exp (lam₀ * (c + η)) * ∫ x, ‖exp (-(lam₀ * phi x)) • A x‖ ∂μ with hK
+  have hlim : Tendsto (fun lam : ℝ => lam ^ s * exp (-η * lam) * K) atTop (𝓝 0) := by
+    simpa using (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero s η hη).mul_const K
+  refine squeeze_zero_norm' ?_ hlim
+  filter_upwards [eventually_ge_atTop lam₀, eventually_ge_atTop 0] with lam hlam hlam0
+  rw [norm_smul, norm_of_nonneg (rpow_nonneg hlam0 s), mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (rpow_nonneg hlam0 s)
+  rw [hK, ← mul_assoc, ← integral_const_mul]
+  refine norm_integral_le_of_norm_le (hint.norm.const_mul _) (hle.mono fun x hx => ?_)
+  rw [mul_comm (exp (-η * lam))]
+  exact norm_exp_neg_mul_sub_smul_le hlam hx _
+
+end
+
 end TauCeti
