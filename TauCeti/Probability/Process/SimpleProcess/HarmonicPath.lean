@@ -39,11 +39,11 @@ measurable space, since the path is deterministic.
 ## Main definitions
 
 * `TauCeti.harmonicPath`: the path in `ℓ²`.
-* `TauCeti.harmonicMeasure`: the measure `∑ n, (n + 1)⁻² δ_{1 / (n + 1)}` on `ℝ≥0`.
+* `TauCeti.harmonicPathMeasure`: the measure `∑ n, (n + 1)⁻² δ_{1 / (n + 1)}` on `ℝ≥0`.
 
 ## Main statements
 
-* `TauCeti.enorm_harmonicPath_sub_sq`: `‖x b - x a‖² = harmonicMeasure (a, b]`.
+* `TauCeti.enorm_harmonicPath_sub_sq`: `‖x b - x a‖² = harmonicPathMeasure (a, b]`.
 * `TauCeti.isCadlag_harmonicPath`: the path is càdlàg.
 * `TauCeti.norm_integral_harmonicPath_sq_le`: the elementary integrals of real integrands are
   bounded.
@@ -92,33 +92,33 @@ theorem harmonicPath_sub_apply {a b : ℝ≥0} (hab : a ≤ b) (n : ℕ) :
   simp only [indicator_apply, mem_Ioc, ite_Ioc_eq_sub_ite_le hab]
 
 /-- The measure `∑ n, (n + 1)⁻² δ_{1 / (n + 1)}` on `ℝ≥0`. -/
-def harmonicMeasure : Measure ℝ≥0 :=
+def harmonicPathMeasure : Measure ℝ≥0 :=
   Measure.sum fun n : ℕ ↦ ENNReal.ofReal (((n : ℝ) + 1)⁻¹ ^ 2) • Measure.dirac ((n : ℝ≥0) + 1)⁻¹
 
 /-- The measure of a measurable set is the sum of the `(n + 1)⁻²` for `1 / (n + 1)` in the set. -/
-theorem harmonicMeasure_apply {s : Set ℝ≥0} (hs : MeasurableSet s) :
-    harmonicMeasure s =
+theorem harmonicPathMeasure_apply {s : Set ℝ≥0} (hs : MeasurableSet s) :
+    harmonicPathMeasure s =
       ∑' n : ℕ, s.indicator (fun _ ↦ ENNReal.ofReal (((n : ℝ) + 1)⁻¹ ^ 2)) ((n : ℝ≥0) + 1)⁻¹ := by
-  rw [harmonicMeasure, Measure.sum_apply _ hs]
+  rw [harmonicPathMeasure, Measure.sum_apply _ hs]
   refine tsum_congr fun n ↦ ?_
   by_cases h : ((n : ℝ≥0) + 1)⁻¹ ∈ s <;> simp [Measure.dirac_apply' _ hs, h]
 
 /-- The total mass of the measure is `π² / 6`. -/
 @[simp]
-theorem harmonicMeasure_univ : harmonicMeasure univ = ENNReal.ofReal (π ^ 2 / 6) := by
-  rw [harmonicMeasure_apply .univ, ← hasSum_one_div_add_one_sq.tsum_eq,
+theorem harmonicPathMeasure_univ : harmonicPathMeasure univ = ENNReal.ofReal (π ^ 2 / 6) := by
+  rw [harmonicPathMeasure_apply .univ, ← hasSum_one_div_add_one_sq.tsum_eq,
     ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hasSum_one_div_add_one_sq.summable]
   simp
 
-instance : IsFiniteMeasure harmonicMeasure :=
+instance : IsFiniteMeasure harmonicPathMeasure :=
   ⟨by simp⟩
 
 /-- The squared norms of the increments of the path are given by a measure. -/
 theorem enorm_harmonicPath_sub_sq (a b : ℝ≥0) (hab : a ≤ b) :
-    ‖harmonicPath b - harmonicPath a‖ₑ ^ 2 = harmonicMeasure (Ioc a b) := by
+    ‖harmonicPath b - harmonicPath a‖ₑ ^ 2 = harmonicPathMeasure (Ioc a b) := by
   have h := lp.enorm_rpow_eq_tsum (p := 2) (by simp) (harmonicPath b - harmonicPath a)
   simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two] at h
-  rw [h, harmonicMeasure_apply measurableSet_Ioc]
+  rw [h, harmonicPathMeasure_apply measurableSet_Ioc]
   refine tsum_congr fun n ↦ ?_
   rw [harmonicPath_sub_apply hab, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
   by_cases hn : ((n : ℝ≥0) + 1)⁻¹ ∈ Ioc a b <;> simp [hn, -mem_Ioc]
@@ -129,7 +129,7 @@ theorem hasOrthogonalIncrements_harmonicPath : HasOrthogonalIncrements harmonicP
 
 /-- The path is càdlàg. -/
 theorem isCadlag_harmonicPath : IsCadlag harmonicPath := by
-  refine isCadlag_of_norm_sub_sq_le (g := fun t ↦ harmonicMeasure.real (Iic t)) (fun t ↦ ?_)
+  refine isCadlag_of_norm_sub_sq_le (g := fun t ↦ harmonicPathMeasure.real (Iic t)) (fun t ↦ ?_)
     fun a b hab ↦ ?_
   · refine (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp ?_
     exact tendsto_measure_Iic_nhdsGT ⟨t + 1, lt_add_one t, measure_ne_top _ _⟩
@@ -150,7 +150,7 @@ theorem norm_integral_harmonicPath_sq_le (V : SimpleProcess ℝ 𝓕) {C : ℝ}
   rw [mul_pow, norm_sub_sq_eq_measureReal enorm_harmonicPath_sub_sq bot_le]
   gcongr
   refine (measureReal_mono (subset_univ _)).trans_eq ?_
-  rw [measureReal_def, harmonicMeasure_univ, ENNReal.toReal_ofReal (by positivity)]
+  rw [measureReal_def, harmonicPathMeasure_univ, ENNReal.toReal_ofReal (by positivity)]
 
 /-- The dual integrand `⟪e_n, ·⟫ 1_{(1 / (n + 2), 1 / (n + 1)]}`. -/
 private def dualStep (𝓕 : Filtration ℝ≥0 mΩ) (n : ℕ) :

@@ -40,9 +40,8 @@ product of two increments is the measure of the intersection of the two interval
   `TauCeti.inner_sub_sub_eq_measureReal`: the case where the squared norms of the increments are
   given by a measure.
 * `TauCeti.norm_sum_bilin_sub_sq_eq_integral`: in that case, summing increments with coefficients is
-  an isometry from step functions for the `L²(μ)` norm.
-* `TauCeti.inner_lsmul_lsmul`: scalar multiplication multiplies inner products, so that the isometry
-  applies to scalar coefficients.
+  an isometry from step functions for the `L²(μ)` norm. It applies to scalar coefficients by
+  `TauCeti.inner_lsmul_lsmul`.
 
 ## References
 
@@ -232,14 +231,5 @@ theorem norm_sum_bilin_sub_sq_eq_integral [SeminormedAddCommGroup E] [InnerProdu
     integral_indicator_const _ (measurableSet_Ioc.inter measurableSet_Ioc), smul_eq_mul, mul_comm]
 
 end Measure
-
-/-- Scalar multiplication, as a bilinear map, multiplies inner products. -/
-theorem inner_lsmul_lsmul {𝕜 F : Type*} [RCLike 𝕜] [SeminormedAddCommGroup F]
-    [InnerProductSpace 𝕜 F] (r r' : 𝕜) (y y' : F) :
-    ⟪ContinuousLinearMap.lsmul 𝕜 𝕜 r y, ContinuousLinearMap.lsmul 𝕜 𝕜 r' y'⟫_𝕜 =
-      ⟪r, r'⟫_𝕜 * ⟪y, y'⟫_𝕜 := by
-  simp only [ContinuousLinearMap.lsmul_apply, inner_smul_left, inner_smul_right,
-    RCLike.inner_apply]
-  ring
 
 end TauCeti

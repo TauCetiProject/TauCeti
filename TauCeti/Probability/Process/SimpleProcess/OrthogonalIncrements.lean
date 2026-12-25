@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Process.SimpleProcess.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.OrthogonalIncrements
 
 /-!
