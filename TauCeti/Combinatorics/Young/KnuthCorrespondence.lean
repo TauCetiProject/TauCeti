@@ -215,26 +215,39 @@ theorem findIdx?_robinsonSchenstedKnuth_snd [DecidableEq α] {ws : List (α × �
         ← length_map (f := Prod.snd), ← length_robinsonSchensted_snd, getElem?_concat_length,
         robinsonSchenstedKnuth_fst]
 
-variable [LinearOrder α]
-
 /-- The entries of the recording tableau of the earlier pairs of a two-line array are at most the
 last top letter. -/
-theorem le_of_mem_flatten_robinsonSchenstedKnuth_snd {ws : List (α × β)} {w : α × β}
+theorem le_of_mem_flatten_robinsonSchenstedKnuth_snd [Preorder α] {ws : List (α × β)} {w : α × β}
     (h : ((ws ++ [w]).map toLex).SortedLE) {x : α}
     (hx : x ∈ (robinsonSchenstedKnuth ws).2.flatten) : x ≤ w.1 := by
   obtain ⟨v, hv, rfl⟩ := mem_map.mp ((flatten_robinsonSchenstedKnuth_snd_perm ws).subset hx)
-  exact Prod.Lex.monotone_fst _ _
-    (((sortedLE_concat (l := ws.map toLex) (a := toLex w)).mp (by simpa using h)).1 _
-      (mem_map_of_mem hv))
+  rw [map_append, map_singleton, sortedLE_iff_pairwise, pairwise_append] at h
+  exact Prod.Lex.monotone_fst _ _ (h.2.2 _ (mem_map_of_mem hv) _ (mem_singleton_self _))
 
 /-- The entries of the recording tableau of a two-line array are at most the last top letter. -/
-private theorem le_of_mem_flatten_snd_append {ws : List (α × β)} {w : α × β}
+private theorem le_of_mem_flatten_snd_append [Preorder α] {ws : List (α × β)} {w : α × β}
     (h : ((ws ++ [w]).map toLex).SortedLE) {x : α}
     (hx : x ∈ (robinsonSchenstedKnuth (ws ++ [w])).2.flatten) : x ≤ w.1 := by
   rw [robinsonSchenstedKnuth_append_singleton] at hx
   rcases mem_append.mp ((flatten_appendToRow_perm _ _ _).subset hx) with hx | hx
   · exact le_of_mem_flatten_robinsonSchenstedKnuth_snd h hx
   · exact (mem_singleton.mp hx).le
+
+/-- The pairs `(k, f k)` of a map `f` on `Fin n`, listed by `k`, form a two-line array. -/
+theorem sortedLE_map_toLex_ofFn_prodMk {γ : Type*} [Preorder γ] {n : ℕ} (f : Fin n → γ) :
+    ((ofFn fun k => (k, f k)).map toLex).SortedLE := by
+  rw [map_ofFn, sortedLE_ofFn_iff]
+  exact StrictMono.monotone fun i j hij => Prod.Lex.toLex_lt_toLex.mpr (.inl hij)
+
+/-- Dropping the last pair of a two-line array leaves a two-line array. -/
+theorem sortedLE_map_toLex_of_append_singleton {γ δ : Type*} [Preorder γ] [Preorder δ]
+    {ws : List (γ × δ)} {w : γ × δ} (h : ((ws ++ [w]).map toLex).SortedLE) :
+    (ws.map toLex).SortedLE :=
+  (sortedLE_append_singleton.mp (by rwa [map_append] at h)).1
+
+section PartialOrder
+
+variable [PartialOrder α]
 
 /-- **The cells recorded with the last top letter form a horizontal strip**: in the recording
 tableau of the earlier pairs of a two-line array ending in `(a, b)`, every cell containing `a` lies
@@ -283,17 +296,6 @@ private theorem lt_of_getElem?_getD_snd_eq_some (ws : List (α × β)) (a : α) 
         rw [← length_getD_robinsonSchenstedKnuth_fst]
         exact hcol rfl
     · exact hold ha
-
-/-- The pairs `(k, f k)` of a map `f` on `Fin n`, listed by `k`, form a two-line array. -/
-theorem sortedLE_map_toLex_ofFn_prodMk {γ : Type*} [Preorder γ] {n : ℕ} (f : Fin n → γ) :
-    ((ofFn fun k => (k, f k)).map toLex).SortedLE := by
-  rw [map_ofFn, sortedLE_ofFn_iff]
-  exact StrictMono.monotone fun i j hij => Prod.Lex.toLex_lt_toLex.mpr (.inl hij)
-
-/-- Dropping the last pair of a two-line array leaves a two-line array. -/
-theorem sortedLE_map_toLex_of_append_singleton {ws : List (α × β)} {w : α × β}
-    (h : ((ws ++ [w]).map toLex).SortedLE) : (ws.map toLex).SortedLE :=
-  (sortedLE_append_singleton.mp (by rwa [map_append] at h)).1
 
 /-- **The recording tableau of a two-line array is a tableau.** -/
 theorem isTableauRows_robinsonSchenstedKnuth_snd {ws : List (α × β)}
@@ -465,6 +467,10 @@ private theorem sortedLE_map_toLex_append_singleton_of_forall {ws : List (α × 
       rowInsert b' (robinsonSchenstedKnuth vs).1 := by simp
   rw [← hP]
   exact not_lt.mp fun hlt => hrow _ hlt hlast
+
+end PartialOrder
+
+variable [LinearOrder α]
 
 /-- **The image of the Robinson--Schensted--Knuth correspondence**: a pair of lists of rows is the
 pair of insertion and recording tableaux of some two-line array exactly when both are tableaux of
