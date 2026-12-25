@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.RegularValue.Scalar.Sublevel.ConnectedExhaustion
 import TauCeti.Geometry.Manifold.Topology
 public import TauCeti.Topology.FilledIn.Exhaustion
-import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Filled-hull exhaustions of smooth manifolds
