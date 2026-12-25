@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Immersion.SourceIsometry
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
+import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Rescale
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -39,6 +40,8 @@ the inverse of its radius.
 
 * `TauCeti.orthogonalNormalSpace_const_smul`: `ν_{c • f} = ν_f`.
 * `TauCeti.immersionSecondFundamentalFormAt_const_smul`: `B^{c • f} = c B^f`.
+* `TauCeti.immersionSecondFundamentalFormAt_comp_ofWithMetric`: the second fundamental form of `f`
+  on the copy of `M` carrying a metric is that of `f`.
 * `TauCeti.immersionMeanCurvatureVector_const_smul`: `H^{c • f} = c H^f` for the same metric.
 * `TauCeti.immersionMeanCurvatureVector_rescale`: `H_x = (u x)⁻¹ H^g_x` for the metric `u g`.
 * `TauCeti.immersionMeanCurvatureVector_const_smul_rescale`: `H^{c • f} = c⁻¹ H^f` for the
@@ -123,6 +126,40 @@ theorem immersionSecondFundamentalFormAt_const_smul {f : M → F} {x : M} {c : �
   simp only [hD, orthogonalNormalSpace_const_smul hc]
   exact map_smul _ c _
 
+/-! ### The second fundamental form on the copy carrying a metric -/
+
+section WithMetric
+
+open WithMetric
+
+variable {V G N : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [TopologicalSpace G] {J : ModelWithCorners ℝ V G} [TopologicalSpace N] [ChartedSpace G N]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)] [IsManifold J 2 N]
+  {cov : CovariantDerivative J V (TangentSpace J : N → Type _)}
+  {k : ℕ∞ω} {g : ContMDiffRiemannianMetric I k E (fun y : M ↦ TangentSpace I y)}
+
+/-- The second fundamental form of `f` on the copy of `M` carrying a metric `g` is that of `f`, for
+the same tangent vectors. -/
+theorem immersionSecondFundamentalFormAt_comp_ofWithMetric (f : M → N) (x : M)
+    (v w : TangentSpace I (toWithMetric g x)) :
+    immersionSecondFundamentalFormAt cov (f ∘ ofWithMetric) (toWithMetric g x) v w =
+      immersionSecondFundamentalFormAt cov f x (mfderiv I I ofWithMetric (toWithMetric g x) v)
+        (mfderiv I I ofWithMetric (toWithMetric g x) w) := by
+  by_cases hf : ContMDiffAt I J 2 f x
+  · exact immersionSecondFundamentalFormAt_comp (ψ := ofWithMetric) hf
+      contMDiff_ofWithMetric.contMDiffAt
+      (.of_forall fun y ↦ by
+        rw [mfderiv_ofWithMetric]; exact ⟨ContinuousLinearEquiv.refl ℝ _, rfl⟩) v w
+  · -- The composite is not `C²` either, since `f = (f ∘ ofWithMetric) ∘ toWithMetric`.
+    have hf' : ¬ ContMDiffAt I J 2 (f ∘ ofWithMetric) (toWithMetric g x) := fun h ↦
+      hf (h.comp x contMDiff_toWithMetric.contMDiffAt)
+    rw [immersionSecondFundamentalFormAt_of_not_contMDiffAt hf',
+      immersionSecondFundamentalFormAt_of_not_contMDiffAt hf]
+    -- Both sides are the zero vector of the tangent space of `N` at `f x`.
+    rfl
+
+end WithMetric
+
 /-! ### The mean curvature vector for the induced metric -/
 
 section MeanCurvature
@@ -154,55 +191,26 @@ theorem immersionMeanCurvatureVector_rescale
         (fun q : WithMetric (g.rescale u hu hu_pos) ↦ f q.ofWithMetric) p =
       (u p.ofWithMetric)⁻¹ • immersionMeanCurvatureVector (I := I)
         (leviCivitaConnection 𝓘(ℝ, F) F) f p.ofWithMetric := by
-  by_cases hf : ContMDiffAt I 𝓘(ℝ, F) 2 f p.ofWithMetric
-  swap
-  · -- Both second fundamental forms vanish: `f = (f ∘ ofWithMetric) ∘ toWithMetric`.
-    have hf' : ¬ ContMDiffAt I 𝓘(ℝ, F) 2
-        (fun q : WithMetric (g.rescale u hu hu_pos) ↦ f q.ofWithMetric) p := fun h ↦
-      hf (h.comp_of_eq WithMetric.contMDiff_toWithMetric.contMDiffAt
-        (WithMetric.toWithMetric_ofWithMetric _ p))
-    rw [immersionMeanCurvatureVector_eq_zero_of_immersionSecondFundamentalFormAt_eq_zero
-        (immersionSecondFundamentalFormAt_of_not_contMDiffAt hf'),
-      immersionMeanCurvatureVector_eq_zero_of_immersionSecondFundamentalFormAt_eq_zero
-        (immersionSecondFundamentalFormAt_of_not_contMDiffAt hf), smul_zero]
-  set a := u p.ofWithMetric
-  have ha : 0 < a := hu_pos _
-  set b := stdOrthonormalBasis ℝ (TangentSpace I p.ofWithMetric)
-  set s := (√a)⁻¹
-  have hs : s * s = a⁻¹ := by rw [← mul_inv, Real.mul_self_sqrt ha.le]
-  -- The vectors `(√a)⁻¹ bᵢ`, read in the tangent space of the copy carrying `a g`: they form an
-  -- orthonormal basis of `T_x M` for `a g`, as `b` does for `g`.
-  let e : Fin (finrank ℝ (TangentSpace I p.ofWithMetric)) → TangentSpace I p := fun i ↦ s • b i
-  have hon : Orthonormal ℝ e := by
-    rw [orthonormal_iff_ite]
-    intro i j
-    rw [WithMetric.inner_def, WithMetric.mfderiv_ofWithMetric_apply,
-      WithMetric.mfderiv_ofWithMetric_apply, Bundle.ContMDiffRiemannianMetric.rescale_inner]
-    simp only [map_smul, smul_apply, smul_eq_mul, hg, ← orthonormal_iff_ite.1 b.orthonormal i j]
-    rw [← mul_assoc s, hs, mul_inv_cancel_left₀ ha.ne']
-  have hsp : ⊤ ≤ Submodule.span ℝ (Set.range e) :=
-    (Basis.units_smul_span_eq_top (w := fun _ ↦ Units.mk0 s (inv_ne_zero (Real.sqrt_pos.2 ha).ne'))
-      b.toBasis.span_eq).ge
-  let b' := OrthonormalBasis.mk hon hsp
-  -- Each term of the trace: `B^{f}(s bᵢ, s bᵢ) = s² B^f(bᵢ, bᵢ)` read through `ofWithMetric`.
+  obtain ⟨x⟩ := p
+  -- An orthonormal basis `b` of `T_x M` for `g`, read on the copy carrying `g`, on `M`, and
+  -- rescaled by `(√(u x))⁻¹` on the copy carrying `u g`.
+  set b := stdOrthonormalBasis ℝ (TangentSpace I (WithMetric.toWithMetric g x))
+  obtain ⟨e, he⟩ := WithMetric.exists_linearIsometryEquiv_eq_mfderiv_ofWithMetric
+    (fun y v w ↦ (hg y v w).symm) x
+  obtain ⟨b', hb'⟩ := WithMetric.exists_orthonormalBasis_rescale (hf := hu) (hf_pos := hu_pos) b
+  have hs : (√(u x))⁻¹ * (√(u x))⁻¹ = (u x)⁻¹ := by
+    rw [← mul_inv, Real.mul_self_sqrt (hu_pos x).le]
+  -- Each term of the trace: `B^f(s bᵢ, s bᵢ) = s² B^f(bᵢ, bᵢ)` for `s = (√(u x))⁻¹`.
   have hterm (i) : immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F)
-      (fun q : WithMetric (g.rescale u hu hu_pos) ↦ f q.ofWithMetric) p (e i) (e i) =
-      a⁻¹ • immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) f p.ofWithMetric
-        (b i) (b i) := by
-    have h := immersionSecondFundamentalFormAt_comp (cov := leviCivitaConnection 𝓘(ℝ, F) F)
-      (f := f) (ψ := WithMetric.ofWithMetric) (x' := p) hf
-      WithMetric.contMDiff_ofWithMetric.contMDiffAt
-      (Filter.Eventually.of_forall fun y ↦ by
-        rw [WithMetric.mfderiv_ofWithMetric]; exact ⟨ContinuousLinearEquiv.refl ℝ _, rfl⟩)
-      (e i) (e i)
-    have h2 : mfderiv I I WithMetric.ofWithMetric p (e i) =
-        (s • b i : TangentSpace I p.ofWithMetric) :=
-      WithMetric.mfderiv_ofWithMetric_apply p (e i)
-    refine h.trans ?_
-    rw [h2]
+      (fun q : WithMetric (g.rescale u hu hu_pos) ↦ f q.ofWithMetric)
+        (WithMetric.toWithMetric _ x) (b' i) (b' i) =
+      (u x)⁻¹ • immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) f x
+        (b.map e i) (b.map e i) := by
+    refine (immersionSecondFundamentalFormAt_comp_ofWithMetric f x _ _).trans ?_
+    rw [hb', OrthonormalBasis.map_apply, he]
     simp only [map_smul, smul_apply, smul_smul, hs]
-  rw [immersionMeanCurvatureVector_eq_sum b', immersionMeanCurvatureVector_eq_sum b]
-  simp only [b', OrthonormalBasis.coe_mk, hterm, ← Finset.smul_sum, smul_comm a⁻¹]
+  rw [immersionMeanCurvatureVector_eq_sum b', immersionMeanCurvatureVector_eq_sum (b.map e)]
+  simp only [hterm, ← Finset.smul_sum, smul_comm (u x)⁻¹]
 
 /-- **The mean curvature vector under a homothety.** Let `g` be the metric of `M` and `c ≠ 0`. On
 the copy of `M` carrying `c² g`, the metric induced by `c • f` when `f` induces `g`, the map

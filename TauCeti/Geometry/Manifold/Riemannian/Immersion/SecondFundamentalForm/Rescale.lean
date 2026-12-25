@@ -7,15 +7,17 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Homothety
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Norm
-import TauCeti.Geometry.Manifold.Riemannian.Conformal
+import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Bilinear
+import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Rescale
 
 /-!
 # The squared norm of the second fundamental form under rescaling
 
 Let `f : M → N` be a map into a Riemannian manifold, `g` a metric on `M` and `u > 0` a smooth
 function. The second fundamental form of `f` as a bilinear map does not involve the metric of `M`
-(`TauCeti.immersionSecondFundamentalFormAt_comp_ofWithMetric`), but its Hilbert–Schmidt norm does: an orthonormal basis of `T_x M` for `u g` is `(√(u x))⁻¹` times
-one for `g`, so `|B|²_{u g} = u⁻² |B|²_g`
+(`TauCeti.immersionSecondFundamentalFormAt_comp_ofWithMetric`), but its Hilbert–Schmidt norm does:
+an orthonormal basis of `T_x M` for `u g` is `(√(u x))⁻¹` times one for `g`, so
+`|B|²_{u g} = u⁻² |B|²_g`
 (`TauCeti.immersionSecondFundamentalFormNormSq_rescale`).
 
 For `f` with values in a Euclidean space and `c ≠ 0`, `|B^{c • f}|² = c² |B^f|²` for the same metric
@@ -54,26 +56,6 @@ variable {V G N : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimen
   {k : ℕ∞ω} {g : ContMDiffRiemannianMetric I k E (fun y : M ↦ TangentSpace I y)}
   {u : M → ℝ} {hu : ContMDiff I 𝓘(ℝ) k u} {hu_pos : ∀ y, 0 < u y}
 
-/-- The second fundamental form of `f` on the copy of `M` carrying a metric `g` is that of `f`, for
-the same tangent vectors. -/
-theorem immersionSecondFundamentalFormAt_comp_ofWithMetric (f : M → N) (x : M)
-    (v w : TangentSpace I (toWithMetric g x)) :
-    immersionSecondFundamentalFormAt cov (f ∘ ofWithMetric) (toWithMetric g x) v w =
-      immersionSecondFundamentalFormAt cov f x (mfderiv I I ofWithMetric (toWithMetric g x) v)
-        (mfderiv I I ofWithMetric (toWithMetric g x) w) := by
-  by_cases hf : ContMDiffAt I J 2 f x
-  · exact immersionSecondFundamentalFormAt_comp (ψ := ofWithMetric) hf
-      contMDiff_ofWithMetric.contMDiffAt
-      (.of_forall fun y ↦ by
-        rw [mfderiv_ofWithMetric]; exact ⟨ContinuousLinearEquiv.refl ℝ _, rfl⟩) v w
-  · -- The composite is not `C²` either, since `f = (f ∘ ofWithMetric) ∘ toWithMetric`.
-    have hf' : ¬ ContMDiffAt I J 2 (f ∘ ofWithMetric) (toWithMetric g x) := fun h ↦
-      hf (h.comp x contMDiff_toWithMetric.contMDiffAt)
-    rw [immersionSecondFundamentalFormAt_of_not_contMDiffAt hf',
-      immersionSecondFundamentalFormAt_of_not_contMDiffAt hf]
-    -- Both sides are the zero vector of the tangent space of `N` at `f x`.
-    rfl
-
 /-- **The squared norm of the second fundamental form under a conformal change of the source
 metric**: `|B|²_{u g} = u⁻² |B|²_g`, on the copies of `M` carrying `u g` and `g`. -/
 theorem immersionSecondFundamentalFormNormSq_rescale (f : M → N) (x : M) :
@@ -81,34 +63,17 @@ theorem immersionSecondFundamentalFormNormSq_rescale (f : M → N) (x : M) :
         (toWithMetric (g.rescale u hu hu_pos) x) =
       ((u x) ^ 2)⁻¹ * immersionSecondFundamentalFormNormSq (I := I) cov (f ∘ ofWithMetric)
         (toWithMetric g x) := by
-  have ha : 0 < u x := hu_pos x
   set b := stdOrthonormalBasis ℝ (TangentSpace I (toWithMetric g x))
-  set s := (√(u x))⁻¹
-  have hs : s * s = (u x)⁻¹ := by rw [← mul_inv, Real.mul_self_sqrt ha.le]
-  -- The vectors `(√(u x))⁻¹ bᵢ` form an orthonormal basis for `u g`.
-  let e (i) : TangentSpace I (toWithMetric (g.rescale u hu hu_pos) x) :=
-    mfderiv I I (toWithMetric (g.rescale u hu hu_pos)) x
-      (s • mfderiv I I ofWithMetric (toWithMetric g x) (b i))
-  have he (i) : mfderiv I I ofWithMetric (toWithMetric (g.rescale u hu hu_pos) x) (e i) =
-      s • mfderiv I I ofWithMetric (toWithMetric g x) (b i) :=
-    mfderiv_ofWithMetric_mfderiv_toWithMetric x _
-  have hon : Orthonormal ℝ e := by
-    rw [orthonormal_iff_ite]
-    intro i j
-    rw [inner_rescale, he, he, ← orthonormal_iff_ite.1 b.orthonormal i j, inner_def]
-    simp only [map_smul, smul_apply, smul_eq_mul]
-    rw [← mul_assoc s, hs, mul_inv_cancel_left₀ ha.ne']
-  have hcard : Fintype.card (Fin (finrank ℝ (TangentSpace I (toWithMetric g x)))) =
-      finrank ℝ (TangentSpace I (toWithMetric (g.rescale u hu hu_pos) x)) := Fintype.card_fin _
-  have hsp : ⊤ ≤ Submodule.span ℝ (Set.range e) :=
-    (hon.linearIndependent.span_eq_top_of_card_eq_finrank' hcard).ge
-  rw [immersionSecondFundamentalFormNormSq_eq_sum (OrthonormalBasis.mk hon hsp),
-    immersionSecondFundamentalFormNormSq_eq_sum b, Finset.mul_sum]
+  obtain ⟨b', hb'⟩ := exists_orthonormalBasis_rescale (hf := hu) (hf_pos := hu_pos) b
+  have hs : (√(u x))⁻¹ * (√(u x))⁻¹ = (u x)⁻¹ := by
+    rw [← mul_inv, Real.mul_self_sqrt (hu_pos x).le]
+  rw [immersionSecondFundamentalFormNormSq_eq_sum b', immersionSecondFundamentalFormNormSq_eq_sum b,
+    Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [OrthonormalBasis.coe_mk, immersionSecondFundamentalFormAt_comp_ofWithMetric,
-    immersionSecondFundamentalFormAt_comp_ofWithMetric, he, he, map_smul, map_smul, smul_apply,
+  rw [immersionSecondFundamentalFormAt_comp_ofWithMetric,
+    immersionSecondFundamentalFormAt_comp_ofWithMetric, hb', hb', map_smul, map_smul, smul_apply,
     smul_smul, hs, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, inv_pow]
 
 end Rescale
@@ -125,20 +90,14 @@ theorem immersionSecondFundamentalFormNormSq_const_smul
         (fun y ↦ c • f y) x =
       c ^ 2 * immersionSecondFundamentalFormNormSq (I := I) (leviCivitaConnection 𝓘(ℝ, F) F)
         f x := by
-  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  rw [immersionSecondFundamentalFormNormSq_eq_sum b, immersionSecondFundamentalFormNormSq_eq_sum b,
-    Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [immersionSecondFundamentalFormAt_const_smul hc]
-  -- The two sides are vectors of the tangent spaces of `F` at `c • f x` and `f x`, which are both
-  -- `F` by definition, so the norm of the multiple is computed in `F`.
-  have h (v : F) : ‖c • v‖ ^ 2 = c ^ 2 * ‖v‖ ^ 2 := by
-    rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
-  have hn {y : F} (v : TangentSpace 𝓘(ℝ, F) y) : ‖v‖ = ‖NormedSpace.fromTangentSpace y v‖ :=
-    norm_tangentSpace_vectorSpace
-  exact (congrArg (· ^ 2) (hn _)).trans ((h _).trans (congrArg (c ^ 2 * · ^ 2) (hn _).symm))
+  rw [immersionSecondFundamentalFormNormSq_def, immersionSecondFundamentalFormNormSq_def,
+    ← sq_abs c, ← Real.norm_eq_abs]
+  -- The two forms take values in the tangent spaces of `F` at `c • f x` and `f x`, which are both
+  -- `F` by definition, so the multiple is taken at `f x`.
+  refine Eq.trans (congrArg _ ?_) (ContinuousLinearMap.bilinearHilbertSchmidtEnergy_smul c
+    (immersionSecondFundamentalFormAt (I := I) (leviCivitaConnection 𝓘(ℝ, F) F) f x))
+  ext v w
+  exact immersionSecondFundamentalFormAt_const_smul hc v w
 
 /-- **The squared norm of the second fundamental form under a homothety.** For `c ≠ 0`, on the copy
 of `M` carrying `c² g`, the metric induced by `c • f` when `f` induces `g`, the map `c • f` has

@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Stability.Ambient
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Conformal
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
+import TauCeti.Data.EReal.Operations
+import TauCeti.Geometry.Manifold.ContMDiffMap.Dilation
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Rescale
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Stability.Euclidean
 
@@ -114,8 +116,9 @@ private theorem integral_norm_sq_mgradient_dilation (ht : t ≠ 0) (ζ : F → �
   rw [← integral_const_mul]
   refine Eq.trans (integral_congr_ae (.of_forall fun p ↦ ?_)) (h.trans
     (integral_congr_ae (.of_forall fun p ↦ ?_)))
-  · exact norm_sq_mgradient_dilation ht ζ p.ofWithMetric
-  · simp only [smul_eq_mul, dilationFactor, mul_assoc]
+  · simpa only [toWithMetric_ofWithMetric] using norm_sq_mgradient_dilation ht ζ p.ofWithMetric
+  · beta_reduce
+    rw [toWithMetric_ofWithMetric, smul_eq_mul, dilationFactor, mul_assoc]
 
 /-- The curvature energy of a test along a dilate. -/
 private theorem ambientTestSecondFundamentalEnergy_dilation (ht : t ≠ 0) (ζ : F → ℝ) :
@@ -168,32 +171,6 @@ private theorem ambientTestWeightedEnergy_dilation (ht : t ≠ 0) {w : C(F, ℝ�
     rw [hG, hinv, mul_add, ENNReal.ofReal_mul (by positivity), mul_assoc]
   · rw [dilationFactor, ENNReal.ofReal_mul (by positivity), mul_assoc, toWithMetric_ofWithMetric]
 
-/-- Multiplying both sides of the stability inequality by a positive constant. -/
-private theorem ofReal_mul_le_coe_mul_iff {c : ℝ} (hc : 0 < c) (a : ℝ≥0∞) (d : ℝ) :
-    ((ENNReal.ofReal c * a : ℝ≥0∞) : EReal) ≤ ((c * d : ℝ) : EReal) ↔
-      (a : EReal) ≤ (d : EReal) := by
-  induction a with
-  | top =>
-    simp only [ENNReal.mul_top (ENNReal.ofReal_pos.2 hc).ne', EReal.coe_ennreal_top, top_le_iff,
-      EReal.coe_ne_top]
-  | coe a =>
-    lift c to ℝ≥0 using hc.le
-    rw [ENNReal.ofReal_coe_nnreal, ← ENNReal.coe_mul, EReal.coe_nnreal_eq_coe_real,
-      EReal.coe_nnreal_eq_coe_real, EReal.coe_le_coe_iff, EReal.coe_le_coe_iff, NNReal.coe_mul]
-    exact mul_le_mul_iff_right₀ hc
-
-omit [FiniteDimensional ℝ F] in
-/-- The substitution `ζ ↦ ζ (t ·)` permutes the smooth compactly supported functions. -/
-private theorem forall_hasCompactSupport_dilation_iff (ht : t ≠ 0) {P : (F → ℝ) → Prop} :
-    (∀ ζ : C^∞⟮𝓘(ℝ, F), F; ℝ⟯, HasCompactSupport ζ → P fun X ↦ ζ (t • X)) ↔
-      ∀ ζ : C^∞⟮𝓘(ℝ, F), F; ℝ⟯, HasCompactSupport ζ → P ζ := by
-  have hs (s : ℝ) : ContMDiff 𝓘(ℝ, F) 𝓘(ℝ, F) ∞ fun X : F ↦ s • X :=
-    (contDiff_const_smul s).contMDiff
-  refine ⟨fun h ζ hζ ↦ ?_, fun h ζ hζ ↦ h (ζ.comp ⟨_, hs t⟩) (hζ.comp_smul ht)⟩
-  refine (congrArg P (funext fun X ↦ ?_)).mp
-    (h (ζ.comp ⟨_, hs t⁻¹⟩) (hζ.comp_smul (inv_ne_zero ht)))
-  exact congrArg ζ (inv_smul_smul₀ ht X)
-
 end TauCeti
 
 namespace CovariantDerivative
@@ -217,16 +194,19 @@ theorem isAmbientStable_const_smul_rescale_iff (ht : t ≠ 0) :
           fun _ ↦ sq_pos_of_ne_zero ht) ↦ t • f p.ofWithMetric) (riemannianVolume I _) ↔
       IsAmbientStable (I := I) ∇₀ (fun p : WithMetric g ↦ f p.ofWithMetric)
         (riemannianVolume I _) := by
-  rw [isAmbientStable_def, isAmbientStable_def, ← forall_hasCompactSupport_dilation_iff ht
-    (P := fun ζ : F → ℝ ↦
-      (ambientTestSecondFundamentalEnergy (I := I) ∇₀ (fun p : WithMetric g ↦ f p.ofWithMetric)
-        (riemannianVolume I _) ζ : EReal) ≤
-      (ambientTestDirichletSubRicci (I := I) ∇₀ (fun p : WithMetric g ↦ f p.ofWithMetric)
-        (riemannianVolume I _) ζ : EReal))]
+  rw [isAmbientStable_def, isAmbientStable_def,
+    ← ContMDiffMap.forall_hasCompactSupport_comp_smul_iff ht
+      (P := fun ζ : F → ℝ ↦
+        (ambientTestSecondFundamentalEnergy (I := I) ∇₀ (fun p : WithMetric g ↦ f p.ofWithMetric)
+          (riemannianVolume I _) ζ : EReal) ≤
+        (ambientTestDirichletSubRicci (I := I) ∇₀ (fun p : WithMetric g ↦ f p.ofWithMetric)
+          (riemannianVolume I _) ζ : EReal))]
   refine forall_congr' fun ζ ↦ imp_congr_right fun _ ↦ ?_
   rw [ambientTestDirichletSubRicci_euclidean, ambientTestDirichletSubRicci_euclidean,
-    ambientTestSecondFundamentalEnergy_dilation ht, integral_norm_sq_mgradient_dilation ht]
-  exact ofReal_mul_le_coe_mul_iff (dilationFactor_pos ht) _ _
+    ambientTestSecondFundamentalEnergy_dilation ht, integral_norm_sq_mgradient_dilation ht,
+    EReal.coe_ennreal_mul, EReal.coe_ennreal_ofReal,
+    max_eq_left (dilationFactor_pos ht).le, EReal.coe_mul,
+    EReal.coe_mul_le_coe_mul_iff (dilationFactor_pos ht)]
 
 /-- **Dilation invariance of strict ambient stability, with the constant.** For `t ≠ 0` and a
 weight with `w (t • f x) = |t| w (f x)` for all `x`, the dilate `t • f` with the metric `t² g` is
@@ -239,7 +219,7 @@ theorem isAmbientStrictlyStableWith_const_smul_rescale_iff (ht : t ≠ 0) {w : C
       IsAmbientStrictlyStableWith (I := I) ∇₀ (fun p : WithMetric g ↦ f p.ofWithMetric)
         (riemannianVolume I _) w κ := by
   rw [isAmbientStrictlyStableWith_def, isAmbientStrictlyStableWith_def,
-    ← forall_hasCompactSupport_dilation_iff ht
+    ← ContMDiffMap.forall_hasCompactSupport_comp_smul_iff ht
       (P := fun ζ : F → ℝ ↦
         ((ambientTestSecondFundamentalEnergy (I := I) ∇₀ (fun p : WithMetric g ↦ f p.ofWithMetric)
             (riemannianVolume I _) ζ +
@@ -250,8 +230,10 @@ theorem isAmbientStrictlyStableWith_const_smul_rescale_iff (ht : t ≠ 0) {w : C
   refine and_congr_right fun _ ↦ forall_congr' fun ζ ↦ imp_congr_right fun _ ↦ ?_
   rw [ambientTestDirichletSubRicci_euclidean, ambientTestDirichletSubRicci_euclidean,
     ambientTestSecondFundamentalEnergy_dilation ht, integral_norm_sq_mgradient_dilation ht,
-    ambientTestWeightedEnergy_dilation ht hw, mul_left_comm, ← mul_add]
-  exact ofReal_mul_le_coe_mul_iff (dilationFactor_pos ht) _ _
+    ambientTestWeightedEnergy_dilation ht hw, mul_left_comm, ← mul_add,
+    EReal.coe_ennreal_mul, EReal.coe_ennreal_ofReal,
+    max_eq_left (dilationFactor_pos ht).le, EReal.coe_mul,
+    EReal.coe_mul_le_coe_mul_iff (dilationFactor_pos ht)]
 
 /-- **Dilation invariance of strict ambient stability.** For `t ≠ 0` and a weight with
 `w (t • f x) = |t| w (f x)` for all `x`, the dilate `t • f` with the metric `t² g` is strictly
