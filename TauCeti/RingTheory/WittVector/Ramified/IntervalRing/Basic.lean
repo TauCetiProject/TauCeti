@@ -55,6 +55,8 @@ uniform and its power-bounded elements form the unit ball.
 * `TauCeti.RamifiedWittVector.isPseudoUniformizer_algebraMap_self_intervalRing`,
   `TauCeti.RamifiedWittVector.isPseudoUniformizer_teichmuller_intervalRing`: `π` and `[a]` are
   pseudouniformizers.
+* `TauCeti.RamifiedWittVector.intervalRing_ringHom_ext`: continuous ring homomorphisms out of
+  `B_[r,s]` are determined by their values on bounded vectors.
 * `TauCeti.RamifiedWittVector.isPowMul_norm_intervalRing`: the norm is power-multiplicative.
 * `TauCeti.RamifiedWittVector.coe_powerBoundedSubring_intervalRing`,
   `TauCeti.RamifiedWittVector.isUniform_intervalRing`: the power-bounded subring is the unit ball,
@@ -159,6 +161,19 @@ theorem norm_algebraMap_self_mul (x : L) : ‖algebraMap O L π * x‖ = c * ‖
   exact RingSeminorm.localization_algebraMap_mul _ _
     (boundedSeminormIcc_algebraMap_self_mul _ _ hπ hpow hc.1 hc.2.le hr hs) x
 
+/-- Multiplication by `πⁿ` multiplies the norm by `cⁿ`. -/
+theorem norm_algebraMap_self_pow_mul (n : ℕ) (x : L) :
+    ‖algebraMap O L π ^ n * x‖ = c ^ n * ‖x‖ := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ', mul_assoc, norm_algebraMap_self_mul, ih, pow_succ', mul_assoc]
+
+/-- Every element becomes a bounded vector after multiplication by a power of `π`. -/
+theorem exists_algebraMap_self_pow_mul_eq (x : L) :
+    ∃ (n : ℕ) (a : Wᵇ), algebraMap O L π ^ n * x = algebraMap Wᵇ L a := by
+  obtain ⟨n, a, h⟩ := IsLocalization.Away.surj (algebraMap O Wᵇ π) x
+  exact ⟨n, a, by rw [← h, ← IsScalarTower.algebraMap_apply, mul_comm]⟩
+
 instance : IsUltrametricDist L :=
   IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm
     (RingSeminorm.isNonarchimedean_localization _ _
@@ -231,6 +246,23 @@ theorem norm_algebraMap_self_mul_intervalRing (x : B) : ‖algebraMap O B π * x
   | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
   | ih x => rw [Completion.algebraMap_def, ← Completion.coe_mul, Completion.norm_coe,
       Completion.norm_coe, IntervalLocalization.norm_algebraMap_self_mul]
+
+/-- In `B_[r,s]`, the fraction `x / πⁿ` multiplied by `πⁿ` is `x`. -/
+theorem algebraMap_mul_coe_mk'_intervalRing (x : Wᵇ)
+    (m : Submonoid.powers (algebraMap O Wᵇ π)) :
+    algebraMap Wᵇ B m * (IsLocalization.mk' (IntervalLocalization hpow hπ hc hr hs) x m :
+      IntervalLocalization hpow hπ hc hr hs) = algebraMap Wᵇ B x := by
+  rw [Completion.algebraMap_def, Completion.algebraMap_def, ← Completion.coe_mul,
+    IsLocalization.mk'_spec']
+
+/-- Continuous ring homomorphisms out of `B_[r,s]` are determined by their values on bounded
+vectors. -/
+theorem intervalRing_ringHom_ext {S : Type*} [Semiring S] [TopologicalSpace S] [T2Space S]
+    {g h : B →+* S} (hg : Continuous g) (hh : Continuous h)
+    (H : ∀ x, g (algebraMap Wᵇ B x) = h (algebraMap Wᵇ B x)) : g = h :=
+  Completion.ringHom_ext_of_continuous hg hh <|
+    IsLocalization.ringHom_ext (.powers (algebraMap O Wᵇ π)) <| RingHom.ext fun x ↦ by
+      simpa [Completion.algebraMap_def] using H x
 
 /-- **`π` is a pseudouniformizer of `B_[r,s]`.** -/
 theorem isPseudoUniformizer_algebraMap_self_intervalRing :

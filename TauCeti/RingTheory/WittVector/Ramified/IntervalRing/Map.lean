@@ -1,0 +1,480 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Basic
+
+/-!
+# Maps between the rings of relative period annuli
+
+Let `B_[r,s]` be the interval ring of an `O`-algebra `A` with `π = 0` and a power-multiplicative
+ring seminorm `f` (`TauCeti.RamifiedWittVector.IntervalRing`), that is, the ring of functions on the
+relative period annulus with exponents in `[r, s]`. An `O`-algebra map between rings of bounded
+ramified Witt vectors that does not increase the norms of two intervals extends uniquely to a
+continuous map of interval rings. This file constructs the following maps in this way.
+
+* *Restriction* `B_[r,s] → B_[r',s']` to a subinterval `[r', s'] ⊆ [r, s]`. It is contractive
+  because the Gauss norms are log-convex in the exponent, and its image is dense.
+* The *Frobenius* `B_[q r, q s] → B_[r,s]`, with `π ↦ π` and `[a] ↦ [a ^ q]`. It is isometric, and
+  an isomorphism if `A` is perfect. So the Frobenius of the period domain multiplies exponents by
+  `q` and does not change the value of `π`.
+* The map `B_[r,s](A) → B_[r,s](A')` of a contractive map `A → A'` of coefficient algebras.
+
+These maps are functorial and commute with each other. They are the restriction maps, the Frobenius
+and the base change maps of the structure sheaf of the relative period domain, on closed annuli.
+
+## Main definitions
+
+* `TauCeti.RamifiedWittVector.intervalRingExtend`: the extension to interval rings of a contractive
+  map of bounded vectors.
+* `TauCeti.RamifiedWittVector.intervalRingRestrict`: restriction to a subinterval.
+* `TauCeti.RamifiedWittVector.intervalRingFrobenius`,
+  `TauCeti.RamifiedWittVector.intervalRingFrobeniusEquiv`: the Frobenius `B_[q r, q s] → B_[r,s]`.
+* `TauCeti.RamifiedWittVector.intervalRingMap`: functoriality in the coefficient algebra.
+
+## Main results
+
+* `TauCeti.RamifiedWittVector.norm_intervalRingRestrict_le`,
+  `TauCeti.RamifiedWittVector.denseRange_intervalRingRestrict`: restriction is contractive with
+  dense image.
+* `TauCeti.RamifiedWittVector.intervalRingRestrict_self`,
+  `TauCeti.RamifiedWittVector.intervalRingRestrict_intervalRingRestrict`: restriction is
+  functorial.
+* `TauCeti.RamifiedWittVector.norm_intervalRingFrobenius`: the Frobenius is isometric.
+* `TauCeti.RamifiedWittVector.intervalRingRestrict_intervalRingFrobenius`,
+  `TauCeti.RamifiedWittVector.intervalRingMap_intervalRingFrobenius`,
+  `TauCeti.RamifiedWittVector.intervalRingMap_intervalRingRestrict`: the three kinds of maps
+  commute.
+
+## References
+
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*, §II.1.
+* K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
+  Definition 5.1.1, Remark 5.1.6 and Lemma 5.2.1.
+* The restriction maps of the `p`-typical interval rings over a perfect field are in
+  `TauCeti.RingTheory.WittVector.IntervalRing.Subinterval`, whose API this file follows.
+-/
+
+public section
+
+namespace TauCeti.RamifiedWittVector
+
+open IsLocalRing UniformSpace
+
+variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
+  [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
+  [Fact (π ∈ nonZeroDivisors O)] [CommRing A] [Algebra O A]
+  {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {c r s : ℝ}
+  (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : c ∈ Set.Ioo 0 1) (hr : 0 < r) (hs : 0 < s)
+
+local notation "q" => Nat.card (ResidueField O)
+local notation "W" => RamifiedWittVector π
+
+/-- The bounded ramified Witt vectors. -/
+local notation "Wᵇ" => boundedSubalgebra (π := π) (f := f)
+  (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
+  (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ) hπ
+
+local notation "L" => IntervalLocalization hpow hπ hc hr hs
+local notation "B" => IntervalRing hpow hπ hc hr hs
+
+/-- Two composites of continuous ring homomorphisms out of `B_[r,s]` agree if they agree on bounded
+vectors. All identities between the maps of this file are checked in this way. -/
+private theorem apply_apply_eq_of_forall_algebraMap {T T' S G₁ G₂ H₁ H₂ : Type*} [Semiring T]
+    [TopologicalSpace T] [Semiring T'] [TopologicalSpace T'] [Semiring S] [TopologicalSpace S]
+    [T2Space S] [FunLike G₁ B T] [RingHomClass G₁ B T] [FunLike G₂ T S] [RingHomClass G₂ T S]
+    [FunLike H₁ B T'] [RingHomClass H₁ B T'] [FunLike H₂ T' S] [RingHomClass H₂ T' S]
+    {g₁ : G₁} {g₂ : G₂} {h₁ : H₁} {h₂ : H₂} (hg₁ : Continuous g₁) (hg₂ : Continuous g₂)
+    (hh₁ : Continuous h₁) (hh₂ : Continuous h₂)
+    (H : ∀ x, g₂ (g₁ (algebraMap Wᵇ B x)) = h₂ (h₁ (algebraMap Wᵇ B x))) (x : B) :
+    g₂ (g₁ x) = h₂ (h₁ x) := by
+  have := intervalRing_ringHom_ext hpow hπ hc hr hs (g := (g₂ : T →+* S).comp (g₁ : B →+* T))
+    (h := (h₂ : T' →+* S).comp (h₁ : B →+* T')) (hg₂.comp hg₁) (hh₂.comp hh₁) H
+  exact congr($this x)
+
+/-! ### Extension of contractive maps -/
+
+section Extend
+
+variable {A' : Type*} [CommRing A'] [Algebra O A'] {F' : Type*} [FunLike F' A' ℝ]
+  [RingSeminormClass F' A' ℝ] {f' : F'} {r' s' : ℝ} (hpow' : IsPowMul f')
+  (hπ' : algebraMap O A' π = 0) (hr' : 0 < r') (hs' : 0 < s')
+
+/-- The bounded ramified Witt vectors over `A'`. -/
+local notation "Wᵇ'" => boundedSubalgebra (π := π) (f := f')
+  (hpow'.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ')
+  (hpow'.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ') hπ'
+
+local notation "L'" => IntervalLocalization hpow' hπ' hc hr' hs'
+local notation "B'" => IntervalRing hpow' hπ' hc hr' hs'
+
+/-- The extension of a map of bounded vectors to the bounded vectors with `π` inverted. -/
+private noncomputable def localizationExtend (φ : Wᵇ →ₐ[O] Wᵇ') : L →ₐ[O] L' :=
+  IsLocalization.Away.liftAlgHom (algebraMap O Wᵇ π) (f := (IsScalarTower.toAlgHom O Wᵇ' L').comp φ)
+    (by simpa using IntervalLocalization.isUnit_algebraMap_self hpow' hπ' hc hr' hs')
+
+private theorem localizationExtend_algebraMap (φ : Wᵇ →ₐ[O] Wᵇ') (x : Wᵇ) :
+    localizationExtend hpow hπ hc hr hs hpow' hπ' hr' hs' φ (algebraMap Wᵇ L x) =
+      algebraMap Wᵇ' L' (φ x) := by
+  simp [localizationExtend]
+
+variable {hpow hπ hr hs hpow' hπ' hr' hs'}
+
+/-- Both sides are multiplied by the same power of `c` if an element is multiplied by a power
+of `π`, so the norms can be compared on bounded vectors. -/
+private theorem exists_norm_localizationExtend (φ : Wᵇ →ₐ[O] Wᵇ') (x : L) : ∃ (d : ℝ) (a : Wᵇ),
+    0 < d ∧ d * ‖x‖ = max (gaussNorm f c r (a : W A)) (gaussNorm f c s (a : W A)) ∧
+      d * ‖localizationExtend hpow hπ hc hr hs hpow' hπ' hr' hs' φ x‖ =
+        max (gaussNorm f' c r' (φ a : W A')) (gaussNorm f' c s' (φ a : W A')) := by
+  obtain ⟨n, a, h⟩ := IntervalLocalization.exists_algebraMap_self_pow_mul_eq hpow hπ hc hr hs x
+  refine ⟨c ^ n, a, pow_pos hc.1 n, ?_, ?_⟩
+  · rw [← IntervalLocalization.norm_algebraMap_self_pow_mul, h,
+      IntervalLocalization.norm_algebraMap]
+  · rw [← IntervalLocalization.norm_algebraMap_self_pow_mul, ← AlgHom.commutes
+      (localizationExtend hpow hπ hc hr hs hpow' hπ' hr' hs' φ), ← map_pow, ← map_mul, h,
+      localizationExtend_algebraMap, IntervalLocalization.norm_algebraMap]
+
+private theorem norm_localizationExtend_le {φ : Wᵇ →ₐ[O] Wᵇ'}
+    (hφ : ∀ x, max (gaussNorm f' c r' (φ x : W A')) (gaussNorm f' c s' (φ x : W A')) ≤
+      max (gaussNorm f c r (x : W A)) (gaussNorm f c s (x : W A))) (x : L) :
+    ‖localizationExtend hpow hπ hc hr hs hpow' hπ' hr' hs' φ x‖ ≤ ‖x‖ := by
+  obtain ⟨d, a, hd, h, h'⟩ := exists_norm_localizationExtend hc φ x
+  exact le_of_mul_le_mul_left (h'.trans_le ((hφ a).trans_eq h.symm)) hd
+
+private theorem continuous_localizationExtend {φ : Wᵇ →ₐ[O] Wᵇ'}
+    (hφ : ∀ x, max (gaussNorm f' c r' (φ x : W A')) (gaussNorm f' c s' (φ x : W A')) ≤
+      max (gaussNorm f c r (x : W A)) (gaussNorm f c s (x : W A))) :
+    Continuous (localizationExtend hpow hπ hc hr hs hpow' hπ' hr' hs' φ) :=
+  AddMonoidHomClass.continuous_of_bound _ 1 fun x ↦ by
+    simpa using norm_localizationExtend_le hc hφ x
+
+variable (hpow hπ hr hs hpow' hπ' hr' hs')
+
+/-- **Extension of contractive maps to interval rings.** An `O`-algebra map `φ` of bounded ramified
+Witt vectors that does not increase the norms for `[r, s]` and `[r', s']` extends to a map
+`B_[r,s] → B_[r',s']`. -/
+noncomputable def intervalRingExtend (φ : Wᵇ →ₐ[O] Wᵇ')
+    (hφ : ∀ x, max (gaussNorm f' c r' (φ x : W A')) (gaussNorm f' c s' (φ x : W A')) ≤
+      max (gaussNorm f c r (x : W A)) (gaussNorm f c s (x : W A))) : B →ₐ[O] B' :=
+  Completion.mapAlgHom (localizationExtend hpow hπ hc hr hs hpow' hπ' hr' hs' φ)
+    (continuous_localizationExtend hc hφ)
+
+variable {hpow hπ hc hr hs hpow' hπ' hr' hs'}
+
+/-- On bounded vectors, the extension of `φ` is `φ`. -/
+@[simp]
+theorem intervalRingExtend_algebraMap {φ : Wᵇ →ₐ[O] Wᵇ'}
+    (hφ : ∀ x, max (gaussNorm f' c r' (φ x : W A')) (gaussNorm f' c s' (φ x : W A')) ≤
+      max (gaussNorm f c r (x : W A)) (gaussNorm f c s (x : W A))) (x : Wᵇ) :
+    intervalRingExtend hpow hπ hc hr hs hpow' hπ' hr' hs' φ hφ (algebraMap Wᵇ B x) =
+      algebraMap Wᵇ' B' (φ x) := by
+  rw [intervalRingExtend, Completion.algebraMap_def, Completion.mapAlgHom_coe,
+    localizationExtend_algebraMap, Completion.algebraMap_def]
+
+@[fun_prop]
+theorem continuous_intervalRingExtend {φ : Wᵇ →ₐ[O] Wᵇ'}
+    (hφ : ∀ x, max (gaussNorm f' c r' (φ x : W A')) (gaussNorm f' c s' (φ x : W A')) ≤
+      max (gaussNorm f c r (x : W A)) (gaussNorm f c s (x : W A))) :
+    Continuous (intervalRingExtend hpow hπ hc hr hs hpow' hπ' hr' hs' φ hφ) :=
+  Completion.continuous_mapAlgHom _ _
+
+/-- The extension of a contractive map is contractive. -/
+theorem norm_intervalRingExtend_le {φ : Wᵇ →ₐ[O] Wᵇ'}
+    (hφ : ∀ x, max (gaussNorm f' c r' (φ x : W A')) (gaussNorm f' c s' (φ x : W A')) ≤
+      max (gaussNorm f c r (x : W A)) (gaussNorm f c s (x : W A))) (x : B) :
+    ‖intervalRingExtend hpow hπ hc hr hs hpow' hπ' hr' hs' φ hφ x‖ ≤ ‖x‖ := by
+  induction x using Completion.induction_on with
+  | hp => exact isClosed_le (by fun_prop) (by fun_prop)
+  | ih x =>
+    rw [intervalRingExtend, Completion.mapAlgHom_coe, Completion.norm_coe, Completion.norm_coe]
+    exact norm_localizationExtend_le hc hφ x
+
+/-- The extension of an isometric map is isometric. -/
+theorem norm_intervalRingExtend {φ : Wᵇ →ₐ[O] Wᵇ'}
+    (h : ∀ x, max (gaussNorm f' c r' (φ x : W A')) (gaussNorm f' c s' (φ x : W A')) =
+      max (gaussNorm f c r (x : W A)) (gaussNorm f c s (x : W A))) (x : B) :
+    ‖intervalRingExtend hpow hπ hc hr hs hpow' hπ' hr' hs' φ (fun x ↦ (h x).le) x‖ = ‖x‖ := by
+  induction x using Completion.induction_on with
+  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
+  | ih x =>
+    rw [intervalRingExtend, Completion.mapAlgHom_coe, Completion.norm_coe, Completion.norm_coe]
+    obtain ⟨d, a, hd, hx, hx'⟩ := exists_norm_localizationExtend (r' := r') (s' := s')
+      (hr' := hr') (hs' := hs') hc φ x
+    exact mul_left_cancel₀ hd.ne' (hx'.trans ((h a).trans hx.symm))
+
+/-- The extension of a surjective map has dense image. -/
+theorem denseRange_intervalRingExtend {φ : Wᵇ →ₐ[O] Wᵇ'}
+    (hφ : ∀ x, max (gaussNorm f' c r' (φ x : W A')) (gaussNorm f' c s' (φ x : W A')) ≤
+      max (gaussNorm f c r (x : W A)) (gaussNorm f c s (x : W A)))
+    (h : Function.Surjective φ) :
+    DenseRange (intervalRingExtend hpow hπ hc hr hs hpow' hπ' hr' hs' φ hφ) := by
+  refine Completion.denseRange_coe.mono ?_
+  rintro _ ⟨y, rfl⟩
+  obtain ⟨n, a', ha'⟩ :=
+    IntervalLocalization.exists_algebraMap_self_pow_mul_eq hpow' hπ' hc hr' hs' y
+  obtain ⟨a, rfl⟩ := h a'
+  have hu := (IntervalLocalization.isUnit_algebraMap_self hpow hπ hc hr hs).pow n
+  obtain ⟨x, hx⟩ := hu.dvd (a := algebraMap Wᵇ L a)
+  refine ⟨x, ?_⟩
+  rw [intervalRingExtend, Completion.mapAlgHom_coe]
+  congr 1
+  have hu' := (IntervalLocalization.isUnit_algebraMap_self hpow' hπ' hc hr' hs').pow n
+  refine hu'.mul_left_cancel ?_
+  rw [ha', ← localizationExtend_algebraMap hpow hπ hc hr hs, hx, map_mul, map_pow, AlgHom.commutes]
+
+end Extend
+
+/-! ### Restriction to a subinterval -/
+
+section Restrict
+
+variable {r' s' r'' s'' : ℝ}
+
+include hc hr hs in
+private theorem max_gaussNorm_le (h₁ : r ≤ r') (h₁₂ : r' ≤ s') (h₂ : s' ≤ s) (x : Wᵇ) :
+    max (gaussNorm f c r' (x : W A)) (gaussNorm f c s' (x : W A)) ≤
+      max (gaussNorm f c r (x : W A)) (gaussNorm f c s (x : W A)) := by
+  have h {ρ : ℝ} (hρ : ρ ∈ Set.Icc r s) := gaussNorm_le_max_of_mem_Icc (apply_nonneg f) hc.1.le
+    hr.le hρ (hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ x.property hc.1.le hc.2.le hr.le)
+    (hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ x.property hc.1.le hc.2.le hs.le)
+  exact max_le (h ⟨h₁, h₁₂.trans h₂⟩) (h ⟨h₁.trans h₁₂, h₂⟩)
+
+/-- **Restriction to a subinterval** `[r', s'] ⊆ [r, s]`: the map `B_[r,s] → B_[r',s']` which is the
+identity on bounded vectors. -/
+noncomputable def intervalRingRestrict (h₁ : r ≤ r') (h₁₂ : r' ≤ s') (h₂ : s' ≤ s) :
+    B →ₐ[Wᵇ] IntervalRing hpow hπ hc (hr.trans_le h₁) ((hr.trans_le h₁).trans_le h₁₂) where
+  toRingHom := (intervalRingExtend hpow hπ hc hr hs hpow hπ _ _ (.id O Wᵇ)
+    (max_gaussNorm_le hpow hπ hc hr hs h₁ h₁₂ h₂)).toRingHom
+  commutes' := intervalRingExtend_algebraMap _
+
+variable {hpow hπ hc hr hs} (h₁ : r ≤ r') (h₁₂ : r' ≤ s') (h₂ : s' ≤ s)
+
+/-- By definition, restriction is an extension of the identity of the bounded vectors. -/
+private theorem coe_intervalRingRestrict :
+    ⇑(intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂) =
+      intervalRingExtend hpow hπ hc hr hs hpow hπ _ _ (.id O Wᵇ)
+        (max_gaussNorm_le hpow hπ hc hr hs h₁ h₁₂ h₂) :=
+  rfl
+
+@[fun_prop]
+theorem continuous_intervalRingRestrict :
+    Continuous (intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂) := by
+  rw [coe_intervalRingRestrict]
+  exact continuous_intervalRingExtend _
+
+/-- **Restriction to a subinterval is contractive.** -/
+theorem norm_intervalRingRestrict_le (x : B) :
+    ‖intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂ x‖ ≤ ‖x‖ := by
+  rw [coe_intervalRingRestrict]
+  exact norm_intervalRingExtend_le _ x
+
+/-- **Restriction to a subinterval has dense image.** -/
+theorem denseRange_intervalRingRestrict :
+    DenseRange (intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂) := by
+  rw [coe_intervalRingRestrict]
+  exact denseRange_intervalRingExtend _ fun x ↦ ⟨x, rfl⟩
+
+/-- Restriction to a subinterval is the identity on fractions `x / πⁿ` of bounded vectors. -/
+@[simp]
+theorem intervalRingRestrict_coe_mk' (x : Wᵇ) (m : Submonoid.powers (algebraMap O Wᵇ π)) :
+    intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂ (IsLocalization.mk' L x m : L) =
+      (IsLocalization.mk' (IntervalLocalization hpow hπ hc (hr.trans_le h₁)
+        ((hr.trans_le h₁).trans_le h₁₂)) x m : IntervalLocalization hpow hπ hc _ _) := by
+  have hu : IsUnit (algebraMap Wᵇ (IntervalRing hpow hπ hc (hr.trans_le h₁)
+      ((hr.trans_le h₁).trans_le h₁₂)) m) := by
+    rw [Completion.algebraMap_def]
+    exact (IsLocalization.map_units _ m).map Completion.coeRingHom
+  refine hu.mul_left_cancel ?_
+  rw [algebraMap_mul_coe_mk'_intervalRing,
+    ← AlgHom.commutes (intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂), ← map_mul,
+    algebraMap_mul_coe_mk'_intervalRing, AlgHom.commutes]
+
+/-- Restriction of an interval to itself is the identity. -/
+@[simp]
+theorem intervalRingRestrict_self (h : r ≤ s) :
+    intervalRingRestrict hpow hπ hc hr hs le_rfl h le_rfl = AlgHom.id Wᵇ B :=
+  AlgHom.toRingHom_injective <| intervalRing_ringHom_ext hpow hπ hc hr hs
+    (continuous_intervalRingRestrict le_rfl h le_rfl) continuous_id fun x ↦ by simp
+
+/-- Restricting to a subinterval and then to a smaller one is restricting to the smaller one. -/
+@[simp]
+theorem intervalRingRestrict_intervalRingRestrict (h₁' : r' ≤ r'') (h₁₂' : r'' ≤ s'')
+    (h₂' : s'' ≤ s') (x : B) :
+    intervalRingRestrict hpow hπ hc _ _ h₁' h₁₂' h₂'
+        (intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂ x) =
+      intervalRingRestrict hpow hπ hc hr hs (h₁.trans h₁') h₁₂' (h₂'.trans h₂) x :=
+  apply_apply_eq_of_forall_algebraMap hpow hπ hc _ _ (h₂ := RingHom.id _)
+    (continuous_intervalRingRestrict h₁ h₁₂ h₂) (continuous_intervalRingRestrict h₁' h₁₂' h₂')
+    (continuous_intervalRingRestrict (h₁.trans h₁') h₁₂' (h₂'.trans h₂)) continuous_id
+    (fun x ↦ by simp) x
+
+end Restrict
+
+/-! ### Frobenius -/
+
+section Frobenius
+
+private theorem max_gaussNorm_boundedFrobenius (x : Wᵇ) :
+    max (gaussNorm f c r (boundedFrobenius _ _ hπ x : W A))
+        (gaussNorm f c s (boundedFrobenius _ _ hπ x : W A)) =
+      max (gaussNorm f c (q * r) (x : W A)) (gaussNorm f c (q * s) (x : W A)) := by
+  simp [gaussNorm_frobenius hpow hπ]
+
+/-- **The Frobenius `B_[q r, q s] → B_[r,s]`**, the extension of the Frobenius of bounded ramified
+Witt vectors. It fixes `π` and sends `[a]` to `[a ^ q]`. As a map of functions, it is the pullback
+along the map from the annulus with exponents in `[r, s]` to the one with exponents in
+`[q r, q s]`. -/
+noncomputable def intervalRingFrobenius :
+    IntervalRing hpow hπ hc (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr : 0 < q * r)
+      (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs : 0 < q * s) →ₐ[O] B :=
+  intervalRingExtend hpow hπ hc _ _ hpow hπ hr hs (boundedFrobenius _ _ hπ)
+    fun x ↦ (max_gaussNorm_boundedFrobenius hpow hπ x).le
+
+variable {hpow hπ hc hr hs}
+
+/-- On bounded vectors, the Frobenius is the Frobenius of ramified Witt vectors. -/
+@[simp]
+theorem intervalRingFrobenius_algebraMap (x : Wᵇ) :
+    intervalRingFrobenius hpow hπ hc hr hs (algebraMap Wᵇ _ x) =
+      algebraMap Wᵇ B (boundedFrobenius _ _ hπ x) :=
+  intervalRingExtend_algebraMap _ x
+
+@[fun_prop]
+theorem continuous_intervalRingFrobenius :
+    Continuous (intervalRingFrobenius hpow hπ hc hr hs) :=
+  continuous_intervalRingExtend _
+
+/-- **The Frobenius `B_[q r, q s] → B_[r,s]` is isometric.** -/
+@[simp]
+theorem norm_intervalRingFrobenius (x : IntervalRing hpow hπ hc
+    (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr : 0 < q * r)
+    (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs : 0 < q * s)) :
+    ‖intervalRingFrobenius hpow hπ hc hr hs x‖ = ‖x‖ :=
+  norm_intervalRingExtend (max_gaussNorm_boundedFrobenius hpow hπ) x
+
+/-- The Frobenius commutes with restriction to subintervals. -/
+theorem intervalRingRestrict_intervalRingFrobenius {r' s' : ℝ} (h₁ : r ≤ r') (h₁₂ : r' ≤ s')
+    (h₂ : s' ≤ s) (x : IntervalRing hpow hπ hc
+      (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr : 0 < q * r)
+      (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs : 0 < q * s)) :
+    intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂ (intervalRingFrobenius hpow hπ hc hr hs x) =
+      intervalRingFrobenius hpow hπ hc _ _ (intervalRingRestrict hpow hπ hc _ _
+        (mul_le_mul_of_nonneg_left h₁ (Nat.cast_nonneg _))
+        (mul_le_mul_of_nonneg_left h₁₂ (Nat.cast_nonneg _))
+        (mul_le_mul_of_nonneg_left h₂ (Nat.cast_nonneg _)) x) :=
+  apply_apply_eq_of_forall_algebraMap hpow hπ hc _ _
+    continuous_intervalRingFrobenius (continuous_intervalRingRestrict ..)
+    (continuous_intervalRingRestrict ..) continuous_intervalRingFrobenius (fun x ↦ by simp) x
+
+variable (hpow hπ hc hr hs) in
+/-- **If `A` is perfect, the Frobenius `B_[q r, q s] → B_[r,s]` is an isomorphism.** -/
+noncomputable def intervalRingFrobeniusEquiv [PerfectRing A q] :
+    IntervalRing hpow hπ hc (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr : 0 < q * r)
+      (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs : 0 < q * s) ≃ₐ[O] B :=
+  .ofBijective (intervalRingFrobenius hpow hπ hc hr hs) <| by
+    have h : Isometry (intervalRingFrobenius hpow hπ hc hr hs) :=
+      AddMonoidHomClass.isometry_of_norm _ norm_intervalRingFrobenius
+    refine ⟨h.injective, Set.range_eq_univ.1 ?_⟩
+    rw [← h.isClosedEmbedding.isClosed_range.closure_eq]
+    exact (denseRange_intervalRingExtend _
+      (bijective_boundedFrobenius _ _ hπ hpow).surjective).closure_range
+
+@[simp]
+theorem intervalRingFrobeniusEquiv_apply [PerfectRing A q] (x : IntervalRing hpow hπ hc
+    (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr : 0 < q * r)
+    (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs : 0 < q * s)) :
+    intervalRingFrobeniusEquiv hpow hπ hc hr hs x = intervalRingFrobenius hpow hπ hc hr hs x :=
+  (rfl)
+
+end Frobenius
+
+/-! ### Functoriality in the coefficient algebra -/
+
+section Map
+
+variable {A' : Type*} [CommRing A'] [Algebra O A'] {F' : Type*} [FunLike F' A' ℝ]
+  [RingSeminormClass F' A' ℝ] {f' : F'} (hpow' : IsPowMul f') (hπ' : algebraMap O A' π = 0)
+
+/-- **Functoriality of the interval ring in the coefficient algebra**: a contractive map `A → A'`
+induces a map `B_[r,s](A) → B_[r,s](A')`. For a map of perfectoid Tate pairs, this is the pullback
+of functions on relative period annuli. -/
+noncomputable def intervalRingMap (g : A →ₐ[O] A') (hg : ∀ a, f' (g a) ≤ f a) :
+    B →ₐ[O] IntervalRing hpow' hπ' hc hr hs :=
+  intervalRingExtend hpow hπ hc hr hs hpow' hπ' hr hs (boundedMap _ _ hπ _ _ hπ' g hg) fun x ↦ by
+    have h {ρ : ℝ} (hρ : 0 < ρ) := gaussNorm_le_gaussNorm (hasGaussNorm_of_mem_boundedSubalgebra _ _
+      hπ x.property hc.1.le hc.2.le hρ.le) (fun _ ↦ apply_nonneg f' _) hg hc.1.le hρ.le
+    simpa using! max_le_max (h hr) (h hs)
+
+variable {hpow hπ hc hr hs hpow' hπ'} {g : A →ₐ[O] A'} (hg : ∀ a, f' (g a) ≤ f a)
+
+/-- On bounded vectors, the induced map is given by `g` on coordinates. -/
+@[simp]
+theorem intervalRingMap_algebraMap (x : Wᵇ) :
+    intervalRingMap hpow hπ hc hr hs hpow' hπ' g hg (algebraMap Wᵇ B x) =
+      algebraMap _ (IntervalRing hpow' hπ' hc hr hs) (boundedMap _ _ hπ _ _ hπ' g hg x) :=
+  intervalRingExtend_algebraMap _ x
+
+@[fun_prop]
+theorem continuous_intervalRingMap :
+    Continuous (intervalRingMap hpow hπ hc hr hs hpow' hπ' g hg) :=
+  continuous_intervalRingExtend _
+
+theorem norm_intervalRingMap_le (x : B) :
+    ‖intervalRingMap hpow hπ hc hr hs hpow' hπ' g hg x‖ ≤ ‖x‖ :=
+  norm_intervalRingExtend_le _ x
+
+omit hg in
+/-- If `g` is isometric, so is the induced map of interval rings. -/
+theorem norm_intervalRingMap (h : ∀ a, f' (g a) = f a) (x : B) :
+    ‖intervalRingMap hpow hπ hc hr hs hpow' hπ' g (fun a ↦ (h a).le) x‖ = ‖x‖ :=
+  norm_intervalRingExtend (fun x ↦ by simp [show f' ∘ g = f from funext h]) x
+
+@[simp]
+theorem intervalRingMap_id :
+    intervalRingMap hpow hπ hc hr hs hpow hπ (.id O A)
+      (fun a ↦ (congrArg f (AlgHom.id_apply a)).le) = AlgHom.id O B :=
+  AlgHom.toRingHom_injective <| intervalRing_ringHom_ext hpow hπ hc hr hs
+    (continuous_intervalRingMap _) continuous_id fun x ↦ by simp
+
+/-- The map induced by a composite is the composite of the induced maps. -/
+@[simp]
+theorem intervalRingMap_intervalRingMap {A'' : Type*} [CommRing A''] [Algebra O A''] {F'' : Type*}
+    [FunLike F'' A'' ℝ] [RingSeminormClass F'' A'' ℝ] {f'' : F''} {hpow'' : IsPowMul f''}
+    {hπ'' : algebraMap O A'' π = 0} {g' : A' →ₐ[O] A''} (hg' : ∀ a, f'' (g' a) ≤ f' a) (x : B) :
+    intervalRingMap hpow' hπ' hc hr hs hpow'' hπ'' g' hg'
+        (intervalRingMap hpow hπ hc hr hs hpow' hπ' g hg x) =
+      intervalRingMap hpow hπ hc hr hs hpow'' hπ'' (g'.comp g)
+        (fun a ↦ (congrArg f'' (AlgHom.comp_apply g' g a)).trans_le ((hg' _).trans (hg a))) x :=
+  apply_apply_eq_of_forall_algebraMap hpow hπ hc _ _ (h₂ := RingHom.id _)
+    (continuous_intervalRingMap _) (continuous_intervalRingMap _) (continuous_intervalRingMap _)
+    continuous_id (fun x ↦ by simp) x
+
+/-- The map induced by a map of coefficient algebras commutes with restriction to subintervals. -/
+theorem intervalRingMap_intervalRingRestrict {r' s' : ℝ} (h₁ : r ≤ r') (h₁₂ : r' ≤ s')
+    (h₂ : s' ≤ s) (x : B) :
+    intervalRingMap hpow hπ hc _ _ hpow' hπ' g hg
+        (intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂ x) =
+      intervalRingRestrict hpow' hπ' hc hr hs h₁ h₁₂ h₂
+        (intervalRingMap hpow hπ hc hr hs hpow' hπ' g hg x) :=
+  apply_apply_eq_of_forall_algebraMap hpow hπ hc _ _
+    (continuous_intervalRingRestrict ..) (continuous_intervalRingMap _)
+    (continuous_intervalRingMap _) (continuous_intervalRingRestrict ..) (fun x ↦ by simp) x
+
+/-- The map induced by a map of coefficient algebras commutes with the Frobenius. -/
+theorem intervalRingMap_intervalRingFrobenius (x : IntervalRing hpow hπ hc
+    (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr : 0 < q * r)
+    (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs : 0 < q * s)) :
+    intervalRingMap hpow hπ hc hr hs hpow' hπ' g hg (intervalRingFrobenius hpow hπ hc hr hs x) =
+      intervalRingFrobenius hpow' hπ' hc hr hs
+        (intervalRingMap hpow hπ hc _ _ hpow' hπ' g hg x) :=
+  apply_apply_eq_of_forall_algebraMap hpow hπ hc _ _
+    continuous_intervalRingFrobenius (continuous_intervalRingMap _)
+    (continuous_intervalRingMap _) continuous_intervalRingFrobenius (fun x ↦ by
+      simp [boundedMap_boundedFrobenius]) x
+
+end Map
+
+end TauCeti.RamifiedWittVector
