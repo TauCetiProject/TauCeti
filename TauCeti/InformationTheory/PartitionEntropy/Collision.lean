@@ -7,6 +7,7 @@ module
 
 public import TauCeti.InformationTheory.ConditionalLabelEntropy.Countable
 import TauCeti.InformationTheory.ConditionalLabelEntropy.AtomComparison
+import TauCeti.MeasureTheory.Integral.Lebesgue.Fiberwise
 
 /-!
 # Collision entropy of a countable partition
@@ -37,8 +38,9 @@ theorem atomInformation_tsum_sq_le_countablePartitionEntropy
   let p := fun i ↦ μ (a ⁻¹' {i})
   have hp := measurable_of_countable p
   have hmean : (∫⁻ x, p (a x) ∂μ) = ∑' i, μ (a ⁻¹' {i}) ^ 2 := by
-    rw [← lintegral_map hp ha, lintegral_countable']
-    simp only [Measure.map_apply ha (measurableSet_singleton _), p, sq]
+    simp only [sq]
+    exact Measure.lintegral_comp_eq_tsum_preimage_singleton μ
+      (fun i ↦ ha (measurableSet_singleton i)) p
   rw [← hmean, ← lintegral_atomInformation_eq_countablePartitionEntropy ha]
   exact atomInformation_lintegral_le_lintegral_atomInformation (hp.comp ha).aemeasurable
 
