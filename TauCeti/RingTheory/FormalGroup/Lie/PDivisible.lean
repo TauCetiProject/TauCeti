@@ -233,17 +233,12 @@ theorem isPDivisible_iff_of_comp_eq_id (f : Hom F G) (g : Hom G F)
 inverse homomorphisms of formal Lie groups, then `F` and `G` have the same height. -/
 theorem height_eq_of_comp_eq_id (f : Hom F G) (g : Hom G F)
     (hgf : g.comp f = Hom.id F) (hfg : f.comp g = Hom.id G) : F.height p = G.height p := by
-  let _ : Module (MvPowerSeries (Fin F.dimension) R) (MvPowerSeries (Fin F.dimension) R) :=
-    (p : F.End).pullback.toRingHom.toAlgebra.toModule
-  let _ : Module (MvPowerSeries (Fin G.dimension) R) (MvPowerSeries (Fin G.dimension) R) :=
-    (p : G.End).pullback.toRingHom.toAlgebra.toModule
-  let e := pullbackEquiv f g hgf hfg
-  -- `f^*` is a bijection semilinear over itself for the two module structures.
-  have hrank := rank_eq_of_equiv_equiv e e.toAddEquiv e.bijective fun c x ↦ by
-    refine (congrArg e (RingHom.smul_toAlgebra _ c x)).trans ?_
-    refine Eq.trans ?_ (RingHom.smul_toAlgebra _ (e c) (e x)).symm
-    simp [e, pullbackEquiv_apply, pullback_pullback_natCast]
-  rw [height, height, Module.finrank, Module.finrank, hrank]
+  let _ := (p : F.End).pullback.toRingHom.toAlgebra
+  let _ := (p : G.End).pullback.toRingHom.toAlgebra
+  let e := (pullbackEquiv f g hgf hfg).toRingEquiv
+  -- `f^*` is a ring isomorphism intertwining `[p]_G^*` with `[p]_F^*`.
+  rw [height, height, Algebra.finrank_eq_of_equiv_equiv e e <| RingHom.ext fun φ ↦ by
+    simp [e, RingHom.algebraMap_toAlgebra, pullbackEquiv_apply, pullback_pullback_natCast]]
 
 end Iso
 
