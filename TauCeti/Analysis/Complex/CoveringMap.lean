@@ -21,6 +21,9 @@ around the origin, acts on the fibre over `x` by translation by `2πin`. So the 
 
 ## Main results
 
+* `Complex.exists_continuous_exp_eq_of_loop`: a continuous logarithm of a nonvanishing loop
+  with its integer endpoint displacement.
+
 * `Complex.coe_monodromy_exp`: monodromy along a path adds the displacement of a logarithm of the
   path.
 * `Complex.coe_monodromy_exp_of_winding`: monodromy along the loop winding `n` times around the
@@ -96,5 +99,22 @@ theorem coe_monodromyPerm_exp {x : {z : ℂ // z ≠ 0}}
   dsimp only [ν] at hn
   rw [AddSubgroup.coe_zmultiplesEquivInt_symm_apply, zsmul_eq_mul] at hn
   exact congrArg ((e : ℂ) + ·) hn
+
+/-- **Winding number of a loop in the punctured plane.** Every continuous nonvanishing loop
+has a logarithm lift starting at its principal logarithm, with integral endpoint displacement. -/
+theorem exists_continuous_exp_eq_of_loop {γ : unitInterval → ℂ} (hγ : Continuous γ)
+    (hloop : γ 1 = γ 0) (hγ0 : ∀ t, γ t ≠ 0) :
+    ∃ (n : ℤ) (ℓ : unitInterval → ℂ), Continuous ℓ ∧ (∀ t, exp (ℓ t) = γ t) ∧
+      ℓ 0 = log (γ 0) ∧ ℓ 1 = ℓ 0 + n * (2 * Real.pi * I) := by
+  let γ' : C(unitInterval, {z : ℂ // z ≠ 0}) := ⟨fun t ↦ ⟨γ t, hγ0 t⟩, hγ.subtype_mk _⟩
+  obtain ⟨Γ, hΓ, hΓ0⟩ := isCoveringMap_exp.exists_path_lifts γ' (log (γ 0))
+    (Subtype.ext (by simp [γ', exp_log (hγ0 0)]))
+  have hexp : ∀ t, exp (Γ t) = γ t := fun t ↦
+    congrArg Subtype.val (congrFun hΓ t)
+  obtain ⟨n, hn⟩ := exp_eq_exp_iff_exists_int.mp
+    ((hexp 1).trans (hloop.trans (hexp 0).symm))
+  refine ⟨n, Γ, Γ.continuous, hexp, hΓ0, ?_⟩
+  rw [hn]
+
 
 end Complex
