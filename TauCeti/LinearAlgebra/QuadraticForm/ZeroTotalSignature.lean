@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.Algebra.Order.Ring.Ordering.Semireal
 import TauCeti.Algebra.Ring.Semireal
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.ScalarExtension
 import TauCeti.FieldTheory.RealClosure.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Range
 
@@ -153,7 +154,8 @@ theorem _root_.QuadraticMap.IsTotallyIsotropic.hasZeroTotalSignature {W : Submod
     (hW : q.IsTotallyIsotropic W) (hdim : 2 * Module.finrank K W = Module.finrank K V) :
     q.HasZeroTotalSignature :=
   fun R _ _ _ ↦ ⟨W.baseChange R,
-    by rwa [W.finrank_baseChange_of_isComplemented (exists_isCompl W)], hW.baseChange⟩
+    by rwa [W.finrank_baseChange_of_isComplemented (exists_isCompl W)],
+    by simpa only [scalarExtension_eq_baseChange] using hW.scalarExtension R⟩
 
 /-- An orthogonal sum of forms of zero total signature has zero total signature: over each real
 closed field, the product of the two half-dimensional totally isotropic subspaces is one for the
