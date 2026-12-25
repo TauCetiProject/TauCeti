@@ -130,17 +130,6 @@ private theorem mul_inv_eq_one_of_isCentral {Q : _root_.CommHopfAlgCat.{u} k} {F
   have hx := DFunLike.congr_fun htriv ((CommHopfAlgCat.mkQuotient Q F).hom x)
   simpa [ν] using hx
 
-/-- Let `π` represent the quotient of `G` by the identity component of a closed subgroup `N`. The
-map from the coordinate algebra of the image of `N` to that of `N` is injective. -/
-private theorem quotientMap_comap_injective {G Q : _root_.CommHopfAlgCat.{u} k} (K : HopfIdeal k G)
-    (π : Q ⟶ G) (h : (K.comap π.hom).map π.hom ≤ K) :
-    Function.Injective (CommHopfAlgCat.quotientMap (K.comap π.hom) K π h).hom := by
-  refine (injective_iff_map_eq_zero _).mpr fun y hy ↦ ?_
-  obtain ⟨x, rfl⟩ := CommHopfAlgCat.mkQuotient_surjective Q _ y
-  exact (CommHopfAlgCat.mkQuotient_eq_zero_iff Q _ x).mpr (HopfIdeal.mem_comap.mpr
-    ((CommHopfAlgCat.mkQuotient_eq_zero_iff G K _).mp
-      ((CommHopfAlgCat.quotientMap_mk _ K π h x).symm.trans hy)))
-
 /-- The image of a closed subgroup `N` in the quotient by its identity component is finite: it is
 the group of connected components of `N`. -/
 private theorem moduleFinite_quotient_comap {G : FiniteTypeCommHopfAlgCat.{u, u} k}
@@ -166,7 +155,8 @@ private theorem moduleFinite_quotient_comap {G : FiniteTypeCommHopfAlgCat.{u, u}
     exact fun x hx ↦ (HopfIdeal.mem_identityComponent K x).mp hx
   exact Module.Finite.of_injective
     (LinearMap.codRestrict (Subalgebra.toSubmodule I.coinvariants) j.hom.toLinearMap hrange)
-    fun a b hab ↦ quotientMap_comap_injective K π hle congr(($hab).val)
+    fun a b hab ↦ CommHopfAlgCat.quotientMap_injective_of_comap_le _ K π hle
+      (HopfIdeal.comap_toIdeal K π.hom).ge congr(($hab).val)
 
 /-- The assertion of `mul_inv_mem_quotientPointsSubgroup_identityComponent`, for a given quotient
 map by the identity component. -/
@@ -184,7 +174,8 @@ private theorem mapDomain_mul_inv_eq_one
   let F : HopfIdeal k Q := K.comap π.hom
   have hF : F.IsNormal := hK.comap_of_injective π.hom hπ
   have hle : F.map π.hom ≤ K := HopfIdeal.map_le_iff.mpr fun x hx ↦ HopfIdeal.mem_comap.mp hx
-  have hj := quotientMap_comap_injective K π hle
+  have hj := CommHopfAlgCat.quotientMap_injective_of_comap_le F K π hle
+    (HopfIdeal.comap_toIdeal K π.hom).ge
   have : IsReduced (CommHopfAlgCat.quotient Q F) := isReduced_of_injective _ hj
   have : Module.Finite k (CommHopfAlgCat.quotient Q F) := moduleFinite_quotient_comap π hker
   have hFU : unipotentCommHopfAlgProperty k (CommHopfAlgCat.quotient Q F) := hU.of_injective _ hj

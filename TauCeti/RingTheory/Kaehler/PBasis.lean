@@ -365,7 +365,7 @@ theorem exists_pow_eq_iff_D_eq_zero (p : ℕ) [Fact p.Prime] {R A : Type*} [Comm
     {x : A} : (∃ z : A, z ^ p = x) ↔ D R A x = 0 := by
   constructor
   · rintro ⟨z, rfl⟩
-    rw [Derivation.leibniz_pow, ← Nat.cast_smul_eq_nsmul A, CharP.cast_eq_zero, zero_smul]
+    exact (D R A).map_pow_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero A p) z
   · intro hx
     let F := FractionRing A
     have : CharP F p := charP_of_injective_algebraMap (IsFractionRing.injective A F) p
