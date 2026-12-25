@@ -12,7 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Geometry.Manifold.Algebra.Structures
 import Mathlib.Geometry.Manifold.Instances.Icc
 import TauCeti.Analysis.Calculus.ContDiff.ProperMinorant
-import TauCeti.Analysis.Calculus.Deriv.Comp
+import TauCeti.Analysis.Calculus.Deriv.Comp.Basic
 import TauCeti.Geometry.Manifold.Boundary.Collar.Calibration
 import TauCeti.Geometry.Manifold.Boundary.Collar.Deformation
 import TauCeti.Geometry.Manifold.Boundary.Collar.DepthMotion
