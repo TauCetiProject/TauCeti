@@ -787,6 +787,14 @@ def symmetricPairingHomologyForget (n : ℤ) :
   (homologyMap ((J.pairingComplex K K).homotopyFixedPointsπ (J.pairingTranspose K K)
     (J.pairingTranspose_comp_pairingTranspose K K)) n).hom
 
+variable (K) in
+/-- The map to underlying classes is the map induced on homology by the projection
+`Hom_R(K, DK)^{hC₂} ⟶ Hom_R(K, DK)`. -/
+theorem symmetricPairingHomologyForget_def (n : ℤ) : J.symmetricPairingHomologyForget K n =
+    (homologyMap ((J.pairingComplex K K).homotopyFixedPointsπ (J.pairingTranspose K K)
+      (J.pairingTranspose_comp_pairingTranspose K K)) n).hom :=
+  (rfl)
+
 /-- The underlying class of the pullback of a symmetric class is the pullback of its underlying
 class. -/
 @[simp]
@@ -795,7 +803,7 @@ theorem symmetricPairingHomologyForget_homologyMap (φ : K' ⟶ K) {n : ℤ}
     J.symmetricPairingHomologyForget K' n ((homologyMap (J.symmetricPairingComplexMap φ) n).hom q) =
       (homologyMap (J.pairingComplexMap φ φ) n).hom (J.symmetricPairingHomologyForget K n q) := by
   have h := congr((homologyMap $(J.symmetricPairingComplexMap_comp_homotopyFixedPointsπ φ) n).hom q)
-  simpa only [symmetricPairingHomologyForget, homologyMap_comp, AddCommGrpCat.hom_comp,
+  simpa only [symmetricPairingHomologyForget_def, homologyMap_comp, AddCommGrpCat.hom_comp,
     AddMonoidHom.comp_apply] using h
 
 /-- The class underlying the class of a cycle `φ = (φ₀, φ₁, …)` is the class of `φ₀`. -/
@@ -805,8 +813,8 @@ theorem symmetricPairingHomologyForget_homologyπ {n : ℤ}
     J.symmetricPairingHomologyForget K n (((J.symmetricPairingComplex K).homologyπ n).hom z) =
       ((J.pairingComplex K K).homologyπ n).hom
         ((cyclesMap ((J.pairingComplex K K).homotopyFixedPointsπ (J.pairingTranspose K K)
-          (J.pairingTranspose_comp_pairingTranspose K K)) n).hom z) :=
-  addCommGrpCat_homologyMap_homologyπ_apply _ _ _ _
+          (J.pairingTranspose_comp_pairingTranspose K K)) n).hom z) := by
+  rw [symmetricPairingHomologyForget_def, addCommGrpCat_homologyMap_homologyπ_apply]
 
 /-- The class of pairings underlying a symmetric class is invariant under transposition. -/
 @[simp]
@@ -816,7 +824,7 @@ theorem homologyMap_pairingTranspose_symmetricPairingHomologyForget {n : ℤ}
       J.symmetricPairingHomologyForget K n q := by
   have h := congr($((ChainComplex.homotopyFixedPointsπHomotopy _ _
     (J.pairingTranspose_comp_pairingTranspose K K)).homologyMap_eq n).hom q)
-  simpa only [symmetricPairingHomologyForget, homologyMap_comp, AddCommGrpCat.hom_comp,
+  simpa only [symmetricPairingHomologyForget_def, homologyMap_comp, AddCommGrpCat.hom_comp,
     AddMonoidHom.comp_apply] using h
 
 /-- The coefficients of the pullback of an element of `Hom_R(K, DK)^{hC₂}` are the pullbacks of its

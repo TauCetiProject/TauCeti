@@ -371,8 +371,8 @@ theorem symmetricPairingHomologyForget_strictSymmetricClass :
     J.symmetricPairingHomologyForget K m (strictSymmetricClass b hb hd) =
       ((J.pairingComplex K K).homologyπ m).hom
         ((J.pairingComplex K K).addCommGrpCatCyclesMk b (m - 1) (by simp) hd) := by
-  rw [strictSymmetricClass, symmetricPairingHomologyForget_homologyπ,
-    ← addCommGrpCat_homologyMap_homologyπ_apply, homologyMap_homologyπ_addCommGrpCatCyclesMk]
+  rw [strictSymmetricClass, symmetricPairingHomologyForget_def,
+    homologyMap_homologyπ_addCommGrpCatCyclesMk]
   congr 2
   rw [← AddCommGrpCat.comp_apply, ChainComplex.homotopyFixedPointsι_homotopyFixedPointsπ_f,
     AddCommGrpCat.id_apply]
