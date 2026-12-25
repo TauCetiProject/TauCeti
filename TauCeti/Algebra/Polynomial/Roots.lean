@@ -98,9 +98,9 @@ multiplicity. It is monic (`Polynomial.monic_rootsFactor`), it divides `p`
 (`Polynomial.natDegree_rootsFactor`). The roots of its cofactor in `p` are the remaining roots
 (`Polynomial.roots_of_eq_rootsFactor_mul`), it is coprime to `B` exactly when `B` takes unit
 values at its roots (`Polynomial.isCoprime_rootsFactor_iff`), so over a field factors for
-disjoint predicates are coprime (`Polynomial.isCoprime_rootsFactor_of_disjoint`), and a split
-monic polynomial is the product of its factors for a family of predicates partitioning its roots
-(`Polynomial.prod_rootsFactor`).
+predicates disjoint on the common roots are coprime
+(`Polynomial.isCoprime_rootsFactor_of_disjoint`), and a split monic polynomial is the product of
+its factors for a family of predicates partitioning its roots (`Polynomial.prod_rootsFactor`).
 
 Over a commutative ring without zero divisors of characteristic zero, a nonzero polynomial has
 roots `β` and `β + N`, `N ∈ ℕ`, for only finitely many `N`
@@ -611,6 +611,10 @@ theorem rootsFactor_ne_zero : rootsFactor P p ≠ 0 :=
 theorem roots_rootsFactor : (rootsFactor P p).roots = p.roots.filter P :=
   roots_multiset_prod_X_sub_C _
 
+/-- The points where `rootsFactor P p` vanishes are the roots of `p` satisfying `P`. -/
+theorem isRoot_rootsFactor_iff {a : R} : (rootsFactor P p).IsRoot a ↔ a ∈ p.roots ∧ P a := by
+  rw [← mem_roots (rootsFactor_ne_zero P p), roots_rootsFactor, Multiset.mem_filter]
+
 theorem natDegree_rootsFactor :
     (rootsFactor P p).natDegree = Multiset.card (p.roots.filter P) :=
   natDegree_multiset_prod_X_sub_C_eq_card _
@@ -681,13 +685,14 @@ theorem isCoprime_rootsFactor_of_eq_mul (hp : p ≠ 0) (hB : p = rootsFactor P p
   isCoprime_rootsFactor_iff.2 fun _ _ ha ↦
     isUnit_iff_ne_zero.2 (eval_ne_zero_of_eq_rootsFactor_mul hp hB ha)
 
-/-- Over a field, the factors of two polynomials for disjoint predicates are coprime. -/
-theorem isCoprime_rootsFactor_of_disjoint (h : ∀ a, P a → ¬Q a) (p q : K[X]) :
-    IsCoprime (rootsFactor P p) (rootsFactor Q q) := by
-  refine isCoprime_rootsFactor_iff.2 fun a _ ha ↦ isUnit_iff_ne_zero.2 fun h0 ↦ h a ha ?_
-  have haq := (mem_roots (rootsFactor_ne_zero Q q)).2 h0
-  rw [roots_rootsFactor] at haq
-  exact (Multiset.mem_filter.1 haq).2
+/-- Over a field, the factors `rootsFactor P p` and `rootsFactor Q q` are coprime when no common
+root of `p` and `q` satisfies both `P` and `Q`. -/
+theorem isCoprime_rootsFactor_of_disjoint {q : K[X]}
+    (h : ∀ a ∈ p.roots, a ∈ q.roots → P a → ¬Q a) :
+    IsCoprime (rootsFactor P p) (rootsFactor Q q) :=
+  isCoprime_rootsFactor_iff.2 fun a ha hPa ↦ isUnit_iff_ne_zero.2 fun h0 ↦
+    have hq := (isRoot_rootsFactor_iff Q q).1 h0
+    h a ha hq.1 hPa hq.2
 
 end RootsFactorField
 

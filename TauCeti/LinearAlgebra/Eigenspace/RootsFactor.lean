@@ -98,12 +98,9 @@ theorem ker_aeval_rootsFactor_eq_top_iff (hs : F.charpoly.Splits) :
     LinearMap.ker (aeval F (rootsFactor P F.charpoly)) = ⊤ ↔ ∀ α ∈ F.charpoly.roots, P α := by
   refine ⟨fun h α hα ↦ ?_, fun h ↦ ?_⟩
   · have h0 : aeval F (rootsFactor P F.charpoly) = 0 := LinearMap.ker_eq_top.1 h
-    have hα' : α ∈ (rootsFactor P F.charpoly).roots := by
-      refine (mem_roots (rootsFactor_ne_zero _ _)).2 ?_
-      simpa using LinearMap.aeval_eq_zero_of_mem_aroots_of_aeval_eq_zero F h0 (S := K)
-        (by simpa using hα)
-    rw [roots_rootsFactor] at hα'
-    exact (Multiset.mem_filter.1 hα').2
+    refine ((isRoot_rootsFactor_iff P F.charpoly).1 ?_).2
+    simpa using LinearMap.aeval_eq_zero_of_mem_aroots_of_aeval_eq_zero F h0 (S := K)
+      (by simpa using hα)
   · rw [rootsFactor_eq_self F.charpoly_monic hs h, LinearMap.aeval_self_charpoly,
       LinearMap.ker_zero]
 
@@ -135,7 +132,7 @@ theorem ker_aeval_rootsFactor_eq_iSup_maxGenEigenspace :
 theorem iSupIndep_ker_aeval_rootsFactor {ι : Type*} {P : ι → K → Prop}
     [∀ i, DecidablePred (P i)] (h : Pairwise fun i j ↦ ∀ a, P i a → ¬P j a) :
     iSupIndep fun i ↦ LinearMap.ker (aeval F (rootsFactor (P i) F.charpoly)) :=
-  iSupIndep_ker_aeval F fun _ _ hij ↦ isCoprime_rootsFactor_of_disjoint (h hij) _ _
+  iSupIndep_ker_aeval F fun _ _ hij ↦ isCoprime_rootsFactor_of_disjoint fun a _ _ ↦ h hij a
 
 /-- If the characteristic polynomial of `F` splits and each of its roots satisfies `P i` for
 exactly one `i` in a finite set `S`, the kernels of the factors `rootsFactor (P i) F.charpoly` at
@@ -147,10 +144,8 @@ theorem iSup_ker_aeval_rootsFactor_eq_top {ι : Type*} {S : Finset ι} {P : ι �
   -- Two factors indexed by distinct elements of `S` share no root, so they are coprime.
   have hc : (S : Set ι).Pairwise fun i j ↦
       IsCoprime (rootsFactor (P i) F.charpoly) (rootsFactor (P j) F.charpoly) :=
-    fun i hi j hj hij ↦ isCoprime_rootsFactor_iff.2 fun a ha hia ↦ isUnit_iff_ne_zero.2 fun h0 ↦ by
-      have haj := (mem_roots (rootsFactor_ne_zero (P j) F.charpoly)).2 h0
-      rw [roots_rootsFactor] at haj
-      exact hij ((h a ha).unique ⟨hi, hia⟩ ⟨hj, (Multiset.mem_filter.1 haj).2⟩)
+    fun i hi j hj hij ↦ isCoprime_rootsFactor_of_disjoint fun a ha _ hia hja ↦
+      hij ((h a ha).unique ⟨hi, hia⟩ ⟨hj, hja⟩)
   rw [iSup_ker_aeval_eq_ker_aeval_prod F hc, prod_rootsFactor F.charpoly_monic hs h,
     LinearMap.aeval_self_charpoly, LinearMap.ker_zero]
 
