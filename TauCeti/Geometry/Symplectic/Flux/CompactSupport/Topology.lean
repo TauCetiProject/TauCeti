@@ -20,19 +20,15 @@ Let `σ` be a symplectic form on a manifold `M`, which need not be compact. The 
 (`TauCeti.SmoothForm.compactIsotopyStabilizer σ`) carries the inductive limit topology of
 `Diffeomorph.compactSupportTopology`: the finest group topology for which the subgroups of the
 elements equal to the identity outside a compact set `K`, with their weak Whitney (`C^∞`)
-topologies, are continuously included. This file proves two facts about it.
+topologies, are continuously included. Paths and compact families in this group are treated in
+`TauCeti.Geometry.Diffeomorphism.Diffeotopy.Stabilizer.Topology`, for any smooth form `σ`. This file
+proves the continuity of the flux.
 
-* **Paths.** A compactly supported symplectic isotopy is a continuous path of `Symp_(c,0)`, so this
-  group is path connected (`TauCeti.SmoothForm.pathConnectedSpace_compactIsotopyStabilizer`). On a
-  σ-compact manifold a family of elements parametrized by a compact space is continuous exactly when
-  it is continuous for the weak Whitney topology and has common compact support
-  (`TauCeti.SmoothForm.continuous_compactIsotopyStabilizer_iff_exists_isCompact`).
-* **Continuity of the flux.** The compactly supported endpoint flux
-  `Symp_(c,0)(M, σ) → H¹_c(M) / Γ_(σ,c)` is continuous (`TauCeti.continuous_compactEndpointFlux`),
-  for the quotient topology of `H¹_c(M)`
-  (`TauCeti.compactlySupportedDeRhamCohomology.quotientTopology`). Hence so is the isomorphism
-  `Symp_(c,0) ⧸ Ham_c ≃* H¹_c(M) / Γ_(σ,c)` which it induces on a connected manifold
-  (`TauCeti.continuous_quotientCompactHamiltonianGroupEquiv`).
+The compactly supported endpoint flux `Symp_(c,0)(M, σ) → H¹_c(M) / Γ_(σ,c)` is continuous
+(`TauCeti.continuous_compactEndpointFlux`), for the quotient topology of `H¹_c(M)`
+(`TauCeti.compactlySupportedDeRhamCohomology.quotientTopology`). Hence so is the isomorphism
+`Symp_(c,0) ⧸ Ham_c ≃* H¹_c(M) / Γ_(σ,c)` which it induces on a connected manifold
+(`TauCeti.continuous_quotientCompactHamiltonianGroupEquiv`).
 
 For the continuity of the flux, the universal property of the topology reduces the statement to
 diffeomorphisms supported in one compact set `K` and near the identity. Such a diffeomorphism `g` is
@@ -45,9 +41,6 @@ to the identity while their supports escape to infinity.
 
 ## Main results
 
-* `TauCeti.SmoothForm.pathConnectedSpace_compactIsotopyStabilizer`: `Symp_(c,0)` is path connected.
-* `TauCeti.SmoothForm.continuous_compactIsotopyStabilizer_iff_exists_isCompact`: compact families
-  in `Symp_(c,0)`.
 * `TauCeti.SmoothTwoForm.IsSymplectic.eventually_exists_compactEndpointFlux_eq_neg`: the flux of a
   symplectomorphism supported in `K` and near the identity.
 * `TauCeti.continuous_compactEndpointFlux`: the compactly supported endpoint flux is continuous.
@@ -71,49 +64,6 @@ open scoped ContDiff Manifold Topology TauCeti.DiffeomorphCompactSupport
   TauCeti.FixingSubgroupWeakWhitney TauCeti.ManifoldWeakWhitney
 
 namespace TauCeti
-
-/-! ### Paths in the compactly supported isotopy stabilizer -/
-
-namespace SmoothForm
-
-variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [LocallyCompactSpace E]
-  [TopologicalSpace H] {J : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold J ∞ M] [T2Space M] [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
-  {σ : SmoothForm J M F k}
-
-/-- **`Symp_(c,0)` is path connected.** The endpoints of the compactly supported isotopies
-preserving a smooth form `σ` form a path connected group for the inductive limit topology: such an
-isotopy is itself a path from the identity to its endpoint. -/
-theorem pathConnectedSpace_compactIsotopyStabilizer :
-    PathConnectedSpace (compactIsotopyStabilizer σ) := by
-  have hjoin (φ : compactIsotopyStabilizer σ) : Joined 1 φ := by
-    obtain ⟨φ, hφ⟩ := φ
-    obtain ⟨Φ, ⟨K, hK, hΦK⟩, hΦ, rfl⟩ := mem_compactIsotopyStabilizer.1 hφ
-    let u : unitInterval → compactIsotopyStabilizer σ := fun t ↦
-      ⟨Φ.timeSlice t, timeSlice_mem_compactIsotopyStabilizer hK hΦK hΦ t⟩
-    have hu : Continuous u :=
-      (Diffeomorph.continuous_compactSupportTopology_iff_of_forall_mem_fixingSubgroup hK fun t ↦
-        Diffeomorph.mem_fixingSubgroup_of_forall fun x hx ↦ by
-          simpa only [u, Diffeotopy.timeSlice_apply, id_eq] using hΦK t hx).2
-        (ContMDiff.continuous_manifoldWeakWhitney (I' := 𝓡∂ 1) <| by
-          simpa only [u, Diffeomorph.coe_toContMDiffMap, Diffeotopy.timeSlice_apply,
-            Prod.mk.eta] using Φ.contMDiff)
-    exact ⟨⟨⟨u, hu⟩, Subtype.ext Φ.timeSlice_zero, Subtype.ext Φ.final_def.symm⟩⟩
-  exact ⟨⟨1⟩, fun φ ψ ↦ (hjoin φ).symm.trans (hjoin ψ)⟩
-
-/-- **Compact families in `Symp_(c,0)`.** On a σ-compact manifold, a family of endpoints of
-compactly supported `σ`-preserving isotopies, parametrized by a compact space, is continuous for the
-inductive limit topology exactly when it is continuous for the weak Whitney topology and all its
-members are the identity outside one compact set. -/
-theorem continuous_compactIsotopyStabilizer_iff_exists_isCompact [SigmaCompactSpace M] {Y : Type*}
-    [TopologicalSpace Y] [CompactSpace Y] {u : Y → compactIsotopyStabilizer σ} :
-    Continuous u ↔
-      (∃ K, IsCompact K ∧ ∀ y, (u y : M ≃ₘ⟮J, J⟯ M) ∈ Diffeomorph.fixingSubgroup Kᶜ) ∧
-        Continuous fun y ↦ (u y : M ≃ₘ⟮J, J⟯ M).toContMDiffMap :=
-  Diffeomorph.continuous_compactSupportTopology_iff_exists_isCompact fun _ ↦
-    exists_isCompact_mem_fixingSubgroup_of_mem_compactIsotopyStabilizer
-
-end SmoothForm
 
 /-! ### Continuity of the compactly supported endpoint flux -/
 
