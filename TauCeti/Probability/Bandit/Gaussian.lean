@@ -32,7 +32,7 @@ same nonzero variance `v` is explicit, `(m - m') ^ 2 / (2 v)`.
 
 * `TauCeti.Bandit.mean_gaussianBandit`, `TauCeti.Bandit.gap_gaussianBandit`: its means are `μ`,
   and its gaps are `max_b μ b - μ a`.
-* `TauCeti.Bandit.hasSubgaussianMGF_gaussianBandit`: it is a `v`-sub-Gaussian bandit.
+* `TauCeti.Bandit.hasSubgaussianMGF_sub_mean_gaussianBandit`: it is a `v`-sub-Gaussian bandit.
 * `TauCeti.Bandit.gaussianBandit_zero`: for `v = 0` its arms are the Dirac laws at the means.
 * `TauCeti.Bandit.klDiv_gaussianBandit`: for `v ≠ 0`, the relative entropy between the arms `a` of
   `gaussianBandit μ v` and `gaussianBandit μ' v` is `(μ a - μ' a) ^ 2 / (2 v)`.
@@ -64,7 +64,8 @@ theorem gaussianBandit_apply : (gaussianBandit μ v a : Measure ℝ) = gaussianR
   (rfl)
 
 /-- Every arm of a Gaussian bandit has a finite mean. -/
-theorem integrable_gaussianBandit : Integrable (fun x ↦ x) (gaussianBandit μ v a : Measure ℝ) := by
+theorem integrable_id_gaussianBandit :
+    Integrable (fun x ↦ x) (gaussianBandit μ v a : Measure ℝ) := by
   rw [gaussianBandit_apply]
   exact (memLp_id_gaussianReal 1).integrable le_rfl
 
@@ -82,7 +83,7 @@ theorem gap_gaussianBandit [Fintype ι] [Nonempty ι] :
 
 /-- The Gaussian bandit of variance `v` is `v`-sub-Gaussian: every arm, centred at its mean, has
 a `v`-sub-Gaussian moment-generating function. -/
-theorem hasSubgaussianMGF_gaussianBandit :
+theorem hasSubgaussianMGF_sub_mean_gaussianBandit :
     HasSubgaussianMGF (fun x ↦ x - mean (gaussianBandit μ v) a) v
       (gaussianBandit μ v a : Measure ℝ) := by
   rw [mean_gaussianBandit, gaussianBandit_apply]
