@@ -26,7 +26,11 @@ the **Muckenhoupt `A_p` constant** (`MeasureTheory.Measure.muckenhouptApConst`) 
 `0 < w < ∞` a.e., `μ` is finite on every open ball, and `[w]_{A_p} < ∞`. The **`A₁` constant**
 (`MeasureTheory.Measure.muckenhouptA1Const`) is `[w]_{A₁} = essSup (M_u w / w)`, and `w ∈ A₁`
 (`MeasureTheory.Measure.IsMuckenhouptA1`) when `w` is a.e. measurable with `0 < w < ∞` a.e.,
-`μ` is finite on every open ball, and `[w]_{A₁} < ∞`. Both classes imply that `w` has finite
+`μ` is finite on every open ball, and `[w]_{A₁} < ∞`.
+If `μ` is finite on every open ball and `w` is a.e. measurable with `M_u w ≤ C * w` a.e. for some
+`C < ∞`, then `w` vanishes a.e., is infinite a.e., or is an `A₁` weight
+(`MeasureTheory.Measure.ae_eq_zero_or_ae_eq_top_or_isMuckenhouptA1`).
+Both classes imply that `w` has finite
 integral on every open ball (`MeasureTheory.Measure.IsMuckenhouptAp.setLIntegral_ball_lt_top`,
 `MeasureTheory.Measure.IsMuckenhouptA1.setLIntegral_ball_lt_top`), are invariant under a.e.
 equality, and contain every positive finite constant weight (with `1 < p`
@@ -295,6 +299,27 @@ theorem muckenhouptA1Const_le_iff (hw0 : ∀ᵐ x ∂μ, 0 < w x) (hwtop : ∀�
       hw0, hwtop] with x hx hx0 hxtop
     exact (ENNReal.div_le_iff_le_mul (.inl hx0.ne') (.inl hxtop.ne)).1 (hx.trans hC)
   · exact muckenhouptA1Const_le_of_ae_le
+
+/-- **Trichotomy for the `A₁` inequality.** Let `μ` be finite on every open ball, and let `w` be
+a.e. measurable with `M_u w ≤ C * w` a.e. for a finite constant `C`. Then `w = 0` a.e., or `w = ∞`
+a.e., or `w` is an `A₁` weight. -/
+theorem ae_eq_zero_or_ae_eq_top_or_isMuckenhouptA1 {C : ℝ≥0∞}
+    (hμ : ∀ (x : X) (r : ℝ), μ (ball x r) < ∞) (hC : C ≠ ∞) (hw : AEMeasurable w μ)
+    (h : ∀ᵐ x ∂μ, uncenteredMaximalFunction μ w x ≤ C * w x) :
+    (∀ᵐ x ∂μ, w x = 0) ∨ (∀ᵐ x ∂μ, w x = ∞) ∨ μ.IsMuckenhouptA1 w := by
+  by_cases h0 : ∫⁻ x, w x ∂μ = 0
+  · exact .inl ((lintegral_eq_zero_iff' hw).1 h0)
+  by_cases htop : ∀ᵐ x ∂μ, w x < ∞
+  · refine .inr (.inr ⟨hw, h.mono fun x hx ↦ pos_iff_ne_zero.2 fun hwx ↦ h0 ?_, htop, hμ,
+      (muckenhouptA1Const_le_of_ae_le h).trans_lt hC.lt_top⟩)
+    rw [hwx, mul_zero, nonpos_iff_eq_zero] at hx
+    simpa only [eNorm_eq_self] using
+      lintegral_enorm_eq_zero_of_uncenteredMaximalFunction_eq_zero (fun r ↦ (hμ x r).ne) hx
+  · refine .inr (.inl (h.mono fun x hx ↦ by_contra fun hwx ↦ htop ?_))
+    simpa only [eNorm_eq_self] using
+      ae_enorm_lt_top_of_uncenteredMaximalFunction_ne_top (f := w)
+        (by simpa only [eNorm_eq_self] using hw) (fun r ↦ (hμ x r).ne)
+        (ne_top_of_le_ne_top (ENNReal.mul_ne_top hC hwx) hx)
 
 /-- The defining pointwise a.e. inequality of an `A₁` weight: `M_u w x ≤ [w]_{A₁} * w x` a.e. -/
 theorem IsMuckenhouptA1.ae_uncenteredMaximalFunction_le (hw : μ.IsMuckenhouptA1 w) :
