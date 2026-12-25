@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Probability.Distributions.Uniform
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.Probability.RandomWalk.Group.FreeGroup.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -41,14 +42,17 @@ probabilities are summable and `E|Xₙ|/n → (k - 1)/k`: the walk escapes to in
 
 ## Main results
 
+* `TauCeti.freeWalkStep_eq_uniformOfFinset`: the step law is the uniform measure on the sphere of
+  radius one.
+* `TauCeti.integral_freeWalkStep`: integrating against the step law averages over the letters.
 * `TauCeti.freeWalkStep_real_singleton`: the masses of `freeWalkStep α` are the coefficients of the
   group-algebra step law `TauCeti.freeGroupStep α`.
 * `TauCeti.lintegral_comp_norm_mul_freeWalkStep`: the law of the word length after one step.
 * `TauCeti.integral_norm_mconvolutionPower_freeWalkStep`:
   `E|Xₙ| = n (k - 1)/k + (1/k) ∑_{j < n} p_j`.
-* `TauCeti.measureReal_mconvolutionPower_freeWalkStep_one_le`: `pₙ ≤ (√(2k - 1)/k)ⁿ`.
-* `TauCeti.summable_measureReal_mconvolutionPower_freeWalkStep_one`: for `k ≥ 2` the return
-  probabilities are summable.
+* `TauCeti.measureReal_mconvolutionPower_freeWalkStep_singleton_one_le`: `pₙ ≤ (√(2k - 1)/k)ⁿ`.
+* `TauCeti.summable_measureReal_mconvolutionPower_freeWalkStep_singleton_one`: for `k ≥ 2` the
+  return probabilities are summable.
 * `TauCeti.tendsto_integral_norm_mconvolutionPower_freeWalkStep_div`: for `k ≥ 2`,
   `E|Xₙ|/n → (k - 1)/k`.
 
@@ -79,9 +83,9 @@ noncomputable def freeWalkStep : Measure (FreeGroup α) :=
 
 variable {α}
 
-/-- The step law of the simple random walk is the uniform measure on the `2 |α|` letters
-`mk [x]`. -/
-theorem freeWalkStep_eq_sum_mk_singleton :
+/-- The step law of the simple random walk is `1 / (2 |α|)` times the sum of the Dirac masses at
+the `2 |α|` letters `mk [x]`. -/
+theorem freeWalkStep_eq_smul_sum_dirac :
     freeWalkStep α = (2 * Fintype.card α : ℝ≥0∞)⁻¹ • ∑ x : α × Bool, Measure.dirac (mk [x]) := by
   rw [freeWalkStep, Fintype.sum_prod_type]
   simp [of, mk_eq_inv_of]
@@ -95,7 +99,7 @@ theorem freeWalkStep_of_isEmpty [IsEmpty α] : freeWalkStep α = 0 := by
 instance isProbabilityMeasure_freeWalkStep [Nonempty α] :
     IsProbabilityMeasure (freeWalkStep α) := by
   constructor
-  rw [freeWalkStep_eq_sum_mk_singleton, smul_apply, FunLike.coe_sum, Finset.sum_apply]
+  rw [freeWalkStep_eq_smul_sum_dirac, smul_apply, FunLike.coe_sum, Finset.sum_apply]
   simp only [measure_univ, sum_const, card_univ, Fintype.card_prod, Fintype.card_bool,
     nsmul_eq_mul, mul_one, smul_eq_mul]
   push_cast
@@ -109,31 +113,51 @@ variable [MeasurableSingletonClass (FreeGroup α)]
 letters. -/
 theorem lintegral_freeWalkStep (f : FreeGroup α → ℝ≥0∞) :
     ∫⁻ g, f g ∂freeWalkStep α = (2 * Fintype.card α : ℝ≥0∞)⁻¹ * ∑ x : α × Bool, f (mk [x]) := by
-  rw [freeWalkStep_eq_sum_mk_singleton, lintegral_smul_measure, lintegral_finsetSum_measure]
+  rw [freeWalkStep_eq_smul_sum_dirac, lintegral_smul_measure, lintegral_finsetSum_measure]
   simp [lintegral_dirac]
 
+/-- Every function into a normed group is integrable against the step law of the simple random
+walk, which is a finite combination of Dirac masses. -/
+theorem integrable_freeWalkStep {E : Type*} [NormedAddCommGroup E] (f : FreeGroup α → E) :
+    Integrable f (freeWalkStep α) := by
+  rcases isEmpty_or_nonempty α with hα | hα
+  · simp
+  · rw [freeWalkStep_eq_smul_sum_dirac]
+    exact (integrable_finsetSum_measure.2 fun _ _ ↦ integrable_dirac eNorm_lt_top).smul_measure
+      (ENNReal.inv_ne_top.2 (by simp))
+
+/-- The Bochner integral against the step law of the simple random walk averages over the
+`2 |α|` letters. -/
+theorem integral_freeWalkStep {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (f : FreeGroup α → E) :
+    ∫ g, f g ∂freeWalkStep α = (2 * Fintype.card α : ℝ)⁻¹ • ∑ x : α × Bool, f (mk [x]) := by
+  rw [freeWalkStep_eq_smul_sum_dirac, integral_smul_measure,
+    integral_finsetSum_measure fun _ _ ↦ integrable_dirac eNorm_lt_top]
+  simp [integral_dirac]
+
 variable [DecidableEq α]
+
+omit [MeasurableSingletonClass (FreeGroup α)] in
+/-- The step law of the simple random walk is the uniform measure on the sphere of radius one,
+the `2 |α|` free generators and their inverses. -/
+theorem freeWalkStep_eq_uniformOfFinset : freeWalkStep α = uniformOfFinset (sphere 1) := by
+  rw [freeWalkStep_eq_smul_sum_dirac, uniformOfFinset, ← Finset.smul_sum, card_sphere_one,
+    sphere_one, sum_map]
+  simp
 
 /-- The step law of the simple random walk has mass `1 / (2 |α|)` at each element of word length
 one, and no mass elsewhere. -/
 @[simp]
 theorem freeWalkStep_singleton (g : FreeGroup α) :
     freeWalkStep α {g} = if g.norm = 1 then (2 * Fintype.card α : ℝ≥0∞)⁻¹ else 0 := by
-  rw [← lintegral_indicator_one (measurableSet_singleton g), lintegral_freeWalkStep]
-  have h : ∑ x : α × Bool, ({g} : Set (FreeGroup α)).indicator 1 (mk [x]) =
-      if g.norm = 1 then (1 : ℝ≥0∞) else 0 := by
-    simp_rw [Set.indicator_apply, Set.mem_singleton_iff, Pi.one_apply]
-    have hmap := Finset.sum_map univ ⟨fun x : α × Bool ↦ mk [x], mk_singleton_injective⟩
-      (fun y ↦ if y = g then (1 : ℝ≥0∞) else 0)
-    simp only [Function.Embedding.coeFn_mk] at hmap
-    rw [← hmap, ← sphere_one]
-    simp only [Finset.sum_ite_eq', mem_sphere]
-  rw [h, mul_ite, mul_one, mul_zero]
+  rw [freeWalkStep_eq_uniformOfFinset, uniformOfFinset_apply_singleton, card_sphere_one]
+  simp
 
 omit [DecidableEq α] in
 /-- The masses of the measure `freeWalkStep α` are the coefficients of the step law
 `TauCeti.freeGroupStep α` in the group algebra, the form in which the return probabilities and the
 spectral radius of the walk are computed. -/
+@[simp]
 theorem freeWalkStep_real_singleton (g : FreeGroup α) :
     (freeWalkStep α).real {g} = (freeGroupStep α).coeff g := by
   classical
@@ -276,7 +300,7 @@ private theorem lintegral_pow_norm_mul_freeWalkStep_le (x : FreeGroup α) :
 
 omit [DecidableEq α] in
 /-- The return-probability bound over a nonempty alphabet. -/
-private theorem measureReal_mconvolutionPower_freeWalkStep_one_le_of_nonempty (n : ℕ) :
+private theorem measureReal_mconvolutionPower_freeWalkStep_singleton_one_le_of_nonempty (n : ℕ) :
     ((freeWalkStep α).mconvolutionPower n).real {1} ≤
       (√(2 * Fintype.card α - 1) / Fintype.card α) ^ n := by
   classical
@@ -333,20 +357,20 @@ omit [DecidableEq α] in
 /-- **The return probabilities of the simple random walk decay exponentially.** With `k = |α|`,
 `pₙ = μ^{*n} {1} ≤ (√(2k - 1)/k)ⁿ`. This is the upper bound in Kesten's value `√(2k - 1)/k` of
 the spectral radius of the free group. -/
-theorem measureReal_mconvolutionPower_freeWalkStep_one_le (n : ℕ) :
+theorem measureReal_mconvolutionPower_freeWalkStep_singleton_one_le (n : ℕ) :
     ((freeWalkStep α).mconvolutionPower n).real {1} ≤
       (√(2 * Fintype.card α - 1) / Fintype.card α) ^ n := by
   rcases isEmpty_or_nonempty α with hα | hα
   · cases n <;> simp
-  · exact measureReal_mconvolutionPower_freeWalkStep_one_le_of_nonempty n
+  · exact measureReal_mconvolutionPower_freeWalkStep_singleton_one_le_of_nonempty n
 
 omit [DecidableEq α] in
 /-- **The simple random walk on a free group of rank at least two is transient**: its return
 probabilities `pₙ = μ^{*n} {1}` are summable. -/
-theorem summable_measureReal_mconvolutionPower_freeWalkStep_one [Nontrivial α] :
+theorem summable_measureReal_mconvolutionPower_freeWalkStep_singleton_one [Nontrivial α] :
     Summable fun n ↦ ((freeWalkStep α).mconvolutionPower n).real {1} := by
   refine .of_nonneg_of_le (fun _ ↦ measureReal_nonneg)
-    measureReal_mconvolutionPower_freeWalkStep_one_le
+    measureReal_mconvolutionPower_freeWalkStep_singleton_one_le
     (summable_geometric_of_lt_one (by positivity) ?_)
   -- `√(2k - 1) < k` for `k ≥ 2`, as `k² - (2k - 1) = (k - 1)² > 0`
   have hk : (2 : ℝ) ≤ Fintype.card α := by exact_mod_cast Fintype.one_lt_card
@@ -360,7 +384,7 @@ theorem tendsto_integral_norm_mconvolutionPower_freeWalkStep_div [Nontrivial α]
       (𝓝 ((Fintype.card α - 1) / Fintype.card α)) := by
   set k := Fintype.card α
   set p : ℕ → ℝ := fun j ↦ ((freeWalkStep α).mconvolutionPower j).real {1}
-  have hp := summable_measureReal_mconvolutionPower_freeWalkStep_one (α := α)
+  have hp := summable_measureReal_mconvolutionPower_freeWalkStep_singleton_one (α := α)
   -- the correction `(1/k) ∑_{j < n} pⱼ` stays bounded, so divided by `n` it vanishes
   have hcorr : Tendsto (fun n : ℕ ↦ (∑ j ∈ range n, p j) / k / n) atTop (𝓝 0) := by
     refine squeeze_zero (fun n ↦ by positivity) (fun n ↦ ?_)
