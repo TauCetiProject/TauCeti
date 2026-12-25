@@ -56,8 +56,8 @@ theorem map_prod_sub_prod_mul_mem {R B ι K : Type*} [CommRing R] [CommRing B] [
 /-- If `φ (δ₀ - algebraMap R T n₀) * f ∈ I` for a ring homomorphism `φ : T →+* B` out of an
 `R`-algebra `T`, then for any `A : T`, `c : R`, and `m : ℕ`,
 `φ ((c • (A * δ₀)) ^ m - (n₀ * c) ^ m • A ^ m) * f ∈ I`. -/
-theorem map_smul_mul_pow_sub_mul_mem {R T B : Type*} [CommRing R] [CommRing T] [Algebra R T]
-    [CommRing B] {I : Ideal B} (φ : T →+* B) (f : B) {A δ₀ : T} {n₀ : R}
+theorem map_smul_mul_pow_sub_mul_mem {R T B : Type*} [CommSemiring R] [CommRing T] [Algebra R T]
+    [CommSemiring B] {I : Ideal B} (φ : T →+* B) (f : B) {A δ₀ : T} {n₀ : R}
     (hf : φ (δ₀ - algebraMap R T n₀) * f ∈ I) (c : R) (m : ℕ) :
     φ ((c • (A * δ₀)) ^ m - (n₀ * c) ^ m • A ^ m) * f ∈ I := by
   obtain ⟨v, hv⟩ := sub_dvd_pow_sub_pow (c • (A * δ₀)) ((n₀ * c) • A) m

@@ -120,7 +120,7 @@ end Clearing
 
 section Clearing
 
-variable {R T E V J : Type*} [CommRing R] [CommRing T] [Algebra R T]
+variable {R T E V J : Type*} [CommSemiring R] [CommRing T] [Algebra R T]
   [Ring E] [Algebra R E] [AddCommGroup V] [Module R V] [Module E V] [IsScalarTower R E V]
   [Fintype J] [DecidableEq J]
 
