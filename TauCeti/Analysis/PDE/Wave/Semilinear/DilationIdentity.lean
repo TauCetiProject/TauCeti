@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.Analysis.InnerProductSpace.ExtremalRpow
@@ -238,9 +239,7 @@ private theorem trace_fderiv_waveDilationFlux {V : ℝ → ℝ} (a t₀ : ℝ) (
   have hLx := ((((k₂.pow 2).sub k₃.norm_sq).mul_const (2 : ℝ)⁻¹).sub
     (hV.hasDerivAt.comp_hasFDerivAt x k₁)).congr_of_eventuallyEq
     (.of_forall (waveLagrangian_def V u t))
-  have hq := ((hMx.smul k₃).add
-    (hLx.differentiableAt.hasFDerivAt.smul ((hasFDerivAt_id (𝕜 := ℝ) x).sub_const x₀)))
-    |>.congr_of_eventuallyEq (.of_forall (waveDilationFlux_def V a t₀ x₀ u t))
+  have hy : DifferentiableAt ℝ (fun y ↦ y - x₀) x := differentiableAt_id.sub_const x₀
   have hLx₀ : fderiv ℝ (waveLagrangian V u t) x (x - x₀) =
       ⟪x - x₀, ∇ (fun y ↦ deriv (fun s ↦ u s y) t) x⟫_ℝ * deriv (fun s ↦ u s x) t -
         ⟪∇ (u t) x, fderiv ℝ (∇ (u t)) x (x - x₀)⟫_ℝ -
@@ -257,11 +256,14 @@ private theorem trace_fderiv_waveDilationFlux {V : ℝ → ℝ} (a t₀ : ℝ) (
   have hsym : ⟪x - x₀, fderiv ℝ (∇ (u t)) x (∇ (u t) x)⟫_ℝ =
       ⟪∇ (u t) x, fderiv ℝ (∇ (u t)) x (x - x₀)⟫_ℝ := by
     rw [real_inner_comm, hH.apply_clm]
-  rw [hq.fderiv]
-  simp only [ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_smul,
-    ContinuousLinearMap.coe_smulRight, ContinuousLinearMap.coe_id, ContinuousLinearMap.coe_coe,
-    map_add, map_smul, LinearMap.trace_smulRight, LinearMap.trace_id, smul_eq_mul, id_eq,
-    ← laplacian_eq_trace_fderiv_gradient, hMg, hLx₀, hsym]
+  rw [funext (waveDilationFlux_def V a t₀ x₀ u t),
+    fderiv_fun_add (hMx.differentiableAt.fun_smul k₃.differentiableAt)
+      (hLx.differentiableAt.fun_smul hy),
+    ContinuousLinearMap.toLinearMap_add, map_add,
+    trace_fderiv_smul hMx.differentiableAt k₃.differentiableAt,
+    trace_fderiv_smul hLx.differentiableAt hy, ← laplacian_eq_trace_fderiv_gradient, hMx.fderiv,
+    hMg, hLx₀, hsym, fderiv_sub_const, fderiv_fun_id, ContinuousLinearMap.coe_id,
+    LinearMap.trace_id]
   ring
 
 /-- **The dilation identity.** Let `u` be jointly `C²` at `(t, x)` and `V` differentiable at
