@@ -9,11 +9,11 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
-import Mathlib.Analysis.Convolution
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Measure.Haar.Unique
-import TauCeti.Analysis.SpecialFunctions.Integrability.Inv
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Real
+import TauCeti.MeasureTheory.Function.Lp.InvKernel
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -138,10 +138,27 @@ theorem maximalHilbertTransform_le_iff {c : ℝ≥0∞} :
     maximalHilbertTransform f x ≤ c ↔ ∀ ε > 0, ‖hilbertTruncated f ε x‖ₑ ≤ c :=
   iSup₂_le_iff
 
-/-! ### Centring the truncated integrand -/
+/-- Let `φ` be a surjective map of `E` with `φ 0 = 0`. If `g` has the principal value `φ L` at `x`
+exactly when `f` has the principal value `L` at `y`, then `hilbertTransform g x` is
+`φ (hilbertTransform f y)`, also where neither principal value exists. -/
+theorem hilbertTransform_eq_of_hasHilbertTransformAt_iff {y : ℝ} (φ : E → E) (hφ0 : φ 0 = 0)
+    (hφ : Function.Surjective φ)
+    (h : ∀ L, HasHilbertTransformAt g (φ L) x ↔ HasHilbertTransformAt f L y) :
+    hilbertTransform g x = φ (hilbertTransform f y) := by
+  by_cases hex : ∃ L, HasHilbertTransformAt f L y
+  · obtain ⟨L, hL⟩ := hex
+    rw [hL.hilbertTransform_eq, ((h L).2 hL).hilbertTransform_eq]
+  · rw [hilbertTransform_eq_zero_of_not_exists hex, hφ0, hilbertTransform_eq_zero_of_not_exists]
+    rintro ⟨M, hM⟩
+    obtain ⟨L, rfl⟩ := hφ M
+    exact hex ⟨L, (h L).1 hM⟩
 
-private theorem measurableSet_lt_abs_sub (ε x : ℝ) : MeasurableSet {y : ℝ | ε < |x - y|} :=
-  measurableSet_lt measurable_const (by fun_prop)
+/-- A bound on every truncation with `ε > 0` bounds the maximal Hilbert transform. -/
+theorem maximalHilbertTransform_le {c : ℝ≥0∞} (h : ∀ ε > 0, ‖hilbertTruncated f ε x‖ₑ ≤ c) :
+    maximalHilbertTransform f x ≤ c :=
+  maximalHilbertTransform_le_iff.2 h
+
+/-! ### Centring the truncated integrand -/
 
 /-- The substitution `y = x - t` centres the truncated Hilbert integrand at `x`. -/
 private theorem indicator_inv_sub_smul_eq :
@@ -150,17 +167,30 @@ private theorem indicator_inv_sub_smul_eq :
   ext y
   simp only [indicator_apply, mem_ofPred_eq, sub_sub_cancel]
 
-private theorem integrableOn_inv_sub_smul_iff :
+private theorem integrableOn_inv_sub_smul_iff_indicator :
     IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|} ↔
       Integrable ({t : ℝ | ε < |t|}.indicator fun t ↦ t⁻¹ • f (x - t)) := by
-  rw [← integrable_indicator_iff (measurableSet_lt_abs_sub ε x), indicator_inv_sub_smul_eq,
+  rw [← integrable_indicator_iff (Real.measurableSet_lt_abs_sub ε x), indicator_inv_sub_smul_eq,
     integrable_comp_sub_left]
 
 private theorem setIntegral_inv_sub_smul_eq_integral_indicator :
     ∫ y in {y : ℝ | ε < |x - y|}, (x - y)⁻¹ • f y =
       ∫ t, ({t : ℝ | ε < |t|}.indicator fun t ↦ t⁻¹ • f (x - t)) t := by
-  rw [← integral_indicator (measurableSet_lt_abs_sub ε x), indicator_inv_sub_smul_eq,
+  rw [← integral_indicator (Real.measurableSet_lt_abs_sub ε x), indicator_inv_sub_smul_eq,
     integral_sub_left_eq_self]
+
+/-- Absolute convergence of the truncation in coordinates centred at `x`. -/
+theorem integrableOn_inv_sub_smul_iff :
+    IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|} ↔
+      IntegrableOn (fun t ↦ t⁻¹ • f (x - t)) {t : ℝ | ε < |t|} := by
+  rw [integrableOn_inv_sub_smul_iff_indicator,
+    integrable_indicator_iff (Real.measurableSet_lt_abs ε)]
+
+/-- The truncated Hilbert transform in coordinates centred at `x`. -/
+theorem hilbertTruncated_eq_setIntegral_comp_sub (f : ℝ → E) (ε x : ℝ) :
+    hilbertTruncated f ε x = Real.pi⁻¹ • ∫ t in {t : ℝ | ε < |t|}, t⁻¹ • f (x - t) := by
+  rw [hilbertTruncated_def, setIntegral_inv_sub_smul_eq_integral_indicator,
+    integral_indicator (Real.measurableSet_lt_abs ε)]
 
 /-! ### The maximal truncation dominates every truncation -/
 
@@ -176,7 +206,7 @@ theorem enorm_hilbertTruncated_le_maximalHilbertTransform (f : ℝ → E) (ε x 
   by_cases hint : IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|}
   · have hcov : AECover (volume.restrict {y : ℝ | ε < |x - y|}) (𝓝[>] 0)
         fun δ ↦ {y : ℝ | δ < |x - y|} := by
-      refine ⟨ae_restrict_of_ae ?_, fun δ ↦ measurableSet_lt_abs_sub δ x⟩
+      refine ⟨ae_restrict_of_ae ?_, fun δ ↦ Real.measurableSet_lt_abs_sub δ x⟩
       filter_upwards [(countable_singleton x).ae_notMem volume] with y (hy : y ≠ x)
       exact nhdsWithin_le_nhds (eventually_lt_nhds (abs_pos.2 (sub_ne_zero.2 hy.symm)))
     have key : Tendsto (fun δ ↦ hilbertTruncated f δ x) (𝓝[>] 0)
@@ -186,7 +216,7 @@ theorem enorm_hilbertTruncated_le_maximalHilbertTransform (f : ℝ → E) (ε x 
       filter_upwards [self_mem_nhdsWithin] with δ (hδ : 0 < δ)
       have hsub : {y : ℝ | δ < |x - y|} ⊆ {y : ℝ | ε < |x - y|} := fun y (hy : δ < |x - y|) ↦
         (hε.trans_lt hδ).trans hy
-      rw [hilbertTruncated_def, Measure.restrict_restrict (measurableSet_lt_abs_sub δ x),
+      rw [hilbertTruncated_def, Measure.restrict_restrict (Real.measurableSet_lt_abs_sub δ x),
         inter_eq_left.2 hsub]
     exact le_of_tendsto key.eNorm (eventually_nhdsWithin_of_forall hle)
   · rw [hilbertTruncated_def, integral_undef hint, smul_zero, eNorm_zero]
@@ -212,7 +242,7 @@ theorem enorm_hilbertTransform_le_maximalHilbertTransform (f : ℝ → E) (x : �
 theorem hilbertTruncated_congr_ae (h : f =ᵐ[volume] g) (ε x : ℝ) :
     hilbertTruncated f ε x = hilbertTruncated g ε x := by
   rw [hilbertTruncated_def, hilbertTruncated_def,
-    setIntegral_congr_ae (measurableSet_lt_abs_sub ε x) (h.mono fun y hy _ ↦ by rw [hy])]
+    setIntegral_congr_ae (Real.measurableSet_lt_abs_sub ε x) (h.mono fun y hy _ ↦ by rw [hy])]
 
 theorem hasHilbertTransformAt_congr_ae (h : f =ᵐ[volume] g) :
     HasHilbertTransformAt f L x ↔ HasHilbertTransformAt g L x := by
@@ -220,12 +250,8 @@ theorem hasHilbertTransformAt_congr_ae (h : f =ᵐ[volume] g) :
 
 theorem hilbertTransform_congr_ae (h : f =ᵐ[volume] g) (x : ℝ) :
     hilbertTransform f x = hilbertTransform g x := by
-  by_cases hf : ∃ L, HasHilbertTransformAt f L x
-  · exact ((hasHilbertTransformAt_congr_ae h).1
-      (hasHilbertTransformAt_hilbertTransform_iff.2 hf)).hilbertTransform_eq.symm
-  · have hg : ¬∃ L, HasHilbertTransformAt g L x := fun ⟨L, hL⟩ ↦
-      hf ⟨L, (hasHilbertTransformAt_congr_ae h).2 hL⟩
-    rw [hilbertTransform_eq_zero_of_not_exists hf, hilbertTransform_eq_zero_of_not_exists hg]
+  exact hilbertTransform_eq_of_hasHilbertTransformAt_iff id rfl Function.surjective_id
+    fun _ ↦ hasHilbertTransformAt_congr_ae h
 
 theorem maximalHilbertTransform_congr_ae (h : f =ᵐ[volume] g) (x : ℝ) :
     maximalHilbertTransform f x = maximalHilbertTransform g x := by
@@ -258,15 +284,16 @@ theorem HasHilbertTransformAt.neg (h : HasHilbertTransformAt f L x) :
   simpa only [hasHilbertTransformAt_iff_tendsto, hilbertTruncated_neg] using
     (hasHilbertTransformAt_iff_tendsto.1 h).neg
 
+
+/-- `-f` has the principal value `-L` at `x` exactly when `f` has the principal value `L`. -/
+@[simp] theorem hasHilbertTransformAt_neg_iff :
+    HasHilbertTransformAt (-f) (-L) x ↔ HasHilbertTransformAt f L x :=
+  ⟨fun h ↦ by simpa only [neg_neg] using h.neg, fun h ↦ h.neg⟩
 @[simp]
 theorem hilbertTransform_neg (f : ℝ → E) (x : ℝ) :
-    hilbertTransform (-f) x = -hilbertTransform f x := by
-  by_cases h : ∃ L, HasHilbertTransformAt f L x
-  · exact (hasHilbertTransformAt_hilbertTransform_iff.2 h).neg.hilbertTransform_eq
-  · have h' : ¬∃ L, HasHilbertTransformAt (-f) L x := fun ⟨L, hL⟩ ↦
-      h ⟨-L, by simpa only [neg_neg] using hL.neg⟩
-    rw [hilbertTransform_eq_zero_of_not_exists h, hilbertTransform_eq_zero_of_not_exists h',
-      neg_zero]
+    hilbertTransform (-f) x = -hilbertTransform f x :=
+  hilbertTransform_eq_of_hasHilbertTransformAt_iff Neg.neg neg_zero neg_surjective
+    fun _ ↦ hasHilbertTransformAt_neg_iff
 
 @[simp]
 theorem maximalHilbertTransform_neg (f : ℝ → E) (x : ℝ) :
@@ -302,19 +329,21 @@ theorem HasHilbertTransformAt.const_smul (h : HasHilbertTransformAt f L x) (c : 
   simpa only [hasHilbertTransformAt_iff_tendsto, hilbertTruncated_const_smul] using
     (hasHilbertTransformAt_iff_tendsto.1 h).const_smul c
 
+/-- Multiplication by a nonzero scalar preserves and reflects principal values. -/
+theorem hasHilbertTransformAt_const_smul_iff {c : 𝕜} (hc : c ≠ 0) :
+    HasHilbertTransformAt (c • f) (c • L) x ↔ HasHilbertTransformAt f L x := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.const_smul c⟩
+  simpa only [smul_smul, inv_mul_cancel₀ hc, one_smul] using h.const_smul c⁻¹
+
 @[simp]
 theorem hilbertTransform_const_smul (c : 𝕜) (f : ℝ → E) (x : ℝ) :
     hilbertTransform (c • f) x = c • hilbertTransform f x := by
-  by_cases h : ∃ L, HasHilbertTransformAt f L x
-  · exact ((hasHilbertTransformAt_hilbertTransform_iff.2 h).const_smul c).hilbertTransform_eq
   rcases eq_or_ne c 0 with rfl | hc
-  · -- `0 • v = 0`, since `‖0 • v‖ = 0`.
-    have h0 (v : E) : (0 : 𝕜) • v = 0 := norm_eq_zero.1 (by rw [norm_smul, norm_zero, zero_mul])
+  · have h0 (v : E) : (0 : 𝕜) • v = 0 := norm_eq_zero.1 (by rw [norm_smul, norm_zero, zero_mul])
     rw [show (0 : 𝕜) • f = 0 from funext fun y ↦ h0 (f y), h0, hilbertTransform_zero]
-  · have h' : ¬∃ L, HasHilbertTransformAt (c • f) L x := fun ⟨L, hL⟩ ↦
-      h ⟨c⁻¹ • L, by simpa only [smul_smul, inv_mul_cancel₀ hc, one_smul] using hL.const_smul c⁻¹⟩
-    rw [hilbertTransform_eq_zero_of_not_exists h, hilbertTransform_eq_zero_of_not_exists h',
-      smul_zero]
+  exact hilbertTransform_eq_of_hasHilbertTransformAt_iff (c • ·) (smul_zero c)
+    (fun M ↦ ⟨c⁻¹ • M, by simp only [smul_smul, mul_inv_cancel₀ hc, one_smul]⟩)
+    fun _ ↦ hasHilbertTransformAt_const_smul_iff hc
 
 @[simp]
 theorem maximalHilbertTransform_const_smul (c : 𝕜) (f : ℝ → E) (x : ℝ) :
@@ -377,6 +406,55 @@ theorem maximalHilbertTransform_add_le
     (enorm_hilbertTruncated_le_maximalHilbertTransform f ε x)
     (enorm_hilbertTruncated_le_maximalHilbertTransform g ε x))
 
+/-- The maximal transform of a difference is bounded by the sum of the maximal transforms
+when both truncated integrals converge absolutely at every positive radius. -/
+theorem maximalHilbertTransform_sub_le
+    (hf : ∀ ε > 0, IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|})
+    (hg : ∀ ε > 0, IntegrableOn (fun y ↦ (x - y)⁻¹ • g y) {y : ℝ | ε < |x - y|}) :
+    maximalHilbertTransform (f - g) x ≤
+      maximalHilbertTransform f x + maximalHilbertTransform g x := by
+  rw [sub_eq_add_neg, ← maximalHilbertTransform_neg g x]
+  apply maximalHilbertTransform_add_le hf
+  intro ε hε
+  simp only [Pi.neg_apply, smul_neg]
+  exact (hg ε hε).neg
+
+/-! ### Constants -/
+
+open scoped Pointwise Real
+
+/-- The truncated Hilbert transform of a constant is `0`. For a nonzero constant the integrand is
+not integrable, and the value `0` is the convention that a non-integrable Bochner integral is
+`0`. -/
+@[simp]
+theorem hilbertTruncated_const (c : E) (ε x : ℝ) : hilbertTruncated (fun _ ↦ c) ε x = 0 := by
+  rw [hilbertTruncated_eq_setIntegral_comp_sub, setIntegral_eq_zero_of_odd, smul_zero]
+  · ext t
+    rw [Set.mem_neg, mem_ofPred_eq, mem_ofPred_eq, abs_neg]
+  · exact .of_forall fun t ↦ by rw [inv_neg, neg_smul]
+
+/-- The truncations of a constant function converge to `0` at every point, since each of them is
+`0` (`hilbertTruncated_const`). For a nonzero constant this value comes only from the convention
+that a non-integrable Bochner integral is `0`: the truncated integrals do not converge absolutely,
+and there is no principal value in the classical sense. -/
+@[simp]
+theorem hasHilbertTransformAt_const (c : E) (x : ℝ) : HasHilbertTransformAt (fun _ ↦ c) 0 x := by
+  simp only [hasHilbertTransformAt_iff_tendsto, hilbertTruncated_const, tendsto_const_nhds]
+
+/-- The Hilbert transform of a constant function is `0` everywhere. For a nonzero constant this
+value comes only from the convention that a non-integrable Bochner integral is `0`, not from a
+convergent principal value (see `hasHilbertTransformAt_const`). -/
+@[simp]
+theorem hilbertTransform_const (c : E) (x : ℝ) : hilbertTransform (fun _ ↦ c) x = 0 :=
+  (hasHilbertTransformAt_const c x).hilbertTransform_eq
+
+/-- The maximal transform of a constant vanishes since every truncation is zero
+by the Bochner integral convention. -/
+@[simp]
+theorem maximalHilbertTransform_const (c : E) (x : ℝ) :
+    maximalHilbertTransform (fun _ ↦ c) x = 0 := by
+  simp [maximalHilbertTransform_def]
+
 /-! ### Absolute convergence of the truncations on `Lᵖ` -/
 
 /-- **Absolute convergence of the truncations.** For `f ∈ Lᵖ`, `1 ≤ p < ∞`, every `x` and every
@@ -385,12 +463,8 @@ theorem maximalHilbertTransform_add_le
 theorem integrableOn_inv_sub_smul_of_memLp {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞)
     (hf : MemLp f p) (x : ℝ) (hε : 0 < ε) :
     IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|} := by
-  have : p.HolderConjugate p.conjExponent := ENNReal.HolderConjugate.conjExponent hp
-  have hq : 1 < p.conjExponent := (ENNReal.HolderConjugate.lt_top_iff_one_lt p _).1 hp'.lt_top
-  have hconv := ConvolutionExists.of_memLp_memLp (L := ContinuousLinearMap.lsmul ℝ ℝ)
-    (memLp_indicator_inv_of_one_lt hε hq) hf x
-  refine integrableOn_inv_sub_smul_iff.2 (hconv.integrable.congr (.of_forall fun t ↦ ?_))
-  simp [indicator_apply, ite_smul]
+  refine integrableOn_inv_sub_smul_iff.2 (MemLp.integrableOn_inv_smul ?_ hp hp' hε)
+  exact hf.comp_measurePreserving (Measure.measurePreserving_sub_left volume x)
 
 /-! ### Folding the truncation -/
 
@@ -409,7 +483,7 @@ private theorem indicator_inv_smul_comp_sub_add_comp_neg {t : ℝ} (ht : ε < |t
 theorem integrableOn_Ioi_inv_smul_sub
     (hf : IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|}) :
     IntegrableOn (fun t ↦ t⁻¹ • (f (x - t) - f (x + t))) (Ioi ε) := by
-  have hG := integrableOn_inv_sub_smul_iff.1 hf
+  have hG := integrableOn_inv_sub_smul_iff_indicator.1 hf
   refine ((hG.add hG.comp_neg).integrableOn (s := Ioi ε)).congr_fun (fun t (ht : ε < t) ↦ ?_)
     measurableSet_Ioi
   rw [Pi.add_apply, indicator_inv_smul_comp_sub_add_comp_neg (ht.trans_le (le_abs_self t))]
@@ -420,7 +494,7 @@ theorem hilbertTruncated_eq_integral_Ioi (hε : 0 ≤ ε)
     (hf : IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|}) :
     hilbertTruncated f ε x = Real.pi⁻¹ • ∫ t in Ioi ε, t⁻¹ • (f (x - t) - f (x + t)) := by
   rw [hilbertTruncated_def, setIntegral_inv_sub_smul_eq_integral_indicator,
-    integral_eq_setIntegral_Ioi_add_comp_neg (integrableOn_inv_sub_smul_iff.1 hf),
+    integral_eq_setIntegral_Ioi_add_comp_neg (integrableOn_inv_sub_smul_iff_indicator.1 hf),
     setIntegral_congr_fun measurableSet_Ioi (g := (Ioi ε).indicator
       fun t ↦ t⁻¹ • (f (x - t) - f (x + t))) fun t (ht : 0 < t) ↦ ?_,
     setIntegral_indicator measurableSet_Ioi, Ioi_inter_Ioi, max_eq_right hε]

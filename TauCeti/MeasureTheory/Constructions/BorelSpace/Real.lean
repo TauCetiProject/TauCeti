@@ -26,6 +26,10 @@ A function into `ℝ≥0∞` is measurable once its strict superlevel sets at no
 levels are (`ENNReal.measurable_of_measurableSet_nnratCast_lt`). This reads an extended time,
 such as the first time two labels are separated, from countably many observations.
 
+## Real truncation regions
+
+The sets `{y | ε < |x - y|}` and `{t | ε < |t|}` are Borel measurable.
+
 ## Uniform real grids
 
 Each half-open real grid cell is Borel measurable, so it can be used in
@@ -75,6 +79,16 @@ theorem ENNReal.measurable_of_measurableSet_nnratCast_lt {Ω : Type*} {m : Measu
   exact .iUnion fun q => .iUnion fun _ => hf q
 
 namespace Real
+
+/-- The truncation region about the origin is measurable. -/
+@[measurability]
+theorem measurableSet_lt_abs (ε : ℝ) : MeasurableSet {t : ℝ | ε < |t|} :=
+  measurableSet_lt measurable_const (by fun_prop)
+
+/-- The truncation region about `x` is measurable. -/
+@[measurability]
+theorem measurableSet_lt_abs_sub (ε x : ℝ) : MeasurableSet {y : ℝ | ε < |x - y|} :=
+  measurableSet_lt measurable_const (by fun_prop)
 
 /-- Each half-open interval cell of a real grid is Borel measurable. -/
 @[simp, measurability]

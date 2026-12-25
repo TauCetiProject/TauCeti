@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import Mathlib.Topology.MetricSpace.Holder
+import TauCeti.Topology.MetricSpace.Holder.DifferenceQuotient
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 
@@ -62,18 +63,7 @@ private theorem integrableOn_Ioo_inv_smul_sub_of_holderOnWith {δ : ℝ} (hδ : 
       ).const_mul _
   refine hpow.mono' (hcont.aestronglyMeasurable measurableSet_Ioo)
     ((ae_restrict_iff' measurableSet_Ioo).2 (.of_forall fun t ht ↦ ?_))
-  have ht0 : 0 < t := ht.1
-  have h2t : dist (x - t) (x + t) = 2 * t := by
-    rw [Real.dist_eq, abs_sub_comm, abs_of_pos (by linarith)]
-    ring
-  have hd : dist (f (x - t)) (f (x + t)) ≤ C * (2 ^ (r : ℝ) * t ^ (r : ℝ)) := by
-    rw [← Real.mul_rpow zero_le_two ht0.le, ← h2t]
-    exact hH.dist_le (hmem t ht).1 (hmem t ht).2
-  rw [norm_smul, ← dist_eq_norm, Real.rpow_sub_one ht0.ne']
-  calc ‖t⁻¹‖ * dist (f (x - t)) (f (x + t)) = t⁻¹ * dist (f (x - t)) (f (x + t)) := by
-        rw [Real.norm_of_nonneg (inv_nonneg.2 ht0.le)]
-    _ ≤ t⁻¹ * (C * (2 ^ (r : ℝ) * t ^ (r : ℝ))) := by gcongr
-    _ = C * 2 ^ (r : ℝ) * (t ^ (r : ℝ) / t) := by ring
+  exact hH.norm_inv_smul_sub_le ht
 
 /-- **Existence at points of Hölder continuity.** If `f ∈ Lᵖ`, `1 ≤ p < ∞`, is Hölder continuous
 of some positive order on a ball around `x`, then the principal value of its Hilbert transform
@@ -93,6 +83,16 @@ theorem hasHilbertTransformAt_of_holderOnWith {p : ℝ≥0∞} (hp : 1 ≤ p) (h
   rcases lt_or_ge t δ with htδ | htδ
   · exact Or.inl ⟨ht, htδ⟩
   · exact Or.inr (show δ / 2 < t by linarith)
+
+/-- **Existence at points of continuous differentiability.** If `f` is in `Lᵖ`, `1 ≤ p < ∞`, and is
+continuously differentiable near `x`, then the principal value exists at `x`. -/
+theorem hasHilbertTransformAt_of_contDiffAt {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞)
+    (hf : MemLp f p) (h : ContDiffAt ℝ 1 f x) :
+    HasHilbertTransformAt f (Real.pi⁻¹ • ∫ t in Ioi (0 : ℝ), t⁻¹ • (f (x - t) - f (x + t))) x := by
+  obtain ⟨K, s, hs, hK⟩ := h.exists_lipschitzOnWith
+  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1 hs
+  exact hasHilbertTransformAt_of_holderOnWith hp hp' hf hδ zero_lt_one
+    (hK.mono hball).holderOnWith
 
 end TauCeti
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Contour.WorkedExamples.HalfDisc.Dirichlet
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Real
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import Mathlib.Topology.Order.Compact
 import Mathlib.Analysis.Normed.Group.Bounded
@@ -129,10 +130,6 @@ private theorem abs_truncated_cos_mul_div_le (hε : 0 < ε) (a t : ℝ) :
       _ = ε⁻¹ := one_div ε
   · simpa using (inv_pos.mpr hε).le
 
-/-- The excision window `{t | ε < |t|}` is measurable. -/
-private theorem measurableSet_excision (ε : ℝ) : MeasurableSet {t : ℝ | ε < |t|} :=
-  measurableSet_lt measurable_const (by fun_prop)
-
 /-! ### Integrability of the excised real parts -/
 
 /-- A bounded measurable real function is interval-integrable: it is dominated by a constant, and
@@ -152,7 +149,7 @@ private theorem intervalIntegrable_ofReal {g : ℝ → ℝ} {x y : ℝ}
 private theorem intervalIntegrable_truncated_sin (a ε x y : ℝ) :
     IntervalIntegrable (fun t => if ε < |t| then Real.sin (a * t) / t else 0) volume x y := by
   refine intervalIntegrable_of_measurable_of_abs_le (C := |a|)
-    (Measurable.ite (measurableSet_excision ε) (by fun_prop) measurable_const) fun t => ?_
+    (Measurable.ite (Real.measurableSet_lt_abs ε) (by fun_prop) measurable_const) fun t => ?_
   split
   · exact abs_sin_mul_div_le a t
   · simp
@@ -160,7 +157,7 @@ private theorem intervalIntegrable_truncated_sin (a ε x y : ℝ) :
 private theorem intervalIntegrable_truncated_cos (a x y : ℝ) (hε : 0 < ε) :
     IntervalIntegrable (fun t => if ε < |t| then Real.cos (a * t) / t else 0) volume x y :=
   intervalIntegrable_of_measurable_of_abs_le (C := ε⁻¹)
-    (Measurable.ite (measurableSet_excision ε) (by fun_prop) measurable_const)
+    (Measurable.ite (Real.measurableSet_lt_abs ε) (by fun_prop) measurable_const)
     (abs_truncated_cos_mul_div_le hε a)
 
 /-! ### The two halves of the excised integral -/
@@ -184,7 +181,7 @@ private theorem tendsto_integral_truncated_sin_mul_div (a : ℝ) (hR : 0 ≤ R) 
   simp only [intervalIntegral.integral_of_le hle]
   refine tendsto_integral_filter_of_dominated_convergence (fun _ => |a|) ?_ ?_ ?_ ?_
   · filter_upwards with ε
-    exact (Measurable.ite (measurableSet_excision ε) (by fun_prop)
+    exact (Measurable.ite (Real.measurableSet_lt_abs ε) (by fun_prop)
       measurable_const).aestronglyMeasurable
   · filter_upwards with ε
     filter_upwards with t
