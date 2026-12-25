@@ -133,6 +133,20 @@ theorem isFormalGauge_normalFormMatrix_iff {Λ Λ' : ι → R[X]} {T : Matrix ι
       ∀ i j, X ^ (r + 1) * d⁄dX (T i j) = ((Λ i - Λ' j : R[X]) : R⟦X⟧) * T i j := by
   simp only [normalFormMatrix_def, isFormalGauge_diagonal_iff, Polynomial.coe_sub]
 
+omit [DecidableEq ι] in
+/-- Over the Laurent series, a formal gauge transformation satisfies the same gauge equation, with
+`X` read as the Laurent monomial `single 1 1`. -/
+private theorem IsFormalGauge.map_ofPowerSeries {A B T : Matrix ι ι R⟦X⟧}
+    (h : IsFormalGauge r A B T) :
+    HahnSeries.single (1 : ℤ) (1 : R) ^ (r + 1) •
+      (T.map (HahnSeries.ofPowerSeries ℤ R)).map (LaurentSeries.derivative R) =
+        A.map (HahnSeries.ofPowerSeries ℤ R) * T.map (HahnSeries.ofPowerSeries ℤ R) -
+          T.map (HahnSeries.ofPowerSeries ℤ R) * B.map (HahnSeries.ofPowerSeries ℤ R) := by
+  rw [← Matrix.map_mul, ← Matrix.map_mul, ← Matrix.map_sub _ (map_sub _), ← isFormalGauge_iff.1 h]
+  ext i j
+  simp only [Matrix.smul_apply, map_apply, smul_eq_mul, ← PowerSeries.coe_derivative,
+    ← HahnSeries.ofPowerSeries_X, map_mul, map_pow]
+
 /-- **Uniqueness of the normal form.** If a gauge transformation `M` carries the normal form
 `diag(Λ')` to the normal form `diag(Λ)`, both with entries of degree at most `r`, and the constant
 coefficients of the diagonal entries of `M` are not zero divisors (for instance `M(0) = 1`), then
@@ -155,16 +169,8 @@ theorem eq_one_of_isFormalGauge_normalFormMatrix [HasUniqueDiv R] (hr : r ≠ 0)
     {M : Matrix ι ι R⟦X⟧} (hM : M.map constantCoeff = 1)
     (h : IsFormalGauge r (normalFormMatrix Λ) (normalFormMatrix Λ) M) : M = 1 := by
   -- Over the Laurent series, `M` is constant diagonal by the isotropy of the normal form.
-  have hL : HahnSeries.single (1 : ℤ) (1 : R) ^ (r + 1) •
-      (M.map (HahnSeries.ofPowerSeries ℤ R)).map (LaurentSeries.derivative R) =
-        laurentNormalForm Λ * M.map (HahnSeries.ofPowerSeries ℤ R) -
-          M.map (HahnSeries.ofPowerSeries ℤ R) * laurentNormalForm Λ := by
-    rw [← map_ofPowerSeries_normalFormMatrix, ← Matrix.map_mul, ← Matrix.map_mul,
-      ← Matrix.map_sub _ (map_sub _), ← isFormalGauge_iff.1 h]
-    ext i j
-    rw [Matrix.smul_apply, map_apply, map_apply, map_apply, Matrix.smul_apply, map_apply,
-      smul_eq_mul, smul_eq_mul, ← PowerSeries.coe_derivative, ← HahnSeries.ofPowerSeries_X,
-      ← map_pow, ← map_mul]
+  have hL := h.map_ofPowerSeries
+  rw [map_ofPowerSeries_normalFormMatrix] at hL
   obtain ⟨d, hd⟩ := (laurentNormalForm_isotropy_iff hr hΛ
     (M.map (HahnSeries.ofPowerSeries ℤ R))).1 hL
   have hMd : M = diagonal fun i ↦ C (d i) := Matrix.ext fun i j ↦
