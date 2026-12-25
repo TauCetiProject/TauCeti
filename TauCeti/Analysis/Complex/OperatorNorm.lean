@@ -125,10 +125,10 @@ theorem _root_.Continuous.continuous_coeffs_of_eq_reCLM_smulRight_add_imCLM_smul
   ⟨((apply ℝ V (1 : ℂ)).continuous.comp hD).congr fun x ↦ by simp [h x],
     ((apply ℝ V Complex.I).continuous.comp hD).congr fun x ↦ by simp [h x]⟩
 
-/-- For a real bilinear map `B` on `ℂ` with `B 1 I = B I 1`, the trace over the orthogonal pair
-`a, I a` is `‖a‖²` times the trace over `1, I`. -/
+/-- For a real bilinear map `B` on `ℂ`, not necessarily symmetric, the trace over the
+orthogonal pair `a, I a` is `‖a‖²` times the trace over `1, I`. -/
 theorem apply_add_apply_I_mul_eq_norm_sq_smul {V : Type*} [SeminormedAddCommGroup V]
-    [NormedSpace ℝ V] (B : ℂ →L[ℝ] ℂ →L[ℝ] V) (hB : B 1 Complex.I = B Complex.I 1) (a : ℂ) :
+    [NormedSpace ℝ V] (B : ℂ →L[ℝ] ℂ →L[ℝ] V) (a : ℂ) :
     B a a + B (Complex.I * a) (Complex.I * a) = ‖a‖ ^ 2 • (B 1 1 + B Complex.I Complex.I) := by
   obtain ⟨p, q, rfl⟩ : ∃ p q : ℝ, a = p • (1 : ℂ) + q • Complex.I :=
     ⟨a.re, a.im, by simp⟩
@@ -138,7 +138,7 @@ theorem apply_add_apply_I_mul_eq_norm_sq_smul {V : Type*} [SeminormedAddCommGrou
     rw [Complex.sq_norm, Complex.normSq_apply]
     simp [sq]
   rw [hIa, hn]
-  simp only [map_add, map_smul, add_apply, smul_apply, hB]
+  simp only [map_add, map_smul, add_apply, smul_apply]
   module
 
 /-- Precomposing a real-linear map out of the complex plane with multiplication by `c`, a

@@ -59,7 +59,6 @@ theorem laplacian_comp_eq_norm_deriv_sq_smul {f : ℂ → F} {m : ℂ → ℂ} {
     (hm.differentiableAt (by norm_num)).fderiv_restrictScalars_eq_smul_deriv ℝ v
   -- The second derivative of `m` enters only through `Δ m z`, which is zero.
   have hΔm : Δ m z = 0 := hm.harmonicAt.2.self_of_nhds
-  have hsymm := (hf.isSymmSndFDerivAt (by simp)) 1 I
   rw [laplacian_eq_iteratedFDeriv_complexPlane] at hΔm ⊢
   rw [laplacian_eq_iteratedFDeriv_complexPlane]
   simp only [iteratedFDeriv_two_apply, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -67,6 +66,6 @@ theorem laplacian_comp_eq_norm_deriv_sq_smul {f : ℂ → F} {m : ℂ → ℂ} {
   rw [fderiv_fderiv_comp_apply hf hmℝ, fderiv_fderiv_comp_apply hf hmℝ, hd, hd,
     add_add_add_comm, ← map_add, hΔm, map_zero, add_zero]
   simpa [mul_comm] using
-    (fderiv ℝ (fderiv ℝ f) (m z)).apply_add_apply_I_mul_eq_norm_sq_smul hsymm (deriv m z)
+    (fderiv ℝ (fderiv ℝ f) (m z)).apply_add_apply_I_mul_eq_norm_sq_smul (deriv m z)
 
 end TauCeti
