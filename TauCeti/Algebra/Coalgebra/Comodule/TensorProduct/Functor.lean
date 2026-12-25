@@ -25,7 +25,9 @@ namespace TauCeti.ComoduleCat
 
 universe u v w
 
-variable {R : Type u} [CommRing R] {C : Type v} [Semiring C] [Bialgebra R C]
+section Semiring
+
+variable {R : Type u} [CommSemiring R] {C : Type v} [Semiring C] [Bialgebra R C]
 
 attribute [local instance] Comodule.tensor
 
@@ -54,6 +56,10 @@ theorem tensorLeftFunctor_obj (M N : ComoduleCat.{u, v, w} R C) :
 theorem tensorLeftFunctor_map (M : ComoduleCat.{u, v, w} R C)
     {V W : ComoduleCat.{u, v, w} R C} (g : V ⟶ W) :
     (tensorLeftFunctor M).map g = Comodule.Hom.tensorMap (𝟙 M) g := (rfl)
+
+end Semiring
+
+variable {R : Type u} [CommRing R] {C : Type v} [Semiring C] [Bialgebra R C]
 
 instance (M : ComoduleCat.{u, v, w} R C) : (tensorLeftFunctor M).Additive where
   map_add := by

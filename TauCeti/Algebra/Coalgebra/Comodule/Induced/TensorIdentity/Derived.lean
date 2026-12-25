@@ -79,9 +79,21 @@ noncomputable def inducedTensorLeftIso [Module.Flat R M] :
 theorem inducedTensorLeftIso_app [Module.Flat R M] (V : ComoduleCat.{u, w, max u v w y} R D) :
     (f.inducedTensorLeftIso M).app V = Comodule.tensorInducedIso f M V := (rfl)
 
+/-- The forward component is the forward tensor-induction map. -/
+@[simp]
+theorem inducedTensorLeftIso_hom_app [Module.Flat R M]
+    (V : ComoduleCat.{u, w, max u v w y} R D) :
+    (f.inducedTensorLeftIso M).hom.app V = (Comodule.tensorInducedIso f M V).hom := (rfl)
+
+/-- The inverse component is the inverse tensor-induction map. -/
+@[simp]
+theorem inducedTensorLeftIso_inv_app [Module.Flat R M]
+    (V : ComoduleCat.{u, w, max u v w y} R D) :
+    (f.inducedTensorLeftIso M).inv.app V = (Comodule.tensorInducedIso f M V).inv := (rfl)
+
 section Field
 
-variable {k : Type u} [Field k] {G : Type v} [CommRing G] [HopfAlgebra k G]
+variable {k : Type u} [Field k] {G : Type v} [Ring G] [HopfAlgebra k G]
   {B : Type w} [CommRing B] [HopfAlgebra k B]
   (p : G →ₐc[k] B) (X : ComoduleCat.{u, v, max u v w y} k G)
 
@@ -97,6 +109,32 @@ noncomputable def rightDerivedInducedTensorLeftIso (n : ℕ) :
   letI := ComoduleCat.instPreservesInjectiveObjectsTensorLeftFunctor.{u, w, max u v y}
     ((corestrict p.toCoalgHom).obj X)
   Functor.rightDerivedCompIso _ _ _ _ (p.inducedTensorLeftIso X) n
+
+/-- The derived tensor identity is the derived composition comparison for the tensor identity. -/
+theorem rightDerivedInducedTensorLeftIso_def (n : ℕ) :
+    let := ComoduleCat.instEnoughInjectivesOfFlat.{u, w, max v y} k B
+    let := ComoduleCat.instPreservesInjectiveObjectsTensorLeftFunctor.{u, w, max u v y}
+      ((corestrict p.toCoalgHom).obj X)
+    p.rightDerivedInducedTensorLeftIso X n =
+      Functor.rightDerivedCompIso _ _ _ _ (p.inducedTensorLeftIso X) n := (rfl)
+
+/-- In degree zero, the derived tensor identity agrees with the tensor identity along the
+canonical maps from induction to its zeroth right derived functor. -/
+@[reassoc]
+theorem map_toRightDerivedZero_app_comp_rightDerivedInducedTensorLeftIso_hom_app
+    (V : ComoduleCat.{u, w, max u v w y} k B) :
+    let := ComoduleCat.instEnoughInjectivesOfFlat.{u, w, max v y} k B
+    let ind := ComoduleCat.inducedFunctor.{u, v, w, max u v w y} p.toCoalgHom
+    (tensorLeftFunctor X).map (ind.toRightDerivedZero.app V) ≫
+        (p.rightDerivedInducedTensorLeftIso X 0).hom.app V =
+      (p.inducedTensorLeftIso X).hom.app V ≫
+        ind.toRightDerivedZero.app
+          ((tensorLeftFunctor ((corestrict p.toCoalgHom).obj X)).obj V) := by
+  let := ComoduleCat.instEnoughInjectivesOfFlat.{u, w, max v y} k B
+  let := ComoduleCat.instPreservesInjectiveObjectsTensorLeftFunctor.{u, w, max u v y}
+    ((corestrict p.toCoalgHom).obj X)
+  exact Functor.map_toRightDerivedZero_app_comp_rightDerivedCompIso_hom_app
+    _ _ _ _ (p.inducedTensorLeftIso X) V
 
 /-- If `V` is acyclic for induction, then so is its tensor product with the restriction
 of a comodule of the ambient group. -/
