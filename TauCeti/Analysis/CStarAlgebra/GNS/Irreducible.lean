@@ -40,6 +40,33 @@ namespace TauCeti
 
 variable {A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
 
+/-- The vector functional of a projection `P` takes the value `‖P Ω‖ ^ 2` at `1`, where `Ω` is the
+cyclic vector. -/
+private theorem gnsVectorFunctional_one_of_isStarProjection (f : A →ₚ[ℂ] ℂ)
+    {P : f.GNS →L[ℂ] f.GNS} (hP : IsStarProjection P) :
+    f.gnsVectorFunctional P 1 = ((‖P f.gnsVector‖ ^ 2 : ℝ) : ℂ) := by
+  have h : ⟪f.gnsVector, P f.gnsVector⟫_ℂ = ⟪P f.gnsVector, P f.gnsVector⟫_ℂ := by
+    conv_lhs => rw [← hP.isIdempotentElem.eq, mul_apply_eq_comp,
+      ← ContinuousLinearMap.adjoint_inner_left, ← ContinuousLinearMap.star_eq_adjoint,
+      hP.isSelfAdjoint.star_eq]
+  rw [PositiveLinearMap.gnsVectorFunctional_apply, map_one, one_apply_eq_self, h,
+    inner_self_eq_norm_sq_to_K]
+  norm_cast
+
+/-- The normalized vector functional of a projection in the commutant that does not kill the cyclic
+vector is a state. -/
+private theorem toWeakDual_smul_gnsVectorFunctional_mem_stateSpace (f : A →ₚ[ℂ] ℂ)
+    {P : f.GNS →L[ℂ] f.GNS} (hP : IsStarProjection P)
+    (hcomm : P ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom)) (h₀ : P f.gnsVector ≠ 0) :
+    StrongDual.toWeakDual ((‖P f.gnsVector‖ ^ 2 : ℝ)⁻¹ • f.gnsVectorFunctional P) ∈
+      stateSpace A := by
+  have hpos : (0 : ℝ) < ‖P f.gnsVector‖ ^ 2 := by positivity
+  refine mem_stateSpace_iff_map_one.mpr ⟨fun a ha ↦ ?_, ?_⟩
+  · exact smul_nonneg (inv_nonneg.mpr hpos.le) (f.gnsVectorFunctional_nonneg hcomm
+      (ContinuousLinearMap.nonneg_iff_isPositive.mp hP.nonneg) ha)
+  · rw [StrongDual.toWeakDual_apply, smul_apply, gnsVectorFunctional_one_of_isStarProjection f hP,
+      Complex.real_smul, ← Complex.ofReal_mul, inv_mul_cancel₀ hpos.ne', Complex.ofReal_one]
+
 /-- For a projection `P` in the commutant of the GNS representation of a pure state with cyclic
 vector `Ω`, either `P Ω = 0` or `P Ω = Ω`. -/
 private theorem apply_gnsVector_eq_zero_or_eq_self {φ : WeakDual ℂ A}
@@ -50,31 +77,10 @@ private theorem apply_gnsVector_eq_zero_or_eq_self {φ : WeakDual ℂ A}
   have hf₁ : f 1 = 1 := (hf 1).trans (map_one_of_mem_stateSpace hφ.1)
   set Ω := f.gnsVector
   have hΩ : ‖Ω‖ = 1 := f.norm_gnsVector hf₁
-  -- the functional of `P` takes the value `‖P Ω‖ ^ 2` at `1`
-  have hmass {Q : f.GNS →L[ℂ] f.GNS} (hQ : IsStarProjection Q) :
-      f.gnsVectorFunctional Q 1 = ((‖Q Ω‖ ^ 2 : ℝ) : ℂ) := by
-    have h : ⟪Ω, Q Ω⟫_ℂ = ⟪Q Ω, Q Ω⟫_ℂ := by
-      conv_lhs => rw [← hQ.isIdempotentElem.eq, mul_apply_eq_comp,
-        ← ContinuousLinearMap.adjoint_inner_left, ← ContinuousLinearMap.star_eq_adjoint,
-        hQ.isSelfAdjoint.star_eq]
-    rw [PositiveLinearMap.gnsVectorFunctional_apply, map_one, one_apply_eq_self, h,
-      inner_self_eq_norm_sq_to_K]
-    norm_cast
   have hcomm' : 1 - P ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom) :=
     fun x hx ↦ by rw [mul_sub, sub_mul, mul_one, one_mul, hcomm x hx]
   have hsum (a : A) : f.gnsVectorFunctional P a + f.gnsVectorFunctional (1 - P) a = φ a := by
     rw [f.gnsVectorFunctional_sub, sub_apply, add_sub_cancel, f.gnsVectorFunctional_one, hf]
-  -- the normalized functional of a projection of positive mass is a state
-  have hstate {Q : f.GNS →L[ℂ] f.GNS} (hQ : IsStarProjection Q)
-      (hQc : Q ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom)) (h₀ : Q Ω ≠ 0) :
-      StrongDual.toWeakDual ((‖Q Ω‖ ^ 2 : ℝ)⁻¹ • f.gnsVectorFunctional Q) ∈ stateSpace A := by
-    have hpos : (0 : ℝ) < ‖Q Ω‖ ^ 2 := by positivity
-    refine mem_stateSpace_iff_map_one.mpr ⟨fun a ha ↦ ?_, ?_⟩
-    · exact smul_nonneg (inv_nonneg.mpr hpos.le)
-        (f.gnsVectorFunctional_nonneg hQc
-          (ContinuousLinearMap.nonneg_iff_isPositive.mp hQ.nonneg) ha)
-    · rw [StrongDual.toWeakDual_apply, smul_apply, hmass hQ, Complex.real_smul,
-        ← Complex.ofReal_mul, inv_mul_cancel₀ hpos.ne', Complex.ofReal_one]
   by_cases h₀ : P Ω = 0
   · exact .inl h₀
   by_cases h₁ : (1 - P) Ω = 0
@@ -82,7 +88,8 @@ private theorem apply_gnsVector_eq_zero_or_eq_self {φ : WeakDual ℂ A}
   exfalso
   have hadd : ‖P Ω‖ ^ 2 + ‖(1 - P) Ω‖ ^ 2 = 1 := by
     have h := hsum 1
-    rw [hmass hP, hmass hP.one_sub, map_one_of_mem_stateSpace hφ.1] at h
+    rw [gnsVectorFunctional_one_of_isStarProjection f hP,
+      gnsVectorFunctional_one_of_isStarProjection f hP.one_sub, map_one_of_mem_stateSpace hφ.1] at h
     exact_mod_cast h
   have ht : (0 : ℝ) < ‖P Ω‖ ^ 2 := by positivity
   have ht' : (0 : ℝ) < ‖(1 - P) Ω‖ ^ 2 := by positivity
@@ -93,8 +100,9 @@ private theorem apply_gnsVector_eq_zero_or_eq_self {φ : WeakDual ℂ A}
     rw [← hsum a]
     exact congrArg₂ (· + ·) (smul_inv_smul₀ ht.ne' (f.gnsVectorFunctional P a))
       (smul_inv_smul₀ ht'.ne' (f.gnsVectorFunctional (1 - P) a))
-  have heq := ((mem_extremePoints.mp hφ).2 _ (hstate hP hcomm h₀) _
-    (hstate hP.one_sub hcomm' h₁) hseg).1
+  have heq := ((mem_extremePoints.mp hφ).2 _
+    (toWeakDual_smul_gnsVectorFunctional_mem_stateSpace f hP hcomm h₀) _
+    (toWeakDual_smul_gnsVectorFunctional_mem_stateSpace f hP.one_sub hcomm' h₁) hseg).1
   -- so `P` and the scalar `‖P Ω‖ ^ 2` have the same functional
   have hscalar : P = ((‖P Ω‖ ^ 2 : ℝ) : ℂ) • (1 : f.GNS →L[ℂ] f.GNS) := by
     refine f.eq_of_gnsVectorFunctional_eq hcomm

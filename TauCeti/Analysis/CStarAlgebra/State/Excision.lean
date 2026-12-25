@@ -12,6 +12,7 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 import TauCeti.Analysis.CStarAlgebra.GNS.Basic
 import TauCeti.Analysis.CStarAlgebra.GNS.Irreducible
 import TauCeti.Analysis.CStarAlgebra.Representation.Irreducible.Density
+import TauCeti.Analysis.CStarAlgebra.Representation.VectorFunctional
 
 /-!
 # Excision of pure states
@@ -75,18 +76,6 @@ namespace NonUnitalStarAlgHom
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   {π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)}
 
-omit [PartialOrder A] [StarOrderedRing A] in
-private theorem inner_apply_star_mul_self (ξ : H) (x : A) :
-    ⟪ξ, π (star x * x) ξ⟫_ℂ = ((‖π x ξ‖ ^ 2 : ℝ) : ℂ) := by
-  rw [map_mul, map_star, mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
-    ContinuousLinearMap.adjoint_inner_right, inner_self_eq_norm_sq_to_K]
-  norm_cast
-
-private theorem re_inner_apply_nonneg (ξ : H) {x : A} (hx : 0 ≤ x) : 0 ≤ (⟪ξ, π x ξ⟫_ℂ).re := by
-  obtain ⟨y, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hx
-  rw [inner_apply_star_mul_self, Complex.ofReal_re]
-  positivity
-
 /-- The core of the excision of a vector state: for elements `x i` for which every `π (x i) ξ` is
 small, an element `0 ≤ g ≤ 1` of mass close to `1` at `ξ` for which every `x i * g` is small. -/
 private theorem exists_forall_norm_mul_le (h₁ : π 1 = 1) {ξ : H} (hξ : ‖ξ‖ = 1) {ι : Type*}
@@ -97,9 +86,11 @@ private theorem exists_forall_norm_mul_le (h₁ : π 1 = 1) {ξ : H} (hξ : ‖�
   have hb₀ : 0 ≤ b := Finset.sum_nonneg fun i _ ↦ star_mul_self_nonneg (x i)
   obtain ⟨g, hg₀, hg₁, hle, hgb⟩ := exists_cutoff hb₀ hδ
   refine ⟨g, hg₀, hg₁, ?_, fun i hi ↦ ?_⟩
-  · have h := re_inner_apply_nonneg (π := π) ξ (sub_nonneg.mpr hle)
+  · have h : 0 ≤ (⟪ξ, π (g + δ⁻¹ • b - 1) ξ⟫_ℂ).re := by
+      rw [← π.vectorPositiveFunctional_apply]
+      exact (Complex.le_def.mp (map_nonneg _ (sub_nonneg.mpr hle))).1
     have hbξ : (⟪ξ, π b ξ⟫_ℂ).re = ∑ i ∈ s, ‖π (x i) ξ‖ ^ 2 := by
-      simp only [hb, map_sum, sum_apply, inner_sum, inner_apply_star_mul_self, Complex.re_sum,
+      simp only [hb, map_sum, sum_apply, inner_sum, inner_apply_star_mul_self_apply, Complex.re_sum,
         Complex.ofReal_re]
     have hsmul : δ⁻¹ • b = ((δ⁻¹ : ℝ) : ℂ) • b := by
       rw [Complex.coe_smul, NNReal.smul_def, NNReal.coe_inv]
@@ -116,6 +107,27 @@ private theorem exists_forall_norm_mul_le (h₁ : π 1 = 1) {ξ : H} (hξ : ‖�
       Finset.single_le_sum (f := fun i ↦ star (x i) * x i)
         (fun i _ ↦ star_mul_self_nonneg (x i)) hi
     simpa [hg, mul_assoc] using star_left_conjugate_le_conjugate hi' g
+
+omit [PartialOrder A] [StarOrderedRing A] in
+/-- For finitely many elements `d` with `⟪ξ, π d ξ⟫ = 0`, there is a self-adjoint `c` for which `π c`
+nearly kills `ξ` and nearly fixes the vectors `π d ξ`. -/
+private theorem IsIrreducible.exists_isSelfAdjoint_norm_apply_le (hπ : π.IsIrreducible) (ξ : H)
+    {ι : Type*} (F : Finset ι) (d : ι → A) (hd : ∀ i, ⟪ξ, π (d i) ξ⟫_ℂ = 0) {η : ℝ}
+    (hη : 0 < η) :
+    ∃ c : A, IsSelfAdjoint c ∧ ‖π c ξ‖ ≤ η ∧ ∀ i ∈ F, ‖π ((1 - c) * d i) ξ‖ ≤ η := by
+  let p : H →L[ℂ] H := (ℂ ∙ ξ)ᗮ.starProjection
+  have hpξ : p ξ = 0 := Submodule.starProjection_orthogonal_apply_eq_zero
+    (Submodule.mem_span_singleton_self ξ)
+  have hpd (i : ι) : p (π (d i) ξ) = π (d i) ξ :=
+    Submodule.starProjection_eq_self_iff.mpr
+      (Submodule.mem_orthogonal_singleton_iff_inner_right.mpr (hd i))
+  obtain ⟨c, hc, hcv⟩ := hπ.exists_isSelfAdjoint_forall_norm_sub_apply_lt (x := p)
+    isStarProjection_starProjection.isSelfAdjoint
+    (fun i : Option F ↦ i.elim ξ fun i ↦ π (d i) ξ) hη
+  refine ⟨c, hc, by simpa [hpξ] using (hcv none).le, fun i hi ↦ ?_⟩
+  have h := (hcv (some ⟨i, hi⟩)).le
+  simp only [Option.elim_some, hpd] at h
+  rwa [sub_mul, one_mul, map_sub, map_mul, sub_apply, mul_apply_eq_comp]
 
 /-- **Excision of the vector states of an irreducible representation.** Let `π` be an irreducible
 representation of a unital C⋆-algebra `A` and `ξ` a unit vector. For finitely many elements `a` of
@@ -138,22 +150,7 @@ theorem IsIrreducible.exists_excision (hπ : π.IsIrreducible) {ξ : H} (hξ : �
   have hη₂ : η ^ 2 * K ≤ δ * ε := by
     rw [Real.sq_sqrt (by positivity), div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
     nlinarith [mul_pos hε hδ]
-  -- a self-adjoint `c` that nearly kills `ξ` and nearly fixes the vectors `π (d a) ξ`
-  let p : H →L[ℂ] H := (ℂ ∙ ξ)ᗮ.starProjection
-  have hpξ : p ξ = 0 := Submodule.starProjection_orthogonal_apply_eq_zero
-    (Submodule.mem_span_singleton_self ξ)
-  have hpd (a : A) : p (π (d a) ξ) = π (d a) ξ :=
-    Submodule.starProjection_eq_self_iff.mpr (Submodule.mem_orthogonal_singleton_iff_inner_right.mpr
-      (hd a))
-  obtain ⟨c, hc, hcv⟩ := hπ.exists_isSelfAdjoint_forall_norm_sub_apply_lt (x := p)
-    isStarProjection_starProjection.isSelfAdjoint
-    (fun i : Option F ↦ i.elim ξ fun a ↦ π (d a) ξ) hη
-  have hcξ : ‖π c ξ‖ ≤ η := by
-    simpa [hpξ] using (hcv none).le
-  have hcd (a : A) (ha : a ∈ F) : ‖π ((1 - c) * d a) ξ‖ ≤ η := by
-    have h := (hcv (some ⟨a, ha⟩)).le
-    simp only [Option.elim_some, hpd] at h
-    rwa [sub_mul, one_mul, map_sub, map_mul, sub_apply, mul_apply_eq_comp]
+  obtain ⟨c, hc, hcξ, hcd⟩ := hπ.exists_isSelfAdjoint_norm_apply_le ξ F d hd hη
   have hcd' (a : A) : ‖π (star (d a) * c) ξ‖ ≤ ‖d a‖ * η := by
     rw [map_mul, mul_apply_eq_comp]
     refine ((π _).le_opNorm _).trans ?_
@@ -175,7 +172,8 @@ theorem IsIrreducible.exists_excision (hπ : π.IsIrreducible) {ξ : H} (hξ : �
       rw [inv_mul_le_iff₀ hδ]
       exact hmass.trans hη₂
     linarith
-  · have hle (i : A × Bool) (hi : i.1 ∈ F) : ‖x i * g‖ ≤ ε / 2 :=
+  · -- split `g * d a * g` along `d a = (1 - c) * d a + c * d a`
+    have hle (i : A × Bool) (hi : i.1 ∈ F) : ‖x i * g‖ ≤ ε / 2 :=
       le_of_sq_le_sq (hgx i (Finset.mem_product.mpr ⟨hi, Finset.mem_univ _⟩)) (by positivity)
     have h₁ : ‖(1 - c) * d a * g‖ ≤ ε / 2 := by simpa [x] using hle (a, true) ha
     have h₂ : ‖star (d a) * c * g‖ ≤ ε / 2 := by simpa [x] using hle (a, false) ha
@@ -198,7 +196,7 @@ end NonUnitalStarAlgHom
 
 namespace TauCeti
 
-/-- **Excision of pure states** (Akemann, Anderson and Pedersen), finite form. Let `φ` be a pure
+/-- **Excision of pure states**, finite form. Let `φ` be a pure
 state of a unital C⋆-algebra `A`. For finitely many elements `a` of `A` and `0 < ε` there is an
 element `0 ≤ g ≤ 1` with `1 - ε ≤ φ g` and `‖g * a * g - φ a • (g * g)‖ ≤ ε` for these `a`. -/
 theorem exists_excision_of_mem_extremePoints_stateSpace {φ : WeakDual ℂ A}
@@ -215,7 +213,7 @@ theorem exists_excision_of_mem_extremePoints_stateSpace {φ : WeakDual ℂ A}
     exact map_one_of_mem_stateSpace hφ.1)
   simpa only [hf] using hπ.exists_excision hξ F hε
 
-/-- **Excision of pure states** (Akemann, Anderson and Pedersen). For a pure state `φ` of a unital
+/-- **Excision of pure states**. For a pure state `φ` of a unital
 C⋆-algebra `A` there is a net of elements `0 ≤ g ≤ 1` of `A` with `φ g → 1` and
 `g * a * g - φ a • (g * g) → 0` for every `a : A`. -/
 theorem exists_tendsto_excision_of_mem_extremePoints_stateSpace {φ : WeakDual ℂ A}

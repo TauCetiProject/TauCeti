@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Classes
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Algebra.Order.Archimedean.Basic
+import TauCeti.Analysis.CStarAlgebra.Representation.VectorFunctional
 
 /-!
 # Norm domination of representations from a total set of vectors
@@ -63,8 +64,8 @@ private theorem norm_apply_pow_mul_le (T : R →⋆ₙₐ[ℂ] (H →L[ℂ] H)) 
   | zero => simp [iterSquare_zero]
   | succ k ih =>
     have h : ‖T (iterSquare z k) ζ‖ ^ 2 ≤ ‖T (iterSquare z (k + 1)) ζ‖ * ‖ζ‖ := by
-      rw [iterSquare_succ, map_mul, map_star, ← inner_self_eq_norm_sq (𝕜 := ℂ),
-        ← ContinuousLinearMap.adjoint_inner_left]
+      rw [iterSquare_succ, ← Complex.ofReal_re (_ ^ 2), ← inner_apply_star_mul_self_apply,
+        mul_comm]
       exact (Complex.re_le_norm _).trans (norm_inner_le_norm _ _)
     rcases (norm_nonneg ζ).eq_or_lt with hζ | hζ
     · simp [← hζ]

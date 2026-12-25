@@ -10,8 +10,8 @@ public import TauCeti.Analysis.CStarAlgebra.State.Space
 import TauCeti.Analysis.CStarAlgebra.MaxTensor.Comparison
 import TauCeti.Analysis.CStarAlgebra.MinTensor.CrossNorm
 import TauCeti.Analysis.CStarAlgebra.Representation.Domination
+import TauCeti.Analysis.CStarAlgebra.Representation.VectorFunctional
 import TauCeti.Analysis.CStarAlgebra.State.Excision
-import TauCeti.Analysis.InnerProductSpace.Operator.VectorFunctional
 
 /-!
 # The minimal norm is the least C*-norm
@@ -35,7 +35,7 @@ For functionals `φ` of `A` and `ψ` of `B`, the product functional `φ ⊗ ψ` 
   `|(φ ⊗ ψ) y| ≤ ‖Ψ y‖`.
 * **States.** The bound passes to convex combinations and weak-* limits, so by the Krein–Milman
   theorem it holds for all states (`TauCeti.norm_dualDistrib_le_of_mem_stateSpace`), and it scales
-  to positive functionals.
+  to positive functionals (`TauCeti.norm_dualDistrib_toContinuousLinearMap_le`).
 * **Representations.** For representations `π` and `ρ`, the functional `z ↦ ⟪ζ, (π ⊗ ρ) z ζ⟫` of a
   pure tensor `ζ = ξ ⊗ η` is the product of the vector functionals of `ξ` and `η`, so
   `‖(π ⊗ ρ) z ζ‖ ≤ ‖ξ‖ ‖η‖ ‖Ψ z‖`. Pure tensors span a dense subspace, and
@@ -64,14 +64,6 @@ variable {A : Type u} {B : Type v} {D : Type w} [CStarAlgebra A] [CStarAlgebra B
   [NonUnitalCStarAlgebra D]
 
 section StateSpace
-
-/-- By the Krein–Milman theorem, a weak-* closed convex set that contains the pure states contains
-all states. -/
-private theorem stateSpace_subset_of_isClosed_of_convex [PartialOrder A] [StarOrderedRing A]
-    {S : Set (WeakDual ℂ A)} (hS : IsClosed S) (hS' : Convex ℝ S)
-    (h : (stateSpace A).extremePoints ℝ ⊆ S) : stateSpace A ⊆ S := by
-  rw [← closure_convexHull_extremePoints_stateSpace]
-  exact closure_minimal (convexHull_min h hS') hS
 
 /-- Product functionals are weak-* continuous in the first variable. -/
 private theorem continuous_dualDistrib_toStrongDual
@@ -120,9 +112,55 @@ private theorem norm_dualDistrib_le_of_forall_mem_extremePoints [PartialOrder A]
       exact mul_le_mul_of_nonneg_left h₂ hd
   have hclosed : IsClosed S :=
     isClosed_le (continuous_dualDistrib_toStrongDual ψ y).norm continuous_const
-  exact stateSpace_subset_of_isClosed_of_convex hclosed hconv h hφ
+  rw [← closure_convexHull_extremePoints_stateSpace] at hφ
+  exact closure_minimal (convexHull_min h hconv) hclosed hφ
 
 end StateSpace
+
+/-- The error of excising an elementary tensor by an elementary tensor, in terms of the errors in the
+two factors. -/
+private theorem norm_apply_compress_tmul_sub_le (Ψ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D) {g : A} {h : B}
+    (hg : ‖g‖ ≤ 1) (hh : ‖h‖ ≤ 1) (a : A) (b : B) (c d : ℂ) :
+    ‖Ψ (g ⊗ₜ h * a ⊗ₜ b * g ⊗ₜ h - (c * d) • (g ⊗ₜ h * g ⊗ₜ h))‖ ≤
+      ‖g * a * g - c • (g * g)‖ * ‖b‖ + ‖c‖ * ‖h * b * h - d • (h * h)‖ := by
+  have hsplit : g ⊗ₜ h * a ⊗ₜ b * g ⊗ₜ h - (c * d) • (g ⊗ₜ[ℂ] h * g ⊗ₜ h) =
+      (g * a * g - c • (g * g)) ⊗ₜ (h * b * h) +
+        (c • (g * g)) ⊗ₜ (h * b * h - d • (h * h)) := by
+    simp only [Algebra.TensorProduct.tmul_mul_tmul, sub_tmul, tmul_sub, smul_tmul', tmul_smul,
+      smul_smul]
+    rw [sub_add_sub_cancel, mul_comm d]
+  have hhb : ‖h * b * h‖ ≤ ‖b‖ := by
+    simpa using norm_mul_le_of_le (norm_mul_le_of_le hh (le_refl ‖b‖)) hh
+  have hgg : ‖c • (g * g)‖ ≤ ‖c‖ := by
+    rw [norm_smul]
+    exact mul_le_of_le_one_right (norm_nonneg _) (by simpa using norm_mul_le_of_le hg hg)
+  rw [hsplit, map_add]
+  refine norm_add_le_of_le ((Ψ.norm_apply_tmul_le _ _).trans ?_)
+    ((Ψ.norm_apply_tmul_le _ _).trans ?_) <;> gcongr
+
+/-- If the nets `g` and `h` excise `φ` and `ψ`, then the net `g ⊗ h` excises the product functional
+`φ ⊗ ψ` on `A ⊗[ℂ] B`, in the seminorm of any star homomorphism. -/
+private theorem tendsto_compress_sub (Ψ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D) (φ : Module.Dual ℂ A)
+    (ψ : Module.Dual ℂ B) {ι : Type*} {l : Filter ι} {g : ι → A} {h : ι → B}
+    (hg₁ : ∀ i, ‖g i‖ ≤ 1) (hh₁ : ∀ i, ‖h i‖ ≤ 1)
+    (hg : ∀ a, Tendsto (fun i ↦ g i * a * g i - φ a • (g i * g i)) l (𝓝 0))
+    (hh : ∀ b, Tendsto (fun i ↦ h i * b * h i - ψ b • (h i * h i)) l (𝓝 0)) (z : A ⊗[ℂ] B) :
+    Tendsto (fun i ↦ Ψ (g i ⊗ₜ h i * z * g i ⊗ₜ h i -
+      dualDistrib ℂ A B (φ ⊗ₜ ψ) z • (g i ⊗ₜ h i * g i ⊗ₜ h i))) l (𝓝 0) := by
+  induction z using TensorProduct.inductionOn with
+  | add x z hx hz =>
+    have h := hx.add hz
+    rw [add_zero] at h
+    refine h.congr fun i ↦ ?_
+    rw [← map_add]
+    congr 1
+    rw [map_add, add_smul, mul_add, add_mul]
+    abel
+  | tmul a b =>
+    simp only [dualDistrib_apply]
+    refine squeeze_zero_norm
+      (fun i ↦ norm_apply_compress_tmul_sub_le Ψ (hg₁ i) (hh₁ i) a b (φ a) (ψ b)) ?_
+    simpa using ((hg a).norm.mul_const ‖b‖).add ((hh b).norm.const_mul ‖φ a‖)
 
 section Order
 
@@ -153,43 +191,9 @@ private theorem norm_dualDistrib_le_of_mem_extremePoints {Ψ : A ⊗[ℂ] B →�
   let ω : A ⊗[ℂ] B →ₗ[ℂ] ℂ :=
     dualDistrib ℂ A B ((toStrongDual φ : A →ₗ[ℂ] ℂ) ⊗ₜ (toStrongDual ψ : B →ₗ[ℂ] ℂ))
   change ‖ω y‖ ≤ ‖Ψ y‖
-  -- compression by `G i` replaces `z` by the scalar `ω z`, up to an error tending to `0`
-  have hexc (z : A ⊗[ℂ] B) :
-      Tendsto (fun i ↦ Ψ (G i * z * G i - ω z • (G i * G i))) l (𝓝 0) := by
-    induction z using TensorProduct.inductionOn with
-    | add x z hx hz =>
-      have h := hx.add hz
-      rw [add_zero] at h
-      refine h.congr fun i ↦ ?_
-      rw [← map_add]
-      congr 1
-      rw [map_add, add_smul, mul_add, add_mul]
-      abel
-    | tmul a b =>
-      have hle (i : (Finset A × ℕ) × (Finset B × ℕ)) :
-          ‖Ψ (G i * a ⊗ₜ b * G i - ω (a ⊗ₜ b) • (G i * G i))‖ ≤
-            ‖g i.1 * a * g i.1 - φ a • (g i.1 * g i.1)‖ * ‖b‖ +
-              ‖φ a‖ * ‖h i.2 * b * h i.2 - ψ b • (h i.2 * h i.2)‖ := by
-        have hsplit : G i * a ⊗ₜ b * G i - ω (a ⊗ₜ b) • (G i * G i) =
-            (g i.1 * a * g i.1 - φ a • (g i.1 * g i.1)) ⊗ₜ (h i.2 * b * h i.2) +
-              (φ a • (g i.1 * g i.1)) ⊗ₜ (h i.2 * b * h i.2 - ψ b • (h i.2 * h i.2)) := by
-          have hω : ω (a ⊗ₜ b) = φ a * ψ b := by simp [ω]
-          simp only [G, hω, Algebra.TensorProduct.tmul_mul_tmul, sub_tmul, tmul_sub, smul_tmul',
-            tmul_smul, smul_smul]
-          rw [sub_add_sub_cancel, mul_comm (ψ b)]
-        have hhb : ‖h i.2 * b * h i.2‖ ≤ ‖b‖ := by
-          simpa using norm_mul_le_of_le (norm_mul_le_of_le (hh₁ i.2) (le_refl ‖b‖)) (hh₁ i.2)
-        have hgg : ‖φ a • (g i.1 * g i.1)‖ ≤ ‖φ a‖ := by
-          rw [norm_smul]
-          exact mul_le_of_le_one_right (norm_nonneg _)
-            (by simpa using norm_mul_le_of_le (hg₁ i.1) (hg₁ i.1))
-        rw [hsplit, map_add]
-        refine norm_add_le_of_le ((Ψ.norm_apply_tmul_le _ _).trans ?_)
-          ((Ψ.norm_apply_tmul_le _ _).trans ?_) <;> gcongr
-      refine squeeze_zero_norm hle ?_
-      have h₁ := ((hg a).norm.comp hl₁).mul_const ‖b‖
-      have h₂ := ((hh b).norm.comp hl₂).const_mul ‖φ a‖
-      simpa [Function.comp_def] using h₁.add h₂
+  have hexc : Tendsto (fun i ↦ Ψ (G i * y * G i - ω y • (G i * G i))) l (𝓝 0) :=
+    tendsto_compress_sub Ψ _ _ (fun i ↦ hg₁ i.1) (fun i ↦ hh₁ i.2) (fun a ↦ (hg a).comp hl₁)
+      (fun b ↦ (hh b).comp hl₂) y
   -- compare norms, and let the net run
   have hnorm (i : (Finset A × ℕ) × (Finset B × ℕ)) :
       ‖Ψ (G i * G i)‖ = ‖g i.1‖ ^ 2 * ‖h i.2‖ ^ 2 := by
@@ -213,7 +217,7 @@ private theorem norm_dualDistrib_le_of_mem_extremePoints {Ψ : A ⊗[ℂ] B →�
   have hg₂ := (tendsto_norm_of_tendsto_apply hφ.1 hg₁ hgφ).comp hl₁
   have hh₂ := (tendsto_norm_of_tendsto_apply hψ.1 hh₁ hhψ).comp hl₂
   simpa using le_of_tendsto_of_tendsto' (((hg₂.pow 2).mul (hh₂.pow 2)).const_mul ‖ω y‖)
-    ((hexc y).norm.const_add ‖Ψ y‖) hle
+    (hexc.norm.const_add ‖Ψ y‖) hle
 
 /-- **Products of states are contractive for every C*-norm.** For an injective star homomorphism
 `Ψ` from `A ⊗[ℂ] B` into a C*-algebra and states `φ` of `A` and `ψ` of `B`, the functional
@@ -232,9 +236,10 @@ theorem norm_dualDistrib_le_of_mem_stateSpace {Ψ : A ⊗[ℂ] B →⋆ₙₐ[�
   rw [hcomm]
   exact norm_dualDistrib_le_of_mem_extremePoints hΨ hφ hψ y
 
-/-- Products of positive functionals are bounded, for every C*-norm, by the product of their
-norms. -/
-private theorem norm_dualDistrib_le_of_positive {Ψ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D}
+/-- **Products of positive functionals are bounded for every C*-norm**, by the product of their
+norms: `‖(φ ⊗ ψ) y‖ ≤ ‖φ‖ * ‖ψ‖ * ‖Ψ y‖` for an injective star homomorphism `Ψ` from `A ⊗[ℂ] B`
+into a C*-algebra. -/
+theorem norm_dualDistrib_toContinuousLinearMap_le {Ψ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D}
     (hΨ : Function.Injective Ψ) (φ : A →P[ℂ] ℂ) (ψ : B →P[ℂ] ℂ) (y : A ⊗[ℂ] B) :
     ‖dualDistrib ℂ A B
       (((φ : A →L[ℂ] ℂ) : A →ₗ[ℂ] ℂ) ⊗ₜ ((ψ : B →L[ℂ] ℂ) : B →ₗ[ℂ] ℂ)) y‖ ≤
@@ -264,43 +269,6 @@ private theorem norm_dualDistrib_le_of_positive {Ψ : A ⊗[ℂ] B →⋆ₙₐ[
 
 end Order
 
-/-- The vector functional `a ↦ ⟪ξ, π a ξ⟫` of a representation, as a positive functional. -/
-private def vectorPositiveFunctional {A E : Type*} [CStarAlgebra A] [PartialOrder A]
-    [StarOrderedRing A] [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
-    (π : A →⋆ₙₐ[ℂ] (E →L[ℂ] E)) (ξ : E) : A →P[ℂ] ℂ :=
-  .mk₀ ((vectorFunctional ξ ξ).comp
-      ⟨(π : A →ₗ[ℂ] E →L[ℂ] E), map_continuous π⟩) fun a ha ↦ by
-    obtain ⟨x, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp ha
-    change 0 ≤ vectorFunctional ξ ξ (π (star x * x))
-    rw [vectorFunctional_apply, map_mul, map_star, mul_apply_eq_comp,
-      ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
-    rw [inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow]
-    exact RCLike.ofReal_nonneg.mpr (sq_nonneg _)
-
-section VectorFunctional
-
-variable {A E : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-  [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
-  (π : A →⋆ₙₐ[ℂ] (E →L[ℂ] E)) (ξ : E)
-
-private theorem vectorPositiveFunctional_apply (a : A) :
-    vectorPositiveFunctional π ξ a = ⟪ξ, π a ξ⟫_ℂ := by
-  rw [vectorPositiveFunctional, PositiveContinuousLinearMap.mk₀_apply,
-    ContinuousLinearMap.comp_apply, vectorFunctional_apply]
-  rfl
-
-private theorem norm_vectorPositiveFunctional_le :
-    ‖(vectorPositiveFunctional π ξ : A →L[ℂ] ℂ)‖ ≤ ‖ξ‖ ^ 2 := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun a ↦ ?_
-  rw [PositiveContinuousLinearMap.coe_toContinuousLinearMap, vectorPositiveFunctional_apply]
-  calc ‖⟪ξ, π a ξ⟫_ℂ‖ ≤ ‖ξ‖ * (‖a‖ * ‖ξ‖) :=
-        (norm_inner_le_norm _ _).trans (by
-          gcongr
-          exact (π a).le_of_opNorm_le (NonUnitalStarAlgHom.norm_apply_le π a) ξ)
-    _ = ‖ξ‖ ^ 2 * ‖a‖ := by ring
-
-end VectorFunctional
-
 /-- Every C*-norm dominates the norm of every spatial tensor representation. -/
 private theorem norm_spatialTensorHom_le_of_injective {E F : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℂ E] [CompleteSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
@@ -319,28 +287,22 @@ private theorem norm_spatialTensorHom_le_of_injective {E F : Type*} [NormedAddCo
   set ζ : Completion (E ⊗[ℂ] F) := ((ξ ⊗ₜ[ℂ] η : E ⊗[ℂ] F) : Completion (E ⊗[ℂ] F))
   -- the vector functional of `ξ ⊗ η` is a product functional
   have hprod (x : A ⊗[ℂ] B) : ⟪ζ, π.spatialTensorHom ρ x ζ⟫_ℂ =
-      dualDistrib ℂ A B (((vectorPositiveFunctional π ξ : A →L[ℂ] ℂ) : A →ₗ[ℂ] ℂ) ⊗ₜ
-        ((vectorPositiveFunctional ρ η : B →L[ℂ] ℂ) : B →ₗ[ℂ] ℂ)) x := by
+      dualDistrib ℂ A B (((π.vectorPositiveFunctional ξ : A →L[ℂ] ℂ) : A →ₗ[ℂ] ℂ) ⊗ₜ
+        ((ρ.vectorPositiveFunctional η : B →L[ℂ] ℂ) : B →ₗ[ℂ] ℂ)) x := by
     induction x using TensorProduct.inductionOn with
     | tmul a b =>
       rw [NonUnitalStarAlgHom.spatialTensorHom_tmul, mapLCompletion_tmul, Completion.inner_coe,
-        inner_tmul, dualDistrib_apply, ← vectorPositiveFunctional_apply π ξ a,
-        ← vectorPositiveFunctional_apply ρ η b]
+        inner_tmul, dualDistrib_apply, ← π.vectorPositiveFunctional_apply ξ a,
+        ← ρ.vectorPositiveFunctional_apply η b]
       rfl
     | add x x' hx hx' => rw [map_add, add_apply, inner_add_right, hx, hx', map_add]
   refine le_of_sq_le_sq ?_ (by positivity)
-  have hsq : ((‖π.spatialTensorHom ρ z ζ‖ ^ 2 : ℝ) : ℂ) =
-      ⟪ζ, π.spatialTensorHom ρ (star z * z) ζ⟫_ℂ := by
-    rw [map_mul, map_star, mul_apply_eq_comp,
-      ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right,
-      inner_self_eq_norm_sq_to_K]
-    norm_cast
   calc ‖π.spatialTensorHom ρ z ζ‖ ^ 2 = ‖((‖π.spatialTensorHom ρ z ζ‖ ^ 2 : ℝ) : ℂ)‖ := by
         rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
     _ ≤ ‖ξ‖ ^ 2 * ‖η‖ ^ 2 * ‖Ψ (star z * z)‖ := by
-        rw [hsq, hprod]
-        refine (norm_dualDistrib_le_of_positive hΨ _ _ _).trans ?_
-        gcongr <;> exact norm_vectorPositiveFunctional_le _ _
+        rw [← NonUnitalStarAlgHom.inner_apply_star_mul_self_apply, hprod]
+        refine (norm_dualDistrib_toContinuousLinearMap_le hΨ _ _ _).trans ?_
+        gcongr <;> exact NonUnitalStarAlgHom.norm_vectorPositiveFunctional_le _ _
     _ = (‖ξ‖ * ‖η‖ * ‖Ψ z‖) ^ 2 := by
         rw [map_mul, map_star, CStarRing.norm_star_mul_self]
         ring
