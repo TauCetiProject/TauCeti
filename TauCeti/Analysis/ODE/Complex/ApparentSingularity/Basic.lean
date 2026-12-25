@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.Analysis.Analytic.Order
+import TauCeti.Analysis.Analytic.Order
 public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
@@ -32,8 +33,9 @@ formula are in `TauCeti.Analysis.ODE.Complex.ApparentSingularity.Analytic`.
 
 * T. Gannon, *The theory of vector-valued modular forms for the modular group*, arXiv:1310.4458v1,
   Lemma 2.2(b), pp. 7–8, equation (16), for the analogous modular-derivative cofactor equation.
-* F. Calegari, V. Dimitrov and Y. Tang, *The unbounded denominators conjecture*, arXiv:2109.09040v4,
-  proof of Theorem 7.3.3, pp. 53–54, for the motivating modular differential-equation setting.
+* F. Calegari, V. Dimitrov and Y. Tang, *The unbounded denominators conjecture*, J. Amer. Math.
+  Soc. 38 (2025), 627–702, proof of Theorem 7.3.3, pp. 690–691, for the modular-form/linear-ODE
+  context. The local exact-jet criterion here is proved independently.
 -/
 
 open scoped BigOperators
@@ -350,16 +352,6 @@ theorem eventually_derivWronskian_factorization {s : ℕ} (B : AdaptedBasis s) :
   exact pow_sum_mul_det_eq_pow_sum_mul_det (z - B.center) (fun j ↦ (j : ℕ)) B.order
     (wronskianMatrix B.basis z) (regularizedWronskianMatrix B z) hz
 
-/-- Multiplication by a centered monomial adds its degree to the analytic order. -/
-private theorem analyticOrderAt_centeredPow_mul {g : ℂ → ℂ} {center : ℂ} (n : ℕ)
-    (hg : AnalyticAt ℂ g center) :
-    analyticOrderAt (fun z ↦ (z - center) ^ n * g z) center =
-      n + analyticOrderAt g center := by
-  rw [analyticOrderAt_fun_mul (by fun_prop) hg]
-  have hmono : analyticOrderAt (fun z : ℂ ↦ (z - center) ^ n) center = n := by
-    simpa [Pi.pow_def] using analyticOrderAt_centeredMonomial (z₀ := center) (n := n)
-  rw [hmono]
-
 /-- The Wronskian order plus the universal derivative-column contribution is the sum of the
 adapted orders. -/
 theorem AdaptedBasis.sum_index_add_analyticOrderAt_derivWronskian {s : ℕ} (B : AdaptedBasis s) :
@@ -374,14 +366,15 @@ theorem AdaptedBasis.sum_index_add_analyticOrderAt_derivWronskian {s : ℕ} (B :
         analyticOrderAt (fun z ↦
           (z - B.center) ^ (∑ j : Fin s, (j : ℕ)) *
             derivWronskian B.basis z) B.center := by
-      exact (analyticOrderAt_centeredPow_mul _ B.analyticAt_derivWronskian).symm
+      simpa [smul_eq_mul] using
+        (TauCeti.analyticOrderAt_sub_pow_smul _ B.analyticAt_derivWronskian).symm
     _ = analyticOrderAt (fun z ↦
           (z - B.center) ^ (∑ i, B.order i) *
             (regularizedWronskianMatrix B z).det) B.center :=
       analyticOrderAt_congr (eventually_derivWronskian_factorization B)
     _ = (∑ i, B.order i : ℕ) := by
-      rw [analyticOrderAt_centeredPow_mul _ (analyticAt_det_regularizedWronskianMatrix B),
-        hreg0, add_zero]
+      simpa [smul_eq_mul, hreg0] using
+        TauCeti.analyticOrderAt_sub_pow_smul _ (analyticAt_det_regularizedWronskianMatrix B)
 
 theorem analyticAt_cramerNumerator_of_mem_ball {s : ℕ} (B : AdaptedBasis s) (j : Fin s)
     {z : ℂ} (hz : z ∈ Metric.ball B.center B.radius) :

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Meromorphic.Order
 public import TauCeti.Analysis.ODE.Complex.Wronskian
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Normed.Module.Connected
+import TauCeti.Data.Fin.StrictMono
 
 /-!
 # Solution space and removability at an apparent singularity
@@ -64,7 +65,7 @@ theorem analyticOnNhd_basisCombination {s : ℕ} {f : Fin s → ℂ → ℂ} {U 
 /-- On a punctured ball where the Wronskian of an analytic family is nonzero, the full analytic
 solution space of its Cramer equation is exactly its constant span. -/
 theorem full_solution_space_on_puncturedBall {s : ℕ} (f : Fin s → ℂ → ℂ)
-    (center : ℂ) (r : ℝ) (V : Set ℂ) (hr : 0 < r)
+    (center : ℂ) (r : ℝ) (V : Set ℂ)
     (hball : Metric.ball center r ⊆ V) (hf : ∀ i, AnalyticOnNhd ℂ (f i) V)
     (hregular : ∀ z ∈ Metric.ball center r, z ≠ center → derivWronskian f z ≠ 0) :
     (∀ c : Fin s → ℂ, ∀ z ∈ Metric.ball center r \ {center},
@@ -75,6 +76,12 @@ theorem full_solution_space_on_puncturedBall {s : ℕ} (f : Fin s → ℂ → �
         ∑ j, wronskianMonicCoefficient f j z * iteratedDeriv (j : ℕ) y z = 0) →
       ∃ c : Fin s → ℂ, Set.EqOn y (basisCombination f c)
         (Metric.ball center r \ {center}) ∧ AnalyticOnNhd ℂ (basisCombination f c) V := by
+  by_cases hr : 0 < r
+  swap
+  · have hempty : Metric.ball center r = ∅ := Metric.ball_eq_empty.mpr (le_of_not_gt hr)
+    refine ⟨?_, fun y _ _ ↦ ⟨0, ?_, analyticOnNhd_basisCombination hf 0⟩⟩
+    · simp [hempty]
+    · simp [hempty, Set.EqOn]
   rcases Nat.eq_zero_or_pos s with rfl | hs
   · refine ⟨fun c z _ ↦ by simp [basisCombination_apply], fun y _ hyeq ↦
       ⟨0, fun z hz ↦ by simpa [basisCombination_apply] using hyeq z hz,
@@ -131,7 +138,7 @@ theorem exists_puncturedDisc_full_solution_space {s : ℕ} (B : AdaptedBasis s) 
   obtain ⟨r, hr, hrB, hregular⟩ := exists_puncturedDisc_derivWronskian_ne_zero B
   refine ⟨r, hr, hrB, ?_⟩
   exact full_solution_space_on_puncturedBall B.basis B.center r
-    (Metric.ball B.center B.radius) hr (Metric.ball_subset_ball hrB)
+    (Metric.ball B.center B.radius) (Metric.ball_subset_ball hrB)
     (fun i ↦ B.analyticOnNhd_ball i) hregular
 
 /-- The holomorphic extension of the regular-singularly normalized `j`th coefficient. -/
@@ -457,48 +464,6 @@ theorem exists_monicCoefficient_pole_of_nonconsecutive {s : ℕ}
   obtain ⟨j, hj⟩ := h
   exact ⟨j, meromorphicAt_monicCoefficient B j, hj⟩
 
-/-- Nonvanishing on a punctured neighbourhood rules out infinite analytic order. -/
-private theorem analyticOrderAt_ne_top_of_eventually_ne_zero {g : ℂ → ℂ} {center : ℂ}
-    (hpunct : ∀ᶠ z in nhdsWithin center {center}ᶜ, g z ≠ 0) :
-    analyticOrderAt g center ≠ ⊤ := by
-  intro htop
-  have hzero : ∀ᶠ z in nhdsWithin center {center}ᶜ, g z = 0 :=
-    (analyticOrderAt_eq_top.mp htop).filter_mono nhdsWithin_le_nhds
-  have hfalse : ∀ᶠ _ in nhdsWithin center {center}ᶜ, False :=
-    (hzero.and hpunct).mono fun _ ⟨hz, hnz⟩ ↦ hnz hz
-  exact hfalse.exists.choose_spec
-
-/-- At a finite positive-order zero, the negative logarithmic derivative has a simple pole. -/
-private theorem meromorphicOrderAt_neg_deriv_div_self_eq_neg_one {g : ℂ → ℂ} {center : ℂ}
-    (hg : AnalyticAt ℂ g center) (hzero : g center = 0)
-    (hfinite : analyticOrderAt g center ≠ ⊤) :
-    meromorphicOrderAt (fun z ↦ -(deriv g z / g z)) center = (-1 : ℤ) := by
-  obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.mp hfinite
-  have hm0 : (m : ℕ∞) ≠ 0 := by
-    intro hmzero
-    have horder0 : analyticOrderAt g center = 0 := hm.symm.trans hmzero
-    rcases analyticOrderAt_eq_zero.mp horder0 with hnot | hne
-    · exact hnot hg
-    · exact hne hzero
-  have hg_order : meromorphicOrderAt g center = (m : WithTop ℤ) := by
-    rw [hg.meromorphicOrderAt_eq, ← hm]
-    simp
-  have hderiv_order : meromorphicOrderAt (deriv g) center = ((m : ℤ) - 1 : WithTop ℤ) :=
-    meromorphicOrderAt_deriv_eq_sub_one (by exact_mod_cast hm0) hg_order
-  calc
-    _ = meromorphicOrderAt (fun z ↦ deriv g z / g z) center := by
-      change meromorphicOrderAt (-(fun z ↦ deriv g z / g z)) center = _
-      exact (meromorphicOrderAt_neg (f := fun z ↦ deriv g z / g z) (x := center)).symm
-    _ = _ := by
-      rw [fun_meromorphicOrderAt_div hg.deriv.meromorphicAt hg.meromorphicAt,
-        hderiv_order, hg_order]
-      have hmn : m ≠ 0 := by exact_mod_cast hm0
-      obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hmn
-      have hz : (m.succ : ℤ) - 1 - (m.succ : ℤ) = -1 := by omega
-      change (((m.succ : ℤ) - 1 - (m.succ : ℤ) : ℤ) : WithTop ℤ) =
-        ((-1 : ℤ) : WithTop ℤ)
-      exact congrArg (fun z : ℤ ↦ (z : WithTop ℤ)) hz
-
 /-- Analytic extensions of all Cramer coefficients prevent a Wronskian zero. -/
 private theorem derivWronskian_ne_zero_of_forall_monicCoefficient_removable {n : ℕ}
     (f : Fin (n + 1) → ℂ → ℂ) (center : ℂ)
@@ -512,7 +477,7 @@ private theorem derivWronskian_ne_zero_of_forall_monicCoefficient_removable {n :
   have hf_eventually : ∀ᶠ z in nhds center, ∀ i, AnalyticAt ℂ (f i) z :=
     Filter.eventually_all.2 fun i ↦ (hf i).eventually_analyticAt
   have hquot : wronskianMonicCoefficient f (Fin.last n) =ᶠ[nhdsWithin center {center}ᶜ]
-      fun z ↦ -(deriv (derivWronskian f) z / derivWronskian f z) := by
+      -logDeriv (derivWronskian f) := by
     filter_upwards [hpunct, hf_eventually.filter_mono nhdsWithin_le_nhds] with z hWz hfz
     have heq := fun i ↦
       TauCeti.basis_satisfies_monicEquation_of_derivWronskian_ne_zero f z hWz i
@@ -520,6 +485,7 @@ private theorem derivWronskian_ne_zero_of_forall_monicCoefficient_removable {n :
       (f := f) (x := z) (c := fun j ↦ wronskianMonicCoefficient f j z)
       (fun i k _ ↦ by simpa only [iteratedDeriv_eq_iterate] using
         ((hfz i).iterated_deriv k).differentiableAt) heq
+    simp only [Pi.neg_apply, logDeriv]
     rw [hderiv.deriv]
     field_simp
   have hcoefficient_nonneg :
@@ -528,8 +494,14 @@ private theorem derivWronskian_ne_zero_of_forall_monicCoefficient_removable {n :
     exact hg.meromorphicOrderAt_nonneg
   have hW_analytic : AnalyticAt ℂ (derivWronskian f) center :=
     TauCeti.analyticAt_derivWronskian hf
-  have hquot_formula := meromorphicOrderAt_neg_deriv_div_self_eq_neg_one hW_analytic hzero
-    (analyticOrderAt_ne_top_of_eventually_ne_zero hpunct)
+  have hfinite := (meromorphicOrderAt_ne_top_iff_eventually_ne_zero
+    hW_analytic.meromorphicAt).2 hpunct
+  have hnonzero : meromorphicOrderAt (derivWronskian f) center ≠ 0 := by
+    rw [hW_analytic.meromorphicOrderAt_eq]
+    simpa using hW_analytic.analyticOrderAt_ne_zero.mpr hzero
+  have hquot_formula : meromorphicOrderAt (-logDeriv (derivWronskian f)) center = -1 := by
+    rw [← meromorphicOrderAt_neg]
+    exact meromorphicOrderAt_logDeriv_eq_neg_one hnonzero hfinite
   rw [(meromorphicOrderAt_congr hquot).trans hquot_formula] at hcoefficient_nonneg
   exact (not_le_of_gt (WithTop.coe_lt_coe.mpr (neg_one_lt_zero : (-1 : ℤ) < 0)))
     hcoefficient_nonneg
@@ -562,24 +534,13 @@ theorem all_monicCoefficient_removable_iff_derivWronskian_ne_zero {s : ℕ}
   forall_monicCoefficient_removable_iff_derivWronskian_ne_zero B.basis B.center
     B.analyticAt_center (eventually_derivWronskian_ne_zero B)
 
-theorem index_le_of_strictMono {s : ℕ} {ν : Fin s → ℕ} (hν : StrictMono ν) (i : Fin s) :
-    (i : ℕ) ≤ ν i := by
-  induction h : i.val generalizing i with
-  | zero => exact Nat.zero_le _
-  | succ n ih =>
-      let j : Fin s := ⟨n, by omega⟩
-      have hji : j < i := by
-        rw [Fin.lt_def]
-        dsimp only [j]
-        omega
-      have hprev : n ≤ ν j := by
-        simpa [j] using ih j rfl
-      have hlt := hν hji
-      omega
-
 theorem sum_index_le_sum_of_strictMono {s : ℕ} {ν : Fin s → ℕ} (hν : StrictMono ν) :
-    (∑ i : Fin s, (i : ℕ)) ≤ ∑ i, ν i :=
-  Finset.sum_le_sum fun i _ ↦ index_le_of_strictMono hν i
+    (∑ i : Fin s, (i : ℕ)) ≤ ∑ i, ν i := by
+  apply Finset.sum_le_sum
+  intro i _
+  have h := hν.add_sub_le_nat (i := ⟨0, i.pos⟩) (j := i)
+    (Fin.le_def.mpr (Nat.zero_le _))
+  omega
 
 /-- The exact Wronskian order is the adapted-order sum minus the universal derivative shift. -/
 theorem AdaptedBasis.analyticOrderAt_derivWronskian {s : ℕ} (B : AdaptedBasis s) :
