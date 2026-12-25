@@ -24,7 +24,7 @@ pull-back along a map of such functors is injective on pairs where it is injecti
 CohomologyOfFunctorsOnTestRings 7.2 (b)).
 
 The union `V` of the chart loci is Zariski-locally everything. Every point of `V` lies
-in the locus of a chart of `V` (`TauCeti.FunctorOfPoints.EtaleChart.restrict`), so restriction to
+in the locus of a chart of `V` (`TauCeti.FunctorOfPoints.EtaleChart.codRestrict`), so restriction to
 pairs has universal points on `V` (`hasUniversalPoints_pairAlgToGeneric`) and the comparison is
 bijective there. The ranges of `V` in `S ↦ X(T)` and `(S, M) ↦ X(B_{S,M})` are Zariski-locally
 everything, hence dense by Zariski descent, and the comparison for `X` is the comparison for `V`.
@@ -52,7 +52,7 @@ variable {k : Type u} [CommRing k] {F : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type 
 /-- An étale chart of `F` whose locus lies in a subfunctor `V` is an étale chart of `V`, with the
 same algebra and coordinates. -/
 @[expose]
-def restrict (c : EtaleChart F d) (V : Subfunctor F) (hc : c.locus ≤ V) :
+def codRestrict (c : EtaleChart F d) (V : Subfunctor F) (hc : c.locus ≤ V) :
     EtaleChart V.toFunctor d where
   R := c.R
   coord := c.coord
@@ -62,11 +62,11 @@ def restrict (c : EtaleChart F d) (V : Subfunctor F) (hc : c.locus ≤ V) :
     rw [yonedaEquiv_symm_naturality_right]
     exact c.isOpenImmersion
 
-/-- A point of `V` lies in the locus of the restricted chart exactly when it lies in the locus of
-the chart. -/
-theorem mem_locus_restrict_obj_iff (c : EtaleChart F d) (V : Subfunctor F) (hc : c.locus ≤ V)
+/-- A point of `V` lies in the locus of the chart `c.codRestrict V hc` of `V` exactly when it lies
+in the locus of `c`. -/
+theorem mem_locus_codRestrict_obj_iff (c : EtaleChart F d) (V : Subfunctor F) (hc : c.locus ≤ V)
     {A : CommAlgCat.{u} k} {x : V.toFunctor.obj (op (op A))} :
-    x ∈ (c.restrict V hc).locus.obj (op (op A)) ↔ x.val ∈ c.locus.obj (op (op A)) := by
+    x ∈ (c.codRestrict V hc).locus.obj (op (op A)) ↔ x.val ∈ c.locus.obj (op (op A)) := by
   rw [mem_locus_obj_iff, mem_locus_obj_iff]
   exact ⟨fun ⟨φ, hφ⟩ ↦ ⟨φ, congrArg Subtype.val hφ⟩, fun ⟨φ, hφ⟩ ↦ ⟨φ, Subtype.ext hφ⟩⟩
 
@@ -145,8 +145,8 @@ theorem isExtComparisonBijective_pairAlgToGeneric {X : (CommAlgCat.{u} k)ᵒᵖ�
     have hx := x.property
     simp only [Subfunctor.iSup_obj, Set.mem_iUnion] at hx
     obtain ⟨⟨n, c⟩, hxc⟩ := hx
-    exact ⟨n, c.restrict _ (le_iSup (fun c : Σ n, EtaleChart X n ↦ c.2.locus) ⟨n, c⟩),
-      (c.mem_locus_restrict_obj_iff _ _).2 hxc⟩
+    exact ⟨n, c.codRestrict _ (le_iSup (fun c : Σ n, EtaleChart X n ↦ c.2.locus) ⟨n, c⟩),
+      (c.mem_locus_codRestrict_obj_iff _ _).2 hxc⟩
   refine (Functor.isExtComparisonBijective_iff_of_isExtEquivFor (forgetTest p R) (𝟙 _)
     (a' := Functor.whiskerRight
       (Functor.whiskerLeft (pairAlg hker hτ ρ) (raisedMap (Subfunctor.ι _))) AddCommGrpCat.free)
