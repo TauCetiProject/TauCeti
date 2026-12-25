@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.PowerSeries.Quotient.DiscreteValuationRing
 
 import Mathlib.RingTheory.Ideal.Int
 import TauCeti.RingTheory.Ideal.Quotient.ChineseRemainder
+import TauCeti.RingTheory.Ideal.Span.Comap
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal
 import TauCeti.RingTheory.PowerSeries.Evaluation
 import TauCeti.RingTheory.PowerSeries.Jacobson
@@ -55,8 +56,9 @@ primality, discrete valuation ring and maximality statements are the cases of th
 of `TauCeti.RingTheory.PowerSeries.Quotient.DiscreteValuationRing` for a power series whose constant
 coefficient generates a prime or maximal ideal; they need no Weierstrass preparation.
 
-Identifying the fields `S ⧸ (Φ_{p ^ (j + 1)}(1 + X))` for `O = ℤ` with the cyclotomic fields
-`ℚ_p(ζ_{p ^ (j + 1)})` is not done here.
+The fields `S ⧸ (Φ_{p ^ (j + 1)}(1 + X))` are identified with the cyclotomic fields
+`ℚ_p(ζ_{p ^ (j + 1)})`, for `O = ℤ` in particular, in
+`TauCeti.RingTheory.PowerSeries.Quotient.Cyclotomic.PadicField`.
 
 ## References
 
@@ -142,8 +144,8 @@ theorem isUnit_mk_natCast_prime (n : ℕ) :
       (Ideal.span {algebraMap O⟦X⟧ S ((cyclotomic (p ^ (n + 1)) O).comp (X + 1) : O⟦X⟧)})
       (p : S)) := by
   obtain ⟨u, hu⟩ := associated_mk_X_pow_totient (O := O) p n
-  have h := congrArg (Ideal.quotientMap _ (algebraMap O⟦X⟧ S) (Ideal.span_le.2
-    (Set.singleton_subset_iff.2 (Ideal.mem_comap.2 (Ideal.mem_span_singleton_self _))))) hu
+  have h := congrArg (Ideal.quotientMap _ (algebraMap O⟦X⟧ S)
+    (Ideal.span_singleton_le_comap_span_singleton_iff.2 dvd_rfl)) hu
   rw [map_mul, map_pow, Ideal.quotientMap_mk, map_natCast] at h
   rw [map_natCast, ← h]
   exact (((IsLocalization.Away.algebraMap_isUnit _).map _).pow _).mul (u.isUnit.map _)
@@ -228,8 +230,8 @@ theorem isUnit_mk_intCast (r : ℕ) {m : ℤ} (hm : m ≠ 0) :
     (constantCoeff_cyclotomic_prime_pow_comp_X_add_one p j)
     (Int.ideal_span_isMaximal_of_prime p) (g := PowerSeries.C m')
     (by rwa [PowerSeries.constantCoeff_C, Ideal.mem_span_singleton])).map
-    (Ideal.quotientMap _ (algebraMap ℤ⟦X⟧ S) (Ideal.span_le.2
-      (Set.singleton_subset_iff.2 (Ideal.mem_comap.2 (Ideal.mem_span_singleton_self _)))))
+    (Ideal.quotientMap _ (algebraMap ℤ⟦X⟧ S)
+      (Ideal.span_singleton_le_comap_span_singleton_iff.2 dvd_rfl))
   rw [Ideal.quotientMap_mk] at h
   simpa using h
 
