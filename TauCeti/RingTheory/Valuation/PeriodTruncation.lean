@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Valuation.Integers
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.Valuation.Basic
+import TauCeti.RingTheory.Valuation.Integers
 
 /-!
 # Fontaine's filtered truncation of a valuation ring
@@ -62,7 +63,8 @@ no hypothesis; their membership lemmas hold once `p` is prime and `(p : E) ≠ 0
   `Valuation.periodFiltration_antitone`, `Valuation.periodFiltration_eq_bot`: `Filⁱ A` is the
   image of `{x | v x ^ p ≤ v p ^ i}`, it is decreasing, `Fil⁰ A = A` and `Filⁱ A = 0` for `r < i`.
 * `Valuation.frobLift_spec`: on `{x | v x ^ p ≤ v p ^ i}`, the chosen representative
-  `Valuation.frobLift p i x` satisfies `(-p) ^ i * frobLift p i x = x ^ p`.
+  `Valuation.frobLift p i x` satisfies `(-p) ^ i * frobLift p i x = x ^ p`, and
+  `Valuation.frobLift_eq`: it equals any `y` with `(-p) ^ i * y = x ^ p` when `(p : E) ≠ 0`.
 * `Valuation.periodFrobenius_eq_mk`: on a representative `x` of valuation condition `i` and an
   element `y` with `(-p) ^ i * y = x ^ p`, the divided Frobenius is `φᵢ [x] = [y]`.
 * `Valuation.periodFrobenius_add`, `Valuation.periodFrobenius_smul`: `φᵢ` is additive and
@@ -120,10 +122,6 @@ private lemma valuation_mul_pow_le (a x : v.integer) (n : ℕ) :
   rw [Subring.coe_mul, map_mul]
   exact pow_le_pow_left₀ zero_le (mul_le_of_le_one_left zero_le a.property) n
 
-/-- If `p` is nonzero in `E`, it is nonzero in the integers of `v`. -/
-theorem natCast_ne_zero (hp0 : (p : E) ≠ 0) : (p : v.integer) ≠ 0 :=
-  fun h => hp0 (by simpa using congrArg (fun x : v.integer => (x : E)) h)
-
 private lemma valuation_natCast_pos (hp0 : (p : E) ≠ 0) : 0 < v (p : E) :=
   pos_iff_ne_zero.2 ((v.ne_zero_iff).2 hp0)
 
@@ -171,7 +169,7 @@ theorem periodIdeal_ne_bot [hp : Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p
     exact pow_lt_pow_right_of_lt_one₀ (valuation_natCast_pos hp0) hp1
       ((Nat.lt_succ_self r).trans_le (Nat.le_mul_of_pos_right _ (by have := hp.out.two_le; omega)))
   rw [Ne, Submodule.eq_bot_iff]
-  exact fun h => pow_ne_zero (r + 1) (natCast_ne_zero hp0) (h _ hmem)
+  exact fun h => pow_ne_zero (r + 1) (integer.natCast_ne_zero hp0) (h _ hmem)
 
 /-- The truncated ring has characteristic `p`. -/
 theorem charP_periodTruncation [hp : Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1)
@@ -290,10 +288,11 @@ theorem frobLift_spec [Fact p.Prime] {i : ℕ} {x : v.integer}
     simpa using dvd_of_mem_periodFiltrationIdeal le_rfl hx hx
   simp only [frobLift, h, ↓reduceDIte, ← h.choose_spec]
 
-private lemma frobLift_eq [Fact p.Prime] (hp0 : (p : E) ≠ 0) {i : ℕ} {x y : v.integer}
+/-- `Valuation.frobLift p i x` is the unique quotient of `x ^ p` by `(-p) ^ i` when `p ≠ 0`. -/
+theorem frobLift_eq [Fact p.Prime] (hp0 : (p : E) ≠ 0) {i : ℕ} {x y : v.integer}
     (hx : x ∈ v.periodFiltrationIdeal p i) (hy : (-(p : v.integer)) ^ i * y = x ^ p) :
     frobLift p i x = y :=
-  mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2 (natCast_ne_zero hp0)))
+  mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2 (integer.natCast_ne_zero hp0)))
     ((frobLift_spec hx).trans hy.symm)
 
 /-- The divided Frobenius is additive modulo `p`: the cross terms of `(x + y) ^ p` are divisible
@@ -312,7 +311,7 @@ private lemma frobLift_add_sub_mem [Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v
     rw [mul_sub, mul_sub, frobLift_spec (add_mem hx hy), frobLift_spec hx, frobLift_spec hy,
       add_pow_prime_eq' (Fact.out : p.Prime), hs]
     ring
-  rw [mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2 (natCast_ne_zero hp0))) key]
+  rw [mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2 (integer.natCast_ne_zero hp0))) key]
   exact Ideal.mul_mem_right _ _ (natCast_mem_periodIdeal hp0 hp1 hr)
 
 /-- Changing the representative by an element of the period ideal changes `x ^ p / (-p) ^ i` by

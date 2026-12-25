@@ -78,17 +78,10 @@ any irreducible element `ϖ`: `ϖ * g ∣ a`. When `v.integer` is a discrete val
 a uniformiser. -/
 theorem mul_dvd_of_valuation_lt {ϖ : v.integer} (hϖ : Irreducible ϖ) {a g : v.integer}
     (h : v (a : K) < v (g : K)) : ϖ * g ∣ a := by
-  have hv := Valuation.integer.integers v
-  obtain ⟨c, rfl⟩ := hv.dvd_of_le (by simpa [Algebra.algebraMap_ofSubsemiring_apply] using h.le)
-  have hc : v (c : K) < 1 := by
-    by_contra! hc
-    rw [MulMemClass.coe_mul, map_mul] at h
-    exact (le_mul_of_one_le_right' hc).not_gt h
-  have hϖc : ϖ ∣ c := hv.dvd_of_le (by
-    simpa [Algebra.algebraMap_ofSubsemiring_apply] using valuation_le_of_mem_maximalIdeal hϖ
-      (Valuation.Integer.not_isUnit_iff_valuation_lt_one.2 hc))
-  rw [mul_comm ϖ g]
-  exact mul_dvd_mul_left g hϖc
+  have hg : 0 < v (g : K) := zero_le.trans_lt h
+  refine (Valuation.integer.integers v).dvd_of_le ?_
+  simpa [Algebra.algebraMap_ofSubsemiring_apply, mul_comm] using
+    valuation_le_mul_of_div_lt_one hϖ hg (by rwa [map_div₀, div_lt_one₀ hg])
 
 /-- When `v.integer` is a discrete valuation ring, every nonzero integral element has valuation a
 natural power of that of any irreducible element. -/

@@ -40,7 +40,7 @@ additive subgroup have the same class modulo it exactly when their difference li
 * `Valuation.map_natCast_eq_pow_factorization`: if `p` is prime with `v p < 1`, a nonzero natural
   number `n` has value `v p ^ k`, where `p ^ k` is the exact power of `p` dividing `n`.
 * `Valuation.map_add_pow_sub_pow_lt`: for a prime `p` with `v p < 1`, `w < p`,
-  `v y ^ p ≤ v p ^ w`, `v d ≤ D` and `D ^ (p - 1) < v p ^ w`, the estimate
+  `v y ^ p ≤ v p ^ w`, `v d ≤ D`, `D ≠ 0` and `D ^ (p - 1) < v p ^ w`, the estimate
   `v ((y + d) ^ p - y ^ p) < v p ^ w * D`, so `x ↦ x ^ p / (-p) ^ w` contracts small differences.
 * `Valuation.map_sub_of_distinct_val`: when `v x ≠ v y`, `v (x - y) = max (v x) (v y)`.
 * `Valuation.map_eq_of_sub_lt_max`, `Valuation.map_le_iff_of_sub_lt_max`: if

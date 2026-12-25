@@ -61,18 +61,6 @@ namespace Valuation
 variable {E : Type u} {Γ₀ : Type*} [Field E] [LinearOrderedCommGroupWithZero Γ₀]
   {v : Valuation E Γ₀} {p r : ℕ} {ι : Type*} [Fintype ι] {w : ι → ℕ} {L : Matrix ι ι v.integer}
 
-/-- The value of `(-p) ^ i * z` for an integer `z`. -/
-private lemma valuation_neg_pow_mul_le {i : ℕ} (z : v.integer) :
-    v (((-(p : v.integer)) ^ i * z : v.integer) : E) ≤ v (p : E) ^ i := by
-  push_cast
-  rw [map_mul, map_pow, map_neg]
-  exact mul_le_of_le_one_right' z.property
-
-private lemma valuation_pow_le_of_pow_eq {i : ℕ} {x z : v.integer}
-    (h : x ^ p = (-(p : v.integer)) ^ i * z) : v (x : E) ^ p ≤ v (p : E) ^ i := by
-  rw [← map_pow, ← SubmonoidClass.coe_pow, h]
-  exact valuation_neg_pow_mul_le z
-
 /-- The divided Frobenius `x ↦ x ^ p / (-p) ^ i` contracts congruences finer than the period
 ideal. -/
 private lemma valuation_sub_lt_of_pow_eq [Fact p.Prime] (hp1 : v (p : E) < 1) (hr : r < p)
@@ -92,7 +80,9 @@ private lemma valuation_sub_lt_of_pow_eq [Fact p.Prime] (hp1 : v (p : E) < 1) (h
   have hvp : 0 < v (p : E) ^ i := zero_le.trans_lt hD'
   refine (mul_lt_mul_iff_of_pos_left hvp).1 ?_
   rw [hpow]
-  exact map_add_pow_sub_pow_lt hp1 (hi.trans_lt hr) (valuation_pow_le_of_pow_eq hy) hxy hD0 hD'
+  exact map_add_pow_sub_pow_lt hp1 (hi.trans_lt hr)
+    (by simpa [Algebra.algebraMap_ofSubsemiring_apply] using
+      (integer.integers v).le_of_dvd (Dvd.intro _ hy.symm)) hxy hD0 hD'
 
 /-- **Uniqueness of exact lifts.** Two of Fontaine's exact solutions for an invertible matrix
 `L` that agree modulo the period ideal are equal. No completeness of `v` is needed. -/
@@ -168,8 +158,10 @@ theorem exists_mem_exactPeriodSolutions [Fact p.Prime] [DecidableEq ι]
       x t ∈ v.periodFiltrationIdeal p (w t) := by
     obtain ⟨z, hz, -⟩ := hx₀ t
     rw [← sub_add_cancel (x t) (x₀ t)]
-    exact add_mem (periodIdeal_le_periodFiltrationIdeal (hw t) (hmem.2 (hx t)))
-      (mem_periodFiltrationIdeal.2 (valuation_pow_le_of_pow_eq hz))
+    refine add_mem (periodIdeal_le_periodFiltrationIdeal (hw t) (hmem.2 (hx t)))
+      (mem_periodFiltrationIdeal.2 ?_)
+    simpa [Algebra.algebraMap_ofSubsemiring_apply] using
+      (integer.integers v).le_of_dvd (Dvd.intro _ hz.symm)
   -- Fontaine's equations are the zeros of `A x = ϖ ^ k • (Lᵀ *ᵥ x - x ^ p / (-p) ^ w)`, to which
   -- Newton's method applies with Jacobian `ϖ ^ k • Lᵀ`, inverse up to `ϖ ^ k` by `Lᵀ⁻¹`.
   have ht (t : ι) :
@@ -177,9 +169,7 @@ theorem exists_mem_exactPeriodSolutions [Fact p.Prime] [DecidableEq ι]
     obtain ⟨z, hz, hzx⟩ := hx₀ t
     rw [show 2 * k + 1 = k + (k + 1) by ring, pow_add, Pi.smul_apply, smul_eq_mul]
     refine mul_dvd_mul_left _ ?_
-    rw [Pi.sub_apply, ← neg_sub, dvd_neg,
-      mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2 (natCast_ne_zero hp0)))
-        ((frobLift_spec (hfil (fun _ => by simp) t)).trans hz)]
+    rw [Pi.sub_apply, ← neg_sub, dvd_neg, frobLift_eq hp0 (hfil (fun _ => by simp) t) hz.symm]
     exact hmem.1 hzx
   obtain ⟨x, ⟨hxx₀, hAx⟩, -⟩ := IsAdicComplete.existsUnique_eq_zero_of_mul_eq_pow_smul
     (fun _ _ h => mul_left_cancel₀ hϖ.ne_zero h)
