@@ -25,6 +25,8 @@ pointwise evaluation, including on the boundary. Under an injective affine chang
 variables the bound scales with the inverse Lipschitz constant. At `p = 2`, this
 also bounds squared polynomial values by the integral of the square. The intrinsic
 `polynomialL2` pairing integrates products on cells and lower-dimensional faces alike.
+For a function `f` integrable on the simplex, `polynomialMoment` is the linear functional
+`q ↦ ∫ f q` of its polynomial moments.
 -/
 
 public section
@@ -73,6 +75,35 @@ theorem integrableOn_polynomialEvalₗ_mul (p q : MvPolynomial ι ℝ) :
       K.closedInterior μHE[n] :=
   (K.memLp_euclideanHausdorffMeasure_polynomialEvalₗ p 2).integrable_mul
     (K.memLp_euclideanHausdorffMeasure_polynomialEvalₗ q 2)
+
+section Moment
+
+variable {μ : Measure (EuclideanSpace ℝ ι)} {f : EuclideanSpace ℝ ι → ℝ}
+
+/-- The product of a function integrable on a closed simplex with a polynomial is integrable
+there, for any measure. -/
+theorem integrableOn_mul_polynomialEvalₗ (hf : IntegrableOn f K.closedInterior μ)
+    (q : MvPolynomial ι ℝ) :
+    IntegrableOn (fun x ↦ f x * polynomialEvalₗ ι q x) K.closedInterior μ :=
+  hf.mul_continuousOn (q.contDiff_polynomialEvalₗ (n := 0)).continuous.continuousOn
+    K.isCompact_closedInterior
+
+/-- The polynomial moments `q ↦ ∫ f q` over a closed simplex of a function `f` integrable on it,
+as a linear functional on all polynomials. -/
+noncomputable def polynomialMoment (hf : IntegrableOn f K.closedInterior μ) :
+    MvPolynomial ι ℝ →ₗ[ℝ] ℝ where
+  toFun q := ∫ x in K.closedInterior, f x * polynomialEvalₗ ι q x ∂μ
+  map_add' q r := by
+    simp only [map_add, Pi.add_apply, mul_add]
+    exact integral_add (K.integrableOn_mul_polynomialEvalₗ hf q)
+      (K.integrableOn_mul_polynomialEvalₗ hf r)
+  map_smul' a q := by
+    simp [mul_left_comm, integral_const_mul]
+
+theorem polynomialMoment_apply (hf : IntegrableOn f K.closedInterior μ) (q : MvPolynomial ι ℝ) :
+    K.polynomialMoment hf q = ∫ x in K.closedInterior, f x * polynomialEvalₗ ι q x ∂μ := (rfl)
+
+end Moment
 
 /-- The intrinsic `L²` pairing of polynomials on a closed simplex. On a lower-dimensional
 simplex this is only semidefinite, since it sees just the traces. -/
