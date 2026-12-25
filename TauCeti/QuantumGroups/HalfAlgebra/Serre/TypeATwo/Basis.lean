@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.HalfAlgebra.Serre.TypeATwo
+public import TauCeti.QuantumGroups.HalfAlgebra.Serre.TypeATwo.Basic
 
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring

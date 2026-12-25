@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.HalfAlgebra.Serre.TypeATwoBasis
+public import TauCeti.QuantumGroups.HalfAlgebra.Serre.TypeATwo.Basis
 public import TauCeti.QuantumGroups.QuantumInteger.TypeATwoMonomial
 
 import TauCeti.LinearAlgebra.Basis.OfTriangular
