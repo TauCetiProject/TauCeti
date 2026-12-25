@@ -13,7 +13,6 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Convolution
-import TauCeti.MeasureTheory.Integral.Exp.Damped
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
@@ -41,9 +40,6 @@ Lebesgue-measure (`volume`) result for a Banach target space `E`.
   measure `volume` and a real Banach space `E`, if `h : ℝ → E` is locally integrable on `[0, ∞)`
   and `h t → L` as `t → ∞`, then
   `p ^ (j + 1) • ∫ t in Ioi 0, (exp (-(p * t)) * t ^ j) • h t → j ! • L` as `p → 0⁺`.
-* `IntervalIntegrable.tendsto_intervalIntegral_exp_neg_mul_smul`: for any measure `μ`, the Laplace
-  integral of an interval integrable function over a bounded interval tends to its integral as
-  `p → 0⁺`.
 * `TauCeti.integral_exp_neg_mul_smul_eq_smul_integral_primitive`: the Laplace integral of `f` at
   `x > 0` is `x` times that of the primitive `t ↦ ∫ u in 0..t, f u`.
 -/
@@ -171,22 +167,6 @@ theorem tendsto_pow_succ_smul_integral_exp_neg_mul_mul_pow_smul_nhdsGT_zero [Com
     _ = p ^ (j + 1) * K + δ / 2 := by
         rw [mul_add]; congr 1; simp only [c]; field_simp [hp.ne', hj_pos.ne']
     _ < δ := by linarith
-
-/-- **Abelian limit over a bounded interval.** If `f` is interval integrable between `a` and `b`
-with respect to `μ`, then `∫ t in a..b, exp (-(x * t)) • f t ∂μ → ∫ t in a..b, f t ∂μ` as
-`x → 0⁺`. -/
-theorem _root_.IntervalIntegrable.tendsto_intervalIntegral_exp_neg_mul_smul {μ : Measure ℝ}
-    {f : ℝ → E} {a b : ℝ} (hf : IntervalIntegrable f μ a b) :
-    Tendsto (fun x : ℝ ↦ ∫ t in a..b, Real.exp (-(x * t)) • f t ∂μ) (𝓝[>] 0)
-      (𝓝 (∫ t in a..b, f t ∂μ)) := by
-  have hIoc {c d : ℝ} (hcd : IntegrableOn f (Ioc c d) μ) :
-      Tendsto (fun x : ℝ ↦ ∫ t in Ioc c d, Real.exp (-(x * t)) • f t ∂μ) (𝓝[>] 0)
-        (𝓝 (∫ t in Ioc c d, f t ∂μ)) := by
-    have hr : (μ.restrict (Iic d)).restrict (Ioi c) = μ.restrict (Ioc c d) := by
-      rw [Measure.restrict_restrict measurableSet_Ioi, Ioi_inter_Iic]
-    have h : IntegrableOn f (Ioi c) (μ.restrict (Iic d)) := by rwa [IntegrableOn, hr]
-    simpa only [hr, neg_mul] using h.tendsto_setIntegral_Ioi_exp_neg_mul_smul
-  exact (hIoc hf.1).sub (hIoc hf.2)
 
 /-- If `e^{-xt} f(t)` is integrable on `(0, ∞)` for a real `x > 0`, then the primitive
 `Φ(t) = ∫₀^t f` satisfies `∫₀^∞ e^{-xt} f(t) dt = x ∫₀^∞ e^{-xt} Φ(t) dt`. -/

@@ -48,9 +48,7 @@ equivalences for rescaling lower volume bounds
 (`MeasureTheory.Measure.le_mul_addHaar_preimage_add_smul_iff`,
 `MeasureTheory.Measure.le_mul_addHaar_preimage_add_smul_inter_ball_iff`). Since a nonzero
 dilation is quasi-measure-preserving, precomposition with it keeps a function almost everywhere
-strongly measurable (`MeasureTheory.AEStronglyMeasurable.comp_smul`); and if it maps a set `s` into
-a set `t`, it is quasi-measure-preserving between the restrictions of the measure to `s` and `t`
-(`MeasureTheory.Measure.quasiMeasurePreserving_smul_restrict`).
+strongly measurable (`MeasureTheory.AEStronglyMeasurable.comp_smul`).
 
 `MeasureTheory.Measure.addHaar_preimage_comp_sub_right_ball` gives the corresponding
 translation-and-scaling formula for preimages of balls under linear maps.
@@ -260,13 +258,6 @@ theorem quasiMeasurePreserving_sub_smul (x : F) {r : ℝ} (hr : r ≠ 0) :
     QuasiMeasurePreserving (fun y ↦ x - r • y) μ μ := by
   simpa only [neg_smul, ← sub_eq_add_neg] using
     quasiMeasurePreserving_add_smul μ x (neg_ne_zero.2 hr)
-
-/-- The dilation `x ↦ r • x` with `r ≠ 0`, if it maps `s` into `t`, is quasi-measure-preserving
-between the restrictions of an additive Haar measure to `s` and to `t`. -/
-theorem quasiMeasurePreserving_smul_restrict {r : ℝ} (hr : r ≠ 0) {s t : Set F}
-    (hst : MapsTo (r • ·) s t) :
-    QuasiMeasurePreserving (r • ·) (μ.restrict s) (μ.restrict t) :=
-  (quasiMeasurePreserving_smul μ hr).restrict hst
 
 variable {μ} in
 /-- Precomposition with a dilation by a nonzero factor keeps a function a.e. strongly measurable

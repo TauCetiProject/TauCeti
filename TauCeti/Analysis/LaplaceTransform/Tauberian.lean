@@ -13,10 +13,10 @@ import TauCeti.Analysis.LaplaceTransform.ExponentialDensity
 import TauCeti.Analysis.LaplaceTransform.Real
 import TauCeti.Analysis.Normed.Operator.Dense
 import TauCeti.Analysis.SpecificLimits.Cesaro.Integral
+import TauCeti.MeasureTheory.Integral.Exp.Damped
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
-import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
 # Tauberian theorems for Laplace integrals at the origin
@@ -102,8 +102,8 @@ private theorem exists_clm_apply_eq_integral_smul_comp_mul [CompleteSpace E]
       ∀ α ≥ 1, ∀ k, T α k = ∫ u in Ioi 0, k u • f (α * u) := by
   -- `max α 1` in place of `α` makes the bound hold for every member of the family.
   have hpos (α : ℝ) : 0 < max α 1 := lt_max_of_lt_right one_pos
-  have hq (α : ℝ) := Measure.quasiMeasurePreserving_smul_restrict (volume : Measure ℝ) (hpos α).ne'
-    (s := Ioi 0) (t := Ioi 0) fun _ hu ↦ mul_pos (hpos α) hu
+  have hq (α : ℝ) := (Measure.quasiMeasurePreserving_smul (volume : Measure ℝ)
+    (hpos α).ne').restrict (s := Ioi 0) (t := Ioi 0) fun _ hu ↦ mul_pos (hpos α) hu
   have hmem (α : ℝ) : MemLp (fun u ↦ f (max α 1 * u)) ∞ (volume.restrict (Ioi 0)) :=
     memLp_top_of_bound (hf.comp_quasiMeasurePreserving (hq α)) M ((hq α).ae hM)
   let B := (ContinuousLinearMap.lsmul ℝ ℝ (E := E)).lpPairing (volume.restrict (Ioi (0 : ℝ))) 1 ∞

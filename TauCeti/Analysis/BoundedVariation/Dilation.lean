@@ -11,7 +11,6 @@ public import TauCeti.Analysis.BoundedVariation.Space
 public import TauCeti.Analysis.Distribution.TestFunction.Dilation
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.BoundedVariation.Translation
-import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
 # Dilation of distributional variation, perimeter, and BV functions
@@ -288,7 +287,7 @@ private theorem compSmulAux_add (hr : r ≠ 0) (hVO : (V : Set E) = (r • ·) �
   filter_upwards [coeFn_compSmulAux hr hVO (u + v),
     coeFn_add (compSmulAux hr hVO u) (compSmulAux hr hVO v), coeFn_compSmulAux hr hVO u,
     coeFn_compSmulAux hr hVO v,
-    (Measure.quasiMeasurePreserving_smul_restrict μ hr
+    ((Measure.quasiMeasurePreserving_smul μ hr).restrict
       (mapsTo_iff_subset_preimage.mpr hVO.subset)).ae_eq_comp (coeFn_add u v)]
     with x h₁ h₂ h₃ h₄ h₅
   simp only [Pi.add_apply, Function.comp_apply] at h₂ h₅ ⊢
@@ -299,7 +298,7 @@ private theorem compSmulAux_smul (hr : r ≠ 0) (hVO : (V : Set E) = (r • ·) 
     compSmulAux hr hVO (c • u) = c • compSmulAux hr hVO u := ext <| by
   filter_upwards [coeFn_compSmulAux hr hVO (c • u), coeFn_smul c (compSmulAux hr hVO u),
     coeFn_compSmulAux hr hVO u,
-    (Measure.quasiMeasurePreserving_smul_restrict μ hr
+    ((Measure.quasiMeasurePreserving_smul μ hr).restrict
       (mapsTo_iff_subset_preimage.mpr hVO.subset)).ae_eq_comp (coeFn_smul c u)]
     with x h₁ h₂ h₃ h₄
   simp only [Pi.smul_apply, Function.comp_apply, smul_eq_mul] at h₂ h₄ ⊢
@@ -310,7 +309,7 @@ private theorem compSmulAux_compSmulAux {s t : ℝ} (hs : s ≠ 0) (ht : t ≠ 0
     (hVO : (V : Set E) = (s • ·) ⁻¹' Ω) (hOV : (Ω : Set E) = (t • ·) ⁻¹' V) (u : BV μ Ω) :
     compSmulAux ht hOV (compSmulAux hs hVO u) = u := ext <| by
   filter_upwards [coeFn_compSmulAux ht hOV (compSmulAux hs hVO u),
-    (Measure.quasiMeasurePreserving_smul_restrict μ ht
+    ((Measure.quasiMeasurePreserving_smul μ ht).restrict
       (mapsTo_iff_subset_preimage.mpr hOV.subset)).ae_eq_comp (coeFn_compSmulAux hs hVO u)]
     with y h₁ h₂
   simp only [Function.comp_apply] at h₂
@@ -383,7 +382,7 @@ theorem compSmul_ofFunction (hr : r ≠ 0) (hVO : (V : Set E) = (r • ·) ⁻¹
     filter_upwards [coeFn_compSmul hr hVO (ofFunction u hu),
       coeFn_ofFunction (fun x => u (r • x))
         (hu.comp_smul hr (mapsTo_iff_subset_preimage.mpr hVO.subset)),
-      (Measure.quasiMeasurePreserving_smul_restrict μ hr
+      ((Measure.quasiMeasurePreserving_smul μ hr).restrict
         (mapsTo_iff_subset_preimage.mpr hVO.subset)).ae_eq_comp (coeFn_ofFunction u hu)]
       with x h₁ h₂ h₃
     simp only [Function.comp_apply] at h₃
