@@ -1,0 +1,54 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicGeometry.AffineSpace
+public import TauCeti.AlgebraicGeometry.AffineSpace.PureRelativeDimension
+public import TauCeti.AlgebraicGeometry.Chow.FlatPullback
+import TauCeti.AlgebraicGeometry.AffineSpace.BaseChange
+import TauCeti.AlgebraicGeometry.Chow.AffineSpace
+import TauCeti.AlgebraicGeometry.Chow.ClosedImmersion
+import TauCeti.AlgebraicGeometry.Chow.PullbackSurjective
+
+/-!
+# Pullback of cycles to the affine line over a scheme
+
+For a quasi-compact scheme `X` locally of finite type over a field, every class in
+`CH_{m+1}(𝔸¹_X)` is the class of the pullback of an `m`-cycle on `X`
+(`Chow.cycleClass_comp_cyclesPullback_affineLine_surjective`). This is the case of the trivial line
+bundle in Fulton, *Intersection Theory*, Proposition 1.9. The fibres of `𝔸¹_X ⟶ X` are affine lines
+over the residue fields, on which every closed point is the divisor of a polynomial, so that `CH_0`
+vanishes.
+-/
+
+public section
+
+open AlgebraicGeometry CategoryTheory Limits
+
+universe u
+
+namespace TauCeti.AlgebraicGeometry.Chow
+
+/-- **Pullback to the affine line is surjective.** For a quasi-compact scheme `X` locally of finite
+type over a field, every class in `CH_{m+1}(𝔸¹_X)` is the class of the pullback of an `m`-cycle
+on `X`. -/
+theorem cycleClass_comp_cyclesPullback_affineLine_surjective (k : Type u) [Field k] (σ : Type u)
+    [Unique σ] (X : Scheme.{u}) [CompactSpace X] [X.Over (Spec (.of k))]
+    [LocallyOfFiniteType (X ↘ Spec (.of k))] [𝔸(σ; X).Over (Spec (.of k))]
+    [LocallyOfFiniteType (𝔸(σ; X) ↘ Spec (.of k))] [(𝔸(σ; X) ↘ X).IsOver (Spec (.of k))]
+    [IsLocallyNoetherian 𝔸(σ; X)] {m : ℤ} :
+    Function.Surjective ((cycleClass (X := 𝔸(σ; X))).comp
+      (cyclesPullback k (𝔸(σ; X) ↘ X) 1 (m := m))) := by
+  have : CompactSpace 𝔸(σ; X) := QuasiCompact.compactSpace_of_compactSpace (𝔸(σ; X) ↘ X)
+  refine cycleClass_comp_cyclesPullback_surjective k _ 1 fun x j hj ↦ ?_
+  obtain rfl : j = 0 := by omega
+  let K := X.residueField x
+  let e : Spec (.of (MvPolynomial σ K)) ≅ Spec (.of (Polynomial K)) :=
+    Scheme.Spec.mapIso (MvPolynomial.uniqueAlgEquiv K σ).symm.toRingEquiv.toCommRingCatIso.op
+  have := subsingleton_chowGroup_zero_affineLine K
+  exact (ChowGroup.equivOfIso (AffineSpace.fiberIso σ X x ≪≫ e)).toEquiv.subsingleton
+
+end TauCeti.AlgebraicGeometry.Chow

@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.NumberField.FractionalIdeal
 public import Mathlib.RingTheory.ClassGroup.Basic
 public import Mathlib.RingTheory.FractionalIdeal.Norm
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
+public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.RingTheory.FractionalIdeal.Section
 import Mathlib.RingTheory.Norm.Basic
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
@@ -29,6 +30,8 @@ integral ideal; this clears the denominator of `I` by an integer rather than by 
 
 ## Main results
 
+* `NumberField.isFullLattice_fractionalIdeal`: an invertible fractional ideal is a full
+  `ℤ`-lattice in `K`.
 * `NumberField.relIndex_fractionalIdeal_eq_absNorm_div_absNorm`: the index of `J` in `I`, as
   additive subgroups of `K`, is `absNorm J / absNorm I`.
 * `NumberField.cardQuot_span_singleton_fractionalIdeal`: for a nonzero element `s` of a fractional
@@ -49,6 +52,16 @@ open scoped TensorProduct nonZeroDivisors
 namespace NumberField
 
 variable {K : Type*} [Field K] [NumberField K]
+
+/-- An invertible fractional ideal of a number field `K` is a full `ℤ`-lattice in `K`. -/
+instance isFullLattice_fractionalIdeal (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
+    (((I : FractionalIdeal (𝓞 K)⁰ K) : Submodule (𝓞 K) K).restrictScalars ℤ).IsFullLattice ℚ := by
+  have h : ((I : FractionalIdeal (𝓞 K)⁰ K) : Submodule (𝓞 K) K).restrictScalars ℤ =
+      Submodule.span ℤ (Set.range (basisOfFractionalIdeal K I)) := by
+    ext x
+    exact (mem_span_basisOfFractionalIdeal K).symm
+  rw [h]
+  infer_instance
 
 /-- **The index of a fractional ideal in a larger one is the ratio of the norms.**  For invertible
 fractional ideals `J ≤ I` of a number field, the index of `J` in `I`, as additive subgroups of the

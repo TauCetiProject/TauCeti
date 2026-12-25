@@ -171,7 +171,7 @@ theorem IntertwiningMap.nonempty_equiv_of_baseChange_ne_zero (φ : IntertwiningM
   rcases subsingleton_or_nontrivial A with hA | hA
   · have := Module.subsingleton A V
     have := Module.subsingleton A W
-    exact ⟨.mk (.ofSubsingleton V W) fun g ↦ Subsingleton.elim _ _⟩
+    exact ⟨.ofSubsingleton ρ σ⟩
   have hbij (m : Ideal A) [m.IsMaximal] : Function.Bijective (φ.baseChange m.ResidueField) :=
     have := hρ m
     have := hσ m

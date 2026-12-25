@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.Curve.Piecewise
-public import TauCeti.Geometry.Manifold.Lorentzian.Minkowski
+public import TauCeti.Geometry.Manifold.Lorentzian.Model.Minkowski
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Prod
 

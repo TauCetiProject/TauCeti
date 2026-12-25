@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.Ideal
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
+import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.RingTheory.Derivation.Ideal
 
 /-!
@@ -31,6 +32,9 @@ the corresponding dimension identity.
   vanishes exactly on derivations annihilating the kernel Hopf ideal.
 * `TauCeti.CommHopfAlgCat.lieSubalgebra_kernelHopfIdeal`: the closed-subgroup Lie algebra cut out by
   the kernel Hopf ideal is the kernel of the differential.
+* `CommHopfAlgCat.Hom.lieSubalgebra_kernelHopfIdeal_sup_eq_top_of_isIso`: if a closed
+  subgroup maps isomorphically to the target of a homomorphism, the Lie algebra is spanned by those
+  of the kernel and of that subgroup.
 * `TauCeti.CommHopfAlgCat.kernelLieEquiv`: the Lie algebra of the scheme-theoretic kernel is
   canonically Lie-equivalent to the kernel of the differential.
 * `TauCeti.CommHopfAlgCat.finrank_kernelLie`: the resulting equality of Lie algebra dimensions over
@@ -139,6 +143,33 @@ theorem lieSubalgebra_kernelHopfIdeal (f : H ⟶ K) :
   rw [HopfIdeal.mem_lieSubalgebra_iff, LieIdeal.mem_toLieSubalgebra, LieHom.mem_ker,
     derivationCompLieHom_apply]
   exact (derivationComp_eq_zero_iff_vanishes_kernelHopfIdeal f d).symm
+
+/-- If a closed subgroup `T` of `G`, cut out by `J`, maps isomorphically to the target of a
+homomorphism `G → Q`, given in coordinates by `ι`, then the Lie algebra of `G` is spanned by those
+of the kernel and of `T`. -/
+theorem _root_.CommHopfAlgCat.Hom.lieSubalgebra_kernelHopfIdeal_sup_eq_top_of_isIso {k : Type u}
+    [CommRing k] {Q G : _root_.CommHopfAlgCat.{u} k} (ι : Q ⟶ G) (J : HopfIdeal k G)
+    [IsIso (ι ≫ CommHopfAlgCat.mkQuotient G J)] :
+    ((kernelHopfIdeal ι).lieSubalgebra (B := k)).toSubmodule ⊔
+      (J.lieSubalgebra (B := k)).toSubmodule = ⊤ := by
+  let e := asIso (ι ≫ CommHopfAlgCat.mkQuotient G J)
+  have h₁ : e.inv.hom.comp e.hom.hom = BialgHom.id k _ :=
+    congrArg CommHopfAlgCat.Hom.hom e.hom_inv_id
+  have h₂ : e.hom.hom.comp e.inv.hom = BialgHom.id k _ :=
+    congrArg CommHopfAlgCat.Hom.hom e.inv_hom_id
+  -- The composite of the two differentials is that of the isomorphism from `T` to the target.
+  have hcomp : ⇑((derivationCompLieHom (B := k) ι.hom : _ →ₗ[k] _) ∘ₗ
+      (J.quotientLieHom (B := k)).toLinearMap) = derivationComp (B := k) e.hom.hom := by
+    ext1 d
+    simp only [LinearMap.comp_apply, LieHom.coe_toLinearMap, derivationCompLieHom_apply,
+      HopfIdeal.quotientLieHom_apply]
+    exact (LinearMap.congr_fun (derivationComp_comp _ _) d).symm
+  have hbij := Function.bijective_iff_has_inverse.mpr ⟨derivationComp (B := k) e.inv.hom,
+    derivationComp_derivationComp_eq_self_of_comp_eq_id _ _ h₂,
+    derivationComp_derivationComp_eq_self_of_comp_eq_id _ _ h₁⟩
+  rw [← hcomp] at hbij
+  rw [lieSubalgebra_kernelHopfIdeal, HopfIdeal.lieSubalgebra_eq_range]
+  exact (LinearMap.bijective_comp_iff.mp hbij).2.1.symm.sup_eq_top
 
 /-- The subtype of a Lie ideal and the subtype of its underlying Lie subalgebra are canonically
 Lie-equivalent. -/

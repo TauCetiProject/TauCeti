@@ -27,6 +27,12 @@ scattering matrix does not change between `T` and `t`
 `(T, ∞)`, `T ≥ 0`, has `m = -E~(T, ·) / E(T, ·)` on the upper half-plane
 (`TauCeti.diracWeylFunction_eq_of_ae_eq_zero`).
 
+Cutting `q` off to `[0, T]` does not change `E(T, ·)` and `E~(T, ·)`
+(`TauCeti.diracHermiteBiehler_indicator`, `TauCeti.diracHermiteBiehlerDirichlet_indicator`), so the
+Weyl function of the truncated potential is `-E~(T, ·) / E(T, ·)`
+(`TauCeti.diracWeylFunction_indicator_Icc`), and these converge to `m` as `T → ∞`
+(`TauCeti.tendsto_diracWeylFunction_indicator_Icc`).
+
 ## References
 
 * R. Romanov, *Canonical systems and de Branges spaces*, arXiv:1408.6022, §8, Theorem 15.
@@ -77,5 +83,27 @@ theorem diracWeylFunction_eq_of_ae_eq_zero (hq : LocallyIntegrableOn q (Ici 0)) 
   refine (neg_div_diracHermiteBiehler_eq_of_ae_eq_zero
     (hq.integrableOn_Icc_of_Ici t) ⟨hT, ht⟩ ?_ z).symm
   filter_upwards [h] with u hu hmem using hu hmem.1
+
+/-! ### Truncated potentials -/
+
+/-- **The Weyl function of a truncated potential** is the Weyl approximant: for the potential cut
+off to `[0, T]`, `m_T(z) = -E~(T, z) / E(T, z)`. -/
+theorem diracWeylFunction_indicator_Icc {T : ℝ} (hq : IntegrableOn q (Icc 0 T)) (hT : 0 ≤ T)
+    (hz : 0 < z.im) :
+    diracWeylFunction ((Icc 0 T).indicator q) z =
+      -diracHermiteBiehlerDirichlet q T z / diracHermiteBiehler q T z := by
+  rw [diracWeylFunction_eq_of_ae_eq_zero
+    (hq.locallyIntegrableOn_indicator measurableSet_Icc.nullMeasurableSet) hT
+    (ae_indicator_Icc_eq_zero_of_mem_Ioi q 0 T) hz,
+    diracHermiteBiehler_indicator hT, diracHermiteBiehlerDirichlet_indicator hT]
+
+/-- The Weyl functions of the truncated potentials converge to that of the potential. -/
+theorem tendsto_diracWeylFunction_indicator_Icc (hq : LocallyIntegrableOn q (Ici 0))
+    (hz : 0 < z.im) :
+    Tendsto (fun T ↦ diracWeylFunction ((Icc 0 T).indicator q) z) atTop
+      (𝓝 (diracWeylFunction q z)) :=
+  (tendsto_neg_div_diracWeylFunction hq hz).congr' <| by
+    filter_upwards [eventually_ge_atTop 0] with T hT
+    exact (diracWeylFunction_indicator_Icc (hq.integrableOn_Icc_of_Ici T) hT hz).symm
 
 end TauCeti

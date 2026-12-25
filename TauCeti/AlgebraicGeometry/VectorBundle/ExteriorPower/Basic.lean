@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.LocallyFree
+public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Quasicoherent
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Stalk
 import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
@@ -31,6 +32,8 @@ a monomorphism.
   a finite free sheaf as the free sheaf on subsets of its basis;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_exteriorPower_apply`: the rank of
   `⋀ⁿ E` at `x` is `(E.rank x).choose n`;
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_exteriorPower_eq_one`: if `E` has
+  constant rank `r`, then `⋀ʳ E` has rank one;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.mono_exteriorPower_map`: when the local rings
   of `X` are domains, `⋀ⁿ φ` is a monomorphism for every monomorphism `φ`.
 
@@ -72,13 +75,6 @@ exterior power of its underlying `𝒪_X`-module. -/
 lemma exteriorPower_obj_obj (n : ℕ) (E : FiniteLocallyFreeSheaf X) :
     ((exteriorPower X n).obj E).obj = (SheafOfModules.exteriorPower X.sheaf n).obj E.obj :=
   (rfl)
-
-/-- The exterior power of a finite locally free `𝒪_X`-module is quasi-coherent. -/
-instance isQuasicoherent_exteriorPower (n : ℕ) (M : X.Modules) [M.IsLocallyFree]
-    [M.IsFinitePresentation] :
-    ((SheafOfModules.exteriorPower X.sheaf n).obj M : X.Modules).IsQuasicoherent :=
-  inferInstanceAs
-    (((exteriorPower X n).obj ⟨M, inferInstance, inferInstance⟩).obj.IsQuasicoherent)
 
 /-- The exterior power of a finite locally free `𝒪_X`-module is of finite type. -/
 instance isFiniteType_exteriorPower (n : ℕ) (M : X.Modules) [M.IsLocallyFree]
@@ -147,6 +143,11 @@ theorem rank_exteriorPower_apply (n : ℕ) (E : FiniteLocallyFreeSheaf X) (x : X
   exact (congrArg Nat.card
     (SheafOfModules.GeneratingSections.exteriorPower_I (R := X.sheaf) σ n)).trans
       (Set.powersetCard.card _ _)
+
+/-- The top exterior power of a finite locally free sheaf of constant rank `k` has rank one. -/
+theorem rank_exteriorPower_eq_one {k : ℕ} {E : FiniteLocallyFreeSheaf X} (hk : ∀ x, E.rank x = k)
+    (x : X) : ((exteriorPower X k).obj E).rank x = 1 := by
+  rw [rank_exteriorPower_apply, hk, Nat.choose_self]
 
 end FiniteLocallyFreeSheaf
 

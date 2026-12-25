@@ -37,8 +37,9 @@ their value on `ε`. In particular an `R`-algebra endomorphism `f` of `R[ε]` mu
 `ε`-coefficients by that of `f ε`, and over a reduced semiring `f ε` has zero `R`-component, so
 `f ε = (f ε).snd • ε`. Over a nontrivial semiring `ε` is a nonzero nilpotent, so the dual numbers
 are neither reduced nor a field; over a field, the maximal ideal `(ε)` squares to zero. The dual
-numbers are free of rank two on the basis `1, ε`, so linear maps out of them are determined by
-their values on `1` and `ε`, while linear maps into them are determined by their two coefficients
+numbers are generated as an algebra by `ε` (`DualNumber.adjoin_eps`). They are free of rank two on
+the basis `1, ε`, so linear maps out of them are determined by their values on `1` and `ε`, while
+linear maps into them are determined by their two coefficients
 (`DualNumber.linearMap_ext_fstHom_sndHom`).
 -/
 
@@ -195,6 +196,15 @@ theorem eq_snd_smul_eps_iff (x : R[ε]) : x = x.snd • ε ↔ x.fst = 0 := by
   refine ⟨fun h ↦ by rw [h, fst_smul, fst_eps, smul_zero], fun h ↦ ?_⟩
   conv_lhs => rw [← inl_fst_add_inr_snd_eq x]
   rw [h, inl_zero, zero_add, inr_eq_smul_eps]
+
+variable (R) in
+/-- The dual numbers are generated as an algebra by `ε`. -/
+@[simp]
+theorem adjoin_eps : Algebra.adjoin R {(ε : R[ε])} = ⊤ := by
+  have h := range_inlAlgHom_sup_adjoin_eps (R := R) (A := R)
+  rwa [sup_eq_right.mpr] at h
+  rintro _ ⟨c, rfl⟩
+  exact Subalgebra.algebraMap_mem _ c
 
 end DualNumber
 

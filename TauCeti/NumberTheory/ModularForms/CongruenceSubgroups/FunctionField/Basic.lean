@@ -50,6 +50,8 @@ are those pulled back from level-one functions with coefficients in `ℚ(ζ_N)`,
 
 ## Main declarations
 
+* `TauCeti.laurentQExpansion_cuspDatumInftyGamma`: the expansion at `∞` of a function on `X(N)` is
+  that of its pullback to the upper half-plane.
 * `TauCeti.modularFunctionField`: the field `F_N`.
 * `TauCeti.mem_modularFunctionField`: membership in `F_N` through the expansion at `∞`.
 * `TauCeti.compactifiedQuotientComap_mem_modularFunctionField_iff`: the pullback from `X(M)`,
@@ -102,6 +104,16 @@ def modularFunctionField (N : ℕ) [NeZero N] :
   coeffSubfield (cuspDatumInftyGamma N) (Subfield.closure {z : ℂ | z ^ N = 1})
 
 variable {M N : ℕ} [NeZero M] [NeZero N]
+
+/-- The Laurent expansion at `∞` of a function on `X(N)` is the Laurent `q`-expansion, in
+`q = exp (2πiτ / N)`, of its pullback to `ℍ`. -/
+theorem laurentQExpansion_cuspDatumInftyGamma
+    (F : MeromorphicFunction
+      ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient) :
+    laurentQExpansion (cuspDatumInftyGamma N) F =
+      UpperHalfPlane.laurentQExpansion N fun τ ↦ F.finitePart (ofQuotient (Quotient.mk _ τ)) := by
+  rw [laurentQExpansion_apply, cuspDatumInftyGamma_width, cuspDatumInftyGamma_scaling]
+  simp
 
 /-- `F_N` is the subfield of the meromorphic functions on `X(N)` with coefficients in `ℚ(ζ_N)`
 at the normalized cusp datum of `∞`. -/
