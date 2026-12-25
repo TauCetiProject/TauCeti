@@ -71,9 +71,9 @@ theorem exists_contMDiffOn_retraction (h : IsImmersionAt I J n f x) (hf : IsEmbe
       ContMDiffOn J I n r V ∧ ∀ y, f y ∈ V → r (f y) = y := by
   obtain ⟨U, W, r, hU, hxU, hW, hUW, hr, hrf⟩ := h.exists_contMDiffOn_leftInverse
   obtain ⟨O, hO, hOf⟩ := hf.isInducing.isOpen_iff.mp hU
-  have hxO : f x ∈ O := by change x ∈ f ⁻¹' O; rwa [hOf]
-  exact ⟨W ∩ O, hW.inter hO, ⟨hUW hxU, hxO⟩, r, hr.mono inter_subset_left,
-    fun y hy ↦ hrf (by rw [← hOf]; exact hy.2)⟩
+  have hmemO (y : M) : f y ∈ O ↔ y ∈ U := by rw [← hOf, Set.mem_preimage]
+  exact ⟨W ∩ O, hW.inter hO, ⟨hUW hxU, (hmemO x).2 hxU⟩, r, hr.mono inter_subset_left,
+    fun y hy ↦ hrf ((hmemO y).1 hy.2)⟩
 
 omit [I.Boundaryless] in
 /-- A map `g` which is `C^n` at `p`, with `g p = f x`, and which near `p` takes values in the image
@@ -88,21 +88,22 @@ theorem exists_contMDiffAt_comp_eventuallyEq (h : IsImmersionAt I J n f x) (hf :
   let h' := h.isImmersionAtOfComplement_complement
   obtain ⟨W, r, -, hUW, hr, hrf⟩ := h'.exists_contMDiffOn_leftInverse_domChart
   obtain ⟨O, hO, hOf⟩ := hf.isInducing.isOpen_iff.mp h'.domChart.open_source
-  have hxO : f x ∈ O := by change x ∈ f ⁻¹' O; rw [hOf]; exact h'.mem_domChart_source
+  have hmemO (y : M) : f y ∈ O ↔ y ∈ h'.domChart.source := by rw [← hOf, Set.mem_preimage]
+  have hxO : f x ∈ O := (hmemO x).2 h'.mem_domChart_source
   have hgW : g p ∈ W := hgp ▸ hUW h'.mem_domChart_source
   have hgO : ∀ᶠ q in 𝓝 p, g q ∈ O :=
     hg.continuousAt.preimage_mem_nhds (hO.mem_nhds (hgp ▸ hxO))
   have hmem : ∀ᶠ q in 𝓝 p, g q ∈ W := by
     filter_upwards [hgO, hrange] with q hqO ⟨y, hy⟩
-    have hyU : y ∈ h'.domChart.source := by rw [← hOf]; simpa [hy] using hqO
-    exact hy ▸ hUW hyU
+    rw [← hy] at hqO ⊢
+    exact hUW ((hmemO y).1 hqO)
   refine ⟨r ∘ g, ((hr _ hgW).comp p hg.contMDiffWithinAt fun _ hq ↦ hq).contMDiffAt hmem, by
     rw [Function.comp_apply, hgp]
     exact hrf h'.mem_domChart_source, ?_⟩
   filter_upwards [hgO, hrange] with q hqO ⟨y, hy⟩
-  have hyU : y ∈ h'.domChart.source := by rw [← hOf]; simpa [hy] using hqO
+  rw [← hy] at hqO
   rw [Function.comp_apply, Function.comp_apply, ← hy]
-  exact congrArg f (hrf hyU)
+  exact congrArg f (hrf ((hmemO y).1 hqO))
 
 end Local
 
