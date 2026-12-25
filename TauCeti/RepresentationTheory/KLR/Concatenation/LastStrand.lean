@@ -172,7 +172,7 @@ theorem mem_span_mul_psi_mul_sup_range_concat (z : QuiverHeckeAlgebra P (n + 2))
 /-- **Mackey spanning for different last colours.** Between distinct last-colour idempotents
 every element of `Rₙ₊₂` is a linear combination of products through the last crossing, with
 both coefficients in the image of `Rₙ₊₁` on the initial strands. -/
-theorem lastColorIdempotent_mul_mul_mem_span (i j : I) (hij : i ≠ j)
+theorem lastColorIdempotent_mul_mul_lastColorIdempotent_mem_span (i j : I) (hij : i ≠ j)
     (z : QuiverHeckeAlgebra P (n + 2)) :
     proj i * z * proj j ∈
       Submodule.span k

@@ -54,8 +54,8 @@ theorem mem_span_mul_mkAlgHom_psi_mul_sup_range_concat
 
 /-- For different last colours, the cyclotomic corner is spanned by products through the last
 crossing, with both coefficients placed from the cyclotomic algebra on the initial strands. -/
-theorem mkAlgHom_lastColorIdempotent_mul_mul_mem_span (i j : I) (hij : i ≠ j)
-    (z : CyclotomicQuiverHeckeAlgebra P (n + 2) Λ) :
+theorem mkAlgHom_lastColorIdempotent_mul_mul_lastColorIdempotent_mem_span
+    (i j : I) (hij : i ≠ j) (z : CyclotomicQuiverHeckeAlgebra P (n + 2) Λ) :
     mkAlgHom (lastColorIdempotent P (n + 1) i) * z *
         mkAlgHom (lastColorIdempotent P (n + 1) j) ∈
       Submodule.span k {z | ∃ a b,
@@ -65,7 +65,7 @@ theorem mkAlgHom_lastColorIdempotent_mul_mul_mem_span (i j : I) (hij : i ≠ j)
           initialBlockMap P Λ (n + 1) (n + 2) (by omega) b = z} := by
   obtain ⟨w, rfl⟩ := mkAlgHom_surjective z
   simp only [← map_mul]
-  have hw := QuiverHeckeAlgebra.lastColorIdempotent_mul_mul_mem_span i j hij w
+  have hw := QuiverHeckeAlgebra.lastColorIdempotent_mul_mul_lastColorIdempotent_mem_span i j hij w
   have hm := Submodule.mem_map_of_mem (f := (mkAlgHom (Λ := Λ)).toLinearMap) hw
   rw [Submodule.map_span] at hm
   refine (Submodule.span_mono ?_) hm
