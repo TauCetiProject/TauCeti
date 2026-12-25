@@ -368,7 +368,9 @@ theorem symplectizationPartialDiffeomorph_target [Nonempty S] :
     hσ.range_flowOf_comp (hZ.of_le (by simp)) hc]
 
 /-- **The inverse of the flow-out of a section** sends a point off the skeleton to its crossing time
-and its projection to the section. -/
+and its projection to the section. The left-hand side is the `simp` normal form of `Φ.symm x` for a
+partial diffeomorphism `Φ` (`PartialDiffeomorph.symm_toPartialEquiv`), so `simp` computes `Φ.symm x`
+as well. -/
 @[simp]
 theorem symplectizationPartialDiffeomorph_symm_apply [Nonempty S] {x : M}
     (hx : x ∉ liouvilleSkeleton Z) :

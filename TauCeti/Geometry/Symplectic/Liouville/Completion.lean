@@ -275,8 +275,8 @@ theorem exists_flowOf_mem (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.in
   rw [h.isNondegenerate.interior_injective (hZ.trans hZ'.symm)]
   exact hW x
 
-/-- **A nonempty completion of a Liouville domain is finite-dimensional**, since the Liouville domain
-is nonempty too (`TauCeti.IsLiouvilleDomain.finiteDimensional`). -/
+/-- **A nonempty completion of a Liouville domain is finite-dimensional**, since the Liouville
+domain is nonempty too (`TauCeti.IsLiouvilleDomain.finiteDimensional`). -/
 theorem finiteDimensional [T2Space M] [I.Boundaryless] (h : IsLiouvilleCompletion ω α W) (x : M) :
     FiniteDimensional ℝ E := by
   obtain ⟨_, -, -, hW⟩ := h.exists_isCompleteVectorField
