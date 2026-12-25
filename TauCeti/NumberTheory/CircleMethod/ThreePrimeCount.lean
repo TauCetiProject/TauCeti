@@ -17,7 +17,9 @@ The circle method counts representations `N = p₁ + p₂ + p₃` through two qu
   two free summands it is `∑_{n₁ + n₂ < N} Λ(n₁) Λ(n₂) Λ(N - n₁ - n₂)`
   (`TauCeti.threePrimeWeight_eq_sum_sum`).
 * `TauCeti.threePrimeCount N = R(N)`, the number of ordered triples of primes with sum `N`
-  (`TauCeti.threePrimeCount_eq_ncard`). It is positive exactly when `N` is a sum of three
+  (`TauCeti.threePrimeCount_eq_ncard`). In terms of two free summands it is the number of pairs
+  of primes `(p₁, p₂)` with `p₁ + p₂ < N` and `N - p₁ - p₂` prime
+  (`TauCeti.threePrimeCount_eq_card_pairs`). It is positive exactly when `N` is a sum of three
   primes (`TauCeti.threePrimeCount_pos_iff`).
 
 Both vanish for `N ≤ 5`, since three integers that are at least `2` sum to at least `6`.
@@ -77,14 +79,24 @@ theorem threePrimeWeight_nonneg (N : ℕ) : 0 ≤ threePrimeWeight N :=
   sum_nonneg fun _ _ ↦ mul_nonneg (mul_nonneg ArithmeticFunction.vonMangoldt_nonneg
     ArithmeticFunction.vonMangoldt_nonneg) ArithmeticFunction.vonMangoldt_nonneg
 
+/-- `r(N)` is the sum over any set `s` of admissible triples that contains every admissible
+triple whose summands are all at least `2`: the other triples have a summand `1`. -/
+private theorem threePrimeWeight_eq_sum_of_subset {N : ℕ} (s : Finset (ℕ × ℕ × ℕ))
+    (hs : s ⊆ {x ∈ Icc 1 N ×ˢ Icc 1 N ×ˢ Icc 1 N | x.1 + x.2.1 + x.2.2 = N})
+    (h : ∀ x : ℕ × ℕ × ℕ, x.1 + x.2.1 + x.2.2 = N → 2 ≤ x.1 → 2 ≤ x.2.1 → 2 ≤ x.2.2 → x ∈ s) :
+    threePrimeWeight N = ∑ x ∈ s, Λ x.1 * Λ x.2.1 * Λ x.2.2 := by
+  refine (sum_subset hs fun x hx hxs ↦ ?_).symm
+  simp only [mem_filter, mem_product, mem_Icc] at hx
+  obtain ⟨⟨⟨h₁, -⟩, ⟨h₂, -⟩, ⟨h₃, -⟩⟩, hsum⟩ := hx
+  have : x.1 = 1 ∨ x.2.1 = 1 ∨ x.2.2 = 1 := by
+    by_contra! hne
+    exact hxs (h x hsum (by omega) (by omega) (by omega))
+  rcases this with h | h | h <;> simp [h]
+
 /-- `r(N) = 0` for `N ≤ 5`: three summands that are at least `2` sum to at least `6`, so one of
 the summands is `1`, and `Λ(1) = 0`. -/
 theorem threePrimeWeight_eq_zero_of_le_five {N : ℕ} (hN : N ≤ 5) : threePrimeWeight N = 0 := by
-  refine sum_eq_zero fun x hx ↦ ?_
-  simp only [mem_filter, mem_product, mem_Icc] at hx
-  obtain ⟨⟨⟨h₁, -⟩, ⟨h₂, -⟩, ⟨h₃, -⟩⟩, hsum⟩ := hx
-  have : x.1 = 1 ∨ x.2.1 = 1 ∨ x.2.2 = 1 := by omega
-  rcases this with h | h | h <;> simp [h]
+  rw [threePrimeWeight_eq_sum_of_subset ∅ (empty_subset _) fun _ _ _ _ _ ↦ by omega, sum_empty]
 
 /-- **The integral representation** of the weighted count:
 `r(N) = ∫₀¹ S(α)³ e(-Nα) dα`, where `S(α) = ∑_{n=1}^N Λ(n) e(nα)`. -/
@@ -130,6 +142,32 @@ theorem threePrimeCount_eq_ncard (N : ℕ) :
   ext x
   exact mem_threePrimeCount_finset
 
+/-- `R(N)` with the third prime eliminated: the number of pairs of primes `(p₁, p₂)` with
+`p₁ + p₂ < N` and `N - p₁ - p₂` prime. -/
+theorem threePrimeCount_eq_card_pairs (N : ℕ) :
+    threePrimeCount N = #{x ∈ Icc 1 N ×ˢ Icc 1 N |
+      x.1.Prime ∧ x.2.Prime ∧ x.1 + x.2 < N ∧ (N - x.1 - x.2).Prime} := by
+  rw [threePrimeCount_def]
+  refine card_nbij' (fun x ↦ (x.1, x.2.1)) (fun x ↦ (x.1, x.2, N - x.1 - x.2)) ?_ ?_ ?_ ?_
+  · rintro x hx
+    rw [mem_coe, mem_threePrimeCount_finset] at hx
+    obtain ⟨h₁, h₂, h₃, hsum⟩ := hx
+    have := h₁.one_le
+    have := h₂.one_le
+    have := h₃.one_le
+    simp only [mem_coe, mem_filter, mem_product, mem_Icc]
+    refine ⟨⟨⟨by omega, by omega⟩, by omega, by omega⟩, h₁, h₂, by omega, ?_⟩
+    rwa [show N - x.1 - x.2.1 = x.2.2 by omega]
+  · rintro x hx
+    simp only [mem_coe, mem_filter] at hx
+    rw [mem_coe, mem_threePrimeCount_finset]
+    exact ⟨hx.2.1, hx.2.2.1, hx.2.2.2.2, by dsimp only; omega⟩
+  · rintro x hx
+    rw [mem_coe, mem_threePrimeCount_finset] at hx
+    exact Prod.ext rfl (Prod.ext rfl (by dsimp only; omega))
+  · rintro x -
+    rfl
+
 /-- `R(N)` is positive exactly when `N` is a sum of three primes. -/
 theorem threePrimeCount_pos_iff {N : ℕ} :
     0 < threePrimeCount N ↔
@@ -148,20 +186,6 @@ theorem threePrimeCount_eq_zero_of_le_five {N : ℕ} (hN : N ≤ 5) : threePrime
   omega
 
 /-! ### Small values -/
-
-/-- `r(N)` is the sum over any set `s` of admissible triples that contains every admissible
-triple whose summands are all at least `2`: the other triples have a summand `1`. -/
-private theorem threePrimeWeight_eq_sum_of_subset {N : ℕ} (s : Finset (ℕ × ℕ × ℕ))
-    (hs : s ⊆ {x ∈ Icc 1 N ×ˢ Icc 1 N ×ˢ Icc 1 N | x.1 + x.2.1 + x.2.2 = N})
-    (h : ∀ x : ℕ × ℕ × ℕ, x.1 + x.2.1 + x.2.2 = N → 2 ≤ x.1 → 2 ≤ x.2.1 → 2 ≤ x.2.2 → x ∈ s) :
-    threePrimeWeight N = ∑ x ∈ s, Λ x.1 * Λ x.2.1 * Λ x.2.2 := by
-  refine (sum_subset hs fun x hx hxs ↦ ?_).symm
-  simp only [mem_filter, mem_product, mem_Icc] at hx
-  obtain ⟨⟨⟨h₁, -⟩, ⟨h₂, -⟩, ⟨h₃, -⟩⟩, hsum⟩ := hx
-  have : x.1 = 1 ∨ x.2.1 = 1 ∨ x.2.2 = 1 := by
-    by_contra! hne
-    exact hxs (h x hsum (by omega) (by omega) (by omega))
-  rcases this with h | h | h <;> simp [h]
 
 /-- `r(6) = (log 2)³`, from the single triple `(2, 2, 2)`. -/
 theorem threePrimeWeight_six : threePrimeWeight 6 = Real.log 2 ^ 3 := by
