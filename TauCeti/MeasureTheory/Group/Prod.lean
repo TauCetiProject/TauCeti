@@ -23,13 +23,13 @@ the base and each fibre. Likewise, on a product `μ.prod P` with `μ` right inva
 arbitrary, translating the first coordinate by a constant or by a further variable preserves almost
 everywhere strong measurability.
 
-Suppose `G` is a σ-compact Hausdorff group with measurable multiplication `MeasurableMul₂ G` and
-measurable inversion, and `F` is a σ-compact Hausdorff space, with open sets measurable in both
-spaces. A measure on `G × F` that is finite on compact sets and invariant under left translations
-in the first factor is the product of any chosen Haar measure on `G` and a transverse measure
-finite on compact sets. The transverse factor is unique among s-finite measures. The proof
-restricts the first coordinate to a compact cell of positive Haar measure, takes the second
-marginal, and normalizes by the Haar measure of the cell.
+Suppose `G` is a σ-compact group with measurable multiplication `MeasurableMul₂ G` and measurable
+inversion, and `F` is a σ-compact space, where both are R₁ spaces (for instance Hausdorff) whose
+open sets are measurable. A measure on `G × F` that is finite on compact sets and invariant under
+left translations in the first factor is the product of any chosen Haar measure on `G` and a
+transverse measure finite on compact sets. The transverse factor is unique among s-finite measures.
+The proof restricts the first coordinate to a closed compact cell of positive Haar measure, takes
+the second marginal, and normalizes by the Haar measure of the cell.
 The comparison over compact windows uses Mathlib's
 `MeasureTheory.measure_eq_div_smul` from `Mathlib.MeasureTheory.Group.Prod`.
 
@@ -224,7 +224,7 @@ theorem isMulLeftInvariant_map_fst_restrict_prod
     ← prod_preimage_left] at heq
 
 variable [TopologicalSpace G] [Group G] [MeasurableSpace G]
-  [MeasurableMul₂ G] [MeasurableInv G] [OpensMeasurableSpace G] [T2Space G] [SigmaCompactSpace G]
+  [MeasurableMul₂ G] [MeasurableInv G] [OpensMeasurableSpace G] [R1Space G] [SigmaCompactSpace G]
   [TopologicalSpace F] [MeasurableSpace F]
 
 @[to_additive measure_prod_eq_of_subset_compact_add]
@@ -244,7 +244,7 @@ private theorem measure_prod_eq_of_subset_compact (η : Measure G) [η.IsHaarMea
     map_fst_restrict_prod_apply μ univ T hA, inter_univ, ENNReal.div_eq_inv_mul] at hmarg
   exact hmarg.trans (mul_comm _ _)
 
-variable [OpensMeasurableSpace F] [T2Space F] [SigmaCompactSpace F]
+variable [OpensMeasurableSpace F] [R1Space F] [SigmaCompactSpace F]
 
 /-- A measure finite on compact sets and invariant under all left translations in the first
 factor is a product of any chosen Haar measure and a transverse measure finite on compact sets. -/
@@ -255,7 +255,10 @@ theorem exists_eq_prod_of_map_mul_fst_eq (η : Measure G) [η.IsHaarMeasure]
     (μ : Measure (G × F)) [IsFiniteMeasureOnCompacts μ]
     (hμ : ∀ a : G, μ.map (fun p ↦ (a * p.1, p.2)) = μ) :
     ∃ ν : Measure F, IsFiniteMeasureOnCompacts ν ∧ μ = η.prod ν := by
-  obtain ⟨C, hC, hC0⟩ := η.exists_isCompact_measure_ne_zero (NeZero.ne η)
+  obtain ⟨C, hC, hCm, hC0⟩ : ∃ C : Set G, IsCompact C ∧ MeasurableSet C ∧ η C ≠ 0 := by
+    obtain ⟨C, hC, hC0⟩ := η.exists_isCompact_measure_ne_zero (NeZero.ne η)
+    exact ⟨closure C, hC.closure, isClosed_closure.measurableSet,
+      (measure_pos_of_superset subset_closure hC0).ne'⟩
   let ν₀ := (μ.restrict (C ×ˢ univ)).map Prod.snd
   let ν := (η C)⁻¹ • ν₀
   have : IsFiniteMeasureOnCompacts ν₀ :=
@@ -269,10 +272,11 @@ theorem exists_eq_prod_of_map_mul_fst_eq (η : Measure G) [η.IsHaarMeasure]
   symm
   apply prod_eq
   intro A T hA hT
-  let Tn (n : ℕ) := T ∩ compactCovering F n
+  let Tn (n : ℕ) := T ∩ closure (compactCovering F n)
+  have hTm (n : ℕ) : MeasurableSet (Tn n) := hT.inter isClosed_closure.measurableSet
   have hTn : Monotone Tn := fun n m hnm ↦ inter_subset_inter_right _
-    (compactCovering_subset F hnm)
-  have hcover : ⋃ n, Tn n = T := by simp [Tn, ← inter_iUnion, iUnion_compactCovering]
+    (closure_mono (compactCovering_subset F hnm))
+  have hcover : ⋃ n, Tn n = T := by simp [Tn, ← inter_iUnion, iUnion_closure_compactCovering]
   have hprod : ⋃ n, A ×ˢ Tn n = A ×ˢ T := by rw [← prod_iUnion, hcover]
   have hAn : Monotone (fun n ↦ A ×ˢ Tn n) := fun i j hij ↦
     Set.prod_mono Subset.rfl (hTn hij)
@@ -282,10 +286,9 @@ theorem exists_eq_prod_of_map_mul_fst_eq (η : Measure G) [η.IsHaarMeasure]
     _ = ⨆ n, η A * ν (Tn n) := by
       apply iSup_congr
       intro n
-      rw [hν (Tn n) (hT.inter (isCompact_compactCovering F n).measurableSet)]
-      exact measure_prod_eq_of_subset_compact η μ hμ hC.measurableSet hC0 hC.measure_ne_top
-        A hA (Tn n) (hT.inter (isCompact_compactCovering F n).measurableSet)
-        (compactCovering F n) (isCompact_compactCovering F n) inter_subset_right
+      rw [hν (Tn n) (hTm n)]
+      exact measure_prod_eq_of_subset_compact η μ hμ hCm hC0 hC.measure_ne_top A hA (Tn n) (hTm n)
+        _ (isCompact_compactCovering F n).closure inter_subset_right
     _ = η A * ν T := by rw [← ENNReal.mul_iSup, ← hνsup]
 
 /-- For a measure finite on compact sets and invariant under all left translations in the first
