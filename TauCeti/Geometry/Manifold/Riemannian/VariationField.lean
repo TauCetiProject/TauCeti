@@ -24,9 +24,10 @@ tangent vector at `γ t`.  Hypotheses on a variation are stated on the uncurried
 In a Riemannian manifold with its Levi-Civita connection, this file records pointwise derivative
 formulas valid at every parameter where the family is `C²`. These give the transverse derivative
 of the squared speed of the curves `F s` in the ambient or a bundled metric, and the product rule
-for `⟪V, γ'⟫` along `γ`.  They are the pointwise content of the Gauss lemma
-(`TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Basic`) and of the first variation of energy
-(`TauCeti.Geometry.Manifold.Riemannian.FirstVariation.Basic`).
+for `⟪V, γ'⟫` along `γ`.  They are the pointwise content of the first variation of energy
+(`TauCeti.Geometry.Manifold.Riemannian.FirstVariation.Basic`).  The versions for a nondegenerate
+metric of any signature, from which the Gauss lemma is proved, are in
+`TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.MetricVariation`.
 
 ## Main results
 

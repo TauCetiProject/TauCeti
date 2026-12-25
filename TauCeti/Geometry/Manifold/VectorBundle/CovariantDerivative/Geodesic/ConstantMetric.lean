@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Gauss
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.ModelSpace
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Christoffel
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.ModelSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 
 /-!
@@ -50,21 +50,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {B : E →L[ℝ] E →L[ℝ] ℝ} {hsymm : B.toBilinForm.IsSymm} {hnd : B.toBilinForm.Nondegenerate}
   {cov : CovariantDerivative 𝓘(ℝ, E) E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x)}
 
-/-- The Christoffel map of a Levi-Civita connection of a constant metric vanishes. -/
-theorem IsLeviCivitaConnection.christoffelMap_const
-    (h : (const B hsymm hnd : ContMDiffNondegenerateMetric (M := E) ∞).IsLeviCivitaConnection cov)
-    {ι : Type*} [Fintype ι] (b : Basis ι ℝ E) (x v u : E) :
-    christoffelMap b (cov.isCovariantDerivativeOn
-      (s := (trivializationAt E (TangentSpace 𝓘(ℝ, E)) x).baseSet)) x v u = 0 := by
-  rw [h.christoffelMap_apply_eq_christoffelSecondKind b (by simp) (by simp) (by simp)]
-  have hconst : (const B hsymm hnd : ContMDiffNondegenerateMetric (M := E) ∞).chartMetric x =
-      fun _ ↦ B := funext fun z ↦ chartMetric_const B hsymm hnd x z
-  have hzero : christoffelFirstKind (fun _ : E ↦ B) (extChartAt 𝓘(ℝ, E) x x) u v = 0 := by
-    ext w
-    simp
-  rw [hconst, christoffelSecondKind_apply, hzero, map_zero]
-
-/-- **The affine lines are the geodesics** of a constant metric through each point. -/
+/-- **Affine lines are geodesics** of a constant metric. -/
 theorem IsLeviCivitaConnection.isGeodesicOn_const_add_smul
     (h : (const B hsymm hnd : ContMDiffNondegenerateMetric (M := E) ∞).IsLeviCivitaConnection cov)
     (p v : E) : cov.IsGeodesicOn (fun t : ℝ ↦ p + t • v) univ := by
@@ -76,25 +62,14 @@ theorem IsLeviCivitaConnection.isGeodesicOn_const_add_smul
     simp only [extChartAt_model_space_eq_id, PartialEquiv.refl_coe, Function.id_comp,
       derivWithin_univ, hd, deriv_const]
 
-omit [FiniteDimensional ℝ E] in
-/-- The position and velocity at time `0` of an affine line. -/
-private theorem curveVelocityLift_add_smul (p v : E) :
-    curveVelocityLift 𝓘(ℝ, E) (fun t : ℝ ↦ p + t • v) 0 =
-      TotalSpace.mk' E p (v : TangentSpace 𝓘(ℝ, E) p) := by
-  have h : HasDerivAt (fun t : ℝ ↦ p + t • v) v 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add p
-  rw [curveVelocityLift_apply]
-  refine TotalSpace.ext (by simp) (heq_of_eq ?_)
-  rw [curveVelocity_apply, mfderiv_eq_fderiv]
-  exact h.deriv
-
 /-- The exponential map of a constant metric is defined on every tangent vector. -/
 theorem IsLeviCivitaConnection.expDomain_const
     (h : (const B hsymm hnd : ContMDiffNondegenerateMetric (M := E) ∞).IsLeviCivitaConnection cov)
     (p : E) : cov.expDomain p = univ := by
   have : ContMDiffCovariantDerivative cov 1 := h.contMDiffCovariantDerivative (by simp) (by simp)
   refine eq_univ_of_forall fun v ↦ cov.mem_expDomain_iff.2 ?_
-  rw [(h.isGeodesicOn_const_add_smul p v).geodesicInterval_eq_univ (curveVelocityLift_add_smul p v)]
+  rw [(h.isGeodesicOn_const_add_smul p v).geodesicInterval_eq_univ
+    (curveVelocityLift_add_smul_zero p v)]
   exact mem_univ _
 
 /-- **The exponential map of a constant metric is translation**: `exp_p v = p + v`. -/
@@ -103,7 +78,7 @@ theorem IsLeviCivitaConnection.exp_const
     (p v : E) : cov.exp p v = p + v := by
   have : ContMDiffCovariantDerivative cov 1 := h.contMDiffCovariantDerivative (by simp) (by simp)
   have hgeo := (h.isGeodesicOn_const_add_smul p v).maximalGeodesic_eq
-    (curveVelocityLift_add_smul p v)
+    (curveVelocityLift_add_smul_zero p v)
   exact (cov.exp_def p v).trans <| (congrFun hgeo 1).trans (congrArg (p + ·) (one_smul ℝ v))
 
 /-- The differential of the exponential map of a constant metric is the identity. -/
@@ -128,7 +103,9 @@ theorem IsLeviCivitaConnection.isNormalDomain_univ_const
   isOpenEmbedding_domRestrict := by
     have hexp : univ.domRestrict (cov.exp p) =
         (Homeomorph.addLeft p : E ≃ₜ E) ∘ fun v : (univ : Set (TangentSpace 𝓘(ℝ, E) p)) ↦
-          (v.val : E) := funext fun v ↦ h.exp_const p v.val
+          (v.val : E) := funext fun v ↦
+      (domRestrict_apply _ _ v).trans <| (h.exp_const p v.val).trans
+        (congrFun (Homeomorph.coe_addLeft (p : E)) (v.val : E)).symm
     rw [hexp]
     exact (Homeomorph.addLeft p).isOpenEmbedding.comp isOpen_univ.isOpenEmbedding_subtypeVal
 

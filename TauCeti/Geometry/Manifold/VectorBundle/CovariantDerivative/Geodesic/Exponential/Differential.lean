@@ -46,6 +46,11 @@ point of the curve and has to be rewritten with it.
 * S. Kobayashi, K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Wiley, 1963, Ch. III.
 * B. O'Neill, *Semi-Riemannian Geometry with Applications to Relativity*, Academic Press, 1983,
   Ch. 3.
+* `TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential`: the exponential map of a Riemannian
+  metric. The statements and proofs about velocities through the exponential map and about radial
+  variations are adapted from that file, which draws on
+  https://github.com/frenzymath/lean-eval-submissions and
+  https://github.com/frenzymath/PoincareConjecture.
 -/
 
 public section
@@ -87,16 +92,6 @@ end Definition
 variable [T2Space M] [IsManifold I ∞ M] [I.Boundaryless]
   (cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x))
   [ContMDiffCovariantDerivative cov 1] {p : M} {v w : TangentSpace I p} {t : ℝ}
-
-variable {cov} in
-omit [I.Boundaryless] [ContMDiffCovariantDerivative cov 1] in
-/-- On a smooth Hausdorff manifold a connection of class `C^n` with `1 ≤ n` is of class `C¹`. -/
-private theorem contMDiffCovariantDerivative_one_of_le {n : ℕ∞} (hn : 1 ≤ n)
-    [ContMDiffCovariantDerivative cov n] : ContMDiffCovariantDerivative cov 1 := by
-  have : IsManifold I ((n : ℕ∞ω) + 1 + 1) M := .of_le (n := ∞) (mod_cast le_top)
-  have : ContMDiffVectorBundle ((n : ℕ∞ω) + 1) E (TangentSpace I : M → Type _) I :=
-    TangentBundle.contMDiffVectorBundle
-  exact (inferInstance : ContMDiffCovariantDerivative cov n).of_le (mod_cast hn)
 
 /-- The exponential map, read on the model space, is differentiable on its domain. -/
 theorem mdifferentiableAt_exp (hv : v ∈ cov.expDomain p) :
@@ -173,7 +168,8 @@ theorem isLocalDiffeomorphAt_exp {n : ℕ∞} (hn : 1 ≤ n) [ContMDiffCovariant
     IsLocalDiffeomorphAt 𝓘(ℝ, E) I n
       (fun w : E ↦ cov.exp p ((tangentSpaceCastModel I p).symm w))
       (tangentSpaceCastModel I p v) := by
-  have := contMDiffCovariantDerivative_one_of_le (cov := cov) hn
+  have : ContMDiffCovariantDerivative cov 1 :=
+    (inferInstance : ContMDiffCovariantDerivative cov n).one_of_one_le hn
   obtain ⟨e, he⟩ := h
   refine isLocalDiffeomorphAt_of_mfderiv_eq (cov.contMDiffOn_exp hn p)
     ((cov.isOpen_expDomain p).preimage (tangentSpaceCastModel I p).symm.continuous)
@@ -212,7 +208,8 @@ theorem contMDiffAt_radialVariation {n : ℕ∞} (hn : 1 ≤ n) [ContMDiffCovari
     (hF : ∀ u t : ℝ, F u t = cov.exp p (t • (v + u • w))) {u t : ℝ}
     (hut : t • (v + u • w) ∈ cov.expDomain p) :
     ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I n (fun z : ℝ × ℝ ↦ F z.1 z.2) (u, t) := by
-  have := contMDiffCovariantDerivative_one_of_le (cov := cov) hn
+  have : ContMDiffCovariantDerivative cov 1 :=
+    (inferInstance : ContMDiffCovariantDerivative cov n).one_of_one_le hn
   let L := tangentSpaceCastModel I p
   have hinput : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, E) n
       (fun z : ℝ × ℝ ↦ z.2 • (L v + z.1 • L w)) (u, t) :=

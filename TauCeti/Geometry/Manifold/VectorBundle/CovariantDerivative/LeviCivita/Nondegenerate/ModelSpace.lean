@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.ModelSpace
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Christoffel
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -25,6 +28,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
 * `IsMetricCompatible.eq_fderiv_of_forall_apply_eq`: a torsion-free connection compatible with a
   constant metric is the Fréchet derivative on differentiable vector fields.
+* `IsLeviCivitaConnection.christoffelMap_const`: in finite dimension, the Christoffel map of a
+  Levi-Civita connection of the constant metric `B` vanishes.
 
 ## References
 
@@ -34,7 +39,7 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
 public section
 
-open Bundle VectorField
+open Bundle CovariantDerivative Module VectorField
 open scoped ContDiff Manifold
 
 namespace TauCeti.Manifold.ContMDiffNondegenerateMetric
@@ -93,5 +98,20 @@ theorem IsMetricCompatible.eq_fderiv_of_forall_apply_eq (h : g.IsMetricCompatibl
   have hw : g x (cov V x v) w = B (d v) w := by linarith
   rw [ContinuousLinearMap.toBilinForm_apply, map_sub, sub_apply, hw]
   exact sub_eq_zero.mpr (hB x (d v) w).symm
+
+/-- The Christoffel map of a Levi-Civita connection of a constant metric vanishes. -/
+theorem IsLeviCivitaConnection.christoffelMap_const [FiniteDimensional ℝ F]
+    {B : F →L[ℝ] F →L[ℝ] ℝ} {hsymm : B.toBilinForm.IsSymm} {hnd : B.toBilinForm.Nondegenerate}
+    (h : (const B hsymm hnd : ContMDiffNondegenerateMetric (M := F) ∞).IsLeviCivitaConnection cov)
+    {ι : Type*} [Fintype ι] (b : Basis ι ℝ F) (x v u : F) :
+    christoffelMap b (cov.isCovariantDerivativeOn
+      (s := (trivializationAt F (TangentSpace 𝓘(ℝ, F)) x).baseSet)) x v u = 0 := by
+  rw [h.christoffelMap_apply_eq_christoffelSecondKind b (by simp) (by simp) (by simp)]
+  have hconst : (const B hsymm hnd : ContMDiffNondegenerateMetric (M := F) ∞).chartMetric x =
+      fun _ ↦ B := funext fun z ↦ chartMetric_const B hsymm hnd x z
+  have hzero : christoffelFirstKind (fun _ : F ↦ B) (extChartAt 𝓘(ℝ, F) x x) u v = 0 := by
+    ext w
+    simp
+  rw [hconst, christoffelSecondKind_apply, hzero, map_zero]
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric

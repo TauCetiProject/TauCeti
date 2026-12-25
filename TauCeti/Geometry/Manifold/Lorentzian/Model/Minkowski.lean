@@ -38,6 +38,8 @@ component is positive at one point, and every time orientation is `[∂_t]` or `
 
 ## Main results
 
+* `TauCeti.Manifold.val_minkowskiMetric_eq_const`: the metric is the constant metric of the
+  Lorentz form.
 * `TauCeti.Manifold.toBilinForm_minkowskiMetric`: at every point the metric is the Minkowski
   form, and `TauCeti.Manifold.signature_minkowskiMetric`: its signature is `(dim E, 1)`.
 * `TauCeti.Manifold.isFutureTimelike_minkowskiTimeOrientation_iff` and
@@ -85,6 +87,13 @@ def minkowskiMetric (k : ℕ∞ω := ∞) : LorentzianMetric 𝓘(ℝ, ℝ × E)
         sigNeg_minkowskiForm]⟩
 
 variable {E} {k : ℕ∞ω}
+
+/-- The Minkowski metric is the constant metric with value the Lorentz form. -/
+theorem val_minkowskiMetric_eq_const :
+    (minkowskiMetric E k).val =
+      .const lorentzForm (toBilinForm_lorentzForm (E := E) ▸ isSymm_minkowskiForm)
+        (toBilinForm_lorentzForm (E := E) ▸ nondegenerate_minkowskiForm) :=
+  (rfl)
 
 /-- The Minkowski metric pairs tangent vectors `(t, x)` and `(s, y)` to `−ts + ⟪x, y⟫`. -/
 @[simp]

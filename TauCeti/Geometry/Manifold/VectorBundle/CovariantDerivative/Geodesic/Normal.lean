@@ -133,6 +133,19 @@ theorem log_mem (hx : x ∈ cov.exp p '' U) : cov.log p U x ∈ U :=
 protected theorem exp_log (hx : x ∈ cov.exp p '' U) : cov.exp p (cov.log p U x) = x :=
   invFunOn_eq hx
 
+/-- The logarithm inverts the exponential map on every set on which the exponential map is
+injective. -/
+theorem log_exp_of_injOn (h : InjOn (cov.exp p) U) (hv : v ∈ U) :
+    cov.log p U (cov.exp p v) = v :=
+  h.leftInvOn_invFunOn hv
+
+/-- If the exponential map is injective on `U`, then on the exponential image of a smaller set
+`V ⊆ U` the logarithms relative to `V` and to `U` agree. -/
+theorem log_eq_of_subset_of_injOn (h : InjOn (cov.exp p) U) (hVU : V ⊆ U)
+    (hx : x ∈ cov.exp p '' V) : cov.log p V x = cov.log p U x := by
+  conv_rhs => rw [← CovariantDerivative.exp_log hx]
+  exact (log_exp_of_injOn h (hVU (log_mem hx))).symm
+
 namespace IsNormalDomain
 
 /-- The exponential map is injective on a normal domain. -/
@@ -173,14 +186,13 @@ theorem smul_mem (h : cov.IsNormalDomain p U) (hv : v ∈ U) (ht₀ : 0 ≤ t) (
 /-- **The logarithm inverts the exponential map** on a normal domain. -/
 @[simp]
 theorem log_exp (h : cov.IsNormalDomain p U) (hv : v ∈ U) : cov.log p U (cov.exp p v) = v :=
-  h.injOn.leftInvOn_invFunOn hv
+  log_exp_of_injOn h.injOn hv
 
 /-- The logarithm does not depend on the normal domain: on the normal neighbourhood of a smaller
 set `V ⊆ U`, the logarithms relative to `V` and to the normal domain `U` agree. -/
 theorem log_eq_of_subset (h : cov.IsNormalDomain p U) (hVU : V ⊆ U) (hx : x ∈ cov.exp p '' V) :
-    cov.log p V x = cov.log p U x := by
-  conv_rhs => rw [← CovariantDerivative.exp_log hx]
-  exact (h.log_exp (hVU (log_mem hx))).symm
+    cov.log p V x = cov.log p U x :=
+  log_eq_of_subset_of_injOn h.injOn hVU hx
 
 /-- **The logarithm is continuous** on the normal neighbourhood. -/
 theorem continuousOn_log (h : cov.IsNormalDomain p U) :
@@ -236,8 +248,8 @@ theorem isNormalDomain_of_isInvertible_mfderivExp (hU : IsOpen U)
     have himage := (hlocal.isLocalHomeomorphOn.mono hsub).isOpen_image hO'
     have heq : (fun w : E ↦ cov.exp p (L.symm w)) '' (L.symm ⁻¹' (Subtype.val '' O)) =
         U.domRestrict (cov.exp p) '' O := by
-      rw [← image_image (cov.exp p) L.symm, image_preimage_eq _ L.symm.surjective, image_image]
-      rfl
+      rw [← image_image (cov.exp p) L.symm, image_preimage_eq _ L.symm.surjective, domRestrict_eq,
+        image_comp]
     rwa [heq] at himage
 
 variable (cov) in

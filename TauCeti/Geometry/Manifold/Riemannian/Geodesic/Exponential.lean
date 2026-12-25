@@ -621,8 +621,10 @@ theorem eq_of_eqOn_riemannianExp_smul [T2Space M]
 
 The radial variation `F (u, t) = exp_p (t • (v + u • w))` of the geodesic `t ↦ exp_p (t • v)`
 is the family of maximal geodesics leaving `p` with initial velocities `v + u • w`.  Its variation
-field computes the differential of the exponential map, which is how the Gauss lemma and the
-identification of that differential with Jacobi fields are proved.
+field computes the differential of the exponential map, which is how that differential is identified
+with Jacobi fields.  The radial variation for a general connection, from which the Gauss lemma is
+proved, is in
+`TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Exponential.Differential`.
 
 Each statement takes the variation as a function `F` together with its defining equation, rather
 than as the explicit two-parameter formula.  The fibre in which a velocity vector lives is indexed

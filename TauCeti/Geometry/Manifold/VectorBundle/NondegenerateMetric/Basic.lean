@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.Topology.VectorBundle.FiniteDimensional
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.OpensModelSpace
 import TauCeti.Topology.VectorBundle.Riemannian.Basic
@@ -40,6 +41,9 @@ construction of the Levi-Civita connection for an indefinite metric.
   form of class `C^k`.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.toContMDiffSection_apply`: evaluation of the
   underlying smooth section agrees with evaluation of the metric.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.apply_add_smul_self` and
+  `TauCeti.Manifold.ContMDiffNondegenerateMetric.hasDerivAt_apply_add_smul_self`: the squared
+  length along an affine line of a tangent space, and its derivative at `0`.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.ofLE`: the same metric read at a lower
   regularity, with `ofLE_refl` and `ofLE_ofLE`.
 * `TauCeti.Manifold.tangentBilinFormInCoordinates`: a tangent bilinear form read in a
@@ -177,6 +181,22 @@ protected theorem continuous_apply (g : ContMDiffNondegenerateMetric (I := I) (M
 theorem apply_comm (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
     (x : M) (v w : TangentSpace I x) : g x v w = g x w v :=
   (g.symm x).eq v w
+
+/-- The squared length `g(v + u w, v + u w)` along an affine line of a tangent space, as a
+polynomial in `u`. -/
+theorem apply_add_smul_self (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    {p : M} (v w : TangentSpace I p) (u : ℝ) :
+    g p (v + u • w) (v + u • w) = g p v v + u * (2 * g p v w) + u ^ 2 * g p w w := by
+  simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul, g.apply_comm p w v]
+  ring
+
+/-- The derivative at `0` of the squared length along an affine line of a tangent space. -/
+theorem hasDerivAt_apply_add_smul_self
+    (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) {p : M} (v w : TangentSpace I p) :
+    HasDerivAt (fun u : ℝ ↦ g p (v + u • w) (v + u • w)) (2 * g p v w) 0 := by
+  simp only [apply_add_smul_self]
+  simpa using (((hasDerivAt_id' (0 : ℝ)).mul_const (2 * g p v w)).const_add (g p v v)).fun_add
+    ((hasDerivAt_pow 2 (0 : ℝ)).mul_const (g p w w))
 
 /-- Nondegenerate metrics of the same class are equal when all their fibrewise pairings agree. -/
 @[ext]

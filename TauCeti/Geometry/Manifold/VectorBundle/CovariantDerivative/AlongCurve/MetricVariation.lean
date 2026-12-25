@@ -75,8 +75,9 @@ theorem IsLeviCivitaConnection.hasDerivAt_apply_curveVelocity_self
     (hF.of_le (by simp)), g.apply_comm (F s t) (curveVelocity I (F s) t), ← two_mul] at hprod
 
 /-- **The product rule for the variation field against the velocity.** Where the family `F` is `C²`
-on its central curve `γ = F 0`, the derivative of `g(V, γ')` is `g(D_t V, γ') + g(V, D_t γ')`, for
-the variation field `V` and a connection compatible with the nondegenerate metric `g`. -/
+at `(0, t)`, the derivative at `t` of `g(V, γ')` along the central curve `γ = F 0` is
+`g(D_t V, γ') + g(V, D_t γ')`, for the variation field `V` and a connection compatible with the
+nondegenerate metric `g`. -/
 theorem IsMetricCompatible.hasDerivAt_apply_variationField_curveVelocity
     (h : g.IsMetricCompatible cov)
     (hF : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) (0, t)) :

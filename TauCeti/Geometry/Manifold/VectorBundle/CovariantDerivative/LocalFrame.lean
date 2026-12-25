@@ -62,7 +62,9 @@ they give the classical coordinate formula for `∇ σ` along a frame direction.
 * `CovariantDerivative.ContMDiffCovariantDerivative.of_le`: on a `C^(n+1)` finite-rank real
   vector bundle over a finite-dimensional Hausdorff smooth manifold, a `C^n` connection is
   `C^m` for `m ≤ n ≤ ∞`. `CovariantDerivative.ContMDiffCovariantDerivative.one_of_contMDiff`
-  gives the continuously differentiable case for a smooth connection on a smooth bundle.
+  gives the continuously differentiable case for a smooth connection on a smooth bundle, and
+  `CovariantDerivative.ContMDiffCovariantDerivative.one_of_one_le` that for a `C^n` connection on
+  the tangent bundle, `1 ≤ n ≤ ∞`.
 * `TauCeti.Manifold.covariantDerivative_eq_of_localFrame_eq`: two covariant derivatives which
   agree on the frame sections at a point agree at that point on every section differentiable
   there.
@@ -693,6 +695,20 @@ theorem _root_.CovariantDerivative.ContMDiffCovariantDerivative.one_of_contMDiff
   have : ContMDiffVectorBundle (∞ + 1) F V I := by
     simpa using (inferInstance : ContMDiffVectorBundle ∞ F V I)
   exact h.of_le (by simp)
+
+/-- A connection of class `C^n`, `1 ≤ n ≤ ∞`, on the tangent bundle of a smooth Hausdorff manifold
+is continuously differentiable. -/
+theorem _root_.CovariantDerivative.ContMDiffCovariantDerivative.one_of_one_le
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+    {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)} {n : ℕ∞}
+    (h : cov.ContMDiffCovariantDerivative n) (hn : 1 ≤ n) :
+    cov.ContMDiffCovariantDerivative 1 := by
+  have : IsManifold I ((n : ℕ∞ω) + 1 + 1) M := .of_le (n := ∞) (mod_cast le_top)
+  have : ContMDiffVectorBundle ((n : ℕ∞ω) + 1) E (TangentSpace I : M → Type _) I :=
+    TangentBundle.contMDiffVectorBundle
+  exact h.of_le (mod_cast hn)
 
 /-- For a `C^∞` connection `cov` on a `C^∞` real vector bundle over a `C^∞` manifold, the
 model-space Christoffel map

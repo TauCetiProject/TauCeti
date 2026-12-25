@@ -28,36 +28,20 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {cov : CovariantDerivative 𝓘(ℝ, ℝ × E) (ℝ × E)
     (fun x : ℝ × E ↦ TangentSpace 𝓘(ℝ, ℝ × E) x)}
 
-/-- The Minkowski metric is the constant metric given by its value at the origin. -/
-theorem exists_minkowskiMetric_eq_const :
-    ∃ (B : (ℝ × E) →L[ℝ] (ℝ × E) →L[ℝ] ℝ) (hsymm : B.toBilinForm.IsSymm)
-      (hnd : B.toBilinForm.Nondegenerate),
-      (minkowskiMetric E).val = .const B hsymm hnd ∧
-        ∀ v w, B v w = -(v.1 * w.1) + inner ℝ v.2 w.2 := by
-  have hB : (minkowskiMetric E ∞ (0 : ℝ × E)).toBilinForm = minkowskiForm E :=
-    toBilinForm_minkowskiMetric 0
-  refine ⟨minkowskiMetric E ∞ (0 : ℝ × E), hB ▸ isSymm_minkowskiForm,
-    hB ▸ nondegenerate_minkowskiForm, ContMDiffNondegenerateMetric.ext fun x v w ↦ ?_,
-    minkowskiMetric_apply_eq_inner 0⟩
-  exact (congrArg (fun φ ↦ φ v w) ((minkowskiMetric E).val_apply x)).trans <|
-    (minkowskiMetric_apply_eq_inner x v w).trans <|
-      (minkowskiMetric_apply_eq_inner 0 v w).symm.trans
-        (ContMDiffNondegenerateMetric.const_apply _ _ _ x v w).symm
-
 /-- The normal quadratic function at the origin of Minkowski space is `-t² + ‖x‖²`. -/
 example (h : (minkowskiMetric E).val.IsLeviCivitaConnection cov) (x : ℝ × E) :
     (minkowskiMetric E).val.normalQuadratic cov 0 univ x = -x.1 ^ 2 + ‖x.2‖ ^ 2 := by
-  obtain ⟨B, hsymm, hnd, heq, hB⟩ := exists_minkowskiMetric_eq_const (E := E)
-  rw [heq] at h ⊢
-  rw [h.normalQuadratic_const, hB, sub_zero, real_inner_self_eq_norm_sq, sq x.1]
+  rw [val_minkowskiMetric_eq_const] at h ⊢
+  rw [h.normalQuadratic_const, sub_zero, lorentzForm_apply, real_inner_self_eq_norm_sq]
+  ring
 
 /-- The Gauss lemma at the origin of Minkowski space. -/
 example (h : (minkowskiMetric E).val.IsLeviCivitaConnection cov) (x y : ℝ × E) :
     mvfderiv 𝓘(ℝ, ℝ × E) ((minkowskiMetric E).val.normalQuadratic cov 0 univ) x y =
       2 * (-(x.1 * y.1) + inner ℝ x.2 y.2) := by
-  obtain ⟨B, hsymm, hnd, heq, hB⟩ := exists_minkowskiMetric_eq_const (E := E)
-  rw [heq] at h ⊢
-  rw [← hB]
-  exact h.mvfderiv_normalQuadratic_const 0 x y |>.trans (by rw [sub_zero])
+  rw [val_minkowskiMetric_eq_const] at h ⊢
+  refine (h.mvfderiv_normalQuadratic_const 0 x y).trans ?_
+  rw [sub_zero, lorentzForm_apply]
+  ring
 
 end TauCeti.Examples.MinkowskiGauss

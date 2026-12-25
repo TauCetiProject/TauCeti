@@ -64,6 +64,9 @@ theorem mfderiv_riemannianExp_eq_mfderivExp (hv : v ∈ expDomain I M p) (w : Ta
     rw [exp_comp_tangentSpaceCastModel_symm, comp_assoc, L.symm_comp_self, comp_id]
   rw [heq] at hcomp
   rw [hcomp.mfderiv, CovariantDerivative.mfderivExp_apply]
+  -- What remains is `ContinuousLinearMap.comp_apply` for the composite with `L`. It does not apply
+  -- as a rewrite rule, because the composite starts from the tangent space to `T_p M` at `v`, which
+  -- is `T_p M` only after unfolding `TangentSpace`.
   rfl
 
 end TauCeti.Manifold

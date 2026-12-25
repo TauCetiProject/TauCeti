@@ -93,23 +93,6 @@ theorem normalQuadratic_exp {k : ℕ∞ω} (g : ContMDiffNondegenerateMetric (I 
     (hv : v ∈ U) : g.normalQuadratic cov p U (cov.exp p v) = g p v v := by
   rw [normalQuadratic_apply, hU.log_exp hv]
 
-omit [FiniteDimensional ℝ E] in
-/-- The squared length along an affine line of a tangent space, as a polynomial. -/
-private theorem apply_add_smul_self {k : ℕ∞ω} (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
-    {p : M} (v w : TangentSpace I p) (u : ℝ) :
-    g p (v + u • w) (v + u • w) = g p v v + u * (2 * g p v w) + u ^ 2 * g p w w := by
-  simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul, g.apply_comm p w v]
-  ring
-
-omit [FiniteDimensional ℝ E] in
-/-- The derivative at `0` of the squared length along an affine line of a tangent space. -/
-private theorem hasDerivAt_apply_add_smul_self {k : ℕ∞ω}
-    (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) {p : M} (v w : TangentSpace I p) :
-    HasDerivAt (fun u : ℝ ↦ g p (v + u • w) (v + u • w)) (2 * g p v w) 0 := by
-  simp only [apply_add_smul_self]
-  simpa using (((hasDerivAt_id' (0 : ℝ)).mul_const (2 * g p v w)).const_add (g p v v)).fun_add
-    ((hasDerivAt_pow 2 (0 : ℝ)).mul_const (g p w w))
-
 variable [T2Space M] [I.Boundaryless]
   {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
   {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
@@ -163,7 +146,7 @@ private theorem IsLeviCivitaConnection.hasDerivAt_radialVariation
       h.isMetricCompatible.apply_curveVelocity_maximalGeodesic_self hu]
   have htransverse := mul_left_cancel₀ two_ne_zero
     ((h.hasDerivAt_apply_curveVelocity_self hsurface).unique
-      ((hasDerivAt_apply_add_smul_self g v w).congr_of_eventuallyEq hspeed))
+      ((g.hasDerivAt_apply_add_smul_self v w).congr_of_eventuallyEq hspeed))
   rw [← variationField_def] at htransverse
   have hacc : acceleration cov (F 0) t = 0 := by
     have hv : t ∈ cov.geodesicInterval p (v + (0 : ℝ) • w) := by simpa using ht
@@ -211,6 +194,13 @@ theorem IsLeviCivitaConnection.apply_mfderivExp_self (h : g.IsLeviCivitaConnecti
   h.apply_mfderivExp_radial hv v
 
 /-! ### The normal quadratic function -/
+
+/-- The normal quadratic function vanishes at the base point. -/
+@[simp]
+theorem normalQuadratic_self {k : ℕ∞ω} (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    [ContMDiffCovariantDerivative cov 1] (hU : cov.IsNormalDomain p U) :
+    g.normalQuadratic cov p U p = 0 := by
+  rw [normalQuadratic_apply, hU.log_self, map_zero]
 
 /-- **The normal quadratic function is the squared length of the position vector field**:
 `q = g(P, P)` on a normal neighbourhood. -/
@@ -266,7 +256,7 @@ theorem IsLeviCivitaConnection.mvfderiv_normalQuadratic
     filter_upwards [hline.continuousAt.preimage_mem_nhds (hU.isOpen.mem_nhds (hv0.symm ▸ hv))]
       with s hs
     rw [Function.comp_apply, g.normalQuadratic_exp hU hs]
-  rw [heq.deriv_eq, (hasDerivAt_apply_add_smul_self g v w).deriv]
+  rw [heq.deriv_eq, (g.hasDerivAt_apply_add_smul_self v w).deriv]
 
 /-- **The gradient of the normal quadratic function is twice the position vector field**,
 `grad q = 2 P`, at `exp_p v` for every `v` in the normal domain at which the differential of the

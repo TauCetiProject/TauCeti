@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Normal
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -34,7 +35,9 @@ map may lose injectivity or local invertibility, so no canonical smooth global i
 ## Main definitions and results
 
 * `TauCeti.Manifold.IsNormalDomain`: the predicate defining normal domains.
-* `TauCeti.Manifold.riemannianLog`: the Riemannian logarithm relative to a normal domain.
+* `TauCeti.Manifold.riemannianLog`: the Riemannian logarithm relative to a normal domain, which is
+  the logarithm of the Levi-Civita connection
+  (`TauCeti.Manifold.riemannianLog_eq_log_leviCivitaConnection`).
 * `TauCeti.Manifold.IsNormalDomain.toPartialDiffeomorph`: the exponential map and logarithm as a
   partial diffeomorphism between a normal domain and its normal neighbourhood.
 * `TauCeti.Manifold.IsNormalDomain.exists_partialDiffeomorph_riemannianExp_comp`: the
@@ -101,7 +104,7 @@ map may lose injectivity or local invertibility, so no canonical smooth global i
 
 public section
 
-open Bundle Function Manifold Metric Set
+open Bundle CovariantDerivative Function Manifold Metric Set
 open scoped ContDiff Manifold Topology
 
 noncomputable section
@@ -440,17 +443,24 @@ end
 /-! ### The Riemannian logarithm -/
 
 variable (I M) in
-/-- The **Riemannian logarithm** at `p` relative to a set `U` of tangent vectors, defined as the
-chosen preimage function `invFunOn` for the restriction of `exp_p` to `U`.  When `U` is a normal
-domain, it inverts `exp_p` on the normal neighbourhood `exp_p '' U`; outside that neighbourhood
-it takes a junk value, so every theorem about its value carries a membership hypothesis. -/
+/-- The **Riemannian logarithm** at `p` relative to a set `U` of tangent vectors: the logarithm
+`CovariantDerivative.log` of the Levi-Civita connection, a chosen preimage in `U` under `exp_p`.
+When `U` is a normal domain, it inverts `exp_p` on the normal neighbourhood `exp_p '' U`; outside
+that neighbourhood it takes a junk value, so every theorem about its value carries a membership
+hypothesis. -/
 def riemannianLog (p : M) (U : Set (TangentSpace I p)) : M → TangentSpace I p :=
-  invFunOn (riemannianExp I M p) U
+  (leviCivitaConnection I M).log p U
+
+/-- **The Riemannian logarithm is the logarithm of the Levi-Civita connection.** -/
+theorem riemannianLog_eq_log_leviCivitaConnection (p : M) (U : Set (TangentSpace I p)) :
+    riemannianLog I M p U = (leviCivitaConnection I M).log p U :=
+  (rfl)
 
 /-- The Riemannian logarithm relative to `U` is `invFunOn` for `exp_p` restricted to `U`. -/
 theorem riemannianLog_def (p : M) (U : Set (TangentSpace I p)) :
     riemannianLog I M p U = invFunOn (riemannianExp I M p) U := by
-  rfl
+  rw [riemannianLog_eq_log_leviCivitaConnection, CovariantDerivative.log_def,
+    riemannianExp_eq_exp_leviCivitaConnection]
 
 section
 
@@ -459,14 +469,14 @@ variable {p : M} {U : Set (TangentSpace I p)} {q : M}
 /-- The logarithm of a point of `exp_p '' U` lies in `U`. -/
 theorem riemannianLog_mem (hq : q ∈ riemannianExp I M p '' U) :
     riemannianLog I M p U q ∈ U := by
-  rw [riemannianLog_def]
-  exact invFunOn_mem hq
+  rw [riemannianExp_eq_exp_leviCivitaConnection] at hq
+  exact CovariantDerivative.log_mem hq
 
 /-- **The exponential map inverts the logarithm** on `exp_p '' U`. -/
 @[simp] theorem riemannianExp_riemannianLog (hq : q ∈ riemannianExp I M p '' U) :
     riemannianExp I M p (riemannianLog I M p U q) = q := by
-  rw [riemannianLog_def]
-  exact invFunOn_eq hq
+  rw [riemannianExp_eq_exp_leviCivitaConnection] at hq ⊢
+  exact CovariantDerivative.exp_log hq
 
 end
 
@@ -477,16 +487,18 @@ variable {p : M} {U : Set (TangentSpace I p)} {v : TangentSpace I p} {q : M}
 /-- **The logarithm inverts the exponential map** on a normal domain. -/
 @[simp] theorem riemannianLog_riemannianExp (h : IsNormalDomain I M p U) (hv : v ∈ U) :
     riemannianLog I M p U (riemannianExp I M p v) = v := by
-  rw [riemannianLog_def]
-  exact h.injOn.leftInvOn_invFunOn hv
+  have hinj := h.injOn
+  rw [riemannianExp_eq_exp_leviCivitaConnection] at hinj ⊢
+  exact CovariantDerivative.log_exp_of_injOn hinj hv
 
 /-- The logarithm does not depend on the normal domain: on the normal neighbourhood of a smaller
 set `U ⊆ V`, the logarithms relative to `U` and to the normal domain `V` agree. -/
 theorem riemannianLog_eq_of_subset {V : Set (TangentSpace I p)} (h : IsNormalDomain I M p V)
     (hUV : U ⊆ V) (hq : q ∈ riemannianExp I M p '' U) :
     riemannianLog I M p U q = riemannianLog I M p V q := by
-  conv_rhs => rw [← riemannianExp_riemannianLog hq]
-  exact (h.riemannianLog_riemannianExp (hUV (riemannianLog_mem hq))).symm
+  have hinj := h.injOn
+  rw [riemannianExp_eq_exp_leviCivitaConnection] at hinj hq
+  exact CovariantDerivative.log_eq_of_subset_of_injOn hinj hUV hq
 
 /-- **The Riemannian logarithm is smooth** on the normal neighbourhood it inverts. -/
 theorem contMDiffOn_riemannianLog (h : IsNormalDomain I M p U) :
