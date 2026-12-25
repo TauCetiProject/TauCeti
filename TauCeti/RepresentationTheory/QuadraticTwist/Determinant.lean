@@ -35,14 +35,14 @@ left-separating, its restriction to `V^θ` is left-separating, because `w` maps 
 (`TauCeti.Representation.IsInvariantForm.separatingLeft_restrict_compl₂`). On a free module of
 rank two a left-separating alternating form scaled by `χ(g)` forces the determinant to be `χ(g)`.
 Hence the twisted action on a rank-two eigensubmodule `V^θ` has determinant `χ`
-(`Representation.det_quadraticTwistCharEigenspace`). For the cohomology of a cyclic cover this says
-that the twisted Galois action on each `θ`-eigenspace of dimension two has determinant the inverse
-cyclotomic character.
+(`Representation.det_quadraticTwistCharEigenspaceRep`). For the cohomology of a cyclic cover this
+says that the twisted Galois action on each `θ`-eigenspace of dimension two has determinant the
+inverse cyclotomic character.
 
 ## Main results
 
 * `Representation.compl₁₂_quadraticTwist_eq_smul`: the twisted action scales `[x, y]` by `χ`.
-* `Representation.det_quadraticTwistCharEigenspace`: the twisted action on a free rank-two
+* `Representation.det_quadraticTwistCharEigenspaceRep`: the twisted action on a free rank-two
   eigensubmodule of the rotations has determinant `χ`.
 
 ## References
@@ -100,11 +100,11 @@ alternating, left-separating form, invariant under the rotations `δ` and the re
 which `ρ` acts through the character `χ`. Suppose that `2` is a non-zero-divisor in `k` and that
 the order of `A` is a unit in `k`. Then on a `θ`-eigensubmodule of the rotations that is free of
 rank two, every operator `w ^ e(g) ρ(g)` of the twisted action has determinant `χ(g)`. -/
-theorem det_quadraticTwistCharEigenspace (h2 : IsLeftRegular (2 : k)) (hB : B.IsAlt)
+theorem det_quadraticTwistCharEigenspaceRep (h2 : IsLeftRegular (2 : k)) (hB : B.IsAlt)
     (hB' : B.SeparatingLeft) (hδB : IsInvariantForm δ B) (hwB : TauCeti.BilinForm.IsIsometry B w)
     (hρB : ∀ g x y, B (ρ g x) (ρ g y) = χ g * B x y) (hA : IsUnit (Nat.card A : k))
     (θ : A →* kˣ) (b : Module.Basis (Fin 2) k (δ.charEigenspace θ)) (g : G) :
-    LinearMap.det (ρ.quadraticTwistCharEigenspace w hw ε hρw δ hwδ hρδ θ g) = χ g := by
+    LinearMap.det (ρ.quadraticTwistCharEigenspaceRep w hw ε hρw δ hwδ hρδ θ g) = χ g := by
   -- The reflection is self-adjoint, so `[x, y] = B x (w y)` is also `B (w x) y`.
   have hw' : B.IsSelfAdjoint w := hwB.isAdjointPair_of_mul_eq_one hw
   have hwB' : B.compl₂ w = B.compLeft w := LinearMap.ext₂ fun x y ↦ (hw' x y).symm

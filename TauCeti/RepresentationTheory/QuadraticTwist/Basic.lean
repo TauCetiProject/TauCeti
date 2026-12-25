@@ -24,29 +24,31 @@ it agrees with `ρ`. This is the action on cohomology of the twist of a variety 
 `g ↦ w ^ e(g)`, transported to the cohomology of `X`: for an involutive cocycle the twisted
 Galois action on `H¹(X)` is `(w^*) ^ e(g) ∘ ρ(g)`.
 
-Suppose further that a group `A` acts on `V` through `δ` (the rotations), that `w` conjugates
-`δ a` to `δ a⁻¹` (a reflection), and that `ρ g` conjugates `δ a` to `δ (a ^ ε(g))`. This is the
-situation of a cyclic cover with a reflection defined over a field `L` that contains `ζ + ζ⁻¹` for
-a primitive `n`-th root of unity `ζ`, whose rotations by the roots of unity `μ_n` are defined over
-`M = L(μ_n)`: each element of `Gal(M / L)` fixes or inverts `μ_n`, and `ε` is the corresponding
-sign. Then the twisted action commutes with every rotation
-(`Representation.commute_quadraticTwist_of_conj`), although `ρ` itself does not. Consequently, for
-each character `θ` of `A`, the `θ`-eigensubmodule of the rotations is stable under the twisted
-action (`Representation.quadraticTwistCharEigenspace`). This fails for `ρ` itself: when `ε g = -1`,
-the operator `ρ g` conjugates each rotation `δ a` to `δ a⁻¹`. The reflection `w` maps the
-`θ`-eigensubmodule onto the `θ⁻¹`-eigensubmodule and commutes with the twisted action, so the two
-are equivalent representations (`Representation.quadraticTwistCharEigenspaceEquiv`). For the
-integral form of the same construction, the twisted action acts on the `θ`-coinvariants
-`Representation.CharCoinvariants δ θ` through `Representation.charCoinvariantsRep`, with
-`Representation.commute_quadraticTwist_of_conj` as its commutation hypothesis.
+Suppose further that a group `A` acts on `V` through `δ` (the rotations), that `w` conjugates `δ a`
+to `δ a⁻¹` (a reflection), and that `ρ g` conjugates `δ a` to `δ (a ^ ε(g))`. This is the situation
+of a cyclic cover with a reflection defined over a field `L` that contains `ζ + ζ⁻¹` for a primitive
+`n`-th root of unity `ζ`, whose rotations by the roots of unity `μ_n` are defined over `M = L(μ_n)`:
+each element of `Gal(M / L)` fixes or inverts `μ_n`, and `ε` is the corresponding sign. Then the
+twisted action commutes with every rotation (`Representation.commute_quadraticTwist_of_conj`),
+although `ρ` itself does not. Consequently, for each character `θ` of `A`, the `θ`-eigensubmodule of
+the rotations is stable under the twisted action (`Representation.quadraticTwistCharEigenspaceRep`).
+This fails for `ρ` itself: when `ε g = -1`, the operator `ρ g` conjugates each rotation `δ a` to
+`δ a⁻¹`. The reflection `w` maps the `θ`-eigensubmodule onto the `θ⁻¹`-eigensubmodule and commutes
+with the twisted action, so the two are equivalent representations
+(`Representation.quadraticTwistCharEigenspaceRepEquivInv`). For the integral form of the same
+construction, the twisted action acts on the `θ`-coinvariants `Representation.CharCoinvariants δ θ`
+through `Representation.charCoinvariantsRep`, with `Representation.commute_quadraticTwist_of_conj`
+as its commutation hypothesis.
 
 ## Main definitions
 
 * `Representation.quadraticTwist`: the twist `g ↦ w ^ e(g) ρ(g)` of `ρ` by `w` along `ε`.
-* `Representation.quadraticTwistCharEigenspace`: the twisted action on the `θ`-eigensubmodule of
+* `Representation.IntertwiningMap.quadraticTwist`, `Representation.Equiv.quadraticTwist`: an
+  intertwining map or an equivalence that carries `w` to `w'`, between the twists by `w` and `w'`.
+* `Representation.quadraticTwistCharEigenspaceRep`: the twisted action on the `θ`-eigensubmodule of
   the rotations.
-* `Representation.quadraticTwistCharEigenspaceEquiv`: the reflection, as an equivalence between the
-  twisted actions on the `θ`- and `θ⁻¹`-eigensubmodules.
+* `Representation.quadraticTwistCharEigenspaceRepEquivInv`: the reflection, as an equivalence
+  between the twisted actions on the `θ`- and `θ⁻¹`-eigensubmodules.
 
 ## Main results
 
@@ -54,6 +56,8 @@ integral form of the same construction, the twisted action acts on the `θ`-coin
   the sign `ε g`.
 * `Representation.quadraticTwist_one_right`, `Representation.quadraticTwist_comp_subtype_mker`: the
   twist along the trivial character is `ρ`, and the twist agrees with `ρ` on the kernel of `ε`.
+* `Representation.quadraticTwist_comp`, `Representation.quadraticTwistCharEigenspaceRep_comp`:
+  twisting commutes with restriction along a homomorphism.
 * `Representation.quadraticTwist_neg_one_left`: the twist by `-1` is the twist by the character `ε`.
 * `Representation.commute_quadraticTwist`: the twisted action commutes with `w`.
 * `Representation.commute_quadraticTwist_of_conj`: the twisted action commutes with the rotations.
@@ -108,10 +112,18 @@ theorem quadraticTwist_one_right : ρ.quadraticTwist w hw 1 hρw = ρ :=
   MonoidHom.ext fun _ ↦ quadraticTwist_apply_of_eq_one ρ w hw 1 hρw rfl
 
 /-- **The twist agrees with the original representation on the kernel of the sign character.** -/
+@[simp]
 theorem quadraticTwist_comp_subtype_mker :
     (ρ.quadraticTwist w hw ε hρw).comp (MonoidHom.mker ε).subtype =
       ρ.comp (MonoidHom.mker ε).subtype :=
   MonoidHom.ext fun g ↦ quadraticTwist_apply_of_eq_one ρ w hw ε hρw g.property
+
+/-- **Restricting a twist** along a homomorphism `f` twists the restriction, along the restricted
+sign character. -/
+theorem quadraticTwist_comp {H : Type*} [Monoid H] (f : H →* G) :
+    (ρ.quadraticTwist w hw ε hρw).comp f =
+      quadraticTwist (ρ.comp f) w hw (ε.comp f) fun h ↦ hρw (f h) :=
+  MonoidHom.ext fun h ↦ by simp [quadraticTwist_apply]
 
 /-- On a vector fixed by `w`, the twisted action is the original one. -/
 theorem quadraticTwist_apply_apply_of_apply_eq_self (g : G) {v : V} (hv : w v = v) :
@@ -125,6 +137,46 @@ theorem commute_quadraticTwist (g : G) : Commute (ρ.quadraticTwist w hw ε hρw
   rw [quadraticTwist_apply]
   split_ifs
   exacts [hρw g, (Commute.refl w).mul_left (hρw g)]
+
+section Functoriality
+
+variable {ρ w} {W : Type*} [AddCommMonoid W] [Module k W] {σ : Representation k G W}
+  {w' : Module.End k W} (hw' : w' * w' = 1) (hσw : ∀ g, Commute (σ g) w')
+
+/-- **An intertwining map that carries `w` to `w'` intertwines the twists** of `ρ` by `w` and of
+`σ` by `w'` along the same sign character. -/
+def IntertwiningMap.quadraticTwist (f : IntertwiningMap ρ σ) (hf : ∀ v, f (w v) = w' (f v)) :
+    IntertwiningMap (ρ.quadraticTwist w hw ε hρw) (σ.quadraticTwist w' hw' ε hσw) where
+  __ := f.toLinearMap
+  isIntertwining' g := LinearMap.ext fun v ↦ by
+    rcases Int.units_eq_one_or (ε g) with h | h <;> simp [h, hf, f.isIntertwining]
+
+/-- The map between the twists induced by an intertwining map `f` acts as `f`. -/
+@[simp]
+theorem IntertwiningMap.quadraticTwist_apply (f : IntertwiningMap ρ σ)
+    (hf : ∀ v, f (w v) = w' (f v)) (v : V) :
+    f.quadraticTwist hw ε hρw hw' hσw hf v = f v :=
+  (rfl)
+
+/-- **An equivalence that carries `w` to `w'` is an equivalence of the twists** of `ρ` by `w` and
+of `σ` by `w'` along the same sign character. -/
+def Equiv.quadraticTwist (e : ρ.Equiv σ) (he : ∀ v, e (w v) = w' (e v)) :
+    (ρ.quadraticTwist w hw ε hρw).Equiv (σ.quadraticTwist w' hw' ε hσw) :=
+  .mk e.toLinearEquiv (e.toIntertwiningMap.quadraticTwist hw ε hρw hw' hσw he).isIntertwining'
+
+/-- The equivalence between the twists induced by an equivalence `e` acts as `e`. -/
+@[simp]
+theorem Equiv.quadraticTwist_apply (e : ρ.Equiv σ) (he : ∀ v, e (w v) = w' (e v)) (v : V) :
+    e.quadraticTwist hw ε hρw hw' hσw he v = e v :=
+  (rfl)
+
+/-- The inverse of the equivalence between the twists induced by `e` acts as the inverse of `e`. -/
+@[simp]
+theorem Equiv.quadraticTwist_symm_apply (e : ρ.Equiv σ) (he : ∀ v, e (w v) = w' (e v)) (v : W) :
+    (e.quadraticTwist hw ε hρw hw' hσw he).symm v = e.symm v :=
+  (rfl)
+
+end Functoriality
 
 end Twist
 
@@ -198,35 +250,43 @@ theorem charEigenspace_le_comap_quadraticTwist (θ : A →* kˣ) (g : G) :
 /-- **The twisted action on a character eigensubmodule of the rotations.** For a character `θ`
 of `A`, the twisted action `g ↦ w ^ e(g) ρ(g)` preserves the `θ`-eigensubmodule of the rotations;
 this is the representation it defines there. -/
-def quadraticTwistCharEigenspace (θ : A →* kˣ) : Representation k G (δ.charEigenspace θ) :=
+def quadraticTwistCharEigenspaceRep (θ : A →* kˣ) : Representation k G (δ.charEigenspace θ) :=
   (ρ.quadraticTwist w hw ε hρw).subrepresentation _
     (charEigenspace_le_comap_quadraticTwist ρ w hw ε hρw δ hwδ hρδ θ)
 
 @[simp]
-theorem coe_quadraticTwistCharEigenspace_apply (θ : A →* kˣ) (g : G) (v : δ.charEigenspace θ) :
-    (ρ.quadraticTwistCharEigenspace w hw ε hρw δ hwδ hρδ θ g v : V) =
+theorem coe_quadraticTwistCharEigenspaceRep_apply (θ : A →* kˣ) (g : G) (v : δ.charEigenspace θ) :
+    (ρ.quadraticTwistCharEigenspaceRep w hw ε hρw δ hwδ hρδ θ g v : V) =
       ρ.quadraticTwist w hw ε hρw g v :=
   (rfl)
+
+/-- Restricting the twisted action on the `θ`-eigensubmodule along a homomorphism `f` gives the
+twisted action of the restriction. -/
+theorem quadraticTwistCharEigenspaceRep_comp {H : Type*} [Monoid H] (f : H →* G) (θ : A →* kˣ) :
+    (ρ.quadraticTwistCharEigenspaceRep w hw ε hρw δ hwδ hρδ θ).comp f =
+      quadraticTwistCharEigenspaceRep (ρ.comp f) w hw (ε.comp f) (fun h ↦ hρw (f h)) δ hwδ
+        (fun h ↦ hρδ (f h)) θ :=
+  MonoidHom.ext fun h ↦ LinearMap.ext fun v ↦ Subtype.ext <| by simp [← quadraticTwist_comp]
 
 /-- **The reflection identifies the twisted actions on the `θ`- and `θ⁻¹`-eigensubmodules.** The
 reflection `w` maps the `θ`-eigensubmodule of the rotations onto the `θ⁻¹`-eigensubmodule, and it
 commutes with the twisted action. -/
-def quadraticTwistCharEigenspaceEquiv (θ : A →* kˣ) :
-    (ρ.quadraticTwistCharEigenspace w hw ε hρw δ hwδ hρδ θ).Equiv
-      (ρ.quadraticTwistCharEigenspace w hw ε hρw δ hwδ hρδ θ⁻¹) :=
+def quadraticTwistCharEigenspaceRepEquivInv (θ : A →* kˣ) :
+    (ρ.quadraticTwistCharEigenspaceRep w hw ε hρw δ hwδ hρδ θ).Equiv
+      (ρ.quadraticTwistCharEigenspaceRep w hw ε hρw δ hwδ hρδ θ⁻¹) :=
   .mk (δ.charEigenspaceEquivInv θ hw hwδ) fun g ↦ LinearMap.ext fun v ↦ Subtype.ext <| by
     simpa using congr($((commute_quadraticTwist ρ w hw ε hρw g).eq) v).symm
 
 @[simp]
-theorem coe_quadraticTwistCharEigenspaceEquiv_apply (θ : A →* kˣ) (v : δ.charEigenspace θ) :
-    (ρ.quadraticTwistCharEigenspaceEquiv w hw ε hρw δ hwδ hρδ θ v : V) = w v := by
-  simp [quadraticTwistCharEigenspaceEquiv]
+theorem coe_quadraticTwistCharEigenspaceRepEquivInv_apply (θ : A →* kˣ) (v : δ.charEigenspace θ) :
+    (ρ.quadraticTwistCharEigenspaceRepEquivInv w hw ε hρw δ hwδ hρδ θ v : V) = w v := by
+  simp [quadraticTwistCharEigenspaceRepEquivInv]
 
 @[simp]
-theorem coe_quadraticTwistCharEigenspaceEquiv_symm_apply (θ : A →* kˣ)
+theorem coe_quadraticTwistCharEigenspaceRepEquivInv_symm_apply (θ : A →* kˣ)
     (v : δ.charEigenspace θ⁻¹) :
-    ((ρ.quadraticTwistCharEigenspaceEquiv w hw ε hρw δ hwδ hρδ θ).symm v : V) = w v := by
-  simp [quadraticTwistCharEigenspaceEquiv]
+    ((ρ.quadraticTwistCharEigenspaceRepEquivInv w hw ε hρw δ hwδ hρδ θ).symm v : V) = w v := by
+  simp [quadraticTwistCharEigenspaceRepEquivInv]
 
 end Eigenspace
 

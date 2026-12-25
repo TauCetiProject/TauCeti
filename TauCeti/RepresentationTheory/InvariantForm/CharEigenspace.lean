@@ -19,10 +19,11 @@ over a domain the eigensubmodules `V^θ` and `V^ψ` are orthogonal unless `θ ψ
 over a domain `B` pairs `V^θ` with itself to zero unless `θ² = 1`.
 
 What survives is the pairing of `V^θ` with `V^{θ⁻¹}`. For a finite group `A`, the character sum
-`S_{θ⁻¹}`, which projects onto `V^{θ⁻¹}` up to the factor `#A`, is adjoint to multiplication by
-`#A` against `V^θ`: `B x (S_{θ⁻¹} y) = #A • B x y` for `x ∈ V^θ`. Hence, when `#A` is a unit and `B`
-is left-separating on `V`, a vector of `V^θ` orthogonal to `V^{θ⁻¹}` vanishes: the pairing of
-`V^θ` with `V^{θ⁻¹}` is left-separating. No decomposition of `V` into eigensubmodules is needed.
+`S_{θ⁻¹}`, which projects onto `V^{θ⁻¹}` up to the factor `#A`, is adjoint to `S_θ`. Since `S_θ` is
+multiplication by `#A` on `V^θ`, this gives `B x (S_{θ⁻¹} y) = #A • B x y` for `x ∈ V^θ`. Hence,
+when `#A` is a unit and `B` is left-separating on `V`, a vector of `V^θ` orthogonal to `V^{θ⁻¹}`
+vanishes: the pairing of `V^θ` with `V^{θ⁻¹}` is left-separating. No decomposition of `V` into
+eigensubmodules is needed.
 
 The basic example is the cup product on the cohomology of a cyclic cover of curves, with `A` the
 group of deck transformations: it pairs the `θ`-part with the `θ⁻¹`-part.
@@ -31,6 +32,8 @@ group of deck transformations: it pairs the `θ`-part with the `θ⁻¹`-part.
 
 * `TauCeti.Representation.IsInvariantForm.apply_eq_zero_of_mem_charEigenspace`: over a domain,
   `V^θ` and `V^ψ` are orthogonal unless `θ ψ = 1`.
+* `TauCeti.Representation.IsInvariantForm.isAdjointPair_charSum`: the character sums `S_χ` and
+  `S_{χ⁻¹}` are adjoint.
 * `TauCeti.Representation.IsInvariantForm.apply_charSum_inv`: `B x (S_{θ⁻¹} y) = #A • B x y` for
   `x ∈ V^θ`.
 * `TauCeti.Representation.IsInvariantForm.eq_zero_of_mem_charEigenspace_of_forall_apply_eq_zero`:
@@ -63,17 +66,22 @@ theorem IsInvariantForm.apply_eq_zero_of_mem_charEigenspace [IsCancelMulZero k]
     (Module.End.eigenspace_le_maxGenEigenspace (hx a))
     (Module.End.eigenspace_le_maxGenEigenspace (hy a))
 
+/-- **The character sums `S_χ` and `S_{χ⁻¹}` are adjoint** for a form invariant under `δ`:
+`B (S_χ x) y = B x (S_{χ⁻¹} y)`. -/
+theorem IsInvariantForm.isAdjointPair_charSum [Fintype A] (hB : IsInvariantForm δ B)
+    (χ : A →* kˣ) : LinearMap.IsAdjointPair B B (δ.charSum χ) (δ.charSum χ⁻¹) := fun x y ↦ by
+  -- The term of `a` on the left is the term of `a⁻¹` on the right.
+  simp only [Representation.charSum_apply, map_sum, LinearMap.sum_apply, map_smul,
+    LinearMap.smul_apply, hB.apply_left]
+  exact Fintype.sum_equiv (Equiv.inv A) _ _ fun a ↦ by simp
+
 /-- **The character sum `S_{θ⁻¹}` is adjoint to `#A` against `V^θ`.** For a form invariant
 under `δ` and `x ∈ V^θ`, `B x (S_{θ⁻¹} y) = #A • B x y`. -/
 theorem IsInvariantForm.apply_charSum_inv [Fintype A] (hB : IsInvariantForm δ B) {θ : A →* kˣ}
     {x : V} (hx : x ∈ δ.charEigenspace θ) (y : V) :
     B x (δ.charSum θ⁻¹ y) = (Nat.card A : k) * B x y := by
-  -- Each term is `θ a • B x (δ a y) = θ a • B (δ a⁻¹ x) y = θ a θ(a)⁻¹ • B x y`.
-  have h (a : A) : B x (δ a y) = (((θ a)⁻¹ : kˣ) : k) * B x y := by
-    rw [← inv_inv a, ← hB.apply_left, (δ.mem_charEigenspace_iff θ).1 hx, map_smul,
-      LinearMap.smul_apply, smul_eq_mul, map_inv, inv_inv]
-  simp [Representation.charSum_apply, map_sum, h, Finset.sum_const, Nat.card_eq_fintype_card,
-    nsmul_eq_mul]
+  rw [← hB.isAdjointPair_charSum θ x y, δ.charSum_apply_of_mem θ hx, map_nsmul,
+    LinearMap.smul_apply, nsmul_eq_mul]
 
 /-- **The pairing of `V^θ` with `V^{θ⁻¹}` is left-separating.** For a left-separating form
 invariant under `δ`, with `#A` a unit, a vector of `V^θ` orthogonal to `V^{θ⁻¹}` is zero. -/
