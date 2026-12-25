@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Integral.OddSymmetric
+import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.LawOfTheIteratedLogarithm.ClusterSet
 import TauCeti.Probability.LawOfTheIteratedLogarithm.InfiniteMoment
 import TauCeti.Probability.LawOfTheIteratedLogarithm.Khinchin
@@ -73,12 +74,9 @@ example {v : ℝ≥0} (hlaw : ∀ k, HasLaw (X k) (gaussianReal 0 v) P) (hindep 
     ∀ᵐ ω ∂P, ∀ c : ℝ,
       MapClusterPt c atTop (fun n : ℕ ↦ (∑ k ∈ range n, X k ω) / √(2 * n * log (log n))) ↔
         c ∈ Set.Icc (-√v) √v := by
-  have hmean : ∫ ω, X 0 ω ∂P = 0 := by rw [(hlaw 0).integral_eq, integral_id_gaussianReal]
-  have hvar : ∫ ω, X 0 ω ^ 2 ∂P = v := by
-    rw [← variance_of_integral_eq_zero (hlaw 0).aemeasurable hmean, (hlaw 0).variance_eq,
-      variance_id_gaussianReal]
+  have hvar : ∫ ω, X 0 ω ^ 2 ∂P = v := by simpa using (hlaw 0).integral_sq_gaussianReal
   have h := hartman_wintner_clusterPt (fun k ↦ (hlaw k).identDistrib (hlaw 0))
-    ((hlaw 0).memLp (memLp_id_gaussianReal 2)) hmean hindep
+    ((hlaw 0).memLp (memLp_id_gaussianReal 2)) (hlaw 0).integral_gaussianReal hindep
   rwa [hvar] at h
 
 /-- For independent variables that vanish almost surely, the only cluster point is `0`. -/
