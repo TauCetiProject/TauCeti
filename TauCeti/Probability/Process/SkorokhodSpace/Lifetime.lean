@@ -108,9 +108,8 @@ theorem le_entrance_iff : τ ≤ entrance n w ↔ ∀ t : ℝ≥0, w t < 1 / ((n
 /-- The first entrance time below `1 / (n + 1)` is before `τ` exactly when the path is below
 `1 / (n + 1)` at some time before `τ`. -/
 theorem entrance_lt_iff :
-    entrance n w < τ ↔ ∃ t : ℝ≥0, (t : ℝ≥0∞) < τ ∧ w t < 1 / ((n : ℝ) + 1) := by
-  simp only [lt_iff_not_ge, le_entrance_iff, not_forall, exists_prop]
-  exact exists_congr fun _ ↦ and_comm
+    entrance n w < τ ↔ ∃ t : ℝ≥0, (t : ℝ≥0∞) < τ ∧ w t < 1 / ((n : ℝ) + 1) :=
+  Function.hittingAfter_lt_iff_exists.trans <| exists_congr fun _ ↦ and_iff_right zero_le
 
 /-- The first entrance time below `1 / (n + 1)` is at most any time at which the path is below
 `1 / (n + 1)`. -/

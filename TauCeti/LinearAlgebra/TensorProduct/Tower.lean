@@ -98,6 +98,8 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
   `algebraMap S K s • id`, so `lTensor K N f` is a `K`-linear equivalence once `algebraMap S K s`
   is a unit.
 * `LinearMap.baseChange_sum`: base change commutes with finite sums of linear maps.
+* `LinearMap.toSpanSingleton_comp_rid_eq_zero_iff`: the `A`-linear map `A ⊗[R] R → M` that sends
+  `1 ⊗ 1` to `x` is zero exactly when `x` is.
 * `LinearMap.liftBaseChangeSemilinear`, `AddMonoidHom.liftBaseChangeSemilinear`,
   `LinearMap.ext_one_tmul`, `LinearMap.ext_one_tmul_tmul`, `LinearMap.ext_one_tmul₂`,
   `LinearMap.eq_liftBaseChangeSemilinear_iff`, `AddMonoidHom.eq_liftBaseChangeSemilinear_iff`,
@@ -787,6 +789,15 @@ theorem LinearMap.injective_liftBaseChange_restrictScalars_iff {F K E D W : Type
       (LinearMap.liftBaseChange_tmul ..)
   rw [← he, LinearMap.coe_comp]
   exact (Function.Injective.of_comp_iff' i e.bijective).symm
+
+/-- The `A`-linear map `A ⊗[R] R → M` that sends `1 ⊗ 1` to `x` is zero exactly when `x` is. -/
+@[simp]
+theorem LinearMap.toSpanSingleton_comp_rid_eq_zero_iff {R A M : Type*} [CommSemiring R]
+    [Semiring A] [Algebra R A] [AddCommMonoid M] [Module A M] {x : M} :
+    LinearMap.toSpanSingleton A M x ∘ₗ (AlgebraTensorModule.rid R A A).toLinearMap = 0 ↔
+      x = 0 := by
+  refine ⟨fun h ↦ by simpa using LinearMap.congr_fun h (1 ⊗ₜ 1), fun h ↦ ?_⟩
+  rw [(LinearMap.toSpanSingleton_eq_zero_iff A M).2 h, LinearMap.zero_comp]
 
 namespace TauCeti
 
