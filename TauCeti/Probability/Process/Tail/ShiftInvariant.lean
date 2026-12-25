@@ -53,8 +53,8 @@ it the law restricted to an invariant event is preserved as well.
   invariants-measurable function unchanged, pointwise;
 * `MeasurePreserving.restrict_reindex_of_measurableSet_invariants_of_eventually_add` — such a
   reindexing, if it preserves a law, preserves the law restricted to an invariant event;
-* `measurable_invariants_shift_limsup` — the upper limit of a measurable real function along the
-  path is invariants-measurable.
+* `measurable_invariants_shift_limsup` — the upper limit of a measurable function along the path,
+  valued in a conditionally complete linear order, is invariants-measurable.
 -/
 
 public section
@@ -219,10 +219,12 @@ theorem comp_reindex_apply_eq_of_measurable_invariants_of_eventually_add {m C : 
 
 /-! ## Upper limits along the path -/
 
-/-- **The upper limit along the path is shift-invariant.** For a measurable `u : α → ℝ`, the upper
-limit of `u (x n)` does not depend on any finite initial segment of the path `x`, so it is
-measurable for the shift-invariant σ-algebra. -/
-theorem measurable_invariants_shift_limsup {u : α → ℝ} (hu : Measurable u) :
+/-- **The upper limit along the path is shift-invariant.** For a measurable function `u` from `α`
+to a conditionally complete linear order, the upper limit of `u (x n)` is unchanged when the path
+`x` is shifted, so it is measurable for the shift-invariant σ-algebra. -/
+theorem measurable_invariants_shift_limsup {β : Type*} [ConditionallyCompleteLinearOrder β]
+    [TopologicalSpace β] [OrderTopology β] [SecondCountableTopology β] [MeasurableSpace β]
+    [BorelSpace β] {u : α → β} (hu : Measurable u) :
     Measurable[MeasurableSpace.invariants (shift α)]
       fun x : ℕ → α => Filter.limsup (fun n => u (x n)) Filter.atTop := by
   refine MeasurableSpace.measurable_invariants_dom.2
