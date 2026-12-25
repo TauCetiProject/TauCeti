@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Span.Basic
 public import TauCeti.Algebra.BigOperators.AlternatingSum
 public import TauCeti.Algebra.BigOperators.Fin
 public import TauCeti.Algebra.Group.Conj
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Finsupp
 import Mathlib.Tactic.Group
 import TauCeti.Data.Fin.Tuple.Basic
 
@@ -37,6 +38,12 @@ the stability of a central element of `R` acting on a graded `R`-module `M`. The
 needs only the Hurwitz relations, so it is made here for any algebra and any module, without
 the internal grading.
 
+For the algebra `R` itself, as a left module over itself, the differential acts on the
+coefficients by left multiplications, so it commutes with right multiplication and `K(R)` is a
+complex of free right `R`-modules. Its balanced tensor product with a left `R`-module `L` is
+isomorphic to `K(L)`, naturally in `L`. Expressing `K(L)` through `K(R)` in this way is the
+starting point for comparing the homology of `K(L)` with `Tor` over `R`, which is not done here.
+
 ## Main declarations
 
 * `TauCeti.KComplex.suffixConj`: the conjugate `gᵢ^(gᵢ₊₁ ⋯ gₙ₋₁)` of an entry of a tuple by the
@@ -59,12 +66,21 @@ the internal grading.
 * `TauCeti.kComplexMulRight`: right multiplication of the coefficients of the K-complex of an
   algebra, as a left module over itself, by an element; these chain maps make it a complex of right
   modules (`TauCeti.kComplexMulRight_one`, `TauCeti.kComplexMulRight_mul`,
-  `TauCeti.kComplexMulRight_add`).
+  `TauCeti.kComplexMulRight_add`), and its differential is right linear
+  (`TauCeti.KComplex.d_op_smul`).
+* `TauCeti.kComplexTensor`: the balanced tensor product `K(R) ⊗_R L` of the K-complex of an algebra
+  `R`, as a complex of right `R`-modules, with a left `R`-module `L`, whose differential is
+  `d ⊗ 1` (`TauCeti.KComplex.dTensor`); with the chain maps `TauCeti.kComplexTensorMap` induced by
+  `R`-linear maps.
+* `TauCeti.kComplexTensorIso`: the isomorphism of complexes `K(R) ⊗_R L ≅ K(L)` sending
+  `(w; a) ⊗ m` to `(w; a m)`, natural in `L`
+  (`TauCeti.kComplexTensorMap_comp_kComplexTensorIso_hom`).
 
 ## References
 
 * J. S. Ellenberg, A. Venkatesh, C. Westerland, *Homological stability for Hurwitz spaces and the
-  Cohen–Lenstra conjecture over function fields*, Ann. of Math. 183 (2016), §4.1, (4.1.1).
+  Cohen–Lenstra conjecture over function fields*, Ann. of Math. 183 (2016), §4.1, (4.1.1), and the
+  proof of Proposition 4.13.
 -/
 
 public section
@@ -282,6 +298,71 @@ theorem d_comp_mapRange (r : c.carrier → A) (f : M →ₗ[A] N) (q : ℕ) :
       Finsupp.mapRange.linearMap (f.restrictScalars k) ∘ₗ d k M r q :=
   Finsupp.lhom_ext fun w m ↦ by simp [d_single, map_sum, map_zsmul]
 
+/-- The differential of the K-complex of an algebra, regarded as a left module over itself, is
+right linear: `d (f · y) = (d f) · y`, right multiplication acting on the coefficients. -/
+theorem d_op_smul {R : Type*} [Ring R] [Algebra k R] (r : c.carrier → R) (q : ℕ) (y : R)
+    (f : (Fin (q + 1) → c.carrier) →₀ R) :
+    d k R r q (MulOpposite.op y • f) = MulOpposite.op y • d k R r q f := by
+  have h {n : ℕ} (g : (Fin n → c.carrier) →₀ R) : MulOpposite.op y • g =
+      Finsupp.mapRange.linearMap ((LinearMap.toSpanSingleton R R y).restrictScalars k) g :=
+    Finsupp.ext fun w ↦ by simp
+  rw [h, h]
+  exact LinearMap.congr_fun (d_comp_mapRange r (LinearMap.toSpanSingleton R R y) q) f
+
+section Tensor
+
+open BalancedTensorProduct
+
+variable {R : Type*} [Ring R] [Algebra k R] (L : Type*) [AddCommGroup L] [Module k L] [Module R L]
+
+variable (k) in
+/-- The differential `d ⊗ 1 : K(R)_(q+1) ⊗_R L → K(R)_q ⊗_R L` of the balanced tensor product of
+the K-complex `K(R)`, a complex of right `R`-modules by `TauCeti.KComplex.d_op_smul`, with a left
+`R`-module `L`. -/
+noncomputable def dTensor (s : c.carrier → R) (q : ℕ) :
+    BalancedTensorProduct k R ((Fin (q + 1) → c.carrier) →₀ R) L →ₗ[k]
+      BalancedTensorProduct k R ((Fin q → c.carrier) →₀ R) L :=
+  map (d k R s q) LinearMap.id (fun a f ↦ d_op_smul s q a f) fun _ _ ↦ rfl
+
+variable {L}
+
+@[simp]
+theorem dTensor_tmul (s : c.carrier → R) {q : ℕ} (f : (Fin (q + 1) → c.carrier) →₀ R) (m : L) :
+    dTensor k L s q (tmul k R f m) = tmul k R (d k R s q f) m :=
+  map_tmul _ _ _ _ f m
+
+/-- The differential `d ⊗ 1` squares to zero when `s` satisfies the Hurwitz relations. -/
+theorem dTensor_comp_dTensor {s : c.carrier → R} (hs : IsHurwitzFamily s) (q : ℕ) :
+    dTensor k L s q ∘ₗ dTensor k L s (q + 1) = 0 :=
+  hom_ext fun f m ↦ by
+    have h := LinearMap.congr_fun (d_comp_d (k := k) (M := R) hs q) f
+    simp only [LinearMap.comp_apply, LinearMap.zero_apply] at h
+    simp [h]
+
+/-- The differential `d ⊗ 1` commutes with `1 ⊗ f` for an `R`-linear map `f`. -/
+theorem dTensor_comp_lTensor {N : Type*} [AddCommGroup N] [Module k N] [Module R N]
+    [IsScalarTower k R L] [IsScalarTower k R N] (s : c.carrier → R) (f : L →ₗ[R] N) (q : ℕ) :
+    dTensor k N s q ∘ₗ lTensor k _ f = lTensor k _ f ∘ₗ dTensor k L s q :=
+  hom_ext fun _ _ ↦ by simp
+
+/-- Evaluating the balanced tensor product on the free right modules `k[c^q] ⊗ R`
+(`TauCeti.BalancedTensorProduct.finsuppScalarLeft`) carries the differential `d ⊗ 1` of
+`K(R) ⊗_R L` to the differential of `K(L)`. -/
+theorem finsuppScalarLeft_comp_dTensor [IsScalarTower k R L] (s : c.carrier → R) (q : ℕ) :
+    (finsuppScalarLeft k R (Fin q → c.carrier) L).toLinearMap ∘ₗ dTensor k L s q =
+      d k L s q ∘ₗ (finsuppScalarLeft k R (Fin (q + 1) → c.carrier) L).toLinearMap := by
+  -- On `g ⊗ m` the evaluation applies the `R`-linear map `(· • m)` to the coefficients of `g`,
+  -- and such maps commute with the differential.
+  have he {n : ℕ} (g : (Fin n → c.carrier) →₀ R) (m : L) :
+      finsuppScalarLeft k R (Fin n → c.carrier) L (tmul k R g m) =
+        Finsupp.mapRange.linearMap ((LinearMap.toSpanSingleton R L m).restrictScalars k) g :=
+    Finsupp.ext fun w ↦ by rw [finsuppScalarLeft_tmul_apply]; simp
+  refine hom_ext fun g m ↦ ?_
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, dTensor_tmul, he]
+  exact (LinearMap.congr_fun (d_comp_mapRange s (LinearMap.toSpanSingleton R L m) q) g).symm
+
+end Tensor
+
 end KComplex
 
 open KComplex
@@ -427,5 +508,124 @@ theorem kComplexMulRight_zero : kComplexMulRight k s hs 0 = 0 := by
   rw [kComplexMulRight, LinearMap.toSpanSingleton_zero, kComplexMap_zero]
 
 end MulRight
+
+section Tensor
+
+open BalancedTensorProduct
+
+variable {R : Type v} [Ring R] [Algebra k R] (s : c.carrier → R) (hs : IsHurwitzFamily s)
+  (L : Type v) [AddCommGroup L] [Module k L] [Module R L]
+
+variable (k) in
+/-- The complex `K(R) ⊗_R L` of `k`-modules, for an algebra `R` with a family `s : c → R`
+satisfying the Hurwitz relations and a left `R`-module `L`: the K-complex `K(R)` of `R` as a left
+module over itself is a complex of right `R`-modules (`TauCeti.KComplex.d_op_smul`), and this is
+its balanced tensor product with `L`, with `k[c^q] ⊗ R ⊗_R L` in degree `q` and differential
+`d ⊗ 1` (`TauCeti.KComplex.dTensor`). It is isomorphic to the K-complex `K(L)`
+(`TauCeti.kComplexTensorIso`). -/
+-- Exposed so that its terms unfold to the balanced tensor products on which `KComplex.dTensor`,
+-- the comparison with `K(L)` and the induced chain maps are defined.
+@[expose] noncomputable def kComplexTensor : ChainComplex (ModuleCat k) ℕ :=
+  ChainComplex.of
+    (fun q ↦ ModuleCat.of k (BalancedTensorProduct k R ((Fin q → c.carrier) →₀ R) L))
+    (fun q ↦ ModuleCat.ofHom (dTensor k L s q)) fun q ↦ by
+      rw [← ModuleCat.ofHom_comp, dTensor_comp_dTensor hs, ModuleCat.ofHom_zero]
+
+@[simp]
+theorem kComplexTensor_X (q : ℕ) :
+    (kComplexTensor k s hs L).X q =
+      ModuleCat.of k (BalancedTensorProduct k R ((Fin q → c.carrier) →₀ R) L) :=
+  rfl
+
+@[simp]
+theorem kComplexTensor_d (q : ℕ) :
+    (kComplexTensor k s hs L).d (q + 1) q = ModuleCat.ofHom (dTensor k L s q) :=
+  ChainComplex.of_d
+    (fun q ↦ ModuleCat.of k (BalancedTensorProduct k R ((Fin q → c.carrier) →₀ R) L))
+    (fun q ↦ ModuleCat.ofHom (dTensor k L s q)) q
+
+variable {s hs L} [IsScalarTower k R L]
+
+variable (k s hs L) in
+/-- **The tensor comparison** `K(R) ⊗_R L ≅ K(L)`: evaluating the balanced tensor product on the
+free right modules `k[c^q] ⊗ R` (`TauCeti.BalancedTensorProduct.finsuppScalarLeft`) is an
+isomorphism of complexes, sending `(w; a) ⊗ m` to `(w; a m)`. It is natural in `L`
+(`TauCeti.kComplexTensorMap_comp_kComplexTensorIso_hom`); in particular, for a central element `x`
+of `R`, such as a central stabilization sum, naturality for the `R`-linear map
+`Module.End.smulLeft x` says that it intertwines the actions of `x` through `L`. -/
+noncomputable def kComplexTensorIso : kComplexTensor k s hs L ≅ kComplex k s hs L :=
+  HomologicalComplex.Hom.isoOfComponents
+    (fun q ↦ (finsuppScalarLeft k R (Fin q → c.carrier) L).toModuleIso) <| by
+      rintro _ q rfl
+      rw [kComplex_d, kComplexTensor_d, LinearEquiv.toModuleIso_hom, LinearEquiv.toModuleIso_hom]
+      -- The terms of both complexes are `ModuleCat.of` modules by definition (`kComplex_X`,
+      -- `kComplexTensor_X`), which `exact` unfolds and `rw` does not.
+      exact (ModuleCat.ofHom_comp _ _).symm.trans <| (congrArg ModuleCat.ofHom
+        (finsuppScalarLeft_comp_dTensor s q).symm).trans (ModuleCat.ofHom_comp _ _)
+
+/-- The components of the tensor comparison are the evaluations
+`TauCeti.BalancedTensorProduct.finsuppScalarLeft`. -/
+@[simp]
+theorem kComplexTensorIso_hom_f (q : ℕ) :
+    (kComplexTensorIso k s hs L).hom.f q =
+      ModuleCat.ofHom (finsuppScalarLeft k R (Fin q → c.carrier) L).toLinearMap :=
+  (rfl)
+
+/-- The components of the inverse of the tensor comparison are the inverse evaluations. -/
+@[simp]
+theorem kComplexTensorIso_inv_f (q : ℕ) :
+    (kComplexTensorIso k s hs L).inv.f q =
+      ModuleCat.ofHom (finsuppScalarLeft k R (Fin q → c.carrier) L).symm.toLinearMap :=
+  (rfl)
+
+variable {N P : Type v} [AddCommGroup N] [Module k N] [Module R N] [IsScalarTower k R N]
+  [AddCommGroup P] [Module k P] [Module R P] [IsScalarTower k R P]
+
+/-- An `R`-linear map `f : L → N` induces the chain map `K(R) ⊗_R L → K(R) ⊗_R N`, the identity
+of `K(R)` tensored with `f`. -/
+noncomputable def kComplexTensorMap (f : L →ₗ[R] N) :
+    kComplexTensor k s hs L ⟶ kComplexTensor k s hs N :=
+  ChainComplex.ofHom (fun q ↦ ModuleCat.ofHom (lTensor k _ f)) fun q ↦ by
+    rw [kComplexTensor_d, kComplexTensor_d]
+    -- The terms of the complex are `ModuleCat.of` modules by definition (`kComplexTensor_X`),
+    -- which `exact` unfolds and `rw` does not.
+    exact (ModuleCat.ofHom_comp _ _).symm.trans <|
+      (congrArg ModuleCat.ofHom (dTensor_comp_lTensor s f q)).trans (ModuleCat.ofHom_comp _ _)
+
+@[simp]
+theorem kComplexTensorMap_f (f : L →ₗ[R] N) (q : ℕ) :
+    (kComplexTensorMap (k := k) (s := s) (hs := hs) f).f q = ModuleCat.ofHom (lTensor k _ f) :=
+  (rfl)
+
+@[simp]
+theorem kComplexTensorMap_id :
+    kComplexTensorMap (k := k) (s := s) (hs := hs) (LinearMap.id : L →ₗ[R] L) =
+      𝟙 (kComplexTensor k s hs L) := by
+  ext q : 1
+  rw [kComplexTensorMap_f, lTensor_id, HomologicalComplex.id_f]
+  exact ModuleCat.ofHom_id
+
+@[reassoc, simp]
+theorem kComplexTensorMap_comp (f : L →ₗ[R] N) (g : N →ₗ[R] P) :
+    kComplexTensorMap (k := k) (s := s) (hs := hs) (g ∘ₗ f) =
+      kComplexTensorMap (k := k) (s := s) (hs := hs) f ≫ kComplexTensorMap g := by
+  ext q : 1
+  rw [kComplexTensorMap_f, lTensor_comp, HomologicalComplex.comp_f, kComplexTensorMap_f,
+    kComplexTensorMap_f]
+  exact ModuleCat.ofHom_comp _ _
+
+/-- **Naturality of the tensor comparison**: under `K(R) ⊗_R L ≅ K(L)`, the identity of `K(R)`
+tensored with an `R`-linear map `f` is the chain map `K(f)` applying `f` to the coefficients. -/
+@[reassoc]
+theorem kComplexTensorMap_comp_kComplexTensorIso_hom (f : L →ₗ[R] N) :
+    kComplexTensorMap f ≫ (kComplexTensorIso k s hs N).hom =
+      (kComplexTensorIso k s hs L).hom ≫ kComplexMap f := by
+  ext q : 1
+  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, kComplexTensorMap_f,
+    kComplexTensorIso_hom_f, kComplexTensorIso_hom_f, kComplexMap_f]
+  exact (ModuleCat.ofHom_comp _ _).symm.trans <| (congrArg ModuleCat.ofHom
+    (LinearMap.ext fun z ↦ finsuppScalarLeft_lTensor k R _ L f z)).trans (ModuleCat.ofHom_comp _ _)
+
+end Tensor
 
 end TauCeti
