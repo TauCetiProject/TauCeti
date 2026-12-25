@@ -57,6 +57,22 @@ theorem trigNode_def (N j : ℕ) :
 theorem trigNode_zero (N : ℕ) : trigNode N 0 = 0 := by
   simp [trigNode_def]
 
+/-- The nodes are periodic in the index with period `2N`. -/
+theorem periodic_trigNode (N : ℕ) : Function.Periodic (trigNode N) (2 * N) := by
+  intro j
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp
+  have : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
+  rw [trigNode_def, trigNode_def, ← AddCircle.coe_add_period (2 * π) (π * j / N)]
+  congr 1
+  push_cast
+  field_simp
+
+/-- Shifting the index by `2N` gives the same node. -/
+@[simp]
+theorem trigNode_add_two_mul (N j : ℕ) : trigNode N (j + 2 * N) = trigNode N j :=
+  periodic_trigNode N j
+
 /-- The discrete Fourier coefficient of the samples of `u` at the `2N` equispaced nodes of the
 circle, as a normalized sum of samples against the negative Fourier mode. -/
 theorem trigInterpCoeff_eq_sum_trigNode (N : ℕ) (u : AddCircle (2 * π) → ℂ) (k : ℤ) :
@@ -139,17 +155,6 @@ private theorem trigInterpolant_trigNode_of_lt {N : ℕ} (u : AddCircle (2 * π)
     _ = u (trigNode N j) := by
       rw [trigNode_def]
       exact trigInterp_apply_node (fun t : ℝ ↦ u t) hj
-
-/-- Shifting the index by `2N` gives the same node. -/
-private theorem periodic_trigNode (N : ℕ) : Function.Periodic (trigNode N) (2 * N) := by
-  intro j
-  rcases eq_or_ne N 0 with rfl | hN
-  · simp
-  have : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
-  rw [trigNode_def, trigNode_def, ← AddCircle.coe_add_period (2 * π) (π * j / N)]
-  congr 1
-  push_cast
-  field_simp
 
 /-- For a positive grid size, the trigonometric interpolant agrees with the input at every node
 `πj/N`, `j : ℕ`. -/
