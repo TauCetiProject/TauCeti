@@ -39,6 +39,9 @@ Lie algebra are therefore equal.
 * `TauCeti.HopfIdeal.eq_bot_of_lieSubalgebra_eq_top_of_charZero`: over any
   characteristic-zero field, a closed subgroup scheme of a geometrically connected finite-type
   affine group with the full Lie algebra is the whole group.
+* `TauCeti.HopfIdeal.le_of_lieSubalgebra_le_of_geometricallyConnected_of_smooth`: over any field, a
+  geometrically connected closed subgroup `A` of finite type lies in a closed subgroup `J` if
+  `Lie(A) ⊆ Lie(J)` and `A ∩ J` is smooth.
 * `TauCeti.HopfIdeal.eq_of_le_of_lieSubalgebra_le_of_geometricallyConnected`: over any field, a
   smooth closed subgroup of a geometrically connected closed subgroup of finite type is equal to it
   if the Lie algebras agree.
@@ -119,6 +122,29 @@ theorem lieSubalgebra_map_mkBialgHom_eq_top {K : _root_.CommHopfAlgCat.{v} k} {A
     ← quotientLieHom_apply, ← quotientLieEquiv_apply_coe]
   exact hLie (quotientLieEquiv A d).property
 
+/-- **Lie inclusion criterion for smooth intersections**, over any field: a geometrically connected
+closed subgroup `A` of finite type is contained in a closed subgroup `J` as soon as
+`Lie(A) ⊆ Lie(J)` and `A ∩ J` is smooth. The ambient group need not be of finite type.
+
+The order on Hopf ideals reverses inclusion of closed subgroups, so `J ≤ A` says that the closed
+subgroup cut out by `A` lies in the one cut out by `J`, and `A ⊔ J` cuts out `A ∩ J`. -/
+theorem le_of_lieSubalgebra_le_of_geometricallyConnected_of_smooth
+    {K : _root_.CommHopfAlgCat.{v} k} {A J : HopfIdeal k K} [Algebra.FiniteType k (K ⧸ A.toIdeal)]
+    [Algebra.Smooth k (K ⧸ (A ⊔ J).toIdeal)]
+    (hA : geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient K A))
+    (hLie : A.lieSubalgebra (B := k) ≤ J.lieSubalgebra (B := k)) : J ≤ A := by
+  -- The image of `J` in `O(A)` cuts out `A ∩ J` inside `A`, and has the full Lie algebra.
+  have e : ((K ⧸ A.toIdeal) ⧸ (J.map (Bialgebra.Quotient.mkBialgHom A.toIdeal)).toIdeal) ≃ₐ[k]
+      K ⧸ (A ⊔ J).toIdeal := by
+    rw [map_toIdeal, sup_toIdeal]
+    exact DoubleQuot.quotQuotEquivQuotSupₐ k A.toIdeal J.toIdeal
+  have : Algebra.Smooth k
+      ((K ⧸ A.toIdeal) ⧸ (J.map (Bialgebra.Quotient.mkBialgHom A.toIdeal)).toIdeal) :=
+    .of_equiv e.symm
+  have hJ := eq_bot_of_lieSubalgebra_eq_top hA _ (lieSubalgebra_map_mkBialgHom_eq_top hLie)
+  rwa [map_eq_bot_iff_le_ker _ _ (Bialgebra.Quotient.mkBialgHom_surjective A.toIdeal),
+    kerOfSurjective_mkBialgHom] at hJ
+
 /-- **A smooth closed subgroup of a geometrically connected closed subgroup with the same Lie
 algebra is equal to it**, over any field. The ambient group need not be of finite type.
 
@@ -128,17 +154,8 @@ theorem eq_of_le_of_lieSubalgebra_le_of_geometricallyConnected {K : _root_.CommH
     {A J : HopfIdeal k K} [Algebra.FiniteType k (K ⧸ A.toIdeal)] [Algebra.Smooth k (K ⧸ J.toIdeal)]
     (hA : geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient K A)) (h : A ≤ J)
     (hLie : A.lieSubalgebra (B := k) ≤ J.lieSubalgebra (B := k)) : A = J := by
-  refine le_antisymm h ?_
-  have e : ((K ⧸ A.toIdeal) ⧸ (J.map (Bialgebra.Quotient.mkBialgHom A.toIdeal)).toIdeal) ≃ₐ[k]
-      K ⧸ J.toIdeal := by
-    rw [map_toIdeal]
-    exact DoubleQuot.quotQuotEquivQuotOfLEₐ k (toIdeal_le_toIdeal.mpr h)
-  have : Algebra.Smooth k
-      ((K ⧸ A.toIdeal) ⧸ (J.map (Bialgebra.Quotient.mkBialgHom A.toIdeal)).toIdeal) :=
-    .of_equiv e.symm
-  have hJ := eq_bot_of_lieSubalgebra_eq_top hA _ (lieSubalgebra_map_mkBialgHom_eq_top hLie)
-  rwa [map_eq_bot_iff_le_ker _ _ (Bialgebra.Quotient.mkBialgHom_surjective A.toIdeal),
-    kerOfSurjective_mkBialgHom] at hJ
+  have : Algebra.Smooth k (K ⧸ (A ⊔ J).toIdeal) := by rwa [sup_eq_right.mpr h]
+  exact le_antisymm h (le_of_lieSubalgebra_le_of_geometricallyConnected_of_smooth hA hLie)
 
 section CharZero
 
@@ -155,11 +172,13 @@ theorem le_of_lieSubalgebra_le_of_geometricallyConnected {A J : HopfIdeal k K}
     [Algebra.FiniteType k (K ⧸ A.toIdeal)]
     (hA : geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient K A))
     (hLie : A.lieSubalgebra (B := k) ≤ J.lieSubalgebra (B := k)) : J ≤ A := by
-  -- The image of `J` in `O(A)` cuts out `A ∩ J` inside `A`, and has the full Lie algebra.
-  have hJ := eq_bot_of_lieSubalgebra_eq_top_of_charZero hA _
-    (lieSubalgebra_map_mkBialgHom_eq_top hLie)
-  rwa [map_eq_bot_iff_le_ker _ _ (Bialgebra.Quotient.mkBialgHom_surjective A.toIdeal),
-    kerOfSurjective_mkBialgHom] at hJ
+  -- `A ∩ J` is of finite type, as a closed subgroup of `A`, so it is smooth by Cartier's theorem.
+  have : Algebra.FiniteType k (K ⧸ (A ⊔ J).toIdeal) :=
+    have h : A.toIdeal ≤ (A ⊔ J).toIdeal := toIdeal_le_toIdeal.mpr le_sup_left
+    .of_surjective (Ideal.Quotient.factorₐ k h) (Ideal.Quotient.factor_surjective h)
+  have : Algebra.Smooth k (K ⧸ (A ⊔ J).toIdeal) := (smoothCommHopfAlgProperty_iff _).mp
+    (smoothCommHopfAlgProperty_of_charZero k (_root_.CommHopfAlgCat.of k (K ⧸ (A ⊔ J).toIdeal)))
+  exact le_of_lieSubalgebra_le_of_geometricallyConnected_of_smooth hA hLie
 
 /-- Over any field of characteristic zero, a geometrically connected closed subgroup `A` of
 finite type is contained in a closed subgroup `J` exactly when `Lie(A) ⊆ Lie(J)`. -/

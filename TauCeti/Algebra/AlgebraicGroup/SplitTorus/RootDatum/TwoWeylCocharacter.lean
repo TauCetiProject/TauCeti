@@ -176,11 +176,7 @@ theorem pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut {g : P.Aut} (hg : 
     DiagonalizableGroup.pairing (Multiplicative.ofAdd (g • m)) (P.twoWeylCocharacter b) =
       DiagonalizableGroup.pairing (Multiplicative.ofAdd m) (P.twoWeylCocharacter b) := by
   rw [pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum,
-    pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum, posCorootSum_def, posCorootSum_def]
-  refine (Finset.sum_equiv g.indexEquiv (fun i ↦ ?_) fun i _ ↦ ?_).symm
-  · rw [mem_posRootsFinset, mem_posRootsFinset, mem_posRoots, mem_posRoots,
-      b.isPos_indexEquiv_iff (Base.mem_basedAut_iff_forall_mem_support.mp hg)]
-  · rw [coroot'_smul, _root_.Equiv.symm_apply_apply]
+    pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum, Base.posCorootSum_smul_of_mem_basedAut hg]
 
 /-- **On points, a root composed with `2ρ^∨` is the power map with exponent `2 ht(α)`.** For every
 `R`-algebra `A`, the cocharacter `2ρ^∨` sends a unit `u` to a point of `D(M)` on which the root

@@ -60,14 +60,14 @@ variable {R : Type u} {H : Type v} {M : Type w} {ι : Type x} {N : Type y} [Comm
   [HopfAlgebra R H] [AddCommGroup M] [AddCommGroup N]
   {π : H →ₐc[R] MonoidAlgebra R (Multiplicative M)} {P : RootDatum ι M N}
 
-/-- A root datum whose roots are the nontrivial adjoint weights has finitely many roots. -/
-theorem finite_index_of_nontrivialAdjointWeights_eq
+/-- A root datum whose roots are nontrivial adjoint weights has finitely many roots. -/
+theorem finite_index_of_range_root_subset_nontrivialAdjointWeights
     [Module.Finite R (Bialgebra.CotangentSpace R H)]
     [Module.Projective R (Bialgebra.CotangentSpace R H)]
-    (hroots : Derivation.nontrivialAdjointWeights π =
-      Set.range fun i ↦ Multiplicative.ofAdd (P.root i)) : Finite ι :=
+    (hroots : (Set.range fun i ↦ Multiplicative.ofAdd (P.root i)) ⊆
+      Derivation.nontrivialAdjointWeights π) : Finite ι :=
   Set.finite_range_iff (Multiplicative.ofAdd.injective.comp P.root.injective) |>.mp
-    (hroots ▸ Derivation.finite_nontrivialAdjointWeights π)
+    ((Derivation.finite_nontrivialAdjointWeights π).subset hroots)
 
 end FiniteIndex
 
@@ -84,7 +84,7 @@ theorem weylGroup_le_range_toMulAut [Algebra.FiniteType k H]
     (hrefl : ∀ i, MulDistribMulAction.toMulAut P.Aut (Multiplicative M)
       (Equiv.reflection P i) ∈ weylGroup π hπ) :
     weylGroup π hπ ≤ (MulDistribMulAction.toMulAut P.Aut (Multiplicative M)).range := by
-  have := finite_index_of_nontrivialAdjointWeights_eq hroots
+  have := finite_index_of_range_root_subset_nontrivialAdjointWeights hroots.ge
   intro w hw
   -- Linear automorphisms of `M` as automorphisms of the character group `Multiplicative M`. By
   -- definition, a group acting on `M` acts on `Multiplicative M` through the action on `M`.
@@ -93,19 +93,16 @@ theorem weylGroup_le_range_toMulAut [Algebra.FiniteType k H]
     Multiplicative.ofAdd.injective (DFunLike.congr_fun h (Multiplicative.ofAdd m))
   have hφP (f : P.Aut) : φ (Equiv.weightHom P f) = MulDistribMulAction.toMulAut P.Aut _ f :=
     MulEquiv.ext fun χ ↦ congrArg Multiplicative.ofAdd (Equiv.weightHom_apply_eq_smul P f χ.toAdd)
-  -- The linear automorphisms of `M` inducing elements of the Weyl group of `T`.
-  let W := (weylGroup π hπ).comap φ
-  have : Finite W := Finite.of_injective
-    (fun a : W ↦ (⟨_, a.property⟩ : weylGroup π hπ)) fun _ _ h ↦
-      Subtype.ext (hφ (congrArg Subtype.val h))
   obtain ⟨a, rfl⟩ : ∃ a, φ a = w :=
     ⟨(AddEquiv.toMultiplicative.symm w).toIntLinearEquiv, MulEquiv.ext fun _ ↦ rfl⟩
   -- `w` permutes the roots and normalizes the Weyl group of `T`, which contains the reflections.
   obtain ⟨f, rfl⟩ : a ∈ (Equiv.weightHom P).range := by
-    refine mem_range_weightHom_of_conj_mem W (fun i ↦ ?_) (fun a' ha' ↦ ?_) fun i ↦ ?_
-    · rw [Subgroup.mem_comap, ← Equiv.reflection_weightEquiv, ← Equiv.weightHom_apply, hφP]
+    refine mem_range_weightHom_of_conj_mem hφ (weylGroup π hπ) (fun i ↦ ?_) (fun a' ha' ↦ ?_)
+      fun i ↦ ?_
+    · rw [← Equiv.reflection_weightEquiv, ← Equiv.weightHom_apply, hφP]
       exact hrefl i
-    · exact W.mul_mem (W.mul_mem hw ha') (W.inv_mem hw)
+    · rw [map_mul, map_mul, map_inv]
+      exact mul_mem (mul_mem hw ha') (inv_mem hw)
     · have hi := (mem_nontrivialAdjointWeights_apply_iff_of_mem_weylGroup π hπ hw
         (Multiplicative.ofAdd (P.root i))).mpr (hroots ▸ Set.mem_range_self i)
       rw [hroots] at hi
@@ -145,7 +142,7 @@ theorem weylGroup_eq_map_weylGroup (b : P.Base)
       (Equiv.reflection P i) ∈ weylGroup π hπ) :
     weylGroup π hπ =
       P.weylGroup.map (MulDistribMulAction.toMulAut P.Aut (Multiplicative M)) := by
-  have := finite_index_of_nontrivialAdjointWeights_eq hroots
+  have := finite_index_of_range_root_subset_nontrivialAdjointWeights hroots.ge
   have := b.isReduced
   have hle : P.weylGroup.map (MulDistribMulAction.toMulAut P.Aut (Multiplicative M)) ≤
       weylGroup π hπ := by
@@ -163,7 +160,9 @@ theorem weylGroup_eq_map_weylGroup (b : P.Base)
     · refine MonoidHom.ext fun χ ↦ Multiplicative.toAdd.injective ?_
       have h := P.pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut b
         (hvf ▸ (b.basedPart f).property) χ.toAdd
-      rwa [DiagonalizableGroup.pairing_def, DiagonalizableGroup.pairing_def] at h
+      simpa only [DiagonalizableGroup.pairing_def, Multiplicative.ofAdd_smul, ofAdd_toAdd,
+        MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulDistribMulAction.toMulAut_apply,
+        MulDistribMulAction.toMulEquiv_apply] using h
   exact ⟨v⁻¹, P.weylGroup.inv_mem hv, by rw [map_inv, inv_eq_iff_mul_eq_one, ← map_mul, h1]⟩
 
 end BialgHom

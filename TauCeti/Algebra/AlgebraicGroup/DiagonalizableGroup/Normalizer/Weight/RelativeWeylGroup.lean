@@ -97,7 +97,7 @@ theorem forall_realWeightMultiplicity_eq_iff_exists_mem_fixedWeylGroup {g : P.Au
       realWeightMultiplicity V π ν i = realWeightMultiplicity V π ν' i) ↔
       ∃ w ∈ P.fixedWeylGroup g, ∀ m,
         ν' (.ofMul (.ofAdd (w • m))) = ν (.ofMul (.ofAdd m)) := by
-  have : Finite ι := finite_index_of_nontrivialAdjointWeights_eq hroots
+  have : Finite ι := finite_index_of_range_root_subset_nontrivialAdjointWeights hroots.ge
   rw [forall_realWeightMultiplicity_eq_iff_exists_weylGroup_smul_eq hT b hroots hrefl hν hν']
   -- Twice a geometric coweight is an integral linear functional on the characters.
   have hdual {ν : Additive (Multiplicative M) →+ ℝ} (hν : ν.IsGeometric) :
