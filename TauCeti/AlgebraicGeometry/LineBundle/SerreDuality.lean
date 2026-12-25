@@ -116,15 +116,11 @@ theorem nonempty_cohomologyOneDualEquivCohomologyZero_tensor_dual
     apply (SchemeWeilDivisor.toLineBundleClass_eq_mk_iff hdim).mpr
     simpa only [SchemeWeilDivisor.toInvertibleSheaf_obj] using Nonempty.intro eω.symm
   have hK := (mk_canonicalBundle_eq_iff hex hdim hF hk K).mp (hω.symm.trans hωK.symm)
-  have hneg : SchemeWeilDivisor.toLineBundleClass hdim (-D) = (LineBundleClass.mk L)⁻¹ := by
-    apply eq_inv_of_mul_eq_one_left
-    rw [← hL, ← SchemeWeilDivisor.toLineBundleClass_add]
-    simp
   have htensor : SchemeWeilDivisor.toLineBundleClass hdim (K - D) =
       LineBundleClass.mk (tensorProduct ω (dual L)) := by
     rw [sub_eq_add_neg, SchemeWeilDivisor.toLineBundleClass_add,
       LineBundleClass.mk_tensorProduct, ← LineBundleClass.inv_mk]
-    simp [hneg, hωK]
+    simp [hL, hωK]
   obtain ⟨etensor⟩ := (SchemeWeilDivisor.toLineBundleClass_eq_mk_iff hdim).mp htensor
   rw [SchemeWeilDivisor.toInvertibleSheaf_obj] at etensor
   obtain ⟨η, -, -, hgreat⟩ := exists_isGreatest_of_divisorClass_eq_canonicalClass hF hk hK

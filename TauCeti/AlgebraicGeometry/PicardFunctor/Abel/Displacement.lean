@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.RationalPoint.IdealSheaf
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Basic
-import TauCeti.AlgebraicGeometry.RationalPoint.AlgClosed
+import TauCeti.AlgebraicGeometry.RationalPoint.Over
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Displacement
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.TensorProduct
 import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
@@ -67,12 +67,8 @@ theorem toLineBundleClass_pointDifference_eq_pullback_graphDivisorIdealClass_div
     pullback_graphDivisorIdealClass_of_base,
     ← Scheme.Hom.toLineBundleClass_neg_ofPoint_eq_mk (X := X) x.left hP hX _,
     ← Scheme.Hom.toLineBundleClass_neg_ofPoint_eq_mk (X := X) y.left hQ hX _]
-  have hneg (D : SchemeWeilDivisor X) :
-      toLineBundleClass hX (-D) = (toLineBundleClass hX D)⁻¹ := by
-    apply eq_inv_iff_mul_eq_one.mpr
-    rw [← toLineBundleClass_add, neg_add_cancel, toLineBundleClass_zero]
   simp only [WeilDivisor.pointDifference, sub_eq_add_neg, toLineBundleClass_add,
-    hneg, div_eq_mul_inv, inv_inv, mul_comm]
+    toLineBundleClass_neg, div_eq_mul_inv, inv_inv, mul_comm]
 
 end TauCeti.AlgebraicGeometry.SchemeWeilDivisor
 
@@ -118,11 +114,13 @@ theorem hom_eq_id_of_forall_graphDivisorIdealClass_div_eq
           (Scheme.Hom.comp_apply x.left e.hom (IsLocalRing.closedPoint k)).symm)) hQ
   apply e.hom_eq_id_of_forall_toLineBundleClass_pointDifference_eq_of_isAlgClosed hg P₀
   intro P
-  obtain ⟨s, hs, hsp⟩ := exists_section_of_residueDegree_eq_one
-    ((X ↘ Spec (.of k)).residueDegree_eq_one_of_isClosed
-      (TauCeti.isClosed_singleton_of_forall_coheight_le_one_of_coheight_eq_one hX P.property))
-  let x : Over.mk (𝟙 (Spec (.of k))) ⟶ Over.mk (X ↘ Spec (.of k)) := Over.homMk s hs
-  rw [hcompare x P hsp.symm, hcompare x₀ P₀ rfl]
+  have : LocallyOfFiniteType (Over.mk (X ↘ Spec (.of k))).hom :=
+    inferInstanceAs (LocallyOfFiniteType (X ↘ Spec (.of k)))
+  have hP := TauCeti.isClosed_singleton_of_forall_coheight_le_one_of_coheight_eq_one hX P.property
+  let x : Over.mk (𝟙 (Spec (.of k))) ⟶ Over.mk (X ↘ Spec (.of k)) :=
+    RationalPoint.pointOfClosedPoint (A := Over.mk (X ↘ Spec (.of k))) (P : X) hP
+  rw [hcompare x P (RationalPoint.pointOfClosedPoint_apply (A := Over.mk _) (P : X) hP _).symm,
+    hcompare x₀ P₀ rfl]
   apply congrArg (LineBundleClass.pullback _)
   simpa only [inv_div] using congrArg Inv.inv (h x)
 
