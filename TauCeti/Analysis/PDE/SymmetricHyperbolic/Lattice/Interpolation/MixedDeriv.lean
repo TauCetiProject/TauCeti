@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation.Basic
 public import TauCeti.Analysis.Calculus.CoordinateDeriv
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import TauCeti.Algebra.BigOperators.Finset.ProductWeight
 
 /-!
 # Mixed derivatives of multilinear lattice interpolation
@@ -60,9 +61,7 @@ private theorem mixedWeight_empty (h : ℝ) (k : Fin n → ℤ) (s : Finset (Fin
     mixedWeight h k ∅ s = fun x ↦ interpWeight (fun i ↦ x i / h - k i) s := by
   ext x
   simp only [mixedWeight, Finset.prod_empty, Finset.compl_empty, one_mul]
-  rw [interpWeight_def, Finset.prod_ite]
-  simp only [Finset.filter_mem_eq_inter, Finset.univ_inter,
-    ← Finset.sdiff_eq_filter, ← Finset.compl_eq_univ_sdiff]
+  rw [interpWeight_def, Finset.prod_mul_prod_compl_eq_prod_ite]
 
 private theorem interpCellPolynomial_eq_sum_mixedWeight (h : ℝ)
     (v : (Fin n → ℤ) → E) (k : Fin n → ℤ) :

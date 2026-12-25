@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Quasiconvex
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Order.Monotone.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
@@ -1036,14 +1037,9 @@ theorem monotone_max_zero_rpow {q : ℝ} (hq : 0 ≤ q) : Monotone fun t : ℝ �
 /-- For `1 ≤ q`, the function `t ↦ (max t 0) ^ q` is convex, as the composition of the convex
 function `t ↦ max t 0` with the monotone convex function `t ↦ t ^ q` on `[0, ∞)`. -/
 theorem convexOn_max_zero_rpow {q : ℝ} (hq : 1 ≤ q) :
-    ConvexOn ℝ Set.univ fun t : ℝ ↦ max t 0 ^ q := by
-  have himage : (fun t : ℝ ↦ max t 0) '' Set.univ = Set.Ici 0 := by
-    ext t
-    exact ⟨fun ⟨s, _, hs⟩ ↦ hs ▸ le_max_right s 0, fun ht ↦ ⟨t, trivial, max_eq_left ht⟩⟩
-  refine ConvexOn.comp (g := fun t : ℝ ↦ t ^ q) ?_
-    ((convexOn_id convex_univ).sup (convexOn_const 0 convex_univ)) ?_ <;> rw [himage]
-  · exact convexOn_rpow hq
-  · exact fun s hs t _ hst ↦ rpow_le_rpow hs hst (by linarith)
+    ConvexOn ℝ Set.univ fun t : ℝ ↦ max t 0 ^ q :=
+  (convexOn_rpow hq).comp_of_mapsTo ((convexOn_id convex_univ).sup (convexOn_const 0 convex_univ))
+    (monotoneOn_rpow_Ici_of_exponent_nonneg (zero_le_one.trans hq)) fun t _ ↦ le_max_right t 0
 
 /-- Lower bound for a geometric sum: `(q : ℝ) * x ^ (((q : ℝ) - 1) / 2) ≤ ∑ j : Fin q, x ^ (j : ℕ)`
 for every `q : ℕ` and `0 ≤ x`. -/

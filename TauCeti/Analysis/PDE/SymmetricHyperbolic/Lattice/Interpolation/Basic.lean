@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Order.Floor.Ring
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.BigOperators.Finset.ProductWeight
 
 /-!
 # Multilinear interpolation of lattice functions
@@ -103,12 +104,7 @@ theorem interpWeight_nonneg {θ : Fin n → ℝ} (h0 : ∀ i, 0 ≤ θ i) (h1 : 
 /-- At the lower corner of a cell, `θ = 0`, only the vertex `j` itself has nonzero weight. -/
 theorem interpWeight_zero (s : Finset (Fin n)) :
     interpWeight 0 s = if s = ∅ then 1 else 0 := by
-  classical
-  rw [interpWeight]
-  split_ifs with hs
-  · simp [hs]
-  · obtain ⟨i, hi⟩ := Finset.ne_empty_iff_nonempty.1 hs
-    rw [Finset.prod_eq_zero hi (by simp), zero_mul]
+  simpa [interpWeight_def, eq_comm] using Finset.prod_indicator_mul_prod_compl_eq_ite (R := ℝ) s ∅
 
 /-! ### Lattice cells -/
 

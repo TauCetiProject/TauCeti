@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.StrictConvexSpace
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import TauCeti.Analysis.Convex.Function.Basic
 
 /-!
 # Convexity of powers of the norm, and the strict triangle inequality for series
@@ -54,15 +55,9 @@ variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **Convexity of powers of the norm.** In a real seminormed space, the function `x ↦ ‖x‖ ^ q` is
 convex for every exponent `1 ≤ q`. -/
-theorem convexOn_norm_rpow {q : ℝ} (hq : 1 ≤ q) : ConvexOn ℝ univ fun x : E ↦ ‖x‖ ^ q := by
-  refine ⟨convex_univ, fun x _ y _ a b ha hb hab ↦ ?_⟩
-  have hle := convexOn_univ_norm.2 (mem_univ x) (mem_univ y) ha hb hab
-  simp only [smul_eq_mul] at hle ⊢
-  calc ‖a • x + b • y‖ ^ q ≤ (a * ‖x‖ + b * ‖y‖) ^ q :=
-        Real.rpow_le_rpow (norm_nonneg _) hle (zero_le_one.trans hq)
-    _ ≤ a * ‖x‖ ^ q + b * ‖y‖ ^ q := by
-        simpa only [smul_eq_mul] using
-          (convexOn_rpow hq).2 (mem_Ici.2 (norm_nonneg x)) (mem_Ici.2 (norm_nonneg y)) ha hb hab
+theorem convexOn_norm_rpow {q : ℝ} (hq : 1 ≤ q) : ConvexOn ℝ univ fun x : E ↦ ‖x‖ ^ q :=
+  (convexOn_rpow hq).comp_of_mapsTo convexOn_univ_norm
+    (Real.monotoneOn_rpow_Ici_of_exponent_nonneg (zero_le_one.trans hq)) fun x _ ↦ norm_nonneg x
 
 /-- For `0 ≤ a`, the quadratic `x ↦ (a / 2) ‖x‖² + c` is convex on every convex set in a real
 seminormed space. -/
