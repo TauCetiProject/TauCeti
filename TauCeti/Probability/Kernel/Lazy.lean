@@ -85,6 +85,13 @@ theorem inv_two_le_lazyKernel_apply_of_mem (κ : Kernel α α) {x : α} {s : Set
   rw [lazyKernel_apply_of_mem κ hx]
   exact le_mul_of_one_le_right' le_self_add
 
+/-- The lower integral against a row of the lazy kernel is the average of the value at the starting
+point and the lower integral against the row of `κ`. -/
+theorem lintegral_lazyKernel (κ : Kernel α α) {h : α → ℝ≥0∞} (hh : Measurable h) (x : α) :
+    ∫⁻ y, h y ∂lazyKernel κ x = 2⁻¹ * (h x + ∫⁻ y, h y ∂κ x) := by
+  rw [lazyKernel_apply, lintegral_smul_measure, lintegral_add_measure, lintegral_dirac' _ hh,
+    smul_eq_mul]
+
 /-- A finite measure is invariant for the lazy version of `κ` exactly when it is invariant
 for `κ`. -/
 @[simp]

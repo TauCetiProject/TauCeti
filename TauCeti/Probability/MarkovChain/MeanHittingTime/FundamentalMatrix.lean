@@ -35,6 +35,8 @@ and `y`.
 
 * `ProbabilityTheory.Kernel.meanHittingTime_dirac_eq`: `E_x τ_y = (Z y y - Z x y) / π(y)`.
 * `ProbabilityTheory.Kernel.meanHittingTime_stationary_eq`: `E_π τ_x = Z x x / π(x)`.
+* `ProbabilityTheory.Kernel.Invariant.forall_meanHittingTime_ne_top_iff`: every `E_π τ_x` is finite
+  exactly when the chain is irreducible.
 * `ProbabilityTheory.Kernel.sum_mul_meanHittingTime_eq_trace`: `∑ y, π(y) E_x τ_y = trace Z`.
 * `ProbabilityTheory.Kernel.meanHittingTime_cycle`: the cycle identity of a reversible chain.
 
@@ -121,6 +123,23 @@ theorem meanHittingTime_stationary_eq (hπ : κ.Invariant π) (x : S) :
   simp only [smul_eq_mul, mul_div_assoc', ← Finset.sum_div, mul_sub, Finset.sum_sub_distrib,
     ← Finset.sum_mul, hmass, one_mul, hvec, sub_zero]
 
+/-- The diagonal entries of the fundamental matrix of an irreducible chain on a finite state space
+are nonnegative: `Z x x = π(x) E_π τ_x`. -/
+theorem fundamentalMatrix_apply_self_nonneg (hπ : κ.Invariant π) (x : S) :
+    0 ≤ κ.fundamentalMatrix π x x := by
+  have hA := isUnit_one_sub_transitionMatrix_add_stationaryMatrix (κ := κ) π
+  have hvec : ∑ y, π.real {y} * κ.fundamentalMatrix π y x = 0 := by
+    simpa only [Matrix.vecMul, dotProduct, Pi.zero_apply] using
+      congrFun (vecMul_fundamentalMatrix hπ hA) x
+  have hmass : ∑ y, π.real {y} = 1 := by simp
+  have hle (y : S) : κ.fundamentalMatrix π y x ≤ κ.fundamentalMatrix π x x :=
+    sub_nonneg.1 <| by
+      simpa [div_mul_cancel₀ _ (hπ.measureReal_singleton_pos x).ne'] using mul_nonneg
+        (fundamentalMatrix_sub_fundamentalMatrix_div_nonneg hπ y x)
+        (measureReal_nonneg (μ := π) (s := {x}))
+  rw [← hvec, ← one_mul (κ.fundamentalMatrix π x x), ← hmass, Finset.sum_mul]
+  exact Finset.sum_le_sum fun y _ => mul_le_mul_of_nonneg_left (hle y) measureReal_nonneg
+
 /-- **The random target lemma** (Levin–Peres, Lemma 10.1; Aldous–Fill, Corollary 2.14). For an
 irreducible chain on a finite state space with stationary law `π` and fundamental matrix `Z`, the
 target time `∑ y, π(y) E_x τ_y` is the trace of `Z`, whatever the starting state `x`. -/
@@ -170,5 +189,25 @@ theorem meanHittingTime_cycle [Finite S] (hπ : κ.IsReversible π) (a b c : S) 
     linear_combination hπ.measureReal_mul_fundamentalMatrix x y
   simp only [sub_div, hsymm a b, hsymm b c, hsymm c a]
   ring
+
+omit [Fintype S] [DecidableEq S] [IsIrreducible Measure.count κ] in
+/-- A Markov chain on a finite state space with stationary law `π` is irreducible exactly when every
+mean hitting time `E_π τ_x` from stationarity is finite. -/
+theorem Invariant.forall_meanHittingTime_ne_top_iff [Finite S] (hπ : κ.Invariant π) :
+    (∀ x, κ.meanHittingTime π {x} ≠ ⊤) ↔ IsIrreducible Measure.count κ := by
+  classical
+  have := Fintype.ofFinite S
+  refine ⟨fun h => ?_, fun _ x => by
+    rw [meanHittingTime_stationary_eq hπ]; exact ENNReal.ofReal_ne_top⟩
+  rw [isIrreducible_count_iff_forall_reaches]
+  by_contra! hred
+  obtain ⟨x, y, hxy⟩ := hred
+  by_cases hx : π {x} = 0
+  · exact h x (meanHittingTime_eq_top_of_forall_pow_comp_eq_zero (IsProbabilityMeasure.ne_zero π)
+      (measurableSet_singleton x) fun n => by rw [hπ.pow_comp, hx])
+  · refine h y (top_le_iff.1 ?_)
+    rw [meanHittingTime_eq_sum]
+    refine le_trans ?_ (Finset.single_le_sum (fun _ _ => zero_le) (Finset.mem_univ x))
+    rw [meanHittingTime_dirac_eq_top_of_not_reaches hxy, ENNReal.mul_top hx]
 
 end ProbabilityTheory.Kernel

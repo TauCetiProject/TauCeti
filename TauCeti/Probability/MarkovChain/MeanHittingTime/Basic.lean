@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Kernel.Lazy
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import TauCeti.Probability.MarkovChain.Recurrence
 public import TauCeti.Probability.Process.HittingTime.Basic
@@ -65,6 +66,12 @@ series `∑' y, κ x {y} * h y`, the familiar form of the equations
   absorbing state `x ∉ A`;
   `ProbabilityTheory.Kernel.meanReturnTime_eq_one_add_lintegral_meanHittingTime`: the mean return
   time is `E_x τ_x⁺ = 1 + ∫⁻ y, E_y τ_x ∂κ x`.
+* `ProbabilityTheory.Kernel.meanHittingTime_eq_top_of_forall_pow_comp_eq_zero`: `E_ν τ_A = ⊤` if the
+  chain is outside `A` at every fixed time almost surely, in particular
+  (`ProbabilityTheory.Kernel.meanHittingTime_dirac_eq_top_of_not_reaches`) `E_x τ_y = ⊤` if `x`
+  does not reach `y`.
+* `ProbabilityTheory.Kernel.meanHittingTime_lazyKernel`: the mean hitting times of the lazy chain
+  are twice those of the chain.
 * `ProbabilityTheory.Kernel.meanHittingTime_dirac_le`: every supersolution of the first-step
   equations dominates the mean hitting times.
 * `ProbabilityTheory.Kernel.isLeast_meanHittingTime`: the mean hitting times are the least solution
@@ -186,6 +193,31 @@ theorem meanHittingTime_eq_top_of_measure_ne_zero {ν : Measure S} (hA : Measura
     Set.ext fun _ => ENat.toENNReal_eq_top
   exact lintegral_eq_top_of_measure_eq_top_ne_zero
     (measurable_toENNReal_hittingAfter hA).aemeasurable (hset ▸ h)
+
+/-- If the chain with initial law `ν ≠ 0` is outside `A` at every fixed time almost surely, then
+`E_ν τ_A = ⊤`. -/
+theorem meanHittingTime_eq_top_of_forall_pow_comp_eq_zero {ν : Measure S} (hν : ν ≠ 0)
+    (hA : MeasurableSet A) (h : ∀ n : ℕ, ((κ ^ n) ∘ₘ ν) A = 0) :
+    κ.meanHittingTime ν A = ⊤ := by
+  have hn (n : ℕ) : ∀ᵐ ω ∂markovChainLaw ν κ, ω n ∉ A := by
+    have h' := h n
+    rw [← Measure.markovChainLaw_map_eval, Measure.map_apply (measurable_pi_apply n) hA] at h'
+    exact measure_eq_zero_iff_ae_notMem.1 h'
+  have hae : ∀ᵐ ω ∂markovChainLaw ν κ, Function.hittingAfter ω A 0 = ⊤ := by
+    filter_upwards [ae_all_iff.2 hn] with ω hω
+    exact Function.hittingAfter_eq_top_iff.2 fun j _ => hω j
+  refine meanHittingTime_eq_top_of_measure_ne_zero hA ?_
+  rw [measure_congr (Filter.eventuallyEqSet_univ.2 hae), Measure.measure_univ_ne_zero]
+  intro h0
+  exact hν (by rw [← markovChainLaw_map_eval_zero ν κ, h0, Measure.map_zero])
+
+/-- A state that is not reachable from `x` has infinite mean hitting time from `x`. -/
+theorem meanHittingTime_dirac_eq_top_of_not_reaches [MeasurableSingletonClass S] {x y : S}
+    (h : ¬κ.Reaches x y) : κ.meanHittingTime (Measure.dirac x) {y} = ⊤ := by
+  refine meanHittingTime_eq_top_of_forall_pow_comp_eq_zero Measure.dirac_ne_zero
+    (measurableSet_singleton y) fun n => ?_
+  rw [Measure.dirac_bind (κ ^ n).measurable]
+  simpa [reaches_def] using not_exists.1 ((reaches_def x y).not.1 h) n
 
 /-- The empty set is never entered: from every nonzero initial measure its mean hitting time is
 `⊤`. -/
@@ -326,6 +358,42 @@ theorem isLeast_meanHittingTime (hA : MeasurableSet A) :
   ⟨⟨fun _ ha => meanHittingTime_dirac_of_mem hA ha,
       fun _ hx => meanHittingTime_dirac_of_notMem hA hx⟩,
     fun _ hh => meanHittingTime_dirac_le hA fun x hx => (hh.2 x hx).ge⟩
+
+/-- **Hitting times of the lazy chain.** Holding with probability `1 / 2` before each step doubles
+the mean hitting time of every measurable set, from every initial law. -/
+@[simp]
+theorem meanHittingTime_lazyKernel (ν : Measure S) (hA : MeasurableSet A) :
+    (lazyKernel κ).meanHittingTime ν A = 2 * κ.meanHittingTime ν A := by
+  have h2 (a : ℝ≥0∞) : 2⁻¹ * (2 * a) = a := by
+    rw [← mul_assoc, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
+  have h2' (a : ℝ≥0∞) : 2 * (2⁻¹ * a) = a := by rw [mul_left_comm, h2]
+  have hE := measurable_meanHittingTime_dirac (κ := κ) hA
+  have hL := measurable_meanHittingTime_dirac (κ := lazyKernel κ) hA
+  have key (x : S) : (lazyKernel κ).meanHittingTime (Measure.dirac x) A =
+      2 * κ.meanHittingTime (Measure.dirac x) A := by
+    refine le_antisymm (meanHittingTime_dirac_le hA
+      (h := fun x => 2 * κ.meanHittingTime (Measure.dirac x) A) (fun x hx => ?_) x) ?_
+    · rw [lintegral_lazyKernel κ (hE.const_mul 2), lintegral_const_mul _ hE, ← mul_add, h2,
+        add_left_comm, ← meanHittingTime_dirac_of_notMem hA hx, two_mul]
+    · calc 2 * κ.meanHittingTime (Measure.dirac x) A
+          ≤ 2 * (2⁻¹ * (lazyKernel κ).meanHittingTime (Measure.dirac x) A) := by
+            gcongr
+            refine meanHittingTime_dirac_le hA
+              (h := fun x => 2⁻¹ * (lazyKernel κ).meanHittingTime (Measure.dirac x) A)
+              (fun x hx => ?_) x
+            -- The first-step equation `L = 1 + (L + I) / 2` gives `1 + I / 2 = L / 2`.
+            have hstep := meanHittingTime_dirac_of_notMem (κ := lazyKernel κ) hA hx
+            rw [lintegral_lazyKernel κ hL] at hstep
+            rw [lintegral_const_mul _ hL]
+            rcases eq_or_ne ((lazyKernel κ).meanHittingTime (Measure.dirac x) A) ⊤ with htop | htop
+            · simp [htop, ENNReal.mul_top]
+            · refine (ENNReal.add_le_add_iff_left (ENNReal.mul_ne_top (by simp) htop :
+                2⁻¹ * (lazyKernel κ).meanHittingTime (Measure.dirac x) A ≠ ⊤)).1 ?_
+              rw [← two_mul (2⁻¹ * _), h2', add_left_comm, ← mul_add]
+              exact hstep.ge
+        _ = (lazyKernel κ).meanHittingTime (Measure.dirac x) A := h2' _
+  rw [meanHittingTime_eq_lintegral hA, meanHittingTime_eq_lintegral hA, ← lintegral_const_mul _ hE]
+  exact lintegral_congr key
 
 /-- **The first-step equations on a countable state space.** The function `x ↦ E_x τ_A` is the
 least function `h : S → ℝ≥0∞` with `h a = 0` for `a ∈ A` and
