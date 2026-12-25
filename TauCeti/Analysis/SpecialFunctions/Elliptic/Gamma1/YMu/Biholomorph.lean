@@ -157,7 +157,7 @@ homeomorphism `TauCeti.gamma1QuotientHomeomorphYMuPoints`, read on the coarse qu
 of `Γ₁(N)` in `PSL(2, ℝ)`. -/
 theorem toHomeomorph_gamma1QuotientBiholomorphYMuPoints :
     (gamma1QuotientBiholomorphYMuPoints hN h).toHomeomorph =
-      ((Gamma1 N).orbitRelQuotientHomeomorphMap sl2zToPSL2R_smul).symm.trans
+      ((Gamma1 N).orbitRelQuotientHomeomorphMap sl2zToPSL2R_smul rfl).symm.trans
         (gamma1QuotientHomeomorphYMuPoints hN h) := by
   ext1 q
   induction q using Quotient.inductionOn with
@@ -171,7 +171,7 @@ theorem toHomeomorph_gamma1QuotientBiholomorphYMuPoints :
 `PSL(2, ℝ)`. -/
 theorem gamma1QuotientBiholomorphYMuPoints_symm_apply (x : Points (R := ℂ) Y.structureMap) :
     (gamma1QuotientBiholomorphYMuPoints hN h).symm x =
-      (Gamma1 N).orbitRelQuotientHomeomorphMap sl2zToPSL2R_smul
+      (Gamma1 N).orbitRelQuotientHomeomorphMap sl2zToPSL2R_smul rfl
         ((gamma1QuotientHomeomorphYMuPoints hN h).symm x) := by
   rw [← Diffeomorph.coe_toHomeomorph_symm, toHomeomorph_gamma1QuotientBiholomorphYMuPoints,
     Homeomorph.symm_trans_apply, Homeomorph.symm_symm]
