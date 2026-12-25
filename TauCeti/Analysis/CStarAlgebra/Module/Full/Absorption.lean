@@ -69,7 +69,7 @@ private theorem hasSum_inner_smul_smul {a : A} (b : A)
     (hx : HasSum (fun i ↦ unop (inner Aᵐᵒᵖ (x i) (x i)) * a) a) :
     HasSum (fun i ↦ inner Aᵐᵒᵖ (op b • x i) (op a • x i)) (inner Aᵐᵒᵖ b a) := by
   rw [inner_mulOpposite]
-  refine ((hx.mul_left (star b)).map opAddEquiv continuous_op).congr_fun fun i ↦ ?_
+  refine (hx.mul_left (star b)).op.congr_fun fun i ↦ ?_
   rw [inner_smul_left, inner_smul_right]
   exact unop_injective (by simp [mul_assoc])
 
@@ -83,7 +83,8 @@ theorem exists_adjointableMap_hilbertSum_of_hasSum_unop_inner_eq_one
       V.adjoint.comp V = .id Aᵐᵒᵖ A ∧ (∀ a i, V a i = op a • x i) ∧
         ∀ z, HasSum (fun i ↦ unop (inner Aᵐᵒᵖ (x i) (z i))) (V.adjoint z) := by
   have hnonneg (i : ι) : 0 ≤ unop (inner Aᵐᵒᵖ (x i) (x i)) := unop_nonneg.mpr inner_self_nonneg
-  rw [DoubleCentralizerStrict.hasSum_coe_one_iff fun i ↦ .of_nonneg (hnonneg i)] at hx
+  rw [DoubleCentralizerStrict.hasSum_coe_one_iff_of_isSelfAdjoint
+    fun i ↦ .of_nonneg (hnonneg i)] at hx
   have hx₁ (s : Finset ι) : ‖∑ i ∈ s, inner Aᵐᵒᵖ (x i) (x i)‖ ≤ 1 := by
     rw [← norm_unop, Finset.unop_sum]
     exact CStarAlgebra.norm_sum_le_one_of_forall_hasSum_mul hnonneg hx s
@@ -97,11 +98,11 @@ theorem exists_adjointableMap_hilbertSum_of_hasSum_unop_inner_eq_one
   let S (z : hilbertSum Aᵐᵒᵖ fun _ : ι ↦ E) : A := unop (∑' i, inner Aᵐᵒᵖ (x i) (z i))
   have hTS (a : A) (z : hilbertSum Aᵐᵒᵖ fun _ : ι ↦ E) :
       inner Aᵐᵒᵖ (T a) z = inner Aᵐᵒᵖ a (S z) := by
-    rw [hilbertSum.inner_def, inner_mulOpposite]
-    refine Eq.trans (tsum_congr fun i ↦ ?_) ((hsum z).tsum_mul_right (op (star a)))
-    exact inner_smul_left
+    simp only [S, inner_mulOpposite, op_mul, op_unop]
+    rw [← (hsum z).tsum_mul_right]
+    simp only [T, hilbertSum.inner_def, hilbertSum.mk_apply, inner_smul_left, op_star]
   have hT (a b : A) : inner Aᵐᵒᵖ (T a) (T b) = inner Aᵐᵒᵖ a b := by
-    rw [hilbertSum.inner_def]
+    simp only [T, hilbertSum.inner_def, hilbertSum.mk_apply]
     exact (hasSum_inner_smul_smul a (hx b)).tsum_eq
   -- `T` is isometric, so it is bounded, and then its adjoint `S` is
   let L : A →L[ℂ] hilbertSum Aᵐᵒᵖ fun _ : ι ↦ E :=
@@ -120,7 +121,7 @@ theorem exists_adjointableMap_hilbertSum_of_hasSum_unop_inner_eq_one
   · have h : V.adjoint z = S z := ext_inner_left (A := Aᵐᵒᵖ) fun a ↦ by
       rw [V.adjoint_inner_right, hVT, hTS]
     rw [h]
-    exact (hsum z).hasSum.map opAddEquiv.symm continuous_unop
+    exact (hsum z).hasSum.unop
 
 end StrictSum
 

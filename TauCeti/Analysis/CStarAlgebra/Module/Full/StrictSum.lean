@@ -87,30 +87,19 @@ theorem IsFull.exists_seq_isStrictlyPositive_tsum_inner (hE : IsFull A E)
       CStarAlgebra.IsStrictlyPositive (∑' n, ⟪y n, y n⟫_A) := by
   obtain ⟨h, hh⟩ := hA
   obtain ⟨z, hz⟩ := hE.exists_seq_mem_closure_span h
-  set c : ℕ → ℝ := fun n ↦ (1 / 2) ^ n * (‖z n‖ + 1)⁻¹ with hc
-  have hc₀ (n : ℕ) : 0 < c n := by positivity
-  have hy (n : ℕ) : ‖(c n : ℂ) • z n‖ ≤ (1 / 2) ^ n := by
-    rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (hc₀ n).le, hc, mul_assoc]
-    refine mul_le_of_le_one_right (by positivity) ?_
-    rw [inv_mul_le_one₀ (by positivity)]
-    linarith
-  have hsum : Summable fun n ↦ ⟪(c n : ℂ) • z n, (c n : ℂ) • z n⟫_A := by
-    refine .of_norm_bounded summable_geometric_two fun n ↦ ?_
-    rw [← norm_sq_eq A]
-    exact (pow_le_pow_left₀ (norm_nonneg _) (hy n) 2).trans
-      (pow_le_of_le_one (by positivity) (pow_le_one₀ (by norm_num) (by norm_num)) two_ne_zero)
-  refine ⟨fun n ↦ (c n : ℂ) • z n, hsum,
-    CStarAlgebra.isStrictlyPositive_tsum_of_forall_apply_eq_zero_imp_eq_zero
-      (fun _ ↦ inner_self_nonneg) hsum fun φ hφ ↦ hh.eq_zero_of_apply_eq_zero ?_⟩
-  -- `φ` vanishes on every `⟪z n, z n⟫`, hence on their closed span, which contains `h`
-  have hφz (n : ℕ) : φ ⟪z n, z n⟫_A = 0 := by
-    have hn := hφ n
-    rw [inner_smul_left_complex, inner_smul_right_complex, map_smul, map_smul, smul_eq_zero,
-      smul_eq_zero] at hn
-    simpa [(hc₀ n).ne'] using hn
-  refine ContinuousLinearMap.eqOn_closure_span (f := φ.toContinuousLinearMap) (g := 0) ?_ hz
-  rintro _ ⟨n, rfl⟩
-  exact hφz n
+  obtain ⟨w, hw, hsum, hpos⟩ :=
+    CStarAlgebra.exists_isStrictlyPositive_tsum_smul_of_forall_apply_eq_zero_imp_eq_zero
+      (b := fun n ↦ ⟪z n, z n⟫_A) (fun _ ↦ inner_self_nonneg) fun φ hφ ↦
+        hh.eq_zero_of_apply_eq_zero <| by
+          -- `φ` vanishes on every `⟪z n, z n⟫`, hence on their closed span, which contains `h`
+          refine ContinuousLinearMap.eqOn_closure_span (f := φ.toContinuousLinearMap) (g := 0) ?_ hz
+          rintro _ ⟨n, rfl⟩
+          exact hφ n
+  have hinner (n : ℕ) : ⟪((√(w n) : ℝ) : ℂ) • z n, ((√(w n) : ℝ) : ℂ) • z n⟫_A =
+      w n • ⟪z n, z n⟫_A := by
+    rw [inner_smul_left_complex, inner_smul_right_complex, Complex.star_def, Complex.conj_ofReal,
+      smul_smul, ← Complex.ofReal_mul, Real.mul_self_sqrt (hw n).le, Complex.coe_smul]
+  exact ⟨fun n ↦ ((√(w n) : ℝ) : ℂ) • z n, by simpa only [hinner], by simpa only [hinner]⟩
 
 /-- A full Hilbert module over a σ-unital C⋆-algebra contains a sequence `x` with
 `∑ n, ⟪x n, x n⟫_A * a = a` for every `a : A`. -/
@@ -165,8 +154,8 @@ theorem IsFull.exists_seq_hasSum_inner_eq_one (hE : IsFull A E)
     (hA : ∃ h : A, CStarAlgebra.IsStrictlyPositive h) :
     ∃ x : ℕ → E, HasSum (fun n ↦ (⟪x n, x n⟫_A : 𝓜ₛ(ℂ, A))) 1 := by
   obtain ⟨x, hx⟩ := hE.exists_seq_hasSum_inner_mul hA
-  exact ⟨x,
-    (DoubleCentralizerStrict.hasSum_coe_one_iff fun _ ↦ .of_nonneg inner_self_nonneg).mpr hx⟩
+  exact ⟨x, (DoubleCentralizerStrict.hasSum_coe_one_iff_of_isSelfAdjoint
+    fun _ ↦ .of_nonneg inner_self_nonneg).mpr hx⟩
 
 /-- A Hilbert `A`-module `E` is full and `A` is σ-unital if and only if there is a sequence in `E`
 whose inner squares sum strictly to `1` in the multiplier algebra of `A`. -/
@@ -174,7 +163,8 @@ theorem isFull_and_exists_isStrictlyPositive_iff :
     (IsFull A E ∧ ∃ h : A, CStarAlgebra.IsStrictlyPositive h) ↔
       ∃ x : ℕ → E, HasSum (fun n ↦ (⟪x n, x n⟫_A : 𝓜ₛ(ℂ, A))) 1 := by
   refine ⟨fun h ↦ h.1.exists_seq_hasSum_inner_eq_one h.2, fun ⟨x, hx⟩ ↦ ?_⟩
-  rw [DoubleCentralizerStrict.hasSum_coe_one_iff fun _ ↦ .of_nonneg inner_self_nonneg] at hx
+  rw [DoubleCentralizerStrict.hasSum_coe_one_iff_of_isSelfAdjoint
+    fun _ ↦ .of_nonneg inner_self_nonneg] at hx
   constructor
   · refine isFull_iff_dense.mpr fun a ↦
       mem_closure_of_tendsto (hx a) (Eventually.of_forall fun s ↦ ?_)

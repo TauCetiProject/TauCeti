@@ -12,11 +12,12 @@ public import TauCeti.Analysis.CStarAlgebra.Multiplier.Strict.Topology
 
 A family `b` in a (possibly nonunital) normed algebra `A` sums strictly to a multiplier `m` if and
 only if `∑ i, b i * a = m a` and `∑ i, a * b i = a m` in norm for every `a : A`
-(`TauCeti.DoubleCentralizerStrict.hasSum_coe_iff_forall`). For self-adjoint `b i` and `m` the first
-condition suffices (`TauCeti.DoubleCentralizerStrict.hasSum_coe_iff`). In particular `b` sums
-strictly to `1` if and only if `∑ i, b i * a = a` for every `a : A`
-(`TauCeti.DoubleCentralizerStrict.hasSum_coe_one_iff`). The partial sums of `b` itself converge to
-`1` in the norm of `A` only if `A` is unital.
+(`TauCeti.DoubleCentralizerStrict.hasSum_coe_iff`). For self-adjoint `b i` and `m` the first
+condition suffices (`TauCeti.DoubleCentralizerStrict.hasSum_coe_iff_of_isSelfAdjoint`). In
+particular a family `b` of self-adjoint elements sums strictly to `1` if and only if
+`∑ i, b i * a = a` for every `a : A`
+(`TauCeti.DoubleCentralizerStrict.hasSum_coe_one_iff_of_isSelfAdjoint`). The partial sums of `b`
+itself converge to `1` in the norm of `A` only if `A` is unital.
 
 ## References
 
@@ -35,7 +36,7 @@ variable {𝕜 A : Type*} [NontriviallyNormedField 𝕜] [NonUnitalNormedRing A]
 
 /-- A family `b` in `A` sums strictly to a multiplier `m` if and only if `∑ i, b i * a = m a` and
 `∑ i, a * b i = a m` for every `a : A`. -/
-theorem hasSum_coe_iff_forall :
+theorem hasSum_coe_iff :
     HasSum (fun i ↦ (b i : 𝓜ₛ(𝕜, A))) m ↔
       (∀ a : A, HasSum (fun i ↦ b i * a) (m.toDoubleCentralizer.fst a)) ∧
         ∀ a : A, HasSum (fun i ↦ a * b i) (m.toDoubleCentralizer.snd a) := by
@@ -48,7 +49,7 @@ so in the multiplier algebra of `Aᵐᵒᵖ`. -/
 theorem hasSum_coe_unop_one_iff {b : ι → Aᵐᵒᵖ} :
     HasSum (fun i ↦ ((unop (b i) : A) : 𝓜ₛ(𝕜, A))) 1 ↔
       HasSum (fun i ↦ (b i : 𝓜ₛ(𝕜, Aᵐᵒᵖ))) 1 := by
-  rw [hasSum_coe_iff_forall, hasSum_coe_iff_forall, and_comm]
+  rw [hasSum_coe_iff, hasSum_coe_iff, and_comm]
   refine and_congr (opEquiv.forall_congr fun a ↦ ?_) (opEquiv.forall_congr fun a ↦ ?_) <;>
     rw [← hasSum_op] <;> simp
 
@@ -58,19 +59,19 @@ variable [StarRing 𝕜] [StarRing A] [StarModule 𝕜 A] [NormedStarGroup A]
 
 /-- A family `b` of self-adjoint elements of `A` sums strictly to a self-adjoint multiplier `m` if
 and only if `∑ i, b i * a = m a` for every `a : A`. -/
-theorem hasSum_coe_iff (hb : ∀ i, IsSelfAdjoint (b i)) (hm : IsSelfAdjoint m) :
+theorem hasSum_coe_iff_of_isSelfAdjoint (hb : ∀ i, IsSelfAdjoint (b i)) (hm : IsSelfAdjoint m) :
     HasSum (fun i ↦ (b i : 𝓜ₛ(𝕜, A))) m ↔
       ∀ a : A, HasSum (fun i ↦ b i * a) (m.toDoubleCentralizer.fst a) := by
-  rw [hasSum_coe_iff_forall, and_iff_left_iff_imp]
+  rw [hasSum_coe_iff, and_iff_left_iff_imp]
   intro h a
   rw [← hm.star_eq, toDoubleCentralizer_star, DoubleCentralizer.star_snd]
   simpa [(hb _).star_eq] using (h (star a)).star
 
 /-- A family `b` of self-adjoint elements of `A` sums strictly to `1` in the multiplier algebra if
 and only if `∑ i, b i * a = a` for every `a : A`. -/
-theorem hasSum_coe_one_iff (hb : ∀ i, IsSelfAdjoint (b i)) :
+theorem hasSum_coe_one_iff_of_isSelfAdjoint (hb : ∀ i, IsSelfAdjoint (b i)) :
     HasSum (fun i ↦ (b i : 𝓜ₛ(𝕜, A))) 1 ↔ ∀ a : A, HasSum (fun i ↦ b i * a) a := by
-  simp [hasSum_coe_iff hb (IsSelfAdjoint.one 𝓜ₛ(𝕜, A))]
+  simp [hasSum_coe_iff_of_isSelfAdjoint hb (IsSelfAdjoint.one 𝓜ₛ(𝕜, A))]
 
 end Star
 

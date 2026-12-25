@@ -176,7 +176,7 @@ private theorem reindex_surjective (e : ι ≃ κ) :
       (⟨_, reindex_mem e x⟩ : hilbertSum A fun k ↦ E (e.symm k)) := by
   intro y
   have h (k : κ) : (Equiv.piCongrLeft' E e).symm (⇑y) (e.symm k) = y k :=
-    congrFun ((Equiv.piCongrLeft' E e).apply_symm_apply (⇑y)) k
+    Equiv.piCongrLeft'_symm_apply_apply E e (⇑y) k
   refine ⟨⟨(Equiv.piCongrLeft' E e).symm (⇑y), mem_hilbertSum_iff.mpr ?_⟩, ext h⟩
   refine e.symm.summable_iff.mp ((summable_inner_self y).congr fun k ↦ ?_)
   exact (congrArg (fun z ↦ ⟪z, z⟫_A) (h k)).symm
@@ -234,10 +234,13 @@ private theorem inner_toIterated (x y : hilbertSum A fun p : Σ i, κ i ↦ E p.
   exact (summable_inner x y).tsum_sigma.symm
 
 private theorem toIterated_surjective :
-    Function.Surjective (toIterated : (hilbertSum A fun p : Σ i, κ i ↦ E p.1 p.2) → _) := fun y ↦
-  ⟨⟨fun p ↦ y p.1 p.2, mem_hilbertSum_iff.mpr
+    Function.Surjective (toIterated : (hilbertSum A fun p : Σ i, κ i ↦ E p.1 p.2) → _) := by
+  intro y
+  refine ⟨⟨fun p ↦ y p.1 p.2, mem_hilbertSum_iff.mpr
     ((CStarAlgebra.summable_sigma_of_nonneg fun _ ↦ CStarModule.inner_self_nonneg).mpr
-      ⟨fun i ↦ summable_inner_self (y i), summable_inner_self y⟩)⟩, rfl⟩
+      ⟨fun i ↦ summable_inner_self (y i), summable_inner_self y⟩)⟩, ?_⟩
+  ext i k
+  rw [toIterated_apply, mk_apply]
 
 variable (A E) in
 /-- The Hilbert direct sum over the sigma type `Σ i, κ i` is the iterated Hilbert direct

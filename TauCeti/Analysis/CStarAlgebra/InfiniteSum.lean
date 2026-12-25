@@ -138,8 +138,7 @@ theorem norm_sum_le_one_of_forall_hasSum_mul {b : ι → A} (hb : ∀ i, 0 ≤ b
     rw [← Finset.mul_sum, ← Finset.sum_mul, ← hB, hcc] at h'
     refine le_of_eq_of_le ?_ h'
     rw [(IsSelfAdjoint.of_nonneg hB₀).star_eq]
-    nth_rw 1 [← hcc]
-    rw [mul_assoc, ← hcc, mul_assoc]
+    simp only [← hcc, mul_assoc]
   have hn := CStarAlgebra.norm_le_norm_of_le_of_nonneg hle (star_mul_self_nonneg B)
   rw [CStarRing.norm_star_mul_self] at hn
   by_contra! hlt

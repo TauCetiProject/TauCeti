@@ -121,9 +121,9 @@ noncomputable def orthogonalRangeProdUnitary (hV : V.adjoint.comp V = .id B E) :
   .ofSurjective (fun z ↦ (z.1 : F) + V z.2)
     (fun y ↦ by
       have hy : y - V (V.adjoint y) ∈ V.rangeSubmodule.orthogonal := by
-        rw [← kerSubmodule_adjoint_eq_orthogonal_rangeSubmodule, mem_kerSubmodule, map_sub,
-          sub_eq_zero]
-        simpa using (DFunLike.congr_fun hV (V.adjoint y)).symm
+        simpa only [starProjection_rangeSubmodule_of_adjoint_comp_self_eq_id hV] using
+          (isOrthogonallyComplemented_rangeSubmodule_of_adjoint_comp_self_eq_id
+            hV).sub_starProjection_mem_orthogonal y
       exact ⟨(equiv B (V.rangeSubmodule.orthogonal × E)).symm (⟨_, hy⟩, V.adjoint y), by simp⟩)
     fun z w ↦ by
       have hz (u : V.rangeSubmodule.orthogonal) (x : E) : inner B (V x) (u : F) = 0 :=
