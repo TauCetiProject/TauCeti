@@ -90,8 +90,8 @@ theorem exists_split_trivial {N : ℕ} (f : trivial 𝕜 X (.const X N) ⟶ triv
       i.fiberMap x v = (P x).range.subtype ((E.fiberContinuousLinearEquiv x).symm v) := rfl
   have hq (x : X) (v : (trivial 𝕜 X (.const X N)).Fiber x) :
       q.fiberMap x v = E.fiberContinuousLinearEquiv x ((P x).rangeRestrict v) := rfl
-  -- `rw` cannot use the second of these, because `E.toAtlas.Fiber x` is `Fin (E.rank x) → 𝕜` only up
-  -- to the `rfl` lemma `rank_ofBundles`, so it is applied by unification.
+  -- `rw` cannot use `hq`, because `E.toAtlas.Fiber x` is `Fin (E.rank x) → 𝕜` only up to the `rfl`
+  -- lemma `rank_ofBundles`, so it is applied by unification.
   refine ⟨E.toAtlas, i, q, hom_ext fun x ↦ LinearMap.ext fun v ↦ ?_,
     hom_ext fun x ↦ LinearMap.ext fun v ↦ ?_⟩
   · have h : (P x).rangeRestrict ((P x).range.subtype ((E.fiberContinuousLinearEquiv x).symm v)) =
