@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.GaloisRepresentation.Unramified.WeilCharacter
 public import TauCeti.Topology.Algebra.Group.Semidirect.Product
 import TauCeti.GroupTheory.CrossedCocycle.Inflation
 import TauCeti.GroupTheory.TwistedConjClasses
+import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Extension
 
 /-!
 # The unramified parameter in the Galois form of the L-group
@@ -54,11 +55,12 @@ def unramifiedWeilParameter (t : H) : WeilGroup K →* H ⋊[μ] Field.absoluteG
       (-(weilDegree K w).toAdd)).left, weilToAbsolute K w⟩
   map_one' := by simp
   map_mul' w v := by
-    obtain ⟨σ, hw⟩ := exists_eq_inertiaToWeil_mul_zpow (Φ := F⁻¹)
-      (weilDegree_eq_ofAdd_one_iff.mpr (by rwa [map_inv])) w
-    have ha := congrArg (fun z ↦ μ (weilToAbsolute K z)) hw
-    rw [map_mul, weilToAbsolute_inertiaToWeil, map_mul, MonoidHom.mem_ker.mp (hμ σ.property),
-      one_mul, inv_zpow', map_zpow] at ha
+    have hw : IsArithFrobeniusLift K (weilToAbsolute K F⁻¹) := by rwa [map_inv]
+    have ha : μ (weilToAbsolute K w) = μ ((weilToAbsolute K F) ^ (-(weilDegree K w).toAdd)) := by
+      have h := GaloisRep.eq_weilUnramifiedHom (μ (weilToAbsolute K F⁻¹))
+        (μ.comp (weilToAbsolute K)) (fun _ h ↦ MonoidHom.mem_ker.mp (hμ h)) hw rfl
+      rw [← MonoidHom.comp_apply μ (weilToAbsolute K) w, h, GaloisRep.weilUnramifiedHom_apply,
+        map_inv, map_inv, inv_zpow', map_zpow]
     have hr (x : H ⋊[μ] Field.absoluteGaloisGroup K) (n : ℤ) :
         (x ^ n).right = x.right ^ n := map_zpow (rightHom (φ := μ)) x n
     apply SemidirectProduct.ext
@@ -115,13 +117,11 @@ theorem eq_unramifiedWeilParameter_iff (s : WeilGroup K →* H ⋊[μ] Field.abs
     exact ⟨unramifiedWeilParameter_inertiaToWeil hμ hF t,
       unramifiedWeilParameter_apply_of_isArithFrobeniusLift_inv hμ hF t hF⟩
   · rintro ⟨hi, ht⟩
-    apply MonoidHom.ext
-    intro w
-    obtain ⟨σ, hw⟩ := exists_eq_inertiaToWeil_mul_zpow (Φ := F⁻¹)
-      (weilDegree_eq_ofAdd_one_iff.mpr (by rwa [map_inv])) w
-    rw [inv_zpow'] at hw
-    rw [hw, map_mul, map_mul, hi, unramifiedWeilParameter_inertiaToWeil,
-      map_zpow, map_zpow, ht, unramifiedWeilParameter_apply_of_isArithFrobeniusLift_inv hμ hF t hF]
+    have hw : IsArithFrobeniusLift K (weilToAbsolute K F⁻¹) := by rwa [map_inv]
+    refine weilGroup_monoidHom_ext hw (MonoidHom.ext fun σ ↦ ?_) ?_
+    · rw [MonoidHom.comp_apply, MonoidHom.comp_apply, hi, unramifiedWeilParameter_inertiaToWeil]
+    · rw [map_inv, map_inv, ht,
+        unramifiedWeilParameter_apply_of_isArithFrobeniusLift_inv hμ hF t hF]
 
 /-- The parameter is independent of the chosen geometric Frobenius lift. -/
 theorem unramifiedWeilParameter_eq {F' : WeilGroup K}
