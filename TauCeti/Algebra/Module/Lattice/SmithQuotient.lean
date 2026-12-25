@@ -43,7 +43,7 @@ include ht h in
 /-- For bases related by signed powers of a nonzero scalar `t`, the intersection in the
 first module is spanned by its basis vectors `b i` scaled by `t ^ (a i).toNat`, the powers of
 `t` given by the positive parts of the exponents. -/
-private theorem comap_subtype_eq_span_zpow_smul_aux :
+private theorem comap_subtype_eq_span_pow_toNat_smul_aux :
     M.comap L.subtype = span R (Set.range fun i ↦ t ^ (a i).toNat • b i) := by
   classical
   have ht₀ := (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr ht
@@ -94,7 +94,7 @@ include h in
 omit [IsFractionRing R K] in
 /-- The positive parts of the signed exponents describe the intersection in the first
 basis. The scalar field may be any extension carrying the two submodules. -/
-theorem comap_subtype_eq_span_zpow_smul :
+theorem comap_subtype_eq_span_pow_toNat_smul :
     M.comap L.subtype = span R (Set.range fun i ↦ t ^ (a i).toNat • b i) := by
   classical
   by_cases ha : ∀ i, a i = 0
@@ -124,7 +124,7 @@ theorem comap_subtype_eq_span_zpow_smul :
     intro r v
     rw [MulAction.compHom_smul_def, RingHom.coe_toMonoidHom]
     rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_smul]
-  apply comap_subtype_eq_span_zpow_smul_aux (K := FractionRing R) ht b c a
+  apply comap_subtype_eq_span_pow_toNat_smul_aux (K := FractionRing R) ht b c a
   intro j
   rw [MulAction.compHom_smul_def, RingHom.coe_toMonoidHom]
   rw [map_zpow₀, ← IsScalarTower.algebraMap_apply, h]
@@ -149,7 +149,7 @@ noncomputable def quotientComapSubtypeEquiv (ht' : Irreducible t)
     (h' : ∀ i, (c i : V) = algebraMap R K t ^ a i • (b i : V)) :
     (L ⧸ M.comap L.subtype) ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ (a i).toNat :=
   (Submodule.quotEquivOfEq _ _
-      (b.comap_subtype_eq_span_zpow_smul (t := t) c a h')).trans
+      (b.comap_subtype_eq_span_pow_toNat_smul (t := t) c a h')).trans
     ((b.quotientSpanSMulEquiv fun i ↦ t ^ (a i).toNat).trans
       (LinearEquiv.piCongrRight fun i ↦
         Submodule.quotEquivOfEq _ _ (ht'.span_pow_eq_maximalIdeal_pow (a i).toNat)))
