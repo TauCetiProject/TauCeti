@@ -357,6 +357,20 @@ theorem act_zero_act_zero (a b : Fin 0 → A) (m : M) : Mm.act 0 a (Mm.act 0 b m
 theorem act_zero_comp_act_zero (a b : Fin 0 → A) : Mm.act 0 a ∘ₗ Mm.act 0 b = 0 :=
   LinearMap.ext (Mm.act_zero_act_zero a b)
 
+/-- The zero structure: every operation vanishes. Relations with values in it, or on it, have no
+composite terms on that side. -/
+@[no_expose] noncomputable instance : Zero (UngradedAInfinityRightModule d M) where
+  zero :=
+    { act := 0
+      stasheff := fun n a m => by
+        cases n <;> simp [ungradedStasheffComp_def, ungradedStasheffDiff_apply,
+          ungradedStasheffMul_succ_apply] }
+
+/-- The operations of the zero structure, as a family, are zero. -/
+@[simp]
+theorem zero_act : (0 : UngradedAInfinityRightModule d M).act = 0 :=
+  (rfl)
+
 /-! ### Submodules preserved by the operations -/
 
 section Restrict
