@@ -30,7 +30,7 @@ sum is almost surely finite when `C` is (`IsLeast.ae_tsum_edist_rpow_lt_top`).
 
 The sum over the jumps runs over uncountably many times, and it is not assumed to be measurable in
 `ω`: the proof bounds it, almost everywhere, by the lower limit of sums along a sequence of grids,
-which is almost everywhere measurable.
+which is almost everywhere measurable (`IsLeast.exists_aemeasurable_tsum_edist_rpow_le`).
 
 The left value of a path at `s` is its limit along `atTop` on `Iio s`: the left limit when `s` is
 not isolated on the left, and the value at the predecessor of `s` when there is one. A process with
@@ -69,9 +69,13 @@ variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology
   [SecondCountableTopology ι] [PseudoEMetricSpace E] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   {X X' : ι → Ω → E} {J S : Set ι} [J.OrdConnected] {r : ι} {p : ℝ} {C : ℝ≥0∞}
 
-/-- The sum of the powers of the jumps has an almost everywhere measurable upper bound whose
-integral is at most the bound along grids. -/
-private theorem exists_aemeasurable_tsum_edist_rpow_le (hr : IsLeast J r) (hSJ : S ⊆ J ∩ Ioi r)
+/-- **A measurable bound on the sum of the powers of the jumps.** If the expected sums of the `p`-th
+powers of the increments of `X` along the grids of `J` starting at `r` are at most `C`, then the sum
+of the `p`-th powers of the jumps of `X` at the times of `S` is almost surely at most an almost
+everywhere measurable function of integral at most `C`. The sum itself, over uncountably many times,
+need not be measurable, so this is the form from which bounds on its tail follow. -/
+theorem _root_.IsLeast.exists_aemeasurable_tsum_edist_rpow_le (hr : IsLeast J r)
+    (hSJ : S ⊆ J ∩ Ioi r)
     (hX : ∀ t ∈ J, AEStronglyMeasurable (X t) P)
     (hcont : ∀ᵐ ω ∂P, ∀ s ∈ S, ContinuousWithinAt (X · ω) (J ∩ Ici s) s)
     (hX' : ∀ᵐ ω ∂P, ∀ s ∈ S, Tendsto (fun x : Iio s ↦ X x ω) atTop (𝓝 (X' s ω)))
@@ -104,7 +108,7 @@ theorem _root_.IsLeast.lintegral_tsum_edist_rpow_le (hr : IsLeast J r) (hSJ : S 
     (hC : ∀ (N : ℕ) (u : ℕ → ι), Monotone u → (∀ i, u i ∈ J) → u 0 = r →
       ∫⁻ ω, ∑ i ∈ Finset.range N, edist (X (u i) ω) (X (u (i + 1)) ω) ^ p ∂P ≤ C) :
     ∫⁻ ω, ∑' s : S, edist (X' s ω) (X s ω) ^ p ∂P ≤ C := by
-  obtain ⟨g, -, hle, hg⟩ := exists_aemeasurable_tsum_edist_rpow_le hr hSJ hX hcont hX' hC
+  obtain ⟨g, -, hle, hg⟩ := hr.exists_aemeasurable_tsum_edist_rpow_le hSJ hX hcont hX' hC
   exact (lintegral_mono_ae hle).trans hg
 
 /-- If the expected sums of the `p`-th powers of the increments of `X` along grids are bounded by a
@@ -117,7 +121,7 @@ theorem _root_.IsLeast.ae_tsum_edist_rpow_lt_top (hr : IsLeast J r) (hSJ : S ⊆
     (hC : ∀ (N : ℕ) (u : ℕ → ι), Monotone u → (∀ i, u i ∈ J) → u 0 = r →
       ∫⁻ ω, ∑ i ∈ Finset.range N, edist (X (u i) ω) (X (u (i + 1)) ω) ^ p ∂P ≤ C) (hC_top : C ≠ ∞) :
     ∀ᵐ ω ∂P, ∑' s : S, edist (X' s ω) (X s ω) ^ p < ∞ := by
-  obtain ⟨g, hgm, hle, hg⟩ := exists_aemeasurable_tsum_edist_rpow_le hr hSJ hX hcont hX' hC
+  obtain ⟨g, hgm, hle, hg⟩ := hr.exists_aemeasurable_tsum_edist_rpow_le hSJ hX hcont hX' hC
   filter_upwards [hle, ae_lt_top' hgm (hg.trans_lt hC_top.lt_top).ne] with ω h h'
   exact h.trans_lt h'
 
