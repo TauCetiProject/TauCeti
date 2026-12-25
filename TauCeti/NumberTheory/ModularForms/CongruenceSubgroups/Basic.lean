@@ -118,7 +118,8 @@ infrastructure independent of the diamond operators.
   modular group `𝒮ℒ`.
 * `TauCeti.conjJ_mem_Gamma0`, `TauCeti.conjJ_mem_Gamma1`: conjugation by `diag(-1, 1)`
   (`Matrix.SpecialLinearGroup.conjJ`) preserves `Γ₀(N)` and `Γ₁(N)`.
-* `TauCeti.mem_Gamma1_or_neg_mem_Gamma1_of_mem_Gamma0_four`: `Γ₀(4) = ±Γ₁(4)`.
+* `TauCeti.mem_Gamma1_or_neg_mem_Gamma1_of_mem_Gamma0`: `Γ₀(N) = ±Γ₁(N)` when every unit modulo
+  `N` is `±1`.
 * `CongruenceSubgroup.conjJ_mem_Gamma_iff`, `CongruenceSubgroup.comap_conjJMulAut_Gamma`,
   `MonoidHom.Gamma_le_ker_comp_conjJ_iff`: the same reflection preserves `Γ(N)` at every level,
   including zero, so precomposing a representation with it preserves which principal congruence
@@ -1258,19 +1259,18 @@ lemma conjJ_mem_Gamma1 {γ : SL(2, ℤ)} (hγ : γ ∈ CongruenceSubgroup.Gamma1
     conjJ γ ∈ CongruenceSubgroup.Gamma1 N := by
   simpa [CongruenceSubgroup.Gamma1_mem] using hγ
 
-/-- **`Γ₀(4) = ±Γ₁(4)`**: every element of `Γ₀(4)` lies in `Γ₁(4)` up to sign, since its diagonal
-entries are units modulo `4`, that is, `±1`, with product `1`. -/
-theorem mem_Gamma1_or_neg_mem_Gamma1_of_mem_Gamma0_four {γ : SL(2, ℤ)}
-    (hγ : γ ∈ CongruenceSubgroup.Gamma0 4) :
-    γ ∈ CongruenceSubgroup.Gamma1 4 ∨ -γ ∈ CongruenceSubgroup.Gamma1 4 := by
-  have hc : ((γ 1 0 : ℤ) : ZMod 4) = 0 := CongruenceSubgroup.Gamma0_mem.mp hγ
-  have hdet := intCast_fin_two_mul_sub_mul_eq_one (R := ZMod 4) γ
-  rw [hc, mul_zero, sub_zero] at hdet
-  simp only [CongruenceSubgroup.Gamma1_mem, coe_neg, Matrix.neg_apply, Int.cast_neg, hc, neg_zero,
-    and_true]
-  generalize ((γ 0 0 : ℤ) : ZMod 4) = a, ((γ 1 1 : ℤ) : ZMod 4) = d at hdet ⊢
-  revert a d
-  decide
+/-- **`Γ₀(N) = ±Γ₁(N)` when every unit modulo `N` is `±1`**, which happens exactly at the levels
+`0`, `1`, `2`, `3`, `4` and `6`: the unit label of an element of `Γ₀(N)`, its lower-right entry
+modulo `N`, is then `1` or `-1`, so the element or its negative lies in `Γ₁(N)`. -/
+theorem mem_Gamma1_or_neg_mem_Gamma1_of_mem_Gamma0 (hN : ∀ u : (ZMod N)ˣ, u = 1 ∨ u = -1)
+    {γ : SL(2, ℤ)} (hγ : γ ∈ CongruenceSubgroup.Gamma0 N) :
+    γ ∈ CongruenceSubgroup.Gamma1 N ∨ -γ ∈ CongruenceSubgroup.Gamma1 N := by
+  rcases hN ((CongruenceSubgroup.Gamma0Map N).toHomUnits ⟨γ, hγ⟩) with h | h
+  · exact .inl ((CongruenceSubgroup.mem_Gamma1_iff_toHomUnits_eq_one ⟨γ, hγ⟩).mpr h)
+  · have h' := (CongruenceSubgroup.mem_Gamma1_iff_toHomUnits_eq_one
+      (CongruenceSubgroup.Gamma0.negOne N * ⟨γ, hγ⟩)).mpr (by
+        rw [map_mul, CongruenceSubgroup.Gamma0Map_toHomUnits_negOne, h, neg_one_mul, neg_neg])
+    exact .inr (by simpa [CongruenceSubgroup.Gamma0.coe_negOne] using h')
 
 end TauCeti
 

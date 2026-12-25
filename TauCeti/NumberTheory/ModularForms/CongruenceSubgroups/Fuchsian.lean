@@ -97,11 +97,9 @@ theorem Gamma1_map_eq_Gamma0_map (hN : ∀ u : (ZMod N)ˣ, u = 1 ∨ u = -1) :
     (Gamma1 N).map sl2zToPSL2R = (Gamma0 N).map sl2zToPSL2R := by
   refine le_antisymm (Subgroup.map_mono (Gamma1_le_Gamma0 N)) ?_
   rintro _ ⟨γ, hγ, rfl⟩
-  rcases hN ((Gamma0Map N).toHomUnits ⟨γ, hγ⟩) with h | h
-  · exact ⟨γ, (mem_Gamma1_iff_toHomUnits_eq_one ⟨γ, hγ⟩).mpr h, rfl⟩
-  · refine ⟨_, (mem_Gamma1_iff_toHomUnits_eq_one (Gamma0.negOne N * ⟨γ, hγ⟩)).mpr ?_, ?_⟩
-    · rw [map_mul, Gamma0Map_toHomUnits_negOne, h, neg_one_mul, neg_neg]
-    · simp [Gamma0.coe_negOne]
+  rcases mem_Gamma1_or_neg_mem_Gamma1_of_mem_Gamma0 hN hγ with h | h
+  · exact ⟨γ, h, rfl⟩
+  · exact ⟨-γ, h, by simp⟩
 
 variable {N} in
 omit [NeZero N] in

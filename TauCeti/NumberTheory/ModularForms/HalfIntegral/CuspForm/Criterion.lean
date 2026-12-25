@@ -9,9 +9,9 @@ public import TauCeti.NumberTheory.ModularForms.HalfIntegral.Fricke
 import TauCeti.NumberTheory.ModularForms.BoundedAtCusp
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Gamma1
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
+import TauCeti.NumberTheory.ModularForms.Cusps.ConstantTerm
 import TauCeti.NumberTheory.ModularForms.HalfIntegral.Product
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.Product
-import TauCeti.NumberTheory.ModularForms.QExpansion.Irregular
 
 /-!
 # The cusps `1/2` and `0` of forms of half-integral weight on `Γ ⊇ Γ₁(4)`
@@ -23,17 +23,17 @@ cusp quotients of `f` tend to `0` exactly when the corresponding slashes of `f²
 `Γ₁(4)` is `Γ₀(4)`-equivalent to `∞`, `0` or `1/2`.
 
 **The cusp `1/2` is irregular.** If the lower-left entry of `A ∈ SL(2, ℤ)` is `2` modulo `4`, then
-`A (-T) A⁻¹` lies in `Γ₁(4)` (`TauCeti.mul_neg_T_mul_inv_mem_Gamma1_four`), so the translate
-`G = f² ∣[2k+1] A` is a form of odd weight on a group containing `-T`. Only the `e(nz/2)` with `n`
-of the parity of the weight occur in its expansion
-(`TauCeti.ModularForm.qExpansion_coeff_eq_zero_of_parity_ne`), so its constant term vanishes and
-`G → 0`. Hence the cusp quotient of `f` at `A` tends to `0`. Classically: the theta multiplier
-gives the cusp `1/2` the phase `κ = (2k+1)/4 ∉ ℤ`, so no constant term can occur there.
+`A (-T) A⁻¹` lies in `Γ₁(4)` (`TauCeti.mul_neg_T_mul_inv_mem_Gamma1_four`), so the constant term
+of the odd-weight form `f²` at `A` equals its own negative and vanishes
+(`ModularForm.constantTermAt_eq_zero_of_odd`), and `f² ∣[2k+1] A → 0`
+(`ModularForm.tendsto_translate_constantTermAt`). Hence the cusp quotient of `f` at `A` tends to
+`0`. Classically: the theta multiplier gives the cusp `1/2` the phase `κ = (2k+1)/4 ∉ ℤ`, so no
+constant term can occur there.
 
 **The cusp criterion.** Every `A ∈ SL(2, ℤ)` lies in `Γ₀(4) B T^m`, where `B = 1` when `4 ∣ c`,
 `B = (1 0; 2 1)` when `c ≡ 2 (mod 4)` and `B = S` when `c` is odd. The quotient
 `|f|² / |c z + d|^{2k+1}` does not change under `Γ₀(4) = ±Γ₁(4)` on the left
-(`TauCeti.mem_Gamma1_or_neg_mem_Gamma1_of_mem_Gamma0_four`) or `T` on the right. So vanishing at
+(`TauCeti.mem_Gamma1_or_neg_mem_Gamma1_of_mem_Gamma0`) or `T` on the right. So vanishing at
 every cusp reduces to vanishing at `∞` and at `0`, and vanishing at `0` is vanishing of `W₄ f` at
 `∞`, since `W (w / 4) = S w`.
 
@@ -73,7 +73,7 @@ private theorem isZeroAtImInfty_mul_self_slash_mul_iff (hΓ : Gamma1 4 ≤ Γ)
     IsZeroAtImInfty ((⇑f * ⇑f) ∣[(k + k + 1 : ℤ)] (γ * A)) ↔
       IsZeroAtImInfty ((⇑f * ⇑f) ∣[(k + k + 1 : ℤ)] A) := by
   rw [SlashAction.slash_mul]
-  rcases mem_Gamma1_or_neg_mem_Gamma1_of_mem_Gamma0_four hγ with h | h
+  rcases mem_Gamma1_or_neg_mem_Gamma1_of_mem_Gamma0 (by decide) hγ with h | h
   · rw [mul_slash_of_mem_Gamma1 f f (hΓ h) h]
   · rw [← neg_neg γ, TauCeti.ModularForm.SL_slash_neg, mul_slash_of_mem_Gamma1 f f (hΓ h) h,
       (show Odd (k + k + 1 : ℤ) from ⟨k, by ring⟩).neg_one_zpow, neg_one_smul,
@@ -91,28 +91,15 @@ theorem isZeroAtImInfty_of_emod_four_eq_two (hΓ : Gamma1 4 ≤ Γ) (f : HalfInt
     IsZeroAtImInfty fun z : ℍ ↦ ‖f (A • z)‖ / ‖denom A z‖ ^ ((2 * k + 1 : ℝ) / 2) := by
   rw [isZeroAtImInfty_cuspQuotient_iff_mul_self_slash]
   have hc : ((A 1 0 : ℤ) : ZMod 4) = 2 := by
-    rw [← ZMod.intCast_mod, Nat.cast_ofNat, hA]
-    rfl
-  -- `A (-T) A⁻¹ ∈ Γ₁(4)`, so `-T` lies in the conjugate of `Γ ∩ Γ₁(4)` by `A`, where `f²` is a
-  -- form of odd weight
-  have hneg : -upperRightHom (1 : ℝ) ∈ ConjAct.toConjAct (mapGL ℝ A)⁻¹ •
-      ((Γ ⊓ Gamma1 4 : Subgroup SL(2, ℤ)) : Subgroup (GL (Fin 2) ℝ)) := by
-    rw [map_inv, Subgroup.mem_inv_pointwise_smul_iff, ConjAct.toConjAct_smul]
-    have h := mul_neg_T_mul_inv_mem_Gamma1_four hc
-    refine ⟨A * -ModularGroup.T * A⁻¹, Subgroup.mem_inf.mpr ⟨hΓ h, h⟩, ?_⟩
-    have h1 := ModularGroup.mapGL_T_zpow_eq_upperRightHom (S := ℝ) 1
-    rw [zpow_one, Int.cast_one] at h1
-    rw [← h1, ← Matrix.SpecialLinearGroup.mapGL_neg, ← map_inv, ← map_mul, ← map_mul]
-  have hper : (2 : ℝ) ∈ (ConjAct.toConjAct (mapGL ℝ A)⁻¹ •
-      ((Γ ⊓ Gamma1 4 : Subgroup SL(2, ℤ)) : Subgroup (GL (Fin 2) ℝ))).strictPeriods := by
-    rw [Subgroup.mem_strictPeriods_iff]
-    have hs := Subgroup.pow_mem _ hneg 2
-    rwa [neg_sq, ← AddChar.map_nsmul_eq_pow, two_nsmul, one_add_one_eq_two] at hs
-  -- the translate of `f²` by `A` has odd weight, so its constant term vanishes
-  set G := _root_.ModularForm.translate (f.mul f) (mapGL ℝ A)
-  have h0 := TauCeti.ModularForm.qExpansion_coeff_eq_zero_of_parity_ne G one_pos hneg (n := 0)
-    fun h ↦ (Int.not_even_iff_odd.mpr ⟨(k : ℤ), by ring⟩) (h.mp ⟨0, rfl⟩)
-  have ht := ModularFormClass.tendsto_atImInfty G (h := 2 * 1) (by norm_num) (by simpa using hper)
+    rw [← ZMod.intCast_mod, Nat.cast_ofNat, hA, Int.cast_ofNat]
+  -- `A (-T) A⁻¹ ∈ Γ₁(4)` and `f²` is a form of odd weight on `Γ ∩ Γ₁(4)`, so its constant term
+  -- at `A` vanishes
+  have h := mul_neg_T_mul_inv_mem_Gamma1_four hc
+  have : (Γ ⊓ Gamma1 4).FiniteIndex := Subgroup.finiteIndex_of_le (le_inf hΓ le_rfl)
+  have h0 := constantTermAt_eq_zero_of_odd
+    (Subgroup.mem_map_of_mem _ (Subgroup.mem_inf.mpr ⟨hΓ h, h⟩))
+    (by simp [ModularGroup.coe_T]) (by simp [ModularGroup.coe_T]) ⟨k, by ring⟩ (f.mul f)
+  have ht := tendsto_translate_constantTermAt A (f.mul f)
   rw [h0, _root_.ModularForm.coe_translate, coe_mul] at ht
   rw [ModularForm.SL_slash, Matrix.SpecialLinearGroup.coe_GL_eq_mapGL]
   exact ht

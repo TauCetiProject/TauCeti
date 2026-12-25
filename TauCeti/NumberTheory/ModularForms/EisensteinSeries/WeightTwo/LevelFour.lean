@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Basic
+import TauCeti.NumberTheory.ModularForms.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.ConstantTerm
@@ -112,7 +113,6 @@ theorem qExpansion_coeff_oddSigmaForm (n : ℕ) :
     simp only [hodd, h2, h4, ↓reduceIte]
     ring
 
-
 /-- **The constant term of `F` at the cusp `0`.** The weight-two form `F = ∑_{n odd} σ(n) qⁿ`
 satisfies `(F ∣[2] S)(z) → -1/64` at `i∞`; this is
 `(E₂(z) - 4 E₂(4z)) - 3 (E₂(z) - 2 E₂(2z))` divided by `48`, with constant terms `3/4` and `1/2`
@@ -121,9 +121,9 @@ theorem tendsto_oddSigmaForm_slash_S :
     Filter.Tendsto (⇑oddSigmaForm ∣[(2 : ℤ)] ModularGroup.S) atImInfty (nhds (-1 / 64)) := by
   have h4 := tendsto_correctedE2_slash_atImInfty 4 ModularGroup.S
   have h2 := tendsto_correctedE2_slash_atImInfty 2 ModularGroup.S
-  have hσ (c : ℂ) : UpperHalfPlane.σ (mapGL ℝ ModularGroup.S) c = c := by simp [UpperHalfPlane.σ]
   rw [coe_oddSigmaForm, ModularForm.SL_slash, coe_GL_eq_mapGL, ModularForm.smul_slash,
-    SlashAction.sub_slash, ModularForm.smul_slash, hσ, hσ]
+    SlashAction.sub_slash, ModularForm.smul_slash, σ_mapGL_real_eq_refl,
+    ContinuousAlgEquiv.refl_apply, ContinuousAlgEquiv.refl_apply]
   have h := (h4.sub (h2.const_smul (3 : ℂ))).const_smul (48 : ℂ)⁻¹
   convert h using 2
   simp only [ModularGroup.S, smul_eq_mul]
