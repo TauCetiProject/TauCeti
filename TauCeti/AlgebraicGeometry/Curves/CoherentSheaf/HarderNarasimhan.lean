@@ -7,7 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.CoherentSheaf.NumericalClass
 public import TauCeti.CategoryTheory.Abelian.StabilityFunction.RankDegree
+import TauCeti.AlgebraicGeometry.VectorBundle.Reduced
 import TauCeti.CategoryTheory.GrothendieckGroup.HNFiltration
+import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
 /-!
 # Harder–Narasimhan filtrations of coherent sheaves on a curve
@@ -428,8 +430,16 @@ variable [X.IsCurveOver k] [IsLocallyNoetherian X]
 theorem InvertibleSheaf.isSemistable_toFinitelyPresented_obj (L : InvertibleSheaf X) :
     IsSemistable k ((InvertibleSheaf.toFinitelyPresented X).obj L) := by
   refine isSemistable_of_rank_eq_one_of_forall_rank_ne_zero k (by simp) fun G i _ hG h0 ↦ hG ?_
-  exact isZero_of_mono_of_genericRank_eq_zero ((InvertibleSheaf.toFiniteLocallyFree X).obj L) i
-    (by simpa using h0)
+  -- a coherent subsheaf of rank zero has zero generic stalk
+  rw [rank_curveSheafClass, Scheme.Modules.genericRank_eq_zero_iff] at h0
+  have hL : Scheme.Modules.isFiniteLocallyFree X
+      ((toModules X).obj ((InvertibleSheaf.toFinitelyPresented X).obj L)) := by
+    rw [InvertibleSheaf.toModules_obj_toFinitelyPresented_obj]
+    exact ((InvertibleSheaf.toFiniteLocallyFree X).obj L).property
+  exact (toModules X).isZero_of_isZero_obj
+    (FiniteLocallyFreeSheaf.isZero_of_mono_of_subsingleton_stalk ⟨_, hL⟩
+      (dense_iff_closure_eq.2 (genericPoint_closure X)) ((toModules X).map i)
+      fun _ hx ↦ Set.mem_singleton_iff.1 hx ▸ h0)
 
 /-- **The Harder–Narasimhan type of a direct sum of two line bundles** `L ⊕ M` with
 `deg M < deg L` is `(1, deg L), (1, deg M)`. For instance `𝒪(2) ⊕ 𝒪(-1)` on the projective line has

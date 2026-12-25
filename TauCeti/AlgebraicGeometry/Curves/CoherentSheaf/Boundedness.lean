@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.Curves.CoherentSheaf.Twist
 import TauCeti.AlgebraicGeometry.Curves.Degree.Ample
 import TauCeti.AlgebraicGeometry.Curves.Projectivity
 import TauCeti.AlgebraicGeometry.LineBundle.Twisted.DualCohomology
+import TauCeti.AlgebraicGeometry.Modules.Biprod
 import TauCeti.CategoryTheory.Abelian.SerreClass.Noetherian
 
 /-!
@@ -173,7 +174,6 @@ theorem exists_forall_acyclicallyGenerates (μ : ℚ) :
     let p' : (toModules X).obj F ⟶ (toModules X).obj G := (toModules X).map p
     have : Epi p' := (toModules X).map_epi p
     have := isFinitePresentation_kernel p'
-    have := ((InvertibleSheaf.toFinitelyPresented X).obj A.dual).property
     have := isFinitePresentation_tensorObj X (kernel p') A.dual.obj
     exact h.of_epi p'
       (subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one _ hX 2 le_rfl)⟩
@@ -255,7 +255,8 @@ theorem exists_forall_nonempty_cokernel_iso (c : CurveSheafClass) (μ : ℚ) :
   let G : FinitelyPresentedSheaf X :=
     ⨁ fun _ : Fin (N A c) ↦ (InvertibleSheaf.toFinitelyPresented X).obj A
   have eG : (toModules X).obj G ≅ ⨁ fun _ : Fin (N A c) ↦ A.obj :=
-    (toModules X).mapBiproduct _
+    (toModules X).mapBiproduct _ ≪≫
+      biproduct.mapIso fun _ ↦ eqToIso A.toModules_obj_toFinitelyPresented_obj
   obtain ⟨ν, hν⟩ := exists_forall_le_slope_hnType_of_mono k G
     ((curveSheafClass k G).degree - c.degree)
   obtain ⟨A', hA'⟩ := exists_forall_acyclicallyGenerates k (X := X) ν
@@ -294,10 +295,6 @@ theorem finite_quotient_isIsomorphicSetoid_of_fullyFaithful {C : Type w} [Catego
     (hμ : ∀ Y, ∀ a ∈ (hnType k (T.obj Y)).classes, (μ : WithTop ℚ) ≤ a.slope) :
     Finite (_root_.Quotient (isIsomorphicSetoid C)) := by
   obtain ⟨A, A', m, m', h⟩ := exists_forall_nonempty_cokernel_iso k (X := X) c μ
-  have (n : ℕ) (B : InvertibleSheaf X) : (⨁ fun _ : Fin n ↦ B.obj).IsFinitePresentation :=
-    (_root_.SheafOfModules.isFinitePresentation X.ringCatSheaf).prop_of_iso
-      ((toModules X).mapBiproduct fun _ : Fin n ↦ (InvertibleSheaf.toFinitelyPresented X).obj B)
-      (⨁ fun _ : Fin n ↦ (InvertibleSheaf.toFinitelyPresented X).obj B).property
   have := finite_hom_of_isProper k (⨁ fun _ : Fin m' ↦ A'.obj) (⨁ fun _ : Fin m ↦ A.obj)
   choose f e using fun Y ↦ h (T.obj Y) (hc Y) (hμ Y)
   refine .of_injective (fun y : _root_.Quotient (isIsomorphicSetoid C) ↦ f y.out) fun y z hyz ↦ ?_
