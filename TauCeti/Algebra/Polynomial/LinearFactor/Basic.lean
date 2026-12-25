@@ -52,6 +52,9 @@ polynomial by at most `k`, provided `q` commutes with its own Hasse derivatives 
   coefficient `1`, is nonzero.
 * `Polynomial.X_sub_C_mul_X_sub_C_eq_iff`: two products of monic linear factors over a
   noncommutative ring agree if and only if their sums and products of constant terms agree.
+* `Polynomial.aeval_sq_sub_C_mul_X_add_C_eq_zero_iff`: if `s` and `p` map to `x + z` and `x * z`
+  in a commutative algebra without zero divisors, then the roots of `X ^ 2 - C s * X + C p` there
+  are exactly `x` and `z`.
 * `Polynomial.isRoot_iff_exists_eq_C_mul_X_sub_C_of_natDegree_le_one`: a polynomial of
   `natDegree ≤ 1` has root `x` if and only if it is `C γ * (X - C x)` for some `γ`.
 * `Polynomial.eval_mul_pos_iff_of_natDegree_le_one`: a polynomial of degree at most one has
@@ -155,6 +158,16 @@ theorem X_sub_C_mul_X_sub_C_eq_iff {a b c d : R} :
   rw [X_sub_C_mul_X_sub_C, X_sub_C_mul_X_sub_C] at h
   exact ⟨by simpa [coeff_X_pow, coeff_C, -neg_add_rev] using congrArg (·.coeff 1) h,
     by simpa [coeff_X_pow, coeff_C] using congrArg (·.coeff 0) h⟩
+
+/-- A monic quadratic whose coefficients map to the sum `x + z` and the product `x * z` has
+exactly the roots `x` and `z`. -/
+theorem aeval_sq_sub_C_mul_X_add_C_eq_zero_iff {S A : Type*} [CommRing S] [CommRing A]
+    [NoZeroDivisors A] [Algebra S A] {s p : S} {x z : A} (hs : algebraMap S A s = x + z)
+    (hp : algebraMap S A p = x * z) (y : A) :
+    aeval y (X ^ 2 - C s * X + C p) = 0 ↔ y = x ∨ y = z := by
+  have h : y ^ 2 - (x + z) * y + x * z = (y - x) * (y - z) := by ring
+  simp only [map_add, map_sub, map_mul, map_pow, aeval_X, aeval_C, hs, hp, h, mul_eq_zero,
+    sub_eq_zero]
 
 /-- A polynomial of degree at most one has the root `x` if and only if it is a left scalar
 multiple of `X - C x`, over any ring. -/

@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.RingTheory.Norm.Defs
 import Mathlib.RingTheory.Polynomial.Dickson
 import TauCeti.Algebra.Field.Basic
+import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.RingTheory.Norm.Quadratic
@@ -88,15 +89,6 @@ namespace TauCeti.IntermediateField
 
 variable (k : Type*) {Ω : Type*} [Field k] [Field Ω] [Algebra k Ω]
 
-/-- A monic quadratic whose coefficients map to the sum `x + z` and the product `x * z` has
-exactly the roots `x` and `z`. -/
-private theorem aeval_sq_sub_mul_add_eq_zero_iff {F : Type*} [Field F] [Algebra F Ω] {s p : F}
-    {x z : Ω} (hs : algebraMap F Ω s = x + z) (hp : algebraMap F Ω p = x * z) (y : Ω) :
-    aeval y (X ^ 2 - C s * X + C p) = 0 ↔ y = x ∨ y = z := by
-  have h : y ^ 2 - (x + z) * y + x * z = (y - x) * (y - z) := by ring
-  simp only [map_add, map_sub, map_mul, map_pow, aeval_X, aeval_C, hs, hp, h, mul_eq_zero,
-    sub_eq_zero]
-
 /-- **The roots of `X ^ 2 - (x + a / x) X + a`.** For `x ≠ 0` and `a : k`, the quadratic
 `X ^ 2 - (x + a / x) X + a = (X - x) (X - a / x)` over `k(x + a / x)` has exactly the roots `x`
 and `a / x` in `Ω`. -/
@@ -104,7 +96,7 @@ theorem aeval_sq_sub_add_div_mul_add_eq_zero_iff {x : Ω} (hx : x ≠ 0) (a : k)
     aeval y (X ^ 2 - C ⟨x + algebraMap k Ω a / x, mem_adjoin_simple_self k _⟩ * X +
         C (algebraMap k _ a) : k⟮x + algebraMap k Ω a / x⟯[X]) = 0 ↔
       y = x ∨ y = algebraMap k Ω a / x :=
-  aeval_sq_sub_mul_add_eq_zero_iff rfl
+  aeval_sq_sub_C_mul_X_add_C_eq_zero_iff rfl
     (by rw [← IsScalarTower.algebraMap_apply, mul_div_cancel₀ _ hx]) y
 
 /-- **The roots of `X ^ 2 - (x + x⁻¹) X + 1`.** For `x ≠ 0`, the quadratic
@@ -114,7 +106,7 @@ theorem aeval_sq_sub_add_inv_mul_add_one_eq_zero_iff {x : Ω} (hx : x ≠ 0) (y 
     aeval y (X ^ 2 - C ⟨x + x⁻¹, mem_adjoin_simple_self k _⟩ * X + 1 : k⟮x + x⁻¹⟯[X]) = 0 ↔
       y = x ∨ y = x⁻¹ := by
   rw [← C_1]
-  exact aeval_sq_sub_mul_add_eq_zero_iff rfl (by rw [map_one, mul_inv_cancel₀ hx]) y
+  exact aeval_sq_sub_C_mul_X_add_C_eq_zero_iff rfl (by rw [map_one, mul_inv_cancel₀ hx]) y
 
 /-- The quadratic `X ^ 2 - (x + a / x) X + a`, packaged as a monic polynomial of degree at most
 `2` over `k(x + a / x)` with roots `x` and `a / x`. -/
