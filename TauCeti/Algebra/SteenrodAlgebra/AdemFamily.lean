@@ -108,6 +108,12 @@ theorem sub (ha : IsAdemFamily p a) (hb : IsAdemFamily p b) :
     IsAdemFamily p fun i j ↦ a i j - b i j := fun i j hij ↦ by
   simp only [ha i j hij, hb i j hij, smul_sub, sum_sub_distrib]
 
+/-- A family of linear maps is an Adem family if its values at every point form one. -/
+theorem of_forall_apply {R : Type*} [Semiring R] [Module R M] [Module R N]
+    {f : ℕ → ℕ → M →ₗ[R] N} (hf : ∀ x, IsAdemFamily p fun i j ↦ f i j x) : IsAdemFamily p f :=
+  fun i j hij ↦ LinearMap.ext fun x ↦ by
+    simp only [hf x i j hij, LinearMap.sum_apply, LinearMap.smul_apply]
+
 end IsAdemFamily
 
 /-- The family with the value `1` at `(0, 0)` and `0` elsewhere is an Adem family. It is the family
@@ -296,11 +302,10 @@ private theorem IsDicksonInvariant.sum_antidiagonal_choose_smul_eq {a : ℕ → 
     rw [← h, hu, ← binomialSeries_add, sub_add_cancel, binomialSeries_one]
   have hpow (l : ℕ) : binomialSeries (ZMod p) r * u ^ l =
       binomialSeries (ZMod p) (r - (p - 1) * l : ℤ) := by
-    induction l with
-    | zero => simp
-    | succ l ih =>
-      rw [pow_succ, ← mul_assoc, ih, hu, ← binomialSeries_add]
-      congr 1; push_cast; ring
+    rw [hu, ← binomialPow_one_add_X (1 - p : ℤ), pow_binomialPow (by simp), binomialPow_one_add_X,
+      ← binomialSeries_add, nsmul_eq_mul]
+    congr 1
+    ring
   have key := congrArg (fun f ↦ coeff s (binomialSeries (ZMod p) r * f))
     (ha X (-u) (-1) (X ^ p * u) (by linear_combination -hu1)
       (by rw [neg_one_pow_char]; ring))

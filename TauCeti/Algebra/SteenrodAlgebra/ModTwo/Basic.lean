@@ -224,8 +224,8 @@ noncomputable def moduleOfSteenrodSq {P : Type*} [AddCommGroup P] (h₂ : ∀ x 
   letI : Module (ZMod 2) P := AddCommGroup.zmodModule h₂
   Module.compHom P (lift (B := Module.End (ZMod 2) P) (fun i ↦ (T i).toZModLinearMap 2)
     (LinearMap.ext fun x ↦ by simpa using hT₀ x) <|
-    (isAdemFamily_two_iff (ZModModule.char_nsmul_eq_zero 2)).2 fun i j h ↦
-      LinearMap.ext fun x ↦ by simpa using (isAdemFamily_two_iff h₂).1 (hT x) i j h).toRingHom
+    .of_forall_apply fun x ↦ by
+      simpa only [mul_apply_eq_comp, AddMonoidHom.coe_toZModLinearMap] using hT x).toRingHom
 
 /-- `Sq^i` acts by `T i` on the module defined by the operators `T i`. -/
 theorem moduleOfSteenrodSq_steenrodSq_smul {P : Type*} [AddCommGroup P] (h₂ : ∀ x : P, 2 • x = 0)

@@ -376,13 +376,11 @@ noncomputable def moduleOfOperations : Module (OddPrimeSteenrodAlgebra p) P :=
   Module.compHom P (lift (B := Module.End (ZMod p) P) (b.toZModLinearMap p)
     (fun i ↦ (T i).toZModLinearMap p) (LinearMap.ext fun x ↦ by simpa using hb x)
     (LinearMap.ext fun x ↦ by simpa using hT₀ x)
-    (isAdemFamily_iff.2 fun i j h ↦ LinearMap.ext fun x ↦ by
-      simpa only [mul_apply_eq_comp, LinearMap.sum_apply, LinearMap.smul_apply,
-        AddMonoidHom.coe_toZModLinearMap] using isAdemFamily_iff.1 (hT x) i j h)
-    (isAdemFamily_iff.2 fun i j h ↦ LinearMap.ext fun x ↦ by
-      simpa only [mul_apply_eq_comp, LinearMap.sum_apply, LinearMap.smul_apply,
-        LinearMap.sub_apply, AddMonoidHom.coe_toZModLinearMap] using
-          isAdemFamily_iff.1 (hbT x) i j h)).toRingHom
+    (.of_forall_apply fun x ↦ by
+      simpa only [mul_apply_eq_comp, AddMonoidHom.coe_toZModLinearMap] using hT x)
+    (.of_forall_apply fun x ↦ by
+      simpa only [mul_apply_eq_comp, LinearMap.sub_apply, AddMonoidHom.coe_toZModLinearMap] using
+        hbT x)).toRingHom
 
 /-- `β` acts by `b` on the module defined by the operators `b` and `T i`. -/
 theorem moduleOfOperations_bockstein_smul (x : P) :

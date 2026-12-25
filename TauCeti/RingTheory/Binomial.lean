@@ -11,7 +11,7 @@ public import Mathlib.Data.Nat.Choose.Central
 public import TauCeti.Algebra.Ring.Subgroup
 public import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Algebra.Algebra.Operations
-import Mathlib.Data.Nat.Choose.Dvd
+import Mathlib.Data.Nat.Multiplicity
 import TauCeti.Algebra.Module.Submodule.Lattice
 import TauCeti.RingTheory.Polynomial.Pochhammer
 -- Proof-only: modules over `ℚ` are torsion-free.
@@ -766,9 +766,7 @@ theorem natCast_dvd_choose_add_natCast_sub {p : ℕ} (hp : p.Prime) (r : R) (k :
     by_cases h₁ : ij.2 = p
     · simp [h₁, hp.ne_zero]
     obtain ⟨c, hc⟩ : p ∣ p.choose ij.2 := by
-      obtain h | h := Nat.lt_or_gt_of_ne h₁
-      · exact Nat.Prime.dvd_choose_self hp h₀ h
-      · simp [Nat.choose_eq_zero_of_lt h]
+      simpa only [pow_one] using hp.dvd_choose_pow (n := 1) h₀ (by rwa [pow_one])
     refine ⟨_root_.Ring.choose r ij.1 * c, ?_⟩
     rw [ite_eq_right h₀, ite_eq_right h₁, add_zero, sub_zero, hc, Nat.cast_mul, ← mul_assoc,
       ← mul_assoc, (Nat.cast_commute p _).eq]

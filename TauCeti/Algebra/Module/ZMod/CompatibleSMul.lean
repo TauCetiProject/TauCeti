@@ -41,8 +41,8 @@ instance LinearMap.CompatibleSMul.zmodModule {n : ℕ} {M M₂ S : Type*} [AddCo
     let _ : AddCommGroup M₂ := Module.addCommMonoidToAddCommGroup (ZMod n)
     exact ZMod.map_smul f c x⟩
 
-/-- An additive map between modules over a `ZMod n`-algebra `A` commutes with the action of `A` if it
-commutes with the action of a set generating `A` as an algebra. -/
+/-- An additive map between modules over a `ZMod n`-algebra `A` commutes with the action of `A` if
+it commutes with the action of a set generating `A` as an algebra. -/
 theorem AddMonoidHom.map_smul_of_adjoin_zmod_eq_top {n : ℕ} {A M N : Type*} [Semiring A]
     [Algebra (ZMod n) A] [AddCommMonoid M] [Module A M] [AddCommMonoid N] [Module A N]
     (f : M →+ N) {s : Set A} (hs : Algebra.adjoin (ZMod n) s = ⊤)
