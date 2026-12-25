@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.Complex.PartialDeriv
 import Mathlib.Analysis.Calculus.Deriv.Pi
 import Mathlib.Analysis.Complex.AbsMax
+import TauCeti.Analysis.Calculus.DSlope.Basic
 import TauCeti.Analysis.Calculus.DSlope.Integral
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.IteratedDeriv
@@ -52,8 +53,8 @@ degree:
 * `TauCeti.partialDslope_comp_update`: `g` only sees `f` on lines parallel to the `i`-th axis.
 * `TauCeti.partialDslope_of_ne`, `TauCeti.partialDslope_of_eq`: the values of `g` off and on the
   hyperplane `zᵢ = ζ`.
-* `TauCeti.eq_partialDslope`: for entire `f`, `g` is the only continuous function with this
-  property.
+* `TauCeti.eq_partialDslope`: a continuous function with the property of `g` in
+  `TauCeti.add_sub_smul_partialDslope` is `g`.
 * `TauCeti.partialDslope_eq_integral`: the integral representation of `g`.
 * `TauCeti.differentiable_partialDslope`: `g` is entire when `f` is.
 * `TauCeti.norm_apply_update_le`, `TauCeti.norm_partialDslope_le`: the bounds `‖f₀‖ ≤ M` and
@@ -121,7 +122,7 @@ theorem partialDslope_of_ne (h : z i ≠ ζ) :
 
 /-- On the hyperplane `z i = ζ`, the divided difference of a function differentiable at `z` is
 its partial derivative in the `i`-th variable. -/
-theorem partialDslope_of_eq [Finite ι] (hf : DifferentiableAt ℂ f z) (h : z i = ζ) :
+theorem partialDslope_of_eq (hf : DifferentiableAt ℂ f z) (h : z i = ζ) :
     partialDslope i f ζ z = partialDeriv i f z := by
   rw [partialDslope_apply, h, dslope_same, ← h, partialDeriv_eq_deriv_update hf]
 
@@ -134,31 +135,20 @@ theorem partialDslope_zero_fun (i : ι) (ζ : ℂ) : partialDslope i (0 : (ι �
     simp
   · simp [partialDslope_of_ne h]
 
-/-- **Uniqueness of the divided difference.** For entire `f`, a continuous function `g` with
+/-- **Uniqueness of the divided difference.** A continuous function `g` with
 `f z = f (update z i ζ) + (z i - ζ) • g z` for every `z` is the divided difference of `f`. -/
-theorem eq_partialDslope [Finite ι] [CompleteSpace E] {g : (ι → ℂ) → E} (hf : Differentiable ℂ f)
-    (hg : Continuous g) (hfg : ∀ z, f (update z i ζ) + (z i - ζ) • g z = f z) :
+theorem eq_partialDslope {g : (ι → ℂ) → E} (hg : Continuous g)
+    (hfg : ∀ z, f (update z i ζ) + (z i - ζ) • g z = f z) :
     g = partialDslope i f ζ := by
   ext z
-  -- On the line through `z` parallel to the `i`-th axis both functions are continuous and agree
-  -- off `ζ`, hence everywhere.
-  have hline : (fun s ↦ g (update z i s)) = fun s ↦ partialDslope i f ζ (update z i s) := by
-    refine Continuous.ext_on (dense_compl_singleton ζ)
-      (hg.comp (continuous_const.update i continuous_id)) ?_ ?_
-    · simp only [partialDslope_update]
-      exact (continuous_iff_continuousAt.2 fun s ↦
-        (((differentiable_comp_update hf z i).analyticAt s).dslope ζ).continuousAt)
-    · intro s hs
-      have hs : s - ζ ≠ 0 := sub_ne_zero.2 hs
-      have h₁ := hfg (update z i s)
-      have h₂ := add_sub_smul_partialDslope i f ζ (update z i s)
-      simp only [update_self, update_idem] at h₁ h₂
-      exact smul_right_injective E hs (add_left_cancel (h₁.trans h₂.symm))
-  simpa using congrFun hline (z i)
+  rw [partialDslope_apply]
+  exact (eventuallyEq_dslope_update_of_factorization (x := z)
+    (.of_forall fun w _ ↦ (hg.comp (continuous_const.update i continuous_id)).continuousAt)
+    (.of_forall fun w ↦ sub_eq_of_eq_add' (hfg w).symm)).eq_of_nhds.symm
 
 /-- **Integral representation of the divided difference.** For an entire `f`,
 `partialDslope i f ζ z = ∫₀¹ ∂ᵢ f (update z i (ζ + t (z i - ζ))) dt`. -/
-theorem partialDslope_eq_integral [Finite ι] [CompleteSpace E] (hf : Differentiable ℂ f)
+theorem partialDslope_eq_integral [CompleteSpace E] (hf : Differentiable ℂ f)
     (i : ι) (ζ : ℂ) (z : ι → ℂ) :
     partialDslope i f ζ z =
       ∫ t in (0 : ℝ)..1, partialDeriv i f (update z i (ζ + t * (z i - ζ))) := by

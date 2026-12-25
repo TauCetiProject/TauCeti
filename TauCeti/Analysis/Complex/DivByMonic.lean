@@ -223,7 +223,7 @@ private theorem iterate_partialDeriv_listRem (hf : Differentiable ℂ f) (l : Li
       -- The sum of two functions is their pointwise sum.
       rfl
     have hconst : (partialDeriv i)^[l.length + 1] (fun z ↦ f (update z i ζ)) = 0 := by
-      rw [iterate_succ_apply, partialDeriv_comp_update_self hf]
+      rw [iterate_succ_apply, partialDeriv_comp_update_self]
       exact iterate_fixed (partialDeriv_zero_fun i) _
     have hzero : (partialDeriv i)^[l.length + 1] (listRem i (partialDslope i f ζ) l) = 0 := by
       rw [iterate_succ_apply', ih hg, partialDeriv_zero_fun]
@@ -328,9 +328,8 @@ private theorem eq_listQuot {f₀ g : (ι → ℂ) → E} (hf₀ : Differentiabl
     have hf : f = fun z ↦ f₀ z + (z i - ζ) • G z := by
       ext z
       simp [h z, hGdef, mul_smul]
-    have hfd : Differentiable ℂ f := by rw [hf]; fun_prop
     have hdiv : partialDslope i f ζ = fun z ↦ partialDslope i f₀ ζ z + G z := by
-      refine (eq_partialDslope hfd
+      refine (eq_partialDslope
         ((differentiable_partialDslope hf₀ i ζ).continuous.add hG.continuous) fun z ↦ ?_).symm
       rw [hf]
       simp only [update_self, sub_self, zero_smul, add_zero, Pi.add_apply, smul_add]
@@ -539,7 +538,7 @@ theorem iterate_partialDeriv_partialModByMonic_of_ne (hf : Differentiable ℂ f)
     ext z
     simp [partialModByMonic_apply, sub_eq_add_neg]
   rw [hsplit, iterate_partialDeriv_add hf (by fun_prop),
-    iterate_partialDeriv_fun_smul_of_ne (c := fun s ↦ -P.eval s) (by fun_prop) hq hji,
+    iterate_partialDeriv_fun_smul_of_ne (c := fun s ↦ -P.eval s) (by fun_prop) _ hji,
     iterate_partialDeriv_partialDivByMonic_of_ne hf hji]
   ext z
   simp [partialModByMonic_apply, sub_eq_add_neg]

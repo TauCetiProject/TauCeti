@@ -10,16 +10,17 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Pi
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
-import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 import TauCeti.Topology.Algebra.Module.Equiv.Pi
 
 /-!
 # Differentiability of the coordinate slices of a function on a product
 
-A function `f` on a finite product `∀ i, E i` which is differentiable at `y` is differentiable in
+A function `f` on a product `∀ i, E i` which is differentiable at `y` is differentiable in
 each variable separately: the slice `x ↦ f (update y i x)` through `y` in the `i`-th coordinate is
 differentiable at `y i`.
+
+The product may be infinite and the factors any topological vector spaces.
 
 Conversely, for a finite family of functions `φ i : 𝕜 → 𝕜`, the *separated sum*
 `z ↦ ∑ i, φ i (z i)` on `ι → 𝕜` has derivative `∑ i, φ i' (y i) • dzᵢ` at `y`, so its critical
@@ -65,9 +66,11 @@ namespace TauCeti
 
 section Update
 
-variable {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [Finite ι] [DecidableEq ι]
-  {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : (∀ i, E i) → F} {y : ∀ i, E i}
+variable {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [DecidableEq ι] {E : ι → Type*}
+  [∀ i, AddCommGroup (E i)] [∀ i, Module 𝕜 (E i)] [∀ i, TopologicalSpace (E i)]
+  [∀ i, ContinuousAdd (E i)] [∀ i, ContinuousSMul 𝕜 (E i)]
+  {F : Type*} [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [ContinuousAdd F]
+  [ContinuousSMul 𝕜 F] {f : (∀ i, E i) → F} {y : ∀ i, E i}
 
 /-- A function differentiable within `s` at `y` is differentiable in its `i`-th variable: the slice
 `x ↦ f (update y i x)` is differentiable at `y i` within any set `t` that `update y i` maps into
@@ -76,10 +79,13 @@ theorem _root_.DifferentiableWithinAt.comp_update {s : Set (∀ i, E i)}
     (h : DifferentiableWithinAt 𝕜 f s y) (i : ι) {t : Set (E i)}
     (hst : Set.MapsTo (update y i) t s) :
     DifferentiableWithinAt 𝕜 (fun x => f (update y i x)) t (y i) := by
-  have := Fintype.ofFinite ι
-  refine DifferentiableWithinAt.comp (y i) ?_
-    (hasFDerivAt_update (𝕜 := 𝕜) y (y i)).differentiableAt.differentiableWithinAt hst
-  rwa [update_eq_self]
+  have hu : update y i = fun x ↦ update y i 0 + ContinuousLinearMap.single 𝕜 E i x := by
+    ext x j
+    rcases eq_or_ne j i with rfl | hj <;> simp [*]
+  refine DifferentiableWithinAt.comp (y i) (by rwa [update_eq_self]) ?_ hst
+  rw [hu]
+  exact ((ContinuousLinearMap.single 𝕜 E i).hasFDerivAt.const_add _).differentiableAt
+    |>.differentiableWithinAt
 
 /-- A function differentiable at `y` is differentiable in its `i`-th variable: the slice
 `x ↦ f (update y i x)` is differentiable at `y i`. -/
@@ -187,8 +193,10 @@ end ProdCompEval
 
 section Swap
 
-variable {𝕜 ι E F : Type*} [NontriviallyNormedField 𝕜] [Finite ι] [DecidableEq ι]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+variable {𝕜 ι E F : Type*} [NontriviallyNormedField 𝕜] [DecidableEq ι]
+  [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul 𝕜 E]
+  [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [ContinuousAdd F] [ContinuousSMul 𝕜 F]
+  [T2Space F]
 
 /-- **Partial derivatives of a function locally invariant under a permutation of coordinates.**
 If `f (ν ∘ σ) = f ν` for all `ν` near `μ`, then the partial derivative of `f` at `μ ∘ σ` in the
@@ -197,12 +205,20 @@ If `f (ν ∘ σ) = f ν` for all `ν` near `μ`, then the partial derivative of
 theorem fderiv_comp_perm_apply_single {f : (ι → E) → F} {σ : Equiv.Perm ι} {μ : ι → E}
     (hf : (fun ν ↦ f (ν ∘ σ)) =ᶠ[𝓝 μ] f) (j : ι) (c : E) :
     fderiv 𝕜 f (μ ∘ σ) (Pi.single j c) = fderiv 𝕜 f μ (Pi.single (σ j) c) := by
-  let := Fintype.ofFinite ι
   -- Precomposition with `σ` as a continuous linear automorphism.
   set L : (ι → E) ≃L[𝕜] (ι → E) := (ContinuousLinearEquiv.piCongrLeft 𝕜 (fun _ ↦ E) σ).symm
   have hL (v : ι → E) : L v = v ∘ σ :=
     funext (ContinuousLinearEquiv.piCongrLeft_symm_apply 𝕜 (fun _ ↦ E) σ v)
-  have h := L.comp_right_fderiv (f := f) (x := μ)
+  -- `ContinuousLinearEquiv.comp_right_fderiv` without norms.
+  have h : fderiv 𝕜 (f ∘ L) μ = (fderiv 𝕜 f (L μ)).comp (L : (ι → E) →L[𝕜] ι → E) := by
+    by_cases h : DifferentiableAt 𝕜 f (L μ)
+    · exact (h.hasFDerivAt.comp μ (L : (ι → E) →L[𝕜] ι → E).hasFDerivAt).fderiv
+    · have h' : ¬ DifferentiableAt 𝕜 (f ∘ L) μ := fun h' ↦ h <| by
+        have := DifferentiableAt.comp (L μ) (g := f ∘ L) (by simpa using h')
+          (L.symm : (ι → E) →L[𝕜] ι → E).differentiableAt
+        simpa [Function.comp_def] using this
+      rw [fderiv_zero_of_not_differentiableAt h, fderiv_zero_of_not_differentiableAt h',
+        ContinuousLinearMap.zero_comp]
   rw [show f ∘ L = fun ν ↦ f (ν ∘ σ) from funext fun v ↦ by rw [Function.comp_apply, hL],
     hf.fderiv_eq, hL] at h
   rw [h, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hL]
@@ -225,7 +241,6 @@ theorem fderiv_apply_single_eq_of_comp_swap {f : (ι → E) → F} {i j : ι}
     (.of_forall hf) i c
   rwa [hμσ, Equiv.swap_apply_left] at h
 
-omit [Finite ι] in
 /-- The product of the partial derivatives of a function locally invariant under a permutation `σ`
 of coordinates near `μ` is the same at `μ ∘ σ` as at `μ`. -/
 theorem prod_fderiv_comp_perm_apply_single [Fintype ι] {R : Type*} [NormedCommRing R]
@@ -242,16 +257,18 @@ end TauCeti
 /-- The derivative of a map that replaces one coordinate of its argument by a scalar or
 coordinate-valued function is obtained by replacing that row of the identity derivative. -/
 theorem HasFDerivAt.update_self {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    {ι : Type*} [Finite ι] [DecidableEq ι] {E : ι → Type*}
-    [∀ j, NormedAddCommGroup (E j)] [∀ j, NormedSpace 𝕜 (E j)]
+    {ι : Type*} [DecidableEq ι] {E : ι → Type*} [∀ j, AddCommGroup (E j)] [∀ j, Module 𝕜 (E j)]
+    [∀ j, TopologicalSpace (E j)] [∀ j, ContinuousAdd (E j)] [∀ j, ContinuousSMul 𝕜 (E j)]
     (i : ι) {w : (∀ j, E j) → E i} {w' : (∀ j, E j) →L[𝕜] E i} {x : ∀ j, E j}
     (hw : HasFDerivAt w w' x) :
     HasFDerivAt (fun x ↦ Function.update x i (w x))
       (ContinuousLinearMap.pi (Function.update (fun j ↦
         (ContinuousLinearMap.proj j : (∀ k, E k) →L[𝕜] E j)) i w')) x := by
-  let := Fintype.ofFinite ι
-  refine hasFDerivAt_pi'' fun j ↦ ?_
-  rw [ContinuousLinearMap.proj_pi]
-  rcases eq_or_ne j i with rfl | hji
-  · simpa using hw
-  · simpa [Function.update_apply, hji] using hasFDerivAt_apply (𝕜 := 𝕜) j x
+  -- Split off the replaced coordinate; `hasFDerivAt_pi` would need finitely many of them.
+  have h := (ContinuousLinearMap.pi (Function.update (fun j ↦
+    (ContinuousLinearMap.proj j : (∀ k, E k) →L[𝕜] E j)) i 0)).hasFDerivAt.add
+      ((ContinuousLinearMap.single 𝕜 E i).hasFDerivAt.comp x hw)
+  refine (h.congr_fderiv ?_).congr_of_eventuallyEq (.of_forall fun y ↦ funext fun j ↦ ?_)
+  · ext v j
+    rcases eq_or_ne j i with rfl | hj <;> simp [*]
+  · rcases eq_or_ne j i with rfl | hj <;> simp [*]
