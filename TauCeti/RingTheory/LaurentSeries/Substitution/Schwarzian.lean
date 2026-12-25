@@ -65,6 +65,7 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 /-- The Schwarzian may be computed with the relative derivation `d/dX` over a base ring `k` of the
 coefficients. -/
+@[simp]
 theorem schwarzian_relativeLaurentSeriesDerivation (k : Type*) [CommRing k] [Algebra k R]
     (φ : FormalCoordinate R) :
     (relativeLaurentSeriesDerivation k R).schwarzian φ.derivativeUnit = φ.schwarzian := by
