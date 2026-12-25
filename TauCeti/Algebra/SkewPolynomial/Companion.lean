@@ -35,6 +35,14 @@ theorem companion_def (p : SkewPolynomial R) (n : ℕ) :
     p.companion n = Matrix.companion fun i ↦ -p.coeff i :=
   (rfl)
 
+/-- The last column of the companion matrix of `X ^ (n + 1) - c` is `(c, 0, …, 0)`. -/
+theorem neg_coeff_monomial_succ_sub_C (c : R) (i : Fin (n + 1)) :
+    -(monomial (n + 1) 1 - C c : SkewPolynomial R).coeff i =
+      (Pi.single 0 c : Fin (n + 1) → R) i := by
+  induction i using Fin.cases with
+  | zero => simp
+  | succ i => simp [coeff_monomial, i.isLt.ne]
+
 /-- Entries of the skew companion matrix. -/
 theorem companion_apply (p : SkewPolynomial R) (i j : Fin n) :
     p.companion n i j =
