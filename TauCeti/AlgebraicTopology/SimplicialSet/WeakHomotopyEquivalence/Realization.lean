@@ -20,7 +20,8 @@ equivalence (`SSet.IsWeakHomotopyEquivalence.toTopHomotopyEquiv`). Hence `f` is 
 of the Kan–Quillen model structure, whose weak equivalences are the maps with weakly homotopy
 equivalent realizations (`SSet.modelCategoryQuillen.weakEquivalence_of_isWeakHomotopyEquivalence`).
 
-The test objects are the singular simplicial sets `Sing T` of spaces, which are Kan complexes. Maps
+The test objects are the singular simplicial sets `Sing T` of spaces, which are Kan complexes, and
+bijectivity for these is enough (`SSet.exists_homotopyEquiv_toFun_eq_toTop_map`). Maps
 `X ⟶ Sing T` are homotopic exactly when their adjoints `|X| ⟶ T` are
 (`SSet.nonempty_homotopy_iff_homotopic_homEquiv_symm`), so `f` induces a bijection between the
 homotopy classes of maps `|Y| ⟶ T` and `|X| ⟶ T`, for every space `T`. Taking `T = |X|`, the
@@ -54,34 +55,35 @@ namespace SSet
 
 variable {X Y : SSet.{u}}
 
+/-- If precomposition with `f : X ⟶ Y` induces a bijection `π₀ Fun(Y, Sing T) → π₀ Fun(X, Sing T)`
+for every space `T`, then its realization `|f| : |X| ⟶ |Y|` is a homotopy equivalence. The homotopy
+inverse `|Y| ⟶ |X|` is adjoint to a map `h : Y ⟶ Sing |X|` such that `f ≫ h` is homotopic to the
+unit `X ⟶ Sing |X|` of the realization–singular adjunction. -/
+theorem exists_homotopyEquiv_toFun_eq_toTop_map (f : X ⟶ Y)
+    (hf : ∀ T : TopCat.{u},
+      Function.Bijective (mapπ₀ ((MonoidalClosed.pre f).app (TopCat.toSSet.obj T)))) :
+    ∃ e : ContinuousMap.HomotopyEquiv |X| |Y|, e.toFun = (toTop.map f).hom := by
+  have hf' (T : TopCat.{u}) := (bijective_mapπ₀_pre_app_iff_homotopy f _).1 (hf T)
+  obtain ⟨h, ⟨H⟩⟩ := (hf' |X|).1 (sSetTopAdj.unit.app X)
+  refine ⟨toTopHomotopyEquivOfHomotopyUnit f h ⟨H⟩ ((hf' |Y|).2 _ _ ?_),
+    toTopHomotopyEquivOfHomotopyUnit_toFun ..⟩
+  have H' := H.postcomp (TopCat.toSSet.map (toTop.map f))
+  rw [Category.assoc, sSetTopAdj.unit_naturality] at H'
+  exact ⟨H'⟩
+
 namespace IsWeakHomotopyEquivalence
 
 variable (f : X ⟶ Y) [IsWeakHomotopyEquivalence f]
 
-/-- If `f : X ⟶ Y` is a weak homotopy equivalence, the unit `X ⟶ Sing |X|` of the
-realization–singular adjunction is homotopic to the composite of `f` with a map
-`Y ⟶ Sing |X|`. -/
-private lemma exists_homotopy_unit :
-    ∃ h : Y ⟶ TopCat.toSSet.obj |X|, Nonempty (Homotopy (f ≫ h) (sSetTopAdj.unit.app X)) :=
-  exists_homotopy f _
-
-/-- The realization of a weak homotopy equivalence `f : X ⟶ Y` is a homotopy equivalence. Its
-homotopy inverse `|Y| ⟶ |X|` is adjoint to a map `h : Y ⟶ Sing |X|` such that `f ≫ h` is
-homotopic to the unit `X ⟶ Sing |X|` of the realization–singular adjunction. -/
+/-- The realization of a weak homotopy equivalence `f : X ⟶ Y` is a homotopy equivalence. -/
 noncomputable def toTopHomotopyEquiv : ContinuousMap.HomotopyEquiv |X| |Y| :=
-  toTopHomotopyEquivOfHomotopyUnit f (exists_homotopy_unit f).choose
-    (exists_homotopy_unit f).choose_spec (by
-      apply nonempty_homotopy f
-      obtain ⟨H⟩ := (exists_homotopy_unit f).choose_spec
-      have H' := H.postcomp (TopCat.toSSet.map (toTop.map f))
-      rw [Category.assoc, sSetTopAdj.unit_naturality] at H'
-      exact ⟨H'⟩)
+  (exists_homotopyEquiv_toFun_eq_toTop_map f fun _ ↦ bijective_mapπ₀_pre_app _).choose
 
 /-- The realization of a weak homotopy equivalence `f` is a homotopy equivalence with underlying
 map `|f|`. -/
 @[simp]
-lemma toTopHomotopyEquiv_toFun : (toTopHomotopyEquiv f).toFun = (toTop.map f).hom := by
-  simp only [toTopHomotopyEquiv, toTopHomotopyEquivOfHomotopyUnit_toFun]
+lemma toTopHomotopyEquiv_toFun : (toTopHomotopyEquiv f).toFun = (toTop.map f).hom :=
+  (exists_homotopyEquiv_toFun_eq_toTop_map f fun _ ↦ bijective_mapπ₀_pre_app _).choose_spec
 
 end IsWeakHomotopyEquivalence
 
