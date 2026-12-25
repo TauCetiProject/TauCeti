@@ -29,6 +29,10 @@ generators and relations.
 
 ## Main results
 
+* `TauCeti.crossedCocycleFunctor.homEquiv_eq_map` and
+  `TauCeti.crossedCocycleFunctor.ofConv_homEquiv_apply`: if `D` corepresents the crossed cocycles,
+  the crossed cocycle that `g` classifies is the image under `g` of the universal one, and so are
+  its coordinates.
 * `TauCeti.crossedCocycleFunctor.relationIdeal_le_ker_iff`: a homomorphism out of `D` kills the
   relations if and only if the crossed cocycle that it classifies is trivial on the kernel of `μ`.
 * `TauCeti.crossedCocycleFunctor.comap_corepresentableByQuotient_homEquiv` and
@@ -55,7 +59,34 @@ variable {k : Type u} [CommRing k] {H : Type a} [CommRing H] [HopfAlgebra k H]
     (g : (HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R),
     (HopfAlgebra.pointsFunctor (R := k) (H := H)).map b (φ R x g) =
       φ T x ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map b g))
-  (μ : Δ →* Γ) {D : CommAlgCat.{a} k}
+  {D : CommAlgCat.{a} k}
+
+/-- The crossed cocycle that a homomorphism `g` out of `D` classifies is the change of coefficients
+along `g` of the universal crossed cocycle. -/
+theorem homEquiv_eq_map
+    (E : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ
+      hφ).CorepresentableBy D) {R : CommAlgCat.{a} k} (g : D ⟶ R) :
+    (E.homEquiv g : CrossedCocycle (φ R)) = (E.homEquiv (𝟙 D) : CrossedCocycle (φ D)).map
+      ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map g).hom (hφ g) :=
+  (E.homEquiv_eq g).trans (crossedCocycleFunctor_map_eq_map _ φ hφ g _)
+
+/-- The coordinates of the crossed cocycle that a homomorphism `g` out of `D` classifies are the
+images under `g` of the coordinates of the universal crossed cocycle. -/
+theorem ofConv_homEquiv_apply
+    (E : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H)) φ
+      hφ).CorepresentableBy D) {R : CommAlgCat.{a} k} (g : D ⟶ R) (x : Γ) (h : H) :
+    WithConv.ofConv (DFunLike.coe (F := CrossedCocycle (φ R)) (E.homEquiv g) x) h =
+      g.hom (WithConv.ofConv
+        (DFunLike.coe (F := CrossedCocycle (φ D)) (E.homEquiv (𝟙 D)) x) h) := by
+  have e : DFunLike.coe (F := CrossedCocycle (φ R)) (E.homEquiv g) x =
+      ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map g).hom
+        (DFunLike.coe (F := CrossedCocycle (φ D)) (E.homEquiv (𝟙 D)) x) := by
+    rw [homEquiv_eq_map φ hφ E g]
+    exact CrossedCocycle.map_apply _ _ _ _
+  rw [e]
+  exact HopfAlgebra.pointsFunctor_map_apply_apply _ _ h
+
+variable (μ : Δ →* Γ)
   (E : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H))
     (fun R ↦ (φ R).comp μ) fun ⦃_ _⦄ b δ g ↦ hφ b (μ δ) g).CorepresentableBy D)
 
@@ -82,20 +113,8 @@ theorem relationIdeal_le_ker_iff {R : CommAlgCat.{a} k} (g : D ⟶ R) :
   have key (δ : Δ) (h : H) :
       WithConv.ofConv (DFunLike.coe (F := CrossedCocycle ((φ R).comp μ)) (E.homEquiv g) δ) h =
         g.hom (WithConv.ofConv
-          (DFunLike.coe (F := CrossedCocycle ((φ D).comp μ)) (E.homEquiv (𝟙 D)) δ) h) := by
-    have e : DFunLike.coe (F := CrossedCocycle ((φ R).comp μ)) (E.homEquiv g) δ =
-        ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map g).hom
-          (DFunLike.coe (F := CrossedCocycle ((φ D).comp μ)) (E.homEquiv (𝟙 D)) δ) := by
-      have hc : (E.homEquiv g : CrossedCocycle ((φ R).comp μ)) =
-          (E.homEquiv (𝟙 D) : CrossedCocycle ((φ D).comp μ)).map
-            ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map g).hom (fun δ x ↦ hφ g (μ δ) x) :=
-        (E.homEquiv_eq g).trans (crossedCocycleFunctor_map_eq_map
-          (HopfAlgebra.pointsFunctor (R := k) (H := H))
-          (fun R ↦ (φ R).comp μ) (fun ⦃_ _⦄ b δ x ↦ hφ b (μ δ) x) g (E.homEquiv (𝟙 D)))
-      rw [hc]
-      exact CrossedCocycle.map_apply _ _ _ _
-    rw [e]
-    exact HopfAlgebra.pointsFunctor_map_apply_apply _ _ h
+          (DFunLike.coe (F := CrossedCocycle ((φ D).comp μ)) (E.homEquiv (𝟙 D)) δ) h) :=
+    ofConv_homEquiv_apply (fun R ↦ (φ R).comp μ) (fun ⦃_ _⦄ b δ x ↦ hφ b (μ δ) x) E g δ h
   rw [relationIdeal_eq_span, Ideal.span_le]
   constructor
   · intro hg δ hδ

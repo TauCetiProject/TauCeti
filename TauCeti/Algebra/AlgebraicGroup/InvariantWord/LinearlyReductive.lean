@@ -57,7 +57,8 @@ element of the kernel of `μ` are the coordinates of the unit.
 
 open CategoryTheory TensorProduct
 open TauCeti.crossedCocycleFunctor (relationIdeal relationIdeal_eq_span corepresentableByQuotient
-  comap_corepresentableByQuotient_homEquiv corepresentableByQuotient_homEquiv_symm_comp)
+  comap_corepresentableByQuotient_homEquiv corepresentableByQuotient_homEquiv_symm_comp
+  homEquiv_eq_map ofConv_homEquiv_apply)
 
 universe u v w a
 
@@ -179,11 +180,23 @@ private def classify {R : CommAlgCat.{a} k} (c : CrossedCocycle ((φ R).comp η)
 private def universal : CrossedCocycle ((φ D).comp η) :=
   E.homEquiv (𝟙 D)
 
+private theorem classify_eq {R : CommAlgCat.{a} k} (c : CrossedCocycle ((φ R).comp η)) :
+    classify φ hφ E c = E.homEquiv.symm c :=
+  rfl
+
+private theorem universal_eq :
+    universal φ hφ E = (E.homEquiv (𝟙 D) : CrossedCocycle ((φ D).comp η)) :=
+  rfl
+
+private theorem homEquiv_eq_change {R : CommAlgCat.{a} k} (g : D ⟶ R) :
+    E.homEquiv g = change φ hφ η g (universal φ hφ E) := by
+  unfold change universal
+  exact homEquiv_eq_map (fun R ↦ (φ R).comp η) (fun ⦃_ _⦄ b δ x ↦ hφ b (η δ) x) E g
+
 private theorem change_universal {R : CommAlgCat.{a} k} (c : CrossedCocycle ((φ R).comp η)) :
     change φ hφ η (classify φ hφ E c) (universal φ hφ E) = c := by
-  unfold classify universal
-  exact (crossedCocycleFunctor_map φ hφ η _ _).symm.trans
-    ((E.homEquiv_eq (E.homEquiv.symm c)).symm.trans (E.homEquiv.apply_symm_apply c))
+  unfold classify
+  exact (homEquiv_eq_change φ hφ E _).symm.trans (E.homEquiv.apply_symm_apply c)
 
 private theorem classify_comp {R S : CommAlgCat.{a} k} (b : R ⟶ S)
     (c : CrossedCocycle ((φ R).comp η)) :
@@ -220,14 +233,20 @@ private theorem toFunction_apply_universal
 private theorem classify_coordinate {R : CommAlgCat.{a} k} (c : CrossedCocycle ((φ R).comp η))
     (δ : Δ) (h : H) :
     (classify φ hφ E c).hom (coordinate φ hφ E δ h) = WithConv.ofConv (c δ) h := by
-  conv_rhs => rw [← change_universal φ hφ E c, change_apply]
-  rw [coordinate]
-  exact (HopfAlgebra.pointsFunctor_map_apply_apply _ _ h).symm
+  unfold coordinate universal
+  refine (ofConv_homEquiv_apply (fun R ↦ (φ R).comp η) (fun ⦃_ _⦄ b δ x ↦ hφ b (η δ) x) E _ δ
+    h).symm.trans ?_
+  exact congrArg (fun c' : CrossedCocycle ((φ R).comp η) ↦ WithConv.ofConv (c' δ) h)
+    ((homEquiv_eq_change φ hφ E _).trans (change_universal φ hφ E c))
 
 end Coordinates
 
 section Surjection
 
+-- The ring `D` corepresents crossed cocycles for the actions `(φ R).comp (q.comp μ)`. The
+-- declarations `relationIdeal` and `corepresentableByQuotient` expect the actions
+-- `((φ R).comp q).comp μ`. The two families agree by `MonoidHom.comp_assoc`, which holds by `rfl`,
+-- and this section applies these declarations and their lemmas to `E` through this equality.
 variable {μ : FreeGroup (Fin n) →* Γ} {D : CommAlgCat.{a} k}
   (E : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H))
     (fun R ↦ (φ R).comp (q.comp μ)) fun ⦃_ _⦄ b δ g ↦ hφ b (q (μ δ)) g).CorepresentableBy D)
@@ -321,9 +340,7 @@ private theorem comap_homEquiv_quotient (hμ : Function.Surjective μ) {R : Comm
           (universal φ hφ E) := by
   refine (comap_corepresentableByQuotient_homEquiv
     (fun R ↦ (φ R).comp q) (fun ⦃_ _⦄ b γ x ↦ hφ b (q γ) x) E hμ g).trans ?_
-  refine Eq.trans ?_ (congrArg (change φ hφ (q.comp μ) · (universal φ hφ E))
-    (E.homEquiv.symm_apply_apply _))
-  exact (change_universal φ hφ E _).symm
+  exact homEquiv_eq_change φ hφ E _
 
 include hl E in
 private theorem injective_of_surjective (hμ : Function.Surjective μ) (hl1 : l 1 = 1) :
@@ -369,11 +386,15 @@ private theorem surjective_of_surjective (hμ : Function.Surjective μ) (hl1 : l
     let g : CommAlgCat.of k (D ⧸ I) ⟶ R := Eq'.homEquiv.symm c₁
     have hc₂ : c₁.comap μ = c₂ := CrossedCocycle.ext fun δ ↦
       (CrossedCocycle.comap_apply c₁ μ δ).trans (h₁₂ δ).symm
-    have hmk : CommAlgCat.ofHom (Ideal.Quotient.mkₐ k I) ≫ g = classify φ hφ E c₂ :=
-      (corepresentableByQuotient_homEquiv_symm_comp
+    have hmk : CommAlgCat.ofHom (Ideal.Quotient.mkₐ k I) ≫ g = classify φ hφ E c₂ := by
+      rw [classify_eq]
+      exact (corepresentableByQuotient_homEquiv_symm_comp
         (fun R ↦ (φ R).comp q) (fun ⦃_ _⦄ b γ x ↦ hφ b (q γ) x) E hμ c₁).trans
         (congrArg E.homEquiv.symm hc₂)
-    have hg : change φ hφ q g c = c₁ := change_universal φ hφ Eq' c₁
+    have hg : change φ hφ q g c = c₁ := by
+      have h := change_universal φ hφ Eq' c₁
+      rw [classify_eq, universal_eq] at h
+      exact h
     have hdg : toFunction φ hφ E d R c₂ = g.hom (F.val _ c) := by
       simp only [toFunction_apply, ← hmk, CommAlgCat.hom_comp, AlgHom.comp_apply,
         CommAlgCat.hom_ofHom, Ideal.Quotient.mkₐ_eq_mk, hd]

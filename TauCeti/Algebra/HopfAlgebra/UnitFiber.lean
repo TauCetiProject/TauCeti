@@ -138,6 +138,9 @@ theorem pointsFunctor_map_translationAlgEquiv_universalPoint
     rw [ofConv_universalPoint_apply, CommAlgCat.hom_ofHom, AlgHom.restrictScalars_apply,
       AlgEquiv.toAlgHom_apply, AlgHom.translationAlgEquiv_one_tmul]
   rw [ht, hg, universalPoint_eq_toConv_includeRight]
+  -- The group of points of the functor is by definition the convolution group
+  -- `WithConv (H →ₐ[k] _)`, so the product on the right is the convolution product of
+  -- `AlgHom.toConv_translatedAlgHom`.
   exact AlgHom.toConv_translatedAlgHom _
 
 end TauCeti.HopfAlgebra
