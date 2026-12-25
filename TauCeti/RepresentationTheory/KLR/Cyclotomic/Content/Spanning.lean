@@ -7,11 +7,10 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Content.Basis
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Restrict
-import TauCeti.LinearAlgebra.Multilinear.Span
 import TauCeti.RepresentationTheory.KLR.Cyclotomic.BaseChange
 import TauCeti.RepresentationTheory.KLR.Cyclotomic.Integral
 import TauCeti.RepresentationTheory.KLR.Parameters.Universal.Basic
-import TauCeti.RingTheory.Adjoin.Polynomial.Basic
+import TauCeti.RingTheory.Adjoin.Polynomial.OrderedPowers
 
 /-!
 # Finite PBW spanning families in cyclotomic quiver Hecke algebras
@@ -40,39 +39,16 @@ open QuiverHeckeAlgebra
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} {P : Parameters A k} {Λ : I → ℕ} {n : ℕ}
 
-/-- Individual monic dot relations reduce every dot monomial to bounded dot monomials. -/
-private theorem mkAlgHom_orderedProdEval_monomial_mem_span
-    (p : Fin n → k[X]) (hp : ∀ r, (p r).Monic)
-    (hz : ∀ r, Polynomial.aeval (mkAlgHom (Λ := Λ) (y (P := P) r)) (p r) = 0)
-    (a : Fin n →₀ ℕ) :
-    mkAlgHom (Λ := Λ) (orderedProdEval (y (P := P)) (MvPolynomial.monomial a (1 : k))) ∈
-      Submodule.span k (Set.range fun b : ∀ r, Fin (p r).natDegree =>
-        mkAlgHom (Λ := Λ) (orderedProdEval (y (P := P))
-          (MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm fun r => (b r).val) (1 : k)))) := by
-  classical
-  let x (r : Fin n) := mkAlgHom (Λ := Λ) (y (P := P) r)
-  let S (r : Fin n) : Set (CyclotomicQuiverHeckeAlgebra P n Λ) :=
-    Set.range fun b : Fin (p r).natDegree => x r ^ b.val
-  let product := MultilinearMap.mkPiAlgebraFin k n (CyclotomicQuiverHeckeAlgebra P n Λ)
-  have hx (r : Fin n) : x r ^ a r ∈ Submodule.span k (S r) := by
-    simpa only [aeval_X_pow] using (hp r).aeval_mem_span_pow (hz r) (Polynomial.X ^ a r)
-  have hset : product '' Set.univ.pi S ⊆ Set.range
-      (fun b : ∀ r, Fin (p r).natDegree => (List.ofFn fun r => x r ^ (b r).val).prod) := by
-    rintro _ ⟨z, hz', rfl⟩
-    choose b hb using fun r => hz' r (Set.mem_univ r)
-    exact ⟨b, by simp only [product, MultilinearMap.mkPiAlgebraFin_apply, hb]⟩
-  simpa only [orderedProdEval_monomial, one_smul, map_list_prod, List.map_ofFn, Function.comp_def,
-    map_pow, Finsupp.coe_equivFunOnFinite_symm, product, MultilinearMap.mkPiAlgebraFin_apply] using
-    Submodule.span_mono hset (product.map_mem_span_image_pi S hx)
-
-/-- Monic dot annihilators give a spanning family of cyclotomic PBW words with bounded
-dot exponents. Each exponent is strictly below the corresponding prescribed bound. -/
-theorem span_range_contentMkAlgHom_bounded_normalForm_eq_top (ν : I →₀ ℕ)
+/-- Monic dot annihilators in the fixed-content block yield a spanning family of cyclotomic PBW
+words, with each dot exponent strictly below the corresponding prescribed bound. -/
+theorem span_range_contentMkAlgHom_bounded_contentNormalForm_eq_top (ν : I →₀ ℕ)
     (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
     (hω : ∀ w, (permCoxeterSystem n).IsReduced (ω w))
     (hprod : ∀ w, (permCoxeterSystem n).wordProd (ω w) = w)
     (b : Fin n → ℕ) (p : Fin n → k[X]) (hp : ∀ r, (p r).Monic)
-    (hz : ∀ r, Polynomial.aeval (mkAlgHom (Λ := Λ) (y (P := P) r)) (p r) = 0)
+    (hz : ∀ r, Polynomial.aeval
+      (contentMkAlgHom (Λ := Λ) ν ((isIdempotentElem_contentIdempotent ν).compress (y (P := P) r)))
+      (p r) = 0)
     (hb : ∀ r, (p r).natDegree ≤ b r) :
     Submodule.span k (Set.range fun x : Equiv.Perm (Fin n) × (∀ r, Fin (b r)) ×
       {i : Fin n → I // content i = ν} =>
@@ -86,29 +62,31 @@ theorem span_range_contentMkAlgHom_bounded_normalForm_eq_top (ν : I →₀ ℕ)
     Submodule.map_span_le]
   rintro _ ⟨⟨w, a, i⟩, rfl⟩
   simp only [AlgHom.toLinearMap_apply]
-  let he := isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν
-  let L := he.compressLinearMap (R := k) ∘ₗ
-    LinearMap.mulLeftRight k (mkAlgHom (Λ := Λ) (((ω w).map (psi (P := P))).prod),
-      mkAlgHom (Λ := Λ) (e i.val))
+  let he := isIdempotentElem_contentIdempotent (P := P) (n := n) ν
+  let q := (contentMkAlgHom (Λ := Λ) ν).comp
+    (he.compressAlgHom k (isMulCentral_contentIdempotent ν))
+  let L := LinearMap.mulLeftRight k (q (((ω w).map (psi (P := P))).prod), q (e i.val))
   have hL (a' : Fin n →₀ ℕ) :
-      L (mkAlgHom (Λ := Λ) (orderedProdEval (y (P := P)) (MvPolynomial.monomial a' (1 : k)))) =
+      L ((List.ofFn fun r => q (y r) ^ a' r).prod) =
         contentMkAlgHom (Λ := Λ) ν (contentNormalForm (P := P) ν (ω w) a' i) := by
-    apply Subtype.ext
-    simp only [L, LinearMap.comp_apply, LinearMap.mulLeftRight_apply,
-      IsIdempotentElem.compressLinearMap_apply]
-    rw [he.val_compress_of_commute ((isMulCentral_mkAlgHom_contentIdempotent ν).comm _),
-      val_contentMkAlgHom_apply, val_contentNormalForm]
-    simp only [← map_mul]
-    congr 1
-    rw [← mul_assoc _ _ (e i.val), (isMulCentral_contentIdempotent ν).comm
-      (((ω w).map psi).prod * orderedProdEval y (MvPolynomial.monomial a' (1 : k))), mul_assoc,
-      contentIdempotent_mul_e, ite_eq_left i.property]
+    have hword :
+        contentMkAlgHom (Λ := Λ) ν (contentNormalForm (P := P) ν (ω w) a' i) =
+          q (((ω w).map psi).prod * orderedProdEval y (monomial a' (1 : k)) * e i.val) := by
+      rw [← he.compress_val (contentNormalForm (P := P) ν (ω w) a' i), val_contentNormalForm]
+      simp only [q, AlgHom.comp_apply, IsIdempotentElem.compressAlgHom_apply]
+    rw [hword]
+    simp only [L, LinearMap.mulLeftRight_apply, map_mul, orderedProdEval_monomial, one_smul,
+      map_list_prod, List.map_ofFn, Function.comp_def, map_pow, mul_assoc]
+  have hq (r : Fin n) : Polynomial.aeval (q (y r)) (p r) = 0 := by
+    simpa only [q, AlgHom.comp_apply, IsIdempotentElem.compressAlgHom_apply] using hz r
   rw [← hL]
   refine IsMemLE.le_iff_mem_imp_mem.mp ?_ (Submodule.mem_map_of_mem
-    (mkAlgHom_orderedProdEval_monomial_mem_span p hp hz a))
+    (TauCeti.Algebra.orderedPowerProduct_mem_span_bounded (fun r => q (y r)) hp hq a))
   rw [Submodule.map_span_le]
   rintro _ ⟨d, rfl⟩
-  rw [hL]
+  have hd := hL (Finsupp.equivFunOnFinite.symm fun r => (d r).val)
+  simp only [Finsupp.coe_equivFunOnFinite_symm] at hd
+  rw [hd]
   exact Submodule.subset_span ⟨(w, fun r => Fin.castLE (hb r) (d r), i), rfl⟩
 
 /-- The degrees of monic dot annihilators can be bounded uniformly in the coefficient ring
@@ -146,7 +124,7 @@ variable {I : Type*} [DecidableEq I]
 /-- For fixed Cartan datum, weight and content, one finite set of PBW indices spans the
 cyclotomic quiver Hecke block for every coefficient ring and every parameter family.
 The exponent bounds are also independent of the choice of reduced expressions. -/
-theorem exists_span_range_bounded_basisOfReducedWords_eq_top
+theorem exists_span_range_contentMkAlgHom_bounded_basisOfReducedWords_eq_top
     (A : SymmetrizableDatum I) (Λ : I → ℕ) (ν : I →₀ ℕ) :
     ∃ b : Fin ν.degree → ℕ, ∀ (k : Type*) [CommRing k] (P : Parameters A k)
       (ω : Equiv.Perm (Fin ν.degree) → List (Fin (ν.degree - 1)))
@@ -163,8 +141,15 @@ theorem exists_span_range_bounded_basisOfReducedWords_eq_top
   refine ⟨b, fun k _ P ω hω hprod => ?_⟩
   let P' := P.restrict f
   obtain ⟨p, hp, hz, hdeg⟩ := hb k P'
-  rw [← span_range_contentMkAlgHom_bounded_normalForm_eq_top
-    (P := P') (ν.subtypeDomain (· ∈ ν.support)) ω hω hprod b p hp hz hdeg]
+  let ν' := ν.subtypeDomain (· ∈ ν.support)
+  have hz' (r : Fin ν.degree) : Polynomial.aeval
+      (contentMkAlgHom (Λ := fun c => Λ c.val) ν'
+        ((isIdempotentElem_contentIdempotent ν').compress (y (P := P') r))) (p r) = 0 := by
+    rw [contentMkAlgHom_def, IsIdempotentElem.cornerAlgHom_compress]
+    rw [← IsIdempotentElem.compressAlgHom_apply _ k (isMulCentral_mkAlgHom_contentIdempotent ν')]
+    rw [Polynomial.aeval_algHom_apply, hz r, map_zero]
+  rw [← span_range_contentMkAlgHom_bounded_contentNormalForm_eq_top
+    (P := P') ν' ω hω hprod b p hp hz' hdeg]
   congr 1
   ext z
   have hword (w : Equiv.Perm (Fin ν.degree)) (a : Fin ν.degree →₀ ℕ) (i : Seq ν) :
