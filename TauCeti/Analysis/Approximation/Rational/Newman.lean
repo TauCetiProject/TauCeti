@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import TauCeti.Analysis.Approximation.Rational.Basic
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 # Newman's rational approximation of `|x|`
@@ -173,32 +172,25 @@ approximation of `|x|`. -/
 theorem sub_newmanFun (n : ℕ) (x : ℝ) :
     x - newmanFun n x = 2 * x * (newmanPoly n).eval (-x) /
       ((newmanPoly n).eval x + (newmanPoly n).eval (-x)) := by
-  have h := (eval_newmanPoly_add_eval_neg_pos n x).ne'
-  rw [newmanFun_def]
-  field_simp
+  rw [newmanFun_def, sub_div' (eval_newmanPoly_add_eval_neg_pos n x).ne']
   ring
 
 /-! ### The upper bound -/
 
-/-- For `0 ≤ t ≤ u / v ≤ 1`, the quotient `(v - u) / (v + u)` is at most `exp (-2 * t)`. -/
+/-- For `0 ≤ t ≤ u / v ≤ 1`, the quotient `(v - u) / (v + u)` is at most `exp (-2 * t)`. This is
+`Real.exp_le_two_add_div_two_sub` at `2 * t`, with denominators cleared. -/
 private theorem sub_le_exp_neg_mul_add {t u v : ℝ} (ht : 0 ≤ t) (hv : 0 < v) (htu : t * v ≤ u)
     (huv : u ≤ v) : v - u ≤ exp (-(2 * t)) * (v + u) := by
-  have hu : 0 ≤ u := (by positivity : 0 ≤ t * v).trans htu
   rcases huv.eq_or_lt with rfl | huv
   · rw [sub_self]; positivity
-  have hvu : 0 < v - u := sub_pos.2 huv
-  have hlog := le_log_one_add_of_nonneg (x := 2 * u / (v - u)) (by positivity)
-  have h1 : 2 * (2 * u / (v - u)) / (2 * u / (v - u) + 2) = 2 * (u / v) := by
-    field_simp
-    ring
-  have h2 : 1 + 2 * u / (v - u) = (v + u) / (v - u) := by
-    field_simp
-    ring
-  rw [h1, h2, le_log_iff_exp_le (by positivity), le_div_iff₀ hvu] at hlog
-  have h3 : exp (2 * t) * (v - u) ≤ v + u :=
-    (mul_le_mul_of_nonneg_right (exp_le_exp.2 (by linarith [(le_div_iff₀ hv).2 htu]))
-      hvu.le).trans hlog
-  rwa [exp_neg, ← div_eq_inv_mul, le_div_iff₀' (exp_pos _)]
+  have ht₁ : t < 1 := lt_of_mul_lt_mul_right (by linarith) hv.le
+  have h := exp_le_two_add_div_two_sub (x := 2 * t) (by positivity) (by linarith)
+  rw [le_div_iff₀ (by linarith)] at h
+  rw [exp_neg, ← div_eq_inv_mul, le_div_iff₀' (exp_pos _)]
+  calc exp (2 * t) * (v - u) ≤ exp (2 * t) * (v - t * v) := by gcongr
+    _ = v / 2 * (exp (2 * t) * (2 - 2 * t)) := by ring
+    _ ≤ v / 2 * (2 + 2 * t) := by gcongr
+    _ ≤ v + u := by linarith
 
 /-- Factorwise bounds `|f k| ≤ exp (-2 * t k) * g k` multiply. -/
 private theorem prod_abs_le_exp_neg_mul_prod {s : Finset ℕ} {t f g : ℕ → ℝ}
