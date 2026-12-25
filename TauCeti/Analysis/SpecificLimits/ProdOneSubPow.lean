@@ -34,8 +34,12 @@ public section
 
 open Filter Finset Topology
 
-/-- Shifting a convergent real power series by `c` multiplies its value by `t ^ c`. -/
-theorem HasSum.mul_pow_shift {a : ℕ → ℝ} {t α : ℝ} (h : HasSum (fun n ↦ a n * t ^ n) α)
+section
+
+variable {R : Type*} [CommSemiring R] [TopologicalSpace R] [IsTopologicalSemiring R]
+
+/-- Shifting a convergent power series by `c` multiplies its value by `t ^ c`. -/
+theorem HasSum.mul_pow_shift {a : ℕ → R} {t α : R} (h : HasSum (fun n ↦ a n * t ^ n) α)
     (c : ℕ) :
     HasSum (fun n ↦ (if c ≤ n then a (n - c) else 0) * t ^ n) (t ^ c * α) := by
   refine ((add_left_injective c).hasSum_iff fun n hn ↦ ?_).1 ?_
@@ -47,24 +51,26 @@ theorem HasSum.mul_pow_shift {a : ℕ → ℝ} {t α : ℝ} (h : HasSum (fun n �
 
 /-- If the power series with natural coefficients `a` sums to `α` at `t`, the series obtained
 by summing the shifts of `a` by `δ j` sums to `(∑ j, t ^ δ j) * α` at `t`. -/
-theorem HasSum.sum_mul_pow_shift {J : Type*} [Fintype J] {a : ℕ → ℕ} {t α : ℝ}
-    (h : HasSum (fun n ↦ (a n : ℝ) * t ^ n) α) (δ : J → ℕ) :
-    HasSum (fun n ↦ ((∑ j, if δ j ≤ n then a (n - δ j) else 0 : ℕ) : ℝ) * t ^ n)
+theorem HasSum.sum_mul_pow_shift {J : Type*} [Fintype J] {a : ℕ → ℕ} {t α : R}
+    (h : HasSum (fun n ↦ (a n : R) * t ^ n) α) (δ : J → ℕ) :
+    HasSum (fun n ↦ ((∑ j, if δ j ≤ n then a (n - δ j) else 0 : ℕ) : R) * t ^ n)
       ((∑ j, t ^ δ j) * α) := by
   rw [sum_mul]
   refine (hasSum_sum fun j (_ : j ∈ univ) ↦ h.mul_pow_shift (δ j)).congr_fun fun n ↦ ?_
   push_cast
   rw [sum_mul]
 
+end
+
 /-- The series `∑ t ^ (p * k)` as a series over all exponents `n`. -/
-theorem PowerSeries.hasSum_coeff_expand_mk_one_mul_pow {p : ℕ} (hp : p ≠ 0) {t : ℝ}
-    (ht : |t| < 1) :
+theorem PowerSeries.hasSum_coeff_expand_mk_one_mul_pow {𝕜 : Type*} [NormedField 𝕜]
+    {p : ℕ} (hp : p ≠ 0) {t : 𝕜} (ht : ‖t‖ < 1) :
     HasSum (fun n ↦ PowerSeries.coeff n (PowerSeries.expand p hp (PowerSeries.mk 1)) * t ^ n)
       (1 - t ^ p)⁻¹ := by
   refine ((mul_right_injective₀ hp).hasSum_iff fun n hn ↦ ?_).1 ?_
   · rw [PowerSeries.coeff_expand_of_not_dvd p hp _ fun ⟨k, hk⟩ ↦ hn ⟨k, hk.symm⟩, zero_mul]
   · simpa [Function.comp_def, pow_mul] using
-      hasSum_geometric_of_abs_lt_one (abs_pow t p ▸ pow_lt_one₀ (abs_nonneg t) ht hp)
+      hasSum_geometric_of_norm_lt_one (norm_pow t p ▸ pow_lt_one₀ (norm_nonneg t) ht hp)
 
 /-- The Cauchy product of two power series converging absolutely at a real number `t`. -/
 theorem PowerSeries.hasSum_coeff_mul_mul_pow {f g : PowerSeries ℝ} {t a b : ℝ}
@@ -108,7 +114,7 @@ theorem PowerSeries.hasSum_coeff_mul_pow_of_mul_prod_one_sub_X_pow_eq_one {ι : 
   | insert i s hi ih =>
     simp only [prod_insert hi]
     exact PowerSeries.hasSum_coeff_mul_mul_pow
-      (PowerSeries.hasSum_coeff_expand_mk_one_mul_pow (hd i) ht) ih
+      (PowerSeries.hasSum_coeff_expand_mk_one_mul_pow (hd i) (by rwa [Real.norm_eq_abs])) ih
 
 /-- As `t` increases to `1`, the product `∏ i, (1 - t ^ d i)⁻¹` has a pole of order the number of
 factors with leading coefficient `(∏ i, d i)⁻¹`. If some `d i` is zero, then the inverse of zero

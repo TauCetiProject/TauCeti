@@ -13,7 +13,6 @@ import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
 import TauCeti.Analysis.SpecificLimits.ProdOneSubPow
 import TauCeti.RingTheory.GradedAlgebra.AlgebraicIndependent
 import TauCeti.RingTheory.GradedAlgebra.FiniteType
-import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 
 /-!
 # The rank of a graded algebra over a graded subalgebra
