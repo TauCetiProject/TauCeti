@@ -231,7 +231,7 @@ private theorem setLIntegral_weightedSliceDisc_eq [NeZero a] (hab : a.Coprime b)
     obtain ⟨hs₀, hsb⟩ := hs ρ hρ hρc
     simp_rw [g, indicator_of_mem ((hmem _).2 hρR), hGs ρ hρ hρc]
     have h := (periodic_orbitIntegrand hab hF hs₀ hsb).setLIntegral_Ioc_comp_int_mul
-      Real.two_pi_pos ((measurable_orbitIntegrand hFm).comp measurable_prodMk_left) hn 0
+      ((measurable_orbitIntegrand hFm).comp measurable_prodMk_left) hn 0
     rw [zero_add] at h
     rw [orbitPhaseIntegral, ← h]
   · rw [indicator_of_notMem (show ρ ∉ Iio _ from hρR)]

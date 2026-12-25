@@ -431,9 +431,11 @@ theorem Function.Periodic.intervalIntegral_neg_div_two_eq {E : Type*} [NormedAdd
 /-- **Integer dilations preserve integrals over a period.** For a measurable `T`-periodic function
 `f : ℝ → [0, ∞]` and a nonzero integer `n`, the function `x ↦ f (n x)` has the same integral over
 any period `(t, t + T]` as `f`. -/
-theorem Function.Periodic.setLIntegral_Ioc_comp_int_mul {f : ℝ → ℝ≥0∞} {T : ℝ} (hT : 0 < T)
+theorem Function.Periodic.setLIntegral_Ioc_comp_int_mul {f : ℝ → ℝ≥0∞} {T : ℝ}
     (hf : Periodic f T) (hfm : Measurable f) {n : ℤ} (hn : n ≠ 0) (t : ℝ) :
     ∫⁻ x in Ioc t (t + T), f (n * x) = ∫⁻ x in Ioc t (t + T), f x := by
+  rcases le_or_gt T 0 with hT | hT
+  · simp [Ioc_eq_empty (show ¬t < t + T by linarith)]
   -- The dilation `x ↦ n x` descends to the map `y ↦ n • y` of the circle `ℝ / Tℤ`, which
   -- preserves its Haar measure.
   have : Fact (0 < T) := ⟨hT⟩
