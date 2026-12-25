@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
 # A constant bounded almost everywhere by a function in `Lᵖ`
