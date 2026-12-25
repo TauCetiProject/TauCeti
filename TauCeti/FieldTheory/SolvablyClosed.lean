@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 import Mathlib.FieldTheory.AbelRuffini
 import Mathlib.FieldTheory.Isaacs
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+import TauCeti.Algebra.Ring.Semireal
 import TauCeti.FieldTheory.Galois.Abelian.Basic
 import TauCeti.FieldTheory.Galois.PrimeDegree
 import TauCeti.FieldTheory.GaloisGroups.BaseChange
@@ -217,8 +218,8 @@ square root `i` of `-1`, which would give `1 + φ i * φ i = 0`. In particular i
 embedding; for a field algebraic over `ℚ` this says that it is totally imaginary. -/
 instance isEmpty_ringHom {R : Type*} [NonAssocSemiring R] [IsSemireal R] : IsEmpty (k →+* R) where
   false φ := by
-    have : NeZero (2 : k) := ⟨fun h ↦ IsSumSq.one_add_ne_zero (IsSumSq.mul_self (1 : R)) <| by
-      rw [mul_one, ← map_one φ, ← map_add, one_add_one_eq_two, h, map_zero]⟩
+    -- `k` is then semireal, so it has characteristic zero and `2` is invertible in it.
+    have := IsSemireal.of_ringHom φ
     obtain ⟨i, hi⟩ := exists_pow_nat_eq (-1 : k) 2
     exact IsSumSq.one_add_ne_zero (IsSumSq.mul_self (φ i)) <| by
       rw [← map_one φ, ← map_mul, ← sq, hi, ← map_add, add_neg_cancel, map_zero]
