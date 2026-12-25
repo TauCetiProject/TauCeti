@@ -194,12 +194,9 @@ theorem card_sub_one_div_two_le_trace_fundamentalMatrix_of_isUnit
     (h : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) :
     ((Fintype.card S : ℝ) - 1) / 2 ≤ (κ.fundamentalMatrix π).trace := by
   obtain ⟨htr, hcard, hone⟩ := trace_fundamentalMatrix_eq_sum_re_of_isUnit h
-  rw [htr, ← hcard, div_eq_mul_one_div, ← nsmul_eq_mul, ← Multiset.sum_replicate,
-    ← Multiset.map_const']
-  -- Each term `re (1 - λ)⁻¹` is at least `1 / 2`, since `λ ≠ 1` and `‖λ‖ ≤ 1`.
-  exact Multiset.sum_map_le_sum_map _ _ fun z hz ↦
-    (Complex.one_half_le_re_inv_one_sub_iff (ne_of_mem_of_not_mem hz hone)).2
-      (norm_le_one_of_mem_aroots_charpoly_transitionMatrix (Multiset.mem_of_mem_erase hz))
+  rw [htr, ← hcard]
+  exact Complex.card_div_two_le_sum_re_inv_one_sub hone fun z hz ↦
+    norm_le_one_of_mem_aroots_charpoly_transitionMatrix (Multiset.mem_of_mem_erase hz)
 
 /-- **Hunter's lower bound for Kemeny's constant.** For an irreducible Markov kernel on `n` states
 and any probability measure `π`, invariant or not, the trace of the fundamental matrix is at least
