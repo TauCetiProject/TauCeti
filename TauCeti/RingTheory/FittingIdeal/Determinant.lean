@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.FittingIdeal.Basic
 
 import TauCeti.LinearAlgebra.Basis.Expansion
 import TauCeti.LinearAlgebra.Determinant.Cons
+import TauCeti.RingTheory.Ideal.Annihilator
 
 /-!
 # The Fitting ideal of a square presentation
@@ -357,10 +358,8 @@ theorem annihilator_mul_fittingIdeal_succ_le (k : ℕ) :
   obtain ⟨n, φ, hφ⟩ := Module.Finite.exists_fin' R M
   rw [fittingIdeal_eq_minorsIdeal_ker hφ, fittingIdeal_eq_minorsIdeal_ker hφ, finrank_fin_fun]
   rcases lt_or_ge k n with hk | hk
-  · have hJ : Module.annihilator R M • (⊤ : Submodule R (Fin n → R)) ≤ LinearMap.ker φ :=
-      Submodule.smul_le.2 fun r hr x _ ↦ by
-        rw [LinearMap.mem_ker, map_smul, Module.mem_annihilator.1 hr]
-    have := Submodule.mul_minorsIdeal_le_minorsIdeal_succ hJ (p := n - (k + 1))
+  · have := Submodule.mul_minorsIdeal_le_minorsIdeal_succ φ.annihilator_smul_top_le_ker
+      (p := n - (k + 1))
       (by rw [finrank_fin_fun]; omega)
     rwa [show n - (k + 1) + 1 = n - k by omega] at this
   · rw [Nat.sub_eq_zero_of_le hk, Submodule.minorsIdeal_zero]

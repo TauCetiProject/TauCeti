@@ -77,10 +77,9 @@ theorem IsFreeOverSupport.pullback_iff_annihilator_eq_of_le_jacobson
     (hM : IsFreeOverSupport R M r) (hf : Function.Surjective f) (hg : Function.Surjective g)
     (hI : annihilator R M ≤ Ring.jacobson R) :
     IsFreeOverSupport R (f.pullback g) r ↔
-      annihilator R M = annihilator R M₁ ⊔ annihilator R M₂ := by
-  rw [h₁.pullback_iff_annihilator_le_of_le_jacobson h₂ hM hf hg hI]
-  exact ⟨fun h ↦ le_antisymm h (sup_le (f.annihilator_le_of_surjective hf)
-    (g.annihilator_le_of_surjective hg)), fun h ↦ h.le⟩
+      annihilator R M = annihilator R M₁ ⊔ annihilator R M₂ :=
+  (h₁.pullback_iff_annihilator_le_of_le_jacobson h₂ hM hf hg hI).trans
+    (sup_le (f.annihilator_le_of_surjective hf) (g.annihilator_le_of_surjective hg)).ge_iff_eq'
 
 /-- **Freeness of fibre products over their supports** (Breuil–Herzig–Hu–Morra–Schraen,
 Lemma 8.3.8). Over a local ring, let `M₁`, `M₂`, `M` be free of rank `r` over their supports and
@@ -114,9 +113,8 @@ theorem isFreeOverSupport_pullback_iff_annihilator_eq [IsLocalRing R]
     (h₁ : IsFreeOverSupport R M₁ r) (h₂ : IsFreeOverSupport R M₂ r) (h : IsFreeOverSupport R M r)
     (hf : Function.Surjective f) (hg : Function.Surjective g) :
     IsFreeOverSupport R (f.pullback g) r ↔
-      annihilator R M = annihilator R M₁ ⊔ annihilator R M₂ := by
-  rw [isFreeOverSupport_pullback_iff_annihilator_le h₁ h₂ h hf hg]
-  exact ⟨fun hle ↦ le_antisymm hle (sup_le (f.annihilator_le_of_surjective hf)
-    (g.annihilator_le_of_surjective hg)), le_of_eq⟩
+      annihilator R M = annihilator R M₁ ⊔ annihilator R M₂ :=
+  (isFreeOverSupport_pullback_iff_annihilator_le h₁ h₂ h hf hg).trans
+    (sup_le (f.annihilator_le_of_surjective hf) (g.annihilator_le_of_surjective hg)).ge_iff_eq'
 
 end Module
