@@ -89,6 +89,36 @@ theorem hallNumber_def (G A B : Type*) [AddCommGroup G] [AddGroup A] [AddGroup B
       Nat.card {H : AddSubgroup G // Nonempty ((G ⧸ H) ≃+ A) ∧ Nonempty (H ≃+ B)} :=
   (rfl)
 
+/-- A group with a nonzero Hall number with respect to `A` and `B` has order `|A| * |B|`. -/
+theorem natCard_eq_mul_of_hallNumber_ne_zero {G A B : Type*} [AddCommGroup G] [AddGroup A]
+    [AddGroup B] (h : hallNumber G A B ≠ 0) : Nat.card G = Nat.card A * Nat.card B := by
+  obtain ⟨⟨H, ⟨eQ⟩, ⟨eH⟩⟩⟩ := (Nat.card_ne_zero.1 h).1
+  rw [AddSubgroup.card_eq_card_quotient_mul_card_addSubgroup H, Nat.card_congr eQ.toEquiv,
+    Nat.card_congr eH.toEquiv]
+
+open Classical in
+/-- With a trivial quotient type `A`, the only candidate subgroup is `⊤`, so the Hall number is
+`1` if `G ≃+ B` and `0` otherwise. -/
+theorem hallNumber_of_subsingleton_left (G A B : Type*) [AddCommGroup G] [AddGroup A]
+    [AddGroup B] [Subsingleton A] :
+    hallNumber G A B = if Nonempty (G ≃+ B) then 1 else 0 := by
+  have : Unique A := uniqueOfSubsingleton 0
+  have hQ (H : AddSubgroup G) : Nonempty ((G ⧸ H) ≃+ A) ↔ H = ⊤ := by
+    rw [← QuotientAddGroup.subsingleton_iff]
+    refine ⟨fun ⟨e⟩ ↦ e.toEquiv.subsingleton, fun h ↦ ?_⟩
+    have : Unique (G ⧸ H) := uniqueOfSubsingleton 0
+    exact ⟨AddEquiv.ofUnique⟩
+  rw [hallNumber_def]
+  simp_rw [hQ]
+  split_ifs with hB
+  · obtain ⟨e⟩ := hB
+    refine Nat.card_eq_one_iff_exists.2 ⟨⟨⊤, rfl, ⟨AddSubgroup.topEquiv.trans e⟩⟩, ?_⟩
+    rintro ⟨H, rfl, -⟩
+    rfl
+  · have : IsEmpty {H : AddSubgroup G // H = ⊤ ∧ Nonempty (H ≃+ B)} :=
+      ⟨fun ⟨_, rfl, ⟨e⟩⟩ ↦ hB ⟨AddSubgroup.topEquiv.symm.trans e⟩⟩
+    exact Nat.card_of_isEmpty
+
 /-- Hall numbers only depend on the isomorphism types of the three groups. -/
 theorem hallNumber_congr {G G' A A' B B' : Type*} [AddCommGroup G] [AddCommGroup G']
     [AddGroup A] [AddGroup A'] [AddGroup B] [AddGroup B'] (e : G ≃+ G')
@@ -207,6 +237,20 @@ theorem hallCoeff_comm (p : ℕ) [NeZero p] (lam mu nu : FinAbPGroupClass) :
     hallCoeff p lam mu nu = hallCoeff p lam nu mu :=
   hallNumber_comm _ _ _
 
+/-- `G^λ_{μν}(p)` vanishes unless `|λ| = |μ| + |ν|`: a subgroup of type `ν` and cotype `μ` in
+`A_λ` forces `p ^ |λ| = p ^ |μ| * p ^ |ν|`. -/
+theorem fst_eq_add_of_hallCoeff_ne_zero {p : ℕ} (hp : 1 < p) {lam mu nu : FinAbPGroupClass}
+    (h : hallCoeff p lam mu nu ≠ 0) : lam.1 = mu.1 + nu.1 :=
+  Nat.pow_right_injective hp <| by
+    simpa [pow_add] using natCard_eq_mul_of_hallNumber_ne_zero h
+
+/-- The Hall coefficient with trivial cotype: the only subgroup of `A_λ` with trivial quotient
+is `A_λ` itself, so `G^λ_{∅ν}(p)` is `1` if `λ = ν` and `0` otherwise. -/
+theorem hallCoeff_zero_left {p : ℕ} (hp : 1 < p) (lam nu : FinAbPGroupClass) :
+    hallCoeff p lam 0 nu = if lam = nu then 1 else 0 := by
+  simp only [hallCoeff_def, hallNumber_of_subsingleton_left,
+    FinAbPGroupClass.nonempty_addEquiv_toGroup_iff hp]
+
 open Classical in
 /-- Sorting by type: the Hall number of a commutative group `Q` with respect to the
 representatives of `μ` and `ν` is the Hall coefficient `G^β_{μν}(p)` of the type `β` of `Q`, where
@@ -231,11 +275,9 @@ private theorem sum_ite_hallCoeff {p : ℕ} (hp : p.Prime) (Q : Type*) [AddCommG
   · simp [h0]
   -- A nonzero Hall number forces `|Q| = p ^ (|μ| + |ν|)`, so `Q` is a finite `p`-group whose
   -- type is a partition of `|μ| + |ν|`, and that partition is the only one isomorphic to `Q`.
-  obtain ⟨⟨H, ⟨eQ⟩, ⟨eH⟩⟩⟩ := (Nat.card_ne_zero.1 h0).1
   have hcard : Nat.card Q = p ^ (mu.1 + nu.1) := by
-    rw [AddSubgroup.card_eq_card_quotient_mul_card_addSubgroup H, Nat.card_congr eQ.toEquiv,
-      Nat.card_congr eH.toEquiv, FinAbPGroupClass.card_toGroup, FinAbPGroupClass.card_toGroup,
-      pow_add]
+    rw [natCard_eq_mul_of_hallNumber_ne_zero h0, FinAbPGroupClass.card_toGroup,
+      FinAbPGroupClass.card_toGroup, pow_add]
   have : Finite Q := Nat.finite_of_card_ne_zero (hcard ▸ pow_ne_zero _ hp.ne_zero)
   obtain ⟨⟨n, β₀⟩, ⟨e⟩, huniq⟩ :=
     FinAbPGroupClass.existsUnique_nonempty_addEquiv_toGroup hp Q (IsAddPGroup.of_card hcard)
