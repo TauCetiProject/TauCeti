@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Analysis.Fourier.ComplexMeasure.Basic
 public import TauCeti.Analysis.Fourier.Continuous
 public import TauCeti.Analysis.Fourier.Multiplier.ScalarL1
@@ -26,6 +27,11 @@ of the datum. Taking the polar density of a finite complex measure gives its tot
 as the bound. At exponent one this bound is sharp on every nonzero complex Banach
 fibre: the multiplier norm is exactly total variation. The lower bound tests the adjoint on
 Schwartz functions and uses their uniform density in C₀ and the Riesz representation norm.
+
+For a finite positive measure `μ`, averaging the translates `𝓕⁻ v (x + y)` over `y` multiplies the
+frequency datum by the characteristic function of `μ` at `2πξ`
+(`MeasureTheory.Integrable.integral_fourierInv_add_eq`). For the law `μ` of a random variable `Y`
+this is the formula for `x ↦ E f (x + Y)` in terms of `v`, for `f = 𝓕⁻ v` with `v` integrable.
 
 The Fourier character is `exp(-2πi⟪y, ξ⟫)`. No spatial integrability assumption is needed on the
 inverse Fourier input. The convolution identity uses Mathlib’s
@@ -78,6 +84,28 @@ theorem integral_smul_fourierInv_eq (hk : Integrable k μ) (hv : Integrable v) (
       apply MeasureTheory.integral_congr_ae
       filter_upwards [] with ξ
       exact smul_comm _ _ _
+
+omit [CompleteSpace F] in
+/-- **Averaging over translates.** For a finite measure `μ`, the average over `y` of the translates
+`𝓕⁻ v (x + y)` of the inverse transform of integrable frequency data is the inverse transform of
+`ξ ↦ charFun μ (2πξ) • v ξ`. If the space of values is not complete, all these integrals are `0` by
+convention. -/
+theorem _root_.MeasureTheory.Integrable.integral_fourierInv_add_eq (hv : Integrable v)
+    (μ : Measure V) [IsFiniteMeasure μ] (x : V) :
+    ∫ y, 𝓕⁻ v (x + y) ∂μ = 𝓕⁻ (fun ξ ↦ charFun μ ((2 * Real.pi) • ξ) • v ξ) x := by
+  by_cases hF : CompleteSpace F
+  swap
+  · simp [Real.fourierInv_eq, integral_of_not_completeSpace hF]
+  -- Reflecting the frequency reflects the inverse transform and turns `x + y` into `-x - y`.
+  have hneg (w : V → F) (z : V) : 𝓕⁻ w z = 𝓕⁻ (fun ξ ↦ w (-ξ)) (-z) := by
+    rw [Real.fourierInv_eq_fourier_neg (fun ξ ↦ w (-ξ)), neg_neg,
+      Real.fourierInv_eq_fourier_comp_neg]
+  have hsymbol (ξ : V) : ∫ y, 𝐞 (-⟪y, ξ⟫) • (1 : ℂ) ∂μ = charFun μ ((2 * Real.pi) • -ξ) := by
+    simp only [charFun_apply, Circle.smul_def, smul_eq_mul, mul_one, Real.fourierChar_apply,
+      inner_smul_right, inner_neg_right]
+  have h := integral_smul_fourierInv_eq (integrable_const (μ := μ) (1 : ℂ)) hv.comp_neg (-x)
+  simp only [hsymbol, one_smul] at h
+  simp only [hneg v, hneg (fun ξ ↦ charFun μ ((2 * Real.pi) • ξ) • v ξ), neg_add', h]
 
 /-- For integrable frequency data and `1 ≤ p ≤ ∞`, the `Lᵖ` seminorm of the inverse
 transform of the density's Fourier–Stieltjes symbol times the datum is bounded by

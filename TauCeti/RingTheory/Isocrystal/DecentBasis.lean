@@ -59,6 +59,8 @@ vector when `π` is a uniformizer of a discrete valuation, whether or not `σ` f
 * `LinearMap.HasNewtonSlopes.comp_equiv`: Newton slopes can be reindexed, for instance sorted.
 * `LinearMap.HasNewtonSlopes.exists_basis_iterate_mul`: if `σ` fixes `π`, the period of a decent
   basis may be replaced by any multiple.
+* `LinearMap.hasNewtonSlopes_of_forall_iterate_eq`: if `σ` fixes `π`, the vectors of a decent basis
+  may have different periods: `Φ ^ n i (e i) = π ^ c i • e i` gives the Newton slopes `c i / n i`.
 * `LinearMap.repr_iterate`: if `Φ ^ r` is diagonal on a basis `e` with entries `π ^ a i`, it acts
   on the coordinates by `σ ^ r` followed by multiplication by `π ^ a i`.
 * `LinearMap.repr_eq_zero_of_iterate_eq`, `LinearMap.repr_eq_zero_of_iterate_eq_smul`: if moreover
@@ -232,6 +234,24 @@ theorem HasNewtonSlopes.exists_basis_iterate_mul (hσπ : σ π = π) {s : ι �
       ∀ m i, Φ^[n * m] (f i) = π ^ (b i * m) • f i := by
   obtain ⟨f, n, b, hn, hb, hf⟩ := h
   exact ⟨f, n, b, hn, hb, iterate_mul_basis hσπ hf⟩
+
+/-- **Newton slopes from individual periods.** Let `σ` fix `π`. If each vector `e i` of a finite
+basis satisfies `Φ ^ n i (e i) = π ^ c i • e i` for a period `n i > 0` of its own, then `Φ` has the
+Newton slopes `c i / n i`. -/
+theorem hasNewtonSlopes_of_forall_iterate_eq [Finite ι] (hσπ : σ π = π) (e : Basis ι L V)
+    {n : ι → ℕ} {c : ι → ℤ} (hn : ∀ i, 0 < n i) (he : ∀ i, Φ^[n i] (e i) = π ^ c i • e i) :
+    Φ.HasNewtonSlopes π fun i => (c i : ℚ) / n i := by
+  classical
+  have := Fintype.ofFinite ι
+  -- the product of the periods is a common period
+  choose m hm using fun i => dvd_prod_of_mem n (mem_univ i)
+  refine ⟨e, ∏ i, n i, fun i => c i * m i, prod_pos fun i _ => hn i, fun i => ?_, fun i => ?_⟩
+  · have := (hn i).ne'
+    rw [hm i]
+    push_cast
+    field_simp
+  · rw [hm i, TauCeti.iterate_mul_apply_eq_pow_smul Φ (by rw [map_zpow₀, hσπ]) (he i),
+      ← zpow_natCast, ← zpow_mul]
 
 end Coordinates
 
