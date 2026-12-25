@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.Contraction.Linear.Homology.Equiv
 public import TauCeti.Algebra.Homology.Contraction.Linear.Normalization
 public import TauCeti.Algebra.Homology.SquareZero.Cone
 public import TauCeti.Algebra.Homology.SquareZero.HomotopyEquiv
@@ -21,7 +22,9 @@ an endomorphism `dN` (`TauCeti.LinearHomotopyEquiv dM dN`) consists of linear ma
 `g f - 1 = dM h + h dM`,   `f g - 1 = dN k + k dN`.
 
 A contraction is a homotopy equivalence between the retract and the module it retracts
-(`TauCeti.LinearContraction.toLinearHomotopyEquiv`).
+(`TauCeti.LinearContraction.toLinearHomotopyEquiv`), and the isomorphism of homologies this
+homotopy equivalence induces is the one induced by the inclusion of the contraction
+(`TauCeti.LinearContraction.toLinearHomotopyEquiv_homologyEquiv`).
 
 The mapping cone of a map `f : M → N` commuting with the endomorphisms is `M × N` with the
 endomorphism `(x, y) ↦ (-dM x, f x + dN y)` (`LinearMap.mappingCone`), which squares to zero
@@ -57,6 +60,8 @@ shift of the grading of `M` by `-c` and the grading of `N`
 
 ## Main results
 
+* `TauCeti.LinearContraction.toLinearHomotopyEquiv_homologyEquiv`: the homotopy equivalence of a
+  contraction induces the isomorphism of homologies `TauCeti.LinearContraction.homologyEquiv`.
 * `TauCeti.LinearHomotopyEquiv.coneContraction_homotopy`: the explicit homotopy of the cone
   contraction.
 * `TauCeti.LinearHomotopyEquiv.IsGraded.isHomogeneous_coneContraction_homotopy`: the cone
@@ -225,11 +230,22 @@ end LinearHomotopyEquiv
 
 end Semiring
 
-/-! ### Gradings -/
-
 section Ring
 
 variable [Ring R] [Module R M] [Module R N]
+
+/-- The isomorphism of homologies induced by the homotopy equivalence of a contraction is the
+isomorphism `TauCeti.LinearContraction.homologyEquiv` induced by the inclusion of the
+contraction. -/
+@[simp]
+theorem LinearContraction.toLinearHomotopyEquiv_homologyEquiv {dM : Module.End R M}
+    {dN : Module.End R N} (c : LinearContraction dM dN) (hdM : dM ∘ₗ dM = 0) :
+    c.toLinearHomotopyEquiv.homologyEquiv (c.dN_comp_dN_eq_zero hdM) hdM = c.homologyEquiv hdM := by
+  ext x
+  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  simp
+
+/-! ### Gradings -/
 
 namespace LinearHomotopyEquiv
 

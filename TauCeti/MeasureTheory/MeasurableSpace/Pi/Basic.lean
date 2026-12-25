@@ -48,9 +48,12 @@ These are general measurable product constructions, independent of any measure o
 process.
 The coordinate disagreement event is measurable when singletons in that coordinate are measurable
 (`TauCeti.measurableSet_apply_ne`), and the pointwise complement on `ι → Bool` is measurable
-(`TauCeti.measurable_pi_not`).
+(`TauCeti.measurable_pi_not`). Prescribing the coordinates at countably many places is a measurable
+condition as well (`TauCeti.measurableSet_setOf_forall_eq`).
 For a countable index type and a codomain with a measurable diagonal, the event that a measurable
 family of functions is constant is measurable (`TauCeti.measurableSet_forall_apply_eq`).
+A measurable set of families cannot separate two families whose coordinates no measurable set
+separates (`TauCeti.mem_measurableSet_pi_iff_of_forall_mem_iff`).
 
 ## Main definitions
 
@@ -75,6 +78,13 @@ theorem measurableSet_apply_ne {ι : Type*} {β : ι → Type*} [∀ i, Measurab
     MeasurableSet {ω : ∀ i, β i | ω j ≠ b} :=
   (measurableSet_singleton b).compl.preimage (measurable_pi_apply j)
 
+/-- Prescribing the coordinates at countably many places is a measurable condition. -/
+theorem measurableSet_setOf_forall_eq {ι κ : Type*} [Countable κ] {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (e : κ → ι) [∀ a, MeasurableSingletonClass (X (e a))]
+    (y : ∀ a, X (e a)) : MeasurableSet {x : ∀ i, X i | ∀ a, x (e a) = y a} := by
+  rw [Set.ofPred_forall]
+  exact .iInter fun a ↦ measurable_pi_apply (e a) (measurableSet_singleton (y a))
+
 /-- For a countable index type and a codomain with a measurable diagonal, the event that a
 measurable family of functions is constant is measurable. -/
 theorem measurableSet_forall_apply_eq {α ι β : Type*} [MeasurableSpace α] [Countable ι]
@@ -83,6 +93,19 @@ theorem measurableSet_forall_apply_eq {α ι β : Type*} [MeasurableSpace α] [C
   simp only [Set.ofPred_forall]
   exact .iInter fun x => .iInter fun y =>
     measurableSet_eq_fun ((measurable_pi_apply x).comp hF) ((measurable_pi_apply y).comp hF)
+
+/-- A measurable set of families cannot separate two families `x` and `y` whose coordinates no
+measurable set separates: if every measurable set of `X i` contains both `x i` and `y i` or
+neither, then so does every measurable set of `∀ i, X i`. -/
+theorem mem_measurableSet_pi_iff_of_forall_mem_iff {ι : Type*} {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] {x y : ∀ i, X i} (h : ∀ i s, MeasurableSet s → (x i ∈ s ↔ y i ∈ s))
+    {T : Set (∀ i, X i)} (hT : MeasurableSet T) : x ∈ T ↔ y ∈ T := by
+  -- It suffices to check the generators, the preimages of measurable sets under the projections.
+  rw [MeasurableSpace.pi, ← MeasurableSpace.generateFrom_iUnion_measurableSet] at hT
+  refine MeasurableSpace.forall_generateFrom_mem_iff_mem_iff.2 ?_ T hT
+  simp only [Set.mem_iUnion, Set.mem_ofPred_eq, MeasurableSpace.measurableSet_comap]
+  rintro _ ⟨i, s, hs, rfl⟩
+  exact h i s hs
 
 namespace MeasureTheory
 

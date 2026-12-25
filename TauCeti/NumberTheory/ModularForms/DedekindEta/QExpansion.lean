@@ -9,12 +9,13 @@ public import Mathlib.Combinatorics.Enumerative.Pentagonal.PowerSeries
 public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Quotient
+public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 /-!
-# Eta quotients of prime level as Euler products
+# Eta products as Euler products, and their `q`-expansions
 
 Let `p` be a prime and let `a`, `b` be natural numbers with `a + p b = 24 m`. The eta quotient
 `f(τ) = η(τ)^a η(pτ)^b` is `q^m E(q)^a E(q^p)^b` in `q = e^{2π i τ}`, where
@@ -22,6 +23,10 @@ Let `p` be a prime and let `a`, `b` be natural numbers with `a + p b = 24 m`. Th
 `q ↦ q^m E(q)^a E(q^p)^b`, and the `q`-expansion of `f` is `X^m P(X)^a P(X^p)^b`, where the
 pentagonal series `P` is the Taylor series of `E`. Examples are the eta products
 `η(τ)^r η(pτ)^r` with `r (p + 1) = 24`, such as `η(τ)² η(11τ)²` and `η(τ) η(23τ)`.
+
+Let `w > 0` be real and `a b = 24`. Likewise `η(τ / w)^b = t E(t^a)^b` in `t = e^{2π i τ / (a w)}`,
+so the Laurent expansion of `η(τ / w)^b` at period `a w` is `t P(t^a)^b`. An example is `η(τ / 2)²`
+at period `24`.
 
 ## Main results
 
@@ -31,12 +36,16 @@ pentagonal series `P` is the Taylor series of `E`. Examples are the eta products
   (`TauCeti.ModularForm.analyticAt_cuspFunction_etaQuotient_prime`).
 * `TauCeti.ModularForm.qExpansion_etaQuotient_prime`: the `q`-expansion of `f` is
   `X^m P(X)^a P(X^p)^b`.
+* `TauCeti.ModularForm.qExpansion_discriminant`: the `q`-expansion of `Δ = η²⁴` is `X P(X)²⁴`.
+* `TauCeti.ModularForm.eta_div_pow_eq_qParam_mul_eulerFunction_pow`: `η(τ / w)^b = t E(t^a)^b`.
+* `TauCeti.ModularForm.laurentQExpansion_eta_div_pow`: the expansion of `η(τ / w)^b` at period
+  `a w`; `TauCeti.ModularForm.laurentQExpansion_eta_div_two_sq` is the case of `η(τ / 2)²`.
 -/
 
 public section
 
 open Complex PowerSeries
-open scoped Real Topology UpperHalfPlane
+open scoped LaurentSeries ModularForm Real Topology UpperHalfPlane
 
 namespace TauCeti.ModularForm
 
@@ -121,5 +130,72 @@ theorem qExpansion_etaQuotient_prime (hp : p.Prime) (ha : r 1 = a) (hb : r p = b
   rw [taylorSeries_mul (hX.pow m) (hEa.mul (hE.pow b)), taylorSeries_mul hEa (hE.pow b),
     taylorSeries_pow hX, taylorSeries_pow hE₀, taylorSeries_pow hE,
     taylorSeries_id, taylorSeries_eulerFunction, taylorSeries_eulerFunction_comp_pow p hp.ne_zero]
+
+/-- **The `q`-expansion of the modular discriminant** `Δ = q ∏_{n ≥ 1} (1 - qⁿ)²⁴` is
+`X P(X)²⁴`, with `P` the pentagonal series. -/
+theorem qExpansion_discriminant :
+    UpperHalfPlane.qExpansion 1 _root_.ModularForm.discriminant = X * pentagonalSeries ℂ ^ 24 := by
+  have h := qExpansion_etaQuotient_prime (r := Pi.single 1 24) (a := 24) (b := 0) (m := 1)
+    Nat.prime_two (by simp) (by simp) (by norm_num)
+  rw [pow_zero, mul_one, pow_one] at h
+  rw [← h]
+  congr 1 with τ
+  rw [etaQuotient_single (by simp), Nat.cast_one, one_mul, _root_.ModularForm.discriminant]
+  norm_cast
+
+/-! ### Powers of `η(τ / w)` with exponent dividing `24` -/
+
+/-- **A power of `η(τ / w)` as an Euler product.** For real `w ≥ 0` and `a b = 24`,
+`η(τ / w)^b = e^{2π i τ / (a w)} E(e^{2π i τ / w})^b`, for the Euler function `E`. For example
+`η(τ / 2)² = e^{2π i τ / 24} E(e^{π i τ})²`. -/
+theorem eta_div_pow_eq_qParam_mul_eulerFunction_pow {w : ℝ} (hw : 0 ≤ w) {a b : ℕ}
+    (hab : a * b = 24) (τ : ℍ) :
+    η ((τ : ℂ) / w) ^ b =
+      Function.Periodic.qParam (a * w) τ * eulerFunction (Function.Periodic.qParam w τ) ^ b := by
+  have hab' : (a : ℂ) * b = 24 := by exact_mod_cast hab
+  have hb : (b : ℂ) ≠ 0 := right_ne_zero_of_mul (hab' ▸ OfNat.ofNat_ne_zero 24)
+  obtain rfl | hw := hw.eq_or_lt
+  · -- `τ / 0 = 0`, and `η 0` and `E 1` are both zero.
+    simp [Function.Periodic.qParam, Nat.cast_ne_zero.mp hb]
+  have hq : cexp (2 * π * I * ((τ : ℂ) / w)) = Function.Periodic.qParam w τ := by
+    rw [Function.Periodic.qParam, mul_div_assoc]
+  rw [eta_eq_exp_mul_tprod, hq,
+    ← eulerFunction_eq_tprod (Function.Periodic.norm_qParam_lt_one hw τ.im_pos), mul_pow,
+    ← Complex.exp_natCast_mul, Function.Periodic.qParam]
+  congr 2
+  push_cast
+  rw [← hab']
+  field_simp
+
+/-- **The expansion of `η(τ / w)^b` at period `a w`**, for real `w > 0` and `a b = 24`: in
+`t = e^{2π i τ / (a w)}` it is `t P(t^a)^b`, with `P` the pentagonal series. -/
+theorem laurentQExpansion_eta_div_pow {w : ℝ} (hw : 0 < w) {a : ℕ+} {b : ℕ}
+    (hab : (a : ℕ) * b = 24) :
+    TauCeti.UpperHalfPlane.laurentQExpansion ((a : ℕ) * w) (fun τ : ℍ ↦ η (τ / w) ^ b) =
+      HahnSeries.single 1 1 *
+        LaurentSeries.expand ℂ a ((pentagonalSeries ℂ ^ b : ℂ⟦X⟧) : ℂ⸨X⸩) := by
+  have hE := analyticAt_eulerFunction_zero (𝕜 := ℂ)
+  have hEb : AnalyticAt ℂ ((eulerFunction : ℂ → ℂ) ^ b) 0 := hE.pow b
+  have hev := TauCeti.UpperHalfPlane.cuspFunction_comp_qParam_eventuallyEq hw hEb.continuousAt
+  have han := hEb.congr hev.symm
+  have h := TauCeti.UpperHalfPlane.laurentQExpansion_qParam_zpow_mul_pnat_mul hw
+    ((TauCeti.UpperHalfPlane.periodic_qParam_comp_ofComplex (h := w)).comp
+      ((eulerFunction : ℂ → ℂ) ^ b)) han.meromorphicAt a 1
+  rw [TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt han,
+    TauCeti.UpperHalfPlane.qExpansion_eq_taylorSeries han, taylorSeries_congr hev,
+    taylorSeries_pow hE, taylorSeries_eulerFunction] at h
+  rw [← h]
+  congr 1 with τ
+  rw [eta_div_pow_eq_qParam_mul_eulerFunction_pow hw.le hab, zpow_one, Pi.pow_apply]
+
+/-- The expansion of `η(τ / 2)²` at period `24`: in `t = e^{2π i τ / 24}` it is `t P(t¹²)²`, with
+`P` the pentagonal series. -/
+theorem laurentQExpansion_eta_div_two_sq :
+    TauCeti.UpperHalfPlane.laurentQExpansion 24 (fun τ : ℍ ↦ η (τ / 2) ^ 2) =
+      HahnSeries.single 1 1 *
+        LaurentSeries.expand ℂ 12 ((pentagonalSeries ℂ ^ 2 : ℂ⟦X⟧) : ℂ⸨X⸩) := by
+  have h := laurentQExpansion_eta_div_pow two_pos (a := 12) (b := 2) (by norm_num)
+  rw [show (((12 : ℕ+) : ℕ) : ℝ) * 2 = 24 by norm_num] at h
+  exact_mod_cast h
 
 end TauCeti.ModularForm

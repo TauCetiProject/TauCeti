@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Representability
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+public import TauCeti.Algebra.Polynomial.Laurent.Coeff
 public import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 
 /-!
@@ -82,15 +83,14 @@ theorem _root_.BialgHom.conjugationAlgHom_groupLike (l : H →ₐc[R] LaurentPol
 /-- The `j`-th coefficient of universal conjugation by a cocharacter, as a linear map: the
 function `g ↦ cⱼ(h)(g)` on the group is the coefficient of `tʲ` in `h(l(t) g l(t)⁻¹)`. -/
 noncomputable def conjugationCoeff (l : H →ₐc[R] LaurentPolynomial R) (j : ℤ) : H →ₗ[R] H :=
-  FunLike.evalLinearMap R (ℤ →₀ H) j ∘ₗ (AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap ∘ₗ
-    (conjugationAlgHom l).toLinearMap
+  LaurentPolynomial.lcoeff R j ∘ₗ (conjugationAlgHom l).toLinearMap
 
 /-- The linear map `conjugationCoeff l j` takes the `j`-th coefficient of universal
 conjugation. -/
 @[simp]
 theorem conjugationCoeff_apply (l : H →ₐc[R] LaurentPolynomial R) (j : ℤ) (h : H) :
     conjugationCoeff l j h = (conjugationAlgHom l h).coeff j :=
-  (rfl)
+  LaurentPolynomial.lcoeff_apply R j _
 
 /-- **The coefficients of universal conjugation are weight vectors.** Conjugating the `n`-th
 coefficient of `h` produces only the monomial of degree `n`, whose coefficient is that same
@@ -172,14 +172,15 @@ theorem quotientPointsSubgroup_parabolicDefiningHopfIdeal
   rw [hker, parabolicDefiningHopfIdeal_toIdeal]
   exact negativeCoefficientIdeal_le_ker_iff l g
 
-/-- The universal point of the closed subgroup defined by the coefficient ideal lies in the dynamic
-parabolic. -/
-theorem toConv_mkQuotient_mem_parabolic (l : H →ₐc[R] LaurentPolynomial R) :
-    toConv (CommHopfAlgCat.mkQuotient (.of R H) (parabolicDefiningHopfIdeal l)).hom.toAlgHom ∈
-      parabolic (CommHopfAlgCat.quotient (.of R H) (parabolicDefiningHopfIdeal l)) l := by
+/-- The universal point of a closed subgroup of the dynamic parabolic, that is, of a closed subgroup
+whose defining ideal contains the coefficient ideal, lies in the dynamic parabolic. -/
+theorem toConv_mkQuotient_mem_parabolic (l : H →ₐc[R] LaurentPolynomial R) {I : HopfIdeal R H}
+    (hI : parabolicDefiningHopfIdeal l ≤ I) :
+    toConv (CommHopfAlgCat.mkQuotient (.of R H) I).hom.toAlgHom ∈
+      parabolic (CommHopfAlgCat.quotient (.of R H) I) l := by
   rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal,
     CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-  exact fun h ↦ (CommHopfAlgCat.mkQuotient_eq_zero_iff (.of R H) _ h).mpr
+  exact fun h hh ↦ (CommHopfAlgCat.mkQuotient_eq_zero_iff (.of R H) I h).mpr (hI hh)
 
 /-- The coefficient ideal is the smallest Hopf ideal containing all the negative coefficients. -/
 theorem parabolicDefiningHopfIdeal_le_iff (l : H →ₐc[R] LaurentPolynomial R)

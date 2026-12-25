@@ -9,6 +9,7 @@ public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Discrete
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Product.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ShortExact
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.FiniteIndex
 
 /-!
 # The extension of `𝔽_p` by `𝔽_p` attached to a character
@@ -236,30 +237,20 @@ variable [ContinuousMul G] {N : Subgroup G} [N.FiniteIndex] [DistribMulAction G 
 
 /-- The inclusion `b ↦ (0, b)` of the second coordinate of `E(χ)`, as an `N`-equivariant map
 `𝔽_p → E(χ)` for a subgroup `N` on which `χ` vanishes. -/
-private def inclSnd : ZMod p →ₗ[ℤ] CharacterExtension χ :=
-  AddMonoidHom.toIntLinearMap
-    { toFun b := ⟨0, b⟩
-      map_zero' := rfl
-      map_add' _ _ := CharacterExtension.ext (add_zero 0).symm rfl }
-
-omit [ContinuousMul G] [N.FiniteIndex] in
-include htriv hN in
-private theorem inclSnd_smul (n : N) (b : ZMod p) :
-    inclSnd χ (n • b) = n • inclSnd χ b := by
-  rw [Subgroup.smul_def, htriv, Subgroup.smul_def,
-    smul_eq_self_of_apply_eq_one χ (hN n n.property)]
+private def inclSnd : ZMod p →+[N] CharacterExtension χ where
+  toFun b := ⟨0, b⟩
+  map_zero' := rfl
+  map_add' _ _ := CharacterExtension.ext (add_zero 0).symm rfl
+  map_smul' n b := by
+    rw [MonoidHom.id_apply, Subgroup.smul_def, htriv, Subgroup.smul_def,
+      smul_eq_self_of_apply_eq_one χ (hN n n.property)]
 
 /-- **The trace map `Coind_N^G 𝔽_p → E(χ)`** for a subgroup `N` of finite index on which `χ`
 vanishes: coinduce the `N`-equivariant inclusion `b ↦ (0, b)` of the second coordinate, and take
 the trace. It is `G`-equivariant, and onto when `N = ker χ` and `χ` is onto
 (`TauCeti.CharacterExtension.coindTrace_surjective`). -/
-noncomputable def coindTrace : DiscreteCoind G N (ZMod p) →+[G] CharacterExtension χ where
-  toFun f := DiscreteCoind.trace G N (CharacterExtension χ)
-    (DiscreteCoind.map (inclSnd χ) (inclSnd_smul χ htriv hN) f)
-  map_smul' g f := by
-    rw [DiscreteCoind.map_smul, map_smul, MonoidHom.id_apply]
-  map_zero' := by rw [map_zero, map_zero]
-  map_add' f f' := by rw [map_add, map_add]
+noncomputable def coindTrace : DiscreteCoind G N (ZMod p) →+[G] CharacterExtension χ :=
+  DiscreteCoind.traceComp (inclSnd χ htriv hN)
 
 attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
 
@@ -267,9 +258,7 @@ attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
 representatives. -/
 theorem coindTrace_apply (f : DiscreteCoind G N (ZMod p)) :
     coindTrace χ htriv hN f = ∑ x : G ⧸ N, x.out • (⟨0, f x.out⁻¹⟩ : CharacterExtension χ) :=
-  (DiscreteCoind.trace_apply _).trans (Finset.sum_congr rfl fun x _ ↦ by
-    rw [DiscreteCoind.map_apply]
-    rfl)
+  DiscreteCoind.traceComp_apply (inclSnd χ htriv hN) f
 
 omit [ContinuousMul G] [N.FiniteIndex] [DistribMulAction G (ZMod p)] in
 /-- The function `g ↦ b` if `χ g = 1` and `g ↦ 0` otherwise is locally constant. -/
