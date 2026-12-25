@@ -71,9 +71,7 @@ theorem laurentQExpansion_mem_lambdaField (N : ℕ) (hf : IsWeakForm (Gamma 2) 0
   rcases N.eq_zero_or_pos with rfl | hN
   · -- at period `0` the expansion is a constant, here a rational one
     rw [UpperHalfPlane.laurentQExpansion_of_nonpos (by simp)] at hrat ⊢
-    obtain ⟨r, hr⟩ := C_mem_coeffSubring.mp (mem_coeffSubfield_bot_iff.mp hrat)
-    rw [← hr, eq_ratCast, map_ratCast]
-    exact SubfieldClass.ratCast_mem _ r
+    exact C_mem_lambdaField_of_mem_bot 0 (C_mem_coeffSubfield.mp hrat)
   lift N to ℕ+ using hN
   have h2 : IsUnit (2 : ℚ) := isUnit_iff_ne_zero.mpr two_ne_zero
   have hΛ := meromorphicAt_cuspFunction_two_mul N isWeakForm_modularLambda

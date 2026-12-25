@@ -160,7 +160,7 @@ inverse `ΣX → C_i` is pointed homotopic to the identity of `ΣX`. -/
 theorem homotopicRel_inclConeCollapse_comp_suspensionToInclCone :
     ((inclConeCollapse f).comp (suspensionToInclCone f)).toContinuousMap.HomotopicRel
       (ContinuousMap.id _) {(reducedSuspension.obj X).basepoint} := by
-  refine ReducedSuspension.homotopicRel_of_reparam (ContinuousMap.id _) (ContinuousMap.id_apply _)
+  refine ReducedSuspension.homotopicRel_of_reparam (ContinuousMap.id _)
     ⟨fun q ↦ projIcc 0 1 zero_le_one (2 * q.2 - 1 + q.1 * (1 - q.2)), by fun_prop⟩
     (fun t ↦ Or.inl ?_) (fun t ↦ Or.inr ?_) (fun p ↦ ?_) (fun ⟨x, s⟩ ↦ ?_)
   · exact projIcc_of_le_left zero_le_one
@@ -179,7 +179,7 @@ theorem homotopicRel_collapse_comp_suspensionToInclCone :
     ((collapse (incl f)).comp (suspensionToInclCone f)).toContinuousMap.HomotopicRel
       ((ReducedSuspension.map f.toContinuousMap f.map_basepoint).comp ReducedSuspension.reverse)
       {(reducedSuspension.obj X).basepoint} := by
-  refine ReducedSuspension.homotopicRel_of_reparam f.toContinuousMap f.map_basepoint
+  refine ReducedSuspension.homotopicRel_of_reparam f.toContinuousMap
     ⟨fun q ↦ projIcc 0 1 zero_le_one (1 - 2 * q.2 + q.1 * q.2), by fun_prop⟩
     (fun t ↦ Or.inr ?_) (fun t ↦ Or.inl ?_) (fun p ↦ ?_) (fun ⟨x, s⟩ ↦ ?_)
   · exact projIcc_of_right_le zero_le_one (by dsimp only; simp only [Icc.coe_zero]; linarith)

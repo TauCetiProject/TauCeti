@@ -9,7 +9,11 @@ public import TauCeti.Algebra.Lie.Chevalley.Basic
 public import Mathlib.Algebra.Lie.BaseChange
 
 /-!
-# Rationalized Chevalley brackets and the full Cartan lattice
+# Chevalley brackets after scalar extension and the full Cartan lattice
+
+Scalar extension to any commutative ring preserves the brackets of two root vectors whose roots
+are not opposite: such a bracket is a structure constant times the root vector of the sum, or zero
+if the sum is no root.
 
 Scalar extension to ℚ preserves the commuting Cartan vectors, the integral weights of the root
 vectors and the opposite-root `sl₂` relations. Every rationalized Cartan vector remains in the
@@ -58,6 +62,28 @@ theorem tmul_cartan_lie_tmul_root (y : Y) (i : ι) :
     ⁅(1 : ℚ) ⊗ₜ[ℤ] cartan c y, (1 : ℚ) ⊗ₜ[ℤ] root c i⁆ =
       (P.toLinearMap (P.root i) y : ℚ) • ((1 : ℚ) ⊗ₜ[ℤ] root c i) := by
   simp [LieAlgebra.ExtendScalars.bracket_tmul, TensorProduct.tmul_smul, Int.cast_smul_eq_zsmul]
+
+section RootBrackets
+
+variable {K : Type*} [CommRing K] {i j k : ι}
+
+/-- If `αₖ = αᵢ + αⱼ`, the bracket of the scalar extended root vectors of `i` and `j` is the entry
+of the table times the root vector of `k`. -/
+theorem tmul_root_lie_tmul_root_of_root_eq_add (h : P.root k = P.root i + P.root j) :
+    ⁅(1 : K) ⊗ₜ[ℤ] root c i, (1 : K) ⊗ₜ[ℤ] root c j⁆ =
+      c.structConst i j • ((1 : K) ⊗ₜ[ℤ] root c k) := by
+  simp only [LieAlgebra.ExtendScalars.bracket_tmul, one_mul, root_lie_root_of_root_eq_add c h,
+    TensorProduct.tmul_smul]
+
+/-- If `αᵢ + αⱼ` is neither a root nor zero, the scalar extended root vectors of `i` and `j`
+commute. -/
+theorem tmul_root_lie_tmul_root_of_notMem_of_add_ne_zero
+    (hnot : P.root i + P.root j ∉ Set.range P.root) (hne : P.root i + P.root j ≠ 0) :
+    ⁅(1 : K) ⊗ₜ[ℤ] root c i, (1 : K) ⊗ₜ[ℤ] root c j⁆ = 0 := by
+  simp only [LieAlgebra.ExtendScalars.bracket_tmul,
+    root_lie_root_of_notMem_of_add_ne_zero c hnot hne, TensorProduct.tmul_zero]
+
+end RootBrackets
 
 /-- Every rationalized Cartan vector lies in the integer span of the rationalized
 Cartan vectors attached to an integral basis of the full cocharacter lattice. -/

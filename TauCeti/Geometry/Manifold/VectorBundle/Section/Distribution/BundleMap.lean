@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Contract
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Support
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalOperator
@@ -34,8 +35,8 @@ A smooth section `A` of the hom bundle `Hom(V, W)` acts on the distributional se
 `V* ⊗ |Λ|`: a dual-density test `τ` of `W` gives the dual-density test `x ↦ τ x ∘ A x` of `V`
 (`TauCeti.BundleTest.precompCLM`), and the distributional section `A T` of `W` is
 `τ ↦ T (τ ∘ A)` (`TauCeti.BundleDistribution.mapCLM`), the transpose of this local operator
-(`TauCeti.BundleTest.localOperatorDualCLM`). On the distribution of a continuous
-section `u` it is the distribution of the section `x ↦ A x (u x)`
+(`TauCeti.BundleTest.localOperatorDualCLM`). On the distribution of a locally
+integrable section `u` it is the distribution of the section `x ↦ A x (u x)`
 (`TauCeti.BundleDistribution.mapCLM_ofSection`). This is the smooth multiplication of
 distributional sections by bundle maps (Hörmander I, §6.3): for instance a section `ε` of the dual
 bundle `V*` contracts a distributional section of `V` to a scalar distribution, and a section `s`
@@ -65,8 +66,7 @@ map: if `A = ∑ᵢ gᵢ Bᵢ`, then `A T = ∑ᵢ gᵢ (Bᵢ T)`
   the hom bundle.
 * `TauCeti.BundleDistribution.mapCLM`: a smooth section of the hom bundle acting on distributional
   sections, with `TauCeti.BundleDistribution.mapCLM_ofSection`.
-* `TauCeti.toSpanSingletonSection`, `TauCeti.contractSection`: the hom-bundle section
-  `x ↦ (r ↦ r • s x)` of a section `s`, and the contraction of a section with a covector field.
+* `TauCeti.toSpanSingletonSection`: the hom-bundle section `x ↦ (r ↦ r • s x)` of a section `s`.
 * `TauCeti.BundleTest.smulSectionCLM`, `TauCeti.BundleTest.smulSectionDualCLM`: the tests `φ s`
   for scalar tests `φ` and a smooth section `s`, and the transpose, the contraction of a functional
   on the tests of `V` with `s`.
@@ -121,7 +121,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
   [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W I]
 
-/-! ### Spanning and contracting sections -/
+/-! ### Spanning sections -/
 
 section Span
 
@@ -149,26 +149,6 @@ theorem contMDiff_toSpanSingletonSection (s : Cₛ^∞⟮I; G, W⟯) :
   exact (hσ'.smul_section s.contMDiff).congr fun x ↦ by simp
 
 end Span
-
-section Contract
-
-variable {ε : ∀ x, V x →L[ℝ] Trivial M ℝ x}
-  (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
-    (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x)))
-
-/-- The **contraction** `x ↦ ε x (s x)` of a smooth section `s` of `V` with a smooth section `ε` of
-the dual `V* = Hom(V, ℝ)`, as a smooth function. -/
-def contractSection (s : Cₛ^∞⟮I; F, V⟯) : C^∞⟮I, M; ℝ⟯ :=
-  ⟨fun x ↦ ε x (s x), (Bundle.Trivial.contMDiff_mk_iff.1 (hε.clm_bundle_apply s.contMDiff)).2⟩
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] [LindelofSpace M]
-  [ContMDiffVectorBundle ∞ F V I] in
-@[simp]
-theorem contractSection_apply (s : Cₛ^∞⟮I; F, V⟯) (x : M) :
-    contractSection hε s x = ε x (s x) :=
-  (rfl)
-
-end Contract
 
 namespace BundleTest
 
@@ -390,8 +370,8 @@ variable [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)] 
 /-- A **smooth bundle map acting on distributional sections**: a smooth section `A` of the hom
 bundle `Hom(V, W)` sends a distributional section `T` of `V` to the distributional section
 `A T : τ ↦ T (τ ∘ A)` of `W`, the transpose of the local operator `τ ↦ τ ∘ A` on dual-density
-tests. On the distribution of a continuous section `u` it is the distribution of `x ↦ A x (u x)`
-(`TauCeti.BundleDistribution.mapCLM_ofSection`). -/
+tests. On the distribution of a locally integrable section `u` it is the distribution of
+`x ↦ A x (u x)` (`TauCeti.BundleDistribution.mapCLM_ofSection`). -/
 def mapCLM : BundleDistribution I M F V →L[ℝ] BundleDistribution I M G W :=
   localOperatorDualCLM (ContMDiffSection.mapLinearMap (precompLinearMap A)
     (contMDiff_precompLinearMap hA)) fun _ _ ↦
@@ -490,17 +470,13 @@ theorem mapCLM_smulLeftDualCLM (g : C^∞⟮I, M; ℝ⟯) (T : BundleDistributio
   ext x
   simp
 
-/-- On a continuous section `u` of `V`, the action of `A` is the distribution of the section
-`x ↦ A x (u x)` of `W`. -/
+/-- On the distribution of a locally integrable section `u` of `V`, the action of `A` is the
+distribution of the section `x ↦ A x (u x)` of `W`. -/
 theorem mapCLM_ofSection [MeasurableSpace E] [BorelSpace E] [SigmaCompactSpace M]
-    {u : (x : M) → V x}
-    (hu : Continuous fun x ↦ TotalSpace.mk' F x (u x)) :
+    {u : (x : M) → V x} (hu : LocallyIntegrableSection I F u) :
     mapCLM hA (ofSection I F u) = ofSection I G fun x ↦ A x (u x) := by
-  have hAu : Continuous fun x ↦ TotalSpace.mk' G x (A x (u x)) :=
-    hA.continuous.clm_bundle_apply hu
   refine DFunLike.ext _ _ fun τ ↦ ?_
-  rw [mapCLM_apply, ofSection_apply (hu.locallyIntegrableSection I),
-    ofSection_apply (hAu.locallyIntegrableSection I)]
+  rw [mapCLM_apply, ofSection_apply hu, ofSection_apply (hu.clm_bundle_apply hA.continuous)]
   congr 1
   ext x
   simp

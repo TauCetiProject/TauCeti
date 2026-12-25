@@ -5,13 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.Topology.Compactification.OnePoint.MultipleTransitivity
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjectiveLine
+import TauCeti.LinearAlgebra.Projectivization.Action
 import TauCeti.LinearAlgebra.Projectivization.Basic
 import TauCeti.LinearAlgebra.Projectivization.Collinear
 import TauCeti.LinearAlgebra.Projectivization.Independence
 
 /-!
-# Triple transitivity on projective spaces
+# Double and triple transitivity on projective spaces
 
 Let `K` be a field. Write the points of the projective line `ℙ K (Fin 2 → K)` in column
 coordinates: `x = [1 : x]` for `x : K`, `0 = [1 : 0]` and `∞ = [0 : 1]`, with `GL(2, K)` acting by
@@ -21,6 +26,10 @@ this file shows that `GL(2, K)` carries any three pairwise distinct points of th
 to `0`, `∞`, `1`, that it acts `3`-transitively, and that the stabilizer of an ordered triple of
 pairwise distinct points is the centre of `GL(2, K)`.
 
+For words of at most two points, `GL ι K` acts transitively in every dimension. On the projective
+line the stabilizer of `(0)` is the group of upper triangular matrices, that of `(∞, 0)` is the
+diagonal torus, so it is `Kˣ × Kˣ`, and the centre stabilizing three points is `Kˣ`.
+
 In dimension at least three the picture changes: a linear map carries three points of a line to
 three points of a line, and a projective space of dimension at least two has three distinct
 collinear points as well as three non-collinear ones. So no group acting linearly on a module of
@@ -28,8 +37,24 @@ rank at least three, such as its general or special linear group, is `3`-transit
 projective space. Collinearity of three points is read here as linear dependence of their
 representatives, which such a group preserves (`Projectivization.independent_smul_iff`).
 
+## Main definitions
+
+* `TauCeti.Projectivization.zeroEmbedding`, `TauCeti.Projectivization.inftyZeroEmbedding`,
+  `TauCeti.Projectivization.inftyZeroOneEmbedding`: the words `(0)`, `(∞, 0)` and `(∞, 0, 1)` of
+  points of the projective line.
+* `TauCeti.Projectivization.stabilizerInftyZeroEquiv`,
+  `TauCeti.Projectivization.stabilizerThreeEquiv`: the stabilizer of `(∞, 0)` is `Kˣ × Kˣ`, and
+  that of three pairwise distinct points is `Kˣ`.
+
 ## Main results
 
+* `Projectivization.instIsMultiplyPretransitiveGLOne`,
+  `Projectivization.instIsMultiplyPretransitiveGLTwo`: `GL ι K` acts `1`- and `2`-transitively on
+  the projective space of `ι → K`.
+* `TauCeti.Projectivization.stabilizer_zeroEmbedding`: the stabilizer of `(0)` is the Borel
+  subgroup of upper triangular matrices.
+* `TauCeti.Projectivization.stabilizer_inftyZeroEmbedding`: the stabilizer of `(∞, 0)` is the
+  diagonal torus.
 * `Projectivization.exists_smul_eq_zero_infty_one`: three pairwise distinct points are carried to
   `0`, `∞`, `1`, and `Projectivization.exists_smul_eq_zero_infty_one_of_injective`: the same for
   three entries of an injective family.
@@ -43,7 +68,7 @@ representatives, which such a group preserves (`Projectivization.independent_smu
 
 public section
 
-open Function
+open Function Projectivization
 open scoped LinearAlgebra.Projectivization OnePoint
 
 namespace Projectivization
@@ -90,6 +115,19 @@ instance instIsMultiplyPretransitiveGLThree :
     · exact ha.1.trans hb.1.symm
     · exact ha.2.1.trans hb.2.1.symm
     · exact ha.2.2.trans hb.2.2.symm
+
+/-- **`GL ι K` acts `2`-transitively on projective space**: any ordered pair of distinct points is
+carried to any other by an invertible matrix. -/
+instance instIsMultiplyPretransitiveGLTwo {ι : Type*} [Fintype ι] [DecidableEq ι] :
+    MulAction.IsMultiplyPretransitive (GL ι K) (ℙ K (ι → K)) 2 :=
+  MulAction.IsPretransitive.of_smul_eq (M := Matrix.SpecialLinearGroup ι K)
+    Matrix.SpecialLinearGroup.toGL fun {_ _} ↦ Embedding.ext fun _ ↦ by
+      rw [smul_apply, smul_apply, Matrix.SpecialLinearGroup.toGL_smul_projectivization]
+
+/-- `GL ι K` acts transitively on projective space, stated for words with one letter. -/
+instance instIsMultiplyPretransitiveGLOne {ι : Type*} [Fintype ι] [DecidableEq ι] :
+    MulAction.IsMultiplyPretransitive (GL ι K) (ℙ K (ι → K)) 1 :=
+  MulAction.is_one_pretransitive_iff.2 MulAction.isPretransitive_of_is_two_pretransitive
 
 /-- **The stabilizer of three distinct points is the centre**: an invertible matrix fixes an
 ordered triple of pairwise distinct points of the projective line exactly when it is scalar. -/
@@ -166,3 +204,135 @@ theorem not_isMultiplyPretransitive_three (h : 3 ≤ Module.rank K V) :
 end Rank
 
 end Projectivization
+
+namespace TauCeti.Projectivization
+
+variable {K : Type*} [Field K]
+
+variable (K) in
+/-- The word `(0)` with the single letter `0 = [1 : 0]` of the projective line in column
+coordinates. -/
+def zeroEmbedding : Fin 1 ↪ ℙ K (Fin 2 → K) :=
+  Equiv.embeddingUnique.symm (mk K ![1, 0] (by simp))
+
+/-- The only entry of the word `(0)` is `0 = [1 : 0]`. -/
+@[simp]
+theorem zeroEmbedding_apply (i : Fin 1) : zeroEmbedding K i = mk K ![1, 0] (by simp) :=
+  (rfl)
+
+variable (K) in
+/-- The ordered pair `(∞, 0)` of points of the projective line in column coordinates, where
+`∞ = [0 : 1]` and `0 = [1 : 0]`. -/
+def inftyZeroEmbedding : Fin 2 ↪ ℙ K (Fin 2 → K) :=
+  Embedding.embFinTwo (mk_zero_one_ne_mk_one (0 : K))
+
+/-- The first entry of the pair `(∞, 0)` is `∞ = [0 : 1]`. -/
+@[simp]
+theorem inftyZeroEmbedding_zero : inftyZeroEmbedding K 0 = mk K ![0, 1] (by simp) :=
+  Embedding.embFinTwo_apply_zero _
+
+/-- The second entry of the pair `(∞, 0)` is `0 = [1 : 0]`. -/
+@[simp]
+theorem inftyZeroEmbedding_one : inftyZeroEmbedding K 1 = mk K ![1, 0] (by simp) :=
+  Embedding.embFinTwo_apply_one _
+
+variable (K) in
+/-- The ordered triple `(∞, 0, 1)` of points of the projective line in column coordinates, where
+`∞ = [0 : 1]`, `0 = [1 : 0]` and `1 = [1 : 1]`. -/
+def inftyZeroOneEmbedding : Fin 3 ↪ ℙ K (Fin 2 → K) where
+  toFun := ![mk K ![0, 1] (by simp), mk K ![1, 0] (by simp), mk K ![1, 1] (by simp)]
+  inj' i j h := by
+    fin_cases i <;> fin_cases j <;> simp_all [mk_eq_mk_iff_det_eq_zero, Matrix.det_fin_two]
+
+/-- The entries of the triple `(∞, 0, 1)`. -/
+@[simp]
+theorem coe_inftyZeroOneEmbedding :
+    ⇑(inftyZeroOneEmbedding K) =
+      ![mk K ![0, 1] (by simp), mk K ![1, 0] (by simp), mk K ![1, 1] (by simp)] :=
+  (rfl)
+
+variable (K) in
+/-- **The stabilizer of the word `(0)` is the Borel subgroup** of upper triangular matrices. -/
+theorem stabilizer_zeroEmbedding :
+    MulAction.stabilizer (GL (Fin 2) K) (zeroEmbedding K) = GL2Borel K := by
+  rw [← GL2Borel.stabilizer_mk_infty]
+  ext g
+  simp [MulAction.mem_stabilizer_iff, Embedding.ext_iff]
+
+variable (K) in
+/-- **The stabilizer of the pair `(∞, 0)` is the diagonal torus**: an invertible matrix fixes both
+coordinate points of the projective line exactly when it is diagonal. -/
+theorem stabilizer_inftyZeroEmbedding :
+    MulAction.stabilizer (GL (Fin 2) K) (inftyZeroEmbedding K) =
+      diagonalTorus K 2 := by
+  ext g
+  rw [MulAction.mem_stabilizer_iff, mem_diagonalTorus_iff, Embedding.ext_iff,
+    Fin.forall_fin_two, smul_apply, smul_apply, inftyZeroEmbedding_zero, inftyZeroEmbedding_one,
+    smul_mk, smul_mk, mk_eq_mk_iff_det_eq_zero, mk_eq_mk_iff_det_eq_zero]
+  simp [Matrix.det_fin_two, Matrix.IsDiag, Pairwise, Fin.forall_fin_two]
+
+variable (K) in
+/-- The stabilizer of the pair `(∞, 0)` in `GL(2, K)` is `Kˣ × Kˣ`, the pair `(a, d)` corresponding
+to the diagonal matrix with entries `a` and `d`
+(`TauCeti.Projectivization.coe_stabilizerInftyZeroEquiv_symm_apply`). -/
+noncomputable def stabilizerInftyZeroEquiv :
+    MulAction.stabilizer (GL (Fin 2) K) (inftyZeroEmbedding K) ≃* Kˣ × Kˣ :=
+  (MulEquiv.subgroupCongr (stabilizer_inftyZeroEmbedding K)).trans <|
+    (diagonalTorusEquiv K 2).symm.trans
+      { finTwoArrowEquiv Kˣ with map_mul' := fun _ _ ↦ rfl }
+
+/-- The pair `(a, d)` of units corresponds to the diagonal matrix with entries `a` and `d`. -/
+@[simp]
+theorem coe_stabilizerInftyZeroEquiv_symm_apply (t : Kˣ × Kˣ) :
+    ((stabilizerInftyZeroEquiv K).symm t : GL (Fin 2) K) =
+      Matrix.GeneralLinearGroup.diagonal ![t.1, t.2] :=
+  coe_diagonalTorusEquiv_apply _
+
+/-- The identification of `Kˣ × Kˣ` with the stabilizer of `(∞, 0)` is the split torus
+`TauCeti.GL2Borel.torusHom` of the Borel subgroup. -/
+theorem coe_stabilizerInftyZeroEquiv_symm_apply_eq_torusHom (t : Kˣ × Kˣ) :
+    ((stabilizerInftyZeroEquiv K).symm t : GL (Fin 2) K) = (GL2Borel.torusHom t : GL2Borel K) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
+/-- The first unit attached to a matrix stabilizing `(∞, 0)` is its upper-left entry. -/
+@[simp]
+theorem coe_stabilizerInftyZeroEquiv_apply_fst
+    (g : MulAction.stabilizer (GL (Fin 2) K) (inftyZeroEmbedding K)) :
+    ((stabilizerInftyZeroEquiv K g).1 : K) = (g : GL (Fin 2) K) 0 0 := by
+  conv_rhs => rw [← (stabilizerInftyZeroEquiv K).symm_apply_apply g]
+  simp [-MulEquiv.symm_apply_apply]
+
+/-- The second unit attached to a matrix stabilizing `(∞, 0)` is its lower-right entry. -/
+@[simp]
+theorem coe_stabilizerInftyZeroEquiv_apply_snd
+    (g : MulAction.stabilizer (GL (Fin 2) K) (inftyZeroEmbedding K)) :
+    ((stabilizerInftyZeroEquiv K g).2 : K) = (g : GL (Fin 2) K) 1 1 := by
+  conv_rhs => rw [← (stabilizerInftyZeroEquiv K).symm_apply_apply g]
+  simp [-MulEquiv.symm_apply_apply]
+
+/-- The stabilizer in `GL(2, K)` of an ordered triple of pairwise distinct points is `Kˣ`, a unit
+corresponding to its scalar matrix
+(`TauCeti.Projectivization.coe_stabilizerThreeEquiv_symm_apply`). -/
+noncomputable def stabilizerThreeEquiv (p : Fin 3 ↪ ℙ K (Fin 2 → K)) :
+    MulAction.stabilizer (GL (Fin 2) K) p ≃* Kˣ :=
+  (MulEquiv.subgroupCongr ((stabilizer_eq_center p).trans
+    Matrix.GeneralLinearGroup.center_eq_range_scalar)).trans
+      (MonoidHom.ofInjective Matrix.GeneralLinearGroup.scalar_injective).symm
+
+/-- A unit corresponds to its scalar matrix in the stabilizer of a triple of distinct points. -/
+@[simp]
+theorem coe_stabilizerThreeEquiv_symm_apply (p : Fin 3 ↪ ℙ K (Fin 2 → K)) (u : Kˣ) :
+    ((stabilizerThreeEquiv p).symm u : GL (Fin 2) K) =
+      Matrix.GeneralLinearGroup.scalar (Fin 2) u :=
+  MonoidHom.ofInjective_apply Matrix.GeneralLinearGroup.scalar_injective
+
+/-- The unit attached to a matrix stabilizing three distinct points is its upper-left entry. -/
+@[simp]
+theorem coe_stabilizerThreeEquiv_apply (p : Fin 3 ↪ ℙ K (Fin 2 → K))
+    (g : MulAction.stabilizer (GL (Fin 2) K) p) :
+    (stabilizerThreeEquiv p g : K) = (g : GL (Fin 2) K) 0 0 := by
+  conv_rhs => rw [← (stabilizerThreeEquiv p).symm_apply_apply g]
+  simp [-MulEquiv.symm_apply_apply]
+
+end TauCeti.Projectivization

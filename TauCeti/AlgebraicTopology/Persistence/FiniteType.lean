@@ -10,8 +10,7 @@ import Mathlib.CategoryTheory.Idempotents.FunctorCategories
 import Mathlib.CategoryTheory.Limits.FunctorCategory.BinaryBiproducts
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.Algebra.Category.ModuleCat.Finrank
-import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
-import TauCeti.Algebra.DirectSum.FiniteSupport
+import TauCeti.Algebra.Category.ModuleCat.FunctorCategory
 import TauCeti.CategoryTheory.Idempotents.Split
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 import TauCeti.LinearAlgebra.LinearMap.Factorization
@@ -195,77 +194,10 @@ private def sampleIso (h : V.IsCriticalSet G.A) : V ≅ G.sample_mono.functor �
 
 section
 
-variable {𝕜 : Type} [Ring 𝕜] {W : PersistenceModule 𝕜} {s t : ℝ}
+variable {𝕜 : Type} [Ring 𝕜] {W : PersistenceModule 𝕜}
 
 private abbrev summand (𝕜 : Type) [Ring 𝕜] (s t : ℝ) :=
   intervalModule 𝕜 (G.bar s t) (G.connected s t)
-
-private def coord {x : ℝ} (hx : x ∈ G.bar s t) :
-    (G.summand 𝕜 s t).obj x ≅ ModuleCat.of 𝕜 𝕜 :=
-  (intervalModuleObjEquiv (R := 𝕜) (hI := G.connected s t) hx).toModuleIso
-
-private theorem map_coord {x y : ℝ} (f : x ⟶ y) (hx : x ∈ G.bar s t) (hy : y ∈ G.bar s t) :
-    (G.summand 𝕜 s t).map f ≫ (G.coord hy).hom = (G.coord hx).hom := by
-  apply ModuleCat.hom_ext
-  exact LinearMap.ext (intervalModuleObjEquiv_map_hom_apply f hx hy)
-
-/-- Propagate a vector until its last surviving sample. -/
-private def inclusion (i : ModuleCat.of 𝕜 𝕜 ⟶ W.obj s)
-    (dead : ∀ u ∈ G.points, t < u → ∀ h : s ≤ u, i ≫ W.map (homOfLE h) = 0) :
-    G.summand 𝕜 s t ⟶ G.sample_mono.functor ⋙ W := by
-  classical
-  refine { app := fun x ↦ if hx : x ∈ G.bar s t then
-              (G.coord hx).hom ≫ i ≫ W.map (homOfLE hx.1) else 0
-           naturality := ?_ }
-  intro x y f
-  have hxy := G.sample_mono (leOfHom f)
-  by_cases hx : x ∈ G.bar s t
-  · have h := hx.1.trans hxy
-    have comp : homOfLE hx.1 ≫ G.sample_mono.functor.map f = homOfLE h := Subsingleton.elim _ _
-    simp only [dite_eq_left hx, Functor.comp_map, Category.assoc, ← W.map_comp, comp]
-    by_cases hy : y ∈ G.bar s t
-    · rw [dite_eq_left hy, ← Category.assoc, G.map_coord f hx hy]
-    · have ht : t < G.sample y := lt_of_not_ge fun he ↦ hy ⟨h, he⟩
-      simp only [dite_eq_right hy, dead _ (G.sample_mem y) ht h, comp_zero]
-  · simp only [dite_eq_right hx, intervalModule_map_of_notMem_left f hx, zero_comp]
-
-/-- Pull a functional back from the last sample. Naturality across the left boundary
-uses that all earlier samples vanish. -/
-private def projection (r : W.obj t ⟶ ModuleCat.of 𝕜 𝕜)
-    (early : ∀ u ∈ G.points, u < s → IsZero (W.obj u)) :
-    G.sample_mono.functor ⋙ W ⟶ G.summand 𝕜 s t := by
-  classical
-  refine { app := fun x ↦ if hx : x ∈ G.bar s t then
-              W.map (homOfLE hx.2) ≫ r ≫ (G.coord hx).inv else 0
-           naturality := ?_ }
-  intro x y f
-  by_cases hy : y ∈ G.bar s t
-  · by_cases hx : x ∈ G.bar s t
-    · apply (cancel_mono (G.coord (𝕜 := 𝕜) hy).hom).mp
-      simp only [dite_eq_left hx, dite_eq_left hy, Category.assoc, G.map_coord f hx hy,
-        Iso.inv_hom_id, Category.comp_id, Functor.comp_map]
-      rw [← Category.assoc, ← W.map_comp]
-      congr 2
-    · have h : G.sample x < s := lt_of_not_ge fun he ↦
-        hx ⟨he, (G.sample_mono (leOfHom f)).trans hy.2⟩
-      exact (early _ (G.sample_mem x) h).eq_of_src _ _
-  · simp only [dite_eq_right hy, intervalModule_map_of_notMem_right f hy, comp_zero]
-
-private theorem inclusion_projection (hst : s ≤ t)
-    (i : ModuleCat.of 𝕜 𝕜 ⟶ W.obj s) (r : W.obj t ⟶ ModuleCat.of 𝕜 𝕜)
-    (dead : ∀ u ∈ G.points, t < u → ∀ h : s ≤ u, i ≫ W.map (homOfLE h) = 0)
-    (early : ∀ u ∈ G.points, u < s → IsZero (W.obj u))
-    (hr : i ≫ W.map (homOfLE hst) ≫ r = 𝟙 _) :
-    G.inclusion i dead ≫ G.projection r early = 𝟙 _ := by
-  apply NatTrans.ext
-  funext x
-  by_cases hx : x ∈ G.bar s t
-  · simp only [NatTrans.comp_app, NatTrans.id_app, inclusion, projection, dite_eq_left hx,
-      Category.assoc]
-    rw [← Category.assoc (W.map _) (W.map _), ← W.map_comp, homOfLE_comp,
-      reassoc_of% hr, Iso.hom_inv_id]
-  · have := subsingleton_intervalModule_obj (R := 𝕜) (hI := G.connected s t) hx
-    exact (ModuleCat.isZero_of_subsingleton _).eq_of_src _ _
 
 /-- A nonzero module has a first nonzero sample. -/
 private theorem first_sample (h : W.IsCriticalSet G.A) (hn : ¬ IsZero W) :
@@ -301,16 +233,31 @@ private theorem exists_retract (hs : s ∈ G.points) (hn : ¬ IsZero (W.obj s))
   obtain ⟨_, hst, ht⟩ := Finset.mem_filter.mp (T.max'_mem hT)
   obtain ⟨i, r, hir⟩ := (W.map (homOfLE hst)).hom.exists_comp_eq_id_of_ne_zero
     (fun h ↦ ht (ModuleCat.hom_ext h))
-  have dead (u) (hu : u ∈ G.points) (htu : t < u) (h : s ≤ u) :
-      ModuleCat.ofHom i ≫ W.map (homOfLE h) = 0 := by
-    have hu' : W.map (homOfLE h) = 0 := by
+  -- Propagate the vector from the first sample and pull the form back from the last.
+  let x (a : ℝ) (ha : a ∈ G.bar s t) := W.map (homOfLE ha.1) (i 1)
+  let p (a : ℝ) (ha : a ∈ G.bar s t) := r ∘ₗ (W.map (homOfLE ha.2)).hom
+  refine ⟨t, hst, ⟨⟨_, _, intervalModuleDesc_comp_intervalModuleLift
+    (V := G.sample_mono.functor ⋙ W) x ?_ ?_ p ?_ ?_ (G.left_mem_bar hs hst) ?_⟩⟩⟩
+  · intro a b f ha hb
+    simp only [x, Functor.comp_map, ← ModuleCat.comp_apply, ← W.map_comp]
+    congr 2
+  · intro a b f ha hb
+    have h := ha.1.trans (G.sample_mono (leOfHom f))
+    have hz : W.map (homOfLE h) = 0 := by
       by_contra hne
-      exact htu.not_ge (T.le_max' u (Finset.mem_filter.mpr ⟨hu, h, hne⟩))
-    rw [hu', comp_zero]
-  have hr : ModuleCat.ofHom i ≫ W.map (homOfLE hst) ≫ ModuleCat.ofHom r = 𝟙 _ := by
-    rw [← Category.assoc]
-    exact ModuleCat.hom_ext hir
-  exact ⟨t, hst, ⟨⟨_, _, G.inclusion_projection hst _ _ dead early hr⟩⟩⟩
+      exact hb ⟨h, T.le_max' _ (Finset.mem_filter.mpr ⟨G.sample_mem b, h, hne⟩)⟩
+    have comp : homOfLE ha.1 ≫ G.sample_mono.functor.map f = homOfLE h := Subsingleton.elim _ _
+    simp [x, ← ModuleCat.comp_apply, ← W.map_comp, comp, hz]
+  · intro a b f ha hb
+    simp only [p, Functor.comp_map, LinearMap.comp_assoc, ← ModuleCat.hom_comp, ← W.map_comp]
+    congr 3
+  · intro a b f ha hb
+    have h : G.sample a < s := lt_of_not_ge fun he ↦
+      ha ⟨he, (G.sample_mono (leOfHom f)).trans hb.2⟩
+    have hz := early _ (G.sample_mem a) h
+    rw [Functor.comp_map, hz.eq_of_src (W.map _) 0, ModuleCat.hom_zero, LinearMap.comp_zero]
+  · simp only [p, x, LinearMap.comp_apply, ← ModuleCat.comp_apply, ← W.map_comp, homOfLE_comp]
+    exact DFunLike.congr_fun hir 1
 
 private def weight (W : PersistenceModule 𝕜) : ℕ :=
   ∑ x ∈ G.points, Module.finrank 𝕜 (W.obj x)
@@ -324,11 +271,7 @@ private theorem complement {U : PersistenceModule 𝕜} (hs : s ∈ G.points) (h
   let e' : W ≅ c.pt :=
     e ≪≫ (biprod.uniqueUpToIso _ _ (pointwiseBinaryBicone.isBilimit B U)).symm
   let r := c.retract_right.trans e'.symm.retract
-  have hU : IsPFD U := by
-    apply isPFD_iff.mpr
-    intro x
-    have := isPFD_iff.mp hW x
-    exact (r.app x).moduleFinite
+  have hU := hW.of_retract r
   refine ⟨hU, h.of_retract r, ?_⟩
   have dim (x : ℝ) : Module.finrank 𝕜 (W.obj x) =
       Module.finrank 𝕜 (B.obj x) + Module.finrank 𝕜 (U.obj x) := by
@@ -340,7 +283,8 @@ private theorem complement {U : PersistenceModule 𝕜} (hs : s ∈ G.points) (h
     ⟨s, hs, ?_⟩
   have hmem := G.left_mem_bar hs hst
   have hone : Module.finrank 𝕜 (B.obj s) = 1 :=
-    (G.coord hmem).toLinearEquiv.finrank_eq.trans (Module.finrank_self 𝕜)
+    (intervalModuleObjEquiv (R := 𝕜) (hI := G.connected s t) hmem).finrank_eq.trans
+      (Module.finrank_self 𝕜)
   rw [dim, hone]
   exact Nat.lt_add_of_pos_left Nat.one_pos
 
@@ -412,11 +356,8 @@ public theorem IntervalDecomposition.finite_of_isFiniteType {R : Type} [Ring R] 
   obtain ⟨G, rfl⟩ := PersistenceModule.Grid.exists_grid A
   let F (i : D.ι) := intervalModule R (D.I i) (D.ordConnected i)
   have fin (x : ℝ) : {i | ¬ IsZero ((F i).obj x)}.Finite := by
-    let M (i : D.ι) := (F i).obj x
-    let e := D.iso.app x ≪≫ sigmaObjIso F x ≪≫ ModuleCat.coprodIsoDirectSum M
-    simpa only [ModuleCat.isZero_iff_subsingleton, not_subsingleton_iff_nontrivial] using
-      DirectSum.finite_setOf_nontrivial_of_finite (fun i ↦ ↥(M i))
-        ((isPFD_iff.mp hV x).equiv e.toLinearEquiv)
+    have : Module.Finite R ((∐ F).obj x) := (isPFD_iff.mp hV x).equiv (D.iso.app x).toLinearEquiv
+    exact Sigma.finite_setOf_not_isZero_app F x
   -- Each interval is a nonzero retract, hence has a nonzero sample.
   refine Finite.of_finite_univ ((G.points.finite_toSet.biUnion fun x _ ↦ fin x).subset ?_)
   intro i _

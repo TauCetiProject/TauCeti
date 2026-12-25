@@ -24,7 +24,8 @@ Complements to `Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes`:
   the two categorical projections of the point as components
   (`CategoryTheory.FunctorToTypes.binaryProductIso_hom_app_fst`,
   `CategoryTheory.FunctorToTypes.binaryProductIso_hom_app_snd`), the counterparts of Mathlib's
-  `binaryProductIso_inv_comp_fst_apply` and `binaryProductIso_inv_comp_snd_apply`.
+  `binaryProductIso_inv_comp_fst_apply` and `binaryProductIso_inv_comp_snd_apply`. The functor
+  `F ⨯ G` acts on pairs componentwise (`CategoryTheory.FunctorToTypes.map_prodMk`).
 * **Indexed products**: the functor of tuples of values `CategoryTheory.FunctorToTypes.pi`.
 * **Indexed coproducts**: the pointwise disjoint union (sigma) functor
   `CategoryTheory.FunctorToTypes.sigma`, its canonical inclusions
@@ -70,6 +71,15 @@ lemma binaryProductIso_hom_app_snd (c : C) (p : (F ⨯ G).obj c) :
   simpa only [NatTrans.comp_app, ConcreteCategory.comp_apply, prod.snd_app,
     TypeCat.hom_ofHom, TypeCat.Fun.coe_mk] using
     ConcreteCategory.congr_hom (congr_app (binaryProductIso_hom_comp_snd F G) c) p
+
+variable {F G} in
+/-- The functor `F ⨯ G` acts on a pair `prodMk x y` componentwise. -/
+@[simp]
+lemma map_prodMk {a b : C} (f : a ⟶ b) (x : F.obj a) (y : G.obj a) :
+    (F ⨯ G).map f (prodMk x y) = prodMk (F.map f x) (G.map f y) := by
+  refine prod_ext' _ _ _ _ _ ?_ ?_
+  · rw [NatTrans.naturality_apply, prodMk_fst, prodMk_fst]
+  · rw [NatTrans.naturality_apply, prodMk_snd, prodMk_snd]
 
 /-- The functor `A ↦ ∀ i, (F i).obj A` of tuples of values of a family `F : I → C ⥤ Type w`. -/
 -- Exposed so that later lemmas see the objects `∀ i, (F i).obj A` and the entrywise maps.
