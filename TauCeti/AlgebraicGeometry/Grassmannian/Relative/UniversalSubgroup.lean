@@ -586,6 +586,16 @@ private theorem locToSpec_fromSpec : locToSpec G k U ≫ U.property.fromSpec =
       Scheme.Modules.grassmannianToBase G.hom.pushforwardStructureAlgebra.X k := by
   rw [Category.assoc, ← Scheme.Modules.grassmannianι_toBase, pullback.condition_assoc]
 
+/-- `CategoryTheory.Over.toSchemeHopfIdealLocus` lies over `Spec Γ(X, U)`. -/
+private theorem toSchemeHopfIdealLocus_toSpec : G.toSchemeHopfIdealLocus k U ≫
+    (schemeHopfIdealLocus Γ(X, U.val) Γ(Limits.pullback G.hom U.property.fromSpec, ⊤)
+      k).subschemeι ≫ toSpec _ _ k = locToSpec G k U := by
+  rw [toSchemeHopfIdealLocus_subschemeι_assoc]
+  -- `rw [schemeIsoOfLinearEquiv_hom_toSpec]` cannot match: the goal uses `U.property` as a proof
+  -- of `IsAffineOpen U`, which holds only after unfolding `X.affineOpens`.
+  exact congrArg (pullback.snd _ _ ≫ ·)
+    (schemeIsoOfLinearEquiv_hom_toSpec (k := k) (G.hom.pushforwardSectionsLinearEquiv U.property))
+
 /-- The projection from the part of `G ×_X L` over `L_U` to `G ×_X Spec Γ(X, U)`. -/
 private noncomputable def toGrpSpec : (grpU G k U).left ⟶ (grpSpec G U).left :=
   pullback.lift (locFst G k U ≫ ambFst G k) ((grpU G k U).hom ≫ locToSpec G k U) <| by
@@ -702,8 +712,7 @@ private noncomputable def toAffGrp : (grpU G k U).left ⟶ (schemeHopfIdealLocus
   pullback.lift (toGrpSpec G k U ≫ specIso G U)
       ((grpU G k U).hom ≫ G.toSchemeHopfIdealLocus k U) <| by
     rw [Category.assoc, specIso_w, Category.comp_id, toGrpSpec_hom, Category.assoc,
-      toSchemeHopfIdealLocus_subschemeι_assoc]
-    exact congrArg (_ ≫ _ ≫ ·) (schemeIsoOfLinearEquiv_hom_toSpec _).symm
+      toSchemeHopfIdealLocus_toSpec]
 
 @[reassoc]
 private theorem toAffGrp_fst : toAffGrp G k U ≫ affFst G k U = toGrpSpec G k U ≫ specIso G U :=
@@ -740,13 +749,7 @@ private theorem isPullback_toAffGrp : IsPullback (toAffGrp G k U) (grpU G k U).h
   refine IsPullback.of_right ?_ (toAffGrp_hom G k U) (IsPullback.of_hasPullback
     ((hopfSpec (CommRingCat.of Γ(X, U.val))).obj (Opposite.op (CommHopfAlgCat.of Γ(X, U.val)
       Γ(Limits.pullback G.hom U.property.fromSpec, ⊤)))).X.hom _)
-  have e₂ : G.toSchemeHopfIdealLocus k U ≫ (schemeHopfIdealLocus Γ(X, U.val)
-      Γ(Limits.pullback G.hom U.property.fromSpec, ⊤) k).subschemeι ≫ toSpec _ _ k =
-      locToSpec G k U ≫ 𝟙 _ := by
-    rw [toSchemeHopfIdealLocus_subschemeι_assoc, Category.comp_id]
-    exact congrArg (pullback.snd _ _ ≫ ·)
-      (schemeIsoOfLinearEquiv_hom_toSpec (k := k) (G.hom.pushforwardSectionsLinearEquiv U.property))
-  rw [toAffGrp_fst, e₂]
+  rw [toAffGrp_fst, toSchemeHopfIdealLocus_toSpec, ← Category.comp_id (locToSpec G k U)]
   exact h₂
 
 /-- The inclusion of the part of the universal family over `L_U` into the part of `G ×_X L` over

@@ -252,6 +252,10 @@ theorem pullback_mul_left_fst :
     (CartesianMonoidalCategory.fst _ _) (CartesianMonoidalCategory.snd _ _)
   rw [Hom.mul_def, CartesianMonoidalCategory.lift_fst_snd, Category.id_comp] at h
   refine h.trans (congrArg (· ≫ μ[G].left) (Limits.pullback.hom_ext ?_ ?_))
+  -- `simp only [Over.fst_left, Limits.pullback.map, Limits.pullback.lift_fst]` does not apply:
+  -- the left side projects from the pullback of `((Over.pullback s).mapGrp.obj (Grp.mk G)).X.hom`,
+  -- which is `Limits.pullback.snd G.hom s` only after unfolding `mapGrp.obj`. The terms below rely
+  -- on that unfolding, and on `Limits.pullback.map` unfolding to `Limits.pullback.lift`.
   · exact (Limits.pullback.lift_fst _ _ _).trans (Limits.pullback.lift_fst _ _ _).symm
   · exact (Limits.pullback.lift_snd _ _ _).trans (Limits.pullback.lift_snd _ _ _).symm
 
