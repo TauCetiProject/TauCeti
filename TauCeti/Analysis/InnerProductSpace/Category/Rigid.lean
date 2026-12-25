@@ -125,21 +125,23 @@ theorem _root_.OrthonormalBasis.coevaluation_hom_one_eq_sum {ι : Type*} [Fintyp
     ((η_ X (dual X)).hom : 𝕜 →L[𝕜] X ⊗[𝕜] StrongDual 𝕜 X) 1 =
       ∑ i, b i ⊗ₜ[𝕜] innerSL 𝕜 (b i) := by
   rw [coevaluation_eq_cup]
-  exact b.cup_hom_one_eq_sum (Y := dual X) (toDual 𝕜 X).toLinearEquiv.toLinearMap
+  refine (b.cup_hom_one_eq_sum (Y := dual X) _).trans (Finset.sum_congr rfl fun i _ ↦ ?_)
+  rw [LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv, toDual_eq_innerSL]
 
 /-- The evaluation sends `φ ⊗ x` to `φ x`. -/
 @[simp↓] theorem _root_.StrongDual.evaluation_hom_tmul (φ : StrongDual 𝕜 X) (x : X) :
     ((ε_ X (dual X)).hom : StrongDual 𝕜 X ⊗[𝕜] X →L[𝕜] 𝕜) (φ ⊗ₜ x) = φ x := by
   rw [evaluation_eq_dagger_cup]
-  exact (LinearMap.dagger_cup_hom_tmul (X := dual X) (toDual 𝕜 X).symm.toLinearEquiv.toLinearMap
-    φ x).trans toDual_symm_apply
+  refine (LinearMap.dagger_cup_hom_tmul (X := dual X) _ φ x).trans ?_
+  rw [LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv, toDual_symm_apply]
 
 /-- The dagger of the coevaluation is the flipped evaluation: it sends `x ⊗ φ` to `φ x`. -/
 @[simp↓] theorem dagger_coevaluation_hom_tmul (x : X) (φ : StrongDual 𝕜 X) :
     ((dagger (η_ X (dual X))).hom : X ⊗[𝕜] StrongDual 𝕜 X →L[𝕜] 𝕜) (x ⊗ₜ φ) = φ x := by
   rw [coevaluation_eq_cup]
-  exact (LinearMap.dagger_cup_hom_tmul (Y := dual X) (toDual 𝕜 X).toLinearEquiv.toLinearMap
-    x φ).trans (inner_innerSL_left x φ)
+  refine (LinearMap.dagger_cup_hom_tmul (Y := dual X) _ x φ).trans ?_
+  rw [LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv, toDual_eq_innerSL,
+    inner_innerSL_left]
 
 /-- The dagger of the evaluation is the flipped coevaluation: it sends `1` to
 `∑ᵢ ⟪bᵢ, ·⟫ ⊗ bᵢ`. -/
@@ -150,8 +152,8 @@ theorem _root_.OrthonormalBasis.dagger_evaluation_hom_one_eq_sum {ι : Type*} [F
   rw [evaluation_eq_dagger_cup, dagger_dagger]
   refine (OrthonormalBasis.cup_hom_one_eq_sum (X := dual X) b.strongDual _).trans
     (Finset.sum_congr rfl fun i _ ↦ ?_)
-  exact congrArg₂ (· ⊗ₜ[𝕜] ·) (b.strongDual_apply i)
-    ((congrArg _ (b.strongDual_apply i)).trans (toDual_symm_innerSL (b i)))
+  rw [LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv, b.strongDual_apply,
+    toDual_symm_innerSL]
 
 /-! ### Closures, standardness and dimension -/
 

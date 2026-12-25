@@ -23,7 +23,7 @@ of `T`.
 ## Main declarations
 
 * `InnerProductSpace.instStrongDual`: the inner product on `StrongDual 𝕜 E`, for the operator norm,
-  with `StrongDual.inner_eq` and `InnerProductSpace.inner_innerSL_left`.
+  with `StrongDual.inner_def` and `InnerProductSpace.inner_innerSL_left`.
 * `OrthonormalBasis.strongDual`: the dual orthonormal basis, with the expansion
   `OrthonormalBasis.sum_apply_smul_innerSL` of a functional.
 * `ContinuousLinearMap.adjoint_precomp`: transposes commute with adjoints.
@@ -51,13 +51,13 @@ instance instStrongDual : InnerProductSpace 𝕜 (StrongDual 𝕜 E) where
 
 /-- The inner product of two functionals is that of their Riesz representatives, in the opposite
 order. -/
-theorem _root_.StrongDual.inner_eq (φ ψ : StrongDual 𝕜 E) :
+theorem _root_.StrongDual.inner_def (φ ψ : StrongDual 𝕜 E) :
     ⟪φ, ψ⟫_𝕜 = ⟪(toDual 𝕜 E).symm ψ, (toDual 𝕜 E).symm φ⟫_𝕜 := (rfl)
 
 /-- The inner product with the functional `⟪x, ·⟫` in the first argument is evaluation at `x`. -/
 @[simp] theorem inner_innerSL_left (x : E) (φ : StrongDual 𝕜 E) :
     ⟪innerSL 𝕜 x, φ⟫_𝕜 = φ x := by
-  rw [StrongDual.inner_eq, toDual_symm_innerSL, toDual_symm_apply]
+  rw [StrongDual.inner_def, toDual_symm_innerSL, toDual_symm_apply]
 
 /-- The inner product with the functional `⟪x, ·⟫` in the second argument is the conjugate of
 evaluation at `x`. -/
@@ -92,9 +92,7 @@ protected def strongDual (b : OrthonormalBasis ι 𝕜 E) : OrthonormalBasis ι 
 @[simp] theorem strongDual_apply (b : OrthonormalBasis ι 𝕜 E) (i : ι) :
     b.strongDual i = innerSL 𝕜 (b i) := by
   rw [OrthonormalBasis.strongDual, OrthonormalBasis.map_apply, LinearIsometryEquiv.trans_apply,
-    conjugation_basis]
-  ext x
-  simp
+    conjugation_basis, toDual_eq_innerSL]
 
 /-- The coordinates of a functional in the dual orthonormal basis are its values on the basis. -/
 @[simp] theorem strongDual_repr_apply (b : OrthonormalBasis ι 𝕜 E) (φ : StrongDual 𝕜 E) (i : ι) :

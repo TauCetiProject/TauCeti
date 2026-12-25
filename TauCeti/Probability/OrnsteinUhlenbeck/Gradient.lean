@@ -10,6 +10,7 @@ public import TauCeti.Probability.OrnsteinUhlenbeck.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
+import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 
@@ -147,11 +148,11 @@ theorem hasGradientAt_ouSemigroup {f : EuclideanSpace ℝ ι → ℝ} (hf : Diff
     memLp_one_iff_integrable.1 (IsGaussian.hasGaussianLaw_id.memLp_comp_of_norm_le
       (g := ∇ f) (measurable_gradient f).aestronglyMeasurable
       (fun y ↦ (norm_gradient_eq_norm_fderiv f y).trans_le (hf' y)) ENNReal.one_ne_top)
-  -- Over `ℝ`, the Riesz map `toDual` agrees with `innerSL`, which commutes with the integral.
-  have hdual (v : EuclideanSpace ℝ ι) : InnerProductSpace.toDual ℝ _ v = innerSL ℝ v := by
-    ext; simp only [InnerProductSpace.toDual_apply_apply, innerSL_apply_apply]
-  rw [hasGradientAt_iff_hasFDerivAt, hdual, map_smul, ← (innerSL ℝ).integral_comp_comm hint]
-  simp_rw [← hdual, toDual_gradient]
+  -- The Riesz map `toDual` agrees with `innerSL`, which over `ℝ` commutes with the integral.
+  rw [hasGradientAt_iff_hasFDerivAt, InnerProductSpace.toDual_eq_innerSL, map_smul,
+    ← (innerSL ℝ).integral_comp_comm hint]
+  simp_rw [← InnerProductSpace.toDual_eq_innerSL (𝕜 := ℝ) (E := EuclideanSpace ℝ ι),
+    toDual_gradient]
   exact hasFDerivAt_ouSemigroup hf hf' t x
 
 /-- **The gradient commutes with the Ornstein–Uhlenbeck semigroup.** If `f` is differentiable

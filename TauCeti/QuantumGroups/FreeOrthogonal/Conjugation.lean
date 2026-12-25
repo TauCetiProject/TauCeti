@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Conjugation
-public import TauCeti.Analysis.Matrix.EuclideanLin
+public import TauCeti.Analysis.Matrix.EuclideanConjLin
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 import TauCeti.QuantumGroups.FreeOrthogonal.Admissible
 
@@ -42,8 +41,7 @@ variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 parameter. Its definition also makes sense without the parameter relation. -/
 def normalizedConjugation (F : Matrix n n 𝕜) (c : ℝ) :
     EuclideanSpace 𝕜 n →ₗ⋆[𝕜] EuclideanSpace 𝕜 n :=
-  (toEuclideanCLM (𝕜 := 𝕜) (((Real.sqrt |c| : ℝ) : 𝕜)⁻¹ • F)).toLinearMap.comp
-    (EuclideanSpace.basisFun n 𝕜).conjugation.toLinearEquiv.toLinearMap
+  (((Real.sqrt |c| : ℝ) : 𝕜)⁻¹ • F).toEuclideanConjLin
 
 /-- The normalized antilinear map is the normalized matrix operator after coordinate
 conjugation in the standard orthonormal basis. -/
@@ -51,7 +49,8 @@ theorem normalizedConjugation_apply (F : Matrix n n 𝕜) (c : ℝ)
     (x : EuclideanSpace 𝕜 n) :
     F.normalizedConjugation c x =
       toEuclideanCLM (𝕜 := 𝕜) (((Real.sqrt |c| : ℝ) : 𝕜)⁻¹ • F)
-        ((EuclideanSpace.basisFun n 𝕜).conjugation x) := (rfl)
+        ((EuclideanSpace.basisFun n 𝕜).conjugation x) := by
+  rw [normalizedConjugation, toEuclideanConjLin_apply, toEuclideanCLM_apply]
 
 /-- The coordinates of the normalized antilinear map. -/
 @[simp] theorem normalizedConjugation_apply_apply (F : Matrix n n 𝕜) (c : ℝ)
@@ -68,22 +67,15 @@ The formula also holds at `c = 0`, using totalized inversion. -/
 theorem normalizedConjugation_normalizedConjugation (F : Matrix n n 𝕜) {c : ℝ}
     (hF : F * F.map star = (c : 𝕜) • 1) (x : EuclideanSpace 𝕜 n) :
     F.normalizedConjugation c (F.normalizedConjugation c x) = ((c / |c| : ℝ) : 𝕜) • x := by
-  let A := ((Real.sqrt |c| : ℝ) : 𝕜)⁻¹ • F
-  have hA : A * A.map star = ((c / |c| : ℝ) : 𝕜) • 1 := by
-    dsimp only [A]
+  have hA : (((Real.sqrt |c| : ℝ) : 𝕜)⁻¹ • F) * (((Real.sqrt |c| : ℝ) : 𝕜)⁻¹ • F).map star =
+      ((c / |c| : ℝ) : 𝕜) • 1 := by
     rw [Matrix.map_smul' star _ _ star_mul', smul_mul_smul_comm, hF,
       smul_smul, star_inv₀, RCLike.star_def, RCLike.conj_ofReal]
     congr 1
     rw [← sq, inv_pow, ← RCLike.ofReal_pow, Real.sq_sqrt (abs_nonneg c)]
     simp [div_eq_mul_inv, mul_comm]
-  have hj (y : EuclideanSpace 𝕜 n) :
-      WithLp.ofLp (F.normalizedConjugation c y) = A *ᵥ star (WithLp.ofLp y) := by
-    ext i
-    simp [A, mulVec, dotProduct, Finset.mul_sum, mul_assoc]
-  have hstar : star (A *ᵥ star (WithLp.ofLp x)) = A.map star *ᵥ WithLp.ofLp x := by
-    rw [star_mulVec, star_star, ← mulVec_transpose, conjTranspose_transpose]
-  apply WithLp.ofLp_injective
-  rw [hj, hj, hstar, mulVec_mulVec, hA, smul_mulVec, one_mulVec, WithLp.ofLp_smul]
+  rw [normalizedConjugation, toEuclideanConjLin_toEuclideanConjLin, hA, map_smul,
+    LinearMap.smul_apply, toLpLin_one, LinearMap.id_apply]
 
 /-- The normalized antilinear map of an admissible parameter is bijective, even when it
 does not preserve the Hilbert norm. -/

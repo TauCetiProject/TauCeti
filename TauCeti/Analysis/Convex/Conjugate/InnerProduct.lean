@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.Conjugate.Basic
 public import Mathlib.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.InnerProductSpace.Dual
 
 /-!
 # Conjugates for the inner product and for the evaluation pairing
@@ -52,9 +53,6 @@ theorem fenchelConjugate_topDualPairing_flip_toDual {E : Type*} [NormedAddCommGr
     [InnerProductSpace ℝ E] [CompleteSpace E] (f : E → EReal) (y : E) :
     fenchelConjugate (topDualPairing ℝ E).flip f (InnerProductSpace.toDual ℝ E y) =
       fenchelConjugate (innerₗ E) f y := by
-  have h : InnerProductSpace.toDual ℝ E y = innerSL ℝ y := by
-    ext z
-    rw [InnerProductSpace.toDual_apply_apply, innerSL_apply_apply]
-  rw [h, fenchelConjugate_topDualPairing_flip_innerSL]
+  rw [InnerProductSpace.toDual_eq_innerSL, fenchelConjugate_topDualPairing_flip_innerSL]
 
 end TauCeti

@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.InnerProductSpace.Category.Antilinear
-public import TauCeti.Analysis.InnerProductSpace.Conjugation
-public import TauCeti.Analysis.Matrix.EuclideanLin
+public import TauCeti.Analysis.Matrix.EuclideanConjLin
 public import TauCeti.CategoryTheory.Dagger.SignedCup
 public import TauCeti.CategoryTheory.Dagger.Standard
 import TauCeti.CategoryTheory.Linear.FullSubcategory
@@ -27,8 +26,8 @@ vector
 This file studies `E` as a morphism `Matrix.cup F : 𝟙 ⟶ X ⊗ X` in the category of
 finite-dimensional Hilbert spaces, for `X = EuclideanSpace 𝕜 n`. It is the cup `LinearMap.cup` of
 the conjugate-linear map `x ↦ F (conj x)`, `Matrix.toEuclideanConjLin F`, whose composite with
-itself is `F * F.map star`. Inserting `E` to the right of
-`X` and contracting the first two factors against `E†` acts on `X` as the matrix `F * F.map star`
+itself is `F * F.map star`. Inserting `E` to the right of `X` and contracting the first two factors
+against `E†` acts on `X` as the matrix `F * F.map star`
 (`Matrix.whiskerLeft_cup_comp_dagger_cup`); so when `F * F.map star = c • 1` this zigzag is `c`
 times the identity, `(E* ⊗ 1)(1 ⊗ E) = c 1`. Consequently the normalized cup `E / √|c|` is a signed
 cup whose zigzag sign is the sign of `c` (`Matrix.isSignedCup_smul_cup`). It is the coevaluation of
@@ -48,7 +47,6 @@ all endomorphisms in the finite-dimensional Hilbert category.
 
 ## Main declarations
 
-* `Matrix.toEuclideanConjLin`: the conjugate-linear map `x ↦ F (conj x)`.
 * `Matrix.cupVector`, `Matrix.cup`: the vector `E(1)` and the morphism `E`.
 * `Matrix.whiskerLeft_cup_comp_dagger_cup`: the zigzag of `E` is the operator of `F * F.map star`.
 * `Matrix.isSignedCup_smul_cup`: `E / √|c|` has zigzag sign the sign of `c`.
@@ -78,54 +76,17 @@ universe u
 
 namespace Matrix
 
-section ConjLin
-
-variable {𝕜 : Type*} [RCLike 𝕜] {l m n : Type*} [Fintype m] [DecidableEq m] [Fintype n]
-  [DecidableEq n]
-
-/-- The conjugate-linear map `x ↦ F (conj x)` of a matrix `F`, where `conj` conjugates each
-coordinate. -/
-def toEuclideanConjLin (F : Matrix m n 𝕜) : EuclideanSpace 𝕜 n →ₗ⋆[𝕜] EuclideanSpace 𝕜 m :=
-  (toEuclideanLin F).comp (EuclideanSpace.basisFun n 𝕜).conjugation.toLinearEquiv.toLinearMap
-
-omit [Fintype m] [DecidableEq m] in
-/-- The conjugate-linear map of `F` conjugates the coordinates and then applies `F`. -/
-theorem toEuclideanConjLin_apply (F : Matrix m n 𝕜) (x : EuclideanSpace 𝕜 n) :
-    F.toEuclideanConjLin x =
-      toEuclideanLin F ((EuclideanSpace.basisFun n 𝕜).conjugation x) := (rfl)
-
-omit [Fintype m] [DecidableEq m] in
-/-- On a coordinate vector the conjugate-linear map of `F` agrees with `F`. -/
-theorem toEuclideanConjLin_single_one (F : Matrix m n 𝕜) (i : n) :
-    F.toEuclideanConjLin (EuclideanSpace.single i 1) =
-      toEuclideanLin F (EuclideanSpace.single i 1) := by
-  rw [toEuclideanConjLin_apply, ← EuclideanSpace.basisFun_apply, OrthonormalBasis.conjugation_basis]
-
-/-- The composite of the conjugate-linear maps of `F` and `G` is the linear map of
-`F * G.map star`. -/
-theorem toEuclideanConjLin_toEuclideanConjLin (F : Matrix l m 𝕜) (G : Matrix m n 𝕜)
-    (x : EuclideanSpace 𝕜 n) :
-    F.toEuclideanConjLin (G.toEuclideanConjLin x) = toEuclideanLin (F * G.map star) x := by
-  ext i
-  simp only [toEuclideanConjLin_apply, toLpLin_apply, mulVec, dotProduct,
-    EuclideanSpace.basisFun_conjugation_apply, star_sum, star_mul', star_star, Finset.mul_sum,
-    Finset.sum_mul, Matrix.mul_apply, Matrix.map_apply, mul_assoc]
-  exact Finset.sum_comm
-
-end ConjLin
-
 variable {𝕜 : Type*} [RCLike 𝕜] {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- The vector `∑ᵢⱼ F_ji eᵢ ⊗ eⱼ` in `𝕜ⁿ ⊗ 𝕜ⁿ` attached to a square matrix `F`. When
 `F * F.map star = c • 1` for real `c ≠ 0`, this is the vector `E(1)` through which the
-fundamental representation
-of the free orthogonal quantum group `O_F^+` is self-conjugate. It is the vector of the
-conjugate-linear map `x ↦ F (conj x)`. -/
+fundamental representation of the free orthogonal quantum group `O_F^+` is self-conjugate. It is the
+vector of the conjugate-linear map `x ↦ F (conj x)`. -/
 abbrev cupVector (F : Matrix n n 𝕜) : EuclideanSpace 𝕜 n ⊗[𝕜] EuclideanSpace 𝕜 n :=
   F.toEuclideanConjLin.cupVector
 
 /-- The cup vector is the double sum of the matrix coefficients in the tensor basis. -/
-theorem cupVector_def (F : Matrix n n 𝕜) :
+theorem cupVector_eq_sum_single (F : Matrix n n 𝕜) :
     F.cupVector = ∑ i, ∑ j, EuclideanSpace.single i (F j i) ⊗ₜ EuclideanSpace.single j 1 := by
   have h (i : n) : toEuclideanLin F (EuclideanSpace.single i 1) =
       ∑ j, F j i • EuclideanSpace.single j (1 : 𝕜) := by
@@ -144,7 +105,7 @@ theorem cupVector_def (F : Matrix n n 𝕜) :
 `∑ᵢⱼ conj (F_ji) xᵢ yⱼ`. -/
 theorem inner_cupVector_tmul (F : Matrix n n 𝕜) (x y : EuclideanSpace 𝕜 n) :
     inner 𝕜 F.cupVector (x ⊗ₜ y) = ∑ i, ∑ j, star (F j i) * x i * y j := by
-  simp only [cupVector_def, sum_inner]
+  simp only [cupVector_eq_sum_single, sum_inner]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   simp [EuclideanSpace.inner_single_left, mul_assoc]
 
@@ -152,7 +113,7 @@ theorem inner_cupVector_tmul (F : Matrix n n 𝕜) (x y : EuclideanSpace 𝕜 n)
 theorem norm_cupVector_sq (F : Matrix n n 𝕜) :
     ‖F.cupVector‖ ^ 2 = ∑ i, ∑ j, ‖F i j‖ ^ 2 := by
   rw [@norm_sq_eq_re_inner 𝕜, Finset.sum_comm]
-  nth_rw 2 [cupVector_def]
+  nth_rw 2 [cupVector_eq_sum_single]
   simp only [inner_sum, inner_cupVector_tmul, PiLp.single_apply]
   simp [RCLike.star_def, RCLike.conj_mul]
 
@@ -160,7 +121,7 @@ theorem norm_cupVector_sq (F : Matrix n n 𝕜) :
 @[simp] theorem cupVector_zero : (0 : Matrix n n 𝕜).cupVector = 0 := by
   have hz (i : n) : EuclideanSpace.single i (0 : 𝕜) = 0 :=
     (PiLp.single_eq_zero_iff 2 i).2 rfl
-  simp [cupVector_def, hz]
+  simp [cupVector_eq_sum_single, hz]
 
 /-- Acting on the first factor of a matrix cup computes the trace against `Fᴴ F`,
 with the transpose determined by the convention `F_ji eᵢ ⊗ eⱼ`. -/
@@ -170,7 +131,7 @@ theorem inner_cupVector_map_left (F : Matrix n n 𝕜)
       (F.conjTranspose * F * (Matrix.toEuclideanLin.symm f).transpose).trace := by
   obtain ⟨A, rfl⟩ := Matrix.toEuclideanLin.surjective f
   rw [LinearEquiv.symm_apply_apply]
-  nth_rw 2 [cupVector_def]
+  nth_rw 2 [cupVector_eq_sum_single]
   simp only [map_sum, map_tmul, LinearMap.id_apply, inner_sum, inner_cupVector_tmul,
     toEuclideanLin_apply_single_apply, PiLp.single_apply, mul_ite, mul_one, mul_zero,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true]
@@ -190,7 +151,7 @@ theorem inner_cupVector_map_right (F : Matrix n n 𝕜)
       (F * F.conjTranspose * Matrix.toEuclideanLin.symm f).trace := by
   obtain ⟨A, rfl⟩ := Matrix.toEuclideanLin.surjective f
   rw [LinearEquiv.symm_apply_apply]
-  nth_rw 2 [cupVector_def]
+  nth_rw 2 [cupVector_eq_sum_single]
   simp only [map_sum, map_tmul, LinearMap.id_apply, inner_sum, inner_cupVector_tmul,
     toEuclideanLin_apply_single_apply, PiLp.single_apply, mul_ite, ite_mul, mul_one, mul_zero,
     zero_mul,
@@ -265,7 +226,9 @@ theorem whiskerLeft_cup_comp_dagger_cup (F : Matrix n n 𝕜) :
         (λ_ _).inv := by
   have h : LinearMap.toContinuousLinearMap (F.toEuclideanConjLin.comp F.toEuclideanConjLin) =
       toEuclideanCLM (n := n) (𝕜 := 𝕜) (F * F.map star) :=
-    ContinuousLinearMap.ext fun x ↦ F.toEuclideanConjLin_toEuclideanConjLin F x
+    ContinuousLinearMap.ext fun x ↦ by
+      rw [LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply,
+        toEuclideanConjLin_toEuclideanConjLin, toEuclideanCLM_apply]
   rw [LinearMap.whiskerLeft_cup_comp_dagger_cup, ← h]
 
 /-- If `F * F.map star = c • 1`, the cup `E` of `F` satisfies `(E* ⊗ 1)(1 ⊗ E) = c 1`, with the
