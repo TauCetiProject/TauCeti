@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Signature
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
+public import TauCeti.LinearAlgebra.BilinearForm.Dual.Form
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
@@ -36,6 +37,7 @@ rescaling of the nondegenerate metric.
 * `rescale_one`, `rescale_rescale`, `rescale_inv_rescale`, `rescale_rescale_inv`: the action laws
   of rescaling.
 * `conformal_zero`, `conformal_conformal`: the action laws of the conformal change.
+* `dualForm_rescale`: the inverse metric of `f • g` is `f⁻¹ • g⁻¹`.
 * `ofLE_rescale`, `ofLE_conformal`: compatibility with lowering the regularity.
 * `signature_rescale_apply_of_pos`, `signature_rescale_apply_of_neg`: signatures at a point.
 * `signature_rescale_of_pos`, `signature_rescale_of_neg`, `signature_conformal`: signatures.
@@ -86,6 +88,17 @@ theorem rescale_apply (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) k f) (hf0 : �
 theorem rescale_apply_eq_smul (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) k f) (hf0 : ∀ x, f x ≠ 0)
     (x : M) : g.rescale f hf hf0 x = f x • g x :=
   (rfl)
+
+/-- The inverse metric of the rescaled metric `f • g` at `x` is `(f x)⁻¹` times that of `g`. -/
+@[simp]
+theorem dualForm_rescale [FiniteDimensional ℝ E] (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) k f)
+    (hf0 : ∀ x, f x ≠ 0) (x : M) :
+    (g.rescale f hf hf0 x).toBilinForm.dualForm ((g.rescale f hf hf0).nondegenerate x) =
+      (f x)⁻¹ • (g x).toBilinForm.dualForm (g.nondegenerate x) := by
+  have h : (g.rescale f hf hf0 x).toBilinForm = f x • (g x).toBilinForm :=
+    LinearMap.ext₂ fun v w ↦ by simp
+  simp only [h]
+  exact LinearMap.BilinForm.dualForm_smul (g.nondegenerate x) (hf0 x) _
 
 /-- Rescaling by the constant function `1` does not change the metric. -/
 @[simp]
