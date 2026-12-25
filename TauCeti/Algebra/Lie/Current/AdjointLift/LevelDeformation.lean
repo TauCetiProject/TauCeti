@@ -38,8 +38,9 @@ first-order term.
   group `Γ` of loops, these elements are the inner corrections which compare the derivation
   `[x, -] / ℏ mod ℏ` of `Û_a` with its conjugates under `Γ`
   (`TauCeti.CurrentAlgebra.isInnerCorrection_loopLevelDeformationAut`). They need not vanish: if
-  `Ad g u = u` and `a = 0`, the generator `ι(u)` of `Û_0` is fixed by `g` and its divided change is
-  the scalar `-Res Φ(dlog g, u)`
+  `Ad g u = u` and `a = 0`, the generator `ι(u)` of `Û_0` is fixed by `g`
+  (`TauCeti.CurrentAlgebra.toLevelDeformation_ι_ofProd_mem_equalizer_loopLevelDeformationAut`) and
+  its divided change is the scalar `-Res Φ(dlog g, u)`
   (`TauCeti.CurrentAlgebra.levelDividedDifference_loopLevelDeformationAut_ι_ofProd`).
 
 ## Main definitions
@@ -63,7 +64,7 @@ noncomputable section
 open scoped LaurentSeries
 open TauCeti.UniversalEnvelopingAlgebra
 open LieAlgebra
-open LieAlgebra.ofTwoCocycle (centralElement)
+open LieAlgebra.ofTwoCocycle (centralElement envelopingι_apply)
 
 -- The coefficientwise algebra structure matches the module used by the tensor product, and is the
 -- `R`-algebra structure on loops of `TauCeti.HopfAlgebra.loopGroup`.
@@ -183,6 +184,30 @@ theorem continuous_loopLevelDeformationAut_symm (g : loopFormStabilizer R H Φ) 
     Continuous (loopLevelDeformationAut hΦ hΦs a g).symm :=
   continuous_levelDeformationAutHom_symm _ _ _ _ g
 
+/-- A loop `g` does not move `x` modulo `ℏ` exactly when it fixes the specialization of `x` in
+`Û_a`. Over a field this is the condition for the divided change of `x` under `g` to be defined. -/
+theorem mem_equalizer_loopLevelDeformationAut_iff {g : loopFormStabilizer R H Φ}
+    {x : LevelDeformation Φ hΦ hΦs a} :
+    x ∈ AlgHom.equalizer ((levelSpecialization Φ hΦ hΦs a).comp
+        (loopLevelDeformationAut hΦ hΦs a g).toAlgHom) (levelSpecialization Φ hΦ hΦs a) ↔
+      loopCompletedEnvelopingAut hΦ hΦs a g (levelSpecialization Φ hΦ hΦs a x) =
+        levelSpecialization Φ hΦ hΦs a x := by
+  rw [AlgHom.mem_equalizer, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
+    levelSpecialization_loopLevelDeformationAut]
+
+/-- If `Ad g u = u` and `a Res Φ(dlog g, u) = 0`, the loop `g` fixes the generator `ι(u)` of `Û_a`,
+so it does not move the lift `ι(u)` in `A_ℏ` modulo `ℏ`. -/
+theorem toLevelDeformation_ι_ofProd_mem_equalizer_loopLevelDeformationAut
+    {g : loopFormStabilizer R H Φ} {u : currentAlgebra R 𝔤} (hu : loopAdjoint R H g u = u)
+    (ha : a * residueProductPairing R 𝔤 Φ (loopLogDeriv R H g) u = 0) :
+    toLevelDeformation Φ hΦ hΦs a (ιE (ofProd c (u, 0))) ∈
+      AlgHom.equalizer ((levelSpecialization Φ hΦ hΦs a).comp
+        (loopLevelDeformationAut hΦ hΦs a g).toAlgHom) (levelSpecialization Φ hΦ hΦs a) := by
+  rw [mem_equalizer_loopLevelDeformationAut_iff, coe_toLevelDeformation,
+    levelSpecialization_toLimQuotients, ← coe_toCompletedEnveloping, ← CentralQuotient.ι_apply,
+    ← envelopingι_apply, loopCompletedEnvelopingAut_toCompletedEnveloping,
+    loopEnvelopingAut_envelopingι, hu, ha, map_zero, sub_zero]
+
 end Ring
 
 /-! ### The divided loop change, over a field -/
@@ -200,39 +225,23 @@ variable {Φ : LinearMap.BilinForm K (Module.Dual K (Bialgebra.CotangentSpace K 
 local notation "c" => twoCocycleOfBilinear K 𝔤 Φ hΦ hΦs
 local notation "ιE" => UniversalEnvelopingAlgebra.ι K (L := ofTwoCocycle c)
 
-/-- The divided change of `x` under a loop `g` is defined exactly when `g` fixes the specialization
-of `x` in `Û_a`. -/
-theorem mem_equalizer_loopLevelDeformationAut_iff {g : loopFormStabilizer K H Φ}
-    {x : LevelDeformation Φ hΦ hΦs a} :
-    x ∈ AlgHom.equalizer ((levelSpecialization Φ hΦ hΦs a).comp
-        (loopLevelDeformationAut hΦ hΦs a g).toAlgHom) (levelSpecialization Φ hΦ hΦs a) ↔
-      loopCompletedEnvelopingAut hΦ hΦs a g (levelSpecialization Φ hΦ hΦs a x) =
-        levelSpecialization Φ hΦ hΦs a x := by
-  rw [AlgHom.mem_equalizer, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
-    levelSpecialization_loopLevelDeformationAut]
-
-/-- **The divided loop change of a current.** If `Ad g u = u` and `a Res Φ(dlog g, u) = 0`, the
-generator `ι(u)` of `Û_a` is fixed by `g`, and the divided change of its lift `ι(u)` in `A_ℏ` is the
+/-- **The divided loop change of a current.** If `Ad g u = u` and `a Res Φ(dlog g, u) = 0`, so that
+`g` fixes the generator `ι(u)` of `Û_a`, the divided change of its lift `ι(u)` in `A_ℏ` is the
 scalar `-Res Φ(dlog g, u)`. This applies for instance to every current of a commutative group at the
 central value `a = 0`. -/
 theorem levelDividedDifference_loopLevelDeformationAut_ι_ofProd {g : loopFormStabilizer K H Φ}
     {u : currentAlgebra K 𝔤} (hu : loopAdjoint K H g u = u)
     (ha : a * residueProductPairing K 𝔤 Φ (loopLogDeriv K H g) u = 0) :
-    ∃ h : toLevelDeformation Φ hΦ hΦs a (ιE (ofProd c (u, 0))) ∈
-        AlgHom.equalizer ((levelSpecialization Φ hΦ hΦs a).comp
-          (loopLevelDeformationAut hΦ hΦs a g).toAlgHom) (levelSpecialization Φ hΦ hΦs a),
-      levelDividedDifference (loopLevelDeformationAut hΦ hΦs a g).toAlgHom ⟨_, h⟩ =
-        algebraMap K _ (-residueProductPairing K 𝔤 Φ (loopLogDeriv K H g) u) := by
-  have key : levelParameter Φ hΦ hΦs a *
-        algebraMap K _ (-residueProductPairing K 𝔤 Φ (loopLogDeriv K H g) u) =
-      loopLevelDeformationAut hΦ hΦs a g (toLevelDeformation Φ hΦ hΦs a (ιE (ofProd c (u, 0)))) -
-        toLevelDeformation Φ hΦ hΦs a (ιE (ofProd c (u, 0))) := by
-    rw [loopLevelDeformationAut_toLevelDeformation_ι_ofProd, hu, sub_sub_cancel_left, smul_add,
-      Algebra.smul_def, ← map_mul, mul_comm _ a, ha, map_zero, zero_add, map_neg, mul_neg,
-      ← Algebra.commutes, ← Algebra.smul_def]
-  refine ⟨?_, (AlgHom.dividedDifference_eq_of_mul_eq _ _ _ _ key).trans (AlgHom.commutes _ _)⟩
-  have := congrArg (levelSpecialization Φ hΦ hΦs a) key
-  rwa [map_mul, levelSpecialization_levelParameter, zero_mul, map_sub, eq_comm, sub_eq_zero] at this
+    levelDividedDifference (loopLevelDeformationAut hΦ hΦs a g).toAlgHom
+        ⟨_, toLevelDeformation_ι_ofProd_mem_equalizer_loopLevelDeformationAut hu ha⟩ =
+      algebraMap K _ (-residueProductPairing K 𝔤 Φ (loopLogDeriv K H g) u) := by
+  have hsmul : residueProductPairing K 𝔤 Φ (loopLogDeriv K H g) u •
+      algebraMap K (LevelDeformation Φ hΦ hΦs a) a = 0 := by
+    rw [Algebra.smul_def, ← map_mul, mul_comm, ha, map_zero]
+  refine (AlgHom.dividedDifference_eq_of_mul_eq _ _ _ _ ?_).trans (AlgHom.commutes _ _)
+  rw [AlgEquiv.toAlgHom_apply, loopLevelDeformationAut_toLevelDeformation_ι_ofProd, hu,
+    sub_sub_cancel_left, smul_add, hsmul, zero_add, ← Algebra.commutes, ← Algebra.smul_def,
+    neg_smul]
 
 /-- **The divided loop changes correct the divided commutator.** Let `Γ` be a group of loops
 preserving `Φ`, let `x` in `A_ℏ` be a lift of an element of `Û_a` which `Γ` fixes, and let `δ` be

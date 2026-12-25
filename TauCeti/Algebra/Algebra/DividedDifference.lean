@@ -49,7 +49,7 @@ include hkernel in
 /-- If `α x` and `x` have the same image under `π`, their difference is divisible by `h`. -/
 theorem exists_mul_eq_sub_of_mem_equalizer {α : A →ₐ[R] A} {x : A}
     (hx : x ∈ equalizer (π.comp α) π) : ∃ q : A, h * q = α x - x :=
-  hkernel _ <| by rw [map_sub, sub_eq_zero]; exact hx
+  hkernel _ <| by rwa [map_sub, sub_eq_zero, ← comp_apply, ← mem_equalizer]
 
 /-- **The divided difference** `x ↦ π ((α x - x) / h)` of an algebra endomorphism `α`, on the
 subalgebra of the elements `x` with `π (α x) = π x`. -/
@@ -101,13 +101,14 @@ theorem dividedDifference_mul (hcentral : h ∈ Subalgebra.center R A)
         dividedDifference π h hregular hkernel α x * π y := by
   obtain ⟨p, hp⟩ := exists_mul_eq_sub_of_mem_equalizer π h hkernel x.property
   obtain ⟨q, hq⟩ := exists_mul_eq_sub_of_mem_equalizer π h hkernel y.property
-  have hx : π (α x) = π x := x.property
+  have hx : π (α x) = π x := by simpa only [mem_equalizer, comp_apply] using x.property
+  have hcomm : h * (α x * q) = α x * (h * q) := by
+    rw [← mul_assoc, ← Subalgebra.mem_center_iff.1 hcentral (α x), mul_assoc]
   rw [dividedDifference_eq_of_mul_eq π h hregular hkernel hp,
     dividedDifference_eq_of_mul_eq π h hregular hkernel hq,
     dividedDifference_eq_of_mul_eq π h hregular hkernel (q := α x * q + p * y), map_add, map_mul,
     map_mul, hx]
-  rw [mul_add, ← mul_assoc, ← Subalgebra.mem_center_iff.1 hcentral, mul_assoc, hq, ← mul_assoc, hp,
-    Subalgebra.coe_mul, map_mul]
+  rw [mul_add, hcomm, hq, ← mul_assoc, hp, Subalgebra.coe_mul, map_mul]
   noncomm_ring
 
 /-- If `α` induces `α'` on `B`, an element which neither `α` nor `β` moves modulo the kernel of `π`
@@ -154,8 +155,8 @@ theorem dividedDifference_comp {α' : B → B} (hα' : ∀ a, π (α a) = α' (�
 
 end Fixed
 
-/-- **Continuity.** If multiplication by `h` induces the topology of `A`, the divided difference of
-a continuous endomorphism is continuous. -/
+/-- **Continuity.** If multiplication by `h` induces the topology of `A` and `π` is continuous, the
+divided difference of a continuous endomorphism is continuous. -/
 theorem continuous_dividedDifference [TopologicalSpace A] [ContinuousSub A] [TopologicalSpace B]
     (hinducing : Topology.IsInducing (h * ·)) (hπ : Continuous π) (hα : Continuous α) :
     Continuous (dividedDifference π h hregular hkernel α) := by

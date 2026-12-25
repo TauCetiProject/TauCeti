@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.Current.AdjointLift.Basic
 public import TauCeti.Algebra.Lie.Current.LeftIdeal
 
 /-!
-# The loop group acts on the enveloping algebra at a fixed central value
+# The loop group acts on the enveloping algebra of the residue central extension
 
 Let `G` be an affine group over a commutative ring `R` with coordinate Hopf algebra `H` and finite
 projective cotangent space, let `𝔤` be its Lie algebra, and let `Φ` be an invariant symmetric form

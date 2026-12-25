@@ -21,9 +21,9 @@ describes their first-order term in `ℏ`.
 **The action.** Let a group `G` act on `U(ĝ)` by algebra automorphisms which fix `ι K` and are
 continuous for the left ideals `J_n`. Then `G` acts on `A_ℏ` by algebra automorphisms and
 homeomorphisms which fix `ℏ` (`TauCeti.CurrentAlgebra.levelDeformationAutHom`). The action of an
-element is determined by its values on the currents
-(`TauCeti.CurrentAlgebra.eq_levelDeformationAutHom`), and the specialization `A_ℏ → Û_a` at `ℏ = 0`
-intertwines it with the action on `Û_a` which it induces
+element is the unique continuous algebra endomorphism which fixes `ℏ` and has the given values on
+the currents (`TauCeti.CurrentAlgebra.eq_levelDeformationAutHom`), and the specialization
+`A_ℏ → Û_a` at `ℏ = 0` intertwines it with the action on `Û_a` which it induces
 (`TauCeti.CurrentAlgebra.levelSpecialization_levelDeformationAutHom`).
 
 **The first-order term.** Over a field `ℏ` is regular and generates the kernel of the

@@ -216,8 +216,13 @@ theorem isInducing_smul_lim_supPow (hc : ∀ a, Commute h a)
     (f := DistribSMul.toAddMonoidHom (quotients _ (supPow_antitone h hJ)).lim h)).2 <|
       hb.ext (hb.comap _) (fun n _ ↦ ⟨n + 1, trivial, fun x hx ↦ ?_⟩)
         fun n _ ↦ ⟨n, trivial, fun x hx ↦ ?_⟩
-  · exact limπ_supPow_eq_zero_of_limπ_smul_eq_zero hJ hc (hreg n) hx
-  · exact Submodule.smul_mem _ h hx
+  · rw [Set.mem_preimage, DistribSMul.toAddMonoidHom_apply, SetLike.mem_coe,
+      LinearMap.mem_ker] at hx
+    rw [SetLike.mem_coe, LinearMap.mem_ker]
+    exact limπ_supPow_eq_zero_of_limπ_smul_eq_zero hJ hc (hreg n) hx
+  · rw [SetLike.mem_coe] at hx
+    rw [Set.mem_preimage, DistribSMul.toAddMonoidHom_apply, SetLike.mem_coe]
+    exact Submodule.smul_mem _ h hx
 
 end Parameter
 
