@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.FormalGlueing.Torsion
 public import Mathlib.Algebra.Module.LocalizedModule.Submodule
 public import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 public import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import Mathlib.RingTheory.Flat.Equalizer
 
 /-!
 # Joint detection in formal glueing
@@ -22,6 +23,16 @@ The element criterion proves injectivity of the first map in the formal-glueing 
 `0 → M → (S ⊗ M) × ∏ M_g → ⋯`. It does not assert exactness at the next term, which additionally
 requires existence of a lift of compatible local elements. The map-detection criteria allow
 one to check a proposed reconstruction isomorphism on the same pieces.
+
+For a single element `f`, flatness of `R → S` can be traded for bijectivity of
+`R ⧸ (fⁿ) → S ⧸ (fⁿS)` for every `n`, as for a glueing pair, using that `f`-power torsion modules
+are unchanged by such a base change (`TauCeti.tensorProduct_mk_bijective_of_isTorsion'`). Then a
+module whose extensions to `S` and to a localization `R_f` vanish is zero
+(`TauCeti.subsingleton_of_subsingleton_tensorProduct`), and a linear map to a flat module is
+bijective as soon as its extensions to `S` and `R_f` are
+(`TauCeti.bijective_of_bijective_baseChange`). Flatness of the target is needed there: the unit
+`M → sections (Can M)` of a non-glueable module (Stacks, Example 15.92.12) has bijective extensions
+but is not injective.
 
 ## References
 
@@ -79,6 +90,62 @@ theorem injective_mk_prod_pi_mkLinearMap :
   refine (injective_iff_map_eq_zero _).mpr fun m hm ↦ ?_
   exact eq_zero_of_one_tmul_eq_zero_of_localized hG m (congrArg Prod.fst hm)
     (fun g hg ↦ congrFun (congrArg Prod.snd hm) ⟨g, hg⟩)
+
+end TauCeti
+
+namespace TauCeti
+
+/-! ### Detection without flatness, for a single principal ideal -/
+
+section Torsion
+
+variable {R R' : Type*} [CommRing R] [CommRing R'] [Algebra R R'] {f : R}
+  {X : Type*} [AddCommGroup X] [Module R X]
+
+variable (hq : ∀ n : ℕ, Function.Bijective (Ideal.quotientMap
+  ((Ideal.span {f ^ n}).map (algebraMap R R')) (algebraMap R R') Ideal.le_comap_map))
+include hq
+
+variable {R₂ : Type*} [CommRing R₂] [Algebra R R₂] [IsLocalization.Away f R₂]
+
+/-- If `R → R'` induces isomorphisms `R ⧸ (fⁿ) ≃ R' ⧸ (f'ⁿ)` for every `n`, for instance for a
+glueing pair, then a module whose extensions of scalars to `R'` and to `R_f` vanish is zero. -/
+theorem subsingleton_of_subsingleton_tensorProduct (h' : Subsingleton (R' ⊗[R] X))
+    (h₂ : Subsingleton (R₂ ⊗[R] X)) : Subsingleton X := by
+  have hX : Module.IsTorsion' X (Submonoid.powers f) := fun x ↦ by
+    have h0 : TensorProduct.mk R R₂ X 1 x = TensorProduct.mk R R₂ X 1 0 := Subsingleton.elim _ _
+    obtain ⟨c, hc⟩ := IsLocalizedModule.exists_of_eq (S := Submonoid.powers f) h0
+    exact ⟨c, by simpa using hc⟩
+  exact ⟨fun x y ↦ (tensorProduct_mk_bijective_of_isTorsion' hq hX).1 (Subsingleton.elim _ _)⟩
+
+/-- If `R → R'` induces isomorphisms `R ⧸ (fⁿ) ≃ R' ⧸ (f'ⁿ)` for every `n`, for instance for a
+glueing pair, then an `R`-linear map `g : M → N` to a flat module is bijective as soon as its
+extensions of scalars `R' ⊗[R] M → R' ⊗[R] N` and `R_f ⊗[R] M → R_f ⊗[R] N` are. -/
+theorem bijective_of_bijective_baseChange {M N : Type*} [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] [Module.Flat R N] (g : M →ₗ[R] N)
+    (h' : Function.Bijective (g.baseChange R')) (h₂ : Function.Bijective (g.baseChange R₂)) :
+    Function.Bijective g := by
+  rw [LinearMap.baseChange_eq_lTensor] at h' h₂
+  -- By right exactness, both extensions of the cokernel of `g` vanish.
+  have hs : Function.Surjective g := by
+    rw [← LinearMap.range_eq_top, ← Submodule.Quotient.subsingleton_iff]
+    refine subsingleton_of_subsingleton_tensorProduct hq (R₂ := R₂) ?_ ?_ <;>
+    · rw [← (lTensor.equiv _ (LinearMap.exact_map_mkQ_range g)
+          (Submodule.mkQ_surjective _)).toEquiv.subsingleton_congr,
+        Submodule.Quotient.subsingleton_iff, LinearMap.range_eq_top]
+      first | exact h'.2 | exact h₂.2
+  -- Since `N` is flat, both extensions of the kernel of `g` inject into those of `M`, where
+  -- they are killed by the injective extensions of `g`.
+  refine ⟨?_, hs⟩
+  rw [← LinearMap.ker_eq_bot, ← Submodule.subsingleton_iff_eq_bot]
+  refine subsingleton_of_subsingleton_tensorProduct hq (R₂ := R₂) ?_ ?_ <;>
+  · refine subsingleton_of_forall_eq 0 fun y ↦ LinearMap.lTensor_injective_of_exact_of_flat g hs _
+      Subtype.val_injective (LinearMap.exact_subtype_ker_map g) _ ?_
+    refine (show Function.Injective (g.lTensor _) by first | exact h'.1 | exact h₂.1) ?_
+    rw [← LinearMap.lTensor_comp_apply, LinearMap.comp_ker_subtype, LinearMap.lTensor_zero,
+      LinearMap.zero_apply, map_zero, map_zero]
+
+end Torsion
 
 end TauCeti
 

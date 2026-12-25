@@ -136,13 +136,12 @@ theorem tensorProduct_mk_bijective_of_isTorsion' {f : R}
     simpa using congr(Subtype.val $((injective_iff_map_eq_zero _).mp hQ'.1 _ h0))
   · induction t using TensorProduct.inductionOn with
     | tmul s m =>
-      -- Choose `r ∈ R` with `s ≡ r` modulo `fⁿS`, where `fⁿ • m = 0`; then `s ⊗ m = 1 ⊗ r • m`.
+      -- `m` lies in `M[(fⁿ)]` for some `n`, on which `p ↦ 1 ⊗ p` is already surjective.
       obtain ⟨n, hn⟩ := (isTorsion'_powers_iff f).mp hM m
-      obtain ⟨r, hr⟩ := Ideal.exists_sub_mem_of_surjective_quotient_mk_comp
-        ((hq n).2.comp Ideal.Quotient.mk_surjective) s
-      have h := (Ideal.mem_torsionOf_iff _ _).mp (map_le_torsionOf_one_tmul (hmem m hn) hr)
-      rw [smul_tmul', smul_eq_mul, mul_one, sub_tmul, sub_eq_zero] at h
-      exact ⟨r • m, by rw [mk_apply, ← smul_tmul, Algebra.smul_def, mul_one, h]⟩
+      let P := torsionBySet R M (Ideal.span {f ^ n})
+      obtain ⟨p, hp⟩ := (tensorProduct_mk_bijective_of_isTorsionBySet (M := P) (hq n)
+        (torsionBySet_isTorsionBySet _)).2 (s ⊗ₜ ⟨m, hmem m hn⟩)
+      exact ⟨p, by simpa using congr(P.subtype.lTensor S $hp)⟩
     | add x y hx hy =>
       obtain ⟨a, rfl⟩ := hx
       obtain ⟨b, rfl⟩ := hy
