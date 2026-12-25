@@ -44,8 +44,7 @@ subtype of the `C^n` maps. The zero section itself is `Set.zeroSupportedSection 
 ## References
 
 * J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Graduate Texts in Mathematics 218,
-  Springer, 2013, Chapter 11 (the zero section of a vector bundle, and its use for the cotangent
-  bundle).
+  Springer, 2013, Chapter 10 (sections of vector bundles, the zero section and supports).
 -/
 
 public section
@@ -96,30 +95,11 @@ theorem mem_supportedSections {K : Set M}
       rfl
     · rw [ContMDiffSection.toContMDiffMap_apply]
   · rintro ⟨hzero, hproj⟩
-    have hcast (x : M) :
-        TotalSpace.mk' F x (cast (congrArg V (hproj x)) (S x).snd) = S x :=
-      (TotalSpace.mk_cast (F := F) (E := V) (hproj x) (S x).snd).trans
-        (TotalSpace.eta (S x))
-    let s : Cₛ^n⟮I; F, V⟯ :=
-      { toFun := fun x ↦ cast (congrArg V (hproj x)) (S x).snd
-        contMDiff_toFun := by
-          have hSeq : (fun x ↦
-              TotalSpace.mk' F x (cast (congrArg V (hproj x)) (S x).snd)) = S := by
-            funext x
-            exact hcast x
-          rw [hSeq]
-          exact S.contMDiff }
-    have hseq : s.toContMDiffMap = S := by
-      apply ContMDiffMap.ext
-      intro x
-      rw [ContMDiffSection.toContMDiffMap_apply]
-      exact hcast x
-    refine ⟨s, ContMDiffSection.mem_vanishingOn.2 fun x hx ↦ ?_, hseq⟩
-    have hval : s.toContMDiffMap x = TotalSpace.mk' F x (0 : V x) := by
-      rw [hseq, hzero x hx]
-      rfl
+    obtain ⟨s, rfl⟩ := ContMDiffSection.mem_range_toContMDiffMap_iff.2 hproj
+    refine ⟨s, ContMDiffSection.mem_vanishingOn.2 fun x hx ↦ ?_, rfl⟩
+    have hval := hzero x hx
     rw [ContMDiffSection.toContMDiffMap_apply] at hval
-    simpa only [s, ContMDiffSection.coeFn_mk] using TotalSpace.mk_inj.1 hval
+    simpa only using TotalSpace.mk_inj.1 hval
 
 /-- Supported sections increase with the supporting set. -/
 theorem supportedSections_mono {K K' : Set M} (h : K ⊆ K') :
@@ -158,13 +138,8 @@ theorem _root_.ContMDiffSection.toContMDiffMap_mem_supportedSections_iff
     {K : Set M} {s : Cₛ^n⟮I; F, V⟯} :
     s.toContMDiffMap ∈ supportedSections (I := I) (n := n) (F := F) (V := V) K ↔
       ∀ x ∉ K, s x = 0 := by
-  constructor
-  · rintro ⟨t, ht, hts⟩ x hx
-    have ht' : t = s := ContMDiffSection.toContMDiffMap_injective hts
-    rw [ht'] at ht
-    exact ContMDiffSection.mem_vanishingOn.1 ht x (by simpa using hx)
-  · intro h
-    refine ⟨s, ContMDiffSection.mem_vanishingOn.2 fun x hx ↦ h x (by simpa using hx), rfl⟩
+  rw [supportedSections, ContMDiffSection.toContMDiffMap_injective.mem_set_image]
+  simp
 
 /-- The zero section of a vector bundle, as a supported section. -/
 def zeroSupportedSection (I : ModelWithCorners 𝕜 E H) (F : Type*)
