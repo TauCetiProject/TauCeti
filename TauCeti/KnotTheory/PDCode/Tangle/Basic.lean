@@ -61,6 +61,8 @@ components contribute `0`.
   boundary.
 * `TauCeti.TanglePDCode.componentPerm_toTanglePDCode`: without ports the strand traversal is that
   of the closed code.
+* `TauCeti.PDCode.mirror_toTanglePDCode`: reading a closed code as a tangle code commutes with
+  mirroring.
 * `TauCeti.TanglePDCode.portPartner_crossingTangle`: the two strands of a crossing join opposite
   ports.
 
@@ -134,22 +136,23 @@ theorem crossingTurn_inl_crossing (i : Fin n) (slot : Fin 4) :
 theorem crossingTurn_inr (p : Fin k) : D.crossingTurn (.inr p) = .inr p := by
   simp [crossingTurn]
 
+/-- On half-edges, passing through crossings is the opposite-slot matching of each crossing
+transported along the labelling, so it is a perfect matching. -/
+private theorem isPerfectMatching_crossingTurn_halfEdge :
+    IsPerfectMatching (D.halfEdge.permCongr ((PDCode.crossingSlotEquiv n).permCongr
+      (prodCongr (Equiv.refl (Fin n)) PDCode.oppositeCrossingSlot))) :=
+  PerfectMatching.isPerfectMatching_permCongr _ <| PerfectMatching.isPerfectMatching_permCongr _ <|
+    PerfectMatching.isPerfectMatching_prodCongrRight fun _ ↦
+      PDCode.isPerfectMatching_oppositeCrossingSlot
+
 /-- Every half-edge is moved by passing through its crossing. -/
-theorem crossingTurn_inl_ne (h : Fin (4 * n)) : D.crossingTurn (.inl h) ≠ .inl h := by
-  obtain ⟨x, rfl⟩ := D.halfEdge.surjective h
-  obtain ⟨⟨i, slot⟩, rfl⟩ := (PDCode.crossingSlotEquiv n).surjective x
-  rw [← crossing_apply, crossingTurn_inl_crossing, ne_eq, Sum.inl.injEq, crossing_apply,
-    crossing_apply, D.halfEdge.apply_eq_iff_eq, (PDCode.crossingSlotEquiv n).apply_eq_iff_eq,
-    Prod.mk.injEq]
-  exact fun h ↦ Fin.oppositeCrossingSlot_ne _ h.2
+theorem crossingTurn_inl_ne (h : Fin (4 * n)) : D.crossingTurn (.inl h) ≠ .inl h :=
+  fun he ↦ D.isPerfectMatching_crossingTurn_halfEdge.apply_ne h (Sum.inl_injective he)
 
 /-- Passing through crossings is an involution. -/
 theorem crossingTurn_involutive : Function.Involutive D.crossingTurn := by
   rintro (h | p)
-  · obtain ⟨x, rfl⟩ := D.halfEdge.surjective h
-    obtain ⟨⟨i, slot⟩, rfl⟩ := (PDCode.crossingSlotEquiv n).surjective x
-    rw [← crossing_apply, crossingTurn_inl_crossing, crossingTurn_inl_crossing,
-      PDCode.oppositeCrossingSlot_apply_oppositeCrossingSlot]
+  · exact congrArg Sum.inl (D.isPerfectMatching_crossingTurn_halfEdge.apply_apply h)
   · simp
 
 /-- The points fixed by passing through crossings are exactly the ports. -/
@@ -182,13 +185,12 @@ private noncomputable def strandEnd (p : Fin k) : Fin (4 * n) ⊕ Fin k :=
 /-- The other end of a strand is a port. -/
 private theorem isRight_strandEnd (p : Fin k) : (D.strandEnd p).isRight := by
   rw [← crossingTurn_eq_self_iff]
-  exact D.edgePair.prop.apply_pow_minimalPeriod_div_two D.crossingTurn_involutive
+  exact D.edgePair.prop.apply_pow_minimalPeriod_div_two_eq_self D.crossingTurn_involutive
     (D.crossingTurn_inr p)
 
 /-- The other end of a strand is not where it started. -/
 private theorem strandEnd_ne (p : Fin k) : D.strandEnd p ≠ .inr p :=
-  D.edgePair.prop.pow_minimalPeriod_div_two_apply_ne D.crossingTurn_involutive
-    (D.crossingTurn_inr p)
+  D.edgePair.prop.pow_minimalPeriod_div_two_apply_ne (D.crossingTurn_inr p)
 
 /-- The port at the other end of the strand starting at a port. -/
 private noncomputable def strandEndPort (p : Fin k) : Fin k :=
@@ -296,29 +298,38 @@ def mirror : TanglePDCode n k where
 
 /-- Mirroring switches every crossing. -/
 @[simp]
-theorem overPair_mirror (i : Fin n) : D.mirror.overPair i = !D.overPair i := (rfl)
+theorem mirror_overPair (i : Fin n) : D.mirror.overPair i = !D.overPair i := (rfl)
 
 /-- Mirroring keeps the arcs. -/
 @[simp]
-theorem edgePair_mirror : D.mirror.edgePair = D.edgePair := (rfl)
+theorem mirror_edgePair : D.mirror.edgePair = D.edgePair := (rfl)
 
 /-- Mirroring keeps the half-edges at each crossing. -/
 @[simp]
-theorem halfEdge_mirror : D.mirror.halfEdge = D.halfEdge := (rfl)
+theorem mirror_halfEdge : D.mirror.halfEdge = D.halfEdge := (rfl)
 
 /-- Mirroring keeps the ports and their boundary order. -/
 @[simp]
-theorem portRotation_mirror : D.mirror.portRotation = D.portRotation := (rfl)
+theorem mirror_portRotation : D.mirror.portRotation = D.portRotation := (rfl)
 
 /-- Mirroring keeps the crossing-free circles. -/
 @[simp]
-theorem crossinglessComponentCount_mirror :
+theorem mirror_crossinglessComponentCount :
     D.mirror.crossinglessComponentCount = D.crossinglessComponentCount := (rfl)
+
+/-- Mirroring keeps every labelled crossing slot. -/
+@[simp]
+theorem crossing_mirror (i : Fin n) (slot : Fin 4) : D.mirror.crossing i slot = D.crossing i slot :=
+  (rfl)
 
 /-- Mirroring twice gives back the diagram. -/
 @[simp]
 theorem mirror_mirror : D.mirror.mirror = D := by
   ext <;> simp
+
+/-- Mirroring keeps passing through crossings. -/
+@[simp]
+theorem crossingTurn_mirror : D.mirror.crossingTurn = D.crossingTurn := (rfl)
 
 /-- Mirroring keeps the strand traversal. -/
 @[simp]
@@ -339,6 +350,25 @@ def toPDCode (D : TanglePDCode n 0) : PDCode n where
   crossinglessComponentCount := D.crossinglessComponentCount
   overPair := D.overPair
 
+/-- Reading a tangle code without ports as a closed code keeps the half-edges. -/
+@[simp]
+theorem toPDCode_halfEdge (D : TanglePDCode n 0) : D.toPDCode.halfEdge = D.halfEdge := (rfl)
+
+/-- Reading a tangle code without ports as a closed code transports the arcs along
+`Fin (4 * n) ⊕ Fin 0 ≃ Fin (4 * n)`. -/
+@[simp]
+theorem toPDCode_edgePair (D : TanglePDCode n 0) :
+    D.toPDCode.edgePair = PerfectMatching.congr (Equiv.sumEmpty _ _) D.edgePair := (rfl)
+
+/-- Reading a tangle code without ports as a closed code keeps the crossing-free circles. -/
+@[simp]
+theorem toPDCode_crossinglessComponentCount (D : TanglePDCode n 0) :
+    D.toPDCode.crossinglessComponentCount = D.crossinglessComponentCount := (rfl)
+
+/-- Reading a tangle code without ports as a closed code keeps the over-strands. -/
+@[simp]
+theorem toPDCode_overPair (D : TanglePDCode n 0) : D.toPDCode.overPair = D.overPair := (rfl)
+
 end TanglePDCode
 
 /-- A closed PD-code, read as a tangle code without ports. -/
@@ -349,6 +379,42 @@ def PDCode.toTanglePDCode {n : ℕ} (P : PDCode n) : TanglePDCode n 0 where
   crossinglessComponentCount := P.crossinglessComponentCount
   overPair := P.overPair
 
+namespace PDCode
+
+variable {n : ℕ}
+
+/-- Reading a closed code as a tangle code keeps the half-edges. -/
+@[simp]
+theorem toTanglePDCode_halfEdge (P : PDCode n) : P.toTanglePDCode.halfEdge = P.halfEdge := (rfl)
+
+/-- Reading a closed code as a tangle code transports the arcs along
+`Fin (4 * n) ≃ Fin (4 * n) ⊕ Fin 0`. -/
+@[simp]
+theorem toTanglePDCode_edgePair (P : PDCode n) :
+    P.toTanglePDCode.edgePair = PerfectMatching.congr (Equiv.sumEmpty _ _).symm P.edgePair :=
+  (rfl)
+
+/-- A closed code read as a tangle code has no ports to rotate. -/
+@[simp]
+theorem toTanglePDCode_portRotation (P : PDCode n) : P.toTanglePDCode.portRotation = 1 := (rfl)
+
+/-- Reading a closed code as a tangle code keeps the crossing-free circles. -/
+@[simp]
+theorem toTanglePDCode_crossinglessComponentCount (P : PDCode n) :
+    P.toTanglePDCode.crossinglessComponentCount = P.crossinglessComponentCount := (rfl)
+
+/-- Reading a closed code as a tangle code keeps the over-strands. -/
+@[simp]
+theorem toTanglePDCode_overPair (P : PDCode n) : P.toTanglePDCode.overPair = P.overPair := (rfl)
+
+/-- Reading a closed code as a tangle code commutes with mirroring. -/
+@[simp]
+theorem mirror_toTanglePDCode (P : PDCode n) :
+    P.mirror.toTanglePDCode = P.toTanglePDCode.mirror := by
+  ext <;> simp
+
+end PDCode
+
 namespace TanglePDCode
 
 variable {n : ℕ}
@@ -356,19 +422,19 @@ variable {n : ℕ}
 /-- Reading a closed code as a tangle code and back gives the closed code. -/
 @[simp]
 theorem toPDCode_toTanglePDCode (P : PDCode n) : P.toTanglePDCode.toPDCode = P := by
-  ext <;> simp [toPDCode, PDCode.toTanglePDCode]
+  ext <;> simp
 
 /-- Reading a tangle code without ports as a closed code and back gives the tangle code. -/
 @[simp]
 theorem toTanglePDCode_toPDCode (D : TanglePDCode n 0) : D.toPDCode.toTanglePDCode = D := by
   ext x
-  · simp [toPDCode, PDCode.toTanglePDCode]
+  · simp
   · rcases x with h | p
-    · simp [toPDCode, PDCode.toTanglePDCode]
+    · simp
     · exact p.elim0
   · exact x.elim0
-  · simp [toPDCode, PDCode.toTanglePDCode]
-  · simp [toPDCode, PDCode.toTanglePDCode]
+  · simp
+  · simp
 
 end TanglePDCode
 
@@ -406,7 +472,7 @@ theorem componentPerm_toTanglePDCode (P : PDCode n) :
     P.toTanglePDCode.componentPerm = (Equiv.sumEmpty _ _).symm.permCongr P.componentPerm := by
   ext (h | p)
   · rw [componentPerm_apply, crossingTurn_toTanglePDCode]
-    simp [PDCode.toTanglePDCode]
+    simp
   · exact p.elim0
 
 /-! ### One crossing in a disc -/
@@ -424,20 +490,43 @@ def crossingTangle : TanglePDCode 1 4 where
   crossinglessComponentCount := 0
   overPair _ := false
 
+/-- The crossing of `crossingTangle` carries the half-edges in their natural order. -/
+@[simp]
+theorem crossingTangle_halfEdge : crossingTangle.halfEdge = 1 := (rfl)
+
+/-- The four ports of `crossingTangle` lie on one boundary circle in counterclockwise order. -/
+@[simp]
+theorem crossingTangle_portRotation : crossingTangle.portRotation = finRotate 4 := (rfl)
+
+/-- `crossingTangle` has no crossing-free circles. -/
+@[simp]
+theorem crossingTangle_crossinglessComponentCount :
+    crossingTangle.crossinglessComponentCount = 0 := (rfl)
+
+/-- The over-strand of `crossingTangle` runs through slots `0` and `2`. -/
+@[simp]
+theorem crossingTangle_overPair (i : Fin 1) : crossingTangle.overPair i = false := (rfl)
+
+/-- In `crossingTangle`, port `s` is joined by an arc to slot `s` of the crossing. -/
+@[simp]
+theorem crossingTangle_edgePair_inr (s : Fin 4) :
+    crossingTangle.edgePair.val (.inr s) = .inl (crossingTangle.crossing 0 s) := by
+  have h := PDCode.crossingSlotEquiv_apply_val (0 : Fin 1) s
+  simp only [Fin.val_zero, mul_zero, add_zero] at h
+  simp [crossingTangle, crossing_apply, Fin.ext_iff, h]
+
+/-- In `crossingTangle`, slot `s` of the crossing is joined by an arc to port `s`. -/
+@[simp]
+theorem crossingTangle_edgePair_inl_crossing (s : Fin 4) :
+    crossingTangle.edgePair.val (.inl (crossingTangle.crossing 0 s)) = .inr s :=
+  crossingTangle.edgePair.apply_eq_of_apply_eq (crossingTangle_edgePair_inr s)
+
 /-- The two strands of a crossing join opposite ports. -/
 theorem portPartner_crossingTangle (p : Fin 4) : crossingTangle.portPartner.val p = p + 2 := by
-  have harc (s : Fin 4) :
-      crossingTangle.edgePair.val (.inr s) = .inl (crossingTangle.crossing 0 s) := by
-    have h := PDCode.crossingSlotEquiv_apply_val (0 : Fin 1) s
-    simp only [Fin.val_zero, mul_zero, add_zero] at h
-    simp [crossingTangle, crossing_apply, Fin.ext_iff, h]
-  have harc' (s : Fin 4) :
-      crossingTangle.edgePair.val (.inl (crossingTangle.crossing 0 s)) = .inr s :=
-    crossingTangle.edgePair.apply_eq_of_apply_eq (harc s)
   refine crossingTangle.portPartner_eq_iff.mpr ⟨by revert p; decide, 2, ?_⟩
-  rw [zpow_two, Perm.mul_apply, componentPerm_apply (x := .inr p), harc,
-    crossingTurn_inl_crossing, componentPerm_apply, harc', crossingTurn_inr,
-    PDCode.oppositeCrossingSlot_apply]
+  rw [zpow_two, Perm.mul_apply, componentPerm_apply (x := .inr p), crossingTangle_edgePair_inr,
+    crossingTurn_inl_crossing, componentPerm_apply, crossingTangle_edgePair_inl_crossing,
+    crossingTurn_inr, PDCode.oppositeCrossingSlot_apply]
 
 end TanglePDCode
 
