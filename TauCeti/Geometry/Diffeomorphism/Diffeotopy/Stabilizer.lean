@@ -286,8 +286,8 @@ theorem timeSlice_mem_compactIsotopyStabilizer {Φ : Diffeotopy J ∞ M} {K : Se
       (Diffeotopy.mem_sliceSubgroup_fixingSubgroup_iff.2 hΦK) ρ⟩,
     Diffeotopy.mem_sliceSubgroup.1 <|
       Diffeotopy.reparam_mem_sliceSubgroup (Diffeotopy.mem_sliceSubgroup.2 hΦ) ρ, ?_⟩
-  rw [Diffeotopy.final_reparam, h₀, h₁, Diffeotopy.timeSlice_zero]
-  exact Diffeomorph.ext fun _ ↦ rfl
+  rw [Diffeotopy.final_reparam, h₀, h₁, Diffeotopy.timeSlice_zero, Diffeomorph.symm_refl,
+    Diffeomorph.refl_trans]
 
 /-- An element of the compactly supported isotopy stabilizer of `σ` is the identity outside a
 compact set. -/

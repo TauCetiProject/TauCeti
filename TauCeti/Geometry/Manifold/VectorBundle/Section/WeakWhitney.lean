@@ -39,7 +39,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle 𝕜 F V]
   {n : ℕ∞ω} [ContMDiffVectorBundle n F V I] [IsManifold I n M]
-  [IsManifold (I.prod 𝓘(𝕜, F)) n (TotalSpace F V)]
 
 /-- **Weak Whitney continuity of graphs gives continuity of sections.** If the maps
 `x ↦ (x, s_p x)` into the total space, for sections `s_p` of a `C^n` vector bundle, depend
