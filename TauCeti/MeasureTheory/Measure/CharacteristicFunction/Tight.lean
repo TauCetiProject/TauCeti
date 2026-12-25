@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.Tight
 import Mathlib.MeasureTheory.Measure.IntegralCharFun
 import Mathlib.MeasureTheory.Measure.TightNormed
-import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Continuity
 
 /-!
@@ -36,7 +35,7 @@ functions is involved, unlike in Lévy's continuity theorem.
 
 public section
 
-open MeasureTheory Filter Set TauCeti
+open MeasureTheory Filter Set
 open scoped RealInnerProductSpace
 
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
