@@ -34,8 +34,6 @@ namespace CategoryTheory.WalkingIdempotent
 
 /-- The walking idempotent is self-dual: the functor to its opposite category that sends `idem` to
 the opposite of `idem`. Its inverse is `toOp.leftOp`. -/
--- The body is exposed since the type of `toOp_map_idem` needs the value on objects.
-@[expose]
 def toOp : WalkingIdempotent.{w} ⥤ WalkingIdempotent.{w}ᵒᵖ :=
   lift idem.op (by rw [← op_comp, idem_comp_idem])
 
