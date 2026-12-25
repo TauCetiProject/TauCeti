@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Homotopy.WeakHomotopyEquivalence
+public import TauCeti.AlgebraicTopology.Singular.Fibration.TwistedExcisiveFamily
 public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Excisive
-public import TauCeti.AlgebraicTopology.Singular.Twisted.Small.Excisive
-public import TauCeti.Topology.CWComplex.Classical.RadialNeighborhood
-public import TauCeti.Topology.Homotopy.DeformationRetract
-public import TauCeti.Topology.Homotopy.SerreFibration.WeakHomotopyEquivalence
 import Mathlib.Algebra.Homology.DerivedCategory.KProjective
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
 
@@ -207,25 +203,6 @@ open Topology Topology.RelCWComplex
 
 variable [T2Space B] {C D : Set B} [RelCWComplex C D]
 
-/-- Read inside the complex `C`, the inclusion of a set `S` with the same points as a subcomplex
-`A` in a set `T` with the same points as its radial neighbourhood is a weak homotopy equivalence:
-`A` is a deformation retract of its radial neighbourhood. -/
-theorem isWeakHomotopyEquivalence_inclusion_preimage_val_radialNeighborhood
-    (A : Subcomplex C) {S T : Set B} (hS : (A : Set B) = S) (hT : A.radialNeighborhood = T)
-    (hST : S ⊆ T) :
-    (ContinuousMap.inclusion (Set.preimage_mono hST :
-      (Subtype.val ⁻¹' S : Set C) ⊆ Subtype.val ⁻¹' T)).IsWeakHomotopyEquivalence := by
-  subst hS hT
-  let e := ContinuousMap.HomotopyEquiv.ofDeformationRetraction
-    (ContinuousMap.inclusion A.subset_radialNeighborhood) A.radialNeighborhoodRetraction
-    (Subcomplex.radialNeighborhoodRetraction_inclusion A)
-    (ContinuousMap.HomotopicRel.homotopic ⟨A.radialNeighborhoodDeformation.symm⟩)
-  have he : e.toFun = ContinuousMap.inclusion A.subset_radialNeighborhood :=
-    ContinuousMap.HomotopyEquiv.ofDeformationRetraction_toFun ..
-  rw [ContinuousMap.isWeakHomotopyEquivalence_inclusion_preimage_val_iff
-    (A.radialNeighborhood_subset_complex)]
-  exact he ▸ e.isWeakHomotopyEquivalence
-
 /-- **Preimages of two subcomplexes covering a CW complex form an excisive couple.** Let
 `p : E ⟶ B` be a Serre fibration, `C ⊆ B` a relative CW complex, and `A₁`, `A₂` subcomplexes
 covering it, `A₁ ⊔ A₂ = ⊤`. In the part `p⁻¹(C)` of `E` over `C`, the chains of the singular
@@ -246,11 +223,11 @@ theorem quasiIso_chainComplexMap_smallSingularSubcomplex_ι_preimage_subcomplex
     A₂.isOpen_preimage_val_radialNeighborhood
     (by rw [← Set.preimage_union, ← Subcomplex.radialNeighborhood_sup, hA,
       Subcomplex.radialNeighborhood_top, Subtype.coe_preimage_self]) h₁ h₂
-    (isWeakHomotopyEquivalence_inclusion_preimage_val_radialNeighborhood A₁ rfl rfl
+    (Subcomplex.isWeakHomotopyEquivalence_inclusion_preimage_val_radialNeighborhood A₁ rfl rfl
       A₁.subset_radialNeighborhood)
-    (isWeakHomotopyEquivalence_inclusion_preimage_val_radialNeighborhood A₂ rfl rfl
+    (Subcomplex.isWeakHomotopyEquivalence_inclusion_preimage_val_radialNeighborhood A₂ rfl rfl
       A₂.subset_radialNeighborhood)
-    (isWeakHomotopyEquivalence_inclusion_preimage_val_radialNeighborhood (A₁ ⊓ A₂)
+    (Subcomplex.isWeakHomotopyEquivalence_inclusion_preimage_val_radialNeighborhood (A₁ ⊓ A₂)
       (Subcomplex.coe_inf _ _) (Subcomplex.radialNeighborhood_inf _ _)
       (Set.inter_subset_inter A₁.subset_radialNeighborhood A₂.subset_radialNeighborhood)) R
 
@@ -313,22 +290,26 @@ theorem quasiIso_smallTwistedChainComplexι_preimage_subcomplex (hp : serreFibra
     (L : LocalCoefficientSystem.{v, u, u} k (_root_.TopCat.of (p ⁻¹' C))) :
     QuasiIso (smallTwistedChainComplexι L
       (Bool.rec (Subtype.val ⁻¹' (p ⁻¹' A₁)) (Subtype.val ⁻¹' (p ⁻¹' A₂)))) := by
-  have h₁ := Set.preimage_mono (f := (Subtype.val : C → B)) A₁.subset_radialNeighborhood
-  have h₂ := Set.preimage_mono (f := (Subtype.val : C → B)) A₂.subset_radialNeighborhood
-  -- As in the case of constant coefficients, apply the excision criterion to the restriction
-  -- `p⁻¹(C) → C` of `p`, with the radial neighbourhoods read in `C`.
-  exact quasiIso_smallTwistedChainComplexι_preimage
-    (mem_serreFibrations_restrictPreimage hp C) A₁.isOpen_preimage_val_radialNeighborhood
-    A₂.isOpen_preimage_val_radialNeighborhood
-    (by rw [← Set.preimage_union, ← Subcomplex.radialNeighborhood_sup, hA,
-      Subcomplex.radialNeighborhood_top, Subtype.coe_preimage_self]) h₁ h₂
-    (isWeakHomotopyEquivalence_inclusion_preimage_val_radialNeighborhood A₁ rfl rfl
-      A₁.subset_radialNeighborhood)
-    (isWeakHomotopyEquivalence_inclusion_preimage_val_radialNeighborhood A₂ rfl rfl
-      A₂.subset_radialNeighborhood)
-    (isWeakHomotopyEquivalence_inclusion_preimage_val_radialNeighborhood (A₁ ⊓ A₂)
-      (Subcomplex.coe_inf _ _) (Subcomplex.radialNeighborhood_inf _ _)
-      (Set.inter_subset_inter A₁.subset_radialNeighborhood A₂.subset_radialNeighborhood)) L
+  let A : Bool → Subcomplex C := Bool.rec A₁ A₂
+  have hcov : ⋃ i, (SetLike.coe (A i)) = C := by
+    have hu : ⋃ i, (SetLike.coe (A i)) = (SetLike.coe A₁) ∪ A₂ := by
+      ext x
+      rw [Set.mem_iUnion, Set.mem_union]
+      constructor
+      · rintro ⟨i, hi⟩
+        cases i
+        · exact Or.inl hi
+        · exact Or.inr hi
+      · rintro (h | h)
+        · exact ⟨false, h⟩
+        · exact ⟨true, h⟩
+    rw [hu, ← Subcomplex.coe_sup, hA, Subcomplex.coe_top]
+  have h := quasiIso_smallTwistedChainComplexι_preimage_of_iUnion_eq (A := A) hp hcov L
+  have he : (fun i : Bool ↦ (Subtype.val ⁻¹' (p ⁻¹' (SetLike.coe (A i))) : Set ↥(p ⁻¹' C))) =
+      Bool.rec (Subtype.val ⁻¹' (p ⁻¹' A₁)) (Subtype.val ⁻¹' (p ⁻¹' A₂)) := by
+    funext i
+    cases i <;> rfl
+  rwa [he] at h
 
 /-- **The excisive couple of preimages of two subcomplexes covering a CW complex, with projective
 local coefficients.** Under the hypotheses of

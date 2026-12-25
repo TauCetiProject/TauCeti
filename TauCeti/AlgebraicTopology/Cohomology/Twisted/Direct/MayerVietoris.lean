@@ -154,6 +154,7 @@ variable {ι : Type*} (U : ι → Set X)
 
 /-- The twisted chains of `X` subordinate to a family `U`, with coefficients in the path-class
 systems, as a functor of the end point. -/
+@[expose]
 def smallPathChainFunctor : FundamentalGroupoid X ⥤ ChainComplex (ModuleCat.{max u v w} R) ℕ where
   obj x := smallTwistedChainComplex.{u, v, max u w} ((pathClassSystem.{u, v, w} (R := R)).obj x) U
   map g := smallTwistedChainComplexCoefficientMap U ((pathClassSystem.{u, v, w} (R := R)).map g)
@@ -228,6 +229,33 @@ def smallPathChainInclusion :
     { app x := smallTwistedChainComplexInclusion (h x)
       naturality _ _ _ := (cancel_mono (smallTwistedChainComplexι _ V)).1 (by
         simp [smallPathChainFunctor]) }
+
+@[simp]
+lemma smallPathChainInclusion_f_app (n : ℕ) (x : FundamentalGroupoid X) :
+    ((smallPathChainInclusion h).f n).app x =
+      (smallTwistedChainComplexInclusion (h x)).f n := (rfl)
+
+@[simp]
+lemma smallPathChainInclusion_refl :
+    smallPathChainInclusion.{u, v, w} (R := R) (U := U) (V := U)
+      (fun _ _ ↦ le_rfl) = 𝟙 _ := by
+  apply HomologicalComplex.hom_ext
+  intro n
+  apply NatTrans.ext
+  funext x
+  simp only [smallPathChainInclusion_f_app, smallTwistedChainComplexInclusion_refl,
+    HomologicalComplex.id_f, NatTrans.id_app]
+  rfl
+
+@[reassoc (attr := simp)]
+lemma smallPathChainInclusion_comp {μ : Type*} {W : μ → Set X}
+    (k : ∀ x n,
+      smallTwistedChains.{u, v, max u w} ((pathClassSystem.{u, v, w} (R := R)).obj x) V n ≤
+      smallTwistedChains ((pathClassSystem (R := R)).obj x) W n) :
+    smallPathChainInclusion h ≫ smallPathChainInclusion k =
+      smallPathChainInclusion (fun x n ↦ (h x n).trans (k x n)) :=
+  HomologicalComplex.hom_ext _ _ fun n ↦ NatTrans.ext (funext fun x ↦
+    HomologicalComplex.congr_hom (smallTwistedChainComplexInclusion_comp (h x) (k x)) n)
 
 /-- After inclusion into all path-class chains, an inclusion of supports is the original
 inclusion. -/
@@ -565,7 +593,7 @@ attribute [local instance] preservesBinaryBiproducts_of_preservesBiproducts
 /-- `TauCeti.LocalCoefficientSystem.pathChainLinearYonedaObjIso` for the identity of the
 fundamental groupoid of `X`, with source written through the functor `Hom(-, L)` and target the
 cochains of `X` with values in `L`. -/
-def pathChainHomIsoX :
+private def pathChainHomIsoX :
     (TauCeti.ChainComplex.linearYonedaFunctor ℤ L).obj
         (Opposite.op (pathChainComplex.{u, v, w} (R := R) (𝟭 (FundamentalGroupoid X)))) ≅
       (forgetCochains R).obj L.cochainComplex :=
@@ -573,7 +601,7 @@ def pathChainHomIsoX :
 
 /-- `TauCeti.LocalCoefficientSystem.pathChainHomIsoX` sends a map to its cochain of values on
 generators. -/
-lemma pathChainHomIsoX_hom_f_apply (n : ℕ)
+private lemma pathChainHomIsoX_hom_f_apply (n : ℕ)
     (φ : ((TauCeti.ChainComplex.linearYonedaFunctor ℤ L).obj
       (Opposite.op (pathChainComplex.{u, v, w} (R := R) (𝟭 (FundamentalGroupoid X))))).X n) :
     (pathChainHomIsoX L).hom.f n φ = pathChainHomCochain (𝟭 _) L φ :=

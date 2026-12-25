@@ -76,86 +76,8 @@ section Complex
 
 variable (L : LocalCoefficientSystem.{u, v, max v w} R X) {ι : Type*} (U : ι → Set X)
 
-/-- The cochains of `X` with values in `L` restricting to zero on every member of the family `U`,
-in degree `n`. -/
-private def familyRelativeCochains (n : ℕ) : Submodule R (L.cochainComplex.X n) :=
-  ⨅ i, LinearMap.ker
-    ((cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal (U i))) L).f n).hom
-
-/-- A cochain is relative to the family `U` when it restricts to zero on every member. -/
-private lemma mem_familyRelativeCochains_iff {n : ℕ} {c : L.cochainComplex.X n} :
-    c ∈ familyRelativeCochains L U n ↔
-      ∀ i, (cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal (U i))) L).f n c =
-        0 := by
-  simp only [familyRelativeCochains, Submodule.mem_iInf, LinearMap.mem_ker]
-
-/-- The differential preserves the cochains relative to a family. -/
-private lemma d_mem_familyRelativeCochains {n : ℕ} (m : ℕ) {c : L.cochainComplex.X n}
-    (hc : c ∈ familyRelativeCochains L U n) :
-    L.cochainComplex.d n m c ∈ familyRelativeCochains L U m := by
-  rw [mem_familyRelativeCochains_iff] at hc ⊢
-  intro i
-  rw [← HomologicalComplex.Hom.comm_apply, hc i, map_zero]
-
-/-- **The cochains of `X` relative to a family of subsets**, with values in `L`: the cochains
-restricting to zero on every member of `U`, that is vanishing on every singular simplex lying in a
-member. -/
-def familyRelativeCochainComplex : CochainComplex (ModuleCat.{max v w} R) ℕ where
-  X n := ModuleCat.of R (familyRelativeCochains L U n)
-  d n m := ModuleCat.ofHom <| (L.cochainComplex.d n m).hom.restrict
-    fun _ hc ↦ d_mem_familyRelativeCochains L U m hc
-  shape n m h := ModuleCat.hom_ext <| LinearMap.ext fun c ↦ Subtype.ext <|
-    congrArg (fun f ↦ f.hom c.val) (L.cochainComplex.shape n m h)
-  d_comp_d' n m k _ _ := ModuleCat.hom_ext <| LinearMap.ext fun c ↦ Subtype.ext <|
-    L.cochainComplex.d_comp_d_apply n m k c.val
-
-/-- The inclusion of the cochains relative to a family into the cochains of `X`. -/
-def familyRelativeCochainComplexι : familyRelativeCochainComplex L U ⟶ L.cochainComplex where
-  f n := ModuleCat.ofHom (familyRelativeCochains L U n).subtype
-
-/-- The inclusion of the cochains relative to a family into the cochains of `X` is injective in
-every degree. -/
-lemma familyRelativeCochainComplexι_f_injective (n : ℕ) :
-    Function.Injective ((familyRelativeCochainComplexι L U).f n) :=
-  Subtype.val_injective
-
-instance mono_familyRelativeCochainComplexι : Mono (familyRelativeCochainComplexι L U) :=
-  HomologicalComplex.mono_of_mono_f _ fun n ↦
-    (ModuleCat.mono_iff_injective _).2 (familyRelativeCochainComplexι_f_injective L U n)
-
-/-- A cochain of `X` with values in `L` comes from a cochain relative to the family `U` exactly when
-it restricts to zero on every member. -/
-theorem exists_familyRelativeCochainComplexι_f_apply_eq_iff (n : ℕ) (c : L.cochainComplex.X n) :
-    (∃ c', (familyRelativeCochainComplexι L U).f n c' = c) ↔
-      ∀ i, (cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal (U i))) L).f n c =
-        0 := by
-  rw [← mem_familyRelativeCochains_iff]
-  exact ⟨fun ⟨c', hc'⟩ ↦ hc' ▸ c'.property, fun hc ↦ ⟨⟨c, hc⟩, rfl⟩⟩
-
-variable {L U} in
-/-- A morphism into the cochains of `X` whose restriction to every member of `U` is zero lifts to
-the cochains relative to `U`. -/
-def familyRelativeCochainComplexLift {C : CochainComplex (ModuleCat.{max v w} R) ℕ}
-    (f : C ⟶ L.cochainComplex)
-    (hf : ∀ i, f ≫ cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal (U i))) L = 0) :
-    C ⟶ familyRelativeCochainComplex L U where
-  f n := ModuleCat.ofHom <| (f.f n).hom.codRestrict _ fun x ↦
-    (mem_familyRelativeCochains_iff L U).2 fun i ↦ by
-      rw [← ModuleCat.comp_apply, ← HomologicalComplex.comp_f, hf i]
-      simp
-  comm' n m _ := ModuleCat.hom_ext <| LinearMap.ext fun x ↦ Subtype.ext <|
-    HomologicalComplex.Hom.comm_apply f n m x
-
-variable {L U} in
-/-- The lift to the cochains relative to `U`, read in the cochains of `X`, is the original
-morphism. -/
-@[reassoc (attr := simp)]
-lemma familyRelativeCochainComplexLift_ι {C : CochainComplex (ModuleCat.{max v w} R) ℕ}
-    (f : C ⟶ L.cochainComplex)
-    (hf : ∀ i, f ≫ cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal (U i))) L = 0) :
-    familyRelativeCochainComplexLift f hf ≫ familyRelativeCochainComplexι L U = f := (rfl)
-
 /-- The relative cochains of `(X, ⋃ᵢ Uᵢ)` restrict to zero on every `Uᵢ`. -/
+@[reassoc (attr := simp)]
 lemma directCochainComplexι_comp_cochainComplexPullback_of_iUnion (i : ι) :
     (TopPair.ofSubset (⋃ i, U i)).directCochainComplexι L ≫
       cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal (U i))) L = 0 := by
@@ -248,26 +170,13 @@ section QuasiIso
 
 variable (L : LocalCoefficientSystem.{u, v, max u v w} R X) {ι : Type*} (U : ι → Set X)
 
-/-- A map out of the path-class chains is zero exactly when its cochain is. -/
-private lemma pathChainHomCochain_eq_zero_iff {Y : TopCat.{v}}
-    (F : FundamentalGroupoid Y ⥤ FundamentalGroupoid X) {n : ℕ}
-    (φ : (pathChainComplex.{u, v, w} (R := R) F).X n ⟶ L) :
-    pathChainHomCochain F L φ = 0 ↔ φ = 0 := by
-  refine ⟨fun h ↦ pathChainComplex_X_hom_ext fun σ ↦ ?_, ?_⟩
-  · rw [← cochainComplexEval_pathChainHomCochain, h]
-    simp
-  · rintro rfl
-    refine cochainComplex_ext _ fun σ ↦ ?_
-    rw [cochainComplexEval_pathChainHomCochain]
-    simp
-
 /-- The restriction `C*(X; L) ⟶ Hom(P(U), L)` of the cochains of `X`, read as maps out of the
 path-class chains, to the path-class chains subordinate to `U`. -/
 private def cochainsToSmallPathChainHom :
     (forgetCochains R).obj L.cochainComplex ⟶
       (TauCeti.ChainComplex.linearYonedaFunctor ℤ L).obj
         (Opposite.op (smallPathChainComplex.{u, v, w} (R := R) U)) :=
-  (pathChainHomIsoX.{u, v, w} L).inv ≫
+  (pathChainLinearYonedaObjIso.{u, v, w} (𝟭 _) L).inv ≫
     (TauCeti.ChainComplex.linearYonedaFunctor ℤ L).map (smallPathChainι.{u, v, w} U).op
 
 /-- A cochain of `X` restricts to zero on the path-class chains subordinate to `U` exactly when it
@@ -277,10 +186,11 @@ private lemma cochainsToSmallPathChainHom_f_eq_zero_iff {n : ℕ} (c : L.cochain
       ∀ i, (cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal (U i))) L).f n c =
         0 := by
   obtain ⟨φ, hφ⟩ : ∃ φ : (pathChainComplex.{u, v, w} (R := R) (𝟭 (FundamentalGroupoid X))).X n ⟶ L,
-    φ = (pathChainHomIsoX.{u, v, w} L).inv.f n c := ⟨_, rfl⟩
+    φ = (pathChainLinearYonedaObjIso.{u, v, w} (𝟭 _) L).inv.f n c := ⟨_, rfl⟩
   have hc : pathChainHomCochain (𝟭 _) L φ = c := by
-    rw [hφ, ← pathChainHomIsoX_hom_f_apply]
-    exact congrArg (fun f ↦ f.f n c) (pathChainHomIsoX.{u, v, w} L).inv_hom_id
+    rw [hφ]
+    exact pathChainHomCochain_pathChainLinearYonedaObjIso_inv_f_apply
+      (𝟭 (FundamentalGroupoid X)) L n c
   have hr : (cochainsToSmallPathChainHom.{u, v, w} L U).f n c = 0 ↔
       (smallPathChainι U).f n ≫ φ = 0 := by
     rw [hφ]
@@ -290,7 +200,7 @@ private lemma cochainsToSmallPathChainHom_f_eq_zero_iff {n : ℕ} (c : L.cochain
   have hi (i : ι) : (subspaceSmallPathChainMap U i).f n ≫ (smallPathChainι U).f n ≫ φ = 0 ↔
       (cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal (U i))) L).f n c = 0 := by
     rw [← hc, ← pathChainHomCochain_smallPathChainι_subspaceSmallPathChainMap]
-    exact (pathChainHomCochain_eq_zero_iff L _ _).symm
+    exact (pathChainHomCochain_eq_zero_iff _ L _).symm
   simp only [hr, ← hi]
   exact ⟨fun h i ↦ by rw [h, comp_zero], smallPathChainComplex_X_hom_eq_zero_of_subspace⟩
 
@@ -362,7 +272,7 @@ theorem quasiIso_directCochainComplexToFamilyRelative_of_quasiIso
         rw [← Functor.map_comp, directCochainComplexToFamilyRelative_ι, Category.comp_id]
       comm₂₃ := by
         dsimp only [cochainsToSmallPathChainHom]
-        rw [Category.id_comp, Category.assoc, ← Functor.map_comp, ← op_comp,
+        erw [Category.id_comp, Category.assoc, ← Functor.map_comp, ← op_comp,
           smallPathChainInclusion_smallPathChainι] }
   have key : QuasiIso φ.τ₁ := HomologicalComplex.HomologySequence.quasiIso_τ₁ φ h₁ h₂
     (inferInstanceAs (QuasiIso (𝟙 _))) hr'

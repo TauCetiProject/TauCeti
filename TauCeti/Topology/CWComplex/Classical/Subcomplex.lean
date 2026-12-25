@@ -43,7 +43,8 @@ subcomplexes.
   subcomplexes form a distributive lattice, whose meet and join are intersection and union.
 * `Topology.RelCWComplex.Subcomplex.coe_bot`, `Topology.RelCWComplex.Subcomplex.coe_top`: it is
   bounded, by the base and the whole complex.
-* `Topology.RelCWComplex.Subcomplex.exists_coe_eq_iUnion`: the union of a nonempty family of
+* `Topology.RelCWComplex.Subcomplex.exists_coe_eq_iUnion`: in a Hausdorff space, the union of a
+nonempty family of
   subcomplexes is a subcomplex.
 * `Topology.RelCWComplex.Subcomplex.le_iff_I_subset`: one subcomplex lies in another exactly when
   its cells do.
@@ -317,7 +318,8 @@ instance instOrderTop : OrderTop (Subcomplex C) where
 
 instance instBoundedOrder : BoundedOrder (Subcomplex C) where
 
-/-- The union of a nonempty family of subcomplexes is a subcomplex. The empty union is empty, so it
+/-- In a Hausdorff space the union of a nonempty family of subcomplexes is a subcomplex. The
+empty union is empty, so it
 is not a subcomplex when the base `D` is nonempty; the least subcomplex is `⊥`, with underlying set
 `D`. -/
 lemma exists_coe_eq_iUnion {ι : Type*} [Nonempty ι] (A : ι → Subcomplex C) :

@@ -10,6 +10,8 @@ public import TauCeti.Topology.CWComplex.Classical.Quotient
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.CellDeformation
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 public import TauCeti.Topology.CWComplex.Classical.Subcomplex
+public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
+import TauCeti.Topology.Homotopy.DeformationRetract
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
 
 /-!
@@ -795,5 +797,30 @@ theorem exists_strong_deformation_retraction_radialNeighborhood :
         (.id A.radialNeighborhood) {x | (x : X) ∈ A}) :=
   ⟨A.radialNeighborhoodRetraction, radialNeighborhoodRetraction_inclusion A,
     ⟨A.radialNeighborhoodDeformation.symm⟩⟩
+
+end Topology.RelCWComplex.Subcomplex
+
+namespace Topology.RelCWComplex.Subcomplex
+
+variable {B : Type*} [TopologicalSpace B] [T2Space B] {C D : Set B} [RelCWComplex C D]
+
+/-- Read inside the complex `C`, the inclusion of a set `S` with the same points as a subcomplex
+`A` in a set `T` with the same points as its radial neighbourhood is a weak homotopy equivalence:
+`A` is a deformation retract of its radial neighbourhood. -/
+theorem isWeakHomotopyEquivalence_inclusion_preimage_val_radialNeighborhood
+    (A : Subcomplex C) {S T : Set B} (hS : (A : Set B) = S) (hT : A.radialNeighborhood = T)
+    (hST : S ⊆ T) :
+    (ContinuousMap.inclusion (Set.preimage_mono hST :
+      (Subtype.val ⁻¹' S : Set C) ⊆ Subtype.val ⁻¹' T)).IsWeakHomotopyEquivalence := by
+  subst hS hT
+  let e := ContinuousMap.HomotopyEquiv.ofDeformationRetraction
+    (ContinuousMap.inclusion A.subset_radialNeighborhood) A.radialNeighborhoodRetraction
+    (Subcomplex.radialNeighborhoodRetraction_inclusion A)
+    (ContinuousMap.HomotopicRel.homotopic ⟨A.radialNeighborhoodDeformation.symm⟩)
+  have he : e.toFun = ContinuousMap.inclusion A.subset_radialNeighborhood :=
+    ContinuousMap.HomotopyEquiv.ofDeformationRetraction_toFun ..
+  rw [ContinuousMap.isWeakHomotopyEquivalence_inclusion_preimage_val_iff
+    (A.radialNeighborhood_subset_complex)]
+  exact he ▸ e.isWeakHomotopyEquivalence
 
 end Topology.RelCWComplex.Subcomplex

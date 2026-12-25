@@ -84,28 +84,6 @@ namespace TauCeti.LocalCoefficientSystem
 
 variable {R : Type u} [Ring R] {X : TopCat.{v}} (L : LocalCoefficientSystem.{u, v, max v w} R X)
 
-/-- A twisted chain is subordinate to a family `U` and to a family `V` exactly when it is
-subordinate to the family of the intersections `U i ∩ V j`. -/
-lemma smallTwistedChains_inf_smallTwistedChains {ι κ : Type*} (U : ι → Set X) (V : κ → Set X)
-    (n : ℕ) :
-    smallTwistedChains L U n ⊓ smallTwistedChains L V n =
-      smallTwistedChains L (fun p : ι × κ ↦ U p.1 ∩ V p.2) n := by
-  ext c
-  simp only [Submodule.mem_inf, mem_smallTwistedChains_iff, TopCat.mem_smallSingularSubcomplex_iff,
-    Set.subset_inter_iff, Prod.exists, exists_and_left, exists_and_right]
-  exact ⟨fun h σ hσ ↦ (not_and_or.1 hσ).elim (h.1 σ) (h.2 σ),
-    fun h ↦ ⟨fun σ hσ ↦ h σ fun hσ' ↦ hσ hσ'.1, fun σ hσ ↦ h σ fun hσ' ↦ hσ hσ'.2⟩⟩
-
-/-- Every chain subordinate to a family is subordinate to a finite subfamily. -/
-lemma exists_finset_mem_smallTwistedChains {ι : Type*} {U : ι → Set X} {n : ℕ}
-    {c : L.twistedChainComplex.X n} (hc : c ∈ smallTwistedChains L U n) :
-    ∃ s : Finset ι, c ∈ smallTwistedChains L (fun i : s ↦ U i) n := by
-  classical
-  rw [smallTwistedChains_eq_iSup] at hc
-  obtain ⟨s, hs⟩ := Submodule.mem_iSup_iff_exists_finset.1 hc
-  refine ⟨s, (iSup₂_le fun i hi ↦ ?_ : _ ≤ smallTwistedChains L (fun i : s ↦ U i) n) hs⟩
-  exact smallTwistedChains_mono L _ (fun i : s ↦ U i) (fun _ ↦ ⟨i, hi⟩) (fun _ ↦ subset_rfl) n
-
 /-- The chains subordinate to `U` modulo those subordinate to `A` have no homology: every chain
 subordinate to `U` whose boundary is subordinate to `A` is the sum of a chain subordinate to `A` and
 a boundary of a chain subordinate to `U`. -/
@@ -116,23 +94,6 @@ private def RelativelyAcyclic {ι κ : Type*} (A : ι → Set X) (U : κ → Set
         a + L.twistedChainComplex.d (n + 1) n t = x
 
 variable {L}
-
-/-- The boundary between any two degrees preserves subordinate chains. -/
-private lemma d_mem_smallTwistedChains' {ι : Type*} {U : ι → Set X} {n m : ℕ}
-    {c : L.twistedChainComplex.X n} (hc : c ∈ smallTwistedChains L U n) :
-    L.twistedChainComplex.d n m c ∈ smallTwistedChains L U m := by
-  by_cases h : m + 1 = n
-  · subst h
-    exact d_mem_smallTwistedChains L U hc
-  · rw [L.twistedChainComplex.shape n m h]
-    exact Submodule.zero_mem _
-
-/-- The chains subordinate to `U` are those in the image of the small-chain inclusion. -/
-private lemma mem_smallTwistedChains_iff_exists {ι : Type*} {U : ι → Set X} {n : ℕ}
-    {c : L.twistedChainComplex.X n} :
-    c ∈ smallTwistedChains L U n ↔ ∃ a, (smallTwistedChainComplexι L U).f n a = c := by
-  rw [← range_smallTwistedChainComplexι_f]
-  exact LinearMap.mem_range
 
 /-- A quasi-isomorphic inclusion of complexes of subordinate chains, read inside the twisted chains
 of `X`. -/
@@ -256,16 +217,6 @@ private lemma RelativelyAcyclic.sup {ι ι₁ ι₂ κ κ₁ κ₂ : Type*} {A :
   · convert Submodule.sub_mem _ ha₂ hb.2 using 1
     rw [map_add, ← sub_eq_iff_eq_add'.2 hbt.symm, hz']
     abel
-
-/-- The chains subordinate to the members with index in `insert j s`. -/
-private lemma smallTwistedChains_finset_insert {ι : Type*} [DecidableEq ι] (U : ι → Set X) (j : ι)
-    (s : Finset ι) (n : ℕ) :
-    smallTwistedChains L (fun i : ↥(insert j s) ↦ U i) n =
-      smallTwistedChains L (fun _ : Unit ↦ U j) n ⊔ smallTwistedChains L (fun i : s ↦ U i) n := by
-  rw [smallTwistedChains_eq_iSup, smallTwistedChains_eq_iSup L (fun i : s ↦ U i),
-    iSup_subtype' (f := fun i _ ↦ smallTwistedChains L (fun _ : Unit ↦ U i) n) |>.symm,
-    iSup_subtype' (f := fun i _ ↦ smallTwistedChains L (fun _ : Unit ↦ U i) n) |>.symm,
-    Finset.iSup_insert]
 
 /-- The case of a finite family of
 `TauCeti.LocalCoefficientSystem.quasiIso_smallTwistedChainComplexInclusion_of_finset_iInter`. -/

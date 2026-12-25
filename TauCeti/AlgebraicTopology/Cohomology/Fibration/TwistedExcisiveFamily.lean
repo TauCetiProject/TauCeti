@@ -12,12 +12,13 @@ import TauCeti.AlgebraicTopology.Singular.Fibration.TwistedExcisiveFamily
 /-!
 # Relative cochains with local coefficients over a family of subcomplexes
 
-Let `p : E ⟶ B` be a Serre fibration, `A` a family of subcomplexes of a relative CW complex `C ⊆ B`,
+Let `p : E ⟶ B` be a Serre fibration, `A` a family of subcomplexes of a relative CW complex `C ⊆
+B` in a Hausdorff space,
 and `L` a local coefficient system on `E`. The preimages `p⁻¹(Aᵢ)` form an excisive family for
 twisted chains (`TauCeti.TopCat.quasiIso_smallTwistedChainComplexInclusion_preimage_iUnion`). Hence
 the inclusion of the relative cochains of `(E, ⋃ᵢ p⁻¹(Aᵢ))` with values in `L` into the cochains of
 `E` restricting to zero on every `p⁻¹(Aᵢ)` is a quasi-isomorphism
-(`TauCeti.TopCat.quasiIso_directCochainComplexToFamilyRelative_preimage_iUnion`): a cochain need
+(`TauCeti.TopCat.quasiIso_directCochainComplexToFamilyRelative_preimage_iUnion`): a cocycle need
 only be known to vanish on the simplices lying in a single `p⁻¹(Aᵢ)` to give a class relative to the
 union. Cup products of relative cochains vanish on such simplices, in general not on all those of
 the union.
@@ -50,7 +51,8 @@ variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} [T2Space B] {C D : Set B} [RelC
 
 /-- **Preimages of a family of subcomplexes form an excisive family for relative cochains with
 values in a local system.** Let `p : E ⟶ B` be a Serre fibration and `A` a family of subcomplexes of
-a relative CW complex `C ⊆ B`, for instance finitely many subcomplexes. For every local coefficient
+a relative CW complex `C ⊆ B` in a Hausdorff space, for instance finitely many subcomplexes. For
+every local coefficient
 system `L` on `E`, the inclusion of the cochains of `E` relative to `⋃ᵢ p⁻¹(Aᵢ)` with values in `L`
 into the cochains of `E` restricting to zero on every `p⁻¹(Aᵢ)` is a quasi-isomorphism. -/
 theorem quasiIso_directCochainComplexToFamilyRelative_preimage_iUnion (hp : serreFibrations p)

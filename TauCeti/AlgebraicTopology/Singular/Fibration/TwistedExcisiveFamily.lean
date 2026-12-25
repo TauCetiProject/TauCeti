@@ -5,12 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Fibration.Excision
+public import TauCeti.AlgebraicTopology.Singular.Homotopy.WeakHomotopyEquivalence
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Small.Excisive
+public import TauCeti.Topology.CWComplex.Classical.RadialNeighborhood
+public import TauCeti.Topology.Homotopy.DeformationRetract
+public import TauCeti.Topology.Homotopy.SerreFibration.WeakHomotopyEquivalence
 
 /-!
 # Preimages of families of subcomplexes, with local coefficients
 
-Let `p : E ⟶ B` be a Serre fibration, `A` a family of subcomplexes of a relative CW complex `C ⊆ B`,
+Let `p : E ⟶ B` be a Serre fibration, `A` a family of subcomplexes of a relative CW complex `C ⊆
+B` in a Hausdorff space,
 and `L` a local coefficient system on `E`. The preimages `p⁻¹(Aᵢ)` are in general not open in their
 union, but they form an excisive family for `L`: the inclusion
 
@@ -96,7 +101,8 @@ open Topology Topology.RelCWComplex
 variable [T2Space B] {C D : Set B} [RelCWComplex C D]
 
 /-- **Preimages of subcomplexes covering a CW complex form an excisive family for local
-coefficients.** Let `p : E ⟶ B` be a Serre fibration, `C ⊆ B` a relative CW complex, and `A` a
+coefficients.** Let `p : E ⟶ B` be a Serre fibration, `C ⊆ B` a relative CW complex in a
+Hausdorff space, and `A` a
 family of subcomplexes with union `C`. For every local coefficient system `L` on the part `p⁻¹(C)`
 of `E` over `C`, the twisted chains supported on the singular simplices lying in some `p⁻¹(A i)`
 include into the twisted singular chains of `p⁻¹(C)` by a quasi-isomorphism. -/
@@ -123,12 +129,14 @@ theorem quasiIso_smallTwistedChainComplexι_preimage_of_iUnion_eq (hp : serreFib
         (hT : T = Subtype.val ⁻¹' ⋂ i ∈ s, (A i).radialNeighborhood) :
         (ContinuousMap.inclusion hST).IsWeakHomotopyEquivalence := by
       subst hS hT
-      exact isWeakHomotopyEquivalence_inclusion_preimage_val_radialNeighborhood (s.inf' hs A) h₁ h₂
+      exact Subcomplex.isWeakHomotopyEquivalence_inclusion_preimage_val_radialNeighborhood
+        (s.inf' hs A) h₁ h₂
         (Set.iInter₂_mono fun i _ ↦ (A i).subset_radialNeighborhood)
     exact key _ Set.preimage_iInter₂.symm Set.preimage_iInter₂.symm
 
 /-- **Preimages of a family of subcomplexes form an excisive family for local coefficients.** Let
-`p : E ⟶ B` be a Serre fibration and `A` a family of subcomplexes of a relative CW complex `C ⊆ B`,
+`p : E ⟶ B` be a Serre fibration and `A` a family of subcomplexes of a relative CW complex `C ⊆
+B` in a Hausdorff space,
 for instance finitely many subcomplexes. For every local coefficient system `L` on the part
 `⋃ᵢ p⁻¹(Aᵢ)` of `E` over their union, the twisted chains supported on the singular simplices lying
 in some `p⁻¹(Aᵢ)` include into the twisted singular chains of `⋃ᵢ p⁻¹(Aᵢ)` by a
@@ -155,7 +163,8 @@ theorem quasiIso_smallTwistedChainComplexι_preimage_iUnion (hp : serreFibration
     exact key (by rw [hS, Set.preimage_iUnion]) L
 
 /-- **The excisive family of preimages of subcomplexes, inside the total space.** Let `p : E ⟶ B` be
-a Serre fibration and `A` a family of subcomplexes of a relative CW complex `C ⊆ B`. For every local
+a Serre fibration and `A` a family of subcomplexes of a relative CW complex `C ⊆ B` in a
+Hausdorff space. For every local
 coefficient system `L` on `E`, the twisted chains of `E` supported on the singular simplices lying
 in some `p⁻¹(Aᵢ)` include into those supported on the simplices lying in `⋃ᵢ p⁻¹(Aᵢ)` by a
 quasi-isomorphism. -/
