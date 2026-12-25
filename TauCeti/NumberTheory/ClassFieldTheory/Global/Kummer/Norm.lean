@@ -172,17 +172,17 @@ theorem ideleClassNormMap_kummerField_surjective_of_forall_exists_mem_unit
       Ideal.exists_maximal_ideal_liesOver_of_isIntegral (S := 𝓞 (kummerField E n Δ)) v.asIdeal
     exact ⟨⟨⟨P, hP.isPrime, Ideal.ne_bot_of_mem_primesOver v.ne_bot ⟨hP.isPrime, hPv⟩⟩, hPv⟩⟩
   refine ideleClassNormMap_surjective_of_forall_exists_mem_unit S T hm hcl
-    (fun v hv ↦ eq_top_iff.mpr fun a _ ↦ ?_) (fun v ↦ eq_top_iff.mpr fun a _ ↦ ?_)
+    (fun v hv ↦ ?_) (fun v ↦ ?_)
     (fun v hvS hvT ↦ ?_) hT
   · -- At a place of `S` the Kummer field splits completely.
     obtain ⟨w, _⟩ := hw v
-    exact mem_range_normUnits_adicCompletion_of_finrank_eq_one K _ v
-      ⟨⟨w, ‹_›⟩, finrank_adicCompletion_kummerField_eq_one (hΔS v hv) w⟩ a
+    exact normGroup_adicCompletion_eq_top_of_finrank_eq_one K _ v
+      ⟨⟨w, ‹_›⟩, finrank_adicCompletion_kummerField_eq_one (hΔS v hv) w⟩
   · -- So it does at an infinite place.
     obtain ⟨w, hw⟩ := InfinitePlace.comap_surjective (k := K) (K := kummerField E n Δ) v
     have : w.LiesOver v := hw ▸ inferInstance
-    exact mem_range_normUnits_completion_of_finrank_eq_one K _ v
-      ⟨⟨w, this⟩, finrank_completion_kummerField_eq_one (hΔinf v) w⟩ a
+    exact normGroup_completion_eq_top_of_finrank_eq_one K _ v
+      ⟨⟨w, this⟩, finrank_completion_kummerField_eq_one (hΔinf v) w⟩
   · -- Outside `S ∪ T` the radicands and `n` are units, so the Kummer field is unramified.
     obtain ⟨w, _⟩ := hw v
     have hur := isUnramifiedIn_kummerField_of_valuation_eq_one (E := E) (Δ := Δ)
