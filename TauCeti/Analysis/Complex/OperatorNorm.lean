@@ -23,9 +23,6 @@ continuous family `x ↦ re ⬝ P x + im ⬝ Q x` are continuous
 one is determined by its value at `1`: it is `w ↦ conj w • L 1`, the image of `L 1` under
 `ContinuousLinearMap.antilinearOfOneL`
 (`ContinuousLinearMap.antilinearOfOneL_apply_eq_of_antilinear`).
-For a real bilinear map `B` on `ℂ`, symmetric or not, the trace `B a a + B (I a) (I a)` over the
-orthogonal pair `a, I a` is `‖a‖²` times the trace over `1, I`
-(`ContinuousLinearMap.apply_add_apply_I_mul_eq_norm_sq_smul`).
 
 Multiplication by `c : ℂ` is a similarity of ratio `‖c‖`, so precomposing a real-linear map with
 it multiplies the operator norm by `‖c‖`
@@ -124,22 +121,6 @@ theorem _root_.Continuous.continuous_coeffs_of_eq_reCLM_smulRight_add_imCLM_smul
     Continuous P ∧ Continuous Q :=
   ⟨((apply ℝ V (1 : ℂ)).continuous.comp hD).congr fun x ↦ by simp [h x],
     ((apply ℝ V Complex.I).continuous.comp hD).congr fun x ↦ by simp [h x]⟩
-
-/-- For a real bilinear map `B` on `ℂ`, not necessarily symmetric, the trace over the
-orthogonal pair `a, I a` is `‖a‖²` times the trace over `1, I`. -/
-theorem apply_add_apply_I_mul_eq_norm_sq_smul {V : Type*} [SeminormedAddCommGroup V]
-    [NormedSpace ℝ V] (B : ℂ →L[ℝ] ℂ →L[ℝ] V) (a : ℂ) :
-    B a a + B (Complex.I * a) (Complex.I * a) = ‖a‖ ^ 2 • (B 1 1 + B Complex.I Complex.I) := by
-  obtain ⟨p, q, rfl⟩ : ∃ p q : ℝ, a = p • (1 : ℂ) + q • Complex.I :=
-    ⟨a.re, a.im, by simp⟩
-  have hIa : Complex.I * (p • (1 : ℂ) + q • Complex.I) = (-q) • (1 : ℂ) + p • Complex.I := by
-    simp [Complex.ext_iff]
-  have hn : ‖p • (1 : ℂ) + q • Complex.I‖ ^ 2 = p ^ 2 + q ^ 2 := by
-    rw [Complex.sq_norm, Complex.normSq_apply]
-    simp [sq]
-  rw [hIa, hn]
-  simp only [map_add, map_smul, add_apply, smul_apply]
-  module
 
 /-- Precomposing a real-linear map out of the complex plane with multiplication by `c`, a
 similarity of ratio `‖c‖`, multiplies its operator norm by `‖c‖`. -/
