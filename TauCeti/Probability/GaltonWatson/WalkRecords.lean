@@ -172,17 +172,20 @@ private theorem tsum_infinitePi_firstPassage [IsProbabilityMeasure ν] {i : ℕ}
     (h : ∀ᵐ x ∂infinitePi (fun _ : ℕ ↦ ν), ∃ n, forestWalk x n = -i) :
     ∑' n, infinitePi (fun _ : ℕ ↦ ν) {x | (∀ m < n, -(i : ℤ) < forestWalk x m) ∧
       forestWalk x n = -i} = 1 := by
-  rw [← measure_iUnion]
-  · refine (ae_iff_prob_eq_one (measurableSet_setOfPred.1 (.iUnion fun n ↦
-      measurableSet_setOfPred.2 (by fun_prop)))).1 ?_
-    filter_upwards [h] with x hx
-    classical
-    exact Set.mem_iUnion.2 ⟨Nat.find hx, fun m hm ↦ neg_lt_forestWalk fun k hk ↦
-      Nat.find_min hx (hk.trans_lt hm), Nat.find_spec hx⟩
-  · refine fun m n hmn ↦ Set.disjoint_left.2 fun x hm hn ↦ ?_
-    rcases hmn.lt_or_gt with hlt | hlt
-    exacts [(hn.1 m hlt).ne' hm.2, (hm.1 n hlt).ne' hn.2]
-  · exact fun n ↦ measurableSet_setOfPred.2 (by fun_prop)
+  simp only [← hittingAfter_forestWalk_eq_natCast_iff_forestWalk]
+  have hm (n : ℕ) : MeasurableSet {x : ℕ → ℕ |
+      Function.hittingAfter (forestWalk x) {-(i : ℤ)} 0 = n} := by
+    simp only [hittingAfter_forestWalk_eq_natCast_iff_forestWalk]
+    exact measurableSet_setOfPred.2 (by fun_prop)
+  have hdisj : Pairwise (Function.onFun Disjoint fun n : ℕ ↦ {x : ℕ → ℕ |
+      Function.hittingAfter (forestWalk x) {-(i : ℤ)} 0 = n}) := fun m n hmn ↦
+    Set.disjoint_left.2 fun _ hx hx' ↦ hmn (WithTop.coe_injective (hx.symm.trans hx'))
+  rw [← measure_iUnion hdisj hm]
+  refine (ae_iff_prob_eq_one (measurableSet_setOfPred.1 (.iUnion hm))).1 ?_
+  filter_upwards [h] with x ⟨n, hn⟩
+  have htop : Function.hittingAfter (forestWalk x) {-(i : ℤ)} 0 ≠ ⊤ := fun h ↦
+    Function.hittingAfter_eq_top_iff.1 h n n.zero_le hn
+  exact Set.mem_iUnion.2 ((WithTop.ne_top_iff_exists.1 htop).imp fun _ ↦ Eq.symm)
 
 /-- **The law of the first weak record.** For an offspring law `ν` of mean at most `1`, the walk
 with steps `x i - 1` has a first weak record, and has it at height `j`, with probability
@@ -385,48 +388,69 @@ theorem ae_forestLadderTime_ne_zero (hmean : 1 ≤ ν.offspringMean) :
       ((infinitePi_forestLadderTime_ne_zero h.ge).trans h.symm)
   · exact ae_forestLadderTime_ne_zero_of_one_lt h
 
-/-- The sequence after the first weak record has the original law, independently of the height of
-this record. -/
-private theorem infinitePi_forestWalk_forestLadderTime_inter_forestLadderShift
-    (hmean : 1 ≤ ν.offspringMean) (s : Set ℤ) (B : Set (ℕ → ℕ)) :
-    infinitePi (fun _ : ℕ ↦ ν)
-        ((fun x ↦ forestWalk x (forestLadderTime x)) ⁻¹' s ∩ forestLadderShift ⁻¹' B) =
-      infinitePi (fun _ : ℕ ↦ ν) ((fun x ↦ forestWalk x (forestLadderTime x)) ⁻¹' s) *
-        infinitePi (fun _ : ℕ ↦ ν) B := by
-  let A : Set (ℕ → ℕ) := {x | forestLadderTime x ≠ 0 ∧ forestWalk x (forestLadderTime x) ∈ s}
-  have hA : ((fun x ↦ forestWalk x (forestLadderTime x)) ⁻¹' s : Set (ℕ → ℕ))
-      =ᵐ[infinitePi fun _ : ℕ ↦ ν] A := by
-    filter_upwards [ae_forestLadderTime_ne_zero hmean] with x hx
-    exact ⟨fun h ↦ ⟨hx, h⟩, fun h ↦ h.2⟩
-  rw [measure_congr (hA.inter .rfl), measure_congr hA, funext forestLadderShift_def]
-  refine measurable_forestLadderTime.infinitePi_inter_preimage_shift_time_eq_mul
-    (fun u hu v huv ↦ ?_) B
-  have hT := forestLadderTime_congr hu.1 huv
-  have hS : forestWalk u (forestLadderTime u) = forestWalk v (forestLadderTime u) :=
-    dependsOn_forestWalk le_rfl huv
-  exact ⟨⟨hT ▸ hu.1, by rw [hT, ← hS]; exact hu.2⟩, hT⟩
+/-- The first time `n ≥ 1` at which the walk is nonnegative, possibly infinite, is a stopping time
+of the offspring draws. -/
+private theorem isStoppingTime_hittingAfter_forestWalk :
+    IsStoppingTime (Probability.drawFiltration (fun i (x : ℕ → ℕ) ↦ x i) measurable_pi_apply)
+      fun x ↦ Function.hittingAfter (forestWalk x) (Set.Ici 0) 1 :=
+  forestWalkFiltration_eq_drawFiltration ▸
+    adapted_forestWalk.isStoppingTime_hittingAfter measurableSet_Ici
+
+private theorem ae_hittingAfter_forestWalk_ne_top (hmean : 1 ≤ ν.offspringMean) :
+    ∀ᵐ x ∂infinitePi (fun _ : ℕ ↦ ν),
+      Function.hittingAfter (forestWalk x) (Set.Ici 0) 1 ≠ ⊤ := by
+  filter_upwards [ae_forestLadderTime_ne_zero hmean] with x hx htop
+  exact hx (by rw [forestLadderTime_def, htop, WithTop.untopD_top])
+
+/-- The first weak record time is almost surely the value of the stopping time. -/
+private theorem ae_untopA_hittingAfter_forestWalk (hmean : 1 ≤ ν.offspringMean) :
+    ∀ᵐ x ∂infinitePi (fun _ : ℕ ↦ ν),
+      (Function.hittingAfter (forestWalk x) (Set.Ici 0) 1).untopA = forestLadderTime x := by
+  filter_upwards [ae_hittingAfter_forestWalk_ne_top hmean] with x hx
+  rw [forestLadderTime_def, WithTop.untopA_eq_untop hx]
+  exact (WithTop.untopD_eq_iff.2 (.inl (WithTop.coe_untop _ hx).symm)).symm
+
+private theorem ae_shift_hittingAfter_forestWalk (hmean : 1 ≤ ν.offspringMean) :
+    (fun x j ↦ x ((Function.hittingAfter (forestWalk x) (Set.Ici 0) 1).untopA + j))
+      =ᵐ[infinitePi fun _ : ℕ ↦ ν] forestLadderShift := by
+  filter_upwards [ae_untopA_hittingAfter_forestWalk hmean] with x hx
+  rw [hx, forestLadderShift_def]
 
 /-- For an offspring law `ν` of mean at least `1`, the sequence after the first weak record is again
 an independent sequence of law `ν`. -/
 theorem measurePreserving_forestLadderShift (hmean : 1 ≤ ν.offspringMean) :
     MeasurePreserving forestLadderShift (infinitePi fun _ : ℕ ↦ ν)
       (infinitePi fun _ : ℕ ↦ ν) := by
-  refine ⟨measurable_forestLadderShift, Measure.ext fun B hB ↦ ?_⟩
+  refine ⟨measurable_forestLadderShift, ?_⟩
   by_cases hν : IsProbabilityMeasure ν
   swap
   · simp [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
       (μ := fun _ : ℕ ↦ ν) fun h ↦ hν (h 0)]
-  rw [Measure.map_apply measurable_forestLadderShift hB]
-  simpa using infinitePi_forestWalk_forestLadderTime_inter_forestLadderShift hmean Set.univ B
+  rw [← Measure.map_congr (ae_shift_hittingAfter_forestWalk hmean)]
+  exact (isStoppingTime_hittingAfter_forestWalk.hasLaw_shift_drawFiltration
+    (ae_hittingAfter_forestWalk_ne_top hmean)).map_eq
 
 /-- For an offspring law of mean at least `1`, the height of the first weak record is independent of
 the sequence after it. -/
 theorem indepFun_forestWalk_forestLadderTime_forestLadderShift (hmean : 1 ≤ ν.offspringMean) :
     (fun x ↦ forestWalk x (forestLadderTime x)) ⟂ᵢ[infinitePi fun _ : ℕ ↦ ν]
       forestLadderShift := by
-  refine indepFun_iff_measure_inter_preimage_eq_mul.2 fun s B _ hB ↦ ?_
-  rw [infinitePi_forestWalk_forestLadderTime_inter_forestLadderShift hmean,
-    (measurePreserving_forestLadderShift hmean).measure_preimage hB.nullMeasurableSet]
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  · simp [indepFun_iff_measure_inter_preimage_eq_mul,
+      TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+        (μ := fun _ : ℕ ↦ ν) fun h ↦ hν (h 0)]
+  have hτ := isStoppingTime_hittingAfter_forestWalk
+  have hS : StronglyAdapted (Probability.drawFiltration (fun i (x : ℕ → ℕ) ↦ x i)
+      measurable_pi_apply) fun n x ↦ forestWalk x n :=
+    (forestWalkFiltration_eq_drawFiltration ▸ adapted_forestWalk).stronglyAdapted
+  -- The height is the walk stopped at `τ`, hence measurable for the stopped history.
+  have hind := (hτ.indep_shift_drawFiltration (ae_hittingAfter_forestWalk_ne_top hmean)).symm
+  refine IndepFun.congr ((IndepFun_iff_Indep _ _ _).2 (indep_of_indep_of_le_left hind
+    (measurable_stoppedValue hS.isStronglyProgressive_of_discrete hτ).comap_le)) ?_
+    (ae_shift_hittingAfter_forestWalk hmean)
+  filter_upwards [ae_untopA_hittingAfter_forestWalk hmean] with x hx
+  rw [stoppedValue, hx]
 
 /-- **The ladder heights are independent and identically distributed.** This holds for an
 offspring law of mean at least `1`. -/

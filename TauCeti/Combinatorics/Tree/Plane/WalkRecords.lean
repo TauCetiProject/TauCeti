@@ -164,15 +164,6 @@ theorem forestLadderTime_eq_iff {n : ℕ} (hn : 0 < n) :
     and_iff_left rfl, Function.hittingAfter_eq_top_iff]
   simp [Nat.one_le_iff_ne_zero, Nat.pos_iff_ne_zero]
 
-/-- The first weak record time is determined by the offspring numbers before it. -/
-theorem forestLadderTime_congr {y : ℕ → ℕ} (h0 : forestLadderTime x ≠ 0)
-    (h : ∀ i < forestLadderTime x, x i = y i) : forestLadderTime y = forestLadderTime x := by
-  have hpos := Nat.pos_of_ne_zero h0
-  obtain ⟨hnn, hneg⟩ := (forestLadderTime_eq_iff hpos).1 rfl
-  refine (forestLadderTime_eq_iff hpos).2 ⟨?_, fun j hj hlt ↦ ?_⟩
-  · exact hnn.trans_eq (dependsOn_forestWalk le_rfl h)
-  · exact (dependsOn_forestWalk hlt.le h).symm.trans_lt (hneg j hj hlt)
-
 /-- The walk is nonnegative at its first weak record time; at the default value `0` it is `0`. -/
 theorem forestWalk_forestLadderTime_nonneg (x : ℕ → ℕ) :
     0 ≤ forestWalk x (forestLadderTime x) := by

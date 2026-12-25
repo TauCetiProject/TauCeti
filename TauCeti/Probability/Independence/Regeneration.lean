@@ -6,70 +6,29 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Independence.IdenticallyDistributed
-import TauCeti.MeasureTheory.Measure.Restrict
-import TauCeti.Probability.ProductMeasure
 
 /-!
-# Regeneration of independent sequences
+# Independence of successive cycles
 
-Let `u` be a sequence of independent draws from a probability measure `ρ`, and let `T u` be a time
-that is determined by the draws before it, on an event `A` determined in the same way. Then the
-draws from the time `T` on form again an independent sequence of law `ρ`, independent of the event
-`A` (`Measurable.infinitePi_inter_preimage_shift_time_eq_mul`). This is the strong Markov property
-of the sequence, for a time with values in `ℕ` whose value off `A` is irrelevant; in particular `T`
-may have a default value where it should be infinite. For stopping times of the filtration of the
-draws, possibly infinite, see `TauCeti.Probability.Independence.DrawShift`.
+Let `θ` be a transformation preserving a probability measure, and let `X` be a random variable
+independent of `θ`. Then `X, X ∘ θ, X ∘ θ ∘ θ, …` are independent with the same law
+(`MeasureTheory.MeasurePreserving.isIndependentIdenticallyDistributed_comp_iterate`).
 
-Such a shift `θ u = (u (T u), u (T u + 1), …)` can be iterated. If `θ` is any transformation
-preserving a probability measure and `X` is independent of `θ`, then `X, X ∘ θ, X ∘ θ ∘ θ, …` are
-independent with the same law
-(`MeasureTheory.MeasurePreserving.isIndependentIdenticallyDistributed_comp_iterate`): they are the
-quantities attached to the successive cycles.
+The main example is a sequence `u` of independent draws restarted at a stopping time `T` that is
+almost surely finite: `θ u = (u (T u), u (T u + 1), …)` has the law of `u` and is independent of the
+draws before `T`, by the results of `TauCeti.Probability.Independence.DrawShift`. If `X u` is
+determined by the draws before `T`, the variables above are the quantities attached to the
+successive cycles.
 
 ## Main results
 
-* `Measurable.infinitePi_inter_preimage_shift_time_eq_mul`: restarting at a time determined by the
-  past.
 * `MeasureTheory.MeasurePreserving.isIndependentIdenticallyDistributed_comp_iterate`: the
   successive values along the iterates are independent and identically distributed.
-
-## References
-
-* R. Durrett, *Probability: Theory and Examples*, 4th edition, Cambridge University Press
-  (2010), Section 4.1 (stopping times of random walks).
 -/
 
 public section
 
 open MeasureTheory ProbabilityTheory Finset
-
-/-- **Restarting an independent sequence at a time determined by the past.** Let `A` be an event
-such that a sequence that agrees with some `u ∈ A` before the time `T u` is also in `A`, with the
-same time. Then the sequence from the time `T` on has its original law, independently of `A`. -/
-theorem Measurable.infinitePi_inter_preimage_shift_time_eq_mul {ξ : Type*} [MeasurableSpace ξ]
-    {ρ : Measure ξ} {T : (ℕ → ξ) → ℕ} (hT : Measurable T) {A : Set (ℕ → ξ)}
-    (hA : ∀ u ∈ A, ∀ v, (∀ k < T u, u k = v k) → v ∈ A ∧ T v = T u) (B : Set (ℕ → ξ)) :
-    Measure.infinitePi (fun _ : ℕ ↦ ρ) (A ∩ (fun u k ↦ u (T u + k)) ⁻¹' B) =
-      Measure.infinitePi (fun _ : ℕ ↦ ρ) A * Measure.infinitePi (fun _ : ℕ ↦ ρ) B := by
-  -- Split over the value `n` of `T`, and restart at the fixed time `n`.
-  rw [← tsum_measure_inter_preimage_singleton hT, ← tsum_measure_inter_preimage_singleton hT A,
-    ← ENNReal.tsum_mul_right]
-  refine tsum_congr fun n ↦ ?_
-  have hset : A ∩ (fun u k ↦ u (T u + k)) ⁻¹' B ∩ T ⁻¹' {n} =
-      A ∩ T ⁻¹' {n} ∩ (fun u k ↦ u (n + k)) ⁻¹' B := by
-    ext u
-    simp only [Set.mem_inter_iff, Set.mem_preimage, Set.mem_singleton_iff]
-    constructor
-    · rintro ⟨⟨hu, hB⟩, rfl⟩
-      exact ⟨⟨hu, rfl⟩, hB⟩
-    · rintro ⟨⟨hu, rfl⟩, hB⟩
-      exact ⟨⟨hu, hB⟩, rfl⟩
-  rw [hset, TauCeti.infinitePi_inter_preimage_shift_eq_mul]
-  have hstep {u v : ℕ → ξ} (huv : ∀ k < n, u k = v k) (hu : u ∈ A ∩ T ⁻¹' {n}) :
-      v ∈ A ∩ T ⁻¹' {n} := by
-    obtain ⟨huA, rfl⟩ := hu
-    exact hA u huA v huv
-  exact fun u v huv ↦ ⟨hstep huv, hstep fun k hk ↦ (huv k hk).symm⟩
 
 namespace MeasureTheory.MeasurePreserving
 
