@@ -36,8 +36,8 @@ coefficient is here `C(s n + r, n)`.
   `TauCeti.PlaneForest.count_zero_degrees_eq`: the numbers of vertices and of leaves of an `s`-ary
   forest, with the case of one tree in `TauCeti.PlaneTree.size_eq_mul_count_degrees_add_one` and
   `TauCeti.PlaneTree.count_zero_degrees_eq`.
-* `TauCeti.PlaneForest.mul_card_planeForest_count_degrees_eq`: `s n + r` times the number of
-  `s`-ary forests of `r` trees with `n` internal vertices is `r C(s n + r, n)`.
+* `TauCeti.PlaneForest.mul_card_planeForest_count_degrees_eq_mul_choose`: `s n + r` times the number
+  of `s`-ary forests of `r` trees with `n` internal vertices is `r C(s n + r, n)`.
 * `TauCeti.PlaneForest.coeff_fussCatalanSeries_pow_eq_card`: this number is `[Xⁿ] C_s ^ r`.
 * `TauCeti.PlaneTree.card_planeTree_count_degrees_eq_fussCatalan`: the number of `s`-ary trees with
   `n` internal vertices is `fussCatalan s n`.
@@ -101,7 +101,7 @@ theorem count_zero_degrees_eq {f : PlaneForest α}
 /-- **The number of `s`-ary plane forests**, in multiplied form. For `s ≠ 0`, `s n + r` times the
 number of plane forests of `r` trees in which every vertex has `0` or `s` children, and exactly `n`
 vertices have `s` children, is `r C(s n + r, n)`. For `r = n = 0` both sides vanish. -/
-theorem mul_card_planeForest_count_degrees_eq (hs : s ≠ 0) (r n : ℕ) :
+theorem mul_card_planeForest_count_degrees_eq_mul_choose (hs : s ≠ 0) (r n : ℕ) :
     (s * n + r) * Nat.card {f : PlaneForest Unit //
         f.length = r ∧ (∀ d ∈ degrees f, d = 0 ∨ d = s) ∧ (degrees f).count s = n} =
       r * (s * n + r).choose n := by
@@ -115,19 +115,12 @@ theorem mul_card_planeForest_count_degrees_eq (hs : s ≠ 0) (r n : ℕ) :
     rw [Nat.succ_sub_one, Nat.succ_mul]
     omega
   have hcard : (m.sum fun _ c ↦ c) = s * n + r := by
-    rw [Finsupp.sum_add_index' (by simp) (by simp), Finsupp.sum_single_index rfl,
-      Finsupp.sum_single_index rfl, hadd]
+    rw [Finsupp.sum_single_add_single _ _ _ _ _ hs.symm fun _ ↦ rfl, hadd]
   have hdeg : (m.sum fun k c ↦ k * c) + r = s * n + r := by
-    rw [Finsupp.sum_add_index' (by simp) (by simp [Nat.mul_add]),
-      Finsupp.sum_single_index (by simp), Finsupp.sum_single_index (by simp), Nat.zero_mul,
-      Nat.zero_add]
+    rw [Finsupp.sum_single_add_single _ _ _ _ _ hs.symm Nat.mul_zero, Nat.zero_mul, Nat.zero_add]
   have hmult : m.multinomial = (s * n + r).choose n := by
-    have hsupp : m.support ⊆ {0, s} := fun k hk ↦ by
-      by_contra h
-      simp only [mem_insert, mem_singleton, not_or] at h
-      exact Finsupp.mem_support_iff.1 hk (hm k h.1 h.2)
-    rw [← Finsupp.multinomial_of_support_subset hsupp, Nat.binomial_eq_choose hs.symm, hm0, hms,
-      Nat.choose_symm_add, hadd]
+    rw [← Finsupp.multinomial_of_support_subset Finsupp.support_single_add_single_subset,
+      Nat.binomial_eq_choose hs.symm, hm0, hms, Nat.choose_symm_add, hadd]
   rw [← hmult, ← Finsupp.mul_card_planeForest_count_degrees m hcard hdeg]
   congr 1
   refine Nat.card_congr (Equiv.subtypeEquivRight fun f ↦ ⟨?_, ?_⟩)
@@ -162,7 +155,7 @@ theorem coeff_fussCatalanSeries_pow_eq_card (R : Type*) [Semiring R] (hs : s ≠
     rw [pow_zero, coeff_zero_one, eq_comm, Nat.card_eq_one_iff_exists]
     exact ⟨⟨[], by simp⟩, fun f ↦ Subtype.ext (List.length_eq_zero_iff.1 f.property.1)⟩
   · refine Nat.eq_of_mul_eq_mul_left hpos ?_
-    rw [mul_card_planeForest_count_degrees_eq hs]
+    rw [mul_card_planeForest_count_degrees_eq_mul_choose hs]
     have h := add_mul_coeff_powOf_fussCatalanSeries (A := ℚ) s (r : ℚ) n
     rw [powOf_natCast (constantCoeff_fussCatalanSeries ℚ s), ← Nat.cast_add, Ring.choose_natCast,
       ← map_fussCatalanSeries (Nat.castRingHom ℚ), ← map_pow, coeff_map,
@@ -197,14 +190,12 @@ theorem card_planeTree_count_degrees_eq_fussCatalan (hs : s ≠ 0) (n : ℕ) :
       Nat.fussCatalan s n := by
   refine Nat.eq_of_mul_eq_mul_left (Nat.succ_pos (s * n)) ?_
   rw [Nat.succ_eq_add_one, Nat.mul_fussCatalan, ← Nat.one_mul ((s * n + 1).choose n),
-    ← PlaneForest.mul_card_planeForest_count_degrees_eq hs]
+    ← PlaneForest.mul_card_planeForest_count_degrees_eq_mul_choose hs]
   congr 1
-  -- A tree is a forest of one tree.
-  refine Nat.card_congr
-    (.ofBijective (fun t ↦ ⟨[t.val], by simpa using t.property⟩) ⟨fun t u h ↦ ?_, ?_⟩)
-  · exact Subtype.ext (List.singleton_injective (congrArg Subtype.val h))
-  · rintro ⟨f, hf, h⟩
-    obtain ⟨t, rfl⟩ := List.length_eq_one_iff.1 hf
-    exact ⟨⟨t, by simpa using h⟩, rfl⟩
+  -- The trees are the preimage, under the injective map `t ↦ [t]`, of the forests of one tree.
+  have h := Nat.card_preimage_of_injective (List.singleton_injective (α := PlaneTree Unit))
+    (s := {f : PlaneForest Unit | f.length = 1 ∧ (∀ d ∈ f.degrees, d = 0 ∨ d = s) ∧
+      f.degrees.count s = n}) fun f hf ↦ (List.length_eq_one_iff.1 hf.1).imp fun _ ↦ Eq.symm
+  simpa [-Nat.card_coe_set_eq, Set.coe_ofPred] using h
 
 end TauCeti.PlaneTree
