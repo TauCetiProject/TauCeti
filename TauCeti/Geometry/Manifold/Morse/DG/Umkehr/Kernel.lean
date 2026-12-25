@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Composition
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.IntegralDegree
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.ModTwoDegree
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Restriction
+import TauCeti.Algebra.Homology.Homotopy
 
 /-!
 # The kernel of the Umkehr map of the restriction to a sublevel
@@ -27,8 +28,8 @@ This is the argument of Proposition 5.13 of Barraud, Damian, Humilière and Oanc
 with DG coefficients. Applications to cotangent bundles*, where `M''` is a closed manifold `Q`, `W`
 is a compact domain in `T^*Q` and `ψ` is the projection `π`. It has two steps.
 
-* **Composition.** `(ψ ∘ φ)_! = φ_! ∘ (ψ|_W)_!`, where `φ_!` is the relative Umkehr map from the
-  pair of `W` to that of a sublevel of `M`
+* **Composition.** `((ψ ∘ φ)|_{W₀})_! = φ_! ∘ (ψ|_W)_!`, where `W₀ = {f₀ ≤ a}` is a sublevel of `M`
+  which `φ` maps into `W`, and `φ_!` is the relative Umkehr map from the pair of `W` to that of `W₀`
   (`nonempty_homotopy_dgMorseComplexSublevelUmkehrHom_comp_of_augment_eq`). It is deduced from the
   composition law of Umkehr maps of closed manifolds
   (`nonempty_homotopy_dgMorseComplexUmkehrHom_comp_of_augment_eq`) by projecting onto the superlevel
@@ -54,7 +55,7 @@ composition law needs this only for `f₀`, `f₁` and `f₂`.
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
 * `nonempty_homotopy_dgMorseComplexSublevelUmkehrHom_comp_of_augment_eq`: the composition law
-  `(ψ ∘ φ)_! = φ_! ∘ (ψ|_W)_!`, up to chain homotopy.
+  `((ψ ∘ φ)|_{W₀})_! = φ_! ∘ (ψ|_W)_!`, up to chain homotopy.
 * `exists_homotopy_dgMorseComplexSublevelUmkehrHom_comp_smul_id_of_augment_eq`,
   `exists_homotopy_dgMorseComplexSublevelUmkehrHom_comp_continuousDegree_smul_id`,
   `exists_homotopy_dgMorseComplexSublevelUmkehrHom_comp_smul_id`: `(ψ|_W)_!` has a retraction up to
@@ -236,12 +237,14 @@ variable {E E' E'' : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 /-! ### Chain systems satisfying the conditions on augmentations -/
 
 include K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ in
-/-- **`(ψ ∘ φ)_! = φ_! ∘ (ψ|_W)_!`.** Let `φ : M → M'` map `W₀ = {f₀ ≤ a}` into `W = {f₁ ≤ b}`.
-Under the hypotheses of `nonempty_homotopy_dgMorseComplexUmkehrHom_comp_of_augment_eq`, the Umkehr
-map of the restriction of `ψ` to `W` (`dgMorseComplexSublevelUmkehrHom`), followed by the relative
-Umkehr map of `φ` from the pair of `W` to the pair of `W₀` (`dgMorseSuperlevelComplexUmkehrHom`), is
-chain homotopic to the Umkehr map of `ψ ∘ φ` followed by the projection onto the superlevel complex
-of `-f₀` at `-a`, read through the identifications of the coefficients and of the shifts. -/
+/-- **`((ψ ∘ φ)|_{W₀})_! = φ_! ∘ (ψ|_W)_!`.** Let `φ : M → M'` map `W₀ = {f₀ ≤ a}` into
+`W = {f₁ ≤ b}`. Under the hypotheses of
+`nonempty_homotopy_dgMorseComplexUmkehrHom_comp_of_augment_eq`, the Umkehr map of the restriction of
+`ψ` to `W` (`dgMorseComplexSublevelUmkehrHom`), followed by the relative Umkehr map of `φ` from the
+pair of `W` to the pair of `W₀`
+(`dgMorseSuperlevelComplexUmkehrHom`), is chain homotopic to the Umkehr map of `ψ ∘ φ` followed by
+the projection onto the superlevel complex of `-f₀` at `-a`, read through the identifications of the
+coefficients and of the shifts. -/
 theorem nonempty_homotopy_dgMorseComplexSublevelUmkehrHom_comp_of_augment_eq
     (hnorm : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
       NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) =

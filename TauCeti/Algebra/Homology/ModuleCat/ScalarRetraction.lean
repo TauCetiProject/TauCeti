@@ -20,7 +20,8 @@ unit (`Homotopy.homologyMap_injective_of_isUnit`). A map of degree `d` between c
 gives such a `u` with `r = d`: the Umkehr map, with the direct map as `v`.
 
 Such a retraction passes to a factor of `u`: if `u`, followed by an isomorphism, factors up to
-homotopy through `s`, then `s` has a retraction up to the same scalar (`Homotopy.compInvComp`).
+homotopy through `s`, then `s` has a retraction up to the same scalar (`Homotopy.compInvComp`, in
+`TauCeti.Algebra.Homology.Homotopy`).
 -/
 
 public section
@@ -30,23 +31,6 @@ open CategoryTheory HomologicalComplex
 namespace Homotopy
 
 universe w u
-
-section Factor
-
-variable {V ι : Type*} [Category* V] [Preadditive V] {c : ComplexShape ι}
-  {A B C D E : HomologicalComplex V c}
-
-/-- If `u ≫ w` is chain homotopic to `s ≫ t` with `w` an isomorphism, and `u ≫ z` is chain homotopic
-to `g`, then `s ≫ (t ≫ w⁻¹ ≫ z)` is chain homotopic to `g`. For `g = r • 𝟙` this says that a
-retraction of `u` up to a scalar gives one of the factor `s`. -/
-noncomputable def compInvComp {u : A ⟶ B} {w : B ⟶ D} [hw : IsIso w] {s : A ⟶ C}
-    {t : C ⟶ D} (h : Homotopy (u ≫ w) (s ≫ t)) {z : B ⟶ E} {g : A ⟶ E}
-    (hz : Homotopy (u ≫ z) g) :
-    Homotopy (s ≫ t ≫ inv w ≫ z) g :=
-  (Homotopy.ofEq (Category.assoc _ _ _).symm).trans <|
-    (h.symm.compRight (inv w ≫ z)).trans <| (Homotopy.ofEq (by simp)).trans hz
-
-end Factor
 
 variable {R : Type u} [CommRing R] {ι : Type*} {c : ComplexShape ι}
   {K L : HomologicalComplex (ModuleCat.{w} R) c} {u : K ⟶ L} {v : L ⟶ K} {r : R}
