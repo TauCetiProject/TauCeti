@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Coset.Basic
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 public import TauCeti.GroupTheory.GroupAction.Orbit.FixedPoints
 public import TauCeti.GroupTheory.GroupAction.Quotient.Basic
@@ -235,7 +234,8 @@ private theorem id_smul_mk_one_eq_self_iff_mem_range (i : A →ₜ* B) (b : B) :
 private theorem toConjAct_smul_eq_self_iff_mem_range {i : A →ₜ* B} {δ : B}
     (hC : Set.range i = Subgroup.centralizer {δ}) (b : B) :
     ((ConjAct.toConjAct : B ≃* ConjAct B) : B →* ConjAct B) b • δ = δ ↔ b ∈ Set.range i := by
-  rw [ConjAct.toConjAct_smul_eq_self_iff_mem_centralizer, hC, SetLike.mem_coe]
+  rw [MonoidHom.coe_ofClass, ConjAct.toConjAct_smul_eq_self_iff, hC, SetLike.mem_coe,
+    Subgroup.mem_centralizer_singleton_iff]
 
 end Stabilizer
 
@@ -643,9 +643,14 @@ theorem coe_conjConnectingEquiv_mk_eq_mk
         (inv_mul_smul_mem_of_smul_eq (φ := ((ConjAct.toConjAct : B ≃* ConjAct B) : B →* ConjAct B))
           (by exact toConjAct_smul_eq_self_iff_mem_range hC)
           ConjAct.smul_toConjAct_smul hδ
-          ((ConjAct.coe_toConjAct_smul b δ).trans hbx))) := by
+          -- `show` states the type: the expected one has metavariables, so `rw` cannot run on it.
+          (show ((ConjAct.toConjAct : B ≃* ConjAct B) : B →* ConjAct B) b • δ = x by
+            rw [MonoidHom.coe_ofClass, ConjAct.toConjAct_smul]; exact hbx))) := by
   rw [coe_conjConnectingEquiv_mk]
-  exact orbitConnecting_eq_mk h hi _ hδ _ ((ConjAct.coe_toConjAct_smul b δ).trans hbx)
+  exact orbitConnecting_eq_mk h hi _ hδ _
+    -- `show` states the type: the expected one has metavariables, so `rw` cannot run on it.
+    (show ((ConjAct.toConjAct : B ≃* ConjAct B) : B →* ConjAct B) b • δ = x by
+      rw [MonoidHom.coe_ofClass, ConjAct.toConjAct_smul]; exact hbx)
 
 end Conj
 
