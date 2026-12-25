@@ -20,10 +20,11 @@ acts on `M` through the character `c`.
 Every linear map between comodules of the same weight is a morphism of comodules. Over a domain
 `k`, if `C` is projective over `k`, a torsion-free comodule of weight `d` has no nonzero vector
 of any other weight, so there is no nonzero morphism from a comodule of weight `c ≠ d` to it.
+Hence two nonzero comodules that are free of the same finite rank over `k`, of weights `c` and
+`d`, are isomorphic exactly when `c = d`. In particular two comodules that are free of rank one
+are isomorphic exactly when they have the same weight.
 
-Over a field, a one-dimensional comodule has a unique weight, and two nonzero finite-dimensional
-comodules of the same dimension, of weights `c` and `d`, are isomorphic exactly when `c = d`. In
-particular two one-dimensional comodules are isomorphic exactly when they have the same weight.
+Over a field, a one-dimensional comodule has a unique weight.
 
 Now suppose that the coalgebra `C` over the field `k` is spanned by its group-like elements. For
 a commutative Hopf algebra this says that `C` is the coordinate ring of a diagonalizable group,
@@ -44,12 +45,12 @@ spans in `C`; that line and the resulting decomposition of `C` are in
 * `TauCeti.Comodule.Hom.eq_zero_of_groupLikeWeightSpace_eq_top`: over a domain, with `C`
   projective, there is no nonzero morphism from a comodule of weight `c` to a torsion-free
   comodule of a different weight.
-* `TauCeti.Comodule.existsUnique_groupLikeWeightSpace_eq_top_of_finrank_eq_one`: a one-dimensional
-  comodule has a unique weight.
-* `TauCeti.Comodule.exists_bijective_hom_iff_of_finrank_eq`: over a field, nonzero
-  finite-dimensional comodules of the same dimension, each of a single weight, are isomorphic
-  exactly when their weights agree, and
-  `TauCeti.Comodule.exists_bijective_hom_iff_of_finrank_eq_one`, the one-dimensional case.
+* `TauCeti.Comodule.exists_bijective_hom_iff_of_finrank_eq`: over a domain, with `C` projective,
+  nonzero comodules that are free of the same finite rank, each of a single weight, are
+  isomorphic exactly when their weights agree, and
+  `TauCeti.Comodule.exists_bijective_hom_iff_of_finrank_eq_one`, the case of rank one.
+* `TauCeti.Comodule.existsUnique_groupLikeWeightSpace_eq_top_of_finrank_eq_one`: over a field, a
+  one-dimensional comodule has a unique weight.
 * `TauCeti.Comodule.finrank_eq_one_of_groupLikeSetSpan_eq_top`: over a coalgebra spanned by its
   group-like elements, a simple comodule is one-dimensional.
 * `TauCeti.Comodule.existsUnique_groupLikeWeightSpace_eq_top_of_groupLikeSetSpan_eq_top`: such a
@@ -139,26 +140,17 @@ theorem Hom.eq_zero_of_groupLikeWeightSpace_eq_top {c d : GroupLike k C}
 
 end Domain
 
+section Free
+
 variable {k : Type u} {C : Type v} {M : Type w} {N : Type x}
-variable [Field k] [AddCommGroup C] [Module k C] [Coalgebra k C]
-variable [AddCommGroup M] [Module k M] [Comodule k C M]
-variable [AddCommGroup N] [Module k N] [Comodule k C N]
+variable [CommRing k] [IsDomain k] [AddCommGroup C] [Module k C] [Coalgebra k C]
+variable [Module.Projective k C]
+variable [AddCommGroup M] [Module k M] [Module.Free k M] [Comodule k C M]
+variable [AddCommGroup N] [Module k N] [Module.Free k N] [Comodule k C N]
 
-/-! ### One-dimensional comodules -/
-
-/-- **A one-dimensional comodule has a unique weight:** its coaction is `m ↦ m ⊗ c` for exactly
-one group-like element `c`. For a coordinate Hopf algebra, `c` is the character by which the
-group acts on the line. -/
-theorem existsUnique_groupLikeWeightSpace_eq_top_of_finrank_eq_one
-    (h : Module.finrank k M = 1) :
-    ∃! c : GroupLike k C, GroupLike.weightSpace (M := M) c = ⊤ := by
-  simpa only [Subcomodule.top_toSubmodule, top_le_iff] using
-    Subcomodule.existsUnique_le_groupLikeWeightSpace_of_finrank_eq_one
-      (⊤ : Subcomodule k C M) (by rwa [Subcomodule.top_toSubmodule, finrank_top])
-
-/-- **Comodules of a single weight are classified by their weights and dimensions:** over a
-field, two nonzero finite-dimensional comodules of the same dimension, of weights `c` and `d`,
-are isomorphic exactly when `c = d`. -/
+/-- **Comodules of a single weight are classified by their weights and ranks:** over a domain
+`k`, if the coalgebra `C` is projective over `k`, two nonzero comodules that are free of the same
+finite rank over `k`, of weights `c` and `d`, are isomorphic exactly when `c = d`. -/
 theorem exists_bijective_hom_iff_of_finrank_eq [Module.Finite k M] [Module.Finite k N]
     [Nontrivial M] (h : Module.finrank k M = Module.finrank k N) {c d : GroupLike k C}
     (hc : GroupLike.weightSpace (M := M) c = ⊤) (hd : GroupLike.weightSpace (M := N) d = ⊤) :
@@ -172,8 +164,9 @@ theorem exists_bijective_hom_iff_of_finrank_eq [Module.Finite k M] [Module.Finit
     rw [Hom.coe_ofGroupLikeWeightSpaceEqTop]
     exact e.bijective
 
-/-- **One-dimensional comodules are classified by their weights:** two one-dimensional comodules
-of weights `c` and `d` are isomorphic exactly when `c = d`. -/
+/-- **Comodules of rank one are classified by their weights:** over a domain `k`, if the
+coalgebra `C` is projective over `k`, two comodules that are free of rank one over `k`, of
+weights `c` and `d`, are isomorphic exactly when `c = d`. -/
 theorem exists_bijective_hom_iff_of_finrank_eq_one (hM : Module.finrank k M = 1)
     (hN : Module.finrank k N = 1) {c d : GroupLike k C}
     (hc : GroupLike.weightSpace (M := M) c = ⊤) (hd : GroupLike.weightSpace (M := N) d = ⊤) :
@@ -182,6 +175,24 @@ theorem exists_bijective_hom_iff_of_finrank_eq_one (hM : Module.finrank k M = 1)
   have := Module.finite_of_finrank_eq_succ hN
   have := Module.nontrivial_of_finrank_eq_succ hM
   exists_bijective_hom_iff_of_finrank_eq (hM.trans hN.symm) hc hd
+
+end Free
+
+variable {k : Type u} {C : Type v} {M : Type w}
+variable [Field k] [AddCommGroup C] [Module k C] [Coalgebra k C]
+variable [AddCommGroup M] [Module k M] [Comodule k C M]
+
+/-! ### One-dimensional comodules -/
+
+/-- **A one-dimensional comodule has a unique weight:** its coaction is `m ↦ m ⊗ c` for exactly
+one group-like element `c`. For a coordinate Hopf algebra, `c` is the character by which the
+group acts on the line. -/
+theorem existsUnique_groupLikeWeightSpace_eq_top_of_finrank_eq_one
+    (h : Module.finrank k M = 1) :
+    ∃! c : GroupLike k C, GroupLike.weightSpace (M := M) c = ⊤ := by
+  simpa only [Subcomodule.top_toSubmodule, top_le_iff] using
+    Subcomodule.existsUnique_le_groupLikeWeightSpace_of_finrank_eq_one
+      (⊤ : Subcomodule k C M) (by rwa [Subcomodule.top_toSubmodule, finrank_top])
 
 /-! ### Coalgebras spanned by their group-like elements -/
 
