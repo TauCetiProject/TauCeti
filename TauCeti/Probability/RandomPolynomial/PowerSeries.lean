@@ -13,6 +13,9 @@ public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Covariance
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.FallingFactorial
+import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.Probability.Distributions.Gaussian.Series
 
 /-!
@@ -78,10 +81,6 @@ private theorem summable_pow_two_mul_of_lt_one :
   exact summable_geometric_of_lt_one (by positivity)
     (pow_lt_one₀ r.coe_nonneg (by exact_mod_cast hr) two_ne_zero)
 
-private theorem norm_mul_lt_one {s t : ℝ} (hs : |s| < 1) (ht : |t| < 1) : ‖s * t‖ < 1 := by
-  rw [Real.norm_eq_abs, abs_mul]
-  exact (mul_le_of_le_one_left (abs_nonneg t) hs.le).trans_lt ht
-
 variable (ha : ∀ k, HasLaw (a k) (gaussianReal 0 1) P) (hind : iIndepFun a P)
 include ha hind
 
@@ -93,7 +92,7 @@ theorem randomPowerSeries_covariance_of_standardNormal {s t : ℝ} (hs : |s| < 1
   rw [(randomPowerSeries_isGaussianProcess (c := fun _ ↦ 1) ha hind
     summable_pow_two_mul_of_lt_one).2.2 s t (ENNReal.ofReal_lt_one.2 hs)
     (ENNReal.ofReal_lt_one.2 ht)]
-  simpa using tsum_geometric_of_norm_lt_one (norm_mul_lt_one hs ht)
+  simpa using tsum_geometric_of_norm_lt_one (norm_mul_lt_one s t hs ht.le)
 
 /-- **The cross-covariance kernel of a power series with standard normal coefficients and its
 derivative.** For `|s|, |t| < 1`, the covariance of `∑' k, a k * s ^ k` and
@@ -106,7 +105,7 @@ theorem randomPowerSeries_covariance_deriv_of_standardNormal {s t : ℝ} (hs : |
     (ENNReal.ofReal_lt_one.2 hs) (ENNReal.ofReal_lt_one.2 ht)]
   -- the term of index `0` vanishes, and the term of index `n + 1` is `s (n + 1) (s t)ⁿ`
   refine ((hasSum_nat_add_iff' 1).1 ?_).tsum_eq
-  convert ((hasSum_choose_mul_geometric_of_norm_lt_one 1 (norm_mul_lt_one hs ht)).mul_left s)
+  convert ((hasSum_choose_mul_geometric_of_norm_lt_one 1 (norm_mul_lt_one s t hs ht.le)).mul_left s)
     using 1
   · ext n
     simp only [NNReal.coe_one, one_mul, Nat.choose_one_right, add_tsub_cancel_right]
@@ -124,22 +123,13 @@ theorem randomPowerSeries_covariance_deriv_deriv_of_standardNormal {s t : ℝ} (
       (1 + s * t) / (1 - s * t) ^ 3 := by
   rw [randomPowerSeries_covariance_deriv_deriv (c := fun _ ↦ 1) ha hind
     summable_pow_two_mul_of_lt_one (ENNReal.ofReal_lt_one.2 hs) (ENNReal.ofReal_lt_one.2 ht)]
-  have hx := norm_mul_lt_one hs ht
-  have hne : 1 - s * t ≠ 0 := by
-    have := (Real.norm_eq_abs _ ▸ hx : |s * t| < 1)
-    linarith [le_abs_self (s * t)]
   refine ((hasSum_nat_add_iff' 1).1 ?_).tsum_eq
-  -- `(n + 1)² = n² + 2 n + 1` splits the series into three known ones
-  convert ((hasSum_sq_mul_geometric_of_norm_lt_one hx).add
-    ((hasSum_coe_mul_geometric_of_norm_lt_one hx).mul_left 2)).add
-    (hasSum_geometric_of_norm_lt_one hx) using 1
+  convert hasSum_succ_sq_mul_geometric_of_norm_lt_one (norm_mul_lt_one s t hs ht.le) using 1
   · ext n
     simp only [NNReal.coe_one, one_mul, add_tsub_cancel_right]
     push_cast
     ring
   · simp
-    field_simp
-    ring
 
 /-- **The Gram expression of a power series with standard normal coefficients.** For `|t| < 1`,
 the covariances `q(v, v)`, `q(v, w)` and `q(w, w)` of `F t = ∑' k, a k * t ^ k` and
@@ -237,14 +227,7 @@ theorem randomPowerSeries_covariance_deriv_deriv_of_invFactorial (s t : ℝ) :
   set x := s * t
   -- the series `∑ n xⁿ / n!` is `x exp x`
   have h1 : HasSum (fun n : ℕ ↦ n * (x ^ n / n !)) (x * Real.exp x) := by
-    refine (hasSum_nat_add_iff' 1).1 ?_
-    convert (hasSum_pow_div_factorial x).mul_left x using 1
-    · ext n
-      rw [Nat.factorial_succ]
-      push_cast
-      field_simp
-      ring
-    · simp
+    simpa [mul_div_assoc] using Real.hasSum_descFactorial_mul_pow_div_factorial x 1
   refine ((hasSum_nat_add_iff' 1).1 ?_).tsum_eq
   -- `(n + 1)² / (n + 1)! = n / n! + 1 / n!`
   convert h1.add (hasSum_pow_div_factorial x) using 1
