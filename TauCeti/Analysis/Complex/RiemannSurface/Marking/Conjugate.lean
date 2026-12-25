@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.Conjugate
 public import TauCeti.Analysis.Complex.RiemannSurface.Marking
-public import TauCeti.Geometry.Manifold.Orientation.ReversingInverse
 import TauCeti.Geometry.Diffeomorphism.Composition
 import TauCeti.Geometry.Manifold.Complex.Diffeomorph
 import TauCeti.Geometry.Manifold.SmoothAmbientIsotopic.Composition
@@ -31,9 +30,10 @@ ambient isotopy of markings.
 * `TauCeti.MarkedRiemannSurface.Equivalent.precompReversing` transports marked equivalence.
 * `TauCeti.MarkedRiemannSurface.precompReversing_precompReversing_equivalent` composes two
   reversing changes on representatives up to smooth marked equivalence.
-* `TauCeti.MarkedRiemannSurface.precompReversing_precomp` and
-  `TauCeti.MarkedRiemannSurface.precomp_precompReversing` compose changes of opposite orientations
-  on representatives.
+* `TauCeti.MarkedRiemannSurface.precomp_precompReversing` composes a reversing change followed by a
+  preserving change on representatives.
+* `TauCeti.MarkedRiemannSurface.precompReversing_precomp` composes a preserving change followed by a
+  reversing change on representatives.
 * `Diffeomorph.changeReferenceReversing` is the induced equivalence of marked classes.
 * `Diffeomorph.changeReferenceReversing_symm` identifies its inverse with the change along `φ.symm`.
 * `TauCeti.MarkedRiemannSurface.precompReversing_equivalent_precompReversing_iff` characterizes
@@ -293,7 +293,7 @@ theorem _root_.Diffeomorph.changeReferenceReversing_changeReferenceReversing
 /-- A preserving change after a reversing change gives the reversing precomposition along
 the composite on representatives. -/
 @[simp]
-theorem precompReversing_precomp (X : MarkedRiemannSurface.{v} o)
+theorem precomp_precompReversing (X : MarkedRiemannSurface.{v} o)
     (φ : S' ≃ₘ⟮I', I⟯ S) (ψ : S'' ≃ₘ⟮I'', I'⟯ S')
     (hφ : ∀ x, o'.IsOrientationReversingAt o φ x)
     (hψ : ∀ x, o''.IsOrientationPreservingAt o' ψ x) :
@@ -308,7 +308,7 @@ theorem precompReversing_precomp (X : MarkedRiemannSurface.{v} o)
 /-- A reversing change after a preserving change gives the reversing precomposition along
 the composite on representatives. -/
 @[simp]
-theorem precomp_precompReversing (X : MarkedRiemannSurface.{v} o)
+theorem precompReversing_precomp (X : MarkedRiemannSurface.{v} o)
     (φ : S' ≃ₘ⟮I', I⟯ S) (ψ : S'' ≃ₘ⟮I'', I'⟯ S')
     (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x)
     (hψ : ∀ x, o''.IsOrientationReversingAt o' ψ x) :
@@ -333,7 +333,7 @@ theorem _root_.Diffeomorph.changeReference_changeReferenceReversing
         simpa only [Diffeomorph.coe_trans] using fun x ↦ (hφ (ψ x)).comp_preserving (hψ x)) q :=
   Quotient.inductionOn q fun X ↦ by
     simp only [Diffeomorph.changeReferenceReversing_mk, Diffeomorph.changeReference_mk,
-      precompReversing_precomp]
+      precomp_precompReversing]
 
 /-- A reversing change after a preserving change gives the reversing change along the composite. -/
 @[simp]
@@ -347,6 +347,6 @@ theorem _root_.Diffeomorph.changeReferenceReversing_changeReference
         simpa only [Diffeomorph.coe_trans] using fun x ↦ (hφ (ψ x)).comp_reversing (hψ x)) q :=
   Quotient.inductionOn q fun X ↦ by
     simp only [Diffeomorph.changeReference_mk, Diffeomorph.changeReferenceReversing_mk,
-      precomp_precompReversing]
+      precompReversing_precomp]
 
 end TauCeti.MarkedRiemannSurface

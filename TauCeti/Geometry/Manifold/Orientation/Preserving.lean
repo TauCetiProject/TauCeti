@@ -13,6 +13,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 public import TauCeti.Geometry.Diffeomorphism.Group
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
+import TauCeti.Geometry.Manifold.MFDeriv.OfCompLeft
 import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
@@ -36,6 +37,12 @@ orientation everywhere has all its integer powers orientation preserving
 `n ≠ 0`. Likewise,
 the inverse of a partial diffeomorphism, such as a chart, preserves orientation at the points of its
 target where the partial diffeomorphism does (`IsOrientationPreservingAt.partialDiffeomorph_symm`).
+
+The inverse of a diffeomorphism `e` reverses orientations at `y` when `e` reverses them at
+`e.symm y` (`IsOrientationReversingAt.diffeomorph_symm`). This counterpart to the preserving inverse
+lemma applies at every regularity, including `n = 0`, since the invertible forward derivative and
+continuity of the inverse give differentiability there. It supplies the inverse orientation
+condition for reversing changes of reference surface.
 
 For orientation lifts whose model orientations correspond under a linear equivalence of the model
 spaces, the chart signs of the lifts compensate the sign of the coordinate Jacobian of an
@@ -538,6 +545,30 @@ theorem IsOrientationPreservingAt.diffeomorph_symm [IsManifold I 1 M] [IsManifol
   have hid : ⇑e ∘ ⇑e.symm = id := funext e.apply_symm_apply
   rw [hid]
   exact isOrientationPreservingAt_id o' y
+
+/-- The inverse of a `C^n` diffeomorphism `e` reverses orientations at `y` when `e` reverses them
+at `e.symm y`. -/
+theorem IsOrientationReversingAt.diffeomorph_symm [IsManifold I 1 M] [IsManifold I' 1 M']
+    {o : Manifold.Orientation I M ι} {o' : Manifold.Orientation I' M' ι} {n : WithTop ℕ∞}
+    {e : M ≃ₘ^n⟮I, I'⟯ M'} {y : M'} (h : IsOrientationReversingAt o o' e (e.symm y)) :
+    IsOrientationReversingAt o' o e.symm y := by
+  have hinv := h.isInvertible_mfderiv
+  have he := (mdifferentiableAt_of_isInvertible_mfderiv hinv).hasMFDerivAt
+  obtain ⟨D, hD⟩ := hinv
+  rw [← hD] at he
+  have hid : ⇑e ∘ ⇑e.symm = id := funext e.apply_symm_apply
+  have hcomp : HasMFDerivWithinAt I' I' (⇑e ∘ ⇑e.symm) Set.univ y
+      (ContinuousLinearMap.id ℝ (TangentSpace I' y)) := by
+    rw [hid]
+    exact hasMFDerivWithinAt_id Set.univ y
+  have hsymm : MDifferentiableAt I' I e.symm y :=
+    (hasMFDerivWithinAt_univ.mp (HasMFDerivWithinAt.of_comp_of_leftInverse
+      (L := D.symm.toContinuousLinearMap) he e.symm.continuous.continuousAt.continuousWithinAt
+      hcomp D.left_inv)).mdifferentiableAt
+  have hp := (isOrientationPreservingAt_neg_right o o' e (e.symm y)).mpr h
+  refine (isOrientationPreservingAt_neg_left o' o e.symm y).mp (hp.of_comp ?_ hsymm)
+  rw [hid]
+  exact isOrientationPreservingAt_id (-o') y
 
 /-- The inverse of a `C^n` partial diffeomorphism `Φ`, `n ≠ 0`, preserves orientations at a point
 `y` of its target when `Φ` preserves them at `Φ.symm y`. -/
