@@ -29,7 +29,7 @@ it on the pieces cut out by previous polynomials.
 * `MvPolynomial.BisectsFinset f S`: `f` bisects the finite set `S`.
 * `MvPolynomial.bisectsFinset_iff_bisects_sum_dirac`: bisecting a finite set is bisecting its
   counting measure `∑ x ∈ S, dirac x`, which gives each set the number of points of `S` in it
-  (`TauCeti.sum_dirac_apply_eq_card_filter`).
+  (`Finset.sum_dirac_apply_eq_card_filter`).
 * `MvPolynomial.bisects_iff_measure_posSet_eq_measure_negSet`: for a finite measure that does not
   charge the zero set, bisecting means that the two open sides have equal measure.
 * `MvPolynomial.Bisects.neg`, `MvPolynomial.Bisects.smul`, `MvPolynomial.bisects_zero`: bisection
@@ -93,8 +93,8 @@ theorem bisectsFinset_iff_bisects_sum_dirac [LT R] [DecidableLT R] [MeasurableSp
     [MeasurableSingletonClass (σ → R)] {f : MvPolynomial σ R} {S : Finset (σ → R)} :
     BisectsFinset f S ↔ Bisects f (∑ x ∈ S, Measure.dirac x) := by
   classical
-  rw [bisectsFinset_iff, bisects_iff, TauCeti.sum_dirac_apply_eq_card_filter,
-    TauCeti.sum_dirac_apply_eq_card_filter, TauCeti.sum_dirac_apply_eq_card_filter]
+  rw [bisectsFinset_iff, bisects_iff, Finset.sum_dirac_apply_eq_card_filter,
+    Finset.sum_dirac_apply_eq_card_filter, Finset.sum_dirac_apply_eq_card_filter]
   simp only [mem_posSet, mem_negSet, mem_univ, Finset.filter_true]
   norm_cast
 

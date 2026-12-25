@@ -10,6 +10,8 @@ public import TauCeti.Geometry.PolynomialPartitioning.HamSandwich
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.Data.Nat.Choose.Bounds
+import TauCeti.Algebra.Order.Field.GeomSum
+import TauCeti.Analysis.SpecialFunctions.Log.Base
 import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
@@ -52,6 +54,9 @@ bound `2 n² 2^(J/n)`.
 * Haim Kaplan, Jiří Matoušek and Micha Sharir, *Simple proofs of classical theorems in discrete
   geometry via the Guth–Katz polynomial partitioning technique*, Discrete Comput. Geom. 48 (2012),
   Theorem 2.6.
+* Larry Guth, *The polynomial method*, lecture notes for MIT 18.S997 (Fall 2012), lecture
+  *Polynomial cell decompositions*, Theorems 1.1 and 5.1, for partitioning with a prescribed
+  bound on the degree.
 -/
 
 public section
@@ -102,13 +107,13 @@ private theorem sum_floor_le {n : ℕ} (hn : n ≠ 0) (J : ℕ) :
       calc 1 / (2 * n : ℝ) = 1 / 2 * (1 / n) := by ring
         _ ≤ Real.log 2 * (1 / n) := by gcongr
     linarith
-  -- The geometric series: `(a - 1) ∑_{j < J} a^j = a^J - 1`.
-  have hgeom := geom_sum_mul a J
-  have hS : 0 ≤ ∑ j ∈ range J, a ^ j := sum_nonneg fun j _ => by positivity
+  -- The geometric series: `∑_{j < J} a^j ≤ a^J / (a - 1) ≤ 2 n a^J`.
+  have ha0 : 0 < a - 1 := lt_of_lt_of_le (by positivity) ha1
   have hsum : ∑ j ∈ range J, a ^ j ≤ 2 * n * a ^ J := by
-    have h1 : (∑ j ∈ range J, a ^ j) * (1 / (2 * n)) ≤ a ^ J := by
-      nlinarith [mul_le_mul_of_nonneg_left ha1 hS]
-    rwa [mul_one_div, div_le_iff₀ (by positivity), mul_comm (a ^ J)] at h1
+    refine (TauCeti.geom_sum_le_pow_div_sub_one (by linarith) J).trans ?_
+    rw [div_le_iff₀ ha0]
+    calc a ^ J = 2 * n * a ^ J * (1 / (2 * n)) := by field_simp
+      _ ≤ 2 * n * a ^ J * (a - 1) := by gcongr
   calc ∑ j ∈ range J, (⌊(n : ℝ) * 2 ^ ((j : ℝ) / n)⌋₊ : ℝ)
       ≤ ∑ j ∈ range J, (n : ℝ) * a ^ j :=
         sum_le_sum fun j _ => (ha j).symm ▸ Nat.floor_le (by positivity)
@@ -177,7 +182,7 @@ theorem exists_partitioning_polynomials_finset [Nonempty σ] (S : Finset (σ →
   obtain ⟨f, hf0, hfD, hf⟩ := exists_partitioning_polynomials (∑ x ∈ S, Measure.dirac x) J
   refine ⟨f, hf0, hfD, fun s => ?_⟩
   have := hf s
-  simp only [TauCeti.sum_dirac_apply_eq_card_filter, Set.mem_univ, Finset.filter_true] at this
+  simp only [Finset.sum_dirac_apply_eq_card_filter, Set.mem_univ, Finset.filter_true] at this
   exact_mod_cast this
 
 /-- For `x > 0` and `J = ⌊n log₂ x⌋ ≥ 1`, `2^(J/n) ≤ x`. -/
@@ -194,13 +199,8 @@ private theorem two_rpow_floor_mul_logb_div_le {n : ℕ} {x : ℝ} (hx : 0 < x)
 private theorem inv_two_pow_floor_mul_logb_le {n : ℕ} {x : ℝ} (hx : 0 < x) :
     ((2 : ℝ) ^ ⌊n * Real.logb 2 x⌋₊)⁻¹ ≤ 2 / x ^ n := by
   set J := ⌊n * Real.logb 2 x⌋₊
-  have hxn : x ^ n < 2 ^ (J + 1) :=
-    calc x ^ n = (2 : ℝ) ^ (n * Real.logb 2 x) := by
-          rw [mul_comm, Real.rpow_mul zero_le_two, Real.rpow_logb two_pos (by norm_num) hx,
-            Real.rpow_natCast]
-      _ < 2 ^ (((J + 1 : ℕ)) : ℝ) :=
-          Real.rpow_lt_rpow_of_exponent_lt one_lt_two (by exact_mod_cast Nat.lt_floor_add_one _)
-      _ = 2 ^ (J + 1) := Real.rpow_natCast _ _
+  have hxn : x ^ n < 2 ^ (J + 1) := by
+    simpa only [J, Real.logb_pow] using Real.lt_pow_natFloor_logb_add_one one_lt_two (pow_pos hx n)
   rw [inv_le_iff_one_le_mul₀ (by positivity), div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
   linarith [pow_succ' (2 : ℝ) J]
 
