@@ -5,8 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Distance
+public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Space
+import Mathlib.Topology.Maps.Proper.CompactlyGenerated
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Compactness
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Continuity
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.TotallyBounded
+import TauCeti.Topology.Maps.Proper.CompactClosure
+import TauCeti.Topology.UniformSpace.Complete
 
 /-!
 # Compactness for the rooted Gromov–Hausdorff–Prokhorov distance
@@ -18,8 +23,14 @@ and compactness of `Y` gives a limit root. In these convergence statements only 
 compact; for total boundedness, each space of the family has to be totally bounded. Nothing is
 assumed on the roots, which need not lie in the supports of the measures.
 
-The statements are about sequences and indexed families of spaces, with `TauCeti.rootedGHPEDist` and
-`TauCeti.ghpEDist`, so that the spaces may be given in any form.
+The first statements are about sequences and indexed families of spaces, with
+`TauCeti.rootedGHPEDist` and `TauCeti.ghpEDist`, so that the spaces may be given in any form.
+
+On the space `TauCeti.RootedGHPSpace` of rooted classes, compactness says that the map to
+`TauCeti.GHPSpace` that forgets the root is proper. So a set of rooted classes has compact closure
+exactly when its set of unrooted classes has (`IsProperMap.isCompact_closure_image_iff`), and the
+space of rooted classes is complete because `TauCeti.GHPSpace` is. Forgetting the measure as well,
+compactness is read on the carriers, in Mathlib's Gromov–Hausdorff space.
 
 ## Main results
 
@@ -35,6 +46,14 @@ The statements are about sequences and indexed families of spaces, with `TauCeti
 * `TauCeti.exists_finite_forall_exists_rootedGHPEDist_lt`: when open sets are measurable,
   uniform bounds on the distances, the total masses and the covering numbers at every radius give
   total boundedness.
+* `TauCeti.RootedGHPSpace.isProperMap_forgetRoot`: forgetting the root is a proper map. In
+  particular the preimage of a compact set of classes is compact (`IsCompact.preimage_forgetRoot`).
+* `IsCompact.preimage_toGHSpace_forgetRoot`: the rooted classes whose carrier lies in a compact
+  subset of the Gromov–Hausdorff space form a compact set.
+* `TauCeti.isCompact_closure_range_toRootedGHPSpace_of_uniform_finite_cover`: the classes of a
+  family of rooted compact metric probability spaces with uniformly bounded diameters and uniform
+  finite covers form a set with compact closure, whatever the roots and the measures.
+* `TauCeti.RootedGHPSpace.completeSpace`: the space of rooted classes is complete.
 
 ## References
 
@@ -184,5 +203,60 @@ theorem exists_finite_forall_exists_rootedGHPEDist_lt [∀ i, PseudoMetricSpace 
   exact mem_iUnion₂.2 ⟨z, hz, Metric.mem_eball.2 (hyz.trans_lt hrδ)⟩
 
 end Family
+
+section Classes
+
+/-- **Compactness is inherited from the unrooted classes.** The rooted classes whose unrooted class
+lies in a compact set form a compact set, with no condition on the roots. -/
+theorem _root_.IsCompact.preimage_forgetRoot {A : Set GHPSpace} (hA : IsCompact A) :
+    IsCompact (RootedGHPSpace.forgetRoot ⁻¹' A) := by
+  refine isCompact_iff_isSeqCompact.2 fun p hp ↦ ?_
+  obtain ⟨q, hq, φ, hφ, h⟩ := hA.tendsto_subseq hp
+  have hlim : Tendsto (fun n ↦ ghpEDist ((p (φ n)).measure : Measure (p (φ n)).Rep)
+      (q.measure : Measure q.Rep)) atTop (𝓝 0) := by
+    simpa only [← ProbabilityMeasure.edist_toGHPSpace, ← RootedGHPSpace.forgetRoot_def,
+      GHPSpace.toGHPSpace_rep, Function.comp_apply] using tendsto_iff_edist_tendsto_0.1 h
+  obtain ⟨y, ψ, hψ, hy⟩ := hlim.exists_subseq_tendsto_rootedGHPEDist fun n ↦ (p (φ n)).root
+  refine ⟨toRootedGHPSpace q.Rep y q.measure, by simpa using hq, φ ∘ ψ, hφ.comp hψ,
+    tendsto_iff_edist_tendsto_0.2 ?_⟩
+  simpa only [← edist_toRootedGHPSpace, RootedGHPSpace.toRootedGHPSpace_rep, Function.comp_apply]
+    using hy
+
+/-- **Forgetting the root is a proper map** to the Gromov–Hausdorff–Prokhorov space. In particular,
+a set of rooted classes has compact closure exactly when its set of unrooted classes has
+(`IsProperMap.isCompact_closure_image_iff`). -/
+theorem RootedGHPSpace.isProperMap_forgetRoot : IsProperMap RootedGHPSpace.forgetRoot :=
+  isProperMap_iff_isCompact_preimage.2
+    ⟨RootedGHPSpace.continuous_forgetRoot, fun _ ↦ .preimage_forgetRoot⟩
+
+/-- **Compactness is read on the carriers.** The classes of rooted compact metric probability spaces
+whose carrier lies in a compact subset of the Gromov–Hausdorff space form a compact set, with no
+condition on the roots and the probability measures. -/
+theorem _root_.IsCompact.preimage_toGHSpace_forgetRoot {A : Set GromovHausdorff.GHSpace}
+    (hA : IsCompact A) : IsCompact ((fun p : RootedGHPSpace ↦ p.forgetRoot.toGHSpace) ⁻¹' A) :=
+  hA.preimage_toGHSpace.preimage_forgetRoot
+
+/-- **The compactness criterion for rooted classes.** The classes of a family of rooted compact
+metric probability spaces have compact closure in the rooted Gromov–Hausdorff–Prokhorov space if the
+diameters are uniformly bounded and the carriers have uniform finite covers by balls at each radius
+of a sequence tending to zero. The roots and the probability measures are arbitrary. -/
+theorem isCompact_closure_range_toRootedGHPSpace_of_uniform_finite_cover {ι : Type*}
+    {X : ι → Type*} [∀ i, MetricSpace (X i)] [∀ i, CompactSpace (X i)]
+    [∀ i, MeasurableSpace (X i)] [∀ i, BorelSpace (X i)] (x : ∀ i, X i)
+    (μ : ∀ i, ProbabilityMeasure (X i)) {D : ℝ} {r : ℕ → ℝ} {N : ℕ → ℕ}
+    (hr : Tendsto r atTop (𝓝 0)) (hdiam : ∀ i, Metric.diam (univ : Set (X i)) ≤ D)
+    (hcover : ∀ i n, ∃ C : Finset (X i), C.card ≤ N n ∧ univ ⊆ ⋃ z ∈ C, Metric.ball z (r n)) :
+    IsCompact (closure (range fun i ↦ toRootedGHPSpace (X i) (x i) (μ i))) := by
+  have (i : ι) : Nonempty (X i) := ⟨x i⟩
+  rw [← RootedGHPSpace.isProperMap_forgetRoot.isCompact_closure_image_iff, ← range_comp]
+  simpa only [Function.comp_def, RootedGHPSpace.forgetRoot_toRootedGHPSpace] using
+    isCompact_closure_range_toGHPSpace_of_uniform_finite_cover μ hr hdiam hcover
+
+/-- **The rooted Gromov–Hausdorff–Prokhorov space is complete.** -/
+instance RootedGHPSpace.completeSpace : CompleteSpace RootedGHPSpace :=
+  RootedGHPSpace.isProperMap_forgetRoot.completeSpace_of_uniformContinuous
+    RootedGHPSpace.lipschitzWith_forgetRoot.uniformContinuous
+
+end Classes
 
 end TauCeti
