@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Analysis.Normed.Operator.SmulRight
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
