@@ -12,13 +12,13 @@ public import TauCeti.Algebra.Module.Lattice.LengthIndex
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
 public import TauCeti.LinearAlgebra.TensorProduct.Lattice
 import Mathlib.Data.Fin.Tuple.Sort
-import Mathlib.RingTheory.OrderOfVanishing.Noetherian
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
+import TauCeti.RingTheory.OrderOfVanishing.Basic
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 
 /-!
@@ -354,8 +354,7 @@ theorem lengthIndex_inf_sub_lengthIndex_inf_le_mul {n : ℤ}
   obtain ⟨t, π, ht, hπ, -⟩ := exists_units_maximalIdeal_smul_eq R K V
   have hn := lengthIndex_inf_sub_lengthIndex_inf_le K
     ((forall_latticeElementaryDivisors_le_iff ht hπ).1 h) hPQ
-  rwa [Units.val_zpow_eq_zpow_val, hπ, map_zpow₀, Ring.ordFrac_irreducible ht, WithZero.log_zpow,
-    WithZero.log_exp, smul_eq_mul, mul_one] at hn
+  rwa [Units.val_zpow_eq_zpow_val, hπ, Ring.log_ordFrac_zpow_of_prime ht.prime] at hn
 
 /-- If all elementary divisors of `(L, M)` are at least `n`, then for subspaces `P ≤ Q` the index of
 the intersections with `Q` exceeds the index of the intersections with `P` by at least
@@ -417,8 +416,8 @@ theorem lengthIndex_eq_sum_latticeElementaryDivisors :
     simpa [B, hbc, Matrix.diagonal_apply] using h
   have := lengthIndex_map_right_self_eq_log_ordFrac_det K L (g := g)
     (hdet ▸ zpow_ne_zero _ ht₀)
-  rw [hM, hdet, map_zpow₀, Ring.ordFrac_irreducible ht, WithZero.log_zpow, WithZero.log_exp] at this
-  rw [this, hD, smul_eq_mul, mul_one, Finset.sum_map_val]
+  rw [hM, hdet, Ring.log_ordFrac_zpow_of_prime ht.prime] at this
+  rw [this, hD, Finset.sum_map_val]
 
 end Inclusion
 

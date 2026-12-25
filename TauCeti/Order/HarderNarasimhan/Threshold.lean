@@ -50,6 +50,8 @@ Harder–Narasimhan filtration.
   Harder–Narasimhan series is the threshold piece at the slope of this step.
 * `TauCeti.RankDegree.IsHNSeries.isThresholdPiece_succ_iff`: the common end of two consecutive steps
   is the threshold piece at `μ` exactly when `μ` lies between their slopes.
+* `TauCeti.RankDegree.IsHNSeries.isThresholdPiece_succ_min`: for `ν` larger than the slope of the
+  later step, this is the case at the minimum of `ν` and the slope of the earlier step.
 * `TauCeti.RankDegree.IsHNSeries.exists_eq_of_isThresholdPiece`: every threshold piece of
   `[p.head, p.last]` is a term of the Harder–Narasimhan series `p`.
 * `TauCeti.RankDegree.IsHNSeries.slope_eraseLast_last_le`: the last step of a Harder–Narasimhan
@@ -235,6 +237,16 @@ theorem IsHNSeries.isThresholdPiece_succ_iff {D : RankDegree L 𝕜} {p : LTSeri
   · exact (hp.strictAnti_slope.antitone (Fin.castSucc_le_castSucc_iff.1 (hij.ge.trans hk))).trans_lt
       h
   · exact h.trans (hp.strictAnti_slope.antitone (Fin.succ_le_succ_iff.1 hk))
+
+/-- For consecutive steps `i` and `j` of a Harder–Narasimhan series and `ν` larger than the slope of
+the step `j`, the common end `p i.succ` of the two steps is the threshold piece of
+`[p.head, p.last]` at the minimum of `ν` and the slope of the step `i`. -/
+theorem IsHNSeries.isThresholdPiece_succ_min {D : RankDegree L 𝕜} {p : LTSeries L}
+    (hp : D.IsHNSeries p) {i j : Fin p.length} (hij : i.succ = j.castSucc) {ν : 𝕜}
+    (hν : D.slope (p j.castSucc) (p j.succ) < ν) :
+    D.IsThresholdPiece p.head p.last (min (D.slope (p i.castSucc) (p i.succ)) ν) (p i.succ) :=
+  (hp.isThresholdPiece_succ_iff hij).2
+    ⟨lt_min (hp.strictAnti_slope (Fin.succ_le_castSucc_iff.1 hij.le)) hν, min_le_left _ _⟩
 
 /-- Every threshold piece of `[p.head, p.last]`, for a Harder–Narasimhan series `p`, is a term of
 `p`. -/

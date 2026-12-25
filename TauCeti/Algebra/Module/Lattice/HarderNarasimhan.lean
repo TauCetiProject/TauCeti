@@ -37,6 +37,9 @@ the end of the file verifies it for a twist at one place.
 
 ## Main results
 
+* `Submodule.weightedLengthIndex_add_weightedLengthIndex`, `Submodule.weightedLengthIndex_map`: the
+  weighted index is additive in the lattices and invariant under injective linear maps. These give
+  the weighted index of a composite of two modifications.
 * `Submodule.weightedLengthIndex_sub_le`, `Submodule.le_weightedLengthIndex_sub`: upper and lower
   bounds for the elementary divisors of `(A j, B j)` bound the growth of the weighted index along
   subspaces.
@@ -96,6 +99,31 @@ theorem neg_weightedLengthIndex (W : Submodule K V) :
     -weightedLengthIndex s w A B W = weightedLengthIndex s w B A W := by
   simp only [weightedLengthIndex_def, ← Finset.sum_neg_distrib, ← mul_neg, ← Int.cast_neg,
     neg_lengthIndex]
+
+/-- The weighted index is additive in the families: that of `(A, B)` and that of `(B, C)` add up to
+that of `(A, C)`, if the submodules at each `j` are commensurable. Full lattices are, by
+`Submodule.IsFullLattice.commensurable`. -/
+theorem weightedLengthIndex_add_weightedLengthIndex {C : ∀ j, Submodule (O j) V}
+    (hAB : ∀ j ∈ s, (A j).Commensurable (B j)) (hBC : ∀ j ∈ s, (B j).Commensurable (C j))
+    (W : Submodule K V) :
+    weightedLengthIndex s w A B W + weightedLengthIndex s w B C W =
+      weightedLengthIndex s w A C W := by
+  simp only [weightedLengthIndex_def, ← Finset.sum_add_distrib, ← mul_add]
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  rw [← ((hAB j hj).inf (.refl _)).lengthIndex_add_lengthIndex ((hBC j hj).inf (.refl _)),
+    Int.cast_add]
+
+/-- An injective linear map preserves the weighted index: the weighted index of the image of `W` for
+the images of the two families is that of `W`. -/
+theorem weightedLengthIndex_map [∀ j, Module (O j) V'] [∀ j, IsScalarTower (O j) K V']
+    {f : V →ₗ[K] V'} (hf : Function.Injective f) (W : Submodule K V) :
+    weightedLengthIndex s w (fun j ↦ (A j).map (f.restrictScalars (O j)))
+        (fun j ↦ (B j).map (f.restrictScalars (O j))) (W.map f) =
+      weightedLengthIndex s w A B W := by
+  simp only [weightedLengthIndex_def, restrictScalars_map]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  have hf' : Function.Injective (f.restrictScalars (O j)) := hf
+  rw [← map_inf _ hf', ← map_inf _ hf', lengthIndex_map hf']
 
 variable [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [∀ j, IsDomain (O j)]
   [∀ j, IsDiscreteValuationRing (O j)] [∀ j, IsFractionRing (O j) K]

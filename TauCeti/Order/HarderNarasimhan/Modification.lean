@@ -43,7 +43,7 @@ worked example at the end of the file moves a term at which the slopes drop by e
 * `TauCeti.RankDegree.SlopeGrowthLE.isThresholdPiece_apply`: if the slopes grow by at most `M` along
   `e` and by at most `N` along `e.symm`, then `e` maps an element that is the threshold piece at
   both `μ` and `ν`, where `μ + (M + N) ≤ ν`, to a threshold piece.
-* `TauCeti.RankDegree.SlopeGrowthLE.apply_succ_le_of_slope_add_lt`: for Harder–Narasimhan series `p`
+* `TauCeti.RankDegree.SlopeGrowthLE.le_apply_succ_of_slope_add_lt`: for Harder–Narasimhan series `p`
   and `q` for `D` and `D'`, the steps of `q` whose slopes exceed that of a step `j` of `p` by more
   than `M` end below the image of the start of `j`.
 * `TauCeti.RankDegree.SlopeGrowthLE.exists_apply_eq_of_slope_add_lt`: `e` maps the common end of two
@@ -189,14 +189,12 @@ variable {p : LTSeries L} {i j : Fin p.length}
 `D` and `D'` such that the ends of `q` lie below the images of the ends of `p`, and let `i` and `j`
 be consecutive steps of `p`. If the slope of a step `k` of `q` exceeds the slope of `j` by more than
 `M`, then the end of the step `k` lies below the image of the common end of `i` and `j`. -/
-theorem apply_succ_le_of_slope_add_lt (h : D.SlopeGrowthLE D' e M) (hp : D.IsHNSeries p)
+theorem le_apply_succ_of_slope_add_lt (h : D.SlopeGrowthLE D' e M) (hp : D.IsHNSeries p)
     {q : LTSeries L'} (hq : D'.IsHNSeries q) (hhead : q.head ≤ e p.head) (hlast : q.last ≤ e p.last)
     (hij : i.succ = j.castSucc) {k : Fin q.length}
     (hgap : D.slope (p j.castSucc) (p j.succ) + M < D'.slope (q k.castSucc) (q k.succ)) :
     q k.succ ≤ e (p i.succ) := by
-  refine h.isThresholdPiece_le ((hp.isThresholdPiece_succ_iff hij).2
-    ⟨lt_min (hp.strictAnti_slope (Fin.succ_le_castSucc_iff.1 hij.le)) (lt_sub_iff_add_lt.2 hgap),
-      min_le_left _ _⟩)
+  refine h.isThresholdPiece_le (hp.isThresholdPiece_succ_min hij (lt_sub_iff_add_lt.2 hgap))
     (hq.isThresholdPiece_succ k) ?_ hhead hlast
   exact (add_le_add_left (min_le_right _ _) M).trans (sub_add_cancel _ _).le
 
@@ -214,9 +212,7 @@ theorem exists_apply_eq_of_slope_add_lt (h : D.SlopeGrowthLE D' e M)
   -- because `M + N` can be negative.
   refine hq.exists_eq_of_isThresholdPiece (μ := D.slope (p i.castSucc) (p i.succ) - N) ?_
   rw [hhead, hlast]
-  refine h.isThresholdPiece_apply h' ((hp.isThresholdPiece_succ_iff hij).2
-    ⟨lt_min (hp.strictAnti_slope (Fin.succ_le_castSucc_iff.1 hij.le)) (lt_sub_iff_add_lt.2 hgap),
-      min_le_left _ _⟩)
+  refine h.isThresholdPiece_apply h' (hp.isThresholdPiece_succ_min hij (lt_sub_iff_add_lt.2 hgap))
     (hp.isThresholdPiece_succ i) ?_ (sub_add_cancel _ _).le
   linarith [min_le_right (D.slope (p i.castSucc) (p i.succ))
     (D.slope (p i.castSucc) (p i.succ) - (M + N))]
@@ -230,7 +226,7 @@ theorem apply_succ_eq_of_slope_add_lt (h : D.SlopeGrowthLE D φ M) (hp : D.IsHNS
     (hhead : φ p.head = p.head) (hlast : φ p.last = p.last) (hij : i.succ = j.castSucc)
     (hgap : D.slope (p j.castSucc) (p j.succ) + M < D.slope (p i.castSucc) (p i.succ)) :
     φ (p i.succ) = p i.succ :=
-  (D.eq_of_le_of_rank_le (h.apply_succ_le_of_slope_add_lt hp hp hhead.ge hlast.ge hij hgap)
+  (D.eq_of_le_of_rank_le (h.le_apply_succ_of_slope_add_lt hp hp hhead.ge hlast.ge hij hgap)
     (h.rank_apply _).le).symm
 
 /-- Let the slopes grow by at most `M` along an automorphism `φ` that fixes the ends of a
