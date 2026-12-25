@@ -27,11 +27,16 @@ equivalence, is `ContinuousMap.IsWeakHomotopyEquivalence.homotopyEquiv` in
 ## Main declarations
 
 * `ContinuousMap.IsWeakHomotopyEquivalence`: the predicate.
+* `ContinuousMap.IsWeakHomotopyEquivalence.homotopyGroupEquiv`,
+  `ContinuousMap.IsWeakHomotopyEquivalence.homotopyGroupMulEquiv`: the induced bijection of homotopy
+  groups, and the group isomorphism in positive degrees.
 * `ContinuousMap.IsWeakHomotopyEquivalence.map_bijective`: the induced map on the homotopy group
   indexed by any finite type of cube directions is bijective.
 * `ContinuousMap.joined_iff_of_injective_homotopyGroupMap`,
   `ContinuousMap.IsWeakHomotopyEquivalence.joined_iff`: injectivity on `π_0` (and in particular a
   weak homotopy equivalence) means injectivity on path components.
+* `ContinuousMap.exists_joined_of_surjective_homotopyGroupMap`: surjectivity on `π_0` means
+  surjectivity on path components.
 * `ContinuousMap.IsWeakHomotopyEquivalence.pathConnectedSpace_iff`: a weak homotopy equivalence
   preserves and reflects path-connectedness.
 * `ContinuousMap.IsWeakHomotopyEquivalence.mapOfEq_bijective`: a weak homotopy
@@ -145,6 +150,20 @@ theorem joined_iff_of_injective_homotopyGroupMap {N : Type*} [IsEmpty N] (f : C(
   rw [hφX, hφX] at this
   exact Quotient.exact this
 
+/-- If `f : C(X, Y)` induces a surjection on the zeroth homotopy set `π_N(X, x)` (for an empty
+cube-direction type `N` such as `Fin 0`), then every point of `Y` is joined by a path to a point of
+the image of `f`. This is the converse of
+`HomotopyGroup.map_surjective_of_isEmpty_of_exists_joined`. -/
+theorem exists_joined_of_surjective_homotopyGroupMap {N : Type*} [IsEmpty N] (f : C(X, Y)) {x : X}
+    {y : Y} (hf : f x = y) (h : Function.Surjective (HomotopyGroup.map (N := N) f hf)) (b : Y) :
+    ∃ a, Joined (f a) b := by
+  let φ := homotopyGroupEquivZerothHomotopyOfIsEmpty (X := Y) N y
+  obtain ⟨c, hc⟩ := h (φ.symm (ZerothHomotopy.mk b))
+  induction c using Quotient.inductionOn with | h γ => ?_
+  have hγ := congrArg φ hc
+  rw [Equiv.apply_symm_apply, homotopyGroupEquivZerothHomotopyOfIsEmpty_map_mk] at hγ
+  exact ⟨γ 0, Quotient.exact hγ⟩
+
 /-- A continuous map `f : X → Y` is a **weak homotopy equivalence** if every point of `Y` is
 joined by a path to a point of the image of `f`, and `f` induces a bijection
 `π_n(X, x) → π_n(Y, f x)` for every `n` and every `x : X`.
@@ -167,6 +186,46 @@ type of cube directions, not only on the groups `π_n` indexed by `Fin n`. -/
 theorem map_bijective (hf : f.IsWeakHomotopyEquivalence) (N : Type*) [Finite N] (x : X) :
     Function.Bijective (HomotopyGroup.map (N := N) f (rfl : f x = f x)) :=
   (HomotopyGroup.bijective_map_iff_of_equiv f rfl (Finite.equivFin N)).2 (hf.bijective _ x)
+
+/-- The bijection on homotopy groups induced by a weak homotopy equivalence. -/
+noncomputable def homotopyGroupEquiv (hf : f.IsWeakHomotopyEquivalence) (N : Type*) [Finite N]
+    (x : X) : HomotopyGroup N X x ≃ HomotopyGroup N Y (f x) :=
+  .ofBijective (HomotopyGroup.map f rfl) (hf.map_bijective N x)
+
+@[simp]
+theorem homotopyGroupEquiv_apply (hf : f.IsWeakHomotopyEquivalence) (N : Type*) [Finite N] (x : X)
+    (a : HomotopyGroup N X x) : hf.homotopyGroupEquiv N x a = HomotopyGroup.map f rfl a :=
+  (rfl)
+
+@[simp]
+theorem map_homotopyGroupEquiv_symm_apply (hf : f.IsWeakHomotopyEquivalence) (N : Type*) [Finite N]
+    (x : X) (b : HomotopyGroup N Y (f x)) :
+    HomotopyGroup.map f rfl ((hf.homotopyGroupEquiv N x).symm b) = b :=
+  (hf.homotopyGroupEquiv N x).apply_symm_apply b
+
+@[simp]
+theorem homotopyGroupEquiv_symm_map (hf : f.IsWeakHomotopyEquivalence) (N : Type*) [Finite N]
+    (x : X) (a : HomotopyGroup N X x) :
+    (hf.homotopyGroupEquiv N x).symm (HomotopyGroup.map f rfl a) = a :=
+  (hf.homotopyGroupEquiv N x).symm_apply_apply a
+
+/-- In positive degrees, the bijection on homotopy groups induced by a weak homotopy equivalence is
+a group isomorphism. -/
+noncomputable def homotopyGroupMulEquiv (hf : f.IsWeakHomotopyEquivalence) (N : Type*) [Finite N]
+    [DecidableEq N] [Nonempty N] (x : X) : HomotopyGroup N X x ≃* HomotopyGroup N Y (f x) :=
+  .mk' (hf.homotopyGroupEquiv N x) (HomotopyGroup.map_mul f rfl)
+
+@[simp]
+theorem homotopyGroupMulEquiv_apply (hf : f.IsWeakHomotopyEquivalence) (N : Type*) [Finite N]
+    [DecidableEq N] [Nonempty N] (x : X) (a : HomotopyGroup N X x) :
+    hf.homotopyGroupMulEquiv N x a = HomotopyGroup.map f rfl a :=
+  (rfl)
+
+@[simp]
+theorem homotopyGroupMulEquiv_symm_apply (hf : f.IsWeakHomotopyEquivalence) (N : Type*) [Finite N]
+    [DecidableEq N] [Nonempty N] (x : X) (a : HomotopyGroup N Y (f x)) :
+    (hf.homotopyGroupMulEquiv N x).symm a = (hf.homotopyGroupEquiv N x).symm a :=
+  (rfl)
 
 /-- A weak homotopy equivalence is injective on path components: two points of `X` are joined by
 a path exactly when their images are. -/
@@ -410,17 +469,9 @@ says that `Y` is path-connected as well. -/
 theorem isWeakHomotopyEquivalence_iff_forall_bijective [PathConnectedSpace X] (x : X) :
     f.IsWeakHomotopyEquivalence ↔
       ∀ n, Function.Bijective (HomotopyGroup.map (N := Fin n) f (rfl : f x = f x)) := by
-  refine ⟨fun hf n ↦ hf.bijective n x, fun h ↦ ⟨fun y ↦ ?_, fun n x' ↦ ?_⟩⟩
-  · -- Surjectivity on `π_0(Y, f x)`, the set of path components of `Y`, finds a point of `X`
-    -- whose image is joined to `y`.
-    let φY := homotopyGroupEquivZerothHomotopyOfIsEmpty (X := Y) (Fin 0) (f x)
-    obtain ⟨a, ha⟩ := (h 0).2 (φY.symm (ZerothHomotopy.mk y))
-    induction a using Quotient.inductionOn with
-    | h p =>
-    refine ⟨p 0, Quotient.exact (?_ : ZerothHomotopy.mk (f (p 0)) = ZerothHomotopy.mk y)⟩
-    rw [← φY.apply_symm_apply (ZerothHomotopy.mk y), ← ha,
-      homotopyGroupEquivZerothHomotopyOfIsEmpty_map_mk]
-  · exact (f.bijective_map_iff_of_path (PathConnectedSpace.somePath x x')).1 (h n)
+  refine ⟨fun hf n ↦ hf.bijective n x, fun h ↦
+    ⟨f.exists_joined_of_surjective_homotopyGroupMap rfl (h 0).surjective, fun n x' ↦ ?_⟩⟩
+  exact (f.bijective_map_iff_of_path (PathConnectedSpace.somePath x x')).1 (h n)
 
 /-- **Between path-connected spaces, weak homotopy equivalences can be detected in positive
 degrees at one point.** A map between path-connected spaces sending `x` to `y` is a weak homotopy

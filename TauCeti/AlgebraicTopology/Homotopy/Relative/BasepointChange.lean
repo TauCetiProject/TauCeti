@@ -159,8 +159,7 @@ def map {Y : BasedTopPair.{u}} (f : X ⟶ Y) {γ : Path X.basepoint b} {p : RelG
     HomotopyAlong
       ((γ.map (TopPair.Hom.snd f.toTopPairHom).hom.continuous).cast f.map_basepoint.symm rfl)
       (RelGenLoop.map f p)
-      (RelGenLoop.map (⟨f.toTopPairHom, rfl⟩ :
-        (⟨X.pair, b⟩ : BasedTopPair) ⟶ ⟨Y.pair, TopPair.Hom.snd f.toTopPairHom b⟩) q) where
+      (RelGenLoop.map (TopPair.Hom.toBased f.toTopPairHom b) q) where
   toFun y := TopPair.Hom.fst f.toTopPairHom (h.toHomotopy y)
   continuous_toFun :=
     (TopPair.Hom.fst f.toTopPairHom).hom.continuous.comp h.toHomotopy.continuous
@@ -784,9 +783,7 @@ which starts at the basepoint of `Y`. -/
 @[simp]
 theorem map_transport {Y : BasedTopPair.{u}} (f : X ⟶ Y) (γ : Path X.basepoint b)
     (x : RelHomotopyGroup N X) :
-    map (⟨f.toTopPairHom, rfl⟩ :
-        (⟨X.pair, b⟩ : BasedTopPair) ⟶ ⟨Y.pair, TopPair.Hom.snd f.toTopPairHom b⟩)
-        (transport γ x) =
+    map (TopPair.Hom.toBased f.toTopPairHom b) (transport γ x) =
       transport
         ((γ.map (TopPair.Hom.snd f.toTopPairHom).hom.continuous).cast f.map_basepoint.symm rfl)
         (map f x) := by
