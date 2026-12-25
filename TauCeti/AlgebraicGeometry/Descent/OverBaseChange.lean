@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFree
+public import TauCeti.AlgebraicGeometry.Descent.Finite.LocallyFree
 
 /-!
 # Descent of schemes affine over a descended scheme
