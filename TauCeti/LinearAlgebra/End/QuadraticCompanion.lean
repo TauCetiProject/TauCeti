@@ -50,7 +50,8 @@ is set up with a linear map `r : M → N` (restriction), endomorphisms `T`, `U` 
 doubling map is then `Δ = r.coprod (Z ∘ₗ r) : (f, g) ↦ r f + Z (r g)`. It satisfies
 `Δ ∘ C = A ∘ Δ`, it carries a root kernel `ker (C - diag(S))` into `ker (A - S')` for an `S'`
 with `r ∘ S = S' ∘ r` commuting with `Z`, and on the graph `{(f, -ξ⁻¹ f)}` of a root `ξ` with
-cofactor `b` (so `U = b ξ`) it is `f ↦ r f - A⁻¹ (r (b f))`.
+cofactor `b` (so `U = b ξ`) it satisfies `A (Δ (f, -ξ⁻¹ f)) = A (r f) - r (b f)`, so that for
+invertible `A` it is `f ↦ r f - A⁻¹ (r (b f))`.
 Over an algebraically closed field and for finite-dimensional `M`, a nonzero vector in its kernel
 produces, through a common eigenvector of `C` and `diag(U)`, a nonzero `f` and scalars `α`, `β`
 with `α β ≠ 0`, `T f = (α + β) f`, `U f = α β f` and `A (r f) = α (r f)`. So `Δ` is injective as
@@ -83,10 +84,13 @@ deduce the injectivity of doubling from the absence of such eigenforms.
 * `Module.End.mem_eigenspace_quadraticCompanion_iff`: the eigenvectors of `C` for an invertible
   scalar `ξ` are the graphs `(f, -ξ⁻¹ f)` with `T f = ξ f + ξ⁻¹ U f`.
 * `Module.End.coprod_comp_quadraticCompanion`: the doubling map `Δ` satisfies `Δ ∘ C = A ∘ Δ`.
-* `Module.End.map_ker_quadraticCompanion_sub_prodMap_le`: if `r ∘ S = S' ∘ r` and `S'` commutes
-  with `Z`, then `Δ` carries `ker (C - diag(S))` into `ker (A - S')`.
-* `Module.End.apply_coprod_apply_neg_inv_apply`, `Module.End.coprod_apply_neg_inv_apply`: on the
-  graph `{(f, -ξ⁻¹ f)}`, with `U = b ξ`, the doubling map is `f ↦ r f - A⁻¹ (r (b f))`.
+* `Module.End.map_ker_quadraticCompanion_sub_prodMap_le`: if `r ∘ T = (A + Z) ∘ r`,
+  `r ∘ U = (A Z) ∘ r`, `r ∘ S = S' ∘ r` and `S'` commutes with `Z`, then `Δ` carries
+  `ker (C - diag(S))` into `ker (A - S')`.
+* `Module.End.apply_coprod_apply_neg_inv_apply`: if `r ∘ U = (A Z) ∘ r` and `U = b ξ` with `ξ`
+  invertible, then `A (Δ (f, -ξ⁻¹ f)) = A (r f) - r (b f)` on the graph `{(f, -ξ⁻¹ f)}`.
+* `Module.End.coprod_apply_neg_inv_apply`: if moreover `A` is invertible, the doubling map is
+  `f ↦ r f - A⁻¹ (r (b f))` on that graph.
 * `Module.End.exists_eigenvector_of_not_coprod_injective`: a nonzero kernel vector of `Δ` gives a
   nonzero `f` with `T f = (α + β) f`, `U f = α β f`, `A (r f) = α (r f)` and `α β ≠ 0`.
 * `Module.End.coprod_injective_of_forall_eq_zero`: if no such `f` exists, `Δ` is injective.
@@ -351,7 +355,8 @@ theorem coprod_comp_quadraticCompanion (hT : r ∘ₗ T = (A + Z) ∘ₗ r)
   simp only [comp_apply, coprod_apply, quadraticCompanion_apply, map_add, map_neg, hT', hU']
   abel
 
-/-- **The doubling map on a root kernel.** Let `S` and `S'` be endomorphisms of `M` and `N` with
+/-- **The doubling map on a root kernel.** Suppose `r ∘ T = (A + Z) ∘ r` and
+`r ∘ U = (A Z) ∘ r`, and let `S` and `S'` be endomorphisms of `M` and `N` with
 `r ∘ S = S' ∘ r` and `S'` commuting with `Z`. Then the doubling map `(f, g) ↦ r f + Z (r g)`
 carries the root kernel `ker (C - diag(S))` of the companion operator into `ker (A - S')`. -/
 theorem map_ker_quadraticCompanion_sub_prodMap_le (hT : r ∘ₗ T = (A + Z) ∘ₗ r)
