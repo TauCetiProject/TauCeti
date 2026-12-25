@@ -42,8 +42,8 @@ the geometric realisations of posets of sequences; this is its homological form.
 ## Main results
 
 * `TauCeti.wordBoundary_wordBoundary`: `∂ ∘ ∂ = 0`.
-* `TauCeti.IsWordExactAt.of_exists_cons_mem`: exactness when finitely many words always have a common
-  letter which can be prepended to them.
+* `TauCeti.IsWordExactAt.of_exists_cons_mem`: exactness when finitely many words always have a
+  common letter which can be prepended to them.
 * `TauCeti.IsWordExactAt.of_map`: exactness passes to a retract, for maps given letter by letter.
 * `TauCeti.IsWordExactAt.of_link`: if the words of `F` in the alphabet `X` are exact in degree `p`,
   and the links in `X` of the words `u` of `F` starting outside `X` are exact in degree `p - |u|`,
@@ -182,8 +182,8 @@ theorem isWordExactAt_iff {F : Set (List V)} {p : ℕ} :
   Iff.rfl
 
 /-- **Coning off cycles.** If for every finite set of words of `F` of length `p` some letter `v` can
-be prepended to each of them within `F`, then `F` is exact in degree `p`: a cycle `z` is the boundary
-of its cone `v z`, by `∂(v z) = z - v ∂z`. -/
+be prepended to each of them within `F`, then `F` is exact in degree `p`: a cycle `z` is the
+boundary of its cone `v z`, by `∂(v z) = z - v ∂z`. -/
 theorem IsWordExactAt.of_exists_cons_mem {F : Set (List V)} {p : ℕ}
     (h : ∀ s : Finset (List V), (∀ l ∈ s, l ∈ F ∧ l.length = p) → ∃ v, ∀ l ∈ s, v :: l ∈ F) :
     IsWordExactAt k F p := by
