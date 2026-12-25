@@ -219,6 +219,16 @@ theorem smul_tmul_eq_sum {h : H} {ι : Type*} (𝓡 : Coalgebra.Repr R h ι) (m 
   apply (tensorEquiv R H M N).injective
   simp [tensorEquiv_smul, tensorAction_apply, ← 𝓡.eq, map_sum]
 
+/-- The coproduct action on a pure tensor, for a coproduct written as a linear combination of pure
+tensors: if `Δ(h) = ∑ᵢ cᵢ (fᵢ ⊗ gᵢ)`, then `h • (m ⊗ n) = ∑ᵢ cᵢ (fᵢ • m ⊗ gᵢ • n)`. -/
+theorem smul_tmul_of_comul_eq_sum {h : H} {ι : Type*} {s : Finset ι} {c : ι → R} {f g : ι → H}
+    (hh : Coalgebra.comul (R := R) h = ∑ i ∈ s, c i • (f i ⊗ₜ[R] g i)) (m : M) (n : N) :
+    h • tmul R H m n = ∑ i ∈ s, c i • tmul R H (f i • m) (g i • n) := by
+  refine (smul_tmul_eq_sum (h := h)
+    { index := s, left := fun i ↦ c i • f i, right := g, eq := ?_ } m n).trans ?_
+  · simp only [hh, TensorProduct.smul_tmul']
+  · simp only [smul_assoc, smul_tmul']
+
 /-- An element with coproduct `a ⊗ a` acts on the coproduct tensor product as the tensor product
 of its actions on the two factors. -/
 theorem tensorEquiv_smul_of_comul_eq_tmul {a : H} (ha : Coalgebra.comul (R := R) a = a ⊗ₜ[R] a)

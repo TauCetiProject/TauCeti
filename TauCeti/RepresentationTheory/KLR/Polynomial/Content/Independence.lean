@@ -15,7 +15,7 @@ public import TauCeti.RepresentationTheory.KLR.Sequence
 on the polynomial module indexed by sequences of content `ν`. Its output is in the
 summand indexed by `w • i`, where `w` is the product of the crossing word.
 
-For the ordered parameter factors these operators, with monomials for `p` and one
+For any factorization of the parameter polynomials these operators, with monomials for `p` and one
 reduced word for each permutation and source sequence, are linearly independent over
 any commutative coefficient ring. This is the independence input for the basis theorem
 of the fixed-content quiver Hecke algebra, including when the colour set is infinite.
@@ -93,17 +93,18 @@ private theorem extendContentOperator_term [DecidableEq I]
     polynomialCrossingWordTerm_apply, Function.ExtendByZero.linearMap_apply, hi.extend_single,
     hsmul, LinearMap.funLeft_apply]
 
-/-- Monomial normal-form operators of fixed content are linearly independent for ordered
-parameter factors. Reduced expressions may be chosen separately for every source sequence. -/
-theorem Parameters.linearIndependent_contentPolynomialCrossingWordTerm [LinearOrder I]
-    {A : SymmetrizableDatum I} (P : Parameters A k)
+/-- Monomial normal-form operators of fixed content are linearly independent for any
+factorization of the parameter polynomials. Reduced expressions may be chosen separately
+for every source sequence. -/
+theorem Parameters.linearIndependent_contentPolynomialCrossingWordTerm [DecidableEq I]
+    {A : SymmetrizableDatum I} (P : Parameters A k) (F : I → I → MvPolynomial (Fin 2) k)
+    (hF : ∀ i j, i ≠ j → F i j * rename (Equiv.swap 0 1) (F j i) = P.Q i j)
     (ω : Seq ν → Equiv.Perm (Fin ν.degree) → List (Fin (ν.degree - 1)))
     (hω : ∀ i w, (permCoxeterSystem ν.degree).IsReduced (ω i w))
     (hprod : ∀ i w, (permCoxeterSystem ν.degree).wordProd (ω i w) = w) :
     LinearIndependent k (fun b : Σ _ : Seq ν,
         Σ _ : Equiv.Perm (Fin ν.degree), Fin ν.degree →₀ ℕ =>
-      contentPolynomialCrossingWordTerm P.crossingFactor (ω b.1 b.2.1) b.1
-        (monomial b.2.2 1)) := by
+      contentPolynomialCrossingWordTerm F (ω b.1 b.2.1) b.1 (monomial b.2.2 1)) := by
   let ω' (c : Fin ν.degree → I) (w : Equiv.Perm (Fin ν.degree)) :=
     if h : (List.ofFn c : Multiset I) = ν.toMultiset then ω ⟨c, h⟩ w
     else (permCoxeterSystem ν.degree).reducedWord w
@@ -124,7 +125,7 @@ theorem Parameters.linearIndependent_contentPolynomialCrossingWordTerm [LinearOr
     Sigma.map (fun i : Seq ν => (i : Fin ν.degree → I)) fun _ => id
   have hinj : Function.Injective idx :=
     Subtype.val_injective.sigma_map fun _ => Function.injective_id
-  have h := (P.linearIndependent_polynomialCrossingWordTerm ω' hred hval).comp idx hinj
+  have h := (P.linearIndependent_polynomialCrossingWordTerm F hF ω' hred hval).comp idx hinj
   apply LinearIndependent.of_comp extendContentOperator
   convert h using 1
   funext b
