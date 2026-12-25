@@ -43,6 +43,8 @@ value `B x y`.
 * `LinearMap.eq_zero_of_forall_apply_self_eq_zero`: over a commutative ring with an involution
   moving some `z` with `z - σ z` cancellable, a sesquilinear form vanishing on the diagonal is
   zero.
+* `TauCeti.scalarSesqForm R a`: the sesquilinear form `(x, y) ↦ star x * a * y` on `R`, for any
+  `a` in a commutative star semiring.
 -/
 
 public section
@@ -103,3 +105,25 @@ theorem eq_zero_of_forall_apply_self_eq_zero {K V : Type*} [CommRing K] [AddComm
   simpa using (mul_right_mem_nonZeroDivisors_eq_zero_iff hz).1 (by rwa [mul_comm] at h')
 
 end LinearMap
+
+namespace TauCeti
+
+section ScalarSesqForm
+
+variable (R : Type*) [CommSemiring R] [StarRing R]
+
+/-- The sesquilinear form `(x, y) ↦ star x * a * y` on the ring `R`. -/
+def scalarSesqForm (a : R) : R →ₛₗ[starRingEnd R] R →ₗ[R] R :=
+  LinearMap.mk₂'ₛₗ (starRingEnd R) (RingHom.id R) (fun x y => star x * a * y)
+    (fun _ _ _ => by simp [add_mul])
+    (fun _ _ _ => by simp only [smul_eq_mul, star_mul', starRingEnd_apply]; ring)
+    (fun _ _ _ => by simp [mul_add])
+    (fun _ _ _ => by simp only [smul_eq_mul, RingHom.id_apply]; ring)
+
+@[simp]
+theorem scalarSesqForm_apply (a x y : R) : scalarSesqForm R a x y = star x * a * y :=
+  (rfl)
+
+end ScalarSesqForm
+
+end TauCeti
