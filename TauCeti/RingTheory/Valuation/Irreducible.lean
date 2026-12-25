@@ -17,8 +17,9 @@ element `c : v.integer` has maximal valuation among elements of `IsLocalRing.max
 (`TauCeti.valuation_le_of_mem_maximalIdeal`, `TauCeti.valuation_le_mul_of_div_lt_one`), cannot be
 factored into two elements of valuation below `1` (`TauCeti.valuation_lt_one_mul_ne_irreducible`),
 and satisfies `v (x ^ 2) ≠ v (c * y ^ 2)` for `y ≠ 0`
-(`TauCeti.valuation_sq_ne_valuation_mul_sq`). When `v.integer` is a discrete valuation ring, every
-nonzero integral element has valuation a natural power of `v c`
+(`TauCeti.valuation_sq_ne_valuation_mul_sq`). A strict inequality `v a < v g` in `v.integer`
+gives `c * g ∣ a` (`TauCeti.mul_dvd_of_valuation_lt`). When `v.integer` is a discrete valuation
+ring, every nonzero integral element has valuation a natural power of `v c`
 (`TauCeti.exists_valuation_eq_pow_irreducible`).
 
 ## References
@@ -71,6 +72,16 @@ theorem valuation_sq_ne_valuation_mul_sq {c : v.integer} (hc : Irreducible c) {x
     rwa [map_div₀, map_mul, ← hdiv, sq, map_div₀, mul_div_assoc, mul_assoc,
       div_mul_div_cancel₀ hy0, div_self hx0, mul_one, ← map_div₀]
   exact valuation_lt_one_mul_ne_irreducible hc hu1 hw1 (by field_simp)
+
+/-- A strict valuation inequality `v a < v g` between elements of `v.integer` gains a factor of
+any irreducible element `ϖ`: `ϖ * g ∣ a`. When `v.integer` is a discrete valuation ring, `ϖ` is
+a uniformiser. -/
+theorem mul_dvd_of_valuation_lt {ϖ : v.integer} (hϖ : Irreducible ϖ) {a g : v.integer}
+    (h : v (a : K) < v (g : K)) : ϖ * g ∣ a := by
+  have hg : 0 < v (g : K) := zero_le.trans_lt h
+  refine (Valuation.integer.integers v).dvd_of_le ?_
+  simpa [Algebra.algebraMap_ofSubsemiring_apply, mul_comm] using
+    valuation_le_mul_of_div_lt_one hϖ hg (by rwa [map_div₀, div_lt_one₀ hg])
 
 /-- When `v.integer` is a discrete valuation ring, every nonzero integral element has valuation a
 natural power of that of any irreducible element. -/
