@@ -93,8 +93,9 @@ injective map on `π₁` at every basepoint: composing with `r` and applying the
 identifies `π₁(X, x)` with `π₁(X, r (i x))` through basepoint change. -/
 theorem fundamentalGroup_map_injective_of_homotopyRetract {X Y : Type*} [TopologicalSpace X]
     [TopologicalSpace Y] {i : C(X, Y)} {r : C(Y, X)}
-    (H : (ContinuousMap.id X).Homotopy (r.comp i)) (x : X) :
+    (h : (r.comp i).Homotopic (ContinuousMap.id X)) (x : X) :
     Function.Injective (FundamentalGroup.map i x) := by
+  obtain ⟨H⟩ := h.symm
   have hEq : ∀ a : FundamentalGroup X x,
       FundamentalGroup.map (r.comp i) x a =
         FundamentalGroup.fundamentalGroupMulEquivOfPath (H.evalAt x) a := by
@@ -120,9 +121,8 @@ theorem isIncompressible_of_leftInverse {f : C(S, M)} {r : C(M, S)}
       exact congrFun (congrArg DFunLike.coe h) x
     · exact r.continuous
     · exact f.continuous
-  · exact fundamentalGroup_map_injective_of_homotopyRetract (i := f) (r := r) (by
-      rw [h]
-      exact ContinuousMap.Homotopy.refl _) s
+  · exact fundamentalGroup_map_injective_of_homotopyRetract (i := f) (r := r)
+      (h ▸ ContinuousMap.Homotopic.refl _) s
 
 /-- **A homotopy retract of a simply connected space is simply connected.** Let `i : C(X, Y)` and
 `r : C(Y, X)` be continuous maps with `r ∘ i` homotopic to the identity of `X`. If `Y` is simply
@@ -132,12 +132,12 @@ and the inclusion is injective on fundamental groups
 is trivial. -/
 theorem simplyConnectedSpace_of_homotopyRetract {X Y : Type*} [TopologicalSpace X]
     [TopologicalSpace Y] [SimplyConnectedSpace Y] {i : C(X, Y)} {r : C(Y, X)}
-    (H : (ContinuousMap.id X).Homotopy (r.comp i)) : SimplyConnectedSpace X := by
+    (h : (r.comp i).Homotopic (ContinuousMap.id X)) : SimplyConnectedSpace X := by
   have hpc : PathConnectedSpace X :=
-    ContinuousMap.Homotopic.pathConnectedSpace_of_comp_homotopic_id (f := i) (g := r) ⟨H.symm⟩
+    ContinuousMap.Homotopic.pathConnectedSpace_of_comp_homotopic_id (f := i) (g := r) h
   obtain ⟨x₀⟩ := hpc.nonempty
   have hsub : Subsingleton (FundamentalGroup X x₀) :=
-    (fundamentalGroup_map_injective_of_homotopyRetract H x₀).subsingleton
+    (fundamentalGroup_map_injective_of_homotopyRetract h x₀).subsingleton
   exact @simplyConnectedSpace_of_subsingleton_fundamentalGroup X _ hpc x₀ hsub
 
 /-- **A retract of a simply connected space is simply connected.** Let `i : B → A` and
@@ -146,9 +146,8 @@ the strict left-inverse case of `simplyConnectedSpace_of_homotopyRetract`. -/
 theorem simplyConnectedSpace_of_leftInverse {A B : Type*} [TopologicalSpace A] [TopologicalSpace B]
     [SimplyConnectedSpace A] {i : C(B, A)} {r : C(A, B)}
     (h : r.comp i = ContinuousMap.id B) : SimplyConnectedSpace B :=
-  simplyConnectedSpace_of_homotopyRetract (i := i) (r := r) (by
-    rw [h]
-    exact ContinuousMap.Homotopy.refl _)
+  simplyConnectedSpace_of_homotopyRetract (i := i) (r := r)
+    (h ▸ ContinuousMap.Homotopic.refl _)
 
 /-- The product inclusion into a slice is incompressible. -/
 theorem isIncompressible_prodMk (y₀ : M) :
