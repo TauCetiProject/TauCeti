@@ -479,6 +479,13 @@ lemma natCast_toNat_neg_cartan {i j : ι} (hij : i ≠ j) :
     ((-D.cartan i j).toNat : ℤ) = -D.cartan i j :=
   Int.toNat_of_nonneg (neg_nonneg.mpr (D.cartan_nonpos hij))
 
+/-- For `i ≠ j`, `sᵢ (dⱼ hⱼ) = dⱼ hⱼ + n (dᵢ hᵢ)` with the natural number `n = (-aᵢⱼ).toNat`. -/
+lemma coreflection_simpleTorus_of_ne {i j : ι} (hij : i ≠ j) :
+    D.coreflection i (D.simpleTorus j) =
+      D.simpleTorus j + (-D.cartan i j).toNat • D.simpleTorus i := by
+  rw [D.coreflection_simpleTorus, ← natCast_zsmul, D.natCast_toNat_neg_cartan hij, neg_smul,
+    sub_eq_add_neg]
+
 /-- For `i ≠ j`, the Serre length is `-aᵢⱼ + 1`. -/
 lemma serreLength_eq_toNat_add_one {i j : ι} (hij : i ≠ j) :
     D.serreLength i j = (-D.cartan i j).toNat + 1 := by
