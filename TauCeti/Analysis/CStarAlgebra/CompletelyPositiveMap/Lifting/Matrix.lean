@@ -7,9 +7,6 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Choi
-import TauCeti.Analysis.CStarAlgebra.ConditionalExpectation.CompletelyPositive
-import TauCeti.Analysis.CStarAlgebra.ConditionalExpectation.Matrix
-import TauCeti.Analysis.CStarAlgebra.GNS.FiniteDimensional
 import TauCeti.Analysis.CStarAlgebra.Matrix.Lift
 
 /-!
@@ -18,8 +15,7 @@ import TauCeti.Analysis.CStarAlgebra.Matrix.Lift
 Let `q : B → C` be a surjective `⋆`-homomorphism of (possibly nonunital) C⋆-algebras, for instance
 the quotient map `B → B ⧸ J` by a closed ideal. A *completely positive contractive lifting* of a
 completely positive contraction `φ : A → C` is a completely positive contraction `ψ : A → B` with
-`q ∘ ψ = φ`. This file constructs one when `A` is a matrix algebra `M_n(ℂ)`, or any
-finite-dimensional unital C⋆-algebra.
+`q ∘ ψ = φ`. This file constructs one when `A` is a matrix algebra `M_n(ℂ)`.
 
 By Choi's criterion, `φ` corresponds to the positive matrix `x = [φ(e_ij)]` over `C`. If `x = w⋆w`
 and `z` lifts `w` entrywise, then `z⋆z` is a positive lift of `x` and defines a completely positive
@@ -30,8 +26,6 @@ lift of `φ`. Its value `∑ (z⋆z)ᵢᵢ` at `1` lifts `φ 1` but may have nor
 
 * `CompletelyPositiveMap.exists_lift_of_cstarMatrix`: completely positive contractions out of
   `M_n(ℂ)` lift to completely positive contractions.
-* `CompletelyPositiveMap.exists_lift_of_finiteDimensional`: the same for a finite-dimensional
-  unital C⋆-algebra.
 
 ## References
 
@@ -70,29 +64,5 @@ theorem exists_lift_of_cstarMatrix (φ : CStarMatrix n n ℂ →CP C)
   · simp [ofChoiMatrix_apply, map_sum, map_smul, hqy, CStarMatrix.map_eq_sum_smul_matrixUnit φ x]
 
 end Lift
-
-section FiniteDimensional
-
-variable {A B C F : Type*} [CStarAlgebra A] [FiniteDimensional ℂ A] [PartialOrder A]
-  [StarOrderedRing A] [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-  [NonUnitalCStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
-  [FunLike F B C] [NonUnitalAlgHomClass F ℂ B C] [StarHomClass F B C]
-
-/-- **Lifting from finite-dimensional C⋆-algebras.** Completely positive contractions out of a
-finite-dimensional unital C⋆-algebra, such as a finite direct sum of matrix algebras, lift through
-surjective `⋆`-homomorphisms to completely positive contractions. -/
-theorem exists_lift_of_finiteDimensional (φ : A →CP C) (hφ : ∀ a, ‖φ a‖ ≤ ‖a‖)
-    (q : F) (hq : Function.Surjective q) :
-    ∃ ψ : A →CP B, (∀ a, ‖ψ a‖ ≤ ‖a‖) ∧ ∀ a, q (ψ a) = φ a := by
-  -- `A` is a retract of a matrix algebra through a conditional expectation `E`.
-  obtain ⟨d, π, hπ⟩ := TauCeti.CStarAlgebra.exists_injective_starAlgHom_cstarMatrix (A := A)
-  let E := π.cstarMatrixConditionalExpectation hπ
-  obtain ⟨ψ, hψ, hqψ⟩ := (φ.comp (CompletelyPositiveMap.ofClass E)).exists_lift_of_cstarMatrix
-    (fun x => by simpa using (hφ _).trans (E.norm_map_le x)) q hq
-  refine ⟨ψ.comp (CompletelyPositiveMap.ofClass π), fun a => ?_, fun a => ?_⟩
-  · simpa using (hψ _).trans (NonUnitalStarAlgHom.norm_apply_le π a)
-  · simpa [E.map_inclusion a] using hqψ (π a)
-
-end FiniteDimensional
 
 end CompletelyPositiveMap

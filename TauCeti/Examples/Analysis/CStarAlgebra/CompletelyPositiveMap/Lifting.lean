@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.BoundedProduct.NoLifting
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Lifting.Nuclear
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Nuclear.Commutative
+public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Nuclear.FiniteDimensional
 public import TauCeti.Analysis.CStarAlgebra.Quotient
 public import Mathlib.Topology.UnitInterval
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
@@ -16,8 +17,9 @@ import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 # Checks for the Choi–Effros lifting theorem
 
 The theorem is applied to the quotient map `B → B ⧸ J` by a closed ideal, to a nuclear domain in
-place of a nuclear map, and to surjections onto `C[0,1]`, which is separable and nuclear. The
-quotient map `ℓ^∞ → ℓ^∞/c₀` shows that separability cannot be dropped.
+place of a nuclear map, in particular to a finite-dimensional domain, and to surjections onto
+`C[0,1]`, which is separable and nuclear. The quotient map `ℓ^∞ → ℓ^∞/c₀` shows that separability
+cannot be dropped.
 -/
 
 public section
@@ -43,6 +45,15 @@ example {A B C : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedR
     [NonUnitalCStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
     (φ : A →CP C) (hφ : ∀ a, ‖φ a‖ ≤ ‖a‖) (q : B →⋆ₙₐ[ℂ] C) (hq : Function.Surjective q) :
     ∃ ψ : A →CP B, (∀ a, ‖ψ a‖ ≤ ‖a‖) ∧ ∀ a, q (ψ a) = φ a :=
+  (φ.isNuclearContraction_of_isNuclear_domain hφ).exists_lift q hq
+
+/-- Every completely positive contraction out of a finite-dimensional C⋆-algebra lifts. -/
+example {A B C : Type*} [NonUnitalCStarAlgebra A] [FiniteDimensional ℂ A] [PartialOrder A]
+    [StarOrderedRing A] [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+    [NonUnitalCStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
+    (φ : A →CP C) (hφ : ∀ a, ‖φ a‖ ≤ ‖a‖) (q : B →⋆ₙₐ[ℂ] C) (hq : Function.Surjective q) :
+    ∃ ψ : A →CP B, (∀ a, ‖ψ a‖ ≤ ‖a‖) ∧ ∀ a, q (ψ a) = φ a :=
+  have := FiniteDimensional.proper_rclike ℂ A
   (φ.isNuclearContraction_of_isNuclear_domain hφ).exists_lift q hq
 
 /-- Every surjection of unital C⋆-algebras onto `C[0,1]` has a unital completely positive right
