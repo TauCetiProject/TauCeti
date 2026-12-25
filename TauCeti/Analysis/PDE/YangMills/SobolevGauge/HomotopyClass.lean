@@ -94,11 +94,11 @@ open Classical in
 /-- **The homotopy class of `O` on the annulus `a < ‖x‖ < b`**: the common class in `[S, G]` of the
 continuous representatives of `O` on almost every sphere. It is characterized by
 `ClosedSubgroup.HasSphereClass.sphereClass_eq`, and exists for `O` of class `G^{1,d}_loc` in
-dimension `d` (`ClosedSubgroup.MemWkpLoc.hasSphereClass_sphereClass`). If there is no such class,
-it is `1` by convention. -/
+dimension `d` (`ClosedSubgroup.MemWkpLoc.hasSphereClass_sphereClass`). If there is no such class, or
+if the annulus is empty (`b ≤ a`) so that every class is one, it is `1` by convention. -/
 def sphereClass (a b : ℝ) (O : E → Matrix n n 𝕜) (μ : Measure E := by volume_tac) :
     HomotopyClassGroup (sphere (0 : E) 1) G :=
-  if h : ∃ c, G.HasSphereClass a b O c μ then h.choose else 1
+  if h : a < b ∧ ∃ c, G.HasSphereClass a b O c μ then h.2.choose else 1
 
 end Defs
 
@@ -130,7 +130,7 @@ theorem HasSphereClass.mul (h₁ : G.HasSphereClass a b O₁ c₁ μ)
   filter_upwards [h₁, h₂] with r ⟨g₁, hg₁, hO₁⟩ ⟨g₂, hg₂, hO₂⟩
   refine ⟨g₁ * g₂, by rw [map_mul, hg₁, hg₂], ?_⟩
   filter_upwards [hO₁, hO₂] with θ h₁ h₂
-  rw [Pi.mul_apply, h₁, h₂, mul_apply, Subgroup.coe_mul, Submonoid.coe_mul]
+  simp [h₁, h₂]
 
 /-- The class of a pointwise inverse is the inverse of the class. -/
 theorem HasSphereClass.inv (h : G.HasSphereClass a b O c μ) :
@@ -138,11 +138,11 @@ theorem HasSphereClass.inv (h : G.HasSphereClass a b O c μ) :
   filter_upwards [h] with r ⟨g, hg, hO⟩
   refine ⟨g⁻¹, by rw [map_inv, hg], ?_⟩
   filter_upwards [hO] with θ h
-  rw [Pi.inv_apply, h, Matrix.UnitaryGroup.coe_nonsing_inv, inv_apply,
-    Subgroup.coe_inv, Matrix.UnitaryGroup.inv_val]
+  simp [h]
 
 /-- `O⁻¹` has class `c` exactly when `O` has class `c⁻¹`. Nothing is assumed about `O`: if `O⁻¹` has
 a class, then `O` is invertible almost everywhere on almost every sphere. -/
+@[simp]
 theorem hasSphereClass_inv_iff :
     G.HasSphereClass a b O⁻¹ c μ ↔ G.HasSphereClass a b O c⁻¹ μ := by
   refine ⟨fun h ↦ ?_, fun h ↦ inv_inv c ▸ h.inv⟩
@@ -152,9 +152,8 @@ theorem hasSphereClass_inv_iff :
   rw [Pi.inv_apply] at h
   have hu : IsUnit (O (r • (θ : E))) := Matrix.isUnit_nonsing_inv_iff.1
     (h ▸ (Unitary.toUnits (g θ : Matrix.unitaryGroup n 𝕜)).isUnit)
-  rw [← Matrix.nonsing_inv_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det _).1 hu), h,
-    Matrix.UnitaryGroup.coe_nonsing_inv, inv_apply, Subgroup.coe_inv,
-    Matrix.UnitaryGroup.inv_val]
+  rw [← Matrix.nonsing_inv_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det _).1 hu), h]
+  simp
 
 /-- A constant map with value `g ∈ G` has the class of the constant map from the sphere to `G`. -/
 theorem hasSphereClass_const (g : G) :
@@ -166,10 +165,14 @@ theorem hasSphereClass_const (g : G) :
 /-- If `O` has no class on the annulus, then `G.sphereClass a b O` is `1` by convention. -/
 theorem sphereClass_eq_one_of_not_exists (h : ¬ ∃ c, G.HasSphereClass a b O c μ) :
     G.sphereClass a b O μ = 1 := by
-  rw [sphereClass, dite_eq_right h]
+  rw [sphereClass, dite_eq_right fun h' ↦ h h'.2]
 
-/-- Every class is a class of `O` on an empty interval of radii. -/
-private theorem hasSphereClass_of_le (hba : b ≤ a) : G.HasSphereClass a b O c μ := by
+/-- On an empty annulus, `G.sphereClass a b O` is `1` by convention. -/
+theorem sphereClass_of_le (hba : b ≤ a) : G.sphereClass a b O μ = 1 := by
+  rw [sphereClass, dite_eq_right fun h ↦ hba.not_gt h.1]
+
+/-- On an empty annulus, every class is a class of `O`. -/
+theorem hasSphereClass_of_le (hba : b ≤ a) : G.HasSphereClass a b O c μ := by
   rw [HasSphereClass, Ioo_eq_empty hba.not_gt, Measure.restrict_empty, ae_zero]
   exact eventually_bot
 
@@ -190,14 +193,16 @@ theorem HasSphereClass.unique (h₁ : G.HasSphereClass a b O c₁ μ)
 /-- `ClosedSubgroup.sphereClass` is the class of `O` whenever `O` has one. -/
 theorem HasSphereClass.sphereClass_eq (h : G.HasSphereClass a b O c μ) (hab : a < b) :
     G.sphereClass a b O μ = c := by
-  have h' : ∃ c, G.HasSphereClass a b O c μ := ⟨c, h⟩
+  have h' : a < b ∧ ∃ c, G.HasSphereClass a b O c μ := ⟨hab, c, h⟩
   rw [sphereClass, dite_eq_left h']
-  exact h'.choose_spec.unique h hab
+  exact h'.2.choose_spec.unique h hab
 
 /-- **`[O⁻¹] = [O]⁻¹`** for every map `O`: if `O` has no class, neither has `O⁻¹`, and both sides
 are `1`. -/
-theorem sphereClass_inv (hab : a < b) :
-    G.sphereClass a b O⁻¹ μ = (G.sphereClass a b O μ)⁻¹ := by
+@[simp]
+theorem sphereClass_inv : G.sphereClass a b O⁻¹ μ = (G.sphereClass a b O μ)⁻¹ := by
+  rcases le_or_gt b a with hba | hab
+  · rw [sphereClass_of_le hba, sphereClass_of_le hba, inv_one]
   by_cases h : ∃ c, G.HasSphereClass a b O c μ
   · obtain ⟨c, hc⟩ := h
     rw [hc.sphereClass_eq hab, hc.inv.sphereClass_eq hab]
@@ -211,6 +216,19 @@ theorem HasSphereClass.congr_ae (h : G.HasSphereClass a b O₁ c μ) (ha : 0 ≤
     G.HasSphereClass a b O₂ c μ := by
   filter_upwards [h, μ.ae_restrict_Ioo_ae_toSphere_of_ae ha hO] with r ⟨g, hg, hO₁⟩ hr
   exact ⟨g, hg, by filter_upwards [hO₁, hr] with θ h₁ h₂ using h₂.symm.trans h₁⟩
+
+/-- Maps that agree almost everywhere on the annulus `a < ‖x‖ < b` have the same
+`ClosedSubgroup.sphereClass` there. -/
+theorem sphereClass_congr_ae (ha : 0 ≤ a)
+    (hO : O₁ =ᵐ[μ.restrict ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b)] O₂) :
+    G.sphereClass a b O₁ μ = G.sphereClass a b O₂ μ := by
+  rcases le_or_gt b a with hba | hab
+  · rw [sphereClass_of_le hba, sphereClass_of_le hba]
+  by_cases h : ∃ c, G.HasSphereClass a b O₁ c μ
+  · obtain ⟨c, hc⟩ := h
+    rw [hc.sphereClass_eq hab, (hc.congr_ae ha hO).sphereClass_eq hab]
+  · have h' : ¬ ∃ c, G.HasSphereClass a b O₂ c μ := fun ⟨c, hc⟩ ↦ h ⟨c, hc.congr_ae ha hO.symm⟩
+    rw [sphereClass_eq_one_of_not_exists h, sphereClass_eq_one_of_not_exists h']
 
 /-- If `O` has a class on every compactly contained annulus, it has one on the whole annulus. -/
 theorem exists_hasSphereClass_of_forall_Ioo
@@ -272,11 +290,8 @@ private theorem homotopic_of_continuousOn (ha : 0 ≤ a)
   have hρc : Continuous ρ := by
     simp only [ρ, AffineMap.lineMap_apply_module]
     fun_prop
-  obtain ⟨K, hK⟩ := exists_continuousMap_coe_eq (G := G)
-    (hO.comp_continuous hρc hρ) fun q ↦ hG _ (hρ q)
-  refine ⟨⟨K, fun θ ↦ ?_, fun θ ↦ ?_⟩⟩ <;> refine Subtype.ext (Subtype.ext ((hK _).trans ?_))
-  · simp [ρ, hg]
-  · simp [ρ, hh]
+  exact homotopic_of_continuous_coe (hO.comp_continuous hρc hρ) (fun q ↦ hG _ (hρ q))
+    (fun θ ↦ by simp [ρ, hg]) fun θ ↦ by simp [ρ, hh]
 
 /-- **The class of a continuous map.** If `O` is continuous on the annulus with values in `G`, its
 class is that of its restriction to the sphere of any radius `r ∈ (a, b)`. -/
@@ -318,13 +333,15 @@ theorem hasSphereClass_const_of_continuousOn_ball (hO : ContinuousOn O (ball 0 b
     have h0 : 0 ≤ (1 - (q.1 : ℝ)) * s := mul_nonneg (by linarith [q.1.property.2]) hs.1.le
     rw [mem_ball_zero_iff, norm_smul_of_mem_sphere h0]
     nlinarith [q.1.property.1, hs.1, hs.2]
-  obtain ⟨K, hK⟩ := exists_continuousMap_coe_eq (G := G)
-    (hO.comp_continuous (by fun_prop : Continuous ρ) hρ) fun q ↦ hG _ (hρ q)
-  refine ⟨K.comp ⟨fun θ ↦ (0, θ), by fun_prop⟩, HomotopyClassGroup.mk_eq_mk_iff.2
-    ⟨⟨K, fun θ ↦ rfl, fun θ ↦ Subtype.ext (Subtype.ext ((hK _).trans ?_))⟩⟩,
-    ae_of_all _ fun θ ↦ ?_⟩
+  have hc : Continuous fun q ↦ O (ρ q) :=
+    hO.comp_continuous (by fun_prop : Continuous ρ) hρ
+  obtain ⟨g, hg⟩ := exists_continuousMap_coe_eq (G := G)
+    (hc.comp (by fun_prop : Continuous fun θ : sphere (0 : E) 1 ↦ ((0 : I), θ)))
+    fun θ ↦ hG _ (hρ (0, θ))
+  refine ⟨g, HomotopyClassGroup.mk_eq_mk_iff.2 (homotopic_of_continuous_coe hc
+    (fun q ↦ hG _ (hρ q)) (fun θ ↦ (hg θ).symm) fun θ ↦ ?_), ae_of_all _ fun θ ↦ ?_⟩
   · simp [ρ, hg₀]
-  · simpa [ρ] using (hK (0, θ)).symm
+  · simpa [ρ] using (hg θ).symm
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure]
 
@@ -485,10 +502,12 @@ theorem MemWkpLoc.sphereClass_eq_of_le (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O �
 
 /-- **Multiplicativity**: `[O₁ O₂] = [O₁] [O₂]`. -/
 theorem MemWkpLoc.sphereClass_mul (h₁ : G.MemWkpLoc 1 (finrank ℝ E) Ω O₁ μ)
-    (h₂ : G.MemWkpLoc 1 (finrank ℝ E) Ω O₂ μ) (ha : 0 ≤ a) (hab : a < b)
+    (h₂ : G.MemWkpLoc 1 (finrank ℝ E) Ω O₂ μ) (ha : 0 ≤ a)
     (hΩ : (fun x : E ↦ ‖x‖) ⁻¹' Ioo a b ⊆ Ω) :
-    G.sphereClass a b (O₁ * O₂) μ = G.sphereClass a b O₁ μ * G.sphereClass a b O₂ μ :=
-  ((h₁.hasSphereClass_sphereClass ha hΩ).mul
+    G.sphereClass a b (O₁ * O₂) μ = G.sphereClass a b O₁ μ * G.sphereClass a b O₂ μ := by
+  rcases le_or_gt b a with hba | hab
+  · simp only [sphereClass_of_le hba, one_mul]
+  exact ((h₁.hasSphereClass_sphereClass ha hΩ).mul
     (h₂.hasSphereClass_sphereClass ha hΩ)).sphereClass_eq hab
 
 /-- `ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq` for `a < a'` and `b' < b`, with the
@@ -530,6 +549,26 @@ private theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_lt {p : ℝ≥0}
     ← h.sphereClass_eq_of_le ha hΩ haa'.le hab' hbb'.le, (hc k).sphereClass_eq hab',
     hOc₀.sphereClass_eq hab', (hVc k).unique hk hab']
 
+/-- `ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq` with the `W^{1,p}` norm for any
+`d - 1 < p ≤ d`: shrink the annulus `a' < ‖x‖ < b'` and apply the case `a < a'`, `b' < b`. -/
+private theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_le {p : ℝ≥0}
+    (hp : (finrank ℝ E : ℝ≥0) < p + 1) (hpd : p ≤ finrank ℝ E)
+    (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ) (ha : 0 ≤ a) (haa' : a ≤ a') (hab' : a' < b')
+    (hbb' : b' ≤ b) (hΩ : (fun x : E ↦ ‖x‖) ⁻¹' Ioo a b ⊆ Ω) (D : E → _) :
+    ∃ ε > 0, ∀ {O' : E → Matrix n n 𝕜} {D'}, G.MemWkpLoc 1 (finrank ℝ E) Ω O' μ →
+      TauCeti.HasWeakFDerivOn μ Ω O' D' →
+      eLpNorm (O' - O) p (μ.restrict ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a' b')) < ε →
+      eLpNorm (D' - D) p (μ.restrict ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a' b')) < ε →
+        G.sphereClass a b O' μ = G.sphereClass a b O μ := by
+  obtain ⟨a'', haa'', hab''⟩ := exists_between hab'
+  obtain ⟨b'', hab''', hbb''⟩ := exists_between hab''
+  have hsub := Measure.restrict_mono_set μ
+    (preimage_mono (f := fun x : E ↦ ‖x‖) (Ioo_subset_Ioo haa''.le hbb''.le))
+  obtain ⟨ε, hε, hεO⟩ := h.exists_pos_forall_sphereClass_eq_of_lt hp hpd ha
+    (haa'.trans_lt haa'') hab''' (hbb''.trans_le hbb') hΩ D
+  exact ⟨ε, hε, fun hO' hD' h₀ h₁ ↦ hεO hO' hD' ((eLpNorm_mono_measure _ hsub).trans_lt h₀)
+    ((eLpNorm_mono_measure _ hsub).trans_lt h₁)⟩
+
 /-- **The class is locally constant in the critical topology.** Let `O ∈ G^{1,d}_loc(Ω)`, where `Ω`
 contains the annulus `a < ‖x‖ < b`, and let `a ≤ a' < b' ≤ b`. For every field `D` of linear maps on
 `E` (in applications, the weak derivative of `O`) there is `ε > 0` such that every
@@ -543,15 +582,8 @@ theorem MemWkpLoc.exists_pos_forall_sphereClass_eq
       eLpNorm (O' - O) (finrank ℝ E) (μ.restrict ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a' b')) < ε →
       eLpNorm (D' - D) (finrank ℝ E) (μ.restrict ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a' b')) < ε →
         G.sphereClass a b O' μ = G.sphereClass a b O μ := by
-  obtain ⟨a'', haa'', hab''⟩ := exists_between hab'
-  obtain ⟨b'', hab''', hbb''⟩ := exists_between hab''
-  have hsub := Measure.restrict_mono_set μ
-    (preimage_mono (f := fun x : E ↦ ‖x‖) (Ioo_subset_Ioo haa''.le hbb''.le))
-  obtain ⟨ε, hε, hεO⟩ := h.exists_pos_forall_sphereClass_eq_of_lt (p := finrank ℝ E)
-    (lt_add_one _) le_rfl ha (haa'.trans_lt haa'') hab''' (hbb''.trans_le hbb') hΩ D
-  refine ⟨ε, hε, fun hO' hD' h₀ h₁ ↦ hεO hO' hD' ?_ ?_⟩
-  · simpa using (eLpNorm_mono_measure _ hsub).trans_lt h₀
-  · simpa using (eLpNorm_mono_measure _ hsub).trans_lt h₁
+  simpa only [ENNReal.coe_natCast] using h.exists_pos_forall_sphereClass_eq_of_le
+    (p := finrank ℝ E) (lt_add_one _) le_rfl ha haa' hab' hbb' hΩ D
 
 /-- `ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two` in dimension `d ≥ 2`. -/
 private theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two_le (hd : 2 ≤ finrank ℝ E)
@@ -619,25 +651,20 @@ theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two
   have hd1 : finrank ℝ E = 1 := le_antisymm (by omega) finrank_pos
   have hp : ((finrank ℝ E : ℝ≥0∞) / 2) = ((finrank ℝ E / 2 : ℝ≥0) : ℝ≥0∞) := by
     rw [ENNReal.coe_div two_ne_zero]; norm_num
-  obtain ⟨a'', haa'', hab''⟩ := exists_between hab'
-  obtain ⟨b'', hab''', hbb''⟩ := exists_between hab''
-  have hsub := Measure.restrict_mono_set μ
-    (preimage_mono (f := fun x : E ↦ ‖x‖) (Ioo_subset_Ioo haa''.le hbb''.le))
-  obtain ⟨ε, hε, hεO⟩ := h.memWkpLoc_one_finrank.exists_pos_forall_sphereClass_eq_of_lt
-    (p := finrank ℝ E / 2) (by rw [hd1]; norm_num) (half_le_self zero_le) ha (haa'.trans_lt haa'')
-    hab''' (hbb''.trans_le hbb') hΩ D
+  obtain ⟨ε, hε, hεO⟩ := h.memWkpLoc_one_finrank.exists_pos_forall_sphereClass_eq_of_le
+    (p := finrank ℝ E / 2) (by rw [hd1]; norm_num) (half_le_self zero_le) ha haa' hab' hbb' hΩ D
   rw [← hp] at hεO
-  exact ⟨ε, hε, fun hO' hD' _ h₀ h₁ _ ↦ hεO hO'.memWkpLoc_one_finrank hD'
-    ((eLpNorm_mono_measure _ hsub).trans_lt h₀) ((eLpNorm_mono_measure _ hsub).trans_lt h₁)⟩
+  exact ⟨ε, hε, fun hO' hD' _ h₀ h₁ _ ↦ hεO hO'.memWkpLoc_one_finrank hD' h₀ h₁⟩
 
 /-- **A critical gauge transformation on the whole ball has the class of a constant map.** If
 `O ∈ G^{1,d}_loc(Ω)` and the open set `Ω` contains the ball `‖x‖ < b`, then the class of `O` on
 every annulus `a < ‖x‖ < b`, `0 ≤ a`, is in the image of `π₀(G) → [S, G]`. Since `G` may be
 disconnected, the constant need not be homotopic to `1`. -/
 theorem MemWkpLoc.exists_sphereClass_eq_mk_const
-    (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ) (ha : 0 ≤ a) (hab : a < b)
-    (hΩ : ball (0 : E) b ⊆ Ω) :
+    (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ) (ha : 0 ≤ a) (hΩ : ball (0 : E) b ⊆ Ω) :
     ∃ g : G, G.sphereClass a b O μ = HomotopyClassGroup.mk _ G (ContinuousMap.const _ g) := by
+  rcases le_or_gt b a with hba | hab
+  · exact ⟨1, (sphereClass_of_le hba).trans (map_one _).symm⟩
   rcases subsingleton_or_nontrivial E with _ | _
   · have := sphere_isEmpty_of_subsingleton (x := (0 : E)) (ε := 1)
     exact ⟨1, Subsingleton.elim _ _⟩

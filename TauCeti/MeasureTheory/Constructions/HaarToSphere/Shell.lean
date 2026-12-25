@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Normalize
 public import TauCeti.MeasureTheory.Constructions.HaarToSphere
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.Normed.Module.Normalize.Measurable
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure

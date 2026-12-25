@@ -38,11 +38,12 @@ unit sphere `S`,
 (`TauCeti.exists_enorm_rpow_le_lintegral_toSphere`). Here `Df` is the derivative of `f` in the
 ambient space `E`, whose norm dominates that of the derivative along the sphere; the integral is
 therefore not the intrinsic `W^{1,p}` norm of the restriction of `f` to `S`. The exponent `p = d`,
-which is critical for functions on `E`, is allowed here. Hence a sequence that converges in
-`W^{1,p}` of a shell `{a < ‖x‖ < b}` has a subsequence that converges uniformly on almost every
-sphere (`TauCeti.exists_tendsto_ae_exists_tendstoUniformly_sphere`), although neither the sequence
-nor its limit need be bounded near a point of `E` when `p ≤ d`. In particular the limit has a
-continuous representative on almost every sphere.
+which is critical for functions on `E`, is allowed here. Hence a sequence of `C¹` maps,
+with values in a complete space, that converges in `W^{1,p}` of a shell `{a < ‖x‖ < b}` has a
+subsequence that converges uniformly on almost every sphere
+(`TauCeti.exists_tendsto_ae_exists_tendstoUniformly_sphere`). When `p ≤ d` the sequence need not be
+uniformly bounded, nor its limit locally bounded, near a point of `E`. In particular such a limit of
+`C¹` maps has a continuous representative on almost every sphere.
 
 The inequality on the sphere is reduced to Morrey's inequality on a ball of a hyperplane. Extend
 `f` to `E \ {0}` by `g x = f (‖x‖⁻¹ • x)`, and let `e ∈ S`. On each affine hyperplane `t e + eᗮ`,
@@ -82,7 +83,7 @@ private theorem norm_add_smul_mem_Ioo {e : E} (he : ‖e‖ = 1) (y : (ℝ ∙ e
   · simpa [hinner, he] using real_inner_le_norm ((y : E) + t • e) e
   · have hte : ‖t • e‖ = t := by
       rw [norm_smul, he, mul_one, Real.norm_of_nonneg (by linarith [ht.1])]
-    have hy' : ‖(y : E)‖ < 1 := hy
+    have hy' : ‖(y : E)‖ < 1 := by simpa using hy
     linarith [norm_add_le (y : E) (t • e), ht.2]
 
 omit [FiniteDimensional ℝ E] in

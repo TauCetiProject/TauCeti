@@ -19,7 +19,8 @@ continuous maps `f, g : X → G` from any space with `‖f x - g x‖ < ε` for 
 (`ClosedSubgroup.exists_pos_forall_homotopic_of_norm_sub_lt`). Indeed the segment from `f x` to
 `g x` stays in the neighbourhood of `G` on which the nearest-point retraction
 `ClosedSubgroup.matrixNearestPoint` is continuous, and the retraction moves the affine homotopy
-into `G`.
+into `G`. Homotopies into `G` are built from matrix-valued maps by
+`ClosedSubgroup.homotopic_of_continuous_coe`.
 
 Consequently, if continuous maps into `G` converge uniformly, then their homotopy classes are
 eventually that of the limit (`ClosedSubgroup.exists_eventually_mk_eq_of_tendstoUniformly`).
@@ -30,12 +31,23 @@ public section
 noncomputable section
 
 open Filter Metric Set TauCeti
-open scoped Matrix.Norms.Frobenius Topology
+open scoped Matrix.Norms.Frobenius Topology unitInterval
 
 namespace ClosedSubgroup
 
 variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
   {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)}
+
+/-- A continuous matrix-valued map on `I × X` with values in `G` is a homotopy between the maps
+`X → G` that it restricts to at times `0` and `1`. -/
+theorem homotopic_of_continuous_coe {X : Type*} [TopologicalSpace X] {f g : C(X, G)}
+    {H : I × X → Matrix n n 𝕜} (hH : Continuous H)
+    (hG : ∀ q, H q ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G)
+    (h₀ : ∀ x, H (0, x) = ((f x : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜))
+    (h₁ : ∀ x, H (1, x) = ((g x : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) : f.Homotopic g := by
+  obtain ⟨K, hK⟩ := exists_continuousMap_coe_eq hH hG
+  exact ⟨⟨K, fun x ↦ Subtype.ext (Subtype.ext ((hK _).trans (h₀ x))),
+    fun x ↦ Subtype.ext (Subtype.ext ((hK _).trans (h₁ x)))⟩⟩
 
 variable (G) in
 /-- **Uniformly close maps into `G` are homotopic.** For a closed subgroup `G` of `U(n)` there is
@@ -55,9 +67,9 @@ theorem exists_pos_forall_homotopic_of_norm_sub_lt :
     mem_thickening_iff.2 ⟨ι (g q.2), mem_image_of_mem _ (g q.2).property,
       (ContinuousMap.Homotopy.dist_affine_apply_right_le _ _ q).trans_lt
         (by rw [dist_eq_norm]; exact hfg q.2)⟩
-  obtain ⟨K, hK⟩ := exists_continuousMap_coe_eq (G := G)
-    (hπ.continuousOn.comp_continuous (map_continuous H) hH) fun _ ↦ G.matrixNearestPoint_mem _
-  refine ⟨⟨K, fun x ↦ ?_, fun x ↦ ?_⟩⟩ <;> refine Subtype.ext (Subtype.ext ((hK _).trans ?_))
+  refine homotopic_of_continuous_coe
+    (hπ.continuousOn.comp_continuous (map_continuous H) hH) (fun _ ↦ G.matrixNearestPoint_mem _)
+    (fun x ↦ ?_) fun x ↦ ?_
   · rw [Function.comp_apply, H.apply_zero]
     exact G.matrixNearestPoint_coe (f x).property
   · rw [Function.comp_apply, H.apply_one]
