@@ -380,9 +380,9 @@ private theorem restrictCLM_chartComponent_sectionPseudodifferentialDualCLM_eq_s
     simp_rw [hΦ₀p, ← ContMDiffSection.tsupport_def]
     exact hK' _ hs
   rw [← sum_smulLeftCLM_eq_self Finset.univ (s := Φ₀) (χ := g) fun p hp ↦ hg p (hΦ₀ hp), map_sum,
-    ofReal_sum, _root_.sum_apply]
+    map_sum, _root_.sum_apply]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [hD k φ hφχ]
+  rw [Complex.coe_algebraMap, hD k φ hφχ]
   congr 1
   ext z
   simp [φ, hBt]

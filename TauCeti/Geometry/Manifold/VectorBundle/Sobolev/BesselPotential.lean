@@ -339,13 +339,13 @@ def localization (i : ι) (j : Fin (Module.finrank ℝ F)) :
   map_add' T S := by
     ext ψ
     simp only [Distribution.cutoffTempered_def, Distribution.complexPairing_apply,
-      Bundle.Trivialization.chartComponent_apply, _root_.add_apply, ofReal_add]
+      Bundle.Trivialization.chartComponent_apply, _root_.add_apply, map_add]
     ring
   map_smul' a T := by
     ext ψ
     simp only [Distribution.cutoffTempered_def, Distribution.complexPairing_apply,
       Bundle.Trivialization.chartComponent_apply, _root_.smul_apply, RingHom.id_apply]
-    simp only [smul_eq_mul, ofReal_mul, smul_add, real_smul]
+    simp only [coe_algebraMap, smul_eq_mul, ofReal_mul, smul_add, real_smul]
     ring
 
 theorem localization_apply (i : ι) (j : Fin (Module.finrank ℝ F)) (T : BundleTest I F V →L_c[ℝ] ℝ) :
@@ -468,7 +468,7 @@ private theorem localization_apply_testLocalization (T : BundleTest I F V →L_c
       (TestFunction.ofSupportedIn (A.chartSupport_subset_target i)
         (A.localizationCLM i _ (A.tsupport_cutoff_mul_subset i) s)))),
     Distribution.complexPairing_postcompCLM_ofRealCLM,
-    Bundle.Trivialization.chartComponent_apply]
+    Bundle.Trivialization.chartComponent_apply, coe_algebraMap]
   intro y
   by_cases hy : y ∈ (A.chartData i).chart.target
   · simp [A.testLocalization_apply_of_mem _ _ _ hy, A.chartCutoff_apply_of_mem hy,
@@ -524,7 +524,8 @@ private theorem exists_localization_apply (i : ι) (j : Fin (Module.finrank ℝ 
       (TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ (Module.finBasis ℝ F j)) φ)
   ⟨g (TestFunction.postcompCLM reCLM χψ), g (TestFunction.postcompCLM imCLM χψ), fun T ↦ by
     rw [localization_apply, Distribution.cutoffTempered_def, Distribution.complexPairing_apply,
-      Bundle.Trivialization.chartComponent_apply, Bundle.Trivialization.chartComponent_apply]⟩
+      Bundle.Trivialization.chartComponent_apply, Bundle.Trivialization.chartComponent_apply,
+      coe_algebraMap]⟩
 
 /-- A value of the localization of a reconstruction only involves finitely many values of the
 reconstructed tempered distributions, so it depends continuously on them: if every value

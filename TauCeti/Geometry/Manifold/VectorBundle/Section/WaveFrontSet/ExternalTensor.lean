@@ -165,7 +165,7 @@ theorem chartComponent_externalTensorProductWithLp (hc : ContMDiffOn I 𝓘(ℝ,
   refine (Distribution.tensorProduct_eq _ _ rfl fun φ ψ ↦ ?_).symm
   simp only [Distribution.transportCLM_apply, Trivialization.chartComponent_apply,
     externalTensorProductWithLp_apply]
-  rw [← Complex.ofReal_mul, ← externalTensorProduct_externalTensor]
+  rw [← map_mul, ← externalTensorProduct_externalTensor]
   congr 2
   -- The test of `V ⊠ W` extended from `(φ ⊗ ψ) • (v ⊗ w)` through the product chart and frame is
   -- the external tensor product of the tests extended from `φ • v` and `ψ • w`.

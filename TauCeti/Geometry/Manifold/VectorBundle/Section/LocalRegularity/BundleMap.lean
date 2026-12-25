@@ -170,7 +170,7 @@ private theorem exists_restrictCLM_chartComponent_localOperatorDualCLM_mapLinear
   ext φ
   simp only [restrictCLM_apply, chartComponent_apply, Distribution.smulLeftCLM_apply_apply,
     _root_.sum_apply, localOperatorDualCLM_apply]
-  rw [← Complex.ofReal_sum, ← map_sum, ← mapCLM_eq_localOperatorCLM]
+  rw [← map_sum, ← map_sum, ← mapCLM_eq_localOperatorCLM]
   congr 2
   refine mapCLM_chartTestCLM (hϕ := hϕ) t₁ t₂ (hc := hc) (hct₁ := hct₁) (hct₂ := hct₂) b v _ _
     fun k z ↦ ?_
