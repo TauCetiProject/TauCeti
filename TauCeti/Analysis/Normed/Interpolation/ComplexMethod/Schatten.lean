@@ -53,10 +53,9 @@ entire functions times fixed operators with `X_θ = X`, and `X_{j + i t}` has th
 `σᵢ ^ r(j)` (`TauCeti.schattenGauge_toContinuousLinearMap_comp_toLin_diagonal_rightSingularBasis`),
 so `‖X_{j + i t}‖_{pⱼ} ≤ ‖X‖_p ^ r(j)` (`TauCeti.eLpNorm_le_eLpNorm_rpow` for the counting
 measure). Stein's interpolation theorem for the analytic family `λ ↦ λ X_z` out of the trivial
-couple `(ℂ, ℂ)` (`TauCeti.CompatibleCouple.isBoundedAnalyticFamily_toSpanSingletonFamily`) gives
-the bound. For
-`p = ∞`, every endpoint with a positive weight is `∞`, and the log-convexity bound
-`‖X‖_θ ≤ ‖X‖_{p₀} ^ (1 - θ) ‖X‖_{p₁} ^ θ` on the intersection suffices.
+couple `(ℂ, ℂ)` (`TauCeti.CompatibleCouple.ComplexMethodSpace.exists_toSum_eq_sum_smul_and_norm_le`)
+gives the bound. For `p = ∞`, every endpoint with a positive weight is `∞`, and the log-convexity
+bound `‖X‖_θ ≤ ‖X‖_{p₀} ^ (1 - θ) ‖X‖_{p₁} ^ θ` on the intersection suffices.
 
 For the reverse inequality pick, by trace duality, `Y` with `‖Y‖_{p'} ≤ 1` and `tr (Y X) = ‖X‖_p`
 (`TauCeti.exists_schattenGauge_le_one_and_trace_comp_eq`). Hölder's inequality at both endpoints
@@ -222,38 +221,33 @@ private theorem toReal_schattenGauge_diagOp_expSubMulLog_le {k : ℝ} {z : ℂ}
   exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h
 
 omit [FiniteDimensional ℂ E] in
-/-- The boundary operators `λ ↦ λ ∑ᵢ aᵢ Yᵢ` of an analytic family into `S_{p₀}` have norm
+/-- The boundary values `∑ᵢ aᵢ Yᵢ` of an analytic family into `S_{p₀}` have norm
 `‖∑ᵢ aᵢ Yᵢ‖_{p₀}`. -/
-private theorem norm_toSpanSingleton_sum_smul_interFst_apply {ι : Type*} [Fintype ι]
-    (a : ι → ℂ) (Y : ι → E →L[ℂ] F) (c : ℂ) :
-    ‖ContinuousLinearMap.toSpanSingleton ℂ
-      (∑ i, a i • (schatten ℂ E F p₀ p₁).interFst (schattenInter p₀ p₁ (Y i))) c‖ =
-      (schattenGauge p₀ (∑ i, a i • Y i)).toReal * ‖c‖ := by
-  rw [← norm_interFst_schattenInter (p₁ := p₁), ContinuousLinearMap.toSpanSingleton_apply,
-    norm_smul, mul_comm]
+private theorem norm_sum_smul_interFst_schattenInter {ι : Type*} [Fintype ι]
+    (a : ι → ℂ) (Y : ι → E →L[ℂ] F) :
+    ‖∑ i, a i • (schatten ℂ E F p₀ p₁).interFst (schattenInter p₀ p₁ (Y i))‖ =
+      (schattenGauge p₀ (∑ i, a i • Y i)).toReal := by
+  rw [← norm_interFst_schattenInter (p₁ := p₁)]
   simp [map_sum, map_smul]
 
 omit [FiniteDimensional ℂ E] in
-/-- The boundary operators `λ ↦ λ ∑ᵢ aᵢ Yᵢ` of an analytic family into `S_{p₁}` have norm
+/-- The boundary values `∑ᵢ aᵢ Yᵢ` of an analytic family into `S_{p₁}` have norm
 `‖∑ᵢ aᵢ Yᵢ‖_{p₁}`. -/
-private theorem norm_toSpanSingleton_sum_smul_interSnd_apply {ι : Type*} [Fintype ι]
-    (a : ι → ℂ) (Y : ι → E →L[ℂ] F) (c : ℂ) :
-    ‖ContinuousLinearMap.toSpanSingleton ℂ
-      (∑ i, a i • (schatten ℂ E F p₀ p₁).interSnd (schattenInter p₀ p₁ (Y i))) c‖ =
-      (schattenGauge p₁ (∑ i, a i • Y i)).toReal * ‖c‖ := by
-  rw [← norm_interSnd_schattenInter (p₀ := p₀), ContinuousLinearMap.toSpanSingleton_apply,
-    norm_smul, mul_comm]
+private theorem norm_sum_smul_interSnd_schattenInter {ι : Type*} [Fintype ι]
+    (a : ι → ℂ) (Y : ι → E →L[ℂ] F) :
+    ‖∑ i, a i • (schatten ℂ E F p₀ p₁).interSnd (schattenInter p₀ p₁ (Y i))‖ =
+      (schattenGauge p₁ (∑ i, a i • Y i)).toReal := by
+  rw [← norm_interSnd_schattenInter (p₀ := p₀)]
   simp [map_sum, map_smul]
 
 /-- At `z = θ` the analytic family `λ ↦ λ X D_z`, `D_z` diagonal with entries `σᵢ ^ ((z - θ) k)`,
 takes `1` to `X`. -/
-private theorem toSpanSingletonFamily_diagOp_self_apply_fstToSum_one (k : ℝ) (X : E →L[ℂ] F) :
-    toSpanSingletonFamily (schatten ℂ E F p₀ p₁) Finset.univ
-      (fun i : Fin (finrank ℂ E) ↦ expSubMulLog θ k ((X : E →ₗ[ℂ] F).singularValues i))
-      (fun i ↦ schattenInter p₀ p₁ (diagOp X (Pi.single i 1))) θ ((refl ℂ ℂ).fstToSum 1) =
+private theorem sum_expSubMulLog_smul_fstToSum_diagOp_single (k : ℝ) (X : E →L[ℂ] F) :
+    ∑ i : Fin (finrank ℂ E), expSubMulLog θ k ((X : E →ₗ[ℂ] F).singularValues i) θ •
+      (schatten ℂ E F p₀ p₁).fstToSum ((schatten ℂ E F p₀ p₁).interFst
+        (schattenInter p₀ p₁ (diagOp X (Pi.single i 1)))) =
       (schatten ℂ E F p₀ p₁).fstToSum
         ((schatten ℂ E F p₀ p₁).interFst (schattenInter p₀ p₁ X)) := by
-  rw [toSpanSingletonFamily_apply_fstToSum, one_smul]
   conv_rhs => rw [← diagOp_one X, ← sum_smul_diagOp_single]
   simp [map_sum]
 
@@ -269,48 +263,22 @@ private theorem norm_ofInter_schattenInter_le_of_ne_top (hθ : θ ∈ Icc (0 : �
   have hre₀ (t : ℝ) : ((t : ℂ) * I).re = 0 := by simp
   have hre₁ (t : ℝ) : (1 + (t : ℂ) * I).re = 1 := by simp
   rw [show 1 - θ * k = 1 + (0 - θ) * k by ring] at hr₀ hq₀
-  set C := schatten ℂ E F p₀ p₁
-  set φ : Fin (finrank ℂ E) → ℂ → ℂ :=
-    fun i ↦ expSubMulLog θ k ((X : E →ₗ[ℂ] F).singularValues i)
-  set x : Fin (finrank ℂ E) → C.inter := fun i ↦ schattenInter p₀ p₁ (diagOp X (Pi.single i 1))
-  -- the bounded analytic family `λ ↦ λ X D_z`, `D_z` diagonal with entries `σᵢ ^ ((z - θ) k)`
-  have hT := isBoundedAnalyticFamily_toSpanSingletonFamily C Finset.univ φ x
-    (fun i ↦ differentiable_expSubMulLog θ k _)
-    (fun i ↦ ⟨_, fun z hz ↦ norm_expSubMulLog_le hθ k _ hz⟩)
-  set N := (schattenGauge p X).toReal
-  have hN : 0 ≤ N := ENNReal.toReal_nonneg
-  have h₀ (t : ℝ) (c : ℂ) : ‖ContinuousLinearMap.toSpanSingleton ℂ
-      (∑ i, φ i (t * I) • C.interFst (x i)) c‖ ≤
-        N ^ (1 + (0 - θ) * k) * ‖c‖ := by
-    have h := toReal_schattenGauge_diagOp_expSubMulLog_le (z := t * I) (by rwa [hre₀])
-      (by rwa [hre₀]) X
-    rw [hre₀] at h
-    rw [norm_toSpanSingleton_sum_smul_interFst_apply, sum_smul_diagOp_single]
-    exact mul_le_mul_of_nonneg_right h (norm_nonneg c)
-  have h₁ (t : ℝ) (c : ℂ) : ‖ContinuousLinearMap.toSpanSingleton ℂ
-      (∑ i, φ i (1 + t * I) • C.interSnd (x i)) c‖ ≤
-        N ^ (1 + (1 - θ) * k) * ‖c‖ := by
-    have h := toReal_schattenGauge_diagOp_expSubMulLog_le (z := 1 + t * I) (by rwa [hre₁])
-      (by rwa [hre₁]) X
-    rw [hre₁] at h
-    rw [norm_toSpanSingleton_sum_smul_interSnd_apply, sum_smul_diagOp_single]
-    exact mul_le_mul_of_nonneg_right h (norm_nonneg c)
+  -- Stein's theorem for the family `λ ↦ λ X D_z`, `D_z` diagonal with entries `σᵢ ^ ((z - θ) k)`
+  obtain ⟨v, hv, hvN⟩ := ComplexMethodSpace.exists_toSum_eq_sum_smul_and_norm_le hθ Finset.univ
+    (fun i : Fin (finrank ℂ E) ↦ schattenInter p₀ p₁ (diagOp X (Pi.single i 1)))
+    (fun i ↦ differentiable_expSubMulLog θ k ((X : E →ₗ[ℂ] F).singularValues i))
+    (fun i ↦ ⟨_, fun z hz ↦ norm_expSubMulLog_le hθ k _ hz⟩) ENNReal.toReal_nonneg
+    (fun t ↦ by
+      have h := toReal_schattenGauge_diagOp_expSubMulLog_le (z := t * I) (by rwa [hre₀])
+        (by rwa [hre₀]) X
+      rwa [hre₀, ← sum_smul_diagOp_single, ← norm_sum_smul_interFst_schattenInter (p₁ := p₁)] at h)
+    (fun t ↦ by
+      have h := toReal_schattenGauge_diagOp_expSubMulLog_le (z := 1 + t * I) (by rwa [hre₁])
+        (by rwa [hre₁]) X
+      rwa [hre₁, ← sum_smul_diagOp_single, ← norm_sum_smul_interSnd_schattenInter (p₀ := p₀)] at h)
   -- at `z = θ` the family takes `1` to `X`
-  set one : (refl ℂ ℂ).inter := ⟨(1, 1), by simp [mem_inter_iff]⟩
-  have hv : ComplexMethodSpace.analyticFamilyMap θ hT (ComplexMethodSpace.ofInter θ one) =
-      ComplexMethodSpace.ofInter θ (schattenInter p₀ p₁ X) := by
-    have hone : (refl ℂ ℂ).interFst one = 1 := by rw [interFst_apply]
-    ext1
-    rw [ComplexMethodSpace.toSum_analyticFamilyMap, ComplexMethodSpace.toSum_ofInter hθ,
-      ComplexMethodSpace.toSum_ofInter hθ, hone]
-    exact toSpanSingletonFamily_diagOp_self_apply_fstToSum_one k X
-  rw [← hv]
-  refine (ComplexMethodSpace.norm_analyticFamilyMap_le hT hθ (by positivity) (by positivity) h₀ h₁
-    _).trans ?_
-  -- the exponents average to `(1 - θ) r(0) + θ r(1) = 1`, and `‖1‖_θ ≤ 1`
-  rw [Real.rpow_rpow_mul_rpow_rpow_of_add_eq hN one_ne_zero (by ring), Real.rpow_one]
-  exact mul_le_of_le_one_right hN
-    ((ComplexMethodSpace.norm_ofInter_le hθ one).trans (by simp [one]))
+  rw [sum_expSubMulLog_smul_fstToSum_diagOp_single, ← ComplexMethodSpace.toSum_ofInter hθ] at hv
+  rwa [← ComplexMethodSpace.toSum_injective hv]
 
 /-- **The inclusion `S_p ⊆ [S_{p₀}, S_{p₁}]_θ`** in finite dimension:
 `‖X‖_{[S_{p₀}, S_{p₁}]_θ} ≤ ‖X‖_p` for `0 ≤ θ ≤ 1` and `1 / p = (1 - θ) / p₀ + θ / p₁`. -/
@@ -455,25 +423,10 @@ variable (p₀ p₁) in
 /-- In finite dimension every element of `[S_{p₀}, S_{p₁}]_θ` comes from an operator. -/
 private theorem ofInter_schattenInter_surjective (θ : ℝ) :
     Function.Surjective fun X : E →L[ℂ] F ↦
-      ComplexMethodSpace.ofInter θ (schattenInter p₀ p₁ X) := by
-  set L := (ComplexMethodSpace.ofInter (C := schatten ℂ E F p₀ p₁) θ).toLinearMap ∘ₗ
-    schattenInter p₀ p₁
-  -- the range is that of `ofInter`, which is dense, and it is finite-dimensional, hence closed
-  have hrange : Set.range L = Set.range (ComplexMethodSpace.ofInter θ) := by
-    ext u
-    constructor
-    · rintro ⟨X, rfl⟩
-      exact ⟨_, rfl⟩
-    · rintro ⟨x, rfl⟩
-      obtain ⟨X, rfl⟩ := schattenInter_surjective x
-      exact ⟨X, rfl⟩
-  have hdense : DenseRange L := by
-    rw [DenseRange, hrange]
-    exact ComplexMethodSpace.denseRange_ofInter θ
-  have hclosed : IsClosed (Set.range L) := by
-    rw [← LinearMap.coe_range]
-    exact (LinearMap.range L).isClosed_of_finiteDimensional
-  exact Set.range_eq_univ.1 (hclosed.closure_eq ▸ hdense.closure_range)
+      ComplexMethodSpace.ofInter θ (schattenInter p₀ p₁ X) :=
+  have : FiniteDimensional ℂ (schatten ℂ E F p₀ p₁).inter :=
+    Module.Finite.of_surjective _ schattenInter_surjective
+  (ComplexMethodSpace.ofInter_surjective θ).comp schattenInter_surjective
 
 variable (p₀ p₁) in
 /-- **Complex interpolation of Schatten classes** in finite dimension: for `0 ≤ θ ≤ 1` and

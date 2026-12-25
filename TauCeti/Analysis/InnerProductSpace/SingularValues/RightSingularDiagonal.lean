@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
+import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.Data.Fin.Tuple.Sort
 
 /-!
@@ -15,7 +16,9 @@ Let `(vᵢ)` be the right singular basis of a linear map `A` between finite-dime
 spaces, and let `D` be the diagonal operator with entries `cᵢ` in it. Then `A D` has the singular
 values of `|A| D`, which is diagonal in `(vᵢ)` with entries `cᵢ σᵢ(A)`, so the singular values of
 `A D` are the numbers `‖cᵢ‖ σᵢ(A)`, listed in nonincreasing order
-(`LinearMap.exists_equiv_singularValues_comp_toLin_diagonal_rightSingularBasis`).
+(`LinearMap.exists_equiv_singularValues_comp_toLin_diagonal_rightSingularBasis`). Since
+`A† A vᵢ = σᵢ(A)² vᵢ`, the trace of `D A† A` is `∑ᵢ cᵢ σᵢ(A)²`
+(`LinearMap.trace_toLin_diagonal_rightSingularBasis_comp_adjoint_comp`).
 -/
 
 public section
@@ -50,5 +53,19 @@ theorem exists_equiv_singularValues_comp_toLin_diagonal_rightSingularBasis
   rw [singularValues_eq_of_norm_apply_eq (A := A.operatorAbs ∘ₗ _)
       fun x ↦ (A.norm_operatorAbs_apply _).symm, habs,
     Matrix.singularValues_toLin_diagonal v d _ (Tuple.antitone_sortDesc fun i ↦ ‖d i‖), hd]
+
+/-- The trace of `D A† A`, for the diagonal operator `D` with entries `cᵢ` in the right singular
+basis of `A`, is `∑ᵢ cᵢ σᵢ(A)²`. -/
+theorem trace_toLin_diagonal_rightSingularBasis_comp_adjoint_comp (A : E →ₗ[𝕜] F)
+    (c : Fin (finrank 𝕜 E) → 𝕜) :
+    trace 𝕜 E (Matrix.toLin A.rightSingularBasis.toBasis A.rightSingularBasis.toBasis
+      (Matrix.diagonal c) ∘ₗ adjoint A ∘ₗ A) =
+      ∑ i, c i * ((A.singularValues i ^ 2 : ℝ) : 𝕜) := by
+  set v := A.rightSingularBasis
+  rw [trace_eq_sum_inner _ v]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [comp_apply, A.adjoint_comp_self_rightSingularBasis i, map_smul,
+    Matrix.toLin_diagonal_apply_self, smul_smul, inner_smul_right, v.inner_eq_one, mul_one,
+    mul_comm]
 
 end LinearMap

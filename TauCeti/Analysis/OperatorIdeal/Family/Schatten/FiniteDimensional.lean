@@ -170,28 +170,6 @@ theorem schattenGauge_toContinuousLinearMap_toLin_diagonal_comp_adjoint (p : ℝ
     schattenGauge_toContinuousLinearMap_comp_toLin_diagonal_rightSingularBasis]
   simp only [Pi.star_apply, norm_star]
 
-/-- The trace of `D X† X`, for the diagonal operator `D` with entries `dᵢ` in the right singular
-basis of `X`, is `∑ᵢ dᵢ σᵢ(X)²`. -/
-private theorem trace_toLin_diagonal_comp_adjoint_comp (X : E →L[𝕜] F)
-    (d : Fin (finrank 𝕜 E) → 𝕜) :
-    LinearMap.trace 𝕜 E (((LinearMap.toContinuousLinearMap
-      (Matrix.toLin (X : E →ₗ[𝕜] F).rightSingularBasis.toBasis
-        (X : E →ₗ[𝕜] F).rightSingularBasis.toBasis (Matrix.diagonal d)) ∘L
-          ContinuousLinearMap.adjoint X : F →L[𝕜] E) : F →ₗ[𝕜] E) ∘ₗ (X : E →ₗ[𝕜] F)) =
-      ∑ i, d i * (((X : E →ₗ[𝕜] F).singularValues i ^ 2 : ℝ) : 𝕜) := by
-  set v := (X : E →ₗ[𝕜] F).rightSingularBasis
-  rw [LinearMap.trace_eq_sum_inner _ v]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  -- `X† X vᵢ = σᵢ² vᵢ`, read through the coercion of `X†` to a linear map
-  have hA : ContinuousLinearMap.adjoint X (X (v i)) =
-      (((X : E →ₗ[𝕜] F).singularValues i ^ 2 : ℝ) : 𝕜) • v i := by
-    rw [← ContinuousLinearMap.coe_coe, ← ContinuousLinearMap.adjoint_toLinearMap]
-    exact (X : E →ₗ[𝕜] F).adjoint_comp_self_rightSingularBasis i
-  rw [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe,
-    ContinuousLinearMap.comp_apply, hA, map_smul, LinearMap.coe_toContinuousLinearMap',
-    Matrix.toLin_diagonal_apply_self, smul_smul, inner_smul_right, v.inner_eq_one, mul_one,
-    mul_comm]
-
 /-- **Hölder's inequality for the trace is attained**: for Hölder conjugate exponents `p` and
 `q`, including `1` and `∞`, every `X` has some `Y` with `‖Y‖_q ≤ 1` and `tr (Y X) = ‖X‖_p`. -/
 theorem exists_schattenGauge_le_one_and_trace_comp_eq (hpq : p.HolderConjugate q)
@@ -204,7 +182,18 @@ theorem exists_schattenGauge_le_one_and_trace_comp_eq (hpq : p.HolderConjugate q
   obtain ⟨y, hy, hxy⟩ := PiLp.exists_sum_mul_eq_norm (q := q)
     (WithLp.toLp p fun i ↦ (σ i : 𝕜))
   set d : Fin (finrank 𝕜 E) → 𝕜 := fun i ↦ y i * ((σ i : ℝ) : 𝕜)⁻¹
-  refine ⟨_, ?_, trace_toLin_diagonal_comp_adjoint_comp X d |>.trans ?_⟩
+  -- `tr (D X† X) = ∑ᵢ dᵢ σᵢ²`, read through the coercions of `D X†` and `X†` to linear maps
+  have htr : ((LinearMap.toContinuousLinearMap
+      (Matrix.toLin (X : E →ₗ[𝕜] F).rightSingularBasis.toBasis
+        (X : E →ₗ[𝕜] F).rightSingularBasis.toBasis (Matrix.diagonal d)) ∘L
+          ContinuousLinearMap.adjoint X : F →L[𝕜] E) : F →ₗ[𝕜] E) ∘ₗ (X : E →ₗ[𝕜] F) =
+      Matrix.toLin (X : E →ₗ[𝕜] F).rightSingularBasis.toBasis
+        (X : E →ₗ[𝕜] F).rightSingularBasis.toBasis (Matrix.diagonal d) ∘ₗ
+          LinearMap.adjoint (X : E →ₗ[𝕜] F) ∘ₗ (X : E →ₗ[𝕜] F) := by
+    ext x
+    simp [← ContinuousLinearMap.adjoint_toLinearMap]
+  refine ⟨_, ?_, (congrArg (LinearMap.trace 𝕜 E) htr).trans
+    (LinearMap.trace_toLin_diagonal_rightSingularBasis_comp_adjoint_comp _ d) |>.trans ?_⟩
   · rw [schattenGauge_toContinuousLinearMap_toLin_diagonal_comp_adjoint, ENNReal.ofReal_le_one]
     refine (PiLp.norm_mono fun i ↦ ?_).trans hy
     rcases eq_or_ne (σ i) 0 with hσ | hσ

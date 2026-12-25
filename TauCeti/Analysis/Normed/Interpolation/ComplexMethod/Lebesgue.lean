@@ -49,9 +49,9 @@ where the exponent is `p / p₀` on the line `re z = 0` and `p / p₁` on the li
 mean of these bounds with weights `1 - θ`, `θ` is `‖f‖_p`. Since `f` takes finitely many values,
 `f_z` is a finite sum of entire functions of `z` times fixed elements of `L^{p₀} ∩ L^{p₁}`.
 We let `λ ↦ λ f_z` be a bounded analytic family of operators from the trivial couple `(ℂ, ℂ)` to
-the Lebesgue couple, and Stein's interpolation theorem
-(`TauCeti.CompatibleCouple.ComplexMethodSpace.norm_analyticFamilyMap_le`) applied to `1 ∈ [ℂ, ℂ]_θ`
-bounds `‖f‖_θ` by `‖f‖_p`. Simple functions are dense in `Lᵖ` for `p < ∞`, so the inclusion
+the Lebesgue couple, and Stein's interpolation theorem applied to `1 ∈ [ℂ, ℂ]_θ`
+(`TauCeti.CompatibleCouple.ComplexMethodSpace.exists_toSum_eq_sum_smul_and_norm_le`) bounds
+`‖f‖_θ` by `‖f‖_p`. Simple functions are dense in `Lᵖ` for `p < ∞`, so the inclusion
 extends by continuity (`ContinuousLinearMap.liftOfSimpleFunc`).
 
 ## References
@@ -149,37 +149,31 @@ private theorem interSnd_fiberInter {f : SimpleFunc α E} (hf : MemLp f p μ) (h
   rfl
 
 omit [Fact (1 ≤ p)] in
-/-- The boundary operators of the analytic family through a simple function `f`: on a line where
-`1 + (re z - θ) s = r` and `1 / q = r / p`, the operator `λ ↦ λ f_z` into `L^q` has norm at most
+/-- The boundary values of the analytic family through a simple function `f`: on a line where
+`1 + (re z - θ) s = r` and `1 / q = r / p`, the function `f_z` has `L^q` norm at most
 `‖f‖_p ^ r`. -/
-private theorem norm_toSpanSingleton_sum_coeff_smul_le {θ s : ℝ} (f : SimpleFunc α E)
-    (hf : MemLp f p μ) {q : ℝ≥0∞} [Fact (1 ≤ q)] (h : ∀ c, MemLp (fiber f c) q μ) {z : ℂ}
-    (hr : 0 ≤ 1 + (z.re - θ) * s) (hq : q⁻¹ = ENNReal.ofReal (1 + (z.re - θ) * s) * p⁻¹)
-    (c : ℂ) :
-    ‖ContinuousLinearMap.toSpanSingleton ℂ
-        (∑ e ∈ f.range, expSubMulLog θ s ‖e‖ z • (h e).toLp (fiber f e)) c‖ ≤
-      (eLpNorm f p μ).toReal ^ (1 + (z.re - θ) * s) * ‖c‖ := by
-  rw [ContinuousLinearMap.toSpanSingleton_apply, norm_smul, mul_comm]
-  refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg c)
+private theorem norm_sum_coeff_smul_le {θ s : ℝ} (f : SimpleFunc α E)
+    (hf : MemLp f p μ) {q : ℝ≥0∞} (h : ∀ c, MemLp (fiber f c) q μ) {z : ℂ}
+    (hr : 0 ≤ 1 + (z.re - θ) * s) (hq : q⁻¹ = ENNReal.ofReal (1 + (z.re - θ) * s) * p⁻¹) :
+    ‖∑ e ∈ f.range, expSubMulLog θ s ‖e‖ z • (h e).toLp (fiber f e)‖ ≤
+      (eLpNorm f p μ).toReal ^ (1 + (z.re - θ) * s) := by
   rw [Lp.norm_def, eLpNorm_congr_ae (coeFn_sum_coeff_smul_toLp f h z), ENNReal.toReal_rpow]
   refine ENNReal.toReal_mono (ENNReal.rpow_ne_top_of_nonneg hr hf.eLpNorm_ne_top)
     (eLpNorm_le_eLpNorm_rpow hr (f.map (famSMul θ s z)).aestronglyMeasurable hq
       (ae_of_all _ fun x => norm_famSMul_le z (f x)))
 
 /-- At `z = θ` the analytic family `λ ↦ λ f_z` through a simple function `f` sends `1` to `f`. -/
-private theorem sumSpaceEmbed_toSpanSingletonFamily_self {s : ℝ} (f : SimpleFunc α E)
+private theorem sumSpaceEmbed_sum_expSubMulLog_smul_fiberInter {s : ℝ} (f : SimpleFunc α E)
     (hf : MemLp f p μ) (hp_top : p ≠ ∞) (g : Lp E p μ) (hfg : ⇑g =ᵐ[μ] f) :
-    (lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed (toSpanSingletonFamily (lebesgue ℂ E μ p₀ p₁) f.range
-      (fun c => expSubMulLog θ s ‖c‖) (fiberInter hf hp_top) θ ((refl ℂ ℂ).fstToSum 1)) =
+    (lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed (∑ c ∈ f.range, expSubMulLog θ s ‖c‖ θ •
+      (lebesgue ℂ E μ p₀ p₁).fstToSum ((lebesgue ℂ E μ p₀ p₁).interFst (fiberInter hf hp_top c))) =
         L1AddLinfty.ofLp g := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have h₀ : ∀ c, MemLp (fiber f c) p₀ μ :=
     SimpleFunc.memLp_restrict_const_fiber eNorm_zero hf hp0 hp_top p₀
-  have hG : (lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed (toSpanSingletonFamily (lebesgue ℂ E μ p₀ p₁)
-      f.range (fun c => expSubMulLog θ s ‖c‖) (fiberInter hf hp_top) θ
-        ((refl ℂ ℂ).fstToSum 1)) =
+  have hG : (lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed (∑ c ∈ f.range, expSubMulLog θ s ‖c‖ θ •
+      (lebesgue ℂ E μ p₀ p₁).fstToSum ((lebesgue ℂ E μ p₀ p₁).interFst (fiberInter hf hp_top c))) =
         L1AddLinfty.ofLp (∑ c ∈ f.range, expSubMulLog θ s ‖c‖ θ • (h₀ c).toLp (fiber f c)) := by
-    rw [toSpanSingletonFamily_apply_fstToSum, one_smul]
     simp only [interFst_fiberInter]
     simp [map_sum, sumSpaceEmbed_fstToSum]
   rw [hG]
@@ -202,45 +196,27 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le (hθ : θ ∈ Icc (0 :
     (zero_lt_one.trans_le (Fact.out : 1 ≤ p₀)).ne' (zero_lt_one.trans_le (Fact.out : 1 ≤ p₁)).ne'
     hp_top hθ hp
   -- the exponent `1 + (re z - θ) s` on the line `re z = 0`
-  have hexp₀ : 1 - θ * s = 1 + (0 - θ) * s := by ring
-  rw [hexp₀] at hr₀ hq₀
-  -- the bounded analytic family `λ ↦ λ f_z` with `f_z = ‖f‖ ^ ((z - θ) s) f`
-  have hT := isBoundedAnalyticFamily_toSpanSingletonFamily (lebesgue ℂ E μ p₀ p₁) f.range
-    (fun c => expSubMulLog θ s ‖c‖) (fiberInter hf hp_top)
-    (fun c => differentiable_expSubMulLog θ s ‖c‖)
-    (fun c => ⟨_, fun z hz => norm_expSubMulLog_le hθ s ‖c‖ hz⟩)
-  set N := (eLpNorm f p μ).toReal
-  have hN : 0 ≤ N := ENNReal.toReal_nonneg
+  rw [show 1 - θ * s = 1 + (0 - θ) * s by ring] at hr₀ hq₀
   have hre₀ (t : ℝ) : (t * I : ℂ).re = 0 := by simp
   have hre₁ (t : ℝ) : (1 + t * I : ℂ).re = 1 := by simp
-  have h₀ (t : ℝ) := norm_toSpanSingleton_sum_coeff_smul_le (z := t * I) f hf (q := p₀)
+  have h₀ (t : ℝ) := norm_sum_coeff_smul_le (z := t * I) f hf (q := p₀)
     (SimpleFunc.memLp_restrict_const_fiber eNorm_zero hf hp0 hp_top p₀)
     (by rwa [hre₀]) (by rwa [hre₀])
-  have h₁ (t : ℝ) := norm_toSpanSingleton_sum_coeff_smul_le (z := 1 + t * I) f hf (q := p₁)
+  have h₁ (t : ℝ) := norm_sum_coeff_smul_le (z := 1 + t * I) f hf (q := p₁)
     (SimpleFunc.memLp_restrict_const_fiber eNorm_zero hf hp0 hp_top p₁)
     (by rwa [hre₁]) (by rwa [hre₁])
   simp only [hre₀, hre₁] at h₀ h₁
-  -- Stein's theorem applied to `1 ∈ [ℂ, ℂ]_θ`
-  set one : (refl ℂ ℂ).inter := ⟨(1, 1), by simp [mem_inter_iff]⟩
-  refine ⟨ComplexMethodSpace.analyticFamilyMap θ hT (ComplexMethodSpace.ofInter θ one), ?_, ?_⟩
-  · have hone₁ : (refl ℂ ℂ).interFst one = 1 := by rw [interFst_apply]
-    rw [ComplexMethodSpace.toSum_analyticFamilyMap, ComplexMethodSpace.toSum_ofInter hθ, hone₁]
-    exact sumSpaceEmbed_toSpanSingletonFamily_self f hf hp_top g hfg
-  · refine (ComplexMethodSpace.norm_analyticFamilyMap_le hT hθ (M₀ := N ^ (1 + (0 - θ) * s))
-      (M₁ := N ^ (1 + (1 - θ) * s)) (by positivity) (by positivity)
-      (fun t c => by simpa only [interFst_fiberInter] using h₀ t c)
-      (fun t c => by simpa only [interSnd_fiberInter] using h₁ t c) _).trans ?_
-    have hone : ‖ComplexMethodSpace.ofInter θ one‖ ≤ 1 :=
-      (ComplexMethodSpace.norm_ofInter_le hθ one).trans (by simp [one])
-    calc (N ^ (1 + (0 - θ) * s)) ^ (1 - θ) * (N ^ (1 + (1 - θ) * s)) ^ θ *
-          ‖ComplexMethodSpace.ofInter θ one‖
-        ≤ (N ^ (1 + (0 - θ) * s)) ^ (1 - θ) * (N ^ (1 + (1 - θ) * s)) ^ θ * 1 :=
-          mul_le_mul_of_nonneg_left hone (by positivity)
-      _ = N := by
-          have hexp : (1 + (0 - θ) * s) * (1 - θ) + (1 + (1 - θ) * s) * θ = 1 := by ring
-          rw [mul_one, Real.rpow_rpow_mul_rpow_rpow_of_add_eq hN one_ne_zero hexp,
-            Real.rpow_one]
-      _ = ‖g‖ := by rw [Lp.norm_def, eLpNorm_congr_ae hfg]
+  -- Stein's theorem for the family `λ ↦ λ f_z` with `f_z = ‖f‖ ^ ((z - θ) s) f`
+  obtain ⟨v, hv, hvN⟩ := ComplexMethodSpace.exists_toSum_eq_sum_smul_and_norm_le hθ f.range
+    (C := lebesgue ℂ E μ p₀ p₁) (fiberInter hf hp_top)
+    (fun c => differentiable_expSubMulLog θ s ‖c‖)
+    (fun c => ⟨_, fun z hz => norm_expSubMulLog_le hθ s ‖c‖ hz⟩) ENNReal.toReal_nonneg
+    (fun t => by simpa only [interFst_fiberInter] using h₀ t)
+    (fun t => by simpa only [interSnd_fiberInter] using h₁ t)
+  refine ⟨v, ?_, hvN.trans_eq ?_⟩
+  · rw [hv]
+    exact sumSpaceEmbed_sum_expSubMulLog_smul_fiberInter f hf hp_top g hfg
+  · rw [Lp.norm_def, eLpNorm_congr_ae hfg]
 
 /-- `exists_sumSpaceEmbed_toSum_eq_and_norm_le` for the simple functions of `Lᵖ`. -/
 private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le_simpleFunc (hθ : θ ∈ Icc (0 : ℝ) 1)
