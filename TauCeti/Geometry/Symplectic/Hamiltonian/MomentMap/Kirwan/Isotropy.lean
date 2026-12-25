@@ -61,8 +61,9 @@ All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 ## References
 
 * E. Lerman, E. Meinrenken, S. Tolman and C. Woodward, *Nonabelian convexity by symplectic cuts*,
-  Topology 37 (1998), 245–259, Theorem 3.1 (arXiv:dg-ga/9603015) (the cross-section over
-  the principal face).
+  Topology 37 (1998), 245–259, Theorem 3.7 and Remark 3.10 (arXiv:dg-ga/9603015) (the principal
+  cross-section; Remark 3.10 records that the proof of Theorem 3.7 shows the semisimple part of
+  the stabilizer of the principal wall acts trivially on it).
 * V. Guillemin and S. Sternberg, *Convexity properties of the moment mapping, II*, Invent. Math.
   77 (1984), 533–546 (the symplectic cross-section).
 -/
