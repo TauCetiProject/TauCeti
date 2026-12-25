@@ -64,6 +64,8 @@ theorem flagGrassmannianProductDualIso_hom_π (i : Fin n) :
   refine (congrArg Over.Hom.left (IsLimit.conePointUniqueUpToIso_hom_comp _ _
     (Discrete.mk i))).trans ?_
   simp only [Fan.mk_π_app, fan_mk_proj, Over.comp_left, Iso.symm_inv, Over.homMk_left]
+  -- The factor of `Over.isoMk` depends on `Fin.revPerm i`, so simplification cannot
+  -- rewrite that index independently. Here `Fin.revPerm i` reduces to `i.rev`.
   exact congrArg (flagGrassmannianProductπ R M q i.rev ≫ ·)
     (Over.isoMk_hom_left (f := Over.mk (toSpec R M (q i.rev)))
       (g := Over.mk (toSpec R (Module.Dual R M) (r i)))
@@ -75,7 +77,7 @@ theorem flagGrassmannianProductDualIso_inv_π (i : Fin n) :
     (flagGrassmannianProductDualIso h).inv.left ≫ flagGrassmannianProductπ R M q i.rev =
       flagGrassmannianProductπ R (Module.Dual R M) r i ≫ (schemeDualIso (h i)).inv := by
   rw [Iso.eq_comp_inv, Category.assoc, ← flagGrassmannianProductDualIso_hom_π]
-  exact ((Over.forget _).mapIso (flagGrassmannianProductDualIso h)).inv_hom_id_assoc _
+  exact Over.inv_left_hom_left_assoc (flagGrassmannianProductDualIso h) _
 
 /-- The point of the dual product is the family of annihilators in reverse order. -/
 @[simp↓]
@@ -173,7 +175,7 @@ theorem flagSchemeDualIso_inv_π (i : Fin n) :
     (flagSchemeDualIso h).inv.left ≫ flagSchemeπ R M q i.rev =
       flagSchemeπ R (Module.Dual R M) r i ≫ (schemeDualIso (h i)).inv := by
   rw [Iso.eq_comp_inv, Category.assoc, ← flagSchemeDualIso_hom_π]
-  exact ((Over.forget _).mapIso (flagSchemeDualIso h)).inv_hom_id_assoc _
+  exact Over.inv_left_hom_left_assoc (flagSchemeDualIso h) _
 
 /-- On points over any test algebra, flag duality takes the annihilators in reverse order. -/
 @[simp↓]
