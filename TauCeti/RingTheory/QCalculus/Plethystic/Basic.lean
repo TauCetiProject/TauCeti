@@ -376,7 +376,8 @@ theorem coeff_plethysticExp_eq_zero_of_lt {F : (A⸨X⸩)⟦X⟧} {N : ℤ} (hN 
     ∀ a, 1 ≤ a → ∀ s < N, (coeff a (plethysticExp F)).coeff s = 0 := by
   intro a ha s hs
   exact coeff_coeff_plethysticExp_eq_zero_of_pow fun d ↦
-    coeff_coeff_pow_eq_zero_of_lt_of_constantCoeff_eq_zero hN (constantCoeff_plethysticLogSum F)
+    coeff_coeff_pow_eq_zero_of_lt_of_coeff_constantCoeff_eq_zero hN
+      (by simp [constantCoeff_plethysticLogSum F])
       (coeff_plethysticLogSum_eq_zero_of_lt hN hF) d a ha s hs
 
 /-- If every positive `t`-coefficient of `F` vanishes below `q`-degree `m ≤ 0`, then
