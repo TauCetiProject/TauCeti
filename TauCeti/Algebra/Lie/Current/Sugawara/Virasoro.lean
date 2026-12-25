@@ -204,8 +204,8 @@ theorem sugawaraMode_mul_sugawaraMode_sub_mul_of_eq_smul_killingForm {c : K}
     rw [← map_sum, ← map_sum, ← TensorProduct.tmul_sum, sum_lie_killingDualBasis_eq_zero,
       TensorProduct.tmul_zero, map_zero, map_zero]
   have htr : ∑ i, Φ (b i) (killingDualBasis b i) = c * (Module.finrank K L : K) := by
-    simp only [h, LinearMap.smul_apply, smul_eq_mul, ← Finset.mul_sum,
-      ← lift_casimir_killingForm_eq_sum b, lift_killingForm_casimir_eq_finrank]
+    rw [← lift_casimir_killingForm_eq_sum b, h, lift_smul_casimir_killingForm,
+      lift_killingForm_casimir_eq_finrank]
   have hcent : ∑ i, algebraMap K (CompletedEnveloping Φ hΦ hΦs a)
       (if m + n = 0 then
         ((m ^ 3 - m) / 6 : ℤ) * (1 - 2 * a * c) * a * Φ (b i) (killingDualBasis b i) else 0) =

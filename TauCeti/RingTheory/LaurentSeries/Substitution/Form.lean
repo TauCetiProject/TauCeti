@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.LaurentSeries.Lattice
-public import TauCeti.RingTheory.LaurentSeries.ResiduePairing
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Coordinate
 public import TauCeti.RingTheory.PowerSeries.Coordinate.Infinitesimal
 import Mathlib.Tactic.LinearCombination
@@ -64,9 +63,8 @@ coordinate, its pullback on `n`-forms is `f ↦ f + e L_a f`
 * `TauCeti.LaurentSeries.substFormEquiv_add_apply_mul`: compatibility with products of forms,
   and its case `TauCeti.LaurentSeries.substFormEquiv_apply_mul`, semilinearity over `f ↦ f (φ)`.
 * `TauCeti.LaurentSeries.substFormEquiv_mem_lattice_iff`: pullbacks preserve the order of a pole.
-* `TauCeti.LaurentSeries.coeff_neg_one_substFormEquiv_mul_substFormEquiv`,
-  `TauCeti.LaurentSeries.residuePairing_substAlgEquiv`: invariance of the residue of the product of
-  an `m`-form and a `(1 - m)`-form, and of the residue pairing.
+* `TauCeti.LaurentSeries.coeff_neg_one_substFormEquiv_mul_substFormEquiv`: invariance of the
+  residue of the product of an `m`-form and a `(1 - m)`-form.
 * `TauCeti.LaurentSeries.mapRingHom_substFormEquiv`: naturality in the coefficient ring.
 * `TauCeti.LaurentSeries.lieDerivForm_commutator`: `[L_a, L_b] = L_(a b' - b a')`.
 * `TauCeti.LaurentSeries.substAlgEquiv_infinitesimal_apply`: the substitution `X ↦ X + e a` acts on
@@ -262,14 +260,6 @@ theorem coeff_neg_one_substFormEquiv_mul_substFormEquiv {m n : ℤ} (h : m + n =
     (substFormEquiv m φ f * substFormEquiv n φ g).coeff (-1) = (f * g).coeff (-1) := by
   rw [← substFormEquiv_add_apply_mul, h, substFormEquiv_one_apply,
     coeff_neg_one_substAlgEquiv_mul_derivative]
-
-/-- The residue pairing `Res(f dg)` is invariant under the substitution of a formal coordinate. -/
-@[simp]
-theorem residuePairing_substAlgEquiv (φ : FormalCoordinate R) (f g : R⸨X⸩) :
-    _root_.LaurentSeries.residuePairing R (substAlgEquiv φ f) (substAlgEquiv φ g) =
-      _root_.LaurentSeries.residuePairing R f g := by
-  rw [_root_.LaurentSeries.residuePairing_apply, _root_.LaurentSeries.residuePairing_apply,
-    derivative_substAlgEquiv, ← mul_assoc, ← map_mul, coeff_neg_one_substAlgEquiv_mul_derivative]
 
 /-- Pullbacks of `n`-forms are natural in the coefficient ring: applying a ring homomorphism
 `σ : R →+* S` to the coefficients intertwines the pullbacks along `φ` and along its base change. -/

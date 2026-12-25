@@ -29,14 +29,15 @@ away from the critical level, the normalised modes `Lₙ = (1 - 2 a c)⁻¹ Sₙ
 the modes `Sₙ` are central, and `C = dim L / 12`.
 
 Consequently the critical-level Segal--Sugawara field transforms as a projective connection. Let `χ`
-be a continuous character of the center of `Û`, and let
+be a character of the center of `Û` with values in `K`, continuous for the discrete topology on `K`,
+and let
 
-`q_χ = (6 / dim L) ∑ₙ χ(Sₙ) t⁻ⁿ⁻²`,
+`q_χ = (6 / dim L) ∑ₙ χ(Sₙ) t⁻ⁿ⁻²`.
 
-a Laurent series since `Sₙ` tends to zero as `n → ∞`. A coordinate change `φ` sends the modules with
-central character `χ` to those with the central character `χ ∘ φ⁻¹` obtained by precomposition with
-the inverse of the action of `φ`. The *coordinate character equation* on the Segal--Sugawara modes
-is
+This is a Laurent series: `Sₙ` tends to zero as `n → ∞`, so that `χ(Sₙ) = 0` for large `n`. A
+coordinate change `φ` sends the modules with central character `χ` to those with the central
+character `χ ∘ φ⁻¹` obtained by precomposition with the inverse of the action of `φ`. The
+*coordinate character equation* on the Segal--Sugawara modes is
 
 `q_(χ ∘ φ⁻¹) = (φ')² q_χ(φ) - (1/2) {φ, t}`.
 
@@ -47,8 +48,8 @@ the coordinate `u t` the Schwarzian vanishes, and the law is the scaling of `S�
 
 ## Main definitions
 
-* `TauCeti.CurrentAlgebra.sugawaraOperCoordinate`: the Laurent series `q_χ` of a continuous
-  character `χ` of the center at the critical level.
+* `TauCeti.CurrentAlgebra.sugawaraOperCoordinate`: the Laurent series `q_χ` of a character `χ`
+  of the center at the critical level, continuous for the discrete topology on `K`.
 
 ## Main results
 
@@ -118,9 +119,7 @@ theorem hasSum_coordinateCompletedEnvelopingAut_sugawaraVirasoro (h3 : (3 : K) �
         algebraMap K (CompletedEnveloping Φ hΦ hΦs a) (sugawaraCentralCharge K L a c / 12 *
           (substFormEquiv (-1) φ (single (n + 1) 1) * φ.schwarzian).coeff (-1))) := by
   have hdim : TensorProduct.lift Φ (killingForm K L).casimir = c * Module.finrank K L := by
-    set b := Module.finBasis K L
-    simp only [h, lift_casimir_killingForm_eq_sum b (c • _), LinearMap.smul_apply, smul_eq_mul,
-      ← Finset.mul_sum, ← lift_casimir_killingForm_eq_sum b, lift_killingForm_casimir_eq_finrank]
+    rw [h, lift_smul_casimir_killingForm, lift_killingForm_casimir_eq_finrank]
   convert (hasSum_coordinateCompletedEnvelopingAut_sugawaraMode h3 φ n).const_smul
     (1 - 2 * a * c)⁻¹ using 1
   · simp only [sugawaraVirasoro_def, smul_comm (1 - 2 * a * c)⁻¹]
@@ -151,10 +150,7 @@ theorem hasSum_coordinateCompletedEnvelopingAut_sugawaraMode_of_critical [Invert
         algebraMap K (CompletedEnveloping Φ hΦ hΦs a) (Module.finrank K L / 12 *
           (substFormEquiv (-1) φ (single (n + 1) 1) * φ.schwarzian).coeff (-1))) := by
   have hdim : 2 * (a * TensorProduct.lift Φ (killingForm K L).casimir) = Module.finrank K L := by
-    set b := Module.finBasis K L
-    rw [← lift_killingForm_casimir_eq_finrank, lift_casimir_killingForm_eq_sum b,
-      lift_casimir_killingForm_eq_sum b, ← h, ← mul_assoc, Finset.mul_sum]
-    simp only [LinearMap.smul_apply, smul_eq_mul]
+    rw [← mul_assoc, ← lift_smul_casimir_killingForm, h, lift_killingForm_casimir_eq_finrank]
   convert hasSum_coordinateCompletedEnvelopingAut_sugawaraMode h3 φ n using 4
   rw [← hdim, show (12 : K) = 2 * 6 by norm_num,
     mul_div_mul_left _ _ (Invertible.ne_zero (2 : K))]
@@ -163,10 +159,11 @@ variable [TopologicalSpace K] [DiscreteTopology K]
   (χ : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] K) (hχ : Continuous χ)
 
 /-- **The oper coordinate of a character of the center.** At the critical level `2 a Φ = κ_L`, the
-Laurent series `q_χ = (6 / dim L) ∑ₙ χ(Sₙ) t⁻ⁿ⁻²` of a continuous character `χ` of the center of
-`Û`. The factor `6 / dim L` makes `q_χ` transform under changes of coordinate as the canonical
-coordinate of a `PGL₂`-oper (`TauCeti.CurrentAlgebra.sugawaraOperCoordinate_comp_centerCongr_symm`).
--/
+Laurent series `q_χ = (6 / dim L) ∑ₙ χ(Sₙ) t⁻ⁿ⁻²` of a character `χ` of the center of `Û`,
+continuous for the discrete topology on `K`. Continuity gives `χ(Sₙ) = 0` for large `n`, since `Sₙ`
+tends to zero. The factor `6 / dim L` makes `q_χ` transform under changes of coordinate as the
+canonical coordinate of a `PGL₂`-oper
+(`TauCeti.CurrentAlgebra.sugawaraOperCoordinate_comp_centerCongr_symm`). -/
 def sugawaraOperCoordinate : K⸨X⸩ :=
   HahnSeries.ofSuppBddBelow
     (fun j ↦ 6 / Module.finrank K L * χ ⟨_, sugawaraMode_mem_center h (-j - 2)⟩) <| by
@@ -189,7 +186,8 @@ theorem coeff_sugawaraOperCoordinate (j : ℤ) :
   simp [sugawaraOperCoordinate]
 
 /-- **`q_χ` determines `χ` on the Segal--Sugawara modes.** If `6 / dim L` is nonzero in `K`, two
-continuous characters have the same oper coordinate exactly when they agree on every `Sₙ`. -/
+characters, continuous for the discrete topology on `K`, have the same oper coordinate exactly when
+they agree on every `Sₙ`. -/
 theorem sugawaraOperCoordinate_eq_iff (h6 : (6 : K) ≠ 0) (hL : (Module.finrank K L : K) ≠ 0)
     {χ₁ χ₂ : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] K}
     (hχ₁ : Continuous χ₁) (hχ₂ : Continuous χ₂) :
@@ -244,11 +242,11 @@ private theorem hasSum_comp_centerCongr_symm_sugawaraMode [Invertible (2 : K)]
   · exact funext fun p ↦ (χ'.toLinearMap.map_smul (v.coeff (p + 1)) (z p)).symm
   · rw [map_sub, AlgHom.commutes, hz, Algebra.algebraMap_self_apply]
 
-/-- **The coordinate character equation on the Segal--Sugawara modes.** Let `χ` be a continuous
-character of the center of `Û` at the critical level, and let `2` and `dim L` be nonzero in `K`. The
-oper coordinate of the character `χ ∘ φ⁻¹`, the central character of the modules with central
-character `χ` after the change of coordinate `φ`, is the change of coordinate
-`(φ')² q_χ(φ) - (1/2) {φ, t}` of the `PGL₂`-oper with coordinate `q_χ`. -/
+/-- **The coordinate character equation on the Segal--Sugawara modes.** Let `χ` be a character of
+the center of `Û` at the critical level, continuous for the discrete topology on `K`, and let `2`
+and `dim L` be nonzero in `K`. The oper coordinate of the character `χ ∘ φ⁻¹`, the central character
+of the modules with central character `χ` after the change of coordinate `φ`, is the change of
+coordinate `(φ')² q_χ(φ) - (1/2) {φ, t}` of the `PGL₂`-oper with coordinate `q_χ`. -/
 theorem sugawaraOperCoordinate_comp_centerCongr_symm [Invertible (2 : K)]
     (hL : (Module.finrank K L : K) ≠ 0) (φ : FormalCoordinate K) :
     sugawaraOperCoordinate h _

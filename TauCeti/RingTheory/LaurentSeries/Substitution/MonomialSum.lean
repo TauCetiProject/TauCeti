@@ -99,10 +99,11 @@ private theorem sum_coeff_mul_coeff_pow {F : R⟦X⟧⟦X⟧}
   set y : R⸨X⸩ := single (-1) 1
   set w : R⸨X⸩ := substAlgEquiv φ y with hw
   have hy (k : ℕ) : single (-k - 1 : ℤ) (1 : R) = y ^ (k + 1) := by
-    simp only [y, single_pow, one_pow]
-    congr 1
-    simp only [smul_neg, nsmul_eq_mul, mul_one, Nat.cast_add, Nat.cast_one, neg_add]
-    rw [add_comm, sub_eq_add_neg, add_comm]
+    have hk : (k + 1) • (-1 : ℤ) = -k - 1 := by
+      rw [nsmul_eq_mul]
+      push_cast
+      ring
+    simp only [y, single_pow, one_pow, hk]
   let ι : R⟦X⟧⟦X⟧ →+* R⸨X⸩⟦X⟧ := map (ofPowerSeries ℤ R)
   let Φ : R⸨X⸩⟦X⟧ := ι (map C φ.toPowerSeries)
   -- The expansions of `1 / (φ(u) - φ(v))` and `1 / (u - v)` as geometric series.

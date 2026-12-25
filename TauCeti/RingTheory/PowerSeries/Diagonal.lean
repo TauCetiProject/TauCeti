@@ -8,8 +8,10 @@ module
 public import TauCeti.RingTheory.PowerSeries.Derivation.MapCoeffs
 public import TauCeti.RingTheory.PowerSeries.Swap
 
+import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.PowerSeries.Evaluation
 
 /-!
 # The diagonal of an iterated power series, and divided differences
@@ -26,8 +28,7 @@ of a power series `f`. On the diagonal `Δf` is the derivative `f'`, and more ge
 
 If `f'(0)` is a unit then so is `Δf`, and the restriction to the diagonal of the second derivative
 of `F = 1 / Δf` is given by `6 (∂ᵤ² F)(X, X) = 3 f''² / f'³ - 2 f''' / f'²`. This is `-2 / f'`
-times the Schwarzian derivative of `f`: the Schwarzian is the first nontrivial term in the
-expansion of `(u - v) / (f(u) - f(v))` along the diagonal.
+times the Schwarzian derivative `f''' / f' - (3 / 2) (f'' / f')²` of `f`, if `2` is invertible.
 
 ## Main definitions
 
@@ -37,8 +38,8 @@ expansion of `(u - v) / (f(u) - f(v))` along the diagonal.
 ## Main results
 
 * `PowerSeries.C_X_sub_X_mul_dividedDifference`: `(u - v) Δf = f(u) - f(v)`.
-* `PowerSeries.add_one_mul_diagonal_iterate_dividedDifference`: the restrictions to the diagonal
-  of the derivatives of `Δf`.
+* `PowerSeries.add_one_mul_diagonal_iterate_derivative_dividedDifference`: the restrictions to
+  the diagonal of the derivatives of `Δf`.
 * `PowerSeries.six_mul_diagonal_derivative_derivative`: the restriction to the diagonal of the
   second derivative of `1 / Δf`.
 -/
@@ -51,51 +52,27 @@ namespace PowerSeries
 
 section Diagonal
 
-variable {R : Type*} [CommSemiring R]
+variable {R : Type*} [CommRing R]
 
 /-- The restriction `G(X, X)` of a power series `G(u, v)` in two variables to the diagonal: the
-coefficient of `Xⁿ` is the sum of the coefficients of the `uⁱ vʲ` with `i + j = n`. -/
-def diagonal : R⟦X⟧⟦X⟧ →+* R⟦X⟧ where
-  toFun G := mk fun n ↦ ∑ p ∈ Finset.antidiagonal n, coeff p.1 (coeff p.2 G)
-  map_one' := by
-    ext n
-    rw [coeff_mk, Finset.sum_eq_single (n, 0)]
-    · simp
-    · rintro ⟨i, j⟩ hij hne
-      rw [Finset.mem_antidiagonal] at hij
-      have hj : j ≠ 0 := by rintro rfl; exact hne (by simpa using hij)
-      simp [coeff_one, hj]
-    · simp
-  map_zero' := by ext; simp
-  map_add' G H := by ext; simp [Finset.sum_add_distrib]
-  map_mul' G H := by
-    ext n
-    simp only [coeff_mk, coeff_mul, map_sum, Finset.sum_mul_sum, ← Finset.sum_product',
-      Finset.sum_sigma']
-    refine Finset.sum_nbij'
-      (fun x ↦ ⟨(x.2.2.1 + x.2.1.1, x.2.2.2 + x.2.1.2), ((x.2.2.1, x.2.1.1), (x.2.2.2, x.2.1.2))⟩)
-      (fun x ↦ ⟨(x.2.1.1 + x.2.2.1, x.2.1.2 + x.2.2.2), ((x.2.1.2, x.2.2.2), (x.2.1.1, x.2.2.1))⟩)
-      ?_ ?_ ?_ ?_ ?_
-    · rintro ⟨⟨i, j⟩, ⟨b, d⟩, ⟨a, c⟩⟩ h
-      simp only [Finset.mem_sigma, Finset.mem_product, Finset.mem_antidiagonal, and_true] at h ⊢
-      omega
-    · rintro ⟨⟨i, j⟩, ⟨a, b⟩, ⟨c, d⟩⟩ h
-      simp only [Finset.mem_sigma, Finset.mem_product, Finset.mem_antidiagonal, and_true] at h ⊢
-      omega
-    · rintro ⟨⟨i, j⟩, ⟨b, d⟩, ⟨a, c⟩⟩ h
-      simp only [Finset.mem_sigma, Finset.mem_product, Finset.mem_antidiagonal] at h
-      obtain ⟨-, rfl, rfl⟩ := h
-      rfl
-    · rintro ⟨⟨i, j⟩, ⟨a, b⟩, ⟨c, d⟩⟩ h
-      simp only [Finset.mem_sigma, Finset.mem_product, Finset.mem_antidiagonal] at h
-      obtain ⟨-, rfl, rfl⟩ := h
-      rfl
-    · simp
+value at `v = X` of `G`, as a power series in `v` over `R⟦X⟧`. The coefficient of `Xⁿ` is the sum of
+the coefficients of the `uⁱ vʲ` with `i + j = n` (`PowerSeries.coeff_diagonal`). -/
+def diagonal : R⟦X⟧⟦X⟧ →+* R⟦X⟧ :=
+  adicEval₂Hom (RingHom.id R⟦X⟧) (Ideal.span {X}) (Ideal.mem_span_singleton_self X)
 
 @[simp]
 theorem coeff_diagonal (G : R⟦X⟧⟦X⟧) (n : ℕ) :
     coeff n (diagonal G) = ∑ p ∈ Finset.antidiagonal n, coeff p.1 (coeff p.2 G) := by
-  simp [diagonal]
+  have h := adicEval₂Hom_sub_sum_mem (RingHom.id R⟦X⟧) (Ideal.span {X})
+    (Ideal.mem_span_singleton_self X) G (n + 1)
+  rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at h
+  have hn := X_pow_dvd_iff.1 h n n.lt_succ_self
+  rw [map_sub, sub_eq_zero, map_sum] at hn
+  rw [diagonal, hn, ← Finset.Nat.sum_antidiagonal_swap,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  rw [RingHom.id_apply, coeff_mul_X_pow', ite_eq_left (Finset.mem_range_succ_iff.1 hj),
+    Prod.fst_swap, Prod.snd_swap]
 
 /-- Exchanging the two variables does not change the restriction to the diagonal. -/
 @[simp]
@@ -107,14 +84,7 @@ theorem diagonal_swap (G : R⟦X⟧⟦X⟧) : diagonal (swap G) = diagonal G := 
 /-- The restriction to the diagonal of a power series in the inner variable. -/
 @[simp]
 theorem diagonal_C (f : R⟦X⟧) : diagonal (C f) = f := by
-  ext n
-  rw [coeff_diagonal, Finset.sum_eq_single (n, 0)]
-  · simp
-  · rintro ⟨i, j⟩ hij hne
-    rw [Finset.mem_antidiagonal] at hij
-    have hj : j ≠ 0 := by rintro rfl; exact hne (by simpa using hij)
-    simp [coeff_C, hj]
-  · simp
+  rw [diagonal, adicEval₂Hom_C, RingHom.id_apply]
 
 /-- The restriction to the diagonal of a power series in the outer variable. -/
 @[simp]
@@ -123,7 +93,7 @@ theorem diagonal_map_C (f : R⟦X⟧) : diagonal (map C f) = f := by
 
 @[simp]
 theorem diagonal_X : diagonal (X : R⟦X⟧⟦X⟧) = X := by
-  rw [← map_X (C (R := R)), diagonal_map_C]
+  rw [diagonal, adicEval₂Hom_X]
 
 end Diagonal
 
@@ -156,7 +126,7 @@ local notation "∂" => Derivation.mapCoeffsPowerSeries (derivative : Derivation
 
 /-- The iterated derivatives of `(u - v) Δf = f(u) - f(v)` with respect to `u`:
 `(u - v) ∂ᵏ⁺¹ Δf + (k + 1) ∂ᵏ Δf = f⁽ᵏ⁺¹⁾(u)`. -/
-theorem C_X_sub_X_mul_iterate_dividedDifference_add (f : R⟦X⟧) (k : ℕ) :
+theorem C_X_sub_X_mul_iterate_derivative_dividedDifference_add (f : R⟦X⟧) (k : ℕ) :
     (C X - X) * ∂^[k + 1] (dividedDifference f) +
         ((k : R⟦X⟧⟦X⟧) + 1) * ∂^[k] (dividedDifference f) =
       C (d⁄dX^[k + 1] f) := by
@@ -178,14 +148,14 @@ theorem C_X_sub_X_mul_iterate_dividedDifference_add (f : R⟦X⟧) (k : ℕ) :
     linear_combination h - ∂^[k] (dividedDifference f) * hk
 
 /-- On the diagonal, `(k + 1) ∂ᵤᵏ Δf` is the derivative of `f` of order `k + 1`. -/
-theorem add_one_mul_diagonal_iterate_dividedDifference (f : R⟦X⟧) (k : ℕ) :
+theorem add_one_mul_diagonal_iterate_derivative_dividedDifference (f : R⟦X⟧) (k : ℕ) :
     ((k : R⟦X⟧) + 1) * diagonal (∂^[k] (dividedDifference f)) = d⁄dX^[k + 1] f := by
-  simpa using congrArg diagonal (C_X_sub_X_mul_iterate_dividedDifference_add f k)
+  simpa using congrArg diagonal (C_X_sub_X_mul_iterate_derivative_dividedDifference_add f k)
 
 /-- On the diagonal, the divided difference of `f` is the derivative of `f`. -/
 @[simp]
 theorem diagonal_dividedDifference (f : R⟦X⟧) : diagonal (dividedDifference f) = d⁄dX f := by
-  simpa using add_one_mul_diagonal_iterate_dividedDifference f 0
+  simpa using add_one_mul_diagonal_iterate_derivative_dividedDifference f 0
 
 /-- The divided difference of `f` is invertible if the linear coefficient of `f` is. -/
 theorem isUnit_dividedDifference {f : R⟦X⟧} (hf : IsUnit (coeff 1 f)) :
@@ -206,8 +176,8 @@ theorem six_mul_diagonal_derivative_derivative {f : R⟦X⟧} {F : R⟦X⟧⟦X�
     at e1 e2
   replace e1 := congrArg diagonal e1
   replace e2 := congrArg diagonal e2
-  have h1 := add_one_mul_diagonal_iterate_dividedDifference f 1
-  have h2 := add_one_mul_diagonal_iterate_dividedDifference f 2
+  have h1 := add_one_mul_diagonal_iterate_derivative_dividedDifference f 1
+  have h2 := add_one_mul_diagonal_iterate_derivative_dividedDifference f 2
   simp only [Function.iterate_succ_apply', Function.iterate_zero, id_eq, map_add, map_mul,
     map_zero, diagonal_dividedDifference, Nat.cast_one, Nat.cast_ofNat] at e1 e2 h1 h2
   set e := diagonal F

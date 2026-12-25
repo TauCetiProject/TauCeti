@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Lie.Current.ResidueCocycle
 public import TauCeti.Algebra.Lie.Current.Topology
 
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
-import TauCeti.RingTheory.LaurentSeries.Substitution.Form
 import TauCeti.RingTheory.LaurentSeries.Substitution.Lattice
 
 /-!
@@ -139,7 +138,7 @@ theorem residuePairing_substLieEquiv (φ : FormalCoordinate R) (Φ : LinearMap.B
     induction v using TensorProduct.inductionOn with
     | tmul g y =>
       rw [substLieEquiv_tmul, substLieEquiv_tmul, residuePairing_tmul, residuePairing_tmul,
-        LaurentSeries.residuePairing_substAlgEquiv]
+        _root_.LaurentSeries.residuePairing_substAlgEquiv]
     | add v w hv hw => simp only [map_add, hv, hw]
   | add u w hu hw => simp only [map_add, LinearMap.add_apply, hu, hw]
 

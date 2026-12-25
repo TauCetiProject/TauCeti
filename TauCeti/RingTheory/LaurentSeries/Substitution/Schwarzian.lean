@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.Derivation.Schwarzian
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Form
 public import TauCeti.RingTheory.PowerSeries.Basic
 
+import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
+
 /-!
 # The Schwarzian of a formal coordinate
 
@@ -131,11 +133,10 @@ theorem schwarzian_homothety (a : Rˣ) : (homothety a).schwarzian = 0 := by
 theorem schwarzian_eq_zero_of_three_eq_zero (h3 : (3 : R) = 0) (φ : FormalCoordinate R) :
     φ.schwarzian = 0 := by
   have h : (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧)^[3] φ.toPowerSeries = 0 := by
-    ext n
-    obtain ⟨k, hk⟩ := (show 3 ∣ Nat.factorial 3 by decide).trans
-      (Nat.factorial_dvd_ascFactorial (n + 1) 3)
-    rw [PowerSeries.coeff_iterate_derivative, hk, Nat.cast_mul, Nat.cast_ofNat, h3]
-    simp
+    have h6 : ((Nat.factorial 3 : ℕ) : R) = 0 := by
+      rw [show Nat.factorial 3 = 2 * 3 by decide, Nat.cast_mul, Nat.cast_ofNat (n := 3), h3,
+        mul_zero]
+    rw [← PowerSeries.factorial_smul_hasseDeriv, ← Nat.cast_smul_eq_nsmul R, h6, zero_smul]
   rw [schwarzian_eq, h3, zero_mul, map_zero, zero_mul, sub_zero]
   simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq,
     ← PowerSeries.coe_derivative] at h ⊢

@@ -48,7 +48,8 @@ The convention agrees with `LieAlgebra.LoopAlgebra.residuePairing`: on monomials
   `T⁻¹` in `f * g'`, for the derivative `LaurentPolynomial.derivative`.
 * `LaurentSeries.continuous_residuePairing`: joint continuity over a field.
 * `LaurentSeries.residuePairing_substAlgHom`: substitution multiplies the pairing by the
-  order of the substituted parameter, so formal coordinate changes preserve it.
+  order of the substituted parameter.
+* `LaurentSeries.residuePairing_substAlgEquiv`: formal coordinate changes preserve the pairing.
 -/
 
 public section
@@ -247,6 +248,14 @@ theorem map_residuePairing {S : Type*} [CommRing S] (φ : R →+* S) (f g : R⸨
     coeff_mapRingHom]
 
 section Substitution
+
+/-- The residue pairing `Res(f dg)` is invariant under the substitution of a formal coordinate. -/
+@[simp]
+theorem residuePairing_substAlgEquiv (φ : TauCeti.FormalCoordinate R) (f g : R⸨X⸩) :
+    residuePairing R (TauCeti.LaurentSeries.substAlgEquiv φ f)
+        (TauCeti.LaurentSeries.substAlgEquiv φ g) = residuePairing R f g := by
+  rw [residuePairing_apply, residuePairing_apply, TauCeti.LaurentSeries.derivative_substAlgEquiv,
+    ← mul_assoc, ← map_mul, TauCeti.LaurentSeries.coeff_neg_one_substAlgEquiv_mul_derivative]
 
 variable {K : Type*} [Field K]
 
