@@ -5,20 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Equivalence
 public import Mathlib.CategoryTheory.Inserter.Basic
-
-import Mathlib.CategoryTheory.EqToHom
 
 /-!
 # The universal property of inserters
 
 For functors `F G : K ⥤ L`, a functor `X ⥤ Inserter F G` is the same as a functor `H : X ⥤ K`
 together with a natural transformation `H ⋙ F ⟶ H ⋙ G`. The functor corresponding to `(H, η)` is
-`Inserter.lift F G H η`, and the correspondence is the equivalence of types
-`Inserter.functorEquiv F G`.
+`Inserter.lift F G H η`. The correspondence is the equivalence of categories
+`Inserter.functorEquiv F G`, which also describes the natural transformations between functors into
+the inserter.
 -/
 
-@[expose] public section
+public section
 
 namespace CategoryTheory.Inserter
 
@@ -27,6 +27,7 @@ open CategoryTheory
 variable {X K L : Type*} [Category* X] [Category* K] [Category* L]
 
 /-- Lift a functor and a natural transformation to a functor into the inserter. -/
+@[expose]
 def lift (F G : K ⥤ L) (H : X ⥤ K) (η : H ⋙ F ⟶ H ⋙ G) : X ⥤ Inserter F G where
   obj x := { obj := H.obj x, hom := η.app x }
   map f := { hom := H.map f, comm := η.naturality f }
@@ -59,38 +60,75 @@ theorem lift_whiskerLeft_τ (F G : K ⥤ L) (H : X ⥤ K) (η : H ⋙ F ⟶ H �
     Functor.whiskerLeft (lift F G H η) (τ F G) = η :=
   rfl
 
-/-- Extract the universal data from a functor into the inserter. -/
-def toPair (F G : K ⥤ L) (J : X ⥤ Inserter F G) :
-    Σ H : X ⥤ K, H ⋙ F ⟶ H ⋙ G :=
-  ⟨J ⋙ proj F G, Functor.whiskerLeft J (τ F G)⟩
+/-- A functor into the inserter is the lift of its underlying functor and its structure
+transformation. -/
+@[simp]
+theorem lift_comp_proj_whiskerLeft_τ (F G : K ⥤ L) (J : X ⥤ Inserter F G) :
+    lift F G (J ⋙ proj F G) (Functor.whiskerLeft J (τ F G)) = J :=
+  rfl
+
+/-- The universal property of the inserter. A functor `J : X ⥤ Inserter F G` corresponds to the
+pair of a functor `H : X ⥤ K` and a natural transformation `η : H ⋙ F ⟶ H ⋙ G`, that is, to an
+object of the inserter of the two functors `(X ⥤ K) ⥤ (X ⥤ L)` given by composition with `F` and
+with `G`. A natural transformation `J ⟶ J'` corresponds to a natural transformation `H ⟶ H'` that is
+compatible with the structure transformations. -/
+@[expose]
+def functorEquiv (F G : K ⥤ L) :
+    (X ⥤ Inserter F G) ≌
+      Inserter ((Functor.whiskeringRight X K L).obj F) ((Functor.whiskeringRight X K L).obj G) where
+  functor :=
+    { obj J := { obj := J ⋙ proj F G, hom := Functor.whiskerLeft J (τ F G) }
+      map α := { hom := Functor.whiskerRight α (proj F G) } }
+  inverse :=
+    { obj P := lift F G P.obj P.hom
+      map f :=
+        { app x := { hom := f.hom.app x, comm := NatTrans.congr_app f.comm x }
+          naturality _ _ g := hom_ext (f.hom.naturality g) } }
+  unitIso := NatIso.ofComponents (fun J ↦ NatIso.ofComponents (fun x ↦ mkIso (Iso.refl _)))
+  -- Going from pairs to functors and back gives the same pair, so the counit is the identity. The
+  -- two sides agree by unfolding `lift`, `proj` and `τ`, so the proofs state the goals on components.
+  counitIso := NatIso.ofComponents
+    (fun P ↦ mkIso (Iso.refl P.obj) (by
+      ext x
+      exact (by simp : F.map (𝟙 (P.obj.obj x)) ≫ P.hom.app x =
+        P.hom.app x ≫ G.map (𝟙 (P.obj.obj x)))))
+    (fun f ↦ hom_ext ((Category.comp_id f.hom).trans (Category.id_comp f.hom).symm))
+  functor_unitIso_comp J := hom_ext (by
+    ext x
+    exact Category.comp_id (𝟙 (J.obj x).obj))
+
+variable (F G : K ⥤ L)
+
+/-- The underlying functor of the pair corresponding to `J` is `J ⋙ proj F G`. -/
+@[simp]
+theorem functorEquiv_functor_obj_obj (J : X ⥤ Inserter F G) :
+    ((functorEquiv F G).functor.obj J).obj = J ⋙ proj F G :=
+  rfl
+
+/-- The natural transformation of the pair corresponding to `J` is the structure transformation of
+the inserter, restricted along `J`. -/
+@[simp]
+theorem functorEquiv_functor_obj_hom (J : X ⥤ Inserter F G) :
+    ((functorEquiv F G).functor.obj J).hom = Functor.whiskerLeft J (τ F G) :=
+  rfl
 
 @[simp]
-theorem toPair_snd_app (F G : K ⥤ L) (J : X ⥤ Inserter F G) (x : X) :
-    (toPair F G J).2.app x = (τ F G).app (J.obj x) :=
+theorem functorEquiv_functor_map_hom {J J' : X ⥤ Inserter F G} (α : J ⟶ J') :
+    ((functorEquiv F G).functor.map α).hom = Functor.whiskerRight α (proj F G) :=
   rfl
 
-/-- Functors into an inserter are equivalent to their universal data. -/
-def functorEquiv (F G : K ⥤ L) :
-    (X ⥤ Inserter F G) ≃ (Σ H : X ⥤ K, H ⋙ F ⟶ H ⋙ G) where
-  toFun := toPair F G
-  invFun p := lift F G p.1 p.2
-  left_inv J := by
-    refine Functor.hext (fun _ => rfl) ?_
-    intro X Y f
-    exact heq_of_eq (hom_ext rfl)
-  right_inv p := by
-    rcases p with ⟨H, η⟩
-    rfl
-
-/-- The forward map of `functorEquiv` extracts the universal data. -/
-theorem functorEquiv_apply (F G : K ⥤ L) (J : X ⥤ Inserter F G) :
-    functorEquiv F G J = toPair F G J :=
+/-- The functor corresponding to a pair is its lift. -/
+@[simp]
+theorem functorEquiv_inverse_obj
+    (P : Inserter ((Functor.whiskeringRight X K L).obj F) ((Functor.whiskeringRight X K L).obj G)) :
+    (functorEquiv F G).inverse.obj P = lift F G P.obj P.hom :=
   rfl
 
-/-- The inverse map of `functorEquiv` constructs the canonical lift. -/
-theorem functorEquiv_symm_apply (F G : K ⥤ L)
-    (p : Σ H : X ⥤ K, H ⋙ F ⟶ H ⋙ G) :
-    (functorEquiv F G).symm p = lift F G p.1 p.2 :=
+@[simp]
+theorem functorEquiv_inverse_map_app_hom
+    {P Q : Inserter ((Functor.whiskeringRight X K L).obj F) ((Functor.whiskeringRight X K L).obj G)}
+    (f : P ⟶ Q) (x : X) :
+    (((functorEquiv F G).inverse.map f).app x).hom = f.hom.app x :=
   rfl
 
 end CategoryTheory.Inserter
