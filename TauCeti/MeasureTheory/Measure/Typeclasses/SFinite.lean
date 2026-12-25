@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Measure.AEMeasurable
 public import Mathlib.Topology.Compactness.SigmaCompact
 import TauCeti.MeasureTheory.Measure.Restrict
@@ -28,6 +29,9 @@ For a σ-finite measure, there is a measurable map with σ-finite pushforward wh
 agree almost everywhere with the corresponding functions, separately for each index. The
 construction uses a natural-number coordinate from a finite-measure exhaustion.
 
+On a σ-compact R₁ space whose open sets are measurable, a σ-finite measure also has an increasing
+measurable exhaustion by sets with compact closure and finite measure.
+
 ## Main results
 
 * `MeasureTheory.Measure.exists_ae_subset_biUnion_countable_of_nullMeasurableSet` gives a countable
@@ -39,6 +43,9 @@ construction uses a natural-number coordinate from a finite-measure exhaustion.
   restriction to every σ-compact set.
 * `IsSigmaCompact.sigmaFinite_comap_subtype`: a measure that is finite on compact sets has σ-finite
   pullback `μ.comap (↑)` to every measurable σ-compact set.
+* `Measure.exists_exhaustion_measure_lt_top`: on a σ-compact R₁ space with measurable open sets, a
+  σ-finite measure has an increasing measurable covering by sets with compact closure and finite
+  measure.
 * `Measure.sigmaFinite_restrict_iUnion`: the restriction to a countable union of finite-measure
   sets is sigma-finite.
 * `TauCeti.sigmaFinite_restrict_pos_of_measure_lt_ne_top`: if every superlevel set
@@ -207,6 +214,24 @@ theorem IsSigmaCompact.sigmaFinite_comap_subtype [IsFiniteMeasureOnCompacts μ] 
   have hσ : SigmaFinite (μ.restrict s) := hs.sigmaFinite_restrict
   rw [← map_comap_subtypeVal hsm] at hσ
   exact SigmaFinite.of_map _ measurable_subtypeVal.aemeasurable hσ
+
+/-- **Relatively compact exhaustion by sets of finite measure.** On a σ-compact R₁ space whose open
+sets are measurable, a σ-finite measure `ν` admits an increasing sequence of measurable sets `W k`
+with compact closure covering the space, each of finite `ν`-measure. One can take
+`W k = closure (compactCovering α k) ∩ spanningSets ν k`. -/
+theorem MeasureTheory.Measure.exists_exhaustion_measure_lt_top [R1Space α] [SigmaCompactSpace α]
+    [OpensMeasurableSpace α] (ν : Measure α) [SigmaFinite ν] :
+    ∃ W : ℕ → Set α, (∀ k, MeasurableSet (W k)) ∧ (∀ k, IsCompact (closure (W k))) ∧
+      Monotone W ∧ ⋃ k, W k = univ ∧ ∀ k, ν (W k) < ∞ := by
+  have hmono : Monotone fun k ↦ closure (compactCovering α k) :=
+    (monotone_closure α).comp (compactCovering_subset α)
+  refine ⟨fun k ↦ closure (compactCovering α k) ∩ spanningSets ν k,
+    fun k ↦ isClosed_closure.measurableSet.inter (measurableSet_spanningSets ν k),
+    fun k ↦ (isCompact_compactCovering α k).closure.closure_of_subset inter_subset_left,
+    hmono.inter (monotone_spanningSets ν), ?_,
+    fun k ↦ (measure_mono inter_subset_right).trans_lt (measure_spanningSets_lt_top ν k)⟩
+  rw [iUnion_inter_of_monotone hmono (monotone_spanningSets ν), iUnion_closure_compactCovering,
+    iUnion_spanningSets, inter_univ]
 
 namespace TauCeti
 

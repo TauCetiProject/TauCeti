@@ -27,8 +27,8 @@ reference measure; no integrability of the diagonal is needed. Product densities
 count form, since the factorial moment measure of a product of disjoint bounded windows is the
 expected factorial count moment. Conversely, the count form determines the factorial moment
 measure once the candidate density has finite integral over the boxes `Wₖⁿ` of an increasing
-covering by bounded windows `Wₖ`. Take for `Wₖ` bounded windows of finite measure for `μ` with
-density the positive part of `re (K x x)`: by Hadamard's inequality the integral over `Wₖⁿ` is at
+measurable covering `Wₖ`. Take for `Wₖ` the spanning sets of the σ-finite measure `μ` with density
+the positive part of `re (K x x)`: by Hadamard's inequality the integral over `Wₖⁿ` is at
 most `(∫_{Wₖ} K x x dμ)ⁿ`, which is finite.
 
 As a consequence, a determinantal point process satisfies the higher-order Campbell formula
@@ -93,20 +93,22 @@ theorem IsDeterminantal.isProductDensity [SigmaFinite μ] (h : IsDeterminantal P
     (hK : IsAEPSDKernel K μ) (n : ℕ) :
     P.IsProductDensity (fun ω ↦ (N ω : Measure S)) μ n
       fun x ↦ ENNReal.ofReal (RCLike.re ((Matrix.of K).submatrix x x).det) := by
-  -- Truncate to bounded windows `W k` covering `S` over which the diagonal of `K` has finite
-  -- integral.
-  obtain ⟨W, hWm, hWc, hWmono, hWU, hWfin⟩ :=
-    exists_exhaustion_setLIntegral_re_apply_self_lt_top K μ
+  -- Truncate to the spanning sets `W k` of `ν = μ.withDensity (re ∘ diag K)`, over which the
+  -- diagonal of `K` has finite integral.
+  set ν := μ.withDensity fun x ↦ ENNReal.ofReal (RCLike.re (K x x))
   refine (Measure.isProductDensity_iff_factorialCountMoment h.measurable.aemeasurable μ n
       (RCLike.continuous_re.measurable.comp
         (measurable_det_submatrix h.measurable_kernel)).ennreal_ofReal
-      hWm hWc hWmono hWU fun k ↦ ?_).2
+      (measurableSet_spanningSets ν) (monotone_spanningSets ν) (iUnion_spanningSets ν)
+      fun k ↦ ?_).2
     fun m B c hB hd ↦ h.lintegral_factorialCountMoment B c (fun j ↦ (hB j).1)
       (fun j ↦ (hB j).2) hd
-  -- Hadamard's inequality bounds the integral over `(W k)ⁿ` by `(∫_{W k} K x x dμ)ⁿ`.
-  calc _ ≤ ∏ _i : Fin n, ∫⁻ x in W k, ENNReal.ofReal (RCLike.re (K x x)) ∂μ :=
+  -- Hadamard's inequality bounds the integral over `(W k)ⁿ` by `(∫_{W k} K x x dμ)ⁿ = ν (W k)ⁿ`.
+  calc _ ≤ ∏ _i : Fin n, ∫⁻ x in spanningSets ν k, ENNReal.ofReal (RCLike.re (K x x)) ∂μ :=
         hK.setLIntegral_ofReal_re_det_le_prod h.measurable_kernel _
-    _ < ∞ := ENNReal.prod_lt_top fun _ _ ↦ hWfin k
+    _ < ∞ := ENNReal.prod_lt_top fun _ _ ↦ by
+        rw [← withDensity_apply _ (measurableSet_spanningSets ν k)]
+        exact measure_spanningSets_lt_top ν k
 
 /-- **Agreement with correlation functions** (HKPV (1.2.3)). For an almost everywhere positive
 semidefinite kernel `K` and a σ-finite reference measure `μ`, a point process is determinantal with

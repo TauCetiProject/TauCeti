@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Determinantal.JointCountLaw
 public import TauCeti.Probability.RandomMeasure.CountLaw
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
 # Uniqueness of the law of a determinantal point process
@@ -24,11 +25,11 @@ generating function at `z` in the closed unit polydisc is the Fredholm determina
 inequality, make this expansion converge. A law on `ℕᵐ` is determined by its generating function
 (`TauCeti.IsJointCountLaw.unique`), so the joint count laws of the two processes agree. The counts
 of windows with compact closure are finite, so this is also the equality of the joint laws of the
-counts in `ℕ∞`. On a σ-compact R₁ space whose open sets are measurable, the sets
-`closure (compactCovering S n) ∩ spanningSets ν n`, where `ν` is `μ` with density the positive part
-of the real part of the diagonal of `K`, form an increasing measurable exhaustion by windows with
-compact closure on which the diagonal of `K` has finite integral
-(`TauCeti.exists_exhaustion_setLIntegral_re_apply_self_lt_top`). Joint count laws on windows
+counts in `ℕ∞`. On a σ-compact R₁ space whose open sets are measurable, the measure `ν`, which is
+`μ` with density the positive part of the real part of the diagonal of `K`, is σ-finite, so it has
+an increasing measurable exhaustion by windows with compact closure and finite `ν`-measure
+(`MeasureTheory.Measure.exists_exhaustion_measure_lt_top`), on which the diagonal of `K` has
+finite integral. Joint count laws on windows
 inside a member of such an exhaustion determine the law of a point process
 (`TauCeti.PointMeasure.map_eq_of_forall_map_count_eq_of_exhaustion`).
 
@@ -76,13 +77,14 @@ theorem map_eq_map [R1Space S] [SigmaCompactSpace S] [OpensMeasurableSpace S] [S
   -- Test windows inside an exhaustion by bounded windows over which the diagonal of `K` has
   -- finite integral.
   obtain ⟨W, hWm, hWc, hWmono, hWU, hWfin⟩ :=
-    exists_exhaustion_setLIntegral_re_apply_self_lt_top K μ
+    (μ.withDensity fun x ↦ ENNReal.ofReal (RCLike.re (K x x))).exists_exhaustion_measure_lt_top
   refine PointMeasure.map_eq_of_forall_map_count_eq_of_exhaustion hWm hWmono hWU
     measurable_id.aemeasurable measurable_id.aemeasurable fun m B hBm ⟨n, hsub⟩ hd ↦ ?_
   have hBc (j : Fin m) : IsCompact (closure (B j)) :=
     (hWc n).of_isClosed_subset isClosed_closure (closure_mono (hsub j))
-  have hfin (j : Fin m) : ∫⁻ x in B j, ENNReal.ofReal (RCLike.re (K x x)) ∂μ ≠ ⊤ :=
-    ((lintegral_mono_set (hsub j)).trans_lt (hWfin n)).ne
+  have hfin (j : Fin m) : ∫⁻ x in B j, ENNReal.ofReal (RCLike.re (K x x)) ∂μ ≠ ⊤ := by
+    rw [← withDensity_apply _ (hBm j)]
+    exact ((measure_mono (hsub j)).trans_lt (hWfin n)).ne
   -- The counts of the windows are finite, so they are the casts of their natural-number values,
   -- whose joint law is a joint count law of `K` on the windows.
   have hcast (L₀ : Measure (PointMeasure S)) :
