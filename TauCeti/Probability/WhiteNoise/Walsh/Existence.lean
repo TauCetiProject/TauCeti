@@ -31,7 +31,8 @@ off when its energy exceeds `n`.
 ## Main results
 
 * `TauCeti.exists_mem_lintegral_fieldEnergy_sub_lt`: density of the elementary integrands.
-* `TauCeti.exists_isWalshIntegral`: existence of the integral.
+* `TauCeti.exists_isWalshIntegral`: existence of the integral, and
+  `TauCeti.exists_isWalshIntegral_iff`: the exact domain of the integral.
 * `TauCeti.IsWalshIntegral.tendsto_eLpNorm_sub_of_mem`: convergence of approximants in `L²`.
 * `TauCeti.IsWalshIntegral.integral_eq_zero`: the mean is zero.
 * `TauCeti.IsWalshIntegral.lintegral_enorm_sq` and `TauCeti.IsWalshIntegral.integral_mul`: the
@@ -96,24 +97,27 @@ theorem exists_mem_lintegral_fieldEnergy_sub_lt [IsFiniteMeasure P] [SigmaFinite
   have hm : m ≤ Prod.instMeasurableSpace :=
     sup_le_sup_right (MeasurableSpace.comap_mono ℱ.predictable_le_prod) _
   -- the elementary fields, as functions of `((s, ω), y)`
-  let V : Submodule ℝ ((ℝ≥0 × Ω) × E → ℝ) := (elementaryWalsh ℱ t₀ W).map
-    ({ toFun := fun p z ↦ p.1 z.1.1 z.2 z.1.2
-       map_add' := fun _ _ ↦ rfl
-       map_smul' := fun _ _ ↦ rfl } : _ →ₗ[ℝ] ((ℝ≥0 × Ω) × E → ℝ))
+  let L : (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 → Ω → ℝ) →ₗ[ℝ] ((ℝ≥0 × Ω) × E → ℝ) :=
+    { toFun := fun p z ↦ p.1 z.1.1 z.2 z.1.2
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl }
+  have hL (p) : L p = fun z ↦ p.1 z.1.1 z.2 z.1.2 := rfl
   let 𝒞 : Set (Set ((ℝ≥0 × Ω) × E)) :=
     image2 (· ×ˢ ·) ℱ.elementarySets {A | MeasurableSet A ∧ ν A < ∞}
   have hgen : m = _ := ℱ.predictable_prod_eq_generateFrom ν
   have hS : ∀ s ∈ 𝒞, MeasurableSet[m] s := fun s hs ↦
     hgen ▸ MeasurableSpace.measurableSet_generateFrom hs
   have hV : ∀ s ∈ 𝒞, μ.trim hm s ≠ ∞ → ∀ c ∈ ({1} : Set ℝ),
-      ∃ f ∈ V, f =ᵐ[μ.trim hm] s.indicator fun _ ↦ c := by
+      ∃ f ∈ (elementaryWalsh ℱ t₀ W).map L, f =ᵐ[μ.trim hm] s.indicator fun _ ↦ c := by
     rintro s hs - _ rfl
     have hsm := hS s hs
     obtain ⟨R, hR, A, hA, rfl⟩ := hs
     obtain ⟨p, hp, hpe⟩ := exists_mem_ae_eq_rectangle (P := P) W t₀ T hR hA.1 hA.2
-    exact ⟨_, Submodule.mem_map_of_mem hp, StronglyMeasurable.ae_eq_trim_of_stronglyMeasurable hm
+    refine ⟨L p, Submodule.mem_map_of_mem hp, ?_⟩
+    rw [hL]
+    exact StronglyMeasurable.ae_eq_trim_of_stronglyMeasurable hm
       (isPredictableField_iff.1 (elementaryWalsh.isPredictableField hp)).stronglyMeasurable
-      ((measurable_const : Measurable[m] fun _ ↦ (1 : ℝ)).indicator hsm).stronglyMeasurable hpe⟩
+      ((measurable_const : Measurable[m] fun _ ↦ (1 : ℝ)).indicator hsm).stronglyMeasurable hpe
   have hgL : MemLp (fun z : (ℝ≥0 × Ω) × E ↦ g z.1.1 z.2 z.1.2) 2 (μ.trim hm) := by
     rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
       eLpNorm_trim hm (isPredictableField_iff.1 hg).stronglyMeasurable]
@@ -129,8 +133,10 @@ theorem exists_mem_lintegral_fieldEnergy_sub_lt [IsFiniteMeasure P] [SigmaFinite
     (ℱ.isPiSystem_image2_prod_elementarySets ν) hgen ⟨v, hv, hvfin, hvu⟩ ENNReal.ofNat_ne_top
     (by simp) hV (lt_min hε one_pos)
   have hpg' := (elementaryWalsh.isPredictableField hp).sub hg
-  replace hpg := (eLpNorm_trim hm
-    (isPredictableField_iff.1 hpg').stronglyMeasurable).symm.trans_lt hpg
+  have hsub : (L p - fun z ↦ g z.1.1 z.2 z.1.2) = fun z ↦ (p.1 - g) z.1.1 z.2 z.1.2 := by
+    ext z
+    simp only [hL, Pi.sub_apply]
+  rw [hsub, eLpNorm_trim hm (isPredictableField_iff.1 hpg').stronglyMeasurable] at hpg
   refine ⟨p, hp, ?_⟩
   rw [← eLpNorm_two_sq_eq_lintegral_fieldEnergy hpg'.measurable P T]
   calc _ < min ε 1 ^ 2 := ENNReal.pow_lt_pow_left two_ne_zero hpg
@@ -198,7 +204,22 @@ theorem exists_isWalshIntegral [SigmaFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ 
   exact ⟨I, hI, isWalshIntegral_iff.2 ⟨hg, p, hp, hpg', by
     simpa using hlim univ .univ (measure_lt_top P _)⟩⟩
 
+/-- A field has a Walsh integral up to `T` exactly when it is predictable and its energy up to `T`
+is almost surely finite. -/
+theorem exists_isWalshIntegral_iff [SigmaFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) :
+    (∃ I, IsWalshIntegral ℱ t₀ W P T g I) ↔
+      IsPredictableField ℱ g ∧ ∀ᵐ ω ∂P, fieldEnergy ν g T ω < ∞ :=
+  ⟨fun ⟨_, hI⟩ ↦ ⟨hI.isPredictableField, hI.ae_fieldEnergy_lt_top⟩, fun ⟨hg, hfin⟩ ↦
+    (exists_isWalshIntegral hW hg hfin).imp fun _ h ↦ h.2⟩
+
 namespace IsWalshIntegral
+
+/-- A field with a Walsh integral up to `T` has one up to every earlier time. -/
+theorem exists_of_le [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
+    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {S : ℝ≥0} (hS : S ≤ T) :
+    ∃ J : Ω → ℝ, StronglyMeasurable J ∧ IsWalshIntegral ℱ t₀ W P S g J :=
+  exists_isWalshIntegral hW hI.isPredictableField
+    (hI.ae_fieldEnergy_lt_top.mono fun ω hω ↦ (monotone_fieldEnergy ν g ω hS).trans_lt hω)
 
 /-- Convergence of the mean energies of the differences to zero is convergence in `L²`. -/
 private theorem tendsto_eLpNorm_field_sub [SFinite P] [SFinite ν] (hg : IsPredictableField ℱ g)

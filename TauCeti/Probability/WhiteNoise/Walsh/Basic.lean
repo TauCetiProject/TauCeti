@@ -28,6 +28,7 @@ null event. Times are counted from the initial time `t₀` of the noise.
 
 ## Main results
 
+* `TauCeti.IsWalshIntegral.ae_fieldEnergy_lt_top`: the integrand has almost surely finite energy.
 * `TauCeti.IsWalshIntegral.ae_eq`: the integral is unique up to a null event.
 * `TauCeti.IsWalshIntegral.add`, `TauCeti.IsWalshIntegral.const_smul`: linearity.
 * `TauCeti.IsWalshIntegral.of_tendsto` and `TauCeti.IsWalshIntegral.tendstoInMeasure`: the integral
@@ -102,6 +103,22 @@ namespace IsWalshIntegral
 /-- The integrand of a Walsh integral is predictable. -/
 theorem isPredictableField (hI : IsWalshIntegral ℱ t₀ W P T g I) : IsPredictableField ℱ g :=
   hI.1
+
+/-- The integrand of a Walsh integral up to `T` has almost surely finite energy up to `T`. -/
+theorem ae_fieldEnergy_lt_top [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I) :
+    ∀ᵐ ω ∂P, fieldEnergy ν g T ω < ∞ := by
+  obtain ⟨-, p, hp, hpg, -⟩ := hI
+  rw [ae_iff]
+  refine le_antisymm (ge_of_tendsto' (tendstoInFieldEnergy_iff.1 hpg 1 one_pos) fun n ↦
+    measure_mono fun ω hω ↦ ?_) zero_le
+  rw [mem_ofPred_eq]
+  by_contra h
+  refine hω ?_
+  have hle := fieldEnergy_sub_le_two_mul (ν := ν) (h := (p n).1 - g) (T := T)
+    ((elementaryWalsh.isPredictableField (hp n)).measurable_section ω)
+  rw [sub_sub_cancel] at hle
+  exact hle.trans_lt (ENNReal.mul_lt_top ENNReal.ofNat_lt_top (ENNReal.add_lt_top.2
+    ⟨elementaryWalsh.fieldEnergy_lt_top (hp n) T ω, (not_le.1 h).trans ENNReal.one_lt_top⟩))
 
 /-- A Walsh integral is almost everywhere strongly measurable. -/
 theorem aestronglyMeasurable (hI : IsWalshIntegral ℱ t₀ W P T g I) (hW : IsIsonormal W P) :
@@ -241,8 +258,8 @@ private theorem indicator_mul_of_bdd [SFinite ν] {u v : ℝ≥0}
   refine ⟨.mul (.of_isStronglyPredictable
     (isStronglyPredictable_indicator_Ioc_mul hF.stronglyMeasurable v)) hg, _,
     fun n ↦ elementaryWalsh.indicator_mul_mem (hp n) huv hF ⟨C, hC⟩, ?_, ?_⟩
-  · refine (hpg.bdd_mul (H := fun s ω ↦ (Ioc u v).indicator 1 s * F ω) (C := C)
-      fun s ω ↦ ?_).of_forall_eq_zero hv
+  · refine (hpg.bdd_mul (H := fun s _ ω ↦ (Ioc u v).indicator 1 s * F ω) (C := C)
+      fun s _ ω ↦ ?_).of_forall_eq_zero hv
       (fun n s y ω hs ↦ by simp [hs.not_ge]) fun s y ω hs ↦ by simp [hs.not_ge]
     by_cases hs : s ∈ Ioc u v
     · simpa [hs] using hC ω

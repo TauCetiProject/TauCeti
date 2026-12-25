@@ -264,6 +264,19 @@ theorem memLp_two_field [IsFiniteMeasure P] (hp : p ∈ elementaryWalsh ℱ t₀
   | add p q _ _ hp hq => exact hp.add hq
   | smul c p _ hp => exact hp.const_smul c
 
+/-- Products of two elementary integrals are integrable. -/
+private theorem integrable_integral_mul_integral (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
+    (hp : p ∈ elementaryWalsh ℱ t₀ W) (hq : q ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) :
+    Integrable (fun ω ↦ p.2 T ω * q.2 T ω) P :=
+  (memLp_two_integral hW hp T).integrable_mul (memLp_two_integral hW hq T)
+
+/-- Products of two elementary integrands are integrable in time, sample point and space. -/
+private theorem integrable_field_mul_field [IsFiniteMeasure P] (hp : p ∈ elementaryWalsh ℱ t₀ W)
+    (hq : q ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) :
+    Integrable (fun z : (ℝ≥0 × Ω) × E ↦ p.1 z.1.1 z.2 z.1.2 * q.1 z.1.1 z.2 z.1.2)
+      (((Probability.timeMeasure T).prod P).prod ν) :=
+  (memLp_two_field hp T).integrable_mul (memLp_two_field hq T)
+
 /-- The common length of two intervals, clipped at the horizon `T`. -/
 private theorem measureReal_Ioc_inter_Ioc_timeMeasure (t₀ : ℝ) (r r' u u' T : ℝ≥0) :
     (volume : Measure ℝ).real (Ioc (t₀ + r) (t₀ + max (r : ℝ) (min r' T : ℝ≥0)) ∩
@@ -327,22 +340,20 @@ theorem integral_mul_integral [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ 
     | add q q' hq hq' h h' =>
       have hp := step_mem (t₀ := t₀) (W := W) hr haC ha hA hνA
       simp only [Prod.fst_add, Prod.snd_add, Pi.add_apply, mul_add]
-      rw [integral_add, integral_add, h, h']
-      exacts [(memLp_two_field hp T).integrable_mul (memLp_two_field hq T),
-        (memLp_two_field hp T).integrable_mul (memLp_two_field hq' T),
-        (memLp_two_integral hW hp T).integrable_mul (memLp_two_integral hW hq T),
-        (memLp_two_integral hW hp T).integrable_mul (memLp_two_integral hW hq' T)]
+      rw [integral_add (integrable_integral_mul_integral hW hp hq T)
+          (integrable_integral_mul_integral hW hp hq' T),
+        integral_add (integrable_field_mul_field hp hq T) (integrable_field_mul_field hp hq' T),
+        h, h']
     | smul c q _ h =>
       simp only [Prod.smul_fst, Prod.smul_snd, Pi.smul_apply, smul_eq_mul, mul_left_comm _ c,
         integral_const_mul, h]
   | zero => simp
   | add p p' hp hp' h h' =>
     simp only [Prod.fst_add, Prod.snd_add, Pi.add_apply, add_mul]
-    rw [integral_add, integral_add, h, h']
-    exacts [(memLp_two_field hp T).integrable_mul (memLp_two_field hq T),
-      (memLp_two_field hp' T).integrable_mul (memLp_two_field hq T),
-      (memLp_two_integral hW hp T).integrable_mul (memLp_two_integral hW hq T),
-      (memLp_two_integral hW hp' T).integrable_mul (memLp_two_integral hW hq T)]
+    rw [integral_add (integrable_integral_mul_integral hW hp hq T)
+        (integrable_integral_mul_integral hW hp' hq T),
+      integral_add (integrable_field_mul_field hp hq T) (integrable_field_mul_field hp' hq T),
+      h, h']
   | smul c p _ h =>
     simp only [Prod.smul_fst, Prod.smul_snd, Pi.smul_apply, smul_eq_mul, mul_assoc,
       integral_const_mul, h]
@@ -429,6 +440,14 @@ private theorem slabEnergy_le [SFinite ν] {g : ℝ≥0 → E → Ω → ℝ} {�
     lintegral_prod _ (hg.eNorm.pow_const 2).aemeasurable]
   refine (lintegral_mono fun s ↦ hK s ω).trans_eq ?_
   simp
+
+/-- Elementary integrands have finite energy at every sample point. -/
+theorem fieldEnergy_lt_top [SFinite ν] (hp : p ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) (ω : Ω) :
+    fieldEnergy ν p.1 T ω < ∞ := by
+  obtain ⟨K, hK⟩ := exists_lintegral_section_le hp
+  rw [fieldEnergy_eq_slabEnergy]
+  exact (slabEnergy_le ((isPredictableField hp).measurable_section ω) hK 0 T).trans_lt
+    (ENNReal.mul_lt_top ENNReal.coe_lt_top ENNReal.coe_lt_top)
 
 /-- **Cutting off on a grid.** The elementary integrand is switched off at the first grid point
 `j κ` at which its energy exceeds `δ`. Up to the time `k κ` this gives an elementary integral `q`,
