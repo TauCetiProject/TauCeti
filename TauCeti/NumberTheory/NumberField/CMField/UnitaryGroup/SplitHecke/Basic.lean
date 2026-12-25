@@ -186,8 +186,8 @@ theorem sphericalSubgroup_conjPlace (hw' : w.conjPlace.conjPlace ≠ w.conjPlace
 theorem isCompact_sphericalSubgroup :
     IsCompact (sphericalSubgroup E ι w hw : Set (finiteAdelicUnitaryGroup E ι)) := by
   rw [sphericalSubgroup, Subgroup.coe_map]
-  exact (Valued.isCompact_range_generalLinearGroup_map_valuationSubring (K := w.adicCompletion E)
-    ι).image (continuous_ofSplitPlace hw)
+  exact (isCompact_range (Valued.isOpenEmbedding_generalLinearGroup_map_valuationSubring
+    (K := w.adicCompletion E) ι).continuous).image (continuous_ofSplitPlace hw)
 
 end TauCeti.finiteAdelicUnitaryGroup
 
