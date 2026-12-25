@@ -305,10 +305,7 @@ theorem contMDiff_liouvilleGraph [CompleteSpace E] {n : ℕ∞} (hn : 1 ≤ n) [
 namespace IsLiouvilleDomain
 
 variable [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {W : Set M}
-
-section Graph
-
-variable [CompleteSpace E] [I.Boundaryless]
+  [I.Boundaryless]
 
 /-- **A graph over the boundary of a Liouville domain is of restricted contact type.** Let `ι` be a
 differentiable immersion into the frontier of a Liouville domain `W` whose Liouville field `Z` is
@@ -321,8 +318,11 @@ theorem isRestrictedContactType_liouvilleGraph (h : IsLiouvilleDomain ω α W)
     (hιW : ∀ s, ι s ∈ frontier W) (hf : MDifferentiable J 𝓘(ℝ) f) (hf₀ : ∀ s, f s ≠ 0) :
     IsRestrictedContactType J ω.val α.val (liouvilleGraph Z ι f) :=
   isRestrictedContactType_iff.2 ⟨h.mextDeriv_eq, Z, h.contMDiff_of_interior_eq hZ, hZ,
-    isTransverseAlong_liouvilleGraph ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) hc hι hf
-      hf₀ hιs (h.isTransverseAlong hZ hι hιW)⟩
+    isTransverseAlong_iff.2 fun s ↦
+      have := h.finiteDimensional ⟨_, h.isClosed.frontier_subset (hιW s)⟩
+      isTransverseAlong_iff.1 (isTransverseAlong_liouvilleGraph
+        ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) hc hι hf hf₀ hιs
+        (h.isTransverseAlong hZ hι hιW)) s⟩
 
 /-- **A graph over a compact boundary is a closed embedding.** If `S` is compact and `ι` is an
 injective continuous map into the frontier of a Liouville domain whose Liouville field `Z` is
@@ -332,17 +332,17 @@ theorem isClosedEmbedding_liouvilleGraph [CompactSpace S] (h : IsLiouvilleDomain
     (hZ : RoughForm.interior Z ω.val = α.val) (hc : IsCompleteVectorField Z) (hι : Continuous ι)
     (hιi : Injective ι) (hιW : ∀ s, ι s ∈ frontier W) (hf : Continuous f) (hf₀ : ∀ s, f s ≠ 0) :
     Topology.IsClosedEmbedding (liouvilleGraph Z ι f) :=
-  (continuous_liouvilleGraph ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) hc hι hf
-    hf₀).isClosedEmbedding (h.injective_liouvilleGraph hZ hc hιi hιW)
-
-end Graph
+  have hcont : Continuous (liouvilleGraph Z ι f) := continuous_iff_continuousAt.2 fun s ↦
+    have := h.finiteDimensional ⟨_, h.isClosed.frontier_subset (hιW s)⟩
+    (continuous_liouvilleGraph ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) hc hι hf
+      hf₀).continuousAt
+  hcont.isClosedEmbedding (h.injective_liouvilleGraph hZ hc hιi hιW)
 
 /-! ### Closed characteristics of a graph and closed Reeb orbits -/
 
 section ClosedCharacteristic
 
-variable [CompleteSpace E] [I.Boundaryless]
-  [BoundarylessManifold J S] [CompactSpace S] [IsManifold J (⊤ : ℕ∞) S]
+variable [CompleteSpace E] [BoundarylessManifold J S] [CompactSpace S] [IsManifold J (⊤ : ℕ∞) S]
 
 /-- A contractible map into a set, with values on a Liouville graph over a compact boundary, lifts
 through the graph to a map into `S` whose composite with `ι` is contractible in `M`: the radial

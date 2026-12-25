@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Symplectic.Liouville.Domain
-import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Symplectic.Liouville.Scaling
 import TauCeti.Geometry.Symplectic.Manifold.Flat
 
@@ -276,18 +275,13 @@ theorem exists_flowOf_mem (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.in
   rw [h.isNondegenerate.interior_injective (hZ.trans hZ'.symm)]
   exact hW x
 
-/-- **A nonempty completion of a Liouville domain is finite-dimensional**: the Liouville domain is a
-nonempty compact regular sublevel set. -/
+/-- **A nonempty completion of a Liouville domain is finite-dimensional**, since the Liouville domain
+is nonempty too (`TauCeti.IsLiouvilleDomain.finiteDimensional`). -/
 theorem finiteDimensional [T2Space M] [I.Boundaryless] (h : IsLiouvilleCompletion ω α W) (x : M) :
     FiniteDimensional ℝ E := by
-  obtain ⟨Z, hZ, -, hW⟩ := h.exists_isCompleteVectorField
+  obtain ⟨_, -, -, hW⟩ := h.exists_isCompleteVectorField
   obtain ⟨t, ht⟩ := hW x
-  obtain ⟨f, c, hf, rfl, hfc⟩ := h.exists_sublevel_of_interior_eq hZ
-  have : Nonempty {x | f x ≤ c} := ⟨_, ht⟩
-  -- The positive number `df(Z)` is a nonzero value of the differential of `f`.
-  have hreg : IsRegularValue I 𝓘(ℝ) f c := isRegularValue_iff.2 fun y hy ↦
-    isRegularPoint_iff_mvfderiv_ne_zero.2 fun h0 ↦ (hfc y hy).2.ne' (by simp [h0])
-  exact finiteDimensional_of_isCompact_sublevel hf h.isCompact hreg
+  exact h.toIsLiouvilleDomain.finiteDimensional ⟨_, ht⟩
 
 variable [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless]
 
