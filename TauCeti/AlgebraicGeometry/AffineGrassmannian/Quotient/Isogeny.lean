@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Etale
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Etale
-import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Isogeny
+import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Unramified
 import TauCeti.CategoryTheory.Sites.EpiMono
 
 /-!

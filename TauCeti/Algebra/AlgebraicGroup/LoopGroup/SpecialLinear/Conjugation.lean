@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Conjugation
-import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Isogeny
+import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Unramified
 import TauCeti.Algebra.Ring.SquareZero
 
 /-!
