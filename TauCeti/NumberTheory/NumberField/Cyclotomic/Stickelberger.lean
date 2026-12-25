@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Cyclotomic.Stickelberger.Smoothing
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.ClassGroupAction
+public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 import TauCeti.NumberTheory.NumberField.Cyclotomic.RootsOfUnity
 import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.StickelbergerPhi.Smoothing
 
@@ -30,12 +31,15 @@ whole of `I_m` annihilates.
 The statement is also given for the scalar extension `R ⊗[ℤ] Additive (ClassGroup (𝓞 K))` with its
 Galois action `TauCeti.cyclotomicClassAction R m K`, the module in which the `p`-adic character
 components of the class group are cut out: there `I_m` acts by zero through
-`MonoidAlgebra.lift`.
+`MonoidAlgebra.lift`. Consequently, on a vector on which `(ZMod m)ˣ` acts through a character
+`χ`, every element `x` of `I_m` acts by the scalar `χ(x)`, which must then kill that vector.
 
 ## Main results
 
 * `TauCeti.lift_cyclotomicClassAction_eq_zero`: every element of `I_m` acts by zero on
   `R ⊗[ℤ] Additive (ClassGroup (𝓞 K))`.
+* `TauCeti.lift_smul_eq_zero_of_mem_charEigenspace`: for `x` in `I_m`, the scalar `χ(x)` kills
+  the `χ`-eigenvectors of the class action.
 * `TauCeti.stickelbergerIdeal_annihilates`: **Stickelberger's theorem**. For `x = ∑_a n_a [a]` in
   `I_m` and every ideal class `c`, `∏_a (σ_a c) ^ n_a = 1`.
 
@@ -99,6 +103,18 @@ theorem lift_cyclotomicClassAction_eq_zero (hm : 2 ≤ m) {x : MonoidAlgebra ℤ
   rw [← ofMul_toMul c, lift_cyclotomicClassAction_tmul,
     prod_cyclotomicClassGroupAction_zpow_coeff_smoothedStickelberger hm b.property, ofMul_one,
     TensorProduct.tmul_zero, LinearMap.zero_apply]
+
+/-- **Characterwise Stickelberger annihilation.** Let `K` be the `m`-th cyclotomic field,
+`m ≥ 2`, and `v` a vector of `R ⊗[ℤ] Additive (ClassGroup (𝓞 K))` on which every `σ_a` acts by
+`χ(a)`. For `x = ∑_a n_a [a]` in the integral Stickelberger ideal `I_m`, the scalar
+`χ(x) = ∑_a n_a χ(a)` kills `v`. -/
+theorem lift_smul_eq_zero_of_mem_charEigenspace {R : Type*} [CommRing R] (hm : 2 ≤ m)
+    {x : MonoidAlgebra ℤ (ZMod m)ˣ} (hx : x ∈ stickelbergerIdeal m) {χ : (ZMod m)ˣ →* Rˣ}
+    {v : R ⊗[ℤ] Additive (ClassGroup (𝓞 K))}
+    (hv : v ∈ Representation.charEigenspace (cyclotomicClassAction R m K) χ) :
+    lift ℤ R (ZMod m)ˣ ((Units.coeHom R).comp χ) x • v = 0 := by
+  rw [← Representation.lift_apply_of_mem_charEigenspace _ χ hv,
+    lift_cyclotomicClassAction_eq_zero R K hm hx, LinearMap.zero_apply]
 
 /-- **Stickelberger's theorem.** Let `K` be the `m`-th cyclotomic field, `m ≥ 2`, with
 `(ZMod m)ˣ` acting on its ideal class group by `σ_a [𝔞] = [σ_a 𝔞]`. Every element
