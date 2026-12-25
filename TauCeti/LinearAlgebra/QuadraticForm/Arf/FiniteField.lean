@@ -15,6 +15,7 @@ import TauCeti.Data.ZMod.Two
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.Dimension.Basis
 import TauCeti.LinearAlgebra.QuadraticForm.Binary.FiniteField
+import TauCeti.LinearAlgebra.QuadraticForm.FiniteField
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
 import TauCeti.LinearAlgebra.QuadraticForm.Witt.Nonsingular
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
@@ -197,14 +198,86 @@ variable {k : Type*} [Field k] [Finite k] [Algebra (ZMod 2) k]
   {V V₁ V₂ : Type*} [AddCommGroup V] [Module k V]
   [AddCommGroup V₁] [Module k V₁] [AddCommGroup V₂] [Module k V₂]
 
+omit [Finite k] [Algebra (ZMod 2) k] in
+/-- A totally isotropic subspace stays so when an isotropic vector orthogonal to it is added. -/
+private theorem IsTotallyIsotropic.sup_span_singleton {Q : QuadraticForm k V} {U : Submodule k V}
+    (hU : Q.IsTotallyIsotropic U) {x : V} (hx : x ∈ LinearMap.BilinForm.orthogonal Q.polarBilin U)
+    (hx0 : Q x = 0) : Q.IsTotallyIsotropic (U ⊔ k ∙ x) := by
+  refine isTotallyIsotropic_iff.2 fun v hv ↦ ?_
+  obtain ⟨u, hu, w, hw, rfl⟩ := Submodule.mem_sup.1 hv
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hw
+  have hux : polar Q u x = 0 := hx u hu
+  simp [QuadraticMap.map_add, hU.apply_eq_zero hu, QuadraticMap.map_smul, hx0, hux]
+
+/-- Over a finite field of characteristic two, a quadratic form of dimension `2 * m` with
+degenerate polar form vanishes on a subspace of dimension `m`. -/
+private theorem exists_isTotallyIsotropic_finrank_eq_of_not_nondegenerate [FiniteDimensional k V]
+    {Q : QuadraticForm k V} (hQ : ¬Q.polarBilin.Nondegenerate) {m : ℕ}
+    (hdim : Module.finrank k V = 2 * m) :
+    ∃ U : Submodule k V, Q.IsTotallyIsotropic U ∧ Module.finrank k U = m := by
+  -- Take `U` totally isotropic of maximal dimension at most `m`, and suppose the dimension is less.
+  have : Finite V := Module.finite_of_finite k
+  obtain ⟨U, ⟨hU, hUm⟩, hmax⟩ := Set.exists_max_image {U : Submodule k V |
+    Q.IsTotallyIsotropic U ∧ Module.finrank k U ≤ m} (Module.finrank k ·)
+    (Set.toFinite _) ⟨⊥, isTotallyIsotropic_bot, by simp⟩
+  refine ⟨U, hU, hUm.eq_of_not_lt fun hm ↦ ?_⟩
+  set P := LinearMap.BilinForm.orthogonal Q.polarBilin U
+  have hP : Module.finrank k U + Module.finrank k P =
+      Module.finrank k V + Module.finrank k ↥(U ⊓ LinearMap.ker Q.polarBilin) :=
+    LinearMap.BilinForm.finrank_add_finrank_orthogonal' U
+  have hUP : U ≤ P := hU.le_orthogonal_polarBilin
+  have haniso {x : V} (hx : x ∈ P) (hx0 : Q x = 0) : x ∈ U := by
+    by_contra hxU
+    have h1 := Submodule.finrank_sup_span_singleton hxU
+    have h2 := hmax _ ⟨hU.sup_span_singleton hx hx0, h1.trans_le hm⟩
+    omega
+  -- `Q` is anisotropic on a complement `W` of `U` in its orthogonal, so `W` is at most a plane.
+  obtain ⟨W, hW⟩ := exists_isCompl (U.comap P.subtype)
+  have hWaniso : (Q.comp (P.subtype ∘ₗ W.subtype)).Anisotropic := fun w hw ↦ by
+    exact Subtype.ext (hW.disjoint.le_bot ⟨haniso (w : P).property hw, w.property⟩)
+  have hW2 : Module.finrank k W ≤ 2 := by
+    by_contra! h
+    exact QuadraticForm.not_anisotropic_of_finite _ h hWaniso
+  have hWP := Submodule.finrank_add_eq_of_isCompl hW
+  rw [(Submodule.comapSubtypeEquivOfLe hUP).finrank_eq] at hWP
+  have hker : U ⊓ LinearMap.ker Q.polarBilin = ⊥ := by
+    rw [← Submodule.finrank_eq_zero (R := k)]
+    omega
+  -- A nonzero vector `r` of the radical is `u + w`; then `w` is orthogonal to the plane `W`.
+  obtain ⟨r, hr, hr0⟩ : ∃ r ∈ LinearMap.ker Q.polarBilin, r ≠ 0 := by
+    refine (Submodule.ne_bot_iff _).1 fun h ↦ hQ ?_
+    exact LinearMap.BilinForm.nondegenerate_iff_ker_eq_bot.2 h
+  have hr' (y : V) : polar Q r y = 0 := LinearMap.congr_fun (LinearMap.mem_ker.1 hr) y
+  have hrU : r ∉ U := fun h ↦ hr0 ((Submodule.mem_bot k).1 (hker ▸ ⟨h, hr⟩))
+  have hrP : r ∈ P := fun u _ ↦ (polar_comm Q u r).trans (hr' u)
+  have hQr : Q r ≠ 0 := fun h ↦ hrU (haniso hrP h)
+  -- `P` is larger than `U ⊔ k ∙ r`, and a square multiple of `Q r` cancels `Q y`.
+  obtain ⟨y, hyP, hy⟩ : ∃ y ∈ P, y ∉ U ⊔ k ∙ r := not_le_iff_exists_mem_notMem.1 fun h ↦ by
+    have h1 := Submodule.finrank_mono h
+    have h2 := Submodule.finrank_sup_span_singleton hrU
+    rw [hker, finrank_bot] at hP
+    omega
+  obtain ⟨a, ha⟩ := (FiniteField.isSquare_of_char_two (ringChar.eq k 2) (Q y / Q r))
+  refine hy ?_
+  have h := haniso (add_mem hyP (P.smul_mem a hrP)) (by
+    rw [QuadraticMap.map_add (f := Q), QuadraticMap.map_smul, polar_smul_right, polar_comm,
+      hr', ← ha, smul_eq_mul, div_mul_cancel₀ _ hQr, smul_zero, add_zero, CharTwo.add_self_eq_zero])
+  simpa using sub_mem (Submodule.mem_sup_left (T := k ∙ r) h)
+    (Submodule.mem_sup_right (Submodule.smul_mem _ a (Submodule.mem_span_singleton_self r)))
+
 /-- **The absolute-trace Arf invariant detects quadratic Lagrangians.** Over a finite field `k` of
-characteristic two, a finite-dimensional quadratic form `Q` with nondegenerate polar form has
-`Q.traceArf = 0` if and only if `Q` vanishes on a subspace of half the dimension of `V`. -/
-theorem traceArf_eq_zero_iff_exists_isTotallyIsotropic_two_mul_finrank_eq [FiniteDimensional k V]
+characteristic two, a quadratic form `Q` with nondegenerate polar form has `Q.traceArf = 0` if and
+only if `Q` vanishes on a subspace of half the dimension of `V`. In infinite dimension both sides
+hold, by the values `0` of `Q.traceArf` and `Module.finrank k V`. -/
+theorem traceArf_eq_zero_iff_exists_isTotallyIsotropic_two_mul_finrank_eq
     {Q : QuadraticForm k V} (hQ : Q.polarBilin.Nondegenerate) :
     Q.traceArf = 0 ↔
       ∃ U : Submodule k V, Q.IsTotallyIsotropic U ∧
         2 * Module.finrank k U = Module.finrank k V := by
+  by_cases hV : FiniteDimensional k V
+  swap
+  · exact iff_of_true (Q.traceArf_of_not_finiteDimensional hV)
+      ⟨⊥, isTotallyIsotropic_bot, by simp [Module.finrank_of_not_finite hV]⟩
   obtain ⟨m, b, hb⟩ := Q.exists_basis_toMatrix_polarBilin_eq_J hQ
   have hdim : Module.finrank k V = 2 * m := by
     simpa using Module.finrank_eq_two_mul_card_of_basis_sum b
@@ -236,16 +309,22 @@ theorem traceArf_eq_zero_iff_equivalent_pi_binaryQuadraticForm_zero [FiniteDimen
       hdim]
 
 /-- **Quadratic Lagrangian criterion for `Q.traceArf = 0` (fixed half-dimension `m`).** Over a
-finite field `k` of characteristic two, a finite-dimensional quadratic form `Q` of dimension
-`2 * m` with nondegenerate polar form has `Q.traceArf = 0` if and only if `V` contains an
-`m`-dimensional `Q`-totally-isotropic subspace. -/
-theorem traceArf_eq_zero_iff_exists_isTotallyIsotropic_finrank_eq [FiniteDimensional k V]
-    {Q : QuadraticForm k V} (hQ : Q.polarBilin.Nondegenerate) {m : ℕ}
-    (hdim : Module.finrank k V = 2 * m) :
+finite field `k` of characteristic two, a quadratic form `Q` on a space `V` with
+`Module.finrank k V = 2 * m` has `Q.traceArf = 0` if and only if `V` contains an `m`-dimensional
+`Q`-totally-isotropic subspace. If the polar form is degenerate, then `Q.traceArf = 0` by
+convention, and such a subspace exists. -/
+theorem traceArf_eq_zero_iff_exists_isTotallyIsotropic_finrank_eq
+    {Q : QuadraticForm k V} {m : ℕ} (hdim : Module.finrank k V = 2 * m) :
     Q.traceArf = 0 ↔
       ∃ U : Submodule k V, Q.IsTotallyIsotropic U ∧ Module.finrank k U = m := by
-  rw [traceArf_eq_zero_iff_equivalent_pi_binaryQuadraticForm_zero hQ hdim,
-    equivalent_pi_binaryQuadraticForm_zero_iff_exists_isTotallyIsotropic_finrank_eq hQ hdim]
+  by_cases hQ : Q.polarBilin.Nondegenerate
+  · rw [traceArf_eq_zero_iff_exists_isTotallyIsotropic_two_mul_finrank_eq hQ, hdim]
+    simp only [mul_right_inj' (two_ne_zero (α := ℕ))]
+  by_cases hV : FiniteDimensional k V
+  · exact iff_of_true (Q.traceArf_of_not_nondegenerate_polarBilin hQ)
+      (exists_isTotallyIsotropic_finrank_eq_of_not_nondegenerate hQ hdim)
+  · exact iff_of_true (Q.traceArf_of_not_finiteDimensional hV)
+      ⟨⊥, isTotallyIsotropic_bot, by simpa [Module.finrank_of_not_finite hV, eq_comm] using hdim⟩
 
 /-- **Quadratic Lagrangian criterion for `Q.traceArf = 0` (self-orthogonal form).** Over a finite
 field `k` of characteristic two, a finite-dimensional quadratic form `Q` with nondegenerate polar
