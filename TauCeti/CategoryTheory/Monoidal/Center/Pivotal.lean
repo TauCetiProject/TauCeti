@@ -211,11 +211,8 @@ theorem rightDim_f (X : Center C) : (rightDim X).f = rightDim X.1 :=
 
 /-- The Drinfeld centre of a spherical category is spherical, for the induced pivotal
 structure. -/
-instance sphericalCategory [SphericalCategory C] : SphericalCategory (Center C) where
-  leftTrace_eq_rightTrace f := by
-    ext
-    exact (leftTrace_f f).trans
-      ((SphericalCategory.leftTrace_eq_rightTrace f.f).trans (rightTrace_f f).symm)
+instance sphericalCategory [SphericalCategory C] : SphericalCategory (Center C) :=
+  (forget C).sphericalCategory_of_faithful
 
 end Center
 

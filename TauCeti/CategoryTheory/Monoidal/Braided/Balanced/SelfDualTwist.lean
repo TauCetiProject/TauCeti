@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Generator.Basic
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
-public import TauCeti.CategoryTheory.Monoidal.Braided.Ribbon
+public import TauCeti.CategoryTheory.Monoidal.Braided.Ribbon.Basic
 import TauCeti.CategoryTheory.Monoidal.Rigid.Braided
 import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
 
