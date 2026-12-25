@@ -1,0 +1,133 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization
+
+/-!
+# The zeroth-order coefficient of the linearized Floer operator in a frame
+
+Let `u` be a map from the `(s, t)`-plane to a manifold `M`, let `D_u` be the linearized Floer
+operator along `u` (`TauCeti.SmoothTwoForm.floerLinearization`), and let `Φ z : F → T_{u z} M` be a
+frame of `u^* TM` modelled on a finite-dimensional space `F`. This file defines the zeroth-order
+coefficient of `D_u` in the frame,
+
+`C z v = (Φ z)⁻¹ (D_u (Φ v) z)`,
+
+where `Φ v` is the field along `u` with constant coefficient `v`, as a continuous linear map
+`C z : F → F` (`TauCeti.SmoothTwoForm.floerFrameCoeff`). For a frame carrying the complex structure
+of `F` to `J` along `u`, the linearized operator on fields `Φ ζ` is
+
+`D_u (Φ ζ) = Φ (∂_s ζ + i ∂_t ζ + C ζ)`
+
+(`TauCeti.SmoothTwoForm.floerLinearization_apply_eq_apply_floerFrameCoeff`), a real
+Cauchy–Riemann operator on maps into the fixed vector space `F`.
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
+  Section 3.1 (unitary trivializations of real Cauchy–Riemann operators).
+* D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
+  Math. Ser. 7 (1999), Lecture 2 (the linearized operator in a unitary trivialization).
+-/
+
+public noncomputable section
+
+open Bundle CovariantDerivative
+open TauCeti.Manifold
+open scoped Manifold Topology
+
+namespace TauCeti.SmoothTwoForm
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I (⊤ : ℕ∞) M]
+  (ω : SmoothTwoForm I M) (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
+  (J : ℝ × ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x)
+  (Ks Kt : ℝ × ℝ → M → ℝ) (u : ℝ × ℝ → M)
+
+section Real
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+
+/-- The zeroth-order coefficient at `z` of the linearized Floer operator `D_u` in a frame `Φ` along
+`u`: the linear map `v ↦ (Φ z)⁻¹ (D_u (Φ v) z)`, where `Φ v` is the field along `u` with constant
+coefficient `v`. The linear map is defined by its values on a basis of `F`; see
+`TauCeti.SmoothTwoForm.apply_floerFrameCoeff` for its values on all vectors, for a differentiable
+frame. -/
+def floerFrameCoeff (Φ : ∀ w, F →L[ℝ] TangentSpace I (u w)) (z : ℝ × ℝ) : F →L[ℝ] F :=
+  LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).constr ℝ fun i ↦
+    (Φ z).inverse (ω.floerLinearization cov J Ks Kt u (fun w ↦ Φ w (Module.finBasis ℝ F i)) z))
+
+variable {Φ : ∀ w, F →L[ℝ] TangentSpace I (u w)} {z : ℝ × ℝ}
+
+/-- The zeroth-order coefficient on a vector of the basis `Module.finBasis ℝ F`, for a frame
+which is invertible at `z`. No differentiability of the frame is needed. -/
+theorem apply_floerFrameCoeff_finBasis (hΦ : (Φ z).IsInvertible)
+    (i : Fin (Module.finrank ℝ F)) :
+    Φ z (ω.floerFrameCoeff cov J Ks Kt u Φ z (Module.finBasis ℝ F i)) =
+      ω.floerLinearization cov J Ks Kt u (fun w ↦ Φ w (Module.finBasis ℝ F i)) z := by
+  rw [floerFrameCoeff, LinearMap.coe_toContinuousLinearMap', Module.Basis.constr_basis,
+    hΦ.self_apply_inverse]
+
+/-- **The zeroth-order coefficient in a frame.** For a frame `Φ` along `u` which is invertible at
+`z` and differentiable along the two coordinate curves through `z`, the coefficient `C z` satisfies
+`Φ z (C z v) = D_u (Φ v) z` for every vector `v`. -/
+theorem apply_floerFrameCoeff (hΦ : (Φ z).IsInvertible)
+    (hΦs : ∀ v, DifferentiableAt ℝ
+      (sectionCoord ℝ (F := E) (fun s ↦ u (s, z.2)) (fun s ↦ Φ (s, z.2) v) (u z)) z.1)
+    (hΦt : ∀ v, DifferentiableAt ℝ
+      (sectionCoord ℝ (F := E) (fun t ↦ u (z.1, t)) (fun t ↦ Φ (z.1, t) v) (u z)) z.2) (v : F) :
+    Φ z (ω.floerFrameCoeff cov J Ks Kt u Φ z v) =
+      ω.floerLinearization cov J Ks Kt u (fun w ↦ Φ w v) z := by
+  -- Both sides are linear in `v`, and they agree on the basis.
+  let L : F →ₗ[ℝ] TangentSpace I (u z) :=
+    { toFun := fun v ↦ ω.floerLinearization cov J Ks Kt u (fun w ↦ Φ w v) z
+      map_add' := fun v w ↦
+        (congrArg (fun ξ ↦ ω.floerLinearization cov J Ks Kt u ξ z)
+          (funext fun y ↦ map_add (Φ y) v w)).trans
+            (ω.floerLinearization_add cov J Ks Kt u _ _ z (hΦs v) (hΦs w) (hΦt v) (hΦt w))
+      map_smul' := fun c v ↦
+        (congrArg (fun ξ ↦ ω.floerLinearization cov J Ks Kt u ξ z)
+          (funext fun y ↦ map_smul (Φ y) c v)).trans
+            (ω.floerLinearization_smul cov J Ks Kt u _ z c) }
+  exact LinearMap.congr_fun ((Module.finBasis ℝ F).ext (f₁ := ((Φ z).comp
+    (ω.floerFrameCoeff cov J Ks Kt u Φ z)).toLinearMap) (f₂ := L)
+      fun i ↦ ω.apply_floerFrameCoeff_finBasis cov J Ks Kt u hΦ i) v
+
+end Real
+
+section Complex
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
+  {Φ : ∀ w, F →L[ℝ] TangentSpace I (u w)} {z : ℝ × ℝ}
+
+/-- **The linearized Floer operator in a complex frame.** Let `Φ` be a frame along `u`, modelled on
+a finite-dimensional complex space, which is invertible at `z`, carries `i` to `J` there, and is
+differentiable along the two coordinate curves through `z`. For a map `ζ` into `F` differentiable
+along these curves,
+
+`D_u (Φ ζ) = Φ (∂_s ζ + i ∂_t ζ + C ζ)`
+
+at `z`, with `C` the zeroth-order coefficient `TauCeti.SmoothTwoForm.floerFrameCoeff`. -/
+theorem floerLinearization_apply_eq_apply_floerFrameCoeff (hΦ : (Φ z).IsInvertible)
+    (hΦs : ∀ v, DifferentiableAt ℝ
+      (sectionCoord ℝ (F := E) (fun s ↦ u (s, z.2)) (fun s ↦ Φ (s, z.2) v) (u z)) z.1)
+    (hΦt : ∀ v, DifferentiableAt ℝ
+      (sectionCoord ℝ (F := E) (fun t ↦ u (z.1, t)) (fun t ↦ Φ (z.1, t) v) (u z)) z.2)
+    (hJ : ∀ v, J z (u z) (Φ z v) = Φ z (Complex.I • v)) {ζ : ℝ × ℝ → F}
+    (hζs : DifferentiableAt ℝ (fun s ↦ ζ (s, z.2)) z.1)
+    (hζt : DifferentiableAt ℝ (fun t ↦ ζ (z.1, t)) z.2) :
+    ω.floerLinearization cov J Ks Kt u (fun w ↦ Φ w (ζ w)) z =
+      Φ z (deriv (fun s ↦ ζ (s, z.2)) z.1 + Complex.I • deriv (fun t ↦ ζ (z.1, t)) z.2 +
+        ω.floerFrameCoeff cov J Ks Kt u Φ z (ζ z)) := by
+  rw [ω.floerLinearization_apply_apply cov J Ks Kt u z Φ hΦs hΦt hζs hζt, map_add, map_add,
+    ω.apply_floerFrameCoeff cov J Ks Kt u hΦ hΦs hΦt, hJ]
+  abel
+
+end Complex
+
+end TauCeti.SmoothTwoForm

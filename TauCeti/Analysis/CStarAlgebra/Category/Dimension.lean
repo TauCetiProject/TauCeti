@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Category.Standard
-public import TauCeti.Analysis.CStarAlgebra.Category.Monoidal
+public import TauCeti.Analysis.CStarAlgebra.Category.Monoidal.Basic
+public import TauCeti.Analysis.CStarAlgebra.Category.Monoidal.Biproduct
+public import TauCeti.CategoryTheory.Dagger.RigidBiproduct
+import TauCeti.Analysis.CStarAlgebra.Category.Biproduct
 import TauCeti.Analysis.CStarAlgebra.Category.Idempotent
 
 /-!
@@ -21,6 +24,13 @@ The dagger of a solution for `X` paired with `Y` is a solution for `Y` paired wi
 same norm product, so conjugate objects have the same intrinsic dimension. The tensor product of
 solutions for `X₁` and `X₂` is a solution for `X₁ ⊗ X₂` whose norm product is at most the product
 of theirs, so intrinsic dimension is submultiplicative.
+
+For orthogonal sums, the sums of solutions for the summands form a solution for the sum, and
+orthogonality makes its squared cup norms at most the sums of the squared cup norms of the
+summands. Every finite biproduct in a C*-category carries an orthogonal bicone on the same point,
+and the right dual of a finite biproduct is a biproduct of the right duals of the summands. After
+balancing each summand's solution so that its two cups have equal norms, this shows that intrinsic
+dimension is subadditive on finite biproducts.
 
 For an object with scalar endomorphisms, all these norm products agree. Consequently
 any pairing computes the intrinsic dimension, and any standard pairing attains the
@@ -195,18 +205,6 @@ theorem CategoryTheory.ExactPairing.exists_isStandard_intrinsicDimension_eq_norm
   exact ⟨_, hQ, hQ.intrinsicDimension_eq_norm_coevaluation_sq hX⟩
 
 omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] in
-/-- Unitary transport of an exact pairing preserves its norm product. -/
-theorem CategoryTheory.ExactPairing.norm_coevaluation_mul_norm_evaluation_exactPairingCongrLeft
-    {X' : C} (P : ExactPairing X' Y) (e : X ≅ X') (he : IsUnitary e.hom) :
-    ‖@ExactPairing.coevaluation C _ _ X Y (exactPairingCongrLeft e)‖ *
-        ‖@ExactPairing.evaluation C _ _ X Y (exactPairingCongrLeft e)‖ =
-      ‖η_ X' Y‖ * ‖ε_ X' Y‖ := by
-  rw [exactPairingCongrLeft_coevaluation, exactPairingCongrLeft_evaluation,
-    (he.whiskerLeft Y).norm_comp_left,
-    ← e.dagger_hom_eq_inv_of_isUnitary he,
-    (he.dagger.whiskerRight Y).norm_comp_right]
-
-omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] in
 /-- Intrinsic dimension is invariant under isomorphism, including for objects without right duals.
 The isomorphism need not be unitary: isomorphic objects of a C*-category are unitarily
 isomorphic (`CategoryTheory.Iso.exists_isUnitary`). -/
@@ -282,5 +280,94 @@ theorem TauCeti.intrinsicDimension_tensor_le [HasRightDual X₁] [HasRightDual X
   simpa only [smul_eq_mul] using key₂ d₂ hd₂
 
 end Tensor
+
+section Biproduct
+
+/-- For any `r` above the intrinsic dimension of `X`, there is a pairing with its chosen right
+dual whose coevaluation and evaluation have equal norms and whose norm product is less than `r`. -/
+theorem TauCeti.exists_rightDual_norm_coevaluation_eq_norm_evaluation_and_mul_lt
+    [HasRightDual X] {r : ℝ}
+    (hr : intrinsicDimension X < r) :
+    ∃ P : ExactPairing X Xᘁ,
+      ‖@ExactPairing.coevaluation C _ _ X Xᘁ P‖ = ‖@ExactPairing.evaluation C _ _ X Xᘁ P‖ ∧
+        ‖@ExactPairing.coevaluation C _ _ X Xᘁ P‖ *
+          ‖@ExactPairing.evaluation C _ _ X Xᘁ P‖ < r := by
+  obtain ⟨Y, P, hP⟩ := exists_norm_coevaluation_mul_norm_evaluation_lt hr
+  -- Move `P` to the chosen right dual along a unitary, then balance the two cups.
+  obtain ⟨u, hu⟩ := (rightDualIso P (HasRightDual.exact (X := X))).exists_isUnitary
+  let Q : ExactPairing X Xᘁ := @exactPairingCongrRight C _ _ X Xᘁ Y P hu.toIso.symm
+  have hQ := P.norm_coevaluation_mul_norm_evaluation_exactPairingCongrRight hu.toIso.symm
+    (by simpa using hu.dagger)
+  obtain ⟨t, ht, heq⟩ := Q.exists_pos_norm_coevaluation_eq_norm_evaluation_rescale
+  refine ⟨Q.rescale _, heq, ?_⟩
+  rw [Q.norm_coevaluation_mul_norm_evaluation_rescale, hQ]
+  exact hP
+
+variable {ι : Type*} [Fintype ι] {X Y : ι → C} {c : Bicone X} {c' : Bicone Y}
+
+omit [MonoidalLinear ℂ C] in
+/-- The norm bound for orthogonal sums:
+`CategoryTheory.Limits.Bicone.IsBilimit.intrinsicDimension_pt_le` for orthogonal bicones, paired
+with a given orthogonal limit bicone over the right members. -/
+private theorem CategoryTheory.Limits.Bicone.IsBilimit.intrinsicDimension_pt_le_of_isOrthogonal
+    [P : ∀ i, ExactPairing (X i) (Y i)] (hc : c.IsBilimit) (hc' : c'.IsBilimit)
+    (ho : c.IsOrthogonal) (ho' : c'.IsOrthogonal) :
+    intrinsicDimension c.pt ≤ (∑ i, (‖η_ (X i) (Y i)‖ ^ 2 + ‖ε_ (X i) (Y i)‖ ^ 2)) / 2 := by
+  let Q : ExactPairing c.pt c'.pt := hc.exactPairing hc'
+  have hηn : ‖η_ c.pt c'.pt‖ ^ 2 ≤ ∑ i, ‖η_ (X i) (Y i)‖ ^ 2 := by
+    rw [hc.exactPairing_coevaluation]
+    exact ho.norm_sum_comp_tensorHom_sq_le ho' _
+  have hεn : ‖ε_ c.pt c'.pt‖ ^ 2 ≤ ∑ i, ‖ε_ (X i) (Y i)‖ ^ 2 := by
+    rw [← CStarCategory.norm_dagger, hc.dagger_evaluation_exactPairing hc' ho ho']
+    simpa using ho'.norm_sum_comp_tensorHom_sq_le ho fun i ↦ dagger (ε_ (X i) (Y i))
+  refine Q.intrinsicDimension_le_norm_coevaluation_mul_norm_evaluation.trans ?_
+  rw [Finset.sum_add_distrib]
+  nlinarith [sq_nonneg (‖η_ c.pt c'.pt‖ - ‖ε_ c.pt c'.pt‖)]
+
+omit [MonoidalLinear ℂ C] in
+/-- **The norm bound for biproducts.** If each `X i` is paired with `Y i` by a solution of the
+conjugate equations, the intrinsic dimension of the point of a finite limit bicone over `X` is
+at most half the sum of the squared norms of the coevaluations and evaluations.
+No right dual of the point is assumed. -/
+theorem CategoryTheory.Limits.Bicone.IsBilimit.intrinsicDimension_pt_le
+    [P : ∀ i, ExactPairing (X i) (Y i)] (hc : c.IsBilimit) :
+    intrinsicDimension c.pt ≤ (∑ i, (‖η_ (X i) (Y i)‖ ^ 2 + ‖ε_ (X i) (Y i)‖ ^ 2)) / 2 := by
+  by_cases h : Nonempty (HasRightDual c.pt)
+  swap
+  · rw [intrinsicDimension_eq_zero_of_forall_isEmpty fun Y ↦ ⟨fun P ↦ h ⟨⟨Y⟩⟩⟩]
+    positivity
+  obtain ⟨_⟩ := h
+  -- With `Y i` as the chosen right dual of `X i`, the right dual of `c.pt` is the point of a
+  -- limit bicone over `Y`.
+  let _ : ∀ i, HasRightDual (X i) := fun i ↦ ⟨Y i⟩
+  let c' : Bicone Y := c.rightDual
+  have hc' : c'.IsBilimit := hc.rightDual
+  exact intrinsicDimension_pt_le_of_isOrthogonal (P := P) (c := c.orthogonalize)
+    (c' := c'.orthogonalize) (Bicone.isBilimitOrthogonalize hc) (Bicone.isBilimitOrthogonalize hc')
+    (Bicone.isOrthogonal_orthogonalize c) (Bicone.isOrthogonal_orthogonalize c')
+
+/-- **Intrinsic dimension is subadditive.** The intrinsic dimension of a finite biproduct of
+dualizable objects is at most the sum of their intrinsic dimensions. -/
+theorem TauCeti.intrinsicDimension_biproduct_le (X : ι → C) [HasBiproduct X]
+    [∀ i, HasRightDual (X i)] :
+    intrinsicDimension (⨁ X) ≤ ∑ i, intrinsicDimension (X i) := by
+  refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
+  obtain ⟨ε, hε, hδε⟩ := exists_pos_mul_lt hδ (Fintype.card ι : ℝ)
+  choose P hPeq hPlt using fun i ↦
+    exists_rightDual_norm_coevaluation_eq_norm_evaluation_and_mul_lt (X := X i)
+      (r := intrinsicDimension (X i) + ε) (lt_add_of_pos_right _ hε)
+  refine ((biproduct.isBilimit X).intrinsicDimension_pt_le (P := P)).trans ?_
+  rw [Finset.sum_div]
+  have hsum : (∑ i, (‖@ExactPairing.coevaluation C _ _ _ _ (P i)‖ ^ 2 +
+      ‖@ExactPairing.evaluation C _ _ _ _ (P i)‖ ^ 2) / 2) ≤
+      ∑ i, (intrinsicDimension (X i) + ε) := by
+    refine Finset.sum_le_sum fun i _ ↦ ?_
+    have hi := (hPlt i).le
+    rw [hPeq i] at hi ⊢
+    nlinarith
+  simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at hsum
+  exact hsum.trans (add_le_add_right hδε.le _)
+
+end Biproduct
 
 end

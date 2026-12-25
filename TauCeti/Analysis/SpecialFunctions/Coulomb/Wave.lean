@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Coulomb.PhaseShift
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.W
+import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Transformation
@@ -30,6 +31,9 @@ the radius we translate the logarithmic coordinate by `log 2 ∓ iπ/2` before e
 
 The average of the two waves is the real irregular wave `G`. At zero coupling and
 order zero the four waves reduce to sine, cosine and the exponentials `exp(±iρ)`.
+
+At positive radius the derivative of `H⁺` comes from its Whittaker form, and those of `H⁻`
+and `G` follow by conjugation and averaging.
 
 ## References
 
@@ -365,6 +369,31 @@ theorem analyticOnNhd_coulombHMinus (ℓ : ℕ) (η : ℝ) :
   exact fun ρ hρ => (analyticOnNhd_coulombHMinusLog_comp_log ℓ η ρ
     (ofReal_mem_slitPlane.mpr hρ)).restrictScalars.comp (ofRealCLM.analyticAt ρ)
 
+/-- The derivative of the outgoing wave at a positive radius, through its Whittaker form
+(DLMF 33.2.7): the constant `(−i)^ℓ e^{πη/2 + iσ_ℓ(η)}` times `−2i W'_{−iη,ℓ+½}(−2iρ)`. -/
+theorem hasDerivAt_coulombHPlus (ℓ : ℕ) (η : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
+    HasDerivAt (coulombHPlus ℓ η)
+      ((-I) ^ ℓ * cexp ((π * η / 2 : ℝ) + (coulombPhase ℓ η : ℂ) * I) *
+        (deriv (whittakerW (-(η * I)) ((ℓ : ℂ) + 1 / 2)) (-2 * ρ * I) * (-2 * I))) ρ := by
+  have hz : -2 * (ρ : ℂ) * I ∈ slitPlane := by simp [mem_slitPlane_iff, hρ.ne']
+  have hlin : HasDerivAt (fun z : ℂ => -2 * z * I) (-2 * I) (ρ : ℂ) := by
+    simpa using ((hasDerivAt_id (ρ : ℂ)).const_mul (-2)).mul_const I
+  have hW := (((analyticOnNhd_whittakerW (-(η * I)) ((ℓ : ℂ) + 1 / 2) _
+    hz).differentiableAt.hasDerivAt.comp (ρ : ℂ) hlin).const_mul
+      ((-I) ^ ℓ * cexp ((π * η / 2 : ℝ) + (coulombPhase ℓ η : ℂ) * I))).comp_ofReal
+  refine hW.congr_of_eventuallyEq ?_
+  filter_upwards [Ioi_mem_nhds hρ] with x hx
+  exact coulombHPlus_eq_whittakerW ℓ η hx
+
+/-- At a positive radius the derivative of the incoming wave is the conjugate of the derivative
+of the outgoing wave. -/
+theorem hasDerivAt_coulombHMinus (ℓ : ℕ) (η : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
+    HasDerivAt (coulombHMinus ℓ η) (conj (deriv (coulombHPlus ℓ η) ρ)) ρ := by
+  have h := (hasDerivAt_coulombHPlus ℓ η hρ).star
+  rw [← (hasDerivAt_coulombHPlus ℓ η hρ).deriv] at h
+  simp only [Complex.star_def, conj_coulombHPlus] at h
+  exact h
+
 /-! ### The irregular wave and the free case -/
 
 /-- The irregular Coulomb wave `G_ℓ(η,ρ)` at positive radius, the average of the
@@ -391,6 +420,15 @@ theorem analyticOnNhd_coulombG (ℓ : ℕ) (η : ℝ) :
   rw [funext (coulombG_def ℓ η)]
   exact fun ρ hρ => ((analyticOnNhd_coulombHPlus ℓ η ρ hρ).add
     (analyticOnNhd_coulombHMinus ℓ η ρ hρ)).div_const
+
+/-- At a positive radius the derivative of the irregular wave is the average of the derivatives
+of the outgoing and incoming waves. -/
+theorem hasDerivAt_coulombG (ℓ : ℕ) (η : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
+    HasDerivAt (coulombG ℓ η)
+      ((deriv (coulombHPlus ℓ η) ρ + deriv (coulombHMinus ℓ η) ρ) / 2) ρ := by
+  rw [funext (coulombG_def ℓ η)]
+  exact (((hasDerivAt_coulombHPlus ℓ η hρ).differentiableAt.hasDerivAt).add
+    (hasDerivAt_coulombHMinus ℓ η hρ).differentiableAt.hasDerivAt).div_const 2
 
 /-- The free outgoing wave of order zero (DLMF 33.5.5). -/
 theorem coulombHPlus_zero_zero {ρ : ℝ} (hρ : ρ ≠ 0) :
