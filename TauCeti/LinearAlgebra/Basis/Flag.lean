@@ -322,6 +322,7 @@ lemma properFlag_reindex_swap [Nontrivial R] (b : Basis (Fin (n + 1)) R M) {i j 
   grind
 
 /-- The chain of proper submodules of a basis determines its flag. -/
+@[simp]
 lemma properFlag_eq_properFlag_iff [Nontrivial R] {b b' : Basis (Fin (n + 1)) R M} :
     b.properFlag = b'.properFlag ↔ b.flag = b'.flag := by
   refine ⟨fun h ↦ funext fun k ↦ ?_, fun h ↦ by ext i : 3; simp [h]⟩

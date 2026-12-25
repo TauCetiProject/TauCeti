@@ -35,6 +35,7 @@ If `V` is infinite-dimensional, `finrank K V = 0` and the definition gives the h
   homology.
 * `TauCeti.steinbergModule`: the Steinberg module of `V` with coefficients in an object `R`.
 * `TauCeti.steinbergModule.congr`: the isomorphism given by a semilinear equivalence.
+* `TauCeti.steinbergModule.coefficientMap`: the map induced by a morphism of coefficients.
 * `TauCeti.steinbergModule.autHom`: the action of the linear automorphisms of `V`.
 * `TauCeti.steinbergModule.representation`: the action as a representation, for coefficients in a
   module over a ring.
@@ -123,6 +124,42 @@ def homologyIso {n : ℕ} (h : finrank K V - 1 = n) :
     steinbergModule K V R ≅ ((titsBuilding K V).augmentedChainComplex R).homology n :=
   eqToIso (congrArg (fun m ↦ ((titsBuilding K V).augmentedChainComplex R).homology m) h)
 
+section CoefficientMap
+
+variable {R} {R' R'' : A}
+
+variable (K V) in
+/-- The map of Steinberg modules induced by a morphism of coefficients `φ : R ⟶ R'`. -/
+def coefficientMap (φ : R ⟶ R') : steinbergModule K V R ⟶ steinbergModule K V R' :=
+  (homologyIso R rfl).hom ≫ HomologicalComplex.homologyMap
+    (((SSet.augmentedChainComplexFunctor A).map φ).app (titsBuilding K V)) _ ≫
+      (homologyIso R' rfl).inv
+
+/-- The change of coefficients on the Steinberg module is the one on the homology of the augmented
+chain complex. -/
+@[reassoc (attr := simp)]
+lemma coefficientMap_homologyIso_hom (φ : R ⟶ R') {n : ℕ} (h : finrank K V - 1 = n) :
+    coefficientMap K V φ ≫ (homologyIso R' h).hom =
+      (homologyIso R h).hom ≫ HomologicalComplex.homologyMap
+        (((SSet.augmentedChainComplexFunctor A).map φ).app (titsBuilding K V)) n := by
+  subst h
+  simp [coefficientMap]
+
+/-- The identity of the coefficients induces the identity of the Steinberg module. -/
+@[simp]
+lemma coefficientMap_id : coefficientMap K V (𝟙 R) = 𝟙 (steinbergModule K V R) := by
+  rw [← cancel_mono (homologyIso R rfl).hom, coefficientMap_homologyIso_hom]
+  simp
+
+/-- The maps of Steinberg modules compose like the morphisms of coefficients. -/
+@[reassoc]
+lemma coefficientMap_comp (φ : R ⟶ R') (φ' : R' ⟶ R'') :
+    coefficientMap K V (φ ≫ φ') = coefficientMap K V φ ≫ coefficientMap K V φ' := by
+  rw [← cancel_mono (homologyIso R'' rfl).hom, coefficientMap_homologyIso_hom]
+  simp [HomologicalComplex.homologyMap_comp]
+
+end CoefficientMap
+
 section Congr
 
 variable {K L M : Type*} [DivisionRing K] [DivisionRing L] [DivisionRing M]
@@ -167,6 +204,13 @@ lemma congr_symm (e : V ≃ₛₗ[σ] W) : (congr R e).symm = congr R e.symm := 
     rw [← congr_trans (ρ := .id K) (ρ' := .id K), LinearEquiv.self_trans_symm, congr_refl]
   exact Iso.ext (Iso.inv_ext (by rw [← Iso.trans_hom, h, Iso.refl_hom]))
 
+/-- The isomorphism given by a semilinear equivalence commutes with changes of coefficients. -/
+@[reassoc]
+lemma congr_hom_coefficientMap (e : V ≃ₛₗ[σ] W) {R R' : A} (φ : R ⟶ R') :
+    (congr R e).hom ≫ coefficientMap L W φ = coefficientMap K V φ ≫ (congr R' e).hom := by
+  rw [← cancel_mono (homologyIso R' rfl).hom]
+  simp [← HomologicalComplex.homologyMap_comp]
+
 /-- The action of the linear automorphisms of `V` on its Steinberg module. -/
 def autHom : (V ≃ₗ[K] V) →* Aut (steinbergModule K V R) where
   toFun e := .of (congr R e)
@@ -203,6 +247,15 @@ lemma isoOfRankLeOne_hom_congr_hom (h : Module.rank K V ≤ 1) (h' : Module.rank
   have hW : finrank L W - 1 = 0 := Nat.sub_eq_zero_of_le (finrank_le_of_rank_le (by simpa using h'))
   rw [← cancel_mono (homologyIso R hW).hom]
   simp [SSet.augmentedHomologyZeroπ_naturality]
+
+/-- The identification of the Steinberg module of a line with the coefficient object is natural in
+the coefficients. -/
+@[reassoc (attr := simp)]
+lemma isoOfRankLeOne_hom_coefficientMap (h : Module.rank K V ≤ 1) {R R' : A} (φ : R ⟶ R') :
+    (isoOfRankLeOne R h).hom ≫ coefficientMap K V φ = φ ≫ (isoOfRankLeOne R' h).hom := by
+  have hV : finrank K V - 1 = 0 := Nat.sub_eq_zero_of_le (finrank_le_of_rank_le (by simpa using h))
+  rw [← cancel_mono (homologyIso R' hV).hom]
+  simp
 
 /-- The semilinear automorphisms of a line act trivially on its Steinberg module. -/
 lemma congr_eq_refl_of_rank_le_one {σ σ' : K →+* K} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
@@ -257,6 +310,15 @@ lemma congr_hom_toHomology (e : V ≃ₛₗ[σ] W) {n : ℕ} (h : finrank K V = 
     (congr R e).hom ≫ toHomology R h' =
       toHomology R h ≫ SSet.homologyMap (titsBuilding.congr e).hom R n := by
   simp [toHomology, SSet.augmentedHomologyι_naturality]
+
+/-- The map from the Steinberg module to the homology of the Tits building is natural in the
+coefficients. -/
+@[reassoc]
+lemma coefficientMap_toHomology {R R' : A} (φ : R ⟶ R') {n : ℕ} (h : finrank K V = n + 2) :
+    coefficientMap K V φ ≫ toHomology R' h =
+      toHomology R h ≫ HomologicalComplex.homologyMap
+        (((SSet.chainComplexFunctor A).map φ).app (titsBuilding K V)) n := by
+  simp [toHomology]
 
 end Homology
 

@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.TitsBuilding.SteinbergModule
 public import TauCeti.LinearAlgebra.Basis.Flag
 import Mathlib.RingTheory.Length
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.GroupTheory.Perm.Inversion
 import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
@@ -43,6 +44,7 @@ module; this is not proved here.
   on the lines of the basis.
 * `TauCeti.steinbergModule.apartmentClass_reindex`: permuting the basis multiplies it by the sign.
 * `TauCeti.steinbergModule.apartmentClass_congr_hom`: equivariance under semilinear equivalences.
+* `TauCeti.steinbergModule.apartmentClass_coefficientMap`: naturality in the coefficients.
 * `TauCeti.steinbergModule.representation_apartmentClass`: equivariance for the representation.
 * `TauCeti.steinbergModule.apartmentClass_ne_zero`: it is not zero, for nonzero coefficients.
 * `TauCeti.steinbergModule.apartmentClass_eq_isoOfRankLeOne_hom`: the apartment class of a line.
@@ -98,11 +100,9 @@ lemma apartmentChain_eq_of_span_singleton_eq {b b' : Basis (Fin (n + 1)) K V}
 /-- Permuting a basis multiplies the fundamental chain of its apartment by the sign. -/
 lemma apartmentChain_reindex (b : Basis (Fin (n + 1)) K V) (π : Perm (Fin (n + 1))) :
     apartmentChain R (b.reindex π) = (Perm.sign π : ℤ) • apartmentChain R b := by
-  rw [apartmentChain_def, apartmentChain_def, Finset.smul_sum]
-  refine Fintype.sum_equiv (Equiv.mulRight π) _ _ fun τ ↦ ?_
-  have hsign : Perm.sign τ = Perm.sign π * Perm.sign (τ * π) := by
-    rw [Perm.sign_mul, mul_left_comm, Int.units_mul_self, mul_one]
-  rw [b.reindex_reindex, ← Perm.mul_def, smul_smul, hsign, Units.val_mul, Equiv.coe_mulRight]
+  simpa [apartmentChain_def, Basis.reindex_reindex, Perm.mul_def, Units.smul_def,
+    ← Perm.one_def] using sum_sign_smul_permCongr_mul (Equiv.refl _) π
+      fun τ ↦ nerve.ιChain (R := R) (b.reindex τ).properFlag
 
 /-- A semilinear equivalence `e` carries the fundamental chain of the apartment of `b` to that of
 the apartment of `e ∘ b`. -/
@@ -118,6 +118,15 @@ lemma apartmentChain_augmentedChainComplexMap_congr_hom_f (b : Basis (Fin (n + 1
   ext i : 3
   have : (b.mapₛₗ e).reindex π = (b.reindex π).mapₛₗ e := by ext; simp
   simp [this, Basis.flag_mapₛₗ]
+
+/-- A change of coefficients is applied before the fundamental chain of an apartment. -/
+@[reassoc (attr := simp)]
+lemma apartmentChain_augmentedChainComplexFunctor_map_app_f {R' : A} (φ : R ⟶ R')
+    (b : Basis (Fin (n + 1)) K V) :
+    apartmentChain R b ≫
+        (((SSet.augmentedChainComplexFunctor A).map φ).app (titsBuilding K V)).f n =
+      φ ≫ apartmentChain R' b := by
+  simp [apartmentChain_def, Preadditive.sum_comp, Preadditive.comp_sum]
 
 /-- The fundamental chain of an apartment is a cycle. -/
 @[reassoc (attr := simp)]
@@ -152,7 +161,7 @@ lemma apartmentChain_chainCoord (b : Basis (Fin (n + 1)) K V) :
   rw [apartmentChain_def, Preadditive.sum_comp, Fintype.sum_eq_single 1 fun π hπ ↦ ?_]
   · simp [Perm.one_def]
   · rw [Preadditive.zsmul_comp, nerve.ιChain_chainCoord_of_ne, smul_zero]
-    simpa [Basis.properFlag_eq_properFlag_iff] using hπ
+    simpa using hπ
 
 end titsBuilding
 
@@ -207,6 +216,17 @@ lemma apartmentClass_congr_hom (b : Basis (Fin (n + 1)) K V) (e : V ≃ₛₗ[σ
     apartmentClass_homologyIso_hom, apartmentClass_homologyIso_hom_assoc R b hV,
     HomologicalComplex.homologyπ_naturality, HomologicalComplex.liftCycles_comp_cyclesMap_assoc]
   simp only [titsBuilding.apartmentChain_augmentedChainComplexMap_congr_hom_f]
+
+/-- The apartment class is natural in the coefficients. -/
+@[reassoc (attr := simp)]
+lemma apartmentClass_coefficientMap {R' : A} (φ : R ⟶ R') (b : Basis (Fin (n + 1)) K V) :
+    apartmentClass R b ≫ coefficientMap K V φ = φ ≫ apartmentClass R' b := by
+  have h : finrank K V - 1 = n := by simp [finrank_eq_card_basis b]
+  rw [← cancel_mono (homologyIso R' h).hom, Category.assoc, coefficientMap_homologyIso_hom,
+    apartmentClass_homologyIso_hom_assoc R b h, Category.assoc, apartmentClass_homologyIso_hom,
+    HomologicalComplex.homologyπ_naturality, HomologicalComplex.liftCycles_comp_cyclesMap_assoc,
+    ← Category.assoc φ, HomologicalComplex.comp_liftCycles]
+  simp only [titsBuilding.apartmentChain_augmentedChainComplexFunctor_map_app_f]
 
 /-- The apartment class is a split monomorphism: the coefficient of the flag of the basis descends
 to homology and retracts it. -/

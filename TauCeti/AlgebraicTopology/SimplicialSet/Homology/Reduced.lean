@@ -142,6 +142,18 @@ lemma augmentedChainComplexIsoAugment_hom_naturality {X Y : SSet.{w}} (f : X ⟶
   -- both isomorphisms are identities by definition
   (Category.comp_id _).trans (Category.id_comp _).symm
 
+/-- The map of augmented chain complexes induced by a morphism of coefficients `φ` is the
+augmentation of the map of chain complexes, with `φ` in degree `0`. -/
+@[reassoc]
+lemma augmentedChainComplexIsoAugment_hom_coefficient_naturality (X : SSet.{w}) {R R' : C}
+    (φ : R ⟶ R') :
+    ((augmentedChainComplexFunctor C).map φ).app X ≫ (X.augmentedChainComplexIsoAugment R').hom =
+      (X.augmentedChainComplexIsoAugment R).hom ≫
+        ChainComplex.augmentMap (X.d_comp_constCochain (𝟙 R)) (X.d_comp_constCochain (𝟙 R'))
+          (((chainComplexFunctor C).map φ).app X) φ (by simp [constCochain_comp]) :=
+  -- both isomorphisms are identities by definition
+  (Category.comp_id _).trans (Category.id_comp _).symm
+
 /-- The inclusion `R ⟶ Cₙ(X; R)` of the summand of an `n`-simplex, as a map to the term of the
 augmented chain complex in degree `n + 1`. -/
 def ιAugmentedChainComplex {X : SSet.{w}} {R : C} {n : ℕ} (x : X _⦋n⦌) :
@@ -157,6 +169,15 @@ lemma augmentedChainComplexXSuccIso_inv_d (X : SSet.{w}) (R : C) (n : ℕ) :
       (X.chainComplex R).d (n + 1) n ≫ (X.augmentedChainComplexXSuccIso R n).inv :=
   -- the components of `ChainComplex.truncateAugment` are the isomorphisms in question by definition
   (ChainComplex.truncateAugment _ _ (X.d_comp_constCochain (𝟙 R))).inv.comm (n + 1) n
+
+/-- The differential of the chain complex is that of the augmented chain complex between positive
+degrees. -/
+@[reassoc]
+lemma augmentedChainComplexXSuccIso_hom_d (X : SSet.{w}) (R : C) (n : ℕ) :
+    (X.augmentedChainComplexXSuccIso R (n + 1)).hom ≫ (X.chainComplex R).d (n + 1) n =
+      (X.augmentedChainComplex R).d (n + 2) (n + 1) ≫ (X.augmentedChainComplexXSuccIso R n).hom := by
+  rw [← Iso.eq_inv_comp, augmentedChainComplexXSuccIso_inv_d_assoc, Iso.inv_hom_id,
+    Category.comp_id]
 
 @[reassoc (attr := simp)]
 lemma ιAugmentedChainComplex_augmentedChainComplexXSuccIso_hom {X : SSet.{w}} {R : C} {n : ℕ}
@@ -301,6 +322,20 @@ lemma augmentedHomologyι_naturality {X Y : SSet.{w}} (f : X ⟶ Y) (R : C) (n :
     HomologicalComplex.homologyMap_comp_assoc, ChainComplex.augmentHomologyι_naturality,
     Category.assoc]
 
+/-- The map from reduced homology to homology is natural in the coefficients. -/
+@[reassoc (attr := simp)]
+lemma augmentedHomologyι_coefficient_naturality (X : SSet.{w}) {R R' : C} (φ : R ⟶ R') (n : ℕ) :
+    HomologicalComplex.homologyMap (((augmentedChainComplexFunctor C).map φ).app X) (n + 1) ≫
+        X.augmentedHomologyι R' n =
+      X.augmentedHomologyι R n ≫
+        HomologicalComplex.homologyMap (((chainComplexFunctor C).map φ).app X) n := by
+  rw [← homologyMap_augmentedChainComplexIsoAugment_hom_augmentHomologyι,
+    ← homologyMap_augmentedChainComplexIsoAugment_hom_augmentHomologyι,
+    ← HomologicalComplex.homologyMap_comp_assoc,
+    augmentedChainComplexIsoAugment_hom_coefficient_naturality,
+    HomologicalComplex.homologyMap_comp_assoc, ChainComplex.augmentHomologyι_naturality,
+    Category.assoc]
+
 /-- The augmentation vanishes on reduced homology. -/
 @[reassoc (attr := simp)]
 lemma augmentedHomologyι_zero_homology₀ε (X : SSet.{w}) (R : C) :
@@ -367,6 +402,18 @@ lemma augmentedHomologyZeroπ_naturality {X Y : SSet.{w}} (f : X ⟶ Y) (R : C) 
       Y.augmentedHomologyZeroπ R := by
   rw [augmentedHomologyZeroπ, augmentedHomologyZeroπ,
     ← augmentedChainComplexXZeroIso_inv_augmentedChainComplexMap_f f R]
+  simp only [Category.assoc, HomologicalComplex.homologyπ_naturality]
+  rw [ChainComplex.cycles₀Iso_inv_naturality_assoc]
+
+/-- The projection from the coefficient object to the homology of the augmented chain complex in
+degree `0` is natural in the coefficients. -/
+@[reassoc (attr := simp)]
+lemma augmentedHomologyZeroπ_coefficient_naturality (X : SSet.{w}) {R R' : C} (φ : R ⟶ R') :
+    X.augmentedHomologyZeroπ R ≫
+        HomologicalComplex.homologyMap (((augmentedChainComplexFunctor C).map φ).app X) 0 =
+      φ ≫ X.augmentedHomologyZeroπ R' := by
+  rw [augmentedHomologyZeroπ, augmentedHomologyZeroπ,
+    ← augmentedChainComplexXZeroIso_inv_augmentedChainComplexFunctor_map_app_f_assoc X φ]
   simp only [Category.assoc, HomologicalComplex.homologyπ_naturality]
   rw [ChainComplex.cycles₀Iso_inv_naturality_assoc]
 

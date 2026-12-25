@@ -785,6 +785,21 @@ lemma reducedSingularHomologyCoefficientMap_comp {R'' : C} (φ : R ⟶ R') (φ' 
   rw [← cancel_mono ((reducedSingularHomologyι R'' n).app X)]
   simp
 
+/-- The identification of reduced singular homology with the reduced homology of the singular
+simplicial set is natural in the coefficients. -/
+@[reassoc]
+lemma reducedSingularHomologyFunctorIso_hom_app_coefficient_naturality (φ : R ⟶ R') (n : ℕ)
+    (X : TopCat.{w}) :
+    (reducedSingularHomologyCoefficientMap φ n).app X ≫
+        (reducedSingularHomologyFunctorIso R' n).hom.app X =
+      (reducedSingularHomologyFunctorIso R n).hom.app X ≫ HomologicalComplex.homologyMap
+        (((SSet.augmentedChainComplexFunctor C).map φ).app (TopCat.toSSet.obj X)) (n + 1) := by
+  rw [← cancel_mono ((TopCat.toSSet.obj X).augmentedHomologyι R' n), Category.assoc,
+    Category.assoc, reducedSingularHomologyFunctorIso_hom_app_augmentedHomologyι,
+    SSet.augmentedHomologyι_coefficient_naturality,
+    reducedSingularHomologyFunctorIso_hom_app_augmentedHomologyι_assoc]
+  exact reducedSingularHomologyCoefficientMap_app_comp_ι φ n X
+
 end CoefficientMap
 
 end TauCeti
