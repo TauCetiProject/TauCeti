@@ -47,7 +47,8 @@ upper bound passes through independent entries and uses the contraction principl
 four estimates hold at every moment, including infinity, except that the upper bound needs
 `1 ≤ s`. Zero padding reduces rectangular arrays to square ones.
 
-The mask constants are stable under embeddings and under passage to Bochner spaces:
+For a sign-symmetric unimodular probability law, the mask constants are stable under embeddings
+and under passage to Bochner spaces:
 
 * `TauCeti.TypeCotype.maskConst_le_of_distortion`: a linear embedding of `E` into `F` with
   distortion `D` gives `maskConst E ≤ D * maskConst F`;
