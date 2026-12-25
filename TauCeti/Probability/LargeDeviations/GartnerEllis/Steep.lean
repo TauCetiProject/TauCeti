@@ -7,13 +7,13 @@ module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Convex.Intrinsic
+public import TauCeti.Analysis.Convex.Legendre.EssentiallySmooth
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import TauCeti.Probability.LargeDeviations.GartnerEllis.Lower
 import TauCeti.Analysis.Convex.Differentiability
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.EffectiveDomain.Infimum
 import TauCeti.Analysis.Convex.FenchelMoreau
-import TauCeti.Analysis.Convex.Legendre.EssentiallySmooth
 import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
 import TauCeti.Probability.LargeDeviations.GartnerEllis.Basic
 
@@ -30,6 +30,8 @@ the Gärtner–Ellis theorem uses it.
 For convex `Λ`, steepness forbids subgradients off the interior of `D`, by
 `TauCeti.mem_interior_of_mem_subdifferential_of_tendsto_norm_gradient`: a subgradient at a frontier
 point `η` would bound the gradients on a segment from `η` into the interior, against steepness.
+So `Λ` is essentially smooth in the sense of `TauCeti.IsEssentiallySmooth`. In finite dimension the
+two notions agree for lower semicontinuous convex functions that are never `⊥`.
 
 A gradient point is exposed. If `Λ` is convex with `Λ 0 ≤ 0`, `η` is an interior point of `D`
 with `Λ η ≠ ⊥`, and the real representative of `Λ` has gradient `y` at `η`, then `y` is an
@@ -60,6 +62,9 @@ relative interior.
 
 * `TauCeti.Probability.isEssentiallySmoothSteep_of_differentiable`: a function that is finite
   everywhere with differentiable real representative is essentially smooth.
+* `TauCeti.Probability.IsEssentiallySmoothSteep.isEssentiallySmooth` and
+  `TauCeti.Probability.isEssentiallySmoothSteep_iff_isEssentiallySmooth`: comparison with
+  `TauCeti.IsEssentiallySmooth`.
 * `TauCeti.Probability.IsEssentiallySmoothSteep.mem_interior_of_mem_subdifferential`: a steep
   convex function has subgradients only at interior points of its domain.
 * `TauCeti.Probability.isExposedPoint_legendreRate_of_hasGradientAt`: gradient points are exposed.
@@ -113,15 +118,36 @@ theorem isEssentiallySmoothSteep_of_differentiable (hfin : ∀ t, Λ t < ⊤)
 
 /-! ### Subgradients of steep functions -/
 
+/-- A steep function with convex real epigraph is essentially smooth in the sense of
+`TauCeti.IsEssentiallySmooth`: it has no subgradient outside the interior of its effective
+domain. -/
+theorem IsEssentiallySmoothSteep.isEssentiallySmooth (hs : IsEssentiallySmoothSteep Λ)
+    (hconv : Convex ℝ {p : E × ℝ | Λ p.1 ≤ p.2}) : IsEssentiallySmooth Λ := by
+  obtain ⟨hne, hd, hsteep⟩ := hs
+  simp only [lt_top_iff_ne_top] at hne hd hsteep
+  exact ⟨hne, hd, fun _ hη ↦ eq_empty_of_forall_notMem fun _ hx ↦
+    hη (mem_interior_of_mem_subdifferential_of_tendsto_norm_gradient hconv hne hd hsteep hx)⟩
+
+/-- In finite dimension, a lower semicontinuous function with convex real epigraph that is never
+`⊥` is essentially smooth in the steep form if and only if it is essentially smooth in the sense of
+`TauCeti.IsEssentiallySmooth`. -/
+theorem isEssentiallySmoothSteep_iff_isEssentiallySmooth [FiniteDimensional ℝ E]
+    (hconv : Convex ℝ {p : E × ℝ | Λ p.1 ≤ p.2}) (hbot : ∀ x, Λ x ≠ ⊥)
+    (hlsc : LowerSemicontinuous Λ) : IsEssentiallySmoothSteep Λ ↔ IsEssentiallySmooth Λ := by
+  refine ⟨fun hs ↦ hs.isEssentiallySmooth hconv, fun hs ↦ ?_⟩
+  constructor <;> simp only [lt_top_iff_ne_top]
+  · exact hs.interior_nonempty
+  · exact hs.differentiableAt
+  · exact fun _ ↦ hs.tendsto_norm_gradient hconv hbot hlsc
+
 /-- **Steep convex functions have subgradients only at interior points.** If `Λ` has convex
 real epigraph, is essentially smooth, and has a subgradient `x` at `η`, then `η` is an interior
 point of the effective domain `{t | Λ t < ⊤}`. -/
 theorem IsEssentiallySmoothSteep.mem_interior_of_mem_subdifferential
     (hs : IsEssentiallySmoothSteep Λ) (hconv : Convex ℝ {p : E × ℝ | Λ p.1 ≤ p.2}) {η x : E}
     (hx : x ∈ subdifferential (innerₗ E) Λ η) : η ∈ interior {t | Λ t < ⊤} := by
-  obtain ⟨hne, hd, hsteep⟩ := hs
-  simp only [lt_top_iff_ne_top] at hne hd hsteep ⊢
-  exact mem_interior_of_mem_subdifferential_of_tendsto_norm_gradient hconv hne hd hsteep hx
+  simpa only [lt_top_iff_ne_top] using
+    (hs.isEssentiallySmooth hconv).mem_interior_of_mem_subdifferential hx
 
 /-! ### Gradient points are exposed -/
 
