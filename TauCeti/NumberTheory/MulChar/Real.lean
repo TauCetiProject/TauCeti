@@ -29,7 +29,7 @@ finite: for a complex Dirichlet character `χ`, `MulChar.isQuadratic_iff_forall_
 
 * `MulChar.norm_apply_unit`: the values at units of a character on a monoid with finitely many
   units, with values in a normed commutative ring with multiplicative norm (such as a normed
-  field), have norm one.
+  field), have norm one, and `MulChar.norm_apply_le_one`: all its values have norm at most one.
 * `MulChar.isQuadratic_iff_forall_conj_eq`: a character with finitely many units in its domain
   is quadratic iff it is fixed by complex conjugation.
 * `MulChar.isQuadratic_iff_forall_im_eq_zero`: the same with the imaginary parts of its values.
@@ -51,6 +51,16 @@ theorem norm_apply_unit {F : Type*} [NormedCommRing F] [NormMulClass F] [NormOne
   rw [← coe_toUnitHom]
   exact (Units.coeHom F).isOfFinOrder (χ.toUnitHom.isOfFinOrder (isOfFinOrder_of_finite u))
     |>.norm_eq_one
+
+/-- The values of a multiplicative character on a monoid with finitely many units, with values in
+a normed commutative ring with multiplicative norm and `‖1‖ = 1`, have norm at most one: they have
+norm one at units and vanish elsewhere. -/
+theorem norm_apply_le_one {F : Type*} [NormedCommRing F] [NormMulClass F] [NormOneClass F]
+    (χ : MulChar R F) (a : R) : ‖χ a‖ ≤ 1 := by
+  by_cases ha : IsUnit a
+  · rw [← ha.unit_spec, norm_apply_unit]
+  · rw [map_nonunit χ ha, norm_zero]
+    exact zero_le_one
 
 variable {K : Type*} [RCLike K]
 
