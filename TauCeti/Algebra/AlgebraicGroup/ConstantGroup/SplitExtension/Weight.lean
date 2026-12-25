@@ -290,7 +290,7 @@ variable [Finite Γ] {ι : Type*} {b : Module.Basis (ι × Γ) R M} {wt : ι →
 
 omit [Finite Γ] in
 /-- The vector `b (i, γ)` of a free orbit basis has weight `γ • wt i`. -/
-theorem isFreeOrbitBasis_mem (hb : IsFreeOrbitBasis f s b wt) (p : ι × Γ) :
+theorem basis_mem_weightSpace (hb : IsFreeOrbitBasis f s b wt) (p : ι × Γ) :
     b p ∈ DiagonalizableGroup.weightSpace M f.toCoalgHom (p.2 • wt p.1) := by
   have := h.basePointsRepresentation_mem_weightSpace p.2 (hb.mem p.1)
   rwa [hb.smul, mul_one] at this
@@ -303,7 +303,8 @@ noncomputable def orbitHom (hb : IsFreeOrbitBasis f s b wt) (u : ι → N)
   h.homOfCommute (b.constr R fun p ↦ basePointsRepresentation (H := C) N (s p.2) (u p.1))
     (b.ext fun p ↦ by
       rw [LinearMap.comp_apply, LinearMap.comp_apply, b.constr_basis, corestrictCoact_apply,
-        corestrictCoact_apply, DiagonalizableGroup.mem_weightSpace.mp (h.isFreeOrbitBasis_mem hb p),
+        corestrictCoact_apply,
+        DiagonalizableGroup.mem_weightSpace.mp (h.basis_mem_weightSpace hb p),
         DiagonalizableGroup.mem_weightSpace.mp
           (h.basePointsRepresentation_mem_weightSpace _ (hu _)),
         LinearMap.rTensor_tmul, b.constr_basis])
