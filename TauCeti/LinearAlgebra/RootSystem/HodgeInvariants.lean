@@ -52,6 +52,8 @@ datum, that is, the action for the quasi-split inner form.
 ## Main definitions
 
 * `RootPairing.hodgeSharp P μ`: the integral invariant `x ↦ x^♯`, a linear map.
+* `RootPairing.fundamentalGroupCoinvariantsRepresentation P μ I`: the action of `Γ` on the
+  coinvariants `(π₁)_I`, for a normal subgroup `I`.
 * `RootPairing.Base.hodgeDiamond b μ`: the rational invariant `x ↦ x^◇`.
 
 ## Main results
@@ -73,6 +75,8 @@ datum, that is, the action for the quasi-split inner form.
 * `RootPairing.compMap_hodgeSharp_comp`,
   `RootPairing.Base.smoothAverage_hodgeDiamond_comp_subtype`: the behaviour of the two invariants
   under restriction of `Γ`.
+* `RootPairing.fundamentalGroupCoinvariantsRepresentation_hodgeSharp`: the integral invariant for a
+  normal subgroup `I` of `Γ`, with values in `(π₁)_I`, is equivariant for `Γ`.
 * `RootPairing.Base.hodgeDiamond_neg`: `(-x)^◇ = -w₀ (x^◇)`.
 
 ## References
@@ -166,6 +170,30 @@ theorem hodgeSharp_dominantRepresentative [Finite ι] [P.flip.IsReduced] (b : P.
   rw [← hw, hodgeSharp_weylGroup_smul]
 
 end Sharp
+
+/-! ### The action on the coinvariants of a normal subgroup -/
+
+section Normal
+
+variable [Group Γ] (P : RootPairing ι ℤ M N) (μ : Γ →* P.Aut) (I : Subgroup Γ) [I.Normal]
+
+/-- **The action of `Γ` on the coinvariants `(π₁)_I`** of the algebraic fundamental group under a
+normal subgroup `I`. For the inertia subgroup `I` of a Galois group, this includes the action of
+Frobenius. -/
+noncomputable abbrev fundamentalGroupCoinvariantsRepresentation :
+    Representation ℤ Γ (Coinvariants (P.fundamentalGroupRepresentation (μ.comp I.subtype))) :=
+  (P.fundamentalGroupRepresentation μ).toCoinvariantsOfEq I
+    (P.fundamentalGroupRepresentation_comp μ I.subtype)
+
+/-- The class `x_I` of a cocharacter `x` in `(π₁)_I` is equivariant in `x`. -/
+@[simp]
+theorem fundamentalGroupCoinvariantsRepresentation_hodgeSharp (γ : Γ) (x : N) :
+    P.fundamentalGroupCoinvariantsRepresentation μ I γ (P.hodgeSharp (μ.comp I.subtype) x) =
+      P.hodgeSharp (μ.comp I.subtype) (P.dualGaloisRepresentation μ γ x) := by
+  rw [hodgeSharp_apply, hodgeSharp_apply, ← fundamentalGroupRepresentation_mk]
+  exact toCoinvariantsOfEq_mk _ I _ γ _
+
+end Normal
 
 /-! ### The rational invariant `μ^◇` -/
 
