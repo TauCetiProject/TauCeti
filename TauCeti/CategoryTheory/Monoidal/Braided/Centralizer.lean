@@ -303,6 +303,13 @@ theorem braidedCentralizer.of_exactPairing {X X' : C} [ExactPairing X X']
   braidedCentralizer_iff.2 fun _ hA ↦ TauCeti.braidedCentralizer_iff.1 <|
     TauCeti.braidedCentralizer_of_exactPairing (braidedCentralizer_le hA _ hX)
 
+/-- The two members of an exact pairing lie in the same centralizers. -/
+theorem braidedCentralizer_iff_of_exactPairing {X X' : C} [ExactPairing X X'] :
+    P.braidedCentralizer X ↔ P.braidedCentralizer X' :=
+  ⟨fun hX ↦ hX.of_exactPairing, fun hX' ↦ braidedCentralizer_iff.2 fun _ hA ↦
+    TauCeti.braidedCentralizer_iff.1 <| TauCeti.braidedCentralizer_iff_of_exactPairing.2 <|
+      braidedCentralizer_le hA _ hX'⟩
+
 /-- The full subcategory of the centralizer of `P` in a rigid category is rigid, with the ambient
 duals. -/
 noncomputable instance [RigidCategory C] : RigidCategory P.braidedCentralizer.FullSubcategory where
@@ -310,8 +317,7 @@ noncomputable instance [RigidCategory C] : RigidCategory P.braidedCentralizer.Fu
     { rightDual := ⟨X.objᘁ, X.property.of_exactPairing⟩
       exact := exactPairingFullSubcategory _ _ }
   leftDual X :=
-    { leftDual := ⟨ᘁX.obj, @braidedCentralizer.of_exactPairing _ _ _ _ _ X.obj _
-        (exactPairing_swap _ _) X.property⟩
+    { leftDual := ⟨ᘁX.obj, (braidedCentralizer_iff_of_exactPairing (X' := X.obj)).2 X.property⟩
       exact := exactPairingFullSubcategory _ _ }
 
 /-- The right dual of an object of the centralizer of `P` is its ambient right dual. -/
