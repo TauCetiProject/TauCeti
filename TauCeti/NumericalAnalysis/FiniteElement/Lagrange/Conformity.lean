@@ -295,16 +295,6 @@ theorem exists_cellPolynomial_ae_eq_value_gradient
     hg'.trans (ae_restrict_of_forall_mem isOpen_interior.measurableSet fun x hx => ?_)⟩
   exact (hvq.eventuallyEq_of_mem (mem_interior_iff_mem_nhds.mp hx)).gradient_eq
 
-/-- The value of an element of `W^{1,p}` of the open mesh domain is integrable on every closed
-cell. -/
-theorem integrableOn_value_closedInterior (u : W1p volume M.domainOpens p) (i : Fin M.numCells) :
-    IntegrableOn (W1p.value u) (M.cell i).closedInterior :=
-  have : IsFiniteMeasure (volume.restrict (M.cell i).closedInterior) :=
-    isFiniteMeasure_restrict.2 (M.cell i).isCompact_closedInterior.measure_lt_top.ne
-  have hle := (Measure.restrict_mono_set volume (M.closedInterior_subset_domain i)).trans_eq
-    M.restrict_domainOpens.symm
-  ((Lp.memLp (W1p.value u)).mono_measure hle).integrable Fact.out
-
 /-- **Derivatives of functions with zero cell means are orthogonal to `P₁`.** If `w ∈ W^{1,p}_0` of
 the open mesh domain has integral zero over every cell and `f` is a continuous piecewise affine
 function, then `∫ ⟪∇w, e⟫ f = 0` for every direction `e`: after an integration by parts, `w` is
