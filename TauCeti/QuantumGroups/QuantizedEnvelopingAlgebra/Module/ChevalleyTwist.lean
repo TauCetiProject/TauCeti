@@ -33,6 +33,8 @@ modules into the corresponding one about the `Fᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.isTypeOneWeightModule_chevalleyTwist_iff`,
   `TauCeti.QuantizedEnvelopingAlgebra.isIntegrable_chevalleyTwist_iff`: the twist is a type-1
   weight module, or integrable, exactly when `M` is.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrableAlong.chevalleyTwist`: if `M` is integrable along
+  a set of nodes, then so is the twist.
 
 ## References
 
@@ -154,17 +156,22 @@ theorem isTypeOneWeightModule_chevalleyTwist_iff :
   ⟨fun h => h.chevalleyTwist.of_surjective (chevalleyTwistTwistEquiv M).symm.toLinearMap
     (chevalleyTwistTwistEquiv M).symm.surjective, .chevalleyTwist⟩
 
-/-- The Chevalley twist of an integrable module is integrable. -/
-theorem IsIntegrable.chevalleyTwist (hM : IsIntegrable D q M) :
-    IsIntegrable D q (ChevalleyTwist D q M) := by
+/-- The Chevalley twist of a module integrable along `S` is integrable along `S`. -/
+theorem IsIntegrableAlong.chevalleyTwist {S : Set ι} (hM : IsIntegrableAlong D q M S) :
+    IsIntegrableAlong D q (ChevalleyTwist D q M) S := by
   set t := QuantizedEnvelopingAlgebra.chevalleyTwist D q M
-  refine .mk hM.isTypeOneWeightModule.chevalleyTwist (fun i m => ?_) fun i m => ?_
+  refine .mk hM.isTypeOneWeightModule.chevalleyTwist (fun i hi m => ?_) fun i hi m => ?_
   · obtain ⟨m, rfl⟩ := t.surjective m
-    obtain ⟨n, hn⟩ := hM.exists_pow_f_smul_eq_zero i m
+    obtain ⟨n, hn⟩ := hM.exists_pow_f_smul_eq_zero hi m
     exact ⟨n, by rw [smul_chevalleyTwist, map_pow, chevalleyInvolution_e, hn, map_zero]⟩
   · obtain ⟨m, rfl⟩ := t.surjective m
-    obtain ⟨n, hn⟩ := hM.exists_pow_e_smul_eq_zero i m
+    obtain ⟨n, hn⟩ := hM.exists_pow_e_smul_eq_zero hi m
     exact ⟨n, by rw [smul_chevalleyTwist, map_pow, chevalleyInvolution_f, hn, map_zero]⟩
+
+/-- The Chevalley twist of an integrable module is integrable. -/
+theorem IsIntegrable.chevalleyTwist (hM : IsIntegrable D q M) :
+    IsIntegrable D q (ChevalleyTwist D q M) :=
+  isIntegrableAlong_univ.mp (isIntegrableAlong_univ.mpr hM).chevalleyTwist
 
 /-- The Chevalley twist of `M` is integrable exactly when `M` is. -/
 @[simp]
