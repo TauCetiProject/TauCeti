@@ -28,7 +28,8 @@ most the sum of the norms of the remaining terms.
 ## Main declarations
 
 * `TauCeti.AtomicHardySpace`: the space `H¹_q(X)` as a subspace of `X →ₘ[μ] 𝕜`.
-* `TauCeti.AtomicHardySpace.norm_def`: the norm is the atomic norm.
+* `TauCeti.AtomicHardySpace.norm_def`, `eNorm_def`: the norm and the extended norm are the atomic
+  norm.
 * `TauCeti.AtomicHardySpace.instNormedAddCommGroup`, `instNormedSpace`, `instCompleteSpace`: the
   Banach space structure.
 * `TauCeti.AtomicHardySpace.toLpCLM`: the embedding `H¹_q(X) →L[𝕜] L¹(μ)`, of norm at most `1`.
@@ -122,10 +123,6 @@ instance instNorm : Norm (AtomicHardySpace 𝕜 q μ) where
 theorem norm_def (f : AtomicHardySpace 𝕜 q μ) : ‖f‖ = (eAtomicNorm f q μ).toReal :=
   (rfl)
 
-theorem ofReal_norm_eq_eAtomicNorm (f : AtomicHardySpace 𝕜 q μ) :
-    ENNReal.ofReal ‖f‖ = eAtomicNorm f q μ :=
-  ENNReal.ofReal_toReal (eAtomicNorm_lt_top f).ne
-
 /-- For `1 ≤ q`, the atomic norm makes `H¹_q(X)` a normed group. -/
 instance instNormedAddCommGroup : NormedAddCommGroup (AtomicHardySpace 𝕜 q μ) :=
   { AddGroupNorm.toNormedAddCommGroup
@@ -145,6 +142,10 @@ instance instNormedAddCommGroup : NormedAddCommGroup (AtomicHardySpace 𝕜 q μ
           exact ext <| ((eAtomicNorm_eq_zero_iff hq.out).1 <|
             hf.resolve_right (eAtomicNorm_lt_top f).ne).trans coeFn_zero.symm }
     with }
+
+/-- The extended norm of `H¹_q(X)` is the atomic `(1, q)`-norm. -/
+theorem eNorm_def (f : AtomicHardySpace 𝕜 q μ) : ‖f‖ₑ = eAtomicNorm f q μ := by
+  rw [← ofReal_norm, norm_def, ENNReal.ofReal_toReal (eAtomicNorm_lt_top f).ne]
 
 /-- For `1 ≤ q`, `H¹_q(X)` is a normed space over `𝕜`. -/
 instance instNormedSpace : NormedSpace 𝕜 (AtomicHardySpace 𝕜 q μ) where
@@ -243,7 +244,7 @@ instance instCompleteSpace : CompleteSpace (AtomicHardySpace 𝕜 q μ) := by
   have htail (N : ℕ) :
       ∑' n, eAtomicNorm (u (n + N)) q μ = ENNReal.ofReal (∑' n, ‖u (n + N)‖) := by
     rw [ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ norm_nonneg _) ((summable_nat_add_iff N).2 hu)]
-    simp_rw [ofReal_norm_eq_eAtomicNorm]
+    simp_rw [ofReal_norm, eNorm_def]
   -- The series converges absolutely almost everywhere; let `L` be its pointwise sum.
   have hsum : ∀ᵐ x ∂μ, Summable fun n ↦ u n x := by
     have hfin : ∑' n, eLpNorm (u n) 1 μ ≠ ∞ :=

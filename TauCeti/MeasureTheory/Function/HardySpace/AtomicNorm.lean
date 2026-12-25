@@ -209,11 +209,6 @@ theorem eAtomicNorm_mono_exponent {q₁ q₂ : ℝ≥0∞} (hq₂ : 1 ≤ q₂) 
     eAtomicNorm f q₂ μ ≤ eAtomicNorm f q₁ μ :=
   le_eAtomicNorm_iff.2 fun _ _ ha hsum ↦ eAtomicNorm_le (fun n ↦ (ha n).mono_exponent hq₂ hq) hsum
 
-/-- A scalar multiple `c * a` of a `(1, q)`-atom `a` has `L¹` seminorm at most `‖c‖ₑ`. -/
-theorem IsHardyAtom.eLpNorm_one_const_mul_le {a : X → 𝕜} (ha : IsHardyAtom a q μ) (c : 𝕜) :
-    eLpNorm (fun x ↦ c * a x) 1 μ ≤ ‖c‖ₑ :=
-  (eLpNorm_const_smul c a 1 μ).trans_le (mul_le_of_le_one_right' ha.eLpNorm_one_le_one)
-
 /-- The `L¹` seminorm is dominated by the extended atomic `(1, q)`-norm. -/
 theorem eLpNorm_one_le_eAtomicNorm : eLpNorm f 1 μ ≤ eAtomicNorm f q μ := by
   refine le_eAtomicNorm_iff.2 fun c a ha hsum ↦ ?_
