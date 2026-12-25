@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.DoubleDual
+public import TauCeti.Topology.Algebra.Module.Spaces.StrongDual
 public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
 import TauCeti.Analysis.Normed.Module.Dual.LocalReflexivity
 import TauCeti.Analysis.Normed.Operator.HomogeneousBound
@@ -28,12 +30,26 @@ Neither biorthogonality, independence nor completeness of `X` is needed, and bot
 exponents are included. The norm identity uses σ-finiteness of the measure, through the norming of
 `Lᵖ(μ; X⋆⋆)` by simple functions.
 
+Dualizing an identification `A` of a seminormed space `W` with tuples of functionals,
+isometric for `TauCeti.jointDualNorm`, gives coordinates `A.dualPi` of the dual of `W` by
+tuples of bidual vectors, and these are isometric for the coefficient norm computed in
+`Lᵖ(μ; X⋆⋆)` on a σ-finite measure space (`TauCeti.enorm_dualPi_symm`). For biorthogonal
+coordinates this applies to `W` the dual of the finite coefficient space and
+`A = TauCeti.BiorthogonalAt.finiteDualEquiv` with
+`TauCeti.BiorthogonalAt.enorm_finiteDualEquiv_symm`: the bidual of the finite coefficient space is
+the finite coefficient space over `X⋆⋆`, and its canonical embedding is the coefficientwise
+canonical embedding of `X`
+(`TauCeti.BiorthogonalAt.finiteDualEquiv_dualPi_inclusionInDoubleDual`).
+
 ## Main results
 
 * `TauCeti.enorm_sum_bidual_apply_le_jointDualNorm_mul_jointSumNorm`: Hölder's inequality for
   this pairing.
 * `TauCeti.jointSumNorm_eq_iSup_jointDualNorm_le_one`: the coefficient norm of a bidual tuple is
   the supremum of its pairings with the tuples of functionals of dual norm at most one.
+* `TauCeti.enorm_dualPi_symm`, `TauCeti.jointSumNorm_dualPi`: dual coordinates that are
+  isometric for the joint dual norm induce bidual coordinates that are isometric for the
+  coefficient norm.
 
 ## Implementation notes
 
@@ -142,5 +158,52 @@ theorem jointSumNorm_eq_iSup_jointDualNorm_le_one [Fact (1 ≤ p)] [SigmaFinite 
           enorm_sum_bidual_apply_le_jointDualNorm_mul_jointSumNorm ha
             (ne_top_of_le_ne_top ENNReal.one_ne_top hf) z
       _ ≤ jointSumNorm a p μ z := mul_le_of_le_one_left' hf
+
+section BidualCoordinates
+
+variable [Fact (1 ≤ p)] [DecidableEq ι] {W : Type*} [SeminormedAddCommGroup W]
+  [NormedSpace 𝕜 W]
+
+/-- **The bidual of a space with finite coefficient duality.** Suppose `A` identifies a seminormed
+space `W` with the tuples of functionals on `X`, and the norm of each element is the joint dual
+norm of its coordinates. Then the induced dual coordinates `A.dualPi` are isometric for the
+coefficient norm: the functional on `W` given by a tuple `w` of bidual vectors has norm
+`‖∑ i, a i • w i‖_{Lᵖ(μ; X⋆⋆)}`. When `W` is the dual of a space `V`, these are bidual
+coordinates of `V`. -/
+theorem enorm_dualPi_symm [SigmaFinite μ] (ha : ∀ i, MemLp (a i) p μ)
+    (A : W ≃L[𝕜] (ι → StrongDual 𝕜 X))
+    (hA : ∀ f, ‖A.symm f‖ₑ = jointDualNorm a p μ f) (w : ι → StrongDual 𝕜 (StrongDual 𝕜 X)) :
+    ‖A.dualPi.symm w‖ₑ = jointSumNorm a p μ w := by
+  refine le_antisymm (ContinuousLinearMap.opENorm_le_bound _ fun L ↦ ?_) ?_
+  · -- Hölder's inequality for the coordinate pairing, with the dual norm of the coordinates.
+    have hL : ‖L‖ₑ = jointDualNorm a p μ (A L) := by rw [← hA, A.symm_apply_apply]
+    rw [ContinuousLinearEquiv.dualPi_symm_apply, hL, mul_comm]
+    exact enorm_sum_bidual_apply_le_jointDualNorm_mul_jointSumNorm ha (hL ▸ eNorm_ne_top) w
+  · -- The coefficient norm is the supremum of the pairings with tuples of dual norm at most one.
+    rw [jointSumNorm_eq_iSup_jointDualNorm_le_one ha]
+    refine iSup₂_le fun f hf ↦ ?_
+    have h := (A.dualPi.symm w).le_opENorm_of_le ((hA f).trans_le hf)
+    rwa [ContinuousLinearEquiv.dualPi_symm_apply, A.apply_symm_apply, mul_one] at h
+
+/-- Under the hypotheses of `TauCeti.enorm_dualPi_symm`, the coefficient norm of the coordinates
+of a functional on `W` is its norm. -/
+theorem jointSumNorm_dualPi [SigmaFinite μ] (ha : ∀ i, MemLp (a i) p μ)
+    (A : W ≃L[𝕜] (ι → StrongDual 𝕜 X))
+    (hA : ∀ f, ‖A.symm f‖ₑ = jointDualNorm a p μ f) (Φ : StrongDual 𝕜 W) :
+    jointSumNorm a p μ (A.dualPi Φ) = ‖Φ‖ₑ := by
+  rw [← enorm_dualPi_symm ha A hA, ContinuousLinearEquiv.symm_apply_apply]
+
+/-- The bidual coordinates of the canonical image of a coefficient sum `∑ i, a i • x i` are the
+canonical images of the vectors `x i`. -/
+@[simp]
+theorem BiorthogonalAt.finiteDualEquiv_dualPi_inclusionInDoubleDual {b : ι → Ω → 𝕜}
+    (hab : BiorthogonalAt a b p μ) (x : ι → X) :
+    (hab.finiteDualEquiv (X := X)).dualPi
+        (NormedSpace.inclusionInDoubleDual 𝕜 _ ((synthesisLp hab.memLp_left).rangeRestrict x)) =
+      fun i ↦ NormedSpace.inclusionInDoubleDual 𝕜 X (x i) := by
+  ext i f
+  simp [Pi.single_apply, DFunLike.ite_apply]
+
+end BidualCoordinates
 
 end TauCeti
