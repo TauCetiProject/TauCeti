@@ -36,33 +36,33 @@ variable (𝔫 : Ideal (𝓞 K)) (𝔞 : FractionalIdeal (𝓞 K)⁰ K)
 
 /-- In the principal component the special linear image is the Bianchi image of the
 integral `SL₂` level `Γ₀`. -/
-theorem map_bianchiGLMap_inf_range_toGL_one [IsFractionRing (𝓞 K) K] :
-    (Gamma0Component 𝔫 (1 : FractionalIdeal (𝓞 K)⁰ K) ⊓ SpecialLinearGroup.toGL.range).map
+theorem map_bianchiGLMap_detOnePart_one [IsFractionRing (𝓞 K) K] :
+    (Gamma0Component 𝔫 (1 : FractionalIdeal (𝓞 K)⁰ K)).detOnePart.map
       (bianchiGLMap ι) = ((GL2K0 𝔫).comap SpecialLinearGroup.toGL).map (bianchiMap K ι) := by
   have hcomp :
       (bianchiGLMap ι).comp
         ((GeneralLinearGroup.map (algebraMap (𝓞 K) K)).comp SpecialLinearGroup.toGL) =
         bianchiMap K ι :=
     MonoidHom.ext (bianchiGLMap_map_toGL ι)
-  rw [inf_range_toGL_one, Subgroup.map_map, hcomp]
+  rw [detOnePart_one, Subgroup.map_map, hcomp]
 
 variable [NumberField K]
 
 /-- The index of the special linear image in a projective component group over a number
 field is `2 ^ (r + 1)`, where `r` is the unit rank. -/
-theorem relIndex_map_bianchiGLMap_inf_range_toGL :
-    ((Gamma0Component 𝔫 𝔞 ⊓ SpecialLinearGroup.toGL.range).map (bianchiGLMap ι)).relIndex
+theorem relIndex_map_bianchiGLMap_detOnePart :
+    ((Gamma0Component 𝔫 𝔞).detOnePart.map (bianchiGLMap ι)).relIndex
       ((Gamma0Component 𝔫 𝔞).map (bianchiGLMap ι)) = 2 ^ (NumberField.Units.rank K + 1) := by
-  rw [← units_sq_index_eq, ← relIndex_map_mk_inf_range_toGL 𝔫 𝔞]
+  rw [← units_sq_index_eq, ← relIndex_map_mk_detOnePart 𝔫 𝔞]
   simp only [Subgroup.relIndex_map_map, ker_bianchiGLMap, ProjGenLinGroup.ker_mk]
 
 /-- Over an imaginary quadratic field the projective `SL₂` image has index two at every
 level and in every component. -/
-theorem relIndex_map_bianchiGLMap_inf_range_toGL_of_isTotallyComplex [IsTotallyComplex K]
+theorem relIndex_map_bianchiGLMap_detOnePart_of_isTotallyComplex [IsTotallyComplex K]
     (hK : Module.finrank ℚ K = 2) :
-    ((Gamma0Component 𝔫 𝔞 ⊓ SpecialLinearGroup.toGL.range).map (bianchiGLMap ι)).relIndex
+    ((Gamma0Component 𝔫 𝔞).detOnePart.map (bianchiGLMap ι)).relIndex
       ((Gamma0Component 𝔫 𝔞).map (bianchiGLMap ι)) = 2 := by
-  rw [relIndex_map_bianchiGLMap_inf_range_toGL,
+  rw [relIndex_map_bianchiGLMap_detOnePart,
     NumberField.Units.rank_eq_zero_of_isTotallyComplex_of_finrank_eq_two K hK, zero_add, pow_one]
 
 /-- At unit level the classical Bianchi group has index two in the projective image of
@@ -71,8 +71,8 @@ theorem relIndex_bianchi_map_bianchiGLMap_top_one [IsTotallyComplex K]
     (hK : Module.finrank ℚ K = 2) :
     (bianchi K ι).relIndex ((Gamma0Component ⊤ (1 : FractionalIdeal (𝓞 K)⁰ K)).map
       (bianchiGLMap ι)) = 2 := by
-  simpa only [map_bianchiGLMap_inf_range_toGL_one, GL2K0_top, Subgroup.comap_top,
+  simpa only [map_bianchiGLMap_detOnePart_one, GL2K0_top, Subgroup.comap_top,
     Subgroup.map_top, bianchi_def] using
-    relIndex_map_bianchiGLMap_inf_range_toGL_of_isTotallyComplex ι ⊤ 1 hK
+    relIndex_map_bianchiGLMap_detOnePart_of_isTotallyComplex ι ⊤ 1 hK
 
 end TauCeti.Gamma0Component

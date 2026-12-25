@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Even
+public import Mathlib.NumberTheory.ModularForms.ArithmeticSubgroups
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.Component
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.ProjectiveImage
-public import Mathlib.Algebra.Group.Subgroup.Even
 import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.Group.Units.Basic
@@ -25,10 +26,10 @@ the squares in `Aˣ`.
 
 * `TauCeti.Gamma0Component.quotientEquivUnitSquareClasses` identifies the quotient by
   scalar units and determinant-one elements with `Aˣ / (Aˣ)²`.
-* `TauCeti.Gamma0Component.relIndex_map_mk_inf_range_toGL` computes the index of the
+* `TauCeti.Gamma0Component.relIndex_map_mk_detOnePart` computes the index of the
   two projective images. This gives the factor relating the two arithmetic quotients
   even for nonprincipal components.
-* `TauCeti.Gamma0Component.inf_range_toGL_one` identifies the determinant-one subgroup of
+* `TauCeti.Gamma0Component.detOnePart_one` identifies the determinant-one subgroup of
   the principal component `Γ₀(𝔫, 1)` with the image of the integral `SL₂` level `Γ₀(𝔫)`.
 
 Compare the determinant class on the full projective group in
@@ -137,16 +138,16 @@ with the unit square classes. -/
 noncomputable def quotientEquivUnitSquareClasses :
     Gamma0Component 𝔫 𝔞 ⧸ ((ProjGenLinGroup.mk.comp (Gamma0Component 𝔫 𝔞).subtype).ker ⊔
       (unitDet 𝔫 𝔞).ker) ≃* Aˣ ⧸ Subgroup.square Aˣ :=
-  MulEquiv.ofBijective (QuotientGroup.map _ _ (unitDet 𝔫 𝔞) (comap_square_unitDet 𝔫 𝔞).ge)
-    ⟨(QuotientGroup.map_injective_iff _ _ _ _).mpr (comap_square_unitDet 𝔫 𝔞).le,
-      QuotientGroup.map_surjective_of_surjective _ _ _
-        ((QuotientGroup.mk'_surjective _).comp (unitDet_surjective 𝔫 𝔞)) _⟩
+  QuotientGroup.liftEquiv _ (φ := (QuotientGroup.mk' _).comp (unitDet 𝔫 𝔞))
+    ((QuotientGroup.mk'_surjective _).comp (unitDet_surjective 𝔫 𝔞))
+    (by rw [← MonoidHom.comap_ker (QuotientGroup.mk' _), QuotientGroup.ker_mk',
+      comap_square_unitDet])
 
 /-- The class of a matrix maps to the class of its unit determinant. -/
 @[simp]
 theorem quotientEquivUnitSquareClasses_mk (γ : Gamma0Component 𝔫 𝔞) :
     quotientEquivUnitSquareClasses 𝔫 𝔞 (QuotientGroup.mk γ) = QuotientGroup.mk (unitDet 𝔫 𝔞 γ) :=
-  QuotientGroup.map_mk _ _ (unitDet 𝔫 𝔞) (comap_square_unitDet 𝔫 𝔞).ge γ
+  QuotientGroup.liftEquiv_mk _ _ _ γ
 
 /-- A unit square class pulls back to the class of `diag(u, 1)`. -/
 @[simp]
@@ -170,20 +171,21 @@ theorem zpowers_mk_diagGL_eq_top {u : Aˣ} (hu : Subgroup.zpowers u = ⊤) :
 
 /-- The index of the projective determinant-one image in the projective component group
 is the number of square classes of `Aˣ`. -/
-theorem relIndex_map_mk_inf_range_toGL :
-    ((Gamma0Component 𝔫 𝔞 ⊓ SpecialLinearGroup.toGL.range).map ProjGenLinGroup.mk).relIndex
+theorem relIndex_map_mk_detOnePart :
+    ((Gamma0Component 𝔫 𝔞).detOnePart.map ProjGenLinGroup.mk).relIndex
       ((Gamma0Component 𝔫 𝔞).map ProjGenLinGroup.mk) = (Subgroup.square Aˣ).index := by
   have himage := MonoidHom.range_comp ProjGenLinGroup.mk (Gamma0Component 𝔫 𝔞).subtype
   rw [Subgroup.range_subtype] at himage
   -- First restrict the projection to the component, then pull the index back along it.
-  rw [inf_comm, ← Subgroup.subgroupOf_map_subtype, ← ker_unitDet, Subgroup.map_map, ← himage]
+  rw [Subgroup.detOnePart, inf_comm, ← Subgroup.subgroupOf_map_subtype, ← ker_unitDet,
+    Subgroup.map_map, ← himage]
   rw [← Subgroup.index_sup_ker, sup_comm, ← comap_square_unitDet,
     Subgroup.index_comap_of_surjective _ (unitDet_surjective 𝔫 𝔞)]
 
 /-- In the principal component, the determinant-one subgroup is the image of the integral
 special linear congruence level `Γ₀(𝔫)`. -/
-theorem inf_range_toGL_one :
-    Gamma0Component 𝔫 (1 : FractionalIdeal A⁰ K) ⊓ SpecialLinearGroup.toGL.range =
+theorem detOnePart_one :
+    (Gamma0Component 𝔫 (1 : FractionalIdeal A⁰ K)).detOnePart =
       ((GL2K0 𝔫).comap SpecialLinearGroup.toGL).map
         ((GeneralLinearGroup.map (algebraMap A K)).comp SpecialLinearGroup.toGL) := by
   let f := GeneralLinearGroup.map (n := Fin 2) (algebraMap A K)
@@ -192,8 +194,8 @@ theorem inf_range_toGL_one :
     rw [Subgroup.mem_comap, MonoidHom.mem_ker, MonoidHom.mem_ker, GeneralLinearGroup.map_det]
     exact (Units.map_injective (f := (algebraMap A K).toMonoidHom)
       (IsFractionRing.injective A K)).eq_iff' (map_one _)
-  rw [← map_GL2K0, SpecialLinearGroup.range_toGL_eq_ker_det, ← Subgroup.map_inf_comap, hdet,
-    ← SpecialLinearGroup.range_toGL_eq_ker_det, inf_comm, ← Subgroup.map_comap_eq,
-    Subgroup.map_map]
+  rw [Subgroup.detOnePart, ← map_GL2K0, SpecialLinearGroup.range_toGL_eq_ker_det,
+    ← Subgroup.map_inf_comap, hdet, ← SpecialLinearGroup.range_toGL_eq_ker_det, inf_comm,
+    ← Subgroup.map_comap_eq, Subgroup.map_map]
 
 end TauCeti.Gamma0Component
