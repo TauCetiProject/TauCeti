@@ -62,7 +62,9 @@ lifts a homogeneous symbol to a symbol of order `m`, depends continuously on `a`
 * `Continuous.homogeneousSymbol_comp`, `TauCeti.HomogeneousSymbol.continuous_spatialDeriv`,
   `TauCeti.HomogeneousSymbol.continuous_frequencyDeriv`: the pointwise composition and the
   derivatives in the position and in the frequency (in any direction) are continuous, since at
-  frequencies of norm greater than `2` they are the same operations on the cut-off terms.
+  frequencies of norm greater than `2` they are the same operations on the cut-off terms. So are
+  the images under continuous real-linear maps of the coefficient spaces, such as the pointwise
+  adjoint (`TauCeti.HomogeneousSymbol.continuous_map`).
 
 ## Implementation notes
 
@@ -662,6 +664,17 @@ theorem continuous_frequencyDeriv (w : CoordinateSpace n) :
       fun a _ _ hξ ↦ coefficient_frequencyDeriv_cutoffSymbol_of_two_lt_norm _ j a hξ
   simp only [frequencyDeriv_eq_sum _ w]
   exact continuous_finsetSum _ fun j _ ↦ (continuous_const_smul _).comp' (h j)
+
+/-- **Images under coefficient maps are continuous.** The image `a ↦ a.map Φ` of homogeneous symbols
+under a continuous real-linear map `Φ` of the coefficient spaces is continuous: at frequencies of
+norm at least `2` it is the image under `Φ` of the cut-off term. -/
+@[fun_prop]
+theorem continuous_map {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
+    [NormedAddCommGroup W'] [NormedSpace ℂ W'] (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) :
+    Continuous fun a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m ↦ a.map Φ :=
+  continuous_of_coefficient_eq
+    ((Symbol.continuous_map Φ).comp (continuous_cutoffSymbol V W m default))
+    fun a _ _ hξ ↦ by simp [coefficient_cutoffSymbol_of_two_le_norm _ _ hξ.le]
 
 end Operations
 

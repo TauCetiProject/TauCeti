@@ -500,30 +500,15 @@ theorem comp_comp_toSpanSingleton_mem_classicalPseudodifferentialOperators_of_ap
     (hφK : ∀ x ∉ K, φ x = 0) :
     L ∘ₗ P ∘ₗ (LinearMap.toSpanSingleton _ _ s).restrictScalars ℂ ∈
       classicalPseudodifferentialOperators m := by
-  set b := finBasis ℂ W
-  obtain ⟨ι, _, c, ρ, ψ, hρ, hψ, hsum⟩ :=
-    hK.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
-      (I := 𝓘(ℝ, CoordinateSpace n)) (F := F) b
+  obtain ⟨ι, _, c, ρ, hρ, g, hLg⟩ :=
+    hK.exists_eq_sum_sum_mulLeft_comp_cutoffFrameCoeff hL hφK (finBasis ℂ W)
   have heq : L ∘ₗ P ∘ₗ
       (LinearMap.toSpanSingleton C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ _ s).restrictScalars
-        ℂ =
-      ∑ i, ∑ j, LinearMap.mulLeft ℂ
-        (L ((trivializationAt W F (c i)).cutoffFrameSection (ψ i) (hψ i) (b j))) ∘ₗ
-          ((trivializationAt W F (c i)).cutoffFrameCoeff (ρ i) (hρ i)
-            (b.coord j).toContinuousLinearMap ∘ₗ P ∘ₗ
-              (LinearMap.toSpanSingleton _ _ s).restrictScalars ℂ) := by
-    refine LinearMap.ext fun f ↦ ContMDiffMap.ext fun x ↦ ?_
-    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-      LinearMap.toSpanSingleton_apply, LinearMap.sum_apply, ContMDiffMap.coe_sum,
-      Finset.sum_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply, hL]
-    by_cases hx : x ∈ K
-    · -- Over `K`, `P (f s)` is the sum of its cut-off frame expansion.
-      rw [← hsum (P (f • s)) x hx, ContMDiffSection.coe_sum, Finset.sum_apply, map_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [ContMDiffSection.coe_sum, Finset.sum_apply, map_sum]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [ContMDiffSection.smul_apply_of_normedAlgebra, map_smul, smul_eq_mul, mul_comm]
-    · simp [hφK x hx]
+        ℂ = ∑ i, ∑ j, LinearMap.mulLeft ℂ (g i j) ∘ₗ
+        ((trivializationAt W F (c i)).cutoffFrameCoeff (ρ i) (hρ i)
+          ((finBasis ℂ W).coord j).toContinuousLinearMap ∘ₗ P ∘ₗ
+            (LinearMap.toSpanSingleton _ _ s).restrictScalars ℂ) :=
+    LinearMap.ext fun f ↦ by simp [hLg]
   rw [heq]
   exact sum_mem fun i _ ↦ sum_mem fun j _ ↦ mulLeft_comp_mem_classicalPseudodifferentialOperators
     (cutoffFrameCoeff_comp_comp_toSpanSingleton_mem_classicalPseudodifferentialOperators _ _ _ _

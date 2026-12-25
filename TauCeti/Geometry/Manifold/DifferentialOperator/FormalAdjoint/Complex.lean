@@ -25,6 +25,8 @@ preserves them: the imaginary part of `⟪s, r⟫_ℂ` is `-⟪s, i r⟫`, and `
 * `LinearMap.IsFormalAdjoint.integral_complexInnerSection_eq`: if `Q` is a formal adjoint of `P`
   for the real inner products, then `∫ ⟪P a, b⟫_ℂ dμ = ∫ ⟪a, Q b⟫_ℂ dμ` for compactly supported
   sections `a` and `b`.
+* `LinearMap.IsFormalAdjoint.complex_smul`: if `Q` is a formal adjoint of `P`, then `conj c • Q` is
+  a formal adjoint of `c • P`, for fibre inner products invariant under multiplication by `i`.
 * `LinearMap.IsFormalAdjoint.integral_complexInnerSection_self_eq_ofReal`: for a formally
   self-adjoint `P` and fibre inner products invariant under multiplication by `i`, the integral of
   `⟪s, P s⟫_ℂ` over a compactly supported section `s` is the real number `∫ ⟪s, P s⟫ dμ`.
@@ -85,6 +87,30 @@ theorem IsFormalAdjoint.integral_complexInnerSection_eq [MeasurableSpace M]
     simpa using h₁
   · rw [← RCLike.im_to_complex, ← integral_im hl, ← RCLike.im_to_complex, ← integral_im hr]
     simpa [TauCeti.extendRCLike_innerₗ_apply, integral_neg] using h₂
+
+omit [IsContMDiffRiemannianBundle I ∞ F V] [IsContMDiffRiemannianBundle I ∞ F' W] in
+/-- **Formal adjunction is conjugate-linear.** Let `P` and `Q` be complex-linear operators, and
+suppose that multiplication by `i` preserves the inner products of the fibres of `W`. If `Q` is a
+formal adjoint of `P`, then `conj c • Q` is one of `c • P`, for every complex number `c`. -/
+theorem IsFormalAdjoint.complex_smul [MeasurableSpace M] {μ : Measure M}
+    (hW : ∀ x (v w : W x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', W⟯} {Q : Cₛ^∞⟮I; F', W⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, V⟯}
+    (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ) (c : ℂ) :
+    ((c • P).restrictScalars ℝ).IsFormalAdjoint ((starRingEnd ℂ c • Q).restrictScalars ℝ) μ := by
+  refine isFormalAdjoint_iff.2 fun s t hst ↦ ?_
+  have hsupp : (starRingEnd ℂ c • t).tsupport ⊆ t.tsupport := by
+    simp only [ContMDiffSection.tsupport_def]
+    exact closure_mono fun x hx h ↦ hx (by simp [h])
+  have h := hPQ.integral_inner_eq (s := s) (t := starRingEnd ℂ c • t)
+    (hst.imp_right (·.of_isClosed_subset (ContMDiffSection.isClosed_tsupport _) hsupp))
+  simp only [LinearMap.restrictScalars_apply, LinearMap.smul_apply, map_smul,
+    ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply] at h ⊢
+  rw [← h]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  -- `⟪c v, w⟫ = ⟪v, conj c w⟫`, as the real part of the same identity for the complex pairing.
+  dsimp only
+  rw [← TauCeti.re_extendRCLike_innerₗ, ← TauCeti.re_extendRCLike_innerₗ,
+    TauCeti.extendRCLike_innerₗ_smul_left (hW x), map_smul, smul_eq_mul]
 
 /-- **The complex pairing of a formally self-adjoint operator is real.** Let `P` be a
 complex-linear operator on the sections of `V` that is its own formal adjoint for the real inner

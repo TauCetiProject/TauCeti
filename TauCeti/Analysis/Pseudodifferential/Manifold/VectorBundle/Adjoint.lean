@@ -72,7 +72,8 @@ forming a Parseval frame of every fibre over `K'` (`IsCompact.exists_sum_inner_s
 that `y = ½ ∑ᵢ ⟪sᵢ(x), y⟫_ℂ sᵢ(x)` (`TauCeti.sum_extendRCLike_innerₗ_smul_eq`). Applying the
 complex-linear functional `ℓ ∘ t'ₓ`, the entry is a sum of smooth multiples of the operators
 `f ↦ ⟪s, Q (f σ)⟫_ℂ` for the compactly supported sections `s = sᵢ`
-(`TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_cutoffFrameCoeff_eq_sum`).
+(`IsCompact.exists_cutoffFrameCoeff_apply_eq_sum_mul_complexInnerSection`,
+`TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_cutoffFrameCoeff_eq_sum`).
 
 Each of these is a properly supported formal adjoint, for `μ`, of the scalar operator
 `g ↦ ⟪σ, P (g s)⟫_ℂ`: the Hermitian metrics are conjugate-linear in the first argument and
@@ -124,6 +125,9 @@ with the Hermitian metrics in place of the complex-bilinear pairings.
   along a section `s` and pairing with a compactly supported section `σ` gives the scalar classical
   pseudodifferential operator `f ↦ ⟪σ, P (f s)⟫_ℂ` of order `m`, with principal symbol
   `⟪σ(x), σ_m(P)(x, ξ) s(x)⟫_ℂ`.
+* `TauCeti.integral_inner_complexInnerSection_comp_comp_toSpanSingleton_eq`: for a formal adjoint
+  `Q` of `P`, the scalar operator `f ↦ ⟪s, Q (f σ)⟫_ℂ` is a formal adjoint of
+  `f ↦ ⟪σ, P (f s)⟫_ℂ`.
 * `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint`: a properly
   supported formal adjoint of a classical pseudodifferential operator of order `m` between vector
   bundles is a classical pseudodifferential operator of order `m`.
@@ -239,7 +243,7 @@ omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
 /-- Pairing with compactly supported sections turns the formal adjoint identity of `P` and `Q` into
 a scalar one: `g ↦ ⟪s, Q (g · σ)⟫_ℂ` is a formal adjoint of `f ↦ ⟪σ, P (f · s)⟫_ℂ`, for the complex
 inner product of `ℂ` and `μ`. -/
-private theorem integral_inner_complexInnerSection_comp_comp_toSpanSingleton_eq
+theorem integral_inner_complexInnerSection_comp_comp_toSpanSingleton_eq
     [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
     (hE : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
     (hF : ∀ x (v w : F x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
@@ -292,6 +296,35 @@ private theorem complexInnerSection_comp_comp_toSpanSingleton_mem_of_isFormalAdj
     (hQ.comp_comp_toSpanSingleton (fun r x h ↦ by simp [h]) σ) fun u v _ _ ↦
       integral_inner_complexInnerSection_comp_comp_toSpanSingleton_eq hE hF hPQ hs hσ u v
 
+omit [∀ x, InnerProductSpace ℝ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)] [VectorBundle ℝ W F] in
+/-- **Cut-off frame coefficients as pairings.** Over a compact set `K`, a cut-off frame coefficient
+`χ ℓ(t r)` of the sections `r` of `E` is a finite combination `∑ᵢ aᵢ ⟪sᵢ, r⟫_ℂ` of the complex
+pairings with compactly supported smooth sections `sᵢ`, with smooth coefficients `aᵢ`: the `sᵢ` form
+a Parseval frame of `E` over `K` (`IsCompact.exists_sum_inner_smul_apply_eq`). -/
+theorem _root_.IsCompact.exists_cutoffFrameCoeff_apply_eq_sum_mul_complexInnerSection
+    [FiniteDimensional ℂ V] {K : Set M} (hK : IsCompact K) (t : Trivialization V (π V E))
+    [MemTrivializationAtlas t] (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+    (hχ : tsupport χ ⊆ t.baseSet) (ℓ : V →L[ℂ] ℂ) :
+    ∃ (N : ℕ) (s : Fin N → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+      (a : Fin N → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯),
+      (∀ i, IsCompact (s i).tsupport) ∧
+        ∀ r, ∀ x ∈ K,
+          t.cutoffFrameCoeff χ hχ ℓ r x = ∑ i, a i x * complexInnerSection (s i) r x := by
+  obtain ⟨N, s, hs, hpars⟩ := hK.exists_sum_inner_smul_apply_eq
+    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := V) (V := E)
+  refine ⟨N, s, fun i ↦ (2⁻¹ : ℂ) • t.cutoffFrameCoeff χ hχ ℓ (s i), hs, fun r x hx ↦ ?_⟩
+  have h := sum_extendRCLike_innerₗ_smul_eq (hpars x hx) (r x)
+  simp only [complexInnerSection_apply, ContMDiffMap.complex_smul_apply,
+    Trivialization.cutoffFrameCoeff_apply, Complex.real_smul]
+  generalize r x = z at h ⊢
+  replace h := congrArg (fun z ↦ ℓ (t.continuousLinearMapAt ℂ x z)) h
+  simp only [map_sum, map_smul, smul_eq_mul] at h
+  calc (χ x : ℂ) * ℓ (t.continuousLinearMapAt ℂ x z)
+      = 2⁻¹ * χ x * (2 * ℓ (t.continuousLinearMapAt ℂ x z)) := by ring
+    _ = _ := by
+      rw [← h, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ ↦ by ring
+
 /-- **Formal adjoints of pseudodifferential operators between vector bundles.** Let `E` and `F` be
 smooth complex vector bundles of finite rank over a manifold `M` modelled on `ℝⁿ`, whose fibres
 carry smooth real inner products invariant under multiplication by `i`, the real parts of
@@ -311,28 +344,14 @@ theorem mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint
     Q ∈ sectionClassicalPseudodifferentialOperators m := by
   refine mem_sectionClassicalPseudodifferentialOperators_of_forall_cutoffFrameCoeff_eq_sum hQ
     fun σ hσ K' hK' t' _ χ hχ ℓ ↦ ?_
-  -- The compact set `K'` has a finite Parseval frame `(s i)` of compactly supported sections
-  -- (`IsCompact.exists_sum_inner_smul_apply_eq`). Expanding `y` in it, `χ λ(y)` for `λ = ℓ ∘ t'ₓ`
-  -- is a sum of multiples of the pairings of `y` with the sections `s i`, each of which, read
-  -- along `σ`, is a pseudodifferential operator of order `m`.
-  obtain ⟨N, s, hs, hpars⟩ := hK'.exists_sum_inner_smul_apply_eq
-    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := V) (V := E)
-  refine ⟨N, fun i ↦ (2⁻¹ : ℂ) • t'.cutoffFrameCoeff χ hχ ℓ (s i),
-    fun i ↦ complexInnerSection (s i), fun i ↦
-      complexInnerSection_comp_comp_toSpanSingleton_mem_of_isFormalAdjoint hμ hE hF hP hQ hPQ
-        (hs i) hσ,
-    fun i y x hy ↦ by simp [hy], fun y x hx ↦ ?_⟩
-  have h := sum_extendRCLike_innerₗ_smul_eq (hpars x hx) (y x)
-  simp only [complexInnerSection_apply, ContMDiffMap.complex_smul_apply,
-    Trivialization.cutoffFrameCoeff_apply, Complex.real_smul]
-  generalize y x = z at h ⊢
-  replace h := congrArg (fun z ↦ ℓ (t'.continuousLinearMapAt ℂ x z)) h
-  simp only [map_sum, map_smul, smul_eq_mul] at h
-  calc (χ x : ℂ) * ℓ (t'.continuousLinearMapAt ℂ x z)
-      = 2⁻¹ * χ x * (2 * ℓ (t'.continuousLinearMapAt ℂ x z)) := by ring
-    _ = _ := by
-      rw [← h, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun i _ ↦ by ring
+  -- Over the compact set `K'`, the frame coefficient is a combination of the pairings with
+  -- compactly supported sections `s i`, each of which, read along `σ`, is a pseudodifferential
+  -- operator of order `m`.
+  obtain ⟨N, s, a, hs, hsum⟩ :=
+    hK'.exists_cutoffFrameCoeff_apply_eq_sum_mul_complexInnerSection t' χ hχ ℓ
+  exact ⟨N, a, fun i ↦ complexInnerSection (s i), fun i ↦
+    complexInnerSection_comp_comp_toSpanSingleton_mem_of_isFormalAdjoint hμ hE hF hP hQ hPQ
+      (hs i) hσ, fun i y x hy ↦ by simp [hy], hsum⟩
 
 /-- **Formal adjoints of operators of order `-∞` between bundles have order `-∞`.** Let `E` and
 `F` be smooth complex vector bundles whose fibres carry smooth real inner products invariant under
