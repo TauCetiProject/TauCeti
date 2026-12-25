@@ -5,20 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Tight
-public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
+public import TauCeti.MeasureTheory.Measure.Tight.Basic
+public import Mathlib.MeasureTheory.Function.AlmostCompactRange
 
 /-!
 # Tight laws without separability of the ambient space
 
-An almost everywhere strongly measurable map into a complete metric space has a tight law
-under any finite measure. The ambient space need not be separable: the closure of the range
-of a strongly measurable representative supplies a complete separable carrier.
+An almost everywhere strongly measurable map into a completely pseudometrizable Borel space
+has a tight law under any finite measure, without separability of the ambient space.
+Conversely, a tight measure on a pseudometrizable Borel space has an a.e. strongly measurable
+identity map.
 
-Uniform tightness of two families of laws on the same measure space also gives uniform
-tightness of all pairwise differences. No independence, moment bound, or common exceptional
-set over the index families is required. These facts allow tightness arguments for random
-series in nonseparable Banach spaces.
+For two families of a.e. measurable maps into a common Hausdorff pseudometrizable topological
+additive group with its Borel measurable structure, uniform tightness of the marginal laws
+gives uniform tightness of all pairwise differences. No independence, moment bound, or common
+exceptional set over the index families is required. These facts allow tightness arguments
+for random series in nonseparable Banach spaces.
 
 The localization and compact-difference arguments follow Hytönen, van Neerven, Veraar and
 Weis, *Analysis in Banach Spaces II*, §6.4 (in particular the proof of Theorem 6.4.5).
@@ -27,33 +29,35 @@ Weis, *Analysis in Banach Spaces II*, §6.4 (in particular the proof of Theorem 
 public section
 
 open MeasureTheory Set TopologicalSpace
+open scoped Pointwise
 
 namespace MeasureTheory
 
-variable {Ω Y : Type*} [MeasurableSpace Ω] [MetricSpace Y] [CompleteSpace Y]
-  [MeasurableSpace Y] [BorelSpace Y] {μ : Measure Ω} [IsFiniteMeasure μ] {f : Ω → Y}
+variable {Ω Y : Type*} [MeasurableSpace Ω] [TopologicalSpace Y]
+  [IsCompletelyPseudoMetrizableSpace Y] [MeasurableSpace Y] [BorelSpace Y]
+  {μ : Measure Ω} [IsFiniteMeasure μ] {f : Ω → Y}
 
-/-- A strongly measurable map into a complete metric space has a tight law under a finite
-measure, even when the ambient target is not separable. -/
-theorem StronglyMeasurable.isTightMeasureSet_map (hf : StronglyMeasurable f) :
-    IsTightMeasureSet {μ.map f} := by
-  let s := closure (range f)
-  have hs : IsClosed s := isClosed_closure
-  let : CompleteSpace s := hs.completeSpace_coe
-  let : SeparableSpace s := hf.isSeparable_range.closure.separableSpace
-  let g : Ω → s := fun ω ↦ ⟨f ω, subset_closure (mem_range_self ω)⟩
-  have hg : Measurable g := hf.measurable.subtype_mk
-  have ht := (isTightMeasureSet_singleton (μ := μ.map g)).map
-    (continuous_subtypeVal : Continuous (Subtype.val : s → Y))
-  simpa only [image_singleton, Measure.map_map measurable_subtypeVal hg,
-    Function.comp_def] using ht
-
-/-- An a.e. strongly measurable map into a complete metric space has a tight law under a
-finite measure. No separability assumption on the ambient target is needed. -/
+/-- An a.e. strongly measurable map into a completely pseudometrizable Borel space has a
+tight law under a finite measure. No separability assumption on the ambient target is needed. -/
 theorem AEStronglyMeasurable.isTightMeasureSet_map (hf : AEStronglyMeasurable f μ) :
     IsTightMeasureSet {μ.map f} := by
-  rw [Measure.map_congr hf.ae_eq_mk]
-  exact hf.stronglyMeasurable_mk.isTightMeasureSet_map
+  rw [isTightMeasureSet_iff_exists_isCompact_measure_compl_le]
+  intro ε hε
+  obtain ⟨K, hK, hKμ⟩ := hf.exists_isCompact_measure_preimage_compl_le μ hε
+  refine ⟨closure K, hK.closure, ?_⟩
+  rintro _ rfl
+  rw [Measure.map_apply_of_aemeasurable hf.aemeasurable isClosed_closure.measurableSet.compl,
+    preimage_compl]
+  exact (measure_mono (compl_subset_compl.2 (preimage_mono subset_closure))).trans hKμ.le
+
+omit [IsCompletelyPseudoMetrizableSpace Y] [IsFiniteMeasure μ] in
+/-- The identity on a pseudometrizable Borel space is a.e. strongly measurable under any
+tight measure, since that measure is carried by a countable union of separable compact sets. -/
+theorem IsTightMeasureSet.aestronglyMeasurable_id [PseudoMetrizableSpace Y]
+    {ν : Measure Y} (hν : IsTightMeasureSet {ν}) : AEStronglyMeasurable id ν := by
+  obtain ⟨K, hK, _, hνK⟩ := hν.exists_seq_isCompact_measure_compl_le
+  exact aestronglyMeasurable_id_of_isSeparable
+    (IsSeparable.iUnion fun n ↦ (hK n).isSeparable) (hνK ν (mem_singleton ν))
 
 end MeasureTheory
 
@@ -63,40 +67,46 @@ variable {Ω E ι κ : Type*} [MeasurableSpace Ω] [TopologicalSpace E] [AddGrou
   [IsTopologicalAddGroup E] [PseudoMetrizableSpace E] [T2Space E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure Ω}
 
-/-- Uniformly tight marginal laws give uniformly tight laws of all pairwise differences.
-The two families may be dependent, and their index sets may be arbitrary. -/
+/-- For a.e. measurable maps into a Hausdorff pseudometrizable topological additive group
+with its Borel measurable structure, uniformly tight marginal laws give uniformly tight laws
+of all pairwise differences. The families may be dependent and have arbitrary index sets. -/
 theorem isTightMeasureSet_range_map_sub
     {X : ι → Ω → E} {Y : κ → Ω → E}
-    (hX : ∀ i, AEStronglyMeasurable (X i) μ)
-    (hY : ∀ j, AEStronglyMeasurable (Y j) μ)
+    (hX : ∀ i, AEMeasurable (X i) μ)
+    (hY : ∀ j, AEMeasurable (Y j) μ)
     (htX : IsTightMeasureSet (range fun i ↦ μ.map (X i)))
     (htY : IsTightMeasureSet (range fun j ↦ μ.map (Y j))) :
     IsTightMeasureSet (range fun ij : ι × κ ↦ μ.map (fun ω ↦ X ij.1 ω - Y ij.2 ω)) := by
   -- Work directly with compact differences: the product Borel structure need not be the
   -- product of the Borel structures when the ambient group is not second countable.
+  have hXs i : AEStronglyMeasurable (X i) μ :=
+    (htX.subset (singleton_subset_iff.2 (mem_range_self i))).aestronglyMeasurable_id
+      |>.comp_aemeasurable (hX i)
+  have hYs j : AEStronglyMeasurable (Y j) μ :=
+    (htY.subset (singleton_subset_iff.2 (mem_range_self j))).aestronglyMeasurable_id
+      |>.comp_aemeasurable (hY j)
   rw [isTightMeasureSet_iff_exists_isCompact_measure_compl_le] at htX htY ⊢
   intro ε hε
   obtain ⟨K, hK, hXK⟩ := htX (ε / 2) (by aesop)
   obtain ⟨L, hL, hYL⟩ := htY (ε / 2) (by aesop)
-  let D := (fun z : E × E ↦ z.1 - z.2) '' (K ×ˢ L)
-  have hD : IsCompact D := (hK.prod hL).image (continuous_fst.sub continuous_snd)
+  let D := K - L
+  have hD : IsCompact D := by simpa only [D, sub_eq_add_neg] using hK.add hL.neg
   refine ⟨D, hD, ?_⟩
   rintro _ ⟨⟨i, j⟩, rfl⟩
   dsimp only
-  rw [Measure.map_apply_of_aemeasurable ((hX i).fun_sub (hY j)).aemeasurable
+  rw [Measure.map_apply_of_aemeasurable ((hXs i).fun_sub (hYs j)).aemeasurable
     hD.measurableSet.compl]
   calc
     μ ((fun ω ↦ X i ω - Y j ω) ⁻¹' Dᶜ)
         ≤ μ (X i ⁻¹' Kᶜ ∪ Y j ⁻¹' Lᶜ) := by
           apply measure_mono
+          simp only [preimage_compl, ← compl_inter, compl_subset_compl]
           intro ω hω
-          by_contra h
-          simp only [mem_union, mem_preimage, mem_compl_iff, not_or, not_not] at h
-          exact hω ⟨(X i ω, Y j ω), h, rfl⟩
+          exact Set.sub_mem_sub hω.1 hω.2
     _ ≤ μ (X i ⁻¹' Kᶜ) + μ (Y j ⁻¹' Lᶜ) := measure_union_le _ _
     _ = (μ.map (X i)) Kᶜ + (μ.map (Y j)) Lᶜ := by
-          rw [Measure.map_apply_of_aemeasurable (hX i).aemeasurable hK.measurableSet.compl,
-            Measure.map_apply_of_aemeasurable (hY j).aemeasurable hL.measurableSet.compl]
+          rw [Measure.map_apply_of_aemeasurable (hX i) hK.measurableSet.compl,
+            Measure.map_apply_of_aemeasurable (hY j) hL.measurableSet.compl]
     _ ≤ ε / 2 + ε / 2 := add_le_add (hXK _ (mem_range_self i)) (hYL _ (mem_range_self j))
     _ = ε := ENNReal.add_halves ε
 
