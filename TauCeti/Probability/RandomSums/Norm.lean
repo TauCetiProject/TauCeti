@@ -22,9 +22,13 @@ supported at one coordinate has the scalar moment times the norm of its vector
 the random norm of its scalar coefficients times the norm of that vector
 (`MeasureTheory.Measure.lawNorm_smul_const`). Keeping the entries of one fiber of a map and
 replacing the others by zero leaves the random sum over that fiber
-(`MeasureTheory.Measure.lawNorm_ite_eq_eLpNorm_sum_fiber`). Pushing a real coefficient law into
-`ℂ` leaves the random norm in a complex space unchanged
-(`MeasureTheory.Measure.lawNorm_map_ofReal`).
+(`MeasureTheory.Measure.lawNorm_ite_eq_eLpNorm_sum_fiber`). The random norm for a pushforward law
+`μ.map f` is the `Lˢ` norm of the random sum with coefficients `f (ωᵢ)` over the product of `μ`
+(`MeasureTheory.Measure.lawNorm_map`); in particular, pushing a real coefficient law into `ℂ` leaves
+the random norm in a complex space unchanged (`MeasureTheory.Measure.lawNorm_map_ofReal`).
+Replacing the coefficients `g (zᵢ)` by `h (zᵢ)` moves the `Lˢ` norm of a random sum by at most the
+`Lˢ(ν)` distance of `g` and `h` times the `ℓ¹` norm of the vectors
+(`MeasureTheory.eLpNorm_sum_comp_smul_le_add`).
 
 The definition and its basic API adapt an earlier formalization by Emiel Lorist in Tau Ceti pull
 request 61691.
@@ -138,6 +142,27 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.lawNorm_single [DecidableEq ι
   congr 1
   exact eLpNorm_comp_measurePreserving hν (measurePreserving_eval (fun _ : ι ↦ ν) i)
 
+/-- Replacing the coefficients `g (zᵢ)` of a random sum by `h (zᵢ)` changes its `Lˢ` seminorm over
+the product law by at most the `Lˢ(ν)` distance of `g` and `h` times the sum of the norms of the
+vectors. -/
+theorem _root_.MeasureTheory.eLpNorm_sum_comp_smul_le_add [IsProbabilityMeasure ν] (hs : 1 ≤ s)
+    {g h : 𝕜 → 𝕜} (hg : AEStronglyMeasurable g ν) (hh : AEStronglyMeasurable h ν) (x : ι → E) :
+    eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, g (z i) • x i) s (Measure.pi fun _ ↦ ν) ≤
+      eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, h (z i) • x i) s (Measure.pi fun _ ↦ ν) +
+        eLpNorm (g - h) s ν * ∑ i, ‖x i‖ₑ := by
+  have hmp (i : ι) := measurePreserving_eval (fun _ : ι ↦ ν) i
+  have hgh (i : ι) : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ (g - h) (z i)) (Measure.pi fun _ ↦ ν) :=
+    (hg.sub hh).comp_quasiMeasurePreserving (hmp i).quasiMeasurePreserving
+  have hsplit : (fun z : ι → 𝕜 ↦ ∑ i, g (z i) • x i) =
+      (fun z ↦ ∑ i, h (z i) • x i) + ∑ i, fun z : ι → 𝕜 ↦ (g - h) (z i) • x i := by
+    funext z
+    simp [sub_smul]
+  rw [hsplit, Finset.mul_sum]
+  refine (eLpNorm_add_le hs).trans (add_le_add le_rfl ((eLpNorm_sum_le hs).trans_eq ?_))
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [(hgh i).eLpNorm_smul_const (x i) s]
+  exact congrArg (· * ‖x i‖ₑ) (eLpNorm_comp_measurePreserving (hg.sub hh) (hmp i))
+
 variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
 
 /-- Over an index type with at most one element, the random norm is the scalar moment
@@ -170,19 +195,30 @@ theorem lawNorm_smul_const (a : ι → 𝕜) (v : E) :
     (by fun_prop : StronglyMeasurable _).aestronglyMeasurable
   rw [lawNorm_def, lawNorm_def, hsum, hm.eLpNorm_smul_const v s]
 
+/-- The random norm for a pushforward law `μ.map f` is the `Lˢ` seminorm, over the product of `μ`,
+of the random sum with coefficients `f (ωᵢ)`. -/
+theorem lawNorm_map {F : Type*} [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] {Ω : Type*}
+    [MeasurableSpace Ω] {μ : Measure Ω} {f : Ω → 𝕜} [SigmaFinite (μ.map f)]
+    (hf : AEMeasurable f μ) (x : ι → F) :
+    (μ.map f).lawNorm s x =
+      eLpNorm (fun ω : ι → Ω ↦ ∑ i, f (ω i) • x i) s (Measure.pi fun _ ↦ μ) := by
+  have : SigmaFinite μ := ‹SigmaFinite (μ.map f)›.of_map μ hf
+  have hsum : Continuous (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) := by fun_prop
+  have hmeas : AEMeasurable (fun ω : ι → Ω ↦ fun i ↦ f (ω i)) (Measure.pi fun _ ↦ μ) :=
+    .of_eval fun i ↦ hf.comp_quasiMeasurePreserving (quasiMeasurePreserving_eval _ i)
+  rw [lawNorm_def, ← Measure.pi_map_pi (fun _ : ι ↦ hf),
+    eLpNorm_map_measure hsum.aestronglyMeasurable hmeas]
+  rfl
+
 /-- Pushing a real coefficient law into `ℂ` does not change the random norm of a tuple in a
 complex seminormed space. -/
 @[simp]
 theorem lawNorm_map_ofReal {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E]
     (μ : Measure ℝ) [SigmaFinite μ] (x : ι → E) :
     (μ.map Complex.ofReal).lawNorm s x = μ.lawNorm s x := by
-  have hm : Measurable (Complex.ofReal : ℝ → ℂ) := by fun_prop
   have : SigmaFinite (μ.map Complex.ofReal) :=
     Complex.isometry_ofReal.isClosedEmbedding.measurableEmbedding.sigmaFinite_map
-  have hsum : Continuous (fun z : ι → ℂ ↦ ∑ i, z i • x i) := by fun_prop
-  have hcast : Measurable (fun z : ι → ℝ ↦ fun i ↦ (z i : ℂ)) := by fun_prop
-  rw [lawNorm_def, lawNorm_def, ← Measure.pi_map_pi (fun _ : ι ↦ hm.aemeasurable),
-    eLpNorm_map_measure hsum.aestronglyMeasurable hcast.aemeasurable]
-  simp only [Function.comp_def, Complex.coe_smul]
+  rw [lawNorm_map (by fun_prop), lawNorm_def]
+  simp only [Complex.coe_smul]
 
 end MeasureTheory.Measure
