@@ -8,6 +8,8 @@ module
 public import TauCeti.Combinatorics.AssociationScheme.Eigenmatrices
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.Tactic.FieldSimp
+import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Hadamard
 import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 
 /-!
@@ -250,5 +252,42 @@ theorem sum_kreinParam (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel 
   rw [sum_comm, sum_congr rfl fun l _ ↦ hl l]
   simp only [sum_ite_eq', mem_univ, ite_true]
   field_simp [h.natCast_card_ne_zero, hE.trace_ne_zero k]
+
+/-- A Krein parameter vanishes precisely when the pointwise product of any two vectors
+from the first two eigenspaces has zero projection onto the third
+(Godsil, *Association Schemes*, Lemmas 2.4.3 and 2.4.4). -/
+theorem kreinParam_eq_zero_iff (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
+    (i j k : Fin (d + 1)) :
+    kreinParam rel E i j k = 0 ↔
+      ∀ u v : X → ℝ, E k *ᵥ ((E i *ᵥ u) * (E j *ᵥ v)) = 0 := by
+  -- The columns of B are all pairwise products of columns of the two projections.
+  let B : Matrix X (X × X) ℝ := of fun x p ↦ E i x p.1 * E j x p.2
+  have gram : B * Bᴴ = E i ⊙ E j := by
+    have proj (l : Fin (d + 1)) : E l * (E l)ᵀ = E l := by
+      rw [hE.transpose_eq_self h l, (hE.complete.idem l).eq]
+    rw [conjTranspose_eq_transpose_of_trivial, ← proj i, ← proj j]
+    exact (Matrix.mul_hadamard_mul (E i) (E i)ᵀ (E j) (E j)ᵀ).symm
+  have vanish : E k * B = 0 ↔ kreinParam rel E i j k = 0 := by
+    rw [← mul_self_mul_conjTranspose_eq_zero, gram,
+      h.mul_comm_of_mem_bmAlgebra (hE.mem_bmAlgebra k)
+        (hadamard_mem_bmAlgebra (hE.mem_bmAlgebra i) (hE.mem_bmAlgebra j)),
+      hadamard_mul_eq_kreinParam_smul h hE]
+    simp [smul_eq_zero, hE.ne_zero, h.natCast_card_ne_zero]
+  rw [← vanish]
+  constructor
+  · intro he u v
+    have hv : B *ᵥ (fun p ↦ u p.1 * v p.2) = (E i *ᵥ u) * (E j *ᵥ v) := by
+      ext x
+      simpa only [B, mulVec, of_apply, Pi.mul_apply, dotProduct] using
+        Matrix.mul_dotProduct_mul (E i x) u (E j x) v
+    rw [← hv, mulVec_mulVec, he, zero_mulVec]
+  · intro he
+    apply Matrix.ext_col
+    intro p
+    have hcol : B.col p = (E i).col p.1 * (E j).col p.2 := by
+      ext x
+      simp [B]
+    rw [col_mul_eq_mulVec_col, hcol, col_zero, Pi.zero_apply]
+    simpa only [mulVec_single_one] using he (Pi.single p.1 1) (Pi.single p.2 1)
 
 end TauCeti
