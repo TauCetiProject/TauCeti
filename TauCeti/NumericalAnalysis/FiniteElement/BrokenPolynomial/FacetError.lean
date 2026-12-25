@@ -14,7 +14,7 @@ Cellwise approximation estimates control the trace and the outward normal deriva
 on each side of a facet separately. The symmetric interior penalty method instead uses
 jumps of values and averages of normal derivatives, counting each facet once.
 
-For matching value traces with zero boundary data, `jumpForm_le_sum_trace_error`
+For matching value traces with zero boundary data, `jumpForm_self_le_sum_trace_error`
 bounds the jump penalty by twice the sum of the inverse-diameter weighted trace errors.
 For opposite outward fluxes, `sum_avgNormalDeriv_error_le` bounds the diameter-weighted
 error of the averages by the corresponding one-sided errors. All errors are squared
@@ -40,43 +40,10 @@ local notation "face(" i ", " a ")" =>
   Affine.Simplex.closedInterior (Affine.Simplex.faceOpposite (M.cell i) a)
 local notation "μF(" i ", " a ")" => Measure.restrict (μHE[d - 1] : Measure 𝔼) face(i, a)
 
-/-- To bound a sum of facet integrals by a sum of local contributions, it suffices
-to dominate the integrand by the local contribution on the boundary and by the
-mean of the two local contributions on the interior. -/
-theorem sum_setIntegral_le_of_neighborFacet {f g : F}
-    (hf : ∀ i a, Integrable (f i a) μF(i, a))
-    (hg : ∀ i a, Integrable (g i a) μF(i, a))
-    (hb : ∀ i a, M.IsBoundaryFacet i a → f i a ≤ᵐ[μF(i, a)] g i a)
-    (hi : ∀ i a j b, M.neighborFacet i a = some (j, b) →
-      ∀ᵐ x ∂μF(i, a), 2 * f i a x ≤ g i a x + g j b x) :
-    ∑ i, ∑ a, ∫ x in face(i, a), f i a x ∂μHE[d - 1] ≤
-      ∑ i, ∑ a, ∫ x in face(i, a), g i a x ∂μHE[d - 1] := by
-  -- Moving half the local contribution to the other side preserves the total.
-  let T := fun (p : Fin M.numCells × Fin (d + 1)) ↦
-    (∫ x in face(p.1, p.2), g p.1 p.2 x ∂μHE[d - 1]) / 2
-  have h := M.sum_elim_neighborFacet_comm fun p _ ↦ T p
-  rw [Fintype.sum_prod_type, Fintype.sum_prod_type] at h
-  rw [← sub_nonpos, ← sub_eq_zero.mpr h.symm]
-  simp only [← Finset.sum_sub_distrib]
-  refine Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun a _ ↦ ?_
-  cases hn : M.neighborFacet i a with
-  | none =>
-    simpa only [Option.elim_none, sub_zero, sub_nonpos] using
-      integral_mono_ae (hf i a) (hg i a) (hb i a (M.neighborFacet_eq_none_iff.mp hn))
-  | some q =>
-    obtain ⟨j, b⟩ := q
-    have he := M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some hn
-    have hj := hg j b
-    rw [he] at hj
-    have hle := integral_mono_ae ((hf i a).const_mul 2) ((hg i a).add hj) (hi i a j b hn)
-    rw [integral_const_mul, integral_add' (hg i a) hj] at hle
-    simp only [Option.elim_some, T, he]
-    linarith only [hle]
-
 /-- If the target traces agree across each interior facet and vanish on the boundary,
 the jump penalty of any broken polynomial is at most twice the sum of its one-sided
 squared trace errors weighted by the inverse facet diameters. -/
-theorem jumpForm_le_sum_trace_error {τ : F} (v : M.CellPolynomials)
+theorem jumpForm_self_le_sum_trace_error {τ : F} (v : M.CellPolynomials)
     (hτ : ∀ i a, MemLp (τ i a) 2 μF(i, a))
     (hb : ∀ i a, M.IsBoundaryFacet i a → τ i a =ᵐ[μF(i, a)] 0)
     (hi : ∀ i a j b, M.neighborFacet i a = some (j, b) →
