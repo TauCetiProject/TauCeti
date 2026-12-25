@@ -64,6 +64,11 @@ between the pulled-back structures, for the pulled-back form.
 * `TauCeti.SmoothTwoForm.Compatible.cayley_almostComplexStructureAt_cayleyPath` and
   `TauCeti.SmoothTwoForm.Compatible.eq_cayleyPath_of_cayley_eq`: the Cayley coordinate of `J_t`
   relative to `J₀` at each point, which characterizes the path.
+* `TauCeti.SmoothTwoForm.Compatible.one_add_smul_mul_cayleyPath`: if `C` anticommutes with `J₀`
+  at `x` and `J₁` is the conjugate `(1 + C)⁻¹ J₀ (1 + C)` there, then `J_t` is the conjugate by
+  `1 + smoothTransition t • C`.
+* `TauCeti.SmoothTwoForm.Compatible.cayleyPath_toEndomorphism_of_eq`: the path is constant at the
+  points where `J₁ = J₀`.
 * `TauCeti.SmoothTwoForm.Compatible.tames_cayleyPath`: every `J_t` is tamed by `σ`.
 * `TauCeti.SmoothTwoForm.Compatible.compatible_cayleyPath`: for compatible `J₁`, every `J_t` is
   compatible with `σ`.
@@ -244,6 +249,30 @@ theorem tames_cayleyPath (t : ℝ) : σ.Tames (h₀.cayleyPath h₁ t) :=
   h₀.isNondegenerate.tames_iff.2 fun x ↦ by
     rw [almostComplexStructureAt_cayleyPath]
     exact SymplecticForm.Compatible.tames_cayleyPath (V := E) _ _ t
+
+/-- **The conjugation relation along the path.** If an endomorphism `C` of `T_x M` anticommutes with
+`J₀` and `(1 + C) J₁ = J₀ (1 + C)` at `x`, then `(1 + β C) J_t = J₀ (1 + β C)` at `x`, for
+`β = smoothTransition t`. No invertibility of `1 + C` is assumed. -/
+theorem one_add_smul_mul_cayleyPath {x : M} {C : TangentSpace I x →L[ℝ] TangentSpace I x}
+    (hC : C * J₀.toEndomorphism x = -(J₀.toEndomorphism x * C))
+    (h : (1 + C) * J₁.toEndomorphism x = J₀.toEndomorphism x * (1 + C)) (t : ℝ) :
+    (1 + smoothTransition t • C) * (h₀.cayleyPath h₁ t).toEndomorphism x =
+      J₀.toEndomorphism x * (1 + smoothTransition t • C) := by
+  have ht := h₀.isNondegenerate.tames_iff.mp h₁ x
+  rw [cayleyPath_toEndomorphism]
+  exact one_add_smul_mul_cayleyPathFormula (J₀.square_neg x)
+    (SymplecticForm.Tames.isUnit_one_sub_mul_of_toLinearMap (V := E) (h₀.compatibleAt x).tames ht
+      (J₀.almostComplexStructureAt_toLinearMap x).symm
+      (J₁.almostComplexStructureAt_toLinearMap x).symm)
+    (SymplecticForm.Compatible.isUnit_one_sub_smul_cayleyFormula (V := E) (h₀.compatibleAt x) ht
+      (smoothTransition.abs_le_one _) (J₀.almostComplexStructureAt_toLinearMap x).symm
+      (J₁.almostComplexStructureAt_toLinearMap x).symm) hC h
+
+/-- Where `J₁` agrees with `J₀`, so does every structure on the path. -/
+theorem cayleyPath_toEndomorphism_of_eq {x : M}
+    (h : J₁.toEndomorphism x = J₀.toEndomorphism x) (t : ℝ) :
+    (h₀.cayleyPath h₁ t).toEndomorphism x = J₀.toEndomorphism x := by
+  simpa using h₀.one_add_smul_mul_cayleyPath h₁ (C := 0) (by simp) (by simpa using h) t
 
 /-- A tame smooth almost complex structure with the prescribed Cayley coordinate at every point
 is the path at time `t`. -/
