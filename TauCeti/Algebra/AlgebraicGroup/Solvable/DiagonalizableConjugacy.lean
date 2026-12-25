@@ -16,8 +16,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Primitive
 import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Components
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.FiniteEtale
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Image
@@ -87,80 +87,9 @@ universe u
 
 variable {k : Type u} [Field k]
 
-/-- Two homomorphisms from a diagonalizable group that agree modulo a central unipotent subgroup are
-equal. -/
-private theorem mul_inv_eq_one_of_isCentral {Q : _root_.CommHopfAlgCat.{u} k} {F : HopfIdeal k Q}
-    (hF : F.IsCentral) (hU : unipotentCommHopfAlgProperty k (CommHopfAlgCat.quotient Q F))
-    {B : Type u} [CommRing B] [HopfAlgebra k B]
-    (hB : Subcoalgebra.groupLikeSetSpan (R := k) (C := B) Set.univ = ⊤) (u s : Q →ₐc[k] B)
-    (h : toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹ ∈
-      CommHopfAlgCat.quotientPointsSubgroup Q F (CommAlgCat.of k B)) :
-    toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹ = 1 := by
-  let n : WithConv (Q →ₐ[k] B) := toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹
-  have hc : HopfAlgebra.IsCentralPoint n :=
-    CommHopfAlgCat.isCentralPoint_of_mem_quotientPointsSubgroup Q F hF (CommAlgCat.of k B) h
-  have hcounit : AlgHom.mapValue (Bialgebra.counitAlgHom k B) n = 1 := by
-    have h (v : Q →ₐc[k] B) :
-        AlgHom.mapValue (Bialgebra.counitAlgHom k B) (toConv v.toAlgHom) = 1 := by
-      apply WithConv.ofConv_injective
-      ext x
-      simp [AlgHom.mapValue_apply]
-    rw [map_mul, map_inv, h, h, one_mul, inv_one]
-  -- As `n` is central, it is a homomorphism.
-  have hcomul : AlgHom.mapValue (Bialgebra.comulAlgHom k B) n =
-      AlgHom.mapValue Algebra.TensorProduct.includeLeft n *
-        AlgHom.mapValue Algebra.TensorProduct.includeRight n := by
-    rw [BialgHom.mapValue_comulAlgHom_mul_inv, ← (hc.commute_mapValue _ _).eq,
-      mul_inv_cancel_right]
-  let ν : Q →ₐc[k] B := .ofAlgHom n.ofConv
-    (WithConv.toConv_injective (by
-      rw [Bialgebra.toConv_counitAlgHom, ← hcounit, AlgHom.mapValue_apply]))
-    (WithConv.toConv_injective (by
-      rw [AlgHom.toConv_comp_comulAlgHom, Algebra.TensorProduct.map_comp_includeLeft,
-        Algebra.TensorProduct.map_comp_includeRight]
-      simpa only [AlgHom.mapValue_apply] using hcomul.symm))
-  have hνF (x : Q) (hx : x ∈ F) : ν x = 0 :=
-    (CommHopfAlgCat.mem_quotientPointsSubgroup_iff Q F _ _).mp h x hx
-  -- A homomorphism from a diagonalizable group to a unipotent group is trivial.
-  have htriv := hU.bialgHom_eq_unit_comp_counit_of_groupLikeSetSpan_eq_top hB
-    (CommHopfAlgCat.liftQuotient F (_root_.CommHopfAlgCat.ofHom ν :
-      Q ⟶ _root_.CommHopfAlgCat.of k B) hνF).hom
-  apply WithConv.ofConv_injective
-  ext x
-  have hx := DFunLike.congr_fun htriv ((CommHopfAlgCat.mkQuotient Q F).hom x)
-  simpa [ν] using hx
-
-/-- The image of a closed subgroup `N` in the quotient by its identity component is finite: it is
-the group of connected components of `N`. -/
-private theorem moduleFinite_quotient_comap {G : FiniteTypeCommHopfAlgCat.{u, u} k}
-    {K : HopfIdeal k G} {Q : _root_.CommHopfAlgCat.{u} k} (π : Q ⟶ G.obj)
-    (hker : CommHopfAlgCat.kernelHopfIdeal π = K.identityComponent) :
-    Module.Finite k (CommHopfAlgCat.quotient Q (K.comap π.hom)) := by
-  have hle : (K.comap π.hom).map π.hom ≤ K :=
-    HopfIdeal.map_le_iff.mpr fun x hx ↦ HopfIdeal.mem_comap.mp hx
-  let j := CommHopfAlgCat.quotientMap (K.comap π.hom) K π hle
-  let I := HopfAlgebra.identityComponentHopfIdeal (k := k)
-    (H := FiniteTypeCommHopfAlgCat.quotient G K)
-  have := FiniteTypeCommHopfAlgCat.moduleFinite_coinvariants_of_le_identityComponentHopfIdeal
-    (FiniteTypeCommHopfAlgCat.quotient G K) I le_rfl
-  have hrange (y) : j.hom y ∈ I.coinvariants := by
-    obtain ⟨x, rfl⟩ := CommHopfAlgCat.mkQuotient_surjective Q _ y
-    have hjx : j.hom ((CommHopfAlgCat.mkQuotient Q (K.comap π.hom)).hom x) =
-        (CommHopfAlgCat.mkQuotient G.obj K).hom (π.hom x) :=
-      CommHopfAlgCat.quotientMap_mk _ K π hle x
-    rw [hjx]
-    refine (HopfIdeal.forall_hom_mem_coinvariants_iff
-      (π ≫ CommHopfAlgCat.mkQuotient G.obj K)).mpr ?_ x
-    rw [CommHopfAlgCat.kernelHopfIdeal_comp, hker, HopfIdeal.map_le_iff]
-    exact fun x hx ↦ (HopfIdeal.mem_identityComponent K x).mp hx
-  exact Module.Finite.of_injective
-    (LinearMap.codRestrict (Subalgebra.toSubmodule I.coinvariants) j.hom.toLinearMap hrange)
-    fun a b hab ↦ CommHopfAlgCat.quotientMap_injective_of_comap_le _ K π hle
-      (HopfIdeal.comap_toIdeal K π.hom).ge congr(($hab).val)
-
 /-- The assertion of `mul_inv_mem_quotientPointsSubgroup_identityComponent`, for a given quotient
 map by the identity component. -/
-private theorem mapDomain_mul_inv_eq_one
+private theorem mapDomain_eq_of_mul_inv_mem_quotientPointsSubgroup
     {G : FiniteTypeCommHopfAlgCat.{u, u} k} [ConnectedSpace (PrimeSpectrum G)]
     {K : HopfIdeal k G} (hK : K.IsNormal) [IsReduced (FiniteTypeCommHopfAlgCat.quotient G K)]
     (hU : unipotentCommHopfAlgProperty k (CommHopfAlgCat.quotient G.obj K))
@@ -170,22 +99,25 @@ private theorem mapDomain_mul_inv_eq_one
     (hB : Subcoalgebra.groupLikeSetSpan (R := k) (C := B) Set.univ = ⊤) (u s : G →ₐc[k] B)
     (h : toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹ ∈
       CommHopfAlgCat.quotientPointsSubgroup G.obj K (CommAlgCat.of k B)) :
-    BialgHom.mapDomain π.hom (toConv u.toAlgHom * (toConv s.toAlgHom)⁻¹) = 1 := by
+    BialgHom.mapDomain π.hom (toConv u.toAlgHom) =
+      BialgHom.mapDomain π.hom (toConv s.toAlgHom) := by
   let F : HopfIdeal k Q := K.comap π.hom
   have hF : F.IsNormal := hK.comap_of_injective π.hom hπ
   have hle : F.map π.hom ≤ K := HopfIdeal.map_le_iff.mpr fun x hx ↦ HopfIdeal.mem_comap.mp hx
   have hj := CommHopfAlgCat.quotientMap_injective_of_comap_le F K π hle
     (HopfIdeal.comap_toIdeal K π.hom).ge
   have : IsReduced (CommHopfAlgCat.quotient Q F) := isReduced_of_injective _ hj
-  have : Module.Finite k (CommHopfAlgCat.quotient Q F) := moduleFinite_quotient_comap π hker
+  have : Module.Finite k (CommHopfAlgCat.quotient Q F) :=
+    FiniteTypeCommHopfAlgCat.moduleFinite_quotient_comap_of_kernelHopfIdeal_le_identityComponent π
+      hker.le
   have hFU : unipotentCommHopfAlgProperty k (CommHopfAlgCat.quotient Q F) := hU.of_injective _ hj
   have : ConnectedSpace (PrimeSpectrum Q) :=
     RingHom.connectedSpace_primeSpectrum_of_injective (π.hom : Q →+* G) hπ
   -- A finite reduced normal subgroup of a connected group is central.
   have hcent : F.IsCentral := hF.isCentral_of_finite_of_isReduced_of_connectedSpace
   have hcomp := BialgHom.mapDomain_toConv_toAlgHom (H₃ := B) π.hom
-  rw [map_mul, map_inv, hcomp, hcomp]
-  refine mul_inv_eq_one_of_isCentral hcent hFU hB _ _ ?_
+  rw [hcomp, hcomp, hFU.eq_of_mul_inv_mem_quotientPointsSubgroup_of_isCentral hcent hB
+    (u.comp π.hom) (s.comp π.hom) ?_]
   rw [← hcomp, ← hcomp, ← map_inv, ← map_mul, CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
   intro x hx
   rw [BialgHom.mapDomain_apply_apply]
@@ -209,10 +141,10 @@ theorem mul_inv_mem_quotientPointsSubgroup_identityComponent [IsAlgClosed k]
       CommHopfAlgCat.quotientPointsSubgroup G.obj K.identityComponent (CommAlgCat.of k B) := by
   have hM := hK.identityComponent
   have hker := CommHopfAlgCat.kernelHopfIdeal_coinvariantsι hM
-  have h1 := mapDomain_mul_inv_eq_one hK hU _
+  have h1 := mapDomain_eq_of_mul_inv_mem_quotientPointsSubgroup hK hU _
     (CommHopfAlgCat.faithfullyFlat_coinvariantsι hM).injective hker hB u s h
-  rw [← hker, CommHopfAlgCat.quotientPointsSubgroup_kernelHopfIdeal_eq_ker_mapPointsFunctor]
-  exact MonoidHom.mem_ker.mpr h1
+  rw [← hker]
+  exact (CommHopfAlgCat.mul_inv_mem_quotientPointsSubgroup_kernelHopfIdeal_iff _).mpr h1
 
 section Step
 
@@ -263,10 +195,11 @@ private theorem isUnipotentRadicalCandidate_identityComponent_ker [IsAlgClosed k
       ((CommHopfAlgCat.mkQuotient G.obj I).hom f) ≠ 0)
     {K : HopfIdeal k G} (hK : K = (HopfIdeal.ofPrimitive hprim).comapOfSurjective
       (CommHopfAlgCat.mkQuotient G.obj I).hom (CommHopfAlgCat.mkQuotient_surjective G.obj I))
-    (hKn : K.IsNormal) (hIK : I ≤ K) :
+    (hKn : K.IsNormal) :
     IsReduced (FiniteTypeCommHopfAlgCat.quotient G K) ∧
       unipotentCommHopfAlgProperty k (CommHopfAlgCat.quotient G.obj K) ∧
       HopfIdeal.IsUnipotentRadicalCandidate G K.identityComponent := by
+  have hIK : I ≤ K := hK ▸ CommHopfAlgCat.le_comapOfSurjective_mkQuotient _
   have hquot {J : HopfIdeal k G} (hJ : I ≤ J)
       (hs : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient G J)) :
       smoothUnipotentCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G J) :=
@@ -367,7 +300,7 @@ private theorem exists_lt_mul_inv_mem [IsAlgClosed k] [IsReduced G]
   have hfK : f ∈ K := HopfIdeal.mem_comapOfSurjective.mpr (HopfIdeal.self_mem_ofPrimitive hprim)
   have hKn : K.IsNormal := hI.isNormal.comapOfSurjective_ofPrimitive hprim hweight
   obtain ⟨hKred, hKU, hM⟩ :=
-    isUnipotentRadicalCandidate_identityComponent_ker hI hprim hcot rfl hKn hIK
+    isUnipotentRadicalCandidate_identityComponent_ker hI hprim hcot rfl hKn
   have hKM := HopfIdeal.le_identityComponent K
   refine ⟨K.identityComponent, lt_of_le_not_ge (hIK.trans hKM) fun hle ↦
     hf0 ((CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj I f).mpr (hle (hKM hfK))), hM, y, hy, ?_⟩
@@ -412,15 +345,6 @@ theorem exists_conj_eq_of_mul_inv_mem_quotientPointsSubgroup [IsAlgClosed k]
   rw [hzeq, map_mul, map_inv]
   group
 
-/-- Two homomorphisms with the same composite with a homomorphism `ι` have the same image under the
-map on points given by `ι`. -/
-private theorem mapDomain_eq_of_comp_eq {G Q B : _root_.CommHopfAlgCat.{u} k} (ι : Q ⟶ G)
-    {u s : G ⟶ B} (h : ι ≫ u = ι ≫ s) :
-    BialgHom.mapDomain ι.hom (toConv u.hom.toAlgHom) =
-      BialgHom.mapDomain ι.hom (toConv s.hom.toAlgHom) := by
-  rw [BialgHom.mapDomain_toConv_toAlgHom, BialgHom.mapDomain_toConv_toAlgHom,
-    ← _root_.CommHopfAlgCat.hom_comp, ← _root_.CommHopfAlgCat.hom_comp, h]
-
 namespace FiniteTypeCommHopfAlgCat
 
 /-- **Diagonalizable subgroups of a solvable group are conjugate into a complement of the unipotent
@@ -447,12 +371,17 @@ theorem exists_conjugate_le_of_isIso_of_isSolvable [IsAlgClosed k]
     ((DiagonalizableGroup.groupLikeSpannedProperty_iff k _).mp hJ') u.hom s.hom (by
       rw [← CommHopfAlgCat.kernelHopfIdeal_coinvariantsι hN]
       exact (CommHopfAlgCat.mul_inv_mem_quotientPointsSubgroup_kernelHopfIdeal_iff ι).mpr
-        (mapDomain_eq_of_comp_eq ι hιs.symm))
+        (CommHopfAlgCat.mapDomain_eq_of_comp_eq ι hιs.symm))
   refine ⟨y, hy, fun x hx ↦ (CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj J' x).mp ?_⟩
   rw [← HopfAlgebra.comp_pointConjugationAlgHom] at h
-  refine congr(($h).ofConv x).trans ?_
   have hx0 := (CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj J _).mpr (HopfIdeal.mem_conjugate.mp hx)
-  exact (congrArg (inv (ι ≫ CommHopfAlgCat.mkQuotient G.obj J) ≫ ι ≫ u).hom hx0).trans (map_zero _)
+  have hs (z : G) : s.hom z = (inv (ι ≫ CommHopfAlgCat.mkQuotient G.obj J) ≫ ι ≫ u).hom
+      ((CommHopfAlgCat.mkQuotient G.obj J).hom z) := by
+    rw [← BialgHom.comp_apply, ← _root_.CommHopfAlgCat.hom_comp]
+  have hux := congr(($h).ofConv x)
+  rw [ofConv_toConv, ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom,
+    BialgHom.coe_toAlgHom, hs, hx0, map_zero] at hux
+  exact hux
 
 end FiniteTypeCommHopfAlgCat
 

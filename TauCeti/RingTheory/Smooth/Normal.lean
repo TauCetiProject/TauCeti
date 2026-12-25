@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.RingHom.Smooth
 public import Mathlib.RingTheory.RingHom.StandardSmooth
 import Mathlib.RingTheory.Smooth.StandardSmoothOfFree
 import TauCeti.RingTheory.Etale.Normal
+import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.MvPolynomial.IntegrallyClosed
 
 /-!
@@ -76,6 +77,5 @@ theorem TauCeti.Algebra.Smooth.isIntegrallyClosed (R S : Type*) [CommRing R] [Co
     [Algebra R S] [Algebra.Smooth R S] [IsDomain R] [IsIntegrallyClosed R] [IsDomain S] :
     IsIntegrallyClosed S :=
   .of_localization_maximal fun q _ _ ↦
-    ((RingHom.smooth_algebraMap.mpr ‹_›).forall_isDomain_and_isIntegrallyClosed (fun p _ ↦
-      ⟨inferInstance, isIntegrallyClosed_of_isLocalization _ p.primeCompl
-        p.primeCompl_le_nonZeroDivisors⟩) q).2
+    ((RingHom.smooth_algebraMap.mpr ‹_›).forall_isDomain_and_isIntegrallyClosed
+      (TauCeti.forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed R) q).2

@@ -27,6 +27,9 @@ In the `TauCeti.HopfIdeal` namespace:
   `convInv_apply_of_isPrimitiveElem`: the values of `f` at points of `N`.
 * `HasWeight`: `G` acts on the restriction of `f` to `N` through a function `c`, that is
   `f (g n g⁻¹) = c(g) f(n)`.
+* `IsNormal.hasWeight_congr`: for normal `N` this depends only on the restriction of `f` to `N`.
+* `HasWeight.zero`, `HasWeight.add` and `HasWeight.smul`: the functions of a given weight form a
+  submodule.
 * `mem_quotientPointsSubgroup_comapOfSurjective_ofPrimitive_iff`: the points of the kernel.
 * `IsNormal.comapOfSurjective_ofPrimitive`: the kernel of a homomorphism on which `G` acts through a
   function is normal in `G`.
@@ -118,6 +121,32 @@ theorem HasWeight.conj_apply {I : HopfIdeal R H} {f c : H} (h : HasWeight I f c)
     (hn : n ∈ CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of R A)) :
     (g * n * g⁻¹).ofConv f = g.ofConv c * n.ofConv f :=
   h (CommAlgCat.of R A) g n hn
+
+/-- For a normal closed subgroup `N`, whether a function has weight `c` on `N` depends only on its
+restriction to `N`. -/
+theorem IsNormal.hasWeight_congr {I : HopfIdeal R H} (hI : I.IsNormal) {f f' c : H}
+    (h : f - f' ∈ I) : HasWeight I f c ↔ HasWeight I f' c := by
+  have key {A : CommAlgCat.{v} R} {n : HopfAlgebra.points (R := R) (H := H) A}
+      (hn : n ∈ CommHopfAlgCat.quotientPointsSubgroup H I A) : n.ofConv f = n.ofConv f' := by
+    rw [← sub_eq_zero, ← map_sub]
+    exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff H I A n).mp hn _ h
+  refine forall_congr' fun A ↦ forall_congr' fun g ↦ forall_congr' fun n ↦
+    forall_congr' fun hn ↦ ?_
+  rw [key hn, key ((CommHopfAlgCat.quotientPointsSubgroup_normal H I hI A).conj_mem n hn g)]
+
+/-- The zero function has every weight. -/
+theorem HasWeight.zero (I : HopfIdeal R H) (c : H) : HasWeight I 0 c := fun _ _ _ _ ↦ by
+  rw [map_zero, map_zero, mul_zero]
+
+/-- The sum of two functions of weight `c` has weight `c`. -/
+theorem HasWeight.add {I : HopfIdeal R H} {f f' c : H} (h : HasWeight I f c)
+    (h' : HasWeight I f' c) : HasWeight I (f + f') c := fun A g n hn ↦ by
+  rw [map_add, map_add, h A g n hn, h' A g n hn, mul_add]
+
+/-- A scalar multiple of a function of weight `c` has weight `c`. -/
+theorem HasWeight.smul {I : HopfIdeal R H} {f c : H} (h : HasWeight I f c) (r : R) :
+    HasWeight I (r • f) c := fun A g n hn ↦ by
+  rw [map_smul, map_smul, h A g n hn, mul_smul_comm]
 
 /-- **The kernel of a primitive weight vector is normal.** Let `N` be a normal closed subgroup of
 `G`, and let `x : N → 𝔾ₐ` be a homomorphism of weight `c` (`HasWeight`), that is

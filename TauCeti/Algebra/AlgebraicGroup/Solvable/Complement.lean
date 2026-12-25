@@ -9,9 +9,9 @@ public import Mathlib.GroupTheory.Solvable
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
-import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Primitive
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
+import TauCeti.Algebra.AlgebraicGroup.Connected.Dominant
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
@@ -24,7 +24,6 @@ import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Solvable.PrimitiveWeight
 import TauCeti.Algebra.AlgebraicGroup.Solvable.UnipotentRadical.Basic
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Candidate
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Torus.Complement
 import TauCeti.Algebra.AlgebraicGroup.VectorExtension.AdditiveGroup
 import TauCeti.Algebra.AlgebraicGroup.Reductive.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Solvable
@@ -34,7 +33,6 @@ import TauCeti.Algebra.AlgebraicGroup.Unipotent.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Morphism
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
 import TauCeti.RingTheory.TensorProduct.Reduced
-import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Complements of the unipotent radical of a solvable group
@@ -189,28 +187,6 @@ private theorem exists_ne_bot_injective_comp_mkQuotient [IsAlgClosed k]
   rw [(SymmetricAlgebra.isPrimitiveElem_ι (R := k) (1 : k)).counit_eq_zero, map_zero] at h
   rw [← AdditiveGroup.ofPrimitiveElem_ι_one hprim, h, map_zero]
 
-/-- A dominant homomorphism from an affine group to an integral group stays dominant on the identity
-component, whose coordinate algebra is a localization, hence flat. -/
-private theorem injective_comp_mkQuotient_identityComponent
-    {F : FiniteTypeCommHopfAlgCat.{u, u} k} {D : _root_.CommHopfAlgCat.{u} k} [IsDomain D]
-    (p : D ⟶ F.obj) (hp : Function.Injective p.hom) :
-    Function.Injective (p ≫ CommHopfAlgCat.mkQuotient F.obj
-      (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := F))).hom := by
-  let C := FiniteTypeCommHopfAlgCat.identityComponent F
-  have hloc := FiniteTypeCommHopfAlgCat.isLocalization_away_identityComponent F
-  have hflat : (algebraMap F C).Flat := RingHom.flat_algebraMap_iff.mpr
-    (IsLocalization.flat C (.powers (PrimeSpectrum.connectedComponentIdempotent (R := F)
-      (Bialgebra.augmentationPoint k F))))
-  let _ := (p.hom : D →+* F).toAlgebra
-  let _ := ((algebraMap F C).comp (p.hom : D →+* F)).toAlgebra
-  have : Module.Flat D C := RingHom.Flat.comp (p.faithfullyFlat_of_injective hp).flat hflat
-  have : Nontrivial C :=
-    (FiniteTypeCommHopfAlgCat.connectedSpace_identityComponent F).toNonempty.elim fun x ↦
-      x.nontrivial
-  refine (injective_iff_map_eq_zero (algebraMap D C)).mpr fun d hd ↦ ?_
-  rw [Algebra.algebraMap_eq_smul_one] at hd
-  exact (smul_eq_zero.mp hd).resolve_right one_ne_zero
-
 /-- A surjective homomorphism from `G` to `Spec D` restricts to a surjective homomorphism on some
 closed subgroup, none of whose proper closed subgroups maps onto `Spec D`. -/
 private theorem exists_minimal_injective_comp_mkQuotient {G : FiniteTypeCommHopfAlgCat.{u, u} k}
@@ -260,7 +236,7 @@ private theorem isReduced_and_connectedSpace_of_minimal [PerfectField k]
       exact ((IsNilpotent.map_iff hp).mp hd').eq_zero
     exact ⟨fun x hx ↦ HopfIdeal.mem_bot.mp (h ▸ (HopfIdeal.mem_reduction k _).mpr hx)⟩
   · exact HopfAlgebra.identityComponentHopfIdeal_eq_bot_iff_connectedSpace.mp
-      (hmin _ (injective_comp_mkQuotient_identityComponent p hp))
+      (hmin _ (FiniteTypeCommHopfAlgCat.injective_comp_mkQuotient_identityComponent p hp))
 
 /-- A smooth connected solvable group that maps onto a diagonalizable group and has no proper closed
 subgroup with this property has trivial unipotent radical. -/

@@ -22,8 +22,8 @@ import TauCeti.Algebra.Bialgebra.PthRoot
 import TauCeti.Algebra.CharP.Frobenius.PowRingHom
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Convolution
 import TauCeti.RingTheory.Kaehler.PBasis
-import TauCeti.RingTheory.Kaehler.Transcendental
 import TauCeti.RingTheory.Smooth.Normal
+import TauCeti.RingTheory.TensorProduct.Reduced
 
 /-!
 # Additive characters of normal unipotent subgroups of solvable groups
@@ -336,19 +336,6 @@ private theorem HasWeight.of_pow [IsReduced (H ⊗[k] CommHopfAlgCat.quotient H 
 
 end Root
 
-/-- In characteristic zero, a nonzero homomorphism from an integral group to `𝔾ₐ` has nonzero
-differential at the identity: a function with zero differential is algebraic over the ground field.
--/
-private theorem cotangentMap_ne_zero_of_charZero [IsAlgClosed k] [CharZero k] {N : Type*}
-    [CommRing N] [IsDomain N] [HopfAlgebra k N] {x : N}
-    (hx : _root_.Bialgebra.IsPrimitiveElem k x) (h0 : x ≠ 0) :
-    Bialgebra.cotangentMap k N x ≠ 0 := fun h ↦ by
-  have hF : KaehlerDifferential.D k (FractionRing N) (algebraMap N _ x) = 0 := by
-    rw [← KaehlerDifferential.map_D k k N (FractionRing N),
-      (HopfAlgebra.D_eq_zero_iff_cotangentMap_eq_zero_of_isPrimitiveElem hx).mpr h, map_zero]
-  exact (hx.transcendental h0) ((isAlgebraic_algebraMap_iff
-    (IsFractionRing.injective N (FractionRing N))).mp (D_eq_zero_iff_isAlgebraic.mp hF))
-
 /-- If a nonzero homomorphism `N → 𝔾ₐ` of some weight has zero differential, then it is a `p`-th
 power of another one, where `p` is the characteristic. -/
 private theorem HasWeight.exists_pow_eq_of_cotangentMap_eq_zero [IsAlgClosed k]
@@ -364,19 +351,10 @@ private theorem HasWeight.exists_pow_eq_of_cotangentMap_eq_zero [IsAlgClosed k]
       (CommHopfAlgCat.mkQuotient H I).hom f' ^ p = (CommHopfAlgCat.mkQuotient H I).hom f := by
   let N := CommHopfAlgCat.quotient H I
   have hq (x : H) := CommHopfAlgCat.mkQuotient_eq_zero_iff H I x
-  have hsmH : Algebra.Smooth k H := (smoothCommHopfAlgProperty_iff _).mp
-    (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k H)
   have hsmN : Algebra.Smooth k N := (smoothCommHopfAlgProperty_iff _).mp
     (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k N)
   have : IsDomain N := CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace k N
   have : IsIntegrallyClosed N := Algebra.Smooth.isIntegrallyClosed k N
-  have hred (A B : Type u) [CommRing A] [CommRing B] [Algebra k A] [Algebra k B]
-      [Algebra.Smooth k A] [Algebra.Smooth k B] : IsReduced (A ⊗[k] B) :=
-    have : Algebra.Smooth k (A ⊗[k] B) := Algebra.Smooth.comp k A _
-    isReduced_of_smooth k _
-  have := hred H H
-  have := hred H N
-  have := hred N N
   obtain ⟨p, hp⟩ := CharP.exists k
   obtain hp' | rfl := CharP.char_is_prime_or_zero k p
   · have : Fact p.Prime := ⟨hp'⟩
@@ -389,7 +367,7 @@ private theorem HasWeight.exists_pow_eq_of_cotangentMap_eq_zero [IsAlgClosed k]
     exact ⟨p, f', ⟨ψ, .of_pow p (hψ ▸ χ.isGroupLikeElem_val)⟩, hp'.two_le, hχ.of_pow hI hf hψ,
       Bialgebra.IsPrimitiveElem.of_pow p (hz ▸ hprim), hz⟩
   · have : CharZero k := CharP.charP_to_charZero k
-    exact absurd hD (cotangentMap_ne_zero_of_charZero hprim (mt (hq f).mp hf0))
+    exact absurd hD (hprim.cotangentMap_ne_zero (mt (hq f).mp hf0))
 
 /-- **A smooth connected unipotent normal subgroup of a solvable group has a weight vector with
 nonzero differential.** Let `G` be a smooth connected solvable affine group of finite type over an

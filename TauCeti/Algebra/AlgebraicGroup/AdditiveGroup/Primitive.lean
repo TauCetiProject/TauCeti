@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Algebraic.Basic
 public import Mathlib.RingTheory.Smooth.Basic
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.Lift
@@ -17,9 +18,12 @@ import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.DominantPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Dimension
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Kaehler
 import TauCeti.Algebra.HopfAlgebra.SymmetricAlgebra.Augmentation
+import TauCeti.FieldTheory.IsAlgClosed.Factor
 import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
 import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
+import TauCeti.RingTheory.Kaehler.Transcendental
 
 /-!
 # Homomorphisms to the additive group given by primitive elements
@@ -28,15 +32,21 @@ A primitive element `f` of the coordinate algebra of an affine group `N` is a ho
 `f : N → 𝔾ₐ`. Let `N` be integral and of finite type over an algebraically closed field, and let
 `f ≠ 0`. Then `f` is transcendental, so the homomorphism is dominant and hence surjective on points.
 If `N` is smooth and the differential of `f` at the identity is nonzero, then the kernel of `f` is
-smooth.
+smooth. In characteristic zero the differential of `f` at the identity is always nonzero.
 
 ## Main declarations
 
 * `TauCeti.AdditiveGroup.ofPrimitiveElem`: the coordinate map `Sym k → H` of the homomorphism to
   `𝔾ₐ` given by a primitive element.
+* `TauCeti.AdditiveGroup.eq_ofPrimitiveElem_iff`: it is the only bialgebra map sending the
+  coordinate of `𝔾ₐ` to that element.
+* `TauCeti.AdditiveGroup.gaPointsMulEquiv_mapDomain_ofPrimitiveElem`: on points, the homomorphism is
+  `x ↦ x(f)`.
 * `TauCeti.AdditiveGroup.kernelHopfIdeal_ofPrimitiveElem`: the kernel of this homomorphism.
 * `Bialgebra.IsPrimitiveElem.transcendental`: a nonzero primitive element is transcendental.
 * `Bialgebra.IsPrimitiveElem.exists_ofConv_eq`: it takes every value of the ground field on points.
+* `Bialgebra.IsPrimitiveElem.cotangentMap_ne_zero`: in characteristic zero, a nonzero primitive
+  element has nonzero differential.
 * `Bialgebra.IsPrimitiveElem.smooth_quotient_ofPrimitive`: the kernel of a primitive element with
   nonzero differential is smooth.
 -/
@@ -65,6 +75,22 @@ theorem ofPrimitiveElem_ι_one {f : A} (hf : Bialgebra.IsPrimitiveElem R f) :
     ofPrimitiveElem hf (ι R R 1) = f := by
   simp [ofPrimitiveElem]
 
+/-- `ofPrimitiveElem hf` is the only bialgebra map sending the coordinate of `𝔾ₐ` to `f`. -/
+theorem eq_ofPrimitiveElem_iff {f : A} (hf : Bialgebra.IsPrimitiveElem R f)
+    {φ : SymmetricAlgebra R R →ₐc[R] A} : φ = ofPrimitiveElem hf ↔ φ (ι R R 1) = f := by
+  refine ⟨fun h ↦ by rw [h, ofPrimitiveElem_ι_one], fun h ↦ ?_⟩
+  apply BialgHom.coe_toAlgHom_injective
+  ext
+  simp [h]
+
+/-- The homomorphism `N → 𝔾ₐ` given by a primitive element `f` sends a point `x` of `N` to the value
+of `f` at `x`. -/
+theorem gaPointsMulEquiv_mapDomain_ofPrimitiveElem {f : A} (hf : Bialgebra.IsPrimitiveElem R f)
+    {B : Type*} [CommSemiring B] [Algebra R B] (x : WithConv (A →ₐ[R] B)) :
+    gaPointsMulEquiv (BialgHom.mapDomain (ofPrimitiveElem hf) x) =
+      Multiplicative.ofAdd (x.ofConv f) := by
+  rw [← ofAdd_ofConv_ι_one, BialgHom.mapDomain_apply_apply, ofPrimitiveElem_ι_one]
+
 end CommSemiring
 
 /-- The kernel of the homomorphism to `𝔾ₐ` given by a primitive element is cut out by that
@@ -78,10 +104,9 @@ theorem kernelHopfIdeal_ofPrimitiveElem {R H : Type u} [CommRing R] [CommRing H]
       (HopfIdeal.ofPrimitive hf).toIdeal from
     le_antisymm (HopfIdeal.toIdeal_le_toIdeal.mp h.le) (HopfIdeal.toIdeal_le_toIdeal.mp h.ge)
   rw [CommHopfAlgCat.kernelHopfIdeal_toIdeal]
-  refine (congrArg (Ideal.map _)
-    (SymmetricAlgebra.augmentation_toIdeal_eq_span_singleton_ι_one R)).trans ?_
-  rw [Ideal.map_span, Set.image_singleton, HopfIdeal.ofPrimitive_toIdeal]
-  exact congrArg (fun x ↦ Ideal.span {x}) (ofPrimitiveElem_ι_one hf)
+  rw [_root_.CommHopfAlgCat.hom_ofHom,
+    SymmetricAlgebra.augmentation_toIdeal_eq_span_singleton_ι_one, Ideal.map_span,
+    Set.image_singleton, HopfIdeal.ofPrimitive_toIdeal, RingHom.coe_coe, ofPrimitiveElem_ι_one]
 
 /-- The homomorphism to `𝔾ₐ` given by a transcendental primitive element is schematically
 dominant. -/
@@ -105,16 +130,24 @@ variable {k : Type u} [Field k] [IsAlgClosed k]
 integral affine group has no nontrivial homomorphism to `𝔾ₐ` with finite image. -/
 theorem transcendental {A : Type*} [CommRing A] [IsDomain A] [Bialgebra k A] {f : A}
     (hf : IsPrimitiveElem k f) (h0 : f ≠ 0) : Transcendental k f := fun hint ↦ by
-  have : Algebra.IsIntegral k (Algebra.adjoin k {f}) :=
-    Algebra.IsIntegral.adjoin fun x hx ↦ by
-      rw [Set.mem_singleton_iff.mp hx]
-      exact hint.isIntegral
-  obtain ⟨c, hc⟩ := (IsAlgClosed.algebraMap_bijective_of_isIntegral (k := k)
-    (K := Algebra.adjoin k {f})).surjective ⟨f, Algebra.self_mem_adjoin_singleton k f⟩
-  have hc : algebraMap k A c = f := congrArg Subtype.val hc
+  obtain ⟨c, hc⟩ := RingHom.mem_range.mp
+    (TauCeti.IsAlgClosed.isIntegral_iff_mem_range.mp hint.isIntegral)
   have := hf.counit_eq_zero
   rw [← hc, Bialgebra.counit_algebraMap] at this
   exact h0 (by rw [← hc, this, map_zero])
+
+/-- In characteristic zero, a nonzero homomorphism from an integral affine group to `𝔾ₐ` has nonzero
+differential at the identity: a function with zero differential is algebraic over the ground
+field. -/
+theorem cotangentMap_ne_zero [CharZero k] {A : Type*} [CommRing A] [IsDomain A] [HopfAlgebra k A]
+    {f : A} (hf : IsPrimitiveElem k f) (h0 : f ≠ 0) :
+    TauCeti.Bialgebra.cotangentMap k A f ≠ 0 := fun h ↦ by
+  have hF : KaehlerDifferential.D k (FractionRing A) (algebraMap A _ f) = 0 := by
+    rw [← KaehlerDifferential.map_D k k A (FractionRing A),
+      (TauCeti.HopfAlgebra.D_eq_zero_iff_cotangentMap_eq_zero_of_isPrimitiveElem hf).mpr h,
+      map_zero]
+  exact (hf.transcendental h0) ((isAlgebraic_algebraMap_iff
+    (IsFractionRing.injective A (FractionRing A))).mp (D_eq_zero_iff_isAlgebraic.mp hF))
 
 variable {H : Type u} [CommRing H] [IsDomain H] [HopfAlgebra k H] [Algebra.FiniteType k H]
 
@@ -127,11 +160,10 @@ theorem exists_ofConv_eq {f : H} (hf : IsPrimitiveElem k f) (h0 : f ≠ 0) (c : 
   obtain ⟨y, hy⟩ := CommHopfAlgCat.mapDomain_surjective_of_injective k
     (_root_.CommHopfAlgCat.ofHom (ofPrimitiveElem hf))
     (ofPrimitiveElem_injective hf (hf.transcendental h0))
-    (toConv (lift (LinearMap.toSpanSingleton k k c)))
-  refine ⟨y, ?_⟩
-  have := congr(($hy).ofConv (ι k k 1))
-  rw [BialgHom.mapDomain_apply_apply] at this
-  simpa using this
+    (gaPointsMulEquiv.symm (.ofAdd c))
+  refine ⟨y, Multiplicative.ofAdd.injective ?_⟩
+  rw [← gaPointsMulEquiv_mapDomain_ofPrimitiveElem hf, ← MulEquiv.eq_symm_apply]
+  exact hy
 
 /-- **Separable additive characters have smooth kernel.** Over an algebraically closed field, the
 kernel of a homomorphism from a smooth connected affine group to `𝔾ₐ` with nonzero differential at
@@ -158,8 +190,6 @@ theorem smooth_quotient_ofPrimitive [Algebra.Smooth k H] {f : H} (hf : IsPrimiti
     rw [gaTangentLinearEquiv_apply, derivationCompLieHom_apply,
       algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom, ofPrimitiveElem_ι_one,
       Derivation.algEquivSelf_cotangentLinearEquiv_apply, hφ]
-  refine (congrArg _ ((derivationCompLieHom (B := k) (ofPrimitiveElem hf)).map_smul _ _)).trans ?_
-  refine (map_smul _ _ _).trans ?_
-  exact (congrArg _ h1).trans (mul_one _)
+  rw [_root_.CommHopfAlgCat.hom_ofHom, map_smul, map_smul, h1, smul_eq_mul, mul_one]
 
 end Bialgebra.IsPrimitiveElem
