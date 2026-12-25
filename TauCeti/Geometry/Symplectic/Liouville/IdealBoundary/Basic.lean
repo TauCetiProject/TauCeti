@@ -106,12 +106,8 @@ function on the ideal contact boundary. -/
 def lift (f : ↥(liouvilleSkeleton Z)ᶜ → X)
     (hf : ∀ (x y : ↥(liouvilleSkeleton Z)ᶜ) (t : ℝ), flowOf Z t x = y → f x = f y) :
     IdealContactBoundary Z → X :=
-  Quotient.lift f fun x y hxy ↦ by
-    induction hxy with
-    | rel x y hxy => exact hf x y _ hxy.choose_spec
-    | refl => rfl
-    | symm _ _ _ ih => exact ih.symm
-    | trans _ _ _ _ _ ih ih' => exact ih.trans ih'
+  Quotient.lift f fun _ _ hxy ↦
+    Setoid.eqvGen_le (s := Setoid.ker f) (fun x y ⟨t, ht⟩ ↦ hf x y t ht) hxy
 
 /-- The induced function takes the class of `x` to the value at `x`. -/
 @[simp]
@@ -126,23 +122,6 @@ theorem continuous_lift [TopologicalSpace X] {f : ↥(liouvilleSkeleton Z)ᶜ �
     (hfc : Continuous f) :
     Continuous (lift f hf) :=
   isQuotientMap_mk.continuous_iff.2 hfc
-
-/-- A continuous map `σ : X → M \ 𝔠` with a continuous left inverse `r` constant along trajectories,
-such that every point `x` lies on the trajectory of `σ (r x)`, identifies `X` with the ideal contact
-boundary. -/
-private def homeomorphOfRetraction [TopologicalSpace X] {σ : X → ↥(liouvilleSkeleton Z)ᶜ}
-    {r : ↥(liouvilleSkeleton Z)ᶜ → X} (hσ : Continuous σ) (hr : Continuous r)
-    (hrσ : LeftInverse r σ)
-    (hrZ : ∀ (x y : ↥(liouvilleSkeleton Z)ᶜ) (t : ℝ), flowOf Z t x = y → r x = r y)
-    (hσr : ∀ x, ∃ t : ℝ, flowOf Z t (σ (r x)) = x) : X ≃ₜ IdealContactBoundary Z where
-  toFun x := mk (σ x)
-  invFun := lift r hrZ
-  left_inv := hrσ
-  right_inv q := by
-    induction q with
-    | mk x => exact mk_eq_mk_of_flowOf_eq (hσr x).choose_spec
-  continuous_toFun := continuous_mk.comp hσ
-  continuous_invFun := continuous_lift hr
 
 end IdealContactBoundary
 
@@ -192,20 +171,27 @@ homeomorphism sends a boundary point to the class of its trajectory, and its inv
 of `x` to the point `ψ_{-τ(x)}(x)` at which the trajectory of `x` crosses the boundary, for the
 boundary time `τ` (`TauCeti.liouvilleBoundaryTime`). -/
 noncomputable def frontierHomeomorph : ↥(frontier W) ≃ₜ IdealContactBoundary Z :=
-  homeomorphOfRetraction
-    (σ := fun y ↦ ⟨y, h.notMem_liouvilleSkeleton_of_mem_frontier hZ y.property⟩)
-    (r := fun x ↦ ⟨flowOf Z (-liouvilleBoundaryTime Z W x) x,
-      h.flowOf_neg_liouvilleBoundaryTime_mem_frontier hZ x.property⟩)
-    (continuous_subtypeVal.subtype_mk _)
-    ((ContinuousOn.comp_continuous (fun _ hx ↦ (h.contMDiffAt_flowOf_neg_liouvilleBoundaryTime hZ
-      hx).continuousAt.continuousWithinAt) continuous_subtypeVal Subtype.prop).subtype_mk _)
-    (fun y ↦ Subtype.ext (by
-      simp only [h.liouvilleBoundaryTime_of_mem_frontier hZ y.property, neg_zero, flowOf_zero Z]))
-    (fun x y t hxy ↦ Subtype.ext (by
-      simp only [← hxy, h.liouvilleBoundaryTime_flowOf hZ x.property, h.flowOf_flowOf hZ,
-        neg_add_rev, neg_add_cancel_comm]))
-    (fun x ↦ ⟨liouvilleBoundaryTime Z W x, by
-      simp only [h.flowOf_flowOf hZ, add_neg_cancel, flowOf_zero Z]⟩)
+  let σ : C(↥(frontier W), ↥(liouvilleSkeleton Z)ᶜ) :=
+    ⟨fun y ↦ ⟨y, h.notMem_liouvilleSkeleton_of_mem_frontier hZ y.property⟩,
+      continuous_subtypeVal.subtype_mk _⟩
+  let r : C(↥(liouvilleSkeleton Z)ᶜ, ↥(frontier W)) :=
+    ⟨fun x ↦ ⟨flowOf Z (-liouvilleBoundaryTime Z W x) x,
+        h.flowOf_neg_liouvilleBoundaryTime_mem_frontier hZ x.property⟩,
+      (ContinuousOn.comp_continuous (fun _ hx ↦
+        (h.contMDiffAt_flowOf_neg_liouvilleBoundaryTime hZ hx).continuousAt.continuousWithinAt)
+        continuous_subtypeVal Subtype.prop).subtype_mk _⟩
+  have hσr : RightInverse σ r := fun y ↦ Subtype.ext (by
+    simp only [σ, r, ContinuousMap.coe_mk, h.liouvilleBoundaryTime_of_mem_frontier hZ y.property,
+      neg_zero, flowOf_zero Z])
+  have hrel (x y) : Relation.EqvGen.setoid _ x y ↔ Setoid.ker r x y := by
+    refine Quotient.eq.symm.trans ((h.mk_eq_mk_iff hZ).trans ?_)
+    simp only [Setoid.ker_def, r, ContinuousMap.coe_mk, Subtype.mk.injEq]
+    refine ⟨?_, fun hxy ↦ ⟨liouvilleBoundaryTime Z W y + -liouvilleBoundaryTime Z W x, ?_⟩⟩
+    · rintro ⟨t, ht⟩
+      rw [← ht, h.liouvilleBoundaryTime_flowOf hZ x.property, h.flowOf_flowOf hZ, neg_add_rev,
+        neg_add_cancel_comm]
+    · rw [← h.flowOf_flowOf hZ, hxy, h.flowOf_flowOf hZ, add_neg_cancel, flowOf_zero Z]
+  ((Homeomorph.Quotient.congrRight hrel).trans hσr.homeomorph).symm
 
 /-- The homeomorphism from the boundary of a Liouville domain sends a point to its class. -/
 @[simp]
@@ -243,12 +229,18 @@ variable {E' H' S : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [Topolog
 boundary.** The homeomorphism `S ≃ ∂∞M` sends `s` to the class of `ι s`; its inverse is induced by
 the projection to the section. -/
 noncomputable def idealBoundaryHomeomorph : S ≃ₜ IdealContactBoundary Z :=
-  homeomorphOfRetraction
-    (σ := fun s ↦ ⟨ι s, hσ.notMem_liouvilleSkeleton s⟩) (r := hσ.projection)
-    (hσ.contMDiff.continuous.subtype_mk _) (hσ.continuous_projection h hZ) hσ.projection_apply
-    (fun x y t hxy ↦ (hσ.projection_eq_iff.2 ⟨t + hσ.crossingTime x, by
-      rw [← h.flowOf_flowOf hZ, hσ.flowOf_crossingTime_projection, hxy]⟩).symm)
-    fun x ↦ ⟨_, hσ.flowOf_crossingTime_projection x⟩
+  let σ : C(S, ↥(liouvilleSkeleton Z)ᶜ) :=
+    ⟨fun s ↦ ⟨ι s, hσ.notMem_liouvilleSkeleton s⟩, hσ.contMDiff.continuous.subtype_mk _⟩
+  let r : C(↥(liouvilleSkeleton Z)ᶜ, S) := ⟨hσ.projection, hσ.continuous_projection h hZ⟩
+  have hσr : RightInverse σ r := hσ.projection_apply
+  have hrel (x y) : Relation.EqvGen.setoid _ x y ↔ Setoid.ker r x y := by
+    refine Quotient.eq.symm.trans ((h.mk_eq_mk_iff hZ).trans ?_)
+    simp only [Setoid.ker_def, r, ContinuousMap.coe_mk]
+    refine ⟨fun ⟨t, ht⟩ ↦ ?_, fun hxy ↦ ⟨hσ.crossingTime y + -hσ.crossingTime x, ?_⟩⟩
+    · simp only [← hσ.projection_flowOf h hZ x (ht ▸ y.property), ht]
+    · rw [← h.flowOf_flowOf hZ, hσ.flowOf_neg_crossingTime h hZ, hxy,
+        hσ.flowOf_crossingTime_projection]
+  ((Homeomorph.Quotient.congrRight hrel).trans hσr.homeomorph).symm
 
 /-- The homeomorphism from a section to the ideal contact boundary sends a point to its class. -/
 @[simp]

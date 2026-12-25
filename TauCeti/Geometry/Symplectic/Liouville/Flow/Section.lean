@@ -204,6 +204,22 @@ theorem flowOf_neg_crossingTime (x : ↥(liouvilleSkeleton Z)ᶜ) :
   rw [h.flowOf_flowOf hZ, neg_add_cancel, flowOf_zero Z]
 
 include h hZ in
+/-- **The projection to a section is constant along the Liouville flow.** -/
+theorem projection_flowOf (x : ↥(liouvilleSkeleton Z)ᶜ) {t : ℝ}
+    (hx : flowOf Z t x ∉ liouvilleSkeleton Z) :
+    hσ.projection ⟨flowOf Z t x, hx⟩ = hσ.projection x :=
+  hσ.projection_eq_iff.2 ⟨t + hσ.crossingTime x, by
+    rw [← h.flowOf_flowOf hZ, hσ.flowOf_crossingTime_projection]⟩
+
+include h hZ in
+/-- **The crossing time grows at unit speed along the Liouville flow**: `c(ψₜ(x)) = c(x) + t`. -/
+theorem crossingTime_flowOf (x : ↥(liouvilleSkeleton Z)ᶜ) {t : ℝ}
+    (hx : flowOf Z t x ∉ liouvilleSkeleton Z) :
+    hσ.crossingTime ⟨flowOf Z t x, hx⟩ = hσ.crossingTime x + t :=
+  ((hσ.flowOf_eq_iff h hZ (s := hσ.projection x)).1 (by
+    rw [add_comm, ← h.flowOf_flowOf hZ, hσ.flowOf_crossingTime_projection])).1
+
+include h hZ in
 /-- The crossing time of a point of the section is `0`. -/
 theorem crossingTime_apply (s : S) :
     hσ.crossingTime ⟨ι s, hσ.notMem_liouvilleSkeleton s⟩ = 0 :=
@@ -262,9 +278,11 @@ theorem symplectizationPartialDiffeomorph_target [Nonempty S] :
 
 /-- **The inverse of the flow-out of a section** sends a point off the skeleton to its crossing time
 and its projection to the section. -/
+@[simp]
 theorem symplectizationPartialDiffeomorph_symm_apply [Nonempty S]
     (x : ↥(liouvilleSkeleton Z)ᶜ) :
-    (hσ.symplectizationPartialDiffeomorph h hZ).symm x = (hσ.crossingTime x, hσ.projection x) := by
+    (hσ.symplectizationPartialDiffeomorph h hZ).toPartialEquiv.symm x =
+      (hσ.crossingTime x, hσ.projection x) := by
   have hx := (hσ.symplectizationPartialDiffeomorph h hZ).apply_symm_apply (y := x)
     (by rw [symplectizationPartialDiffeomorph_target]; exact x.property)
   rw [coe_symplectizationPartialDiffeomorph] at hx
@@ -286,8 +304,9 @@ theorem contMDiff_crossingTime_prodMk_projection_comp (hg : ContMDiff K I (⊤ :
   have hΦ : ContMDiffAt I (𝓘(ℝ).prod J) (⊤ : ℕ∞) Φ.symm (g n) :=
     Φ.symm.contMDiffOn.contMDiffAt (Φ.open_target.mem_nhds
       (by rw [symplectizationPartialDiffeomorph_target]; exact hgZ n))
-  exact (hΦ.comp n (hg n)).congr_of_eventuallyEq (.of_forall fun n' ↦
-    (hσ.symplectizationPartialDiffeomorph_symm_apply h hZ ⟨g n', hgZ n'⟩).symm)
+  refine (hΦ.comp n (hg n)).congr_of_eventuallyEq (.of_forall fun n' ↦ ?_)
+  rw [comp_apply, PartialDiffeomorph.symm_toPartialEquiv,
+    hσ.symplectizationPartialDiffeomorph_symm_apply h hZ ⟨g n', hgZ n'⟩]
 
 include h hZ in
 /-- The projection to a section is smooth off the skeleton. -/
@@ -359,6 +378,7 @@ noncomputable def transition : S ≃ₘ^(⊤ : ℕ∞)⟮J, J'⟯ S' where
   contMDiff_invFun := hσ.contMDiff_projection_comp h hZ hσ'.contMDiff _
 
 /-- The transition sends a point of the first section to its projection to the second. -/
+@[simp]
 theorem transition_apply (s : S) :
     hσ.transition hσ' h hZ s = hσ'.projection ⟨ι s, hσ.notMem_liouvilleSkeleton s⟩ :=
   (rfl)
