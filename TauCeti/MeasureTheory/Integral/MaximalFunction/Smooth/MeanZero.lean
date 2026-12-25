@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.Smooth
-import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.Topology.Instances.RealVectorSpace
 
@@ -21,8 +21,6 @@ is not integrable in positive dimension.
 
 ## Main results
 
-* `MeasureTheory.MemLp.tendsto_integral_comp_sub_smul_smul`: `∫ φ (z - s • y) • f y ∂y` converges to
-  `φ 0 • ∫ f` as `s → 0⁺` and `z → 0`.
 * `MeasureTheory.MemLp.exists_forall_ofReal_mul_norm_rpow_le_smoothMaximalFunction`: the lower
   bound for `M_φ f x` at large `x`.
 * `MeasureTheory.MemLp.lintegral_smoothMaximalFunction_eq_top`: `∫⁻ M_φ f = ∞` if `∫ f ≠ 0` and
@@ -48,34 +46,6 @@ variable {E 𝕜 F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Measurab
   [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   [NormedSpace ℝ F]
   {φ : E → 𝕜} {f : E → F}
-
-omit [NormedSpace ℝ 𝕜] in
-/-- Let `φ` be essentially bounded and continuous at `0`, and let `f` be integrable. Then
-`∫ φ (z - s • y) • f y ∂y` converges to `φ 0 • ∫ f` as `s → 0⁺` and `z → 0`. -/
-theorem _root_.MeasureTheory.MemLp.tendsto_integral_comp_sub_smul_smul
-    (hφ : MemLp φ ∞ μ) (hφc : ContinuousAt φ 0) (hf : Integrable f μ) :
-    Tendsto (fun p : ℝ × E ↦ ∫ y, φ (p.2 - p.1 • y) • f y ∂μ) (𝓝[>] 0 ×ˢ 𝓝 0)
-      (𝓝 (φ 0 • ∫ y, f y ∂μ)) := by
-  have : SMulCommClass ℝ 𝕜 F := (ContinuousConstSMul.smulCommClass_real 𝕜 F).symm
-  have hq {p : ℝ × E} (hp : 0 < p.1) :
-      QuasiMeasurePreserving (fun y ↦ p.2 - p.1 • y) μ μ :=
-    (Measure.measurePreserving_sub_left μ p.2).quasiMeasurePreserving.comp
-      (Measure.quasiMeasurePreserving_smul μ hp.ne')
-  have hpos : ∀ᶠ p : ℝ × E in 𝓝[>] 0 ×ˢ 𝓝 0, 0 < p.1 :=
-    tendsto_fst.eventually self_mem_nhdsWithin
-  rw [← integral_smul]
-  refine tendsto_integral_filter_of_dominated_convergence (fun y ↦ lpNorm φ ∞ μ * ‖f y‖)
-    (hpos.mono fun p hp ↦ (hφ.aestronglyMeasurable.comp_quasiMeasurePreserving (hq hp)).smul
-      hf.aestronglyMeasurable) (hpos.mono fun p hp ↦ ?_) (hf.norm.const_mul _)
-    (ae_of_all _ fun y ↦ ?_)
-  · filter_upwards [(hq hp).ae (ae_le_lpNorm_exponent_top hφ)] with y hy
-    rw [norm_smul]
-    exact mul_le_mul_of_nonneg_right hy (norm_nonneg _)
-  · have hc : Continuous fun p : ℝ × E ↦ p.2 - p.1 • y := by fun_prop
-    have h : Tendsto (fun p : ℝ × E ↦ p.2 - p.1 • y) (𝓝[>] 0 ×ˢ 𝓝 0) (𝓝 0) :=
-      (hc.tendsto' (0, 0) 0 (by simp)).mono_left
-        (by rw [nhds_prod_eq]; exact Filter.prod_mono nhdsWithin_le_nhds le_rfl)
-    exact (hφc.tendsto.comp h).smul_const (f y)
 
 /-- **Lower bound for the smooth maximal function.** Let `φ` be essentially bounded and continuous
 at `0` with `φ 0 ≠ 0`, and let `∫ f ≠ 0`; in particular `f` is integrable. Then there are

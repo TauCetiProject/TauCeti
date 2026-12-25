@@ -12,11 +12,13 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.Analysis.Calculus.Deriv.CompMul
 public import TauCeti.Analysis.Calculus.FDeriv.Comp
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Topology.Instances.RealVectorSpace
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!
@@ -119,6 +121,9 @@ times the negative of the test value at the origin.
 * `TauCeti.tendsto_integral_comp_inv_smul_smul`: for an integrable real or complex kernel `k` and
   a bounded function `g` continuous at `0`, the averages of `g` against `k_ε` converge to
   `(∫ k) • g 0` as `ε → 0⁺`.
+* `MeasureTheory.MemLp.tendsto_integral_comp_sub_smul_smul`: for an essentially bounded function
+  `φ` continuous at `0` and an integrable function `f`, the integrals `∫ y, φ (z - s • y) • f y ∂μ`
+  converge to `φ 0 • ∫ f` as `s → 0⁺` and `z → 0`.
 * `TauCeti.norm_integral_comp_inv_smul_smul_sub_le`: for a kernel `k` bounded by `K` and supported
   in `ball 0 R`, the average of `g` against `k_ε` differs from `(∫ k) • v` by at most
   `K μ(ball 0 R) ⨍_{ball 0 (ε R)} ‖g - v‖`.
@@ -586,6 +591,36 @@ theorem tendsto_integral_comp_inv_smul_smul [CompleteSpace V] {k : E → 𝕜} (
     rw [zero_smul] at h
     exact h.mono_left nhdsWithin_le_nhds
   exact (hg₀.tendsto.comp hz).const_smul (k z)
+
+/-- **Averages against a kernel spread out by a large factor.** Let `φ` be essentially bounded and
+continuous at `0`, and let `f` be integrable. Then `∫ y, φ (z - s • y) • f y ∂μ` converges to
+`φ 0 • ∫ f` as `s → 0⁺` and `z → 0`. -/
+theorem _root_.MeasureTheory.MemLp.tendsto_integral_comp_sub_smul_smul
+    {𝕂 W : Type*} [NontriviallyNormedField 𝕂] [NormedAddCommGroup W] [NormedSpace 𝕂 W]
+    [NormedSpace ℝ W] {φ : E → 𝕂} {f : E → W}
+    (hφ : MemLp φ ∞ μ) (hφc : ContinuousAt φ 0) (hf : Integrable f μ) :
+    Tendsto (fun p : ℝ × E ↦ ∫ y, φ (p.2 - p.1 • y) • f y ∂μ) (𝓝[>] 0 ×ˢ 𝓝 0)
+      (𝓝 (φ 0 • ∫ y, f y ∂μ)) := by
+  have : SMulCommClass ℝ 𝕂 W := (ContinuousConstSMul.smulCommClass_real 𝕂 W).symm
+  have hq {p : ℝ × E} (hp : 0 < p.1) :
+      QuasiMeasurePreserving (fun y ↦ p.2 - p.1 • y) μ μ :=
+    (Measure.measurePreserving_sub_left μ p.2).quasiMeasurePreserving.comp
+      (Measure.quasiMeasurePreserving_smul μ hp.ne')
+  have hpos : ∀ᶠ p : ℝ × E in 𝓝[>] 0 ×ˢ 𝓝 0, 0 < p.1 :=
+    tendsto_fst.eventually self_mem_nhdsWithin
+  rw [← integral_smul]
+  refine tendsto_integral_filter_of_dominated_convergence (fun y ↦ lpNorm φ ∞ μ * ‖f y‖)
+    (hpos.mono fun p hp ↦ (hφ.aestronglyMeasurable.comp_quasiMeasurePreserving (hq hp)).smul
+      hf.aestronglyMeasurable) (hpos.mono fun p hp ↦ ?_) (hf.norm.const_mul _)
+    (ae_of_all _ fun y ↦ ?_)
+  · filter_upwards [(hq hp).ae (ae_le_lpNorm_exponent_top hφ)] with y hy
+    rw [norm_smul]
+    exact mul_le_mul_of_nonneg_right hy (norm_nonneg _)
+  · have hc : Continuous fun p : ℝ × E ↦ p.2 - p.1 • y := by fun_prop
+    have h : Tendsto (fun p : ℝ × E ↦ p.2 - p.1 • y) (𝓝[>] 0 ×ˢ 𝓝 0) (𝓝 0) :=
+      (hc.tendsto' (0, 0) 0 (by simp)).mono_left
+        (by rw [nhds_prod_eq]; exact Filter.prod_mono nhdsWithin_le_nhds le_rfl)
+    exact (hφc.tendsto.comp h).smul_const (f y)
 
 omit [IsScalarTower ℝ 𝕜 V] in
 /-- **Approximate identities at a Lebesgue value, quantitatively.** Let `k` be a real or complex
