@@ -46,8 +46,8 @@ and its target is finite projective when the two pieces are.
 
 ## Main results
 
-* `TauCeti.GlueingPair.bijective_canUnit_of_finite_projective`: for a glueing pair, a module with
-  finite projective extensions to `R'` and `R_f` is recovered from its canonical datum.
+* `TauCeti.GlueingPair.bijective_canUnit_of_finite_projective_baseChange`: for a glueing pair, a
+  module with finite projective extensions to `R'` and `R_f` is recovered from its canonical datum.
 * `TauCeti.GlueingPair.finite_and_projective_iff`: for a glueing pair, a module is finite
   projective if and only if its extensions to `R'` and `R_f` are (Stacks, Lemma 15.92.19).
 
@@ -77,8 +77,9 @@ variable (R₂)
 `(R → R', f)` and an `R`-module `M` whose extensions of scalars to `R'` and `R_f` are finite
 projective, the unit `M → sections (Can M)`, `m ↦ (1 ⊗ m, 1 ⊗ m)`, is bijective. In particular
 `M` is glueable (`TauCeti.ExactSquare.isGlueable_iff_bijective_canUnit`). -/
-theorem GlueingPair.bijective_canUnit_of_finite_projective (L : Type u) [CommRing L]
-    [Algebra R L] [Algebra R' L] [Algebra R₂ L] [IsScalarTower R R' L] [IsScalarTower R R₂ L]
+theorem GlueingPair.bijective_canUnit_of_finite_projective_baseChange (L : Type u)
+    [CommRing L] [Algebra R L] [Algebra R' L] [Algebra R₂ L] [IsScalarTower R R' L]
+    [IsScalarTower R R₂ L]
     [IsLocalization.Away (algebraMap R R' f) L]
     [Module.Finite R' (R' ⊗[R] M)] [Module.Projective R' (R' ⊗[R] M)]
     [Module.Finite R₂ (R₂ ⊗[R] M)] [Module.Projective R₂ (R₂ ⊗[R] M)] :
@@ -104,7 +105,8 @@ theorem GlueingPair.finite_and_projective_iff :
   refine ⟨fun ⟨_, _⟩ ↦ ⟨⟨inferInstance, inferInstance⟩, inferInstance, inferInstance⟩,
     fun ⟨⟨_, _⟩, _, _⟩ ↦ ?_⟩
   obtain ⟨L, _, _, _, _, _, _, _, -⟩ := h.exists_exactSquare R₂
-  let e := LinearEquiv.ofBijective _ (h.bijective_canUnit_of_finite_projective R₂ M L)
+  let e := LinearEquiv.ofBijective _
+    (h.bijective_canUnit_of_finite_projective_baseChange R₂ M L)
   have := h.finite_sections (PatchingData.can R R' R₂ L M)
   have := h.projective_sections (PatchingData.can R R' R₂ L M)
   exact ⟨Module.Finite.equiv e.symm, Module.Projective.of_equiv e.symm⟩
