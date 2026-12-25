@@ -286,6 +286,18 @@ theorem blockMap_e_mul_e (i : Fin n → I) (l : Fin m → I) :
     MulOpposite.unop_zero]
   split_ifs <;> simp_all
 
+/-- The image of a block commutes with the idempotent of every sequence which is constant on the
+block. -/
+theorem commute_blockMap_e_of_const {l : Fin m → I} {c : I}
+    (hl : ∀ r : Fin n, l ⟨a + r, by omega⟩ = c) (z : QuiverHeckeAlgebra P n) :
+    Commute (blockMap P a n m h z) (e l) := by
+  refine commute_map_of_commute _ (fun i ↦ ?_) (fun r ↦ ?_) (fun r ↦ ?_) z
+  · rw [commute_iff_eq, blockMap_e_mul_e, e_mul_blockMap_e]
+  · rw [blockMap_y]
+    exact commute_y_e _ _
+  · rw [blockMap_psi]
+    exact commute_psi_e_of_eq _ ((hl ⟨r, by omega⟩).trans (hl ⟨r + 1, by omega⟩).symm)
+
 end Block
 
 section Small

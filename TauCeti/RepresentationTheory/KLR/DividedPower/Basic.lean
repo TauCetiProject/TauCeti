@@ -136,6 +136,54 @@ theorem dividedPowerIdempotent_two :
     val_cornerNilHeckeEquiv_symm_d]
   simp only [mul_neg, (hc.comm _).eq, mul_assoc, (isIdempotentElem_e P 2 _).eq]
 
+/-- Right multiplication by a crossing kills `e(c^(n))`. -/
+@[simp]
+theorem dividedPowerIdempotent_mul_psi (r : Fin (n - 1)) :
+    dividedPowerIdempotent P n c * psi r = 0 := by
+  have h := val_cornerNilHeckeEquiv_symm_mul P n c (NilHeckeAlgebra.dividedPowerIdempotent k n)
+    (NilHeckeAlgebra.d r)
+  rw [NilHeckeAlgebra.dividedPowerIdempotent_mul_d, map_zero, IsIdempotentElem.Corner.val_zero,
+    val_cornerNilHeckeEquiv_symm_d, ← dividedPowerIdempotent_def, mul_neg, ← mul_assoc,
+    dividedPowerIdempotent_mul_e] at h
+  exact neg_eq_zero.mp h.symm
+
+/-- `e(c^(n))` is a left multiple of every crossing. -/
+theorem exists_dividedPowerIdempotent_eq_mul_psi (r : Fin (n - 1)) :
+    ∃ w, dividedPowerIdempotent P n c = w * psi r := by
+  obtain ⟨w, hw⟩ := NilHeckeAlgebra.exists_dividedPowerIdempotent_eq_mul_d (R := k) (n := n) r
+  refine ⟨-(((cornerNilHeckeEquiv P n c).symm w).val * e fun _ => c), ?_⟩
+  rw [dividedPowerIdempotent_def, hw, val_cornerNilHeckeEquiv_symm_mul,
+    val_cornerNilHeckeEquiv_symm_d, mul_neg, neg_mul, mul_assoc]
+
+/-- **Absorption of the divided-power idempotent.** Along a ring homomorphism `φ` out of `Rₙ`, the
+elements absorbing `φ(e(c^(n)))` on the right are those absorbing `φ(e(cⁿ))` and killed by the image
+of every crossing. -/
+theorem mul_map_dividedPowerIdempotent_eq_self_iff {B F : Type*} [Ring B]
+    [FunLike F (QuiverHeckeAlgebra P n) B] [RingHomClass F (QuiverHeckeAlgebra P n) B] (φ : F)
+    {x : B} :
+    x * φ (dividedPowerIdempotent P n c) = x ↔
+      x * φ (e fun _ => c) = x ∧ ∀ r, x * φ (psi r) = 0 := by
+  refine ⟨fun h => ⟨?_, fun r => ?_⟩, fun ⟨he, hψ⟩ => ?_⟩
+  · rw [← h, mul_assoc, ← map_mul, dividedPowerIdempotent_mul_e]
+  · rw [← h, mul_assoc, ← map_mul, dividedPowerIdempotent_mul_psi, map_zero, mul_zero]
+  · let Z : NilHeckeAlgebra k n →+ B :=
+      (AddMonoidHom.mulLeft x).comp ((φ : QuiverHeckeAlgebra P n →+ B).comp
+        (((isIdempotentElem_e P n fun _ => c).cornerValLinearMap (R := k)).toAddMonoidHom.comp
+          (cornerNilHeckeEquiv P n c).symm.toLinearMap.toAddMonoidHom))
+    have hZ (z) : Z z = x * φ ((cornerNilHeckeEquiv P n c).symm z).val := by simp [Z]
+    have h := NilHeckeAlgebra.map_dividedPowerIdempotent Z fun r a => by
+      rw [hZ, val_cornerNilHeckeEquiv_symm_mul, val_cornerNilHeckeEquiv_symm_d, map_mul,
+        map_neg, map_mul, neg_mul, mul_neg, ← mul_assoc, ← mul_assoc, he, hψ, zero_mul, neg_zero]
+    rw [hZ, hZ, map_one, IsIdempotentElem.Corner.val_one, he, ← dividedPowerIdempotent_def] at h
+    exact h
+
+/-- On at most one strand there are no crossings, and `e(c^(n))` is the sequence idempotent. -/
+theorem dividedPowerIdempotent_of_le_one (hn : n ≤ 1) :
+    dividedPowerIdempotent P n c = e fun _ => c := by
+  have h := (mul_map_dividedPowerIdempotent_eq_self_iff P n c (RingHom.id _)
+    (x := e fun _ => c)).mpr ⟨(isIdempotentElem_e P n _).eq, fun r => absurd r.isLt (by omega)⟩
+  rwa [RingHom.id_apply, e_mul_dividedPowerIdempotent] at h
+
 /-- **Transporting a nilHecke splitting into the corner.** Elements `gₐ ∈ NHₙeₙ` and `tₐ` with
 `tₐ g_b = δ_(ab) eₙ` and `∑ₐ gₐ tₐ = 1` are carried by `e(cⁿ) Rₙ e(cⁿ) ≅ NHₙ` to elements of
 `Rₙ` with `Gₐ e(c^(n)) = Gₐ`, `Tₐ G_b = δ_(ab) e(c^(n))` and `∑ₐ Gₐ Tₐ = e(cⁿ)`. -/

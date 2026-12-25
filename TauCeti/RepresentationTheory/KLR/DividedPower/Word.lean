@@ -126,6 +126,20 @@ theorem dividedPowerWordIdempotent_cons (c : I) (m : ℕ) (w : List (I × ℕ)) 
       concat P m (dividedPowerWordLength w)
         (dividedPowerIdempotent P m c ⊗ₜ[k] dividedPowerWordIdempotent P w) := (rfl)
 
+/-- Placing the idempotent of a word on consecutive strands places its first letter and the
+remaining word on consecutive blocks. -/
+theorem blockMap_dividedPowerWordIdempotent_cons (a N : ℕ) (c : I) (m : ℕ) (w : List (I × ℕ))
+    (h : a + dividedPowerWordLength ((c, m) :: w) ≤ N) :
+    blockMap P a (dividedPowerWordLength ((c, m) :: w)) N h
+        (dividedPowerWordIdempotent P ((c, m) :: w)) =
+      blockMap P a m N (by rw [dividedPowerWordLength_cons] at h; omega)
+          (dividedPowerIdempotent P m c) *
+        blockMap P (a + m) (dividedPowerWordLength w) N
+          (by rw [dividedPowerWordLength_cons] at h; omega) (dividedPowerWordIdempotent P w) := by
+  rw [dividedPowerWordIdempotent_cons, concat_tmul]
+  exact (map_mul (blockMap P a (m + dividedPowerWordLength w) N h) _ _).trans
+    (congrArg₂ (· * ·) (blockMap_blockMap _ _ _ _) (blockMap_blockMap _ _ _ _))
+
 /-- The idempotent of a one-letter word `i^(m)` is the divided-power idempotent `e(i^(m))`. -/
 @[simp]
 theorem dividedPowerWordIdempotent_singleton (c : I) (m : ℕ) :
