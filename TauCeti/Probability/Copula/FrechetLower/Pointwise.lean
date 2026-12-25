@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Copula.Basic
+import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.GameTheory.FairDivision.CutSet
 import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.Probability.Distributions.Uniform.Basic
@@ -53,16 +54,11 @@ namespace TauCeti
 
 variable {ι : Type*}
 
-/-- The vector of rotations `fract (v + s i)` depends measurably on `v`. -/
-private theorem measurable_fract_add_pi (s : ι → ℝ) :
-    Measurable fun (v : ℝ) (i : ι) ↦ Int.fract (v + s i) :=
-  Measurable.of_eval fun i ↦ (measurePreserving_fract_add_restrict_Ico (s i)).measurable
-
 /-- **Rotations of one uniform variable.** For `V` uniform on `[0, 1)` and any real shifts `s i`,
 the joint law of the fractional parts `fract (V + s i)` is a copula. -/
 theorem isCopula_map_fract_add [Finite ι] (s : ι → ℝ) :
     IsCopula ((volume.restrict (Ico (0 : ℝ) 1)).map fun v i ↦ Int.fract (v + s i)) := by
-  have hU := measurable_fract_add_pi s
+  have hU : Measurable fun (v : ℝ) (i : ι) ↦ Int.fract (v + s i) := by fun_prop
   have : IsProbabilityMeasure (volume.restrict (Ico (0 : ℝ) 1)) := ⟨by simp⟩
   refine isCopula_iff.2
     ⟨(Measure.isProbabilityMeasure_map_iff hU.aemeasurable).2 inferInstance, fun i ↦ ?_⟩
@@ -86,7 +82,7 @@ theorem exists_isCopula_real_Iic_eq_frechetLower {u : ι → ℝ} (hu : u ≤ 1)
     rw [← e.symm.sum_comp, ← FairDivision.iUnion_piece hx, ← e.symm.surjective.iUnion_comp]
     simp only [c, FairDivision.piece_eq_Ico_add, e.apply_symm_apply, subset_refl]
   let U : ℝ → ι → ℝ := fun v i ↦ Int.fract (v + (u i - c i))
-  have hU : Measurable U := measurable_fract_add_pi fun i ↦ u i - c i
+  have hU : Measurable U := by fun_prop
   -- Off the points `c i`, the vector `U v` is below `u` only for `v` beyond all the intervals.
   have hsub : U ⁻¹' Iic u ∩ Ico 0 1 ⊆ Ico (∑ i, (1 - u i)) 1 ∪ range c := by
     rintro v ⟨hv, hv0, hv1⟩
@@ -136,7 +132,6 @@ example : (comonotoneLaw fun _ : Fin 2 ↦ volume.restrict (Icc (0 : ℝ) 1)).re
 /-- The independence copula has the value `1/4` at `(1/2, 1/2)`. -/
 example : (Measure.pi fun _ : Fin 2 ↦ volume.restrict (Icc (0 : ℝ) 1)).real
     (Iic fun _ ↦ 1 / 2) = 1 / 4 := by
-  have : IsProbabilityMeasure (volume.restrict (Icc (0 : ℝ) 1)) := ⟨by simp⟩
   rw [← pi_univ_Iic, measureReal_def, Measure.pi_pi, ENNReal.toReal_prod]
   simp only [← measureReal_def, ← cdf_eq_real]
   rw [Probability.cdf_volume_restrict_Icc_zero_one (by norm_num)]
