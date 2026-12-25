@@ -97,6 +97,8 @@ them.
 * `Matrix.toBlocks₁₁_mul`, `Matrix.toBlocks₁₂_mul`, `Matrix.toBlocks₂₁_mul`,
   `Matrix.toBlocks₂₂_mul`: the four blocks of a product of block matrices.
 * `Matrix.mulVec_comp_inl`, `Matrix.mulVec_comp_inr`: the two blocks of a matrix-vector product.
+* `Matrix.sumElim_dotProduct_fromBlocks_zero₁₂_zero₂₁_mulVec`: the pairing of concatenated vectors
+  through `fromBlocks A 0 0 D` is the sum of the pairings through `A` and `D`.
 * `Matrix.dotProduct_blockDiagonal'_mulVec`: the pairing through a block-diagonal matrix is the sum
   of the pairings through its blocks.
 * `Matrix.toBlocks₁₁_mulVec_comp_inl`, `Matrix.vecMul_toBlocks₁₁_comp_inl`: on vectors vanishing
@@ -330,6 +332,14 @@ public theorem vecMul_toBlocks₁₁_comp_inl [Fintype m] [Fintype n] (M : Matri
   have hw' (j : n) : w (Sum.inr j) = 0 := congrFun hw j
   funext j
   simp [vecMul, dotProduct, Fintype.sum_sum_type, hw', toBlocks₁₁]
+
+/-- The pairing of two concatenated vectors through a block-diagonal matrix is the sum of the
+pairings of their parts through the two diagonal blocks. -/
+public theorem sumElim_dotProduct_fromBlocks_zero₁₂_zero₂₁_mulVec [Fintype m] [Fintype n]
+    [Fintype l] [Fintype o] (A : Matrix m l α) (D : Matrix n o α) (u : m → α) (v : n → α)
+    (x : l → α) (y : o → α) :
+    Sum.elim u v ⬝ᵥ fromBlocks A 0 0 D *ᵥ Sum.elim x y = u ⬝ᵥ A *ᵥ x + v ⬝ᵥ D *ᵥ y := by
+  simp [fromBlocks_mulVec]
 
 end ToBlocksMulVec
 

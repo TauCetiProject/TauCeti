@@ -9,9 +9,10 @@ public import Mathlib.Analysis.Convex.Function
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
+import TauCeti.LinearAlgebra.QuadraticForm.Convex
 
 /-!
 # Symmetric matrix quadratic forms
@@ -201,13 +202,10 @@ theorem PosSemidef.forall_dotProduct_sub_dotProduct_mulVec_div_two_le_iff {M : M
 theorem convexOn_dotProduct_mulVec_self {R : Type*} [CommRing R] [PartialOrder R]
     [IsOrderedRing R] {M : Matrix ι ι R} (hM : ∀ v, 0 ≤ v ⬝ᵥ M *ᵥ v) :
     ConvexOn R Set.univ fun v ↦ v ⬝ᵥ M *ᵥ v := by
-  refine ⟨convex_univ, fun x _ y _ s t hs ht hst ↦ ?_⟩
-  have hdiff := mul_nonneg (mul_nonneg hs ht) (hM (x - y))
-  rw [← sub_nonneg]
-  convert hdiff using 1
-  simp only [mulVec_add, mulVec_sub, mulVec_smul, add_dotProduct, sub_dotProduct, dotProduct_add,
-    dotProduct_sub, smul_dotProduct, dotProduct_smul, smul_eq_mul]
-  linear_combination (-(s * (x ⬝ᵥ M *ᵥ x)) - t * (y ⬝ᵥ M *ᵥ y)) * hst
+  classical
+  have hconv := QuadraticMap.convexOn (Q := M.toQuadraticForm') fun v ↦ by
+    simpa only [toQuadraticForm'_apply] using hM v
+  exact hconv.congr fun v _ ↦ toQuadraticForm'_apply M v
 
 /-- **The generalized Tikhonov functional as a quadratic function.** For a symmetric matrix `G`
 over a field with `2 ≠ 0`, `(y - A v) ⬝ G (y - A v) / 2 + v ⬝ D v / 2` is the quadratic function

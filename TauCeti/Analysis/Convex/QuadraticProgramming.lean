@@ -12,7 +12,9 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelRockafellar
+import TauCeti.Analysis.Convex.Halfspace
 import TauCeti.Analysis.Convex.SupportFunction
+import TauCeti.Data.Matrix.Block
 import TauCeti.Geometry.Convex.Cone.Farkas
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.QuadraticForm
@@ -32,18 +34,19 @@ No strictly feasible point is needed, and `Q` may be singular. If one of the two
 feasible point, their values in `EReal` agree. If the primal program is feasible and bounded below,
 both programs attain their common value. A feasible pair is optimal exactly when `Q *ᵥ x = Q *ᵥ z`
 and `y` is complementary to the slack `b - A *ᵥ x`. For `Q = 0` these are statements about linear
-programs.
+programs. Weak duality and complementary slackness hold over every linearly ordered field.
 
 ## Main results
 
 * `Matrix.IsSymm.quadraticProgram_sub_dual_eq`: the duality gap of a feasible pair.
 * `Matrix.PosSemidef.quadraticProgram_dual_le_primal`: weak duality.
+* `Matrix.PosSemidef.quadraticProgram_primal_eq_dual_iff`: complementary slackness.
 * `Matrix.PosSemidef.exists_quadraticProgram_dual_of_primal_lower_bound` and
   `Matrix.PosSemidef.exists_quadraticProgram_primal_of_dual_upper_bound`: a bound on the values of
   one feasible program is attained or improved by a feasible point of the other.
 * `Matrix.PosSemidef.quadraticProgramming_iInf_eq_iSup`: equality of the values in `EReal`.
-* `Matrix.PosSemidef.quadraticProgramming_duality`: attainment in both programs, and
-  complementary slackness.
+* `Matrix.PosSemidef.quadraticProgramming_duality`: attainment in both programs, with equal
+  values.
 * `Matrix.PosSemidef.isMinOn_quadraticProgram_iff`: the Karush–Kuhn–Tucker conditions
   characterize the minimizers.
 
@@ -85,8 +88,11 @@ theorem IsSymm.quadraticProgram_sub_dual_eq {K : Type*} [Field K] [NeZero (2 : K
 
 namespace PosSemidef
 
-variable {Q : Matrix ι ι ℝ} {c : ι → ℝ} {A : Matrix I ι ℝ} {b : I → ℝ} {E : Matrix J ι ℝ}
-  {d : J → ℝ} {x z : ι → ℝ} {y : I → ℝ} {w : J → ℝ}
+section OrderedField
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [StarRing K]
+  [TrivialStar K] {Q : Matrix ι ι K} {c : ι → K} {A : Matrix I ι K} {b : I → K}
+  {E : Matrix J ι K} {d : J → K} {x z : ι → K} {y : I → K} {w : J → K}
 
 /-- **Weak duality for convex quadratic programs.** The dual objective at a dual-feasible point is
 at most the primal objective at a primal-feasible point. -/
@@ -94,7 +100,8 @@ theorem quadraticProgram_dual_le_primal (hQ : Q.PosSemidef) (hA : A *ᵥ x ≤ b
     (hy : 0 ≤ y) (hstat : Q *ᵥ z + c + y ᵥ* A + w ᵥ* E = 0) :
     -(z ⬝ᵥ Q *ᵥ z / 2) - y ⬝ᵥ b - w ⬝ᵥ d ≤ x ⬝ᵥ Q *ᵥ x / 2 + c ⬝ᵥ x := by
   have hgap := hQ.isHermitian.isSymm.quadraticProgram_sub_dual_eq b hE hstat
-  have hquad : 0 ≤ (x - z) ⬝ᵥ Q *ᵥ (x - z) := hQ.dotProduct_mulVec_nonneg (x - z)
+  have hquad : 0 ≤ (x - z) ⬝ᵥ Q *ᵥ (x - z) := by
+    simpa only [star_trivial] using hQ.dotProduct_mulVec_nonneg (x - z)
   have hslack : 0 ≤ y ⬝ᵥ (b - A *ᵥ x) := dotProduct_nonneg_of_nonneg hy (sub_nonneg.2 hA)
   linarith
 
@@ -105,12 +112,22 @@ theorem quadraticProgram_primal_eq_dual_iff (hQ : Q.PosSemidef) (hA : A *ᵥ x �
     (hE : E *ᵥ x = d) (hy : 0 ≤ y) (hstat : Q *ᵥ z + c + y ᵥ* A + w ᵥ* E = 0) :
     x ⬝ᵥ Q *ᵥ x / 2 + c ⬝ᵥ x = -(z ⬝ᵥ Q *ᵥ z / 2) - y ⬝ᵥ b - w ⬝ᵥ d ↔
       Q *ᵥ x = Q *ᵥ z ∧ ∀ i, y i * (b - A *ᵥ x) i = 0 := by
-  have hquad : 0 ≤ (x - z) ⬝ᵥ Q *ᵥ (x - z) := hQ.dotProduct_mulVec_nonneg (x - z)
+  classical
+  have hnonneg (v : ι → K) : 0 ≤ v ⬝ᵥ Q *ᵥ v := by
+    simpa only [star_trivial] using hQ.dotProduct_mulVec_nonneg v
+  have hquad := hnonneg (x - z)
   have hslack : ∀ i ∈ Finset.univ, 0 ≤ y i * (b - A *ᵥ x) i :=
     fun i _ ↦ mul_nonneg (hy i) (sub_nonneg.2 (hA i))
   have hker : (x - z) ⬝ᵥ Q *ᵥ (x - z) = 0 ↔ Q *ᵥ x = Q *ᵥ z := by
     rw [← sub_eq_zero (a := Q *ᵥ x), ← mulVec_sub]
-    exact hQ.dotProduct_mulVec_zero_iff
+    refine ⟨fun h ↦ dotProduct_eq_zero _ fun v ↦ ?_, fun h ↦ by rw [h, dotProduct_zero]⟩
+    -- A vector on which a nonnegative symmetric form vanishes is in the kernel of the form.
+    have hmem := ((toBilin' Q).apply_apply_same_eq_zero_iff
+      (fun v ↦ by simpa only [toBilin'_apply'] using hnonneg v)
+      (LinearMap.BilinForm.isSymm_iff.1 (isSymm_toBilin'_iff_isSymm.2 hQ.isHermitian.isSymm))).1
+      (by rwa [toBilin'_apply'])
+    rw [dotProduct_comm, hQ.isHermitian.isSymm.dotProduct_mulVec_comm, ← toBilin'_apply',
+      LinearMap.mem_ker.1 hmem, LinearMap.zero_apply]
   have hcompl : y ⬝ᵥ (b - A *ᵥ x) = 0 ↔ ∀ i, y i * (b - A *ᵥ x) i = 0 := by
     simpa [dotProduct] using Finset.sum_eq_zero_iff_of_nonneg hslack
   rw [← sub_eq_zero, hQ.isHermitian.isSymm.quadraticProgram_sub_dual_eq b hE hstat,
@@ -121,6 +138,11 @@ theorem quadraticProgram_primal_eq_dual_iff (hQ : Q.PosSemidef) (hA : A *ᵥ x �
     constructor <;> linarith
   · rintro ⟨h, h'⟩
     rw [h, h', zero_div, zero_add]
+
+end OrderedField
+
+variable {Q : Matrix ι ι ℝ} {c : ι → ℝ} {A : Matrix I ι ℝ} {b : I → ℝ} {E : Matrix J ι ℝ}
+  {d : J → ℝ} {x : ι → ℝ}
 
 /-- The real epigraph of the objective of a convex quadratic program is convex. -/
 private lemma convex_epigraph_quadraticProgram (hQ : Q.PosSemidef) (c : ι → ℝ) :
@@ -168,24 +190,21 @@ private lemma exists_forall_le_and_forall_le (hQ : Q.PosSemidef) {C : Set (ι �
   have hst : s ≠ ⊤ := fun h ↦ by simp [h] at hLrs
   -- `v` represents the functional `u` for the dot product.
   obtain ⟨v, hv⟩ := (dotProductEquiv ℝ ι).surjective u.toLinearMap
-  have hv (x : ι → ℝ) : u x = v ⬝ᵥ x := (LinearMap.congr_fun hv x).symm
+  have hv (x : ι → ℝ) : u x = v ⬝ᵥ x := by
+    simpa only [dotProductEquiv_apply_apply, ContinuousLinearMap.coe_coe] using
+      (LinearMap.congr_fun hv x).symm
   refine ⟨v, r.toReal, s.toReal, fun x hx ↦ ?_, fun x ↦ ?_, ?_⟩
-  · have h : (((-u) x : ℝ) : EReal) ≤ r :=
-      le_supportFunction (topDualPairing ℝ (ι → ℝ)).flip hx (-u)
+  · have h : (((-u) x : ℝ) : EReal) ≤ r := by
+      simpa only [LinearMap.flip_apply, topDualPairing_apply] using
+        le_supportFunction (topDualPairing ℝ (ι → ℝ)).flip hx (-u)
     rw [← EReal.coe_toReal hrt hrb, EReal.coe_le_coe_iff, _root_.neg_apply, hv] at h
     rwa [neg_dotProduct]
-  · have h : ((u x : ℝ) : EReal) - g x ≤ s :=
-      sub_le_fenchelConjugate (topDualPairing ℝ (ι → ℝ)).flip g x u
+  · have h : ((u x : ℝ) : EReal) - g x ≤ s := by
+      simpa only [LinearMap.flip_apply, topDualPairing_apply] using
+        sub_le_fenchelConjugate (topDualPairing ℝ (ι → ℝ)).flip g x u
     rwa [← EReal.coe_toReal hst hsb, ← EReal.coe_sub, EReal.coe_le_coe_iff, hv] at h
   · rw [← EReal.coe_toReal hrt hrb, ← EReal.coe_toReal hst hsb] at hLrs
     exact_mod_cast hLrs
-
-omit [Fintype I] [Fintype J] in
-/-- The feasible set of a system of linear inequalities and equations is convex. -/
-private lemma convex_setOf_mulVec_le_and_mulVec_eq (A : Matrix I ι ℝ) (b : I → ℝ)
-    (E : Matrix J ι ℝ) (d : J → ℝ) : Convex ℝ {x | A *ᵥ x ≤ b ∧ E *ᵥ x = d} :=
-  ((convex_Iic b).linear_preimage A.mulVecLin).inter
-    ((convex_singleton d).linear_preimage E.mulVecLin)
 
 /-- If a convex quadratic program is feasible and its objective is at least `L` on the feasible
 set, then the dual objective is at least `L` at some dual-feasible point. -/
@@ -207,13 +226,6 @@ theorem exists_quadraticProgram_dual_of_primal_lower_bound (hQ : Q.PosSemidef) {
   refine ⟨z, y, w, hy, ?_, by linarith⟩
   rw [add_assoc, hyw, hz]
   abel
-
-/-- The quadratic form of `fromBlocks Q 0 0 0` is the quadratic form of `Q` on the first block. -/
-private lemma sumElim_dotProduct_fromBlocks_mulVec {κ : Type*} [Fintype κ] (Q : Matrix ι ι ℝ)
-    (z : ι → ℝ) (q : κ → ℝ) :
-    Sum.elim z q ⬝ᵥ (fromBlocks Q 0 0 0 : Matrix (ι ⊕ κ) (ι ⊕ κ) ℝ) *ᵥ Sum.elim z q =
-      z ⬝ᵥ Q *ᵥ z := by
-  simp [fromBlocks_mulVec]
 
 /-- The dual of a convex quadratic program, as a convex quadratic program in the block vector
 `(z, y, w)`: a lower bound `L` for its objective has multipliers `s` and `u`. -/
@@ -241,9 +253,9 @@ private lemma exists_multipliers_of_dual_lower_bound (hQ : Q.PosSemidef) {L : �
       (b := 0) (E := E') (d := -c) (c := Sum.elim 0 (Sum.elim b d)) (L := L)
       ⟨Sum.elim z₀ (Sum.elim y₀ w₀), by simpa [hA'] using hy₀, (hE' _ _ _).2 h₀⟩ fun p hpA hpE ↦ by
         obtain ⟨z, y, w, rfl⟩ := hsplit p
-        rw [sumElim_dotProduct_fromBlocks_mulVec, sumElim_dotProduct_sumElim,
-          sumElim_dotProduct_sumElim, zero_dotProduct, zero_add, dotProduct_comm b,
-          dotProduct_comm d]
+        rw [sumElim_dotProduct_fromBlocks_zero₁₂_zero₂₁_mulVec, zero_mulVec, dotProduct_zero,
+          add_zero, sumElim_dotProduct_sumElim, sumElim_dotProduct_sumElim, zero_dotProduct,
+          zero_add, dotProduct_comm b, dotProduct_comm d]
         exact hL z y w (by simpa [hA'] using hpA) ((hE' _ _ _).1 hpE)
   obtain ⟨z, y, w, rfl⟩ := hsplit p
   have hcol : u ᵥ* Q = Q *ᵥ u := by rw [← mulVec_transpose, hQ.isHermitian.isSymm.eq]
@@ -253,8 +265,8 @@ private lemma exists_multipliers_of_dual_lower_bound (hQ : Q.PosSemidef) {L : �
       ← sub_eq_add_neg] using congrFun hstat (Sum.inr (Sum.inl i))
   · simpa [A', E', fromBlocks_mulVec, vecMul_fromCols, vecMul_transpose] using
       congrFun hstat (Sum.inr (Sum.inr j))
-  · rwa [sumElim_dotProduct_fromBlocks_mulVec, dotProduct_zero, sub_zero, dotProduct_neg,
-      sub_neg_eq_add] at hval
+  · rwa [sumElim_dotProduct_fromBlocks_zero₁₂_zero₂₁_mulVec, zero_mulVec, dotProduct_zero,
+      add_zero, dotProduct_zero, sub_zero, dotProduct_neg, sub_neg_eq_add] at hval
 
 /-- If the dual of a convex quadratic program is feasible and its objective is at most `U` on the
 dual-feasible set, then the primal objective is at most `U` at some primal-feasible point. -/
@@ -308,22 +320,16 @@ theorem quadraticProgramming_iInf_eq_iSup (hQ : Q.PosSemidef)
 
 /-- **Strong duality for convex quadratic programs.** If a convex quadratic program is feasible and
 its objective is bounded below on the feasible set, then the program has a minimizer, its dual has
-a maximizer, and the two values agree. A primal-feasible point `x` and a dual-feasible point
-`(z, y, w)` have equal objectives exactly when `Q *ᵥ x = Q *ᵥ z` and every product of a multiplier
-`y i` with the slack `(b - A *ᵥ x) i` vanishes. -/
+a maximizer, and the two values agree. -/
 theorem quadraticProgramming_duality (hQ : Q.PosSemidef)
     (hfeas : ∃ x, A *ᵥ x ≤ b ∧ E *ᵥ x = d)
     (hbdd : ∃ L : ℝ, ∀ x, A *ᵥ x ≤ b → E *ᵥ x = d → L ≤ x ⬝ᵥ Q *ᵥ x / 2 + c ⬝ᵥ x) :
-    (∃ x z y w, (A *ᵥ x ≤ b ∧ E *ᵥ x = d) ∧ (0 ≤ y ∧ Q *ᵥ z + c + y ᵥ* A + w ᵥ* E = 0) ∧
+    ∃ x z y w, (A *ᵥ x ≤ b ∧ E *ᵥ x = d) ∧ (0 ≤ y ∧ Q *ᵥ z + c + y ᵥ* A + w ᵥ* E = 0) ∧
       x ⬝ᵥ Q *ᵥ x / 2 + c ⬝ᵥ x = -(z ⬝ᵥ Q *ᵥ z / 2) - y ⬝ᵥ b - w ⬝ᵥ d ∧
       IsMinOn (fun x' ↦ x' ⬝ᵥ Q *ᵥ x' / 2 + c ⬝ᵥ x') {x' | A *ᵥ x' ≤ b ∧ E *ᵥ x' = d} x ∧
       IsMaxOn (fun p : (ι → ℝ) × (I → ℝ) × (J → ℝ) ↦
           -(p.1 ⬝ᵥ Q *ᵥ p.1 / 2) - p.2.1 ⬝ᵥ b - p.2.2 ⬝ᵥ d)
-        {p | 0 ≤ p.2.1 ∧ Q *ᵥ p.1 + c + p.2.1 ᵥ* A + p.2.2 ᵥ* E = 0} (z, y, w)) ∧
-      ∀ x z y w, A *ᵥ x ≤ b → E *ᵥ x = d → 0 ≤ y → Q *ᵥ z + c + y ᵥ* A + w ᵥ* E = 0 →
-        (x ⬝ᵥ Q *ᵥ x / 2 + c ⬝ᵥ x = -(z ⬝ᵥ Q *ᵥ z / 2) - y ⬝ᵥ b - w ⬝ᵥ d ↔
-          Q *ᵥ x = Q *ᵥ z ∧ ∀ i, y i * (b - A *ᵥ x) i = 0) := by
-  refine ⟨?_, fun _ _ _ _ ↦ hQ.quadraticProgram_primal_eq_dual_iff⟩
+        {p | 0 ≤ p.2.1 ∧ Q *ᵥ p.1 + c + p.2.1 ᵥ* A + p.2.2 ᵥ* E = 0} (z, y, w) := by
   let values := (fun x ↦ x ⬝ᵥ Q *ᵥ x / 2 + c ⬝ᵥ x) '' {x | A *ᵥ x ≤ b ∧ E *ᵥ x = d}
   have hne : values.Nonempty := Set.Nonempty.image _ hfeas
   have hbelow : BddBelow values := by
