@@ -301,8 +301,12 @@ protected theorem map_comp {J : Type*} [Monoid J] {P : Type*} [AddCommGroup P]
 
 /-- The diagonal action of `g` on `M^{⊗h}` is the tensor power of its action on `M`. -/
 theorem smul_eq_map (g : G) (t : DiagonalTensorPower G M h) :
-    g • t = map G G h (DistribSMul.toAddMonoidHom M g) t :=
-  smul_def g t
+    g • t = map G G h (DistribSMul.toAddMonoidHom M g) t := by
+  have H : DistribSMul.toAddMonoidHom (DiagonalTensorPower G M h) g =
+      map G G h (DistribSMul.toAddMonoidHom M g) := by
+    ext x
+    simp [Function.comp_def, Pi.smul_def]
+  exact DFunLike.congr_fun H t
 
 /-- **The tensor power of a semi-equivariant map is semi-equivariant**: if `f (φ y • x) = y • f x`
 for a map `φ : H → G`, then `f^{⊗h} (φ y • t) = y • f^{⊗h} t`. -/

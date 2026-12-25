@@ -361,6 +361,7 @@ theorem resMap_cup_mulTopPairing {i j : ℕ} (m n : ℕ)
     (y : continuousCohomology n (ofDiscreteModule ℤ G (DiagonalTensorPower G M j))) :
     resMap φ f hf (i + j) (m + n) ((mulTopPairing G M i j).cup m n x y) =
       (mulTopPairing H N i j).cup m n (resMap φ f hf i m x) (resMap φ f hf j n y) :=
+  -- `resMap` and `mulTopPairing` are by definition the map and pairing of the general statement
   TopPairing.cup_map_ofDiscreteModulePairing smul_mulPairing smul_mulPairing φ
     (DiagonalTensorPower.map_smul φ f hf) (DiagonalTensorPower.map_smul φ f hf)
     (DiagonalTensorPower.map_smul φ f hf) (map_mulPairing f) m n x y
@@ -392,6 +393,7 @@ theorem resMap_cup_snocTopPairing (m n : ℕ)
       (snocTopPairing H N h).cup m n (resMap φ f hf h m x)
         (_root_.ContinuousCohomology.resMap φ
           (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap hf) n y) :=
+  -- `resMap` and `snocTopPairing` are by definition the map and pairing of the general statement
   TopPairing.cup_map_ofDiscreteModulePairing smul_snocPairing smul_snocPairing φ
     (DiagonalTensorPower.map_smul φ f hf) hf (DiagonalTensorPower.map_smul φ f hf)
     (map_snocPairing f) m n x y
@@ -406,6 +408,7 @@ theorem resMap_cup_tmulTopPairing (m n : ℕ) (x : continuousCohomology m (ofDis
           (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap hf) m x)
         (_root_.ContinuousCohomology.resMap φ
           (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap hf) n y) :=
+  -- `resMap` and `tmulTopPairing` are by definition the map and pairing of the general statement
   TopPairing.cup_map_ofDiscreteModulePairing smul_tmulPairing smul_tmulPairing φ
     hf hf (DiagonalTensorPower.map_smul φ f hf) (map_tmulPairing f) m n x y
 

@@ -143,8 +143,10 @@ theorem kummerTensorBaseChange_cup_mulTopPairing {n i j : ℕ} (p q : ℕ)
     kummerTensorBaseChange K L n (i + j) (p + q)
         ((mulTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) i j).cup p q x y) =
       (mulTopPairing (AbsoluteGaloisGroup L) (KummerCoeff L n) i j).cup p q
-        (kummerTensorBaseChange K L n i p x) (kummerTensorBaseChange K L n j q y) :=
-  resMap_cup_mulTopPairing _ _ _ p q x y
+        (kummerTensorBaseChange K L n i p x) (kummerTensorBaseChange K L n j q y) := by
+  let τ : SeparableClosure K →ₐ[K] SeparableClosure L := IsSepClosed.lift
+  rw [kummerTensorBaseChange_eq_resMap n _ _ τ, kummerTensorBaseChange_eq_resMap n _ _ τ,
+    kummerTensorBaseChange_eq_resMap n _ _ τ, resMap_cup_mulTopPairing]
 
 end BaseChange
 
@@ -204,8 +206,8 @@ theorem kummerTensorPow_cup_mulTopPairing {i j : ℕ} (p q : ℕ)
     kummerTensorPow K hmn (i + j) (p + q)
         ((mulTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) i j).cup p q x y) =
       (mulTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K m) i j).cup p q
-        (kummerTensorPow K hmn i p x) (kummerTensorPow K hmn j q y) :=
-  resMap_cup_mulTopPairing _ _ _ p q x y
+        (kummerTensorPow K hmn i p x) (kummerTensorPow K hmn j q y) := by
+  rw [kummerTensorPow_def, kummerTensorPow_def, kummerTensorPow_def, resMap_cup_mulTopPairing]
 
 end Level
 

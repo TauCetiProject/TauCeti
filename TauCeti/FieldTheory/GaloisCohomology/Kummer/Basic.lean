@@ -511,8 +511,8 @@ theorem kummerCoeffPow_id_smul {m : ℕ} (h : m ∣ n) (g : AbsoluteGaloisGroup 
     (x : KummerCoeff K n) :
     (kummerCoeffPow K h : KummerCoeff K n →+ KummerCoeff K m)
         (ContinuousMonoidHom.id (AbsoluteGaloisGroup K) g • x) =
-      g • (kummerCoeffPow K h : KummerCoeff K n →+ KummerCoeff K m) x :=
-  map_smul (kummerCoeffPow K h) g x
+      g • (kummerCoeffPow K h : KummerCoeff K n →+ KummerCoeff K m) x := by
+  simp
 
 /-- **The power map `μₙ → μₘ` changes the level of Kummer classes**: for `m ∣ n`, it sends the
 Kummer class of `a` in `H¹(G_K, μₙ)` to the Kummer class of `a` in `H¹(G_K, μₘ)`. -/

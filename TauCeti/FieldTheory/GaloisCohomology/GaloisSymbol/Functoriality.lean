@@ -214,8 +214,8 @@ theorem kummerTensorPow_galoisSymbolMod (hh : h ≠ 0)
         (Submodule.factor
           (Submodule.smul_top_le_smul_top_of_dvd (Int.natCast_dvd_natCast.2 hmn)) x) := by
   induction x using Submodule.Quotient.induction_on with | _ x =>
-  exact (congrArg _ (galoisSymbolMod_mk hn hh x)).trans <|
-    (kummerTensorPow_galoisSymbol hn hmn x).trans (galoisSymbolMod_mk _ hh x).symm
+  rw [galoisSymbolMod_mk, kummerTensorPow_galoisSymbol, ← Submodule.mkQ_apply,
+    Submodule.factor_mk, Submodule.mkQ_apply, galoisSymbolMod_mk]
 
 end Level
 
