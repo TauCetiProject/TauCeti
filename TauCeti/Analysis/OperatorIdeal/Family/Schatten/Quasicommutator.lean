@@ -8,8 +8,11 @@ module
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Invariance
 public import TauCeti.Analysis.Normed.Operator.Quasicommutator
 public import Mathlib.Algebra.Star.Orthogonal
+import Mathlib.Algebra.Order.Star.Orthogonal
 import TauCeti.Algebra.Ring.Idempotent.Basic
+import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Pinching
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.RealAlgebra
 
 /-!
 # Schatten estimates for polynomial quasicommutators
@@ -122,26 +125,9 @@ theorem schattenGauge_aeval_comp_sub_comp_aeval_le_of_tendsto {α : Type*} {l : 
   exact ((lowerSemicontinuous_schattenGauge p).isClosed_preimage C).mem_of_tendsto
     (((continuous_quasicommutatorExpansion q _).tendsto (A, B)).comp (hA.prodMk_nhds hB)) hC
 
-/-- Star projections on a Hilbert space that sum to the identity are pairwise star-orthogonal. -/
-private theorem pairwise_isStarOrtho_of_sum_eq_one {ι : Type*} {s : Finset ι}
-    {P : ι → F →L[𝕜] F} (hP : ∀ i ∈ s, IsStarProjection (P i)) (hP1 : ∑ i ∈ s, P i = 1) :
-    (s : Set ι).Pairwise ((· ⋆⟂ ·) on P) := by
-  classical
-  intro i hi j hj hij
-  -- Compressing `∑ k, P k = 1` by `P j` gives `∑ k ≠ j, star (P k P j) (P k P j) = 0`.
-  have hterm (k : ι) (hk : k ∈ s) : P j * P k * P j = star (P k * P j) * (P k * P j) := by
-    rw [star_mul, (hP j hj).isSelfAdjoint.star_eq, (hP k hk).isSelfAdjoint.star_eq, mul_assoc,
-      mul_assoc, ← mul_assoc (P k), (hP k hk).isIdempotentElem.eq]
-  have hsum : ∑ k ∈ s.erase j, star (P k * P j) * (P k * P j) = 0 := by
-    have h := congrArg (fun T ↦ P j * T * P j) hP1
-    simp only [mul_sum, sum_mul, mul_one, (hP j hj).isIdempotentElem.eq] at h
-    rwa [← add_sum_erase s _ hj, (hP j hj).isIdempotentElem.eq, (hP j hj).isIdempotentElem.eq,
-      add_eq_left, sum_congr rfl fun k hk ↦ hterm k (mem_of_mem_erase hk)] at h
-  have hzero := (sum_eq_zero_iff_of_nonneg fun k _ ↦
-    (ContinuousLinearMap.isPositive_adjoint_comp_self (P k * P j)).nonneg).1 hsum i
-      (mem_erase.2 ⟨hij, hi⟩)
-  exact ((hP i hi).isSelfAdjoint.isStarOrtho_iff_mul_eq_zero (hP j hj).isSelfAdjoint).2
-    (star_mul_self_eq_zero.1 hzero)
+-- The Loewner order on `F →L[𝕜] F` is a star order for the real algebra structure obtained by
+-- restricting scalars; it identifies resolutions of the identity as orthogonal families.
+attribute [local instance] ContinuousLinearMap.realAlgebra ContinuousLinearMap.realIsScalarTower
 
 /-- **The polynomial quasicommutator expansion on finite spectra.** Let `(P i)_{i ∈ s}` on `F` and
 `(Q j)_{j ∈ t}` on `E` be finite resolutions of the identity by orthogonal projections, with
@@ -160,8 +146,9 @@ theorem schattenGauge_quasicommutatorExpansion_sum_smul_sum_smul_le {ι κ : Typ
         ((q.eval (a i) - q.eval (b j)) / (a i - b j)) • P i ∘L T ∘L Q j else 0) +
       K * schattenGauge p T := by
   classical
-  have hPo := pairwise_isStarOrtho_of_sum_eq_one hP hP1
-  have hQo := pairwise_isStarOrtho_of_sum_eq_one hQ hQ1
+  -- Star projections summing to `1` are pairwise star-orthogonal.
+  have hPo := (isStarProjection_sum_iff hP).1 (hP1 ▸ .one _)
+  have hQo := (isStarProjection_sum_iff hQ).1 (hQ1 ▸ .one _)
   -- On the finite index types `s` and `t` the projections are complete orthogonal idempotents.
   have hPc := completeOrthogonalIdempotents_of_pairwise_mul_eq_zero_of_sum_eq_one
     (fun i _ j hj hij ↦ (hPo ‹_› hj hij).mul_eq_zero' (hP j hj).isSelfAdjoint) hP1
