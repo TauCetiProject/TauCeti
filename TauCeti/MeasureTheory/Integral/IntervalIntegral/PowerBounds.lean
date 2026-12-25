@@ -52,8 +52,9 @@ integral of the difference up to the split point plus bounds for the two tails.
 `TauCeti.intervalIntegrable_rpow_sub_smul` integrates the endpoint kernel `(x - t)^(μ - 1)`,
 `μ > 0`, against a function integrable near `0` and continuous up to `x`;
 `TauCeti.intervalIntegrable_rpow_sub_smul_of_continuousOn` is the case of a function locally
-integrable on `[0, ∞)` and continuous on `(0, ∞)`. This is the absolute convergence of the
-Riemann–Liouville fractional integral `Γ(μ)⁻¹ ∫₀^x (x - t)^(μ - 1) g(t) dt`.
+integrable on `[0, ∞)` and continuous on `(0, ∞)`, and `TauCeti.intervalIntegrable_sub_rpow_smul`
+that of a function continuous between `0` and `x`, for `x` of either sign. This is the absolute
+convergence of the Riemann–Liouville fractional integral `Γ(μ)⁻¹ ∫₀^x (x - t)^(μ - 1) g(t) dt`.
 -/
 
 public section
@@ -361,6 +362,16 @@ theorem intervalIntegrable_rpow_sub_smul_of_continuousOn {μ x : ℝ} (hμ : 0 <
     ((hg.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc).mono_set
       Ioc_subset_Icc_self)
     (hgc.mono fun _ ht ↦ (half_pos hx).trans_le ht.1)
+
+/-- For `μ > 0` the kernel `(x - t)^(μ - 1)` against a function continuous between `0` and `x` is
+integrable from `0` to `x`, for `x` of either sign. -/
+theorem intervalIntegrable_sub_rpow_smul {μ x : ℝ} (hμ : 0 < μ) {f : ℝ → E}
+    (hf : ContinuousOn f (uIcc 0 x)) :
+    IntervalIntegrable (fun t ↦ (x - t) ^ (μ - 1) • f t) volume 0 x := by
+  have h := (intervalIntegral.intervalIntegrable_rpow' (a := x) (b := 0)
+    (by linarith : -1 < μ - 1)).comp_sub_left x
+  rw [sub_self, sub_zero] at h
+  exact h.smul_continuousOn hf
 
 end Kernel
 

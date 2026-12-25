@@ -72,6 +72,11 @@ function divided by its parameter is completely monotone.
 * `TauCeti.iteratedDerivWithin_taylorWithinEval_add`: the `k`-th derivative of the Taylor
   polynomial of degree `m + k` of `f` is the Taylor polynomial of degree `m` of the `k`-th
   derivative of `f`.
+* `TauCeti.contDiff_taylorWithinEval`: a Taylor polynomial is smooth.
+* `TauCeti.iteratedDerivWithin_sub_taylorWithinEval_self`,
+  `TauCeti.iteratedDerivWithin_succ_sub_taylorWithinEval`: `f` minus its Taylor polynomial of
+  degree `n` has vanishing derivatives of order at most `n` at the base point, and the same
+  derivative of order `n + 1` as `f`.
 
 ## References
 
@@ -398,6 +403,40 @@ theorem iteratedDerivWithin_taylorWithinEval_add (f : ℝ → E) (m k : ℕ) (s 
     rw [iteratedDerivWithin_succ', ← add_assoc, iteratedDerivWithin_succ', ← ih]
     exact iteratedDerivWithin_congr (fun y hy ↦
       (hasDerivAt_taylorWithinEval_succ f (m + k)).hasDerivWithinAt.derivWithin (ht y hy)) hx
+
+/-- A Taylor polynomial is smooth in its variable. -/
+theorem contDiff_taylorWithinEval (f : ℝ → E) (n : ℕ) (s : Set ℝ) (x₀ : ℝ) {m : WithTop ℕ∞} :
+    ContDiff ℝ m (taylorWithinEval f n s x₀) := by
+  have h : taylorWithinEval f n s x₀ = fun x ↦ ∑ k ∈ Finset.range (n + 1),
+      ((k ! : ℝ)⁻¹ * (x - x₀) ^ k) • iteratedDerivWithin k f s x₀ :=
+    funext fun x ↦ taylor_within_apply f n s x₀ x
+  rw [h]
+  fun_prop
+
+/-- The difference of `f` and its Taylor polynomial of degree `n` at `x₀` has vanishing derivatives
+of order `k ≤ n` at `x₀`, all taken within `s`. -/
+theorem iteratedDerivWithin_sub_taylorWithinEval_self {f : ℝ → E} {n k : ℕ} {s : Set ℝ}
+    (hs : UniqueDiffOn ℝ s) {x₀ : ℝ} (hx₀ : x₀ ∈ s) (hk : k ≤ n)
+    (hf : ContDiffWithinAt ℝ k f s x₀) :
+    iteratedDerivWithin k (f - taylorWithinEval f n s x₀) s x₀ = 0 := by
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hk
+  rw [iteratedDerivWithin_sub hx₀ hs hf (contDiff_taylorWithinEval f _ s x₀).contDiffWithinAt,
+    iteratedDerivWithin_taylorWithinEval_add f j k s hs x₀ hx₀, taylorWithinEval_self, sub_self]
+
+/-- The derivative of order `n + 1` of the difference of `f` and its Taylor polynomial of degree
+`n` is that of `f`, all taken within `s`. -/
+theorem iteratedDerivWithin_succ_sub_taylorWithinEval {f : ℝ → E} {n : ℕ} {s : Set ℝ}
+    (hs : UniqueDiffOn ℝ s) (x₀ : ℝ) {x : ℝ} (hx : x ∈ s)
+    (hf : ContDiffWithinAt ℝ (n + 1 : ℕ) f s x) :
+    iteratedDerivWithin (n + 1) (f - taylorWithinEval f n s x₀) s x =
+      iteratedDerivWithin (n + 1) f s x := by
+  -- the `n`-th derivative of the polynomial of degree `n` is constant
+  have hn : EqOn (iteratedDerivWithin n (taylorWithinEval f n s x₀) s)
+      (fun _ ↦ iteratedDerivWithin n f s x₀) s := fun y hy ↦ by
+    simpa using iteratedDerivWithin_taylorWithinEval_add f 0 n s hs x₀ hy
+  rw [iteratedDerivWithin_sub hx hs hf (contDiff_taylorWithinEval f n s x₀).contDiffWithinAt,
+    iteratedDerivWithin_succ (f := taylorWithinEval f n s x₀), derivWithin_congr hn (hn hx),
+    derivWithin_fun_const, sub_zero]
 
 end IteratedDeriv
 

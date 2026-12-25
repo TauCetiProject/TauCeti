@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.MellinTransform.FractionalIntegral
+import TauCeti.Analysis.FractionalCalculus.Deriv
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Topology.Instances.RealVectorSpace
 
@@ -28,7 +30,8 @@ enters. The definition is meant for `α ≥ 0`; for `α < 0` it reads `D^1 I^(1 
   `f` on `(0, T)`.
 * `TauCeti.riemannLiouvilleDeriv_const_smul`: `D^α` commutes with scalar multiplication.
 * `TauCeti.riemannLiouvilleDeriv_sub`: `D^α` respects differences, where the two fractional
-  integrals are smooth enough.
+  integrals are smooth enough; `TauCeti.riemannLiouvilleDeriv_sub_of_contDiffOn` is the case of
+  functions of class `C^(n + 1)` on `[0, ∞)` and `α ≤ n + 1`.
 * `TauCeti.riemannLiouvilleDeriv_natCast_of_eventually_continuousAt`,
   `TauCeti.riemannLiouvilleDeriv_natCast`: at integer order `n` the operator is the iterated
   derivative, wherever `f` is continuous near the point and integrable from `0` to it; in
@@ -135,6 +138,38 @@ theorem riemannLiouvilleDeriv_natCast [CompleteSpace E] (n : ℕ) {f : ℝ → E
   · exact (hf.mono (uIcc_of_le hx.le ▸ Icc_subset_Ici_self)).intervalIntegrable
   · filter_upwards [Ioi_mem_nhds hx] with y hy
     exact hf.continuousAt (Ici_mem_nhds hy)
+
+/-- The Riemann–Liouville derivative of order `α ≤ n + 1` respects differences of functions of class
+`C^(n + 1)` on `[0, ∞)`, at every `x > 0`. -/
+theorem riemannLiouvilleDeriv_sub_of_contDiffOn {α : ℝ} {n : ℕ} (hα : α ≤ (n + 1 : ℕ))
+    {f g : ℝ → E} (hf : ContDiffOn ℝ (n + 1 : ℕ) f (Ici 0))
+    (hg : ContDiffOn ℝ (n + 1 : ℕ) g (Ici 0)) {x : ℝ} (hx : 0 < x) :
+    riemannLiouvilleDeriv α (fun t ↦ f t - g t) x =
+      riemannLiouvilleDeriv α f x - riemannLiouvilleDeriv α g x := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp [riemannLiouvilleDeriv_def, fractionalIntegral_of_not_completeSpace hE, Pi.zero_def]
+  rcases hα.eq_or_lt with rfl | hα
+  · rw [riemannLiouvilleDeriv_natCast _ hf.continuousOn hx,
+      riemannLiouvilleDeriv_natCast _ hg.continuousOn hx,
+      riemannLiouvilleDeriv_natCast _ (hf.continuousOn.fun_sub hg.continuousOn) hx,
+      iteratedDeriv_fun_sub (hf.contDiffAt (Ici_mem_nhds hx)) (hg.contDiffAt (Ici_mem_nhds hx))]
+  have hμ : 0 < ((⌊α⌋₊ + 1 : ℕ) : ℝ) - α := by
+    rw [Nat.cast_add_one]
+    exact sub_pos.2 (Nat.lt_floor_add_one α)
+  have hfloor : ⌊α⌋₊ + 1 ≤ n + 1 := (Nat.floor_lt' n.succ_ne_zero).2 hα
+  have hint {h : ℝ → E} (hh : ContDiffOn ℝ (n + 1 : ℕ) h (Ici 0)) :
+      ∀ᶠ y in 𝓝 x, IntervalIntegrable
+        (fun t ↦ (y - t) ^ (((⌊α⌋₊ + 1 : ℕ) : ℝ) - α - 1) • h t) volume 0 y := by
+    filter_upwards [Ioi_mem_nhds hx] with y hy
+    refine intervalIntegrable_sub_rpow_smul hμ (hh.continuousOn.mono ?_)
+    rw [uIcc_of_le (le_of_lt hy)]
+    exact Icc_subset_Ici_self
+  have hdiff {h : ℝ → E} (hh : ContDiffOn ℝ (n + 1 : ℕ) h (Ici 0)) :
+      ContDiffAt ℝ (⌊α⌋₊ + 1 : ℕ) (fractionalIntegral (((⌊α⌋₊ + 1 : ℕ) : ℝ) - α) h) x :=
+    (contDiffOn_fractionalIntegral (n := (⌊α⌋₊ + 1 : ℕ)) hμ.le
+      (hh.of_le (mod_cast hfloor))).contDiffAt (Ioi_mem_nhds hx)
+  exact riemannLiouvilleDeriv_sub (hint hf) (hint hg) (hdiff hf) (hdiff hg)
 
 /-- **Power rule** for the Riemann–Liouville derivative:
 `D^α t^β = Γ(β + 1) / Γ(β + 1 - α) x^(β - α)` for `β > -1` and `x > 0`. The reciprocal Gamma

@@ -8,7 +8,10 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Analysis.MellinTransform.FractionalIntegral
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
+import TauCeti.Analysis.Convex.Segment
 import TauCeti.Analysis.FractionalCalculus.Continuity
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 
 /-!
 # Derivatives of the Riemann–Liouville integral
@@ -22,9 +25,6 @@ derivatives of order less than `n` vanish at `0`.
 
 ## Main results
 
-* `TauCeti.fractionalIntegral_of_not_completeSpace`: in an incomplete space the integral is `0`.
-* `TauCeti.intervalIntegrable_sub_rpow_smul`: for `μ > 0` the integrand is integrable if `f` is
-  continuous.
 * `TauCeti.fractionalIntegral_add_one_of_hasDerivAt`: integration by parts,
   `I^(μ + 1) g'(x) = I^μ g(x) - x^μ g(0) / Γ(μ + 1)`.
 * `TauCeti.hasDerivAt_fractionalIntegral_add_one`: `(I^(μ + 1) f)' = I^μ f` for continuous `f`.
@@ -48,23 +48,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- In a space that is not complete the fractional integral vanishes identically, as every Bochner
-integral does. -/
-theorem fractionalIntegral_of_not_completeSpace (hE : ¬ CompleteSpace E) (μ : ℝ) (f : ℝ → E) :
-    fractionalIntegral μ f = 0 := by
-  ext x
-  simp [fractionalIntegral_def, intervalIntegral, integral_of_not_completeSpace hE]
-
-/-- For `μ > 0` the integrand of the fractional integral of a function continuous between `0` and
-`x` is integrable. -/
-theorem intervalIntegrable_sub_rpow_smul {μ x : ℝ} (hμ : 0 < μ) {f : ℝ → E}
-    (hf : ContinuousOn f (uIcc 0 x)) :
-    IntervalIntegrable (fun t ↦ (x - t) ^ (μ - 1) • f t) volume 0 x := by
-  have h := (intervalIntegral.intervalIntegrable_rpow' (a := x) (b := 0)
-    (by linarith : -1 < μ - 1)).comp_sub_left x
-  rw [sub_self, sub_zero] at h
-  exact h.smul_continuousOn hf
-
 /-- **Integration by parts** in the fractional integral: for `μ > 0` and `g` continuous between `0`
 and `x` with integrable derivative `g'`, `I^(μ + 1) g'(x) = I^μ g(x) - x^μ g(0) / Γ(μ + 1)`. -/
 theorem fractionalIntegral_add_one_of_hasDerivAt [CompleteSpace E] {μ x : ℝ} (hμ : 0 < μ)
@@ -79,14 +62,15 @@ theorem fractionalIntegral_add_one_of_hasDerivAt [CompleteSpace E] {μ x : ℝ} 
   have h := intervalIntegral.integral_smul_deriv_eq_deriv_smul_of_hasDerivAt
     (u := fun t ↦ (x - t) ^ μ) (u' := fun t ↦ -(μ * (x - t) ^ (μ - 1)))
     (by fun_prop (disch := positivity)) hg (fun t ht ↦ ?_) hd hk hi
-  · have hΓ := (Real.Gamma_pos_of_pos hμ).ne'
+  · -- the coefficient identity `μ / Γ(μ + 1) = 1 / Γ(μ)`
+    have hΓ : (Real.Gamma (μ + 1))⁻¹ * μ = (Real.Gamma μ)⁻¹ := by
+      rw [Real.Gamma_add_one hμ.ne']
+      field_simp [(Real.Gamma_pos_of_pos hμ).ne']
     simp only [sub_self, Real.zero_rpow hμ.ne', zero_smul, sub_zero, zero_sub, neg_smul,
-      intervalIntegral.integral_neg, mul_smul, intervalIntegral.integral_smul] at h
-    rw [fractionalIntegral_def, fractionalIntegral_def, add_sub_cancel_right, h,
-      Real.Gamma_add_one hμ.ne', smul_sub, smul_neg, smul_neg, smul_smul, smul_smul, sub_neg_eq_add,
-      neg_add_eq_sub]
-    congr 2
-    field_simp
+      intervalIntegral.integral_neg, mul_smul, intervalIntegral.integral_smul, sub_neg_eq_add] at h
+    rw [fractionalIntegral_def, fractionalIntegral_def, add_sub_cancel_right, h, ← hΓ]
+    simp only [smul_add, smul_neg, mul_smul]
+    abel
   · have hne : x - t ≠ 0 := by
       rintro h0
       obtain rfl : x = t := sub_eq_zero.1 h0
@@ -118,7 +102,8 @@ private theorem hasDerivAt_integral_rpow_smul_comp_of_continuousOn {μ T x : ℝ
       (∫ v in (0 : ℝ)..1, v ^ (μ - 1) • (1 - v) • f (x - x * v)) x := by
   obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hf
   have hmem : ∀ y ∈ Ioo 0 T, MapsTo (fun v : ℝ ↦ y - y * v) (Icc 0 1) (Icc 0 T) :=
-    fun y hy v hv ↦ ⟨by nlinarith [hy.1, hv.2], by nlinarith [hy.1, hy.2, hv.1]⟩
+    fun y hy v hv ↦ uIcc_subset_Icc (Ioo_subset_Icc_self hy) ⟨le_rfl, (hy.1.trans hy.2).le⟩
+      (by simpa [neg_add_eq_sub] using sub_mul_add_mem_uIcc (a := y) (b := 0) hv)
   have hcomp : ∀ {h : ℝ → E}, ContinuousOn h (Icc 0 T) → ∀ y ∈ Ioo 0 T,
       ContinuousOn (fun v : ℝ ↦ h (y - y * v)) (uIcc 0 1) := fun hh y hy ↦ by
     rw [uIcc_of_le zero_le_one]
@@ -150,41 +135,6 @@ private theorem hasDerivAt_integral_rpow_smul_comp_of_continuousOn {μ T x : ℝ
       simpa using (hasDerivAt_id' y).fun_sub ((hasDerivAt_id' y).mul_const v)
     exact ((hd _ hy').scomp y hin).const_smul _
 
-/-- The same derivative without continuity of `g` on `[0, T]`: on `(0, T)` the function `g` agrees
-with `t ↦ g x + ∫ s in x..t, f s`, which is continuous on `[0, T]`. -/
-private theorem hasDerivAt_integral_rpow_smul_comp {μ T x : ℝ} (hμ : 0 < μ) {g f : ℝ → E}
-    (hd : ∀ t ∈ Ioo 0 T, HasDerivAt g (f t) t) (hf : ContinuousOn f (Icc 0 T))
-    (hx : x ∈ Ioo 0 T) :
-    HasDerivAt (fun y ↦ ∫ v in (0 : ℝ)..1, v ^ (μ - 1) • g (y - y * v))
-      (∫ v in (0 : ℝ)..1, v ^ (μ - 1) • (1 - v) • f (x - x * v)) x := by
-  by_cases hE : CompleteSpace E
-  swap
-  · simpa only [intervalIntegral, integral_of_not_completeSpace hE, sub_self] using
-      hasDerivAt_const x (0 : E)
-  have hT : (0 : ℝ) ≤ T := (hx.1.trans hx.2).le
-  set G : ℝ → E := fun t ↦ g x + ∫ s in x..t, f s
-  have hGg : EqOn G g (Ioo 0 T) := fun t ht ↦ by
-    have hsub := Set.ordConnected_Ioo.uIcc_subset hx ht
-    simp only [G]
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s hs ↦ hd s (hsub hs))
-      ((hf.mono (hsub.trans Ioo_subset_Icc_self)).intervalIntegrable), add_sub_cancel]
-  have hGc : ContinuousOn G (Icc 0 T) := by
-    have := intervalIntegral.continuousOn_primitive_interval' (μ := volume)
-      (hf.mono (uIcc_subset_Icc ⟨le_rfl, hT⟩ ⟨hT, le_rfl⟩)).intervalIntegrable
-      (by rw [uIcc_of_le hT]; exact Ioo_subset_Icc_self hx)
-    rw [uIcc_of_le hT] at this
-    exact continuousOn_const.add this
-  have hGd (t : ℝ) (ht : t ∈ Ioo 0 T) : HasDerivAt G (f t) t :=
-    (hd t ht).congr_of_eventuallyEq (Filter.eventuallyEq_of_mem (isOpen_Ioo.mem_nhds ht) hGg)
-  refine (hasDerivAt_integral_rpow_smul_comp_of_continuousOn hμ hGc hGd hf hx).congr_of_eventuallyEq
-    ?_
-  filter_upwards [isOpen_Ioo.mem_nhds hx] with y hy
-  refine intervalIntegral.integral_congr_ae ?_
-  -- the integrands differ at most at `v = 1`
-  filter_upwards [(countable_singleton (1 : ℝ)).ae_notMem volume] with v hv1 hv
-  rw [uIoc_of_le zero_le_one] at hv
-  rw [hGg ⟨by nlinarith [hy.1, lt_of_le_of_ne hv.2 hv1], by nlinarith [hy.1, hy.2, hv.1]⟩]
-
 /-- Splitting `v^(μ - 1) = v^(μ - 1) (1 - v) + v^μ` in the rescaled fractional integral expresses
 `I^μ f(x)` through the integral with the extra factor `1 - v` and `I^(μ + 1) f(x)`. -/
 private theorem fractionalIntegral_eq_of_one_sub {μ x : ℝ} (hμ : 0 ≤ μ) {f : ℝ → E}
@@ -198,11 +148,7 @@ private theorem fractionalIntegral_eq_of_one_sub {μ x : ℝ} (hμ : 0 ≤ μ) {
   have hc : ContinuousOn (fun v : ℝ ↦ f (x - x * v)) (uIcc 0 1) := by
     refine hf.comp (by fun_prop) fun v hv ↦ ?_
     rw [uIcc_of_le zero_le_one] at hv
-    rcases le_total 0 x with h | h
-    · rw [uIcc_of_le h]
-      exact ⟨by nlinarith [hv.2], by nlinarith [hv.1]⟩
-    · rw [uIcc_of_ge h]
-      exact ⟨by nlinarith [hv.1], by nlinarith [hv.2]⟩
+    simpa [neg_add_eq_sub, uIcc_comm] using sub_mul_add_mem_uIcc (a := x) (b := 0) hv
   have hsplit : ∫ v in (0 : ℝ)..1, v ^ (μ - 1) • (1 - v) • f (x - x * v) =
       (∫ v in (0 : ℝ)..1, v ^ (μ - 1) • f (x - x * v)) -
         ∫ v in (0 : ℝ)..1, v ^ (μ + 1 - 1) • f (x - x * v) := by
@@ -235,9 +181,7 @@ theorem hasDerivAt_fractionalIntegral_add_one {μ T x : ℝ} (hμ : 0 < μ) {f :
     rw [uIcc_of_le hy.1.le]
     exact Icc_subset_Icc_right hy.2.le
   have hGd : ∀ y ∈ Ioo 0 T, HasDerivAt G (f y) y := fun y hy ↦
-    intervalIntegral.integral_hasDerivAt_right (hf.mono (hsub y hy)).intervalIntegrable
-      ((hf.mono Ioo_subset_Icc_self).stronglyMeasurableAtFilter isOpen_Ioo y hy)
-      (hf.continuousAt (Icc_mem_nhds hy.1 hy.2))
+    hf.integral_hasDerivAt_of_mem_Ioo hy
   have hGc : ContinuousOn G (Icc 0 T) := by
     have := intervalIntegral.continuousOn_primitive_interval (μ := volume) (f := f) (a := 0)
       (b := T) (by rw [uIcc_of_le hT]; exact hf.integrableOn_Icc)
@@ -247,13 +191,18 @@ theorem hasDerivAt_fractionalIntegral_add_one {μ T x : ℝ} (hμ : 0 < μ) {f :
     simpa [hG] using fractionalIntegral_add_one_of_mem_Icc hμ hGc hGd hf
       (Ioo_subset_Icc_self hy)
   have hJ := (Real.hasDerivAt_rpow_const (p := μ) (Or.inl hx.1.ne')).smul
-    ((hasDerivAt_integral_rpow_smul_comp hμ hGd hf hx).const_smul (Real.Gamma μ)⁻¹)
+    ((hasDerivAt_integral_rpow_smul_comp_of_continuousOn hμ hGc hGd hf hx).const_smul
+      (Real.Gamma μ)⁻¹)
   refine (hJ.congr_of_eventuallyEq ?_).congr_deriv ?_
   · filter_upwards [isOpen_Ioo.mem_nhds hx] with y hy
     rw [hIG y hy, fractionalIntegral_eq_rpow_smul_integral, Pi.smul_apply', Pi.smul_apply]
-  · rw [← fractionalIntegral_eq_of_one_sub hμ.le (hf.mono (hsub x hx)), hIG x hx,
-      fractionalIntegral_eq_rpow_smul_integral μ G x, smul_smul (μ / x), Real.rpow_sub_one hx.1.ne',
-      mul_div_assoc', div_mul_eq_mul_div, Pi.smul_apply]
+  · -- the coefficient identity `μ x^(μ - 1) = (μ / x) x^μ`
+    have hc : μ * x ^ (μ - 1) = μ / x * x ^ μ := by
+      rw [Real.rpow_sub_one hx.1.ne']
+      ring
+    rw [← fractionalIntegral_eq_of_one_sub hμ.le (hf.mono (hsub x hx)), hIG x hx,
+      fractionalIntegral_eq_rpow_smul_integral μ G x]
+    simp only [Pi.smul_apply, hc, mul_smul]
 
 /-- The derivative of the fractional integral of order `μ ≥ 0`: for `g` continuous on `[0, T]` with
 a derivative `g'` on `(0, T)` that is continuous on `[0, T]`,
@@ -289,7 +238,8 @@ private theorem hasDerivAt_fractionalIntegral_of_contDiffOn_one [CompleteSpace E
     ⟨hx, lt_add_one x⟩
 
 /-- For `μ ≥ 0` the fractional integral of a function of class `C^n` on `[0, ∞)` is of class `C^n`
-on `(0, ∞)`. At `0` it need not be differentiable, as `I^μ 1 = x^μ / Γ(μ + 1)` shows. -/
+on `(0, ∞)`. At `0` it need not be differentiable, as `I^μ 1 = x^μ / Γ(μ + 1)` for `0 < μ < 1`
+shows. -/
 theorem contDiffOn_fractionalIntegral {μ : ℝ} (hμ : 0 ≤ μ) {n : ℕ∞} {f : ℝ → E}
     (hf : ContDiffOn ℝ n f (Ici 0)) : ContDiffOn ℝ n (fractionalIntegral μ f) (Ioi 0) := by
   by_cases hE : CompleteSpace E
