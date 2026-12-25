@@ -194,7 +194,7 @@ theorem repBaseChange_id (X : EllObj B) : D.repBaseChange (𝟙 X) = 𝟙 (D.rep
   exact EllObj.id_base _
 
 /-- The morphism of representing schemes induced by a composite is the composite. -/
-@[reassoc]
+@[simp, reassoc]
 theorem repBaseChange_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
     D.repBaseChange (f ≫ g) = D.repBaseChange f ≫ D.repBaseChange g := by
   simp only [repBaseChange_eq_universalMap_base, ← D.universalMap_comp_universalMap]

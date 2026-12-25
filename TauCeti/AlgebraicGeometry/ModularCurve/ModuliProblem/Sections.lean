@@ -171,6 +171,13 @@ noncomputable def ofCartesianFamilyRelRepData : (ofCartesianFamily hπ).RelRepDa
   rep X := Over.mk (π X)
   representableBy X := ofCartesianFamilyRepresentableBy hπ X
 
+-- Not a `simp` lemma, so that lemmas on the bijections `(D.representableBy X).homEquiv`, such as
+-- `RelRepData.homEquiv_mapRep`, apply to `ofCartesianFamilyRelRepData`.
+/-- The scheme `F X` represents the fibre over `X` by `ofCartesianFamilyRepresentableBy`. -/
+theorem ofCartesianFamilyRelRepData_representableBy (X : EllObj B) :
+    (ofCartesianFamilyRelRepData hπ).representableBy X = ofCartesianFamilyRepresentableBy hπ X :=
+  (rfl)
+
 /-- The universal section over the base change of `X` to `F X` projects to the identity of `F X`. -/
 @[reassoc]
 theorem ofCartesianFamilyEquiv_universal_comp_map (X : EllObj B) :
