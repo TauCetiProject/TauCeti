@@ -78,7 +78,7 @@ theorem apply_mem_sup_eigenPart :
 
 include hu hcomm in
 /-- Commutation modulo the fixed subspace preserves the other weight spaces together. -/
-theorem apply_mem_eigenPart_of_commute_mod [FiniteDimensional K E]
+theorem apply_mem_eigenPart_of_commute_mod
     (h : (⨆ a : K, A.eigenspace a) = ⊤)
     (hs : ∀ v ∈ S, A v ∈ S) :
     ∀ v ∈ A.eigenPart S (· ≠ r), u v ∈ A.eigenPart S (· ≠ r) := by

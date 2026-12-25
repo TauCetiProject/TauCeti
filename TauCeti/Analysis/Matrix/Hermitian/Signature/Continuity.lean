@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.Hermitian.Signature.Basic
 public import TauCeti.Analysis.Normed.Algebra.SquareRoot
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
 import Mathlib.Analysis.Matrix.Normed
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -35,6 +36,12 @@ only sees the symmetric part of a form; on an infinite-dimensional space every n
 `0` by convention. At a degenerate member the negative index can jump, but only
 upwards: a negative-definite subspace stays negative-definite under small perturbations, so the
 negative index of any continuous family of bilinear forms is lower semicontinuous.
+
+The positive index is locally constant in the same way
+(`ContinuousLinearMap.eventually_sigPos_toBilinForm_eq_of_continuousAt`). In finite dimension
+nondegeneracy also persists nearby, so the nondegenerate forms of any prescribed signature form an
+open subset of the symmetric continuous bilinear forms
+(`ContinuousLinearMap.isOpen_setOf_nondegenerate_sigPos_sigNeg_toBilinForm`).
 
 ## References
 
@@ -176,6 +183,38 @@ theorem eventually_sigNeg_toBilinForm_eq_of_continuousAt {X : Type*} [Topologica
   filter_upwards [hHermitian.eventually_sigNeg_toQuadraticForm'_eq_of_continuousAt hA hdet]
     with y hy
   simpa only [A, LinearMap.BilinForm.sigNeg_toMatrix] using hy
+
+/-- The positive index of a continuous family of bilinear forms on a real topological vector space
+is locally constant at a symmetric nondegenerate member. As for the negative index, only symmetry
+at `x` is required, and if `E` is not finite-dimensional, both indices are `0` by convention. -/
+theorem eventually_sigPos_toBilinForm_eq_of_continuousAt {X : Type*} [TopologicalSpace X]
+    {V : X → E →L[ℝ] E →L[ℝ] ℝ} {x : X} (hsymm : (V x).toBilinForm.IsSymm)
+    (hc : ContinuousAt V x) (hnd : (V x).toBilinForm.Nondegenerate) :
+    ∀ᶠ y in 𝓝 x,
+      sigPos (V y).toBilinForm.toQuadraticMap = sigPos (V x).toBilinForm.toQuadraticMap := by
+  -- The positive index of a form is the negative index of its opposite.
+  have hneg (y : X) : (((-1 : ℝ) • V) y).toBilinForm = -(V y).toBilinForm :=
+    (map_smul toLinearMap₁₂ (-1 : ℝ) (V y)).trans (neg_one_smul ℝ (V y).toBilinForm)
+  simpa only [hneg, LinearMap.BilinMap.toQuadraticMap_neg, sigNeg_neg] using
+    eventually_sigNeg_toBilinForm_eq_of_continuousAt (V := (-1 : ℝ) • V)
+      (hneg x ▸ hsymm.neg) (hc.const_smul (-1))
+      (hneg x ▸ TauCeti.BilinForm.nondegenerate_neg_iff.mpr hnd)
+
+/-- On a finite-dimensional real space with continuous scalar multiplication, the nondegenerate
+forms with positive index `p` and negative index `q` form an open subset of the symmetric
+continuous bilinear forms. -/
+theorem isOpen_setOf_nondegenerate_sigPos_sigNeg_toBilinForm
+    [FiniteDimensional ℝ E] {p q : ℕ} :
+    IsOpen {B : {B : E →L[ℝ] E →L[ℝ] ℝ // B.toBilinForm.IsSymm} |
+      B.val.toBilinForm.Nondegenerate ∧ sigPos B.val.toBilinForm.toQuadraticMap = p ∧
+        sigNeg B.val.toBilinForm.toQuadraticMap = q} := by
+  refine isOpen_iff_mem_nhds.mpr fun B ⟨hB, hp, hq⟩ ↦ ?_
+  filter_upwards [continuous_subtypeVal.continuousAt.eventually_toBilinForm_nondegenerate hB,
+    eventually_sigPos_toBilinForm_eq_of_continuousAt (V := Subtype.val) B.property
+      continuous_subtypeVal.continuousAt hB,
+    eventually_sigNeg_toBilinForm_eq_of_continuousAt (V := Subtype.val) B.property
+      continuous_subtypeVal.continuousAt hB] with C hC hpos hneg
+  exact ⟨hC, hpos.trans hp, hneg.trans hq⟩
 
 /-- **The negative index is lower semicontinuous.** Along a family of continuous bilinear forms
 on a real topological vector space, continuous at `x`, the negative index at nearby parameters is

@@ -43,7 +43,7 @@ variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 
 section Spanning
 
-variable [FiniteDimensional K V] (h : (⨆ r : K, F.eigenspace r) = ⊤)
+variable [FiniteDimensional K D] (h : (⨆ r : K, F.eigenspace r) = ⊤)
 
 include h
 
@@ -52,8 +52,10 @@ theorem det_restrict_eq_mul_of_partition (hd : ∀ x ∈ D, F x ∈ D)
     (p q : K → Prop) (hi : ∀ r, p r → ¬q r) (hs : ∀ r, p r ∨ q r) :
     LinearMap.det (F.restrict hd) =
       LinearMap.det (F.restrict (eigenPart_mem_invtSubmodule hd p)) *
-        LinearMap.det (F.restrict (eigenPart_mem_invtSubmodule hd q)) :=
-  det_restrict_eq_mul _ _ (F.disjoint_eigenPart D hi) (eigenPart_sup_eigenPart_eq h hd hs)
+        LinearMap.det (F.restrict (eigenPart_mem_invtSubmodule hd q)) := by
+  have := Submodule.finiteDimensional_of_le (F.eigenPart_le D p)
+  have := Submodule.finiteDimensional_of_le (F.eigenPart_le D q)
+  exact det_restrict_eq_mul _ _ (F.disjoint_eigenPart D hi) (eigenPart_sup_eigenPart_eq h hd hs)
 
 /-- The parts with weights below and above one account for the full determinant.
 The part of weight one contributes a factor of one. -/
@@ -62,6 +64,7 @@ theorem det_restrict_eq_mul_eigenPart [LinearOrder K] (hd : ∀ x ∈ D, F x ∈
       LinearMap.det (F.restrict (eigenPart_mem_invtSubmodule hd (· < 1))) *
         LinearMap.det (F.restrict (eigenPart_mem_invtSubmodule hd (1 < ·))) := by
   let W := F.eigenPart D (1 ≤ ·)
+  have : FiniteDimensional K W := Submodule.finiteDimensional_of_le (F.eigenPart_le D _)
   have hw : ∀ x ∈ W, F x ∈ W := eigenPart_mem_invtSubmodule hd _
   have he : F.eigenPart W (1 < ·) = F.eigenPart D (1 < ·) :=
     F.eigenPart_eigenPart_of_imp D (p := (1 ≤ ·)) (q := (1 < ·)) (fun _ h ↦ h.le)
@@ -174,8 +177,7 @@ then the determinant on `A` is at least as large. -/
 theorem det_restrict_le_of_eigenPart_le (hp : 0 ≤ LinearMap.det (F.restrict hd)) :
     LinearMap.det (F.restrict hd) ≤ LinearMap.det (F.restrict ha) := by
   let : WellFoundedGT (Set.Iic A) :=
-    Subrelation.wf (fun h ↦ A.mapIic.symm.strictMono h)
-      (InvImage.wf A.mapIic.symm wellFounded_gt)
+    A.mapIic.symm.strictMono.wellFoundedGT
   suffices ∀ B : Set.Iic A, ∀ hb : ∀ x ∈ B.val, F x ∈ B.val,
       F.eigenPart A (· < 1) ≤ B.val → 0 ≤ LinearMap.det (F.restrict hb) →
       LinearMap.det (F.restrict hb) ≤ LinearMap.det (F.restrict ha) from

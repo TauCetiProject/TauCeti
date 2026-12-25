@@ -173,7 +173,7 @@ theorem exists_forall_N_eq_pow_smul_top_iff_forall_baseChange [IsReduced (A ⧸ 
     ((Submodule.quotEquivOfEqBot _ (F.smul_top_gr_eq_bot i)).symm ≪≫ₗ
       (quotTensorEquivQuotSMul _ I).symm).toEquiv.subsingleton
   refine Submodule.eq_bot_of_le_smul_of_le_jacobson I _ (Module.Finite.iff_fg.1 (hfin i)) ?_ hjac
-  rw [Submodule.Quotient.subsingleton_iff, Submodule.comap_subtype_eq_top] at this
+  rw [Submodule.Subquotient.subsingleton_iff] at this
   exact this.trans_eq (by rw [hF, hF, pow_succ', Submodule.mul_smul])
 
 end Ideal.DemazureFiltration

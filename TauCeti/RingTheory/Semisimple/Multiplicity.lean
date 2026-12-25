@@ -116,9 +116,12 @@ multiplicity computation needs.
 
 The same fact says that evaluation `S ⊗[k] (S →ₗ[A] M) →ₗ[A] M` has the isotypic component as its
 range: a map out of `S` lands there, and every submodule isomorphic to `S` is the range of such a
-map. This half of the uncounted decomposition needs only a commutative semiring of scalars; that
-evaluation is moreover injective, and hence an isomorphism onto the component, is proved over an
-algebraically closed field in `TauCeti/RingTheory/Semisimple/IsotypicTensor.lean`.
+map. This half of the uncounted decomposition needs only a commutative semiring of scalars. That
+evaluation is moreover injective, and hence an isomorphism onto the component, is proved in
+`TauCeti/RingTheory/Semisimple/IsotypicTensor.lean` over any field `k`, for `S` simple of any
+dimension whose `A`-linear endomorphisms are the scalars of `k`
+(`TauCeti.isotypicEval_injective_of_surjective_algebraMap`). By Schur's lemma this covers `S` simple
+and finite-dimensional over an algebraically closed field.
 
 ## Implementation notes
 
