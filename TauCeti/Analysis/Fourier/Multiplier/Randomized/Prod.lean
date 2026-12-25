@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.Multiplier.Prod
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 
 /-!
@@ -20,7 +21,7 @@ applies to real signs and unit-circle phases.
 These results let one-dimensional randomized convolution estimates act in a chosen
 coordinate of a higher-dimensional input. This is the dimension-reduction step used
 when a Haar cutoff is removed on the dilates of one Whitney cube. The estimates use the
-full inverse Fourier core, arbitrary complex Banach fibres and every nonzero exponent,
+full inverse Fourier core, arbitrary complex Banach fibres and every exponent,
 including infinity. The product lifting uses `Real.fourierInv_prod_fst_apply` and
 iterated `eLpNorm`s. No operator-norm measurability of the symbols is required.
 
@@ -90,7 +91,7 @@ theorem eLpNorm_randomized_fourierInv_comp_linearIsometryEquiv_le
 unused Euclidean frequencies. The bound is independent of the added dimension. -/
 theorem eLpNorm_randomized_fourierInv_prod_fst_le
     {m : ι → E → X →L[ℂ] Y} (hm : ∀ i, IsFourierSymbol volume (m i))
-    (hr : ∀ i, AEStronglyMeasurable (r i) ν) (hp : p ≠ 0)
+    (hr : ∀ i, AEStronglyMeasurable (r i) ν)
     (h : ∀ (a : E → X), Integrable a → MemLp (𝓕⁻ a) p volume →
       eLpNorm (fun z : E × Ω ↦ ∑ i, r i z.2 •
         𝓕⁻ (fun ξ ↦ m i ξ (a ξ)) z.1) p (volume.prod ν) ≤
@@ -111,6 +112,9 @@ theorem eLpNorm_randomized_fourierInv_prod_fst_le
   have hF : AEStronglyMeasurable F (volume.prod ν) :=
     Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
       (hr i).comp_snd.smul (hi i).continuous_fourierInv.aestronglyMeasurable.comp_fst
+  by_cases hp : p = 0
+  · subst p
+    exact (eLpNorm_exponent_zero hF).le.trans zero_le
   have hP : MeasurePreserving
       (fun z : D × (E × Ω) ↦ (toLp 2 (z.2.1, z.1), z.2.2))
       (volume.prod (volume.prod ν)) (volume.prod ν) :=
@@ -121,10 +125,8 @@ theorem eLpNorm_randomized_fourierInv_prod_fst_le
   have hsec := (hAp.comp_measurePreserving Measure.measurePreserving_swap).ae_memLp_prod_right
   have hA := ha.comp_toLp_prod
   have hin (x : E) (y : D) : 𝓕⁻ a (toLp 2 (x, y)) =
-      𝓕⁻ (fun ξ ↦ 𝓕⁻ (fun η ↦ a (toLp 2 (ξ, η))) y) x := by
-    simpa only [Real.fourierInv_eq_fourier_neg, Function.comp_def,
-      WithLp.addEquiv_apply, WithLp.addEquiv_symm_apply, toLp_ofLp, ← toLp_neg, Prod.neg_mk] using
-      Real.fourier_comp_addEquiv_symm_apply_snd hA (-x) (-y)
+      𝓕⁻ (fun ξ ↦ 𝓕⁻ (fun η ↦ a (toLp 2 (ξ, η))) y) x :=
+    Real.fourierInv_prod_fst_apply (m := fun _ ↦ ContinuousLinearMap.id ℂ X) ha ha x y
   rw [← eLpNorm_comp_measurePreserving hF hP,
     eLpNorm_prod_eq_eLpNorm_eLpNorm (hF.comp_measurePreserving hP)]
   rw [← eLpNorm_comp_measurePreserving ha.continuous_fourierInv.aestronglyMeasurable
@@ -146,7 +148,7 @@ same constant. In particular it acts in a chosen Euclidean coordinate, independe
 of the other coordinates. -/
 theorem eLpNorm_randomized_fourierInv_comp_inner_le
     {m : ι → ℝ → X →L[ℂ] Y} (hm : ∀ i, IsFourierSymbol volume (m i))
-    (hr : ∀ i, AEStronglyMeasurable (r i) ν) (hp : p ≠ 0)
+    (hr : ∀ i, AEStronglyMeasurable (r i) ν)
     (h : ∀ (a : ℝ → X), Integrable a → MemLp (𝓕⁻ a) p volume →
       eLpNorm (fun z : ℝ × Ω ↦ ∑ i, r i z.2 •
         𝓕⁻ (fun ξ ↦ m i ξ (a ξ)) z.1) p (volume.prod ν) ≤
@@ -156,23 +158,10 @@ theorem eLpNorm_randomized_fourierInv_comp_inner_le
     eLpNorm (fun z : E × Ω ↦ ∑ i, r i z.2 •
       𝓕⁻ (fun ξ ↦ m i ⟪ξ, v⟫ (a ξ)) z.1) p (volume.prod ν) ≤
         C * eLpNorm (𝓕⁻ a) p volume := by
-  let K := ℝ ∙ v
-  let A : WithLp 2 (ℝ × Kᗮ) ≃ₗᵢ[ℝ] E :=
-    (LinearIsometryEquiv.withLpProdCongr 2
-      (LinearIsometryEquiv.toSpanUnitSingleton v hv)
-      (LinearIsometryEquiv.refl ℝ Kᗮ)).trans K.orthogonalDecomposition.symm
-  have hA (ξ : WithLp 2 (ℝ × Kᗮ)) : ⟪A ξ, v⟫ = ξ.fst := by
-    have horth : ⟪(ξ.snd : E), v⟫ = 0 :=
-      Submodule.mem_orthogonal_singleton_iff_inner_left.mp ξ.snd.property
-    simp [A, LinearIsometryEquiv.withLpProdCongr_apply,
-      Submodule.orthogonalDecomposition_symm_apply, inner_add_left,
-      real_inner_smul_left, hv, horth]
-  have hfst (ξ : E) : (A.symm ξ).fst = ⟪ξ, v⟫ := by
-    simpa only [A.apply_symm_apply] using (hA (A.symm ξ)).symm
   have hb := eLpNorm_randomized_fourierInv_comp_linearIsometryEquiv_le
     (fun i ↦ isFourierSymbol_prod_fst_iff.mpr (hm i)) hr
-    (fun b hb hbp ↦ eLpNorm_randomized_fourierInv_prod_fst_le hm hr hp h hb hbp)
-    A.symm ha hap
-  simpa only [hfst] using hb
+    (fun b hb hbp ↦ eLpNorm_randomized_fourierInv_prod_fst_le hm hr h hb hbp)
+    (lineOrthogonalIsometry v hv).symm ha hap
+  simpa only [lineOrthogonalIsometry_symm_fst, real_inner_comm v] using hb
 
 end TauCeti
