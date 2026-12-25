@@ -28,9 +28,9 @@ Euler characteristic `1`. Collapse is not used to compare complexes beyond this 
 ## References
 
 * D. Kozlov, *Combinatorial Algebraic Topology*, Springer (2008), Definition 3.18, p. 45 (Euler
-  characteristic as the alternating count of simplices) and Definition 6.13, p. 94 (elementary collapse:
-  removing a maximal simplex together with a codimension-one face lying in no other maximal
-  simplex).
+  characteristic as the alternating count of simplices) and Definition 6.13, p. 94 (elementary
+  collapse: removing a maximal simplex together with a codimension-one face lying in no other
+  maximal simplex).
 -/
 
 public section
