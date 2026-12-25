@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Contour.Cycle.Basic
 public import TauCeti.Analysis.Contour.Winding.UnboundedComponent
 import TauCeti.Analysis.Contour.Cycle.Trace
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.LocallyConstant
+import TauCeti.Topology.LocallyConstant.Algebra
 
 /-!
 # Winding numbers and trace-zero weights of contour cycles
@@ -177,20 +178,7 @@ theorem isLocallyConstant_windingNumber (C : Cycle) :
       γ.absolutelyContinuousOnInterval.isLocallyConstant_windingNumber γ.source_eq_target
     exact (IsLocallyConstant.const (FreeAddCommGroup.coeff γ C : ℂ)).mul
       (hlocal.comp_continuous hinclusion)
-  have hsum_aux : ∀ (s : Finset AbsolutelyContinuousClosedCurve),
-      s ⊆ FreeAddCommGroup.support C →
-        IsLocallyConstant (fun z : {z : ℂ // z ∉ trace C} ↦
-          ∑ γ ∈ s, (FreeAddCommGroup.coeff γ C : ℂ) *
-            TauCeti.Contour.windingNumber γ γ.a γ.b z) := by
-    intro s hs
-    induction s using Finset.induction_on with
-    | empty => exact IsLocallyConstant.of_constant _ fun _ _ ↦ rfl
-    | @insert γ s hγs ih =>
-        have hγC : γ ∈ FreeAddCommGroup.support C := hs (Finset.mem_insert_self γ s)
-        have hsC : s ⊆ FreeAddCommGroup.support C := fun _ h ↦ hs (Finset.mem_insert_of_mem h)
-        simpa only [Finset.sum_insert hγs] using
-          (hterm γ hγC).comp₂ (ih hsC) (fun x y : ℂ ↦ x + y)
-  have hsum := hsum_aux (FreeAddCommGroup.support C) Subset.rfl
+  have hsum := IsLocallyConstant.finsetSum (FreeAddCommGroup.support C) hterm
   have heq : (fun z : {z : ℂ // z ∉ trace C} ↦ windingNumber z C) =
       fun z : {z : ℂ // z ∉ trace C} ↦ ∑ γ ∈ FreeAddCommGroup.support C,
         (FreeAddCommGroup.coeff γ C : ℂ) *
