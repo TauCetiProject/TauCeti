@@ -59,6 +59,9 @@ over any commutative ring (`SimpleGraph.sum_neighborFinset_degree_add_sum_compl`
 * `SimpleGraph.degree_eq_of_pretransitive`: a pretransitive graph action makes degrees equal.
 * `SimpleGraph.neighborSet_nontrivial_iff_one_lt_degree`: a vertex has at least two neighbours
   exactly when its degree exceeds `1`.
+* `SimpleGraph.exists_neighborSet_eq_singleton_iff_degree_eq_one`,
+  `SimpleGraph.neighborSet_eq_singleton_iff_adj_and_degree_eq_one`: the neighbour set is a
+  singleton exactly when the degree is one.
 * `SimpleGraph.exists_injective_adj_ne_of_lt_degree`: a vertex of degree greater than `k` has an
   injective `Fin k`-indexed family of neighbours, all different from any given vertex.
 * `SimpleGraph.exists_adj_adj_ne_of_three_le_degree`: the case `k = 2`, as two distinct
@@ -149,6 +152,24 @@ theorem neighborSet_nontrivial_iff_one_lt_degree {V : Type*} {G : SimpleGraph V}
     (G.neighborSet v).Nontrivial ↔ 1 < G.degree v := by
   rw [← card_neighborFinset_eq_degree, Finset.one_lt_card_iff_nontrivial, ← Finset.nontrivial_coe,
     coe_neighborFinset]
+
+/-- The neighbour set of `u` is a singleton exactly when `u` has degree one. -/
+theorem exists_neighborSet_eq_singleton_iff_degree_eq_one {V : Type*} {G : SimpleGraph V} {u : V}
+    [Fintype (G.neighborSet u)] : (∃ w, G.neighborSet u = {w}) ↔ G.degree u = 1 := by
+  rw [← Set.ncard_eq_one, ncard_neighborSet]
+
+/-- The only neighbour of `u` is `v` exactly when `u` is adjacent to `v` and has degree one. -/
+theorem neighborSet_eq_singleton_iff_adj_and_degree_eq_one {V : Type*} {G : SimpleGraph V}
+    {u v : V} [Fintype (G.neighborSet u)] :
+    G.neighborSet u = {v} ↔ G.Adj u v ∧ G.degree u = 1 := by
+  rw [← exists_neighborSet_eq_singleton_iff_degree_eq_one]
+  constructor
+  · intro h
+    exact ⟨(G.mem_neighborSet u v).1 (h ▸ Set.mem_singleton v), v, h⟩
+  · rintro ⟨huv, w, hw⟩
+    have hvw : v = w := by
+      simpa [hw] using (G.mem_neighborSet u v).2 huv
+    rw [hw, hvw]
 
 /-- **Two distinct neighbours of `v` other than a given vertex `x`, from a degree of at least
 three.** -/
