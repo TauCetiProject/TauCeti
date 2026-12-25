@@ -12,6 +12,9 @@ import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import TauCeti.Algebra.Group.Subgroup.Sdiff
+import TauCeti.Data.Fin.Basic
+import TauCeti.LinearAlgebra.Basis.Flag
+import TauCeti.LinearAlgebra.Submodule.Basic
 import TauCeti.LinearAlgebra.Submodule.CardFinrank
 import TauCeti.Order.Fin.Basic
 
@@ -77,8 +80,6 @@ theorem card_partialFlag_le_eq_prod_gaussianBinomial (U : Submodule K V)
         uniq := fun _ ↦ Subtype.ext (Subsingleton.elim _ _) }
     rw [Nat.card_unique, Fin.prod_univ_zero]
   | succ k ih =>
-    have : Finite U := Module.finite_of_finite K
-    have : Finite (Submodule K U) := .of_injective _ SetLike.coe_injective
     have : Finite (Set.Iic U) := .of_equiv _ U.mapIic.toEquiv
     -- the largest subspace of the chain, of dimension `d k`
     let Top := {Y : Submodule K V // Y ≤ U ∧ finrank K Y = d (Fin.last k).castSucc}
@@ -213,7 +214,7 @@ theorem card_basis_toFlag_eq [FiniteDimensional K V] {n : ℕ} (hn : finrank K V
       Module.natCard_eq_pow_finrank (K := K) (V := W i.castSucc), hdim, hdim, Fin.val_succ,
       Fin.val_castSucc, pow_succ, Nat.mul_sub_one]
   rw [Nat.card_eq_of_bijective f hf, Nat.card_pi, prod_congr rfl fun i _ ↦ hcard i,
-    prod_mul_distrib, prod_pow_eq_pow_sum, Fin.sum_univ_eq_sum_range (fun i ↦ i) n, sum_range_id,
-    Nat.choose_two_right, prod_const, card_univ, Fintype.card_fin]
+    prod_mul_distrib, prod_pow_eq_pow_sum, Fin.sum_val_eq_choose_two, prod_const, card_univ,
+    Fintype.card_fin]
 
 end TauCeti

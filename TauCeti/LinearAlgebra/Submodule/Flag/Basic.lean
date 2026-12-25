@@ -13,7 +13,6 @@ import Mathlib.RingTheory.Artinian.Module
 import TauCeti.Data.Fin.FlagRange
 import TauCeti.LinearAlgebra.Basis.Flag
 import TauCeti.LinearAlgebra.Dimension.CovBy
-import TauCeti.LinearAlgebra.LinearIndependent.Recursion
 
 /-!
 # Complete flags of a finite-dimensional vector space
@@ -34,8 +33,6 @@ Every complete flag is the flag `b.toFlag` of a basis `b`, and `b` is *adapted* 
 
 ## Main results
 
-* `Module.Basis.flag_eq_iff`: `b.flag = W` exactly when `b i ∈ W (i + 1) \ W i` for all `i`.
-* `Module.Basis.exists_flag_eq`: vectors `v i ∈ W (i + 1) \ W i` form a basis with flag `W`.
 * `Flag.exists_basis_toFlag_eq`: every complete flag is the flag of a basis.
 * `Flag.existsUnique_mem_finrank_eq`: a complete flag has exactly one member of each dimension.
 * `Module.Basis.toFlag_eq_iff`: the bases adapted to a complete flag.
@@ -50,32 +47,6 @@ public section
 open Module Submodule
 
 variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] {n : ℕ}
-
-namespace Module.Basis
-
-/-- Let `W₀ ≤ W₁ ≤ ⋯ ≤ Wₙ` be subspaces with `dim Wᵢ = i`. A basis `b` has the flag `W` exactly when
-`bᵢ ∈ Wᵢ₊₁ \ Wᵢ` for every `i < n`. -/
-theorem flag_eq_iff (b : Basis (Fin n) K V) {W : Fin (n + 1) → Submodule K V} (hW : Monotone W)
-    (hdim : ∀ i, finrank K (W i) = i) :
-    b.flag = W ↔ ∀ i : Fin n, b i ∈ W i.succ ∧ b i ∉ W i.castSucc := by
-  refine ⟨fun h i ↦ by simp [← h], fun h ↦ funext fun k ↦ ?_⟩
-  have : FiniteDimensional K V := b.finiteDimensional_of_finite
-  refine eq_of_le_of_finrank_eq (b.flag_le_iff.2 fun i hi ↦ ?_) (by rw [finrank_flag, hdim])
-  exact hW (Fin.castSucc_lt_iff_succ_le.1 hi) (h i).1
-
-/-- Let `W₀ ≤ W₁ ≤ ⋯ ≤ Wₙ` be subspaces of an `n`-dimensional space with `dim Wᵢ = i`. Vectors
-`vᵢ ∈ Wᵢ₊₁ \ Wᵢ`, one for each `i < n`, form a basis, whose flag is `W`. -/
-theorem exists_flag_eq [FiniteDimensional K V] (hn : finrank K V = n)
-    {W : Fin (n + 1) → Submodule K V} (hW : Monotone W) (hdim : ∀ i, finrank K (W i) = i)
-    {v : Fin n → V} (hv : ∀ i : Fin n, v i ∈ W i.succ ∧ v i ∉ W i.castSucc) :
-    ∃ b : Basis (Fin n) K V, ⇑b = v ∧ b.flag = W := by
-  have hli : LinearIndependent K v := TauCeti.linearIndependent_of_notMem_span_Iio fun i hi ↦
-    (hv i).2 <| span_le.2 (Set.forall_mem_image.2 fun j hj ↦
-      hW (Fin.succ_le_castSucc_iff.2 hj) (hv j).1) hi
-  have hb : ⇑(basisOfLinearIndependentOfCardEqFinrank' v hli (by simp [hn])) = v := by simp
-  exact ⟨_, hb, (flag_eq_iff _ hW hdim).2 (by simpa only [hb] using hv)⟩
-
-end Module.Basis
 
 namespace Flag
 
