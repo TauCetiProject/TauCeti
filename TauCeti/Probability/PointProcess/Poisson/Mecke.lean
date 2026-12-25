@@ -36,6 +36,9 @@ Poisson sampling applies. For σ-finite `Λ` this identifies the Campbell measur
 measure `C(B × L) = 𝔼[N(B) 1{N ∈ L}]` on `X × Measure X`, as the image of `Λ ⊗ P` under
 `(x, ω) ↦ (x, N ω + δ_x)`.
 
+The second moment of Poisson integrals needs no σ-finiteness: for `f = 1_B` with `Λ(B) < ∞` it is
+the Mecke equation on `B`, and for `Λ(B) = ∞` the count `N(B)` is almost surely infinite.
+
 ## Main results
 
 * `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_measure_mul`:
@@ -44,7 +47,7 @@ measure `C(B × L) = 𝔼[N(B) 1{N ∈ L}]` on `X × Measure X`, as the image of
   Poisson random measure with σ-finite intensity.
 * `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_mecke`: the Mecke equation.
 * `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_lintegral_mul_lintegral`: the second
-  moment `𝔼[∫ f dN ∫ g dN] = ∫ f dΛ ∫ g dΛ + ∫ f g dΛ`.
+  moment `𝔼[∫ f dN ∫ g dN] = ∫ f dΛ ∫ g dΛ + ∫ f g dΛ`, for every intensity `Λ`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.ae_notMem_of_prod_eq_zero`: almost surely no two
   distinct atoms of `N` form a pair in a given `Λ ⊗ Λ`-null set.
 
@@ -258,32 +261,79 @@ theorem IsPoissonRandomMeasure.lintegral_mecke [SigmaFinite Λ] (h : IsPoissonRa
   rw [h.campbellMeasure_eq_map, lintegral_map hf hm] at hC
   exact hC.symm.trans (lintegral_prod _ (hf.comp hm).aemeasurable)
 
-/-- **Second moment of Poisson integrals**: for a Poisson random measure `N` with σ-finite
-intensity `Λ` and measurable `f, g ≥ 0`, `𝔼[∫ f dN ∫ g dN] = ∫ f dΛ ∫ g dΛ + ∫ f g dΛ`, an identity
-in `ℝ≥0∞`. -/
-theorem IsPoissonRandomMeasure.lintegral_lintegral_mul_lintegral [SigmaFinite Λ]
-    (h : IsPoissonRandomMeasure P N Λ) {f g : X → ℝ≥0∞} (hf : Measurable f) (hg : Measurable g) :
-    ∫⁻ ω, (∫⁻ x, f x ∂N ω) * ∫⁻ x, g x ∂N ω ∂P =
-      (∫⁻ x, f x ∂Λ) * (∫⁻ x, g x ∂Λ) + ∫⁻ x, f x * g x ∂Λ := by
+/-- The second moment formula for the indicator of a measurable set `B` and a measurable `g`. For
+`Λ B < ∞` this is the Mecke equation on `B`; for `Λ B = ∞` the count `N(B)` is almost surely
+infinite. -/
+private theorem IsPoissonRandomMeasure.lintegral_measure_mul_lintegral
+    (h : IsPoissonRandomMeasure P N Λ) {B : Set X} (hB : MeasurableSet B) {g : X → ℝ≥0∞}
+    (hg : Measurable g) :
+    ∫⁻ ω, N ω B * ∫⁻ x, g x ∂N ω ∂P = Λ B * (∫⁻ x, g x ∂Λ) + ∫⁻ x in B, g x ∂Λ := by
   have := h.isProbabilityMeasure
   have hG : Measurable fun μ : Measure X ↦ ∫⁻ x, g x ∂μ := Measure.measurable_lintegral hg
-  have hGN : Measurable fun ω ↦ ∫⁻ x, g x ∂N ω := hG.comp h.measurable
-  -- Write the product as one integral against `N` and apply the Mecke equation.
-  calc
-    ∫⁻ ω, (∫⁻ x, f x ∂N ω) * ∫⁻ x, g x ∂N ω ∂P
-        = ∫⁻ ω, ∫⁻ x, f x * ∫⁻ y, g y ∂N ω ∂N ω ∂P := by
-          simp_rw [lintegral_mul_const _ hf]
-    _ = ∫⁻ x, ∫⁻ ω, f x * ∫⁻ y, g y ∂(N ω + Measure.dirac x) ∂P ∂Λ :=
-          h.lintegral_mecke (f := fun x μ ↦ f x * ∫⁻ y, g y ∂μ)
-            ((hf.comp measurable_fst).mul (hG.comp measurable_snd))
-    _ = ∫⁻ x, f x * (∫⁻ y, g y ∂Λ) + f x * g x ∂Λ := by
-          refine lintegral_congr fun x ↦ ?_
-          simp_rw [lintegral_add_measure, lintegral_dirac' x hg]
-          rw [lintegral_const_mul _ (hGN.add_const (g x)),
-            lintegral_add_right _ measurable_const, h.lintegral_lintegral hg.aemeasurable,
-            lintegral_const, measure_univ, mul_one, mul_add]
-    _ = _ := by
-          rw [lintegral_add_left (hf.mul_const _), lintegral_mul_const _ hf]
+  have hmean := h.lintegral_lintegral hg.aemeasurable
+  by_cases hΛB : Λ B = ∞
+  · have hae : (fun ω ↦ N ω B * ∫⁻ x, g x ∂N ω) =ᵐ[P] fun ω ↦ ∞ * ∫⁻ x, g x ∂N ω :=
+      (h.ae_eq_top hB hΛB).mono fun ω hω ↦ by simp only [hω]
+    rw [lintegral_congr_ae hae, lintegral_const_mul ∞ (f := fun ω ↦ ∫⁻ x, g x ∂N ω)
+      (hG.comp h.measurable), hmean, hΛB]
+    rcases eq_or_ne (∫⁻ x, g x ∂Λ) 0 with h0 | h0
+    · have h0' : ∫⁻ x in B, g x ∂Λ = 0 := nonpos_iff_eq_zero.1 (h0 ▸ setLIntegral_le_lintegral B g)
+      rw [h0, h0', add_zero]
+    · rw [ENNReal.top_mul h0, top_add]
+  · rw [h.lintegral_measure_mul hB hΛB hG]
+    simp_rw [lintegral_add_measure, lintegral_dirac' _ hg]
+    simp_rw [lintegral_add_right _ measurable_const, hmean, lintegral_const, measure_univ, mul_one]
+    rw [lintegral_add_left measurable_const, setLIntegral_const, mul_comm]
+
+/-- **Second moment of Poisson integrals**: for a Poisson random measure `N` with intensity `Λ`
+and `f, g ≥ 0`, `𝔼[∫ f dN ∫ g dN] = ∫ f dΛ ∫ g dΛ + ∫ f g dΛ`, an identity in `ℝ≥0∞` with no
+integrability or σ-finiteness assumption. -/
+theorem IsPoissonRandomMeasure.lintegral_lintegral_mul_lintegral
+    (h : IsPoissonRandomMeasure P N Λ) {f g : X → ℝ≥0∞} (hf : AEMeasurable f Λ)
+    (hg : AEMeasurable g Λ) :
+    ∫⁻ ω, (∫⁻ x, f x ∂N ω) * ∫⁻ x, g x ∂N ω ∂P =
+      (∫⁻ x, f x ∂Λ) * (∫⁻ x, g x ∂Λ) + ∫⁻ x, f x * g x ∂Λ := by
+  -- Almost surely `f` and `g` agree `N ω`-almost everywhere with measurable functions.
+  wlog hm : Measurable f ∧ Measurable g generalizing f g
+  · have hae {u v : X → ℝ≥0∞} (huv : u =ᵐ[Λ] v) :
+        (fun ω ↦ ∫⁻ x, u x ∂N ω) =ᵐ[P] fun ω ↦ ∫⁻ x, v x ∂N ω := by
+      rw [← h.intensity_eq, Measure.intensity_def] at huv
+      exact (Measure.ae_ae_of_ae_bind h.measurable.aemeasurable huv).mono
+        fun _ hω ↦ lintegral_congr_ae hω
+    refine (lintegral_congr_ae ((hae hf.ae_eq_mk).mul (hae hg.ae_eq_mk))).trans
+      ((this hf.measurable_mk.aemeasurable hg.measurable_mk.aemeasurable
+        ⟨hf.measurable_mk, hg.measurable_mk⟩).trans ?_)
+    rw [lintegral_congr_ae hf.ae_eq_mk, lintegral_congr_ae hg.ae_eq_mk]
+    exact congrArg _ (lintegral_congr_ae (hf.ae_eq_mk.mul hg.ae_eq_mk)).symm
+  obtain ⟨hf, hg⟩ := hm
+  have hmeas {u : X → ℝ≥0∞} (hu : Measurable u) :
+      Measurable fun ω ↦ (∫⁻ x, u x ∂N ω) * ∫⁻ x, g x ∂N ω :=
+    ((Measure.measurable_lintegral hu).comp h.measurable).mul
+      ((Measure.measurable_lintegral hg).comp h.measurable)
+  have hmul {u : X → ℝ≥0∞} (hu : Measurable u) : Measurable fun x ↦ u x * g x := hu.mul hg
+  refine Measurable.ennreal_induction (motive := fun u ↦
+    ∫⁻ ω, (∫⁻ x, u x ∂N ω) * ∫⁻ x, g x ∂N ω ∂P =
+      (∫⁻ x, u x ∂Λ) * (∫⁻ x, g x ∂Λ) + ∫⁻ x, u x * g x ∂Λ)
+    (fun c B hB ↦ ?_) (fun u v _ hu _ ihu ihv ↦ ?_) (fun u hu hmono ih ↦ ?_) hf
+  · have hB' : Measurable fun ω ↦ N ω B * ∫⁻ x, g x ∂N ω := by
+      simpa [lintegral_indicator_one hB] using hmeas (measurable_one.indicator hB)
+    simp_rw [← indicator_mul_left, lintegral_indicator_const hB, lintegral_indicator hB,
+      lintegral_const_mul c hg, mul_assoc]
+    rw [lintegral_const_mul c hB', h.lintegral_measure_mul_lintegral hB hg, mul_add]
+  · simp_rw [Pi.add_apply, lintegral_add_left hu, add_mul]
+    rw [lintegral_add_left (hmeas hu), lintegral_add_left (hmul hu), ihu, ihv]
+    ring
+  · have hmono' (ν : Measure X) : Monotone fun n ↦ ∫⁻ x, u n x ∂ν :=
+      fun _ _ hmn ↦ lintegral_mono (hmono hmn)
+    simp_rw [lintegral_iSup hu hmono, ENNReal.iSup_mul]
+    rw [lintegral_iSup (fun n ↦ hmeas (hu n))
+        fun _ _ hmn ω ↦ mul_le_mul_left (hmono' (N ω) hmn) _,
+      lintegral_iSup (fun n ↦ hmul (hu n)) fun _ _ hmn x ↦ mul_le_mul_left (hmono hmn x) _]
+    have h₁ : Monotone fun n ↦ (∫⁻ x, u n x ∂Λ) * ∫⁻ x, g x ∂Λ :=
+      fun _ _ hmn ↦ mul_le_mul_left (hmono' Λ hmn) _
+    have h₂ : Monotone fun n ↦ ∫⁻ x, u n x * g x ∂Λ :=
+      fun _ _ hmn ↦ lintegral_mono fun x ↦ mul_le_mul_left (hmono hmn x) _
+    exact (iSup_congr ih).trans (ENNReal.iSup_add_iSup_of_monotone h₁ h₂).symm
 
 /-- The mass that `μ` restricted to `S` gives to the partners `y` of `x` in `T`, scaled by
 `(1 + μ S)⁻¹` so that it is the evaluation of a finite kernel. -/
