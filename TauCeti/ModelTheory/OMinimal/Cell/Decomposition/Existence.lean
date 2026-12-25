@@ -9,6 +9,7 @@ public import Mathlib.Topology.GDelta.Basic
 public import Mathlib.Topology.Order.Basic
 public import TauCeti.ModelTheory.OMinimal.Cell.Decomposition.Basic
 import Mathlib.Order.Interval.Set.Infinite
+import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.Topology.Order.DenselyOrdered
 import TauCeti.Geometry.RealAlgebraic.Stack.Band
 import TauCeti.ModelTheory.OMinimal.Cell.Chart
@@ -107,24 +108,14 @@ private theorem Definable.exists_cut [Nonempty R] {J : Set (Fin (n + 1) → R)}
   have hGx (x : Fin n → R) : fiber G x = upperBounds (fiber J x) := by
     ext t
     simp [G, upperBounds]
-  let Y : Set (Fin (n + 1) → R) := G ∩ {z | (fiber J (Fin.tail z)).Nonempty}
-  have hY : S.Definable (n + 1) Y := hG.inter hJ.setOf_mem_fiber.exists_cons
-  have hYx {x : Fin n → R} (hx : (fiber J x).Nonempty) :
-      fiber Y x = upperBounds (fiber J x) := by
-    rw [← hGx]
-    ext t
-    simpa [Y] using fun _ => hx
-  obtain ⟨g, hg, hleast⟩ : ∃ g : (Fin n → R) → R, S.DefinableFunOn g univ ∧
-      ∀ x, (fiber Y x).Nonempty → IsLeast (fiber Y x) (g x) := by
-    refine hY.exists_isLeast_fiber fun x (⟨t, ht⟩ : (fiber Y x).Nonempty) => ?_
-    have hx : (fiber J x).Nonempty := by simpa using ht.2
-    simp only [hYx hx]
-    exact (hJ.setOf_cons_mem x).exists_isLUB hx ⟨t, (hYx hx).subset ht⟩
+  obtain ⟨g, hg, hleast⟩ := hG.exists_isLeast_fiber
   refine ⟨g, hg, fun x hx hne => ?_⟩
   obtain ⟨t, ht⟩ := (ne_univ_iff_exists_notMem _).1 hne
   have hlub : IsLUB (fiber J x) (g x) := by
-    have h := hleast x (hYx hx ▸ ⟨t, fun s hs => le_of_not_ge fun h => ht (hlow x h hs)⟩)
-    rwa [hYx hx] at h
+    have h : (∃ t, IsLeast (fiber G x) t) → IsLeast (fiber G x) (g x) := hleast x
+    rw [hGx] at h
+    exact h ((hJ.setOf_cons_mem x).exists_isLUB hx
+      ⟨t, fun s hs => le_of_not_ge fun h => ht (hlow x h hs)⟩)
   refine ⟨fun s hs => ?_, hlub.1⟩
   obtain ⟨u, hu, hsu, -⟩ := hlub.exists_between hs
   exact hlow x hsu.le hu
@@ -183,7 +174,6 @@ private def HasBoundedFibers (S : OMinimalStructure R) (n : ℕ) : Prop :=
 cells of lower dimension. -/
 private theorem HasDecompositions.isNowhereDense (hI : S.HasDecompositions n)
     {s : Set (Fin n → R)} (hs : S.Definable n s) (h : interior s = ∅) : IsNowhereDense s := by
-  have : Nontrivial R := let ⟨t, ht⟩ := exists_gt (Classical.arbitrary R); ⟨_, _, ht.ne⟩
   obtain ⟨𝒟, h𝒟, hsub⟩ := hI {s} (finite_singleton s) (by simpa using hs)
   have hfin : {C ∈ 𝒟 | C ⊆ s}.Finite := h𝒟.finite.subset (sep_subset _ _)
   refine (IsNowhereDense.biUnion (u := hfin.toFinset) (f := id) fun C hC => ?_).mono
@@ -469,11 +459,9 @@ private theorem IsCell.encard_fiber_eq {d : ℕ} {C : Set (Fin n → R)} (hC : S
   obtain ⟨k, hk⟩ := (hfin y).exists_encard_eq_coe
   let U : Set (Fin n → R) := {x | (fiber Y x).encard = k}
   have hU : S.Definable n U := hY.setOf_encard_eq k
-  have hopen (V : Set ℕ∞) : IsOpen (Subtype.val ⁻¹' {x | (fiber Y x).encard ∈ V} : Set C) :=
-    isOpen_iff_mem_nhds.2 fun x hx => continuous_subtypeVal.continuousAt.preimage_mem_nhds
-      ((hloc x x.property).mono fun y hy => by
-        rw [mem_ofPred_eq, hy]
-        exact hx)
+  have hopen : IsLocallyConstant fun x : C => (fiber Y x).encard :=
+    (IsLocallyConstant.iff_eventually_eq _).2 fun x =>
+      continuous_subtypeVal.continuousAt.eventually (hloc x x.property)
   rw [hk]
   exact (hC.subset_or_subset hU (V := Uᶜ) (hopen {(k : ℕ∞)}) (hopen {(k : ℕ∞)}ᶜ) (by simp)
     (disjoint_compl_right.mono inter_subset_right inter_subset_right)).resolve_right
@@ -522,11 +510,9 @@ private theorem Definable.exists_isDefinableStack (hI : S.HasDecompositions n)
       simpa [eq_empty_iff_forall_notMem] using hN x⟩⟩
   | succ N ih =>
     -- Split off the least element `f x` of each nonempty fibre of `Y`.
-    obtain ⟨f, hf, hmin⟩ : ∃ f : (Fin n → R) → R, S.DefinableFunOn f univ ∧
-        ∀ x, (fiber Y x).Nonempty → IsLeast (fiber Y x) (f x) :=
-      hY.exists_isLeast_fiber fun x hx =>
-        let ⟨t, ht, h⟩ := exists_min_image _ id (finite_of_encard_le_coe (hN x)) hx
-        ⟨t, ht, h⟩
+    obtain ⟨f, hf, hleast⟩ := hY.exists_isLeast_fiber
+    have hmin (x : Fin n → R) (hx : (fiber Y x).Nonempty) : IsLeast (fiber Y x) (f x) :=
+      hleast x (exists_min_image _ id (finite_of_encard_le_coe (hN x)) hx)
     have hYf (x : Fin n → R) : fiber (Y \ {z | Fin.tail z ∈ univ ∧ z 0 = f (Fin.tail z)}) x =
         fiber Y x \ {f x} := by
       ext t
@@ -729,7 +715,6 @@ private theorem DefinableFunOn.exists_mem_continuousAt (hI : S.HasDecompositions
     fun_prop
   obtain ⟨I, hI', V, hV, hIV⟩ := mem_nhds_prod_iff.1 (hcont.continuousAt.preimage_mem_nhds
     (x := (z₀ 0, Fin.tail z₀)) (hU.mem_nhds (by simpa using hz₀)))
-  have : Nontrivial R := let ⟨t, ht⟩ := exists_gt (z₀ 0); ⟨_, _, ht.ne⟩
   obtain ⟨a, haV, ha⟩ := ((hN₁.union hN₂).union hN₃).exists_mem_notMem
     isOpen_interior ⟨_, mem_interior_iff_mem_nhds.2 hV⟩
   simp only [mem_union, not_or] at ha

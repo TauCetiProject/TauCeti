@@ -35,9 +35,11 @@ over any linear order.
 
 The topology of `R` is arbitrary in the definition. The topological results (cells are locally
 closed, cells of dimension `n` in `Rⁿ` are open, and the projection of a cell onto its image is an
-open map) assume that the topology is order-closed (`OrderClosedTopology R`). For nonemptiness, for
-the uniqueness of the dimension and for the projection of a cell being a cell, `R` is a nonempty
-dense linear order without endpoints, so that every fibre of a band is infinite.
+open map) assume that the topology is order-closed (`OrderClosedTopology R`). That cells of
+dimension less than `n` in `Rⁿ` have empty interior and are nowhere dense is proved for the order
+topology of a nontrivial dense linear order. For nonemptiness, for the uniqueness of the dimension
+and for the projection of a cell being a cell, `R` is a nonempty dense linear order without
+endpoints, so that every fibre of a band is infinite.
 
 ## Main definitions
 

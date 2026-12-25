@@ -158,14 +158,9 @@ theorem of_fin_zero (θ : Fin 0 → (Fin n → R) → R) : S.IsDefinableStack C 
 theorem finCons (h : S.IsDefinableStack C θ) {f : (Fin n → R) → R} (hf : S.DefinableFunOn f C)
     (hfc : ContinuousOn f C) (hlt : ∀ x ∈ C, ∀ i, f x < θ i x) :
     S.IsDefinableStack C (Fin.cons f θ : Fin (k + 1) → (Fin n → R) → R) :=
-  ⟨Fin.cases hf h.definableFunOn, Fin.cases hfc h.continuousOn, fun x hx i j hij => by
-    cases j using Fin.cases with
-    | zero => exact absurd hij i.not_lt_zero
-    | succ j =>
-      cases i using Fin.cases with
-      | zero => simpa only [Fin.cons_zero, Fin.cons_succ] using hlt x hx j
-      | succ i =>
-        simpa only [Fin.cons_succ] using h.strictMono x hx (Fin.succ_lt_succ_iff.1 hij)⟩
+  ⟨Fin.cases hf h.definableFunOn, Fin.cases hfc h.continuousOn, fun x hx => by
+    rw [← Function.comp_def fun g : (Fin n → R) → R => g x, Fin.comp_cons]
+    exact Fin.strictMono_cons.2 ⟨hlt x hx, h.strictMono x hx⟩⟩
 
 /-- The graphs and bands of a definable stack over a cell are cells. -/
 theorem exists_isCell (h : S.IsDefinableStack C θ) (hC : S.IsCell n d C)

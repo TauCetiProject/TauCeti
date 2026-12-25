@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Geometry.RealAlgebraic.CAD.Existence
 public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Image
-import TauCeti.Topology.LocallyClosed
+import Mathlib.FieldTheory.IsRealClosed.Real
+import TauCeti.Geometry.RealAlgebraic.Semialgebraic.OMinimal
+import TauCeti.ModelTheory.OMinimal.Cell.Decomposition.Existence
 
 /-!
 # Balls, closures and interiors of real semialgebraic sets
@@ -23,10 +25,9 @@ semialgebraic projections and its order topology, such as `ℝ` or any ordered r
   arbitrarily small open semialgebraic neighbourhoods of either kind.
 * The closure, interior and frontier of a semialgebraic set are semialgebraic, over any ordered
   ring with semialgebraic projections and its order topology.
-* A semialgebraic subset of `ℝ ^ n` with empty interior is nowhere dense. It is the union of the
-  cells of an adapted cylindrical algebraic decomposition that it contains, and these are locally
-  closed with empty interior, hence nowhere dense. This fails for arbitrary sets, as the rationals
-  in `ℝ` show.
+* A semialgebraic subset of `ℝ ^ n` with empty interior is nowhere dense. This holds for the
+  definable sets of every o-minimal structure on a dense linear order without endpoints. It fails
+  for arbitrary sets, as the rationals in `ℝ` show.
 
 The ball statements only use the polynomial description of the two norms. The closure statement
 uses the Tarski–Seidenberg theorem in the form of projection closure
@@ -260,15 +261,7 @@ theorem IsSemialgebraic.setOf_fiber_interior_nonempty [Finite τ]
 
 /-- A semialgebraic set is nowhere dense exactly when its interior is empty. -/
 theorem IsSemialgebraic.isNowhereDense_iff {n : ℕ} {s : Set (Fin n → ℝ)} (hs : IsSemialgebraic s) :
-    IsNowhereDense s ↔ _root_.interior s = ∅ := by
-  refine ⟨fun h ↦ subset_empty_iff.1 (h ▸ interior_mono subset_closure), fun h ↦ ?_⟩
-  -- `s` is the finite union of the cells of an adapted CAD that it contains, which are locally
-  -- closed with empty interior.
-  obtain ⟨𝒞, h𝒞, hsub⟩ := hs.exists_isCAD_subset_or_disjoint
-  rw [← h𝒞.sUnion_sep_subset hsub] at h ⊢
-  have := (h𝒞.finite.subset (sep_subset 𝒞 (· ⊆ s))).to_subtype
-  rw [sUnion_eq_iUnion]
-  exact IsNowhereDense.iUnion fun E ↦ (h𝒞.isLocallyClosed E.property.1).isNowhereDense_iff.2 <|
-    subset_empty_iff.1 (h ▸ interior_mono (subset_sUnion_of_mem E.property))
+    IsNowhereDense s ↔ _root_.interior s = ∅ :=
+  (OMinimalStructure.definable_semialgebraic_iff.2 hs).isNowhereDense_iff
 
 end TauCeti

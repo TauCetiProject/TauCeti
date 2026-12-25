@@ -74,8 +74,8 @@ first factor are read in `Fin.append` coordinates.
   `TauCeti.OMinimalStructure.DefinableFunOn.exists_eqOn_univ_one`: a function definable on `A`
   agrees on `A` with a function definable on the whole space, for functions of several variables and
   for functions `R → R`.
-* `TauCeti.OMinimalStructure.Definable.exists_isLeast_fiber`: if the nonempty vertical fibres of a
-  definable set have least elements, these are the values of a definable function.
+* `TauCeti.OMinimalStructure.Definable.exists_isLeast_fiber`: the least elements of the vertical
+  fibres of a definable set, where they exist, are the values of a definable function.
 * `TauCeti.OMinimalStructure.DefinableFunOn.comp₂`: a binary operation with definable graph
   preserves definable functions; in particular (`TauCeti.OMinimalStructure.DefinableFunOn.add`,
   `TauCeti.OMinimalStructure.DefinableFunOn.mul`) sums and products of definable functions are
@@ -797,18 +797,17 @@ theorem DefinableFunOn.exists_eqOn_univ_one {A : Set R} {f : R → R}
   have hx (x : Fin 1 → R) : (fun _ => x 0) = x := funext fun i => by rw [Subsingleton.elim i 0]
   exact ⟨fun t => g fun _ => t, by simpa only [hx] using hg, fun t ht => hgf (x := fun _ => t) ht⟩
 
-/-- If the nonempty vertical fibres `{t | Fin.cons t x ∈ s}` of a definable set have least elements,
-these are the values of a definable function. -/
+/-- For a definable `s` there is a definable function whose value at `x` is the least element of the
+vertical fibre `{t | Fin.cons t x ∈ s}` whenever this fibre has a least element. -/
 theorem Definable.exists_isLeast_fiber [Nonempty R] {s : Set (Fin (n + 1) → R)}
-    (hs : S.Definable (n + 1) s)
-    (hmin : ∀ x : Fin n → R, {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s}.Nonempty →
-      ∃ t, IsLeast {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s} t) :
+    (hs : S.Definable (n + 1) s) :
     ∃ f : (Fin n → R) → R, S.DefinableFunOn f univ ∧
-      ∀ x : Fin n → R, {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s}.Nonempty →
+      ∀ x : Fin n → R, (∃ t, IsLeast {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s} t) →
         IsLeast {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s} (f x) := by
-  choose! f hf using hmin
+  choose! f hf using fun (x : Fin n → R)
+    (h : ∃ t, IsLeast {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s} t) => h
   have hdef : S.DefinableFunOn f
-      {x | {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s}.Nonempty} := by
+      {x | ∃ t, IsLeast {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s} t} := by
     rw [definableFunOn_iff_tail]
     convert hs.inter (((hs.setOf_cons_comp_mem 0 fun j => j.succ.succ).setOf_imp
       (S.definable_setOf_le 1 0)).forall_cons) using 1
@@ -816,8 +815,9 @@ theorem Definable.exists_isLeast_fiber [Nonempty R] {s : Set (Fin (n + 1) → R)
     obtain ⟨t, x, rfl⟩ : ∃ t x, z = Fin.cons t x := ⟨z 0, Fin.tail z, (Fin.cons_self_tail z).symm⟩
     simp only [mem_ofPred_eq, mem_inter_iff, Fin.tail_cons, Fin.cons_zero, Fin.cons_one,
       Function.comp_def, Fin.cons_succ]
-    exact ⟨fun ⟨hx, ht⟩ => ht ▸ hf x hx, fun h =>
-      ⟨⟨t, h.1⟩, IsLeast.unique ⟨h.1, fun r hr => h.2 r hr⟩ (hf x ⟨t, h.1⟩)⟩⟩
+    refine ⟨fun ⟨hx, ht⟩ => ht ▸ hf x hx, fun h => ?_⟩
+    have ht : IsLeast {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s} t := ⟨h.1, fun r => h.2 r⟩
+    exact ⟨⟨t, ht⟩, ht.unique (hf x ⟨t, ht⟩)⟩
   obtain ⟨g, hg, hgf⟩ := hdef.exists_eqOn_univ
   exact ⟨g, hg, fun x hx => hgf hx ▸ hf x hx⟩
 
