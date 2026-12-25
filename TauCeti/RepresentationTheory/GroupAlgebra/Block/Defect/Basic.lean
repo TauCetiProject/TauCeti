@@ -134,9 +134,9 @@ theorem blockDefect_eq_of_forall_brauerProjection_ne_zero [Finite G] {p : ℕ}
   exact T.card_eq_multiplicity
 
 variable (R G) in
-/-- The element `1` of `R[G]`, `G` finite, has defect `a`, where `|G|_p = p ^ a`. In characteristic
-`p`, if `G` is a `p`-group, `1` is the only block idempotent
-(`TauCeti.isBlockIdempotent_iff_eq_one_of_isPGroup`). -/
+/-- The element `1` of `R[G]`, `G` finite, has defect `a`, where `|G|_p = p ^ a`. If `R` is
+a local ring of characteristic `p`, `p` prime, and `G` is a `p`-group, `1` is the only block
+idempotent (`TauCeti.isBlockIdempotent_iff_eq_one_of_isPGroup`). -/
 @[simp]
 theorem blockDefect_one [Nontrivial R] [Finite G] (p : ℕ) :
     blockDefect p (1 : MonoidAlgebra R G) = (Nat.card G).factorization p :=
@@ -224,6 +224,7 @@ omit [Fact p.Prime] in
 /-- **The defect is invariant under group isomorphisms.** For a block idempotent `b` of `R[G]`,
 `R` Artinian of characteristic `p`, and an isomorphism `σ : G ≃* G'`, the image of `b` in `R[G']`
 has the defect of `b`. -/
+@[simp]
 theorem blockDefect_domCongr {G' : Type*} [Group G'] (hb : IsBlockIdempotent b) (σ : G ≃* G') :
     blockDefect p (MonoidAlgebra.domCongr R R σ (b : MonoidAlgebra R G)) =
       blockDefect p (b : MonoidAlgebra R G) := by

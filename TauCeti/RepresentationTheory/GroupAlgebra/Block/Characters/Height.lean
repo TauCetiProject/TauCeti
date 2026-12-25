@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Characters
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Defect.Basic
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Principal
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
-import TauCeti.LinearAlgebra.Trace.Basic
+import TauCeti.RepresentationTheory.Character.Basic
 import TauCeti.RepresentationTheory.CharacterTable.Degree.Basic
 import TauCeti.RepresentationTheory.GroupAlgebra.Block.Defect.Principal
 import TauCeti.RepresentationTheory.GroupAlgebra.Block.Defect.ScalarExtension
@@ -48,6 +48,7 @@ defect groups `D`, `h(χ) = ν(χ(1)) - (ν |G| - ν |D|)`
 ## Main results
 
 * `TauCeti.IsBlockIdempotent.characterHeight_eq`: the height in terms of any defect group.
+* `TauCeti.characterHeight_eq_zero_iff`: `h(χ) = 0` exactly when `ν(χ(1)) ≤ a - d`.
 * `TauCeti.characterHeight_le_blockDefect`: `h(χ) ≤ d`, if `ν(χ(1)) ≤ a`.
 * `TauCeti.IsBlockIdempotent.characterHeight_domCongr`,
   `TauCeti.IsBlockIdempotent.mem_heightZeroCharacters_domCongr_iff`: invariance under isomorphisms
@@ -62,7 +63,8 @@ defect groups `D`, `h(χ) = ν(χ(1)) - (ν |G| - ν |D|)`
 
 ## References
 
-* A. Martínez, *Modular representation theory of finite groups*, §3.2, p. 18.
+* J. M. Martínez, *Modular representation theory of finite groups*, course notes, Firenze 2024,
+  <https://www.uv.es/jomimar8/pdfs/course%20notes.pdf>, §3.2, p. 18.
 -/
 
 public section
@@ -117,6 +119,12 @@ theorem degreeValuation_of_not_prime {p : ℕ} (hp : ¬p.Prime) (χ : G → K) :
     degreeValuation p χ = 0 := by
   rw [degreeValuation_def, Nat.factorization_eq_zero_of_not_prime _ hp]
 
+/-- A linear character has degree `1`, so the exponent of every `p` in its degree is `0`. -/
+@[simp]
+theorem degreeValuation_linear {G K : Type*} [Monoid G] [Semiring K] [CharZero K] (p : ℕ)
+    (χ : G →* Kˣ) : degreeValuation p (fun g ↦ (χ g : K)) = 0 := by
+  rw [degreeValuation_eq (n := 1) (by simp), Nat.factorization_one, zero_apply]
+
 end DegreeValuation
 
 section DegreeOfCharacter
@@ -133,8 +141,8 @@ theorem degreeValuation_character {V : Type*} [AddCommGroup V] [Module K V] (p :
   · exact degreeValuation_eq ρ.char_one
   · -- Both the trace and `finrank` are `0` by convention.
     refine degreeValuation_eq ?_
-    rw [Module.finrank_of_not_finite hV, Representation.character,
-      TauCeti.LinearMap.trace_eq_zero_of_not_finite hV, LinearMap.zero_apply, Nat.cast_zero]
+    rw [Module.finrank_of_not_finite hV, ρ.character_eq_zero_of_not_finite hV, Pi.zero_apply,
+      Nat.cast_zero]
 
 /-- **The exponent of `p` in the degree of an absolutely irreducible character is at most that in
 `|G|`**, since the degree divides `|G|`. -/
@@ -196,11 +204,22 @@ theorem characterHeight_of_blockDefect_eq (he : blockDefect p e = (Nat.card G).f
     characterHeight p e χ = degreeValuation p χ := by
   rw [characterHeight_def, he, Nat.sub_self, Nat.sub_zero]
 
+/-- The height is zero exactly when `ν(χ(1)) ≤ a - d`. -/
+theorem characterHeight_eq_zero_iff : characterHeight p e χ = 0 ↔
+    degreeValuation p χ ≤ (Nat.card G).factorization p - blockDefect p e := by
+  rw [characterHeight_def, Nat.sub_eq_zero_iff_le]
+
+/-- A linear character has height `0` in every block. -/
+@[simp]
+theorem characterHeight_linear {K : Type*} [Semiring K] [CharZero K] (p : ℕ)
+    (e : MonoidAlgebra k G) (χ : G →* Kˣ) : characterHeight p e (fun g ↦ (χ g : K)) = 0 := by
+  rw [characterHeight_def, degreeValuation_linear, Nat.zero_sub]
+
 /-- **Defect zero.** In a block of defect zero every character whose degree has `ν(χ(1)) ≤ a` has
 height zero. -/
 theorem characterHeight_eq_zero_of_blockDefect_eq_zero (he : blockDefect p e = 0)
     (hχ : degreeValuation p χ ≤ (Nat.card G).factorization p) : characterHeight p e χ = 0 := by
-  rw [characterHeight_def, he, Nat.sub_zero, Nat.sub_eq_zero_of_le hχ]
+  rwa [characterHeight_eq_zero_iff, he, Nat.sub_zero]
 
 /-- **The height is at most the defect of the block**, for a character with `ν(χ(1)) ≤ a`. -/
 theorem characterHeight_le_blockDefect
@@ -215,33 +234,36 @@ end Height
 
 section Invariance
 
-variable {G K : Type*} [Group G] [Field K]
+variable {G K : Type*} [Group G]
 
 /-- The defect of a character is invariant under isomorphisms of groups. -/
 @[simp]
-theorem characterDefect_comp {G' : Type*} [Group G'] (p : ℕ) (χ : G → K) (σ : G' ≃* G) :
+theorem characterDefect_comp [AddMonoidWithOne K] {G' : Type*} [Group G'] (p : ℕ) (χ : G → K)
+    (σ : G' ≃* G) :
     characterDefect p (χ ∘ σ) = characterDefect p χ := by
   rw [characterDefect_def, characterDefect_def, degreeValuation_comp, Nat.card_congr σ.toEquiv]
 
 /-- The defect of a character does not change when its values are moved by a homomorphism of
-fields. -/
+the coefficients, for instance of fields. -/
 @[simp]
-theorem characterDefect_ringHom_comp {L : Type*} [Field L] (f : K →+* L) (p : ℕ) (χ : G → K) :
+theorem characterDefect_ringHom_comp {L : Type*} [DivisionRing K] [Semiring L] [Nontrivial L]
+    (f : K →+* L) (p : ℕ) (χ : G → K) :
     characterDefect p (f ∘ χ) = characterDefect p χ := by
   rw [characterDefect_def, characterDefect_def, degreeValuation_ringHom_comp]
 
 /-- The height of a character does not change when its values are moved by a homomorphism of
-fields. -/
+the coefficients, for instance of fields. -/
 @[simp]
-theorem characterHeight_ringHom_comp {k : Type*} [CommSemiring k] {L : Type*} [Field L]
-    (f : K →+* L) (p : ℕ) (e : MonoidAlgebra k G) (χ : G → K) :
+theorem characterHeight_ringHom_comp {k : Type*} [CommSemiring k] {L : Type*} [DivisionRing K]
+    [Semiring L] [Nontrivial L] (f : K →+* L) (p : ℕ) (e : MonoidAlgebra k G) (χ : G → K) :
     characterHeight p e (f ∘ χ) = characterHeight p e χ := by
   rw [characterHeight_def, characterHeight_def, degreeValuation_ringHom_comp]
 
 /-- **Heights are invariant under extension of the residue field**: for injective `f : k →+* k'`,
 the heights for `e ∈ k[G]` and for its image in `k'[G]` agree. -/
-theorem characterHeight_mapRingHom {k k' : Type*} [CommSemiring k] [CommSemiring k'] {f : k →+* k'}
-    (hf : Function.Injective f) (p : ℕ) (e : MonoidAlgebra k G) (χ : G → K) :
+theorem characterHeight_mapRingHom [AddMonoidWithOne K] {k k' : Type*} [CommSemiring k]
+    [CommSemiring k'] {f : k →+* k'} (hf : Function.Injective f) (p : ℕ)
+    (e : MonoidAlgebra k G) (χ : G → K) :
     characterHeight p (mapRingHom G f e) χ = characterHeight p e χ := by
   rw [characterHeight_def, characterHeight_def, blockDefect_mapRingHom hf]
 
@@ -287,14 +309,15 @@ end HeightZero
 
 namespace IsBlockIdempotent
 
-variable {k G K : Type*} [CommRing k] [IsArtinianRing k] [Group G] [Finite G] [Field K] {p : ℕ}
+variable {k G K : Type*} [CommRing k] [IsArtinianRing k] [Group G] [Finite G] {p : ℕ}
   [CharP k p] {b : Subalgebra.center k (MonoidAlgebra k G)}
 
 /-- **The height does not depend on the defect group.** For every defect group `D` of a block
 idempotent `b` of `k[G]` and every `χ` with `χ(1) = n`, the height of `χ` is
 `ν(n) - (ν |G| - ν |D|)`. -/
-theorem characterHeight_eq [CharZero K] (hb : IsBlockIdempotent b) {D : Subgroup G}
-    (hD : IsDefectGroup k p (b : MonoidAlgebra k G) D) {χ : G → K} {n : ℕ} (hn : χ 1 = n) :
+theorem characterHeight_eq [AddMonoidWithOne K] [CharZero K] (hb : IsBlockIdempotent b)
+    {D : Subgroup G} (hD : IsDefectGroup k p (b : MonoidAlgebra k G) D) {χ : G → K} {n : ℕ}
+    (hn : χ 1 = n) :
     characterHeight p (b : MonoidAlgebra k G) χ =
       n.factorization p - ((Nat.card G).factorization p - (Nat.card D).factorization p) := by
   by_cases hp : p.Prime
@@ -303,14 +326,14 @@ theorem characterHeight_eq [CharZero K] (hb : IsBlockIdempotent b) {D : Subgroup
       Nat.factorization_eq_zero_of_not_prime _ hp, Nat.zero_sub]
   have := Fact.mk hp
   rw [characterHeight_def, degreeValuation_eq hn, hb.card_eq_pow_blockDefect hD,
-    hp.factorization_pow, Finsupp.single_eq_same]
+    Nat.factorization_pow_self hp]
 
 /-- **Heights are invariant under isomorphisms of groups.** For `σ : G ≃* G'`, the height of `χ`
 in the image of `b` along `σ` is the height of `χ ∘ σ` in `b`. For `σ` the conjugation by an element
 of a group in which `G` is normal, heights are invariant under conjugation of characters. -/
 @[simp]
-theorem characterHeight_domCongr {G' : Type*} [Group G'] (hb : IsBlockIdempotent b) (σ : G ≃* G')
-    (χ : G' → K) :
+theorem characterHeight_domCongr [AddMonoidWithOne K] {G' : Type*} [Group G']
+    (hb : IsBlockIdempotent b) (σ : G ≃* G') (χ : G' → K) :
     characterHeight p (MonoidAlgebra.domCongr k k σ (b : MonoidAlgebra k G)) χ =
       characterHeight p (b : MonoidAlgebra k G) (χ ∘ σ) := by
   rw [characterHeight_def, characterHeight_def, hb.blockDefect_domCongr, degreeValuation_comp,
@@ -319,8 +342,9 @@ theorem characterHeight_domCongr {G' : Type*} [Group G'] (hb : IsBlockIdempotent
 /-- **`Irr₀(B)` is invariant under isomorphisms of groups.** The characters of height zero of the
 image of `b ∈ O[G]` along `σ : G ≃* G'` are the functions on `G'` whose pullback along `σ` is a
 character of height zero of `b`. -/
-theorem mem_heightZeroCharacters_domCongr_iff {O G' : Type*} [CommSemiring O] [Algebra O K]
-    [Group G'] {π : O →+* k} {b : Subalgebra.center O (MonoidAlgebra O G)}
+@[simp]
+theorem mem_heightZeroCharacters_domCongr_iff [Field K] {O G' : Type*} [CommSemiring O]
+    [Algebra O K] [Group G'] {π : O →+* k} {b : Subalgebra.center O (MonoidAlgebra O G)}
     (hb : IsBlockIdempotent (centerMapRingHom G π b)) (σ : G ≃* G') {χ : G' → K} :
     χ ∈ heightZeroCharacters K p π (MonoidAlgebra.domCongr O O σ (b : MonoidAlgebra O G)) ↔
       χ ∘ σ ∈ heightZeroCharacters K p π (b : MonoidAlgebra O G) := by
@@ -353,7 +377,8 @@ theorem IsBlockIdempotent.characterHeight_of_isPGroup [AddMonoidWithOne K]
   swap
   · rw [characterHeight_def, degreeValuation_of_not_prime hp, Nat.zero_sub]
   have := Fact.mk hp
-  rw [(isBlockIdempotent_iff_eq_one_of_isPGroup (p := p) (by simp) hG).1 hb]
+  rw [(isBlockIdempotent_iff_eq_one_of_isPGroup (p := p) (by simp) hG).1 hb,
+    OneMemClass.coe_one]
   exact characterHeight_of_blockDefect_eq (blockDefect_one k G p)
 
 /-- **Height zero in a `p`-group.** For the single block of a finite `p`-group, an absolutely
@@ -365,7 +390,7 @@ theorem IsBlockIdempotent.characterHeight_character_eq_zero_iff_of_isPGroup [Fie
   rw [hb.characterHeight_of_isPGroup hG, degreeValuation_character]
   obtain ⟨n, hn⟩ := IsPGroup.iff_card.1 hG
   obtain ⟨m, -, hm⟩ := (Nat.dvd_prime_pow hp.out).1 (hn ▸ hρ.finrank_dvd_card)
-  rw [hm, hp.out.factorization_pow, Finsupp.single_eq_same, Nat.pow_eq_one]
+  rw [hm, Nat.factorization_pow_self hp.out, Nat.pow_eq_one]
   simp [hp.out.ne_one]
 
 end FullDefect
