@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.CrossProduct
 public import TauCeti.RingTheory.MvPolynomial.SecondFundamentalForm
 import Mathlib.Algebra.MvPolynomial.CommRing
+import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.LinearAlgebra.CrossProduct
 import TauCeti.RingTheory.MvPolynomial.SurfaceThroughLines
@@ -28,8 +29,8 @@ form of `P` vanishes at `p`. They have total degree at most `3 deg P - 4`, so th
 as soon as they vanish at more than `3 deg P - 4` of its points. A line on which all nine vanish is
 a *special line* of `P`.
 
-At a point through which three distinct lines of the zero set of `P` pass, all nine flatness
-polynomials vanish.
+Over an infinite field with `2 ≠ 0`, all nine flatness polynomials vanish at every point through
+which three distinct lines of the zero set of `P` pass.
 
 ## Main definitions
 
@@ -43,12 +44,13 @@ polynomials vanish.
   consists of the vectors `u ⨯₃ N`, and is spanned by two of the vectors `eⱼ ⨯₃ N`.
 * `MvPolynomial.totalDegree_flatnessVector_le`: the flatness polynomials have total degree at most
   `3 deg P - 4`.
-* `MvPolynomial.forall_eval_flatnessVector_eq_zero_iff`: the flatness polynomials all vanish at `p`
-  exactly when the gradient or the second fundamental form vanishes at `p`.
+* `MvPolynomial.forall_eval_flatnessVector_eq_zero_iff`: if `2 ≠ 0`, the flatness polynomials all
+  vanish at `p` exactly when the gradient or the second fundamental form vanishes at `p`.
 * `MvPolynomial.isSpecialLine_of_totalDegree_lt_card`: a line with more than `3 deg P - 4` points at
   which the flatness polynomials vanish is special.
-* `MvPolynomial.flatnessVector_eval_eq_zero_of_three_lines`: the flatness polynomials vanish at a
-  point through which three distinct lines of the zero set of `P` pass.
+* `MvPolynomial.flatnessVector_eval_eq_zero_of_three_lines`: over an infinite field with `2 ≠ 0`,
+  the flatness polynomials vanish at a point through which three distinct lines of the zero set of
+  `P` pass.
 
 ## References
 
@@ -123,22 +125,7 @@ theorem eval_comp_flatnessVector (P : MvPolynomial (Fin 3) R) (j : Fin 3) (p : F
     split_ifs <;> simp
   have hH (v : Fin 3 → MvPolynomial (Fin 3) R) : eval p ∘ (hessian pderiv P *ᵥ v) =
       (hessian pderiv P).map (eval p) *ᵥ (eval p ∘ v) := funext (RingHom.map_mulVec _ _ v)
-  rw [flatnessVector_def, comp_cross, hH, comp_cross, hj]
-
-/-- The components of the cross product of vectors of polynomials of total degree at most `a` and
-`b` have total degree at most `a + b`. -/
-private theorem totalDegree_cross_le {u v : Fin 3 → MvPolynomial (Fin 3) R} {a b : ℕ}
-    (hu : ∀ i, (u i).totalDegree ≤ a) (hv : ∀ i, (v i).totalDegree ≤ b) (i : Fin 3) :
-    ((u ⨯₃ v) i).totalDegree ≤ a + b := by
-  have key (j k : Fin 3) : (u j * v k - u k * v j).totalDegree ≤ a + b :=
-    (totalDegree_sub _ _).trans (max_le
-      ((totalDegree_mul _ _).trans (add_le_add (hu j) (hv k)))
-      ((totalDegree_mul _ _).trans (add_le_add (hu k) (hv j))))
-  rw [cross_apply]
-  fin_cases i
-  · exact key 1 2
-  · exact key 2 0
-  · exact key 0 1
+  rw [flatnessVector_def, RingHom.comp_cross, hH, RingHom.comp_cross, hj]
 
 /-- The flatness polynomials of `P` have total degree at most `3 deg P - 4`. For `deg P ≤ 1` the
 truncated difference is `0`, and the flatness polynomials vanish by

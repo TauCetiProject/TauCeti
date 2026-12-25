@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 import TauCeti.LinearAlgebra.QuadraticForm.Binary.IsotropicVectors
 import TauCeti.LinearAlgebra.QuadraticForm.SepClosed
+import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
 import TauCeti.RingTheory.MvPolynomial.HasseDeriv.Taylor
 import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 
@@ -29,12 +30,14 @@ origin. The *second fundamental form* of `P` at `p` is the quadratic form `v ↦
 tangent space, where `H` is the Hessian matrix of `P`. A nonzero tangent vector on which it
 vanishes is an *asymptotic vector* of `P` at `p`.
 
-A line through `p` contained in the zero set of `P` has an asymptotic direction. In three variables
-the tangent space at a point with nonzero gradient is a plane, and a nonzero quadratic form on a
-plane vanishes on at most two lines through the origin. So if three distinct lines of the zero set
-pass through such a point, then the second fundamental form vanishes there: the point is *flat*.
+Over an infinite field, a line through `p` contained in the zero set of `P` has an asymptotic
+direction. In three variables the tangent space at a point with nonzero gradient is a plane, and a
+nonzero quadratic form on a plane vanishes on at most two lines through the origin. So if, over an
+infinite field, three distinct lines of the zero set pass through such a point, then the second
+fundamental form vanishes there: the point is *flat*.
 
-Nothing here requires `p` to lie on the zero set of `P`.
+The definitions, and the results on asymptotic vectors that do not mention lines in the zero set, do
+not require `p` to lie on the zero set of `P`.
 
 ## Main definitions
 
@@ -46,18 +49,21 @@ Nothing here requires `p` to lie on the zero set of `P`.
 
 ## Main results
 
-* `MvPolynomial.isAsymptotic_of_line_subset_zeroLocus`: the direction of a line through `p` in the
-  zero set of `P` is asymptotic at `p`.
+* `MvPolynomial.isAsymptotic_smul_iff`: being asymptotic is invariant under nonzero scalars.
+* `MvPolynomial.isAsymptotic_of_line_subset_zeroLocus`: over an infinite field, the direction of a
+  line through `p` in the zero set of `P` is asymptotic at `p`.
 * `MvPolynomial.exists_forall_isAsymptotic_imp_mem_span_singleton_or`,
   `MvPolynomial.exists_forall_isAsymptotic_iff_mem_span_singleton`,
   `MvPolynomial.exists_forall_isAsymptotic_iff_mem_span_singleton_or`: in three variables, at a
   point where neither the gradient nor the second fundamental form vanishes, the asymptotic vectors
   lie on at most two lines through the origin; they form exactly one line if the second fundamental
-  form is degenerate, and exactly two if it is nondegenerate and the field is separably closed
-  of characteristic other than two.
-* `MvPolynomial.secondFundamentalForm_eq_zero_of_three_lines`: in three variables, if three
-  distinct lines of the zero set of `P` pass through `p`, then the gradient or the second
-  fundamental form of `P` vanishes at `p`.
+  form is degenerate, and exactly two if it is nondegenerate and isotropic.
+* `MvPolynomial.exists_forall_isAsymptotic_iff_mem_span_singleton_or_of_isSepClosed`: over a
+  separably closed field of characteristic other than two, a nondegenerate second fundamental form
+  is isotropic, so the asymptotic vectors form exactly two lines.
+* `MvPolynomial.secondFundamentalForm_eq_zero_of_three_lines`: in three variables over an infinite
+  field, if three distinct lines of the zero set of `P` pass through `p`, then the gradient or the
+  second fundamental form of `P` vanishes at `p`.
 
 ## References
 
@@ -83,6 +89,7 @@ noncomputable def tangentSpace (P : MvPolynomial σ R) (p : σ → R) : Submodul
   (dotProductBilin R R (eval p ∘ polyGradient P)).ker
 
 /-- A vector is tangent to `P` at `p` when it is orthogonal to the gradient of `P` at `p`. -/
+@[simp]
 theorem mem_tangentSpace {P : MvPolynomial σ R} {p v : σ → R} :
     v ∈ tangentSpace P p ↔ (eval p ∘ polyGradient P) ⬝ᵥ v = 0 := by
   rw [tangentSpace, LinearMap.mem_ker, dotProductBilin_apply_apply]
@@ -125,15 +132,13 @@ theorem secondFundamentalForm_eq_zero_iff [NoZeroDivisors R] [NeZero (2 : R)]
     secondFundamentalForm P p = 0 ↔ ∀ v ∈ tangentSpace P p, ∀ w ∈ tangentSpace P p,
       v ⬝ᵥ ((hessian pderiv P).map (eval p)).mulVec w = 0 := by
   refine ⟨fun h v hv w hw ↦ ?_, fun h ↦ QuadraticMap.ext fun v ↦ ?_⟩
-  · set H := (hessian pderiv P).map (eval p) with hH
-    have hQ (u : σ → R) (hu : u ∈ tangentSpace P p) : u ⬝ᵥ H.mulVec u = 0 := by
-      rw [hH, ← secondFundamentalForm_apply P p ⟨u, hu⟩, h, _root_.zero_apply]
-    -- Polarize: the form at `v + w` is twice the bilinear form at `(v, w)`.
+  · set H := (hessian pderiv P).map (eval p)
     have hsymm : w ⬝ᵥ H.mulVec v = v ⬝ᵥ H.mulVec w := by
       rw [← Matrix.dotProduct_transpose_mulVec, ((isSymm_hessian_pderiv P).map _).eq]
-    have hvw := hQ (v + w) (add_mem hv hw)
-    rw [Matrix.mulVec_add, add_dotProduct, dotProduct_add, dotProduct_add, hQ v hv, hQ w hw, hsymm,
-      zero_add, add_zero, ← two_mul] at hvw
+    -- The polar form at `(v, w)` is twice the bilinear form, since `H` is symmetric.
+    have hvw := (QuadraticMap.isTotallyIsotropic_iff_restrict_eq_zero.2 h).polar_eq_zero hv hw
+    rw [Matrix.toQuadraticForm', LinearMap.BilinMap.polar_toQuadraticMap,
+      Matrix.toLinearMap₂'_apply', Matrix.toLinearMap₂'_apply', hsymm, ← two_mul] at hvw
     exact (mul_eq_zero.1 hvw).resolve_left two_ne_zero
   · rw [secondFundamentalForm_apply, h v v.property v v.property, _root_.zero_apply]
 
@@ -156,6 +161,23 @@ theorem isAsymptotic_iff {P : MvPolynomial σ R} {p v : σ → R} :
     ⟨h.1, mem_tangentSpace_iff_sum.2 h.2.1, ?_⟩⟩
   · simpa only [secondFundamentalForm_apply_eq_sum_sum] using h.secondFundamentalForm_eq_zero
   · simpa only [secondFundamentalForm_apply_eq_sum_sum] using h.2.2
+
+/-- Being asymptotic is a property of the direction: over a domain, a nonzero multiple of a vector
+is asymptotic exactly when the vector is. -/
+@[simp]
+theorem isAsymptotic_smul_iff [NoZeroDivisors R] {P : MvPolynomial σ R} {p v : σ → R} {c : R}
+    (hc : c ≠ 0) : IsAsymptotic P p (c • v) ↔ IsAsymptotic P p v := by
+  have h₁ : ∑ i, eval p (pderiv i P) * (c • v) i = c * ∑ i, eval p (pderiv i P) * v i := by
+    simp only [Pi.smul_apply, smul_eq_mul, Finset.mul_sum, mul_left_comm]
+  have h₂ : ∑ a, ∑ b, (c • v) a * eval p (pderiv a (pderiv b P)) * (c • v) b =
+      c * (c * ∑ a, ∑ b, v a * eval p (pderiv a (pderiv b P)) * v b) := by
+    simp only [Pi.smul_apply, smul_eq_mul, Finset.mul_sum, mul_left_comm, mul_assoc]
+  simp only [isAsymptotic_iff, h₁, h₂, mul_eq_zero, hc, false_or, ne_eq, smul_eq_zero]
+
+/-- A nonzero multiple of an asymptotic vector is asymptotic, over a domain. -/
+theorem IsAsymptotic.smul [NoZeroDivisors R] {P : MvPolynomial σ R} {p v : σ → R}
+    (h : IsAsymptotic P p v) {c : R} (hc : c ≠ 0) : IsAsymptotic P p (c • v) :=
+  (isAsymptotic_smul_iff hc).2 h
 
 /-- If the restriction `P(p + t v)` of `P` to the line through `p` in a nonzero direction `v` is
 the zero polynomial, then `v` is asymptotic at `p`. -/
@@ -193,8 +215,8 @@ private theorem mk_mem_span_singleton {u : σ → K} {v : tangentSpace P p}
 
 variable [DecidableEq σ]
 
-/-- The direction of a line through `p` that is contained in the zero set of `P` is asymptotic for
-`P` at `p`. -/
+/-- Over an infinite field, the direction of a line through `p` that is contained in the zero set of
+`P` is asymptotic for `P` at `p`. -/
 theorem isAsymptotic_of_line_subset_zeroLocus [Infinite K] {v : σ → K} (hv : v ≠ 0)
     (h : (AffineSubspace.mk' p (K ∙ v) : Set (σ → K)) ⊆ zeroLocus K (Ideal.span {P})) :
     IsAsymptotic P p v :=
@@ -210,7 +232,7 @@ include hσ hp
 nonzero, the asymptotic vectors lie on at most two lines through the origin. -/
 theorem exists_forall_isAsymptotic_imp_mem_span_singleton_or (hII : secondFundamentalForm P p ≠ 0) :
     ∃ v w : σ → K, ∀ u, IsAsymptotic P p u → u ∈ K ∙ v ∨ u ∈ K ∙ w := by
-  obtain ⟨v, w, h⟩ := QuadraticMap.exists_forall_mem_span_singleton_or_of_ne_zero
+  obtain ⟨v, w, h⟩ := QuadraticMap.exists_forall_apply_eq_zero_imp_mem_span_singleton_or
     (by have := finrank_tangentSpace_add_one hp; omega) hII
   refine ⟨v, w, fun u hu ↦ ?_⟩
   simpa only [mk_mem_span_singleton] using h _ hu.secondFundamentalForm_eq_zero
@@ -227,19 +249,19 @@ theorem exists_forall_isAsymptotic_iff_mem_span_singleton (hII : secondFundament
   · have huT := (Submodule.span_singleton_le_iff_mem _ _).2 v.property hu
     exact ⟨hu0, huT, (h _).2 ((mk_mem_span_singleton huT).2 hu)⟩
 
-/-- In three variables over a separably closed field of characteristic other than two, at a
-point where the gradient is nonzero and the second fundamental form is nondegenerate, the
-asymptotic vectors are the nonzero vectors of exactly two distinct lines. -/
-theorem exists_forall_isAsymptotic_iff_mem_span_singleton_or [IsSepClosed K] [NeZero (2 : K)]
-    (hrad : (secondFundamentalForm P p).radical = ⊥) :
+/-- In three variables, at a point where the gradient is nonzero and the second fundamental form is
+nondegenerate and isotropic, the asymptotic vectors are the nonzero vectors of exactly two distinct
+lines. -/
+theorem exists_forall_isAsymptotic_iff_mem_span_singleton_or
+    (hrad : (secondFundamentalForm P p).radical = ⊥)
+    (hiso : ¬(secondFundamentalForm P p).Anisotropic) :
     ∃ v w : σ → K, LinearIndependent K ![v, w] ∧
       ∀ u, IsAsymptotic P p u ↔ u ≠ 0 ∧ (u ∈ K ∙ v ∨ u ∈ K ∙ w) := by
   have hT : finrank K (tangentSpace P p) = 2 := by
     have := finrank_tangentSpace_add_one hp
     omega
-  let := invertibleOfNonzero (two_ne_zero : (2 : K) ≠ 0)
-  obtain ⟨v, w, hvw, h⟩ := QuadraticMap.exists_forall_apply_eq_zero_iff_mem_span_singleton_or hT
-    hrad (QuadraticForm.not_anisotropic_of_isSepClosed _ hT.ge)
+  obtain ⟨v, w, hvw, h⟩ :=
+    QuadraticMap.exists_forall_apply_eq_zero_iff_mem_span_singleton_or hT hrad hiso
   refine ⟨v, w, ?_, fun u ↦ ⟨fun hu ↦ ⟨hu.ne_zero, ?_⟩, fun ⟨hu0, hu⟩ ↦ ?_⟩⟩
   · convert hvw.map' _ (tangentSpace P p).ker_subtype using 1
     ext i : 1
@@ -249,6 +271,18 @@ theorem exists_forall_isAsymptotic_iff_mem_span_singleton_or [IsSepClosed K] [Ne
       (fun hu ↦ (Submodule.span_singleton_le_iff_mem _ _).2 v.property hu)
       (fun hu ↦ (Submodule.span_singleton_le_iff_mem _ _).2 w.property hu)
     exact ⟨hu0, huT, (h _).2 (by simpa only [mk_mem_span_singleton] using hu)⟩
+
+/-- In three variables over a separably closed field of characteristic other than two, at a
+point where the gradient is nonzero and the second fundamental form is nondegenerate, the
+asymptotic vectors are the nonzero vectors of exactly two distinct lines. -/
+theorem exists_forall_isAsymptotic_iff_mem_span_singleton_or_of_isSepClosed [IsSepClosed K]
+    [NeZero (2 : K)] (hrad : (secondFundamentalForm P p).radical = ⊥) :
+    ∃ v w : σ → K, LinearIndependent K ![v, w] ∧
+      ∀ u, IsAsymptotic P p u ↔ u ≠ 0 ∧ (u ∈ K ∙ v ∨ u ∈ K ∙ w) :=
+  let := invertibleOfNonzero (two_ne_zero : (2 : K) ≠ 0)
+  exists_forall_isAsymptotic_iff_mem_span_singleton_or hσ hp hrad
+    (QuadraticForm.not_anisotropic_of_isSepClosed _
+      (by have := finrank_tangentSpace_add_one hp; omega))
 
 /-- In three variables, if `P` has three pairwise linearly independent asymptotic vectors at a
 point where the gradient is nonzero, then the second fundamental form vanishes there. -/

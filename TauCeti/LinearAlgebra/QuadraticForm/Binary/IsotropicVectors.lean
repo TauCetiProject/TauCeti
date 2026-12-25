@@ -23,14 +23,17 @@ is zero its zeros fill at most two lines through the origin. This file says whic
 
 In the remaining case, that of a form with only the trivial zero, there is no such line.
 
+The bound by two lines and the case of a nonzero radical hold for quadratic maps with values in any
+vector space over `K`.
+
 ## Main results
 
-* `QuadraticMap.eq_zero_of_three_isotropic`: a quadratic form on a plane that vanishes at three
+* `QuadraticMap.eq_zero_of_three_isotropic`: a quadratic map on a plane that vanishes at three
   pairwise linearly independent vectors is zero.
-* `QuadraticMap.exists_forall_mem_span_singleton_or_of_ne_zero`: the zeros of a nonzero quadratic
-  form on a plane lie on at most two lines.
+* `QuadraticMap.exists_forall_apply_eq_zero_imp_mem_span_singleton_or`: the zeros of a nonzero
+  quadratic map on a plane lie on at most two lines.
 * `QuadraticMap.exists_forall_apply_eq_zero_iff_mem_span_singleton`: the zeros of a nonzero
-  quadratic form on a plane with nonzero radical form one line.
+  quadratic map on a plane with nonzero radical form one line.
 * `QuadraticMap.exists_forall_apply_eq_zero_iff_mem_span_singleton_or`: the zeros of an isotropic
   quadratic form on a plane with zero radical form two distinct lines.
 -/
@@ -41,9 +44,13 @@ open Module
 
 namespace QuadraticMap
 
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {Q : QuadraticForm K V}
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 
-/-- A quadratic form on a plane that vanishes at two linearly independent vectors `u, v` with
+section Map
+
+variable {N : Type*} [AddCommGroup N] [Module K N] {Q : QuadraticMap K V N}
+
+/-- A quadratic map on a plane that vanishes at two linearly independent vectors `u, v` with
 `polar Q u v = 0` is zero. -/
 theorem eq_zero_of_isotropic_of_polar_eq_zero (hV : finrank K V = 2) {u v : V}
     (hu : Q u = 0) (hv : Q v = 0) (huv : LinearIndependent K ![u, v]) (h : polar Q u v = 0) :
@@ -55,7 +62,7 @@ theorem eq_zero_of_isotropic_of_polar_eq_zero (hV : finrank K V = 2) {u v : V}
   obtain ⟨a, b, rfl⟩ := Submodule.mem_span_pair.1 hx
   simp [QuadraticMap.map_add Q, QuadraticMap.map_smul, polar_smul_left, polar_smul_right, hu, hv, h]
 
-/-- **Three isotropic lines.** A quadratic form on a plane that vanishes at three pairwise
+/-- **Three isotropic lines.** A quadratic map on a plane that vanishes at three pairwise
 linearly independent vectors is zero. -/
 theorem eq_zero_of_three_isotropic (hV : finrank K V = 2) {u v w : V}
     (hu : Q u = 0) (hv : Q v = 0) (hw : Q w = 0) (huv : LinearIndependent K ![u, v])
@@ -75,10 +82,10 @@ theorem eq_zero_of_three_isotropic (hV : finrank K V = 2) {u v w : V}
   simpa [QuadraticMap.map_add, QuadraticMap.map_smul, polar_smul_left, polar_smul_right, hu, hv,
     ha, hb] using hw
 
-/-- The zeros of a nonzero quadratic form on a plane lie on at most two lines through the
+/-- The zeros of a nonzero quadratic map on a plane lie on at most two lines through the
 origin. -/
-theorem exists_forall_mem_span_singleton_or_of_ne_zero (hV : finrank K V = 2) (hQ : Q ≠ 0) :
-    ∃ v w : V, ∀ u, Q u = 0 → u ∈ K ∙ v ∨ u ∈ K ∙ w := by
+theorem exists_forall_apply_eq_zero_imp_mem_span_singleton_or (hV : finrank K V = 2)
+    (hQ : Q ≠ 0) : ∃ v w : V, ∀ u, Q u = 0 → u ∈ K ∙ v ∨ u ∈ K ∙ w := by
   by_contra! h
   -- Choose three isotropic vectors, each outside the lines of the previous ones.
   obtain ⟨u, hu, hu0, -⟩ := h 0 0
@@ -92,24 +99,27 @@ theorem exists_forall_mem_span_singleton_or_of_ne_zero (hV : finrank K V = 2) (h
     (LinearIndependent.pair_iff' hx).2 fun a ha ↦ hy (Submodule.mem_span_singleton.2 ⟨a, ha⟩)
   exact hQ (eq_zero_of_three_isotropic hV hu hv hw (key hu0 hvu) (key hu0 hwu) (key hv0 hwv))
 
-/-- The zeros of a nonzero quadratic form on a plane whose radical is nonzero are exactly one line
+/-- The zeros of a nonzero quadratic map on a plane whose radical is nonzero are exactly one line
 through the origin. -/
 theorem exists_forall_apply_eq_zero_iff_mem_span_singleton (hV : finrank K V = 2) (hQ : Q ≠ 0)
     (hrad : Q.radical ≠ ⊥) : ∃ v : V, v ≠ 0 ∧ ∀ u, Q u = 0 ↔ u ∈ K ∙ v := by
   obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hrad
+  obtain ⟨hQv, hpv⟩ := mem_radical_iff.1 hv
   refine ⟨v, hv0, fun u ↦ ⟨fun hu ↦ ?_, fun hu ↦ ?_⟩⟩
   · by_contra huv
-    refine hQ (eq_zero_of_isotropic_of_polar_eq_zero hV hv.1 hu
+    refine hQ (eq_zero_of_isotropic_of_polar_eq_zero hV hQv hu
       ((LinearIndependent.pair_iff' hv0).2 fun a ha ↦ huv ?_) ?_)
     · exact Submodule.mem_span_singleton.2 ⟨a, ha⟩
-    · simpa using LinearMap.congr_fun hv.2 u
+    · simpa using LinearMap.congr_fun hpv u
   · obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hu
-    rw [QuadraticMap.map_smul, hv.1, smul_zero]
+    rw [QuadraticMap.map_smul, hQv, smul_zero]
+
+end Map
 
 /-- The zeros of an isotropic quadratic form on a plane whose radical is zero are exactly two
 distinct lines through the origin. -/
-theorem exists_forall_apply_eq_zero_iff_mem_span_singleton_or (hV : finrank K V = 2)
-    (hrad : Q.radical = ⊥) (hiso : ¬Q.Anisotropic) :
+theorem exists_forall_apply_eq_zero_iff_mem_span_singleton_or {Q : QuadraticForm K V}
+    (hV : finrank K V = 2) (hrad : Q.radical = ⊥) (hiso : ¬Q.Anisotropic) :
     ∃ v w : V, LinearIndependent K ![v, w] ∧ ∀ u, Q u = 0 ↔ u ∈ K ∙ v ∨ u ∈ K ∙ w := by
   obtain ⟨v, w, -, hv, hw, hvw⟩ := exists_isotropic_pair_of_radical_eq_bot hrad hiso
   refine ⟨v, w, QuadraticForm.linearIndependent_pair_of_polar_eq_one hv hw hvw, fun u ↦ ?_⟩
