@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Real
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Compact
+import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
 
 /-!
 # Integrals against scalar-valued Haar measures as Bochner integrals
@@ -34,8 +35,6 @@ functions with compact support is given by the usual integral.
 * `TauCeti.HaarMeasureWithValues.convolution_ofMeasureRCLike_apply`:
   `(f₁ ⋆ f₂)(x) = ∫ f₁(y) f₂(y⁻¹x) dm(y)`.
 * `LocallyConstant.compactlySupported.integrable_mul_inv_mul`: this integrand is integrable.
-* `LocallyConstant.compactlySupported.integrable`: a locally constant function with compact support
-  is integrable for every measure that is finite on compact sets.
 * `TauCeti.HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply`: for a Haar measure `m` the volume
   of a compact open subgroup is a unit.
 -/
@@ -43,15 +42,6 @@ functions with compact support is given by the usual integral.
 public section
 
 open LocallyConstant MeasureTheory TopologicalSpace
-
-/-- A locally constant function with compact support and values in a normed group is integrable for
-every measure that is finite on compact sets. -/
-theorem LocallyConstant.compactlySupported.integrable {R X E : Type*} [Semiring R]
-    [NormedAddCommGroup E] [Module R E] [TopologicalSpace X] [MeasurableSpace X]
-    [OpensMeasurableSpace X] (m : Measure X) [IsFiniteMeasureOnCompacts m]
-    (f : compactlySupported R X E) : Integrable (f : LocallyConstant X E) m :=
-  (f : LocallyConstant X E).continuous.integrable_of_hasCompactSupport
-    (mem_compactlySupported.1 f.property)
 
 /-- The convolution integrand `y ↦ f₁ y * f₂ (y⁻¹ * x)` of two locally constant functions with
 compact support is integrable for every measure that is finite on compact sets. -/
@@ -95,22 +85,24 @@ theorem map_conj_ofMeasureRCLike :
     (ofMeasureRCLike 𝕜 m).map (starRingEnd 𝕜 : 𝕜 →+ 𝕜) = ofMeasureRCLike 𝕜 m :=
   ext fun K ↦ by simp
 
-/-- **Integration against `ofMeasureRCLike 𝕜 m` is the Bochner integral against `m`.** -/
-theorem integral_ofMeasureRCLike [T2Space G] (f : compactlySupported 𝕜 G 𝕜) :
-    (ofMeasureRCLike 𝕜 m).integral f = ∫ x, (f : LocallyConstant G 𝕜) x ∂m := by
-  let L : compactlySupported 𝕜 G 𝕜 →ₗ[𝕜] 𝕜 :=
-    { toFun f := ∫ x, (f : LocallyConstant G 𝕜) x ∂m
+/-- **Integration against `ofMeasureRCLike 𝕜 m` is the Bochner integral against `m`**, for
+functions with values in a Banach space over `𝕜`. -/
+theorem integral_ofMeasureRCLike [T2Space G] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedSpace 𝕜 E] [CompleteSpace E] (f : compactlySupported 𝕜 G E) :
+    (ofMeasureRCLike 𝕜 m).integral f = ∫ x, (f : LocallyConstant G E) x ∂m := by
+  let L : compactlySupported 𝕜 G E →ₗ[𝕜] E :=
+    { toFun f := ∫ x, (f : LocallyConstant G E) x ∂m
       map_add' f g :=
         integral_add (compactlySupported.integrable m f) (compactlySupported.integrable m g)
-      map_smul' c f := integral_const_mul c _ }
-  have hL (f) : L f = ∫ x, (f : LocallyConstant G 𝕜) x ∂m := rfl
+      map_smul' c f := integral_smul c _ }
+  have hL (f) : L f = ∫ x, (f : LocallyConstant G E) x ∂m := rfl
   rw [← hL]
   refine (LinearMap.congr_fun (CompactOpensAddContent.eq_integral_of_apply_compactOpenIndicator
     _ L fun K c ↦ ?_) f).symm
   rw [hL]
   simp only [coe_compactOpenIndicator]
-  rw [integral_indicator_const c K.isOpen.measurableSet, ofMeasureRCLike_apply, smul_eq_mul,
-    RCLike.real_smul_eq_coe_mul]
+  rw [integral_indicator_const c K.isOpen.measurableSet, ofMeasureRCLike_apply,
+    RCLike.real_smul_eq_coe_smul (K := 𝕜)]
 
 /-- Convolution against `ofMeasureRCLike 𝕜 m` is the usual convolution
 `(f₁ ⋆ f₂)(x) = ∫ f₁(y) f₂(y⁻¹x) dm(y)`. -/

@@ -113,7 +113,8 @@ theorem involution_normalizedIndicator [StarRing A] [ContinuousInv G]
     compactlySupported.involution A G (normalizedIndicator μ U hU h).toCompactlySupported =
       (normalizedIndicator μ U hU h).toCompactlySupported := by
   have hu : star h.unit⁻¹ = h.unit⁻¹ := by
-    rw [star_inv, Units.ext (show ((star h.unit : Aˣ) : A) = h.unit from hs)]
+    rw [star_inv, Units.ext (by rw [Units.coe_star, h.unit_spec, hs.star_eq] :
+      ((star h.unit : Aˣ) : A) = h.unit)]
   ext x
   rw [compactlySupported.involution_apply, normalizedIndicator_apply, normalizedIndicator_apply]
   by_cases hx : x ∈ (U : Set G)
