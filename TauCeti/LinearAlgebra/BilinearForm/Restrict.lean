@@ -116,10 +116,13 @@ theorem existsUnique_mem_forall_apply_eq {K V : Type*} [Field K] [AddCommGroup V
     ∃! u, u ∈ W ∧ ∀ v ∈ W, B u v = ℓ v := by
   -- The restricted form is an injective map `W → Dual W`; by dimension count it is onto.
   have hinj : Function.Injective (B.restrict W) := (injective_iff_map_eq_zero _).2 fun w hw ↦
-    Subtype.ext (hB w w.property fun v hv ↦ LinearMap.congr_fun hw ⟨v, hv⟩)
+    Subtype.ext (hB w w.property fun v hv ↦ by
+      simpa only [restrict_apply, LinearMap.domRestrict_apply, LinearMap.zero_apply] using
+        LinearMap.congr_fun hw ⟨v, hv⟩)
   obtain ⟨w, hw⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     Subspace.dual_finrank_eq.symm).1 hinj (ℓ.domRestrict W)
-  have hw' : ∀ v ∈ W, B w v = ℓ v := fun v hv ↦ LinearMap.congr_fun hw ⟨v, hv⟩
+  have hw' : ∀ v ∈ W, B w v = ℓ v := fun v hv ↦ by
+    simpa only [restrict_apply, LinearMap.domRestrict_apply] using LinearMap.congr_fun hw ⟨v, hv⟩
   refine ⟨w, ⟨w.property, hw'⟩, fun u hu ↦ sub_eq_zero.1 ?_⟩
   exact hB _ (W.sub_mem hu.1 w.property) fun v hv ↦ by
     rw [LinearMap.map_sub₂, hu.2 v hv, hw' v hv, sub_self]

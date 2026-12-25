@@ -227,6 +227,13 @@ structure IsSipgSolution (k : ℕ) (η : ℝ) (f : EuclideanSpace ℝ (Fin d) �
   sipgForm_eq : ∀ v ∈ M.brokenPoly k, M.sipgForm η u v =
     ∑ i, ∫ x in (M.cell i).closedInterior, f x * polynomialEvalₗ (Fin d) (v i) x
 
+/-- Being a symmetric interior penalty solution, written as the conjunction of its two
+conditions. -/
+theorem isSipgSolution_iff {f : EuclideanSpace ℝ (Fin d) → ℝ} {u : M.CellPolynomials} :
+    M.IsSipgSolution k η f u ↔ u ∈ M.brokenPoly k ∧ ∀ v ∈ M.brokenPoly k, M.sipgForm η u v =
+      ∑ i, ∫ x in (M.cell i).closedInterior, f x * polynomialEvalₗ (Fin d) (v i) x :=
+  ⟨fun h ↦ ⟨h.mem, h.sipgForm_eq⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+
 /-- **Well-posedness of the symmetric interior penalty method** (Ern–Guermond, Lemma 38.6).
 For `2 ≤ d`, a penalty above `(d + 1) c²` and a load integrable on every cell, the discrete
 problem has exactly one solution. -/
@@ -244,8 +251,7 @@ theorem existsUnique_isSipgSolution (hd : 2 ≤ d) (htr : M.HasGradTrace k c)
   -- The form is positive on nonzero broken polynomials, so it separates them.
   refine (existsUnique_congr fun u ↦ ?_).1
     ((M.sipgForm η).existsUnique_mem_forall_apply_eq (M.brokenPoly k) (fun w hw h ↦ ?_) ℓ)
-  · simp only [hℓ]
-    exact ⟨fun h ↦ ⟨h.1, h.2⟩, fun h ↦ ⟨h.mem, h.sipgForm_eq⟩⟩
+  · simp only [hℓ, isSipgSolution_iff]
   · by_contra h0
     exact (M.sipgForm_self_pos hd htr hη hw h0).ne' (h w hw)
 
