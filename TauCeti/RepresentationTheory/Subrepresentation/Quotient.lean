@@ -49,6 +49,15 @@ namespace Subrepresentation
 variable {A G W : Type*} [Ring A] [Monoid G] [AddCommGroup W] [Module A W]
   {ρ : Representation A G W}
 
+/-- The quotient by a subrepresentation acts on the class of a vector by the class of its image.
+This is `Subrepresentation.quotient_apply_mk` for classes written with `Submodule.Quotient.mk`, the
+form in which `simp` leaves them. -/
+@[simp]
+theorem quotient_apply_quotientMk (ρ' : Subrepresentation ρ) (g : G) (w : W) :
+    ρ'.quotient g (Submodule.Quotient.mk w) = Submodule.Quotient.mk (ρ g w) :=
+  -- `⟦w⟧` is `Submodule.Quotient.mk w` by definition.
+  ρ'.quotient_apply_mk g w
+
 /-- **The quotient map onto the quotient by a subrepresentation**, as an intertwining map from `ρ`
 to `ρ'.quotient`: the analogue of `Submodule.mkQ`, which is the linear map underlying it. It is
 equivariant because `ρ'.quotient` acts on the class of a vector by the class of its image
@@ -174,12 +183,7 @@ noncomputable def quotientRangeCongr (f : ρ.IntertwiningMap σ) (f' : ρ'.Inter
       rw [range_toSubmodule, range_toSubmodule, ← LinearMap.range_comp, h',
         LinearMap.range_comp_of_range_eq_top _ e₁.toLinearEquiv.range]) fun g ↦ by
     ext w
-    -- `quotient_apply_mk` is stated for `⟦w⟧`, which is `Submodule.Quotient.mk w` by definition.
-    have hf (w : W) : f.range.quotient g (Submodule.Quotient.mk w) =
-        Submodule.Quotient.mk (σ g w) := f.range.quotient_apply_mk g w
-    have hf' (w : W') : f'.range.quotient g (Submodule.Quotient.mk w) =
-        Submodule.Quotient.mk (τ g w) := f'.range.quotient_apply_mk g w
-    simp [hf, hf', IntertwiningMap.isIntertwining]
+    simp [IntertwiningMap.isIntertwining]
 
 /-- The isomorphism of cokernels induced by an isomorphism of intertwining maps, on classes. -/
 @[simp]

@@ -88,6 +88,8 @@ namespace PeriodicSystem
 
 attribute [instance] addCommGroup module
 
+attribute [simp] action_algebraMap map_action
+
 variable {D : ELDatum O K B V} {R : Type u} [CommRing R] [Algebra O R]
 
 section Transition
@@ -161,6 +163,7 @@ theorem periodicity_symm_apply (b : D.normalizer) (Λ : D.Lattice) (m : P.obj (b
 
 /-- The periodicity isomorphism `θ_b` is linear over `O_B` from the conjugate `M_Λ^b` to `M_{bΛ}`:
 it satisfies `θ_b (a m) = (b a b⁻¹) θ_b m`. -/
+@[simp]
 theorem periodicity_action (b : D.normalizer) (Λ : D.Lattice) (a : D.order) (m : P.obj Λ) :
     P.periodicity b Λ (P.action Λ a m) =
       P.action (b • Λ) (D.order.conjAut b a) (P.periodicity b Λ m) := by
@@ -173,6 +176,7 @@ theorem map_eq_transition_periodicity (b : D.normalizer) {Λ Λ' : D.Lattice} (h
   simp only [one_mul]
 
 /-- The periodicity isomorphisms commute with the transition maps. -/
+@[simp]
 theorem periodicity_transition (b : D.normalizer) {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (m : P.obj Λ) :
     P.periodicity b Λ' (P.transition h m) =
       P.transition ((Lattice.smul_le_smul_iff b).2 h) (P.periodicity b Λ m) := by
@@ -288,6 +292,8 @@ namespace Iso
 variable {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
   {T : PeriodicSystem.{u, w''} D R}
 
+attribute [simp] equiv_map
+
 /-- The components of an isomorphism of periodic systems are linear over `O_B`. -/
 @[simp]
 theorem equiv_action (e : P.Iso Q) (Λ : D.Lattice) (a : D.order) (m : P.obj Λ) :
@@ -296,11 +302,13 @@ theorem equiv_action (e : P.Iso Q) (Λ : D.Lattice) (a : D.order) (m : P.obj Λ)
     (e.equiv Λ).toIntertwiningMap.isIntertwining _ _ a m
 
 /-- An isomorphism of periodic systems commutes with the transition maps. -/
+@[simp]
 theorem equiv_transition (e : P.Iso Q) {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (m : P.obj Λ) :
     e.equiv Λ' (P.transition h m) = Q.transition h (e.equiv Λ m) := by
   simp only [transition_apply, e.equiv_map]
 
 /-- An isomorphism of periodic systems commutes with the periodicity isomorphisms. -/
+@[simp]
 theorem equiv_periodicity (e : P.Iso Q) (b : D.normalizer) (Λ : D.Lattice) (m : P.obj Λ) :
     e.equiv (b • Λ) (P.periodicity b Λ m) = Q.periodicity b Λ (e.equiv Λ m) := by
   simp only [periodicity_apply, e.equiv_map]
@@ -366,8 +374,8 @@ variable (P : PeriodicSystem.{u, w} D R) (S : Type v) [CommRing S] [Algebra O S]
 noncomputable def baseChange : D.PeriodicSystem S where
   obj Λ := S ⊗[R] P.obj Λ
   -- The action is `(P.rep Λ).baseChange S`, with additivity. Each equation below is stated between
-  -- linear maps `f` and `g` on the tensor product `S ⊗[R] P.obj Λ`, in terms of this representation,
-  -- so that it can be checked on the tensors `1 ⊗ₜ m`.
+  -- linear maps `f` and `g` on the tensor product `S ⊗[R] P.obj Λ`, in terms of this
+  -- representation, so that it can be checked on the tensors `1 ⊗ₜ m`.
   action Λ :=
     { toMonoidHom := (P.rep Λ).baseChange S
       map_zero' := by simp [Representation.baseChange_apply]

@@ -38,20 +38,16 @@ commutative algebra `A`. The underlying linear equivalence is the inverse of
 noncomputable def quotientRangeBaseChangeEquiv (f : ρ.IntertwiningMap σ) (A : Type*) [CommRing A]
     [Algebra R A] :
     (f.baseChange A).range.quotient.Equiv (f.range.quotient.baseChange A) :=
-  let e : ((A ⊗[R] W) ⧸ (f.baseChange A).range.toSubmodule) ≃ₗ[A] A ⊗[R] (W ⧸ f.range.toSubmodule) :=
+  let e : ((A ⊗[R] W) ⧸ (f.baseChange A).range.toSubmodule) ≃ₗ[A]
+      A ⊗[R] (W ⧸ f.range.toSubmodule) :=
     (Submodule.quotEquivOfEq _ _ <| by rw [range_toSubmodule, toLinearMap_baseChange]).trans
       (f.toLinearMap.cokernelBaseChangeEquiv (S := A)).symm
   .mk e fun g ↦ by
     -- On classes `quotEquivOfEq` is the identity, so `e` computes as the linear equivalence does.
     have he (w : W) : e (Submodule.Quotient.mk (1 ⊗ₜ[R] w)) = 1 ⊗ₜ[R] Submodule.Quotient.mk w :=
       f.toLinearMap.cokernelBaseChangeEquiv_symm_mk_tmul 1 w
-    -- `quotient_apply_mk` is stated for `⟦w⟧`, which is `Submodule.Quotient.mk w` by definition.
-    have hf (w : W) : f.range.quotient g (Submodule.Quotient.mk w) =
-        Submodule.Quotient.mk (σ g w) := f.range.quotient_apply_mk g w
-    have hf' (w : A ⊗[R] W) : (f.baseChange A).range.quotient g (Submodule.Quotient.mk w) =
-        Submodule.Quotient.mk (σ.baseChange A g w) := (f.baseChange A).range.quotient_apply_mk g w
     ext w
-    simp [he, hf, hf', baseChange_apply]
+    simp [he, baseChange_apply]
 
 /-- The comparison of cokernels sends the class of `a ⊗ w` to `a ⊗ [w]`. -/
 @[simp]
