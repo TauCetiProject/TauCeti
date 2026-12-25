@@ -47,6 +47,12 @@ For prime `p` this is Ravenel's right-unit formula evaluated on a strict isomorp
 ## Main definitions
 
 * `FormalGroup.Curve.pTypicalCoeff`: the `p`-typical expansion coefficients of a curve.
+* `FormalGroup.pTypicalSumCurve`: the formal-group sum `∑^F_{i ≥ 0} tᵢ X ^ (p ^ i)` of a family
+  `t`, whose `p`-typical expansion coefficients are `t`
+  (`FormalGroup.pTypicalCoeff_pTypicalSumCurve`). It is `p`-typical on a `p`-typical law
+  (`FormalGroup.IsPTypical.isPTypical_pTypicalSumCurve`), and every `p`-typical curve is the sum
+  of its expansion when every prime `q ≠ p` is invertible
+  (`FormalGroup.Curve.IsPTypical.pTypicalSumCurve_pTypicalCoeff`).
 
 ## Main results
 
@@ -66,6 +72,9 @@ For prime `p` this is Ravenel's right-unit formula evaluated on a strict isomorp
   `FormalGroup.Curve.IsPTypical.pTypicalCoeff_eq_expansionCoeff` and
   `TauCeti.FormalGroupIso.isPTypical_iff_forall_expansionCoeff_eq_zero`: the same through the
   full formal-group expansion.
+* `FormalGroup.Curve.coeff_subst_log_eq_sum_of_coeff_eq_coeff_sum` and
+  `FormalGroup.coeff_subst_pTypicalSumCurve_log` compute the degree-`p ^ n` coefficient of
+  `log_F(γ(X))` for a curve `γ` known through a formal-group sum of `p`-power monomials.
 * `FormalGroup.Curve.IsPTypical.coeff_subst_log_eq_sum_pTypicalCoeff` computes the degree-`p ^ n`
   coefficient of `log_F(γ(X))` for a `p`-typical curve on a commutative `p`-typical law over a
   `ℚ`-algebra for `p ≠ 0`.
@@ -217,27 +226,17 @@ theorem IsPTypical.eq_sum_pTypicalCoeff_of_not_prime [HasUniqueDiv R] {γ : F.Cu
     simp
 
 open TauCeti in
-/-- For `p ≠ 0` and a `p`-typical curve `γ` on a commutative `p`-typical law `F` over a
-`ℚ`-algebra, the term `t_j X ^ (p ^ j)` of the expansion of `γ` contributes
-`ℓ_(n-j)(F) t_j ^ (p ^ (n-j))` to the degree-`p ^ n` coefficient of `log_F(γ(X))` for `j ≤ n`. -/
-theorem IsPTypical.coeff_subst_log_eq_sum_pTypicalCoeff [Algebra ℚ R] {γ : F.Curve}
-    (hγ : γ.IsPTypical p) (hF : F.IsPTypical p) (hp : p ≠ 0) (n : ℕ) :
+/-- For `p ≠ 0` and a curve `γ` on a commutative law `F` over a `ℚ`-algebra that agrees with the
+finite formal-group sum `∑^F_{j ≤ n} t_j X ^ (p ^ j)` up to degree `p ^ n`, the term
+`t_j X ^ (p ^ j)` contributes `ℓ_(n-j)(F) t_j ^ (p ^ (n-j))` to the degree-`p ^ n` coefficient of
+`log_F(γ(X))`, where `ℓ_k(F)` is the coefficient of `X ^ (p ^ k)` in `log_F`. -/
+theorem coeff_subst_log_eq_sum_of_coeff_eq_coeff_sum [Algebra ℚ R] {γ : F.Curve} (hp : p ≠ 0)
+    (t : ℕ → R) {n : ℕ}
+    (hγ : ∀ i ≤ p ^ n, coeff i γ.toPowerSeries = coeff i
+      (∑ j ∈ range (n + 1), F.monomialCurve (p ^ j) (pow_ne_zero j hp) (t j)).toPowerSeries) :
     coeff (p ^ n) (PowerSeries.subst γ.toPowerSeries F.log) =
-      ∑ j ∈ range (n + 1), coeff (p ^ (n - j)) F.log *
-        γ.pTypicalCoeff hp j ^ (p ^ (n - j)) := by
-  -- Truncating after index n preserves the logarithm coefficient in degree p ^ n.
-  have h : coeff (p ^ n) (F.logHom.mapCurve γ).toPowerSeries = coeff (p ^ n)
-      (F.logHom.mapCurve (∑ j ∈ range (n + 1), F.monomialCurve (p ^ j) (pow_ne_zero j hp)
-        (γ.pTypicalCoeff hp j))).toPowerSeries := by
-    apply FormalGroupHom.coeff_mapCurve_congr
-    by_cases hprime : p.Prime
-    · intro i hi
-      exact hγ.coeff_eq_coeff_sum_pTypicalCoeff hF hprime
-        (fun _ hq _ ↦ isUnit_natCast_of_ne_zero ℚ hq.ne_zero)
-        (hi.trans_lt (Nat.pow_lt_pow_right hprime.one_lt (Nat.lt_succ_self n)))
-    have : HasUniqueDiv R := .of_module_rat R
-    exact fun i _ ↦ congrArg (fun δ : F.Curve ↦ coeff i δ.toPowerSeries)
-      (hγ.eq_sum_pTypicalCoeff_of_not_prime hF hp hprime n)
+      ∑ j ∈ range (n + 1), coeff (p ^ (n - j)) F.log * t j ^ (p ^ (n - j)) := by
+  have h := FormalGroupHom.coeff_mapCurve_congr F.logHom hγ
   rw [FormalGroupHom.toPowerSeries_mapCurve, logHom_toPowerSeries,
     ← Curve.additiveToPowerSeriesHom_apply] at h
   -- Applying the logarithm to a curve commutes with both changes of parameter,
@@ -247,6 +246,26 @@ theorem IsPTypical.coeff_subst_log_eq_sum_pTypicalCoeff [Algebra ℚ R] {γ : F.
   refine h.trans (sum_congr rfl fun j hj ↦ ?_)
   rw [← pow_mul_pow_sub p (Nat.lt_succ_iff.mp (mem_range.mp hj))]
   simp [PowerSeries.coeff_rescale, mul_comm]
+
+open TauCeti in
+/-- For `p ≠ 0` and a `p`-typical curve `γ` on a commutative `p`-typical law `F` over a
+`ℚ`-algebra, the term `t_j X ^ (p ^ j)` of the expansion of `γ` contributes
+`ℓ_(n-j)(F) t_j ^ (p ^ (n-j))` to the degree-`p ^ n` coefficient of `log_F(γ(X))` for `j ≤ n`. -/
+theorem IsPTypical.coeff_subst_log_eq_sum_pTypicalCoeff [Algebra ℚ R] {γ : F.Curve}
+    (hγ : γ.IsPTypical p) (hF : F.IsPTypical p) (hp : p ≠ 0) (n : ℕ) :
+    coeff (p ^ n) (PowerSeries.subst γ.toPowerSeries F.log) =
+      ∑ j ∈ range (n + 1), coeff (p ^ (n - j)) F.log *
+        γ.pTypicalCoeff hp j ^ (p ^ (n - j)) := by
+  refine coeff_subst_log_eq_sum_of_coeff_eq_coeff_sum hp _ ?_
+  -- Truncating after index n preserves the coefficients up to degree p ^ n.
+  by_cases hprime : p.Prime
+  · intro i hi
+    exact hγ.coeff_eq_coeff_sum_pTypicalCoeff hF hprime
+      (fun _ hq _ ↦ isUnit_natCast_of_ne_zero ℚ hq.ne_zero)
+      (hi.trans_lt (Nat.pow_lt_pow_right hprime.one_lt (Nat.lt_succ_self n)))
+  have : HasUniqueDiv R := .of_module_rat R
+  exact fun i _ ↦ congrArg (fun δ : F.Curve ↦ coeff i δ.toPowerSeries)
+    (hγ.eq_sum_pTypicalCoeff_of_not_prime hF hp hprime n)
 
 /-- **Sums of `p`-power monomials are `p`-typical.** On a `p`-typical law, a curve that agrees
 below degree `p ^ n` with `∑^F_{j < n} t_j X ^ (p ^ j)` for every `n` is `p`-typical. -/
@@ -367,6 +386,90 @@ theorem IsPTypical.pTypicalCoeff_eq_expansionCoeff (hF : F.IsPTypical p) (hp : p
     sum_range_monomialCurve_eq_sum_pow hp _ fun _ ↦ hγ.expansionCoeff_eq_zero hF hp hunit]
 
 end Curve
+
+/-! ### `p`-typical sums of monomials -/
+
+section Sum
+
+variable (F : FormalGroup R) [F.IsComm] {p : ℕ}
+
+/-- The formal-group sum `∑^F_{i ≥ 0} tᵢ X ^ (p ^ i)` of monomials in the degrees `p ^ i`, for
+`1 < p`: the unique curve agreeing with `∑^F_{i < n} tᵢ X ^ (p ^ i)` below degree `p ^ n` for every
+`n` (`FormalGroup.coeff_pTypicalSumCurve`, `FormalGroup.eq_pTypicalSumCurve_iff`). Its `p`-typical
+expansion coefficients are `t`; for prime `p`, on a `p`-typical law it is `p`-typical, and when
+every prime `q ≠ p` is invertible every `p`-typical curve is of this form. -/
+noncomputable def pTypicalSumCurve (hp : 1 < p) (t : ℕ → R) : F.Curve :=
+  F.expansionSumAlong (d := (p ^ ·)) (fun j ↦ pow_ne_zero j (Nat.ne_zero_of_lt hp)) t
+
+variable {F}
+
+/-- The formal-group sum `∑^F_{i ≥ 0} tᵢ X ^ (p ^ i)` agrees with `∑^F_{i < n} tᵢ X ^ (p ^ i)`
+below degree `p ^ n`. -/
+theorem coeff_pTypicalSumCurve (hp : 1 < p) (t : ℕ → R) {n k : ℕ} (hk : k < p ^ n) :
+    coeff k (F.pTypicalSumCurve hp t).toPowerSeries = coeff k
+      (∑ j ∈ range n, F.monomialCurve (p ^ j) (pow_ne_zero j (Nat.ne_zero_of_lt hp))
+        (t j)).toPowerSeries :=
+  coeff_expansionSumAlong (pow_right_strictMono₀ hp) t hk
+
+/-- A curve is `∑^F_{i ≥ 0} tᵢ X ^ (p ^ i)` if and only if it agrees with
+`∑^F_{i < n} tᵢ X ^ (p ^ i)` below degree `p ^ n` for every `n`. -/
+theorem eq_pTypicalSumCurve_iff (hp : 1 < p) (t : ℕ → R) (γ : F.Curve) :
+    γ = F.pTypicalSumCurve hp t ↔ ∀ n k, k < p ^ n → coeff k γ.toPowerSeries = coeff k
+      (∑ j ∈ range n, F.monomialCurve (p ^ j) (pow_ne_zero j (Nat.ne_zero_of_lt hp))
+        (t j)).toPowerSeries :=
+  eq_expansionSumAlong_iff (pow_right_strictMono₀ hp) t γ
+
+/-- The linear coefficient of `∑^F_{i ≥ 0} tᵢ X ^ (p ^ i)` is `t₀`. -/
+@[simp]
+theorem coeff_one_pTypicalSumCurve (hp : 1 < p) (t : ℕ → R) :
+    coeff 1 (F.pTypicalSumCurve hp t).toPowerSeries = t 0 := by
+  rw [coeff_pTypicalSumCurve hp t (n := 1) (by simpa using hp)]
+  simp
+
+/-- The `p`-typical expansion coefficients of `∑^F_{i ≥ 0} tᵢ X ^ (p ^ i)` are `t`. -/
+@[simp]
+theorem pTypicalCoeff_pTypicalSumCurve (hp : 1 < p) (t : ℕ → R) :
+    (F.pTypicalSumCurve hp t).pTypicalCoeff (Nat.ne_zero_of_lt hp) = t :=
+  (Curve.eq_pTypicalCoeff_of_coeff_eq_coeff_sum _ hp fun _ _ hk ↦
+    coeff_pTypicalSumCurve hp t hk).symm
+
+/-- The formal-group sum `∑^F_{i ≥ 0} tᵢ X ^ (p ^ i)` determines `t`. -/
+theorem pTypicalSumCurve_injective (hp : 1 < p) :
+    Function.Injective (F.pTypicalSumCurve hp) :=
+  expansionSumAlong_injective (pow_right_strictMono₀ hp)
+
+/-- On a `p`-typical law, the formal-group sum `∑^F_{i ≥ 0} tᵢ X ^ (p ^ i)` is a `p`-typical
+curve. -/
+theorem IsPTypical.isPTypical_pTypicalSumCurve (hF : F.IsPTypical p) (hp : p.Prime)
+    (t : ℕ → R) : (F.pTypicalSumCurve hp.one_lt t).IsPTypical p :=
+  Curve.isPTypical_of_coeff_eq_coeff_sum hF hp t fun _ _ hk ↦ coeff_pTypicalSumCurve _ t hk
+
+/-- **`p`-typical curves are `p`-typical sums.** On a `p`-typical law over a ring in which every
+prime `q ≠ p` is invertible, a `p`-typical curve is the formal-group sum
+`∑^F_{i ≥ 0} tᵢ X ^ (p ^ i)` of its `p`-typical expansion coefficients `tᵢ`. -/
+theorem Curve.IsPTypical.pTypicalSumCurve_pTypicalCoeff (hF : F.IsPTypical p) (hp : p.Prime)
+    (hunit : ∀ q : ℕ, q.Prime → q ≠ p → IsUnit (q : R)) {γ : F.Curve} (hγ : γ.IsPTypical p) :
+    F.pTypicalSumCurve hp.one_lt (γ.pTypicalCoeff hp.ne_zero) = γ :=
+  ((eq_pTypicalSumCurve_iff hp.one_lt _ γ).mpr fun _ _ hk ↦
+    hγ.coeff_eq_coeff_sum_pTypicalCoeff hF hp hunit hk).symm
+
+/-- Over a `ℚ`-algebra, the degree-`p ^ n` coefficient of `log_F` applied to
+`∑^F_{i ≥ 0} tᵢ X ^ (p ^ i)` is `∑_{j ≤ n} ℓ_(n-j)(F) t_j ^ (p ^ (n-j))`, where `ℓ_k(F)` is the
+coefficient of `X ^ (p ^ k)` in `log_F`. -/
+theorem coeff_subst_pTypicalSumCurve_log [Algebra ℚ R] (hp : 1 < p) (t : ℕ → R) (n : ℕ) :
+    coeff (p ^ n) (PowerSeries.subst (F.pTypicalSumCurve hp t).toPowerSeries F.log) =
+      ∑ j ∈ range (n + 1), coeff (p ^ (n - j)) F.log * t j ^ (p ^ (n - j)) :=
+  Curve.coeff_subst_log_eq_sum_of_coeff_eq_coeff_sum (Nat.ne_zero_of_lt hp) t fun _ hi ↦
+    coeff_pTypicalSumCurve hp t (hi.trans_lt (Nat.pow_lt_pow_right hp (Nat.lt_succ_self n)))
+
+variable (F) in
+/-- The formal-group sum `∑^F_{i ≥ 0} tᵢ X ^ (p ^ i)` commutes with base change. -/
+@[simp]
+theorem map_pTypicalSumCurve (φ : R →+* S) (hp : 1 < p) (t : ℕ → R) :
+    Curve.map φ (F.pTypicalSumCurve hp t) = (F.map φ).pTypicalSumCurve hp (φ ∘ t) :=
+  map_expansionSumAlong F _ φ t
+
+end Sum
 
 end FormalGroup
 
