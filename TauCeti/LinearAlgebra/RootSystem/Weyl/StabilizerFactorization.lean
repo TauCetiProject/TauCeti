@@ -242,27 +242,8 @@ theorem length_left_mul_transport_add (F : b.StabilizerFactorization w x c)
     (weylCoxeterSystem P b).length (F.left * F.transport) +
         (weylCoxeterSystem P b).length F.transport =
       (weylCoxeterSystem P b).length F.left := by
-  have hsub := F.inversions_transport_inv_subset hx hc
-  -- `t` carries the inversions of `v t` onto the inversions of `v` that are not inversions of
-  -- `t⁻¹`.
-  have himage : P.weylGroupToPerm F.transport '' inversions P b (F.left * F.transport) =
-      inversions P b F.left \ inversions P b F.transport⁻¹ := by
-    let := P.indexNeg
-    ext i
-    obtain ⟨j, rfl⟩ := (P.weylGroupToPerm F.transport).surjective i
-    have hneg (hj : ¬ b.IsPos (P.weylGroupToPerm F.transport j)) (hj' : b.IsPos j) :
-        b.IsPos (P.weylGroupToPerm F.left (P.weylGroupToPerm F.transport j)) := by
-      have := (hsub ((neg_weylGroupToPerm_mem_inversions_inv_iff P b F.transport j).mpr
-        ((mem_inversions P b _ j).mpr ⟨hj', hj⟩)))
-      rwa [mem_inversions, P.weylGroupToPerm_neg, IsPos.neg_iff_not b (P.weylGroupToPerm F.left _),
-        not_not, and_iff_right ((IsPos.neg_iff_not b _).mpr hj)] at this
-    simp only [(P.weylGroupToPerm F.transport).injective.mem_set_image, mem_inversions, map_mul,
-      Equiv.Perm.mul_apply, mem_sdiff, map_inv, Equiv.Perm.inv_def, Equiv.symm_apply_apply]
-    tauto
-  rw [length_weylCoxeterSystem_eq, length_weylCoxeterSystem_eq, length_weylCoxeterSystem_eq,
-    ← ncard_image_of_injective _ (P.weylGroupToPerm F.transport).injective, himage,
-    ← ncard_inversions_inv P b F.transport]
-  exact ncard_sdiff_add_ncard_of_subset hsub
+  simpa only [length_weylCoxeterSystem_eq] using
+    ncard_inversions_mul_add_ncard_inversions (F.inversions_transport_inv_subset hx hc)
 
 /-- **The lengths of `t⁻¹ z` and `v t` add up to that of `w = (v t) (t⁻¹ z)`**, for dominant `x` and
 `c`. -/

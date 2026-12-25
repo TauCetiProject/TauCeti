@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Length
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Shrunken
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.StabilizerFactorization
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.DoubleFlat
+import TauCeti.LinearAlgebra.RootSystem.Inversions.Flip
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Face
 
 /-!
@@ -27,7 +28,8 @@ Let `J = {s : s y < y}` be the left descent set of `y`, let `ρ_J^∨` be the su
 coweights of `J`, and put `μ = λ - ρ_J^∨`. Then
 
 * `μ` is dominant; let `J'` be the set of the simple roots vanishing on it;
-* `σ⁻¹(y) x = x' z` with `x'` minimal in its coset modulo `W_{J'}` and `z` in `W_{J'}`;
+* `σ⁻¹(y) x = x' z`, the finite factor of `w`, with `x'` minimal in its coset modulo `W_{J'}` and
+  `z` in `W_{J'}`;
 * `β = μ + x'⁻¹ σ⁻¹ ρ_J^∨`, and `γ` is the dominant representative of `β`;
 * `β = y' γ` with `y'` minimal in its coset modulo the stabilizer of `γ`;
 * `w₁ = x z⁻¹ t^μ y'` and `w₂ = y'⁻¹ z t^{ρ_J^∨} y`.
@@ -276,11 +278,8 @@ theorem length_parabolicFactorization {lam : N}
   have hlen (g : P.flip.weylGroup) : (weylCoxeterSystem P b).length (P.weylGroupFlipEquiv.symm g) =
       (weylCoxeterSystem P.flip b.flip).length g := by
     obtain ⟨w, rfl⟩ := P.weylGroupFlipEquiv.surjective g
-    rw [MulEquiv.symm_apply_apply, length_weylCoxeterSystem_eq, length_weylCoxeterSystem_eq]
-    congr 1
-    ext i
-    simp only [mem_inversions, isPos_flip_iff, weylGroupToPerm_apply, coe_weylGroupFlipEquiv_apply,
-      Equiv.indexEquiv_autFlip]
+    rw [MulEquiv.symm_apply_apply, length_weylCoxeterSystem_eq, length_weylCoxeterSystem_eq,
+      inversions_weylGroupFlipEquiv]
   rw [hlen, hlen, F.length_add_length
     (sub_fundamentalCoweightSum_leftDescents_mem_dominantChamber hlam hdom hy)
     ((coweightEquiv_apply_mem_dominantChamber_flip_iff σ.property).mpr
