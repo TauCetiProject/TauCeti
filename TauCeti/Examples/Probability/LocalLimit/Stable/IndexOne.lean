@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.LocalLimit.Stable.TailAttraction
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.MeasureTheory.Function.Floor
-import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Pareto.Basic
 
 /-!
@@ -41,8 +40,8 @@ private theorem pareto_real_Ici {x : ℝ} (hx : 1 ≤ x) :
   have : NullSingletonClass (paretoMeasure 1 1) := by
     rw [paretoMeasure]
     infer_instance
-  rw [← measureReal_congr Ioi_ae_eq_Ici, Measure.measureReal_Ioi_eq_one_sub_cdf,
-    cdf_paretoMeasure_eq one_pos one_pos, ite_eq_right hx.not_gt, sub_sub_cancel, rpow_one]
+  rw [← measureReal_congr Ioi_ae_eq_Ici, measureReal_paretoMeasure_Ioi zero_le_one one_pos hx,
+    rpow_one]
 
 /-- `P(⌊Y⌋ = k + 1) = 1 / ((k + 1) (k + 2))`. -/
 private theorem pareto_real_floor_eq (k : ℕ) :

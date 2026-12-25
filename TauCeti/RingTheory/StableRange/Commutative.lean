@@ -51,6 +51,9 @@ rings, the bounds used for elementary reduction of invertible matrices in algebr
 * `IsCoprime.exists_isCoprime_add_mul`: if every nonzero prime ideal is maximal, as in a Dedekind
   domain, the progression `a + k * b` with `a` and `b` coprime contains a term coprime to any
   nonzero `m`.
+* `TauCeti.hasStableRangeLE_two_of_dimensionLEOne`: such a ring has stable range at most `2`.
+* `Ideal.exists_mem_isCoprime_add_mul`: over such a ring, shortening a unimodular triple at level
+  `I` by changing only its first coordinate.
 * `TauCeti.hasStableRangeLE_succ_of_forall_exists`: Bass's reduction step.
 * `TauCeti.hasStableRangeLE_succ_of_forall_ne_zero` and
   `TauCeti.hasStableRangeLE_succ_of_forall_notMem_minimalPrimes`: the reduction step through
@@ -250,6 +253,30 @@ theorem _root_.IsCoprime.exists_isCoprime_add_mul {R : Type*} [CommRing R] [Ring
   obtain ⟨k, rfl⟩ := Ideal.Quotient.mk_surjective c
   rw [← map_mul, ← map_add, mul_comm b] at hc
   exact ⟨k, (Ideal.Quotient.isUnit_mk_span_singleton_iff.mp hc).symm⟩
+
+/-- **Stable range in dimension one.** If every nonzero prime ideal of `R` is maximal, then `R` has
+stable range at most `2`. No noetherian hypothesis is needed, unlike in
+`TauCeti.hasStableRangeLE_of_ringKrullDim_le`: the quotient by a nonzero element is
+zero-dimensional. -/
+theorem hasStableRangeLE_two_of_dimensionLEOne (R : Type*) [CommRing R] [Ring.DimensionLEOne R] :
+    HasStableRangeLE R 2 :=
+  hasStableRangeLE_succ_of_forall_ne_zero fun x hx ↦ by
+    have : Ring.KrullDimLE 0 (R ⧸ Ideal.span {x}) :=
+      Ideal.krullDimLE_zero_quotient_of_ne_bot _ (by rwa [Ne, Ideal.span_singleton_eq_bot])
+    exact hasStableRangeLE_one_of_krullDimLE_zero _
+
+/-- **Shortening triples at level `I` by one coordinate.** In a ring whose nonzero primes are
+maximal, such as a Dedekind domain, let `u x₀ + v x₁ + z x₂ = 1` with `x₀` congruent to `1` modulo
+`I` and `x₁ ≠ 0`. Then `x₀ + r x₂` is coprime to `x₁` for some `r ∈ I`. -/
+theorem _root_.Ideal.exists_mem_isCoprime_add_mul {R : Type*} [CommRing R] [Ring.DimensionLEOne R]
+    {I : Ideal R} {x₀ x₁ x₂ u v z : R} (h₀ : x₀ - 1 ∈ I) (h : u * x₀ + v * x₁ + z * x₂ = 1)
+    (h₁ : x₁ ≠ 0) : ∃ r ∈ I, IsCoprime (x₀ + r * x₂) x₁ := by
+  have hcop : IsCoprime x₀ ((x₀ - 1) * (v * x₁ + z * x₂)) :=
+    ⟨1 - (x₀ - 1) * u, -1, by linear_combination -(x₀ - 1) * h⟩
+  obtain ⟨k, hk⟩ := hcop.exists_isCoprime_add_mul h₁
+  refine ⟨k * (x₀ - 1) * z, I.mul_mem_right _ (I.mul_mem_left _ h₀), ?_⟩
+  convert hk.add_mul_right_left (-(k * (x₀ - 1) * v)) using 1
+  ring
 
 /-- **Bass's bound** (Bass, Theorem V.3.5). A commutative noetherian ring of Krull dimension at
 most `d` has stable range at most `d + 1`. For instance a Dedekind domain such as `ℤ`, or a ring

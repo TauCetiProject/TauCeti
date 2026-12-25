@@ -23,16 +23,19 @@ with a real power decides integrability at infinity. The criterion applies to he
 laws without any density assumption.
 
 For real-valued functions the two tails can be supplied separately; their constants add.
-One constant may vanish, as happens for fully skewed stable laws. If all constants vanish, the
-threshold is no longer determined, but the moments of order `p < a` are still finite.
+One constant may vanish, as happens for fully skewed stable laws.
+
+The moments below the exponent `a` are finite even when the limit is `0`.
 
 ## Main results
 
+* `AEMeasurable.integrable_rpow_of_tendsto_weighted_tail` gives the finite moments of order
+  `0 ≤ p < a`, for any finite limit, and `AEMeasurable.integrable_of_tendsto_weighted_tail` the
+  integrability of a real-valued function when `a > 1`.
 * `integrable_rpow_iff_of_tendsto_weighted_tail` gives the nonnegative-function criterion.
 * `integrable_abs_rpow_iff_of_tendsto_tails` gives the two-sided absolute-moment criterion.
-* `AEMeasurable.integrable_rpow_of_tendsto_weighted_tail` and
-  `AEMeasurable.integrable_abs_rpow_of_tendsto_tails` give the finiteness of the moments of order
-  `0 ≤ p < a` when the constants may all be zero.
+* `AEMeasurable.integrable_abs_rpow_of_tendsto_tails` gives the finite absolute moments of order
+  `0 ≤ p < a` from the two tails, for any finite limits.
 * `AEMeasurable.tendsto_rpow_mul_measureReal_lt_abs`: the constants of the two tails add up to the
   constant of the tail of the absolute value.
 -/
@@ -49,26 +52,43 @@ namespace TauCeti
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ]
   {f : Ω → ℝ} {p a c : ℝ}
 
-/-- A finite power-law tail constant `c`, which may be `0`, makes the moments of every order
-`0 ≤ p < a` of a nonnegative function finite. For `c ≠ 0` and `p > 0` the condition `p < a` is also
-necessary, see `integrable_rpow_iff_of_tendsto_weighted_tail`. -/
+omit [IsFiniteMeasure μ] in
+/-- Under a power-law tail, the weighted tail divided by the power `t ^ (p - a - 1)` has the same
+limit. -/
+private theorem tendsto_weighted_tail_div_rpow
+    (htail : Tendsto (fun t : ℝ ↦ t ^ a * μ.real {x | t < f x}) atTop (𝓝 c)) :
+    Tendsto (fun t : ℝ ↦ (μ.real {x | t < f x} * t ^ (p - 1)) / t ^ (p - a - 1)) atTop (𝓝 c) := by
+  apply htail.congr'
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
+  have hexp : p - 1 - (p - a - 1) = a := by ring
+  rw [mul_div_assoc, ← rpow_sub ht, hexp, mul_comm]
+
+/-- **Moments below the exponent of a power-law tail.** If `t ^ a * μ {f > t}` has a finite limit,
+which may be `0`, then `f` has finite moments of every order `0 ≤ p < a`. -/
 theorem _root_.AEMeasurable.integrable_rpow_of_tendsto_weighted_tail
     (hf : AEMeasurable f μ) (hfn : 0 ≤ᵐ[μ] f) (hp : 0 ≤ p) (hpa : p < a)
     (htail : Tendsto (fun t : ℝ ↦ t ^ a * μ.real {x | t < f x}) atTop (𝓝 c)) :
     Integrable (fun x ↦ f x ^ p) μ := by
   rcases hp.eq_or_lt with rfl | hp
   · simp
-  rw [integrable_rpow_iff_integrableAtFilter_weighted_tail hf hfn hp]
-  have hO : (fun t : ℝ ↦ μ.real {x | t < f x} * t ^ (p - 1)) =O[atTop]
-      fun t ↦ t ^ (p - a - 1) := by
-    refine ((htail.isBigO_one ℝ).mul (isBigO_refl (fun t : ℝ ↦ t ^ (p - a - 1)) atTop)).congr'
-      ?_ (by simp)
-    filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
-    rw [mul_right_comm, ← rpow_add ht, mul_comm]
-    ring_nf
-  exact hO.integrableAtFilter
-    (measurable_weighted_tail f p).aestronglyMeasurable.stronglyMeasurableAtFilter
-    (integrableAtFilter_rpow_atTop_iff.2 (by linarith))
+  have hO := isBigO_of_div_tendsto_nhds ((eventually_gt_atTop 0).mono fun t ht h0 ↦
+    absurd h0 (rpow_pos_of_pos ht _).ne') c (tendsto_weighted_tail_div_rpow (p := p) htail)
+  exact (integrable_rpow_iff_integrableAtFilter_weighted_tail hf hfn hp).2
+    (hO.integrableAtFilter
+      (measurable_weighted_tail f p).aestronglyMeasurable.stronglyMeasurableAtFilter
+      (integrableAtFilter_rpow_atTop_iff.2 (by linarith)))
+
+/-- **The mean under a power-law tail.** If `t ^ a * μ {|f| > t}` has a finite limit, which may be
+`0`, for some `a > 1`, then `f` is integrable. -/
+theorem _root_.AEMeasurable.integrable_of_tendsto_weighted_tail
+    (hf : AEMeasurable f μ) (ha : 1 < a)
+    (htail : Tendsto (fun t : ℝ ↦ t ^ a * μ.real {x | t < |f x|}) atTop (𝓝 c)) :
+    Integrable f μ := by
+  have habs : AEMeasurable (fun x ↦ |f x|) μ := by
+    simpa only [Real.norm_eq_abs] using hf.norm
+  refine (integrable_norm_iff hf.aestronglyMeasurable).1 ?_
+  simpa using habs.integrable_rpow_of_tendsto_weighted_tail (ae_of_all _ fun x ↦ abs_nonneg (f x))
+    zero_le_one ha htail
 
 /-- A nonzero finite power-law tail constant determines the exact positive moment threshold,
 including non-integrability at the critical exponent. No density or probability normalization
@@ -79,18 +99,13 @@ theorem integrable_rpow_iff_of_tendsto_weighted_tail
     Integrable (fun x ↦ f x ^ p) μ ↔ p < a := by
   refine ⟨fun h ↦ ?_, fun hpa ↦
     hf.integrable_rpow_of_tendsto_weighted_tail hfn hp.le hpa htail⟩
-  have hratio : Tendsto
-      (fun t : ℝ ↦ (μ.real {x | t < f x} * t ^ (p - 1)) / t ^ (p - a - 1))
-      atTop (𝓝 c) := by
-    apply htail.congr'
-    filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
-    have hexp : p - 1 - (p - a - 1) = a := by ring
-    rw [mul_div_assoc, ← rpow_sub ht, hexp, mul_comm]
+  have hO := (isTheta_of_div_tendsto_nhds_ne_zero (tendsto_weighted_tail_div_rpow (p := p) htail)
+    hc).isBigO
   have hrm : AEStronglyMeasurable (fun t : ℝ ↦ t ^ (p - a - 1)) volume := by fun_prop
-  have hpow := (isTheta_of_div_tendsto_nhds_ne_zero hratio hc).isBigO.integrableAtFilter
+  have := integrableAtFilter_rpow_atTop_iff.1 (hO.integrableAtFilter
     hrm.stronglyMeasurableAtFilter
-    ((integrable_rpow_iff_integrableAtFilter_weighted_tail hf hfn hp).1 h)
-  linarith [integrableAtFilter_rpow_atTop_iff.1 hpow]
+    ((integrable_rpow_iff_integrableAtFilter_weighted_tail hf hfn hp).1 h))
+  linarith
 
 /-- The power-law constants of the right and left tails add up to that of the absolute value. The
 constants may be `0`, and the exponent `a` is any real number. -/
