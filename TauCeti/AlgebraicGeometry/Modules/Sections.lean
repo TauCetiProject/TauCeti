@@ -52,7 +52,8 @@ the affine opens contained in a member of a given open cover
 (`Scheme.Modules.sections_ext_of_iSup_eq_top`).
 
 Compatible families of sections of `M` are its global sections (`Scheme.Modules.sectionsEquivTop`),
-and so are the morphisms `𝒪_X ⟶ M` out of the structure sheaf (`Scheme.Modules.unitHomEquivTop`).
+and so are the morphisms `𝒪_X ⟶ M` out of the structure sheaf (`Scheme.Modules.unitHomEquivTop`),
+additively (`Scheme.Modules.unitHomAddEquivTop`).
 A global section whose morphism `𝒪_X ⟶ M` is an isomorphism is a *free generator* of `M`.
 Morphisms out of `M` are determined by their value on it
 (`Scheme.Modules.hom_ext_of_epi_unitHomEquivTop_symm`), and isomorphisms preserve free generators
@@ -727,6 +728,31 @@ lemma unitHomEquivTop_zero :
     M.unitHomEquivTop (0 : (show X.Modules from SheafOfModules.unit X.ringCatSheaf) ⟶ M) = 0 := by
   exact (unitHomEquivTop_apply M _).trans rfl
 
+/-- The sum of two morphisms out of the structure sheaf corresponds to the sum of their global
+sections. -/
+@[simp]
+lemma unitHomEquivTop_add (f g : (show X.Modules from SheafOfModules.unit X.ringCatSheaf) ⟶ M) :
+    M.unitHomEquivTop (f + g) = M.unitHomEquivTop f + M.unitHomEquivTop g :=
+  -- Addition of morphisms of `𝒪_X`-modules is defined sectionwise.
+  (rfl)
+
+/-- `unitHomEquivTop` as an additive equivalence between the morphisms `𝒪_X ⟶ M` and the global
+sections of `M`. -/
+noncomputable def unitHomAddEquivTop :
+    ((show X.Modules from SheafOfModules.unit X.ringCatSheaf) ⟶ M) ≃+ Γ(M, ⊤) :=
+  .mk' M.unitHomEquivTop M.unitHomEquivTop_add
+
+@[simp]
+lemma unitHomAddEquivTop_apply
+    (f : (show X.Modules from SheafOfModules.unit X.ringCatSheaf) ⟶ M) :
+    M.unitHomAddEquivTop f = M.unitHomEquivTop f :=
+  (rfl)
+
+@[simp]
+lemma unitHomAddEquivTop_symm_apply (s : Γ(M, ⊤)) :
+    M.unitHomAddEquivTop.symm s = M.unitHomEquivTop.symm s :=
+  (rfl)
+
 lemma unitHomEquivTop_symm_val_app (t : Γ(M, ⊤)) (U : X.Opens) (r : Γ(X, U)) :
     dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
     ((M.unitHomEquivTop.symm t).val.app (op U) r = r • M.presheaf.map U.leTop.op t) :=
@@ -754,6 +780,15 @@ sections in place of compatible families. -/
 lemma unitHomEquivTop_symm_comp {N : X.Modules} (s : Γ(M, ⊤)) (p : M ⟶ N) :
     M.unitHomEquivTop.symm s ≫ p = N.unitHomEquivTop.symm (p.app ⊤ s) := by
   rw [Equiv.eq_symm_apply, unitHomEquivTop_comp, Equiv.apply_symm_apply]
+
+/-- Multiplying the source of the morphism `𝒪_X ⟶ M` of a global section `s` by a global function
+`r` gives the morphism of `r • s`. -/
+@[reassoc]
+lemma globalSectionsSmul_comp_unitHomEquivTop_symm (r : Γ(X, ⊤)) (s : Γ(M, ⊤)) :
+    globalSectionsSmul (show X.Modules from SheafOfModules.unit X.ringCatSheaf) r ≫
+        M.unitHomEquivTop.symm s = M.unitHomEquivTop.symm (r • s) := by
+  rw [← globalSectionsSmul_app_top_apply, ← unitHomEquivTop_symm_comp]
+  exact globalSectionsSmul_naturality _ r
 
 variable {M} in
 /-- If a map of module sheaves is surjective on global sections, every morphism from the
