@@ -193,6 +193,21 @@ theorem smulVecHom_comp_torusLoop (n : ι → ℤ) :
   congr 1
   ring
 
+/-- A nonzero integer does not kill the circle `AddCircle p`: for `p ≠ 0` the class of
+`p / (2 |m|)` has additive order `2 |m|`, which does not divide `m`. -/
+private theorem exists_zsmul_ne_zero {m : ℤ} (hm : m ≠ 0) : ∃ x : AddCircle p, m • x ≠ 0 := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · refine ⟨(1 : ℝ), fun h0 ↦ hm ?_⟩
+    obtain ⟨n, hn⟩ := (AddCircle.coe_eq_zero_iff (0 : ℝ)).1
+      (by rwa [← AddCircle.coe_zsmul] at h0)
+    simpa using hn.symm
+  · have : NeZero p := ⟨hp⟩
+    refine ⟨((p / (2 * m.natAbs : ℕ) : ℝ) : AddCircle p), fun h0 ↦ ?_⟩
+    rw [← addOrderOf_dvd_iff_zsmul_eq_zero,
+      AddCircle.addOrderOf_period_div_of_ne_zero p (by omega)] at h0
+    have := Nat.le_of_dvd (by omega) (Int.natAbs_dvd_natAbs.2 h0)
+    omega
+
 /-- An integer matrix induces the zero map of tori only if it is zero: a nonzero entry `A k i`
 does not kill every point of the circle. -/
 @[simp]
@@ -202,25 +217,11 @@ theorem smulVecHom_addCircle_eq_zero_iff {A : Matrix κ ι ℤ} :
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · ext k i
     by_contra hne
-    -- A point `[t]` of the circle with `A k i • [t] ≠ 0`.
-    obtain ⟨t, ht⟩ : ∃ t : ℝ, ((A k i * t : ℝ) : AddCircle p) ≠ 0 := by
-      rcases eq_or_ne p 0 with rfl | hp
-      · refine ⟨1, fun h0 ↦ hne ?_⟩
-        obtain ⟨m, hm⟩ := (AddCircle.coe_eq_zero_iff 0).1 h0
-        simpa using hm.symm
-      · refine ⟨p / (2 * A k i), fun h0 ↦ ?_⟩
-        obtain ⟨m, hm⟩ := (AddCircle.coe_eq_zero_iff p).1 h0
-        have hA : (A k i : ℝ) ≠ 0 := by exact_mod_cast hne
-        rw [show (A k i : ℝ) * (p / (2 * A k i)) = p / 2 by field_simp, zsmul_eq_mul] at hm
-        have h2 : ((2 * m : ℤ) : ℝ) * p = 1 * p := by
-          push_cast
-          linear_combination 2 * hm
-        have h1 := Int.cast_eq_one.1 (mul_right_cancel₀ hp h2)
-        omega
-    have hx := congrFun (DFunLike.congr_fun h (Pi.single i (t : AddCircle p))) k
+    obtain ⟨t, ht⟩ := exists_zsmul_ne_zero p hne
+    have hx := congrFun (DFunLike.congr_fun h (Pi.single i t)) k
     simp only [smulVecHom_apply, Pi.single_apply, smul_ite, smul_zero, Finset.sum_ite_eq',
       Finset.mem_univ, ↓reduceIte, zero_apply] at hx
-    exact ht (by rwa [← zsmul_eq_mul, AddCircle.coe_zsmul])
+    exact ht hx
   · subst h
     ext x k
     simp
