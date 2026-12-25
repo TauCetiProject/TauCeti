@@ -13,12 +13,13 @@ public import TauCeti.CategoryTheory.Monoidal.Braided.Modular.Character
 Let `C` be a braided spherical fusion category over an algebraically closed field `k`, with
 S-matrix `S = TauCeti.sMatrix k C`, dimensions `d = TauCeti.simpleDim k C`, duality matrix
 `E = TauCeti.dualMatrix k C` and global dimension `D = dim C`, read in `k`. In a spherical category
-`D = ∑ i, d_i ^ 2`.
+`D = ∑ i, d_i ^ 2` (`TauCeti.endAlgEquivOfSimple_globalDim_eq_sum_simpleDim_sq`).
 
 Without assuming that `S` is invertible, the fusion-character identity
 `S_ji * S_ai = d_i * ∑ b, N_{ja}^b * S_bi` gives `(S * S)_ja = ∑ b, N_{ja}^b * w_b`, where
 `w = S *ᵥ d`, and `S_jb * w_b = d_j * d_b * w_b` for all `j` and `b`; the second identity uses
-Frobenius reciprocity and `d_{j*} = d_j`. The unit coordinate of `w` is `D`.
+`∑ i, N_{ji}^c * d_i = d_j * d_c` (`TauCeti.sum_fusionCoeff_mul_simpleDim`). The unit coordinate
+of `w` is `D`.
 
 If `S` is invertible (that is, `C` is modular), the row of `S` at `b` cannot be proportional to
 its unit row unless `b` is the unit class, so `w_b = 0` for every other class `b`. Since
@@ -35,8 +36,6 @@ to have characteristic zero: the nonvanishing of `D` follows from the invertibil
 
 ## Main declarations
 
-* `TauCeti.endAlgEquivOfSimple_globalDim_eq_sum_simpleDim_sq`: `D = ∑ i, d_i ^ 2` in a spherical
-  category;
 * `TauCeti.sMatrix_mul_sMatrix_apply`, `TauCeti.sMatrix_mul_mulVec_simpleDim`: the pre-modular
   identities above;
 * `IsUnit.sMatrix_mulVec_simpleDim`: for modular `C`, `S *ᵥ d` is `D` times the unit basis vector;
@@ -62,26 +61,6 @@ universe w v u
 namespace TauCeti
 
 variable {k : Type w} [Field k] [IsAlgClosed k]
-
-section GlobalDim
-
-variable {C : Type u} [Category.{v} C] [Preadditive C] [MonoidalCategory C] [MonoidalPreadditive C]
-  [RigidCategory C] [PivotalCategory C] [SphericalCategory C] [Linear k C] [MonoidalLinear k C]
-  [Limits.HasKernels C] [Limits.HasBinaryBiproducts C] [Simple (𝟙_ C)]
-  [FiniteDimensional k (𝟙_ C ⟶ 𝟙_ C)] [Fintype (SimpleClasses C)]
-
-/-- In a spherical category, the global dimension, read in `k`, is the sum of the squares of the
-dimensions of the simple classes. -/
-theorem endAlgEquivOfSimple_globalDim_eq_sum_simpleDim_sq :
-    endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) = ∑ i, simpleDim k C i ^ 2 := by
-  have : EssentiallySmall.{max u v} C := essentiallySmall_of_small_of_locallySmall C
-  rw [globalDim_eq_sum_leftDimChar_smul k, End.of_smul, End.of_id, map_smul, map_one, smul_eq_mul,
-    mul_one]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [SplitK0.leftDimChar_of, SplitK0.leftDimChar_of, leftDim_rightDual, ← leftDim_eq_rightDim,
-    ← simpleDim_def, sq]
-
-end GlobalDim
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
   [BraidedCategory C] [RigidCategory C] [PivotalCategory C] [Linear k C] [MonoidalLinear k C]
@@ -117,15 +96,6 @@ dimensions. -/
 theorem sMatrix_mul_mulVec_simpleDim (j b : SimpleClasses C) :
     sMatrix k C j b * (sMatrix k C *ᵥ simpleDim k C) b =
       simpleDim k C j * simpleDim k C b * (sMatrix k C *ᵥ simpleDim k C) b := by
-  -- By Frobenius reciprocity `N_{ji}^c = N_{j* c}^i`, so the dimension character gives
-  -- `∑ i, N_{ji}^c * d_i = d_{j*} * d_c = d_j * d_c`.
-  have hdim (c : SimpleClasses C) :
-      ∑ i, (fusionCoeff k j i c : k) * simpleDim k C i = simpleDim k C j * simpleDim k C c := by
-    have h := sum_fusionCoeff_mul_sMatrix (k := k) j.dual c (SimpleClasses.classOf (𝟙_ C))
-    simp only [sMatrix_classOf_unit_right, simpleDim_classOf_unit, div_one] at h
-    rw [← j.dualReprIso.simpleDim_eq_of_iso_rightDual, ← h]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← fusionCoeff_dual_left k j.dual i c, SimpleClasses.dual_dual_of_pivotal]
   calc sMatrix k C j b * (sMatrix k C *ᵥ simpleDim k C) b
       = ∑ i, sMatrix k C j b * sMatrix k C i b * simpleDim k C i := by
         simp only [Matrix.mulVec, dotProduct, Finset.mul_sum, sMatrix_comm b, mul_assoc]
@@ -140,7 +110,8 @@ theorem sMatrix_mul_mulVec_simpleDim (j b : SimpleClasses C) :
         refine Finset.sum_congr rfl fun c _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
         ring
     _ = simpleDim k C j * simpleDim k C b * (sMatrix k C *ᵥ simpleDim k C) b := by
-        simp only [hdim, Matrix.mulVec, dotProduct, Finset.mul_sum, sMatrix_comm b]
+        simp only [sum_fusionCoeff_mul_simpleDim, Matrix.mulVec, dotProduct, Finset.mul_sum,
+          sMatrix_comm b]
         refine Finset.sum_congr rfl fun c _ ↦ ?_
         ring
 

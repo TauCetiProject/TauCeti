@@ -39,8 +39,9 @@ the dimension `d_j = simpleDim k C j` is nonzero (`TauCeti.simpleDim_ne_zero`), 
 In particular, each column (and row) of the S-matrix is a common eigenvector of the fusion
 matrices `TauCeti.fusionMatrix k i`, with eigenvalue `S_il / d_l`. Neither modularity
 (invertibility of `S`), nor sphericality, nor characteristic zero is required for these
-identities. Over `ℂ`, under a spherical structure, the characters are `⋆`-characters and simple
-dimensions are real, giving `S_{i* j} = conj S_ij`.
+identities. In a spherical category the dimension character gives `dim C = ∑ i, d_i ^ 2` and
+`∑ i, N_{ji}^c * d_i = d_j * d_c`. Over `ℂ`, under a spherical structure, the characters are
+`⋆`-characters and simple dimensions are real, giving `S_{i* j} = conj S_ij`.
 
 ## Main declarations
 
@@ -56,6 +57,9 @@ dimensions are real, giving `S_{i* j} = conj S_ij`.
 * `TauCeti.fusionMatrix_map_mulVec_sMatrix_col`, `TauCeti.fusionMatrix_map_mulVec_sMatrix_row`,
   `TauCeti.fusionMatrix_map_mul_sMatrix`: the columns and rows of the S-matrix are eigenvectors of
   the fusion matrices;
+* `TauCeti.endAlgEquivOfSimple_globalDim_eq_sum_simpleDim_sq`,
+  `TauCeti.sum_fusionCoeff_mul_simpleDim`: in a spherical category, `dim C = ∑ i, d_i ^ 2` and
+  `∑ i, N_{ji}^c * d_i = d_j * d_c`;
 * `TauCeti.conj_simpleDim`, `TauCeti.sMatrix_dual_left`, `TauCeti.sMatrix_dual_right`: reality of
   simple dimensions and complex conjugation of S-matrix entries under duality over `ℂ`.
 
@@ -275,6 +279,50 @@ end SplitK0
 
 private local instance {C : Type u} [Category.{v} C] : EssentiallySmall.{max u v} C :=
   essentiallySmall_of_small_of_locallySmall C
+
+section GlobalDim
+
+variable {k : Type w'} [Field k] [IsAlgClosed k]
+variable {C : Type u} [Category.{v} C] [Preadditive C] [MonoidalCategory C] [MonoidalPreadditive C]
+  [RigidCategory C] [PivotalCategory C] [SphericalCategory C] [Linear k C] [MonoidalLinear k C]
+  [HasKernels C] [HasBinaryBiproducts C] [Simple (𝟙_ C)]
+  [FiniteDimensional k (𝟙_ C ⟶ 𝟙_ C)] [Fintype (SimpleClasses C)]
+
+/-- In a spherical category, the global dimension, read in `k`, is the sum of the squares of the
+dimensions of the simple classes. -/
+theorem endAlgEquivOfSimple_globalDim_eq_sum_simpleDim_sq :
+    endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) = ∑ i, simpleDim k C i ^ 2 := by
+  rw [globalDim_eq_sum_leftDimChar_smul k, End.of_smul, End.of_id, map_smul, map_one, smul_eq_mul,
+    mul_one]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [SplitK0.leftDimChar_of, SplitK0.leftDimChar_of, leftDim_rightDual, ← leftDim_eq_rightDim,
+    ← simpleDim_def, sq]
+
+end GlobalDim
+
+section SphericalFusion
+
+variable {k : Type w'} [Field k] [IsAlgClosed k]
+variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
+  [RigidCategory C] [PivotalCategory C] [SphericalCategory C] [Linear k C] [MonoidalLinear k C]
+  [IsFiniteSemisimpleCategory C] [∀ X Y : C, FiniteDimensional k (X ⟶ Y)] [Simple (𝟙_ C)]
+  [Fintype (SimpleClasses C)]
+
+/-- In a spherical fusion category, the dimensions are multiplicative over the fusion
+coefficients: `∑ i, N_{ji}^c * d_i = d_j * d_c`. -/
+theorem sum_fusionCoeff_mul_simpleDim (j c : SimpleClasses C) :
+    ∑ i, (fusionCoeff k j i c : k) * simpleDim k C i = simpleDim k C j * simpleDim k C c := by
+  -- By Frobenius reciprocity `N_{ji}^c = N_{j* c}^i`, so this is the dimension character
+  -- evaluated on `[S_{j*}] * [S_c]`, and `d_{j*} = d_j`.
+  have h := congrFun (SplitK0.fusionMatrix_map_mulVec_ringHom k (SplitK0.leftDimChar k C) j.dual) c
+  simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, fusionMatrix_apply, Pi.smul_apply,
+    smul_eq_mul, SplitK0.simpleBasis_apply, SplitK0.leftDimChar_of, ← simpleDim_def,
+    simpleDim_dual] at h
+  rw [← h]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [fusionCoeff_dual_left]
+
+end SphericalFusion
 
 section FusionIdentities
 

@@ -44,8 +44,8 @@ semisimple category, the dimension `d_i` of every simple class is nonzero
 * `CategoryTheory.Iso.sMatrix_eq_simpleDim_of_iso_unit`, `TauCeti.sMatrix_classOf_unit`,
   `TauCeti.sMatrix_classOf_unit_right`: the unit row and column are the dimensions;
 * `CategoryTheory.Iso.sMatrix_eq_of_iso_rightDual`,
-  `CategoryTheory.Iso.simpleDim_eq_of_iso_rightDual`: in a spherical category, `S_{i* j*} = S_ij`
-  and `d_{i*} = d_i`.
+  `CategoryTheory.Iso.simpleDim_eq_of_iso_rightDual`, `TauCeti.simpleDim_dual`: in a spherical
+  category, `S_{i* j*} = S_ij` and `d_{i*} = d_i`.
 
 ## References
 
@@ -406,6 +406,12 @@ theorem simpleDim_ne_zero (i : SimpleClasses C) [FiniteDimensional k (i.repr ⟶
   have h0 : End.of (leftDim i.repr) = 0 :=
     (endAlgEquivOfSimple k (𝟙_ C)).injective (by simpa [simpleDim_def] using h)
   simpa using congrArg End.asHom h0
+
+omit [MonoidalPreadditive C] [MonoidalLinear k C] [IsFiniteSemisimpleCategory C] in
+/-- **Duality of dimensions**: in a spherical category, `d_{i*} = d_i`. -/
+@[simp] theorem simpleDim_dual [SphericalCategory C] (i : SimpleClasses C) :
+    simpleDim k C i.dual = simpleDim k C i :=
+  i.dualReprIso.simpleDim_eq_of_iso_rightDual
 
 end Semisimple
 
