@@ -254,7 +254,7 @@ theorem traceArf_eq_zero_iff_exists_isTotallyIsotropic_finrank_eq
   · rw [traceArf_eq_zero_iff_exists_isTotallyIsotropic_two_mul_finrank_eq hQ, hdim]
     simp only [mul_right_inj' (two_ne_zero (α := ℕ))]
   exact iff_of_true (Q.traceArf_of_not_nondegenerate_polarBilin hQ)
-    (QuadraticForm.exists_isTotallyIsotropic_finrank_eq_of_finite_of_not_nondegenerate hQ
+    (QuadraticForm.exists_isTotallyIsotropic_finrank_eq_of_finite_of_not_nondegenerate_polarBilin hQ
       (natCast_le_rank_iff.2 (exists_linearIndependent_of_le_finrank hdim.ge)))
 
 /-- **Quadratic Lagrangian criterion for `Q.traceArf = 0` (self-orthogonal form).** Over a finite

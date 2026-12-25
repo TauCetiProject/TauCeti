@@ -22,8 +22,8 @@ isotropic lines one at a time produces a totally isotropic subspace `W` with
 
 Over a finite field `u(K) = 2`, so a quadratic space of dimension greater than `2k` has a totally
 isotropic subspace of dimension `k`, and dimension `2k` suffices if the polar form is degenerate. In
-particular every quadratic space of dimension at least five
-over a finite field has a totally isotropic plane.
+particular every quadratic space of dimension at least five over a finite field has a totally
+isotropic plane.
 
 ## Main results
 
@@ -34,8 +34,8 @@ over a finite field has a totally isotropic plane.
   of `V` may be infinite.
 * `QuadraticForm.exists_isTotallyIsotropic_finrank_eq_of_finite`: over a finite field, if
   `2k < dim V`, there is a totally isotropic subspace of dimension `k`.
-* `QuadraticForm.exists_isTotallyIsotropic_finrank_eq_of_finite_of_not_nondegenerate`: over a finite
-  field, `2k ≤ dim V` suffices when the polar form is degenerate.
+* `QuadraticForm.exists_isTotallyIsotropic_finrank_eq_of_finite_of_not_nondegenerate_polarBilin`:
+  over a finite field, `2k ≤ dim V` suffices when the polar form is degenerate.
 
 ## Implementation notes
 
@@ -130,7 +130,7 @@ theorem exists_isTotallyIsotropic_finrank_eq_of_finite [Finite K] (Q : Quadratic
 polar form is degenerate has a totally isotropic subspace of dimension `k`. For nondegenerate polar
 forms the inequality has to be strict, as in
 `QuadraticForm.exists_isTotallyIsotropic_finrank_eq_of_finite`. -/
-theorem exists_isTotallyIsotropic_finrank_eq_of_finite_of_not_nondegenerate [Finite K]
+theorem exists_isTotallyIsotropic_finrank_eq_of_finite_of_not_nondegenerate_polarBilin [Finite K]
     {Q : QuadraticForm K V} (hQ : ¬Q.polarBilin.Nondegenerate) {k : ℕ}
     (h : ((2 * k : ℕ) : Cardinal) ≤ Module.rank K V) :
     ∃ W : Submodule K V, Q.IsTotallyIsotropic W ∧ finrank K W = k := by
@@ -149,7 +149,7 @@ theorem exists_isTotallyIsotropic_finrank_eq_of_finite_of_not_nondegenerate [Fin
   have hH1 := Submodule.finrank_add_eq_of_isCompl hH
   rw [finrank_span_singleton hr0] at hH1
   obtain ⟨T, hT, hTk⟩ := exists_isTotallyIsotropic_finrank_eq_of_finite (Q.restrict H) (k := k)
-    (by rw [← finrank_eq_rank]; exact_mod_cast (by omega : 2 * k < finrank K H))
+    (lt_rank_of_lt_finrank (by omega))
   rw [isTotallyIsotropic_restrict_iff] at hT
   rw [← Submodule.finrank_map_subtype_eq] at hTk
   set W := T.map H.subtype
