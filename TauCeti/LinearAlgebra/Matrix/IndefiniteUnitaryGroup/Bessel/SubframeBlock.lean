@@ -1,0 +1,127 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.SharedVectors.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
+import TauCeti.Algebra.GroupWithZero.Pi
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.CornerMinor
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
+import TauCeti.Logic.Function.Extend
+
+/-!
+# The block of the frame products at a subframe
+
+Let `J` be the split form of `r` hyperbolic planes, a positive part `X₀` and one vector `z` of
+norm `-1`, with frame `f = (e₀, …, e_{r-1}, z)`, and let `Z = fᴴ J γ f` be the matrix of the
+products of the frame with its image under `γ`. If norm-one pairs occur for `γ` from `i ≤ r`, the
+spans of `f` and of the image `γ f'` of the subframe `f' = (e₀, …, e_{i-1}, z)` share a vector
+`f x = γ f' c` with `c = 1` at `z`, and its coefficient `x_z` has norm `1`. Expanding along it, if
+norm-one pairs occur for `γ` from `j ≤ r + 1`, the determinant of the block of `Z` at the subframe
+`(e₀, …, e_{i-1}, z)`, `i = min r j`, has the modulus of the leading principal minor
+`Matrix.frameMinor` of order `j` of `Z`.
+
+## Main results
+
+* `TauCeti.BesselNormOnePairOccursFrom.exists_mulVec_besselSubframe_eq`: the shared vector
+  through the image of the subframe.
+* `TauCeti.norm_det_submatrix_besselSubframe_frameGram_eq_norm_frameMinor`: the determinant of the
+  block of `Z` at the subframe has the modulus of the leading principal minor of order `j` of `Z`.
+
+Adapted from `New.RealPlace.exists_common_vector_of_normOnePairOccursFrom` and
+`New.RealPlace.norm_det_subframeBlock` (`src/New/Spanning/RemainingTerms/OneRealPlace.lean`) in
+https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, which descends from
+lsernau/grh-lean.
+-/
+
+public section
+
+open Matrix
+
+namespace TauCeti
+
+variable {r i : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+
+local notation "J" => splitGram r (middleGram (κ := κ) (1 : ℂ))
+local notation "G" => unitaryGroupOf J
+local notation "F" => Matrix.submatrix (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ) id
+  (besselFrame (ϱ := r) (κ := κ))
+
+/-- If norm-one pairs occur for `γ` from `i ≤ r`, the spans of the frame `f` and of the image
+`γ f'` of the subframe `f' = (e₀, …, e_{i-1}, z)` share a vector `f x = γ f' c` with `c = 1` at
+`z` and `|x_z| = 1`. The block of `Z = fᴴ J γ f` at the subframe takes `c` to
+`(0, …, 0, -x_z)`. -/
+theorem BesselNormOnePairOccursFrom.exists_mulVec_besselSubframe_eq {γ : G} (hi : i ≤ r)
+    (hγ : BesselNormOnePairOccursFrom i γ.val.val) :
+    ∃ (x : Fin (r + 1) → ℂ) (c : Fin (i + 1) → ℂ), ‖x (Fin.last r)‖ = 1 ∧ c (Fin.last i) = 1 ∧
+      γ.val.val.submatrix id (besselFrame ∘ besselSubframe hi) *ᵥ c = F *ᵥ x ∧
+      (frameGram (middleGram (κ := κ) (1 : ℂ)) γ.val.val).submatrix (besselSubframe hi)
+        (besselSubframe hi) *ᵥ c = Pi.single (Fin.last i) (-x (Fin.last r)) := by
+  obtain ⟨x, x', hxx', hx', -⟩ := hγ.exists_mulVec_eq_and_apply_eq (Pi.single (Fin.last r) 1)
+  have hx'z : x' (Fin.last r) = 1 := by simpa using hx' (Fin.last r) (by simpa using hi)
+  -- `x'` vanishes off the subframe, so it is the extension by zero of `c = x' ∘ besselSubframe hi`.
+  set c : Fin (i + 1) → ℂ := x' ∘ besselSubframe hi
+  have hc : (besselSubframe hi).extend c 0 = x' :=
+    Function.extend_comp_eq_of_forall_notMem_range fun b hb ↦ by
+      obtain ⟨hle, hne⟩ := not_or.1 ((mem_range_besselSubframe_iff hi).not.1 hb)
+      rw [hx' b (not_lt.1 hle), Pi.single_eq_of_ne hne, Pi.zero_apply]
+  have hγF : γ.val.val.submatrix id besselFrame = γ.val.val * F := by
+    simpa using (mul_submatrix_one (Equiv.refl _) besselFrame γ.val.val).symm
+  have hγx : F *ᵥ x = γ.val.val *ᵥ F *ᵥ x' := by rw [hxx', hγF, mulVec_mulVec]
+  -- The products of the frame with `γ f x' = f x` are `(0, …, 0, -x_z)`.
+  have hZ : frameGram (middleGram (κ := κ) (1 : ℂ)) γ.val.val *ᵥ x' =
+      Pi.single (Fin.last r) (-x (Fin.last r)) := by
+    simpa using frameGram_mulVec_eq_single_of_mulVec_eq (middleGram (κ := κ) (1 : ℂ)) hxx'
+  refine ⟨x, c, ?_, by simpa [c] using hx'z, ?_, ?_⟩
+  · have hJ : γ.val.valᴴ * J * γ.val.val = J := by
+      rw [← star_eq_conjTranspose]
+      exact mem_unitaryGroupOf_iff.1 γ.property
+    exact CStarRing.norm_of_mem_unitary (Unitary.mem_iff_self_mul_star.2 (by
+      rw [mul_star_last_eq_of_besselFrame_mulVec_eq isRegular_one.left hJ hγx, hx'z, star_one,
+        one_mul]))
+  · rw [hxx', ← hc, mulVec_extend_zero (besselSubframe_injective hi), submatrix_submatrix,
+      Function.comp_id]
+  · ext l
+    have h1 := congrFun hZ (besselSubframe hi l)
+    rw [← hc, mulVec_extend_zero (besselSubframe_injective hi)] at h1
+    -- The rows of the block are the rows of `Z.submatrix id (besselSubframe hi)` at the subframe.
+    refine h1.trans ?_
+    -- The last index of the frame is that of the subframe, and the subframe indices are distinct.
+    rw [← besselSubframe_last hi, Pi.single_apply, Pi.single_apply]
+    simp only [(besselSubframe_injective hi).eq_iff]
+
+/-- **The block of the frame products at the subframe.** Let norm-one pairs occur for `γ` from
+`j ≤ r + 1` and let `i = min r j`. The determinant of the block of `Z = fᴴ J γ f` at the subframe
+`e₀, …, e_{i-1}, z` has the modulus of the leading principal minor `δ_j(γ)` of order `j` of
+`Z`. -/
+theorem norm_det_submatrix_besselSubframe_frameGram_eq_norm_frameMinor {γ : G} {j : ℕ}
+    (hγ : BesselNormOnePairOccursFrom j γ.val.val) (hj : j ≤ r + 1) (hi : i ≤ r)
+    (hij : i = min r j) :
+    ‖((frameGram (middleGram (κ := κ) (1 : ℂ)) γ.val.val).submatrix (besselSubframe hi)
+      (besselSubframe hi)).det‖ =
+      ‖frameMinor (middleGram (κ := κ) (1 : ℂ)) γ.val.val ⟨j, Nat.lt_succ_of_le hj⟩‖ := by
+  rw [frameMinor_def]
+  set Z := frameGram (middleGram (κ := κ) (1 : ℂ)) γ.val.val
+  obtain h_low | h_top := le_or_gt j r
+  · obtain rfl : i = j := hij.trans (min_eq_right h_low)
+    obtain ⟨x, c, hx, hc, -, hBc⟩ := hγ.exists_mulVec_besselSubframe_eq hi
+    set B := Z.submatrix (besselSubframe hi) (besselSubframe hi)
+    -- By Cramer's rule, as `B c = -x_z e_last` and `c = 1` at the last index, `det B` is `-x_z`
+    -- times the determinant of `B` with last column `e_last`, that is, its corner minor.
+    have h_det := det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul (i := Fin.last i)
+      (hBc.trans (Pi.smul_single_one _ _).symm)
+    have h_minor : B.submatrix Fin.castSucc Fin.castSucc =
+        Z.submatrix (Fin.castLE hj) (Fin.castLE hj) := by
+      ext a b
+      simp [B]
+    rw [hc, mul_one, det_updateCol_last_single, h_minor] at h_det
+    simp [h_det, hx]
+  · obtain rfl : r = i := (hij.trans (min_eq_left h_top.le)).symm
+    obtain rfl : j = r + 1 := le_antisymm hj h_top
+    rw [besselSubframe_self, Fin.castLE_rfl]
+
+end TauCeti

@@ -15,10 +15,10 @@ public import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 public import TauCeti.CategoryTheory.GrothendieckGroup.ProjectiveResolution
 public import TauCeti.Algebra.Category.FGModuleCat.Basic
 public import TauCeti.Algebra.Category.FGModuleCat.Exact
+public import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 public import TauCeti.Algebra.Module.Projective.Complement
 public import TauCeti.Algebra.Module.Submodule.Finite
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
-import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 import TauCeti.CategoryTheory.Functor.RingEquivEnd
 
 /-!
@@ -60,7 +60,8 @@ Artinian ring, in the indecomposable-projective and simple bases.
 
 ## Main definitions
 
-* `ModuleCat.isFG` and `TauCeti.finiteProjectiveModules`: the two object properties.
+* `ModuleCat.isFG` and `TauCeti.finiteProjectiveModules`: the two object properties, from Mathlib
+  and from `TauCeti.Algebra.Category.ModuleCat.Projective.Basic`.
 * `TauCeti.finiteProjectiveModulesRegular`: the regular module `R`, as a finitely generated
   projective `R`-module.
 * `TauCeti.FiniteProjectiveModules.of R P`: a finitely generated projective `R`-module `P` as an
@@ -135,18 +136,9 @@ open CategoryTheory CategoryTheory.Limits
 
 universe u v
 
-variable (R : Type u) [Ring R]
+variable {R : Type u} [Ring R]
 
 /-! ### The finitely generated projectives -/
-
-/-- The object property of being a finitely generated projective module. -/
-def finiteProjectiveModules : ObjectProperty (ModuleCat.{u} R) :=
-  fun M => Module.Finite R M ∧ Module.Projective R M
-
-variable {R}
-
-@[simp] theorem finiteProjectiveModules_iff {M : ModuleCat.{u} R} :
-    finiteProjectiveModules R M ↔ Module.Finite R M ∧ Module.Projective R M := Iff.rfl
 
 /-- The underlying module of an object of the subcategory of finitely generated projectives is
 finitely generated. -/
@@ -174,14 +166,6 @@ variable (R)
 theorem finiteProjectiveModules_le_finiteModules :
     finiteProjectiveModules R ≤ ModuleCat.isFG R := fun _ h =>
   (ModuleCat.isFG_iff _).mpr (finiteProjectiveModules_iff.mp h).1
-
-/-- A direct summand of a finitely generated projective module is finitely generated and
-projective. In particular the finitely generated projective modules are closed under
-isomorphisms. -/
-instance : (finiteProjectiveModules R).IsStableUnderRetracts where
-  of_retract {M N} h hN := by
-    obtain ⟨_, _⟩ := finiteProjectiveModules_iff.mp hN
-    exact finiteProjectiveModules_iff.mpr ⟨h.moduleFinite, h.moduleProjective⟩
 
 instance : (finiteProjectiveModules R).ContainsZero where
   exists_zero := ⟨ModuleCat.of R PUnit, ModuleCat.isZero_of_subsingleton _,
@@ -291,14 +275,24 @@ theorem finiteProjectiveModulesExactStructure_eq_split :
       ExactStructure.split (finiteProjectiveModules R).FullSubcategory :=
   ExactStructure.fullSubcategory_eq_split (finiteProjectiveModules_le_isProjective R)
 
+/-- Every conflation in the exact structure on finitely generated projective modules
+splits: the exact structure is the split one
+(`TauCeti.finiteProjectiveModulesExactStructure_eq_split`). This is the hypothesis that
+`ExactK0.fromSplitEquiv` requires. -/
+theorem finiteProjectiveModulesExactStructure_nonempty_splitting_of_conflation
+    {S : ShortComplex (finiteProjectiveModules R).FullSubcategory}
+    (hS : (finiteProjectiveModulesExactStructure R).Conflation S) :
+    Nonempty S.Splitting := by
+  simpa only [finiteProjectiveModulesExactStructure_eq_split,
+    ExactStructure.split_conflation] using hS
+
 /-- The comparison from split to exact `K₀` of the finitely generated projective modules is
 injective, because their exact structure is the split one. -/
 theorem fromSplit_finiteProjectiveModules_injective :
     Function.Injective (ExactK0.fromSplit.{u} (finiteProjectiveModulesExactStructure R)) := by
   intro x y h
   apply (ExactK0.fromSplitEquiv.{u} (E := finiteProjectiveModulesExactStructure R)
-    (fun hS ↦ by simpa only [finiteProjectiveModulesExactStructure_eq_split,
-      ExactStructure.split_conflation] using hS)).injective
+    (finiteProjectiveModulesExactStructure_nonempty_splitting_of_conflation R)).injective
   simpa only [ExactK0.fromSplitEquiv_apply] using h
 
 /-- The conflations of finitely generated modules are the short exact sequences of `R`-modules
@@ -318,14 +312,7 @@ theorem finiteModulesExactStructure_eq_abelian [IsNoetherianRing R] :
   apply ExactStructure.ext
   intro S
   rw [finiteModulesExactStructure_conflation_iff, ExactStructure.abelian_conflation]
-  have hι : (ModuleCat.isFG.{u} R).ι = forget₂ (FGModuleCat.{u} R) (ModuleCat.{u} R) := rfl
-  let _ : PreservesFiniteColimits (ModuleCat.isFG.{u} R).ι :=
-    hι.symm ▸ (inferInstance :
-      PreservesFiniteColimits (forget₂ (FGModuleCat.{u} R) (ModuleCat.{u} R)))
-  let _ : PreservesFiniteLimits (ModuleCat.isFG.{u} R).ι :=
-    hι.symm ▸ (inferInstance :
-      PreservesFiniteLimits (forget₂ (FGModuleCat.{u} R) (ModuleCat.{u} R)))
-  exact CategoryTheory.ShortExact.shortExact_map_iff (ModuleCat.isFG.{u} R).ι
+  exact shortExact_map_isFG_ι_iff R
 
 /-- The exact Grothendieck group defined using `finiteModulesExactStructure` agrees with the one
 defined directly from the exact structure induced from all modules. This explicit bridge keeps

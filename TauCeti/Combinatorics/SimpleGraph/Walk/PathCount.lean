@@ -11,14 +11,15 @@ public import TauCeti.Combinatorics.SimpleGraph.Walk.Counting
 import TauCeti.Data.Set.Card
 
 /-!
-# Counting paths in a graph of bounded degree
+# Counting paths and cycles in a graph of bounded degree
 
 Let `G` be a graph whose vertices all have at most `k` neighbours. A path of length
 `n ≥ 1` starting at `x` has at most `k` choices for its first step, and each later step must avoid
 the vertex just left, which leaves at most `k - 1` choices. So at most `k (k - 1) ^ (n - 1)` paths
 of length `n` start at `x`, and at most `(k - 1) ^ (n - 1)` of them have a prescribed second vertex.
 The subtraction `k - 1` is the truncated subtraction of `ℕ`. A path starting at `x` is recorded as
-an element of `Σ y, G.Walk x y`.
+an element of `Σ y, G.Walk x y`. Dropping the closing edge of a cycle gives a path with the
+same first step, and the path determines the cycle.
 
 ## Main results
 
@@ -26,6 +27,8 @@ an element of `Σ y, G.Walk x y`.
   length `n` start at `x` and have second vertex `y`.
 * `SimpleGraph.encard_setOfPred_isPath_length_le`: for `n ≠ 0`, at most `k (k - 1) ^ (n - 1)` paths
   of length `n` start at `x`.
+* `SimpleGraph.encard_setOfPred_isCycle_length_snd_le`: at most `(k - 1) ^ (n - 2)` cycles of
+  length `n` start at `x` and have second vertex `y`.
 
 ## References
 
@@ -124,5 +127,25 @@ theorem encard_setOfPred_isPath_length_le {k : ℕ} (hdeg : ∀ v, (G.neighborSe
     Set.iUnion₂_mono' fun y hy => ⟨y, (G.mem_neighborFinset x y).2 hy, le_rfl⟩).trans <|
       set_encard_biUnion_le_mul hcard fun y _ =>
         encard_setOfPred_isPath_length_succ_getVert_one_le hdeg n x y
+
+/-- If all vertices have at most `k` neighbours, then at most `(k - 1) ^ (n - 2)` cycles of
+length `n` start with the step from `x` to `y`. -/
+theorem encard_setOfPred_isCycle_length_snd_le {k : ℕ}
+    (hdeg : ∀ v, (G.neighborSet v).encard ≤ k) (x y : V) (n : ℕ) :
+    {c : G.Walk x x | c.IsCycle ∧ c.length = n ∧ c.snd = y}.encard ≤
+      ((k - 1) ^ (n - 2) : ℕ) := by
+  have h := encard_setOfPred_isPath_length_getVert_one_le hdeg x y (n - 1)
+  rw [Nat.sub_sub] at h
+  refine le_trans (Set.encard_le_encard_of_injOn
+    (f := fun c => (⟨c.penultimate, c.dropLast⟩ : Σ z, G.Walk x z)) ?_ ?_) h
+  · rintro c ⟨hc, rfl, hsnd⟩
+    refine ⟨hc.isPath_dropLast, Walk.length_dropLast c, ?_⟩
+    rw [← hsnd]
+    exact Walk.snd_dropLast_eq_snd c.length_ne_one
+  · rintro c₁ ⟨hc₁, -⟩ c₂ ⟨hc₂, -⟩ he
+    have hs : c₁.dropLast.support = c₂.dropLast.support :=
+      congrArg (fun q : Σ z, G.Walk x z => q.2.support) he
+    apply Walk.support_injective
+    rw [← Walk.support_dropLast_concat hc₁.not_nil, ← Walk.support_dropLast_concat hc₂.not_nil, hs]
 
 end SimpleGraph

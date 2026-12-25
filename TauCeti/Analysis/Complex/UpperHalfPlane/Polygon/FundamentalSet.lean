@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Polygon.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.ProperAction
 public import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # The interior of a polygon as a fundamental set
@@ -55,7 +56,7 @@ theorem isOpenEmbedding_quotientMk_domRestrict_interior
     (hdisj : ∀ γ : Γ, γ ≠ 1 → Disjoint (γ • interior P.carrier) (interior P.carrier)) :
     IsOpenEmbedding ((interior P.carrier).domRestrict
       (Quotient.mk'' : ℍ → MulAction.orbitRel.Quotient Γ ℍ)) :=
-  TauCeti.isOpenEmbedding_quotientMk_domRestrict_of_disjoint_smul isOpen_interior hdisj
+  isOpen_interior.isOpenEmbedding_quotientMk_domRestrict_of_disjoint_smul hdisj
 
 /-- **Discreteness from polygon-interior no-overlap.** A subgroup of `PSL(2, ℝ)` is discrete if
 the interior of a polygon is nonempty and disjoint from all of its translates by nonidentity

@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.Algebra.Group.Action.End
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
+import TauCeti.LinearAlgebra.PiTensorProduct.Basic
+import TauCeti.LinearAlgebra.PiTensorProduct.Basis.Basic
 
 /-!
 # Permuting tensor factors
@@ -39,6 +42,12 @@ The construction reuses `PiTensorProduct.reindex`; the convention is
 * `Matrix.piTensorProductMap_tensorPowerBasis` and
   `Matrix.toMatrix_piTensorProductMap_tensorPowerBasis`: in the monomial basis, a matrix `A` acting
   in every tensor factor has the Kronecker power `Matrix.kroneckerPower (Fin d) A` as its matrix.
+* `TauCeti.toMatrix_permTensorAction`: in the monomial basis, a permutation of the tensor factors
+  has a factor-permutation matrix `Matrix.permMatrixHom` as its matrix.
+* `PiTensorProduct.repr_reindexRepresentation_asAlgebraHom_piTensorProduct`: for a basis of `M`,
+  the coefficient of `v_J` in `a • v_I` is the sum of the coefficients of `a` at the permutations
+  carrying the word `I` to the word `J`; `TauCeti.repr_permTensorActionAlgHom_tensorPowerBasis` is
+  the case of the monomial basis.
 * `PiTensorProduct.map_reindex_range_reindexRepresentation_asAlgebraHom` transports the image of
   a group-algebra element along any equivalence of tensor-factor index types.
 -/
@@ -64,12 +73,7 @@ noncomputable def reindexRepresentation :
       LinearEquiv.refl_toLinearMap] using
       congrArg LinearEquiv.toLinearMap
         (reindex_refl (R := R) (s := fun _ : ι => M))
-  map_mul' σ τ := by
-    apply LinearMap.ext
-    intro x
-    simp only [mul_apply_eq_comp, LinearEquiv.coe_toLinearMap]
-    simpa only [Equiv.Perm.mul_def] using
-      (reindex_reindex (R := R) (s := fun _ : ι => M) τ σ x).symm
+  map_mul' σ τ := (reindex_perm_comp R M σ τ).symm
 
 /-- The permutation representation acts by `PiTensorProduct.reindex`. -/
 @[simp]
@@ -130,6 +134,21 @@ theorem map_reindex_range_reindexRepresentation_asAlgebraHom {κ : Type*} (e : �
     | smul r a ha => simp [ha, LinearMap.comp_smul, LinearMap.smul_comp]
   rw [← LinearMap.range_comp, h]
   exact LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range _)
+
+variable {R M ι} in
+/-- **The matrix entries of the group-algebra action in a tensor power basis.** For a basis `b` of
+`M`, the coefficient of the basis tensor `v_J` in `a • v_I` is the sum of the coefficients of `a` at
+the permutations `σ` carrying the word `I` to the word `J`, that is with `J ∘ σ = I`. -/
+theorem repr_reindexRepresentation_asAlgebraHom_piTensorProduct {κ : Type*} [Fintype ι]
+    [DecidableEq ι] [DecidableEq κ] (b : Module.Basis κ R M) (a : MonoidAlgebra R (Equiv.Perm ι))
+    (I J : ι → κ) :
+    (Basis.piTensorProduct fun _ : ι => b).repr
+        ((reindexRepresentation R M ι).asAlgebraHom a
+          ((Basis.piTensorProduct fun _ : ι => b) I)) J =
+      ∑ σ : Equiv.Perm ι with (∀ k, J (σ k) = I k), a.coeff σ := by
+  simp [Representation.asAlgebraHom_def, MonoidAlgebra.lift_apply, Finsupp.sum_fintype,
+    LinearMap.sum_apply, -Basis.piTensorProduct_apply, Basis.piTensorProduct_repr_reindex,
+    Finsupp.single_apply, funext_iff, eq_comm, Finset.sum_filter]
 
 end PiTensorProduct
 
@@ -283,6 +302,21 @@ theorem permTensorAction_tensorPowerBasis (σ : Equiv.Perm (Fin d)) (f : Fin d �
       tensorPowerBasis R n d fun i => f (σ.symm i) := by
   simp
 
+/-- **The matrix of a factor permutation in the monomial basis.** In the basis
+`TauCeti.tensorPowerBasis`, the permutation `σ` of the tensor factors of `(Rⁿ)^{⊗d}` has the
+factor-permutation matrix `Matrix.permMatrixHom (Equiv.piCongrLeft' _ σ)` as its matrix: the entry
+at `(i, j)` is `1` exactly when `i = j ∘ σ⁻¹`. -/
+theorem toMatrix_permTensorAction (σ : Equiv.Perm (Fin d)) :
+    LinearMap.toMatrix (tensorPowerBasis R n d) (tensorPowerBasis R n d)
+        (permTensorAction R n d σ) =
+      Matrix.permMatrixHom (Equiv.piCongrLeft' (fun _ ↦ Fin n) σ) := by
+  ext i j
+  have key : (∀ x, i x = j (σ.symm x)) ↔ ∀ x, j x = i (σ x) :=
+    ⟨fun h x ↦ by simp [h], fun h x ↦ by simp [h]⟩
+  rw [LinearMap.toMatrix_apply, permTensorAction_tensorPowerBasis, Module.Basis.repr_self,
+    Finsupp.single_apply]
+  simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, funext_iff, eq_comm, key]
+
 /-- A group-algebra basis element acts on a monomial basis vector by precomposition and
 scaling. -/
 theorem permTensorActionAlgHom_single_tensorPowerBasis (ρ : Equiv.Perm (Fin d)) (r : R)
@@ -301,6 +335,17 @@ theorem permTensorActionAlgHom_apply_tensorPowerBasis
         a.coeff σ • tensorPowerBasis R n d fun i => f (σ.symm i) := by
   rw [tensorPowerBasis_apply, permTensorActionAlgHom_apply_tprod, Finsupp.sum]
   exact Finset.sum_congr rfl fun σ _ => by rw [tensorPowerBasis_apply]
+
+/-- **The matrix entries of the group-algebra action in the monomial basis.** The coefficient of
+the basis tensor `v_J` in `a • v_I` is the sum of the coefficients of `a` at the permutations `σ`
+carrying the word `I` to the word `J`, that is with `J ∘ σ = I`. -/
+theorem repr_permTensorActionAlgHom_tensorPowerBasis (a : MonoidAlgebra R (Equiv.Perm (Fin d)))
+    (I J : Fin d → Fin n) :
+    (tensorPowerBasis R n d).repr (permTensorActionAlgHom R n d a (tensorPowerBasis R n d I)) J =
+      ∑ σ : Equiv.Perm (Fin d) with (∀ k, J (σ k) = I k), a.coeff σ := by
+  rw [permTensorActionAlgHom_def, permTensorAction_def, tensorPowerBasis_def]
+  convert PiTensorProduct.repr_reindexRepresentation_asAlgebraHom_piTensorProduct
+    (Pi.basisFun R (Fin n)) a I J
 
 namespace TensorWord
 

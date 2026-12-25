@@ -138,12 +138,12 @@ private def mulLeftHom (m n : ℕ) :
   map_zero' := by
     refine QuotientAddGroup.addMonoidHom_ext _ (AddMonoidHom.ext fun y => ?_)
     simp only [AddMonoidHom.coe_comp, Function.comp_apply, QuotientAddGroup.mk'_apply,
-      mulLeft_mk, AddMonoidHom.zero_apply, gradedPiece_mk_eq_zero_iff, ZeroMemClass.coe_zero,
+      mulLeft_mk, _root_.zero_apply, gradedPiece_mk_eq_zero_iff, ZeroMemClass.coe_zero,
       zero_mul, zero_mem]
   map_add' x x' := by
     refine QuotientAddGroup.addMonoidHom_ext _ (AddMonoidHom.ext fun y => ?_)
     simp only [AddMonoidHom.coe_comp, Function.comp_apply, QuotientAddGroup.mk'_apply,
-      mulLeft_mk, AddMonoidHom.add_apply, ← QuotientAddGroup.mk_add]
+      mulLeft_mk, _root_.add_apply, ← QuotientAddGroup.mk_add]
     exact congrArg _ (Subtype.ext (add_mul (x : A) x' y))
 
 variable (F) in
@@ -155,7 +155,7 @@ def gradedMul (m n : ℕ) : F.GradedPiece m →+ F.GradedPiece n →+ F.GradedPi
     refine (AddMonoidHom.mem_ker).2
       (QuotientAddGroup.addMonoidHom_ext _ (AddMonoidHom.ext fun y => ?_))
     simp only [mulLeftHom, AddMonoidHom.coe_mk, ZeroHom.coe_mk, AddMonoidHom.coe_comp,
-      Function.comp_apply, QuotientAddGroup.mk'_apply, mulLeft_mk, AddMonoidHom.zero_apply,
+      Function.comp_apply, QuotientAddGroup.mk'_apply, mulLeft_mk, _root_.zero_apply,
       gradedPiece_mk_eq_zero_iff]
     simpa only [Nat.add_right_comm m 1 n] using F.mul_mem hx y.property
 

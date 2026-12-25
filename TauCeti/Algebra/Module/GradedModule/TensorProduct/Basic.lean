@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.Algebra.Module.GradedModule.Shift
 public import TauCeti.LinearAlgebra.Graded.LinearMap
 public import TauCeti.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.Algebra.DirectSum.HomogeneousExtend
 import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
 
 /-!
@@ -50,6 +51,8 @@ degrees. This grading is used by tensor products of differential graded objects 
   span the tensor product.
 * `TauCeti.InternalGrading.piTensorProduct_ext`: linear maps from a finite tensor product agree
   when they agree on pure tensors of homogeneous elements.
+* `TauCeti.InternalGrading.tensorProduct_linearMap_ext`: linear maps on `M ⊗ N` agree if they agree
+  on tensors of homogeneous elements.
 * `LinearMap.IsHomogeneous.tensorProduct`: tensoring homogeneous maps adds their degrees.
 * `TauCeti.InternalGrading.isHomogeneous_assoc`,
   `TauCeti.InternalGrading.isHomogeneous_assoc_symm`, and
@@ -97,6 +100,20 @@ theorem piTensorProduct_ext (G : ∀ i, InternalGrading R (M i) ℤ)
   · exact h
 
 end PiTensorProduct
+
+section Ext
+
+variable {R M N P ι κ : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] [AddCommMonoid P] [Module R P] [DecidableEq ι] [DecidableEq κ]
+
+/-- Linear maps on a tensor product of graded modules agree if they agree on tensors of homogeneous
+elements. -/
+theorem tensorProduct_linearMap_ext (G : InternalGrading R M ι) (H : InternalGrading R N κ)
+    {f g : M ⊗[R] N →ₗ[R] P}
+    (h : ∀ p q, ∀ x ∈ G.piece p, ∀ y ∈ H.piece q, f (x ⊗ₜ y) = g (x ⊗ₜ y)) : f = g :=
+  TensorProduct.ext (DirectSum.decompose_lhom_ext₂ G.piece H.piece h)
+
+end Ext
 
 section Pieces
 
@@ -194,6 +211,20 @@ theorem tensorProduct_piece_le {ι : Type*} [DecidableEq ι] [AddCommGroup ι]
     (G.tensorProduct H).piece n ≤ C := by
   rw [tensorProduct_piece_eq_iSup]
   exact iSup_le fun p ↦ Submodule.map₂_le.2 fun x hx y hy ↦ h p x hx y hy
+
+/-- Tensor products of gradings bounded below are bounded below by the sum of the bounds. -/
+theorem tensorProduct_piece_eq_bot_of_lt {ι : Type*} [LinearOrder ι] [Add ι]
+    [AddLeftMono ι] [AddRightMono ι] (G : InternalGrading R M ι)
+    (H : InternalGrading R N ι) {a b d : ι}
+    (hG : ∀ p < a, G.piece p = ⊥) (hH : ∀ q < b, H.piece q = ⊥)
+    (hd : d < a + b) : (G.tensorProduct H).piece d = ⊥ := by
+  apply le_bot_iff.mp
+  refine G.tensorProduct_piece_le_of_add_eq H fun p q hpq x hx y hy ↦ ?_
+  rcases lt_or_lt_of_add_lt_add (hpq.trans_lt hd) with hp | hq
+  · rw [hG p hp, Submodule.mem_bot] at hx
+    simp [hx]
+  · rw [hH q hq, Submodule.mem_bot] at hy
+    simp [hy]
 
 /-- Shifting both factors shifts the tensor product grading by the sum of the shifts. -/
 theorem shift_tensorProduct_shift_piece {ι : Type*} [DecidableEq ι] [AddCommGroup ι]
@@ -353,6 +384,15 @@ theorem rTensor {ι : Type*} [DecidableEq ι] [AddCommMonoid ι]
       (G'.tensorProduct H).piece a := by
   simpa only [LinearMap.rTensor_def, add_zero] using
     hf.tensorProduct (LinearMap.isHomogeneous_id (R := R) H.piece)
+
+/-- Tensoring a homogeneous map with the identity on the left preserves its degree. -/
+theorem lTensor {ι : Type*} [DecidableEq ι] [AddCommMonoid ι]
+    {H : InternalGrading R N ι} {H' : InternalGrading R N' ι} {g : N →ₗ[R] N'}
+    {b : ι} (hg : LinearMap.IsHomogeneous g H.piece H'.piece b) (G : InternalGrading R M ι) :
+    LinearMap.IsHomogeneous (g.lTensor M) (G.tensorProduct H).piece
+      (G.tensorProduct H').piece b := by
+  simpa only [LinearMap.lTensor_def, zero_add] using
+    (LinearMap.isHomogeneous_id (R := R) G.piece).tensorProduct hg
 
 end LinearMap.IsHomogeneous
 

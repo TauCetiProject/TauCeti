@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import Mathlib.RingTheory.TotallySplit
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Etale
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
@@ -104,8 +105,7 @@ theorem IsIsogeny.map_centerDefiningIdeal_eq_of_isReduced_kernel {f : H ⟶ K} (
     (hK : geometricallyConnectedCommHopfAlgProperty k K)
     [IsReduced (K ⧸ (kernelHopfIdeal f).toIdeal)] :
     (centerDefiningIdeal H).map f.hom = centerDefiningIdeal K := by
-  refine le_antisymm (HopfIdeal.map_le_iff.mpr fun _ hx ↦
-    HopfIdeal.mem_comap.mp (centerDefiningIdeal_le_comap f hf.injective hx)) ?_
+  refine le_antisymm (map_centerDefiningIdeal_le f hf.injective) ?_
   apply (centerDefiningIdeal_le_iff K _).mpr
   let S := AlgebraicClosure k
   apply (isCentral_baseChangeHopfIdeal_iff (K := S) _).mp

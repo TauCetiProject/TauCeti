@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # The characteristic function of a measure with a density
@@ -29,11 +30,19 @@ function `φⁿ` whose square `|φ|²ⁿ` is integrable.
 
 ## Main results
 
+* `MeasureTheory.AEMeasurable.charFun_withDensity_ofReal`: the characteristic function for an
+  almost everywhere nonnegative measurable real density against an arbitrary measure.
 * `MeasureTheory.charFun_withDensity_eq_fourier`: the characteristic function of a measure with a
   density is the Fourier integral of the density at `-(2π)⁻¹ • t`.
 * `MeasureTheory.memLp_charFun_withDensity_two`: a finite measure with a square-integrable density
   has a square-integrable characteristic function.
 * `MeasureTheory.memLp_charFun_withDensity_two_of_ae_le`: the same for a bounded density.
+* `MeasureTheory.integrable_norm_charFun_withDensity_ofReal_sq`: for a real density bounded above,
+  the square of the modulus of the characteristic function is integrable, which is the smoothing
+  condition with exponent `2`.
+
+The real-density identity is adapted from B. Braams, `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>), file `MSSS/RandomFields/Spectral.lean`.
 
 ## References
 
@@ -44,9 +53,20 @@ function `φⁿ` whose square `|φ|²ⁿ` is integrable.
 public section
 
 open Complex
-open scoped ENNReal FourierTransform NNReal Real
+open scoped ENNReal FourierTransform NNReal Real RealInnerProductSpace
 
 namespace MeasureTheory
+
+variable {E : Type*} [MeasurableSpace E] [Inner ℝ E]
+
+/-- The characteristic function of `F` with an almost everywhere nonnegative measurable real
+density `k` is the Fourier integral of `k` against `F`. -/
+theorem AEMeasurable.charFun_withDensity_ofReal {F : Measure E} {k : E → ℝ}
+    (hk : AEMeasurable k F) (hk0 : ∀ᵐ ω ∂F, 0 ≤ k ω) (t : E) :
+    charFun (F.withDensity fun ω ↦ ENNReal.ofReal (k ω)) t =
+      ∫ ω, (k ω : ℂ) * exp ((⟪ω, t⟫ : ℂ) * I) ∂F := by
+  rw [charFun_apply, TauCeti.MeasureTheory.integral_withDensity_ofReal hk hk0]
+  simp_rw [Complex.real_smul]
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] {g : V → ℝ≥0∞}
@@ -101,5 +121,14 @@ theorem memLp_charFun_withDensity_two_of_ae_le (hg : AEMeasurable g) {C : ℝ≥
   filter_upwards [hgC] with x hx
   rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), sq]
   exact mul_le_mul_of_nonneg_right (ENNReal.toReal_le_coe_of_le_coe hx) ENNReal.toReal_nonneg
+
+/-- A measure with an almost everywhere bounded real density satisfies the smoothing condition with
+exponent `2`: the square of the modulus of its characteristic function is integrable. -/
+theorem integrable_norm_charFun_withDensity_ofReal_sq {f : V → ℝ} (hf : AEMeasurable f) {C : ℝ}
+    (hC : ∀ᵐ x, f x ≤ C) :
+    Integrable fun t ↦ ‖charFun (volume.withDensity fun x ↦ ENNReal.ofReal (f x)) t‖ ^ 2 := by
+  have h := memLp_charFun_withDensity_two_of_ae_le hf.ennreal_ofReal (C := C.toNNReal)
+    (hC.mono fun x hx ↦ ENNReal.ofReal_le_ofReal hx)
+  exact (memLp_two_iff_integrable_sq_norm h.aestronglyMeasurable).1 h
 
 end MeasureTheory

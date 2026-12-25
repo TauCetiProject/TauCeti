@@ -36,12 +36,17 @@ for the fibre sums over the range holds for the fibre sum over every value of th
   product, over the values `g` takes, of the products of `F` over the fibres of `g`.
 * `Equiv.prod_fiber_eq`, `Equiv.sum_fiber_eq`: taking a product or sum over a fibre of an
   equivalence selects its unique term.
+* `TauCeti.prod_fiberwise_apply`, `TauCeti.sum_fiberwise_apply`: multiplying (summing) `F i j`
+  over each `j` and then over the fibre of `g` above `j` is multiplying (summing) `F i (g i)` over
+  all `i`.
 * `TauCeti.prod_pow_card_filter_eq_prod_comp`, `TauCeti.sum_card_filter_nsmul_eq_sum_comp`: for
   `g` mapping `s` into `t`, `∏ i ∈ s, f (g i)` is the product over `j ∈ t` of `f j` raised to the
   size of the fibre of `g` over `j`.
 * `TauCeti.sum_smul_eq_sum_smul_sum_filter`: a linear combination `∑ i ∈ s, c i • v i` is the
   sum, over the coefficients `a` in any `t` containing them, of `a` times the sum of the `v i` with
   coefficient `a`.
+* `TauCeti.sum_sum_filter_mul_eq_sum_mul_comp`: for `g` mapping `s` into `t`, weighting the sums
+  of `f` over the fibres of `g` by `w` and summing over `t` gives `∑ i ∈ s, f i * w (g i)`.
 * `TauCeti.sum_sum_eval_mul`: summing `(∑ i, φ i (z i)) * f z` over a finite dependent product
   regroups, coordinate by coordinate, into `∑ i, ∑ a, φ i a * ∑ z with z i = a, f z`.
 * `TauCeti.sum_sum_mul_apply_eq_sum_sum_sum_ite_mul`: a double sum of
@@ -101,6 +106,20 @@ theorem prod_eq_prod_image_fiber {ι κ M : Type*} [Fintype ι] [DecidableEq κ]
   rw [← prod_fiberwise_of_maps_to (g := g) fun i _ ↦ mem_image_of_mem _ (mem_univ i)]
   exact prod_congr rfl fun k _ ↦ prod_subtype _ (by simp) _
 
+/-- **A product over the fibres of a map, with a summand depending on the fibre.** Multiplying
+`F i j` over each `j` and then over the indices `i` that `g` sends to `j` is multiplying `F i (g i)`
+over all indices. This extends `Fintype.prod_fiberwise` and `Fintype.prod_fiberwise'`, where the
+factor depends only on `i` or only on `j`. -/
+@[to_additive /-- **A sum over the fibres of a map, with a summand depending on the fibre.**
+Summing `F i j` over each `j` and then over the indices `i` that `g` sends to `j` is summing
+`F i (g i)` over all indices. This extends `Fintype.sum_fiberwise` and `Fintype.sum_fiberwise'`,
+where the summand depends only on `i` or only on `j`. -/]
+theorem prod_fiberwise_apply {ι κ M : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
+    [CommMonoid M] (g : ι → κ) (F : ι → κ → M) :
+    ∏ j, ∏ i : {i // g i = j}, F i j = ∏ i, F i (g i) := by
+  rw [← Fintype.prod_fiberwise g fun i ↦ F i (g i)]
+  exact prod_congr rfl fun j _ ↦ prod_congr rfl fun i _ ↦ by rw [i.property]
+
 /-- **A product of values along a map, counted by fibres.** If `g` maps `s` into `t`, then
 `∏ i ∈ s, f (g i)` is the product over `j ∈ t` of `f j` raised to the number of `i ∈ s` that `g`
 sends to `j`. Unlike `Finset.prod_comp`, the outer index is any `t` containing the image. -/
@@ -124,6 +143,18 @@ theorem sum_smul_eq_sum_smul_sum_filter {ι R M : Type*} [DecidableEq R] [Monoid
   rw [← sum_fiberwise_of_maps_to h]
   refine sum_congr rfl fun a _ ↦ ?_
   rw [smul_sum]
+  exact sum_congr rfl fun i hi ↦ by rw [(mem_filter.1 hi).2]
+
+/-- **Weighting fibre sums by a function on the codomain.** If `g` maps `s` into `t`, then the
+sum over `j ∈ t` of the sum of `f` over the fibre of `g` at `j`, times `w j`, is
+`∑ i ∈ s, f i * w (g i)`. -/
+theorem sum_sum_filter_mul_eq_sum_mul_comp {ι κ R : Type*} [DecidableEq κ]
+    [NonUnitalNonAssocSemiring R] {s : Finset ι} {t : Finset κ} {g : ι → κ}
+    (h : ∀ i ∈ s, g i ∈ t) (f : ι → R) (w : κ → R) :
+    ∑ j ∈ t, (∑ i ∈ s with g i = j, f i) * w j = ∑ i ∈ s, f i * w (g i) := by
+  rw [← sum_fiberwise_of_maps_to h]
+  refine sum_congr rfl fun j _ ↦ ?_
+  rw [sum_mul]
   exact sum_congr rfl fun i hi ↦ by rw [(mem_filter.1 hi).2]
 
 /-- **Regrouping a product-indexed sum by coordinates.** Summing `f` against a weight that is a

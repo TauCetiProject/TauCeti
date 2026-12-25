@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Distribution.TestFunction.Lp
 public import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Distribution.TestFunction.NormDuality
-import TauCeti.Analysis.Fourier.HessianMultiplier
+import TauCeti.Analysis.Fourier.HessianMultiplier.Basic
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.PDE.Incompressible.Fourier
 

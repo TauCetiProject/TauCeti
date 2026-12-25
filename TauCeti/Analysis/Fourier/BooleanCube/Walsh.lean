@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.FiniteAbelian.Orthogonality
+public import Mathlib.Logic.Function.DependsOn
 import Mathlib.Algebra.BigOperators.Pi
 public import TauCeti.Data.ZMod.IntUnitsPower
 public import TauCeti.Analysis.Convex.FiniteMean
@@ -103,6 +104,10 @@ lemma walsh_insert [DecidableEq ι] {i : ι} {S : Finset ι} (hi : i ∉ S) (x :
     walsh (insert i S) x = (-1) ^ (x i).val * walsh S x :=
   prod_insert hi
 
+/-- A Walsh character depends only on the coordinates in its set. -/
+lemma dependsOn_walsh (S : Finset ι) : DependsOn (walsh S) (S : Set ι) :=
+  fun _ _ h ↦ prod_congr rfl fun i hi ↦ by rw [h i hi]
+
 @[simp] lemma walsh_zero (S : Finset ι) : walsh S 0 = 1 := by
   simp [walsh_def]
 
@@ -145,6 +150,15 @@ lemma walsh_mul_walsh [DecidableEq ι] (S T : Finset ι) (x : ι → ZMod 2) :
   simp only [walsh_def] at hST
   linear_combination (∏ i ∈ S \ T, (-1 : ℝ) ^ (x i).val) *
     (∏ i ∈ T \ S, (-1 : ℝ) ^ (x i).val) * hST
+
+/-- A Walsh character at a point whose coordinates in `s` are taken from `y` and whose other
+coordinates are taken from `x` is the product of its parts inside and outside `s`. -/
+lemma walsh_piecewise [DecidableEq ι] (T s : Finset ι) (y x : ι → ZMod 2) :
+    walsh T (s.piecewise y x) = walsh (T ∩ s) y * walsh (T \ s) x := by
+  simp only [walsh_def]
+  rw [← prod_piecewise]
+  refine prod_congr rfl fun i _ ↦ ?_
+  by_cases hi : i ∈ s <;> simp [hi]
 
 /-- The value of a Walsh character at the point with a single nonzero entry, at `i`: it is `-1`
 if `i ∈ S` and `1` otherwise. -/

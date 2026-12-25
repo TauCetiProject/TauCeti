@@ -8,6 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.LineBundle.Rigidified.Automorphisms
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
+import TauCeti.AlgebraicGeometry.Morphisms.Epi
+import TauCeti.AlgebraicGeometry.Scheme.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # Rigidity of the rigidified Picard functor
@@ -39,6 +42,12 @@ it exists.
   functions suffices.
 * `hasTrivialRigidifiedAutomorphisms_of_universallyClosed`: the rigidity hypothesis for a
   universally closed, quasi-separated integral scheme over a field with a rational point.
+* `hasTrivialRigidifiedAutomorphisms_iff_surjective_unitsMap_appTop`: the rigidity hypothesis means
+  that the global units of every base change `X_T` come from `T`.
+* `HasTrivialRigidifiedAutomorphisms.of_isPullback`: the rigidity hypothesis is stable under base
+  change.
+* `HasTrivialRigidifiedAutomorphisms.of_flat_of_surjective`: the rigidity hypothesis descends along
+  a flat surjective morphism over `S`.
 
 ## References
 
@@ -123,6 +132,62 @@ theorem hasTrivialRigidifiedAutomorphisms_of_universallyClosed {K : Type u} [Fie
   (hasTrivialRigidifiedAutomorphisms_iff g t ht).mpr
     (fun T P ↦ P.autSubgroup_eq_bot_of_universallyClosed g t ht T)
 
+/-- Trivial rigidified automorphisms mean that, on every base change, the global units of
+`T ×_S X` come from `T`. In particular, the property does not depend on the section. -/
+theorem hasTrivialRigidifiedAutomorphisms_iff_surjective_unitsMap_appTop :
+    HasTrivialRigidifiedAutomorphisms f s hs ↔ ∀ T : Over S, Function.Surjective
+      (Units.map ((pullback.fst T.hom f).appTop.hom : Γ(T.left, ⊤) →* Γ(pullback T.hom f, ⊤))) := by
+  -- Restriction of units along the section is a left inverse of pullback from `T`.
+  have hleft (T : Over S) :=
+    Scheme.Hom.leftInverse_unitsMap_appTop_of_comp_eq_id (baseChangeSection_fst f s hs T)
+  rw [hasTrivialRigidifiedAutomorphisms_iff]
+  refine forall_congr' fun T ↦ ⟨fun h ↦ ?_, fun h P ↦ ?_⟩
+  · exact ((hleft T).rightInverse_of_injective
+      ((RigidifiedLineBundle.trivial _).autSubgroup_eq_bot_iff.mp (h _))).surjective
+  · exact P.autSubgroup_eq_bot_iff.mpr ((hleft T).rightInverse_of_surjective h).injective
+
+/-- Trivial rigidified automorphisms are stable under base change, for any choice of sections. For
+instance, by `hasTrivialRigidifiedAutomorphisms_of_universallyClosed`, they are trivial for a base
+change of a universally closed, quasi-separated integral scheme over a field with a rational
+point. -/
+theorem HasTrivialRigidifiedAutomorphisms.of_isPullback {B S X Y : Scheme.{u}} {p : X ⟶ Y}
+    {f : X ⟶ S} {g : Y ⟶ B} {q : S ⟶ B} (h : IsPullback p f g q) {t : B ⟶ Y} {ht : t ≫ g = 𝟙 B}
+    (hg : HasTrivialRigidifiedAutomorphisms g t ht) (s : S ⟶ X) (hs : s ≫ f = 𝟙 S) :
+    HasTrivialRigidifiedAutomorphisms f s hs := by
+  rw [hasTrivialRigidifiedAutomorphisms_iff_surjective_unitsMap_appTop] at hg ⊢
+  intro T u
+  -- `T ×_S X` is the base change `T ×_B Y`.
+  have hT : IsPullback (pullback.fst T.hom f) (pullback.snd T.hom f ≫ p) (T.hom ≫ q) g :=
+    ((IsPullback.of_hasPullback T.hom f).flip.paste_horiz h).flip
+  obtain ⟨v, hv⟩ := hg (Over.mk (T.hom ≫ q)) (Units.map
+    (hT.isoPullback.inv.appTop.hom : Γ(pullback T.hom f, ⊤) →* Γ(pullback (T.hom ≫ q) g, ⊤)) u)
+  refine ⟨v, Units.ext ?_⟩
+  have hv' := congrArg (fun w ↦ hT.isoPullback.hom.appTop w.val) hv
+  simp only [Units.coe_map, MonoidHom.coe_ofClass, Over.mk_hom] at hv' ⊢
+  rwa [Scheme.Hom.leftInverse_appTop_of_comp_eq_id hT.isoPullback.hom_inv_id,
+    ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, hT.isoPullback_hom_fst] at hv'
+
+/-- Trivial rigidified automorphisms descend along a flat surjective morphism `p : X ⟶ Y` over `S`,
+for any choice of sections of `X` and `Y`. -/
+theorem HasTrivialRigidifiedAutomorphisms.of_flat_of_surjective {S X Y : Scheme.{u}} (p : X ⟶ Y)
+    [Flat p] [Surjective p] {f : X ⟶ S} {g : Y ⟶ S} (hp : p ≫ g = f) {s : S ⟶ X} {hs : s ≫ f = 𝟙 S}
+    (hf : HasTrivialRigidifiedAutomorphisms f s hs) (t : S ⟶ Y) (ht : t ≫ g = 𝟙 S) :
+    HasTrivialRigidifiedAutomorphisms g t ht := by
+  subst hp
+  rw [hasTrivialRigidifiedAutomorphisms_iff_surjective_unitsMap_appTop] at hf ⊢
+  intro T u
+  -- The base change `q : T ×_S X ⟶ T ×_S Y` of `p` is flat and surjective.
+  let q := pullback.mapSnd T.hom g (p ≫ g) p rfl
+  have hq := isPullback_mapSnd_snd p g T.hom
+  have : Flat q := MorphismProperty.of_isPullback hq.flip ‹_›
+  have : Surjective q := MorphismProperty.of_isPullback hq.flip ‹_›
+  -- Hence pullback of global functions along `q` is injective.
+  have : Epi q := Flat.epi_of_flat_of_surjective q
+  obtain ⟨v, hv⟩ := hf T (Units.map (q.appTop.hom : Γ(pullback T.hom g, ⊤) →* _) u)
+  refine ⟨v, Units.ext (q.appTop_injective_of_epi ?_)⟩
+  have hv' := congrArg Units.val hv
+  simp only [Units.coe_map, MonoidHom.coe_ofClass] at hv' ⊢
+  rw [← hv', ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, pullback.mapSnd_fst]
 
 end AlgebraicGeometry
 

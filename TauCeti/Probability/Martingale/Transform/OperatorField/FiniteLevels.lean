@@ -55,11 +55,11 @@ variable {Ω 𝕜 E Y : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
 
 /-- On conditioning levels generated up to null sets by finitely many disjoint cells,
 for a finite measure, replace orbitwise predictable coefficients by
-operator-norm predictable coefficients with predictable Banach adjoints. The original
-bounds hold everywhere for the replacements, and every truncation through the horizon
-is unchanged almost everywhere for every process whose levels up to the truncation time
-are almost everywhere strongly measurable. No completeness of the input fibre or measurability
-of the original adjoints is required. -/
+operator-norm predictable coefficients with predictable Banach adjoints, vanishing outside the
+window `(a, b]`. The original bounds hold everywhere for the replacements, and every truncation
+through the horizon is unchanged almost everywhere for every process whose levels up to the
+truncation time are almost everywhere strongly measurable. No completeness of the input fibre or
+measurability of the original adjoints is required. -/
 theorem exists_predictable_adjoint_coefficients [IsFiniteMeasure μ]
     (hinit : ∃ (n : ℕ) (D : Fin n → Set Ω), (∀ i, MeasurableSet[F a] (D i)) ∧
       Pairwise (Disjoint on D) ∧
@@ -74,14 +74,15 @@ theorem exists_predictable_adjoint_coefficients [IsFiniteMeasure μ]
     (hvK : ∀ j ∈ Ioc a b, ∀ x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ K j * ‖x‖) :
     ∃ (z' : Ω → E →L[𝕜] Y) (v' : ℤ → Ω → E →L[𝕜] Y),
       StronglyMeasurable[F a] z' ∧
-      (∀ j ∈ Ioc a b, StronglyMeasurable[F (j - 1)] (v' j)) ∧
+      (∀ j, StronglyMeasurable[F (j - 1)] (v' j)) ∧
       (∀ ω, ‖z' ω‖ ≤ K₀) ∧
       (∀ j ω, ‖v' j ω‖ ≤ K j) ∧
       StronglyMeasurable[F a] (fun ω ↦ (ContinuousLinearMap.precomp 𝕜 (z' ω) :
         StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 E)) ∧
-      (∀ j ∈ Ioc a b, StronglyMeasurable[F (j - 1)]
+      (∀ j, StronglyMeasurable[F (j - 1)]
         (fun ω ↦ (ContinuousLinearMap.precomp 𝕜 (v' j ω) :
           StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 E))) ∧
+      (∀ j ∉ Ioc a b, v' j = 0) ∧
       ∀ f : ℤ → Ω → E, AEStronglyMeasurable (f a) μ → ∀ n ≤ b,
         (∀ j ∈ Ioc a n, AEStronglyMeasurable (f j) μ) →
         martingaleTransform z' v' a f n =ᵐ[μ] martingaleTransform z v a f n := by
@@ -105,18 +106,21 @@ theorem exists_predictable_adjoint_coefficients [IsFiniteMeasure μ]
   choose w hw hwK hweq using hw
   let v' (j : ℤ) := if hj : j ∈ Ioc a b then w ⟨j, hj⟩ else 0
   have hv' (j : ℤ) (hj : j ∈ Ioc a b) : v' j = w ⟨j, hj⟩ := dite_eq_left hj
-  refine ⟨z', v', hz', fun j hj ↦ (hv' j hj).symm ▸ hw ⟨j, hj⟩, hz'K, ?_, ?_, ?_, ?_⟩
+  have hv'0 (j : ℤ) (hj : j ∉ Ioc a b) : v' j = 0 := dite_eq_right hj
+  have hv'm (j : ℤ) : StronglyMeasurable[F (j - 1)] (v' j) := by
+    by_cases hj : j ∈ Ioc a b
+    · exact (hv' j hj).symm ▸ hw ⟨j, hj⟩
+    · exact (hv'0 j hj).symm ▸ stronglyMeasurable_const
+  refine ⟨z', v', hz', hv'm, hz'K, ?_, ?_, ?_, hv'0, ?_⟩
   · intro j ω
     by_cases hj : j ∈ Ioc a b
     · simpa only [hv' j hj] using hwK ⟨j, hj⟩ ω
-    · have hzero : v' j = 0 := dite_eq_right hj
-      rw [hzero]
+    · rw [hv'0 j hj]
       simpa only [Pi.zero_apply, norm_zero] using (K j).coe_nonneg
   -- Banach adjunction is the flipped continuous composition map.
   · exact (ContinuousLinearMap.compL 𝕜 E Y 𝕜).flip.continuous.comp_stronglyMeasurable hz'
-  · intro j hj
-    exact (ContinuousLinearMap.compL 𝕜 E Y 𝕜).flip.continuous.comp_stronglyMeasurable
-      ((hv' j hj).symm ▸ hw ⟨j, hj⟩)
+  · exact fun j ↦ (ContinuousLinearMap.compL 𝕜 E Y 𝕜).flip.continuous.comp_stronglyMeasurable
+      (hv'm j)
   · intro f hfa n hn hf
     have hsub : Ioc a n ⊆ Ioc a b := Ioc_subset_Ioc_right hn
     exact martingaleTransform_ae_eq hfa hf hz'eq fun j hj x ↦ by

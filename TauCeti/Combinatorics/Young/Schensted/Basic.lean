@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Young.RowInsertion
 public import Mathlib.Data.List.Chain
 public import Mathlib.Data.List.MinMax
 public import TauCeti.Data.List.GetD
+public import TauCeti.Order.Monotone.Basic
 
 /-!
 # Schensted row insertion into a tableau
@@ -28,6 +29,12 @@ correspondence. Its basic properties are:
 * its shape is that of `T` with one cell added, at the end of the row
   `TauCeti.rowInsertIndex x T` (`TauCeti.length_getD_rowInsert`), and that cell is a corner
   (`TauCeti.length_getD_succ_rowInsertIndex_lt`).
+* it commutes with a monotone relabelling `f` of the entries, provided that within each fibre of
+  `f` the entries of lower rows are at most those of higher rows and `x` is at least every entry
+  of its fibre (`TauCeti.rowInsert_map`); row insertion preserves this condition
+  (`TauCeti.pairwise_rowInsert`).
+* inserting the first row of a tableau, letter by letter, into the tableau of the remaining rows
+  recovers the whole tableau (`List.IsTableauRows.foldl_rowInsert_eq_cons`).
 
 Reverse insertion `TauCeti.reverseRowInsert k T` removes the last entry of row `k` and moves it
 up by `TauCeti.reverseRowBump`, row by row, ejecting a letter from the first row. It undoes
@@ -53,6 +60,13 @@ new cells, is the Robinson--Schensted--Knuth correspondence.
 
 * W. Fulton, *Young Tableaux*, Cambridge University Press (1997), Sections 1.1 and 4.1.
 * B. E. Sagan, *The Symmetric Group*, 2nd ed., Springer GTM 203 (2001), Section 3.1.
+* C. Defant, AxiomMath/EnumerativeCombinatorics,
+  https://github.com/AxiomMath/EnumerativeCombinatorics, commit
+  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. The induction behind
+  `List.IsTableauRows.foldl_rowInsert_eq_cons`, on the inserted row with the letters already
+  inserted as a prefix, is that of `EnumerativeCombinatorics.foldl_rowInsert_two_rows` in
+  `EnumerativeCombinatorics/YoungTableau/Knuth/TwoRowExchange.lean`, which treats strictly
+  increasing rows and at most two rows.
 -/
 
 public section
@@ -74,6 +88,23 @@ structure IsRowAbove [LT α] (upper lower : List α) : Prop where
 @[simp]
 theorem isRowAbove_nil [LT α] (upper : List α) : upper.IsRowAbove [] :=
   ⟨by simp, fun _ _ hl => absurd hl (Nat.not_lt_zero _)⟩
+
+/-- Only the empty row can be placed under the empty row. -/
+@[simp]
+theorem isRowAbove_nil_left [LT α] {lower : List α} : [].IsRowAbove lower ↔ lower = [] :=
+  ⟨fun h => by simpa using h.length_le, fun h => h ▸ isRowAbove_nil []⟩
+
+/-- Comparison of two nonempty rows: the first entries are compared, and so are the remaining
+rows. -/
+@[simp]
+theorem isRowAbove_cons_cons [LT α] {a b : α} {upper lower : List α} :
+    (a :: upper).IsRowAbove (b :: lower) ↔ a < b ∧ upper.IsRowAbove lower := by
+  refine ⟨fun h => ⟨h.getElem_lt 0 (by simp) (by simp), by simpa using h.length_le,
+    fun j hu hl => h.getElem_lt (j + 1) (by simpa using hu) (by simpa using hl)⟩, fun ⟨hab, h⟩ =>
+    ⟨by simpa using h.length_le, fun j hu hl => ?_⟩⟩
+  cases j with
+  | zero => exact hab
+  | succ j => exact h.getElem_lt j (by simpa using hu) (by simpa using hl)
 
 /-- Lengthening the upper row keeps it on top of the lower row. -/
 theorem IsRowAbove.append_right [LT α] {upper lower : List α} (h : upper.IsRowAbove lower)
@@ -333,6 +364,13 @@ theorem flatten_appendToRow_perm (a : α) (k : ℕ) (rows : List (List α)) :
     | zero =>
       simpa [appendToRow] using (perm_append_comm (l₁ := [a]) (l₂ := rows.flatten)).append_left row
     | succ k => simpa [appendToRow] using (ih k).append_left row
+
+/-- Appending to a row commutes with relabelling the entries. -/
+theorem appendToRow_map {β : Type*} (g : α → β) (a : α) (k : ℕ) (rows : List (List α)) :
+    appendToRow (g a) k (rows.map (map g)) = (appendToRow a k rows).map (map g) := by
+  induction rows generalizing k with
+  | nil => simp
+  | cons row rows ih => cases k <;> simp [ih]
 
 /-- Appending `a` to row `s` puts `a` in row `s`, when `a` is not already present. -/
 @[simp]
@@ -613,6 +651,93 @@ theorem flatten_rowInsert_perm (x : α) (rows : List (List α)) :
       refine ((ih y).append_left _).trans ?_
       rw [h] at hp
       simpa using hp.append_right rows.flatten
+
+section Map
+
+variable {β : Type*} {f : α → β}
+
+/-- **Row insertion commutes with a monotone relabelling** `f` of the entries, provided that
+within each fibre of `f` the entries of lower rows are at most those of higher rows, and the
+inserted letter is at least every entry in its fibre. Then `f(T ← x) = f(T) ← f(x)`, and the new
+cell is in the same row. -/
+theorem rowInsert_map [LinearOrder β] (hf : Monotone f) {x : α} {rows : List (List α)}
+    (hpw : rows.Pairwise fun upper lower => ∀ a ∈ lower, ∀ b ∈ upper, f a = f b → a ≤ b)
+    (hx : ∀ row ∈ rows, ∀ a ∈ row, f a = f x → a ≤ x) :
+    rowInsert (f x) (rows.map (map f)) = (rowInsert x rows).map (map f) ∧
+      rowInsertIndex (f x) (rows.map (map f)) = rowInsertIndex x rows := by
+  induction rows generalizing x with
+  | nil => simp
+  | cons row rows ih =>
+    rw [pairwise_cons] at hpw
+    have hbump := rowBump_map (f := f) (x := x) (row := row) fun z hz =>
+      (hf.lt_iff_lt_of_eq_imp_le (hx row mem_cons_self z hz)).symm
+    cases hb : (rowBump x row).2 with
+    | none =>
+      rw [hb, Option.map_none] at hbump
+      have hb' : (rowBump (f x) (row.map f)).2 = none := by rw [hbump]
+      rw [map_cons, rowInsert_cons_of_eq_none _ hb', rowInsertIndex_cons_of_eq_none _ hb',
+        rowInsert_cons_of_eq_none _ hb, rowInsertIndex_cons_of_eq_none _ hb, hbump]
+      simp
+    | some y =>
+      rw [hb, Option.map_some] at hbump
+      have hb' : (rowBump (f x) (row.map f)).2 = some (f y) := by rw [hbump]
+      obtain ⟨hins, hidx⟩ := ih hpw.2 fun r hr a ha =>
+        hpw.1 r hr a ha y (mem_of_rowBump_snd_eq_some hb)
+      rw [map_cons, rowInsert_cons_of_eq_some _ hb', rowInsertIndex_cons_of_eq_some _ hb',
+        rowInsert_cons_of_eq_some _ hb, rowInsertIndex_cons_of_eq_some _ hb, hbump, hins, hidx]
+      simp
+
+/-- Insertion into weakly increasing rows preserves the hypothesis of `TauCeti.rowInsert_map` on
+the rows: if within each fibre of the monotone map `f` the entries of lower rows of `T` are at most
+those of higher rows, and `x` is at least every entry in its fibre, then within each fibre of `f`
+the entries of lower rows of `T ← x` are at most those of higher rows. -/
+theorem pairwise_rowInsert [PartialOrder β] (hf : Monotone f) {x : α} {rows : List (List α)}
+    (hsort : ∀ row ∈ rows, row.SortedLE)
+    (hpw : rows.Pairwise fun upper lower => ∀ a ∈ lower, ∀ b ∈ upper, f a = f b → a ≤ b)
+    (hx : ∀ row ∈ rows, ∀ a ∈ row, f a = f x → a ≤ x) :
+    (rowInsert x rows).Pairwise fun upper lower =>
+      ∀ a ∈ lower, ∀ b ∈ upper, f a = f b → a ≤ b := by
+  induction rows generalizing x with
+  | nil => simp
+  | cons row rows ih =>
+    rw [pairwise_cons] at hpw
+    cases hbump : (rowBump x row).2 with
+    | none =>
+      rw [rowInsert_cons_of_eq_none _ hbump,
+        rowBump_of_forall_le x row ((rowBump_snd_eq_none_iff x row).mp hbump), pairwise_cons]
+      refine ⟨fun r hr a ha b hb hab => ?_, hpw.2⟩
+      rcases mem_append.mp hb with hb | hb
+      · exact hpw.1 r hr a ha b hb hab
+      · obtain rfl := mem_singleton.mp hb
+        exact hx r (mem_cons_of_mem _ hr) a ha hab
+    | some y =>
+      have hy := mem_of_rowBump_snd_eq_some hbump
+      have hxy : f x < f y :=
+        (hf.lt_iff_lt_of_eq_imp_le (hx row mem_cons_self y hy)).mpr
+          (lt_of_rowBump_snd_eq_some hbump)
+      obtain ⟨before, after, hrow, hout, hle, -⟩ :=
+        (rowBump_eq_some_iff x y row (rowBump x row).1).mp (Prod.ext rfl hbump)
+      rw [rowInsert_cons_of_eq_some _ hbump, hout, pairwise_cons]
+      refine ⟨fun r hr a ha b hb hab => ?_, ih (fun r hr => hsort r (mem_cons_of_mem _ hr)) hpw.2
+        fun r hr a ha => hpw.1 r hr a ha y hy⟩
+      -- An entry of `rowInsert y rows` is the bumped letter `y` or an entry of a lower row.
+      rcases mem_cons.mp ((flatten_rowInsert_perm y rows).subset (mem_flatten_of_mem hr ha))
+        with rfl | ha'
+      · have hsorted := hsort row mem_cons_self
+        rw [hrow, sortedLE_append, sortedLE_cons] at hsorted
+        rcases mem_append.mp hb with hb | hb
+        · exact absurd hab (((hf (hle b hb)).trans_lt hxy).ne')
+        rcases mem_cons.mp hb with rfl | hb
+        · exact absurd hab hxy.ne'
+        · exact hsorted.2.1.1 b hb
+      · obtain ⟨r', hr', ha'⟩ := mem_flatten.mp ha'
+        rcases mem_append.mp hb with hb | hb
+        · exact hpw.1 r' hr' a ha' b (hrow ▸ mem_append_left _ hb) hab
+        rcases mem_cons.mp hb with rfl | hb
+        · exact hx r' (mem_cons_of_mem _ hr') a ha' hab
+        · exact hpw.1 r' hr' a ha' b (hrow ▸ mem_append_right _ (mem_cons_of_mem _ hb)) hab
+
+end Map
 
 /-- The new cell is in an existing row or in the row just below the last one. -/
 theorem rowInsertIndex_le_length (x : α) (rows : List (List α)) :
@@ -904,6 +1029,53 @@ theorem length_getD_succ_lt_of_rowInsertIndex_eq_succ {rows : List (List α)}
   have := (h.rowInsert x).length_getD_succ_le i
   rw [length_getD_rowInsert, length_getD_rowInsert, hi] at this
   split_ifs at this <;> omega
+
+/-! ### Inserting a row on top of a tableau -/
+
+/-- If `row` sits on top of `lower`, and the entries of `before` are at most those of `row`, then
+inserting the letters of `row` one after another into the list of rows with first row
+`before ++ lower` replaces `lower` by `row` in the first row and bumps the entries of `lower`, from
+left to right, into the remaining rows. -/
+private theorem foldl_rowInsert_append_cons {row lower : List α} (before : List α)
+    (rows : List (List α)) (hs : row.SortedLE) (habove : row.IsRowAbove lower)
+    (hle : ∀ a ∈ before, ∀ x ∈ row, a ≤ x) :
+    row.foldl (fun T x => rowInsert x T) ((before ++ lower) :: rows) =
+      (before ++ row) :: lower.foldl (fun T x => rowInsert x T) rows := by
+  induction row generalizing before lower rows with
+  | nil =>
+    obtain rfl := isRowAbove_nil_left.mp habove
+    simp
+  | cons x row ih =>
+    have hbefore : ∀ a ∈ before, a ≤ x := fun a ha => hle a ha x mem_cons_self
+    obtain ⟨hx, hs⟩ := sortedLE_cons.mp hs
+    have hle' : ∀ a ∈ before ++ [x], ∀ y ∈ row, a ≤ y :=
+      forall_mem_append.mpr ⟨fun a ha y hy => hle a ha y (mem_cons_of_mem _ hy), by simpa using hx⟩
+    cases lower with
+    | nil =>
+      have hb : rowInsert x (before :: rows) = appendToRow x 0 (before :: rows) :=
+        rowInsert_of_forall_le (by simpa using hbefore)
+      simpa [hb] using ih (before ++ [x]) rows hs (isRowAbove_nil row) hle'
+    | cons y lower =>
+      obtain ⟨hxy, habove⟩ := isRowAbove_cons_cons.mp habove
+      have hb := (rowBump_eq_some_iff x y (before ++ y :: lower) _).mpr
+        ⟨before, lower, rfl, rfl, hbefore, hxy⟩
+      simpa [rowInsert_cons_of_eq_some rows (congrArg Prod.snd hb), hb]
+        using ih (before ++ [x]) (rowInsert y rows) hs habove hle'
+
+/-- **Inserting the first row of a tableau into the remaining rows recovers the tableau**: its
+letters, inserted from left to right, push every remaining row down by one. -/
+theorem _root_.List.IsTableauRows.foldl_rowInsert_eq_cons {row : List α} {rows : List (List α)}
+    (h : (row :: rows).IsTableauRows) :
+    row.foldl (fun T x => rowInsert x T) rows = row :: rows := by
+  induction rows generalizing row with
+  | nil =>
+    obtain ⟨hne, hs, -⟩ := isTableauRows_cons.mp h
+    obtain ⟨x, row, rfl⟩ := exists_cons_of_ne_nil hne
+    obtain ⟨hx, hs⟩ := sortedLE_cons.mp hs
+    simpa using foldl_rowInsert_append_cons [x] [] hs (isRowAbove_nil row) (by simpa using hx)
+  | cons lower rows ih =>
+    obtain ⟨-, hs, habove, hrows⟩ := isTableauRows_cons.mp h
+    simpa [ih hrows] using foldl_rowInsert_append_cons [] rows hs habove (by simp)
 
 /-! ### Reverse insertion -/
 

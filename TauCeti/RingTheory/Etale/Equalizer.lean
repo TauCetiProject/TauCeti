@@ -11,12 +11,12 @@ public import Mathlib.RingTheory.Flat.Equalizer
 public import Mathlib.RingTheory.TotallySplit
 public import Mathlib.RingTheory.TensorProduct.Pi
 
-import Mathlib.Algebra.Algebra.Shrink
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.Finiteness.Small
 import Mathlib.RingTheory.Localization.Away.Lemmas
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Algebra.Algebra.Subalgebra.Equalizer
+import TauCeti.RingTheory.Etale.Basic
 import TauCeti.RingTheory.Etale.Idempotent
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Idempotents.Refinement
@@ -298,8 +298,6 @@ private theorem etale_and_finite_equalizer {R : Type u} {A : Type v} {B : Type w
   have : Small.{u} B := Module.Finite.small R B
   let eA := (Shrink.algEquiv R A).symm
   let eB := (Shrink.algEquiv R B).symm
-  have : Algebra.Etale R (Shrink.{u} A) := .of_equiv eA
-  have : Algebra.Etale R (Shrink.{u} B) := .of_equiv eB
   let e := eA.equalizerCongr eB f g
   obtain ⟨h₁, h₂⟩ := etale_and_finite_equalizer_aux (eA.arrowCongr eB f) (eA.arrowCongr eB g)
   exact ⟨.of_equiv e.symm, .equiv e.symm.toLinearEquiv⟩

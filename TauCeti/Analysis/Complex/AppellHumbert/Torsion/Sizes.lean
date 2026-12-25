@@ -44,12 +44,16 @@ theta functions (`TauCeti.AppellHumbertData.thetaSpace`) at the torsion points o
   modulo `L`.
 * `TauCeti.AppellHumbertData.mul_shift_mem_thetaSizes`: products of sizes with torsion translates
   of sizes are sizes of the sum of degrees.
+* `TauCeti.AppellHumbertData.prod_mem_thetaSizes`: nonempty finite products of sizes are sizes of
+  the sum of degrees.
 * `TauCeti.AppellHumbertData.bddAbove_of_mem_thetaSizes`: every size of a full lattice is bounded
   above.
 * `TauCeti.AppellHumbertData.IsAmpleType.thetaNorm_eq_coe_iSup`: for a theta function of an ample
   datum on a full lattice, the theta norm is the finite `ℝ≥0` supremum of its sizes.
 * `TauCeti.AppellHumbertData.HasMultiplicativeThetaNorm.thetaNorm_mul`: under a multiplicative
   theta norm, the theta norm of a product of theta functions is the product of their theta norms.
+* `TauCeti.AppellHumbertData.HasMultiplicativeThetaNorm.iSup_prod`: under a multiplicative theta
+  norm, the supremum of a finite product of sizes is the product of their suprema.
 * `TauCeti.AppellHumbertData.thetaNorm_eq_of_le_of_nsmul_mem`: commensurable lattices
   (`L ≤ L₀`, `N • L₀ ≤ L`) induce the same theta norm.
 * `TauCeti.AppellHumbertData.thetaNorm_pos`: on a full lattice, a nonzero continuous function has
@@ -147,6 +151,13 @@ structure HasGoodReduction (D : AppellHumbertData L) (v : Valuation ℂ ℝ≥0)
 /-- Unfolding lemma for `thetaSize`. -/
 theorem thetaSize_apply (f : V → ℂ) (x : L.torsionPoints) :
     thetaSize L v B f x = v (exp (-(B x x / 2)) * f x) := (rfl)
+
+/-- The valuation of `f (x)` at a torsion point `x` is `v (exp (B (x, x) / 2))` times the size of
+`f` at `x`. -/
+theorem valuation_apply_eq_mul_thetaSize (f : V → ℂ) (x : L.torsionPoints) :
+    v (f x) = v (exp (B x x / 2)) * thetaSize L v B f x := by
+  rw [thetaSize_apply, map_mul, ← mul_assoc, ← map_mul, ← Complex.exp_add, add_neg_cancel,
+    Complex.exp_zero, map_one, one_mul]
 
 /-- Unfolding lemma for `thetaNorm`. -/
 theorem thetaNorm_def (f : V → ℂ) :
@@ -302,6 +313,21 @@ theorem thetaSize_eq_valuation_twistedTranslate (D : AppellHumbertData L) (f : V
 
 /-! ### Products, translates, and periodicity of sizes -/
 
+/-- For `n • a ∈ L` and `m • b ∈ L`, the Heisenberg phase `exp (-(π i E(a, b)))` is a
+`(2 * n * m)`-th root of unity. -/
+theorem exp_neg_pi_mul_I_riemannForm_pow_eq_one (D : AppellHumbertData L)
+    {a b : V} {n m : ℕ} (ha : n • a ∈ L) (hb : m • b ∈ L) :
+    exp (-(π * I * D.riemannForm a b)) ^ (2 * n * m) = 1 := by
+  rw [← exp_natCast_mul]
+  have h_eq : ((2 * n * m : ℕ) : ℂ) * -(π * I * D.riemannForm a b) =
+      -((2 * π * D.riemannForm (n • a) (m • b) : ℝ) : ℂ) * I := by
+    simp only [map_nsmul, LinearMap.smul_apply, nsmul_eq_mul]
+    push_cast
+    ring
+  rw [h_eq, neg_mul, exp_neg, ← Circle.coe_exp,
+    D.circleExp_two_pi_mul_riemannForm_eq_one ⟨n • a, ha⟩ ⟨m • b, hb⟩,
+    Circle.coe_one, inv_one]
+
 /-- At torsion points `a`, `b`, the phase `exp (-(π i E(a, b)))` is a root of unity, so it has
 valuation `1`. -/
 theorem valuation_exp_neg_pi_mul_I_riemannForm_eq_one (D : AppellHumbertData L)
@@ -309,17 +335,8 @@ theorem valuation_exp_neg_pi_mul_I_riemannForm_eq_one (D : AppellHumbertData L)
     v (exp (-(π * I * D.riemannForm a b))) = 1 := by
   obtain ⟨n, hn, ha⟩ := Submodule.mem_torsionPoints_iff.mp a.property
   obtain ⟨m, hm, hb⟩ := Submodule.mem_torsionPoints_iff.mp b.property
-  have hpow : exp (-(π * I * D.riemannForm a b)) ^ (2 * n * m) = 1 := by
-    rw [← exp_natCast_mul]
-    have h_eq : ((2 * n * m : ℕ) : ℂ) * -(π * I * D.riemannForm a b) =
-        -((2 * π * D.riemannForm (n • (a : V)) (m • (b : V)) : ℝ) : ℂ) * I := by
-      simp only [map_nsmul, LinearMap.smul_apply, nsmul_eq_mul]
-      push_cast
-      ring
-    rw [h_eq, neg_mul, exp_neg, ← Circle.coe_exp,
-      D.circleExp_two_pi_mul_riemannForm_eq_one ⟨n • (a : V), ha⟩ ⟨m • (b : V), hb⟩,
-      Circle.coe_one, inv_one]
-  exact v.map_eq_one_of_pow_eq_one (by positivity) hpow
+  exact v.map_eq_one_of_pow_eq_one (by positivity)
+    (D.exp_neg_pi_mul_I_riemannForm_pow_eq_one ha hb)
 
 /-- The size at `x` of the twisted translate `D.twistedTranslate w f` is the size of `f` at `x + w`,
 for torsion points `w`, `x`. -/
@@ -404,6 +421,20 @@ theorem mul_shift_mem_thetaSizes {φ ψ : L.torsionPoints → ℝ≥0} (hφ : φ
   · rw [form_add, form_add_ofAddChar]
   · ext x
     rw [thetaSize_add_mul, Pi.mul_apply, thetaSize_twistedTranslate]
+
+/-- For sizes `φ i` of degrees `B i`, `i ∈ s`, `s` nonempty, the product `∏ i ∈ s, φ i` is a size
+of degree `∑ i ∈ s, B i`. -/
+theorem prod_mem_thetaSizes {ι : Type*} {s : Finset ι} (hs : s.Nonempty)
+    {B : ι → V →L[ℝ] V →L[ℂ] ℂ} {φ : ι → L.torsionPoints → ℝ≥0}
+    (hφ : ∀ i ∈ s, φ i ∈ thetaSizes L v (B i)) :
+    ∏ i ∈ s, φ i ∈ thetaSizes L v (∑ i ∈ s, B i) := by
+  classical
+  induction hs using Finset.Nonempty.cons_induction with
+  | singleton a => simpa using hφ a (Finset.mem_singleton_self a)
+  | cons a s ha _ ih =>
+    rw [Finset.forall_mem_cons] at hφ
+    rw [Finset.prod_cons, Finset.sum_cons]
+    simpa only [add_zero, ← Pi.mul_def] using mul_shift_mem_thetaSizes hφ.1 (ih hφ.2) 0
 
 /-- Good reduction passes from `D` to `r ^ j • D`, with the same valuation `v` and level `r`. -/
 theorem HasGoodReduction.nsmul_pow {D : AppellHumbertData L} {r : ℕ}
@@ -565,6 +596,23 @@ theorem HasMultiplicativeThetaNorm.thetaNorm_mul (h : HasMultiplicativeThetaNorm
   rw [hD.thetaNorm_eq_coe_iSup hf, hD'.thetaNorm_eq_coe_iSup hg, thetaNorm_def, thetaSize_add_mul,
     ← ENNReal.coe_mul, ← h hφ hψ hbφ hbψ]
   exact (ENNReal.coe_iSup hbφψ).symm
+
+/-- Under `HasMultiplicativeThetaNorm`, the supremum of a finite product of sizes `φ i` is the
+product of their suprema. -/
+theorem HasMultiplicativeThetaNorm.iSup_prod (h : HasMultiplicativeThetaNorm L v) {ι : Type*}
+    {s : Finset ι} {B : ι → V →L[ℝ] V →L[ℂ] ℂ} {φ : ι → L.torsionPoints → ℝ≥0}
+    (hφ : ∀ i ∈ s, φ i ∈ thetaSizes L v (B i)) :
+    iSup (∏ i ∈ s, φ i) = ∏ i ∈ s, iSup (φ i) := by
+  classical
+  induction s using Finset.cons_induction with
+  | empty => simp [Pi.one_def]
+  | cons a s ha ih =>
+    rw [Finset.forall_mem_cons] at hφ
+    rcases s.eq_empty_or_nonempty with rfl | hs
+    · simp
+    have hψ := prod_mem_thetaSizes hs hφ.2
+    rw [Finset.prod_cons, Finset.prod_cons, ← ih hφ.2]
+    exact h hφ.1 hψ (bddAbove_of_mem_thetaSizes hφ.1) (bddAbove_of_mem_thetaSizes hψ)
 
 /-- On a full lattice, the theta norm of a nonzero continuous function is positive, in any degree:
 a nonzero continuous function does not vanish at every torsion point. -/

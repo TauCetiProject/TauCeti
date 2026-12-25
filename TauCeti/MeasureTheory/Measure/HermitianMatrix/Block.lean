@@ -219,7 +219,8 @@ theorem measurePreserving_hermitianBlockEquiv :
       (UnitaryGroup.hermitianConj ⟨σ.permMatrix ℂ, permMatrix_mem_unitary σ⟩ T :
         Matrix (Fin (a + b)) (Fin (a + b)) ℂ) =
         (T : Matrix (Fin (a + b)) (Fin (a + b)) ℂ).submatrix σ σ := by
-    rw [UnitaryGroup.coe_hermitianConj_apply]
+    -- `hermitianConj` is the abbreviation `selfAdjointConj` at `ℂ`, so this rewrite applies.
+    rw [UnitaryGroup.coe_selfAdjointConj_apply]
     simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv,
       Equiv.Perm.inv_def]
   have h : ⇑(hermitianBlockEquiv e) = hermitianBlockEquiv finSumFinEquiv ∘

@@ -8,13 +8,16 @@ module
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Quotient.Basic
+import Mathlib.LinearAlgebra.Isomorphisms
 
 /-!
 # Ranges of linear maps
 
 In a commuting square `g ∘ e₁ = e₂ ∘ f` with linear horizontal sides and semilinear vertical sides,
 if `e₁` is surjective then `e₂` carries the range of `f` onto the range of `g`
-(`LinearMap.map_range_eq_range_of_comp_eq`). For a square of linear maps in which `e₁` is
+(`LinearMap.map_range_eq_range_of_comp_eq`). So a surjection `g : M → P` intertwining
+endomorphisms `e` of `M` and `e''` of `P` identifies `range e ⧸ (ker g ∩ range e)` with `range e''`
+(`LinearMap.quotEquivOfComp`). For a square of linear maps in which `e₁` is
 surjective and `e₂` is an isomorphism, the ranges have the same dimension
 (`LinearMap.finrank_range_eq_of_comp_eq`); in particular an endomorphism conjugate to `f ∘ g ∘ h`,
 with `f` injective and `h` surjective, has image of the dimension of that of `g`
@@ -45,6 +48,36 @@ theorem map_range_eq_range_of_comp_eq
     (he₁ : Function.Surjective e₁) (h : g ∘ₛₗ e₁ = e₂ ∘ₛₗ f) :
     (range f).map e₂ = range g := by
   rw [← range_comp, ← h, range_comp_of_range_eq_top _ (range_eq_top.2 he₁)]
+
+section QuotEquivOfComp
+
+variable {R M P : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup P] [Module R P]
+  {e : Module.End R M} {e'' : Module.End R P} {g : M →ₗ[R] P}
+
+/-- A surjection `g : M → P` intertwining an endomorphism `e` of `M` with an endomorphism `e''`
+of `P` identifies the quotient of the range of `e` by its intersection with the kernel of `g`
+with the range of `e''`: the cokernel of `ker g ∩ range e → range e` is `range e''`. -/
+noncomputable def quotEquivOfComp (hg : Function.Surjective g) (h : e'' ∘ₗ g = g ∘ₗ e) :
+    (range e ⧸ (ker g).comap (range e).subtype) ≃ₗ[R] range e'' :=
+  (Submodule.quotEquivOfEq _ _ (ker_restrict _).symm).trans
+    ((g.restrict (p := range e) (q := range e'') fun x hx ↦
+      map_range_eq_range_of_comp_eq e hg h ▸ Submodule.mem_map_of_mem hx).quotKerEquivOfSurjective
+      -- `show` keeps `Function.Surjective` folded in the type of the abstracted proof, so that
+      -- unfolding `quotEquivOfComp` in `coe_quotEquivOfComp_mk` stays type-correct.
+      (show Function.Surjective _ by
+        rintro ⟨y, hy⟩
+        rw [← map_range_eq_range_of_comp_eq e hg h] at hy
+        obtain ⟨x, hx, rfl⟩ := hy
+        exact ⟨⟨x, hx⟩, rfl⟩))
+
+/-- The equivalence `LinearMap.quotEquivOfComp` sends the class of `x` in the range of `e` to
+`g x`. -/
+@[simp]
+theorem coe_quotEquivOfComp_mk (hg : Function.Surjective g) (h : e'' ∘ₗ g = g ∘ₗ e)
+    (x : range e) : (quotEquivOfComp hg h (Submodule.Quotient.mk x) : P) = g x := by
+  simp [quotEquivOfComp]
+
+end QuotEquivOfComp
 
 /-- In a commuting square `g ∘ e₁ = e₂ ∘ f` of linear maps with `e₁` surjective and `e₂` an
 isomorphism, the ranges of `f` and `g` have the same dimension. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.FrobeniusCoordinates
+public import TauCeti.Combinatorics.Young.Frobenius.Coordinates
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Pieri
 
 /-!

@@ -86,6 +86,19 @@ order of discriminant `-d` of `ℚ(√-d)` over `ℤ` (`TauCeti.cmOmega_eq_compl
 ring of integers when `d` is squarefree. -/
 def cmOmega (d : ℕ) : ℂ := (1 + (√(d : ℝ) : ℂ) * I) / 2
 
+/-- The complex embedding used for the CM lattice of discriminant `-d`. -/
+noncomputable def cmEmbedding (d : ℕ) : QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0 →+* ℂ :=
+  (QuadraticAlgebra.complexEmbedding
+    (Int.cast_nonpos.mpr (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg d)))).toRingHom
+
+/-- Evaluation of the CM embedding agrees with the standard quadratic embedding.
+Use this explicitly since `Rat.intCast_neg` changes the domain in simp normal form. -/
+theorem cmEmbedding_apply (d : ℕ) (x : QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0) :
+    cmEmbedding d x =
+      QuadraticAlgebra.complexEmbedding
+        (Int.cast_nonpos.mpr (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg d))) x :=
+  (rfl)
+
 variable {d : ℕ}
 
 /-- The defining complex expression for `ω`. -/
@@ -167,6 +180,27 @@ theorem exists_cmOmega_eq_complexGenerator_add_natCast (hd : Odd d) :
     cmOmega d ∈ QuadraticOrder.complexOrder (-d) (by simp) hD := by
   rw [← sub_add_cancel (cmOmega d) ((d + 1) / 2 : ℕ), ← complexGenerator_eq_cmOmega_sub hd]
   exact add_mem (QuadraticOrder.complexGenerator_mem_complexOrder _ _ _) (natCast_mem _ _)
+
+/-- Every element of `ℚ(√-d)` has, under `cmEmbedding d`, a nonzero integer multiple in any
+subring of `ℂ` containing `ω`: clear denominators in `ℤ[√-d]` and write `√-d = 2 ω - 1`. -/
+theorem exists_intCast_mul_cmEmbedding_mem {A : Subalgebra ℤ ℂ} (hω : cmOmega d ∈ A)
+    (x : QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0) :
+    ∃ n : ℤ, n ≠ 0 ∧ (n : ℂ) * cmEmbedding d x ∈ A := by
+  obtain ⟨n, hn, w, hw⟩ := QuadraticAlgebra.Int.exists_nat_smul_mem (a := -(d : ℤ)) (b := 0) x
+  refine ⟨n, by exact_mod_cast hn.ne', ?_⟩
+  -- Transport `n • x = w` along `cmEmbedding d`, then evaluate the embedding at `w`.
+  have h_map := congrArg (cmEmbedding d) hw
+  rw [map_nsmul, nsmul_eq_mul] at h_map
+  have h_sqrt : -((((-d : ℤ) : ℚ) : ℝ)) = d := by push_cast; ring
+  have h_eq : ((n : ℤ) : ℂ) * cmEmbedding d x =
+      ((w.re - w.im : ℤ) : ℂ) + ((2 * w.im : ℤ) : ℂ) * cmOmega d := by
+    rw [Int.cast_natCast, ← h_map]
+    simp only [cmEmbedding_apply, QuadraticAlgebra.complexEmbedding_apply, h_sqrt, cmOmega_def,
+      QuadraticAlgebra.Int.re_algebraMap, QuadraticAlgebra.Int.im_algebraMap]
+    push_cast
+    ring
+  rw [h_eq]
+  exact add_mem (Subalgebra.intCast_mem _ _) (mul_mem (Subalgebra.intCast_mem _ _) hω)
 
 end TauCeti
 
@@ -299,10 +333,7 @@ theorem exists_isIsogeny {b : ℂ}
   obtain ⟨M, hM⟩ := ZLattice.exists_isIsogeny L.lattice (a := b) fun x hx ↦ by
     obtain ⟨l, hl, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
     exact h.mul_mem hb hl
-  refine ⟨M, hM, ?_⟩
-  have := hM.norm_sq_mul_covolume
-  rw [Complex.sq_norm] at this
-  exact (mul_right_cancel₀ (ZLattice.covolume_pos _ _).ne' this).symm
+  exact ⟨M, hM, hM.degree_eq_normSq⟩
 
 /-- `b t ∉ Λ` for `b = ω` and `b = conj(ω)`. -/
 theorem mul_notMem {b : ℂ} (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) :

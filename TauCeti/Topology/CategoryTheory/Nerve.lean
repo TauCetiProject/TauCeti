@@ -87,31 +87,6 @@ theorem continuous_totalArrow (i j : Fin (n + 1)) (hij : i ≤ j) :
     Continuous fun F : ComposableArrows C n ↦ F.totalArrow i j hij :=
   continuous_iff.1 continuous_id i j hij
 
-/-- Strings of composable arrows form a `T1` space when the total arrows do. -/
-instance [T1Space (Quiver.Total C)] : T1Space (ComposableArrows C n) where
-  t1 F := by
-    have : ({F} : Set (ComposableArrows C n)) =
-        ⋂ (i) (j) (hij : i ≤ j), (fun G ↦ G.totalArrow i j hij) ⁻¹' {F.totalArrow i j hij} := by
-      ext G
-      simp only [Set.mem_singleton_iff, Set.mem_iInter, Set.mem_preimage]
-      exact ⟨by rintro rfl _ _ _; rfl, fun h ↦ ext_of_totalArrow h⟩
-    rw [this]
-    exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun hij ↦
-      isClosed_singleton.preimage (continuous_totalArrow i j hij)
-
-/-- Strings of composable arrows form a regular space when the total arrows do. -/
-instance [RegularSpace (Quiver.Total C)] : RegularSpace (ComposableArrows C n) :=
-  regularSpace_iInf fun _ ↦ regularSpace_iInf fun _ ↦ regularSpace_iInf fun _ ↦
-    regularSpace_induced _
-
-/-- Strings of composable arrows form a second-countable space when the total arrows do. -/
-instance [SecondCountableTopology (Quiver.Total C)] :
-    SecondCountableTopology (ComposableArrows C n) :=
-  TopologicalSpace.secondCountableTopology_iInf fun _ ↦
-    TopologicalSpace.secondCountableTopology_iInf fun _ ↦
-      TopologicalSpace.secondCountableTopology_iInf fun _ ↦
-        TopologicalSpace.secondCountableTopology_induced _ _ _
-
 /-- Reindexing strings of composable arrows along a functor of the indexing posets is
 continuous. -/
 @[fun_prop]

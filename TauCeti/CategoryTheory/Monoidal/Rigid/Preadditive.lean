@@ -7,12 +7,16 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
+import TauCeti.CategoryTheory.Linear.Endomorphism
+import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
 
 /-!
 # Duals in a monoidal preadditive category
 
 In a monoidal preadditive category the right adjoint mate `f ↦ fᘁ` is additive, because it is
-built from whiskering and composition.
+built from whiskering and composition. It also sends powers of an endomorphism to powers of its
+mate, so the mate of a nilpotent endomorphism is nilpotent.
 
 In a monoidal `k`-linear category the Frobenius reciprocity bijections `tensorLeftHomEquiv` and
 `tensorRightHomEquiv` are `k`-linear, so they compare dimensions of morphism spaces, for instance
@@ -20,9 +24,14 @@ of the multiplicity spaces of a fusion category.
 
 ## Main declarations
 
-* `TauCeti.rightAdjointMate_zero`, `TauCeti.rightAdjointMate_add`,
-  `TauCeti.rightAdjointMate_sum`, and `TauCeti.rightAdjointMate_smul`: the right adjoint mate is
+* `TauCeti.rightAdjointMate_add`, `TauCeti.rightAdjointMate_sum`, and
+  `TauCeti.rightAdjointMate_smul`: the right adjoint mate is
   additive, and `R`-linear in an `R`-linear monoidal category;
+* `CategoryTheory.ExactPairing.rightMate_zero`, `CategoryTheory.ExactPairing.rightMate_add`,
+  `CategoryTheory.ExactPairing.rightMate_sub`, and `CategoryTheory.ExactPairing.rightMate_smul`: the
+  same for the right adjoint mate with respect to explicitly given exact pairings;
+* `TauCeti.rightAdjointMate_pow` and `IsNilpotent.rightAdjointMate`: the mate of a power is the
+  power of the mate, so the mate of a nilpotent endomorphism is nilpotent;
 * `TauCeti.tensorLeftHomLinearEquiv` and `TauCeti.tensorRightHomLinearEquiv`: Frobenius
   reciprocity as `k`-linear equivalences.
 -/
@@ -35,17 +44,37 @@ universe w v u
 
 namespace TauCeti
 
-variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [Preadditive C]
-  [MonoidalPreadditive C]
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
+
+section Endomorphism
+
+variable {X : C} [HasRightDual X]
+
+/-- The right adjoint mate of a power of an endomorphism is the same power of its mate in
+`End Xᘁ`. -/
+theorem rightAdjointMate_pow (f : X ⟶ X) (m : ℕ) :
+    End.of (rightAdjointMate (End.of f ^ m).asHom) = End.of (rightAdjointMate f) ^ m := by
+  induction m with
+  | zero => simp
+  | succ m ih => rw [pow_succ, pow_succ', ← ih]; simp [comp_rightAdjointMate]
+
+variable [Preadditive C]
+
+/-- The right adjoint mate of a nilpotent endomorphism is nilpotent. -/
+theorem _root_.IsNilpotent.rightAdjointMate {f : X ⟶ X} (hf : IsNilpotent (End.of f)) :
+    IsNilpotent (End.of (CategoryTheory.rightAdjointMate f)) := by
+  obtain ⟨n, hn⟩ := hf
+  refine ⟨n, ?_⟩
+  rw [← rightAdjointMate_pow, hn, End.zero_asHom]
+  simp [CategoryTheory.rightAdjointMate]
+
+end Endomorphism
+
+variable [Preadditive C] [MonoidalPreadditive C]
 
 section Mate
 
 variable {X Y : C} [HasRightDual X] [HasRightDual Y]
-
-/-- The right adjoint mate of the zero morphism is zero. -/
-@[simp]
-theorem rightAdjointMate_zero : (0 : X ⟶ Y)ᘁ = 0 := by
-  simp [rightAdjointMate]
 
 /-- The right adjoint mate is additive. -/
 @[simp]
@@ -66,6 +95,46 @@ theorem rightAdjointMate_smul {R : Type*} [Semiring R] [Linear R C] [MonoidalLin
   simp [rightAdjointMate]
 
 end Mate
+
+section RightMate
+
+open ExactPairing
+
+variable {X X' Y Y' : C} (pX : ExactPairing X X') (pY : ExactPairing Y Y')
+
+-- `⟨X'⟩` and `⟨Y'⟩` make the given pairings the ambient ones, for which
+-- `rightAdjointMate_eq_rightMate` identifies `rightAdjointMate` with `rightMate`.
+
+omit [MonoidalPreadditive C] in
+/-- The right adjoint mate of the zero morphism with respect to given exact pairings is zero. -/
+@[simp]
+theorem _root_.CategoryTheory.ExactPairing.rightMate_zero : rightMate pX pY 0 = 0 := by
+  simpa only [rightAdjointMate_eq_rightMate] using
+    @rightAdjointMate_zero C _ _ _ X Y ⟨X'⟩ ⟨Y'⟩
+
+/-- The right adjoint mate with respect to given exact pairings is additive. -/
+@[simp]
+theorem _root_.CategoryTheory.ExactPairing.rightMate_add (f g : X ⟶ Y) :
+    rightMate pX pY (f + g) = rightMate pX pY f + rightMate pX pY g := by
+  simpa only [rightAdjointMate_eq_rightMate] using
+    @rightAdjointMate_add C _ _ _ _ X Y ⟨X'⟩ ⟨Y'⟩ f g
+
+/-- The right adjoint mate with respect to given exact pairings commutes with subtraction. -/
+@[simp]
+theorem _root_.CategoryTheory.ExactPairing.rightMate_sub (f g : X ⟶ Y) :
+    rightMate pX pY (f - g) = rightMate pX pY f - rightMate pX pY g :=
+  eq_sub_of_add_eq (by rw [← rightMate_add, sub_add_cancel])
+
+/-- The right adjoint mate with respect to given exact pairings is `R`-linear in an `R`-linear
+monoidal category. -/
+@[simp]
+theorem _root_.CategoryTheory.ExactPairing.rightMate_smul {R : Type*} [Semiring R] [Linear R C]
+    [MonoidalLinear R C] (r : R) (f : X ⟶ Y) :
+    rightMate pX pY (r • f) = r • rightMate pX pY f := by
+  simpa only [rightAdjointMate_eq_rightMate] using
+    @rightAdjointMate_smul C _ _ _ _ X Y ⟨X'⟩ ⟨Y'⟩ R _ _ _ r f
+
+end RightMate
 
 section Linear
 

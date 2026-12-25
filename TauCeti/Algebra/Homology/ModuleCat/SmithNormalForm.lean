@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.LinearAlgebra.Dimension.Localization
 public import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.LinearAlgebra.FreeModule.PID
-public import TauCeti.LinearAlgebra.FreeModule.SmithSubquotient
+public import TauCeti.LinearAlgebra.FreeModule.Smith.Subquotient
 
 /-!
 # Homology of complexes of finite free modules over a PID

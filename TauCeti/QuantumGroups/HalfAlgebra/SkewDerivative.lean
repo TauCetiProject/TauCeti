@@ -50,6 +50,9 @@ group.
 * `TauCeti.freeRemove_diagScale`, `TauCeti.freeRemoveRight_diagScale`: the skew
   derivatives are homogeneous of degree `-αᵢ` for every diagonal scaling.
 * `TauCeti.algebraMapInv_freeRemoveRight`: `Lᵢ` and `Rᵢ` have the same constant term.
+* `TauCeti.freeRemoveRight_eq_diagScale_freeRemove`,
+  `TauCeti.freeRemove_eq_diagScale_freeRemoveRight`: inverting the bicharacter exchanges `Lᵢ` and
+  `Rᵢ`, up to the scaling by the inverse bicharacter.
 * `TauCeti.freeRemove_freeRemoveRight`: `Lᵢ Rⱼ = Rⱼ Lᵢ` when `χ i j = χ j i`.
 * `TauCeti.freeRemove_ι_pow_succ`: in rank one, `Lᵢ θᵢⁿ⁺¹ = (1 + χ i i + ⋯ + χ i iⁿ) θᵢⁿ`.
 * `TauCeti.freeRemove_ι_pow_of_ne`: `Lₖ θᵢⁿ = 0` for `k ≠ i`.
@@ -156,6 +159,17 @@ theorem freeRemove_lift_ι_comp {J : Type*} [DecidableEq J] {f : J → I}
   | add x y hx hy => simp [hx, hy]
   | ι_mul k x hx => simp [freeRemove_ι_mul, hx, hf.eq_iff, apply_ite]
 
+/-- The left skew derivative of a generator outside the image of `f : J → I` vanishes on the image
+of the relabelling along `f`. -/
+@[simp]
+theorem freeRemove_lift_ι_comp_of_ne {J : Type*} {f : J → I} {i : I} (hi : ∀ j, f j ≠ i)
+    (x : FreeAlgebra R J) : freeRemove χ i (lift R (ι R ∘ f) x) = 0 := by
+  induction x using FreeAlgebra.induction_ι_mul with
+  | one => simp
+  | smul r x hx => simp [hx]
+  | add x y hx hy => simp [hx, hy]
+  | ι_mul j x hx => simp [freeRemove_ι_mul, hx, (hi j).symm]
+
 /-- In rank one, `Lᵢ θᵢⁿ⁺¹ = (1 + χ i i + ⋯ + χ i iⁿ) θᵢⁿ`. -/
 theorem freeRemove_ι_pow_succ (i : I) (n : ℕ) :
     freeRemove χ i (ι R i ^ (n + 1)) = (∑ m ∈ Finset.range (n + 1), χ i i ^ m) • ι R i ^ n := by
@@ -241,30 +255,6 @@ theorem freeRemoveRight_mul (i : I) (x y : FreeAlgebra R I) :
 
 /-! ### Commutators of words with skew-derivation targets -/
 
-omit [DecidableEq I] in
-/-- If `κ eᵢ = cᵢ eᵢ κ` for every `i`, then `κ x(e) = (c · x)(e) κ` for every `x` in the free
-algebra, where `c · x` is the diagonal scaling `θⱼ ↦ cⱼ θⱼ`. -/
-theorem mul_lift_eq_lift_diagScale_mul {A : Type*} [Semiring A] [Algebra R A] {e : I → A}
-    {κ : A} (c : I → R) (hκ : ∀ i, κ * e i = c i • (e i * κ)) (x : FreeAlgebra R I) :
-    κ * lift R e x = lift R e (diagScale c x) * κ := by
-  induction x using FreeAlgebra.induction with
-  | grade0 r => simp [Algebra.commutes]
-  | grade1 i => simp [hκ i]
-  | mul x y hx hy => rw [map_mul, ← mul_assoc, hx, mul_assoc, hy, map_mul, map_mul, mul_assoc]
-  | add x y hx hy => rw [map_add, mul_add, hx, hy, map_add, map_add, add_mul]
-
-omit [DecidableEq I] in
-/-- If `eᵢ κ' = cᵢ κ' eᵢ` for every `i`, then `x(e) κ' = κ' (c · x)(e)` for every `x` in the free
-algebra. -/
-theorem lift_mul_eq_mul_lift_diagScale {A : Type*} [Semiring A] [Algebra R A] {e : I → A}
-    {κ' : A} (c : I → R) (hκ' : ∀ i, e i * κ' = c i • (κ' * e i)) (x : FreeAlgebra R I) :
-    lift R e x * κ' = κ' * lift R e (diagScale c x) := by
-  induction x using FreeAlgebra.induction with
-  | grade0 r => simp [Algebra.commutes]
-  | grade1 i => simp [hκ' i]
-  | mul x y hx hy => rw [map_mul, mul_assoc, hy, ← mul_assoc, hx, map_mul, map_mul, mul_assoc]
-  | add x y hx hy => rw [map_add, add_mul, hx, hy, map_add, map_add, mul_add]
-
 /-- **The commutator of a word in the `eᵢ` with a lowering generator.** Let `κ`, `κ'` be elements
 of an algebra `A` with `κ eᵢ = χ k i eᵢ κ` and `eᵢ κ' = χ k i κ' eᵢ`, and let
 `eᵢ f - f eᵢ = δₖᵢ c (κ - κ')`. Then for every `x` in the free algebra,
@@ -324,6 +314,40 @@ theorem algebraMapInv_freeRemoveRight (i : I) (x : FreeAlgebra R I) :
   | mul x y hx hy =>
     simp [freeRemoveRight_mul, SigmaDerivation.leibniz, hx, hy, mul_comm]
   | add x y hx hy => simp [hx, hy]
+
+/-! ### Inverting the bicharacter -/
+
+section Inverse
+
+variable {χ} {χ' : I → I → R} {i : I} (h : ∀ j, χ i j * χ' i j = 1)
+
+include h
+
+/-- **The right skew derivative for the inverse bicharacter** is the left skew derivative followed
+by a scaling: if `χ'ᵢⱼ` is inverse to `χᵢⱼ` for every `j`, then `R'ᵢ x = (χ' i) · Lᵢ x`, where
+`(χ' i) · y` is the scaling `θⱼ ↦ χ' i j θⱼ`. -/
+theorem freeRemoveRight_eq_diagScale_freeRemove (x : FreeAlgebra R I) :
+    freeRemoveRight χ' i x = diagScale (χ' i) (freeRemove χ i x) := by
+  have hs : χ' i * χ i = 1 := funext fun j => (mul_comm _ _).trans (h j)
+  induction x using FreeAlgebra.induction with
+  | grade0 r => simp
+  | grade1 j =>
+    rw [freeRemoveRight_ι, freeRemove_ι]
+    split_ifs <;> simp
+  | mul x y hx hy =>
+    rw [freeRemoveRight_mul, SigmaDerivation.leibniz, hx, hy, map_add, map_mul, map_mul,
+      diagScale_diagScale, hs, diagScale_one, AlgHom.id_apply]
+  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
+
+/-- **The left skew derivative for the inverse bicharacter** is the right skew derivative followed
+by a scaling: if `χ'ᵢⱼ` is inverse to `χᵢⱼ` for every `j`, then `L'ᵢ x = (χ' i) · Rᵢ x`, where
+`(χ' i) · y` is the scaling `θⱼ ↦ χ' i j θⱼ`. -/
+theorem freeRemove_eq_diagScale_freeRemoveRight (x : FreeAlgebra R I) :
+    freeRemove χ' i x = diagScale (χ' i) (freeRemoveRight χ i x) := by
+  rw [← star_star x, freeRemove_star, freeRemoveRight_eq_diagScale_freeRemove h, star_diagScale,
+    freeRemoveRight_star]
+
+end Inverse
 
 /-! ### Commutation of the two skew derivatives -/
 

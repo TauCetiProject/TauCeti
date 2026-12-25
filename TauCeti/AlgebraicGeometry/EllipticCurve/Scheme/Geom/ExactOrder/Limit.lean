@@ -86,7 +86,6 @@ theorem exists_isOfExactOrder_pointsPullback_baseChange
     inferInstanceAs (QuasiCompact ((E.multiplesDivisor P N).subschemeι ≫ _))
   have : QuasiSeparated (Over.mk ((E.multiplesDivisor P N).subschemeι ≫ E.structureMap)).hom :=
     inferInstanceAs (QuasiSeparated ((E.multiplesDivisor P N).subschemeι ≫ _))
-  have : Smooth (Over.mk E.structureMap).hom := SmoothOfRelativeDimension.smooth 1 E.structureMap
   obtain ⟨j, g, _, hg, -⟩ := hc.exists_grpObj_isMonHom_overPullback
     (Over.homMk (E.multiplesDivisor P N).subschemeι rfl :
       Over.mk ((E.multiplesDivisor P N).subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap)
@@ -116,13 +115,7 @@ theorem exists_isOfExactOrder_pointsPullback_baseChangeMap_eq
     ?_, ?_⟩
   · rwa [isOfExactOrder_pointsPullback_iff, ← isOfExactOrder_pointsPullback_iff
       ((E.baseChange (D.map g)).isPullback_baseChange _) (by simp)]
-  · have hcomp : E.baseChangeMap (c.π.app k) (c.w (l ≫ g)) ≫ E.baseChangeMap (D.map l) hlg =
-        E.baseChangeMap (c.π.app j) (c.w g) := by
-      rw [baseChangeMap_comp]
-      congr 1
-      exact c.w l
-    rw [eq_pointsPullback_iff, ← hcomp, pointsPullback_left_comp_assoc, pointsPullback_left_comp,
-      c.w_assoc]
+  · exact (pointsPullback_baseChangeMap_comp _ hlg _ (c.w (l ≫ g)) (c.w l) Q).symm
 
 end Limit
 

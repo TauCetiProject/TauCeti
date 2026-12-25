@@ -55,6 +55,8 @@ zero map induces zero.
 * `TensorPower.mapSymmetricTensors f n`: the map induced by a linear map `f`, with
   `TensorPower.mapSymmetricTensors_id`, `TensorPower.mapSymmetricTensors_comp` and
   `TensorPower.mapSymmetricTensors_smul`.
+* `TensorPower.subtype_comp_mapSymmetricTensors`: the inclusion into the ordinary tensor power
+  commutes with the induced maps.
 
 * `TensorPower.completedSymmetricTensors R M`: the product of `TensorPower.symmetricTensors R M n`
   over all degrees, with projections `LinearMap.proj`, finite restriction
@@ -139,6 +141,13 @@ variable {n : ℕ}
 theorem mem_symmetricTensors {t : ⨂[R]^n M} :
     t ∈ symmetricTensors R M n ↔ ∀ σ : Equiv.Perm (Fin n), reindex R (fun _ ↦ M) σ t = t := by
   simp [symmetricTensors, LinearMap.mem_fixedSubmodule_iff]
+
+/-- Reindexing a symmetric tensor by a permutation fixes its image in the tensor power. -/
+@[simp]
+theorem reindex_comp_subtype_symmetricTensors (σ : Equiv.Perm (Fin n)) :
+    (reindex R (fun _ ↦ M) σ).toLinearMap ∘ₗ (symmetricTensors R M n).subtype =
+      (symmetricTensors R M n).subtype :=
+  LinearMap.ext fun t ↦ mem_symmetricTensors.mp t.property σ
 
 /-- The tensor `m ⊗ ⋯ ⊗ m` is symmetric. -/
 theorem tprod_const_mem_symmetricTensors (m : M) :
@@ -240,6 +249,12 @@ theorem coe_mapSymmetricTensors_apply (f : M →ₗ[R] N) (t : symmetricTensors 
     (mapSymmetricTensors f n t : ⨂[R]^n N) = PiTensorProduct.map (fun _ ↦ f) (t : ⨂[R]^n M) :=
   LinearMap.coe_restrict_apply _ t
 
+/-- The inclusion of symmetric tensors commutes with the maps induced by a linear map. -/
+theorem subtype_comp_mapSymmetricTensors (f : M →ₗ[R] N) (n : ℕ) :
+    (symmetricTensors R N n).subtype ∘ₗ mapSymmetricTensors f n =
+      PiTensorProduct.map (fun _ : Fin n ↦ f) ∘ₗ (symmetricTensors R M n).subtype :=
+  LinearMap.ext fun t ↦ coe_mapSymmetricTensors_apply f t
+
 /-- The map on symmetric tensors sends the diagonal tensor `m ⊗ ⋯ ⊗ m` to `f m ⊗ ⋯ ⊗ f m`. -/
 @[simp]
 theorem mapSymmetricTensors_tprod_const (f : M →ₗ[R] N) (m : M) :
@@ -268,10 +283,7 @@ theorem mapSymmetricTensors_comp (f : M →ₗ[R] N) (g : N →ₗ[R] P) (n : �
 theorem mapSymmetricTensors_smul (c : R) (f : M →ₗ[R] N) (n : ℕ) :
     mapSymmetricTensors (c • f) n = c ^ n • mapSymmetricTensors f n := by
   ext t
-  have h := (mapMultilinear R (fun _ : Fin n ↦ M) fun _ ↦ N).map_smul_univ (fun _ ↦ c)
-    fun _ ↦ f
-  simp only [mapMultilinear_apply, Finset.prod_const, Finset.card_univ, Fintype.card_fin] at h
-  simp [h]
+  simp [TauCeti.PiTensorProduct.map_smul_univ]
 
 /-- The zero map induces zero on symmetric tensors of every positive degree. In degree zero it
 induces the identity instead (`symmetricTensorsZeroEquiv_mapSymmetricTensors`). -/
