@@ -26,7 +26,8 @@ sum; Miermont takes the maximum, within a factor `2`. Points outside the support
 count through the Hausdorff term.
 
 * For Dirac measures, the measure term is the cross distance of the two atoms truncated at one
-  (`TauCeti.ghpCost_dirac_dirac`).
+  (`TauCeti.ghpCost_dirac_dirac`; `TauCeti.ghpCost_dirac_dirac_le` for the upper bound, without
+  measurability assumptions).
 * Between pseudometric spaces, a coupling of finite cost has only finite cross distances
   (`TauCeti.IsMetricCoupling.ne_top_of_ghpCost_ne_top`).
 * The Hausdorff term of a composite coupling is at most the sum of those for the two couplings
@@ -104,6 +105,19 @@ theorem ghpCost_def [PseudoEMetricSpace X] [MeasurableSpace X] [PseudoEMetricSpa
       hausdorffEDist (range (Sum.inl : X → X ⊕ Y)) (range Sum.inr) +
         levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr) :=
   (rfl)
+
+/-- For Dirac laws the measure term in a metric coupling is at most the cross distance of the two
+atoms truncated at one, whatever the σ-algebras. -/
+theorem ghpCost_dirac_dirac_le [PseudoEMetricSpace X] [MeasurableSpace X] [PseudoEMetricSpace Y]
+    [MeasurableSpace Y] {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f) (x : X) (y : Y) :
+    ghpCost hf (Measure.dirac x) (Measure.dirac y) ≤
+      letI := hf.pseudoEMetricSpace
+      hausdorffEDist (range (Sum.inl : X → X ⊕ Y)) (range Sum.inr) + min (f x y) 1 := by
+  let := hf.pseudoEMetricSpace
+  rw [ghpCost_def, Measure.map_dirac' measurable_inl, Measure.map_dirac' measurable_inr,
+    ← hf.pseudoEMetricSpace_edist_inl_inr]
+  gcongr
+  exact levyProkhorovEDist_dirac_dirac_le _ _
 
 /-- For Dirac laws the measure term in a metric coupling is the cross distance of the two
 atoms truncated at one. -/
