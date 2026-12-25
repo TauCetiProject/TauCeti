@@ -21,10 +21,10 @@ open TensorProduct
 
 namespace TauCeti.ModuleConnection
 
-variable {R A Ω S B Ω' M N : Type*} [CommRing R] [CommRing A] [Algebra R A] [CommRing S]
-  [CommRing B] [Algebra S B] [Algebra A B] [AddCommGroup Ω] [Module A Ω] [Module R Ω]
-  [AddCommGroup Ω'] [Module B Ω'] [Module S Ω'] [AddCommGroup M] [Module A M]
-  [AddCommGroup N] [Module A N] {d : Derivation R A Ω}
+variable {R A Ω S B Ω' M N : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [CommSemiring S] [CommSemiring B] [Algebra S B] [Algebra A B] [AddCommMonoid Ω] [Module A Ω]
+  [Module R Ω] [AddCommMonoid Ω'] [Module B Ω'] [Module S Ω'] [AddCommMonoid M] [Module A M]
+  [AddCommMonoid N] [Module A N] {d : Derivation R A Ω}
 
 /-- **Pullback of connections commutes with tensor products**, under the isomorphism
 `B ⊗ (M ⊗ N) ≃ (B ⊗ M) ⊗ (B ⊗ N)`. -/
