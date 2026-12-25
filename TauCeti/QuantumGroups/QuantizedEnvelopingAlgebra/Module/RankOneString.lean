@@ -146,17 +146,9 @@ theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul {u : Kˣ} (hu 
       laurentEval (R := ℤ) (u ^ D.symmetrizer i)
           (signedLaurentQuantumBinomial (D.pairing lam (D.coroot i) - j) r) •
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i) j • m := by
-  subst hu
-  have hk : k D (u : K) (D.simpleTorus i) • m =
-      (((u ^ D.symmetrizer i) ^ D.pairing lam (D.coroot i) : Kˣ) : K) • m := by
-    simpa [simpleK_def] using simpleK_smul_of_mem_weightSpace hm i
-  have h := laurentEval_zpow_toralBinomialPolynomial (u ^ D.symmetrizer i)
-    (D.pairing lam (D.coroot i)) (-j) (m := r)
-    (by simpa using quantumFactorial_ne_zero_of_le (Nat.le_add_left r j) hq)
-  rw [Units.val_pow_eq_pow_val, ← sub_eq_add_neg] at h
   -- Only the summand with no divided power of `Eᵢ` on the right survives on `m`.
   have hlow (t : ℕ) (ht : t ∈ Finset.range r) :
-      quantumDividedPower ((u : K) ^ D.symmetrizer i) (e D (u : K) i) (r - t) • m = 0 := by
+      quantumDividedPower (q ^ D.symmetrizer i) (e D q i) (r - t) • m = 0 := by
     obtain ⟨s, hs⟩ := Nat.exists_eq_add_one_of_ne_zero
       (Nat.sub_ne_zero_of_lt (Finset.mem_range.mp ht))
     rw [hs, quantumDividedPower_e_succ_smul_eq_zero he]
@@ -167,7 +159,8 @@ theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul {u : Kˣ} (hu 
     Finset.sum_eq_zero fun t ht => by rw [mul_smul, hlow t ht, smul_zero]]
   simp only [zero_add, Nat.sub_self, quantumDividedPower_zero, mul_one, Nat.add_sub_cancel,
     mul_smul, hc]
-  rw [toralBinomial_smul_of_k_smul D _ hk, h, smul_comm]
+  rw [D.simpleTorus_def, toralBinomial_nsmul_smul_of_mem_weightSpace hu hm _ _ _
+    (quantumFactorial_ne_zero_of_le (Nat.le_add_left r j) hq), ← sub_eq_add_neg, smul_comm]
 
 /-- If `m` has weight `λ`, `Eᵢ m = 0`, `p = ⟨λ, hᵢ⟩` and `[p]_(qᵢ)! ≠ 0`, then
 `Eᵢ^(p-n) Fᵢ^(p) m = Fᵢ^(n) m` for `n ≤ p`. In particular `Eᵢ^(p) Fᵢ^(p) m = m`. -/
