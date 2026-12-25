@@ -255,7 +255,7 @@ theorem Orthonormal.exists_equiv_singularValue_sum_smul_rankOne {ι : Type*} {e 
     rw [hπ, norm_smul, hf.1, mul_one]
   refine ⟨σ, fun k ↦ ?_, fun n hn ↦ ?_⟩
   · rw [b.singularValue_eq_of_pairwise_inner_eq_zero hD π (by simpa only [hnorm] using hσ) h0]
-    exact NNReal.coe_injective (hnorm k)
+    exact NNReal.eq (by simpa only [coe_nnNorm] using hnorm k)
   · refine ContinuousLinearMap.singularValue_eq_zero_of_rank_le (le_trans ?_ (Nat.cast_le.2 hn))
     have hD' : D = ∑ i ∈ s, rankOne 𝕜 (c i • f i) (e i) := by simp [D]
     rw [hD']

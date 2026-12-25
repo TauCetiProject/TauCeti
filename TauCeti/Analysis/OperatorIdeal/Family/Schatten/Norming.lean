@@ -15,6 +15,7 @@ import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Compression
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Invariance
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.RankOneSum
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.Data.ENNReal.Holder
 
 /-!
 # Norming the Schatten gauges by finite-rank operators
@@ -204,10 +205,10 @@ private theorem exists_enorm_trace_comp_eq_sum_rpow (hp : p ≠ ∞) {T : F →L
       ‖(T ∘L Y).trace‖ₑ = ∑ i ∈ s, ‖(σ i : 𝕜)‖ₑ ^ p.toReal ∧
       schattenGauge q Y ≤ (∑ i ∈ s, ‖(σ i : 𝕜)‖ₑ ^ p.toReal) ^ (1 / q.toReal) := by
   have hrpow (i : ι) (r : ℝ) : 0 ≤ σ i ^ r := Real.rpow_nonneg (hσ i).le r
-  have hσe (i : ι) : ‖(σ i : 𝕜)‖ₑ ^ p.toReal = ENNReal.ofReal (σ i ^ p.toReal) := by
-    rw [RCLike.eNorm_ofReal, Real.eNorm_of_nonneg (hσ i).le,
-      ENNReal.ofReal_rpow_of_nonneg (hσ i).le ENNReal.toReal_nonneg]
-  simp only [hσe]
+  have hofReal {r t : ℝ} (hr : 0 ≤ r) (ht : 0 ≤ t) :
+      ‖(r : 𝕜)‖ₑ ^ t = ENNReal.ofReal (r ^ t) := by
+    rw [RCLike.eNorm_ofReal, Real.eNorm_of_nonneg hr, ENNReal.ofReal_rpow_of_nonneg hr ht]
+  simp only [hofReal (hσ _).le ENNReal.toReal_nonneg]
   set c : ι → 𝕜 := fun i ↦ ((σ i ^ (p.toReal - 1) : ℝ) : 𝕜) with hc
   have hY : ∑ i ∈ s, c i • rankOne 𝕜 (e i) (f i) = ∑ i ∈ s, rankOne 𝕜 (c i • e i) (f i) := by simp
   have hYrank : (∑ i ∈ s, c i • rankOne 𝕜 (e i) (f i)).rank ≤ s.card :=
@@ -217,22 +218,18 @@ private theorem exists_enorm_trace_comp_eq_sum_rpow (hp : p ≠ ∞) {T : F →L
         ((∑ i ∈ s, σ i ^ p.toReal : ℝ) : 𝕜) := by
       rw [hY, trace_comp_sum_rankOne, RCLike.ofReal_sum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [map_smul, hT, inner_smul_right, inner_smul_right, inner_self_eq_norm_sq_to_K, hf.1, hc]
-      simp only [RCLike.ofReal_one, one_pow, mul_one, ← RCLike.ofReal_mul]
-      rw [← Real.rpow_add_one (hσ i).ne', sub_add_cancel]
+      simp [hT, hc, inner_smul_right, inner_self_eq_norm_sq_to_K, hf.1, ← RCLike.ofReal_mul,
+        ← Real.rpow_add_one (hσ i).ne']
     rw [h, RCLike.eNorm_ofReal, Real.eNorm_of_nonneg (Finset.sum_nonneg fun i _ ↦ hrpow i _),
       ENNReal.ofReal_sum_of_nonneg fun i _ ↦ hrpow i _]
   · rcases eq_or_ne q ∞ with rfl | hq
     · obtain rfl : p = 1 := (ENNReal.HolderConjugate.eq_top_iff_eq_one ∞ p).1 rfl
-      rw [schattenGauge_top_of_rank_le hYrank, ← ofReal_norm, ENNReal.toReal_top, div_zero,
-        ENNReal.rpow_zero, ENNReal.ofReal_le_one]
-      simpa [hc] using he.norm_sum_rankOne_le_one hf s
+      rw [schattenGauge_top_of_rank_le hYrank]
+      simpa [hc, ← ofReal_norm] using he.norm_sum_rankOne_le_one hf s
     · have hpq := ENNReal.HolderConjugate.toReal_of_ne_top hp hq
       rw [hf.schattenGauge_sum_smul_rankOne q hq he]
       refine le_of_eq (congrArg (· ^ _) (Finset.sum_congr rfl fun i _ ↦ ?_))
-      rw [hc, RCLike.eNorm_ofReal, Real.eNorm_of_nonneg (hrpow i _),
-        ENNReal.ofReal_rpow_of_nonneg (hrpow i _) hpq.symm.nonneg, ← Real.rpow_mul (hσ i).le,
-        hpq.sub_one_mul_conj]
+      rw [hofReal (hrpow i _) hpq.symm.nonneg, ← Real.rpow_mul (hσ i).le, hpq.sub_one_mul_conj]
 
 /-- The norming bound for the truncations `Σ_{i ∈ s} σᵢ fᵢ ⊗ eᵢ*` of a singular value decomposition
 of `T`, for `p < ∞`. -/
@@ -244,10 +241,8 @@ private theorem schattenGauge_sum_smul_rankOne_le_iSup (hp : p ≠ ∞) {T : F �
         ‖(T ∘L B).trace‖ₑ := by
   have hp0 : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hp
   have hpq : 1 / p.toReal + 1 / q.toReal = 1 := by
-    have h := congrArg ENNReal.toReal (ENNReal.HolderConjugate.inv_add_inv_eq_one p q)
-    rw [ENNReal.toReal_add (ENNReal.inv_ne_top.2 (ENNReal.HolderConjugate.ne_zero p q))
-      (ENNReal.inv_ne_top.2 (ENNReal.HolderConjugate.ne_zero q p))] at h
-    simpa using h
+    rw [← ENNReal.HolderConjugate.conjExponent_eq (p := p) (q := q), one_div, one_div,
+      ENNReal.inv_toReal_conjExponent Fact.out, add_sub_cancel]
   obtain ⟨Y, hYrank, htrace, hYq⟩ :=
     exists_enorm_trace_comp_eq_sum_rpow p q hp he hf hσ hT s
   rw [he.schattenGauge_sum_smul_rankOne p hp hf]
