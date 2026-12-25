@@ -76,7 +76,8 @@ vector space.
 * `TauCeti.IsAdaptedPseudoGradient.tendsto_flow_levelCrossingTime`: the point where an orbit
   crosses a level depends continuously on the orbit near a connecting trajectory.
 * `TauCeti.IsAdaptedPseudoGradient.span_mtangentConeAt_unstableSet_inter_stableSet_sup_ker_eq_top`:
-  every level of `f` is transverse to `W^u(a) ∩ W^s(b)`.
+  at every point of `W^u(a) ∩ W^s(b)`, the tangent space of this set and `ker df` span the tangent
+  space of `M`. For `a ≠ b`, every level of `f` is therefore transverse to `W^u(a) ∩ W^s(b)`.
 * `TauCeti.IsAdaptedPseudoGradient.exists_unstableSet_inter_stableSet_level_chart`: under
   transversality, a chart of the maximal atlas flattens the level slice.
 * `TauCeti.IsAdaptedPseudoGradient.span_mtangentConeAt_unstableSet_inter_stableSet_level`: its
@@ -497,18 +498,18 @@ private theorem isInvariant_bott_unstableSet_inter_stableSet :
   rw [hX.isBottAdaptedPseudoGradient_flow]
   exact hX.flow.isInvariant_unstableSet_inter_stableSet a b
 
-/-- **Levels are transverse to connecting trajectories.** At a point `y` of `W^u(a) ∩ W^s(b)` with
-`a ≠ b`, the tangent space of `W^u(a) ∩ W^s(b)` and the kernel of `df_y`, the tangent space of the
-level of `f` through `y`, span the tangent space of `M`. -/
+/-- **The tangent space of `W^u(a) ∩ W^s(b)` and `ker df_y` span.** At a point `y` of
+`W^u(a) ∩ W^s(b)`, these two subspaces span the tangent space of `M`. When `a ≠ b`, `f` is not
+critical at `y`, and the kernel is the tangent space of the level of `f` through `y`, so the level
+is transverse to `W^u(a) ∩ W^s(b)`. -/
 theorem span_mtangentConeAt_unstableSet_inter_stableSet_sup_ker_eq_top
-    (hab : a ≠ b) (hy : y ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b) :
+    (hy : y ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b) :
     Submodule.span ℝ
         (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet a ∩ hX.flow.stableSet b) y) ⊔
       (mvfderiv 𝓘(ℝ, E) f y).ker = ⊤ :=
   -- This is the Morse–Bott statement for the invariant set `W^u(a) ∩ W^s(b)`.
   hX.isBottAdaptedPseudoGradient.span_mtangentConeAt_sup_ker_eq_top_of_isInvariant
     hX.isInvariant_bott_unstableSet_inter_stableSet hy
-    (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hab hy)
 
 /-- Under transversality, the level slice through `y` is cut out of `W^u(a) ∩ W^s(b)` by a
 transverse regular level set: it is flattened by a chart of the maximal atlas, and its tangent

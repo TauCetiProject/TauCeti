@@ -24,8 +24,9 @@ discriminant.
 
 * `RingHom.map_prod_map_prod_map_sub_filter_ne`: an injective ring homomorphism commutes with the
   product of the differences of the unequal elements of a multiset.
-* `Polynomial.Splits.map_prod_map_prod_map_sub_filter_ne_aroots`: an algebra map between
-  extensions sends the product over the unequal roots to the product over the unequal roots.
+* `Polynomial.Splits.map_prod_map_prod_map_sub_filter_ne_aroots`: an algebra map from an
+  extension field into a domain sends the product over the unequal roots to the product over the
+  unequal roots.
 * `Polynomial.Monic.exists_ne_zero_algebraMap_eq_prod_map_prod_map_sub_filter_ne`: the product
   over the unequal roots of a monic polynomial is the image of a nonzero element of the base ring.
 
@@ -53,10 +54,10 @@ end RingHom
 
 namespace Polynomial.Splits
 
-/-- An algebra map between two extension fields, where `P` splits over the first one, sends the
-product over the unequal roots in the first field to that in the second one. -/
-theorem map_prod_map_prod_map_sub_filter_ne_aroots {R E F : Type*} [CommRing R] [Field E] [Field F]
-    [Algebra R E] [Algebra R F] [DecidableEq E] [DecidableEq F] {P : R[X]}
+/-- An algebra map from an extension field, over which `P` splits, into a domain sends the product
+over the unequal roots in the field to that in the domain. -/
+theorem map_prod_map_prod_map_sub_filter_ne_aroots {R E F : Type*} [CommRing R] [Field E]
+    [CommRing F] [IsDomain F] [Algebra R E] [Algebra R F] [DecidableEq E] [DecidableEq F] {P : R[X]}
     (hs : (P.map (algebraMap R E)).Splits) (ψ : E →ₐ[R] F) :
     ψ ((P.aroots E).map fun x ↦ (((P.aroots E).filter (x ≠ ·)).map fun y ↦ x - y).prod).prod =
       ((P.aroots F).map fun x ↦ (((P.aroots F).filter (x ≠ ·)).map fun y ↦ x - y).prod).prod := by

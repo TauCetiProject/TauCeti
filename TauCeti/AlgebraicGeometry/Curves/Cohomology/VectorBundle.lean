@@ -8,21 +8,16 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import TauCeti.AlgebraicGeometry.Cohomology.Basic
-import TauCeti.AlgebraicGeometry.Curves.Cohomology.Basic
-import TauCeti.AlgebraicGeometry.Curves.Normalization
-import TauCeti.AlgebraicGeometry.IdealSheaf.Conductor.VectorBundle
+import TauCeti.AlgebraicGeometry.Cohomology.DimensionOne
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 
 /-!
 # Vanishing above degree one for vector bundles on a singular curve
 
 On a proper integral curve `X` over a field `k`, possibly singular, every vector bundle `E` of
-constant rank has `Hⁿ(X, E) = 0` for all `n ≥ 2`. The normalization `ν : X^ν ⟶ X` is a finite
-modification by a regular curve
-(`AlgebraicGeometry.Scheme.exists_isRegular_isModification_of_isCurveOver`), on which
-quasi-coherent cohomology vanishes above degree one
-(`AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_of_two_le_of_isCurveOver`), and
-`Hⁿ(X, E)` vanishes as soon as `Hⁿ(X^ν, ν^* E)` does
-(`FiniteLocallyFreeSheaf.FixedRank.subsingleton_cohomology_iff_of_two_le_of_isModification`).
+constant rank has `Hⁿ(X, E) = 0` for all `n ≥ 2`. This is the case of a curve of the vanishing of
+quasi-coherent cohomology above dimension one on a Noetherian separated scheme
+(`AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one`).
 For the structure sheaf this is
 `AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_trivial_of_two_le_of_isCurveOver`.
 
@@ -58,12 +53,10 @@ curve `X` over a field `k`, with no regularity or smoothness hypothesis, a vecto
 constant rank has `Hⁿ(X, E) = 0` for all `n ≥ 2`. -/
 theorem subsingleton_cohomology_of_two_le_of_isCurveOver [X.IsCurveOver k] (E : FixedRank X r)
     (n : ℕ) (hn : 2 ≤ n) : Subsingleton (Cohomology E.obj.obj n) := by
-  obtain ⟨Y, _, _, _, ν, _, _, _, _⟩ :=
-    Scheme.exists_isRegular_isModification_of_isCurveOver k (X := X)
   have := Scheme.IsCurveOver.isNoetherian k X
-  rw [subsingleton_cohomology_iff_of_two_le_of_isModification E
-    (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le ν n hn]
-  exact Scheme.Modules.subsingleton_cohomology_of_two_le_of_isCurveOver k _ n hn
+  have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of k))
+  exact Scheme.Modules.subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one _
+    (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le n hn
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank
 

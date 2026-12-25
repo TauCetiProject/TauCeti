@@ -8,12 +8,11 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.Group.Subgroup.Map
-import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Kernel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
@@ -52,6 +51,9 @@ also contains every element of `K₀` that is trivial at all the `wᵢ`.
 
 ## Main results
 
+* `TauCeti.integralAdelicUnitaryGroup.residueProj_eq_map_integralAdelicUnitaryReduction`: at a
+  place `w` dividing `N`, the reduction at `w` is the reduction modulo `NÔ` followed by the residue
+  map `Ô ⧸ NÔ → k_w`.
 * `TauCeti.integralAdelicUnitaryGroup.residuePi_integralAdelicUnitaryGroupEquiv`: the reduction
   of an integral unitary matrix in `K₀` is its reduction as a matrix over `Ô`.
 * `TauCeti.integralAdelicUnitaryGroup.exists_mem_supportedOn_residuePi_eq`,
@@ -59,7 +61,10 @@ also contains every element of `K₀` that is trivial at all the `wᵢ`.
   distinct and pairwise non-conjugate, the reduction is surjective, already on the elements
   supported on the places and their conjugates. This follows from the lifting of local integral
   components (`TauCeti.integralAdelicUnitaryGroup.exists_mem_supportedOn_integralProj_eq`).
-* `TauCeti.integralAdelicUnitaryGroup.residueProj_eq_one_of_mem_supportedOn`: an integral point
+* `TauCeti.integralAdelicUnitaryGroup.residueProj_apply_eq_one_apply_iff`: an entry of the reduction
+  at `w` is that of `1` exactly when the entry of `g_w - 1` has valuation `< 1`.
+* `TauCeti.integralAdelicUnitaryGroup.residueProj_eq_one_of_mem_supportedOn`,
+  `TauCeti.integralAdelicUnitaryGroup.residuePi_eq_one_of_mem_supportedOn`: an integral point
   supported on `S` reduces to `1` outside `S`.
 * `TauCeti.relIndex_residueLevel`: under the same hypotheses, `[K₀ : K_H] = [∏ᵢ GL_n(k_{wᵢ}) : H]`.
 * `TauCeti.integralAdelicUnitaryGroup.ker_residuePi`: for a family with finite range, the kernel
@@ -119,6 +124,18 @@ theorem residueProj_apply (w : HeightOneSpectrum (𝓞 E)) (g : integralAdelicUn
       GeneralLinearGroup.map (residue (w.adicCompletionIntegers E)) (integralProj E ι w g) :=
   (rfl)
 
+/-- At a place `w` dividing `N`, the reduction at `w` factors through the reduction modulo `NÔ`:
+it is the reduction modulo `NÔ` followed by the residue map `Ô ⧸ NÔ → k_w`. -/
+theorem residueProj_eq_map_integralAdelicUnitaryReduction {N : Ideal (𝓞 E)}
+    {w : HeightOneSpectrum (𝓞 E)} (h : N ≤ w.asIdeal) (g : integralAdelicUnitaryGroup E ι) :
+    residueProj E ι w g = GeneralLinearGroup.map (w.quotientCompletedIdealResidue E h)
+      (integralAdelicUnitaryReduction E ι N g) := by
+  ext i j
+  rw [residueProj_apply, GeneralLinearGroup.map_apply, GeneralLinearGroup.map_apply,
+    integralAdelicUnitaryReduction_apply_apply, quotientCompletedIdealResidue_mk]
+  exact congrArg _ (Subtype.ext (by
+    rw [coe_integralProj_apply, FiniteAdeleRing.coe_integralProj_apply]))
+
 open FiniteAdeleRing in
 /-- The residue of an integral scalar matrix is the scalar matrix of the reduced idele. -/
 theorem residueProj_eq_scalar {g : integralAdelicUnitaryGroup E ι} {z : integralUnits (𝓞 E) E}
@@ -155,17 +172,19 @@ theorem integralUnitsReduction_det (w : HeightOneSpectrum (𝓞 E))
     GeneralLinearGroup.map_det]
   simp
 
-/-- `g ∈ K₀` reduces to `1` at `w` exactly when every entry of `g_w - 1` lies in the maximal ideal
-of `𝒪_w`, that is has valuation `< 1`. -/
-theorem residueProj_eq_one_iff {w : HeightOneSpectrum (𝓞 E)}
-    {g : integralAdelicUnitaryGroup E ι} :
-    residueProj E ι w g = 1 ↔
-      ∀ i j, Valued.v ((proj E ι w g : Matrix ι ι (w.adicCompletion E)) i j -
+/-- An entry of the reduction of `g ∈ K₀` at `w` is that of `1` exactly when the corresponding
+entry of `g_w - 1` lies in the maximal ideal of `𝒪_w`, that is has valuation `< 1`. -/
+theorem residueProj_apply_eq_one_apply_iff {w : HeightOneSpectrum (𝓞 E)}
+    {g : integralAdelicUnitaryGroup E ι} (i j : ι) :
+    (residueProj E ι w g : Matrix ι ι (ResidueField (w.adicCompletionIntegers E))) i j =
+        (1 : Matrix ι ι (ResidueField (w.adicCompletionIntegers E))) i j ↔
+      Valued.v ((proj E ι w g : Matrix ι ι (w.adicCompletion E)) i j -
         (1 : Matrix ι ι (w.adicCompletion E)) i j) < 1 := by
-  rw [residueProj_apply, ← map_one (GeneralLinearGroup.map (residue (w.adicCompletionIntegers E))),
-    GeneralLinearGroup.ext_iff]
-  refine forall₂_congr fun i j ↦ ?_
-  rw [GeneralLinearGroup.map_apply, GeneralLinearGroup.map_apply]
+  have h1 : (1 : Matrix ι ι (ResidueField (w.adicCompletionIntegers E))) i j =
+      residue (w.adicCompletionIntegers E) ((1 : Matrix ι ι (w.adicCompletionIntegers E)) i j) :=
+    (Matrix.ext_iff.mpr (Matrix.map_one (residue (w.adicCompletionIntegers E)) (map_zero _)
+      (map_one _)) i j).symm
+  rw [h1, residueProj_apply, GeneralLinearGroup.map_apply]
   -- `𝒪_w` is by definition the valuation subring of the valuation `Valued.v` of `E_w`.
   refine (Valuation.residue_eq_residue_iff_sub_lt_one
     (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰)).trans ?_
@@ -173,6 +192,17 @@ theorem residueProj_eq_one_iff {w : HeightOneSpectrum (𝓞 E)}
   rcases eq_or_ne i j with rfl | hij
   · simp
   · simp [one_apply_ne hij]
+
+/-- `g ∈ K₀` reduces to `1` at `w` exactly when every entry of `g_w - 1` lies in the maximal ideal
+of `𝒪_w`, that is has valuation `< 1`. -/
+theorem residueProj_eq_one_iff {w : HeightOneSpectrum (𝓞 E)}
+    {g : integralAdelicUnitaryGroup E ι} :
+    residueProj E ι w g = 1 ↔
+      ∀ i j, Valued.v ((proj E ι w g : Matrix ι ι (w.adicCompletion E)) i j -
+        (1 : Matrix ι ι (w.adicCompletion E)) i j) < 1 := by
+  rw [GeneralLinearGroup.ext_iff]
+  exact forall₂_congr fun i j ↦ by
+    simpa only [Units.val_one] using residueProj_apply_eq_one_apply_iff i j
 
 /-- The reductions of an integral unitary matrix at conjugate places have the same order. -/
 theorem orderOf_residueProj_conjPlace (g : integralAdelicUnitaryGroup E ι)
@@ -232,16 +262,11 @@ theorem ker_residuePi {σ : Type*} (w : σ → HeightOneSpectrum (𝓞 E))
         (integralAdelicUnitaryGroup E ι) := by
   ext g
   obtain ⟨a, rfl⟩ := (integralAdelicUnitaryGroupEquiv E ι).surjective g
-  rw [Subgroup.mem_subgroupOf, mem_principalUnitaryLevel_iff]
+  rw [MonoidHom.mem_ker, residuePi_integralAdelicUnitaryGroupEquiv, ← MonoidHom.mem_ker,
+    ker_integralGLResiduePi E ι w hw, Subgroup.mem_subgroupOf, principalUnitaryLevel_def,
+    Subgroup.mem_subgroupOf, Subgroup.mem_map]
   simp only [coe_integralAdelicUnitaryGroupEquiv, (integralGL_injective E ι).eq_iff,
-    exists_eq_left, MonoidHom.mem_ker, funext_iff, Pi.one_apply, residuePi_apply, residueProj_apply,
-    integralProj_integralAdelicUnitaryGroupEquiv, ← GeneralLinearGroup.map_comp_apply,
-    ← GeneralLinearGroup.map_comp]
-  -- Both sides say that each entry of the difference from the identity vanishes at each place.
-  simp only [GeneralLinearGroup.map_eq_one_iff_mapMatrix_sub_one_eq_zero, ← Matrix.ext_iff,
-    RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.sub_apply, Matrix.zero_apply,
-    RingHom.comp_apply, mem_completedIdeal_prod_asIdeal_iff, hw.mem_toFinset, Set.forall_mem_range]
-  exact ⟨fun h j k i ↦ h i j k, fun h i j k ↦ h j k i⟩
+    exists_eq_right]
 
 /-- An integral matrix inserted at a split place reduces to its residue matrix at that coordinate
 and to the identity at every other specified place, provided neither split component occurs
@@ -297,6 +322,14 @@ theorem residueProj_eq_one_of_mem_supportedOn {S : Set (HeightOneSpectrum (𝓞 
     (hu : u ∉ S) : residueProj E ι u g = 1 := by
   rw [residueProj_apply, integralProj_eq_iff.2 ((mem_supportedOn_iff.1 hg u hu).trans
     (map_one _).symm), map_one]
+
+/-- An integral element supported on a set `S` of places reduces to `1` at a family of places
+outside `S`. -/
+theorem residuePi_eq_one_of_mem_supportedOn {σ : Type*} (w : σ → HeightOneSpectrum (𝓞 E))
+    {S : Set (HeightOneSpectrum (𝓞 E))} (hS : ∀ i, w i ∉ S) {g : integralAdelicUnitaryGroup E ι}
+    (hg : (g : finiteAdelicUnitaryGroup E ι) ∈ supportedOn E ι S) : residuePi E ι w g = 1 :=
+  funext fun i ↦ by
+    rw [residuePi_apply, residueProj_eq_one_of_mem_supportedOn hg (hS i), Pi.one_apply]
 
 end integralAdelicUnitaryGroup
 
@@ -389,10 +422,9 @@ theorem inf_supportedOn_compl_le_residueLevel :
     integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (Set.range w)ᶜ ≤ residueLevel E ι w H := by
   rintro g ⟨hg, hgS⟩
   refine mem_residueLevel_iff.2 ⟨hg, ?_⟩
-  convert H.one_mem
-  refine funext fun i ↦ ?_
-  rw [residuePi_apply, residueProj_eq_one_of_mem_supportedOn (g := ⟨g, hg⟩) hgS
-    (Set.notMem_compl_iff.2 (Set.mem_range_self i)), Pi.one_apply]
+  rw [residuePi_eq_one_of_mem_supportedOn w (g := ⟨g, hg⟩)
+    (fun i ↦ Set.notMem_compl_iff.2 (Set.mem_range_self i)) hgS]
+  exact H.one_mem
 
 /-- Cutting away a set containing every residue place takes integral elements into the residue
 level, since their retained part reduces to the identity at every residue place. -/
@@ -459,15 +491,8 @@ theorem integralAdelicUnitaryGroup.residueProj_eq_one_of_mem_principalUnitaryLev
     {v : HeightOneSpectrum (𝓞 E)} (hN : N ≤ v.asIdeal) {g : finiteAdelicUnitaryGroup E ι}
     (hg : g ∈ principalUnitaryLevel E ι N) :
     residueProj E ι v ⟨g, principalUnitaryLevel_le_integralAdelicUnitaryGroup E ι N hg⟩ = 1 := by
-  refine residueProj_eq_one_iff.2 fun a b ↦ ?_
-  obtain ⟨h, hgh, hh⟩ := mem_principalUnitaryLevel_iff.1 hg
-  have hle := FiniteAdeleRing.valued_le_of_mem_completedIdeal (hN.trans (pow_one _).ge) (hh a b)
-  rw [Nat.cast_one] at hle
-  refine lt_one_iff_le_exp_neg_one.2 (Eq.trans_le ?_ hle)
-  rw [proj_apply, ← hgh, FiniteAdeleRing.integralGL_apply]
-  rcases eq_or_ne a b with rfl | hab
-  · simp
-  · simp [one_apply_ne hab]
+  rw [residueProj_eq_map_integralAdelicUnitaryReduction hN,
+    integralAdelicUnitaryReduction_eq_one_iff.2 hg, map_one]
 
 /-- **`K_H` contains the principal level of every ideal contained in all the `wᵢ`**: an element
 congruent to `1` modulo `NÔ` has components congruent to `1` modulo the maximal ideal at every

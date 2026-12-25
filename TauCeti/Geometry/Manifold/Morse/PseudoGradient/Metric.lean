@@ -121,7 +121,7 @@ private theorem exists_nhds_of_mfderiv_ne_zero (hf : ContMDiff 𝓘(ℝ, E) 𝓘
   -- `-df` is positive on `X` there.
   have hpos : 0 < -mvfderiv 𝓘(ℝ, E) f z (X z) := neg_pos.2 hz
   refine ⟨⟨ContinuousLinearMap.withGradient_comm (g₀.symm z), fun v hv ↦
-    ContinuousLinearMap.withGradient_apply_self_pos (g₀.symm z) (g₀.pos z) hpos hv⟩,
+    ContinuousLinearMap.withGradient_apply_self_pos (g₀.symm z) (g₀.pos z) hpos.le hv⟩,
     fun w ↦ ?_⟩
   rw [ContinuousLinearMap.withGradient_apply_left_self hpos.ne', neg_apply]
 

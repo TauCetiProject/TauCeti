@@ -21,6 +21,8 @@ already lie in its image.
 Dually, a homomorphism out of a group factors through a surjective group homomorphism if and only
 if it kills the kernel of that surjection, and the factorization is then unique. The target only
 needs to be a monoid: a homomorphism out of a group lands in the units.
+
+The homomorphisms that lift `φ` through a fixed `π` form the subtype `MonoidHom.LiftThrough π φ`.
 -/
 
 public section
@@ -97,5 +99,27 @@ theorem existsUnique_comp_eq_iff_ker_le {G H M : Type*} [Group G] [Group H] [Mon
     ext g
     simp
   exact ⟨_, hcomp, fun ψ hψ => (cancel_right hf).mp (hψ.trans hcomp.symm)⟩
+
+section LiftThrough
+
+variable {Γ G E : Type*} [MulOne Γ] [MulOne G] [MulOne E]
+
+/-- The homomorphisms `σ : Γ →* E` that lift `φ` through `π`, that is, with `π.comp σ = φ`. -/
+abbrev LiftThrough (π : E →* G) (φ : Γ →* G) :=
+  {σ : Γ →* E // π.comp σ = φ}
+
+/-- A lift of `φ` through `π` reduces to `φ` at each point. -/
+@[simp]
+theorem LiftThrough.apply_coe {π : E →* G} {φ : Γ →* G} (σ : LiftThrough π φ) (γ : Γ) :
+    π (σ.val γ) = φ γ :=
+  DFunLike.congr_fun σ.property γ
+
+/-- Two lifts are equal if they agree at each point. -/
+@[ext]
+theorem LiftThrough.ext {π : E →* G} {φ : Γ →* G} {σ τ : LiftThrough π φ}
+    (h : ∀ γ, σ.val γ = τ.val γ) : σ = τ :=
+  Subtype.ext (MonoidHom.ext h)
+
+end LiftThrough
 
 end MonoidHom

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Projective.Ext
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExtClass
-import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
+import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 
 /-!
 # The sign of the first projective cocycle in the short exact sequence triangle
