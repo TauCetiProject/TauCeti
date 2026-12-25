@@ -1,0 +1,138 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
+public import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
+public import TauCeti.AlgebraicGeometry.Modules.InternalHom.GlobalSections
+public import TauCeti.AlgebraicGeometry.Modules.Sections
+import TauCeti.CategoryTheory.Monoidal.Closed.Curry
+
+/-!
+# The linear category of sheaves of modules on a scheme over a ring
+
+For a scheme `X` over a commutative ring `R`, the category of `𝒪_X`-modules is `R`-linear: a scalar
+`r` acts on a morphism `f : M ⟶ N` by multiplication by the global function on `X` that `r` defines
+(`AlgebraicGeometry.Scheme.Modules.globalSectionsSmul`). Full subcategories of `X.Modules`, such as
+the category of coherent sheaves, inherit the structure.
+
+Morphisms `M ⟶ N` are the global sections of the sheaf `𝓗om(M, N)` of local homomorphisms. This
+identification is `R`-linear and natural in `N`.
+
+## Main declarations
+
+* `AlgebraicGeometry.Scheme.Modules.instLinear`: `X.Modules` is an `R`-linear category.
+* `AlgebraicGeometry.Scheme.Modules.homLinearEquivCohomologyZeroIhom`: the `R`-linear equivalence
+  `Hom(M, N) ≃ H⁰(X, 𝓗om(M, N))`.
+-/
+
+public section
+
+open CategoryTheory MonoidalCategory MonoidalClosed TauCeti.AlgebraicGeometry
+  TauCeti.AlgebraicGeometry.Scheme.Modules
+
+universe u
+
+noncomputable section
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+variable (R : Type u) [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
+
+/-- The category of sheaves of modules on a scheme over `R` is `R`-linear, a scalar acting through
+the global function it defines. The priority is below the default, as for
+`AlgebraicGeometry.Scheme.Modules.cohomologyBaseModule`, so that the `ℤ`-linear structure of a
+preadditive category is still the one found over `ℤ`. -/
+instance (priority := 900) instLinear : Linear R X.Modules where
+  homModule _ N :=
+    { smul r f := f ≫ globalSectionsSmul N (baseRingToGlobalSections R X r)
+      one_smul f := by
+        change f ≫ globalSectionsSmul N _ = f
+        rw [map_one, globalSectionsSmul_one, Category.comp_id]
+      mul_smul r s f := by
+        change f ≫ globalSectionsSmul N _ = (f ≫ globalSectionsSmul N _) ≫ globalSectionsSmul N _
+        rw [map_mul, globalSectionsSmul_mul, Category.assoc]
+      smul_zero _ := Limits.zero_comp
+      smul_add _ _ _ := Preadditive.add_comp _ _ _ _ _ _
+      add_smul r s f := by
+        change f ≫ globalSectionsSmul N _ = f ≫ globalSectionsSmul N _ + f ≫ globalSectionsSmul N _
+        rw [map_add, globalSectionsSmul_add, Preadditive.comp_add]
+      zero_smul f := by
+        change f ≫ globalSectionsSmul N _ = 0
+        rw [map_zero, globalSectionsSmul_zero, Limits.comp_zero] }
+  smul_comp _ _ _ r f g := by
+    change (f ≫ globalSectionsSmul _ _) ≫ g = (f ≫ g) ≫ globalSectionsSmul _ _
+    rw [Category.assoc, Category.assoc, globalSectionsSmul_naturality]
+  comp_smul _ _ _ _ _ _ := (Category.assoc _ _ _).symm
+
+variable {R} {M N : X.Modules}
+
+/-- A scalar acts on a morphism of sheaves of modules by composition with multiplication by the
+global function it defines on the target. -/
+lemma smul_eq_comp_globalSectionsSmul (r : R) (f : M ⟶ N) :
+    r • f = f ≫ globalSectionsSmul N (baseRingToGlobalSections R X r) :=
+  (rfl)
+
+/-- A scalar acts on a morphism of sheaves of modules by composition with multiplication by the
+global function it defines on the source. -/
+lemma smul_eq_globalSectionsSmul_comp (r : R) (f : M ⟶ N) :
+    r • f = globalSectionsSmul M (baseRingToGlobalSections R X r) ≫ f := by
+  rw [smul_eq_comp_globalSectionsSmul, globalSectionsSmul_naturality]
+
+variable (R) in
+/-- **Morphisms are the global sections of the internal Hom.** For sheaves of modules `M` and `N` on
+a scheme over `R`, the `R`-linear equivalence `Hom(M, N) ≃ H⁰(X, 𝓗om(M, N))`. -/
+def homLinearEquivCohomologyZeroIhom (M N : X.Modules) :
+    (M ⟶ N) ≃ₗ[R] Cohomology ((ihom M).obj N) 0 :=
+  LinearEquiv.trans
+    { toEquiv := curryHomEquiv'.trans ((ihom M).obj N).unitHomEquivTop
+      map_add' f g := by
+        have : (ihom M).Additive := Functor.additive_of_preserves_binary_products _
+        have h : (curry' (f + g) : 𝟙_ X.Modules ⟶ _) = curry' f + curry' g := by
+          have hc (h : M ⟶ N) : curry' h = curry' (𝟙 M) ≫ (ihom M).map h := by
+            rw [curry'_ihom_map, Category.id_comp]
+          rw [hc, hc f, hc g, Functor.map_add, Preadditive.comp_add]
+        refine (congrArg (unitHomEquivTop _) h).trans ((unitHomEquivTop_apply _ _).trans ?_)
+        -- Addition of morphisms of sheaves of modules is computed on sections.
+        exact (congrArg₂ _ (unitHomEquivTop_apply _ _) (unitHomEquivTop_apply _ _)).symm
+      map_smul' r f := by
+        have h : (curry' (r • f) : 𝟙_ X.Modules ⟶ _) = r • curry' f := by
+          rw [smul_eq_comp_globalSectionsSmul, smul_eq_comp_globalSectionsSmul, ← curry'_ihom_map,
+            ihom_map_globalSectionsSmul]
+        refine (congrArg (unitHomEquivTop _) h).trans ?_
+        exact (unitHomEquivTop_comp _ _ _).trans (globalSectionsSmul_app_top_apply _ _ _) }
+    (cohomologyZeroBaseLinearEquiv R X _).symm
+
+/-- Under `Hom(M, N) ≃ H⁰(X, 𝓗om(M, N)) ≃ Γ(X, 𝓗om(M, N))`, a morphism `f` goes to the global
+section corresponding to its transpose `𝒪_X ⟶ 𝓗om(M, N)`. -/
+lemma cohomologyZeroEquiv_homLinearEquivCohomologyZeroIhom (f : M ⟶ N) :
+    cohomologyZeroEquiv ((ihom M).obj N) (homLinearEquivCohomologyZeroIhom R M N f) =
+      ((ihom M).obj N).unitHomEquivTop (curry' (C := X.Modules) f) := by
+  rw [← cohomologyZeroBaseLinearEquiv_apply R, homLinearEquivCohomologyZeroIhom,
+    LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
+  rfl
+
+/-- The identification of morphisms with global sections of the internal Hom is natural in the
+target: composition with `g : N ⟶ P` corresponds to the map induced by `𝓗om(M, g)`. -/
+lemma homLinearEquivCohomologyZeroIhom_comp {P : X.Modules} (f : M ⟶ N) (g : N ⟶ P) :
+    homLinearEquivCohomologyZeroIhom R M P (f ≫ g) =
+      cohomologyMap ((ihom M).map g) 0 (homLinearEquivCohomologyZeroIhom R M N f) := by
+  apply (cohomologyZeroEquiv _).injective
+  rw [cohomologyZeroEquiv_cohomologyMap, cohomologyZeroEquiv_homLinearEquivCohomologyZeroIhom,
+    cohomologyZeroEquiv_homLinearEquivCohomologyZeroIhom, ← curry'_ihom_map]
+  exact unitHomEquivTop_comp _ _ _
+
+/-- The identification of morphisms with global sections of the internal Hom is natural in the
+source: precomposition with `g : P ⟶ M` corresponds to the map induced by `𝓗om(g, N)`. -/
+lemma homLinearEquivCohomologyZeroIhom_precomp {P : X.Modules} (g : P ⟶ M) (f : M ⟶ N) :
+    homLinearEquivCohomologyZeroIhom R P N (g ≫ f) =
+      cohomologyMap ((pre g).app N) 0 (homLinearEquivCohomologyZeroIhom R M N f) := by
+  apply (cohomologyZeroEquiv _).injective
+  rw [cohomologyZeroEquiv_cohomologyMap, cohomologyZeroEquiv_homLinearEquivCohomologyZeroIhom,
+    cohomologyZeroEquiv_homLinearEquivCohomologyZeroIhom, ← curry'_pre_app]
+  exact unitHomEquivTop_comp _ _ _
+
+end AlgebraicGeometry.Scheme.Modules
