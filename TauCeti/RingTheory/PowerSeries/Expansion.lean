@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.AdjoinRoot.Jet
 public import TauCeti.RingTheory.PowerSeries.Jet
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
-import TauCeti.RingTheory.AdicCompletion.RingHom
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.MvPowerSeries
 import TauCeti.RingTheory.PowerSeries.Rescale
@@ -87,28 +86,6 @@ theorem expansionOfKer_parameter : expansionOfKer ε h ht t = X := by
   intro n
   rw [jet_X, ← AdjoinRoot.mk_X, jet_expansionOfKer_eq_mk_iff]
   simp
-
-include h in
-/-- Two maps to a separated adic ring coincide if they agree on constants and the
-generator and the common generator image belongs to the defining ideal. -/
-theorem hom_ext_of_ker_eq_span {T : Type*} [CommRing T] {J : Ideal T}
-    [IsHausdorff J T] {f g : A →+* T}
-    (hc : f.comp (algebraMap R A) = g.comp (algebraMap R A))
-    (he : f t = g t) (hd : g t ∈ J) : f = g := by
-  refine IsHausdorff.ringHom_ext_of_forall_exists_sub_mem_pow
-    (ι := (Polynomial.aeval (R := R) t : R[X] →+* A)) (I := Ideal.span {t})
-    (J := J) ?_ ?_ ?_ ?_
-  · intro n x
-    rw [Ideal.span_singleton_pow]
-    simpa only [Ideal.mem_span_singleton, AlgHom.coe_toRingHom] using
-      exists_pow_dvd_sub_aeval_of_ker_eq_span ε h x n
-  · rwa [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, he]
-  · rwa [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap]
-  · apply Polynomial.ringHom_ext
-    · intro r
-      simpa only [RingHom.comp_apply, AlgHom.coe_toRingHom, Polynomial.aeval_C] using
-        DFunLike.congr_fun hc r
-    · simpa only [RingHom.comp_apply, AlgHom.coe_toRingHom, Polynomial.aeval_X] using he
 
 /-- The expansion is the unique algebra map sending the parameter to the variable. -/
 theorem expansionOfKer_unique (f : A →ₐ[R] R⟦X⟧) (hf : f t = X) :
