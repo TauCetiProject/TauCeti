@@ -174,7 +174,8 @@ theorem matrixCoefficient_mem_leftWeightSubcomodule {M : Type x} [AddCommMonoid 
     (hφ : ∀ m, f (matrixCoefficient (C := C) φ m) = φ m • (χ : D)) (m : M) :
     matrixCoefficient (C := C) φ m ∈ χ.leftWeightSubcomodule f :=
   mem_leftWeightSubcomodule.mpr <|
-    LinearMap.rTensor_comul_matrixCoefficient (LinearMap.mem_semiInvariantFunctionals.mpr hφ) m
+    LinearMap.rTensor_comul_matrixCoefficient
+      (LinearMap.mem_semiInvariantFunctionals.mpr fun v ↦ by simpa using hφ v) m
 
 /-- **The restriction of a function of left weight `χ`.** A function `F` with
 `F(b g) = χ(b) F(g)` restricts along `f` to `F(1) χ`: in terms of coalgebras, `f c = ε(c) • χ`. -/

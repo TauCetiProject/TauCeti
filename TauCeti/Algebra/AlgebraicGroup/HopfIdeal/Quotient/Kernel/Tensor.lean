@@ -263,7 +263,7 @@ theorem kernelPairTensorEquiv_tmul (f : H ⟶ K) (x y : K) :
     AlgHom.lTensor_toLinearMap_apply] at h
   simp only [kernelPairTensorEquiv, AlgEquiv.ofAlgHom_apply,
     kernelPairForward_tmul, kernelPairRight_apply]
-  congr 1
+  exact congrArg _ h
 
 /-- On a quotient representative, the inverse kernel-pair equivalence uses the antipode
 in the first leg of comultiplication and then balances the tensor product over `H`. -/

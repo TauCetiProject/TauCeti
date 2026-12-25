@@ -378,10 +378,11 @@ theorem ofConv_mul_comp_apply_of_mem_rightWeightSubcomodule {χ : GroupLike R K}
     {q : H →ₐc[R] K} {f : H} (hf : f ∈ χ.rightWeightSubcomodule q) {A : Type*} [CommSemiring A]
     [Algebra R A] (g : WithConv (H →ₐ[R] A)) (b : K →ₐ[R] A) :
     (g * WithConv.toConv (b.comp (q : H →ₐ[R] K))).ofConv f = g.ofConv f * b χ := by
-  rw [mem_rightWeightSubcomodule] at hf
-  rw [← WithConv.toConv_ofConv g, AlgHom.convMul_toConv_comp_apply]
   -- The coalgebra map and the algebra map of `q` have the same underlying linear map.
-  exact (congrArg _ hf).trans (Algebra.TensorProduct.lift_tmul _ _ _ _ _)
+  rw [mem_rightWeightSubcomodule, BialgHom.toCoalgHom_toLinearMap, ← BialgHom.toAlgHom_toLinearMap,
+    ← AlgHom.toLinearMap_eq_coe] at hf
+  rw [← WithConv.toConv_ofConv g, AlgHom.convMul_toConv_comp_apply, hf,
+    Algebra.TensorProduct.lift_tmul]
 
 /-- For the identity morphism the functions of right weight `χ` are the multiples of `χ`. -/
 theorem mem_rightWeightSubcomodule_id_iff {χ : GroupLike R H} {f : H} :

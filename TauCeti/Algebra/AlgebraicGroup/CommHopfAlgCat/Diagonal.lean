@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Reindex
 public import TauCeti.Algebra.Bialgebra.BiInvariant
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
 # The diagonal of a homomorphism `K → G` in a power of an affine group
@@ -85,10 +86,8 @@ theorem mem_diagonalBiInvariants {c : tensorPower R H I} :
     c ∈ diagonalBiInvariants p I ↔
       (diagonalHom p I).hom.toLinearMap.lTensor _ (Coalgebra.comul (R := R) c) = c ⊗ₜ[R] 1 ∧
         (diagonalHom p I).hom.toLinearMap.rTensor _ (Coalgebra.comul (R := R) c) = 1 ⊗ₜ[R] c := by
-  rw [diagonalBiInvariants_eq_biInvariants, AlgHom.mem_biInvariants]
-  -- The linear maps under the algebra map and under the coalgebra map of a bialgebra homomorphism
-  -- are equal by definition.
-  rfl
+  rw [diagonalBiInvariants_eq_biInvariants, AlgHom.mem_biInvariants,
+    BialgHom.toAlgHom_toLinearMap_eq_toCoalgHom_toLinearMap]
 
 /-- The pullback of functions along `G^J → G^I` preserves the bi-invariance under the diagonal copy
 of `K`. -/

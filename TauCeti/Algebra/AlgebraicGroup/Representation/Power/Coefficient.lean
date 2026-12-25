@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Diagonal
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.ExternalTensor
 public import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Tensor
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.BiInvariant
 
 /-!
@@ -124,9 +125,8 @@ theorem mem_diagonalInvariantFunctionals {V : PowerRep R H I} {φ : Module.Dual 
     φ ∈ V.diagonalInvariantFunctionals p ↔
       ∀ m, (diagonalHom p I).hom (V.coefficient φ m) = φ m • 1 := by
   simp only [diagonalInvariantFunctionals_eq_semiInvariantFunctionals,
-    LinearMap.mem_semiInvariantFunctionals, coefficient_def]
-  -- The linear map of a bialgebra homomorphism has the same values by definition.
-  rfl
+    LinearMap.mem_semiInvariantFunctionals, coefficient_def, CoalgHom.coe_toLinearMap,
+    BialgHom.coe_toCoalgHom]
 
 /-- A morphism of representations takes invariant vectors to invariant vectors. -/
 theorem map_mem_diagonalInvariants {V W : PowerRep R H I} (g : V ⟶ W) {m : V.obj}
@@ -149,7 +149,8 @@ theorem diagonalInvariants_repPullbackProjective (f : I → J) (V : PowerRep R H
     diagonalInvariants p ((repPullbackProjective R H f).obj V) = V.diagonalInvariants p := by
   rw [diagonalInvariants_eq_semiInvariants, diagonalInvariants_eq_semiInvariants,
     ← iteratedTensorProductReindex_diagonalHom p f]
-  -- The comodule of the pullback is the corestriction of the comodule of `V` by definition.
+  -- By definition, the comodule of the pullback is the corestriction of the comodule of `V`, and
+  -- the linear map of a composite is the composite of the linear maps.
   exact (LinearMap.semiInvariants_comp
     (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom.toCoalgHom _ _ V.obj).symm
 
@@ -162,7 +163,8 @@ theorem diagonalInvariantFunctionals_repPullbackProjective (f : I → J) (V : Po
   rw [diagonalInvariantFunctionals_eq_semiInvariantFunctionals,
     diagonalInvariantFunctionals_eq_semiInvariantFunctionals,
     ← iteratedTensorProductReindex_diagonalHom p f]
-  -- The comodule of the pullback is the corestriction of the comodule of `V` by definition.
+  -- By definition, the comodule of the pullback is the corestriction of the comodule of `V`, and
+  -- the linear map of a composite is the composite of the linear maps.
   exact (LinearMap.semiInvariantFunctionals_comp
     (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom.toCoalgHom _ _ V.obj).symm
 
@@ -191,9 +193,9 @@ theorem diagonalInvariantFunctionals_tensorUnit :
 theorem tmul_mem_diagonalInvariants {V W : PowerRep R H I} {m : V.obj} {n : W.obj}
     (hm : m ∈ V.diagonalInvariants p) (hn : n ∈ W.diagonalInvariants p) :
     (m ⊗ₜ[R] n : V.obj ⊗[R] W.obj) ∈ (V ⊗ W).diagonalInvariants p := by
-  rw [diagonalInvariants_eq_semiInvariants] at hm hn ⊢
-  have h := LinearMap.tmul_mem_semiInvariants
-    (f := ((diagonalHom p I).hom : tensorPower R H I →ₐ[R] D)) hm hn
+  rw [diagonalInvariants_eq_semiInvariants,
+    ← BialgHom.toAlgHom_toLinearMap_eq_toCoalgHom_toLinearMap] at hm hn ⊢
+  have h := LinearMap.tmul_mem_semiInvariants hm hn
   rw [one_mul] at h
   -- The comodule of `V ⊗ W` is the tensor product of the two comodules by definition.
   exact h
@@ -204,9 +206,9 @@ theorem dualDistrib_tmul_mem_diagonalInvariantFunctionals {V W : PowerRep R H I}
     (hφ : φ ∈ V.diagonalInvariantFunctionals p) (hψ : ψ ∈ W.diagonalInvariantFunctionals p) :
     TensorProduct.dualDistrib R V.obj W.obj (φ ⊗ₜ[R] ψ) ∈
       (V ⊗ W).diagonalInvariantFunctionals p := by
-  rw [diagonalInvariantFunctionals_eq_semiInvariantFunctionals] at hφ hψ ⊢
-  have h := LinearMap.dualDistrib_tmul_mem_semiInvariantFunctionals
-    (f := ((diagonalHom p I).hom : tensorPower R H I →ₐ[R] D)) hφ hψ
+  rw [diagonalInvariantFunctionals_eq_semiInvariantFunctionals,
+    ← BialgHom.toAlgHom_toLinearMap_eq_toCoalgHom_toLinearMap] at hφ hψ ⊢
+  have h := LinearMap.dualDistrib_tmul_mem_semiInvariantFunctionals hφ hψ
   rw [one_mul] at h
   -- The comodule of `V ⊗ W` is the tensor product of the two comodules by definition.
   exact h
