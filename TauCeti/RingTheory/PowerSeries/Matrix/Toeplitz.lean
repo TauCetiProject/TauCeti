@@ -325,7 +325,9 @@ theorem posDef_one_sub_coeffToeplitzRingHom_X_mul_iff [Ring R] [PartialOrder R]
 
 /-- Over a commutative domain, for the Toeplitz matrix `M` of order `n + 2` of `X * G` and the
 Toeplitz matrix `T` of order `n + 1` of `G`, the rank of `1 - Mᴴ * M` is the rank of `1 - Tᴴ * T`
-plus one. -/
+plus one. For noncommutative domains this can fail: over the free algebra on two letters every
+nonzero free module has infinite rank, so for `G = 0` both ranks are `0` by the convention of
+`Matrix.rank`. -/
 theorem rank_one_sub_coeffToeplitzRingHom_X_mul [CommRing R] [IsDomain R] [StarRing R] (n : ℕ)
     (G : R⟦X⟧) :
     (1 - (coeffToeplitzRingHom R (n + 1) (X * G))ᴴ * coeffToeplitzRingHom R (n + 1) (X * G)).rank =
