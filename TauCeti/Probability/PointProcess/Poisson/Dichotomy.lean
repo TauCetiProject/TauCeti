@@ -35,9 +35,9 @@ decreases to `0`, dominated convergence identifies the probability that `∫ ‖
 * `TauCeti.Probability.IsPoissonRandomMeasure.ae_integrableOn`: for a fixed measurable set `S`
   with `Λ S < ∞` and a function `f` almost everywhere strongly measurable on `S`, almost surely
   `f` is integrable on `S` against the Poisson random measure.
-* `TauCeti.Probability.IsPoissonRandomMeasure.ae_forall_integrableOn_snd_Ioc_prod`: for a Poisson
-  random measure of intensity `ds ⊗ ν` on `ℝ≥0 × ℝ`, the marks in a set `B` with `ν B < ∞` are
-  almost surely integrable on every bounded time window `(0, t] × B`.
+* `TauCeti.Probability.IsPoissonRandomMeasure.ae_forall_integrableOn_Ioc_prod`: for a Poisson
+  random measure of intensity `ds ⊗ ν` on `ℝ≥0 × M` and a set `B` of marks with `ν B < ∞`, a
+  function of the marks is almost surely integrable on every bounded time window `(0, t] × B`.
 
 ## References
 
@@ -201,15 +201,17 @@ theorem IsPoissonRandomMeasure.ae_integrableOn (h : IsPoissonRandomMeasure P N �
     ((aestronglyMeasurable_indicator_iff hS).2 hf)).1 hfin] with ω hω
   exact (integrable_indicator_iff hS).1 hω
 
-/-- Almost surely, the marks of a Poisson random measure of intensity `ds ⊗ ν` are integrable on
-every window `(0, t] × B`, for a measurable set `B` with `ν B < ∞`. -/
-theorem IsPoissonRandomMeasure.ae_forall_integrableOn_snd_Ioc_prod {N : Ω → Measure (ℝ≥0 × ℝ)}
-    {ν : Measure ℝ} [SFinite ν] (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν)) {B : Set ℝ}
-    (hB : MeasurableSet B) (hν : ν B < ∞) :
-    ∀ᵐ ω ∂P, ∀ t : ℝ≥0, IntegrableOn (fun p : ℝ≥0 × ℝ ↦ p.2) (Set.Ioc 0 t ×ˢ B) (N ω) := by
+/-- For a Poisson random measure of intensity `ds ⊗ ν` on `ℝ≥0 × M` and a measurable set `B` of
+marks with `ν B < ∞`, almost surely a function `f` of the marks is integrable on every window
+`(0, t] × B`. -/
+theorem IsPoissonRandomMeasure.ae_forall_integrableOn_Ioc_prod {M : Type*} [MeasurableSpace M]
+    {N : Ω → Measure (ℝ≥0 × M)} {ν : Measure M} [SFinite ν]
+    (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν)) {f : M → E}
+    (hf : AEStronglyMeasurable f ν) {B : Set M} (hB : MeasurableSet B) (hν : ν B < ∞) :
+    ∀ᵐ ω ∂P, ∀ t : ℝ≥0, IntegrableOn (fun p : ℝ≥0 × M ↦ f p.2) (Set.Ioc 0 t ×ˢ B) (N ω) := by
   have hT (T : ℕ) : ∀ᵐ ω ∂P,
-      IntegrableOn (fun p : ℝ≥0 × ℝ ↦ p.2) (Set.Ioc 0 (T : ℝ≥0) ×ˢ B) (N ω) :=
-    hN.ae_integrableOn measurable_snd.aestronglyMeasurable (measurableSet_Ioc.prod hB) (by
+      IntegrableOn (fun p : ℝ≥0 × M ↦ f p.2) (Set.Ioc 0 (T : ℝ≥0) ×ˢ B) (N ω) :=
+    hN.ae_integrableOn hf.comp_snd.restrict (measurableSet_Ioc.prod hB) (by
       rw [Measure.nnvolume_prod_Ioc, tsub_zero, ENNReal.coe_natCast]
       exact ENNReal.mul_lt_top (ENNReal.natCast_lt_top T) hν)
   filter_upwards [ae_all_iff.2 hT] with ω hω t
