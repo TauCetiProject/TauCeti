@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.LaurentSeries.Rescale
 public import TauCeti.RingTheory.HahnSeries.Map
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
+import TauCeti.RingTheory.Jacobson.Basic
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.RingTheory.Nilpotent.Basic
@@ -214,8 +215,7 @@ theorem CoeffsIn.mul [Fintype n] {J : Ideal R} (h : CoeffsIn I E) (g : CoeffsIn 
 theorem CoeffsIn.mul_eq_zero [Fintype n]
     (h : CoeffsIn I E) (g : CoeffsIn I F) (hI : I ^ 2 = ⊥) :
     E * F = 0 := by
-  apply Matrix.mul_eq_zero_of_mul_eq_bot _ h g
-  simpa only [← pow_two, hI, coeffIdeal_bot, le_bot_iff] using coeffIdeal_mul_le I I
+  exact coeffsIn_bot_iff.mp (by simpa only [← pow_two, hI] using h.mul g)
 
 theorem CoeffsIn.mul_right [Fintype n] (h : CoeffsIn I E) (F : Matrix n l R⸨X⸩) :
     CoeffsIn I (E * F) := by
@@ -235,18 +235,13 @@ theorem CoeffsIn.pow (ha : CoeffsIn I A) (d : ℕ) : CoeffsIn (I ^ d) (A ^ d) :=
 /-- A Laurent matrix with coefficients in a nilpotent ideal is nilpotent. -/
 theorem CoeffsIn.isNilpotent (ha : CoeffsIn I A) (hI : IsNilpotent I) : IsNilpotent A := by
   obtain ⟨d, hd⟩ := hI
-  apply Matrix.isNilpotent_of_forall_apply_mem _ ha
-  refine ⟨d, ?_⟩
-  simpa only [hd, Ideal.zero_eq_bot, coeffIdeal_bot, le_bot_iff] using coeffIdeal_pow_le I d
+  exact ⟨d, coeffsIn_bot_iff.mp (by simpa only [hd, Ideal.zero_eq_bot] using ha.pow d)⟩
 
-/-- Adding a matrix with coefficients in a nilpotent ideal preserves invertibility. -/
-theorem CoeffsIn.isUnit_add
-    (hI : IsNilpotent I) (ha : CoeffsIn I A) (hg : IsUnit G) :
-    IsUnit (G + A) := by
-  obtain ⟨g, rfl⟩ := hg
-  have hh := ha.mul_left (g⁻¹).val
-  have hn := hh.isNilpotent hI
-  simpa [mul_add, ← mul_assoc] using g.isUnit.mul hn.isUnit_one_add
+/-- Adding a matrix with coefficients in a nilpotent ideal preserves and reflects invertibility. -/
+theorem CoeffsIn.isUnit_add_iff (ha : CoeffsIn I A) (hI : IsNilpotent I) :
+    IsUnit (G + A) ↔ IsUnit G :=
+  Ring.isUnit_add_iff_of_mem_jacobson (Ring.mem_jacobson_of_forall_isNilpotent_mul
+    fun y ↦ (ha.mul_left y).isNilpotent hI)
 
 end
 

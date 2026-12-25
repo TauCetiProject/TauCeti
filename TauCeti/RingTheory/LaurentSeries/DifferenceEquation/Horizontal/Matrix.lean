@@ -133,16 +133,15 @@ theorem IsHorizontal.isUnit_iff_isUnit_laurentCoeffZero {I : Ideal R} (hI : IsNi
     (ha : CoeffsIn I A) (hb : CoeffsIn I B)
     (hg : IsHorizontal q (1 + B) (1 + A) G) : IsUnit G ↔ IsUnit (laurentCoeffZero G) := by
   have he := coeffsIn_sub_map_C_laurentCoeffZero_of_isHorizontal hq ha hb G hg
+  have hu := he.isUnit_add_iff (G := (laurentCoeffZero G).map C) hI
+  rw [add_sub_cancel] at hu
+  rw [hu]
   constructor
-  · intro hu
-    have hh : CoeffsIn I ((laurentCoeffZero G).map C - G) := by
-      simpa only [neg_sub] using he.neg
-    have hc : IsUnit ((laurentCoeffZero G).map (C (Γ := ℤ))) := by
-      simpa using hh.isUnit_add hI hu
+  · intro hc
     obtain ⟨y, hy⟩ := isUnit_iff_exists_inv.mp hc
     refine isUnit_iff_exists_inv.mpr ⟨laurentCoeffZero y, ?_⟩
     rw [← laurentCoeffZero_map_C_mul, hy, laurentCoeffZero_one]
   · intro hu
-    simpa using he.isUnit_add hI (hu.map (C (Γ := ℤ)).mapMatrix)
+    exact hu.map (C (Γ := ℤ)).mapMatrix
 
 end TauCeti.LaurentSeries
