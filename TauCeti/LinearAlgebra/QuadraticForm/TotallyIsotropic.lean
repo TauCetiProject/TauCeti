@@ -36,6 +36,8 @@ vector of `W`, that is, when the restriction of `Q` to `W` is zero.
   isotropic exactly when the form is anisotropic.
 * `QuadraticMap.isTotallyIsotropic_span_iff`: a span is totally isotropic exactly when the form
   vanishes on its generators and the polar form vanishes on pairs of them.
+* `QuadraticMap.IsTotallyIsotropic.sup_span_singleton`: adding an isotropic vector orthogonal to a
+  totally isotropic submodule keeps it totally isotropic.
 * `QuadraticMap.IsTotallyIsotropic.eq_zero_of_polar_eq_zero`: for a form with trivial radical and
   `W ⊔ W' = ⊤` with `W'` totally isotropic, a vector of `W'` which is polar-orthogonal to `W`
   vanishes.
@@ -223,6 +225,16 @@ theorem isTotallyIsotropic_span_iff {s : Set M} :
     have h : polar Q x y = 0 := hspan hy x hx
     rwa [polar, hQx, hQy, sub_zero, sub_zero] at h
   | smul a x _ hQx => rw [QuadraticMap.map_smul, hQx, smul_zero]
+
+/-- A totally isotropic submodule stays totally isotropic when an isotropic vector orthogonal to it
+for the polar form is added. -/
+theorem IsTotallyIsotropic.sup_span_singleton (hW : Q.IsTotallyIsotropic W) {x : M}
+    (hx : ∀ w ∈ W, polar Q w x = 0) (hx0 : Q x = 0) : Q.IsTotallyIsotropic (W ⊔ R ∙ x) := by
+  refine isTotallyIsotropic_iff.mpr fun v hv ↦ ?_
+  obtain ⟨w, hw, y, hy, rfl⟩ := Submodule.mem_sup.mp hv
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hy
+  rw [QuadraticMap.map_add Q, hW.apply_eq_zero hw, QuadraticMap.map_smul, hx0, polar_smul_right,
+    hx w hw, smul_zero, smul_zero, add_zero, add_zero]
 
 /-- For `Q` with trivial radical, if `W ⊔ W' = ⊤` with `W'` totally isotropic, a vector of `W'`
 which is polar-orthogonal to `W` vanishes: it is then polar-orthogonal to all of `M = W + W'`,
