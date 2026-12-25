@@ -66,16 +66,25 @@ namespace TauCeti
 variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- The uncentred cube maximal function is the composition of an uncentred maximal function for the
-sup norm with the coordinate map of `b`, seen as a measurable equivalence. -/
-private theorem uncenteredCubeMaximalFunction_eq_comp {G : Type*} [ENorm G] (μ : Measure E)
-    (b : OrthonormalBasis ι ℝ E) (g : E → G) :
-    uncenteredCubeMaximalFunction μ b g =
-      uncenteredMaximalFunction (μ.map b.toBasis.equivFunL.toHomeomorph.toMeasurableEquiv)
-          (g ∘ b.toBasis.equivFunL.toHomeomorph.toMeasurableEquiv.symm) ∘
-        b.toBasis.equivFunL.toHomeomorph.toMeasurableEquiv := by
-  ext x
+/-- The uncentred maximal function for the sup norm of a function pulled back along the inverse of
+the coordinate map `φ` of `b`, seen as a measurable equivalence, is the pull-back of the uncentred
+cube maximal function. -/
+private theorem uncenteredMaximalFunction_map_comp_symm (μ : Measure E) (b : OrthonormalBasis ι ℝ E)
+    (φ : E ≃ᵐ (ι → ℝ)) (hφ : φ = b.toBasis.equivFunL.toHomeomorph.toMeasurableEquiv) {G : Type*}
+    [ENorm G] (g : E → G) :
+    uncenteredMaximalFunction (μ.map φ) (g ∘ φ.symm) =
+      uncenteredCubeMaximalFunction μ b g ∘ φ.symm := by
+  subst hφ
+  ext y
   simp [uncenteredCubeMaximalFunction_eq_uncenteredMaximalFunction_map]
+
+omit [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [BorelSpace E] in
+/-- A measurable equivalence `φ` carries the weighted measure `μ.withDensity v` to
+`(μ.map φ).withDensity (v ∘ φ.symm)`. With `v = w` and `v = M_Q w`, this moves both weighted
+measures of the cube estimates back to `E`. -/
+private theorem withDensity_comp_symm_map (μ : Measure E) (φ : E ≃ᵐ (ι → ℝ)) (v : E → ℝ≥0∞) :
+    (μ.map φ).withDensity (v ∘ φ.symm) = (μ.withDensity v).map φ :=
+  (φ.map_withDensity μ v).symm
 
 /-- **The weighted weak-type `(1, 1)` inequality for the uncentred cube maximal function**, with the
 constant `3 ^ d` in dimension `d`: for every weight `w`,
@@ -93,7 +102,8 @@ theorem mul_setLIntegral_lt_uncenteredCubeMaximalFunction_le {F : Type*} [ENorm 
   have h := mul_setLIntegral_lt_uncenteredMaximalFunction_le (μ.map φ) (f ∘ φ.symm) (w ∘ φ.symm) t
   rw [← b.toBasis.equivFunL.toLinearEquiv.finrank_eq, φ.restrict_map, lintegral_map_equiv,
     lintegral_map_equiv] at h
-  simpa [φ, uncenteredCubeMaximalFunction_eq_uncenteredMaximalFunction_map] using h
+  simpa only [uncenteredMaximalFunction_map_comp_symm μ b φ rfl, preimage_ofPred_eq,
+    Function.comp_apply, φ.symm_apply_apply] using h
 
 /-- **The weak-type `(1, 1)` inequality for the uncentred cube maximal function**, with constant
 `3 ^ d` in dimension `d`: `t μ {t < M_Q f} ≤ 3 ^ d ‖f‖₁`. -/
@@ -105,7 +115,8 @@ theorem mul_measure_lt_uncenteredCubeMaximalFunction_le {F : Type*} [ENorm F]
   have : (μ.map φ).IsAddHaarMeasure := b.toBasis.equivFunL.isAddHaarMeasure_map μ
   have h := mul_measure_lt_uncenteredMaximalFunction_le (μ.map φ) (f ∘ φ.symm) t
   rw [← b.toBasis.equivFunL.toLinearEquiv.finrank_eq, φ.map_apply, lintegral_map_equiv] at h
-  simpa [φ, uncenteredCubeMaximalFunction_eq_uncenteredMaximalFunction_map] using h
+  simpa only [uncenteredMaximalFunction_map_comp_symm μ b φ rfl, preimage_ofPred_eq,
+    Function.comp_apply, φ.symm_apply_apply] using h
 
 /-- **The weighted `L^∞` bound for the uncentred cube maximal function**, with constant `1`: for
 every weight `w`, the essential supremum of `M_Q f` with respect to `μ.withDensity w` is at most
@@ -121,14 +132,9 @@ theorem eLpNormEssSup_uncenteredCubeMaximalFunction_withDensity_le {F : Type*} [
   have h := eLpNormEssSup_uncenteredMaximalFunction_withDensity_le (μ := μ.map φ) (f ∘ φ.symm)
     (w ∘ φ.symm)
   -- Carry both weighted measures back to `E` along `φ`.
-  rw [← φ.measurableEmbedding.map_withDensity_comp (w ∘ φ.symm),
-    ← φ.measurableEmbedding.map_withDensity_comp (uncenteredMaximalFunction _ (w ∘ φ.symm)),
-    eLpNormEssSup_eq_essSup_eNorm, eLpNormEssSup_eq_essSup_eNorm,
-    φ.measurableEmbedding.essSup_map_measure, φ.measurableEmbedding.essSup_map_measure,
-    Function.comp_assoc, φ.symm_comp_self, Function.comp_id] at h
-  rw [uncenteredCubeMaximalFunction_eq_comp, uncenteredCubeMaximalFunction_eq_comp,
-    eLpNormEssSup_eq_essSup_eNorm, eLpNormEssSup_eq_essSup_eNorm]
-  simpa [φ, Function.comp_def] using h
+  simp only [uncenteredMaximalFunction_map_comp_symm μ b φ rfl, withDensity_comp_symm_map,
+    eLpNormEssSup_eq_essSup_eNorm, φ.measurableEmbedding.essSup_map_measure (β := ℝ≥0∞)] at h
+  simpa only [eLpNormEssSup_eq_essSup_eNorm, Function.comp_def, φ.symm_apply_apply] using h
 
 /-- **The weighted strong-type `(p, p)` inequality for the uncentred cube maximal function**, with
 constant `3 ^ (d / p) p'` in dimension `d`: for `1 < p < ∞` and every weight `w`,
@@ -147,14 +153,10 @@ theorem eLpNorm_uncenteredCubeMaximalFunction_withDensity_le {F : Type*} [Topolo
   have h := eLpNorm_uncenteredMaximalFunction_withDensity_le (μ.map φ) (f ∘ φ.symm)
     (w ∘ φ.symm) hp hp_top
   -- Carry both weighted measures back to `E` along `φ`.
-  rw [← b.toBasis.equivFunL.toLinearEquiv.finrank_eq,
-    ← φ.measurableEmbedding.map_withDensity_comp (w ∘ φ.symm),
-    ← φ.measurableEmbedding.map_withDensity_comp (uncenteredMaximalFunction _ (w ∘ φ.symm)),
-    φ.measurableEmbedding.eLpNorm_map_measure, φ.measurableEmbedding.eLpNorm_map_measure,
-    Function.comp_assoc, Function.comp_assoc, φ.symm_comp_self, Function.comp_id,
-    Function.comp_id] at h
-  rw [uncenteredCubeMaximalFunction_eq_comp, uncenteredCubeMaximalFunction_eq_comp]
-  exact h
+  simpa only [← b.toBasis.equivFunL.toLinearEquiv.finrank_eq,
+    uncenteredMaximalFunction_map_comp_symm μ b φ rfl, withDensity_comp_symm_map,
+    φ.measurableEmbedding.eLpNorm_map_measure, Function.comp_assoc, φ.symm_comp_self,
+    Function.comp_id] using h
 
 /-- **The strong-type `(p, p)` inequality for the uncentred cube maximal function**, with constant
 `3 ^ (d / p) p'` in dimension `d`: for `1 < p < ∞`, `‖M_Q f‖_p ≤ 3 ^ (d / p) p / (p - 1) ‖f‖_p`. -/
@@ -167,10 +169,8 @@ theorem eLpNorm_uncenteredCubeMaximalFunction_le {F : Type*} [TopologicalSpace F
   let φ : E ≃ᵐ (ι → ℝ) := b.toBasis.equivFunL.toHomeomorph.toMeasurableEquiv
   have : (μ.map φ).IsAddHaarMeasure := b.toBasis.equivFunL.isAddHaarMeasure_map μ
   have h := eLpNorm_uncenteredMaximalFunction_le (μ.map φ) (f ∘ φ.symm) hp hp_top
-  rw [← b.toBasis.equivFunL.toLinearEquiv.finrank_eq, φ.measurableEmbedding.eLpNorm_map_measure,
-    φ.measurableEmbedding.eLpNorm_map_measure, Function.comp_assoc, φ.symm_comp_self,
-    Function.comp_id] at h
-  rw [uncenteredCubeMaximalFunction_eq_comp]
-  exact h
+  simpa only [← b.toBasis.equivFunL.toLinearEquiv.finrank_eq,
+    uncenteredMaximalFunction_map_comp_symm μ b φ rfl, φ.measurableEmbedding.eLpNorm_map_measure,
+    Function.comp_assoc, φ.symm_comp_self, Function.comp_id] using h
 
 end TauCeti
