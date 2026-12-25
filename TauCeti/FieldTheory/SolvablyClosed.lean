@@ -13,8 +13,8 @@ import Mathlib.FieldTheory.AbelRuffini
 import Mathlib.FieldTheory.Isaacs
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.FieldTheory.Galois.Abelian.Basic
+import TauCeti.FieldTheory.Galois.PrimeDegree
 import TauCeti.FieldTheory.GaloisGroups.BaseChange
-import TauCeti.GroupTheory.Solvable.Basic
 
 /-!
 # Solvably closed fields
@@ -142,20 +142,13 @@ theorem IsSolvablyClosed.of_forall_not_prime_finrank (F : Type u) [Field F]
   set L := p.SplittingField
   have : IsGalois F L := IsGalois.of_separable_splitting_field hp
   by_contra hns
-  -- `Gal(L/F)` is a nontrivial solvable group, so it has a normal subgroup `N` of prime index,
-  -- whose fixed field is a Galois extension of `F` of prime degree.
   have hL : finrank F L ≠ 1 := by
     rwa [Ne, ← Subalgebra.bot_eq_top_iff_finrank_eq_one, eq_comm,
       ← IsSplittingField.splits_iff L p]
   -- `p.Gal` is by definition `Gal(p.SplittingField/F)`, that is `Gal(L/F)`.
   have : Group.IsSolvable Gal(L/F) := hsol
-  have : Nontrivial Gal(L/F) := by
-    rw [← Finite.one_lt_card_iff_nontrivial, IsGalois.card_aut_eq_finrank]
-    have := finrank_pos (R := F) (M := L)
-    omega
-  obtain ⟨N, hN, hprime⟩ := Group.IsSolvable.exists_normal_index_prime Gal(L/F)
-  refine h (fixedField N) ?_
-  rwa [finrank_eq_fixingSubgroup_index, fixingSubgroup_fixedField]
+  obtain ⟨M, hM, hprime⟩ := exists_isGalois_finrank_prime_of_isSolvable F L hL
+  exact h M hprime
 
 /-- A field is solvably closed if and only if it has no Galois extension of prime degree. -/
 theorem isSolvablyClosed_iff_forall_not_prime_finrank (F : Type u) [Field F] :

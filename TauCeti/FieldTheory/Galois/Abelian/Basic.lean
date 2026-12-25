@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Galois.Abelian
 public import Mathlib.GroupTheory.Abelianization.Defs
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.GroupTheory.Abelianization.Basic
 
 /-!
@@ -136,11 +137,7 @@ instance Algebra.IsQuadraticExtension.isAbelianGalois (F K : Type*) [Field F] [F
 theorem TauCeti.isCyclic_aut_of_prime_finrank {F K : Type*} [Field F] [Field K] [Algebra F K]
     (hp : (Module.finrank F K).Prime) : IsCyclic Gal(K/F) := by
   have : FiniteDimensional F K := Module.finite_of_finrank_pos hp.pos
-  have hdvd : Nat.card Gal(K/F) ∣ Module.finrank F K := by
-    rw [← Module.finrank_mul_finrank F (IntermediateField.fixedField (⊤ : Subgroup Gal(K/F))) K,
-      IntermediateField.finrank_fixedField_eq_card, Subgroup.card_top]
-    exact dvd_mul_left _ _
-  rcases (Nat.dvd_prime hp).mp hdvd with h | h
+  rcases (Nat.dvd_prime hp).mp (TauCeti.natCard_algEquiv_dvd_finrank F K) with h | h
   · have := (Nat.card_eq_one_iff_unique.mp h).1
     infer_instance
   · have : Fact (Module.finrank F K).Prime := ⟨hp⟩
