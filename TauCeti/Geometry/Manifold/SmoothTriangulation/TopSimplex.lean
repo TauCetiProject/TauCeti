@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Star.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
 import TauCeti.Geometry.Convex.ConvexSpace.Defs
+import TauCeti.Geometry.Manifold.SmoothTriangulation.SimplexPlane
 
 /-!
 # Top simplices of smooth triangulations
@@ -58,29 +59,6 @@ variable {ι : Type*}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : WithTop ℕ∞}
   {K : AbstractSimplicialComplex ι} {κ : Realization K ≃ₜ M}
 
-/-- The points of the plane through `w₀` parallel to the simplex on `σ` with positive
-coordinates form an open set of directions. -/
-private theorem isOpen_setOf_add_pos {σ : Finset ι} (w₀ : σ → ℝ) :
-    IsOpen {v : singleParityCheckCode ℝ σ | ∀ a, 0 < (w₀ + v) a} := by
-  simp only [ofPred_forall]
-  exact isOpen_iInter_of_finite fun a => isOpen_lt continuous_const
-    ((continuous_apply a).comp (continuous_const.add continuous_subtypeVal))
-
-/-- A point of the plane of the simplex on `σ` with positive coordinates lies in the simplex. -/
-private theorem add_mem_range_weights {σ : Finset ι} {w₀ : σ → ℝ} (hw₀ : ∑ a, w₀ a = 1)
-    {v : singleParityCheckCode ℝ σ} (hv : ∀ a, 0 < (w₀ + v) a) :
-    w₀ + v ∈ range fun t : Convexity.StdSimplex ℝ σ => ⇑t.weights := by
-  rw [Convexity.StdSimplex.mem_range_toFun_comp_weights_iff]
-  refine ⟨fun a => (hv a).le, ?_⟩
-  simp only [Pi.add_apply, Finset.sum_add_distrib, hw₀]
-  simpa using (mem_singleParityCheckCode ℝ σ).mp v.property
-
-/-- Translating the directions of the simplex on `σ` by `w₀` is smooth. -/
-private theorem contMDiff_const_add_coe {σ : Finset ι} (w₀ : σ → ℝ) :
-    ContMDiff 𝓘(ℝ, singleParityCheckCode ℝ σ) 𝓘(ℝ, σ → ℝ) n
-      (fun v : singleParityCheckCode ℝ σ => w₀ + (v : σ → ℝ)) :=
-  ContDiff.contMDiff (contDiff_const.add (singleParityCheckCode ℝ σ).subtypeL.contDiff)
-
 namespace IsSimplexImmersion
 
 /-- **A top-dimensional simplex immersion is a local diffeomorphism on its open simplex.** Let
@@ -103,7 +81,7 @@ theorem exists_isLocalDiffeomorphAt [IsManifold I n M] {σ : Finset ι}
   have h0U : (0 : V) ∈ {v : V | ∀ a, 0 < (w₀ + v) a} := by simpa using hpos
   have hgU : MapsTo (fun v : V => w₀ + (v : σ → ℝ)) {v : V | ∀ a, 0 < (w₀ + v) a}
       (range fun t : Convexity.StdSimplex ℝ σ => ⇑t.weights) :=
-    fun v hv => add_mem_range_weights hw₀ hv
+    fun v hv => (add_singleParityCheckCode_mem_range_weights_iff hw₀).2 fun a => (hv a).le
   -- The derivative of `F` within the simplex at `w₀`, injective on the directions `V`.
   obtain ⟨t₀, ht₀ : ⇑t₀.weights = w₀ + ((0 : V) : σ → ℝ)⟩ := hgU h0U
   obtain ⟨F', hF'd, hF'inj⟩ := hF' t₀
@@ -112,10 +90,11 @@ theorem exists_isLocalDiffeomorphAt [IsManifold I n M] {σ : Finset ι}
   have hΨd : HasMFDerivAt 𝓘(ℝ, V) I (fun v : V => F (w₀ + (v : σ → ℝ))) 0 (F'.comp V.subtypeL) :=
     (HasMFDerivWithinAt.comp (f := fun v : V => w₀ + (v : σ → ℝ)) 0 (ht₀ ▸ hF'd)
       hgd.hasMFDerivWithinAt hgU).hasMFDerivAt
-      ((isOpen_setOf_add_pos w₀).mem_nhds h0U)
+      ((isOpen_setOf_add_singleParityCheckCode_pos w₀).mem_nhds h0U)
   refine isLocalDiffeomorphAt_of_injective_mfderiv
-    (hF.comp (contMDiff_const_add_coe w₀).contMDiffOn hgU)
-    (isOpen_setOf_add_pos w₀) h0U BoundarylessManifold.isInteriorPoint hn ?_ ?_
+    (hF.comp (contMDiff_const_add_singleParityCheckCode w₀).contMDiffOn hgU)
+    (isOpen_setOf_add_singleParityCheckCode_pos w₀) h0U BoundarylessManifold.isInteriorPoint hn
+    ?_ ?_
   · rw [hΨd.mfderiv]
     rintro (v : V) (v' : V) hvv'
     have hsum : ∑ a, ((v : σ → ℝ) - v') a = 0 := by
@@ -202,7 +181,9 @@ theorem contMDiffOn_coordinates_symm [IsManifold I n M] (h : IsSmoothTriangulati
   have hφU : φ ⁻¹' {v : singleParityCheckCode ℝ σ | ∀ a, 0 < (w₀ + v) a} ∈
       𝓝 (F (w₀ + ((0 : singleParityCheckCode ℝ σ) : σ → ℝ))) :=
     hloc.continuousAt_localInverse.preimage_mem_nhds
-      (by rw [hφ0]; exact (isOpen_setOf_add_pos w₀).mem_nhds (by simpa using hpos))
+      (by
+        rw [hφ0]
+        exact (isOpen_setOf_add_singleParityCheckCode_pos w₀).mem_nhds (by simpa using hpos))
   -- The coordinates of `κ⁻¹` agree with `w₀ + φ` there.
   have heq : (fun y : M => fun a : σ => (κ.symm y).val a)
       =ᶠ[𝓝 (F (w₀ + ((0 : singleParityCheckCode ℝ σ) : σ → ℝ)))]
@@ -210,8 +191,8 @@ theorem contMDiffOn_coordinates_symm [IsManifold I n M] (h : IsSmoothTriangulati
     filter_upwards [hφU, hloc.localInverse_eventuallyEq_right] with y hyU hyF
     simp only [comp_apply, id_eq] at hyF
     rw [← coordinates_symm_apply_eq hσ hFg (w := w₀ + (φ y : σ → ℝ))
-      (add_mem_range_weights hw₀ hyU), hyF]
-  exact ((contMDiff_const_add_coe w₀).contMDiffAt.comp _
+      ((add_singleParityCheckCode_mem_range_weights_iff hw₀).2 fun a => (hyU a).le), hyF]
+  exact ((contMDiff_const_add_singleParityCheckCode w₀).contMDiffAt.comp _
     hloc.contMDiffAt_localInverse).congr_of_eventuallyEq heq
 
 end IsSmoothTriangulation
