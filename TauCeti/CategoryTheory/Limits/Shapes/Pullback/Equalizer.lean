@@ -51,8 +51,8 @@ theorem isPullback_equalizer_diagonal {u v : X ⟶ Y} (t : Y ⟶ S) [HasEqualize
   · exact fun s ↦ by simpa using congr($s.condition ≫ pullback.fst t t)
   · exact fun s m hm _ ↦ by ext; simp [*]
 
-/-- If `u v : X ⟶ Y` agree after `t : Y ⟶ S`, then a base change of the relative diagonal of `t`
-along `(u, v) : X ⟶ Y ×_S Y` is an equalizer of `u` and `v`. -/
+/-- Let `u v : X ⟶ Y` agree after `t : Y ⟶ S`. If the base change of the relative diagonal of `t`
+along `(u, v) : X ⟶ Y ×_S Y` exists, then `u` and `v` have an equalizer. -/
 theorem hasEqualizer_of_hasPullback_diagonal {u v : X ⟶ Y} (t : Y ⟶ S)
     [HasPullback t t] (h : u ≫ t = v ≫ t)
     [HasPullback (pullback.lift u v h) (pullback.diagonal t)] : HasEqualizer u v := by

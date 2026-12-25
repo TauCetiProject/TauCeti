@@ -39,10 +39,10 @@ base-change arguments to open affinoid charts.
   `TauCeti.AdicSpace.isOpenImmersion_fst_of_isPullback`,
   `TauCeti.AdicSpace.isOpenImmersion_pullback_snd_of_left`,
   `TauCeti.AdicSpace.isOpenImmersion_pullback_fst_of_right`: open immersions are stable under base
-  change in `AdicSpace`, with images
+  change in `AdicSpace`, with images `TauCeti.AdicSpace.range_snd_of_isPullback`,
+  `TauCeti.AdicSpace.range_fst_of_isPullback`,
   `TauCeti.AdicSpace.range_pullback_snd_of_isOpenImmersion_left` and
   `TauCeti.AdicSpace.range_pullback_fst_of_isOpenImmersion_right`.
-* `TauCeti.AdicSpace.isOpenImmersion_of_comp`: cancellation for open immersions.
 
 ## References
 
@@ -189,14 +189,6 @@ theorem isOpenImmersion_fst_of_isPullback {p : Z ⟶ X} {q : Z ⟶ Y} {f : X ⟶
     PreAdicSpace.IsOpenImmersion p.hom :=
   isOpenImmersion_snd_of_isPullback hs.flip
 
-/-- **Cancellation for open immersions**: if `f ≫ g` and `g` are open immersions, so is `f`. -/
-theorem isOpenImmersion_of_comp (f : X ⟶ Y) (g : Y ⟶ S) [PreAdicSpace.IsOpenImmersion g.hom]
-    [PreAdicSpace.IsOpenImmersion (f ≫ g).hom] : PreAdicSpace.IsOpenImmersion f.hom := by
-  have H : Set.range (f ≫ g).hom.base ⊆ Set.range g.hom.base :=
-    (exists_comp_eq_iff_of_isOpenImmersion g (f ≫ g)).mp ⟨f, rfl⟩
-  rw [liftOfIsOpenImmersion_uniq g (f ≫ g) H f rfl]
-  infer_instance
-
 /-- Open immersions in `AdicSpace` are stable under pullback on the left. -/
 instance isOpenImmersion_pullback_snd_of_left (i : X ⟶ S) [PreAdicSpace.IsOpenImmersion i.hom]
     (g : Y ⟶ S) : PreAdicSpace.IsOpenImmersion (pullback.snd i g).hom :=
@@ -207,27 +199,36 @@ instance isOpenImmersion_pullback_fst_of_right (f : X ⟶ S) (i : Y ⟶ S)
     [PreAdicSpace.IsOpenImmersion i.hom] : PreAdicSpace.IsOpenImmersion (pullback.fst f i).hom :=
   isOpenImmersion_fst_of_isPullback (.of_hasPullback f i)
 
-/-- The image of the base change of an open immersion `i` along `f` is the preimage under `f` of
-the image of `i`. -/
-theorem range_pullback_snd_of_isOpenImmersion_left (i : X ⟶ S) [PreAdicSpace.IsOpenImmersion i.hom]
-    (f : Y ⟶ S) :
-    Set.range (pullback.snd i f).hom.base = f.hom.base ⁻¹' Set.range i.hom.base := by
-  have h : IsPullback (pullback.fst i f).hom (pullback.snd i f).hom i.hom f.hom :=
-    (IsPullback.of_hasPullback i f).map (ObjectProperty.ι PreAdicSpace.isAdic)
+/-- The image of the base change of an open immersion `i` along `g` is the preimage under `g` of
+the image of `i`, for any pullback square with `i` on the left. -/
+theorem range_snd_of_isPullback {p : Z ⟶ X} {q : Z ⟶ Y} {i : X ⟶ S} {g : Y ⟶ S}
+    [PreAdicSpace.IsOpenImmersion i.hom] (hs : IsPullback p q i g) :
+    Set.range q.hom.base = g.hom.base ⁻¹' Set.range i.hom.base := by
+  have h : IsPullback p.hom q.hom i.hom g.hom := hs.map (ObjectProperty.ι PreAdicSpace.isAdic)
   rw [← h.isoPullback_hom_snd, PreAdicSpace.comp_base, TopCat.coe_comp,
     Function.Surjective.range_comp ?_,
     PreAdicSpace.IsOpenImmersion.range_pullback_snd_of_left]
   exact (TopCat.homeoOfIso (PreAdicSpace.forgetToTop.mapIso _)).surjective
 
 /-- The image of the base change of an open immersion `i` along `f` is the preimage under `f` of
+the image of `i`, for any pullback square with `i` on the right. -/
+theorem range_fst_of_isPullback {p : Z ⟶ X} {q : Z ⟶ Y} {f : X ⟶ S} {i : Y ⟶ S}
+    [PreAdicSpace.IsOpenImmersion i.hom] (hs : IsPullback p q f i) :
+    Set.range p.hom.base = f.hom.base ⁻¹' Set.range i.hom.base :=
+  range_snd_of_isPullback hs.flip
+
+/-- The image of the base change of an open immersion `i` along `f` is the preimage under `f` of
+the image of `i`. -/
+theorem range_pullback_snd_of_isOpenImmersion_left (i : X ⟶ S) [PreAdicSpace.IsOpenImmersion i.hom]
+    (f : Y ⟶ S) :
+    Set.range (pullback.snd i f).hom.base = f.hom.base ⁻¹' Set.range i.hom.base :=
+  range_snd_of_isPullback (.of_hasPullback i f)
+
+/-- The image of the base change of an open immersion `i` along `f` is the preimage under `f` of
 the image of `i`. -/
 theorem range_pullback_fst_of_isOpenImmersion_right (f : X ⟶ S) (i : Y ⟶ S)
     [PreAdicSpace.IsOpenImmersion i.hom] :
-    Set.range (pullback.fst f i).hom.base = f.hom.base ⁻¹' Set.range i.hom.base := by
-  rw [← pullbackSymmetry_hom_comp_snd, ObjectProperty.FullSubcategory.comp_hom,
-    PreAdicSpace.comp_base, TopCat.coe_comp, Function.Surjective.range_comp ?_,
-    range_pullback_snd_of_isOpenImmersion_left]
-  exact (TopCat.homeoOfIso (PreAdicSpace.forgetToTop.mapIso
-    ((ObjectProperty.ι PreAdicSpace.isAdic).mapIso (pullbackSymmetry f i)))).surjective
+    Set.range (pullback.fst f i).hom.base = f.hom.base ⁻¹' Set.range i.hom.base :=
+  range_fst_of_isPullback (.of_hasPullback f i)
 
 end TauCeti.AdicSpace

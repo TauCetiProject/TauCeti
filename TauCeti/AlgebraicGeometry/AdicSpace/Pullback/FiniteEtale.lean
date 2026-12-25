@@ -199,19 +199,19 @@ theorem exists_isPullback_comapOfPair_of_isFiniteEtale_of_range_eq [IsTateRing A
         h.isSheafyForEveryPresentation_of_rationalLocalizationPair hT φ P hP F s L hden hFB
   -- `g` and the rational localization `g₀` differ by an isomorphism of affinoids `e`
   let e : ofPair _ hloc ≅ ofPair R hR :=
-    { hom := liftOfIsOpenImmersion g g₀ hrange.le
-      inv := liftOfIsOpenImmersion g₀ g hrange.ge
-      hom_inv_id := by simp [← cancel_mono g₀]
-      inv_hom_id := by simp [← cancel_mono g] }
+    ObjectProperty.isoMk PreAdicSpace.isAdic
+      (PreAdicSpace.IsOpenImmersion.isoOfRangeEq g₀.hom g.hom hrange)
+  have he : e.hom ≫ g = g₀ :=
+    ObjectProperty.hom_ext _ (PreAdicSpace.IsOpenImmersion.isoOfRangeEq_hom_comp _ _ hrange)
   let σ := ofPairHomEquiv hR hloc e.hom
-  have hσ : σ.IsFiniteEtale := Pair.Hom.isFiniteEtale_of_comp_eq_id
+  have hσ : σ.IsFiniteEtale := Pair.Hom.isFiniteEtale_of_comp_eq_id_of_comp_eq_id
     (ψ := ofPairHomEquiv hloc hR e.inv)
     (by rw [← ofPairHomEquiv_comp, e.inv_hom_id, ofPairHomEquiv_id])
     (by rw [← ofPairHomEquiv_comp, e.hom_inv_id, ofPairHomEquiv_id])
   refine ⟨E, _, _, ‹_›, ‹_›, ‹_›, ‹_›, ‹_›, W, hW, j.comp σ, a, hj.comp hσ, ?_⟩
   refine ha.of_iso (Iso.refl _) (Iso.refl _) e (Iso.refl _) (by simp) ?_ (by simp) ?_
   · rw [comapOfPair_comp hR hloc hW, comapOfPair_ofPairHomEquiv, Iso.refl_hom, Category.id_comp]
-  · exact (Category.comp_id _).trans (liftOfIsOpenImmersion_fac g g₀ hrange.le).symm
+  · exact (Category.comp_id _).trans he.symm
 
 end Affinoid
 

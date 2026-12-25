@@ -77,11 +77,8 @@ private theorem exists_range_eq_and_range_comp_eq {A₁ A₂ : Type u} [CommRing
   have hpre : ofPairHomeomorph S₁ h₁ ⁻¹'
       (spaBasicOpen S₁.plus (F.image ψ.toRingHom) (ψ.toRingHom s) : Set _) =
       k.hom.base ⁻¹' (ofPairHomeomorph S₂ h₂ ⁻¹' (spaBasicOpen S₂.plus F s : Set _)) := by
-    ext w
-    rw [← comapOfPair_ofPairHomEquiv h₂ h₁ k, Set.mem_preimage, Set.mem_preimage, Set.mem_preimage,
-      ofPairHomeomorph_comapOfPair_apply, SetLike.mem_coe, SetLike.mem_coe, mem_spaBasicOpen,
-      mem_spaBasicOpen]
-    exact (Set.ext_iff.mp (Pair.Hom.spaComap_preimage_rationalSubset ψ F s) _).symm
+    simpa only [ψ, comapOfPair_ofPairHomEquiv] using
+      (comapOfPair_base_preimage_spaBasicOpen h₂ h₁ ψ F s).symm
   obtain ⟨R, _, _, _, _, _, _, _, U, hU, g, hg, hrange⟩ :=
     exists_ofPair_isOpenImmersion_range_eq h₁ hF'
   refine ⟨R, _, _, ‹_›, ‹_›, ‹_›, ‹_›, ‹_›, U, hU, g, _, _, F, s, hg, ?_, hF', hrange, hF, ?_⟩
@@ -145,9 +142,7 @@ theorem IsFiniteEtale.of_comp {h : Y ⟶ Z} {q : Z ⟶ X} (hhq : IsFiniteEtale (
   have hψe : ψ.IsFiniteEtale := .of_comp d.isFiniteEtale.etale (hψ ▸ hj)
   have hao : PreAdicSpace.IsOpenImmersion a.hom := isOpenImmersion_fst_of_isPullback ha
   have hz : z ∈ Set.range a.hom.base := by
-    rw [← ha.isoPullback_hom_fst, comp_hom_base,
-      (isHomeomorph_hom_base_of_isIso ha.isoPullback.hom).surjective.range_comp,
-      range_pullback_fst_of_isOpenImmersion_right]
+    rw [range_fst_of_isPullback ha]
     exact ⟨x, hx⟩
   rw [← hh₀'] at hb
   refine ⟨_, _, b, h₀, a, hao, hz, (IsPullback.of_right hb.flip hh₀ ha.flip).flip, ?_⟩
