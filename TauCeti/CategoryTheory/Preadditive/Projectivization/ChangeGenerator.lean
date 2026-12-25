@@ -60,6 +60,8 @@ theorem changeGenerator_ext {T U : C} {N : ModuleCat.{v} (End T)ᵐᵒᵖ}
 theorem changeGeneratorHomEquiv_smul {T U : C} {N : ModuleCat.{v} (End T)ᵐᵒᵖ}
     (r : (End U)ᵐᵒᵖ) (x : (changeGenerator T U).obj N) :
     changeGeneratorHomEquiv (r • x) = (H T).map r.unop.asHom ≫ changeGeneratorHomEquiv x := by
+  -- The additive equivalence is the identity on the restricted coyoneda module.
+  -- Its action therefore reduces to restrictScalars.smul_def followed by End.smul_left.
   refine (ModuleCat.restrictScalars.smul_def ((H T).mapEndRingHom U).op
     (M := (H ((H T).obj U)).obj N) r x).trans ?_
   refine (End.smul_left (r := MulOpposite.op ((H T).mapEndRingHom U r.unop))
@@ -68,8 +70,10 @@ theorem changeGeneratorHomEquiv_smul {T U : C} {N : ModuleCat.{v} (End T)ᵐᵒ�
 
 private theorem changeGeneratorHomEquiv_smul_apply {T U : C} {N : ModuleCat.{v} (End T)ᵐᵒᵖ}
     (r : (End U)ᵐᵒᵖ) (x : (changeGenerator T U).obj N) (a : T ⟶ U) :
-    changeGeneratorHomEquiv (r • x) a = changeGeneratorHomEquiv x (a ≫ r.unop.asHom) :=
-  congrArg (fun f ↦ f.hom a) (changeGeneratorHomEquiv_smul r x)
+    changeGeneratorHomEquiv (r • x) a = changeGeneratorHomEquiv x (a ≫ r.unop.asHom) := by
+  rw [changeGeneratorHomEquiv_smul]
+  -- The coyoneda map acts on a by postcomposition with r.unop.asHom.
+  exact ModuleCat.comp_apply ((H T).map r.unop.asHom) (changeGeneratorHomEquiv x) a
 
 private noncomputable def evalAt {T U : C} {N : ModuleCat.{v} (End T)ᵐᵒᵖ}
     (a : T ⟶ U) : (changeGenerator T U).obj N →+ N :=
@@ -260,10 +264,13 @@ private theorem roundTrip_apply {N : ModuleCat.{v} (End T)ᵐᵒᵖ}
     MulOpposite.op (End.of (a ≫ b)) • changeGeneratorHomEquiv (changeGeneratorHomEquiv z d) c =
       changeGeneratorHomEquiv (changeGeneratorHomEquiv z (b ≫ c ≫ d)) a := by
   have h := (changeGeneratorHomEquiv z).hom.map_smul (MulOpposite.op (End.of (b ≫ c))) d
-  replace h := congrArg changeGeneratorHomEquiv h
-  rw [changeGeneratorHomEquiv_smul] at h
-  rw [← Category.assoc]
-  refine Eq.trans ?_ (congrArg (fun y ↦ y.hom a) h.symm)
+  -- On Hom(U,T), the action of the opposite endomorphism is precomposition.
+  have hd : MulOpposite.op (End.of (b ≫ c)) • d = b ≫ c ≫ d :=
+    (End.smul_left (r := MulOpposite.op (End.of (b ≫ c))) (f := d)).trans (Category.assoc b c d)
+  refine Eq.trans ?_ (congrArg (fun y ↦ changeGeneratorHomEquiv y a)
+    (h.symm.trans (congrArg (fun g ↦ changeGeneratorHomEquiv z g) hd)))
+  rw [changeGeneratorHomEquiv_smul_apply]
+  -- The underlying arrow of End.of (b ≫ c) is b ≫ c by definition.
   exact smul_changeGeneratorHomEquiv_apply _ a c b
 
 variable [HasFiniteBiproducts C]
