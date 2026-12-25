@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Algebra.Group.UniqueProds.Basic
 public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
+public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.GroupTheory.Torsion
@@ -78,6 +80,9 @@ none of the further theory built on it.
   monomial `a · m` to `e a · m`.
 * `MonoidAlgebra.mapRingHom_smul` and its additive form `AddMonoidAlgebra.mapRingHom_smul`: the
   coefficient map along `ψ : R →+* S` is semilinear along `ψ`.
+* `MonoidAlgebra.isScalarTower_coefficients` and its additive form
+  `AddMonoidAlgebra.isScalarTower_coefficients`: for a commutative monoid `M` and a tower
+  `R → S → T` of coefficient semirings, the coefficient maps `R[M] → S[M] → T[M]` form a tower.
 * `TauCeti.MonoidAlgebra.isRegular_single_one_iff` and
   `TauCeti.MonoidAlgebra.isRegular_natCast_iff`: for an arbitrary monoid `M`, an element of `R`
   placed at the identity, for instance a natural number, is regular in `R[M]` exactly when it is
@@ -116,6 +121,9 @@ none of the further theory built on it.
   (`MonoidAlgebra.one_sub_single_mul_eq_neg_mul_single_sub_one`).
 * `MonoidAlgebra.prod_single_piMulSingle` and `AddMonoidAlgebra.prod_single_piSingle`: over a finite
   product of commutative monoids, a monomial is the product of the monomials at its coordinates.
+* `MonoidAlgebra.support_coeff_pow_subset` and `AddMonoidAlgebra.support_coeff_pow_subset`: the
+  support of the `m`-th power of an element supported on `S` lies in the `m`-fold product `S ^ m`
+  (resp. the `m`-fold sum `m • S`).
 
 ## References
 
@@ -767,6 +775,29 @@ theorem mapRingHom_smul {R S M : Type*} [Semiring R] [Semiring S] [Monoid M]
   rw [coe_mapRingHom, coeff_smul, coeff_map, coeff_smul, coeff_map]
   exact Finsupp.mapRange_smul' r (ψ r) p.coeff (map_mul ψ r)
 
+section CoefficientTower
+
+open scoped AlgebraMonoidAlgebra
+
+variable {R S T M : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring T] [Algebra R S]
+  [Algebra R T] [Algebra S T] [IsScalarTower R S T]
+
+/-- For a tower `R → S → T` of coefficient semirings, the monoid algebras `R[M] → S[M] → T[M]`,
+with the algebra structures given by the coefficient maps, form a tower. -/
+@[to_additive (dont_translate := R S T) _root_.AddMonoidAlgebra.isScalarTower_coefficients
+/-- For a tower `R → S → T` of coefficient semirings, the additive monoid algebras
+`R[M] → S[M] → T[M]`, with the algebra structures given by the coefficient maps, form a tower. -/]
+theorem isScalarTower_coefficients [CommMonoid M] :
+    IsScalarTower (MonoidAlgebra R M) (MonoidAlgebra S M) (MonoidAlgebra T M) :=
+  .of_algebraMap_eq' <| by
+    simp only [MonoidAlgebra.algebraMap_def, ← MonoidAlgebra.mapRingHom_comp,
+      IsScalarTower.algebraMap_eq R S T]
+
+scoped[AlgebraMonoidAlgebra] attribute [instance] MonoidAlgebra.isScalarTower_coefficients
+  AddMonoidAlgebra.isScalarTower_coefficients
+
+end CoefficientTower
+
 section CoeffFun
 
 variable (R : Type*) {S M : Type*} [Semiring R] [Semiring S] [Module R S] [Finite M]
@@ -828,6 +859,26 @@ theorem prod_single_piMulSingle {R ι : Type*} {M : ι → Type*} [CommSemiring 
   rw [prod_single, Finset.prod_const_one, Finset.univ_prod_mulSingle]
 
 end MonoidAlgebra
+
+open scoped Pointwise in
+/-- If `x ∈ R[M]` is supported on a set `S`, then `x ^ m` is supported on the `m`-fold product
+`S ^ m`. -/
+@[to_additive (dont_translate := R) _root_.AddMonoidAlgebra.support_coeff_pow_subset
+/-- If `x ∈ R[M]` is supported on a set `S` of an additive monoid, then `x ^ m` is supported on the
+`m`-fold sum `m • S`. -/]
+theorem _root_.MonoidAlgebra.support_coeff_pow_subset {R M : Type*} [Semiring R] [Monoid M]
+    {x : MonoidAlgebra R M} {S : Set M} (hx : (x.coeff.support : Set M) ⊆ S) (m : ℕ) :
+    ((x ^ m).coeff.support : Set M) ⊆ S ^ m := by
+  classical
+  induction m with
+  | zero =>
+    rw [pow_zero, pow_zero]
+    exact (Finset.coe_subset.2 MonoidAlgebra.support_coeff_one_subset).trans (by simp)
+  | succ m ih =>
+    rw [pow_succ, pow_succ]
+    refine (Finset.coe_subset.2 (MonoidAlgebra.support_coeff_mul_subset _ _)).trans ?_
+    rw [Finset.coe_mul]
+    exact Set.mul_subset_mul ih hx
 
 /-- The images of coefficient-one monomials multiply by adding the corresponding exponents. -/
 theorem _root_.AddMonoidAlgebra.map_single_one_mul_map_single_one_pow {R A B F : Type*}

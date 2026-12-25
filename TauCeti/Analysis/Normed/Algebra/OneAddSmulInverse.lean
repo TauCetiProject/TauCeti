@@ -15,8 +15,8 @@ import TauCeti.Analysis.Normed.Ring.Units
 Let `ω` be a scalar. On the elements `T` of an algebra for which `1 + ω T` is invertible, the
 transform `T ↦ T (1 + ω T)⁻¹` is injective, with inverse `T' ↦ T' (1 - ω T')⁻¹`
 (`IsUnit.mul_ringInverse_mul_ringInverse_one_add_neg_smul`). In a seminormed ring inversion is
-continuous along units, so the transform is a homeomorphism onto its image. The ring need not be
-complete, and the scalars need no topology.
+continuous on the units (`NormedRing.continuousOn_inverse`), so the transform is a homeomorphism
+onto its image. The ring need not be complete, and the scalars need no topology.
 
 ## Main results
 
@@ -37,7 +37,8 @@ variable {R A ι : Type*} [CommRing R] [SeminormedRing A] [Algebra R A] {l : Fil
 private theorem tendsto_mul_ringInverse_one_add_smul (h₀ : IsUnit (1 + ω • T₀))
     (h : ∀ᶠ i in l, IsUnit (1 + ω • T i)) (hT : Tendsto T l (𝓝 T₀)) :
     Tendsto (fun i ↦ T i * (1 + ω • T i)⁻¹ʳ) l (𝓝 (T₀ * (1 + ω • T₀)⁻¹ʳ)) := by
-  refine hT.mul (h₀.tendsto_ringInverse h (Tendsto.const_add 1 ?_))
+  refine hT.mul ((NormedRing.continuousOn_inverse _ h₀).tendsto.comp
+    (tendsto_nhdsWithin_iff.2 ⟨Tendsto.const_add 1 ?_, h⟩))
   simpa only [Algebra.smul_def] using hT.const_mul (algebraMap R A ω)
 
 /-- For elements `Tᵢ` and `T₀` with `1 + ω T₀` and eventually `1 + ω Tᵢ` invertible,

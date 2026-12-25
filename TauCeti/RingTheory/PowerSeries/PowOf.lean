@@ -44,6 +44,7 @@ except `powOf_zero`.
 * `PowerSeries.one_powOf`, `PowerSeries.mul_powOf`: `1 ^ a = 1` and `(f g) ^ a = f ^ a g ^ a`.
 * `PowerSeries.derivative_powOf`: `f D(f ^ a) = a f ^ a D f`.
 * `PowerSeries.subst_powOf`: `(f ^ a) (g) = (f (g)) ^ a` for substitutable `g`.
+* `PowerSeries.rescale_powOf`: powers commute with rescaling the variable.
 * `PowerSeries.map_powOf`: powers commute with ring homomorphisms between `ℚ`-algebras.
 * `PowerSeries.coeff_powOf_one_add_X`: Newton's binomial series, the coefficients of
   `(1 + X) ^ a` written with `descPochhammer`.
@@ -170,6 +171,12 @@ theorem subst_powOf {f g : A⟦X⟧} (hf : constantCoeff f = 1) (hg : HasSubst g
     (powOf f a).subst g = powOf (f.subst g) a := by
   rw [powOf_def, powOf_def, subst_comp_subst_apply (hasSubst_smul_logOf hf a) hg,
     subst_smul hg, logOf_subst hf hg]
+
+/-- Powers of a series with constant coefficient `1` commute with rescaling the variable:
+`(f(b z)) ^ a = (f ^ a)(b z)`. -/
+theorem rescale_powOf {f : A⟦X⟧} (hf : constantCoeff f = 1) (a b : A) :
+    rescale b (powOf f a) = powOf (rescale b f) a := by
+  rw [rescale_eq_subst, rescale_eq_subst, subst_powOf hf (HasSubst.smul_X' b)]
 
 /-- Powers commute with ring homomorphisms between `ℚ`-algebras. -/
 theorem map_powOf {B : Type*} [CommRing B] [Algebra ℚ B] (φ : A →+* B) {f : A⟦X⟧}

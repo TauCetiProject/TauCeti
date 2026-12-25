@@ -51,6 +51,8 @@ up to roots of unity.
   half-plane, as a function on `upperHalfPlaneSet` and as a function on `ℍ`.
 * `TauCeti.ModularForm.siegelFunction_ne_zero`: for `r ∉ ℤ²`, `g_r` has no zero on the upper
   half-plane.
+* `TauCeti.ModularForm.siegelFunction_ne_zero_of_apply_eq_half`: in particular `g_r` has no zero
+  on the upper half-plane when a coordinate of `r` is `1/2`.
 * `TauCeti.ModularForm.siegelFunction_add_intCast`: for `s ∈ ℤ²`,
   `g_{r + s} = (-1)^{s₁ s₂ + s₁ + s₂} e^{-π i (s₁ r₂ - s₂ r₁)} g_r`.
 * `TauCeti.ModularForm.siegelFunction_apply_add_one`:
@@ -212,6 +214,17 @@ theorem siegelFunction_ne_zero {r : Fin 2 → ℝ} (hr : ∀ s : Fin 2 → ℤ, 
   · push_cast at h0
     simpa using (neg_add_eq_zero.mp h0).symm
   · simpa using h1
+
+/-- A Siegel function `g_r` with a coordinate of `r` equal to `1/2` has no zero on the upper
+half-plane, since then `r ∉ ℤ²`. -/
+theorem siegelFunction_ne_zero_of_apply_eq_half {r : Fin 2 → ℝ} {i : Fin 2} (hr : r i = 1 / 2)
+    {τ : ℂ} (hτ : 0 < τ.im) : siegelFunction r τ ≠ 0 :=
+  siegelFunction_ne_zero (fun s hs ↦ by
+    have hi := congrFun hs i
+    rw [hr] at hi
+    have h2 : ((2 * s i : ℤ) : ℝ) = 1 := by push_cast; linarith
+    norm_cast at h2
+    omega) hτ
 
 end Analytic
 

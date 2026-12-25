@@ -35,6 +35,12 @@ injective linear map `L` into a normed space, there is `K > 0` with `‖L (1 ⊗
 for every object `E` of every slice. This is `LinearMap.exists_negDef_on_ker_and_nonneg_iff` for
 `Z_ℝ` and the set of the classes of the objects of the slices.
 
+If `σ` has the support property with respect to `Q` and `Λ` is finitely generated, the classes
+`v[E]` of the objects `E` of the slices with `|Z(v[E])| ≤ m` form a finite set, for every real `m`
+(BLMNPS, Remark 12.3): they have `Q (1 ⊗ v[E]) ≥ 0`, so this is
+`TauCeti.finite_setOf_nonneg_and_norm_le`. The objects of central charge zero count, and contribute
+only classes of finite order.
+
 A pre-stability condition has the support property with respect to `Q` exactly when it has it as a
 weak pre-stability condition. So the stability conditions are the weak stability conditions whose
 zero-charge part contains only zero objects
@@ -58,6 +64,8 @@ zero-charge part contains only zero objects
   `TauCeti.WeakStabilityCondition.map_of_eq_zero_of_zeroCharge`: the classes of the objects of
   `A⁰(σ)` vanish in `Λ_ℝ`, have finite order in `Λ`, and vanish in `Λ` when `Λ` is flat over `ℤ`,
   that is torsion-free.
+* `TauCeti.WeakStabilityCondition.finite_image_setOf_mem_norm_Z_le`: for `Λ` finitely generated and
+  every real `m`, the classes of the objects of the slices with `|Z(v[E])| ≤ m` form a finite set.
 * `TauCeti.WeakPreStabilityCondition.exists_supportProperty_iff_exists_norm_le`: the support
   property in its norm form.
 * `TauCeti.PreStabilityCondition.supportProperty_toWeakPreStabilityCondition_iff`,
@@ -79,8 +87,8 @@ torsion-freeness, and instance search derives it from `Module.Free ℤ Λ` and f
 ## References
 
 * Arend Bayer, Martí Lahoz, Emanuele Macrì, Howard Nuer, Alexander Perry and Paolo Stellari,
-  *Stability conditions in families*, Publ. Math. IHÉS 133 (2021), Definition 12.2, §14.1 after
-  Lemma 14.8, and Remark 14.9.
+  *Stability conditions in families*, Publ. Math. IHÉS 133 (2021), Definition 12.2, Remark 12.3,
+  §14.1 after Lemma 14.8, and Remark 14.9.
 * A. Bayer, E. Macrì, P. Stellari, *The space of stability conditions on abelian threefolds, and
   on some Calabi–Yau threefolds*, Invent. Math. 206 (2016), Appendix A, Definitions A.2 and A.3
   and Lemma A.4, and Appendix B, footnote 4.
@@ -93,7 +101,10 @@ torsion-freeness, and instance search derives it from `Module.Free ℤ Λ` and f
   `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Weak/Support/` (MIT licence). Its
   `class_eq_zero_of_zeroCharge`, stated there for a weak stability function on a heart and the norm
   form of the support property, is followed by
-  `TauCeti.WeakPreStabilityCondition.SupportProperty.one_tmul_eq_zero_of_mem_of_map_eq_zero`.
+  `TauCeti.WeakPreStabilityCondition.SupportProperty.one_tmul_eq_zero_of_mem_of_map_eq_zero`. In
+  `Predicate/Finite.lean` of that folder, `HasSupportProperty.finite_classes`, stated for the
+  points of a discrete subgroup in a set with the norm form of the support property, corresponds to
+  `TauCeti.WeakStabilityCondition.finite_image_setOf_mem_norm_Z_le`.
 -/
 
 public section
@@ -216,6 +227,17 @@ theorem map_of_eq_zero_of_zeroCharge [Module.Flat ℤ Λ] (hE : σ.zeroCharge E)
     v (TriangulatedK0.of E) = 0 :=
   Module.Flat.tensorProduct_mk_injective ℤ Λ ℝ
     (by simpa using σ.one_tmul_eq_zero_of_zeroCharge hE)
+
+/-- **Finiteness of the classes of semistable objects** (BLMNPS, Remark 12.3). For a weak stability
+condition `σ` with `Λ` finitely generated and every real `m`, the classes `v[E]` of the objects `E`
+of the slices with `|Z(v[E])| ≤ m`, those of central charge zero included, form a finite set. -/
+theorem finite_image_setOf_mem_norm_Z_le [Module.Finite ℤ Λ] (m : ℝ) :
+    ((fun E : C ↦ v (TriangulatedK0.of E)) ''
+      {E | (∃ φ, σ.slicing.P φ E) ∧ ‖σ.Z (v (TriangulatedK0.of E))‖ ≤ m}).Finite := by
+  obtain ⟨Q, hQ⟩ := σ.exists_supportProperty
+  refine (finite_setOf_nonneg_and_norm_le hQ.Z_mem_negDefKernelCharges m).subset ?_
+  rintro _ ⟨E, ⟨⟨_, hE⟩, hm⟩, rfl⟩
+  exact ⟨hQ.nonneg_of_mem hE, hm⟩
 
 /-- A weak stability condition whose zero-charge part `A⁰(σ)` contains only zero objects is a
 stability condition. -/

@@ -57,6 +57,9 @@ and injectivity apply to
 any Lie `L`-module `M`. The comparison with Mathlib's endomorphism extension, the Lie-homomorphism
 bundle, inner derivations, and ideal descent specialize to `M = L`.
 
+The derivations of `A ⊗[R] L` that come from the coefficients preserve the extension of scalars of
+every submodule of `L` (`Lie.Derivation.ofDerivation_mem_baseChange`).
+
 ## Derivations of algebras
 
 The same extension applies to the derivations `TauCeti.derivationLieAlgebra R A` of an arbitrary
@@ -80,6 +83,15 @@ where `1 + ε D` is a first-order automorphism.
 public section
 
 open TensorProduct
+
+/-- For a derivation `d` of the coefficient algebra `A`, the derivation `d ⊗ 1` of `A ⊗[R] L`
+preserves the extension of scalars of every submodule of `L`. -/
+theorem Lie.Derivation.ofDerivation_mem_baseChange {R A L : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [LieRing L] [LieAlgebra R L] (d : Derivation R A A) {p : Submodule R L}
+    {x : A ⊗[R] L} (hx : x ∈ p.baseChange A) :
+    Lie.Derivation.ofDerivation L d x ∈ p.baseChange A := by
+  simpa only [Lie.Derivation.ofDerivation_apply, LinearMap.rTensor_def, Submodule.map_id] using
+    Submodule.map_mem_baseChange p d.toLinearMap LinearMap.id hx
 
 namespace LieDerivation
 

@@ -42,6 +42,9 @@ whenever `spectrum ℂ a ⊆ Metric.eball z₀ r` for some `r ≤ p.radius`.
 * `IsIdempotentElem.one_le_gelfandRadius_mul_norm_inverse`: a lower bound on the Gelfand radius
   of elements of the corner `p R p`.
 * `IsNilpotent.gelfandRadius_eq_zero`: a nilpotent element has Gelfand radius zero.
+* `IsPowMul.gelfandRadius_eq_norm`: the Gelfand radius for a power-multiplicative norm is the norm.
+* `RingHom.IsBounded.gelfandRadius_map_le`: bounded ring homomorphisms do not increase the Gelfand
+  radius.
 * `IsIdempotentElem.mul_eq_zero_of_isUnit_of_gelfandRadius_eq_zero`: commuting idempotents `f`
   and `g` are orthogonal when an element commuting with both is invertible on the range of `f`
   and quasinilpotent on the range of `g`.
@@ -111,6 +114,19 @@ theorem IsNilpotent.gelfandRadius_eq_zero {R : Type*} [SeminormedRing R] {a : R}
   | succ n =>
     have h := gelfandRadius_pow_of_ne_zero a n.succ_ne_zero
     rwa [hn, gelfandRadius_zero, eq_comm, pow_eq_zero_iff n.succ_ne_zero] at h
+
+/-- If the norm is power-multiplicative, the Gelfand radius is the norm. -/
+theorem IsPowMul.gelfandRadius_eq_norm {A : Type*} [SeminormedRing A]
+    (h : IsPowMul (norm : A → ℝ)) (a : A) : gelfandRadius a = ‖a‖ := by
+  refine tendsto_nhds_unique (tendsto_gelfandRadius a) (tendsto_const_nhds.congr' ?_)
+  filter_upwards [eventually_ge_atTop 1] with n hn
+  rw [h a hn, Real.pow_rpow_inv_natCast (norm_nonneg a) (Nat.one_le_iff_ne_zero.mp hn)]
+
+/-- A bounded ring homomorphism does not increase the Gelfand radius, whatever the bound. -/
+theorem RingHom.IsBounded.gelfandRadius_map_le {A B : Type*} [SeminormedRing A] [SeminormedRing B]
+    {f : A →+* B} (hf : f.IsBounded) (a : A) : gelfandRadius (f a) ≤ gelfandRadius a := by
+  obtain ⟨C, -, hC⟩ := hf
+  exact gelfandRadius_le_of_norm_pow_le C fun n ↦ by simpa only [map_pow] using hC (a ^ n)
 
 /-- Let `f` and `g` be commuting idempotents commuting with `c`. If `c` is invertible on the range
 of `f`, in the sense that `c f + (1 - f)` is a unit, and quasinilpotent on the range of `g`, in the

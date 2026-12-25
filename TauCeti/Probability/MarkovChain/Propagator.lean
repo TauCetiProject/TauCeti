@@ -9,6 +9,7 @@ public import TauCeti.Analysis.ODE.DysonSeries
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.LinearAlgebra.Matrix.Metzler
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Topology.Order.ProjIcc
 
@@ -41,6 +42,8 @@ transition matrix.
 * `TauCeti.Probability.hasDerivAt_propagator_right_apply`: the forward equation
   `∂ₜ P(s, t) = P(s, t) Q(t)`, entry by entry, at every time; `hasDerivAt_propagator_right` is
   the same equation for the matrix-valued function.
+* `TauCeti.Probability.hasDerivAt_vecMul_propagator`: for continuous rates, every initial row
+  vector `p` gives a solution `t ↦ p ᵥ* P(s, t)` of the forward equation.
 * `TauCeti.Probability.propagator_mul_propagator`: the composition law
   `P(r, s) P(s, t) = P(r, t)` for all real `r`, `s`, `t`, in any order;
   `TauCeti.Probability.ringInverse_propagator`: `P(s, t)⁻¹ = P(t, s)`.
@@ -298,6 +301,15 @@ variable {Q : ℝ → Matrix S S ℝ}
 theorem hasDerivAt_propagator_right_apply (hQ : Continuous Q) (s t : ℝ) (i j : S) :
     HasDerivAt (fun t ↦ propagator Q s t i j) ((propagator Q s t * Q t) i j) t :=
   hasDerivAt_pi.1 (hasDerivAt_pi.1 (hasDerivAt_propagator_right hQ s t) i) j
+
+/-- For continuous rates, the row vector obtained by evolving `p` from time `s` solves the
+forward equation at every time `t`. -/
+theorem hasDerivAt_vecMul_propagator (hQ : Continuous Q) (p : S → ℝ) (s t : ℝ) :
+    HasDerivAt (fun t ↦ p ᵥ* propagator Q s t) ((p ᵥ* propagator Q s t) ᵥ* Q t) t := by
+  simpa only [mulVec_transpose, mulVec_zero, add_zero, vecMul_vecMul] using
+    Matrix.hasDerivAt_mulVec_of_entries (A := fun t ↦ (propagator Q s t)ᵀ)
+      (A' := (propagator Q s t * Q t)ᵀ)
+      (fun i j ↦ hasDerivAt_propagator_right_apply hQ s t j i) (hasDerivAt_const t p)
 
 /-- **The backward equation.** For continuous rates, `s ↦ P(s, t)` has derivative
 `-Q(s) P(s, t)` at every time `s`, entry by entry. -/

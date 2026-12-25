@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Meromorphic
-public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField
+public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Holomorphic
 
 /-!
 # Meromorphic functions on a compactified Fuchsian quotient, read on the upper half-plane
@@ -25,6 +25,11 @@ at `q = 0`.
 
 * `Subgroup.CompactifiedQuotient.meromorphicFunction_ext`: meromorphic functions on the
   compactified quotient are determined by their values on the coarse quotient.
+* `Subgroup.CompactifiedQuotient.mem_holomorphicSubalgebra_range_ofQuotient_iff`: being holomorphic
+  on the coarse quotient means having no pole at the orbit of any point of the upper half-plane.
+* `Subgroup.CompactifiedQuotient.ext_of_evalFiniteOn`: functions without poles on the coarse
+  quotient are determined by their complex values (`evalFiniteOn`) at the orbits of points of the
+  upper half-plane.
 * `Subgroup.CompactifiedQuotient.periodic_finitePart`: the pullback read in the scaling of `D` has
   the width of `D` as a period.
 * `Subgroup.CompactifiedQuotient.meromorphicAt_cuspFunction_finitePart`: its cusp function is
@@ -50,6 +55,24 @@ theorem meromorphicFunction_ext {F G : MeromorphicFunction Γ.CompactifiedQuotie
     rintro _ ⟨p, rfl⟩
     induction p using Quotient.inductionOn with
     | h z => exact h z
+
+/-- A meromorphic function on the compactified quotient is holomorphic on the coarse quotient
+exactly when it has no pole at the orbit of any point of the upper half-plane. -/
+theorem mem_holomorphicSubalgebra_range_ofQuotient_iff
+    {F : MeromorphicFunction Γ.CompactifiedQuotient} :
+    F ∈ MeromorphicFunction.holomorphicSubalgebra (Set.range ofQuotient) ↔
+      ∀ z : ℍ, F (ofQuotient (Quotient.mk _ z)) ≠ OnePoint.infty := by
+  rw [MeromorphicFunction.mem_holomorphicSubalgebra, Set.forall_mem_range, Quotient.forall]
+
+/-- Two meromorphic functions on the compactified quotient without poles on the coarse quotient are
+equal when their complex values at the orbit of every point of the upper half-plane are. -/
+theorem ext_of_evalFiniteOn
+    {f g : MeromorphicFunction.holomorphicSubalgebra (Set.range (ofQuotient (Γ := Γ)))}
+    (h : ∀ z : ℍ, MeromorphicFunction.evalFiniteOn (Set.mem_range_self (Quotient.mk _ z)) f =
+      MeromorphicFunction.evalFiniteOn (Set.mem_range_self (Quotient.mk _ z)) g) : f = g := by
+  refine Subtype.ext (meromorphicFunction_ext fun z ↦ ?_)
+  rw [← MeromorphicFunction.coe_evalFiniteOn (Set.mem_range_self _), h,
+    MeromorphicFunction.coe_evalFiniteOn]
 
 variable (D : Γ.CuspDatum)
 

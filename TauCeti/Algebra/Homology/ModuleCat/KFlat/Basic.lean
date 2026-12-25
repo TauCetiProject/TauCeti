@@ -11,12 +11,13 @@ public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 import TauCeti.Algebra.Category.ModuleCat.AB
 import Mathlib.RingTheory.Flat.CategoryTheory
+import TauCeti.Algebra.Homology.Monoidal.KFlat.Total
 
 /-!
 # K-flat complexes of flat modules
 
-Over a commutative ring `R`, specializing `TauCeti.Algebra.Homology.Monoidal.KFlat.Basic` via
-`Module.Flat` shows that any flat `R`-module in a single cohomological degree is K-flat
+Over a commutative ring `R`, the stalk and bounded-above criteria specialize via `Module.Flat`.
+Any flat `R`-module in a single cohomological degree is K-flat
 (`CochainComplex.isKFlat_single_of_flat_moduleCat`), and any bounded-above cochain complex of flat
 `R`-modules is K-flat (`CochainComplex.isKFlat_of_boundedAbove_flat_moduleCat`).
 

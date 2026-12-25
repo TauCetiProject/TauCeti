@@ -63,6 +63,11 @@ roots are distinct (`Matrix.eval_signPolynomial_rootEnumeration`). -/
 noncomputable def signPolynomial (φ : R →+* ℂ) (y : Matrix n n R) (ε : n → SignType) : ℂ[X] :=
   Lagrange.interpolate univ ((y.charpoly.map φ).rootEnumeration ℂ n) fun i ↦ (ε i : ℂ)
 
+/-- The sign polynomial only depends on the characteristic polynomial of the matrix. -/
+theorem signPolynomial_congr {φ : R →+* ℂ} {y y' : Matrix n n R} (h : y.charpoly = y'.charpoly)
+    (ε : n → SignType) : signPolynomial φ y ε = signPolynomial φ y' ε := by
+  rw [signPolynomial, signPolynomial, h]
+
 /-- If the image of the characteristic polynomial of `y` under `φ` is separable, the sign
 polynomial of `ε` takes the value `ε i` at the `i`-th complex root under `φ`. -/
 @[simp]

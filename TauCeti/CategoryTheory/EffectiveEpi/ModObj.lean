@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
-public import TauCeti.CategoryTheory.EffectiveEpi.Descent
+public import TauCeti.CategoryTheory.EffectiveEpi.Descent.Basic
 public import TauCeti.CategoryTheory.Monoidal.Mod.Faithful
 
 /-!

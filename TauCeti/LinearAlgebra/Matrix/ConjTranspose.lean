@@ -23,10 +23,11 @@ Over a commutative star ring, conjugating the entries of a matrix is mapping it 
 homomorphism `starRingEnd`, so lemmas about ring homomorphisms apply to it. The entries of an
 integral matrix are fixed by conjugation, so over any star ring its conjugate transpose is its
 transpose. Over any star semiring, a matrix `x` pulling the sesquilinear form of Gram matrix `A`
-back to that of `B` (`star x * A * x = B`) carries pairings for `B` to pairings for `A`. For a
-diagonal form, an entry of the pairing `Aᴴ * diagonal d * B` is the weighted sum of the products
-of the entries of `A` and `B`, and reindexing the rows of `A` and `B` along `e` replaces the
-weights `d` by `d ∘ e`.
+back to that of `B` (`star x * A * x = B`) carries pairings for `B` to pairings for `A`. Over a
+commutative star ring, if such an `x` pulls `J` back to an invertible hermitian matrix, then `J`
+is hermitian. For a diagonal form, an entry of the pairing `Aᴴ * diagonal d * B` is the weighted
+sum of the products of the entries of `A` and `B`, and reindexing the rows of `A` and `B` along `e`
+replaces the weights `d` by `d ∘ e`.
 
 ## Main results
 
@@ -73,6 +74,10 @@ weights `d` by `d ∘ e`.
   `(x⁻¹ F)ᴴ B (x⁻¹ G) = Fᴴ A G`.
 * `Matrix.conjTranspose_inv_mul_mul`: for invertible `x` with `star x * A * x = B`,
   `(x⁻¹ F)ᴴ B = Fᴴ A x`.
+* `Matrix.IsHermitian.conjTranspose_inv_mul_mul_mul`: for hermitian invertible `A`,
+  `(A⁻¹ F)ᴴ A G = Fᴴ G`.
+* `Matrix.eq_smul_conjTranspose_inv_mul_inv`: for invertible `x` with `star x * A * x = c • 1`,
+  `A = c • (x⁻¹)ᴴ x⁻¹`.
 * `Matrix.transposeStarRingEquiv`: transpose as a star ring equivalence to the opposite.
 * `Matrix.isStarOrtho_transpose_transpose_iff`: transposing two matrices preserves and reflects
   star orthogonality over commutative coefficients.
@@ -91,6 +96,8 @@ weights `d` by `d ∘ e`.
   `diagonal A.diag` of a hermitian matrix `A` is hermitian.
 * `Matrix.IsHermitian.conjTranspose_mul_mul_eq_smul_conjTranspose`: if `G₂` is Hermitian,
   `G₂ * C = Tᴴ * G₁`, and `T * C = c • 1`, then `Cᴴ * G₂ * C = c • G₁ᴴ`.
+* `TauCeti.isHermitian_of_star_mul_map_mul_eq`: if `star X * J.map f * X = D` for an invertible
+  hermitian `D` and a ring homomorphism `f` commuting with `star`, then `J` is hermitian.
 -/
 
 public section
@@ -373,6 +380,21 @@ theorem conjTranspose_inv_mul_mul {q : Type*} {B : Matrix n n R} {x : GL n R}
   rw [← conjTranspose_inv_mul_mul_mul_inv_mul hx F (x : Matrix n n R),
     nonsing_inv_mul _ (isUnits_det_units x), Matrix.mul_one]
 
+/-- For a hermitian invertible `A`, pairing `A⁻¹ F` with `G` through `A` is the plain pairing of `F`
+with `G`: `(A⁻¹ F)ᴴ A G = Fᴴ G`. -/
+theorem IsHermitian.conjTranspose_inv_mul_mul_mul {q r : Type*} (hA : A.IsHermitian)
+    (huA : IsUnit A) (F : Matrix n q R) (G : Matrix n r R) : (A⁻¹ * F)ᴴ * A * G = Fᴴ * G := by
+  simp only [conjTranspose_mul, hA.inv.eq, Matrix.mul_assoc,
+    nonsing_inv_mul_cancel_left _ _ ((isUnit_iff_isUnit_det A).1 huA)]
+
+/-- If an invertible frame `x` turns `A` into a scalar matrix, `star x * A * x = c • 1`, then
+`A = c • (x⁻¹)ᴴ x⁻¹`. -/
+theorem eq_smul_conjTranspose_inv_mul_inv {x : GL n R} {c : R}
+    (hx : star (x : Matrix n n R) * A * x = c • 1) :
+    A = c • (((x : Matrix n n R)⁻¹)ᴴ * (x : Matrix n n R)⁻¹) := by
+  simpa [Matrix.mul_smul, Matrix.smul_mul] using
+    (conjTranspose_inv_mul_mul_mul_inv_mul hx (1 : Matrix n n R) (1 : Matrix n n R)).symm
+
 end CommRing
 
 /-- If `b` is invertible and `bᴴ * B * b = Mᴴ * A * M`, then `(M * b⁻¹)ᴴ * A * (M * b⁻¹) = B`.
@@ -452,3 +474,23 @@ theorem IsHermitian.conjTranspose_mul_mul_eq_smul_conjTranspose
   rw [hCG, Matrix.mul_assoc, hTC, Matrix.mul_smul, Matrix.mul_one]
 
 end Matrix
+
+namespace TauCeti
+
+open Matrix
+
+/-- **A matrix pulled back to an invertible hermitian matrix is hermitian.** If `X* J X = D` over
+`R` for a square matrix `J` over a star field `K`, a ring homomorphism `f : K → R` to a nontrivial
+commutative star ring that commutes with `star`, and an invertible hermitian `D`, then `J` is
+hermitian. -/
+theorem isHermitian_of_star_mul_map_mul_eq {m K R : Type*} [Fintype m] [DecidableEq m] [Field K]
+    [StarRing K] [CommRing R] [StarRing R] [Nontrivial R] (f : K →+* R)
+    (hf : ∀ k, f (star k) = star (f k))
+    {J : Matrix m m K} {X D : Matrix m m R} (hD : D.IsHermitian) (hDu : IsUnit D)
+    (h : star X * J.map f * X = D) : J.IsHermitian := by
+  have hX : IsUnit X := isUnit_of_mul_isUnit_right (h ▸ hDu)
+  refine (isHermitian_map_iff hf f.injective).1 (hX.isSelfAdjoint_conjugate_iff'.1 ?_)
+  rw [h]
+  exact hD
+
+end TauCeti
