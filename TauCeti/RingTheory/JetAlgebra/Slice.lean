@@ -294,11 +294,11 @@ theorem eq_zero_of_mem_currentInvariants_of_map_eq_zero [HasUniqueDiv R] [Module
         rw [hD D hDm]
         exact zero_mem _⟩
 
-/-- **Generators of the invariants on arcs.** Let `M` be a free `R`-module, let the slice `s : S(M)
-→ B` be generically transversal to the orbits of `L`, where `R` acts faithfully on `B` and division
-by positive integers is unique in `R`, and let `φ : C → S(M)` be an algebra map with invariant
-values whose restriction `s ∘ φ` to the slice is surjective. Then the invariants of the formal
-currents are the image of the arc algebra of `C`. -/
+/-- **Generators of the invariants on arcs.** Let `M` be a free `R`-module, let the slice
+`s : S(M) → B` be generically transversal to the orbits of `L`, where `R` acts faithfully on `B` and
+division by positive integers is unique in `R`, and let `φ : C → S(M)` be an algebra map with
+invariant values whose restriction `s ∘ φ` to the slice is surjective. Then the invariants of the
+formal currents are the image of the arc algebra of `C`. -/
 theorem currentInvariants_eq_range_map [HasUniqueDiv R] [Module.Free R M]
     [FaithfulSMul R B] (hs : IsGenericallyTransversal ρ s)
     {C : Type*} [CommRing C] [Algebra R C] {φ : C →ₐ[R] SymmetricAlgebra R M}

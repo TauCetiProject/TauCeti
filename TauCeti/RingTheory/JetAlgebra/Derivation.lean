@@ -60,6 +60,17 @@ noncomputable section
 open Finset PowerSeries
 open scoped TensorProduct
 
+/-- Two derivations out of the algebra of Hasse–Schmidt derivations agree if they agree on the jet
+coordinates. -/
+@[ext]
+theorem TauCeti.HasseSchmidtAlgebra.derivation_ext {R A N : Type*} [CommRing R] [CommSemiring A]
+    [Algebra R A] {n : ℕ∞} [AddCommMonoid N] [Module R N] [Module (HasseSchmidtAlgebra R A n) N]
+    {E₁ E₂ : Derivation R (HasseSchmidtAlgebra R A n) N}
+    (h : ∀ a k, E₁ (jetCoord R n a k) = E₂ (jetCoord R n a k)) : E₁ = E₂ :=
+  Derivation.ext_of_adjoin_eq_top _ adjoin_range_jetCoord <| by
+    rintro _ ⟨p, rfl⟩
+    exact h p.1 p.2
+
 namespace TauCeti.ArcAlgebra
 
 open HasseSchmidtAlgebra
@@ -136,15 +147,6 @@ private theorem derivationAux_jetCoord (f : R⟦X⟧) (D : Derivation R A A) (a 
   simp only [derivationAux, derivationToTrivSqZeroExtEquivLift_symm_apply,
     dualNumberDerivation]
   simp
-
-/-- Two derivations out of the arc algebra agree if they agree on the jet coordinates. -/
-@[ext]
-theorem derivation_ext {N : Type*} [AddCommMonoid N] [Module R N] [Module (ArcAlgebra R A) N]
-    {E₁ E₂ : Derivation R (ArcAlgebra R A) N}
-    (h : ∀ a k, E₁ (jetCoord R ⊤ a k) = E₂ (jetCoord R ⊤ a k)) : E₁ = E₂ :=
-  Derivation.ext_of_adjoin_eq_top _ adjoin_range_jetCoord <| by
-    rintro _ ⟨p, rfl⟩
-    exact h p.1 p.2
 
 /-- The **derivation `D[f]` of the arc algebra** attached to a power series `f` and a derivation `D`
 of `A`, as a bilinear map in `f` and `D`: the vector field on the arc space of `Spec A` moving an
