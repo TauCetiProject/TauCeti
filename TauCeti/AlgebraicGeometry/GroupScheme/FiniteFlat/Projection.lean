@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat
 import all TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
@@ -13,7 +14,7 @@ import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback
 /-!
 # Projections and iterated base change of finite locally free commutative group schemes
 
-The projection of a base change is natural in the group scheme.
+The projection of a base change is natural in the group scheme, and base change preserves étaleness.
 The comparison between iterated and direct base change respects the projections to
 the original group. These projections detect equality of homomorphisms into a pullback.
 -/
@@ -52,6 +53,11 @@ theorem isPullback_baseChangeπ :
 instance [IsOpenImmersion f] : IsOpenImmersion (G.baseChangeπ f) :=
   MorphismProperty.of_isPullback (P := @IsOpenImmersion) (G.isPullback_baseChangeπ f).flip
     inferInstance
+
+/-- The base change of an étale finite flat group scheme is étale. -/
+instance etale_structureMap_baseChange [Etale G.structureMap] :
+    Etale (G.baseChange f).structureMap :=
+  MorphismProperty.of_isPullback (P := @Etale) (G.isPullback_baseChangeπ f) inferInstance
 
 variable {G H : FiniteFlatCommGroupScheme X}
 

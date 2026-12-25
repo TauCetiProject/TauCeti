@@ -130,6 +130,19 @@ theorem isPullback_kernel {S : Scheme.{u}} {G H : Grp (Over S)} (f : G ⟶ H) :
     ((isZero_zero _).iso (Grp.isZero_trivial _)) (Iso.refl _) (by simp) (by simp) (by simp)
     (by simp)
 
+open scoped MonObj Obj in
+/-- **Base change of a kernel square.** If `i : A ⟶ B` is the fibre of `q : B ⟶ C` over the unit of
+a monoid object `C` of `Over S`, then its base change along `f : T ⟶ S` is the fibre of the base
+change of `q` over the unit of the base change of `C`. -/
+theorem isPullback_pullback_map_one {S T : Scheme.{u}} (f : T ⟶ S) {A B C : Over S} [MonObj C]
+    {i : A ⟶ B} {q : B ⟶ C}
+    (h : IsPullback i (CartesianMonoidalCategory.toUnit A) q η[C]) :
+    IsPullback ((Over.pullback f).map i) (CartesianMonoidalCategory.toUnit _)
+      ((Over.pullback f).map q) η[(Over.pullback f).obj C] :=
+  (h.map (Over.pullback f)).of_iso (Iso.refl _) (Iso.refl _)
+    (Functor.Monoidal.εIso (Over.pullback f)).symm (Iso.refl _) (by simp)
+    (CartesianMonoidalCategory.toUnit_unique _ _) (by simp) (by simp)
+
 /-! ### Points of a kernel -/
 
 section Points

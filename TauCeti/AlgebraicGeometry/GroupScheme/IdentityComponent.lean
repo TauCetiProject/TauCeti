@@ -11,8 +11,8 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Normal
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.Geometrically.Connected
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
+public import TauCeti.AlgebraicGeometry.GroupScheme.OpenSubgroup
 public import TauCeti.AlgebraicGeometry.RationalPoint.Dense
-public import TauCeti.CategoryTheory.Monoidal.Grp.Subobject
 import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
@@ -181,110 +181,45 @@ private instance : ConnectedSpace (identityOpen G).toScheme := by
   unfold identityOpen
   infer_instance
 
-private abbrev identityOver : Over (Spec (.of k)) :=
-  Over.mk ((identityOpen G).ι ≫ G.X.hom)
-
-private abbrev identityOverι : identityOver G ⟶ G.X :=
-  Over.homMk (identityOpen G).ι (by rfl)
-
-private instance : Mono (identityOverι G) := Over.mono_of_mono_left _
-
-private def liftIdentityOver {X : Over (Spec (.of k))} (f : X ⟶ G.X)
-    (hf : Set.range f.left ⊆ connectedComponent (Over.pointValue η[G.X])) :
-    X ⟶ identityOver G :=
-  Over.homMk (IsOpenImmersion.lift (identityOpen G).ι f.left (by
-    rwa [Scheme.Opens.range_ι, coe_identityOpen])) (by simp [identityOver])
-
-@[simp]
-private theorem liftIdentityOver_ι {X : Over (Spec (.of k))} (f : X ⟶ G.X)
-    (hf : Set.range f.left ⊆ connectedComponent (Over.pointValue η[G.X])) :
-    liftIdentityOver G f hf ≫ identityOverι G = f := by
-  ext1
-  simp [liftIdentityOver]
-
-private def identityOne : 𝟙_ (Over (Spec (.of k))) ⟶ identityOver G :=
-  liftIdentityOver G η[G.X] (by
+private instance geometricallyConnected_identityOpen :
+    GeometricallyConnected ((identityOpen G).ι ≫ G.X.hom) := by
+  have h : Set.range η[G.X].left ⊆ Set.range (identityOpen G).ι := by
+    rw [Scheme.Opens.range_ι, coe_identityOpen]
     rintro _ ⟨s, rfl⟩
     rw [Subsingleton.elim s (IsLocalRing.closedPoint k)]
-    exact mem_connectedComponent)
+    exact mem_connectedComponent
+  exact TauCeti.geometricallyConnected_of_section (s := IsOpenImmersion.lift _ _ h) (by
+    rw [IsOpenImmersion.lift_fac_assoc]
+    exact (Over.w η[G.X]).trans Over.tensorUnit_hom)
 
-@[simp]
-private theorem identityOne_ι : identityOne G ≫ identityOverι G = η[G.X] :=
-  liftIdentityOver_ι _ _ _
-
-private instance : GeometricallyConnected (identityOver G).hom := by
-  have : ConnectedSpace (identityOver G).left := inferInstanceAs
-    (ConnectedSpace (identityOpen G).toScheme)
-  exact TauCeti.geometricallyConnected_of_section
-    (Over.w (identityOne G) |>.trans Over.tensorUnit_hom)
-
-omit [LocallyOfFiniteType G.X.hom] in
-private theorem range_subset_identityComponent_of_comp_eq_one
-    {X : Over (Spec (.of k))} [PreconnectedSpace X.left]
-    (f : X ⟶ G.X) (a : 𝟙_ (Over (Spec (.of k))) ⟶ X) (h : a ≫ f = η[G.X]) :
-    Set.range f.left ⊆ connectedComponent (Over.pointValue η[G.X]) := by
-  let p : (𝟙_ (Over (Spec (.of k)))).left := IsLocalRing.closedPoint k
-  apply (isPreconnected_range f.left.continuous).subset_connectedComponent
-  refine ⟨a.left p, ?_⟩
-  rw [← Scheme.Hom.comp_apply, ← Over.comp_left, h]
-
-private theorem range_identityMul :
-    Set.range (((identityOverι G) ⊗ₘ (identityOverι G)) ≫ μ[G.X]).left ⊆
-      connectedComponent (Over.pointValue η[G.X]) := by
-  have hconnected : ConnectedSpace ((identityOver G) ⊗ (identityOver G)).left := by
-    have : ConnectedSpace (identityOver G).left := inferInstanceAs
-      (ConnectedSpace (identityOpen G).toScheme)
-    have : LocallyOfFiniteType (identityOver G).hom := inferInstanceAs
-      (LocallyOfFiniteType ((identityOpen G).ι ≫ G.X.hom))
-    rw [Over.tensorObj_left]
-    infer_instance
-  apply range_subset_identityComponent_of_comp_eq_one G _ (lift (identityOne G) (identityOne G))
-  simp [← Hom.mul_def, MonObj.one_eq_one]
-
-private theorem range_identityInv :
-    Set.range (identityOverι G ≫ ι[G.X]).left ⊆
-      connectedComponent (Over.pointValue η[G.X]) := by
-  have : ConnectedSpace (identityOver G).left := inferInstanceAs
-    (ConnectedSpace (identityOpen G).toScheme)
-  apply range_subset_identityComponent_of_comp_eq_one G _ (identityOne G)
-  rw [← Category.assoc, identityOne_ι, GrpObj.one_inv]
-
-private instance identityOverGrpObj : GrpObj (identityOver G) :=
-  TauCeti.grpObjOfMono (identityOverι G) (identityOne G)
-    (liftIdentityOver G _ (range_identityMul G)) (liftIdentityOver G _ (range_identityInv G))
-    (identityOne_ι G) (liftIdentityOver_ι _ _ _) (liftIdentityOver_ι _ _ _)
-
-private instance : IsMonHom (identityOverι G) :=
-  TauCeti.isMonHom_grpObjOfMono ..
+private theorem isOpenSubgroup_identityOpen : G.IsOpenSubgroup (identityOpen G) :=
+  isOpenSubgroup_of_eq_connectedComponent (coe_identityOpen G) inferInstance
 
 /-- The identity component of a group scheme locally of finite type over a field, equipped with
 its open subscheme structure and the induced group law. -/
 def identityComponent : Grp (Over (Spec (.of k))) :=
-  Grp.mk (identityOver G)
+  G.openSubgroup (isOpenSubgroup_identityOpen G)
 
 /-- The inclusion of the identity component into the original group scheme. -/
 def identityComponentι : G.identityComponent ⟶ G :=
-  Grp.ofHom (identityOverι G)
+  G.openSubgroupι (isOpenSubgroup_identityOpen G)
 
 instance isOpenImmersion_identityComponentι : IsOpenImmersion G.identityComponentι.hom.hom.left :=
-  inferInstanceAs (IsOpenImmersion (identityOpen G).ι)
+  G.isOpenImmersion_openSubgroupι _
 
 instance isClosedImmersion_identityComponentι :
-    IsClosedImmersion G.identityComponentι.hom.hom.left := by
-  have : IsLocallyNoetherian G.X.left := LocallyOfFiniteType.isLocallyNoetherian G.X.hom
-  exact inferInstanceAs (IsClosedImmersion
-    (G.X.left.connectedComponentOpen (Over.pointValue η[G.X])).ι)
+    IsClosedImmersion G.identityComponentι.hom.hom.left :=
+  G.isClosedImmersion_openSubgroupι _ (coe_identityOpen G ▸ isClosed_connectedComponent)
 
 instance mono_identityComponentι : Mono G.identityComponentι :=
-  (Grp.forget _).mono_of_mono_map (inferInstanceAs (Mono (identityOverι G)))
+  G.mono_openSubgroupι _
 
 /-- The image of the inclusion is the connected component of the identity point. -/
 @[simp]
 theorem range_identityComponentι :
     Set.range G.identityComponentι.hom.hom.left =
-      connectedComponent (Over.pointValue η[G.X]) := by
-  rw [← coe_identityOpen, ← Scheme.Opens.range_ι]
-  rfl
+      connectedComponent (Over.pointValue η[G.X]) :=
+  (G.range_openSubgroupι _).trans (coe_identityOpen G)
 
 /-- A morphism over the field whose image lies in the connected component of the identity point
 factors through the identity component. Uniqueness follows by cancelling the monomorphism
@@ -292,14 +227,14 @@ factors through the identity component. Uniqueness follows by cancelling the mon
 def identityComponentLiftOfRange {X : Over (Spec (.of k))} (f : X ⟶ G.X)
     (hf : Set.range f.left ⊆ connectedComponent (Over.pointValue η[G.X])) :
     X ⟶ G.identityComponent.X :=
-  liftIdentityOver G f hf
+  G.openSubgroupLiftOfRange _ f ((coe_identityOpen G).symm ▸ hf)
 
 /-- Composing the lift with the identity-component inclusion recovers the original morphism. -/
 @[reassoc (attr := simp)]
 theorem identityComponentLiftOfRange_identityComponentι {X : Over (Spec (.of k))} (f : X ⟶ G.X)
     (hf : Set.range f.left ⊆ connectedComponent (Over.pointValue η[G.X])) :
     G.identityComponentLiftOfRange f hf ≫ G.identityComponentι.hom.hom = f :=
-  liftIdentityOver_ι G f hf
+  G.openSubgroupLiftOfRange_openSubgroupι _ f _
 
 /-- A rational point factors through the identity component if and only if its underlying point
 lies in the connected component of the identity point. -/
@@ -320,34 +255,28 @@ theorem exists_comp_identityComponentι_iff {p : 𝟙_ (Over (Spec (.of k))) ⟶
 /-- A homomorphism from a connected group scheme factors uniquely through the identity component.
 Uniqueness follows by cancelling the monomorphism `identityComponentι`. -/
 def identityComponentLift {H : Grp (Over (Spec (.of k)))} [PreconnectedSpace H.X.left]
-    (f : H ⟶ G) : H ⟶ G.identityComponent := by
-  let g := liftIdentityOver G f.hom.hom
-    (range_subset_identityComponent_of_comp_eq_one G _ η[H.X] (IsMonHom.one_hom f.hom.hom))
-  have hg : g ≫ identityOverι G = f.hom.hom := liftIdentityOver_ι _ _ _
-  have : IsMonHom g := by
-    constructor <;> rw [← cancel_mono (identityOverι G)] <;>
-      simp only [Category.assoc, IsMonHom.one_hom, IsMonHom.mul_hom,
-        tensorHom_comp_tensorHom_assoc, hg]
-  exact Grp.ofHom g
+    (f : H ⟶ G) : H ⟶ G.identityComponent :=
+  G.openSubgroupLift _ f ((coe_identityOpen G).symm ▸
+    range_subset_connectedComponent_of_comp_eq_one f.hom.hom η[H.X] (IsMonHom.one_hom f.hom.hom))
 
 /-- Composing the lift with the identity-component inclusion recovers the original map. -/
 @[reassoc (attr := simp)]
 theorem identityComponentLift_identityComponentι {H : Grp (Over (Spec (.of k)))}
     [PreconnectedSpace H.X.left] (f : H ⟶ G) :
-    G.identityComponentLift f ≫ G.identityComponentι = f := by
-  apply Grp.hom_ext
-  exact liftIdentityOver_ι G f.hom.hom
-    (range_subset_identityComponent_of_comp_eq_one G _ η[H.X] (IsMonHom.one_hom f.hom.hom))
+    G.identityComponentLift f ≫ G.identityComponentι = f :=
+  G.openSubgroupLift_openSubgroupι _ f _
 
-instance connectedSpace_identityComponent : ConnectedSpace G.identityComponent.X.left :=
-  inferInstanceAs (ConnectedSpace (identityOpen G).toScheme)
+instance connectedSpace_identityComponent : ConnectedSpace G.identityComponent.X.left := by
+  rw [identityComponent, openSubgroup_X]
+  exact inferInstanceAs (ConnectedSpace (identityOpen G).toScheme)
 
 instance geometricallyConnected_identityComponent :
-    GeometricallyConnected G.identityComponent.X.hom :=
-  inferInstanceAs (GeometricallyConnected (identityOver G).hom)
+    GeometricallyConnected G.identityComponent.X.hom := by
+  rw [identityComponent, openSubgroup_X]
+  exact G.geometricallyConnected_identityOpen
 
 instance locallyOfFiniteType_identityComponent : LocallyOfFiniteType G.identityComponent.X.hom :=
-  inferInstanceAs (LocallyOfFiniteType (G.identityComponentι.hom.hom.left ≫ G.X.hom))
+  Over.w G.identityComponentι.hom.hom ▸ inferInstance
 
 /-- The rational points of `G` lying in its identity component, as a subgroup of the group of
 rational points: the image of the rational points of `G.identityComponent`. -/
@@ -519,10 +448,10 @@ end Characterization
 variable {k : Type u} [Field k] (G : Grp (Over (Spec (.of k))))
 
 instance smooth_identityComponent [Smooth G.X.hom] : Smooth G.identityComponent.X.hom :=
-  inferInstanceAs (Smooth (G.identityComponentι.hom.hom.left ≫ G.X.hom))
+  Over.w G.identityComponentι.hom.hom ▸ inferInstance
 
 instance isProper_identityComponent [IsProper G.X.hom] : IsProper G.identityComponent.X.hom :=
-  inferInstanceAs (IsProper (G.identityComponentι.hom.hom.left ≫ G.X.hom))
+  Over.w G.identityComponentι.hom.hom ▸ inferInstance
 
 end
 
