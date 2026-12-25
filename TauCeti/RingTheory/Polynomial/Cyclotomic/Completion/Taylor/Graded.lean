@@ -194,8 +194,9 @@ theorem gradedIota_injective {N : ℕ} (hN : IsLeftRegular (N.factorial : R)) :
   rcases eq_or_ne N 0 with rfl | hN0
   · -- `H_{R,0}` and `H_{R,1}` are the whole ring, so the source is zero.
     have : Subsingleton ((factorialIdeal R 0).Subquotient (factorialIdeal R (0 + 1))) :=
-      Submodule.Quotient.subsingleton_iff.2 <| by
-        rw [zero_add, factorialIdeal_one, Submodule.comap_top]
+      Submodule.Subquotient.subsingleton_iff.2 <| by
+        rw [zero_add, factorialIdeal_one]
+        exact le_top
     exact Function.injective_of_subsingleton _
   have : NeZero N := ⟨hN0⟩
   intro a b hab
@@ -223,8 +224,9 @@ theorem gradedIota_surjective {N : ℕ} (hN : IsUnit (N.factorial : R)) :
   rcases eq_or_ne N 0 with rfl | hN0
   · -- `P_{R,0}` and `P_{R,1}` are the whole product, so the target is zero.
     have : Subsingleton ((weightIdeal R 0).Subquotient (weightIdeal R (0 + 1))) :=
-      Submodule.Quotient.subsingleton_iff.2 <| by
-        rw [zero_add, weightIdeal_one, Submodule.comap_top]
+      Submodule.Subquotient.subsingleton_iff.2 <| by
+        rw [zero_add, weightIdeal_one]
+        exact le_top
     exact Function.surjective_to_subsingleton _
   have : NeZero N := ⟨hN0⟩
   -- `D_{m,N/m}` divides `N! ^ (2 (N / m))`, so it is a unit of `R` and of `A_m(R)`.
@@ -355,7 +357,7 @@ theorem iota_surjective (h : ∀ N : ℕ, IsUnit (N.factorial : R)) : Function.S
   have hz : z ∈ (weightIdeal R 0).restrictScalars R := by simp [weightIdeal_zero]
   obtain ⟨x, -, hx⟩ := ((isCompleteFiltration_factorialIdeal R).restrictScalars R).surjOn
     ((isCompleteFiltration_weightIdeal (R := R)).restrictScalars R).eq_zero_of_forall_mem
-    (iota R).toLinearMap (fun _ ↦ Submodule.map_le_iff_le_comap.2 fun _ ↦ iota_mem_weightIdeal)
+    (iota R).toLinearMap (fun _ _ ↦ iota_mem_weightIdeal)
     (fun N _ hw ↦ exists_mem_factorialIdeal_sub_iota_mem_weightIdeal (h N) hw) hz
   exact ⟨x, hx⟩
 

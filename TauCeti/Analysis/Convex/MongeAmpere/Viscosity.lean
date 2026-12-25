@@ -206,7 +206,7 @@ private theorem convexOn_mongeAmpereMeasure_add_mul_norm_sq {φ : E → ℝ} {x�
     refine HasFDerivAt.congr_of_eventuallyEq ?_ hloc
     exact (hd' x hx).hasFDerivAt.add (((hasFDerivAt_id x).sub_const x₀).const_smul t)
   have hconv : ConvexOn ℝ (ball x₀ r) ψ :=
-    convexOn_of_hasFDerivAt_gradient (convex_ball x₀ r) isOpen_ball
+    (convex_ball x₀ r).convexOn_of_hasFDerivAt_gradient
       (fun x hx => hψd x (hrB hx)) (fun x hx => hH x (hrB hx)) fun x hx => hpos x (hrB hx)
   refine ⟨hconv, fun x hx =>
     (hψd x (closedBall_subset_ball hrR hx)).continuousAt.continuousWithinAt, ?_⟩

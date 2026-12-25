@@ -519,7 +519,7 @@ theorem hasDerivWithinAt_beckmann_of_load
   have hx := hd.continuousWithinAt.mem_closure ht (hF e he)
   rw [closure_Icc] at hx
   simpa only [Function.comp_def, smul_eq_mul] using
-    (intervalIntegral.hasDerivWithinAt_integral (hG e he)
+    ((hG e he).hasDerivWithinAt_integral
       (Set.left_mem_Icc.mpr (hx.1.trans hx.2)) hx).scomp t hd (hF e he)
 
 /-- The derivative of Beckmann's potential is the sum of route velocities weighted by

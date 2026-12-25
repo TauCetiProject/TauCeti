@@ -34,6 +34,9 @@ perturbation lemma for complete filtered contractions, where the series need not
 
 ## Main results
 
+* `TauCeti.IsCompleteFiltration.bijOn_one_sub`: if `T` raises a complete separated filtration,
+  then `1 - T` is bijective on its initial submodule, which may be proper.
+
 * `Module.End.mem_of_one_add_apply_mem`: if `T` raises a decreasing filtration with `F 0 = ⊤`,
   then `(1 + T) u ∈ F k` forces `u ∈ F k`.
 * `TauCeti.IsCompleteFiltration.isUnit_one_add`: `1 + T` is a unit when `T` raises a complete
@@ -43,8 +46,9 @@ perturbation lemma for complete filtered contractions, where the series need not
 * `Module.End.ringInverse_one_add_apply_mem`: the inverse preserves the filtration.
 * `TauCeti.IsCompleteFiltration.comp_sub_right`: delaying a complete filtration by `d` steps,
   `n ↦ F (n - d)`, keeps it complete and separated.
-* `TauCeti.IsCompleteFiltration.surjOn`: a map sending a complete filtration into a separated one
-  compatibly, and surjective on the associated graded modules, maps `F 0` onto `G 0`.
+* `TauCeti.IsCompleteFiltration.surjOn`: a semilinear map from a complete filtration `F` to a
+  separated filtration `G` that preserves filtration steps and is surjective on the associated
+  graded modules maps `F 0` onto `G 0`.
 * `TauCeti.IsCompleteFiltration.of_eq_bot`: a decreasing filtration reaching `⊥` is complete and
   separated.
 * `TauCeti.IsCompleteFiltration.pi`: a product of complete separated filtrations, filtered
@@ -157,12 +161,13 @@ theorem comp_sub_right (d : ℕ) : IsCompleteFiltration fun n ↦ F (n - d) wher
     · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
       simpa using hL m
 
-/-- **Successive approximation.** Let `f` map a complete filtration `F` into a separated
+/-- **Successive approximation.** Let `f` be semilinear over `σ : R →+* S`. For `σ = RingHom.id R`
+this includes linear maps. Suppose `f` sends a complete filtration `F` into a separated
 filtration `G`, with `f (F n) ⊆ G n`. If `f` is surjective on the associated graded modules, in
 the sense that every element of `G n` is the image of an element of `F n` up to an element of
 `G (n + 1)`, then `f` maps `F 0` onto `G 0`. This is the analogue, for filtrations which need not
 come from the powers of an ideal, of Mathlib's `surjective_of_mkQ_comp_surjective`. -/
-theorem surjOn_semilinear {S N : Type*} [Ring S] [AddCommGroup N] [Module S N] {σ : R →+* S}
+theorem surjOn {S N : Type*} [Ring S] [AddCommGroup N] [Module S N] {σ : R →+* S}
     {G : ℕ → Submodule S N}
     (hG : ∀ y, (∀ n, y ∈ G n) → y = 0) (f : M →ₛₗ[σ] N) (hf : ∀ n, F n ≤ (G n).comap f)
     (h : ∀ n, ∀ z ∈ G n, ∃ x ∈ F n, z - f x ∈ G (n + 1)) :
@@ -181,13 +186,6 @@ theorem surjOn_semilinear {S N : Type*} [Ring S] [AddCommGroup N] [Module S N] {
   refine ⟨L, by simpa [x] using hL 0, (sub_eq_zero.1 (hG _ fun n ↦ ?_)).symm⟩
   rw [← sub_sub_sub_cancel_right y (f L) (f (x n).val), ← map_sub]
   exact sub_mem (x n).property (hf n (hL n))
-
-/-- Linear successive approximation, using containment of the images of filtration steps. -/
-theorem surjOn {N : Type*} [AddCommGroup N] [Module R N] {G : ℕ → Submodule R N}
-    (hG : ∀ y, (∀ n, y ∈ G n) → y = 0) (f : M →ₗ[R] N) (hf : ∀ n, (F n).map f ≤ G n)
-    (h : ∀ n, ∀ z ∈ G n, ∃ x ∈ F n, z - f x ∈ G (n + 1)) :
-    Set.SurjOn f (F 0) (G 0) := by
-  exact hF.surjOn_semilinear hG f (fun n ↦ Submodule.map_le_iff_le_comap.mp (hf n)) h
 
 end IsCompleteFiltration
 
@@ -278,26 +276,37 @@ namespace TauCeti.IsCompleteFiltration
 
 variable {F : ℕ → Submodule R M} (hF : IsCompleteFiltration F) (hF0 : F 0 = ⊤)
   {T : Module.End R M} (hT : ∀ n, (F n).map T ≤ F (n + 1))
-include hF hF0 hT
+include hF hT
 
+/-- If `T` raises a complete separated filtration, then `1 - T` is bijective on `F 0`,
+even when this initial submodule is proper. -/
+theorem bijOn_one_sub : Set.BijOn ⇑(1 - T) (F 0) (F 0) := by
+  have hle (n : ℕ) : (F n).map (1 - T) ≤ F n := by
+    rintro _ ⟨x, hx, rfl⟩
+    rw [LinearMap.sub_apply, one_apply_eq_self]
+    exact (F n).sub_mem hx (hF.antitone n.le_succ (hT n ⟨_, hx, rfl⟩))
+  refine ⟨fun x hx ↦ hle 0 ⟨x, hx, rfl⟩, ?_, hF.surjOn hF.eq_zero_of_forall_mem (1 - T)
+    (fun n ↦ Submodule.map_le_iff_le_comap.mp (hle n)) ?_⟩
+  · rw [Set.injOn_iff_map_eq_zero]
+    intro x hx he
+    have hh : T x = x := (sub_eq_zero.mp he).symm
+    apply hF.eq_zero_of_forall_mem
+    intro n
+    simpa [pow_apply_eq_iterate, Function.iterate_fixed hh] using
+      Module.End.pow_apply_mem_of_map_le hT hx n
+  · intro n z hz
+    refine ⟨z, hz, ?_⟩
+    simpa using hT n ⟨z, hz, rfl⟩
+
+include hF0
 /-- **Inverting `1 + T` on a complete filtered module.**  If `T` raises a complete separated
 filtration with `F 0 = ⊤`, then `1 + T` is invertible, its inverse being the convergent geometric
 series `∑ₖ (-T)ᵏ` (`Module.End.ringInverse_one_add_apply_sub_sum_mem`). -/
 theorem isUnit_one_add : IsUnit (1 + T) := by
-  rw [Module.End.isUnit_iff]
-  refine ⟨(injective_iff_map_eq_zero (1 + T)).2 fun u hu ↦ ?_, fun y ↦ ?_⟩
-  · exact hF.eq_zero_of_forall_mem u fun n ↦
-      Module.End.mem_of_one_add_apply_mem hF.antitone hF0 hT (hu ▸ zero_mem (F n))
-  · -- Successive approximation correcting `z ∈ F n` by `z` itself, as `z - (1 + T) z = -T z`;
-    -- the corrections are the terms `(-T) ^ k y` of the geometric series.
-    have hle (n : ℕ) {z : M} (hz : z ∈ F n) : T z ∈ F (n + 1) := hT n ⟨z, hz, rfl⟩
-    have hsurj := hF.surjOn hF.eq_zero_of_forall_mem (1 + T)
-      (fun n ↦ Submodule.map_le_iff_le_comap.2 fun z hz ↦ by
-        rw [Submodule.mem_comap, LinearMap.add_apply, one_apply_eq_self]
-        exact add_mem hz (hF.antitone n.le_succ (hle n hz)))
-      fun n z hz ↦ ⟨z, hz, by simpa using hle n hz⟩
-    obtain ⟨L, -, hL⟩ := hsurj (by simp [hF0] : y ∈ F 0)
-    exact ⟨L, hL⟩
+  have hneg (n : ℕ) : (F n).map (-T) ≤ F (n + 1) := by
+    simpa only [Submodule.map_neg] using hT n
+  simpa only [hF0, Submodule.top_coe, sub_neg_eq_add, Set.bijOn_univ, Module.End.isUnit_iff]
+    using hF.bijOn_one_sub hneg
 
 end TauCeti.IsCompleteFiltration
 

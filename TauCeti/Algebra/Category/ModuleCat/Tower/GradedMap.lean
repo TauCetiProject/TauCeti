@@ -69,7 +69,7 @@ theorem limQuotientsMap_surjective_of_graded
       ((quotients G hG).limFiltration 0) by
     obtain ⟨x, _, hx⟩ := this (by simp : y ∈ (quotients G hG).limFiltration 0)
     exact ⟨x, hx⟩
-  apply (quotients F hF).isCompleteFiltration_lim.surjOn_semilinear
+  apply (quotients F hF).isCompleteFiltration_lim.surjOn
     (quotients G hG).isCompleteFiltration_lim.eq_zero_of_forall_mem g preserve
   intro n z hz
   obtain ⟨v, hv⟩ := quotientsπ_surjective G hG n ((quotients G hG).limπ n z)

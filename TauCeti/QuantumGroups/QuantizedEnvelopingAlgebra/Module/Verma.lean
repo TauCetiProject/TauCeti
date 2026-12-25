@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.HighestWeight
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.HighestWeight.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.WeightIdeal
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 
@@ -42,6 +42,8 @@ every weight `λ` and every `q`.
   for `q ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.VermaModule.finrank_weightSpace`:
   `dim M(λ)_(λ - γ) = dim f_γ` for generic `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.VermaModule.weightSpace_self`: `M(λ)_λ = K m_λ` for
+  generic `q`.
 
 ## References
 
@@ -301,6 +303,12 @@ theorem finrank_weightSpace (hq : IsGenericQuantumParameter q) {γ : ι →₀ �
       rw [LinearEquiv.coe_toLinearMap, negativeHalfEquiv_apply, negativeHalfSmul_apply]
   rw [h']
   exact (negativeHalfEquiv hq.ne_zero lam).finrank_map_eq (𝒢 γ)
+
+/-- For generic `q` the highest weight space of `M(λ)` is the line `K m_λ`. -/
+theorem weightSpace_self (hq : IsGenericQuantumParameter q) :
+    weightSpace D q (VermaModule D q lam) lam = K ∙ vermaVector D q lam :=
+  weightSpace_self_of_span_singleton_eq_top hq vermaVector_mem_weightSpace e_smul_vermaVector
+    span_vermaVector
 
 end VermaModule
 

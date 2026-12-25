@@ -47,6 +47,7 @@ and separability instances below.
   `finiteDimensional_adicCompletion_of_finite`, `isSeparable_adicCompletion_of_isSeparable`.
 * `finrank_adicCompletionIntegers_of_finite`, `finrank_adicCompletion_of_finite`,
   `sum_finrank_adicCompletion_of_finite`, `finrank_adicCompletion_le_finrank`,
+  `finrank_adicCompletion_eq_one_of_ne`,
   `algebraMap_norm_eq_prod_norm_adicCompletion`,
   `algebraMap_trace_eq_sum_trace_adicCompletion`,
   `trace_adicCompletionSemilocalEquiv_symm_single_mul`.
@@ -338,6 +339,25 @@ theorem finrank_adicCompletion_le_finrank (w : HeightOneSpectrum B)
     Module.isTorsionFree_iff_algebraMap_injective.mpr (FaithfulSMul.algebraMap_injective R B)
   rw [v.finrank_adicCompletion_of_finite w, IsFractionRing.finrank_eq R K B L]
   exact TauCeti.RamificationInertia.ramificationIdx_mul_inertiaDeg_le_finrank R w.asIdeal
+
+/-- **Local degree one.** If `[L : K] ≤ 2` and `w ≠ w'` are two primes above `v`, then
+`[L_w : K_v] = 1`: the local degrees above `v` are positive and add up to `[L : K]`. -/
+theorem finrank_adicCompletion_eq_one_of_ne (hL : Module.finrank K L ≤ 2)
+    {w w' : HeightOneSpectrum B} [hw : w.asIdeal.LiesOver v.asIdeal]
+    [hw' : w'.asIdeal.LiesOver v.asIdeal] (hne : w ≠ w') :
+    Module.finrank (v.adicCompletion K) (w.adicCompletion L) = 1 := by
+  classical
+  have : FaithfulSMul R B := FaithfulSMul.of_field_isFractionRing R B K L
+  let _ : Fintype {w : HeightOneSpectrum B // w.asIdeal.LiesOver v.asIdeal} := Fintype.ofFinite _
+  have hsum := v.sum_finrank_adicCompletion_of_finite (K := K) (B := B) (L := L)
+  have hle := Finset.add_le_sum (f := fun x : {w : HeightOneSpectrum B //
+      w.asIdeal.LiesOver v.asIdeal} ↦ Module.finrank (v.adicCompletion K) (x.val.adicCompletion L))
+    (s := Finset.univ) (i := ⟨w, hw⟩) (j := ⟨w', hw'⟩) (fun _ _ ↦ Nat.zero_le _)
+    (Finset.mem_univ _) (Finset.mem_univ _) fun h ↦ hne (congrArg Subtype.val h)
+  have h1 := Module.finrank_pos (R := v.adicCompletion K) (M := w.adicCompletion L)
+  have h2 := Module.finrank_pos (R := v.adicCompletion K) (M := w'.adicCompletion L)
+  simp only at hle
+  omega
 
 /-- **Injectivity of the field semilocal map** (with arbitrary residue fields). -/
 theorem adicCompletionSemilocalHom_injective :
