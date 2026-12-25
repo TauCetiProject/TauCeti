@@ -139,9 +139,16 @@ def pairingComplexIso : J.pairingComplex K L ≅
     ext f
     exact δ_pairingCochain hnm f
 
-/-- The isomorphism `pairingComplexIso` sends a pairing to its cochain. -/
-theorem pairingComplexIso_hom_f_apply (n : ℤ) (f : (J.pairingComplex K L).X n) :
-    ((J.pairingComplexIso K L).hom.f n).hom f = J.pairingCochain K L n f :=
+/-- The components of the isomorphism `pairingComplexIso` send a pairing to its cochain. -/
+@[simp]
+theorem pairingComplexIso_hom_f (n : ℤ) : (J.pairingComplexIso K L).hom.f n =
+    AddCommGrpCat.ofHom (J.pairingCochain K L n).toAddMonoidHom :=
+  (rfl)
+
+/-- The components of the inverse of `pairingComplexIso` send a cochain to its pairing. -/
+@[simp]
+theorem pairingComplexIso_inv_f (n : ℤ) : (J.pairingComplexIso K L).inv.f n =
+    AddCommGrpCat.ofHom (J.pairingCochain K L n).symm.toAddMonoidHom :=
   (rfl)
 
 /-- The cocycle of degree `-n` from `K` to `DL` given by a cycle of degree `n` of pairings. -/
@@ -165,6 +172,7 @@ def dualityMap (n : ℤ) : (J.pairingComplex K L).cycles n →+
 
 /-- The components of the duality map of a cycle are the maps `K_(-p) → D(L_(p-n))` of the
 pairing. -/
+@[simp]
 theorem dualityMap_f {n : ℤ} (z : (J.pairingComplex K L).cycles n) (p : ℤ) :
     (J.dualityMap K L n z).f p =
       ModuleCat.ofHom (((J.pairingComplex K L).iCycles n).hom z (-p) (-(-(p + -n)))
@@ -210,6 +218,7 @@ theorem pairingHomologyEquiv_homologyπ {n : ℤ} (z : (J.pairingComplex K L).cy
 
 /-- **Naturality of the duality map.** The duality map of the pullback of a pairing along
 `φ : K' ⟶ K` and `ψ : L' ⟶ L` is the composite of `φ`, the duality map and the dual of `ψ`. -/
+@[simp]
 theorem dualityMap_cyclesMap (φ : K' ⟶ K) (ψ : L' ⟶ L) {n : ℤ}
     (z : (J.pairingComplex K L).cycles n) :
     J.dualityMap K' L' n ((cyclesMap (J.pairingComplexMap φ ψ) n).hom z) =
@@ -221,6 +230,7 @@ theorem dualityMap_cyclesMap (φ : K' ⟶ K) (ψ : L' ⟶ L) {n : ℤ}
   exact (pairingComplexMap_f_apply ..).trans (formDualComplexMap_f_apply ..).symm
 
 /-- **Naturality of the identification of classes of pairings with homotopy classes of maps.** -/
+@[simp]
 theorem pairingHomologyEquiv_homologyMap_pairingComplexMap (φ : K' ⟶ K) (ψ : L' ⟶ L) {n : ℤ}
     (c : (J.pairingComplex K L).homology n) :
     J.pairingHomologyEquiv K' L' n ((homologyMap (J.pairingComplexMap φ ψ) n).hom c) =

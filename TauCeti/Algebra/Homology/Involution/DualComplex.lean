@@ -242,7 +242,7 @@ theorem isZero_formDualComplex (hK : IsZero K) : IsZero (J.formDualComplex K) :=
 variable (J) in
 /-- The **dual of a binary bicone** `K ⇄ P ⇄ L` of chain complexes is the binary bicone
 `DK ⇄ DP ⇄ DL`. Dualizing exchanges the injections and the projections. -/
-@[expose, simps]
+@[expose, simps pt fst snd inl inr, implicit_reducible]
 def formDualComplexBicone (b : BinaryBicone K L) :
     BinaryBicone (J.formDualComplex K) (J.formDualComplex L) where
   pt := J.formDualComplex b.pt
