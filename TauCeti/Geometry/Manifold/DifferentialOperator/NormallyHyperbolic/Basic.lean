@@ -59,9 +59,9 @@ All in the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`.
 * `IsNormallyHyperbolic.bijective_iff_dualForm_ne_zero` and
   `IsNormallyHyperbolic.bijective_iff_restrict_ker_nondegenerate`: the characteristic covectors.
 * `IsNormallyHyperbolic.isCharacteristicHypersurface_of_isNullHypersurface` and
-  `IsNormallyHyperbolic.isCharacteristicHypersurface_iff`: over a bundle of nonzero rank, null
-  hypersurfaces are characteristic, and they are the only characteristic hypersurfaces in the
-  interior.
+  `IsNormallyHyperbolic.isCharacteristicHypersurface_iff_isNullHypersurface`: over a bundle of
+  nonzero rank, null hypersurfaces are characteristic, and they are the only characteristic
+  hypersurfaces in the interior.
 * `IsNormallyHyperbolic.isCharacteristicHypersurface_iff_gradient` and
   `IsNormallyHyperbolic.isCharacteristicHypersurface_level_iff`: a hypersurface in a level of `u`,
   and the regular level set `{x ∈ U | u x = c}` itself, are characteristic exactly when
@@ -261,14 +261,12 @@ theorem isCharacteristicHypersurface_of_isNullHypersurface (h : g.IsNullHypersur
     (h.isImmersion.mfderiv_injective one_ne_zero y) h.finrank_add_one hξ hmem]
   exact h.not_nondegenerate y
 
-variable (hint : ∀ y, I.IsInteriorPoint (F y))
-
 omit hx in
-include hint in
 /-- **The characteristic hypersurfaces of a normally hyperbolic operator are the null
 hypersurfaces**, for an operator on a bundle of nonzero rank and a hypersurface through interior
 points only. -/
-theorem isCharacteristicHypersurface_iff :
+theorem isCharacteristicHypersurface_iff_isNullHypersurface
+    (hint : ∀ y, I.IsInteriorPoint (F y)) :
     IsCharacteristicHypersurface J P F ↔ g.IsNullHypersurface J F := by
   refine ⟨fun h ↦ ⟨h.isImmersion, h.finrank_add_one, fun y ↦ ?_⟩,
     hP.isCharacteristicHypersurface_of_isNullHypersurface⟩
@@ -282,20 +280,20 @@ theorem isCharacteristicHypersurface_iff :
   exact h.not_bijective y (hint y) ξ hξ hmem
 
 omit hx in
-include hint in
-/-- **Characteristic levels.** Let `u` be locally constant along a codimension-one immersion `F`
-through interior points only, with `du ≠ 0` at the points of `F`. Then `F` is characteristic for a
-normally hyperbolic operator on a bundle of nonzero rank exactly when
-`g⁻¹(du, du) = g(grad u, grad u)` vanishes along `F`. -/
+/-- **Characteristic levels.** Let `u` be locally constant along a codimension-one immersion `F`,
+with `du ≠ 0` at the points of `F`. Then `F` is characteristic for a normally hyperbolic operator on
+a bundle of nonzero rank exactly when `g⁻¹(du, du) = g(grad u, grad u)` vanishes at the points of
+`F` in the interior of `M`. -/
 theorem isCharacteristicHypersurface_iff_gradient (hF : Manifold.IsImmersion J I 1 F)
     (hdim : finrank ℝ E₁ + 1 = finrank ℝ E) {u : M → ℝ}
     (hu : ∀ y, ∀ᶠ z in 𝓝 y, u (F z) = u (F y)) (hdu : ∀ y, mvfderiv I u (F y) ≠ 0) :
     IsCharacteristicHypersurface J P F ↔
-      ∀ y, g (F y) (g.gradient u (F y)) (g.gradient u (F y)) = 0 := by
-  have key (y : S) := not_restrict_range_mfderiv_nondegenerate_iff (g := g)
-    (hF.mfderiv_injective one_ne_zero y) hdim (hu y) (hdu y)
-  rw [hP.isCharacteristicHypersurface_iff hint]
-  exact ⟨fun h y ↦ (key y).1 (h.not_nondegenerate y), fun h ↦ ⟨hF, hdim, fun y ↦ (key y).2 (h y)⟩⟩
+      ∀ y, I.IsInteriorPoint (F y) → g (F y) (g.gradient u (F y)) (g.gradient u (F y)) = 0 := by
+  rw [isCharacteristicHypersurface_iff_of_level hF hdim hu hdu]
+  refine forall₂_congr fun y hy ↦ ?_
+  have : Nontrivial (V (F y)) :=
+    (VectorBundle.continuousLinearEquivAt ℝ F₀ V (F y)).symm.injective.nontrivial
+  rw [hP.bijective_iff_dualForm_ne_zero, not_not, dualForm_mvfderiv]
 
 end Hypersurface
 
@@ -324,9 +322,9 @@ theorem isCharacteristicHypersurface_level_iff {n : ℕ} (hn : n + 1 = finrank �
     (isSmoothEmbedding_coe_regularLevelOn (U := U) le_rfl hu (fun _ ↦ Iff.rfl)
       (fun x hx ↦ isRegularPoint_iff_mvfderiv_ne_zero.mpr (hdu x hx))
       (by rw [finrank_self, ← hn, Nat.add_sub_cancel])).isImmersion
-  rw [hP.isCharacteristicHypersurface_iff_gradient (u := u)
-    (fun _ ↦ BoundarylessManifold.isInteriorPoint) hF (by rw [finrank_fin_fun, hn])
+  rw [hP.isCharacteristicHypersurface_iff_gradient (u := u) hF (by rw [finrank_fin_fun, hn])
     (fun y ↦ .of_forall fun z ↦ z.property.2.trans y.property.2.symm) fun y ↦ hdu y y.property]
+  simp only [BoundarylessManifold.isInteriorPoint, true_imp_iff]
   exact Subtype.forall
 
 end Level

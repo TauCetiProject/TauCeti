@@ -43,8 +43,8 @@ open scoped ContDiff InnerProductSpace Manifold
 namespace TauCeti.NormallyHyperbolicExample
 
 open CovariantDerivative TauCeti.Manifold ContMDiffNondegenerateMetric
-open LinearMap.BilinForm (acousticalForm acousticalForm_toDual_symm_toDual_symm dualForm_apply
-  dualForm_smul isSymm_acousticalForm_iff nondegenerate_acousticalForm)
+open LinearMap.BilinForm (acousticalForm dualForm_acousticalForm_apply dualForm_apply dualForm_smul
+  isSymm_acousticalForm_iff nondegenerate_acousticalForm)
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
@@ -86,11 +86,11 @@ theorem dualForm_speedMetric_apply_self {k : ℕ∞ω} {c : ℝ} (hc : c ≠ 0) 
   have key : (acousticalForm (c⁻¹ • innerₗ E) 1 0).dualForm
       (nondegenerate_acousticalForm hh one_ne_zero) φ φ =
         -φ (1, 0) ^ 2 + c * ∑ i, φ (0, b i) ^ 2 := by
-    rw [dualForm_apply, acousticalForm_toDual_symm_toDual_symm hh one_ne_zero, ← dualForm_apply,
-      dualForm_smul nondegenerate_inner (inv_ne_zero hc), inv_inv, LinearMap.smul_apply,
-      LinearMap.smul_apply, dualForm_apply, ← ContinuousLinearMap.coe_inr,
-      ← ContinuousLinearMap.toLinearMap_comp, innerₗ_toDual_symm_toDual_symm, b.norm_dual]
-    simp [pow_two]
+    rw [dualForm_acousticalForm_apply hh one_ne_zero,
+      dualForm_smul nondegenerate_inner (inv_ne_zero hc)]
+    have h := innerₗ_toDual_symm_toDual_symm (φ.comp (.inr ℝ ℝ E))
+    rw [← dualForm_apply, b.norm_dual] at h
+    simp_all [pow_two]
   have hg : (speedMetric E hc k p).toBilinForm = acousticalForm (c⁻¹ • innerₗ E) 1 0 :=
     LinearMap.ext₂ fun v w ↦ ContMDiffNondegenerateMetric.const_apply _ _ _ p v w
   simp only [hg]
