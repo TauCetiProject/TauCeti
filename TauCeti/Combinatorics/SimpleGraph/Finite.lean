@@ -51,6 +51,9 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
   graph it generates.
 * `SimpleGraph.edgeFinset_symmDiff` — the edge finset of `G₁ ∆ G₂` is
   `G₁.edgeFinset ∆ G₂.edgeFinset`.
+* `SimpleGraph.ncard_neighborSet_symmDiff_fromEdgeSet`,
+  `SimpleGraph.neighborSet_symmDiff_fromEdgeSet_of_ne` — toggling the edge between two vertices
+  changes their numbers of neighbours by one, and no other neighbour set.
 * `SimpleGraph.degree_sup_of_disjoint` — degrees add over the union of edge-disjoint graphs.
 * `SimpleGraph.degree_eq_degree_inf_add_degree_sdiff` — the degree in `G` is the degree in
   `G ⊓ H` plus the degree in `G \ H`.
@@ -219,6 +222,32 @@ theorem edgeFinset_symmDiff {G₁ G₂ : SimpleGraph V} [Fintype G₁.edgeSet] [
     (G₁ ∆ G₂).edgeFinset = G₁.edgeFinset ∆ G₂.edgeFinset := by
   ext e
   simp only [mem_edgeFinset, edgeSet_symmDiff, Finset.mem_symmDiff, Set.mem_symmDiff]
+
+/-- Toggling the edge between two vertices `a ≠ b` changes the number of neighbours of `a` by one,
+downwards if they were adjacent and upwards otherwise. -/
+theorem ncard_neighborSet_symmDiff_fromEdgeSet (G : SimpleGraph V) {a b : V} (hab : a ≠ b)
+    [Finite (G.neighborSet a)] [Decidable (G.Adj a b)] :
+    ((G ∆ fromEdgeSet {s(a, b)}).neighborSet a).ncard =
+      if G.Adj a b then (G.neighborSet a).ncard - 1 else (G.neighborSet a).ncard + 1 := by
+  split_ifs with h
+  · rw [← Set.ncard_sdiff_singleton_of_mem (s := G.neighborSet a) (a := b) h]
+    congr 1
+    ext x
+    simp only [mem_neighborSet, symmDiff_adj, fromEdgeSet_adj, Set.mem_sdiff, Set.mem_singleton_iff]
+    grind
+  · rw [← Set.ncard_insert_of_notMem (s := G.neighborSet a) (a := b) h]
+    congr 1
+    ext x
+    simp only [mem_neighborSet, symmDiff_adj, fromEdgeSet_adj, Set.mem_insert_iff,
+      Set.mem_singleton_iff]
+    grind
+
+/-- Toggling the edge between `a` and `b` does not change the neighbours of another vertex. -/
+theorem neighborSet_symmDiff_fromEdgeSet_of_ne (G : SimpleGraph V) {a b x : V} (ha : x ≠ a)
+    (hb : x ≠ b) : (G ∆ fromEdgeSet {s(a, b)}).neighborSet x = G.neighborSet x := by
+  ext y
+  simp only [mem_neighborSet, symmDiff_adj, fromEdgeSet_adj, Set.mem_singleton_iff]
+  grind
 
 /-- In the union of two edge-disjoint graphs, the degree of a vertex is the sum of its degrees in
 the two graphs. -/
