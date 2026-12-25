@@ -10,6 +10,8 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import Mathlib.Probability.HasLaw
+public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Analysis.Complex.ContinuousLog.DistLog
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 import Mathlib.MeasureTheory.Measure.LevyConvergence
@@ -73,6 +75,10 @@ convolution and affine closure follow from convolution-power algebra.
   divisible law on a finite-dimensional real inner product space has no zeros.
 * `TauCeti.iidSumLaw_map_smul_add`: for a finite measure, `iidSumLaw` of the image under
   `x ↦ a • x + b` is the image of `iidSumLaw μ n` under `x ↦ a • x + n • b`.
+* `TauCeti.iidSumLaw_map`: for a finite measure, `iidSumLaw` of the image under a measurable
+  additive homomorphism is the image of `iidSumLaw μ n`.
+* `TauCeti.hasLaw_sum_range_infinitePi`: `iidSumLaw μ n` is the law of the sum of the first `n`
+  coordinates under an infinite product of copies of a probability measure `μ`.
 * `TauCeti.measure_pow_le_iidSumLaw`: if every sum of `n` points of `s` lies in `t`, then
   `iidSumLaw μ n t ≥ μ s ^ n` for a σ-finite measure `μ`.
 * `TauCeti.IsInfinitelyDivisible.conv`, `TauCeti.IsInfinitelyDivisible.map_smul_add`: convolutions
@@ -219,6 +225,22 @@ theorem iidSumLaw_map_smul_add [MeasurableAdd₂ α]
     iidSumLaw (μ.map fun x ↦ a • x + b) n = (iidSumLaw μ n).map fun x ↦ a • x + n • b := by
   rw [iidSumLaw_eq_convolutionPower, iidSumLaw_eq_convolutionPower,
     Measure.convolutionPower_map_smul_add]
+
+/-- **Additive images of sums.** The law of the sum of `n` independent draws from the image of a
+finite measure `μ` under a measurable additive homomorphism `f` is the image of `iidSumLaw μ n`
+under `f`. -/
+theorem iidSumLaw_map {β : Type*} [MeasurableSpace β] [AddCommMonoid β] [MeasurableAdd₂ β]
+    [MeasurableAdd₂ α] (μ : Measure α) [IsFiniteMeasure μ] (f : α →+ β) (hf : Measurable f)
+    (n : ℕ) : iidSumLaw (μ.map f) n = (iidSumLaw μ n).map f := by
+  rw [iidSumLaw_eq_convolutionPower, iidSumLaw_eq_convolutionPower, μ.map_convolutionPower f hf]
+
+/-- Under the infinite product of copies of a probability measure `μ`, the sum of the first `n`
+coordinates has law `iidSumLaw μ n`. -/
+theorem hasLaw_sum_range_infinitePi [MeasurableAdd₂ α] (μ : Measure α) [IsProbabilityMeasure μ]
+    (n : ℕ) : HasLaw (fun x : ℕ → α ↦ ∑ i ∈ Finset.range n, x i) (iidSumLaw μ n)
+      (Measure.infinitePi fun _ ↦ μ) := by
+  rw [iidSumLaw_eq_convolutionPower]
+  simpa using μ.hasLaw_finset_sum_infinitePi_convolutionPower (Finset.range n)
 
 /-- If every sum of `n` points of `s` lies in `t`, the law of the sum of `n` independent draws
 from a σ-finite measure `μ` gives `t` at least the mass `μ s ^ n`. -/
