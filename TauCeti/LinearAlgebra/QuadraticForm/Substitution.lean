@@ -66,21 +66,6 @@ namespace QuadraticForm
 
 variable {K : Type*} [Field K] {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- A value `h ∈ A` of `Q` over a model `L` of the fraction field of `A` maps, along any injective
-`K`-algebra map `f : A → F` into a field, to a value of `Q` over `F`. -/
-private theorem exists_extendScalars_eq_of_injective {A : Type*} [CommRing A] [Algebra K A]
-    (Q : QuadraticForm K (ι → K)) (L : Type*) [CommRing L] [Algebra K L] [Algebra A L]
-    [IsScalarTower K A L] [IsFractionRing A L] {F : Type*} [Field F] [Algebra K F]
-    {f : A →ₐ[K] F} (hf : Function.Injective f) {h : A}
-    (hv : ∃ v : ι → L, extendScalars L Q v = algebraMap A L h) :
-    ∃ w : ι → F, extendScalars F Q w = f h := by
-  obtain ⟨v, hv⟩ := hv
-  let φ : L →ₐ[K] F := IsLocalization.liftAlgHom (M := nonZeroDivisors A)
-    fun y ↦ IsFractionRing.isUnit_map_of_injective hf y
-  refine ⟨φ ∘ v, ?_⟩
-  rw [← map_extendScalars, hv, IsLocalization.liftAlgHom_apply, IsLocalization.lift_eq,
-    AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-
 /-- The base case of the substitution principle: with no variables, a value of `Q` over a model of
 the fraction field of `K[∅] = K` is a value of `Q`. -/
 private theorem represents_eval_of_isFractionRing_zero (Q : QuadraticForm K (ι → K))
@@ -94,8 +79,8 @@ private theorem represents_eval_of_isFractionRing_zero (Q : QuadraticForm K (ι 
   have hinj : Function.Injective (MvPolynomial.aeval (R := K) x) := by
     rw [hx]
     exact (MvPolynomial.isEmptyAlgEquiv K (Fin 0)).injective
-  obtain ⟨w, hw⟩ := exists_extendScalars_eq_of_injective Q L hinj hv
-  exact (represents_iff Q _).2 ⟨w, by rwa [extendScalars_self, MvPolynomial.aeval_eq_eval] at hw⟩
+  have hw := ((represents_iff _ _).2 hv).map_of_isFractionRing hinj
+  rwa [extendScalars_self, MvPolynomial.aeval_eq_eval] at hw
 
 /-- The inductive step of the substitution principle: if `h ∈ K[t₀, …, tₙ]` is a value of `Q` over
 a model of `K(t₀, …, tₙ)`, then for every `c ∈ K`, `h(c, t₁, …, tₙ)` is a value of `Q` over
@@ -123,7 +108,7 @@ private theorem exists_extendScalars_eq_eval_finSuccEquiv {n : ℕ} (Q : Quadrat
   obtain ⟨w, hw⟩ := exists_extendScalars_polynomial_eq Q'
     (h := (MvPolynomial.finSuccEquiv K n h).map (algebraMap A K')) (by
       rw [extendScalars_extendScalars]
-      exact exists_extendScalars_eq_of_injective Q L hψ hv)
+      exact (represents_iff _ _).1 (((represents_iff _ _).2 hv).map_of_isFractionRing hψ))
   refine ⟨aeval (algebraMap K K' c) ∘ w, ?_⟩
   rw [← extendScalars_self Q', ← map_extendScalars, hw, coe_aeval_eq_eval, eval_map,
     IsScalarTower.algebraMap_apply K A K', MvPolynomial.algebraMap_eq, eval₂_hom]
@@ -170,7 +155,7 @@ theorem represents_aeval_of_isFractionRing {σ : Type*} [Finite σ] (Q : Quadrat
     (IsFractionRing.injective R (FractionRing R)).comp
       ((MvPolynomial.map_injective _ (algebraMap K E).injective).comp
         (MvPolynomial.rename_injective e e.injective))
-  obtain ⟨w, hw⟩ := exists_extendScalars_eq_of_injective Q L hf ((represents_iff _ _).1 hv)
+  obtain ⟨w, hw⟩ := (represents_iff _ _).1 (hv.map_of_isFractionRing hf)
   have key := represents_eval_of_fractionRing (extendScalars E Q)
     (h := MvPolynomial.map (algebraMap K E) (MvPolynomial.rename e h))
     ⟨w, by rw [extendScalars_extendScalars, hw]; simp [f, R]⟩ (x ∘ e.symm)
