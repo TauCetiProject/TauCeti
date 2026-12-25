@@ -16,7 +16,8 @@ root-generated carrier includes as a closed subgroup of the larger carrier gener
 the root subgroups and the represented weight torus. This file transports the intrinsic Chevalley
 relations from the root-generated carrier through that inclusion. Consequently the root subgroups
 of the toral carrier satisfy the same commuting, class-two, multiply-laced, and type-`G₂`
-relations on points over every commutative ring.
+relations on points over every commutative ring. Type `G₂` has two relations: one for the
+short–long pair and one for two short roots with a short sum.
 
 The transport uses
 `TauCeti.UniversalEnvelopingAlgebra.kostantRootSubgroupToGenerated_comp_kostantGeneratedToToral`;
@@ -35,7 +36,10 @@ Chevalley--Demazure construction.
   `commutatorElement_kostantRootSubgroupToToral_of_lie_lie_rev_eq`: the multiply-laced relations in
   both root orders.
 * `TauCeti.UniversalEnvelopingAlgebra.
-  kostantRootSubgroupToToral_mul_of_lie_eq_three_nsmul`: the type-`G₂` relation.
+  kostantRootSubgroupToToral_mul_of_lie_eq_three_nsmul`: the type-`G₂` relation of a short and a
+  long root.
+* `TauCeti.UniversalEnvelopingAlgebra.
+  kostantRootSubgroupToToral_mul_of_g2_short_pair`: the type-`G₂` relation of two short roots.
 
 ## References
 
@@ -212,6 +216,42 @@ theorem kostantRootSubgroupToToral_mul_of_lie_eq_three_nsmul
     (kostantRootSubgroupToGenerated_mul_of_lie_eq_three_nsmul
       e h ρ M hM b hnil A hij hik hil hlk him hjk
         f g p q r s hp hq hr hs)
+  simpa only [map_mul, IsMonHom.monoidHom_apply, Category.assoc, ← Grp.comp_hom_hom,
+    kostantRootSubgroupToGenerated_comp_kostantGeneratedToToral] using hrel
+
+/-- **The type-`G₂` product relation of two short roots inside the toral Kostant group scheme.**
+The indices `i, j, k, l, m` correspond to `α, α + β, 2α + β, 3α + β, 3α + 2β`. The three supplied
+output points have parameters `2ctu`, `3dt²u`, and `3atu²`. -/
+theorem kostantRootSubgroupToToral_mul_of_g2_short_pair
+    {i j k l m : I} {c d a : ℤ}
+    (hij : ⁅e i, e j⁆ = (2 * c) • e k)
+    (hik : c • ⁅e i, e k⁆ = (3 * d) • e l)
+    (hkj : c • ⁅e k, e j⁆ = (3 * a) • e m)
+    (hil : ⁅e i, e l⁆ = 0) (him : ⁅e i, e m⁆ = 0) (hjm : ⁅e j, e m⁆ = 0)
+    (f g p q r : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ)) ⟶
+      (AdditiveGroup.groupScheme ℤ).X)
+    (hp : Multiplicative.toAdd (AdditiveGroup.schemePointsMulEquiv A p) =
+      (c : A) * (2 * Multiplicative.toAdd (AdditiveGroup.schemePointsMulEquiv A f) *
+        Multiplicative.toAdd (AdditiveGroup.schemePointsMulEquiv A g)))
+    (hq : Multiplicative.toAdd (AdditiveGroup.schemePointsMulEquiv A q) =
+      (d : A) * (3 * Multiplicative.toAdd (AdditiveGroup.schemePointsMulEquiv A f) ^ 2 *
+        Multiplicative.toAdd (AdditiveGroup.schemePointsMulEquiv A g)))
+    (hr : Multiplicative.toAdd (AdditiveGroup.schemePointsMulEquiv A r) =
+      (a : A) * (3 * Multiplicative.toAdd (AdditiveGroup.schemePointsMulEquiv A f) *
+        Multiplicative.toAdd (AdditiveGroup.schemePointsMulEquiv A g) ^ 2)) :
+    (f ≫ (kostantRootSubgroupToToral e h ρ M hM hnil b wt i).hom.hom) *
+        (g ≫ (kostantRootSubgroupToToral e h ρ M hM hnil b wt j).hom.hom) =
+      (g ≫ (kostantRootSubgroupToToral e h ρ M hM hnil b wt j).hom.hom) *
+        (p ≫ (kostantRootSubgroupToToral e h ρ M hM hnil b wt k).hom.hom) *
+        (q ≫ (kostantRootSubgroupToToral e h ρ M hM hnil b wt l).hom.hom) *
+        (r ≫ (kostantRootSubgroupToToral e h ρ M hM hnil b wt m).hom.hom) *
+        (f ≫ (kostantRootSubgroupToToral e h ρ M hM hnil b wt i).hom.hom) := by
+  have hrel := congrArg
+    (IsMonHom.monoidHom
+      (kostantGeneratedToToral e h ρ M hM hnil b wt).hom.hom
+      ((Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ))))
+    (kostantRootSubgroupToGenerated_mul_of_g2_short_pair
+      e h ρ M hM b hnil A hij hik hkj hil him hjm f g p q r hp hq hr)
   simpa only [map_mul, IsMonHom.monoidHom_apply, Category.assoc, ← Grp.comp_hom_hom,
     kostantRootSubgroupToGenerated_comp_kostantGeneratedToToral] using hrel
 

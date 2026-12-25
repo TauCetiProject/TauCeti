@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Orientation.Euclidean.Basic
 public import TauCeti.Geometry.Manifold.Quasiregular.Basic
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.Quasiregular.Constant
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.InnerProductSpace
 
 /-!
 # Quasiregularly elliptic manifolds
@@ -31,6 +33,9 @@ elliptic exactly when `K ≥ 1`, through the identity.
 
 * `TauCeti.isQuasiregularlyElliptic_iff_exists_isKQuasiregularlyElliptic`: `N` is quasiregularly
   elliptic exactly when it is `K`-quasiregularly elliptic for some `K`.
+* `TauCeti.isKQuasiregularlyElliptic_iff_exists_volume_orientedJacobian_pos`: `N` is
+  `K`-quasiregularly elliptic exactly when some `K`-quasiregular map `ℝⁿ → N` has positive Jacobian
+  on a set of positive measure.
 * `TauCeti.isKQuasiregularlyElliptic_euclideanSpace_iff`: `ℝⁿ` is `K`-quasiregularly elliptic
   exactly when `1 ≤ K`.
 
@@ -42,7 +47,7 @@ elliptic exactly when `K ≥ 1`, through the identity.
 
 public section
 
-open Bundle
+open Bundle MeasureTheory
 open scoped Manifold
 
 namespace TauCeti
@@ -104,6 +109,44 @@ theorem IsQuasiregularlyElliptic.eventually_isKQuasiregularlyElliptic
     (h : IsQuasiregularlyElliptic oN) : ∀ᶠ K in Filter.atTop, IsKQuasiregularlyElliptic oN K := by
   obtain ⟨K, hK⟩ := isQuasiregularlyElliptic_iff_exists_isKQuasiregularlyElliptic.mp h
   exact Filter.eventually_atTop.mpr ⟨K, fun _ ↦ hK.weaken⟩
+
+/-- A quasiregular map from `ℝⁿ` is non-constant exactly when its Jacobian is positive on a set of
+positive measure. -/
+private theorem IsQuasiregularMap.volume_orientedJacobian_pos_iff
+    {f : EuclideanSpace ℝ (Fin n) → N}
+    {Df : (x : EuclideanSpace ℝ (Fin n)) →
+      TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) x →L[ℝ] TangentSpace J (f x)}
+    (hf : IsQuasiregularMap (Manifold.Orientation.euclideanSpace n) oN f)
+    (hDf : HasWeakMFDerivMap 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) J f Df) :
+    0 < volume {x |
+      letI := (Manifold.Orientation.euclideanSpace n).fact_finrank_tangentSpace x
+      letI := oN.fact_finrank_tangentSpace (f x)
+      0 < ((Manifold.Orientation.euclideanSpace n).orientationAt x).orientedJacobian
+        (oN.orientationAt (f x)) (Df x).toLinearMap} ↔ ∃ x y, f x ≠ f y := by
+  have : IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin n))
+      (fun x : EuclideanSpace ℝ (Fin n) ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+      (IB := 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) (n := 1)
+  rw [← hf.riemannianVolume_orientedJacobian_pos_iff hDf, riemannianVolume_eq_volume]
+
+/-- **Ellipticity through the Jacobian.** A manifold is `K`-quasiregularly elliptic exactly when
+some `K`-quasiregular map from `ℝⁿ` has positive Jacobian on a set of positive measure. -/
+theorem isKQuasiregularlyElliptic_iff_exists_volume_orientedJacobian_pos :
+    IsKQuasiregularlyElliptic oN K ↔ ∃ (f : EuclideanSpace ℝ (Fin n) → N)
+      (Df : (x : EuclideanSpace ℝ (Fin n)) →
+        TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) x →L[ℝ] TangentSpace J (f x)),
+      IsKQuasiregularMap (Manifold.Orientation.euclideanSpace n) oN K f ∧
+      HasWeakMFDerivMap 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) J f Df ∧
+      0 < volume {x |
+        letI := (Manifold.Orientation.euclideanSpace n).fact_finrank_tangentSpace x
+        letI := oN.fact_finrank_tangentSpace (f x)
+        0 < ((Manifold.Orientation.euclideanSpace n).orientationAt x).orientedJacobian
+          (oN.orientationAt (f x)) (Df x).toLinearMap} := by
+  refine isKQuasiregularlyElliptic_iff.trans (exists_congr fun f ↦ ⟨fun ⟨hf, hne⟩ ↦ ?_,
+    fun ⟨Df, hf, hDf, h⟩ ↦
+      ⟨hf, (hf.isQuasiregularMap.volume_orientedJacobian_pos_iff hDf).mp h⟩⟩)
+  obtain ⟨Df, hDf⟩ := hf.exists_hasWeakMFDerivMap
+  exact ⟨Df, hf, hDf, (hf.isQuasiregularMap.volume_orientedJacobian_pos_iff hDf).mpr hne⟩
 
 /-- `ℝⁿ` with its standard orientation is `K`-quasiregularly elliptic exactly when `1 ≤ K`. -/
 @[simp]
