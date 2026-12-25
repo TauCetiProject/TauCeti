@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.LocallyFlat.Basic
 public import TauCeti.Geometry.Manifold.NormalForm.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Complement
+import TauCeti.Geometry.Manifold.LocallyFlat.ExtendAlongCompl
 import TauCeti.Geometry.Manifold.NormalForm.Theorem
 
 /-!
@@ -55,36 +55,6 @@ noncomputable section
 
 open Set Submodule
 open scoped Manifold Topology
-
-namespace TauCeti
-
-section ExtendAlongComplement
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
-  [NormedSpace 𝕜 E] {W Z : Submodule 𝕜 E} (h : W.IsTopCompl Z) {n : WithTop ℕ∞}
-
-/-- A chart `ψ` that is a slice chart of `P` onto `Z`, followed by the extension of a partial
-diffeomorphism `ρ` of `W` with `ρ 0 = 0`, is still a slice chart of `P` onto `Z`: the extension
-lies in `Z` exactly where `ρ ∘ pr_W` vanishes, that is, where `pr_W` does. -/
-private theorem isSliceChart_trans_extendAlongCompl {G N : Type*} [TopologicalSpace G]
-    [TopologicalSpace N] [ChartedSpace G N] {J : ModelWithCorners 𝕜 E G}
-    {ψ : PartialDiffeomorph J 𝓘(𝕜, E) N E n} {P : Set N}
-    (hψP : IsSliceChart ψ.toOpenPartialHomeomorph Z P)
-    {ρ : PartialDiffeomorph 𝓘(𝕜, W) 𝓘(𝕜, W) W W n} (h0 : (0 : W) ∈ ρ.source) (hρ0 : ρ 0 = 0)
-    (c : Z) : IsSliceChart (ψ.trans (ρ.extendAlongCompl h c)).toOpenPartialHomeomorph Z P := by
-  refine isSliceChart_iff.2 fun y hy ↦ ?_
-  rw [PartialDiffeomorph.toOpenPartialHomeomorph_source, PartialDiffeomorph.trans_source,
-    PartialDiffeomorph.extendAlongCompl_source] at hy
-  rw [hψP.mem_iff hy.1, PartialDiffeomorph.toFun'_toOpenPartialHomeomorph,
-    PartialDiffeomorph.toFun'_toOpenPartialHomeomorph, SetLike.mem_coe, SetLike.mem_coe,
-    ← projectionOntoL_apply_eq_zero_iff h, ← projectionOntoL_apply_eq_zero_iff h,
-    PartialDiffeomorph.coe_trans, Function.comp_apply,
-    PartialDiffeomorph.projectionOntoL_extendAlongCompl]
-  exact ⟨fun h1 ↦ h1 ▸ hρ0, fun h1 ↦ ρ.injOn hy.2 h0 (h1.trans hρ0.symm)⟩
-
-end ExtendAlongComplement
-
-end TauCeti
 
 open TauCeti
 
@@ -184,8 +154,8 @@ theorem ContMDiffOn.exists_relativeNormalForm [CompleteSpace E] (hf : ContMDiffO
       PartialDiffeomorph.extendAlongCompl_apply]
   refine ⟨h.domChart, ψ.trans σ, h.normalForm, fun v ↦ prZ (ψ (f (h.domChart.symm v))) - c,
     h.mem_domChart_source, h.domChart_self, hdom, ?_,
-    isSliceChart_trans_extendAlongCompl hWZ hψP (hfbarx ▸ h.mem_codChart_source)
-      (hfbarx ▸ h.codChart_self) c, fun y hy ↦ ?_, hlin, hcoim, hcok, h.target_subset_source,
+    hψP.trans_extendAlongCompl hWZ (hfbarx ▸ h.mem_codChart_source) (hfbarx ▸ h.codChart_self) c,
+    fun y hy ↦ ?_, hlin, hcoim, hcok, h.target_subset_source,
     ?_, fun v hv ↦ ?_⟩
   · rw [hρ, ← hfbar, h.codChart_self, sub_self, ZeroMemClass.coe_zero, ZeroMemClass.coe_zero,
       add_zero]

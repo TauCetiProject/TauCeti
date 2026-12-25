@@ -85,12 +85,6 @@ theorem toPartialDiffeomorph_toPartialEquiv (h : M ≃ₘ^n⟮I, J⟯ N) :
 Not a simp lemma: `toPartialDiffeomorph_toPartialEquiv` already lets simp prove it. -/
 theorem coe_toPartialDiffeomorph (h : M ≃ₘ^n⟮I, J⟯ N) : ⇑h.toPartialDiffeomorph = h := (rfl)
 
-/-- The inverse of a diffeomorphism viewed as a partial diffeomorphism is the inverse
-diffeomorphism. -/
-theorem coe_toPartialDiffeomorph_symm (h : M ≃ₘ^n⟮I, J⟯ N) :
-    ⇑h.toPartialDiffeomorph.symm = h.symm :=
-  (rfl)
-
 /-- Pulling back a chart `φ` of the maximal `C^m` atlas of `N'` along a `C^n` diffeomorphism
 `h : M ≃ₘ^n⟮I, I⟯ N'` (`m ≤ n`) produces a chart of the maximal `C^m` atlas of `M`. -/
 theorem trans_mem_maximalAtlas {N' : Type*} [TopologicalSpace N'] [ChartedSpace H N']

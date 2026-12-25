@@ -103,11 +103,6 @@ theorem coe_toPartialEquiv_symm (Φ : PartialDiffeomorph I J M N n) :
     ⇑Φ.toPartialEquiv.symm = ⇑Φ.symm :=
   (rfl)
 
-/-- The inverse of the inverse of a partial diffeomorphism is the partial diffeomorphism. -/
-@[simp]
-theorem symm_symm (Φ : PartialDiffeomorph I J M N n) : Φ.symm.symm = Φ :=
-  (rfl)
-
 /-- A `C^n` partial diffeomorphism as a `C^m` one, for `m ≤ n`. -/
 def ofLE (Φ : PartialDiffeomorph I J M N n) (hmn : m ≤ n) : PartialDiffeomorph I J M N m where
   toPartialEquiv := Φ.toPartialEquiv
@@ -303,12 +298,6 @@ diffeomorphism. -/
 theorem coe_toPartialDiffeomorphProd (A : E ≃L[𝕜] F × G) :
     ⇑(A.toPartialDiffeomorphProd (n := n)) = A := by
   simp
-
-/-- The inverse map of a continuous linear equivalence onto a product viewed as a partial
-diffeomorphism. -/
-theorem coe_toPartialDiffeomorphProd_symm (A : E ≃L[𝕜] F × G) :
-    ⇑(A.toPartialDiffeomorphProd (n := n)).symm = A.symm :=
-  (rfl)
 
 /-- A continuous linear equivalence onto a product, viewed as a partial diffeomorphism, is defined
 everywhere. -/

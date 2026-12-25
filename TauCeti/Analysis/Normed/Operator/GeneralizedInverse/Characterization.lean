@@ -68,7 +68,7 @@ theorem hasRightInverse_projectionOntoL_comp_iff {p q : Submodule R F} (h : p.Is
       T.range ⊔ q = ⊤ ∧ (q.comap (T : E →ₗ[R] F)).ClosedComplemented := by
   have : CompleteSpace p := h.isClosed.completeSpace_coe
   rw [← hasGeneralizedInverse_and_surjective_iff, hasGeneralizedInverse_iff_closedComplemented,
-    ← T.surjective_projectionOntoL_comp_iff h, ← T.ker_projectionOntoL_comp h]
+    ← T.projectionOntoL_comp_surjective_iff h, ← T.ker_projectionOntoL_comp h]
   refine ⟨fun ⟨⟨hker, _⟩, hsurj⟩ ↦ ⟨hsurj, hker⟩, fun ⟨hsurj, hker⟩ ↦ ⟨⟨hker, ?_⟩, hsurj⟩⟩
   rw [LinearMap.range_eq_top.2 hsurj]
   exact Submodule.closedComplemented_top

@@ -20,7 +20,7 @@ give the partial diffeomorphism `v ↦ ρ (pr_W v) + (pr_Z v - c)` of `E = W ⊕
 (`PartialDiffeomorph.extendAlongCompl`). It is `ρ` times the translation by `-c` of `Z`, read
 through the splitting `E ≃L W × Z`. Its component in `W` is `ρ ∘ pr_W`
 (`PartialDiffeomorph.projectionOntoL_extendAlongCompl`), so it maps `v` into `Z` exactly when
-`ρ (pr_W v) = 0`.
+`ρ (pr_W v) = 0` (`PartialDiffeomorph.extendAlongCompl_apply_mem_iff`).
 -/
 
 public noncomputable section
@@ -47,11 +47,7 @@ def extendAlongCompl : PartialDiffeomorph 𝓘(𝕜, E) 𝓘(𝕜, E) E E n :=
 theorem extendAlongCompl_apply (v : E) :
     ρ.extendAlongCompl h c v =
       (ρ (W.projectionOntoL Z h v) : E) + (Z.projectionOntoL W h.symm v - c : Z) := by
-  rw [extendAlongCompl, coe_trans, coe_trans, Function.comp_apply, Function.comp_apply,
-    ContinuousLinearEquiv.coe_toPartialDiffeomorphProd_symm, ContinuousLinearEquiv.symm_symm,
-    ContinuousLinearEquiv.coe_toPartialDiffeomorphProd, prodEquivOfIsTopCompl_symm_apply,
-    prod_apply, Diffeomorph.coe_toPartialDiffeomorph, Diffeomorph.smulAdd_apply, one_smul,
-    ← sub_eq_add_neg, prodEquivOfIsTopCompl_apply]
+  simp [extendAlongCompl, sub_eq_add_neg]
 
 /-- The inverse of `PartialDiffeomorph.extendAlongCompl` sends `u` to
 `ρ⁻¹ (pr_W u) + (pr_Z u + c)`. -/
@@ -59,13 +55,7 @@ theorem extendAlongCompl_apply (v : E) :
 theorem extendAlongCompl_symm_apply (u : E) :
     (ρ.extendAlongCompl h c).toPartialEquiv.symm u =
       (ρ.symm (W.projectionOntoL Z h u) : E) + (Z.projectionOntoL W h.symm u + c : Z) := by
-  rw [coe_toPartialEquiv_symm, extendAlongCompl, coe_trans_symm, coe_trans_symm,
-    Function.comp_apply, Function.comp_apply, symm_symm,
-    ContinuousLinearEquiv.coe_toPartialDiffeomorphProd,
-    ContinuousLinearEquiv.coe_toPartialDiffeomorphProd_symm, ContinuousLinearEquiv.symm_symm,
-    prodEquivOfIsTopCompl_symm_apply, prod_symm, prod_apply,
-    Diffeomorph.coe_toPartialDiffeomorph_symm, Diffeomorph.smulAdd_symm_apply, inv_one, one_smul,
-    sub_neg_eq_add, prodEquivOfIsTopCompl_apply]
+  simp [coe_toPartialEquiv_symm, extendAlongCompl]
 
 /-- The source of `PartialDiffeomorph.extendAlongCompl` is the preimage of that of `ρ` under
 `pr_W`. -/
@@ -89,5 +79,10 @@ theorem projectionOntoL_extendAlongCompl (v : E) :
     W.projectionOntoL Z h (ρ.extendAlongCompl h c v) = ρ (W.projectionOntoL Z h v) := by
   rw [extendAlongCompl_apply, map_add, projectionOntoL_apply_left, projectionOntoL_apply_right,
     add_zero]
+
+/-- `PartialDiffeomorph.extendAlongCompl` maps `v` into `Z` exactly when `ρ (pr_W v) = 0`. -/
+theorem extendAlongCompl_apply_mem_iff (v : E) :
+    ρ.extendAlongCompl h c v ∈ Z ↔ ρ (W.projectionOntoL Z h v) = 0 := by
+  rw [← projectionOntoL_apply_eq_zero_iff h, projectionOntoL_extendAlongCompl]
 
 end PartialDiffeomorph
