@@ -61,11 +61,13 @@ submonoid `S`:
   `r : R`, localizing `φ` at the powers of `r` as a map of `R`-modules gives a bijection exactly
   when `Localization.awayMap φ (algebraMap R B r)` is bijective.
 
-We also record that localization commutes with dividing by an element:
+We also record that localization commutes with quotients:
 
 * `TauCeti.localizedQuotSMulTopEquiv`: localizing `M ⧸ a M` gives `M_S ⧸ a M_S`.
-* `TauCeti.localizedModuleQuotientSpanEquiv`: localizing a principal algebra quotient `B ⧸ (b)` at
-  a submonoid `S` of `A` gives `(A_S ⊗_A B) ⧸ (1 ⊗ b)`.
+* `TauCeti.localizedModuleQuotientEquiv`: localizing an algebra quotient `B ⧸ I` at a submonoid
+  `S` of `A` gives `(A_S ⊗_A B) ⧸ I(A_S ⊗_A B)`.
+* `TauCeti.localizedModuleQuotientSpanEquiv`: specializing to a principal ideal `I = (b)` gives
+  `(A_S ⊗_A B) ⧸ (1 ⊗ b)`.
 -/
 
 public section
@@ -424,6 +426,31 @@ theorem localizedQuotSMulTopEquiv_mk (a : R) (S : Submonoid R) (m : M) (s : S) :
     ← Submodule.Quotient.mk_smul, hs]
 
 open scoped TensorProduct in
+/-- Localizing `B ⧸ I` at a submonoid `S` of `A` gives `(A_S ⊗_A B) ⧸ I(A_S ⊗_A B)`, linearly over
+`A_S`. -/
+noncomputable def localizedModuleQuotientEquiv {A B : Type*} [CommRing A] [CommRing B]
+    [Algebra A B] (S : Submonoid A) (I : Ideal B) :
+    LocalizedModule S (B ⧸ I) ≃ₗ[Localization S]
+      (Localization S ⊗[A] B) ⧸
+        I.map (Algebra.TensorProduct.includeRightRingHom
+          (R := A) (A := Localization S) (B := B)) :=
+  (LocalizedModule.equivTensorProduct S (B ⧸ I)).trans
+    (Algebra.TensorProduct.tensorQuotientEquiv (R := A) (Localization S) B (Localization S)
+      I).toLinearEquiv
+
+open scoped TensorProduct in
+/-- `TauCeti.localizedModuleQuotientEquiv` sends `(x mod I) / s` to
+`(1 / s ⊗ₜ x) mod I(A_S ⊗_A B)`. -/
+@[simp]
+theorem localizedModuleQuotientEquiv_mk {A B : Type*} [CommRing A] [CommRing B]
+    [Algebra A B] (S : Submonoid A) (I : Ideal B) (x : B) (s : S) :
+    localizedModuleQuotientEquiv S I (LocalizedModule.mk (Ideal.Quotient.mk I x) s) =
+      Ideal.Quotient.mk _ (Localization.mk 1 s ⊗ₜ[A] x) := by
+  rw [localizedModuleQuotientEquiv, LinearEquiv.trans_apply,
+    LocalizedModule.equivTensorProduct_apply_mk, AlgEquiv.toLinearEquiv_apply,
+    Algebra.TensorProduct.tensorQuotientEquiv_apply_tmul]
+
+open scoped TensorProduct in
 /-- Localizing `B ⧸ (b)` at a submonoid `S` of `A` gives `(A_S ⊗_A B) ⧸ (1 ⊗ b)`, linearly over
 `A_S`. -/
 noncomputable def localizedModuleQuotientSpanEquiv {A B : Type*} [CommRing A] [CommRing B]
@@ -434,9 +461,8 @@ noncomputable def localizedModuleQuotientSpanEquiv {A B : Type*} [CommRing A] [C
       (Algebra.TensorProduct.includeRightRingHom (R := A) (A := Localization S) (B := B)) =
       Ideal.span {(1 : Localization S) ⊗ₜ[A] b} := by
     rw [Ideal.map_span, Set.image_singleton, Algebra.TensorProduct.includeRightRingHom_apply]
-  (LocalizedModule.equivTensorProduct S (B ⧸ Ideal.span {b})).trans <|
-    ((Algebra.TensorProduct.tensorQuotientEquiv (R := A) (Localization S) B (Localization S)
-      (Ideal.span {b})).trans (Ideal.quotientEquivAlgOfEq (Localization S) hI)).toLinearEquiv
+  (localizedModuleQuotientEquiv S (Ideal.span {b})).trans
+    (Ideal.quotientEquivAlgOfEq (Localization S) hI).toLinearEquiv
 
 open scoped TensorProduct in
 /-- `TauCeti.localizedModuleQuotientSpanEquiv` sends `(x mod (b)) / s` to
@@ -446,9 +472,7 @@ theorem localizedModuleQuotientSpanEquiv_mk {A B : Type*} [CommRing A] [CommRing
     [Algebra A B] (S : Submonoid A) (b x : B) (s : S) :
     localizedModuleQuotientSpanEquiv S b (LocalizedModule.mk (Ideal.Quotient.mk _ x) s) =
       Ideal.Quotient.mk _ (Localization.mk 1 s ⊗ₜ[A] x) := by
-  rw [localizedModuleQuotientSpanEquiv, LinearEquiv.trans_apply,
-    LocalizedModule.equivTensorProduct_apply_mk, AlgEquiv.toLinearEquiv_apply,
-    AlgEquiv.trans_apply, Algebra.TensorProduct.tensorQuotientEquiv_apply_tmul,
-    Ideal.quotientEquivAlgOfEq_mk]
+  rw [localizedModuleQuotientSpanEquiv, LinearEquiv.trans_apply, localizedModuleQuotientEquiv_mk,
+    AlgEquiv.toLinearEquiv_apply, Ideal.quotientEquivAlgOfEq_mk]
 
 end TauCeti
