@@ -15,15 +15,15 @@ import TauCeti.Topology.Metrizable.Diagonal
 /-!
 # The fine topology on a group acting by homeomorphisms
 
-Let a group `G` act by homeomorphisms on a metrizable space `X`. For an open neighbourhood `U` of
-the diagonal of `X × X`, let `N(U)` be the set of the elements `g` whose graph `{(x, g • x)}` lies
-in `U`. When `X` is not compact, `U` may shrink towards the diagonal at infinity, so that `N(U)`
-controls `g` more and more tightly there. This file shows that the `N(U)` are a basis of
-neighbourhoods of the identity for a group topology on `G`, the **fine topology**
+Let a group `G` act by homeomorphisms on a pseudometrizable space `X`. For an open neighbourhood
+`U` of the diagonal of `X × X`, let `N(U)` be the set of the elements `g` whose graph
+`{(x, g • x)}` lies in `U`. When `X` is not compact, `U` may shrink towards the diagonal at
+infinity, so that `N(U)` controls `g` more and more tightly there. This file shows that the `N(U)`
+are a basis of neighbourhoods of the identity for a group topology on `G`, the **fine topology**
 (`TauCeti.MulAction.fineGroupTopology`). For the homeomorphism group of `X` it is the fine, or
 strong, `C⁰` topology.
 
-The point that needs a metric is that every `U` contains the square `V ○ V` of another
+The point that needs a pseudometric is that every `U` contains the square `V ○ V` of another
 neighbourhood `V` (`TauCeti.exists_isOpen_diagonal_subset_forall_mem`).
 
 The use of the fine topology is that it sees the support of an element. An element is supported in
@@ -32,8 +32,8 @@ a compact set `K` when it fixes every point outside `K`.
 * A homomorphism from a topological group to `G` whose values are supported in one compact set, and
   through which the action is jointly continuous, is continuous for the fine topology
   (`TauCeti.MulAction.continuous_fineGroupTopology_of_forall_mem_fixingSubgroup`).
-* Conversely, on a σ-compact locally compact `X`, **a set of compactly supported elements which is
-  compact for the fine topology is supported in one compact set**
+* Conversely, on a σ-compact locally compact T₁ space `X`, **a set of compactly supported elements
+  which is compact for the fine topology is supported in one compact set**
   (`TauCeti.MulAction.exists_isCompact_subset_fixingSubgroup`). Otherwise there would be elements
   `g_n` of the set moving points `x_n` that tend to infinity. The complement `U` of the closed
   discrete set of the `(x_n, g_n • x_n)` is a neighbourhood of the diagonal, and finitely many
@@ -55,7 +55,7 @@ open Filter Set Topology
 namespace TauCeti.MulAction
 
 variable {G X : Type*} [Group G] [TopologicalSpace X] [MulAction G X]
-  [ContinuousConstSMul G X] [TopologicalSpace.MetrizableSpace X]
+  [ContinuousConstSMul G X] [TopologicalSpace.PseudoMetrizableSpace X]
 
 variable (G X) in
 /-- The sets `N(U) = {g | ∀ x, (x, g • x) ∈ U}`, for `U` an open neighbourhood of the diagonal, as
@@ -92,9 +92,9 @@ private def fineFilterBasis : GroupFilterBasis G where
     · simpa [mul_smul] using hg (g₀⁻¹ • x)
 
 variable (G X) in
-/-- The **fine topology** on a group `G` acting by homeomorphisms on a metrizable space `X`: the
-group topology in which the sets `{g | ∀ x, (x, g • x) ∈ U}`, for `U` an open neighbourhood of the
-diagonal of `X × X`, are a basis of neighbourhoods of the identity
+/-- The **fine topology** on a group `G` acting by homeomorphisms on a pseudometrizable space `X`:
+the group topology in which the sets `{g | ∀ x, (x, g • x) ∈ U}`, for `U` an open neighbourhood of
+the diagonal of `X × X`, are a basis of neighbourhoods of the identity
 (`TauCeti.MulAction.hasBasis_nhds_one_fineGroupTopology`). -/
 def fineGroupTopology : GroupTopology G where
   toTopologicalSpace := (fineFilterBasis G X).topology
@@ -136,11 +136,12 @@ theorem continuous_fineGroupTopology_of_forall_mem_fixingSubgroup {A : Type*} [G
     exact hdU (mem_diagonal x)
 
 /-- **Compact sets of compactly supported elements have common compact support.** Let `X` be
-σ-compact and locally compact, and let `C` be a set of elements of `G`, each fixing the points
+T₁, σ-compact and locally compact, and let `C` be a set of elements of `G`, each fixing the points
 outside some compact set. If `C` is compact for the fine topology, then one compact set `K` works
 for all the elements of `C`. -/
-theorem exists_isCompact_subset_fixingSubgroup [SigmaCompactSpace X] [WeaklyLocallyCompactSpace X]
-    {C : Set G} (hC : @IsCompact G (fineGroupTopology G X).toTopologicalSpace C)
+theorem exists_isCompact_subset_fixingSubgroup [T1Space X] [SigmaCompactSpace X]
+    [WeaklyLocallyCompactSpace X] {C : Set G}
+    (hC : @IsCompact G (fineGroupTopology G X).toTopologicalSpace C)
     (hsupp : ∀ g ∈ C, ∃ K : Set X, IsCompact K ∧ g ∈ fixingSubgroup G Kᶜ) :
     ∃ K : Set X, IsCompact K ∧ C ⊆ fixingSubgroup G Kᶜ := by
   let := (fineGroupTopology G X).toTopologicalSpace
