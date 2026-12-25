@@ -100,6 +100,9 @@ theorem complex_smul_apply (z : ℂ) (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x
     (z • f) x = z * f x := by
   rfl
 
+theorem coe_complex_smul (z : ℂ) (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) : ⇑(z • f) = z • ⇑f :=
+  funext (complex_smul_apply z f)
+
 section Pullback
 
 variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
