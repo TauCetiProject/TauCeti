@@ -118,15 +118,14 @@ theorem capacity_singleton_left (x : V) (B : Finset V) :
     N.capacity {x} B = N.weight x * N.escapeProb {x} B x := by
   simp [capacity_def]
 
-/-- The capacity of a single vertex is at most its weight. -/
-theorem capacity_singleton_left_le (x : V) (B : Finset V) : N.capacity {x} B ≤ N.weight x := by
-  rw [capacity_singleton_left]
-  exact mul_le_of_le_one_right (N.weight_nonneg x) (escapeProb_le_one _ _ x)
+/-- The capacity from a set is at most the total weight of its vertices. -/
+theorem capacity_le_sum_weight (A B : Finset V) : N.capacity A B ≤ ∑ x ∈ A, N.weight x :=
+  sum_le_sum fun x _ => mul_le_of_le_one_right (N.weight_nonneg x) (escapeProb_le_one _ _ x)
 
-/-- The capacity from a vertex to a set containing it is its weight. -/
-theorem capacity_singleton_left_of_mem {x : V} {B : Finset V} (hx : x ∈ B) :
-    N.capacity {x} B = N.weight x := by
-  rw [capacity_singleton_left, escapeProb_eq_one_of_mem (mem_coe.2 hx), mul_one]
+/-- The capacity from a set to a set containing it is the total weight of its vertices. -/
+@[simp]
+theorem capacity_of_subset (hAB : A ⊆ B) : N.capacity A B = ∑ x ∈ A, N.weight x :=
+  sum_congr rfl fun x hx => by rw [escapeProb_eq_one_of_mem (mem_coe.2 (hAB hx)), mul_one]
 
 open Matrix in
 /-- Outside `B`, the Laplacian of the equilibrium potential `P_·(τ_x < τ_B)` is `cap({x}, B)` at
@@ -176,9 +175,8 @@ theorem dirichletGreen_apply_self [DecidableEq V] (hB : ∀ v, ∃ b ∈ B, N.gr
     one_div]
 
 /-- The capacity from the empty set vanishes. -/
-@[simp]
 theorem capacity_empty_left (B : Finset V) : N.capacity ∅ B = 0 := by
-  simp [capacity_def]
+  simp
 
 /-- The capacity to the empty set vanishes: the walk never enters it. -/
 @[simp]
@@ -336,9 +334,9 @@ theorem hitBefore_mul_capacity_le (A B : Finset V) (y : V) :
   by_cases hyB : y ∈ (B : Set V)
   · simpa [hitBefore_eq_zero_of_mem hyB] using capacity_nonneg _ _
   by_cases hyA : y ∈ (A : Set V)
-  · rw [capacity_singleton_left_of_mem (mem_coe.1 hyA)]
+  · rw [capacity_of_subset (singleton_subset_iff.2 (mem_coe.1 hyA))]
     exact (mul_le_of_le_one_left (capacity_nonneg _ _) (hitBefore_le_one _ _ y)).trans
-      (capacity_singleton_left_le y B)
+      (capacity_le_sum_weight {y} B)
   -- Average the comparison of potentials over the first step from `y`.
   have hsum := sum_le_sum fun v (_ : v ∈ univ) =>
     show N.cond y v * (N.hitBefore A B v + N.hitBefore A B y * N.hitBefore B {y} v) ≤

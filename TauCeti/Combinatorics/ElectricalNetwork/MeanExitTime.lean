@@ -71,9 +71,9 @@ theorem hitBefore_singleton_le_of_capacity_le (hyB : y ∉ B)
   refine le_of_mul_le_mul_right (le_trans ?_ h) hcap
   simpa using hitBefore_mul_capacity_le (N := N) {x} B y
 
-/-- If `y` can reach `B` and `cap({y}, B) ≤ δ * cap({y}, {x})`, where `x` and `y` lie outside `B`,
-the walk from `y` enters `x` before `B` with probability at least `1 - δ`. -/
-theorem one_sub_le_hitBefore_singleton_of_capacity_le (hxB : x ∉ B) (hyB : y ∉ B)
+/-- If `y` can reach `B` and `cap({y}, B) ≤ δ * cap({y}, {x})`, the walk from `y ∉ B` enters `x`
+before `B` with probability at least `1 - δ`. -/
+theorem one_sub_le_hitBefore_singleton_of_capacity_le (hyB : y ∉ B)
     (hy : ∃ b ∈ B, N.graph.Reachable y b)
     (h : N.capacity {y} B ≤ δ * N.capacity {y} {x}) : 1 - δ ≤ N.hitBefore {x} B y := by
   obtain ⟨b, hb, hyb⟩ := hy
@@ -82,6 +82,11 @@ theorem one_sub_le_hitBefore_singleton_of_capacity_le (hxB : x ∉ B) (hyB : y �
   -- The capacity to `B` is positive, so the capacity to `x` does not vanish either.
   have hcapx : 0 < N.capacity {y} {x} :=
     (capacity_nonneg _ _).lt_of_ne' fun h0 => by simp [h0] at h; exact h.not_gt hcap
+  by_cases hxB : x ∈ B
+  · -- Then `cap({y}, {x}) ≤ cap({y}, B) ≤ δ * cap({y}, {x})`, so `1 ≤ δ`.
+    have hmono := (capacity_mono_right (N := N) (disjoint_singleton_left.2 hyB)
+      (singleton_subset_iff.2 hxB)).trans h
+    linarith [N.hitBefore_nonneg {x} B y, (le_mul_iff_one_le_left hcapx).1 hmono]
   have hle : N.hitBefore B {x} y ≤ δ := by
     refine le_of_mul_le_mul_right (le_trans ?_ h) hcapx
     simpa using hitBefore_mul_capacity_le (N := N) B {x} y
@@ -108,12 +113,12 @@ theorem le_capacity_mul_meanHittingTime (hB : ∀ v, ∃ b ∈ B, N.graph.Reacha
     exact mul_le_mul_of_nonneg_left (by linarith) (N.weight_nonneg y)
   by_cases hyB : y ∈ B
   · -- On `B` the potential vanishes, and `c y = cap({y}, B) ≤ δ * cap({y}, {x}) ≤ δ * c y`.
-    have h := (hU y hy hyx).trans (mul_le_mul_of_nonneg_left (capacity_singleton_left_le y {x}) hδ)
-    rw [capacity_singleton_left_of_mem hyB] at h
+    have h := (hU y hy hyx).trans (mul_le_mul_of_nonneg_left (capacity_le_sum_weight {y} {x}) hδ)
+    rw [capacity_of_subset (singleton_subset_iff.2 hyB), sum_singleton] at h
     rw [hitBefore_eq_zero_of_mem (mem_coe.2 hyB)]
     linarith
   · exact mul_le_mul_of_nonneg_left
-      (one_sub_le_hitBefore_singleton_of_capacity_le hxB hyB (hB y) (hU y hy hyx))
+      (one_sub_le_hitBefore_singleton_of_capacity_le hyB (hB y) (hU y hy hyx))
       (N.weight_nonneg y)
 
 /-- **Upper bound on the mean exit time** (after Bovier–Eckhoff–Gayrard–Klein, Theorem 3.5).
@@ -136,7 +141,7 @@ theorem capacity_mul_meanHittingTime_le [DecidableEq V]
   · by_cases hyB : y ∈ B
     · -- On `B` the potential vanishes and `cap({y}, B) = c y`, so `0 ≤ δ * c y`.
       have h := (capacity_nonneg _ _).trans (hW y hy)
-      rw [capacity_singleton_left_of_mem hyB] at h
+      rw [capacity_of_subset (singleton_subset_iff.2 hyB), sum_singleton] at h
       rwa [hitBefore_eq_zero_of_mem (mem_coe.2 hyB), mul_zero]
     · rw [mul_comm]
       exact mul_le_mul_of_nonneg_right
