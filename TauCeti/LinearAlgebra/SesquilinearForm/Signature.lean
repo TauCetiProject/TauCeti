@@ -37,8 +37,8 @@ signatures, or none.
   isometric to the standard one.
 * `LinearMap.HasSignature.isSymm` and `LinearMap.HasSignature.nondegenerate`: a form of signature
   `(r, s)` is symmetric for the involution, and nondegenerate.
-* `Matrix.hasSignature_indefiniteDiagonal`: the form of the matrix
-  `LieAlgebra.Orthogonal.indefiniteDiagonal (Fin r) (Fin s) K` has signature `(r, s)`.
+* `TauCeti.Matrix.hasSignature_indefiniteForm`: the standard form
+  `TauCeti.Matrix.indefiniteForm (Fin r) (Fin s) K` has signature `(r, s)`.
 -/
 
 public section
@@ -79,9 +79,8 @@ end LinearMap
 
 /-- The form `⟨z, w⟩ = ∑ i, star (z i) * w i - ∑ j, star (z j) * w j` on `K^(r + s)` has signature
 `(r, s)`. -/
-theorem Matrix.hasSignature_indefiniteDiagonal (K : Type*) [Field K] [StarRing K] (r s : ℕ) :
-    (Matrix.toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K)
-      (indefiniteDiagonal (Fin r) (Fin s) K)).HasSignature r s :=
+theorem TauCeti.Matrix.hasSignature_indefiniteForm (K : Type*) [Field K] [StarRing K]
+    (r s : ℕ) : (indefiniteForm (Fin r) (Fin s) K).HasSignature r s :=
   LinearMap.hasSignature_iff.2 ⟨Pi.basisFun K _, fun i j ↦ by simp⟩
 
 namespace LinearMap
@@ -96,7 +95,7 @@ variable {K M : Type*} [Field K] [StarRing K] [AddCommGroup M] [Module K M]
 theorem hasSignature_iff_exists_linearEquiv :
     B.HasSignature r s ↔ ∃ e : (Fin r ⊕ Fin s → K) ≃ₗ[K] M,
       ∀ x y, B (e x) (e y) = indefiniteForm (Fin r) (Fin s) K x y := by
-  refine ⟨fun h ↦ ?_, fun ⟨e, he⟩ ↦ (Matrix.hasSignature_indefiniteDiagonal K r s).congr e he⟩
+  refine ⟨fun h ↦ ?_, fun ⟨e, he⟩ ↦ (hasSignature_indefiniteForm K r s).congr e he⟩
   obtain ⟨b, hb⟩ := hasSignature_iff.1 h
   refine ⟨b.equivFun.symm, fun x y ↦ ?_⟩
   -- Both sides are sesquilinear in `x` and `y`, so it suffices to compare them on basis vectors.

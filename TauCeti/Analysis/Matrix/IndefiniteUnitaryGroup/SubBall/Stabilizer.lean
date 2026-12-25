@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.SubBall.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Isometry
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup.OrthogonalSum
 import TauCeti.LinearAlgebra.GeneralLinearGroup.SubmoduleOrbit
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Orthogonal.Basic
 
 /-!
@@ -145,11 +146,11 @@ theorem unitaryProdHom_injective (hW : (subBall W).Nonempty) :
 /-- An element `g` of `U(1, q)` comes from `U(W) × U(Wᗮ)` exactly when `g W = W`. -/
 theorem mem_range_unitaryProdHom_iff (hW : (subBall W).Nonempty)
     {g : indefiniteUnitaryGroup (Fin 1) q 𝕜} :
-    g ∈ (unitaryProdHom hW).range ↔ GeneralLinearGroup.toLin (g : GL (Fin 1 ⊕ q) 𝕜) • W = W := by
+    g ∈ (unitaryProdHom hW).range ↔ (g : GL (Fin 1 ⊕ q) 𝕜) • W = W := by
   have hg : W.map ((unitaryGroupOf.equivIsometryGroup (indefiniteDiagonal (Fin 1) q 𝕜) g :
       (Fin 1 ⊕ q → 𝕜) ≃ₗ[𝕜] (Fin 1 ⊕ q → 𝕜)) : (Fin 1 ⊕ q → 𝕜) →ₗ[𝕜] (Fin 1 ⊕ q → 𝕜)) =
-        GeneralLinearGroup.toLin (g : GL (Fin 1 ⊕ q) 𝕜) • W := by
-    rw [Submodule.units_smul_eq_map_toLinearEquiv]
+        (g : GL (Fin 1 ⊕ q) 𝕜) • W := by
+    rw [← toLin_smul_submodule, Submodule.units_smul_eq_map_toLinearEquiv]
     congr 2
     ext1 x
     rw [unitaryGroupOf.equivIsometryGroup_apply, GeneralLinearGroup.toLinearEquiv_toLin_apply]
@@ -162,9 +163,9 @@ theorem mem_range_unitaryProdHom_iff (hW : (subBall W).Nonempty)
 theorem mk_mem_stabilizer_subBall_iff (hW : (subBall W).Nonempty)
     {g : indefiniteUnitaryGroup (Fin 1) q 𝕜} :
     (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) ∈ MulAction.stabilizer _ (subBall W) ↔
-      GeneralLinearGroup.toLin (g : GL (Fin 1 ⊕ q) 𝕜) • W = W := by
+      (g : GL (Fin 1 ⊕ q) 𝕜) • W = W := by
   rw [MulAction.mem_stabilizer_iff, mk_smul_subBall,
-    subBall_inj ((subBall_toLin_smul_nonempty_iff g).2 hW)]
+    subBall_inj ((subBall_smul_nonempty_iff g).2 hW)]
 
 /-- **The stabilizer of a sub-ball** in `PU(1, q)` is the image of `U(W) × U(Wᗮ)`. -/
 theorem stabilizer_subBall_eq_map (hW : (subBall W).Nonempty) :
