@@ -8,7 +8,8 @@ module
 public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.RepresentationCount
-import Mathlib.CategoryTheory.CofilteredSystem
+import TauCeti.RingTheory.AdicCompletion.FiniteQuotient
+import TauCeti.RingTheory.AdicCompletion.Pi
 
 /-!
 # Approximate hermitian representations over a complete ring
@@ -39,15 +40,16 @@ densities*, §3.1 (arXiv:1908.01701v3).
 
 ## Implementation notes
 
-The proof is a compactness argument. By König's lemma
-(`nonempty_sections_of_finite_inverse_system`), the finite nonempty sets of reductions modulo
-`I ^ N` of approximate solutions have a compatible family of elements; completeness gives a limit
-of representatives, which solves the equation modulo every `I ^ N`, hence exactly.
+The proof is a compactness argument, treating matrices as coordinate families indexed by
+`m × n`. König's lemma for the finite reductions modulo `I ^ N` (`TauCeti.exists_seq_sub_mem_pow`)
+gives approximate solutions congruent modulo `I ^ N` from index `N` on; completeness gives their
+limit (`TauCeti.exists_forall_sub_mem_pow`), which solves the equation modulo every `I ^ N`, hence
+exactly.
 -/
 
 public section
 
-open CategoryTheory Filter Opposite
+open Filter
 
 namespace Matrix
 
@@ -66,60 +68,6 @@ private theorem map_mk_conjTranspose_mul_mul_eq {J : Ideal R} (hJ : ∀ x ∈ J,
     simpa only [star_sub] using hJ _ hij
   simp only [Matrix.map_mul, hstar, hXY]
 
-omit [StarRing R] [Fintype m] in
-/-- **König's lemma for reductions modulo powers of `I`.** If `R ⧸ I ^ N` is finite for every `N`
-and `P N` is a nonempty condition on matrices, weakening as `N` decreases, then there is a sequence
-`Y N` with `P N (Y N)` whose terms are congruent modulo `I ^ N` from index `N` on. -/
-private theorem exists_seq_sub_mem_pow [Finite m] [Finite n] (I : Ideal R)
-    (hfin : ∀ N, Finite (R ⧸ I ^ N))
-    (P : ℕ → Matrix m n R → Prop) (hP : ∀ {N N'} X, N ≤ N' → P N' X → P N X)
-    (hne : ∀ N, ∃ X, P N X) :
-    ∃ Y : ℕ → Matrix m n R, (∀ N, P N (Y N)) ∧
-      ∀ {N N'}, N ≤ N' → ∀ i j, Y N i j - Y N' i j ∈ I ^ N := by
-  -- The reductions modulo `I ^ N` of matrices satisfying `P N` form a finite inverse system.
-  let F : ℕᵒᵖ ⥤ Type _ :=
-    { obj N := {x : Matrix m n (R ⧸ I ^ N.unop) //
-        ∃ X, P N.unop X ∧ X.map (Ideal.Quotient.mk (I ^ N.unop)) = x}
-      map {N N'} f := ↾fun x ↦ ⟨x.val.map (Ideal.Quotient.factor
-          (Ideal.pow_le_pow_right (leOfHom f.unop))), by
-        obtain ⟨X, hX, hXx⟩ := x.property
-        refine ⟨X, hP X (leOfHom f.unop) hX, ?_⟩
-        rw [← hXx, map_map]
-        rfl⟩ }
-  have (N : ℕᵒᵖ) : Nonempty (F.obj N) := by
-    obtain ⟨X, hX⟩ := hne N.unop
-    exact ⟨⟨_, X, hX, rfl⟩⟩
-  have (N : ℕᵒᵖ) : Finite (F.obj N) := by
-    have := hfin N.unop
-    exact Subtype.finite
-  obtain ⟨u, hu⟩ := nonempty_sections_of_finite_inverse_system F
-  -- Representatives of a section are congruent modulo `I ^ N` from index `N` on.
-  choose Y hY hYu using fun N : ℕ ↦ (u (op N)).property
-  refine ⟨Y, hY, fun {N N'} hNN' i j ↦ ?_⟩
-  have h1 : (u (op N')).val.map (Ideal.Quotient.factor (Ideal.pow_le_pow_right hNN')) =
-      (u (op N)).val := congr_arg Subtype.val (hu (homOfLE hNN').op)
-  have h2 := congr_fun₂ h1 i j
-  have h3 := congr_fun₂ (hYu N) i j
-  have h4 := congr_fun₂ (hYu N') i j
-  simp only [map_apply, unop_op] at h2 h3 h4
-  rw [← Ideal.Quotient.mk_eq_mk_iff_sub_mem, h3, ← h2, ← h4, Ideal.Quotient.factor_mk]
-
-omit [StarRing R] [Fintype m] in
-/-- Over an `I`-adically precomplete ring, a sequence of matrices whose terms are congruent modulo
-`I ^ N` from index `N` on has a limit, congruent to its `N`-th term modulo `I ^ N`. -/
-private theorem exists_forall_sub_mem_pow (I : Ideal R) [IsPrecomplete I R]
-    (Y : ℕ → Matrix m n R) (hY : ∀ {N N'}, N ≤ N' → ∀ i j, Y N i j - Y N' i j ∈ I ^ N) :
-    ∃ X : Matrix m n R, ∀ N i j, Y N i j - X i j ∈ I ^ N := by
-  have hlim (i : m) (j : n) : ∃ L : R, ∀ N, Y N i j - L ∈ I ^ N := by
-    obtain ⟨L, hL⟩ := IsPrecomplete.prec (I := I) inferInstance (f := fun N ↦ Y N i j)
-      fun {a b} hab ↦ by
-        rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top]
-        exact hY hab i j
-    refine ⟨L, fun N ↦ ?_⟩
-    have := hL N
-    rwa [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top] at this
-  exact ⟨fun i j ↦ (hlim i j).choose, fun N i j ↦ (hlim i j).choose_spec N⟩
-
 /-- **Approximate solutions give exact solutions.** Let `R` be complete and Hausdorff for the
 `I`-adic topology, where the ideal `I` is stable under the involution and every quotient
 `R ⧸ I ^ N` is finite. If for every `N` the equation `Xᴴ * G * X = B` has a solution modulo
@@ -135,22 +83,28 @@ theorem exists_conjTranspose_mul_mul_eq_of_forall_exists [Finite n] (I : Ideal R
     have hx' := Ideal.mem_map_of_mem (starRingEnd R) hx
     rw [Ideal.map_pow] at hx'
     exact Ideal.pow_right_mono hle N hx'
-  obtain ⟨Y, hY, hYc⟩ := exists_seq_sub_mem_pow I hfin
-    (fun N (X : Matrix m n R) ↦
-      (Xᴴ * G * X).map (Ideal.Quotient.mk (I ^ N)) = B.map (Ideal.Quotient.mk (I ^ N)))
-    (fun X hNN' hX ↦ by
-      have := congr_arg (map · (Ideal.Quotient.factor (Ideal.pow_le_pow_right hNN'))) hX
-      simpa only [map_map, Function.comp_def, Ideal.Quotient.factor_mk] using this) h
-  obtain ⟨X, hX⟩ := exists_forall_sub_mem_pow I Y hYc
-  refine ⟨X, ?_⟩
+  -- Matrices are treated as coordinate families indexed by `m × n`.
+  obtain ⟨Y, hY, hYc⟩ := TauCeti.exists_seq_sub_mem_pow I hfin
+    (fun N (Y : m × n → R) ↦ ((of fun i j ↦ Y (i, j))ᴴ * G * of fun i j ↦ Y (i, j)).map
+      (Ideal.Quotient.mk (I ^ N)) = B.map (Ideal.Quotient.mk (I ^ N)))
+    (fun _ hNN' hY ↦ by
+      have := congr_arg (map · (Ideal.Quotient.factor (Ideal.pow_le_pow_right hNN'))) hY
+      simpa only [map_map, Function.comp_def, Ideal.Quotient.factor_mk] using this)
+    fun N ↦ by
+      obtain ⟨X, hX⟩ := h N
+      exact ⟨fun p ↦ X p.1 p.2, hX⟩
+  obtain ⟨L, hL⟩ := TauCeti.exists_forall_sub_mem_pow I Y fun N p ↦ by
+    rw [← neg_sub]
+    exact neg_mem (hYc N.le_succ p)
+  refine ⟨of fun i j ↦ L (i, j), ?_⟩
   -- The limit solves the equation modulo every `I ^ N`, hence exactly.
-  have hmod (N : ℕ) : (Xᴴ * G * X).map (Ideal.Quotient.mk (I ^ N)) =
-      B.map (Ideal.Quotient.mk (I ^ N)) := by
+  have hmod (N : ℕ) : ((of fun i j ↦ L (i, j))ᴴ * G * of fun i j ↦ L (i, j)).map
+      (Ideal.Quotient.mk (I ^ N)) = B.map (Ideal.Quotient.mk (I ^ N)) := by
     rw [← hY N]
     refine map_mk_conjTranspose_mul_mul_eq (hpow N) G ?_
     ext i j
-    rw [map_apply, map_apply, Ideal.Quotient.mk_eq_mk_iff_sub_mem, ← neg_mem_iff, neg_sub]
-    exact hX N i j
+    rw [map_apply, map_apply, Ideal.Quotient.mk_eq_mk_iff_sub_mem]
+    exact hL N (i, j)
   ext i j
   rw [IsHausdorff.eq_iff_smodEq (I := I)]
   intro N
