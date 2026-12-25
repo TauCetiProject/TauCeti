@@ -21,9 +21,18 @@ to neighborhoods in the orbit.
 
 If an orbit in a T1 space accumulates at `x`, infinitely many elements of the acting type move the
 base point into any given neighbourhood of `x` (`AccPt.infinite_setOf_smul_mem`).
+
+Every action on the one-point space is continuous (`PUnit.continuousSMul`), so a point is a
+`G`-space for every topological monoid `G`.
 -/
 
 public section
+
+universe u in
+/-- Every action on the one-point space is continuous. -/
+instance PUnit.continuousSMul {M : Type*} [TopologicalSpace M] [SMul M PUnit.{u + 1}] :
+    ContinuousSMul M PUnit.{u + 1} :=
+  ⟨continuous_of_const fun _ _ ↦ Subsingleton.elim _ _⟩
 
 namespace MulAction
 
