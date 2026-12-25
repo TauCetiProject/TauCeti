@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.Analysis.MellinTransform
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
-import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -75,25 +75,22 @@ theorem cpow_mul_integral_exp_neg_mul_mul_cpow_mul_one_add_cpow_Ioi (a c : ℂ) 
         (∫ t : ℝ in Ioi 0, cexp (-(x * (t : ℂ))) * (t : ℂ) ^ a * (1 + (t : ℂ)) ^ c) =
       ∫ s : ℝ in Ioi 0, cexp (-(s : ℂ)) * (s : ℂ) ^ a * ((x + s : ℝ) : ℂ) ^ c := by
   have hx0 : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx.ne'
-  have hxa : (x : ℂ) ^ a ≠ 0 := cpow_ne_zero_iff.mpr (Or.inl hx0)
   have hxc : (x : ℂ) ^ c ≠ 0 := cpow_ne_zero_iff.mpr (Or.inl hx0)
-  set G : ℝ → ℂ := fun s => cexp (-(s : ℂ)) * ((s / x : ℝ) : ℂ) ^ a * (((x + s) / x : ℝ) : ℂ) ^ c
+  -- the substitution `s = x t`, as the rescaling rule of the Mellin transform at `a + 1`
+  have h := mellin_comp_mul_left
+    (fun u : ℝ ↦ cexp (-(u : ℂ)) * (((x + u) / x : ℝ) : ℂ) ^ c) (a + 1) hx
+  simp only [mellin, smul_eq_mul, add_sub_cancel_right] at h
   have hL : (∫ t : ℝ in Ioi 0, cexp (-(x * (t : ℂ))) * (t : ℂ) ^ a * (1 + (t : ℂ)) ^ c) =
-      (x : ℂ)⁻¹ * ∫ s : ℝ in Ioi 0, G s := by
-    have h := integral_comp_mul_left_Ioi G 0 hx
-    rw [mul_zero] at h
-    rw [← ofReal_inv, ← real_smul, ← h]
-    refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) => ?_
-    simp only [G]
-    rw [show x * t / x = t by field_simp, show (x + x * t) / x = 1 + t by field_simp]
+      ∫ t : ℝ in Ioi 0, (t : ℂ) ^ a *
+        (cexp (-((x * t : ℝ) : ℂ)) * (((x + x * t) / x : ℝ) : ℂ) ^ c) := by
+    refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
+    rw [show (x + x * t) / x = 1 + t by field_simp]
     push_cast
     ring
-  rw [hL, ← mul_assoc, ← integral_const_mul]
-  refine setIntegral_congr_fun measurableSet_Ioi fun s (hs : 0 < s) => ?_
-  simp only [G]
-  rw [ofReal_div, ofReal_div, div_cpow_ofReal_nonneg hs.le hx.le,
-    div_cpow_ofReal_nonneg (add_nonneg hx.le hs.le) hx.le,
-    cpow_add _ _ hx0, cpow_add _ _ hx0, cpow_one]
+  rw [hL, h, ← mul_assoc, ← cpow_add _ _ hx0, show a + c + 1 + -(a + 1) = c by ring,
+    ← integral_const_mul]
+  refine setIntegral_congr_fun measurableSet_Ioi fun s (hs : 0 < s) ↦ ?_
+  rw [ofReal_div, div_cpow_ofReal_nonneg (add_nonneg hx.le hs.le) hx.le]
   field_simp
 
 end TauCeti
