@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.Norm.Units
 
 import TauCeti.FieldTheory.Galois.FiniteIndex
 import TauCeti.FieldTheory.GaloisCohomology.Kummer.RelativeTrace
-import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.TraceVanishing
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Trace.Vanishing
 import TauCeti.RepresentationTheory.Homological.ContCohomology.InverseLimit.DegreeOne
 
 /-!
@@ -78,7 +78,7 @@ theorem explicitCoeff1_transition_eq_zero {i j k : Index F} (hij : i ≤ j) (hjk
     _ _ (fun m => ?_) (explicitCoeff1_relativeTrace_kummerCoeff_eq_zero
       i.natCast_exponent_ne_zero.isUnit hij.1 hnorm) x
   obtain ⟨c, hc⟩ := hidx
-  rw [hc, mul_comm, mul_nsmul, nsmul_kummerCoeff_eq_zero]
+  rw [hc, mul_comm, mul_nsmul, nsmul_additive_rootsOfUnity_eq_zero]
 
 /-- **A criterion for `H¹(Γ, u) = 0`**: it suffices that for every `n` invertible in `F`, every
 finite Galois extension `E / F` inside `Fˢ` has an overfield `L`, finite Galois over `F`, with

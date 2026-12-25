@@ -20,7 +20,7 @@ Galois group. Then `H¹(Γ, u) = 0` for Kaletha's profinite group `u = lim Res_{
 Every nontrivial element of `Γ` is a complex conjugation and inverts the roots of unity. So `Γ` acts
 trivially on `Coind μ_n / μ_n` and on `u`
 (`TauCeti.KalethaGroup.smul_eq_self_of_forall_smul_eq_neg`). A cocycle is then a homomorphism
-`Γ → u`, and this is zero because `Γ` has order at most two and `u` is torsion-free.
+`Γ → u`, and this is zero because `Γ` is finite and `u` is torsion-free.
 
 ## Main results
 
@@ -59,22 +59,13 @@ theorem smul_eq_self_of_forall_smul_eq_neg (g : AbsoluteGaloisGroup F) (x : Kale
   · rw [Subsingleton.elim g 1, one_smul]
 
 /-- **If the absolute Galois group has order at most two and its nontrivial element inverts the
-roots of unity, then `H¹(Γ, u) = 0`**: a cocycle is a homomorphism from a group killed by two to
-`u`, which is torsion-free. -/
+roots of unity, then `H¹(Γ, u) = 0`**: a cocycle is a homomorphism from a finite group to `u`,
+which is torsion-free. -/
 theorem subsingleton_H1_of_forall_smul_eq_neg :
     Subsingleton (H1 (AbsoluteGaloisGroup F) (KalethaGroup F)) := by
-  refine subsingleton_of_forall_eq 0 fun x => ?_
-  induction x using QuotientAddGroup.induction_on with
-  | H c =>
-    have hc : (c : AbsoluteGaloisGroup F → KalethaGroup F) = 0 := funext fun g => by
-      have h := map_pow_of_smul_eq_self_of_mem_Z1 c.property
-        (smul_eq_self_of_forall_smul_eq_neg hG hneg g) 2
-      have hg : g ^ 2 = 1 :=
-        hG.elim (fun h2 => h2 ▸ pow_card_eq_one') fun _ => Subsingleton.elim _ _
-      rw [hg, map_one_of_mem_Z1 c.property] at h
-      exact (nsmul_eq_zero_iff_right two_ne_zero).1 h.symm
-    rw [H1pi_eq_zero_iff, hc]
-    exact zero_mem _
+  have : Finite (AbsoluteGaloisGroup F) :=
+    hG.elim (fun h2 => Nat.finite_of_card_ne_zero (h2 ▸ two_ne_zero)) fun _ => inferInstance
+  exact subsingleton_H1_of_finite_of_isAddTorsionFree (smul_eq_self_of_forall_smul_eq_neg hG hneg)
 
 end Inverting
 

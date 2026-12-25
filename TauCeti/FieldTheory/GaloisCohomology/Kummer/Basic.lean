@@ -416,18 +416,10 @@ theorem finite_H1_kummerCoeff (hn : IsUnit (n : K)) [Finite (powerClassQuotient 
   Finite.of_equiv _ ((kummerIso K n hn).toEquiv.trans Multiplicative.toAdd)
 
 variable {K n} in
-/-- `n` kills the coefficients `μₙ`. -/
-@[simp]
-theorem nsmul_kummerCoeff_eq_zero (c : KummerCoeff K n) : n • c = 0 :=
-  Additive.toMul.injective <| Subtype.ext <| by
-    rw [toMul_nsmul, SubmonoidClass.coe_pow, toMul_zero, OneMemClass.coe_one]
-    exact (mem_rootsOfUnity _ _).1 c.toMul.property
-
-variable {K n} in
 /-- **`n` kills `H¹(G_K, μₙ)`**, as it kills the coefficients `μₙ`. -/
 theorem nsmul_H1_kummerCoeff_eq_zero (x : H1 (AbsoluteGaloisGroup K) (KummerCoeff K n)) :
     n • x = 0 :=
-  nsmul_H1_eq_zero nsmul_kummerCoeff_eq_zero x
+  nsmul_H1_eq_zero (nsmul_additive_rootsOfUnity_eq_zero n) x
 
 variable {K n} in
 /-- `n` kills the discrete first cohomology group with coefficients in `μₙ`. -/

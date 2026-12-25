@@ -23,8 +23,9 @@ H¹(G, Coind_V^G A) → H¹(G, Coind_U^G A),
 H¹(G, Coind_V^G M ⧸ M) → H¹(G, Coind_U^G N ⧸ N),
 ```
 
-the first of which is corestriction from `V` to `U` under Shapiro's lemma. This file gives two
-conditions under which they become trivial, as they often do after passing to a small `V`.
+the first of which is corestriction from `V` to `U` under Shapiro's lemma. The first
+condition below lifts the image of the second map to `H¹(G, Coind_U^G N)`, and the second makes the
+first map zero. Together they make the second map zero along `W ≤ V ≤ U`, for small `V` and `W`.
 
 * On `Coind ⧸ M` the obstruction to lifting a class to `H¹(G, Coind_V^G M)` lies in `H²(G, M)`, and
   the trace multiplies it by the index `[U : V]`. So if this index kills the coefficients, the
@@ -38,6 +39,9 @@ conditions under which they become trivial, as they often do after passing to a 
 
 * `TauCeti.ContCohomology.explicitCoeff1_relativeTrace_mem_range`: the first criterion.
 * `TauCeti.ContCohomology.DiscreteShortExact.explicitCoeff1_relativeTrace_eq_zero`: the second.
+* `TauCeti.ContCohomology.explicitCoeff1_relativeTrace_comp_eq_zero`: for `W ≤ V ≤ U`, the trace
+  `H¹(G, Coind_W^G M ⧸ M) → H¹(G, Coind_U^G P ⧸ P)` is zero if `[V : W]` kills the coefficients and
+  the trace `H¹(G, Coind_V^G P) → H¹(G, Coind_U^G P)` is zero.
 -/
 
 public section

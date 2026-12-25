@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.Norm.Units
 
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Norm
 import TauCeti.FieldTheory.GaloisCohomology.Hilbert90
-import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.TraceVanishing
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Trace.Vanishing
 
 /-!
 # The relative trace on the first cohomology of roots of unity

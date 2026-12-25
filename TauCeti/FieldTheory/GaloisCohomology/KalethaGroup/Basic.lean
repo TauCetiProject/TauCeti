@@ -352,8 +352,7 @@ theorem hasBasis_nhds_zero :
 @[simp]
 theorem Level.exponent_nsmul_eq_zero {i : Index F} (x : Level i) : i.exponent • x = 0 := by
   obtain ⟨f, rfl⟩ := CoindQuotient.mk_surjective x
-  have hf : i.exponent • f = 0 := DiscreteCoind.ext fun g => nsmul_kummerCoeff_eq_zero (f g)
-  rw [← map_nsmul, hf, map_zero]
+  rw [← map_nsmul, DiscreteCoind.nsmul_eq_zero (nsmul_additive_rootsOfUnity_eq_zero _), map_zero]
 
 /-- `u` has no `m`-torsion for `m` invertible in `F`: if `f : Γ ⧸ Γ_E → μ_{mn}` has constant `m`-th
 power, then the `m`-th power map to level `n` sends it to a constant. -/
