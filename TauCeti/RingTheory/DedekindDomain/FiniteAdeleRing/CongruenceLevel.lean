@@ -202,9 +202,8 @@ theorem exists_apply_sub_one_eq_mul_of_mem_principalLevel {N : Ideal R} {c : R}
   refine ⟨⟨(a : 𝔸ᶠ[R, K]) v, mem_integralAdeles.mp a.property v⟩, ?_⟩
   have hv := congrArg (fun z : integralAdeles R K ↦ (z : 𝔸ᶠ[R, K]) v) ha
   have hc : algebraMap R 𝔸ᶠ[R, K] c v = algebraMap R (v.adicCompletion K) c := by
-    rw [IsScalarTower.algebraMap_apply R K 𝔸ᶠ[R, K], algebraMap_apply,
-      IsScalarTower.algebraMap_apply R K (v.adicCompletion K)]
-    rfl
+    rw [IsScalarTower.algebraMap_apply R K 𝔸ᶠ[R, K], algebraMap_apply_eq_algebraMap,
+      ← IsScalarTower.algebraMap_apply]
   rcases eq_or_ne i j with rfl | hij
   · simpa [mul_comm, hc] using hv.symm
   · simpa [hij, mul_comm, hc] using hv.symm

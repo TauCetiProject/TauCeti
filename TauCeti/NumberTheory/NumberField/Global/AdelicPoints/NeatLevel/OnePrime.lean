@@ -38,10 +38,12 @@ tested.
 For `GLₙ` this is Serre's lemma: the principal level `K(N) ≤ GLₙ(𝔸_{K,f})` with `N ⊆ p ^ e R` is
 neat (`TauCeti.AdelicPoints.isNeatLevel_comap_principalLevel`), and it is even adelically neat, in
 the common-local-torsion sense of Pink and Lan, on every set of places containing `v`
-(`TauCeti.AdelicPoints.isAdelicallyNeatSubgroup_comap_principalLevel`). Over `ℤ` this covers the
-principal congruence subgroup of level `m ≥ 3` on every set of places containing those dividing `m`
-(`TauCeti.AdelicPoints.isAdelicallyNeatSubgroup_comap_principalLevel_int`). Level three is optimal:
-a principal level `K(N)` with `2 ∈ N` contains `-1` and is not adelically neat
+(`TauCeti.AdelicPoints.isAdelicallyNeatSubgroup_comap_principalLevel`). This covers the principal
+congruence subgroup of level a natural number `m ≥ 3` on every set of places containing a place
+above each prime factor of `m`
+(`TauCeti.AdelicPoints.isAdelicallyNeatSubgroup_comap_principalLevel_span_natCast`). Level three is
+optimal: a principal level `K(N)` with `2 ∈ N` contains `-1`, so it is not adelically neat when
+`n ≥ 1` and `2` is nonzero in `K`
 (`TauCeti.AdelicPoints.not_isAdelicallyNeatSubgroup_comap_principalLevel_of_two_mem`).
 
 The matrices congruent to `1` modulo `p ^ e` are a neighbourhood of `1`, so for `G` of finite type
@@ -63,8 +65,10 @@ index (`TauCeti.AdelicPoints.exists_isNeatLevel_le_of_commensurable`).
 * `TauCeti.AdelicPoints.isNeat_pointsAction_closureLocalProjection_of_mem_comap_principalLevel`:
   Serre's lemma at one place for the principal level `K(N)`, `N ⊆ p ^ e R`.
 * `TauCeti.AdelicPoints.isAdelicallyNeatSubgroup_comap_principalLevel`,
-  `TauCeti.AdelicPoints.isAdelicallyNeatSubgroup_comap_principalLevel_int`: principal levels are
-  adelically neat.
+  `TauCeti.AdelicPoints.isAdelicallyNeatSubgroup_comap_principalLevel_span_natCast`: principal
+  levels are adelically neat.
+* `TauCeti.AdelicPoints.finiteDiagonal_neg_one_mem_comap_principalLevel_of_two_mem`: a principal
+  level `K(N)` with `2 ∈ N` contains `-1`.
 * `TauCeti.AdelicPoints.not_isAdelicallyNeatSubgroup_comap_principalLevel_of_two_mem`: level two
   is not adelically neat.
 * `TauCeti.AdelicPoints.exists_isNeatLevel_le_of_mem_asIdeal`,
@@ -288,6 +292,25 @@ theorem isNeatLevel_comap_principalLevel (L : Type*) [Field L] [Algebra K L] (n 
     v fun _ hg ↦
       isNeat_pointsAction_closureLocalProjection_of_mem_comap_principalLevel hp hpv hpK he hN hg
 
+/-- If `2 ∈ N`, the principal level `K(N) ≤ GLₙ(𝔸_{K,f})` contains the diagonal image of the
+scalar `-1 ∈ GLₙ(K)`: it is that of `-1 ∈ GLₙ(R)`, which is congruent to `1` modulo `2`. -/
+theorem finiteDiagonal_neg_one_mem_comap_principalLevel_of_two_mem (n : ℕ) {N : Ideal R}
+    (h2 : (2 : R) ∈ N) :
+    finiteDiagonal R K _ (GeneralLinear.generalLinearToPoint (R := K) n (-1)) ∈
+      (FiniteAdeleRing.principalLevel K (Fin n) N).comap
+        (GeneralLinear.pointsMulEquiv (R := K) n).toMonoidHom := by
+  have hmem := FiniteAdeleRing.map_algebraMap_mem_principalLevel (K := K) (ι := Fin n) (N := N)
+    (g := -1) fun i j ↦ by
+      rcases eq_or_ne i j with rfl | hij
+      · simpa [sub_eq_add_neg, ← two_mul, mul_comm] using N.mul_mem_left (-1) h2
+      · simp [hij]
+  rw [Subgroup.mem_comap]
+  convert hmem using 1
+  ext i j
+  rcases eq_or_ne i j with rfl | hij
+  · simp [finiteDiagonal_def]
+  · simp [finiteDiagonal_def, hij]
+
 /-! ### Principal levels are adelically neat -/
 
 section AdelicallyNeat
@@ -324,6 +347,28 @@ theorem isAdelicallyNeatSubgroup_comap_principalLevel {T : Set (HeightOneSpectru
   exact IsAdelicallyNeat.of_isNeat hvT
     (isNeat_pointsAction_closureLocalProjection_of_mem_comap_principalLevel hp hpv hpK he hN hg)
 
+/-- **The principal congruence subgroups of level `m ≥ 3` are adelically neat.** Let `m` be a
+natural number and let `T` be a set of finite places of `K` containing a place above every prime
+factor of `m`; for `R = ℤ`, this holds for all places away from a finite set of primes not dividing
+`m`. Then the principal level `K(m) ≤ GLₙ(𝔸_{K,f})` is adelically neat on `T` on the standard
+representation: some prime power `p ^ e ≥ 3` divides `m`, with `p` an odd prime factor of `m`, or
+`p ^ e = 4` when `m` is a power of `2`. -/
+theorem isAdelicallyNeatSubgroup_comap_principalLevel_span_natCast
+    {T : Set (HeightOneSpectrum R)} (n : ℕ) {m : ℕ} (hm : 3 ≤ m)
+    (hT : ∀ ℓ : ℕ, ℓ.Prime → ℓ ∣ m → ∃ v ∈ T, (ℓ : R) ∈ v.asIdeal) :
+    letI := GeneralLinear.standardComodule K n
+    IsAdelicallyNeatSubgroup
+      (FGComoduleCat.of (R := K) (C := GeneralLinear.coordinateHopfAlgebra K n) (Fin n → K)) ι T
+      ((FiniteAdeleRing.principalLevel K (Fin n) (Ideal.span {(m : R)})).comap
+        (GeneralLinear.pointsMulEquiv (R := K) n).toMonoidHom) := by
+  obtain ⟨p, e, hp, he, hdvd⟩ := Nat.exists_prime_pow_dvd_of_three_le hm
+  obtain ⟨v, hvT, hv⟩ := hT p hp (Nat.dvd_of_pow_dvd (Nat.pos_of_ne_zero (by
+    rintro rfl
+    simp at he)) hdvd)
+  refine isAdelicallyNeatSubgroup_comap_principalLevel ι n hvT hp hv he ?_
+  rw [Ideal.span_singleton_le_span_singleton]
+  exact_mod_cast Nat.cast_dvd_cast (α := R) hdvd
+
 /-- **Level two is not adelically neat.** If `2 ∈ N` and `2 ≠ 0` in `L`, the principal level
 `K(N) ≤ GLₙ(𝔸_{K,f})`, `n ≥ 1`, is not adelically neat on the standard representation, on any set
 of places: it contains the diagonal image of the scalar `-1`. So the bound `3 ≤ p ^ e` in
@@ -334,45 +379,11 @@ theorem not_isAdelicallyNeatSubgroup_comap_principalLevel_of_two_mem [NeZero (2 
     ¬IsAdelicallyNeatSubgroup
       (FGComoduleCat.of (R := K) (C := GeneralLinear.coordinateHopfAlgebra K n) (Fin n → K)) ι T
       ((FiniteAdeleRing.principalLevel K (Fin n) N).comap
-        (GeneralLinear.pointsMulEquiv (R := K) n).toMonoidHom) := fun hN ↦ by
-  refine not_isAdelicallyNeat_finiteDiagonal_neg_one (n := n)
-    (isAdelicallyNeatSubgroup_def.mp hN _ ?_)
-  -- The diagonal image of `-1 ∈ GLₙ(K)` is that of `-1 ∈ GLₙ(R)`, which is `1` modulo `2`.
-  have hmem := FiniteAdeleRing.map_algebraMap_mem_principalLevel (K := K) (ι := Fin n) (N := N)
-    (g := -1) fun i j ↦ by
-      rcases eq_or_ne i j with rfl | hij
-      · simpa [sub_eq_add_neg, ← two_mul, mul_comm] using N.mul_mem_left (-1) h2
-      · simp [hij]
-  rw [Subgroup.mem_comap]
-  convert hmem using 1
-  ext i j
-  rcases eq_or_ne i j with rfl | hij
-  · simp [finiteDiagonal_def]
-  · simp [finiteDiagonal_def, hij]
+        (GeneralLinear.pointsMulEquiv (R := K) n).toMonoidHom) := fun hN ↦
+  not_isAdelicallyNeat_finiteDiagonal_neg_one (n := n) (isAdelicallyNeatSubgroup_def.mp hN _
+    (finiteDiagonal_neg_one_mem_comap_principalLevel_of_two_mem n h2))
 
 end AdelicallyNeat
-
-/-- **The principal congruence subgroups of level `m ≥ 3` are adelically neat.** Over `ℤ`, let `T`
-be a set of finite places containing every place dividing `m`, for instance all places away from a
-finite set of primes not dividing `m`. Then the principal level `K(m) ≤ GLₙ(𝔸_{ℚ,f})` is
-adelically neat on `T` on the standard representation: some prime power `p ^ e ≥ 3` divides `m`,
-an odd prime factor of `m` or `4` when `m` is a power of `2`. -/
-theorem isAdelicallyNeatSubgroup_comap_principalLevel_int {L : Type*} [Field L] [Algebra ℚ L]
-    (ι : ∀ v : HeightOneSpectrum ℤ, L →ₐ[ℚ] AlgebraicClosure (v.adicCompletion ℚ))
-    {T : Set (HeightOneSpectrum ℤ)} (n : ℕ) {m : ℕ} (hm : 3 ≤ m)
-    (hT : ∀ ℓ : ℕ, ℓ.Prime → ℓ ∣ m → ∃ v ∈ T, (ℓ : ℤ) ∈ v.asIdeal) :
-    letI := GeneralLinear.standardComodule ℚ n
-    IsAdelicallyNeatSubgroup
-      (FGComoduleCat.of (R := ℚ) (C := GeneralLinear.coordinateHopfAlgebra ℚ n) (Fin n → ℚ)) ι T
-      ((FiniteAdeleRing.principalLevel ℚ (Fin n) (Ideal.span {(m : ℤ)})).comap
-        (GeneralLinear.pointsMulEquiv (R := ℚ) n).toMonoidHom) := by
-  obtain ⟨p, e, hp, he, hdvd⟩ := Nat.exists_prime_pow_dvd_of_three_le hm
-  obtain ⟨v, hvT, hv⟩ := hT p hp (Nat.dvd_of_pow_dvd (Nat.pos_of_ne_zero (by
-    rintro rfl
-    simp at he)) hdvd)
-  refine isAdelicallyNeatSubgroup_comap_principalLevel ι n hvT hp (mod_cast hv) he ?_
-  rw [Ideal.span_singleton_le_span_singleton]
-  exact_mod_cast hdvd
 
 section Existence
 

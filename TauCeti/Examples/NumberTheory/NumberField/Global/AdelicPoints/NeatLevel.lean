@@ -64,13 +64,8 @@ example [NeZero (2 : L)] (n : ℕ) [NeZero n] :
       (GeneralLinear.pointsMulEquiv (R := K) n).toMonoidHom) := by
   refine fun h ↦ GeneralLinear.not_isNeatPoint_diagGL_of_eq_neg_one (k := K) (d := fun _ ↦ -1)
     (i := (0 : Fin n)) rfl (isNeatLevel_iff.mp h 1 _ ?_)
-  -- The diagonal image of `-1 ∈ GLₙ(K)` is that of `-1 ∈ GLₙ(R)`.
-  have hmem := FiniteAdeleRing.map_algebraMap_mem_principalLevel (K := K) (ι := Fin n)
-    (N := Ideal.span {(2 : R)}) (g := -1) fun i j ↦ by
-      rcases eq_or_ne i j with rfl | hij
-      · simpa [Ideal.mem_span_singleton] using ⟨-1, by ring⟩
-      · simp [hij]
-  rw [levelArithmetic_one, Subgroup.mem_comap, Subgroup.mem_comap]
-  convert hmem using 1
+  rw [levelArithmetic_one, Subgroup.mem_comap]
+  convert finiteDiagonal_neg_one_mem_comap_principalLevel_of_two_mem (K := K) n
+    (Ideal.mem_span_singleton_self (2 : R)) using 3
   ext i j
-  rcases eq_or_ne i j with rfl | hij <;> simp [finiteDiagonal_def, *]
+  rcases eq_or_ne i j with rfl | hij <;> simp [*]
