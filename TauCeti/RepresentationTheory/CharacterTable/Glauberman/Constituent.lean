@@ -66,13 +66,10 @@ private theorem exists_restrict_glaubermanStep_eq_add {p : ℕ} [Fact p.Prime] {
         (fun x : FixedPoints.subgroup T Γ ↦ μ x) + W.character := by
   have hle : FixedPoints.subgroup T Γ ≤ FixedPoints.subgroup U Γ :=
     fixedPoints_subgroup_antitone S Γ hUT
-  obtain ⟨V, hV⟩ := irreducibleCharacters_subset_range
-    (glaubermanStep_mem_irreducibleCharacters hUT hcop hμ)
-  let R : FDRep k (FixedPoints.subgroup T Γ) := FDRep.of (V.ρ.comp (inclusion hle))
-  have hR : R.character = fun x : FixedPoints.subgroup T Γ ↦ glaubermanStep U T μ x := by
-    funext x
-    simpa only [R, FDRep.character_of, Representation.character_comp, Function.comp_apply,
-      FDRep.character_ρ, coe_inclusion] using congrFun hV (inclusion hle x)
+  obtain ⟨R, hR⟩ := comp_mem_range_character (inclusion hle)
+    (irreducibleCharacters_subset_range (glaubermanStep_mem_irreducibleCharacters hUT hcop hμ))
+  replace hR : R.character = fun x : FixedPoints.subgroup T Γ ↦ glaubermanStep U T μ x := by
+    simpa only [Function.comp_def, coe_inclusion] using hR
   obtain ⟨ε, W, hW⟩ := glaubermanStep_exists_sub_smul_eq_nsmul_character hp hcop hμ
   rw [← hR] at hW ⊢
   refine (R.finsum_character_mul_inv_ne_zero_iff_exists_eq_add hμ).1 fun h0 ↦ ?_
@@ -139,14 +136,14 @@ theorem exists_restrict_glaubermanStage_eq_add (hcop : (Nat.card Γ).Coprime (Na
     have hle : FixedPoints.subgroup S Γ ≤ FixedPoints.subgroup (s i.succ) Γ := by
       rw [← FixedPoints.subgroup_top S Γ]
       exact fixedPoints_subgroup_antitone S Γ le_top
-    refine ⟨W₀ ⊞ FDRep.of (W₁.ρ.comp (inclusion hle)), ?_⟩
+    obtain ⟨W₂, h₂⟩ := comp_mem_range_character (inclusion hle) ⟨W₁, rfl⟩
+    refine ⟨W₀ ⊞ W₂, ?_⟩
     funext x
     have hx₀ := congrFun h₀ x
     have hx₁ := congrFun h₁ (inclusion hle x)
     simp only [Pi.add_apply, coe_inclusion] at hx₀ hx₁
     simp only [glaubermanStage_castSucc, hx₁, hx₀, FDRep.char_biprod, Pi.add_apply,
-      FDRep.character_of, Representation.character_comp, Function.comp_apply, FDRep.character_ρ,
-      add_assoc]
+      h₂, Function.comp_apply, add_assoc]
 
 /-- **The correspondent is a constituent of the restriction** (Glauberman 1968, Theorem 5 (d)): for
 `S` solvable of order coprime to `|Γ|`, the lift `Λ(θ)` lies over `θ`. -/
@@ -156,11 +153,12 @@ theorem glaubermanLift_mem_irreducibleCharactersOver (hcop : (Nat.card Γ).Copri
   have := s.finite
   refine mem_irreducibleCharactersOver.2
     ⟨s.glaubermanLift_mem_irreducibleCharacters hcop hθ, ?_⟩
-  obtain ⟨R, hR⟩ := s.exists_restrict_glaubermanLift_character hcop hθ
+  obtain ⟨R, hR⟩ := comp_mem_range_character (FixedPoints.subgroup S Γ).subtype
+    (irreducibleCharacters_subset_range (s.glaubermanLift_mem_irreducibleCharacters hcop hθ))
   have h := (R.finsum_character_mul_inv_ne_zero_iff_exists_eq_add hθ).2 <| by
     rw [hR, ← glaubermanStage_zero]
     exact s.exists_restrict_glaubermanStage_eq_add hcop hθ 0
-  simpa only [hR] using h
+  simpa only [hR, Function.comp_apply, Subgroup.subtype_apply] using h
 
 /-- **`Λ(θ)` restricts to `θ` exactly when its restriction to `C_Γ(S)` is irreducible.** -/
 theorem restrict_glaubermanLift_eq_iff (hcop : (Nat.card Γ).Coprime (Nat.card S))

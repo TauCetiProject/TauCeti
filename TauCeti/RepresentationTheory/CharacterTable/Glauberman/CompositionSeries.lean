@@ -334,20 +334,6 @@ theorem glaubermanLift_mem_irreducibleCharacters (hcop : (Nat.card Γ).Coprime (
   rw [restrict_mem_irreducibleCharacters_congr s.fixedPoints_subgroup_apply_zero] at h
   exact (topEquiv (G := Γ)).comp_mem_irreducibleCharacters_iff.1 h
 
-/-- The restriction of a Glauberman lift to `C_Γ(S)` is afforded by a finite-dimensional
-representation. -/
-theorem exists_restrict_glaubermanLift_character (hcop : (Nat.card Γ).Coprime (Nat.card S))
-    {θ : FixedPoints.subgroup S Γ → k}
-    (hθ : θ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ)) :
-    ∃ R : FDRep k (FixedPoints.subgroup S Γ),
-      R.character = fun x : FixedPoints.subgroup S Γ ↦ s.glaubermanLift θ x := by
-  obtain ⟨V, hV⟩ := irreducibleCharacters_subset_range
-    (s.glaubermanLift_mem_irreducibleCharacters hcop hθ)
-  refine ⟨(FixedPoints.subgroup S Γ).resFDRep V, ?_⟩
-  funext x
-  simpa only [Subgroup.resFDRep, FDRep.character_actionRes, Function.comp_apply,
-    Subgroup.subtype_apply] using congrFun hV (x : Γ)
-
 /-- **Glauberman's construction is injective** on the irreducible characters of `C_Γ(S)`, for `S`
 solvable of order coprime to `|Γ|` and any composition series of `S`. -/
 theorem glaubermanLift_injOn (hcop : (Nat.card Γ).Coprime (Nat.card S)) :

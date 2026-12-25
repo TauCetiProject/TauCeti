@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.CompositionSeries
 import TauCeti.GroupTheory.Solvable.Composition.Series
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Constituent
-import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Degree.Bound
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Independence
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.PGroup
 
@@ -41,8 +40,6 @@ without it, as the constituent of the restriction whose multiplicity is prime to
   groups of prime order.
 * `TauCeti.glaubermanDegreeDivisibility_iff_forall_constituent`: the same reduction, with the
   correspondent described by its multiplicity in the restriction.
-* `TauCeti.GlaubermanDegreeDivisibility.exists_eq_nat_mul_and_index_mul_eq_nat_mul`: together with
-  the degree bound, `θ(1) ∣ Λ(θ)(1) ∣ |Γ : C_Γ(S)| θ(1)`.
 
 ## References
 
@@ -155,18 +152,5 @@ theorem glaubermanDegreeDivisibility_iff_forall_constituent :
       cyclicCorrespondentInv_cyclicCorrespondent hcop hχ] at hm
     exact h _ hθ m hm
       ((not_dvd_restrict_pairing_iff_eq_cyclicCorrespondent hp hcop hχ hθ hm).2 rfl)
-
-/-- **Degree-divisibility and the degree bound together**: if Glauberman degree-divisibility holds,
-then `θ(1)` divides `Λ(θ)(1)`, which divides `|Γ : C_Γ(S)| θ(1)`. -/
-theorem GlaubermanDegreeDivisibility.exists_eq_nat_mul_and_index_mul_eq_nat_mul
-    (h : GlaubermanDegreeDivisibility.{u, v, w} k) {Γ : Type u} {S : Type v} [Group Γ] [Group S]
-    [Finite Γ] [MulDistribMulAction S Γ] [Group.IsSolvable S]
-    (hcop : (Nat.card Γ).Coprime (Nat.card S)) (s : GroupCompositionSeries S)
-    {θ : FixedPoints.subgroup S Γ → k}
-    (hθ : θ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ)) :
-    (∃ q : ℕ, s.glaubermanLift θ 1 = q * θ 1) ∧
-      ∃ r : ℕ, ((FixedPoints.subgroup S Γ).index : k) * θ 1 = r * s.glaubermanLift θ 1 :=
-  have := s.finite
-  ⟨h Γ S hcop s θ hθ, s.index_mul_apply_one_eq_nat_mul_glaubermanLift hcop hθ⟩
 
 end TauCeti
