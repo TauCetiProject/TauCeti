@@ -452,21 +452,14 @@ theorem cohomologyEnd_comp (h : IsDGAlgebra 𝒜 d) (f g : A →+ A)
 theorem cohomologyEnd_iterate (h : IsDGAlgebra 𝒜 d) (f : A →+ A) (hf : ∀ a, d (f a) = f (d a))
     (n : ℕ) {g : A →+ A} (hg : ∀ a, d (g a) = g (d a)) (hfg : ⇑g = f^[n]) :
     ⇑(h.cohomologyEnd g hg) = (h.cohomologyEnd f hf)^[n] := by
-  induction n generalizing g with
-  | zero =>
-    have hg' : g = .id A := AddMonoidHom.ext fun a ↦ by simp [hfg]
-    rw [h.cohomologyEnd_congr hg (fun a ↦ by simp) hg', cohomologyEnd_id, AddMonoidHom.coe_id,
-      Function.iterate_zero]
-  | succ n ih =>
-    -- The `n`-fold iterate of `f` as an additive map.
-    obtain ⟨e, he⟩ : ∃ e : A →+ A, ⇑e = f^[n] :=
-      ⟨(show AddMonoid.End A from f) ^ n, AddMonoid.End.coe_pow _ _ n⟩
-    have hsemi : Function.Semiconj d f f := hf
-    have hde (a : A) : d (e a) = e (d a) := by rw [he, hsemi.iterate_right n a]
-    have hg' : g = f.comp e :=
-      AddMonoidHom.ext fun a ↦ by simp [hfg, he, Function.iterate_succ_apply']
-    rw [h.cohomologyEnd_congr hg (fun a ↦ by simp [hf, hde]) hg', h.cohomologyEnd_comp f e hf hde,
-      AddMonoidHom.coe_comp, ih hde he, Function.iterate_succ']
+  funext x
+  obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective x
+  have h₁ : Function.Semiconj (Ideal.Quotient.mk h.boundaries.asIdeal)
+      (h.cyclesEnd f hf) (h.cohomologyEnd f hf) := fun z ↦ (h.cohomologyEnd_mk f hf z).symm
+  have h₂ : Function.Semiconj (Subtype.val : h.cycles → A) (h.cyclesEnd f hf) f :=
+    h.coe_cyclesEnd f hf
+  rw [h.cohomologyEnd_mk, ← h₁.iterate_right n z]
+  exact congrArg _ (Subtype.ext ((congrFun hfg z).trans (h₂.iterate_right n z).symm))
 
 end IsDGAlgebra
 

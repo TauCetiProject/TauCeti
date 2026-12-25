@@ -24,8 +24,6 @@ gives the single-chart affine Gauss–Manin action on relative de Rham cohomolog
 
 ## Main definitions
 
-* `Derivation.deRhamLieDerivCycle`: the restriction of `δ.deRhamLieDeriv hδ` to cycles of
-  `TauCeti.KaehlerDeRham.isDGAlgebra R S`.
 * `Derivation.deRhamCohomologyLieDeriv`: the induced additive endomorphism on
   `(TauCeti.KaehlerDeRham.isDGAlgebra R S).Cohomology`.
 
@@ -66,36 +64,13 @@ noncomputable section
 
 variable {k R S : Type*} [CommRing k] [CommRing R] [CommRing S] [Algebra k S] [Algebra R S]
 
-/-- The Lie derivative along `δ` restricts to an additive endomorphism of the cycles of
-`TauCeti.KaehlerDeRham.isDGAlgebra R S`. -/
-def deRhamLieDerivCycle (δ : Derivation k S S)
-    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) :
-    (isDGAlgebra R S).cycles →+ (isDGAlgebra R S).cycles :=
-  (isDGAlgebra R S).cyclesEnd (δ.deRhamLieDeriv hδ).toAddMonoidHom (extDeriv_deRhamLieDeriv δ hδ)
-
-/-- `deRhamLieDerivCycle` is the restriction of `deRhamLieDeriv` via `IsDGAlgebra.cyclesEnd`. -/
-theorem deRhamLieDerivCycle_eq_cyclesEnd (δ : Derivation k S S)
-    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) :
-    δ.deRhamLieDerivCycle hδ =
-      (isDGAlgebra R S).cyclesEnd (δ.deRhamLieDeriv hδ).toAddMonoidHom
-        (extDeriv_deRhamLieDeriv δ hδ) :=
-  (rfl)
-
-/-- The underlying form of `δ.deRhamLieDerivCycle hδ ω` is `δ.deRhamLieDeriv hδ ω.val`. -/
-@[simp]
-theorem coe_deRhamLieDerivCycle (δ : Derivation k S S)
-    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0)
-    (ω : (isDGAlgebra R S).cycles) :
-    (δ.deRhamLieDerivCycle hδ ω : ExteriorAlgebra S Ω[S⁄R]) = δ.deRhamLieDeriv hδ ω.val :=
-  (isDGAlgebra R S).coe_cyclesEnd _ _ ω
-
 /-- The Lie derivative along `δ` descends to an additive endomorphism of relative algebraic
 de Rham cohomology `(TauCeti.KaehlerDeRham.isDGAlgebra R S).Cohomology`. -/
 def deRhamCohomologyLieDeriv (δ : Derivation k S S)
     (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) :
     (isDGAlgebra R S).Cohomology →+ (isDGAlgebra R S).Cohomology :=
   (isDGAlgebra R S).cohomologyEnd (δ.deRhamLieDeriv hδ).toAddMonoidHom
-    (extDeriv_deRhamLieDeriv δ hδ)
+    (fun a ↦ by simpa only [LinearMap.toAddMonoidHom_coe] using extDeriv_deRhamLieDeriv δ hδ a)
 
 /-- `deRhamCohomologyLieDeriv` is the cohomology endomorphism induced by `deRhamLieDeriv`
 via `IsDGAlgebra.cohomologyEnd`. -/
@@ -103,17 +78,21 @@ theorem deRhamCohomologyLieDeriv_eq_cohomologyEnd (δ : Derivation k S S)
     (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) :
     δ.deRhamCohomologyLieDeriv hδ =
       (isDGAlgebra R S).cohomologyEnd (δ.deRhamLieDeriv hδ).toAddMonoidHom
-        (extDeriv_deRhamLieDeriv δ hδ) :=
+        (fun a ↦ by
+          simpa only [LinearMap.toAddMonoidHom_coe] using extDeriv_deRhamLieDeriv δ hδ a) :=
   (rfl)
 
 /-- On the cohomology class of a cycle `ω`, `deRhamCohomologyLieDeriv` acts by applying
-`deRhamLieDerivCycle` to `ω`. -/
+`IsDGAlgebra.cyclesEnd` to `ω`. -/
 @[simp]
 theorem deRhamCohomologyLieDeriv_mk (δ : Derivation k S S)
     (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0)
     (ω : (isDGAlgebra R S).cycles) :
     δ.deRhamCohomologyLieDeriv hδ (Ideal.Quotient.mk (isDGAlgebra R S).boundaries.asIdeal ω) =
-      Ideal.Quotient.mk (isDGAlgebra R S).boundaries.asIdeal (δ.deRhamLieDerivCycle hδ ω) :=
+      Ideal.Quotient.mk (isDGAlgebra R S).boundaries.asIdeal
+        ((isDGAlgebra R S).cyclesEnd (δ.deRhamLieDeriv hδ).toAddMonoidHom
+          (fun a ↦ by
+            simpa only [LinearMap.toAddMonoidHom_coe] using extDeriv_deRhamLieDeriv δ hδ a) ω) :=
   (isDGAlgebra R S).cohomologyEnd_mk _ _ ω
 
 /-- `deRhamCohomologyLieDeriv` depends only on the derivation, not on the lift-condition proof. -/
@@ -181,31 +160,21 @@ theorem deRhamCohomologyLieDeriv_sub {δ₁ δ₂ : Derivation k S S}
     (h₁ : ∀ r : R, KaehlerDifferential.D R S (δ₁ (algebraMap R S r)) = 0)
     (h₂ : ∀ r : R, KaehlerDifferential.D R S (δ₂ (algebraMap R S r)) = 0) :
     (δ₁ - δ₂).deRhamCohomologyLieDeriv (D_sub_algebraMap_eq_zero h₁ h₂) =
-      δ₁.deRhamCohomologyLieDeriv h₁ - δ₂.deRhamCohomologyLieDeriv h₂ := by
-  rw [deRhamCohomologyLieDeriv_congr _ (D_add_algebraMap_eq_zero h₁ (D_neg_algebraMap_eq_zero h₂))
-    (sub_eq_add_neg δ₁ δ₂), deRhamCohomologyLieDeriv_add h₁ (D_neg_algebraMap_eq_zero h₂),
-    deRhamCohomologyLieDeriv_neg h₂, ← sub_eq_add_neg]
+      δ₁.deRhamCohomologyLieDeriv h₁ - δ₂.deRhamCohomologyLieDeriv h₂ :=
+  ((isDGAlgebra R S).cohomologyEnd_congr _ _
+    (AddMonoidHom.ext fun _ ↦ by simp [deRhamLieDeriv_sub h₁ h₂])).trans
+    ((isDGAlgebra R S).cohomologyEnd_sub _ _ _ _)
 
 /-- `deRhamCohomologyLieDeriv` respects finite sums of derivations. -/
 theorem deRhamCohomologyLieDeriv_sum {ι : Type*} (t : Finset ι) (δ : ι → Derivation k S S)
     (hδ : ∀ i ∈ t, ∀ r : R, KaehlerDifferential.D R S (δ i (algebraMap R S r)) = 0) :
     (∑ i ∈ t, δ i).deRhamCohomologyLieDeriv (D_sum_algebraMap_eq_zero t δ hδ) =
-      ∑ i ∈ t.attach, (δ i.val).deRhamCohomologyLieDeriv (hδ i.val i.property) := by
-  classical
-  induction t using Finset.induction with
-  | empty =>
-    rw [deRhamCohomologyLieDeriv_congr _ (fun r ↦ by simp) Finset.sum_empty,
-      deRhamCohomologyLieDeriv_zero, Finset.attach_empty, Finset.sum_empty]
-  | insert a s ha ih =>
-    have hδa := hδ a (Finset.mem_insert_self a s)
-    have hδs : ∀ i ∈ s, ∀ r : R, KaehlerDifferential.D R S (δ i (algebraMap R S r)) = 0 :=
-      fun i hi ↦ hδ i (Finset.mem_insert_of_mem hi)
-    rw [deRhamCohomologyLieDeriv_congr _
-      (D_add_algebraMap_eq_zero hδa (D_sum_algebraMap_eq_zero s δ hδs)) (Finset.sum_insert ha),
-      deRhamCohomologyLieDeriv_add hδa (D_sum_algebraMap_eq_zero s δ hδs), ih hδs,
-      Finset.attach_insert, Finset.sum_insert (by simp [ha]), Finset.sum_image]
-    rintro ⟨x, _⟩ _ ⟨y, _⟩ _ h
-    exact Subtype.ext (by simpa using h)
+      ∑ i ∈ t.attach, (δ i.val).deRhamCohomologyLieDeriv (hδ i.val i.property) :=
+  Ideal.Quotient.addMonoidHom_ext fun ω ↦ by
+    simp only [deRhamCohomologyLieDeriv_mk, FunLike.coe_sum, Finset.sum_apply, ← map_sum]
+    refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
+    simp only [TauCeti.IsDGAlgebra.coe_cyclesEnd, AddSubmonoidClass.coe_finsetSum,
+      LinearMap.toAddMonoidHom_coe, deRhamLieDeriv_sum t δ hδ, LinearMap.sum_apply]
 
 /-- The Lie bracket of derivations maps to the commutator of their actions on de Rham
 cohomology. -/
