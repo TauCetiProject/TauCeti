@@ -176,7 +176,7 @@ theorem exists_hilbertBasis_nat_isDirichletEigenvalue_laplacian_monotone
     hOmega_nonempty).elim fun basis h ↦ h.elim fun kappa h ↦ h.elim fun u h ↦
       ⟨basis, kappa, u, ?_, h.1, h.2.1, ?_, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1⟩
   · simpa only [h.2.2.1] using
-      firstDirichletEigenvalue_pos hcoeff hcoercive hOmega hsymm hOmega_nonempty
+      firstDirichletEigenvalue_pos hcoeff hcoercive hOmega_nonempty
   · simpa only [h.2.2.1] using
       isGreatest_firstDirichletEigenvalue hcoeff hcoercive hsymm hOmega_nonempty
 
