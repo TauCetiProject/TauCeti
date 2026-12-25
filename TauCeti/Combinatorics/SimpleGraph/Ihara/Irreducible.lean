@@ -254,13 +254,9 @@ has more edges than vertices. -/
 theorem card_lt_card_edgeFinset_of_isIrreducible_hashimotoMatrix [Nonempty V]
     (hB : (G.hashimotoMatrix R).IsIrreducible) (h2 : ∀ v, 2 ≤ G.degree v) :
     Fintype.card V < #G.edgeFinset := by
-  by_contra he
-  refine not_isIrreducible_hashimotoMatrix_of_isRegularOfDegree_two (fun v => ?_) hB
-  have hsum : ∑ _v : V, 2 = ∑ v, G.degree v := by
-    refine le_antisymm (sum_le_sum fun v _ => h2 v) ?_
-    rw [sum_degrees_eq_twice_card_edges, sum_const, card_univ, smul_eq_mul]
-    lia
-  exact ((sum_eq_sum_iff_of_le fun v _ => h2 v).mp hsum v (mem_univ v)).symm
+  have := card_mul_lt_two_mul_card_edgeFinset h2 fun hreg =>
+    not_isIrreducible_hashimotoMatrix_of_isRegularOfDegree_two hreg hB
+  lia
 
 /-- **The irreducibility criterion for the Hashimoto matrix.** For a graph with at least one
 vertex and no isolated vertex, the Hashimoto matrix is irreducible if and only if the graph is
