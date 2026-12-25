@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Normal
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Curvature.Volume
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Data.ENNReal.Mul
 import TauCeti.Geometry.Manifold.Riemannian.TangentSpace
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
@@ -50,45 +51,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 omit [IsRiemannianManifold I M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M] in
-/-- The radial model density is positive inside a normal ball with a radial Ricci bound. -/
-private theorem curvatureSine_pow_pos_of_ricci
-    (h : IsNormalDomain I M p U) {R κ : ℝ}
-    (hsub : Metric.ball (0 : TangentSpace I p) R ⊆ U)
-    (hRic : ∀ v ∈ Metric.ball (0 : TangentSpace I p) R, ∀ t ∈ Ioo (0 : ℝ) 1,
-      ((Module.finrank ℝ E - 1 : ℕ) : ℝ) * κ * ‖v‖ ^ 2 ≤
-        (leviCivitaConnection I M).ricciTensor (riemannianExp I M p (t • v))
-          (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (t • v) v)
-          (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (t • v) v))
-    {r : ℝ} (hr : r ∈ Ioo 0 R) : 0 < curvatureSine κ r ^ (Module.finrank ℝ E - 1) := by
-  by_cases hd : 1 < Module.finrank ℝ E
-  · exact pow_pos (curvatureSine_pos hr.1 fun hκ ↦
-      hr.2.trans_le (h.le_pi_div_sqrt_of_ball_of_ricci hd hsub hRic hκ)) _
-  · simp only [Nat.sub_eq_zero_of_le (Nat.le_of_not_gt hd), pow_zero, zero_lt_one]
-
-omit [IsRiemannianManifold I M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M] in
-/-- The positive model volume of a normal ball is the radial lower integral of its density. -/
-private theorem modelBallVolume_pos_and_eq_lintegral_of_ricci
-    (h : IsNormalDomain I M p U) (hdim : 0 < Module.finrank ℝ E) {R κ : ℝ}
-    (hsub : Metric.ball (0 : TangentSpace I p) R ⊆ U)
-    (hRic : ∀ v ∈ Metric.ball (0 : TangentSpace I p) R, ∀ t ∈ Ioo (0 : ℝ) 1,
-      ((Module.finrank ℝ E - 1 : ℕ) : ℝ) * κ * ‖v‖ ^ 2 ≤
-        (leviCivitaConnection I M).ricciTensor (riemannianExp I M p (t • v))
-          (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (t • v) v)
-          (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (t • v) v))
-    {r : ℝ} (hr : r ∈ Ioc 0 R) : 0 < modelBallVolume κ (Module.finrank ℝ E) r ∧
-      ENNReal.ofReal (modelBallVolume κ (Module.finrank ℝ E) r) =
-        ∫⁻ t in Ioo 0 r, ENNReal.ofReal (curvatureSine κ t ^ (Module.finrank ℝ E - 1)) := by
-  by_cases hn : Module.finrank ℝ E = 1
-  · refine ⟨?_, ?_⟩
-    · simpa only [hn, modelBallVolume_one_dim] using hr.1
-    · simpa only [hn, modelBallVolume_one_dim, Nat.sub_self, pow_zero] using
-        ofReal_modelBallVolume_eq_lintegral_Ioo (κ := 0) 1 hr.1.le (by simp)
-  · have hbound (hκ : 0 < κ) := hr.2.trans
-      (h.le_pi_div_sqrt_of_ball_of_ricci (by omega : 1 < Module.finrank ℝ E) hsub hRic hκ)
-    exact ⟨modelBallVolume_pos _ hr.1 hbound,
-      ofReal_modelBallVolume_eq_lintegral_Ioo _ hr.1.le hbound⟩
-
-omit [IsRiemannianManifold I M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M] in
 /-- The polar Jacobian ratio decreases on a unit normal ray under the radial Ricci bound. -/
 private theorem antitoneOn_polarJacobianRatio_of_ricci
     (h : IsNormalDomain I M p U) {v : TangentSpace I p} (hv : ‖v‖ = 1) {R κ : ℝ}
@@ -126,12 +88,11 @@ private theorem antitoneOn_polarJacobianRatio_of_ricci
     h.antitoneOn_pow_mul_normDet_mfderiv_riemannianExp_smul_div_curvatureSine_pow_of_ricci
       v hseg hray ⟨hs.1, hst.trans htb.le⟩
       ⟨ht.1, htb.le⟩ hst
-  have hwpos (x : ℝ) (hx : x ∈ Ioo 0 R) := h.curvatureSine_pow_pos_of_ricci hsub hRic hx
+  have hwpos (x : ℝ) (hx : x ∈ Ioo 0 R) := curvatureSine_pow_pos _ hx.1
+    fun hd hk ↦ hx.2.trans_le (h.le_pi_div_sqrt_of_ball_of_ricci hd hsub hRic hk)
   dsimp only
-  rw [← ENNReal.ofReal_mul (pow_nonneg ht.1.le _),
-    ← ENNReal.ofReal_mul (pow_nonneg hs.1.le _), ← ENNReal.ofReal_div_of_pos (hwpos t ht),
-    ← ENNReal.ofReal_div_of_pos (hwpos s hs)]
-  exact ENNReal.ofReal_le_ofReal hmono
+  exact ENNReal.ofReal_mul_div_le_of_le (pow_nonneg ht.1.le _) (pow_nonneg hs.1.le _)
+    (hwpos t ht) (hwpos s hs) hmono
 
 /-- **Normal-ball Bishop–Gromov comparison.** In positive dimension under a radial Ricci
 lower bound, the ratio of the volume of a ball to `modelBallVolume` is antitone on positive
@@ -158,13 +119,16 @@ theorem antitoneOn_riemannianVolume_ball_div_modelBallVolume_of_ricci
       (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (A (t • (u : F)))).toLinearMap)
   have hw : Measurable w := ((contDiff_curvatureSine κ).continuous.pow _).measurable.ennreal_ofReal
   -- Identify the positive model volume and the normal-ball volume as radial integrals.
-  have hwpos (x : ℝ) (hx : x ∈ Ioo 0 R) := h.curvatureSine_pow_pos_of_ricci hsub hRic hx
-  have hmodelData (r : ℝ) (hr : r ∈ Ioc 0 R) :=
-    h.modelBallVolume_pos_and_eq_lintegral_of_ricci hdim hsub hRic hr
+  have hwpos (x : ℝ) (hx : x ∈ Ioo 0 R) := curvatureSine_pow_pos _ hx.1
+    fun hd hk ↦ hx.2.trans_le (h.le_pi_div_sqrt_of_ball_of_ricci hd hsub hRic hk)
+  have hbound (r : ℝ) (hr : r ∈ Ioc 0 R) (hd : 1 < n) (hk : 0 < κ) :=
+    hr.2.trans (h.le_pi_div_sqrt_of_ball_of_ricci hd hsub hRic hk)
   have hmodel (r : ℝ) (hr : r ∈ Ioc 0 R) :
-      ENNReal.ofReal (modelBallVolume κ n r) = ∫⁻ t in Ioo 0 r, w t := (hmodelData r hr).2
+      ENNReal.ofReal (modelBallVolume κ n r) = ∫⁻ t in Ioo 0 r, w t :=
+    ofReal_modelBallVolume_eq_lintegral_Ioo n hr.1.le (hbound r hr)
   have hmodelpos (r : ℝ) (hr : r ∈ Ioc 0 R) :
-      ENNReal.ofReal (modelBallVolume κ n r) ≠ 0 := (ENNReal.ofReal_pos.mpr (hmodelData r hr).1).ne'
+      ENNReal.ofReal (modelBallVolume κ n r) ≠ 0 :=
+    (ENNReal.ofReal_pos.mpr (modelBallVolume_pos n hr.1 (hbound r hr))).ne'
   have hvol (r : ℝ) (hr : r ∈ Ioc 0 R) : riemannianVolume I M (Metric.ball p r) =
       ∫⁻ u : Metric.sphere (0 : F) 1, (∫⁻ t in Ioo (0 : ℝ) r, f u t)
         ∂(volume : Measure F).toSphere := by
@@ -177,19 +141,13 @@ theorem antitoneOn_riemannianVolume_ball_div_modelBallVolume_of_ricci
     rw [A.map_smul, A.map_smul]
     exact h.antitoneOn_polarJacobianRatio_of_ricci
       (by rw [A.norm_map, mem_sphere_zero_iff_norm.mp u.property]) hsub hRic hs ht hst
-  -- Compare the integral ratios on each ray, then integrate over the sphere.
   intro s hs t ht hst
-  have hmono (u : Metric.sphere (0 : F) 1) := antitoneOn_setLIntegral_Ioo_div
-    (μ := volume) (a := 0) hw
-    (fun x hx ↦ (ENNReal.ofReal_pos.mpr (hwpos x hx)).ne') (fun _ _ ↦ ENNReal.ofReal_ne_top)
-    (hratio u) (fun r hr ↦ hmodel r hr ▸ hmodelpos r hr)
-    (fun r hr ↦ hmodel r hr ▸ ENNReal.ofReal_ne_top) hs ht hst
   dsimp only
   rw [hvol t ht, hvol s hs, hmodel t ht, hmodel s hs]
-  simp only [ENNReal.div_eq_inv_mul]
-  rw [← lintegral_const_mul' _ _ (ENNReal.inv_ne_top.mpr (hmodel t ht ▸ hmodelpos t ht)),
-    ← lintegral_const_mul' _ _ (ENNReal.inv_ne_top.mpr (hmodel s hs ▸ hmodelpos s hs))]
-  exact lintegral_mono fun u ↦ by simpa only [ENNReal.div_eq_inv_mul] using hmono u
+  exact antitoneOn_lintegral_setLIntegral_Ioo_div (μ := (volume : Measure F).toSphere)
+    (ν := volume) (a := 0) hw (fun x hx ↦ (ENNReal.ofReal_pos.mpr (hwpos x hx)).ne')
+    (fun _ _ ↦ ENNReal.ofReal_ne_top) hratio (fun r hr ↦ hmodel r hr ▸ hmodelpos r hr)
+    (fun r hr ↦ hmodel r hr ▸ ENNReal.ofReal_ne_top) hs ht hst
 
 /-- **Normal-ball Bishop–Gromov comparison for nonnegative Ricci curvature.** The
 volume of a ball divided by its radius to the dimension is antitone on the positive
@@ -224,13 +182,7 @@ theorem antitoneOn_riemannianVolume_ball_div_pow_of_ricci_nonneg
   have hm := hmono hs ht hst
   have hn : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hdim
   dsimp only at hm
-  have hratio (v : ℝ≥0∞) (r : ℝ) :
-      v / ENNReal.ofReal (r ^ Module.finrank ℝ E / Module.finrank ℝ E) =
-        ENNReal.ofReal (Module.finrank ℝ E) * (v / ENNReal.ofReal (r ^ Module.finrank ℝ E)) := by
-    rw [ENNReal.ofReal_div_of_pos hn, ENNReal.div_eq_inv_mul,
-      ENNReal.inv_div (.inl ENNReal.ofReal_ne_top) (.inl (ENNReal.ofReal_pos.mpr hn).ne')]
-    simp only [ENNReal.div_eq_inv_mul, mul_assoc, mul_left_comm]
-  simp only [modelBallVolume_zero_curvature hdim.ne', hratio] at hm
+  simp only [div_ofReal_modelBallVolume_zero_curvature hdim] at hm
   exact (ENNReal.mul_le_mul_iff_right (ENNReal.ofReal_pos.mpr hn).ne' ENNReal.ofReal_ne_top).mp hm
 
 /-- Under a radial Ricci lower bound in positive dimension, the volume of a smaller
@@ -250,7 +202,8 @@ theorem ofReal_modelBallVolume_div_mul_riemannianVolume_ball_le_of_ricci
   · simp only [modelBallVolume_zero_right, zero_div, ENNReal.ofReal_zero, zero_mul, zero_le]
   have ht := hs0.trans_le hst
   have hpos (r : ℝ) (hr : r ∈ Ioc 0 t) : 0 < modelBallVolume κ (Module.finrank ℝ E) r :=
-    (h.modelBallVolume_pos_and_eq_lintegral_of_ricci hdim hsub hRic hr).1
+    modelBallVolume_pos _ hr.1 fun hd hk ↦
+      hr.2.trans (h.le_pi_div_sqrt_of_ball_of_ricci hd hsub hRic hk)
   have hm := h.antitoneOn_riemannianVolume_ball_div_modelBallVolume_of_ricci hdim hsub hRic
     ⟨hs0, hst⟩ ⟨ht, le_rfl⟩ hst
   have hle := (ENNReal.le_div_iff_mul_le (.inl (ENNReal.ofReal_pos.mpr (hpos s ⟨hs0, hst⟩)).ne')
