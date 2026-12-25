@@ -41,7 +41,7 @@ from `d(e) ≥ 0`; and the identification of the real class of `-F / 2π` with t
 (Chern–Weil), which is a hypothesis here. Together with them, this would say that a label that is
 not pulled back from `Y` and has `d(e) ≥ 0` admits no solution of the unperturbed equations. The
 argument through the Euler class of the determinant line, which needs only the first two, is
-`TauCeti.SeibergWitten.exists_diracOperator_ne_zero_of_notMem_range`.
+`TauCeti.SeibergWitten.exists_diracOperator_ne_zero_of_notMem_range_singularCohomologyMap_snd`.
 
 ## Main results
 

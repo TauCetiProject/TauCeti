@@ -49,13 +49,12 @@ satisfies the curvature identity above. The case `ψ = 0` of a reducible solutio
   oriented Riemannian four-manifold with a parallel unit field `T`, for a Hermitian line with
   `∫ f₀ ∧ f₀ ≥ 0`, the curvature form of a solution satisfying the curvature identity
   `R(T, v) σ = (1 / 2) f(T, v) J σ` has `ι_T f = 0`.
-* `TauCeti.SeibergWitten.`
-  `uliftIntegralCohomologyEquiv_eulerClass_mem_range_of_diracOperator_eq_zero`: over
-  `(ℝ / pℤ) × Y`, the first Chern class of the determinant line of a solution satisfying the
+* `TauCeti.SeibergWitten.eulerClass_mem_range_singularCohomologyMap_snd_of_diracOperator_eq_zero`:
+  over `(ℝ / pℤ) × Y`, the first Chern class of the determinant line of a solution satisfying the
   curvature identity `R(∂ₛ, v) σ = (1 / 2) f(∂ₛ, v) J σ` is pulled back from `Y`.
-* `TauCeti.SeibergWitten.exists_diracOperator_ne_zero_of_notMem_range`: if that class is not pulled
-  back from `Y`, no section `σ` satisfying the curvature equation and the curvature identity
-  `R(∂ₛ, v) σ = (1 / 2) f(∂ₛ, v) J σ` solves the Dirac equation.
+* `TauCeti.SeibergWitten.exists_diracOperator_ne_zero_of_notMem_range_singularCohomologyMap_snd`: if
+  that class is not pulled back from `Y`, no section `σ` satisfying the curvature equation and the
+  curvature identity `R(∂ₛ, v) σ = (1 / 2) f(∂ₛ, v) J σ` solves the Dirac equation.
 * `TauCeti.SeibergWitten.exists_equiv_pullback_snd_of_diracOperator_eq_zero`: the `Spinᶜ` structure
   of a solution satisfying the same curvature identity is isomorphic to one pulled back from `Y`.
 
@@ -239,7 +238,7 @@ connection on `U`, `∇` a Dirac connection on a Clifford module bundle and `σ`
 curvature equation and `D σ = 0`, as in `TauCeti.SeibergWitten.`
 `interior_lineCurvatureForm_eq_zero_of_diracOperator_eq_zero`, then the first Chern class of `U` is
 pulled back from `Y` along the projection, two-torsion included. -/
-theorem uliftIntegralCohomologyEquiv_eulerClass_mem_range_of_diracOperator_eq_zero
+theorem eulerClass_mem_range_singularCohomologyMap_snd_of_diracOperator_eq_zero
     [PathConnectedSpace Y] (hD : ∀ x, cov.diracOperator c σ x = 0) :
     (TopCat.of (AddCircle p × Y)).uliftIntegralCohomologyEquiv 2
         (oU.eulerClass hU.finrank_eq_two) ∈
@@ -254,15 +253,15 @@ theorem uliftIntegralCohomologyEquiv_eulerClass_mem_range_of_diracOperator_eq_ze
 attribute [local instance 1100] ModuleCat.instLinear in
 /-- **No unperturbed Seiberg–Witten solutions for a determinant class that is not pulled back.** Let
 `(U, J_U)` be a Hermitian line over `(ℝ / pℤ) × Y` with `∫ f₀ ∧ f₀ ≥ 0`, as in
-`TauCeti.SeibergWitten.`
-`uliftIntegralCohomologyEquiv_eulerClass_mem_range_of_diracOperator_eq_zero`, whose first Chern
-class is not pulled back from `Y`. Let `F` be the real curvature form of any unitary connection on
-`U`, `∇` a Dirac connection on a Clifford module bundle and `σ` a smooth section with
-`R(∂ₛ, v) σ = (1 / 2) F(∂ₛ, v) J σ` for the curvature `R` of `∇`. If `σ` and `F` satisfy the
-unperturbed curvature equation, then `σ` does not solve the Dirac equation of `∇`: `D σ` is nonzero
-at some point. The curvature identity is the only link between `∇` and the connection on `U`, and
-cannot be omitted. -/
-theorem exists_diracOperator_ne_zero_of_notMem_range [PathConnectedSpace Y]
+`TauCeti.SeibergWitten.eulerClass_mem_range_singularCohomologyMap_snd_of_diracOperator_eq_zero`,
+whose first Chern class is not pulled back from `Y`. Let `F` be the real curvature form of any
+unitary connection on `U`, `∇` a Dirac connection on a Clifford module bundle and `σ` a smooth
+section with `R(∂ₛ, v) σ = (1 / 2) F(∂ₛ, v) J σ` for the curvature `R` of `∇`. If `σ` and `F`
+satisfy the unperturbed curvature equation, then `σ` does not solve the Dirac equation of `∇`: `D σ`
+is nonzero at some point. The curvature identity is the only link between `∇` and the connection on
+`U`, and cannot be omitted. -/
+theorem exists_diracOperator_ne_zero_of_notMem_range_singularCohomologyMap_snd
+    [PathConnectedSpace Y]
     (h : (TopCat.of (AddCircle p × Y)).uliftIntegralCohomologyEquiv 2
         (oU.eulerClass hU.finrank_eq_two) ∉
       LinearMap.range (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} ℤ)) (k := ℤ)
@@ -270,7 +269,7 @@ theorem exists_diracOperator_ne_zero_of_notMem_range [PathConnectedSpace Y]
         (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) (TopCat.of Y)) 2).hom) :
     ∃ x, cov.diracOperator c σ x ≠ 0 := by
   by_contra! hD
-  exact h <| uliftIntegralCohomologyEquiv_eulerClass_mem_range_of_diracOperator_eq_zero hc hskew
+  exact h <| eulerClass_mem_range_singularCohomologyMap_snd_of_diracOperator_eq_zero hc hskew
     hcomp hcov hcl hT hTpar hT1 hU hU₀ o hpos hF hσ hR hq oU hJU hD
 
 /-- **The `Spinᶜ` structure of an unperturbed Seiberg–Witten solution is pulled back from `Y`.** Let
