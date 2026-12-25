@@ -122,8 +122,9 @@ theorem isAlgebraic_of_mem_maximalRealSubfield {K : Type*} [Field K] [CharZero K
     simpa [← mul_assoc] using (Complex.isIntegral_I ℚ).isAlgebraic.neg.mul h
   -- Some automorphism of `ℂ` sends the real number `φ x` to `i φ x`, which would then be real too.
   obtain ⟨σ, hσ⟩ := TauCeti.Complex.exists_algEquiv_apply_eq Cardinal.mk_complex hφ hI
-  have h₁ : star (φ x) = φ x := hx φ
-  have h₂ : star (σ (φ x)) = σ (φ x) := hx ((σ : ℂ →+* ℂ).comp φ)
+  have h₁ : star (φ x) = φ x := (mem_maximalRealSubfield_iff x).1 hx φ
+  have h₂ : star (σ (φ x)) = σ (φ x) :=
+    (mem_maximalRealSubfield_iff x).1 hx ((σ : ℂ →+* ℂ).comp φ)
   rw [hσ, star_mul, h₁, Complex.star_def, Complex.conj_I, mul_neg, mul_comm, neg_eq_self] at h₂
   exact hI (h₂ ▸ isAlgebraic_zero)
 
@@ -137,7 +138,8 @@ theorem IsCMField.isIntegral_rat (K : Type*) [Field K] [CharZero K] [IsCMField K
   -- Without complex embeddings every element of `K` would be in `K⁺`.
   obtain ⟨φ⟩ : Nonempty (K →+* ℂ) := by
     by_contra! h
-    exact hne (top_unique fun x _ φ ↦ (h.false φ).elim)
+    exact hne (top_unique fun x _ ↦
+      (mem_maximalRealSubfield_iff x).2 fun φ ↦ (h.false φ).elim)
   have : Algebra.IsIntegral ℚ (maximalRealSubfield K) := ⟨fun x ↦
     ((isAlgebraic_algebraMap_iff (algebraMap (maximalRealSubfield K) K).injective).1
       (isAlgebraic_of_mem_maximalRealSubfield φ x.property)).isIntegral⟩

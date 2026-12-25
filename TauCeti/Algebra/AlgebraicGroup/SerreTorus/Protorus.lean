@@ -60,6 +60,8 @@ follows from that of the `(S^L, μ^L)`.
 * `TauCeti.SerreProtorus.exists_comp_proj_eq` and
   `TauCeti.SerreProtorus.exists_comp_levelMap_eq`: a homomorphism from `S` to an affine
   group of finite type factors through some `S^L`, uniquely up to enlarging `L`.
+* `TauCeti.SerreProtorus.exists_torusHom_comp_proj_eq` and
+  `TauCeti.SerreProtorus.exists_torusHom_comp_levelMap_eq`: the same for morphisms to a `ℚ`-torus.
 * `characterDualRepresentation_cocharacter_add_characterDualRepresentation_eq_weight`:
   `σμ + τσμ` is the weight.
 * `TauCeti.SerreProtorus.exists_cocharacter_comp_additiveCharacterMap_iff` and
@@ -223,6 +225,27 @@ theorem exists_comp_levelMap_eq {H : _root_.CommHopfAlgCat.{0} ℚ} [Algebra.Fin
   simpa only [_root_.CommHopfAlgCat.ofHom_hom] using
     exists_comp_ofHom_eq_of_comp_directLimitι_eq h
 
+/-- **Finite-level factorization for tori.** Every homomorphism from the Serre protorus to a
+`ℚ`-torus factors through a morphism of tori from some `S^L`. -/
+theorem exists_torusHom_comp_proj_eq {T : TorusCommHopfAlgCat ℚ} (φ : T.obj.obj ⟶ protorus) :
+    ∃ L, ∃ f : T ⟶ torus L.val, f.hom.hom ≫ proj L = φ := by
+  have : Algebra.FiniteType ℚ T.obj.obj :=
+    (finiteTypeCommHopfAlgProperty_iff _).1 T.obj.property
+  obtain ⟨L, f, hf⟩ := exists_comp_proj_eq φ
+  -- A morphism of the underlying Hopf algebras is a morphism of tori.
+  exact ⟨L, ObjectProperty.homMk (ObjectProperty.homMk f), hf⟩
+
+/-- Two morphisms of tori from `S^L` to a `ℚ`-torus that agree on the Serre protorus agree on
+`S^{L'}` for some finite Galois CM field `L' ⊇ L`. -/
+theorem exists_torusHom_comp_levelMap_eq {T : TorusCommHopfAlgCat ℚ}
+    {L : GaloisCMSubfield (AlgebraicClosure ℚ)} {f g : T ⟶ torus L.val}
+    (h : f.hom.hom ≫ proj L = g.hom.hom ≫ proj L) :
+    ∃ L', ∃ hL : L ≤ L', f ≫ levelMap L L' hL = g ≫ levelMap L L' hL := by
+  have : Algebra.FiniteType ℚ T.obj.obj :=
+    (finiteTypeCommHopfAlgProperty_iff _).1 T.obj.property
+  obtain ⟨L', hL, h'⟩ := exists_comp_levelMap_eq h
+  exact ⟨L', hL, ObjectProperty.hom_ext _ (ObjectProperty.hom_ext _ h')⟩
+
 /-- Every geometric character of the Serre protorus comes from some `S^L`. -/
 theorem exists_additiveCharacterMap_proj_eq (x : additiveCharacterGroup protorus) :
     ∃ L, ∃ y : additiveCharacterGroup (torus L.val).obj.obj,
@@ -357,12 +380,11 @@ theorem exists_cocharacter_comp_additiveCharacterMap_iff (T : TorusCommHopfAlgCa
       rwa [map_add, add_right_inj] at this
     -- The stabilizer of `μ` contains the products of two complex conjugations, since `τ` commutes
     -- with the Galois group on `μ`.
-    have hcm : cmSubgroup (AlgebraicClosure ℚ) ≤ ρ.stabilizer μ :=
-      (cmSubgroup_le_iff_forall_commutatorElement_mem ht).2 fun σ ↦
-        Representation.mem_stabilizer.2 <| by
-          rw [commutatorElement_def, inv_eq_of_mul_eq_one_left ht2, map_mul, map_mul, map_mul,
-            mul_apply_eq_comp, mul_apply_eq_comp, mul_apply_eq_comp, ← hcomm,
-            Representation.self_inv_apply, hρt]
+    have hcm : cmSubgroup (AlgebraicClosure ℚ) ≤ ρ.stabilizer μ := by
+      refine (cmSubgroup_le_iff_forall_commutatorElement_mem ht).2 fun σ ↦
+        Representation.mem_stabilizer.2 ?_
+      simp only [commutatorElement_def, inv_eq_of_mul_eq_one_left ht2, map_mul, mul_apply_eq_comp]
+      rw [← hcomm, Representation.self_inv_apply, hρt]
     obtain ⟨L, hL⟩ := GaloisCMSubfield.exists_fixingSubgroup_le
       (isOpen_stabilizer_characterDualRepresentation T.obj.obj μ) hcm
     have hstab (σ : Field.absoluteGaloisGroup ℚ) (hσ : σ • L.embedding = L.embedding) :
@@ -383,14 +405,8 @@ theorem eq_of_cocharacter_comp_additiveCharacterMap_eq {T : TorusCommHopfAlgCat 
     {φ ψ : T.obj.obj ⟶ protorus}
     (h : cocharacter ∘ₗ additiveCharacterMap φ = cocharacter ∘ₗ additiveCharacterMap ψ) :
     φ = ψ := by
-  have : Algebra.FiniteType ℚ T.obj.obj :=
-    (finiteTypeCommHopfAlgProperty_iff _).1 T.obj.property
-  -- A morphism of the underlying Hopf algebras is a morphism of tori.
-  have key (φ : T.obj.obj ⟶ protorus) : ∃ L, ∃ f : T ⟶ torus L.val, f.hom.hom ≫ proj L = φ :=
-    let ⟨L, f, hf⟩ := exists_comp_proj_eq φ
-    ⟨L, ObjectProperty.homMk (ObjectProperty.homMk f), hf⟩
-  obtain ⟨L₁, f₁, rfl⟩ := key φ
-  obtain ⟨L₂, f₂, rfl⟩ := key ψ
+  obtain ⟨L₁, f₁, rfl⟩ := exists_torusHom_comp_proj_eq φ
+  obtain ⟨L₂, f₂, rfl⟩ := exists_torusHom_comp_proj_eq ψ
   obtain ⟨L, h₁, h₂⟩ := exists_ge_ge L₁ L₂
   -- Move both factorizations to a common level.
   rw [← levelMap_comp_proj h₁, ← levelMap_comp_proj h₂] at h ⊢

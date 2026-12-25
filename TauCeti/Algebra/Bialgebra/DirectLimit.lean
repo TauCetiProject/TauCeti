@@ -467,7 +467,7 @@ noncomputable def baseChangeEquiv : DirectLimit (fun i ↦ K ⊗[R] A i)
 theorem baseChangeEquiv_mk (i : ι) (x : K ⊗[R] A i) :
     baseChangeEquiv f K ⟦⟨i, x⟩⟧ =
       _root_.Bialgebra.TensorProduct.map (BialgHom.id K K) (Bialgebra.of A f i) x :=
-  (rfl)
+  (congrFun (BialgEquiv.coe_ofBijective _ _) _).trans (by rw [baseChangeHom, Bialgebra.lift_mk])
 
 /-- The inverse of `baseChangeEquiv` on the image of the scalar extension of a stage. -/
 @[simp]

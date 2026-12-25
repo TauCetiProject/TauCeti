@@ -78,14 +78,18 @@ private theorem characterEquiv_apply (x : additiveCharacterGroup (torus L).obj.o
     characterEquiv L x = (geometricCharacterIso L).hom.hom x :=
   Representation.equivOfIso_toFun (geometricCharacterIso L) x
 
-/-- **The universal cocharacter** of `S^L` attached to an embedding `ι : L → ℚ^al`, as the
-functional on the geometric characters of `S^L` sending `χ` to its coefficient at `ι`. -/
+/-- **The universal cocharacter on geometric characters**: the cocharacter `μ^L` of the torus `S^L`
+attached to an embedding `ι : L → ℚ^al`, as the functional on the geometric characters of `S^L`
+sending `χ` to its coefficient at `ι`. It is `universalCocharacter L ι`, a functional on the
+character lattice, transported along `characterEquiv L`. -/
 noncomputable def cocharacter (ι : L →ₐ[ℚ] AlgebraicClosure ℚ) :
     Module.Dual ℤ (additiveCharacterGroup (torus L).obj.obj) :=
   universalCocharacter L ι ∘ₗ (characterEquiv L).toLinearMap
 
-/-- **The weight** of `S^L`, as the functional on the geometric characters of `S^L` sending `χ` to
-the common value of the sums `χ(φ) + χ(φ ∘ c)`. -/
+/-- **The weight on geometric characters**: the weight of `S^L` as a cocharacter, that is, as the
+functional on the geometric characters of `S^L` sending `χ` to the common value of the sums
+`χ(φ) + χ(φ ∘ c)`. It is `weight L`, a functional on the character lattice, transported along
+`characterEquiv L`. -/
 noncomputable def weightCocharacter :
     Module.Dual ℤ (additiveCharacterGroup (torus L).obj.obj) :=
   weight L ∘ₗ (characterEquiv L).toLinearMap
