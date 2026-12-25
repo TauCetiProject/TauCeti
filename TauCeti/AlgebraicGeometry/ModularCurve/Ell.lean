@@ -503,6 +503,8 @@ theorem isoBaseChange_hom_comp_baseChangeFunctor_map {X Y : EllObj B} {T : Over 
       Y.baseChangeFunctor.map (Over.homMk f.base hb : Over.mk g.base ⟶ T) = f :=
   hom_ext_of_comp (Y.baseChangeFunctorHom T) (by simp [hf]) <| by
     rw [comp_base, isoBaseChange_hom_base, baseChangeFunctor_map_base]
+    -- the composite is typed over the base of `Y.baseChangeFunctor.obj (Over.mk g.base)`, which is
+    -- `X.base` by definition, so `rw` cannot remove the identity
     exact Category.id_comp _
 
 /-! ### Points of base changes -/

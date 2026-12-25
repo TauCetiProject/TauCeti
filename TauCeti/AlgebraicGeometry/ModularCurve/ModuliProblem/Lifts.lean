@@ -99,26 +99,26 @@ theorem homEquiv_classifyingSection : (D'.representableBy X).homEquiv (classifyi
 /-- A point `t` of `𝒫_{E/S}` lies over the section classifying `β` exactly when `φ` sends the
 `𝒫`-structure classified by `t` to the pull-back of `β`. -/
 private theorem comp_eq_comp_classifyingSection_iff {T : Over X.base} (t : T ⟶ D.rep X) :
-    t ≫ (D'.representableBy X).homEquiv.symm (φ.app _ (D.universal X)) =
-        toUnit T ≫ classifyingSection D' β ↔
+    t ≫ (D.representableBy X).homOfNatTrans (D'.representableBy X)
+          (Functor.whiskerLeft X.baseChangeFunctor.op φ) = toUnit T ≫ classifyingSection D' β ↔
       φ.app (op (X.baseChangeFunctor.obj T)) ((D.representableBy X).homEquiv t) =
         fibreElem β T := by
-  have h : φ.app (op (X.baseChangeFunctor.obj T)) ((D.representableBy X).homEquiv t) =
-      (Q.fibre X).map t.op (φ.app _ (D.universal X)) := by
-    rw [(D.representableBy X).homEquiv_eq t, representableBy_homEquiv_id]
-    -- the values and maps of `P.fibre X` are those of `P` on base changes, by definition of `fibre`
-    exact NatTrans.naturality_apply φ (X.baseChangeFunctor.map t).op _
-  rw [h, classifyingSection, Functor.RepresentableBy.comp_homEquiv_symm, fibre_map_fibreElem]
-  exact (Eq.congr_left ((D'.representableBy X).comp_homEquiv_symm _ t)).trans
-    (D'.representableBy X).homEquiv.symm.injective.eq_iff
+  have h : (D'.representableBy X).homEquiv (toUnit T ≫ classifyingSection D' β) =
+      fibreElem β T := by
+    rw [(D'.representableBy X).homEquiv_comp, classifyingSection, Equiv.apply_symm_apply,
+      fibre_map_fibreElem]
+  -- the whiskered transformation is typed between the fibres `P.fibre X` and `Q.fibre X`, and its
+  -- components are those of `φ`, by definition
+  exact (D'.representableBy X).homEquiv.injective.eq_iff.symm.trans <|
+    Eq.congr ((D.representableBy X).homEquiv_comp_homOfNatTrans (D'.representableBy X) _ t) h
 
 /-- **The scheme of lifts of a level structure.** For a morphism `φ : 𝒫 ⟶ 𝒬` of relatively
 representable moduli problems and a `𝒬`-structure `β` on `X = (E/S)`, this is the scheme over `S`
 whose points with values in `T` are the `𝒫`-structures on `E_T` which `φ` sends to the pull-back of
 `β` (`liftsEquiv`). It is the fibre of `𝒫_{E/S} ⟶ 𝒬_{E/S}` over the section classifying `β`. -/
 noncomputable def lifts : Over X.base :=
-  pullback ((D'.representableBy X).homEquiv.symm (φ.app _ (D.universal X)))
-    (classifyingSection D' β)
+  pullback ((D.representableBy X).homOfNatTrans (D'.representableBy X)
+    (Functor.whiskerLeft X.baseChangeFunctor.op φ)) (classifyingSection D' β)
 
 /-- The inclusion of the scheme of lifts of `β` into the scheme of all `𝒫`-structures. -/
 noncomputable def liftsι : D.lifts D' φ β ⟶ D.rep X :=
@@ -128,11 +128,9 @@ noncomputable def liftsι : D.lifts D' φ β ⟶ D.rep X :=
 over the section `classifyingSection D' β` which classifies `β`. -/
 theorem isPullback_liftsι :
     IsPullback (D.liftsι D' φ β) (toUnit _)
-      ((D'.representableBy X).homEquiv.symm (φ.app _ (D.universal X))) (classifyingSection D' β) := by
-  have h : toUnit (D.lifts D' φ β) =
-      pullback.snd ((D'.representableBy X).homEquiv.symm (φ.app _ (D.universal X)))
-        (classifyingSection D' β) := toUnit_unique _ _
-  rw [h]
+      ((D.representableBy X).homOfNatTrans (D'.representableBy X)
+        (Functor.whiskerLeft X.baseChangeFunctor.op φ)) (classifyingSection D' β) := by
+  rw [toUnit_unique (toUnit (D.lifts D' φ β)) (pullback.snd _ _)]
   exact IsPullback.of_hasPullback _ _
 
 /-- The scheme of lifts of `β` is a subfunctor of the scheme of all `𝒫`-structures. -/
@@ -190,7 +188,8 @@ over `S`, then the scheme of lifts of a `𝒬`-structure on `E/S` has `W` over `
 theorem lifts_hom_mem {W W' : MorphismProperty Scheme.{u}} [W.IsStableUnderBaseChange]
     [W.HasOfPostcompProperty W'] (h : W (D.rep X).hom) (h' : W' (D'.rep X).hom) :
     W (D.lifts D' φ β).hom := by
-  have hm : W ((D'.representableBy X).homEquiv.symm (φ.app _ (D.universal X))).left :=
+  have hm : W ((D.representableBy X).homOfNatTrans (D'.representableBy X)
+      (Functor.whiskerLeft X.baseChangeFunctor.op φ)).left :=
     W.of_postcomp _ (D'.rep X).hom h' (by rwa [Over.w])
   simpa using W.of_isPullback ((D.isPullback_liftsι D' φ β).map (Over.forget _)) hm
 
@@ -200,6 +199,7 @@ noncomputable def universalLift : P.obj (op (X.baseChangeFunctor.obj (D.lifts D'
   (D.liftsEquiv D' φ β _ (𝟙 _)).val
 
 /-- The universal lift of `β` is a lift of the pull-back of `β`. -/
+@[simp]
 theorem app_universalLift : φ.app _ (D.universalLift D' φ β) =
     Q.map (X.baseChangeFunctorHom (D.lifts D' φ β)).op β :=
   (D.liftsEquiv D' φ β _ (𝟙 _)).property

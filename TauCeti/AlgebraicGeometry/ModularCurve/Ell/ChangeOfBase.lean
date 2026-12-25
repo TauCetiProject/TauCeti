@@ -126,6 +126,8 @@ instance quasiCompact_pullbackHom_base [QuasiCompact p] (X : EllObj B) :
 instance isOpenImmersion_pullbackHom_base [IsOpenImmersion p] (X : EllObj B) :
     IsOpenImmersion (X.pullbackHom p).base := by
   rw [pullbackHom_base]
+  -- the base of `(map p).obj (X.pullback p)` is the fibre product, by `map_obj_base` and
+  -- `pullback_base`
   exact inferInstanceAs (IsOpenImmersion (pullback.fst X.structureMap p))
 
 variable {p} in
@@ -179,6 +181,7 @@ private theorem map_comp_pullbackHom_injective (X : EllObj B') (Y : EllObj B) :
   have hb : k.base ≫ pullback.fst Y.structureMap p = k'.base ≫ pullback.fst Y.structureMap p := by
     have h' := congrArg Hom.base h
     simp only [comp_base, map_map_base, pullbackHom_base] at h'
+    -- `h'` is typed with the base of `(map p).obj X`, which is that of `X` by definition
     exact h'
   have hb' : k.base = k'.base :=
     pullback.hom_ext hb (k.base_structureMap.trans k'.base_structureMap.symm)
@@ -239,6 +242,7 @@ theorem mapPullbackAdj_homEquiv (X : EllObj B') (Y : EllObj B) :
 `Ell/B` between elliptic curves over `B'`-schemes is compatible with the structure morphisms to
 `B'`, since it is so after composing with `B' ⟶ B`. -/
 def fullyFaithfulMap [Mono p] : (map p).FullyFaithful where
+  -- the structure morphism of `(map p).obj Y` is `Y.structureMap ≫ p` by `map_obj_structureMap`
   preimage {X Y} k := homOfMap k <| (cancel_mono p).mp <|
     (Category.assoc _ _ _).trans k.base_structureMap
   map_preimage k := map_map_homOfMap k _
@@ -253,6 +257,7 @@ theorem essImage_map_iff {X : EllObj B} :
     (map p).essImage X ↔ ∃ s : X.base ⟶ B', s ≫ p = X.structureMap := by
   constructor
   · rintro ⟨Y, ⟨e⟩⟩
+    -- the structure morphism of `(map p).obj Y` is `Y.structureMap ≫ p` by `map_obj_structureMap`
     exact ⟨e.inv.base ≫ Y.structureMap, (Category.assoc _ _ _).trans e.inv.base_structureMap⟩
   · rintro ⟨s, hs⟩
     -- `EllObj.map p` sends `(E/S)`, over `B'` through `s`, to `(E/S)` over `B` through `s ≫ p`, by

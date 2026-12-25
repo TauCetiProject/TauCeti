@@ -114,6 +114,7 @@ noncomputable def gammaNaiveRepresentableByOfBasicOpen
 
 /-- On elliptic curves over schemes over `B[1/N]`, the representation
 `gammaNaiveRepresentableByOfBasicOpen R` is `R`. -/
+@[simp]
 theorem gammaNaiveRepresentableByOfBasicOpen_homEquiv_map
     {X Y : EllObj (B.basicOpen (N : Γ(B, ⊤))).toScheme}
     (R : (gammaNaive (B.basicOpen (N : Γ(B, ⊤))) N).RepresentableBy X) (k : Y ⟶ X) :
