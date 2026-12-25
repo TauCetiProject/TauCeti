@@ -165,7 +165,7 @@ theorem apply_mem_orthogonal_range (hρ : ∀ g u v, ω (ρ g u) (ρ g v) = ω u
 
 /-- **A representation trivial modulo a subspace fixes its symplectic complement.** If a
 representation preserving `ω` acts trivially on `V ⧸ L`, that is `ρ g u - u ∈ L` for all `u`, then
-it fixes every vector of `L^ω`, which pairs `V ⧸ L` with itself: `ω (ρ g v - v, u)` is
+it fixes every vector of `L^ω`, which `ω` pairs with `V ⧸ L`: `ω (ρ g v - v, u)` is
 `ω (v, ρ g⁻¹ u - u)`, which vanishes. -/
 theorem apply_eq_self_of_mem_orthogonal (hρ : ∀ g u v, ω (ρ g u) (ρ g v) = ω u v)
     {L : Submodule ℝ V} (hL : ∀ g u, ρ g u - u ∈ L) (g : G) {v : V} (hv : v ∈ ω.orthogonal L) :

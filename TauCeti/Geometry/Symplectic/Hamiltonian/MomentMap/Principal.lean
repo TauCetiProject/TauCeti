@@ -19,9 +19,10 @@ import TauCeti.Geometry.Symplectic.Manifold.Invariants
 /-!
 # The symplectic slice at a principal point
 
-Let a Lie group `G` act smoothly and properly on a finite-dimensional manifold `M` with a
-nondegenerate two-form `σ`, and let `p` be a principal point (`TauCeti.MulAction.principalPoints`),
-near which the orbit type is constant, with stabilizer `H = G_p`. The stabilizer of a principal
+Let a finite-dimensional Lie group `G` act smoothly and properly on a finite-dimensional manifold
+`M` without boundary with a nondegenerate two-form `σ`, and let `p` be a principal point
+(`TauCeti.MulAction.principalPoints`), near which the orbit type is constant, with stabilizer
+`H = G_p`. The stabilizer of a principal
 point acts trivially on the normal space `T_p M ⧸ W` of the orbit, `W = 𝔤 · p`
 (`ProperSMul.tangentRepresentation_sub_mem_orbitTangent_of_mem_principalPoints`). This file draws
 the consequences for the Marle–Guillemin–Sternberg local model `G ×_H (𝔪* × V)` at `p`, when `H`
@@ -31,14 +32,20 @@ Weyl chamber.
 
 * **The symplectic complement of the orbit.** `H` fixes every vector of `W^σ`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.tangentRepresentation_eq_self_of_mem_principalPoints`),
-  because `W^σ` pairs `T_p M ⧸ W` with itself under `σ_p`
+  because `σ_p` pairs `W^σ` with `T_p M ⧸ W`, on which `H` acts trivially
   (`TauCeti.SymplecticForm.apply_eq_self_of_mem_orthogonal`).
 * **The symplectic slice.** Hence `H` acts trivially on the symplectic slice `V = W^σ ⧸ (W ∩ W^σ)`
   (`smul_symplecticSliceModule_eq_self_of_mem_principalPoints`). The fibre momentum map
   `ν + a ∘ P + μ_V(v) ∘ R` of the local model is then `ν + a ∘ P`, since the quadratic momentum
   map `μ_V` of the trivial action vanishes
-  (`localModelMap_symplecticSlice_eq_add_comp_of_mem_principalPoints`). So near the orbit of `p`
-  the momentum map takes the values `Ad*_g (ν + a ∘ P)`.
+  (`localModelMap_symplecticSlice_eq_add_comp_of_mem_principalPoints`). When `σ` is moreover
+  closed and `G`-invariant, with an equivariant momentum map `μ` and `ν = μ(p)`, the
+  Marle–Guillemin–Sternberg local normal form
+  (`exists_partialDiffeomorph_balancedProductInducedMomentMap_eq_symplecticSlice`, in the namespace
+  `TauCeti.CotangentBundle`) identifies an invariant neighbourhood of the orbit of `p` with an open
+  subset of the model and carries `μ` to `[g, a, v] ↦ Ad*_g (ν + a ∘ P + μ_V(v) ∘ R)`. Near the
+  orbit of `p` the momentum map then takes the values `Ad*_g (ν + a ∘ P)`. This file proves only
+  the identity of fibre maps, not this consequence.
 * **The quotient `𝔤_ν / 𝔤_p`.** For an equivariant momentum map `μ` with `ν = μ(p)`, the vector
   `Y_M(p)` lies in `W^σ` for `Y ∈ 𝔤_ν`. Differentiating `μ (k⁻¹ • x) = Ad*_{k⁻¹} (μ x)` at `p` gives
   `σ_p ((Ad_k Y)_M(p) - Y_M(p), u) = σ_p (Y_M(p), dk⁻¹_p u - u)`, which vanishes because
@@ -50,7 +57,7 @@ Weyl chamber.
   Lerman, Meinrenken, Tolman and Woodward. For `ξ ∈ 𝔤_p` the one-parameter subgroup `exp (t ξ)`
   lies in `H`, and differentiating `Ad_{exp (t ξ)} Y - Y ∈ 𝔤_p` at `t = 0` gives `⁅ξ, Y⁆ ∈ 𝔤_p`.
 
-None of this needs `σ` to be closed.
+None of the results of this file needs `σ` to be closed.
 
 ## Main results
 
@@ -114,10 +121,11 @@ variable (hσ : σ.IsNondegenerate)
 
 include hσG in
 /-- **The stabilizer of a principal point fixes the symplectic complement of its orbit.** Let a
-Lie group `G` act smoothly and properly on a finite-dimensional manifold `M`, and let the
-stabilizer of a principal point `p` preserve a nondegenerate two-form `σ`. Then `dk_p u = u` for
-`k ∈ G_p` and every vector `u` of the `σ_p`-orthogonal `W^σ` of the orbit tangent space
-`W = 𝔤 · p`: `G_p` acts trivially on `T_p M ⧸ W`, which `W^σ` pairs with itself. -/
+finite-dimensional Lie group `G` act smoothly and properly on a finite-dimensional manifold `M`
+without boundary, and let the stabilizer of a principal point `p` preserve a nondegenerate two-form
+`σ`. Then `dk_p u = u` for `k ∈ G_p` and every vector `u` of the `σ_p`-orthogonal `W^σ` of the
+orbit tangent space `W = 𝔤 · p`: `σ_p` pairs `W^σ` with `T_p M ⧸ W`, on which `G_p` acts
+trivially. -/
 theorem tangentRepresentation_eq_self_of_mem_principalPoints
     (hp : p ∈ MulAction.principalPoints G M)
     (hd : ∀ g ∈ stabilizer G p, MDifferentiableAt IM IM (fun y : M ↦ g • y) p)
@@ -139,10 +147,11 @@ variable (hσ : σ.IsNondegenerate)
   [Fact (∀ g ∈ stabilizer G p, SmoothForm.mpullback (fun x : M ↦ g • x)
     (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)]
 
-/-- **The stabilizer of a principal point acts trivially on its symplectic slice.** Let a Lie
-group `G` act smoothly and properly on a finite-dimensional manifold `M`, and let the stabilizer
-of a principal point `p` preserve a nondegenerate two-form `σ`. Then `G_p` fixes every vector of
-the symplectic slice `V = W^σ ⧸ (W ∩ W^σ)` at `p`, where `W = 𝔤 · p`. -/
+/-- **The stabilizer of a principal point acts trivially on its symplectic slice.** Let a
+finite-dimensional Lie group `G` act smoothly and properly on a finite-dimensional manifold `M`
+without boundary, and let the stabilizer of a principal point `p` preserve a nondegenerate two-form
+`σ`. Then `G_p` fixes every vector of the symplectic slice `V = W^σ ⧸ (W ∩ W^σ)` at `p`, where
+`W = 𝔤 · p`. -/
 theorem smul_symplecticSliceModule_eq_self_of_mem_principalPoints
     (hp : p ∈ MulAction.principalPoints G M) (k : stabilizer G p)
     (v : SymplecticSliceModule I G hσ p) :
@@ -158,10 +167,10 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [ChartedSpace F 
 
 /-- **The momentum map of the local model at a principal point.** Let the stabilizer of a principal
 point `p` of a proper action preserve a nondegenerate two-form `σ`, as in
-`smul_symplecticSliceModule_eq_self_of_mem_principalPoints`. The fibre momentum map
-`ν + a ∘ P + μ_V(v) ∘ R` of the local model `G ×_{G_p} (𝔪* × V)` at `p` is `ν + a ∘ P`: the
-stabilizer acts trivially on the symplectic slice `V`, so its quadratic momentum map `μ_V`
-vanishes. -/
+`smul_symplecticSliceModule_eq_self_of_mem_principalPoints`. For any `ν`, `P` and `R`, the fibre
+momentum map `ν + a ∘ P + μ_V(v) ∘ R` of the local model `G ×_{G_p} (𝔪* × V)` at `p` is
+`ν + a ∘ P`: the stabilizer acts trivially on the symplectic slice `V`, so its quadratic momentum
+map `μ_V` vanishes. -/
 theorem localModelMap_symplecticSlice_eq_add_comp_of_mem_principalPoints
     (hp : p ∈ MulAction.principalPoints G M) {𝔪 : Type*} [NormedAddCommGroup 𝔪] [NormedSpace ℝ 𝔪]
     (ν : E →L[ℝ] ℝ) (P : E →L[ℝ] 𝔪) (R : E →L[ℝ] GroupLieAlgebra 𝓘(ℝ, F) (stabilizer G p))
@@ -183,11 +192,11 @@ variable {μ : M → Dual ℝ (GroupLieAlgebra I G)} (hμ : σ.IsEquivariantMome
   (hσ : σ.IsNondegenerate)
 
 include hμ hσ in
-/-- **The stabilizer of a principal point acts trivially on `𝔤_{μ(p)} / 𝔤_p`.** Let a Lie group
-`G` act smoothly and properly on a finite-dimensional manifold `M` with a nondegenerate two-form
-`σ` and an equivariant momentum map `μ`. Then for `k` in the stabilizer of a principal point `p`
-and `Y` in the coadjoint isotropy algebra `𝔤_{μ(p)}`, `Ad_k Y - Y` lies in the isotropy algebra
-`𝔤_p`. -/
+/-- **The stabilizer of a principal point acts trivially on `𝔤_{μ(p)} / 𝔤_p`.** Let a
+finite-dimensional Lie group `G` act smoothly and properly on a finite-dimensional manifold `M`
+without boundary with a nondegenerate two-form `σ` and an equivariant momentum map `μ`. Then for
+`k` in the stabilizer of a principal point `p` and `Y` in the coadjoint isotropy algebra
+`𝔤_{μ(p)}`, `Ad_k Y - Y` lies in the isotropy algebra `𝔤_p`. -/
 theorem adjointRepresentation_sub_mem_isotropy_of_mem_principalPoints
     (hp : p ∈ MulAction.principalPoints G M) {k : G} (hk : k ∈ stabilizer G p)
     {Y : GroupLieAlgebra I G} (hY : Y ∈ lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)) :
@@ -223,10 +232,10 @@ theorem adjointRepresentation_sub_mem_isotropy_of_mem_principalPoints
 
 include hμ hσ in
 /-- **The isotropy algebra of a principal point is an ideal of `𝔤_{μ(p)}`**, Lemma 3.8 (1) of
-Lerman, Meinrenken, Tolman and Woodward. Let a Lie group `G` act smoothly and properly on a
-finite-dimensional manifold `M` with a nondegenerate two-form `σ` and an equivariant momentum map
-`μ`, and let `p` be a principal point. Then `⁅Y, ξ⁆ ∈ 𝔤_p` for `Y` in the coadjoint isotropy algebra
-`𝔤_{μ(p)}` and `ξ` in the isotropy algebra `𝔤_p`. -/
+Lerman, Meinrenken, Tolman and Woodward. Let a finite-dimensional Lie group `G` act smoothly and
+properly on a finite-dimensional manifold `M` without boundary with a nondegenerate two-form `σ`
+and an equivariant momentum map `μ`, and let `p` be a principal point. Then `⁅Y, ξ⁆ ∈ 𝔤_p` for
+`Y` in the coadjoint isotropy algebra `𝔤_{μ(p)}` and `ξ` in the isotropy algebra `𝔤_p`. -/
 theorem lie_mem_isotropy_of_mem_principalPoints (hp : p ∈ MulAction.principalPoints G M)
     {Y : GroupLieAlgebra I G} (hY : Y ∈ lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p))
     {ξ : GroupLieAlgebra I G} (hξ : ξ ∈ (InfinitesimalAction.fundamental I G IM M).isotropy p) :
