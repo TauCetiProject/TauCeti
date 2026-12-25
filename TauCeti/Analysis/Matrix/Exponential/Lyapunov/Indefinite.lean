@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.Analysis.InnerProductSpace.LyapunovForm.Hyperbolic
+import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.Lyapunov
 import TauCeti.LinearAlgebra.Matrix.OfReal
@@ -120,12 +121,9 @@ theorem exists_lyapunov_eq_smul_add_of_re_pos [DecidableEq n] (A : Matrix n n �
   -- `A - s • 1` has no eigenvalue on the imaginary axis.
   obtain ⟨P, hP, hQ⟩ := (exists_isSymm_and_lyapunov_posDef_iff_re_ne_zero
     (A - s • 1)).2 fun ν hν hre ↦ by
-    obtain ⟨z, hz0, hz⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.1 hν
-    refine hs ⟨ν + s, mem_spectrum_iff_exists_mulVec_eq_smul.2 ⟨z, hz0, ?_⟩, by simp [hre]⟩
-    rw [Matrix.map_sub _ (map_sub _), sub_mulVec, Matrix.map_smul _ _ fun _ ↦ by simp,
-      Matrix.map_one _ (map_zero _) (map_one _), smul_mulVec, one_mulVec, ← Complex.coe_smul,
-      sub_eq_iff_eq_add] at hz
-    rw [hz, add_smul]
+    rw [map_sub_smul_one, ← Algebra.algebraMap_eq_smul_one, ← spectrum.sub_singleton_eq] at hν
+    obtain ⟨ν', hν', _, rfl, rfl⟩ := hν
+    exact hs ⟨ν', hν', by simpa [sub_eq_zero] using hre⟩
   set Q := (A - s • 1)ᵀ * P + P * (A - s • 1)
   have h : Aᵀ * P + P * A = (2 * s) • P + Q := by
     simp only [Q, transpose_sub, transpose_smul, transpose_one, Matrix.sub_mul, Matrix.mul_sub,
