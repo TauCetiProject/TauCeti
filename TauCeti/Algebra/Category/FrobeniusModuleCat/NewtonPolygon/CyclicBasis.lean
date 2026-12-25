@@ -62,7 +62,9 @@ theorem le_valuation_det_mul_cyclicOperator_coeff (B : Basis (Fin n) K M.carrier
         Nat.add_sub_of_le j.isLt.le]
     · simp [y, hk, h.basis_apply_frobenius]
   rw [he, show ((n : ℝ) - j.val) * t = ∑ k, d k by simp [d]]
-  rw [add_sub_assoc, ← Fin.sum_sum_Iio_min_eq_sub_sum_abs_sub]
+  have hmin := Finset.sum_sum_Iio_min_eq_sub_sum_abs_sub s
+  rw [Fintype.card_fin] at hmin
+  rw [add_sub_assoc, ← hmin]
   have hv := fun z ↦ (v.prop (ofAdd (1 : ℤ)) z).symm.le
   apply B.le_addValuation_det_iterate_family v.val (σ : K →+* K) hv M.frobenius b s hD y d
   intro i k
@@ -88,7 +90,8 @@ theorem exists_nonneg_le_valuation_cyclicOperator_coeff
   let c := (∑ i, b i) + ((n : ℝ) - 1) / 2 * ∑ i, s i - (∑ i, ∑ k, |s i - s k|) / 4
   have hl : ↑c ≤ v.val (B.det h.basis) := by
     rw [show ⇑h.basis = fun i ↦ M.frobenius^[i.val] x from funext h.basis_apply_frobenius]
-    simpa only [c, Fin.sum_sum_Iio_min_eq_sub_sum_abs_sub, ← add_sub_assoc] using
+    simpa only [c, Finset.sum_sum_Iio_min_eq_sub_sum_abs_sub, Fintype.card_fin,
+      ← add_sub_assoc] using
       B.le_addValuation_det_iterate v.val (σ : K →+* K)
         (fun z ↦ (v.prop (ofAdd (1 : ℤ)) z).symm.le) M.frobenius b s hD x hx
   obtain ⟨r, hr⟩ := WithTop.ne_top_iff_exists.mp

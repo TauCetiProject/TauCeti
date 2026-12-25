@@ -17,13 +17,14 @@ public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 
 /-!
 # Order estimates for sums and products of finite sequences
 
 Pairwise minima and distances give lower bounds for `∑ i, i * s i` independent of the
-row order in determinant valuation estimates. See `Fin.sum_sum_min_eq`
-and `Fin.sum_sum_Iio_min_eq_sub_sum_abs_sub`.
+row order in determinant valuation estimates. See `Finset.sum_sum_min_eq`
+and `Finset.sum_sum_Iio_min_eq_sub_sum_abs_sub`.
 
 A nonnegative finite sequence in which every term is at most half of the previous one sums to at
 most twice its first term. In Roth's lemma this bounds the sum of the weights `rᵢ` by `2 r₀`.
@@ -320,33 +321,33 @@ section Weighted
 variable {n : ℕ}
 
 /-- The diagonal and the two equal triangles in the sum of pairwise minima. -/
-theorem Fin.sum_sum_min_eq {K : Type*} [AddCommMonoid K] [LinearOrder K] (s : Fin n → K) :
+theorem Finset.sum_sum_min_eq {ι K : Type*} [Fintype ι] [LinearOrder ι]
+    [LocallyFiniteOrderBot ι] [AddCommMonoid K] [LinearOrder K] (s : ι → K) :
     (∑ i, ∑ j, min (s i) (s j)) =
       ∑ i, s i + 2 • ∑ i, ∑ j ∈ Iio i, min (s i) (s j) := by
-  let f (i j : Fin n) := if j < i then min (s i) (s j) else 0
-  have he (i j : Fin n) : min (s i) (s j) = (if j = i then s i else 0) + f i j + f j i := by
-    rcases lt_trichotomy j i with h | rfl | h
-    · simp [f, h, h.ne, h.not_gt]
-    · simp [f]
-    · simp [f, h, h.ne', h.not_gt, min_comm]
-  conv_lhs => simp only [he]
-  simp only [sum_add_distrib, sum_ite_eq', mem_univ, ite_true]
-  rw [sum_comm (f := fun i j ↦ f j i), add_assoc, two_nsmul]
-  have hh (i : Fin n) : (univ.filter fun j ↦ j < i) = Iio i := by ext; simp
-  simp only [f, ← sum_filter, hh]
+  let := LocallyFiniteOrderTop.ofIci ι (fun i ↦ univ.filter (i ≤ ·)) (by simp)
+  have diag (i : ι) : (∑ j, min (s i) (s j)) =
+      s i + ∑ j ∈ univ.erase i, min (s i) (s j) := by
+    simpa only [min_self] using
+      (add_sum_erase univ (fun j ↦ min (s i) (s j)) (mem_univ i)).symm
+  simp_rw [diag, sum_add_distrib]
+  rw [sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi _ (fun i j ↦ min_comm _ _),
+    sum_sum_Iio_eq_sum_sum_Ioi]
+  simp only [min_comm]
 
 /-- Express the sum over unordered pairs by the pairwise distances. -/
-theorem Fin.sum_sum_Iio_min_eq_sub_sum_abs_sub
-    {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] (s : Fin n → K) :
+theorem Finset.sum_sum_Iio_min_eq_sub_sum_abs_sub
+    {ι K : Type*} [Fintype ι] [LinearOrder ι] [LocallyFiniteOrderBot ι]
+    [Field K] [LinearOrder K] [IsStrictOrderedRing K] (s : ι → K) :
     (∑ i, ∑ j ∈ Iio i, min (s i) (s j)) =
-      ((n : K) - 1) / 2 * ∑ i, s i - (∑ i, ∑ j, |s i - s j|) / 4 := by
-  have he (i j : Fin n) : |s i - s j| = s i + s j - 2 * min (s i) (s j) := by
+      ((Fintype.card ι : K) - 1) / 2 * ∑ i, s i - (∑ i, ∑ j, |s i - s j|) / 4 := by
+  have he (i j : ι) : |s i - s j| = s i + s j - 2 * min (s i) (s j) := by
     rcases le_total (s i) (s j) with h | h
     · rw [min_eq_left h, abs_of_nonpos (sub_nonpos.mpr h)]; ring
     · rw [min_eq_right h, abs_of_nonneg (sub_nonneg.mpr h)]; ring
   simp_rw [he, sum_sub_distrib, sum_add_distrib, ← mul_sum]
-  simp only [sum_const, nsmul_eq_mul, ← mul_sum]
-  rw [Fin.sum_sum_min_eq, two_nsmul]
+  simp only [sum_const, card_univ, nsmul_eq_mul, ← mul_sum]
+  rw [Finset.sum_sum_min_eq, two_nsmul]
   ring
 
 variable {K : Type*} [AddCommMonoid K] [LinearOrder K]
