@@ -32,7 +32,13 @@ For `F` holomorphic and bounded on `ℂ₊`, by `‖F‖ ≤ S` say:
   `‖F*‖_∞ ≤ sup_{ℂ₊} ‖F‖`; conversely an almost everywhere bound of `F*` bounds `F` on `ℂ₊`
   (`DifferentiableOn.norm_le_of_ae_norm_upperHalfPlaneBoundaryFun_le`). In particular `F* ∈ L^∞(ℝ)`
   (`TauCeti.memLp_top_upperHalfPlaneBoundaryFun`) and `F* ∈ L¹(Π)`
-  (`TauCeti.integrable_upperHalfPlanePoissonMeasure_upperHalfPlaneBoundaryFun`).
+  (`TauCeti.integrable_upperHalfPlanePoissonMeasure_upperHalfPlaneBoundaryFun`), with
+  `∫ F* dΠ = π F(i)` (`TauCeti.integral_upperHalfPlanePoissonMeasure_upperHalfPlaneBoundaryFun`).
+  Also `|F* - c|² ∈ L¹(Π)` for every constant `c`
+  (`TauCeti.integrable_upperHalfPlanePoissonMeasure_norm_upperHalfPlaneBoundaryFun_sub_sq`).
+  If `‖F‖ ≤ 1`, then `∫ |F* - 1|² dΠ ≤ 2π (1 - Re F(i))`
+  (`TauCeti.integral_upperHalfPlanePoissonMeasure_norm_upperHalfPlaneBoundaryFun_sub_one_sq_le`),
+  so `F*` is close to `1` in `L²(Π)` when `F(i)` is close to `1`.
 * `F ↦ F*` is linear and multiplicative almost everywhere on bounded holomorphic functions
   (`TauCeti.upperHalfPlaneBoundaryFun_add_ae_eq`, `TauCeti.upperHalfPlaneBoundaryFun_smul_ae_eq`,
   `TauCeti.upperHalfPlaneBoundaryFun_mul_ae_eq`).
@@ -55,6 +61,7 @@ noncomputable section
 namespace TauCeti
 
 open Complex MeasureTheory Filter Set Topology
+open scoped Real
 open UpperHalfPlane (upperHalfPlaneSet)
 
 /-- The **boundary function** `F*` of `F : ℂ → ℂ` on the upper half-plane: `F*(x)` is the
@@ -197,6 +204,68 @@ theorem _root_.DifferentiableOn.norm_le_of_ae_norm_upperHalfPlaneBoundaryFun_le
     rw [norm_smul, Real.norm_of_nonneg h0]
     gcongr
   · rw [integral_mul_const, integral_upperHalfPlanePoissonKernel hz, one_mul]
+
+/-- The integral of the boundary function `F*` of a bounded holomorphic function `F` on `ℂ₊`
+against the Poisson measure `Π = dx / (1 + x ^ 2)` is `π F(i)`. -/
+theorem integral_upperHalfPlanePoissonMeasure_upperHalfPlaneBoundaryFun
+    (hF : DifferentiableOn ℂ F upperHalfPlaneSet) (hS : ∀ z ∈ upperHalfPlaneSet, ‖F z‖ ≤ S) :
+    ∫ x, upperHalfPlaneBoundaryFun F x ∂upperHalfPlanePoissonMeasure = π * F I := by
+  rw [eq_upperHalfPlanePoissonIntegralFun_upperHalfPlaneBoundaryFun hF hS (z := I) (by simp),
+    upperHalfPlanePoissonIntegralFun_def, upperHalfPlanePoissonMeasure_eq_withDensity,
+    integral_withDensity_eq_integral_toReal_smul (by fun_prop)
+      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top), ← integral_const_mul]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  simp only [ENNReal.toReal_ofReal (by positivity : (0 : ℝ) ≤ (1 + x ^ 2)⁻¹),
+    upperHalfPlanePoissonKernel_I, Complex.real_smul, mul_inv, ofReal_mul, ofReal_inv]
+  field_simp
+
+/-- If `F` is holomorphic and bounded on `ℂ₊`, then `|F* - c|²` is integrable for the Poisson
+measure `Π = dx / (1 + x ^ 2)`, for every constant `c`. -/
+theorem integrable_upperHalfPlanePoissonMeasure_norm_upperHalfPlaneBoundaryFun_sub_sq
+    (hF : DifferentiableOn ℂ F upperHalfPlaneSet) (hS : ∀ z ∈ upperHalfPlaneSet, ‖F z‖ ≤ S)
+    (c : ℂ) :
+    Integrable (fun x ↦ ‖upperHalfPlaneBoundaryFun F x - c‖ ^ 2) upperHalfPlanePoissonMeasure := by
+  refine Integrable.of_bound ((((aestronglyMeasurable_upperHalfPlaneBoundaryFun hF hS).mono_ac
+    upperHalfPlanePoissonMeasure_absolutelyContinuous).sub aestronglyMeasurable_const).norm.pow
+      2) ((S + ‖c‖) ^ 2) ?_
+  filter_upwards [upperHalfPlanePoissonMeasure_absolutelyContinuous.ae_le
+    (ae_norm_upperHalfPlaneBoundaryFun_le hF hS)] with x hx
+  rw [norm_pow, norm_norm]
+  exact pow_le_pow_left₀ (norm_nonneg _) ((norm_sub_le _ _).trans (by gcongr)) 2
+
+/-- If `F` is holomorphic on `ℂ₊` with `‖F‖ ≤ 1`, then its boundary function satisfies
+`∫ |F* - 1|² dΠ ≤ 2π (1 - Re F(i))` for the Poisson measure `Π = dx / (1 + x ^ 2)`. -/
+theorem integral_upperHalfPlanePoissonMeasure_norm_upperHalfPlaneBoundaryFun_sub_one_sq_le
+    (hF : DifferentiableOn ℂ F upperHalfPlaneSet) (hS : ∀ z ∈ upperHalfPlaneSet, ‖F z‖ ≤ 1) :
+    ∫ x, ‖upperHalfPlaneBoundaryFun F x - 1‖ ^ 2 ∂upperHalfPlanePoissonMeasure ≤
+      2 * π * (1 - (F I).re) := by
+  have hi := integrable_upperHalfPlanePoissonMeasure_upperHalfPlaneBoundaryFun hF hS
+  have hre : Integrable (fun x ↦ (upperHalfPlaneBoundaryFun F x).re)
+      upperHalfPlanePoissonMeasure := hi.re
+  have hg : Integrable (fun x ↦ 2 * (1 - (upperHalfPlaneBoundaryFun F x).re))
+      upperHalfPlanePoissonMeasure := ((integrable_const 1).sub hre).const_mul 2
+  -- `|w - 1|² = 1 - 2 Re w + |w|² ≤ 2 (1 - Re w)` when `|w| ≤ 1`
+  have hpt : ∀ᵐ x ∂upperHalfPlanePoissonMeasure,
+      ‖upperHalfPlaneBoundaryFun F x - 1‖ ^ 2 ≤ 2 * (1 - (upperHalfPlaneBoundaryFun F x).re) := by
+    filter_upwards [upperHalfPlanePoissonMeasure_absolutelyContinuous.ae_le
+      (ae_norm_upperHalfPlaneBoundaryFun_le hF hS)] with x hx
+    have h1 := pow_le_one₀ (norm_nonneg _) hx (n := 2)
+    rw [Complex.sq_norm, Complex.normSq_apply] at h1 ⊢
+    simp only [sub_re, one_re, sub_im, one_im, sub_zero]
+    nlinarith
+  calc ∫ x, ‖upperHalfPlaneBoundaryFun F x - 1‖ ^ 2 ∂upperHalfPlanePoissonMeasure
+      ≤ ∫ x, 2 * (1 - (upperHalfPlaneBoundaryFun F x).re) ∂upperHalfPlanePoissonMeasure :=
+        integral_mono_ae
+          (integrable_upperHalfPlanePoissonMeasure_norm_upperHalfPlaneBoundaryFun_sub_sq hF hS 1)
+          hg hpt
+    _ = 2 * π * (1 - (F I).re) := by
+        have h : ∫ x, (upperHalfPlaneBoundaryFun F x).re ∂upperHalfPlanePoissonMeasure =
+            π * (F I).re := by
+          simpa [integral_upperHalfPlanePoissonMeasure_upperHalfPlaneBoundaryFun hF hS] using
+            integral_re hi
+        simp only [integral_const_mul, integral_sub (integrable_const 1) hre, h, integral_const,
+          upperHalfPlanePoissonMeasure_real_univ, smul_eq_mul]
+        ring
 
 /-- On bounded holomorphic functions, `F ↦ F*` is additive almost everywhere. -/
 theorem upperHalfPlaneBoundaryFun_add_ae_eq (hF : DifferentiableOn ℂ F upperHalfPlaneSet)
