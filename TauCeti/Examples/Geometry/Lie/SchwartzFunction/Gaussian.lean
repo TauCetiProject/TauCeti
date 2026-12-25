@@ -76,18 +76,13 @@ private theorem mvfderiv_val_mulInvariantVectorField (X : GroupLieAlgebra 𝓘(�
       t * mvfderiv 𝓘(ℝ, ℝ) (Units.val : ℝˣ → ℝ) 1 X := by
   have hval : MDifferentiable 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (Units.val : ℝˣ → ℝ) :=
     (Units.contMDiff_val (n := ∞)).mdifferentiable (by simp)
-  have h := mvfderiv_comp_apply_of_eq (1 : ℝˣ) (hval t)
-    (mdifferentiableAt_mul_left (I := 𝓘(ℝ, ℝ)) (a := t) (b := 1)) (mul_one t) X
   have hfun : (Units.val : ℝˣ → ℝ) ∘ (t * ·) =
       ((t : ℝ) • ContinuousLinearMap.id ℝ ℝ) ∘ Units.val := funext fun x ↦ by simp
-  rw [hfun, ContinuousLinearMap.mvfderiv_comp_apply _ (hval 1)] at h
-  exact h.symm
-
-private theorem mulRightInvariantVectorField_eq (X : GroupLieAlgebra 𝓘(ℝ, ℝ) ℝˣ) :
-    mulRightInvariantVectorField X = mulInvariantVectorField X := by
-  funext t
-  rw [Lie.mulInvariantVectorField_eq_mulRightInvariantVectorField_adjoint,
-    Lie.adjointContinuousLinearMap_apply_of_isMulCommutative]
+  rw [GroupLieAlgebra.mulInvariantVectorField_apply,
+    ← mvfderiv_comp_apply_of_eq (1 : ℝˣ) (hval t)
+      (mdifferentiableAt_mul_left (I := 𝓘(ℝ, ℝ)) (a := t) (b := 1)) (mul_one t) X,
+    hfun, ContinuousLinearMap.mvfderiv_comp_apply _ (hval 1), smul_apply,
+    ContinuousLinearMap.id_apply, smul_eq_mul]
 
 private theorem smoothRightDeriv_f (X : GroupLieAlgebra 𝓘(ℝ, ℝ) ℝˣ) (k : ℤ) :
     ∃ c : ℂ, smoothRightDeriv X (f k) =
@@ -96,35 +91,16 @@ private theorem smoothRightDeriv_f (X : GroupLieAlgebra 𝓘(ℝ, ℝ) ℝˣ) (k
   have hval : MDifferentiableAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (Units.val : ℝˣ → ℝ) t :=
     (Units.contMDiff_val (n := ∞)).mdifferentiable (by simp) t
   have hF : DifferentiableAt ℝ (F k) t := (contDiffAt_F k t.ne_zero).differentiableAt (by simp)
-  have h₁ : MDifferentiableAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (F k ∘ Units.val) t :=
-    hF.mdifferentiableAt.comp t hval
-  -- The derivative of `Units.val`, whose values lie in the tangent space of `ℝ`, as a real number.
-  have hv : mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (Units.val : ℝˣ → ℝ) t (mulInvariantVectorField X t) =
-      (t * mvfderiv 𝓘(ℝ, ℝ) (Units.val : ℝˣ → ℝ) 1 X : ℝ) :=
-    mvfderiv_val_mulInvariantVectorField X t
-  have hd : mvfderiv 𝓘(ℝ, ℝ) (F k) (t : ℝ)
-      (t * mvfderiv 𝓘(ℝ, ℝ) (Units.val : ℝˣ → ℝ) 1 X : ℝ) =
-        mvfderiv 𝓘(ℝ, ℝ) (Units.val : ℝˣ → ℝ) 1 X *
-          (k * F k t - 2 * Real.pi * F (k + 2) t + 2 * Real.pi * F (k - 2) t) := by
-    have hr (a b c : ℝ) : (a * c) • b = c * (a * b) := by
-      rw [smul_eq_mul]
-      ring
-    rw [mvfderiv_eq_fderiv, ← mul_deriv_F k t.ne_zero]
-    exact (fderiv_eq_smul_deriv (𝕜 := ℝ) (f := F k) (x := (t : ℝ)) _).trans (hr _ _ _)
   have hf : ⇑(f k) = Complex.ofRealCLM ∘ (F k ∘ Units.val) :=
     funext fun t ↦ by simp [f_apply]
-  rw [coe_smoothRightDeriv, frameDeriv_apply, hf, ContinuousLinearMap.mvfderiv_comp_apply _ h₁,
-    mvfderiv_comp_apply t hF.mdifferentiableAt hval, hv, hd]
+  rw [coe_smoothRightDeriv, frameDeriv_apply, hf,
+    ContinuousLinearMap.mvfderiv_comp_apply _ (hF.mdifferentiableAt.comp t hval),
+    mvfderiv_comp_apply_of_differentiableAt hF hval, mvfderiv_val_mulInvariantVectorField,
+    fderiv_eq_smul_deriv, smul_eq_mul, mul_right_comm, mul_deriv_F k t.ne_zero]
   simp only [ContMDiffMap.complex_smul_apply, ContMDiffMap.coe_add, ContMDiffMap.coe_sub,
     Pi.add_apply, Pi.sub_apply, f_apply, Complex.ofRealCLM_apply]
   push_cast
   ring
-
-private theorem smoothLeftDeriv_eq (X : GroupLieAlgebra 𝓘(ℝ, ℝ) ℝˣ)
-    (φ : C^∞⟮𝓘(ℝ, ℝ), ℝˣ; 𝓘(ℝ, ℂ), ℂ⟯) : smoothLeftDeriv X φ = smoothRightDeriv X φ :=
-  ContMDiffMap.ext fun t ↦ by
-    rw [coe_smoothLeftDeriv, coe_smoothRightDeriv, frameDeriv_apply, frameDeriv_apply,
-      mulRightInvariantVectorField_eq]
 
 /-- The functions `f k` decrease faster than every power of the height. -/
 private theorem exists_bound (k : ℤ) (r : ℕ) : ∃ C : ℝ, ∀ t : ℝˣ, height t ^ r * ‖f k t‖ ≤ C := by
@@ -178,7 +154,7 @@ private theorem f_mem (k : ℤ) : f k ∈ schwartzSubmodule 𝓘(ℝ, ℝ) heigh
     | add φ ψ _ _ hφ hψ => rw [ContMDiffMap.coe_add]; exact add_mem hφ hψ
     | smul c φ _ hφ => rw [ContMDiffMap.coe_complex_smul]; exact Submodule.smul_mem _ c hφ
   exact subset_schwartzSubmodule (S := Submodule.span ℂ (range f))
-    (fun X φ hφ ↦ by rw [smoothLeftDeriv_eq]; exact hR X φ hφ) hR
+    (fun X φ hφ ↦ by rw [smoothLeftDeriv_eq_smoothRightDeriv]; exact hR X φ hφ) hR
     (fun φ hφ ↦ GroupHeight.mem_rapidlyDecreasing.1 (hb φ hφ))
     (Submodule.subset_span (mem_range_self k))
 

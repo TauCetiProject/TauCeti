@@ -27,6 +27,7 @@ of `X`.
 ## Main results
 
 * `TauCeti.smoothLeftDeriv_smoothRightDeriv`: left and right differentiation commute.
+* `TauCeti.smoothLeftDeriv_eq_smoothRightDeriv`: on a commutative group they are equal.
 -/
 
 public section
@@ -122,5 +123,11 @@ theorem smoothLeftDeriv_smoothRightDeriv [CompleteSpace E] (X Y : GroupLieAlgebr
   ContMDiffMap.coe_injective <| by
     simpa only [coe_smoothLeftDeriv, coe_smoothRightDeriv] using
       frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm X Y f.contMDiff
+
+/-- On a commutative Lie group, left and right differentiation are the same operator. -/
+theorem smoothLeftDeriv_eq_smoothRightDeriv [IsMulCommutative G] (X : GroupLieAlgebra I G) :
+    smoothLeftDeriv (I := I) (G := G) X = smoothRightDeriv X :=
+  LinearMap.ext fun f ↦ ContMDiffMap.coe_injective <| by
+    simp [funext mulRightInvariantVectorField_eq_mulInvariantVectorField]
 
 end TauCeti

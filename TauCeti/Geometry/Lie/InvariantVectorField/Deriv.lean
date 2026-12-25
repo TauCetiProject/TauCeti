@@ -341,34 +341,24 @@ theorem invariantDeriv_frameDeriv_mulRightInvariantVectorField [CompleteSpace E]
 theorem invariantDeriv_comp_mul_right (y : G) :
     invariantDeriv w v (fun x ↦ f (x * y)) = fun x ↦
       invariantDeriv w (v.map (adjointContinuousLinearMap (I := I) y⁻¹)) f (x * y) := by
-  have hL := contMDiff_mulInvariantVectorField_infty (I := I) (G := G)
-  have hy : MDifferentiable I I (· * y) := fun x ↦ mdifferentiableAt_mul_right
-  have h₁ := frameDerivWord_comp hL (adjointContinuousLinearMap (I := I) y⁻¹) hf hy
-    (fun X x ↦ mfderiv_mul_right_mulInvariantVectorField y x X) v
-  have h₂ := frameDerivWord_comp contMDiff_mulRightInvariantVectorField_infty id
-    (hf.frameDerivWord hL (v.map (adjointContinuousLinearMap (I := I) y⁻¹))) hy
-    (fun X x ↦ mfderiv_mul_right_mulRightInvariantVectorField X x y) w
-  rw [List.map_id] at h₂
-  rw [show (fun x ↦ f (x * y)) = f ∘ (· * y) from rfl, invariantDeriv_def, h₁, h₂,
-    ← invariantDeriv_def]
-  exact funext fun x ↦ comp_apply
+  have h := frameDerivWord_frameDerivWord_comp contMDiff_mulRightInvariantVectorField_infty
+    contMDiff_mulInvariantVectorField_infty id (adjointContinuousLinearMap (I := I) y⁻¹) hf
+    (fun x ↦ mdifferentiableAt_mul_right (a := y))
+    (fun X x ↦ mfderiv_mul_right_mulRightInvariantVectorField X x y)
+    (fun X x ↦ mfderiv_mul_right_mulInvariantVectorField y x X) w v
+  simpa only [List.map_id, comp_def, ← invariantDeriv_def] using h
 
 /-- **Invariant derivatives of a left translate**:
 `L_w R_v (f (y ·)) = (L_{Ad(y) w} R_v f) (y ·)`. -/
 theorem invariantDeriv_comp_mul_left (y : G) :
     invariantDeriv w v (fun x ↦ f (y * x)) = fun x ↦
       invariantDeriv (w.map (adjointContinuousLinearMap (I := I) y)) v f (y * x) := by
-  have hL := contMDiff_mulInvariantVectorField_infty (I := I) (G := G)
-  have hy : MDifferentiable I I (y * ·) := fun x ↦ mdifferentiableAt_mul_left
-  have h₁ := frameDerivWord_comp hL id hf hy
-    (fun X x ↦ mfderiv_mul_left_mulInvariantVectorField y x X) v
-  rw [List.map_id] at h₁
-  have h₂ := frameDerivWord_comp contMDiff_mulRightInvariantVectorField_infty
-    (adjointContinuousLinearMap (I := I) y) (hf.frameDerivWord hL v) hy
-    (fun X x ↦ mfderiv_mul_left_mulRightInvariantVectorField y x X) w
-  rw [show (fun x ↦ f (y * x)) = f ∘ (y * ·) from rfl, invariantDeriv_def, h₁, h₂,
-    ← invariantDeriv_def]
-  exact funext fun x ↦ comp_apply
+  have h := frameDerivWord_frameDerivWord_comp contMDiff_mulRightInvariantVectorField_infty
+    contMDiff_mulInvariantVectorField_infty (adjointContinuousLinearMap (I := I) y) id hf
+    (fun x ↦ mdifferentiableAt_mul_left (a := y))
+    (fun X x ↦ mfderiv_mul_left_mulRightInvariantVectorField y x X)
+    (fun X x ↦ mfderiv_mul_left_mulInvariantVectorField y x X) w v
+  simpa only [List.map_id, comp_def, ← invariantDeriv_def] using h
 
 /-- **Inversion exchanges left and right differentiation**:
 `L_w R_v (f (·⁻¹)) = (L_{-v} R_{-w} f) (·⁻¹)`, where `-w` is the word of the negatives of the
@@ -376,20 +366,16 @@ letters of `w`. -/
 theorem invariantDeriv_comp_inv [CompleteSpace E] :
     invariantDeriv w v (fun x ↦ f x⁻¹) =
       fun x ↦ invariantDeriv (v.map (-·)) (w.map (-·)) f x⁻¹ := by
-  have hR := contMDiff_mulRightInvariantVectorField_infty (I := I) (G := G)
-  have hi : MDifferentiable I I (fun x : G ↦ x⁻¹) :=
-    (contMDiff_inv I ∞).mdifferentiable (by simp)
-  have h₁ := frameDerivWord_comp (V := mulInvariantVectorField) hR (-·) hf hi (fun X x ↦ by
-    rw [GroupLieAlgebra.mfderiv_inv_mulInvariantVectorField, mulRightInvariantVectorField_neg,
-      Pi.neg_apply]) v
-  have h₂ := frameDerivWord_comp (V := mulRightInvariantVectorField)
-    contMDiff_mulInvariantVectorField_infty (-·) (hf.frameDerivWord hR (v.map (-·))) hi
-    (fun X x ↦ by
-      rw [GroupLieAlgebra.mfderiv_inv_mulRightInvariantVectorField, mulInvariantVectorField_neg,
-        Pi.neg_apply]) w
-  rw [show (fun x ↦ f x⁻¹) = f ∘ (·⁻¹) from rfl, invariantDeriv_def, h₁, h₂,
-    ← invariantDeriv_eq_frameDerivWord_frameDerivWord hf]
-  exact funext fun x ↦ comp_apply
+  have h := frameDerivWord_frameDerivWord_comp (V := mulRightInvariantVectorField)
+    (W := mulInvariantVectorField) contMDiff_mulInvariantVectorField_infty
+    contMDiff_mulRightInvariantVectorField_infty (-·) (-·) hf
+    ((contMDiff_inv I ∞).mdifferentiable (by simp))
+    (fun X x ↦ by simp [GroupLieAlgebra.mfderiv_inv_mulRightInvariantVectorField,
+      mulInvariantVectorField_neg])
+    (fun X x ↦ by simp [GroupLieAlgebra.mfderiv_inv_mulInvariantVectorField,
+      mulRightInvariantVectorField_neg]) w v
+  simpa only [comp_def, ← invariantDeriv_def,
+    ← invariantDeriv_eq_frameDerivWord_frameDerivWord hf] using h
 
 end Smooth
 

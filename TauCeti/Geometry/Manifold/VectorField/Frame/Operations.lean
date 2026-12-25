@@ -19,6 +19,8 @@ operations on the function `f`.
 
 * `TauCeti.frameDeriv_comp`, `TauCeti.frameDerivWord_comp`: if `φ : M → N` carries the vector field
   `V j` to `V' (σ j)`, then `L_{V, w} (f ∘ φ) = (L_{V', σ w} f) ∘ φ`.
+* `TauCeti.frameDerivWord_frameDerivWord_comp`: the same for iterated derivatives along two
+  families of vector fields.
 * `TauCeti.frameDeriv_zero`, `TauCeti.frameDerivWord_zero`: derivatives of the zero function.
 * `TauCeti.frameDeriv_add`, `TauCeti.frameDerivWord_add`: derivatives of a sum.
 * `TauCeti.frameDeriv_sub`, `TauCeti.frameDerivWord_sub`: derivatives of a difference.
@@ -73,6 +75,22 @@ theorem frameDerivWord_comp [IsManifold J ∞ N]
   | cons j w ih =>
     rw [frameDerivWord_cons, ih, List.map_cons, frameDerivWord_cons]
     exact frameDeriv_comp ((hf.frameDerivWord hV' _).mdifferentiable (by simp)) hφ (h j)
+
+/-- **Naturality of iterated derivatives along two families of vector fields.** If `dφ` carries
+each vector field `V j` to `V' (σ j)` and each `W k` to `W' (τ k)`, then the iterated derivative of
+`f ∘ φ` along a word `v` in the fields `W` and then a word `w` in the fields `V` is that of `f`
+along the words `τ v` and `σ w`, composed with `φ`. -/
+theorem frameDerivWord_frameDerivWord_comp [IsManifold J ∞ N] {κ κ' : Type*}
+    {W : κ → Π x : M, TangentSpace I x} {W' : κ' → Π y : N, TangentSpace J y}
+    (hV' : ∀ j, ContMDiff J J.tangent ∞ (fun y ↦ (V' j y : TangentBundle J N)))
+    (hW' : ∀ k, ContMDiff J J.tangent ∞ (fun y ↦ (W' k y : TangentBundle J N)))
+    (σ : ι → ι') (τ : κ → κ') {φ : M → N} {f : N → F} (hf : ContMDiff J 𝓘(𝕜, F) ∞ f)
+    (hφ : MDifferentiable I J φ) (hV : ∀ j x, mfderiv I J φ x (V j x) = V' (σ j) (φ x))
+    (hW : ∀ k x, mfderiv I J φ x (W k x) = W' (τ k) (φ x)) (w : List ι) (v : List κ) :
+    frameDerivWord I V w (frameDerivWord I W v (f ∘ φ)) =
+      frameDerivWord J V' (w.map σ) (frameDerivWord J W' (v.map τ) f) ∘ φ := by
+  rw [frameDerivWord_comp hW' τ hf hφ hW,
+    frameDerivWord_comp hV' σ (hf.frameDerivWord hW' _) hφ hV]
 
 /-! ### Linear operations -/
 
