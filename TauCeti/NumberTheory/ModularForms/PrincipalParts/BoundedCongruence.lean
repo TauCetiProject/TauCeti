@@ -69,14 +69,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {k : ℤ} {ρ : SL(2, ℤ) �
 
 /-! ### Components on a congruence kernel -/
 
-/-- `T ^ n` lies in `Γ(n)`. -/
-private theorem T_pow_mem_Gamma : ModularGroup.T ^ n ∈ Γ(n) := by
-  simpa using ModularGroup_T_pow_mem_Gamma n n dvd_rfl
-
-/-- If `Γ(n)` acts trivially, so does `T ^ n`. -/
-private theorem map_T_pow_eq_one (hker : ∀ γ ∈ Γ(n), ρ γ = 1) : ρ (ModularGroup.T ^ n) = 1 :=
-  hker _ T_pow_mem_Gamma
-
 namespace IsVectorWeakForm
 
 variable {F : ℍ → ι → ℂ}
@@ -181,10 +173,10 @@ theorem exists_modularForm_coe_eq_apply_mul_discriminant_pow [NeZero n]
   have hΔm := isWeakForm_discriminant_pow Γ(n) m
   have hFw : IsVectorWeakForm k ρ F := mem_vectorWeakForms_iff.mp F.property
   refine exists_modularForm_coe_eq_iff.mpr
-    ⟨(hFw.isWeakForm_apply T_pow_mem_Gamma hker j).mul hΔm, fun g ↦ ?_⟩
+    ⟨(hFw.isWeakForm_apply (T_pow_mem_Gamma n) hker j).mul hΔm, fun g ↦ ?_⟩
   rw [hFw.slash_apply_mul_discriminant_pow m j g]
   exact Submodule.sum_mem (boundedFilterSubmodule ℂ atImInfty) fun l _ ↦ Submodule.smul_mem _ _
-    (isBoundedAtImInfty_apply_mul_discriminant_pow (map_T_pow_eq_one hker) hF l (hm l))
+    (isBoundedAtImInfty_apply_mul_discriminant_pow (hker _ (T_pow_mem_Gamma n)) hF l (hm l))
 
 /-! ### The Sturm key -/
 

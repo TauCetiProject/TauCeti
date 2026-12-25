@@ -596,6 +596,6 @@ theorem mem_boundedWeakForms_iff {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η 
 theorem ker_gaugePrincipalMap_le_boundedWeakForms {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ}
     {η : ι → ℂ} (hη : IsExponent ρ η) (N : ι → ℕ) :
     LinearMap.ker (gaugePrincipalMap k ρ η hη) ≤ boundedWeakForms k ρ η hη N :=
-  fun F hF ↦ Submodule.mem_comap.mpr (by rw [LinearMap.mem_ker.mp hF]; exact zero_mem _)
+  LinearMap.ker_le_comap _
 
 end TauCeti.PrincipalPartsOfVectorValuedModularForms
