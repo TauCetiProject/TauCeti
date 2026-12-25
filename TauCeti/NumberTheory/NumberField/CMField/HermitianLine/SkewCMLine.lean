@@ -87,7 +87,8 @@ namespace SkewHermitianCMLine
 noncomputable abbrev ofIsSkewCMLine {Φ : Set (K →+* ℂ)}
     {B : FractionalIdeal (𝓞 K)⁰ K} {δ : K} (h : IsSkewCMLine Φ B δ) : SkewHermitianCMLine K where
   carrier := (B : Submodule (𝓞 K) K)
-  invertible := by exact invertible_units (Units.mk0 B h.ne_zero)
+  -- In tactic mode, since `invertible_units` is imported privately and this definition is exposed.
+  invertible := by exact Units.val_mk0 h.ne_zero ▸ invertible_units (Units.mk0 B h.ne_zero)
   form := skewIdealForm B δ fun x hx y hy ↦ (h.mem_iff x).1 hx y hy
   form_swap x y := by
     ext

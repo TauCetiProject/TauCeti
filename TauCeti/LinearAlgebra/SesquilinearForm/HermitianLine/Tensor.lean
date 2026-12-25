@@ -111,7 +111,7 @@ abbrev tensorObj (X : HermitianLine.{v} ι) (Y : HermitianLine.{v'} κ) :
 def tensorHom {X X' : HermitianLine.{v} ι} {Y Y' : HermitianLine.{v'} κ} (f : X ⟶ X')
     (g : Y ⟶ Y') : X.tensorObj Y ⟶ X'.tensorObj Y' where
   toLinearEquiv := TensorProduct.congr f.toLinearEquiv g.toLinearEquiv
-  form_map := by exact form_map_of_tmul _ _ fun _ _ _ _ ↦ by simp
+  form_map := form_map_of_tmul _ _ fun _ _ _ _ ↦ by simp
 
 @[simp]
 theorem tensorHom_toLinearEquiv {X X' : HermitianLine.{v} ι} {Y Y' : HermitianLine.{v'} κ}
@@ -136,8 +136,8 @@ the coefficient lines. -/
 def tensorAssoc (X : HermitianLine.{v} ι) (Y : HermitianLine.{v'} κ) (Z : HermitianLine.{v''} μ) :
     ((X.tensorObj Y).tensorObj Z).mapCoeffObj (TensorProduct.assoc R ω η ζ)
       (TensorProduct.assoc_map_map ι κ μ) ≅ X.tensorObj (Y.tensorObj Z) :=
-  isoMk (TensorProduct.assoc R X Y Z) <| by
-    exact form_map_of_tmul_tmul _ _ fun _ _ _ _ _ _ ↦ by simp
+  isoMk (TensorProduct.assoc R X Y Z) <|
+    form_map_of_tmul_tmul _ _ fun _ _ _ _ _ _ ↦ by simp
 
 @[simp]
 theorem tensorAssoc_hom_toLinearEquiv (X : HermitianLine.{v} ι) (Y : HermitianLine.{v'} κ)
@@ -204,8 +204,8 @@ theorem actHom_id (X : ScalarHermitianLine R) (Y : HermitianLine.{u} ι) :
 `Y` and a hermitian line `Z`. -/
 def actAssoc (X Y : ScalarHermitianLine R) (Z : HermitianLine.{u} ι) :
     act (act X Y) Z ≅ act X (act Y Z) :=
-  isoMk (TensorProduct.assoc R X Y Z) <| by
-    exact form_map_of_tmul_tmul _ _ fun x y z x' y' z' ↦ by
+  isoMk (TensorProduct.assoc R X Y Z) <|
+    form_map_of_tmul_tmul _ _ fun x y z x' y' z' ↦ by
       simp [smul_smul, mul_comm]
 
 @[simp]
@@ -219,8 +219,8 @@ abbrev one : ScalarHermitianLine R := ofUnit 1 (by simp)
 
 /-- The unit isometry `R ⊗ Y ≃ Y`, where `R` has the pairing `x * star y`. -/
 def actUnit (Y : HermitianLine.{u} ι) : act (one R) Y ≅ Y :=
-  isoMk (TensorProduct.lid R Y) <| by
-    exact form_map_of_tmul _ _ fun r y r' y' ↦ by simp [smul_smul, starRingEnd_apply, mul_comm]
+  isoMk (TensorProduct.lid R Y) <|
+    form_map_of_tmul _ _ fun r y r' y' ↦ by simp [smul_smul, starRingEnd_apply, mul_comm]
 
 @[simp]
 theorem actUnit_hom_toLinearEquiv (Y : HermitianLine.{u} ι) :
@@ -229,8 +229,8 @@ theorem actUnit_hom_toLinearEquiv (Y : HermitianLine.{u} ι) :
 
 /-- The right unit isometry `X ⊗ R ≃ X`, where `R` has the pairing `x * star y`. -/
 def actUnitRight (X : ScalarHermitianLine R) : act X (one R) ≅ X :=
-  isoMk (TensorProduct.rid R X) <| by
-    exact form_map_of_tmul _ _ fun x r x' r' ↦ by simp [starRingEnd_apply]; ring
+  isoMk (TensorProduct.rid R X) <|
+    form_map_of_tmul _ _ fun x r x' r' ↦ by simp [starRingEnd_apply]; ring
 
 @[simp]
 theorem actUnitRight_hom_toLinearEquiv (X : ScalarHermitianLine R) :
@@ -276,6 +276,8 @@ private theorem act_leftUnitor (X : ScalarHermitianLine R) (Y : HermitianLine.{u
 
 end Coherence
 
+-- The laws proved by `by exact` are private lemmas, which an exposed instance may use only in
+-- tactic mode.
 /-- The tensor product of scalar-valued hermitian lines is a monoidal structure, whose unit is `R`
 with the pairing `x * star y`. -/
 instance : MonoidalCategory (ScalarHermitianLine R) where
@@ -350,6 +352,8 @@ theorem rightUnitor_hom_toLinearEquiv (X : ScalarHermitianLine R) :
 
 end MonoidalCategory
 
+-- The laws proved by `by exact` are private lemmas, which an exposed instance may use only in
+-- tactic mode.
 /-- Scalar-valued hermitian lines act by tensor product on the hermitian lines with values in any
 coefficient line `(ω, ι)`. -/
 instance : MonoidalLeftAction (ScalarHermitianLine R) (HermitianLine.{u} ι) where

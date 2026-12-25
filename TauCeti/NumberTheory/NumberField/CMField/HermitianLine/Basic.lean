@@ -113,9 +113,17 @@ namespace HermitianCMLine
 variable (X : HermitianCMLine K)
 
 /-- The values `h x x` of a hermitian line over a CM field are fixed by complex conjugation. -/
+@[simp]
 theorem complexConj_form_self (x : X) : complexConj K (X.form x x : 𝓞 K) = (X.form x x : 𝓞 K) := by
   have h := congrArg ((↑) : 𝓞 K → K) (X.form_swap x x)
   simpa [coe_star_ringOfIntegers, star_eq_complexConj] using h.symm
+
+variable {X} in
+/-- The real number `τ (h x x)` is not zero for a nonzero vector `x` of a hermitian line. -/
+private theorem re_form_self_ne_zero {x : X} (hx : x ≠ 0) (τ : K →+* ℂ) :
+    (τ (X.form x x : 𝓞 K)).re ≠ 0 :=
+  re_complexEmbedding_ne_zero_of_complexConj_eq (X.complexConj_form_self x)
+    (RingOfIntegers.coe_ne_zero_iff.2 (X.form_self_ne_zero hx)) τ
 
 /-- A hermitian line `(X, h)` over a CM field is *positive at* a complex embedding `τ` if
 `τ (h x x) > 0` for some vector `x`, or equivalently for every nonzero vector `x`
@@ -145,6 +153,7 @@ theorem isPositiveAt_congr {X Y : HermitianCMLine K} (f : X ⟶ Y) (τ : K →+*
 
 /-- The hermitian line `(𝓞 K, r)`, for a unit `r` fixed by complex conjugation, is positive at `τ`
 if and only if `τ r` is positive. -/
+@[simp]
 theorem isPositiveAt_ofUnit (r : (𝓞 K)ˣ) (hr : star (r : 𝓞 K) = r) (τ : K →+* ℂ) :
     IsPositiveAt (ScalarHermitianLine.ofUnit r hr) τ ↔ 0 < (τ (r : 𝓞 K)).re := by
   rw [isPositiveAt_iff (x := (1 : 𝓞 K)) one_ne_zero]
@@ -158,23 +167,19 @@ theorem isPositiveAt_tensorUnit (τ : K →+* ℂ) : IsPositiveAt (𝟙_ (Hermit
 
 /-- The tensor product of two hermitian lines is positive at a complex embedding if and only if both
 are positive there or neither is. -/
+@[simp]
 theorem isPositiveAt_tensorObj_iff (X Y : HermitianCMLine K) (τ : K →+* ℂ) :
     IsPositiveAt (X ⊗ Y) τ ↔ (X.IsPositiveAt τ ↔ Y.IsPositiveAt τ) := by
   have := Module.Invertible.nontrivial (𝓞 K) X
   have := Module.Invertible.nontrivial (𝓞 K) Y
   obtain ⟨x, hx⟩ := exists_ne (0 : X)
   obtain ⟨y, hy⟩ := exists_ne (0 : Y)
-  have hX := re_complexEmbedding_ne_zero_of_complexConj_eq (X.complexConj_form_self x)
-    (RingOfIntegers.coe_ne_zero_iff.2 (X.form_self_ne_zero hx)) τ
-  have hY := re_complexEmbedding_ne_zero_of_complexConj_eq (Y.complexConj_form_self y)
-    (RingOfIntegers.coe_ne_zero_iff.2 (Y.form_self_ne_zero hy)) τ
-  have hmul : ((X.form x x * Y.form y y : 𝓞 K) : K) = X.form x x * Y.form y y :=
-    map_mul (algebraMap (𝓞 K) K) _ _
+  have hX := re_form_self_ne_zero hx τ
+  have hY := re_form_self_ne_zero hy τ
+  have him := im_complexEmbedding_eq_zero_of_complexConj_eq (X.complexConj_form_self x) τ
   rw [isPositiveAt_iff (X := X ⊗ Y) (tmul_ne_zero hx hy),
-    ScalarHermitianLine.tensorObj_form_tmul_tmul, isPositiveAt_iff hx, isPositiveAt_iff hy,
-    hmul, map_mul, Complex.mul_re,
-    im_complexEmbedding_eq_zero_of_complexConj_eq (X.complexConj_form_self x), zero_mul, sub_zero,
-    mul_pos_iff]
+    ScalarHermitianLine.tensorObj_form_tmul_tmul, isPositiveAt_iff hx, isPositiveAt_iff hy]
+  simp [Complex.mul_re, him, mul_pos_iff]
   grind
 
 end HermitianCMLine
@@ -201,13 +206,22 @@ theorem coe_form_swap (x y : X) : (X.form y x : K) = -complexConj K (X.form x y)
 
 /-- The values `b x x` of a skew-hermitian line over a CM field are negated by complex
 conjugation. -/
+@[simp]
 theorem complexConj_form_self (x : X) :
-    complexConj K (X.form x x) = -(X.form x x : K) := by
-  exact (neg_eq_iff_eq_neg.2 (X.coe_form_swap x x)).symm
+    complexConj K (X.form x x) = -(X.form x x : K) :=
+  (neg_eq_iff_eq_neg.2 (X.coe_form_swap x x)).symm
 
 /-- The values `b x x` of a skew-hermitian line at nonzero vectors are not zero. -/
 theorem coe_form_self_ne_zero {x : X} (hx : x ≠ 0) : (X.form x x : K) ≠ 0 := by
   simpa using X.form_self_ne_zero hx
+
+variable {X} in
+/-- The imaginary part of `τ (b x x)` is not zero for a nonzero vector `x` of a skew-hermitian
+line. -/
+private theorem im_form_self_ne_zero {x : X} (hx : x ≠ 0) (τ : K →+* ℂ) :
+    (τ (X.form x x)).im ≠ 0 :=
+  im_complexEmbedding_ne_zero_of_complexConj_eq_neg (X.complexConj_form_self x)
+    (X.coe_form_self_ne_zero hx) τ
 
 variable {X} in
 /-- The sign of the imaginary part of `τ (b x x)` is the same for all nonzero vectors `x`. -/
@@ -229,13 +243,11 @@ def cmType : CMType K where
   star_mem_iff' τ := by
     have := Module.Invertible.nontrivial (𝓞 K) X
     obtain ⟨x, hx⟩ := exists_ne (0 : X)
-    have him := im_complexEmbedding_ne_zero_of_complexConj_eq_neg (X.complexConj_form_self x)
-      (X.coe_form_self_ne_zero hx) τ
     have hiff (σ : K →+* ℂ) : σ ∈ {τ | ∃ x : X, 0 < (τ (X.form x x)).im} ↔
         0 < (σ (X.form x x)).im :=
       ⟨fun ⟨_, hy⟩ ↦ im_pos_of_im_pos hx hy, fun h ↦ ⟨x, h⟩⟩
     rw [hiff, hiff, RingHom.star_apply, Complex.star_def, Complex.conj_im, neg_pos, not_lt]
-    exact him.le_iff_lt.symm
+    exact (im_form_self_ne_zero hx τ).le_iff_lt.symm
 
 variable {X} in
 /-- The CM type of a skew-hermitian line is tested by any nonzero vector. -/
@@ -254,6 +266,7 @@ theorem cmType_congr {X Y : SkewHermitianCMLine K} (f : X ⟶ Y) : X.cmType = Y.
 /-- **Tensoring with a hermitian line.** The CM type of `X ⊗ Y`, for a hermitian line `X` and a
 skew-hermitian line `Y`, agrees with the CM type of `Y` exactly at the embeddings at which `X` is
 positive. -/
+@[simp]
 theorem mem_cmType_actionObj_iff (X : HermitianCMLine K) (Y : SkewHermitianCMLine K)
     (τ : K →+* ℂ) :
     τ ∈ cmType (X ⊙ₗ Y) ↔ (τ ∈ Y.cmType ↔ X.IsPositiveAt τ) := by
@@ -261,29 +274,27 @@ theorem mem_cmType_actionObj_iff (X : HermitianCMLine K) (Y : SkewHermitianCMLin
   have := Module.Invertible.nontrivial (𝓞 K) Y
   obtain ⟨x, hx⟩ := exists_ne (0 : X)
   obtain ⟨y, hy⟩ := exists_ne (0 : Y)
-  have hre := re_complexEmbedding_ne_zero_of_complexConj_eq (X.complexConj_form_self x)
-    (RingOfIntegers.coe_ne_zero_iff.2 (X.form_self_ne_zero hx)) τ
-  have him := im_complexEmbedding_ne_zero_of_complexConj_eq_neg (Y.complexConj_form_self y)
-    (Y.coe_form_self_ne_zero hy) τ
+  have hX := HermitianCMLine.re_form_self_ne_zero hx τ
+  have hY := im_form_self_ne_zero hy τ
+  have him := im_complexEmbedding_eq_zero_of_complexConj_eq (X.complexConj_form_self x) τ
   rw [mem_cmType_iff (X := X ⊙ₗ Y) (tmul_ne_zero hx hy),
     ScalarHermitianLine.actionObj_form_tmul_tmul, mem_cmType_iff hy,
-    HermitianCMLine.isPositiveAt_iff hx, Submodule.coe_smul, Algebra.smul_def, map_mul,
-    Complex.mul_im,
-    im_complexEmbedding_eq_zero_of_complexConj_eq (X.complexConj_form_self x), zero_mul, add_zero,
-    mul_pos_iff]
+    HermitianCMLine.isPositiveAt_iff hx]
+  simp [Algebra.smul_def, Complex.mul_im, him, mul_pos_iff]
   grind
 
 /-- Tensoring with a totally positive hermitian line preserves the CM type. -/
 theorem cmType_actionObj_of_forall_isPositiveAt {X : HermitianCMLine K}
     (hX : ∀ τ, X.IsPositiveAt τ) (Y : SkewHermitianCMLine K) : cmType (X ⊙ₗ Y) = Y.cmType := by
   ext τ
-  simp [mem_cmType_actionObj_iff, hX τ]
+  simp [hX τ]
 
 /-- Tensoring with the hermitian line `(𝓞 K, -1)` replaces the CM type by its conjugate. -/
+@[simp]
 theorem cmType_ofUnit_neg_one_actionObj (Y : SkewHermitianCMLine K) :
     cmType (ScalarHermitianLine.ofUnit (-1 : (𝓞 K)ˣ) (by simp) ⊙ₗ Y) = star Y.cmType := by
   ext τ
-  simp [mem_cmType_actionObj_iff, HermitianCMLine.isPositiveAt_ofUnit, zero_le_one.not_gt]
+  simp [zero_le_one.not_gt]
 
 end SkewHermitianCMLine
 
