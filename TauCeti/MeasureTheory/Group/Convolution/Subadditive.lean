@@ -27,6 +27,9 @@ nonnegative real-valued observables, such as the lengths used for the speed of a
 * `MeasureTheory.Measure.integral_mconvolutionPower_add_le`,
   `MeasureTheory.Measure.integral_mconvolutionPower_le_mul`: for such `ℓ`, `n ↦ ∫ ℓ ∂μ^{*n}` is
   subadditive and `∫ ℓ ∂μ^{*n} ≤ n * ∫ ℓ ∂μ` for `n ≠ 0`.
+
+Each result has an additive counterpart for `MeasureTheory.Measure.convolutionPower` on an additive
+monoid, such as `MeasureTheory.Measure.integral_convolutionPower_le_mul` for a norm on `ℝ^d`.
 -/
 
 public section
@@ -38,6 +41,9 @@ namespace MeasureTheory.Measure
 variable {M : Type*} [Monoid M]
 
 /-- A subadditive real function gives a subadditive observable in `[0, ∞]`. -/
+@[to_additive ofReal_add_le_add
+  /-- A subadditive real function on an additive monoid gives a subadditive observable in
+  `[0, ∞]`. -/]
 private theorem ofReal_le_add {ℓ : M → ℝ} (hℓ : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y) (x y : M) :
     ENNReal.ofReal (ℓ (x * y)) ≤ ENNReal.ofReal (ℓ x) + ENNReal.ofReal (ℓ y) :=
   (ENNReal.ofReal_le_ofReal (hℓ x y)).trans ENNReal.ofReal_add_le
@@ -50,6 +56,10 @@ variable [MeasurableMul₂ M] (μ : Measure M) [IsProbabilityMeasure μ] {f : M 
 
 /-- For a measurable subadditive observable `f` with values in `[0, ∞]`, the lower integrals
 `∫⁻ f ∂μ^{*n}` against the convolution powers of a probability measure are subadditive in `n`. -/
+@[to_additive lintegral_convolutionPower_add_le
+  /-- For a measurable observable `f` with values in `[0, ∞]` and `f (x + y) ≤ f x + f y`, the lower
+  integrals `∫⁻ f ∂μ^{*n}` against the additive convolution powers of a probability measure are
+  subadditive in `n`. -/]
 theorem lintegral_mconvolutionPower_add_le (hf : Measurable f)
     (hfa : ∀ x y, f (x * y) ≤ f x + f y) (m n : ℕ) :
     ∫⁻ x, f x ∂μ.mconvolutionPower (m + n) ≤
@@ -61,6 +71,10 @@ theorem lintegral_mconvolutionPower_add_le (hf : Measurable f)
 /-- For a measurable subadditive observable `f` with values in `[0, ∞]` and `n ≠ 0`, the lower
 integral of `f` against the `n`-th convolution power of a probability measure `μ` is at most
 `n * ∫⁻ f ∂μ`. -/
+@[to_additive lintegral_convolutionPower_le_mul
+  /-- For a measurable observable `f` with values in `[0, ∞]`, `f (x + y) ≤ f x + f y` and `n ≠ 0`,
+  the lower integral of `f` against the `n`-th additive convolution power of a probability measure
+  `μ` is at most `n * ∫⁻ f ∂μ`. -/]
 theorem lintegral_mconvolutionPower_le_mul (hf : Measurable f)
     (hfa : ∀ x y, f (x * y) ≤ f x + f y) {n : ℕ} (hn : n ≠ 0) :
     ∫⁻ x, f x ∂μ.mconvolutionPower n ≤ n * ∫⁻ x, f x ∂μ := by
@@ -82,6 +96,9 @@ variable [MeasurableMul₂ M] {μ : Measure M} [IsProbabilityMeasure μ] {ℓ : 
 
 /-- A measurable, nonnegative, subadditive length that is integrable for `μ` is integrable for
 every convolution power of `μ`: the expected length of the walk at every time is finite. -/
+@[to_additive integrable_convolutionPower_of_le_add
+  /-- A measurable, nonnegative length with `ℓ (x + y) ≤ ℓ x + ℓ y` that is integrable for `μ` is
+  integrable for every additive convolution power of `μ`. -/]
 theorem integrable_mconvolutionPower_of_le_add (hℓm : Measurable ℓ) (hℓ0 : ∀ x, 0 ≤ ℓ x)
     (hℓ : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y) (hint : Integrable ℓ μ) (n : ℕ) :
     Integrable ℓ (μ.mconvolutionPower n) := by
@@ -96,6 +113,10 @@ theorem integrable_mconvolutionPower_of_le_add (hℓm : Measurable ℓ) (hℓ0 :
 /-- **Subadditivity of the expected length.** For a measurable, nonnegative, subadditive length
 `ℓ` integrable for the probability measure `μ`,
 `∫ ℓ ∂μ^{*(m+n)} ≤ ∫ ℓ ∂μ^{*m} + ∫ ℓ ∂μ^{*n}`. -/
+@[to_additive integral_convolutionPower_add_le
+  /-- For a measurable, nonnegative length `ℓ` with `ℓ (x + y) ≤ ℓ x + ℓ y`, integrable for the
+  probability measure `μ`, the integrals of `ℓ` against the additive convolution powers of `μ`
+  satisfy `∫ ℓ ∂μ^{*(m+n)} ≤ ∫ ℓ ∂μ^{*m} + ∫ ℓ ∂μ^{*n}`. -/]
 theorem integral_mconvolutionPower_add_le (hℓm : Measurable ℓ) (hℓ0 : ∀ x, 0 ≤ ℓ x)
     (hℓ : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y) (hint : Integrable ℓ μ) (m n : ℕ) :
     ∫ x, ℓ x ∂μ.mconvolutionPower (m + n) ≤
@@ -109,6 +130,10 @@ theorem integral_mconvolutionPower_add_le (hℓm : Measurable ℓ) (hℓ0 : ∀ 
 
 /-- For a measurable, nonnegative, subadditive length `ℓ` integrable for the probability measure
 `μ` and `n ≠ 0`, the expected length at time `n` is at most `n * ∫ ℓ ∂μ`. -/
+@[to_additive integral_convolutionPower_le_mul
+  /-- For a measurable, nonnegative length `ℓ` with `ℓ (x + y) ≤ ℓ x + ℓ y`, integrable for the
+  probability measure `μ`, and `n ≠ 0`, the integral of `ℓ` against the `n`-th additive convolution
+  power of `μ` is at most `n * ∫ ℓ ∂μ`. -/]
 theorem integral_mconvolutionPower_le_mul (hℓm : Measurable ℓ) (hℓ0 : ∀ x, 0 ≤ ℓ x)
     (hℓ : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y) (hint : Integrable ℓ μ) {n : ℕ} (hn : n ≠ 0) :
     ∫ x, ℓ x ∂μ.mconvolutionPower n ≤ n * ∫ x, ℓ x ∂μ := by
