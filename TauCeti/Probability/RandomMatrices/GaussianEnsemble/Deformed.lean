@@ -17,10 +17,10 @@ import TauCeti.Analysis.Matrix.SpectralMeasure.Scaling
 import TauCeti.Analysis.Matrix.Trace.Normalized
 import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
 import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.AlmostSure
-import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.EdgeLimit
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargeDeviation
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Measure
+import TauCeti.Probability.RandomMatrices.GaussianEnsemble.WignerCoupling
 import TauCeti.Probability.RandomMatrices.HaarConjugation.FreeConvolution
 import TauCeti.RepresentationTheory.Compact.Haar
 
@@ -189,17 +189,6 @@ private theorem integral_normalizedResolventTrace_add_mul_smul_gaussianEnsemble_
     _ = ∫ x, F (gaussianEnsemble β n x) ∂Measure.pi (fun _ ↦ gaussianReal 0 1) := by
         rw [map_mul_mul_conjTranspose_gaussianEnsembleLaw_two, hlaw F hF]
 
-/-- The `(n + 1) × (n + 1)` corner of an array of independent standard Gaussians indexed by
-`ℕ × ℕ` has independent standard Gaussian coordinates. -/
-private theorem hasLaw_corner_infinitePi_gaussianReal (n : ℕ) :
-    HasLaw (fun (ω : ℕ × ℕ → ℝ) (p : Fin (n + 1) × Fin (n + 1)) ↦ ω (p.1.val, p.2.val))
-      (Measure.pi fun _ ↦ gaussianReal 0 1)
-      (Measure.infinitePi fun _ : ℕ × ℕ ↦ gaussianReal 0 1) := by
-  have h := measurePreserving_infinitePi_comp_of_injective (fun _ : ℕ × ℕ ↦ gaussianReal 0 1)
-    (Fin.val_injective.prodMap Fin.val_injective : Function.Injective
-      fun p : Fin (n + 1) × Fin (n + 1) ↦ ((p.1 : ℕ), (p.2 : ℕ)))
-  exact ⟨h.measurable.aemeasurable, h.map_eq.trans (Measure.infinitePi_eq_pi _)⟩
-
 variable {G : ∀ n : ℕ, Ω → Fin (n + 1) × Fin (n + 1) → ℝ}
   {D : ∀ n : ℕ, Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ} {C : ℝ} {ν : ProbabilityMeasure ℝ}
 
@@ -224,7 +213,7 @@ private theorem ae_tendsto_normalizedResolventTrace_add_haar_conj_smul_gaussianE
     measurable_normalizedResolventTrace_add_mul_smul_gaussianEnsemble_corner_mul_star β n (hD n)
       √(t : ℝ) hz)]
   filter_upwards [ae_tendsto_spectralMeasure_gaussianEnsemble_of_hasLaw (β := β)
-    hasLaw_corner_infinitePi_gaussianReal,
+    fun n ↦ (measurePreserving_corner_infinitePi (fun _ ↦ gaussianReal 0 1) (n + 1)).hasLaw,
     ae_tendsto_l2_opNorm_gaussianEnsemble_infinitePi β] with ω hsc hnorm
   -- The scaled matrices `B N` have bounded norms and limiting spectral law `semicircleReal 0 t`.
   set B : ∀ N : ℕ, Matrix (Fin (N + 1)) (Fin (N + 1)) ℂ :=
@@ -238,10 +227,8 @@ private theorem ae_tendsto_normalizedResolventTrace_add_haar_conj_smul_gaussianE
     exact mul_le_mul_of_nonneg_left (hK ⟨N, rfl⟩) (Real.sqrt_nonneg _)
   have hsemi : (semicircleReal 0 1).toProbabilityMeasure.map (fun x ↦ √(t : ℝ) * x) =
       (semicircleReal 0 t).toProbabilityMeasure := by
-    apply ProbabilityMeasure.toMeasure_injective
-    have h := map_affine_semicircleReal 0 0 √(t : ℝ) 1
-    simp only [zero_add, mul_zero, mul_one, Real.sq_sqrt t.coe_nonneg, Real.toNNReal_coe] at h
-    simpa using h
+    rw [← Measure.toProbabilityMeasure_map, Measure.toProbabilityMeasure_inj,
+      map_sqrt_mul_semicircleReal_zero_one]
   have hBlim : Tendsto (fun N ↦ (B N).spectralMeasure (hB N)) atTop
       (𝓝 (semicircleReal 0 t).toProbabilityMeasure) := by
     rw [← hsemi]
@@ -310,7 +297,7 @@ theorem tendsto_integral_normalizedResolventTrace_add_smul_gaussianEnsemble (hβ
     have hinner (u : ∀ N : ℕ, unitaryGroup (Fin (N + 1)) ℂ) : ∫ ω, g n (ω, u) ∂P₀ =
         ∫ x, (D n + √(t : ℝ) • gaussianEnsemble β (n + 1) x).normalizedResolventTrace z
           ∂Measure.pi (fun _ ↦ gaussianReal 0 1) :=
-      ((hasLaw_corner_infinitePi_gaussianReal n).integral_comp
+      ((measurePreserving_corner_infinitePi (fun _ ↦ gaussianReal 0 1) (n + 1)).hasLaw.integral_comp
         ((continuous_normalizedResolventTrace_add_mul_smul_gaussianEnsemble_mul_star β (hD n)
           √(t : ℝ) hz).comp (Continuous.prodMk_right (u n))).aestronglyMeasurable).trans
         (integral_normalizedResolventTrace_add_mul_smul_gaussianEnsemble_mul_star hβ (D n)

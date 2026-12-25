@@ -13,6 +13,7 @@ import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # The Gaussian ensembles as corners of one Wigner matrix
@@ -30,7 +31,8 @@ coordinates, so they are independent for every product law of the coordinates
 (`TauCeti.Probability.iIndepFun_gaussianWigner`). For standard Gaussian coordinates the upper
 entries share a centred law with second absolute moment `1`, the diagonal entries share a law, and
 all moments are finite. Limit theorems for Wigner matrices therefore apply to the Gaussian ensembles
-through this file.
+through this file. The corners themselves have independent coordinates with the corresponding laws
+(`TauCeti.Probability.measurePreserving_corner_infinitePi`).
 
 ## References
 
@@ -104,6 +106,14 @@ theorem identDistrib_gaussianWignerDiag (β : ℕ) (i : ℕ) :
       by rw [Measure.infinitePi_map_eval, Measure.map_id]⟩
   rw [funext (gaussianWignerDiag_apply β i)]
   exact heval.comp (measurable_gaussianWignerDiagEntry β)
+
+/-- For independent coordinates with laws `μ`, the `n × n` corner `p ↦ ω (p.1, p.2)` of the array
+has independent coordinates with laws `μ (p.1, p.2)`. -/
+theorem measurePreserving_corner_infinitePi (n : ℕ) :
+    MeasurePreserving (fun (ω : ℕ × ℕ → ℝ) (p : Fin n × Fin n) ↦ ω (p.1.val, p.2.val))
+      (Measure.infinitePi μ) (Measure.pi fun p : Fin n × Fin n ↦ μ (p.1.val, p.2.val)) :=
+  measurePreserving_infinitePi_pi_comp_of_injective μ
+    (Fin.val_injective.prodMap Fin.val_injective)
 
 end ProductLaw
 
