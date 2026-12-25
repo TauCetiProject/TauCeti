@@ -8,7 +8,8 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Hexagon
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Pentagon
-import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Kronecker.BlockDiagonal
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # The braiding of the F-symbol model
@@ -155,10 +156,6 @@ theorem braiding_hom_entry_of_grade_ne (V W : Model P.toPreFSymbols) {a b a' b' 
   · simp [swapEquiv, blockDiagonal'_apply_ne _ _ _ (h.resolve_left (· rfl))]
   · simp [swapEquiv, blockDiagonal'_apply_ne _ _ _ ha]
 
-private theorem mul_submatrix_refl {l m n o : Type*} [Fintype m] (A : Matrix l m R)
-    (B : Matrix m n R) (e : o ≃ n) :
-    A * B.submatrix (Equiv.refl m) e = (A * B).submatrix (Equiv.refl l) e := rfl
-
 /-- The isomorphism given by pre-R-symbols is natural in both variables. -/
 theorem braiding_naturality {V V' W W' : Model P.toPreFSymbols} (f : V ⟶ V') (g : W ⟶ W') :
     (f ⊗ₘ g) ≫ (X.braiding V' W').hom = (X.braiding V W).hom ≫ (g ⊗ₘ f) := by
@@ -175,8 +172,9 @@ theorem braiding_naturality {V V' W W' : Model P.toPreFSymbols} (f : V ⟶ V') (
     all_goals simp [Model.tensorHom_apply, swapEquiv, blockDiagonal'_apply_ne, *]
   rw [Model.comp_apply, Model.comp_apply, hswap, braiding_hom_apply, braiding_hom_apply,
     submatrix_mul_equiv, Model.tensorHom_apply]
-  refine (mul_submatrix_refl _ _ _).trans ?_
-  simp only [← blockDiagonal'_mul, ← mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul]
+  refine (mul_submatrix_id_left _ _ _).trans ?_
+  simp only [← blockDiagonal'_mul, ← mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul,
+    Equiv.coe_refl]
 
 /-! ### The hexagons
 
@@ -184,65 +182,13 @@ Every map in a hexagon for `U`, `V`, `W` is, in each grade `d` and after regroup
 grades `(a, b, c)` of the three factors, block diagonal with a matrix on fusion channels in each
 block. So a hexagon in the model is a matrix identity in each block. -/
 
-section Blocks
-
-variable {S : ι × ι × ι → Type*} [∀ t, DecidableEq (S t)] {A B C : ι × ι × ι → Type*}
-
-variable (S) in
-/-- The block diagonal matrix with blocks `1 ⊗ M t`, for spectator index types `S t`. -/
-private def blocks (M : ∀ t, Matrix (A t) (B t) R) : Matrix (Σ t, S t × A t) (Σ t, S t × B t) R :=
-  blockDiagonal' fun t ↦ (1 : Matrix (S t) (S t) R) ⊗ₖ M t
-
-private theorem blocks_mul [∀ t, Fintype (S t)] [∀ t, Fintype (B t)]
-    (M : ∀ t, Matrix (A t) (B t) R) (M' : ∀ t, Matrix (B t) (C t) R) :
-    blocks S M * blocks S M' = blocks S fun t ↦ M t * M' t := by
-  simp only [blocks, ← blockDiagonal'_mul, ← mul_kronecker_mul, Matrix.one_mul]
-
-omit [Fintype ι] in
-private theorem blocks_eq_iff {M M' : ∀ t, Matrix (A t) (B t) R} :
-    blocks S M = blocks S M' ↔ ∀ t, Nonempty (S t) → M t = M' t := by
-  constructor
-  · rintro h t ⟨s⟩
-    ext x y
-    simpa [blocks] using congr_fun₂ h ⟨t, s, x⟩ ⟨t, s, y⟩
-  · intro h
-    refine congrArg blockDiagonal' (funext fun t ↦ ?_)
-    ext ⟨s, x⟩ ⟨s', y⟩
-    simp only [kroneckerMap_apply, h t ⟨s⟩]
-
-omit [Fintype ι] in
-/-- Listing the grades and the spectators in another order does not change a block matrix. -/
-private theorem blocks_submatrix {S' : ι × ι × ι → Type*} [∀ t, DecidableEq (S' t)]
-    (π : ι × ι × ι ≃ ι × ι × ι) (s : ∀ t, S t ≃ S' (π t)) (M : ∀ t, Matrix (A t) (B t) R) :
-    (blocks S' M).submatrix (fun x : Σ t, S t × A (π t) ↦ ⟨π x.1, s x.1 x.2.1, x.2.2⟩)
-      (fun x : Σ t, S t × B (π t) ↦ ⟨π x.1, s x.1 x.2.1, x.2.2⟩) = blocks S fun t ↦ M (π t) := by
-  refine (submatrix_blockDiagonal'_sigmaMap (fun t ↦ (1 : Matrix (S' t) (S' t) R) ⊗ₖ M t)
-    π.injective (fun t (x : S t × A (π t)) ↦ (s t x.1, x.2))
-    fun t (x : S t × B (π t)) ↦ (s t x.1, x.2)).trans
-      (congrArg blockDiagonal' (funext fun t ↦ ?_))
-  ext ⟨x, a⟩ ⟨x', b⟩
-  simp [kroneckerMap_apply, Matrix.one_apply]
-
-omit [Fintype ι] in
-/-- `blocks_submatrix` for two families of bases of the rows and of the columns: the bases `e'` and
-`f'` list the same vectors as `e` and `f`, with the grades and the spectators in another order. -/
-private theorem blocks_regroup {S' : ι × ι × ι → Type*} [∀ t, DecidableEq (S' t)]
-    (π : ι × ι × ι ≃ ι × ι × ι) (s : ∀ t, S t ≃ S' (π t)) (M : ∀ t, Matrix (A t) (B t) R)
-    {l n : Type*} {e' : l → Σ t, S' t × A t} {f' : n → Σ t, S' t × B t}
-    {e : l → Σ t, S t × A (π t)} {f : n → Σ t, S t × B (π t)}
-    (he : ∀ x, e' x = ⟨π (e x).1, s (e x).1 (e x).2.1, (e x).2.2⟩)
-    (hf : ∀ x, f' x = ⟨π (f x).1, s (f x).1 (f x).2.1, (f x).2.2⟩) :
-    (blocks S' M).submatrix e' f' = (blocks S fun t ↦ M (π t)).submatrix e f := by
-  rw [← blocks_submatrix π s M, submatrix_submatrix, funext he, funext hf]
-  rfl
-
-private theorem submatrix_eq_submatrix_iff {α l m n o : Type*} (e : l ≃ m) (f : n ≃ o)
-    {M M' : Matrix m o α} : M.submatrix e f = M'.submatrix e f ↔ M = M' :=
-  (submatrix_injective e.surjective f.surjective).eq_iff
-
-end Blocks
-
 section Hexagon
+
+/-- The block diagonal matrix with blocks `1 ⊗ M t`, for spectator index types `S t`. This is only
+an abbreviation, so that the lemmas on such matrices apply. -/
+private abbrev blocks (S : ι × ι × ι → Type*) [∀ t, DecidableEq (S t)] {A B : ι × ι × ι → Type*}
+    (M : ∀ t, Matrix (A t) (B t) R) : Matrix (Σ t, S t × A t) (Σ t, S t × B t) R :=
+  blockDiagonal' fun t ↦ (1 : Matrix (S t) (S t) R) ⊗ₖ M t
 
 variable (U V W : Model P.toPreFSymbols) (d : ι)
 
@@ -348,9 +294,10 @@ private theorem associator_inv_rotate : (α_ V W U).inv d =
     (blocks (Spec U V W) fun t ↦ (P.F t.2.1 t.2.2 t.1 d)ᵀ).submatrix
       (rightRotate U V W d) (leftRotate U V W d) := by
   rw [associator_inv_blocks]
-  exact blocks_regroup (S := Spec U V W) (S' := Spec V W U) rotateGrades
-    (fun _ ↦ ⟨fun x ↦ (x.2.1, x.2.2, x.1), fun x ↦ (x.2.2, x.1, x.2.1), fun _ ↦ rfl,
-        fun _ ↦ rfl⟩) (fun t ↦ (P.F t.1 t.2.1 t.2.2 d)ᵀ)
+  exact submatrix_blockDiagonal'_one_kronecker_eq (m := Spec U V W) (m' := Spec V W U)
+    rotateGrades.injective (s := fun _ x ↦ (x.2.1, x.2.2, x.1))
+    (fun _ ↦ Function.LeftInverse.injective (g := fun x ↦ (x.2.2, x.1, x.2.1)) fun _ ↦ rfl)
+    (fun t ↦ (P.F t.1 t.2.1 t.2.2 d)ᵀ)
     (fun ⟨_, _, _, ⟨_, _, _, _, _⟩, _⟩ ↦ Model.rightEquiv_apply _ _ _ _ _ _ _ _)
     fun ⟨_, _, ⟨_, _, _, _, _⟩, _, _⟩ ↦ Model.leftEquiv_apply _ _ _ _ _ _ _ _
 
@@ -358,9 +305,10 @@ private theorem associator_inv_swap : (α_ V U W).inv d =
     (blocks (Spec U V W) fun t ↦ (P.F t.2.1 t.1 t.2.2 d)ᵀ).submatrix
       (rightSwap U V W d) (leftSwap U V W d) := by
   rw [associator_inv_blocks]
-  exact blocks_regroup (S := Spec U V W) (S' := Spec V U W) swapGrades
-    (fun _ ↦ ⟨fun x ↦ (x.2.1, x.1, x.2.2), fun x ↦ (x.2.1, x.1, x.2.2), fun _ ↦ rfl,
-        fun _ ↦ rfl⟩) (fun t ↦ (P.F t.1 t.2.1 t.2.2 d)ᵀ)
+  exact submatrix_blockDiagonal'_one_kronecker_eq (m := Spec U V W) (m' := Spec V U W)
+    swapGrades.injective (s := fun _ x ↦ (x.2.1, x.1, x.2.2))
+    (fun _ ↦ Function.LeftInverse.injective (g := fun x ↦ (x.2.1, x.1, x.2.2)) fun _ ↦ rfl)
+    (fun t ↦ (P.F t.1 t.2.1 t.2.2 d)ᵀ)
     (fun ⟨_, _, _, ⟨_, _, _, _, _⟩, _⟩ ↦ Model.rightEquiv_apply _ _ _ _ _ _ _ _)
     fun ⟨_, _, ⟨_, _, _, _, _⟩, _, _⟩ ↦ Model.leftEquiv_apply _ _ _ _ _ _ _ _
 
@@ -368,9 +316,10 @@ private theorem associator_hom_rotateBack : (α_ W U V).hom d =
     (blocks (Spec U V W) fun t ↦ (P.Finv t.2.2 t.1 t.2.1 d)ᵀ).submatrix
       (leftRotateBack U V W d) (rightRotateBack U V W d) := by
   rw [associator_hom_blocks]
-  exact blocks_regroup (S := Spec U V W) (S' := Spec W U V) rotateGrades.symm
-    (fun _ ↦ ⟨fun x ↦ (x.2.2, x.1, x.2.1), fun x ↦ (x.2.1, x.2.2, x.1), fun _ ↦ rfl,
-        fun _ ↦ rfl⟩) (fun t ↦ (P.Finv t.1 t.2.1 t.2.2 d)ᵀ)
+  exact submatrix_blockDiagonal'_one_kronecker_eq (m := Spec U V W) (m' := Spec W U V)
+    rotateGrades.symm.injective (s := fun _ x ↦ (x.2.2, x.1, x.2.1))
+    (fun _ ↦ Function.LeftInverse.injective (g := fun x ↦ (x.2.1, x.2.2, x.1)) fun _ ↦ rfl)
+    (fun t ↦ (P.Finv t.1 t.2.1 t.2.2 d)ᵀ)
     (fun ⟨_, _, ⟨_, _, _, _, _⟩, _, _⟩ ↦ Model.leftEquiv_apply _ _ _ _ _ _ _ _)
     fun ⟨_, _, _, ⟨_, _, _, _, _⟩, _⟩ ↦ Model.rightEquiv_apply _ _ _ _ _ _ _ _
 
@@ -378,9 +327,10 @@ private theorem associator_hom_swapLast : (α_ U W V).hom d =
     (blocks (Spec U V W) fun t ↦ (P.Finv t.1 t.2.2 t.2.1 d)ᵀ).submatrix
       (leftSwapLast U V W d) (rightSwapLast U V W d) := by
   rw [associator_hom_blocks]
-  exact blocks_regroup (S := Spec U V W) (S' := Spec U W V) swapLastGrades
-    (fun _ ↦ ⟨fun x ↦ (x.1, x.2.2, x.2.1), fun x ↦ (x.1, x.2.2, x.2.1), fun _ ↦ rfl,
-        fun _ ↦ rfl⟩) (fun t ↦ (P.Finv t.1 t.2.1 t.2.2 d)ᵀ)
+  exact submatrix_blockDiagonal'_one_kronecker_eq (m := Spec U V W) (m' := Spec U W V)
+    swapLastGrades.injective (s := fun _ x ↦ (x.1, x.2.2, x.2.1))
+    (fun _ ↦ Function.LeftInverse.injective (g := fun x ↦ (x.1, x.2.2, x.2.1)) fun _ ↦ rfl)
+    (fun t ↦ (P.Finv t.1 t.2.1 t.2.2 d)ᵀ)
     (fun ⟨_, _, ⟨_, _, _, _, _⟩, _, _⟩ ↦ Model.leftEquiv_apply _ _ _ _ _ _ _ _)
     fun ⟨_, _, _, ⟨_, _, _, _, _⟩, _⟩ ↦ Model.rightEquiv_apply _ _ _ _ _ _ _ _
 
@@ -442,9 +392,10 @@ private theorem braiding_whiskerLeft_swap : (V ◁ (X.braiding U W).inv) d =
     (blocks (Spec U V W) fun t ↦ (X.braidWhiskerLeft t.2.1 t.1 t.2.2 d)ᵀ).submatrix
       (rightRotate U V W d) (rightSwap U V W d) := by
   rw [braiding_whiskerLeft_blocks]
-  exact blocks_regroup (S := Spec U V W) (S' := Spec V U W) swapGrades
-    (fun _ ↦ ⟨fun x ↦ (x.2.1, x.1, x.2.2), fun x ↦ (x.2.1, x.1, x.2.2), fun _ ↦ rfl,
-        fun _ ↦ rfl⟩) (fun t ↦ (X.braidWhiskerLeft t.1 t.2.1 t.2.2 d)ᵀ)
+  exact submatrix_blockDiagonal'_one_kronecker_eq (m := Spec U V W) (m' := Spec V U W)
+    swapGrades.injective (s := fun _ x ↦ (x.2.1, x.1, x.2.2))
+    (fun _ ↦ Function.LeftInverse.injective (g := fun x ↦ (x.2.1, x.1, x.2.2)) fun _ ↦ rfl)
+    (fun t ↦ (X.braidWhiskerLeft t.1 t.2.1 t.2.2 d)ᵀ)
     (fun _ ↦ rfl)
     fun ⟨_, _, _, ⟨_, _, _, _, _⟩, _⟩ ↦ Model.rightEquiv_apply _ _ _ _ _ _ _ _
 
@@ -452,9 +403,10 @@ private theorem braiding_whiskerRight_swapLast : ((X.braiding U W).inv ▷ V) d 
     (blocks (Spec U V W) fun t ↦ (X.braidWhiskerRight t.1 t.2.2 t.2.1 d)ᵀ).submatrix
       (leftRotateBack U V W d) (leftSwapLast U V W d) := by
   rw [braiding_whiskerRight_blocks]
-  exact blocks_regroup (S := Spec U V W) (S' := Spec U W V) swapLastGrades
-    (fun _ ↦ ⟨fun x ↦ (x.1, x.2.2, x.2.1), fun x ↦ (x.1, x.2.2, x.2.1), fun _ ↦ rfl,
-        fun _ ↦ rfl⟩) (fun t ↦ (X.braidWhiskerRight t.1 t.2.1 t.2.2 d)ᵀ)
+  exact submatrix_blockDiagonal'_one_kronecker_eq (m := Spec U V W) (m' := Spec U W V)
+    swapLastGrades.injective (s := fun _ x ↦ (x.1, x.2.2, x.2.1))
+    (fun _ ↦ Function.LeftInverse.injective (g := fun x ↦ (x.1, x.2.2, x.2.1)) fun _ ↦ rfl)
+    (fun t ↦ (X.braidWhiskerRight t.1 t.2.1 t.2.2 d)ᵀ)
     (fun _ ↦ rfl)
     fun ⟨_, _, ⟨_, _, _, _, _⟩, _, _⟩ ↦ Model.leftEquiv_apply _ _ _ _ _ _ _ _
 
@@ -478,11 +430,11 @@ theorem braiding_hexagon_forward_iff :
             X.braidWhiskerLeft t.2.1 t.1 t.2.2 d := by
     simp only [Model.comp_apply]
     rw [associator_inv_rotate, braiding_tensorRight_blocks, associator_inv_blocks,
-      braiding_whiskerLeft_swap, associator_inv_swap, braiding_whiskerRight_blocks,
-      submatrix_mul_equiv, submatrix_mul_equiv, submatrix_mul_equiv, submatrix_mul_equiv,
-      submatrix_eq_submatrix_iff, blocks_mul, blocks_mul, blocks_mul, blocks_mul, blocks_eq_iff]
-    refine forall₂_congr fun t _ ↦ ?_
-    rw [← transpose_mul, ← transpose_mul, ← transpose_mul, ← transpose_mul, transpose_inj]
+      braiding_whiskerLeft_swap, associator_inv_swap, braiding_whiskerRight_blocks]
+    simp only [submatrix_mul_equiv, blockDiagonal'_one_kronecker_mul_blockDiagonal'_one_kronecker]
+    rw [(submatrix_injective (Equiv.surjective _) (Equiv.surjective _)).eq_iff,
+      blockDiagonal'_one_kronecker_inj]
+    simp only [← transpose_mul, transpose_inj]
   rw [← hiso]
   constructor
   · rintro h a b c ⟨u⟩ ⟨v⟩ ⟨w⟩
@@ -515,11 +467,11 @@ theorem braiding_hexagon_reverse_iff :
             X.braidWhiskerRight t.1 t.2.2 t.2.1 d := by
     simp only [Model.comp_apply]
     rw [associator_hom_rotateBack, braiding_tensorLeft_blocks, associator_hom_blocks,
-      braiding_whiskerRight_swapLast, associator_hom_swapLast, braiding_whiskerLeft_blocks,
-      submatrix_mul_equiv, submatrix_mul_equiv, submatrix_mul_equiv, submatrix_mul_equiv,
-      submatrix_eq_submatrix_iff, blocks_mul, blocks_mul, blocks_mul, blocks_mul, blocks_eq_iff]
-    refine forall₂_congr fun t _ ↦ ?_
-    rw [← transpose_mul, ← transpose_mul, ← transpose_mul, ← transpose_mul, transpose_inj]
+      braiding_whiskerRight_swapLast, associator_hom_swapLast, braiding_whiskerLeft_blocks]
+    simp only [submatrix_mul_equiv, blockDiagonal'_one_kronecker_mul_blockDiagonal'_one_kronecker]
+    rw [(submatrix_injective (Equiv.surjective _) (Equiv.surjective _)).eq_iff,
+      blockDiagonal'_one_kronecker_inj]
+    simp only [← transpose_mul, transpose_inj]
   rw [← hiso]
   constructor
   · rintro h a b c ⟨u⟩ ⟨v⟩ ⟨w⟩
