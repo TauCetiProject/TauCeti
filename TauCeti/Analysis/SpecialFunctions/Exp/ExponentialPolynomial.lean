@@ -15,7 +15,6 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Algebra.Polynomial.Roots
-import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Analysis.Calculus.LocalExtr.Rolle
 import TauCeti.LinearAlgebra.Vandermonde
 
