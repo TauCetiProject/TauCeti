@@ -52,6 +52,8 @@ endomorphism fixing one non-real multiplier fixes the entire multiplier order.
   `PeriodPair.map_eq_self_of_mem_leftOrder_lattice`: ring endomorphisms of `ℂ` preserve `leftOrder`;
   a nonzero integer multiple of the lattice lies in `(ℤ + ℤ ω) · Ω`; fixing one non-real multiplier
   fixes all of them.
+* `PeriodPair.mem_leftOrder_lattice_of_mul_ω`: a complex number carrying both basis periods into
+  the lattice is a multiplier.
 -/
 
 public section
@@ -302,6 +304,17 @@ theorem map_eq_self_of_mem_leftOrder_lattice {ω : ℂ} (hω : ω ∈ L.lattice.
   have hmap := congrArg σ hrel
   simp only [map_mul, map_add, map_intCast, hσ] at hmap
   exact hmap.trans hrel.symm
+
+/-- A complex number `α` with `α ω₁, α ω₂ ∈ Λ`, written in the basis `(ω₁, ω₂)` by the rows of an
+integer matrix `A`, is a multiplier of `Λ`. -/
+theorem mem_leftOrder_lattice_of_mul_ω {α : ℂ} {A : Matrix (Fin 2) (Fin 2) ℤ}
+    (h₁ : α * L.ω₁ = A 0 0 * L.ω₁ + A 0 1 * L.ω₂) (h₂ : α * L.ω₂ = A 1 0 * L.ω₁ + A 1 1 * L.ω₂) :
+    α ∈ L.lattice.leftOrder := by
+  refine Submodule.mem_leftOrder_iff.mpr fun z hz ↦ ?_
+  obtain ⟨m, n, rfl⟩ := mem_lattice.mp hz
+  refine mem_lattice.mpr ⟨m * A 0 0 + n * A 1 0, m * A 0 1 + n * A 1 1, ?_⟩
+  push_cast
+  linear_combination -(m : ℂ) * h₁ - (n : ℂ) * h₂
 
 end Multipliers
 

@@ -6,6 +6,7 @@ Authors: Kim Morrison
 module
 
 public import Mathlib.Algebra.Order.Ring.Ordering.Basic
+public import Mathlib.Algebra.Order.Ring.Cone
 
 import Mathlib.Tactic.Ring
 
@@ -13,9 +14,12 @@ import Mathlib.Tactic.Ring
 
 We describe adjoining one element to a preordering and its least-extension property. The
 underlying subsemiring `P + a P` (`Subsemiring.adjoinOfSqMem`) only needs `a ^ 2 ∈ P`.
-Nonempty directed suprema preserve preorderings. Over a field, a preordering that
-contains one sign of every element is an ordering, an ordering is maximal among pointed
-subsemirings, and membership at an ordering is compatible with inverses, negation and
+Nonempty directed suprema preserve preorderings. The nonnegative cone of a linearly ordered
+strict ordered commutative ring is an ordering. At an ordering of a commutative ring, the
+support is a prime ideal, so products of elements outside it stay outside it, and multiplication
+by a nonnegative element outside the support preserves and reflects membership. Over a field, a
+preordering that contains one sign of every element is an ordering, an ordering is maximal among
+pointed subsemirings, and membership at an ordering is compatible with inverses, negation and
 products of nonzero elements.
 
 The one-element construction is part of the classical preordering extension
@@ -66,6 +70,17 @@ def adjoinOfSqMem (P : Subsemiring R) (a : R) (ha : a ^ 2 ∈ P) : Subsemiring R
   refine ⟨fun h ↦ ⟨(P.le_adjoinOfSqMem a ha).trans h, h (P.self_mem_adjoinOfSqMem a ha)⟩, ?_⟩
   rintro ⟨hPQ, haQ⟩ x ⟨u, hu, v, hv, rfl⟩
   exact Q.add_mem (hPQ hu) (Q.mul_mem haQ (hPQ hv))
+
+/-- The nonnegative elements of a linearly ordered strict ordered commutative ring, such as an
+ordered field, form an ordering. -/
+theorem isOrdering_nonneg (R : Type*) [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] :
+    (nonneg R).IsOrdering := by
+  have hP : (nonneg R).IsPreordering := .of_isSpanning (.nonneg R) fun h ↦
+    (neg_one_lt_zero (R := R)).not_ge (mem_nonneg.mp (h ▸ mem_top (-1)))
+  refine hP.isOrdering_iff.2 fun a b hab ↦ ?_
+  simp only [mem_nonneg, neg_nonneg] at hab ⊢
+  by_contra! h
+  exact (mul_pos_of_neg_of_neg h.1 h.2).not_ge hab
 
 end Subsemiring
 
@@ -134,6 +149,38 @@ element. -/
 end Subsemiring.IsPreordering
 
 namespace Subsemiring.IsOrdering
+
+section CommRing
+
+variable {A : Type*} [CommRing A] {P : Subsemiring A}
+
+/-- The support of an ordering is prime: a product of elements outside it is outside it. -/
+theorem mul_notMem_support (hP : P.IsOrdering) {a b : A} (ha : a ∉ P.support)
+    (hb : b ∉ P.support) : a * b ∉ P.support := fun h ↦
+  (hP.mem_support_or_mem_support h).elim ha hb
+
+/-- Adding a cone element to a square outside the support keeps it outside the support. -/
+theorem sq_add_notMem_supportIdeal (hP : P.IsOrdering) (t : A) (ht : t ∈ P)
+    (u : A) (hu : u ∉ P.supportIdeal hP.isSpanning) :
+    u ^ 2 + t ∉ P.supportIdeal hP.isSpanning := by
+  intro hut
+  refine hu (hP.isPrime_supportIdeal.mem_of_pow_mem 2 ((mem_supportIdeal hP.isSpanning).2
+    (mem_support.2 ⟨hP.isPreordering.pow_two_mem u, ?_⟩)))
+  rw [show -u ^ 2 = -(u ^ 2 + t) + t by ring]
+  exact P.add_mem (mem_support.1 ((mem_supportIdeal hP.isSpanning).1 hut)).2 ht
+
+/-- Multiplying by an element that is nonnegative and outside the support does not change
+membership in an ordering: if `d ∈ P` and `-d ∉ P`, then `d * a ∈ P` exactly when `a ∈ P`. -/
+theorem mul_mem_iff_of_mem_of_notMem_support (hP : P.IsOrdering) {a d : A} (hd : d ∈ P)
+    (hd' : d ∉ P.support) : d * a ∈ P ↔ a ∈ P := by
+  refine ⟨fun h ↦ ?_, P.mul_mem hd⟩
+  by_contra ha
+  have hna : -a ∈ P := (isSpanning_def.mp hP.isSpanning a).resolve_left ha
+  -- `d * a` lies in the support, which is prime and contains neither `d` nor `a`.
+  exact hP.mul_notMem_support hd' (fun h' ↦ ha (mem_support.mp h').1)
+    (mem_support.mpr ⟨h, by simpa using P.mul_mem hd hna⟩)
+
+end CommRing
 
 variable {K : Type*} [Field K] {P : Subsemiring K} {a b : K}
 

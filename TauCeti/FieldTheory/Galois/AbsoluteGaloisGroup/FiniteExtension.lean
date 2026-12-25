@@ -10,7 +10,7 @@ public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Extension
 public import TauCeti.FieldTheory.Galois.Quotient
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.Galois.OpenSubgroup
 
 /-!
 # The absolute Galois group of a finite separable extension as an open subgroup

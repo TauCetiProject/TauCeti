@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 
 /-!
 # Gluing morphisms that agree on a dense family of points
@@ -32,6 +33,12 @@ conjugates agree on these points and glue.
 * `AlgebraicGeometry.exists_hom_of_dense_iUnion_range_of_isSeparated`: morphisms over `Z` to a
   scheme separated over `Z`, on the members of an open cover of a reduced scheme, that pairwise
   agree on a dense family of points lying in every member, glue to a morphism over `Z`.
+* `AlgebraicGeometry.Scheme.Hom.exists_ι_comp_eq_of_iSup_preimage_eq_top`: a morphism `ψ` from
+  an open `U` of a reduced scheme `X` to a separated scheme `Y` extends to `X` if it maps a dense
+  family of points `x j` to `y j`, and endomorphisms `g i` of `X`, whose preimages of `U` cover
+  `X`, and `g' i` of `Y` move the `x j` and the `y j` compatibly.
+* `AlgebraicGeometry.Scheme.Hom.exists_ι_comp_eq_of_forall_preimage_le`: the same when only every
+  open that contains `U` and its own preimages under the `g i` is all of `X`.
 
 ## References
 
@@ -69,18 +76,7 @@ theorem homOfLE_comp_eq_of_dense_iUnion_range_of_isSeparated {U V : X.Opens}
   refine ext_of_dense_iUnion_range_of_isSeparated s ?_
     (fun j ↦ IsOpenImmersion.lift (U ⊓ V).ι (x j) (hxW j)) ?_ fun j ↦ ?_
   · simpa only [Category.assoc] using h
-  · -- the points `x j`, as points of `U ⊓ V`, are the preimage of their set under an open map
-    have hW : Dense ((U ⊓ V).ι ⁻¹' ⋃ j, Set.range (x j)) := by
-      rw [dense_iff_closure_eq, ← (U ⊓ V).ι.isOpenEmbedding.isOpenMap
-        |>.preimage_closure_eq_closure_preimage (U ⊓ V).ι.continuous]
-      refine Set.eq_univ_of_forall fun z ↦ hd ?_
-      rw [← Scheme.Opens.range_ι]
-      exact Set.mem_range_self z
-    refine hW.mono fun z hz ↦ ?_
-    obtain ⟨j, w, hw⟩ := Set.mem_iUnion.1 hz
-    refine Set.mem_iUnion.2 ⟨j, w, (U ⊓ V).ι.isOpenEmbedding.injective ?_⟩
-    rw [← Scheme.Hom.comp_apply, IsOpenImmersion.lift_fac]
-    exact hw
+  · exact (U ⊓ V).ι.dense_iUnion_range_lift hxW (by rwa [Scheme.Opens.range_ι])
   · have h1 : IsOpenImmersion.lift (U ⊓ V).ι (x j) (hxW j) ≫ X.homOfLE inf_le_left =
         IsOpenImmersion.lift U.ι (x j) (by simpa using hxU j) := by
       simp [← cancel_mono U.ι]
@@ -112,5 +108,93 @@ theorem exists_hom_of_dense_iUnion_range_of_isSeparated {ι : Type*} (U : ι →
   refine ⟨𝒰.glueMorphisms ψ compat, 𝒰.ι_glueMorphisms ψ compat, 𝒰.hom_ext _ _ fun a ↦ ?_⟩
   rw [← Category.assoc, 𝒰.ι_glueMorphisms ψ compat a]
   exact hψ a
+
+/-- **Extending a morphism from an open subscheme by its conjugates.** Let `X` be reduced, `Y`
+separated, and `ψ : U ⟶ Y` a morphism on an open `U` of `X`. Let `g i` be endomorphisms of `X`
+whose preimages `g i ⁻¹ U` of `U` cover `X`, and `g' i` endomorphisms of `Y`. Let `x j : P ⟶ X`
+and `y j : P ⟶ Y` be points such that the `x j` are dense in `X`, each `x j` comes from a point of
+`U` that `ψ` maps to `y j`, and each `g i` moves `x j` to some `x j'` with `y j'` moved back to
+`y j` by `g' i`. Then `ψ` extends to `X`: there is `φ : X ⟶ Y` with `U.ι ≫ φ = ψ`. -/
+theorem Scheme.Hom.exists_ι_comp_eq_of_iSup_preimage_eq_top [Y.IsSeparated] {ι : Type*}
+    {U : X.Opens} (ψ : U.toScheme ⟶ Y) {g : ι → (X ⟶ X)} {g' : ι → (Y ⟶ Y)}
+    (hU : ⨆ i, g i ⁻¹ᵁ U = ⊤)
+    {P : Scheme.{u}} {x : J → (P ⟶ X)} {y : J → (P ⟶ Y)} (hd : Dense (⋃ j, Set.range (x j)))
+    (hxy : ∀ j, ∃ p : P ⟶ U, p ≫ U.ι = x j ∧ p ≫ ψ = y j)
+    (hg : ∀ i j, ∃ j', x j ≫ g i = x j' ∧ y j' ≫ g' i = y j) :
+    ∃ φ : X ⟶ Y, U.ι ≫ φ = ψ := by
+  -- each `x j` is moved by `g i` to some `x j'`, which lies in `U`, so `x j` lies in `g i ⁻¹ U`
+  have hxU (i : ι) (j : J) : Set.range (x j) ⊆ g i ⁻¹ᵁ U := by
+    obtain ⟨j', hj', -⟩ := hg i j
+    obtain ⟨p, hp, -⟩ := hxy j'
+    rintro _ ⟨q, rfl⟩
+    rw [SetLike.mem_coe, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, hj', ← hp,
+      Scheme.Hom.comp_apply]
+    exact (p q).property
+  -- the conjugate of `ψ` on `g i ⁻¹ U` maps each `x j` to `y j`
+  let ψ' (i : ι) : (g i ⁻¹ᵁ U).toScheme ⟶ Y := (g i).resLE U _ le_rfl ≫ ψ ≫ g' i
+  have key (i : ι) (j : J) :
+      IsOpenImmersion.lift (g i ⁻¹ᵁ U).ι (x j) (by simpa using hxU i j) ≫ ψ' i = y j := by
+    obtain ⟨j', hj', hy'⟩ := hg i j
+    obtain ⟨p, hp, hpy⟩ := hxy j'
+    have hlift : IsOpenImmersion.lift (g i ⁻¹ᵁ U).ι (x j) (by simpa using hxU i j) ≫
+        (g i).resLE U _ le_rfl = p := by
+      simp [← cancel_mono U.ι, hj', hp]
+    rw [reassoc_of% hlift, reassoc_of% hpy, hy']
+  obtain ⟨φ, hφ, -⟩ := exists_hom_of_dense_iUnion_range_of_isSeparated (terminal.from Y)
+    (terminal.from X) x (fun i ↦ g i ⁻¹ᵁ U) hU ψ' (fun _ ↦ terminal.hom_ext _ _) hd hxU
+    fun a b j ↦ (key a j).trans (key b j).symm
+  refine ⟨φ, ?_⟩
+  rcases isEmpty_or_nonempty X with _ | ⟨⟨q⟩⟩
+  · have : IsEmpty U.toScheme := ⟨fun p ↦ isEmptyElim (U.ι p)⟩
+    exact isInitialOfIsEmpty.hom_ext _ _
+  -- a point of `X` lies in some `g i₀ ⁻¹ U`, through which `φ` maps each `x j` to `y j`
+  obtain ⟨i₀, -⟩ := TopologicalSpace.Opens.mem_iSup.1 (hU.ge (Set.mem_univ q))
+  have hφx (j : J) : x j ≫ φ = y j := by
+    rw [← IsOpenImmersion.lift_fac (g i₀ ⁻¹ᵁ U).ι (x j) (by simpa using hxU i₀ j),
+      Category.assoc, hφ i₀, key i₀ j]
+  -- so `U.ι ≫ φ` and `ψ` agree on the points of `U` that give the `x j`, which are dense in `U`
+  have hxU' (j : J) : Set.range (x j) ⊆ Set.range U.ι := by
+    obtain ⟨p, hp, -⟩ := hxy j
+    exact hp ▸ Scheme.Hom.range_comp_subset_range p U.ι
+  refine ext_of_dense_iUnion_range_of_isSeparated (terminal.from Y) (terminal.hom_ext _ _)
+    (fun j ↦ IsOpenImmersion.lift U.ι (x j) (hxU' j))
+    (U.ι.dense_iUnion_range_lift hxU' fun z _ ↦ hd z)
+    fun j ↦ ?_
+  obtain ⟨p, hp, hpy⟩ := hxy j
+  rw [IsOpenImmersion.lift_fac_assoc, hφx, ← hpy,
+    ← IsOpenImmersion.lift_uniq U.ι (x j) (hxU' j) p hp]
+
+/-- **Extending a morphism from an open subscheme by conjugates under composites.** Let `X`, `Y`,
+`ψ : U ⟶ Y`, the `g i`, `g' i`, `x j` and `y j` be as in
+`Scheme.Hom.exists_ι_comp_eq_of_iSup_preimage_eq_top`, except that the preimages of `U` under the
+`g i` need not cover `X`: it suffices that every open of `X` that contains `U` and its own
+preimages under the `g i` is all of `X`. Then `ψ` extends to `X`: there is `φ : X ⟶ Y` with
+`U.ι ≫ φ = ψ`. -/
+theorem Scheme.Hom.exists_ι_comp_eq_of_forall_preimage_le [Y.IsSeparated] {ι : Type*}
+    {U : X.Opens} (ψ : U.toScheme ⟶ Y) {g : ι → (X ⟶ X)} {g' : ι → (Y ⟶ Y)}
+    (hU : ∀ W : X.Opens, U ≤ W → (∀ i, g i ⁻¹ᵁ W ≤ W) → W = ⊤)
+    {P : Scheme.{u}} {x : J → (P ⟶ X)} {y : J → (P ⟶ Y)} (hd : Dense (⋃ j, Set.range (x j)))
+    (hxy : ∀ j, ∃ p : P ⟶ U, p ≫ U.ι = x j ∧ p ≫ ψ = y j)
+    (hg : ∀ i j, ∃ j', x j ≫ g i = x j' ∧ y j' ≫ g' i = y j) :
+    ∃ φ : X ⟶ Y, U.ι ≫ φ = ψ := by
+  -- the composites of the `g i` along a word, and of the `g' i` in the reverse order: the
+  -- preimages of `U` under the former cover `X`, and the latter move the `y j` back
+  let G (w : List ι) : X ⟶ X := w.foldr (fun i f ↦ g i ≫ f) (𝟙 X)
+  let G' (w : List ι) : Y ⟶ Y := w.foldr (fun i f ↦ f ≫ g' i) (𝟙 Y)
+  refine ψ.exists_ι_comp_eq_of_iSup_preimage_eq_top (g := G) (g' := G')
+    (hU _ (le_iSup_of_le [] (by simp [G])) fun i ↦ ?_) hd hxy fun w ↦ ?_
+  · rw [Scheme.Hom.preimage_iSup]
+    exact iSup_le fun w ↦ le_iSup_of_le (i :: w) (by simp [G])
+  induction w with
+  | nil => exact fun j ↦ ⟨j, Category.comp_id _, Category.comp_id _⟩
+  | cons i w ih =>
+    intro j
+    obtain ⟨j₁, hj₁, hy₁⟩ := hg i j
+    obtain ⟨j₂, hj₂, hy₂⟩ := ih j₁
+    refine ⟨j₂, ?_, ?_⟩
+    · simp only [G, List.foldr_cons] at hj₂ ⊢
+      rw [reassoc_of% hj₁, hj₂]
+    · simp only [G', List.foldr_cons] at hy₂ ⊢
+      rw [reassoc_of% hy₂, hy₁]
 
 end AlgebraicGeometry

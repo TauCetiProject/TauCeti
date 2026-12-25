@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Analysis.ODE.LyapunovStability.Basic
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.ODE.APrioriBound
+import TauCeti.Analysis.ODE.Monotone
 import TauCeti.Topology.Order.Interval.Basic
 import TauCeti.Topology.Order.Sublevel
 
@@ -70,14 +70,9 @@ private theorem mem_ball_of_isIntegralCurveOn_Icc (hρr : ρ < r)
     rcases hu.2.lt_or_eq with hlt | rfl
     · exact ball_subset_ball hρr.le (hbefore u ⟨hu.1, hlt⟩)
     · exact closedBall_subset_ball hρr (closure_ball_subset_closedBall hcl)
-  have hd : ∀ u ∈ Icc 0 τ,
-      HasDerivWithinAt (V ∘ γ) (fderiv ℝ V (γ u) (f (γ u))) (Icc 0 τ) u := fun u hu ↦
-    (hV.differentiableAt (isOpen_ball.mem_nhds (hmaps hu))).hasFDerivAt.comp_hasDerivWithinAt u
-      ((hγ u (hτt hu)).mono hτt)
   have hanti : AntitoneOn (V ∘ γ) (Icc 0 τ) :=
-    antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc 0 τ)
-      (fun u hu ↦ (hd u hu).continuousWithinAt)
-      (fun u hu ↦ (hd u (interior_subset hu)).mono interior_subset)
+    (hγ.mono hτt).antitoneOn_comp_of_fderiv_apply_nonpos (convex_Icc 0 τ)
+      (fun u hu ↦ hV.differentiableAt (isOpen_ball.mem_nhds (hmaps hu)))
       fun u hu ↦ hdec _ (hmaps (interior_subset hu))
   -- So the path up to time `τ` lies in the open ball, and `γ τ` cannot be outside it.
   have h₀ : (0 : ℝ) ∈ Icc 0 τ := left_mem_Icc.2 hτ0.le

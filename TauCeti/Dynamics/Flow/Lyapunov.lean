@@ -15,14 +15,17 @@ import TauCeti.Topology.OmegaLimit
 /-!
 # Convergence of the orbits of a flow with a Lyapunov function
 
-Let `φ` be a flow of `ℝ` on a compact Hausdorff space and `g` a continuous function that is
-antitone along an orbit. Suppose that the cluster points of this orbit along whose own orbit `g` is
-constant are contained in a finite set `C`. Then the orbit converges, forward in time, to a point of
-`C`; the same holds backward in time.
+Let `φ` be a flow of `ℝ` on a Hausdorff space and `g` a function that is antitone along an orbit
+which stays in a compact set `K` for large times. Suppose that the cluster points of this orbit
+along whose own orbit `g` is constant are contained in a set `C` for which `C ∩ K` is totally
+disconnected, for instance finite, and that `g` is continuous along the orbits of the other cluster
+points. Then the orbit converges, forward in time, to a point of `C` in `K`; the same holds backward
+in time. On a compact space one can take `K` to be the whole space.
 
 This is the topological core of the convergence of gradient-like flows: for the flow of a
-pseudo-gradient field adapted to a Morse function `f`, the function is `f` and `C` is the finite
-set of critical points.
+pseudo-gradient field adapted to a Morse function `f`, the function is `f` and `C` is the set of
+critical points. No continuity of `g` is needed on `C`, provided that `C` is invariant under the
+flow.
 
 Along an orbit converging to `x`, a function antitone along orbits stays above its value at `x`
 in forward time and below it in backward time. Hence a strict maximum of the function is a fixed
@@ -33,7 +36,7 @@ point with trivial stable set, and a strict minimum is a fixed point with trivia
 * `Flow.antitone_apply_of_lt`: a function strictly decreasing along nonconstant orbits is antitone
   along every orbit.
 * `Flow.exists_tendsto_atTop_of_antitone` and `Flow.exists_tendsto_atBot_of_antitone`: an orbit
-  converges forward, and backward, in time to a point of `C`.
+  trapped in a compact set converges forward, and backward, in time to a point of `C`.
 * `Flow.isGLB_of_mapClusterPt_of_antitone` and `Flow.apply_flow_eq_of_mapClusterPt_of_antitone`:
   at a cluster point of the forward orbit, the function takes the infimum of its values along the
   orbit, and it is constant along the orbit of this cluster point.
@@ -121,13 +124,15 @@ theorem isGLB_of_mapClusterPt_of_antitone (hanti : Antitone fun t ↦ g (φ t y)
     exact isClosed_Iic.mem_of_mapClusterPt hcl ((eventually_ge_atTop t).mono fun s hs ↦ hanti hs)
   · exact isClosed_Ici.mem_of_mapClusterPt hcl (.of_forall fun s ↦ hb ⟨s, rfl⟩)
 
-/-- **A Lyapunov function is constant along the orbit of a cluster point.** If `g` is continuous
-and antitone along the orbit of `y`, it is constant along the orbit of every cluster point `x` of
-the forward orbit of `y`, as that orbit consists of cluster points. -/
+/-- **A Lyapunov function is constant along the orbit of a cluster point.** Let `g` be antitone
+along the orbit of `y`, and let `x` be a cluster point of the forward orbit of `y`. If `g` is
+continuous at the points of the orbit of `x`, it is constant along that orbit, which consists of
+cluster points. -/
 theorem apply_flow_eq_of_mapClusterPt_of_antitone (hanti : Antitone fun t ↦ g (φ t y))
-    (hg : Continuous g) (hx : MapClusterPt x atTop fun t ↦ φ t y) (t : ℝ) : g (φ t x) = g x :=
-  (isGLB_of_mapClusterPt_of_antitone hanti hg.continuousAt (mapClusterPt_atTop_flow hx t)).unique
-    (isGLB_of_mapClusterPt_of_antitone hanti hg.continuousAt hx)
+    (hg : ∀ t, ContinuousAt g (φ t x)) (hx : MapClusterPt x atTop fun t ↦ φ t y) (t : ℝ) :
+    g (φ t x) = g x :=
+  (isGLB_of_mapClusterPt_of_antitone hanti (hg t) (mapClusterPt_atTop_flow hx t)).unique
+    (isGLB_of_mapClusterPt_of_antitone hanti (by simpa only [map_zero_apply] using hg 0) hx)
 
 /-- **A strict maximum is a fixed point.** A strict global maximum of a function antitone along
 its orbit is fixed by the flow. -/
@@ -176,39 +181,51 @@ theorem unstableSet_eq_singleton_of_antitone (hg : ContinuousAt g x)
 
 end Limit
 
-variable [CompactSpace α] [T2Space α]
+/-! ### Convergence of trapped orbits -/
 
-/-- **The orbits of a flow with a Lyapunov function converge.** Let `g` be a continuous function
-on a compact Hausdorff space, antitone along the orbit of `y` under a flow `φ` of `ℝ`. If the
-cluster points of the forward orbit of `y` along whose own orbit `g` is constant are contained in a
-finite set `C`, the orbit of `y` converges forward in time to a point of `C`. -/
-theorem exists_tendsto_atTop_of_antitone (φ : Flow ℝ α) {g : α → ℝ} (hg : Continuous g) (y : α)
-    (hanti : Antitone fun t ↦ g (φ t y)) {C : Set α} (hC : C.Finite)
+variable [T2Space α] {φ : Flow ℝ α} {g : α → ℝ} {y : α} {K C : Set α}
+
+/-- **Forward orbits trapped in a compact set converge.** Let `g` be antitone along the orbit of `y`
+under a flow `φ` of `ℝ` on a Hausdorff space, and let this orbit lie in the compact set `K` for all
+large times. Let `C` be a set containing every cluster point of the forward orbit along whose own
+orbit `g` is constant, with `C ∩ K` totally disconnected, for instance finite, and let `g` be
+continuous along the orbits of the other cluster points. Then the orbit of `y` converges forward in
+time to a point of `C` in `K`. -/
+theorem exists_tendsto_atTop_of_antitone (hK : IsCompact K) (hyK : ∀ᶠ t in atTop, φ t y ∈ K)
+    (hanti : Antitone fun t ↦ g (φ t y)) (hC : IsTotallyDisconnected (C ∩ K))
+    (hg : ∀ z, MapClusterPt z atTop (fun t ↦ φ t y) → z ∉ C → ∀ t, ContinuousAt g (φ t z))
     (hrest : ∀ z, MapClusterPt z atTop (fun t ↦ φ t y) → (∀ t, g (φ t z) = g z) → z ∈ C) :
-    ∃ x ∈ C, Tendsto (fun t ↦ φ t y) atTop (𝓝 x) := by
-  have hγc : Continuous fun t ↦ φ t y := φ.continuous continuous_id continuous_const
-  -- The cluster points of the orbit form its ω-limit set, which is invariant under the flow;
-  -- `g` is constant along it, so every cluster point lies in `C`.
-  have hsub : {z | MapClusterPt z atTop fun t ↦ φ t y} ⊆ C := fun z hz ↦
-    hrest z hz (apply_flow_eq_of_mapClusterPt_of_antitone hanti hg hz)
-  exact TauCeti.exists_tendsto_atTop_of_setOf_mapClusterPt_subset (a := 0) isCompact_univ
-    hγc.continuousOn (mapsTo_univ _ _) hC hsub
+    ∃ x ∈ C ∩ K, Tendsto (fun t ↦ φ t y) atTop (𝓝 x) := by
+  -- The cluster points of the orbit form its ω-limit set, which is invariant under the flow; `g` is
+  -- constant along the orbit of a cluster point outside `C`, so there is none.
+  have hsub : {z | MapClusterPt z atTop fun t ↦ φ t y} ⊆ C ∩ K := fun z hz ↦
+    ⟨by_contra fun hzC ↦ hzC <| hrest z hz <|
+      apply_flow_eq_of_mapClusterPt_of_antitone hanti (hg z hz hzC) hz,
+      hK.isClosed.mem_of_mapClusterPt hz hyK⟩
+  obtain ⟨a, ha⟩ := eventually_atTop.1 hyK
+  exact TauCeti.exists_tendsto_atTop_of_setOf_mapClusterPt_subset_of_isTotallyDisconnected hK
+    (φ.continuous continuous_id continuous_const).continuousOn ha hC hsub
 
-/-- **The orbits of a flow with a Lyapunov function converge backward in time.** Let `g` be a
-continuous function on a compact Hausdorff space, antitone along the orbit of `y` under a flow `φ`
-of `ℝ`. If the cluster points of the backward orbit of `y` along whose own orbit `g` is constant are
-contained in a finite set `C`, the orbit of `y` converges backward in time to a point of `C`. -/
-theorem exists_tendsto_atBot_of_antitone (φ : Flow ℝ α) {g : α → ℝ} (hg : Continuous g) (y : α)
-    (hanti : Antitone fun t ↦ g (φ t y)) {C : Set α} (hC : C.Finite)
+/-- **Backward orbits trapped in a compact set converge.** Let `g` be antitone along the orbit of
+`y` under a flow `φ` of `ℝ` on a Hausdorff space, and let this orbit lie in the compact set `K` for
+all very negative times. Let `C` be a set containing every cluster point of the backward orbit along
+whose own orbit `g` is constant, with `C ∩ K` totally disconnected, for instance finite, and let `g`
+be continuous along the orbits of the other cluster points. Then the orbit of `y` converges backward
+in time to a point of `C` in `K`. -/
+theorem exists_tendsto_atBot_of_antitone (hK : IsCompact K) (hyK : ∀ᶠ t in atBot, φ t y ∈ K)
+    (hanti : Antitone fun t ↦ g (φ t y)) (hC : IsTotallyDisconnected (C ∩ K))
+    (hg : ∀ z, MapClusterPt z atBot (fun t ↦ φ t y) → z ∉ C → ∀ t, ContinuousAt g (φ t z))
     (hrest : ∀ z, MapClusterPt z atBot (fun t ↦ φ t y) → (∀ t, g (φ t z) = g z) → z ∈ C) :
-    ∃ x ∈ C, Tendsto (fun t ↦ φ t y) atBot (𝓝 x) := by
+    ∃ x ∈ C ∩ K, Tendsto (fun t ↦ φ t y) atBot (𝓝 x) := by
   -- Apply the forward convergence to the reversed flow, along which `-g` is antitone.
-  obtain ⟨x, hx, hlim⟩ := exists_tendsto_atTop_of_antitone φ.reverse hg.neg y
-    (antitone_reverse_neg hanti) hC fun z hz hconst ↦ hrest z
-      (by
-        rw [← map_neg_atTop, ← mapClusterPt_comp]
-        simpa only [Function.comp_def, _root_.Flow.reverse_apply] using hz) fun t ↦ by
-        simpa only [_root_.Flow.reverse_apply, neg_neg, Pi.neg_apply, neg_inj] using hconst (-t)
+  have hcl {z : α} (hz : MapClusterPt z atTop fun t ↦ φ.reverse t y) :
+      MapClusterPt z atBot fun t ↦ φ t y := by
+    rw [← map_neg_atTop, ← mapClusterPt_comp]
+    simpa only [Function.comp_def, _root_.Flow.reverse_apply] using hz
+  obtain ⟨x, hx, hlim⟩ := exists_tendsto_atTop_of_antitone (φ := φ.reverse) (g := -g) hK
+    (tendsto_neg_atTop_atBot.eventually hyK) (antitone_reverse_neg hanti) hC
+    (fun z hz hzC t ↦ (hg z (hcl hz) hzC (-t)).neg) fun z hz hconst ↦ hrest z (hcl hz) fun t ↦ by
+      simpa only [_root_.Flow.reverse_apply, neg_neg, Pi.neg_apply, neg_inj] using hconst (-t)
   refine ⟨x, hx, ?_⟩
   simpa only [Function.comp_def, _root_.Flow.reverse_apply, neg_neg] using
     hlim.comp tendsto_neg_atBot_atTop

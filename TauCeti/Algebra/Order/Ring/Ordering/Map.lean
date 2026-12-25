@@ -16,10 +16,9 @@ public import Mathlib.RingTheory.SimpleRing.Basic
 Mathlib's `Subsemiring.comap` and `Subsemiring.map` restrict and transport the
 underlying positive cones. This file proves that these operations preserve the
 preordering and ordering properties, under surjectivity and kernel containment for
-images. It also identifies the induced orders along field embeddings, and shows that the
-nonnegative elements of a linearly ordered strict ordered commutative ring form an ordering
-(`Subsemiring.isOrdering_nonneg`), whose pullback along a ring homomorphism has the kernel as
-its support (`Subsemiring.mem_support_comap_nonneg`).
+images. It also describes the induced orders along field embeddings and identifies the
+support of the pullback of the nonnegative cone with the kernel
+(`Subsemiring.mem_support_comap_nonneg`).
 
 ## References
 
@@ -87,17 +86,6 @@ theorem mem_support_comap_nonneg {R F : Type*} [Ring R] [Ring F] [PartialOrder F
     [IsOrderedRing F] (φ : R →+* F) {a : R} : a ∈ ((nonneg F).comap φ).support ↔ φ a = 0 := by
   simp only [mem_support, mem_comap, mem_nonneg, map_neg, neg_nonneg]
   exact le_antisymm_iff.symm.trans eq_comm
-
-/-- The nonnegative elements of a linearly ordered strict ordered commutative ring, such as an
-ordered field, form an ordering. -/
-theorem isOrdering_nonneg (R : Type*) [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] :
-    (nonneg R).IsOrdering := by
-  have hP : (nonneg R).IsPreordering := .of_isSpanning (.nonneg R) fun h ↦
-    (neg_one_lt_zero (R := R)).not_ge (mem_nonneg.mp (h ▸ mem_top (-1)))
-  refine hP.isOrdering_iff.2 fun a b hab ↦ ?_
-  simp only [mem_nonneg, neg_nonneg] at hab ⊢
-  by_contra! h
-  exact (mul_pos_of_neg_of_neg h.1 h.2).not_ge hab
 
 section Field
 

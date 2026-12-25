@@ -86,6 +86,16 @@ section Mesh
 
 variable {t : Fin (N + 1) → ℝ} {P Q : C(Icc a b, 𝕜) →L[𝕜] C(Icc a b, 𝕜)}
 
+/-- On every cell `[t i.castSucc, t i.succ]` a piecewise linear interpolant is the affine function
+agreeing with `φ` at the two endpoints of the cell. -/
+theorem IsPiecewiseLinearInterpolation.apply {hab : a ≤ b}
+    (hP : IsPiecewiseLinearInterpolation hab t P) (φ : C(Icc a b, 𝕜)) (i : Fin N) (s : Icc a b)
+    (hs₁ : t i.castSucc ≤ s) (hs₂ : (s : ℝ) ≤ t i.succ) :
+    P φ s = (((t i.succ - s) / (t i.succ - t i.castSucc) : ℝ) : 𝕜) *
+        IccExtend hab φ (t i.castSucc) +
+      (((s - t i.castSucc) / (t i.succ - t i.castSucc) : ℝ) : 𝕜) * IccExtend hab φ (t i.succ) :=
+  hP φ i s hs₁ hs₂
+
 /-- A piecewise linear interpolant agrees with the function at the nodes of a mesh. -/
 theorem IsPiecewiseLinearInterpolation.iccExtend_apply_node (hab : a < b) (ht : StrictMono t)
     (ht0 : t 0 = a) (ht1 : t (Fin.last N) = b) (hP : IsPiecewiseLinearInterpolation hab.le t P)

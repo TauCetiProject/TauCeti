@@ -132,6 +132,31 @@ theorem mfderiv_symm_apply_mfderiv_apply (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n �
   rw [h.symm_symm, h.symm_apply_apply] at hh
   exact hh
 
+/-- **A constant differential has a constant inverse differential.** If a diffeomorphism `f` of a
+manifold modelled on `E` has differential `A` at every point of a nonempty set `s` mapped into
+itself by `f⁻¹`, then `A` has a two-sided inverse `B`, and `f⁻¹` has differential `B` at every
+point of `s`. -/
+theorem exists_mfderiv_symm_eq (f : M ≃ₘ^n⟮I, I⟯ M) (hn : n ≠ 0) {s : Set M} {A : E →L[𝕜] E}
+    (hne : s.Nonempty) (hs : Set.MapsTo f.symm s s) (hA : ∀ x ∈ s, mfderiv I I f x = A) :
+    ∃ B : E →L[𝕜] E, A.toLinearMap * B.toLinearMap = 1 ∧ B.toLinearMap * A.toLinearMap = 1 ∧
+      ∀ x ∈ s, mfderiv I I f.symm x = B := by
+  -- At every `y ∈ s`, `D(f⁻¹)_y` is a two-sided inverse of `A = Df_(f⁻¹ y)`.
+  have key (y : M) (hy : y ∈ s) (D : E →L[𝕜] E) (hD : mfderiv I I f.symm y = D) :
+      A.toLinearMap * D.toLinearMap = 1 ∧ D.toLinearMap * A.toLinearMap = 1 := by
+    obtain ⟨x, rfl⟩ := f.surjective y
+    have hx : x ∈ s := f.symm_apply_apply x ▸ hs hy
+    subst hD
+    have h₁ := f.mfderiv_apply_mfderiv_symm_apply hn x
+    have h₂ := f.mfderiv_symm_apply_mfderiv_apply hn x
+    rw [hA x hx] at h₁ h₂
+    exact ⟨LinearMap.ext h₁, LinearMap.ext h₂⟩
+  obtain ⟨x₀, hx₀⟩ := hne
+  obtain ⟨B, hB⟩ : ∃ B : E →L[𝕜] E, mfderiv I I f.symm x₀ = B := ⟨_, rfl⟩
+  obtain ⟨hAB, hBA⟩ := key x₀ hx₀ B hB
+  refine ⟨B, hAB, hBA, fun x hx ↦ ?_⟩
+  obtain ⟨D, hD⟩ : ∃ D : E →L[𝕜] E, mfderiv I I f.symm x = D := ⟨_, rfl⟩
+  rw [hD, ContinuousLinearMap.coe_injective (left_inv_eq_right_inv (key x hx D hD).2 hAB)]
+
 /-- The differential of a diffeomorphism at `x` is nonzero exactly when the tangent space at `h x`
 is nontrivial. -/
 theorem mfderiv_ne_zero_iff (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) {x : M} :

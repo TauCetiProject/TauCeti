@@ -62,17 +62,17 @@ public section
 
 namespace MvPolynomial
 
-variable {k K σ : Type*} [Field k] [Field K] [Algebra k K] [IsAlgClosed K] [Finite σ]
+variable {k K σ : Type*} [CommSemiring k] [Field K] [Algebra k K] [IsAlgClosed K]
 
-omit [Field k] [Algebra k K] in
 /-- **The dimension theorem at the origin**: let `K` be an algebraically closed field and an
-algebra over a commutative semiring `k`. Fewer than `#σ` polynomials in `k[X_σ]` vanishing at the
-origin have a common zero in `K^σ` other than the origin. -/
-theorem exists_ne_zero_forall_aeval_eq_zero {k : Type*} [CommSemiring k] [Algebra k K]
-    {s : Finset (MvPolynomial σ k)} (hs : s.card < Nat.card σ)
+algebra over a commutative semiring `k`, and let `σ` be finite. Fewer than `#σ` polynomials in
+`k[X_σ]` vanishing at the origin have a common zero in `K^σ` other than the origin. -/
+theorem exists_ne_zero_forall_aeval_eq_zero {s : Finset (MvPolynomial σ k)}
+    (hs : s.card < Nat.card σ)
     (h0 : ∀ p ∈ s, constantCoeff p = 0) :
     ∃ x : σ → K, x ≠ 0 ∧ ∀ p ∈ s, aeval x p = 0 := by
   classical
+  have : Finite σ := Nat.finite_of_card_ne_zero (Nat.ne_zero_of_lt hs)
   -- Replace the polynomials by their images in `K[X_σ]`.
   set t : Finset (MvPolynomial σ K) := s.image (map (algebraMap k K))
   have ht : t.card < Nat.card σ := (Finset.card_image_le).trans_lt hs
@@ -110,9 +110,9 @@ theorem exists_ne_zero_forall_aeval_eq_zero {k : Type*} [CommSemiring k] [Algebr
   exact ht.not_ge (by exact_mod_cast h1)
 
 /-- **A reducible cone is singular away from its vertex**: let `K` be an algebraically closed
-extension of `k` and `σ` have at least three elements. If `a, b ∈ k[X_σ]` vanish at the origin,
-then at some point of `K^σ` other than the origin, `a * b` and all its partial derivatives
-vanish. -/
+field and an algebra over a commutative semiring `k`, and let `σ` be finite with at least three
+elements. If `a, b ∈ k[X_σ]` vanish at the origin, then at some point of `K^σ` other than the
+origin, `a * b` and all its partial derivatives vanish. -/
 theorem exists_ne_zero_aeval_mul_eq_zero_and_aeval_pderiv_eq_zero (hσ : 2 < Nat.card σ)
     {a b : MvPolynomial σ k} (ha : constantCoeff a = 0) (hb : constantCoeff b = 0) :
     ∃ x : σ → K, x ≠ 0 ∧ aeval x (a * b) = 0 ∧ ∀ i, aeval x (pderiv i (a * b)) = 0 := by

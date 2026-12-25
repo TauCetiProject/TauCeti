@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.RootSystem.Finite.Lemmas
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.Base.Exists
 public import TauCeti.LinearAlgebra.RootSystem.ProportionalRoot
+import TauCeti.LinearAlgebra.RootSystem.Height
 
 /-!
 # The indivisible roots of a root pairing
@@ -56,6 +57,8 @@ base (`RootPairing.exists_base_indivisible_forall_pos_iff`), and each base arise
 * `RootPairing.instIsReducedIndivisible`: the indivisible subsystem is reduced.
 * `RootPairing.isReduced_of_forall_isIndivisible`: a finite crystallographic root pairing in which
   no root is twice a root is reduced.
+* `RootPairing.Base.isReduced`: a finite crystallographic root pairing over a domain of
+  characteristic zero which has a base is reduced.
 * `RootPairing.instIsRootSystemIndivisible`: over a field, the indivisible subsystem of a root
   system is a root system.
 * `RootPairing.range_reflection_indivisible`,
@@ -274,6 +277,62 @@ subsystem. -/
 theorem isReduced_of_forall_isIndivisible (h : ∀ i, P.IsIndivisible i) : P.IsReduced :=
   ⟨fun i j hij ↦ by
     simpa using IsReduced.eq_or_eq_neg (P := P.indivisible) ⟨i, h i⟩ ⟨j, h j⟩ (by simpa using hij)⟩
+
+variable {P} in
+/-- Twice a root of positive height is not a root, by induction on the height. If `2αᵢ` were a root,
+then a simple root `αₖ` pairing positively with `αᵢ` would satisfy `⟨αᵢ, αₖ^∨⟩ = 1`, and the
+reflection in `αₖ` would carry `αᵢ` and `2αᵢ` to such a pair of smaller height. -/
+private theorem Base.root_ne_two_smul_root_of_height_eq (b : P.Base) (n : ℕ) :
+    ∀ i j, b.height i = n → P.root j ≠ (2 : R) • P.root i := by
+  induction n with
+  | zero => exact fun i _ hi ↦ absurd hi (b.height_ne_zero i)
+  | succ n ih =>
+    intro i j hi hj
+    have : IsReflexive R M := .of_isPerfPair P.toLinearMap
+    have : IsReflexive R N := .of_isPerfPair P.flip.toLinearMap
+    have : HasUniqueDiv M := .of_isTorsionFree R M
+    have : HasUniqueDiv N := .of_isTorsionFree R N
+    have hpos : b.IsPos i := (Base.isPos_iff b).mpr (by omega)
+    obtain ⟨k, hk, hik⟩ := hpos.exists_mem_support_pos_pairingIn
+    have hjk : P.pairingIn ℤ j k = 2 * P.pairingIn ℤ i k := by
+      apply FaithfulSMul.algebraMap_injective ℤ R
+      rw [map_mul, algebraMap_pairingIn, algebraMap_pairingIn, ← root_coroot_eq_pairing, hj]
+      simp
+    have hkj : P.pairingIn ℤ k i = 2 * P.pairingIn ℤ k j := by
+      apply FaithfulSMul.algebraMap_injective ℤ R
+      rw [map_mul, algebraMap_pairingIn, algebraMap_pairingIn, ← root_coroot_eq_pairing,
+        coroot_eq_smul_coroot_iff.mpr hj]
+      simp
+    have hki : i ≠ k := by
+      rintro rfl
+      rcases b.eq_one_or_neg_one_of_mem_support_of_smul_mem i hk 2 ⟨j, hj⟩ with h | h <;>
+        norm_num at h
+    have h1 : P.pairingIn ℤ i k = 1 := by
+      have hmem := P.pairingIn_pairingIn_mem_set_of_isCrystallographic j k
+      have hne : ¬ (P.pairingIn ℤ i k = 2 ∧ P.pairingIn ℤ k i = 2) :=
+        fun h ↦ hki ((P.pairingIn_two_two_iff ℤ i k).mp h)
+      simp only [mem_insert_iff, mem_singleton_iff, Prod.mk.injEq] at hmem
+      omega
+    refine ih (P.reflectionPerm k i) (P.reflectionPerm k j) ?_ ?_
+    · rw [b.height_reflectionPerm_of_mem_support hk, h1, hi]
+      push_cast
+      ring
+    · rw [root_reflectionPerm, root_reflectionPerm, hj, map_smul]
+
+variable {P} in
+/-- **A finite crystallographic root pairing over a domain of characteristic zero which has a base
+is reduced.** A base in the sense of Mathlib's `RootPairing.Base` contains bases of both the roots
+and the coroots, which excludes the nonreduced root systems. -/
+theorem Base.isReduced (b : P.Base) : P.IsReduced := by
+  refine P.isReduced_of_forall_isIndivisible fun j i hj ↦ ?_
+  rcases Base.IsPos.or_neg b i with hi | hi
+  · rw [Base.isPos_iff] at hi
+    exact b.root_ne_two_smul_root_of_height_eq _ i j (Int.toNat_of_nonneg hi.le).symm hj
+  · rw [Base.isPos_iff] at hi
+    refine b.root_ne_two_smul_root_of_height_eq _ (P.reflectionPerm i i) (P.reflectionPerm j j)
+      (Int.toNat_of_nonneg hi.le).symm ?_
+    rw [root_reflectionPerm, root_reflectionPerm, reflection_apply_self, reflection_apply_self, hj,
+      smul_neg]
 
 /-- The roots of the indivisible subsystem span the same space as all the roots. -/
 theorem span_root_indivisible :
