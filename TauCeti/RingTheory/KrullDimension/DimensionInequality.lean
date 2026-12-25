@@ -281,24 +281,23 @@ private theorem height_add_trdeg_residueField_le_of_adjoin_range_eq_top [IsNoeth
     rw [← hx, Set.range_eq_empty]
     exact Algebra.adjoin_mono (Set.empty_subset _)
   | succ n ih =>
-    let C : Subalgebra A B := Algebra.adjoin A (Set.range (x ∘ Fin.castSucc))
+    let C : Subalgebra A B := Algebra.adjoin A (Set.range (Fin.init x))
     have : FaithfulSMul A C := .tower_bot A C B
     have : IsNoetherianRing C := Algebra.FiniteType.isNoetherianRing A C
     -- `C` is generated over `A` by `n` elements.
-    let y : Fin n → C := fun i ↦ ⟨x i.castSucc, Algebra.subset_adjoin ⟨i, rfl⟩⟩
+    let y : Fin n → C := fun i ↦ ⟨Fin.init x i, Algebra.subset_adjoin ⟨i, rfl⟩⟩
     have hy : Algebra.adjoin A (Set.range y) = ⊤ := by
-      have : Set.range y = ((↑) : C → B) ⁻¹' Set.range (x ∘ Fin.castSucc) := by
+      have : Set.range y = ((↑) : C → B) ⁻¹' Set.range (Fin.init x) := by
         ext z
         simp [y, Subtype.ext_iff, eq_comm]
       rw [this]
       exact Algebra.adjoin_adjoin_coe_preimage
     -- `B` is generated over `C` by the last element.
-    have hrange : Set.range x = Set.range (x ∘ Fin.castSucc) ∪ {x (Fin.last n)} := by
+    have hrange : Set.range x = Set.range (Fin.init x) ∪ {x (Fin.last n)} := by
       conv_lhs => rw [← Fin.snoc_init_self x, Fin.range_snoc]
       rw [Set.insert_eq, Set.union_comm]
-      rfl
     have hxC : Algebra.adjoin C {x (Fin.last n)} = ⊤ := by
-      have h := Algebra.adjoin_union_eq_adjoin_adjoin (R := A) (s := Set.range (x ∘ Fin.castSucc))
+      have h := Algebra.adjoin_union_eq_adjoin_adjoin (R := A) (s := Set.range (Fin.init x))
         (t := {x (Fin.last n)})
       rw [← hrange, hx, ← Subalgebra.restrictScalars_top A (S := C)] at h
       exact (Subalgebra.restrictScalars_injective A h).symm
