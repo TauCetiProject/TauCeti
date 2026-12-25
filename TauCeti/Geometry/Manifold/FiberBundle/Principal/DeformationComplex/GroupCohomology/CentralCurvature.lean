@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivativ
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.GroupCohomology.Basic
 import TauCeti.Geometry.Lie.Adjoint.Intertwiner
 import TauCeti.Geometry.Lie.Tangent.Bracket
-import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Intertwining
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pushforward
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pushforward.Naturality
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Extension
@@ -46,9 +45,10 @@ canonical map to the extension of structure group `Q = P ×_φ H`, and let `A'` 
 `A` to `Q`, the connection form with `f^* A' = dφ ∘ A`. Since `dφ` vanishes on the centre of `𝔤`,
 the connection `A'` is flat. There are `G`-equivariant linear maps `N : 𝔤 → 𝔥` and `r : 𝔥 → 𝔤` with
 `r ∘ N = 1` (`TauCeti.Lie.exists_monoidHom_units_retract`), and they give maps of tensorial forms
-which commute with the covariant derivatives: the extension `b ↦ N_* b` with `f^* (N_* b) = N ∘ b`,
-and the restriction `η ↦ r ∘ f^* η`, which is a left inverse of it. So the deformation complex of
-`A` is a direct summand of that of `A'`.
+which commute with the covariant derivatives: the extension `b ↦ N_* b` with `f^* (N_* b) = N ∘ b`
+(`TauCeti.PrincipalBundle.extendAdTensorialForms`), and the restriction `η ↦ r ∘ f^* η`
+(`TauCeti.PrincipalBundle.restrictAdTensorialForms`), which is a left inverse of it. So the
+deformation complex of `A` is a direct summand of that of `A'`.
 
 The horizontal lift of the universal cover to `Q` through `f(x₀)` takes its values in `f(P)`,
 because along each smooth path it is the image of a horizontal lift to `P`. Hence the holonomies of
@@ -159,151 +159,8 @@ private structure IsFlatCompanion (β : EG →L[ℝ] EG →L[ℝ] EG) (β' : EH 
 
 namespace IsFlatCompanion
 
-/-- The values of `f^* A'` are the images under `dφ` of the values of `A`. -/
-private theorem mpullback_apply (h : IsFlatCompanion β β' A A' f φ N r)
-    (x : ManifoldTotalSpace G P)
-    (v : Fin 1 → TangentSpace (IB.prod IG) x) :
-    (SmoothForm.mpullback _ h.contMDiff A').val x v =
-      φ.groupLieAlgebraMap IG IH (A.val x v) := by
-  rw [h.mpullback_eq, SmoothForm.coe_mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH)]
-  exact RoughForm.mapCoeff_apply (F := EG) (G := EH) _ _ _ _
-
-/-! #### Extension of tensorial forms -/
-
-variable [PrincipalBundle G P] [PrincipalBundle H Q]
-
-/-- For every tensorial form `b` on `P`, the form `N ∘ b` is the pullback of a tensorial form on
-`Q`. -/
-private theorem exists_extend (h : IsFlatCompanion β β' A A' f φ N r)
-    {k : ℕ} (b : adTensorialForms G P IB IG k) :
-    ∃ η : adTensorialForms H Q IB IH k,
-      SmoothForm.mpullback _ h.contMDiff η.val = SmoothForm.mapCoeff N b.val := by
-  obtain ⟨η, hη, hηb⟩ := exists_isAdTensorialForm_mpullback_fiberwiseMap_eq (φ := φ) (IH := IH)
-    (c := SmoothForm.mapCoeff N b.val) (f := f) (fun x v i ξ ↦ by
-      rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
-        (mem_adTensorialForms.1 b.property).apply_update_rightFundamentalVectorField, map_zero])
-    (fun g x v ↦ by
-      rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, RoughForm.mapCoeff_apply,
-        (mem_adTensorialForms.1 b.property).apply_mfderiv_op_smul, h.map_ad, map_inv])
-    h.contMDiff h.map_op_smul
-  exact ⟨⟨η, mem_adTensorialForms.2 hη⟩, hηb⟩
-
-omit [PrincipalBundle G P] in
-/-- A tensorial form on `Q` is determined by its pullback to `P`. -/
-private theorem ext_of_mpullback (h : IsFlatCompanion β β' A A' f φ N r)
-    {k : ℕ} {η η' : adTensorialForms H Q IB IH k}
-    (hη : SmoothForm.mpullback _ h.contMDiff η.val = SmoothForm.mpullback _ h.contMDiff η'.val) :
-    η = η' :=
-  Subtype.ext ((mem_adTensorialForms.1 η.property).eq_of_mpullback_fiberwiseMap_eq
-    (mem_adTensorialForms.1 η'.property) h.contMDiff hη)
-
-/-- The extension `b ↦ N_* b` of tensorial forms, characterized by `f^* (N_* b) = N ∘ b`. -/
-private def extend (h : IsFlatCompanion β β' A A' f φ N r)
-    (k : ℕ) : adTensorialForms G P IB IG k →ₗ[ℝ] adTensorialForms H Q IB IH k where
-  toFun b := (h.exists_extend b).choose
-  map_add' b b' := h.ext_of_mpullback <| by
-    rw [(h.exists_extend _).choose_spec, Submodule.coe_add, Submodule.coe_add, map_add, map_add,
-      (h.exists_extend _).choose_spec, (h.exists_extend _).choose_spec]
-  map_smul' c b := h.ext_of_mpullback <| by
-    rw [(h.exists_extend _).choose_spec, RingHom.id_apply, Submodule.coe_smul, Submodule.coe_smul,
-      map_smul, map_smul, (h.exists_extend _).choose_spec]
-
-private theorem mpullback_extend (h : IsFlatCompanion β β' A A' f φ N r)
-    {k : ℕ} (b : adTensorialForms G P IB IG k) :
-    SmoothForm.mpullback _ h.contMDiff (h.extend k b).val = SmoothForm.mapCoeff N b.val :=
-  (h.exists_extend b).choose_spec
-
-/-- The restriction `η ↦ r ∘ f^* η` of tensorial forms. -/
-private def restrict (h : IsFlatCompanion β β' A A' f φ N r)
-    (k : ℕ) : adTensorialForms H Q IB IH k →ₗ[ℝ] adTensorialForms G P IB IG k :=
-  (SmoothForm.mapCoeff r ∘ₗ SmoothForm.mpullback _ h.contMDiff).restrict fun _ hη ↦
-    mem_adTensorialForms.2 ((mem_adTensorialForms.1 hη).mapCoeff_mpullback_fiberwiseMap h.contMDiff
-      h.map_op_smul h.retract_ad)
-
-private theorem coe_restrict (h : IsFlatCompanion β β' A A' f φ N r)
-    {k : ℕ} (η : adTensorialForms H Q IB IH k) :
-    (h.restrict k η).val = SmoothForm.mapCoeff r (SmoothForm.mpullback _ h.contMDiff η.val) :=
-  rfl
-
-/-- Restriction is a left inverse of extension. -/
-private theorem restrict_extend (h : IsFlatCompanion β β' A A' f φ N r)
-    {k : ℕ} (b : adTensorialForms G P IB IG k) :
-    h.restrict k (h.extend k b) = b := by
-  refine Subtype.ext ?_
-  rw [coe_restrict, mpullback_extend]
-  exact SmoothBundleForm.ext fun x v ↦ by
-    rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, SmoothForm.coe_mapCoeff,
-      RoughForm.mapCoeff_apply, h.retract]
-
-/-! #### Covariant derivatives -/
-
-variable [FiniteDimensional ℝ EG] [FiniteDimensional ℝ EH]
-
-omit [PrincipalBundle G P] [PrincipalBundle H Q] in
-/-- `N [A(v), a] = [(f^* A')(v), N a]`. -/
-private theorem map_bracket (h : IsFlatCompanion β β' A A' f φ N r)
-    (x : ManifoldTotalSpace G P)
-    (v : Fin 1 → TangentSpace (IB.prod IG) x) (a : EG) :
-    N (β (A.val x v) a) = β' ((SmoothForm.mpullback _ h.contMDiff A').val x v) (N a) := by
-  rw [h.mpullback_apply]
-  exact (congrArg N (h.lie _ _)).trans
-    ((φ.apply_lie_eq_lie_groupLieAlgebraMap_of_adjointContinuousLinearMap h.contMDiff_hom N h.map_ad
-      _ a).trans (h.lie' _ _).symm)
-
-omit [PrincipalBundle G P] [PrincipalBundle H Q] in
-/-- `r [(f^* A')(v), T] = [A(v), r T]`. -/
-private theorem retract_bracket (h : IsFlatCompanion β β' A A' f φ N r)
-    (x : ManifoldTotalSpace G P)
-    (v : Fin 1 → TangentSpace (IB.prod IG) x) (T : EH) :
-    r (β' ((SmoothForm.mpullback _ h.contMDiff A').val x v) T) = β (A.val x v) (r T) := by
-  rw [h.mpullback_apply]
-  exact (congrArg r (h.lie' _ _)).trans
-    ((φ.apply_lie_groupLieAlgebraMap_eq_lie_of_adjointContinuousLinearMap h.contMDiff_hom r
-      h.retract_ad _ T).trans (h.lie _ _).symm)
-
-variable [IG.Boundaryless] [IH.Boundaryless]
-
-/-- Extension commutes with the covariant derivatives of sections. -/
-private theorem adCovariantDeriv_extend (h : IsFlatCompanion β β' A A' f φ N r)
-    (ξ : adTensorialForms G P IB IG 0) :
-    adCovariantDeriv h.lie' h.isConnectionForm' (h.extend 0 ξ) =
-      h.extend 1 (adCovariantDeriv h.lie h.isConnectionForm ξ) :=
-  h.ext_of_mpullback <| by
-    rw [mpullback_extend, coe_adCovariantDeriv, coe_adCovariantDeriv,
-      mpullback_gaugeCovariantDeriv, mpullback_extend,
-      mapCoeff_gaugeCovariantDeriv_of_forall_apply h.map_bracket]
-
-/-- Restriction commutes with the covariant derivatives of sections. -/
-private theorem adCovariantDeriv_restrict (h : IsFlatCompanion β β' A A' f φ N r)
-    (ζ : adTensorialForms H Q IB IH 0) :
-    adCovariantDeriv h.lie h.isConnectionForm (h.restrict 0 ζ) =
-      h.restrict 1 (adCovariantDeriv h.lie' h.isConnectionForm' ζ) :=
-  Subtype.ext <| by
-    rw [coe_restrict, coe_adCovariantDeriv, coe_adCovariantDeriv, coe_restrict,
-      mpullback_gaugeCovariantDeriv,
-      mapCoeff_gaugeCovariantDeriv_of_forall_apply h.retract_bracket]
-
-variable [IB.Boundaryless]
-
-/-- Extension commutes with the covariant exterior derivatives of one-forms. -/
-private theorem adCovariantExtDeriv_extend (h : IsFlatCompanion β β' A A' f φ N r)
-    (b : adTensorialForms G P IB IG 1) :
-    adCovariantExtDeriv h.lie' h.isConnectionForm' (h.extend 1 b) =
-      h.extend 2 (adCovariantExtDeriv h.lie h.isConnectionForm b) :=
-  h.ext_of_mpullback <| by
-    rw [mpullback_extend, coe_adCovariantExtDeriv, coe_adCovariantExtDeriv,
-      mpullback_gaugeCovariantExtDeriv, mpullback_extend,
-      mapCoeff_gaugeCovariantExtDeriv_of_forall_apply h.map_bracket]
-
-/-- Restriction commutes with the covariant exterior derivatives of one-forms. -/
-private theorem adCovariantExtDeriv_restrict (h : IsFlatCompanion β β' A A' f φ N r)
-    (η : adTensorialForms H Q IB IH 1) :
-    adCovariantExtDeriv h.lie h.isConnectionForm (h.restrict 1 η) =
-      h.restrict 2 (adCovariantExtDeriv h.lie' h.isConnectionForm' η) :=
-  Subtype.ext <| by
-    rw [coe_restrict, coe_adCovariantExtDeriv, coe_adCovariantExtDeriv, coe_restrict,
-      mpullback_gaugeCovariantExtDeriv,
-      mapCoeff_gaugeCovariantExtDeriv_of_forall_apply h.retract_bracket]
+variable [PrincipalBundle G P] [PrincipalBundle H Q] [FiniteDimensional ℝ EG]
+  [FiniteDimensional ℝ EH] [IG.Boundaryless] [IH.Boundaryless] [IB.Boundaryless]
 
 /-! #### The horizontal lift of the universal cover -/
 
@@ -427,21 +284,24 @@ private theorem exists_isAdHolonomy (h : IsFlatCompanion β β' A A' f φ N r) :
 private def extendKer (h : IsFlatCompanion β β' A A' f φ N r) :
     LinearMap.ker (adCovariantExtDeriv h.lie h.isConnectionForm) →ₗ[ℝ]
       LinearMap.ker (adCovariantExtDeriv h.lie' h.isConnectionForm') :=
-  (h.extend 1).restrict fun b hb ↦ by
-    rw [LinearMap.mem_ker, h.adCovariantExtDeriv_extend, LinearMap.mem_ker.1 hb, map_zero]
+  (extendAdTensorialForms 1 h.contMDiff h.map_op_smul h.map_ad).restrict fun b hb ↦ by
+    rw [LinearMap.mem_ker, IsConnectionForm.adCovariantExtDeriv_extendAdTensorialForms h.lie h.lie'
+      h.isConnectionForm h.isConnectionForm' h.contMDiff_hom h.map_op_smul h.mpullback_eq h.map_ad,
+      LinearMap.mem_ker.1 hb, map_zero]
 
 /-- If `b = r ∘ f^* η`, the period cocycle of the extension `N_* b` is `N ∘ r` applied to the period
 cocycle of `η`. -/
 private theorem periodCocycle_extendKer (h : IsFlatCompanion β β' A A' f φ N r)
     {η : LinearMap.ker (adCovariantExtDeriv h.lie' h.isConnectionForm')}
     {b : LinearMap.ker (adCovariantExtDeriv h.lie h.isConnectionForm)}
-    (hb : b.val = h.restrict 1 η.val) (γ : FundamentalGroup B b₀) :
+    (hb : b.val = restrictAdTensorialForms 1 h.contMDiff h.map_op_smul h.retract_ad η.val)
+    (γ : FundamentalGroup B b₀) :
     IsConnectionForm.periodCocycle h.lie' h.isConnectionForm' h.flat hp _ hx₀ (h.extendKer b) γ =
       N (r (IsConnectionForm.periodCocycle h.lie' h.isConnectionForm' h.flat hp _ hx₀ η γ)) := by
   rw [IsConnectionForm.periodCocycle_apply, IsConnectionForm.periodCocycle_apply]
   refine h.horizontalPrimitive_eq hp hx₀ (T := N ∘L r) ?_ _
-  refine (h.mpullback_extend b.val).trans ?_
-  rw [hb, coe_restrict]
+  refine (mpullback_extendAdTensorialForms h.contMDiff h.map_op_smul h.map_ad b.val).trans ?_
+  rw [hb, coe_restrictAdTensorialForms]
   exact SmoothBundleForm.ext fun x v ↦ by
     simp only [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, ContinuousLinearMap.comp_apply]
 
@@ -502,14 +362,20 @@ private theorem period_adCovariantDeriv (h : IsFlatCompanion β β' A A' f φ N 
     ⇑(h.period hp hx₀ hσ b) =
       (groupCohomology.d₀₁ (Rep.of σ)).hom (evalAdTensorialForms IB IG x₀ ξ) := by
   funext γ
-  have hb : h.extendKer b = ⟨adCovariantDeriv h.lie' h.isConnectionForm' (h.extend 0 ξ),
+  have hb : h.extendKer b = ⟨adCovariantDeriv h.lie' h.isConnectionForm'
+      (extendAdTensorialForms 0 h.contMDiff h.map_op_smul h.map_ad ξ),
       adCovariantDeriv_mem_ker_adCovariantExtDeriv h.lie' h.isConnectionForm'
         (gaugeCurvature_bracket_eq_zero_of_gaugeCurvature_eq_zero h.flat) _⟩ :=
-    Subtype.ext ((congrArg (h.extend 1) hξ.symm).trans (h.adCovariantDeriv_extend ξ).symm)
-  have hξ₀ : evalAdTensorialForms IB IH (fiberwiseMap f x₀) (h.extend 0 ξ) =
-      N (evalAdTensorialForms IB IG x₀ ξ) := by
+    Subtype.ext ((congrArg (extendAdTensorialForms 1 h.contMDiff h.map_op_smul h.map_ad)
+      hξ.symm).trans (IsConnectionForm.adCovariantDeriv_extendAdTensorialForms h.lie h.lie'
+        h.isConnectionForm h.isConnectionForm' h.contMDiff_hom h.map_op_smul h.mpullback_eq
+        h.map_ad ξ).symm)
+  have hξ₀ : evalAdTensorialForms IB IH (fiberwiseMap f x₀)
+      (extendAdTensorialForms 0 h.contMDiff h.map_op_smul h.map_ad ξ) =
+        N (evalAdTensorialForms IB IG x₀ ξ) := by
     rw [evalAdTensorialForms_apply, evalAdTensorialForms_apply,
-      ← SmoothForm.mpullback_apply_zero _ h.contMDiff, h.mpullback_extend, SmoothForm.coe_mapCoeff,
+      ← SmoothForm.mpullback_apply_zero _ h.contMDiff,
+      mpullback_extendAdTensorialForms h.contMDiff h.map_op_smul h.map_ad, SmoothForm.coe_mapCoeff,
       RoughForm.mapCoeff_apply]
   rw [period_apply, hb, IsConnectionForm.coe_periodCocycle_adCovariantDeriv, hξ₀]
   refine (congrArg r (groupCohomology.d₀₁_hom_apply (adHolonomyRep hp _ hx₀) _ γ)).trans
@@ -528,15 +394,19 @@ private theorem exists_of_period_eq_zero (h : IsFlatCompanion β β' A A' f φ N
   obtain ⟨ζ, hζ, hζb⟩ := (IsConnectionForm.periodCocycle_eq_zero_iff h.lie' h.isConnectionForm'
     h.flat hp _ hx₀ (h.extendKer b)).1 <| groupCohomology.cocycles₁_ext fun γ ↦ by
       refine (h.periodCocycle_extendKer hp hx₀ (η := h.extendKer b)
-        (h.restrict_extend b.val).symm γ).trans ?_
+        (restrictAdTensorialForms_extendAdTensorialForms h.contMDiff h.map_op_smul h.map_ad
+          h.retract_ad h.retract b.val).symm γ).trans ?_
       rw [← h.period_apply hp hx₀ hσ, hb]
       exact map_zero N
-  refine ⟨h.restrict 0 ζ, ?_, ?_⟩
+  refine ⟨restrictAdTensorialForms 0 h.contMDiff h.map_op_smul h.retract_ad ζ, ?_, ?_⟩
   · rw [evalAdTensorialForms_apply] at hζ ⊢
-    rw [coe_restrict, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
+    rw [coe_restrictAdTensorialForms, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
       SmoothForm.mpullback_apply_zero _ h.contMDiff, hζ, map_zero]
-  · rw [h.adCovariantDeriv_restrict, hζb]
-    exact h.restrict_extend b.val
+  · rw [IsConnectionForm.adCovariantDeriv_restrictAdTensorialForms h.lie h.lie'
+      h.isConnectionForm h.isConnectionForm' h.contMDiff_hom h.map_op_smul h.mpullback_eq
+      h.retract_ad, hζb]
+    exact restrictAdTensorialForms_extendAdTensorialForms h.contMDiff h.map_op_smul h.map_ad
+      h.retract_ad h.retract b.val
 
 /-- Every cocycle is in the image of the period map. -/
 private theorem period_surjective [SigmaCompactSpace B] (h : IsFlatCompanion β β' A A' f φ N r)
@@ -545,8 +415,11 @@ private theorem period_surjective [SigmaCompactSpace B] (h : IsFlatCompanion β 
     hx₀ ⟨fun γ ↦ N (c γ), (groupCohomology.mem_cocycles₁_iff _).2 fun γ δ ↦
       (congrArg N ((groupCohomology.mem_cocycles₁_iff _).1 c.property γ δ)).trans
         ((map_add N _ _).trans (congrArg (· + _) (h.adHolonomyRep_ρ_map hp hx₀ hσ γ _).symm))⟩
-  refine ⟨⟨h.restrict 1 η.val, ?_⟩, groupCohomology.cocycles₁_ext fun γ ↦ ?_⟩
-  · rw [LinearMap.mem_ker, h.adCovariantExtDeriv_restrict, LinearMap.mem_ker.1 η.property, map_zero]
+  refine ⟨⟨restrictAdTensorialForms 1 h.contMDiff h.map_op_smul h.retract_ad η.val, ?_⟩,
+    groupCohomology.cocycles₁_ext fun γ ↦ ?_⟩
+  · rw [LinearMap.mem_ker, IsConnectionForm.adCovariantExtDeriv_restrictAdTensorialForms h.lie
+      h.lie' h.isConnectionForm h.isConnectionForm' h.contMDiff_hom h.map_op_smul h.mpullback_eq
+      h.retract_ad, LinearMap.mem_ker.1 η.property, map_zero]
   · rw [period_apply, h.periodCocycle_extendKer hp hx₀ (η := η) rfl, h.retract, hη]
     exact h.retract _
 

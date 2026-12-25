@@ -206,15 +206,21 @@ theorem exists_monoidHom_units_retract :
   refine ⟨adProdUnits I G, N, (fst ℝ E ℝ).comp (apply ℝ (E × ℝ) (0, 1)), contMDiff_adProdUnits,
     fun g hg ↦ ?_, fun v ↦ ?_, fun g v ↦ ?_, fun g T ↦ ?_⟩
   · refine Units.ext (ContinuousLinearMap.ext fun x ↦ ?_)
-    rw [adProdUnits_apply, hg]
-    exact Prod.mk.eta
-  · rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply, hN, one_smul]
-    rfl
+    rw [adProdUnits_apply, hg, Units.val_one, ContinuousLinearMap.one_def,
+      ContinuousLinearMap.id_apply]
+    -- The remaining identity acts on `𝔤 = GroupLieAlgebra I G`, whose points `x.1 : E` are not
+    -- reducibly of that type, so `rw`/`simp` cannot see it; name the identity's type instead.
+    exact Prod.ext (ContinuousLinearMap.id_apply (R₁ := ℝ) (M₁ := GroupLieAlgebra I G) x.1) rfl
+  · rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply, hN, one_smul,
+      ContinuousLinearMap.coe_fst']
   · refine ContinuousLinearMap.ext fun x ↦ ?_
     refine (hN _ x).trans (.trans ?_ ((hAd g (N v) x).trans (congrArg _ (hN v _))).symm)
+    -- Both sides are computed by `adProdUnits_apply`; `Ad g` is linear.
+    simp only [adProdUnits_apply]
     exact Prod.ext (map_smul (adjointContinuousLinearMap (I := I) g) x.2 v).symm rfl
-  · have h : (adProdUnits I G g⁻¹ : (E × ℝ) →L[ℝ] (E × ℝ)) (0, 1) = (0, 1) :=
-      Prod.ext (map_zero (adjointContinuousLinearMap (I := I) g⁻¹)) rfl
+  · have h : (adProdUnits I G g⁻¹ : (E × ℝ) →L[ℝ] (E × ℝ)) (0, 1) = (0, 1) := by
+      rw [adProdUnits_apply]
+      exact Prod.ext (map_zero (adjointContinuousLinearMap (I := I) g⁻¹)) rfl
     refine (congrArg Prod.fst (hAd g T (0, 1))).trans ?_
     rw [h, adProdUnits_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
       ContinuousLinearMap.coe_fst']

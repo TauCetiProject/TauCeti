@@ -41,6 +41,11 @@ adjoint bundles `ad P → ad Q`, `[p, v] ↦ [f p, N v]`.
   `TauCeti.PrincipalBundle.IsAdTensorialForm.apply_fiberwiseMap_eq`: uniqueness, and the comparison
   of two tensorial forms at the points of the image of `f`.
 * `TauCeti.PrincipalBundle.exists_isAdTensorialForm_mpullback_fiberwiseMap_eq`: extension.
+* `TauCeti.PrincipalBundle.extendAdTensorialForms`,
+  `TauCeti.PrincipalBundle.restrictAdTensorialForms`: the linear maps `b ↦ N_* b` and
+  `η ↦ r ∘ f^* η` of tensorial forms, and
+  `TauCeti.PrincipalBundle.restrictAdTensorialForms_extendAdTensorialForms`: the second is a left
+  inverse of the first when `r ∘ N = 1`.
 
 ## References
 
@@ -54,7 +59,8 @@ noncomputable section
 
 open Bundle Function Manifold MulOpposite Set Filter
 open scoped ContDiff Manifold Topology
-open TauCeti.ManifoldTotalSpace (fiberwiseMap homeomorph proj proj_fiberwiseMap)
+open TauCeti.ManifoldTotalSpace (fiberwiseMap homeomorph proj proj_fiberwiseMap
+  proj_comp_fiberwiseMap surjective_mfderiv_proj_comp_fiberwiseMap)
 
 namespace TauCeti.PrincipalBundle
 
@@ -73,26 +79,10 @@ variable {B G H : Type*}
   {Q : B → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
   [FiberBundle H Q] {f : ∀ b, P b → Q b} {k : ℕ}
 
-omit [TopologicalSpace B] [TopologicalSpace G] [∀ b, TopologicalSpace (P b)] [FiberBundle G P]
-  [TopologicalSpace H] [∀ b, TopologicalSpace (Q b)] [FiberBundle H Q] in
-/-- A map of fibres lies over the identity of the base. -/
-private theorem proj_comp_fiberwiseMap :
-    proj H Q ∘ fiberwiseMap (F := G) (F' := H) f = proj G P :=
-  funext (proj_fiberwiseMap f)
-
 variable [Group G] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [Group H] [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
   [LieGroup IH ∞ H] [ContMDiffFiberBundle ∞ H Q IB IH] {φ : G →* H}
-
-omit [TopologicalSpace H] [∀ b, TopologicalSpace (Q b)] [FiberBundle H Q]
-  [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [Group H] [∀ b, MulAction Hᵐᵒᵖ (Q b)]
-  [PrincipalBundle H Q] [LieGroup IH ∞ H] [ContMDiffFiberBundle ∞ H Q IB IH] in
-/-- The composite of a map of fibres with the projection of `Q` has surjective derivatives. -/
-private theorem surjective_mfderiv_proj_comp_fiberwiseMap (x : ManifoldTotalSpace G P) :
-    Surjective (mfderiv (IB.prod IG) IB (proj H Q ∘ fiberwiseMap (F := G) (F' := H) f) x) :=
-  proj_comp_fiberwiseMap (G := G) (H := H) (f := f) ▸
-    (ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG).surjective_mfderiv (by simp) x
 
 namespace IsAdTensorialForm
 
@@ -105,7 +95,7 @@ theorem eq_of_mpullback_fiberwiseMap_eq (hη : IsAdTensorialForm η) (hη' : IsA
     (h : SmoothForm.mpullback _ hf η = SmoothForm.mpullback _ hf η') : η = η' :=
   hη.eq_of_mpullback_eq_of_surjective hη' hf (fun b ↦
     let ⟨x, hx⟩ := ManifoldTotalSpace.proj_surjective G P b
-    ⟨x, (proj_fiberwiseMap f x).trans hx, surjective_mfderiv_proj_comp_fiberwiseMap x⟩) h
+    ⟨x, (proj_fiberwiseMap f x).trans hx, surjective_mfderiv_proj_comp_fiberwiseMap f x⟩) h
 
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
 /-- **Comparison of tensorial forms at the image of a map of fibres.** If the pullbacks of two
@@ -122,7 +112,7 @@ theorem apply_fiberwiseMap_eq (hη : IsAdTensorialForm η) (hη' : IsAdTensorial
   obtain ⟨w, hw⟩ : ∃ w : Fin k → TangentSpace (IB.prod IG) x, ∀ i,
       mfderiv (IB.prod IG) IB (proj H Q ∘ fiberwiseMap (F := G) (F' := H) f) x (w i) =
         mfderiv (IB.prod IH) IB (proj H Q) (fiberwiseMap f x) (v i) :=
-    Classical.skolem.1 fun _ ↦ surjective_mfderiv_proj_comp_fiberwiseMap x _
+    Classical.skolem.1 fun _ ↦ surjective_mfderiv_proj_comp_fiberwiseMap f x _
   have hvw (i : Fin k) := (hw i).symm.trans (mfderiv_comp_apply x
     (ManifoldTotalSpace.mdifferentiableAt_proj _) ((hf x).mdifferentiableAt (by simp)) (w i))
   rw [hη.apply_eq_apply_of_mfderiv_proj_eq hvw, hη'.apply_eq_apply_of_mfderiv_proj_eq hvw,
@@ -192,9 +182,121 @@ theorem exists_isAdTensorialForm_mpullback_fiberwiseMap_eq
         ManifoldTotalSpace.proj_smul]
     have ha : φ g = a := op_smul_eq_op_smul_iff.1
       ((ManifoldTotalSpace.fiberwiseMap_smul (fun b p a ↦ hfφ b p a.unop) (op g) x).symm.trans hx)
-    rw [proj_comp_fiberwiseMap (G := G) (H := H)] at hu
+    rw [proj_comp_fiberwiseMap f] at hu
     rw [apply_eq_apply_of_mfderiv_proj_eq_of_forall_fundamental hc (w := fun i ↦
         mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x (w i))
       fun i ↦ by rw [hu i, mfderiv_proj_mfderiv_op_smul], hcφ, ha]
+
+/-! ### The maps of tensorial forms along an equivariant map -/
+
+section Maps
+
+variable {N : EG →L[ℝ] EH} {r : EH →L[ℝ] EG}
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- **A tensorial form on `Q` is determined by its pullback along a map of fibres**, as an element
+of `TauCeti.PrincipalBundle.adTensorialForms`. -/
+theorem adTensorialForms_ext_of_mpullback_fiberwiseMap
+    (hf : ContMDiff (IB.prod IG) (IB.prod IH) ∞ (fiberwiseMap (F := G) (F' := H) f))
+    {η η' : adTensorialForms H Q IB IH k}
+    (h : SmoothForm.mpullback _ hf η.val = SmoothForm.mpullback _ hf η'.val) : η = η' :=
+  Subtype.ext ((mem_adTensorialForms.1 η.property).eq_of_mpullback_fiberwiseMap_eq
+    (mem_adTensorialForms.1 η'.property) hf h)
+
+/-- For every tensorial form `b` on `P`, the form `N ∘ b` is the pullback of a tensorial form on
+`Q`. -/
+private theorem exists_mpullback_fiberwiseMap_eq_mapCoeff
+    (hf : ContMDiff (IB.prod IG) (IB.prod IH) ∞ (fiberwiseMap (F := G) (F' := H) f))
+    (hfφ : ∀ b (p : P b) (g : G), f b (op g • p) = op (φ g) • f b p)
+    (hN : ∀ g (v : EG), N (Lie.adjointContinuousLinearMap (I := IG) g v) =
+      Lie.adjointContinuousLinearMap (I := IH) (φ g) (N v))
+    (b : adTensorialForms G P IB IG k) :
+    ∃ η : adTensorialForms H Q IB IH k,
+      SmoothForm.mpullback _ hf η.val = SmoothForm.mapCoeff N b.val := by
+  obtain ⟨η, hη, hηb⟩ := exists_isAdTensorialForm_mpullback_fiberwiseMap_eq (φ := φ) (IH := IH)
+    (c := SmoothForm.mapCoeff N b.val) (f := f) (fun x v i ξ ↦ by
+      rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
+        (mem_adTensorialForms.1 b.property).apply_update_rightFundamentalVectorField, map_zero])
+    (fun g x v ↦ by
+      rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, RoughForm.mapCoeff_apply,
+        (mem_adTensorialForms.1 b.property).apply_mfderiv_op_smul, hN, map_inv])
+    hf hfφ
+  exact ⟨⟨η, mem_adTensorialForms.2 hη⟩, hηb⟩
+
+variable (k) in
+/-- **The extension `b ↦ N_* b` of tensorial forms** along a map of fibres `f : P → Q` which is
+equivariant along `φ : G → H`, for a linear map `N : 𝔤 → 𝔥` with `N (Ad(g) v) = Ad(φ g) (N v)`.
+It is characterized by `f^* (N_* b) = N ∘ b`
+(`TauCeti.PrincipalBundle.mpullback_extendAdTensorialForms`); in terms of forms on the base it is
+the map induced by the map of adjoint bundles `ad P → ad Q`, `[p, v] ↦ [f p, N v]`. -/
+def extendAdTensorialForms
+    (hf : ContMDiff (IB.prod IG) (IB.prod IH) ∞ (fiberwiseMap (F := G) (F' := H) f))
+    (hfφ : ∀ b (p : P b) (g : G), f b (op g • p) = op (φ g) • f b p)
+    (hN : ∀ g (v : EG), N (Lie.adjointContinuousLinearMap (I := IG) g v) =
+      Lie.adjointContinuousLinearMap (I := IH) (φ g) (N v)) :
+    adTensorialForms G P IB IG k →ₗ[ℝ] adTensorialForms H Q IB IH k where
+  toFun b := (exists_mpullback_fiberwiseMap_eq_mapCoeff hf hfφ hN b).choose
+  map_add' b b' := adTensorialForms_ext_of_mpullback_fiberwiseMap hf <| by
+    rw [(exists_mpullback_fiberwiseMap_eq_mapCoeff hf hfφ hN _).choose_spec, Submodule.coe_add,
+      Submodule.coe_add, map_add, map_add,
+      (exists_mpullback_fiberwiseMap_eq_mapCoeff hf hfφ hN _).choose_spec,
+      (exists_mpullback_fiberwiseMap_eq_mapCoeff hf hfφ hN _).choose_spec]
+  map_smul' c b := adTensorialForms_ext_of_mpullback_fiberwiseMap hf <| by
+    rw [(exists_mpullback_fiberwiseMap_eq_mapCoeff hf hfφ hN _).choose_spec, RingHom.id_apply,
+      Submodule.coe_smul, Submodule.coe_smul, map_smul, map_smul,
+      (exists_mpullback_fiberwiseMap_eq_mapCoeff hf hfφ hN _).choose_spec]
+
+/-- The extension of tensorial forms pulls back along `f` to `N ∘ b`. -/
+theorem mpullback_extendAdTensorialForms
+    (hf : ContMDiff (IB.prod IG) (IB.prod IH) ∞ (fiberwiseMap (F := G) (F' := H) f))
+    (hfφ : ∀ b (p : P b) (g : G), f b (op g • p) = op (φ g) • f b p)
+    (hN : ∀ g (v : EG), N (Lie.adjointContinuousLinearMap (I := IG) g v) =
+      Lie.adjointContinuousLinearMap (I := IH) (φ g) (N v))
+    (b : adTensorialForms G P IB IG k) :
+    SmoothForm.mpullback _ hf (extendAdTensorialForms k hf hfφ hN b).val =
+      SmoothForm.mapCoeff N b.val :=
+  (exists_mpullback_fiberwiseMap_eq_mapCoeff hf hfφ hN b).choose_spec
+
+variable (k) in
+/-- **The restriction `η ↦ r ∘ f^* η` of tensorial forms** along a map of fibres `f : P → Q` which
+is equivariant along `φ : G → H`, for a linear map `r : 𝔥 → 𝔤` with `r (Ad(φ g) Z) = Ad(g) (r Z)`
+(`TauCeti.PrincipalBundle.IsAdTensorialForm.mapCoeff_mpullback_fiberwiseMap`). -/
+def restrictAdTensorialForms
+    (hf : ContMDiff (IB.prod IG) (IB.prod IH) ∞ (fiberwiseMap (F := G) (F' := H) f))
+    (hfφ : ∀ b (p : P b) (g : G), f b (op g • p) = op (φ g) • f b p)
+    (hr : ∀ g (T : EH), r (Lie.adjointContinuousLinearMap (I := IH) (φ g) T) =
+      Lie.adjointContinuousLinearMap (I := IG) g (r T)) :
+    adTensorialForms H Q IB IH k →ₗ[ℝ] adTensorialForms G P IB IG k :=
+  (SmoothForm.mapCoeff r ∘ₗ SmoothForm.mpullback _ hf).restrict fun _ hη ↦
+    mem_adTensorialForms.2 ((mem_adTensorialForms.1 hη).mapCoeff_mpullback_fiberwiseMap hf hfφ hr)
+
+/-- The restriction of a tensorial form `η` is `r ∘ f^* η`. -/
+theorem coe_restrictAdTensorialForms
+    (hf : ContMDiff (IB.prod IG) (IB.prod IH) ∞ (fiberwiseMap (F := G) (F' := H) f))
+    (hfφ : ∀ b (p : P b) (g : G), f b (op g • p) = op (φ g) • f b p)
+    (hr : ∀ g (T : EH), r (Lie.adjointContinuousLinearMap (I := IH) (φ g) T) =
+      Lie.adjointContinuousLinearMap (I := IG) g (r T))
+    (η : adTensorialForms H Q IB IH k) :
+    (restrictAdTensorialForms k hf hfφ hr η).val =
+      SmoothForm.mapCoeff r (SmoothForm.mpullback _ hf η.val) :=
+  (rfl)
+
+/-- **Restriction is a left inverse of extension** when `r ∘ N = 1`. -/
+theorem restrictAdTensorialForms_extendAdTensorialForms
+    (hf : ContMDiff (IB.prod IG) (IB.prod IH) ∞ (fiberwiseMap (F := G) (F' := H) f))
+    (hfφ : ∀ b (p : P b) (g : G), f b (op g • p) = op (φ g) • f b p)
+    (hN : ∀ g (v : EG), N (Lie.adjointContinuousLinearMap (I := IG) g v) =
+      Lie.adjointContinuousLinearMap (I := IH) (φ g) (N v))
+    (hr : ∀ g (T : EH), r (Lie.adjointContinuousLinearMap (I := IH) (φ g) T) =
+      Lie.adjointContinuousLinearMap (I := IG) g (r T))
+    (hrN : ∀ v, r (N v) = v) (b : adTensorialForms G P IB IG k) :
+    restrictAdTensorialForms k hf hfφ hr (extendAdTensorialForms k hf hfφ hN b) = b := by
+  refine Subtype.ext ?_
+  rw [coe_restrictAdTensorialForms, mpullback_extendAdTensorialForms]
+  exact SmoothBundleForm.ext fun x v ↦ by
+    rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, SmoothForm.coe_mapCoeff,
+      RoughForm.mapCoeff_apply, hrN]
+
+end Maps
 
 end TauCeti.PrincipalBundle

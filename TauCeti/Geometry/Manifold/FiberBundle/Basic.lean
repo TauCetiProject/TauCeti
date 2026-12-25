@@ -363,6 +363,11 @@ theorem proj_fiberwiseMap (φ : ∀ b, E b → E' b) (x : ManifoldTotalSpace F E
     proj F' E' (fiberwiseMap φ x) = proj F E x := by
   simp only [proj, homeomorph_symm_fiberwiseMap]
 
+/-- A fibrewise map lies over the identity of the base, as an equation of maps. -/
+theorem proj_comp_fiberwiseMap (φ : ∀ b, E b → E' b) :
+    proj F' E' ∘ fiberwiseMap (F := F) φ = proj F E :=
+  funext (proj_fiberwiseMap φ)
+
 /-- The fibrewise map of the identity maps is the identity on the charted total space. -/
 @[simp]
 theorem fiberwiseMap_id :
@@ -638,7 +643,7 @@ theorem mfderiv_proj_mfderiv_fiberwiseMap
         (mfderiv (IB.prod IF) (IB.prod IF') (fiberwiseMap (F' := F') φ) x v) =
       mfderiv (IB.prod IF) IB (proj F E) x v := by
   rw [← mfderiv_comp_apply x (mdifferentiableAt_proj _) hφ,
-    show proj F' E' ∘ fiberwiseMap φ = proj F E from funext (proj_fiberwiseMap φ)]
+    proj_comp_fiberwiseMap φ]
 
 variable (n IB IF) in
 /-- Near a point `x` of the total space, the fibre coordinate in the trivialization at the base

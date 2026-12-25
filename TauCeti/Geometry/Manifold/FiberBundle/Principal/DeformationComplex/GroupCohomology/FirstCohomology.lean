@@ -30,8 +30,9 @@ framed deformation space `T_fr` with `Z¹(π₁(B, b₀); 𝔤_(Ad ρ))` and wit
 (`TauCeti.PrincipalBundle.IsConnectionForm.adCohomologyOneEquivH1_toCohomologyOne`).
 
 For a connection whose curvature is only central, `H¹_A(B; ad P)` is isomorphic to the first group
-cohomology with values in the adjoint holonomy representation of `A`
-(`TauCeti.PrincipalBundle.IsConnectionForm.nonempty_adCohomologyOne_equiv_H1`), because both
+cohomology with values in the adjoint holonomy representation of `A`, compatibly with an
+isomorphism of `T_fr` with the group cocycles and with the projections
+(`TauCeti.PrincipalBundle.IsConnectionForm.exists_adCohomologyOne_equiv_H1`), because both
 are the quotient of the framed deformation space by the image of the coboundary of `𝔤`.
 
 For the isomorphisms, the base and the model space of `𝔤` live in `Type`, because
@@ -46,8 +47,9 @@ For the isomorphisms, the base and the model space of `𝔤` live in `Type`, bec
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.adCohomologyOneEquivH1_toCohomologyOne`: compatibility
   with the framed deformation space.
-* `TauCeti.PrincipalBundle.IsConnectionForm.nonempty_adCohomologyOne_equiv_H1`: the
-  isomorphism for a connection with central curvature.
+* `TauCeti.PrincipalBundle.IsConnectionForm.exists_adCohomologyOne_equiv_H1`: the
+  isomorphism for a connection with central curvature, compatible with the framed deformation
+  space.
 * `TauCeti.PrincipalBundle.adFramedDeformationSpace.finiteDimensional_of_fg`,
   `TauCeti.PrincipalBundle.adCohomologyOne.finiteDimensional_of_fg`: for a connection with
   central curvature, both spaces are finite-dimensional when the fundamental group of the base is
@@ -128,13 +130,21 @@ theorem adCohomologyOneEquivH1_toCohomologyOne (c : adFramedDeformationSpace hβ
 omit [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B] in
 /-- **De Rham and group cohomology agree in degree one for central curvature.** Let `A` be a
 connection whose curvature is central, every bracket `[F_A(v, w), z]` being zero, over a connected
-σ-compact Hausdorff base. Then `H¹_A(B; ad P)` is isomorphic to the first cohomology of the
-fundamental group with coefficients in the adjoint holonomy representation of `A`
-(`TauCeti.PrincipalBundle.IsConnectionForm.adHolonomyRepresentation`). -/
-theorem nonempty_adCohomologyOne_equiv_H1
+σ-compact Hausdorff base, and let `σ` be its adjoint holonomy representation
+(`TauCeti.PrincipalBundle.IsConnectionForm.adHolonomyRepresentation`). Then there are compatible
+isomorphisms `T_fr ≃ Z¹(π₁(B, b₀); 𝔤_σ)`, carrying the coboundary of `𝔤` to the group coboundary,
+and `H¹_A(B; ad P) ≃ H¹(π₁(B, b₀); 𝔤_σ)`, under which the projection `T_fr → H¹_A(B; ad P)`
+corresponds to the projection `Z¹ → H¹`. -/
+theorem exists_adCohomologyOne_equiv_H1
     (hF' : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) :
-    Nonempty (adCohomologyOne hβ hA ≃ₗ[ℝ]
-      groupCohomology.H1 (Rep.of (adHolonomyRepresentation hβ hA hF' x₀ hx₀))) := by
+    ∃ (Ψ : adFramedDeformationSpace hβ hA x₀ ≃ₗ[ℝ]
+        groupCohomology.cocycles₁ (Rep.of (adHolonomyRepresentation hβ hA hF' x₀ hx₀)))
+      (Ψ' : adCohomologyOne hβ hA ≃ₗ[ℝ]
+        groupCohomology.H1 (Rep.of (adHolonomyRepresentation hβ hA hF' x₀ hx₀))),
+      (∀ v : EG, ⇑(Ψ (adFramedDeformationSpace.coboundary hβ hA x₀ hF' v)) =
+        (groupCohomology.d₀₁ (Rep.of (adHolonomyRepresentation hβ hA hF' x₀ hx₀))).hom v) ∧
+      ∀ c, Ψ' (adFramedDeformationSpace.toCohomologyOne hβ hA x₀ c) =
+        groupCohomology.H1π (Rep.of (adHolonomyRepresentation hβ hA hF' x₀ hx₀)) (Ψ c) := by
   obtain ⟨Ψ, hΨ⟩ := exists_adFramedDeformationSpace_equiv_cocycles₁ hβ hA hF' x₀ hx₀
   -- Both sides are the quotient of `T_fr` by the image of the coboundary of `𝔤`.
   have hker : LinearMap.ker (adFramedDeformationSpace.toCohomologyOne hβ hA x₀) = LinearMap.ker
@@ -145,10 +155,16 @@ theorem nonempty_adCohomologyOne_equiv_H1
     refine Iff.trans ?_ (groupCohomology.H1π_eq_zero_iff (Ψ c)).symm
     refine exists_congr fun v ↦ ?_
     rw [← hΨ, DFunLike.coe_fn_eq, Ψ.injective.eq_iff]
-  exact ⟨((LinearMap.quotKerEquivOfSurjective _
-    (adFramedDeformationSpace.toCohomologyOne_surjective hβ hA x₀)).symm.trans
-      (Submodule.quotEquivOfEq _ _ hker)).trans (LinearMap.quotKerEquivOfSurjective _
-        ((groupCohomology.H1π_surjective _).comp Ψ.surjective))⟩
+  let e := LinearMap.quotKerEquivOfSurjective _
+    (adFramedDeformationSpace.toCohomologyOne_surjective hβ hA x₀)
+  refine ⟨Ψ, (e.symm.trans (Submodule.quotEquivOfEq _ _ hker)).trans
+    (LinearMap.quotKerEquivOfSurjective _ ((groupCohomology.H1π_surjective _).comp Ψ.surjective)),
+    hΨ, fun c ↦ ?_⟩
+  have he : e.symm (adFramedDeformationSpace.toCohomologyOne hβ hA x₀ c) =
+      Submodule.Quotient.mk c :=
+    (LinearEquiv.symm_apply_eq e).2 (LinearMap.quotKerEquivOfSurjective_apply_mk _ _ c).symm
+  rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, he, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
 
 end TauCeti.PrincipalBundle.IsConnectionForm
 
