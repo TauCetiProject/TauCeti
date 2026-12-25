@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Derivation.Lie
 public import Mathlib.RingTheory.Etale.Kaehler
 public import Mathlib.RingTheory.Localization.Module
 public import TauCeti.RingTheory.Derivation.DerivationIdeal
+public import TauCeti.RingTheory.Derivation.Lie
 import TauCeti.RingTheory.Derivation.Ideal
 
 /-!
@@ -305,17 +306,34 @@ theorem Compatible.extendOfIsLocalization_add (M : Submonoid S) [IsLocalization 
         ((Algebra.linearMap S T).compDer Q.val.1)
   · simp
 
+/-- Localization of compatible derivation pairs preserves `R`-scalar multiplication
+(`Derivation.Compatible.smul`). -/
+@[simp]
+theorem Compatible.extendOfIsLocalization_compatibleSMul (M : Submonoid S) [IsLocalization M T]
+    (r : R) (P : Derivation.couple k R S) :
+    Compatible.extendOfIsLocalization M T (Compatible.smul r P) =
+      Compatible.smul r (Compatible.extendOfIsLocalization M T P) := by
+  refine (Compatible.eq_extendOfIsLocalization M (Compatible.smul r P) ?_ ?_).symm
+  · intro s
+    simp [Algebra.smul_def, IsScalarTower.algebraMap_apply R S T]
+  · simp
+
 /-- Localization of compatible derivation pairs preserves `k`-scalar multiplication. -/
 @[simp]
 theorem Compatible.extendOfIsLocalization_smul (M : Submonoid S) [IsLocalization M T]
     (c : k) (P : Derivation.couple k R S) :
     Compatible.extendOfIsLocalization M T (c • P) =
       c • Compatible.extendOfIsLocalization M T P := by
-  apply Subtype.ext
-  apply Prod.ext
-  · simpa [Compatible.extendOfIsLocalization_left] using
-      Derivation.extendOfIsLocalization_smul (T := T) M c ((Algebra.linearMap S T).compDer P.val.1)
-  · simp
+  have hS : c • P = Compatible.smul (algebraMap k R c) P := by
+    apply Subtype.ext; apply Prod.ext
+    · simp [← IsScalarTower.algebraMap_apply k R S, algebraMap_smul]
+    · simp [algebraMap_smul]
+  have hT : c • Compatible.extendOfIsLocalization M T P =
+      Compatible.smul (algebraMap k R c) (Compatible.extendOfIsLocalization M T P) := by
+    apply Subtype.ext; apply Prod.ext
+    · simp [← IsScalarTower.algebraMap_apply k R T, algebraMap_smul]
+    · simp [algebraMap_smul]
+  rw [hS, hT, Compatible.extendOfIsLocalization_compatibleSMul]
 
 /-- Localization of compatible derivation pairs preserves the Lie bracket. -/
 @[simp]
