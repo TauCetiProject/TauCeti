@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Associativity
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
@@ -29,7 +29,7 @@ manifold `M`, for a fixed neck length `L > 4`, uniformly over a compact window `
 `τ`, with no condition on where the solutions take their values. It is an application of the
 compactness theorem over a compact parameter window in a closed manifold,
 `IsNondegenerate.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset` in
-the namespace `TauCeti.SmoothTwoForm` (`TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`),
+the namespace `TauCeti.SmoothTwoForm` (`TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`),
 whose hypotheses are checked for the family as follows.
 
 * **The data in the charts of `M`.** For `L > 4` the family is smooth jointly in `τ`, the domain
@@ -55,7 +55,7 @@ punctures of the configuration at `τ` which, read in the charts of `M`, is `C²
 `(τ, z, y)` near the parameter and domain windows, such as the structures
 `TauCeti.SmoothTwoForm.Compatible.puncturedSphereAlmostComplex` of the associativity path
 (`TauCeti.SmoothTwoForm.Compatible.contMDiffAt_puncturedSphereAlmostComplex_associativity`). As in
-`TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`, sizes in `M` are measured through an
+`TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`, sizes in `M` are measured through an
 injective differentiable map `e : M → F` into a normed space, such as the Whitney embedding of a
 closed manifold, with the structures uniformly tame with respect to `e` and the pushforwards
 through `e` of the Hamiltonian vector fields bounded.
