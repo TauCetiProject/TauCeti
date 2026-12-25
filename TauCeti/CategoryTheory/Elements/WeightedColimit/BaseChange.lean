@@ -65,6 +65,18 @@ theorem ι_mapWeightedColimit [HasColimit ((π W).op ⋙ P)] [HasColimit ((π V)
   simp only [eqToHom_op]
   exact congrArg (φ.app (op a.unop.obj) ≫ ·) h
 
+/-- Along the identity functor, the weighted colimit map sends the inclusion at an element `x` of
+the weight to the map of presheaves followed by the inclusion at the image of `x`. -/
+@[reassoc (attr := simp)]
+theorem ι_mapWeightedColimit_id {W V : C ⥤ Type w} {P Q : Cᵒᵖ ⥤ A}
+    [HasColimit ((π W).op ⋙ P)] [HasColimit ((π V).op ⋙ Q)] (α : W ⟶ V) (φ : P ⟶ Q)
+    (a : W.Elementsᵒᵖ) :
+    colimit.ι ((π W).op ⋙ P) a ≫
+        mapWeightedColimit (W := W) (V := V) (P := P) (Q := Q) (𝟭 C) α φ =
+      φ.app (op a.unop.obj) ≫
+        colimit.ι ((π V).op ⋙ Q) (op (V.elementsMk a.unop.obj (α.app a.unop.obj a.unop.val))) :=
+  ι_mapWeightedColimit (𝟭 C) α φ a
+
 /-- With identity base and identity transformations the weighted colimit map is the identity. -/
 @[simp]
 theorem mapWeightedColimit_id [HasColimit ((π W).op ⋙ P)] :

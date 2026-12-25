@@ -88,6 +88,42 @@ theorem ι_colimitWithWeight_map {W W' : C ⥤ Type w} (f : W ⟶ W') (a : W.Ele
 
 end WeightedColimits
 
+section Desc
+
+variable {C : Type*} [Category* C] {A : Type*} [Category* A]
+
+variable {W : C ⥤ Type w} {P : Cᵒᵖ ⥤ A} [HasColimit ((π W).op ⋙ P)]
+
+variable (W P) in
+/-- The inclusions into a weighted colimit are compatible with the maps of the weight and the
+restriction maps of the presheaf. -/
+@[reassoc (attr := simp)]
+theorem map_comp_ι_weightedColimit {c d : C} (g : c ⟶ d) (x : W.obj c) :
+    P.map g.op ≫ colimit.ι ((π W).op ⋙ P) (op (W.elementsMk c x)) =
+      colimit.ι ((π W).op ⋙ P) (op (W.elementsMk d (W.map g x))) :=
+  colimit.w ((π W).op ⋙ P) (Quiver.Hom.op (homMk g rfl : W.elementsMk c x ⟶ W.elementsMk d _))
+
+/-- A family of maps `P.obj (op c) ⟶ M` indexed by the elements of the weight and compatible with
+its maps induces a map out of the weighted colimit. -/
+noncomputable def weightedColimitDesc {M : A} (f : ∀ c, W.obj c → (P.obj (op c) ⟶ M))
+    (hf : ∀ ⦃c d : C⦄ (g : c ⟶ d) (x : W.obj c), P.map g.op ≫ f c x = f d (W.map g x)) :
+    colimit ((π W).op ⋙ P) ⟶ M :=
+  colimit.desc ((π W).op ⋙ P)
+    { pt := M
+      ι.app a := f a.unop.obj a.unop.val
+      ι.naturality _ _ g := (hf g.unop.hom _).trans
+        ((congrArg (f _) g.unop.map_val).trans (Category.comp_id _).symm) }
+
+/-- The map induced by a compatible family restricts to the family along the inclusions. -/
+@[reassoc (attr := simp)]
+theorem ι_weightedColimitDesc {M : A} (f : ∀ c, W.obj c → (P.obj (op c) ⟶ M))
+    (hf : ∀ ⦃c d : C⦄ (g : c ⟶ d) (x : W.obj c), P.map g.op ≫ f c x = f d (W.map g x))
+    (a : W.Elementsᵒᵖ) :
+    colimit.ι ((π W).op ⋙ P) a ≫ weightedColimitDesc f hf = f a.unop.obj a.unop.val :=
+  colimit.ι_desc _ _
+
+end Desc
+
 section Preservation
 
 variable {C : Type*} [Category* C] {A : Type*} [Category* A]

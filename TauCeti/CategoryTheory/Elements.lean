@@ -245,6 +245,21 @@ theorem mapElementsAlongProjectionIso_hom_app (F : C ⥤ D) (α : W ⟶ F ⋙ V)
 
 end BaseChange
 
+universe w
+
+/-- The category of elements of a weight whose values are all singletons is the base category. -/
+theorem isEquivalence_π (W : C ⥤ Type w) [∀ c, Nonempty (W.obj c)]
+    [∀ c, Subsingleton (W.obj c)] : (π W).IsEquivalence where
+  full := ⟨fun f ↦ ⟨homMk f (Subsingleton.elim _ _), rfl⟩⟩
+  essSurj := ⟨fun c ↦ ⟨W.elementsMk c (Classical.arbitrary _), ⟨Iso.refl _⟩⟩⟩
+
+/-- The category of elements of the constant weight at a point is the base category. -/
+instance : (π ((Functor.const C).obj PUnit.{w + 1})).IsEquivalence :=
+  have (c : C) : Nonempty (((Functor.const C).obj PUnit.{w + 1}).obj c) := ⟨PUnit.unit⟩
+  have (c : C) : Subsingleton (((Functor.const C).obj PUnit.{w + 1}).obj c) :=
+    inferInstanceAs (Subsingleton PUnit)
+  isEquivalence_π _
+
 end Functor.Elements
 
 end CategoryTheory
