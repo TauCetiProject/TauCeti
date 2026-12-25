@@ -7,17 +7,17 @@ module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
+public import Mathlib.FieldTheory.IsSepClosed
 import Mathlib.AlgebraicGeometry.Morphisms.Integral
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import Mathlib.AlgebraicGeometry.ResidueField
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.Topology.Connected.CardComponents
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Basic
 import TauCeti.Topology.ConnectedComponents
 
 /-!
-# Geometric connectedness: affine products, rational points and surjective descent
+# Geometric connectedness: affine products, rational points, separably closed fields, descent
 
 This file proves that the spectrum of a tensor product of commutative algebras is geometrically
 connected when the spectra of both factors are geometrically connected and universally open over
@@ -28,7 +28,8 @@ It also proves that a connected scheme `X` over a field `k` with a `k`-rational 
 section of its structure morphism, is geometrically connected. The rational point is needed: for a
 separable quadratic extension `L` of `k`, the connected scheme `Spec L` becomes two points over
 `L`. Smooth connected schemes with a rational point are therefore geometrically integral
-(`TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral_of_section`).
+(`TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral_of_section`). Over a separably closed
+field no rational point is needed: every connected scheme is geometrically connected.
 
 Over a general base, a universally closed morphism `X ⟶ S` with a section, such that a point `s` of
 `S` has a single preimage, has connected base change to every scheme `T` over `S` with a point over
@@ -56,6 +57,8 @@ geometrically connected, so `X_M` is connected, and it surjects onto `X_K`.
   with geometrically connected, universally open spectra is geometrically connected.
 * `TauCeti.geometricallyConnected_of_section`: a connected scheme over a field with a rational
   point is geometrically connected.
+* `AlgebraicGeometry.Scheme.Hom.geometricallyConnected_of_isSepClosed`: a connected scheme over a
+  separably closed field is geometrically connected.
 * `TauCeti.connectedSpace_of_connectedSpace_pullback`: a scheme over `S` is connected if its
   base change along some surjective morphism to `S` is.
 * `TauCeti.connectedSpace_pullback_of_isIso`: the base change of an isomorphism along a morphism
@@ -183,6 +186,14 @@ end TauCeti
 
 namespace AlgebraicGeometry
 
+/-- **A connected scheme over a separably closed field is geometrically connected.** If `X` is a
+connected scheme over a separably closed field `K`, then `X ×_K Spec L` is connected for every
+field `L` over `K`. -/
+theorem Scheme.Hom.geometricallyConnected_of_isSepClosed {K : Type u} [Field K] [IsSepClosed K]
+    {X : Scheme.{u}} [ConnectedSpace X] (f : X ⟶ Spec (.of K)) : GeometricallyConnected f :=
+  -- `Spec L ⟶ Spec K` is geometrically connected and universally open, hence so is the projection
+  -- `X ×_K Spec L ⟶ X`, and `X` is connected.
+  ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr fun _ _ _ ↦ inferInstance⟩
 /-- **Connected base change from a section.** Let `f : X ⟶ S` be universally closed
 with a section `e`, and let `s : S` be a point whose only preimage is `e s`. If `g : T ⟶ S` sends
 `t₀` to `s` and every point of `T` specializes to `t₀`, then the base change of `X` to `T` is
