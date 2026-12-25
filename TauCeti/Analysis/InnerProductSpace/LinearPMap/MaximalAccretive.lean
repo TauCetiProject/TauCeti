@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Defs
 public import TauCeti.Analysis.Normed.Operator.Resolvent.LowerBound
+import Mathlib.Analysis.Convex.PathConnected
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import TauCeti.Analysis.Normed.Operator.Resolvent.Unbounded
 import TauCeti.LinearAlgebra.LinearPMap.Basic
@@ -104,55 +105,24 @@ theorem dense_domain [CompleteSpace H] (hA : A.IsMaximalAccretive) :
     exact le_antisymm (by linarith [hA.re_inner_nonneg x]) (sq_nonneg _)
   simp [hx]
 
-private theorem norm_resolvent_neg_le_of_mem (hA : A.IsMaximalAccretive) {z : 𝕜}
-    (hz : 0 < RCLike.re z) (hmem : -z ∈ A.continuousResolventSet) :
-    ‖A.resolvent (-z)‖ ≤ (RCLike.re z)⁻¹ :=
-  (isResolventAt_resolvent hmem).norm_le_inv hz fun x => by
-    simpa using sub_re_mul_norm_le_norm_smul_sub (γ := 0) (x := x)
-      (by simpa only [zero_mul] using hA.re_inner_nonneg x) (-z)
-
-/-- The Neumann series at `-w` reaches every `-z` with `‖z - w‖ < re w`. -/
-private theorem neg_mem_continuousResolventSet_of_norm_sub_lt [CompleteSpace H]
-    (hA : A.IsMaximalAccretive) {z w : 𝕜} (hw : -w ∈ A.continuousResolventSet)
-    (hzw : ‖z - w‖ < RCLike.re w) : -z ∈ A.continuousResolventSet := by
-  have hw0 : 0 < RCLike.re w := (norm_nonneg _).trans_lt hzw
-  refine TauCeti.LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one hw ?_
-  calc ‖-z - -w‖ * ‖A.resolvent (-w)‖ ≤ ‖z - w‖ * (RCLike.re w)⁻¹ := by
-        rw [neg_sub_neg, norm_sub_rev]
-        gcongr
-        exact hA.norm_resolvent_neg_le_of_mem hw0 hw
-    _ < 1 := by rwa [← div_eq_mul_inv, div_lt_one hw0]
-
-private theorem neg_three_halves_pow_mem_continuousResolventSet [CompleteSpace H]
-    (hA : A.IsMaximalAccretive) (n : ℕ) :
-    -(((3 / 2 : ℝ) ^ n : ℝ) : 𝕜) ∈ A.continuousResolventSet := by
-  induction n with
-  | zero => simpa using hA.neg_one_mem_continuousResolventSet
-  | succ n ih =>
-    have ht : 0 < (3 / 2 : ℝ) ^ n := by positivity
-    refine hA.neg_mem_continuousResolventSet_of_norm_sub_lt ih ?_
-    rw [← RCLike.ofReal_sub, RCLike.norm_ofReal, RCLike.ofReal_re, pow_succ, abs_lt]
-    constructor <;> linarith
-
 /-- If `A` is a maximal accretive operator in a Hilbert space, then `-z` is in the resolvent set of
 `A` for every `z` with `0 < re z`. -/
 theorem neg_mem_continuousResolventSet [CompleteSpace H] (hA : A.IsMaximalAccretive) {z : 𝕜}
     (hz : 0 < RCLike.re z) : -z ∈ A.continuousResolventSet := by
-  -- The Neumann series at `-t` reaches `-z` if `t` is large.
-  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (‖z‖ ^ 2 / (2 * RCLike.re z))
-    (by norm_num : (1 : ℝ) < 3 / 2)
-  refine hA.neg_mem_continuousResolventSet_of_norm_sub_lt
-    (hA.neg_three_halves_pow_mem_continuousResolventSet n) ?_
-  rw [div_lt_iff₀ (by positivity), RCLike.norm_sq_eq_def] at hn
-  rw [RCLike.ofReal_re]
-  refine lt_of_pow_lt_pow_left₀ 2 (by positivity) ?_
-  simp only [RCLike.norm_sq_eq_def, _root_.map_sub, RCLike.ofReal_re, RCLike.ofReal_im]
-  linarith
+  -- `w • I - A` is bounded below by `-re w` on the half-plane `re w < 0`, which contains `-1`.
+  refine subset_continuousResolventSet_of_isPreconnected (s := {w : 𝕜 | RCLike.re w < 0})
+    (convex_halfSpace_lt RCLike.reLm.isLinear 0).isPreconnected
+    (fun w hw => ⟨-RCLike.re w, neg_pos.mpr hw, fun x => ?_⟩)
+    ⟨-1, by simp, hA.neg_one_mem_continuousResolventSet⟩ (by simpa using hz)
+  simpa using sub_re_mul_norm_le_norm_smul_sub (γ := 0) (x := x)
+    (by simpa only [zero_mul] using hA.re_inner_nonneg x) w
 
 /-- The resolvent of a maximal accretive operator `A` in a Hilbert space satisfies
 `‖(A + z)⁻¹‖ ≤ (re z)⁻¹` for every `z` with `0 < re z`. Here `(A + z)⁻¹ = -A.resolvent (-z)`. -/
 theorem norm_resolvent_neg_le_inv_re [CompleteSpace H] (hA : A.IsMaximalAccretive) {z : 𝕜}
     (hz : 0 < RCLike.re z) : ‖A.resolvent (-z)‖ ≤ (RCLike.re z)⁻¹ :=
-  hA.norm_resolvent_neg_le_of_mem hz (hA.neg_mem_continuousResolventSet hz)
+  (isResolventAt_resolvent (hA.neg_mem_continuousResolventSet hz)).norm_le_inv hz fun x => by
+    simpa using sub_re_mul_norm_le_norm_smul_sub (γ := 0) (x := x)
+      (by simpa only [zero_mul] using hA.re_inner_nonneg x) (-z)
 
 end LinearPMap.IsMaximalAccretive
