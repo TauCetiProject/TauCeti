@@ -46,8 +46,12 @@ zero.
   submodule over `k`.
 * `TauCeti.sub_single_trace_mem_commutatorSubmodule`: a matrix over a unital ring is congruent,
   modulo commutators, to the matrix with its trace as only entry.
-* `TauCeti.commutatorSubmodule_matrix_eq_ker_trace`: `[M_n(R), M_n(R)] = ker tr`.
-* `TauCeti.mem_commutatorSubmodule_matrix_iff`: `a ∈ [M_n(R), M_n(R)] ↔ tr a = 0`.
+* `TauCeti.commutatorSubmodule_matrix_eq_comap_traceLinearMap`: `[M_n(A), M_n(A)] = tr⁻¹ [A, A]`
+  for unital `A`.
+* `TauCeti.commutatorSubmodule_matrix_eq_ker_trace`: `[M_n(R), M_n(R)] = ker tr` for commutative
+  `R`.
+* `TauCeti.mem_commutatorSubmodule_matrix_iff`: `a ∈ [M_n(R), M_n(R)] ↔ tr a = 0` for commutative
+  `R`.
 * `TauCeti.trace_pow_char_pow`: `tr (a ^ (p ^ m)) = (tr a) ^ (p ^ m)` in characteristic `p`.
 
 ## References
@@ -135,6 +139,20 @@ theorem sub_single_trace_mem_commutatorSubmodule [Semiring k] [Module k A]
   · simpa [hij, Ne.symm hij] using
       mul_sub_mul_mem_commutatorSubmodule k _ (single i j (a i j)) (single j j (1 : A))
 
+/-- A matrix over a unital ring, not necessarily commutative or associative, is a sum of commutators
+exactly when its trace is one: `[M_n(A), M_n(A)] = tr⁻¹ [A, A]`. -/
+theorem commutatorSubmodule_matrix_eq_comap_traceLinearMap [Semiring k] [Module k A] :
+    commutatorSubmodule k (Matrix n n A) =
+      (commutatorSubmodule k A).comap (traceLinearMap n k A) := by
+  classical
+  refine le_antisymm (commutatorSubmodule_matrix_le_comap_traceLinearMap k) fun a ha ↦ ?_
+  rw [Submodule.mem_comap, traceLinearMap_apply] at ha
+  cases isEmpty_or_nonempty n with
+  | inl _ => simp [Subsingleton.elim a 0]
+  | inr h =>
+    simpa using add_mem (sub_single_trace_mem_commutatorSubmodule k h.some a)
+      (map_mem_commutatorSubmodule (singleNonUnitalAlgHom k h.some) ha)
+
 variable (A n) in
 /-- **Matrix Morita invariance of the cyclic quotient.** For a unital, not necessarily
 associative, ring `A` and a nonempty finite index type, the trace induces an isomorphism
@@ -143,14 +161,13 @@ noncomputable def cyclicQuotientMatrixEquiv [Ring k] [Module k A] [Nonempty n] :
     cyclicQuotient k (Matrix n n A) ≃ₗ[k] cyclicQuotient k A :=
   .ofBijective (cyclicQuotientMatrixTrace k A n) (by
     classical
-    let r := Classical.arbitrary n
     refine ⟨(injective_iff_map_eq_zero _).2 fun c hc ↦ ?_, fun c ↦ ?_⟩
     · obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ c
       rw [cyclicQuotientMatrixTrace_mk, Submodule.Quotient.mk_eq_zero] at hc
-      rw [Submodule.Quotient.mk_eq_zero]
-      simpa using add_mem (sub_single_trace_mem_commutatorSubmodule k r a)
-        (map_mem_commutatorSubmodule (singleNonUnitalAlgHom k r) hc)
+      rwa [Submodule.Quotient.mk_eq_zero, commutatorSubmodule_matrix_eq_comap_traceLinearMap,
+        Submodule.mem_comap, traceLinearMap_apply]
     · obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+      let r := Classical.arbitrary n
       exact ⟨Submodule.Quotient.mk (single r r x), by simp⟩)
 
 /-- `cyclicQuotientMatrixEquiv` is the map `cyclicQuotientMatrixTrace` induced by the trace. -/
@@ -170,31 +187,33 @@ theorem cyclicQuotientMatrixEquiv_symm_mk [Ring k] [Module k A] [Nonempty n]
 
 end Unital
 
+section Commutative
+
+variable (A n) [Semiring k] [NonAssocCommRing A] [Module k A]
+
+/-- The commutators of a matrix algebra over a commutative, not necessarily associative, unital ring
+span the kernel of the trace. -/
+theorem commutatorSubmodule_matrix_eq_ker_trace :
+    commutatorSubmodule k (Matrix n n A) = LinearMap.ker (traceLinearMap n k A) := by
+  rw [commutatorSubmodule_matrix_eq_comap_traceLinearMap, commutatorSubmodule_eq_bot,
+    Submodule.comap_bot]
+
+/-- A matrix over a commutative, not necessarily associative, unital ring is a sum of commutators
+exactly when its trace vanishes. -/
+theorem mem_commutatorSubmodule_matrix_iff {a : Matrix n n A} :
+    a ∈ commutatorSubmodule k (Matrix n n A) ↔ trace a = 0 := by
+  rw [commutatorSubmodule_matrix_eq_ker_trace, LinearMap.mem_ker, traceLinearMap_apply]
+
+end Commutative
+
 end Matrix
 
 section CommRing
 
 open Matrix
 
-variable (R : Type*) [CommRing R] (n : Type*) [Fintype n]
-
-/-- The commutators of a matrix algebra over a commutative ring span the kernel of the trace. -/
-theorem commutatorSubmodule_matrix_eq_ker_trace :
-    commutatorSubmodule R (Matrix n n R) = LinearMap.ker (traceLinearMap n R R) := by
-  classical
-  refine le_antisymm ((commutatorSubmodule_le_ker_iff _).2 fun x y ↦ trace_mul_comm x y)
-    fun a ha ↦ ?_
-  rw [LinearMap.mem_ker, traceLinearMap_apply] at ha
-  cases isEmpty_or_nonempty n with
-  | inl _ => simp [Subsingleton.elim a 0]
-  | inr h => simpa [ha] using sub_single_trace_mem_commutatorSubmodule R h.some a
-
-/-- A matrix over a commutative ring is a sum of commutators exactly when its trace vanishes. -/
-theorem mem_commutatorSubmodule_matrix_iff {a : Matrix n n R} :
-    a ∈ commutatorSubmodule R (Matrix n n R) ↔ trace a = 0 := by
-  rw [commutatorSubmodule_matrix_eq_ker_trace, LinearMap.mem_ker, traceLinearMap_apply]
-
-variable [DecidableEq n] (p : ℕ) [hp : Fact p.Prime] [CharP R p]
+variable (R : Type*) [CommRing R] (n : Type*) [Fintype n] [DecidableEq n]
+variable (p : ℕ) [hp : Fact p.Prime] [CharP R p]
 
 include hp in
 /-- In characteristic `p`, the trace of the `p ^ m`-th power of a matrix is the `p ^ m`-th power of

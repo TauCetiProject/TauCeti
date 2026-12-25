@@ -25,8 +25,9 @@ a₀ ⊗ ⋯ ⊗ aₙ ↦ ∑ a₀(p₀, p₁) ⊗ a₁(p₁, p₂) ⊗ ⋯ ⊗ 
 
 is a morphism of precyclic modules from the cyclic bar construction of `Matrix ι ι A` to that of
 `A`. In the other direction, the corner embedding `x ↦ E_{rr} x` is a homomorphism of nonunital
-algebras, so it induces a morphism of precyclic modules, although not one of cyclic modules; the
-corner followed by the trace is the identity. Neither construction needs a unit in `A`.
+algebras, so it induces a morphism of precyclic modules. In general this is not one of cyclic
+modules, as the corner embedding preserves the unit only if `ι` has one element or `A` is trivial.
+The corner followed by the trace is the identity. Neither construction needs a unit in `A`.
 
 If `A` is unital, the trace followed by the corner is homotopic to the identity on Hochschild
 complexes. The bar complexes are contractible, so for nonempty `ι` both morphisms induce
@@ -264,7 +265,7 @@ instance quasiIso_hochschildComplexMap_precyclicBarMap_single :
       (precyclicBarMap (Matrix.singleNonUnitalAlgHom R (A := A) r))) :=
   (precyclicBarMatrixHomotopyEquiv R A r).quasiIso_inv
 
-/-- The corner embedding induces a quasi-isomorphism of mixed cones, although it does not preserve
+/-- The corner embedding induces a quasi-isomorphism of mixed cones, although it need not preserve
 units. -/
 theorem quasiIso_mixedConeMap_precyclicBarMap_single :
     MixedComplex.quasiIso (ModuleCat R) (PrecyclicObject.mixedConeMap
