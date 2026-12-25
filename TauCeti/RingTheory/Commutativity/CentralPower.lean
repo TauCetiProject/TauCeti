@@ -15,6 +15,7 @@ import TauCeti.Algebra.Algebra.Unitization
 import TauCeti.Algebra.Algebra.Unitization.Center
 import TauCeti.Algebra.Module.LocalizedModule.Center
 import TauCeti.RingTheory.Commutativity.Kaplansky
+import TauCeti.RingTheory.TwoSidedIdeal.Operations
 
 /-!
 # Rings in which every element has a central power
@@ -185,9 +186,8 @@ private lemma isNilpotent_of_mem_span_commutator {a : U} (ha : a ∈ Subring.cen
     (Ideal.eq_top_iff_one _).mpr (h1 ▸ Ideal.mul_mem_left _ _ hfa)
   have hsub : ¬ Nontrivial (LocalizedModule S U) := fun _ => (Ring.jacobson_lt_top _).ne htop
   rw [not_nontrivial_iff_subsingleton] at hsub
-  obtain ⟨⟨_, k, rfl⟩, hk⟩ := LocalizedModule.mk_eq.mp
-    (Subsingleton.elim (LocalizedModule.mk (1 : U) (1 : S)) (LocalizedModule.mk 0 1))
-  exact ⟨k, by simpa [Submonoid.smul_def, Subring.smul_def] using hk⟩
+  obtain ⟨_, ⟨k, rfl⟩, hk⟩ := LocalizedModule.subsingleton_iff.mp hsub (1 : U)
+  exact ⟨k, by simpa [Subring.smul_def] using hk⟩
 
 end Localization
 
@@ -205,14 +205,6 @@ theorem exists_powSucc_eq_zero_of_mem_span_commutator
     rw [← powSucc_eq_pow]
     -- The coercion to the unitization is the function underlying `Unitization.inrNonUnitalAlgHom`.
     exact map_powSucc (Unitization.inrNonUnitalAlgHom ℤ R) x n
-  -- The commutator ideal of `R` maps into that of its unitization.
-  have hspan : TwoSidedIdeal.span {z : R | ∃ x y : R, z = x * y - y * x} ≤
-      (TwoSidedIdeal.span {z : Unitization ℤ R | ∃ x y, z = x * y - y * x}).comap
-        (Unitization.inrNonUnitalAlgHom ℤ R) := by
-    rw [TwoSidedIdeal.span_le]
-    rintro _ ⟨x, y, rfl⟩
-    rw [SetLike.mem_coe, TwoSidedIdeal.mem_comap, map_sub, map_mul, map_mul]
-    exact TwoSidedIdeal.subset_span ⟨_, _, rfl⟩
   obtain ⟨n, hn⟩ := h c
   -- Multiples of the central power `c ^ (n + 1)` in the unitization lie in `R`.
   have hmul (u : Unitization ℤ R) :
@@ -221,9 +213,13 @@ theorem exists_powSucc_eq_zero_of_mem_span_commutator
     refine ⟨m + 1, m.succ_pos, ?_⟩
     rw [Unitization.inr_mul_eq_inr, ← hpow]
     exact Unitization.inr_mem_center_iff.mpr hm
+  -- The commutator ideal of `R` maps into that of its unitization.
   have hcU : (c : Unitization ℤ R) ∈
-      TwoSidedIdeal.span {z : Unitization ℤ R | ∃ x y, z = x * y - y * x} :=
-    (TwoSidedIdeal.mem_comap _).mp (hspan hc)
+      TwoSidedIdeal.span {z : Unitization ℤ R | ∃ x y, z = x * y - y * x} := by
+    refine TwoSidedIdeal.span_mono ?_
+      (TwoSidedIdeal.apply_mem_span_image_of_mem_span (Unitization.inrNonUnitalAlgHom ℤ R) hc)
+    rintro _ ⟨_, ⟨x, y, rfl⟩, rfl⟩
+    exact ⟨_, _, by rw [map_sub, map_mul, map_mul]⟩
   obtain ⟨k, hk⟩ := isNilpotent_of_mem_span_commutator (U := Unitization ℤ R)
     (Unitization.inr_mem_center_iff.mpr hn) hmul hcU n.succ_ne_zero (hpow c n).symm
   refine ⟨(n + 1) * k, Unitization.inr_injective (R := ℤ) ?_⟩
