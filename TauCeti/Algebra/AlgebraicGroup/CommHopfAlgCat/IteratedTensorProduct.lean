@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Product
 public import TauCeti.Algebra.AlgebraicGroup.Product
 public import TauCeti.Algebra.Group.Equiv.Pi
+import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
@@ -266,6 +267,13 @@ theorem iteratedTensorProduct_induction (H : ι → CommHopfAlgCat.{max u w} R)
       rw [FinTensor.tensorProduct_succ]
       exact htensor _ _ (hF 0) (ih _ (fun i => hF i.succ))
   exact h _ _ (fun i => hH ((Finite.equivFin ι).symm i))
+
+/-- A finite tensor product of commutative Hopf algebras that are projective modules is a projective
+module. -/
+instance projective_iteratedTensorProduct (H : ι → CommHopfAlgCat.{max u w} R)
+    [∀ i, Module.Projective R (H i)] : Module.Projective R (iteratedTensorProduct R H) :=
+  iteratedTensorProduct_induction R H (P := fun X ↦ Module.Projective R X)
+    (fun _ e ↦ .of_equiv e.symm.toLinearEquiv) (fun _ _ _ _ ↦ inferInstance) inferInstance
 
 /-- The coordinate inclusion of one factor into a finite tensor product. -/
 noncomputable def includeFactor (H : ι → CommHopfAlgCat.{max u w} R) :
