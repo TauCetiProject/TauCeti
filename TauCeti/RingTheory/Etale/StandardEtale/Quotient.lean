@@ -177,8 +177,7 @@ theorem exists_etale_away_of_surjective {A R S V : Type*} [CommRing A] [CommRing
       _ = 0 := by rw [map_mul, P.hasMap.left, zero_mul]
   have hbij : Function.Bijective (Localization.awayMapₐ π (q.aeval P.x)) :=
     ⟨Localization.awayMap_injective_iff.mpr fun c hc ↦ ⟨1, by simpa using hker c hc⟩,
-      IsLocalization.map_surjective_of_surjective (Submonoid.powers (q.aeval P.x))
-        (Localization.Away (q.aeval P.x)) (Localization.Away (π (q.aeval P.x))) hπ⟩
+      IsLocalization.Away.mapₐ_surjective_of_surjective _ hπ⟩
   have : Algebra.IsStandardEtale A R := ⟨⟨P⟩⟩
   refine ⟨π (q.aeval P.x), ?_, Algebra.Etale.of_equiv (AlgEquiv.ofBijective _ hbij)⟩
   rwa [← haeval q]
