@@ -36,7 +36,8 @@ the induced maps are homomorphisms.
 * `AlgHom.TwistedConjGroupoid σ H`: the groupoid of `σ`-twisted conjugation of the points.
 * `AlgHom.TwistedConjClasses.mapDomain σ φ`: the map on classes induced by `φ`.
 * `AlgHom.TwistedConjClasses.instCommGroup`: the group structure on the classes when `H` is
-  cocommutative, with the induced homomorphisms `AlgHom.TwistedConjClasses.mapDomainHom σ φ`.
+  cocommutative, with the projection `AlgHom.TwistedConjClasses.mkHom σ` and the induced
+  homomorphisms `AlgHom.TwistedConjClasses.mapDomainHom σ φ`.
 * `AlgHom.TwistedConjGroupoid.mapDomain σ φ`: the functor on groupoids induced by `φ`.
 
 ## References
@@ -106,6 +107,17 @@ This is `MonoidHom.TwistedConjClasses.instCommGroup`, which is not found by unif
 with several paths to their ring structure, such as completions. -/
 noncomputable instance instCommGroup : CommGroup (σ.TwistedConjClasses H) :=
   inferInstance
+
+variable (σ) in
+/-- The projection of the points of a commutative affine group onto their `σ`-conjugacy classes, as
+a homomorphism. The group laws on classes are computed on representatives by `map_mul`, `map_one`
+and `map_inv` for this homomorphism. -/
+noncomputable def mkHom : WithConv (H →ₐ[R] A) →* σ.TwistedConjClasses H :=
+  MonoidHom.TwistedConjClasses.mkHom (A := WithConv (H →ₐ[R] A)) (mapValue σ)
+
+@[simp]
+theorem mkHom_apply (b : WithConv (H →ₐ[R] A)) : mkHom σ b = .mk _ b :=
+  MonoidHom.TwistedConjClasses.mkHom_apply (A := WithConv (H →ₐ[R] A)) b
 
 variable (σ) in
 /-- For commutative affine groups, the map on `σ`-conjugacy classes of points induced by a morphism
