@@ -59,6 +59,9 @@ their additive homomorphisms to `ZMod n`.
   `IsPrimitiveRoot.coe_zmodEquivRootsOfUnity_apply_natCast`: it sends `i` to `ζ ^ i`.
 * `IsPrimitiveRoot.zmodEquivRootsOfUnity_symm_apply_zpow` and
   `IsPrimitiveRoot.zmodEquivRootsOfUnity_symm_apply_pow`: its inverse sends `ζ ^ i` back to `i`.
+* `IsPrimitiveRoot.rootHom`: the same map `i ↦ ζ ^ i`, for a cyclic `μ_k` (as over a domain), with
+  values in all of `Additive Mˣ`; it is injective (`IsPrimitiveRoot.rootHom_injective`) with image
+  the `k`-torsion (`IsPrimitiveRoot.exists_rootHom_eq`).
 * `IsPrimitiveRoot.rootsOfUnityToRatAddCircle`: the injection `μ_k → ℚ/ℤ`, `ζ ^ i ↦ i / k`, and
   `IsPrimitiveRoot.rootsOfUnityToRatAddCircle_eq_iff`: it sends `η` to `i / k` exactly when
   `η = ζ ^ i`.
@@ -87,6 +90,10 @@ a field to any commutative monoid whose `k`-th roots of unity form a cyclic grou
 `zpowers_eq_of_isCyclic` asks for; and the four characterising lemmas below — the equivalence and
 its inverse, each at an integer and at a natural exponent — are added, none of which the source
 has. The additive generation step is factored out as `mem_zmultiples_ofMul_of_isCyclic`.
+`IsPrimitiveRoot.rootHom` and its lemmas are adapted from
+`src/Lib/Cyclotomic/Kolyvagin/DerivativeCocycles.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC).
 The remaining declarations of this file — `natCard_rootsOfUnity_of_isCyclic`,
 `zpowers_eq_of_isCyclic`, the map `rootsOfUnityToRatAddCircle` to `ℚ/ℤ` with its lemmas, the
 `ZMod k`-module structure on `μ_k` written additively, the roots of unity of
@@ -243,6 +250,46 @@ theorem zmodEquivRootsOfUnity_symm_apply_pow (h : IsPrimitiveRoot ζ k) (i : ℕ
     h.zmodEquivRootsOfUnity.symm (Additive.ofMul ⟨ζ ^ i, hi⟩) = (i : ZMod k) :=
   (AddEquiv.symm_apply_eq _).2 (Additive.toMul.injective (Subtype.ext
     (coe_zmodEquivRootsOfUnity_apply_natCast h i).symm))
+
+/-- **The homomorphism `i ↦ ζ ^ i`** from `ℤ/k` to the units, written additively, for a primitive
+`k`-th root of unity `ζ`, when `μ_k` is cyclic (as over a domain). -/
+noncomputable def rootHom (h : IsPrimitiveRoot ζ k) : ZMod k →+ Additive Mˣ :=
+  (rootsOfUnity k M).subtype.toAdditive.comp h.zmodEquivRootsOfUnity.toAddMonoidHom
+
+/-- `rootHom` sends the class of an integer `i` to `ζ ^ i`. -/
+@[simp]
+theorem rootHom_intCast (h : IsPrimitiveRoot ζ k) (i : ℤ) :
+    h.rootHom (i : ZMod k) = i • Additive.ofMul ζ := by
+  simp [rootHom, h.coe_zmodEquivRootsOfUnity_apply_intCast]
+
+/-- `rootHom` sends the class of a natural number `i` to `ζ ^ i`. -/
+@[simp]
+theorem rootHom_natCast (h : IsPrimitiveRoot ζ k) (i : ℕ) :
+    h.rootHom (i : ZMod k) = i • Additive.ofMul ζ := by
+  simpa using h.rootHom_intCast i
+
+/-- `rootHom` sends the class of `1` to `ζ`. -/
+@[simp]
+theorem rootHom_one (h : IsPrimitiveRoot ζ k) : h.rootHom 1 = Additive.ofMul ζ := by
+  simpa using h.rootHom_natCast 1
+
+/-- Distinct residues give distinct powers of a primitive root of unity. -/
+theorem rootHom_injective (h : IsPrimitiveRoot ζ k) : Function.Injective h.rootHom :=
+  Subtype.val_injective.comp h.zmodEquivRootsOfUnity.injective
+
+/-- When `μ_k` is cyclic (as over a domain), every unit killed by `k`, written additively, is a
+value of `rootHom`. -/
+theorem exists_rootHom_eq (h : IsPrimitiveRoot ζ k) {u : Additive Mˣ} (hu : k • u = 0) :
+    ∃ t, h.rootHom t = u := by
+  have hmem : u.toMul ∈ rootsOfUnity k M := by
+    rw [mem_rootsOfUnity, ← toMul_nsmul, hu, toMul_zero]
+  obtain ⟨t, ht⟩ := h.zmodEquivRootsOfUnity.surjective (Additive.ofMul ⟨u.toMul, hmem⟩)
+  exact ⟨t, by simp [rootHom, ht]⟩
+
+/-- The values of `rootHom` are killed by `k`. -/
+@[simp]
+theorem nsmul_rootHom (h : IsPrimitiveRoot ζ k) (t : ZMod k) : k • h.rootHom t = 0 := by
+  rw [← map_nsmul, nsmul_eq_mul, ZMod.natCast_self, zero_mul, map_zero]
 
 /-- **The logarithm `μ_k → ℚ/ℤ` to the base `ζ`**, `ζ ^ i ↦ i / k`, for a primitive `k`-th root of
 unity `ζ` and a cyclic `μ_k`. -/

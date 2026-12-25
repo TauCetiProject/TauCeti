@@ -111,6 +111,8 @@ cyclic of order `n` with a distinguished generator, the one of invariant `1 / n`
   for some nonzero `n` (`ZMod.exists_toRatAddCircle_eq`), the characters are compatible with the
   inclusions `ℤ/n → ℤ/N` for `n ∣ N` (`ZMod.toRatAddCircle_natCast_div_mul`), and the residues
   `0 ≤ k < n` have distinct characters (`ZMod.toRatAddCircle_natCast_injective`).
+* `ZMod.nsmul_toRatAddCircle` and `ZMod.nsmul_add_toRatAddCircle_eq_zero`: `a • (t / n) = a t / n`,
+  and translation by `t / n` preserves the `M`-torsion of `ℚ/ℤ` for `n ∣ M`.
 
 ## References
 
@@ -829,6 +831,18 @@ theorem toRatAddCircle_apply (x : ZMod n) :
     have hx : ((x.val : ℕ) : ZMod n) = x := ZMod.natCast_rightInverse x
     conv_lhs => rw [← hx]
     rw [toRatAddCircle_natCast]
+
+/-- `t / n` in `ℚ/ℤ`, multiplied by `a`, is `a t / n`. -/
+theorem nsmul_toRatAddCircle (a : ℕ) (t : ZMod n) :
+    a • toRatAddCircle n t = toRatAddCircle n (a * t) := by
+  rw [← map_nsmul, nsmul_eq_mul]
+
+variable {n} in
+/-- `M` kills `x + t / n` when it kills `x` and `n ∣ M`. -/
+theorem nsmul_add_toRatAddCircle_eq_zero {M : ℕ} (hnM : n ∣ M) {x : AddCircle (1 : ℚ)}
+    (hx : M • x = 0) (t : ZMod n) : M • (x + toRatAddCircle n t) = 0 := by
+  rw [nsmul_add, hx, zero_add, nsmul_toRatAddCircle, (ZMod.natCast_eq_zero_iff _ _).mpr hnM,
+    zero_mul, map_zero]
 
 /-- Transport along an equality of moduli commutes with the embeddings of `ℤ/m` and `ℤ/n` into
 `ℚ/ℤ`. -/
