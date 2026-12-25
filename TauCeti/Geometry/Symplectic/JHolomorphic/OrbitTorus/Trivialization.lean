@@ -164,6 +164,7 @@ theorem orbitTorusVerticalOperator_smul (c : ℝ) :
     smul_apply, map_smul, smul_add]
 
 /-- On a map `(s, t) ↦ w t` that does not depend on `s`, the vertical operator is `K(t) w'(t)`. -/
+@[simp]
 theorem orbitTorusVerticalOperator_comp_snd (w : ℝ → V) :
     orbitTorusVerticalOperator K (fun y ↦ w y.2) z = K z.2 (deriv w z.2) := by
   by_cases hw : DifferentiableAt ℝ w z.2
@@ -235,6 +236,14 @@ variable {J₀ : W →L[ℝ] W} {Φ : ℝ → W →L[ℝ] V} {t : ℝ}
 theorem frameConnection_apply (x : W) :
     frameConnection J₀ Φ t x = J₀ ((Φ t).inverse (deriv Φ t x)) :=
   (rfl)
+
+/-- **The derivative of a complex linear frame through its connection.** If `Φ(t)` is invertible
+and intertwines `J₀` with a map `J` of `V`, then `J (Φ'(t) x) = Φ(t) (S(t) x)`, where `S` is the
+connection of `Φ`. -/
+theorem apply_deriv_eq_apply_frameConnection {J : V → V} (hΦ : (Φ t).IsInvertible)
+    (hJ : ∀ x, J (Φ t x) = Φ t (J₀ x)) (x : W) :
+    J (deriv Φ t x) = Φ t (frameConnection J₀ Φ t x) := by
+  rw [frameConnection_apply, ← hJ, hΦ.self_apply_inverse]
 
 /-- The derivative of a frame is recovered from its connection: `Φ' = -Φ J₀ S`, when `J₀² = -1`. -/
 theorem deriv_eq_neg_comp_frameConnection (hΦ : (Φ t).IsInvertible)
@@ -377,8 +386,8 @@ theorem orbitTorusVerticalOperator_frame_apply {K : ℝ → V →L[ℝ] V} {w : 
         ((fderiv ℝ Φ z.2).comp (ContinuousLinearMap.snd ℝ ℝ ℝ)).flip (w z)) z :=
     (hΦd.hasFDerivAt.comp z hasFDerivAt_snd).clm_apply hw.hasFDerivAt
   have hKx (x : W) : K z.2 (Φ z.2 x) = Φ z.2 (J₀ x) := congrArg (· x) hK
-  have hKΦ' : K z.2 (deriv Φ z.2 (w z)) = Φ z.2 (frameConnection J₀ Φ z.2 (w z)) := by
-    rw [frameConnection_apply, ← hKx, hΦ.self_apply_inverse]
+  have hKΦ' : K z.2 (deriv Φ z.2 (w z)) = Φ z.2 (frameConnection J₀ Φ z.2 (w z)) :=
+    apply_deriv_eq_apply_frameConnection hΦ hKx (w z)
   rw [orbitTorusVerticalOperator_apply, hd.fderiv, orbitTorusOperator_apply]
   simp only [add_apply, coe_comp, Function.comp_apply, flip_apply, coe_snd',
     stdComplexLineReal_snd, stdComplexLineImag_snd, map_zero, zero_apply, add_zero,

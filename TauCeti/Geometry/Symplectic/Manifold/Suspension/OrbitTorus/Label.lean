@@ -133,21 +133,6 @@ theorem smul_fiberEquiv_symm_orbitTorusNormalSection (c : ℂ) (p : ℂ ⧸ rect
       LinearMap.inr ℝ (ℝ × ℝ) E ∘ₗ (Φ z.2 : ℂ →ₗ[ℝ] E)) c
   exact congrArg (orbitTorusNormalMap hx hmin hn z) h
 
-omit [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M]
-  [FiniteDimensional ℝ E] in
-include hΦ hKΦ in
-/-- In a complex linear frame `Φ` with connection `S`, `K (Φ' c) = Φ (S c)`. -/
-private theorem apply_deriv_eq_apply_frameConnection (z : ℝ × ℝ)
-    (hΦd : DifferentiableAt ℝ Φ z.2) (c : ℂ) :
-    (K (z, x) (deriv (fun t ↦ Φ t c) z.2) : E) =
-      Φ z.2 (frameConnection (Complex.I • ContinuousLinearMap.id ℝ ℂ) Φ z.2 c) := by
-  have hd : deriv (fun t ↦ Φ t c) z.2 = deriv Φ z.2 c :=
-    (hΦd.hasDerivAt.clm_apply (hasDerivAt_const _ c)).deriv.trans (by simp)
-  have hΦi : Φ z.2 ((Φ z.2).inverse (deriv Φ z.2 c)) = deriv Φ z.2 c :=
-    congrArg (· (deriv Φ z.2 c)) (hΦ z.2).self_comp_inverse
-  refine (congrArg (K _) (hd.trans hΦi.symm)).trans ((hKΦ z _).trans ?_)
-  exact congrArg (Φ z.2) (by simp [frameConnection_apply])
-
 variable [SigmaCompactSpace M]
   [RiemannianBundle (fun y : UnitAddCircle × SmoothMappingTorus φ ↦
     TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) y)]
@@ -177,13 +162,19 @@ theorem normalCauchyRiemannOperator_smul_orbitTorusNormalSection_apply_one (G : 
   let := (fU).normalSpaceVectorBundle hn hdim
   have hu (c : ℂ) (t : ℝ) : R (Φ (t + d) c) = Φ t c := congrArg (· c) (hseam t)
   have hmul := smul_fiberEquiv_symm_orbitTorusNormalSection hx hmin hK hs ht hR hseam hKΦ hn hdim
+  have hKΦ' : (K (z, x) (deriv (fun t ↦ Φ t c) z.2) : E) =
+      Φ z.2 (frameConnection (Complex.I • ContinuousLinearMap.id ℝ ℂ) Φ z.2 c) :=
+    (congrArg (K (z, x)) (((hΦs.differentiable (by simp) z.2).hasDerivAt.clm_apply
+      (hasDerivAt_const _ c)).deriv.trans (by simp))).trans
+      (apply_deriv_eq_apply_frameConnection (J₀ := Complex.I • ContinuousLinearMap.id ℝ ℂ)
+        (hΦ z.2) (fun w ↦ (hKΦ z w).trans (congrArg (Φ z.2) (by simp))) c)
   rw [hmul, funext (hmul c)]
   refine ((JN).fiberEquiv (πU z)).injective ?_
   rw [ContinuousLinearEquiv.apply_symm_apply,
     fiberEquiv_normalCauchyRiemannOperator_orbitTorusNormalSection_apply_one hx hmin hn hdim
       K hK hs ht G hR (u := fun t ↦ Φ t c) (hu c) (hΦs.clm_apply contDiff_const) z,
     orbitTorusNormalSection_mk hx hmin hn hR (u := fun t ↦ Φ t _) (hu _) z,
-    apply_deriv_eq_apply_frameConnection hΦ hKΦ z (hΦs.differentiable (by simp) z.2)]
+    hKΦ']
   exact (map_smul ((orbitTorusNormalMap hx hmin hn z).toLinearMap ∘ₗ
     (SmoothEmbedding.prodMkLeft 𝓘(ℝ, ℝ × ℝ) I (B := ℝ × ℝ) x).isImmersion.normalClass z hn ∘ₗ
       LinearMap.inr ℝ (ℝ × ℝ) E ∘ₗ (Φ z.2 : ℂ →ₗ[ℝ] E)) _ _).symm
