@@ -15,8 +15,9 @@ An exponential map `φ : A → A[t]` gives each `a : A` a degree, the degree in 
 invariants are the elements of degree at most `0`, the component `Dₙ` lowers the degree by at least
 `n`, and hence the leading coefficient of `φ a` is invariant. If `A` has no zero divisors then the
 degree is additive on products, so a factor of a nonzero invariant is invariant: the ring of
-invariants is factorially closed in `A`. It therefore contains the units of `A` and the image of
-every field mapping to `A`, and it is algebraically closed in `A`.
+invariants is factorially closed in `A`, and therefore algebraically closed in `A`. If `A` is only
+reduced, the ring of invariants still contains the units of `A` and the image of every field mapping
+to `A`.
 
 ## Main definitions
 
@@ -35,8 +36,8 @@ every field mapping to `A`, and it is algebraically closed in `A`.
 * `TauCeti.ExponentialMap.leadingCoeff_mem_invariants`: leading coefficients are invariant.
 * `TauCeti.ExponentialMap.isFactoriallyClosed_invariants`: the ring of invariants is factorially
   closed.
-* `TauCeti.ExponentialMap.algebraMap_mem_invariants`: every field of scalars consists of
-  invariants, so that `TauCeti.ExponentialMap.extendScalars` applies to it.
+* `TauCeti.ExponentialMap.algebraMap_mem_invariants`: in a reduced ring, every field of scalars
+  consists of invariants, so that `TauCeti.ExponentialMap.extendScalars` applies to it.
 * `TauCeti.ExponentialMap.eq_trivial_of_field`: a field has no nontrivial exponential map.
 
 ## References
@@ -90,12 +91,27 @@ theorem leadingCoeff_eq_zero {a : A} : φ.leadingCoeff a = 0 ↔ a = 0 := by
 @[simp]
 theorem degree_zero : φ.degree 0 = ⊥ := φ.degree_eq_bot.mpr rfl
 
+@[simp]
+theorem natDegree_zero : φ.natDegree 0 = 0 := by
+  rw [natDegree_def, map_zero, Polynomial.natDegree_zero]
+
+@[simp]
+theorem leadingCoeff_zero : φ.leadingCoeff 0 = 0 := φ.leadingCoeff_eq_zero.mpr rfl
+
 theorem degree_eq_natDegree {a : A} (ha : a ≠ 0) : φ.degree a = φ.natDegree a :=
   Polynomial.degree_eq_natDegree <| (map_ne_zero_iff φ φ.injective).mpr ha
 
 @[simp]
 theorem degree_neg (a : A) : φ.degree (-a) = φ.degree a := by
   rw [degree_def, map_neg, Polynomial.degree_neg, degree_def]
+
+@[simp]
+theorem natDegree_neg (a : A) : φ.natDegree (-a) = φ.natDegree a := by
+  rw [natDegree_def, map_neg, Polynomial.natDegree_neg, natDegree_def]
+
+@[simp]
+theorem leadingCoeff_neg (a : A) : φ.leadingCoeff (-a) = -φ.leadingCoeff a := by
+  rw [leadingCoeff_def, map_neg, Polynomial.leadingCoeff_neg, leadingCoeff_def]
 
 theorem degree_add_le (a b : A) : φ.degree (a + b) ≤ max (φ.degree a) (φ.degree b) := by
   simpa only [degree_def, map_add] using Polynomial.degree_add_le (φ a) (φ b)
@@ -150,6 +166,55 @@ theorem leadingCoeff_mem_invariants (a : A) : φ.leadingCoeff a ∈ φ.invariant
   rw [← natDegree_eq_zero_iff, ← coeff_natDegree]
   simpa using φ.natDegree_coeff_le (φ.natDegree a) a
 
+/-! ### Extension of scalars -/
+
+section ExtendScalars
+
+variable (S : Type*) [CommSemiring S] [Algebra S A] (h : ∀ s, algebraMap S A s ∈ φ.invariants)
+
+@[simp]
+theorem degree_extendScalars (a : A) : (φ.extendScalars S h).degree a = φ.degree a := by
+  simp only [degree_def, extendScalars_apply]
+
+@[simp]
+theorem natDegree_extendScalars (a : A) : (φ.extendScalars S h).natDegree a = φ.natDegree a := by
+  simp only [natDegree_def, extendScalars_apply]
+
+@[simp]
+theorem leadingCoeff_extendScalars (a : A) :
+    (φ.extendScalars S h).leadingCoeff a = φ.leadingCoeff a := by
+  simp only [leadingCoeff_def, extendScalars_apply]
+
+end ExtendScalars
+
+/-! ### Reduced rings -/
+
+section IsReduced
+
+variable [IsReduced A]
+
+/-- In a reduced ring, every unit is invariant. -/
+theorem mem_invariants_of_isUnit {u : A} (hu : IsUnit u) : u ∈ φ.invariants :=
+  mem_invariants_iff_coeff.mpr fun n hn ↦ by
+    rw [coeff_apply]
+    exact ((coeff_isUnit_isNilpotent_of_isUnit (hu.map φ)).2 n hn).eq_zero
+
+/-- If `A` is reduced and is an algebra over a field `K`, not necessarily related to `R`, then the
+image of `K` consists of invariants; `K` may also be a semifield. Hence every exponential map on `A`
+is an exponential map over `K`, namely `φ.extendScalars K φ.algebraMap_mem_invariants`. -/
+theorem algebraMap_mem_invariants {K : Type*} [Semifield K] [Algebra K A] (c : K) :
+    algebraMap K A c ∈ φ.invariants := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  · exact φ.mem_invariants_of_isUnit (hc.isUnit.map (algebraMap K A))
+
+end IsReduced
+
+/-- **A field has no nontrivial exponential map.** -/
+theorem eq_trivial_of_field {R K : Type*} [CommSemiring R] [Field K] [Algebra R K]
+    (φ : ExponentialMap R K) : φ = trivial R K :=
+  invariants_eq_top_iff.mp <| eq_top_iff.mpr fun c _ ↦ φ.algebraMap_mem_invariants c
+
 /-! ### Rings without zero divisors -/
 
 section NoZeroDivisors
@@ -160,6 +225,10 @@ variable [NoZeroDivisors A]
 @[simp]
 theorem degree_mul (a b : A) : φ.degree (a * b) = φ.degree a + φ.degree b := by
   simp only [degree_def, map_mul, Polynomial.degree_mul]
+
+@[simp]
+theorem degree_pow [Nontrivial A] (a : A) (n : ℕ) : φ.degree (a ^ n) = n • φ.degree a := by
+  simp only [degree_def, map_pow, Polynomial.degree_pow]
 
 theorem natDegree_mul {a b : A} (ha : a ≠ 0) (hb : b ≠ 0) :
     φ.natDegree (a * b) = φ.natDegree a + φ.natDegree b := by
@@ -175,6 +244,10 @@ theorem natDegree_pow (a : A) (n : ℕ) : φ.natDegree (a ^ n) = n * φ.natDegre
 theorem leadingCoeff_mul (a b : A) :
     φ.leadingCoeff (a * b) = φ.leadingCoeff a * φ.leadingCoeff b := by
   simp only [leadingCoeff_def, map_mul, Polynomial.leadingCoeff_mul]
+
+@[simp]
+theorem leadingCoeff_pow (a : A) (n : ℕ) : φ.leadingCoeff (a ^ n) = φ.leadingCoeff a ^ n := by
+  simp only [leadingCoeff_def, map_pow, Polynomial.leadingCoeff_pow]
 
 end NoZeroDivisors
 
@@ -192,28 +265,12 @@ theorem isFactoriallyClosed_invariants : φ.invariants.toSubring.IsFactoriallyCl
     (fun _ _ hab hb ↦ natDegree_le_of_dvd (map_dvd φ hab) ((map_ne_zero_iff φ φ.injective).mpr hb))
     fun _ ↦ by rw [Subalgebra.mem_toSubring, Nat.le_zero, natDegree_eq_zero_iff]
 
-/-- Every unit is invariant. -/
-theorem mem_invariants_of_isUnit {u : A} (hu : IsUnit u) : u ∈ φ.invariants :=
-  φ.isFactoriallyClosed_invariants.mem_of_isUnit hu
-
-/-- **The ring of invariants is algebraically closed in `A`.** -/
+/-- **If `A` has no zero divisors, the ring of invariants is algebraically closed in `A`.** -/
 theorem mem_invariants_of_isAlgebraic {a : A} (ha : IsAlgebraic φ.invariants a) :
     a ∈ φ.invariants :=
   φ.isFactoriallyClosed_invariants.mem_of_isAlgebraic ha
 
-/-- If `A` is an algebra over a field `K`, not necessarily related to `R`, then the image of `K`
-consists of invariants. Hence every exponential map on `A` is an exponential map over `K`, namely
-`φ.extendScalars K φ.algebraMap_mem_invariants`. -/
-theorem algebraMap_mem_invariants {K : Type*} [Field K] [Algebra K A] (c : K) :
-    algebraMap K A c ∈ φ.invariants :=
-  φ.isFactoriallyClosed_invariants.map_mem (algebraMap K A) c
-
 end FactoriallyClosed
-
-/-- **A field has no nontrivial exponential map.** -/
-theorem eq_trivial_of_field {R K : Type*} [CommRing R] [Field K] [Algebra R K]
-    (φ : ExponentialMap R K) : φ = trivial R K :=
-  invariants_eq_top_iff.mp <| eq_top_iff.mpr fun c _ ↦ φ.algebraMap_mem_invariants c
 
 end ExponentialMap
 

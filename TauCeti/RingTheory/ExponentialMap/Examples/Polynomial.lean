@@ -15,6 +15,9 @@ On `R[X]`, the translation `f(x) ↦ f(x + t)` is an exponential map whose compo
 Hasse derivatives `Polynomial.hasseDeriv n`, so `Dₙ (x ^ m) = (m choose n) x ^ (m - n)`. Its degree
 function is the usual degree of polynomials, and its invariants are the constants.
 
+By contrast, `R[X²]` is not the ring of invariants of any exponential map on `R[X]` when `R` is a
+domain, because it is not factorially closed.
+
 ## Main definitions
 
 * `TauCeti.ExponentialMap.translate`: the exponential map `f(x) ↦ f(x + t)` on `R[X]`.
@@ -29,6 +32,7 @@ function is the usual degree of polynomials, and its invariants are the constant
   degree and leading coefficient with respect to the translation are those of polynomials.
 * `TauCeti.ExponentialMap.invariants_translate`: the invariants of the translation are the
   constants.
+* `TauCeti.ExponentialMap.invariants_toSubring_ne_adjoin_X_sq`: `R[X²]` is not a ring of invariants.
 -/
 
 public section
@@ -91,6 +95,13 @@ theorem invariants_translate : (translate R).invariants = ⊥ := by
   ext f
   rw [← natDegree_eq_zero_iff, natDegree_translate, Polynomial.natDegree_eq_zero,
     Algebra.mem_bot, Set.mem_range, algebraMap_eq]
+
+/-- If `k` is a domain, `k[x²]` is not the ring of invariants of any exponential map on `k[x]`,
+over any ring of scalars `R`. -/
+theorem invariants_toSubring_ne_adjoin_X_sq {k R : Type*} [CommRing k] [IsDomain k] [CommRing R]
+    [Algebra R k[X]] (φ : ExponentialMap R k[X]) :
+    φ.invariants.toSubring ≠ (Algebra.adjoin k {(X : k[X]) ^ 2}).toSubring := fun h ↦
+  TauCeti.Polynomial.not_isFactoriallyClosed_adjoin_X_sq (h ▸ φ.isFactoriallyClosed_invariants)
 
 end ExponentialMap
 
