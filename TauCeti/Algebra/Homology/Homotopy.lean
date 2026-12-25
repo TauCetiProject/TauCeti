@@ -25,6 +25,10 @@ and precomposing the second, retaining their sum rather than choosing a new oute
 `Homotopy.compLeftRightOfEq` transports a chain homotopy by precomposition and postcomposition
 along given factorizations of the endpoints.
 
+`Homotopy.compInvComp` passes a homotopy to a factor: if `u`, followed by an isomorphism `w`,
+factors up to homotopy as `s ≫ t`, then a homotopy from `u ≫ z` to `g` gives one from
+`s ≫ (t ≫ w⁻¹ ≫ z)` to `g`.
+
 `Homotopy.ofRetract` transports a null-homotopy of the identity along a retraction, so a retract
 of a contractible complex is contractible.
 
@@ -199,6 +203,28 @@ lemma compLeftRightOfEq_hom {C : Type u} [Category.{v} C] [Preadditive C]
     (hf : f = u ≫ f' ≫ v) (hg : g = u ≫ g' ≫ v) (p q : ι) :
     (H.compLeftRightOfEq u v hf hg).hom p q = u.f p ≫ H.hom p q ≫ v.f q := by
   simp [compLeftRightOfEq]
+
+/-- If `u ≫ w` is chain homotopic to `s ≫ t` with `w` an isomorphism, and `u ≫ z` is chain homotopic
+to `g`, then `s ≫ (t ≫ w⁻¹ ≫ z)` is chain homotopic to `g`. For `g = r • 𝟙` this says that a
+retraction of `u` up to a scalar gives one of the factor `s`. -/
+@[no_expose]
+def compInvComp {V : Type u} [Category.{v} V] [Preadditive V] {ι : Type*} {c : ComplexShape ι}
+    {A B C D E : HomologicalComplex V c} {u : A ⟶ B} {w : B ⟶ D} [hw : IsIso w] {s : A ⟶ C}
+    {t : C ⟶ D} (h : Homotopy (u ≫ w) (s ≫ t)) {z : B ⟶ E} {g : A ⟶ E}
+    (hz : Homotopy (u ≫ z) g) :
+    Homotopy (s ≫ t ≫ inv w ≫ z) g :=
+  (Homotopy.ofEq (Category.assoc _ _ _).symm).trans <|
+    (h.symm.compRight (inv w ≫ z)).trans <| (Homotopy.ofEq (by simp)).trans hz
+
+/-- The components of `Homotopy.compInvComp` are those of the second homotopy minus those of the
+first postcomposed with `w⁻¹ ≫ z`. -/
+@[simp]
+lemma compInvComp_hom {V : Type u} [Category.{v} V] [Preadditive V] {ι : Type*}
+    {c : ComplexShape ι} {A B C D E : HomologicalComplex V c} {u : A ⟶ B} {w : B ⟶ D} [IsIso w]
+    {s : A ⟶ C} {t : C ⟶ D} (h : Homotopy (u ≫ w) (s ≫ t)) {z : B ⟶ E} {g : A ⟶ E}
+    (hz : Homotopy (u ≫ z) g) (p q : ι) :
+    (h.compInvComp hz).hom p q = hz.hom p q - h.hom p q ≫ (inv w).f q ≫ z.f q := by
+  simp [compInvComp, sub_eq_neg_add]
 
 /-- **A retract of a contractible complex is contractible**: a null-homotopy of the identity of
 `L` transports along a retraction `r : Retract K L` to one of the identity of `K`. -/
