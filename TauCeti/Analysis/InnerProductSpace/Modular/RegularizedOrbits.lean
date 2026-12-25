@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
-import Mathlib.Analysis.Analytic.IsolatedZeros
-import Mathlib.Analysis.Complex.Convex
-import Mathlib.Analysis.Complex.CauchyIntegral
+import TauCeti.Analysis.Complex.HorizontalStrip
+import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 
 /-!
@@ -59,7 +58,7 @@ public theorem HasRegularizedStripExtension.continuous
     c₂.add c₁
   simpa only [top, bot, map_sub, sub_add_cancel] using c
 
-open Filter Topology Set
+open Filter Set
 
 /-- The middle operator of a regularized strip extension has trivial kernel,
 even on an incomplete complex normed space. No group law is required. -/
@@ -70,27 +69,27 @@ public theorem HasRegularizedStripExtension.injective {E : Type*} [NormedAddComm
   intro x hx
   obtain ⟨F, hc, _, hd, top, mid, bot⟩ := hw.exists_extension x
   let S := Complex.im ⁻¹' Ioo (-1) 0
-  have op : IsOpen S := isOpen_Ioo.preimage Complex.continuous_im
-  have conn : IsPreconnected S :=
-    ((convex_halfSpace_im_gt (-1)).inter
-      (convex_halfSpace_im_lt 0)).isPreconnected
-  let m (t : ℝ) := (t : ℂ) - ((1 / 2 : ℝ) : ℂ) * Complex.I
-  have hm : Tendsto m (𝓝[≠] 0) (𝓝[≠] m 0) := by
-    refine (show Continuous m by unfold m; fun_prop).continuousWithinAt.tendsto_nhdsWithin ?_
-    intro t ht
-    simpa [m] using ht
+  -- Translate the midline to the real axis to apply the identity theorem.
+  let c := ((1 / 2 : ℝ) : ℂ) * Complex.I
+  let D := {w : ℂ | |w.im| < 1 / 2}
+  have hg : DifferentiableOn ℂ (fun w => F (w - c)) D := by
+    have hs : MapsTo (fun w : ℂ => w - c) D S := by
+      intro w hw
+      simp only [D, mem_ofPred_eq, abs_lt] at hw
+      simp only [S, mem_preimage, mem_Ioo, c, Complex.sub_im, Complex.mul_I_im, Complex.ofReal_re]
+      constructor <;> linarith [hw.1, hw.2]
+    exact hd.comp (by fun_prop) hs
+  have hzero := hg.eqOn_of_frequently_ofReal_eq (differentiableOn_const 0)
+    (isOpen_setOf_abs_im_lt _) (convex_setOf_abs_im_lt _).isPreconnected
+    (t₀ := 0) (by norm_num [D]) (Frequently.of_forall fun t => by
+      unfold c
+      rw [mid, hx, map_zero])
   have eq : EqOn F 0 S := by
     intro z hz
-    refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℂ)).2 fun ℓ => ?_
-    have hd' : DifferentiableOn ℂ (ℓ ∘ F) S := ℓ.differentiable.comp_differentiableOn hd
-    simp only [Pi.zero_apply, map_zero]
-    suffices h : EqOn (ℓ ∘ F) 0 S from h hz
-    apply (hd'.analyticOnNhd op).eqOn_zero_of_preconnected_of_frequently_eq_zero conn
-      (z₀ := m 0) (by norm_num [m, S])
-    apply hm.frequently
-    exact Frequently.of_forall fun t => by
-      unfold m
-      rw [Function.comp_apply, mid, hx, map_zero, map_zero]
+    have hz' : z + c ∈ D := by
+      simp only [D, mem_ofPred_eq, abs_lt, c, Complex.add_im, Complex.mul_I_im, Complex.ofReal_re]
+      constructor <;> linarith [hz.1, hz.2]
+    simpa only [add_sub_cancel_right, Pi.zero_apply] using hzero hz'
   have cl : closure S = Complex.im ⁻¹' Icc (-1) 0 := by
     unfold S
     rw [Complex.closure_preimage_im, closure_Ioo (by norm_num : (-1 : ℝ) ≠ 0)]

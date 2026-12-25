@@ -18,9 +18,9 @@ import TauCeti.Analysis.Fourier.WeightedSechUniqueness
 
 The weighted integral of the matrix coefficients of the orbit of `Y` recovers
 the matrix coefficients of a solution `X` of the bounded projection relation.
-The weight is `exp(-θt) / (2 cosh(πt))`. The two boundary phases are inverse
-to each other, so the formula works throughout `|Re θ| < π`. For real `θ`
-they are complex conjugates.
+The weight `exp(-θt) / (2 cosh(πt))` is integrable for `|Re θ| < π` because
+it decays exponentially at both ends of the real line. The two boundary phases
+are reciprocal for every complex `θ` and conjugate for real `θ`.
 
 The strip extension gives the coefficient identity on the range of `T`.
 Reflection in the first argument compensates for conjugate linearity of the
@@ -69,17 +69,19 @@ private theorem centered_strip_maps :
   unfold a
   refine ⟨?_, ?_, ?_, ?_⟩ <;> rintro z ⟨h, k⟩ <;> constructor <;> linarith
 
-/-- Pair the two vector orbits on the centered strip. At the upper edge,
-`P` acts on the first input and `1 - P` on the second. The lower edge reverses the roles. -/
-public theorem HasRegularizedStripExtension.exists_orbitStrip {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H]
+/-- There is a bounded continuous scalar function on `|Im z| ≤ 1/2`, holomorphic in the
+interior, whose value at each real `t` is the matrix coefficient of `X` on the orbits of
+`T u` and `T v` at time `-t`. At `t + i/2` the inputs are `P u` and `v - P v`, and at
+`t - i/2` they are `u - P u` and `P v`, all at the same time `-t`. -/
+public theorem HasRegularizedStripExtension.exists_centered_inner_extension
+    {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     {U : ℝ → H ≃ₗᵢ[ℂ] H} {P T : H →L[ℂ] H} (hw : HasRegularizedStripExtension U P T)
     (X : H →L[ℂ] H) (u v : H) :
     ∃ A : ℂ → ℂ,
       ContinuousOn A {z : ℂ | -(1 / 2 : ℝ) ≤ z.im ∧ z.im ≤ 1 / 2} ∧
       Bornology.IsBounded (A '' {z : ℂ | -(1 / 2 : ℝ) ≤ z.im ∧ z.im ≤ 1 / 2}) ∧
       DifferentiableOn ℂ A {z : ℂ | -(1 / 2 : ℝ) < z.im ∧ z.im < 1 / 2} ∧
-      A 0 = ⟪U 0 (T u), X (U 0 (T v))⟫_ℂ ∧
+      (∀ t : ℝ, A t = ⟪U (-t) (T u), X (U (-t) (T v))⟫_ℂ) ∧
       (∀ t : ℝ, A ((t : ℂ) + Complex.I / 2) =
         ⟪U (-t) (P u), X (U (-t) (v - P v))⟫_ℂ) ∧
       (∀ t : ℝ, A ((t : ℂ) - Complex.I / 2) =
@@ -112,10 +114,8 @@ public theorem HasRegularizedStripExtension.exists_orbitStrip {H : Type*} [Norme
     have hg := (dG.comp dr.differentiableOn rd).differentiableAt (od.mem_nhds hz)
     exact (hf.hasDerivAt.inner_comp_conj
       (X.differentiableAt.comp _ hg).hasDerivAt).differentiableAt.differentiableWithinAt
-  · have f := mF 0
-    have g := mG 0
-    simp only [Complex.ofReal_zero] at f g
-    simp only [r, star_zero, neg_zero, a, f, g]
+  · intro t
+    simp only [r, Complex.star_def, Complex.conj_ofReal, a, ← Complex.ofReal_neg, mF, mG]
   · intro t
     simp only [sz, shift_top, shift_bottom, tF, lG]
   · intro t
@@ -153,9 +153,10 @@ private theorem integral_weighted_orbit_eq_inner_range (U : ℝ → H ≃ₗᵢ[
     (u v : H) :
     (∫ t : ℝ, Complex.exp (-θ * t) * ⟪U (-t) (T u), Y (U (-t) (T v))⟫_ℂ /
       (2 * (Real.cosh (π * t) : ℂ))) = ⟪T u, X (T v)⟫_ℂ := by
-  obtain ⟨A, hAc, hAb, hAd, hAz, hAt, hAl⟩ :=
-    hw.exists_orbitStrip X u v
-  simp only [hzero] at hAz
+  obtain ⟨A, hAc, hAb, hAd, hAm, hAt, hAl⟩ :=
+    hw.exists_centered_inner_extension X u v
+  have hAz : A 0 = ⟪T u, X (T v)⟫_ℂ := by
+    simpa only [Complex.ofReal_zero, neg_zero, hzero] using hAm 0
   obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.mp hAb
   have bound : ∃ M : ℝ, ∀ z : ℂ, -(1 / 2 : ℝ) ≤ z.im ∧ z.im ≤ 1 / 2 →
       ‖A z‖ ≤ M * Real.exp (0 * |z.re|) :=

@@ -31,8 +31,9 @@ public theorem LinearIsometry.norm_inner_map_le (U : H →ₗᵢ[𝕜] E) (Y : E
   rw [U.norm_map]
   exact mul_le_mul_of_nonneg_left (by simpa using Y.le_opNorm (U b)) (norm_nonneg _)
 
-/-- An integrable weight gives integrable matrix coefficients and a jointly continuous
-average in the input vectors, for any measure and measurable scalar coefficients. -/
+/-- Multiplying measurable matrix coefficients by an integrable weight gives an
+integrable function for every pair of input vectors. Its integral is jointly continuous
+in the two vectors. -/
 public theorem MeasureTheory.Integrable.integrable_and_continuous_integral_inner_map
     {ι : Type*} [MeasurableSpace ι] {μ : Measure ι} {k : ι → 𝕜} (hk : Integrable k μ)
     (U : ι → H →ₗᵢ[𝕜] E) (Y : E →L[𝕜] E)
