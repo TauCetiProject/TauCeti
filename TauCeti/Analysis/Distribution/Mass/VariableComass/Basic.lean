@@ -129,21 +129,17 @@ variable [NormedSpace ℝ V] (B : E → F ≃L[ℝ] G)
 
 end Linearity
 
-/-- Transporting by a field and then its inverse recovers the original distribution. -/
+/-- Transporting by a field and then its inverse recovers the original distribution. The hypothesis
+`hB` follows from smoothness of `B`, by `TauCeti.contDiffOn_symm_symm_toContinuousLinearMap`. -/
 @[simp] theorem mapLinearEquivField_symm_mapLinearEquivField [NormedSpace ℝ V]
     (B : E → F ≃L[ℝ] G)
-    (hB : ContDiffOn ℝ n (fun x ↦ (B x).toContinuousLinearMap) Ω)
+    (hB : ContDiffOn ℝ n (fun x ↦ (B x).symm.symm.toContinuousLinearMap) Ω)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     (T : Test →L[ℝ] V) :
     mapLinearEquivField (fun x ↦ (B x).symm) hB (mapLinearEquivField B hB' T) = T := by
   ext φ
-  have hBs : ContDiffOn ℝ n (fun x ↦ (B x).symm.symm.toContinuousLinearMap) Ω := by
-    simpa only [ContinuousLinearEquiv.symm_symm] using hB
-  have heval := mapLinearEquivField_apply (fun x ↦ (B x).symm) hBs
-    (mapLinearEquivField B hB' T) φ
-  rw [mapLinearEquivField_apply] at heval
-  refine heval.trans ?_
-  apply congrArg (fun ψ : 𝓓^{n}(Ω, F) ↦ T ψ)
+  rw [mapLinearEquivField_apply, mapLinearEquivField_apply]
+  refine congrArg T ?_
   ext x
   simp
 
@@ -225,9 +221,9 @@ theorem hasLocallyFiniteMass_mapLinearEquivField_iff [NormedSpace ℝ V] [Comple
     (T : Test →L[ℝ] V) :
     HasLocallyFiniteMass (mapLinearEquivField B hB' T) ↔ HasLocallyFiniteMass T := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.mapLinearEquivField B hB'⟩
-  have hB := TauCeti.contDiffOn_toContinuousLinearMap_of_contDiffOn_symm B hB'
+  have hB := TauCeti.contDiffOn_symm_symm_toContinuousLinearMap
+    (TauCeti.contDiffOn_toContinuousLinearMap_of_contDiffOn_symm B hB')
   simpa only [mapLinearEquivField_symm_mapLinearEquivField B hB hB' T] using
-    h.mapLinearEquivField (fun x ↦ (B x).symm)
-      hB
+    h.mapLinearEquivField (fun x ↦ (B x).symm) hB
 
 end Distribution

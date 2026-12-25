@@ -347,6 +347,15 @@ theorem TauCeti.contDiffOn_toContinuousLinearMap_of_contDiffOn_symm [CompleteSpa
   TauCeti.contDiffOn_of_comp_eq_id hB'
     (by intro x _; ext v; simp) (by intro x _; ext v; simp)
 
+omit [NormedSpace 𝕜 G] [IsScalarTower 𝕜 𝕜' G] in
+/-- If a field `B` of continuous linear equivalences is smooth on a set, so is its double inverse
+`x ↦ (B x).symm.symm`. This is the form that a condition on the inverse of a field takes when the
+field is itself the inverse `x ↦ (B x).symm`. -/
+theorem TauCeti.contDiffOn_symm_symm_toContinuousLinearMap {B : E → G ≃L[𝕜'] H}
+    (hB : ContDiffOn 𝕜 n (fun x ↦ (B x).toContinuousLinearMap) s) :
+    ContDiffOn 𝕜 n (fun x ↦ (B x).symm.symm.toContinuousLinearMap) s := by
+  simpa only [ContinuousLinearEquiv.symm_symm] using hB
+
 end ScalarTower
 
 variable {t₀ : 𝕜} {A : 𝕜 → E →L[𝕜] F} {A' : E →L[𝕜] F} {w : 𝕜 → F} {w' : F}

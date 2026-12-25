@@ -114,7 +114,8 @@ theorem restrict_massMeasure_le_smul_massMeasureOfLinearEquivField
     (massMeasure T).restrict A ≤ c • (massMeasureOfLinearEquivField B hB' T).restrict A := by
   let : CompleteSpace F :=
     (completeSpace_congr (e := (B 0).toEquiv) (B 0).isUniformEmbedding).2 inferInstance
-  have hB := TauCeti.contDiffOn_toContinuousLinearMap_of_contDiffOn_symm B hB'
+  have hB := TauCeti.contDiffOn_symm_symm_toContinuousLinearMap
+    (TauCeti.contDiffOn_toContinuousLinearMap_of_contDiffOn_symm B hB')
   have h := restrict_massMeasureOfLinearEquivField_le_smul
     (mapLinearEquivField B hB' T) (fun x ↦ (B x).symm)
     hB (A := A) (c := c) (by
