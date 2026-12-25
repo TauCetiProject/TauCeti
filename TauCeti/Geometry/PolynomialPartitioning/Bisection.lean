@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.MvPolynomial
+import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
 # Bisection of measures and finite sets by polynomials
@@ -49,17 +50,6 @@ public section
 
 open MeasureTheory Set
 open scoped ENNReal Finset
-
-namespace TauCeti
-
-/-- The counting measure `∑ x ∈ S, dirac x` of a finite set `S` gives each set `A` the number of
-points of `S` in `A`. -/
-theorem sum_dirac_apply_eq_card_filter {X : Type*} [MeasurableSpace X]
-    [MeasurableSingletonClass X] (S : Finset X) (A : Set X) [DecidablePred (· ∈ A)] :
-    (∑ x ∈ S, Measure.dirac x) A = #{x ∈ S | x ∈ A} := by
-  simp [Measure.dirac_apply, Set.indicator_apply]
-
-end TauCeti
 
 namespace MvPolynomial
 

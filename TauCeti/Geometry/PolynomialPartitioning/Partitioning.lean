@@ -10,6 +10,7 @@ public import TauCeti.Geometry.PolynomialPartitioning.HamSandwich
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.Data.Nat.Choose.Bounds
+import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
 # The polynomial partitioning theorem
