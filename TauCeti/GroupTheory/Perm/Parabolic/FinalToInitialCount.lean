@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.Bruhat.Basic
 public import TauCeti.GroupTheory.Perm.LevelMatrix
+import TauCeti.Data.Fin.PrefixCount
 
 /-!
 # Strand counts for two parabolic blocks
@@ -48,18 +49,8 @@ positions. -/
 theorem finalToInitialCount_one (source target : ℕ) :
     (1 : Perm (Fin n)).finalToInitialCount source target = min n target - min n source := by
   rw [finalToInitialCount_def]
-  have hfilter : (univ.filter fun x : Fin n => source ≤ (x : ℕ) ∧
-      ((1 : Perm (Fin n)) x : ℕ) < target) =
-      (univ.filter fun x : Fin n => (x : ℕ) < target) \
-        (univ.filter fun x : Fin n => (x : ℕ) < source) := by
-    ext x
-    rw [mem_filter, mem_sdiff, mem_filter, mem_filter]
-    simp [not_lt, and_comm]
-  rw [hfilter, card_sdiff, ← filter_and, Fin.card_filter_val_lt]
-  have hinter : (univ.filter fun x : Fin n => (x : ℕ) < source ∧ (x : ℕ) < target) =
-      (univ.filter fun x : Fin n => (x : ℕ) < min source target) := by
-    simp only [lt_min_iff]
-  rw [hinter, Fin.card_filter_val_lt]
+  change #{x : Fin n | source ≤ (x : ℕ) ∧ (x : ℕ) < target} = _
+  rw [Fin.card_filter_le_val_lt]
   omega
 
 private theorem finalToInitialCount_le_mul_swap {w : Perm (Fin n)} {i j : Fin n}
@@ -268,9 +259,12 @@ theorem existsUnique_isMinimalCosetRep_finalToInitialCount (source target c : �
         omega
   let E := levelMatrixEquiv (monotone_twoBlockPartition (m := n) source)
     (monotone_twoBlockPartition target)
-  obtain ⟨⟨w, hw, hw'⟩, he⟩ := E.surjective ⟨M, hM⟩
-  have hm : levelMatrix (twoBlockPartition n source) (twoBlockPartition n target) w = M := by
-    simpa only [E, coe_levelMatrixEquiv_apply] using congrArg Subtype.val he
+  have hm : levelMatrix (twoBlockPartition n source) (twoBlockPartition n target)
+      (E.symm ⟨M, hM⟩) = M :=
+    levelMatrix_levelMatrixEquiv_symm (monotone_twoBlockPartition source)
+      (monotone_twoBlockPartition target) ⟨M, hM⟩
+  rcases hE : E.symm ⟨M, hM⟩ with ⟨w, hw, hw'⟩
+  rw [hE] at hm
   have hs : w.finalToInitialCount source target = c := by
     rw [← levelMatrix_twoBlockPartition_apply_one_zero, hm]
     simp [M]
