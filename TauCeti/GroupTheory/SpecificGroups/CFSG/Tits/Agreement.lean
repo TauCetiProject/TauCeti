@@ -31,8 +31,20 @@ identification `d.rank_eq_four`, with no permutation. The same statements for th
 whose Steinberg endomorphism is matched with the odd iterate `τ^[2m+1]`, are in
 `TauCeti.GroupTheory.SpecificGroups.CFSG.ReeF4.Agreement`.
 
-Nothing here asserts that `ι` is surjective, nor that `E(K)` is the whole group of points of
-`G_sc(F₄)` over `K`.
+Since `K` is algebraically closed, `ι` is an isomorphism,
+`TauCeti.DynkinType.f4ShortRootComparisonEquiv`. Its inverse satisfies the reverse equations, and
+it identifies the Steinberg fixed points of the index with the fixed points of `τ` in `E(K)`, and
+the group of the index, the derived subgroup of its Steinberg fixed points modulo its centre, with
+the same quotient formed from `E(K)` and `τ`.
+
+Nothing here asserts that `E(K)` is the whole group of points of `G_sc(F₄)` over `K`.
+
+## Main definitions
+
+* `TauCeti.TitsLieIndex.elementaryFixedSubgroupEquivFixedPoints`: the isomorphism from the fixed
+  points of `τ` in `E(K)` onto the Steinberg fixed points of the index.
+* `TauCeti.TitsLieIndex.elementaryCandidateEquivGroup`: the isomorphism from the derived central
+  quotient of the fixed points of `τ` in `E(K)` onto the group of the index.
 
 ## Main results
 
@@ -42,6 +54,13 @@ Nothing here asserts that `ι` is surjective, nor that `E(K)` is the whole group
   simple root subgroups and the torus of the Tits index.
 * `TauCeti.TitsLieIndex.f4ShortRootComparison_f4ChevalleySpecialIsogeny_eq_steinberg`: the
   comparison carries `τ` to the Steinberg endomorphism of the index.
+* `TauCeti.TitsLieIndex.f4ShortRootComparisonEquiv_symm_simpleRootSubgroup`,
+  `TauCeti.TitsLieIndex.f4ShortRootComparisonEquiv_symm_negativeSimpleRootSubgroup` and
+  `TauCeti.TitsLieIndex.f4ShortRootComparisonEquiv_symm_weightTorus`: the inverse comparison on
+  the signed simple root subgroups and the torus of the index.
+* `TauCeti.TitsLieIndex.f4ShortRootComparisonEquiv_comp_f4ChevalleySpecialIsogeny_eq_steinberg_comp`
+  and `TauCeti.TitsLieIndex.f4ShortRootComparisonEquiv_symm_steinberg`: the comparison
+  isomorphism and its inverse intertwine `τ` with the Steinberg endomorphism of the index.
 
 ## References
 
@@ -117,5 +136,131 @@ theorem f4ShortRootComparison_f4ChevalleySpecialIsogeny_eq_steinberg
         (f4ChevalleySpecialIsogeny valid_F4 d.val.Closure g) =
       d.steinberg (f4ShortRootComparison valid_F4 d.val.Closure g) := by
   rw [f4ShortRootComparison_f4ChevalleySpecialIsogeny, steinberg_def]
+
+/-! ### The comparison as an isomorphism -/
+
+/-- **The inverse comparison on the positive simple root subgroups of the Tits index**: the
+index's positive simple root element at `i` comes from the positive simple root element of
+`G_sc(F₄)` at the node of `i`, with the same parameter. -/
+@[simp]
+theorem f4ShortRootComparisonEquiv_symm_simpleRootSubgroup (i : Fin d.val.rank)
+    (u : Multiplicative d.val.Closure) :
+    (f4ShortRootComparisonEquiv valid_F4 d.val.Closure).symm (d.simpleRootSubgroup i u) =
+      ⟨(F4.scChevalleyDatum valid_F4).rootSubgroupPoints
+          (F4.simpleIndex valid_F4 (finCongr d.rank_eq_four i)) d.val.Closure u,
+        (F4.scChevalleyDatum valid_F4).rootSubgroupPoints_mem_elementarySubgroup _ _ u⟩ := by
+  rw [simpleRootSubgroup_def]
+  exact f4ShortRootComparisonEquiv_symm_rootSubgroupPoints_inl _ u
+
+/-- **The inverse comparison on the negative simple root subgroups of the Tits index**: the
+index's negative simple root element at `i` comes from the negative simple root element of
+`G_sc(F₄)` at the node of `i`, with the same parameter. -/
+@[simp]
+theorem f4ShortRootComparisonEquiv_symm_negativeSimpleRootSubgroup (i : Fin d.val.rank)
+    (u : Multiplicative d.val.Closure) :
+    (f4ShortRootComparisonEquiv valid_F4 d.val.Closure).symm (d.negativeSimpleRootSubgroup i u) =
+      ⟨(F4.scChevalleyDatum valid_F4).rootSubgroupPoints
+          ((F4.simplyConnectedRootDatum valid_F4).reflectionPerm
+            (F4.simpleIndex valid_F4 (finCongr d.rank_eq_four i))
+            (F4.simpleIndex valid_F4 (finCongr d.rank_eq_four i))) d.val.Closure u,
+        (F4.scChevalleyDatum valid_F4).rootSubgroupPoints_mem_elementarySubgroup _ _ u⟩ := by
+  rw [negativeSimpleRootSubgroup_def]
+  exact f4ShortRootComparisonEquiv_symm_rootSubgroupPoints_inr _ u
+
+/-- **The inverse comparison on the torus of the Tits index**: the index's weight torus point at
+`s` comes from the torus point of `G_sc(F₄)` whose fundamental-weight coordinates are those of
+`s`, read through the rank identification. -/
+@[simp]
+theorem f4ShortRootComparisonEquiv_symm_weightTorus (s : Fin d.val.rank → d.val.Closureˣ) :
+    (f4ShortRootComparisonEquiv valid_F4 d.val.Closure).symm (d.weightTorus s) =
+      F4.scElementaryTorusPoints valid_F4 d.val.Closure
+        (fun j => s (finCongr d.rank_eq_four.symm j)) := by
+  rw [weightTorus_apply]
+  exact f4ShortRootComparisonEquiv_symm_weightTorusPoints _
+
+/-- **The comparison isomorphism intertwines `τ` with the Steinberg endomorphism of the Tits
+index**: following the exceptional isogeny `τ` of `E(K)` by the comparison is the comparison
+followed by the Steinberg endomorphism of the index. -/
+theorem f4ShortRootComparisonEquiv_comp_f4ChevalleySpecialIsogeny_eq_steinberg_comp :
+    (f4ShortRootComparisonEquiv valid_F4 d.val.Closure :
+          (F4.scChevalleyDatum valid_F4).elementarySubgroup d.val.Closure →* d.AmbientGroup).comp
+        (f4ChevalleySpecialIsogeny valid_F4 d.val.Closure) =
+      d.steinberg.comp
+        (f4ShortRootComparisonEquiv valid_F4 d.val.Closure :
+          (F4.scChevalleyDatum valid_F4).elementarySubgroup d.val.Closure →* d.AmbientGroup) := by
+  rw [steinberg_def]
+  exact f4ShortRootComparisonEquiv_comp_f4ChevalleySpecialIsogeny
+
+/-- **The inverse comparison intertwines the Steinberg endomorphism of the Tits index with `τ`**:
+the Steinberg endomorphism of the index corresponds to the exceptional isogeny `τ` of `E(K)`. -/
+@[simp]
+theorem f4ShortRootComparisonEquiv_symm_steinberg (g : d.AmbientGroup) :
+    (f4ShortRootComparisonEquiv valid_F4 d.val.Closure).symm (d.steinberg g) =
+      f4ChevalleySpecialIsogeny valid_F4 d.val.Closure
+        ((f4ShortRootComparisonEquiv valid_F4 d.val.Closure).symm g) := by
+  rw [steinberg_def]
+  exact f4ShortRootComparisonEquiv_symm_specialIsogeny g
+
+/-! ### Fixed points and the group of the index -/
+
+/-- **The Steinberg fixed points of the Tits index are the fixed points of `τ` in `E(K)`.** This
+is the isomorphism from the subgroup of the elementary subgroup `E(K)` of `G_sc(F₄)` fixed by its
+exceptional isogeny `τ` onto the fixed points of the Steinberg endomorphism of the index, induced
+by the comparison `TauCeti.DynkinType.f4ShortRootComparisonEquiv`. -/
+noncomputable def elementaryFixedSubgroupEquivFixedPoints :
+    ↥(fixedSubgroup (f4ChevalleySpecialIsogeny valid_F4 d.val.Closure)) ≃* d.FixedPoints :=
+  fixedSubgroupCongr (f4ShortRootComparisonEquiv valid_F4 d.val.Closure)
+    d.f4ShortRootComparisonEquiv_comp_f4ChevalleySpecialIsogeny_eq_steinberg_comp
+
+/-- The isomorphism onto the Steinberg fixed points of the Tits index applies the comparison
+`TauCeti.DynkinType.f4ShortRootComparison` to a fixed point of `τ`. -/
+@[simp]
+theorem coe_elementaryFixedSubgroupEquivFixedPoints_apply
+    (x : ↥(fixedSubgroup (f4ChevalleySpecialIsogeny valid_F4 d.val.Closure))) :
+    (d.elementaryFixedSubgroupEquivFixedPoints x : d.AmbientGroup) =
+      f4ShortRootComparison valid_F4 d.val.Closure x := by
+  rw [elementaryFixedSubgroupEquivFixedPoints, coe_fixedSubgroupCongr_apply,
+    f4ShortRootComparisonEquiv_apply]
+
+/-- The inverse of the isomorphism onto the Steinberg fixed points of the Tits index applies the
+inverse comparison to a Steinberg fixed point. -/
+@[simp]
+theorem coe_elementaryFixedSubgroupEquivFixedPoints_symm_apply (y : d.FixedPoints) :
+    (d.elementaryFixedSubgroupEquivFixedPoints.symm y :
+        (F4.scChevalleyDatum valid_F4).elementarySubgroup d.val.Closure) =
+      (f4ShortRootComparisonEquiv valid_F4 d.val.Closure).symm (y : d.AmbientGroup) := by
+  rw [elementaryFixedSubgroupEquivFixedPoints, coe_fixedSubgroupCongr_symm_apply]
+
+/-- **The group of the Tits index is the derived central quotient of the fixed points of `τ` in
+`E(K)`.** This is the isomorphism from the derived subgroup, modulo its centre, of the subgroup of
+`E(K)` fixed by the exceptional isogeny `τ` onto the group of the index, induced by the comparison
+`TauCeti.DynkinType.f4ShortRootComparisonEquiv`. -/
+noncomputable def elementaryCandidateEquivGroup :
+    FixedPointCandidate (f4ChevalleySpecialIsogeny valid_F4 d.val.Closure) ≃* d.Group :=
+  FixedPointCandidate.congr (f4ShortRootComparisonEquiv valid_F4 d.val.Closure)
+    d.f4ShortRootComparisonEquiv_comp_f4ChevalleySpecialIsogeny_eq_steinberg_comp
+
+/-- The isomorphism onto the group of the Tits index sends the class of an element of the derived
+subgroup of the fixed points of `τ` to the class of its image under
+`TauCeti.TitsLieIndex.elementaryFixedSubgroupEquivFixedPoints`. -/
+@[simp]
+theorem elementaryCandidateEquivGroup_mk
+    (x : ↥(commutator ↥(fixedSubgroup (f4ChevalleySpecialIsogeny valid_F4 d.val.Closure)))) :
+    d.elementaryCandidateEquivGroup
+        (x : FixedPointCandidate (f4ChevalleySpecialIsogeny valid_F4 d.val.Closure)) =
+      (MulEquiv.commutatorCongr d.elementaryFixedSubgroupEquivFixedPoints x : d.Group) := by
+  rw [elementaryCandidateEquivGroup, FixedPointCandidate.congr_mk,
+    elementaryFixedSubgroupEquivFixedPoints]
+
+/-- The inverse of the isomorphism onto the group of the Tits index sends the class of an element
+of the derived subgroup of the Steinberg fixed points to the class of its image under the inverse
+of `TauCeti.TitsLieIndex.elementaryFixedSubgroupEquivFixedPoints`. -/
+@[simp]
+theorem elementaryCandidateEquivGroup_symm_mk (y : ↥(commutator d.FixedPoints)) :
+    d.elementaryCandidateEquivGroup.symm (y : d.Group) =
+      (MulEquiv.commutatorCongr d.elementaryFixedSubgroupEquivFixedPoints.symm y :
+        FixedPointCandidate (f4ChevalleySpecialIsogeny valid_F4 d.val.Closure)) := by
+  rw [elementaryCandidateEquivGroup, FixedPointCandidate.congr_symm, FixedPointCandidate.congr_mk,
+    elementaryFixedSubgroupEquivFixedPoints, fixedSubgroupCongr_symm]
 
 end TauCeti.TitsLieIndex
