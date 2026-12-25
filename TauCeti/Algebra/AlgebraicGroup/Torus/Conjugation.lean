@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.EssentialImage
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 
 /-!
@@ -87,8 +87,7 @@ theorem exists_eq_conjugate_of_isMaximalTorus_of_split
         ⟨_root_.CommHopfAlgCat.of k H, (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩ I)) :
     ∃ g : WithConv (H →ₐ[k] k), I = D.conjugate g := by
   obtain ⟨g, hg⟩ := hcontain (hsplit.groupLikeSpanned k _)
-  have hDg := (isMaximalTorus_iff k _ _).mp (hD.conjugate g)
-  exact ⟨g, le_antisymm (((isMaximalTorus_iff k _ _).mp hI).2 _ hDg.1 hg) hg⟩
+  exact ⟨g, le_antisymm (((isMaximalTorus_iff k _ _).mp hI).2 _ (hD.conjugate g).torus hg) hg⟩
 
 /-- Any two split maximal tori are conjugate when diagonalizable subgroups can be conjugated into
 a distinguished maximal torus. -/
@@ -137,7 +136,7 @@ theorem isMaximalTorus_iff_exists_eq_conjugate [IsAlgClosed k]
       ∃ g : WithConv (H →ₐ[k] k), I = D.conjugate g := by
   constructor
   · intro hI
-    have htorus := ((isMaximalTorus_iff k (_root_.CommHopfAlgCat.of k H) I).mp hI).1
+    have htorus := hI.torus
     have hsplit := torusCommHopfAlgProperty.split k _ htorus
     exact exists_eq_conjugate_of_isMaximalTorus_of_split (k := k) (H := H)
       D hD hcontain hI hsplit
@@ -165,8 +164,8 @@ theorem exists_conjugate_eq_of_isMaximalTorus [IsAlgClosed k]
     (hI : IsMaximalTorus k (_root_.CommHopfAlgCat.of k H) I)
     (hJ : IsMaximalTorus k (_root_.CommHopfAlgCat.of k H) J) :
     ∃ g : WithConv (H →ₐ[k] k), I.conjugate g = J := by
-  have htorusI := ((isMaximalTorus_iff k (_root_.CommHopfAlgCat.of k H) I).mp hI).1
-  have htorusJ := ((isMaximalTorus_iff k (_root_.CommHopfAlgCat.of k H) J).mp hJ).1
+  have htorusI := hI.torus
+  have htorusJ := hJ.torus
   have hsplitI := torusCommHopfAlgProperty.split k _ htorusI
   have hsplitJ := torusCommHopfAlgProperty.split k _ htorusJ
   exact exists_conjugate_eq_of_isMaximalTorus_of_split (k := k) (H := H)

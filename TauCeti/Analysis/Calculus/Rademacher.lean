@@ -31,6 +31,7 @@ domain lies in a proper affine subspace and is itself null.
 * `LocallyLipschitzOn.ae_differentiableWithinAt_of_mem` and
   `LocallyLipschitzOn.ae_differentiableAt_of_mem` — Rademacher's theorem for locally Lipschitz
   functions;
+* `LocallyLipschitzOn.ae_hasDerivAt_Icc` — the case of curves on a compact interval;
 * `Convex.ae_mem_interior` — almost every point of a convex set is an interior point;
 * `ConvexOn.ae_differentiableAt_of_mem` — a convex function is differentiable at almost every
   point of its domain;
@@ -75,6 +76,16 @@ theorem ae_differentiableAt_of_mem (hf : LocallyLipschitzOn s f) (hs : IsOpen s)
     ∀ᵐ x ∂μ, x ∈ s → DifferentiableAt ℝ f x := by
   filter_upwards [hf.ae_differentiableWithinAt_of_mem] with x hx hxs
   exact (hx hxs).differentiableAt (hs.mem_nhds hxs)
+
+/-- **Rademacher's theorem on a compact interval**: a locally Lipschitz curve on `[a, b]` with
+values in a finite-dimensional real normed space has a derivative at almost every parameter, which
+lies in the interior of `[a, b]`. -/
+theorem ae_hasDerivAt_Icc {f : ℝ → F} {a b : ℝ} (hf : LocallyLipschitzOn (Icc a b) f) :
+    ∀ᵐ t ∂volume.restrict (Icc a b), t ∈ Ioo a b ∧ HasDerivAt f (deriv f t) t := by
+  rw [← restrict_Ioo_eq_restrict_Icc, ae_restrict_iff' measurableSet_Ioo]
+  filter_upwards [hf.ae_differentiableWithinAt_of_mem (μ := volume)] with t ht hmem
+  exact ⟨hmem, ((ht (Ioo_subset_Icc_self hmem)).differentiableAt
+    (Icc_mem_nhds hmem.1 hmem.2)).hasDerivAt⟩
 
 end LocallyLipschitzOn
 

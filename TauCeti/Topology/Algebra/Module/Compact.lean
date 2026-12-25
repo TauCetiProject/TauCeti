@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Finiteness.Basic
+public import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.Nonarchimedean.TotallyDisconnected
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
@@ -75,6 +76,10 @@ over itself.
 * `TauCeti.IsCompactModule.of_finite`: a finitely generated Hausdorff topological module over a
   compact totally disconnected ring is a compact module.
 * `TauCeti.IsCompactModule.pi`: a product of compact modules is a compact module.
+* `TotallyBounded.span`: over a compact ring, the span of a totally bounded subset of a
+  nonarchimedean module is totally bounded.
+* `IsCompact.closure_span`: over a compact ring, the closed span of a compact subset of a complete
+  nonarchimedean module is compact.
 
 ## References
 
@@ -401,3 +406,43 @@ theorem quotient (N : Submodule R M) (hN : IsClosed (N : Set M)) : IsCompactModu
 end IsCompactModule
 
 end TauCeti
+
+section TotallyBoundedSpan
+
+variable {R M : Type*} [Ring R] [TopologicalSpace R] [CompactSpace R] [AddCommGroup M]
+  [Module R M] [UniformSpace M] [IsUniformAddGroup M] [NonarchimedeanAddGroup M]
+  [ContinuousSMul R M]
+
+variable (R) in
+/-- **The span of a totally bounded set is totally bounded.** Over a compact ring, the span of a
+totally bounded subset of a nonarchimedean module is totally bounded. -/
+theorem TotallyBounded.span {K : Set M} (hK : TotallyBounded K) :
+    TotallyBounded (Submodule.span R K : Set M) := by
+  rw [totallyBounded_iff_subset_finite_iUnion_nhds_zero]
+  intro U hU
+  obtain ⟨N, hN, hNU⟩ := (IsLinearTopology.hasBasis_open_submodule R (M := M)).mem_iff.mp hU
+  have hN₀ : (N : Set M) ∈ 𝓝 (0 : M) := hN.mem_nhds N.zero_mem
+  -- `K` lies in finitely many cosets `y + N`, so its span lies in `span R t ⊔ N` for a finite `t`.
+  obtain ⟨t, ht, hKt⟩ := totallyBounded_iff_subset_finite_iUnion_nhds_zero.mp hK _ hN₀
+  have hle : Submodule.span R K ≤ Submodule.span R t ⊔ N := by
+    rw [Submodule.span_le]
+    intro k hk
+    obtain ⟨y, hy, n, hn, rfl⟩ := Set.mem_iUnion₂.mp (hKt hk)
+    exact Submodule.add_mem_sup (Submodule.subset_span hy) hn
+  -- The compact set `span R t` lies in finitely many cosets `y + N`, and so does `span R K`.
+  obtain ⟨t', ht', hCt'⟩ := totallyBounded_iff_subset_finite_iUnion_nhds_zero.mp
+    (Submodule.FG.isCompact (N := Submodule.span R t) ⟨ht.toFinset, by simp⟩).totallyBounded _ hN₀
+  refine ⟨t', ht', fun x hx ↦ ?_⟩
+  obtain ⟨c, hc, n, hn, rfl⟩ := Submodule.mem_sup.mp (hle hx)
+  obtain ⟨y, hy, m, hm, rfl⟩ := Set.mem_iUnion₂.mp (hCt' hc)
+  exact Set.mem_iUnion₂.mpr ⟨y, hy, m + n, hNU (N.add_mem hm hn), by simp [add_assoc]⟩
+
+variable (R) in
+/-- **The closed span of a compact set is compact.** Over a compact ring, the closure of the span
+of a compact subset of a complete nonarchimedean module is compact. -/
+theorem IsCompact.closure_span [CompleteSpace M] {K : Set M} (hK : IsCompact K) :
+    IsCompact (closure (Submodule.span R K : Set M)) :=
+  isCompact_iff_totallyBounded_isComplete.mpr
+    ⟨(hK.totallyBounded.span R).closure, isClosed_closure.isComplete⟩
+
+end TotallyBoundedSpan

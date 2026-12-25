@@ -29,7 +29,9 @@ sends the closed upper half-plane into the closed unit disc
 (`TauCeti.norm_sub_div_sub_conj_le_one`); for nonreal `a` it sends the real axis into the unit
 circle (`TauCeti.norm_sub_div_sub_conj_of_im_eq_zero`), and for `a` in the open upper half-plane
 its denominator does not vanish on the closed upper half-plane
-(`TauCeti.sub_conj_ne_zero_of_im_nonneg`).
+(`TauCeti.sub_conj_ne_zero_of_im_nonneg`). Likewise, the closure of the mirror images of any
+family in the closed upper half-plane misses the open upper half-plane
+(`TauCeti.notMem_closure_range_conj_of_im_nonneg`).
 Any set becomes invariant under conjugation once its mirror image is added
 (`TauCeti.conj_mem_union_preimage_conj`).
 Conjugation maps the real axis into itself
@@ -394,6 +396,17 @@ theorem sub_conj_ne_zero_of_im_nonneg {w a : ℂ} (hw : 0 ≤ w.im) (ha : 0 < a.
   simp only [Complex.sub_im, Complex.conj_im, sub_neg_eq_add, Complex.zero_im] at this
   linarith
 
+/-- The closure of the conjugates of points of the closed upper half-plane does not meet the open
+upper half-plane. -/
+theorem notMem_closure_range_conj_of_im_nonneg {ι : Sort*} {a : ι → ℂ} (ha : ∀ i, 0 ≤ (a i).im)
+    (hz : 0 < z.im) : z ∉ closure (Set.range fun i ↦ conj (a i)) := by
+  intro h
+  have hc : IsClosed {w : ℂ | w.im ≤ 0} := isClosed_le Complex.continuous_im continuous_const
+  have hsub : (Set.range fun i ↦ conj (a i)) ⊆ {w : ℂ | w.im ≤ 0} :=
+    Set.range_subset_iff.2 fun i ↦ by simpa using ha i
+  have hz' : z.im ≤ 0 := by simpa only [Set.mem_ofPred_eq] using closure_minimal hsub hc h
+  exact hz.not_ge hz'
+
 /-- The Möbius map `w ↦ (w - a) / (w - conj a)` centred at a point `a` of the closed upper
 half-plane sends the closed upper half-plane into the closed unit disc. -/
 theorem norm_sub_div_sub_conj_le_one {w a : ℂ} (hw : 0 ≤ w.im) (ha : 0 ≤ a.im) :
@@ -558,6 +571,14 @@ theorem eq_one_of_re_sum_eq_card_of_norm_le_one (s : Multiset ℂ)
 end Multiset
 
 namespace Complex
+
+/-- Real arguments approaching `a` from above approach its complex image through a punctured
+neighborhood. -/
+theorem tendsto_ofReal_nhdsGT_nhdsNE (a : ℝ) :
+    Filter.Tendsto (fun x : ℝ ↦ (x : ℂ))
+      (nhdsWithin a (Set.Ioi a)) (nhdsWithin (a : ℂ) {(a : ℂ)}ᶜ) :=
+  continuous_ofReal.continuousWithinAt.tendsto_nhdsWithin
+    fun x hx ↦ by simpa using hx.ne'
 
 /-- The square of `1 + i`. -/
 theorem one_add_I_sq : (1 + I) ^ 2 = 2 * I := by

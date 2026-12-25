@@ -42,13 +42,16 @@ symmetric, so an entropy with positive definite Hessian `D²η(u)` symmetrizes t
 * `TauCeti.IsEntropyPair.add`, `TauCeti.IsEntropyPair.const_smul`: the entropy pairs of a flux
   form a vector space, containing the linear entropies `(ℓ, ℓ ∘ fⱼ)`
   (`TauCeti.isEntropyPair_continuousLinearMap`).
+* `TauCeti.IsEntropyPair.contDiffOn_entropyFlux`: on an open set, the entropy fluxes are as
+  regular as the entropy and the flux.
 * `TauCeti.IsEntropyPair.exists_eqOn_entropyFlux_add`: on a connected open set the entropy fluxes
   of an entropy are unique up to additive constants.
 * `TauCeti.IsEntropyPair.fderiv_fderiv_entropyFlux_apply`: the second derivative of an entropy
   flux, `D²qⱼ(v, w) = D²η(v, Dfⱼ w) + Dη(D²fⱼ(v, w))`.
 * `TauCeti.IsEntropyPair.isSymm_hessian_comp_fderiv`: **Friedrichs–Lax**, the symmetry
   `D²η(u)(Dfⱼ(u) v, w) = D²η(u)(Dfⱼ(u) w, v)`. Only the continuity of `Dfⱼ` at `u` is assumed,
-  and no convexity.
+  and no convexity. `TauCeti.IsEntropyPair.hessian_apply_fderiv_apply` restates it as the
+  self-adjointness `D²η(u)(v, Dfⱼ(u) w) = D²η(u)(Dfⱼ(u) v, w)`.
 * `TauCeti.exists_isEntropyPair_quadratic_iff`: for a linear flux `fⱼ = Aⱼ` and a symmetric
   bilinear form `S`, the quadratic function `u ↦ S(u, u)/2` is an entropy exactly when every
   `S(Aⱼ ·, ·)` is symmetric, with entropy fluxes `u ↦ S(u, Aⱼu)/2`
@@ -129,6 +132,18 @@ theorem differentiableAt_entropyFlux (h : IsEntropyPair f U η q) (hu : u ∈ U)
 theorem fderiv_entropyFlux (h : IsEntropyPair f U η q) (hu : u ∈ U) (j : ι) :
     fderiv ℝ (q j) u = (fderiv ℝ η u).comp (fderiv ℝ (f j) u) :=
   (h.hasFDerivAt hu j).fderiv
+
+/-- **Regularity of entropy fluxes.** On an open set on which the entropy and the flux component
+`fⱼ` are of class `C^(n+1)`, the entropy flux `qⱼ` is of class `C^(n+1)`, since its derivative
+`Dη ∘ Dfⱼ` is of class `Cⁿ`. -/
+theorem contDiffOn_entropyFlux (h : IsEntropyPair f U η q) (hU : IsOpen U) {n : ℕ∞} {j : ι}
+    (hη : ContDiffOn ℝ (n + 1) η U) (hf : ContDiffOn ℝ (n + 1) (f j) U) :
+    ContDiffOn ℝ (n + 1) (q j) U := by
+  rw [contDiffOn_succ_iff_fderiv_of_isOpen hU]
+  refine ⟨fun u hu ↦ (h.differentiableAt_entropyFlux hu j).differentiableWithinAt,
+    fun h ↦ by simp at h, ?_⟩
+  exact ((hη.fderiv_of_isOpen hU le_rfl).clm_comp (hf.fderiv_of_isOpen hU le_rfl)).congr
+    fun u hu ↦ h.fderiv_entropyFlux hu j
 
 /-- An entropy pair on `U` is an entropy pair on every subset of `U`. -/
 theorem mono (h : IsEntropyPair f U η q) (hVU : V ⊆ U) : IsEntropyPair f V η q :=
@@ -248,6 +263,21 @@ theorem isSymm_hessian_comp_fderiv (h : IsEntropyPair f U η q) (hU : U ∈ 𝓝
     hη.hasFDerivAt (hasFDerivAt_const _ u) w v
   simp only [zero_apply, sub_self, sub_eq_zero] at hq
   exact (hsymm_η _ _).trans (hq.trans (hsymm_η _ _))
+
+/-- **The flux Jacobian is self-adjoint for the Hessian of the entropy.** If `(η, q)` is an
+entropy pair of `f` on a neighbourhood of `u` and `Dfⱼ` is continuous at `u`, then
+`D²η(u)(v, Dfⱼ(u) w) = D²η(u)(Dfⱼ(u) v, w)`. This is the Friedrichs–Lax symmetry
+`TauCeti.IsEntropyPair.isSymm_hessian_comp_fderiv` combined with the symmetry of `D²η(u)`. -/
+theorem hessian_apply_fderiv_apply (h : IsEntropyPair f U η q) (hU : U ∈ 𝓝 u) {j : ι}
+    (hf : ContinuousAt (fderiv ℝ (f j)) u) (v w : E) :
+    fderiv ℝ (fderiv ℝ η) u v (fderiv ℝ (f j) u w) =
+      fderiv ℝ (fderiv ℝ η) u (fderiv ℝ (f j) u v) w := by
+  by_cases hη : DifferentiableAt ℝ (fderiv ℝ η) u
+  swap
+  · simp [fderiv_zero_of_not_differentiableAt hη]
+  have hsymm := second_derivative_symmetric_of_eventually
+    (Filter.mem_of_superset hU fun y hy ↦ (h.differentiableAt hy).hasFDerivAt) hη.hasFDerivAt
+  rw [hsymm, h.isSymm_hessian_comp_fderiv hU hf]
 
 end IsEntropyPair
 

@@ -74,7 +74,11 @@ maps valued in an arbitrary module.
   determines the scalar when the flip of a bilinear form over a field is proportional to it.
 * `LinearMap.BilinForm.IsRefl.compl₁₂`: pullback preserves reflexivity.
 * `LinearMap.BilinForm.IsSymm.compl₁₂`: pullback preserves symmetry.
+* `LinearMap.BilinForm.isSymm_of_finrank_eq_one`: a bilinear form on a free module of rank one is
+  symmetric.
 * `LinearMap.BilinForm.IsSymm.apply_add_self`: polarization of a symmetric bilinear form.
+* `LinearMap.BilinForm.IsSymm.polar_toQuadraticMap`: the polar form of the quadratic form of a
+  symmetric bilinear form `B` is `2 B`.
 * `LinearMap.BilinForm.IsSymm.apply_toDual_symm_comm`: the inverse `V* → V` of a symmetric
   nondegenerate form is symmetric.
 * `LinearMap.BilinForm.IsAlt.exists_sub_flip_eq`: on a projective module every alternating form
@@ -155,6 +159,15 @@ theorem IsAlt.apply_apply_apply_eq_zero_of_mem_skewAdjoint {R M : Type*} [CommRi
     simpa using (mem_skewAdjointSubmodule (B := B) X).mp hX v (X v)
   rw [hB.self_eq_zero] at h
   exact neg_eq_zero.mp h.symm
+
+/-- A bilinear form on a free module of rank one over a commutative semiring is symmetric. -/
+theorem isSymm_of_finrank_eq_one {R M : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Module.Free R M] (B : LinearMap.BilinForm R M)
+    (h : Module.finrank R M = 1) : B.IsSymm := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · exact ⟨fun _ _ ↦ Subsingleton.elim _ _⟩
+  · exact (isSymm_iff_basis (Module.basisUnique (Fin 1) h)).2 fun i j ↦ by
+      rw [Subsingleton.elim i j]
 
 /-- An alternating bilinear form is skew-symmetric, `B + B.flip = 0`, over any commutative
 semiring (Mathlib's `LinearMap.IsAlt.neg` needs additive inverses). -/
@@ -314,6 +327,12 @@ theorem apply_add_self {R M : Type*} [CommSemiring R] [AddCommMonoid M]
     B (x + y) (x + y) = B x x + B y y + 2 * B x y := by
   simp only [map_add, LinearMap.add_apply, hB.eq y x]
   ring
+
+/-- The polar form of the quadratic form `x ↦ B x x` of a symmetric bilinear form `B` is `2 B`. -/
+theorem polar_toQuadraticMap {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    {B : LinearMap.BilinForm R M} (hB : B.IsSymm) (x y : M) :
+    QuadraticMap.polar B.toQuadraticMap x y = 2 * B x y := by
+  rw [LinearMap.BilinMap.polar_toQuadraticMap, hB.eq y x, two_mul]
 
 /-- **The inverse of a symmetric form is symmetric.** For a symmetric nondegenerate form `B` on a
 finite-dimensional space, the inverse of `x ↦ B x` satisfies `ν (B⁻¹ ν') = ν' (B⁻¹ ν)` for all

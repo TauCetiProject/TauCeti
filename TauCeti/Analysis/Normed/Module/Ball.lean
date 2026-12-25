@@ -30,7 +30,9 @@ scalars and their action. Balls and closed balls require `0 < ‖c‖`; spheres 
 `‖c‖ ≠ 0`. Over a normed division ring these conditions are equivalent to `c ≠ 0`, via
 `norm_pos_iff` and `norm_ne_zero_iff` respectively. For a distributive action, scaling by `c`
 pulls `Metric.ball (c • x) (‖c‖ * r)` back to `Metric.ball x r`
-(`TauCeti.preimage_smul_ball_smul_norm`).
+(`TauCeti.preimage_smul_ball_smul_norm`), and the homothety `y ↦ c + t • y` pulls
+`Metric.closedBall (c + t • x) (‖t‖ * r)` back to `Metric.closedBall x r`
+(`TauCeti.preimage_add_smul_closedBall_add_smul_norm`).
 
 For `r ≠ 0`, the blow-up map `y ↦ x + r • y` pulls `closedBall x (|r| * ρ)` back to
 `closedBall 0 ρ` (`TauCeti.preimage_add_smul_closedBall`); for `r > 0` it pulls `closedBall x ρ`
@@ -49,6 +51,8 @@ characterize the unit norm conditions for `R⁻¹ • z` and transport bounds `�
 `R * r ≤ ‖z‖` to `‖R⁻¹ • z‖ ≤ r` and `r ≤ ‖R⁻¹ • z‖` (`TauCeti.norm_inv_smul_le_iff`,
 `TauCeti.le_norm_inv_smul_iff`), and weighted bounds `r * ‖z‖ ≤ B * R` to `r * ‖R⁻¹ • z‖ ≤ B`
 (`TauCeti.mul_norm_inv_smul_le_iff`).
+A bound `‖z‖ ≤ |t|`, for any real `t` including zero, gives `‖t⁻¹ • z‖ ≤ 1`
+(`TauCeti.norm_inv_smul_le_one_of_norm_le`).
 They need only a norm homogeneous under real scalar multiplication; no additive structure
 or metric on the vector type is required.
 
@@ -160,6 +164,17 @@ theorem preimage_smul_ball_smul_norm (x : E) {c : 𝕜} (hc : 0 < ‖c‖) (r : 
   ext y
   simp only [Set.mem_preimage, Metric.mem_ball, dist_eq_norm, ← smul_sub, norm_smul]
   exact mul_lt_mul_iff_right₀ hc
+
+/-- The homothety `y ↦ c + t • y` pulls the closed ball `Metric.closedBall (c + t • x) (‖t‖ * r)`
+back to `Metric.closedBall x r`, for a scale `t` of positive norm. -/
+@[simp]
+theorem preimage_add_smul_closedBall_add_smul_norm (c x : E) {t : 𝕜} (ht : 0 < ‖t‖) (r : ℝ) :
+    ((fun y : E ↦ c + t • y) ⁻¹' Metric.closedBall (c + t • x) (‖t‖ * r)) =
+      Metric.closedBall x r := by
+  ext y
+  rw [Set.mem_preimage, Metric.mem_closedBall, Metric.mem_closedBall, dist_add_left, dist_eq_norm,
+    dist_eq_norm, ← smul_sub, norm_smul]
+  exact mul_le_mul_iff_right₀ ht
 
 end PreimageSMul
 
@@ -313,6 +328,12 @@ theorem norm_inv_smul_eq_one_iff {z : E} {R : ℝ} (hR : 0 < R) :
 theorem norm_inv_smul_of_nonneg {z : E} {R : ℝ} (hR : 0 ≤ R) : ‖R⁻¹ • z‖ = ‖z‖ / R := by
   rw [norm_smul, norm_inv, Real.norm_of_nonneg hR, inv_mul_eq_div]
 
+/-- A vector of norm at most `|t|`, scaled by the inverse of `t`, has norm at most one. The scalar
+`t` may be negative or zero. -/
+theorem norm_inv_smul_le_one_of_norm_le {z : E} {t : ℝ} (h : ‖z‖ ≤ |t|) : ‖t⁻¹ • z‖ ≤ 1 := by
+  rw [norm_smul, norm_inv, Real.norm_eq_abs]
+  exact inv_mul_le_one_of_le₀ h (abs_nonneg t)
+
 /-- Rescaling by the inverse of a positive real `R` turns an upper bound `‖z‖ ≤ R * r` into
 `‖R⁻¹ • z‖ ≤ r`. -/
 theorem norm_inv_smul_le_iff {z : E} {R r : ℝ} (hR : 0 < R) :
@@ -330,6 +351,13 @@ theorem mul_norm_inv_smul_le_iff {z : E} {R r B : ℝ} (hR : 0 < R) :
 theorem le_norm_inv_smul_iff {z : E} {R r : ℝ} (hR : 0 < R) :
     r ≤ ‖R⁻¹ • z‖ ↔ R * r ≤ ‖z‖ := by
   rw [norm_inv_smul_of_nonneg hR.le, le_div_iff₀ hR, mul_comm]
+
+/-- Rescaling by the inverse of a positive real `R` turns a bound `‖x‖ ≤ C * ‖R⁻¹ • z‖`, with `x`
+in any normed type, into the normalized bound `R * ‖x‖ ≤ C * ‖z‖`. -/
+theorem mul_norm_le_of_norm_le_mul_norm_inv_smul {F : Type*} [Norm F] {x : F} {z : E} {R C : ℝ}
+    (hR : 0 < R) (h : ‖x‖ ≤ C * ‖R⁻¹ • z‖) : R * ‖x‖ ≤ C * ‖z‖ := by
+  rw [norm_inv_smul_of_nonneg hR.le, mul_div_assoc', le_div_iff₀ hR] at h
+  exact (mul_comm R _).trans_le h
 
 end Normalization
 

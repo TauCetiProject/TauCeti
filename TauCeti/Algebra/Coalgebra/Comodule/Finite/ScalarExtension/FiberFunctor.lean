@@ -60,6 +60,15 @@ noncomputable def scalarExtensionForgetEquiv (M : FGComoduleCat.{u, v, u} R H) :
     ((moduleFiberFunctor R H).scalarExtension A).obj M ≃ₗ[A] A ⊗[R] M :=
   (ModuleCat.extendScalarsAlgebraMapIso ((moduleFiberFunctor R H).obj M)).toLinearEquiv
 
+/-- `scalarExtensionForgetEquiv` is the linear equivalence underlying
+`ModuleCat.extendScalarsAlgebraMapIso`. The body of `scalarExtensionForgetEquiv` is not exposed, so
+modules importing this file rewrite with this lemma. -/
+theorem scalarExtensionForgetEquiv_def (M : FGComoduleCat.{u, v, u} R H) :
+    scalarExtensionForgetEquiv R H A M =
+      (ModuleCat.extendScalarsAlgebraMapIso (S := A)
+        ((moduleFiberFunctor R H).obj M)).toLinearEquiv :=
+  (rfl)
+
 /-- `scalarExtensionForgetEquiv` sends `a ⊗ m` to `a ⊗ m`. -/
 -- Not `simp`: `Functor.comp_obj` rewrites the carrier in the type of the left-hand side.
 theorem scalarExtensionForgetEquiv_tmul (M : FGComoduleCat.{u, v, u} R H) (a : A) (m : M) :

@@ -92,6 +92,9 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
 * `TauCeti.DualWeylModule.schurMatrix_mulVec_evalVector` and
   `TauCeti.DualWeylModule.kroneckerPi_schurMatrix_mulVec_prod_evalVector`:
   `S(z) *ᵥ ev_y = ev_{z * y}` and its multi-place Kronecker-product lift.
+* `TauCeti.DualWeylModule.schurMatrix_mulVec_coeff_bideterminant_of_col_eq_single`: if the columns
+  of `g` in `S` are those of the identity matrix and `δ` is supported on rows in `S`, then `S(g)`
+  fixes the vector of the `δ`-coefficients of the standard bideterminants.
 * `TauCeti.DualWeylModule.schurMatrix_mulVec_single_highestWeight`: `S(z)` sends the
   highest-weight basis vector to the evaluation vector `ev_z`.
 * `TauCeti.DualWeylModule.schurMatrix_mulVec_evalVector_one_of_blockTriangular`: upper-triangular
@@ -129,7 +132,9 @@ its properties from that uniqueness, follow the method of grh-lean
 `src/Lib/GLn/SchurModule/SchurMatrix.lean` (`New.schur`, `New.schur_map`, `New.schur_mul_left`,
 `New.schur_diagonal`, `New.weyl_character`, `New.schur_mulVec_weylEval`), where it is set up for
 the semi-invariants of a Borel subgroup and a basis that is not identified with the semistandard
-tableaux.
+tableaux. `schurMatrix_mulVec_coeff_bideterminant_of_col_eq_single` is adapted and generalized from
+`New.schur_mulVec_coeff_nablaBasis` in `src/New/OneLift/ComparisonOperator/ExchangeData.lean` of the
+same repository, at revision `72fead1`; here it holds over every commutative ring.
 -/
 
 public section
@@ -348,6 +353,19 @@ theorem schurMatrix_mulVec_evalVector (hμ : μ.colLen 0 ≤ n) (z : Matrix (Fin
   rw [evalVector_apply, ← eval_mvPolynomialMulLeft, mvPolynomialMulLeft_bideterminant μ hμ,
     map_sum]
   simp [mulVec, dotProduct, smul_eval]
+
+/-- Over any commutative ring `R`, if `g` agrees with the identity matrix on columns in `S` and
+`δ` is supported on rows in `S`, then `schurMatrix μ g` fixes the vector of `δ`-coefficients of
+the standard bideterminants. -/
+theorem schurMatrix_mulVec_coeff_bideterminant_of_col_eq_single (hμ : μ.colLen 0 ≤ n)
+    {S : Set (Fin N)} {δ : Fin N × Fin n →₀ ℕ} (hδ : ∀ p ∈ δ.support, p.1 ∈ S)
+    {g : Matrix (Fin N) (Fin N) R} (hg : ∀ a ∈ S, ∀ b : Fin N, g b a = if b = a then 1 else 0) :
+    schurMatrix μ g *ᵥ (fun T ↦ (bideterminant R μ hμ (ssytFilling T)).coeff δ) =
+      fun T ↦ (bideterminant R μ hμ (ssytFilling T)).coeff δ := by
+  ext T
+  have hact := congrArg (fun P ↦ P.coeff δ) (mvPolynomialMulLeft_bideterminant μ hμ g T)
+  rw [coeff_mvPolynomialMulLeft_eq_of_support_subset hg hδ, coeff_sum] at hact
+  simpa [mulVec, dotProduct, smul_eq_C_mul, coeff_C_mul] using hact.symm
 
 /-- The Schur matrix of `z` sends the highest-weight basis vector to the evaluation vector at `z`:
 the highest-weight basis vector is `ev_1`, and `S(z) *ᵥ ev_1 = ev_z`. -/

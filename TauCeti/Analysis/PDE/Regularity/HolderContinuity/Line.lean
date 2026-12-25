@@ -11,7 +11,9 @@ public import TauCeti.Analysis.PDE.IntervalDomain
 public import TauCeti.Analysis.Sobolev.W1p.Interval.Representative
 public import TauCeti.MeasureTheory.Function.PreciseRepresentative
 import TauCeti.Analysis.PDE.Regularity.Interval
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 
@@ -51,29 +53,38 @@ The bound on the flux comes from the lower slope bound: the increments of `ū` a
 `‖u‖²_{L²(B(x₀, R))} ≥ 2 k² R³ / (3 Λ²)`. For `a = 1` and `u(x) = x 0 - x₀ 0` the Lipschitz
 constant of `u` and the bound are both `1`, so the factor `√(3/2)` cannot be lowered when `Λ = λ`.
 
-## The equation with a right-hand side
+## The equation with lower-order terms and a right-hand side
 
-De Giorgi's estimate for `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ` in dimension `n` asks for `f ∈ Lʳ`, `r > n/2`,
-and `F ∈ L^q`, `q > n`, with the Hölder exponent limited by the Morrey gains `2 - n/r` and
-`1 - n/q`. On the line the admissible data are `f ∈ L¹` and `F ∈ Lˢ`, `s ≥ 1`. The theorem
-`TauCeti.PDE.holderOnWith_preciseRepresentative_of_memLp_add_divergence_of_isUniformlyEllipticAE`
-covers every `1 ≤ s ≤ ∞`: if `u ∈ H¹(Ω)` solves `-(a u')' = f + F'` on `Ω ⊇ B(x₀, R)`, tested
-against the test functions of `Ω`, with `a` inverse-coercive with constants `λ, Λ` on the ball,
-`f ∈ L¹` and `F ∈ Lˢ`, `1 ≤ s ≤ ∞`, there, then the precise representative of `u` is `β`-Hölder on
-`B(x₀, R/2)`, `β = 1 - 1/s`, with constant
+De Giorgi's estimate for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = f + ∂ᵢFⁱ` in dimension `n` asks for
+`f ∈ Lʳ`, `r > n/2`, and `F ∈ L^q`, `q > n`, with the Hölder exponent limited by the Morrey gains
+`2 - n/r` and `1 - n/q`, and with bounded `b` and `c` entering through `β R / λ` and `γ R² / λ`.
+On the line the admissible data are `f ∈ L¹` and `F ∈ Lˢ`, `s ≥ 1`. The theorem
+`holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence_of_isUniformlyEllipticAE`
+covers every `1 ≤ s ≤ ∞`: if `u ∈ H¹(Ω)` solves `-(a u')' + b u' + c u = f + F'` on
+`Ω ⊇ B(x₀, R)`, tested against the test functions of `Ω`, with `a` inverse-coercive with constants
+`λ, Λ`, `‖b‖ ≤ β` and `|c| ≤ γ` on the ball, and `f ∈ L¹` and `F ∈ Lˢ` there, then the precise
+representative of `u` is `α`-Hölder on `B(x₀, R/2)`, `α = 1 - 1/s`, with constant
 
-`(3 Λ / λ + 2) R^{-β} (‖u‖_{L²(B(x₀, R))} / √R + (R ‖f‖_{L¹} + R^β ‖F‖_{Lˢ}) / λ)`,
+`(3 Λ / λ + 2 β R / λ + 2 γ R² / λ + 2) exp (2 β R / λ)`
+`  R^{-α} (‖u‖_{L²(B(x₀, R))} / √R + (R ‖f‖_{L¹} + R^α ‖F‖_{Lˢ}) / λ)`,
 
-the norms of `f` and `F` being taken on `B(x₀, R)`. The exponent is the Morrey gain `1 - 1/s` of
-`F` itself, the best possible: for `a = 1` and `f = 0` a solution is a primitive of `-F` plus an
-affine function. The gain `2 - 1/r ≥ 1` of `f` imposes no restriction.
+the norms of `f` and `F` being taken on `B(x₀, R)`. Neither smallness of `β R / λ` nor a sign of
+`c` is needed. For `b = 0` and `c = 0` the constant is `(3 Λ / λ + 2) R^{-α} (…)`
+(`TauCeti.PDE.holderOnWith_preciseRepresentative_of_memLp_add_divergence_of_isUniformlyEllipticAE`).
+The exponent is the Morrey gain `1 - 1/s` of `F` itself, the best possible: for `a = 1`, `b = 0`,
+`c = 0` and `f = 0` a solution is a primitive of `-F` plus an affine function. The gain
+`2 - 1/r ≥ 1` of `f` imposes no restriction.
 
 The proof works on a subinterval `(y, z)` of the ball containing `B(x₀, R/2)`, whose endpoints are
 chosen where `u²` is at most its mean square over an end interval of length `R/2`, hence at most
 `2 ‖u‖²_{L²(B(x₀, R))} / R`, so that
-`|u(z) - u(y)| ≤ 3 ‖u‖_{L²(B(x₀, R))} / √R`. On `(y, z)` the first integral
-`a u' + F = k - ∫ f` bounds the increments of `u` by its endpoint values and the data
-(`TauCeti.PDE.abs_intervalRepresentativeL_sub_le_of_forall_integral_eq`), and `z - y ≥ R`.
+`|u(z) - u(y)| ≤ 3 ‖u‖_{L²(B(x₀, R))} / √R`, and `R ≤ z - y ≤ 2R`. On `(y, z)` the mass term is
+moved to the datum: `u` solves `-(a u')' + b u' = (f - c u) + F'`, and
+`‖c u‖_{L¹(y, z)} ≤ 2 γ R ‖u‖_{L²(B(x₀, R))} / √R` by the Cauchy–Schwarz inequality. Grönwall's
+inequality for the first integral `a u' + F` then bounds the increments of `u` by its endpoint
+values and the data
+(`TauCeti.PDE.abs_intervalRepresentativeL_sub_le_of_forall_integral_eq_drift`), the drift costing
+only the factor `exp (β (z - y) / λ)`.
 
 ## References
 
@@ -247,27 +258,7 @@ theorem lipschitzOnWith_preciseRepresentative_of_isUniformlyEllipticAE
     exact (hw _ (hmem x hx') _ (hmem y hy') hxy).2.trans
       (mul_le_mul_of_nonneg_right hK (sub_nonneg.2 hxy))
 
-/-! ### The equation with a right-hand side -/
-
-/-- The transfer of a weak solution of `-(a u')' = f + F'` on the line to a real interval `(y, z)`
-whose interval domain lies in `Ω` solves `-(a₀₀ v')' = f + F₀'` there. -/
-private theorem setIntegral_mul_gradient_mul_deriv_eq_sub_of_divergence
-    {Omega : Opens (EuclideanSpace ℝ (Fin 1))} {u : W1p volume Omega 2}
-    {a : EuclideanSpace ℝ (Fin 1) → Matrix (Fin 1) (Fin 1) ℝ} {f : EuclideanSpace ℝ (Fin 1) → ℝ}
-    {F : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)} {y z : ℝ}
-    (hJ : intervalDomain y z ≤ Omega)
-    (hu : ∀ φ : 𝓓(Omega, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Omega 2 φ) =
-      (∫ x in Omega, f x * φ x) -
-        ∫ x in Omega, ⟪F x, ∇ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ)
-    (φ : 𝓓(⟨Ioo y z, isOpen_Ioo⟩, ℝ)) :
-    ∫ t in Ioo y z, a (lineEquiv t) 0 0 *
-        W1p.gradient (intervalDomainEquivL y z 2 (W1p.restrictL hJ u)) t * deriv φ t =
-      (∫ t in Ioo y z, f (lineEquiv t) * φ t) - ∫ t in Ioo y z, F (lineEquiv t) 0 * deriv φ t := by
-  have := setIntegral_mul_gradient_mul_deriv_eq_sub hJ (G := -F) (f := f) (fun ψ => by
-    rw [hu ψ]
-    simp only [Pi.neg_apply, inner_neg_left, integral_neg]
-    ring) φ
-  simpa using this
+/-! ### The equation with lower-order terms and a right-hand side -/
 
 /-- For `c₀ ≤ y < z ≤ c₁`, the continuous representatives of the transfers of `u` to the real
 intervals `(c₀, c₁)` and `(y, z)` agree on `[y, z]`. -/
@@ -346,20 +337,149 @@ private theorem exists_mem_Ioo_mem_Ioo_abs_sub_le
     _ ≤ √2 * √(N / R) + √2 * √(N / R) := add_le_add hgz hgy
     _ ≤ 3 * √(N / R) := by nlinarith
 
+/-- The bracket of the increment bound with lower-order terms, scaled by `R / λ`: for
+`R ≤ d ≤ 2R`, `0 ≤ δ ≤ 3 n₀`, `Φ ≤ d^α S` and `G ≤ A + 2 γ R n₀`,
+`R (Λ / d (δ + Φ / λ) + G + β Φ / λ) / λ ≤ (Λ / λ) (3 n₀ + P) + Q + 2 κ n₀ + 2 σ P`, with
+`P = R^α S / λ`, `Q = R A / λ`, `κ = γ R² / λ` and `σ = β R / λ`. -/
+private theorem mul_div_mul_add_add_div_le {lam Lam beta gamma R d δ n₀ A S Φ G α : ℝ}
+    (hlam : 0 < lam) (hLam : 0 ≤ Lam) (hbeta : 0 ≤ beta) (hR : 0 < R) (hRd : R ≤ d)
+    (hd : d ≤ 2 * R) (hα1 : α ≤ 1) (hδ0 : 0 ≤ δ) (hδ : δ ≤ 3 * n₀) (hΦ : Φ ≤ d ^ α * S)
+    (hS : 0 ≤ S) (hG : G ≤ A + gamma * (2 * R * n₀)) :
+    R * (Lam / d * (δ + Φ / lam) + G + beta * Φ / lam) / lam ≤
+      Lam / lam * (3 * n₀ + R ^ α * S / lam) + R * A / lam +
+        2 * (gamma * R ^ 2 / lam) * n₀ + 2 * (beta * R / lam) * (R ^ α * S / lam) := by
+  have hd0 : 0 < d := hR.trans_le hRd
+  -- `Φ ≤ d T` with `T = R^(α - 1) S`, since `d^α = d d^(α - 1)` and `d^(α - 1) ≤ R^(α - 1)`;
+  -- and `R T = R^α S`.
+  have hpow : ∀ {r : ℝ}, 0 < r → r ^ α = r * r ^ (α - 1) := fun hr => by
+    have := Real.rpow_add hr 1 (α - 1)
+    rwa [Real.rpow_one, add_sub_cancel] at this
+  have hΦd : Φ ≤ d * (R ^ (α - 1) * S) := by
+    refine hΦ.trans ?_
+    rw [hpow hd0, mul_assoc]
+    exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right
+      (Real.rpow_le_rpow_of_nonpos hR hRd (by linarith)) hS) hd0.le
+  have hRT : R ^ α * S = R * (R ^ (α - 1) * S) := by rw [hpow hR, mul_assoc]
+  have h1 : R * (Lam / d * δ) / lam ≤ Lam / lam * (3 * n₀) := by
+    rw [show R * (Lam / d * δ) / lam = Lam / lam * (R / d * δ) by ring]
+    refine mul_le_mul_of_nonneg_left ?_ (div_nonneg hLam hlam.le)
+    calc R / d * δ ≤ 1 * δ :=
+          mul_le_mul_of_nonneg_right (div_le_one_of_le₀ hRd hd0.le) hδ0
+      _ ≤ 3 * n₀ := by linarith
+  have h2 : R * (Lam / d * (Φ / lam)) / lam ≤ Lam / lam * (R ^ α * S / lam) := by
+    rw [show R * (Lam / d * (Φ / lam)) / lam = Lam / lam * (R * (Φ / d) / lam) by
+      field_simp, hRT]
+    gcongr
+    rwa [div_le_iff₀ hd0, mul_comm]
+  have h3 : R * G / lam ≤ R * A / lam + 2 * (gamma * R ^ 2 / lam) * n₀ := by
+    rw [show R * A / lam + 2 * (gamma * R ^ 2 / lam) * n₀ = R * (A + gamma * (2 * R * n₀)) / lam
+      by ring]
+    gcongr
+  have h4 : R * (beta * Φ / lam) / lam ≤ 2 * (beta * R / lam) * (R ^ α * S / lam) := by
+    rw [hRT, show 2 * (beta * R / lam) * (R * (R ^ (α - 1) * S) / lam) =
+      R * (beta * (2 * R * (R ^ (α - 1) * S)) / lam) / lam by ring]
+    gcongr
+    exact hΦd.trans (by gcongr)
+  have e : R * (Lam / d * (δ + Φ / lam) + G + beta * Φ / lam) / lam =
+      R * (Lam / d * δ) / lam + R * (Lam / d * (Φ / lam)) / lam + R * G / lam +
+        R * (beta * Φ / lam) / lam := by ring
+  rw [e]
+  linarith
+
+/-- The polynomial inequality behind the Hölder constant with lower-order terms: for nonnegative
+`ρ, σ, κ, n₀, Q, P`,
+`ρ (3 n₀ + P) + Q + 2 κ n₀ + 2 σ P + P ≤ (3 ρ + 2 σ + 2 κ + 2) (n₀ + (Q + P))`. -/
+private theorem add_le_mul_add_add {ρ σ κ n₀ Q P : ℝ} (hρ : 0 ≤ ρ) (hσ : 0 ≤ σ) (hκ : 0 ≤ κ)
+    (hn₀ : 0 ≤ n₀) (hQ : 0 ≤ Q) (hP : 0 ≤ P) :
+    (ρ * (3 * n₀ + P) + Q + 2 * κ * n₀ + 2 * σ * P) + P ≤
+      (3 * ρ + 2 * σ + 2 * κ + 2) * (n₀ + (Q + P)) := by
+  nlinarith [mul_nonneg hρ hQ, mul_nonneg hρ hP, mul_nonneg hσ hn₀, mul_nonneg hσ hQ,
+    mul_nonneg hκ hQ, mul_nonneg hκ hP]
+
+/-- The arithmetic of the Hölder constant with lower-order terms: the increment bound on `[y, z]`
+from `TauCeti.PDE.abs_intervalRepresentativeL_sub_le_of_forall_integral_eq_drift`, with
+`R ≤ d = z - y ≤ 2R`, the bounds of `TauCeti.PDE.mul_div_mul_add_add_div_le`, `S' ≤ S` and
+`|t - t'| = ρ ≤ R`, is at most
+`(3 Λ / λ + 2 β R / λ + 2 γ R² / λ + 2) exp (2 β R / λ) R^{-α} (n₀ + (R A + R^α S) / λ) ρ^α`. -/
+private theorem exp_mul_div_mul_add_div_mul_rpow_le
+    {lam Lam beta gamma R d δ n₀ A S S' Φ G α ρ : ℝ} (hlam : 0 < lam) (hLam : 0 ≤ Lam)
+    (hbeta : 0 ≤ beta) (hgamma : 0 ≤ gamma) (hR : 0 < R) (hRd : R ≤ d) (hd : d ≤ 2 * R)
+    (hα1 : α ≤ 1) (hδ0 : 0 ≤ δ) (hδ : δ ≤ 3 * n₀) (hΦ0 : 0 ≤ Φ)
+    (hΦ : Φ ≤ d ^ α * S) (hA : 0 ≤ A) (hS : 0 ≤ S) (hS' : S' ≤ S) (hG0 : 0 ≤ G)
+    (hG : G ≤ A + gamma * (2 * R * n₀)) (hρ0 : 0 ≤ ρ) (hρ : ρ ≤ R) :
+    Real.exp (beta * d / lam) * (Lam / d * (δ + Φ / lam) + G + beta * Φ / lam) / lam * ρ +
+        S' / lam * ρ ^ α ≤
+      (3 * (Lam / lam) + 2 * (beta * R / lam) + 2 * (gamma * R ^ 2 / lam) + 2) *
+        Real.exp (2 * (beta * R / lam)) * R ^ (-α) * (n₀ + (R * A + R ^ α * S) / lam) *
+          ρ ^ α := by
+  have hd0 : 0 < d := hR.trans_le hRd
+  have hn₀ : 0 ≤ n₀ := by linarith
+  rw [add_div]
+  set E := Real.exp (2 * (beta * R / lam))
+  set P := R ^ α * S / lam
+  set Q := R * A / lam
+  set X := Lam / d * (δ + Φ / lam) + G + beta * Φ / lam
+  set Cc := 3 * (Lam / lam) + 2 * (beta * R / lam) + 2 * (gamma * R ^ 2 / lam) + 2
+  have hE1 : 1 ≤ E := Real.one_le_exp (by positivity)
+  have hP : 0 ≤ P := by positivity
+  have hQ : 0 ≤ Q := by positivity
+  have hX : 0 ≤ X := by positivity
+  have hRp : 0 < R ^ (-α) := Real.rpow_pos_of_pos hR _
+  have hρα : 0 ≤ ρ ^ α := Real.rpow_nonneg hρ0 _
+  have hexp : Real.exp (beta * d / lam) ≤ E := Real.exp_le_exp.2 (by
+    rw [show 2 * (beta * R / lam) = beta * (2 * R) / lam by ring]
+    exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hd hbeta) hlam.le)
+  have hB := mul_div_mul_add_add_div_le hlam hLam hbeta hR hRd hd hα1 hδ0 hδ hΦ hS hG
+  have hρs := Real.le_mul_rpow_neg_mul_rpow hR hα1 hρ0 hρ
+  have hA1 : X / lam * ρ ≤ R * X / lam * R ^ (-α) * ρ ^ α :=
+    calc X / lam * ρ ≤ X / lam * (R * R ^ (-α) * ρ ^ α) :=
+          mul_le_mul_of_nonneg_left hρs (div_nonneg hX hlam.le)
+      _ = _ := by ring
+  have hS'P : S' / lam ≤ R ^ (-α) * P := by
+    rw [show R ^ (-α) * P = S / lam by
+      rw [← mul_div_assoc, ← mul_assoc, ← Real.rpow_add hR, neg_add_cancel, Real.rpow_zero,
+        one_mul]]
+    exact div_le_div_of_nonneg_right hS' hlam.le
+  have hpoly := add_le_mul_add_add (by positivity : 0 ≤ Lam / lam)
+    (by positivity : 0 ≤ beta * R / lam) (by positivity : 0 ≤ gamma * R ^ 2 / lam) hn₀ hQ hP
+  set B := Lam / lam * (3 * n₀ + P) + Q + 2 * (gamma * R ^ 2 / lam) * n₀ +
+    2 * (beta * R / lam) * P
+  have hfin : E * B + P ≤ Cc * E * (n₀ + (Q + P)) :=
+    calc E * B + P ≤ E * B + E * P := by nlinarith
+      _ = E * (B + P) := by ring
+      _ ≤ E * (Cc * (n₀ + (Q + P))) := mul_le_mul_of_nonneg_left hpoly (by positivity)
+      _ = _ := by ring
+  calc Real.exp (beta * d / lam) * X / lam * ρ + S' / lam * ρ ^ α
+      = Real.exp (beta * d / lam) * (X / lam * ρ) + S' / lam * ρ ^ α := by ring
+    _ ≤ E * (R * X / lam * R ^ (-α) * ρ ^ α) + R ^ (-α) * P * ρ ^ α :=
+        add_le_add (mul_le_mul hexp hA1 (by positivity) (by positivity))
+          (mul_le_mul_of_nonneg_right hS'P hρα)
+    _ ≤ E * (B * R ^ (-α) * ρ ^ α) + R ^ (-α) * P * ρ ^ α :=
+        add_le_add_left (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right
+          (mul_le_mul_of_nonneg_right hB hRp.le) hρα) (by positivity)) _
+    _ = R ^ (-α) * ρ ^ α * (E * B + P) := by ring
+    _ ≤ R ^ (-α) * ρ ^ α * (Cc * E * (n₀ + (Q + P))) :=
+        mul_le_mul_of_nonneg_left hfin (by positivity)
+    _ = _ := by ring
+
 /-- The increment estimate on a subinterval `(y, z)` of a ball `B(x₀, R)` of the line, for a weak
-solution of `-(a u')' = f + F'` with `f ∈ L¹` and `F ∈ Lˢ` on the ball, in terms of the endpoint
-values on `[y, z]` and the norms of the data on the ball: with `β = 1 - 1/s`,
-`|ū t - ū t'| ≤ (Λ / (z - y) (|ū z - ū y| + ((z - y) ‖f‖₁ + (z - y)^β ‖F‖ₛ) / λ) + ‖f‖₁) / λ
-|t - t'| + ‖F‖ₛ / λ |t - t'|^β`. -/
-private theorem abs_intervalRepresentativeL_sub_le_of_divergence
+solution of `-(a u')' + b u' + c u = f + F'` with `a`, `b`, `c` bounded on the ball, `f ∈ L¹` and
+`F ∈ Lˢ` there: the drift estimate
+`TauCeti.PDE.abs_intervalRepresentativeL_sub_le_of_forall_integral_eq_drift` for the transfer
+`v` of `u` to `(y, z)`, with the datum `f - c v`. -/
+private theorem abs_intervalRepresentativeL_sub_le_of_lowerOrder
     {Omega : Opens (EuclideanSpace ℝ (Fin 1))} {u : W1p volume Omega 2}
-    {a : EuclideanSpace ℝ (Fin 1) → Matrix (Fin 1) (Fin 1) ℝ} {f : EuclideanSpace ℝ (Fin 1) → ℝ}
-    {F : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)} {lam Lam : ℝ}
+    {a : EuclideanSpace ℝ (Fin 1) → Matrix (Fin 1) (Fin 1) ℝ}
+    {b F : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)}
+    {c f : EuclideanSpace ℝ (Fin 1) → ℝ} {lam Lam beta gamma : ℝ}
     {x₀ : EuclideanSpace ℝ (Fin 1)} {R : ℝ} {s : ℝ≥0∞} (hs : 1 ≤ s)
     (h : IsUniformlyEllipticAE volume (ball x₀ R) a lam Lam)
     (ha : AEStronglyMeasurable a (volume.restrict (ball x₀ R)))
+    (hb : AEStronglyMeasurable b (volume.restrict (ball x₀ R)))
+    (hc : AEStronglyMeasurable c (volume.restrict (ball x₀ R)))
+    (hbβ : ∀ x ∈ ball x₀ R, ‖b x‖ ≤ beta) (hcγ : ∀ x ∈ ball x₀ R, ‖c x‖ ≤ gamma)
     (hf : IntegrableOn f (ball x₀ R)) (hF : MemLp F s (volume.restrict (ball x₀ R)))
-    (hu : ∀ φ : 𝓓(Omega, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Omega 2 φ) =
+    (hu : ∀ φ : 𝓓(Omega, ℝ), energyFormH1 a b c u (W1p.ofTestFunctionₗ volume Omega 2 φ) =
       (∫ x in Omega, f x * φ x) -
         ∫ x in Omega, ⟪F x, ∇ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ)
     {y z : ℝ} (hyz : y < z)
@@ -367,122 +487,270 @@ private theorem abs_intervalRepresentativeL_sub_le_of_divergence
     (hJ : intervalDomain y z ≤ Omega) (t t' : Icc y z) :
     |W1p.intervalRepresentativeL hyz (intervalDomainEquivL y z 2 (W1p.restrictL hJ u)) t -
         W1p.intervalRepresentativeL hyz (intervalDomainEquivL y z 2 (W1p.restrictL hJ u)) t'| ≤
-      (Lam / (z - y) * (|(W1p.intervalTraceL hyz
+      Real.exp (beta * (z - y) / lam) * (Lam / (z - y) * (|(W1p.intervalTraceL hyz
             (intervalDomainEquivL y z 2 (W1p.restrictL hJ u))).2 -
           (W1p.intervalTraceL hyz (intervalDomainEquivL y z 2 (W1p.restrictL hJ u))).1| +
-          ((z - y) * (∫ x in ball x₀ R, |f x|) + (z - y) ^ (1 - 1 / s.toReal) *
-            (eLpNorm F s (volume.restrict (ball x₀ R))).toReal) / lam) +
-          ∫ x in ball x₀ R, |f x|) / lam * |(t : ℝ) - t'| +
-        (eLpNorm F s (volume.restrict (ball x₀ R))).toReal / lam *
+          (∫ t in Ioo y z, |F (lineEquiv t) 0|) / lam) +
+        (∫ t in Ioo y z, |f (lineEquiv t) - c (lineEquiv t) *
+          W1p.value (intervalDomainEquivL y z 2 (W1p.restrictL hJ u)) t|) +
+        beta * (∫ t in Ioo y z, |F (lineEquiv t) 0|) / lam) / lam * |(t : ℝ) - t'| +
+        (eLpNorm (fun t => F (lineEquiv t) 0) s (volume.restrict (Ioo y z))).toReal / lam *
           |(t : ℝ) - t'| ^ (1 - 1 / s.toReal) := by
+  set v := intervalDomainEquivL y z 2 (W1p.restrictL hJ u)
+  have : IsFiniteMeasure (volume.restrict (Ioo y z)) := Real.isFiniteMeasure_restrict_Ioo y z
   have hmp := measurePreserving_lineEquiv_restrict (a := y) (b := z)
   have hres : volume.restrict (intervalDomain y z : Set (EuclideanSpace ℝ (Fin 1))) ≤
       volume.restrict (ball x₀ R) := Measure.restrict_mono hJB le_rfl
-  -- The coefficient and the data read along `(y, z)`.
+  have hmem : ∀ᵐ t ∂volume.restrict (Ioo y z), lineEquiv t ∈ ball x₀ R :=
+    (ae_restrict_mem measurableSet_Ioo).mono fun t ht => hJB (by simpa using ht)
+  -- The coefficients and the data read along `(y, z)`.
   have haJ : AEStronglyMeasurable (fun t => a (lineEquiv t) 0 0) (volume.restrict (Ioo y z)) :=
     (by fun_prop : Continuous fun M : Matrix (Fin 1) (Fin 1) ℝ => M 0 0).comp_aestronglyMeasurable
       ((ha.mono_measure hres).comp_measurePreserving hmp)
+  have hbJ : AEStronglyMeasurable (fun t => b (lineEquiv t) 0) (volume.restrict (Ioo y z)) :=
+    (by fun_prop : Continuous fun w : EuclideanSpace ℝ (Fin 1) => w 0).comp_aestronglyMeasurable
+      ((hb.mono_measure hres).comp_measurePreserving hmp)
+  have hcJ : AEStronglyMeasurable (fun t => c (lineEquiv t)) (volume.restrict (Ioo y z)) :=
+    (hc.mono_measure hres).comp_measurePreserving hmp
+  have haM := ae_le_apply_lineEquiv_zero_zero_and_le h hJB
+  have hbB : ∀ᵐ t ∂volume.restrict (Ioo y z), |b (lineEquiv t) 0| ≤ beta :=
+    hmem.mono fun t ht => by
+      rw [← Real.norm_eq_abs]
+      exact (PiLp.norm_apply_le _ 0).trans (hbβ _ ht)
+  have hcB : ∀ᵐ t ∂volume.restrict (Ioo y z), |c (lineEquiv t)| ≤ gamma :=
+    hmem.mono fun t ht => by rw [← Real.norm_eq_abs]; exact hcγ _ ht
   have hfJ : IntegrableOn (fun t => f (lineEquiv t)) (Ioo y z) :=
     (hmp.integrable_comp (hf.mono_set hJB).aestronglyMeasurable).2 (hf.mono_set hJB)
-  have hFJ : MemLp (fun t => F (lineEquiv t) 0) s (volume.restrict (Ioo y z)) :=
-    ((hF.mono_measure hres).comp_measurePreserving hmp).of_le
-      ((by fun_prop : Continuous fun v : EuclideanSpace ℝ (Fin 1) => v 0).comp_aestronglyMeasurable
-        ((hF.mono_measure hres).aestronglyMeasurable.comp_measurePreserving hmp))
-      (ae_of_all _ fun t => PiLp.norm_apply_le _ 0)
-  -- Their norms on `(y, z)` are at most those on the ball; Hölder's inequality bounds `‖F₀‖₁`.
-  have hAJ : ∫ t in Ioo y z, |f (lineEquiv t)| ≤ ∫ x in ball x₀ R, |f x| := by
-    rw [← setIntegral_intervalDomain_eq_setIntegral_Ioo (fun x => |f x|)]
-    exact setIntegral_mono_set hf.abs (ae_of_all _ fun x => abs_nonneg _) hJB.eventuallySubset
+  have hFJ := memLp_comp_lineEquiv_apply_zero hJB hF
+  have hcv : IntegrableOn (fun t => c (lineEquiv t) * W1p.value v t) (Ioo y z) :=
+    ((Lp.memLp (W1p.value v)).integrable one_le_two).bdd_mul hcJ
+      (hcB.mono fun t ht => by rwa [Real.norm_eq_abs])
+  have hu' := setIntegral_mul_gradient_mul_deriv_eq_sub_lowerOrder hJ haJ
+    (haM.mono fun t ht => abs_le.2 ⟨by linarith [h.pos, ht.1], ht.2⟩) hbJ hbB hcJ hcB hfJ hu
+  exact abs_intervalRepresentativeL_sub_le_of_forall_integral_eq_drift hyz h.pos haJ haM hbJ hbB
+    (hfJ.sub hcv) hs hFJ hu' t' t
+
+/-- On a subinterval `(y, z)` of a ball `B(x₀, R)` of the line, the first component `F₀` of
+`F ∈ Lˢ(B(x₀, R))` read along `(y, z)` has `‖F₀‖_{L¹(y, z)} ≤ (z - y)^{1 - 1/s} ‖F‖_{Lˢ(B(x₀, R))}`,
+by Hölder's inequality, and `‖F₀‖_{Lˢ(y, z)} ≤ ‖F‖_{Lˢ(B(x₀, R))}`. -/
+private theorem setIntegral_abs_comp_lineEquiv_le_and_le
+    {F : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)} {x₀ : EuclideanSpace ℝ (Fin 1)}
+    {R : ℝ} {s : ℝ≥0∞} (hs : 1 ≤ s) (hF : MemLp F s (volume.restrict (ball x₀ R))) {y z : ℝ}
+    (hyz : y < z) (hJB : (intervalDomain y z : Set (EuclideanSpace ℝ (Fin 1))) ⊆ ball x₀ R) :
+    (∫ t in Ioo y z, |F (lineEquiv t) 0|) ≤ (z - y) ^ (1 - 1 / s.toReal) *
+        (eLpNorm F s (volume.restrict (ball x₀ R))).toReal ∧
+      (eLpNorm (fun t => F (lineEquiv t) 0) s (volume.restrict (Ioo y z))).toReal ≤
+        (eLpNorm F s (volume.restrict (ball x₀ R))).toReal := by
+  have hmp := measurePreserving_lineEquiv_restrict (a := y) (b := z)
+  have hres : volume.restrict (intervalDomain y z : Set (EuclideanSpace ℝ (Fin 1))) ≤
+      volume.restrict (ball x₀ R) := Measure.restrict_mono hJB le_rfl
+  have hFJ := memLp_comp_lineEquiv_apply_zero hJB hF
   have hSJ : (eLpNorm (fun t => F (lineEquiv t) 0) s (volume.restrict (Ioo y z))).toReal ≤
       (eLpNorm F s (volume.restrict (ball x₀ R))).toReal :=
     (ENNReal.toReal_mono ((hF.mono_measure hres).comp_measurePreserving hmp).eLpNorm_ne_top
       (eLpNorm_mono hFJ.aestronglyMeasurable fun t => PiLp.norm_apply_le (F (lineEquiv t)) 0)).trans
       (toReal_eLpNorm_comp_lineEquiv_le hJB hF)
-  have hF1 : ∫ t in Ioo y z, |F (lineEquiv t) 0| ≤ (z - y) ^ (1 - 1 / s.toReal) *
-      (eLpNorm (fun t => F (lineEquiv t) 0) s (volume.restrict (Ioo y z))).toReal := by
-    have : IsFiniteMeasure (volume.restrict (Ioo y z)) := Real.isFiniteMeasure_restrict_Ioo y z
-    have h' := hFJ.integral_norm_le_mul_eLpNorm hs
-    simp only [Real.norm_eq_abs] at h'
-    rwa [Measure.restrict_apply_univ, Real.volume_Ioo, ← ENNReal.toReal_rpow,
-      ENNReal.toReal_ofReal (sub_pos.2 hyz).le] at h'
-  have := h.pos
-  have := h.pos.le.trans h.le
-  refine (abs_intervalRepresentativeL_sub_le_of_forall_integral_eq hyz h.pos haJ
-    (ae_le_apply_lineEquiv_zero_zero_and_le h hJB) hfJ hs hFJ
-    (setIntegral_mul_gradient_mul_deriv_eq_sub_of_divergence hJ hu) t' t).trans ?_
-  gcongr
-  exact hF1.trans (by gcongr)
+  refine ⟨?_, hSJ⟩
+  have : IsFiniteMeasure (volume.restrict (Ioo y z)) := Real.isFiniteMeasure_restrict_Ioo y z
+  have h' := hFJ.integral_norm_le_mul_eLpNorm hs
+  simp only [Real.norm_eq_abs] at h'
+  rw [Measure.restrict_apply_univ, Real.volume_Ioo, ← ENNReal.toReal_rpow,
+    ENNReal.toReal_ofReal (sub_pos.2 hyz).le] at h'
+  exact h'.trans (by gcongr)
 
-/-- The arithmetic of the Hölder constant: the increment bound on `[y, z]`, with `R ≤ z - y`,
-`|ū z - ū y| ≤ 3 n₀` and `|t - t'| = ρ ≤ R`, is at most
-`(3 Λ / λ + 2) R^{-β} (n₀ + (R A + R^β S) / λ) ρ^β`. -/
-private theorem div_mul_add_div_mul_rpow_le {lam Lam R d δ n₀ A S β ρ : ℝ}
-    (hlam : 0 < lam) (hLam : 0 ≤ Lam) (hR : 0 < R) (hRd : R ≤ d) (hβ1 : β ≤ 1)
-    (hδ0 : 0 ≤ δ) (hδ : δ ≤ 3 * n₀) (hA : 0 ≤ A) (hS : 0 ≤ S) (hρ0 : 0 ≤ ρ) (hρ : ρ ≤ R) :
-    (Lam / d * (δ + (d * A + d ^ β * S) / lam) + A) / lam * ρ + S / lam * ρ ^ β ≤
-      (3 * (Lam / lam) + 2) * R ^ (-β) * (n₀ + (R * A + R ^ β * S) / lam) * ρ ^ β := by
-  have hd : 0 < d := hR.trans_le hRd
-  have hn₀ : 0 ≤ n₀ := by linarith
-  set Q := n₀ + (R * A + R ^ β * S) / lam with hQ
-  have hW : 0 ≤ (R * A + R ^ β * S) / lam := by positivity
-  have hRA : R * A / lam ≤ (R * A + R ^ β * S) / lam := by
-    gcongr; exact le_add_of_nonneg_right (by positivity)
-  have hRS : R ^ β * S / lam ≤ (R * A + R ^ β * S) / lam := by
-    gcongr; exact le_add_of_nonneg_left (by positivity)
-  -- `ρ ≤ R ^ (1 - β) ρ ^ β = R R ^ (-β) ρ ^ β`.
-  have hρs : ρ ≤ R * R ^ (-β) * ρ ^ β := by
-    calc ρ = ρ ^ (1 - β) * ρ ^ β := by
-          rw [← Real.rpow_add' hρ0 (by norm_num), sub_add_cancel, Real.rpow_one]
-      _ ≤ R ^ (1 - β) * ρ ^ β := by gcongr
-      _ = _ := by rw [sub_eq_add_neg, Real.rpow_add hR, Real.rpow_one]
-  -- Hölder's factor `d ^ β / d` is at most `R ^ β / R`, since `β ≤ 1` and `R ≤ d`.
-  have hF : d ^ β * S / d ≤ R ^ β * S / R := by
-    rw [mul_div_right_comm, mul_div_right_comm (R ^ β), ← Real.rpow_sub_one hd.ne',
-      ← Real.rpow_sub_one hR.ne']
-    gcongr ?_ * S
-    exact Real.rpow_le_rpow_of_nonpos hR hRd (by linarith)
-  -- The coefficient of `ρ` is at most `(3 Λ / λ + 1) Q / R`.
-  have hK : (Lam / d * (δ + (d * A + d ^ β * S) / lam) + A) / lam ≤
-      (3 * (Lam / lam) + 1) * Q / R := by
-    have e : Lam / d * (δ + (d * A + d ^ β * S) / lam) =
-        Lam / d * δ + Lam / lam * A + Lam / lam * (d ^ β * S / d) := by
-      field_simp
-      ring
-    calc (Lam / d * (δ + (d * A + d ^ β * S) / lam) + A) / lam
-        ≤ (Lam / R * δ + Lam / lam * A + Lam / lam * (R ^ β * S / R) + A) / lam := by
-          rw [e]; gcongr
-      _ = (Lam / lam * (δ + (R * A + R ^ β * S) / lam) + R * A / lam) / R := by
-          field_simp
-          ring
-      _ ≤ (Lam / lam * (3 * Q) + Q) / R := by
-          gcongr
-          all_goals rw [hQ]; linarith
-      _ = _ := by ring
-  have hS' : S / lam ≤ R ^ (-β) * Q := by
-    calc S / lam = R ^ (-β) * (R ^ β * S / lam) := by
-          rw [← mul_div_assoc, ← mul_assoc, ← Real.rpow_add hR, neg_add_cancel, Real.rpow_zero,
-            one_mul]
-      _ ≤ R ^ (-β) * Q := by gcongr; rw [hQ]; linarith
-  calc (Lam / d * (δ + (d * A + d ^ β * S) / lam) + A) / lam * ρ + S / lam * ρ ^ β
-      ≤ (3 * (Lam / lam) + 1) * Q / R * (R * R ^ (-β) * ρ ^ β) + R ^ (-β) * Q * ρ ^ β := by
-        gcongr
-    _ = _ := by field_simp; ring
+/-- On a subinterval `(y, z)` of a ball `B(x₀, R) ⊆ Ω` of the line with `z - y ≤ 2R`, the transfer
+`v` of `u` satisfies `‖v‖_{L¹(y, z)} ≤ 2 R √(‖u‖²_{L²(B(x₀, R))} / R)`: it is the `L¹` norm of `u`
+on the interval domain, at most `√(z - y) ‖u‖_{L²(B(x₀, R))}` by the Cauchy–Schwarz inequality. -/
+private theorem setIntegral_abs_value_intervalDomainEquivL_le
+    {Omega : Opens (EuclideanSpace ℝ (Fin 1))} (u : W1p volume Omega 2)
+    {x₀ : EuclideanSpace ℝ (Fin 1)} {R : ℝ} (hR : 0 < R) (hBΩ : ball x₀ R ⊆ Omega) {y z : ℝ}
+    (hyz : y < z) (hd : z - y ≤ 2 * R)
+    (hJB : (intervalDomain y z : Set (EuclideanSpace ℝ (Fin 1))) ⊆ ball x₀ R)
+    (hJ : intervalDomain y z ≤ Omega) :
+    ∫ t in Ioo y z, |W1p.value (intervalDomainEquivL y z 2 (W1p.restrictL hJ u)) t| ≤
+      2 * R * √((∫ x in ball x₀ R, W1p.value u x ^ 2) / R) := by
+  have heq : ∫ t in Ioo y z, |W1p.value (intervalDomainEquivL y z 2 (W1p.restrictL hJ u)) t| =
+      ∫ x in (intervalDomain y z : Set (EuclideanSpace ℝ (Fin 1))), ‖W1p.value u x‖ := by
+    rw [setIntegral_intervalDomain_eq_setIntegral_Ioo]
+    refine integral_congr_ae ?_
+    filter_upwards [value_intervalDomainEquivL_ae_comp (W1p.value_restrictL_ae hJ u)] with t ht
+    rw [ht, Real.norm_eq_abs]
+  have hsq : IntegrableOn (fun x => ‖W1p.value u x‖ ^ 2) (ball x₀ R) := by
+    simpa only [Real.norm_eq_abs, sq_abs] using
+      (show IntegrableOn (fun x => W1p.value u x ^ 2) Omega volume from
+        (Lp.memLp (W1p.value u)).integrable_sq).mono_set hBΩ
+  have hCS := setIntegral_norm_le_sqrt_mul_sqrt (μ := volume) (F := W1p.value u)
+    (volume_intervalDomain ▸ ENNReal.ofReal_ne_top) hJB hsq
+  simp only [Real.norm_eq_abs, sq_abs] at hCS
+  rw [heq]
+  simp only [Real.norm_eq_abs]
+  refine hCS.trans ?_
+  rw [volume_real_intervalDomain_of_le hyz.le, ← Real.sqrt_mul (sub_pos.2 hyz).le,
+    show 2 * R * √((∫ x in ball x₀ R, W1p.value u x ^ 2) / R) =
+      √(4 * R * ∫ x in ball x₀ R, W1p.value u x ^ 2) by
+    rw [show 4 * R * ∫ x in ball x₀ R, W1p.value u x ^ 2 =
+        (2 * R) ^ 2 * ((∫ x in ball x₀ R, W1p.value u x ^ 2) / R) by field_simp; ring,
+      Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity)]]
+  exact Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right (by linarith)
+    (integral_nonneg fun _ => sq_nonneg _))
+
+/-- On a subinterval `(y, z)` of a ball `B(x₀, R) ⊆ Ω` of the line with `z - y ≤ 2R`, on which
+`|c| ≤ γ`, the datum `f - c v` of the transferred equation satisfies
+`‖f - c v‖_{L¹(y, z)} ≤ ‖f‖_{L¹(B(x₀, R))} + γ 2 R √(‖u‖²_{L²(B(x₀, R))} / R)`, by the
+Cauchy–Schwarz inequality for `v`. -/
+private theorem setIntegral_abs_sub_mul_value_le {Omega : Opens (EuclideanSpace ℝ (Fin 1))}
+    (u : W1p volume Omega 2) {c f : EuclideanSpace ℝ (Fin 1) → ℝ} {gamma : ℝ}
+    {x₀ : EuclideanSpace ℝ (Fin 1)} {R : ℝ} (hR : 0 < R) (hBΩ : ball x₀ R ⊆ Omega)
+    (hcγ : ∀ x ∈ ball x₀ R, ‖c x‖ ≤ gamma) (hf : IntegrableOn f (ball x₀ R)) {y z : ℝ}
+    (hyz : y < z) (hd : z - y ≤ 2 * R)
+    (hJB : (intervalDomain y z : Set (EuclideanSpace ℝ (Fin 1))) ⊆ ball x₀ R)
+    (hJ : intervalDomain y z ≤ Omega) :
+    ∫ t in Ioo y z, |f (lineEquiv t) - c (lineEquiv t) *
+        W1p.value (intervalDomainEquivL y z 2 (W1p.restrictL hJ u)) t| ≤
+      (∫ x in ball x₀ R, |f x|) +
+        gamma * (2 * R * √((∫ x in ball x₀ R, W1p.value u x ^ 2) / R)) := by
+  set v := intervalDomainEquivL y z 2 (W1p.restrictL hJ u)
+  have : IsFiniteMeasure (volume.restrict (Ioo y z)) := Real.isFiniteMeasure_restrict_Ioo y z
+  have hmp := measurePreserving_lineEquiv_restrict (a := y) (b := z)
+  have hgamma : 0 ≤ gamma := (norm_nonneg _).trans (hcγ x₀ (mem_ball_self hR))
+  have hfJ : IntegrableOn (fun t => f (lineEquiv t)) (Ioo y z) :=
+    (hmp.integrable_comp (hf.mono_set hJB).aestronglyMeasurable).2 (hf.mono_set hJB)
+  have hv : IntegrableOn (W1p.value v) (Ioo y z) := (Lp.memLp (W1p.value v)).integrable one_le_two
+  -- `|f - c v| ≤ |f| + γ |v|` along `(y, z)`.
+  have hle : ∫ t in Ioo y z, |f (lineEquiv t) - c (lineEquiv t) * W1p.value v t| ≤
+      (∫ t in Ioo y z, |f (lineEquiv t)|) + gamma * ∫ t in Ioo y z, |W1p.value v t| := by
+    rw [← integral_const_mul, ← integral_add hfJ.abs (hv.abs.const_mul gamma)]
+    refine integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _)
+      (hfJ.abs.add (hv.abs.const_mul gamma)) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
+    have hc := hcγ (lineEquiv t) (hJB (show lineEquiv t ∈ intervalDomain y z by simpa using ht))
+    rw [Real.norm_eq_abs] at hc
+    calc |f (lineEquiv t) - c (lineEquiv t) * W1p.value v t|
+        ≤ |f (lineEquiv t)| + |c (lineEquiv t)| * |W1p.value v t| := by
+          rw [← abs_mul]; exact abs_sub _ _
+      _ ≤ _ := by gcongr
+  have hAJ : ∫ t in Ioo y z, |f (lineEquiv t)| ≤ ∫ x in ball x₀ R, |f x| := by
+    rw [← setIntegral_intervalDomain_eq_setIntegral_Ioo (fun x => |f x|)]
+    exact setIntegral_mono_set hf.abs (ae_of_all _ fun x => abs_nonneg _) hJB.eventuallySubset
+  have hU := setIntegral_abs_value_intervalDomainEquivL_le u hR hBΩ hyz hd hJB hJ
+  calc _ ≤ _ := hle
+    _ ≤ _ := add_le_add hAJ (mul_le_mul_of_nonneg_left hU hgamma)
+
+/-- **De Giorgi's theorem on the line with lower-order terms and a right-hand side `f + F'`.** Let
+`u ∈ H¹(Ω)` be a weak solution of `-(a u')' + b u' + c u = f + F'` on an open set `Ω` of the
+Euclidean line, tested against the test functions of `Ω`:
+`a(u, φ) = ∫_Ω f φ - ∫_Ω ⟪F, ∇φ⟫`, `a(·, ·)` the energy form with drift `b` and mass `c`. Let
+`B(x₀, R) ⊆ Ω`, let the `1 × 1` coefficient `a` be measurable and inverse-coercive with constants
+`λ, Λ` on `B(x₀, R)`, that is `λ ≤ a ≤ Λ` almost everywhere there, let `b` and `c` be measurable
+with `‖b‖ ≤ β` and `|c| ≤ γ` on `B(x₀, R)`, and let `f ∈ L¹(B(x₀, R))` and `F ∈ Lˢ(B(x₀, R))` with
+`1 ≤ s ≤ ∞`. Then, with `α = 1 - 1/s`, the precise representative of `u` is `α`-Hölder on
+`B(x₀, R/2)` with constant
+
+`(3 Λ / λ + 2 β R / λ + 2 γ R² / λ + 2) exp (2 β R / λ) R^{-α}`
+`  (√(‖u‖²_{L²(B(x₀, R))} / R) + (R ‖f‖_{L¹} + R^α ‖F‖_{Lˢ}) / λ)`,
+
+the norms of `f` and `F` being taken on `B(x₀, R)`. This is De Giorgi's estimate with lower-order
+terms and a right-hand side (Gilbarg–Trudinger, Theorem 8.24) in dimension one, for every datum
+`f ∈ Lʳ`, `r ≥ 1`, and `F ∈ Lˢ`, `s ≥ 1`, with the exponent `1 - 1/s`, the Morrey gain of `F`.
+The coefficients enter only through `Λ / λ` and the dimensionless `β R / λ` and `γ R² / λ`; no
+smallness of `β R / λ` and no sign of `c` is assumed. For `b = 0` and `c = 0` the constant is that
+of
+`TauCeti.PDE.holderOnWith_preciseRepresentative_of_memLp_add_divergence_of_isUniformlyEllipticAE`.
+-/
+theorem
+    holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence_of_isUniformlyEllipticAE
+    {Omega : Opens (EuclideanSpace ℝ (Fin 1))} {u : W1p volume Omega 2}
+    {a : EuclideanSpace ℝ (Fin 1) → Matrix (Fin 1) (Fin 1) ℝ}
+    {b F : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)}
+    {c f : EuclideanSpace ℝ (Fin 1) → ℝ} {lam Lam beta gamma : ℝ}
+    {x₀ : EuclideanSpace ℝ (Fin 1)} {R : ℝ} {s : ℝ≥0∞} (hs : 1 ≤ s)
+    (h : IsUniformlyEllipticAE volume (ball x₀ R) a lam Lam)
+    (ha : AEStronglyMeasurable a (volume.restrict (ball x₀ R)))
+    (hb : AEStronglyMeasurable b (volume.restrict (ball x₀ R)))
+    (hc : AEStronglyMeasurable c (volume.restrict (ball x₀ R)))
+    (hbβ : ∀ x ∈ ball x₀ R, ‖b x‖ ≤ beta) (hcγ : ∀ x ∈ ball x₀ R, ‖c x‖ ≤ gamma)
+    (hR : ball x₀ R ⊆ Omega) (hf : IntegrableOn f (ball x₀ R))
+    (hF : MemLp F s (volume.restrict (ball x₀ R)))
+    (hu : ∀ φ : 𝓓(Omega, ℝ), energyFormH1 a b c u (W1p.ofTestFunctionₗ volume Omega 2 φ) =
+      (∫ x in Omega, f x * φ x) -
+        ∫ x in Omega, ⟪F x, ∇ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ) :
+    HolderOnWith ((3 * (Lam / lam) + 2 * (beta * R / lam) + 2 * (gamma * R ^ 2 / lam) + 2) *
+        Real.exp (2 * (beta * R / lam)) * R ^ (-(1 - 1 / s.toReal)) *
+        (√((∫ x in ball x₀ R, W1p.value u x ^ 2) / R) +
+          (R * (∫ x in ball x₀ R, |f x|) +
+            R ^ (1 - 1 / s.toReal) * (eLpNorm F s (volume.restrict (ball x₀ R))).toReal) /
+              lam)).toNNReal
+      (1 - 1 / s).toNNReal (preciseRepresentative volume (W1p.value u)) (ball x₀ (R / 2)) := by
+  rcases le_or_gt R 0 with hR0 | hR0
+  · rw [ball_eq_empty.2 (by linarith : R / 2 ≤ 0)]
+    exact holderOnWith_empty (X := EuclideanSpace ℝ (Fin 1)) _ _ _
+  have hBr := coe_intervalDomain_sub_add_eq_ball x₀
+  have hx : x₀ 0 - R < x₀ 0 + R := by linarith
+  have hB : intervalDomain (x₀ 0 - R) (x₀ 0 + R) ≤ Omega := fun x hx' => hR ((hBr R) ▸ hx')
+  -- The subinterval `(y, z) ⊇ B(x₀, R / 2)`, with `|ū z - ū y| ≤ 3 √(‖u‖²_{L²} / R)`.
+  obtain ⟨y, hy, z, hz, hδ⟩ := exists_mem_Ioo_mem_Ioo_abs_sub_le u hR0 hx hB
+  have hyz : y < z := by linarith [hy.2, hz.1]
+  have hJB : (intervalDomain y z : Set (EuclideanSpace ℝ (Fin 1))) ⊆ ball x₀ R := fun x hx' => by
+    rw [SetLike.mem_coe, mem_intervalDomain] at hx'
+    rw [← hBr R]
+    exact mem_intervalDomain.2 ⟨by linarith [hy.1, hx'.1], by linarith [hz.2, hx'.2]⟩
+  have hJ : intervalDomain y z ≤ Omega := fun x hx' => hR (hJB hx')
+  have hδ' : |(W1p.intervalTraceL hyz (intervalDomainEquivL y z 2 (W1p.restrictL hJ u))).2 -
+      (W1p.intervalTraceL hyz (intervalDomainEquivL y z 2 (W1p.restrictL hJ u))).1| ≤
+        3 * √((∫ x in ball x₀ R, W1p.value u x ^ 2) / R) := by
+    rwa [W1p.intervalTraceL_apply, intervalRepresentativeL_eq_intervalRepresentativeL_projIcc u hx
+      hyz hB hJ hy.1.le hz.2.le, intervalRepresentativeL_eq_intervalRepresentativeL_projIcc u hx
+      hyz hB hJ hy.1.le hz.2.le]
+  have hbeta : 0 ≤ beta := (norm_nonneg _).trans (hbβ x₀ (mem_ball_self hR0))
+  have hgamma : 0 ≤ gamma := (norm_nonneg _).trans (hcγ x₀ (mem_ball_self hR0))
+  have hd : z - y ≤ 2 * R := by linarith [hy.1, hz.2]
+  obtain ⟨hF1, hSJ⟩ := setIntegral_abs_comp_lineEquiv_le_and_le hs hF hyz hJB
+  have hG := setIntegral_abs_sub_mul_value_le u hR0 hR hcγ hf hyz hd hJB hJ
+  -- Points of `B(x₀, R / 2)` lie in `(y, z)` at distance at most `R` from each other.
+  have hxJ : ∀ {x : EuclideanSpace ℝ (Fin 1)}, x ∈ ball x₀ (R / 2) →
+      x 0 ∈ Ioo (x₀ 0 - R / 2) (x₀ 0 + R / 2) := fun hx' => by
+    rwa [← hBr, SetLike.mem_coe, mem_intervalDomain] at hx'
+  have hxI : ∀ {x : EuclideanSpace ℝ (Fin 1)}, x ∈ ball x₀ (R / 2) → x 0 ∈ Ioo y z :=
+    fun hx' => ⟨by linarith [hy.2, (hxJ hx').1], by linarith [hz.1, (hxJ hx').2]⟩
+  have hxyz : ∀ {x : EuclideanSpace ℝ (Fin 1)}, x ∈ ball x₀ (R / 2) → x 0 ∈ Icc y z :=
+    fun hx' => Ioo_subset_Icc_self (hxI hx')
+  -- `positivity` uses these to show the Hölder constant is nonnegative.
+  have hlam : 0 < lam := h.pos
+  have hLam : 0 ≤ Lam := h.pos.le.trans h.le
+  refine HolderOnWith.of_dist_le fun x hx x' hx' => ?_
+  rw [Real.coe_toNNReal _ (by positivity), ENNReal.coe_toNNReal_one_sub_div (by simpa using hs),
+    ENNReal.toReal_one,
+    eqOn_preciseRepresentative_value_intervalDomain hyz hJ u (mem_intervalDomain.2 (hxI hx)),
+    eqOn_preciseRepresentative_value_intervalDomain hyz hJ u (mem_intervalDomain.2 (hxI hx'))]
+  dsimp only
+  rw [projIcc_of_mem hyz.le (hxyz hx), projIcc_of_mem hyz.le (hxyz hx'), Real.dist_eq,
+    ← lineEquiv.symm.dist_map x x', lineEquiv_symm_apply, lineEquiv_symm_apply, Real.dist_eq]
+  refine (abs_intervalRepresentativeL_sub_le_of_lowerOrder hs h ha hb hc hbβ hcγ hf hF hu hyz hJB
+    hJ ⟨x 0, hxyz hx⟩ ⟨x' 0, hxyz hx'⟩).trans ?_
+  exact exp_mul_div_mul_add_div_mul_rpow_le hlam hLam hbeta hgamma hR0
+    (by linarith [hy.2, hz.1]) hd (sub_le_self _ (one_div_nonneg.2 ENNReal.toReal_nonneg))
+    (abs_nonneg _) hδ'
+    (integral_nonneg fun _ => abs_nonneg _) hF1 (integral_nonneg fun _ => abs_nonneg _)
+    ENNReal.toReal_nonneg hSJ (integral_nonneg fun _ => abs_nonneg _) hG (abs_nonneg _)
+    (abs_le.2 ⟨by linarith [(hxJ hx).1, (hxJ hx').2], by linarith [(hxJ hx).2, (hxJ hx').1]⟩)
 
 /-- **De Giorgi's theorem on the line with a right-hand side `f + F'`, `f ∈ L¹`, `F ∈ Lˢ`.** Let
 `u ∈ H¹(Ω)` be a weak solution of `-(a u')' = f + F'` on an open set `Ω` of the Euclidean line,
 tested against the test functions of `Ω`: `a(u, φ) = ∫_Ω f φ - ∫_Ω ⟪F, ∇φ⟫`. Let
 `B(x₀, R) ⊆ Ω`, let the `1 × 1` coefficient `a` be measurable and inverse-coercive with constants
 `λ, Λ` on `B(x₀, R)`, that is `λ ≤ a ≤ Λ` almost everywhere there, and let `f ∈ L¹(B(x₀, R))` and
-`F ∈ Lˢ(B(x₀, R))` with `1 ≤ s ≤ ∞`. Then, with `β = 1 - 1/s`, the precise representative of `u`
-is `β`-Hölder on `B(x₀, R/2)` with constant
+`F ∈ Lˢ(B(x₀, R))` with `1 ≤ s ≤ ∞`. Then, with `α = 1 - 1/s`, the precise representative of `u`
+is `α`-Hölder on `B(x₀, R/2)` with constant
 
-`(3 Λ / λ + 2) R^{-β} (√(‖u‖²_{L²(B(x₀, R))} / R) + (R ‖f‖_{L¹} + R^β ‖F‖_{Lˢ}) / λ)`,
+`(3 Λ / λ + 2) R^{-α} (√(‖u‖²_{L²(B(x₀, R))} / R) + (R ‖f‖_{L¹} + R^α ‖F‖_{Lˢ}) / λ)`,
 
 the norms of `f` and `F` being taken on `B(x₀, R)`. This is De Giorgi's estimate with a right-hand
 side (Gilbarg–Trudinger, Theorem 8.24) in dimension one, for every datum `f ∈ Lʳ`, `r ≥ 1`, which
 lies in `L¹` on the ball, and `F ∈ Lˢ`, `s > 1`, with the exponent `1 - 1/s`, the Morrey gain of
 `F`. At `s = ∞` the representative is Lipschitz, and at `s = 1` the estimate bounds its
-oscillation. -/
+oscillation. It is the case `b = 0`, `c = 0` of
+`holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence_of_isUniformlyEllipticAE`.
+-/
 theorem holderOnWith_preciseRepresentative_of_memLp_add_divergence_of_isUniformlyEllipticAE
     {Omega : Opens (EuclideanSpace ℝ (Fin 1))} {u : W1p volume Omega 2}
     {a : EuclideanSpace ℝ (Fin 1) → Matrix (Fin 1) (Fin 1) ℝ} {f : EuclideanSpace ℝ (Fin 1) → ℝ}
@@ -500,54 +768,10 @@ theorem holderOnWith_preciseRepresentative_of_memLp_add_divergence_of_isUniforml
             R ^ (1 - 1 / s.toReal) * (eLpNorm F s (volume.restrict (ball x₀ R))).toReal) /
               lam)).toNNReal
       (1 - 1 / s).toNNReal (preciseRepresentative volume (W1p.value u)) (ball x₀ (R / 2)) := by
-  rcases le_or_gt R 0 with hR0 | hR0
-  · rw [ball_eq_empty.2 (by linarith : R / 2 ≤ 0)]
-    exact holderOnWith_empty (X := EuclideanSpace ℝ (Fin 1)) _ _ _
-  have hBr := coe_intervalDomain_sub_add_eq_ball x₀
-  have hx : x₀ 0 - R < x₀ 0 + R := by linarith
-  have hB : intervalDomain (x₀ 0 - R) (x₀ 0 + R) ≤ Omega := fun x hx' => hR ((hBr R) ▸ hx')
-  -- The subinterval `(y, z) ⊇ B(x₀, R / 2)`, with `|ū z - ū y| ≤ 3 √(‖u‖² / R)`.
-  obtain ⟨y, hy, z, hz, hδ⟩ := exists_mem_Ioo_mem_Ioo_abs_sub_le u hR0 hx hB
-  have hyz : y < z := by linarith [hy.2, hz.1]
-  have hJB : (intervalDomain y z : Set (EuclideanSpace ℝ (Fin 1))) ⊆ ball x₀ R := fun x hx' => by
-    rw [SetLike.mem_coe, mem_intervalDomain] at hx'
-    rw [← hBr R]
-    exact mem_intervalDomain.2 ⟨by linarith [hy.1, hx'.1], by linarith [hz.2, hx'.2]⟩
-  have hJ : intervalDomain y z ≤ Omega := fun x hx' => hR (hJB hx')
-  have hend := intervalRepresentativeL_eq_intervalRepresentativeL_projIcc u hx hyz hB hJ
-    hy.1.le hz.2.le
-  have hδ' : |(W1p.intervalTraceL hyz (intervalDomainEquivL y z 2 (W1p.restrictL hJ u))).2 -
-      (W1p.intervalTraceL hyz (intervalDomainEquivL y z 2 (W1p.restrictL hJ u))).1| ≤
-        3 * √((∫ x in ball x₀ R, W1p.value u x ^ 2) / R) := by
-    rw [W1p.intervalTraceL_apply, hend, hend]
-    exact hδ
-  -- The Hölder exponent `β = 1 - 1 / s` is at most `1`.
-  have hβ : ((1 - 1 / s).toNNReal : ℝ) = 1 - 1 / s.toReal := by
-    rw [ENNReal.coe_toNNReal_one_sub_div (by simpa using hs), ENNReal.toReal_one]
-  have hβ1 : 1 - 1 / s.toReal ≤ 1 := sub_le_self _ (one_div_nonneg.2 ENNReal.toReal_nonneg)
-  have hA0 : 0 ≤ ∫ x in ball x₀ R, |f x| := integral_nonneg fun x => abs_nonneg _
-  have := h.pos
-  have := h.pos.le.trans h.le
-  -- Points of `B(x₀, R / 2)` lie in `(y, z)` at distance at most `R` from each other.
-  have hxJ : ∀ {x : EuclideanSpace ℝ (Fin 1)}, x ∈ ball x₀ (R / 2) →
-      x 0 ∈ Ioo (x₀ 0 - R / 2) (x₀ 0 + R / 2) := fun hx' => by
-    rwa [← hBr, SetLike.mem_coe, mem_intervalDomain] at hx'
-  have hxI : ∀ {x : EuclideanSpace ℝ (Fin 1)}, x ∈ ball x₀ (R / 2) → x 0 ∈ Ioo y z :=
-    fun hx' => ⟨by linarith [hy.2, (hxJ hx').1], by linarith [hz.1, (hxJ hx').2]⟩
-  have hxyz : ∀ {x : EuclideanSpace ℝ (Fin 1)}, x ∈ ball x₀ (R / 2) → x 0 ∈ Icc y z :=
-    fun hx' => Ioo_subset_Icc_self (hxI hx')
-  refine HolderOnWith.of_dist_le fun x hx x' hx' => ?_
-  rw [Real.coe_toNNReal _ (by positivity), hβ,
-    eqOn_preciseRepresentative_value_intervalDomain hyz hJ u (mem_intervalDomain.2 (hxI hx)),
-    eqOn_preciseRepresentative_value_intervalDomain hyz hJ u (mem_intervalDomain.2 (hxI hx'))]
-  dsimp only
-  rw [projIcc_of_mem hyz.le (hxyz hx), projIcc_of_mem hyz.le (hxyz hx'), Real.dist_eq,
-    ← lineEquiv.symm.dist_map x x', lineEquiv_symm_apply, lineEquiv_symm_apply, Real.dist_eq]
-  refine (abs_intervalRepresentativeL_sub_le_of_divergence hs h ha hf hF hu hyz hJB hJ
-    ⟨x 0, hxyz hx⟩ ⟨x' 0, hxyz hx'⟩).trans ?_
-  exact div_mul_add_div_mul_rpow_le h.pos (h.pos.le.trans h.le) hR0
-    (by linarith [hy.2, hz.1]) hβ1 (abs_nonneg _) hδ' hA0 ENNReal.toReal_nonneg (abs_nonneg _)
-    (abs_le.2 ⟨by linarith [(hxJ hx).1, (hxJ hx').2], by linarith [(hxJ hx).2, (hxJ hx').1]⟩)
+  simpa only [zero_mul, zero_div, mul_zero, add_zero, Real.exp_zero, mul_one] using
+    holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence_of_isUniformlyEllipticAE
+      (b := 0) (c := 0) (beta := 0) (gamma := 0) hs h ha aestronglyMeasurable_const
+      aestronglyMeasurable_const (fun _ _ => by simp) (fun _ _ => by simp) hR hf hF hu
 
 end PDE
 

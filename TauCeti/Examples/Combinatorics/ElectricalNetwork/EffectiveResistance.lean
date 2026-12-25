@@ -15,9 +15,8 @@ public import TauCeti.Examples.Combinatorics.ElectricalNetwork.HittingTime
 /-!
 # Series and parallel reductions
 
-Effective resistances of small networks, each read off an explicit potential that is harmonic
-away from the two terminals through `TauCeti.ElectricalNetwork.effResistance_eq_div`. They check
-the series and parallel laws of resistors, the metric properties of effective resistance and
+These small networks illustrate the series and parallel laws for effective resistance,
+the equality and strict cases of the triangle inequality, and the role of connectivity in
 Rayleigh's monotonicity law.
 
 * A single edge of conductance `c` has `R = 1 / c`: a resistor of resistance `1 / c`.
@@ -27,8 +26,10 @@ Rayleigh's monotonicity law.
   definition `R(a ↔ z) = 1 / c(a, z)` would give `1`.
 * On the unit 4-cycle, `R = 3/4` between neighbours, a unit resistor in parallel with three in
   series, and `R = 1` between opposite vertices, two paths of two unit resistors in parallel.
+  The walk between opposite vertices takes four steps on average in each direction.
 * On two vertices with no edge the grounded Laplacian is the `1 × 1` zero matrix, and the
-  effective resistance takes the junk value `0`.
+  effective resistance takes the junk value `0`. The product with the total weight vanishes
+  even though both mean hitting times are infinite.
 * The triangle inequality `R(x ↔ z) ≤ R(x ↔ y) + R(y ↔ z)` is an equality along the unit path
   through its middle vertex, a cut vertex, and is strict on the unit triangle, `2/3 < 4/3`.
 * Rayleigh's monotonicity law: adding the unit edge `02` to the unit path, which has
@@ -46,6 +47,7 @@ Rayleigh's monotonicity law.
 
 public section
 
+open MeasureTheory
 open scoped NNReal
 
 namespace TauCeti.Examples.ElectricalNetworkEffectiveResistance
@@ -73,7 +75,7 @@ theorem effResistance_singleEdge (c : ℝ≥0) : (singleEdge c).effResistance 0 
   rcases eq_or_ne c 0 with rfl | hc
   · refine ((singleEdge 0).effResistance_eq_zero_of_not_connected (fun h => ?_) 0 1).trans
       (by simp)
-    simpa [weight_def, singleEdge_cond] using
+    simpa [weight_eq_sum, singleEdge_cond] using
       weight_pos_of_preconnected (singleEdge 0) h.preconnected 0
   have hN : (singleEdge c).graph.Preconnected := by
     have h01 : (singleEdge c).graph.Adj 0 1 :=
@@ -132,6 +134,10 @@ theorem unitSquare_cond (i j : Fin 4) :
     unitSquare.cond i j = ![![0, 1, 0, 1], ![1, 0, 1, 0], ![0, 1, 0, 1], ![1, 0, 1, 0]] i j :=
   (rfl)
 
+/-- Each vertex of the unit square has weight two. -/
+theorem weight_unitSquare (x : Fin 4) : unitSquare.weight x = 2 := by
+  fin_cases x <;> norm_num [weight_eq_sum, Fin.sum_univ_four, unitSquare_cond]
+
 /-- The unit 4-cycle is connected. -/
 theorem unitSquare_preconnected : unitSquare.graph.Preconnected := by
   have h01 : unitSquare.graph.Adj 0 1 :=
@@ -172,6 +178,35 @@ theorem effResistance_unitSquare_zero_two : unitSquare.effResistance 0 2 = 1 := 
     Fin.sum_univ_four]
   norm_num [unitSquare_cond]
 
+/-- The mean round trip between opposite vertices of the unit square takes eight steps. -/
+theorem meanHittingTime_add_meanHittingTime_unitSquare :
+    unitSquare.walk.meanHittingTime (Measure.dirac 0) {2} +
+      unitSquare.walk.meanHittingTime (Measure.dirac 2) {0} = 8 := by
+  rw [meanHittingTime_add_meanHittingTime _ unitSquare_preconnected,
+    effResistance_unitSquare_zero_two]
+  norm_num [totalWeight_def, weight_unitSquare]
+
+/-- The mean time from `0` to `2` on the unit square is four steps. -/
+theorem meanHittingTime_unitSquare_zero_two :
+    unitSquare.walk.meanHittingTime (Measure.dirac 0) {2} = 4 := by
+  -- The current out of zero determines the sum of the two intermediate voltages.
+  have h := unitSquare.sum_cond_mul_voltage_sub_eq_one unitSquare_preconnected
+    (a := 0) (z := 2) (by decide)
+  rw [meanHittingTime_walk_eq_sum _ unitSquare_preconnected]
+  suffices ∑ x, unitSquare.weight x * unitSquare.voltage 0 2 x = 4 by
+    rw [this]
+    norm_num
+  norm_num [weight_unitSquare, Fin.sum_univ_four, unitSquare_cond, ← effResistance_def,
+    effResistance_unitSquare_zero_two] at h ⊢
+  linarith
+
+/-- The mean time from `2` to `0` on the unit square is four steps. -/
+theorem meanHittingTime_unitSquare_two_zero :
+    unitSquare.walk.meanHittingTime (Measure.dirac 2) {0} = 4 := by
+  rw [← ENNReal.add_right_inj (unitSquare.meanHittingTime_walk_ne_top unitSquare_preconnected 0 2),
+    meanHittingTime_add_meanHittingTime_unitSquare, meanHittingTime_unitSquare_zero_two]
+  norm_num
+
 /-! ### Two vertices with no edge -/
 
 /-- On two vertices with no edge, the Laplacian grounded at `1` is the `1 × 1` zero matrix. -/
@@ -180,38 +215,21 @@ theorem groundedLaplacian_noEdge : noEdge.groundedLaplacian 1 = 0 := by
   rw [groundedLaplacian_apply, Matrix.zero_apply]
   by_cases hxy : (x : Fin 2) = y
   · rw [← hxy, noEdge.laplacian_apply_self]
-    simp [weight_def]
+    simp [weight_eq_sum]
   · rw [noEdge.laplacian_apply_of_ne hxy]
     simp [noEdge_cond]
 
 /-- On two vertices with no edge, the effective resistance is the junk value `0`. -/
 theorem effResistance_noEdge : noEdge.effResistance 0 1 = 0 := by
   refine noEdge.effResistance_eq_zero_of_not_connected (fun h => ?_) 0 1
-  simpa [weight_def] using weight_pos_of_preconnected noEdge h.preconnected 0
+  simpa [weight_eq_sum] using weight_pos_of_preconnected noEdge h.preconnected 0
+
+/-- With no edge the total weight times the effective resistance is zero. -/
+theorem totalWeight_mul_effResistance_noEdge :
+    noEdge.totalWeight * noEdge.effResistance 0 1 = 0 := by
+  rw [effResistance_noEdge, mul_zero]
 
 /-! ### The triangle inequality -/
-
-/-- On the unit path, `R(0 ↔ 1) = 1`. -/
-theorem effResistance_unitPath_zero_one : unitPath.effResistance 0 1 = 1 := by
-  have hW : ∀ x ∉ ({0, 1} : Set (Fin 3)), unitPath.HarmonicAt ![1, 0, 0] x := by
-    intro x hx
-    fin_cases x
-    · simp at hx
-    · simp at hx
-    · norm_num [harmonicAt_def, Fin.sum_univ_three, unitPath_cond]
-  rw [unitPath.effResistance_eq_div unitPath_preconnected hW (by norm_num), Fin.sum_univ_three]
-  norm_num [unitPath_cond]
-
-/-- On the unit path, `R(1 ↔ 2) = 1`. -/
-theorem effResistance_unitPath_one_two : unitPath.effResistance 1 2 = 1 := by
-  have hW : ∀ x ∉ ({1, 2} : Set (Fin 3)), unitPath.HarmonicAt ![1, 1, 0] x := by
-    intro x hx
-    fin_cases x
-    · norm_num [harmonicAt_def, Fin.sum_univ_three, unitPath_cond]
-    · simp at hx
-    · simp at hx
-  rw [unitPath.effResistance_eq_div unitPath_preconnected hW (by norm_num), Fin.sum_univ_three]
-  norm_num [unitPath_cond]
 
 /-- **Equality in the triangle inequality**: along the unit path, through the cut vertex `1`,
 `R(0 ↔ 2) = 2 = R(0 ↔ 1) + R(1 ↔ 2)`. -/

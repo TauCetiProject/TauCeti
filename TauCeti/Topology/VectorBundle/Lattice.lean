@@ -527,7 +527,7 @@ theorem latticeMonodromyHom_eq_one {ι : Type*} [Finite ι] {s : ι → ∀ b, E
     (hLs : ∀ b, L b = AddSubgroup.closure (range fun i ↦ s i b)) (x : B) :
     latticeMonodromyHom hL x = 1 := by
   refine MonoidHom.ext fun γ ↦ Units.ext (LinearMap.ext fun a ↦ ?_)
-  rw [latticeMonodromyHom_apply, MonoidHom.one_apply, Units.val_one, Module.End.one_eq_id,
+  rw [latticeMonodromyHom_apply, one_apply, Units.val_one, Module.End.one_eq_id,
     LinearMap.id_apply]
   generalize γ.asHom = q
   obtain ⟨q⟩ := q
@@ -564,7 +564,7 @@ theorem exists_continuous_section_of_latticeMonodromyHom_eq_one [PathConnectedSp
   set e := (latticeProjFiberEquiv F L x).symm a
   have he (γ : FundamentalGroup B x) : hL.monodromy γ.toPath e = e := by
     have h := latticeMonodromyHom_apply hL x γ a
-    rw [hx, MonoidHom.one_apply, Units.val_one, one_apply_eq_self, latticeMonodromy_apply] at h
+    rw [hx, one_apply, Units.val_one, one_apply_eq_self, latticeMonodromy_apply] at h
     exact (latticeProjFiberEquiv F L x).eq_symm_apply.2 h.symm
   obtain ⟨s, hsx, hps⟩ := (hL.exists_section_iff_forall_monodromy_eq e).2 he
   have hproj (b : B) : (s b).val.proj = b := congrFun hps b

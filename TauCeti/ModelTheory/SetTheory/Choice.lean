@@ -43,6 +43,9 @@ has the rank of `M`, inside an element of `M`. Hence `A(λ) = E` for some ordina
 * `ZFSet.IsTransitive.exists_mem_isInjFunc_toZFSet`: **the well-ordering theorem in a transitive
   model of ZFC**, every element of the model injects into one of its ordinals by an injection in
   the model.
+* `ZFSet.IsTransitive.exists_mem_subset_isInjFunc`: in a transitive set satisfying Separation, a
+  relation from a set to an ordinal relating each element to some ordinal, and each ordinal to at
+  most one element, contains an injection belonging to the set.
 * `ZFSet.IsTransitive.realize_choice_of_forall_exists_mem_isInjFunc`: a transitive set satisfying
   Separation and Union, each of whose elements injects into an ordinal by an injection in the set,
   satisfies Choice.
@@ -432,6 +435,46 @@ private theorem le_of_mem_leastSelector {F f X z z' : ZFSet.{u}} (hfM : f ∈ M)
   have hfa' := hM.mem_trans ha' hfM
   exact Ordinal.toZFSet_subset_toZFSet_iff.1 <| hmin ⟨z', hM.mem_of_pair_mem_left hfa'⟩ hz'X
     ⟨_, hM.mem_of_pair_mem_right hfa⟩ ⟨_, hM.mem_of_pair_mem_right hfa'⟩ ha ha'
+
+include hsep in
+/-- **Injections from injective relations.** In a transitive set `M` satisfying Separation, let
+`R ∈ M` be a relation between a set `E` and a von Neumann ordinal `o`, that is a subset of
+`E × o`, relating each element of `E` to some ordinal and each ordinal to at most one element of
+`E`. Then `R` contains the graph of an injection of `E` into `o` belonging to `M`: the pairs
+`⟨a, β⟩ ∈ R` at which `β` is the least ordinal related to `a`. -/
+theorem IsTransitive.exists_mem_subset_isInjFunc {E R : ZFSet.{u}} {o : Ordinal.{u}} (hR : R ∈ M)
+    (hRE : R ⊆ prod E o.toZFSet) (htot : ∀ a ∈ E, ∃ b, pair a b ∈ R)
+    (hinj : ∀ a a' b, pair a b ∈ R → pair a' b ∈ R → a = a') :
+    ∃ f ∈ M, f ⊆ R ∧ IsInjFunc E o.toZFSet f := by
+  set f := R.sep fun w ↦ ∃ a b : M, w = pair (a : ZFSet.{u}) b ∧
+    ∀ c : M, pair (a : ZFSet.{u}) c ∈ R → (b : ZFSet.{u}) ⊆ c
+  have hfM : f ∈ M := hM.sep_mem_of_definable_of_separation hsep
+    (Set.Definable.ofPred_exists <| Set.Definable.ofPred_exists <|
+      (hM.definable_eq_pair _ _ _ _).inter <| Set.Definable.ofPred_forall <|
+        (hM.definable_pair_mem_const hR _ _).ofPred_imp (hM.definable_subset _ _ _)) hR
+  have hmemf {a b : ZFSet.{u}} : pair a b ∈ f ↔ pair a b ∈ R ∧ ∀ c, pair a c ∈ R → b ⊆ c := by
+    refine mem_sep.trans (and_congr_right fun h ↦ ⟨?_, fun hmin ↦ ?_⟩)
+    · rintro ⟨a', b', he, hmin⟩ c hc
+      obtain ⟨rfl, rfl⟩ := pair_inj.1 he
+      exact hmin ⟨c, hM.mem_of_pair_mem_right (hM.mem_trans hc hR)⟩ hc
+    · have habM := hM.mem_trans h hR
+      exact ⟨⟨a, hM.mem_of_pair_mem_left habM⟩, ⟨b, hM.mem_of_pair_mem_right habM⟩, rfl,
+        fun c hc ↦ hmin c hc⟩
+  have hfR : f ⊆ R := sep_subset
+  refine ⟨f, hfM, hfR, isInjFunc_iff.2 ⟨isFunc_iff_forall_mem.2 ⟨hfR.trans hRE,
+    fun a ha ↦ ?_, fun a _ b _ b' _ h h' ↦ ?_⟩, fun a a' b h h' ↦ hinj a a' b (hfR h) (hfR h')⟩⟩
+  · -- The least ordinal related to `a`.
+    have hmemo {c : ZFSet.{u}} (hc : pair a c ∈ R) : ∃ γ < o, γ.toZFSet = c :=
+      Ordinal.mem_toZFSet_iff.1 (pair_mem_prod.1 (hRE hc)).2
+    obtain ⟨b, hb⟩ := htot a ha
+    obtain ⟨β, -, rfl⟩ := hmemo hb
+    obtain ⟨β, hβ, hmin⟩ := WellFounded.has_min wellFounded_lt
+      {γ : Ordinal.{u} | pair a γ.toZFSet ∈ R} ⟨β, hb⟩
+    refine ⟨_, (pair_mem_prod.1 (hRE hβ)).2, hmemf.2 ⟨hβ, fun c hc ↦ ?_⟩⟩
+    obtain ⟨γ, -, rfl⟩ := hmemo hc
+    exact Ordinal.toZFSet_subset_toZFSet_iff.2 (not_lt.1 (hmin γ hc))
+  · -- Two least ordinals related to `a` are included in each other.
+    exact subset_antisymm ((hmemf.1 h).2 b' (hfR h')) ((hmemf.1 h').2 b (hfR h))
 
 include hsep hU in
 /-- **Choice from well-orderings in a transitive set.** If each element of a transitive set `M`

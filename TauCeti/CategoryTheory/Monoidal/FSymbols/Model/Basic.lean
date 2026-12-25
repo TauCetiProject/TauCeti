@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.EssentiallySmall
 public import Mathlib.CategoryTheory.Limits.Constructions.FiniteProductsOfBinaryProducts
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Data.Matrix.PEquiv
 public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily
@@ -42,11 +43,16 @@ structure without the pentagon is available for any pre-F-symbols; F-symbols
 * `TauCeti.FSymbols.Model.simple a`: one basis vector, in grade `a`. Morphisms out of and into
   `simple a` are vectors indexed by the grade-`a` basis
   (`TauCeti.FSymbols.Model.simpleHomEquiv`, `TauCeti.FSymbols.Model.homSimpleEquiv`).
+* `TauCeti.FSymbols.Model.changeEquivalence`: the models of two systems of pre-F-symbols with the
+  same fusion rules are equivalent categories, by the identity on graded bases and matrices
+  (`TauCeti.FSymbols.Model.changeFunctor`), and `R`-linearly so over a commutative ring.
 * `TauCeti.FSymbols.Model.isoBiproduct`: every object is the biproduct of copies of the simple
   objects, one for each of its basis vectors.
 * `TauCeti.FSymbols.Model.isSplitSimpleFamily_simple`: the simple objects form a split simple
   family: their endomorphisms are the scalars, there are no nonzero morphisms between distinct
   ones, and every object is a finite biproduct of them.
+* `TauCeti.FSymbols.Model.existsUnique_nonempty_iso_simple`: over a nontrivial ring, an object with
+  scalar endomorphisms is isomorphic to exactly one simple object.
 * Over a nontrivial ring the simple objects are pairwise non-isomorphic
   (`TauCeti.FSymbols.Model.isEmpty_simple_iso`), while over the zero ring every morphism is `0`.
 
@@ -146,10 +152,34 @@ theorem isoOfEquiv_hom_apply (e : ∀ a, X.basis a ≃ Y.basis a) (a : ι) :
     (isoOfEquiv e).hom a = (e a).toPEquiv.toMatrix :=
   (rfl)
 
+/-- If the target basis in a grade is subsingleton, every entry of the permutation-matrix hom is
+one. -/
+@[simp]
+theorem isoOfEquiv_hom_apply_of_subsingleton (e : ∀ a, X.basis a ≃ Y.basis a) (a : ι)
+    [Subsingleton (Y.basis a)] (i : X.basis a) (j : Y.basis a) :
+    (isoOfEquiv e).hom a i j = 1 := by
+  rw [isoOfEquiv_hom_apply, PEquiv.toMatrix_apply]
+  apply ite_eq_left
+  rw [Equiv.toPEquiv_apply]
+  congr
+  exact Subsingleton.elim _ _
+
 @[simp]
 theorem isoOfEquiv_inv_apply (e : ∀ a, X.basis a ≃ Y.basis a) (a : ι) :
     (isoOfEquiv e).inv a = (e a).symm.toPEquiv.toMatrix :=
   (rfl)
+
+/-- If the target basis in a grade is subsingleton, every entry of the permutation-matrix inverse
+is one. -/
+@[simp]
+theorem isoOfEquiv_inv_apply_of_subsingleton (e : ∀ a, X.basis a ≃ Y.basis a) (a : ι)
+    [Subsingleton (Y.basis a)] (i : Y.basis a) (j : X.basis a) :
+    (isoOfEquiv e).inv a i j = 1 := by
+  rw [isoOfEquiv_inv_apply, PEquiv.toMatrix_apply]
+  apply ite_eq_left
+  rw [Equiv.toPEquiv_apply]
+  congr
+  exact (e a).injective (Subsingleton.elim _ _)
 
 /-- The identity bijections give the identity isomorphism. -/
 @[simp]
@@ -344,6 +374,9 @@ variable [CommSemiring R] {N : FusionRules ι} {P : PreFSymbols R N}
 
 variable (P) in
 /-- The **simple object** `simple a` of the model: a single basis vector, in grade `a`. -/
+-- The body is exposed because the bases do not depend on the F-matrices, so that models of
+-- different F-symbols with the same fusion rules have the same unit object by definition.
+@[expose]
 def simple (a : ι) : Model P :=
   ⟨fun b ↦ {_x : PUnit.{u + 1} // b = a}⟩
 
@@ -388,11 +421,51 @@ theorem incl_comp_proj (p : Σ a, X.basis a) : incl X p ≫ proj X p = 𝟙 _ :=
   rw [Subsingleton.elim i j]
   simp [incl_apply, proj_apply, Matrix.mul_apply]
 
+section Change
+
+variable (P Q : PreFSymbols R N)
+
+/-- The functor between the models of two systems of pre-F-symbols with the same fusion rules that
+keeps the graded bases and the matrices. -/
+@[expose, simps]
+def changeFunctor : Model P ⥤ Model Q where
+  obj X := ⟨X.basis⟩
+  map f := f
+
+/-- The models of two systems of pre-F-symbols with the same fusion rules are equivalent as
+categories, by the identity on graded bases and matrices. -/
+@[expose, simps]
+def changeEquivalence : Model P ≌ Model Q where
+  functor := changeFunctor P Q
+  inverse := changeFunctor Q P
+  unitIso := Iso.refl _
+  counitIso := Iso.refl _
+  functor_unitIso_comp X := Category.id_comp (𝟙 ((changeFunctor P Q).obj X))
+
+end Change
+
 end CommSemiring
 
 section CommRing
 
 variable [CommRing R] {N : FusionRules ι} {P : PreFSymbols R N}
+
+section Change
+
+variable (P Q : PreFSymbols R N)
+
+instance : (changeFunctor P Q).Additive where
+  map_add := rfl
+
+instance : (changeFunctor P Q).Linear R where
+  map_smul _ _ := rfl
+
+instance : (changeEquivalence P Q).functor.Additive := inferInstanceAs (changeFunctor P Q).Additive
+
+instance : (changeEquivalence P Q).functor.Linear R :=
+  inferInstanceAs ((changeFunctor P Q).Linear R)
+
+end Change
 
 variable {X : Model P}
 
@@ -479,6 +552,12 @@ theorem homSimpleEquiv_symm_apply (a : ι) (v : X.basis a → R) (x : X.basis a)
     (i : (simple P a).basis a) : (homSimpleEquiv X a).symm v a x i = v x :=
   (rfl)
 
+/-- The vector of a composite into `simple a` is the grade-`a` matrix of the first morphism applied
+to the vector of the second. -/
+theorem homSimpleEquiv_comp (f : X ⟶ Y) (a : ι) (g : Y ⟶ simple P a) :
+    homSimpleEquiv X a (f ≫ g) = (f a).mulVec (homSimpleEquiv Y a g) :=
+  (rfl)
+
 /-- The endomorphisms of `simple a` are the scalars. -/
 theorem bijective_algebraMap_simple (a : ι) :
     Function.Bijective (algebraMap R (End (simple P a))) := by
@@ -495,13 +574,6 @@ theorem homOrthogonal_simple : HomOrthogonal (simple P) := fun a b hab ↦
     ext c i j
     exact absurd ((eq_of_simple_basis i).symm.trans (eq_of_simple_basis j)) hab⟩
 
-/-- Over a nontrivial ring, distinct simple objects are not isomorphic. -/
-theorem isEmpty_simple_iso [Nontrivial R] {a b : ι} (hab : a ≠ b) :
-    IsEmpty (simple P a ≅ simple P b) := by
-  refine ⟨fun e ↦ ?_⟩
-  have := (homOrthogonal_simple hab).elim e.hom 0
-  simpa [this] using congr_apply e.hom_inv_id a default default
-
 /-- The simple objects of the model form a split simple family: each has endomorphisms the
 scalars, there are no nonzero morphisms between distinct ones, and every object is a finite
 biproduct of them. -/
@@ -512,6 +584,17 @@ theorem isSplitSimpleFamily_simple : IsSplitSimpleFamily R (simple P) where
     let e := (Fintype.equivFin (Σ a, X.basis a)).symm
     exact ⟨_, inferInstance, fun k ↦ (e k).1,
       ⟨X.isoBiproduct ≪≫ (biproduct.whiskerEquiv e fun _ ↦ Iso.refl _).symm⟩⟩
+
+/-- Over a nontrivial ring, distinct simple objects are not isomorphic. -/
+theorem isEmpty_simple_iso [Nontrivial R] {a b : ι} (hab : a ≠ b) :
+    IsEmpty (simple P a ≅ simple P b) :=
+  ⟨fun e ↦ hab (isSplitSimpleFamily_simple.eq_of_iso e)⟩
+
+/-- Over a nontrivial commutative ring, an object of the model whose endomorphisms are the scalars
+is isomorphic to exactly one `simple a`. -/
+theorem existsUnique_nonempty_iso_simple [Nontrivial R] {X : Model P}
+    (hX : Function.Bijective (algebraMap R (End X))) : ∃! a, Nonempty (X ≅ simple P a) :=
+  isSplitSimpleFamily_simple.existsUnique_nonempty_iso hX
 
 end CommRing
 

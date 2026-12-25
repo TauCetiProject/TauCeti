@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.BracketNorm
 public import TauCeti.Algebra.Lie.InvariantForm.Positive
 public import Mathlib.Algebra.Lie.Semisimple.Basic
+import TauCeti.Algebra.Lie.Submodule.Decomposition
 
 /-!
 # The norm of the Lie bracket for an invariant inner product
@@ -139,7 +140,8 @@ theorem lieBracketNorm_toQuadraticMap_eq_iSup_of_isSemisimple [IsSemisimple ℝ 
         (fun X hX Y hY ↦ apply_lie_le_of_mem hpos I (le_ciSup hbdd ⟨I, hs.1⟩) hX hY)
         (ih hs.2)
   -- There are finitely many atoms, and their supremum is `L`.
-  have hfin := WellFoundedGT.finite_of_sSupIndep (IsSemisimple.sSupIndep_isAtom (R := ℝ) (L := L))
+  have hfin : {I : LieIdeal ℝ L | IsAtom I}.Finite :=
+    Set.finite_coe_iff.mp IsSemisimple.finite_atoms
   have htop : hfin.toFinset.sup _root_.id = ⊤ := by
     rw [Finset.sup_id_eq_sSup, Set.Finite.coe_toFinset, IsSemisimple.sSup_atoms_eq_top]
   refine QuadraticMap.lieBracketNorm_le_of_forall_apply_le hpos.nonneg
@@ -209,14 +211,12 @@ theorem exists_isAtom_lieBracketNorm_toQuadraticMap_eq (hrefl : B.IsRefl)
   have := B.isSemisimple_derivedSeries_one_of_anisotropic hrefl hpos.anisotropic hinv
   have hpos' := (QuadraticMap.lieBracketNorm_pos_iff hpos).mpr hL
   rw [lieBracketNorm_toQuadraticMap_eq_iSup hrefl hpos hinv] at hpos' ⊢
-  -- The supremum is positive, so there is an atom, and finitely many of them.
+  -- The supremum is positive, so there is an atom; there are finitely many of them.
   have : Nonempty {I : LieIdeal ℝ (derivedSeries ℝ L 1) // IsAtom I} := by
     by_contra h
     have := not_nonempty_iff.mp h
     rw [Real.iSup_of_isEmpty] at hpos'
     exact hpos'.false
-  have : Finite {I : LieIdeal ℝ (derivedSeries ℝ L 1) // IsAtom I} :=
-    (WellFoundedGT.finite_of_sSupIndep IsSemisimple.sSupIndep_isAtom).to_subtype
   obtain ⟨I, hI⟩ := exists_eq_ciSup_of_finite
     (f := fun I : {I : LieIdeal ℝ (derivedSeries ℝ L 1) // IsAtom I} ↦ (B.toQuadraticMap.comp
       ((derivedSeries ℝ L 1).incl.comp I.val.incl).toLinearMap).lieBracketNorm)
