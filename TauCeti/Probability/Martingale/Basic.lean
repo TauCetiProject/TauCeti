@@ -76,16 +76,20 @@ martingale — to an integrable power `p ≥ 1` gives a submartingale
 submartingale, multiplication by a nonnegative position known at an earlier date preserves the
 expectation inequality when both products are integrable
 (`MeasureTheory.Submartingale.integral_mul_le`).
-In particular, positions need not be bounded. For levels `b ≤ a`, the positive part of a real
-submartingale minus `a` lies below the conditional expectation of the positive part of its later
-value minus `b` (`MeasureTheory.Submartingale.max_sub_le_condExp`). A predictable height times a
-later martingale increment has mean zero when the product is integrable
+In particular, positions need not be bounded. A strategy holding one unit or nothing between times
+`r` and `t` gains on average at most the mean increment of the submartingale from `r` to `t`
+(`MeasureTheory.Submartingale.integral_sum_indicator_sub_le`). For levels `b ≤ a`, the positive
+part of a real submartingale minus `a` lies below the conditional expectation of the positive part
+of its later value minus `b` (`MeasureTheory.Submartingale.max_sub_le_condExp`). A predictable
+height times a later martingale increment has mean zero when the product is integrable
 (`MeasureTheory.Martingale.integral_mul_sub_eq_zero`), with a Banach-valued scalar-action form
 `MeasureTheory.Martingale.integral_smul_sub_eq_zero` and a form for any continuous bilinear pairing
 `MeasureTheory.Martingale.integral_bilin_sub_eq_zero`. Martingale values inherit deterministic
 norm bounds and, for `p ≥ 1`, Lᵖ integrability from later values
 (`MeasureTheory.Martingale.ae_norm_le_of_le`, `MeasureTheory.Martingale.memLp_of_le`), and for
 `p ≥ 1` their `Lᵖ` seminorms increase with time (`MeasureTheory.Martingale.eLpNorm_monotone`).
+If two processes differ by a martingale and the first has strongly measurable values, so does the
+second (`MeasureTheory.Martingale.stronglyMeasurable_of_sub`).
 A martingale value vanishes a.e. at any date whose filtration trim is not sigma-finite
 (`MeasureTheory.Martingale.ae_eq_zero_of_not_sigmaFinite`).
 Shorter increments with the same starting date inherit deterministic norm bounds
@@ -490,6 +494,13 @@ theorem Martingale.eLpNorm_monotone (hX : Martingale X ℱ μ) {p : ℝ≥0∞} 
   (eLpNorm_congr_ae (hX.condExp_ae_eq hst)).symm.trans_le (eLpNorm_condExp_le_eLpNorm (X t) hp)
 
 omit [CompleteSpace E] in
+/-- If two processes differ by a martingale and the first has strongly measurable values, then so
+does the second. Neither process needs to be adapted. -/
+theorem Martingale.stronglyMeasurable_of_sub {A B : ι → Ω → E} (hAB : Martingale (A - B) ℱ μ)
+    (hA : ∀ t, StronglyMeasurable (A t)) (t : ι) : StronglyMeasurable (B t) := by
+  simpa using (hA t).sub ((hAB.stronglyMeasurable t).mono (ℱ.le t))
+
+omit [CompleteSpace E] in
 /-- A martingale value vanishes almost everywhere if the measure trimmed to the filtration at
 that date is not sigma-finite. -/
 theorem Martingale.ae_eq_zero_of_not_sigmaFinite (hX : Martingale X ℱ μ) {i : ι}
@@ -574,6 +585,33 @@ theorem Submartingale.integral_mul_le [SigmaFiniteFiltration μ ℱ]
       exact mul_le_mul_of_nonneg_left hle hp
     _ = ∫ ω, μ[a * Y j | ℱ i] ω ∂μ := integral_congr_ae he.symm
     _ = _ := integral_condExp (ℱ.le i)
+
+/-- **A submartingale has bounded mean gains.** The mean gain of a strategy which holds one unit or
+nothing against a real submartingale, at increasing times from `r` to `t`, is at most the mean
+increment of the submartingale from `r` to `t`. -/
+theorem Submartingale.integral_sum_indicator_sub_le [SigmaFiniteFiltration μ ℱ]
+    (hY : Submartingale Y ℱ μ) {r t : ι} {n : ℕ} {s : ℕ → ι} {A : ℕ → Set Ω}
+    (hs : Monotone s) (hr : r ≤ s 0) (ht : s n ≤ t) (hA : ∀ k, MeasurableSet[ℱ (s k)] (A k)) :
+    ∫ ω, ∑ k ∈ Finset.range n, (A k).indicator (fun ω ↦ Y (s (k + 1)) ω - Y (s k) ω) ω ∂μ ≤
+      ∫ ω, Y t ω ∂μ - ∫ ω, Y r ω ∂μ := by
+  have hint (k : ℕ) : Integrable (fun ω ↦ Y (s (k + 1)) ω - Y (s k) ω) μ :=
+    (hY.integrable _).sub (hY.integrable _)
+  have hmono {i j : ι} (hij : i ≤ j) : ∫ ω, Y i ω ∂μ ≤ ∫ ω, Y j ω ∂μ := by
+    simpa using hY.setIntegral_le hij MeasurableSet.univ
+  rw [integral_finsetSum _ fun k _ ↦ (hint k).indicator (ℱ.le _ _ (hA k))]
+  calc ∑ k ∈ Finset.range n, ∫ ω, (A k).indicator (fun ω ↦ Y (s (k + 1)) ω - Y (s k) ω) ω ∂μ
+      ≤ ∑ k ∈ Finset.range n, (∫ ω, Y (s (k + 1)) ω ∂μ - ∫ ω, Y (s k) ω ∂μ) := by
+        gcongr with k
+        -- out of `A k`, the mean increment is nonnegative
+        have hc := hY.setIntegral_le (hs k.le_succ) (hA k).compl
+        have hsplit := integral_add_compl (ℱ.le _ _ (hA k)) (hint k)
+        rw [integral_indicator (ℱ.le _ _ (hA k)), ← integral_sub (hY.integrable _)
+          (hY.integrable _), ← hsplit, le_add_iff_nonneg_right,
+          integral_sub (hY.integrable _).integrableOn (hY.integrable _).integrableOn]
+        exact sub_nonneg.2 hc
+    _ = ∫ ω, Y (s n) ω ∂μ - ∫ ω, Y (s 0) ω ∂μ :=
+        Finset.sum_range_sub (fun k ↦ ∫ ω, Y (s k) ω ∂μ) n
+    _ ≤ ∫ ω, Y t ω ∂μ - ∫ ω, Y r ω ∂μ := sub_le_sub (hmono ht) (hmono hr)
 
 /-- **Positive parts of a submartingale in set integrals.** On a σ-finite filtration, the
 nonnegative integral of the positive part of a real submartingale over a set measurable at time

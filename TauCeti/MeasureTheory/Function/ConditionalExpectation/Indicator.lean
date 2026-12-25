@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -29,6 +30,10 @@ event. For an event of finite measure and a conditioning σ-algebra on which the
 squared norm of a function almost everywhere strongly measurable for the conditioning σ-algebra
 integrates to a bound on the second moment of that function over the event.
 If the bound is integrable, then the function is square integrable over the event.
+
+In an arbitrary measure space, the conditional expectation of a function pasted from two integrable
+functions along a conditioning event is pasted from their conditional expectations
+(`MeasureTheory.condExp_piecewise`).
 
 ## Provenance
 
@@ -93,6 +98,22 @@ theorem _root_.MeasureTheory.NullMeasurableSet.condExp_indicator_of_aestronglyMe
   rw [h_smul]
   exact condExp_smul_of_aestronglyMeasurable_right
     ((integrableOn_const hμA).integrable_indicator₀ hA) (h_smul ▸ hζA.integrable_indicator₀ hA) hζ
+
+omit [IsFiniteMeasure μ] in
+/-- The conditional expectation of a function pasted from `f` and `g` along an `m`-measurable set
+is pasted from the conditional expectations of `f` and `g`. -/
+theorem _root_.MeasureTheory.condExp_piecewise
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {f g : Ω → E} {S : Set Ω} [∀ ω, Decidable (ω ∈ S)] (hf : Integrable f μ)
+    (hg : Integrable g μ) (hS : MeasurableSet[m] S) :
+    μ[S.piecewise f g | m] =ᵐ[μ] S.piecewise (μ[f | m]) (μ[g | m]) := by
+  by_cases hm : m ≤ mΩ
+  swap
+  · simp only [condExp_of_not_le hm]
+    exact ae_of_all _ fun ω ↦ by simp [Set.piecewise]
+  simp only [← Set.indicator_add_compl_eq_piecewise]
+  exact (condExp_add (hf.indicator (hm _ hS)) (hg.indicator (hm _ hS.compl)) m).trans
+    ((condExp_indicator hf hS).add (condExp_indicator hg hS.compl))
 
 section SecondMoment
 

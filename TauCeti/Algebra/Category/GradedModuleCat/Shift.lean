@@ -23,6 +23,11 @@ The explicit internal shifts by opposite integers are inverse equivalences
 (`TauCeti.GradedModuleCat.shiftFunctorEquivalence`) and adjoint functors
 (`TauCeti.GradedModuleCat.shiftFunctorAdjunction`).
 
+Being isomorphic up to an internal shift is an equivalence relation
+(`TauCeti.GradedModuleCat.isoShiftSetoid`), so any family of graded modules contains a subfamily
+representing each member exactly once up to shift
+(`TauCeti.GradedModuleCat.exists_set_pairwise_isEmpty_iso_shiftObj`).
+
 ## References
 
 * Năstăsescu--Van Oystaeyen, *Methods of Graded Rings*, Section 2.3.
@@ -169,6 +174,43 @@ theorem shiftObj_induction (X : GradedModuleCat.{v} 𝒜)
   | zero => exact hiso hX ((shiftFunctorZeroIso 𝒜).app X).symm
   | succ n ih => exact hiso (hfwd ih) ((shiftFunctorAddIso 𝒜 n 1).app X)
   | pred n ih => exact hiso (hinv ih) ((shiftFunctorAddIso 𝒜 (-(n : ℤ)) (-1)).app X)
+
+/-! ### Isomorphism up to shift -/
+
+/-- The equivalence relation on graded modules of being isomorphic up to an internal shift. -/
+def isoShiftSetoid : Setoid (GradedModuleCat.{v} 𝒜) where
+  r M N := ∃ d, Nonempty (M ≅ N.shiftObj d)
+  iseqv :=
+    { refl := fun M ↦ ⟨0, ⟨((shiftFunctorZeroIso 𝒜).app M).symm⟩⟩
+      symm := by
+        rintro M N ⟨d, ⟨e⟩⟩
+        exact ⟨-d, ⟨(shiftFunctorEquivalence 𝒜 d).unitIso.app N ≪≫
+          (shiftFunctor (-d)).mapIso e.symm⟩⟩
+      trans := by
+        rintro M N P ⟨d, ⟨e⟩⟩ ⟨d', ⟨f⟩⟩
+        exact ⟨d' + d, ⟨e ≪≫ (shiftFunctor d).mapIso f ≪≫ (shiftFunctorAddIso 𝒜 d' d).app P⟩⟩ }
+
+variable {𝒜}
+
+/-- Two graded modules are related by `isoShiftSetoid` exactly when the first is isomorphic to an
+internal shift of the second. -/
+theorem isoShiftSetoid_iff {M N : GradedModuleCat.{v} 𝒜} :
+    isoShiftSetoid 𝒜 M N ↔ ∃ d, Nonempty (M ≅ N.shiftObj d) :=
+  Iff.rfl
+
+/-- **Representatives up to shift.** Every family of graded modules has a subfamily which is
+pairwise non-isomorphic up to internal shift and contains, up to shift, every member of the
+original family. -/
+theorem exists_set_pairwise_isEmpty_iso_shiftObj {I : Type*} (M : I → GradedModuleCat.{v} 𝒜) :
+    ∃ s : Set I, (∀ i, ∃ j : s, ∃ d, Nonempty (M i ≅ (M j).shiftObj d)) ∧
+      Pairwise fun i j : s ↦ ∀ d, IsEmpty (M i ≅ (M j).shiftObj d) := by
+  let r : Setoid I := (isoShiftSetoid 𝒜).comap M
+  refine ⟨Set.range (@Quotient.out I r), fun i ↦ ⟨⟨_, Set.mem_range_self (⟦i⟧ : Quotient r)⟩, ?_⟩,
+    ?_⟩
+  · exact isoShiftSetoid_iff.1 (r.symm (Quotient.mk_out (s := r) i))
+  · rintro ⟨_, q, rfl⟩ ⟨_, q', rfl⟩ hij d
+    refine ⟨fun e ↦ hij (Subtype.ext (congrArg Quotient.out ?_))⟩
+    exact Quotient.out_equiv_out.1 (isoShiftSetoid_iff.2 ⟨d, ⟨e⟩⟩)
 
 end TauCeti.GradedModuleCat
 
