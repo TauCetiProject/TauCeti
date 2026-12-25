@@ -82,16 +82,8 @@ theorem commute_affineDot_affineDot (r s : Fin n) (a b a' b' : I → k) :
 theorem commute_psi_affineDot (s : Fin (n - 1)) (r : Fin n) (a b : I → k)
     (h₀ : r ≠ strand s) (h₁ : r ≠ strandSucc s) :
     Commute (psi s) (affineDot P r a b) := by
-  have hs := Equiv.swap_apply_of_ne_of_ne h₀ h₁
-  have hdem (i : Fin n → I) :
-      demazure k (strand_ne_strandSucc s) (affineDotFamily r a b i) = 0 := by
-    apply (demazure_eq_zero_iff _).mpr
-    simp [affineDotFamily, hs]
-  rw [commute_iff_eq, affineDot, psi_mul_polynomialFamilyMap]
-  simp only [hdem, ite_self, ← Pi.zero_def, map_zero, sub_zero]
-  congr 2
-  funext i
-  simp [affineDotFamily, hs]
+  refine commute_psi_polynomialFamilyMap_of_rename_swap_eq s fun i => ?_
+  simp [affineDotFamily, Equiv.swap_apply_of_ne_of_ne h₀ h₁]
 
 /-- On each sequence idempotent, a polynomial in the affine dot evaluates at the affine
 coordinate of that sequence's colour. This also holds after applying an algebra homomorphism. -/
