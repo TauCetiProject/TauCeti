@@ -60,7 +60,7 @@ structure IsWeakArithmeticForm (k : ℤ)
   /-- The value scales by `u⁻ᵏ` under a change of variables. -/
   hasWeight : ∀ A : CommAlgCat.{u} K, HasWeight k (f A)
   /-- The value commutes with every base change. -/
-  map : ∀ {A B : CommAlgCat.{u} K} (φ : A →ₐ[K] B)
+  apply_map : ∀ {A B : CommAlgCat.{u} K} (φ : A →ₐ[K] B)
     (X : MuMarkedWeierstrassCurve A N), f B (X.map φ) = φ (f A X)
 
 namespace IsWeakArithmeticForm
@@ -70,30 +70,30 @@ variable {f g : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A}
 /-- The zero rule has every weight. -/
 theorem zero : IsWeakArithmeticForm (K := K) (N := N) k 0 where
   hasWeight _ := hasWeight_zero k
-  map φ _ := (map_zero φ).symm
+  apply_map φ _ := (map_zero φ).symm
 
 /-- The rule with constant value `1` has weight `0`. -/
 theorem one : IsWeakArithmeticForm (K := K) (N := N) 0 1 where
   hasWeight _ := hasWeight_one
-  map φ _ := (map_one φ).symm
+  apply_map φ _ := (map_one φ).symm
 
 /-- The sum of two weak arithmetic modular forms of the same weight. -/
 theorem add (hf : IsWeakArithmeticForm k f) (hg : IsWeakArithmeticForm k g) :
     IsWeakArithmeticForm k (f + g) where
   hasWeight A := (hf.hasWeight A).add (hg.hasWeight A)
-  map φ X := by simp [hf.map, hg.map]
+  apply_map φ X := by simp [hf.apply_map, hg.apply_map]
 
 /-- A scalar multiple of a weak arithmetic modular form. -/
 theorem smul (hf : IsWeakArithmeticForm k f) (a : K) : IsWeakArithmeticForm k (a • f) where
   hasWeight A := hasWeight_iff.mpr fun C X ↦ by
     simp only [Pi.smul_apply, (hf.hasWeight A).apply_smul, mul_smul_comm]
-  map φ X := by simp [hf.map]
+  apply_map φ X := by simp [hf.apply_map]
 
 /-- The product of weak arithmetic modular forms of weights `k` and `l` has weight `k + l`. -/
 theorem mul (hf : IsWeakArithmeticForm k f) (hg : IsWeakArithmeticForm l g) :
     IsWeakArithmeticForm (k + l) (f * g) where
   hasWeight A := (hf.hasWeight A).mul (hg.hasWeight A)
-  map φ X := by simp [hf.map, hg.map]
+  apply_map φ X := by simp [hf.apply_map, hg.apply_map]
 
 end IsWeakArithmeticForm
 
@@ -127,7 +127,7 @@ theorem IsWeakArithmeticForm.of_curve {f : ∀ A : CommAlgCat.{u} K, Weierstrass
     IsWeakArithmeticForm (N := N) k fun A X ↦ f A X.curve where
   hasWeight A := hasWeight_iff.mpr fun C X ↦ by
     rw [MuMarkedWeierstrassCurve.smul_curve, (hf A).apply_smul]
-  map φ X := by rw [MuMarkedWeierstrassCurve.map_curve, hmap]
+  apply_map φ X := by rw [MuMarkedWeierstrassCurve.map_curve, hmap]
 
 /-- The coefficient `c₄` is a weak arithmetic modular form of weight `4`. -/
 theorem isWeakArithmeticForm_c₄ :

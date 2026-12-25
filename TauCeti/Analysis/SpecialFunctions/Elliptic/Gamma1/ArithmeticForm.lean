@@ -202,16 +202,15 @@ private noncomputable def familyY (γ : SL(2, ℤ)) : periodicCuspMeromorphicSub
 /-- The marked point lies on the curve of the family. -/
 private theorem familyCurve_equation (hN : N ≠ 1) (γ : SL(2, ℤ)) :
     (familyCurve N).toAffine.Equation (familyX N γ) (familyY N γ) := by
-  refine (WeierstrassCurve.Affine.equation_iff ..).mpr (ext_eval fun z ↦ ?_)
-  have h := (WeierstrassCurve.Affine.equation_iff ..).mp
-    (z.periodPair.equation_weierstrassP (denom_div_notMem_lattice hN γ z))
-  simp only [weierstrassCurve_a₁, weierstrassCurve_a₂, weierstrassCurve_a₃, weierstrassCurve_a₄,
-    weierstrassCurve_a₆] at h
-  simp only [familyY, one_div, SetLike.mk_smul_mk, SubmonoidClass.mk_pow, familyCurve, familyX,
-    zero_mul, add_zero, eval_apply, Pi.pow_apply, Pi.smul_apply, smul_eq_mul, AddMemClass.coe_add,
-    MulMemClass.coe_mul, NegMemClass.coe_neg, neg_mul, Algebra.smul_mul_assoc, Pi.add_apply,
-    Pi.neg_apply, Pi.mul_apply]
-  linear_combination h
+  rw [WeierstrassCurve.Affine.Equation]
+  refine ext_eval fun z ↦ ?_
+  have h : z.periodPair.weierstrassCurve.toAffine.Equation
+      (eval z (familyX N γ)) (eval z (familyY N γ)) := by
+    simpa [familyX, familyY, div_eq_inv_mul] using
+      z.periodPair.equation_weierstrassP (denom_div_notMem_lattice hN γ z)
+  rwa [← familyCurve_map (N := N), WeierstrassCurve.Affine.Equation,
+    WeierstrassCurve.Affine.map_polynomial, ← AlgHom.coe_toRingHom,
+    Polynomial.map_mapRingHom_evalEval, AlgHom.coe_toRingHom, ← map_zero (eval z)] at h
 
 /-- The division polynomials of the family at the marked point vanish exactly where the multiples of
 the point do. -/
@@ -288,7 +287,7 @@ theorem IsWeakArithmeticForm.isWeakForm_analyticAvatar (hf : IsWeakArithmeticFor
       f (.of ℂ (periodicCuspMeromorphicSubalgebra N)) X).property using 1
     ext z
     rw [hf.slash_analyticAvatar_apply, ← hX]
-    have h := hf.map (A := .of ℂ (periodicCuspMeromorphicSubalgebra N)) (B := .of ℂ ℂ)
+    have h := hf.apply_map (A := .of ℂ (periodicCuspMeromorphicSubalgebra N)) (B := .of ℂ ℂ)
       (periodicCuspMeromorphicSubalgebra.eval z) X
     rw [periodicCuspMeromorphicSubalgebra.eval_apply] at h
     simp [h]
