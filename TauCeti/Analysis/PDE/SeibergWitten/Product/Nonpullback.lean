@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 import TauCeti.Geometry.Manifold.VectorField.AddCircle
 
 /-!
-# No unperturbed Seiberg–Witten solutions on `(ℝ / pℤ) × Y` for nonpullback `Spinᶜ` structures
+# Unperturbed Seiberg–Witten solutions on `(ℝ / pℤ) × Y` under a spinor curvature identity
 
 Let `Y` be a closed connected three-manifold and `X = (ℝ / pℤ) × Y`, with a Riemannian metric for
 which the unit vector field `∂ₛ = (1, 0)` of the circle factor is parallel, such as a product
@@ -21,8 +21,17 @@ and suppose that `∫_X f₀ ∧ f₀ ≥ 0` for the real curvature form `f₀` 
 (`CovariantDerivative.IsHermitianLine.integralTopForm_lineCurvatureForm_wedge_self_eq`). By
 Chern–Weil theory this integral is `4π² ⟨c₁(U)², [X]⟩`, which is not proved here.
 
-This file shows that a solution `(A, ψ)` of the unperturbed Seiberg–Witten equations, with `A` any
-unitary connection on `U`, forces the `Spinᶜ` structure to be pulled back from `Y`:
+The spinor bundle enters as a Clifford module bundle `V` with a metric connection `∇` compatible
+with Clifford multiplication, whose curvature satisfies `R(∂ₛ, v) ψ = (1 / 2) f(∂ₛ, v) J ψ` on the
+section `ψ`, where `f` is the real curvature form of a unitary connection `A` on `U`. For the spinor
+bundle of the `Spinᶜ` structure, `J` is multiplication by `i` and `∇` is the connection induced by
+`A` and the Levi-Civita connection; the identity for its curvature is a hypothesis here. The
+connection `A` and the section `ψ` are arbitrary, and no connection on `U` with curvature vanishing
+along `∂ₛ` is assumed to exist.
+
+This file shows that a solution `(A, ψ)` of the unperturbed Seiberg–Witten equations satisfying this
+curvature identity, with `A` any unitary connection on `U`, forces the `Spinᶜ` structure to be
+pulled back from `Y`:
 
 * by the integrated energy identity, the real curvature form `f` of `A` has `ι_{∂ₛ} f = 0`
   (`TauCeti.SeibergWitten.interior_lineCurvatureForm_eq_zero_of_diracOperator_eq_zero`);
@@ -31,25 +40,19 @@ unitary connection on `U`, forces the `Spinᶜ` structure to be pulled back from
   (`TauCeti.SpinCStructure.exists_equiv_pullback_snd_of_interior_eq_zero`).
 
 Equivalently, when `∫_X f₀ ∧ f₀ ≥ 0` and the first Chern class of `U` is not pulled back from `Y`,
-the unperturbed equations have no smooth solution. The case `ψ = 0` of a reducible solution is
-included.
-
-The spinor bundle enters as a Clifford module bundle `V` with a metric connection `∇` compatible
-with Clifford multiplication, whose curvature satisfies `R(∂ₛ, v) ψ = (1 / 2) f(∂ₛ, v) J ψ` on the
-section `ψ`. For the spinor bundle of the `Spinᶜ` structure, `J` is multiplication by `i` and `∇` is
-the connection induced by `A` and the Levi-Civita connection; the identity for its curvature is a
-hypothesis here. The connection `A` and the section `ψ` are arbitrary, and no connection on `U`
-with curvature vanishing along `∂ₛ` is assumed to exist.
+the unperturbed equations have no smooth solution on any Clifford module bundle whose connection
+satisfies the curvature identity above. The case `ψ = 0` of a reducible solution is included.
 
 ## Main results
 
 * `TauCeti.SeibergWitten.interior_lineCurvatureForm_eq_zero_of_diracOperator_eq_zero`: over a closed
-  oriented Riemannian four-manifold with a parallel unit field `T`, the curvature form of a solution
-  has `ι_T f = 0`.
+  oriented Riemannian four-manifold with a parallel unit field `T`, for a Hermitian line with
+  `∫ f₀ ∧ f₀ ≥ 0`, the curvature form of a solution satisfying the curvature identity
+  `R(T, v) σ = (1 / 2) f(T, v) J σ` has `ι_T f = 0`.
 * `TauCeti.SeibergWitten.`
   `uliftIntegralCohomologyEquiv_eulerClass_mem_range_of_diracOperator_eq_zero`: over
-  `(ℝ / pℤ) × Y`, the first Chern class of the determinant line of a solution is pulled back from
-  `Y`.
+  `(ℝ / pℤ) × Y`, the first Chern class of the determinant line of a solution satisfying the
+  curvature identity `R(∂ₛ, v) σ = (1 / 2) f(∂ₛ, v) J σ` is pulled back from `Y`.
 * `TauCeti.SeibergWitten.exists_diracOperator_ne_zero_of_notMem_range`: if that class is not pulled
   back from `Y`, no section `σ` satisfying the curvature equation and the curvature identity
   `R(∂ₛ, v) σ = (1 / 2) f(∂ₛ, v) J σ` solves the Dirac equation.
@@ -211,6 +214,20 @@ variable [RiemannianBundle (fun x : AddCircle p × Y ↦ TangentSpace (𝓘(ℝ)
 
 include hc hskew hcomp hcov hcl hT hTpar hT1 hU₀ hpos hF hσ hR hq hJU
 
+omit hJU in
+include hU in
+/-- The curvature form of an unperturbed Seiberg–Witten solution on `(ℝ / pℤ) × Y` has no component
+along the circle direction `∂ₛ = (1, 0)`: the case `T = ∂ₛ` of
+`TauCeti.SeibergWitten.interior_lineCurvatureForm_eq_zero_of_diracOperator_eq_zero`. -/
+private theorem interior_one_zero_lineCurvatureForm_eq_zero
+    (hD : ∀ x, cov.diracOperator c σ x = 0) :
+    RoughForm.interior (I := 𝓘(ℝ).prod I) (M := AddCircle p × Y) (F := ℝ)
+      (fun _ ↦ ((1 : ℝ), (0 : E))) (covU.lineCurvatureForm JU) = 0 :=
+  funext hT ▸ interior_lineCurvatureForm_eq_zero_of_diracOperator_eq_zero hc hskew hcomp hcov hcl
+    ((AddCircle.contMDiff_totalSpaceMk_tangentSpaceProdEquiv_symm_one_zero p).congr fun x ↦
+      congrArg (TotalSpace.mk x) ((hT x).trans (tangentSpaceProdEquiv_symm_apply x _).symm))
+    hTpar hT1 hU hU₀ o hpos hF hσ hR hq hD
+
 attribute [local instance 1100] ModuleCat.instLinear in
 /-- **The determinant class of an unperturbed Seiberg–Witten solution is pulled back from `Y`.** Let
 `Y` be closed and path-connected, with `(ℝ / pℤ) × Y` an oriented four-manifold, with a Riemannian
@@ -231,11 +248,8 @@ theorem uliftIntegralCohomologyEquiv_eulerClass_mem_range_of_diracOperator_eq_ze
         (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) (TopCat.of Y)) 2).hom :=
   open IsHermitianLine in
   uliftIntegralCohomologyEquiv_eulerClass_mem_range_singularCohomologyMap_snd_of_interior_eq_zero
-    hU oU hJU <| funext hT ▸ interior_lineCurvatureForm_eq_zero_of_diracOperator_eq_zero
-      hc hskew hcomp hcov hcl
-      ((AddCircle.contMDiff_totalSpaceMk_tangentSpaceProdEquiv_symm_one_zero p).congr fun x ↦
-        congrArg (TotalSpace.mk x) ((hT x).trans (tangentSpaceProdEquiv_symm_apply x _).symm))
-      hTpar hT1 hU hU₀ o hpos hF hσ hR hq hD
+    hU oU hJU <| interior_one_zero_lineCurvatureForm_eq_zero hc hskew hcomp hcov hcl hT hTpar hT1
+      hU hU₀ o hpos hF hσ hR hq hD
 
 attribute [local instance 1100] ModuleCat.instLinear in
 /-- **No unperturbed Seiberg–Witten solutions for a determinant class that is not pulled back.** Let
@@ -287,10 +301,8 @@ theorem exists_equiv_pullback_snd_of_diracOperator_eq_zero [PathConnectedSpace Y
   have : SecondCountableTopology H := I.secondCountableTopology
   have : SecondCountableTopology Y := ChartedSpace.secondCountable_of_sigmaCompact H Y
   SpinCStructure.exists_equiv_pullback_snd_of_interior_eq_zero I s t oW hst hU oU hJU
-    (funext hT ▸ interior_lineCurvatureForm_eq_zero_of_diracOperator_eq_zero hc hskew hcomp hcov hcl
-      ((AddCircle.contMDiff_totalSpaceMk_tangentSpaceProdEquiv_symm_one_zero p).congr fun x ↦
-        congrArg (TotalSpace.mk x) ((hT x).trans (tangentSpaceProdEquiv_symm_apply x _).symm))
-      hTpar hT1 hU hU₀ o hpos hF hσ hR hq hD) ht
+    (interior_one_zero_lineCurvatureForm_eq_zero hc hskew hcomp hcov hcl hT hTpar hT1 hU hU₀ o hpos
+      hF hσ hR hq hD) ht
 
 end Product
 

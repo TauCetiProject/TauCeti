@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.DifferentialOperator
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Split.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Square
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Weitzenbock
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthonormalBasis
@@ -38,7 +37,7 @@ for the Riemannian volume `dV`
 a curvature term. Since `T` is parallel, `c(T)` commutes with `∇_T`, so the commutator
 `∇_T B_T - B_T ∇_T` is that of `∇_T` with `D`, which is `∑ᵢ c(eᵢ) R(T, eᵢ)` for any orthonormal
 basis `(eᵢ)` of the tangent space
-(`CovariantDerivative.covariantDerivative_diracOperator_sub_diracOperator_covariantDerivative`).
+(`CovariantDerivative.covariantDerivative_transverseDiracOperator_sub_eq_sum`).
 This gives the identity its curvature form
 (`CovariantDerivative.IsMetricCompatible.integral_norm_diracOperator_sq_eq_sum_curvatureTensor`).
 For a harmonic spinor, `D σ = 0`, it expresses the vanishing of the sum of the three terms.
@@ -352,23 +351,9 @@ theorem integral_norm_diracOperator_sq_eq_sum_curvatureTensor (hcov : cov.IsMetr
   rw [integral_norm_diracOperator_sq_eq hc hskew hcomp hcov hcl hTs hTpar hT1 hσ hσc]
   congr 1
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  have hTσ : CMDiff ∞ (T% (fun y ↦ cov σ y (T y))) := cov.contMDiff_apply hTs (by simpa using hσ)
-  -- `c(T)` commutes with `∇_T`, so `[∇_T, B_T] = [∇_T, D]`.
-  have hB : cov (cov.transverseDiracOperator c T σ) x (T x) =
-      cov (cov.diracOperator c σ) x (T x) -
-        c x (T x) (cov (fun y ↦ cov σ y (T y)) x (T x)) := by
-    have hD := (cov.contMDiff_diracOperator hc hσ).mdifferentiableAt (x := x) (by simp)
-    have hcT := (contMDiff_clifford_apply hc hTs hTσ).mdifferentiableAt (x := x) (by simp)
-    have h : cov.transverseDiracOperator c T σ =
-        cov.diracOperator c σ - fun y ↦ c y (T y) (cov σ y (T y)) :=
-      funext fun y ↦ cov.transverseDiracOperator_def c T σ y
-    rw [h, cov.isCovariantDerivativeOnUniv.sub hD hcT, sub_apply, hcomp T _ hTs hTσ x (T x),
-      hTpar x]
-    simp
   dsimp only
-  rw [hB, cov.transverseDiracOperator_def, sub_sub_sub_cancel_right,
-    cov.covariantDerivative_diracOperator_sub_diracOperator_covariantDerivative c
-      (leviCivitaConnection I M) (isMetricCompatible_leviCivitaConnection I) hσ
+  rw [cov.covariantDerivative_transverseDiracOperator_sub_eq_sum c (leviCivitaConnection I M)
+      (isMetricCompatible_leviCivitaConnection I) hσ
       (fun hv hs ↦ (contMDiff_clifford_apply hc hv hs).mdifferentiableAt (by simp))
       (fun hv hs w ↦ hcomp _ _ hv hs x w) (by rw [torsion_leviCivitaConnection_eq_zero I]; rfl)
       hTs (hTpar x) (b x)]
