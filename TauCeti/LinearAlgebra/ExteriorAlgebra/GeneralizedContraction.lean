@@ -294,16 +294,10 @@ theorem generalizedContractLeft_ιMulti (φ : M →ₗ[R] N) {n : ℕ} (v : Fin 
   induction n with
   | zero => simp
   | succ n ih =>
-    have hrem (i : Fin (n + 1)) : ExteriorAlgebra.ιMulti R (n + 1) (i.succ.removeNth v) =
-        ExteriorAlgebra.ι R (v 0) *
-          ExteriorAlgebra.ιMulti R n (i.removeNth (Matrix.vecTail v)) := by
-      rw [ExteriorAlgebra.ιMulti_succ_apply]
-      congr 2
-      ext j
-      simp [Matrix.vecTail, Fin.removeNth_apply, Fin.succ_succAbove_succ]
     rw [ExteriorAlgebra.ιMulti_succ_apply, generalizedContractLeft_ι_mul, ih,
       Fin.sum_univ_succ (n := n + 1), map_sum]
-    simp only [map_smul, LinearMap.lTensor_tmul, LinearMap.mulLeft_apply, hrem,
+    simp only [map_smul, LinearMap.lTensor_tmul, LinearMap.mulLeft_apply,
+      ExteriorAlgebra.ιMulti_succ_removeNth_succ,
       sub_eq_add_neg, ← Finset.sum_neg_distrib, Matrix.vecTail, Function.comp_def]
     congr 1
     · simp only [Fin.val_zero, pow_zero, one_smul, Fin.removeNth_zero, Fin.tail_def]

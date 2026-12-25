@@ -438,16 +438,11 @@ theorem contractLeft_ιMulti (d : Module.Dual R M) {n : ℕ} (v : Fin (n + 1) �
   induction n with
   | zero => simp [Algebra.algebraMap_eq_smul_one]
   | succ n ih =>
-    have hrem (i : Fin (n + 1)) : ExteriorAlgebra.ιMulti R (n + 1) (i.succ.removeNth v) =
-        ExteriorAlgebra.ι R (v 0) *
-          ExteriorAlgebra.ιMulti R n (i.removeNth (Matrix.vecTail v)) := by
-      rw [ExteriorAlgebra.ιMulti_succ_apply]
-      congr 2
-      ext j
-      simp [Matrix.vecTail, Fin.removeNth_apply, Fin.succ_succAbove_succ]
     rw [ExteriorAlgebra.ιMulti_succ_apply, contractLeft_ι_mul, ih, Fin.sum_univ_succ (n := n + 1),
       Finset.mul_sum]
-    simp [hrem, pow_succ, sub_eq_add_neg, Matrix.vecTail, Fin.tail,
+    simp_rw [ExteriorAlgebra.ιMulti_succ_removeNth_succ]
+    simp [pow_succ, sub_eq_add_neg, Matrix.vecTail,
+      Fin.tail,
       Function.comp_def]
 
 end TauCeti.ExteriorAlgebra
