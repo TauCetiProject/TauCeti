@@ -66,8 +66,8 @@ These are adapted from `New.Filling.toRows₂_gram_framePair_isotropicFramePair`
 
 The isotropic frame `e` is `TauCeti.besselIsotropicFrameMatrix`, the pair `(e, γ e)` is
 `TauCeti.besselIsotropicFramePairMatrix`, and the vectors orthogonal to `e` and `γ e` form
-`TauCeti.besselIsotropicFramePerp`. For `γ` in the unitary group of the split form they are the `y`
-such that the `e*`-coordinates of `y` and of `γ⁻¹ y` vanish
+`TauCeti.besselIsotropicFramePerp`, for the split form of any `T`. For `γ` in the unitary group of
+the split form they are the `y` such that the `e*`-coordinates of `y` and of `γ⁻¹ y` vanish
 (`TauCeti.mem_besselIsotropicFramePerp_iff_apply_eStar`). This is adapted from
 `New.orthogonal_isotropicFramePair_iff` (`src/New/Spanning/Unfolding/Link.lean`) in
 lsernau/grh-lean at the commit linked above.
@@ -416,6 +416,54 @@ of `w`. -/
 
 end FramePair
 
+section IsotropicFramePerp
+
+variable {K : Type*} [CommSemiring K] [StarRing K] [Fintype κ]
+
+/-- The vectors orthogonal to the isotropic frame vectors `e_a` and their images `γ e_a`, for the
+split form with any middle block `T`. Unlike in `besselFramePerp`, orthogonality to `z` and `γ z` is
+not required. -/
+def besselIsotropicFramePerp (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K)
+    (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) :
+    Submodule K (BesselIndex ϱ κ → K) :=
+  LinearMap.ker (((besselIsotropicFramePairMatrix γ)ᴴ * splitGram ϱ T).mulVecLin)
+
+/-- The isotropic frame complement is the kernel of the joint orthogonality equations. -/
+theorem besselIsotropicFramePerp_eq_ker (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K)
+    (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) :
+    besselIsotropicFramePerp T γ =
+      LinearMap.ker (((besselIsotropicFramePairMatrix γ)ᴴ * splitGram ϱ T).mulVecLin) := (rfl)
+
+/-- A vector lies in the isotropic frame complement exactly when it is orthogonal to each of the
+two isotropic frames: one row block of equations per frame. -/
+@[simp] theorem mem_besselIsotropicFramePerp_iff {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K}
+    {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K} {y : BesselIndex ϱ κ → K} :
+    y ∈ besselIsotropicFramePerp T γ ↔
+      ((besselIsotropicFrameMatrix (ϱ := ϱ))ᴴ * splitGram ϱ T) *ᵥ y = 0 ∧
+      ((γ * besselIsotropicFrameMatrix (ϱ := ϱ) (κ := κ) (K := K))ᴴ * splitGram ϱ T) *ᵥ y = 0 := by
+  simp only [besselIsotropicFramePerp_eq_ker, LinearMap.mem_ker, Matrix.mulVecLin_apply,
+    besselIsotropicFramePairMatrix_def, conjTranspose_fromCols_eq_fromRows_conjTranspose,
+    fromRows_mul, fromRows_mulVec, ← Sum.elim_zero_zero, Sum.elim_eq_iff]
+
+/-- For a translate `g` in the unitary group of the split form, a vector `y` lies in the isotropic
+frame complement exactly when the `e*`-coordinates of both `y` and `g⁻¹ y` vanish. -/
+theorem mem_besselIsotropicFramePerp_iff_apply_eStar
+    {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K} {g : GL (BesselIndex ϱ κ) K}
+    (hg : g ∈ unitaryGroupOf (splitGram ϱ T)) {y : BesselIndex ϱ κ → K} :
+    y ∈ besselIsotropicFramePerp T (g : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) ↔
+      (∀ a : Fin ϱ, y (.inr (.inr a)) = 0) ∧
+      ∀ a : Fin ϱ, ((↑g⁻¹ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) *ᵥ y)
+        (.inr (.inr a)) = 0 := by
+  -- `(g E)ᴴ J = Eᴴ J g⁻¹`, so the second row block reads the `e*`-coordinates of `g⁻¹ y`.
+  rw [mem_besselIsotropicFramePerp_iff, conjTranspose_mul, Matrix.mul_assoc,
+    ← star_eq_conjTranspose (g : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K),
+    ← mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf hg, ← Matrix.mul_assoc,
+    ← mulVec_mulVec y _ (↑g⁻¹ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K)]
+  simp only [funext_iff, besselIsotropicFrameMatrix_conjTranspose_mul_splitGram_mulVec_apply,
+    Pi.zero_apply]
+
+end IsotropicFramePerp
+
 section CommRing
 
 variable {K : Type*} [CommRing K] [StarRing K] [Fintype κ]
@@ -442,58 +490,16 @@ theorem besselFramePerp_eq_ker (N : K) (γ : Matrix (BesselIndex ϱ κ) (BesselI
     besselFramePairMatrix_def, conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul,
     fromRows_mulVec, ← Sum.elim_zero_zero, Sum.elim_eq_iff]
 
-/-- The vectors orthogonal to the isotropic frame vectors `e_a` and their images `γ e_a`, for the
-split form with middle block `diag(1, …, 1, -N)`. Unlike in `besselFramePerp`, orthogonality to `z`
-and `γ z` is not required. -/
-def besselIsotropicFramePerp (N : K) (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) :
-    Submodule K (BesselIndex ϱ κ → K) :=
-  LinearMap.ker (((besselIsotropicFramePairMatrix γ)ᴴ * splitGram ϱ (middleGram N)).mulVecLin)
-
-/-- The isotropic frame complement is the kernel of the joint orthogonality equations. -/
-theorem besselIsotropicFramePerp_eq_ker (N : K)
-    (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) :
-    besselIsotropicFramePerp N γ =
-      LinearMap.ker
-        (((besselIsotropicFramePairMatrix γ)ᴴ * splitGram ϱ (middleGram N)).mulVecLin) := (rfl)
-
-/-- A vector lies in the isotropic frame complement exactly when it is orthogonal to each of the
-two isotropic frames: one row block of equations per frame. -/
-@[simp] theorem mem_besselIsotropicFramePerp_iff {N : K}
-    {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K} {y : BesselIndex ϱ κ → K} :
-    y ∈ besselIsotropicFramePerp N γ ↔
-      ((besselIsotropicFrameMatrix (ϱ := ϱ))ᴴ * splitGram ϱ (middleGram (κ := κ) N)) *ᵥ y = 0 ∧
-      ((γ * besselIsotropicFrameMatrix (ϱ := ϱ) (κ := κ) (K := K))ᴴ *
-        splitGram ϱ (middleGram (κ := κ) N)) *ᵥ y = 0 := by
-  simp only [besselIsotropicFramePerp_eq_ker, LinearMap.mem_ker, Matrix.mulVecLin_apply,
-    besselIsotropicFramePairMatrix_def, conjTranspose_fromCols_eq_fromRows_conjTranspose,
-    fromRows_mul, fromRows_mulVec, ← Sum.elim_zero_zero, Sum.elim_eq_iff]
-
-/-- A vector orthogonal to both frames is orthogonal to their isotropic parts. -/
+/-- A vector orthogonal to both frames is orthogonal to their isotropic parts, for the split form
+with middle block `diag(1, …, 1, -N)`. -/
 theorem besselFramePerp_le_besselIsotropicFramePerp (N : K)
     (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) :
-    besselFramePerp N γ ≤ besselIsotropicFramePerp N γ := by
+    besselFramePerp N γ ≤ besselIsotropicFramePerp (middleGram N) γ := by
   intro y hy
   rw [besselFramePerp_eq_ker, LinearMap.mem_ker, mulVecLin_apply, ← mulVec_mulVec] at hy
   rw [besselIsotropicFramePerp_eq_ker, LinearMap.mem_ker, mulVecLin_apply, ← mulVec_mulVec,
     besselIsotropicFramePairMatrix_eq_submatrix, conjTranspose_submatrix, submatrix_id_mulVec, hy,
     Pi.zero_comp]
-
-/-- For a translate `g` in the unitary group of the split form, a vector `y` lies in the isotropic
-frame complement exactly when the `e*`-coordinates of both `y` and `g⁻¹ y` vanish. -/
-theorem mem_besselIsotropicFramePerp_iff_apply_eStar {N : K} {g : GL (BesselIndex ϱ κ) K}
-    (hg : g ∈ unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))
-    {y : BesselIndex ϱ κ → K} :
-    y ∈ besselIsotropicFramePerp N (g : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) ↔
-      (∀ a : Fin ϱ, y (.inr (.inr a)) = 0) ∧
-      ∀ a : Fin ϱ, ((↑g⁻¹ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) *ᵥ y)
-        (.inr (.inr a)) = 0 := by
-  -- `(g E)ᴴ J = Eᴴ J g⁻¹`, so the second row block reads the `e*`-coordinates of `g⁻¹ y`.
-  rw [mem_besselIsotropicFramePerp_iff, conjTranspose_mul, Matrix.mul_assoc,
-    ← star_eq_conjTranspose (g : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K),
-    ← mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf hg, ← Matrix.mul_assoc,
-    ← mulVec_mulVec y _ (↑g⁻¹ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K)]
-  simp only [funext_iff, besselIsotropicFrameMatrix_conjTranspose_mul_splitGram_mulVec_apply,
-    Pi.zero_apply]
 
 /-- The discriminant of the pair of Bessel frames, given by the full frame-product determinant
 and its leading minor. The scalar `N` is the negative of the norm of the last frame vector. -/

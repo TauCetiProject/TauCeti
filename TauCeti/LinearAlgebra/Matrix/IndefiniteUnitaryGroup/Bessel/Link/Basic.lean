@@ -15,11 +15,12 @@ import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 # The link of a Bessel translate
 
 Let `A` be the span of the isotropic frame vectors `e₀, …, e_{ϱ-1}` (the frame without its last
-vector `z`), for the split form with middle block `diag(1, …, 1, -N)`. A vector is orthogonal to
-`A` exactly when its `e*`-coordinates vanish, and then its middle block is its class in the
-reduction `A^⊥/A`. The **link** of a translate `γ` is the module of pairs
-`(class of t, class of γ⁻¹ t)` for `t` orthogonal to `A` and to `γ A`, each pair written as one
-function on two copies of the middle coordinates `κ ⊕ Unit`.
+vector `z`), for the split form with any middle block `T`; the Bessel case is
+`T = middleGram N = diag(1, …, 1, -N)`. A vector is orthogonal to `A` exactly when its
+`e*`-coordinates vanish, and then its middle block is its class in the reduction `A^⊥/A`. The
+**link** of a translate `γ` is the module of pairs `(class of t, class of γ⁻¹ t)` for `t`
+orthogonal to `A` and to `γ A`, each pair written as one function on two copies of the middle
+coordinates `κ ⊕ Unit`.
 
 ## Main definitions
 
@@ -87,37 +88,37 @@ end LinkMatrix
 
 section Link
 
-variable {K : Type*} [CommRing K] [StarRing K]
+variable {K : Type*} [CommSemiring K] [StarRing K]
 
-/-- The link of a translate `g`: the image under the link matrix of the vectors orthogonal to the
-isotropic frames of `g`. It is a submodule of two copies of the middle coordinates `κ ⊕ Unit`. -/
-def besselLink (N : K) (g : GL (BesselIndex ϱ κ) K) :
+/-- The link of a translate `g`, for the split form with any middle block `T`: the image under the
+link matrix of the vectors orthogonal to the isotropic frames of `g`. It is a submodule of two
+copies of the middle coordinates `κ ⊕ Unit`. -/
+def besselLink (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K) (g : GL (BesselIndex ϱ κ) K) :
     Submodule K ((κ ⊕ Unit) ⊕ (κ ⊕ Unit) → K) :=
-  (besselIsotropicFramePerp N (g : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K)).map
+  (besselIsotropicFramePerp T (g : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K)).map
     (besselLinkMatrix g).mulVecLin
 
 /-- The link is the image of the isotropic frame complement under the link matrix. -/
-theorem besselLink_eq_map (N : K) (g : GL (BesselIndex ϱ κ) K) :
-    besselLink N g =
-      (besselIsotropicFramePerp N (g : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K)).map
+theorem besselLink_eq_map (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K) (g : GL (BesselIndex ϱ κ) K) :
+    besselLink T g =
+      (besselIsotropicFramePerp T (g : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K)).map
         (besselLinkMatrix g).mulVecLin := (rfl)
 
 /-- A pair lies in the link exactly when it is the image under the link matrix of a vector
 orthogonal to the isotropic frames of `g`. -/
-theorem mem_besselLink_iff {N : K} {g : GL (BesselIndex ϱ κ) K}
+theorem mem_besselLink_iff {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K} {g : GL (BesselIndex ϱ κ) K}
     {p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → K} :
-    p ∈ besselLink N g ↔ ∃ t : BesselIndex ϱ κ → K,
-      t ∈ besselIsotropicFramePerp N (g : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) ∧
+    p ∈ besselLink T g ↔ ∃ t : BesselIndex ϱ κ → K,
+      t ∈ besselIsotropicFramePerp T (g : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) ∧
         besselLinkMatrix g *ᵥ t = p := by
   simp only [besselLink_eq_map, Submodule.mem_map, Matrix.mulVecLin_apply]
 
 /-- Membership in the link in coordinates: for `g` in the unitary group of the split form, `p` lies
 in the link of `g` exactly when it is `(middle t, middle (g⁻¹ t))` for some `t` whose
 `e*`-coordinates, and those of `g⁻¹ t`, vanish. -/
-theorem mem_besselLink_iff_exists {N : K} {g : GL (BesselIndex ϱ κ) K}
-    (hg : g ∈ unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))
-    {p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → K} :
-    p ∈ besselLink N g ↔ ∃ t : BesselIndex ϱ κ → K,
+theorem mem_besselLink_iff_exists {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K} {g : GL (BesselIndex ϱ κ) K}
+    (hg : g ∈ unitaryGroupOf (splitGram ϱ T)) {p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → K} :
+    p ∈ besselLink T g ↔ ∃ t : BesselIndex ϱ κ → K,
       (∀ a : Fin ϱ, t (Sum.inr (Sum.inr a)) = 0) ∧
       (∀ a : Fin ϱ, ((↑g⁻¹ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) *ᵥ t)
         (Sum.inr (Sum.inr a)) = 0) ∧ besselLinkMatrix g *ᵥ t = p := by
@@ -129,12 +130,11 @@ end Link
 `LinearMap.isometryLink` of `g⁻¹` with respect to the span `A` of the isotropic frame, where the
 middle coordinates realize the reduction `A^⊥/A` and a pair of middle vectors is written as one
 function on two copies of `κ ⊕ Unit`. -/
-theorem besselLink_eq_map_isometryLink {K : Type*} [Field K] [StarRing K] {N : K}
-    {g : GL (BesselIndex ϱ κ) K}
-    (hg : g ∈ unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :
-    besselLink N g =
-      ((toLinearMap₂'Aux (starRingEnd K) (RingHom.id K)
-          (splitGram ϱ (middleGram (κ := κ) N))).isometryLink
+theorem besselLink_eq_map_isometryLink {K : Type*} [Field K] [StarRing K]
+    {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K} {g : GL (BesselIndex ϱ κ) K}
+    (hg : g ∈ unitaryGroupOf (splitGram ϱ T)) :
+    besselLink T g =
+      ((toLinearMap₂'Aux (starRingEnd K) (RingHom.id K) (splitGram ϱ T)).isometryLink
         (LinearMap.range (besselIsotropicFrameMatrix (ϱ := ϱ) (κ := κ) (K := K)).mulVecLin)
         ((LinearMap.funLeft K K fun c : κ ⊕ Unit ↦ (.inr (.inl c) : BesselIndex ϱ κ)).domRestrict _)
         (GeneralLinearGroup.toLin g⁻¹).toLinearEquiv).map
@@ -142,7 +142,7 @@ theorem besselLink_eq_map_isometryLink {K : Type*} [Field K] [StarRing K] {N : K
   have hA (y : BesselIndex ϱ κ → K) :
       y ∈ (LinearMap.range
           (besselIsotropicFrameMatrix (ϱ := ϱ) (κ := κ) (K := K)).mulVecLin).orthogonalBilin
-          (toLinearMap₂'Aux (starRingEnd K) (RingHom.id K) (splitGram ϱ (middleGram (κ := κ) N))) ↔
+          (toLinearMap₂'Aux (starRingEnd K) (RingHom.id K) (splitGram ϱ T)) ↔
         ∀ a : Fin ϱ, y (.inr (.inr a)) = 0 := by
     rw [orthogonalBilin_range_mulVecLin, LinearMap.mem_ker, mulVecLin_apply]
     simp only [funext_iff, besselIsotropicFrameMatrix_conjTranspose_mul_splitGram_mulVec_apply,
