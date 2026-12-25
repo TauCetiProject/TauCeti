@@ -9,7 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
-import TauCeti.RingTheory.MvPolynomial.LineRestriction
+import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 
 /-!
 # Zero loci as level sets and roots in one variable

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.EllipticBoundary.ProperEllipticity
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 import TauCeti.Data.Finsupp.Weight.NatCast
-import TauCeti.RingTheory.MvPolynomial.LineRestriction
+import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 
 /-!
 # Douglis–Nirenberg principal symbols

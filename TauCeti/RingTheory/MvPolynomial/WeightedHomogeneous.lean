@@ -149,6 +149,10 @@ with a finite degree sublevel, the piece of that degree is a finitely generated 
   blocks of degree zero simultaneously preserves the value.
 * `MvPolynomial.isWeightedHomogeneous_pi_single_snd_iff`: weighted homogeneity for the weights
   `Pi.single l 1` prescribes the degree of every monomial in every block `l`.
+* `MvPolynomial.sum_range_weightedHomogeneousComponent`,
+  `MvPolynomial.sum_range_weightedHomogeneousComponent_of_weightedTotalDegree_lt`: for weights in
+  `ℕ`, a polynomial is the finite sum of its weighted homogeneous components of weight below any
+  strict bound on its weighted total degree.
 * `MvPolynomial.iInf_support_weight_mul`: without zero divisors, the least `ℝ≥0∞`-weight of a
   monomial of a product is the sum of the least weights for the factors.
 * `MvPolynomial.IsWeightedHomogeneous.weightedHomogeneousComponent_mul_right`: the weighted
@@ -675,6 +679,23 @@ theorem weightedTotalDegree_map_of_injective {S M : Type*} [CommSemiring S]
     (map φ p).weightedTotalDegree w = p.weightedTotalDegree w := by
   rw [weightedTotalDegree, support_map_of_injective _ hφ]
   rfl
+
+/-- A polynomial is the sum of its weighted homogeneous components of weight below any strict
+upper bound `N` on its weighted total degree. -/
+theorem sum_range_weightedHomogeneousComponent_of_weightedTotalDegree_lt (w : σ → ℕ)
+    {φ : MvPolynomial σ R} {N : ℕ} (hN : weightedTotalDegree w φ < N) :
+    ∑ j ∈ Finset.range N, weightedHomogeneousComponent w j φ = φ := by
+  conv_rhs => rw [← sum_weightedHomogeneousComponent w φ]
+  refine (finsum_eq_sum_of_support_subset _ fun j hj ↦ ?_).symm
+  rw [Finset.coe_range, Set.mem_Iio]
+  by_contra h
+  exact hj (weightedHomogeneousComponent_eq_zero j φ (by omega))
+
+/-- A polynomial is the sum of its weighted homogeneous components of weight at most its weighted
+total degree. -/
+theorem sum_range_weightedHomogeneousComponent (w : σ → ℕ) (φ : MvPolynomial σ R) :
+    ∑ j ∈ Finset.range (weightedTotalDegree w φ + 1), weightedHomogeneousComponent w j φ = φ :=
+  sum_range_weightedHomogeneousComponent_of_weightedTotalDegree_lt w (Nat.lt_succ_self _)
 
 section SupportWeight
 

@@ -241,11 +241,8 @@ theorem euler_eq_add_of_weightedTotalDegree_le_two (a : α) {L : PolynomialJet R
     (hL : L.weightedTotalDegree (fieldWeight ι α) ≤ 2) :
     euler a L = euler a (weightedHomogeneousComponent (fieldWeight ι α) 1 L) +
       euler a (weightedHomogeneousComponent (fieldWeight ι α) 2 L) := by
-  have hsum : L = ∑ m ∈ Finset.range 3, weightedHomogeneousComponent (fieldWeight ι α) m L := by
-    conv_lhs => rw [← sum_weightedHomogeneousComponent (fieldWeight ι α) L]
-    refine finsum_eq_sum_of_support_subset _ fun m hm ↦ ?_
-    by_contra h
-    exact hm (weightedHomogeneousComponent_eq_zero _ _ (by simp at h; omega))
+  have hsum : L = ∑ m ∈ Finset.range 3, weightedHomogeneousComponent (fieldWeight ι α) m L :=
+    (sum_range_weightedHomogeneousComponent_of_weightedTotalDegree_lt _ (by omega)).symm
   conv_lhs => rw [hsum]
   simp [Finset.sum_range_succ, euler_eq_zero_of_isWeightedHomogeneous_zero a
     (weightedHomogeneousComponent_isWeightedHomogeneous _ _)]

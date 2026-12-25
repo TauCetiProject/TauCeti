@@ -12,7 +12,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Combinatorics.Nullstellensatz
 import TauCeti.Algebra.MvPolynomial.SchwartzZippel
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
-import TauCeti.RingTheory.MvPolynomial.LineRestriction
+import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 import TauCeti.RingTheory.MvPolynomial.VanishingOnFinset
 
 /-!

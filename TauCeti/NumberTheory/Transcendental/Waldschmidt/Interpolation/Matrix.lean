@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Data
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Line.Derivation
 import TauCeti.RingTheory.MvPolynomial.Finrank
 
 /-!
@@ -108,13 +109,13 @@ private theorem exists_row_waldschmidtInterpolationMatrix_mem_map {ι κ : Type*
       smul_eq_mul] using h
   -- The derivative `∂/∂z₀` becomes the derivative `D` of `W` in the direction `e₀`.
   let a := ψ.repr ⟨Pi.single 0 1, hW⟩
-  let D : Derivation K (MvPolynomial (Fin d) K) (MvPolynomial (Fin d) K) := ∑ j, a j • pderiv j
+  let D : Derivation K (MvPolynomial (Fin d) K) (MvPolynomial (Fin d) K) := lineDerivation a
   have hD (G : MvPolynomial (Fin (n + 1)) K) : D (aeval f G) = aeval f (pderiv 0 G) := by
     have hfj (i : Fin (n + 1)) (j : Fin d) : pderiv j (f i) = C ((ψ j : Fin (n + 1) → K) i) := by
       simp [f, pderiv_X, Pi.single_apply]
     calc D (aeval f G) = ∑ i, aeval f (pderiv i G) * C (∑ j, a j * (ψ j : Fin (n + 1) → K) i) := by
-          simp only [_root_.sum_apply, FunLike.coe_smul, Pi.smul_apply, pderiv_aeval, hfj,
-            smul_sum, map_sum, C_mul, mul_sum, D]
+          simp only [D, lineDerivation_apply, pderiv_aeval, hfj, smul_sum, map_sum, C_mul,
+            mul_sum]
           rw [Finset.sum_comm]
           refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
           rw [smul_eq_C_mul]
