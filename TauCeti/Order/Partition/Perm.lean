@@ -11,7 +11,7 @@ public import Mathlib.Data.Sym.Basic
 public import Mathlib.GroupTheory.GroupAction.DomAct.Basic
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.Order.Partition.Finpartition
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Permutations acting on finite partitions

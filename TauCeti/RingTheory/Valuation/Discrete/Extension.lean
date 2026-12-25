@@ -54,6 +54,8 @@ equivalent to the normalized extension to `K`, and the ramification indices mult
   `Valuation.ramificationIdx_normalizedExtension_pos`: properties of the normalized extension.
 * `Valuation.eq_normalizedExtension_of_forall_le_one` and
   `Valuation.eq_normalizedExtension_of_isEquiv`: uniqueness among surjective valuations of `E`.
+* `Valuation.moduleFinite_valuationSubring_normalizedExtension`: over a complete base the valuation
+  ring of the normalized extension is a finite module over that of `v`.
 * `Valuation.normalizedExtension_self`: the normalized extension to `F` itself is `v`.
 * `Valuation.isEquiv_comap_normalizedExtension_of_isScalarTower`,
   `Valuation.hasExtension_normalizedExtension_of_isScalarTower`, and
@@ -159,11 +161,8 @@ that of `v`.** The ramification index is positive by
 `Valuation.ramificationIdx_normalizedExtension_pos`. -/
 theorem ord_normalizedExtension_algebraMap (a : F) :
     ord (v.normalizedExtension E hv) (algebraMap F E a) =
-      (v.normalizedExtension E hv).ramificationIdx F * ord v a := by
-  have := IsRankOneDiscrete.of_surjective hv
-  simpa [discreteNormalization_eq_self_of_surjective hv,
-    discreteNormalization_eq_self_of_surjective (normalizedExtension_surjective v E hv)] using
-    ord_discreteNormalization_algebraMap v (v.normalizedExtension E hv) a
+      (v.normalizedExtension E hv).ramificationIdx F * ord v a :=
+  ord_algebraMap_of_surjective v _ hv (normalizedExtension_surjective v E hv) a
 
 /-- **The ramification index of the normalized extension is positive.** -/
 theorem ramificationIdx_normalizedExtension_pos :
@@ -194,6 +193,19 @@ restriction to `F` is equivalent to `v` is the normalized extension. -/
 theorem eq_normalizedExtension_of_isEquiv {w : Valuation E ℤᵐ⁰} (hw : Function.Surjective w)
     (h : (w.comap (algebraMap F E)).IsEquiv v) : w = v.normalizedExtension E hv :=
   eq_normalizedExtension_of_forall_le_one v E hv hw fun _ ha ↦ h.le_one_iff_le_one.mpr ha
+
+omit [HenselianRing v.valuationSubring (maximalIdeal v.valuationSubring)] in
+/-- **Over a complete base the valuation ring of the normalized extension is a finite module** over
+the valuation ring of `v`. Neither `E / F` nor the residue field extension needs to be separable. -/
+instance moduleFinite_valuationSubring_normalizedExtension
+    [IsAdicComplete (maximalIdeal v.valuationSubring) v.valuationSubring] :
+    Module.Finite v.valuationSubring (v.normalizedExtension E hv).valuationSubring := by
+  have := valuationSubring_isDiscreteValuationRing_of_surjective v hv
+  have : IsIntegralClosure (v.normalizedExtension E hv).valuationSubring v.valuationSubring E :=
+    ⟨Subtype.val_injective, fun {x} ↦ by
+      rw [← normalizedExtension_le_one_iff v E hv]
+      exact ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ hy ▸ y.property⟩⟩
+  exact TauCeti.IsIntegralClosure.finite_of_isAdicComplete v.valuationSubring F E _
 
 end Extension
 

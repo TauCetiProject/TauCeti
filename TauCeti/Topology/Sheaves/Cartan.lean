@@ -12,10 +12,12 @@ import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.CategoryTheory.Sites.EpiMono
 import TauCeti.Algebra.Homology.AddCommGrpCat.Basic
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.ShortComplex.Injective
 import TauCeti.Topology.Sheaves.Exact
 import TauCeti.Topology.Sheaves.Flasque.Basic
 import TauCeti.CategoryTheory.Limits.Lattice
+import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
 /-!
 # Cartan's criterion: Čech acyclicity on a basis implies cohomological acyclicity
@@ -353,8 +355,7 @@ private lemma homologyMap_cechOn_comp_eq_zero
       exact ⟨t, ht.trans (cechComplexFunctor_map_f_π_apply U _ (Functor.whiskerLeft
         (prod.functor.obj Y).op (End.asHom τ₂).τ₃.hom) (m + 1) a z).symm⟩
   obtain ⟨w, hdw, hw⟩ := exists_cechOn_d_eq_zero τ₁ U Y (m + 1) hτ₁ c (by
-    rw [hc, ← ConcreteCategory.comp_apply, HomologicalComplex.Hom.comm,
-      ConcreteCategory.comp_apply, hz, map_zero])
+    rw [hc, HomologicalComplex.Hom.comm_apply, hz, map_zero])
   have : TopCat.Presheaf.IsFlasque (TopCat.Sheaf.presheaf (Injective.under F)) :=
     isFlasque_of_injective (Injective.under F)
   have hI : ((cechOn U Y).obj (Injective.under F)).ExactAt (m + 1) :=
@@ -364,7 +365,7 @@ private lemma homologyMap_cechOn_comp_eq_zero
     ShortComplex.ab_exact_iff] at hI
   obtain ⟨v, hv⟩ := hI w hdw
   refine ⟨((cechOn U Y).map (injectiveCokernelSequence F).g).f m v, ?_⟩
-  rw [← ConcreteCategory.comp_apply, HomologicalComplex.Hom.comm, ConcreteCategory.comp_apply]
+  rw [HomologicalComplex.Hom.comm_apply]
   refine (congrArg _ hv).trans (hw.trans ?_)
   rw [hc, ← ConcreteCategory.comp_apply, ← HomologicalComplex.comp_f, ← Functor.map_comp]
 
@@ -429,9 +430,8 @@ private lemma comp_mk₀_eq_zero_of_mem_pow {Y : Opens X} (hY : Y ∈ B) (n : �
     have hs : s ≫ (End.asHom τ).τ₃ =
         (freeYonedaSheafSectionsEquiv _ Y (injectiveCokernelSequence F).X₂).symm t ≫
           (injectiveCokernelSequence F).g := by
-      apply (freeYonedaSheafSectionsEquiv _ Y (injectiveCokernelSequence F).X₃).injective
-      rw [freeYonedaSheafSectionsEquiv_naturality_right,
-        freeYonedaSheafSectionsEquiv_naturality_right, AddEquiv.apply_symm_apply]
+      rw [freeYonedaSheafSectionsEquiv_symm_naturality_right, AddEquiv.eq_symm_apply,
+        freeYonedaSheafSectionsEquiv_naturality_right]
       exact ht.symm
     rw [Ext.comp_assoc_of_third_deg_zero, hE.extClass_naturality hE (End.asHom τ),
       ← Ext.comp_assoc_of_second_deg_zero, Ext.mk₀_comp_mk₀, hs, ← Ext.mk₀_comp_mk₀,
@@ -495,28 +495,22 @@ theorem cohomologyPresheafFunctor_map_app_eq_zero_of_isIdempotentElem {V : Type*
   have hpow : I ^ 2 ^ n = I := hI.pow_eq (pow_ne_zero n two_ne_zero)
   have ha' : a ∈ Submodule.span V ((I : Set V) ^ 2 ^ n) := by
     rwa [← Submodule.span_pow, Submodule.span_eq, hpow]
-  have key : ∀ x : Ext ((freeYonedaSheafFunctor (Opens.grothendieckTopology X)).obj Y) F (n + 1),
-      x.comp (Ext.mk₀ (End.asHom (ρ a))) (add_zero _) = 0 := by
-    clear ha
-    induction ha' using Submodule.span_induction with
-    | mem b hb =>
-      exact comp_mk₀_eq_zero_of_mem_pow hinf hcpt hbasis hY n _ hΦ
-        (Set.image_pow ρ (I : Set V) _ ▸ Set.mem_image_of_mem ρ hb)
-    | zero =>
-      intro x
-      rw [map_zero]
-      rw [End.zero_asHom, Ext.mk₀_zero, Ext.comp_zero]
-    | add b c _ _ hb hc =>
-      intro x
-      rw [map_add]
-      rw [End.add_asHom, Ext.mk₀_add, Ext.comp_add, hb, hc, add_zero]
-    | smul r b _ hb =>
-      intro x
-      have h : End.asHom (ρ (r • b)) = End.asHom (ρ r) ≫ End.asHom (ρ b) := by
-        rw [smul_eq_mul, mul_comm, map_mul, End.mul_asHom]
-      rw [h, ← Ext.mk₀_comp_mk₀, ← Ext.comp_assoc_of_second_deg_zero, hb]
+  let ψ := ((extFunctorObj ((freeYonedaSheafFunctor (Opens.grothendieckTopology X)).obj Y)
+    (n + 1)).mapEndRingHom F).comp ρ
+  have hψ (b : V) (x : Ext ((freeYonedaSheafFunctor (Opens.grothendieckTopology X)).obj Y) F
+      (n + 1)) : (ψ b).asHom x = x.comp (Ext.mk₀ (End.asHom (ρ b))) (add_zero _) := by
+    simp only [ψ, RingHom.comp_apply, CategoryTheory.Functor.mapEndRingHom_apply_asHom]
+    rfl
+  have hker : Ideal.span ((I : Set V) ^ 2 ^ n) ≤ RingHom.ker ψ := Ideal.span_le.2 fun b hb ↦ by
+    refine End.ext ?_
+    ext x
+    rw [hψ, End.zero_asHom]
+    exact comp_mk₀_eq_zero_of_mem_pow hinf hcpt hbasis hY n _ hΦ
+      (Set.image_pow ρ (I : Set V) _ ▸ Set.mem_image_of_mem ρ hb) x
   ext x
-  exact key x
+  have h := hψ a x
+  rw [RingHom.mem_ker.1 (hker ha'), End.zero_asHom] at h
+  exact h.symm
 
 include hinf hcpt hbasis in
 /-- **Cartan's criterion.** Let `B` be a set of quasi-compact opens of `X` which is closed under

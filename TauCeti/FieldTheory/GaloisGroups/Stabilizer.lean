@@ -40,6 +40,9 @@ separable, and for irreducible `p` this follows from `p.Separable`.
   action of `Gal(M/F)` on the roots in a normal extension `M / F` of an irreducible polynomial,
   the roots form one orbit and are identified equivariantly with the cosets of the stabilizer of
   a chosen root `α`, the coset of `ρ` corresponding to the root `ρ • α`.
+* `TauCeti.aroots_eq_map_range_pow_of_zpowers_eq_top`: if moreover `Gal(M/F)` consists of the
+  powers of `σ` and the polynomial is separable of degree `d`, its roots are
+  `α, σ α, …, σ ^ (d - 1) α`, each of multiplicity one.
 
 ## Implementation notes
 
@@ -214,6 +217,39 @@ theorem rootSetEquivQuotientStabilizer_smul {q : F[X]} (hq : Irreducible q) {α 
     simp only [Equiv.apply_symm_apply, Equiv.symm_apply_apply, rootSet.coe_smul,
       MulAction.Quotient.smul_mk, coe_rootSetEquivQuotientStabilizer_symm_apply_mk, smul_eq_mul,
       mul_smul]
+
+/-- **The roots of an irreducible polynomial form one cycle.** If the automorphism group of a
+normal extension `M / F` consists of the powers of `σ`, and `α ∈ M` is a root of a separable
+irreducible polynomial `q` over `F`, then the roots of `q` in `M`, each of multiplicity one, are
+`σ ^ j α` for `0 ≤ j < q.natDegree`. -/
+theorem aroots_eq_map_range_pow_of_zpowers_eq_top {q : F[X]} (hq : Irreducible q)
+    (hsep : q.Separable) {σ : M ≃ₐ[F] M} (hσ : Subgroup.zpowers σ = ⊤) {α : M}
+    (hα : aeval α q = 0) :
+    q.aroots M = (Multiset.range q.natDegree).map fun j ↦ (σ ^ j) α := by
+  have hα' : α ∈ q.rootSet M := mem_rootSet.mpr ⟨hq.ne_zero, hα⟩
+  have hsplits : (q.map (algebraMap F M)).Splits :=
+    (Normal.splits ‹_› α).of_dvd
+      (Polynomial.map_ne_zero (minpoly.ne_zero (Normal.isIntegral ‹_› α)))
+      (Polynomial.map_dvd _ ⟨_, (minpoly.eq_of_irreducible hq hα).symm⟩)
+  -- The orbit of `α` under the powers of `σ` is the root set, so its size is `q.natDegree`.
+  have horbit : orbit (Subgroup.zpowers σ) α = q.rootSet M := by
+    rw [coe_rootSet_eq_orbit_of_irreducible hq hα', hσ]
+    ext β
+    simp [mem_orbit_iff, Subgroup.smul_def]
+  have hperiod : period σ α = q.natDegree := by
+    have : Fintype (orbit (Subgroup.zpowers σ) α) :=
+      ((q.rootSet M).toFinite.subset horbit.subset).fintype
+    rw [period_eq_minimalPeriod, minimalPeriod_eq_card, ← Nat.card_eq_fintype_card, horbit,
+      Nat.card_eq_fintype_card, card_rootSet_eq_natDegree hsep hsplits]
+  have hnodup : ((Multiset.range q.natDegree).map fun j ↦ (σ ^ j) α).Nodup := by
+    refine (Multiset.nodup_range _).map_on fun i hi j hj h ↦ ?_
+    rw [Multiset.mem_range, ← hperiod, period_eq_minimalPeriod] at hi hj
+    refine Function.iterate_injOn_Iio_minimalPeriod hi hj ?_
+    simpa [smul_iterate_apply] using h
+  refine (Multiset.eq_of_le_of_card_le ((Multiset.le_iff_subset hnodup).mpr fun β hβ ↦ ?_) ?_).symm
+  · obtain ⟨j, -, rfl⟩ := Multiset.mem_map.mp hβ
+    exact mem_aroots.mpr (mem_rootSet.mp (smul_mem_rootSet (σ ^ j) hα'))
+  · simpa using card_roots' (q.map (algebraMap F M))
 
 end Normal
 

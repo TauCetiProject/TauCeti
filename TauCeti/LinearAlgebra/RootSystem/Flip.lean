@@ -42,7 +42,8 @@ construction of the Langlands dual group with its Galois action.
 
 ## Main results
 
-* `RootPairing.flip_root'`: the root functionals of the coroot flip are the coroot functionals.
+* `RootPairing.flip_root'` and `RootPairing.flip_coroot'`: the root functionals of the coroot flip
+  are the coroot functionals, and conversely.
 * `RootPairing.pairingIn_flip`: flipping transposes the *chosen* preimage of a pairing in
   the coefficient ring `S`, not only the pairing itself.
 * `RootPairing.Base.cartanMatrixIn_flip`: the Cartan matrix of the flipped base is the
@@ -55,7 +56,8 @@ construction of the Langlands dual group with its Galois action.
   `RootPairing.Equiv.coweightEquiv_autFlip`: `autFlip P f` has the index permutation of `f`, and
   its maps of weights and coweights are the inverses of the maps of coweights and weights of `f`.
 * `RootPairing.Equiv.toLinearMap_weightEquiv_autFlip`: `f` and `autFlip P f` preserve the
-  pairing of weights with coweights.
+  pairing of weights with coweights, and `RootPairing.toLinearMap_smul_weylGroupFlipEquiv_smul` is
+  the case of the Weyl group.
 * `RootPairing.Equiv.fixedSubmodule_weightMap_autFlip`: `autFlip P f` fixes exactly the coweights
   fixed by the coweight-space map of `f`.
 * `RootPairing.Equiv.autFlip_reflection` and `RootPairing.Equiv.autFlip_mem_weylGroup_iff`:
@@ -96,6 +98,12 @@ variable (P : RootPairing ι R M N) in
 theorem flip_root' (i : ι) : P.flip.root' i = P.coroot' i := by
   ext x
   simp only [root', coroot', flip_toLinearMap, flip_root, LinearMap.flip_apply]
+
+variable (P : RootPairing ι R M N) in
+/-- The coroot functionals of the coroot flip are the root functionals. -/
+@[simp]
+theorem flip_coroot' (i : ι) : P.flip.coroot' i = P.root' i := by
+  rw [← flip_root', flip_flip]
 
 namespace Base
 
@@ -437,5 +445,14 @@ by the inverse of the coweight action of `w`. -/
 theorem weylGroupFlipEquiv_smul (P : RootPairing ι R M N) (w : P.weylGroup) (y : N) :
     weylGroupFlipEquiv P w • y = (w : P.Aut).coweightEquiv.symm y :=
   Equiv.autFlip_smul_coweight (w : P.Aut) y
+
+/-- **The pairing of weights and coweights is Weyl-invariant**, for the two actions identified by
+`RootPairing.weylGroupFlipEquiv`. -/
+theorem toLinearMap_smul_weylGroupFlipEquiv_smul (P : RootPairing ι R M N) (w : P.weylGroup) (x : M)
+    (y : N) : P.toLinearMap (w • x) (weylGroupFlipEquiv P w • y) = P.toLinearMap x y := by
+  -- `P.Aut` acts on the weight space via `weightHom P`, so this holds by definition of the action.
+  have hx : w • x = (w : P.Aut).weightEquiv x := rfl
+  rw [hx, weylGroupFlipEquiv_smul, ← Equiv.weightEquiv_autFlip,
+    Equiv.toLinearMap_weightEquiv_autFlip]
 
 end RootPairing

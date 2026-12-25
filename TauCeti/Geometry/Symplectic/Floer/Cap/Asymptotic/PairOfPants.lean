@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Area
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Area
 public import TauCeti.Geometry.Symplectic.Floer.Cap.ThricePuncturedSphere
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cylinder.Reflection
+import TauCeti.Geometry.Symplectic.Floer.Cap.Smoothing
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
@@ -103,6 +104,8 @@ therefore has area `area κ₀ + area κ₁ + ∫_S u^* φ`
 
 ## Main results
 
+* `TauCeti.Floer.exists_isSmoothBasedCap_pairOfPantsInputLoop`: the loop of a smooth pair of pants
+  at height `0` of an input end has a smooth cap when the asymptotic loop is contractible.
 * `TauCeti.Floer.RawCap.tendsto_rectangleIntegral_pairOfPantsOutputHomotopy`: the integrals over
   the output end converge to the change of area of the glued cap.
 * `TauCeti.Floer.RawCap.area_transportAlong_pairOfPantsOutputHomotopy`,
@@ -503,6 +506,34 @@ private theorem rectangleIntegral_sweepMap (hφ : IsSmoothForm I 0 φ)
     rectangleIntegral_sweepMap_end hφ hu hT, zero_add]
 
 end Main
+
+section InputLoop
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
+  [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+
+/-- **Smooth caps of the input loops of a pair of pants.** Let `u` be a map of the pair of pants
+into `M`, smooth on `S`, whose loops along the input end `q` converge to a null-homotopic loop `γ`.
+Then the loop `t ↦ u (φ_q (0, t))` of `u` at height `0` of this end has a smooth based cap: it is
+freely homotopic to `γ` along the end, and it has a smooth periodic extension. -/
+theorem exists_isSmoothBasedCap_pairOfPantsInputLoop {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ∞ u thricePuncturedSphereReal)
+    {q : Puncture} (hq : q ≠ .inf) {y : M} {γ : Path y y}
+    (hγ : ∀ t : unitInterval, Tendsto (u ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (h : γ.Homotopic (Path.refl y)) :
+    ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop hu.continuousOn hq) v := by
+  obtain ⟨D⟩ := RawCap.nonempty_iff.2 h
+  refine exists_isSmoothBasedCap_iff.2 ⟨RawCap.nonempty_iff.1
+    ⟨RawCap.transportAlong (pairOfPantsInputHomotopy hu.continuousOn hq hγ) D⟩,
+    fun t ↦ u (endChart q (0, t)), ?_, fun t ↦ by simp only [endChart_add_one],
+    fun t ↦ (pairOfPantsInputLoop_apply _ _ t).symm⟩
+  refine hu.comp_contMDiff ((contDiff_endChart q _).comp
+    (contDiff_const.prodMk contDiff_id)).contMDiff fun t ↦ ?_
+  exact endChart_mem_thricePuncturedSphereReal_of_neg_log_two_lt (by
+    simpa using Real.log_pos one_lt_two)
+
+end InputLoop
 
 section Area
 

@@ -50,13 +50,16 @@ The elements killed by a derivation form a subalgebra (`Derivation.kerSubalgebra
 if the ring is a field (`Derivation.kerSubfield`).
 
 A derivation over any scalars `S` which vanishes on the image of `R` is `R`-linear
-(`Derivation.ofMapAlgebraMap`). An `R`-algebra isomorphism `e : A ≃ₐ[R] B` transports a derivation
-`D` of `A` to the derivation `e ∘ D ∘ e⁻¹` of `B` (`Derivation.conjAlgEquiv`); this conjugation
-is semilinear over `e` (`Derivation.conjAlgEquivₛₗ`).
+(`Derivation.ofMapAlgebraMap`). In particular, the difference of two derivations which agree on the
+image of `R` is `R`-linear (`Derivation.subRelative`). An `R`-algebra isomorphism
+`e : A ≃ₐ[R] B` transports a derivation `D` of `A` to the derivation `e ∘ D ∘ e⁻¹` of `B`
+(`Derivation.conjAlgEquiv`); this conjugation is semilinear over `e` (`Derivation.conjAlgEquivₛₗ`).
 
 ## Main results
 
 * `Derivation.map_ofNat`: a derivation vanishes on numeric literals.
+* `Derivation.restrictScalars_self`: an `R`-derivation, regarded as an `R`-derivation by restriction
+  of scalars, is itself.
 * `Derivation.map_pow_eq_zero_of_natCast_eq_zero`: a derivation vanishes on `n`-th powers when
   `(n : A) = 0`, for instance on `p`-th powers in characteristic `p`.
 * `Derivation.leibniz_prod`: the Leibniz rule for finite products.
@@ -92,6 +95,8 @@ is semilinear over `e` (`Derivation.conjAlgEquivₛₗ`).
 * `Derivation.kerSubalgebra`, `Derivation.kerSubfield`: the subalgebra, respectively subfield, of
   the elements killed by a derivation.
 * `Derivation.ofMapAlgebraMap`: a derivation killing the image of `R` as an `R`-derivation.
+* `Derivation.subRelative`: the difference of two `k`-derivations `S → M` agreeing on
+  `algebraMap R S`, viewed as an `R`-derivation `S → M`.
 * `Derivation.conjAlgEquiv`: a derivation transported along an algebra isomorphism.
 * `Derivation.conjAlgEquivₛₗ`: this transport as a map semilinear over the isomorphism.
 -/
@@ -120,6 +125,11 @@ theorem mem_kerSubalgebra {a : A} : a ∈ D.kerSubalgebra ↔ D a = 0 :=
 @[simp]
 theorem map_ofNat (n : ℕ) [n.AtLeastTwo] : D (no_index (OfNat.ofNat n : A)) = 0 := by
   rw [← Nat.cast_ofNat, map_natCast]
+
+/-- Restricting the scalars of an `R`-derivation along the identity of `R` leaves it unchanged. -/
+@[simp]
+theorem restrictScalars_self : D.restrictScalars R = D :=
+  ext (restrictScalars_apply R D)
 
 /-- A derivation annihilates `n`-th powers whenever `(n : A) = 0`; for instance, in
 characteristic `p` it annihilates `p`-th powers. -/
@@ -480,6 +490,27 @@ theorem coe_ofMapAlgebraMap (D : Derivation S A M) (hD : ∀ r : R, D (algebraMa
   (rfl)
 
 end OfMapAlgebraMap
+
+section SubRelative
+
+variable {k R S M : Type*} [CommRing k] [CommSemiring R] [CommRing S] [Algebra k S] [Algebra R S]
+  [AddCommGroup M] [Module S M] [Module k M] [Module R M] [IsScalarTower R S M]
+
+/-- The difference of two `k`-derivations `S → M` that agree on `algebraMap R S`, viewed as a
+relative `R`-derivation `S → M`. -/
+def subRelative (δ₁ δ₂ : Derivation k S M)
+    (h : ∀ r : R, δ₁ (algebraMap R S r) = δ₂ (algebraMap R S r)) :
+    Derivation R S M :=
+  (δ₁ - δ₂).ofMapAlgebraMap (R := R) fun r ↦ by simp [h r]
+
+/-- Evaluation of `subRelative` on `s : S` is `δ₁ s - δ₂ s`. -/
+@[simp]
+theorem subRelative_apply (δ₁ δ₂ : Derivation k S M)
+    (h : ∀ r : R, δ₁ (algebraMap R S r) = δ₂ (algebraMap R S r)) (s : S) :
+    subRelative δ₁ δ₂ h s = δ₁ s - δ₂ s := by
+  simp [subRelative]
+
+end SubRelative
 
 section ConjAlgEquiv
 

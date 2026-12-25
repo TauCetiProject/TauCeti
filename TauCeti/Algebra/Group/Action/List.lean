@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
+import Mathlib.Data.Nat.Order.Lemmas
 import TauCeti.Algebra.Group.Action.SemiconjBy
 
 /-!
@@ -25,6 +26,9 @@ products of `t` of the `g i` kill the point.
   the powers of `g i`.
 * `TauCeti.list_prod_map_smul_smul_eq_zero_of_mul_eq_smul`: a word that kills `x` kills `a • x` if
   its letters commute with `a` up to a scalar.
+* `TauCeti.exists_list_prod_smul_ne_zero_and_forall_smul_eq_zero`: if all words of some length send
+  `v ≠ 0` to zero, then some word sends `v` to a nonzero element that every `g i` sends to zero.
+  Raising operators of representations use this to produce highest-weight vectors.
 -/
 
 public section
@@ -83,5 +87,18 @@ theorem list_prod_map_smul_smul_eq_zero_of_mul_eq_smul (R : Type*) [Monoid R] [M
       exact ⟨c * d, mul_mul_eq_smul_of_mul_eq_smul_left hd hc⟩
   obtain ⟨c, hc⟩ := h
   rw [← smul_assoc, smul_eq_mul, hc, ← smul_mul_assoc, ← smul_eq_mul, smul_assoc, hx, smul_zero]
+
+/-- If all words of some length in the family `x` send `v ≠ 0` to zero, then some word sends `v` to
+a nonzero element that every `x i` sends to zero. The action need not fix zero. -/
+theorem exists_list_prod_smul_ne_zero_and_forall_smul_eq_zero {ι M V : Type*} [Monoid M]
+    [Zero V] [MulAction M V] (x : ι → M) {v : V} (hv : v ≠ 0)
+    (h : ∃ l : ℕ, ∀ w : List ι, w.length = l → (w.map x).prod • v = 0) :
+    ∃ w : List ι, (w.map x).prod • v ≠ 0 ∧ ∀ i, x i • (w.map x).prod • v = 0 := by
+  obtain ⟨l, hlt, hl⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
+    (fun h0 => hv (by simpa using h0 [] rfl)) h
+  push Not at hlt
+  obtain ⟨w, hw, hne⟩ := hlt
+  refine ⟨w, hne, fun i => ?_⟩
+  simpa [mul_smul] using hl (i :: w) (by rw [List.length_cons, hw])
 
 end TauCeti

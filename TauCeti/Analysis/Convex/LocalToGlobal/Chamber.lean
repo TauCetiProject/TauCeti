@@ -80,7 +80,8 @@ private theorem IsConvexChart.subset_closure_inter_preimage_openChamber {U : Set
     (hs : ∀ i ∈ s, (∃ y ∈ U, α i (f y) ≠ 0) ∧ α i x₀ ≠ 0) :
     U ⊆ closure (U ∩ f ⁻¹' openChamber (fun i : s ↦ α i) x₀) :=
   hU.subset_closure_inter_preimage (hU.convex_image.subset_closure_inter_openChamber
-    (image_subset_iff.2 hfC) fun i hi ↦
+    (image_subset_iff.2 fun y hy ↦ mem_closedChamber.2 fun i ↦ mem_closedChamber.1 (hfC y hy) i)
+    fun i hi ↦
       ⟨let ⟨y, hyU, hy⟩ := (hs i hi).1; ⟨f y, mem_image_of_mem f hyU, hy⟩, (hs i hi).2⟩)
 
 variable (hf : ∀ i, Continuous fun y ↦ α i (f y)) (hfC : ∀ y, f y ∈ closedChamber α x₀)

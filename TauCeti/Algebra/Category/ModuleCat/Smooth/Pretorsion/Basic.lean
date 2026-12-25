@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.ObjectProperty.FiniteLimits
 
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.Algebra.Module.Torsion.Basic
+import TauCeti.Algebra.Category.ModuleCat.Colimits
 import TauCeti.Algebra.Category.ModuleCat.Quotient
 
 /-!
@@ -50,6 +51,8 @@ The results other than `TauCeti.isHereditaryPretorsionClass_smoothModules` are i
 * `smoothModules_quotientIdeals`: a hereditary pretorsion class `P` is the class of smooth modules
   for `P.quotientIdeals`.
 * `TauCeti.isHereditaryPretorsionClass_smoothModules`: the converse.
+* `prop_of_smoothModules_quotientIdeals`: a module `M` that is smooth for `P.quotientIdeals` is
+  in `P`, for any `P` closed under quotients and under direct sums indexed by `M`.
 * `le_pretorsionPart_iff`: a submodule lies in `P.pretorsionPart M` exactly when it is in `P`.
 * `mem_pretorsionPart_iff`: a vector lies in `P.pretorsionPart M` exactly when it is killed by a
   left ideal `I` with `A ⧸ I` in `P`.
@@ -78,18 +81,6 @@ class IsHereditaryPretorsionClass (P : ObjectProperty (ModuleCat.{v} A)) : Prop 
   isClosedUnderCoproducts (P) (κ : Type v) : P.IsClosedUnderColimitsOfShape (Discrete κ)
 
 attribute [instance] IsHereditaryPretorsionClass.isClosedUnderCoproducts
-
-/-- A module spanned by the images of linear maps out of modules in a hereditary pretorsion class
-lies in the class. -/
-theorem IsHereditaryPretorsionClass.prop_of_iSup_range_eq_top {P : ObjectProperty (ModuleCat.{v} A)}
-    [IsHereditaryPretorsionClass P] {κ : Type v} {M : κ → ModuleCat.{v} A} {N : ModuleCat.{v} A}
-    (f : ∀ i, M i ⟶ N) (hf : ⨆ i, LinearMap.range (f i).hom = ⊤) (hM : ∀ i, P (M i)) : P N := by
-  have : Epi (Sigma.desc f) := by
-    rw [ModuleCat.epi_iff_range_eq_top, ← top_le_iff, ← hf]
-    refine iSup_le fun i => ?_
-    rintro _ ⟨m, rfl⟩
-    exact ⟨Sigma.ι M i m, by rw [← ModuleCat.comp_apply, Sigma.ι_comp_desc]⟩
-  exact P.prop_of_epi (Sigma.desc f) (P.prop_colimit _ fun i => hM i.as)
 
 instance (P : ObjectProperty (ModuleCat.{v} A)) [IsHereditaryPretorsionClass P] :
     P.IsClosedUnderFiniteCoproducts :=
@@ -191,6 +182,22 @@ theorem mem_pretorsionPart_iff [P.IsClosedUnderSubobjects] [P.IsClosedUnderFinit
     simpa only [ULift.smul_down, ULift.zero_down] using congrArg ULift.down ha
   exact (Submodule.Quotient.mk_eq_zero I.val).1 hab
 
+/-- Let `P` be closed under quotients and under direct sums indexed by the set `M`. If every vector
+of `M` is killed by a left ideal `I` with `A ⧸ I` in `P`, then `M` is in `P`. -/
+theorem prop_of_smoothModules_quotientIdeals {M : ModuleCat.{max u w} A}
+    [P.IsClosedUnderQuotients] [P.IsClosedUnderColimitsOfShape (Discrete M)]
+    (hM : smoothModules (Subtype.val : quotientIdeals.{w} P → Submodule A A) M) : P M := by
+  rw [smoothModules_iff] at hM
+  -- `M` is spanned by the images of the modules `A ⧸ I m`, where `I m` kills `m`.
+  choose I hI using hM
+  refine prop_of_iSup_range_eq_top
+    (M := fun m : M => ModuleCat.of A (ULift.{w} (A ⧸ (I m).val)))
+    (fun m => ModuleCat.ofHom ((Submodule.liftQ _ (LinearMap.toSpanSingleton A M m)
+      fun a ha => by simpa using hI m a ha).comp ULift.moduleEquiv.toLinearMap))
+    (eq_top_iff.2 fun m _ => Submodule.mem_iSup_of_mem m ⟨⟨Submodule.Quotient.mk 1⟩, ?_⟩)
+    fun m => (I m).property
+  simp
+
 variable [IsHereditaryPretorsionClass P]
 
 variable (P) in
@@ -199,18 +206,8 @@ when every vector is killed by a left ideal `I` with `A ⧸ I` in `P`. -/
 theorem smoothModules_quotientIdeals :
     smoothModules (Subtype.val : quotientIdeals.{w} P → Submodule A A) = P := by
   ext M
-  rw [smoothModules_iff]
-  refine ⟨fun hM => ?_, fun hM m => ⟨⟨_, ker_toSpanSingleton_mem_quotientIdeals hM m⟩,
-    fun a ha => by simpa using ha⟩⟩
-  -- `M` is spanned by the images of the modules `A ⧸ I m`, where `I m` kills `m`.
-  choose I hI using hM
-  refine IsHereditaryPretorsionClass.prop_of_iSup_range_eq_top
-    (M := fun m : M => ModuleCat.of A (ULift.{w} (A ⧸ (I m).val)))
-    (fun m => ModuleCat.ofHom ((Submodule.liftQ _ (LinearMap.toSpanSingleton A M m)
-      fun a ha => by simpa using hI m a ha).comp ULift.moduleEquiv.toLinearMap))
-    (eq_top_iff.2 fun m _ => Submodule.mem_iSup_of_mem m ⟨⟨Submodule.Quotient.mk 1⟩, ?_⟩)
-    fun m => (I m).property
-  simp
+  refine ⟨prop_of_smoothModules_quotientIdeals, fun hM => smoothModules_iff.2 fun m =>
+    ⟨⟨_, ker_toSpanSingleton_mem_quotientIdeals hM m⟩, fun a ha => by simpa using ha⟩⟩
 
 variable (P) in
 /-- A hereditary pretorsion class of modules has enough injectives, because it is a class of smooth
