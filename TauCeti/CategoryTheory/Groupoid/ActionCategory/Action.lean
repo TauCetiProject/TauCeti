@@ -35,9 +35,10 @@ isotropy action at any `y` is the orbit space `X / G`
 (`TauCeti.GroupoidAction.isotropyQuotientEquivOrbitRelQuotient`), compatibly with the bijections
 between isotropy quotients induced by the arrows of `G ⋉ Y`.
 
-Its action domain, the pairs of an arrow and a point over its source, is `M × X`
-(`TauCeti.GroupoidAction.actionDomainEquiv`), and read there the action map is
-`(m, x) ↦ m • x` (`TauCeti.GroupoidAction.act_actionDomainEquiv`).
+For any map `p : X → M ⋉ Y`, the action domain, the pairs of an arrow and a point over its source,
+is `M × X` (`TauCeti.GroupoidAction.actionDomainEquiv`). When the arrows act through their labels,
+as they do on an equivariant map, the action map read there is `(m, x) ↦ m • x`
+(`TauCeti.GroupoidAction.act_actionDomainEquiv`).
 
 Conversely, every action of `M ⋉ Y` on a map `p : X → M ⋉ Y` comes from an action of `M` on `X`:
 `m • x` is the result of acting on `x` by the arrow labelled `m` with source `p x`
@@ -50,8 +51,8 @@ the second property (`TauCeti.GroupoidAction.toMulAction_eq_of_act_eq_smul`).
 
 * `TauCeti.GroupoidAction.instActionCategory`: the action of `M ⋉ Y` on an equivariant map
   `f : X →[M] Y`.
-* `TauCeti.GroupoidAction.actionDomainEquiv`: the identification of its action domain with
-  `M × X`.
+* `TauCeti.GroupoidAction.actionDomainEquiv`: the identification of the action domain of a map
+  `X → M ⋉ Y` with `M × X`.
 * `TauCeti.GroupoidAction.toMulAction`: the action of `M` on `X` recovered from an action of
   `M ⋉ Y` on a map `X → M ⋉ Y`.
 * `TauCeti.GroupoidAction.isotropyQuotientEquivOrbitRelQuotient`: for a transitive action on `Y`,
@@ -128,45 +129,55 @@ theorem coe_fiberMap_actionCategory {y y' : Y}
     (fiberMap (p := fun z ↦ ActionCategory.objEquiv M Y (f z)) φ x : X) = φ.hom • (x : X) :=
   (coe_fiberMap φ x).trans (act_actionCategory f _ _ _)
 
-/-- **The action domain is `M × X`.** For the action of `M ⋉ Y` on an equivariant map `f`, a pair
-of an arrow and a point over its source is determined by the label of the arrow and the point: the
-pair `(m, x)` corresponds to the arrow labelled `m` with source `f x`, together with `x`. -/
+end TauCeti.GroupoidAction
+
+namespace TauCeti.GroupoidAction
+
+/-! ### The action domain of an action of an action category -/
+
+section ActionDomain
+
+variable {M : Type*} [Monoid M] {X Y : Type*} [MulAction M Y] (p : X → ActionCategory M Y)
+
+/-- **The action domain is `M × X`.** For a map `p` from `X` to the objects of `M ⋉ Y`, a pair of an
+arrow and a point over its source is determined by the label of the arrow and the point: the pair
+`(m, x)` corresponds to the arrow labelled `m` with source `p x`, together with `x`. -/
 def actionDomainEquiv :
-    M × X ≃ {q : Quiver.Total (ActionCategory M Y) × X //
-      q.1.left = ActionCategory.objEquiv M Y (f q.2)} where
-  toFun q := ⟨((ActionCategory.totalEquiv M Y).symm (q.1, f q.2), q.2),
-    ActionCategory.totalEquiv_symm_apply_left _⟩
+    M × X ≃ {q : Quiver.Total (ActionCategory M Y) × X // q.1.left = p q.2} where
+  toFun q := ⟨((ActionCategory.totalEquiv M Y).symm (q.1, (p q.2).back), q.2),
+    ActionCategory.totalEquiv_symm_apply_left_back q.1 (p q.2)⟩
   invFun q := (q.val.1.hom.hom, q.val.2)
   left_inv q := Prod.ext (ActionCategory.totalEquiv_symm_apply_hom_hom _) rfl
   right_inv q := by
-    -- The arrow `q.1` has label `q.1.hom.hom` and source `f q.2`.
-    have hq : q.val.1.left.back = f q.val.2 :=
-      (congrArg ActionCategory.back q.property).trans (ActionCategory.coe_back _)
+    -- The arrow `q.1` has label `q.1.hom.hom` and source `p q.2`.
+    have hq : q.val.1.left.back = (p q.val.2).back := congrArg ActionCategory.back q.property
     refine Subtype.ext (Prod.ext ((ActionCategory.totalEquiv M Y).symm_apply_eq.2 ?_) rfl)
     rw [ActionCategory.totalEquiv_apply, hq]
 
 @[simp]
 theorem coe_actionDomainEquiv_apply (q : M × X) :
-    (actionDomainEquiv f q : Quiver.Total (ActionCategory M Y) × X) =
-      ((ActionCategory.totalEquiv M Y).symm (q.1, f q.2), q.2) := by
+    (actionDomainEquiv p q : Quiver.Total (ActionCategory M Y) × X) =
+      ((ActionCategory.totalEquiv M Y).symm (q.1, (p q.2).back), q.2) := by
   simp [actionDomainEquiv]
 
 @[simp]
 theorem actionDomainEquiv_symm_apply
-    (q : {q : Quiver.Total (ActionCategory M Y) × X //
-      q.1.left = ActionCategory.objEquiv M Y (f q.2)}) :
-    (actionDomainEquiv f).symm q = (q.val.1.hom.hom, q.val.2) := by
+    (q : {q : Quiver.Total (ActionCategory M Y) × X // q.1.left = p q.2}) :
+    (actionDomainEquiv p).symm q = (q.val.1.hom.hom, q.val.2) := by
   simp [actionDomainEquiv]
 
-/-- Read on `M × X`, the action map is `(m, x) ↦ m • x`. -/
-theorem act_actionDomainEquiv (q : M × X) :
-    act (p := fun x ↦ ActionCategory.objEquiv M Y (f x)) (actionDomainEquiv f q).val.1
-      (actionDomainEquiv f q).val.2 (actionDomainEquiv f q).property = q.1 • q.2 := by
+variable {p} in
+/-- When the arrows of `M ⋉ Y` act on `p` through their labels, the action map, read on `M × X`, is
+`(m, x) ↦ m • x`. -/
+theorem act_actionDomainEquiv [MulAction M X] [GroupoidAction (ActionCategory M Y) p]
+    (hact : ∀ (a : Quiver.Total (ActionCategory M Y)) (x : X) (h : a.left = p x),
+      act a x h = a.hom.hom • x) (q : M × X) :
+    act (actionDomainEquiv p q).val.1 (actionDomainEquiv p q).val.2
+      (actionDomainEquiv p q).property = q.1 • q.2 := by
+  rw [hact]
   simp [actionDomainEquiv]
 
-end TauCeti.GroupoidAction
-
-namespace TauCeti.GroupoidAction
+end ActionDomain
 
 /-! ### The monoid action underlying an action of an action category -/
 
@@ -256,8 +267,8 @@ theorem toMulAction_eq_of_act_eq_smul [inst : MulAction M X]
       act a x h = a.hom.hom • x) :
     toMulAction p = inst := by
   ext m x
-  exact (hact _ x _).trans
-    (congrArg (· • x) (ActionCategory.totalEquiv_symm_apply_hom_hom (m, (p x).back)))
+  exact (toMulAction_smul p m x).trans ((hact _ x _).trans
+    (congrArg (· • x) (ActionCategory.totalEquiv_symm_apply_hom_hom (m, (p x).back))))
 
 /-- The action of `M` underlying the action of `M ⋉ Y` on an equivariant map `X →[M] Y` is the
 given action of `M` on `X`. -/

@@ -473,37 +473,29 @@ theorem isMultiplicativeAction_iff_mpullback_smul {p : X → ActionCategory G Y}
   have hp := IsLieGroupoidAction.contMDiff_anchor (I := I) (J := IG.prod I) (K := K) (p := p)
   let := IsLieGroupoid.actionDomainChartedSpace I (IG.prod I) hp
   have := IsLieGroupoid.isManifold_actionDomain I (IG.prod I) hp
-  have hemb := (IsLieGroupoid.isSmoothEmbedding_coe_actionDomain I (IG.prod I) hp).contMDiff
-  have hA := ContMDiffSMul.contMDiff_smul (I := IG) (I' := K) (n := ∞) (G := G) (M := X)
-  have ha := ActionGroupoid.contMDiff_arrowDiffeomorph_symm_prodMk_back IG I ∞ hp
-  -- The action domain is identified with `G × X` by `j (g, x) = ((g, p x), x)`, with inverse
-  -- `k (a, x) = (label a, x)`, so two forms on it with the same pullback along `j` are equal.
-  let j : G × X → {q : Quiver.Total (ActionCategory G Y) × X // q.1.left = p q.2} := fun q ↦
-    ⟨((ActionGroupoid.arrowDiffeomorph IG I ∞ G Y).symm (q.1, (p q.2).back), q.2),
-      (ActionGroupoid.arrowDiffeomorph_symm_apply_left IG I ∞ G Y _).trans
-        (ActionCategory.back_coe _)⟩
-  let k : {q : Quiver.Total (ActionCategory G Y) × X // q.1.left = p q.2} → G × X := fun q ↦
-    (q.val.1.hom.hom, q.val.2)
-  have hj := (IsLieGroupoid.contMDiff_actionDomain_iff I (IG.prod I) hp le_rfl (f := j)).2
-    ⟨ha, contMDiff_snd⟩
-  have hk := (((ActionGroupoid.contMDiff_productLabel IG I ∞ G Y).comp hemb.fst).prodMk
-    hemb.snd : ContMDiff _ (IG.prod K) ∞ k)
-  have hjk : Function.RightInverse k j := fun q ↦ by
-    refine Subtype.ext (Prod.ext ((Equiv.symm_apply_eq
-      (ActionGroupoid.arrowDiffeomorph IG I ∞ G Y).toEquiv).2 ?_) rfl)
-    exact (congrArg (fun c : ActionCategory G Y ↦ (q.val.1.hom.hom, c.back)) q.property.symm).trans
-      (ActionGroupoid.arrowDiffeomorph_apply IG I ∞ G Y q.val.1).symm
-  -- Along `j`, the action map is `(g, x) ↦ g • x`.
+  -- The action domain is `G × X` by `(g, x) ↦ ((g, p x), x)`, so two forms on it with the same
+  -- pullback along this identification are equal.
+  let j := GroupoidAction.actionDomainEquiv p
   have hact' : (fun q : {q : Quiver.Total (ActionCategory G Y) × X // q.1.left = p q.2} ↦
       GroupoidAction.act q.val.1 q.val.2 q.property) ∘ j = fun q ↦ q.1 • q.2 :=
-    funext fun q ↦ (hact _ _ _).trans (congrArg (· • q.2)
-      (ActionGroupoid.arrowDiffeomorph_symm_apply_hom_hom IG I ∞ G Y _))
+    funext (GroupoidAction.act_actionDomainEquiv hact)
+  have harrow : (fun q : {q : Quiver.Total (ActionCategory G Y) × X // q.1.left = p q.2} ↦
+      q.val.1) ∘ j =
+      fun q ↦ (ActionGroupoid.arrowDiffeomorph IG I ∞ G Y).symm (q.1, (p q.2).back) :=
+    funext fun q ↦ by simp [j, ActionGroupoid.arrowDiffeomorph_symm_apply]
+  have hpoint : (fun q : {q : Quiver.Total (ActionCategory G Y) × X // q.1.left = p q.2} ↦
+      q.val.2) ∘ j = Prod.snd :=
+    funext fun q ↦ by simp [j]
   rw [isMultiplicativeAction_iff_mpullback]
-  refine (SmoothForm.mpullback_injective_of_rightInverse hj hk hjk).eq_iff.symm.trans ?_
+  refine (SmoothForm.mpullback_injective_of_rightInverse
+    (ActionGroupoid.contMDiff_actionDomainEquiv hp)
+    (ActionGroupoid.contMDiff_actionDomainEquiv_symm hp) j.apply_symm_apply).eq_iff.symm.trans ?_
   rw [map_add, SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback,
-    SmoothForm.mpullback_mpullback, SmoothForm.mpullback_congr _ hA hact']
-  -- The projections composed with `j` are the arrow `(g, p x)` and the point `x`, by definition.
-  exact Iff.rfl
+    SmoothForm.mpullback_mpullback,
+    SmoothForm.mpullback_congr _ (ContMDiffSMul.contMDiff_smul (I := IG) (I' := K)) hact',
+    SmoothForm.mpullback_congr _
+      (ActionGroupoid.contMDiff_arrowDiffeomorph_symm_prodMk_back IG I ∞ hp) harrow,
+    SmoothForm.mpullback_congr _ contMDiff_snd hpoint]
 
 end ActionGroupoid
 

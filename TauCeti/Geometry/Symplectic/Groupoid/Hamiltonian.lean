@@ -87,7 +87,10 @@ of `G` is the cotangent lift of left multiplication, with its momentum map
 ## Main results
 
 * `TauCeti.CotangentGroupoid.anchor_eq_objOf_iff`: the fibre of the anchor over `c` is the level
-  `μ⁻¹(c)`.
+  `μ⁻¹(c)`; `TauCeti.CotangentGroupoid.eq_objOf_iff` is the same for the momentum map of any anchor.
+* `TauCeti.CotangentGroupoid.momentumMap_momentHom`,
+  `TauCeti.CotangentGroupoid.objEquiv_momentHom_momentumMap`: equivariant maps `μ : P → 𝔤*` and
+  equivariant anchors determine each other.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.mpullback_smul_eq_mpullback_prodMap_add`: the action
   map pulls `σ` back to `(id × μ)^* (-d⟨a, θ⟩) + pr_P^* σ`.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isLieGroupoidAction`: the cotangent groupoid acts
@@ -102,9 +105,9 @@ of `G` is the cotangent lift of left multiplication, with its momentum map
   is symplectic in the second case, and the anchor is an equivariant momentum map.
 * `TauCeti.CotangentGroupoid.isSymplecticGroupoidAction_iff_toMulAction`: the same criterion for the
   action of `G` recovered from an arbitrary smooth action of the cotangent groupoid.
-* `TauCeti.CotangentGroupoid.isMultiplicativeAction_momentHom_iff`: for a given action of `G` and an
-  equivariant map `μ`, the action of the cotangent groupoid along `μ` is multiplicative exactly when
-  `G` preserves the form and `μ` is a momentum map.
+* `TauCeti.CotangentGroupoid.isMultiplicativeAction_momentHom_iff`,
+  `TauCeti.CotangentGroupoid.isSymplecticGroupoidAction_momentHom_iff`: the same two criteria for a
+  given action of `G` and a given equivariant map `μ`, along which the cotangent groupoid acts.
 
 ## References
 
@@ -165,16 +168,10 @@ abbrev objOf (c : Module.Dual ℝ (GroupLieAlgebra I G)) : ActionCategory G (Coa
   ActionCategory.objEquiv G (CoadjointModule I G)
     (CoadjointModule.of (LinearMap.toContinuousLinearMap c : E →L[ℝ] ℝ))
 
-/-- **The fibres of the anchor are the levels of the moment map.** A point lies over the object
-`c` of the cotangent groupoid exactly when its moment is `c`. -/
-theorem anchor_eq_objOf_iff
-    (hμ : ∀ (g : G) (x : P), μ (g • x) = coadjointRepresentation ℝ I G g (μ x)) {x : P}
-    {c : Module.Dual ℝ (GroupLieAlgebra I G)} :
-    ActionCategory.objEquiv G (CoadjointModule I G) (momentHom μ hμ x) = objOf I G c ↔ μ x = c := by
-  rw [(ActionCategory.objEquiv G (CoadjointModule I G)).injective.eq_iff, momentHom_apply,
-    CoadjointModule.of.injective.eq_iff]
-  exact ⟨fun h ↦ (LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] (E →L[ℝ] ℝ)).injective h,
-    fun h ↦ h ▸ rfl⟩
+/-- Distinct covectors are distinct objects of the cotangent groupoid. -/
+theorem objOf_injective : Function.Injective (objOf I G) := fun _ _ h ↦
+  (LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] (E →L[ℝ] ℝ)).injective
+    (CoadjointModule.of.injective ((ActionCategory.objEquiv G (CoadjointModule I G)).injective h))
 
 /-- The **momentum map of an anchor** `p : P → 𝔤*` into the objects of the cotangent groupoid: the
 covector `p x`, read as a linear form on the Lie algebra. -/
@@ -197,6 +194,19 @@ theorem toContinuousLinearMap_momentumMap {P : Type*}
       CoadjointModule.of.symm (p x).back :=
   ContinuousLinearMap.ext fun X ↦ toContinuousLinearMap_dual_apply (momentumMap p x) X
 
+/-- The object of the momentum map of an anchor is the anchor. -/
+theorem objOf_momentumMap {P : Type*} (p : P → ActionCategory G (CoadjointModule I G)) (x : P) :
+    objOf I G (momentumMap p x) = p x :=
+  (congrArg (ActionCategory.objEquiv G (CoadjointModule I G))
+    ((congrArg CoadjointModule.of (toContinuousLinearMap_momentumMap p x)).trans
+      (ContinuousLinearEquiv.apply_symm_apply _ _))).trans (ActionCategory.back_coe _)
+
+/-- **The fibres of an anchor are the levels of its momentum map.** A point lies over the object
+`c` of the cotangent groupoid exactly when its momentum is `c`. -/
+theorem eq_objOf_iff {P : Type*} {p : P → ActionCategory G (CoadjointModule I G)} {x : P}
+    {c : Module.Dual ℝ (GroupLieAlgebra I G)} : p x = objOf I G c ↔ momentumMap p x = c := by
+  rw [← objOf_injective.eq_iff, objOf_momentumMap]
+
 /-- The momentum map of the anchor `TauCeti.CotangentGroupoid.momentHom` of `μ` is `μ`. -/
 theorem momentumMap_momentHom
     (hμ : ∀ (g : G) (x : P), μ (g • x) = coadjointRepresentation ℝ I G g (μ x)) :
@@ -210,6 +220,24 @@ theorem momentumMap_momentHom
     (ActionCategory.coe_back _)).trans ((congrArg (fun φ : E →L[ℝ] ℝ ↦ φ X)
       (ContinuousLinearEquiv.symm_apply_apply _ _)).trans
         (toContinuousLinearMap_dual_apply (μ x) X))
+
+/-- The anchor of the momentum map of `p` is `p`, when this momentum map is equivariant. -/
+theorem objEquiv_momentHom_momentumMap (p : P → ActionCategory G (CoadjointModule I G))
+    (h : ∀ (g : G) (x : P),
+      momentumMap p (g • x) = coadjointRepresentation ℝ I G g (momentumMap p x)) (x : P) :
+    ActionCategory.objEquiv G (CoadjointModule I G) (momentHom (momentumMap p) h x) = p x :=
+  (congrArg (ActionCategory.objEquiv G (CoadjointModule I G)) (momentHom_apply h x)).trans
+    (objOf_momentumMap p x)
+
+/-- **The fibres of the anchor are the levels of the moment map.** A point lies over the object
+`c` of the cotangent groupoid exactly when its moment is `c`. -/
+theorem anchor_eq_objOf_iff
+    (hμ : ∀ (g : G) (x : P), μ (g • x) = coadjointRepresentation ℝ I G g (μ x)) {x : P}
+    {c : Module.Dual ℝ (GroupLieAlgebra I G)} :
+    ActionCategory.objEquiv G (CoadjointModule I G) (momentHom μ hμ x) = objOf I G c ↔ μ x = c :=
+  (eq_objOf_iff (x := x)
+    (p := fun x ↦ ActionCategory.objEquiv G (CoadjointModule I G) (momentHom μ hμ x))).trans
+      (by rw [momentumMap_momentHom])
 
 omit [FiniteDimensional ℝ E] in
 /-- When the arrows of the cotangent groupoid act on `p` through their labels, for an action of `G`
@@ -252,12 +280,16 @@ variable {EP HP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP]
   [TopologicalSpace P] [ChartedSpace HP P] [IsManifold IP ∞ P] [ContMDiffSMul I IP ∞ G P]
   {σ : SmoothTwoForm IP P}
 
-/-- A coadjoint-equivariant moment map, read as an equivariant map to `𝔤*`, is smooth. -/
-theorem CotangentGroupoid.contMDiff_momentHom [CompleteSpace EP]
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G IP P) μ)
-    (hμ : ∀ (g : G) (x : P), μ (g • x) = coadjointRepresentation ℝ I G g (μ x)) :
-    ContMDiff IP 𝓘(ℝ, CoadjointModule I G) ∞ (CotangentGroupoid.momentHom μ hμ) :=
-  CoadjointModule.of.contDiff.contMDiff.comp h.contMDiff_toContinuousLinearMap
+omit [IsManifold IP ∞ P] [ContMDiffSMul I IP ∞ G P] in
+/-- A smooth coadjoint-equivariant map, read as an equivariant map to the coadjoint module `𝔤*`, is
+smooth. With `TauCeti.ActionGroupoid.isLieGroupoidAction` this gives the smooth action of the
+cotangent groupoid along it. -/
+theorem CotangentGroupoid.contMDiff_momentHom
+    (hμ : ContMDiff IP 𝓘(ℝ, E →L[ℝ] ℝ) ∞
+      fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : E →L[ℝ] ℝ))
+    (hG : ∀ (g : G) (x : P), μ (g • x) = coadjointRepresentation ℝ I G g (μ x)) :
+    ContMDiff IP 𝓘(ℝ, CoadjointModule I G) ∞ (CotangentGroupoid.momentHom μ hG) :=
+  CoadjointModule.of.contDiff.contMDiff.comp hμ
 
 omit [MulAction G P] [IsManifold IP ∞ P] [ContMDiffSMul I IP ∞ G P] in
 /-- The momentum map of a smooth anchor, read in the continuous dual, is smooth. -/
@@ -536,7 +568,7 @@ theorem isSymplecticGroupoidAction_iff_toMulAction :
     ActionGroupoid.contMDiffSMul_toMulAction I 𝓘(ℝ, CoadjointModule I G) p
   isSymplecticGroupoidAction_iff GroupoidAction.act_eq_toMulAction_smul
 
-/-- **Hamiltonian actions are the symplectic `T*G`-actions.** Let `G` act smoothly on `P` and let
+/-- **Multiplicative forms along an equivariant map.** Let `G` act smoothly on `P` and let
 `μ : P → 𝔤*` be a coadjoint-equivariant map along which the cotangent groupoid acts smoothly, the
 arrow `(g, μ(x))` sending `x` to `g • x`. A two-form `σ` on `P` is multiplicative for this action
 exactly when `G` preserves `σ` and `μ` is a momentum map. -/
@@ -552,6 +584,22 @@ theorem isMultiplicativeAction_momentHom_iff
   rw [isMultiplicativeAction_iff (GroupoidAction.act_actionCategory (momentHom μ hμ)),
     momentumMap_momentHom]
 
+/-- **Hamiltonian actions are the symplectic `T*G`-actions.** Let `G` act smoothly on `P` and let
+`μ : P → 𝔤*` be a coadjoint-equivariant map along which the cotangent groupoid acts smoothly, the
+arrow `(g, μ(x))` sending `x` to `g • x`. This action on `(P, σ)` is symplectic exactly when `σ` is
+symplectic, `G` preserves `σ` and `μ` is a momentum map. -/
+theorem isSymplecticGroupoidAction_momentHom_iff
+    (hμ : ∀ (g : G) (x : P), μ (g • x) = coadjointRepresentation ℝ I G g (μ x))
+    [IsLieGroupoidAction 𝓘(ℝ, CoadjointModule I G) (I.prod 𝓘(ℝ, CoadjointModule I G)) IP
+      (fun x ↦ ActionCategory.objEquiv G (CoadjointModule I G) (momentHom μ hμ x))] :
+    (symplecticForm I G).IsSymplecticGroupoidAction σ 𝓘(ℝ, CoadjointModule I G)
+        (fun x ↦ ActionCategory.objEquiv G (CoadjointModule I G) (momentHom μ hμ x)) ↔
+      σ.IsSymplectic ∧ σ.IsEquivariantMomentMap μ ∧
+        ∀ g : G, SmoothForm.mpullback (fun x : P ↦ g • x)
+          (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ := by
+  rw [isSymplecticGroupoidAction_iff (GroupoidAction.act_actionCategory (momentHom μ hμ)),
+    momentumMap_momentHom]
+
 end CotangentGroupoid
 
 namespace SmoothTwoForm.IsEquivariantMomentMap
@@ -565,7 +613,8 @@ theorem isLieGroupoidAction (h : σ.IsEquivariantMomentMap μ) :
         (CotangentGroupoid.momentHom μ h.apply_smul x)) :=
   ActionGroupoid.isLieGroupoidAction I 𝓘(ℝ, CoadjointModule I G)
     (CotangentGroupoid.momentHom μ h.apply_smul)
-    (CotangentGroupoid.contMDiff_momentHom h.toIsMomentMap h.apply_smul)
+    (CotangentGroupoid.contMDiff_momentHom h.toIsMomentMap.contMDiff_toContinuousLinearMap
+      h.apply_smul)
 
 /-- **A Hamiltonian `G`-space is multiplicative for the cotangent groupoid.** For an equivariant
 moment map `μ` of an action preserving `σ`, the form `σ` is multiplicative for the action of the
@@ -593,9 +642,7 @@ theorem isSymplecticGroupoidAction (hσ : σ.IsSymplectic) (h : σ.IsEquivariant
       (fun x ↦ ActionCategory.objEquiv G (CoadjointModule I G)
         (CotangentGroupoid.momentHom μ h.apply_smul x)) :=
   haveI := h.isLieGroupoidAction
-  { isSymplecticGroupoid := CotangentGroupoid.isSymplecticGroupoid_symplecticForm
-    isSymplectic := hσ
-    isMultiplicativeAction := h.isMultiplicativeAction hG }
+  (CotangentGroupoid.isSymplecticGroupoidAction_momentHom_iff h.apply_smul).2 ⟨hσ, h, hG⟩
 
 end SmoothTwoForm.IsEquivariantMomentMap
 
