@@ -38,7 +38,7 @@ theorem manifoldBoundary_joinEdges :
     manifoldBoundary joinEdges =
       PreAbstractSimplicialComplex.join (simplexBoundary Finset.univ) edge ⊔
         PreAbstractSimplicialComplex.join edge (simplexBoundary Finset.univ) := by
-  rw [isCombinatorialBall_edge.manifoldBoundary_join_ball isCombinatorialBall_edge,
+  rw [isCombinatorialBall_edge.manifoldBoundary_join isCombinatorialBall_edge,
     manifoldBoundary_simplex]
 
 /-- The triangle missing the vertex `Sum.inr 1` is a boundary face of the join of two edges. -/
@@ -63,5 +63,14 @@ theorem univ_notMem_manifoldBoundary :
   · rcases hr with hr | hr
     · exact absurd hr (by decide)
     · exact (mem_simplexBoundary.mp hr).2.ne (by decide)
+
+/-- The intrinsic boundary of a closed star has an exit part and a part lying in the ambient
+boundary, expressed here for arbitrary boundary faces of the tetrahedron. -/
+example {σ : Finset (Fin 2 ⊕ Fin 2)} (hσ : σ ∈ manifoldBoundary joinEdges) :
+    manifoldBoundary ((closedStar joinEdges σ).map (TauCeti.partitionEmbedding (· ∈ σ))) =
+      join (simplexBoundary σ) (link joinEdges σ) ⊔
+        join (simplex σ) (link (manifoldBoundary joinEdges) σ) := by
+  rw [manifoldBoundary_map_closedStar_of_mem hσ,
+    (isCombinatorialBall_edge.join isCombinatorialBall_edge).isCombinatorialManifold.link_manifoldBoundary]
 
 end TauCeti.JoinOfEdges

@@ -108,6 +108,7 @@ theorem mem_inf {ρ : Finset ι} : ρ ∈ K ⊓ L ↔ ρ ∈ K ∧ ρ ∈ L :=
 
 /-- A finite set is a face of a union of two precomplexes exactly when it is a face of one of
 them. -/
+@[simp]
 theorem mem_sup {ρ : Finset ι} : ρ ∈ K ⊔ L ↔ ρ ∈ K ∨ ρ ∈ L :=
   Iff.rfl
 
