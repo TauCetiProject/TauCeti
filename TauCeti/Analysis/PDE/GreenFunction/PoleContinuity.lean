@@ -245,7 +245,7 @@ theorem tendsto_setIntegral_abs_indicator_planarGreenKernelDisk_sub (c : ℂ) (R
       (continuous_const_smul _).continuousAt)
     (fun y _ ↦ (hGm.comp (measurable_id.prodMk measurable_const)).aestronglyMeasurable)
     (fun x hx y hy hxy ↦ ?_) (fun x hx y hy hxy ↦ ?_) (fun x _ y hy ↦
-      planarGreenKernelDisk_eq_zero_of_norm_sub_eq hR (mem_sphere_iff_norm.1 hy)) y₀
+      planarGreenKernelDisk_eq_zero_of_norm_sub_eq (mem_sphere_iff_norm.1 hy)) y₀
   · rw [planarGreenKernelDisk_def]
     refine (abs_planarGreenKernel_le ((norm_inv_smul_lt_one_iff hR).2 (mem_ball_iff_norm.1 hx))
       ((norm_inv_smul_lt_one_iff hR).2 (mem_ball_iff_norm.1 hy))
@@ -254,7 +254,7 @@ theorem tendsto_setIntegral_abs_indicator_planarGreenKernelDisk_sub (c : ℂ) (R
     congr 3
     module
   · by_cases h : y ∈ ball c R
-    · exact (harmonicAt_planarGreenKernelDisk hR (mem_ball_iff_norm.1 hx) (mem_ball_iff_norm.1 h)
+    · exact (harmonicAt_planarGreenKernelDisk (mem_ball_iff_norm.1 hx) (mem_ball_iff_norm.1 h)
         (Ne.symm hxy)).1.continuousAt
     · have hs : y ∈ sphere c R := by rw [← closedBall_sdiff_ball]; exact ⟨hy, h⟩
       exact (differentiableAt_planarGreenKernelDisk (mem_ball_iff_norm.1 hx).le
@@ -268,10 +268,8 @@ theorem tendsto_setIntegral_abs_planarGreenKernelDisk_sub {c y₀ : ℂ} {R : �
     (hy₀ : y₀ ∈ closedBall c R) :
     Tendsto (fun y ↦ ∫ x in ball c R, |planarGreenKernelDisk c R x y -
       planarGreenKernelDisk c R x y₀|) (𝓝[closedBall c R] y₀) (𝓝 0) := by
-  rcases le_or_gt R 0 with hR | hR
-  · simpa [ball_eq_empty.2 hR] using tendsto_const_nhds
   exact tendsto_nhdsWithin_of_tendsto_indicator (fun _ _ _ hy ↦
-    planarGreenKernelDisk_eq_zero_of_norm_sub_eq hR (mem_sphere_iff_norm.1 hy)) hy₀
+    planarGreenKernelDisk_eq_zero_of_norm_sub_eq (mem_sphere_iff_norm.1 hy)) hy₀
     (tendsto_setIntegral_abs_indicator_planarGreenKernelDisk_sub c R y₀)
 
 end Disk

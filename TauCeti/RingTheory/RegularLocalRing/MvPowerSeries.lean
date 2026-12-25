@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 
 import Mathlib.RingTheory.KrullDimension.NonZeroDivisors
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
+import TauCeti.RingTheory.KrullDimension.PowerSeries
 
 /-!
 # Multivariate power series over a regular local ring
@@ -27,6 +28,8 @@ outside its square are again regular, hence domains.
 
 * `TauCeti.MvPowerSeries.isRegularLocalRing`: `MvPowerSeries σ R` is a regular local ring for
   every finite type `σ` whenever `R` is.
+* `TauCeti.MvPowerSeries.spanFinrank_maximalIdeal`: over a regular local ring `R`, each variable
+  adds one to the minimal number of generators of the maximal ideal.
 * `TauCeti.MvPowerSeries.ringKrullDim_succ_le_ringKrullDim_mvPowerSeries`: with at least one
   variable, `dim R + 1 ≤ dim R⟦X_i⟧` over any commutative ring `R`.
 * `TauCeti.MvPowerSeries.ringKrullDim_pos`: over a nontrivial ring, `MvPowerSeries σ R` has
@@ -57,6 +60,16 @@ instance isRegularLocalRing (σ : Type*) [Finite σ] :
     IsRegularLocalRing (MvPowerSeries σ R) :=
   have := isRegularLocalRing_fin (R := R) (Nat.card σ)
   .of_ringEquiv (_root_.MvPowerSeries.renameEquiv R (Finite.equivFin σ).symm).toRingEquiv
+
+/-- Over a regular local ring `R`, the maximal ideal of the power series ring in finitely many
+variables has as many minimal generators as the maximal ideal of `R` and the variables together. -/
+theorem spanFinrank_maximalIdeal (σ : Type*) [Finite σ] :
+    (IsLocalRing.maximalIdeal (MvPowerSeries σ R)).spanFinrank =
+      (IsLocalRing.maximalIdeal R).spanFinrank + Nat.card σ := by
+  have h := ringKrullDim_of_isNoetherianRing_of_finite (R := R) (σ := σ)
+  rw [← IsRegularLocalRing.spanFinrank_maximalIdeal,
+    ← IsRegularLocalRing.spanFinrank_maximalIdeal] at h
+  exact_mod_cast h
 
 /-- With at least one variable, `dim R + 1 ≤ dim R⟦X_i⟧`: the constant coefficient is a
 surjection onto `R` whose kernel contains the nonzero divisor `X i`. This is the multivariate

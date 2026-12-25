@@ -92,8 +92,9 @@ def sTrees (S : Set ℕ) (n m : ℕ) : Set (PlaneTree Unit) :=
   rw [sTrees, Set.mem_ofPred_eq]
 
 /-- There are finitely many unlabelled plane `S`-trees with `n` vertices and `m` leaves. -/
-theorem finite_sTrees (S : Set ℕ) (n m : ℕ) : (sTrees S n m).Finite :=
-  (finite_setOf_size_eq n).subset fun _ h ↦ (mem_sTrees_iff.1 h).2.1
+theorem finite_sTrees (S : Set ℕ) (n m : ℕ) : (sTrees S n m).Finite := by
+  have h : {t : PlaneTree Unit | t.size = n}.Finite := Set.finite_coe_iff.1 (finite_size_eq n)
+  exact h.subset fun _ ht ↦ (mem_sTrees_iff.1 ht).2.1
 
 /-- If there is a plane `S`-tree with `n` vertices and `m` leaves, then `1 ≤ m ≤ n`. -/
 theorem mem_Icc_of_sTrees_nonempty (h : (sTrees S n m).Nonempty) : m ∈ Set.Icc 1 n := by

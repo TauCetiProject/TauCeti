@@ -8,14 +8,19 @@ module
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 public import Mathlib.CategoryTheory.Localization.CalculusOfFractions
 public import TauCeti.CategoryTheory.MorphismProperty.Colimits
+import Mathlib.CategoryTheory.Limits.Preserves.Opposites
+import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
 import Mathlib.CategoryTheory.Localization.CalculusOfFractions.Fractions
+import Mathlib.CategoryTheory.Localization.Opposite
 
 /-!
-# Coproducts in a localization with a calculus of right fractions
+# Coproducts and products in a localization with a calculus of fractions
 
 Let `L : C ⥤ D` be the localization of a category at a class `W` of morphisms that has a calculus
 of right fractions. If `C` has the coproducts with index type `J`, and `W` is closed under them,
-then `D` has these coproducts and `L` preserves them.
+then `D` has these coproducts and `L` preserves them. Dually, if `W` has a calculus of left
+fractions and is closed under the products with index type `J`, then `D` has these products and `L`
+preserves them.
 
 Mathlib has the statement for finite products and for each class `W` that contains the identities.
 The proof there compares `D` with a localization of the category of families, and this comparison
@@ -35,6 +40,9 @@ for a t-structure.
   functor `L` preserves the coproducts with index type `J`.
 * `CategoryTheory.Localization.hasCoproductsOfShape_of_hasRightCalculusOfFractions`: the category
   `D` has the coproducts with index type `J`.
+* `CategoryTheory.Localization.preservesProductsOfShape_of_hasLeftCalculusOfFractions` and
+  `CategoryTheory.Localization.hasProductsOfShape_of_hasLeftCalculusOfFractions`: the dual
+  statements for products.
 
 ## References
 
@@ -48,6 +56,8 @@ public section
 open CategoryTheory Limits
 
 namespace CategoryTheory.Localization
+
+section Coproducts
 
 variable {C D : Type*} [Category* C] [Category* D] (L : C ⥤ D) (W : MorphismProperty C)
   {J : Type*} [W.IsStableUnderCoproductsOfShape J]
@@ -148,5 +158,32 @@ theorem hasCoproductsOfShape_of_hasRightCalculusOfFractions : HasCoproductsOfSha
     let X : J → C := fun j ↦ L.objPreimage (K.obj ⟨j⟩)
     let e : Discrete.functor X ⋙ L ≅ K := Discrete.natIso fun j ↦ L.objObjPreimageIso (K.obj j)
     exact hasColimit_of_iso e.symm
+
+end Coproducts
+
+section Products
+
+variable {C D : Type*} [Category* C] [Category* D] (L : C ⥤ D) (W : MorphismProperty C)
+  (J : Type*) [W.IsStableUnderProductsOfShape J] [L.IsLocalization W] [HasProductsOfShape J C]
+  [W.HasLeftCalculusOfFractions]
+
+include W in
+/-- **The localization functor preserves products**, if the class `W` has a calculus of left
+fractions and is closed under these products. -/
+theorem preservesProductsOfShape_of_hasLeftCalculusOfFractions :
+    PreservesLimitsOfShape (Discrete J) L :=
+  have := preservesCoproductsOfShape_of_hasRightCalculusOfFractions L.op W.op J
+  have := preservesColimitsOfShape_of_equiv (Discrete.opposite J).symm L.op
+  preservesLimitsOfShape_of_op (Discrete J) L
+
+include L W in
+/-- **The localized category has products.** Let `C` have the products with index type `J`.
+If `W` has a calculus of left fractions and is closed under these products, then `D` has the
+products with index type `J`. -/
+theorem hasProductsOfShape_of_hasLeftCalculusOfFractions : HasProductsOfShape J D :=
+  have := hasCoproductsOfShape_of_hasRightCalculusOfFractions L.op W.op J
+  hasProductsOfShape_of_opposite J
+
+end Products
 
 end CategoryTheory.Localization

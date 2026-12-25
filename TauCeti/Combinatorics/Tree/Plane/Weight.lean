@@ -11,10 +11,9 @@ public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.SetTheory.Cardinal.NatCard
-import TauCeti.Combinatorics.Enumerative.Catalan.Basic
 import TauCeti.Combinatorics.Enumerative.WeightedWords
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
-import TauCeti.Combinatorics.Tree.Plane.ForgetOrder
+import TauCeti.Combinatorics.Tree.Plane.LeafCount
 import TauCeti.Combinatorics.Tree.Plane.Vervaat
 import TauCeti.Data.List.Finite
 
@@ -117,8 +116,8 @@ theorem partitionFunction_eq_zero_of_apply_zero_eq_zero {w : ℕ → ℝ≥0∞}
   rw [partitionFunction_def, tsum_eq_zero_iff]
   rintro ⟨t, -⟩
   have hleaf : 0 ∈ t.degrees := by
-    rw [← List.count_pos_iff, ← leafCount_def, ← leafCount_forgetPlane]
-    exact t.forgetPlane.one_le_leafCount
+    rw [← List.count_pos_iff, ← leafCount_def]
+    exact t.leafCount_pos
   rw [weight_def]
   exact List.prod_eq_zero (List.mem_map.2 ⟨0, hleaf, h⟩)
 
@@ -167,9 +166,6 @@ trees of size `n`, namely `catalan (n - 1)`. The hypothesis excludes `n = 0`, wh
 vanishes but `catalan (0 - 1) = 1`. -/
 theorem partitionFunction_one {n : ℕ} (hn : 1 ≤ n) :
     partitionFunction (fun _ ↦ 1) n = catalan (n - 1) := by
-  let _ : Finite {t : PlaneTree Unit // t.size = n} := Nat.finite_of_card_ne_zero (by
-    rw [card_planeTree_size hn]
-    exact (Nat.catalan_pos _).ne')
   rw [partitionFunction_def]
   calc
     (∑' t : {t : PlaneTree Unit // t.size = n}, t.val.weight (fun _ ↦ 1)) =
