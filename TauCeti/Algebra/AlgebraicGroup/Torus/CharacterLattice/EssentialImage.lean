@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Torus
-import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.GeometricCharacter
+import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.CharacterRepresentation
 import TauCeti.RepresentationTheory.GaloisLattice.SeparableActionField
 
 /-!
@@ -58,33 +58,12 @@ noncomputable instance TorusCommHopfAlgCat.characterLatticeFunctor_essSurj :
     let T : TorusCommHopfAlgCat k :=
       ⟨GaloisDescent.descendedCoordinateRing (k := k) (L := L) ρ,
         GaloisDescent.torusCommHopfAlgProperty_descendedCoordinateRing (k := k) (L := L) ρ⟩
-    let e : CommHopfAlgCat.additiveCharacterGroup T.obj.obj ≃ₗ[ℤ] M.obj :=
-      ((GaloisDescent.groupAlgebraInvariantsGeometricCharacterEquiv
-        (K := AlgebraicClosure k) ρ).toAdditive.trans
-          (AddEquiv.additiveMultiplicative M.obj)).toIntLinearEquiv
-    have he (σ : Field.absoluteGaloisGroup k)
-        (x : CommHopfAlgCat.additiveCharacterGroup T.obj.obj) :
-        e (σ • x) = M.obj.ρ σ (e x) := by
-      let σ' : AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k := σ
-      have hστ (a : L) :
-          σ' (algebraMap L _ a) =
-            algebraMap L _ (GaloisLatticeCat.separableActionFieldRestriction M σ a) :=
-        (GaloisLatticeCat.separableActionFieldRestriction_apply M σ a).symm
-      have h := GaloisDescent.groupAlgebraInvariantsGeometricCharacterEquiv_smul
-        (K := AlgebraicClosure k) ρ σ'
-        (GaloisLatticeCat.separableActionFieldRestriction M σ) hστ x.toMul
-      have h' := congrArg Multiplicative.toAdd h
-      -- The additive character representation uses the same action with type tags.
-      change e (σ • x) = ρ (GaloisLatticeCat.separableActionFieldRestriction M σ) (e x)
-        at h'
-      rw [GaloisLatticeCat.separableActionFieldRepresentation_restrict_apply] at h'
-      exact h'
-    let er : (CommHopfAlgCat.geometricCharacterRepresentation T.obj.obj).ρ.Equiv M.obj.ρ :=
-      Representation.Equiv.mk e fun σ ↦ by
-        ext x
-        exact (congrArg e (CommHopfAlgCat.ofMulDistribMulAction_geometricCharacterGroup_apply_apply
-          T.obj.obj σ x)).trans (he σ x)
-    refine ⟨T, ⟨ObjectProperty.isoMk _ ?_⟩⟩
-    exact eqToIso (TorusCommHopfAlgCat.characterLatticeFunctor_obj_obj T) ≪≫ Rep.mkIso er
+    refine ⟨T, ⟨ObjectProperty.isoMk _ (
+      eqToIso (TorusCommHopfAlgCat.characterLatticeFunctor_obj_obj T) ≪≫
+      GaloisDescent.geometricCharacterRepresentationDescendedIso ρ
+        (GaloisLatticeCat.separableActionFieldRestriction M)
+        (fun σ a ↦ (GaloisLatticeCat.separableActionFieldRestriction_apply M σ a).symm) ≪≫
+      eqToIso (congrArg Rep.of
+        (GaloisLatticeCat.separableActionFieldRepresentation_comp_restriction M)))⟩⟩
 
 end TauCeti
