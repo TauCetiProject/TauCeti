@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.CategoryTheory.Monoidal.Opposite
-public import TauCeti.CategoryTheory.Monoidal.Action.ModuleFunctor
+public import TauCeti.CategoryTheory.Monoidal.Action.ModuleFunctor.Basic
 public import TauCeti.CategoryTheory.Monoidal.Action.UnitEvaluation
 import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
 import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
