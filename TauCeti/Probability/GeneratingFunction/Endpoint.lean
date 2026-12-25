@@ -19,9 +19,9 @@ The left secants of the probability-generating function of a finite law converge
 its extended first moment. When the first moment is finite, the normalized quadratic remainder
 approaches half the extended second factorial moment.
 Within the closed unit disc of `ℝ` or `ℂ`, the generating function has the first moment as its
-derivative at one (`MeasureTheory.Measure.hasDerivWithinAt_integral_pow_one`), and with a second
+derivative at one (`TauCeti.Probability.hasDerivWithinAt_integral_pow_one`), and with a second
 moment it has the corresponding quadratic expansion there
-(`MeasureTheory.Measure.tendsto_integral_pow_quadratic_nhdsWithin_one`).
+(`TauCeti.Probability.tendsto_integral_pow_quadratic_nhdsWithin_one`).
 
 The endpoint arguments adapt the nonnegative coefficient calculations in Axiom Math's
 [first-order Abel theorem][mean] and [second-order Abel converse][second].
@@ -259,7 +259,7 @@ private theorem eventually_norm_le_one_and_ne_one {𝕜 : Type*} [RCLike 𝕜] :
 /-- **The derivative at one within the closed unit disc.** If a finite measure `ν` on `ℕ` has a
 first moment, its generating function `w ↦ ∫ k, w ^ k ∂ν` has that moment as its derivative at `1`
 within the closed unit disc of `𝕜 = ℝ` or `ℂ`. -/
-theorem _root_.MeasureTheory.Measure.hasDerivWithinAt_integral_pow_one
+theorem hasDerivWithinAt_integral_pow_one
     {𝕜 : Type*} [RCLike 𝕜] {ν : Measure ℕ} [IsFiniteMeasure ν]
     (hν : Integrable (fun k : ℕ ↦ (k : ℝ)) ν) :
     HasDerivWithinAt (fun w : 𝕜 ↦ ∫ k, w ^ k ∂ν) (∫ k : ℕ, (k : 𝕜) ∂ν)
@@ -282,7 +282,7 @@ theorem _root_.MeasureTheory.Measure.hasDerivWithinAt_integral_pow_one
 with a second moment, the generating function `f w = ∫ k, w ^ k ∂ν` satisfies
 `f w = f 1 - m (1 - w) + (c / 2) (1 - w) ^ 2 + o((1 - w) ^ 2)` as `w → 1` in the closed unit disc
 of `𝕜 = ℝ` or `ℂ`, where `m` is the first moment and `c` the second factorial moment of `ν`. -/
-theorem _root_.MeasureTheory.Measure.tendsto_integral_pow_quadratic_nhdsWithin_one
+theorem tendsto_integral_pow_quadratic_nhdsWithin_one
     {𝕜 : Type*} [RCLike 𝕜] {ν : Measure ℕ} [IsFiniteMeasure ν]
     (hν : Integrable (fun k : ℕ ↦ (k : ℝ) ^ 2) ν) :
     Tendsto (fun w : 𝕜 ↦

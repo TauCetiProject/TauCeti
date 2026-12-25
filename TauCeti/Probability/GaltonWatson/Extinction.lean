@@ -49,10 +49,14 @@ individuals, the chain dies out with probability `q ^ j`, where `q` is the extin
 * `MeasureTheory.Measure.IsGaltonWatson.measureReal_eq_zero`,
   `MeasureTheory.Measure.IsGaltonWatson.measure_pos`,
   `MeasureTheory.Measure.IsGaltonWatson.measureReal_pos`: for a Galton–Watson process `Z`,
-  `P(Z n = 0) = f^[n] 0` and `P(Z n > 0) = 1 - f^[n] 0`.
+  `P(Z n = 0) = f^[n] 0` and `P(Z n > 0) = 1 - f^[n] 0`;
+  `MeasureTheory.Measure.IsGaltonWatson.ofReal_measureReal_pos` is the survival probability
+  `1 - f^[n] 0` read in `𝕜 = ℝ` or `ℂ`.
 * `MeasureTheory.Measure.IsGaltonWatson.measureReal_pos_pos`: if `m ≠ 0`, then
   `P(Z n > 0) > 0` for every `n`; `MeasureTheory.Measure.IsGaltonWatson.measure_pos_eq_zero_iff`:
-  `P(Z n > 0) = 0` if and only if `n ≠ 0` and `m = 0`.
+  `P(Z n > 0) = 0` if and only if `n ≠ 0` and `m = 0`;
+  `MeasureTheory.Measure.IsGaltonWatson.isProbabilityMeasure_cond_pos`: if `m ≠ 0`, the law
+  conditioned on survival to generation `n` is a probability measure.
 * `MeasureTheory.Measure.IsGaltonWatson.integral_pow_cond_pos`: on the closed unit disc of `ℝ` or
   `ℂ`, the generating function of `Z n` given `Z n > 0` is
   `(f^[n] w - f^[n] 0) / (1 - f^[n] 0)`; `MeasureTheory.Measure.IsGaltonWatson.setIntegral_pow_pos`
@@ -240,6 +244,15 @@ theorem IsGaltonWatson.measure_pos_eq_zero_iff (h : IsGaltonWatson ν Z μ) {n :
   rw [hlaw, ← offspringMean_eq_zero_iff, offspringMean_def, lintegral_gwKernel_pow_apply,
     Nat.cast_one, one_mul, pow_eq_zero_iff', and_comm]
 
+/-- If the offspring mean is not zero, the law of a Galton–Watson process conditioned on survival
+to generation `n` is a probability measure. -/
+theorem IsGaltonWatson.isProbabilityMeasure_cond_pos (h : IsGaltonWatson ν Z μ)
+    (hm : ν.offspringMean ≠ 0) (n : ℕ) :
+    IsProbabilityMeasure (μ[|{ω | 0 < Z n ω}]) := by
+  have := h.isProbabilityMeasure
+  exact ProbabilityTheory.cond_isProbabilityMeasure fun h0 ↦
+    hm (h.measure_pos_eq_zero_iff.mp h0).2
+
 /-- On the closed unit disc of `𝕜 = ℝ` or `ℂ`, the integral of `w ^ Z n` over survival to
 generation `n` is `f^[n] w - f^[n] 0`, where `f w = ∫ k, w ^ k ∂ν` is the offspring generating
 function. At `w = 1` this is the survival probability `1 - f^[n] 0`, read in `𝕜`. -/
@@ -259,6 +272,14 @@ theorem IsGaltonWatson.setIntegral_pow_pos {𝕜 : Type*} [RCLike 𝕜] (h : IsG
   · simp [h0]
   · simp [h0, h0.ne']
 
+/-- A Galton–Watson process with offspring generating function `f w = ∫ k, w ^ k ∂ν` survives to
+generation `n` with probability `1 - f^[n] 0`, read in `𝕜 = ℝ` or `ℂ`. -/
+theorem IsGaltonWatson.ofReal_measureReal_pos {𝕜 : Type*} [RCLike 𝕜]
+    (h : IsGaltonWatson ν Z μ) (n : ℕ) :
+    (μ.real {ω | 0 < Z n ω} : 𝕜) = 1 - (fun z : 𝕜 ↦ ∫ k, z ^ k ∂ν)^[n] 0 := by
+  simpa [Function.iterate_fixed (f := fun z : 𝕜 ↦ ∫ k, z ^ k ∂ν) (x := 1) (by simp),
+    RCLike.real_smul_eq_coe_mul] using h.setIntegral_pow_pos n (w := (1 : 𝕜)) (by simp)
+
 /-- On the closed unit disc of `𝕜 = ℝ` or `ℂ`, the generating function of generation `n` of a
 Galton–Watson process conditioned on survival to generation `n` is
 `(f^[n] w - f^[n] 0) / (1 - f^[n] 0)`, where `f w = ∫ k, w ^ k ∂ν` is the offspring generating
@@ -268,12 +289,9 @@ theorem IsGaltonWatson.integral_pow_cond_pos {𝕜 : Type*} [RCLike 𝕜] (h : I
     ∫ ω, w ^ Z n ω ∂μ[|{ω | 0 < Z n ω}] =
       ((fun z : 𝕜 ↦ ∫ k, z ^ k ∂ν)^[n] w - (fun z : 𝕜 ↦ ∫ k, z ^ k ∂ν)^[n] 0) /
         (1 - (fun z : 𝕜 ↦ ∫ k, z ^ k ∂ν)^[n] 0) := by
-  have hsurv : (μ.real {ω | 0 < Z n ω} : 𝕜) = 1 - (fun z : 𝕜 ↦ ∫ k, z ^ k ∂ν)^[n] 0 := by
-    simpa [Function.iterate_fixed (f := fun z : 𝕜 ↦ ∫ k, z ^ k ∂ν) (x := 1) (by simp),
-      RCLike.real_smul_eq_coe_mul] using h.setIntegral_pow_pos n (w := (1 : 𝕜)) (by simp)
-  rw [ProbabilityTheory.cond, integral_smul_measure, h.setIntegral_pow_pos n hw, ← hsurv,
-    ENNReal.toReal_inv, RCLike.real_smul_eq_coe_mul, RCLike.ofReal_inv, div_eq_inv_mul,
-    measureReal_def]
+  rw [ProbabilityTheory.cond, integral_smul_measure, h.setIntegral_pow_pos n hw,
+    ← h.ofReal_measureReal_pos (𝕜 := 𝕜) n, ENNReal.toReal_inv, RCLike.real_smul_eq_coe_mul,
+    RCLike.ofReal_inv, div_eq_inv_mul, measureReal_def]
 
 /-- A Galton–Watson process dies out with probability `ν.extinctionProb`. -/
 theorem IsGaltonWatson.measureReal_exists_eq_zero (h : IsGaltonWatson ν Z μ) :

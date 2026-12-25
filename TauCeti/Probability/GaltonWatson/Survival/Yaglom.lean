@@ -31,9 +31,9 @@ estimate the characteristic functions converge to that of the exponential law of
 
 ## Main results
 
-* `MeasureTheory.Measure.tendsto_inv_one_sub_iterate_integral_pow_div`: for a mean-one offspring
-  law of finite variance and points `w n ≠ 1` of the closed unit disc tending to `1`,
-  `((1 - f^[n] (w n))⁻¹ - (1 - w n)⁻¹) / n → σ² / 2`.
+* `TauCeti.Probability.tendsto_inv_one_sub_iterate_integral_pow_sub_inv_one_sub_div`: for a
+  mean-one offspring law of finite variance and points `w n ≠ 1` of the closed unit disc tending
+  to `1`, `((1 - f^[n] (w n))⁻¹ - (1 - w n)⁻¹) / n → σ² / 2`.
 * `MeasureTheory.Measure.IsGaltonWatson.tendsto_charFun_cond_pos`: the characteristic functions
   of `Z n / n` given `Z n > 0` converge to that of the exponential law of rate `2 / σ²`.
 * `MeasureTheory.Measure.IsGaltonWatson.yaglom`: Yaglom's limit law.
@@ -50,10 +50,10 @@ estimate the characteristic functions converge to that of the exponential law of
 
 public section
 
-open Filter ProbabilityTheory TauCeti.Probability
+open Filter MeasureTheory ProbabilityTheory TauCeti.Probability
 open scoped BoundedContinuousFunction ENNReal Topology ProbabilityTheory
 
-namespace MeasureTheory.Measure
+namespace TauCeti.Probability
 
 variable {𝕜 : Type*} [RCLike 𝕜] {ν : Measure ℕ} [IsProbabilityMeasure ν]
 
@@ -62,7 +62,7 @@ variable {𝕜 : Type*} [RCLike 𝕜] {ν : Measure ℕ} [IsProbabilityMeasure �
 /-- Let `f w = ∫ k, w ^ k ∂ν` be the generating function of an offspring law of mean one and
 finite variance `σ²`. If the points `w n ≠ 1` of the closed unit disc of `𝕜 = ℝ` or `ℂ` tend to
 `1`, then `((1 - f^[n] (w n))⁻¹ - (1 - w n)⁻¹) / n → σ² / 2`. -/
-theorem tendsto_inv_one_sub_iterate_integral_pow_div (hmean : ν.offspringMean = 1)
+theorem tendsto_inv_one_sub_iterate_integral_pow_sub_inv_one_sub_div (hmean : ν.offspringMean = 1)
     (hvar : eVar[(fun k : ℕ ↦ (k : ℝ)); ν] ≠ ∞) {w : ℕ → 𝕜}
     (hw : Tendsto w atTop (𝓝[Metric.closedBall 0 1 \ {1}] 1)) :
     Tendsto (fun n : ℕ ↦
@@ -73,7 +73,8 @@ theorem tendsto_inv_one_sub_iterate_integral_pow_div (hmean : ν.offspringMean =
   refine Metric.tendsto_nhds.mpr fun ε hε ↦ ?_
   -- Near `1` in the punctured disc the reciprocal defect of `f` is within `ε / 2` of `a`.
   obtain ⟨δ, hδ, hδa⟩ := Metric.mem_nhdsWithin_iff.mp <| Metric.tendsto_nhds.mp
-    (tendsto_inv_one_sub_integral_pow_sub_inv_one_sub (𝕜 := 𝕜) hmean hvar) (ε / 2) (half_pos hε)
+    (tendsto_inv_one_sub_integral_pow_sub_inv_one_sub_of_offspringMean_eq_one
+      (𝕜 := 𝕜) hmean hvar) (ε / 2) (half_pos hε)
   obtain ⟨δ', hδ', hne⟩ := Metric.mem_nhdsWithin_iff.mp
     ((hasDerivWithinAt_integral_pow_one_of_offspringMean_eq_one hmean).eventually_ne
       (c := (1 : 𝕜)) one_ne_zero)
@@ -84,8 +85,8 @@ theorem tendsto_inv_one_sub_iterate_integral_pow_div (hmean : ν.offspringMean =
     have hz1 : ‖z‖ ≤ 1 := mem_closedBall_zero_iff.mp hzS.1
     refine ⟨?_, mem_closedBall_zero_iff.mpr (norm_integral_pow_le_one (fun k ↦ k) hz1),
       hne ⟨Metric.ball_subset_ball (min_le_right _ _) hz, hzS⟩⟩
-    have hle := eNorm_one_sub_integral_pow_le ν hz1
-    rw [← offspringMean_def, hmean, one_mul, eNorm_le_iff_norm_le] at hle
+    have hle := MeasureTheory.Measure.eNorm_one_sub_integral_pow_le ν hz1
+    rw [← Measure.offspringMean_def, hmean, one_mul, eNorm_le_iff_norm_le] at hle
     rw [Metric.mem_ball, dist_comm, dist_eq_norm] at hz ⊢
     exact hle.trans_lt hz
   have hwN : ∀ᶠ n in atTop, w n ∈ N := hw <| inter_mem
@@ -109,12 +110,11 @@ theorem tendsto_inv_one_sub_iterate_integral_pow_div (hmean : ν.offspringMean =
     div_lt_iff₀ (Nat.cast_pos.mpr hn0)]
   nlinarith [(Nat.cast_pos (α := ℝ)).mpr hn0]
 
-private theorem variance_natCast_pos (hmean : ν.offspringMean = 1)
-    (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) (h1 : ν {1} ≠ 1) :
-    0 < Var[(fun k : ℕ ↦ (k : ℝ)); ν] := by
-  rw [← ENNReal.ofReal_pos, ofReal_variance hν, pos_iff_ne_zero, ne_eq,
-    evariance_eq_zero_iff_of_offspringMean_eq_one hmean]
-  exact h1
+end TauCeti.Probability
+
+namespace MeasureTheory.Measure
+
+variable {𝕜 : Type*} [RCLike 𝕜] {ν : Measure ℕ} [IsProbabilityMeasure ν]
 
 /-- For a mean-one offspring law of finite variance `σ² > 0`, with generating function
 `f w = ∫ k, w ^ k ∂ν` on the complex unit disc and `r = 2 / σ²`,
@@ -136,9 +136,11 @@ private theorem tendsto_natCast_mul_one_sub_iterate_integral_pow_exp
       (tendsto_nhdsWithin_iff.mpr ⟨tendsto_inv_atTop_nhds_zero_nat,
         (eventually_ne_atTop 0).mono fun n hn ↦ inv_ne_zero (Nat.cast_ne_zero.mpr hn)⟩)).neg.congr
       fun n ↦ ?_
-    simp only [Function.comp_apply, inv_inv, Complex.real_smul]
-    push_cast
-    ring_nf
+    have harg : (t * Complex.I : ℂ) * (((n : ℝ)⁻¹ : ℝ) : ℂ) = ((t / n : ℝ) : ℂ) * Complex.I := by
+      push_cast
+      ring
+    simp only [Function.comp_apply, inv_inv, Complex.real_smul, harg, Complex.ofReal_natCast]
+    ring
   have hw1 : Tendsto (fun n : ℕ ↦ Complex.exp ((t / n : ℝ) * Complex.I)) atTop
       (𝓝[Metric.closedBall 0 1 \ {1}] 1) := by
     refine tendsto_nhdsWithin_iff.mpr ⟨?_, ?_⟩
@@ -147,7 +149,8 @@ private theorem tendsto_natCast_mul_one_sub_iterate_integral_pow_exp
     · filter_upwards [hw.eventually_ne htI] with n hn
       exact ⟨mem_closedBall_zero_iff.mpr (Complex.norm_exp_ofReal_mul_I _).le,
         fun h ↦ hn (by rw [Set.mem_singleton_iff.mp h, sub_self, mul_zero])⟩
-  have hsum := ((tendsto_inv_one_sub_iterate_integral_pow_div hmean (evariance_ne_top hν)
+  have hsum := ((tendsto_inv_one_sub_iterate_integral_pow_sub_inv_one_sub_div hmean
+    (evariance_ne_top hν)
     hw1).add (hw.inv₀ htI))
   -- The reciprocals tend to `σ² / 2 + i / t`, the reciprocal of the claimed limit.
   have hlim : ((Var[(fun k : ℕ ↦ (k : ℝ)); ν] : ℝ) : ℂ) / 2 + (-(t * Complex.I))⁻¹ =
@@ -157,7 +160,8 @@ private theorem tendsto_natCast_mul_one_sub_iterate_integral_pow_exp
       push_cast
       rw [inv_div]
     rw [hσ, inv_add_inv hr' htI, inv_div]
-    ring_nf
+    field_simp
+    ring
   rw [RCLike.ofReal_eq_complex_ofReal, hlim] at hsum
   refine (tendsto_inv_iff₀ (div_ne_zero (mul_ne_zero htI hr') hrt)).mp (hsum.congr fun n ↦ ?_)
   rw [mul_inv, mul_inv]
@@ -182,11 +186,11 @@ theorem IsGaltonWatson.tendsto_charFun_cond_pos (h : IsGaltonWatson ν Z μ)
     Tendsto (fun n : ℕ ↦ charFun ((μ[|{ω | 0 < Z n ω}]).map fun ω ↦ (Z n ω : ℝ) / n) t) atTop
       (𝓝 (charFun (expMeasure (2 / Var[(fun k : ℕ ↦ (k : ℝ)); ν])) t)) := by
   have := h.isProbabilityMeasure
-  have (n : ℕ) : IsProbabilityMeasure (μ[|{ω | 0 < Z n ω}]) := cond_isProbabilityMeasure fun h0 ↦
-    hmean.trans_ne one_ne_zero (h.measure_pos_eq_zero_iff.mp h0).2
+  have (n : ℕ) : IsProbabilityMeasure (μ[|{ω | 0 < Z n ω}]) :=
+    h.isProbabilityMeasure_cond_pos (hmean.trans_ne one_ne_zero) n
   have hX := h.aemeasurable_div_cond_pos
   have hr : 0 < 2 / Var[(fun k : ℕ ↦ (k : ℝ)); ν] :=
-    div_pos two_pos (variance_natCast_pos hmean hν h1)
+    div_pos two_pos (variance_pos_of_offspringMean_eq_one hmean hν h1)
   generalize hrσ : 2 / Var[(fun k : ℕ ↦ (k : ℝ)); ν] = r at hr ⊢
   have hr' : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hr.ne'
   have hrt : (r : ℂ) - Complex.I * t ≠ 0 := fun h0 ↦ hr.ne' (by simpa using congrArg Complex.re h0)
@@ -199,7 +203,8 @@ theorem IsGaltonWatson.tendsto_charFun_cond_pos (h : IsGaltonWatson ν Z μ)
   have hval : (1 : ℂ) - -(t * Complex.I) * r / (r - Complex.I * t) / r =
       charFun (expMeasure r) t := by
     rw [charFun_expMeasure hr, mul_div_right_comm, mul_div_cancel_right₀ _ hr', one_sub_div hrt]
-    ring_nf
+    field_simp
+    ring
   rw [hval] at hlim
   refine hlim.congr' ?_
   filter_upwards [eventually_ne_atTop 0] with n hn
@@ -209,15 +214,20 @@ theorem IsGaltonWatson.tendsto_charFun_cond_pos (h : IsGaltonWatson ν Z μ)
       Complex.exp ((t / n : ℝ) * Complex.I) ^ Z n ω := by
     rw [← Complex.exp_natCast_mul]
     push_cast
-    ring_nf
+    congr 1
+    ring
   rw [charFun_apply_real, integral_map (hX n) (by fun_prop)]
   simp only [hint]
-  have hsurv : (μ.real {ω | 0 < Z n ω} : ℂ) = 1 - (fun z : ℂ ↦ ∫ k, z ^ k ∂ν)^[n] 0 := by
-    simpa [Function.iterate_fixed (f := fun z : ℂ ↦ ∫ k, z ^ k ∂ν) (x := 1) (by simp)] using
-      h.setIntegral_pow_pos n (w := (1 : ℂ)) (by simp)
-  rw [h.integral_pow_cond_pos n (Complex.norm_exp_ofReal_mul_I _).le, ← hsurv, Pi.div_apply,
-    mul_div_mul_left _ _ (Nat.cast_ne_zero.mpr hn), one_sub_div hpos, hsurv]
-  ring_nf
+  have hS : (μ.real {ω | 0 < Z n ω} : ℂ) =
+      1 - (fun z : ℂ ↦ ∫ k, z ^ k ∂ν)^[n] 0 :=
+    h.ofReal_measureReal_pos (𝕜 := ℂ) n
+  have hF0 : (fun z : ℂ ↦ ∫ k, z ^ k ∂ν)^[n] 0 =
+      1 - (μ.real {ω | 0 < Z n ω} : ℂ) := by
+    linear_combination hS
+  rw [h.integral_pow_cond_pos n (Complex.norm_exp_ofReal_mul_I _).le,
+    ← h.ofReal_measureReal_pos (𝕜 := ℂ) n, RCLike.ofReal_eq_complex_ofReal, hF0, Pi.div_apply]
+  field_simp
+  ring
 
 /-- **Yaglom's limit law.** For a critical Galton–Watson process whose offspring law has finite
 variance `σ² > 0`, the law of `Z n / n` given `Z n > 0` converges weakly to the exponential law of
@@ -228,9 +238,10 @@ theorem IsGaltonWatson.yaglom (h : IsGaltonWatson ν Z μ) (hmean : ν.offspring
     Tendsto (fun n : ℕ ↦ ∫ ω, g ((Z n ω : ℝ) / n) ∂μ[|{ω | 0 < Z n ω}]) atTop
       (𝓝 (∫ x, g x ∂expMeasure (2 / Var[(fun k : ℕ ↦ (k : ℝ)); ν]))) := by
   have := h.isProbabilityMeasure
-  have (n : ℕ) : IsProbabilityMeasure (μ[|{ω | 0 < Z n ω}]) := cond_isProbabilityMeasure fun h0 ↦
-    hmean.trans_ne one_ne_zero (h.measure_pos_eq_zero_iff.mp h0).2
-  have := isProbabilityMeasure_expMeasure (div_pos two_pos (variance_natCast_pos hmean hν h1))
+  have (n : ℕ) : IsProbabilityMeasure (μ[|{ω | 0 < Z n ω}]) :=
+    h.isProbabilityMeasure_cond_pos (hmean.trans_ne one_ne_zero) n
+  have := isProbabilityMeasure_expMeasure
+    (div_pos two_pos (variance_pos_of_offspringMean_eq_one hmean hν h1))
   have hX := h.aemeasurable_div_cond_pos
   refine (tendstoInDistribution_iff_forall_integral_rclike_tendsto 𝕜 hX aemeasurable_id).mp
     (TendstoInDistribution.of_tendsto_charFun hX aemeasurable_id fun t ↦ ?_) g

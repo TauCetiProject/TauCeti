@@ -17,7 +17,9 @@ For an offspring law of mean one, the reciprocal defect of its generating functi
 converges at one from the left to half the extended variance. This includes infinite
 variance and the point mass at one. With finite variance the same limit holds as the argument
 tends to one in the closed unit disc of `ℝ` or `ℂ`
-(`MeasureTheory.Measure.tendsto_inv_one_sub_integral_pow_sub_inv_one_sub`).
+(`TauCeti.Probability.tendsto_inv_one_sub_integral_pow_sub_inv_one_sub_of_offspringMean_eq_one`).
+A mean-one law with a second moment, other than the point mass at one, has positive variance
+(`TauCeti.Probability.variance_pos_of_offspringMean_eq_one`).
 
 The comparison of the factorial moment with the extended variance adapts the algebra in
 [Axiom Math's variance formula][variance]. The reciprocal difference
@@ -93,6 +95,15 @@ theorem evariance_eq_zero_iff_of_offspringMean_eq_one {ν : Measure ℕ}
     ← prob_compl_eq_zero_iff (measurableSet_singleton 1)]
   simp only [EventuallyEq, Nat.cast_eq_one, ae_iff, Set.compl_def, Set.mem_singleton_iff]
 
+/-- A mean-one offspring law with a second moment that is not the point mass at one has positive
+variance. -/
+theorem variance_pos_of_offspringMean_eq_one {ν : Measure ℕ} [IsProbabilityMeasure ν]
+    (hmean : ν.offspringMean = 1) (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) (h1 : ν {1} ≠ 1) :
+    0 < Var[(fun k : ℕ ↦ (k : ℝ)); ν] := by
+  rw [← ENNReal.ofReal_pos, ofReal_variance hν, pos_iff_ne_zero, ne_eq,
+    evariance_eq_zero_iff_of_offspringMean_eq_one hmean]
+  exact h1
+
 /-- At criticality the generating function lies above the identity on `[-1, 1]`. -/
 theorem self_le_pgf_of_offspringMean_eq_one {ν : Measure ℕ}
     [IsProbabilityMeasure ν] (hmean : ν.offspringMean = 1) {s : ℝ} (hs : s ∈ Icc (-1 : ℝ) 1) :
@@ -150,22 +161,6 @@ theorem tendsto_ofReal_inv_one_sub_pgf_sub_inv_one_sub_of_offspringMean_eq_one {
   field_simp [hs'.ne', hf.ne']
   ring
 
-/-- With finite extended variance, the real-valued reciprocal defect tends to half the variance. -/
-theorem tendsto_inv_one_sub_pgf_sub_inv_one_sub_of_offspringMean_eq_one {ν : Measure ℕ}
-    [IsProbabilityMeasure ν] (hmean : ν.offspringMean = 1)
-    (hvar : eVar[(fun k : ℕ ↦ (k : ℝ)); ν] ≠ ∞) :
-    Tendsto (fun s ↦ (1 - pgf id ν s)⁻¹ - (1 - s)⁻¹) (𝓝[<] 1)
-      (𝓝 (Var[(fun k : ℕ ↦ (k : ℝ)); ν] / 2)) := by
-  have hd : eVar[(fun k : ℕ ↦ (k : ℝ)); ν] / 2 ≠ ∞ :=
-    ENNReal.div_ne_top hvar (by norm_num)
-  have ht := (ENNReal.tendsto_toReal hd).comp
-    (tendsto_ofReal_inv_one_sub_pgf_sub_inv_one_sub_of_offspringMean_eq_one hmean)
-  rw [ENNReal.toReal_div, ENNReal.toReal_ofNat] at ht
-  refine ht.congr' ?_
-  filter_upwards [Ico_mem_nhdsLT (zero_lt_one : (0 : ℝ) < 1)] with s hs
-  exact ENNReal.toReal_ofReal (inv_one_sub_pgf_sub_inv_one_sub_nonneg_of_offspringMean_eq_one
-    hmean ⟨by linarith [hs.1], hs.2.le⟩)
-
 /-- With infinite extended variance, the real-valued reciprocal defect diverges to infinity. -/
 theorem tendsto_inv_one_sub_pgf_sub_inv_one_sub_atTop_of_offspringMean_eq_one {ν : Measure ℕ}
     [IsProbabilityMeasure ν] (hmean : ν.offspringMean = 1)
@@ -177,17 +172,17 @@ theorem tendsto_inv_one_sub_pgf_sub_inv_one_sub_atTop_of_offspringMean_eq_one {�
 
 /-- The generating function `w ↦ ∫ k, w ^ k ∂ν` of a mean-one offspring law has derivative `1` at
 `1` within the closed unit disc of `𝕜 = ℝ` or `ℂ`. -/
-theorem _root_.MeasureTheory.Measure.hasDerivWithinAt_integral_pow_one_of_offspringMean_eq_one
+theorem hasDerivWithinAt_integral_pow_one_of_offspringMean_eq_one
     {𝕜 : Type*} [RCLike 𝕜] {ν : Measure ℕ} [IsFiniteMeasure ν] (hmean : ν.offspringMean = 1) :
     HasDerivWithinAt (fun w : 𝕜 ↦ ∫ k, w ^ k ∂ν) 1 (Metric.closedBall 0 1) 1 := by
   simpa only [integral_natCast_rclike_eq_one_of_offspringMean_eq_one hmean] using
-    Measure.hasDerivWithinAt_integral_pow_one (𝕜 := 𝕜)
+    hasDerivWithinAt_integral_pow_one (𝕜 := 𝕜)
       (integrable_natCast_of_offspringMean_eq_one hmean)
 
 /-- **The reciprocal defect on the closed unit disc.** For an offspring law `ν` of mean one and
 finite variance `σ²`, the generating function `f w = ∫ k, w ^ k ∂ν` satisfies
 `(1 - f w)⁻¹ - (1 - w)⁻¹ → σ² / 2` as `w → 1` in the closed unit disc of `𝕜 = ℝ` or `ℂ`. -/
-theorem _root_.MeasureTheory.Measure.tendsto_inv_one_sub_integral_pow_sub_inv_one_sub
+theorem tendsto_inv_one_sub_integral_pow_sub_inv_one_sub_of_offspringMean_eq_one
     {𝕜 : Type*} [RCLike 𝕜] {ν : Measure ℕ} [IsProbabilityMeasure ν]
     (hmean : ν.offspringMean = 1) (hvar : eVar[(fun k : ℕ ↦ (k : ℝ)); ν] ≠ ∞) :
     Tendsto (fun w : 𝕜 ↦ (1 - ∫ k, w ^ k ∂ν)⁻¹ - (1 - w)⁻¹)
@@ -197,7 +192,7 @@ theorem _root_.MeasureTheory.Measure.tendsto_inv_one_sub_integral_pow_sub_inv_on
     (integrable_natCast_of_offspringMean_eq_one hmean).aestronglyMeasurable).mp hvar.lt_top
   have hm' := integral_natCast_rclike_eq_one_of_offspringMean_eq_one (𝕜 := 𝕜) hmean
   -- With `q w = (f w - w) / (1 - w) ^ 2`, the reciprocal defect is `q w / (1 - (1 - w) q w)`.
-  have hq := Measure.tendsto_integral_pow_quadratic_nhdsWithin_one (𝕜 := 𝕜) hL2.integrable_sq
+  have hq := tendsto_integral_pow_quadratic_nhdsWithin_one (𝕜 := 𝕜) hL2.integrable_sq
   rw [integral_descFactorial_two_of_offspringMean_eq_one hmean hL2] at hq
   have hw : Tendsto (fun w : 𝕜 ↦ 1 - w) (𝓝[Metric.closedBall 0 1 \ {1}] 1) (𝓝 0) := by
     simpa using (tendsto_const_nhds.sub tendsto_id : Tendsto (fun w : 𝕜 ↦ 1 - w) (𝓝 1) _).mono_left
@@ -219,5 +214,21 @@ theorem _root_.MeasureTheory.Measure.tendsto_inv_one_sub_integral_pow_sub_inv_on
   rw [div_eq_iff hne]
   field_simp
   ring
+
+/-- With finite extended variance, the real-valued reciprocal defect tends to half the variance. -/
+theorem tendsto_inv_one_sub_pgf_sub_inv_one_sub_of_offspringMean_eq_one {ν : Measure ℕ}
+    [IsProbabilityMeasure ν] (hmean : ν.offspringMean = 1)
+    (hvar : eVar[(fun k : ℕ ↦ (k : ℝ)); ν] ≠ ∞) :
+    Tendsto (fun s ↦ (1 - pgf id ν s)⁻¹ - (1 - s)⁻¹) (𝓝[<] 1)
+      (𝓝 (Var[(fun k : ℕ ↦ (k : ℝ)); ν] / 2)) := by
+  -- The left neighbourhood of `1` is contained in the punctured closed unit disc.
+  have hle : 𝓝[<] (1 : ℝ) ≤ 𝓝[Metric.closedBall 0 1 \ {1}] 1 :=
+    (nhdsWithin_le_of_mem (Ioo_mem_nhdsLT (zero_lt_one' ℝ))).trans
+      (nhdsWithin_mono _ fun s hs ↦
+        ⟨mem_closedBall_zero_iff.mpr (by rw [Real.norm_eq_abs, abs_of_pos hs.1]; exact hs.2.le),
+          hs.2.ne⟩)
+  have ht := (tendsto_inv_one_sub_integral_pow_sub_inv_one_sub_of_offspringMean_eq_one
+    (𝕜 := ℝ) hmean hvar).mono_left hle
+  simpa [pgf_def, RCLike.ofReal_real_eq_id] using ht
 
 end TauCeti.Probability
