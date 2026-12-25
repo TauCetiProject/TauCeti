@@ -480,19 +480,14 @@ theorem IsHermitian.trace_cfc_mul_cfc {B : Matrix n n 𝕜} (hA : A.IsHermitian)
   -- Conjugating by `U` reduces the trace to `Tr (D_f W D_g W⋆)` with `W = U⋆ V`.
   have key : U * diagonal (RCLike.ofReal ∘ f ∘ hA.eigenvalues) * star U *
       (V * diagonal (RCLike.ofReal ∘ g ∘ hB.eigenvalues) * star V) =
-      U * (diagonal (RCLike.ofReal ∘ f ∘ hA.eigenvalues) * W *
-        diagonal (RCLike.ofReal ∘ g ∘ hB.eigenvalues) * star W) * star U := by
-    simp only [hW, star_mul, star_star, mul_assoc, hUU', mul_one]
+      U * (diagonal (RCLike.ofReal ∘ f ∘ hA.eigenvalues) *
+        (W * diagonal (RCLike.ofReal ∘ g ∘ hB.eigenvalues) * Wᴴ)) * star U := by
+    simp only [hW, ← star_eq_conjTranspose, star_mul, star_star, mul_assoc, hUU', mul_one]
   rw [hA.cfc_eq, hB.cfc_eq, IsHermitian.cfc, IsHermitian.cfc, Unitary.conjStarAlgAut_apply,
-    Unitary.conjStarAlgAut_apply, key, trace_mul_cycle, hUU, one_mul, trace]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [diag_apply, Matrix.mul_apply]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [mul_diagonal, diagonal_mul, star_apply, Function.comp_apply, hW]
-  rw [hU, hV, star_eigenvectorUnitary_mul_eigenvectorUnitary_apply, RCLike.star_def]
-  push_cast
-  rw [← RCLike.mul_conj]
-  ring
+    Unitary.conjStarAlgAut_apply, key, trace_mul_cycle, hUU, one_mul,
+    trace_diagonal_mul_mul_diagonal_mul_conjTranspose]
+  simp [hW, hU, hV, star_eigenvectorUnitary_mul_eigenvectorUnitary_apply, Finset.mul_sum,
+    mul_assoc]
 
 /-- The real part of the trace formula `Matrix.IsHermitian.trace_cfc_mul_cfc`:
 `re Tr (f(A) g(B)) = ∑ᵢ ∑ⱼ f(aᵢ) g(bⱼ) ‖⟪uᵢ, vⱼ⟫‖²`, as an identity of real numbers. -/

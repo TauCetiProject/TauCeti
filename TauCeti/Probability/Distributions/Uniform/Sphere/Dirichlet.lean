@@ -161,6 +161,14 @@ theorem HasLaw.sq_uniformSphereMeasure
       (dirichletMeasure (fun _ : ι ↦ 1 / 2)) P :=
   (HasLaw.mk (by fun_prop) map_sq_uniformSphereMeasure).fun_comp hU
 
+/-- The squared absolute values of the coordinates of a uniform random vector on the unit sphere of
+`ℂ ^ n` form a Dirichlet vector with all shapes one. -/
+theorem HasLaw.norm_sq_uniformSphereMeasure {U : Ω → sphere (0 : EuclideanSpace ℂ ι) 1}
+    (hU : HasLaw U (uniformSphereMeasure (EuclideanSpace ℂ ι)) P) :
+    HasLaw (fun ω ↦ WithLp.toLp 2 (fun i ↦ ‖(U ω).val i‖ ^ 2))
+      (dirichletMeasure (fun _ : ι ↦ 1)) P :=
+  (HasLaw.mk (by fun_prop) map_norm_sq_uniformSphereMeasure).fun_comp hU
+
 /-- The energy in a nonempty proper coordinate block of a uniform sphere random vector
 is Beta distributed with shapes half the block dimensions. -/
 theorem HasLaw.sum_sq_uniformSphereMeasure [DecidableEq ι]

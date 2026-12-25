@@ -20,15 +20,16 @@ normalized Haar measure `TauCeti.haarProb`. This file shows that the uniform law
 is the only rotation-invariant probability law on it, and that it is the law of a Haar-random
 rotation of any fixed unit vector.
 
-The unitary group `U(n)` is smaller than the rotation group of `ℂ ^ n`, but it still acts
-transitively on the unit sphere, and the uniform law is again the law of `U • x` for a Haar-random
-unitary matrix `U` and a fixed unit vector `x`.
-
 These are the two facts that let estimates for the uniform law on the sphere be transferred to a
 Haar-random rotation. For a fixed point `x` of the sphere, `U • x` has the uniform law, so the
 probability over `U` that a fixed finite set of points is moved into a bad set is bounded by a
 union of uniform-law estimates. This is how random subspaces are produced from concentration of
 measure on the sphere, as in the proof of Dvoretzky's theorem.
+
+Over `𝕜 = ℝ` or `ℂ`, the matrix group `Matrix.unitaryGroup ι 𝕜`, which is `O(n)` or `U(n)`, acts on
+the unit sphere of `EuclideanSpace 𝕜 ι`. For `𝕜 = ℂ` it is smaller than the rotation group of the
+underlying real space, but it still acts transitively, and the uniform law is again invariant and
+the law of `U • x` for a Haar-random matrix `U` and a fixed unit vector `x`.
 
 ## Main results
 
@@ -38,8 +39,11 @@ measure on the sphere, as in the proof of Dvoretzky's theorem.
   rotation-invariant measure on the sphere is its total mass times the uniform law.
 * `TauCeti.Probability.map_smul_haarProb`, `TauCeti.Probability.hasLaw_smul_haarProb`: the
   rotation of a fixed unit vector by a Haar-random rotation has the uniform law.
-* `TauCeti.Probability.map_smul_haarProb_unitaryGroup`: the image of a fixed unit vector of `ℂ ^ n`
-  under a Haar-random unitary matrix has the uniform law.
+* `TauCeti.Probability.smulInvariantMeasure_unitaryGroup_uniformSphereMeasure`: the uniform law on
+  the unit sphere of `EuclideanSpace 𝕜 ι` is invariant under `Matrix.unitaryGroup ι 𝕜`.
+* `TauCeti.Probability.map_smul_haarProb_unitaryGroup`,
+  `TauCeti.Probability.hasLaw_smul_haarProb_unitaryGroup`: the image of a fixed unit vector of
+  `EuclideanSpace 𝕜 ι` under a Haar-random matrix in `Matrix.unitaryGroup ι 𝕜` has the uniform law.
 
 ## References
 
@@ -103,38 +107,42 @@ theorem hasLaw_smul_haarProb (x : sphere (0 : E) 1) :
 
 section UnitaryGroup
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {𝕜 ι : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] [Fintype ι] [DecidableEq ι]
 
-/-- The uniform law on the unit sphere of `ℂ ^ n` is invariant under the unitary group `U(n)`. -/
+/-- The uniform law on the unit sphere of `EuclideanSpace 𝕜 ι` is invariant under the group of
+unitary matrices, which is `O(n)` for `𝕜 = ℝ` and `U(n)` for `𝕜 = ℂ`. -/
 instance smulInvariantMeasure_unitaryGroup_uniformSphereMeasure :
-    SMulInvariantMeasure (Matrix.unitaryGroup ι ℂ) (sphere (0 : EuclideanSpace ℂ ι) 1)
-      (uniformSphereMeasure (EuclideanSpace ℂ ι)) where
+    SMulInvariantMeasure (Matrix.unitaryGroup ι 𝕜) (sphere (0 : EuclideanSpace 𝕜 ι) 1)
+      (uniformSphereMeasure (EuclideanSpace 𝕜 ι)) where
   measure_preimage_smul U s hs := by
-    let f : EuclideanSpace ℂ ι ≃ₗᵢ[ℝ] EuclideanSpace ℂ ι :=
+    let f : EuclideanSpace 𝕜 ι ≃ₗᵢ[ℝ] EuclideanSpace 𝕜 ι :=
       ⟨(Matrix.UnitaryGroup.toLinearIsometryEquiv U).toLinearEquiv.restrictScalars ℝ,
         (Matrix.UnitaryGroup.toLinearIsometryEquiv U).norm_map⟩
-    have hU : (U • · : sphere (0 : EuclideanSpace ℂ ι) 1 → _) =
+    -- Restricting the scalars to `ℝ` does not change the underlying map.
+    have hf (x : EuclideanSpace 𝕜 ι) : f x = Matrix.UnitaryGroup.toLinearIsometryEquiv U x := rfl
+    have hU : (U • · : sphere (0 : EuclideanSpace 𝕜 ι) 1 → _) =
         Subtype.map f fun x hx ↦ by simpa using hx :=
-      funext fun x ↦ Subtype.ext <| (Matrix.UnitaryGroup.coe_smul_unitSphere U x).trans
-        (Matrix.UnitaryGroup.toLinearIsometryEquiv_apply U x).symm
+      funext fun x ↦ Subtype.ext <| by
+        rw [Subtype.map_coe, hf, Matrix.UnitaryGroup.toLinearIsometryEquiv_apply,
+          Matrix.UnitaryGroup.coe_smul_unitSphere]
     rw [hU, ← Measure.map_apply (f.continuous.measurable.subtype_map _) hs,
       f.map_uniformSphereMeasure]
 
 /-- **A Haar-random unitary image of a unit vector is uniform on the sphere.** The image of a fixed
-unit vector `x` of `ℂ ^ n` under a unitary matrix drawn from normalized Haar measure on `U(n)` has
-the uniform law on the unit sphere of `ℂ ^ n`. -/
-theorem map_smul_haarProb_unitaryGroup (x : sphere (0 : EuclideanSpace ℂ ι) 1) :
-    (haarProb (Matrix.unitaryGroup ι ℂ)).map (· • x) =
-      uniformSphereMeasure (EuclideanSpace ℂ ι) := by
-  have : Nontrivial (EuclideanSpace ℂ ι) := ⟨⟨x, 0, ne_zero_of_mem_sphere one_ne_zero x⟩⟩
-  have h := eq_measure_univ_smul_map_smul_const (haarProb (Matrix.unitaryGroup ι ℂ))
-    (uniformSphereMeasure (EuclideanSpace ℂ ι)) x
+unit vector `x` of `EuclideanSpace 𝕜 ι` under a matrix drawn from normalized Haar measure on
+`Matrix.unitaryGroup ι 𝕜` has the uniform law on the unit sphere. -/
+theorem map_smul_haarProb_unitaryGroup (x : sphere (0 : EuclideanSpace 𝕜 ι) 1) :
+    (haarProb (Matrix.unitaryGroup ι 𝕜)).map (· • x) =
+      uniformSphereMeasure (EuclideanSpace 𝕜 ι) := by
+  have : Nontrivial (EuclideanSpace 𝕜 ι) := ⟨⟨x, 0, ne_zero_of_mem_sphere one_ne_zero x⟩⟩
+  have h := eq_measure_univ_smul_map_smul_const (haarProb (Matrix.unitaryGroup ι 𝕜))
+    (uniformSphereMeasure (EuclideanSpace 𝕜 ι)) x
   rwa [measure_univ, one_smul, eq_comm] at h
 
 /-- A Haar-random unitary matrix sends a fixed unit vector to a uniform point on the sphere. -/
-theorem hasLaw_smul_haarProb_unitaryGroup (x : sphere (0 : EuclideanSpace ℂ ι) 1) :
-    HasLaw (· • x) (uniformSphereMeasure (EuclideanSpace ℂ ι))
-      (haarProb (Matrix.unitaryGroup ι ℂ)) where
+theorem hasLaw_smul_haarProb_unitaryGroup (x : sphere (0 : EuclideanSpace 𝕜 ι) 1) :
+    HasLaw (· • x) (uniformSphereMeasure (EuclideanSpace 𝕜 ι))
+      (haarProb (Matrix.unitaryGroup ι 𝕜)) where
   aemeasurable := (measurable_smul_const x).aemeasurable
   map_eq := map_smul_haarProb_unitaryGroup x
 

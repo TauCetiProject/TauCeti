@@ -23,17 +23,19 @@ Let `B` be a Hermitian matrix over an `RCLike` field with orthonormal eigenvecto
 `hB.eigenvectorBasis` and real eigenvalues `hB.eigenvalues`. Writing `U` for the eigenvector
 unitary `hB.eigenvectorUnitary`, whose columns are the eigenvectors, the spectral theorem
 `B = U * diagonal λ * Uᴴ` reads entrywise as `B i j = ∑ k, λ k * U i k * conj (U j k)`.
-This file also reads five quantities off the eigen-coordinates: the quadratic form
+This file also reads six quantities off the eigen-coordinates: the quadratic form
 `x ↦ ⟪x, B x⟫`, which becomes a weighted sum of squared moduli, the bilinear form
 `x ⬝ T y` over `ℝ`, which becomes the corresponding weighted sum of coordinate products, the
 diagonalization and the
 determinant of the pencil `1 - c • B`, which are read off the scalars `1 - c * hB.eigenvalues j`,
-and the traces of natural powers of `B`, which are sums of powers of the eigenvalues. The
-pencil is diagonal in the eigenbasis for any scalar `c`; only its positive definiteness asks
-for a real one.
+the traces of natural powers of `B`, which are sums of powers of the eigenvalues, and the trace of
+`A U B Uᴴ` for Hermitian `A` and `B`, which in eigenbases of both is a sum of products of their
+eigenvalues weighted by the squared moduli of the entries of `U`. The pencil is diagonal in the
+eigenbasis for any scalar `c`; only its positive definiteness asks for a real one.
 The real parts of the determinant and trace are the product and sum of the eigenvalues, and a
 Hermitian matrix with all eigenvalues equal to `c` is `c • 1`
-(`Matrix.IsHermitian.eq_smul_one_of_eigenvalues_eq`).
+(`Matrix.IsHermitian.eq_smul_one_of_eigenvalues_eq`). A Hermitian matrix of rank at most one has
+its trace as an eigenvalue and all its other eigenvalues are zero.
 
 These are the spectral facts behind the moment-generating function of a Gaussian quadratic form,
 whose exponential-integrability domain is a positive-definiteness condition on such a pencil and
@@ -82,6 +84,12 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   determinant is `∏ j, (1 - c * hB.eigenvalues j)`;
 * `Matrix.IsHermitian.trace_pow_eq_sum_eigenvalues_pow` — the trace of `B ^ k` is
   `∑ j, hB.eigenvalues j ^ k` for every natural `k`;
+* `Matrix.trace_diagonal_mul_mul_diagonal_mul_conjTranspose` — for real diagonal matrices
+  `D_a`, `D_b` and any `W`, `tr (D_a W D_b Wᴴ) = ∑ i, a i * ∑ j, b j * ‖W i j‖ ^ 2`;
+* `Matrix.IsHermitian.re_trace_mul_eq_sum` — `re (tr (A U B Uᴴ))` for Hermitian `A`, `B` and any
+  `U`, in eigenbases of `A` and `B`;
+* `Matrix.IsHermitian.exists_eigenvalues_eq_trace` — a Hermitian matrix of rank at most one has
+  its trace as an eigenvalue, and all its other eigenvalues vanish;
 * `Matrix.PosSemidef.eigenvalues_le_re_trace` — each eigenvalue of a positive-semidefinite `B` is
   at most `re (tr B)`;
 * `Matrix.PosSemidef.mul_eigenvalues_lt_one` — for a positive-semidefinite `B` and a real `c`
@@ -635,6 +643,24 @@ theorem exists_orthogonal_diagonal {X : Matrix ι ι ℝ} (hX : X.IsSymm) :
 
 end Matrix.IsSymm
 
+namespace Matrix
+
+/-- The trace of `D_a W D_b Wᴴ`, for real diagonal matrices `D_a`, `D_b` and any rectangular matrix
+`W`, is `∑ i j, a_i b_j |W i j|²`. -/
+theorem trace_diagonal_mul_mul_diagonal_mul_conjTranspose {𝕜 ι κ : Type*} [RCLike 𝕜] [Fintype ι]
+    [DecidableEq ι] [Fintype κ] [DecidableEq κ] (a : ι → ℝ) (b : κ → ℝ) (W : Matrix ι κ 𝕜) :
+    (diagonal (RCLike.ofReal ∘ a) * (W * diagonal (RCLike.ofReal ∘ b) * Wᴴ)).trace =
+      ((∑ i, a i * ∑ j, b j * ‖W i j‖ ^ 2 : ℝ) : 𝕜) := by
+  push_cast
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [diag_apply, diagonal_mul, Matrix.mul_apply]
+  congr 1
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [mul_diagonal, conjTranspose_apply, mul_right_comm, RCLike.star_def, RCLike.mul_conj, mul_comm,
+    Function.comp_apply]
+
+end Matrix
+
 namespace Matrix.IsHermitian
 
 variable {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Matrix ι ι 𝕜}
@@ -717,34 +743,22 @@ theorem re_trace_eq_sum_eigenvalues (hA : A.IsHermitian) :
   rw [hA.trace_eq_sum_eigenvalues, ← RCLike.ofReal_sum, RCLike.ofReal_re]
 
 /-- In eigenbases of `A` and `B`, with `W` the matrix of `U` in these bases,
-`tr (A U B U⋆) = ∑ i j, a_i b_j |W i j|²`. -/
-theorem re_trace_mul_eq_sum {B : Matrix ι ι 𝕜} (hA : A.IsHermitian) (hB : B.IsHermitian)
-    (U : unitaryGroup ι 𝕜) :
-    RCLike.re (A * ((U : Matrix ι ι 𝕜) * B * star (U : Matrix ι ι 𝕜))).trace =
+`re tr (A U B Uᴴ) = ∑ i j, a_i b_j |W i j|²`. The matrix `U` is arbitrary and may be rectangular. -/
+theorem re_trace_mul_eq_sum {κ : Type*} [Fintype κ] [DecidableEq κ] {B : Matrix κ κ 𝕜}
+    (hA : A.IsHermitian) (hB : B.IsHermitian) (U : Matrix ι κ 𝕜) :
+    RCLike.re (A * (U * B * Uᴴ)).trace =
       ∑ i, hA.eigenvalues i * ∑ j, hB.eigenvalues j *
-        ‖((hA.eigenvectorUnitary⁻¹ * U * hB.eigenvectorUnitary : unitaryGroup ι 𝕜) :
-          Matrix ι ι 𝕜) i j‖ ^ 2 := by
-  set W : unitaryGroup ι 𝕜 := hA.eigenvectorUnitary⁻¹ * U * hB.eigenvectorUnitary with hW
-  have hWm : (W : Matrix ι ι 𝕜) =
-      star (hA.eigenvectorUnitary : Matrix ι ι 𝕜) * U * hB.eigenvectorUnitary := by
-    simp [hW]
-  have htrace : (A * ((U : Matrix ι ι 𝕜) * B * star (U : Matrix ι ι 𝕜))).trace =
-      (diagonal (RCLike.ofReal ∘ hA.eigenvalues) * ((W : Matrix ι ι 𝕜) *
-        diagonal (RCLike.ofReal ∘ hB.eigenvalues) * star (W : Matrix ι ι 𝕜))).trace := by
+        ‖(star (hA.eigenvectorUnitary : Matrix ι ι 𝕜) * U *
+          (hB.eigenvectorUnitary : Matrix κ κ 𝕜)) i j‖ ^ 2 := by
+  set W : Matrix ι κ 𝕜 := star (hA.eigenvectorUnitary : Matrix ι ι 𝕜) * U *
+    (hB.eigenvectorUnitary : Matrix κ κ 𝕜) with hW
+  have htrace : (A * (U * B * Uᴴ)).trace = (diagonal (RCLike.ofReal ∘ hA.eigenvalues) *
+      (W * diagonal (RCLike.ofReal ∘ hB.eigenvalues) * Wᴴ)).trace := by
     conv_lhs => rw [hA.spectral_theorem, hB.spectral_theorem, Unitary.conjStarAlgAut_apply,
-      Unitary.conjStarAlgAut_apply, mul_assoc, mul_assoc, trace_mul_comm]
-    simp only [hWm, star_mul, star_star, mul_assoc]
-  rw [htrace, trace, map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hentry (j : ι) :
-      ((W : Matrix ι ι 𝕜) * (diagonal (RCLike.ofReal ∘ hB.eigenvalues) : Matrix ι ι 𝕜)) i j *
-        star (W : Matrix ι ι 𝕜) j i =
-          ((hB.eigenvalues j * ‖(W : Matrix ι ι 𝕜) i j‖ ^ 2 : ℝ) : 𝕜) := by
-    rw [mul_diagonal, star_apply, mul_right_comm]
-    simp [RCLike.star_def, RCLike.mul_conj, mul_comm]
-  rw [diag_apply, diagonal_mul, Matrix.mul_apply, Finset.sum_congr rfl fun j _ ↦ hentry j,
-    ← RCLike.ofReal_sum]
-  simp
+      Unitary.conjStarAlgAut_apply, Matrix.mul_assoc, Matrix.mul_assoc, trace_mul_comm]
+    simp only [hW, conjTranspose_mul, star_eq_conjTranspose, conjTranspose_conjTranspose,
+      Matrix.mul_assoc]
+  rw [htrace, trace_diagonal_mul_mul_diagonal_mul_conjTranspose, RCLike.ofReal_re]
 
 /-- A Hermitian matrix of rank at most one has its trace as an eigenvalue, and all its other
 eigenvalues vanish. -/
