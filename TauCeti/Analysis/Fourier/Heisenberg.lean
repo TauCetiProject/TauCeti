@@ -89,12 +89,6 @@ private theorem lineDerivOp_position (v y : V) (f : 𝓢(V, F)) :
 
 variable [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
 
-/-- The squared norm of `position v y f` is integrable. -/
-private theorem integrable_inner_sq_mul_norm_sq (f : 𝓢(V, F)) (v y : V) :
-    Integrable fun x ↦ ⟪x - y, v⟫_ℝ ^ 2 * ‖f x‖ ^ 2 := by
-  simpa [norm_position_apply_sq] using (position v y f).integrable_norm_pow_mul_norm_sq
-    (μ := volume) 0
-
 /-- **Integration by parts.** `‖v‖² ∫ ‖f‖² = -2 Re ∫ ⟪X f, D f⟫`. -/
 private theorem norm_sq_mul_integral_norm_sq_eq (f : 𝓢(V, H)) (v y z : V) :
     ‖v‖ ^ 2 * ∫ x, ‖f x‖ ^ 2 =
@@ -121,11 +115,9 @@ private theorem norm_sq_mul_integral_norm_sq_eq (f : 𝓢(V, H)) (v y z : V) :
     simp [hX, inner_position_left, inner_self_eq_norm_sq_to_K, ← Complex.ofReal_pow]
   have hmom : ⟪X.toLp 2, (momentum v z f).toLp 2⟫_ℂ = (∫ x, ⟪X x, ∂_{v} f x⟫_ℂ) -
       (2 * π * Complex.I * ⟪z, v⟫_ℝ : ℂ) * ∫ x, ⟪X x, f x⟫_ℂ := by
-    rw [inner_toL2_toL2_eq _ _ volume, ← integral_const_mul, ← integral_sub
-      (integrable_inner X (∂_{v} f)) ((integrable_inner X f).const_mul _)]
-    refine integral_congr_ae (.of_forall fun x ↦ ?_)
-    dsimp only
-    rw [momentum, sub_apply, smul_apply, inner_sub_right, inner_smul_right]
+    rw [momentum, ← toLpCLM_apply (𝕜 := ℂ) (f := ∂_{v} f - _), map_sub, map_smul,
+      inner_sub_right, inner_smul_right]
+    simp only [toLpCLM_apply, inner_toL2_toL2_eq]
   rw [hmom, hc]
   have hre := congrArg Complex.re hibp
   simp only [Complex.neg_re, Complex.add_re, Complex.ofReal_re, Complex.conj_re] at hre
@@ -166,14 +158,6 @@ theorem sq_norm_sq_mul_integral_norm_sq_le [CompleteSpace H] (f : 𝓢(V, H)) (v
         rw [mul_pow, hXsq, hDsq]
         ring
 
-/-- The second moment of `‖f‖²` about `y` is the sum of its moments in the directions of an
-orthonormal basis. -/
-private theorem sum_integral_inner_sq_mul_norm_sq {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ V) (f : 𝓢(V, F)) (y : V) :
-    ∑ i, ∫ x, ⟪x - y, b i⟫_ℝ ^ 2 * ‖f x‖ ^ 2 = ∫ x, ‖x - y‖ ^ 2 * ‖f x‖ ^ 2 := by
-  rw [← integral_finsetSum _ fun i _ ↦ integrable_inner_sq_mul_norm_sq f (b i) y]
-  simp_rw [← Finset.sum_mul, b.sum_sq_inner_left]
-
 /-- **Heisenberg's uncertainty inequality.** For a Schwartz function `f` on a real inner product
 space of finite dimension `n ≥ 1`, with values in a complex Hilbert space, and for any `y` and `z`,
 `(∫ ‖f‖²)² ≤ (4π/n)² (∫ ‖x - y‖² ‖f(x)‖² dx) (∫ ‖ξ - z‖² ‖𝓕 f(ξ)‖² dξ)`. -/
@@ -186,24 +170,14 @@ theorem sq_integral_norm_sq_le [Nontrivial V] [CompleteSpace H] (f : 𝓢(V, H))
   have hA (i) : 0 ≤ A i := integral_nonneg fun _ ↦ by positivity
   have hB (i) : 0 ≤ B i := integral_nonneg fun _ ↦ by positivity
   have hn : (0 : ℝ) < finrank ℝ V := mod_cast finrank_pos
-  have hdir (i) : ∫ x, ‖f x‖ ^ 2 ≤ 4 * π * (√(A i) * √(B i)) := by
-    refine le_of_sq_le_sq ?_ (by positivity)
-    simpa [A, B, mul_pow, Real.sq_sqrt (hA i), Real.sq_sqrt (hB i), mul_assoc] using
-      sq_norm_sq_mul_integral_norm_sq_le f (b i) y z
-  have hsum : finrank ℝ V * ∫ x, ‖f x‖ ^ 2 ≤ 4 * π * (√(∑ i, A i) * √(∑ i, B i)) :=
-    calc finrank ℝ V * ∫ x, ‖f x‖ ^ 2 = ∑ _i : Fin (finrank ℝ V), ∫ x, ‖f x‖ ^ 2 := by simp
-      _ ≤ ∑ i, 4 * π * (√(A i) * √(B i)) := Finset.sum_le_sum fun i _ ↦ hdir i
-      _ ≤ 4 * π * (√(∑ i, A i) * √(∑ i, B i)) := by
-        rw [← Finset.mul_sum]
-        gcongr
-        exact Real.sum_sqrt_mul_sqrt_le _ hA hB
-  rw [sum_integral_inner_sq_mul_norm_sq b f y, sum_integral_inner_sq_mul_norm_sq b (𝓕 f) z,
-    ← le_div_iff₀' hn] at hsum
-  have hf : 0 ≤ ∫ x, ‖x - y‖ ^ 2 * ‖f x‖ ^ 2 := integral_nonneg fun _ ↦ by positivity
-  have hg : 0 ≤ ∫ ξ, ‖ξ - z‖ ^ 2 * ‖𝓕 f ξ‖ ^ 2 := integral_nonneg fun _ ↦ by positivity
-  refine (pow_le_pow_left₀ (integral_nonneg fun _ ↦ by positivity) hsum 2).trans_eq ?_
-  linear_combination (4 * π / finrank ℝ V) ^ 2 * (
-    √(∫ ξ, ‖ξ - z‖ ^ 2 * ‖𝓕 f ξ‖ ^ 2) ^ 2 * Real.sq_sqrt hf +
-      (∫ x, ‖x - y‖ ^ 2 * ‖f x‖ ^ 2) * Real.sq_sqrt hg)
+  have hsum := Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul Finset.univ
+    (r := fun _ ↦ ∫ x, ‖f x‖ ^ 2) (f := fun i ↦ (4 * π) ^ 2 * A i) (g := B)
+    (fun i _ ↦ mul_nonneg (sq_nonneg _) (hA i)) (fun i _ ↦ hB i) (fun i _ ↦ by
+      simpa [A, B] using f.sq_norm_sq_mul_integral_norm_sq_le (b i) y z)
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_pow,
+    ← Finset.mul_sum, sum_integral_inner_sq_mul_norm_sq (ν := volume) f b y,
+    sum_integral_inner_sq_mul_norm_sq (ν := volume) (𝓕 f) b z] at hsum
+  rw [div_pow, div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀' (by positivity)]
+  exact hsum
 
 end SchwartzMap
