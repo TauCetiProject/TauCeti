@@ -207,6 +207,12 @@ theorem rightTrace_tensorObj {X Y : C} (h : X ⊗ Y ⟶ X ⊗ Y) :
       (pivotalExactPairing X)]
   monoidal
 
+/-- Taking the right trace of the right partial trace recovers the right trace on `X ⊗ Y`. -/
+@[simp]
+theorem rightTrace_rightPartialTrace {X Y : C} (h : X ⊗ Y ⟶ X ⊗ Y) :
+    rightTrace (rightPartialTrace h) = rightTrace h :=
+  (rightTrace_tensorObj h).symm
+
 /-- **Tracing out a left whiskering factor.** The left trace of `(W ◁ f) ≫ g` is the left trace of
 `f` followed by the left partial trace of `g` over `W`. -/
 theorem leftTrace_whiskerLeft_comp (W : C) {X Y : C} (f : X ⟶ Y) (g : W ⊗ Y ⟶ W ⊗ X) :
