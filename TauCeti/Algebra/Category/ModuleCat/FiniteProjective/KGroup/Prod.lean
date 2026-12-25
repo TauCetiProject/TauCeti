@@ -78,19 +78,20 @@ def prodEquiv : AlgebraicKGroup (R × S) n ≃* AlgebraicKGroup R n × Algebraic
 
 /-- The two components of `AlgebraicKGroup.prodEquiv` are the maps induced by the two
 projections. -/
+@[simp]
 theorem prodEquiv_apply (x : AlgebraicKGroup (R × S) n) :
     prodEquiv R S n x = (map (RingHom.fst R S) n x, map (RingHom.snd R S) n x) := by
   have h : (FiniteProjectiveModules.prodExactEquiv R S).equiv.functor =
       FiniteProjectiveModules.prodFunctor R S := by
     rw [FiniteProjectiveModules.prodExactEquiv_equiv, Functor.asEquivalence_functor]
   rw [prodEquiv, MulEquiv.trans_apply, SmallKGroup.prodEquiv_apply, SmallKGroup.mapEquiv_apply,
-    map_def, map_def, ← MonoidHom.comp_apply, ← MonoidHom.comp_apply, ← SmallKGroup.map_comp.{u},
-    ← SmallKGroup.map_comp.{u}]
-  exact Prod.ext
-    (DFunLike.congr_fun (SmallKGroup.map_eq_of_iso.{u} _ _
-      (Functor.isoWhiskerRight (eqToIso h) _ ≪≫ Functor.prod'CompFst _ _) n) x)
-    (DFunLike.congr_fun (SmallKGroup.map_eq_of_iso.{u} _ _
-      (Functor.isoWhiskerRight (eqToIso h) _ ≪≫ Functor.prod'CompSnd _ _) n) x)
+    map_def, map_def]
+  refine Prod.ext (.trans (DFunLike.congr_fun (SmallKGroup.map_comp.{u} _ _ n) x).symm ?_)
+    (.trans (DFunLike.congr_fun (SmallKGroup.map_comp.{u} _ _ n) x).symm ?_)
+  · exact DFunLike.congr_fun (SmallKGroup.map_eq_of_iso.{u} _ _
+      (Functor.isoWhiskerRight (eqToIso h) _ ≪≫ Functor.prod'CompFst _ _) n) x
+  · exact DFunLike.congr_fun (SmallKGroup.map_eq_of_iso.{u} _ _
+      (Functor.isoWhiskerRight (eqToIso h) _ ≪≫ Functor.prod'CompSnd _ _) n) x
 
 /-- The first projection recovers the first component of `(AlgebraicKGroup.prodEquiv R S n).symm`.
 -/
@@ -109,7 +110,6 @@ theorem map_snd_prodEquiv_symm (y : AlgebraicKGroup R n × AlgebraicKGroup S n) 
 variable {R S}
 
 /-- **Naturality in both factors.** -/
-@[simp]
 theorem prodEquiv_map_prodMap {R' S' : Type u} [Ring R'] [Ring S'] (f : R →+* R') (g : S →+* S')
     (x : AlgebraicKGroup (R × S) n) :
     prodEquiv R' S' n (map (f.prodMap g) n x) =

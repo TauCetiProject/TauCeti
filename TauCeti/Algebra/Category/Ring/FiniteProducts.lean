@@ -64,8 +64,8 @@ theorem bijective_map_evalRingHom {K : (A : Type (max w u)) → [Ring A] → Typ
     .ofUniqueHom (fun _ ↦ ofHom RingHom.smulOneHom) fun _ _ ↦
       hom_ext <| RingHom.ext fun _ ↦ Subsingleton.elim (α := PUnit) _ _
   have : PreservesLimit (Functor.empty RingCat.{max w u}) F :=
-    preservesLimit_of_preserves_limit_cone hT
-      ((isLimitMapConeEmptyConeEquiv F _).symm ((Types.isTerminalEquivUnique _).symm ‹Unique (K PUnit)›))
+    preservesLimit_of_preserves_limit_cone hT <| (isLimitMapConeEmptyConeEquiv F _).symm <|
+      (Types.isTerminalEquivUnique _).symm ‹Unique (K PUnit)›
   have := preservesLimitsOfShape_pempty_of_preservesTerminal F
   -- `F` preserves binary products, which are the products `A × B`.
   have (A B : RingCat.{max w u}) : PreservesLimit (pair A B) F := by
@@ -89,10 +89,11 @@ theorem bijective_map_evalRingHom {K : (A : Type (max w u)) → [Ring A] → Typ
         ext x
         exact funext fun i ↦ by simpa using congr($(h i) x)
   have h := (Types.isLimit_iff _).1 ⟨isLimitMapConeFanMkEquiv F _ _ (isLimitOfPreserves F hc)⟩
-  rw [Function.bijective_iff_existsUnique]
-  intro y
-  simpa [funext_iff, Discrete.forall, F] using h (fun i ↦ y i.as) fun {i j} f ↦ by
+  -- A family of elements of the `K (R i)` is a section of the corresponding discrete diagram.
+  refine (Function.bijective_iff_existsUnique _).2 fun y ↦ ?_
+  obtain ⟨x, hx, huniq⟩ := h (fun i ↦ y i.as) fun {i j} f ↦ by
     obtain rfl := Discrete.ext (Discrete.eq_of_hom f)
     rw [Subsingleton.elim f (𝟙 _), CategoryTheory.Functor.map_id, types_id_apply]
+  exact ⟨x, funext fun i ↦ hx ⟨i⟩, fun x' hx' ↦ huniq x' fun i ↦ congrFun hx' i.as⟩
 
 end TauCeti
