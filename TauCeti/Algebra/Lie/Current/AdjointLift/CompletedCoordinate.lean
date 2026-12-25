@@ -25,7 +25,9 @@ substitution of the inverse coordinate `φ⁻¹`. The semidirect conjugacy
 (`TauCeti.CurrentAlgebra.loopCompletedEnvelopingAut_smul`) follows by continuity from the one on
 `U(ĝ) / (ι K - a)` (`TauCeti.CurrentAlgebra.loopEnvelopingAut_smul`). Hence `(g, φ) ↦ a_g a_σ` is an
 action of the semidirect product of the loops and the coordinate changes on `Û`
-(`TauCeti.CurrentAlgebra.loopSemidirectCompletedEnvelopingAut`), by homeomorphisms.
+(`TauCeti.CurrentAlgebra.loopSemidirectCompletedEnvelopingAut`), by homeomorphisms. It extends the
+action `TauCeti.CurrentAlgebra.loopSemidirectEnvelopingAut` on `U(ĝ) / (ι K - a)`
+(`TauCeti.CurrentAlgebra.loopSemidirectCompletedEnvelopingAut_toCompletedEnveloping`).
 
 ## Main definitions
 
@@ -112,6 +114,18 @@ theorem loopSemidirectCompletedEnvelopingAut_inr (φ : FormalCoordinate K) :
     loopSemidirectCompletedEnvelopingAut hΦ hΦs a (SemidirectProduct.inr φ) =
       coordinateCompletedEnvelopingAut Φ hΦ hΦs a φ⁻¹.substAlgEquiv := by
   simp [loopSemidirectCompletedEnvelopingAut]
+
+/-- The joint action of loops and coordinate changes on the completion extends their joint action on
+the enveloping algebra. -/
+theorem loopSemidirectCompletedEnvelopingAut_toCompletedEnveloping
+    (p : loopFormStabilizer K H Φ ⋊[MulDistribMulAction.toMulAut _ _] FormalCoordinate K)
+    (x : UniversalEnvelopingAlgebra.CentralQuotient K (LieAlgebra.ofTwoCocycle.centralElement
+      (twoCocycleOfBilinear K _ Φ hΦ hΦs)) a) :
+    loopSemidirectCompletedEnvelopingAut hΦ hΦs a p (toCompletedEnveloping Φ hΦ hΦs a x) =
+      toCompletedEnveloping Φ hΦ hΦs a (loopSemidirectEnvelopingAut hΦ hΦs a p x) := by
+  simp only [loopSemidirectCompletedEnvelopingAut_apply, loopSemidirectEnvelopingAut_apply,
+    AlgEquiv.mul_apply, coordinateCompletedEnvelopingAut_toCompletedEnveloping,
+    loopCompletedEnvelopingAut_toCompletedEnveloping]
 
 variable {hΦ hΦs a}
 

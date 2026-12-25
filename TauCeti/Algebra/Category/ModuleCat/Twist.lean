@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Algebra.Ring.Aut
 public import Mathlib.CategoryTheory.Action
+public import Mathlib.CategoryTheory.Bicategory.Functor.Cat.ObjectProperty
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.Basic
-public import TauCeti.CategoryTheory.Monoidal.Action.Basic
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
+public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Map
 public import TauCeti.CategoryTheory.Monoidal.Action.FullSubcategory
-public import TauCeti.CategoryTheory.Monoidal.Action.Pseudofunctor.Basic
+public import TauCeti.CategoryTheory.Monoidal.Action.StrongTrans
 
 /-!
 # Twisting modules by ring automorphisms
@@ -53,6 +55,20 @@ For a monoid `G` acting on `A` by ring automorphisms and on a type `X`,
 `TauCeti.actionCategoryTwist X a` is this pseudofunctor composed with the label functor
 `ActionCategory.π` of the action category `G ⋉ X`, so that an arrow labelled `g` acts by
 restricting scalars along `(a g)⁻¹`.
+
+* `TauCeti.actionCategoryTwistRestrictScalars`: restriction of scalars along a ring homomorphism
+  intertwining two actions of `G` is a strong transformation between these pseudofunctors, with
+  identity naturality isomorphisms.
+* A property `P x` of `A`-modules depending on a point `x` of `X` and preserved by the twists cuts
+  out a family of full subcategories over `G ⋉ X`, Mathlib's
+  `Pseudofunctor.ObjectProperty.fullsubcategory`. Its unit and composition comparisons at arbitrary
+  arrows, and the comparisons of the two sides of a commutative square, are those of restriction of
+  scalars (`TauCeti.fullsubcategory_actionCategoryTwist_mapId'_app`,
+  `TauCeti.fullsubcategory_actionCategoryTwist_mapComp'_app`,
+  `TauCeti.fullsubcategory_actionCategoryTwist_isoMapOfCommSq_app`). At a point `x` fixed by the
+  image of a homomorphism `φ : K →* G`, the family restricts to the twisting action of `K` through
+  `a ∘ φ` on the modules with `P x`
+  (`TauCeti.monoidalLeftAction_comp_fullsubcategory_actionCategoryTwist`).
 
 ## Implementation notes
 
@@ -550,5 +566,182 @@ lemma actionCategoryTwist_mapComp_app {x y z : LocallyDiscrete (ActionCategory G
   -- pseudofunctor, preceded by the image of an identity `2`-morphism of `SingleObj G`.
   Iso.ext <| (Category.id_comp _).trans
     ((MonoidalLeftAction.pseudofunctor_mapComp_hom_toNatTrans_app _ _ M).trans rfl)
+
+section RestrictScalars
+
+variable (X) {B : Type u} [Ring B] {b : G →* RingAut B} (f : A →+* B)
+  (hf : ∀ g x, f (a g x) = b g (f x))
+
+/-- **Restriction of scalars commutes with the twists over an action category.** If a ring
+homomorphism `f : A →+* B` intertwines actions `a` and `b` of `G` by ring automorphisms, then
+restriction of scalars along `f` is a strong transformation from `actionCategoryTwist X b` to
+`actionCategoryTwist X a`. It is the equivariant functor `RingHom.leftLinearRestrictScalars` between
+the twisting actions, pulled back along the label functor `ActionCategory.π G X`. -/
+-- The body is exposed: the component functors must be definitionally `ModuleCat.restrictScalars f`,
+-- so that the transformation can be restricted to full subcategories of modules.
+@[expose]
+noncomputable def actionCategoryTwistRestrictScalars :
+    Pseudofunctor.StrongTrans (actionCategoryTwist.{v} X b) (actionCategoryTwist.{v} X a) :=
+  letI := a.restrictScalarsMonoidalLeftAction.{v}
+  letI := b.restrictScalarsMonoidalLeftAction.{v}
+  letI := f.leftLinearRestrictScalars.{v} hf
+  (ActionCategory.π G X).toPseudofunctor.whiskerLeft
+    (MonoidalLeftAction.strongTrans G (ModuleCat.restrictScalars.{v} f))
+
+variable {X}
+
+/-- The components of `actionCategoryTwistRestrictScalars` are restriction of scalars. -/
+@[simp]
+lemma actionCategoryTwistRestrictScalars_app_toFunctor
+    (x : LocallyDiscrete (ActionCategory G X)) :
+    ((actionCategoryTwistRestrictScalars.{v} X f hf).app x).toFunctor =
+      ModuleCat.restrictScalars f :=
+  rfl
+
+/-- The naturality isomorphisms of `actionCategoryTwistRestrictScalars` are identity maps of the
+underlying abelian groups. -/
+@[simp]
+lemma actionCategoryTwistRestrictScalars_naturality_hom_app_hom_apply
+    {x y : LocallyDiscrete (ActionCategory G X)} (p : x ⟶ y) (M : ModuleCat.{v} B) (m : M) :
+    (((actionCategoryTwistRestrictScalars.{v} X f hf).naturality p).hom.toNatTrans.app M).hom m =
+      m := by
+  let := a.restrictScalarsMonoidalLeftAction.{v}
+  let := b.restrictScalarsMonoidalLeftAction.{v}
+  let := f.leftLinearRestrictScalars.{v} hf
+  -- By definition of the whiskering, this is the naturality isomorphism of
+  -- `MonoidalLeftAction.strongTrans` at the label of `p`, whose components are the lineators.
+  exact (congrArg (fun φ ↦ φ.hom m) (strongTrans_naturality_hom_toNatTrans_app G
+    (ModuleCat.restrictScalars.{v} f) (a := ⟨SingleObj.star G⟩) (b := ⟨SingleObj.star G⟩)
+    ⟨p.as.hom⟩ M)).trans (f.leftLinearRestrictScalars_δₗ_apply hf ⟨p.as.hom⟩ M m)
+
+/-- The inverses of the naturality isomorphisms of `actionCategoryTwistRestrictScalars` are identity
+maps of the underlying abelian groups. -/
+@[simp]
+lemma actionCategoryTwistRestrictScalars_naturality_inv_app_hom_apply
+    {x y : LocallyDiscrete (ActionCategory G X)} (p : x ⟶ y) (M : ModuleCat.{v} B) (m : M) :
+    (((actionCategoryTwistRestrictScalars.{v} X f hf).naturality p).inv.toNatTrans.app M).hom m =
+      m := by
+  let := a.restrictScalarsMonoidalLeftAction.{v}
+  let := b.restrictScalarsMonoidalLeftAction.{v}
+  let := f.leftLinearRestrictScalars.{v} hf
+  -- By definition of the whiskering, this is the inverse naturality isomorphism of
+  -- `MonoidalLeftAction.strongTrans` at the label of `p`, whose components are the lineators.
+  exact (congrArg (fun φ ↦ φ.hom m) (strongTrans_naturality_inv_toNatTrans_app G
+    (ModuleCat.restrictScalars.{v} f) (a := ⟨SingleObj.star G⟩) (b := ⟨SingleObj.star G⟩)
+    ⟨p.as.hom⟩ M)).trans (f.leftLinearRestrictScalars_μₗ_apply hf ⟨p.as.hom⟩ M m)
+
+end RestrictScalars
+
+/-! ### Families of full subcategories -/
+
+section FullSubcategory
+
+variable (P : (actionCategoryTwist.{v} X a).ObjectProperty) [P.IsClosedUnderMapObj]
+
+/-- The composition comparison of a family of full subcategories of modules at a factorization
+`f ≫ g = fg` is the restriction of `ModuleCat.restrictScalarsComp'App` for
+`(a fg.hom)⁻¹ = (a f.hom)⁻¹ ∘ (a g.hom)⁻¹`. The composite `fg` need not be syntactically
+`f ≫ g`. -/
+lemma fullsubcategory_actionCategoryTwist_mapComp'_app
+    {x y z : LocallyDiscrete (ActionCategory G X)} (f : x ⟶ y) (g : y ⟶ z) (fg : x ⟶ z)
+    (h : f ≫ g = fg) (M : P.Obj x) :
+    (P.prop z).ι.mapIso ((Cat.Hom.toNatIso (P.fullsubcategory.mapComp' f g fg h)).app M) =
+      ModuleCat.restrictScalarsComp'App ((a g.as.hom).symm : A →+* A)
+        ((a f.as.hom).symm : A →+* A) ((a fg.as.hom).symm : A →+* A)
+        (by subst h; ext; simp [← RingAut.inv_apply, mul_inv_rev, RingAut.mul_apply]) M.obj := by
+  subst h
+  rw [Pseudofunctor.mapComp'_eq_mapComp]
+  exact Iso.ext (congrArg Iso.hom (actionCategoryTwist_mapComp_app f g M.obj))
+
+/-- The unit comparison of a family of full subcategories of modules at an arrow `f = 𝟙 x` is the
+restriction of `ModuleCat.restrictScalarsId'App` for `(a f.hom)⁻¹ = id`. The arrow `f` need not be
+syntactically `𝟙 x`. -/
+lemma fullsubcategory_actionCategoryTwist_mapId'_app {x : LocallyDiscrete (ActionCategory G X)}
+    (f : x ⟶ x) (hf : f = 𝟙 x) (M : P.Obj x) :
+    (P.prop x).ι.mapIso ((Cat.Hom.toNatIso (P.fullsubcategory.mapId' f hf)).app M) =
+      ModuleCat.restrictScalarsId'App ((a f.as.hom).symm : A →+* A)
+        (by subst hf; ext; simp [RingAut.one_eq_refl]) M.obj := by
+  subst hf
+  rw [Pseudofunctor.mapId'_eq_mapId]
+  exact Iso.ext (congrArg Iso.hom (actionCategoryTwist_mapId_app x M.obj))
+
+/-- For a commutative square `t ≫ r = l ≫ b` of the action category, the comparison
+`F t ≫ F r ≅ F l ≫ F b` of a family `F` of full subcategories of modules is the inverse of the
+composition comparison of `ModuleCat.restrictScalars` at `t ≫ r` followed by the one at `l ≫ b`. In
+particular its underlying linear maps are identities. -/
+lemma fullsubcategory_actionCategoryTwist_isoMapOfCommSq_app
+    {x₁ x₂ y₁ y₂ : LocallyDiscrete (ActionCategory G X)} {t : x₁ ⟶ y₁} {l : x₁ ⟶ x₂}
+    {r : y₁ ⟶ y₂} {b : x₂ ⟶ y₂} (sq : CommSq t l r b) (M : P.Obj x₁) :
+    (P.prop y₂).ι.mapIso
+        ((Cat.Hom.toNatIso (P.fullsubcategory.isoMapOfCommSq sq)).app M) =
+      (ModuleCat.restrictScalarsComp'App ((a r.as.hom).symm : A →+* A)
+        ((a t.as.hom).symm : A →+* A) ((a (t ≫ r).as.hom).symm : A →+* A)
+        (by ext; simp [← RingAut.inv_apply, mul_inv_rev, RingAut.mul_apply]) M.obj).symm ≪≫
+      ModuleCat.restrictScalarsComp'App ((a b.as.hom).symm : A →+* A)
+        ((a l.as.hom).symm : A →+* A) ((a (t ≫ r).as.hom).symm : A →+* A)
+        (by rw [sq.w]; ext; simp [← RingAut.inv_apply, mul_inv_rev, RingAut.mul_apply])
+        M.obj := by
+  rw [Pseudofunctor.isoMapOfCommSq_eq _ _ (t ≫ r) rfl]
+  -- The component of a composite of isomorphisms of `Cat` is the composite of the components.
+  exact Iso.ext (((P.prop y₂).ι.map_comp _ _).trans (congrArg₂ (· ≫ ·)
+    (congrArg Iso.inv (fullsubcategory_actionCategoryTwist_mapComp'_app P t r _ rfl M))
+    (congrArg Iso.hom (fullsubcategory_actionCategoryTwist_mapComp'_app P l b _ sq.w.symm M))))
+
+variable {K : Type*} [Monoid K] (φ : K →* G) (x : X) (hx : ∀ k, φ k • x = x)
+
+include hx in
+/-- At a point `x` fixed by the image of `φ : K →* G`, the modules with the property at `x` are
+stable under the twisting action of `K` through `a ∘ φ`. -/
+lemma isStableUnderLeftAction_prop_actionCategoryTwist :
+    letI := (a.comp φ).restrictScalarsMonoidalLeftAction.{v}
+    ObjectProperty.IsStableUnderLeftAction (D := ModuleCat.{v} A) (Discrete K)
+      (P.prop ⟨ActionCategory.objEquiv G X x⟩) :=
+  letI := (a.comp φ).restrictScalarsMonoidalLeftAction.{v}
+  ⟨fun k _ hM ↦ P.map_obj hM ((ActionCategory.singleObjFunctor φ x hx).toPseudofunctor.map
+    (X := ⟨SingleObj.star K⟩) (Y := ⟨SingleObj.star K⟩) ⟨k.as⟩)⟩
+
+/-- **A family of full subcategories of modules restricts to twisting actions at fixed points.** At
+a point `x` fixed by the image of `φ : K →* G`, the restriction of the family along
+`CategoryTheory.ActionCategory.singleObjFunctor` is the twisting action of `K` through `a ∘ φ` on
+the modules with the property at `x`. The two actions agree in all their data: action functors,
+associators and unitors. -/
+theorem monoidalLeftAction_comp_fullsubcategory_actionCategoryTwist :
+    letI := (a.comp φ).restrictScalarsMonoidalLeftAction.{v}
+    haveI := isStableUnderLeftAction_prop_actionCategoryTwist P φ x hx
+    ((ActionCategory.singleObjFunctor φ x hx).toPseudofunctor.comp
+        P.fullsubcategory).monoidalLeftAction =
+      ObjectProperty.fullSubcategoryMonoidalLeftAction (D := ModuleCat.{v} A) (C := Discrete K)
+        (P.prop ⟨ActionCategory.objEquiv G X x⟩) := by
+  unfold Pseudofunctor.monoidalLeftAction
+  -- The action functors and the unitors agree definitionally. The remaining fields are the
+  -- actions of the morphisms of `Discrete K`, which are identities, and the associators.
+  congr
+  case e_actionHomLeft =>
+    funext c c' f M
+    obtain rfl := Discrete.ext (Discrete.eq_of_hom f)
+    rfl
+  case e_actionHom =>
+    funext c c' M N f g
+    obtain rfl := Discrete.ext (Discrete.eq_of_hom f)
+    rfl
+  case e_actionAssocIso =>
+    funext c c' M
+    rw [Pseudofunctor.comp_mapComp_eq_mapComp']
+    refine Iso.ext ((P.prop _).ι.map_injective ?_)
+    -- Both associators are restrictions of `ModuleCat.restrictScalarsComp'App` along the
+    -- same ring isomorphisms `(a (φ c))⁻¹` and `(a (φ c'))⁻¹`.
+    exact congrArg Iso.hom (fullsubcategory_actionCategoryTwist_mapComp'_app P _ _ _
+      (obj_ext_of_isDiscrete
+        ((ActionCategory.singleObjFunctor φ x hx).toPseudofunctor.mapComp c' c).hom).symm M)
+  case e_actionUnitIso =>
+    funext M
+    rw [Pseudofunctor.comp_mapId_eq_mapId']
+    refine Iso.ext ((P.prop _).ι.map_injective ?_)
+    -- Both unitors are restrictions of `ModuleCat.restrictScalarsId'App` along `(a (φ 1))⁻¹`.
+    exact congrArg Iso.hom (fullsubcategory_actionCategoryTwist_mapId'_app P _
+      (obj_ext_of_isDiscrete
+        ((ActionCategory.singleObjFunctor φ x hx).toPseudofunctor.mapId _).hom) M)
+
+end FullSubcategory
 
 end TauCeti
