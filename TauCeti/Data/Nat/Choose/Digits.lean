@@ -8,10 +8,12 @@ module
 public import Mathlib.Data.Nat.Choose.Lucas
 import Mathlib.Data.Nat.Choose.Dvd
 public import Mathlib.Data.Nat.Digits.Defs
+import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.Data.Nat.Choose.Basic
+import TauCeti.Data.Nat.Digits
 
 /-!
-# Binomial coefficients prime to `p` and base-`p` digits
+# Binomial coefficients prime to `p`, base-`p` digits, and binomial coefficients as digits
 
 Let `p` be a prime. Lucas' theorem (`Choose.choose_modEq_choose_mod_mul_choose_div_nat`)
 computes `n choose k` modulo `p` digit by digit. This file draws two counting consequences.
@@ -29,6 +31,10 @@ These are the numerical inputs to the representation theory of `SL₂` in charac
 simple module of highest weight `n` has dimension `∏ⱼ (nⱼ + 1)`, and the binary forms of degree
 `n` are simple exactly when `n + 1 = (a + 1) pᵐ`.
 
+Conversely, binomial coefficients are themselves digits: in a base `u` larger than every
+`n.choose k`, the base-`u` digits of `(u + 1) ^ n = ∑ₖ n.choose k * u ^ k` are the binomial
+coefficients. This is how Davis shows that binomial coefficients are Diophantine.
+
 ## Main results
 
 * `Nat.dvd_choose_add_mul_iff`: for `r, a < p`, `p ∣ (r + p q) choose (a + p b)` exactly when
@@ -37,11 +43,14 @@ simple module of highest weight `n` has dimension `∏ⱼ (nⱼ + 1)`, and the b
   the base-`p` digits of `n`, each increased by one.
 * `Nat.forall_not_dvd_choose_iff`: every `n choose k` with `k ≤ n` is prime to `p` exactly when
   `n + 1 = (a + 1) pᵐ` with `a < p`.
+* `Nat.add_one_pow_div_pow_mod_eq_choose`: if `n.choose (n / 2) < u`, then
+  `(u + 1) ^ n / u ^ k % u = n.choose k`.
 
 ## References
 
 * N. J. Fine, *Binomial coefficients modulo a prime*, Amer. Math. Monthly **54** (1947), 589–592.
 * J. C. Jantzen, *Representations of Algebraic Groups*, 2nd ed., Part II, Chapter 3.
+* M. Davis, *Hilbert's tenth problem is unsolvable*, Amer. Math. Monthly 80 (1973), §4.
 -/
 
 public section
@@ -176,5 +185,18 @@ theorem forall_not_dvd_choose_iff (n : ℕ) :
       refine ⟨hrp, (ih q hqlt).mpr ⟨a, ha, m, Nat.eq_of_mul_eq_mul_left hp0 ?_⟩⟩
       calc p * (q + 1) = r + p * q + 1 := by rw [← hrp]; ring
         _ = p * ((a + 1) * p ^ m) := by rw [hm]; ring
+
+/-- **Binomial coefficients as digits.** If `u` exceeds the middle binomial coefficient
+`n.choose (n / 2)`, for instance if `2 ^ n < u`, then every binomial coefficient `n.choose k` is
+the base-`u` digit of `(u + 1) ^ n` at position `k`. -/
+theorem add_one_pow_div_pow_mod_eq_choose {n u : ℕ} (hu : n.choose (n / 2) < u) (k : ℕ) :
+    (u + 1) ^ n / u ^ k % u = n.choose k := by
+  have h : (u + 1) ^ n = ∑ i ∈ range (n + 1), n.choose i * u ^ i := by
+    rw [add_pow]
+    exact sum_congr rfl fun i _ => by simp [mul_comm]
+  rw [h, sum_range_mul_pow_div_pow_mod fun i _ => (choose_le_middle i n).trans_lt hu]
+  split_ifs with hk
+  · rfl
+  · exact (choose_eq_zero_of_lt (by omega)).symm
 
 end Nat
