@@ -44,6 +44,8 @@ interval.
 
 * `TauCeti.residualBudget_eq_mul_exp_add_sum`, `TauCeti.residualBudget_K0`: the unrolled formula
   for the budget, and its form for `K = 0`.
+* `TauCeti.residualBudget_const`: with one residual bound `τ` on every interval, the budget is
+  `gronwallBound δ K τ (t_N - a)`.
 * `TauCeti.meshwise_reconstruction_error_le_of_mem`, `TauCeti.meshwise_reconstruction_error_le`:
   the error bound on each interval of the mesh, for a field that is Lipschitz on time-dependent
   sets containing both curves, and for a field that is Lipschitz on the whole space.
@@ -115,6 +117,15 @@ bounds weighted by the lengths of their intervals. -/
 theorem residualBudget_K0 (δ : ℝ) (h ε : ℕ → ℝ) (N : ℕ) :
     residualBudget δ 0 h ε N = δ + ∑ j ∈ range N, ε j * h j := by
   simpa [gronwallBound_K0] using residualBudget_eq_mul_exp_add_sum δ 0 h ε N
+
+/-- With the same residual bound `τ` on every interval, the residual budget is the Grönwall bound
+over the total length of the mesh: the intervals act as one interval of length
+`h 0 + ⋯ + h (N - 1)`, whatever the individual steps. -/
+theorem residualBudget_const (δ K τ : ℝ) (h : ℕ → ℝ) (N : ℕ) :
+    residualBudget δ K h (fun _ ↦ τ) N = gronwallBound δ K τ (∑ i ∈ range N, h i) := by
+  induction N with
+  | zero => simp [gronwallBound_x0]
+  | succ N ih => rw [residualBudget_succ, ih, gronwallBound_gronwallBound, sum_range_succ]
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {f : ℝ → E → E} {y : ℝ → E} {U U' : ℕ → ℝ → E} {S : ℝ → Set E}

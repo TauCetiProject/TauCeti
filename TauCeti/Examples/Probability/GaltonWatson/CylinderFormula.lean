@@ -15,6 +15,7 @@ import TauCeti.Analysis.SpecificLimits.CentralBinomial
 import TauCeti.Combinatorics.Enumerative.Catalan.Basic
 import TauCeti.Combinatorics.Enumerative.StarsAndBars
 import TauCeti.Probability.ProductMeasure
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # Examples: truncations of size-conditioned trees
@@ -148,7 +149,7 @@ example :
       Finset.tsum_subtype _ fun x : Fin 2 → ℕ ↦ ∏ i, binary {x i},
       show Finset.Nat.antidiagonalTuple 2 2 = {![0, 2], ![1, 1], ![2, 0]} by decide]
     calc
-      _ = (2 : ℝ≥0∞)⁻¹ * 2⁻¹ + 2⁻¹ * 2⁻¹ := by simp
+      _ = (2 : ℝ≥0∞)⁻¹ * 2⁻¹ + 2⁻¹ * 2⁻¹ := by simp [unitInterval.toNNReal_half]
       _ = 2⁻¹ := by rw [← mul_add, ENNReal.inv_two_add_inv_two, mul_one]
   have h₃ : Measure.infinitePi (fun _ : ℕ ↦ binary) {x | ∑ i ∈ Finset.range 3, x i + 1 = 3} =
       (3 : ℕ) * (2⁻¹ * 2⁻¹ * 2⁻¹) := by

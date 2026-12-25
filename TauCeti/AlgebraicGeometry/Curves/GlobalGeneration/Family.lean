@@ -23,7 +23,7 @@ The fibrewise input is
 `InvertibleSheaf.bijective_cohomologyBaseChange_zero_of_curve_baseChange` supplies specialization
 and `InvertibleSheaf.isGloballyGenerated_of_residueFibers` supplies descent to the family.
 The twist degree comes from
-`InvertibleSheaf.eulerDegree_residueFiber_tensorProduct_pullback_tensorPow`.
+`eulerDegree_residueFiber_tensorProduct_pullback_tensorZPow_of_geometricallyIntegral`.
 -/
 
 public section
@@ -98,19 +98,19 @@ theorem isGloballyGenerated_of_curve_baseChange (L : InvertibleSheaf X)
   omega
 
 /-- On a smooth proper geometrically connected curve base changed to a Noetherian affine
-base, the twist `L ⊗ g⁎(A^⊗n)` is globally generated if `deg(Lₚ) + n deg(A) ≥ 2·dim_k H¹(C, 𝒪_C)`
-on every closed fibre. -/
+base, the twist `L ⊗ g⁎(A^⊗n)` for an integer exponent `n` is globally generated if
+`deg(Lₚ) + n deg(A) ≥ 2·dim_k H¹(C, 𝒪_C)` on every closed fibre. -/
 theorem isGloballyGenerated_twist (L : InvertibleSheaf X)
     (hX : IsPullback g (X ↘ Spec (.of R)) (C ↘ Spec (.of k)) (Spec.algebraMap k R))
-    (A : InvertibleSheaf C) (n : ℕ)
+    (A : InvertibleSheaf C) (n : ℤ)
     (hL : ∀ p : PrimeSpectrum R, p.asIdeal.IsMaximal →
       2 * (finrank k (Cohomology (trivial C).obj 1) : ℤ) ≤
         (L.residueFiber p).eulerDegree p.asIdeal.ResidueField + n * A.eulerDegree k) :
-    (L.tensorProduct ((pullback g).obj (TauCeti.tensorPow A n))).IsGloballyGenerated := by
+    (L.tensorProduct ((pullback g).obj (A.tensorZPow n))).IsGloballyGenerated := by
   apply isGloballyGenerated_of_curve_baseChange _ hX
   intro p hp
-  have := SmoothOfRelativeDimension.smooth 1 (C ↘ Spec (.of k))
-  rw [L.eulerDegree_residueFiber_tensorProduct_pullback_tensorPow hX]
+  rw [L.eulerDegree_residueFiber_tensorProduct_pullback_tensorZPow_of_geometricallyIntegral
+    hX A n p]
   exact hL p hp
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
