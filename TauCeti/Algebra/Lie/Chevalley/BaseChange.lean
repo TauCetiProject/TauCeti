@@ -17,15 +17,14 @@ vectors and the opposite-root `sl₂` relations. Every rationalized Cartan vecto
 integer span of any integral basis of the full cocharacter lattice. These facts allow integral
 straightening to use the actual coroot without choosing a central/coroot splitting.
 
-For every root `i` the vectors `(H_{αᵢ∨}, eᵢ, e_{-i})` form an `sl₂` triple, the root vector `eᵢ`
-acts locally nilpotently, and the vectors on which every `H_y` acts by `⟨αᵢ, y⟩` are the multiples
+For every root `i` the vectors `(H_{αᵢ∨}, eᵢ, e_{-i})` form an `sl₂` triple, `ad eᵢ` is
+nilpotent, and the vectors on which every `H_y` acts by `⟨αᵢ, y⟩` are the multiples
 of `eᵢ`.
 
 ## Main results
 
 * `RootPairing.ChevalleyLieAlgebra.isSl2Triple_tmul_root`: the `sl₂` triple of a root.
-* `RootPairing.ChevalleyLieAlgebra.exists_ad_tmul_root_pow_apply_eq_zero`: root vectors act
-  locally nilpotently.
+* `RootPairing.ChevalleyLieAlgebra.isNilpotent_ad_tmul_root`: root vectors are ad-nilpotent.
 * `RootPairing.ChevalleyLieAlgebra.exists_eq_smul_tmul_root_of_forall_cartan_lie`: the root spaces
   are one-dimensional.
 -/
@@ -114,7 +113,7 @@ theorem isSl2Triple_tmul_root (i : ι) :
   lie_h_e_nsmul := tmul_cartan_coroot_lie_tmul_root c i
   lie_h_f_nsmul := tmul_cartan_coroot_lie_tmul_root_reflectionPerm c i
 
-/-! ### Local nilpotence of the root vectors -/
+/-! ### Nilpotence of the root vectors -/
 
 private theorem ad_tmul_root_pow_two_tmul_cartan (i : ι) (y : Y) :
     (ad ℚ Lℚ e[i] ^ 2) H[y] = 0 := by
@@ -152,23 +151,20 @@ private theorem exists_ad_pow_apply_tmul_root_eq_zero (i : ι) :
       rw [pow_one, ad_apply, LieAlgebra.ExtendScalars.bracket_tmul,
         root_lie_root_of_notMem_of_add_ne_zero c hmem h0, TensorProduct.tmul_zero]
 
-/-- **Root vectors act locally nilpotently** on the rational Chevalley Lie algebra. -/
-theorem exists_ad_tmul_root_pow_apply_eq_zero (i : ι) (x : Lℚ) :
-    ∃ n, (ad ℚ Lℚ e[i] ^ n) x = 0 := by
-  let N := (ad ℚ Lℚ e[i]).maxGenEigenspace 0
-  have hN (z : Lℚ) : z ∈ N ↔ ∃ n, (ad ℚ Lℚ e[i] ^ n) z = 0 := by
-    simp [N, End.mem_maxGenEigenspace]
-  -- The vectors killed by a power of `ad eᵢ` form a subspace, which contains the generators.
-  have h : N.mkQ = 0 := by
-    refine baseChange_linearMap_ext c (fun y ↦ ?_) fun j ↦ ?_
-    · simpa using (hN _).mpr ⟨2, ad_tmul_root_pow_two_tmul_cartan c i y⟩
-    · obtain ⟨M, hM⟩ := (finite_range fun k ↦ P.pairing k i).bddAbove
-      simpa using (hN _).mpr
-        (exists_ad_pow_apply_tmul_root_eq_zero c i (M - P.pairing j i + 1).toNat j fun k ↦ by
-          have hk := hM (mem_range_self k)
-          have hj := hM (mem_range_self j)
-          omega)
-  exact (hN x).mp (by simpa using LinearMap.congr_fun h x)
+/-- **Root vectors are ad-nilpotent** in the rational Chevalley Lie algebra. The lattice `Y` may
+have infinite rank: a power of `ad eᵢ` kills all Cartan vectors and the finitely many root
+vectors. -/
+theorem isNilpotent_ad_tmul_root (i : ι) : IsNilpotent (ad ℚ Lℚ e[i]) := by
+  obtain ⟨M, hM⟩ := (finite_range fun k ↦ P.pairing k i).bddAbove
+  choose m hm using fun j ↦
+    exists_ad_pow_apply_tmul_root_eq_zero c i (M - P.pairing j i + 1).toNat j fun k ↦ by
+      have hk := hM (mem_range_self k)
+      have hj := hM (mem_range_self j)
+      omega
+  obtain ⟨N, hN⟩ := (finite_range m).bddAbove
+  refine ⟨max 2 N, baseChange_linearMap_ext c (fun y ↦ ?_) fun j ↦ ?_⟩
+  · exact End.pow_map_zero_of_le (le_max_left 2 N) (ad_tmul_root_pow_two_tmul_cartan c i y)
+  · exact End.pow_map_zero_of_le ((hN (mem_range_self j)).trans (le_max_right 2 N)) (hm j)
 
 /-! ### Root spaces -/
 

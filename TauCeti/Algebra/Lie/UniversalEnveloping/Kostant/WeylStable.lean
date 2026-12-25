@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Lie.Sl2.Weyl.Automorphism
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 import TauCeti.Algebra.Lie.AdjointAction.AssociativeDividedPower
 import TauCeti.Algebra.Lie.UniversalEnveloping.InnerAutomorphism
-import TauCeti.RingTheory.DividedPowers.Associative.Subring
 
 /-!
 # Subrings of the enveloping algebra stable under inner automorphisms of the Lie algebra
@@ -26,6 +25,8 @@ u ↦ ∑ₙ ∑_{i + j = n} (-1)ʲ x⁽ⁱ⁾ u x⁽ʲ⁾,
 so it maps `S` into itself. The same then holds for the Weyl automorphism of an `sl₂` triple
 `(h, e, f)` when `S` contains the divided powers of `e` and `f`. In particular, if `S` contains
 the divided powers of an element `y`, it contains those of its Weyl transform.
+
+The statements take `S` in any `NonUnitalSubringClass`, for instance a `Subring` or a `Subalgebra`.
 
 ## Main results
 
@@ -70,26 +71,29 @@ theorem exists_map_expAd_apply_eq_sum (u : U) :
   exact sum_congr rfl fun n _ ↦ by
     rw [← dividedPower_ad_apply, dividedPower_def, LinearMap.smul_apply]
 
+variable {σ : Type*} [SetLike σ (_root_.UniversalEnvelopingAlgebra ℚ L)]
+  [NonUnitalSubringClass σ (_root_.UniversalEnvelopingAlgebra ℚ L)]
+
 /-- **A subring containing the divided powers of `x` is stable under `exp (ad x)`.** -/
-theorem map_expAd_mem {S : Subring U} (hS : ∀ n, dividedPower n (ιU x) ∈ S) {u : U} (hu : u ∈ S) :
+theorem map_expAd_mem {S : σ} (hS : ∀ n, dividedPower n (ιU x) ∈ S) {u : U} (hu : u ∈ S) :
     map ℚ (expAd x hx).toLieHom u ∈ S := by
   obtain ⟨N, hN⟩ := exists_map_expAd_apply_eq_sum hx u
   rw [hN N le_rfl]
   exact sum_mem fun n _ ↦ sum_mem fun p _ ↦
-    zsmul_mem (S.mul_mem (S.mul_mem (hS _) hu) (hS _)) _
+    zsmul_mem (mul_mem (mul_mem (hS _) hu) (hS _)) _
 
 variable {h e f : L} (t : IsSl2Triple h e f) (he : ∀ y, ∃ k, (ad ℚ L e ^ k) y = 0)
   (hf : ∀ y, ∃ k, (ad ℚ L f ^ k) y = 0)
 
 /-- **A subring containing the divided powers of `e` and `f` is stable under the Weyl
 automorphism** of the `sl₂` triple `(h, e, f)`. -/
-theorem _root_.IsSl2Triple.map_weylAut_mem {S : Subring U} (hSe : ∀ n, dividedPower n (ιU e) ∈ S)
+theorem _root_.IsSl2Triple.map_weylAut_mem {S : σ} (hSe : ∀ n, dividedPower n (ιU e) ∈ S)
     (hSf : ∀ n, dividedPower n (ιU f) ∈ S) {u : U} (hu : u ∈ S) :
     map ℚ (weylAut t he hf).toLieHom u ∈ S := by
   have hf' : ∀ y, ∃ k, (ad ℚ L (-f) ^ k) y = 0 := fun y ↦
     (hf y).imp fun _ ↦ ad_neg_pow_apply_eq_zero_iff.mpr
   have hSf' (n : ℕ) : dividedPower n (ιU (-f)) ∈ S := by
-    rw [map_neg, S.dividedPower_neg_mem_iff]
+    rw [map_neg, dividedPower_neg_mem_iff]
     exact hSf n
   have hw : (weylAut t he hf).toLieHom =
       (expAd e he).toLieHom.comp ((expAd (-f) hf').toLieHom.comp (expAd e he).toLieHom) :=
@@ -100,7 +104,7 @@ theorem _root_.IsSl2Triple.map_weylAut_mem {S : Subring U} (hSe : ∀ n, divided
 /-- **Divided powers of Weyl transforms.** A subring containing the divided powers of `e` and `f`
 and the `n`-th divided power of `y` contains the `n`-th divided power of the image of `y` under
 the Weyl automorphism of the `sl₂` triple `(h, e, f)`. -/
-theorem _root_.IsSl2Triple.dividedPower_ι_weylAut_mem {S : Subring U}
+theorem _root_.IsSl2Triple.dividedPower_ι_weylAut_mem {S : σ}
     (hSe : ∀ n, dividedPower n (ιU e) ∈ S) (hSf : ∀ n, dividedPower n (ιU f) ∈ S)
     {y : L} {n : ℕ} (hy : dividedPower n (ιU y) ∈ S) :
     dividedPower n (ιU (weylAut t he hf y)) ∈ S := by

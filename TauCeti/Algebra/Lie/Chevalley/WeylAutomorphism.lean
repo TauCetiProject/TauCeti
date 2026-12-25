@@ -17,7 +17,7 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 Let `P` be a finite integral root pairing with a table `c` of Chevalley constants, and let `L` be
 the rational Chevalley Lie algebra over the full cocharacter lattice `Y`, with root vectors `eᵢ`
 and Cartan vectors `H_y`. For every root `i` the vectors `(H_{αᵢ∨}, eᵢ, e_{-i})` form an `sl₂`
-triple, and `eᵢ` acts locally nilpotently on `L`. The Weyl automorphism `wᵢ` of the triple
+triple, and `ad eᵢ` is nilpotent on `L`. The Weyl automorphism `wᵢ` of the triple
 satisfies
 
 ```text
@@ -70,13 +70,13 @@ variable (i : ι)
 /-- The **Weyl automorphism of a root** `i` of the rational Chevalley Lie algebra:
 `exp (ad eᵢ) ∘ exp (ad (-e_{-i})) ∘ exp (ad eᵢ)`. -/
 noncomputable def rootWeylAut : Lℚ ≃ₗ⁅ℚ⁆ Lℚ :=
-  weylAut (isSl2Triple_tmul_root c i) (exists_ad_tmul_root_pow_apply_eq_zero c i)
-    (exists_ad_tmul_root_pow_apply_eq_zero c (P.reflectionPerm i i))
+  weylAut (isSl2Triple_tmul_root c i) (isNilpotent_ad_tmul_root c i).exists_pow_apply_eq_zero
+    (isNilpotent_ad_tmul_root c (P.reflectionPerm i i)).exists_pow_apply_eq_zero
 
 /-- The Weyl automorphism of a root is that of its `sl₂` triple. -/
 theorem rootWeylAut_def : rootWeylAut c i =
-    weylAut (isSl2Triple_tmul_root c i) (exists_ad_tmul_root_pow_apply_eq_zero c i)
-      (exists_ad_tmul_root_pow_apply_eq_zero c (P.reflectionPerm i i)) := (rfl)
+    weylAut (isSl2Triple_tmul_root c i) (isNilpotent_ad_tmul_root c i).exists_pow_apply_eq_zero
+      (isNilpotent_ad_tmul_root c (P.reflectionPerm i i)).exists_pow_apply_eq_zero := (rfl)
 
 /-- **The Weyl automorphism of a root acts on the Cartan vectors by the coreflection.** -/
 @[simp]
