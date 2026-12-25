@@ -23,8 +23,8 @@ dimension one. It requires neither a rational point nor a perfect base field. Th
 geometric input for computing quasi-coherent cohomology by the two-open Mayer–Vietoris sequence;
 the intersection is affine because a proper curve is separated.
 For a base change `C ×ₖ T` with `T` affine, the projection to the curve is affine, so its inverse
-images of the two opens and of their intersection give an affine cover of the family with affine
-intersection
+images of the two opens give an affine cover of the family, and their intersection is affine because
+the family is separated
 (`CategoryTheory.IsPullback.exists_two_affine_opens_inf_of_isCurveOver`).
 
 The construction uses `Scheme.isoTwoChartModel` and the two affine charts of `twoChartModel`.
@@ -84,9 +84,10 @@ theorem _root_.CategoryTheory.IsPullback.exists_two_affine_opens_inf_of_isCurveO
     (hX : IsPullback p q (C ↘ Spec (.of k)) g) :
     ∃ U V : X.Opens, IsAffineOpen U ∧ IsAffineOpen V ∧ IsAffineOpen (U ⊓ V) ∧ U ⊔ V = ⊤ := by
   have : IsAffineHom p := MorphismProperty.of_isPullback hX.flip (isAffineHom_of_isAffine g)
-  have : C.IsSeparated := Scheme.IsSeparated.of_isSeparated (C ↘ Spec (.of k))
-  obtain ⟨U, V, hU, hV, hUV⟩ := C.exists_two_affine_opens (k := k)
-  exact ⟨p ⁻¹ᵁ U, p ⁻¹ᵁ V, hU.preimage p, hV.preimage p, (hU.inf hV).preimage p,
-    p.preimage_sup_eq_top hUV⟩
+  have : IsSeparated q := MorphismProperty.of_isPullback hX inferInstance
+  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated q
+  obtain ⟨U, V, hU, hV, hUV⟩ :=
+    p.exists_two_affine_opens_of_isAffineHom (C.exists_two_affine_opens (k := k))
+  exact ⟨U, V, hU, hV, hU.inf hV, hUV⟩
 
 end AlgebraicGeometry.Scheme
