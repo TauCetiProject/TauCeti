@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.StudentT.ChiSquared
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.Distributions.Cauchy.Basic
+import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
 # Ratios of standard Gaussian variables
@@ -83,11 +84,8 @@ centred Gaussian variables of variances `v ≠ 0` and `w`, then `|X| ≤ |Y|` ha
 theorem prod_gaussianReal_abs_le_abs {v : ℝ≥0} (hv : v ≠ 0) (w : ℝ≥0) :
     ((gaussianReal 0 v).prod (gaussianReal 0 w)) {p | |p.1| ≤ |p.2|} =
       ENNReal.ofReal (2 / π * arctan √(w / v)) := by
-  have hscale (u : ℝ≥0) : (gaussianReal 0 1).map (√(u : ℝ) * ·) = gaussianReal 0 u := by
-    rw [gaussianReal_map_const_mul, mul_zero]
-    congr 1
-    ext
-    simp
+  have hscale (u : ℝ≥0) : (gaussianReal 0 1).map (√(u : ℝ) * ·) = gaussianReal 0 u :=
+    gaussianReal_zero_one_map_const_mul _ (sq_sqrt u.coe_nonneg)
   have hv' : 0 < √(v : ℝ) := sqrt_pos.2 (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv))
   have hS : MeasurableSet {p : ℝ × ℝ | |p.1| ≤ |p.2|} :=
     measurableSet_le (by fun_prop) (by fun_prop)
@@ -98,8 +96,8 @@ theorem prod_gaussianReal_abs_le_abs {v : ℝ≥0} (hv : v ≠ 0) (w : ℝ≥0) 
     have := nullSingletonClass_gaussianReal (μ := 0) one_ne_zero
     filter_upwards [Measure.quasiMeasurePreserving_snd.ae
       (Measure.ae_ne (gaussianReal 0 1) 0)] with p hp
-    change |√(v : ℝ) * p.1| ≤ |√(w : ℝ) * p.2| ↔ p.1 / p.2 ∈ Metric.closedBall 0 √(w / v)
-    rw [mem_closedBall_zero_iff, norm_eq_abs, abs_div, div_le_iff₀ (abs_pos.2 hp),
+    rw [Set.mem_preimage, Set.mem_preimage, Set.mem_ofPred_eq, Prod.map_fst, Prod.map_snd,
+      mem_closedBall_zero_iff, norm_eq_abs, abs_div, div_le_iff₀ (abs_pos.2 hp),
       sqrt_div w.coe_nonneg, div_mul_eq_mul_div, le_div_iff₀ hv', abs_mul, abs_mul, abs_of_pos hv',
       abs_of_nonneg (sqrt_nonneg _), mul_comm |p.1|]
   rw [← hscale v, ← hscale w, Measure.map_prod_map _ _ (by fun_prop) (by fun_prop),

@@ -11,7 +11,6 @@ import TauCeti.Probability.BrownianMotion.Reflection
 import TauCeti.Probability.Distributions.Gaussian.Cauchy
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.SmallBall
-import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
@@ -30,11 +29,9 @@ level sets of Brownian motion the dimension at most `1 / 2`.
 
 ## Main results
 
-* `ProbabilityTheory.IsBrownianReal.measure_exists_le_eq`: `B` takes the value `y` by time `t` with
-  probability `P(|y| ≤ |Z|)`, where `Z` is centred Gaussian of variance `t`.
 * `ProbabilityTheory.IsBrownianReal.measure_exists_mem_Icc_eq`: the probability of hitting `c` in
   `[a, a + ε]`, as a Gaussian probability in the plane.
-* `ProbabilityTheory.IsBrownianReal.measure_exists_mem_Icc_eq_zero`: the probability of a zero in
+* `ProbabilityTheory.IsBrownianReal.measure_exists_mem_Icc_eq_zero_eq`: the probability of a zero in
   `[a, a + ε]` is `(2 / π) arctan √(ε / a)`.
 * `ProbabilityTheory.IsBrownianReal.measure_exists_mem_Icc_eq_le`: the probability of hitting `c` in
   `[a, a + ε]` is at most `(2 / π) √(ε / a)`.
@@ -53,41 +50,6 @@ open scoped NNReal ENNReal
 namespace ProbabilityTheory.IsBrownianReal
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 → Ω → ℝ}
-
-/-- **Reflection principle for the values of Brownian motion.** A real Brownian motion takes the
-value `y` by time `t` with the probability that a centred Gaussian variable of variance `t` has
-absolute value at least `|y|`. -/
-theorem measure_exists_le_eq (hB : IsBrownianReal B P) (t : ℝ≥0) (y : ℝ) :
-    P {ω | ∃ s ≤ t, B s ω = y} = gaussianReal 0 t {z | |y| ≤ |z|} := by
-  have := (hB.hasLaw_eval 0).isProbabilityMeasure
-  -- By symmetry it is enough to treat positive levels.
-  have hpos {W : ℝ≥0 → Ω → ℝ} (hW : IsBrownianReal W P) {x : ℝ} (hx : 0 < x) :
-      P {ω | ∃ s ≤ t, W s ω = x} = gaussianReal 0 t {z | |x| ≤ |z|} := by
-    have hhit : P {ω | ∃ s ≤ t, W s ω = x} = P {ω | ∃ s ≤ t, x ≤ W s ω} := by
-      refine measure_congr ?_
-      filter_upwards [hW.cont, hW.eval_zero_ae_eq_zero] with ω hc h0
-      refine ⟨fun ⟨s, hs, h⟩ ↦ ⟨s, hs, h.ge⟩, fun ⟨s, hs, h⟩ ↦ ?_⟩
-      obtain ⟨u, hu, hux⟩ := intermediate_value_Icc (zero_le (a := s)) hc.continuousOn
-        ⟨h0.trans_le hx.le, h⟩
-      exact ⟨u, hu.2.trans hs, hux⟩
-    have habs : {z : ℝ | |x| ≤ |z|} = Ici x ∪ (- ·) ⁻¹' Ici x := by
-      ext z
-      simp [abs_of_pos hx, le_abs, le_neg]
-    have hdisj : Disjoint (Ici x) ((- ·) ⁻¹' Ici x) :=
-      disjoint_left.2 fun z hz hz' ↦ by
-        rw [mem_Ici] at hz
-        rw [mem_preimage, mem_Ici] at hz'
-        linarith
-    rw [hhit, hW.measure_exists_le_ge t hx, (hW.hasLaw_eval t).measure_eq (p := (x ≤ ·))
-      measurableSet_Ici, habs, measure_union hdisj (measurableSet_Ici.preimage measurable_neg),
-      ← Measure.map_apply measurable_neg measurableSet_Ici, gaussianReal_map_neg, neg_zero, two_mul]
-    rfl
-  rcases lt_trichotomy y 0 with hy | rfl | hy
-  · simpa [neg_eq_iff_eq_neg] using hpos hB.neg (neg_pos.2 hy)
-  · have h : ∀ᵐ ω ∂P, ∃ s ≤ t, B s ω = 0 := hB.eval_zero_ae_eq_zero.mono fun _ h ↦ ⟨0, zero_le, h⟩
-    rw [measure_congr (Filter.eventuallyEqSet_univ.2 h)]
-    simp
-  · exact hpos hB hy
 
 /-- **Hitting a level in a window.** A real Brownian motion takes the value `c` somewhere in
 `[a, a + ε]` with the probability that `|c - X| ≤ |Z|`, where `X` and `Z` are independent centred
@@ -136,7 +98,7 @@ theorem measure_exists_mem_Icc_eq (hB : IsBrownianReal B P) (c : ℝ) (a ε : �
 
 /-- **Zeros of Brownian motion in a window.** For `a ≠ 0`, a real Brownian motion vanishes somewhere
 in `[a, a + ε]` with probability `(2 / π) arctan √(ε / a)`. -/
-theorem measure_exists_mem_Icc_eq_zero (hB : IsBrownianReal B P) {a : ℝ≥0} (ha : a ≠ 0)
+theorem measure_exists_mem_Icc_eq_zero_eq (hB : IsBrownianReal B P) {a : ℝ≥0} (ha : a ≠ 0)
     (ε : ℝ≥0) :
     P {ω | ∃ t ∈ Icc a (a + ε), B t ω = 0} = ENNReal.ofReal (2 / π * arctan √(ε / a)) := by
   rw [hB.measure_exists_mem_Icc_eq]
@@ -156,7 +118,8 @@ theorem measure_exists_mem_Icc_eq_le (hB : IsBrownianReal B P) (c : ℝ) {a : �
         refine lintegral_mono fun z ↦ ?_
         refine (measure_mono fun x hx ↦ ?_).trans
           (TauCeti.Probability.gaussianReal_closedBall_le 0 ha c |z|)
-        rwa [Metric.mem_closedBall, dist_comm]
+        rw [Metric.mem_closedBall, dist_comm, dist_eq]
+        exact hx
     _ = ENNReal.ofReal (√(2 / (π * a)) * √(2 * ε / π)) := by
         rw [← TauCeti.Probability.integral_abs_gaussianReal, ← integral_const_mul,
           ofReal_integral_eq_lintegral_ofReal]

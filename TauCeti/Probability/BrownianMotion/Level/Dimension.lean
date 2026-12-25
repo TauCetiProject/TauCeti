@@ -114,7 +114,7 @@ private theorem ae_upperBoxDim_levelSet_inter_Iio_le (hB : IsBrownianReal B P) (
           (({k ∈ Finset.range (2 ^ m) | ω ∈ E m k} : Finset ℕ) : Set ℕ) := by
       ext k
       simp [E, Set.Nonempty, and_comm]
-    have h := coveringNumber_inter_Iio_mul_le_encard {t | B t ω = c} (hδ m) (2 ^ m)
+    have h := coveringNumber_inter_Iio_mul_le_encard {t | B t ω = c} (δ m) (2 ^ m)
     rw [← hTδ m, hcount, encard_coe_eq_coe_finsetCard] at h
     refine (ENat.toENNReal_le.2 h).trans ?_
     rw [ENat.toENNReal_coe, Finset.card_filter, Nat.cast_sum]
@@ -138,7 +138,7 @@ private theorem ae_upperBoxDim_levelSet_inter_Iio_le (hB : IsBrownianReal B P) (
     exact hB.sum_measure_exists_mem_Icc_eq_le c (hδ m) (2 ^ m)
   simpa using ae_upperBoxDim_le_of_lintegral_le_mul (pos_iff_ne_zero.2 hT) (r := 2⁻¹)
     (by positivity) (inv_lt_one_of_one_lt₀ one_lt_two) (fun m ↦ (hN m).aemeasurable)
-    (.of_forall fun ω ↦ .of_forall (hcov ω)) ENNReal.ofReal_ne_top hmean
+    (.of_forall fun ω ↦ .of_forall (hcov ω)) ENNReal.ofReal_ne_top (.of_forall hmean)
 
 /-- **Level sets of Brownian motion, box-counting dimension.** For every level `c`, almost surely
 the level set `{t | B t = c}` of a real Brownian motion has upper box-counting dimension at most

@@ -427,8 +427,9 @@ theorem IsCompact.iInf_edist_eq_zero_iff {X Y ι : Type*} [TopologicalSpace X] [
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
   have hg : Continuous (K.domRestrict f) := hf.domRestrict
   have hcl : closure (range fun i ↦ f (d i)) = range (K.domRestrict f) := by
-    have h := closure_image_closure (s := range d) hg
-    rw [hd.closure_range, image_univ, (isCompact_range hg).isClosed.closure_eq, ← range_comp] at h
+    have h := image_closure_of_isCompact (s := range d) (hd.closure_range ▸ isCompact_univ)
+      hg.continuousOn
+    rw [hd.closure_range, image_univ, ← range_comp] at h
     exact h.symm
   have hinf : ⨅ i, edist y (f (d i)) = Metric.infEDist y (range fun i ↦ f (d i)) := by
     rw [Metric.infEDist, iInf_range]

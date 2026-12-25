@@ -148,10 +148,11 @@ theorem coveringNumber_le_encard_of_subset_biUnion {X ι : Type*} [PseudoEMetric
 
 /-- The part of a set `A` of nonnegative reals below `M * δ` has covering number at radius `δ` at
 most the number of the intervals `[k * δ, k * δ + δ]`, `k < M`, that meet `A`. -/
-theorem coveringNumber_inter_Iio_mul_le_encard (A : Set ℝ≥0) {δ : ℝ≥0} (hδ : δ ≠ 0) (M : ℕ) :
+theorem coveringNumber_inter_Iio_mul_le_encard (A : Set ℝ≥0) (δ : ℝ≥0) (M : ℕ) :
     coveringNumber δ (A ∩ Set.Iio (M * δ)) ≤
       {k : ℕ | k < M ∧ (A ∩ Set.Icc (k * δ) (k * δ + δ)).Nonempty}.encard := by
-  have hδ' : 0 < δ := pos_iff_ne_zero.2 hδ
+  obtain rfl | hδ' := eq_zero_or_pos δ
+  · simp
   refine coveringNumber_le_encard_of_subset_biUnion (t := fun k : ℕ ↦ Set.Icc (k * δ) (k * δ + δ))
     (fun t ⟨htA, htM⟩ ↦ ?_) fun k _ ↦ ediam_le fun x hx y hy ↦ ?_
   · have hk₁ : (⌊t / δ⌋₊ : ℝ≥0) * δ ≤ t := (le_div_iff₀ hδ').1 (Nat.floor_le zero_le)

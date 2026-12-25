@@ -42,8 +42,8 @@ Hausdorff dimension from above: a cover of `A` by `N(ε, A)` closed balls of rad
 * `TauCeti.upperBoxDim_le_of_eventually_geometric_le_mul`: it is enough to have this bound along a
   geometric sequence of radii `ε = c * r ^ m`.
 * `TauCeti.ae_upperBoxDim_le_of_lintegral_le_mul`: the first-moment method for random sets. If the
-  covering numbers of `A ω` at the radii `ε = c * r ^ m` have mean at most `C ε ^ (-d)`, then
-  `upperBoxDim (A ω) ≤ d` almost surely.
+  covering numbers of `A ω` at all but finitely many of the radii `ε = c * r ^ m` have mean at most
+  `C ε ^ (-d)`, then `upperBoxDim (A ω) ≤ d` almost surely.
 * `TauCeti.lowerBoxDim_le_upperBoxDim`.
 * `Set.Finite.upperBoxDim_eq_zero` and `Set.Finite.lowerBoxDim_eq_zero`: finite sets have both
   dimensions zero, although for two points at positive distance the exponent `0` itself does not
@@ -381,17 +381,24 @@ private theorem ae_upperBoxDim_le_of_lintegral_le_mul_of_lt {Ω : Type*} {mΩ : 
 
 /-- **First-moment bound for the box dimension of a random set.** Let `A ω` be a family of sets, and
 let `N m` be random variables that dominate the covering numbers of `A ω` at the radii
-`ε = c * r ^ m`, where `0 < c` and `0 < r < 1`. If the mean of `N m` is at most `C * ε ^ (-d)` for a
-finite constant `C`, then almost surely the upper box-counting dimension of `A ω` is at most `d`. -/
+`ε = c * r ^ m`, where `0 < c` and `0 < r < 1`. If the mean of `N m` is at most `C * ε ^ (-d)` for
+all but finitely many `m`, with a finite constant `C`, then almost surely the upper box-counting
+dimension of `A ω` is at most `d`. -/
 theorem ae_upperBoxDim_le_of_lintegral_le_mul {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
     {A : Ω → Set X} {c r : ℝ≥0} (hc : 0 < c) (hr₀ : 0 < r) (hr₁ : r < 1) {N : ℕ → Ω → ℝ≥0∞}
     (hN : ∀ m, AEMeasurable (N m) μ)
     (hAN : ∀ᵐ ω ∂μ, ∀ᶠ m in atTop, (coveringNumber (c * r ^ m) (A ω) : ℝ≥0∞) ≤ N m ω)
     {C : ℝ≥0∞} (hC : C ≠ ∞) {d : ℝ≥0}
-    (h : ∀ m, ∫⁻ ω, N m ω ∂μ ≤ C * ((c * r ^ m : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ)) :
+    (h : ∀ᶠ m in atTop, ∫⁻ ω, N m ω ∂μ ≤ C * ((c * r ^ m : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ)) :
     ∀ᵐ ω ∂μ, upperBoxDim (A ω) ≤ d := by
-  have hall := ae_all_iff.2 fun k : ℕ => ae_upperBoxDim_le_of_lintegral_le_mul_of_lt hc hr₀ hr₁ hN
-    hAN hC h (q := d + 1 / (k + 1)) (lt_add_of_pos_right d (by positivity))
+  obtain ⟨M, hM⟩ := eventually_atTop.1 h
+  -- Starting the sequence of radii at `c * r ^ M` makes the bound on the means hold throughout.
+  have hr (m : ℕ) : c * r ^ M * r ^ m = c * r ^ (m + M) := by ring
+  have hall := ae_all_iff.2 fun k : ℕ => ae_upperBoxDim_le_of_lintegral_le_mul_of_lt
+    (N := fun m => N (m + M)) (mul_pos hc (pow_pos hr₀ M)) hr₀ hr₁ (fun m => hN (m + M))
+    (hAN.mono fun ω hω => by simpa only [hr] using (tendsto_add_atTop_nat M).eventually hω) hC
+    (fun m => by simpa only [hr] using hM (m + M) (Nat.le_add_left M m)) (q := d + 1 / (k + 1))
+    (lt_add_of_pos_right d (by positivity))
   filter_upwards [hall] with ω hω
   have hlim : Tendsto (fun k : ℕ => d + 1 / ((k : ℝ≥0) + 1)) atTop (𝓝 d) := by
     simpa using tendsto_const_nhds.add (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ≥0))

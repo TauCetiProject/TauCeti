@@ -28,7 +28,7 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 �
 example (hB : IsBrownianReal B P) {a : ℝ≥0} (ha : a ≠ 0) :
     P {ω | ∃ t ∈ Icc a (a + a), B t ω = 0} = ENNReal.ofReal (1 / 2) := by
   have ha' : (a : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 ha
-  rw [hB.measure_exists_mem_Icc_eq_zero ha, div_self ha', sqrt_one, arctan_one]
+  rw [hB.measure_exists_mem_Icc_eq_zero_eq ha, div_self ha', sqrt_one, arctan_one]
   congr 1
   field_simp
   norm_num
@@ -37,7 +37,7 @@ example (hB : IsBrownianReal B P) {a : ℝ≥0} (ha : a ≠ 0) :
 example (hB : IsBrownianReal B P) {a : ℝ≥0} (ha : a ≠ 0) :
     P {ω | ∃ t ∈ Icc a (a + 3 * a), B t ω = 0} = ENNReal.ofReal (2 / 3) := by
   have ha' : (a : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 ha
-  rw [hB.measure_exists_mem_Icc_eq_zero ha, NNReal.coe_mul, mul_div_cancel_right₀ _ ha',
+  rw [hB.measure_exists_mem_Icc_eq_zero_eq ha, NNReal.coe_mul, mul_div_cancel_right₀ _ ha',
     NNReal.coe_ofNat, arctan_sqrt_three]
   congr 1
   field_simp
@@ -46,7 +46,7 @@ example (hB : IsBrownianReal B P) {a : ℝ≥0} (ha : a ≠ 0) :
 example (hB : IsBrownianReal B P) {a : ℝ≥0} (ha : a ≠ 0) :
     P {ω | ∃ t ∈ Icc a (a + 3⁻¹ * a), B t ω = 0} = ENNReal.ofReal (1 / 3) := by
   have ha' : (a : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 ha
-  rw [hB.measure_exists_mem_Icc_eq_zero ha, NNReal.coe_mul, mul_div_cancel_right₀ _ ha',
+  rw [hB.measure_exists_mem_Icc_eq_zero_eq ha, NNReal.coe_mul, mul_div_cancel_right₀ _ ha',
     NNReal.coe_inv, NNReal.coe_ofNat, sqrt_inv, arctan_inv_sqrt_three]
   congr 1
   field_simp
