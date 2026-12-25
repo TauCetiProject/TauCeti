@@ -143,16 +143,12 @@ theorem exists_adicWedge_ne_zero_iff [I.IsMaximal] {a : A} (ha : a ∈ I) (hI : 
       ∀ i, F.N i = I ^ i • ⊤ := by
   rw [← F.span_adicWedge_eq_top_iff ha hI hb]
   let := Ideal.Quotient.field I
-  have h1 : finrank (A ⧸ I) F.detLine = 1 := Module.Invertible.finrank_eq_one _ _
-  refine ⟨fun ⟨J, hJ⟩ ↦ top_le_iff.1 ?_, fun h ↦ ?_⟩
-  · rw [← (finrank_eq_one_iff_of_ne_zero _ hJ).1 h1]
-    exact Submodule.span_mono (Set.singleton_subset_iff.2 ⟨J, rfl⟩)
-  · by_contra! h0
-    have : Nontrivial F.detLine :=
-      nontrivial_of_finrank_pos (R := A ⧸ I) (one_pos.trans_eq h1.symm)
-    refine top_ne_bot (h.symm.trans (Submodule.span_eq_bot.2 ?_))
-    rintro _ ⟨J, rfl⟩
-    exact h0 J
+  -- The line has dimension one, so a submodule is everything exactly when it is not zero.
+  have : IsSimpleOrder (Submodule (A ⧸ I) F.detLine) :=
+    is_simple_module_of_finrank_eq_one (V := F.detLine)
+      (Module.Invertible.finrank_eq_one (A ⧸ I) F.detLine)
+  rw [← IsSimpleOrder.bot_lt_iff_eq_top, bot_lt_iff_ne_bot, ne_eq, Submodule.span_eq_bot]
+  simp
 
 section BaseChange
 

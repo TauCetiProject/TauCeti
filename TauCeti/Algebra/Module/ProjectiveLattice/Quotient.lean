@@ -69,10 +69,9 @@ theorem span_range_mk_single_eq_top {κ : Type*} [Finite κ] [DecidableEq κ]
     Submodule.span B (Set.range fun j : κ ↦ (Submodule.Quotient.mk
       ⟨Pi.single j 1, single_one_mem_standard j⟩ : RelQuotient (standard B K κ) Λ)) = ⊤ := by
   have h : Submodule.span B (Set.range fun j : κ ↦
-      (⟨Pi.single j 1, single_one_mem_standard j⟩ : (standard B K κ).toSubmodule)) = ⊤ := by
-    refine Submodule.map_injective_of_injective (Submodule.injective_subtype _) ?_
-    rw [Submodule.map_span, ← Set.range_comp, Submodule.map_top, Submodule.range_subtype]
-    exact toSubmodule_standard_eq_span.symm
+      (⟨Pi.single j 1, single_one_mem_standard j⟩ : (standard B K κ).toSubmodule)) = ⊤ :=
+    (Submodule.span_range_subtype_eq_top_iff _ single_one_mem_standard).2
+      toSubmodule_standard_eq_span.symm
   rw [← Submodule.range_mkQ, LinearMap.range_eq_map, ← h, Submodule.map_span, ← Set.range_comp]
   -- Both families send `j` to the class of the `j`-th standard basis vector.
   rfl

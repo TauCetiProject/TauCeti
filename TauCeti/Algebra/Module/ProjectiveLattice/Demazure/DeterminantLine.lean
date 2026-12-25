@@ -24,10 +24,10 @@ filtration has a determinant line `⨂ i, det (L i ⧸ L (i + 1))`, an invertibl
   `#{j | i < μ j}` indices `J i k ∈ κ` for every `i` below the largest part of `μ`. The vectors
   `a ^ i • e (J i k)` lie in `L i`, and the tensor product over `i` of the wedges of their classes
   is a *standard section* of the line
-  (`TauCeti.ProjectiveLattice.DemazureSublattice.standardWedge`). These sections commute with base
-  change. If `I = (a)`, they generate the line exactly when the chain is
-  `L i = I ^ i • Λ₀ + Λ`, and if `I` is moreover maximal, this holds exactly when one of them is not
-  zero.
+  (`TauCeti.ProjectiveLattice.DemazureSublattice.standardWedge`). If `I = (a)`, these sections
+  generate the line exactly when the chain is `L i = I ^ i • Λ₀ + Λ`, and if `I` is moreover
+  maximal, this holds exactly when one of them is not zero. For lattices in `B[1/n]^κ`, `I = (n)`
+  and `a = n`, they commute with base change along `f : B → B'`.
 
 ## Main definitions
 
@@ -140,7 +140,8 @@ theorem detLineAwayNatCastBaseChangeEquiv_apply
     letI := f.toAlgebra
     letI := (Ideal.quotientMap (Ideal.span {(n : B')}) f Ideal.span_natCast_le_comap).toAlgebra
     haveI : IsScalarTower B (B ⧸ Ideal.span {(n : B)}) (B' ⧸ Ideal.span {(n : B')}) :=
-      -- By definition of the algebra structures, the structure maps are `f` and `quotientMap _ f _`.
+      -- By definition of the algebra structures, the structure maps are `f` and
+      -- `quotientMap _ f _`.
       .of_algebraMap_eq' (Ideal.quotientMap_comp_mk Ideal.span_natCast_le_comap).symm
     ∀ y : (B' ⧸ Ideal.span {(n : B')}) ⊗[B ⧸ Ideal.span {(n : B)}] x.filtration.detLine,
       x.detLineAwayNatCastBaseChangeEquiv f h y =
