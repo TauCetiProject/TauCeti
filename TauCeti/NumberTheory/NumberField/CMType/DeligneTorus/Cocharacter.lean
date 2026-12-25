@@ -154,7 +154,6 @@ theorem scalarConjCocharacter_cocharacter_eq_cocharacter_iff {Ψ : CMType E} {σ
 
 /-- **Galois transport of the cocharacter.** The cocharacter of `σΦ` is the transport of `μ_Φ` by
 the automorphism `σ` of `ℂ`. -/
-@[simp]
 theorem cocharacter_smul_ringAut [StarCompCommute E] (σ : RingAut ℂ) (Φ : CMType E) :
     (σ • Φ).cocharacter = Φ.cocharacter.scalarConjCocharacter (RingEquiv.toRatAlgEquiv σ) := by
   have hσ : ((RingEquiv.toRatAlgEquiv σ : ℂ ≃ₐ[ℚ] ℂ) : ℂ →+* ℂ) = (σ : ℂ →+* ℂ) := by ext; simp
