@@ -37,11 +37,9 @@ namespace ExactStructure
 
 variable [HasZeroObject C] [HasBinaryBiproducts C] (E : ExactStructure C)
 
-/-- A conflation whose deflation is minimal right almost split is almost split. -/
-theorem isAlmostSplit_of_isRightAlmostSplit (hS : E.Conflation S) (hg : IsRightAlmostSplit S.g)
-    (hmin : IsRightMinimal S.g) : S.IsAlmostSplit := by
-  let e : E.Extension S.X₃ S.X₁ := ⟨S.X₂, S.f, S.g, S.zero, hS⟩
-  change IsRightAlmostSplit e.g at hg
+private theorem isAlmostSplit_of_minimal_deflation {X Z : C} (e : E.Extension Z X)
+    (hg : IsRightAlmostSplit e.shortComplex.g) (hmin : IsRightMinimal e.shortComplex.g) :
+    e.shortComplex.IsAlmostSplit := by
   refine ⟨e.shortExact, isLeftAlmostSplit_iff.2 ⟨?_, ?_⟩, hg⟩
   · exact fun h ↦ hg.not_isSplitEpi
       ((Ext1.mk_eq_zero_iff_isSplitEpi e).1 ((Ext1.mk_eq_zero_iff_isSplitMono e).2 h))
@@ -64,6 +62,13 @@ theorem isAlmostSplit_of_isRightAlmostSplit (hS : E.Conflation S) (hg : IsRightA
     refine IsSplitMono.mk' ⟨r, (cancel_mono e.f).1 ?_⟩
     rw [Category.assoc, hr, ← e.f_pushoutInl_assoc, Category.id_comp]
     simp only [← Category.assoc, IsIso.hom_inv_id, Category.comp_id]
+
+/-- A conflation whose deflation is minimal right almost split is almost split. -/
+theorem isAlmostSplit_of_isRightAlmostSplit (hS : E.Conflation S) (hg : IsRightAlmostSplit S.g)
+    (hmin : IsRightMinimal S.g) : S.IsAlmostSplit := by
+  revert hg hmin
+  simpa only [Extension.ofConflation_shortComplex] using
+    E.isAlmostSplit_of_minimal_deflation (Extension.ofConflation S hS)
 
 /-- A conflation whose inflation is minimal left almost split is almost split. -/
 theorem isAlmostSplit_of_isLeftAlmostSplit (hS : E.Conflation S) (hf : IsLeftAlmostSplit S.f)

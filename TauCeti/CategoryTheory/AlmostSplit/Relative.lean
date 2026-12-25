@@ -39,25 +39,76 @@ namespace CategoryTheory.ShortComplex
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] {P : ObjectProperty C}
 
-/-- An ambient short exact sequence whose maps are almost split in the full subcategory. -/
-structure IsRelativeAlmostSplit (S : ShortComplex P.FullSubcategory) : Prop where
-  /-- Exactness is tested after inclusion. -/
-  shortExact : (S.map P.ι).ShortExact
-  /-- All non-sections from the initial object in the subcategory factor through the first map. -/
-  isLeftAlmostSplit_f : IsLeftAlmostSplit S.f
-  /-- All non-retractions into the final object in the subcategory factor through the last map. -/
-  isRightAlmostSplit_g : IsRightAlmostSplit S.g
+/-- An almost split sequence in the full subcategory which is also a kernel–cokernel
+pair after inclusion in the ambient category. -/
+structure IsRelativeAlmostSplit (S : ShortComplex P.FullSubcategory) : Prop
+    extends S.IsAlmostSplit where
+  /-- The maps in the ambient category are a kernel and a cokernel of one another. -/
+  isKernelCokernelPair_map : IsKernelCokernelPair (S.map P.ι)
 
-variable {S : ShortComplex P.FullSubcategory}
+variable {S T : ShortComplex P.FullSubcategory}
 
-/-- The two maps of a relative almost split sequence are minimal in the subcategory. -/
-theorem IsRelativeAlmostSplit.minimal [Balanced C] (h : S.IsRelativeAlmostSplit) :
-    IsLeftMinimal S.f ∧ IsRightMinimal S.g := by
-  have hp := IsKernelCokernelPair.of_map P.ι (IsKernelCokernelPair.of_shortExact h.shortExact)
-  exact ⟨IsLeftMinimal.mk (hp.gIsCokernel.left_minimal_iff_mem_jacobsonRadical.mpr
-    h.isRightAlmostSplit_g.mem_jacobsonRadical),
-    IsRightMinimal.mk (hp.fIsKernel.right_minimal_iff_mem_jacobsonRadical.mpr
-      h.isLeftAlmostSplit_f.mem_jacobsonRadical)⟩
+/-- The included sequence is short exact in the ambient category. -/
+theorem IsRelativeAlmostSplit.shortExact_map (h : S.IsRelativeAlmostSplit) :
+    (S.map P.ι).ShortExact :=
+  have := h.shortExact.exact.hasZeroObject
+  have := (P.ι.map_isZero (isZero_zero P.FullSubcategory)).hasZeroObject
+  have := h.isKernelCokernelPair_map.hasHomology
+  h.isKernelCokernelPair_map.shortExact
+
+/-- Relative almost splitness is invariant under isomorphisms of short complexes. -/
+theorem isRelativeAlmostSplit_iff_of_iso (e : S ≅ T) :
+    S.IsRelativeAlmostSplit ↔ T.IsRelativeAlmostSplit := by
+  have aux {S T : ShortComplex P.FullSubcategory} (i : S ≅ T) (h : S.IsRelativeAlmostSplit) :
+      T.IsRelativeAlmostSplit :=
+    ⟨isAlmostSplit_of_iso i h.toIsAlmostSplit,
+      h.isKernelCokernelPair_map.of_iso (P.ι.mapShortComplex.mapIso i)⟩
+  exact ⟨aux e, aux e.symm⟩
+
+/-- The first map is left minimal in the subcategory. -/
+theorem IsRelativeAlmostSplit.isLeftMinimal_f (h : S.IsRelativeAlmostSplit) :
+    IsLeftMinimal S.f :=
+  have hp := IsKernelCokernelPair.of_map P.ι h.isKernelCokernelPair_map
+  IsLeftMinimal.mk (hp.gIsCokernel.left_minimal_iff_mem_jacobsonRadical.mpr
+    h.isRightAlmostSplit_g.mem_jacobsonRadical)
+
+/-- The second map is right minimal in the subcategory. -/
+theorem IsRelativeAlmostSplit.isRightMinimal_g (h : S.IsRelativeAlmostSplit) :
+    IsRightMinimal S.g :=
+  have hp := IsKernelCokernelPair.of_map P.ι h.isKernelCokernelPair_map
+  IsRightMinimal.mk (hp.fIsKernel.right_minimal_iff_mem_jacobsonRadical.mpr
+    h.isLeftAlmostSplit_f.mem_jacobsonRadical)
+
+end CategoryTheory.ShortComplex
+
+namespace CategoryTheory.ShortComplex
+
+variable {C : Type u} [Category.{v} C] [Abelian C] {P : ObjectProperty C}
+  [P.IsClosedUnderExtensions] [P.IsStableUnderRetracts] {S : ShortComplex P.FullSubcategory}
+
+private theorem relative_of_conflation (hS : (S.map P.ι).ShortExact)
+    (complete : ∀ [HasZeroObject P.FullSubcategory] [HasBinaryBiproducts P.FullSubcategory]
+      (E : ExactStructure P.FullSubcategory), E.Conflation S → S.IsAlmostSplit) :
+    S.IsRelativeAlmostSplit := by
+  have hP := (ExactStructure.isExtensionClosed_abelian_iff P).mpr inferInstance
+  have := ObjectProperty.nonempty_of_prop S.X₂.property
+  have := hP.isClosedUnderBinaryProducts
+  let E := (ExactStructure.abelian C).fullSubcategory P hP
+  refine ⟨complete E ?_, IsKernelCokernelPair.of_shortExact hS⟩
+  simpa only [E, ExactStructure.fullSubcategory_conflation_iff,
+    ExactStructure.abelian_conflation] using hS
+
+/-- In a sequence short exact after inclusion, a minimal right almost split second map
+suffices for relative almost splitness. -/
+theorem isRelativeAlmostSplit_of_isRightAlmostSplit (hS : (S.map P.ι).ShortExact)
+    (hg : IsRightAlmostSplit S.g) (hm : IsRightMinimal S.g) : S.IsRelativeAlmostSplit :=
+  relative_of_conflation hS fun E hc ↦ E.isAlmostSplit_of_isRightAlmostSplit hc hg hm
+
+/-- In a sequence short exact after inclusion, a minimal left almost split first map
+suffices for relative almost splitness. -/
+theorem isRelativeAlmostSplit_of_isLeftAlmostSplit (hS : (S.map P.ι).ShortExact)
+    (hf : IsLeftAlmostSplit S.f) (hm : IsLeftMinimal S.f) : S.IsRelativeAlmostSplit :=
+  relative_of_conflation hS fun E hc ↦ E.isAlmostSplit_of_isLeftAlmostSplit hc hf hm
 
 end CategoryTheory.ShortComplex
 
@@ -69,27 +120,11 @@ variable {C : Type u} [Category.{v} C] [Abelian C] {P : ObjectProperty C}
   [P.IsClosedUnderExtensions] [P.IsStableUnderRetracts] {X Y : P.FullSubcategory}
   {f : X ⟶ Y}
 
-private theorem relative_of_minimal {T : ShortComplex P.FullSubcategory}
-    (hT : (T.map P.ι).ShortExact)
-    (hm : (IsRightAlmostSplit T.g ∧ IsRightMinimal T.g) ∨
-      (IsLeftAlmostSplit T.f ∧ IsLeftMinimal T.f)) : T.IsRelativeAlmostSplit := by
-  have hP := (ExactStructure.isExtensionClosed_abelian_iff P).mpr inferInstance
-  have := ObjectProperty.nonempty_of_prop T.X₂.property
-  have := hP.isClosedUnderBinaryProducts
-  let E := (ExactStructure.abelian C).fullSubcategory P hP
-  have hc : E.Conflation T := by
-    simpa only [E, ExactStructure.fullSubcategory_conflation_iff,
-      ExactStructure.abelian_conflation] using hT
-  have h : T.IsAlmostSplit := hm.elim
-    (fun h ↦ E.isAlmostSplit_of_isRightAlmostSplit hc h.1 h.2)
-    (fun h ↦ E.isAlmostSplit_of_isLeftAlmostSplit hc h.1 h.2)
-  exact ⟨hT, h.isLeftAlmostSplit_f, h.isRightAlmostSplit_g⟩
-
 variable [HasExt.{w} C]
 
 /-- A minimal right almost split map to a non-Ext-projective object ends a relative
 almost split sequence, with the given map as its deflation. -/
-theorem IsRightAlmostSplit.exists_relativeAlmostSplit (hf : IsRightAlmostSplit f)
+theorem IsRightAlmostSplit.exists_isRelativeAlmostSplit (hf : IsRightAlmostSplit f)
     (hm : IsRightMinimal f) {L : P.FullSubcategory} (he : ¬ Subsingleton (Ext.{w} Y.obj L.obj 1)) :
     ∃ (K : P.FullSubcategory) (i : K ⟶ X) (hi : i ≫ f = 0),
       (ShortComplex.mk i f hi).IsRelativeAlmostSplit := by
@@ -102,13 +137,13 @@ theorem IsRightAlmostSplit.exists_relativeAlmostSplit (hf : IsRightAlmostSplit f
   let K : P.FullSubcategory := ⟨kernel f.hom, hk⟩
   let i : K ⟶ X := ObjectProperty.homMk (kernel.ι f.hom)
   have hi : i ≫ f = 0 := P.hom_ext (kernel.condition f.hom)
-  refine ⟨K, i, hi, relative_of_minimal ?_ (.inl ⟨hf, hm⟩)⟩
+  refine ⟨K, i, hi, ShortComplex.isRelativeAlmostSplit_of_isRightAlmostSplit ?_ hf hm⟩
   exact (ExactStructure.abelian_conflation _).mp
     (ExactStructure.abelian_conflation_of_epi f.hom)
 
 /-- A minimal left almost split map from a non-Ext-injective object starts a relative
 almost split sequence, with the given map as its inflation. -/
-theorem IsLeftAlmostSplit.exists_relativeAlmostSplit (hf : IsLeftAlmostSplit f)
+theorem IsLeftAlmostSplit.exists_isRelativeAlmostSplit (hf : IsLeftAlmostSplit f)
     (hm : IsLeftMinimal f) {N : P.FullSubcategory} (he : ¬ Subsingleton (Ext.{w} N.obj X.obj 1)) :
     ∃ (K : P.FullSubcategory) (p : Y ⟶ K) (hp : f ≫ p = 0),
       (ShortComplex.mk f p hp).IsRelativeAlmostSplit := by
@@ -122,7 +157,7 @@ theorem IsLeftAlmostSplit.exists_relativeAlmostSplit (hf : IsLeftAlmostSplit f)
   let K : P.FullSubcategory := ⟨cokernel f.hom, hk⟩
   let p : Y ⟶ K := ObjectProperty.homMk (cokernel.π f.hom)
   have hp : f ≫ p = 0 := P.hom_ext (cokernel.condition f.hom)
-  refine ⟨K, p, hp, relative_of_minimal ?_ (.inr ⟨hf, hm⟩)⟩
+  refine ⟨K, p, hp, ShortComplex.isRelativeAlmostSplit_of_isLeftAlmostSplit ?_ hf hm⟩
   exact (ExactStructure.abelian_conflation _).mp
     (ExactStructure.abelian_conflation_of_mono f.hom)
 

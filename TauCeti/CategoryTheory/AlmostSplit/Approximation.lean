@@ -34,8 +34,6 @@ universe v u
 
 variable {C : Type u} [Category.{v} C]
 
-section
-
 variable {P : ObjectProperty C} {X Y : P.FullSubcategory} {E : C}
 
 /-- Precomposing a right almost split morphism with a right approximation gives a right
@@ -65,17 +63,5 @@ theorem IsLeftAlmostSplit.of_leftApproximation {g : X.obj ⟶ E} (hg : IsLeftAlm
     obtain ⟨c, hc⟩ := ha.factors Z.property b
     exact ⟨ObjectProperty.homMk c, P.hom_ext ((Category.assoc g a c).trans
       (by rw [hc, hb]))⟩
-
-end
-
-/-- Two left minimal left almost split maps with the same source are isomorphic under it. -/
-theorem IsLeftAlmostSplit.exists_iso_of_minimal {X Y Y' : C} {f : X ⟶ Y} {g : X ⟶ Y'}
-    (hf : IsLeftAlmostSplit f) (hg : IsLeftAlmostSplit g)
-    (hminf : IsLeftMinimal f) (hming : IsLeftMinimal g) :
-    ∃ e : Y ≅ Y', f ≫ e.hom = g := by
-  obtain ⟨e, he⟩ := (isRightAlmostSplit_op_iff.mpr hg).exists_iso_of_minimal
-    (isRightAlmostSplit_op_iff.mpr hf) ((isRightMinimal_op_iff _).mpr hming)
-    ((isRightMinimal_op_iff _).mpr hminf)
-  exact ⟨e.unop, congrArg Quiver.Hom.unop he⟩
 
 end TauCeti
