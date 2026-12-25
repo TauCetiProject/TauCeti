@@ -298,9 +298,10 @@ private theorem hurwitz_of_continuousOn_of_eq_mul_aux (hΩ : IsOpen Ω) (hconn :
   have hsphΩ : sphere z₀ r ⊆ Ω := hsph.trans hΩρ
   have hsc : IsSimplyConnected (ball z₀ ρ) :=
     (convex_ball z₀ ρ).isSimplyConnected (nonempty_ball.2 hρ)
+  have : LocallyPathConnectedSpace (ball z₀ ρ) := isOpen_ball.locallyPathConnectedSpace
   -- the cofactor `u v` has a continuous logarithm on the disc
   have huv : HasContinuousLogOn (fun z ↦ u z * v z) (sphere z₀ r) :=
-    (hsc.hasContinuousLogOn isOpen_ball
+    (hsc.hasContinuousLogOn
       ((hu.mono hΩρ).mul fun z hz ↦ (hball z hz).2.2.1.continuousAt.continuousWithinAt)
       fun z hz ↦ mul_ne_zero (hu₀ z (hΩρ hz)) (hball z hz).2.2.2).mono hsph
   have hgeq : ∀ z ∈ sphere z₀ r, g z = (z - z₀) ^ n * (u z * v z) := fun z hz ↦ by
@@ -315,7 +316,7 @@ private theorem hurwitz_of_continuousOn_of_eq_mul_aux (hΩ : IsOpen Ω) (hconn :
           (huv.ne_zero hz))
       ((tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact (isCompact_sphere z₀ r)).1
         (hconv.mono hsphΩ)) ?_
-    exact hF.mono fun i ⟨hc, h₀⟩ ↦ (hsc.hasContinuousLogOn isOpen_ball
+    exact hF.mono fun i ⟨hc, h₀⟩ ↦ (hsc.hasContinuousLogOn
       (hc.mono hΩρ) fun z hz ↦ h₀ z (hΩρ hz)).mono hsph
   -- so `(z - z₀)ⁿ = g / (u v)` would have one, which the winding obstruction excludes
   refine not_hasContinuousLogOn_zpow_sub_sphere hr.le z₀ (k := n) (Int.natCast_ne_zero.2 hn)
