@@ -10,7 +10,6 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Moduli
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.ZSMul
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Comparison
-import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Invariants
 import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.WeakForm
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.DivisionValues.WeakForm
 
@@ -358,26 +357,27 @@ theorem IsWeakArithmeticForm.apply_eq_of_analyticAvatar_eq (hf : IsWeakArithmeti
 theorem analyticAvatar_c₄ :
     analyticAvatar (N := N) 4 (fun _ X ↦ X.curve.c₄) = E₄ := by
   ext z
-  rw [analyticAvatar_apply, muMarkedWeierstrassCurve_curve, weierstrassCurve_c₄_periodPair,
-    zpow_neg, zpow_ofNat, mul_pow _ I, I_pow_four]
-  field_simp
-  norm_num
+  rw [analyticAvatar_apply, muMarkedWeierstrassCurve_curve,
+    ← weierstrassCurve_c₄_two_pi_I_smul_periodPair, PeriodPair.weierstrassCurve_smul,
+    variableChange_c₄]
+  simp only [zpow_neg, zpow_ofNat, Units.val_inv_eq_inv_val, Units.val_mk0, inv_pow]
 
 /-- The avatar of `c₆` is `-E₆`, for the normalized Eisenstein series `E₆`. -/
 theorem analyticAvatar_c₆ :
     analyticAvatar (N := N) 6 (fun _ X ↦ X.curve.c₆) = -E₆ := by
   ext z
-  rw [analyticAvatar_apply, muMarkedWeierstrassCurve_curve, PeriodPair.weierstrassCurve_c₆,
-    g₃_periodPair, zpow_neg, zpow_ofNat, mul_pow _ I, I_pow_eq_pow_mod 6, I_sq, Pi.neg_apply]
-  field_simp
-  norm_num
+  rw [analyticAvatar_apply, muMarkedWeierstrassCurve_curve, Pi.neg_apply,
+    ← weierstrassCurve_c₆_two_pi_I_smul_periodPair, PeriodPair.weierstrassCurve_smul,
+    variableChange_c₆]
+  simp only [zpow_neg, zpow_ofNat, Units.val_inv_eq_inv_val, Units.val_mk0, inv_pow]
 
 /-- The avatar of the discriminant of the curve is the modular discriminant. -/
 theorem analyticAvatar_Δ :
     analyticAvatar (N := N) 12 (fun _ X ↦ X.curve.Δ) = discriminant := by
   ext z
-  rw [analyticAvatar_apply, muMarkedWeierstrassCurve_curve, weierstrassCurve_Δ_periodPair,
-    zpow_neg, zpow_ofNat, mul_pow _ I, I_pow_eq_pow_mod 12, pow_zero, mul_one]
-  field_simp
+  rw [analyticAvatar_apply, muMarkedWeierstrassCurve_curve,
+    ← weierstrassCurve_Δ_two_pi_I_smul_periodPair, PeriodPair.weierstrassCurve_smul,
+    variableChange_Δ]
+  simp only [zpow_neg, zpow_ofNat, Units.val_inv_eq_inv_val, Units.val_mk0, inv_pow]
 
 end TauCeti
