@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
+public import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.AdicCompletion
 public import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.Finite
 
 /-!
@@ -63,6 +64,24 @@ theorem padicCompletionUnitsOfTensorProduct_tmul_apply
     (padicCompletionUnitsOfTensorProduct p L (a ⊗ₜ u)).toMul.val m =
       QuotientGroup.mk' (powMonoidHom (p ^ m) : Lˣ →* Lˣ).range (u.toMul ^ a.appr m) := by
   simp [padicCompletionUnits_smul_apply]
+
+/-- A family of integer-valued homomorphisms with finite support on each unit still has
+finite support on the image of each algebraic tensor in the completion. -/
+theorem finite_setOf_padicCompletionUnitsLiftInt_ofTensorProduct_ne_zero
+    {ι : Type*} (v : ι → Additive Lˣ →+ ℤ) (hv : ∀ u, {i | v i u ≠ 0}.Finite)
+    (z : ℤ_[p] ⊗[ℤ] Additive Lˣ) :
+    {i | padicCompletionUnitsLiftInt p (v i)
+      (padicCompletionUnitsOfTensorProduct p L z) ≠ 0}.Finite := by
+  induction z with
+  | tmul a u =>
+    refine (hv u).subset fun q hq ↦ ?_
+    intro hzero
+    exact hq (by simp [hzero])
+  | add x y hx hy =>
+    refine (hx.union hy).subset fun q hq ↦ ?_
+    simp only [Set.mem_union, Set.mem_ofPred_eq] at hq ⊢
+    contrapose! hq
+    simp [hq.1, hq.2]
 
 end CommMonoid
 

@@ -35,6 +35,22 @@ the denominator of a rational number off its valuation.
 
 public section
 
+namespace Nat.Primes
+
+/-- The valuation at `q` as an integer-valued additive homomorphism on rational units. -/
+noncomputable def padicValRatHom (q : Nat.Primes) : Additive ℚˣ →+ ℤ :=
+  AddMonoidHom.mk' (fun u ↦ padicValRat q u.toMul) fun u w ↦ by
+    have : Fact (q : ℕ).Prime := ⟨q.prop⟩
+    simp [padicValRat.mul u.toMul.ne_zero w.toMul.ne_zero]
+
+/-- The homomorphism evaluates to the valuation of the underlying rational number. -/
+@[simp]
+theorem padicValRatHom_apply (q : Nat.Primes) (u : Additive ℚˣ) :
+    q.padicValRatHom u = padicValRat q u.toMul :=
+  (rfl)
+
+end Nat.Primes
+
 namespace padicValRat
 
 /-- A nonzero rational number has `p`-adic valuation zero exactly when the prime `p` divides
