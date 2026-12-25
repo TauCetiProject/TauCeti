@@ -10,13 +10,15 @@ public import Mathlib.RepresentationTheory.Coinduced
 public import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
-# Differentiable coinduction
+# Coinduction on functions of class `C^n`
 
 The functions in a coinduced representation satisfy a covariance law on the left.
 The functions of class `C^n` form a subrepresentation under right translation.
 For normalized induction on a real group take the inclusion of the parabolic
 and twist the inducing representation by the positive square root of the modulus.
-The smoothness condition here is differentiability on a manifold.
+Here `n : ℕ∞ω` is the order in `ContMDiff`, including smooth and analytic functions.
+Postcomposition with an intertwining map of class `C^n` gives an intertwining map
+between the resulting subrepresentations.
 -/
 
 public noncomputable section
@@ -33,17 +35,21 @@ variable {𝕜 E H : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E
   {R V W U : Type*} [Semiring R] [NormedAddCommGroup V] [NormedSpace 𝕜 V] [Module R V]
   [SMulCommClass 𝕜 R V] [ContinuousConstSMul R V] (σ : Representation R P V)
 
-/-- The right translation representation on differentiable covariant functions. -/
+/-- The subrepresentation of `coind φ σ` consisting of covariant functions of class `C^n`. -/
 def contMDiffCoind : Subrepresentation (coind φ σ) where
   toSubmodule := {
     carrier := {f | ContMDiff I 𝓘(𝕜, V) n f.val}
     zero_mem' := contMDiff_const
     add_mem' := fun {_ _} hf hg ↦ ContMDiff.add hf hg
-    smul_mem' := fun c _ hf ↦ (c • ContinuousLinearMap.id 𝕜 V).contMDiff.comp hf }
+    smul_mem' := fun c _ hf ↦ (contDiff_const_smul c).contMDiff.comp hf }
   apply_mem_toSubmodule g f hf := by
-    change ContMDiff I 𝓘(𝕜, V) n f.val at hf
-    change ContMDiff I 𝓘(𝕜, V) n (fun x ↦ f.val (x * g))
-    exact hf.comp (contMDiff_mul_right (a := g) (I := I) (n := n))
+    have ht : (coind φ σ g f).val = fun x ↦ f.val (x * g) :=
+      funext fun x ↦ coe_coind_apply φ σ g x f
+    have h : ContMDiff I 𝓘(𝕜, V) n f.val := hf
+    -- Membership in the submodule being defined is the condition on the underlying function.
+    change ContMDiff I 𝓘(𝕜, V) n (coind φ σ g f).val
+    rw [ht]
+    exact h.comp (contMDiff_mul_right (a := g) (I := I) (n := n))
 
 variable {I n φ σ}
 
@@ -52,28 +58,24 @@ theorem mem_contMDiffCoind (f : coindV φ σ) :
     f ∈ contMDiffCoind I n φ σ ↔ ContMDiff I 𝓘(𝕜, V) n f.val :=
   Iff.rfl
 
-/-- Right translation acts by precomposition on the underlying functions. -/
-@[simp]
-theorem contMDiffCoind_apply (x g : G) (f : (contMDiffCoind I n φ σ).toSubmodule) :
-    ((contMDiffCoind I n φ σ).toRepresentation g f).val x = f.val (x * g) :=
-  (rfl)
-
 variable [NormedAddCommGroup W] [NormedSpace 𝕜 W] [Module R W] [SMulCommClass 𝕜 R W]
   [ContinuousConstSMul R W] {τ : Representation R P W}
   (f : σ.IntertwiningMap τ) (hf : ContMDiff 𝓘(𝕜, V) 𝓘(𝕜, W) n f)
 
 variable (I φ) in
-/-- Postcompose covariant functions with a differentiable intertwining map. -/
+/-- Postcompose covariant functions with an intertwining map of class `C^n`. -/
 def contMDiffCoindMap (hf : ContMDiff 𝓘(𝕜, V) 𝓘(𝕜, W) n f) :
     (contMDiffCoind I n φ σ).toRepresentation.IntertwiningMap
       (contMDiffCoind I n φ τ).toRepresentation :=
   ((coindMap φ f).comp (contMDiffCoind I n φ σ).subtype).codRestrict _
     fun x ↦ by
       simp only [IntertwiningMap.comp_apply, Subrepresentation.coe_subtype]
+      apply (mem_contMDiffCoind _).mpr
+      rw [coe_coindMap_apply]
       exact hf.comp ((mem_contMDiffCoind x.val).mp x.property)
 
 @[simp]
-theorem contMDiffCoindMap_apply (x : (contMDiffCoind I n φ σ).toSubmodule) (g : G) :
+theorem coe_contMDiffCoindMap_apply_apply (x : (contMDiffCoind I n φ σ).toSubmodule) (g : G) :
     (contMDiffCoindMap I φ f hf x).val g = f (x.val g) := by
   simp [contMDiffCoindMap]
 
