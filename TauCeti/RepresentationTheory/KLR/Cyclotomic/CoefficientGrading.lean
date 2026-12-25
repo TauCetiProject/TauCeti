@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.GradedAlgebra.RingHom
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.BaseChange
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.BaseChange.Basic
 public import TauCeti.RepresentationTheory.KLR.CoefficientGrading
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Grading
 import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators

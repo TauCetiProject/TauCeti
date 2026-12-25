@@ -113,6 +113,18 @@ theorem compress_mem_grading {i : ι} {x : A} (hx : x ∈ 𝒜 i) :
   rw [mem_grading_iff, val_compress]
   simpa using SetLike.mul_mem_graded (SetLike.mul_mem_graded he₀ hx) he₀
 
+/-- Compression by a degree-zero idempotent maps each piece onto the corresponding corner
+piece. -/
+theorem map_compressLinearMap_grading (i : ι) :
+    (𝒜 i).map (he.compressLinearMap (R := R)) = he.grading 𝒜 i := by
+  apply le_antisymm
+  · rintro _ ⟨x, hx, rfl⟩
+    rw [compressLinearMap_apply]
+    exact he.compress_mem_grading 𝒜 he₀ hx
+  · intro x hx
+    exact ⟨x.val, (he.mem_grading_iff 𝒜 i x).mp hx, by
+      rw [compressLinearMap_apply, compress_val]⟩
+
 end GradedMonoid
 
 include he₀ in

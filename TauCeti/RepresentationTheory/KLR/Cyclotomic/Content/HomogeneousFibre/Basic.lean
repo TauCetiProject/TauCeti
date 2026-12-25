@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Algebra.Tower
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.BaseChange
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.BaseChange.Basic
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.HomogeneousFibre.Basic
 
 /-!

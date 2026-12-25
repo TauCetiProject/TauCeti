@@ -90,14 +90,9 @@ compression. -/
 theorem map_degreeFiltration_compressLinearMap (ν : I →₀ ℕ) (d : ℤ) :
     (degreeFiltration P n d).map
       (isIdempotentElem_contentIdempotent ν).compressLinearMap =
-      contentDegreeFiltration (P := P) ν d := by
-  apply le_antisymm
-  · rintro _ ⟨x, hx, rfl⟩
-    rw [IsIdempotentElem.compressLinearMap_apply]
-    exact compress_mem_contentDegreeFiltration ν hx
-  · intro x hx
-    refine ⟨x.val, (IsIdempotentElem.mem_grading_iff _ _ _ _).mp hx, ?_⟩
-    rw [IsIdempotentElem.compressLinearMap_apply, IsIdempotentElem.compress_val]
+      contentDegreeFiltration (P := P) ν d :=
+  IsIdempotentElem.map_compressLinearMap_grading _ _
+    (contentIdempotent_mem_degreeFiltration ν) d
 
 /-- The degree filtration on a content block is exhaustive, for all parameters. -/
 theorem iSup_contentDegreeFiltration (ν : I →₀ ℕ) :

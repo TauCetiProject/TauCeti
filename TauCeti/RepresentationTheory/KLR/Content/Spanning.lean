@@ -91,14 +91,9 @@ compression, so compression is surjective in every filtration degree. -/
 theorem map_crossingFiltration_compressLinearMap (ν : I →₀ ℕ) (m : ℕ) :
     (crossingFiltration P n m).map
       (isIdempotentElem_contentIdempotent ν).compressLinearMap =
-      contentCrossingFiltration (P := P) ν m := by
-  apply le_antisymm
-  · rintro _ ⟨x, hx, rfl⟩
-    rw [IsIdempotentElem.compressLinearMap_apply]
-    exact compress_mem_contentCrossingFiltration ν hx
-  · intro x hx
-    refine ⟨x.val, mem_contentCrossingFiltration.mp hx, ?_⟩
-    rw [IsIdempotentElem.compressLinearMap_apply, IsIdempotentElem.compress_val]
+      contentCrossingFiltration (P := P) ν m :=
+  IsIdempotentElem.map_compressLinearMap_grading _ _
+    (contentIdempotent_mem_crossingFiltration ν) m
 
 /-- Every element of a fixed-content algebra has finite crossing filtration degree. -/
 theorem iSup_contentCrossingFiltration (ν : I →₀ ℕ) :
