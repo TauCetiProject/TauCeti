@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Embeddings
 public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension.GeneralizedGlobalField
 public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension.NumberField
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.Basic
 
 /-!
 # Tests of generalized global fields
@@ -55,12 +56,8 @@ whose completion is `ℂ`, and it occurs twice in `archAbsVal`. -/
 theorem exists_archAbsVal_eq_replicate_two_of_isCyclotomicExtension_four :
     ∃ v : AbsoluteValue K ℝ,
       archAbsVal = Multiset.replicate 2 v ∧ Nonempty (v.Completion ≃+* ℂ) := by
-  have hc := IsCyclotomicExtension.Rat.nrComplexPlaces_eq_totient_div_two 4 K
-  have hr := IsCyclotomicExtension.Rat.nrRealPlaces_eq_zero K (n := 4) (by norm_num)
-  have hcard : Fintype.card (InfinitePlace K) = 1 := by
-    rw [InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces, hr, hc]
-    decide
-  obtain ⟨w, hw⟩ := Fintype.card_eq_one_iff.1 hcard
+  obtain ⟨w, hw⟩ :=
+    Fintype.card_eq_one_iff.1 (TauCeti.card_infinitePlace_eq_one_of_four (K := K))
   have := IsCyclotomicExtension.Rat.isTotallyComplex K (n := 4) (by norm_num)
   have hwc : w.IsComplex := IsTotallyComplex.isComplex w
   refine ⟨w.val, Multiset.eq_replicate.2 ⟨?_, fun b hb ↦ ?_⟩,

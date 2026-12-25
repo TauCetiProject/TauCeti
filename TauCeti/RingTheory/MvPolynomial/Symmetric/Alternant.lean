@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+public import TauCeti.Algebra.MvPolynomial.HasseDeriv.Basic
 public import TauCeti.LinearAlgebra.Determinant.Basic
 import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.Algebra.BigOperators.Fin
@@ -57,6 +58,8 @@ sign appears: that is the dual Pieri rule.
 * `TauCeti.eval_alternant`: the value of `a_α` at `x` is `det (x_i ^ α_j)`.
 * `TauCeti.alternant_eq_sum`: the Leibniz expansion of the alternant as a signed sum of monomials,
   and `TauCeti.coeff_alternant` with `TauCeti.coeff_alternant_of_injective` its coefficients.
+* `TauCeti.sum_X_pow_mul_hasseDeriv_single_alternant`: the operator `∑ⱼ xⱼᵏ ∂ⱼ^(k)` of Hasse
+  derivatives multiplies `a_β` by `∑ⱼ (βⱼ choose k)`.
 * `TauCeti.alternant_ne_zero_of_injective`: an alternant of pairwise distinct exponents is
   nonzero.
 * `TauCeti.det_X_pow_ne_zero`: the determinant of powers of variables is nonzero when the
@@ -152,6 +155,28 @@ of the alphabet, of the monomials `∏ᵢ X_{τ i} ^ α_i`. -/
 theorem alternant_eq_sum (α : σ → ℕ) :
     alternant σ R α = ∑ τ : Perm σ, Perm.sign τ • ∏ i, (X (τ i) : MvPolynomial σ R) ^ α i := by
   simp only [alternant_def, Matrix.det_apply, Matrix.of_apply]
+
+/-- The operator `∑ⱼ xⱼᵏ ∂ⱼ^(k)`, where `∂ⱼ^(k)` is the `k`-th Hasse derivative in `xⱼ`, multiplies
+the alternant `a_β` by `∑ⱼ (βⱼ choose k)`. It multiplies each monomial `xᵃ` by `∑ⱼ (aⱼ choose k)`,
+which does not change when the exponents are permuted. -/
+theorem sum_X_pow_mul_hasseDeriv_single_alternant (k : ℕ) (β : σ → ℕ) :
+    ∑ j, X j ^ k * hasseDeriv (Finsupp.single j k) (alternant σ R β) =
+      (∑ j, (β j).choose k) • alternant σ R β := by
+  have hm (τ : Perm σ) : ∏ i, (X (τ i) : MvPolynomial σ R) ^ β i =
+      monomial (Finsupp.equivFunOnFinite.symm (β ∘ τ.symm)) 1 := by
+    rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _,
+      ← Equiv.prod_comp τ (fun j ↦ X j ^ _)]
+    simp
+  have hc (τ : Perm σ) : ∑ j, (β (τ.symm j)).choose k = ∑ j, (β j).choose k :=
+    Equiv.sum_comp τ.symm fun j ↦ (β j).choose k
+  simp only [alternant_eq_sum, hm, map_sum, mul_sum, smul_sum, Units.smul_def,
+    LinearMap.map_smul_of_tower, mul_smul_comm]
+  rw [sum_comm]
+  refine sum_congr rfl fun τ _ ↦ ?_
+  simp only [X_pow_mul_hasseDeriv_single_monomial, Finsupp.equivFunOnFinite_symm_apply_apply,
+    Function.comp_apply]
+  rw [← hc τ, sum_smul]
+  exact sum_congr rfl fun _ _ ↦ smul_comm _ _ _
 
 /-- The coefficient of the monomial `x^d` in the alternant `a_α` is the signed count of the
 permutations `τ` that carry `d` to `α`, in the sense that `d (τ i) = α i` for every `i`. -/

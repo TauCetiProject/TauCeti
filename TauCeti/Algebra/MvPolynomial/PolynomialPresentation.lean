@@ -9,13 +9,21 @@ public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.Algebra.Exact.Basic
 
 /-!
-# Exactness of the canonical polynomial presentation
+# The canonical polynomial presentation
 
 For a commutative `R`-algebra `S`, the two canonical maps `R[R[S]] ⇉ R[S]`
 are evaluation of polynomial variables and renaming by their values in `S`.
 Their composites with the augmentation agree, and their difference has image
 exactly the augmentation kernel. This is exactness at `R[S]` of the underlying
 module complex of the standard polynomial resolution (Stacks Project, Tag 08PM).
+
+The augmentation `R[S] → S` has a section which is a homomorphism of `R`-algebras when `S` is a
+retract of a polynomial algebra over `R`, in any set of variables.
+
+## Main results
+
+* `MvPolynomial.exact_aeval_sub_rename`: exactness at `R[S]`.
+* `AlgHom.exists_section_aeval_of_retract`: the section for a retract of a polynomial algebra.
 -/
 
 public noncomputable section
@@ -52,3 +60,19 @@ theorem exact_aeval_sub_rename {R S : Type*} [CommRing R] [CommSemiring S] [Alge
     simp [hp']
 
 end MvPolynomial
+
+namespace AlgHom
+
+open MvPolynomial
+
+/-- If `S` is a retract of a polynomial algebra over `R`, then the evaluation `R[S] → S` has a
+section which is a homomorphism of `R`-algebras. -/
+theorem exists_section_aeval_of_retract {R S σ : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S] (i : S →ₐ[R] MvPolynomial σ R) (r : MvPolynomial σ R →ₐ[R] S)
+    (h : r.comp i = .id R S) :
+    ∃ s : S →ₐ[R] MvPolynomial S R, (aeval (R := R) (id : S → S)).comp s = .id R S :=
+  -- Rename each variable `X j` to the variable indexed by its image `r (X j)`.
+  ⟨(rename (r ∘ X)).comp i, by
+    rw [← AlgHom.comp_assoc, aeval_comp_rename, Function.id_comp, ← aeval_unique, h]⟩
+
+end AlgHom

@@ -10,7 +10,9 @@ public import Mathlib.RingTheory.Kaehler.Basic
 public import Mathlib.RingTheory.Kaehler.JacobiZariski
 public import Mathlib.RingTheory.Kaehler.TensorProduct
 public import Mathlib.RingTheory.Kaehler.Polynomial
+public import Mathlib.RingTheory.Smooth.Basic
 public import Mathlib.RingTheory.Unramified.Basic
+import Mathlib.Algebra.Exact.Basic
 
 /-!
 # Base-change maps for Kähler differentials
@@ -23,7 +25,10 @@ of `KaehlerDifferential.map R R A B`, gives an extensionality criterion for `B`-
   is spanned by a set `s` then its range is spanned by the image of `s`;
 * when `H¹(L_{B/A}) = 0` (for example, when `B` is formally smooth over `A`), the base-change map
   `B ⊗[A] Ω[A⁄R] → Ω[B⁄R]` is injective, and if in addition `B` is faithfully flat over `A` then
-  `KaehlerDifferential.map R R A B : Ω[A⁄R] → Ω[B⁄R]` is injective.
+  `KaehlerDifferential.map R R A B : Ω[A⁄R] → Ω[B⁄R]` is injective;
+* when `B` is formally smooth over `A`, the first fundamental exact sequence splits, so
+  the base-change map `B ⊗[A] Ω[A⁄R] → Ω[B⁄R]` admits a `B`-linear retraction
+  (`KaehlerDifferential.exists_retraction_mapBaseChange`).
 
 For a base change `B = S ⊗[R] A`, Mathlib's isomorphism `B ⊗[A] Ω[A⁄R] ≃ Ω[B⁄S]`
 (`KaehlerDifferential.tensorKaehlerEquiv`) is the base-change map into `Ω[B⁄R]` followed by the
@@ -45,6 +50,8 @@ map `Ω[B⁄R] → Ω[B⁄S]` sending `d_R b` to `d_S b`.
 * `KaehlerDifferential.tensorKaehlerEquiv_symm_map`: its inverse sends `map R S A B ω` to `1 ⊗ ω`.
 * `KaehlerDifferential.isBaseChange_map`: for `B = S ⊗[R] A`, the map `Ω[A⁄R] → Ω[B⁄S]` is a base
   change along `A → B`.
+* `KaehlerDifferential.exists_retraction_mapBaseChange`: when `B` is formally smooth over `A`,
+  the base-change map `B ⊗[A] Ω[A⁄R] → Ω[B⁄R]` admits a `B`-linear retraction.
 * `TauCeti.finrank_kaehlerDifferential_le_of_formallyUnramified_mvPolynomial`: a field formally
   unramified over a polynomial ring `K[X_i]` has Kähler differentials over `K` of dimension at most
   the number of variables.
@@ -194,6 +201,21 @@ theorem isBaseChange_map : IsBaseChange B (map R S A B) :=
   .of_equiv (tensorKaehlerEquiv R S A B) fun ω => by rw [tensorKaehlerEquiv_tmul, one_smul]
 
 end Pushout
+
+open TensorProduct in
+/-- In a tower `k → R → S` with `S` formally smooth over `R`, the base-change map
+`S ⊗[R] Ω[R⁄k] → Ω[S⁄k]` admits an `S`-linear retraction. -/
+theorem exists_retraction_mapBaseChange
+    (k R S : Type*) [CommRing k] [CommRing R] [CommRing S]
+    [Algebra k R] [Algebra k S] [Algebra R S] [IsScalarTower k R S]
+    [Algebra.FormallySmooth R S] :
+    ∃ ρ : Ω[S⁄k] →ₗ[S] S ⊗[R] Ω[R⁄k],
+      ρ ∘ₗ KaehlerDifferential.mapBaseChange k R S = LinearMap.id := by
+  have hexact := KaehlerDifferential.exact_mapBaseChange_map k R S
+  have hinj := TauCeti.injective_mapBaseChange_of_subsingleton_h1Cotangent k R S
+  have hsurj := KaehlerDifferential.map_surjective k R S
+  exact ((hexact.split_tfae hinj hsurj).out 1 2).mp
+    (Module.projective_lifting_property (KaehlerDifferential.map k R S S) LinearMap.id hsurj)
 
 end KaehlerDifferential
 

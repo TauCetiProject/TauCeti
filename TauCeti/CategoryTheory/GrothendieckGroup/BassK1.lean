@@ -231,6 +231,17 @@ def mapEquiv (e : C ≌ D) : BassK1 C ≃+ BassK1 D :=
 
 end Functor
 
+/-- For a bifunctor `F` and an automorphism `a` of `Y`, if `F(-, Y)` preserves binary biproducts,
+then the class of the automorphism `F(X, a)` is additive in `X`. -/
+theorem of_mapIso_obj_biprod {D : Type u'} [Category.{v'} D] {E : Type u''} [Category.{v''} E]
+    [HasZeroMorphisms E] [HasBinaryBiproducts E] (F : C ⥤ D ⥤ E)
+    {Y : D} [(F.flip.obj Y).PreservesZeroMorphisms] [PreservesBinaryBiproducts (F.flip.obj Y)]
+    (X X' : C) (a : Y ≅ Y) :
+    of ((F.obj (X ⊞ X')).mapIso a) = of ((F.obj X).mapIso a) + of ((F.obj X').mapIso a) := by
+  rw [← of_mapIso]
+  refine of_congr ((F.flip.obj Y).mapBiprod X X') ?_
+  apply biprod.hom_ext <;> simp [← NatTrans.naturality]
+
 section Triangular
 
 variable {A : Type u} [Category.{v} A] [Preadditive A] [HasBinaryBiproducts A] {X Y : A}
