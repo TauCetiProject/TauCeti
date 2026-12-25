@@ -9,7 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Intertwining
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Cpow.Basic
-import TauCeti.Analysis.InnerProductSpace.NormalOperator
+import TauCeti.Analysis.InnerProductSpace.BorelCalculus.Basic
 
 /-!
 # Complex powers of a self-adjoint operator with compact resolvent

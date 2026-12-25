@@ -9,12 +9,9 @@ public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.JointEigenspace
 public import Mathlib.LinearAlgebra.Complex.Module
 public import TauCeti.LinearAlgebra.Eigenspace.Semisimple
-public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
-public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Instances
-public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 import Mathlib.Analysis.CStarAlgebra.Fuglede
+import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 import Mathlib.Tactic.Module
-import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Intertwining
 import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
 import TauCeti.Data.Fintype.Fiber
 import TauCeti.LinearAlgebra.Charpoly.Roots
@@ -64,10 +61,6 @@ dimensionality.
 
 * `IsStarNormal.adjoint_apply_eq_smul_iff`: for a normal bounded operator `T`,
   `T† x = conj μ • x ↔ T x = μ • x`.
-
-* `IsStarNormal.cfc_apply_of_apply_eq_smul` and `IsSelfAdjoint.cfc_apply_of_apply_eq_smul`: for
-  a normal, resp. self-adjoint, operator `a` with `a x = μ x`, the functional calculus `cfc f a`
-  multiplies `x` by `f μ`, for `f` continuous on the spectrum of `a`.
 
 * `IsStarNormal.orthogonalFamily_eigenspaces` and `IsStarNormal.orthogonalFamily_iInf_eigenspaces`:
   the eigenspaces of a normal bounded operator and the joint eigenspaces of a family of such
@@ -143,37 +136,6 @@ theorem orthogonalComplement_iSup_eigenspaces_invariant (hT : IsStarNormal T) �
   rw [← adjoint_inner_left, (hT.adjoint_apply_eq_smul_iff μ u).2 (mem_eigenspace_iff.mp hu),
     inner_smul_left, Submodule.inner_right_of_mem_orthogonal hu (hv μ), mul_zero]
 
-/-- If `a x = μ x` for a normal operator `a`, then `cfc f a` multiplies `x` by `f μ`, for every
-`f` continuous on the spectrum of `a`. -/
-theorem cfc_apply_of_apply_eq_smul
-    [ContinuousFunctionalCalculus 𝕜 (E →L[𝕜] E) IsStarNormal]
-    {a : E →L[𝕜] E} (ha : IsStarNormal a) {x : E} {μ : 𝕜} (f : 𝕜 → 𝕜) (hx : a x = μ • x)
-    (hf : ContinuousOn f (spectrum 𝕜 a) := by cfc_cont_tac) :
-    cfc f a x = f μ • x := by
-  obtain rfl | hx0 := eq_or_ne x 0
-  · simp
-  have : Nontrivial E := ⟨x, 0, hx0⟩
-  set b := algebraMap 𝕜 (E →L[𝕜] E) μ with hb
-  have hbn : IsStarNormal b := ⟨by
-    rw [hb, ← algebraMap_star_comm]
-    exact Algebra.commute_algebraMap_left _ _⟩
-  have hx_star : star a x = starRingEnd 𝕜 μ • x := by
-    rw [star_eq_adjoint]
-    exact (ha.adjoint_apply_eq_smul_iff μ x).2 hx
-  -- The rank-one operator onto the line of `x` intertwines the scalar `μ` with `a`.
-  set X := InnerProductSpace.rankOne 𝕜 x x
-  have h := X.comp_cfc_eq_cfc_comp (a := b) (b := a)
-    (by ext; simp [X, hb, Algebra.algebraMap_eq_smul_one, hx, smul_smul,
-      mul_comm])
-    (by ext; simp [X, hb, Algebra.algebraMap_eq_smul_one, hx_star, smul_smul,
-      mul_comm])
-    f (by rw [spectrum.scalar_eq]; exact continuousOn_singleton _ _) hf hbn ha
-  rw [cfc_algebraMap μ f] at h
-  have key : inner 𝕜 x x • f μ • x = inner 𝕜 x x • cfc f a x := by
-    simpa [X, Algebra.algebraMap_eq_smul_one, inner_smul_right, smul_smul, mul_comm] using
-      DFunLike.congr_fun h x
-  exact (smul_right_injective E (inner_self_ne_zero.2 hx0) key).symm
-
 end Normal
 
 section Complex
@@ -210,19 +172,6 @@ theorem eigenspace_eq_eigenspace_realPart_inf_eigenspace_imaginaryPart (hT : IsS
 end Complex
 
 end IsStarNormal
-
-/-- If `a x = μ x` for a self-adjoint operator `a` on a complex Hilbert space, then `cfc f a`
-multiplies `x` by `f μ`, for every real function `f` continuous on the spectrum of `a`. -/
-theorem IsSelfAdjoint.cfc_apply_of_apply_eq_smul {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℂ E] [CompleteSpace E] {a : E →L[ℂ] E} (ha : IsSelfAdjoint a) {x : E}
-    {μ : ℝ} (f : ℝ → ℝ) (hx : a x = (μ : ℂ) • x)
-    (hf : ContinuousOn f (spectrum ℝ a) := by cfc_cont_tac) :
-    cfc f a x = (f μ : ℂ) • x := by
-  have hre : Set.MapsTo Complex.re (spectrum ℂ a) (spectrum ℝ a) := fun z hz ↦
-    ha.spectrumRestricts.image ▸ Set.mem_image_of_mem _ hz
-  rw [cfc_real_eq_complex f ha]
-  simpa using ha.isStarNormal.cfc_apply_of_apply_eq_smul (fun z : ℂ ↦ (f z.re : ℂ)) hx
-    (Complex.continuous_ofReal.comp_continuousOn (hf.comp Complex.continuous_re.continuousOn hre))
 
 open Function Module Module.End ComplexStarModule LinearMap
 
