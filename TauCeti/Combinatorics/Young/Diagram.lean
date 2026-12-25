@@ -694,6 +694,15 @@ theorem colLen_dropRows_le {μ : YoungDiagram} {q j n : ℕ} (h : μ.colLen j �
     (μ.dropRows q).colLen j ≤ n := by
   rw [colLen_dropRows]; omega
 
+/-- The cells of a Young diagram are those of its first `q` rows and those of the diagram below
+them. -/
+theorem card_eq_sum_range_rowLen_add_card_dropRows (μ : YoungDiagram) (q : ℕ) :
+    μ.card = ∑ i ∈ Finset.range q, μ.rowLen i + (μ.dropRows q).card := by
+  rw [μ.card_eq_sum_range_rowLen (Nat.le_add_left _ q),
+    (μ.dropRows q).card_eq_sum_range_rowLen (colLen_dropRows_le (Nat.le_add_left _ q)),
+    Finset.sum_range_add]
+  simp only [rowLen_dropRows]
+
 /-- The skew cells of `outer / inner` are convex for the product order: if a cell `c₁` outside
 `inner` lies weakly above and to the left of a cell `c₂` of `outer`, then both are skew cells. -/
 theorem mem_cells_sdiff_of_le {inner outer : YoungDiagram} {c₁ c₂ : ℕ × ℕ} (hc : c₁ ≤ c₂)
