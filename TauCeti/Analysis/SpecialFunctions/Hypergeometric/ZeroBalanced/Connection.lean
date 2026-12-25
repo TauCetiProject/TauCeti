@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.SolutionPairs.Logarithmic
-public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.ZeroBalanced
+public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.ZeroBalanced.Basic
 import Mathlib.Analysis.Complex.AbelLimit
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.NearZero
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.AbelIdentity
@@ -218,9 +219,8 @@ private theorem integral_eulerIntegrand_eq {a z : ℝ} (ha0 : 0 < a) (ha1 : a < 
 private theorem tendsto_sum_range_zbCoeff {a : ℝ} (ha0 : 0 < a) :
     Tendsto (fun N ↦ ∑ n ∈ Finset.range N, (2 / (a + n) - 1 / (1 + n) - (n : ℝ)⁻¹)) atTop
       (𝓝 (2 * (Real.digamma 1 - Real.digamma a))) := by
-  have hpos (x : ℝ) (hx : 0 < x) : ∀ m : ℕ, x ≠ -(m : ℝ) := fun m h ↦ by
-    linarith [(m.cast_nonneg : (0 : ℝ) ≤ m)]
-  have hψ := (Real.hasSum_digamma_sub_digamma (hpos a ha0) (hpos 1 one_pos)).tendsto_sum_nat
+  have hψ := (Real.hasSum_digamma_sub_digamma (Real.ne_neg_natCast_of_pos ha0)
+    (Real.ne_neg_natCast_of_pos one_pos)).tendsto_sum_nat
   have htel : Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, (1 / (1 + n) - (n : ℝ)⁻¹)) atTop
       (𝓝 0) := by
     refine (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)).congr fun N ↦ ?_
@@ -313,23 +313,6 @@ theorem zeroBalancedSeries_eq_neg_mul_hypergeometricLogSolution (a : ℂ) {x : �
   rw [hS]
   ring
 
-/-- Where `‖1 - z‖ < 1`, `₂F₁(a, a; 2a; 1 - z)` solves the hypergeometric equation with parameters
-`(a, a; 1)`: it is `Γ(2a)` times the regularized solution `𝐅(a, a; a + a - 1 + 1; 1 - z)` at `1`. -/
-private theorem ordinaryHypergeometric_one_sub_hypergeometricEquation {a : ℂ}
-    (ha : ∀ n : ℕ, 2 * a ≠ -n) {z : ℂ} (hz : ‖1 - z‖ < 1) :
-    z * (1 - z) * deriv (deriv fun x ↦ ordinaryHypergeometric a a (2 * a) (1 - x)) z +
-      (1 - (a + a + 1) * z) * deriv (fun x ↦ ordinaryHypergeometric a a (2 * a) (1 - x)) z -
-      a * a * ordinaryHypergeometric a a (2 * a) (1 - z) = 0 := by
-  have hw : (fun x ↦ ordinaryHypergeometric a a (2 * a) (1 - x)) =
-      fun x ↦ Gamma (2 * a) * regularizedGaussHGFun a a (a + a - 1 + 1) (1 - x) := by
-    funext x
-    rw [show a + a - 1 + 1 = 2 * a by ring, Gamma_mul_regularizedGaussHGFun ha]
-  have h := regularizedGaussHGFun_one_sub_ode a a 1 hz
-  rw [Function.iterate_succ_apply, Function.iterate_one] at h
-  have hv := congrFun hw z
-  rw [hv, hw, deriv_const_mul_field', deriv_const_mul_field']
-  linear_combination Gamma (2 * a) * h
-
 /-- On the lens `‖x‖ < 1`, `‖1 - x‖ < 1`, the solution `₂F₁(a, a; 2a; 1 - x)` at `1` is a
 linear combination of the two solutions `₂F₁(a, a; 1; x)` and
 `Complex.hypergeometricLogSolution a a 1 x` at `0`. -/
@@ -367,7 +350,10 @@ private theorem exists_ordinaryHypergeometric_one_sub_eq {a : ℂ} (ha : ∀ n :
   · have h := hypergeometricLogSolution_ode one_ne_zero ha' ha' (hUs hz) (hU₁ hz)
     rw [Function.iterate_succ_apply, Function.iterate_one] at h
     simpa using h
-  · simpa using ordinaryHypergeometric_one_sub_hypergeometricEquation ha (hU₂ hz)
+  · have h := ordinaryHypergeometric_one_sub_ode a a 1
+      (by rwa [show a + a - 1 + 1 = 2 * a by ring]) (hU₂ hz)
+    rw [show a + a - 1 + 1 = 2 * a by ring] at h
+    simpa using h
   · have h := wronskian_ordinaryHypergeometric_hypergeometricLogSolution_ne_zero one_ne_zero ha' ha'
       (z := 1 / 2) (by norm_num [mem_slitPlane_iff]) (by norm_num)
     simpa using h
@@ -380,14 +366,6 @@ private theorem eventually_ofReal_mem_lens :
   · rw [mem_ball_zero_iff, norm_real, Real.norm_of_nonneg ht.1.le]; exact ht.2
   · rw [mem_ball, dist_eq_norm, ← ofReal_one, ← ofReal_sub, norm_real, Real.norm_eq_abs,
       abs_lt]; constructor <;> linarith [ht.1, ht.2]
-
-/-- If `c log t` converges as `t → 0⁺`, then `c = 0`. -/
-private theorem eq_zero_of_tendsto_mul_log {c d : ℂ}
-    (h : Tendsto (fun t : ℝ ↦ c * (Real.log t : ℂ)) (𝓝[>] 0) (𝓝 d)) : c = 0 := by
-  by_contra hne
-  have h := ((continuous_re.tendsto _).comp (h.const_mul c⁻¹))
-  refine not_tendsto_nhds_of_tendsto_atBot Real.tendsto_log_nhdsGT_zero _ (h.congr fun t ↦ ?_)
-  simp [← mul_assoc, inv_mul_cancel₀ hne]
 
 /-- The connection formula for real `0 < a < 1`: matching the behaviour of both sides as `x → 0⁺`
 fixes the coefficients of the linear combination. -/
@@ -425,7 +403,7 @@ private theorem ordinaryHypergeometric_one_sub_eq_zeroBalancedSeries_ofReal {a :
     rw [hAB _ ht.1, htL, ← ofReal_log ht.2.le]
     field_simp
     ring
-  have hB : B = -K := by linear_combination eq_zero_of_tendsto_mul_log hlog
+  have hB : B = -K := by linear_combination eq_zero_of_tendsto_mul_log_nhdsGT_zero hlog
   have hA : A = 0 := by
     have h1 : Tendsto (fun t : ℝ ↦ A * ordinaryHypergeometric (a : ℂ) a 1 (t : ℂ)) l
         (𝓝 (c - c)) := by
