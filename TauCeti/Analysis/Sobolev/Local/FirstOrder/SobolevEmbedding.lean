@@ -27,6 +27,9 @@ these embeddings and the classes of higher order.
 
 * `TauCeti.MemW1pLoc.memLpLoc_of_inv_sub_inv_le`: the embedding `W^{1,p}_loc ⊆ L^q_loc`.
 * `TauCeti.MemW1pLoc.memLpLoc_finrank`: the case `W^{1,d/2}_loc ⊆ L^d_loc`.
+* `TauCeti.exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm`: the inequality behind the embedding,
+  `‖u‖_{L^q(V)} ≤ C (‖u‖_{L^p(Ω)} + ‖Du‖_{L^p(Ω)})` for `V` relatively compact in `Ω`.
+* `TauCeti.exists_eLpNorm_finrank_le_mul_eLpNorm_add_eLpNorm`: its case `p = d/2`, `q = d`.
 
 ## References
 
@@ -88,5 +91,126 @@ theorem MemW1pLoc.memLpLoc_finrank [FiniteDimensional ℝ F] {u : E → F}
   have h := hu.memLpLoc_of_inv_sub_inv_le (q := finrank ℝ E)
     ((one_le_div₀ two_pos).2 hd') (half_le_self zero_le) (by push_cast; field_simp; norm_num)
   exact_mod_cast h
+
+/-! ### Estimates -/
+
+private theorem exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_real {p q : ℝ≥0} (hp : 1 ≤ p)
+    (hpq : p ≤ q) (hgap : (p : ℝ)⁻¹ - (q : ℝ)⁻¹ ≤ (finrank ℝ E : ℝ)⁻¹) {V : Set E}
+    (hVc : IsCompact (closure V)) (hVΩ : closure V ⊆ Ω) :
+    ∃ C : ℝ≥0, ∀ {u : E → ℝ} {D : E → E →L[ℝ] ℝ}, HasWeakFDerivOn μ Ω u D →
+      eLpNorm u q (μ.restrict V) ≤
+        C * (eLpNorm u p (μ.restrict Ω) + eLpNorm D p (μ.restrict Ω)) := by
+  have : Fact (1 ≤ (p : ℝ≥0∞)) := ⟨by exact_mod_cast hp⟩
+  have hp0 : (p : ℝ≥0∞) ≠ 0 := by exact_mod_cast (zero_lt_one.trans_le hp).ne'
+  obtain ⟨C, hC⟩ := W1p.exists_eLpNorm_value_le_of_inv_sub_inv_le (μ := μ) hpq hgap hVc hVΩ
+  -- `C + 1` is nonzero, so that it absorbs an infinite right-hand side: `0 * ∞ = 0` in `ℝ≥0∞`.
+  refine ⟨C + 1, fun {u D} h => ?_⟩
+  by_cases hfin : eLpNorm u p (μ.restrict Ω) + eLpNorm D p (μ.restrict Ω) = ∞
+  · rw [hfin, ENNReal.mul_top (by simp)]
+    exact le_top
+  obtain ⟨hu, hD⟩ := ENNReal.add_ne_top.1 hfin
+  obtain ⟨v, hv, hg⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn
+    ((memLp_iff_eLpNorm_of_ne_zero hp0).2 hu.lt_top)
+    ((memLp_iff_eLpNorm_of_ne_zero hp0).2 hD.lt_top) h
+  calc eLpNorm u q (μ.restrict V)
+      = eLpNorm (W1p.value v) q (μ.restrict V) := eLpNorm_congr_ae
+        (ae_restrict_of_ae_restrict_of_subset (subset_closure.trans hVΩ) hv.symm)
+    _ ≤ C * ‖v‖ₑ := hC v
+    _ ≤ (C + 1 : ℝ≥0) * (eLpNorm u p (μ.restrict Ω) + eLpNorm D p (μ.restrict Ω)) := by
+        gcongr
+        · exact le_self_add
+        · exact W1p.enorm_le_eLpNorm_add_eLpNorm_of_ae_eq hv hg
+
+/-- `exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm` for `p ≤ q`. -/
+private theorem exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_le [FiniteDimensional ℝ F] {p q : ℝ≥0}
+    (hp : 1 ≤ p) (hpq : p ≤ q) (hgap : (p : ℝ)⁻¹ - (q : ℝ)⁻¹ ≤ (finrank ℝ E : ℝ)⁻¹) {V : Set E}
+    (hVc : IsCompact (closure V)) (hVΩ : closure V ⊆ Ω) :
+    ∃ C : ℝ≥0, ∀ {u : E → F} {D : E → E →L[ℝ] F}, HasWeakFDerivOn μ Ω u D →
+      eLpNorm u q (μ.restrict V) ≤
+        C * (eLpNorm u p (μ.restrict Ω) + eLpNorm D p (μ.restrict Ω)) := by
+  obtain ⟨C, hC⟩ :=
+    exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_real (μ := μ) hp hpq hgap hVc hVΩ
+  let b := Module.finBasis ℝ F
+  let ℓ : Fin (finrank ℝ F) → F →L[ℝ] ℝ := fun i => (b.coord i).toContinuousLinearMap
+  let A : Fin (finrank ℝ F) → ℝ →L[ℝ] F := fun i => (ContinuousLinearMap.id ℝ ℝ).smulRight (b i)
+  refine ⟨∑ i, ‖A i‖₊ * C * ‖ℓ i‖₊, fun {u D} h => ?_⟩
+  set N := eLpNorm u p (μ.restrict Ω) + eLpNorm D p (μ.restrict Ω)
+  have hsum : u = ∑ i, fun x => A i (ℓ i (u x)) := by
+    funext x
+    simp [A, ℓ]
+  have hℓ (i) : eLpNorm (fun x => ℓ i (u x)) p (μ.restrict Ω) +
+      eLpNorm (fun x => (ℓ i).comp (D x)) p (μ.restrict Ω) ≤ ‖ℓ i‖ₑ * N := by
+    rw [mul_add]
+    refine add_le_add (ℓ i).eLpNorm_comp_le ?_
+    refine ((ContinuousLinearMap.compL ℝ E F ℝ (ℓ i)).eLpNorm_comp_le (u := D)).trans ?_
+    gcongr
+    rw [eNorm_le_iff_norm_le]
+    exact ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun T =>
+      ContinuousLinearMap.opNorm_comp_le _ _
+  calc eLpNorm u q (μ.restrict V)
+      = eLpNorm (∑ i, fun x => A i (ℓ i (u x))) q (μ.restrict V) := by rw [← hsum]
+    _ ≤ ∑ i, eLpNorm (fun x => A i (ℓ i (u x))) q (μ.restrict V) :=
+        eLpNorm_sum_le (by exact_mod_cast hp.trans hpq)
+    _ ≤ ∑ i, ‖A i‖ₑ * (C * (‖ℓ i‖ₑ * N)) := by
+        gcongr with i
+        exact (A i).eLpNorm_comp_le.trans
+          (by gcongr; exact (hC (h.clm_comp (ℓ i))).trans (by gcongr; exact hℓ i))
+    _ = (∑ i, ‖A i‖₊ * C * ‖ℓ i‖₊ : ℝ≥0) * N := by
+        push_cast
+        rw [Finset.sum_mul]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        simp only [eNorm_eq_nnNorm]
+        ring
+
+/-- **The local Sobolev inequality.** In dimension `d`, let `1 ≤ p < ∞` and `q < ∞` with
+`1/p - 1/q ≤ 1/d`,
+and let `V` have compact closure inside the open set `Ω`. There is a constant `C` such that
+`‖u‖_{L^q(V)} ≤ C (‖u‖_{L^p(Ω)} + ‖D‖_{L^p(Ω)})` for every `u : E → F` with weak derivative `D`
+on `Ω`. -/
+theorem exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm [FiniteDimensional ℝ F] {p q : ℝ≥0}
+    (hp : 1 ≤ p) (hgap : (p : ℝ)⁻¹ - (q : ℝ)⁻¹ ≤ (finrank ℝ E : ℝ)⁻¹) {V : Set E}
+    (hVc : IsCompact (closure V)) (hVΩ : closure V ⊆ Ω) :
+    ∃ C : ℝ≥0, ∀ {u : E → F} {D : E → E →L[ℝ] F}, HasWeakFDerivOn μ Ω u D →
+      eLpNorm u q (μ.restrict V) ≤
+        C * (eLpNorm u p (μ.restrict Ω) + eLpNorm D p (μ.restrict Ω)) := by
+  rcases le_total p q with hpq | hqp
+  · exact exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_le hp hpq hgap hVc hVΩ
+  -- For `q ≤ p` this is Hölder's inequality, as `V` has finite measure.
+  have hexp : 0 ≤ 1 / (q : ℝ≥0∞).toReal - 1 / (p : ℝ≥0∞).toReal ∨ q = 0 := by
+    rcases eq_or_ne q 0 with hq | hq
+    · exact Or.inr hq
+    · exact Or.inl (sub_nonneg.2 (one_div_le_one_div_of_le
+        (by exact_mod_cast pos_iff_ne_zero.2 hq) (by exact_mod_cast hqp)))
+  have hV : μ V ≠ ∞ := measure_ne_top_of_subset subset_closure hVc.measure_ne_top
+  have hVΩ' := Measure.restrict_mono_set μ (subset_closure.trans hVΩ)
+  rcases hexp with hexp | rfl
+  · have hK := ENNReal.rpow_ne_top_of_nonneg hexp hV
+    refine ⟨(μ V ^ (1 / (q : ℝ≥0∞).toReal - 1 / (p : ℝ≥0∞).toReal)).toNNReal, fun {u D} h => ?_⟩
+    rw [ENNReal.coe_toNNReal hK, mul_comm]
+    refine (eLpNorm_le_eLpNorm_mul_rpow_measure_univ (ENNReal.coe_le_coe.2 hqp)
+      (h.locallyIntegrableOn.aestronglyMeasurable.mono_measure hVΩ')).trans ?_
+    rw [Measure.restrict_apply_univ]
+    gcongr
+    exact (eLpNorm_mono_measure u hVΩ').trans le_self_add
+  · refine ⟨0, fun {u D} h => ?_⟩
+    simp [h.locallyIntegrableOn.aestronglyMeasurable.mono_measure hVΩ']
+
+/-- **The critical local Sobolev inequality.** In dimension `d ≥ 2`, let `V` have compact closure
+inside the open set `Ω`. There is a constant `C` such that
+`‖u‖_{L^d(V)} ≤ C (‖u‖_{L^{d/2}(Ω)} + ‖D‖_{L^{d/2}(Ω)})` for every `u : E → F` with weak derivative
+`D` on `Ω`. -/
+theorem exists_eLpNorm_finrank_le_mul_eLpNorm_add_eLpNorm [FiniteDimensional ℝ F]
+    (hd : 2 ≤ finrank ℝ E) {V : Set E} (hVc : IsCompact (closure V)) (hVΩ : closure V ⊆ Ω) :
+    ∃ C : ℝ≥0, ∀ {u : E → F} {D : E → E →L[ℝ] F}, HasWeakFDerivOn μ Ω u D →
+      eLpNorm u (finrank ℝ E) (μ.restrict V) ≤ C * (eLpNorm u (finrank ℝ E / 2) (μ.restrict Ω) +
+        eLpNorm D (finrank ℝ E / 2) (μ.restrict Ω)) := by
+  have hp : ((finrank ℝ E : ℝ≥0∞) / 2) = ((finrank ℝ E / 2 : ℝ≥0) : ℝ≥0∞) := by
+    rw [ENNReal.coe_div two_ne_zero]; norm_num
+  have hd' : (2 : ℝ≥0) ≤ finrank ℝ E := by exact_mod_cast hd
+  have _ : (finrank ℝ E : ℝ) ≠ 0 := by positivity
+  rw [hp]
+  exact_mod_cast exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm (F := F) (μ := μ) (q := finrank ℝ E)
+    ((one_le_div₀ two_pos).2 hd') (by push_cast; field_simp; norm_num)
+    hVc hVΩ
 
 end TauCeti
