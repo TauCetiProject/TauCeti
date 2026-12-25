@@ -7,12 +7,9 @@ module
 
 public import Mathlib.Probability.Process.LocalProperty
 public import TauCeti.Probability.Process.StopIndicator
-import TauCeti.Probability.Process.Debut
 import TauCeti.Probability.Process.HittingTime
-import TauCeti.Probability.Process.HittingTime.Countable
 import TauCeti.Probability.Process.HittingTime.Monotone
 import TauCeti.Probability.Process.LeftValue
-import TauCeti.Probability.Process.Progressive
 import TauCeti.Probability.Process.StoppedValue
 
 /-!
@@ -25,11 +22,12 @@ in probability by the size of `A` in probability, without any integrability of `
 term involving the jumps of `A`: if `R` is the first time at which `A ≥ η`, then `A` is at most `η`
 strictly before `R`, but the jump of `A` at `R` can be large.
 
-The time index is a conditionally complete linear order with a bottom element, Polish for its order
-topology. It may have gaps, as `ℕ` does, and a greatest element. Lenglart's inequality is proved for
-an s-finite measure and a filtration satisfying the usual conditions, that is, right-continuous and
-complete. The bound `TauCeti.measure_le_add_div_of_lintegral_stopIndicator_le` by stopped
-expectations needs neither of these assumptions.
+The time index is a conditionally complete linear order with a bottom element, second countable for
+its order topology. It may have gaps, as `ℕ` does, and a greatest element. Lenglart's inequality is
+proved for an arbitrary measure and a right-continuous filtration, which need not be complete. The
+bound `TauCeti.measure_le_add_div_of_lintegral_stopIndicator_le` by stopped expectations does not
+need the filtration to be right-continuous, nor the time index to be second countable or
+conditionally complete.
 
 The left value at `t` of a nondecreasing path `a` is written `⨆ s < t, a s` if `a` has values in
 `ℝ≥0∞`, and `⨆ s : Iio t, a s` if `a` is real. It is the left limit of `a` at a time which is a
@@ -131,72 +129,64 @@ end StoppedExpectations
 section Lenglart
 
 variable {ι Ω : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
-  [OrderTopology ι] [MeasurableSpace ι] [BorelSpace ι] [PolishSpace ι]
-  {mΩ : MeasurableSpace Ω} {P : Measure Ω} [SFinite P] {𝓕 : Filtration ι mΩ}
-  [𝓕.IsRightContinuous] [𝓕.IsComplete P]
+  [OrderTopology ι] [SecondCountableTopology ι]
+  {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓕 : Filtration ι mΩ} [𝓕.IsRightContinuous]
 
-/-- Lenglart's inequality for the event that `X` reaches `ε` by time `T`. -/
-private theorem measure_exists_le_le_of_dominated_aux {X A : ι → Ω → ℝ≥0∞}
+/-- Lenglart's inequality for the event that `X` exceeds `ε` by time `T`. -/
+private theorem measure_exists_le_lt_of_dominated_aux {X A : ι → Ω → ℝ≥0∞}
     (hX : StronglyAdapted 𝓕 X) (hX_rc : ∀ ω, IsRightContinuous (X · ω))
     (hA : StronglyAdapted 𝓕 A) (hA_mono : ∀ ω, Monotone (A · ω))
     (hA_rc : ∀ ω, IsRightContinuous (A · ω)) {T : ι}
     (h_dom : ∀ τ : Ω → WithTop ι, IsStoppingTime 𝓕 τ → (∀ ω, τ ω ≤ T) →
       ∫⁻ ω, stoppedValue X τ ω ∂P ≤ ∫⁻ ω, stoppedValue A τ ω ∂P)
     {ε : ℝ≥0∞} (hε : ε ≠ 0) (hε_top : ε ≠ ∞) (η : ℝ≥0∞) :
-    P {ω | ∃ t ≤ T, ε ≤ X t ω} ≤
+    P {ω | ∃ t ≤ T, ε < X t ω} ≤
       (η * P univ + ∫⁻ ω, ⨆ t ≤ T, (A t ω - ⨆ s < t, A s ω) ∂P) / ε + P {ω | η ≤ A T ω} := by
-  -- the first times `S` at which `X ≥ ε` and `R` at which `A ≥ η`, and `τ = S ∧ R ∧ T`
-  set S : Ω → WithTop ι := fun ω ↦ Function.hittingAfter (X · ω) (Ici ε) ⊥
+  -- the first times `S` at which `X > ε` and `R` at which `A ≥ η`, and `τ = S ∧ R ∧ T`
+  set S : Ω → WithTop ι := fun ω ↦ Function.hittingAfter (X · ω) (Ioi ε) ⊥
   set R : Ω → WithTop ι := fun ω ↦ Function.hittingAfter (A · ω) (Ici η) ⊥
-  have hS : IsStoppingTime 𝓕 S := by
-    have hs : MeasurableSet[𝓕.progressive] {p : ι × Ω | ε ≤ X p.1 p.2} :=
-      𝓕.measurableSet_progressive_iff.2 fun t ↦
-        (hX.isStronglyProgressive_of_isRightContinuous hX_rc).isProgressive t measurableSet_Ici
-    rw [show S = debut {p : ι × Ω | ε ≤ X p.1 p.2} from
-      funext fun ω ↦ by simp [S, hittingAfter_eq_iInf, debut_def]]
-    exact hs.isStoppingTime_debut P
+  have hS : IsStoppingTime 𝓕 S :=
+    hX.adapted.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous hX_rc isOpen_Ioi ⊥
   have hR : IsStoppingTime 𝓕 R := hA.adapted.isStoppingTime_hittingAfter_of_monotone hA_mono hA_rc
     isClosed_Ici (IsUpperSet.Ici η) ⊥
   set τ : Ω → WithTop ι := fun ω ↦ min (min (S ω) (R ω)) T
   have hτ : IsStoppingTime 𝓕 τ := (hS.min hR).min (isStoppingTime_const 𝓕 T)
   have hτ_le (ω : Ω) : τ ω ≤ T := min_le_right _ _
-  have hS_iff (ω : Ω) : S ω ≤ T ↔ ∃ t ≤ T, ε ≤ X t ω := by
-    simp [S, isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous (X := X) (hX_rc ω)]
   have hA_bound (ω : Ω) :
       stoppedValue A τ ω ≤ η + ⨆ t ≤ T, (A t ω - ⨆ s < t, A s ω) := by
     obtain ⟨u, hu⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top WithTop.coe_ne_top (hτ_le ω))
     rw [stoppedValue_of_eq hu.symm]
     exact le_add_iSup_jump_of_le_hittingAfter (a := (A · ω))
       (WithTop.coe_le_coe.1 (hu ▸ hτ_le ω)) (hu ▸ (min_le_left _ _).trans (min_le_right _ _))
-  -- the event `F` that `X` reaches `ε` by time `T` while `A_T < η`; there `τ = S` and `X_τ ≥ ε`
+  -- on the event `F` that `S ≤ T` and `A_T < η`, `τ = S`, and `X_τ ≥ ε` by right-continuity
   let F : Set Ω := {ω | S ω ≤ T} ∩ {ω | A T ω < η}
   have hF : MeasurableSet F := (𝓕.le T _ (hS.measurableSet_le T)).inter
     (measurableSet_lt ((hA T).mono (𝓕.le T)).measurable measurable_const)
   have hF_le (ω : Ω) (hω : ω ∈ F) : ε ≤ stoppedValue X τ ω := by
     obtain ⟨hST : S ω ≤ T, hAT : A T ω < η⟩ := hω
-    have hTR : ↑T < R ω := by
-      refine not_le.1 fun h ↦ hAT.not_ge ?_
-      obtain ⟨u, hu, hAu⟩ :=
-        (isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous (X := A) (hA_rc ω)).1 h
-      exact hAu.trans (hA_mono ω hu.2)
-    obtain ⟨u, hu, -, hXu⟩ := isClosed_Ici.exists_hittingAfter_eq_of_isRightContinuous (X := X)
-      (hX_rc ω) (ne_top_of_le_ne_top WithTop.coe_ne_top hST)
+    have hTR : ↑T < R ω := not_le.1 fun h ↦ hAT.not_ge
+      (((hA_mono ω).hittingAfter_le_iff (hA_rc ω) isClosed_Ici (IsUpperSet.Ici η)).1 h).2
+    obtain ⟨u, hu, -, hXu⟩ := (hX_rc ω).exists_hittingAfter_eq_and_mem_closure
+      (ne_top_of_le_ne_top WithTop.coe_ne_top hST)
     have hτu : τ ω = u := by
       rw [show τ ω = S ω by simp only [τ, min_eq_left (hST.trans hTR.le), min_eq_left hST]]
       exact hu
-    rwa [stoppedValue_of_eq hτu]
+    rw [stoppedValue_of_eq hτu]
+    exact closure_minimal Ioi_subset_Ici_self isClosed_Ici hXu
   have hPF : P F ≤ (η * P univ + ∫⁻ ω, ⨆ t ≤ T, (A t ω - ⨆ s < t, A s ω) ∂P) / ε := by
     rw [ENNReal.le_div_iff_mul_le (.inl hε) (.inl hε_top), mul_comm, ← lintegral_const,
       ← lintegral_indicator_const hF, ← lintegral_add_left measurable_const]
     exact (lintegral_mono (indicator_le hF_le)).trans
       ((h_dom τ hτ hτ_le).trans (lintegral_mono hA_bound))
   refine (measure_mono fun ω hω ↦ ?_).trans ((measure_union_le F _).trans (add_le_add_left hPF _))
-  exact (lt_or_ge (A T ω) η).imp (fun h ↦ ⟨(hS_iff ω).2 hω, h⟩) id
+  obtain ⟨t, htT, ht⟩ := hω
+  exact (lt_or_ge (A T ω) η).imp (fun h ↦
+    ⟨(Function.hittingAfter_le_of_mem bot_le ht).trans (WithTop.coe_le_coe.2 htT), h⟩) id
 
 /-- **Lenglart's inequality.** Let `X` be a process with right-continuous paths, adapted to a
-filtration satisfying the usual conditions, and dominated by an adapted process `A` with
-nondecreasing right-continuous paths, in the sense that `E[X_τ] ≤ E[A_τ]` for every stopping time
-`τ ≤ T`. Then for `0 < ε < ∞` and every `η`,
+right-continuous filtration, and dominated by an adapted process `A` with nondecreasing
+right-continuous paths, in the sense that `E[X_τ] ≤ E[A_τ]` for every stopping time `τ ≤ T`. Then
+for `0 < ε < ∞` and every `η`,
 `P(ε ≤ sup_{t ≤ T} X_t) ≤ (η P(Ω) + E[sup_{t ≤ T} ΔA_t]) / ε + P(A_T ≥ η)`, where
 `ΔA_t = A_t - sup_{s < t} A_s` is the jump of `A` at `t`. At the bottom time the jump is `A_⊥`. -/
 theorem measure_le_iSup_le_add_div_of_dominated {X A : ι → Ω → ℝ≥0∞}
@@ -216,17 +206,17 @@ theorem measure_le_iSup_le_add_div_of_dominated {X A : ι → Ω → ℝ≥0∞}
     (ENNReal.Tendsto.const_div (tendsto_id.mono_left nhdsWithin_le_nhds) (.inl hε_top)).add_const _
   refine ge_of_tendsto hlim ?_
   filter_upwards [Ioo_mem_nhdsLT (pos_iff_ne_zero.2 hε)] with ε' hε'
-  refine (measure_mono fun ω hω ↦ ?_).trans (measure_exists_le_le_of_dominated_aux hX hX_rc hA
+  refine (measure_mono fun ω hω ↦ ?_).trans (measure_exists_le_lt_of_dominated_aux hX hX_rc hA
     hA_mono hA_rc h_dom hε'.1.ne' (hε'.2.trans_le le_top).ne η)
   obtain ⟨t, ht⟩ := lt_iSup_iff.1 (hε'.2.trans_le hω)
   obtain ⟨htT, ht⟩ := lt_iSup_iff.1 ht
-  exact ⟨t, htT, ht.le⟩
+  exact ⟨t, htT, ht⟩
 
 /-- **Lenglart's inequality for bounded jumps.** Let `X` be a process with right-continuous paths,
-adapted to a filtration satisfying the usual conditions, and dominated by an adapted process `A`
-with nondecreasing right-continuous paths, in the sense that `E[X_τ] ≤ E[A_τ]` for every stopping
-time `τ ≤ T`. If almost surely the jumps of `A` up to `T`, including the initial value `A_⊥`, are at
-most `c` on a set `E` and vanish outside `E`, then for `0 < ε < ∞` and every `η`,
+adapted to a right-continuous filtration, and dominated by an adapted process `A` with nondecreasing
+right-continuous paths, in the sense that `E[X_τ] ≤ E[A_τ]` for every stopping time `τ ≤ T`. If
+almost surely the jumps of `A` up to `T`, including the initial value `A_⊥`, are at most `c` on a
+set `E` and vanish outside `E`, then for `0 < ε < ∞` and every `η`,
 `P(ε ≤ sup_{t ≤ T} X_t) ≤ (η P(Ω) + c P(E)) / ε + P(A_T ≥ η)`. The set `E` need not be measurable.
 For `E = Ω` the jumps are at most `c` everywhere, and the first term is `(η + c) P(Ω) / ε`. -/
 theorem measure_le_iSup_le_add_mul_div_of_dominated_of_jump_le {X A : ι → Ω → ℝ≥0∞}
@@ -247,9 +237,9 @@ theorem measure_le_iSup_le_add_mul_div_of_dominated_of_jump_le {X A : ι → Ω 
   exact iSup₂_le fun t ht ↦ tsub_le_iff_left.2 (hω t ht)
 
 /-- **Lenglart's inequality for real processes.** Let `X` be a process with right-continuous paths,
-adapted to a filtration satisfying the usual conditions, and dominated by an adapted process `A`
-with nondecreasing right-continuous paths, in the sense that `E[X_τ⁺] ≤ E[A_τ⁺]` for every stopping
-time `τ ≤ T`. Then for `ε, η > 0`,
+adapted to a right-continuous filtration, and dominated by an adapted process `A` with nondecreasing
+right-continuous paths, in the sense that `E[X_τ⁺] ≤ E[A_τ⁺]` for every stopping time `τ ≤ T`. Then
+for `ε, η > 0`,
 `P(∃ t ≤ T, X_t ≥ ε) ≤ (η P(Ω) + E[sup_{t ≤ T} (ΔA_t)⁺]) / ε + P(A_T ≥ η)`, where
 `ΔA_t = A_t - sup_{s < t} A_s` is the jump of `A` at `t`. At the bottom time the supremum is over
 the empty set, hence is `0`, and the jump is `A_⊥`. The positive part matters only there: the later
@@ -286,10 +276,9 @@ theorem measure_exists_le_le_add_div_of_dominated {X A : ι → Ω → ℝ}
     exact (hA_mono ω).ofReal_sub_iSup_ofReal_le t
 
 /-- **Lenglart's inequality for a continuous dominating process.** Suppose that time is densely
-ordered. Let `X` be a process with right-continuous paths, adapted to a filtration satisfying the
-usual conditions, and dominated by an adapted process `A` with nondecreasing continuous paths and
-`A_⊥ ≤ 0` almost surely, in the sense that `E[X_τ⁺] ≤ E[A_τ⁺]` for every stopping time `τ ≤ T`. Then
-for `ε, η > 0`,
+ordered. Let `X` be a process with right-continuous paths, adapted to a right-continuous filtration,
+and dominated by an adapted process `A` with nondecreasing continuous paths and `A_⊥ ≤ 0` almost
+surely, in the sense that `E[X_τ⁺] ≤ E[A_τ⁺]` for every stopping time `τ ≤ T`. Then for `ε, η > 0`,
 `P(∃ t ≤ T, X_t ≥ ε) ≤ η P(Ω) / ε + P(A_T ≥ η)`. -/
 theorem measure_exists_le_le_add_div_of_dominated_of_continuous [DenselyOrdered ι]
     {X A : ι → Ω → ℝ} (hX : StronglyAdapted 𝓕 X) (hX_rc : ∀ ω, IsRightContinuous (X · ω))
