@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NahmSeries.Equations
 import Mathlib.Analysis.Calculus.LocalExtr.LineDeriv
 import TauCeti.Analysis.Calculus.DerivativeTest
-import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
 import TauCeti.NumberTheory.NahmSeries.Potential
