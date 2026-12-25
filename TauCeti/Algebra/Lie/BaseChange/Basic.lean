@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Basic identities for Lie algebra base change and scalar restriction
@@ -63,9 +64,7 @@ theorem map_smulₛₗ {R A B L L' : Type*} [CommRing R] [CommRing A] [Algebra R
     [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra R L']
     (f : A →ₐ[R] B) (g : L →ₗ⁅R⁆ L') (a : A) (z : A ⊗[R] L) :
     map f g (a • z) = f a • map f g z := by
-  induction z with
-  | add y z hy hz => simp only [smul_add, map_add, hy, hz]
-  | tmul b x => simp [TensorProduct.smul_tmul']
+  rw [map_apply, map_apply, AlgHom.tensorProduct_map_smul]
 
 /-- Iterating the `S`-linear action of a pure tensor `a ⊗ₜ[R] u` on `b ⊗ₜ[R] v` in the extended
 Lie module `A ⊗[R] M` raises `a` to the `m`-th power and iterates the action of `u` on `v`.

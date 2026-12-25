@@ -134,10 +134,7 @@ theorem map_gradedPullback {C C' : Type*} [CommRing C] [Algebra K C] [CommRing C
     ExtendScalars.map g' LieHom.id (gradedPullback hρ σ v z) =
       gradedPullback hρ τ (Units.map (g' : B' →* C') v) (ExtendScalars.map g LieHom.id z) := by
   rw [gradedPullback_apply, gradedPullback_apply, ExtendScalars.map_gradingAut hρ]
-  congr 1
-  induction z with
-  | add y z hy hz => simp only [map_add, hy, hz]
-  | tmul b x => simpa using congr($hg b ⊗ₜ x)
+  simp only [ExtendScalars.map_apply, TensorProduct.map_map, ← AlgHom.comp_toLinearMap, hg]
 
 /-- The graded pullback preserves the extensions of scalars of a submodule that is stable under
 `ad ρ`, if the base ring contains `ℚ`. -/

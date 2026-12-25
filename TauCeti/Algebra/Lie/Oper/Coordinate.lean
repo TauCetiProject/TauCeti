@@ -96,21 +96,6 @@ variable {K 𝔤 R : Type*} [Field K] [LieRing 𝔤] [LieAlgebra K 𝔤] [CommRi
 
 /-! ### The action of formal coordinates -/
 
-/-- On `R((X)) ⊗ 𝔤_j` the graded pullback along `φ`, multiplied by `φ'`, is the pullback of
-`(j + 1)`-forms. -/
-private theorem derivativeUnit_smul_gradedPullback_tmul (φ : FormalCoordinate R) {j : ℤ} {x : 𝔤}
-    (hx : x ∈ (ad K 𝔤 ((2 : K)⁻¹ • h)).eigenspace (j : K)) (u : R⸨X⸩) :
-    (φ.derivativeUnit : R⸨X⸩) • gradedPullback hρ
-        (LaurentSeries.substAlgEquivRestrictScalars K φ).toAlgHom φ.derivativeUnit (u ⊗ₜ x) =
-      LaurentSeries.substFormEquiv (j + 1) φ u ⊗ₜ x := by
-  rw [gradedPullback_tmul_of_mem hρ _ _ hx, TensorProduct.smul_tmul', smul_eq_mul,
-    LaurentSeries.substFormEquiv_apply, zpow_add_one, Units.val_mul]
-  have hu : (LaurentSeries.substAlgEquivRestrictScalars K φ).toAlgHom u =
-      LaurentSeries.substAlgEquiv φ u := by simp
-  rw [hu]
-  congr 1
-  ring
-
 variable [Invertible (2 : R)]
 
 /-- The change of coordinate `q ↦ φ' (φ')^ρ (q(φ)) - (1/2) {φ, X} e`, as a function. -/
@@ -158,9 +143,8 @@ theorem operCoordChange_eq_sub (φ : FormalCoordinate R) (q : R⸨X⸩ ⊗[K] �
       (φ.derivativeUnit : R⸨X⸩) • gradedPullback hρ
           (LaurentSeries.substAlgEquivRestrictScalars K φ).toAlgHom φ.derivativeUnit q -
         (HahnSeries.C ⅟(2 : R) * φ.schwarzian) ⊗ₜ e := by
-  have hS : (relativeLaurentSeriesDerivation K R).schwarzian φ.derivativeUnit = φ.schwarzian := by
-    simp [FormalCoordinate.schwarzian_def, Derivation.schwarzian_def]
-  rw [operCoordChange_apply, operPullback_def, hS, HahnSeries.invOf_ofNat,
+  rw [operCoordChange_apply, operPullback_def,
+    FormalCoordinate.schwarzian_relativeLaurentSeriesDerivation, HahnSeries.invOf_ofNat,
     TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
 @[simp]
@@ -190,10 +174,10 @@ theorem operCoordChange_sum_tmul (φ : FormalCoordinate R) {ι : Type*} (s : Fin
     (u : ι → R⸨X⸩) : t.operCoordChange hρ φ (∑ i ∈ s, u i ⊗ₜ p i) =
       ∑ i ∈ s, LaurentSeries.substFormEquiv (d i + 1) φ (u i) ⊗ₜ p i -
         (HahnSeries.C ⅟(2 : R) * φ.schwarzian) ⊗ₜ e := by
-  rw [operCoordChange_eq_sub, map_sum, Finset.smul_sum]
-  congr 1
-  exact Finset.sum_congr rfl fun i hi ↦
-    derivativeUnit_smul_gradedPullback_tmul hρ φ (hp i hi) (u i)
+  rw [operCoordChange_apply, operPullback_sum_tmul t hρ _ _ _ s hp,
+    FormalCoordinate.schwarzian_relativeLaurentSeriesDerivation, HahnSeries.invOf_ofNat,
+    TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+  simp [LaurentSeries.substFormEquiv_apply]
 
 /-- For the coordinate `r X` the Schwarzian vanishes, and the coordinate `u i` is carried to
 `r ^ (d i + 1) u i (r X)`. -/
@@ -371,6 +355,7 @@ theorem operLieDeriv_laurentSeries_sum_tmul (a : R⸨X⸩) {ι : Type*} (s : Fin
 /-- **The infinitesimal action is the first-order part of the change of coordinate**: along
 `X + ε a`, `ε² = 0`, the change of coordinate is `q ↦ q + ε δ_a q`, where
 `δ_a q = a q' + a' (q + [ρ, q]) - (1/2) a''' e` is `IsSl2Triple.operLieDeriv` for `d/dX`. -/
+@[simp]
 theorem operCoordChange_infinitesimal_apply {ε : R} (hε : ε ^ 2 = 0) {a : R⟦X⟧}
     (ha : ε * constantCoeff a = 0) (q : R⸨X⸩ ⊗[K] 𝔤) :
     t.operCoordChange hρ (FormalCoordinate.infinitesimal ε hε a ha) q =

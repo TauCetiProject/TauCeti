@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Sl2.DrinfeldSokolov
 public import TauCeti.RingTheory.Derivation.Schwarzian
 import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.Derivation.BaseChange
+import TauCeti.Algebra.Lie.Sl2.Centralizer
 import TauCeti.Algebra.Ring.Invertible
 import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.LinearAlgebra.TensorProduct.Basic
@@ -87,6 +88,12 @@ variable (t : IsSl2Triple h e f)
 
 include t
 
+omit t in
+/-- In `B ⊗ 𝔤` the factor `2⁻¹` of `K` may be written as `⅟2` in `B`. -/
+private theorem one_tmul_inv_two_smul [Invertible (2 : B)] (x : 𝔤) :
+    (1 : B) ⊗ₜ[K] ((2 : K)⁻¹ • x) = ⅟(2 : B) • 1 ⊗ₜ x := by
+  rw [TensorProduct.tmul_smul, ← algebraMap_smul B (2 : K)⁻¹, map_inv_two]
+
 /-- The graded pullback multiplies `1 ⊗ e` by `v`. -/
 theorem gradedPullback_one_tmul_e (σ : B →ₐ[K] B') (v : B'ˣ) :
     gradedPullback hρ σ v (1 ⊗ₜ e) = (v : B') • 1 ⊗ₜ e := by
@@ -101,19 +108,15 @@ theorem gradedPullback_one_tmul_f (σ : B →ₐ[K] B') (v : B'ˣ) :
   simp [gradedPullback_tmul_of_mem hρ σ v t.f_mem_eigenspace_ad_inv_two_smul,
     TensorProduct.smul_tmul']
 
-/-- The centralizer of `e` is stable under `ad (h / 2)`. -/
-private theorem inv_two_smul_lie_mem_ker_ad_e {x : 𝔤} (hx : x ∈ (ad K 𝔤 e).ker) :
-    ⁅(2 : K)⁻¹ • h, x⁆ ∈ (ad K 𝔤 e).ker := by
-  rw [LinearMap.mem_ker, ad_apply] at hx ⊢
-  rw [smul_lie, lie_smul, leibniz_lie, ← lie_skew e h, t.lie_h_e_nsmul]
-  simp [hx]
-
 /-- The graded pullback preserves the centralizer of `e`. -/
 theorem gradedPullback_mem_ker_ad_e (σ : B →ₐ[K] B') (v : B'ˣ) {q : B ⊗[K] 𝔤}
     (hq : q ∈ (ad K 𝔤 e).ker.baseChange B) :
     gradedPullback hρ σ v q ∈ (ad K 𝔤 e).ker.baseChange B' := by
   have := t.charZero_of_isInternal_eigenspace_ad_inv_two_smul hρ
-  exact gradedPullback_mem_baseChange hρ σ v (fun _ ↦ t.inv_two_smul_lie_mem_ker_ad_e) hq
+  rw [ad_eq_toEnd] at hq ⊢
+  refine gradedPullback_mem_baseChange hρ σ v (fun x hx ↦ ?_) hq
+  rw [smul_lie]
+  exact Submodule.smul_mem _ _ (t.lie_h_mem_ker_toEnd_e hx)
 
 /-! ### The pullback -/
 
@@ -208,8 +211,7 @@ theorem expGauge_connectionPullback_one_tmul_f_add (σ : B →ₐ[K] B') (v : B'
   have hmem := Submodule.smul_mem _ (v : B') (t.gradedPullback_mem_ker_ad_e hρ σ v hq)
   have hhalf : δ'.logDeriv (.ofMul v) • (1 : B') ⊗ₜ[K] ((2 : K)⁻¹ • h) =
       (⅟(2 : B') * δ'.logDeriv (.ofMul v)) • 1 ⊗ₜ h := by
-    rw [TensorProduct.tmul_smul, ← algebraMap_smul B' (2 : K)⁻¹, map_inv_two, smul_smul,
-      mul_comm]
+    rw [one_tmul_inv_two_smul, smul_smul, mul_comm]
   have h2 : δ' ⅟(2 : B') = 0 := by
     rw [← map_inv_two (algebraMap K B'), Derivation.map_algebraMap]
   rw [t.connectionPullback_one_tmul_f_add, hhalf, t.expGauge_smul_one_tmul_e δ' _ hmem,
@@ -288,13 +290,14 @@ theorem operLieDeriv_def (a : B) (q : B ⊗[K] 𝔤) : t.operLieDeriv δ a q =
 /-- The infinitesimal pullback preserves the canonical representatives. -/
 theorem operLieDeriv_mem_ker_ad_e (a : B) {q : B ⊗[K] 𝔤} (hq : q ∈ (ad K 𝔤 e).ker.baseChange B) :
     t.operLieDeriv δ a q ∈ (ad K 𝔤 e).ker.baseChange B := by
-  have hlie : ⁅(1 : B) ⊗ₜ[K] ((2 : K)⁻¹ • h), q⁆ ∈ (ad K 𝔤 e).ker.baseChange B :=
-    Submodule.lie_mem_baseChange (p := K ∙ ((2 : K)⁻¹ • h))
-      (fun hx hm ↦ by
-        obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hx
-        rw [smul_lie]
-        exact Submodule.smul_mem _ _ (t.inv_two_smul_lie_mem_ker_ad_e hm))
-      (Submodule.tmul_mem_baseChange_of_mem 1 (Submodule.mem_span_singleton_self _)) hq
+  have hlie : ⁅(1 : B) ⊗ₜ[K] ((2 : K)⁻¹ • h), q⁆ ∈ (ad K 𝔤 e).ker.baseChange B := by
+    rw [ad_eq_toEnd] at hq ⊢
+    refine Submodule.lie_mem_baseChange (p := K ∙ h) (fun hx hm ↦ ?_)
+      (Submodule.tmul_mem_baseChange_of_mem 1 (Submodule.smul_mem _ _
+        (Submodule.mem_span_singleton_self h))) hq
+    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hx
+    rw [smul_lie]
+    exact Submodule.smul_mem _ _ (t.lie_h_mem_ker_toEnd_e hm)
   rw [operLieDeriv_def]
   exact sub_mem (add_mem (Submodule.smul_mem _ _ (Lie.Derivation.ofDerivation_mem_baseChange δ hq))
     (Submodule.smul_mem _ _ (add_mem hq hlie)))
@@ -312,9 +315,8 @@ theorem operLieDeriv_commutator (a b : B) (q : B ⊗[K] 𝔤) :
   have h2 : δ ⅟(2 : B) = 0 := by rw [← map_inv_two (algebraMap K B), Derivation.map_algebraMap]
   have hconst (x : 𝔤) : Lie.Derivation.ofDerivation 𝔤 δ ((1 : B) ⊗ₜ[K] x) = 0 := by simp
   have he : ⁅(1 : B) ⊗ₜ[K] ((2 : K)⁻¹ • h), (1 : B) ⊗ₜ[K] e⁆ = 1 ⊗ₜ e := by
-    rw [ExtendScalars.bracket_tmul, one_mul, smul_lie, t.lie_h_e_smul K, TensorProduct.tmul_smul,
-      TensorProduct.tmul_smul, ← algebraMap_smul B (2 : K)⁻¹, ← algebraMap_smul B (2 : K),
-      map_inv_two, map_ofNat, smul_smul, invOf_mul_self, one_smul]
+    rw [ExtendScalars.bracket_tmul, one_mul, smul_lie, t.lie_h_e_nsmul, one_tmul_inv_two_smul,
+      two_nsmul, TensorProduct.tmul_add, ← two_smul B, invOf_smul_smul]
   simp only [operLieDeriv_def, map_sub, map_add, Lie.Derivation.ofDerivation_leibniz,
     LieDerivation.apply_lie_eq_add, hconst, zero_lie, add_zero, smul_zero, lie_sub, lie_add,
     lie_smul, he, Derivation.leibniz, h2, smul_eq_mul]
