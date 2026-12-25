@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 public import TauCeti.Topology.Instances.CantorSpace
 public import Mathlib.Dynamics.HittingTime
 import TauCeti.MeasureTheory.MeasurableSpace.Option
-import TauCeti.Order.SuccPred.IntermediateValue
 import TauCeti.Probability.Process.HittingTime.Basic
 
 /-!
@@ -74,25 +73,19 @@ theorem isForestCode_iff_forestWalk (hx : x ∈ PiNat.wordCylinder w) :
   rw [List.isForestCode_iff, lukasiewiczPath_eq_forestWalk hx le_rfl]
   exact and_congr_left' (forall₂_congr fun j hj ↦ by rw [lukasiewiczPath_eq_forestWalk hx hj.le])
 
-/-- The walk of an offspring sequence goes down one unit at a time: as long as it has not been at
-`-r`, it is above `-r`. -/
-theorem neg_lt_forestWalk {n : ℕ} (h : ∀ j ≤ n, forestWalk x j ≠ -r) :
-    -(r : ℤ) < forestWalk x n := by
-  by_contra! hn
-  obtain ⟨j, hj, hjr⟩ := Nat.exists_mem_Icc_eq_of_le_succ (f := fun i ↦ -forestWalk x i)
-    (y := (r : ℤ)) n.zero_le (fun i _ _ ↦ by rw [forestWalk_succ, Order.succ_eq_add_one]; omega)
-    (by simp) (by omega)
-  exact h j hj.2 (by omega)
-
 /-- The walk first equals `-r` at the finite time `n` exactly when it is above `-r` before time `n`
 and equals `-r` at time `n`. -/
 theorem hittingAfter_forestWalk_eq_natCast_iff_forestWalk {n : ℕ} :
     Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 = n ↔
       (∀ j < n, -(r : ℤ) < forestWalk x j) ∧ forestWalk x n = -r := by
-  rw [Nat.cast_withTop, Function.hittingAfter_eq_iff]
-  simp only [Nat.zero_le, true_and, Set.mem_singleton_iff, Set.mem_Ico]
-  exact ⟨fun ⟨heq, hne⟩ ↦ ⟨fun j hj ↦ neg_lt_forestWalk fun i hi ↦ hne i (hi.trans_lt hj), heq⟩,
-    fun ⟨hlt, heq⟩ ↦ ⟨heq, fun j hj ↦ (hlt j hj).ne'⟩⟩
+  -- The negated walk goes up by at most one unit at a time.
+  have hneg : Function.hittingAfter (fun i ↦ -forestWalk x i) {(r : ℤ)} 0 =
+      Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 := by
+    simpa only [neg_neg] using congrFun
+      (neg_injective.hittingAfter_singleton (fun i (_ : Unit) ↦ forestWalk x i) (-(r : ℤ)) 0) ()
+  rw [← hneg, Function.hittingAfter_singleton_eq_iff_of_le_succ (by simp)
+    fun i _ ↦ by rw [forestWalk_succ, Order.succ_eq_add_one]; omega]
+  simp only [Nat.zero_le, true_and, Set.mem_Ico, neg_eq_iff_eq_neg, neg_lt, and_comm]
 
 /-- The first-passage word at `-r` of an offspring sequence `x`: the word `[x 0, …, x (τ - 1)]`,
 where `τ` is the first time at which the walk `∑_{i < τ} (x i - 1)` equals `-r`, and `none` when

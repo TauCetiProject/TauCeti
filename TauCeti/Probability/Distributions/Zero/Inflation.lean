@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.AtomMixture
 public import TauCeti.Probability.Quantile.Discrete
+import TauCeti.MeasureTheory.Measure.NatCast
 
 /-!
 # Zero inflation of laws on the natural numbers
@@ -85,10 +86,8 @@ theorem quantile_map_natCast_atomMixture_zero {u : ℝ} (hu : u ∈ Ioc 0 1) :
     rw [map_apply (by fun_prop) measurableSet_Iio]
     simp
   have hzero : (ν.map (Nat.cast : ℕ → ℝ)).real {0} = ν.real {0} := by
-    rw [map_measureReal_apply (by fun_prop) (measurableSet_singleton 0)]
-    congr 1
-    ext k
-    simp
+    simpa [measureReal_def] using
+      congrArg ENNReal.toReal (map_natCast_singleton (R := ℝ) ν 0)
   rw [map_natCast_atomMixture_zero, quantile_atomMixture hIio w hu, hzero]
 
 end MeasureTheory.Measure
