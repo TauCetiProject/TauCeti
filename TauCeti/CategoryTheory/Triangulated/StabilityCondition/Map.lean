@@ -42,7 +42,8 @@ the one underlying `TriangulatedK0.mapEquiv Φ`, so `g` is compatible with `Φ.f
   `TauCeti.PreStabilityCondition.map_congr` and the same for `TauCeti.StabilityCondition`:
   compatibility with the identity, with composition of pairs and with isomorphisms of functors.
 * `TauCeti.PreStabilityCondition.map_smul`, `TauCeti.StabilityCondition.map_smul`: taking images
-  commutes with the action of the universal cover `TauCeti.GL2PlusCover` of `GL⁺(2, ℝ)`.
+  commutes with the action of the universal cover `TauCeti.GL2PlusCover` of `GL⁺(2, ℝ)`, and so with
+  that of `ℂ`: `TauCeti.PreStabilityCondition.map_vadd`, `TauCeti.StabilityCondition.map_vadd`.
 * `TauCeti.PreStabilityCondition.edist_map_map`, `TauCeti.StabilityCondition.edist_map_map`: taking
   images is an isometry for Bridgeland's generalised metric.
 * `TauCeti.PreStabilityCondition.mass_map_obj`: the mass of `F.obj E` for the image of `σ` is the
@@ -66,9 +67,9 @@ the one underlying `TriangulatedK0.mapEquiv Φ`, so `g` is compatible with `Φ.f
   `Metric/Isometry/Full.lean` are those of `StabilityCondition.map_smul` and `edist_map_map`. Its
   stability conditions are the locally finite ones, and its action is not stated for the support
   property; the nearest counterparts of `PreStabilityCondition.SupportProperty.map` are
-  `HasSupportProperty.preimage` and `QuadraticSupportData.preimage` in `Support/Transfer.lean`, for
-  the preimage of a pre-stability condition under a functor between two categories, with the same
-  quadratic form.
+  `HasSupportProperty.preimage`, for the norm bound with the same constant, and
+  `QuadraticSupportData.preimage`, with the same quadratic form, in `Support/Transfer.lean`, for the
+  preimage of a pre-stability condition under a functor between two categories.
 -/
 
 public section
@@ -151,6 +152,11 @@ of `GL⁺(2, ℝ)`: the pair acts on objects and classes, and `a` on phases and 
 @[simp]
 protected theorem map_smul (a : GL2PlusCover) : (a • σ).map F g h = a • σ.map F g h :=
   PreStabilityCondition.ext (by simp) (by ext; simp)
+
+/-- Taking images under a compatible pair `(F, g)` commutes with the action of `ℂ`. -/
+@[simp]
+protected theorem map_vadd (l : ℂ) : (l +ᵥ σ).map F g h = l +ᵥ σ.map F g h := by
+  simp only [vadd_def, PreStabilityCondition.map_smul]
 
 /-- The mass of `F.obj E` for `σ.map F g h` is the mass of `E` for `σ`. -/
 @[simp]
@@ -273,6 +279,12 @@ of `GL⁺(2, ℝ)` on stability conditions. -/
 @[simp]
 protected theorem map_smul (a : GL2PlusCover) : (a • σ).map F g h = a • σ.map F g h :=
   toPreStabilityCondition_injective (by simp)
+
+/-- Taking images under a compatible pair `(F, g)` commutes with the action of `ℂ` on stability
+conditions. -/
+@[simp]
+protected theorem map_vadd (l : ℂ) : (l +ᵥ σ).map F g h = l +ᵥ σ.map F g h := by
+  simp only [vadd_def, StabilityCondition.map_smul]
 
 /-- Taking images under a compatible pair does not change Bridgeland's generalised distance of two
 stability conditions. -/
