@@ -221,6 +221,17 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyZeroBaseLinearEquiv_natu
     cohomologyMapBaseLinear_apply]
   exact cohomologyZeroEquiv_naturality f x
 
+/-- Positive rank of zeroth cohomology over the base gives a nonzero global section.
+No properness or coherence assumption is needed in this direction. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.exists_ne_zero_of_finrank_cohomology_zero_pos
+    (R : Type u) [CommRing R] [Nontrivial R] {Y : Scheme.{u}} [Y.Over (Spec (.of R))]
+    (M : Y.Modules)
+    (h : 0 < Module.finrank R (Cohomology M 0)) :
+    ∃ s : Γ(M, ⊤), s ≠ 0 := by
+  have := Module.nontrivial_of_finrank_pos h
+  obtain ⟨v, hv⟩ := exists_ne (0 : Cohomology M 0)
+  exact ⟨cohomologyZeroEquiv M v, (AddEquiv.map_ne_zero_iff _).mpr hv⟩
+
 end Scheme.Modules
 
 end

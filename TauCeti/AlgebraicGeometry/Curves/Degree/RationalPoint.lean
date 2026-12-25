@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 public import TauCeti.AlgebraicGeometry.RationalPoint.Degree
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
-import TauCeti.AlgebraicGeometry.Cohomology.Trivial
 import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.One
 import TauCeti.AlgebraicGeometry.LineBundle.SectionDegree
@@ -73,11 +72,7 @@ theorem exists_point_of_eulerDegree_eq_one (L : InvertibleSheaf X)
   have : Smooth f := SmoothOfRelativeDimension.smooth 1 f
   have := Scheme.IsCurveOver.of_smooth_of_connected k X
   have : RelativeDimensionLE 1 f := inferInstance
-  have hpos : 0 < Module.finrank k (Scheme.Modules.Cohomology L.obj 0) := by
-    have hdegree := L.eulerDegree_eq_finrank_sub k
-    have htrivial := Scheme.Modules.finrank_cohomology_zero_trivial_pos k (X := X)
-    omega
-  obtain ⟨s, hs⟩ := (Scheme.Modules.finrank_cohomology_zero_pos_iff_of_isProper k L.obj).mp hpos
+  obtain ⟨s, hs⟩ := L.exists_ne_zero_of_finrank_le_eulerDegree k (by rw [hL]; exact_mod_cast hg)
   obtain ⟨D, hD, hclass, hd⟩ := L.exists_isEffectiveCartier_eulerDegree_eq_of_ne_zero k s hs
   have hdeg : (D.subschemeι ≫ f).finrank = 1 := by
     rw [hL] at hd
