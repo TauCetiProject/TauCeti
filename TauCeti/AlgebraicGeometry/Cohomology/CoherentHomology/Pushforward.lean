@@ -202,10 +202,13 @@ theorem dualCoefficientPullbackHom_id (F : Y.Modules) (a : O) :
         scalarQuotientMap ((pre ((Scheme.Modules.pullbackId Y).hom.app F)).app _) _ := by
   rw [← cancel_epi ((Scheme.Modules.pullback (𝟙 Y)).map (Limits.cokernel.π _)),
     pullback_map_π_comp_dualCoefficientPullbackHom, ihomDifferentialFormsPullbackHom_id]
-  -- The identification `(𝟙 Y)^* ≅ 𝟭` is natural for the quotient map, and the reduction of
-  -- precomposition commutes with the quotient maps.
-  exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) (π_comp_scalarQuotientMap _ _).symm).trans
-    ((Scheme.Modules.pullbackId Y).hom.naturality_assoc (Limits.cokernel.π _) _).symm)
+  -- `N`: the identification `(𝟙 Y)^* ≅ 𝟭` is natural for the quotient map; after it, the
+  -- reduction of precomposition commutes with the quotient maps.
+  have N := (Scheme.Modules.pullbackId Y).hom.naturality (Limits.cokernel.π
+    (((ihom F).obj (differentialForms O (Y ↘ Spec (.of O)) d)).globalSectionsSmul
+      (baseRingToGlobalSections O Y a)))
+  dsimp only [Functor.id_map, Functor.id_obj] at N
+  rw [reassoc_of% N, π_comp_scalarQuotientMap, Category.assoc]
 
 /-- `dualCoefficientPullback` along the identity is the map induced by the canonical isomorphism
 `(𝟙 Y)^* F ≅ F`. -/
