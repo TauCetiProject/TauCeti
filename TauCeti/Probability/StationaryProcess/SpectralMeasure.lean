@@ -161,6 +161,15 @@ theorem IsInnerStationary.autocov_eq_integral_spectralMeasure (hX : IsInnerStati
   simp_rw [← fourierAtom_neg_real, spectralMeasure_def, integral_fourierAtom_bochnerMeasure
     (hX.continuous_autocov_neg hc) hX.isPositiveDefiniteSub_autocov_neg, neg_neg]
 
+/-- The autocovariance at lag `τ` is the characteristic function of the spectral measure at the
+angular lag `2πτ`. -/
+theorem IsInnerStationary.autocov_eq_charFun_spectralMeasure (hX : IsInnerStationary ℂ X)
+    (hc : ContinuousAt X 0) (τ : ℝ) : autocov X τ = charFun (spectralMeasure X) (2 * π * τ) := by
+  rw [hX.autocov_eq_integral_spectralMeasure hc, charFun_apply_real]
+  congr! 3 with ξ
+  push_cast
+  ring
+
 /-- **Characterisation of the spectral measure.** For a stationary family continuous at `0`, a
 finite measure `μ` represents the autocovariance as `autocov X τ = ∫ exp (2πiτξ) dμ(ξ)` exactly
 when it is the spectral measure. -/
