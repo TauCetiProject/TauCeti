@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Product
 public import Mathlib.LinearAlgebra.Trace
+import TauCeti.LinearAlgebra.Charpoly.Dual
 
 /-!
 # Characters and characteristic polynomials of comodules
@@ -47,6 +49,8 @@ coefficients of the characteristic polynomial regular class functions, in
 * `TauCeti.Comodule.trace_endOfPoint_mul_mul_inv` and
   `TauCeti.Comodule.charpoly_endOfPoint_mul_mul_inv`: conjugate points act with equal traces and
   characteristic polynomials.
+* `TauCeti.Comodule.charpoly_endOfPoint_dual`: a point acts on the dual with the characteristic
+  polynomial of its inverse.
 * `TauCeti.Comodule.isUnipotent_pointsAction_of_coefficientMatrix_charpoly_eq`: a universal
   characteristic-polynomial identity makes every point action unipotent.
 
@@ -186,6 +190,20 @@ theorem charpoly_endOfPoint_mul_mul_inv [Module.Free k M] [Module.Finite k M]
     -- definition; Mathlib states this only for the underlying function (`LinearEquiv.coe_inv`).
     rfl
   rw [h, LinearEquiv.charpoly_conj]
+
+attribute [local instance] Comodule.dual in
+/-- A point acts on the dual of a finite free comodule with the characteristic polynomial of the
+inverse point on the comodule. -/
+theorem charpoly_endOfPoint_dual [Module.Free k M] [Module.Finite k M]
+    {A : Type*} [CommRing A] [Algebra k A] (g : WithConv (H →ₐ[k] A)) :
+    (endOfPoint (Module.Dual k M) g.ofConv).charpoly = (endOfPoint M (g⁻¹).ofConv).charpoly := by
+  let e := TauCeti.Module.Dual.baseChangeEvaluationEquiv (R := k) (A := A) (M := M)
+  have h : (endOfPoint M (g⁻¹).ofConv).dualMap =
+      e.conj (endOfPoint (Module.Dual k M) g.ofConv) := by
+    rw [LinearEquiv.conj_apply, LinearEquiv.eq_comp_toLinearMap_symm]
+    refine LinearMap.ext fun ξ ↦ LinearMap.ext fun z ↦ ?_
+    simp [e]
+  rw [← LinearMap.charpoly_dualMap (endOfPoint M (g⁻¹).ofConv), h, LinearEquiv.charpoly_conj]
 
 end HopfAlgebra
 

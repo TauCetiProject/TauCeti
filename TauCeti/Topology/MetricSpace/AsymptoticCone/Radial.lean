@@ -120,7 +120,7 @@ theorem IsGeodesicSegment.asymptoticConeRadius_sq_apply
     ring
   have hd := dist_pos.mpr hxy
   have hweight := dist_mul_asymptoticConeRadius_sq_eq_of_dist_eq_add_dist x y (γ t)
-    (by rw [hxz, hzy]; ring)
+    (hγ.dist_add_dist_eq ht).symm
   rw [hxz, hzy] at hweight
   apply mul_left_cancel₀ hd.ne'
   linear_combination hweight

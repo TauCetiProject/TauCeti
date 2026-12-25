@@ -549,11 +549,13 @@ theorem W1p.lipschitzChartTrace_ae_eq_zero_of_notMem (hp : p ≠ (∞ : ℝ≥0�
       filter_upwards [ae_restrict_of_ae (W1p.lipschitzChartTrace_apply_ae_of_continuousOn hp h hψ
           hM hψM hgM hs χ.continuous.continuousOn
             (W1p.value_restrictL_ofTestFunctionₗ_ae le_top χ)),
-        ae_restrict_mem h.measurableSet_normalGraphEmbedding_preimage_normalCylinder.compl]
+        ae_restrict_mem
+          h.toIsLipschitzChart.measurableSet_normalGraphEmbedding_preimage_normalCylinder.compl]
         with y hy hyS
       exact hy.trans (mul_eq_zero_of_left (image_eq_zero_of_notMem_tsupport fun hys =>
         hyS (by simpa using hs hys)) _)
-  exact (ae_restrict_iff' h.measurableSet_normalGraphEmbedding_preimage_normalCylinder.compl).1
+  exact (ae_restrict_iff'
+    h.toIsLipschitzChart.measurableSet_normalGraphEmbedding_preimage_normalCylinder.compl).1
     ((hR u).1 hu)
 
 /-- **Zero trace on a set gives zero local chart trace over it.** On a bounded Lipschitz domain, for
@@ -602,7 +604,8 @@ theorem W1p.lipschitzChartTrace_ae_eq_zero_of_frontierTrace_ae_eq_zero (hp : p �
     rw [hxg] at hxΓ
     simpa [← hx, indicator_of_mem hxP] using hFx hxΓ
   filter_upwards [W1p.lipschitzChartTrace_ae_eq_zero_of_notMem hp hΩ hb h hψ hM hψM hgM hs u,
-    (ae_restrict_iff' h.measurableSet_normalGraphEmbedding_preimage_normalCylinder).1 hP]
+    (ae_restrict_iff'
+      h.toIsLipschitzChart.measurableSet_normalGraphEmbedding_preimage_normalCylinder).1 hP]
     with y hy hy' hyΓ
   exact (em _).elim (fun hyC => hy' hyC hyΓ) hy
 

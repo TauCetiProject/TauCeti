@@ -232,4 +232,19 @@ theorem ker_truncate_eq_range_iterateVerschiebung (n k : ℕ) :
     simp only [coeff_truncate, coeff_zero]
     exact iterateVerschiebung_coeff_of_lt n k y _ i.isLt
 
+/-- A Witt vector of length `n + 1` is a Verschiebung exactly when its initial coordinate is
+zero. -/
+theorem coeff_zero_eq_zero_iff_exists_verschiebung {n : ℕ} {x : TruncatedWittVector p (n + 1) R} :
+    x.coeff 0 = 0 ↔ ∃ y, verschiebung n y = x := by
+  have h := Set.ext_iff.mp (ker_truncate_eq_range_iterateVerschiebung (p := p) (R := R) n 1) x
+  rw [SetLike.mem_coe, RingHom.mem_ker, Set.mem_range, iterateVerschiebung_succ,
+    iterateVerschiebung_zero, AddMonoidHom.comp_id] at h
+  have h₀ : (truncate (Nat.le_add_left 1 n) x).coeff 0 = x.coeff 0 := by
+    rw [coeff_truncate, Fin.castLE_zero]
+  rw [← h₀]
+  -- The length `n + 0` in `h` reduces to `n`.
+  refine Iff.trans ⟨fun hx ↦ ext fun i ↦ ?_, fun hx ↦ ?_⟩ h
+  · rw [Subsingleton.elim i 0, hx, coeff_zero]
+  · rw [hx, coeff_zero]
+
 end TruncatedWittVector

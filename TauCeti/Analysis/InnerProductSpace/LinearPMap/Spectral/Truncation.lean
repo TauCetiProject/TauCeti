@@ -22,11 +22,12 @@ for `Λ > 0` and `u` in the domain of `A^s`,
 
 (`LinearPMap.norm_sub_projection_apply_le`). Equivalently, the high-mode part of the negative
 power `A^{-s}` has norm at most `Λ^{-s}`
-(`LinearPMap.norm_negPow_sub_projection_mul_negPow_le`): in the basis `b`, the operator
-`A^{-s} - Π_Λ A^{-s}` is diagonal with entries `λ k ^ (-s)` for `λ k > Λ` and `0` otherwise.
+(`LinearPMap.norm_negPow_sub_projection_mul_negPow_le`). When the quadratic form of `A` is
+nonnegative, the operator `A^{-s} - Π_Λ A^{-s}` is diagonal in the basis `b`, with entries
+`λ k ^ (-s)` for `λ k > Λ` and `0` otherwise; when it is not, `A^{-s} = 0` by convention.
 
-For `s = 1/2` the norm `‖A^{1/2} u‖` is the form norm `(re ⟪A u, u⟫)^{1/2}` on the domain of
-`A`, so for strictly positive `A` the estimate extends
+For strictly positive `A` and `s = 1/2` the norm `‖A^{1/2} u‖` is the form norm
+`(re ⟪A u, u⟫)^{1/2}` on the domain of `A`, so the estimate extends
 `LinearPMap.IsFormalAdjoint.mul_norm_apply_sub_apply_projection_sq_le_re_inner` from the domain of
 `A` to the whole form domain, the domain of `A^{1/2}`. When `A` is the realization of a strictly
 positive elliptic operator of order `m` on a compact manifold, the domain of `A^s` is the Sobolev
