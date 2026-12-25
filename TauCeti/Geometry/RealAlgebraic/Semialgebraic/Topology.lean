@@ -23,11 +23,10 @@ semialgebraic projections and its order topology, such as `ℝ` or any ordered r
   arbitrarily small open semialgebraic neighbourhoods of either kind.
 * The closure, interior and frontier of a semialgebraic set are semialgebraic, over any ordered
   ring with semialgebraic projections and its order topology.
-* The frontier of a semialgebraic set is nowhere dense, and a semialgebraic set with empty interior
-  is nowhere dense, for every index type `σ` and every order-closed topology on `R` in which
-  polynomials are continuous. Polynomial zero sets are closed and positivity sets are open, and the
-  sets with nowhere dense frontier are closed under complements and finite unions. Both fail for
-  arbitrary sets, as the rationals in `ℝ` show.
+* A semialgebraic subset of `ℝ ^ n` with empty interior is nowhere dense. It is the union of the
+  cells of an adapted cylindrical algebraic decomposition that it contains, and these are locally
+  closed with empty interior, hence nowhere dense. This fails for arbitrary sets, as the rationals
+  in `ℝ` show.
 
 The ball statements only use the polynomial description of the two norms. The closure statement
 uses the Tarski–Seidenberg theorem in the form of projection closure
@@ -52,8 +51,6 @@ then follow from closures by complements and differences.
 * `TauCeti.IsSemialgebraic.setOf_mem_interior_fiber`,
   `TauCeti.IsSemialgebraic.setOf_fiber_interior_nonempty`: interiors taken separately in the
   fibers of a semialgebraic family, and the parameters where these interiors are nonempty.
-* `TauCeti.IsSemialgebraic.isNowhereDense_frontier`: the frontier of a semialgebraic set is nowhere
-  dense.
 * `TauCeti.IsSemialgebraic.isNowhereDense_iff`: a semialgebraic set is nowhere dense exactly when
   its interior is empty.
 
@@ -261,25 +258,17 @@ theorem IsSemialgebraic.setOf_fiber_interior_nonempty [Finite τ]
 
 /-! ### Nowhere dense semialgebraic sets -/
 
-section OrderClosedTopology
-
-variable {R : Type*} [CommRing R] [LinearOrder R] [TopologicalSpace R] [OrderClosedTopology R]
-  [IsTopologicalSemiring R] {s : Set (σ → R)}
-
-/-- The frontier of a semialgebraic subset of `σ → R` is nowhere dense, for any index type `σ` and
-any order-closed topology on `R` in which polynomials are continuous. -/
-theorem IsSemialgebraic.isNowhereDense_frontier (hs : IsSemialgebraic s) :
-    IsNowhereDense (_root_.frontier s) :=
-  hs.induction (fun p ↦ (isClosed_eq p.continuous_eval continuous_const).isNowhereDense_frontier)
-    (fun p ↦ (isOpen_lt continuous_const p.continuous_eval).isNowhereDense_frontier)
-    (fun s _ hs ↦ by rwa [frontier_compl]) fun _ _ _ _ hs ht ↦ hs.frontier_union ht
-
-/-- A semialgebraic subset of `σ → R` is nowhere dense exactly when its interior is empty, for any
-index type `σ` and any order-closed topology on `R` in which polynomials are continuous. -/
-theorem IsSemialgebraic.isNowhereDense_iff (hs : IsSemialgebraic s) :
-    IsNowhereDense s ↔ _root_.interior s = ∅ :=
-  hs.isNowhereDense_frontier.isNowhereDense_iff_of_frontier
-
-end OrderClosedTopology
+/-- A semialgebraic set is nowhere dense exactly when its interior is empty. -/
+theorem IsSemialgebraic.isNowhereDense_iff {n : ℕ} {s : Set (Fin n → ℝ)} (hs : IsSemialgebraic s) :
+    IsNowhereDense s ↔ _root_.interior s = ∅ := by
+  refine ⟨fun h ↦ subset_empty_iff.1 (h ▸ interior_mono subset_closure), fun h ↦ ?_⟩
+  -- `s` is the finite union of the cells of an adapted CAD that it contains, which are locally
+  -- closed with empty interior.
+  obtain ⟨𝒞, h𝒞, hsub⟩ := hs.exists_isCAD_subset_or_disjoint
+  rw [← h𝒞.sUnion_sep_subset hsub] at h ⊢
+  have := (h𝒞.finite.subset (sep_subset 𝒞 (· ⊆ s))).to_subtype
+  rw [sUnion_eq_iUnion]
+  exact IsNowhereDense.iUnion fun E ↦ (h𝒞.isLocallyClosed E.property.1).isNowhereDense_iff.2 <|
+    subset_empty_iff.1 (h ▸ interior_mono (subset_sUnion_of_mem E.property))
 
 end TauCeti
