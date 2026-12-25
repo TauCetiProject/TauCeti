@@ -37,6 +37,8 @@ semi-simplicial identities (`TauCeti.frameFace_comp_frameFace`).
 
 * `TauCeti.submatrix_one_mem_unimodularFrames`: the standard frame of an injective `f : k → n`
   is a frame.
+* `TauCeti.fromCols_submatrix_one_mem_unimodularFrames_iff`: a matrix completes a standard frame to
+  a frame exactly when it has a left inverse vanishing on the columns of that standard frame.
 * `TauCeti.mul_units_mem_unimodularFrames`: frames are stable under changes of column basis.
 * `TauCeti.isEmpty_unimodularFrames_of_card_lt`: over a nontrivial commutative ring, no frame has
   more columns than rows.
@@ -137,6 +139,31 @@ matrix, is a unimodular frame. -/
 theorem submatrix_one_mem_unimodularFrames {f : k → n} (hf : Function.Injective f) :
     (1 : Matrix n n R).submatrix id f ∈ unimodularFrames R n k :=
   ⟨(1 : Matrix n n R).submatrix f id, submatrix_one_mul_submatrix_one ⟨f, hf⟩⟩
+
+/-- **Completing a standard frame.** A matrix `A` completes the standard frame `(e_(f a))_a` of an
+injective `f` to a frame exactly when `A` has a left inverse whose columns indexed by the values
+of `f` vanish. -/
+theorem fromCols_submatrix_one_mem_unimodularFrames_iff [Finite k] [Finite l]
+    {A : Matrix n k R} {f : l → n} (hf : Function.Injective f) :
+    fromCols A ((1 : Matrix n n R).submatrix id f) ∈ unimodularFrames R n (k ⊕ l) ↔
+      ∃ B : Matrix k n R, B * A = 1 ∧ ∀ j a, B j (f a) = 0 := by
+  have := Fintype.ofFinite k
+  have := Fintype.ofFinite l
+  refine ⟨fun ⟨B, hB⟩ ↦ ⟨B.submatrix Sum.inl id, ?_, fun j a ↦ ?_⟩, fun ⟨B, hBA, hB⟩ ↦
+    ⟨fromRows B ((1 : Matrix n n R).submatrix f id - A.submatrix f id * B), ?_⟩⟩
+  · ext i j
+    simpa [Matrix.mul_apply, Matrix.one_apply] using congrFun₂ hB (.inl i) (.inl j)
+  · simpa [Matrix.mul_apply, Matrix.one_apply] using congrFun₂ hB (.inl j) (.inr a)
+  · have h₁ : B * (1 : Matrix n n R).submatrix id f = 0 := by
+      ext i j
+      simp [Matrix.mul_apply, Matrix.one_apply, hB]
+    have h₂ : (1 : Matrix n n R).submatrix f id * A = A.submatrix f id := by
+      ext i j
+      simp [Matrix.mul_apply, Matrix.one_apply]
+    rw [fromRows_mul_fromCols, Matrix.sub_mul, Matrix.sub_mul, Matrix.mul_assoc _ B A,
+      Matrix.mul_assoc _ B, hBA, h₁, h₂, Matrix.mul_one, Matrix.mul_zero, sub_zero, sub_self]
+    exact (congrArg (fromBlocks 1 0 0) (submatrix_one_mul_submatrix_one ⟨f, hf⟩)).trans
+      fromBlocks_one
 
 /-- Frames are stable under left multiplication by the general linear group. -/
 theorem mul_mem_unimodularFrames (g : GL n R) {A : Matrix n k R}

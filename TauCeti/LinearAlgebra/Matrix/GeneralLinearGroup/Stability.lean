@@ -51,6 +51,9 @@ Over a possibly noncommutative ring `R` of Bass stable range at most `s`
 * `TauCeti.commutator_le_elementarySubgroup_of_hasStableRangeLE`,
   `TauCeti.elementarySubgroup_eq_commutator_of_hasStableRangeLE`: finite-rank commutator
   descriptions in the stable range.
+* `TauCeti.abelianizationMap_extendGL_inl_surjective`,
+  `TauCeti.abelianizationMap_extendGL_inl_injective`: stability of the abelianization of
+  `GL n R` under extension by the identity on further coordinates.
 
 ## References
 
@@ -183,6 +186,43 @@ theorem elementarySubgroup_eq_commutator_of_hasStableRangeLE {R n : Type*} [Ring
     elementarySubgroup n R = commutator (GL n R) :=
   le_antisymm (elementarySubgroup_le_commutator (le_of_max_le_left hn))
     (commutator_le_elementarySubgroup_of_hasStableRangeLE hR (le_of_max_le_right hn))
+
+/-- **Surjective stability of the abelianization.** Over a ring of Bass stable range at most `s`,
+extension by the identity on the coordinates `k` induces a surjection
+`GL n R ᵃᵇ → GL (n ⊕ k) R ᵃᵇ` as soon as `s ≤ |n|` and `n ⊕ k` has at least three elements. -/
+theorem abelianizationMap_extendGL_inl_surjective {R n k : Type*} [Ring R] [Fintype n]
+    [DecidableEq n] [Fintype k] [DecidableEq k] {s : ℕ} (hR : HasStableRangeLE R s)
+    (hs : s ≤ Fintype.card n) (hn : 3 ≤ Fintype.card (n ⊕ k)) :
+    Function.Surjective (Group.Abelianization.map
+      ((Function.Embedding.inl : n ↪ n ⊕ k).extendGL R)) := by
+  intro y
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective _ y
+  obtain ⟨h, x, hx, hg⟩ := surjective_stability s hR n k hs g
+  have hgx : g = (Function.Embedding.inl : n ↪ n ⊕ k).extendGL R h * x := by
+    rw [Function.Embedding.extendGL_inl_apply]
+    exact Units.ext (hg.trans (by simp))
+  have hx' : Group.Abelianization.of x = 1 :=
+    (QuotientGroup.eq_one_iff _).2 (elementarySubgroup_le_commutator hn hx)
+  refine ⟨Group.Abelianization.of h, ?_⟩
+  rw [Group.Abelianization.map_of]
+  exact (by rw [hgx, map_mul, hx', mul_one] : _ = Group.Abelianization.of g)
+
+/-- **Injective stability of the abelianization.** Over a ring of Bass stable range at most `s`,
+extension by the identity on the coordinates `k` induces an injection
+`GL n R ᵃᵇ → GL (n ⊕ k) R ᵃᵇ` as soon as `max 3 (s + 1) ≤ |n|`. -/
+theorem abelianizationMap_extendGL_inl_injective {R n k : Type*} [Ring R] [Fintype n]
+    [DecidableEq n] [Fintype k] [DecidableEq k] {s : ℕ} (hR : HasStableRangeLE R s)
+    (hn : max 3 (s + 1) ≤ Fintype.card n) :
+    Function.Injective (Group.Abelianization.map
+      ((Function.Embedding.inl : n ↪ n ⊕ k).extendGL R)) := by
+  refine (injective_iff_map_eq_one _).2 fun y hy ↦ ?_
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective _ y
+  have hg := (QuotientGroup.eq_one_iff _).1 ((Group.Abelianization.map_of _ g).symm.trans hy)
+  have hg' := commutator_le_elementarySubgroup_of_hasStableRangeLE hR
+    (by rw [Fintype.card_sum]; omega) hg
+  refine (QuotientGroup.eq_one_iff _).2 (elementarySubgroup_le_commutator (by omega) ?_)
+  exact injective_stability s hR n k (by omega) g _
+    (by rw [Function.Embedding.extendGL_inl_apply]; simp) hg'
 
 namespace AlgebraicK1
 

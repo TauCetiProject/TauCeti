@@ -9,7 +9,9 @@ public import TauCeti.RepresentationTheory.Homological.GroupHomology.Conjugation
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Shapiro
 public import TauCeti.RepresentationTheory.Induction.Permutation
 public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
+import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Functoriality
+import TauCeti.RepresentationTheory.Rep.Permutation.Coproduct
 
 /-!
 # Homology with coefficients in a transitive permutation representation
@@ -46,6 +48,9 @@ The maps `r ↦ r • [x]` and `m ↦ [x] ⊗ m` are `TauCeti.stabilizerSingleHo
 * `TauCeti.groupHomology.ofMulActionTensorStabilizerIso`: for a transitive action,
   `Hₙ(G, k[X] ⊗ M) ≅ Hₙ(Stab x, M)`.
 
+* `TauCeti.groupHomology.fixedPointMap`: the map `Hₙ(H, k) ⟶ Hₙ(G, k[X])` of a point `x` fixed by
+  the image of a homomorphism `f : H →* G`.
+
 ## Main results
 
 * `TauCeti.groupHomology.isIso_map_stabilizerSingleHom`,
@@ -55,6 +60,13 @@ The maps `r ↦ r • [x]` and `m ↦ [x] ⊗ m` are `TauCeti.stabilizerSingleHo
 * `TauCeti.groupHomology.map_stabilizerSingleHom_comp_map`,
   `TauCeti.groupHomology.map_stabilizerSingleTensorHom_comp_map_whiskerRight`: naturality with
   respect to morphisms of permutation representations, through inclusions of stabilizers.
+* `TauCeti.groupHomology.mono_map_stabilizerSingleHom`: for an arbitrary action, the map
+  `Hₙ(Stab x, k) ⟶ Hₙ(G, k[X])` of Shapiro's lemma is injective.
+* `TauCeti.groupHomology.epi_fixedPointMap_iff`, `TauCeti.groupHomology.mono_fixedPointMap_iff`:
+  the map of a fixed point is onto, for a transitive action, or injective, for any action, exactly
+  when `f` is so on the homology of the stabilizer.
+* `TauCeti.groupHomology.fixedPointMap_comp_map`: the naturality of the map of a fixed point with
+  respect to morphisms sending `[x]` to `[g • y]`.
 * `TauCeti.groupHomology.map_stabilizerSingleHom_comp_map_of_smul`: the same for a morphism
   sending `[x]` to `[g • y]`, through conjugation by `g⁻¹` from `Stab x` to `Stab y`, and
   `TauCeti.groupHomology.ofMulActionStabilizerEquivIso_inv_comp_map_comp_hom`: the resulting
@@ -205,6 +217,87 @@ theorem ofMulActionStabilizerEquivIso_inv [IsPretransitive G X] {H : Type u} [Gr
   rw [ofMulActionStabilizerEquivIso, Iso.trans_inv, ofMulActionStabilizerIso_inv, mapIso]
   exact congrArg (· ≫ _) (map_congr rfl (by ext; simp) n)
 
+section FixedPoint
+
+variable {H K : Type u} [Group H] [Group K]
+
+variable (k) in
+/-- For a homomorphism `f : H →* G` whose image fixes the point `x`, the map
+`Hₙ(H, k) ⟶ Hₙ(G, k[X])` induced by `f` and by `r ↦ r • [x]`: the map induced by `f` into the
+homology of the stabilizer of `x`, followed by the map of Shapiro's lemma. -/
+def fixedPointMap (f : H →* G) (x : X) (hx : f.range ≤ stabilizer G x) (n : ℕ) :
+    groupHomology (Rep.trivial k H k) n ⟶ groupHomology (Rep.ofMulAction k G X) n :=
+  map (f.codRestrict (stabilizer G x) fun h ↦ hx ⟨h, rfl⟩)
+      (isIntertwiningMap_trivial k _).toRes n ≫
+    map (stabilizer G x).subtype (stabilizerSingleHom k G x) n
+
+/-- Unfolding `TauCeti.groupHomology.fixedPointMap`: it factors through the stabilizer of `x`. -/
+theorem fixedPointMap_def (f : H →* G) (x : X) (hx : f.range ≤ stabilizer G x) (n : ℕ) :
+    fixedPointMap k f x hx n =
+      map (f.codRestrict (stabilizer G x) fun h ↦ hx ⟨h, rfl⟩)
+          (isIntertwiningMap_trivial k _).toRes n ≫
+        map (stabilizer G x).subtype (stabilizerSingleHom k G x) n :=
+  (rfl)
+
+/-- For the inclusion of the stabilizer, `fixedPointMap` is the map of Shapiro's lemma. -/
+@[simp]
+theorem fixedPointMap_subtype (x : X) (n : ℕ) :
+    fixedPointMap k (stabilizer G x).subtype x (Subgroup.range_subtype _).le n =
+      map (stabilizer G x).subtype (stabilizerSingleHom k G x) n := by
+  have hid : (stabilizer G x).subtype.codRestrict (stabilizer G x) (fun h ↦ h.property) =
+      MonoidHom.id _ := MonoidHom.ext fun _ ↦ rfl
+  have h : map ((stabilizer G x).subtype.codRestrict (stabilizer G x) fun h ↦ h.property)
+      (isIntertwiningMap_trivial (R := k) k _).toRes n = 𝟙 _ :=
+    (map_congr hid (by ext; simp) n).trans
+      ((trivialFunctor k k n).map_id (GrpCat.of (stabilizer G x)))
+  rw [fixedPointMap_def, h, Category.id_comp]
+
+/-- Restricting along `e : K →* H` replaces `f` by `f ∘ e`. -/
+@[reassoc (attr := simp)]
+theorem map_comp_fixedPointMap (e : K →* H) (f : H →* G) (x : X)
+    (hx : f.range ≤ stabilizer G x) (n : ℕ) :
+    map e (isIntertwiningMap_trivial k e).toRes n ≫ fixedPointMap k f x hx n =
+      fixedPointMap k (f.comp e) x (fun _ ⟨h, hh⟩ ↦ hx ⟨e h, hh⟩) n := by
+  rw [fixedPointMap_def, map_trivial_comp_map_assoc (k := k)]
+  exact (fixedPointMap_def (f.comp e) x (fun _ ⟨h, hh⟩ ↦ hx ⟨e h, hh⟩) n).symm
+
+/-- For a transitive action, `fixedPointMap k f x` is onto exactly when `f` induces a surjection
+onto the homology of the stabilizer of `x`. -/
+theorem epi_fixedPointMap_iff [IsPretransitive G X] (f : H →* G) (x : X)
+    (hx : f.range ≤ stabilizer G x) (n : ℕ) :
+    Epi (fixedPointMap k f x hx n) ↔
+      Epi (map (f.codRestrict (stabilizer G x) fun h ↦ hx ⟨h, rfl⟩)
+        (isIntertwiningMap_trivial (R := k) k _).toRes n) := by
+  rw [fixedPointMap_def]
+  exact epi_comp_iff_of_isIso _ _
+
+/-- **Naturality in the permutation representation.** Let `F : k[X] ⟶ k[Y]` be a morphism of
+permutation representations sending `[x]` to `[g • y]`. If `f` fixes `x`, and its conjugate
+`f' = g⁻¹ f g` fixes `y`, then `F` carries the map of the point `x` along `f` to the map of the
+point `y` along `f'`. In particular `f' = f` when `g` commutes with the image of `f`. -/
+@[reassoc]
+theorem fixedPointMap_comp_map {Y : Type u} [MulAction G Y]
+    (F : Rep.ofMulAction k G X ⟶ Rep.ofMulAction k G Y) (f f' : H →* G) {x : X} {y : Y}
+    (hx : f.range ≤ stabilizer G x) (hy : f'.range ≤ stabilizer G y) (g : G)
+    (hF : F.hom (MonoidAlgebra.single x 1) = MonoidAlgebra.single (g • y) 1)
+    (hg : ∀ h, f' h = g⁻¹ * f h * g) (n : ℕ) :
+    fixedPointMap k f x hx n ≫ map (MonoidHom.id G) F n = fixedPointMap k f' y hy n := by
+  -- Conjugation by `g⁻¹`, together with the action of `g⁻¹` on `k[Y]`, is the identity on
+  -- `Hₙ(G, k[Y])`; it carries `f` to `f'` and `[g • y]` to `[y]`.
+  let c : G →* G := (MulAut.conj g⁻¹).toMonoidHom
+  have hc (t : G) : c t = g⁻¹ * t * g := by simp [c]
+  have hid := map_eq_id_of_inner g c hc (Rep.ofMulAction k G Y) (innerConjCoeff g c hc _)
+    (innerConjCoeff_hom_apply g c hc _) n
+  rw [← Category.comp_id (fixedPointMap k f x hx n ≫ _), ← hid, fixedPointMap_def,
+    fixedPointMap_def, ← map_comp, ← map_comp, ← map_comp, ← map_comp]
+  refine map_congr (MonoidHom.ext fun h ↦ ?_) ?_ n
+  · simp [hc, hg]
+  simp only [Rep.hom_comp_toLinearMap, resMap_hom_toLinearMap]
+  apply LinearMap.ext_ring
+  simp [hF]
+
+end FixedPoint
+
 /-- **Naturality in the permutation representation, up to conjugation.** Let `F : k[X] ⟶ k[Y]` be
 a morphism of permutation representations sending `[x]` to `[g • y]`, where `g⁻¹ s g` fixes `y` for
 every `s` fixing `x`. Then the map `Hₙ(Stab x, k) ⟶ Hₙ(G, k[X])` followed by the map induced by `F`
@@ -219,18 +312,8 @@ theorem map_stabilizerSingleHom_comp_map_of_smul {Y : Type u} [MulAction G Y]
       map (conjCoresHom (stabilizer G y) (stabilizer G x).subtype g h)
           (isIntertwiningMap_trivial k _).toRes n ≫
         map (stabilizer G y).subtype (stabilizerSingleHom k G y) n := by
-  -- Conjugation by `g⁻¹`, together with the action of `g⁻¹` on `k[Y]`, is the identity on
-  -- `Hₙ(G, k[Y])`, and it carries `[g • y]` to `[y]`.
-  let c : G →* G := (MulAut.conj g⁻¹).toMonoidHom
-  have hc (t : G) : c t = g⁻¹ * t * g := by simp [c]
-  have hid := map_eq_id_of_inner g c hc (Rep.ofMulAction k G Y) (innerConjCoeff g c hc _)
-    (innerConjCoeff_hom_apply g c hc _) n
-  rw [← Category.comp_id (map (stabilizer G x).subtype _ n ≫ _), ← hid, ← map_comp, ← map_comp,
-    ← map_comp]
-  refine map_congr (MonoidHom.ext fun s ↦ by simp [hc]) ?_ n
-  simp only [Rep.hom_comp_toLinearMap, resMap_hom_toLinearMap]
-  apply LinearMap.ext_ring
-  simp [hF]
+  simp only [← fixedPointMap_subtype, map_comp_fixedPointMap]
+  exact fixedPointMap_comp_map F _ _ _ _ g hF (fun s ↦ by simp) n
 
 /-- **Naturality in the permutation representation, trivial coefficients.** Let
 `F : k[X] ⟶ k[Y]` be a morphism of permutation representations sending `[x]` to `[y]`, where the
@@ -252,6 +335,28 @@ theorem map_stabilizerSingleHom_comp_map {Y : Type u} [MulAction G Y]
     MonoidHom.ext fun s ↦ Subtype.ext (by simp)
   rw [map_stabilizerSingleHom_comp_map_of_smul F 1 (by rw [hF, one_smul]) h']
   exact congrArg (· ≫ _) (map_congr hi (by ext; simp) n)
+
+/-- **Shapiro's lemma for one orbit.** For an arbitrary action of `G` on `X` the map
+`Hₙ(Stab x, k) ⟶ Hₙ(G, k[X])` induced by the inclusion of the stabilizer and by `r ↦ r • [x]` is
+injective, since the orbit of `x` gives a direct summand of `k[X]`. -/
+theorem mono_map_stabilizerSingleHom (x : X) (n : ℕ) :
+    Mono (map (stabilizer G x).subtype (stabilizerSingleHom k G x) n) := by
+  let x' : orbit G x := ⟨x, mem_orbit_self x⟩
+  let F : Rep.ofMulAction k G (orbit G x) ⟶ Rep.ofMulAction k G X :=
+    (MulAction.orbitInclusion G x).toRepRes (φ := MonoidHom.id G)
+  have hF : F.hom (MonoidAlgebra.single x' 1) = MonoidAlgebra.single x 1 :=
+    ((MulAction.orbitInclusion G x).toRepRes_hom_single (φ := MonoidHom.id G) _ (1 : k)).trans
+      congr(MonoidAlgebra.single $(MulAction.orbitInclusion_apply G x x') 1)
+  have h : stabilizer G x = stabilizer G x' := (TauCeti.stabilizer_orbit_coe x').symm
+  have : IsSplitMono F := isSplitMono_toRepRes_orbitInclusion k x
+  let i := mapIso (A := Rep.trivial k (stabilizer G x') k) (B := Rep.trivial k (stabilizer G x) k)
+    (MulEquiv.subgroupCongr h.symm) (LinearEquiv.refl k k) (fun _ ↦ by ext; simp) n
+  have hi : map (Subgroup.inclusion h.ge) (isIntertwiningMap_trivial k _).toRes n = i.hom :=
+    map_congr rfl (by ext; simp; rfl) n
+  have hm := mono_comp (map (stabilizer G x').subtype (stabilizerSingleHom k G x') n)
+    ((functor k G n).map F)
+  rw [functor_map, map_stabilizerSingleHom_comp_map F hF h.ge n, hi] at hm
+  exact (mono_comp_iff_of_isIso _ _).1 hm
 
 /-- **Naturality of Shapiro's lemma with named stabilizers.** Let `F : k[X] ⟶ k[Y]` be a morphism
 of permutation representations sending `[x]` to `[g • y]`, let `e : Stab x ≃* H` and
@@ -279,6 +384,17 @@ theorem ofMulActionStabilizerEquivIso_inv_comp_map_comp_hom [IsPretransitive G X
     map_stabilizerSingleHom_comp_map_of_smul F g hF h, map_trivial_comp_map_assoc,
     map_trivial_comp_map_assoc]
   exact congrArg (· ≫ _) (map_congr hc (by ext; simp) n)
+
+/-- `fixedPointMap k f x` is injective exactly when `f` induces an injection into the homology of
+the stabilizer of `x`. The action need not be transitive. -/
+theorem mono_fixedPointMap_iff {H : Type u} [Group H] (f : H →* G) (x : X)
+    (hx : f.range ≤ stabilizer G x) (n : ℕ) :
+    Mono (fixedPointMap k f x hx n) ↔
+      Mono (map (f.codRestrict (stabilizer G x) fun h ↦ hx ⟨h, rfl⟩)
+        (isIntertwiningMap_trivial (R := k) k _).toRes n) := by
+  have := mono_map_stabilizerSingleHom (k := k) (G := G) x n
+  rw [fixedPointMap_def]
+  exact mono_comp_iff_of_mono _ _
 
 end groupHomology
 

@@ -55,6 +55,11 @@ With trivial coefficients in a fixed `k`-module `V`, Mathlib's change-of-group m
   acts on `2`-chains by `mapDomain`.
 * `TauCeti.groupHomology.chainsMap_comp_chainsMap_of_comm`: a commutative square of groups and
   coefficients induces a commutative square of complexes of inhomogeneous chains.
+* `TauCeti.groupHomology.epi_map_one_of_surjective`,
+  `TauCeti.groupHomology.mono_map_one_of_bijective`: with trivial coefficients, surjectivity and
+  injectivity on `H₁` from the map on abelianizations.
+* `TauCeti.groupHomology.isIso_map_zero_of_bijective`: with trivial coefficients, homomorphisms
+  induce isomorphisms on `H₀`.
 * `MulEquiv.subsingleton_groupHomology`: vanishing of group homology
   with trivial coefficients is invariant under group isomorphisms.
 * `Rep.chainsMap_inclusion_comp_chainsMap_subtype`: the maps of inhomogeneous
@@ -208,6 +213,50 @@ theorem H1AddEquivOfIsTrivial_map {A : Rep R H} {B : Rep R G} [A.IsTrivial] [B.I
     rw [H1AddEquivOfIsTrivial_symm_tmul, ← mkH1OfIsTrivial_apply, map_mkH1OfIsTrivial]
     simpa using H1AddEquivOfIsTrivial_single B (f h) (φ.hom a)
   | add t t' ht ht' => rw [map_add, map_add, map_add, ht, ht', map_add]
+
+/-- A representation embedded in the restriction of a trivial one is trivial. -/
+private theorem isTrivial_of_injective {A : Rep R H} {B : Rep R G} [B.IsTrivial]
+    (φ : A ⟶ Rep.res f B) (hφ : Function.Injective φ.hom) : A.IsTrivial :=
+  ⟨fun h ↦ LinearMap.ext fun a ↦ hφ ((Rep.hom_comm_apply φ h a).trans
+    (Representation.isTrivial_apply B.ρ (f h) (φ.hom a)))⟩
+
+/-- With trivial coefficients, a homomorphism inducing a surjection on abelianizations and a
+surjective coefficient map induce a surjection on first homology. -/
+theorem epi_map_one_of_surjective {A : Rep R H} {B : Rep R G} [A.IsTrivial] [B.IsTrivial]
+    (φ : A ⟶ Rep.res f B) (hf : Function.Surjective (Group.Abelianization.map f))
+    (hφ : Function.Surjective φ.hom) : Epi (map f φ 1) := by
+  refine (ModuleCat.epi_iff_surjective _).2 fun y ↦ ?_
+  obtain ⟨z, hz⟩ := TensorProduct.map_surjective
+    (g := AddMonoidHom.toIntLinearMap (Group.Abelianization.map f).toAdditive)
+    (g' := φ.hom.toLinearMap.restrictScalars ℤ) hf hφ (H1AddEquivOfIsTrivial B y)
+  refine ⟨(H1AddEquivOfIsTrivial A).symm z, (H1AddEquivOfIsTrivial B).injective ?_⟩
+  exact (H1AddEquivOfIsTrivial_map f φ _).trans (by rw [AddEquiv.apply_symm_apply]; exact hz)
+
+/-- With trivial coefficients, a homomorphism inducing an isomorphism on abelianizations and a
+bijective coefficient map induce an injection on first homology. Injectivity on abelianizations
+would not be enough, since it need not survive tensoring with the coefficients. -/
+theorem mono_map_one_of_bijective {A : Rep R H} {B : Rep R G} [B.IsTrivial]
+    (φ : A ⟶ Rep.res f B) (hf : Function.Bijective (Group.Abelianization.map f))
+    (hφ : Function.Bijective φ.hom) : Mono (map f φ 1) := by
+  have := isTrivial_of_injective f φ hφ.injective
+  refine (ModuleCat.mono_iff_injective _).2 fun x y h ↦ (H1AddEquivOfIsTrivial A).injective ?_
+  let e := TensorProduct.congr
+    (LinearEquiv.ofBijective (AddMonoidHom.toIntLinearMap
+      (Group.Abelianization.map f).toAdditive) hf)
+    (LinearEquiv.ofBijective (φ.hom.toLinearMap.restrictScalars ℤ) hφ)
+  exact e.injective ((H1AddEquivOfIsTrivial_map f φ x).symm.trans
+    ((congrArg (H1AddEquivOfIsTrivial B) h).trans (H1AddEquivOfIsTrivial_map f φ y)))
+
+/-- With trivial coefficients, a bijective coefficient map induces an isomorphism on homology in
+degree zero, for every homomorphism of groups. -/
+theorem isIso_map_zero_of_bijective {A : Rep R H} {B : Rep R G} [B.IsTrivial]
+    (φ : A ⟶ Rep.res f B) (hφ : Function.Bijective φ.hom) : IsIso (map f φ 0) := by
+  have := isTrivial_of_injective f φ hφ.injective
+  have : IsIso φ.toModuleCatHom := (ConcreteCategory.isIso_iff_bijective _).2 hφ
+  have h := H0π_comp_map f φ
+  rw [← H0IsoOfIsTrivial_inv_eq_π, ← H0IsoOfIsTrivial_inv_eq_π, Iso.inv_comp_eq] at h
+  rw [h]
+  infer_instance
 
 /-- Group homology with trivial coefficients is invariant under isomorphisms of groups: if it
 vanishes in degree `n` for `H`, then it vanishes in degree `n` for every group `G ≃* H`. -/
