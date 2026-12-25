@@ -197,11 +197,9 @@ theorem isProbabilityMeasure_labelledGraphLaw {t : PlaneTree α} (ht : t.size = 
 /-- The law of the uniformly labelled tree is either the zero measure or a probability measure. -/
 instance isZeroOrProbabilityMeasure_labelledGraphLaw (t : PlaneTree α) :
     IsZeroOrProbabilityMeasure (labelledGraphLaw V t) := by
-  by_cases ht : t.size = Nat.card V
-  · have := isProbabilityMeasure_labelledGraphLaw ht
-    infer_instance
-  · rw [labelledGraphLaw_of_size_ne ht]
-    infer_instance
+  let : MeasurableSpace (TreeVertex t ≃ V) := ⊤
+  rw [labelledGraphLaw_def]
+  infer_instance
 
 /-- The integral of a function of the simply generated tree with `n = |V|` vertices, labelled
 uniformly by `V`: every rooted tree on `V` has weight `∏ v, (k v)! * w (k v)`, where `k v` is the

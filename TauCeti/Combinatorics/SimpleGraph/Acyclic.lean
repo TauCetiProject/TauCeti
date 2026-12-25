@@ -511,6 +511,7 @@ theorem childCount_self {V : Type*} (G : SimpleGraph V) (r : V) :
   exact fun h ↦ h.reachable.pos_dist_of_ne h.ne
 
 /-- An isomorphism of graphs preserves the numbers of children. -/
+@[simp]
 theorem Iso.childCount_eq {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} (f : G ≃g H)
     (r v : V) : H.childCount (f r) (f v) = G.childCount r v := by
   rw [childCount_def, childCount_def, ← Set.ncard_image_of_injective _ f.injective]

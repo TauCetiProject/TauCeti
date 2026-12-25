@@ -173,28 +173,14 @@ private theorem apply_eq_descend {t : PlaneTree α} (φ : TreeVertex t ≃ V) (h
     congr!
 
 /-- A labelled plane tree is recovered from its order of the children: the tree. -/
-private theorem toLocallyFinite_eq_prune {t : PlaneTree α} (φ : TreeVertex t ≃ V)
+private theorem toLocallyFinite_eq_prune {t : PlaneTree Unit} (φ : TreeVertex t ≃ V)
     (hr : φ default = r) (hp : φ.conj t.parent = p) :
     t.toLocallyFinite = prune (descendDegree r (childOrder φ hr hp)) := by
   have hdeg (u : List ℕ) (hu : u ∈ t.vertices) :
       descendDegree r (childOrder φ hr hp) u = t.degreeAt u := by
     rw [descendDegree, ← apply_eq_descend φ hr hp u hu, ← degreeAt_eq_natCard_child φ hr hp]
-  have hmem (u : List ℕ) : IsAddress (descendDegree r (childOrder φ hr hp)) u ↔ u ∈ t.vertices := by
-    induction u using List.reverseRecOn with
-    | nil => simp [t.nil_mem_vertices]
-    | append_singleton u j ih =>
-      rw [isAddress_append_singleton, ih, append_singleton_mem_vertices_iff]
-      constructor
-      · rintro ⟨hu, h⟩
-        rwa [hdeg u hu] at h
-      · intro h
-        have hu := mem_vertices_of_append_mem (append_singleton_mem_vertices_iff.2 h)
-        exact ⟨hu, by rwa [hdeg u hu]⟩
-  refine Subtype.ext (funext fun u ↦ ?_)
-  rw [val_prune_apply, val_toLocallyFinite]
-  split_ifs with hu
-  · exact (hdeg u ((hmem u).1 hu)).symm
-  · exact degreeAt_eq_zero_of_notMem fun h ↦ hu ((hmem u).2 h)
+  exact (LocallyFiniteTree.truncate_height_add_one_eq_iff.1 <|
+    LocallyFiniteTree.truncate_prune_eq_iff.2 ⟨Nat.le_succ _, fun u hu _ ↦ hdeg u hu⟩).symm
 
 /-- Every order of the children comes from a labelled plane tree. -/
 private theorem exists_labelling [Finite V] (h : IsArborescence r p)
