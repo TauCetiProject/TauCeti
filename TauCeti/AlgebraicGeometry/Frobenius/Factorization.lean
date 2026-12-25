@@ -22,7 +22,8 @@ Let `f : X ⟶ Y` be a universal homeomorphism, locally of finite presentation, 
 `F^N` of the absolute Frobenius factors through `f` on both sides: there is `g : Y ⟶ X` with
 `f ≫ g = F^N` on `X` and `g ≫ f = F^N` on `Y`. Consequently every functor on schemes that inverts
 the absolute Frobenius inverts `f`; this is how Frobenius-inverted Witt vector cohomology is seen
-to be invariant under finite universal homeomorphisms.
+to be invariant under finite, finitely presented universal homeomorphisms over a quasi-compact
+base.
 
 In the affine case, for a finitely presented `p`-radical ring map `f : A →+* B`, `g` is `Spec` of
 the ring-level Frobenius quasi-inverse
@@ -97,11 +98,7 @@ private theorem exists_comp_eq_iterateFrobenius_of_isAffine {X Y : Scheme.{u}} [
     have : Nonempty (⊤ : X.Opens) := ⟨⟨x, trivial⟩⟩
     have : CharP Γ(Y, ⊤) p := (CharP.charP_iff_prime_eq_zero Fact.out).2 hY
     have : CharP Γ(X, ⊤) p := (CharP.charP_iff_prime_eq_zero Fact.out).2 hX
-    have : IsUniversalHomeomorphism (Spec.map f.appTop) := by
-      rw [← MorphismProperty.cancel_left_of_respectsIso @IsUniversalHomeomorphism
-        X.isoSpec.hom, isoSpec_hom_naturality]
-      infer_instance
-    have := IsUniversalHomeomorphism.isPRadical p f.appTop hY
+    have := IsUniversalHomeomorphism.isPRadical_appTop p f hY
     obtain ⟨N, g, hfg, hgf⟩ := exists_SpecMap_comp_eq_iterateFrobenius f.appTop.hom
       (HasRingHomProperty.iff_of_isAffine.mp ‹LocallyOfFinitePresentation f›)
     rw [CommRingCat.ofHom_hom] at hfg hgf
@@ -174,8 +171,10 @@ theorem Hom.exists_comp_eq_iterateFrobenius {X Y : Scheme.{u}} (f : X ⟶ Y)
   refine ⟨N + N, 𝒰.glueMorphisms (fun i ↦ g i ≫ pullback.fst f (𝒰.f i) ≫
     X.iterateFrobenius p hX N) hk, ?_, ?_⟩
   · refine Cover.hom_ext (𝒰.pullback₁ f) _ _ fun (i : 𝒰.I₀) ↦ ?_
-    -- the maps of the cover `𝒰.pullback₁ f` of `X` are `pullback.fst f (𝒰.f i)` by definition;
-    -- `rw` with the `pullback₁` projection lemmas fails, since the index type depends on the cover
+    -- the maps of the cover `𝒰.pullback₁ f` of `X` are `pullback.fst f (𝒰.f i)` by definition.
+    -- `rw`, `simp` and `dsimp` with `PreZeroHypercover.pullback₁_f` fail here: after unfolding,
+    -- `i : 𝒰.I₀` is no longer reducibly an index of `𝒰.pullback₁ f`. Mathlib only uses them under
+    -- a transparency option, which this repository does not allow.
     change pullback.fst f (𝒰.f i) ≫ _ = pullback.fst f (𝒰.f i) ≫ _
     rw [pullback.condition_assoc, Cover.ι_glueMorphisms 𝒰 _ hk i, reassoc_of% hfg,
       iterateFrobenius_naturality_assoc, iterateFrobenius_add]
