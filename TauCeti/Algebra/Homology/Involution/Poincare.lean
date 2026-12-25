@@ -42,8 +42,6 @@ structures on `C` are the case `K = DC`.
 ## Main definitions
 
 * `TauCeti.ModuleWithInvolution.IsNonsingularPairing`: nonsingularity of a class of pairings.
-* `TauCeti.ModuleWithInvolution.symmetricPairingHomologyForget`: the class of pairings underlying a
-  symmetric class.
 * `TauCeti.ModuleWithInvolution.IsPoincare`: the Poincaré condition for a symmetric class.
 * `TauCeti.ModuleWithInvolution.SymmetricPoincareComplex`: the `n`-dimensional symmetric Poincaré
   complexes, with their zero object, negatives and orthogonal sums.
@@ -122,17 +120,16 @@ theorem isNonsingularPairing_homologyMap_iff (e₁ : HomotopyEquiv K' K) (e₂ :
     (c : (J.pairingComplex K L).homology n) :
     IsNonsingularPairing ((homologyMap (J.pairingComplexMap e₁.hom e₂.hom) n).hom c) ↔
       IsNonsingularPairing c := by
-  have h₁ : IsIso ((HomotopyCategory.quotient _ _).map
-      (restrictionMap e₁.hom embeddingUpIntDownInt)) :=
-    (isIso_quotient_map_iff_homotopyEquivalences _).2
-      (by simpa using (e₁.restriction embeddingUpIntDownInt).homotopyEquivalences_hom)
+  have h {N N' : ChainComplex (ModuleCat.{v} R) ℤ} (e : HomotopyEquiv N N') :
+      IsIso ((HomotopyCategory.quotient _ _).map (restrictionMap e.hom embeddingUpIntDownInt)) := by
+    simpa using
+      (HomotopyCategory.isoOfHomotopyEquiv (e.restriction embeddingUpIntDownInt)).isIso_hom
+  have h₁ := h e₁
   have h₂ : IsIso ((HomotopyCategory.quotient _ _).map
       ((restrictionMap (J.formDualComplexMap e₂.hom) embeddingUpIntDownInt)⟦-n⟧')) := by
     have : IsIso ((HomotopyCategory.quotient _ _).map
-        (restrictionMap (J.formDualComplexMap e₂.hom) embeddingUpIntDownInt)) :=
-      (isIso_quotient_map_iff_homotopyEquivalences _).2
-        (by simpa using
-          ((e₂.formDualComplex J).restriction embeddingUpIntDownInt).homotopyEquivalences_hom)
+        (restrictionMap (J.formDualComplexMap e₂.hom) embeddingUpIntDownInt)) := by
+      simpa using h (e₂.formDualComplex J)
     exact (NatIso.isIso_map_iff ((HomotopyCategory.quotient _ _).commShiftIso (-n)) _).2
       (inferInstanceAs (IsIso (((HomotopyCategory.quotient _ _).map _)⟦-n⟧')))
   rw [isNonsingularPairing_iff, isNonsingularPairing_iff,
@@ -163,10 +160,13 @@ theorem isNonsingularPairing_add_iff {b : BinaryBicone K₁ K₂} (hb : b.IsBili
     rw [isIso_comp_left_iff, isIso_comp_right_iff]
     exact ⟨fun _ ↦ ⟨isIso_left_of_isIso_biprod_map f₁ f₂, isIso_right_of_isIso_biprod_map f₁ f₂⟩,
       fun ⟨_, _⟩ ↦ (biprod.mapIso (asIso f₁) (asIso f₂)).isIso_hom⟩
-  rw [isNonsingularPairing_iff, isNonsingularPairing_iff, isNonsingularPairing_iff, map_add,
-    pairingHomologyEquiv_homologyMap_pairingComplexMap,
-    pairingHomologyEquiv_homologyMap_pairingComplexMap]
-  simpa [biprod.map_eq, e, e', f₁, f₂, F, F'] using key
+  -- The duality map of the orthogonal sum is the biproduct of the two duality maps.
+  have h : J.pairingHomologyEquiv _ _ n ((homologyMap (J.pairingComplexMap b.fst b'.fst) n).hom c₁ +
+      (homologyMap (J.pairingComplexMap b.snd b'.snd) n).hom c₂) =
+        e.hom ≫ biprod.map f₁ f₂ ≫ e'.inv := by
+    simp [biprod.map_eq, e, e', f₁, f₂, F, F']
+  rw [isNonsingularPairing_iff, isNonsingularPairing_iff, isNonsingularPairing_iff, h]
+  exact key
 
 /-- Every class of pairings of zero complexes is nonsingular. -/
 theorem isNonsingularPairing_of_isZero (hK : IsZero K) (hL : IsZero L)
@@ -240,25 +240,6 @@ theorem isNonsingularPairing_homologyπ_iff_quasiIso {a b : ℤ} (hK : ∀ i < a
 
 /-! ### The Poincaré condition -/
 
-variable (J K) in
-/-- The homology class of pairings **underlying a symmetric class** `q ∈ H_n(Hom_R(K, DK)^{hC₂})`:
-the map induced on homology by the projection of the homotopy fixed points. -/
-def symmetricPairingHomologyForget (n : ℤ) :
-    (J.symmetricPairingComplex K).homology n →+ (J.pairingComplex K K).homology n :=
-  (homologyMap ((J.pairingComplex K K).homotopyFixedPointsπ (J.pairingTranspose K K)
-    (J.pairingTranspose_comp_pairingTranspose K K)) n).hom
-
-/-- The underlying class of the pullback of a symmetric class is the pullback of its underlying
-class. -/
-@[simp]
-theorem symmetricPairingHomologyForget_homologyMap (φ : K' ⟶ K)
-    (q : (J.symmetricPairingComplex K).homology n) :
-    J.symmetricPairingHomologyForget K' n ((homologyMap (J.symmetricPairingComplexMap φ) n).hom q) =
-      (homologyMap (J.pairingComplexMap φ φ) n).hom (J.symmetricPairingHomologyForget K n q) := by
-  have h := congr((homologyMap $(J.symmetricPairingComplexMap_comp_homotopyFixedPointsπ φ) n).hom q)
-  rw [homologyMap_comp, homologyMap_comp] at h
-  exact h
-
 /-- The **Poincaré condition**: a symmetric class of degree `n` on `K` is Poincaré if its underlying
 class of pairings is nonsingular, so that its duality map `K ⟶ DK⟦-n⟧` is a homotopy equivalence.
 For `K = DC` this is the condition for a symmetric structure on `C`. -/
@@ -308,15 +289,6 @@ theorem isPoincare_add_iff {b : BinaryBicone K₁ K₂} (hb : b.IsBilimit)
 theorem isPoincare_of_isZero (hK : IsZero K) (q : (J.symmetricPairingComplex K).homology n) :
     IsPoincare q :=
   isNonsingularPairing_of_isZero hK hK _
-
-/-- The class underlying the class of a cycle `φ = (φ₀, φ₁, …)` is the class of `φ₀`. -/
-@[simp]
-theorem symmetricPairingHomologyForget_homologyπ (z : (J.symmetricPairingComplex K).cycles n) :
-    J.symmetricPairingHomologyForget K n (((J.symmetricPairingComplex K).homologyπ n).hom z) =
-      ((J.pairingComplex K K).homologyπ n).hom
-        ((cyclesMap ((J.pairingComplex K K).homotopyFixedPointsπ (J.pairingTranspose K K)
-          (J.pairingTranspose_comp_pairingTranspose K K)) n).hom z) :=
-  addCommGrpCat_homologyMap_homologyπ_apply _ _ _ _
 
 /-- **The Poincaré condition may be tested on homology.** On a bounded complex of finitely generated
 projective modules, with projective coefficient module, the class of a cycle `φ = (φ₀, φ₁, …)` is
@@ -396,6 +368,9 @@ attribute [instance] finite projective
 
 variable {n : ℕ} (X Y : J.SymmetricPoincareComplex n)
 
+-- The bodies of `zero`, `neg` and `orthogonalSum` are exposed because the type of `form` depends on
+-- `complex`: the lemmas computing the symmetric structures could not be stated otherwise.
+
 variable (J n) in
 /-- The **zero** symmetric Poincaré complex. -/
 @[expose] def zero : J.SymmetricPoincareComplex n where
@@ -410,6 +385,11 @@ variable (J n) in
   form := 0
   isPoincare := by
     exact isPoincare_of_isZero (isZero_formDualComplex HomologicalComplex.isZero_zero) _
+
+/-- The underlying complex of the zero Poincaré complex is the zero complex. -/
+@[simp]
+theorem zero_complex : (zero J n).complex = HomologicalComplex.zero :=
+  rfl
 
 /-- The underlying complex of the zero Poincaré complex is zero. -/
 theorem isZero_zero_complex : IsZero (zero J n).complex :=
@@ -487,10 +467,13 @@ def dualityIso (h : Function.Bijective J.secondAction) :
   have := J.isIso_formDualComplexEval (K := X.complex) h
   have : IsIso (J.pairingHomologyEquiv _ _ n (J.symmetricPairingHomologyForget _ n X.form)) :=
     X.isPoincare
+  have : IsIso ((HomotopyCategory.quotient _ _).map
+      ((restrictionMap (J.formDualComplexEval X.complex) embeddingUpIntDownInt)⟦-(n : ℤ)⟧')) := by
+    rw [← Embedding.restrictionFunctor_map]
+    infer_instance
   asIso (J.pairingHomologyEquiv _ _ n (J.symmetricPairingHomologyForget _ n X.form)) ≪≫
-    ((HomotopyCategory.quotient _ _).mapIso ((shiftFunctor _ (-(n : ℤ))).mapIso
-      ((embeddingUpIntDownInt.restrictionFunctor _).mapIso
-        (asIso (J.formDualComplexEval X.complex))))).symm
+    (asIso ((HomotopyCategory.quotient _ _).map
+      ((restrictionMap (J.formDualComplexEval X.complex) embeddingUpIntDownInt)⟦-(n : ℤ)⟧'))).symm
 
 /-- The duality isomorphism followed by the bidual map `C⟦-n⟧ ⟶ DDC⟦-n⟧` is the homotopy class of
 the duality map of the symmetric structure. -/
@@ -499,9 +482,11 @@ theorem dualityIso_hom_comp (h : Function.Bijective J.secondAction) :
     (X.dualityIso h).hom ≫ (HomotopyCategory.quotient _ _).map
         ((restrictionMap (J.formDualComplexEval X.complex) embeddingUpIntDownInt)⟦-(n : ℤ)⟧') =
       J.pairingHomologyEquiv _ _ n (J.symmetricPairingHomologyForget _ n X.form) := by
-  dsimp only [dualityIso, Iso.trans_hom]
-  rw [Category.assoc]
-  exact (congrArg _ (Iso.inv_hom_id _)).trans (Category.comp_id _)
+  have : IsIso (J.pairingHomologyEquiv _ _ n (J.symmetricPairingHomologyForget _ n X.form)) :=
+    X.isPoincare
+  rw [dualityIso, Iso.trans_hom, Iso.symm_hom, asIso_inv, Category.assoc, IsIso.inv_hom_id,
+    Category.comp_id]
+  exact asIso_hom _
 
 end SymmetricPoincareComplex
 

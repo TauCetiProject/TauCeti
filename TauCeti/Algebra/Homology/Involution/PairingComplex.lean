@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.Grp.AB
 public import TauCeti.Algebra.Homology.Involution.DualComplex
 public import TauCeti.Algebra.Homology.Involution.QuasiIso
+import TauCeti.Algebra.Homology.AddCommGrpCat.Basic
 import TauCeti.Algebra.Homology.Homotopy
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 
@@ -70,6 +71,8 @@ the homology of `Hom_R(DC, DDC)^{hC₂}` depends only on the homotopy type of `C
 * `TauCeti.ModuleWithInvolution.pairingTranspose`: the transposition `Hom_R(K, DL) ⟶ Hom_R(L, DK)`.
 * `TauCeti.ModuleWithInvolution.symmetricPairingComplex`: the homotopy fixed points of the
   transposition on `Hom_R(K, DK)`.
+* `TauCeti.ModuleWithInvolution.symmetricPairingHomologyForget`: the class of pairings underlying a
+  symmetric class.
 * `Homotopy.pairingComplexMap`, `HomotopyEquiv.pairingComplex`: the pullback of pairings along
   homotopies and homotopy equivalences.
 
@@ -646,6 +649,35 @@ theorem symmetricPairingComplexMap_comp_homotopyFixedPointsπ (φ : K' ⟶ K) :
       (J.pairingComplex K K).homotopyFixedPointsπ (J.pairingTranspose K K)
           (J.pairingTranspose_comp_pairingTranspose K K) ≫ J.pairingComplexMap φ φ :=
   ChainComplex.homotopyFixedPointsMap_comp_homotopyFixedPointsπ _ _
+
+variable (K) in
+/-- The homology class of pairings **underlying a symmetric class** `q ∈ H_n(Hom_R(K, DK)^{hC₂})`:
+the map induced on homology by the projection of the homotopy fixed points. -/
+def symmetricPairingHomologyForget (n : ℤ) :
+    (J.symmetricPairingComplex K).homology n →+ (J.pairingComplex K K).homology n :=
+  (homologyMap ((J.pairingComplex K K).homotopyFixedPointsπ (J.pairingTranspose K K)
+    (J.pairingTranspose_comp_pairingTranspose K K)) n).hom
+
+/-- The underlying class of the pullback of a symmetric class is the pullback of its underlying
+class. -/
+@[simp]
+theorem symmetricPairingHomologyForget_homologyMap (φ : K' ⟶ K) {n : ℤ}
+    (q : (J.symmetricPairingComplex K).homology n) :
+    J.symmetricPairingHomologyForget K' n ((homologyMap (J.symmetricPairingComplexMap φ) n).hom q) =
+      (homologyMap (J.pairingComplexMap φ φ) n).hom (J.symmetricPairingHomologyForget K n q) := by
+  have h := congr((homologyMap $(J.symmetricPairingComplexMap_comp_homotopyFixedPointsπ φ) n).hom q)
+  simpa only [symmetricPairingHomologyForget, homologyMap_comp, AddCommGrpCat.hom_comp,
+    AddMonoidHom.comp_apply] using h
+
+/-- The class underlying the class of a cycle `φ = (φ₀, φ₁, …)` is the class of `φ₀`. -/
+@[simp]
+theorem symmetricPairingHomologyForget_homologyπ {n : ℤ}
+    (z : (J.symmetricPairingComplex K).cycles n) :
+    J.symmetricPairingHomologyForget K n (((J.symmetricPairingComplex K).homologyπ n).hom z) =
+      ((J.pairingComplex K K).homologyπ n).hom
+        ((cyclesMap ((J.pairingComplex K K).homotopyFixedPointsπ (J.pairingTranspose K K)
+          (J.pairingTranspose_comp_pairingTranspose K K)) n).hom z) :=
+  addCommGrpCat_homologyMap_homologyπ_apply _ _ _ _
 
 /-- The coefficients of the pullback of an element of `Hom_R(K, DK)^{hC₂}` are the pullbacks of its
 coefficients. -/

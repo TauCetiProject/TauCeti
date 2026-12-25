@@ -76,6 +76,8 @@ variable {R : Type u} [Ring R] {M : Type v} [AddCommGroup M] [Module R M]
   {J : ModuleWithInvolution R M} {K L K' L' : ChainComplex (ModuleCat.{v} R) ℤ}
 
 /-- The values of a cochain `K ⟶ DL` do not depend on how its degrees are written. -/
+-- The terms of the regraded `DL` are by definition the coefficient duals of the terms of `L`; the
+-- `show`s make their elements functions.
 private lemma cochain_v_apply_XIsoOfEq {n : ℤ}
     (z : Cochain (K.restriction embeddingUpIntDownInt)
       ((J.formDualComplex L).restriction embeddingUpIntDownInt) n) {p p' q q' : ℤ}
@@ -204,17 +206,19 @@ theorem pairingHomologyEquiv_homologyπ {n : ℤ} (z : (J.pairingComplex K L).cy
     ((J.formDualComplex L).restriction embeddingUpIntDownInt)
   let w := (H.restrictionDownIntUpIntCyclesIso n (-n) (by omega)).hom.hom ((cyclesMap E n).hom z)
   have hw : (H.iCycles (-n)).hom w = (pairingCocycle n z : Cochain _ _ _) := by
-    refine (congr(($(H.restrictionDownIntUpIntCyclesIso_hom_iCycles n (-n) (by omega))).hom
-      ((cyclesMap E n).hom z))).trans ?_
-    exact congr(($(cyclesMap_i E n)).hom z)
+    simp only [w, H, E, ← AddCommGrpCat.comp_apply, Category.assoc, cyclesMap_i_assoc,
+      restrictionDownIntUpIntCyclesIso_hom_iCycles, pairingComplexIso_hom_f]
+    rfl -- by definition, `pairingCocycle n z` is the cochain of the pairing underlying `z`
   have hc : (H.restrictionDownIntUpIntHomologyIso n (-n) (by omega)).hom.hom
       ((homologyMap E n).hom (((J.pairingComplex K L).homologyπ n).hom z)) =
         (H.homologyπ (-n)).hom w := by
-    rw [addCommGrpCat_homologyMap_homologyπ_apply]
-    exact congr(($(H.homologyπ_restrictionDownIntUpIntHomologyIso_hom n (-n) (by omega))).hom
-      ((cyclesMap E n).hom z))
-  exact (congrArg (fun c ↦ CohomologyClass.homAddEquiv (homologyAddEquiv _ _ _ c)) hc).trans
-    ((congrArg _ (homologyAddEquiv_homologyπ w _ hw)).trans (CohomologyClass.toHom_mk _))
+    rw [addCommGrpCat_homologyMap_homologyπ_apply, ← AddCommGrpCat.comp_apply,
+      homologyπ_restrictionDownIntUpIntHomologyIso_hom, AddCommGrpCat.comp_apply]
+  simp only [pairingHomologyEquiv, AddEquiv.trans_apply, Iso.addCommGroupIsoToAddEquiv_apply,
+    Iso.trans_hom, homologyMapIso_hom, AddCommGrpCat.comp_apply]
+  rw [hc, homologyAddEquiv_homologyπ w _ hw, CohomologyClass.homAddEquiv_apply,
+    CohomologyClass.toHom_mk, dualityMap, AddMonoidHom.comp_apply]
+  rfl -- the coercion of `Cocycle.equivHomShift.symm` to an additive map does not change its values
 
 /-- **Naturality of the duality map.** The duality map of the pullback of a pairing along
 `φ : K' ⟶ K` and `ψ : L' ⟶ L` is the composite of `φ`, the duality map and the dual of `ψ`. -/
@@ -227,7 +231,10 @@ theorem dualityMap_cyclesMap (φ : K' ⟶ K) (ψ : L' ⟶ L) {n : ℤ}
   ext p : 1
   rw [comp_f, comp_f, dualityMap_f, dualityMap_f, addCommGrpCat_iCycles_cyclesMap_apply]
   refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ FormDual.ext (J := J) fun y ↦ ?_)
-  exact (pairingComplexMap_f_apply ..).trans (formDualComplexMap_f_apply ..).symm
+  simp only [restrictionMap_f, CochainComplex.shiftFunctor_map_f', ModuleCat.hom_comp,
+    ModuleCat.hom_ofHom, LinearMap.comp_apply]
+  rw [formDualComplexMap_f_apply, pairingComplexMap_f_apply]
+  rfl -- `embeddingUpIntDownInt.f p` is `-p` by definition
 
 /-- **Naturality of the identification of classes of pairings with homotopy classes of maps.** -/
 @[simp]
