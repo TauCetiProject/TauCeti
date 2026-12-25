@@ -105,6 +105,40 @@ theorem measurable_doubleNorm_smul [SigmaFinite ν] (x : ι × κ → E) :
   funext θ
   rw [doubleNorm_def, eLpNorm_eNorm _ (by fun_prop)]
 
+/-- Relabelling the rows and the columns of an array preserves its double random norm, for every
+sigma-finite coefficient law and at every exponent. -/
+@[simp]
+theorem doubleNorm_comp_prodMap [SigmaFinite ν] {ι' κ' : Type*} [Fintype ι'] [Fintype κ']
+    (e₁ : ι ≃ ι') (e₂ : κ ≃ κ') (x : ι' × κ' → E) :
+    doubleNorm ν s (x ∘ Prod.map e₁ e₂) = doubleNorm ν s x := by
+  have hφ := (TauCeti.measurePreserving_pi_comp_equiv (fun _ : ι' ↦ ν) e₁).prod
+    (TauCeti.measurePreserving_pi_comp_equiv (fun _ : κ' ↦ ν) e₂)
+  have h := eLpNorm_comp_measurePreserving (p := s)
+    (stronglyMeasurable_sum_sum_mul_smul (𝕜 := 𝕜) (x ∘ Prod.map e₁ e₂)).aestronglyMeasurable hφ
+  rw [doubleNorm_def, doubleNorm_def, ← h]
+  congr 1
+  funext z
+  simp only [Function.comp_apply, Prod.map_apply, Prod.map_fst, Prod.map_snd]
+  rw [e₁.sum_comp fun i ↦ ∑ j, (z.1 i * z.2 (e₂ j)) • x (i, e₂ j)]
+  exact Finset.sum_congr rfl fun i _ ↦ e₂.sum_comp fun j ↦ (z.1 i * z.2 j) • x (i, j)
+
+/-- **Fubini for the double random norm.** The double random norm is the Lˢ norm, over the row
+coefficients `a`, of the random norms of the row random sums `j ↦ ∑ i, a i • x (i, j)`, at every
+exponent. -/
+theorem doubleNorm_eq_eLpNorm_lawNorm [SigmaFinite ν] (x : ι × κ → E) :
+    doubleNorm ν s x = eLpNorm (fun a : ι → 𝕜 ↦ lawNorm ν s fun j ↦ ∑ i, a i • x (i, j)) s
+      (Measure.pi fun _ : ι ↦ ν) := by
+  rw [doubleNorm_def, TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm
+    (stronglyMeasurable_sum_sum_mul_smul x).aestronglyMeasurable]
+  congr 1
+  funext a
+  rw [lawNorm_def]
+  congr 1
+  funext b
+  simp only [Finset.smul_sum, smul_smul]
+  rw [Finset.sum_comm]
+  simp only [mul_comm (b _)]
+
 variable [IsProbabilityMeasure ν]
 
 /-- Coefficients of modulus at most one bound the double random norm by the sum of the entry

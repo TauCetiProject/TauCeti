@@ -32,7 +32,7 @@ namespace MeasureTheory.Measure
 
 variable {𝕜 E ι κ : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
   [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι] [Fintype κ]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι] [Fintype κ]
   {ν : Measure 𝕜} {s : ℝ≥0∞}
 
 /-- Relabelling a finite tuple preserves its random norm for every coefficient law. -/
