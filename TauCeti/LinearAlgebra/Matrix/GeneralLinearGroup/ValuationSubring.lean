@@ -23,6 +23,8 @@ Basic valuation criteria relating `GL m A` and `GL m K` for a valuation subring 
   have valuation at most `1` lifts to a matrix over `A`.
 * `ValuationSubring.exists_map_eq_of_valuation_le_one_of_valuation_det_eq_one`: an element of
   `GL m K` with integral entries and determinant of valuation `1` lifts to `GL m A`.
+* `ValuationSubring.map_algebraMap_eq_map_subtype`: the map `GL m A → GL m K` along `algebraMap`
+  is the one along the inclusion `A.subtype`.
 * `ValuationSubring.valuation_det_map_eq_one`: the image of any element of `GL m A` in `GL m K`
   has determinant of valuation `1`.
 * `Valuation.IsEquiv.map_mem_range_map_algebraMap_iff`: pullback characterization of `GL m B`
@@ -40,6 +42,11 @@ open Matrix
 namespace ValuationSubring
 
 variable {K : Type*} [Field K] (A : ValuationSubring K)
+
+/-- The map `GL m A → GL m K` along `algebraMap A K` is the map along the inclusion `A.subtype`. -/
+theorem map_algebraMap_eq_map_subtype {m : Type*} [Fintype m] [DecidableEq m] :
+    GeneralLinearGroup.map (n := m) (algebraMap A K) = GeneralLinearGroup.map A.subtype :=
+  congrArg _ (RingHom.ext A.algebraMap_apply)
 
 /-- A matrix over `K` whose entries all have valuation at most `1` lifts to a matrix over `A`. -/
 theorem exists_map_matrix_eq_of_valuation_le_one {m n : Type*} {M : Matrix m n K}

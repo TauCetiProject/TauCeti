@@ -99,18 +99,22 @@ end Chart
 
 variable {Omega : Set (WithLp 2 (ℝ × E))}
 
-/-- An open set with `C¹` local boundary graphs is a Lipschitz domain whenever the derivative
-norm at every chart centre is strictly below the same constant `L`.
+/-- A set with `C¹` local boundary graphs is a Lipschitz domain whenever the derivative norm at
+every chart centre is strictly below the same constant `L`. Openness of the set follows from the
+graphs.
 
 The graph functions need only be `C¹` at the centres, and need not be globally Lipschitz.
 Both the coordinates and the positive radii are allowed to depend on the boundary point. -/
-theorem isLipschitzDomainWith_of_contDiffAt (hOmega : IsOpen Omega)
+theorem isLipschitzDomainWith_of_contDiffAt
     (h : ∀ x ∈ frontier Omega,
       ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (a b : ℝ),
         e x = 0 ∧ 0 < a ∧ 0 < b ∧ φ 0 = 0 ∧ ContDiffAt ℝ 1 φ 0 ∧
           ‖fderiv ℝ φ 0‖₊ < L ∧
           ∀ z ∈ normalCylinder a b, (e.symm z ∈ Omega ↔ φ z.snd < z.fst)) :
     Omega.IsLipschitzDomainWith L := by
+  have hOmega : IsOpen Omega := (isLipschitzDomain_of_contDiffAt fun x hx ↦ by
+    obtain ⟨e, φ, a, b, hex, ha, hb, hφ0, hφ, -, hgraph⟩ := h x hx
+    exact ⟨e, φ, a, b, hex, ha, hb, hφ0, hφ, hgraph⟩).isOpen
   refine (isLipschitzDomainWith_iff ..).mpr ⟨hOmega, fun x hx ↦ ?_⟩
   obtain ⟨e, φ, a, b, hex, ha, hb, hφ0, hφ, hL, hgraph⟩ := h x hx
   obtain ⟨ψ, b', _, _, _, hchart⟩ :=
@@ -120,15 +124,14 @@ theorem isLipschitzDomainWith_of_contDiffAt (hOmega : IsOpen Omega)
 /-- In rigid coordinates tangent to a `C¹` boundary the local graph has derivative zero at
 the centre. Such boundary descriptions make the domain Lipschitz with any positive constant,
 by choosing the chart radii sufficiently small at each point. -/
-theorem isLipschitzDomainWith_of_contDiffAt_fderiv_eq_zero (hOmega : IsOpen Omega)
-    (hL : 0 < L)
+theorem isLipschitzDomainWith_of_contDiffAt_fderiv_eq_zero (hL : 0 < L)
     (h : ∀ x ∈ frontier Omega,
       ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (a b : ℝ),
         e x = 0 ∧ 0 < a ∧ 0 < b ∧ φ 0 = 0 ∧ ContDiffAt ℝ 1 φ 0 ∧
           fderiv ℝ φ 0 = 0 ∧
           ∀ z ∈ normalCylinder a b, (e.symm z ∈ Omega ↔ φ z.snd < z.fst)) :
     Omega.IsLipschitzDomainWith L := by
-  apply isLipschitzDomainWith_of_contDiffAt hOmega
+  apply isLipschitzDomainWith_of_contDiffAt
   intro x hx
   obtain ⟨e, φ, a, b, hex, ha, hb, hφ0, hφ, hdφ, hgraph⟩ := h x hx
   exact ⟨e, φ, a, b, hex, ha, hb, hφ0, hφ, by simpa only [hdφ, nnNorm_zero] using hL,

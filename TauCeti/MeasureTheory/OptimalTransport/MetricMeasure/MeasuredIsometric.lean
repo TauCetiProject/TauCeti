@@ -24,9 +24,9 @@ not be onto, nor an isometry of the supports as in the Gromov–Prokhorov theory
 `IsometryEquiv.areMeasuredIsometric_map` identifies a measure with its image under an isometric
 bijection. On Borel spaces it is an
 equivalence relation and carries supports (open sets of the source need only be measurable); it
-always carries probability measures and diameters; and for nonempty compact spaces it implies
-equality of Gromov–Hausdorff classes. On Borel spaces, point masses are identified exactly when an
-isometric bijection of the carriers matches their atoms
+always carries probability measures, measures of full support and diameters; and for nonempty
+compact spaces it implies equality of Gromov–Hausdorff classes. On Borel spaces, point masses are
+identified exactly when an isometric bijection of the carriers matches their atoms
 (`TauCeti.areMeasuredIsometric_dirac_dirac_iff`; again, open sets of the source need only be
 measurable).
 -/
@@ -106,6 +106,15 @@ theorem AreMeasuredIsometric.isProbabilityMeasure [MetricSpace X] [MeasurableSpa
   obtain ⟨e, he⟩ := h
   rw [← he.map_eq]
   infer_instance
+
+/-- If the first of two measured-isometric spaces carries a measure of full support, so does the
+second. For the converse, `TauCeti.AreMeasuredIsometric.symm` needs Borel spaces. -/
+theorem AreMeasuredIsometric.isOpenPosMeasure [MetricSpace X] [MeasurableSpace X] [MetricSpace Y]
+    [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y} (h : AreMeasuredIsometric μ ν)
+    [μ.IsOpenPosMeasure] : ν.IsOpenPosMeasure := by
+  obtain ⟨e, he⟩ := h
+  exact ⟨fun U hU hne h0 ↦ (hU.preimage e.continuous).measure_ne_zero μ
+    (hne.preimage e.surjective) (he.quasiMeasurePreserving.preimage_null h0)⟩
 
 /-- A measured isometry maps the support of the first measure onto the support of the second,
 when open sets of the source are measurable and the target is a Borel space. -/

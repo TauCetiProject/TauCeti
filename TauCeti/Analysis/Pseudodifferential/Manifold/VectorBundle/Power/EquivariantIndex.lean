@@ -210,12 +210,9 @@ theorem IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_eq
   have hAπ := hQe.isEquivariant_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ
     b hψ hρψ hd Φ Φ hμG hQ hΦ hQG
   -- The domain of the realization of `P`, `H^m(M; E)`, is that of `A^σ`, `H^{σ d}(M; E)`.
-  have hdom : R.domain = (A.posPow hA h σ).domain := by
-    ext f
-    rw [mem_domain_sectionChartSobolevRealization_iff,
-      hQe.domain_posPow_sectionChartSobolevRealization hA h hpos hQ hker σ, LinearMap.mem_range]
-    exact Set.ext_iff.1 (range_sectionChartSobolevToLpSection_congr he ψ t ρ hρ b hμ hψ hρψ hσ.symm
-      hm (mul_nonneg σ.coe_nonneg hd)) f
+  have hdom : R.domain = (A.posPow hA h σ).domain :=
+    ((posPow_domain σ).trans
+      (hQe.range_negPow_eq_domain_sectionChartSobolevRealization hA h hpos hQ hker hσ)).symm
   set eq := negPowGraphSpaceEquiv hAπ hpos hker (hPe.isClosed_sectionChartSobolevRealization hμ he
     ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm hP) hR hdom
   have hF : (graphSndIntertwiningMap hR).toContinuousLinearMap.IsFredholm := by
