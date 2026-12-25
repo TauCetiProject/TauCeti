@@ -227,12 +227,12 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_subseq_off_finset_contin
         (∫ y in univ ×ˢ Ico 0 1,
             ω.floerEnergyDensity (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) v y) +
           ∑ z ∈ Z, m z ≤ E₀ ∧
-        ∀ z ∈ Z, ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M)
-          (J' : SmoothAlmostComplexStructure I M), StrictMono ψ ∧
+        ∀ z ∈ Z, ∃ J' : SmoothAlmostComplexStructure I M, (∀ x v, J z x v = J' x v) ∧
+          ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M), StrictMono ψ ∧
           (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
           TendstoLocallyUniformly (fun n y ↦ e (u (φ (ψ n)) (c' n + ε n • y)))
             (fun y ↦ e (b (Complex.equivRealProdCLM.symm y : ℂ))) atTop ∧
-          (∀ x v, J z x v = J' x v) ∧ ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
+          ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
           IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J' b ∧
           sphereIntegral ω.val (b OnePoint.infty)
             (HomotopyGroup.map ⟨b, hb.continuous⟩ rfl ⟦riemannSphereSquare⟧) ∈ Icc (κ z) (m z) :=
