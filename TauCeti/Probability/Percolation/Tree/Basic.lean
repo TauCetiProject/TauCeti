@@ -18,6 +18,10 @@ these edges are open independently with probability `p`. The root cluster consis
 vertices whose non-root prefixes are all open, and `T.percolationProb p` is the probability
 that this cluster is infinite.
 
+A vertex lies in the root cluster exactly when the finite set of its nonempty prefixes is open.
+Membership is computed along both constructors of words: appending a letter to a vertex asks for
+one more open edge, and prepending one passes to the cluster of a subtree at a child of the root.
+
 The cluster is prefix-closed and is infinite exactly when it reaches every generation.
 Consequently the probabilities of reaching successive generations decrease to the percolation
 probability. The monotone coupling of Bernoulli random sets makes this probability increasing
@@ -76,6 +80,61 @@ theorem mem_rootCluster_of_prefix (hxy : x <+: y) (hy : y ∈ T.rootCluster ω) 
   obtain ⟨z, rfl⟩ := hxy
   simpa only [List.take_append_of_le_length hkx] using
     hyω k hk1 (hkx.trans (by simp))
+
+/-- A child belongs to the root cluster exactly when its parent does and the edge between them is
+an open edge of the tree. -/
+@[simp] theorem append_singleton_mem_rootCluster_iff {j : ℕ} :
+    x ++ [j] ∈ T.rootCluster ω ↔
+      x ∈ T.rootCluster ω ∧ T.IsVertex (x ++ [j]) ∧ x ++ [j] ∈ ω := by
+  constructor
+  · intro h
+    obtain ⟨hT, hω⟩ := mem_rootCluster_iff.1 h
+    exact ⟨mem_rootCluster_of_prefix (List.prefix_append x [j]) h, hT,
+      by simpa only [List.take_length] using hω (x ++ [j]).length (by simp) le_rfl⟩
+  · rintro ⟨hx, hT, hω⟩
+    refine mem_rootCluster_iff.2 ⟨hT, fun k hk1 hk2 ↦ ?_⟩
+    rcases hk2.lt_or_eq with hk | rfl
+    · have hkx : k ≤ x.length := by simpa [Nat.lt_succ_iff] using hk
+      rw [List.take_append_of_le_length hkx]
+      exact (mem_rootCluster_iff.1 hx).2 k hk1 hkx
+    · rwa [List.take_length]
+
+/-- The part of the root cluster below the child `[j]` of the root is the root cluster of the
+subtree at `[j]`, for the configuration read below `[j]`, when the edge to `[j]` is open. -/
+theorem cons_mem_rootCluster_iff {j : ℕ} :
+    j :: x ∈ T.rootCluster ω ↔
+      T.IsVertex [j] ∧ [j] ∈ ω ∧ x ∈ (T.child j).rootCluster {y | j :: y ∈ ω} := by
+  induction x using List.reverseRecOn with
+  | nil => simpa using append_singleton_mem_rootCluster_iff (T := T) (ω := ω) (x := []) (j := j)
+  | append_singleton x k ih =>
+    rw [← List.cons_append, append_singleton_mem_rootCluster_iff, ih,
+      append_singleton_mem_rootCluster_iff, List.cons_append, isVertex_cons (u := x ++ [k]),
+      isVertex_singleton, Set.mem_ofPred_eq]
+    tauto
+
+/-- The nonempty prefixes of a vertex, which are the edges of the path joining it to the root, are
+edges of the tree. -/
+theorem IsVertex.coe_image_take_subset (hx : T.IsVertex x) :
+    ((Finset.Icc 1 x.length).image x.take : Set (List ℕ)) ⊆ {y | T.IsVertex y ∧ y ≠ []} := by
+  intro y hy
+  obtain ⟨k, hk, rfl⟩ := Finset.mem_image.1 hy
+  obtain ⟨hk1, hk2⟩ := Finset.mem_Icc.1 hk
+  exact ⟨IsVertex.of_prefix (List.take_prefix k x) hx,
+    List.length_pos_iff.1 (by simp [hk2]; omega)⟩
+
+/-- A vertex belongs to the root cluster exactly when the finite set of its nonempty prefixes is
+open. -/
+theorem mem_rootCluster_iff_coe_image_take_subset :
+    x ∈ T.rootCluster ω ↔
+      T.IsVertex x ∧ ((Finset.Icc 1 x.length).image x.take : Set (List ℕ)) ⊆ ω := by
+  simp [mem_rootCluster_iff, Set.subset_def]
+
+/-- The root cluster depends only on which edges of the tree are open. -/
+@[simp] theorem rootCluster_inter_setOf_isVertex_ne_nil :
+    T.rootCluster (ω ∩ {x | T.IsVertex x ∧ x ≠ []}) = T.rootCluster ω := by
+  ext x
+  simp only [mem_rootCluster_iff_coe_image_take_subset, Set.subset_inter_iff]
+  exact and_congr_right fun hx ↦ and_iff_left hx.coe_image_take_subset
 
 /-- The root cluster grows when more edges are opened. -/
 theorem rootCluster_mono (hω : ω ⊆ ω') : T.rootCluster ω ⊆ T.rootCluster ω' := by

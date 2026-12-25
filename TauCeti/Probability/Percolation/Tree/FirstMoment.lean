@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Percolation.Tree.Basic
 public import TauCeti.Combinatorics.Tree.Cutset
+import TauCeti.Data.List.Infix
 
 /-!
 # The first-moment cutset bound for tree percolation
@@ -33,37 +34,15 @@ variable {T : LocallyFiniteTree}
 
 /-- A vertex at depth `n` is connected to the root with probability `p ^ n`. -/
 theorem percolationLaw_mem_rootCluster (p : I) {x : List ℕ} (hx : T.IsVertex x) :
-    T.percolationLaw p {ω | x ∈ T.rootCluster ω} =
-      ENNReal.ofReal p ^ x.length := by
-  classical
-  let F := (Finset.Icc 1 x.length).image (fun k ↦ x.take k)
-  have hF : (F : Set (List ℕ)) ⊆ {y | T.IsVertex y ∧ y ≠ []} := by
-    intro y hy
-    obtain ⟨k, hk, rfl⟩ := Finset.mem_image.1 hy
-    obtain ⟨hk1, hk2⟩ := Finset.mem_Icc.1 hk
-    exact ⟨IsVertex.of_prefix (List.take_prefix k x) hx,
-      List.length_pos_iff.1 (by simp [hk2]; omega)⟩
-  have hcard : F.card = x.length := by
-    rw [Finset.card_image_of_injOn]
-    · simp
-    · intro a ha b hb hab
-      have ha' := Finset.mem_Icc.1 ha
-      have hb' := Finset.mem_Icc.1 hb
-      have := congrArg List.length hab
-      simp only [List.length_take] at this
-      omega
-  have hevent : {ω | x ∈ T.rootCluster ω} = {ω | (F : Set (List ℕ)) ⊆ ω} := by
-    ext ω
-    simp only [mem_rootCluster_iff, hx, true_and, Set.mem_ofPred_eq, Set.subset_def,
-      Finset.mem_coe, F, Finset.mem_image, Finset.mem_Icc]
-    constructor
-    · intro h y hy
-      obtain ⟨k, hk, rfl⟩ := hy
-      exact h k hk.1 hk.2
-    · intro h k hk1 hk2
-      exact h _ ⟨k, ⟨hk1, hk2⟩, rfl⟩
-  rw [hevent, percolationLaw_def, setBernoulli_setOf_subset p hF, hcard]
-  rw [← unitInterval.coe_toNNReal p, ENNReal.ofReal_coe_nnreal]
+    T.percolationLaw p {ω | x ∈ T.rootCluster ω} = (toNNReal p : ℝ≥0∞) ^ x.length := by
+  simp only [mem_rootCluster_iff_coe_image_take_subset, hx, true_and]
+  rw [percolationLaw_def, setBernoulli_setOf_subset p hx.coe_image_take_subset,
+    List.card_image_take_Icc]
+
+/-- A vertex at depth `n` is connected to the root with probability `p ^ n`. -/
+theorem percolationLaw_real_mem_rootCluster (p : I) {x : List ℕ} (hx : T.IsVertex x) :
+    (T.percolationLaw p).real {ω | x ∈ T.rootCluster ω} = (p : ℝ) ^ x.length := by
+  simp [measureReal_def, percolationLaw_mem_rootCluster p hx]
 
 /-- Every infinite root cluster meets every cutset. -/
 theorem IsCutset.exists_mem_rootCluster {C : Set (List ℕ)} (hC : T.IsCutset C)
@@ -88,6 +67,8 @@ theorem ofReal_percolationProb_le_cutset (T : LocallyFiniteTree) (p : I) :
     obtain ⟨x, hxC, hxω⟩ := hC.exists_mem_rootCluster hω
     exact Set.mem_iUnion.2 ⟨⟨x, hxC⟩, hxω⟩
   refine (measure_mono hsub).trans ((measure_iUnion_le _).trans ?_)
-  exact tsum_le_tsum fun x ↦ (percolationLaw_mem_rootCluster p (hC.isVertex x.property)).le
+  refine tsum_le_tsum fun x ↦ ?_
+  rw [percolationLaw_mem_rootCluster p (hC.isVertex x.property), ← ENNReal.ofReal_coe_nnreal,
+    unitInterval.coe_toNNReal]
 
 end TauCeti.LocallyFiniteTree
