@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.Integral
 public import TauCeti.MeasureTheory.Group.Convolution.Power
+import TauCeti.Algebra.Order.Hom.GroupNorm
 import Mathlib.MeasureTheory.Group.IntegralConvolution
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.Sequences
@@ -17,8 +18,8 @@ import Mathlib.Topology.Sequences
 Let `μ` be a probability measure on a countable discrete group `Γ`, the step law of the random
 walk that multiplies its position on the right by independent steps of law `μ`, so that started
 at the identity its position at time `n` has law `μ^{*n} = μ.mconvolutionPower n`. Let `ℓ` be a
-symmetric subadditive function on `Γ` (for instance a word length) with finite moments under
-every `μ^{*n}`. Karlsson and Ledrappier showed that the linear drift of `ℓ` along the walk is
+symmetric subadditive function on `Γ` (for instance a word length) with finite first moment
+`∫ ℓ dμ`. Karlsson and Ledrappier showed that the linear drift of `ℓ` along the walk is
 carried by a function `φ` with `|φ (a * b) - φ b| ≤ ℓ a`: the expected increment of `φ` along one
 step from any point is the constant `∫ φ dμ`, and this constant is a limit point of the averaged
 expected lengths `E ℓ(X_n) / n = (∫ ℓ dμ^{*n}) / n`.
@@ -52,7 +53,7 @@ property has speed `0`.
 
 public section
 
-open Filter Topology Finset
+open Filter Topology Finset TauCeti
 
 namespace MeasureTheory.Measure
 
@@ -70,14 +71,6 @@ private noncomputable def incr (μ : Measure Γ) (ℓ : Γ → ℝ) (k : ℕ) (a
 private noncomputable def ces (μ : Measure Γ) (ℓ : Γ → ℝ) (n : ℕ) (a : Γ) : ℝ :=
   (n : ℝ)⁻¹ * ∑ k ∈ range n, incr μ ℓ k a
 
-omit [MeasurableSpace Γ] [DiscreteMeasurableSpace Γ] in
-private lemma abs_sub_le (hmul : ∀ a b, ℓ (a * b) ≤ ℓ a + ℓ b) (hinv : ∀ a, ℓ a⁻¹ = ℓ a)
-    (a x : Γ) : |ℓ (a * x) - ℓ x| ≤ ℓ a := by
-  have h := hmul a⁻¹ (a * x)
-  rw [inv_mul_cancel_left, hinv] at h
-  rw [abs_sub_le_iff]
-  constructor <;> linarith [hmul a x]
-
 variable [IsProbabilityMeasure μ] (hmul : ∀ a b, ℓ (a * b) ≤ ℓ a + ℓ b) (hinv : ∀ a, ℓ a⁻¹ = ℓ a)
 include hmul hinv
 
@@ -85,17 +78,19 @@ private lemma incr_mul_sub (k : ℕ) (a b : Γ) :
     incr μ ℓ k (a * b) - incr μ ℓ k b =
       ∫ x, (ℓ (a * (b * x)) - ℓ (b * x)) ∂μ.mconvolutionPower k := by
   have hb : Integrable (fun x ↦ ℓ (b * x) - ℓ x) (μ.mconvolutionPower k) :=
-    .of_bound Measurable.of_discrete.aestronglyMeasurable _ (ae_of_all _ (abs_sub_le hmul hinv b))
+    .of_bound Measurable.of_discrete.aestronglyMeasurable _
+      (ae_of_all _ (abs_map_mul_sub_le_of_map_mul_le_add hmul hinv b))
   have hab : Integrable (fun x ↦ ℓ (a * b * x) - ℓ x) (μ.mconvolutionPower k) :=
     .of_bound Measurable.of_discrete.aestronglyMeasurable _
-      (ae_of_all _ (abs_sub_le hmul hinv (a * b)))
+      (ae_of_all _ (abs_map_mul_sub_le_of_map_mul_le_add hmul hinv (a * b)))
   rw [incr, incr, ← integral_sub hab hb]
   simp only [mul_assoc, sub_sub_sub_cancel_right]
 
 private lemma abs_incr_mul_sub_le (k : ℕ) (a b : Γ) :
     |incr μ ℓ k (a * b) - incr μ ℓ k b| ≤ ℓ a := by
   have h := norm_integral_le_of_norm_le_const (μ := μ.mconvolutionPower k)
-    (ae_of_all _ fun x ↦ (Real.norm_eq_abs _).symm ▸ abs_sub_le hmul hinv a (b * x))
+    (ae_of_all _ fun x ↦
+      (Real.norm_eq_abs _).symm ▸ abs_map_mul_sub_le_of_map_mul_le_add hmul hinv a (b * x))
   rwa [probReal_univ, mul_one, Real.norm_eq_abs, ← incr_mul_sub hmul hinv] at h
 
 omit [DiscreteMeasurableSpace Γ] [IsProbabilityMeasure μ] hmul hinv in
@@ -139,13 +134,29 @@ private lemma integral_incr_mul [Countable Γ] (hℓ : Integrable ℓ μ) (k : �
       (ae_of_all _ (abs_incr_mul_sub_le hmul hinv k a))
   have hI := integrable_incr hmul hinv hℓ k
   have hF : Integrable (fun y ↦ ℓ (a * y) - ℓ y) (μ ∗ₘ μ.mconvolutionPower k) :=
-    .of_bound Measurable.of_discrete.aestronglyMeasurable _ (ae_of_all _ (abs_sub_le hmul hinv a))
+    .of_bound Measurable.of_discrete.aestronglyMeasurable _
+      (ae_of_all _ (abs_map_mul_sub_le_of_map_mul_le_add hmul hinv a))
   calc ∫ g, incr μ ℓ k (a * g) ∂μ
       = ∫ g, ((incr μ ℓ k (a * g) - incr μ ℓ k g) + incr μ ℓ k g) ∂μ := by simp
     _ = ∫ g, (incr μ ℓ k (a * g) - incr μ ℓ k g) ∂μ + ∫ g, incr μ ℓ k g ∂μ := integral_add hD hI
     _ = incr μ ℓ (k + 1) a + ∫ g, incr μ ℓ k g ∂μ := by
         simp_rw [incr_mul_sub hmul hinv]
         rw [incr, mconvolutionPower_succ', integral_mconv hF]
+
+/-- A symmetric subadditive function integrable under `μ` is integrable under every convolution
+power of `μ`, since `ℓ (x * y) ≤ ℓ x + ℓ y`. -/
+private lemma integrable_mconvolutionPower [Countable Γ] (hℓ : Integrable ℓ μ) (n : ℕ) :
+    Integrable ℓ (μ.mconvolutionPower n) := by
+  have h0 (a : Γ) : 0 ≤ ℓ a := (abs_nonneg _).trans
+    (abs_map_mul_sub_le_of_map_mul_le_add hmul hinv a 1)
+  induction n with
+  | zero => exact mconvolutionPower_zero μ ▸ integrable_dirac (by simp)
+  | succ n ih =>
+    rw [mconvolutionPower_succ', Measure.mconv, integrable_map_measure
+      Measurable.of_discrete.aestronglyMeasurable (by fun_prop)]
+    refine ((hℓ.comp_fst _).add (ih.comp_snd _)).mono'
+      (Measurable.of_discrete.comp measurable_mul).aestronglyMeasurable (ae_of_all _ fun p ↦ ?_)
+    simpa [abs_of_nonneg (h0 _)] using hmul p.1 p.2
 
 /-- The mean expected increment is the growth `E ℓ(X_{k+1}) - E ℓ(X_k)` of the expected length. -/
 private lemma integral_incr [Countable Γ] (hint : ∀ n, Integrable ℓ (μ.mconvolutionPower n))
@@ -157,7 +168,7 @@ private lemma integral_incr [Countable Γ] (hint : ∀ n, Integrable ℓ (μ.mco
   have hA : ∀ g, ∫ x, ℓ (g * x) ∂μ.mconvolutionPower k =
       incr μ ℓ k g + ∫ x, ℓ x ∂μ.mconvolutionPower k := fun g ↦ by
     rw [incr, ← integral_add (.of_bound Measurable.of_discrete.aestronglyMeasurable _
-      (ae_of_all _ (abs_sub_le hmul hinv g))) (hint k)]
+      (ae_of_all _ (abs_map_mul_sub_le_of_map_mul_le_add hmul hinv g))) (hint k)]
     simp
   have h := integral_mconv (μ := μ) (ν := μ.mconvolutionPower k)
     (by rw [← mconvolutionPower_succ']; exact hint (k + 1))
@@ -205,17 +216,17 @@ section Drift
 variable [Countable Γ]
 
 /-- **The Karlsson–Ledrappier function.** Let `μ` be a probability measure on a countable discrete
-group and `ℓ` a symmetric subadditive function, integrable under every convolution power of `μ`.
-There is a function `φ` with `φ 1 = 0` and `|φ (a * b) - φ b| ≤ ℓ a` whose expected increment along
-one step of the walk is the same constant `∫ φ dμ` from every point `a`, and this constant is a
-limit point of the averaged expected lengths `(∫ ℓ dμ^{*n}) / n`. -/
+group and `ℓ` a symmetric subadditive, `μ`-integrable function. There is a function `φ` with
+`φ 1 = 0` and `|φ (a * b) - φ b| ≤ ℓ a` whose expected increment along one step of the walk is the
+same constant `∫ φ dμ` from every point `a`, and this constant is a limit point of the averaged
+expected lengths `(∫ ℓ dμ^{*n}) / n`. -/
 theorem exists_forall_integral_mul_eq_add_integral (μ : Measure Γ) [IsProbabilityMeasure μ]
     (hmul : ∀ a b, ℓ (a * b) ≤ ℓ a + ℓ b) (hinv : ∀ a, ℓ a⁻¹ = ℓ a)
-    (hint : ∀ n, Integrable ℓ (μ.mconvolutionPower n)) :
+    (hℓ : Integrable ℓ μ) :
     ∃ φ : Γ → ℝ, φ 1 = 0 ∧ (∀ a b, |φ (a * b) - φ b| ≤ ℓ a) ∧
       (∀ a, ∫ g, φ (a * g) ∂μ = φ a + ∫ g, φ g ∂μ) ∧
       MapClusterPt (∫ g, φ g ∂μ) atTop (fun n : ℕ ↦ (∫ g, ℓ g ∂μ.mconvolutionPower n) / n) := by
-  have hℓ : Integrable ℓ μ := by simpa using hint 1
+  have hint := integrable_mconvolutionPower hmul hinv hℓ
   -- The Cesàro averages lie in the compact set of functions bounded by `ℓ`, which is sequentially
   -- compact because `Γ` is countable.
   obtain ⟨φ, -, ψ, hψ, hlim⟩ :=
@@ -257,20 +268,19 @@ theorem exists_forall_integral_mul_eq_add_integral (μ : Measure Γ) [IsProbabil
     simpa using hmean.add (hψ'.mul_const (∫ g, ℓ g ∂μ.mconvolutionPower 0))
 
 /-- **Karlsson–Ledrappier.** Let `μ` be a probability measure on a countable discrete group and
-`ℓ` a symmetric subadditive function, integrable under every convolution power of `μ`. If the
-walk with step law `μ` has the Liouville property, that is, every bounded function `u` with
-`∫ u (x * g) dμ(g) = u x` for all `x` is constant, then there is an additive function `φ` with
+`ℓ` a symmetric subadditive, `μ`-integrable function. If the walk with step law `μ` has the
+Liouville property, that is, every bounded function `u` with `∫ u (x * g) dμ(g) = u x` for all
+`x` is constant, then there is an additive function `φ` with
 `|φ| ≤ ℓ` whose mean `∫ φ dμ` is a limit point of the averaged expected lengths
 `(∫ ℓ dμ^{*n}) / n`. -/
 theorem exists_hom_mapClusterPt_integral_of_liouville (μ : Measure Γ) [IsProbabilityMeasure μ]
     (hmul : ∀ a b, ℓ (a * b) ≤ ℓ a + ℓ b) (hinv : ∀ a, ℓ a⁻¹ = ℓ a)
-    (hint : ∀ n, Integrable ℓ (μ.mconvolutionPower n))
+    (hℓ : Integrable ℓ μ)
     (hL : ∀ u : Γ → ℝ, (∃ C, ∀ x, |u x| ≤ C) → (∀ x, ∫ g, u (x * g) ∂μ = u x) →
       ∀ x y, u x = u y) :
     ∃ φ : Γ → ℝ, (∀ a b, φ (a * b) = φ a + φ b) ∧ (∀ g, |φ g| ≤ ℓ g) ∧
       MapClusterPt (∫ g, φ g ∂μ) atTop (fun n : ℕ ↦ (∫ g, ℓ g ∂μ.mconvolutionPower n) / n) := by
-  obtain ⟨φ, hφ1, hbd, hstep, hcl⟩ := exists_forall_integral_mul_eq_add_integral μ hmul hinv hint
-  have hℓ : Integrable ℓ μ := by simpa using hint 1
+  obtain ⟨φ, hφ1, hbd, hstep, hcl⟩ := exists_forall_integral_mul_eq_add_integral μ hmul hinv hℓ
   have hφℓ (b : Γ) : |φ b| ≤ ℓ b := by simpa [hφ1] using hbd b 1
   have hφint (c : Γ) : Integrable (fun g ↦ φ (c * g)) μ :=
     ((integrable_const (ℓ c)).add hℓ).mono' Measurable.of_discrete.aestronglyMeasurable
@@ -287,16 +297,16 @@ theorem exists_hom_mapClusterPt_integral_of_liouville (μ : Measure Γ) [IsProba
   linarith
 
 /-- **Karlsson–Ledrappier, symmetric case.** Let `μ` be a probability measure on a countable
-discrete group, invariant under inversion, and `ℓ` a symmetric subadditive function, integrable
-under every convolution power of `μ`. If the walk with step law `μ` has the Liouville property,
-then `0` is a limit point of the averaged expected lengths `(∫ ℓ dμ^{*n}) / n`. -/
+discrete group, invariant under inversion, and `ℓ` a symmetric subadditive, `μ`-integrable
+function. If the walk with step law `μ` has the Liouville property, then `0` is a limit point of
+the averaged expected lengths `(∫ ℓ dμ^{*n}) / n`. -/
 theorem mapClusterPt_zero_integral_div_of_liouville (μ : Measure Γ) [IsProbabilityMeasure μ]
     [μ.IsInvInvariant] (hmul : ∀ a b, ℓ (a * b) ≤ ℓ a + ℓ b) (hinv : ∀ a, ℓ a⁻¹ = ℓ a)
-    (hint : ∀ n, Integrable ℓ (μ.mconvolutionPower n))
+    (hℓ : Integrable ℓ μ)
     (hL : ∀ u : Γ → ℝ, (∃ C, ∀ x, |u x| ≤ C) → (∀ x, ∫ g, u (x * g) ∂μ = u x) →
       ∀ x y, u x = u y) :
     MapClusterPt 0 atTop (fun n : ℕ ↦ (∫ g, ℓ g ∂μ.mconvolutionPower n) / n) := by
-  obtain ⟨φ, hadd, -, hcl⟩ := exists_hom_mapClusterPt_integral_of_liouville μ hmul hinv hint hL
+  obtain ⟨φ, hadd, -, hcl⟩ := exists_hom_mapClusterPt_integral_of_liouville μ hmul hinv hℓ hL
   have hφinv (g : Γ) : φ g⁻¹ = -φ g := by
     have h1 : φ 1 = 0 := by simpa using hadd 1 1
     have h := hadd g⁻¹ g
