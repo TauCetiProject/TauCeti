@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.MassFunction
-public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
-public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.Asymptotics.RegularVariation.Laplace
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Kernel
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Measure.Interval
@@ -22,11 +19,9 @@ a finite measure the two add up to the total mass. For the law `F` of a nonnegat
 `X`, `tailFn F x = P(X > x)`.
 
 The Laplace transform of a finite measure is determined by its tail through
-`μ(ℝ≥0) - μ̂(t) = t ∫₀^∞ μ((v, ∞)) e^{-tv} dv`. When the tail of a probability measure `F` is
-regularly varying with index `-α`, `α < 1`, this identity and the Abelian theorem for regularly
-varying functions give `1 - F̂(s) ∼ Γ(1 - α) F((1/s, ∞))` as `s ↓ 0`. This is the estimate behind
-the asymptotics of the renewal function of a law with infinite mean, and behind the stable limit
-of sums of such laws.
+`μ(ℝ≥0) - μ̂(t) = t ∫₀^∞ μ((v, ∞)) e^{-tv} dv`. For a regularly varying tail, this identity gives
+the Abelian estimate `TauCeti.tendsto_one_sub_laplaceTransform_div_tailFn` in
+`TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction`.
 
 ## Main definitions
 
@@ -41,14 +36,9 @@ of sums of such laws.
   and tends to zero at `∞`.
 * `TauCeti.laplaceTransform_eq_sub_mul_integral_tailFn`: the Laplace transform in terms of the
   tail.
-* `TauCeti.tendsto_one_sub_laplaceTransform_div_tailFn`: **the Abelian estimate**
-  `(1 - F̂(s)) / F((1/s, ∞)) → Γ(1 - α)` as `s ↓ 0`, for a regularly varying tail of index `-α`
-  with `α < 1`.
 
 ## References
 
-* N. H. Bingham, C. M. Goldie and J. L. Teugels, *Regular Variation*, Encyclopedia of
-  Mathematics and its Applications 27, Cambridge University Press, 1987, §8.1.
 * W. Feller, *An Introduction to Probability Theory and Its Applications*, volume II,
   second edition, Wiley, 1971, §XIII.5.
 -/
@@ -169,24 +159,5 @@ theorem laplaceTransform_eq_sub_mul_integral_tailFn (μ : Measure ℝ≥0) [IsFi
       (integrableOn_massFunction_mul_exp_neg_mul ht (integrable_exp_neg_mul μ ht.le)),
     integral_const_mul, hint, mul_sub, mul_left_comm, mul_inv_cancel₀ ht.ne', mul_one,
     sub_sub_cancel]
-
-/-- **The Abelian estimate.** If the tail of a probability measure `F` on `ℝ≥0` is regularly
-varying with index `-α`, `α < 1`, then `(1 - F̂(s)) / F((1/s, ∞)) → Γ(1 - α)` as `s ↓ 0`. -/
-theorem tendsto_one_sub_laplaceTransform_div_tailFn (F : Measure ℝ≥0) [IsProbabilityMeasure F]
-    {α : ℝ} (hα : α < 1) (hF : IsRegularlyVarying (-α) (tailFn F)) :
-    Tendsto (fun s ↦ (1 - laplaceTransform F s) / tailFn F s⁻¹) (𝓝[>] 0)
-      (𝓝 (Real.Gamma (1 - α))) := by
-  have hint (x : ℝ) : IntegrableOn (tailFn F) (Ioc 0 x) :=
-    (((antitone_tailFn F).antitoneOn _).integrableOn_isCompact isCompact_Icc).mono_set
-      Ioc_subset_Icc_self
-  have hlim := (hF.tendsto_integral_mul_exp_neg_div_div_mul (measurable_tailFn F) hint
-    (by linarith)).comp tendsto_inv_nhdsGT_zero
-  rw [neg_add_eq_sub] at hlim
-  refine hlim.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with s (hs : 0 < s)
-  simp only [Function.comp_apply, div_inv_eq_mul]
-  rw [laplaceTransform_eq_sub_mul_integral_tailFn F hs, probReal_univ, sub_sub_cancel]
-  simp_rw [mul_comm _ s]
-  field_simp
 
 end TauCeti
