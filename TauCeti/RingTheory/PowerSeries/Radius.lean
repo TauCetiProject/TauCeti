@@ -59,6 +59,8 @@ geometric bound on the coefficients of `g` to those of `f`. The same holds for u
 * `PowerSeries.radius_eq_liminf` and `PowerSeries.radius_inv_eq_limsup`: the Cauchy–Hadamard
   formula.
 * `PowerSeries.radius_map`: isometric coefficient maps preserve the radius.
+* `PowerSeries.min_radius_le_radius_sub` and `PowerSeries.inf_radius_le_radius_sum`: differences
+  and finite sums have radius at least the smallest radius of their terms.
 * `PowerSeries.radius_mk_pow`: over a ring with multiplicative norm, the geometric series
   `∑ aⁿ Xⁿ` has radius `‖a‖⁻¹`.
 * `PowerSeries.radius_pos_of_derivative_eq_mul` and
@@ -226,6 +228,20 @@ theorem min_radius_le_radius_add (f g : R⟦X⟧) : min f.radius g.radius ≤ (f
   have hg := isRestricted_of_lt_radius (f := g) (r := r) (by simpa using (lt_min_iff.mp hr).2)
   simpa using le_radius_of_isRestricted (hf.add hg)
 
+/-- The radius of a difference is at least the smaller of the two radii. -/
+theorem min_radius_le_radius_sub (f g : R⟦X⟧) : min f.radius g.radius ≤ (f - g).radius := by
+  simpa [sub_eq_add_neg] using min_radius_le_radius_add f (-g)
+
+/-- The radius of a finite sum is at least the smallest of the radii of its terms. -/
+theorem inf_radius_le_radius_sum {ι : Type*} (s : Finset ι) (f : ι → R⟦X⟧) :
+    s.inf (fun i ↦ (f i).radius) ≤ (∑ i ∈ s, f i).radius := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    rw [Finset.inf_insert, Finset.sum_insert hi]
+    exact (inf_le_inf_left _ ih).trans (min_radius_le_radius_add _ _)
+
 /-- The radius of a product is at least the smaller of the two radii. -/
 theorem min_radius_le_radius_mul (f g : R⟦X⟧) : min f.radius g.radius ≤ (f * g).radius := by
   refine ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_
@@ -303,13 +319,15 @@ theorem radius_pos_of_derivative_eq_mul (hg : 0 < g.radius) (h : d⁄dX f = g * 
           gcongr
       _ = B * (‖coeff 0 f‖ * (M : ℝ) ^ n) := by rw [← hij, pow_add]; ring
   have hsum := (norm_sum_le _ _).trans (Finset.sum_le_sum hterm)
-  rw [← hrec, Finset.sum_const, Finset.Nat.card_antidiagonal, nsmul_eq_mul, norm_zsmul ℚ,
-    Int.cast_natCast, ← Rat.norm_cast_real, Rat.cast_natCast, Real.norm_natCast] at hsum
+  have hnorm : ‖((n + 1 : ℕ) : ℤ) • coeff (n + 1) f‖ = (n + 1) * ‖coeff (n + 1) f‖ := by
+    rw [norm_zsmul ℚ]
+    simp [← Rat.norm_cast_real, (Nat.cast_add_one_pos n).le]
+  rw [← hrec, hnorm] at hsum
   have hn : (0 : ℝ) < n + 1 := by positivity
   rw [pow_succ]
   calc ‖coeff (n + 1) f‖ ≤ B * (‖coeff 0 f‖ * (M : ℝ) ^ n) := by
         refine le_of_mul_le_mul_left ?_ hn
-        simpa using hsum
+        simpa [Finset.Nat.card_antidiagonal] using hsum
     _ ≤ ‖coeff 0 f‖ * ((M : ℝ) ^ n * M) := by
         rw [mul_comm B, mul_assoc]
         gcongr

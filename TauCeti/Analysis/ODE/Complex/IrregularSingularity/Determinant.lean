@@ -74,7 +74,8 @@ theorem IsFormalGauge.X_pow_mul_derivative_det (hT : IsFormalGauge r A B T) :
     rw [hmap, isFormalGauge_iff.1 hT, Matrix.mul_neg, Matrix.neg_mul, sub_neg_eq_add,
       neg_add_eq_sub]
   have h := D.leibniz_det_of_map_eq_mul_sub_mul hD
-  rwa [trace_neg, trace_neg, neg_sub_neg, mul_comm] at h
+  rw [smul_apply, smul_eq_mul, trace_neg, trace_neg, neg_sub_neg, mul_comm T.det] at h
+  exact h
 
 end CommRing
 
@@ -96,13 +97,11 @@ entries of `A` and `B` converge), then `det T` has positive radius. -/
 theorem IsFormalGauge.radius_det_pos_of_radius_diag_pos (hT : IsFormalGauge r A B T)
     (hdet : IsUnit T.det) (hA : ∀ i, 0 < (A i i).radius) (hB : ∀ i, 0 < (B i i).radius) :
     0 < T.det.radius := by
-  have hadd (f g : R⟦X⟧) (hf : 0 < f.radius) (hg : 0 < g.radius) : 0 < (f + g).radius :=
-    (lt_min hf hg).trans_le (min_radius_le_radius_add f g)
   have htrace (M : Matrix ι ι R⟦X⟧) (hM : ∀ i, 0 < (M i i).radius) : 0 < M.trace.radius :=
-    Finset.sum_induction _ (fun f : R⟦X⟧ ↦ 0 < f.radius) hadd (by simp) fun i _ ↦ hM i
-  refine hT.radius_det_pos hdet ?_
-  rw [sub_eq_add_neg, ← trace_neg]
-  exact hadd _ _ (htrace A hA) (htrace (-B) fun i ↦ by simpa using hB i)
+    ((Finset.lt_inf_iff ENNReal.zero_lt_top).2 fun i _ ↦ hM i).trans_le
+      (inf_radius_le_radius_sum _ _)
+  exact hT.radius_det_pos hdet <|
+    (lt_min (htrace A hA) (htrace B hB)).trans_le (min_radius_le_radius_sub _ _)
 
 end Normed
 
