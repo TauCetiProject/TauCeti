@@ -156,12 +156,9 @@ private theorem serreSum_braidImage_e_eq_zero_of_mem
   have hsub : ∀ k', q ^ D.symmetrizer k' - (q ^ D.symmetrizer k')⁻¹ ≠ 0 := fun k' =>
     sub_inv_ne_zero_of_quantumFactorial_ne_zero one_ne_zero (hfac k' 1)
   obtain ⟨x, hx⟩ := exists_positiveHalf_eq_of_mem_stringAlgebra hW
-  have hdeg := serreSumWithCoefficients_mem_graded (𝒜 := gradedPiece D q)
-    (x := fun l => braidImage D q i (.e l)) D
-    (serreCoefficients D q j) (braidImage_e_mem_gradedPiece (D := D) (q := q) i j)
-    (braidImage_e_mem_gradedPiece (D := D) (q := q) i l)
-  rw [← serreSum_eq_serreSumWithCoefficients, ← hx] at hdeg
-  rw [← hx]
+  have hdeg := serreSum_mem_graded (𝒜 := gradedPiece D q) (x := fun l => braidImage D q i (.e l))
+    D q (braidImage_e_mem_gradedPiece i j) (braidImage_e_mem_gradedPiece i l)
+  rw [← hx] at hdeg ⊢
   refine positiveHalf_eq_zero_of_mul_f_sub hsub ?_ hdeg fun k' => ?_
   · intro h0
     have := congrArg (· j) h0

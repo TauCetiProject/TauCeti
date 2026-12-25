@@ -307,8 +307,10 @@ theorem _root_.MeasureTheory.Martingale.isStronglyOrthogonal_stoppedProcess_sub_
   have hσ : IsStoppingTime ℱ σ := isStoppingTime_piecewise_const hst hA
   have hσt : ∀ ω, σ ω ≤ t :=
     piecewise_le (fun _ _ ↦ WithTop.coe_le_coe.2 hst) (fun _ _ ↦ le_rfl)
-  have hcσ : (range σ).Countable :=
-    (finite_range_ite finite_range_const finite_range_const).countable
+  have hcσ : (range σ).Countable := by
+    rw [range_piecewise]
+    exact ((finite_range_const.subset (image_subset_range _ _)).union
+      (finite_range_const.subset (image_subset_range _ _))).countable
   have hmin := hc.range_comp₂ hcσ min
   -- the value of `M^τ` at `σ` is `M_{τ ∧ σ}`, which is known at time `τ`
   have hξ : StronglyMeasurable[hτ.measurableSpace] (stoppedValue M fun ω ↦ min (τ ω) (σ ω)) :=

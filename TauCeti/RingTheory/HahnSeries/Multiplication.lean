@@ -73,7 +73,9 @@ each coefficient commutes with `c`. Over coefficients of characteristic zero, Ha
 characteristic zero (`HahnSeries.charZero`), since the constant series embed the coefficients; this
 is a theorem rather than an instance, to avoid a second `ℚ`-algebra structure on `ℚ⸨X⸩`. In the
 same way Hahn series inherit the characteristic exponent of their coefficients
-(`HahnSeries.expChar`).
+(`HahnSeries.expChar`), and a numeral that is invertible in the coefficients is invertible in the
+Hahn series (`HahnSeries.invertibleOfNat`), with the constant series of its inverse as inverse
+(`HahnSeries.invOf_ofNat`).
 -/
 
 public section
@@ -385,5 +387,16 @@ theorem charZero [NonAssocSemiring R] [CharZero R] : CharZero (HahnSeries Γ R) 
 since the constant series `C` embed the coefficients. -/
 instance expChar [NonAssocSemiring R] (p : ℕ) [ExpChar R p] : ExpChar (HahnSeries Γ R) p :=
   expChar_of_injective_ringHom (f := C) C_injective p
+
+/-- A numeral that is invertible in the coefficients is invertible in the Hahn series, with inverse
+the constant series of its inverse. -/
+noncomputable instance invertibleOfNat [NonAssocSemiring R] (n : ℕ) [n.AtLeastTwo]
+    [Invertible (ofNat(n) : R)] : Invertible (ofNat(n) : HahnSeries Γ R) :=
+  (Invertible.map (C : R →+* HahnSeries Γ R) ofNat(n)).copy _ (map_ofNat C n).symm
+
+/-- The inverse of a numeral in the Hahn series is the constant series of its inverse. -/
+@[simp]
+theorem invOf_ofNat [NonAssocSemiring R] (n : ℕ) [n.AtLeastTwo] [Invertible (ofNat(n) : R)] :
+    ⅟(ofNat(n) : HahnSeries Γ R) = C ⅟(ofNat(n) : R) := (rfl)
 
 end HahnSeries

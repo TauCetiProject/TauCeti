@@ -14,6 +14,7 @@ public import Mathlib.Algebra.Group.Finsupp
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 
 import Mathlib.Data.Finsupp.SMulWithZero
+import TauCeti.Algebra.Ring.SubOnePow
 
 /-!
 # Results about `p`-groups
@@ -55,6 +56,10 @@ that a homomorphism into a pro-`p` group kills their intersection.
 * `IsPGroup.dvd_index_subgroupOf`, `IsPGroup.natCast_index_subgroupOf_eq_zero`: the index
   `|P : Q ∩ P|` for a `p`-subgroup `P` not contained in `Q` is divisible by `p`, so vanishes in
   characteristic `p`.
+* `IsPGroup.coprime_relIndex_of_not_sq_dvd`: a nontrivial `p`-subgroup of a group whose order is
+  not divisible by `p ^ 2` has index prime to `p`.
+* `IsPGroup.of_isNilpotent_sub_one`: if `p = 0` in a ring, a subgroup of its units consisting of
+  unipotent elements is a `p`-group.
 * `TauCeti.disjoint_of_not_dvd_natCard_of_isPGroup`: a `p`-group meets a subgroup of order prime
   to `p` trivially.
 * `IsPGroup.subsingleton_of_coprime`, `IsAddPGroup.subsingleton_of_coprime`,
@@ -222,6 +227,29 @@ theorem _root_.IsPGroup.natCast_index_subgroupOf_eq_zero [Fact p.Prime] {R : Typ
     [AddMonoidWithOne R] [CharP R p] {Q P : Subgroup G}
     (hP : IsPGroup p P) (hPQ : ¬ P ≤ Q) : ((Q.subgroupOf P).index : R) = 0 :=
   (CharP.cast_eq_zero_iff R p _).2 (hP.dvd_index_subgroupOf hPQ)
+
+/-- **A nontrivial `p`-subgroup has index prime to `p` when `p ^ 2` does not divide the order.**
+If `H ≤ K` is a nontrivial `p`-subgroup and `p ^ 2` does not divide `|K|`, then `p` does not
+divide the relative index `|K : H|`. -/
+theorem _root_.IsPGroup.coprime_relIndex_of_not_sq_dvd [hp : Fact p.Prime] {H K : Subgroup G}
+    (hH : IsPGroup p H) (hH1 : H ≠ ⊥) (hHK : H ≤ K) (hK : ¬ p ^ 2 ∣ Nat.card K) :
+    (H.relIndex K).Coprime p := by
+  have : Finite K := Nat.finite_of_card_ne_zero fun h ↦ hK (h ▸ dvd_zero _)
+  have : Finite H := Finite.of_injective _ (Subgroup.inclusion_injective hHK)
+  have hpH : p ∣ Nat.card H :=
+    hH.card_eq_or_dvd.resolve_left fun h ↦ hH1 (Subgroup.card_eq_one.1 h)
+  refine Nat.Coprime.symm ((Nat.Prime.coprime_iff_not_dvd hp.out).2 fun hpi ↦ hK ?_)
+  rw [← H.relIndex_mul_card K, inf_of_le_left hHK, pow_two]
+  exact mul_dvd_mul hpi hpH
+
+/-- **Unipotent units form a `p`-group in characteristic `p`.** If `p = 0` in a ring `A`, a
+subgroup of `Aˣ` all of whose elements `u` have `u - 1` nilpotent is a `p`-group. -/
+theorem _root_.IsPGroup.of_isNilpotent_sub_one {A : Type*} [Ring A] (hp : (p : A) = 0)
+    {U : Subgroup Aˣ} (hU : ∀ u ∈ U, IsNilpotent ((u : A) - 1)) : IsPGroup p U := by
+  rintro ⟨u, hu⟩
+  obtain ⟨n, hn⟩ := exists_one_add_pow_eq_one_of_natCast_eq_zero hp (hU u hu)
+  refine ⟨n, Subtype.ext (Units.ext ?_)⟩
+  simpa using hn
 
 /-- A `p`-group meets a subgroup of order prime to `p` trivially. -/
 theorem disjoint_of_not_dvd_natCard_of_isPGroup [Fact p.Prime] {C Q : Subgroup G}

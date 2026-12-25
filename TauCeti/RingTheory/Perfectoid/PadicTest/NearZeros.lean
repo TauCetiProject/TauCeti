@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Submodule.NearZeros
-public import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt
+public import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Basic
 
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Perfectoid.PreTilt.NearZeros

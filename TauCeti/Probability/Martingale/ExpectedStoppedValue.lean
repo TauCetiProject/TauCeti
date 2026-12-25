@@ -74,7 +74,7 @@ theorem Martingale.integral_stoppedValue_eq_of_countable_range (hX : Martingale 
   have hconst {i j : ι} (hij : i ≤ j) : ∫ ω, X i ω ∂μ = ∫ ω, X j ω ∂μ := by
     simpa using hX.setIntegral_eq hij .univ
   have := hτ.sigmaFinite_stopping_time_of_countable_range (μ := μ) hc
-  rw [integral_congr_ae (hX.stoppedValue_ae_eq_condExp_of_countable_range_of_le_const hτ hc hT),
+  rw [integral_congr_ae (hX.stoppedValue_ae_eq_condExp_of_countable_range hτ hc hT),
     integral_condExp hτ.measurableSpace_le]
   obtain ⟨u, hTu, htu⟩ := exists_ge_ge T t
   exact (hconst hTu).trans (hconst htu).symm

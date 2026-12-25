@@ -313,6 +313,17 @@ theorem directSum.ι_desc {ι : Type t} [DecidableEq ι]
     directSum.ι.{t, v} X i ≫ directSum.desc.{t, v} f = f i :=
   EquivariantModuleCat.hom_ext <| LinearMap.ext fun x ↦ directSum.desc_hom_lof f i x
 
+variable (A Γ) in
+/-- Forget the action of `Γ`, retaining the underlying `A`-module and linear maps. -/
+-- Keep the carrier visible so that maps into and out of the underlying module apply to elements.
+@[expose, simps obj map]
+def forget : EquivariantModuleCat.{v} A Γ ⥤ ModuleCat.{v} A where
+  obj X := ModuleCat.of A X
+  map f := ModuleCat.ofHom f.hom
+
+instance : (forget.{v} A Γ).Faithful where
+  map_injective h := hom_ext (congrArg ModuleCat.Hom.hom h)
+
 /-! ### Equivariant modules as modules over the skew monoid algebra -/
 
 /-- An equivariant module is a left module over the skew monoid algebra `A ⋊ Γ`, with

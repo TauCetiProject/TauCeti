@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Measurable
 
 import TauCeti.Topology.Instances.NNReal.OrderIso
 import TauCeti.Topology.Order.Cadlag
+import TauCeti.Topology.Order.LeftRightLim
 
 /-!
 # Shift, stopping and concatenation of càdlàg paths
@@ -19,6 +20,9 @@ For a time `s` and half-line càdlàg paths `x` and `y`, this module defines the
 and the concatenation `TauCeti.Cadlag.concat s x y`, which follows `x` before `s` and then `y`
 restarted at `s`. The three formulas are càdlàg for all inputs, so no junk value is needed. Every
 path is the concatenation of its stopped path and its shift (`TauCeti.Cadlag.concat_stop_shift`).
+A concatenation is continuous at its cut time `s` exactly when `x` tends to `y 0` from the left
+at `s` (`TauCeti.Cadlag.continuousAt_coe_concat_iff`), so freezing `x` at its left limit at `s`
+removes the jump there.
 
 The three maps are Borel measurable for a second-countable state space, since each evaluation of
 an image is an evaluation of an input. They are continuous for the J1 topology at every path that
@@ -37,12 +41,17 @@ on paths stopped at arbitrarily large times (`TauCeti.Cadlag.tendsto_of_frequent
 
 * `TauCeti.Cadlag.shift`, `TauCeti.Cadlag.stop`, `TauCeti.Cadlag.concat`: the three maps.
 * `TauCeti.Cadlag.concat_stop_shift`: `concat s (stop s x) (shift s x) = x`.
+* `TauCeti.Cadlag.continuousAt_coe_concat_iff`: continuity of a concatenated path at the cut time.
+* `TauCeti.Cadlag.jumpSize_concat_of_lt`, `TauCeti.Cadlag.jumpSize_concat_of_tendsto`,
+  `TauCeti.Cadlag.jumpSize_concat_of_gt`: the jumps of a concatenation before, at and after the cut
+  time.
 * `TauCeti.Cadlag.measurable_shift`, `TauCeti.Cadlag.measurable_stop`,
   `TauCeti.Cadlag.measurable_concat`: Borel measurability.
 * `TauCeti.Cadlag.continuousAt_shift`, `TauCeti.Cadlag.continuousAt_stop`,
   `TauCeti.Cadlag.continuousAt_concat`: J1 continuity at paths continuous at the cut time.
 * `TauCeti.Cadlag.j1EDist_stop_le`, `TauCeti.Cadlag.tendsto_of_frequently_tendsto_stop`: the J1
   distance to a stopped path, and J1 convergence through stopped paths.
+* `TauCeti.Cadlag.tendsto_stop_atTop`: the stopped paths converge to the path.
 
 ## References
 
@@ -159,6 +168,27 @@ theorem stop_stop_self (s : ℝ≥0) (x : Cadlag E) : stop s (stop s x) = stop s
   ext t
   simp
 
+/-- Concatenating twice at the same time forgets the middle path. -/
+@[simp] theorem concat_concat_self (s : ℝ≥0) (x y z : Cadlag E) :
+    concat s (concat s x y) z = concat s x z := by
+  ext t
+  rcases lt_or_ge t s with h | h <;> simp [h]
+
+/-- The concatenation is continuous at the cut time exactly when the first path tends there, from
+the left, to the initial value of the second one. -/
+theorem continuousAt_coe_concat_iff :
+    ContinuousAt (concat s x y) s ↔ Tendsto x (𝓝[<] s) (𝓝 (y 0)) := by
+  rw [continuousAt_iff_continuous_left'_right',
+    and_iff_left ((concat s x y).isCadlag.isRightContinuous s), ContinuousWithinAt,
+    concat_apply_of_le le_rfl, tsub_self]
+  exact tendsto_congr' (eventually_nhdsWithin_of_forall fun _ ↦ concat_apply_of_lt)
+
+/-- Freezing a path at its left limit at `s` makes it continuous at `s`. -/
+@[simp] theorem continuousAt_coe_concat_const_leftLim (s : ℝ≥0) (x : Cadlag E) :
+    ContinuousAt (concat s x (const (Function.leftLim x s))) s := by
+  rw [continuousAt_coe_concat_iff, const_apply]
+  exact x.isCadlag.tendsto_nhdsLT_leftLim s
+
 /-- Continuing a path by the constant path at its value at `s` stops it at `s`. -/
 theorem concat_const_eq_stop (s : ℝ≥0) (x : Cadlag E) : concat s x (const (x s)) = stop s x := by
   ext t
@@ -167,6 +197,39 @@ theorem concat_const_eq_stop (s : ℝ≥0) (x : Cadlag E) : concat s x (const (x
   · simp [h]
 
 end Defs
+
+section JumpSize
+
+variable [PseudoMetricSpace E] {s t : ℝ≥0}
+
+/-- Before the cut time, the jumps of a concatenation are those of the first path. -/
+@[simp] theorem jumpSize_concat_of_lt (x y : Cadlag E) (h : t < s) :
+    (concat s x y).jumpSize t = x.jumpSize t := by
+  rw [jumpSize_eq_dist, jumpSize_eq_dist, concat_apply_of_lt h,
+    leftLim_congr fun _ hu ↦ concat_apply_of_lt (lt_of_le_of_lt hu h)]
+
+/-- After the cut time `s`, the jumps of a concatenation are those of the second path restarted at
+`s`. At `s` itself, see `TauCeti.Cadlag.jumpSize_concat_of_tendsto`. -/
+@[simp] theorem jumpSize_concat_of_gt (x y : Cadlag E) (h : s < t) :
+    (concat s x y).jumpSize t = y.jumpSize (t - s) := by
+  have hsub : Tendsto (· - s) (𝓝[<] t) (𝓝[<] (t - s)) :=
+    tendsto_nhdsWithin_iff.2 ⟨(continuous_sub_right s).continuousAt.mono_left nhdsWithin_le_nhds, by
+      filter_upwards [Ico_mem_nhdsLT h] with u hu using tsub_lt_tsub_right_of_le hu.1 hu.2⟩
+  have hlim : Tendsto (concat s x y) (𝓝[<] t) (𝓝 (Function.leftLim y (t - s))) :=
+    ((y.isCadlag.tendsto_nhdsLT_leftLim (t - s)).comp hsub).congr' <| by
+      filter_upwards [Ico_mem_nhdsLT h] with u hu using (concat_apply_of_le hu.1).symm
+  rw [jumpSize_eq_dist_of_tendsto (pos_of_gt h) hlim, concat_apply_of_le h.le, jumpSize_eq_dist]
+
+/-- If `x` tends to `e` from the left at the cut time `s > 0`, the jump of `concat s x y` at `s` is
+the distance from `e` to the initial value of `y`. -/
+theorem jumpSize_concat_of_tendsto {x : Cadlag E} {e : E} (hs : 0 < s)
+    (hx : Tendsto x (𝓝[<] s) (𝓝 e)) (y : Cadlag E) :
+    (concat s x y).jumpSize s = dist e (y 0) := by
+  have hlim : Tendsto (concat s x y) (𝓝[<] s) (𝓝 e) :=
+    hx.congr' (eventually_nhdsWithin_of_forall fun _ ht ↦ (concat_apply_of_lt ht).symm)
+  rw [jumpSize_eq_dist_of_tendsto hs hlim, concat_apply_of_le le_rfl, tsub_self]
+
+end JumpSize
 
 section Measurable
 
@@ -237,6 +300,11 @@ theorem tendsto_of_frequently_tendsto_stop {x : ι → Cadlag E} {y : Cadlag E}
         rw [j1EDist_comm]
         exact (j1EDist_stop_le s y).trans hsε
     _ = ε := ENNReal.add_thirds ε
+
+/-- The paths stopped at `s` converge to the path as `s → ∞`. -/
+theorem tendsto_stop_atTop (x : Cadlag E) : Tendsto (fun s ↦ stop s x) atTop (𝓝 x) :=
+  tendsto_of_frequently_tendsto_stop <| .of_forall fun T ↦ tendsto_const_nhds.congr' <|
+    (eventually_ge_atTop T).mono fun s hs ↦ by simp [min_eq_left hs]
 
 /-- Shifting by `s` is J1 continuous at every path continuous at `s`. -/
 theorem continuousAt_shift {x : Cadlag E} (hx : ContinuousAt x s) :

@@ -110,6 +110,11 @@ theorem isCGIterate_iff (hA : A.PosDef) :
   refine and_congr_right fun hx ↦ (hA.posSemidef.forall_energyNorm_sub_le_iff hx).trans ?_
   simp only [mulVec_sub_nonsing_inv_mulVec hA.isUnit _ b, dotProduct_neg, neg_eq_zero]
 
+/-- For the identity matrix, the first conjugate gradient iterate is the solution `b`. -/
+theorem isCGIterate_one_one (b x₀ : ι → 𝕜) : IsCGIterate 1 b x₀ 1 b := by
+  rw [isCGIterate_iff PosDef.one, one_mulVec, one_mulVec, sub_self]
+  exact ⟨self_mem_krylov one_pos, fun v _ ↦ dotProduct_zero _⟩
+
 /-- For positive definite `A`, the residual `b − A x` of the `k`-th conjugate gradient iterate is
 orthogonal to `K_k(A, b − A x₀)`. -/
 theorem IsCGIterate.star_dotProduct_residual_eq_zero (hA : A.PosDef)
