@@ -78,6 +78,7 @@ action of the loop group on the affine Kac–Moody algebra.
 
 * `Derivation.tangentDeriv_smul`, `Derivation.adConnection_smul`: the Leibniz rules.
 * `Derivation.tangentDeriv_lie`: the Leibniz rule for the bracket.
+* `Derivation.mapValue_tangentDeriv`: naturality in the coefficient algebra.
 * `Derivation.toConv_algEquivSelf_comp_tangentDeriv` and
   `Derivation.toConv_algEquivSelf_comp_adConnection`: the derivative of tangent vectors and the
   adjoint connection, read in the convolution algebra of maps `H → B`.
@@ -156,6 +157,24 @@ theorem tangentDeriv_smul (b : B) (x : Derivation R H (Bialgebra.CounitAlgebra R
   simp only [algEquivSelf_tangentDeriv_apply, algEquivSelf_derivation_smul_apply, add_apply,
     map_add, D.leibniz, smul_eq_mul]
   ring
+
+/-- Rescaling the derivation rescales the derivative of tangent vectors. -/
+@[simp]
+theorem smul_tangentDeriv (b : B) (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    (b • D).tangentDeriv x = b • D.tangentDeriv x := by
+  refine Derivation.ext fun a ↦ (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective ?_
+  rw [algEquivSelf_tangentDeriv_apply, algEquivSelf_derivation_smul_apply,
+    algEquivSelf_tangentDeriv_apply, smul_apply, smul_eq_mul]
+
+/-- **Naturality of the derivative of tangent vectors** in the coefficient algebra, along an algebra
+map `f : B → C` intertwining the derivations `D` of `B` and `D'` of `C`. -/
+theorem mapValue_tangentDeriv {C : Type*} [CommRing C] [Algebra R C] (f : B →ₐ[R] C)
+    (D' : Derivation R C C) (hf : ∀ b, D' (f b) = f (D b))
+    (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    mapValue f (D.tangentDeriv x) = D'.tangentDeriv (mapValue f x) := by
+  refine Derivation.ext fun a ↦ (Bialgebra.CounitAlgebra.algEquivSelf R H C).injective ?_
+  rw [mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map, algEquivSelf_tangentDeriv_apply,
+    algEquivSelf_tangentDeriv_apply, mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map, hf]
 
 /-- The derivative of a tangent vector, read in the coefficient algebra, is the composite with
 `D`. -/

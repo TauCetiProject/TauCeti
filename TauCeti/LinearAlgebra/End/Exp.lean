@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.LinearAlgebra.End.Basic
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import Mathlib.Algebra.Module.BigOperators
+import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.LinearAlgebra.Eigenspace.Zero
 import TauCeti.LinearAlgebra.End.TensorProduct
 import TauCeti.RingTheory.Nilpotent.Exp.Basic
@@ -67,6 +68,8 @@ commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
   `e^{(y + z) t} = e^{y t} e^{z t}`.
 * `Module.End.locallyNilpotentExp_eq_exp`: for nilpotent `f` the exponential is
   `IsNilpotent.exp f`.
+* `Module.End.locallyNilpotentExp_apply_eq_sum_of_mul_eq_add`: conjugating an operator by the
+  exponential of `f` applies the exponential series of its iterated commutators with `f`.
 * `AddMonoidHom.locallyNilpotentExp_biadditive_of_leibniz`: a Leibniz-compatible biadditive pairing
   intertwines the exponentials of locally nilpotent endomorphisms.
 * `Module.End.locallyNilpotentExp_mul_of_leibniz`: the exponential of a locally nilpotent
@@ -396,6 +399,65 @@ theorem AddMonoidHom.locallyNilpotentExp_biadditive_of_leibniz {R₁ R₂ R₃ M
   simpa [m] using key.symm
 
 namespace Module.End
+
+/-- **Conjugation by an exponential.** Let `f` be a locally nilpotent endomorphism and let
+`g 0, g 1, …` be the iterated commutators `g (i + 1) = f * g i - g i * f` of `f` with `g 0`. If the
+operators `g i` with `i ≥ k` kill all the vectors `fʲ x`, then
+`exp f (g 0 x) = (∑_{i < k} g i / i!) (exp f x)`. The iterated commutators need only be nilpotent on
+the orbit of `x`, not as operators. -/
+theorem locallyNilpotentExp_apply_eq_sum_of_mul_eq_add {R M : Type*} [Semiring R] [AddCommGroup M]
+    [Module R M] [Module ℚ M] (f : Module.End R M) (hf : ∀ x, ∃ n, (f ^ n) x = 0)
+    {g : ℕ → Module.End R M} (hg : ∀ i, f * g i = g (i + 1) + g i * f) {k : ℕ} {x : M}
+    (hk : ∀ i ≥ k, ∀ j, g i ((f ^ j) x) = 0) :
+    locallyNilpotentExp f hf (g 0 x) =
+      ∑ i ∈ range k, (i.factorial : ℚ)⁻¹ • g i (locallyNilpotentExp f hf x) := by
+  obtain ⟨m, hm⟩ := hf x
+  -- The binomial expansion of `f ^ n * g i`.
+  have hpow (n : ℕ) : ∀ i, f ^ n * g i =
+      ∑ p ∈ antidiagonal n, n.choose p.1 • (g (i + p.1) * f ^ p.2) := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      intro i
+      rw [Finset.sum_antidiagonal_choose_succ_nsmul (fun a b ↦ g (i + a) * f ^ b) n, pow_succ,
+        mul_assoc, hg, mul_add, ih, ← mul_assoc, ih, sum_mul, add_comm]
+      congr 1
+      · exact sum_congr rfl fun p hp ↦ by
+          rw [Nat.choose_symm_of_eq_add (mem_antidiagonal.1 hp).symm, add_assoc, add_comm 1]
+  let F (p : ℕ × ℕ) : M := (p.1.factorial : ℚ)⁻¹ • (p.2.factorial : ℚ)⁻¹ • g p.1 ((f ^ p.2) x)
+  have hF {p : ℕ × ℕ} (hp : p ∉ range k ×ˢ range m) : F p = 0 := by
+    rw [mem_product, mem_range, mem_range, not_and_or, not_lt, not_lt] at hp
+    rcases hp with hp | hp
+    · simp [F, hk _ hp]
+    · simp [F, pow_map_zero_of_le hp hm]
+  have hterm (n : ℕ) : (n.factorial : ℚ)⁻¹ • (f ^ n) (g 0 x) = ∑ p ∈ antidiagonal n, F p := by
+    rw [← mul_apply_eq_comp, hpow, LinearMap.sum_apply, smul_sum]
+    refine sum_congr rfl fun p hp ↦ ?_
+    rw [← mem_antidiagonal.1 hp, zero_add, LinearMap.smul_apply, mul_apply_eq_comp,
+      ← Nat.cast_smul_eq_nsmul ℚ, smul_smul]
+    simp only [F, smul_smul]
+    congr 1
+    rw [Nat.cast_add_choose ℚ]
+    field_simp
+  have hzero : (f ^ (k + m)) (g 0 x) = 0 := by
+    have h := hterm (k + m)
+    rw [sum_eq_zero fun p hp ↦ hF ?_, smul_eq_zero_iff_right (by positivity)] at h
+    · exact h
+    · have := mem_antidiagonal.1 hp
+      simp only [mem_product, mem_range]
+      omega
+  rw [locallyNilpotentExp_apply_eq_sum f hf hzero, locallyNilpotentExp_apply_eq_sum f hf hm]
+  calc _ = ∑ n ∈ range (k + m), ∑ p ∈ range k ×ˢ range m with p.1 + p.2 = n, F p := by
+        refine sum_congr rfl fun n _ ↦ (hterm n).trans (sum_subset_zero_on_sdiff ?_ ?_ ?_).symm
+        · exact fun p hp ↦ mem_antidiagonal.2 (mem_filter.1 hp).2
+        · refine fun p hp ↦ hF fun hp' ↦ (mem_sdiff.1 hp).2 (mem_filter.2 ⟨hp', ?_⟩)
+          exact mem_antidiagonal.1 (mem_sdiff.1 hp).1
+        · exact fun _ _ ↦ rfl
+    _ = ∑ p ∈ range k ×ˢ range m, F p := sum_fiberwise_of_maps_to (fun p hp ↦ by
+        simp only [mem_product, mem_range] at hp ⊢; omega) F
+    _ = _ := by
+        rw [sum_product]
+        exact sum_congr rfl fun i _ ↦ by simp [F, map_sum, smul_sum, map_rat_smul]
 
 variable {R A : Type*} [Semiring R] [NonUnitalNonAssocRing A] [Module R A] [Module ℚ A]
   {f : Module.End R A}
