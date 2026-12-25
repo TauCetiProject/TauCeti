@@ -30,7 +30,9 @@ compatible with restriction because the Plücker morphism of a module commutes w
 modules (`IsBaseChange.grassmannianSchemeHom_comp_pluckerHom`).
 
 The target `G(1, ⋀ᵏ E)` parametrizes rank-one quotients of `⋀ᵏ E`, as the projective bundle of
-`⋀ᵏ E` does; this file does not compare the two.
+`⋀ᵏ E` does. The resulting embedding `G(k, E) ⟶ P(⋀ᵏ E)` is
+`AlgebraicGeometry.Scheme.Modules.pluckerEmbedding`, in
+`TauCeti.AlgebraicGeometry.Grassmannian.Relative.Plucker.ProjectiveBundle`.
 
 ## Main definitions
 
