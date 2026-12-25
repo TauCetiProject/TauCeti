@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Equiv.Basic
+import Mathlib.LinearAlgebra.Dual.Defs
 
 /-!
 # Units of a commutative semiring as linear automorphisms
@@ -40,11 +41,11 @@ as an isomorphism of groups. -/
 def unitsEquivAut : Rˣ ≃* (R ≃ₗ[R] R) where
   __ := Units.mulLeftLinearEquiv R R
   invFun e :=
-    ⟨e 1, e.symm 1, by rw [mul_comm, ← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one,
-      apply_symm_apply], by rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one, apply_symm_apply]⟩
+    ⟨e 1, e.symm 1, by simpa using Dual.apply_one_mul_eq e.toLinearMap (e.symm 1),
+      by simpa using Dual.apply_one_mul_eq e.symm.toLinearMap (e 1)⟩
   left_inv u := Units.ext <| by simp
   right_inv e := LinearEquiv.ext fun x ↦ by
-    simpa [mul_comm x] using (map_smul e x 1).symm
+    simpa using Dual.apply_one_mul_eq e.toLinearMap x
 
 variable {R}
 

@@ -8,9 +8,9 @@ module
 public import TauCeti.CategoryTheory.Groupoid.Mass.Extended
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.ClassNumber
 public import TauCeti.FieldTheory.FunctionField.Zeta.TorsionMass
+public import TauCeti.RingTheory.PowerSeries.ENNReal
 import TauCeti.Data.ENNReal.NatCastDiv
 import TauCeti.GroupTheory.Coset.Fiber
-import TauCeti.RingTheory.PowerSeries.ENNReal
 
 /-!
 # Values of the zeta function of a function field, and the mass of torsion sheaves
@@ -39,6 +39,7 @@ at every finite `t`, and both sides are finite for `t < 1`. The identity of form
 
 ## Main results
 
+* `TauCeti.zetaValue_eq_evalAt`: `Z_F(t)` as the value of a power series.
 * `TauCeti.effectiveDivisorCount_le`: `A_n ≤ h * q ^ (n + c)`.
 * `TauCeti.zetaValue_ne_top`: `Z_F(t)` is finite for `t < q⁻¹`.
 * `TauCeti.hasProd_zetaValue`: the mass of torsion sheaves as a product of zeta values.
@@ -76,14 +77,16 @@ noncomputable def zetaValue (t : ℝ≥0∞) : ℝ≥0∞ :=
 theorem zetaValue_def (t : ℝ≥0∞) :
     zetaValue k F t = ∑' n, (effectiveDivisorCount k F n : ℝ≥0∞) * t ^ n := (rfl)
 
+/-- The zeta value is the value at `t` of the power series with coefficients `A_n`, so the lemmas on
+`PowerSeries.evalAt` apply to it. -/
+theorem zetaValue_eq_evalAt (t : ℝ≥0∞) :
+    zetaValue k F t = (mk fun n ↦ (effectiveDivisorCount k F n : ℝ≥0∞)).evalAt t := by
+  simp [zetaValue_def, evalAt_def]
+
 /-- The zeta value is monotone. -/
 theorem zetaValue_mono : Monotone (zetaValue k F) := fun s t h ↦ by
   rw [zetaValue_def, zetaValue_def]
   gcongr
-
-private theorem zetaValue_eq_evalAt (t : ℝ≥0∞) :
-    zetaValue k F t = (mk fun n ↦ (effectiveDivisorCount k F n : ℝ≥0∞)).evalAt t := by
-  simp [zetaValue_def, evalAt_def]
 
 end Defs
 
@@ -99,27 +102,6 @@ theorem one_le_zetaValue (hF : IsFunctionField k F) (t : ℝ≥0∞) : 1 ≤ zet
   (zetaValue_zero hF).symm.trans_le (zetaValue_mono k F zero_le)
 
 variable [Finite k]
-
-/-- The effective divisors in the class of `D` are the divisors `div z + D` with `z ∈ L(D)` nonzero,
-so there are at most `#L(D)` of them. -/
-private theorem card_le_of_subset_completeLinearSystem (hF : IsFunctionField k F)
-    {D : Divisor k F} {s : Finset (Divisor k F)}
-    (hs : ↑s ⊆ (Place.orderSystem hF).completeLinearSystem D) :
-    #s ≤ Nat.card k ^ Divisor.dim D := by
-  classical
-  have := finiteDimensional_riemannRochSpace hF D
-  have := Module.finite_of_finite k (M := riemannRochSpace D)
-  let g (z : riemannRochSpace D) : Divisor k F :=
-    if h : (z : F) = 0 then D else Divisor.principal hF (Units.mk0 z h) + D
-  have hsub : (s : Set (Divisor k F)) ⊆ Set.range g := fun E hE ↦ by
-    obtain ⟨hE0, y, hy⟩ :=
-      (Place.orderSystem hF).mem_completeLinearSystem_iff_exists_principalDivisor.mp (hs hE)
-    have hE' : Divisor.principal hF y.toMul + D = E := by
-      rw [hy, Divisor.principalDivisor_eq, add_comm]
-    refine ⟨⟨y.toMul, (mem_riemannRochSpace_units_iff hF).mpr (hE' ▸ hE0)⟩, ?_⟩
-    simp [g, hE']
-  rw [Divisor.dim_def, ← Module.natCard_eq_pow_finrank, ← Set.ncard_coe_finset]
-  exact (Set.ncard_le_ncard hsub (Set.finite_range g)).trans (Finite.card_range_le g)
 
 /-- **A bound for the number of effective divisors of degree `n`**: it is at most `h * q ^ (n + c)`,
 with `h` the class number, `q` the number of elements of `k` and `c` the degree over `k` of the
@@ -145,8 +127,10 @@ theorem effectiveDivisorCount_le (hF : IsFunctionField k F) (n : ℕ) :
     · simp [h]
     · obtain ⟨hD', rfl⟩ := mem_filter.mp hD
       obtain ⟨hD0, hDn⟩ := hs.mem_toFinset.mp hD'
-      refine (card_le_of_subset_completeLinearSystem hF (D := D) fun E hE ↦ ?_).trans
-        (Nat.pow_le_pow_right Nat.card_pos ?_)
+      rw [← Set.ncard_coe_finset]
+      refine (Set.ncard_le_ncard (fun E hE ↦ ?_) (Divisor.finite_completeLinearSystem hF D)).trans
+        ((Divisor.ncard_completeLinearSystem_le hF D).trans
+          (Nat.pow_le_pow_right Nat.card_pos ?_))
       · obtain ⟨hE, hED⟩ := mem_filter.mp hE
         exact (Place.orderSystem hF).mem_completeLinearSystem_iff_divisorClass.mpr
           ⟨(hs.mem_toFinset.mp hE).1, hED.symm⟩

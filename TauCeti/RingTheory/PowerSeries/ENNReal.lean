@@ -40,6 +40,7 @@ namespace PowerSeries
 variable {f g : ℝ≥0∞⟦X⟧} {r t : ℝ≥0∞}
 
 /-- Evaluation at a point of `ℝ≥0∞` is multiplicative, without any convergence hypothesis. -/
+@[simp]
 theorem evalAt_mul_ennreal (f g : ℝ≥0∞⟦X⟧) (t : ℝ≥0∞) :
     (f * g).evalAt t = f.evalAt t * g.evalAt t := by
   simp only [evalAt_def, smul_eq_mul, ENNReal.tsum_mul_tsum_eq_tsum_sum_antidiagonal]

@@ -41,6 +41,8 @@ constant field; this is not used or proved here.
 * `TauCeti.StalkFamily.exists_iso_ofDivisor`: every line bundle is isomorphic to some `𝒪(D)`.
 * `TauCeti.StalkFamily.nonempty_iso_ofDivisor_iff`: `𝒪(D)` and `𝒪(D')` are isomorphic exactly when
   `D` and `D'` are linearly equivalent.
+* `TauCeti.bijective_quotientMk_ofDivisor`: the isomorphism classes of line bundles of degree `d`
+  are the divisor classes of degree `d`.
 * `TauCeti.groupoidEMass_vectorBundleOfDegree_one_eq_classNumber`: the mass of the line bundles of
   degree `d` is `h / (q' - 1)`.
 * `TauCeti.groupoidEMass_vectorBundleOfDegree_one_of_isIntegrallyClosedIn`: it is `h / (q - 1)` if
@@ -108,8 +110,11 @@ theorem isLocalBasis_ofDivisor (b : Basis (Fin 1) F F) (hb : b 0 = 1) (u : Fˣ)
     (ofDivisor D).IsLocalBasis P (b.unitsSMul fun _ ↦ u) := isLocalBasis_iff.mpr fun v ↦ by
   have hv : b.repr v 0 = v := by
     simpa [hb] using b.sum_repr v
-  rw [mem_range_toGeneric_ofDivisor, Fin.forall_fin_one, Basis.repr_unitsSMul, hv, Units.smul_def,
-    smul_eq_mul, ← P.mul_mem_filtration_ord_iff u.ne_zero, Units.mul_inv_cancel_left, hu]
+  have hvu : (b.unitsSMul fun _ ↦ u).repr v 0 = ↑u⁻¹ * v := by
+    simp [Basis.repr_unitsSMul, hv, Units.smul_def]
+  have h := P.mul_mem_filtration_ord_iff u.ne_zero (z := ↑u⁻¹ * v)
+  rw [Units.mul_inv_cancel_left, hu] at h
+  rw [mem_range_toGeneric_ofDivisor, Fin.forall_fin_one, hvu, h]
 
 /-- **The line bundle `𝒪(D)` has rank one and degree `deg D`.** -/
 theorem hasLatticeDegree_ofDivisor : (ofDivisor D).HasLatticeDegree 1 D.degree := by
@@ -154,9 +159,9 @@ theorem exists_iso_ofDivisor {E : StalkFamily k F} {d : ℤ}
   · have hv : b.repr v 0 = u P * (c P).repr v 0 := by
       conv_lhs => rw [← (c P).sum_repr v]
       simp [hu, mul_comm]
-    rw [isLocalBasis_iff.mp (hc P), Fin.forall_fin_one, mem_range_toGeneric_ofDivisor,
-      LinearEquiv.trans_apply, LinearEquiv.funUnique_apply, Function.eval, b.equivFun_apply,
-      Fin.default_eq_zero, hv, hD, neg_neg, P.mul_mem_filtration_ord_iff (hu0 P)]
+    have he : (b.equivFun ≪≫ₗ LinearEquiv.funUnique (Fin 1) F F) v = b.repr v 0 := by simp
+    rw [mem_range_toGeneric_ofDivisor, he, hv]
+    simp [isLocalBasis_iff.mp (hc P), hD, P.mul_mem_filtration_ord_iff (hu0 P)]
 
 /-- **The isomorphisms `𝒪(D) ≅ 𝒪(D')` are the functions with divisor `D - D'`**, acting by
 multiplication. -/
@@ -169,8 +174,8 @@ def ofDivisorIsoEquiv (hF : IsFunctionField k F) (D D' : Divisor k F) :
     refine .trans (forall_congr' fun P ↦ ?_) (forall₂_congr fun P f ↦
       iff_congr mem_range_toGeneric_ofDivisor.symm mem_range_toGeneric_ofDivisor.symm)
     rw [Divisor.coeff_principal, WeilDivisor.coeff_sub, ← neg_sub_neg]
-    simpa only [← LinearEquiv.unitsEquivAut_apply, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv]
-      using (P.forall_mem_filtration_iff_mul_mem_iff z.ne_zero).symm
+    simp only [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, LinearEquiv.unitsEquivAut_apply]
+    exact (P.forall_mem_filtration_iff_mul_mem_iff z.ne_zero).symm
 
 /-- An isomorphism `𝒪(D) ≅ 𝒪(D')` is the multiplication by its function on the generic stalk. -/
 @[simp]
@@ -229,11 +234,33 @@ theorem unitsMulEquivAutOfDivisor_apply_hom_right (hF : IsFunctionField k F)
 
 end StalkFamily
 
-/-- `𝒪(D)` is a vector bundle of rank one and degree `deg D`. -/
-theorem vectorBundleOfDegree_ofDivisor (D : Divisor k F) :
-    vectorBundleOfDegree k F 1 D.degree (StalkFamily.ofDivisor D) :=
+/-- If `D` has degree `d`, then `𝒪(D)` is a vector bundle of rank one and degree `d`. -/
+theorem vectorBundleOfDegree_ofDivisor {D : Divisor k F} {d : ℤ} (hD : D.degree = d) :
+    vectorBundleOfDegree k F 1 d (StalkFamily.ofDivisor D) :=
   vectorBundleOfDegree_iff.mpr ⟨fun _ ↦ StalkFamily.toGeneric_ofDivisor_injective,
-    StalkFamily.hasLatticeDegree_ofDivisor⟩
+    hD ▸ StalkFamily.hasLatticeDegree_ofDivisor⟩
+
+/-- **The isomorphism classes of line bundles of degree `d` are the divisor classes of degree `d`**:
+if `D c` is a divisor in the class `c`, for every class `c` of degree `d`, then every line bundle of
+degree `d` is isomorphic to `𝒪(D c)` for exactly one `c`. -/
+theorem bijective_quotientMk_ofDivisor (hF : IsFunctionField k F) {d : ℤ}
+    {D : Divisor.degreeClass hF ⁻¹' {d} → Divisor k F}
+    (hD : ∀ c, (Place.orderSystem hF).divisorClass (D c) = c) :
+    Bijective fun c ↦ (⟦⟨StalkFamily.ofDivisor (D c), vectorBundleOfDegree_ofDivisor <| by
+      rw [← Divisor.degreeClass_divisorClass hF, hD c, Set.mem_singleton_iff.mp c.property]⟩⟧ :
+        _root_.Quotient (isIsomorphicSetoid (vectorBundleOfDegree k F 1 d).FullSubcategory)) := by
+  refine ⟨fun c c' h ↦ Subtype.ext ?_, fun q ↦ ?_⟩
+  · rw [← hD c, ← hD c', (Place.orderSystem hF).divisorClass_eq_iff,
+      ← StalkFamily.nonempty_iso_ofDivisor_iff]
+    exact ⟨(ObjectProperty.ι _).mapIso (_root_.Quotient.exact h).some⟩
+  · induction q using _root_.Quotient.inductionOn with
+    | h E =>
+      obtain ⟨D₀, hd, ⟨e⟩⟩ := StalkFamily.exists_iso_ofDivisor E.property
+      let c : Divisor.degreeClass hF ⁻¹' {d} := ⟨(Place.orderSystem hF).divisorClass D₀,
+        (Divisor.degreeClass_divisorClass hF D₀).trans hd⟩
+      obtain ⟨e'⟩ := (StalkFamily.nonempty_iso_ofDivisor_iff hF).mpr
+        ((Place.orderSystem hF).divisorClass_eq_iff.mp (hD c))
+      exact ⟨c, _root_.Quotient.sound ⟨ObjectProperty.isoMk _ (e' ≪≫ e.symm)⟩⟩
 
 /-- Over a finite field `k`, the mass of the line bundles of degree `d` is the number of divisor
 classes of degree `d` divided by `q' - 1`, with `q'` the number of elements of the field of
@@ -241,34 +268,21 @@ constants of `F`. It is zero if there are no such classes. -/
 theorem groupoidEMass_vectorBundleOfDegree_one [Finite k] (hF : IsFunctionField k F) (d : ℤ) :
     groupoidEMass (vectorBundleOfDegree k F 1 d).FullSubcategory =
       Nat.card (Divisor.degreeClass hF ⁻¹' {d}) / (Nat.card (algebraicClosure k F) - 1 : ℕ) := by
-  let S := Place.orderSystem hF
-  choose D hD using fun c : Divisor.degreeClass hF ⁻¹' {d} ↦ S.divisorClass_surjective c.val
-  let s (c : Divisor.degreeClass hF ⁻¹' {d}) : (vectorBundleOfDegree k F 1 d).FullSubcategory :=
-    ⟨StalkFamily.ofDivisor (D c), by
-      rw [← Set.mem_singleton_iff.mp c.property, ← hD c, Divisor.degreeClass_divisorClass]
-      exact vectorBundleOfDegree_ofDivisor _⟩
-  have hs : Bijective fun c ↦ (⟦s c⟧ : _root_.Quotient (isIsomorphicSetoid _)) := by
-    refine ⟨fun c c' h ↦ Subtype.ext ?_, fun q ↦ ?_⟩
-    · rw [← hD c, ← hD c', S.divisorClass_eq_iff, ← StalkFamily.nonempty_iso_ofDivisor_iff]
-      exact ⟨(ObjectProperty.ι _).mapIso (_root_.Quotient.exact h).some⟩
-    · induction q using _root_.Quotient.inductionOn with
-      | h E =>
-        obtain ⟨D₀, hd, ⟨e⟩⟩ := StalkFamily.exists_iso_ofDivisor E.property
-        let c : Divisor.degreeClass hF ⁻¹' {d} :=
-          ⟨S.divisorClass D₀, (Divisor.degreeClass_divisorClass hF D₀).trans hd⟩
-        obtain ⟨e'⟩ := (StalkFamily.nonempty_iso_ofDivisor_iff hF).mpr
-          (S.divisorClass_eq_iff.mp (hD c))
-        exact ⟨c, _root_.Quotient.sound ⟨ObjectProperty.isoMk _ (e' ≪≫ e.symm)⟩⟩
+  choose D hD using fun c : Divisor.degreeClass hF ⁻¹' {d} ↦
+    (Place.orderSystem hF).divisorClass_surjective c.val
   have := hF.finiteDimensional_algebraicClosure
   have := Module.finite_of_finite k (M := algebraicClosure k F)
-  have hcard (c) : ENat.card (Aut (s c)) = (Nat.card (algebraicClosure k F) - 1 : ℕ) := by
-    rw [← (ObjectProperty.fullyFaithfulι _).enatCard_aut_obj, ← Nat.card_units,
-      ← ENat.card_eq_coe_natCard]
-    exact ENat.card_congr (StalkFamily.unitsMulEquivAutOfDivisor hF (D c)).symm.toEquiv
+  have hcard {E : (vectorBundleOfDegree k F 1 d).FullSubcategory} {D' : Divisor k F}
+      (hE : E.obj = StalkFamily.ofDivisor D') :
+      ENat.card (Aut E) = (Nat.card (algebraicClosure k F) - 1 : ℕ) := by
+    rw [← (ObjectProperty.fullyFaithfulι _).enatCard_aut_obj, ObjectProperty.ι_obj, hE,
+      ← Nat.card_units, ← ENat.card_eq_coe_natCard]
+    exact ENat.card_congr (StalkFamily.unitsMulEquivAutOfDivisor hF D').symm.toEquiv
   have := (Divisor.finite_preimage_degreeClass_singleton hF
     (Divisor.finite_ker_degreeClass hF) d).to_subtype
-  rw [groupoidEMass_eq_tsum s hs, tsum_congr fun c ↦ by rw [hcard c], ENNReal.tsum_const,
-    ENat.card_eq_coe_natCard, div_eq_mul_inv, ENat.toENNReal_coe, ENat.toENNReal_coe]
+  rw [groupoidEMass_eq_tsum _ (bijective_quotientMk_ofDivisor hF hD),
+    tsum_congr fun c ↦ by rw [hcard rfl], ENNReal.tsum_const, ENat.card_eq_coe_natCard,
+    div_eq_mul_inv, ENat.toENNReal_coe, ENat.toENNReal_coe]
 
 /-- The mass of the line bundles of degree `d` is finite. -/
 theorem groupoidEMass_vectorBundleOfDegree_one_ne_top [Finite k] (hF : IsFunctionField k F)

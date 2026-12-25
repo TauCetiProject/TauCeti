@@ -388,21 +388,20 @@ def isoEquivOfInjective (hE : ∀ P, Injective (E.toGeneric P))
   toFun e := ⟨((Comma.snd _ _).mapIso e).toLinearEquiv, fun P v ↦ by
     refine ⟨?_, ?_⟩
     · rintro ⟨x, rfl⟩
-      exact ⟨(e.hom.left P).hom x, (right_toGeneric e.hom x).symm⟩
+      exact ⟨(e.hom.left P).hom x, by simp [← right_toGeneric]⟩
     · rintro ⟨y, hy⟩
-      refine ⟨(e.inv.left P).hom y, ?_⟩
-      rw [← right_toGeneric, hy]
-      exact ((Comma.snd _ _).mapIso e).toLinearEquiv.symm_apply_apply v⟩
+      exact ⟨(e.inv.left P).hom y, by simp [← right_toGeneric, hy]⟩⟩
   invFun g :=
     { hom := homOfInjective hE' g.val fun P x ↦ (g.property P _).mp ⟨x, rfl⟩
       inv := homOfInjective hE g.val.symm fun P y ↦ (g.property P _).mpr
         ⟨y, (g.val.apply_symm_apply _).symm⟩
-      hom_inv_id := hom_ext_of_injective hE <| ModuleCat.hom_ext <| LinearMap.ext fun v ↦
-        g.val.symm_apply_apply v
-      inv_hom_id := hom_ext_of_injective hE' <| ModuleCat.hom_ext <| LinearMap.ext fun v ↦
-        g.val.apply_symm_apply v }
-  left_inv e := Iso.ext (hom_ext_of_injective hE' rfl)
-  right_inv g := rfl
+      hom_inv_id := hom_ext_of_injective hE <| ModuleCat.hom_ext <| LinearMap.ext fun v ↦ by
+        simp
+      inv_hom_id := hom_ext_of_injective hE' <| ModuleCat.hom_ext <| LinearMap.ext fun v ↦ by
+        simp }
+  left_inv e := Iso.ext <| hom_ext_of_injective hE' <| ModuleCat.hom_ext <| LinearMap.ext fun v ↦ by
+    simp
+  right_inv g := Subtype.ext <| LinearEquiv.ext fun v ↦ by simp
 
 @[simp]
 theorem isoEquivOfInjective_apply (hE : ∀ P, Injective (E.toGeneric P))
