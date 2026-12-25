@@ -53,6 +53,7 @@ its lattice of flats.
 
 * `Matroid.IsFlat.isFlat_restrict_inter`: if `F` is a flat and `R ⊆ M.E`, then `F ∩ R` is a flat of
   `M ↾ R`.
+* `Matroid.isFlat_restrict_iff_exists`: every flat of `M ↾ R` arises in this way.
 * `Matroid.Flat.instCompleteLattice`: the complete lattice of flats, with `Matroid.Flat.coe_inf`,
   `Matroid.Flat.coe_sup`, `Matroid.Flat.coe_bot`, `Matroid.Flat.coe_top`,
   `Matroid.Flat.coe_sInf`, `Matroid.Flat.coe_sSup`, `Matroid.Flat.coe_iInf` and
@@ -108,6 +109,16 @@ lemma IsFlat.isFlat_restrict_inter {R : Set α} (hF : M.IsFlat F) (hR : R ⊆ M.
   refine (inter_subset_inter_left R ?_).antisymm
     (subset_inter (M.subset_closure _ (inter_subset_right.trans hR)) inter_subset_right)
   exact (M.closure_subset_closure inter_subset_left).trans_eq hF.closure
+
+/-- The flats of the restriction of `M` to a subset `R` of the ground set are the intersections
+of `R` with the flats of `M`. -/
+lemma isFlat_restrict_iff_exists {R : Set α} (hR : R ⊆ M.E := by aesop_mat) :
+    (M ↾ R).IsFlat X ↔ ∃ F, M.IsFlat F ∧ X = F ∩ R := by
+  refine ⟨fun h ↦ ⟨M.closure X, M.isFlat_closure X, ?_⟩, ?_⟩
+  · have hXR : X ⊆ R := h.subset_ground
+    rw [← restrict_closure_eq M hXR hR, h.closure]
+  · rintro ⟨F, hF, rfl⟩
+    exact hF.isFlat_restrict_inter hR
 
 /-- The flats of a matroid `M`. Ordered by inclusion, they form the lattice of flats of `M`. -/
 structure Flat (M : Matroid α) where
