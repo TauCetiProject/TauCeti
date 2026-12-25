@@ -19,9 +19,9 @@ generated, induces open quotient maps on weighted restricted series and their se
 completions when each target weight is the image of the corresponding source weight.
 
 Surjectivity is `IsOpenQuotientMap.weightedMap_surjective`. For openness, a target series whose
-coefficients lie in the image of a weighted neighbourhood lifts to a series in that
-neighbourhood: a restricted lift can be corrected at its finitely many exceptional
-coefficients using `IsWeightedRestricted.exists_coeff_mem_weightMul`.
+coefficients lie in the image of a weighted neighbourhood lifts to a series in that neighbourhood
+(`IsOpenQuotientMap.map_weightedNhd`): a restricted lift can be corrected at its finitely many
+exceptional coefficients using `IsWeightedRestricted.exists_coeff_mem_weightMul`.
 Completion then preserves openness and surjectivity through
 `AddMonoidHom.isOpenMap_completion` and `AddMonoidHom.surjective_completion`.
 
@@ -44,30 +44,30 @@ variable {k : ℕ} {A : Type*} [CommRing A] [TopologicalSpace A]
 variable {B : Type*} [NonarchimedeanRing A] [CommRing B] [TopologicalSpace B]
   [NonarchimedeanRing B]
 
-/-- An open quotient map induces an open quotient map on weighted restricted series when each
-source weight maps onto the corresponding target weight. The source neighbourhood filter
-must be countably generated. -/
-theorem _root_.IsOpenQuotientMap.weightedMap [(𝓝 (0 : A)).IsCountablyGenerated]
+/-- A series over `B` whose coefficients lie in the image of an open subgroup `U` of `A` lifts along
+an open quotient map to a series whose coefficients lie in `U`: the weighted neighbourhood of `U`
+maps onto the weighted neighbourhood of its image. The source neighbourhood filter must be
+countably generated. -/
+theorem _root_.IsOpenQuotientMap.map_weightedNhd [(𝓝 (0 : A)).IsCountablyGenerated]
     {φ : A →+* B} (hq : IsOpenQuotientMap φ)
     {T : Fin k → Set A} {S : Fin k → Set B} (hT : IsWeightFamily T) (hS : IsWeightFamily S)
-    (hTS : ∀ i, φ '' T i = S i) :
-    IsOpenQuotientMap (Huber.weightedMap hq.continuous hT hS (fun i ↦ (hTS i).subset)) := by
+    (hTS : ∀ i, φ '' T i = S i) (U : OpenAddSubgroup A) :
+    (weightedNhd T hT U.toAddSubgroup).map
+        (Huber.weightedMap hq.continuous hT hS (fun i ↦ (hTS i).subset)).toAddMonoidHom =
+      weightedNhd S hS (U.toAddSubgroup.map (φ : A →+ B)) := by
   set F := Huber.weightedMap hq.continuous hT hS (fun i ↦ (hTS i).subset)
-  refine ⟨hq.weightedMap_surjective hT hS hTS, continuous_weightedMap .., ?_⟩
-  refine IsTopologicalAddGroup.isOpenMap_iff_nhds_zero.mpr <|
-    ((hasBasis_nhds_zero_weightedTopology hT).map F).ge_iff.mpr fun U _ ↦ ?_
-  let V : OpenAddSubgroup B :=
-    { U.toAddSubgroup.map (φ : A →+ B) with
-      isOpen' := hq.isOpenMap _ U.isOpen }
-  refine Filter.mem_of_superset
-    ((hasBasis_nhds_zero_weightedTopology hS).mem_of_mem (i := V) trivial) fun g hg ↦ ?_
+  have hφU (ν) : φ '' (weightMul T ν U.toAddSubgroup : Set A) =
+      (weightMul S ν (U.toAddSubgroup.map (φ : A →+ B)) : Set B) :=
+    φ.image_weightMul_of_image_eq hTS ν _
+  refine le_antisymm (AddSubgroup.map_le_iff_le_comap.mpr fun f hf ↦ mem_weightedNhd.mpr fun ν ↦ ?_)
+    fun g hg ↦ ?_
+  · have h := (hφU ν).subset (Set.mem_image_of_mem φ (mem_weightedNhd.mp hf ν))
+    simpa only [F, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, coe_weightedMap,
+      MvPowerSeries.coeff_map, SetLike.mem_coe] using h
   -- Equality of the weighted subgroup images supplies a preimage for every coefficient.
   have hgU : ∀ ν, ∃ u ∈ weightMul T ν U.toAddSubgroup,
-      φ u = MvPowerSeries.coeff ν (g : MvPowerSeries (Fin k) B) := by
-    intro ν
-    apply (Set.mem_image (φ : A → B) (weightMul T ν U.toAddSubgroup : Set A) _).mp
-    rw [φ.image_weightMul_of_image_eq hTS]
-    exact mem_weightedNhd.mp hg ν
+      φ u = MvPowerSeries.coeff ν (g : MvPowerSeries (Fin k) B) := fun ν ↦
+    (hφU ν).superset (mem_weightedNhd.mp hg ν)
   choose u huU hu using hgU
   obtain ⟨L, hL⟩ := hq.weightedMap_surjective hT hS hTS g
   have hLφ (ν) : φ (MvPowerSeries.coeff ν (L : MvPowerSeries (Fin k) A)) =
@@ -89,7 +89,25 @@ theorem _root_.IsOpenQuotientMap.weightedMap [(𝓝 (0 : A)).IsCountablyGenerate
   refine ⟨⟨L', mem_weightedRestrictedSubring.mpr hL'⟩,
     mem_weightedNhd.mpr hL'U, Subtype.ext ?_⟩
   ext ν
-  simpa only [F, coe_weightedMap, MvPowerSeries.coeff_map] using hL'φ ν
+  simpa only [F, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, coe_weightedMap,
+    MvPowerSeries.coeff_map] using hL'φ ν
+
+/-- An open quotient map induces an open quotient map on weighted restricted series when each
+source weight maps onto the corresponding target weight. The source neighbourhood filter
+must be countably generated. -/
+theorem _root_.IsOpenQuotientMap.weightedMap [(𝓝 (0 : A)).IsCountablyGenerated]
+    {φ : A →+* B} (hq : IsOpenQuotientMap φ)
+    {T : Fin k → Set A} {S : Fin k → Set B} (hT : IsWeightFamily T) (hS : IsWeightFamily S)
+    (hTS : ∀ i, φ '' T i = S i) :
+    IsOpenQuotientMap (Huber.weightedMap hq.continuous hT hS (fun i ↦ (hTS i).subset)) := by
+  set F := Huber.weightedMap hq.continuous hT hS (fun i ↦ (hTS i).subset)
+  refine ⟨hq.weightedMap_surjective hT hS hTS, continuous_weightedMap .., ?_⟩
+  refine IsTopologicalAddGroup.isOpenMap_iff_nhds_zero.mpr <|
+    ((hasBasis_nhds_zero_weightedTopology hT).map F).ge_iff.mpr fun U _ ↦ ?_
+  refine Filter.mem_of_superset ((isOpen_weightedNhd hS (hq.isOpenMap _ U.isOpen)).mem_nhds
+    (zero_mem (weightedNhd S hS (U.toAddSubgroup.map (φ : A →+ B))))) ?_
+  rw [← hq.map_weightedNhd hT hS hTS U]
+  exact subset_rfl
 
 /-- An open quotient map induces an open quotient map on completed weighted restricted-series
 algebras with image weights, when the source neighbourhood filter is countably generated. -/
