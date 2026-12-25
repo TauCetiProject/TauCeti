@@ -13,6 +13,7 @@ public import TauCeti.FieldTheory.FrobeniusWeil.PartialFrobenius
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
+import TauCeti.FieldTheory.PurelyInseparable.Automorphism
 import TauCeti.GroupTheory.NoncommPiCoprod
 
 /-!
@@ -87,36 +88,25 @@ section Perfect
 
 variable [PerfectField Ω]
 
-omit [Algebra κ Ω] [IsScalarTower κ Q Ω] in
-/-- The extension of `partialFrobenius k F κ Q i` to the perfection, as a ring isomorphism. -/
-private theorem exists_ringEquiv_algebraMap (i : ι) :
-    ∃ e : perfectClosure Q Ω ≃+* perfectClosure Q Ω, ∀ y,
+/-- The extension of `partialFrobenius k F κ Q i` to the perfection. -/
+private theorem exists_algEquiv_partialFrobenius (i : ι) :
+    ∃ e : perfectClosure Q Ω ≃ₐ[κ] perfectClosure Q Ω, ∀ y,
       e (algebraMap Q _ y) = algebraMap Q _ (partialFrobenius k F κ Q i y) := by
-  have := expChar_of_injective_algebraMap (algebraMap Q Ω).injective (ringExpChar Q)
-  have := expChar_of_injective_algebraMap (algebraMap Q (perfectClosure Q Ω)).injective
-    (ringExpChar Q)
   have := isPRadical_partialFrobenius k F κ Q i (ringExpChar Q)
-  have := IsPRadical.trans (partialFrobenius k F κ Q i : Q →+* Q)
-    (algebraMap Q (perfectClosure Q Ω)) (ringExpChar Q)
-  exact ⟨IsPerfectClosure.equiv (algebraMap Q (perfectClosure Q Ω))
-    ((algebraMap Q (perfectClosure Q Ω)).comp (partialFrobenius k F κ Q i : Q →+* Q))
-    (ringExpChar Q), IsPerfectClosure.equiv_comp_apply _ _ _⟩
+  exact IsPurelyInseparable.exists_algEquiv_algebraMap (ringExpChar Q) _
 
 /-- **The partial Frobenius automorphism at `i`** of the perfection `perfectClosure Q Ω` of `Q`
 in a perfect extension `Ω`: the unique extension of the endomorphism `partialFrobenius k F κ Q i`
 of `Q`. -/
 noncomputable def partialFrobeniusEquiv (i : ι) : perfectClosure Q Ω ≃ₐ[κ] perfectClosure Q Ω :=
-  .ofCommutes (exists_ringEquiv_algebraMap k F κ Q Ω i).choose fun c ↦ by
-    rw [IsScalarTower.algebraMap_apply κ Q (perfectClosure Q Ω),
-      (exists_ringEquiv_algebraMap k F κ Q Ω i).choose_spec, AlgHom.commutes]
+  (exists_algEquiv_partialFrobenius k F κ Q Ω i).choose
 
 /-- On `Q`, the partial Frobenius automorphism is the partial Frobenius endomorphism. -/
 @[simp]
 theorem partialFrobeniusEquiv_algebraMap (i : ι) (y : Q) :
     partialFrobeniusEquiv k F κ Q Ω i (algebraMap Q (perfectClosure Q Ω) y) =
       algebraMap Q (perfectClosure Q Ω) (partialFrobenius k F κ Q i y) := by
-  rw [partialFrobeniusEquiv, AlgEquiv.ofCommutes_apply,
-    (exists_ringEquiv_algebraMap k F κ Q Ω i).choose_spec]
+  rw [partialFrobeniusEquiv, (exists_algEquiv_partialFrobenius k F κ Q Ω i).choose_spec]
 
 /-- The partial Frobenius automorphisms of the perfection commute. -/
 theorem commute_partialFrobeniusEquiv (i j : ι) :
