@@ -226,14 +226,9 @@ theorem exists_ne_apply_ne_zero_of_mem_rootsD (hv : v ∈ rootsD n) (l : Fin n) 
 
 /-- Two vectors of `Dₙ` with dot product `2` are equal. -/
 theorem eq_of_mem_rootsD_of_dotProduct_eq_two (hv : v ∈ rootsD n) (hw : w ∈ rootsD n)
-    (h : v ⬝ᵥ w = 2) : v = w := by
-  by_contra hne
-  by_cases hneg : v = -w
-  · rw [hneg, neg_dotProduct, dotProduct_self_of_mem_rootsD hw] at h
-    norm_num at h
-  · have h' := dotProduct_mem_neg_one_zero_one_of_mem_rootsD hv hw hne hneg
-    rw [h] at h'
-    norm_num at h'
+    (h : v ⬝ᵥ w = 2) : v = w :=
+  Matrix.eq_of_dotProduct_eq_self (dotProduct_self_of_mem_rootsD hv)
+    (dotProduct_self_of_mem_rootsD hw) h
 
 /-- **Opposite coordinates force agreement elsewhere.** If two vectors of `Dₙ` have nonnegative
 dot product and opposite nonzero `l`-th coordinates, then they agree at every other coordinate:

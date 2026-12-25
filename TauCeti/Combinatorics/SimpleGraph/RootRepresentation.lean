@@ -242,28 +242,21 @@ theorem adj_iff_of_apply_eq {Ψ : Set (Fin N → ℚ)} (r : G.RootRepresentation
   · simp only [hxy, ↓reduceIte] at hdot
     split_ifs at hdot <;> simp_all
 
-private theorem apply_rangeEquiv {Ψ : Set (Fin N → ℚ)} (r : G.RootRepresentation Φ)
-    (s : H.RootRepresentation Ψ) (h : Set.range r = Set.range s) (x : V) :
-    s (((Equiv.ofInjective r r.injective).trans
-      ((Set.equivOfEq h).trans (Equiv.ofInjective s s.injective).symm)) x) = r x := by
-  simp only [Equiv.trans_apply, Equiv.apply_ofInjective_symm, Set.equivOfEq_apply,
-    Equiv.ofInjective_apply]
-
 /-- **Root representations with the same vectors.** If a root representation `r` of `G` and a
 root representation `s` of `H` have the same set of vectors, then `G ≃g H`: a vertex of `G` goes
 to the vertex of `H` with the same vector. -/
 noncomputable def isoOfRangeEq {Ψ : Set (Fin N → ℚ)} (r : G.RootRepresentation Φ)
     (s : H.RootRepresentation Ψ) (h : Set.range r = Set.range s) : G ≃g H where
-  toEquiv := (Equiv.ofInjective r r.injective).trans
-    ((Set.equivOfEq h).trans (Equiv.ofInjective s s.injective).symm)
-  map_rel_iff' := adj_iff_of_apply_eq r s (apply_rangeEquiv r s h)
+  toEquiv := Equiv.ofInjectiveRange r s r.injective s.injective h
+  map_rel_iff' := adj_iff_of_apply_eq r s
+    (Equiv.map_ofInjectiveRange_apply r.injective s.injective h)
 
 /-- `isoOfRangeEq` sends a vertex of `G` to the vertex of `H` with the same vector. -/
 @[simp]
 theorem apply_isoOfRangeEq {Ψ : Set (Fin N → ℚ)} (r : G.RootRepresentation Φ)
     (s : H.RootRepresentation Ψ) (h : Set.range r = Set.range s) (x : V) :
     s (r.isoOfRangeEq s h x) = r x :=
-  apply_rangeEquiv r s h x
+  Equiv.map_ofInjectiveRange_apply r.injective s.injective h x
 
 /-- The inverse of `isoOfRangeEq` also preserves the represented vector. -/
 @[simp]
