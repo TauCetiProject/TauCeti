@@ -18,8 +18,7 @@ For `q ≠ 0` and `N ≠ 0`, the natural numbers `q` and `q ^ N - 1` are coprime
 divisor of `q` and `q ^ N - 1` also divides `q ^ N - (q ^ N - 1) = 1`. This is the coprimality
 needed to view `q` as a unit of `ZMod (q ^ N - 1)`.
 
-The least common multiple of two nonzero naturals is nonzero, also as a `NeZero` instance, and
-the factor `lcm m n / m` by which it enlarges either argument is positive.
+The least common multiple of two nonzero naturals is nonzero, also as a `NeZero` instance.
 
 For divisors `m` and `d` of `n`, `d / gcd (m, d) * (n / lcm (m, d)) = n / m`.
 

@@ -38,10 +38,8 @@ namespace TauCeti
 
 /-! ## Concrete boundary examples -/
 
-/-- The native level-one Eisenstein series `E₄`, viewed as a one-coordinate function, has no
-cuspidal expansion over any field, at any period: a cuspidal expansion forces the constant
-coefficient to vanish, and at every positive period that coefficient is the value of `E₄` at
-`i∞`, which is one. -/
+/-- The level-one Eisenstein series `E₄` has no cuspidal expansion over any field
+at any integral period. -/
 theorem not_exists_hasCuspidalExpansionOver_E₄ {K : Type*} [Field K]
     (iota : K →+* ℂ) (h : ℕ) :
     ¬ ∃ a, HasCuspidalExpansionOver iota
@@ -53,11 +51,10 @@ theorem not_exists_hasCuspidalExpansionOver_E₄ {K : Type*} [Field K]
     qExpansion_coeff_zero hpos
       (by simpa [vectorComponent_const] using ha.analytic 0)
       (by simpa [vectorComponent_const] using ha.periodic 0),
-    ModularForm.valueAtInfty_E₄]
+    ModularForm.valueAtInfty_E (by norm_num : 3 ≤ (4 : ℕ)) ⟨2, rfl⟩]
   exact one_ne_zero
 
-/-- The inverse modular discriminant, viewed as a one-coordinate function, has no cuspidal
-expansion at any integral period because the actual function is unbounded at `i∞`. -/
+/-- The inverse modular discriminant has no cuspidal expansion at any integral period. -/
 theorem not_exists_hasCuspidalExpansionOver_inv_discriminant {K : Type*} [Field K]
     (iota : K →+* ℂ) (h : ℕ) :
     ¬ ∃ a, HasCuspidalExpansionOver iota
@@ -67,30 +64,16 @@ theorem not_exists_hasCuspidalExpansionOver_inv_discriminant {K : Type*} [Field 
     ← Pi.inv_def]
   exact not_isBoundedAtImInfty_inv_discriminant
 
-/-- The modular discriminant is periodic with period one. -/
-theorem periodic_discriminant :
-    Periodic ((ModularForm.discriminant : ℍ → ℂ) ∘ ofComplex) 1 := by
-  simpa using
-    SlashInvariantFormClass.periodic_comp_ofComplex CuspForm.discriminant
-      one_mem_strictPeriods_SL
-
-/-- The cusp function of the modular discriminant at period one is analytic at the origin. -/
-theorem analyticAt_cuspFunction_zero_discriminant :
-    AnalyticAt ℂ (cuspFunction 1 (ModularForm.discriminant : ℍ → ℂ)) 0 := by
-  simpa only [CuspForm.coe_discriminant] using
-    ModularFormClass.analyticAt_cuspFunction_zero
-      CuspForm.discriminant one_pos one_mem_strictPeriods_SL
-
 /-- The cusp function of `√2 · Δ` at period one is analytic at the origin. -/
 theorem analyticAt_cuspFunction_zero_sqrtTwo_discriminant : AnalyticAt ℂ
     (cuspFunction 1 ((Real.sqrt 2 : ℂ) • (ModularForm.discriminant : ℍ → ℂ))) 0 := by
-  rw [cuspFunction_smul analyticAt_cuspFunction_zero_discriminant.continuousAt]
-  exact analyticAt_cuspFunction_zero_discriminant.const_smul
+  rw [cuspFunction_smul ModularForm.analyticAt_cuspFunction_zero_discriminant.continuousAt]
+  exact ModularForm.analyticAt_cuspFunction_zero_discriminant.const_smul
 
 /-- `√2 · Δ` is periodic with period one. -/
 theorem periodic_sqrtTwo_discriminant :
     Periodic (((Real.sqrt 2 : ℂ) • (ModularForm.discriminant : ℍ → ℂ)) ∘ ofComplex) 1 :=
-  periodic_discriminant.smul (Real.sqrt 2 : ℂ)
+  ModularForm.periodic_discriminant.smul (Real.sqrt 2 : ℂ)
 
 /-- The coefficient of `q ^ h` in the period-`h` expansion of `√2 · Δ` is `√2`, so at no period
 is this native expansion defined over `ℚ`, even though it is defined over a field containing
@@ -101,7 +84,7 @@ theorem not_exists_hasCuspidalExpansionOver_rat_sqrtTwo_discriminant (h : ℕ) :
   rintro ⟨a, ha⟩
   refine not_exists_hasCuspidalExpansionOver_of_coeff_notMem_range (Rat.castHom ℂ) _ h 0 h ?_
     ⟨a, ha⟩
-  have hDelta := analyticAt_cuspFunction_zero_discriminant
+  have hDelta := ModularForm.analyticAt_cuspFunction_zero_discriminant
   have hcast : ((h : ℝ)) = ((h : ℕ) * (1 : ℝ)) := by ring
   -- the period-`h` expansion is the period-one expansion read in `q ^ h`, so its coefficient at
   -- index `h` is the period-one coefficient at index `1`, namely `√2`
@@ -153,8 +136,8 @@ theorem discriminant_qExpansion_coeff_eq_ratCast (j : Fin 1) (m : ℕ) :
   simpa [discriminantRationalCoefficients] using
     (ModularForm.exists_discriminant_qExpansion_coeff_eq_intCast m).choose_spec
 
-/-- The native modular discriminant supplies a concrete cuspidal-expansion consumer at period
-one. -/
+/-- The modular discriminant has a `ℚ`-rational cuspidal expansion at period one,
+with coefficients `discriminantRationalCoefficients`. -/
 theorem hasCuspidalExpansionOver_discriminant :
     HasCuspidalExpansionOver (Rat.castHom ℂ)
       (fun tau (_ : Fin 1) ↦ ModularForm.discriminant tau) 1
@@ -163,12 +146,12 @@ theorem hasCuspidalExpansionOver_discriminant :
   periodic j := by
     rw [vectorComponent_const (ModularForm.discriminant : ℍ → ℂ) j]
     norm_num only [Nat.cast_one]
-    exact periodic_discriminant
+    exact ModularForm.periodic_discriminant
   bounded _ := ModularForm.discriminant_isZeroAtImInfty.isBoundedAtImInfty
   analytic j := by
     rw [vectorComponent_const (ModularForm.discriminant : ℍ → ℂ) j]
     norm_num only [Nat.cast_one]
-    exact analyticAt_cuspFunction_zero_discriminant
+    exact ModularForm.analyticAt_cuspFunction_zero_discriminant
   coeff_zero j := by
     apply (Rat.castHom ℂ).injective
     rw [← discriminant_qExpansion_coeff_eq_ratCast j 0,

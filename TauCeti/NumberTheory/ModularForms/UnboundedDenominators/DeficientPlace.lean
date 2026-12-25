@@ -59,8 +59,8 @@ def FinitePlaceCoefficientUnbounded {K : Type*} [Field K] [NumberField K]
     (v : FinitePlace K) (a : PowerSeries K) : Prop :=
   ∀ C : ℝ, ∃ m : ℕ, 0 < m ∧ C < v (a.coeff m)
 
-/-- Defining characterization of `FinitePlaceCoefficientUnbounded`, so that consumers in other
-modules never have to unfold the definition. -/
+/-- A finite-place coefficient sequence is unbounded exactly when its positive-index norms are
+unbounded. -/
 theorem finitePlaceCoefficientUnbounded_iff {K : Type*} [Field K] [NumberField K]
     {v : FinitePlace K} {a : PowerSeries K} :
     FinitePlaceCoefficientUnbounded v a ↔ ∀ C : ℝ, ∃ m : ℕ, 0 < m ∧ C < v (a.coeff m) :=
@@ -119,8 +119,8 @@ def InfinitePlaceCoefficientUnbounded {K : Type*} [Field K]
   0 < epsilon ∧ ∀ C : ℝ, ∃ m : ℕ, 0 < m ∧
     C * (m : ℝ) ^ (((k : ℝ) - 1) / 2 + epsilon) < v (a.coeff m)
 
-/-- Defining characterization of `InfinitePlaceCoefficientUnbounded`, so that consumers in other
-modules never have to unfold the definition. -/
+/-- An infinite-place coefficient sequence has excess growth exactly when its normalized
+positive-index norms are unbounded and the exponent increment is positive. -/
 theorem infinitePlaceCoefficientUnbounded_iff {K : Type*} [Field K]
     {v : InfinitePlace K} {k : ℤ} {epsilon : ℝ} {a : PowerSeries K} :
     InfinitePlaceCoefficientUnbounded v k epsilon a ↔

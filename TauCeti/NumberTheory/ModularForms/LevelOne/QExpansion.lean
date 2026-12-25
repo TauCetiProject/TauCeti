@@ -53,7 +53,11 @@ The Eisenstein coefficients are `240 σ₃(n)` and `-504 σ₅(n)` (Mathlib's
   series multiplies the rational `q`-expansion by the rational Eisenstein series.
 * `TauCeti.ModularForm.qExpansion_E_mem_range_map`: the `q`-expansion of a normalised Eisenstein
   series has rational coefficients.
-* `TauCeti.ModularForm.valueAtInfty_E₄`,
+* `TauCeti.ModularForm.valueAtInfty_E` gives the value `1` at `i∞` for normalized Eisenstein
+  series of even weight at least four.
+* `TauCeti.ModularForm.periodic_discriminant` and
+  `TauCeti.ModularForm.analyticAt_cuspFunction_zero_discriminant` give the period and cusp
+  analyticity of the modular discriminant.
 * `TauCeti.ModularForm.E₄_qExpansion_coeff_of_ne_zero`,
   `TauCeti.ModularForm.exists_E₄_qExpansion_coeff_eq_intCast`: the coefficients of `E₄` are
   `240 σ₃(m)`, so they are integers.
@@ -142,12 +146,27 @@ theorem E₄_qExpansion_coeff_two : (qExpansion 1 E₄).coeff 2 = 2160 := by
   norm_num [E_qExpansion_coeff _ ⟨2, rfl⟩, bernoulli_four, ArithmeticFunction.sigma_apply,
     Nat.prime_two.divisors]
 
-/-- The value of `E₄` at `i∞` is one. -/
-theorem valueAtInfty_E₄ : valueAtInfty (E₄ : ℍ → ℂ) = 1 := by
+/-- The normalized Eisenstein series of even weight at least four has value one at `i∞`. -/
+theorem valueAtInfty_E {k : ℕ} (hk : 3 ≤ k) (hk2 : Even k) :
+    valueAtInfty (E hk : ℍ → ℂ) = 1 := by
   rw [← qExpansion_coeff_zero one_pos
-    (ModularFormClass.analyticAt_cuspFunction_zero E₄ one_pos one_mem_strictPeriods_SL)
-    (SlashInvariantFormClass.periodic_comp_ofComplex E₄ one_mem_strictPeriods_SL)]
-  simpa using E_qExpansion_coeff_zero (by norm_num) ⟨2, rfl⟩
+    (ModularFormClass.analyticAt_cuspFunction_zero (E hk) one_pos one_mem_strictPeriods_SL)
+    (SlashInvariantFormClass.periodic_comp_ofComplex (E hk) one_mem_strictPeriods_SL)]
+  simpa using E_qExpansion_coeff_zero hk hk2
+
+/-- The modular discriminant is periodic with period one. -/
+theorem periodic_discriminant :
+    Function.Periodic ((discriminant : ℍ → ℂ) ∘ ofComplex) 1 := by
+  simpa using
+    SlashInvariantFormClass.periodic_comp_ofComplex CuspForm.discriminant
+      one_mem_strictPeriods_SL
+
+/-- The cusp function of the modular discriminant at period one is analytic at the origin. -/
+theorem analyticAt_cuspFunction_zero_discriminant :
+    AnalyticAt ℂ (cuspFunction 1 (discriminant : ℍ → ℂ)) 0 := by
+  simpa only [CuspForm.coe_discriminant] using
+    ModularFormClass.analyticAt_cuspFunction_zero
+      CuspForm.discriminant one_pos one_mem_strictPeriods_SL
 
 /-- The constant coefficient of `E₄³` is `1`. -/
 theorem E₄_cube_qExpansion_coeff_zero : (qExpansion 1 E₄ ^ 3).coeff 0 = 1 := by
@@ -511,10 +530,7 @@ theorem tendsto_discriminant_div_qParam_atImInfty :
     Tendsto (fun τ ↦ discriminant τ / Function.Periodic.qParam 1 τ) atImInfty (𝓝 1) := by
   simpa [discriminant_qExpansion_coeff_one] using
     TauCeti.UpperHalfPlane.tendsto_div_qParam_atImInfty one_pos
-      (SlashInvariantFormClass.periodic_comp_ofComplex CuspForm.discriminant
-        one_mem_strictPeriods_SL)
-      (ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-        one_mem_strictPeriods_SL).differentiableAt
+      periodic_discriminant analyticAt_cuspFunction_zero_discriminant.differentiableAt
       discriminant_qExpansion_coeff_zero
 
 /-- The level-one `q`-expansions of `E₄` and `E₆` satisfy no nonzero polynomial relation over

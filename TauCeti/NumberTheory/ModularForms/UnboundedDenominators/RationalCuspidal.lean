@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Nat.GCD
+public import TauCeti.NumberTheory.ModularForms.QExpansion.BigO
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 public import TauCeti.NumberTheory.ModularForms.VectorValued.Basic
 
@@ -22,8 +23,7 @@ multiple periods support addition and `K`-linear combinations.
 `IsRationalCuspidalVectorForm` collects an actual vector-valued form together with one such
 expansion, `rationalCuspidalFormSubmodule` is the resulting `K`-subspace, and
 `coordinateCuspForm` bundles a coordinate as a genuine `CuspForm` on any subgroup inside the
-kernel of the representation.  The three nonexistence lemmas at the end are the
-boundaries used by the concrete examples.
+kernel of the representation when all coordinates vanish at `i∞`.
 
 ## Main declarations
 
@@ -297,49 +297,35 @@ theorem mem_rationalCuspidalFormSubmodule_iff {K : Type*} [Field K] [Algebra K �
 
 /-! ## Vanishing at every cusp and native cusp forms -/
 
-/-- A component with a rational cuspidal expansion tends to zero at `i∞`.  No holomorphy
-hypothesis is needed: the expansion's own analyticity of the cusp function at the origin, its
-periodicity and its vanishing constant coefficient already give the limit. -/
+/-- A component with a rational cuspidal expansion tends to zero at `i∞`. -/
 theorem HasCuspidalExpansionOver.isZeroAtImInfty {K : Type*} [Field K] {n : ℕ}
     {iota : K →+* ℂ} {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → PowerSeries K}
     (ha : HasCuspidalExpansionOver iota F h a) (j : Fin n) :
     IsZeroAtImInfty (vectorComponent F j) := by
   have hpos : (0 : ℝ) < (h : ℝ) := by exact_mod_cast ha.period_pos
-  have hzero : cuspFunction (h : ℝ) (vectorComponent F j) 0 = 0 := by
-    rw [cuspFunction_apply_zero hpos (ha.analytic j) (ha.periodic j),
-      ← UpperHalfPlane.qExpansion_coeff_zero hpos (ha.analytic j) (ha.periodic j),
-      ha.qExpansion_coeff_zero j]
-  have heq : (cuspFunction (h : ℝ) (vectorComponent F j) ∘
-      fun tau : ℍ ↦ Periodic.qParam (h : ℝ) tau) = vectorComponent F j := by
-    funext tau
-    simpa using eq_cuspFunction tau hpos.ne' (ha.periodic j)
-  have ht := (ha.analytic j).continuousAt.tendsto.comp (qParam_tendsto_atImInfty hpos)
-  rw [heq, hzero] at ht
-  exact ht
+  simpa [IsZeroAtImInfty, ZeroAtFilter,
+    ← UpperHalfPlane.qExpansion_coeff_zero hpos (ha.analytic j) (ha.periodic j),
+    ha.qExpansion_coeff_zero j] using
+    TauCeti.UpperHalfPlane.tendsto_valueAtInfty hpos (ha.periodic j) (ha.analytic j)
 
-/-- The representation law turns every translated coordinate into a finite linear combination
-of coordinates.  Hence a rational cuspidal expansion forces every coordinate to vanish after
-every modular translate. -/
-theorem HasCuspidalExpansionOver.slash_isZeroAtImInfty {K : Type*} [Field K] {n : ℕ}
-    {iota : K →+* ℂ} {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ}
-    {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → PowerSeries K}
-    (ha : HasCuspidalExpansionOver iota F h a)
-    (hF : IsVectorValuedForm rho k F) (gamma : SL(2, ℤ)) (j : Fin n) :
+/-- Every modular translate of each coordinate vanishes at `i∞`
+if all coordinates of the vector-valued form do. -/
+theorem IsVectorValuedForm.isZeroAtImInfty_slash {n : ℕ}
+    {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ} {F : ℍ → Fin n → ℂ}
+    (hF : IsVectorValuedForm rho k F) (hzero : ∀ j, IsZeroAtImInfty (vectorComponent F j))
+    (gamma : SL(2, ℤ)) (j : Fin n) :
     IsZeroAtImInfty ((vectorComponent F j) ∣[k] gamma) := by
   rw [hF.slash_eq gamma j]
   simpa [IsZeroAtImInfty, Filter.ZeroAtFilter, Matrix.mulVec, dotProduct, vectorComponent] using
     tendsto_finsetSum Finset.univ fun x _ ↦
-      (ha.isZeroAtImInfty x).const_mul (rho gamma j x)
+      (hzero x).const_mul (rho gamma j x)
 
-/-- If a subgroup is independently supplied inside the kernel of `rho`, then each coordinate is
-a genuine native cusp form for that subgroup.  Only triviality of `rho` on the subgroup is used:
-no congruence, arithmetic or finite-index condition is required, since every cusp of the
-subgroup is a cusp of `SL(2, ℤ)` by `IsCusp.mono`. -/
-def coordinateCuspForm {K : Type*} [Field K] {n : ℕ}
-    {iota : K →+* ℂ} {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ}
-    {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → PowerSeries K}
-    (ha : HasCuspidalExpansionOver iota F h a)
-    (hF : IsVectorValuedForm rho k F) (Γ : Subgroup SL(2, ℤ))
+/-- If every coordinate vanishes at `i∞`, each coordinate is a cusp form on any subgroup
+in the kernel of the representation, with no congruence, arithmetic or finite-index condition. -/
+def coordinateCuspForm {n : ℕ}
+    {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ} {F : ℍ → Fin n → ℂ}
+    (hF : IsVectorValuedForm rho k F) (hzero : ∀ j, IsZeroAtImInfty (vectorComponent F j))
+    (Γ : Subgroup SL(2, ℤ))
     (hkernel : ∀ gamma ∈ Γ, rho gamma = 1) (j : Fin n) :
     CuspForm Γ k where
   toFun := vectorComponent F j
@@ -357,17 +343,16 @@ def coordinateCuspForm {K : Type*} [Field K] {n : ℕ}
       exact ⟨y, rfl⟩)
     rw [OnePoint.isZeroAt_iff_forall_SL2Z hc]
     intro gamma _
-    exact ha.slash_isZeroAtImInfty hF gamma j
+    exact hF.isZeroAtImInfty_slash hzero gamma j
 
 @[simp]
-theorem coordinateCuspForm_apply {K : Type*} [Field K] {n : ℕ}
-    {iota : K →+* ℂ} {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ}
-    {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → PowerSeries K}
-    (ha : HasCuspidalExpansionOver iota F h a)
-    (hF : IsVectorValuedForm rho k F) (Γ : Subgroup SL(2, ℤ))
+theorem coordinateCuspForm_apply {n : ℕ}
+    {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ} {F : ℍ → Fin n → ℂ}
+    (hF : IsVectorValuedForm rho k F) (hzero : ∀ j, IsZeroAtImInfty (vectorComponent F j))
+    (Γ : Subgroup SL(2, ℤ))
     (hkernel : ∀ gamma ∈ Γ, rho gamma = 1)
     (j : Fin n) (tau : ℍ) :
-    coordinateCuspForm ha hF Γ hkernel j tau = F tau j := (rfl)
+    coordinateCuspForm hF hzero Γ hkernel j tau = F tau j := (rfl)
 
 /-- The bundled coordinate cusp form retains the supplied `K`-coefficient sequence. -/
 theorem coordinateCuspForm_qExpansion_coeff {K : Type*} [Field K] {n : ℕ}
@@ -377,12 +362,11 @@ theorem coordinateCuspForm_qExpansion_coeff {K : Type*} [Field K] {n : ℕ}
     (hF : IsVectorValuedForm rho k F) (Γ : Subgroup SL(2, ℤ))
     (hkernel : ∀ gamma ∈ Γ, rho gamma = 1)
     (j : Fin n) (m : ℕ) :
-    (qExpansion (h : ℝ) (coordinateCuspForm ha hF Γ hkernel j)).coeff m =
+    (qExpansion (h : ℝ) (coordinateCuspForm hF ha.isZeroAtImInfty Γ hkernel j)).coeff m =
       iota ((a j).coeff m) :=
   ha.coeff_eq_coeff j m
 
-/-- A nonzero native constant coefficient rules out a cuspidal expansion.  This is the boundary
-used by the Eisenstein-series test. -/
+/-- A nonzero native constant coefficient rules out a cuspidal expansion. -/
 theorem not_exists_hasCuspidalExpansionOver_of_coeff_zero_ne {K : Type*} [Field K] {n : ℕ}
     (iota : K →+* ℂ) (F : ℍ → Fin n → ℂ) (h : ℕ) (j : Fin n)
     (hj : (qExpansion (h : ℝ) (vectorComponent F j)).coeff 0 ≠ 0) :
@@ -390,8 +374,7 @@ theorem not_exists_hasCuspidalExpansionOver_of_coeff_zero_ne {K : Type*} [Field 
   rintro ⟨a, ha⟩
   exact hj (ha.qExpansion_coeff_zero j)
 
-/-- Failure of boundedness at `i∞` rules out a cuspidal expansion.  This is the boundary used
-by the inverse-discriminant test. -/
+/-- Failure of boundedness at `i∞` rules out a cuspidal expansion. -/
 theorem not_exists_hasCuspidalExpansionOver_of_not_isBoundedAtImInfty {K : Type*} [Field K] {n : ℕ}
     (iota : K →+* ℂ) (F : ℍ → Fin n → ℂ) (h : ℕ) (j : Fin n)
     (hj : ¬ IsBoundedAtImInfty (vectorComponent F j)) :
@@ -399,8 +382,7 @@ theorem not_exists_hasCuspidalExpansionOver_of_not_isBoundedAtImInfty {K : Type*
   rintro ⟨a, ha⟩
   exact hj (ha.bounded j)
 
-/-- A native coefficient outside the image of `iota` rules out an expansion over `K`.  This is
-the field-of-definition boundary used by scalar multiples such as `√2 · Delta`. -/
+/-- A native coefficient outside the image of `iota` rules out a cuspidal expansion over `K`. -/
 theorem not_exists_hasCuspidalExpansionOver_of_coeff_notMem_range {K : Type*} [Field K] {n : ℕ}
     (iota : K →+* ℂ) (F : ℍ → Fin n → ℂ) (h : ℕ) (j : Fin n) (m : ℕ)
     (hj : (qExpansion (h : ℝ) (vectorComponent F j)).coeff m ∉ Set.range iota) :
