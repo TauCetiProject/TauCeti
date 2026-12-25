@@ -225,7 +225,7 @@ theorem isFGContinuous_iff_forall_apply [AddCommGroup M] [Module R M] [Module Λ
 /-- Over a noetherian profinite ring, a representation with an injective intertwining map to an
 FG-continuous representation is FG-continuous; in particular FG-continuity passes to
 subrepresentations. -/
-theorem IsFGContinuous.of_injective [SMul R Λ] [AddCommGroup M] [Module R M] [Module Λ M]
+theorem IsFGContinuous.of_injective [SMul R Λ] [AddCommMonoid M] [Module R M] [Module Λ M]
     [IsScalarTower R Λ M] [SMulCommClass Λ R M] [AddCommGroup N] [Module R N] [Module Λ N]
     [IsScalarTower R Λ N] [SMulCommClass Λ R N] {ρ : Representation Λ W M}
     {σ : Representation Λ W N} (hσ : IsFGContinuous R σ) (f : ρ.IntertwiningMap σ)
@@ -252,17 +252,16 @@ theorem IsFGContinuous.of_surjective [SMul R Λ] [AddCommMonoid M] [Module R M] 
 
 /-- Over a noetherian profinite ring, a subrepresentation of an FG-continuous representation is
 FG-continuous. -/
-instance {Λ : Type*} [Ring Λ] [SMul R Λ] [AddCommGroup M] [Module R M] [Module Λ M]
-    [IsScalarTower R Λ M] [SMulCommClass Λ R M] {ρ : Representation Λ W M}
-    [hρ : IsFGContinuous R ρ] (ρ' : Subrepresentation ρ) :
-    IsFGContinuous R ρ'.toRepresentation :=
+instance [SMul R Λ] [AddCommGroup M] [Module R M] [Module Λ M] [IsScalarTower R Λ M]
+    [SMulCommClass Λ R M] {ρ : Representation Λ W M} [hρ : IsFGContinuous R ρ]
+    (ρ' : Subrepresentation ρ) : IsFGContinuous R ρ'.toRepresentation :=
   hρ.of_injective ρ'.subtype ρ'.subtype_injective
 
 /-- Over a noetherian profinite ring, the restriction of an FG-continuous representation to an
 invariant submodule is FG-continuous. -/
-instance {Λ : Type*} [Ring Λ] [SMul R Λ] [AddCommGroup M] [Module R M] [Module Λ M]
-    [IsScalarTower R Λ M] [SMulCommClass Λ R M] {ρ : Representation Λ W M}
-    [hρ : IsFGContinuous R ρ] (V : Submodule Λ M) (le_comap : ∀ g, V ≤ V.comap (ρ g)) :
+instance [SMul R Λ] [AddCommGroup M] [Module R M] [Module Λ M] [IsScalarTower R Λ M]
+    [SMulCommClass Λ R M] {ρ : Representation Λ W M} [hρ : IsFGContinuous R ρ]
+    (V : Submodule Λ M) (le_comap : ∀ g, V ≤ V.comap (ρ g)) :
     IsFGContinuous R (ρ.subrepresentation V le_comap) :=
   hρ.of_injective ⟨V.subtype, fun _ ↦ LinearMap.ext fun _ ↦ by simp⟩ V.subtype_injective
 

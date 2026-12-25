@@ -474,10 +474,12 @@ variable {R S : Type*} [TopologicalSpace R] [CompactSpace R] [T2Space R] [Topolo
 /-- Over a noetherian profinite ring, FG-continuity can be tested after an injective linear map:
 the topology of a finitely generated submodule is the one induced from any larger one. -/
 theorem fgContinuous_comp_iff_of_injective {M M' : Type*} [Ring R] [IsTopologicalRing R]
-    [IsNoetherianRing R] [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M'] {f : S → M}
+    [IsNoetherianRing R] [AddCommMonoid M] [Module R M] [AddCommGroup M'] [Module R M'] {f : S → M}
     (φ : M →ₗ[R] M') (hφ : Function.Injective φ) :
     FGContinuous R (fun s ↦ φ (f s)) ↔ FGContinuous R f := by
   refine ⟨fun hf ↦ ?_, fun hf ↦ hf.map φ⟩
+  -- A module over a ring is an additive group.
+  let _ : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
   obtain ⟨N, h, hN, hf⟩ := fgContinuous_iff.1 hf
   have : Module.Finite R N := .of_fg hN
   let ψ : N.comap φ →ₗ[R] N := φ.restrict fun _ ↦ id
