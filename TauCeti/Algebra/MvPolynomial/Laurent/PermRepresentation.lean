@@ -92,7 +92,8 @@ variable {R σ}
 
 /-- The element `(λ, w)` sends `f` to `X^λ · w(f)`. -/
 @[simp]
-theorem latticePermRep_apply (g : Multiplicative (σ →₀ ℤ) ⋊[SplitTorus.characterRelabel] Equiv.Perm σ)
+theorem latticePermRep_apply
+    (g : Multiplicative (σ →₀ ℤ) ⋊[SplitTorus.characterRelabel] Equiv.Perm σ)
     (f : LaurentRing R σ) :
     latticePermRep R σ g f = single g.left.toAdd 1 * rename g.right f :=
   (rfl)
