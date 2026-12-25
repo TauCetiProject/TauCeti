@@ -263,9 +263,8 @@ theorem exists_nonempty_equiv (h : IsIrrepSkeleton models) {W : Type*} [NormedAd
   obtain ⟨e, hu⟩ := ContRepresentation.exists_isUnitary_congr_euclideanSpace τ hτ
   obtain ⟨i, hi⟩ := h.exists_unitarilyEquivalent _ _ (ContinuousLinearEquiv.continuous_congr e hτ)
     hu (ContinuousLinearEquiv.isIrreducible_congr e hirr)
-  obtain ⟨e', hi⟩ := ContRepresentation.unitarilyEquivalent_iff_exists_congr_eq.1 hi
-  exact ⟨i, ⟨(τ.congrEquiv e).trans (hi ▸ ContRepresentation.congrEquiv _
-    e'.toContinuousLinearEquiv)⟩⟩
+  obtain ⟨f⟩ := hi.nonempty_equiv
+  exact ⟨i, ⟨(τ.congrEquiv e).trans f⟩⟩
 
 omit [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G] in
 /-- **A matrix coefficient of a vector in an irreducible invariant subspace is accounted for.**

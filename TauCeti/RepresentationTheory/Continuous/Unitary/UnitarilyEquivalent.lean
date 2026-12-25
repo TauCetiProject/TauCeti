@@ -30,6 +30,8 @@ to a coefficient of a vector of the same norm.
   `ContRepresentation.unitarilyEquivalent_iff_exists_congr_eq` restating the definition and
   `ContRepresentation.unitarilyEquivalent_iff` in terms of intertwining isometries.
 * `ContRepresentation.UnitarilyEquivalent.refl`, `.symm` and `.trans`.
+* `ContRepresentation.UnitarilyEquivalent.nonempty_equiv`: unitarily equivalent representations
+  are equivalent as continuous representations.
 * `ContRepresentation.UnitarilyEquivalent.isUnitary_iff`,
   `ContRepresentation.UnitarilyEquivalent.continuous_apply_iff` and
   `ContRepresentation.UnitarilyEquivalent.isTopologicallyIrreducible_iff`: the invariance of
@@ -84,11 +86,13 @@ protected theorem refl (π : ContRepresentation 𝕜 G V) : π.UnitarilyEquivale
   ⟨LinearIsometryEquiv.refl 𝕜 V, by simp⟩
 
 /-- Unitary equivalence is symmetric. -/
+@[symm]
 protected theorem symm (h : π.UnitarilyEquivalent ρ) : ρ.UnitarilyEquivalent π := by
   obtain ⟨e, he⟩ := unitarilyEquivalent_iff.1 h
   exact unitarilyEquivalent_iff.2 ⟨e.symm, fun g w ↦ e.injective (by simp [he])⟩
 
 /-- Unitary equivalence is transitive. -/
+@[trans]
 protected theorem trans (h : π.UnitarilyEquivalent ρ) (h' : ρ.UnitarilyEquivalent σ) :
     π.UnitarilyEquivalent σ := by
   obtain ⟨e, he⟩ := h
@@ -100,6 +104,11 @@ protected theorem trans (h : π.UnitarilyEquivalent ρ) (h' : ρ.UnitarilyEquiva
 /-- Unitary equivalence is a symmetric relation. -/
 protected theorem comm : π.UnitarilyEquivalent ρ ↔ ρ.UnitarilyEquivalent π :=
   ⟨.symm, .symm⟩
+
+/-- Unitarily equivalent representations are equivalent as continuous representations. -/
+theorem nonempty_equiv (h : π.UnitarilyEquivalent ρ) : Nonempty (π.Equiv ρ) := by
+  obtain ⟨e, rfl⟩ := h
+  exact ⟨π.congrEquiv e.toContinuousLinearEquiv⟩
 
 /-- Unitarily equivalent representations are unitary simultaneously. -/
 theorem isUnitary_iff (h : π.UnitarilyEquivalent ρ) : π.IsUnitary ↔ ρ.IsUnitary := by
