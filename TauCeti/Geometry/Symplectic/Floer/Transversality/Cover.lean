@@ -19,7 +19,8 @@ import TauCeti.Topology.UniformSpace.Equicontinuity.Prod
 # One finite family of Hamiltonian variations for a compact set of Floer cylinders
 
 Let `(V, ω)` be a finite-dimensional symplectic vector space, `(J, K_s, K_t)` Floer data and `w` a
-reference map. The Floer cylinders near `w` are the zeros of the Floer section `S` around `w`
+reference map. When `w` itself solves the Floer equation of `(J, K_s, K_t)` almost everywhere, the
+weak Floer cylinders near `w` are the zeros of the Floer section `S` around `w`
 (`TauCeti.SymplecticForm.floerSection`), on a complete space `X` of increments such as
 `W^{1,p}(ℝ × S¹, V)`. Transversality perturbs `K_s` by finitely many variations `δK₁, …, δK_N`,
 with classes `dᵢ`, and studies the parametric Floer section
@@ -74,15 +75,17 @@ admissible variations `δ`, each with a class `d(δ)`, whose Floer sections are 
   hypotheses that the first result asks of the admissible variations hold for smooth variations
   of compact support.
 
-With `Z` a compact moduli space of Floer cylinders, this neighbourhood is a set `U` meeting the
-surjectivity hypothesis `htotal` of the residual theorem
+With `Z` a compact set of zeros, such as a compact moduli space of Floer cylinders when `w` is one,
+this neighbourhood is a set `U` meeting the surjectivity hypothesis `htotal` of the residual theorem
 (`mem_residual_setOf_forall_surjective_fderiv_floerSection_of_contDiff`, in the namespace
-`TauCeti.SymplecticForm`). Its other hypotheses are not supplied here and remain to be checked:
-`X` second countable, the Floer sections of class `Cⁿ` with `n` above the index of `D_x` at the
-zeros in `U`, `D_x` Fredholm at those zeros, and the bounds on the derivatives of `J` and of the
-zeroth-order terms. Once they hold, for residually many small weights every perturbed cylinder near
-`Z` is regular. The compactness of the moduli space, and the regularity of `u` and the closed
-range of finite codimension of `D_u` at each of its points, are hypotheses.
+`TauCeti.SymplecticForm`). `TauCeti.Geometry.Symplectic.Floer.Transversality.Generic` checks its
+other hypotheses for the family of the last result when `D_u` is Fredholm of index at most `0`, or
+of index at most `1` for data with bounded, uniformly continuous second derivatives, so that for
+residually many weights every perturbed zero near `Z` is regular; these zeros are the perturbed
+Floer cylinders when `w` solves the Floer equation
+(`TauCeti.SymplecticForm.perturbedFloerSection_eq_zero_iff`).
+The compactness of `Z`, and the regularity of `u` and the closed range of finite
+codimension of `D_u` at each of its points, are hypotheses.
 
 ## Main results
 

@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Group.Prod
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.Integral.SchurTest
@@ -325,8 +326,8 @@ theorem eNorm_mconvolution_le_eLpNorm_mul_eLpNorm [MeasurableMul G] [μ.IsMulLef
     [μ.IsInvInvariant] {p q : ℝ≥0∞} [p.HolderConjugate q] (hf : AEStronglyMeasurable f μ)
     (hg : AEStronglyMeasurable g μ) (x : G) :
     ‖(f ⋆ₘ[μ] g) x‖ₑ ≤ eLpNorm f p μ * eLpNorm g q μ := by
-  have hmp : MeasurePreserving (fun y : G ↦ y⁻¹ * x) μ μ := by
-    simpa only [mul_inv_rev, inv_inv] using Measure.measurePreserving_mul_right_inv μ x⁻¹
+  have hmp : MeasurePreserving (fun y : G ↦ y⁻¹ * x) μ μ :=
+    Measure.measurePreserving_inv_mul_right μ x
   rw [mconvolution_def]
   calc ‖∫ y, f y * g (y⁻¹ * x) ∂μ‖ₑ ≤ ∫⁻ y, ‖f y * g (y⁻¹ * x)‖ₑ ∂μ :=
         eNorm_integral_le_lintegral_eNorm _
