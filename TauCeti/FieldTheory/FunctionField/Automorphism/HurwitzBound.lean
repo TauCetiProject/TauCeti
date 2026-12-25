@@ -133,7 +133,7 @@ theorem natCard_le_eighty_four_mul_genus_sub_one_of_not_dvd (p : ℕ) [CharP k p
     [Finite G] (hgenus : 2 ≤ genus k F) (hp : ¬ p ∣ Nat.card G) :
     Nat.card G ≤ 84 * (genus k F - 1) :=
   natCard_le_eighty_four_mul_genus_sub_one hF hex G hgenus
-    (Place.isTame_fixedField G (by rwa [Ne, CharP.cast_eq_zero_iff k p]))
+    fun Q ↦ Place.isTame_fixedField G Q (by rwa [Ne, CharP.cast_eq_zero_iff k p])
 
 /-- **The Hurwitz bound in characteristic zero** (Stichtenoth, Exercise 3.18): a finite group of
 automorphisms of a function field of genus `g ≥ 2` with exact constant field of characteristic zero

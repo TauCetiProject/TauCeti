@@ -185,6 +185,10 @@ theorem two_mul_genus_fixedField_zpowers_coverReflection {ζ : F} (hζ : IsPrimi
   have : NeZero m := ⟨ne_zero_of_pow_eq_coverFunction hy hS hR hnegR⟩
   have hmF : (m : F) ≠ 0 := hζ.neZero'.out
   have hU := natCard_coverRotationGroup hgen hy hS hR hnegR hζ
+  -- The dihedral group has order `2m`, which is invertible in `F`, so it acts tamely.
+  have hD := natCard_coverDihedralGroup hgen hy hS hR hnegR hζ
+  have hfin := finite_coverDihedralGroup hgen hy hS hR hnegR
+  rw [coverDihedralGroup_eq_sup] at hD hfin
   -- The relation `g(L^U) + 2 g(L^⟨w⟩) = g(L) + 2 g(L^D)` reads `1 + 2g' = m + 2 · 0`.
   have key := genus_fixedField_add_two_mul_genus_fixedField_zpowers
     (isFunctionField_of_pow_eq_coverFunction hgen hy hS hR hnegR)
@@ -192,7 +196,8 @@ theorem two_mul_genus_fixedField_zpowers_coverReflection {ζ : F} (hζ : IsPrimi
     (coverRotationGroup hgen hy hS hR hnegR) (hU.symm ▸ hm)
     ((sq _).trans (coverReflection_mul_self hgen hy hS hR hnegR))
     (fun _ ↦ coverReflection_mul_mul_inv_of_mem_coverRotationGroup hgen hy hS hR hnegR)
-    (by rw [hU, Nat.cast_mul, Nat.cast_ofNat]; exact mul_ne_zero h2 hmF)
+    (fun Q ↦ Place.isTame_fixedField _ Q
+      (by rw [hD, Nat.cast_mul, Nat.cast_ofNat]; exact mul_ne_zero h2 hmF))
   rw [← coverDihedralGroup_eq_sup, genus_fixedField_coverRotationGroup hgen hy hS hR hnegR hζ,
     genus_fixedField_coverDihedralGroup hgen hy hS hR hnegR hζ,
     genus_eq_of_pow_eq_coverFunction hgen hy hmF hmn hS hR hnegR] at key

@@ -18,10 +18,8 @@ public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 -- `F` a finite Galois extension of the fixed field, which the statements below need in order to
 -- elaborate at all.
 public import TauCeti.FieldTheory.Galois.FixedField
--- Non-public, in the proofs only: the tame Hurwitz genus formula, and the separability of the
--- residue extensions of a Galois extension of invertible degree.
+-- Non-public, in the proofs only: the tame Hurwitz genus formula.
 import TauCeti.FieldTheory.FunctionField.Different.Hurwitz
-import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
 
 /-!
 # Tame groups of automorphisms of a function field
@@ -29,12 +27,14 @@ import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
 Let `F / k` be an algebraic function field and let `H` be a finite group of `k`-automorphisms of
 `F` whose order is invertible in `k`. Then every place `Q` of `F` is tame over the fixed field
 `F^H` (`TauCeti.Place.isTame_fixedField`), because `F / F^H` is a Galois extension of degree `|H|`
-(`TauCeti.Place.isTame_of_cast_finrank_ne_zero`). In particular the residue extension at `Q` is
-separable, and the ramification index of `Q` over `F^H` is the order of `H ∩ I_Q`, the elements of
-`H` in the inertia group of `Q` (`TauCeti.Place.ramificationIdx_fixedField`), by the count
-`|H ∩ I_Q| = e · f_ins` of the inertia group
-(`TauCeti.Place.card_fixingSubgroup_inf_inertiaSubgroup`). No hypothesis on `k` is needed: for
-instance `k` need not be perfect.
+(`TauCeti.Place.isTame_of_cast_finrank_ne_zero`). No hypothesis on `k` is needed: for instance `k`
+need not be perfect. A group of any finite order may act tamely, for instance without ramification,
+and then so do its subgroups (`TauCeti.Place.IsTame.fixedField_of_le`).
+
+If the residue extension at `Q` is separable, as it is at a tame place, the ramification index of
+`Q` over `F^H` is the order of `H ∩ I_Q`, the elements of `H` in the inertia group of `Q`
+(`TauCeti.Place.ramificationIdx_fixedField`), by the count `|H ∩ I_Q| = e · f_ins` of the inertia
+group (`TauCeti.Place.card_fixingSubgroup_inf_inertiaSubgroup`).
 
 For a finite group every place of which is tame over the fixed field, with `k` the exact constant
 field of `F`, the tame Hurwitz formula for `F / F^H` reads
@@ -45,12 +45,12 @@ field of `F`, the tame Hurwitz formula for `F / F^H` reads
 
 ## Main results
 
-* `TauCeti.Place.isSeparable_residueField_fixedField`: for a finite group `H` of order invertible
-  in `k`, the residue extensions of `F / F^H` are separable.
 * `TauCeti.Place.ramificationIdx_fixedField`: `e(Q ∣ Q ∩ F^H) = |H ∩ I_Q|` for a finite group `H`,
   if the residue extension at `Q` is separable.
 * `TauCeti.Place.isTame_fixedField`: for a finite group `H` of order invertible in `k`, every
   place is tame over `F^H`.
+* `TauCeti.Place.IsTame.fixedField_of_le`: a place that is tame over `F^G` is tame over `F^H` for
+  every subgroup `H` of `G`.
 * `TauCeti.two_mul_genus_sub_two_eq_natCard_mul_add_degree_tameDifferent`: the Hurwitz genus
   formula for `F / F^H` when every place is tame.
 
@@ -70,17 +70,7 @@ variable {k : Type*} {F : Type*} [Field k] [Field F] [Algebra k F]
 
 namespace Place
 
-variable (H : Subgroup (F ≃ₐ[k] F)) [Finite H] (hH : (Nat.card H : k) ≠ 0) (Q : Place k F)
-
-include hH in
-/-- **The residue extensions of a fixed field are separable**: for a finite group `H` of
-automorphisms of `F` whose order is invertible in `k`, the residue field of every place `Q` of `F`
-is separable over that of its restriction to the fixed field `F^H`. No hypothesis on `k` is
-needed. -/
-theorem isSeparable_residueField_fixedField :
-    Algebra.IsSeparable (Q.restrict k (fixedField H)).ResidueField Q.ResidueField :=
-  isSeparable_residueField_of_cast_finrank_ne_zero
-    (by rwa [Subgroup.finrank_fixedField_eq_card]) Q
+variable (H : Subgroup (F ≃ₐ[k] F)) [Finite H] (Q : Place k F)
 
 /-- **The ramification index over a fixed field is the order of the inertia group** (Stichtenoth,
 Theorem 3.8.2): for a finite group `H` of automorphisms of `F` and a place `Q` of `F` whose residue
@@ -96,12 +86,21 @@ theorem ramificationIdx_fixedField
     (isSeparable_iff_finInsepDegree_eq_one _ _).1 inferInstance, mul_one] at hcard
   exact hcard.symm
 
-include hH in
 /-- **A group of order invertible in `k` acts tamely**: for a finite group `H` of automorphisms of
 `F` whose order is invertible in `k`, every place of `F` is tame over the fixed field `F^H`. No
 hypothesis on `k` is needed. -/
-theorem isTame_fixedField : IsTame k (fixedField H) Q :=
+theorem isTame_fixedField (hH : (Nat.card H : k) ≠ 0) : IsTame k (fixedField H) Q :=
   isTame_of_cast_finrank_ne_zero k _ (by rwa [Subgroup.finrank_fixedField_eq_card]) Q
+
+variable {H Q} in
+/-- **Subgroups of a group acting tamely act tamely**: for finite groups `H ≤ G` of automorphisms
+of `F`, a place of `F` that is tame over `F^G` is tame over `F^H`. -/
+theorem IsTame.fixedField_of_le {G : Subgroup (F ≃ₐ[k] F)} [Finite G] (hHG : H ≤ G)
+    (h : IsTame k (fixedField G) Q) : IsTame k (fixedField H) Q := by
+  let : Algebra (fixedField G) (fixedField H) := (inclusion (fixedField_le hHG)).toAlgebra
+  -- The inclusion of `F^G` into `F^H` does not change the underlying element of `F`.
+  have : IsScalarTower (fixedField G) (fixedField H) F := .of_algebraMap_eq fun _ ↦ rfl
+  exact h.tower_top
 
 end Place
 

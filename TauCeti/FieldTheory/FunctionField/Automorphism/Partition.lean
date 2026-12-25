@@ -9,11 +9,12 @@ module
 -- statements below, as do the instances making `F` a finite Galois extension of a fixed field.
 public import TauCeti.FieldTheory.FunctionField.Automorphism.Tame
 -- Non-public, in the proofs only: the count of a partition of a finite subgroup, the elements of
--- square one in a group of odd order, the invariance of the genus under field isomorphisms, and
--- the order and the partition of a generalized dihedral group.
+-- square one in a group of odd order, the invariance of the genus under field isomorphisms, the
+-- conjugacy of involutions, and the order and the partition of a generalized dihedral group.
 import TauCeti.Algebra.Group.Subgroup.Finite
 import TauCeti.Algebra.Group.SquareRoot
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
+import TauCeti.GroupTheory.OrderOfElement.Involutions
 import TauCeti.GroupTheory.Subgroup.CyclicExtension
 import TauCeti.GroupTheory.Subgroup.InvertingInvolution
 
@@ -21,16 +22,18 @@ import TauCeti.GroupTheory.Subgroup.InvertingInvolution
 # Groups of automorphisms partitioned by subgroups
 
 Let `F / k` be an algebraic function field with exact constant field `k`, and let `G` be a finite
-group of `k`-automorphisms of `F` whose order is invertible in `k`. Suppose that `G` is
+group of `k`-automorphisms of `F` such that every place of `F` is tame over `F^G`, for instance a
+group of order invertible in `k` (`TauCeti.Place.isTame_fixedField`). Suppose that `G` is
 *partitioned* by subgroups `H i`, `i ∈ ι`: every nonidentity element of `G` lies in exactly one
 `H i`. Then **Accola's genus relation** holds:
 
 `∑ i, |H i| (2 g(F^{H i}) - 2) = (|ι| - 1) (2g - 2) + |G| (2 g(F^G) - 2)`
 
-(`TauCeti.sum_natCard_mul_two_mul_genus_fixedField_sub_two_eq`). Every place is tame over each
-fixed field (`TauCeti.Place.isTame_fixedField`), and at a place `Q` of `F` the tame different of
-`F / F^H` has coefficient `|H ∩ I_Q| - 1` (`TauCeti.Place.ramificationIdx_fixedField`). The
-subgroups `H i ∩ I_Q` partition `G ∩ I_Q`, so `∑ i, (|H i ∩ I_Q| - 1) = |G ∩ I_Q| - 1`
+(`TauCeti.sum_natCard_mul_two_mul_genus_fixedField_sub_two_eq`). Every place is then tame over
+each `F^{H i}` (`TauCeti.Place.IsTame.fixedField_of_le`), and at a place `Q` of `F` the tame
+different of `F / F^H` has coefficient `|H ∩ I_Q| - 1`
+(`TauCeti.Place.ramificationIdx_fixedField`) for `H = G` and `H = H i`. The subgroups
+`H i ∩ I_Q` partition `G ∩ I_Q`, so `∑ i, (|H i ∩ I_Q| - 1) = |G ∩ I_Q| - 1`
 (`Subgroup.sum_card_inf_add_one_eq`): the tame differents of the `F / F^{H i}` sum to that of
 `F / F^G`. Subtracting the Hurwitz formulas
 (`TauCeti.two_mul_genus_sub_two_eq_natCard_mul_add_degree_tameDifferent`) eliminates them.
@@ -40,14 +43,14 @@ isomorphic fixed fields (`Subgroup.fixedField_map_conj`), hence quotients of the
 (`IntermediateField.genus_map`). For instance let `w` be an involution that conjugates a group `U`
 of odd order by inversion. The generalized dihedral group `U ⊔ ⟨w⟩` is partitioned by `U` and the
 subgroups `⟨w u⟩`, which are all conjugate to `⟨w⟩` (`Subgroup.existsUnique_mem_elim_zpowers_mul`,
-`TauCeti.exists_conj_eq_mul_of_conj_eq_inv`), and the relation becomes
+`TauCeti.exists_mem_zpowers_conj_eq_of_odd_orderOf_mul`), and the relation becomes
 `g(F^U) + 2 g(F^⟨w⟩) = g(F) + 2 g(F^(U ⊔ ⟨w⟩))`
 (`TauCeti.genus_fixedField_add_two_mul_genus_fixedField_zpowers`).
 
 ## Main results
 
 * `TauCeti.sum_natCard_mul_two_mul_genus_fixedField_sub_two_eq`: **Accola's genus relation** for
-  a finite group of order invertible in `k` partitioned by subgroups.
+  a finite tame group of automorphisms partitioned by subgroups.
 * `TauCeti.genus_fixedField_add_two_mul_genus_fixedField_zpowers`: the relation for the
   generalized dihedral group of a group of odd order and an involution inverting it.
 
@@ -66,25 +69,25 @@ namespace TauCeti
 variable {k : Type*} {F : Type*} [Field k] [Field F] [Algebra k F]
 
 /-- **Accola's genus relation**: let `G` be a finite group of automorphisms of a function field
-`F` with exact constant field `k`, of order invertible in `k`, and let the subgroups `H i ≤ G`
-partition `G`, every nonidentity element of `G` lying in exactly one `H i`. Then
+`F` with exact constant field `k`, over whose fixed field every place is tame, and let the subgroups
+`H i ≤ G` partition `G`, every nonidentity element of `G` lying in exactly one `H i`. Then
 `∑ i, |H i| (2g(F^{H i}) - 2) = (|ι| - 1) (2g(F) - 2) + |G| (2g(F^G) - 2)`. -/
 theorem sum_natCard_mul_two_mul_genus_fixedField_sub_two_eq (hF : IsFunctionField k F)
     (hex : IsIntegrallyClosedIn k F) (G : Subgroup (F ≃ₐ[k] F)) [Finite G]
-    (hG : (Nat.card G : k) ≠ 0) {ι : Type*} [Fintype ι] (H : ι → Subgroup (F ≃ₐ[k] F))
-    (hHG : ∀ i, H i ≤ G) (hpart : ∀ σ ∈ G, σ ≠ 1 → ∃! i, σ ∈ H i) :
+    (htame : ∀ Q : Place k F, Place.IsTame k (fixedField G) Q) {ι : Type*} [Fintype ι]
+    (H : ι → Subgroup (F ≃ₐ[k] F)) (hHG : ∀ i, H i ≤ G) (hpart : ∀ σ ∈ G, σ ≠ 1 → ∃! i, σ ∈ H i) :
     ∑ i, Nat.card (H i) * (2 * (genus k (fixedField (H i)) : ℤ) - 2) =
       (Fintype.card ι - 1 : ℤ) * (2 * genus k F - 2) +
         Nat.card G * (2 * genus k (fixedField G) - 2) := by
   have hfin (i : ι) : Finite (H i) := Finite.Set.subset (G : Set (F ≃ₐ[k] F)) (hHG i)
-  have hHi (i : ι) : (Nat.card (H i) : k) ≠ 0 :=
-    ne_zero_of_dvd_ne_zero hG (Nat.cast_dvd_cast (Subgroup.card_dvd_of_le (hHG i)))
+  have htameH (i : ι) (Q : Place k F) : Place.IsTame k (fixedField (H i)) Q :=
+    (htame Q).fixedField_of_le (hHG i)
   -- The tame differents of the `F / F^{H i}` sum to that of `F / F^G`, coefficientwise.
   have hdiv : ∑ i, Divisor.tameDifferent k F (hF.fixedField (H i)) =
       Divisor.tameDifferent k F (hF.fixedField G) := by
     ext Q
-    have hsep (i : ι) := Place.isSeparable_residueField_fixedField (H i) (hHi i) Q
-    have := Place.isSeparable_residueField_fixedField G hG Q
+    have hsep (i : ι) := ((Place.isTame_iff_isSeparable_residueField k _ Q).1 (htameH i Q)).1
+    have := ((Place.isTame_iff_isSeparable_residueField k _ Q).1 (htame Q)).1
     set I := (Q.integers.inertiaSubgroup k).map (Q.integers.decompositionSubgroup k).subtype
     have : Finite ↥(G ⊓ I) := Finite.Set.subset (G : Set (F ≃ₐ[k] F)) inf_le_left
     have hcount := Subgroup.sum_card_inf_add_one_eq H (G ⊓ I) fun σ hσ h1 ↦ hpart σ hσ.1 h1
@@ -100,19 +103,19 @@ theorem sum_natCard_mul_two_mul_genus_fixedField_sub_two_eq (hF : IsFunctionFiel
   rw [map_sum] at hsum
   rw [Finset.sum_congr rfl fun i _ ↦ eq_sub_of_add_eq
       (two_mul_genus_sub_two_eq_natCard_mul_add_degree_tameDifferent hF hex (H i)
-        (Place.isTame_fixedField _ (hHi i))).symm,
+        (htameH i)).symm,
     Finset.sum_sub_distrib, hsum, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-  linarith [two_mul_genus_sub_two_eq_natCard_mul_add_degree_tameDifferent hF hex G
-    (Place.isTame_fixedField G hG)]
+  linarith [two_mul_genus_sub_two_eq_natCard_mul_add_degree_tameDifferent hF hex G htame]
 
 /-- **Accola's genus relation for a generalized dihedral group**: let `U` be a finite group of odd
 order of automorphisms of a function field `F` with exact constant field `k`, let `w` be an
-automorphism with `w ^ 2 = 1` that conjugates `U` by inversion, and let `2 |U|` be invertible in
-`k`. Then `g(F^U) + 2 g(F^⟨w⟩) = g(F) + 2 g(F^(U ⊔ ⟨w⟩))`. -/
+automorphism with `w ^ 2 = 1` that conjugates `U` by inversion, and let every place of `F` be tame
+over the fixed field of `U ⊔ ⟨w⟩`. Then `g(F^U) + 2 g(F^⟨w⟩) = g(F) + 2 g(F^(U ⊔ ⟨w⟩))`. -/
 theorem genus_fixedField_add_two_mul_genus_fixedField_zpowers (hF : IsFunctionField k F)
     (hex : IsIntegrallyClosedIn k F) (U : Subgroup (F ≃ₐ[k] F)) {w : F ≃ₐ[k] F}
-    (hU : Odd (Nat.card U)) (hw : w ^ 2 = 1) (hinv : ∀ u ∈ U, w * u * w⁻¹ = u⁻¹)
-    (h2U : ((2 * Nat.card U : ℕ) : k) ≠ 0) :
+    [Finite ↥(U ⊔ Subgroup.zpowers w)] (hU : Odd (Nat.card U)) (hw : w ^ 2 = 1)
+    (hinv : ∀ u ∈ U, w * u * w⁻¹ = u⁻¹)
+    (htame : ∀ Q : Place k F, Place.IsTame k (fixedField (U ⊔ Subgroup.zpowers w)) Q) :
     genus k (fixedField U) + 2 * genus k (fixedField (Subgroup.zpowers w)) =
       genus k F + 2 * genus k (fixedField (U ⊔ Subgroup.zpowers w)) := by
   have : Finite U := Nat.finite_of_card_ne_zero hU.pos.ne'
@@ -125,7 +128,6 @@ theorem genus_fixedField_add_two_mul_genus_fixedField_zpowers (hF : IsFunctionFi
     rw [hbot, Subgroup.zpowers_one_eq_bot, sup_bot_eq, fixedField_bot, genus_top]
   have hnorm := Subgroup.mem_normalizer_of_conj_eq_inv hinv
   have hwsq : w ^ 2 ∈ U := hw ▸ one_mem U
-  have hfin := U.finite_sup_zpowers two_pos hnorm hwsq
   have := Subgroup.normal_subgroupOf_sup_zpowers_of_le_of_mem_normalizer le_rfl hnorm
   have hcard := U.natCard_sup_zpowers_eq_prime_mul_of_pow_mem hwU hwsq
   have := Fintype.ofFinite U
@@ -139,19 +141,21 @@ theorem genus_fixedField_add_two_mul_genus_fixedField_zpowers (hF : IsFunctionFi
     · exact (hH u).trans_le (Subgroup.zpowers_le.2 (mul_mem
         (Subgroup.mem_sup_right (Subgroup.mem_zpowers w)) (Subgroup.mem_sup_left u.property)))
   -- The reflection subgroups have order two and are conjugate to `⟨w⟩`.
+  have hsq (u : U) : (w * u) ^ 2 = 1 := (mul_sq_eq_sq_of_conj_eq_inv (hinv u u.property)).trans hw
   have hs (u : U) : Nat.card (H (some u)) = 2 := by
     rw [hH, Nat.card_zpowers]
-    refine orderOf_eq_prime ((mul_sq_eq_sq_of_conj_eq_inv (hinv u u.property)).trans hw)
-      fun h ↦ hwU ?_
+    refine orderOf_eq_prime (hsq u) fun h ↦ hwU ?_
     exact eq_inv_of_mul_eq_one_left h ▸ inv_mem u.property
   have hg (u : U) : genus k (fixedField (H (some u))) =
       genus k (fixedField (Subgroup.zpowers w)) := by
-    obtain ⟨v, -, hv⟩ := exists_conj_eq_mul_of_conj_eq_inv (hinv u u.property)
-      (hU.of_dvd_nat (U.orderOf_dvd_natCard u.property))
-    -- The fixed field of `v ⟨w⟩ v⁻¹` is the image of that of `⟨w⟩` under `v`.
-    rw [← genus_map (fixedField (Subgroup.zpowers w)) v.toAlgHom, ← Subgroup.fixedField_map_conj,
-      MonoidHom.map_zpowers, MonoidHom.coe_ofClass, MulAut.conj_apply, hv, hH]
-  have key := sum_natCard_mul_two_mul_genus_fixedField_sub_two_eq hF hex _ (hcard ▸ h2U) H hle
+    have hwwu : w * (w * u) = u := by rw [← mul_assoc, ← sq, hw, one_mul]
+    obtain ⟨v, -, hv⟩ := exists_mem_zpowers_conj_eq_of_odd_orderOf_mul ((sq w).symm.trans hw)
+      ((sq _).symm.trans (hsq u))
+      (hwwu.symm ▸ hU.of_dvd_nat (U.orderOf_dvd_natCard u.property))
+    -- The fixed field of `⟨w⟩ = v ⟨w u⟩ v⁻¹` is the image of that of `⟨w u⟩` under `v`.
+    rw [hH, ← genus_map _ v.toAlgHom, ← Subgroup.fixedField_map_conj,
+      MonoidHom.map_zpowers, MonoidHom.coe_ofClass, MulAut.conj_apply, hv]
+  have key := sum_natCard_mul_two_mul_genus_fixedField_sub_two_eq hF hex _ htame H hle
     fun σ hσ hσ1 ↦ Subgroup.existsUnique_mem_elim_zpowers_mul hinv hw hwU hσ hσ1
   rw [Fintype.sum_option, h0, Fintype.card_option] at key
   simp only [hs, hg, hcard, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
