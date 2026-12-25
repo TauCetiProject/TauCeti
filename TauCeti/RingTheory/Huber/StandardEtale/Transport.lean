@@ -206,7 +206,6 @@ theorem jacobianMatrix_perturb_F :
     (perturbXEquiv D hε).symm.continuous P.F
 
 /-- The perturbed presentation sends `Tᵢ` to `π(Tᵢ) + π(εᵢ)`. -/
-@[simp]
 theorem perturb_π_X (i : Fin P.N) :
     (P.perturb D hε).π (tateSeries.X P.N A i) = P.π (tateSeries.X P.N A i) + P.π (ε i) := by
   -- `rw [perturb_π]` cannot fire: the number of variables of `P.perturb D hε` occurs in the type

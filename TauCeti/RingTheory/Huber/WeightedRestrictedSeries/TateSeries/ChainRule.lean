@@ -12,8 +12,8 @@ import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Complete
 # The chain rule for restricted power series
 
 A continuous `A`-algebra homomorphism `φ : A⟨T₁, …, T_M⟩ →ₐ[A] A⟨T₁, …, T_N⟩` substitutes the
-series `φ(Tₗ)` for the variables. This file proves that the formal partial derivatives obey the chain
-rule for such substitutions, and deduces the multiplicativity of the Jacobian.
+series `φ(Tₗ)` for the variables. This file proves that the formal partial derivatives obey the
+chain rule for such substitutions, and deduces the multiplicativity of the Jacobian.
 
 ## Main results
 
