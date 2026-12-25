@@ -55,8 +55,7 @@ instance : Epi (sourceObj h).hom :=
 private def sourceProjection :
     End (sourceObj h) ≃+* End (of M.right M.right) := by
   have hz : IsZero (sourceObj h).right := isZero_zero _
-  refine RingEquiv.ofBijective ((fst (M.tensorFunctor h) (𝟭 _)).mapEndRingHom (sourceObj h)) ?_
-  rw [Functor.mapEndRingHom_bijective_iff]
+  refine (fst (M.tensorFunctor h) (𝟭 _)).mapEndRingEquivOfBijective (sourceObj h) ?_
   exact fst_map_bijective_of_isTerminal hz.isTerminal hz.isTerminal
 
 /-- Source scalars act by right multiplication at the source. -/
@@ -66,23 +65,21 @@ def sourceEnd : M.rightᵐᵒᵖ ≃+* End (sourceObj h) :=
 @[simp]
 theorem sourceEnd_left (b : M.rightᵐᵒᵖ) :
     (sourceEnd h b).asHom.left = (regularEnd M.right b).asHom := by
-  simpa only [sourceEnd, RingEquiv.trans_apply, sourceProjection, RingEquiv.ofBijective_apply,
-    Functor.mapEndRingHom_apply_asHom, fst_map] using
-      congrArg End.asHom ((sourceProjection h).apply_symm_apply (regularEnd M.right b))
+  rw [sourceEnd, RingEquiv.trans_apply, sourceProjection, ← fst_map,
+    Functor.map_mapEndRingEquivOfBijective_symm_apply_asHom]
 
 @[simp]
 theorem sourceEnd_symm_apply (f : End (sourceObj h)) :
     (sourceEnd h).symm f = MulOpposite.op (f.asHom.left.hom.hom 1) := by
   rw [sourceEnd, RingEquiv.symm_trans_apply, RingEquiv.symm_symm, regularEnd_symm_apply,
-    sourceProjection, RingEquiv.ofBijective_apply, Functor.mapEndRingHom_apply_asHom, fst_map]
+    sourceProjection, Functor.mapEndRingEquivOfBijective_apply_asHom, fst_map]
 
 private def sinkProjection :
     End (atSink (M.tensorFunctor h) (of M.left M.left)) ≃+* End (of M.left M.left) := by
   let F := M.tensorFunctor h
   let X := atSink F (of M.left M.left)
   have hz : IsZero X.left := isZero_zero _
-  refine RingEquiv.ofBijective ((snd F (𝟭 _)).mapEndRingHom X) ?_
-  rw [Functor.mapEndRingHom_bijective_iff]
+  refine (snd F (𝟭 _)).mapEndRingEquivOfBijective X ?_
   exact snd_map_bijective_of_isInitial hz.isInitial (F.map_isZero hz).isInitial
 
 /-- Sink scalars act by right multiplication at the sink. -/
@@ -92,15 +89,14 @@ def sinkEnd : M.leftᵐᵒᵖ ≃+* End (atSink (M.tensorFunctor h) (of M.left M
 @[simp]
 theorem sinkEnd_right (a : M.leftᵐᵒᵖ) :
     (sinkEnd h a).asHom.right = (regularEnd M.left a).asHom := by
-  simpa only [sinkEnd, RingEquiv.trans_apply, sinkProjection, RingEquiv.ofBijective_apply,
-    Functor.mapEndRingHom_apply_asHom, snd_map] using
-      congrArg End.asHom ((sinkProjection h).apply_symm_apply (regularEnd M.left a))
+  rw [sinkEnd, RingEquiv.trans_apply, sinkProjection, ← snd_map,
+    Functor.map_mapEndRingEquivOfBijective_symm_apply_asHom]
 
 @[simp]
 theorem sinkEnd_symm_apply (f : End (atSink (M.tensorFunctor h) (of M.left M.left))) :
     (sinkEnd h).symm f = MulOpposite.op (f.asHom.right.hom.hom (1 : M.left)) := by
   rw [sinkEnd, RingEquiv.symm_trans_apply, RingEquiv.symm_symm, regularEnd_symm_apply,
-    sinkProjection, RingEquiv.ofBijective_apply, Functor.mapEndRingHom_apply_asHom, snd_map]
+    sinkProjection, Functor.mapEndRingEquivOfBijective_apply_asHom, snd_map]
 
 end
 

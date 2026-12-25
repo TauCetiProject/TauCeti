@@ -89,9 +89,8 @@ private def projectivePresentation :
   let X := atSink F (of M.left M.left)
   let Y := freeObj h
   have hz : IsZero X.left := isZero_zero _
-  let r := RingEquiv.ofBijective ((fst F (𝟭 _)).mapEndRingHom Y)
-    ((Functor.mapEndRingHom_bijective_iff ..).mpr
-      (fst_map_bijective_of_id F (of M.right M.right) Y))
+  let r := (fst F (𝟭 _)).mapEndRingEquivOfBijective Y
+    (fst_map_bijective_of_id F (of M.right M.right) Y)
   let e : (X ⟶ Y) ≃+ (X.right ⟶ Y.right) := AddEquiv.ofBijective (snd F (𝟭 _)).mapAddHom
     (snd_map_bijective_of_isInitial hz.isInitial (F.map_isZero hz).isInitial)
   -- The additive equivalence projects a comma morphism to its right component.
@@ -101,21 +100,18 @@ private def projectivePresentation :
   · intro a x
     apply e.injective
     rw [AddEquiv.trans_apply, e.apply_symm_apply, tensorRegularHomEquiv_smul]
-    -- Project the composite and evaluate the inverse on the tensor map.
-    change _ = e ((sinkEnd h (MulOpposite.op a)).asHom ≫ e.symm (tensorRegularHomEquiv h x))
-    rw [he, Comma.comp_right, sinkEnd_right, ← he, e.apply_symm_apply]
+    rw [AddEquiv.trans_apply, he, Comma.comp_right, sinkEnd_right, ← he, e.apply_symm_apply]
   · intro b x
     let f := (r.symm (regularEnd M.right (MulOpposite.op b))).asHom
-    have hl : f.left = (regularEnd M.right (MulOpposite.op b)).asHom :=
-      by simpa only [r, RingEquiv.ofBijective_apply, Functor.mapEndRingHom_apply_asHom,
-        fst_map] using
-          congrArg End.asHom (r.apply_symm_apply (regularEnd M.right (MulOpposite.op b)))
+    have hl : f.left = (regularEnd M.right (MulOpposite.op b)).asHom := by
+      rw [← fst_map]
+      exact (fst F (𝟭 _)).map_mapEndRingEquivOfBijective_symm_apply_asHom Y
+        (fst_map_bijective_of_id F (of M.right M.right) Y) (regularEnd M.right (MulOpposite.op b))
     have hr : F.map f.left = f.right := by simpa [Y, freeObj, F] using f.w
     apply e.injective
     rw [AddEquiv.trans_apply, e.apply_symm_apply, tensorRegularHomEquiv_op_smul]
-    -- The right scalar in the presentation acts by the lift f.
-    change _ = e (e.symm (tensorRegularHomEquiv h x) ≫ f)
-    rw [he, Comma.comp_right, ← he, e.apply_symm_apply, ← hr, hl]
+    rw [AddEquiv.trans_apply, RingEquiv.trans_apply, he, Comma.comp_right,
+      ← he, e.apply_symm_apply, ← hr, hl]
 
 section
 
@@ -130,8 +126,7 @@ local notation "B" => sourceObj h₂
 
 private def reflectedEnd : M.leftᵐᵒᵖ ≃+* End ((T).obj A) := by
   let := normalEpiOfEpi (A).hom
-  refine (sourceEnd h₁).trans (RingEquiv.ofBijective ((T).mapEndRingHom A) ?_)
-  rw [Functor.mapEndRingHom_bijective_iff]
+  refine (sourceEnd h₁).trans ((T).mapEndRingEquivOfBijective A ?_)
   exact Adjunction.commaSinkReflection_map_bijective _
 
 private def inclusion : ((T).obj A).left ≅ (G).obj (of M.left M.left) :=
@@ -141,8 +136,8 @@ private def inclusion : ((T).obj A).left ≅ (G).obj (of M.left M.left) :=
 private theorem inclusion_natural (a : M.leftᵐᵒᵖ) :
     (reflectedEnd hr hs a).asHom.left ≫ (inclusion hr hs).hom =
       (inclusion hr hs).hom ≫ (G).map (regularEnd M.left a).asHom := by
-  simp only [reflectedEnd, RingEquiv.trans_apply, RingEquiv.ofBijective_apply,
-    Functor.mapEndRingHom_apply_asHom, Adjunction.commaSinkReflection_map_left,
+  simp only [reflectedEnd, RingEquiv.trans_apply, Functor.mapEndRingEquivOfBijective_apply_asHom,
+    Adjunction.commaSinkReflection_map_left,
     inclusion, Iso.trans_hom, eqToIso.hom, asIso_hom, Category.assoc,
     eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, kernel.map, kernel.lift_ι,
     sourceEnd_left h₁ a]
@@ -154,6 +149,8 @@ private def injectivePresentation : Presentation M ((T).obj A) B := by
   let e : ((T).obj A ⟶ B) ≃+ (((T).obj A).left ⟶ (B).left) :=
     AddEquiv.ofBijective (fst _ _).mapAddHom
       (fst_map_bijective_of_isTerminal hz.isTerminal hz.isTerminal)
+  -- The additive equivalence projects a comma morphism to its left component.
+  have he (f : (T).obj A ⟶ B) : e f = f.left := rfl
   let c : ((G).obj (of M.left M.left) ⟶ (B).left) ≃+ (((T).obj A).left ⟶ (B).left) :=
     (Linear.homCongr ℤ i.symm (CategoryTheory.Iso.refl (B).left)).toAddEquiv
   have hc (f : (G).obj (of M.left M.left) ⟶ (B).left) : c f = i.hom ≫ f := by
@@ -162,20 +159,16 @@ private def injectivePresentation : Presentation M ((T).obj A) B := by
   refine ⟨reflectedEnd hr hs, sourceEnd h₂, (d.trans c).trans e.symm, ?_, ?_⟩
   · intro a x
     apply e.injective
-    -- Projection turns composition of squares into composition on the left.
-    change e (e.symm (c (d (a • x)))) =
-      (reflectedEnd hr hs (MulOpposite.op a)).asHom.left ≫ e (e.symm (c (d x)))
-    rw [e.apply_symm_apply, e.apply_symm_apply]
+    simp only [AddEquiv.trans_apply, e.apply_symm_apply]
+    rw [he, Comma.comp_left, ← he, e.apply_symm_apply]
     simp only [hc, d, AddEquiv.trans_apply, tensorRegularHomEquiv_smul,
       Adjunction.homAddEquiv_symm_apply,
       Adjunction.homEquiv_naturality_left_symm]
     rw [← Category.assoc, ← Category.assoc, inclusion_natural hr hs]
   · intro b x
     apply e.injective
-    -- The right action is composition on the codomain after transposition.
-    change e (e.symm (c (d (MulOpposite.op b • x)))) =
-      e (e.symm (c (d x))) ≫ (sourceEnd h₂ (MulOpposite.op b)).asHom.left
-    rw [e.apply_symm_apply, e.apply_symm_apply, sourceEnd_left]
+    simp only [AddEquiv.trans_apply, e.apply_symm_apply]
+    rw [he, Comma.comp_left, ← he, e.apply_symm_apply, sourceEnd_left]
     simp [hc, d, tensorRegularHomEquiv_op_smul,
       Adjunction.homEquiv_naturality_right_symm]
 

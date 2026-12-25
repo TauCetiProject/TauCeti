@@ -41,19 +41,21 @@ noncomputable def tensorRegularHomEquiv :
 theorem tensorRegularHomEquiv_symm_apply
     (f : of M.left M.left ⟶ (M.tensorFunctor h).obj (of M.right M.right)) :
     (tensorRegularHomEquiv h).symm f = rid ℤ M.right M.carrier (f.hom.hom 1) := by
-  let X := (M.tensorFunctor h).obj (of M.right M.right)
-  -- The induced-category equivalence sends f to the underlying module map f.hom.
-  change rid ℤ M.right M.carrier (ModuleCat.homSelfLinearEquiv ℕ X.obj f.hom) = _
-  rw [ModuleCat.homSelfLinearEquiv_apply]
+  simp only [tensorRegularHomEquiv, AddEquiv.symm_trans_apply, AddEquiv.symm_symm,
+    AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv,
+    ← LinearEquiv.coe_toAddEquiv_symm,
+    LinearEquiv.coe_addEquiv_apply, LinearEquiv.symm_symm, ModuleCat.homSelfLinearEquiv_apply]
+  -- The induced category stores the underlying module morphism in the hom field.
+  rfl
 
 @[simp]
 theorem tensorRegularHomEquiv_apply (m : M.carrier) (x : M.left) :
     (tensorRegularHomEquiv h m).hom.hom x = tmul ℤ M.right (x • m) (1 : M.right) := by
-  let X := (M.tensorFunctor h).obj (of M.right M.right)
-  -- Forget the induced-category wrapper to evaluate the inverse at x.
-  change ((ModuleCat.homSelfLinearEquiv ℕ X.obj).symm
-    ((rid ℤ M.right M.carrier).symm m)).hom x = _
-  rw [ModuleCat.homSelfLinearEquiv_symm_apply, rid_symm_apply]
+  simp only [tensorRegularHomEquiv, AddEquiv.trans_apply, AddEquiv.symm_trans_apply,
+    InducedCategory.homAddEquiv_symm_apply_hom, LinearEquiv.coe_toAddEquiv,
+    ← LinearEquiv.coe_toAddEquiv_symm,
+    LinearEquiv.coe_addEquiv_apply, rid_symm_apply]
+  rw [ModuleCat.homSelfLinearEquiv_symm_apply]
   exact smul_tmul_left M.left x m (1 : M.right)
 
 /-- Target scalars act by precomposition. -/
