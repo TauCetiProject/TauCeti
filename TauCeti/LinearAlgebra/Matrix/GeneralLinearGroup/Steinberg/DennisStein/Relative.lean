@@ -51,13 +51,15 @@ asserts that it is an isomorphism; this file does not prove that.
 * `TauCeti.idealAlgebraicK2.dennisSteinSymbol_eq_ofKerFst_doubleDiag_doubleInr`,
   `TauCeti.idealAlgebraicK2.dennisSteinSymbol_eq_ofKerFst_doubleInr_doubleDiag`: the relative
   symbol is the class of either lift to the double.
+* `TauCeti.idealAlgebraicK2.ofKerFst_dennisSteinSymbol_doubleInr_doubleInl`: the cross symbols
+  `⟨(0, u), (v, -v)⟩` of the double, for `u, v ∈ I`, have trivial class in `K₂(R, I)`.
 * `TauCeti.idealAlgebraicK2.toAlgebraicK2_dennisSteinSymbol`: the forgetful map
   `K₂(R, I) → K₂(R)` sends `⟨r, s⟩` to the Dennis–Stein symbol `⟨r, s⟩`.
 * `TauCeti.idealAlgebraicK2.map_dennisSteinSymbol`: naturality in morphisms of pairs.
 * `TauCeti.idealAlgebraicK2.dennisSteinSymbol_inv`,
   `TauCeti.idealAlgebraicK2.dennisSteinSymbol_mul_dennisSteinSymbol`,
   `TauCeti.idealAlgebraicK2.dennisSteinSymbol_mul_right`: the guarded relations D1–D3.
-* `TauCeti.RelativeDennisSteinGroup.toAlgebraicK2_toIdealAlgebraicK2`: the relative generator
+* `TauCeti.RelativeDennisSteinGroup.toAlgebraicK2_comp_toIdealAlgebraicK2`: the relative generator
   map is compatible with the absolute one `D(R) →+ K₂(R)`.
 
 ## References
@@ -139,13 +141,13 @@ private theorem ofDouble_mul_right {a b c : I.double} (hr : Commute a (b * c))
   congr 1
   exact Subtype.ext key
 
-/-- **Cross classes vanish**: the class of `⟨(0, u), (v, -v)⟩` is trivial, for `u, v ∈ I`. -/
-private theorem ofDouble_doubleInr_doubleInl {u v : R} (hu : u ∈ I) (hv : v ∈ I) :
-    ofDouble (doubleInr hu) (doubleInl hv) = 1 := by
-  have hab : Commute (doubleInr hu) (doubleInl hv) := by
-    rw [commute_iff_eq, doubleInr_mul_doubleInl, doubleInl_mul_doubleInr]
-  rw [ofDouble_eq hab (by simp) (.inl (doubleFst_doubleInr hu)), ← MonoidHom.mem_ker,
-    ker_ofKerFst, Subgroup.mem_comap]
+/-- **Cross classes vanish**: for `u, v ∈ I` the Dennis–Stein symbol `⟨(0, u), (v, -v)⟩` of the
+double lies in `K₂'(R, I)` and its class in `K₂(R, I)` is trivial. As `(0, u) (v, -v) = 0`, the
+symbol is the inverse of a cross commutator. -/
+theorem ofKerFst_dennisSteinSymbol_doubleInr_doubleInl {u v : R} (hu : u ∈ I) (hv : v ∈ I)
+    (hab : Commute (doubleInr hu) (doubleInl hv)) (h1 : IsUnit (1 - doubleInr hu * doubleInl hv)) :
+    ofKerFst I ⟨_, dennisSteinSymbol_mem_kerFst hab h1 (.inl (doubleFst_doubleInr hu))⟩ = 1 := by
+  rw [← MonoidHom.mem_ker, ker_ofKerFst, Subgroup.mem_comap]
   simp only [MonoidHom.coe_comp, Subgroup.coe_subtype, Function.comp_apply]
   rw [coe_dennisSteinSymbol hab _ zero_ne_one,
     IndexedSteinbergGroup.dennisStein_eq_commutatorElement_of_mul_eq_zero _
@@ -155,6 +157,14 @@ private theorem ofDouble_doubleInr_doubleInl {u v : R} (hu : u ∈ I) (hv : v �
   have e₂ : -doubleInl hv = doubleInl (I.neg_mem hv) := Subtype.ext (by ext <;> simp)
   rw [e₁, e₂]
   exact Subgroup.inv_mem _ (IdealSteinbergGroup.commutatorElement_mem_cross I _ _ _ _)
+
+/-- The class of `⟨(0, u), (v, -v)⟩` is trivial, for `u, v ∈ I`. -/
+private theorem ofDouble_doubleInr_doubleInl {u v : R} (hu : u ∈ I) (hv : v ∈ I) :
+    ofDouble (doubleInr hu) (doubleInl hv) = 1 := by
+  have hab : Commute (doubleInr hu) (doubleInl hv) := by
+    rw [commute_iff_eq, doubleInr_mul_doubleInl, doubleInl_mul_doubleInr]
+  rw [ofDouble_eq hab (by simp) (.inl (doubleFst_doubleInr hu))]
+  exact ofKerFst_dennisSteinSymbol_doubleInr_doubleInl hu hv hab _
 
 /-- The class of `⟨(0, u), b + (v, -v)⟩` is that of `⟨(0, u), b⟩`, for `u, v ∈ I`. -/
 private theorem ofDouble_add_doubleInl {u v : R} (hu : u ∈ I) (hv : v ∈ I) {b : I.double}
@@ -507,7 +517,7 @@ theorem toIdealAlgebraicK2_symbol (hI : I ≤ Ring.jacobson R) {r s : R} (h : r 
 
 /-- The relative generator map is compatible with the absolute one: composing it with the forgetful
 map `K₂(R, I) → K₂(R)` gives the generator map `D(R) → K₂(R)` composed with `D(R, I) → D(R)`. -/
-theorem toAlgebraicK2_toIdealAlgebraicK2 (hI : I ≤ Ring.jacobson R) :
+theorem toAlgebraicK2_comp_toIdealAlgebraicK2 (hI : I ≤ Ring.jacobson R) :
     (idealAlgebraicK2.toAlgebraicK2 I.toTwoSided).toAdditive.comp (toIdealAlgebraicK2 hI) =
       (DennisSteinGroup.toAlgebraicK2 R).comp (toDennisSteinGroup hI) := by
   ext r s h

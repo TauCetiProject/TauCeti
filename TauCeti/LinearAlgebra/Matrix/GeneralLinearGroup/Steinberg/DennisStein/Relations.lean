@@ -43,8 +43,7 @@ determines the central element `⟨r, s⟩`.
 ## Main results
 
 * `TauCeti.dennisSteinSymbol_inv`: D1.
-* `TauCeti.dennisSteinSymbol_mul_dennisSteinSymbol`: D2, and its special case
-  `TauCeti.dennisSteinSymbol_add_right_of_mul_eq_zero`, `⟨a, b + c⟩ = ⟨a, b⟩ ⟨a, c⟩` for `a c = 0`.
+* `TauCeti.dennisSteinSymbol_mul_dennisSteinSymbol`: D2.
 * `TauCeti.dennisSteinSymbol_mul_right`: D3.
 * `TauCeti.dennisSteinSymbol_units_mul_mul_steinbergSymbol`: the rescaling formula.
 * `TauCeti.dennisSteinSymbol_eq_steinbergSymbol_right`: `⟨r, s⟩ = {1 - r s, s}` for a unit `s`.
@@ -326,16 +325,6 @@ theorem dennisSteinSymbol_mul_dennisSteinSymbol {r s t : R} (hrs : Commute r s)
     mul_assoc (Subtype.val _) (_ * _), h_mul_x_symm_mul_h_mul_x h01 h02 h12,
     ← (AlgebraicK2.commute_coe _ (x h01.symm _)).left_comm, Subgroup.coe_mul]
   simp only [mul_assoc]
-
-/-- **Additivity in the second entry against an annihilated element**: if `a` commutes with `b` and
-`c` and `a c = 0`, then `⟨a, b + c⟩ = ⟨a, b⟩ ⟨a, c⟩`. This is D2, as `a b c = b a c = 0`. -/
-theorem dennisSteinSymbol_add_right_of_mul_eq_zero {a b c : R} (hab : Commute a b)
-    (hac : Commute a c) (h : a * c = 0) (hu : IsUnit (1 - a * b)) :
-    dennisSteinSymbol a (b + c) (hab.add_right hac) (by rwa [mul_add, h, add_zero]) =
-      dennisSteinSymbol a b hab hu * dennisSteinSymbol a c hac (by simp [h]) := by
-  rw [dennisSteinSymbol_mul_dennisSteinSymbol]
-  congr 1
-  rw [hab.eq, mul_assoc, h, mul_zero, sub_zero]
 
 /-! ### D3 -/
 
