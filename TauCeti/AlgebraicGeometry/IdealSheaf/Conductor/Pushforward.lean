@@ -40,8 +40,10 @@ conductor: `δ = dim_k (Õ ⧸ 𝔠) - dim_k (𝒪 ⧸ 𝔠)`, summed over the s
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.conductorSheafIso`: the conductor ideal sheaf of `f` is the direct
-  image of its inverse image, compatibly with the inclusions into `𝒪_Y` and `f_* 𝒪_X`
-  (`AlgebraicGeometry.Scheme.Hom.conductorSheafIso_hom_comp`).
+  image of its inverse image, by pulling back functions along `f`
+  (`AlgebraicGeometry.Scheme.Hom.conductorSheafIso_hom`), compatibly with the inclusions into
+  `𝒪_Y` and `f_* 𝒪_X`
+  (`AlgebraicGeometry.Scheme.IdealSheafData.toPushforwardComap_map_sheafι`).
 * `AlgebraicGeometry.Scheme.Hom.finrank_globalSections_cokernel_add_finrank_conductor`: the
   dimension count above.
 
@@ -67,39 +69,18 @@ namespace Hom
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y) [IsFinite f]
 
-/-- The map `I ⟶ f_* J` from the conductor ideal sheaf `I` of `f` to the direct image of its
-inverse image `J`: the adjoint of the comparison `f^* I ⟶ J`
-(`AlgebraicGeometry.Scheme.IdealSheafData.pullbackSheafHom`). -/
-private def conductorSheafToPushforward :
-    f.conductor.sheaf ⟶ (Scheme.Modules.pushforward f).obj (f.conductor.comap f).sheaf :=
-  (Scheme.Modules.pullbackPushforwardAdjunction f).unit.app f.conductor.sheaf ≫
-    (Scheme.Modules.pushforward f).map (f.conductor.pullbackSheafHom f)
-
-/-- On sections over `U`, the map `I ⟶ f_* J` sends a section of the conductor to its pullback
-along `f`. -/
-private theorem sheafι_app_conductorSheafToPushforward_app (U : Y.Opens)
-    (t : Γ(f.conductor.sheaf, U)) :
-    Scheme.Modules.Hom.app (f.conductor.comap f).sheafι (f ⁻¹ᵁ U)
-        (Scheme.Modules.Hom.app (conductorSheafToPushforward f) U t) =
-      f.app U (Scheme.Modules.Hom.app f.conductor.sheafι U t) := by
-  -- On sections over `U`, the map is `pullbackSheafHom` applied to the image of `t` under the
-  -- unit of the adjunction.
-  simp only [conductorSheafToPushforward, Scheme.Modules.Hom.comp_app,
-    Scheme.Modules.pushforward_map_app]
-  -- The sections of `f_* M` over `U` are those of `M` over `f⁻¹ U` only by `rfl`
-  -- (`Scheme.Modules.pushforward_obj_obj`), so `rw` cannot match `ConcreteCategory.comp_apply`
-  -- or `pullbackSheafHom_app_unit_app` here; they are applied by unification instead.
-  refine (congrArg _ (ConcreteCategory.comp_apply _ _ t)).trans ?_
-  exact (congrArg _ (f.conductor.pullbackSheafHom_app_unit_app f U t)).trans
-    ((f.conductor.comap f).sheafι_app_sectionMk _ _)
-
 /-- Over an affine open `U`, the map `I ⟶ f_* J` is bijective on sections: `f.app U` is
 injective, and carries the conductor `I(U)` onto the ambient conductor `J(f⁻¹ U)` of its
 image. -/
-private theorem bijective_conductorSheafToPushforward_app [IsSchemeTheoreticallyDominant f]
+private theorem bijective_toPushforwardComap_conductor_app [IsSchemeTheoreticallyDominant f]
     (U : Y.affineOpens) :
-    Function.Bijective (Scheme.Modules.Hom.app (conductorSheafToPushforward f) U) := by
-  have key := sheafι_app_conductorSheafToPushforward_app f U
+    Function.Bijective (Scheme.Modules.Hom.app (f.conductor.toPushforwardComap f) U) := by
+  have key (t : Γ(f.conductor.sheaf, U)) :
+      Scheme.Modules.Hom.app (f.conductor.comap f).sheafι (f ⁻¹ᵁ U)
+          (Scheme.Modules.Hom.app (f.conductor.toPushforwardComap f) U t) =
+        f.app U (Scheme.Modules.Hom.app f.conductor.sheafι U t) :=
+    (congrArg _ (f.conductor.toPushforwardComap_app f U t)).trans
+      ((f.conductor.comap f).sheafι_app_sectionMk _ _)
   refine ⟨fun t₁ t₂ h ↦ ?_, fun u ↦ ?_⟩
   · have h' := congrArg (Scheme.Modules.Hom.app (f.conductor.comap f).sheafι (f ⁻¹ᵁ U)) h
     rw [key, key] at h'
@@ -116,36 +97,36 @@ private theorem bijective_conductorSheafToPushforward_app [IsSchemeTheoretically
     rw [key, IdealSheafData.sheafι_app_sectionMk]
     exact ha'
 
+/-- For a finite scheme-theoretically dominant morphism `f : X ⟶ Y` with conductor ideal sheaf `I`
+on `Y`, the map `I ⟶ f_* (I.comap f)` given by pulling back functions along `f` is an
+isomorphism. -/
+instance isIso_toPushforwardComap_conductor [IsSchemeTheoreticallyDominant f] :
+    IsIso (f.conductor.toPushforwardComap f) :=
+  Scheme.Modules.Hom.isIso_of_bijective_app _ (U := fun U : Y.affineOpens ↦ (U : Y.Opens))
+    (fun U ↦ U.property) (iSup_affineOpens_eq_top Y)
+    (bijective_toPushforwardComap_conductor_app f)
+
 /-- **The conductor ideal is a direct image.** For a finite scheme-theoretically dominant
 morphism `f : X ⟶ Y`, the conductor ideal sheaf `I = f.conductor` of `Y`, as an `𝒪_Y`-module, is
 isomorphic to the direct image `f_* J` of its inverse image `J = I.comap f`, by pulling back
-functions along `f` (`AlgebraicGeometry.Scheme.Hom.conductorSheafIso_hom_comp`). -/
+functions along `f` (`AlgebraicGeometry.Scheme.Hom.conductorSheafIso_hom`). -/
 def conductorSheafIso [IsSchemeTheoreticallyDominant f] :
     f.conductor.sheaf ≅ (Scheme.Modules.pushforward f).obj (f.conductor.comap f).sheaf :=
-  have : IsIso (conductorSheafToPushforward f) :=
-    Scheme.Modules.Hom.isIso_of_bijective_app _ (U := fun U : Y.affineOpens ↦ (U : Y.Opens))
-      (fun U ↦ U.property) (iSup_affineOpens_eq_top Y)
-      (bijective_conductorSheafToPushforward_app f)
-  asIso (conductorSheafToPushforward f)
+  asIso (f.conductor.toPushforwardComap f)
 
-/-- `conductorSheafIso` is compatible with the inclusions of the two conductor ideals into `𝒪_Y`
-and `f_* 𝒪_X`, and pulling back functions along `f`. Since `f_*` of the inclusion of `J` is a
-monomorphism, this characterizes it. -/
-@[reassoc]
-theorem conductorSheafIso_hom_comp [IsSchemeTheoreticallyDominant f] :
-    f.conductorSheafIso.hom ≫
-        (Scheme.Modules.pushforward f).map (f.conductor.comap f).sheafι =
-      f.conductor.sheafι ≫ SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom :=
-  Scheme.Modules.hom_ext _ _ fun U ↦ ConcreteCategory.hom_ext _ _ fun t ↦ by
-    simp only [conductorSheafIso, asIso_hom, Scheme.Modules.Hom.comp_app,
-      ConcreteCategory.comp_apply]
-    -- The left side is `sheafι_app_conductorSheafToPushforward_app` up to the `rfl` lemma
-    -- `Scheme.Modules.pushforward_map_app`, which `simp` cannot use for the same reason as above.
-    -- The right side is a composite in `SheafOfModules`, not in `Y.Modules`, so
-    -- `Scheme.Modules.Hom.comp_app` does not apply; its sections map is `f.app U` after the
-    -- inclusion, by `SheafOfModules.unitToPushforwardObjUnit_val_app_apply`.
-    refine (sheafι_app_conductorSheafToPushforward_app f U t).trans ?_
-    exact (SheafOfModules.unitToPushforwardObjUnit_val_app_apply f.toRingCatSheafHom _).symm
+/-- The forward map of `conductorSheafIso` is the map `I ⟶ f_* (I.comap f)`, for `I` the conductor
+of `f`, given by pulling back functions along `f`. -/
+@[simp]
+theorem conductorSheafIso_hom [IsSchemeTheoreticallyDominant f] :
+    f.conductorSheafIso.hom = f.conductor.toPushforwardComap f :=
+  (rfl)
+
+/-- The inverse map of `conductorSheafIso` is the inverse of the map `I ⟶ f_* (I.comap f)`, for `I`
+the conductor of `f`, given by pulling back functions along `f`. -/
+@[simp]
+theorem conductorSheafIso_inv [IsSchemeTheoreticallyDominant f] :
+    f.conductorSheafIso.inv = inv (f.conductor.toPushforwardComap f) :=
+  (rfl)
 
 end Hom
 
