@@ -11,9 +11,10 @@ public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 /-!
 # Monoidal morphism properties in braided categories
 
-A morphism property of a monoidal category is monoidal (`CategoryTheory.MorphismProperty.IsMonoidal`)
-if it is multiplicative and stable under tensoring with objects on both sides. In a braided category
-it suffices to check one side, if the property respects isomorphisms.
+A morphism property of a monoidal category is monoidal
+(`CategoryTheory.MorphismProperty.IsMonoidal`) if it is multiplicative and stable under tensoring
+with objects on both sides. In a braided category it suffices to check one side, if the property
+respects isomorphisms.
 
 ## Main results
 
