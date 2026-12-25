@@ -6,16 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.Basis.Defs
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import Mathlib.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+import TauCeti.Analysis.Normed.Algebra.RealField
 
 /-!
 # Iterated derivatives of a map and of its coordinates in a basis
 
-Let `b` be a finite basis of a normed space `G` over `𝕜 = ℝ` or `ℂ`, and `f : E → G` a
-map on a real normed space that is `C^i` at a point `x`. Since `f = ∑ₗ (b.coord l ∘ f) • b l`, the
+Let `b` be a finite basis of a normed space `G` over a normed field `𝕜` which is a normed
+`ℝ`-algebra, such as `ℝ` or `ℂ`, and `f : E → G` a map on a real normed space that is `C^i` at a point `x`. Since `f = ∑ₗ (b.coord l ∘ f) • b l`, the
 `i`-th derivative of `f` at `x` is bounded by those of its coordinates:
 `‖D^i f(x)‖ ≤ ∑ₗ ‖b l‖ ‖D^i (b.coord l ∘ f)(x)‖` (`Module.Basis.norm_iteratedFDeriv_le_sum`).
 The derivatives are taken over `ℝ`, so for a complex space `G` the coordinates are complex-valued
@@ -27,9 +29,9 @@ public section
 
 namespace Module.Basis
 
-variable {𝕜 : Type*} [RCLike 𝕜] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedSpace ℝ G] [IsScalarTower ℝ 𝕜 G]
-  {ι : Type*} [Fintype ι]
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] {E : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+  [NormedSpace ℝ G] {ι : Type*} [Fintype ι]
 
 /-- The `i`-th derivative at `x` of a map into a normed space that is `C^i` at `x` is bounded by
 the `i`-th derivatives at `x` of its coordinates in a finite basis `b`, weighted by the norms of the
@@ -37,16 +39,23 @@ basis vectors. -/
 theorem norm_iteratedFDeriv_le_sum (b : Basis ι 𝕜 G) {f : E → G} {i : ℕ} {x : E}
     (hf : ContDiffAt ℝ i f x) :
     ‖iteratedFDeriv ℝ i f x‖ ≤ ∑ l, ‖b l‖ * ‖iteratedFDeriv ℝ i (fun y ↦ b.coord l (f y)) x‖ := by
+  have : CompleteSpace 𝕜 := NormedAlgebra.Real.completeSpace 𝕜
   have : FiniteDimensional 𝕜 G := .of_basis b
+  -- The coordinates and the maps `z ↦ z • b l`, as continuous `ℝ`-linear maps.
+  set L : ι → G →L[ℝ] 𝕜 := fun l ↦
+    (LinearMap.toContinuousLinearMap (b.coord l)).toAddMonoidHom.toRealLinearMap
+      (LinearMap.toContinuousLinearMap (b.coord l)).continuous
+  set A : ι → 𝕜 →L[ℝ] G := fun l ↦
+    (ContinuousLinearMap.toSpanSingleton 𝕜 (b l)).toAddMonoidHom.toRealLinearMap
+      (ContinuousLinearMap.toSpanSingleton 𝕜 (b l)).continuous
   have hΛ (l : ι) : ContDiffAt ℝ i (fun y ↦ b.coord l (f y)) x :=
-    ((LinearMap.toContinuousLinearMap (b.coord l)).restrictScalars ℝ).contDiff.contDiffAt.comp
-      x hf
-  have hf' : f = fun y ↦ ∑ l, (ContinuousLinearMap.id ℝ 𝕜).smulRight (b l) (b.coord l (f y)) :=
-    funext fun y ↦ by simp [b.sum_repr (f y)]
+    (L l).contDiff.contDiffAt.comp x hf
+  have hf' : f = fun y ↦ ∑ l, A l (b.coord l (f y)) :=
+    funext fun y ↦ by simp [A, b.sum_repr (f y)]
   nth_rewrite 1 [hf']
-  refine (TauCeti.norm_iteratedFDeriv_sum_comp_left_le (𝕜 := ℝ) Finset.univ
-    (fun l ↦ (ContinuousLinearMap.id ℝ 𝕜).smulRight (b l)) fun l _ ↦ hΛ l).trans
-    (Finset.sum_le_sum fun l _ ↦ mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
-  exact ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun z ↦ by simp [norm_smul, mul_comm]
+  refine (TauCeti.norm_iteratedFDeriv_sum_comp_left_le (𝕜 := ℝ) Finset.univ A fun l _ ↦
+    hΛ l).trans (Finset.sum_le_sum fun l _ ↦ mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+  exact ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun z ↦ by
+    simp [A, norm_smul, mul_comm]
 
 end Module.Basis
