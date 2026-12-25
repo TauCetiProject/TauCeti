@@ -148,6 +148,15 @@ private lemma pr_liftParent (x : S) :
     pr (liftLevel x - 1) (liftParent x) = pr (liftLevel x - 1) x :=
   (exists_mem_liftSet_pr_eq _ _).choose_spec.2
 
+/-- Transition maps carry the image of a finitely supported function on `S` at one level to its
+image at a lower level. -/
+private lemma mapDomain_map_mapDomain_pr {M : Type*} [AddCommMonoid M] {n m : ℕᵒᵖ} (f : n ⟶ m)
+    (v : S →₀ M) :
+    Finsupp.mapDomain (S.fintypeDiagram.map f) (Finsupp.mapDomain (pr n.unop) v) =
+      Finsupp.mapDomain (pr m.unop) v := by
+  rw [← Finsupp.mapDomain_comp]
+  exact congrArg (Finsupp.mapDomain · v) (funext (fintypeDiagram_map_pr f))
+
 variable (R : Type*) [Ring R]
 
 /-- The measure `δ_x - δ_{parent x}` contributed by a point `x`, or `δ_x` at level zero. -/
@@ -365,14 +374,8 @@ private lemma ofPiπ_eq {n m : ℕ} (h : n ≤ m) :
 
 private lemma ofPiTerm_comp_map {n m : ℕᵒᵖ} (f : n ⟶ m) (x : Pts S) :
     ofPiTerm R S n.unop x ≫ (lightMeasuresDiagram R S).map f = ofPiTerm R S m.unop x := by
-  rw [ofPiTerm, ofPiTerm, Category.assoc, ← Functor.map_comp]
-  congr 3
-  ext1
-  rw [ModuleCat.hom_comp, ModuleCat.hom_ofHom, ModuleCat.hom_ofHom, ModuleCat.hom_ofHom,
-    LinearMap.comp_toSpanSingleton, Finsupp.lmapDomain_apply, ← Finsupp.mapDomain_comp]
-  congr 2
-  funext y
-  exact fintypeDiagram_map_pr f y
+  rw [ofPiTerm, ofPiTerm, Category.assoc, ← Functor.map_comp, ← ModuleCat.ofHom_comp,
+    LinearMap.comp_toSpanSingleton, Finsupp.lmapDomain_apply, mapDomain_map_mapDomain_pr]
 
 /-- The map from `∏_J R` to the measures, sending the unit vector at a chosen point to the
 measure it contributes. -/
