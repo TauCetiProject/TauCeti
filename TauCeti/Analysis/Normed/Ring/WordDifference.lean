@@ -12,11 +12,13 @@ import TauCeti.Algebra.BigOperators.Ring.List
 # Comparing the values of a word in a seminormed ring
 
 A word `w = l₁ ⋯ lₖ` takes the value `f l₁ * ⋯ * f lₖ` at a family `f` of elements of a ring. In a
-seminormed ring, this file bounds the difference of the values at two families `f` and `g` by the
-largest difference between corresponding letters. The difference telescopes over the letters by
-`List.prod_map_sub_prod_map`.
+seminormed ring with `‖1‖ ≤ 1`, this file bounds the difference of the values at two families `f`
+and `g` by the largest difference between corresponding letters. The difference telescopes over the
+letters by `List.prod_map_sub_prod_map`.
 
 ## Main results
+
+Both results are for a seminormed ring with `‖1‖ ≤ 1`.
 
 * `List.norm_prod_map_le_pow_length`: a word of length `k` in letters of norm at most `M` has norm
   at most `M ^ k`.
@@ -33,7 +35,8 @@ namespace List
 
 variable {ι R : Type*} [SeminormedRing R] {f g : ι → R} {M : ℝ} {w : List ι}
 
-/-- The value of a word of length `k` in letters of norm at most `M` has norm at most `M ^ k`. -/
+/-- In a seminormed ring with `‖1‖ ≤ 1`, the value of a word of length `k` in letters of norm at
+most `M` has norm at most `M ^ k`. -/
 theorem norm_prod_map_le_pow_length (h1 : ‖(1 : R)‖ ≤ 1) (hf : ∀ l ∈ w, ‖f l‖ ≤ M) :
     ‖(w.map f).prod‖ ≤ M ^ w.length := by
   induction w with
@@ -44,8 +47,9 @@ theorem norm_prod_map_le_pow_length (h1 : ‖(1 : R)‖ ≤ 1) (hf : ∀ l ∈ w
     exact (norm_mul_le _ _).trans (mul_le_mul hf.1 (ih hf.2) (norm_nonneg _)
       ((norm_nonneg _).trans hf.1))
 
-/-- The values of a word of length `k` at two families with letters of norm at most `M`, whose
-corresponding letters differ by at most `r`, differ by at most `k * M ^ (k - 1) * r`. -/
+/-- In a seminormed ring with `‖1‖ ≤ 1`, the values of a word of length `k` at two families with
+letters of norm at most `M`, whose corresponding letters differ by at most `r`, differ by at most
+`k * M ^ (k - 1) * r`. -/
 theorem norm_prod_map_sub_prod_map_le {r : ℝ} (h1 : ‖(1 : R)‖ ≤ 1) (hf : ∀ l ∈ w, ‖f l‖ ≤ M)
     (hg : ∀ l ∈ w, ‖g l‖ ≤ M) (hfg : ∀ l ∈ w, ‖g l - f l‖ ≤ r) :
     ‖(w.map g).prod - (w.map f).prod‖ ≤ w.length * M ^ (w.length - 1) * r := by

@@ -19,10 +19,10 @@ import TauCeti.Probability.RandomMatrix.Wigner.Coordinates
 /-!
 # The approximate Schwinger–Dyson equation of Wigner matrices and deterministic matrices
 
-Let `W a`, `a : κ`, be independent Wigner matrices of size `n` with centred entries of variances
-`s a` above the diagonal, and let `D j`, `j : ι`, be deterministic matrices. Write `tr_n` for the
-normalized trace. This file proves two estimates, for a fixed size `n`, on the words in the letters
-`W a` and `D j`.
+Let `W a`, `a : κ`, be a finite family of independent Wigner matrices of size `n` with centred
+entries of variances `s a` above the diagonal, and let `D j`, `j : ι`, be deterministic matrices.
+Write `tr_n` for the normalized trace. This file proves two estimates, for a fixed size `n`, on the
+words in the letters `W a` and `D j`.
 
 * The expected normalized traces satisfy the Schwinger–Dyson equation of a free semicircular family
   up to an error `O(n^(-1/2))`:
@@ -30,10 +30,11 @@ normalized trace. This file proves two estimates, for a fixed size `n`, on the w
 * The variance of the normalized trace of a word is `O(n^(-2))`.
 
 The implied constants depend on the length of the word and on the moments of a random variable that
-dominates the entries and the operator norms of the matrices of both families. The entries need not
-be Gaussian, and their second moments `E[z²]` are arbitrary, so that real symmetric matrices are
-allowed: the terms with `E[z²]` pair entries `U_{ij} V_{ij}` instead of `U_{ii} V_{jj}`, and they
-contribute `O(n^(-1))`.
+dominates the entries and the operator norms of the matrices of both families. The constant of the
+first estimate also depends on `s a`, and that of the variance bound on the number of Wigner
+matrices. The entries need not be Gaussian, and their second moments `E[z²]` are arbitrary, so that
+real symmetric matrices are allowed: the terms with `E[z²]` pair entries `U_{ij} V_{ij}` instead of
+`U_{ii} V_{jj}`, and they contribute `O(n^(-1))`.
 
 Both estimates expand the trace of a word in one matrix entry at a time, around the matrices in
 which that entry is replaced by zero. The latter are independent of the entry.

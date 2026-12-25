@@ -30,7 +30,8 @@ followed by transport along an equivalence `Fin n ≃ ι`.
   type, with arbitrary (dependent) coordinate spaces.
 * `TauCeti.Probability.variance_pi_le_sum_integral_variance`: its real-valued form.
 * `TauCeti.Probability.variance_pi_le_sum_integral_sub_update_sq`: the variance is at most the sum
-  over `i` of the mean squared change of `f` when its `i`-th coordinate is replaced by a constant.
+  over `i` of the mean squared change of `f` when its `i`-th coordinate is replaced by a constant,
+  if `f` and the functions obtained from it by such a replacement are square integrable.
 * `ProbabilityTheory.iIndepFun.integral_norm_sub_integral_sq_le_sum_update`: the same bound for a
   real or complex function of finitely many independent random variables.
 
@@ -215,9 +216,11 @@ theorem variance_pi_le_sum_integral_variance {ι : Type*} [Fintype ι] [Decidabl
       exact Finset.sum_congr rfl fun i _ =>
         (integral_toReal (hG i).aemeasurable (ae_lt_top (hG i) (hfin i))).symm
 
-/-- **The Efron–Stein inequality with frozen coordinates.** For a square integrable measurable
-function `f` of independent coordinates and constants `c i`, the variance of `f` is at most the sum
-over `i` of the mean square of the change of `f` when its coordinate `i` is replaced by `c i`. -/
+/-- **The Efron–Stein inequality with frozen coordinates.** Let `f` be a square integrable
+measurable function of independent coordinates and let `c i` be constants, such that each function
+obtained from `f` by replacing its coordinate `i` by `c i` is also square integrable. Then the
+variance of `f` is at most the sum over `i` of the mean square of the change of `f` when its
+coordinate `i` is replaced by `c i`. -/
 theorem variance_pi_le_sum_integral_sub_update_sq {ι : Type*} [Fintype ι] [DecidableEq ι]
     {α : ι → Type u} [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i))
     [∀ i, IsProbabilityMeasure (μ i)] {f : (∀ i, α i) → ℝ} (hf : Measurable f)

@@ -40,9 +40,10 @@ time.
   of a coordinate above the diagonal, as a quadratic form in the coordinate.
 * `TauCeti.l2_opNorm_wignerCoordinateMatrix_le` and
   `TauCeti.norm_trace_wignerCoordinateMatrix_mul_le`: the operator norm of `Δ` and the trace of
-  `Δ A` are of order `n^(-1/2)`.
-* `TauCeti.sum_norm_trace_wignerCoordinateMatrix_mul_sq_le`: the squares of the traces of `Δ A`,
-  summed over all the coordinates, are bounded uniformly in the dimension.
+  `Δ A` are at most `2 n^(-1/2) ‖z‖` and `2 n^(-1/2) ‖z‖ ‖A‖`, for a coordinate with value `z`.
+* `TauCeti.sum_norm_trace_wignerCoordinateMatrix_mul_sq_le`: for coordinates of norm at most `r`,
+  the squares of the traces of `Δ A`, summed over all the coordinates, are at most `2 r² ‖A‖²`,
+  uniformly in the dimension.
 -/
 
 public section
