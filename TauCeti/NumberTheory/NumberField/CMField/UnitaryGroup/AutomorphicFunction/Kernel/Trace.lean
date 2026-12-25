@@ -182,8 +182,9 @@ theorem exists_basis_formsOfTypeOfLevel_orthonormal
     ∃ b : Module.Basis (Fin (Module.finrank ℂ (V.formsOfTypeOfLevel μ e K))) ℂ
         (V.formsOfTypeOfLevel μ e K),
       ∀ i j, V.peterssonForm (V.rationalPoints.cutoffMeasure (prodHaar E s μ)) (b i).val
-        (b j).val = if i = j then 1 else 0 :=
-  exists_basis_peterssonForm_orthonormal (prodHaar E s μ) _
+        (b j).val = if i = j then 1 else 0 := by
+  have : MeasurableMul₂ (adelicUnitaryGroup E s) := ContinuousMul.measurableMul₂
+  exact exists_basis_peterssonForm_orthonormal (prodHaar E s μ) _
 
 /-- **The kernel in some orthonormal basis.** Let `e` be an idempotent kernel with `|e(z)| ‖z‖ ^ B`
 bounded, where `B > 4 n²`, let `K` be a compact open subgroup of `G_f`, let `Γ_V \ G(s)` have finite
@@ -244,6 +245,7 @@ theorem measureReal_mul_trace_levelOperator_eq_integral_partialKernel
       ∫ x, V.partialKernel e (convIndicator ℂ K hK a).val Set.univ x x
         ∂V.rationalPoints.cutoffMeasure (prodHaar E s μ) := by
   have : CompactSpace K.toSubgroup := isCompact_iff_compactSpace.1 hK
+  have : MeasurableMul₂ (adelicUnitaryGroup E s) := ContinuousMul.measurableMul₂
   have : (prodHaar E s μ).IsMulRightInvariant :=
     V.rationalPoints.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure
   set ν := V.rationalPoints.cutoffMeasure (prodHaar E s μ)

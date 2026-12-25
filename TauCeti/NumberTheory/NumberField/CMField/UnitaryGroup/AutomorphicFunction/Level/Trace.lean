@@ -183,9 +183,10 @@ finite, and a form `y` of level `K`, the Petersson product over `Γ_V \ G(s)` of
 level trace of `F` is `J.relIndex K` — the index `[K : J ∩ K]` — times the product of `y` against
 `F`. -/
 theorem peterssonForm_levelTrace [MeasurableSpace (adelicUnitaryGroup E s)]
-    [OpensMeasurableSpace (adelicUnitaryGroup E s)] [MeasurableMul (adelicUnitaryGroup E s)]
-    {μ : Measure (adelicUnitaryGroup E s)} [μ.IsMulRightInvariant]
-    [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E s) μ]
+    [OpensMeasurableSpace (adelicUnitaryGroup E s)] [MeasurableMul₂ (adelicUnitaryGroup E s)]
+    [Countable V.rationalPoints] {μ : Measure (adelicUnitaryGroup E s)} [SFinite μ]
+    [μ.IsMulRightInvariant] [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E s) μ]
+    [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E s)]
     [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)]
     (J K : Subgroup (finiteAdelicUnitaryGroup E ι)) [Fintype (K ⧸ J.subgroupOf K)]
     {y : V.BoundedAutomorphicFunction} (hy : y ∈ V.boundedAutomorphicFunctionsOfLevel K)

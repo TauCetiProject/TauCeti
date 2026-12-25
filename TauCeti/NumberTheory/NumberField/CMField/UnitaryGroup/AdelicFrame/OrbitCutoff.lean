@@ -45,7 +45,7 @@ namespace TauCeti.FramedHermitianSpace
 /-- The rational points `Γ_T`, a discrete subgroup, act on `G(t)` with an orbit cutoff. -/
 instance hasOrbitCutoff_rationalPoints {E ι : Type*} [Field E] [NumberField E] [IsCMField E]
     [Fintype ι] [DecidableEq ι] {t : ι → ℤˣ} (T : FramedHermitianSpace E t)
-    [MeasurableSpace (adelicUnitaryGroup E t)] [OpensMeasurableSpace (adelicUnitaryGroup E t)] :
+    [MeasurableSpace (adelicUnitaryGroup E t)] [BorelSpace (adelicUnitaryGroup E t)] :
     HasOrbitCutoff (Measure.count : Measure T.rationalPoints) (adelicUnitaryGroup E t) := by
   have : IsClosed (T.rationalPoints : Set (adelicUnitaryGroup E t)) :=
     T.rationalPoints.isClosed_of_discreteTopology

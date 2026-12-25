@@ -64,10 +64,6 @@ values along every orbit sum to one (`MeasureTheory.isOrbitCutoff_count_iff`).
   `ν.cutoffMeasure μ` weighted by the chosen cutoff.
 * `MeasureTheory.ae_cutoffMeasure_iff`: an invariant measurable property holds almost everywhere for
   `ν.cutoffMeasure μ` exactly when it does for `μ`.
-* `MeasureTheory.ae_cutoffMeasure_iff_of_countable`: the same for a countable group and an arbitrary
-  invariant property.
-* `MeasureTheory.sfinite_of_sfinite_cutoffMeasure`: an invariant measure for a countable group is
-  s-finite if its cutoff measure is.
 * `MeasureTheory.IsOrbitCutoff.identDistrib_withDensity`: independence of the cutoff.
 * `MeasureTheory.identDistrib_cutoffMeasure_comp`: change of variables along an equivariant measure
   preserving map.
@@ -257,56 +253,6 @@ theorem Measure.cutoffMeasure_count_of_subsingleton [Monoid H] [MulAction H X] [
   have h_one : (Measure.orbitCutoff (count : Measure H) : X → ℝ≥0∞) = 1 := funext fun x ↦
     (h_sum _ x).symm.trans ((isOrbitCutoff_count_iff.1 (isOrbitCutoff_orbitCutoff _)).2 x)
   rw [cutoffMeasure_def, h_one, withDensity_one]
-
-/-! ### Countable groups -/
-
-/-- **Null sets of the cutoff measure of a countable group.** Let `H` be countable and let `μ` be
-`H`-invariant. A property of `x ∈ X` that holds at `x` whenever it holds at some `h • x` holds
-almost everywhere for `ν.cutoffMeasure μ` exactly when it holds almost everywhere for `μ`. Unlike in
-`MeasureTheory.ae_cutoffMeasure_iff`, neither the property nor the action need be measurable, and
-the measures need not be s-finite. -/
-@[to_additive ae_addCutoffMeasure_iff_of_countable
-  /-- **Null sets of the cutoff measure of a countable additive group.** Let `H` be countable and
-let `μ` be `H`-invariant. A property of `x ∈ X` that holds at `x` whenever it holds at some `h +ᵥ x`
-holds almost everywhere for `ν.addCutoffMeasure μ` exactly when it holds almost everywhere for `μ`.
-Unlike in `MeasureTheory.ae_addCutoffMeasure_iff`, neither the property nor the action need be
-measurable, and the measures need not be s-finite. -/]
-theorem ae_cutoffMeasure_iff_of_countable [SMul H X] [Countable H] {ν : Measure H}
-    [HasOrbitCutoff ν X] {μ : Measure X} [SMulInvariantMeasure H X μ] {p : X → Prop}
-    (hp : ∀ (h : H) (x : X), p (h • x) → p x) :
-    (∀ᵐ x ∂ν.cutoffMeasure μ, p x) ↔ ∀ᵐ x ∂μ, p x := by
-  have hβ := isOrbitCutoff_orbitCutoff (X := X) ν
-  rw [cutoffMeasure_def, ae_withDensity_iff hβ.measurable]
-  refine ⟨fun h ↦ ?_, fun h ↦ h.mono fun _ hx _ ↦ hx⟩
-  have h_all : ∀ᵐ x ∂μ, ∀ g : H, ν.orbitCutoff (g • x) ≠ 0 → p (g • x) :=
-    ae_all_iff.2 fun g ↦ (tendsto_smul_ae μ g).eventually h
-  filter_upwards [h_all] with x hx
-  -- the cutoff has integral one along the orbit of `x`, so it is nonzero somewhere on it
-  obtain ⟨g, hg⟩ : ∃ g : H, ν.orbitCutoff (g • x) ≠ 0 := by
-    by_contra! h_zero
-    simpa [h_zero] using hβ.lintegral_smul x
-  exact hp g x (hx g hg)
-
-/-- A measure `μ` invariant under a countable group is s-finite if its cutoff measure is, since `μ`
-is absolutely continuous with respect to the sum of the translates of the cutoff measure. -/
-@[to_additive sfinite_of_sfinite_addCutoffMeasure
-  /-- A measure `μ` invariant under a countable additive group is s-finite if its cutoff measure is,
-since `μ` is absolutely continuous with respect to the sum of the translates of the cutoff
-measure. -/]
-theorem sfinite_of_sfinite_cutoffMeasure [Group H] [MulAction H X] [Countable H]
-    [MeasurableConstSMul H X] (ν : Measure H) [HasOrbitCutoff ν X] {μ : Measure X}
-    [SMulInvariantMeasure H X μ] [SFinite (ν.cutoffMeasure μ)] : SFinite μ := by
-  refine sfinite_of_absolutelyContinuous
-    (ν := Measure.sum fun h : H ↦ (ν.cutoffMeasure μ).map (h • ·)) (.mk fun t ht h_null ↦ ?_)
-  -- almost every orbit for the cutoff measure misses `t`, hence almost every orbit for `μ` does
-  have h_orbit : ∀ᵐ x ∂ν.cutoffMeasure μ, ∀ h : H, h • x ∉ t := by
-    refine ae_all_iff.2 fun h ↦ ?_
-    have h_map := Measure.sum_apply_eq_zero.1 h_null h
-    rw [map_apply (measurable_const_smul h) ht] at h_map
-    exact measure_eq_zero_iff_ae_notMem.1 h_map
-  rw [ae_cutoffMeasure_iff_of_countable fun g x hx h ↦ by
-    simpa only [smul_smul, inv_mul_cancel_right] using hx (h * g⁻¹)] at h_orbit
-  exact measure_eq_zero_iff_ae_notMem.2 (h_orbit.mono fun x hx ↦ by simpa using hx 1)
 
 /-! ### Unfolding along a measure that unfolds to `μ` -/
 
