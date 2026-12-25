@@ -69,10 +69,8 @@ variable (D : P.RelRepData) (D' : P'.RelRepData) (D'' : P''.RelRepData) {X Y Z :
 /-- The base change of `X` to `D.rep X` represents the pairs of a `𝒫`-structure on `Z` and an arrow
 `Z ⟶ X`. This is `tensorRepresentableBy` for the problem represented by `X` itself. -/
 private noncomputable def pairRepresentableBy (X : EllObj B) :
-    (P ⊗ uliftYoneda.{u + 1}.obj X).RepresentableBy (X.baseChangeFunctor.obj (D.rep X)) :=
-  D.tensorRepresentableBy
-    { homEquiv := Equiv.ulift.symm
-      homEquiv_comp _ _ := rfl }
+    (P ⊗ yoneda.obj X ⋙ uliftFunctor.{u + 1}).RepresentableBy (X.baseChangeFunctor.obj (D.rep X)) :=
+  D.tensorRepresentableBy (.uliftYoneda X)
 
 /-- The arrow **classifying** a `𝒫`-structure `α` on `Z` along an arrow `g : Z ⟶ X`: the arrow from
 `Z` to the base change of `X` to the representing scheme `D.rep X` which lifts `g`
@@ -84,8 +82,10 @@ noncomputable def classify (g : Z ⟶ X) (α : P.obj (op Z)) :
 
 private theorem pair_classify (g : Z ⟶ X) (α : P.obj (op Z)) :
     (P.map (D.classify g α).op (D.universal X),
-      (⟨D.classify g α ≫ X.baseChangeFunctorHom (D.rep X)⟩ : ULift.{u + 1} (Z ⟶ X))) = (α, ⟨g⟩) :=
-  (D.tensorRepresentableBy_homEquiv _ _).symm.trans
+      (⟨D.classify g α ≫ X.baseChangeFunctorHom (D.rep X)⟩ : ULift.{u + 1} (Z ⟶ X))) =
+        (α, ⟨g⟩) := by
+  rw [← Functor.RepresentableBy.uliftYoneda_homEquiv_apply]
+  exact (D.tensorRepresentableBy_homEquiv _ _).symm.trans
     ((D.pairRepresentableBy X).homEquiv.apply_symm_apply (α, ⟨g⟩))
 
 /-- The arrow classifying `α` along `g` lifts `g`. -/
@@ -106,8 +106,7 @@ theorem hom_ext_universal {a b : Z ⟶ X.baseChangeFunctor.obj (D.rep X)}
     (h : a ≫ X.baseChangeFunctorHom (D.rep X) = b ≫ X.baseChangeFunctorHom (D.rep X))
     (h' : P.map a.op (D.universal X) = P.map b.op (D.universal X)) : a = b :=
   (D.pairRepresentableBy X).homEquiv.injective <| by
-    rw [pairRepresentableBy, tensorRepresentableBy_homEquiv, tensorRepresentableBy_homEquiv]
-    exact Prod.ext h' (congrArg ULift.up h)
+    rw [pairRepresentableBy, tensorRepresentableBy_homEquiv, tensorRepresentableBy_homEquiv, h', h]
 
 /-- Base change along `t : T ⟶ D.rep X` pulls the universal structure back to the structure
 classified by `t`. -/
@@ -202,7 +201,7 @@ theorem repBaseChange_eq (f : X ⟶ Y) :
       representableByPullback_homEquiv]
   rw [repBaseChange_def, h]
   have hk : k.left = (D.repIsoPullback f).hom.left ≫ pullback.fst (D.rep Y).hom f.base := by
-    simp [k, Over.mapPullbackAdj]
+    simp [k, Adjunction.homEquiv_counit, Over.mapPullbackAdj_counit_app]
   rw [EllObj.comp_base, EllObj.baseChangeFunctorIso_hom_app_base, EllObj.baseChangeFunctor_map_base]
   -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
   exact (Category.id_comp k.left).trans hk

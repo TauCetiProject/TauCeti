@@ -170,7 +170,7 @@ field of the base, the `N`-torsion of an elliptic curve is `(ℤ/Nℤ)²`, so ev
   `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_gammaNaiveRelRepData`: the representing
   morphisms of `[Γ₁(N)]` and `[Γ(N)]` inherit the properties of `E[N]` stable under base change
   and composition and holding for open immersions.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_gammaNaiveRelRepData_of_forall_natCast_ne_zero_imp`:
+* `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_gammaNaiveRelRepData_of_basicOpen_ι`:
   properties of the representing morphisms of `[Γ(N)]` can be checked where `N` is invertible.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_isAffineHom_gammaNaiveRelRepData`: for
   `N ≠ 0`, `[Γ(N)]` is affine over `Ell/B` over every `B`.
@@ -929,7 +929,7 @@ holds for the inclusions of basic open sets. Over every base `B`, the problem `[
 property `W` over `Ell/B` as soon as `W` holds for the representing schemes over those elliptic
 curves on whose base `N` is invertible: each representing scheme lies over the open set where `N` is
 invertible, by `EllipticCurveGeom.IsFiberwiseInjective.natCast_residueField_ne_zero`. -/
-theorem hasProperty_gammaNaiveRelRepData_of_forall_natCast_ne_zero_imp {W : MorphismProperty Scheme.{u}}
+theorem hasProperty_gammaNaiveRelRepData_of_basicOpen_ι {W : MorphismProperty Scheme.{u}}
     [W.IsStableUnderComposition] [W.RespectsIso]
     (hι : ∀ {S : Scheme.{u}} (f : Γ(S, ⊤)), W (S.basicOpen f).ι)
     (h : ∀ X : EllObj B, (∀ s : X.base, (N : X.base.residueField s) ≠ 0) →
@@ -967,7 +967,7 @@ each representing scheme lies over the open set where `N` is invertible, where i
 open subscheme of `E[N] ×_S E[N]`. -/
 theorem hasProperty_etale_gammaNaiveRelRepData :
     (gammaNaiveRelRepData (B := B) (N := N)).HasProperty @Etale :=
-  hasProperty_gammaNaiveRelRepData_of_forall_natCast_ne_zero_imp (fun _ ↦ inferInstance) fun X hX ↦ by
+  hasProperty_gammaNaiveRelRepData_of_basicOpen_ι (fun _ ↦ inferInstance) fun X hX ↦ by
     have h : Etale (X.curve.torsion N).X.hom :=
       X.curve.etale_torsion_hom_of_forall_intCast_ne_zero (n := N) fun s ↦ by exact_mod_cast hX s
     exact EllipticCurveGeom.naiveLocusOver_hom_mem _ (fun _ _ _ _ ↦ inferInstance)
@@ -1015,7 +1015,7 @@ theorem hasProperty_isAffineHom_gammaNaiveRelRepData :
     MorphismProperty.IsMultiplicative.toIsStableUnderComposition
   have : MorphismProperty.RespectsIso @IsAffineHom :=
     MorphismProperty.IsStableUnderBaseChange.respectsIso
-  hasProperty_gammaNaiveRelRepData_of_forall_natCast_ne_zero_imp (fun _ ↦ inferInstance) fun X hX ↦
+  hasProperty_gammaNaiveRelRepData_of_basicOpen_ι (fun _ ↦ inferInstance) fun X hX ↦
     have := isFinite_gammaNaiveRelRepData_rep_hom X hX
     inferInstance
 

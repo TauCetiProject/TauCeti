@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.GroupAction.InvariantOpen
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.UniversalProperty
 public import TauCeti.CategoryTheory.Aut.CategoricalQuotient
 import TauCeti.AlgebraicGeometry.Morphisms.Integral.TargetLocal
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 
 /-!
 # Quotients of schemes by finite groups with an invariant affine open cover
@@ -692,10 +693,8 @@ theorem projection_preimage_opensRange_chartι (hσ : HasInvariantAffineCover σ
     (U : InvariantAffineOpens σ) :
     projection σ hσ ⁻¹ᵁ (chartι σ U).opensRange = U.val := by
   let := Scheme.sectionsMulSemiringAction σ U.property.2
-  apply TopologicalSpace.Opens.ext
-  have h := Scheme.image_preimage_eq_of_isPullback (isPullback_projection_fromSpec hσ U) Set.univ
-  rw [Set.preimage_univ, Set.image_univ, Set.image_univ, U.property.1.range_fromSpec] at h
-  rw [Scheme.Hom.coe_preimage, Scheme.Hom.coe_opensRange, h]
+  exact (Scheme.preimage_opensRange_of_isPullback (isPullback_projection_fromSpec hσ U)).trans
+    U.property.1.opensRange_fromSpec
 
 /-- **Fibres of the quotient on field-valued points are orbits.** Two morphisms from the spectrum
 of a field to `X` with the same image in `X/G` differ by the action of an element of `G`. -/

@@ -13,9 +13,10 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Rep
 Let `F : Ell/B ⥤ Sch` be a functor with morphisms `π X : F X ⟶ S` for every object `X = (E/S)` of
 `Ell/B`, such that the square of `F f` and `f.base` is cartesian for every arrow `f`. The sections
 of `π X` pull back along arrows of `Ell/B`, and form a moduli problem over `Ell/B`
-(`ModuliProblem.ofCartesianFamily`). It is relatively representable: its fibre over `X` is represented by
-`F X` itself (`ModuliProblem.ofCartesianFamilyRelRepData`), and the morphism of representing schemes induced
-by an arrow `f` is `F f` (`ModuliProblem.ofCartesianFamilyRelRepData_repBaseChange`).
+(`ModuliProblem.ofCartesianFamily`). It is relatively representable: its fibre over `X` is
+represented by `F X` itself (`ModuliProblem.ofCartesianFamilyRelRepData`), and the morphism of
+representing schemes induced by an arrow `f` is `F f`
+(`ModuliProblem.ofCartesianFamilyRelRepData_repBaseChange`).
 
 This constructs a relatively representable moduli problem from its representing schemes, given
 compatibly with base change; it is used for quotients of moduli problems by free group actions in
@@ -26,8 +27,8 @@ compatibly with base change; it is used for quotients of moduli problems by free
 * `TauCeti.AlgebraicGeometry.ModuliProblem.ofCartesianFamily`: the moduli problem of sections.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.ofCartesianFamilyEquiv`: its elements are the sections
   of `π X`.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.ofCartesianFamilyRelRepData`: it is relatively representable, by
-  the schemes `F X`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.ofCartesianFamilyRelRepData`: it is relatively
+  representable, by the schemes `F X`.
 
 ## References
 
@@ -66,7 +67,8 @@ private theorem section_ext {X Y : EllObj B} (f : X ⟶ Y)
 
 /-- The **moduli problem of sections** of a family of morphisms `π X : F X ⟶ S`, for `X = (E/S)` in
 `Ell/B`, compatible with base change: its value on `X` is the set of sections of `π X`
-(`ofCartesianFamilyEquiv`), which pull back along arrows of `Ell/B` (`ofCartesianFamilyEquiv_map_comp_map`). -/
+(`ofCartesianFamilyEquiv`), which pull back along arrows of `Ell/B`
+(`ofCartesianFamilyEquiv_map_comp_map`). -/
 noncomputable def ofCartesianFamily : ModuliProblem B where
   obj X := ULift.{u + 1} {s : X.unop.base ⟶ F.obj X.unop // s ≫ π X.unop = 𝟙 X.unop.base}
   map f := TypeCat.ofHom fun s ↦ ⟨pullbackSection hπ f.unop s.down⟩
@@ -92,7 +94,8 @@ noncomputable def ofCartesianFamilyEquiv (X : EllObj B) :
 /-- The pull-back of a section `s` of `π Y` along `f : X ⟶ Y` is the section of `π X` whose
 composite with `F f` is `f.base ≫ s`. -/
 @[reassoc (attr := simp)]
-theorem ofCartesianFamilyEquiv_map_comp_map {X Y : EllObj B} (f : X ⟶ Y) (s : (ofCartesianFamily hπ).obj (op Y)) :
+theorem ofCartesianFamilyEquiv_map_comp_map {X Y : EllObj B} (f : X ⟶ Y)
+    (s : (ofCartesianFamily hπ).obj (op Y)) :
     (ofCartesianFamilyEquiv hπ X ((ofCartesianFamily hπ).map f.op s)).val ≫ F.map f =
       f.base ≫ (ofCartesianFamilyEquiv hπ Y s).val :=
   pullbackSection_comp_map hπ f _

@@ -100,7 +100,8 @@ structure KatzMazurQuotientData where
   isCategoricalQuotient_of_representableBy ⦃Q : ModuliProblem B⦄ ⦃U : EllObj B⦄
     (_ : Q.RepresentableBy U) (DQ : Q.RelRepData) (_ : DQ.HasProperty @Etale)
     (_ : DQ.HasProperty @Surjective) :
-    CategoryTheory.IsCategoricalQuotient (relRep.schemeAction act U) (relRep.mapRep relRep' q U).left
+    CategoryTheory.IsCategoricalQuotient (relRep.schemeAction act U)
+      (relRep.mapRep relRep' q U).left
 
 attribute [reassoc (attr := simp)] KatzMazurQuotientData.act_asIso_hom_comp_q
 
