@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.WordSeries.Basic
+public import TauCeti.RingTheory.WordSeries.LeftQuotient
+public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.Data.Matrix.Mul
 import Mathlib.Data.Matrix.Block
 import Mathlib.LinearAlgebra.Matrix.Notation
@@ -29,6 +30,8 @@ The coefficients lie in an arbitrary semiring and the alphabet is arbitrary.
 
 ## Main results
 
+* `TauCeti.WordSeries.isRecognizable_iff_exists_fg`: a series is recognizable exactly when it lies
+  in a finitely generated left module of series which is stable under left quotients by letters.
 * `TauCeti.WordSeries.isRecognizable_of_forall_coeff_of_mul`: a left linear combination of a
   finite family of series is recognizable as soon as, for every letter, deleting this letter from
   the front of the words turns each member into a left linear combination of the family.
@@ -40,6 +43,7 @@ The coefficients lie in an arbitrary semiring and the alphabet is arbitrary.
   least two, possibly with infinitely many letters, is recognizable.
 * `TauCeti.WordSeries.IsRecognizable.add`, `TauCeti.WordSeries.IsRecognizable.smul`,
   `TauCeti.WordSeries.IsRecognizable.mul`: closure under sums, scalar multiples and products.
+* `TauCeti.WordSeries.IsRecognizable.inverse`: closure under inverses, over a ring.
 
 ## References
 
@@ -48,8 +52,8 @@ The coefficients lie in an arbitrary semiring and the alphabet is arbitrary.
   `TauCeti.WordSeries.isRecognizable_iff_forall_ne_one` it gives the same series.
 * J. Berstel, C. Reutenauer, *Noncommutative Rational Series with Applications*, Chapter 1, for
   the description of recognizable series by finitely generated submodules stable under deleting a
-  first letter, of which `TauCeti.WordSeries.isRecognizable_of_forall_coeff_of_mul` is one half.
-* The statements about constants, letters, sums, scalar multiples and products follow
+  first letter, `TauCeti.WordSeries.isRecognizable_iff_exists_fg`.
+* The statements about constants, letters, sums, scalar multiples, products and inverses follow
   `EnumerativeCombinatorics/NoncommutativeSeries/Recognizable.lean` of
   AxiomMath/EnumerativeCombinatorics (Apache-2.0, by Colin Defant), commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`: the declarations
@@ -57,10 +61,11 @@ The coefficients lie in an arbitrary semiring and the alphabet is arbitrary.
   `EnumerativeCombinatorics.NCPowerSeries.isRecognizable_of_fintype`,
   `EnumerativeCombinatorics.NCPowerSeries.isRecognizable_zero`,
   `EnumerativeCombinatorics.NCPowerSeries.isRecognizable_ofLetter`,
-  `EnumerativeCombinatorics.NCPowerSeries.IsRecognizable.smul_add_smul` and
-  `EnumerativeCombinatorics.NCPowerSeries.IsRecognizable.mul`. The block matrices for sums and
-  products are adapted from there. `TauCeti.WordSeries.isRecognizable_of_forall_one_lt_length`
-  generalizes `EnumerativeCombinatorics.NCPowerSeries.isRecognizable_sum_letters` of
+  `EnumerativeCombinatorics.NCPowerSeries.IsRecognizable.smul_add_smul`,
+  `EnumerativeCombinatorics.NCPowerSeries.IsRecognizable.mul` and
+  `EnumerativeCombinatorics.NCPowerSeries.IsRecognizable.inverse`. The block matrices for sums are
+  adapted from there. `TauCeti.WordSeries.isRecognizable_of_forall_one_lt_length` generalizes
+  `EnumerativeCombinatorics.NCPowerSeries.isRecognizable_sum_letters` of
   `EnumerativeCombinatorics/NoncommutativeSeries/InfiniteAlphabet.lean` in the same commit.
 -/
 
@@ -69,6 +74,7 @@ public section
 noncomputable section
 
 open Matrix
+open scoped Ring
 
 namespace TauCeti.WordSeries
 
@@ -158,6 +164,42 @@ theorem isRecognizable_def : IsRecognizable f ↔
     ∃ (σ : Type) (_ : Fintype σ) (_ : DecidableEq σ) (L : LinearRepresentation ι R σ),
       L.toSeries = f := Iff.rfl
 
+/-- Let `F` be a finite family of series whose left span contains the left quotient by each letter
+of each member. Then every series in this span has a linear representation whose states are the
+indices of the family. -/
+theorem LinearRepresentation.exists_toSeries_eq [Fintype σ] [DecidableEq σ]
+    {F : σ → WordSeries ι R}
+    (hF : ∀ i s, leftQuotient (.of i) (F s) ∈ Submodule.span R (Set.range F))
+    (hf : f ∈ Submodule.span R (Set.range F)) :
+    ∃ L : LinearRepresentation ι R σ, L.toSeries = f := by
+  simp only [mem_span_range_iff_exists_coeff, coeff_leftQuotient] at hF hf
+  choose M hM using hF
+  obtain ⟨a, ha⟩ := hf
+  let L : LinearRepresentation ι R σ :=
+    { μ := FreeMonoid.lift fun i => .of (M i)
+      row := a
+      col := fun s => constantCoeff (F s) }
+  have hL : L.stateSeries = F := L.stateSeries_unique (fun _ => rfl) fun i w s => by
+    simp [L, hM]
+  refine ⟨L, ?_⟩
+  ext w
+  rw [L.coeff_toSeries_eq_sum, hL, ha]
+
+/-- A series is recognizable if and only if it lies in a finitely generated left module of series
+which is stable under the left quotients by letters. -/
+theorem isRecognizable_iff_exists_fg : IsRecognizable f ↔
+    ∃ V : Submodule R (WordSeries ι R),
+      V.FG ∧ (∀ i, V ≤ V.comap (leftQuotient (.of i))) ∧ f ∈ V := by
+  constructor
+  · rintro ⟨σ, _, _, L, rfl⟩
+    exact ⟨Submodule.span R (Set.range L.stateSeries), Submodule.fg_span (Set.finite_range _),
+      fun i => span_range_le_comap_leftQuotient (L.coeff_mul_stateSeries (.of i)),
+      mem_span_range_iff_exists_coeff.2 ⟨_, L.coeff_toSeries_eq_sum⟩⟩
+  · rintro ⟨V, hV, hi, hf⟩
+    obtain ⟨n, F, rfl⟩ := Submodule.fg_iff_exists_fin_generating_family.1 hV
+    exact ⟨_, _, _, LinearRepresentation.exists_toSeries_eq
+      (fun i s => hi i (Submodule.subset_span ⟨s, rfl⟩)) hf⟩
+
 /-- Let `F` be a finite family of series such that, for every letter `i`, deleting `i` from the
 front of the words turns each member into the left linear combination of `F` given by the
 corresponding row of the matrix `M i`. Then every left linear combination of `F` is
@@ -165,18 +207,10 @@ recognizable. -/
 theorem isRecognizable_of_forall_coeff_of_mul [Fintype σ] (F : σ → WordSeries ι R)
     (M : ι → Matrix σ σ R)
     (hF : ∀ i w s, coeff (.of i * w) (F s) = ∑ t, M i s t * coeff w (F t)) (a : σ → R)
-    (hf : ∀ w, coeff w f = ∑ s, a s * coeff w (F s)) : IsRecognizable f := by
-  let e := Fintype.equivFin σ
-  let L : LinearRepresentation ι R (Fin (Fintype.card σ)) :=
-    { μ := FreeMonoid.lift fun i => (M i).submatrix e.symm e.symm
-      row := a ∘ e.symm
-      col := fun s => constantCoeff (F (e.symm s)) }
-  have hL : L.stateSeries = F ∘ e.symm := L.stateSeries_unique (fun _ => rfl) fun i w s => by
-    simp [L, hF, ← e.symm.sum_comp]
-  refine ⟨_, _, _, L, ?_⟩
-  ext w
-  rw [L.coeff_toSeries_eq_sum, hL, hf, ← e.symm.sum_comp]
-  simp [L]
+    (hf : ∀ w, coeff w f = ∑ s, a s * coeff w (F s)) : IsRecognizable f :=
+  isRecognizable_iff_exists_fg.2 ⟨Submodule.span R (Set.range F),
+    Submodule.fg_span (Set.finite_range F), fun i => span_range_le_comap_leftQuotient (hF i),
+    mem_span_range_iff_exists_coeff.2 ⟨a, hf⟩⟩
 
 /-- The series of a linear representation is recognizable, whatever the universe of its states. -/
 @[simp] theorem LinearRepresentation.isRecognizable_toSeries [Fintype σ] [DecidableEq σ]
@@ -268,24 +302,12 @@ theorem sum {κ : Type*} {s : Finset κ} {F : κ → WordSeries ι R}
 
 /-- Products of recognizable series are recognizable. -/
 theorem mul (hf : IsRecognizable f) (hg : IsRecognizable g) : IsRecognizable (f * g) := by
-  obtain ⟨σ, _, _, L, rfl⟩ := hf
-  obtain ⟨τ, _, _, L', rfl⟩ := hg
-  -- The states are the products `L.stateSeries s * g` and the state series of `g`.
-  refine isRecognizable_of_forall_coeff_of_mul
-    (Sum.elim (fun s => L.stateSeries s * L'.toSeries) L'.stateSeries)
-    (fun i => fromBlocks (L.μ (.of i)) (vecMulVec L.col (L'.row ᵥ* L'.μ (.of i))) 0 (L'.μ (.of i)))
-    (fun i w s => ?_) (Sum.elim L.row 0) (fun w => ?_)
-  · cases s with
-    | inl s =>
-      have h := coeff_mul_eq_sum_of_coeff_eq_sum
-        (f := WordSeries.mk fun u => coeff (.of i * u) (L.stateSeries s))
-        (fun u => (coeff_mk ..).trans (L.coeff_mul_stateSeries (.of i) u s)) L'.toSeries w
-      simp only [coeff_mul _ (WordSeries.mk _), coeff_mk] at h
-      rw [Sum.elim_inl, coeff_mul, FreeMonoid.sum_mulAntidiagonal_of_mul, h,
-        L'.coeff_mul_toSeries, add_comm]
-      simp [Finset.mul_sum, mul_assoc, vecMulVec_apply]
-    | inr t => simpa using L'.coeff_mul_stateSeries (.of i) w t
-  · simpa using coeff_mul_eq_sum_of_coeff_eq_sum L.coeff_toSeries_eq_sum L'.toSeries w
+  obtain ⟨V, hV, hVi, hfV⟩ := isRecognizable_iff_exists_fg.1 hf
+  obtain ⟨W, hW, hWi, hgW⟩ := isRecognizable_iff_exists_fg.1 hg
+  exact isRecognizable_iff_exists_fg.2 ⟨V.map (LinearMap.mulRight R g) ⊔ W, (hV.map _).sup hW,
+    fun i => map_mulRight_sup_le_comap_leftQuotient (hVi i) (Submodule.mem_sup_right (hWi i hgW))
+      ((hWi i).trans (Submodule.comap_mono le_sup_right)),
+    Submodule.mem_sup_left (Submodule.mem_map_of_mem hfV)⟩
 
 /-- Powers of recognizable series are recognizable. -/
 theorem pow (hf : IsRecognizable f) (n : ℕ) : IsRecognizable (f ^ n) := by
@@ -308,6 +330,22 @@ theorem neg {R : Type*} [Ring R] {f : WordSeries ι R} (hf : IsRecognizable f) :
 theorem sub {R : Type*} [Ring R] {f g : WordSeries ι R} (hf : IsRecognizable f)
     (hg : IsRecognizable g) : IsRecognizable (f - g) :=
   sub_eq_add_neg f g ▸ hf.add hg.neg
+
+/-- The inverse of a recognizable series is recognizable. For a series which is not a unit this is
+the statement that `0` is recognizable. -/
+theorem inverse {R : Type*} [Ring R] {f : WordSeries ι R} (hf : IsRecognizable f) :
+    IsRecognizable f⁻¹ʳ := by
+  obtain ⟨V, hV, hi, hfV⟩ := isRecognizable_iff_exists_fg.1 hf
+  have h (i : ι) :
+      leftQuotient (.of i) f⁻¹ʳ ∈ V.map (LinearMap.mulRight R f⁻¹ʳ) ⊔ R ∙ f⁻¹ʳ := by
+    rw [leftQuotient_of_inverse]
+    exact neg_mem (Submodule.smul_mem _ _
+      (Submodule.mem_sup_left (Submodule.mem_map_of_mem (hi i hfV))))
+  exact isRecognizable_iff_exists_fg.2 ⟨V.map (LinearMap.mulRight R f⁻¹ʳ) ⊔ R ∙ f⁻¹ʳ,
+    (hV.map _).sup (Submodule.fg_span_singleton _),
+    fun i => map_mulRight_sup_le_comap_leftQuotient (hi i) (h i)
+      ((Submodule.span_singleton_le_iff_mem _ _).2 (h i)),
+    Submodule.mem_sup_right (Submodule.mem_span_singleton_self _)⟩
 
 end IsRecognizable
 
