@@ -336,6 +336,11 @@ theorem coe_mapAlgHom (f : A →ₐ[R] B) :
     ((mapAlgHom f : A⟦Γ⟧ →ₐ[R] B⟦Γ⟧) : A⟦Γ⟧ →+* B⟦Γ⟧) = mapRingHom (f : A →+* B) :=
   (rfl)
 
+/-- Applying the structure map of an algebra to the coefficients. -/
+theorem mapAlgHom_ofId_apply (x : R⟦Γ⟧) :
+    mapAlgHom (Algebra.ofId R A) x = mapRingHom (algebraMap R A) x :=
+  (rfl)
+
 @[simp]
 theorem mapAlgHom_id : mapAlgHom (AlgHom.id R A) = AlgHom.id R A⟦Γ⟧ :=
   AlgHom.ext fun _ ↦ HahnSeries.ext rfl

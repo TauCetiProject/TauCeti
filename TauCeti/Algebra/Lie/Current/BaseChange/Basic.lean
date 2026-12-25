@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.ResidueCocycle
-import TauCeti.Algebra.Lie.BaseChange.Cancel
+public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+public import TauCeti.Algebra.Lie.BaseChange.Cancel
 import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.RestrictScalars
 
@@ -45,8 +46,13 @@ residue pairing `Res(f dg) Φ(x, y)` of a bilinear form `Φ` on `L` with that of
   matches the currents of order at least `N`.
 * `TauCeti.CurrentAlgebra.map_baseChangeHom_truncSubmodule`: the comparison matches the polynomial
   currents of order below `N`.
-* `TauCeti.CurrentAlgebra.residuePairing_baseChangeHom`: the comparison matches the residue
-  pairings.
+* `TauCeti.CurrentAlgebra.cancelBaseChange_baseChangeHom_rTensor`: the comparison is natural in `S`,
+  on `S((t)) ⊗[R] L`.
+* `TauCeti.CurrentAlgebra.residuePairing_baseChangeHom` and
+  `TauCeti.CurrentAlgebra.residueProductPairing_baseChangeHom_one_tmul`: the comparison matches the
+  residue pairings and the residue product pairings.
+* `TauCeti.CurrentAlgebra.residueProductPairing_baseChange`: the residue product pairing of `Φ_S` is
+  the residue of the `S((t))`-bilinear extension of `Φ`.
 
 ## References
 
@@ -97,10 +103,7 @@ theorem baseChangeHom_tmul_tmul (s : S) (f : R⸨X⸩) (x : L) :
     baseChangeHom R S L (s ⊗ₜ (f ⊗ₜ x)) =
       (s • mapRingHom (algebraMap R S) f) ⊗ₜ (1 ⊗ₜ x) := by
   rw [baseChangeHom, LieHom.liftBaseChange_tmul]
-  have h : mapAlgHom (Algebra.ofId R S) f = mapRingHom (algebraMap R S) f := by
-    ext n
-    simp [Algebra.ofId_apply]
-  simp [smul_tmul', h]
+  simp [smul_tmul', mapAlgHom_ofId_apply]
 
 /-- The coefficients of the extension of a current are the extensions of its coefficients. -/
 @[simp]
@@ -126,6 +129,33 @@ theorem baseChangeHom_eq_baseChangeAlgHom (u : S ⊗[R] currentAlgebra R L) :
   induction u using TensorProduct.inductionOn with
   | add u v hu hv => simp only [tmul_add, map_add, hu, hv]
   | tmul f x => simp
+
+/-- The coefficient extension of a current `u` over `R` is `R⸨t⸩ → S⸨t⸩` applied to its scalar
+factor. -/
+theorem cancelBaseChange_baseChangeHom_one_tmul (u : currentAlgebra R L) :
+    LieAlgebra.ExtendScalars.cancelBaseChange R S S⸨X⸩ L (baseChangeHom R S L (1 ⊗ₜ u)) =
+      (mapAlgHom (Algebra.ofId R S)).toLinearMap.rTensor L u := by
+  induction u using TensorProduct.inductionOn with
+  | add u v hu hv => simp only [TensorProduct.tmul_add, map_add, hu, hv]
+  | tmul f x => simp [mapAlgHom_ofId_apply]
+
+/-- Coefficient extension of currents is natural in the coefficients. -/
+theorem cancelBaseChange_baseChangeHom_rTensor {T : Type*} [CommRing T] [Algebra R T]
+    (φ : S →ₐ[R] T) (z : S ⊗[R] currentAlgebra R L) :
+    LieAlgebra.ExtendScalars.cancelBaseChange R T T⸨X⸩ L
+        (baseChangeHom R T L (φ.toLinearMap.rTensor _ z)) =
+      (mapAlgHom φ).toLinearMap.rTensor L
+        (LieAlgebra.ExtendScalars.cancelBaseChange R S S⸨X⸩ L (baseChangeHom R S L z)) := by
+  induction z using TensorProduct.inductionOn with
+  | add z w hz hw => simp only [map_add, hz, hw]
+  | tmul s u =>
+  induction u using TensorProduct.inductionOn with
+  | add u v hu hv => simp only [TensorProduct.tmul_add, map_add, hu, hv]
+  | tmul f x =>
+    have h : φ s • mapRingHom (algebraMap R T) f =
+        mapAlgHom φ (s • mapRingHom (algebraMap R S) f) :=
+      HahnSeries.ext (by ext; simp)
+    simp [h]
 
 /-- Coefficient extension of currents is surjective when `S` is a finite `R`-module. -/
 theorem baseChangeHom_surjective [Module.Finite R S] :
@@ -230,7 +260,29 @@ theorem map_baseChangeHom_orderSubmodule [Module.Finite R S] (N : ℤ) :
     ((Submodule.add_mem_iff_left _ hq').1 hu), zero_add]
   exact Submodule.mem_map_of_mem hq
 
-/-! ### The residue pairing -/
+/-! ### The residue pairings -/
+
+/-- The residue product pairing of the extended form `S ⊗ Φ` is the residue of the
+`S⸨t⸩`-bilinear extension of `Φ`, on `S⸨t⸩ ⊗[R] L`. -/
+theorem residueProductPairing_baseChange (Φ : LinearMap.BilinForm R L)
+    (p q : currentAlgebra S (S ⊗[R] L)) :
+    residueProductPairing S (S ⊗[R] L) (Φ.baseChange S) p q =
+      (Φ.baseChange S⸨X⸩ (LieAlgebra.ExtendScalars.cancelBaseChange R S S⸨X⸩ L p)
+        (LieAlgebra.ExtendScalars.cancelBaseChange R S S⸨X⸩ L q)).coeff (-1) := by
+  rw [residueProductPairing_apply_eq_coeff_baseChange,
+    LinearMap.BilinForm.baseChange_baseChange_apply,
+    LieAlgebra.ExtendScalars.cancelBaseChange_apply,
+    LieAlgebra.ExtendScalars.cancelBaseChange_apply]
+
+/-- **The residue product pairing commutes with coefficient extension.** -/
+theorem residueProductPairing_baseChangeHom_one_tmul (Φ : LinearMap.BilinForm R L)
+    (u v : currentAlgebra R L) :
+    residueProductPairing S (S ⊗[R] L) (Φ.baseChange S) (baseChangeHom R S L (1 ⊗ₜ u))
+        (baseChangeHom R S L (1 ⊗ₜ v)) =
+      algebraMap R S (residueProductPairing R L Φ u v) := by
+  rw [residueProductPairing_baseChange, cancelBaseChange_baseChangeHom_one_tmul,
+    cancelBaseChange_baseChangeHom_one_tmul, LinearMap.BilinForm.baseChange_rTensor_rTensor,
+    coeff_mapAlgHom, residueProductPairing_apply_eq_coeff_baseChange, Algebra.ofId_apply]
 
 /-- **The residue pairing commutes with coefficient extension**: the residue pairing of the
 extended form `S ⊗ Φ` on extended currents is the extension of the residue pairing of `Φ`. -/
