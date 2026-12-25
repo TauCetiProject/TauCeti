@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Convex.ClosedProperConvex
 public import TauCeti.Analysis.LocallyConvex.Mazur
 public import Mathlib.Analysis.Convex.Quasiconvex
 public import Mathlib.Topology.Semicontinuity.Basic
 public import Mathlib.Order.LiminfLimsup
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Quasiconvex energies at weak limits, by Mazur's lemma
@@ -39,6 +41,8 @@ For a complex space, quasiconvexity is real quasiconvexity.
   passes to the weak limit.
 * `QuasiconvexOn.le_liminf_of_tendsto_weak`: `f x ≤ liminf f (uᵢ)`, in a densely ordered
   complete linear order.
+* `TauCeti.ClosedProperConvex.le_liminf_of_tendsto_weak`: the same bound for a closed proper
+  convex `f : E → EReal`.
 -/
 
 public section
@@ -90,3 +94,13 @@ theorem le_liminf_of_tendsto_weak {β : Type*} [CompleteLinearOrder β] [Densely
     (frequently_lt_of_liminf_lt (by isBoundedDefault) hc).mono fun _ h ↦ h.le
 
 end QuasiconvexOn
+
+/-- **A closed proper convex function at a weak limit**: if `φ : E → EReal` is closed proper convex
+on a locally convex space and the family `uᵢ` converges weakly to `x` along a filter, then
+`φ x ≤ liminf φ (uᵢ)`. -/
+theorem TauCeti.ClosedProperConvex.le_liminf_of_tendsto_weak
+    {φ : E → EReal} (hφ : TauCeti.ClosedProperConvex φ)
+    (hu : Tendsto (fun i ↦ toWeakSpace 𝕜 E (u i)) l (𝓝 (toWeakSpace 𝕜 E x))) :
+    φ x ≤ liminf (fun i ↦ φ (u i)) l :=
+  hφ.convex_epigraph.quasiconvexOn_of_convex_epigraph.le_liminf_of_tendsto_weak
+    (hφ.lowerSemicontinuous.lowerSemicontinuousWithinAt _ _) (.of_forall fun _ ↦ mem_univ _) hu
