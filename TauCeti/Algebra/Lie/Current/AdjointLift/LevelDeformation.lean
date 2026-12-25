@@ -35,8 +35,8 @@ first-order term.
 * **The divided loop change.** Over a field, let `x` in `A_ℏ` be a lift of an element of `Û_a` which
   `g` fixes. Then `(g x - x) / ℏ mod ℏ` is a well-defined element of `Û_a`
   (`TauCeti.CurrentAlgebra.levelDividedDifference`). For a lift of a central element fixed by a
-  group `Γ` of loops, these elements are the inner corrections which compare the derivation
-  `[x, -] / ℏ mod ℏ` of `Û_a` with its conjugates under `Γ`
+  monoid `Γ` acting through loops, these elements are the inner corrections which compare the
+  derivation `[x, -] / ℏ mod ℏ` of `Û_a` with its conjugates under `Γ`
   (`TauCeti.CurrentAlgebra.isInnerCorrection_loopLevelDeformationAut`). They need not vanish: if
   `Ad g u = u` and `a = 0`, the generator `ι(u)` of `Û_0` is fixed by `g`
   (`TauCeti.CurrentAlgebra.toLevelDeformation_ι_ofProd_mem_equalizer_loopLevelDeformationAut`) and
@@ -203,10 +203,12 @@ theorem toLevelDeformation_ι_ofProd_mem_equalizer_loopLevelDeformationAut
     toLevelDeformation Φ hΦ hΦs a (ιE (ofProd c (u, 0))) ∈
       AlgHom.equalizer ((levelSpecialization Φ hΦ hΦs a).comp
         (loopLevelDeformationAut hΦ hΦs a g).toAlgHom) (levelSpecialization Φ hΦ hΦs a) := by
-  rw [mem_equalizer_loopLevelDeformationAut_iff, coe_toLevelDeformation,
-    levelSpecialization_toLimQuotients, ← coe_toCompletedEnveloping, ← CentralQuotient.ι_apply,
-    ← envelopingι_apply, loopCompletedEnvelopingAut_toCompletedEnveloping,
-    loopEnvelopingAut_envelopingι, hu, ha, map_zero, sub_zero]
+  have hfix : loopEnvelopingAut hΦ hΦs a g (CentralQuotient.mk (centralElement c) a
+      (ιE (ofProd c (u, 0)))) = CentralQuotient.mk (centralElement c) a (ιE (ofProd c (u, 0))) := by
+    rw [← CentralQuotient.ι_apply, ← envelopingι_apply, loopEnvelopingAut_envelopingι, hu, ha,
+      map_zero, sub_zero]
+  rw [mem_equalizer_loopLevelDeformationAut_iff, levelSpecialization_toLevelDeformation,
+    loopCompletedEnvelopingAut_toCompletedEnveloping, hfix]
 
 end Ring
 
@@ -243,11 +245,11 @@ theorem levelDividedDifference_loopLevelDeformationAut_ι_ofProd {g : loopFormSt
     sub_sub_cancel_left, smul_add, hsmul, zero_add, ← Algebra.commutes, ← Algebra.smul_def,
     neg_smul]
 
-/-- **The divided loop changes correct the divided commutator.** Let `Γ` be a group of loops
-preserving `Φ`, let `x` in `A_ℏ` be a lift of an element of `Û_a` which `Γ` fixes, and let `δ` be
-the derivation `y mod ℏ ↦ [x, y] / ℏ mod ℏ` of `Û_a`. Then `g ∘ δ ∘ g⁻¹ = δ + ad (b g)` for `g` in
-`Γ`, where `b g = (g x - x) / ℏ mod ℏ`, and `b (g h) = b g + g (b h)`. -/
-theorem isInnerCorrection_loopLevelDeformationAut {Γ : Type*} [Group Γ]
+/-- **The divided loop changes correct the divided commutator.** Let a monoid `Γ` act through
+loops preserving `Φ`, let `x` in `A_ℏ` be a lift of an element of `Û_a` which `Γ` fixes, and let
+`δ` be the derivation `y mod ℏ ↦ [x, y] / ℏ mod ℏ` of `Û_a`. Then `g ∘ δ ∘ g⁻¹ = δ + ad (b g)` for
+`g` in `Γ`, where `b g = (g x - x) / ℏ mod ℏ`, and `b (g h) = b g + g (b h)`. -/
+theorem isInnerCorrection_loopLevelDeformationAut {Γ : Type*} [Monoid Γ]
     (f : Γ →* loopFormStabilizer K H Φ) {x : LevelDeformation Φ hΦ hΦs a}
     (hx : ∀ g, loopCompletedEnvelopingAut hΦ hΦs a (f g) (levelSpecialization Φ hΦ hΦs a x) =
       levelSpecialization Φ hΦ hΦs a x)

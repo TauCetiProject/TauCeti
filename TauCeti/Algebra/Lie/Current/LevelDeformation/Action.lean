@@ -157,8 +157,8 @@ theorem levelSpecialization_levelDeformationAutHom {g : G}
   have hs := (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a).continuous
   refine congrFun ((denseRange_toLevelDeformation Φ hΦ hΦs a).equalizer
     (hs.comp (continuous_levelDeformationAutHom a ρ hK hρ g)) (hφ.comp hs) (funext fun y ↦ ?_)) x
-  simpa only [Function.comp_apply, coe_toLevelDeformation, levelDeformationAutHom_toLimQuotients,
-    levelSpecialization_toLimQuotients, coe_toCompletedEnveloping] using (h y).symm
+  simpa only [Function.comp_apply, levelDeformationAutHom_toLevelDeformation,
+    levelSpecialization_toLevelDeformation] using (h y).symm
 
 end Action
 
@@ -190,13 +190,14 @@ theorem continuous_levelDividedDifference
 
 local notation "c" => twoCocycleOfBilinear K L Φ hΦ hΦs
 
-/-- **Conjugating the divided commutator by a group action.** Let a group `G` act on `A_ℏ` by
+/-- **Conjugating the divided commutator by an action.** Let a monoid `G` act on `A_ℏ` by
 algebra automorphisms `ρ g` which fix `ℏ` and induce automorphisms `ρ' g` of `Û_a`. Let `x` in `A_ℏ`
 be a lift of an element of `Û_a` fixed by `G`, and let `δ` be the derivation
 `y mod ℏ ↦ [x, y] / ℏ mod ℏ` of `Û_a`. Then
 `ρ' g ∘ δ ∘ (ρ' g)⁻¹ = δ + ad (b g)` for the divided differences `b g = (ρ g x - x) / ℏ mod ℏ`, and
-these elements satisfy the cocycle law `b (g h) = b g + ρ' g (b h)`. -/
-theorem isInnerCorrection_levelDividedDifference {G : Type*} [Group G]
+these elements satisfy the cocycle law `b (g h) = b g + ρ' g (b h)`. It is an instance of
+`TauCeti.derivationLieAlgebra.isInnerCorrection_dividedDifference`. -/
+theorem isInnerCorrection_levelDividedDifference {G : Type*} [Monoid G]
     {ρ : G →* (LevelDeformation Φ hΦ hΦs a ≃ₐ[K] LevelDeformation Φ hΦ hΦs a)}
     {ρ' : G →* (CompletedEnveloping Φ hΦ hΦs a ≃ₐ[K] CompletedEnveloping Φ hΦ hΦs a)}
     (hℏ : ∀ g, ρ g (levelParameter Φ hΦ hΦs a) = levelParameter Φ hΦ hΦs a)
@@ -212,17 +213,9 @@ theorem isInnerCorrection_levelDividedDifference {G : Type*} [Group G]
     derivationLieAlgebra.IsInnerCorrection ((MulSemiringAction.toRingAut
         (CompletedEnveloping Φ hΦ hΦs a ≃ₐ[K] CompletedEnveloping Φ hΦ hΦs a) _).comp ρ') δ
       fun g ↦ levelDividedDifference (ρ g).toAlgHom ⟨x, hx g⟩ :=
-  derivationLieAlgebra.isInnerCorrection_of_mul_eq
-    (a' := (MulSemiringAction.toRingAut
-      (LevelDeformation Φ hΦ hΦs a ≃ₐ[K] LevelDeformation Φ hΦ hΦs a) _).comp ρ)
-    (π := levelSpecialization Φ hΦ hΦs a)
+  derivationLieAlgebra.isInnerCorrection_dividedDifference
     (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a).surjective
-    (fun g y ↦ by simpa using hρ g y)
-    (fun y ↦ (Subalgebra.mem_center_iff.1 (levelParameter_mem_center Φ hΦ hΦs a) y).symm)
-    (isLeftRegular_levelParameter Φ hΦ hΦs a) (fun g ↦ by simpa using hℏ g) hδ fun g ↦
-      (AlgHom.exists_mul_eq_sub_of_mem_equalizer _ _
-        (fun _ hy ↦ (levelSpecialization_eq_zero_iff.1 hy).imp fun _ ↦ Eq.symm) (hx g)).imp
-          fun _ hq ↦ ⟨by simpa using hq, AlgHom.dividedDifference_eq_of_mul_eq _ _ _ _ hq⟩
+    (levelParameter_mem_center Φ hΦ hΦs a) _ _ hℏ hρ hx hδ
 
 end Field
 
