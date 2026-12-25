@@ -77,7 +77,9 @@ weighted homogeneous polynomials of degree `n m`. The Adams operations are
   `ψⁿ (a p) = ψⁿ(a) p(x₀ⁿ, x₁ⁿ, …)` for `p` with integer coefficients and `n ≥ 1`.
 * `TauCeti.PreLambdaStructure.mvPolynomial_binomial_adams_apply`: over a binomial ring
   `ψⁿ p = p(x₀ⁿ, x₁ⁿ, …)` for `n ≥ 1`.
-* `TauCeti.PreLambdaStructure.mvPolynomial_lambda_sum_X`: `λⁿ (x₀ + ⋯ + x_(d-1)) = eₙ`.
+* `TauCeti.PreLambdaStructure.mvPolynomial_lambda_sum_X`: `λⁿ (x₀ + ⋯ + x_(d-1)) = eₙ`, and
+  `TauCeti.PreLambdaStructure.mvPolynomial_lambda_sum_X_comp`: the same for a sum of some of the
+  variables.
 
 ## References
 
@@ -382,6 +384,12 @@ theorem mvPolynomial_lambda_sum_X [Fintype σ] (h : Λ.IsLine 1) (n : ℕ) :
     rw [mk_esymm_eq_prod_one_add_X, totalSeries_sum]
     exact Finset.prod_congr rfl fun i _ => (isLine_mvPolynomial_X h i).totalSeries_eq
   simpa using congrArg (PowerSeries.coeff n) h
+
+/-- **The λ-operations on a sum of variables** `x_(f(j))`, for a map `f` from a finite type to the
+type of the variables, are the elementary symmetric polynomials in these variables. -/
+theorem mvPolynomial_lambda_sum_X_comp [Fintype σ] (h : Λ.IsLine 1) (f : σ → τ) (n : ℕ) :
+    (mvPolynomial Λ τ).lambda n (∑ i, X (f i)) = rename f (esymm σ A n) := by
+  simpa [h] using ((mvPolynomialRename (Λ := Λ) f).map_lambda n (∑ i, X i)).symm
 
 end PreLambdaStructure
 
