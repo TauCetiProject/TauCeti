@@ -424,6 +424,19 @@ theorem polarFactor_linearIsometry_comp (W : F →ₗᵢ[𝕜] G) (A : E →ₗ[
   · have hx' : A x = 0 := W.injective (by simpa using hx)
     simp [A.polarFactor_apply_of_mem_ker hx']
 
+/-- A linear isometry is its own canonical polar factor. -/
+@[simp]
+theorem polarFactor_linearIsometry (W : F →ₗᵢ[𝕜] G) :
+    W.toLinearMap.polarFactor = W.toLinearMap := by
+  have h := polarFactor_linearIsometry_comp W LinearMap.id
+  rwa [comp_id, isPositive_id.polarFactor_eq_id Function.injective_id, comp_id] at h
+
+/-- A linear isometric equivalence is its own canonical polar factor. -/
+@[simp]
+theorem polarFactor_linearIsometryEquiv (e : F ≃ₗᵢ[𝕜] G) :
+    (e : F →ₗ[𝕜] G).polarFactor = e :=
+  polarFactor_linearIsometry e.toLinearIsometry
+
 /-- Composing with the adjoint `K†` of an isometric embedding `K` on the right composes the
 canonical polar factor: the polar factor of `A K†` is `U K†`. -/
 @[simp]
