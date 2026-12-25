@@ -38,6 +38,8 @@ other end.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
+* `span_mtangentConeAt_flow_sup_eq_top_iff`: transversality of an unstable and a stable manifold
+  holds at a point exactly when it holds at any point of its orbit.
 * `IsMorseSmalePair.pullback`: the Morse–Smale condition for a pair pulls back along a
   diffeomorphism intertwining the fields.
 * `IsMorseSmale.pullback`: the Morse–Smale condition pulls back along a diffeomorphism
@@ -97,6 +99,21 @@ theorem stableSet_mpullback (q : M) :
 
 end Pullback
 
+/-- **Transversality along a trajectory.** The unstable manifold of `a` and the stable manifold of
+`b` are transverse at a point `y` exactly when they are transverse at any point of the orbit of
+`y`. -/
+theorem span_mtangentConeAt_flow_sup_eq_top_iff {f : M → ℝ}
+    {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} (hX : IsAdaptedPseudoGradient f X) (t : ℝ) (a b y : M) :
+    Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet a) (hX.flow t y)) ⊔
+        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet b) (hX.flow t y)) = ⊤ ↔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet a) y) ⊔
+        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet b) y) = ⊤ := by
+  have h := (hX.flowDiffeomorph t).span_mtangentConeAt_preimage_sup_eq_top_iff (by simp)
+    (hX.flow.unstableSet a) (hX.flow.stableSet b) y
+  rw [preimage_flowDiffeomorph_unstableSet, preimage_flowDiffeomorph_stableSet,
+    flowDiffeomorph_apply] at h
+  exact h.symm
+
 /-- **The Morse–Smale condition for a pair pulls back along a diffeomorphism.** If `σ` intertwines
 `X₀` with `X₀'` and `X₁` with `X₁'`, and `(X₀', X₁')` is a Morse–Smale pair, then so is
 `(X₀, X₁)`: at a point `y` of `W^u_{X₀}(a) ∩ W^s_{X₁}(b)`, the differential of `σ⁻¹` at `σ y`
@@ -111,10 +128,8 @@ theorem IsMorseSmalePair.pullback {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
   refine isMorseSmalePair_iff.2 fun a b y hy ↦ ?_
   rw [← preimage_unstableSet_diffeomorph hX₀ hX₀' hσ₀,
     ← preimage_stableSet_diffeomorph hX₁ hX₁' hσ₁] at hy ⊢
-  have htr :=
-    (σ.symm.mdifferentiable (by simp) (σ y)).hasMFDerivAt.span_mtangentConeAt_image_sup_eq_top
-      (σ.symm.isInvertible_mfderiv (by simp)).surjective (h.span_mtangentConeAt_sup_eq_top hy)
-  rwa [σ.symm_image_eq_preimage, σ.symm_image_eq_preimage, σ.symm_apply_apply] at htr
+  exact (σ.span_mtangentConeAt_preimage_sup_eq_top_iff (by simp) _ _ y).2
+    (h.span_mtangentConeAt_sup_eq_top hy)
 
 /-- **The Morse–Smale condition pulls back along a diffeomorphism.** If `σ` intertwines `X` with
 `X'` and `X'` is Morse–Smale, then so is `X`. -/
@@ -193,10 +208,6 @@ theorem isMorseSmalePair_mpullback_iff_of_apply_eq_flow (hX₀ : IsAdaptedPseudo
   have hσ (x : M) : σ x = hX₀.flow s x := hX₀.flowDiffeomorph_apply s x
   -- The time map `σ` preserves the unstable manifolds of `X₀`, and `Ψ⁻¹` is `σ⁻¹ ∘ Φ⁻¹` on the
   -- stable manifolds of `X₁`.
-  have hU (a : M) : σ ⁻¹' hX₀.flow.unstableSet a = hX₀.flow.unstableSet a := by
-    ext y
-    rw [mem_preimage, hσ]
-    exact Flow.apply_mem_unstableSet_iff _ _
   have hS (b : M) : Ψ ⁻¹' hX₁.flow.stableSet b = σ ⁻¹' (Φ ⁻¹' hX₁.flow.stableSet b) := by
     ext y
     rw [mem_preimage, h, Flow.apply_mem_stableSet_iff, mem_preimage, mem_preimage, hσ]
@@ -206,10 +217,9 @@ theorem isMorseSmalePair_mpullback_iff_of_apply_eq_flow (hX₀ : IsAdaptedPseudo
           Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (Ψ ⁻¹' hX₁.flow.stableSet b) y) = ⊤ ↔
         Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) (σ y)) ⊔
           Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (Φ ⁻¹' hX₁.flow.stableSet b) (σ y)) = ⊤ := by
-    have hmap := σ.map_span_mtangentConeAt_preimage (by simp) (hX₀.flow.unstableSet a) y
-    rw [hU a] at hmap
-    rw [hS, ← hmap]
-    exact (σ.map_span_mtangentConeAt_sup_eq_top_iff (by simp) _ _ y).symm
+    have h := σ.span_mtangentConeAt_preimage_sup_eq_top_iff (by simp) (hX₀.flow.unstableSet a)
+      (Φ ⁻¹' hX₁.flow.stableSet b) y
+    rwa [hX₀.preimage_flowDiffeomorph_unstableSet s a, ← hS] at h
   have hmem (a b y : M) : y ∈ hX₀.flow.unstableSet a ∩ Ψ ⁻¹' hX₁.flow.stableSet b ↔
       σ y ∈ hX₀.flow.unstableSet a ∩ Φ ⁻¹' hX₁.flow.stableSet b := by
     rw [← image_flow_unstableSet_inter_preimage_stableSet hX₀ hX₁ Φ s t a b, hσ,

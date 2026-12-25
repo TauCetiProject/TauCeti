@@ -37,11 +37,14 @@ word backwards, with the order of the letters reversed, exchanges the two
 * `TauCeti.maj D`: the major index `∑_(i ∈ D) (i + 1)` of a set `D` of positions.
 * `TauCeti.comaj D n`: the comajor index `∑_(i ∈ D) (n - 1 - i)` of a set `D` of positions in a
   word of length `n`.
+* `Equiv.Perm.imaj σ`: the major index of the word of `σ⁻¹`, for a permutation `σ` of `Fin n`.
 
 ## Main results
 
 * `TauCeti.mem_descentSet`, `TauCeti.mem_descentSet_iff_lt`,
   `TauCeti.mem_descentSet_iff_succ_lt`: membership in the descent set.
+* `TauCeti.descentSet_comp_cast`, `TauCeti.descentSubset_comp_cast`: reindexing along an equality of
+  lengths preserves the descent set.
 * `TauCeti.descentSet_subset_range`, `TauCeti.descentSubset_subset_Icc`: the descent set of a word
   of length `n` lies in `{0, …, n - 2}`, and in `{1, …, n - 1}` with positions counted from `1`.
 * `StrictMono.descentSet_comp`: relabelling the letters along a strictly monotone map preserves the
@@ -75,8 +78,9 @@ word backwards, with the order of the letters reversed, exchanges the two
   and Volume 2, §7.23 (reading a word backwards, and the comajor index).
 * AxiomMath/EnumerativeCombinatorics, `EnumerativeCombinatorics/Definitions.lean`, commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Colin Defant, Apache-2.0): its `descentSet` counts
-  positions from `1`, as `TauCeti.descentSubset` does. The statements on `descentSubset` and on the
-  major index follow `descentSet_subset_Icc` (`Permutation/CompatibleFunction.lean`),
+  positions from `1`, as `TauCeti.descentSubset` does, and its `imaj` is `Equiv.Perm.imaj`. The
+  statements on `descentSubset` and on the major index follow
+  `descentSet_subset_Icc` (`Permutation/CompatibleFunction.lean`),
   `descentSet_revPerm_mul_mul_revPerm`, `comaj_eq_maj_revPerm_mul_mul_revPerm`
   (`Permutation/DoubleEulerian.lean`), `descentSet_complPerm` and the first steps of
   `pOmegaMajPoly_complLabeling` (`PPartition/Reciprocity.lean`) there, all but the first of which
@@ -125,6 +129,13 @@ which `u` decreases. -/
 theorem mem_descentSet_iff_succ_lt {k : ℕ} {u : Fin (k + 1) → L} {i : Fin k} :
     (i : ℕ) ∈ descentSet u ↔ u i.succ < u i.castSucc :=
   mem_descentSet_iff_lt (i := i.castSucc) (j := i.succ) (by simp)
+
+/-- Reindexing a word along an equality of lengths does not change its descent set. -/
+@[simp]
+theorem descentSet_comp_cast {m n : ℕ} (h : m = n) (u : Fin n → L) :
+    descentSet (u ∘ Fin.cast h) = descentSet u := by
+  subst h
+  rfl
 
 /-- The descents of a word of length `n` are among the positions `0, …, n - 2`. -/
 theorem descentSet_subset_range {n : ℕ} (u : Fin n → L) :
@@ -186,6 +197,13 @@ theorem descentSubset_subset_Icc {n : ℕ} (u : Fin n → L) :
 theorem card_descentSubset {n : ℕ} (u : Fin n → L) :
     (descentSubset u).card = (descentSet u).card := by
   rw [descentSubset_def, Finset.card_image_of_injective _ (add_left_injective 1)]
+
+/-- Reindexing a word along an equality of lengths does not change its descent set, with positions
+counted from `1`. -/
+@[simp]
+theorem descentSubset_comp_cast {m n : ℕ} (h : m = n) (u : Fin n → L) :
+    descentSubset (u ∘ Fin.cast h) = descentSubset u := by
+  rw [descentSubset_def, descentSubset_def, descentSet_comp_cast]
 
 /-- Relabelling the letters along a strictly monotone map `f` preserves the descent set of a word,
 with positions counted from `1`. -/
@@ -256,6 +274,27 @@ theorem maj_le_choose_two {D : Finset ℕ} {n : ℕ} (hD : D ⊆ Finset.range (n
 theorem maj_descentSet_le_choose_two {n : ℕ} (u : Fin n → L) :
     maj (descentSet u) ≤ n.choose 2 :=
   maj_le_choose_two (descentSet_subset_range u)
+
+/-- The **inverse major index** `imaj(σ) = maj(σ⁻¹)` of a permutation `σ` of `Fin n`: the major
+index of the word of the inverse permutation. -/
+def _root_.Equiv.Perm.imaj {n : ℕ} (σ : Equiv.Perm (Fin n)) : ℕ :=
+  maj (descentSet ⇑σ⁻¹)
+
+/-- The inverse major index of `σ` is the major index of the word of `σ⁻¹`. -/
+theorem _root_.Equiv.Perm.imaj_def {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    σ.imaj = maj (descentSet ⇑σ⁻¹) :=
+  (rfl)
+
+/-- The inverse major index of `σ⁻¹` is the major index of the word of `σ`. -/
+@[simp]
+theorem _root_.Equiv.Perm.imaj_inv {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    σ⁻¹.imaj = maj (descentSet σ) := by
+  rw [Equiv.Perm.imaj_def, inv_inv]
+
+/-- The inverse major index of a permutation of `Fin n` is at most `C(n, 2)`. -/
+theorem _root_.Equiv.Perm.imaj_le_choose_two {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    σ.imaj ≤ n.choose 2 :=
+  maj_descentSet_le_choose_two ⇑σ⁻¹
 
 /-- **The comajor indices of complementary sets of positions**, in a word of length `n`, add up to
 `n (n - 1) / 2`: for every finite set `D`, the comajor indices of `D` and of its complement in
