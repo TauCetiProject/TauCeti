@@ -18,7 +18,6 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.HilbertAdjoint
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Star
-import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
 # Products of a multiplication operator and a Fourier multiplier on `L²`
@@ -191,14 +190,6 @@ end HilbertSchmidt
 
 variable [FiniteDimensional ℂ F] [CompleteSpace F]
 
-/-- The truncation of an `L^∞` class to a ball is square integrable. -/
-private theorem memLp_two_toLp_indicator_closedBall (a : Lp ℂ ∞ (volume : Measure E)) (R : ℝ) :
-    MemLp (((Lp.memLp a).indicator
-      (measurableSet_closedBall (x := (0 : E)) (ε := R)).nullMeasurableSet).toLp _) 2 volume :=
-  (memLp_indicator_of_memLp_top (Lp.memLp a) measurableSet_closedBall.nullMeasurableSet
-    measure_closedBall_lt_top.ne 2).ae_eq
-      ((Lp.memLp a).indicator measurableSet_closedBall.nullMeasurableSet).coeFn_toLp.symm
-
 /-- **Localizing in position and frequency gives a compact operator.** If `V` and `m` vanish at
 infinity, then the product `M_V T_m` of multiplication by `V` and the Fourier multiplier with
 symbol `m` is compact on `L²(E, F)`, for finite-dimensional `F`. -/
@@ -221,7 +212,7 @@ theorem isCompactOperator_multiplicationOperator_comp_fourierMultiplierCLM
     (hV.tendsto_toLp_indicator_closedBall.prodMk_nhds hm.tendsto_toLp_indicator_closedBall))
     (.of_forall fun R ↦ ?_)
   exact isCompactOperator_multiplicationOperator_comp_fourierMultiplierCLM_of_memLp_two
-    (memLp_two_toLp_indicator_closedBall V R) (memLp_two_toLp_indicator_closedBall m R)
+    (memLp_toLp_indicator_closedBall V R 2) (memLp_toLp_indicator_closedBall m R 2)
 
 /-- If `V` and `m` vanish at infinity, then the product `T_m M_V` of the Fourier multiplier with
 symbol `m` and multiplication by `V` is compact on `L²(E, F)`, for finite-dimensional `F`. -/

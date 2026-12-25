@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
 # Functions vanishing at infinity almost everywhere
@@ -38,6 +39,8 @@ integrable bounded function need not vanish at infinity.
   `MeasureTheory.VanishesAtInfinity.isBoundedUnder_smul`: products with essentially bounded
   functions.
 * `Continuous.vanishesAtInfinity_iff_tendsto`: the case of a continuous function.
+* `MeasureTheory.memLp_toLp_indicator_closedBall`: the truncation of an `L^∞` class to a ball
+  lies in every `L^p`, for a measure finite on compact sets of a proper space.
 * `MeasureTheory.vanishesAtInfinity_iff_tendsto_toLp_indicator_closedBall`: an `L^∞` class vanishes
   at infinity exactly when its truncations to balls converge to it in `L^∞`.
 
@@ -211,6 +214,16 @@ theorem _root_.Continuous.vanishesAtInfinity_iff_tendsto [μ.IsOpenPosMeasure] (
 end Seminormed
 
 variable [NormedAddCommGroup F]
+
+/-- **The truncation of an `L^∞` class to a ball lies in `L^p` for every exponent `p`**, for a
+measure finite on compact sets of a proper space. -/
+theorem memLp_toLp_indicator_closedBall [OpensMeasurableSpace E] [ProperSpace E]
+    [IsFiniteMeasureOnCompacts μ] (a : Lp F ∞ μ) (R : ℝ) (p : ℝ≥0∞) :
+    MemLp (((Lp.memLp a).indicator
+      (measurableSet_closedBall (x := (0 : E)) (ε := R)).nullMeasurableSet).toLp _) p μ :=
+  (memLp_indicator_of_memLp_top (Lp.memLp a) measurableSet_closedBall.nullMeasurableSet
+    measure_closedBall_lt_top.ne p).ae_eq
+      ((Lp.memLp a).indicator measurableSet_closedBall.nullMeasurableSet).coeFn_toLp.symm
 
 /-- **The truncations of an `L^∞` class vanishing at infinity to balls converge to it in `L^∞`.** -/
 theorem VanishesAtInfinity.tendsto_toLp_indicator_closedBall [OpensMeasurableSpace E]
