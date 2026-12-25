@@ -8,9 +8,7 @@ module
 public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.NumberTheory.ModularForms.Derivative
 
-import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.NumberTheory.Modular
 
@@ -36,6 +34,7 @@ Integer translation `τ ↦ T ^ m • τ = τ + m` does not change `Im τ`, so i
 (`TauCeti.UpperHalfPlane.tendsto_coe_T_zpow_smul`): growth conditions at `i∞` may be checked after
 such a translation, as at the cusps of a congruence subgroup reached through `T ^ m`.
 
+Natural powers scale an exponential bound as in `TauCeti.UpperHalfPlane.pow_isBigO_exp`.
 -/
 
 public section
@@ -67,73 +66,6 @@ theorem isBigO_exp_of_le {E : Type*} [Norm E] {l : Filter ℍ} {w : ℝ} (hw : 0
     f =O[l] fun z ↦ Real.exp (2 * Real.pi * k' * z.im / w) := by
   simp only [mul_div_right_comm _ (UpperHalfPlane.im _) w] at hf ⊢
   exact isBigO_exp_mul_im_of_le (div_le_div_of_nonneg_right (by gcongr) hw) hf
-
-section
-open Complex Derivative Metric
-open scoped Manifold
-
-private theorem abs_im_sub_le_one_of_mem_closedBall {z : ℍ} {w : ℂ}
-    (hw : w ∈ closedBall (z : ℂ) 1) : |w.im - z.im| ≤ 1 := by
-  simpa only [Complex.sub_im, UpperHalfPlane.coe_im] using
-    (abs_im_le_norm (w - (z : ℂ))).trans (mem_closedBall_iff_norm.mp hw)
-
-private theorem mul_im_le_add_abs {C x y : ℝ} (h : |x - y| ≤ 1) :
-    C * x ≤ C * y + |C| := by
-  calc
-    C * x = C * y + C * (x - y) := by ring
-    _ ≤ C * y + |C * (x - y)| := add_le_add_right (le_abs_self _) _
-    _ = C * y + |C| * |x - y| := by rw [abs_mul]
-    _ ≤ C * y + |C| := by
-      simpa only [mul_one] using
-        add_le_add_right (mul_le_mul_of_nonneg_left h (abs_nonneg C)) (C * y)
-
-private theorem norm_comp_ofComplex_le_of_mem_sphere {f : ℍ → ℂ} {A C c : ℝ}
-    (hA : ∀ w : ℍ, A ≤ w.im → ‖f w‖ ≤ c * ‖Real.exp (C * w.im)‖)
-    {z : ℍ} (hzA : A + 1 ≤ z.im) (hz2 : 2 ≤ z.im)
-    {w : ℂ} (hw : w ∈ sphere (z : ℂ) 1) :
-    ‖(f ∘ ofComplex) w‖ ≤ max c 0 * Real.exp (C * z.im + |C|) := by
-  have hdist := abs_im_sub_le_one_of_mem_closedBall (sphere_subset_closedBall hw)
-  have hwpos : 0 < w.im := by linarith [(abs_le.mp hdist).1]
-  have hwim : (ofComplex w).im = w.im := by
-    rw [ofComplex_apply_of_im_pos hwpos]
-    rfl
-  have hwA : A ≤ (ofComplex w).im := by
-    rw [hwim]
-    linarith [(abs_le.mp hdist).1]
-  have hAw := hA _ hwA
-  rw [hwim, Real.norm_eq_abs, Real.abs_exp] at hAw
-  exact hAw.trans <| mul_le_mul (le_max_left _ _) (Real.exp_le_exp.mpr (mul_im_le_add_abs hdist))
-    (Real.exp_nonneg _) (le_max_right _ _)
-
-/-- The normalized derivative of a holomorphic function preserves an exponential cusp bound. -/
-theorem normalizedDerivOfComplex_isBigO_exp {f : ℍ → ℂ} (hf : MDiff f) {C : ℝ}
-    (hgrowth : f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
-    normalizedDerivOfComplex f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
-  obtain ⟨c, hc⟩ := isBigO_iff.mp hgrowth
-  obtain ⟨A, hA⟩ := (UpperHalfPlane.atImInfty_mem _).mp hc
-  refine isBigO_iff.mpr ⟨(2 * Real.pi)⁻¹ * max c 0 * Real.exp |C|, ?_⟩
-  refine (UpperHalfPlane.atImInfty_mem _).mpr ⟨max (A + 1) 2, fun z hz ↦ ?_⟩
-  obtain ⟨hzA, hz2⟩ := max_le_iff.mp hz
-  -- The closed unit disk lies in the upper half-plane, where the complex chart is holomorphic.
-  have hball : DiffContOnCl ℂ (f ∘ ofComplex) (ball (z : ℂ) 1) :=
-    (UpperHalfPlane.mdifferentiable_iff.mp hf).diffContOnCl_ball fun w hw ↦ by
-      have him := abs_im_sub_le_one_of_mem_closedBall hw
-      exact show 0 < w.im by linarith [(abs_le.mp him).1]
-  -- Apply Cauchy's estimate on the unit circle and restore the normalization by 2πi.
-  have hd : ‖deriv (f ∘ ofComplex) (z : ℂ)‖ ≤ max c 0 * Real.exp (C * z.im + |C|) := by
-    simpa only [div_one] using norm_deriv_le_of_forall_mem_sphere_norm_le one_pos hball
-      (fun w hw ↦ norm_comp_ofComplex_le_of_mem_sphere hA hzA hz2 hw)
-  calc
-    ‖normalizedDerivOfComplex f z‖ =
-        (2 * Real.pi)⁻¹ * ‖deriv (f ∘ ofComplex) (z : ℂ)‖ := by
-          simp [normalizedDerivOfComplex]
-    _ ≤ (2 * Real.pi)⁻¹ * (max c 0 * Real.exp (C * z.im + |C|)) :=
-      mul_le_mul_of_nonneg_left hd (by positivity)
-    _ = ((2 * Real.pi)⁻¹ * max c 0 * Real.exp |C|) * ‖Real.exp (C * z.im)‖ := by
-      rw [Real.norm_eq_abs, Real.abs_exp, Real.exp_add]
-      ring
-
-end
 
 /-- At `i∞`, `1 = O(Im z)`. -/
 theorem isBigO_one_im : (fun _ : ℍ ↦ (1 : ℝ)) =O[atImInfty] fun z ↦ z.im := by

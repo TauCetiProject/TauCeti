@@ -31,6 +31,11 @@ namespace Matrix.GeneralLinearGroup
 
 variable {n R : Type*} [Fintype n] [DecidableEq n]
 
+/-- The matrix underlying a scalar unit is the algebra map applied to its value. -/
+theorem scalar_val_eq_algebraMap [CommSemiring R] (n : Type*) [Fintype n] [DecidableEq n]
+    (c : Rˣ) : (scalar n c).val = algebraMap R (Matrix n n R) (c : R) := by
+  rw [coe_scalar, Matrix.scalar_apply, Algebra.algebraMap_eq_smul_one, Matrix.smul_one_eq_diagonal]
+
 /-- Left multiplication by the scalar matrix of `u` is scalar multiplication by `u`. -/
 theorem coe_scalar_mul [Semiring R] (u : Rˣ) (g : GL n R) :
     ((scalar n u * g : GL n R) : Matrix n n R) = (u : R) • (g : Matrix n n R) := by

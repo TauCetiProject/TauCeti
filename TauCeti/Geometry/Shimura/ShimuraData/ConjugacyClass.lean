@@ -130,6 +130,51 @@ theorem mapPoint_injective (f : K ⟶ H) [Epi f] (X : ConjugacyClass H) :
   apply (cancel_epi f).mp
   exact congrArg Subtype.val heq
 
+/-- **An isomorphism of affine groups identifies the members of corresponding conjugacy classes**:
+composition with the isomorphism is a bijection from the members of `X` to those of its image class
+`Y`, with inverse composition with the inverse isomorphism. -/
+noncomputable def mapPointEquiv (e : K ≅ H) {X : ConjugacyClass H} {Y : ConjugacyClass K}
+    (hXY : map e.hom X = Y) : X.orbit ≃ Y.orbit where
+  toFun h := ⟨e.hom ≫ h.val, (map_eq_iff_mem_orbit e.hom h).mp hXY⟩
+  invFun h := ⟨e.inv ≫ h.val, (map_eq_iff_mem_orbit e.inv h).mp (by
+    rw [← hXY, ← map_comp, e.inv_hom_id, map_id])⟩
+  left_inv h := Subtype.ext (e.inv_hom_id_assoc h.val)
+  right_inv h := Subtype.ext (e.hom_inv_id_assoc h.val)
+
+section mapPointEquiv
+
+variable (e : K ≅ H) {X : ConjugacyClass H} {Y : ConjugacyClass K} (hXY : map e.hom X = Y)
+
+/-- On underlying homomorphisms the bijection is composition with the isomorphism. -/
+@[simp]
+theorem coe_mapPointEquiv_apply (h : X.orbit) :
+    (mapPointEquiv e hXY h : K ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S) = e.hom ≫ h.val :=
+  (rfl)
+
+/-- On underlying homomorphisms the inverse bijection is composition with the inverse
+isomorphism. -/
+@[simp]
+theorem coe_mapPointEquiv_symm_apply (h : Y.orbit) :
+    ((mapPointEquiv e hXY).symm h : H ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S) = e.inv ≫ h.val :=
+  (rfl)
+
+/-- The bijection is equivariant for the map on real points. -/
+@[simp]
+theorem mapPointEquiv_smul (g : HopfAlgebra.points (R := ℝ) (H := H) (CommAlgCat.of ℝ ℝ))
+    (h : X.orbit) :
+    mapPointEquiv e hXY (g • h) = BialgHom.mapDomain e.hom.hom g • mapPointEquiv e hXY h :=
+  Subtype.ext (e.hom.comp_smul g h.val)
+
+/-- The inverse bijection is equivariant for the map on real points. -/
+@[simp]
+theorem mapPointEquiv_symm_smul (g : HopfAlgebra.points (R := ℝ) (H := K) (CommAlgCat.of ℝ ℝ))
+    (h : Y.orbit) :
+    (mapPointEquiv e hXY).symm (g • h) =
+      BialgHom.mapDomain e.inv.hom g • (mapPointEquiv e hXY).symm h :=
+  Subtype.ext (e.inv.comp_smul g h.val)
+
+end mapPointEquiv
+
 /-- The image of the point map is the orbit under the image of the real points of the source
 group. The full conjugacy class in the target uses all real points of the target group. -/
 theorem range_coe_mapPoint (f : K ⟶ H) (X : ConjugacyClass H) (h : X.orbit) :

@@ -9,6 +9,8 @@ public import Mathlib.NumberTheory.ModularForms.CuspFormSubmodule
 public import Mathlib.NumberTheory.ModularForms.Discriminant
 public import Mathlib.NumberTheory.ModularForms.NormTrace
 
+import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
+
 /-!
 # Multiplication by the discriminant at general level
 
@@ -25,6 +27,7 @@ low weight, such as weight one, are reduced to higher weight.
 
 ## Main declarations
 
+* `TauCeti.discriminant_pow_isBigO_exp`: exponential cusp decay of natural powers of `Δ`.
 * `ModularForm.mulDiscriminant`: multiplication by `Δ`, from weight `k` to `k + 12`.
 * `ModularForm.mulDiscriminant_injective`: it is injective.
 * `ModularForm.discriminant_slash`: `Δ` is invariant under slashing by `SL₂(ℤ)` in weight `12`.
@@ -39,6 +42,22 @@ public section
 open UpperHalfPlane ModularForm SlashInvariantFormClass Filter Asymptotics
 open Matrix.SpecialLinearGroup
 open scoped MatrixGroups
+
+namespace TauCeti
+
+/-- Every natural power `Δ^m` of the discriminant is bounded at the cusp by
+`exp(-2πm Im τ)`. -/
+theorem discriminant_pow_isBigO_exp (m : ℕ) :
+    (ModularForm.discriminant ^ m : ℍ → ℂ) =O[atImInfty]
+      fun τ ↦ Real.exp ((-2 * Real.pi * m) * τ.im) := by
+  have hΔ : (ModularForm.discriminant : ℍ → ℂ) =O[atImInfty]
+      fun τ ↦ Real.exp ((-2 * Real.pi) * τ.im) := by
+    simpa [neg_mul] using CuspFormClass.exp_decay_atImInfty (h := 1)
+      CuspForm.discriminant one_pos one_mem_strictPeriods_SL
+  exact (TauCeti.UpperHalfPlane.pow_isBigO_exp hΔ m).congr_right fun τ ↦ by
+    congr 1
+    ring
+end TauCeti
 
 namespace ModularForm
 
