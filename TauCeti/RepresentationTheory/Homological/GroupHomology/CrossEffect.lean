@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Permutation
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
-import TauCeti.RepresentationTheory.Augmentation.Basic
 
 /-!
 # The higher cross effects of group homology vanish
@@ -78,32 +77,6 @@ private theorem selfRes_naturality (f : G →* G) {A B : Rep.{u} k G}
   ext v
   simp [selfRes]
 
-/-- For a `G`-set `X`, the projection `k[X] ⊗ A ⟶ A`, `[x] ⊗ a ↦ a`. -/
-private def permProj (X : Type u) [MulAction G X] (A : Rep.{u} k G) :
-    Rep.ofMulAction k G X ⊗ A ⟶ A :=
-  permutationAugmentation k G X ▷ A ≫ (λ_ A).hom
-
-private theorem permProj_hom_single_tmul {X : Type u} [MulAction G X] (A : Rep.{u} k G) (x : X)
-    (a : A) : (permProj X A).hom (MonoidAlgebra.single x (1 : k) ⊗ₜ[k] a) = a := by
-  have h : (permutationAugmentation k G X).hom (MonoidAlgebra.single x (1 : k)) = 1 := by
-    rw [permutationAugmentation_apply, ← MonoidAlgebra.basis_apply,
-      Module.Basis.sumCoords_self_apply]
-  simp [permProj, h]
-
-private theorem epi_permProj {X : Type u} [MulAction G X] (A : Rep.{u} k G) (x : X) :
-    Epi (permProj X A) :=
-  (Rep.epi_iff_surjective _).2 fun a ↦ ⟨_, permProj_hom_single_tmul A x a⟩
-
-/-- The stabilizer of `x` maps to `k[X] ⊗ A` by `a ↦ [x] ⊗ a`, a section of the projection. -/
-private theorem map_stabilizerSingleTensorHom_comp_map_permProj {X : Type u} [MulAction G X]
-    (A : Rep.{u} k G) (x : X) (n : ℕ) :
-    map (stabilizer G x).subtype (stabilizerSingleTensorHom x A) n ≫
-        map (MonoidHom.id G) (permProj X A) n =
-      map (stabilizer G x).subtype (𝟙 (res (stabilizer G x).subtype A)) n := by
-  rw [← map_comp]
-  refine map_congr rfl (LinearMap.ext fun a ↦ ?_) n
-  simpa using permProj_hom_single_tmul A x a
-
 /-- If the values of `D` lie in the image of `Hₙ(G, k[X] ⊗ A) ⟶ Hₙ(G, A)`, for a transitive
 `G`-set `X`, they are fixed by the endomorphisms of `G` that are the identity on the stabilizer of
 a point: by Shapiro's lemma they come from the homology of the stabilizer. -/
@@ -111,11 +84,13 @@ private theorem comp_map_eq_self {X : Type u} [MulAction G X] [IsPretransitive G
     {A : Rep.{u} k G} (x : X) {f : G →* G} (hf : ∀ g ∈ stabilizer G x, f g = g)
     (φ : A ⟶ res f A) (hφ : φ.hom.toLinearMap = LinearMap.id) {n : ℕ}
     (D : groupHomology A n ⟶ groupHomology A n)
-    (hD : ∀ a, ∃ y, map (MonoidHom.id G) (permProj X A) n y = D a) : D ≫ map f φ n = D := by
-  have h : map (MonoidHom.id G) (permProj X A) n ≫ map f φ n =
-      map (MonoidHom.id G) (permProj X A) n := by
+    (hD : ∀ a, ∃ y, map (MonoidHom.id G) (permutationAugmentationTensor X A) n y = D a) :
+    D ≫ map f φ n = D := by
+  have h : map (MonoidHom.id G) (permutationAugmentationTensor X A) n ≫ map f φ n =
+      map (MonoidHom.id G) (permutationAugmentationTensor X A) n := by
     refine (cancel_epi (map (stabilizer G x).subtype (stabilizerSingleTensorHom x A) n)).1 ?_
-    rw [← Category.assoc, map_stabilizerSingleTensorHom_comp_map_permProj, ← map_comp]
+    rw [map_stabilizerSingleTensorHom_comp_map_permutationAugmentationTensor_assoc,
+      map_stabilizerSingleTensorHom_comp_map_permutationAugmentationTensor, ← map_comp]
     refine map_congr (MonoidHom.ext fun g ↦ ?_) ?_ n
     · exact hf _ g.property
     · rw [Rep.hom_comp_toLinearMap, resMap_hom_toLinearMap, hφ]
@@ -130,12 +105,13 @@ private theorem comp_map_eq_self {X : Type u} [MulAction G X] [IsPretransitive G
 written out so that its terms are visible to `rw`. -/
 private abbrev permSES (X : Type u) [MulAction G X] (A : Rep.{u} k G) :
     ShortComplex (Rep.{u} k G) :=
-  ShortComplex.mk (kernel.ι (permProj X A)) (permProj X A) (kernel.condition _)
+  ShortComplex.mk (kernel.ι (permutationAugmentationTensor X A)) (permutationAugmentationTensor X A)
+    (kernel.condition _)
 
 private theorem permSES_shortExact {X : Type u} [MulAction G X] (A : Rep.{u} k G) (x : X) :
     (permSES X A).ShortExact :=
-  have := epi_permProj A x
-  kernelSequence_shortExact (permProj X A)
+  have : Nonempty X := ⟨x⟩
+  kernelSequence_shortExact (permutationAugmentationTensor X A)
 
 /-- An endomorphism of `G` acting trivially on `X` and on `A` does so on `k[X] ⊗ A`. -/
 private theorem ρ_ofMulAction_tensor {X : Type u} [MulAction G X] (A : Rep.{u} k G) (f : G →* G)
@@ -151,7 +127,8 @@ private theorem ρ_permSES_X₁ {X : Type u} [MulAction G X] (A : Rep.{u} k G) (
     (hX : ∀ g (x : X), f g • x = g • x) (hA : ∀ g, A.ρ (f g) = A.ρ g) (g : G) :
     (permSES X A).X₁.ρ (f g) = (permSES X A).X₁.ρ g := by
   have hinj : Function.Injective (permSES X A).f.hom :=
-    (Rep.mono_iff_injective _).1 (inferInstanceAs (Mono (kernel.ι (permProj X A))))
+    (Rep.mono_iff_injective _).1
+      (inferInstanceAs (Mono (kernel.ι (permutationAugmentationTensor X A))))
   refine LinearMap.ext fun a ↦ hinj ?_
   rw [hom_comm_apply, hom_comm_apply, ρ_ofMulAction_tensor A f hX hA]
 
@@ -240,7 +217,6 @@ theorem sum_powerset_map_eq_zero (K : ι → Subgroup G) {n : ℕ} (S : Finset �
   | zero =>
     obtain ⟨s, hs⟩ : S.Nonempty := Finset.card_pos.1 hn
     rw [← Finset.insert_erase hs, sum_powerset_insert_map hφ (Finset.notMem_erase s S) (hE s hs)]
-    have := epi_permProj A ((1 : G) : G ⧸ K s)
     rw [comp_map_eq_self ((1 : G) : G ⧸ K s) (by simpa using hK s hs) _ (hφ _) _
       fun a ↦ (ModuleCat.epi_iff_surjective _).1 inferInstance _, sub_self]
   | succ n ih =>
