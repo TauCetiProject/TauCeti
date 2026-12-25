@@ -36,7 +36,8 @@ component: a vertex of the old component is still joined to one of the finitely 
 the removed edges, or to the old base point.
 The functions on the connected components are the functions on the vertices that are constant
 along the edges; with finitely many components they number `Nat.card β` raised to the number of
-components.
+components. If values are prescribed at some of the vertices, equal at vertices of the same
+component, then only the components containing none of these vertices count.
 A preconnected graph with no edges has at most one vertex, so any two connected graphs without
 edges are isomorphic; in a preconnected graph with an edge, a set containing all endpoints of
 every edge contains every vertex.
@@ -50,8 +51,8 @@ every edge contains every vertex.
 * `SimpleGraph.Reachable.of_forall_adj_reachable`: reachability transfers from `G₁` to `G₂` when
   the ends of every edge of `G₁` are joined in `G₂`.
 * `SimpleGraph.reachable_of_reachable_of_adj`: if every edge of `H` away from `x` is an edge of
-  `K` and `u` is the only neighbour of `x` in `H`, a vertex joined to `x` in `H` is joined to `u`
-  in `K`.
+  `K` and `u` is the only neighbour of `x` in `H`, another vertex joined to `x` in `H` is joined to
+  `u` in `K`.
 * `SimpleGraph.Preconnected.exists_adj_of_mem_of_notMem`: in a preconnected graph, a set
   containing one vertex and missing another has an edge leaving it.
 * `SimpleGraph.Preconnected.supp_connectedComponentMk_sup_spanningCoe`: a nonempty
@@ -70,6 +71,10 @@ every edge contains every vertex.
   components exactly when no edge leaves it.
 * `SimpleGraph.natCard_connectedComponent_bot`: the graph without edges has one component for
   each vertex.
+* `SimpleGraph.natCard_subtype_forall_adj_eq_and_forall_apply_eq`: given values at some vertices,
+  equal at vertices of the same component, the functions constant along the edges that take these
+  values number `Nat.card β` raised to the number of components containing none of these vertices,
+  if there are finitely many such components.
 * `SimpleGraph.numComponents`: the number of components of the graph on all of `V` with a given
   edge set, and `SimpleGraph.numComponents_empty`: with no edges it is the number of vertices.
 * `SimpleGraph.connected_of_exists_adj_lt`: a graph on a type with a well-founded `<`, in which
@@ -497,6 +502,38 @@ theorem ConnectedComponent.funEquiv_apply_coe {V : Type*} (G : SimpleGraph V) {�
     (g : G.ConnectedComponent → β) (v : V) :
     (ConnectedComponent.funEquiv G β g).val v = g (G.connectedComponentMk v) := (rfl)
 
+/-- **Counting the extensions that are constant along the edges.** Prescribe a value `o x` at the
+vertex `i x` of a graph for each `x`, the same value at any two of these vertices joined by a walk,
+and suppose that only finitely many connected components contain none of these vertices. The
+functions on all vertices that are constant along the edges and have the prescribed values number
+`Nat.card β` raised to the number of those components. For an infinite `β` both sides are `1` when
+there is no such component and `0`, the value of `Nat.card` on infinite types, when there is one. -/
+theorem natCard_subtype_forall_adj_eq_and_forall_apply_eq {V ι β : Type*} (G : SimpleGraph V)
+    (i : ι → V) {o : ι → β}
+    [Finite {C : G.ConnectedComponent // ∀ x, G.connectedComponentMk (i x) ≠ C}]
+    (ho : ∀ ⦃x y⦄, G.Reachable (i x) (i y) → o x = o y) :
+    Nat.card {f : V → β // (∀ ⦃v w : V⦄, G.Adj v w → f v = f w) ∧ ∀ x, f (i x) = o x} =
+      Nat.card β ^
+        Nat.card {C : G.ConnectedComponent // ∀ x, G.connectedComponentMk (i x) ≠ C} := by
+  classical
+  have hC (C : {C : G.ConnectedComponent // ¬∀ x, G.connectedComponentMk (i x) ≠ C}) :
+      ∃ x, G.connectedComponentMk (i x) = C.val := not_forall_not.mp C.property
+  choose x hx using hC
+  rw [← Nat.card_fun]
+  -- A function constant along the edges is a function on the components, and its prescribed values
+  -- are those on the components that contain some `i x`.
+  let e := ConnectedComponent.funEquiv G β
+  refine Nat.card_congr (((Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm.trans
+    (e.subtypeEquiv fun g ↦ ?_).symm).trans
+    ((Equiv.subtypePreimage (fun C ↦ ¬∀ x, G.connectedComponentMk (i x) ≠ C) (o ∘ x)).trans
+      (Equiv.arrowCongr (Equiv.subtypeEquivRight fun _ ↦ not_not) (.refl β))))
+  simp only [e, ConnectedComponent.funEquiv_apply_coe]
+  refine ⟨fun h y ↦ ?_, fun h ↦ funext fun C ↦ ?_⟩
+  · have hy : ¬∀ x, G.connectedComponentMk (i x) ≠ G.connectedComponentMk (i y) :=
+      fun hy ↦ hy y rfl
+    exact (congrFun h ⟨_, hy⟩).trans (ho (ConnectedComponent.exact (hx ⟨_, hy⟩)))
+  · rw [Function.comp_apply, Function.comp_apply, ← hx C, h]
+
 /-- The inverse of `ConnectedComponent.funEquiv` takes at the component of a vertex the value at
 that vertex. -/
 @[simp]
@@ -523,7 +560,8 @@ theorem natCard_subtype_forall_adj_eq {V : Type*} (G : SimpleGraph V) (β : Type
     [Finite G.ConnectedComponent] :
     Nat.card {f : V → β // ∀ ⦃v w : V⦄, G.Adj v w → f v = f w} =
       Nat.card β ^ Nat.card G.ConnectedComponent := by
-  rw [← Nat.card_congr (ConnectedComponent.funEquiv G β), Nat.card_fun]
+  simpa using G.natCard_subtype_forall_adj_eq_and_forall_apply_eq (Empty.elim : Empty → V)
+    (o := (Empty.elim : Empty → β)) (by simp)
 
 /-- The graph without edges has one connected component for each vertex. -/
 theorem natCard_connectedComponent_bot {V : Type*} :
