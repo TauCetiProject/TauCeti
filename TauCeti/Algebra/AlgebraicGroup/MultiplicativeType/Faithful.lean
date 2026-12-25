@@ -52,12 +52,24 @@ theorem hom_injective_of_geometricCharacterMap_injective
     (hH : multiplicativeTypeCommHopfAlgProperty k H) {f : H.obj ⟶ K}
     (hf : Function.Injective (CommHopfAlgCat.geometricCharacterMap f)) :
     Function.Injective f.hom := by
-  rw [CommHopfAlgCat.geometricCharacterMap_eq_mapGroupLike] at hf
-  have hbase := BialgHom.injective_of_mapGroupLike_injective hf
-    hH.span_groupLike_algebraicClosure_eq_top linearIndep_groupLikeVal
+  let g : AlgebraicClosure k ⊗[k] H →ₐc[AlgebraicClosure k] AlgebraicClosure k ⊗[k] K :=
+    Bialgebra.TensorProduct.map (BialgHom.id _ _) f.hom
+  have hg : Function.Injective g.mapGroupLike := by
+    simpa only [CommHopfAlgCat.geometricCharacterMap_eq_mapGroupLike,
+      CommHopfAlgCat.hom_baseChangeMap] using hf
+  have hli := (linearIndep_groupLikeVal (R := AlgebraicClosure k)
+    (A := AlgebraicClosure k ⊗[k] K)).comp g.mapGroupLike hg
+  -- The images of the group-like elements of the source are distinct group-like elements.
+  have hcomp : GroupLike.val ∘ g.mapGroupLike =
+      (g : AlgebraicClosure k ⊗[k] H →ₗ[AlgebraicClosure k] AlgebraicClosure k ⊗[k] K) ∘
+        GroupLike.val :=
+    funext g.val_mapGroupLike
+  rw [hcomp] at hli
+  have hbase : Function.Injective g :=
+    LinearMap.injective_of_linearIndependent hH.span_groupLike_algebraicClosure_eq_top hli
   refine fun x y h ↦ Algebra.TensorProduct.includeRight_injective (A := AlgebraicClosure k)
     (FaithfulSMul.algebraMap_injective k _) (hbase ?_)
-  simp [h]
+  simp [g, h]
 
 /-- Equality of the induced Galois-equivariant character maps detects equality of coordinate
 morphisms out of a multiplicative-type Hopf algebra. -/

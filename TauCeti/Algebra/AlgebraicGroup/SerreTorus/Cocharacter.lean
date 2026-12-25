@@ -66,8 +66,8 @@ private noncomputable def geometricCharacterIso :
     ((galoisLatticeProperty ℚ).ι.mapIso (characterLatticeIso L) :)
 
 private theorem geometricCharacterIso_hom : (geometricCharacterIso L).hom =
-    eqToHom (characterLatticeFunctor_obj_obj (torus L)).symm ≫ (characterLatticeIso L).hom.hom :=
-  (rfl)
+    eqToHom (characterLatticeFunctor_obj_obj (torus L)).symm ≫ (characterLatticeIso L).hom.hom := by
+  rw [geometricCharacterIso, Iso.trans_hom, eqToIso.hom, Functor.mapIso_hom, ObjectProperty.ι_map]
 
 /-- **The geometric characters of the Serre torus.** The group `X^*(S^L)` of geometric characters is
 the group of `χ ∈ ℤ[Hom(L, ℚ^al)]` with constant sums `χ(φ) + χ(φ ∘ c)`. The identification is
@@ -78,6 +78,8 @@ noncomputable def characterEquiv :
 
 private theorem characterEquiv_apply (x : additiveCharacterGroup (torus L).obj.obj) :
     characterEquiv L x = (geometricCharacterIso L).hom.hom x :=
+  -- By definition, `characterEquiv L` is the map underlying `equivOfIso (geometricCharacterIso L)`,
+  -- and the carrier of `geometricCharacterRepresentation H` is `additiveCharacterGroup H`.
   Representation.equivOfIso_toFun (geometricCharacterIso L) x
 
 /-- **The universal cocharacter on geometric characters**: the cocharacter `μ^L` of the torus `S^L`
@@ -118,6 +120,8 @@ theorem characterEquiv_smul (σ : Field.absoluteGaloisGroup ℚ)
     characterEquiv L (σ • x) = (characterSubrep L).toRepresentation σ (characterEquiv L x) := by
   rw [characterEquiv_apply, characterEquiv_apply,
     ← characterLattice_obj_ρ, ← geometricCharacterRepresentation_ρ_apply_apply]
+  -- As in `characterEquiv_apply`, `x` is by definition an element of the carrier of
+  -- `geometricCharacterRepresentation (torus L).obj.obj`.
   exact Rep.hom_comm_apply (geometricCharacterIso L).hom σ x
 
 /-- **Comparison with `homEquiv`.** For a homomorphism `f : S^L → T`, the map induced by `f` on

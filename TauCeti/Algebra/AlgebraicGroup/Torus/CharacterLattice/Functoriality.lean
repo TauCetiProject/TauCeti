@@ -131,6 +131,9 @@ theorem characterLatticeDualEquiv_apply_apply (T : TorusCommHopfAlgCat k)
     (x : CommHopfAlgCat.additiveCharacterGroup T.obj.obj) :
     characterLatticeDualEquiv T μ x =
       μ ((eqToHom (characterLatticeFunctor_obj_obj T).symm).hom x) :=
+  -- By definition, the carrier of `geometricCharacterRepresentation H` is
+  -- `additiveCharacterGroup H`, and the inverse of `equivOfIso (eqToIso h)` is the map underlying
+  -- `eqToHom h.symm`.
   (Representation.equivOfIso (eqToIso (characterLatticeFunctor_obj_obj T))).dual_apply_apply μ x
 
 /-- The inverse of `characterLatticeDualEquiv` is precomposition with the identification of
@@ -158,6 +161,8 @@ theorem characterDualRepresentation_characterLatticeDualEquiv (T : TorusCommHopf
   rw [CommHopfAlgCat.characterDualRepresentation_apply_apply, characterLatticeDualEquiv_apply_apply,
     characterLatticeDualEquiv_apply_apply, Representation.dual_apply_apply,
     ← CommHopfAlgCat.geometricCharacterRepresentation_ρ_apply_apply]
+  -- By definition, but not for `rw`, `geometricCharacterRepresentation H` has the carrier
+  -- `additiveCharacterGroup H`.
   exact congr(μ $(Rep.hom_comm_apply (eqToHom (characterLatticeFunctor_obj_obj T).symm) σ⁻¹ x))
 
 end TorusCommHopfAlgCat

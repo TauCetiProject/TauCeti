@@ -50,8 +50,8 @@ property of `S` thus follows from that of the `(S^L, μ^L)`.
   description `DirectLimit.pointsMulEquiv` of the points, apply to `S`.
 * `TauCeti.SerreProtorus.lift`: the homomorphism into `S` attached to a compatible family of
   homomorphisms into the `S^L`.
-* `TauCeti.SerreProtorus.cocharacter` and `TauCeti.SerreProtorus.weight`: the universal cocharacter
-  and the weight of `S`.
+* `TauCeti.SerreProtorus.cocharacter` and `TauCeti.SerreProtorus.weightCocharacter`: the
+  universal cocharacter and the weight of `S`.
 
 ## Main results
 
@@ -64,7 +64,7 @@ property of `S` thus follows from that of the `(S^L, μ^L)`.
 * `TauCeti.SerreProtorus.proj_injective`: the projections `S → S^L` are injective on coordinate Hopf
   algebras, so that the factorization through a given `S^L` is unique
   (`TauCeti.SerreProtorus.mono_proj`).
-* `characterDualRepresentation_cocharacter_add_characterDualRepresentation_eq_weight`:
+* `characterDualRepresentation_cocharacter_add_characterDualRepresentation_eq_weightCocharacter`:
   `σμ + τσμ` is the weight.
 * `TauCeti.SerreProtorus.exists_cocharacter_comp_additiveCharacterMap_iff` and
   `TauCeti.SerreProtorus.existsUnique_cocharacter_comp_additiveCharacterMap`: the universal property
@@ -83,7 +83,7 @@ open CategoryTheory NumberField TauCeti.CommHopfAlgCat TauCeti.NumberField
 
 namespace TauCeti.SerreProtorus
 
-open SerreTorus hiding cocharacter weight lift
+open SerreTorus hiding cocharacter weightCocharacter lift
 
 /-- The norm map `S^{L'} → S^L` for finite Galois CM subfields `L ⊆ L'` of `ℚ^al`. -/
 noncomputable def levelMap (L L' : FiniteGaloisCMIntermediateField (AlgebraicClosure ℚ))
@@ -134,8 +134,8 @@ theorem characterEquiv_additiveCharacterMap_levelMap
 @[simp]
 theorem weightCocharacter_comp_additiveCharacterMap_levelMap
     {L L' : FiniteGaloisCMIntermediateField (AlgebraicClosure ℚ)} (h : L ≤ L') :
-    weightCocharacter L'.val ∘ₗ additiveCharacterMap (levelMap L L' h).hom.hom =
-      weightCocharacter L.val := by
+    SerreTorus.weightCocharacter L'.val ∘ₗ additiveCharacterMap (levelMap L L' h).hom.hom =
+      SerreTorus.weightCocharacter L.val := by
   rw [levelMap_eq_normMap, weightCocharacter_comp_additiveCharacterMap_normMap]
 
 /-- The coordinate Hopf algebras of the Serre tori form a directed system along the norm maps. -/
@@ -297,24 +297,25 @@ theorem cocharacter_comp_additiveCharacterMap_proj
 
 /-- **The weight** of the Serre protorus, as a functional on its geometric characters. On the
 characters of `S^L` it is the weight of `S^L`. -/
-noncomputable def weight : Module.Dual ℤ (additiveCharacterGroup protorus) :=
-  additiveCharacterDirectLimitLift _ (fun L ↦ weightCocharacter L.val) fun _ _ h ↦ by
+noncomputable def weightCocharacter : Module.Dual ℤ (additiveCharacterGroup protorus) :=
+  additiveCharacterDirectLimitLift _ (fun L ↦ SerreTorus.weightCocharacter L.val) fun _ _ h ↦ by
     rw [_root_.CommHopfAlgCat.ofHom_hom, weightCocharacter_comp_additiveCharacterMap_levelMap h]
 
 /-- On the characters of `S^L`, the weight of `S` is that of `S^L`. -/
 @[simp]
-theorem weight_additiveCharacterMap_proj (L : FiniteGaloisCMIntermediateField (AlgebraicClosure ℚ))
+theorem weightCocharacter_additiveCharacterMap_proj
+    (L : FiniteGaloisCMIntermediateField (AlgebraicClosure ℚ))
     (x : additiveCharacterGroup (torus L.val).obj.obj) :
-    weight (additiveCharacterMap (proj L) x) = weightCocharacter L.val x :=
+    weightCocharacter (additiveCharacterMap (proj L) x) = SerreTorus.weightCocharacter L.val x :=
   additiveCharacterDirectLimitLift_directLimitι (fun L L' h ↦ (levelMap L L' h).hom.hom.hom)
     _ _ L x
 
 /-- The projection `S → S^L` sends the weight of `S` to the weight of `S^L`. -/
 @[simp]
-theorem weight_comp_additiveCharacterMap_proj
+theorem weightCocharacter_comp_additiveCharacterMap_proj
     (L : FiniteGaloisCMIntermediateField (AlgebraicClosure ℚ)) :
-    weight ∘ₗ additiveCharacterMap (proj L) = weightCocharacter L.val :=
-  LinearMap.ext (weight_additiveCharacterMap_proj L)
+    weightCocharacter ∘ₗ additiveCharacterMap (proj L) = SerreTorus.weightCocharacter L.val :=
+  LinearMap.ext (weightCocharacter_additiveCharacterMap_proj L)
 
 /-- Two functionals on the geometric characters of the Serre protorus agree when they agree on the
 characters of every `S^L`. -/
@@ -325,11 +326,12 @@ theorem dual_ext {μ ν : Module.Dual ℤ (additiveCharacterGroup protorus)}
 
 /-- The weight of the Serre protorus is defined over `ℚ`. -/
 @[simp]
-theorem characterDualRepresentation_weight (σ : Field.absoluteGaloisGroup ℚ) :
-    characterDualRepresentation protorus σ weight = weight :=
+theorem characterDualRepresentation_weightCocharacter (σ : Field.absoluteGaloisGroup ℚ) :
+    characterDualRepresentation protorus σ weightCocharacter = weightCocharacter :=
   dual_ext fun L ↦ by
     rw [← characterDualRepresentation_comp_additiveCharacterMap,
-      weight_comp_additiveCharacterMap_proj, characterDualRepresentation_weightCocharacter]
+      weightCocharacter_comp_additiveCharacterMap_proj,
+      SerreTorus.characterDualRepresentation_weightCocharacter]
 
 /-- On the characters of `S^L`, the conjugate of the universal cocharacter by `σ` is the universal
 cocharacter of `S^L` attached to the restriction of `σ` to `L`. -/
@@ -345,17 +347,18 @@ variable {v : InfinitePlace ℚ} {τ : Field.absoluteGaloisGroup ℚ}
 
 /-- **The weight relation.** Every Galois conjugate of the universal cocharacter and its complex
 conjugate add up to the weight. -/
-theorem characterDualRepresentation_cocharacter_add_characterDualRepresentation_eq_weight
+theorem characterDualRepresentation_cocharacter_add_characterDualRepresentation_eq_weightCocharacter
     (hτ : GaloisRep.IsComplexConjugation v τ)
     (σ : Field.absoluteGaloisGroup ℚ) :
     characterDualRepresentation protorus σ cocharacter +
       characterDualRepresentation protorus τ (characterDualRepresentation protorus σ cocharacter) =
-        weight :=
+        weightCocharacter :=
   dual_ext fun L ↦ by
     rw [LinearMap.add_comp, ← characterDualRepresentation_comp_additiveCharacterMap _ τ,
       characterDualRepresentation_cocharacter_comp_additiveCharacterMap_proj,
       characterDualRepresentation_cocharacter, smul_eq_conjEmbedding hτ,
-      cocharacter_add_cocharacter_conjEmbedding, weight_comp_additiveCharacterMap_proj]
+      cocharacter_add_cocharacter_conjEmbedding,
+      weightCocharacter_comp_additiveCharacterMap_proj]
 
 /-- Let `τ` be a complex conjugation. A cocharacter `μ` of a `ℚ`-torus with `στ μ = τσ μ` for all
 `σ` is defined over some finite Galois CM field `L`: it is fixed by every `σ` that fixes `L`. -/
@@ -406,11 +409,13 @@ theorem exists_cocharacter_comp_additiveCharacterMap_iff (T : TorusCommHopfAlgCa
             μ + characterDualRepresentation T.obj.obj τ μ := by
   constructor
   · rintro ⟨φ, rfl⟩ σ
-    have h := characterDualRepresentation_cocharacter_add_characterDualRepresentation_eq_weight hτ
+    have h (σ) :=
+      characterDualRepresentation_cocharacter_add_characterDualRepresentation_eq_weightCocharacter
+        hτ σ
     have h1 := h 1
     rw [map_one, one_apply_eq_self] at h1
     simp only [characterDualRepresentation_comp_additiveCharacterMap, ← LinearMap.add_comp, h, h1,
-      characterDualRepresentation_weight, and_self]
+      characterDualRepresentation_weightCocharacter, and_self]
   · intro h
     have hcomm (σ) : characterDualRepresentation T.obj.obj σ
         (characterDualRepresentation T.obj.obj τ μ) =

@@ -237,6 +237,8 @@ theorem characterDualRepresentation_eq_dual (H : _root_.CommHopfAlgCat.{u} k) :
   rw [characterDualRepresentation, Representation.dual_apply_apply,
     ofMulDistribMulAction_geometricCharacterGroup_apply_apply,
     ← geometricCharacterRepresentation_ρ_apply_apply]
+  -- By definition, but not for `rw`, the carrier of `geometricCharacterRepresentation H` is
+  -- `additiveCharacterGroup H`.
   exact (Representation.dual_apply_apply (geometricCharacterRepresentation H).ρ sigma mu x).symm
 
 /-- The Galois group acts on functionals through the inverse action on characters. -/

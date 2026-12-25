@@ -20,9 +20,7 @@ bialgebra equivalence induces a multiplicative equivalence of group-like element
 
 * `BialgHom.mapGroupLike`: the monoid homomorphism of group-like elements induced by a bialgebra
   morphism, compatible with `BialgHom.id` and `BialgHom.comp`, and injective when the morphism
-  is (`BialgHom.mapGroupLike_injective`). Conversely, if the group-like elements span the source and
-  are linearly independent in the target, the morphism is injective when the induced map is
-  (`BialgHom.injective_of_mapGroupLike_injective`).
+  is (`BialgHom.mapGroupLike_injective`).
 * `BialgEquiv.mapGroupLike`: the multiplicative equivalence of group-like elements induced by a
   bialgebra equivalence, upgrading `CoalgEquiv.mapGroupLike` and compatible with
   `BialgEquiv.refl`, `BialgEquiv.trans` and `BialgEquiv.symm`.
@@ -61,18 +59,6 @@ theorem linearIndep_groupLikeVal_of_mapGroupLike_injective (f : A →ₐc[R] B)
   apply LinearIndependent.of_comp (f : A →ₗ[R] B)
   simpa only [Function.comp_def, val_mapGroupLike, BialgHom.coe_toLinearMap] using
     hB.comp f.mapGroupLike hf
-
-/-- A bialgebra morphism is injective if it is injective on group-like elements, the group-like
-elements span the source and those of the target are linearly independent. -/
-theorem injective_of_mapGroupLike_injective {f : A →ₐc[R] B}
-    (hf : Function.Injective f.mapGroupLike)
-    (hA : Submodule.span R (Set.range (GroupLike.val (R := R) (A := A))) = ⊤)
-    (hB : LinearIndependent R (GroupLike.val (R := R) (A := B))) : Function.Injective f := by
-  intro x y h
-  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 (hA ▸ Submodule.mem_top (x := x))
-  obtain ⟨d, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 (hA ▸ Submodule.mem_top (x := y))
-  rw [(hB.comp f.mapGroupLike hf).finsuppLinearCombination_injective (a₁ := c) (a₂ := d) <| by
-    simpa [Finsupp.linearCombination_apply, map_finsuppSum] using h]
 
 /-- Mapping group-like elements respects identity bialgebra morphisms. -/
 @[simp]
