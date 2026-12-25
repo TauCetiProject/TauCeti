@@ -24,11 +24,11 @@ Bernoulli number of the character `ω^(-i)` with values in `ℚ_p` times the fac
 whenever `ω^i` is nontrivial.
 
 When `i ≢ 1` modulo `p - 1`, the reductions `b` and `b^i` of the two terms of `b - ω(b)^i` differ
-for a suitable unit `b` modulo `p`, so the factor is a `p`-adic unit for that `b`. Dividing by it
-shows that `B_{1, ω^(-i)}` is a `p`-adic integer, a multiple of the smoothing scalar by a unit. For
-`i ≡ 1` the factor is never a unit, and indeed `B_{1, ω⁻¹}` is not `p`-integral when `ω` lifts
-reduction modulo `p`. These scalars are the characterwise Stickelberger annihilators of the tame
-components of cyclotomic class groups.
+for a suitable unit `b` modulo `p`, so the factor is a `p`-adic unit for that `b`. For nontrivial
+`ω^i`, dividing by it shows that `B_{1, ω^(-i)}` is a `p`-adic integer, a multiple of the smoothing
+scalar by a unit; for trivial `ω^i`, `B_{1, ω^(-i)} = 0`. For `i ≡ 1` the factor is never a unit,
+and indeed, for odd `p`, `B_{1, ω⁻¹}` is not `p`-integral. These scalars are the characterwise
+Stickelberger annihilators of the tame components of cyclotomic class groups.
 
 ## Main results
 
@@ -106,7 +106,7 @@ theorem lift_smoothedStickelberger_eq_natCast_sub_mul {i : ℤ} (hi : ω ^ i ≠
     rw [coe_lift_smoothedStickelberger_eq_generalizedBernoulli hi hχ hb, PadicInt.coe_mul, hB,
       PadicInt.coe_sub, PadicInt.coe_natCast]
 
-/-- **A unit Euler factor.** For `ω` lifting reduction modulo `p` and `i ≢ 1` modulo `p - 1`,
+/-- **A unit smoothing factor.** For `ω` lifting reduction modulo `p` and `i ≢ 1` modulo `p - 1`,
 there is a `b` prime to `p` for which `b - ω(b)^i` is a unit of `ℤ_p`: its reduction modulo `p` is
 `b - b^i`, which is nonzero for a unit `b` modulo `p` with `b^(i - 1) ≠ 1`. -/
 theorem exists_isUnit_natCast_sub_zpow (hω : ∀ a, PadicInt.toZMod (ω a : ℤ_[p]) = a) {i : ℤ}

@@ -19,19 +19,19 @@ Let `p` be a prime, `K` the `p`-th cyclotomic field, and `A^(i)` the tame `ω^i`
 `A^(i)` as the scalar `ω^i(x) = ∑_a n_a ω(a)^i`, and Stickelberger's theorem says that this scalar
 kills `A^(i)`.
 
-For the positive smoothing `s_{p,b}` the scalar is `(b - ω(b)^i) B_{1, ω^(-i)}`. When `ω` lifts
-reduction modulo `p`, as the Teichmüller character does, and `i ≢ 1` modulo `p - 1`, the factor
-`b - ω(b)^i` is a `p`-adic unit for a suitable `b`. So the `p`-adic integer `B_{1, ω^(-i)}` itself
-annihilates `A^(i)`. For odd `i = 1 - k` this is one half of Herbrand's theorem: a nonzero `A^(1-k)`
-forces `B_{1, ω^(k-1)}` to be a nonunit of `ℤ_p`, and the other half is the congruence
-`B_{1, ω^(k-1)} ≡ B_k / k` modulo `p`. For even `i` the Bernoulli number vanishes and the
-statement is trivial. The exceptional index `i ≡ 1` is not covered: there `B_{1, ω⁻¹}` is not
-`p`-integral.
+For the positive smoothing `s_{p,b}` and nontrivial `ω^i`, the scalar is
+`(b - ω(b)^i) B_{1, ω^(-i)}`. When `ω` lifts reduction modulo `p`, as the Teichmüller character
+does, and `i ≢ 1` modulo `p - 1`, the factor `b - ω(b)^i` is a `p`-adic unit for a suitable `b`.
+So the `p`-adic integer `B_{1, ω^(-i)}` itself annihilates `A^(i)`. For odd `i = 1 - k` this is one
+half of Herbrand's theorem: a nonzero `A^(1-k)` forces `B_{1, ω^(k-1)}` to be a nonunit of `ℤ_p`,
+and the other half is the congruence `B_{1, ω^(k-1)} ≡ B_k / k` modulo `p`. For even `i` the
+Bernoulli number vanishes and the statement is trivial. The exceptional index `i ≡ 1` is not
+covered: there, for odd `p`, `B_{1, ω⁻¹}` is not `p`-integral.
 
 ## Main results
 
-* `TauCeti.lift_smul_eq_zero_of_mem_cyclotomicClassEigenspace`: every element `x` of the integral
-  Stickelberger ideal acts on `A^(i)` by the scalar `ω^i(x)`, which kills `A^(i)`.
+* `TauCeti.lift_smul_eq_zero_of_mem_cyclotomicClassEigenspace`: for every element `x` of the
+  integral Stickelberger ideal, the scalar `ω^i(x)` kills `A^(i)`.
 * `TauCeti.generalizedBernoulli_annihilates_cyclotomicClassEigenspace`: for `ω` lifting reduction
   modulo `p` and `i ≢ 1` modulo `p - 1`, the first generalized Bernoulli number of `ω^(-i)` is a
   `p`-adic integer annihilating `A^(i)`.
@@ -68,9 +68,10 @@ private theorem lift_smul_eq_zero_of_eq {L : Type*} [Field L] [NumberField L] {n
   exact lift_smul_eq_zero_of_mem_charEigenspace (Fact.out : p.Prime).two_le hy hx
 
 /-- **Stickelberger annihilation on a tame component at prime level.** Let `K` be the `p`-th
-cyclotomic field. Every element `y = ∑_a n_a [a]` of the integral Stickelberger ideal `I_p` acts on
-the tame `ω^i`-eigenspace of `ℤ_p ⊗ Cl(K)` as the scalar `∑_a n_a ω(a)^i`, which therefore kills
-it. -/
+cyclotomic field. For every element `y = ∑_a n_a [a]` of the integral Stickelberger ideal `I_p`, the
+scalar `ω^i(y) = ∑_a n_a ω(a)^i` kills every vector of the tame `ω^i`-eigenspace of
+`ℤ_p ⊗ Cl(K)`. This is the scalar by which `y` acts on an eigenvector of the whole Galois group
+(`Representation.lift_apply_of_mem_charEigenspace`). -/
 theorem lift_smul_eq_zero_of_mem_cyclotomicClassEigenspace {y : MonoidAlgebra ℤ (ZMod p)ˣ}
     (hy : y ∈ stickelbergerIdeal p) {ω : (ZMod p)ˣ →* ℤ_[p]ˣ} {i : ℤ}
     {x : ℤ_[p] ⊗[ℤ] Additive (ClassGroup (𝓞 K))} (hx : x ∈ cyclotomicClassEigenspace p 1 K ω i) :
