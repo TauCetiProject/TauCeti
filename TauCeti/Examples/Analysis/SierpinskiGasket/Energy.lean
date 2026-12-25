@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.SierpinskiGasket.Barycentric
 public import TauCeti.Analysis.SierpinskiGasket.Energy
-import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.Analysis.Convex.Midpoint.Basic
-import TauCeti.Analysis.SierpinskiGasket.EdgeDecomposition
+import TauCeti.Analysis.SierpinskiGasket.Renormalisation
 
 /-!
 # The level energies of the Sierpiński gasket at levels `0` and `1`, and on affine functions
@@ -52,18 +52,6 @@ noncomputable section
 namespace TauCeti.Examples.SierpinskiGasketEnergy
 
 open TauCeti SierpinskiGasket Finset Filter
-
-/-- The level-`(m + 1)` energy is `5/3` times the sum of the level-`m` energies on the three
-cells of level `1`. This local copy of the self-similar identity is to be replaced by the public
-library theorem of roadmap target 2.1 once that lands. -/
-private theorem energy_succ (m : ℕ) (g : Plane → ℝ) :
-    energy (m + 1) g = 5 / 3 * ∑ i, energy m (g ∘ cellMap i) := by
-  simp only [energy_eq_sum_edges, sum_edges_succ, mul_sum, pow_succ]
-  refine sum_congr rfl fun i _ ↦ sum_congr rfl fun e _ ↦ ?_
-  induction e using Sym2.ind with
-  | _ x y =>
-    simp only [Sym2.map_mk, Sym2.lift_mk, Function.comp_apply]
-    ring
 
 /-! ### Affine functions -/
 
@@ -124,40 +112,6 @@ theorem energy_zero_eq_two {g : Plane → ℝ} (h₀ : g (corner 0) = 1) (h₁ :
   simp only [show (0 : Fin 3) + 1 = 1 from rfl, show (1 : Fin 3) + 1 = 2 from rfl,
     show (2 : Fin 3) + 1 = 0 from rfl, h₀, h₁, h₂]
   norm_num
-
-/-- The three corners of the gasket are affinely independent. -/
-theorem affineIndependent_corner : AffineIndependent ℝ corner := by
-  rw [show corner = ![corner 0, corner 1, corner 2] from by ext i : 1; fin_cases i <;> rfl,
-    affineIndependent_iff_not_collinear_set, collinear_iff_of_mem (p₀ := corner 0) (by simp)]
-  rintro ⟨v, hv⟩
-  obtain ⟨r, hr⟩ := hv (corner 1) (by simp)
-  obtain ⟨s, hs⟩ := hv (corner 2) (by simp)
-  have h₁ := congrArg (· 0) hr
-  have h₂ := congrArg (· 1) hr
-  have h₃ := congrArg (· 1) hs
-  simp only [corner_zero, corner_one, corner_two, vadd_eq_add, PiLp.add_apply, PiLp.smul_apply,
-    PiLp.toLp_apply, smul_eq_mul, Matrix.cons_val_zero, Matrix.cons_val_one, add_zero] at h₁ h₂ h₃
-  rcases mul_eq_zero.1 h₂.symm with rfl | h₂
-  · simp at h₁
-  · simp [h₂] at h₃
-
-/-- The corners of the gasket, as an affine basis of the plane. Its coordinates
-`cornerBasis.coord i` are the barycentric coordinates with respect to the corners. -/
-def cornerBasis : AffineBasis (Fin 3) ℝ Plane :=
-  ⟨corner, affineIndependent_corner,
-    affineIndependent_corner.affineSpan_eq_top_iff_card_eq_finrank_add_one.2 (by simp)⟩
-
-/-- The points of `cornerBasis` are the corners. -/
-@[simp]
-theorem cornerBasis_apply (i : Fin 3) : cornerBasis i = corner i := by
-  rfl
-
-/-- The barycentric coordinate `cornerBasis.coord i` is `1` at the corner `pᵢ` and `0` at the
-other two. -/
-@[simp]
-theorem coord_cornerBasis_corner (i j : Fin 3) :
-    cornerBasis.coord i (corner j) = if i = j then 1 else 0 := by
-  rw [← cornerBasis_apply, AffineBasis.coord_apply]
 
 /-- The quadratic interpolant of the values `1, 0, 0` at the corners `p₀, p₁, p₂` and
 `1/5, 2/5, 2/5` at the side midpoints `q₀, q₁, q₂`, written in the barycentric coordinates
@@ -241,8 +195,8 @@ theorem energy_one_minimizer : energy 1 minimizer = 2 := by
 
 /-- **Level-`1` energy `2` forces the rule values.** A function with corner values `(1, 0, 0)`
 has `E₁ = 2` exactly when it takes the values `1/5, 2/5, 2/5` at the side midpoints
-`q₀, q₁, q₂`. That `2` is the least value of `E₁` on such functions is
-`isLeast_mul_sum_energy_zero_comp_cellMap_iff`. -/
+`q₀, q₁, q₂`. Here `2` is the least value of `(5/3) ∑ᵢ E₀(g ∘ Fᵢ)`, which equals `E₁(g)`, by
+`isLeast_mul_sum_energy_zero_comp_cellMap_iff` with `c = 5/3`. -/
 theorem energy_one_eq_two_iff {g : Plane → ℝ} (h₀ : g (corner 0) = 1) (h₁ : g (corner 1) = 0)
     (h₂ : g (corner 2) = 0) :
     energy 1 g = 2 ↔ g (midpoint ℝ (corner 1) (corner 2)) = 1 / 5 ∧
