@@ -37,7 +37,7 @@ unit sphere `S`,
 
 `‖f x‖ ^ p ≤ C ∫_S (‖f‖ ^ p + ‖Df‖ ^ p)`, `x ∈ S`
 
-(`TauCeti.exists_enorm_rpow_le_lintegral_toSphere`). Here `Df` is the derivative of `f` in the
+(`TauCeti.exists_enorm_rpow_le_mul_lintegral_toSphere`). Here `Df` is the derivative of `f` in the
 ambient space `E`, whose norm dominates that of the derivative along the sphere; the integral is
 therefore not the intrinsic `W^{1,p}` norm of the restriction of `f` to `S`. The exponent `p = d`,
 which is critical for functions on `E`, is allowed here. Hence a sequence of `C¹` maps,
@@ -91,7 +91,7 @@ private theorem norm_add_smul_mem_Ioo {e : E} (he : ‖e‖ = 1) (y : (ℝ ∙ e
 omit [FiniteDimensional ℝ E] in
 /-- Morrey's inequality on the ball of radius one about `t • e` in the hyperplane `t • e + eᗮ`,
 `1 < t < 2`, which lies in the shell `1 < ‖x‖ < 3`. -/
-private theorem enorm_rpow_le_lintegral_slice {e : E} (he : ‖e‖ = 1) {ν : Measure (ℝ ∙ e)ᗮ}
+private theorem enorm_rpow_le_mul_lintegral_slice {e : E} (he : ‖e‖ = 1) {ν : Measure (ℝ ∙ e)ᗮ}
     {C : ℝ≥0} (hC : ∀ u : (ℝ ∙ e)ᗮ → F, ContDiff ℝ 1 u → ‖u 0‖ₑ ^ (p : ℝ) ≤
       C * ∫⁻ y in ball 0 1, (‖u y‖ₑ ^ (p : ℝ) + ‖fderiv ℝ u y‖ₑ ^ (p : ℝ)) ∂ν)
     {g : E → F} (hg : ContDiffOn ℝ 1 g {0}ᶜ) {t : ℝ} (ht : t ∈ Ioo (1 : ℝ) 2) :
@@ -127,7 +127,7 @@ private theorem enorm_rpow_le_lintegral_slice {e : E} (he : ‖e‖ = 1) {ν : M
 /-- Morrey's inequality on the hyperplane slices through `t • e`, integrated: for `g` positively
 homogeneous of degree zero along `e`, `‖g e‖ ^ p` is bounded by the integral of
 `‖g‖ ^ p + ‖Dg‖ ^ p` over the shell `1 < ‖x‖ < 3`. -/
-private theorem exists_enorm_rpow_le_setLIntegral_shell [CompleteSpace F] (hp1 : 1 ≤ p)
+private theorem exists_enorm_rpow_le_mul_setLIntegral_shell [CompleteSpace F] (hp1 : 1 ≤ p)
     (hp : (finrank ℝ E : ℝ≥0) < p + 1) {e : E} (he : ‖e‖ = 1) :
     ∃ C : ℝ≥0, ∀ g : E → F, ContDiffOn ℝ 1 g {0}ᶜ → (∀ t : ℝ, 0 < t → g (t • e) = g e) →
       ‖g e‖ₑ ^ (p : ℝ) ≤ C * ∫⁻ x in (fun x : E ↦ ‖x‖) ⁻¹' Ioo 1 3,
@@ -158,7 +158,7 @@ private theorem exists_enorm_rpow_le_setLIntegral_shell [CompleteSpace F] (hp1 :
   have hslice : ∀ t ∈ Ioo (1 : ℝ) 2, ‖g e‖ₑ ^ (p : ℝ) ≤
       C * ∫⁻ y, A.indicator Φ (T (y, t)) ∂ν := fun t ht ↦ by
     simpa only [T, orthogonalLineEquiv_apply, hge t (zero_lt_one.trans ht.1)] using
-      enorm_rpow_le_lintegral_slice he (fun u hu ↦ hC u 0 hu.contDiffOn) hg ht
+      enorm_rpow_le_mul_lintegral_slice he (fun u hu ↦ hC u 0 hu.contDiffOn) hg ht
   calc ‖g e‖ₑ ^ (p : ℝ) = ∫⁻ _t in Ioo (1 : ℝ) 2, ‖g e‖ₑ ^ (p : ℝ) := by
         rw [setLIntegral_const, Real.volume_Ioo]
         norm_num
@@ -211,7 +211,7 @@ private theorem measurable_indicator_sphere_enorm_rpow_add {f : E → F}
 
 /-- Morrey's inequality for the extension `f ∘ normalize` of `f`, homogeneous of degree zero, on the
 shell `1 < ‖x‖ < 3`. -/
-private theorem exists_enorm_rpow_le_setLIntegral_shell_comp_normalize [Nontrivial E]
+private theorem exists_enorm_rpow_le_mul_setLIntegral_shell_comp_normalize [Nontrivial E]
     [CompleteSpace F] (hp1 : 1 ≤ p) (hp : (finrank ℝ E : ℝ≥0) < p + 1) :
     ∃ C K : ℝ≥0, ∀ f : E → F, (∀ x ∈ sphere (0 : E) 1, ContDiffAt ℝ 1 f x) →
       Measurable ((sphere (0 : E) 1).indicator fun z ↦
@@ -221,7 +221,7 @@ private theorem exists_enorm_rpow_le_setLIntegral_shell_comp_normalize [Nontrivi
           ‖f z‖ₑ ^ (p : ℝ) + (K : ℝ≥0∞) ^ (p : ℝ) * ‖fderiv ℝ f z‖ₑ ^ (p : ℝ))
             (normalize y) ∂μ := by
   obtain ⟨e, he⟩ := exists_norm_eq E zero_le_one
-  obtain ⟨C, hC⟩ := exists_enorm_rpow_le_setLIntegral_shell (F := F) (μ := μ) hp1 hp he
+  obtain ⟨C, hC⟩ := exists_enorm_rpow_le_mul_setLIntegral_shell (F := F) (μ := μ) hp1 hp he
   -- The derivative of the normalization is bounded on the shell.
   obtain ⟨K, hK⟩ : ∃ K : ℝ≥0, ∀ x : E, ‖x‖ ∈ Ioo (1 : ℝ) 3 →
       ‖fderiv ℝ (normalize : E → E) x‖ₑ ≤ K := ⟨2, fun x hx ↦ by
@@ -270,15 +270,16 @@ private theorem exists_enorm_rpow_le_setLIntegral_shell_comp_normalize [Nontrivi
   gcongr 1
   exact setLIntegral_mono' hA hbound
 
-/-- `exists_enorm_rpow_le_lintegral_toSphere` for `p ≥ 1` and functions into a complete space. -/
-private theorem exists_enorm_rpow_le_lintegral_toSphere_of_one_le [Nontrivial E] [CompleteSpace F]
-    (hp1 : 1 ≤ p) (hp : (finrank ℝ E : ℝ≥0) < p + 1) :
+/-- `exists_enorm_rpow_le_mul_lintegral_toSphere` for `p ≥ 1` and functions into a complete
+space. -/
+private theorem exists_enorm_rpow_le_mul_lintegral_toSphere_of_one_le [Nontrivial E]
+    [CompleteSpace F] (hp1 : 1 ≤ p) (hp : (finrank ℝ E : ℝ≥0) < p + 1) :
     ∃ C : ℝ≥0, ∀ f : E → F, (∀ x ∈ sphere (0 : E) 1, ContDiffAt ℝ 1 f x) →
       ∀ x : sphere (0 : E) 1, ‖f x‖ₑ ^ (p : ℝ) ≤
         C * ∫⁻ θ : sphere (0 : E) 1,
           (‖f θ‖ₑ ^ (p : ℝ) + ‖fderiv ℝ f θ‖ₑ ^ (p : ℝ)) ∂μ.toSphere := by
   obtain ⟨C, K, hCK⟩ :=
-    exists_enorm_rpow_le_setLIntegral_shell_comp_normalize (F := F) (μ := μ) hp1 hp
+    exists_enorm_rpow_le_mul_setLIntegral_shell_comp_normalize (F := F) (μ := μ) hp1 hp
   set k : ℝ≥0∞ := ∫⁻ r in Ioo (1 : ℝ) 3, ENNReal.ofReal (r ^ (finrank ℝ E - 1)) with hk
   have hk' : k ≠ ∞ := by
     refine ((setLIntegral_mono' (g := fun _ ↦ ENNReal.ofReal (3 ^ (finrank ℝ E - 1)))
@@ -308,7 +309,7 @@ private theorem exists_enorm_rpow_le_lintegral_toSphere_of_one_le [Nontrivial E]
 constant `C` such that every `f : E → F` of class `C¹` near the unit sphere `S` satisfies
 `‖f x‖ ^ p ≤ C ∫_S (‖f‖ ^ p + ‖Df‖ ^ p)` at every `x ∈ S`. Here `Df` is the derivative of `f` in the
 ambient space `E`, whose norm dominates that of the derivative along the sphere. -/
-theorem exists_enorm_rpow_le_lintegral_toSphere (hp : (finrank ℝ E : ℝ≥0) < p + 1) :
+theorem exists_enorm_rpow_le_mul_lintegral_toSphere (hp : (finrank ℝ E : ℝ≥0) < p + 1) :
     ∃ C : ℝ≥0, ∀ f : E → F, (∀ x ∈ sphere (0 : E) 1, ContDiffAt ℝ 1 f x) →
       ∀ x : sphere (0 : E) 1, ‖f x‖ₑ ^ (p : ℝ) ≤
         C * ∫⁻ θ : sphere (0 : E) 1,
@@ -340,7 +341,7 @@ theorem exists_enorm_rpow_le_lintegral_toSphere (hp : (finrank ℝ E : ℝ≥0) 
       rw [← one_add_one_eq_two] at this
       exact (lt_of_add_lt_add_right this).le
     -- Pass to the completion of `F`, which preserves the norms of `f` and of its derivative.
-    obtain ⟨C, hC⟩ := exists_enorm_rpow_le_lintegral_toSphere_of_one_le
+    obtain ⟨C, hC⟩ := exists_enorm_rpow_le_mul_lintegral_toSphere_of_one_le
       (F := UniformSpace.Completion F) (μ := μ) hp1 hp
     let ι : F →ₗᵢ[ℝ] UniformSpace.Completion F := UniformSpace.Completion.toComplₗᵢ
     refine ⟨C, fun f hf x ↦ ?_⟩
@@ -367,7 +368,7 @@ private theorem exists_enorm_sub_rpow_le
             ‖fderiv ℝ v (r • (θ : E)) - D (r • (θ : E))‖ₑ ^ (p : ℝ)) ∂μ.toSphere +
           ∫⁻ θ : sphere (0 : E) 1, (‖w (r • (θ : E)) - u (r • (θ : E))‖ₑ ^ (p : ℝ) +
             ‖fderiv ℝ w (r • (θ : E)) - D (r • (θ : E))‖ₑ ^ (p : ℝ)) ∂μ.toSphere) := by
-  obtain ⟨C, hC⟩ := exists_enorm_rpow_le_lintegral_toSphere (F := F) (μ := μ) hp
+  obtain ⟨C, hC⟩ := exists_enorm_rpow_le_mul_lintegral_toSphere (F := F) (μ := μ) hp
   -- The constant of the triangle inequality for `p`-th powers of distances.
   set K : ℝ≥0∞ := ENNReal.LpAddConst (ENNReal.ofReal (p : ℝ))⁻¹
   set M : ℝ≥0∞ := K * (1 + ‖r‖ₑ ^ (p : ℝ)) with hM

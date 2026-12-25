@@ -173,7 +173,7 @@ theorem sphereClass_eq_one_of_not_exists (h : ¬ ∃ c, G.HasSphereClass a b O c
   rw [sphereClass, dite_eq_right fun h' ↦ h h'.2]
 
 /-- On an empty annulus, `G.sphereClass a b O` is `1` by convention. -/
-theorem sphereClass_of_le (hba : b ≤ a) : G.sphereClass a b O μ = 1 := by
+theorem sphereClass_eq_one_of_le (hba : b ≤ a) : G.sphereClass a b O μ = 1 := by
   rw [sphereClass, dite_eq_right fun h ↦ hba.not_gt h.1]
 
 /-- On an empty annulus, every class is a class of `O`. -/
@@ -206,7 +206,7 @@ theorem HasSphereClass.sphereClass_eq (h : G.HasSphereClass a b O c μ) (hab : a
 @[simp]
 theorem sphereClass_one : G.sphereClass a b (1 : E → Matrix n n 𝕜) μ = 1 := by
   rcases le_or_gt b a with hba | hab
-  · exact sphereClass_of_le hba
+  · exact sphereClass_eq_one_of_le hba
   · exact hasSphereClass_one.sphereClass_eq hab
 
 /-- **`[O⁻¹] = [O]⁻¹`** for every map `O`: if `O` has no class, neither has `O⁻¹`, and both sides
@@ -214,7 +214,7 @@ are `1`. -/
 @[simp]
 theorem sphereClass_inv : G.sphereClass a b O⁻¹ μ = (G.sphereClass a b O μ)⁻¹ := by
   rcases le_or_gt b a with hba | hab
-  · rw [sphereClass_of_le hba, sphereClass_of_le hba, inv_one]
+  · rw [sphereClass_eq_one_of_le hba, sphereClass_eq_one_of_le hba, inv_one]
   by_cases h : ∃ c, G.HasSphereClass a b O c μ
   · obtain ⟨c, hc⟩ := h
     rw [hc.sphereClass_eq hab, hc.inv.sphereClass_eq hab]
@@ -235,7 +235,7 @@ theorem sphereClass_congr_ae (ha : 0 ≤ a)
     (hO : O₁ =ᵐ[μ.restrict ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b)] O₂) :
     G.sphereClass a b O₁ μ = G.sphereClass a b O₂ μ := by
   rcases le_or_gt b a with hba | hab
-  · rw [sphereClass_of_le hba, sphereClass_of_le hba]
+  · rw [sphereClass_eq_one_of_le hba, sphereClass_eq_one_of_le hba]
   by_cases h : ∃ c, G.HasSphereClass a b O₁ c μ
   · obtain ⟨c, hc⟩ := h
     rw [hc.sphereClass_eq hab, (hc.congr_ae ha hO).sphereClass_eq hab]
@@ -518,7 +518,7 @@ theorem MemWkpLoc.sphereClass_mul (h₁ : G.MemWkpLoc 1 (finrank ℝ E) Ω O₁ 
     (hΩ : (fun x : E ↦ ‖x‖) ⁻¹' Ioo a b ⊆ Ω) :
     G.sphereClass a b (O₁ * O₂) μ = G.sphereClass a b O₁ μ * G.sphereClass a b O₂ μ := by
   rcases le_or_gt b a with hba | hab
-  · simp only [sphereClass_of_le hba, one_mul]
+  · simp only [sphereClass_eq_one_of_le hba, one_mul]
   exact ((h₁.hasSphereClass_sphereClass ha hΩ).mul
     (h₂.hasSphereClass_sphereClass ha hΩ)).sphereClass_eq hab
 
@@ -676,7 +676,7 @@ theorem MemWkpLoc.exists_sphereClass_eq_mk_const
     (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ) (ha : 0 ≤ a) (hΩ : ball (0 : E) b ⊆ Ω) :
     ∃ g : G, G.sphereClass a b O μ = HomotopyClassGroup.mk _ G (ContinuousMap.const _ g) := by
   rcases le_or_gt b a with hba | hab
-  · exact ⟨1, (sphereClass_of_le hba).trans (map_one _).symm⟩
+  · exact ⟨1, (sphereClass_eq_one_of_le hba).trans (map_one _).symm⟩
   rcases subsingleton_or_nontrivial E with _ | _
   · have := sphere_isEmpty_of_subsingleton (x := (0 : E)) (ε := 1)
     exact ⟨1, Subsingleton.elim _ _⟩
