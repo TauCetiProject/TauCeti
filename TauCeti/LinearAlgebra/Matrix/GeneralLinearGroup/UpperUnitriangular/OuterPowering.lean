@@ -43,11 +43,8 @@ The statements hold over every ring of characteristic `p`, not only over `𝔽_p
 
 * `TauCeti.UpperUnitriangularGroup.isConj_inv_superdiagonalSubgroup_two`: in characteristic two
   and for `n ≤ 6`, every `Q ∈ U^2` is conjugate to `Q⁻¹` inside `U^2`.
-* `TauCeti.UpperUnitriangularGroup.coe_pow_four_eq_add_single`: in characteristic three,
-  `Q ^ 4 = Q + Q₀₂ Q₂₄ Q₄₆ E₀₆` for `Q ∈ U^2 ≤ U₇(R)`.
-* `TauCeti.UpperUnitriangularGroup.transvection_mul_pow_four_mul_inv` and
-  `TauCeti.UpperUnitriangularGroup.isConj_pow_four_superdiagonalSubgroup_two`: in characteristic
-  three, `e₂₆(Q₂₄ Q₄₆)` conjugates `Q ^ 4` to `Q`.
+* `TauCeti.UpperUnitriangularGroup.isConj_pow_four_superdiagonalSubgroup_two`: in characteristic
+  three, `e₂₆(Q₂₄ Q₄₆)` conjugates `Q ^ 4` to `Q` for `Q ∈ U^2 ≤ U₇(R)`.
 * `TauCeti.UpperUnitriangularGroup.isConj_pow_superdiagonalSubgroup_two`: **outer powering in
   small rank**, `Q ^ a` is conjugate to `Q` inside `U^2` for `a ≡ 1 [MOD p]` and `n ≤ 6`.
 * `TauCeti.UpperUnitriangularGroup.isConjPowModulus_superdiagonalSubgroup_two`: `p` is a modulus
@@ -161,7 +158,7 @@ variable [CharP R 3]
 
 /-- **The fourth power in characteristic three.** For `Q` in the derived subgroup `U^2` of
 `U₇(R)` over a ring of characteristic three, `Q ^ 4 = Q + Q₀₂ Q₂₄ Q₄₆ E₀₆`. -/
-theorem coe_pow_four_eq_add_single {Q : upperUnitriangularGroup (Fin 7) R}
+private theorem coe_pow_four_eq_add_single {Q : upperUnitriangularGroup (Fin 7) R}
     (hQ : Q ∈ superdiagonalSubgroup 2) :
     (((Q ^ 4 : upperUnitriangularGroup (Fin 7) R) : GL (Fin 7) R) : Matrix (Fin 7) (Fin 7) R) =
       ((Q : GL (Fin 7) R) : Matrix (Fin 7) (Fin 7) R) + single 0 6
@@ -221,7 +218,7 @@ private theorem one_add_single_mul_add_single {G : Matrix (Fin 7) (Fin 7) R}
 
 /-- **The transvection that undoes the fourth power.** For `Q` in the derived subgroup `U^2` of
 `U₇(R)` over a ring of characteristic three, conjugating `Q ^ 4` by `e₂₆(Q₂₄ Q₄₆)` gives `Q`. -/
-theorem transvection_mul_pow_four_mul_inv {Q : upperUnitriangularGroup (Fin 7) R}
+private theorem transvection_mul_pow_four_mul_inv {Q : upperUnitriangularGroup (Fin 7) R}
     (hQ : Q ∈ superdiagonalSubgroup 2) :
     transvection (show (2 : Fin 7) < 6 by decide)
         ((Q : GL (Fin 7) R) 2 4 * (Q : GL (Fin 7) R) 4 6) * Q ^ 4 *
