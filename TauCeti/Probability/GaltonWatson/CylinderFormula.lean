@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Plane.SubtreesAtDepth
-public import TauCeti.Probability.GaltonWatson.ConditionedTree
+public import TauCeti.Probability.GaltonWatson.ConditionedTree.Basic
 public import TauCeti.Topology.Instances.CantorSpace
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.ProductMeasure

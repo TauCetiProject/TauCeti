@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Bernoulli
-public import TauCeti.Probability.GaltonWatson.ConditionedTree
+public import TauCeti.Probability.GaltonWatson.ConditionedTree.Basic
 import TauCeti.Topology.UnitInterval.Half
 
 /-!

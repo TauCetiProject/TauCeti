@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.GaltonWatson.ConditionedTree
+public import TauCeti.Probability.GaltonWatson.ConditionedTree.Basic
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.GaltonWatson.TailBounds
 import TauCeti.Probability.ProductMeasure
