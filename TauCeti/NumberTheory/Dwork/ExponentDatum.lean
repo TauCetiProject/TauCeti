@@ -248,8 +248,8 @@ theorem zero_notMem_indexSet : (0 : ZMod N) ∉ D.indexSet := by
 
 /-- **The index-set product identity of a zero-shaped datum.** For a zero-shaped datum of rank `n`
 with index set `B` and every `b ∈ ℤ/Nℤ`,
-`∏_j f(a_j + b) · ∏_{b' ∈ B} f(b - b') = f(b)^n · ∏_u f(u)`. With `f` a Gauss sum indexed by
-`ℤ/Nℤ` this computes the Frobenius determinant of a Dwork motive. -/
+`∏_j f(a_j + b) · ∏_{b' ∈ B} f(b - b') = f(b)^n · ∏_u f(u)`. Multiplied over `b ∈ B`, with `f`
+Qian's normalised Gauss sum, this gives `TauCeti.Dwork.zeroShaped_gauss_product`. -/
 theorem prod_add_mul_prod_indexSet_sub {M : Type*} [CommMonoid M] (f : ZMod N → M)
     (b : ZMod N) :
     (∏ j, f (D.a j + b)) * ∏ b' ∈ D.indexSet, f (b - b') = f b ^ n * ∏ u, f u := by
