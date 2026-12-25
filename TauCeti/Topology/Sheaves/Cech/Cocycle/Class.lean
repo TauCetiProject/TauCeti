@@ -109,10 +109,8 @@ theorem exists_d₀₁_eq_cochainsMap₁_of_toCechCohomology_eq_zero
   let D := (cechCohomologyDiagram (ModuleCat.{max u v} R) PointOpenCover.toFormalCoproduct
     (fun _ _ h ↦ h) 1).flip.obj P
   have ha : colimit.ι D V₀ (toHomology P V₀.opens (cocyclesMap₁ φ₀ c)) = 0 := by
-    rw [← homologyMap_cechComplexMap_comp_toCechCohomology_app _ _ φ₀ hU V₀.isOpenCover,
-      ConcreteCategory.comp_apply, toCechCohomology_opens, cechCohomologyι_app] at h
-    rw [toHomology_cocyclesMap₁]
-    exact h
+    rwa [← toCechCohomology_toHomology_cocyclesMap₁ φ₀ hU V₀.isOpenCover, toCechCohomology_opens,
+      cechCohomologyι_app] at h
   -- the forgetful functor preserves the filtered colimit over the point-neighbourhood covers
   have := preservesFilteredColimitsOfSize_shrink.{u, v, u, v} (forget (ModuleCat.{max u v} R))
   obtain ⟨V, ψ, hψ⟩ := Concrete.colimit_rep_eq_zero.{v, u} R D V₀ _ ha
@@ -225,8 +223,8 @@ theorem map_cechCohomology_one_surjective_of_mem_codiscrete
   obtain ⟨b, hb⟩ := exists_cocyclesMap₁OfHom_eq α (U := W.opens)
     (fun x y hxy O hO ↦ hα O (subset_trans hO (hW x y hxy))) (cocyclesMap₁ φ c)
   refine ⟨(toCechCohomology _ 1 W.opens W.isOpenCover).app P (toHomology P W.opens b), ?_⟩
-  rw [← homologyMap_cechComplexMap_comp_toCechCohomology_app _ _ φ V.isOpenCover W.isOpenCover,
-    ConcreteCategory.comp_apply, ← toHomology_cocyclesMap₁, ← hb, toHomology_cocyclesMap₁OfHom]
+  rw [← toCechCohomology_toHomology_cocyclesMap₁ φ V.isOpenCover W.isOpenCover, ← hb,
+    toHomology_cocyclesMap₁OfHom]
   exact (NatTrans.naturality_apply (toCechCohomology _ 1 W.opens W.isOpenCover) α _).symm
 
 end TauCeti.Topology.CechOne

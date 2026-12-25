@@ -75,7 +75,7 @@ theorem eventually_dbarSmoothL_surjective_iteratedPointTwist (p : X) :
   filter_upwards
     [eventually_subsingleton_holomorphicSectionCechCohomology_one_iteratedPointTwist_of_finite
       F V p] with n hn
-  exact (dbarSmoothL_surjective_iff_subsingleton _ _).2 hn
+  exact (dbarSmoothL_surjective_iff_subsingleton_holomorphicSectionCechCohomology_one _ _).2 hn
 
 /-- **Every form is exact in a high twist by an effective divisor.** Let `V` be a holomorphic vector
 bundle of finite rank on a compact connected Riemann surface, and `D` a nonzero effective divisor.
@@ -90,7 +90,8 @@ theorem eventually_dbarSmoothL_surjective_tensor_divisorCore {D : Multiset X} (h
   filter_upwards
     [eventually_subsingleton_holomorphicSectionCechCohomology_one_tensor_divisorCore F V hD]
     with n hn d hd _ _
-  exact (dbarSmoothL_surjective_iff_subsingleton _ _).2 (hn d hd)
+  exact (dbarSmoothL_surjective_iff_subsingleton_holomorphicSectionCechCohomology_one _ _).2
+    (hn d hd)
 
 end Connected
 
@@ -127,7 +128,8 @@ theorem eventually_dbarSmoothL_surjective_tensor_divisorCore_sigma
   filter_upwards
     [eventually_subsingleton_holomorphicSectionCechCohomology_one_tensor_divisorCore_sigma
       F E hpos] with n hn d hd _ _ i
-  exact (dbarSmoothL_surjective_iff_subsingleton _ _).2 (hn d hd i)
+  exact (dbarSmoothL_surjective_iff_subsingleton_holomorphicSectionCechCohomology_one _ _).2
+    (hn d hd i)
 
 end Sigma
 

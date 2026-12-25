@@ -40,7 +40,8 @@ In particular `H¹(X, 𝒪(V))` vanishes exactly when every smooth `(0,1)`-form 
   which corresponds to it, on any open cover.
 * `TauCeti.dolbeaultMap_eq_zero_iff`: the class of a form vanishes exactly when the form is `∂bar`
   of a smooth section.
-* `TauCeti.dbarSmoothL_surjective_iff_subsingleton`: `∂bar` is onto exactly when `H¹(X, 𝒪(V)) = 0`.
+* `TauCeti.dbarSmoothL_surjective_iff_subsingleton_holomorphicSectionCechCohomology_one`: `∂bar` is
+  onto exactly when `H¹(X, 𝒪(V)) = 0`.
 * `TauCeti.finite_cechCohomology_one_of_finite_quotient_range_dbarSmoothL`: if the cokernel of
   `∂bar` on smooth sections is finite-dimensional, so is `H¹(X, 𝒪(V))`.
 
@@ -206,7 +207,7 @@ theorem dolbeaultEquiv_symm_eq_of_mem_cechDolbeault (hU : IsOpenCover U)
 variable (F V) in
 /-- **Vanishing in Dolbeault form.** `H¹(X, 𝒪(V)) = 0` exactly when every smooth `(0,1)`-form with
 values in `V` is `∂bar` of a smooth section of `V`. -/
-theorem dbarSmoothL_surjective_iff_subsingleton :
+theorem dbarSmoothL_surjective_iff_subsingleton_holomorphicSectionCechCohomology_one :
     Function.Surjective (dbarSmoothL F V) ↔
       Subsingleton (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1) := by
   rw [← (dolbeaultEquiv F V).toEquiv.subsingleton_congr, Submodule.Quotient.subsingleton_iff,
