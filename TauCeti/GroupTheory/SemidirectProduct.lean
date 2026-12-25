@@ -56,6 +56,7 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
 * `TauCeti.inl_mul_inl_mul_inr_mul_inv`: conjugating `inl a * inr g` by `inl x` replaces
   `a` by `x * a * (φ g x)⁻¹`; `TauCeti.inl_mul_inl_mul_inr_mul_inv_eq_of_eq` reads it backwards.
 * `SemidirectProduct.conj_inl_mk`: the conjugate of `(n, s)` by `g` in `N`, in coordinates.
+* `SemidirectProduct.conj_inl_left`: the coordinate in `N` of a conjugate by `g` in `N`.
 * `SemidirectProduct.conj_inl_right` and `SemidirectProduct.conj_inl_left_of_one`: the two
   coordinates of such a conjugate.
 * `SemidirectProduct.inl_left_of_right_eq_one`: recover an element with trivial acting coordinate.
@@ -888,12 +889,17 @@ theorem conj_inl_right {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} 
     (y : N ⋊[φ] Q) : (MulAut.conj (inl g) y).right = y.right := by
   simp
 
+/-- The coordinate in `N` of the conjugate of `y` by an element `g` of `N`. -/
+theorem conj_inl_left {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} (g : N)
+    (y : N ⋊[φ] Q) : (MulAut.conj (inl g) y).left = g * y.left * φ y.right g⁻¹ := by
+  simp
+
 /-- When the action is trivial, conjugation by an element of `N` conjugates the coordinate in
 `N`. -/
 theorem conj_inl_left_of_one {N Q : Type*} [Group N] [Group Q] (g : N)
     (y : N ⋊[(1 : Q →* MulAut N)] Q) :
     (MulAut.conj (inl g) y).left = g * y.left * g⁻¹ := by
-  simp
+  simp [conj_inl_left]
 
 /-- The first coordinate of `x ^ n` is the twisted norm `a * φ g a * ⋯ * (φ g)^(n - 1) a` for
 `x = (a, g)`. -/

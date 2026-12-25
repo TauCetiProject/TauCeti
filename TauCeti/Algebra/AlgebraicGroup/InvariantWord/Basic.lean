@@ -33,7 +33,7 @@ homomorphisms on invariant functions.
 * `TauCeti.InvariantWordAlgebra.points`: the functor of points of the semidirect product.
 * `TauCeti.InvariantWordAlgebra.points_map_left` and
   `TauCeti.InvariantWordAlgebra.points_map_right`: its maps in coordinates.
-* `TauCeti.InvariantWordAlgebra.map_one_naturality`: the trivial action is natural.
+* `TauCeti.InvariantWordAlgebra.map_one_apply`: the trivial action is natural.
 * `TauCeti.InvariantWordAlgebra.naturalInvariants`: the algebra of natural functions on a family of
   types that are invariant under given operations.
 * `TauCeti.InvariantWordAlgebra.invariants`: the algebra of natural functions on tuples that are
@@ -78,9 +78,9 @@ variable (N : CommAlgCat.{a} k ⥤ GrpCat.{b})
 
 namespace InvariantWordAlgebra
 
-/-- The trivial actions of `Q` on the groups of points are natural in the value algebra. -/
-theorem map_one_naturality ⦃R T : CommAlgCat.{a} k⦄ (a : R ⟶ T) (q : Q) (n : N.obj R) :
-    N.map a ((1 : Q →* MulAut (N.obj R)) q n) = (1 : Q →* MulAut (N.obj T)) q (N.map a n) := by
+/-- The trivial action on a group-valued functor is natural in the coefficient algebra. -/
+theorem map_one_apply ⦃R T : CommAlgCat.{a} k⦄ (f : R ⟶ T) (s : Q) (x : N.obj R) :
+    N.map f ((1 : Q →* MulAut (N.obj R)) s x) = (1 : Q →* MulAut (N.obj T)) s (N.map f x) := by
   simp
 
 end InvariantWordAlgebra
