@@ -62,10 +62,10 @@ Eisenstein series through their constant terms.
   representative, and collapse to `qExpansion 1` at level one.
 * `ModularForm.qExpansionAt_diamondOp`: diamond operators act on the `q`-expansions at the
   cusps by left multiplication of cusp representatives.
-* `ModularForm.exists_qExpansion_translate_eq_expand_qExpansionAt`: at a positive strict period `h` of
-  the cusp, the expansion of `f ∣ γ` is `ModularForm.qExpansionAt γ f` in the variable `q ^ m`,
-  where `m` is `h` divided by the width of the cusp. On a group containing `Γ(N)` this compares
-  the expansions at all cusps at the one common period `N`.
+* `ModularForm.exists_qExpansion_translate_eq_expand_qExpansionAt`: at a positive strict period
+  `h` of the cusp, the expansion of `f ∣ γ` is `ModularForm.qExpansionAt γ f` in the
+  variable `q ^ m`, where `m` is `h` divided by the width of the cusp. On a group containing
+  `Γ(N)`, this compares the expansions at all cusps at the one common period `N`.
 * `ModularForm.hasSum_qExpansion_translate`: on a group containing `Γ(N)`, `f ∣ γ` is the sum of
   its `q`-expansion of period `N`, a power series in `q^{1/N}`, for every `γ ∈ SL₂(ℤ)`.
 * `ModularForm.exists_qExpansionAt_restrict_eq_expand`: for `Γ' ≤ Γ` the strict width at a cusp
