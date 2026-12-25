@@ -18,12 +18,12 @@ translates by representatives of `G ⧸ U`. The subgroup `U` need not be normal.
 
 ## Main definitions
 
-* `TauCeti.ContCohomology.mem_H1ConjInvariants_subgroupOf_iff`: the classes in the domain of the
-  norm are those whose images in `H¹(N, M)` are fixed by `U`.
 * `TauCeti.ContCohomology.h1ConjInvariantsNorm`: the norm `H¹(N, M)^U → H¹(N, M)^G`.
 
 ## Main statements
 
+* `TauCeti.ContCohomology.mem_H1ConjInvariants_subgroupOf_iff`: the classes in the domain of the
+  norm are those whose images in `H¹(N, M)` are fixed by `U`.
 * `TauCeti.ContCohomology.coe_h1ConjInvariantsNorm`: the norm is the sum of the translates, for
   every system of representatives of `G ⧸ U`.
 -/

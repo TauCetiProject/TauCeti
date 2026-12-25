@@ -45,7 +45,8 @@ it is `γ * s` and `s⁻¹ * γ` respectively. For a normal subgroup contained i
 word of an element of that normal subgroup at any coset is its conjugate by the representative
 (`TauCeti.lWord_of_mem_of_normal`); more generally, so is the word of any element whose
 conjugates all lie in the given subgroup (`TauCeti.lWord_eq_conj_of_forall_conj_mem`). At a
-transversal, such a word lies in the normal subgroup (`TauCeti.mk_lWord_mem_subgroupOf`).
+transversal, the word of an element of a normal subgroup `N ≤ U` lies in `N.subgroupOf U`
+(`TauCeti.mk_lWord_mem_subgroupOf`).
 A homomorphism inducing a map of coset spaces carries the word of a transversal to the word of
 any transversal extending its image (`TauCeti.lWord_map`).
 Continuity of `γ ↦ ℓᵗ_u(γ)` for

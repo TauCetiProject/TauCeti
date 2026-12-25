@@ -241,10 +241,11 @@ and let `M` be a discrete `G`-module. For `H = G ⧸ N` and the image `H'` of `U
 `cor ∘ tg_{H'} = tg_H ∘ N_{H/H'}` on `H¹(N, M)^{H'}`. The subgroup `U` need not be normal. It is
 compact and of finite index because it is open in a compact group. -/
 theorem explicitCor2_transgression [CompactSpace G] [TotallyDisconnectedSpace G]
-    [DiscreteTopology M] [hN : IsClosed (N : Set G)] (y : H1ConjInvariants U M (N.subgroupOf U)) :
+    [DiscreteTopology M] (hN : IsClosed (N : Set G)) (y : H1ConjInvariants U M (N.subgroupOf U)) :
     haveI : CompactSpace U := isCompact_iff_compactSpace.1 (U.isClosed_of_isOpen hU).isCompact
     haveI : Finite (G ⧸ U) := U.quotient_finite_of_isOpen hU
     haveI : U.FiniteIndex := U.finiteIndex_of_finite_quotient
+    haveI : IsClosed (N : Set G) := hN
     explicitCor2 (G ⧸ N) (FixedPoints.addSubgroup N M) (U.map (QuotientGroup.mk' N))
         (QuotientGroup.isOpenMap_coe _ hU)
         (h2QuotientSubgroupOfEquiv G M N hNU (N.quotientSubgroupOfEquivMapOfCompactSpace U)
@@ -254,6 +255,7 @@ theorem explicitCor2_transgression [CompactSpace G] [TotallyDisconnectedSpace G]
   have : CompactSpace U := isCompact_iff_compactSpace.1 (U.isClosed_of_isOpen hU).isCompact
   have : Finite (G ⧸ U) := U.quotient_finite_of_isOpen hU
   have : U.FiniteIndex := U.finiteIndex_of_finite_quotient
+  have : IsClosed (N : Set G) := hN
   have h := transgression_def U M (N.subgroupOf U) (hN.preimage continuous_subtypeVal)
   exact (congrArg _ (congrArg _ (DFunLike.congr_fun h y))).trans <|
     (explicitCor2_transgressionOfLifts G M N hNU hU _ _ _ _ y).trans
