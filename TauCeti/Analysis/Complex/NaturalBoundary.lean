@@ -13,6 +13,7 @@ import TauCeti.Analysis.Complex.PrescribedZeros
 import TauCeti.Analysis.Meromorphic.Identity
 import TauCeti.Analysis.Meromorphic.IsolatedZeros
 import TauCeti.Analysis.Normed.Module.BoundaryAccumulation
+import TauCeti.Topology.Codiscrete
 import TauCeti.Topology.ConnectedComponents
 
 /-!
@@ -124,8 +125,8 @@ the open set `Ω` than every point outside `Ω` does, and let `f` have a zero or
 nonzero order at every point of `S`. Then `f` has a natural boundary along the boundary of `Ω`:
 the points of `S` accumulate at each `ξ ∉ Ω` inside every local branch of `Ω` at `ξ`, while the
 zeros and poles of a function meromorphic at `ξ` do not. -/
-theorem HasNaturalBoundary.of_forall_exists_dist_lt [CompleteSpace E] {f : ℂ → E} {Ω S : Set ℂ}
-    (hΩ : IsOpen Ω) (hS : ∀ x ∈ Ω, ∃ y ∈ S, ∀ ξ ∉ Ω, dist x y < dist x ξ)
+theorem HasNaturalBoundary.of_forall_exists_dist_lt {f : ℂ → E} {Ω S : Set ℂ} (hΩ : IsOpen Ω)
+    (hS : ∀ x ∈ Ω, ∃ y ∈ S, ∀ ξ ∉ Ω, dist x y < dist x ξ)
     (hfS₀ : ∀ y ∈ S, meromorphicOrderAt f y ≠ 0) (hfS : ∀ y ∈ S, meromorphicOrderAt f y ≠ ⊤) :
     HasNaturalBoundary f Ω := by
   intro ξ hξ U hU hξU z hz F hF hFf
@@ -135,9 +136,7 @@ theorem HasNaturalBoundary.of_forall_exists_dist_lt [CompleteSpace E] {f : ℂ �
         hF.eventually_meromorphicOrderAt_eq_zero_or_top).exists
   -- The local branch is open, so `F` and `f` have the same punctured germ at `y`.
   have hC : IsOpen (connectedComponentIn (U ∩ Ω) z) := (hU.inter hΩ).connectedComponentIn
-  have hFfy : F =ᶠ[𝓝[≠] y] f := by
-    filter_upwards [eventuallyEq_codiscreteWithin_iff_forall_eventually_nhdsNE.mp hFf y hyC,
-      nhdsWithin_le_nhds (hC.mem_nhds hyC)] with w hw hwC using hw hwC
+  have hFfy : F =ᶠ[𝓝[≠] y] f := hFf.filter_mono (nhdsNE_le_codiscreteWithin (hC.mem_nhds hyC))
   rw [meromorphicOrderAt_congr hFfy] at hy
   exact hy.elim (hfS₀ y hyS) (hfS y hyS)
 
