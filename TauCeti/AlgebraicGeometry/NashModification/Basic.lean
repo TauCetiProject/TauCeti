@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
@@ -336,8 +337,7 @@ theorem nashModificationι_eq_nashModificationToBase_comp :
 any open `U` is a closed immersion. -/
 theorem isClosedImmersion_nashModificationToBase_of_section :
     IsClosedImmersion (nashModificationToBase F r U hF hr) := by
-  have : IsClosedImmersion (s ≫ grassmannianToBase F r) := by rw [hs]; infer_instance
-  have : IsClosedImmersion s := .of_comp s (grassmannianToBase F r)
+  have := s.isClosedImmersion_of_comp_eq_id hs
   have : IsClosedImmersion (nashModificationToBase F r U hF hr ≫ s) := by
     rw [← nashModificationι_eq_nashModificationToBase_comp F r U hF hr hs]
     infer_instance
