@@ -159,7 +159,7 @@ theorem closure_pointValue_translationStabilizer_subset {Z : Set G.left} (hZ : I
   refine closure_minimal ?_ (hZ.preimage (GrpObj.mulRight x).hom.left.continuous)
   rintro _ ⟨h, hh, rfl⟩
   rw [SetLike.mem_coe, mem_translationStabilizer_iff] at hh
-  rw [Set.mem_preimage, Over.mulRight_apply_pointValue]
+  rw [Set.mem_preimage, ← Over.Hom.leftTranslation_apply_point, leftTranslation_hom]
   rw [← hh] at hx
   exact hx
 
@@ -211,7 +211,7 @@ private theorem mapsTo_mulLeft_of_pointValue_mem_closure [LocallyOfFiniteType G.
     let x := RationalPoint.pointOfClosedPoint (A := G) c hc
     have hx : Over.pointValue x = c := RationalPoint.pointOfClosedPoint_apply c hc _
     have h := closure_pointValue_translationStabilizer_subset hZ (hx ▸ hcZ) hg
-    rw [Set.mem_preimage, Over.mulRight_apply_pointValue] at h
+    rw [Set.mem_preimage, ← Over.Hom.leftTranslation_apply_point, leftTranslation_hom] at h
     rw [← hx]
     exact h
   have h := closure_minimal hpre (hZ.preimage (MonObj.mulLeft g).left.continuous)
