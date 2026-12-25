@@ -9,9 +9,7 @@ public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.IndependentSeries.PartialSum
 public import TauCeti.Probability.Process.Filtration.Draw
-import Mathlib.Probability.ConditionalExpectation
 import TauCeti.Probability.Independence.Basic
-import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Martingale.Difference.Series
 import TauCeti.Probability.Martingale.MaximalInequality.Basic
 
@@ -37,7 +35,7 @@ public section
 
 open MeasureTheory ProbabilityTheory Finset
 open TauCeti.Probability (partialSum partialSum_apply ae_forall_le_partialSum_eq memLp_partialSum
-  drawFiltration drawFiltration_eq_comap measurable_drawFiltration)
+  drawFiltration measurable_drawFiltration)
 
 namespace ProbabilityTheory.iIndepFun
 
@@ -55,13 +53,8 @@ theorem martingale_partialSum {E : Type*} [NormedAddCommGroup E] [NormedSpace �
     measurable_drawFiltration hXm i.lt_succ_self
   rw [show partialSum X = fun k ω ↦ ∑ i ∈ range k, X i ω from
     funext fun k ↦ funext (partialSum_apply X k)]
-  refine TauCeti.MeasureTheory.martingale_sum_range (fun i ↦ (hX' i).stronglyMeasurable) hX
-    fun i ↦ ?_
-  have hindep : Indep (.comap (X i) inferInstance) (drawFiltration X hXm i) μ := by
-    rw [drawFiltration_eq_comap]
-    exact (hind.indepFun_prefix hXm i).symm
-  exact (condExp_indep_eq (hXm i).comap_le ((drawFiltration X hXm).le i)
-    (comap_measurable (X i)).stronglyMeasurable hindep).trans (.of_eq (funext fun _ ↦ hmean i))
+  exact TauCeti.MeasureTheory.martingale_sum_range (fun i ↦ (hX' i).stronglyMeasurable) hX
+    fun i ↦ (hind.condExp_drawFiltration_ae_eq hXm le_rfl).trans (.of_eq (funext fun _ ↦ hmean i))
 
 /-- Kolmogorov's maximal inequality for measurable random variables. -/
 private theorem measureReal_exists_le_abs_partialSum_le_of_measurable {X : ℕ → Ω → ℝ}
