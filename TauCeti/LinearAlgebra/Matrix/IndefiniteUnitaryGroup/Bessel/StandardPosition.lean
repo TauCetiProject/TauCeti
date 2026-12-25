@@ -234,7 +234,7 @@ private theorem sub_one_apply_eq_zero_of_mem_besselU (hu : u ∈ besselU ϱ T)
 /-- For `u` in the unipotent Bessel group, `u - 1` maps each `x_i` into the span of the `e_a`. -/
 theorem sub_one_mul_besselInclusionMatrix_of_mem_besselU (hu : u ∈ besselU ϱ T) :
     (⌜u⌝ - 1) * besselInclusionMatrix =
-      (besselFrameMatrix (ϱ := ϱ) (κ := κ)).submatrix id Fin.castSucc *
+      besselIsotropicFrameMatrix (ϱ := ϱ) (κ := κ) *
         Matrix.of fun a i ↦ (⌜u⌝ - 1) (Sum.inl a) (Sum.inr (Sum.inl (Sum.inl i))) := by
   ext (a | i) j
   · simp [Matrix.mul_apply]
@@ -273,7 +273,8 @@ theorem lowersFlag_and_inducesModFlag_besselFrameMatrix (hw : w ∈ besselU ϱ (
         Matrix.mul_zero], by simp⟩
   obtain ⟨C, hC⟩ : ∃ C, ⌜w⌝ * besselInclusionMatrix - besselInclusionMatrix =
       (besselFrameMatrix (ϱ := ϱ) (κ := κ)).submatrix id Fin.castSucc * C :=
-    ⟨_, by rw [← sub_one_mul_besselInclusionMatrix_of_mem_besselU hw, Matrix.sub_mul,
+    ⟨_, by rw [← besselIsotropicFrameMatrix_eq_submatrix,
+      ← sub_one_mul_besselInclusionMatrix_of_mem_besselU hw, Matrix.sub_mul,
       Matrix.one_mul]⟩
   refine ⟨by simpa using (lowersFlag_besselFrameMatrix_of_mem_besselU hw).mul_sub_one hι,
     inducesModFlag_iff.mpr ⟨C * (h : Matrix κ κ R), ?_⟩⟩
