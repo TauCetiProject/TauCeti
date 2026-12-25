@@ -6,7 +6,9 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.MonoidScheme
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
+import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Basic
 
 /-!
 # Pullback of the translation-invariant rigidified Picard functor
@@ -95,6 +97,31 @@ theorem rigidifiedPicardZeroFunctorPullback_ι_app (f : G ⟶ H) [IsMonHom f]
   exact ConcreteCategory.congr_hom
     (NatTrans.congr_app (f.rigidifiedPicardZeroFunctorPullback_comp_ι) T) a
 
+/-- The line-bundle class underlying rigidified `Pic⁰` pullback is the ordinary pullback
+along the induced map of families. -/
+theorem toLineBundleClass_rigidifiedPicardZeroFunctorPullback_app (f : G ⟶ H) [IsMonHom f]
+    (T : (Over S)ᵒᵖ) (a : (rigidifiedPicardZeroFunctor H).obj T) :
+    RigidifiedLineBundleClass.toLineBundleClass
+        ((rigidifiedPicardZeroFunctorι G).app T ((f.rigidifiedPicardZeroFunctorPullback).app T a)) =
+      LineBundleClass.pullback (Over.pullbackLeftMap T.unop.hom f)
+        (RigidifiedLineBundleClass.toLineBundleClass
+          ((rigidifiedPicardZeroFunctorι H).app T a)) := by
+  -- The functor object unfolds to rigidified classes at default transparency. Compose
+  -- the equations as terms so the ascription can use that unfolding.
+  apply Eq.trans (congrArg RigidifiedLineBundleClass.toLineBundleClass
+    (rigidifiedPicardZeroFunctorPullback_ι_app f T a))
+  let a' : RigidifiedLineBundleClass
+      (baseChangeSection H.hom η[H].left (η[H].w.trans Over.tensorUnit_hom) T.unop) :=
+    (rigidifiedPicardZeroFunctorι H).app T a
+  apply Eq.trans (congrArg RigidifiedLineBundleClass.toLineBundleClass
+    (rigidifiedPicardFunctorPullback_app_apply
+      (η[G].w.trans Over.tensorUnit_hom) (η[H].w.trans Over.tensorUnit_hom)
+      f (Over.one_hom_left f) T a'))
+  have hmap : (T.unop ◁ f).left = Over.pullbackLeftMap T.unop.hom f := by
+    apply pullback.hom_ext <;> simp
+  rw [← hmap]
+  exact RigidifiedLineBundleClass.toLineBundleClass_pullback _ a'
+
 /-- Pullback along the identity acts identically on translation-invariant rigidified classes. -/
 @[simp]
 theorem rigidifiedPicardZeroFunctorPullback_id :
@@ -114,6 +141,40 @@ theorem rigidifiedPicardZeroFunctorPullback_comp {J : Over S} [MonObj J]
   exact congrArg (rigidifiedPicardZeroFunctorι J ≫ ·)
     (rigidifiedPicardFunctorPullback_comp _ _ _ f g
       (Over.one_hom_left f) (Over.one_hom_left g))
+
+/-- Applying two rigidified `Pic⁰` pullbacks successively pulls back along their composite. -/
+@[simp]
+theorem rigidifiedPicardZeroFunctorPullback_comp_app {J : Over S} [MonObj J]
+    (f : G ⟶ H) (g : H ⟶ J) [IsMonHom f] [IsMonHom g]
+    (T : (Over S)ᵒᵖ) (a : (rigidifiedPicardZeroFunctor J).obj T) :
+    f.rigidifiedPicardZeroFunctorPullback.app T
+        (g.rigidifiedPicardZeroFunctorPullback.app T a) =
+      (f ≫ g).rigidifiedPicardZeroFunctorPullback.app T a := by
+  rw [rigidifiedPicardZeroFunctorPullback_comp, NatTrans.comp_app, ConcreteCategory.comp_apply]
+
+open scoped CategoryTheory.MonObj in
+/-- Pullback along the unit-valued map gives the trivial rigidified `Pic⁰` class. -/
+@[simp]
+theorem rigidifiedPicardZeroFunctorPullback_one_app (T : (Over S)ᵒᵖ)
+    (a : (rigidifiedPicardZeroFunctor H).obj T) :
+    (Over.Hom.rigidifiedPicardZeroFunctorPullback (1 : G ⟶ H)).app T a = 1 := by
+  apply rigidifiedPicardZeroFunctorι_app_injective G T
+  rw [map_one]
+  apply RigidifiedLineBundleClass.toLineBundleClass_injective_of_comp_eq_id
+    (baseChangeSection_fst G.hom η[G].left _ T.unop)
+  -- Compose the class equations as terms: the functor object unfolds at default transparency.
+  refine (toLineBundleClass_rigidifiedPicardZeroFunctorPullback_app (1 : G ⟶ H) T a).trans ?_
+  refine Eq.trans ?_ RigidifiedLineBundleClass.toLineBundleClass_one.symm
+  let a' : RigidifiedLineBundleClass
+      (baseChangeSection H.hom η[H].left (η[H].w.trans Over.tensorUnit_hom) T.unop) :=
+    (rigidifiedPicardZeroFunctorι H).app T a
+  have hunit : LineBundleClass.pullback η[Over.mk (pullback.fst T.unop.hom H.hom)].left
+      a'.toLineBundleClass = 1 :=
+    RigidifiedLineBundleClass.lineBundleClassPullback_toLineBundleClass_eq_one a'
+  change LineBundleClass.pullback (Over.pullbackLeftMap T.unop.hom (1 : G ⟶ H))
+    a'.toLineBundleClass = 1
+  rw [← Over.pullbackLeftHom_left, Over.pullbackLeftHom_one]
+  exact LineBundleClass.pullback_one_point hunit
 
 end
 
