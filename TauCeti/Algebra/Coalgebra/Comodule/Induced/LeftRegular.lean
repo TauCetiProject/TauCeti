@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.LeftRegular
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.HopfAlgebra.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Map
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -614,11 +615,6 @@ theorem eq_zero_of_rightWeightSubcomodule_eq_bot {χ : GroupLike R K} {q : H →
     rw [h] at hf'
     exact Subcomodule.mem_bot.mp hf'
   -- By flatness it stays injective on `M ⊗ H`, where it kills the coaction of `m`.
-  have key (s : M ⊗[R] H) : ((TensorProduct.mk R H K).flip χ).lTensor M s =
-      TensorProduct.assoc R M H K (s ⊗ₜ[R] (χ : K)) := by
-    induction s using TensorProduct.inductionOn with
-    | tmul a b => simp
-    | add x y hx hy => simp only [map_add, hx, hy, TensorProduct.add_tmul]
   refine coact_eq_zero.mp
     (Module.Flat.lTensor_preserves_injective_linearMap (M := M) D hD ?_)
   have hc := lTensor_map_comp_comul_rTensor_coact (R := R) (C := H)
@@ -626,7 +622,8 @@ theorem eq_zero_of_rightWeightSubcomodule_eq_bot {χ : GroupLike R K} {q : H →
   simp only [LinearMap.rTensor_id, LinearMap.id_apply, TensorProduct.map_id, LinearMap.id_comp]
     at hc
   rw [hm, LinearMap.rTensor_tmul, ← LinearMap.lTensor_def] at hc
-  rw [map_zero, LinearMap.lTensor_sub, LinearMap.sub_apply, hc, key, sub_self]
+  rw [map_zero, LinearMap.lTensor_sub, LinearMap.sub_apply, hc, TensorProduct.lTensor_flip_mk,
+    sub_self]
 
 end Vanishing
 

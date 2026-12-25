@@ -26,11 +26,15 @@ For a finite basis `(eᵢ)`, expanding the coaction in that basis gives the fami
 
 Both formulas are basic facts about matrix coefficients; the finite-basis expansion is what
 makes the coefficient submodule of a finite free comodule stable under comultiplication in
-`TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Subcoalgebra`.
+`TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Subcoalgebra`. The first formula is also
+stated on the tensor product `M* ⊗ M`, with a linear map `f` applied to the second factor of the
+comultiplication.
 
 ## Main declarations
 
 * `TauCeti.Comodule.comul_matrixCoefficient`: the basis-free comultiplication formula.
+* `TauCeti.Comodule.lTensor_comul_matrixCoefficientTensor`: the comultiplication of a matrix
+  coefficient, with `f` applied to the second factor, in terms of the coaction on the vector.
 * `TauCeti.Comodule.comul_matrixCoefficient_eq_sum`: its expansion in a finite basis.
 * `TauCeti.Comodule.coact_eq_sum_basis_matrixCoefficient`: the expansion of the coaction itself
   in a finite basis.
@@ -100,6 +104,24 @@ theorem comul_matrixCoefficient (φ : Module.Dual R M) (m : M) :
           simp only [TensorProduct.lid_tensor, coassoc_simps]
     _ = _ := by
       simp only [coassoc_simps]
+
+/-- The comultiplication of a matrix coefficient, with a linear map `f` applied to its second
+factor, is the coefficient map applied to the coaction on the vector factor followed by `f`:
+`(id ⊗ f)(Δ c(φ, m)) = ∑ c(φ, m₍₀₎) ⊗ f(m₍₁₎)`. -/
+theorem lTensor_comul_matrixCoefficientTensor {D : Type*} [AddCommMonoid D] [Module R D]
+    (f : C →ₗ[R] D) (z : Module.Dual R M ⊗[R] M) :
+    f.lTensor C (Coalgebra.comul (matrixCoefficientTensor (R := R) (C := C) z)) =
+      (matrixCoefficientTensor (R := R) (C := C) (M := M)).rTensor D
+        ((TensorProduct.assoc R (Module.Dual R M) M D).symm
+          ((f.lTensor M ∘ₗ coact (R := R) (C := C)).lTensor (Module.Dual R M) z)) := by
+  induction z using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul φ m =>
+    rw [matrixCoefficientTensor_tmul, comul_matrixCoefficient, LinearMap.lTensor_tmul,
+      LinearMap.comp_apply]
+    induction coact (R := R) (C := C) m using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [map_add, TensorProduct.tmul_add, hx, hy]
+    | tmul m' c => simp
 
 omit [Coalgebra R C] [Comodule R C M] in
 private theorem tensor_eq_sum_basis_tmul {ι : Type x} [Fintype ι] (b : Basis ι R M) (x : M ⊗[R] C) :

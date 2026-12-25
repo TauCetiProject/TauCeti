@@ -80,6 +80,8 @@ No surjectivity is asserted when `GLₙ` is not linearly reductive.
   Peter–Weyl isomorphism.
 * `TauCeti.GeneralLinear.semiInvariantsPeterWeylEquiv`: the decomposition of the functions
   that are semi-invariant under right translation.
+* `TauCeti.GeneralLinear.semiInvariantsPeterWeylEquiv_symm_matrixCoefficient`: its inverse on a
+  matrix coefficient.
 
 ## References
 
@@ -248,5 +250,21 @@ theorem coe_semiInvariantsPeterWeylEquiv_apply
           (Module.Dual k (simpleSubcomodule k d))) x) := by
   rw [coe_peterWeylEquiv]
   exact Comodule.coe_matrixCoefficientSemiInvariantsEquiv_apply ..
+
+/-- The inverse decomposition of the semi-invariant functions on `GLₙ` sends the matrix
+coefficient of a functional `φ` on `L(d)` and a vector `v` of `S(d)` to `φ ⊗ v` in the summand of
+`L(d)`. -/
+@[simp]
+theorem semiInvariantsPeterWeylEquiv_symm_matrixCoefficient (d : DominantWeight n)
+    (φ : Module.Dual k (simpleSubcomodule k d)) (v : f.semiInvariants g (simpleSubcomodule k d))
+    (hc : Comodule.matrixCoefficient (C := coordinateHopfAlgebra k n) φ
+      (v : simpleSubcomodule k d) ∈ f.semiInvariants g (coordinateHopfAlgebra k n)) :
+    (semiInvariantsPeterWeylEquiv h f g).symm
+        ⟨Comodule.matrixCoefficient (C := coordinateHopfAlgebra k n) φ
+          (v : simpleSubcomodule k d), hc⟩ =
+      DirectSum.lof k (DominantWeight n)
+        (fun d ↦ Module.Dual k (simpleSubcomodule k d) ⊗[k]
+          f.semiInvariants g (simpleSubcomodule k d)) d (φ ⊗ₜ v) :=
+  Comodule.matrixCoefficientSemiInvariantsEquiv_symm_matrixCoefficient ..
 
 end TauCeti.GeneralLinear

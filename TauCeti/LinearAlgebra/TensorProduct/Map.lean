@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 
 /-!
@@ -22,6 +23,9 @@ A map `F` of Hom spaces that commutes with evaluation, `F f m' = g (f m)`, is tu
 (`TensorProduct.rTensor_lift_id_rTensor_mk`). These identities let one compute with
 elements of `Hom(M, P) ⊗ Q`, such as the values of a connection on a module of linear maps,
 pointwise in `m`.
+
+The file also records that tensoring the map `n ↦ n ⊗ p` on the left with `M` sends `z` to the
+reassociation of `z ⊗ p` (`TensorProduct.lTensor_flip_mk`).
 -/
 
 public section
@@ -78,5 +82,20 @@ theorem rTensor_lift_id_rTensor_mk (y : M ⊗[R] Q) (f : M →ₗ[R] P) :
   rw [← LinearMap.rTensor_comp_apply, h]
 
 end Evaluation
+
+section Associator
+
+variable {R M N P : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] [AddCommMonoid P] [Module R P]
+
+/-- Tensoring the map `n ↦ n ⊗ p` on the left with `M` sends `z : M ⊗ N` to the reassociation of
+`z ⊗ p`. -/
+theorem lTensor_flip_mk (z : M ⊗[R] N) (p : P) :
+    ((mk R N P).flip p).lTensor M z = TensorProduct.assoc R M N P (z ⊗ₜ[R] p) := by
+  induction z using TensorProduct.inductionOn with
+  | tmul m n => simp
+  | add x y hx hy => simp only [map_add, hx, hy, add_tmul]
+
+end Associator
 
 end TensorProduct

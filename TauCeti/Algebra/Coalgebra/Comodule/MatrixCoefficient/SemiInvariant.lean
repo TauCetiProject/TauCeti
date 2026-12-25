@@ -28,32 +28,39 @@ whose assembled coefficient map `⨁ᵢ Mᵢ* ⊗ Mᵢ → C` is injective, an e
 a semi-invariant coefficient function exactly when each component lies in the image of
 `Mᵢ* ⊗ Sᵢ`, where `Sᵢ` is the module of semi-invariant vectors of `Mᵢ`
 (`TauCeti.Comodule.directSumMatrixCoefficientTensor_mem_semiInvariants_iff`). When the coefficient
-map is bijective, as in the algebraic Peter–Weyl theorem for pairwise non-isomorphic simple
-comodules with scalar endomorphisms of a linearly reductive coalgebra over a field
-(`TauCeti.Coalgebra.IsLinearlyReductive.peterWeylEquivOfForallExistsEqSmulId`), this gives the
-decomposition
+map is bijective, as in the algebraic Peter–Weyl theorem for a complete family of pairwise
+non-isomorphic simple comodules with scalar endomorphisms of a linearly reductive coalgebra over a
+field (`TauCeti.Coalgebra.IsLinearlyReductive.peterWeylEquivOfForallExistsEqSmulId`), this gives
+the decomposition
 
 ```text
 ⨁ᵢ Mᵢ* ⊗ Sᵢ ≃ { c : C | (id ⊗ f)(Δ c) = c ⊗ g }
 ```
 
 of the semi-invariant functions (`TauCeti.Comodule.matrixCoefficientSemiInvariantsEquiv`). For a
-linearly reductive group `G` with simple representations `Vᵢ` and a closed subgroup `N` it reads
-`O(G)^N ≃ ⨁ᵢ Vᵢ* ⊗ Vᵢ^N`, for the invariants under right translation by `N`. When `f` is a
-morphism of coalgebras and `g = 1`, the semi-invariant vectors are the fixed vectors of the
-corestricted comodule (`LinearMap.semiInvariants_one_corestrict`).
+linearly reductive group `G` over a field whose simple representations have only scalar
+endomorphisms (automatic over an algebraically closed field), with `Vᵢ` representatives of all of
+them up to isomorphism, and a closed subgroup `N`, it reads `O(G)^N ≃ ⨁ᵢ Vᵢ* ⊗ Vᵢ^N`, for the
+invariants under right translation by `N`. When `f` is a morphism of coalgebras and `g = 1`, the
+semi-invariant vectors are the fixed vectors of the corestricted comodule
+(`LinearMap.semiInvariants_one_corestrict`).
 
-The statements hold over a commutative ring when `D` and the dual modules `Mᵢ*` are flat, which is
-automatic over a field.
+The statements hold over a commutative ring when the dual modules `Mᵢ*` are flat, which is
+automatic over a field. The criterion for an injective coefficient map also needs the map to stay
+injective after tensoring with `D`
+(`TauCeti.Comodule.directSumMatrixCoefficientTensor_mem_semiInvariants_iff_of_injective_rTensor`),
+as it does when `D` is flat. The decomposition for a bijective coefficient map needs no hypothesis
+on `D`.
 
 ## Main declarations
 
-* `TauCeti.Comodule.lTensor_comul_matrixCoefficientTensor`: the comultiplication of a matrix
-  coefficient, with `f` applied to the second factor, in terms of the coaction on the vector.
-* `TauCeti.Comodule.directSumMatrixCoefficientTensor_mem_semiInvariants_iff`: the coefficient
+* `TauCeti.Comodule.directSumMatrixCoefficientTensor_mem_semiInvariants_iff_of_injective_rTensor`
+  and `TauCeti.Comodule.directSumMatrixCoefficientTensor_mem_semiInvariants_iff`: the coefficient
   functions that are semi-invariant are those of the semi-invariant vectors.
 * `TauCeti.Comodule.matrixCoefficientSemiInvariantsEquiv`: the decomposition of the
   semi-invariant functions when the coefficient map is bijective.
+* `TauCeti.Comodule.matrixCoefficientSemiInvariantsEquiv_symm_matrixCoefficient`: its inverse on
+  a matrix coefficient.
 
 ## References
 
@@ -65,30 +72,6 @@ public noncomputable section
 open scoped TensorProduct DirectSum
 
 namespace TauCeti.Comodule
-
-section CommSemiring
-
-variable {R C D M : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C]
-  [AddCommMonoid D] [Module R D] [AddCommMonoid M] [Module R M] [Comodule R C M]
-
-/-- The comultiplication of a matrix coefficient, with a linear map `f` applied to its second
-factor, is the coefficient map applied to the coaction on the vector factor followed by `f`:
-`(id ⊗ f)(Δ c(φ, m)) = ∑ c(φ, m₍₀₎) ⊗ f(m₍₁₎)`. -/
-theorem lTensor_comul_matrixCoefficientTensor (f : C →ₗ[R] D) (z : Module.Dual R M ⊗[R] M) :
-    f.lTensor C (Coalgebra.comul (matrixCoefficientTensor (R := R) (C := C) z)) =
-      (matrixCoefficientTensor (R := R) (C := C) (M := M)).rTensor D
-        ((TensorProduct.assoc R (Module.Dual R M) M D).symm
-          ((f.lTensor M ∘ₗ coact (R := R) (C := C)).lTensor (Module.Dual R M) z)) := by
-  induction z using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul φ m =>
-    rw [matrixCoefficientTensor_tmul, comul_matrixCoefficient, LinearMap.lTensor_tmul,
-      LinearMap.comp_apply]
-    induction coact (R := R) (C := C) m using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, TensorProduct.tmul_add, hx, hy]
-    | tmul m' c => simp
-
-end CommSemiring
 
 section CommRing
 
@@ -121,6 +104,29 @@ private theorem lTensor_comul_directSumMatrixCoefficientTensor (f : C →ₗ[R] 
       LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
 
 /-- **The semi-invariant coefficient functions are the coefficients of the semi-invariant
+vectors.** Let `Mᵢ` be a family of comodules with flat dual modules `Mᵢ*`, and let `f : C → D` be
+a linear map and `g` an element of `D`, such that the assembled coefficient map
+`⨁ᵢ Mᵢ* ⊗ Mᵢ → C` is injective after tensoring with `D`. The coefficient function of an element
+`x` of the direct sum satisfies `(id ⊗ f)(Δ c) = c ⊗ g` exactly when each component of `x` lies in
+the image of `Mᵢ* ⊗ Sᵢ`, where `Sᵢ` is the module of the vectors `m` of `Mᵢ` with
+`(id ⊗ f)(ρ m) = m ⊗ g`. -/
+theorem directSumMatrixCoefficientTensor_mem_semiInvariants_iff_of_injective_rTensor
+    [∀ i, Module.Flat R (Module.Dual R (M i))] (f : C →ₗ[R] D) (g : D)
+    (hM : Function.Injective
+      ((directSumMatrixCoefficientTensor (R := R) (C := C) M).rTensor D))
+    {x : ⨁ i, Module.Dual R (M i) ⊗[R] M i} :
+    directSumMatrixCoefficientTensor (R := R) (C := C) M x ∈ f.semiInvariants g C ↔
+      ∀ i, x i ∈ LinearMap.range
+        ((f.semiInvariants g (M i)).subtype.lTensor (Module.Dual R (M i))) := by
+  rw [LinearMap.mem_semiInvariants, instSelf_coact, lTensor_comul_directSumMatrixCoefficientTensor,
+    ← LinearMap.rTensor_tmul D (directSumMatrixCoefficientTensor (R := R) (C := C) M) g x,
+    hM.eq_iff, LinearEquiv.symm_apply_eq, DirectSum.ext_iff]
+  refine forall_congr' fun i ↦ ?_
+  rw [DirectSum.lmap_apply, TensorProduct.directSumLeft_tmul,
+    LinearMap.mem_range_lTensor_subtype_semiInvariants_iff, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap]
+
+/-- **The semi-invariant coefficient functions are the coefficients of the semi-invariant
 vectors.** Let `Mᵢ` be a family of comodules whose assembled coefficient map
 `⨁ᵢ Mᵢ* ⊗ Mᵢ → C` is injective, and let `f : C → D` be a linear map and `g` an element of `D`,
 with `D` and the dual modules `Mᵢ*` flat. The coefficient function of an element `x` of the direct
@@ -132,17 +138,11 @@ theorem directSumMatrixCoefficientTensor_mem_semiInvariants_iff [Module.Flat R D
     {x : ⨁ i, Module.Dual R (M i) ⊗[R] M i} :
     directSumMatrixCoefficientTensor (R := R) (C := C) M x ∈ f.semiInvariants g C ↔
       ∀ i, x i ∈ LinearMap.range
-        ((f.semiInvariants g (M i)).subtype.lTensor (Module.Dual R (M i))) := by
-  rw [LinearMap.mem_semiInvariants, instSelf_coact, lTensor_comul_directSumMatrixCoefficientTensor,
-    ← LinearMap.rTensor_tmul D (directSumMatrixCoefficientTensor (R := R) (C := C) M) g x,
-    (Module.Flat.rTensor_preserves_injective_linearMap _ hM).eq_iff, LinearEquiv.symm_apply_eq,
-    DirectSum.ext_iff]
-  refine forall_congr' fun i ↦ ?_
-  rw [DirectSum.lmap_apply, TensorProduct.directSumLeft_tmul,
-    LinearMap.mem_range_lTensor_subtype_semiInvariants_iff, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap]
+        ((f.semiInvariants g (M i)).subtype.lTensor (Module.Dual R (M i))) :=
+  directSumMatrixCoefficientTensor_mem_semiInvariants_iff_of_injective_rTensor M f g
+    (Module.Flat.rTensor_preserves_injective_linearMap _ hM)
 
-variable [Module.Flat R D] [∀ i, Module.Flat R (Module.Dual R (M i))] (f : C →ₗ[R] D) (g : D)
+variable [∀ i, Module.Flat R (Module.Dual R (M i))] (f : C →ₗ[R] D) (g : D)
   (hM : Function.Bijective (directSumMatrixCoefficientTensor (R := R) (C := C) M))
 
 /-- The elements of `⨁ᵢ Mᵢ* ⊗ Mᵢ` with semi-invariant coefficient function are the image of
@@ -151,18 +151,28 @@ private theorem range_lmap_lTensor_subtype_semiInvariants :
     LinearMap.range (DirectSum.lmap fun i ↦
         (f.semiInvariants g (M i)).subtype.lTensor (Module.Dual R (M i))) =
       (f.semiInvariants g C).comap (LinearEquiv.ofBijective _ hM).toLinearMap := by
+  -- A bijective coefficient map stays injective after tensoring with any module `D`: the
+  -- inverse, tensored with `D`, is a left inverse.
+  have hcomp : (LinearEquiv.ofBijective _ hM).symm.toLinearMap ∘ₗ
+      directSumMatrixCoefficientTensor (R := R) (C := C) M = LinearMap.id :=
+    LinearMap.ext fun x ↦ LinearEquiv.ofBijective_symm_apply_apply _ (h := hM) x
+  have hD : Function.Injective
+      ((directSumMatrixCoefficientTensor (R := R) (C := C) M).rTensor D) :=
+    Function.LeftInverse.injective
+      (g := (LinearEquiv.ofBijective _ hM).symm.toLinearMap.rTensor D) fun z ↦ by
+        rw [← LinearMap.rTensor_comp_apply, hcomp, LinearMap.rTensor_id_apply]
   ext x
   rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_apply,
-    directSumMatrixCoefficientTensor_mem_semiInvariants_iff M f g hM.injective,
+    directSumMatrixCoefficientTensor_mem_semiInvariants_iff_of_injective_rTensor M f g hD,
     DirectSum.range_lmap]
   simp
 
 /-- **The decomposition of the semi-invariant functions.** Let `Mᵢ` be a family of comodules
-whose assembled coefficient map `⨁ᵢ Mᵢ* ⊗ Mᵢ → C` is bijective, and let `f : C → D` be a linear
-map and `g` an element of `D`, with `D` and the dual modules `Mᵢ*` flat. The module of the
-elements `c` of `C` with `(id ⊗ f)(Δ c) = c ⊗ g` is the direct sum of the `Mᵢ* ⊗ Sᵢ`, where `Sᵢ`
-is the module of the vectors `m` of `Mᵢ` with `(id ⊗ f)(ρ m) = m ⊗ g`. The equivalence sends
-`φ ⊗ m` in the summand of `Mᵢ` to the matrix coefficient `(φ ⊗ id) ρ(m)`. -/
+whose assembled coefficient map `⨁ᵢ Mᵢ* ⊗ Mᵢ → C` is bijective, with flat dual modules `Mᵢ*`,
+and let `f : C → D` be a linear map and `g` an element of `D`. The module of the elements `c` of
+`C` with `(id ⊗ f)(Δ c) = c ⊗ g` is the direct sum of the `Mᵢ* ⊗ Sᵢ`, where `Sᵢ` is the module of
+the vectors `m` of `Mᵢ` with `(id ⊗ f)(ρ m) = m ⊗ g`. The equivalence sends `φ ⊗ m` in the
+summand of `Mᵢ` to the matrix coefficient `(φ ⊗ id) ρ(m)`. -/
 def matrixCoefficientSemiInvariantsEquiv :
     (⨁ i, Module.Dual R (M i) ⊗[R] f.semiInvariants g (M i)) ≃ₗ[R] f.semiInvariants g C :=
   (LinearEquiv.ofInjective _ ((DirectSum.lmap_injective _).mpr fun i ↦
@@ -181,6 +191,23 @@ theorem coe_matrixCoefficientSemiInvariantsEquiv_apply
         (DirectSum.lmap (fun i ↦
           (f.semiInvariants g (M i)).subtype.lTensor (Module.Dual R (M i))) x) := by
   simp [matrixCoefficientSemiInvariantsEquiv]
+
+/-- The inverse decomposition of the semi-invariant functions sends the matrix coefficient of a
+functional `φ` on `Mᵢ` and a semi-invariant vector `m` of `Mᵢ` to `φ ⊗ m` in the summand of
+`Mᵢ`. -/
+@[simp]
+theorem matrixCoefficientSemiInvariantsEquiv_symm_matrixCoefficient (i : ι)
+    (φ : Module.Dual R (M i)) (m : f.semiInvariants g (M i))
+    (hc : matrixCoefficient (R := R) (C := C) φ (m : M i) ∈ f.semiInvariants g C) :
+    (matrixCoefficientSemiInvariantsEquiv M f g hM).symm
+        ⟨matrixCoefficient (R := R) (C := C) φ (m : M i), hc⟩ =
+      DirectSum.lof R ι (fun i ↦ Module.Dual R (M i) ⊗[R] f.semiInvariants g (M i)) i
+        (φ ⊗ₜ m) := by
+  rw [LinearEquiv.symm_apply_eq]
+  apply Subtype.ext
+  rw [coe_matrixCoefficientSemiInvariantsEquiv_apply, DirectSum.lmap_lof,
+    directSumMatrixCoefficientTensor_lof, LinearMap.lTensor_tmul, matrixCoefficientTensor_tmul,
+    Submodule.subtype_apply]
 
 end CommRing
 

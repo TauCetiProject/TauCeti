@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Basic
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.LinearAlgebra.TensorProduct.Intersection
+import TauCeti.LinearAlgebra.TensorProduct.Map
 
 /-!
 # Coinvariants of a Hopf ideal
@@ -262,15 +263,11 @@ theorem comul_mem_range_lTensor_of_mem_coinvariants [Module.Flat R H] (hh : h �
       ← LinearEquiv.apply_symm_apply (TensorProduct.assoc R H H Q)
         (π.lTensor H |>.lTensor H _), ← hassoc, hswap, ← hmap, mem_coinvariants_iff.mp hh,
       LinearMap.rTensor_tmul]
-  have hg (y : H ⊗[R] H) : g.lTensor H y = TensorProduct.assoc R H H Q (y ⊗ₜ[R] 1) := by
-    induction y with
-    | tmul a b => simp [g]
-    | add y z hy hz => simp [hy, hz, TensorProduct.add_tmul]
   have hmem : Coalgebra.comul (R := R) h ∈ LinearMap.eqLocus
       (TensorProduct.AlgebraTensorModule.lTensor R H f)
       (TensorProduct.AlgebraTensorModule.lTensor R H g) := by
     rw [LinearMap.mem_eqLocus, TensorProduct.AlgebraTensorModule.coe_lTensor,
-      TensorProduct.AlgebraTensorModule.coe_lTensor, hf, hg]
+      TensorProduct.AlgebraTensorModule.coe_lTensor, hf, TensorProduct.lTensor_flip_mk]
   rw [Module.Flat.eqLocus_lTensor_eq] at hmem
   obtain ⟨y, hy⟩ := hmem
   rw [hB]

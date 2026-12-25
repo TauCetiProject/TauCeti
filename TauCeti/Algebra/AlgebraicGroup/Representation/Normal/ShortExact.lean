@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
 import TauCeti.LinearAlgebra.TensorProduct.Intersection
+import TauCeti.LinearAlgebra.TensorProduct.Map
 
 /-!
 # Invariants of the kernel of a short exact sequence
@@ -100,12 +101,6 @@ private theorem lTensor_rightTranslationDefect_coact (m : M) :
         ((i.hom : G →ₗ[k] N).lTensor G).lTensor M (TensorProduct.assoc k M G G z) := by
     rw [LinearMap.lTensor_tensor]
     simp
-  have hone (z : M ⊗[k] G) :
-      ((TensorProduct.mk k G N).flip 1).lTensor M z =
-        TensorProduct.assoc k M G N (z ⊗ₜ[k] (1 : N)) := by
-    induction z using TensorProduct.inductionOn with
-    | tmul a b => simp
-    | add x y hx hy => simp [hx, hy, TensorProduct.add_tmul]
   have hcomm : (coact (R := k) (C := G) (M := M)).rTensor N
       ((i.hom : G →ₗ[k] N).lTensor M (coact (R := k) (C := G) m)) =
         (i.hom : G →ₗ[k] N).lTensor (M ⊗[k] G)
@@ -116,7 +111,8 @@ private theorem lTensor_rightTranslationDefect_coact (m : M) :
     exact LinearMap.congr_fun h _
   simp only [rightTranslationDefect, subgroupFixedDefect, LinearMap.lTensor_sub,
     LinearMap.lTensor_comp, LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.flip_apply,
-    TensorProduct.mk_apply, map_sub, LinearMap.rTensor_tmul, hcomm, hassoc, coassoc_apply, hone]
+    TensorProduct.mk_apply, map_sub, LinearMap.rTensor_tmul, hcomm, hassoc, coassoc_apply,
+    TensorProduct.lTensor_flip_mk]
 
 /-- Coassociativity relates the subgroup defect to the left defect: applying the subgroup defect
 coefficientwise to `ρ m` is applying the left defect to the coefficients of `ρ m`. -/

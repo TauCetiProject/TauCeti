@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.LinearAlgebra.TensorProduct.Map
 
 /-!
 # Semi-invariant vectors of a comodule
@@ -104,17 +105,12 @@ theorem mem_range_lTensor_subtype_semiInvariants_iff {R C D N V : Type*} [CommRi
       ((TensorProduct.mk R V D).flip g) := by
     ext m
     simp
-  have hg : TensorProduct.assoc R N V D (z ⊗ₜ[R] g) =
-      ((TensorProduct.mk R V D).flip g).lTensor N z := by
-    induction z using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, hx, hy]
-    | tmul n m => simp
-  have hrange : LinearMap.range ((f.semiInvariants g V).subtype.lTensor N) =
-      LinearMap.eqLocus ((f.lTensor V ∘ₗ coact (R := R) (C := C)).lTensor N)
-        (((TensorProduct.mk R V D).flip g).lTensor N) := by
-    rw [hS]
-    exact (Module.Flat.eqLocus_lTensor_eq R N _ _).symm
-  rw [hrange, LinearMap.mem_eqLocus, LinearEquiv.symm_apply_eq, hg]
+  -- Flatness of `N` identifies the image of `N ⊗ S` with the equalizer of the two tensored maps;
+  -- `Module.Flat.eqLocus_lTensor_eq` states it for `TensorProduct.AlgebraTensorModule.lTensor`.
+  rw [hS, LinearMap.mem_range, ← TensorProduct.AlgebraTensorModule.coe_lTensor (A := R),
+    ← LinearMap.mem_range, ← Module.Flat.eqLocus_lTensor_eq, LinearMap.mem_eqLocus,
+    TensorProduct.AlgebraTensorModule.coe_lTensor, TensorProduct.AlgebraTensorModule.coe_lTensor,
+    TensorProduct.lTensor_flip_mk, LinearEquiv.symm_apply_eq]
 
 end LinearMap
 
