@@ -12,8 +12,8 @@ public import TauCeti.Analysis.Normed.Module.BoundedCoefficients
 /-!
 # Vector-valued sums over a finite unconditional basis
 
-`TauCeti.IsOneUnconditional` expresses coefficient contraction for arbitrary finite vector
-families. For bases, it supports the vector-valued coordinate-sum construction below.
+`TauCeti.IsOneUnconditional` expresses coefficient contraction on every finite subset of a
+vector family. For finite bases, it supports the vector-valued coordinate-sum construction below.
 
 For a finite 1-unconditional basis `b`, the coordinate sum of normed spaces `F i` has norm
 `‖∑ i, (‖v i‖ : 𝕜) • b i‖`. The basis need not be normalized. This construction allows
@@ -31,65 +31,6 @@ public noncomputable section
 
 open scoped ENNReal
 
-namespace TauCeti
-
-variable {ι 𝕜 E : Type*} [Fintype ι]
-
-section NormedField
-
-variable [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-
-variable (𝕜) in
-/-- A finite vector family is 1-unconditional if decreasing the moduli of its coefficients
-cannot increase the norm. No normalization or basis structure is required. -/
-def IsOneUnconditional (x : ι → E) : Prop :=
-  ∀ a c : ι → 𝕜, (∀ i, ‖a i‖ ≤ ‖c i‖) → ‖∑ i, a i • x i‖ ≤ ‖∑ i, c i • x i‖
-
-/-- The defining coefficient contraction property of a 1-unconditional vector family. -/
-theorem isOneUnconditional_iff (x : ι → E) :
-    IsOneUnconditional 𝕜 x ↔
-      ∀ a c : ι → 𝕜, (∀ i, ‖a i‖ ≤ ‖c i‖) → ‖∑ i, a i • x i‖ ≤ ‖∑ i, c i • x i‖ :=
-  Iff.rfl
-
-/-- Changing coefficient phases preserves the norm of a 1-unconditional expansion. -/
-theorem IsOneUnconditional.norm_sum_smul_eq {x : ι → E} (hx : IsOneUnconditional 𝕜 x)
-    {a c : ι → 𝕜} (h : ∀ i, ‖a i‖ = ‖c i‖) :
-    ‖∑ i, a i • x i‖ = ‖∑ i, c i • x i‖ :=
-  le_antisymm (hx a c fun i ↦ (h i).le) (hx c a fun i ↦ (h i).ge)
-
-end NormedField
-
-section Phase
-
-variable [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-
-/-- Coefficient monotonicity is equivalent to invariance under arbitrary scalar phases,
-also over the complex field. -/
-theorem isOneUnconditional_iff_phase_invariant (x : ι → E) :
-    IsOneUnconditional 𝕜 x ↔ ∀ (a ε : ι → 𝕜), (∀ i, ‖ε i‖ = 1) →
-      ‖∑ i, (ε i * a i) • x i‖ = ‖∑ i, a i • x i‖ := by
-  classical
-  refine ⟨fun hb a ε hε ↦ hb.norm_sum_smul_eq (by simp [norm_mul, hε]), ?_⟩
-  intro h a c hac
-  have ha0 (i : ι) (hi : c i = 0) : a i = 0 := by
-    simpa only [hi, norm_zero, norm_le_zero_iff] using hac i
-  have hdiv (i : ι) : ‖a i / c i‖ ≤ 1 := by
-    rw [norm_div]
-    exact div_le_one_of_le₀ (hac i) (norm_nonneg _)
-  have heq : ∑ i, (a i / c i) • (c i • x i) = ∑ i, a i • x i := by
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [smul_smul, div_mul_cancel_of_imp (ha0 i)]
-  have hh := TauCeti.norm_sum_smul_le_of_forall_norm_eq_one
-    (v := fun i ↦ c i • x i) (s := Finset.univ)
-    (fun ε hε ↦ by simpa only [smul_smul] using (h c ε hε).le)
-    zero_le_one (fun i _ ↦ hdiv i)
-  simpa only [heq, one_mul] using hh
-
-end Phase
-
-end TauCeti
-
 namespace Module.Basis
 
 open TauCeti (IsOneUnconditional)
@@ -100,7 +41,7 @@ variable {ι 𝕜 E : Type*} [Fintype ι]
 instance fact_isOneUnconditional_piLp_basisFun [NormedField 𝕜]
     (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     Fact (IsOneUnconditional 𝕜 ⇑(PiLp.basisFun p 𝕜 ι)) where
-  out a c hac := by
+  out := TauCeti.isOneUnconditional_iff_norm_sum_le.mpr fun a c hac ↦ by
     rw [← Basis.equivFun_symm_apply, ← Basis.equivFun_symm_apply,
       PiLp.basisFun_equivFun]
     exact PiLp.norm_mono fun i ↦ by
@@ -144,34 +85,17 @@ omit [Fintype ι]
 
 open Classical in
 /-- Insert a vector into one coordinate of the sum. -/
-def single (i : ι) (v : F i) : b.CoordinateSum F :=
-  (equivPi b F).symm (Pi.single i v)
+def single (i : ι) : F i →ₗ[𝕜] b.CoordinateSum F :=
+  (equivPi b F).symm.toLinearMap ∘ₗ LinearMap.single 𝕜 F i
 
 /-- A coordinate insertion is the usual function supported at that coordinate. -/
 @[simp]
 theorem equivPi_single [DecidableEq ι] (i : ι) (v : F i) :
     equivPi b F (single b i v) = Pi.single i v := by
   classical
-  rw [single, LinearEquiv.apply_symm_apply]
+  rw [single, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearMap.single_apply, LinearEquiv.apply_symm_apply]
   exact (Pi.single_decidableEq i v).symm
-
-/-- Coordinate insertion preserves zero. -/
-@[simp]
-theorem single_zero (i : ι) : single b i (0 : F i) = 0 := by
-  classical
-  simp only [single, Pi.single_zero, map_zero]
-
-/-- Coordinate insertion preserves addition. -/
-theorem single_add (i : ι) (v w : F i) :
-    single b i (v + w) = single b i v + single b i w := by
-  classical
-  simp only [single, Pi.single_add, map_add]
-
-/-- Coordinate insertion commutes with scalar multiplication. -/
-theorem single_smul (i : ι) (a : 𝕜) (v : F i) :
-    single b i (a • v) = a • single b i v := by
-  classical
-  simp only [single, Pi.single_smul, map_smul]
 
 end
 
@@ -197,7 +121,8 @@ protected def basis (c : ∀ i, Basis (κ i) 𝕜 (F i)) :
 theorem basis_apply (c : ∀ i, Basis (κ i) 𝕜 (F i)) (ij : Σ i, κ i) :
     CoordinateSum.basis b c ij = single b ij.1 (c ij.1 ij.2) := by
   classical
-  simp only [CoordinateSum.basis, Basis.map_apply, Pi.basis_apply, single]
+  simp only [CoordinateSum.basis, Basis.map_apply, Pi.basis_apply, single,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.single_apply]
 
 /-- Coordinate-basis coordinates are the inner-basis coordinates of the corresponding fibre. -/
 @[simp]
@@ -230,7 +155,7 @@ theorem norm_mono {G : ι → Type*}
     {v : b.CoordinateSum F} {w : b.CoordinateSum G}
     (h : ∀ i, ‖equivPi b F v i‖ ≤ ‖equivPi b G w i‖) : ‖v‖ ≤ ‖w‖ := by
   rw [norm_eq, norm_eq]
-  exact (Fact.out : IsOneUnconditional 𝕜 ⇑b) _ _ (by simpa using h)
+  exact (TauCeti.isOneUnconditional_iff_norm_sum_le.mp Fact.out) _ _ (by simpa using h)
 
 omit [Fact (IsOneUnconditional 𝕜 ⇑b)] in
 /-- Equal fibre norms give equal coordinate-sum norms. -/
@@ -315,7 +240,8 @@ private theorem normedSpaceCore [Fact (IsOneUnconditional 𝕜 ⇑b)] : NormedSp
     rw [RCLike.norm_ofReal, abs_norm]
   norm_triangle v w := by
     rw [norm_eq, norm_eq, norm_eq]
-    have h := (Fact.out : IsOneUnconditional 𝕜 ⇑b)
+    have h := (TauCeti.isOneUnconditional_iff_norm_sum_le.mp
+      (Fact.out : IsOneUnconditional 𝕜 ⇑b))
       (fun i ↦ (‖equivPi b F (v + w) i‖ : 𝕜))
       (fun i ↦ (‖equivPi b F v i‖ + ‖equivPi b F w i‖ : ℝ)) (fun i ↦ by
         rw [RCLike.norm_ofReal, RCLike.norm_ofReal, abs_norm,
@@ -388,17 +314,22 @@ instance [∀ i, CompleteSpace (F i)] : CompleteSpace (b.CoordinateSum F) :=
   ((equivPiL b).isUniformEmbedding.isUniformInducing.completeSpace_congr
     (equivPiL b).surjective).2 inferInstance
 
-variable {κ : ι → Type*} [∀ i, Fintype (κ i)]
+variable {κ : ι → Type*} [∀ i, Finite (κ i)]
 
 /-- Tensor coordinates of 1-unconditional bases are again 1-unconditional. Inner bases
 may differ from one outer coordinate to another. -/
 theorem isOneUnconditional_basis (c : ∀ i, Basis (κ i) 𝕜 (F i))
     (hc : ∀ i, IsOneUnconditional 𝕜 ⇑(c i)) : IsOneUnconditional 𝕜 ⇑(CoordinateSum.basis b c) := by
+  classical
+  let (i : ι) : Fintype (κ i) := Fintype.ofFinite (κ i)
+  apply TauCeti.isOneUnconditional_iff_norm_sum_le.mpr
   intro a d had
   rw [norm_sum_smul_basis, norm_sum_smul_basis]
-  apply (Fact.out : IsOneUnconditional 𝕜 ⇑b)
+  apply TauCeti.isOneUnconditional_iff_norm_sum_le.mp
+    (Fact.out : IsOneUnconditional 𝕜 ⇑b)
   simpa only [RCLike.norm_ofReal, abs_norm] using
-    fun i ↦ hc i (fun j ↦ a ⟨i, j⟩) (fun j ↦ d ⟨i, j⟩) (fun j ↦ had ⟨i, j⟩)
+    fun i ↦ (TauCeti.isOneUnconditional_iff_norm_sum_le.mp (hc i))
+      (fun j ↦ a ⟨i, j⟩) (fun j ↦ d ⟨i, j⟩) (fun j ↦ had ⟨i, j⟩)
 
 /-- Coordinate bases inherit unconditionality instances from the inner bases. -/
 instance fact_isOneUnconditional_basis (c : ∀ i, Basis (κ i) 𝕜 (F i))

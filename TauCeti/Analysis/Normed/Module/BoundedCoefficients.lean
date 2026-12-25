@@ -73,6 +73,11 @@ If the bound `S` holds for all scalar phases, coefficients of norm at most `t` g
 over either field (`TauCeti.norm_sum_smul_le_of_forall_norm_eq_one`). Thus passing from scalar
 phases to the closed scalar unit ball preserves the constant.
 
+`TauCeti.IsOneUnconditional` expresses coefficient contraction on every finite subset of a
+vector family, without requiring a basis or a finite index type. Over real or complex scalars,
+`TauCeti.isOneUnconditional_iff_phase_invariant` characterizes it by invariance under scalar
+phases. These properties support norm constructions from unconditional coordinate families.
+
 ## References
 
 * F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, Section 3.1.
@@ -83,6 +88,46 @@ phases to the closed scalar unit ball preserves the constant.
 public section
 
 namespace TauCeti
+
+section NormedField
+
+variable {ι 𝕜 E : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+variable (𝕜) in
+/-- A vector family is 1-unconditional if decreasing coefficient moduli on any finite subset
+cannot increase the norm. No normalization or basis structure is required. -/
+def IsOneUnconditional (x : ι → E) : Prop :=
+  ∀ (s : Finset ι) (a c : ι → 𝕜), (∀ i ∈ s, ‖a i‖ ≤ ‖c i‖) →
+    ‖∑ i ∈ s, a i • x i‖ ≤ ‖∑ i ∈ s, c i • x i‖
+
+/-- The defining coefficient contraction property of a 1-unconditional vector family. -/
+theorem isOneUnconditional_iff (x : ι → E) :
+    IsOneUnconditional 𝕜 x ↔
+      ∀ (s : Finset ι) (a c : ι → 𝕜), (∀ i ∈ s, ‖a i‖ ≤ ‖c i‖) →
+        ‖∑ i ∈ s, a i • x i‖ ≤ ‖∑ i ∈ s, c i • x i‖ :=
+  Iff.rfl
+
+/-- For a finite index type, it suffices to check contraction of sums over all indices. -/
+theorem isOneUnconditional_iff_norm_sum_le [Fintype ι] {x : ι → E} :
+    IsOneUnconditional 𝕜 x ↔
+      ∀ a c : ι → 𝕜, (∀ i, ‖a i‖ ≤ ‖c i‖) → ‖∑ i, a i • x i‖ ≤ ‖∑ i, c i • x i‖ := by
+  classical
+  refine ⟨fun hx a c h ↦ hx Finset.univ a c (fun i _ ↦ h i), ?_⟩
+  intro h s a c hac
+  have h' := h (fun i ↦ if i ∈ s then a i else 0) (fun i ↦ if i ∈ s then c i else 0)
+    (fun i ↦ by
+      by_cases hi : i ∈ s
+      · simpa only [ite_eq_left hi] using hac i hi
+      · simp only [ite_eq_right hi, le_refl])
+  simpa only [ite_smul, zero_smul, Finset.sum_ite_mem, Finset.univ_inter] using h'
+
+/-- Changing coefficient phases on a finite subset preserves the norm of an unconditional sum. -/
+theorem IsOneUnconditional.norm_sum_smul_eq {x : ι → E} (hx : IsOneUnconditional 𝕜 x)
+    (s : Finset ι) {a c : ι → 𝕜} (h : ∀ i ∈ s, ‖a i‖ = ‖c i‖) :
+    ‖∑ i ∈ s, a i • x i‖ = ‖∑ i ∈ s, c i • x i‖ :=
+  le_antisymm (hx s a c fun i hi ↦ (h i hi).le) (hx s c a fun i hi ↦ (h i hi).ge)
+
+end NormedField
 
 variable {ι 𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   {v : ι → E} {s : Finset ι} {S t : ℝ}
@@ -226,6 +271,30 @@ theorem norm_sum_smul_le_of_forall_norm_eq_one
         (fun i ↦ by simp [norm_mul, hε i, hc i])) ht
     (fun i hi ↦ by simpa only [abs_norm] using ha i hi)
   simpa only [← mul_smul, mul_comm _ (c _), hca] using h
+
+/-- Coefficient monotonicity on all finite subsets is equivalent to invariance under arbitrary
+scalar phases, also over the complex field. -/
+theorem isOneUnconditional_iff_phase_invariant (x : ι → E) :
+    IsOneUnconditional 𝕜 x ↔ ∀ (s : Finset ι) (a ε : ι → 𝕜), (∀ i ∈ s, ‖ε i‖ = 1) →
+      ‖∑ i ∈ s, (ε i * a i) • x i‖ = ‖∑ i ∈ s, a i • x i‖ := by
+  classical
+  refine ⟨fun hx s a ε hε ↦ hx.norm_sum_smul_eq s (fun i hi ↦ by
+    simp [norm_mul, hε i hi]), ?_⟩
+  intro h s a c hac
+  have ha0 (i : ι) (hi : i ∈ s) (hc : c i = 0) : a i = 0 := by
+    simpa only [hc, norm_zero, norm_le_zero_iff] using hac i hi
+  have hdiv (i : ι) (hi : i ∈ s) : ‖a i / c i‖ ≤ 1 := by
+    rw [norm_div]
+    exact div_le_one_of_le₀ (hac i hi) (norm_nonneg _)
+  have heq : ∑ i ∈ s, (a i / c i) • (c i • x i) = ∑ i ∈ s, a i • x i := by
+    apply Finset.sum_congr rfl
+    intro i hi
+    rw [smul_smul, div_mul_cancel_of_imp (ha0 i hi)]
+  have hh := norm_sum_smul_le_of_forall_norm_eq_one
+    (v := fun i ↦ c i • x i) (s := s)
+    (fun ε hε ↦ by simpa only [smul_smul] using (h s c ε (fun i _ ↦ hε i)).le)
+    zero_le_one hdiv
+  simpa only [heq, one_mul] using hh
 
 /-- If every `±1`-signed combination `∑ i ∈ s, ε i • v i` with `|ε i| = 1` has norm at most `S`,
 then any subsum over `u ⊆ s` has norm at most `(‖∑ i ∈ s, v i‖ + S) / 2`. -/
