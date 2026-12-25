@@ -32,6 +32,9 @@ It also describes bases of `ι → k` as translates of the standard basis by inv
 
 * `LinearEquiv.toMatrixGL_trans`: the matrix of a composite is the product of the matrices.
 * `LinearMap.coe_unitsMap_toMatrixAlgEquiv`: the invertible matrix of an invertible endomorphism.
+* `Matrix.GeneralLinearGroup.coe_smul_basisFun`: the translate of the standard basis by an
+  invertible matrix consists of the columns of the matrix, and
+  `Matrix.GeneralLinearGroup.det_of_smul_basisFun` computes its determinant.
 * `Matrix.GeneralLinearGroup.smul_basisFun_repr_mulVec` computes coordinates of a matrix action.
 * `Matrix.GeneralLinearGroup.smul_basisFun_repr_smul_basisFun` computes changes of basis.
 * `Matrix.GeneralLinearGroup.smul_basisFun_surjective`: each basis of `ι → k` is the translate
@@ -315,6 +318,21 @@ end LinearMap
 namespace Matrix.GeneralLinearGroup
 
 variable {k ι : Type*} [CommSemiring k] [Fintype ι] [DecidableEq ι]
+
+/-- The translate of the standard basis by an invertible matrix `P` is the family of columns of `P`.
+This is not a simp lemma: `simp` rewrites `(P • Pi.basisFun k ι) j` with `smul_apply` instead. -/
+theorem coe_smul_basisFun (P : GL ι k) : ⇑(P • Pi.basisFun k ι) = (P : Matrix ι ι k).col := by
+  ext i j
+  rw [smul_apply, Units.smul_def, Matrix.smul_eq_mulVec, Pi.basisFun_apply,
+    Matrix.mulVec_single_one]
+
+/-- The matrix whose rows are the vectors of `P • Pi.basisFun k ι` has the determinant of `P`. -/
+theorem det_of_smul_basisFun {k : Type*} [CommRing k] (P : GL ι k) :
+    (Matrix.of ⇑(P • Pi.basisFun k ι)).det = (P : Matrix ι ι k).det := by
+  have hP : (Matrix.of (P : Matrix ι ι k).col)ᵀ = P := by
+    ext i j
+    rw [Matrix.transpose_apply, Matrix.of_apply, Matrix.col_apply]
+  rw [coe_smul_basisFun, ← Matrix.det_transpose, hP]
 
 /-- Coordinates of a matrix applied to a basis vector after two changes of basis. -/
 theorem smul_basisFun_repr_mulVec (P Q : GL ι k) (A : Matrix ι ι k) (i j : ι) :

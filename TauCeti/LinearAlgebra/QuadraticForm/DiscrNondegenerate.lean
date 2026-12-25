@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.HalfDiscriminant
 public import TauCeti.LinearAlgebra.QuadraticForm.Matrix
+public import TauCeti.LinearAlgebra.QuadraticForm.ScalarExtension
+import TauCeti.LinearAlgebra.FreeModule.Basic
 
 /-!
 # Values of a nondegenerate quadratic form
@@ -37,6 +39,8 @@ invertibility of `2`.
 * `QuadraticForm.eq_zero_of_forall_mul_eq_zero`: such a form has trivial annihilator.
 * `QuadraticForm.normalizedDiscr_baseChangeForm`: the normalized discriminant of `q_A`.
 * `QuadraticForm.IsDiscrNondegenerate.baseChangeForm`: `q_A` is nondegenerate if `q` is.
+* `QuadraticForm.IsDiscrNondegenerate.scalarExtension`: the form `QuadraticForm.scalarExtension` on
+  `A ⊗[R] V` is nondegenerate if `q` is.
 * `QuadraticForm.IsDiscrNondegenerate.of_baseChangeForm`: the converse, if `R → A` reflects units.
 -/
 
@@ -136,6 +140,15 @@ theorem IsDiscrNondegenerate.baseChangeForm {q : QuadraticForm R (ι → R)}
     IsDiscrNondegenerate (baseChangeForm q A) := by
   rw [isDiscrNondegenerate_iff (Pi.basisFun A ι), normalizedDiscr_baseChangeForm]
   exact ((isDiscrNondegenerate_iff (Pi.basisFun R ι)).mp hq).map (algebraMap R A)
+
+/-- **Nondegeneracy is preserved by scalar extension**, with no assumption on `2`. -/
+theorem IsDiscrNondegenerate.scalarExtension {q : QuadraticForm R V} (hq : IsDiscrNondegenerate q)
+    (A : Type*) [CommRing A] [Algebra R A] : IsDiscrNondegenerate (q.scalarExtension A) := by
+  have := hq.free
+  have := hq.finite
+  let b := Module.Free.chooseFinBasis R V
+  have h := hq.baseChange A (q.toQuadraticMap_toBilin b)
+  rwa [LinearMap.BilinForm.toQuadraticMap_baseChange, q.toQuadraticMap_toBilin] at h
 
 /-- **Nondegeneracy descends** along an algebra whose structure map reflects units, for instance a
 faithfully flat one. -/

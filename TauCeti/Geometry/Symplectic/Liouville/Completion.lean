@@ -63,12 +63,17 @@ point-set description of the end; the identification of the primitive on it with
   Liouville domain under the Liouville flow are Liouville domains.
 * `TauCeti.IsLiouvilleCompletion.existsUnique_flowOf_eq`: the cylindrical end of a completion,
   each point outside `W` lies on exactly one outgoing Liouville trajectory from `∂W`.
+* `TauCeti.IsLiouvilleCompletion.injOn_flowOf_prod_frontier`: the Liouville flow map
+  `(t, y) ↦ ψₜ(y)` of a completion is injective on `ℝ × ∂W`.
 * `TauCeti.IsLiouvilleCompletion.bijOn_flowOf_Ioi_prod_frontier`,
   `TauCeti.IsLiouvilleCompletion.bijOn_flowOf_Ici_prod_frontier`: the Liouville flow map of a
   completion is a bijection from `(0, ∞) × ∂W` onto `M \ W`, and from `[0, ∞) × ∂W` onto
   `M \ int W`.
 * `TauCeti.IsLiouvilleCompletion.flowOf_flowOf`: the Liouville flow of a completion is a global
   flow, satisfying the group law.
+* `TauCeti.IsLiouvilleCompletion.flowOf_neg_mem_of_le`,
+  `TauCeti.IsLiouvilleCompletion.isClosed_setOf_flowOf_neg_mem`: the times `t` for which the
+  backward flow `ψ_{-t}` carries a point into `W` form a closed set, closed upwards.
 * `TauCeti.IsLiouvilleCompletion.flowOf_eq_globalFlowDiffeomorph`: its time-`t` map is a
   diffeomorphism.
 * `TauCeti.IsLiouvilleCompletion.mpullback_globalFlowDiffeomorph_eq_exp_smul`: this
@@ -356,6 +361,24 @@ theorem flowOf_flowOf (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interi
     (hc.mem_flowDomain t x) (hc.mem_flowDomain s _)).2]
 
 omit [FiniteDimensional ℝ E] in
+/-- Once the backward Liouville flow of a completion has carried a point into the Liouville
+domain, it keeps it there: if `ψ_{-a}(x) ∈ W` and `a ≤ b`, then `ψ_{-b}(x) ∈ W`. -/
+theorem flowOf_neg_mem_of_le (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) {x : M} {a b : ℝ} (ha : flowOf Z (-a) x ∈ W)
+    (hab : a ≤ b) : flowOf Z (-b) x ∈ W := by
+  have := h.flowOf_neg_mem hZ (h.isCompleteVectorField hZ) ha (sub_nonneg.2 hab)
+  rwa [h.flowOf_flowOf hZ, show -(b - a) + -a = -b by ring] at this
+
+/-- The times `t` for which the backward Liouville flow `ψ_{-t}` of a completion carries a point
+into the Liouville domain form a closed set. -/
+theorem isClosed_setOf_flowOf_neg_mem (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (x : M) :
+    IsClosed {t : ℝ | flowOf Z (-t) x ∈ W} := by
+  obtain ⟨ψ, hψ⟩ := h.exists_flow_eq hZ
+  simp only [hψ]
+  exact h.isClosed.preimage (ψ.continuous continuous_neg continuous_const)
+
+omit [FiniteDimensional ℝ E] in
 /-- On a completion, the Liouville trajectory of a boundary point lies in the Liouville domain
 exactly at nonpositive times. -/
 theorem flowOf_mem_iff_of_mem_frontier (h : IsLiouvilleCompletion ω α W)
@@ -376,8 +399,9 @@ theorem exists_mem_frontier_flowOf_eq (h : IsLiouvilleCompletion ω α W)
     exact ⟨y, hy, s, hs.le, hyx⟩
 
 omit [FiniteDimensional ℝ E] in
-/-- The Liouville flow map of a completion is injective on `ℝ × ∂W`. -/
-private theorem injOn_flowOf_prod_frontier (h : IsLiouvilleCompletion ω α W)
+/-- **The Liouville trajectories through the boundary of a completion are disjoint**: the map
+`(t, y) ↦ ψₜ(y)` is injective on `s × ∂W` for every set of times `s`. -/
+theorem injOn_flowOf_prod_frontier (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) {s : Set ℝ} :
     InjOn (fun p : ℝ × M ↦ flowOf Z p.1 p.2) (s ×ˢ frontier W) := by
   intro p hp q hq hpq

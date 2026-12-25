@@ -52,6 +52,9 @@ over `S` to a homomorphism of group schemes `G ⟶ G^{(p)}`
   of `X^{(p)}` is `F_X` and `π`.
 * `AlgebraicGeometry.Scheme.Hom.relativeFrobenius_naturality`: `F_{X/S}` is natural in `X` over
   `S`.
+* `AlgebraicGeometry.Scheme.relativeFrobeniusGrpHom_naturality` and
+  `AlgebraicGeometry.Scheme.relativeFrobeniusCommGrpHom_naturality`: every homomorphism of
+  (commutative) group schemes commutes with the relative Frobenius.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_frobeniusTwistMap`: the Frobenius twist of `X ×_S T`
   over `T` is the base change of the Frobenius twist of `X` along `T ⟶ S`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_relativeFrobenius`: the relative Frobenius of
@@ -227,6 +230,14 @@ theorem relativeFrobeniusGrpHom_hom_hom_left (G : Grp (Over S)) :
     (relativeFrobeniusGrpHom S p hS G).hom.hom.left = G.X.hom.relativeFrobenius p hS :=
   (rfl)
 
+/-- Every homomorphism of group schemes over `S` commutes with the relative Frobenius: the relative
+Frobenius of `H` after `φ : G ⟶ H` is the Frobenius twist of `φ` after that of `G`. -/
+@[reassoc]
+theorem relativeFrobeniusGrpHom_naturality {G H : Grp (Over S)} (φ : G ⟶ H) :
+    φ ≫ relativeFrobeniusGrpHom S p hS H =
+      relativeFrobeniusGrpHom S p hS G ≫ (Over.pullback (S.frobenius p hS)).mapGrp.map φ :=
+  Grp.hom_ext _ _ ((relativeFrobeniusNatTrans S p hS).naturality φ.hom.hom)
+
 /-- The relative Frobenius of a commutative group scheme `G` over `S`, as a homomorphism of
 commutative group schemes `G ⟶ G^{(p)}`. -/
 noncomputable def relativeFrobeniusCommGrpHom (G : CommGrp (Over S)) :
@@ -240,5 +251,19 @@ noncomputable def relativeFrobeniusCommGrpHom (G : CommGrp (Over S)) :
 theorem relativeFrobeniusCommGrpHom_hom_hom_hom_left (G : CommGrp (Over S)) :
     (relativeFrobeniusCommGrpHom S p hS G).hom.hom.hom.left = G.X.hom.relativeFrobenius p hS :=
   (rfl)
+
+/-- The relative Frobenius of a commutative group scheme is that of its underlying group scheme. -/
+theorem relativeFrobeniusCommGrpHom_hom (G : CommGrp (Over S)) :
+    (relativeFrobeniusCommGrpHom S p hS G).hom = relativeFrobeniusGrpHom S p hS G.toGrp :=
+  (rfl)
+
+/-- Every homomorphism of commutative group schemes over `S` commutes with the relative
+Frobenius. -/
+@[reassoc]
+theorem relativeFrobeniusCommGrpHom_naturality {G H : CommGrp (Over S)} (φ : G ⟶ H) :
+    φ ≫ relativeFrobeniusCommGrpHom S p hS H =
+      relativeFrobeniusCommGrpHom S p hS G ≫
+        (Over.pullback (S.frobenius p hS)).mapCommGrp.map φ :=
+  CommGrp.hom_ext _ _ ((relativeFrobeniusNatTrans S p hS).naturality φ.hom.hom.hom)
 
 end AlgebraicGeometry.Scheme
