@@ -179,9 +179,10 @@ private theorem isTopologicallyNilpotent_map_of_relation {C : Type*} [CommRing C
       (l.map fun q ↦ algebraMap A B q.2 * q.1).sum) = ∑ i, f i * algebraMap A B (p i)) :
     IsTopologicallyNilpotent (ψ b) := by
   set σ : A →+* C := ψ.comp (algebraMap A B)
-  have hσψ (a : A) : ψ (algebraMap A B a) = σ a := rfl
+  have hσψ (a : A) : ψ (algebraMap A B a) = σ a :=
+    (RingHom.comp_apply ψ (algebraMap A B) a).symm
   set d := ϖ ^ (N + 1) * t * s with hd
-  have hud : IsUnit (σ d) := hunit
+  have hud : IsUnit (σ d) := hσψ d ▸ hunit
   have hsplit : σ d = σ ϖ * σ (ϖ ^ N * t) * σ s := by
     rw [← map_mul, ← map_mul, hd]
     congr 1

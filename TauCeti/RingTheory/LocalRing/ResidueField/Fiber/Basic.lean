@@ -303,7 +303,7 @@ theorem tmul_one_eq_zero_iff_exists_mul_mem_map (p : Ideal R) [p.IsPrime] {y : B
       simpa using congrArg (Algebra.TensorProduct.comm R B p.ResidueField) hy
     let : Algebra B (p.Fiber B) := rightAlgebra
     have h1 := (Ideal.Fiber.algEquivAux₁ (S := B) p).commutes y
-    rw [show algebraMap B (p.Fiber B) y = (1 : p.ResidueField) ⊗ₜ[R] y from rfl, h, map_zero,
+    rw [right_algebraMap_apply, h, map_zero,
       IsScalarTower.algebraMap_apply B (Localization (Algebra.algebraMapSubmonoid B p.primeCompl)),
       Ideal.Quotient.algebraMap_eq, eq_comm, Ideal.Quotient.eq_zero_iff_mem] at h1
     obtain ⟨_, ⟨t, ht, rfl⟩, hm⟩ := (IsLocalization.algebraMap_mem_map_algebraMap_iff
