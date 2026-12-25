@@ -8,6 +8,9 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Simplex
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
 public import TauCeti.Geometry.Euclidean.Volume.Simplex
+import TauCeti.Analysis.Calculus.BumpFunction.AEEq
+import TauCeti.Analysis.Sobolev.W1p.CompactSupport
+import TauCeti.Analysis.Sobolev.W1p.Locality
 
 /-!
 # Sobolev traces on simplex facets
@@ -17,6 +20,13 @@ map from the first-order Sobolev space of its interior into the facet's Lᵖ spa
 for normalized Hausdorff measure. This gives the face values used in averaged
 finite element interpolation, without requiring pointwise values of a Sobolev
 function on the boundary.
+
+The facet trace commutes with multiplication by smooth functions
+(`Affine.Simplex.facetTrace_contDiffSMul_ae`). If two simplices with open cells in an open set
+`Ω` have a common closed facet, then the facet traces of the restrictions of a function of
+`W^{1,p}(Ω)` to the two cells agree almost everywhere on the part of the facet inside `Ω`
+(`Affine.Simplex.facetTrace_restrictL_ae_eq_facetTrace_restrictL`). This is what lets polynomial
+approximations on neighbouring cells of a mesh be compared through their common facet.
 
 ## References
 
@@ -30,7 +40,7 @@ public section
 noncomputable section
 
 open MeasureTheory Module Set TopologicalSpace TauCeti
-open scoped ENNReal Distributions
+open scoped ENNReal Distributions ContDiff Gradient
 
 namespace Affine.Simplex
 
@@ -152,5 +162,93 @@ theorem facetTrace_restrictL_eq_zero_of_mem_w1p0Submodule (K : Simplex ℝ F (n 
       fun _ hx ↦ hface hx) hT hu
   simpa only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, T,
     ContinuousLinearMap.comp_apply] using hker
+
+/-- **The facet trace commutes with smooth multiplication.** For `1 ≤ p < ∞` and a smooth `ψ`
+bounded together with its gradient on the open cell, the facet trace of `ψ u` is `ψ` times the
+facet trace of `u`. -/
+theorem facetTrace_contDiffSMul_ae (K : Simplex ℝ F (n + 1)) (hF : finrank ℝ F = n + 1)
+    (hp : p ≠ ⊤) (i : Fin (n + 2)) {ψ : F → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hψM : ∀ x ∈ K.cellOpen, |ψ x| ≤ M) (hgM : ∀ x ∈ K.cellOpen, ‖∇ ψ x‖ ≤ M)
+    (u : W1p μ K.cellOpen p) :
+    K.facetTrace hF hp i (W1p.contDiffSMul ψ hψ hM hψM hgM u) =ᵐ[
+      (μHE[n] : Measure F).restrict (K.faceOpposite i).closedInterior]
+      fun x => ψ x * K.facetTrace hF hp i u x := by
+  let := nontrivial_of_finrank_eq_succ hF
+  refine W1p.apply_contDiffSMul_ae_of_denseRange
+    (W1p.denseRange_restrictL_ofTestFunctionₗ_top_of_isLipschitzDomain
+      (E := EuclideanSpace ℝ (Fin n)) hp
+      (by simpa only [coe_cellOpen] using K.isLipschitzDomain_interior_closedInterior hF)
+      (by simpa only [coe_cellOpen] using K.isBounded_interior_closedInterior))
+    (fun _ _ hf hu => K.facetTrace_ae_eq_of_continuousOn hF hp i hf hu) ?_ hψ hM hψM hgM u
+  refine (ae_restrict_mem (K.faceOpposite i).isClosed_closedInterior.measurableSet).mono
+    fun x hx => ?_
+  have h := K.closedInterior_faceOpposite_subset_frontier_interior_closedInterior
+    (K.affineSpan_eq_top hF) i hx
+  rw [coe_cellOpen]
+  exact frontier_subset_closure h
+
+/-- The facet traces of the restrictions of a function of `W^{1,p}(ℝⁿ⁺¹)` to two simplices with a
+common closed facet agree on that facet. -/
+private theorem facetTrace_restrictL_top_ae_eq (K K' : Simplex ℝ F (n + 1))
+    (hF : finrank ℝ F = n + 1) (hp : p ≠ ⊤) {i i' : Fin (n + 2)}
+    (hS : (K.faceOpposite i).closedInterior = (K'.faceOpposite i').closedInterior)
+    (w : W1p μ ⊤ p) :
+    K.facetTrace hF hp i (W1p.restrictL le_top w) =ᵐ[
+      (μHE[n] : Measure F).restrict (K.faceOpposite i).closedInterior]
+      K'.facetTrace hF hp i' (W1p.restrictL le_top w) := by
+  set σ := (μHE[n] : Measure F).restrict (K.faceOpposite i).closedInterior
+  have hσ' : σ ≤ (μHE[n] : Measure F).restrict (K'.faceOpposite i').closedInterior := by
+    rw [← hS]
+  have hσ := hσ'.trans_eq (one_smul ℝ≥0∞ _).symm
+  -- Compare the two traces in the same `Lᵖ` space.
+  let T : W1p μ ⊤ p →L[ℝ] Lp ℝ p σ :=
+    (K.facetTrace hF hp i).comp (W1p.restrictL (le_top : K.cellOpen ≤ ⊤))
+  let T' : W1p μ ⊤ p →L[ℝ] Lp ℝ p σ :=
+    ((Lp.LpToLpOfMeasureLeSMul ENNReal.one_ne_top hσ).comp (K'.facetTrace hF hp i')).comp
+      (W1p.restrictL (le_top : K'.cellOpen ≤ ⊤))
+  have hT' (v : W1p μ ⊤ p) : T' v =ᵐ[σ] K'.facetTrace hF hp i' (W1p.restrictL le_top v) :=
+    Lp.coeFn_LpToLpOfMeasureLeSMul _ _ _
+  -- Both traces of a test function are the test function itself.
+  have hTT' : T = T' := by
+    refine DFunLike.coe_injective <| (W1p.denseRange_ofTestFunctionₗ_top hp).equalizer
+      T.continuous T'.continuous (funext fun φ ↦ Lp.ext ?_)
+    have h := K.facetTrace_ae_eq_of_continuousOn hF hp i φ.continuous.continuousOn
+      (W1p.value_restrictL_ofTestFunctionₗ_ae (mu := μ) (p := p) (le_top : K.cellOpen ≤ ⊤) φ)
+    have h' := K'.facetTrace_ae_eq_of_continuousOn hF hp i' φ.continuous.continuousOn
+      (W1p.value_restrictL_ofTestFunctionₗ_ae (mu := μ) (p := p) (le_top : K'.cellOpen ≤ ⊤) φ)
+    exact h.trans ((hT' _).trans (ae_mono hσ' h')).symm
+  exact (Filter.EventuallyEq.of_eq (congrArg (fun f : Lp ℝ p σ => (f : F → ℝ))
+    (DFunLike.congr_fun hTT' w))).trans (hT' w)
+
+/-- **Traces from the two sides of a common facet agree.** Let `K` and `K'` be full-dimensional
+simplices whose open cells lie in an open set `Ω`, and whose closed facets opposite `i` and `i'`
+coincide. For `1 ≤ p < ∞` and `u ∈ W^{1,p}(Ω)`, the facet traces of the restrictions of `u` to the
+two open cells agree almost everywhere on the part of the common facet lying in `Ω`. -/
+theorem facetTrace_restrictL_ae_eq_facetTrace_restrictL (K K' : Simplex ℝ F (n + 1))
+    (hF : finrank ℝ F = n + 1) (hp : p ≠ ⊤) {i i' : Fin (n + 2)}
+    (hS : (K.faceOpposite i).closedInterior = (K'.faceOpposite i').closedInterior)
+    {Ω : Opens F} (hK : K.cellOpen ≤ Ω) (hK' : K'.cellOpen ≤ Ω) (u : W1p μ Ω p) :
+    K.facetTrace hF hp i (W1p.restrictL hK u) =ᵐ[
+      ((μHE[n] : Measure F).restrict (K.faceOpposite i).closedInterior).restrict Ω]
+      K'.facetTrace hF hp i' (W1p.restrictL hK' u) := by
+  refine Ω.isOpen.ae_eq_restrict_of_forall_contDiff_smul_ae_eq fun ψ hψ hcpt hts ↦ ?_
+  obtain ⟨M, hM, hψM, hgM⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hcpt
+  -- The product `ψ u` extends by zero to a function `w` on the whole space.
+  have hw := W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport hp hψ hM
+    (fun x _ => hψM x) (fun x _ => hgM x) hcpt hts u
+  set w := (W1p0.extendByZeroL le_top ⟨_, hw⟩ : W1p μ ⊤ p)
+  have hres {L : Simplex ℝ F (n + 1)} (hL : L.cellOpen ≤ Ω) :
+      W1p.restrictL (le_top : L.cellOpen ≤ ⊤) w = W1p.contDiffSMul ψ hψ hM
+        (fun x _ => hψM x) (fun x _ => hgM x) (W1p.restrictL hL u) := by
+    rw [W1p0.restrictL_extendByZeroL_of_le le_top le_top hL, W1p.restrictL_contDiffSMul]
+  have h := K.facetTrace_contDiffSMul_ae hF hp i hψ hM (fun x _ => hψM x) (fun x _ => hgM x)
+    (W1p.restrictL hK u)
+  have h' := K'.facetTrace_contDiffSMul_ae hF hp i' hψ hM (fun x _ => hψM x) (fun x _ => hgM x)
+    (W1p.restrictL hK' u)
+  rw [← hres hK] at h
+  rw [← hres hK'] at h'
+  simp only [smul_eq_mul]
+  exact h.symm.trans ((K.facetTrace_restrictL_top_ae_eq K' hF hp hS w).trans
+    (ae_mono (Measure.restrict_mono_set _ hS.le) h'))
 
 end Affine.Simplex
