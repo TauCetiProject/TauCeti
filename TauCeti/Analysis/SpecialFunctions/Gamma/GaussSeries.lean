@@ -32,8 +32,7 @@ and its explicit logarithmic asymptotic. Local uniform convergence extends the i
 through the right half-plane by the identity theorem. Recurrences for the sum and digamma
 then extend it to every regular complex point. Telescoping the finite partial sums also yields
 the Euler–Gauss limit representation `log (s + N) - ∑_{k ≤ N} (s + k)⁻¹ → digamma s`
-(`Complex.tendsto_log_add_sub_sum_inv_add`); at real points it says that the shifted harmonic
-sums satisfy `∑_{k < N} (x + k)⁻¹ - log N → -digamma x` (`Real.tendsto_sum_range_inv_add_sub_log`).
+(`Complex.tendsto_log_add_sub_sum_inv_add`).
 
 The series converges uniformly on bounded sets, so on a pole-free disc it can be differentiated
 termwise. This gives Gauss' series for the derivative of digamma,
@@ -387,31 +386,6 @@ theorem tendsto_log_add_sub_sum_inv_add {s : ℂ} (hs : ∀ n : ℕ, s ≠ -(n :
     rw [hN2, hd] at hg
     linear_combination -hg
   · simp
-
-/-- **Shifted harmonic sums.** For every real `x` which is not a pole of the digamma function,
-`∑_{k < N} (x + k)⁻¹ - log N → -ψ(x)` as `N → ∞`. At `x = 1` this is the limit defining the
-Euler–Mascheroni constant. -/
-theorem _root_.Real.tendsto_sum_range_inv_add_sub_log {x : ℝ} (hx : ∀ n : ℕ, x ≠ -(n : ℝ)) :
-    Tendsto (fun N : ℕ ↦ ∑ k ∈ Finset.range N, (x + k)⁻¹ - Real.log N) atTop
-      (𝓝 (-Real.digamma x)) := by
-  -- the real part of the complex limit, with the last term of the sum split off
-  have h := (continuous_re.tendsto _).comp
-    (tendsto_log_add_sub_sum_inv_add (s := x) fun n ↦ by exact_mod_cast hx n)
-  rw [digamma_ofReal, ofReal_re] at h
-  have hinv : Tendsto (fun N : ℕ ↦ (x + N)⁻¹) atTop (𝓝 0) :=
-    (tendsto_atTop_add_const_left _ x tendsto_natCast_atTop_atTop).inv_tendsto_atTop
-  have hlog := (Real.tendsto_log_comp_add_sub_log x).comp (tendsto_natCast_atTop_atTop (R := ℝ))
-  have key := (h.neg.sub hinv).add hlog
-  simp only [sub_zero, add_zero] at key
-  refine key.congr fun N ↦ ?_
-  have hsum : (∑ k ∈ Finset.Icc 0 N, ((x : ℂ) + k)⁻¹).re =
-      ∑ k ∈ Finset.range (N + 1), (x + k)⁻¹ := by
-    rw [← Nat.range_succ_eq_Icc_zero]
-    exact_mod_cast rfl
-  have hnorm : ‖(x : ℂ) + N‖ = |x + N| := by exact_mod_cast norm_real (x + N)
-  simp only [Function.comp_apply, sub_re, log_re, hsum, hnorm, Real.log_abs,
-    Finset.sum_range_succ, add_comm (N : ℝ) x]
-  ring
 
 /-- On `1 ≤ x`, the integrand `(x⁻¹ - x ^ (-s)) / (x - 1)` of Gauss' integral for digamma is
 at most `‖s - 1‖ (2 / m) x ^ (-1 - m / 2)` in norm, for every `0 < m ≤ 1` with `m ≤ re s`. At
