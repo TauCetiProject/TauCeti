@@ -232,7 +232,7 @@ theorem existsUnique_walsh_eq_addChar [Finite ι] (ψ : AddChar (ι → ZMod 2) 
 
 /-- Flipping one coordinate subtracts twice that coordinate's term from a degree-one
 Walsh sum. -/
-theorem walsh_sum_flip [Fintype ι] [DecidableEq ι] {E : Type*}
+theorem sum_walsh_singleton_add_single_smul [Fintype ι] [DecidableEq ι] {E : Type*}
     [AddCommGroup E] [Module ℝ E] (v : ι → E) (x : ι → ZMod 2) (i : ι) :
     (∑ j, walsh {j} (x + Pi.single i 1) • v j) =
       (∑ j, walsh {j} x • v j) - 2 • (walsh {i} x • v i) := by
