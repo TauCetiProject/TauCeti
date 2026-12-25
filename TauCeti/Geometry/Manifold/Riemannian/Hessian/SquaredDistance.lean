@@ -15,9 +15,11 @@ import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Convex
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Distortion
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Expansion
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Radial
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.Geodesic
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.NormSq
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.Regularity
+import TauCeti.Geometry.Manifold.Riemannian.Laplacian.ChainRule
 import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
@@ -35,12 +37,13 @@ Being smooth across `p`, the Hessian of the squared distance is therefore `2 g` 
 coordinates, where the defect is a `C¹` family of bilinear forms on the fixed space `T_p M`
 vanishing at the origin, and then transported to the manifold along `d log_p`.
 
-Hence on a small enough normal ball the Hessian of the squared distance dominates the metric.
-The second derivative bound along exponential rays gives the same estimate for nearby centres
-with a common normal radius. A finite cover gives one positive radius for all centres in a
-compact set.
-This is what makes the boundary of the small closed geodesic balls `{d(p, ·)² ≤ R²}` strictly
-convex.
+Hence for every `c < 2` the Hessian of the squared distance is at least `c g` on a small enough
+normal ball. The second derivative bound along exponential rays gives the same estimate for nearby
+centres with a common normal radius. A finite cover gives one positive radius for all centres in a
+compact set. Taking traces, the Laplacian of the squared distance is bounded below by any number
+less than `2 dim M` there, with one radius for all centres in a compact set.
+The positivity of the Hessian is what makes the boundary of the small closed geodesic balls
+`{d(p, ·)² ≤ R²}` strictly convex.
 
 ## Main results
 
@@ -51,12 +54,16 @@ convex.
 * `TauCeti.Manifold.exists_abs_hessian_dist_sq_riemannianExp_sub_le`: pulled back along `exp_p`,
   the Hessian of `d²` is twice the exponential pullback metric up to `O(‖v‖)`.
 * `TauCeti.Manifold.exists_abs_hessian_dist_sq_sub_le`: near `p`, `Hess d² = 2 g + O(d)`.
-* `TauCeti.Manifold.exists_isNormalDomain_ball_norm_sq_le_hessian_dist_sq`: every point is the
-  centre of a normal ball on which `Hess d² ≥ g`, so that `Hess d²` is positive definite there.
-* `TauCeti.Manifold.exists_isOpen_mem_norm_sq_le_hessian_dist_sq`: a common normal radius and
-  the bound `Hess d² ≥ g` for all centres and evaluation points in a neighbourhood.
-* `IsCompact.exists_pos_isNormalDomain_ball_norm_sq_le_hessian_dist_sq`: one normal radius
-  works for every centre in a compact set, with `Hess d² ≥ g` throughout each ball.
+* `TauCeti.Manifold.exists_isNormalDomain_ball_mul_norm_sq_le_hessian_dist_sq`: for `c < 2`, every
+  point is the centre of a normal ball on which `Hess d² ≥ c g`.
+* `TauCeti.Manifold.exists_isOpen_mem_mul_norm_sq_le_hessian_dist_sq`: a common normal radius and
+  the bound `Hess d² ≥ c g` for all centres and evaluation points in a neighbourhood.
+* `IsCompact.exists_pos_isNormalDomain_ball_mul_norm_sq_le_hessian_dist_sq`: one normal radius
+  works for every centre in a compact set, with `Hess d² ≥ c g` throughout each ball.
+* `IsCompact.exists_pos_isNormalDomain_ball_le_laplaceBeltrami_dist_sq`: one normal radius works
+  for every centre in a compact set, with `Δ d² ≥ c` throughout each ball, for `c < 2 dim M`.
+* `TauCeti.Manifold.IsNormalDomain.laplaceBeltrami_comp_dist_sq`: on a normal ball,
+  `Δ G(d²) = G'(d²) Δ d² + 4 d² G''(d²)`.
 
 ## References
 
@@ -67,7 +74,7 @@ convex.
 
 public section
 
-open Bundle Filter Metric Set
+open Bundle Filter Metric Module Set
 open scoped ContDiff InnerProductSpace Manifold Topology
 
 noncomputable section
@@ -224,16 +231,16 @@ theorem exists_abs_hessian_dist_sq_sub_le (p : M) :
     _ ≤ C * ‖v‖ * (2 * ‖v'‖) * (2 * ‖w'‖) := by gcongr <;> exact hℓ _
     _ = _ := by ring
 
-/-- In a sufficiently small neighborhood of each point, the Hessian of squared distance from
-any center in the neighborhood dominates the metric throughout the neighborhood. The same
-normal radius works for all these centers. -/
-theorem exists_isOpen_mem_norm_sq_le_hessian_dist_sq (p₀ : M) :
+/-- For `c < 2`, in a sufficiently small neighborhood of each point, the Hessian of squared distance
+from any center in the neighborhood is at least `c` times the metric throughout the neighborhood.
+The same normal radius works for all these centers. -/
+theorem exists_isOpen_mem_mul_norm_sq_le_hessian_dist_sq (p₀ : M) {c : ℝ} (hc : c < 2) :
     ∃ R > 0, ∃ W : Set M, IsOpen W ∧ p₀ ∈ W ∧
       (∀ p ∈ W, IsNormalDomain I M p (Metric.ball 0 R) ∧ W ⊆ Metric.ball p R) ∧
       ∀ p ∈ W, ∀ q ∈ W, ∀ v : TangentSpace I q,
-        ‖v‖ ^ 2 ≤ hessian I (fun y ↦ dist p y ^ 2) q v v := by
+        c * ‖v‖ ^ 2 ≤ hessian I (fun y ↦ dist p y ^ 2) q v v := by
   obtain ⟨R, hR, W, hWo, hp₀W, hnorm, hderiv⟩ :=
-    exists_isOpen_mem_le_iteratedDeriv_two_riemannianLog_sq (I := I) p₀
+    exists_isOpen_mem_le_iteratedDeriv_two_riemannianLog_sq (I := I) p₀ hc
   have hball (p : M) (hp : p ∈ W) : W ⊆ Metric.ball p R := by
     rw [← Metric.eball_ofReal, ← (hnorm p hp).1.image_riemannianExp_ball subset_rfl]
     exact (hnorm p hp).2
@@ -258,14 +265,14 @@ theorem exists_isOpen_mem_norm_sq_le_hessian_dist_sq (p₀ : M) :
     using h
 
 /-- A compact set of centers admits one positive normal radius on whose balls the Hessian of
-squared distance from each center dominates the metric. -/
-theorem _root_.IsCompact.exists_pos_isNormalDomain_ball_norm_sq_le_hessian_dist_sq
-    {K : Set M} (hK : IsCompact K) :
+squared distance from each center is at least `c` times the metric, for `c < 2`. -/
+theorem _root_.IsCompact.exists_pos_isNormalDomain_ball_mul_norm_sq_le_hessian_dist_sq
+    {K : Set M} (hK : IsCompact K) {c : ℝ} (hc : c < 2) :
     ∃ r > 0, ∀ p ∈ K, IsNormalDomain I M p (Metric.ball 0 r) ∧
       ∀ q ∈ Metric.ball p r, ∀ v : TangentSpace I q,
-        ‖v‖ ^ 2 ≤ hessian I (fun y ↦ dist p y ^ 2) q v v := by
-  choose! R hR W hWo hpW hdom hhess using
-    exists_isOpen_mem_norm_sq_le_hessian_dist_sq (I := I) (M := M)
+        c * ‖v‖ ^ 2 ≤ hessian I (fun y ↦ dist p y ^ 2) q v v := by
+  choose R hR W hWo hpW hdom hhess using fun p : M ↦
+    exists_isOpen_mem_mul_norm_sq_le_hessian_dist_sq (I := I) p hc
   obtain ⟨t, -, hKt⟩ := hK.elim_nhds_subcover W fun p _ ↦ (hWo p).mem_nhds (hpW p)
   rcases t.eq_empty_or_nonempty with rfl | ht
   · exact ⟨1, one_pos, fun p hp ↦ False.elim (by simpa using hKt hp)⟩
@@ -284,16 +291,53 @@ theorem _root_.IsCompact.exists_pos_isNormalDomain_ball_norm_sq_le_hessian_dist_
   exact ⟨(hdom a p hpW).1.ball (Metric.ball_subset_ball hrR) hr,
     fun q hq v ↦ hhess a p hpW q (ha (Metric.ball_subset_ball (min_le_left _ _) hq)) v⟩
 
-/-- **Small geodesic balls.** Every point `p` is the centre of a normal ball of some radius
-`r > 0` on which the Hessian of the squared distance from `p` dominates the metric:
-`‖v‖² ≤ Hess d(p, ·)²(v, v)` for every tangent vector `v` at every point at distance less than `r`
-from `p`. In particular this Hessian is positive definite on the metric ball of radius `r`. -/
-theorem exists_isNormalDomain_ball_norm_sq_le_hessian_dist_sq (p : M) :
+/-- **Small geodesic balls.** For `c < 2`, every point `p` is the centre of a normal ball of some
+radius `r > 0` on which the Hessian of the squared distance from `p` is at least `c` times the
+metric: `c ‖v‖² ≤ Hess d(p, ·)²(v, v)` for every tangent vector `v` at every point at distance less
+than `r` from `p`. For `c > 0` this Hessian is positive definite on the metric ball of
+radius `r`. -/
+theorem exists_isNormalDomain_ball_mul_norm_sq_le_hessian_dist_sq (p : M) {c : ℝ} (hc : c < 2) :
     ∃ r > 0, IsNormalDomain I M p (Metric.ball 0 r) ∧ ∀ q, dist p q < r → ∀ v : TangentSpace I q,
-      ‖v‖ ^ 2 ≤ hessian I (fun x ↦ dist p x ^ 2) q v v := by
+      c * ‖v‖ ^ 2 ≤ hessian I (fun x ↦ dist p x ^ 2) q v v := by
   have hK : IsCompact ({p} : Set M) := isCompact_singleton
-  obtain ⟨r, hr, h⟩ := hK.exists_pos_isNormalDomain_ball_norm_sq_le_hessian_dist_sq (I := I)
+  obtain ⟨r, hr, h⟩ := hK.exists_pos_isNormalDomain_ball_mul_norm_sq_le_hessian_dist_sq (I := I) hc
   obtain ⟨hn, hess⟩ := h p (Set.mem_singleton p)
   exact ⟨r, hr, hn, fun q hq ↦ hess q (Metric.mem_ball'.2 hq)⟩
+
+/-- A compact set of centers admits one positive normal radius on whose balls the Laplacian of
+squared distance from each center is at least `c`, for every `c < 2 dim M`. In Euclidean space this
+Laplacian is `2 dim M`. -/
+theorem _root_.IsCompact.exists_pos_isNormalDomain_ball_le_laplaceBeltrami_dist_sq
+    {K : Set M} (hK : IsCompact K) {c : ℝ} (hc : c < 2 * finrank ℝ E) :
+    ∃ r > 0, ∀ p ∈ K, IsNormalDomain I M p (Metric.ball 0 r) ∧
+      ∀ q ∈ Metric.ball p r, c ≤ laplaceBeltrami I (fun y ↦ dist p y ^ 2) q := by
+  obtain ⟨b, hb, hcb⟩ : ∃ b < 2, c ≤ b * finrank ℝ E := by
+    rcases (finrank ℝ E).eq_zero_or_pos with h | h
+    · exact ⟨0, two_pos, by simpa [h] using hc.le⟩
+    · have hn : (0 : ℝ) < finrank ℝ E := Nat.cast_pos.2 h
+      exact ⟨c / finrank ℝ E, (div_lt_iff₀ hn).2 hc, (div_mul_cancel₀ c hn.ne').ge⟩
+  obtain ⟨r, hr, h⟩ :=
+    hK.exists_pos_isNormalDomain_ball_mul_norm_sq_le_hessian_dist_sq (I := I) hb
+  refine ⟨r, hr, fun p hp ↦ ⟨(h p hp).1, fun q hq ↦ ?_⟩⟩
+  have e := stdOrthonormalBasis ℝ (TangentSpace I q)
+  have hdim : finrank ℝ (TangentSpace I q) = finrank ℝ E := rfl
+  rw [laplaceBeltrami_eq_sum_hessian I _ q e]
+  calc c ≤ ∑ i, b * ‖e i‖ ^ 2 := by simpa [e.norm_eq_one, hdim, mul_comm] using hcb
+    _ ≤ _ := Finset.sum_le_sum fun i _ ↦ (h p hp).2 q hq (e i)
+
+/-- The Laplacian of a function `G (d(p, ·)²)` of the squared distance from the centre of a normal
+ball: `Δ G(d²) = G'(d²) Δ d² + 4 d² G''(d²)`. -/
+theorem IsNormalDomain.laplaceBeltrami_comp_dist_sq {q : M} {G : ℝ → ℝ}
+    (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U) (hq : q ∈ Metric.ball p r)
+    (hG : ContDiffAt ℝ 2 G (dist p q ^ 2)) :
+    laplaceBeltrami I (fun y ↦ G (dist p y ^ 2)) q =
+      deriv G (dist p q ^ 2) * laplaceBeltrami I (fun y ↦ dist p y ^ 2) q +
+        4 * dist p q ^ 2 * deriv (deriv G) (dist p q ^ 2) := by
+  have hd : ContMDiffAt I 𝓘(ℝ) 2 (fun y ↦ dist p y ^ 2) q :=
+    ((h.contMDiffOn_dist_sq hU).contMDiffAt (Metric.isOpen_ball.mem_nhds hq)).of_le (by simp)
+  have hΔ := laplaceBeltrami_comp_of_contMDiffAt (f := fun y ↦ dist p y ^ 2) hG hd
+  rw [Function.comp_def, h.norm_mgradient_dist_sq hU hq] at hΔ
+  rw [hΔ]
+  ring
 
 end TauCeti.Manifold

@@ -380,7 +380,7 @@ variable {Λ : Type*} [AddCommGroup Λ]
 to `ℤ/2` and `χ` one that does not vanish on `ker ι`. Then the homomorphisms to `ℤ/2` that do not
 vanish on `ker ι` are exactly `χ` and `χ + ι`, which have the same restriction to `ker ι` by
 `AddMonoidHom.domRestrict_ker_add_self`. -/
-theorem setOf_domRestrict_ker_ne_zero_eq_of_finrank_eq_two [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
+theorem setOf_domRestrict_ker_ne_zero_eq_of_finrank_eq_two [Module.Free ℤ Λ]
     (h : finrank ℤ Λ = 2) {ι χ : Λ →+ ZMod 2} (hι : ι ≠ 0) (hχ : χ.domRestrict ι.ker ≠ 0) :
     {ψ : Λ →+ ZMod 2 | ψ.domRestrict ι.ker ≠ 0} = {χ, χ + ι} := by
   obtain ⟨hχ₀, hχι⟩ : χ ≠ 0 ∧ χ ≠ ι := by
@@ -399,7 +399,7 @@ subgroup of the four homomorphisms `Λ → ℤ/2`, so they are
 * only `0`, and restriction to `H` is injective: this is the case `H + 2Λ = Λ`;
 * exactly `0` and one nonzero `ι`: the case `H + 2Λ = ker ι`; or
 * all four: the case `H ≤ 2Λ`. -/
-theorem domRestrictHom_injective_or_exists_or_forall_eq_zero [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
+theorem domRestrictHom_injective_or_exists_or_forall_eq_zero [Module.Free ℤ Λ]
     (h : finrank ℤ Λ = 2) (H : AddSubgroup Λ) :
     Function.Injective (AddMonoidHom.domRestrictHom H (ZMod 2)) ∨
       (∃ ι : Λ →+ ZMod 2, ι ≠ 0 ∧

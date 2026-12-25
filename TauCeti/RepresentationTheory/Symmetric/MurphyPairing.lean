@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Symmetric.SignedMurphy
+public import TauCeti.RepresentationTheory.Symmetric.SignedMurphy.Basic
 import TauCeti.Combinatorics.Young.Dominance
 import TauCeti.GroupTheory.Perm.Transporter
 

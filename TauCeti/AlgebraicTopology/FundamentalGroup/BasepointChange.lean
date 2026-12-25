@@ -47,6 +47,8 @@ rules, subgroup, and normalizer-quotient bookkeeping built on it.
   by the path in the path quotient.
 * `FundamentalGroup.fundamentalGroupMulEquivOfPath_trans`: basepoint change along a
   concatenated path is the composite of the basepoint changes.
+* `Path.Homotopic.fundamentalGroupMulEquivOfPath_eq`: basepoint change depends only on the
+  homotopy class of the path.
 * `FundamentalGroup.fundamentalGroupMulEquivOfPath_eq_conj`,
   `FundamentalGroup.fundamentalGroupMulEquivOfPath_loop_apply`: basepoint change along a loop is
   conjugation by its class.
@@ -207,6 +209,14 @@ lemma fundamentalGroupMulEquivOfPath_refl
       MulEquiv.refl (FundamentalGroup X x) := by
   ext g
   simp
+
+/-- **Basepoint change depends only on the homotopy class of the path.** -/
+lemma _root_.Path.Homotopic.fundamentalGroupMulEquivOfPath_eq {X : Type*} [TopologicalSpace X]
+    {x₀ x₁ : X} {γ γ' : Path x₀ x₁} (h : γ.Homotopic γ') :
+    fundamentalGroupMulEquivOfPath γ = fundamentalGroupMulEquivOfPath γ' := by
+  have hq : Path.Homotopic.Quotient.mk γ = Path.Homotopic.Quotient.mk γ' := Quotient.sound h
+  ext g
+  simp only [fundamentalGroupMulEquivOfPath_apply, hq]
 
 open CategoryTheory in
 /-- **Induced maps commute with basepoint change.** Changing basepoint along `γ` and then applying

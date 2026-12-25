@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.LocalizedModule.Submodule
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.RingTheory.Localization.BaseChange
 public import TauCeti.Algebra.Module.Submodule.Saturation
 public import TauCeti.Algebra.Module.LocalizedModule.Submodule
 public import TauCeti.Order.GaloisConnection.Closeds
@@ -37,14 +38,23 @@ preserves the rank.
 * `Submodule.localized'_saturation`: a submodule and its saturation have the same localization.
 * `Submodule.comap_sup_eq_saturation_sup_comap`: the preimage of `V ⊔ W` is the saturation of the
   sum of the preimages.
+* `Submodule.lift_rank_localized'` and `Submodule.finrank_localized'`: for a localization at
+  nonzerodivisors, `M'` and its localization have the same rank.
 * `Submodule.lift_rank_comap_of_isLocalizedModule` and
   `Submodule.finrank_comap_of_isLocalizedModule`: `V` and its preimage have the same rank.
+* `Submodule.baseChange_eq_localized'`: for the localization `M → S ⊗ M`, the localization of `M'`
+  is the submodule `M'.baseChange S` spanned by `M'`.
+* `Submodule.baseChange_comap_mk`: an `S`-submodule of `S ⊗ M` is spanned by its preimage in `M`.
+* `Submodule.comap_mk_baseChange`: the vectors of `M` in the submodule of `S ⊗ M` spanned by `M'`
+  form the saturation of `M'`.
+* `Submodule.finrank_baseChange_of_isLocalization`: `M'` and the submodule of `S ⊗ M` that it spans
+  have the same rank.
 -/
 
 public section
 
 open Module
-open scoped nonZeroDivisors
+open scoped nonZeroDivisors TensorProduct
 
 namespace Submodule
 
@@ -104,9 +114,58 @@ theorem saturatedOrderIso_symm_apply
 
 end CommSemiring
 
+section BaseChange
+
+variable {R M : Type*} (S : Type*) [CommSemiring R] [CommSemiring S] [AddCommMonoid M] [Module R M]
+  [Algebra R S] (p : Submonoid R) [IsLocalization p S]
+
+/-- The `S`-submodule of `S ⊗ M` spanned by `M'` is the localization of `M'` for the localization
+`M → S ⊗ M`. -/
+theorem baseChange_eq_localized' (M' : Submodule R M) :
+    M'.baseChange S = M'.localized' S p (TensorProduct.mk R S M 1) := by
+  rw [localized'_eq_span, baseChange_eq_span, map_coe]
+
+variable {S}
+
+include p in
+/-- For a localization `S` of `R`, every `S`-submodule `V` of `S ⊗ M` is spanned by the vectors of
+`M` that lie in `V`. For a domain `R` with fraction field `S` this is the statement that `M ∩ V`
+spans `V`. -/
+theorem baseChange_comap_mk (V : Submodule S (S ⊗[R] M)) :
+    ((V.restrictScalars R).comap (TensorProduct.mk R S M 1)).baseChange S = V := by
+  rw [baseChange_eq_localized' S p]
+  exact (localized'gi S p (TensorProduct.mk R S M 1)).l_u_eq V
+
+variable (S)
+
+/-- For a localization `S` of `R` at `p`, the vectors of `M` that lie in the `S`-submodule of
+`S ⊗ M` spanned by `M'` form the `p`-saturation of `M'`. -/
+theorem comap_mk_baseChange (M' : Submodule R M) :
+    ((M'.baseChange S).restrictScalars R).comap (TensorProduct.mk R S M 1) = saturation p M' := by
+  rw [baseChange_eq_localized' S p, comap_localized']
+
+end BaseChange
+
 section CommRing
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- A submodule `M'` of `M` and its localization at nonzerodivisors have the same rank, as
+cardinals. -/
+theorem lift_rank_localized'.{uM, uN} {M : Type uM} [AddCommGroup M] [Module R M] (S : Type*)
+    {N : Type uN} [CommRing S] [AddCommGroup N] [Module R N] [Algebra R S] [Module S N]
+    [IsScalarTower R S N] {p : Submonoid R} [IsLocalization p S] (hp : p ≤ R⁰) (f : M →ₗ[R] N)
+    [IsLocalizedModule p f] (M' : Submodule R M) :
+    Cardinal.lift.{uM} (Module.rank S (M'.localized' S p f)) =
+      Cardinal.lift.{uN} (Module.rank R M') := by
+  rw [← IsLocalizedModule.lift_rank_eq p (M'.toLocalized' S p f) hp, IsLocalization.rank_eq S p hp]
+
+/-- A submodule `M'` of `M` and its localization at nonzerodivisors have the same finite rank. -/
+theorem finrank_localized' (S : Type*) {N : Type*} [CommRing S] [AddCommGroup N] [Module R N]
+    [Algebra R S] [Module S N] [IsScalarTower R S N] {p : Submonoid R} [IsLocalization p S]
+    (hp : p ≤ R⁰) (f : M →ₗ[R] N) [IsLocalizedModule p f] (M' : Submodule R M) :
+    finrank S (M'.localized' S p f) = finrank R M' := by
+  simpa [finrank] using congrArg Cardinal.toNat (lift_rank_localized' S hp f M')
 
 /-- An `S`-submodule of a localization of `M` at nonzerodivisors and its preimage in `M` have the
 same rank, as cardinals. -/
@@ -116,8 +175,7 @@ theorem lift_rank_comap_of_isLocalizedModule.{uM, uN} {M : Type uM} [AddCommGrou
     [IsLocalizedModule p f] (V : Submodule S N) :
     Cardinal.lift.{uN} (Module.rank R ((V.restrictScalars R).comap f)) =
       Cardinal.lift.{uM} (Module.rank S V) := by
-  rw [← IsLocalizedModule.lift_rank_eq p (((V.restrictScalars R).comap f).toLocalized' S p f) hp,
-    IsLocalization.rank_eq S p hp, (localized'gi S p f).l_u_eq]
+  rw [← lift_rank_localized' S hp f, (localized'gi S p f).l_u_eq]
 
 /-- An `S`-submodule of a localization of `M` at nonzerodivisors and its preimage in `M` have the
 same finite rank. -/
@@ -126,6 +184,13 @@ theorem finrank_comap_of_isLocalizedModule {S N : Type*} [CommRing S] [AddCommGr
     (hp : p ≤ R⁰) (f : M →ₗ[R] N) [IsLocalizedModule p f] (V : Submodule S N) :
     finrank R ((V.restrictScalars R).comap f) = finrank S V := by
   simpa [finrank] using congrArg Cardinal.toNat (lift_rank_comap_of_isLocalizedModule hp f V)
+
+/-- For a localization `S` of `R` at nonzerodivisors, a submodule `M'` of `M` and the `S`-submodule
+of `S ⊗ M` that it spans have the same finite rank. -/
+theorem finrank_baseChange_of_isLocalization {S : Type*} [CommRing S] [Algebra R S]
+    {p : Submonoid R} [IsLocalization p S] (hp : p ≤ R⁰) (M' : Submodule R M) :
+    finrank S (M'.baseChange S) = finrank R M' := by
+  rw [baseChange_eq_localized' S p, finrank_localized' S hp]
 
 end CommRing
 

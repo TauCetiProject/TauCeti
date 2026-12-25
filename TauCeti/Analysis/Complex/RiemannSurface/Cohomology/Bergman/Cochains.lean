@@ -73,7 +73,9 @@ The continuous linear `outerProjection` and `middleProjection` retain the outer 
 cocycle of a compatible triple.
 Compact holomorphic realization identifies functions and cocycles with their native Bergman
 classes. `Bergman.Lifting` proves surjectivity and uniform bounded lifting of the middle projection.
-These Banach spaces and compact restrictions enter the analytic finiteness argument for `H¹`.
+These Banach spaces and compact restrictions enter Forster's argument that finitely many cocycles
+span the holomorphic cocycles of a chart cover up to coboundaries
+(`ChartBergman.exists_finset_forall_cocycle_eq_add_smul_sub`).
 
 ## References
 

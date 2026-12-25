@@ -15,7 +15,6 @@ import TauCeti.Topology.VectorBundle.Riemannian.Extension
 import TauCeti.Topology.VectorBundle.Bilinear
 import TauCeti.Topology.VectorBundle.Riemannian.Basic
 import TauCeti.Topology.VectorBundle.Section
-import TauCeti.Topology.VectorBundle.Trivialization
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 
 /-!
@@ -253,14 +252,9 @@ private theorem continuous_orbitForm (f : M ≃ₘ^1⟮I, I⟯ M) (c : ℝ) (N :
   -- The section `x ↦ D(fⁿ) P_x (e⁻¹ v)` over the base set of `e` is continuous.
   have hsec (n : ℕ) (v : E) : Continuous fun x : U ↦ (TotalSpace.mk' E ((⇑f)^[n] (x : Λ))
       (mfderiv I I (⇑f)^[n] (x : Λ) (P x (e.symm (x : Λ) v))) : TangentBundle I M) := by
-    have h₁ : Continuous fun x : U ↦
-        (TotalSpace.mk' E ((x : Λ) : M) (e.symm (x : Λ) v) : TangentBundle I M) := by
-      refine (e.continuous_mk_symmL (𝕜 := ℝ) (continuous_subtypeVal.comp continuous_subtypeVal)
-        (continuous_const (y := v)) fun x : U ↦ x.property).congr fun x ↦ ?_
-      exact congrArg (TotalSpace.mk' E ((x : Λ) : M)) (e.symmL_apply x.property v)
     have hn : ContMDiff I I 1 (⇑f)^[n] := f.contMDiff.iterate n
     exact (hn.continuous_tangentMap le_rfl).comp
-      (hP.comp (h₁.subtype_mk (p := (·.proj ∈ Λ)) fun x ↦ (x : Λ).property))
+      (e.continuous_mk_apply_symm (P := fun x ↦ P x) hP v)
   simp only [orbitForm_apply]
   exact continuous_finsetSum _ fun n _ ↦ continuous_const.mul
     ((hsec n v).inner_bundle (hsec n w))
@@ -389,23 +383,13 @@ theorem exists_adaptedMetric (hΛ : IsClosed Λ) (hf : MapsTo f.symm Λ Λ) {r :
         Real.sqrt (g.inner (f.symm x) (mfderiv I I f.symm x v) (mfderiv I I f.symm x v)) ≤
           r * Real.sqrt (g.inner x v v)) ∧
       ∀ x : Λ, ∀ v ∈ S.stable x, ∀ w ∈ S.unstable x, g.inner x v w = 0 := by
-  classical
   have hr0 : 0 < r := S.rate_pos.trans hr
   obtain ⟨N, hN0, hN⟩ := S.exists_C_mul_rate_pow_le hr
-  -- Extend the averaged inner product from `Λ` to `M`.
-  let σ : ∀ x : M, symmetricBilinearMaps ℝ (TangentSpace I x) ℝ := fun x ↦
-    if hx : x ∈ Λ then ⟨S.averagedInner (r ^ 2)⁻¹ N ⟨x, hx⟩,
-      (mem_symmetricBilinearMaps ℝ _ ℝ _).2 (S.averagedInner_comm _ N ⟨x, hx⟩)⟩ else 0
-  have hσ (x : Λ) : (σ x).val = S.averagedInner (r ^ 2)⁻¹ N x := by simp [σ]
-  have hσcont : ContinuousOn (fun x ↦ TotalSpace.mk' (symmetricBilinearMaps ℝ E ℝ)
-      (E := fun y : M ↦ symmetricBilinearMaps ℝ (TangentSpace I y) ℝ) x (σ x)) Λ := by
-    rw [continuousOn_iff_continuous_domRestrict]
-    exact continuous_totalSpace_symmetricBilinearMaps_of_coe
-      (by simpa only [hσ] using S.continuous_averagedInner _ N hΛ hf)
   have := Manifold.locallyCompact_of_finiteDimensional (M := M) I
-  obtain ⟨g, hg⟩ := exists_continuousRiemannianMetric_extension hΛ σ hσcont
-    fun x hx v hv ↦ by rw [hσ ⟨x, hx⟩]; exact S.averagedInner_pos (by positivity) hN0 ⟨x, hx⟩ hv
-  have hgA (x : Λ) : g.inner x = S.averagedInner (r ^ 2)⁻¹ N x := (hg x x.property).trans (hσ x)
+  -- Extend the averaged inner product from `Λ` to `M`.
+  obtain ⟨g, hgA⟩ := exists_continuousRiemannianMetric_extension_of_subtype hΛ
+    (S.continuous_averagedInner (r ^ 2)⁻¹ N hΛ hf) (S.averagedInner_comm _ N)
+    fun x _ hv ↦ S.averagedInner_pos (by positivity) hN0 x hv
   refine ⟨g, fun x v hv ↦ ?_, fun x v hv ↦ ?_, fun x v hv w hw ↦ ?_⟩
   · rw [hgA x, hgA ⟨f x, S.mapsTo x.property⟩]
     exact S.sqrt_averagedInner_mfderiv_le hr0 hN hv

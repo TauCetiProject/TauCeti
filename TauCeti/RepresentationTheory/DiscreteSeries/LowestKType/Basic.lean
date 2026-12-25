@@ -35,10 +35,13 @@ exact doubled identities `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestK
   and `lowestKType` under injectivity and parity (`HasGap`).
 * `TauCeti.DiscreteSeries.HasGap.le_abs_paramAddRho_sub`: for a parameter of gap `h`, the entries
   of `λ + ρ` at indices of different signs are at least `h` apart.
+* `TauCeti.paramAddRho_comp_equiv`, `TauCeti.lowestKType_comp_equiv`: renumbering the signs and the
+  parameter renumbers `λ + ρ` and the lowest `K`-type.
 * `TauCeti.lowestKType_congr_sign`: the lowest `K`-type at an index `a` depends on a signature
   only through the set of indices of the sign of `a`, so it is unchanged by a sign relabelling.
 * `TauCeti.neg_lowestKType_one`: `-(λ - ρ) = -(λ + ρ) + 2ρ` for the lowest `K`-type `λ - ρ` of the
   sign vector `1`.
+* `TauCeti.abs_lowestKType_le_abs_add`: `|lowestKType s l a| ≤ |l a| + 2 card n`.
 
 ## Provenance
 
@@ -153,5 +156,40 @@ theorem DiscreteSeries.HasGap.le_abs_paramAddRho_sub {gap : ℕ} {s : n → ℤ�
   have h3 := two_mul_paramAddRho hg.injective a (hg.parity a)
   have h4 := two_mul_paramAddRho hg.injective b (hg.parity b)
   exact le_abs.2 (.inl (by omega))
+
+/-- Every entry of the lowest `K`-type is at most `|l a| + 2 card n` in absolute value. -/
+theorem abs_lowestKType_le_abs_add {α : Type*} [DecidableEq α] (s : n → α) (l : n → ℤ) (a : n) :
+    |lowestKType s l a| ≤ |l a| + 2 * Fintype.card n := by
+  -- both `2ρ` and `2ρ_c` are at most `card n` in absolute value
+  rw [lowestKType_def, paramAddRho_def]
+  have h1 := abs_le.1 (abs_twoRhoOn_le l (fun _ _ ↦ True) a)
+  have h2 := abs_le.1 (abs_twoRhoOn_le l (fun i j ↦ s i = s j) a)
+  have h3 := abs_le.1 (le_refl |l a|)
+  rw [abs_le]
+  constructor <;> omega
+
+section Reindex
+
+variable {m : Type*} [Fintype m]
+
+/-- `λ + ρ` does not depend on the numbering of the entries of `l = 2λ`. -/
+@[simp]
+theorem paramAddRho_comp_equiv (l : n → ℤ) (e : m ≃ n) :
+    paramAddRho (l ∘ e) = paramAddRho l ∘ e := by
+  ext a
+  rw [Function.comp_apply, paramAddRho_def, paramAddRho_def, twoRhoOn_comp l e.injective
+    (r := fun _ _ ↦ True) (fun _ ↦ Iff.rfl) fun c _ ↦ e.surjective c, Function.comp_apply]
+
+/-- The lowest `K`-type does not depend on the numbering of the entries: renumbering the signature
+and the parameter along the same equivalence renumbers the lowest `K`-type. -/
+@[simp]
+theorem lowestKType_comp_equiv {α : Type*} [DecidableEq α] (s : n → α) (l : n → ℤ) (e : m ≃ n) :
+    lowestKType (s ∘ e) (l ∘ e) = lowestKType s l ∘ e := by
+  ext a
+  rw [Function.comp_apply, lowestKType_def, lowestKType_def, paramAddRho_comp_equiv,
+    twoRhoOn_comp l e.injective (r := fun i j ↦ s i = s j) (fun _ ↦ Iff.rfl)
+      fun c _ ↦ e.surjective c, Function.comp_apply]
+
+end Reindex
 
 end TauCeti

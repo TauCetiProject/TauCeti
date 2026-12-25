@@ -345,7 +345,7 @@ private theorem isNormMulUnit_innerUnits (j : Fin m) :
       IsRestricted.subring (R := R) (c ∘ Fin.castAdd m)) :=
   (hu (Fin.natAdd k j)).map
     (algebraMap R (IsRestricted.subring (R := R) (c ∘ Fin.castAdd m))).toMonoidHom
-    norm_algebraMap_isRestrictedSubring
+    fun r ↦ (norm_algebraMap_isRestrictedSubring r).le
 
 include hc in
 private theorem norm_innerUnits_mul (j : Fin m) :

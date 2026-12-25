@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Gram.Polar
 public import TauCeti.MeasureTheory.Measure.HermitianMatrix.GramDensity
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 /-!
 # The compact-dual measure and the total mass of the Cayley measure of `U(n)`
@@ -172,8 +173,6 @@ theorem eq_compactDualMeasure_one
     (μ : Measure (unitaryGroupOf (1 : Matrix (Fin n) (Fin n) ℂ)))
     [IsProbabilityMeasure μ] [μ.IsHaarMeasure] :
     μ = compactDualMeasure (1 : Matrix (Fin n) (Fin n) ℂ) :=
-  have := (isClosedEmbedding_val (isUnit_one : IsUnit (1 : Matrix (Fin n) (Fin n) ℂ)))
-    |>.locallyCompactSpace
   Measure.isHaarMeasure_eq_of_isProbabilityMeasure _ _
 
 end unitaryGroupOf
