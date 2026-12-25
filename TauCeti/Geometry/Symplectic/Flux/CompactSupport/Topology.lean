@@ -60,8 +60,7 @@ public section
 noncomputable section
 
 open Filter Set
-open scoped ContDiff Manifold Topology TauCeti.DiffeomorphCompactSupport
-  TauCeti.FixingSubgroupWeakWhitney TauCeti.ManifoldWeakWhitney
+open scoped ContDiff Manifold Topology TauCeti.FixingSubgroupWeakWhitney TauCeti.ManifoldWeakWhitney
 
 namespace TauCeti
 
@@ -110,6 +109,10 @@ theorem SmoothTwoForm.IsSymplectic.eventually_exists_compactEndpointFlux_eq_neg
       (G.fluxForm_mem_compactlySupportedForms σ hK hGK),
     φ.compactFlux_eq_neg_of_symm_section_smul_eq_graph hφ₀ hφσ hσ.isClosed.mem_closedForms (θ := θc)
       hV hgr (final_mem_diffeomorphStabilizer hslice)]
+
+-- Opened only here, so that the neighbourhoods of the identity in the preceding theorem can only be
+-- those of the weak Whitney topology on `Diffeomorph.fixingSubgroup Kᶜ`.
+open scoped TauCeti.DiffeomorphCompactSupport
 
 variable [SigmaCompactSpace M] {σ : closedForms J M 2}
 
@@ -168,6 +171,7 @@ theorem continuous_compactEndpointFlux (hσ : SmoothTwoForm.IsNondegenerate σ.v
 
 end Flux
 
+open scoped TauCeti.DiffeomorphCompactSupport in
 /-- **The compactly supported flux isomorphism is continuous.** Let `σ` be a symplectic form on a
 connected Hausdorff σ-compact boundaryless finite-dimensional manifold `M`, which need not be
 compact. The isomorphism `Symp_(c,0)(M, σ) ⧸ Ham_c(M, σ) ≃* H¹_c(M) / Γ_(σ,c)` induced by the

@@ -26,10 +26,11 @@ diffeomorphisms close to the identity in the weak Whitney (`C^∞`) topology, wi
 **Paths of graphs.** For every one-form `θ` whose graph `x ↦ θ_x`, as a `C^∞` map `M → T*M`, is
 close enough to the zero section in the weak Whitney topology, the images under `φ⁻¹` of the
 graphs of the multiples `t θ`, `t ∈ [0, 1]`, are the graphs of a diffeotopy `h_t`
-(`Diffeomorph.eventually_forall_exists_diffeotopy_symm_section_smul_eq_graph`). This holds because
-the images of the graphs of `s θ` are graphs of diffeomorphisms uniformly for `s` in the compact
-interval `[-1, 2]` (`Diffeomorph.eventually_forall_smul_exists_symm_section_eq_graph`), and a path
-in a smooth family of diffeomorphisms is a diffeotopy
+(`Diffeomorph.eventually_forall_exists_diffeotopy_symm_section_smul_eq_graph_of_isCompact`, with
+`K = M`). This holds because the images of the graphs of `s θ` are graphs of diffeomorphisms
+uniformly for `s` in the compact interval `[-1, 2]`
+(`Diffeomorph.eventually_forall_smul_exists_symm_section_eq_graph_of_isCompact`), and a path in a
+smooth family of diffeomorphisms is a diffeotopy
 (`Diffeomorph.exists_diffeotopy_symm_section_smul_eq_graph`).
 
 **The endpoint flux near the identity.** Every diffeomorphism `g` close enough to the identity is
@@ -65,8 +66,8 @@ the endpoints of smooth symplectic isotopies
 
 ## Main results
 
-* `Diffeomorph.eventually_forall_exists_diffeotopy_symm_section_smul_eq_graph`: one-forms near
-  zero have paths of graphs.
+* `Diffeomorph.eventually_forall_exists_diffeotopy_symm_section_smul_eq_graph_of_isCompact`:
+  one-forms near zero which vanish outside a compact set have paths of graphs.
 * `Diffeomorph.eventually_exists_diffeotopy_final_eq_of_mem_diffeomorphStabilizer`: a
   symplectomorphism near the identity in the weak Whitney topology is the end of the path of graphs
   of the multiples of a closed one-form near zero, a path of symplectomorphisms.
@@ -132,24 +133,6 @@ theorem eventually_forall_exists_diffeotopy_symm_section_smul_eq_graph_of_isComp
     (isCompact_Icc (a := (-1 : ℝ)) (b := 2))] with S hS θ hθ hθK
   exact φ.exists_diffeotopy_symm_section_smul_eq_graph hφ₀ isOpen_Ioo
     (Icc_subset_Ioo (by norm_num) (by norm_num)) fun s hs ↦ hS θ hθ hθK s (Ioo_subset_Icc_self hs)
-
-/-- **Paths of graphs exist for one-forms near zero.** Let `M` be compact and let `φ : U ≃ V` be a
-chart from an open neighbourhood of the diagonal of `M × M` to an open neighbourhood of the zero
-section of `T*M`, sending `(x, x)` to the zero covector at `x`. For every one-form `θ` whose graph,
-as a `C^∞` map `M → T*M`, is close enough to the zero section in the weak Whitney topology, the
-multiples `t θ`, `t ∈ [0, 1]`, have graphs in `V`, and there are diffeotopies `f_t`, `h_t` with
-`φ⁻¹(t θ_x) = (f_t x, h_t (f_t x))`: the images of these graphs are the graphs of the path `h`. -/
-theorem eventually_forall_exists_diffeotopy_symm_section_smul_eq_graph
-    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
-      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x) :
-    ∀ᶠ S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ in
-      𝓝 (0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞ fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap,
-      ∀ θ : SmoothForm I M ℝ 1, (SmoothForm.degreeOneEquiv θ).toContMDiffMap = S →
-        ∃ (hV : ∀ (t : unitInterval) x, TotalSpace.mk' (E →L[ℝ] ℝ) x
-            (SmoothForm.degreeOneEquiv ((t : ℝ) • θ) x) ∈ V) (F G : TauCeti.Diffeotopy I ∞ M),
-          ∀ t x, (φ.symm ⟨_, hV t x⟩ : M × M) = (F (t, x), G (t, F (t, x))) :=
-  (φ.eventually_forall_exists_diffeotopy_symm_section_smul_eq_graph_of_isCompact hφ₀
-    isCompact_univ).mono fun _ hS θ hθ ↦ hS θ hθ fun x hx ↦ absurd (mem_univ x) hx
 
 omit [CompactSpace M] in
 /-- **Symplectomorphisms near the identity supported in a compact set are ends of paths of graphs.**

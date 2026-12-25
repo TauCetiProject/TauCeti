@@ -37,6 +37,8 @@ The properties expected of an inductive limit topology hold.
   (`Diffeomorph.t2Space_compactSupportTopology`). Both follow by comparison with the weak
   Whitney group topology on all diffeomorphisms (`Diffeomorph.weakWhitneyGroupTopology`), for which
   the inclusion of `G` is continuous (`Diffeomorph.continuous_compactSupportTopology_subtypeVal`).
+  The inductive limit topology on the group `Diff_K(M)` itself is the weak Whitney topology
+  (`Diffeomorph.compactSupportTopology_fixingSubgroup_compl`).
 * **Independence of the exhaustion.** The stages of any family of compact sets which is cofinal
   among the compact sets determine the topology
   (`Diffeomorph.continuous_compactSupportTopology_iff_of_cofinal`).
@@ -243,6 +245,19 @@ theorem continuous_compactSupportTopology_iff_of_forall_mem_fixingSubgroup {Y : 
   -- The family factors through the stage at `K`.
   exact (continuous_compactSupportStage G hK).comp (f := fun y ↦ ⟨⟨u y, hu y⟩, (u y).property⟩)
     ((continuous_fixingSubgroup_iff.2 h).subtype_mk _)
+
+/-- On the group `Diff_K(M)` of the diffeomorphisms which are the identity outside a compact set
+`K`, the inductive limit topology is the weak Whitney topology. So the two scoped instances
+`Diffeomorph.compactSupportTopology` and `Diffeomorph.fixingSubgroupWeakWhitneyTopology` agree on
+it, although not by definition. -/
+theorem compactSupportTopology_fixingSubgroup_compl {K : Set M} (hK : IsCompact K) :
+    compactSupportTopology (fixingSubgroup (I := I) (n := n) Kᶜ) =
+      fixingSubgroupWeakWhitneyTopology Kᶜ := by
+  refine le_antisymm ?_ (continuous_id_iff_le.1 ?_)
+  · rw [(isEmbedding_fixingSubgroup_toContMDiffMap (I := I) (n := n) Kᶜ).eq_induced]
+    exact continuous_iff_le_induced.1 continuous_compactSupportTopology_toContMDiffMap
+  · exact (continuous_compactSupportTopology_iff_of_forall_mem_fixingSubgroup hK
+      fun f ↦ f.property).2 (isEmbedding_fixingSubgroup_toContMDiffMap Kᶜ).continuous
 
 variable (G) in
 /-- On a compact manifold the inductive limit topology is the weak Whitney topology. -/
