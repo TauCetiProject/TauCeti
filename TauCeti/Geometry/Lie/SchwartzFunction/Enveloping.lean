@@ -194,18 +194,6 @@ theorem continuous_envelopingSeminorm (r : ℕ)
 
 end LieSchwartzFunction
 
-/-- The norm of `L(u) R(u') f` for the monomials `u`, `u'` of two words is that of the iterated
-invariant derivative `L_w R_v f`. -/
-theorem norm_leftEnvelopingAction_prod_rightEnvelopingAction_prod
-    (w v : List (GroupLieAlgebra I G)) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (g : G) :
-    ‖leftEnvelopingAction I G
-        (w.map fun X ↦ UniversalEnvelopingAlgebra.ι ℂ ((1 : ℂ) ⊗ₜ[ℝ] X)).prod
-      (rightEnvelopingAction I G
-        (v.map fun X ↦ UniversalEnvelopingAlgebra.ι ℂ ((1 : ℂ) ⊗ₜ[ℝ] X)).prod f) g‖ =
-      ‖invariantDeriv w v f g‖ := by
-  rw [coe_leftEnvelopingAction_prod, coe_rightEnvelopingAction_prod, invariantDeriv_def]
-  simp
-
 /-- **Schwartz functions through the enveloping algebra.** A smooth function `f` is a Schwartz
 function relative to `H` if and only if `H g ^ r * ‖L(u) R(u') f g‖` is bounded for every `r` and
 all elements `u`, `u'` of the enveloping algebra. -/

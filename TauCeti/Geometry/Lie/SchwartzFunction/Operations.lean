@@ -310,40 +310,38 @@ theorem leftTranslate_rightTranslate (x y : G) (f : LieSchwartzFunction I H) :
 
 /-- Right differentiation commutes with left translation. -/
 theorem rightDeriv_leftTranslate (X : GroupLieAlgebra I G) (y : G) (f : LieSchwartzFunction I H) :
-    rightDeriv X (leftTranslate y f) = leftTranslate y (rightDeriv X f) :=
-  ext fun g ↦ by
-    simpa [invariantDeriv_def, funext (leftTranslate_apply y f)] using
-      congrFun (invariantDeriv_comp_mul_left f.contMDiff [] [X] y⁻¹) g
+    rightDeriv X (leftTranslate y f) = leftTranslate y (rightDeriv X f) := by
+  simp only [← DFunLike.coe_fn_eq, coe_rightDeriv, funext (leftTranslate_apply y _)]
+  exact frameDeriv_comp (f.contMDiff.mdifferentiable (by simp))
+    (fun _ ↦ mdifferentiableAt_mul_left) (mfderiv_mul_left_mulInvariantVectorField y⁻¹ · X)
 
 /-- **Right differentiation of a right translate**:
 `R_X (f (· y)) = (R_{Ad(y⁻¹) X} f) (· y)`. -/
 theorem rightDeriv_rightTranslate (X : GroupLieAlgebra I G) (y : G)
     (f : LieSchwartzFunction I H) :
     rightDeriv X (rightTranslate y f) =
-      rightTranslate y (rightDeriv (adjointContinuousLinearMap (I := I) y⁻¹ X) f) :=
-  ext fun g ↦ by
-    simpa [invariantDeriv_def, funext (rightTranslate_apply y f),
-      -adjointContinuousLinearMap_apply] using
-      congrFun (invariantDeriv_comp_mul_right f.contMDiff [] [X] y) g
+      rightTranslate y (rightDeriv (adjointContinuousLinearMap (I := I) y⁻¹ X) f) := by
+  simp only [← DFunLike.coe_fn_eq, coe_rightDeriv, funext (rightTranslate_apply y _)]
+  exact frameDeriv_comp (f.contMDiff.mdifferentiable (by simp))
+    (fun _ ↦ mdifferentiableAt_mul_right) (mfderiv_mul_right_mulInvariantVectorField y · X)
 
 /-- **Left differentiation of a left translate**:
 `L_X (f (y⁻¹ ·)) = (L_{Ad(y⁻¹) X} f) (y⁻¹ ·)`. -/
 theorem leftDeriv_leftTranslate [CompleteSpace E] (X : GroupLieAlgebra I G) (y : G)
     (f : LieSchwartzFunction I H) :
     leftDeriv X (leftTranslate y f) =
-      leftTranslate y (leftDeriv (adjointContinuousLinearMap (I := I) y⁻¹ X) f) :=
-  ext fun g ↦ by
-    simpa [invariantDeriv_def, funext (leftTranslate_apply y f),
-      -adjointContinuousLinearMap_apply] using
-      congrFun (invariantDeriv_comp_mul_left f.contMDiff [X] [] y⁻¹) g
+      leftTranslate y (leftDeriv (adjointContinuousLinearMap (I := I) y⁻¹ X) f) := by
+  simp only [← DFunLike.coe_fn_eq, coe_leftDeriv, funext (leftTranslate_apply y _)]
+  exact frameDeriv_comp (f.contMDiff.mdifferentiable (by simp))
+    (fun _ ↦ mdifferentiableAt_mul_left) (mfderiv_mul_left_mulRightInvariantVectorField y⁻¹ · X)
 
 /-- Left differentiation commutes with right translation. -/
 theorem leftDeriv_rightTranslate [CompleteSpace E] (X : GroupLieAlgebra I G) (y : G)
     (f : LieSchwartzFunction I H) :
-    leftDeriv X (rightTranslate y f) = rightTranslate y (leftDeriv X f) :=
-  ext fun g ↦ by
-    simpa [invariantDeriv_def, funext (rightTranslate_apply y f)] using
-      congrFun (invariantDeriv_comp_mul_right f.contMDiff [X] [] y) g
+    leftDeriv X (rightTranslate y f) = rightTranslate y (leftDeriv X f) := by
+  simp only [← DFunLike.coe_fn_eq, coe_leftDeriv, funext (rightTranslate_apply y _)]
+  exact frameDeriv_comp (f.contMDiff.mdifferentiable (by simp))
+    (fun _ ↦ mdifferentiableAt_mul_right) (mfderiv_mul_right_mulRightInvariantVectorField X · y)
 
 /-! ### Conjugation, inversion and the involution -/
 
@@ -403,10 +401,11 @@ theorem leftDeriv_inversion (X : GroupLieAlgebra I G) (f : LieSchwartzFunction I
     leftDeriv X (inversion f) = -inversion (rightDeriv X f) := by
   have hX : rightDeriv (-X) f = -rightDeriv X f := by
     simpa using congrArg (· f) (rightDeriv_smul (H := H) (-1) X)
-  rw [← map_neg, ← hX]
-  refine ext fun g ↦ ?_
-  simpa [invariantDeriv_def, funext (inversion_apply f)] using
-    congrFun (invariantDeriv_comp_inv f.contMDiff [X] []) g
+  rw [← map_neg, ← hX, ← DFunLike.coe_fn_eq, coe_leftDeriv, funext (inversion_apply f),
+    funext (inversion_apply _), coe_rightDeriv]
+  exact frameDeriv_comp (f.contMDiff.mdifferentiable (by simp))
+    ((contMDiff_inv I ∞).mdifferentiable (by simp)) fun x ↦ by
+      simp [GroupLieAlgebra.mfderiv_inv_mulRightInvariantVectorField, mulInvariantVectorField_neg]
 
 /-- **Inversion exchanges right and left differentiation**: `R_X (f (·⁻¹)) = -(L_X f) (·⁻¹)`. -/
 theorem rightDeriv_inversion (X : GroupLieAlgebra I G) (f : LieSchwartzFunction I H) :

@@ -38,6 +38,8 @@ functions, on both sides, and are stated for the tangent space at the identity.
 * `TauCeti.commute_leftEnvelopingAction_rightEnvelopingAction`: the two actions commute.
 * `TauCeti.coe_leftEnvelopingAction_prod`, `TauCeti.coe_rightEnvelopingAction_prod`: the action of
   a monomial.
+* `TauCeti.norm_leftEnvelopingAction_prod_rightEnvelopingAction_prod`: in norm, the two actions of
+  a pair of monomials are an iterated invariant derivative.
 -/
 
 public section
@@ -158,5 +160,17 @@ theorem coe_rightEnvelopingAction_prod (v : List (GroupLieAlgebra I G))
   | cons X v ih =>
     rw [List.map_cons, List.prod_cons, map_mul, mul_apply_eq_comp, rightEnvelopingAction_ι_tmul,
       one_smul, coe_smoothRightDeriv, ih, frameDerivWord_cons]
+
+/-- The norm of `L(u) R(u') f` for the monomials `u`, `u'` of two words is that of the iterated
+invariant derivative `L_w R_v f`. -/
+theorem norm_leftEnvelopingAction_prod_rightEnvelopingAction_prod
+    (w v : List (GroupLieAlgebra I G)) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (g : G) :
+    ‖leftEnvelopingAction I G
+        (w.map fun X ↦ UniversalEnvelopingAlgebra.ι ℂ ((1 : ℂ) ⊗ₜ[ℝ] X)).prod
+      (rightEnvelopingAction I G
+        (v.map fun X ↦ UniversalEnvelopingAlgebra.ι ℂ ((1 : ℂ) ⊗ₜ[ℝ] X)).prod f) g‖ =
+      ‖invariantDeriv w v f g‖ := by
+  rw [coe_leftEnvelopingAction_prod, coe_rightEnvelopingAction_prod, invariantDeriv_def]
+  simp
 
 end TauCeti
