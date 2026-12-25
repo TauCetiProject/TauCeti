@@ -34,9 +34,10 @@ function of `card ι` variables.
 * `Finset.sum_filter_piAntidiag_ne_zero`, `Finset.filter_piAntidiag_ne_zero_eq_empty`: the
   functions `ι → ℕ` of sum `n` over `s` that are positive on `s` are the shifts by the indicator
   of `s` of the functions of sum `n - #s`, and there are none when `n < #s`.
-* `Finset.sum_piAntidiag_univ_comp`, `Finset.card_filter_piAntidiag_univ_comp`: reindexing the
-  functions of sum `n` along a bijection of the index types preserves sums over them, and the number
-  of those with a given property.
+* `Finset.prod_piAntidiag_univ_comp`, `Finset.sum_piAntidiag_univ_comp`,
+  `Finset.card_filter_piAntidiag_univ_comp`: reindexing the functions of sum `n` along a bijection
+  of the index types preserves products and sums over them, and the number of those with a given
+  property.
 * `Finset.card_biUnion_range_piAntidiag_le`: there are at most `T ^ card ι` multi-indices
   `α : ι → ℕ` of total degree `< T`.
 * `Finset.sigmaPiAntidiagUnivEquiv`: the disjoint union of the antidiagonals
@@ -75,16 +76,20 @@ theorem piAntidiag_singleton_eq (i : ι) (N : μ) :
     by_contra hji
     simp [Function.update_of_ne hji] at hj
 
-/-- Reindexing along a bijection `e : ι ≃ κ` preserves the sum of a function, so the functions
-`f ∘ e`, for the functions `f : κ → μ` of sum `n`, are the functions `ι → μ` of sum `n`. -/
-theorem sum_piAntidiag_univ_comp {κ A : Type*} [DecidableEq κ] [Fintype ι] [Fintype κ]
-    [AddCommMonoid A] (n : μ) (e : ι ≃ κ) (F : (ι → μ) → A) :
-    ∑ f ∈ piAntidiag (univ : Finset κ) n, F (f ∘ e) =
-      ∑ g ∈ piAntidiag (univ : Finset ι) n, F g := by
+/-- Reindexing along a bijection `e : ι ≃ κ`: for every `F : (ι → μ) → M`, the product of
+`F (f ∘ e)` over the functions `f : κ → μ` of sum `n` equals the product of `F g` over the functions
+`g : ι → μ` of sum `n`. -/
+@[to_additive /-- Reindexing along a bijection `e : ι ≃ κ`: for every `F : (ι → μ) → M`, the sum of
+`F (f ∘ e)` over the functions `f : κ → μ` of sum `n` equals the sum of `F g` over the functions
+`g : ι → μ` of sum `n`. -/]
+theorem prod_piAntidiag_univ_comp {κ M : Type*} [DecidableEq κ] [Fintype ι] [Fintype κ]
+    [CommMonoid M] (n : μ) (e : ι ≃ κ) (F : (ι → μ) → M) :
+    ∏ f ∈ piAntidiag (univ : Finset κ) n, F (f ∘ e) =
+      ∏ g ∈ piAntidiag (univ : Finset ι) n, F g := by
   have he (f : κ → μ) : e.symm.arrowCongr (Equiv.refl μ) f = f ∘ e := by
     ext i
     simp
-  refine sum_equiv (e.symm.arrowCongr (Equiv.refl μ)) (fun f ↦ ?_) fun f _ ↦ by rw [he]
+  refine prod_equiv (e.symm.arrowCongr (Equiv.refl μ)) (fun f ↦ ?_) fun f _ ↦ by rw [he]
   simp [he, e.sum_comp f]
 
 /-- Reindexing along a bijection `e : ι ≃ κ`: the functions `f : κ → μ` of sum `n` for which `f ∘ e`
