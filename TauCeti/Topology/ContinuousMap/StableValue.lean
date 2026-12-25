@@ -38,8 +38,12 @@ hypothesis on the space `X` or on the dimension of `E` is needed.
 * `ContinuousMap.isStableValue_iff_mem_interior` and
   `ContinuousMap.forall_not_isStableValue_iff_dense`: for compact `X`, stability in terms of the
   uniform topology on `C(X, Y)`.
-* `ContinuousMap.isStableValue_continuousLinearEquiv_comp_iff`: continuous linear equivalences
-  preserve and reflect stable values.
+* `ContinuousLinearEquiv.comp_isStableValue_iff`: continuous linear equivalences preserve and
+  reflect stable values.
+* `Homeomorph.comp_right_isStableValue_iff` and `Homeomorph.comp_right_isEssentialRel_iff`:
+  precomposition with a homeomorphism preserves and reflects stable values and essential maps.
+* `Homeomorph.comp_isEssentialRel_iff`: a homeomorphism `e` of the target carries maps essential
+  relative to `e ⁻¹' B` to maps essential relative to `B`.
 * `ContinuousMap.not_isStableValue_zero_iff`: the characterization of unstable zeros by
   modification near the zero set.
 * `ContinuousMap.isEssentialRel_sphere_iff_forall_exists_eq_zero` and
@@ -64,7 +68,7 @@ open Metric Set TauCeti
 
 namespace ContinuousMap
 
-variable {X : Type*} [TopologicalSpace X]
+variable {X X' : Type*} [TopologicalSpace X] [TopologicalSpace X']
 
 /-! ### Stable values -/
 
@@ -136,7 +140,7 @@ theorem IsStableValue.homeomorph_comp {Z : Type*} [PseudoMetricSpace Z] {f : C(X
 
 /-- A continuous linear equivalence preserves and reflects stable values. In particular, equivalent
 norms on a vector space define the same stable values. -/
-theorem isStableValue_continuousLinearEquiv_comp_iff {R E F : Type*} [Semiring R]
+theorem _root_.ContinuousLinearEquiv.comp_isStableValue_iff {R E F : Type*} [Semiring R]
     [SeminormedAddCommGroup E] [Module R E] [SeminormedAddCommGroup F] [Module R F]
     (e : E ≃L[R] F) {f : C(X, E)} {y : E} :
     (e.toHomeomorph.toContinuousMap.comp f).IsStableValue (e y) ↔ f.IsStableValue y := by
@@ -146,6 +150,21 @@ theorem isStableValue_continuousLinearEquiv_comp_iff {R E F : Type*} [Semiring R
   · ext x
     simp
   · simp
+
+/-- If `y` is a stable value of `f ∘ p`, then it is a stable value of `f`. -/
+theorem IsStableValue.of_comp {f : C(X, Y)} {p : C(X', X)} {y : Y}
+    (h : (f.comp p).IsStableValue y) : f.IsStableValue y := by
+  obtain ⟨ε, hε, h⟩ := h
+  refine ⟨ε, hε, fun g hg ↦ ?_⟩
+  obtain ⟨x, hx⟩ := h (g.comp p) fun x ↦ hg (p x)
+  exact ⟨p x, hx⟩
+
+/-- Precomposition with a homeomorphism preserves and reflects stable values. -/
+@[simp]
+theorem _root_.Homeomorph.comp_right_isStableValue_iff (e : X' ≃ₜ X) {f : C(X, Y)} {y : Y} :
+    (f.comp e.toContinuousMap).IsStableValue y ↔ f.IsStableValue y := by
+  refine ⟨IsStableValue.of_comp, fun h ↦ IsStableValue.of_comp (p := e.symm.toContinuousMap) ?_⟩
+  simpa [comp_assoc] using h
 
 end StableValue
 
@@ -178,6 +197,31 @@ theorem IsEssentialRel.exists_notMem {f : C(X, Y)} {B : Set Y} (h : f.IsEssentia
 @[simp]
 theorem isEssentialRel_empty_iff {f : C(X, Y)} : f.IsEssentialRel ∅ ↔ Nonempty X := by
   refine ⟨fun h ↦ h.exists_notMem.nonempty, fun ⟨x⟩ ⟨_, hg, _⟩ ↦ hg x⟩
+
+/-- If `f ∘ p` is essential relative to `B`, then so is `f`. -/
+theorem IsEssentialRel.of_comp {f : C(X, Y)} {p : C(X', X)} {B : Set Y}
+    (h : (f.comp p).IsEssentialRel B) : f.IsEssentialRel B :=
+  fun ⟨g, hg, hgf⟩ ↦ h ⟨g.comp p, fun x ↦ hg (p x), fun x ↦ hgf (p x)⟩
+
+/-- Precomposition with a homeomorphism preserves and reflects essential maps. -/
+@[simp]
+theorem _root_.Homeomorph.comp_right_isEssentialRel_iff (e : X' ≃ₜ X) {f : C(X, Y)} {B : Set Y} :
+    (f.comp e.toContinuousMap).IsEssentialRel B ↔ f.IsEssentialRel B := by
+  refine ⟨IsEssentialRel.of_comp, fun h ↦ IsEssentialRel.of_comp (p := e.symm.toContinuousMap) ?_⟩
+  simpa [comp_assoc] using h
+
+/-- For a homeomorphism `e` of the target, `e ∘ f` is essential relative to `B` exactly when `f` is
+essential relative to `e⁻¹(B)`. -/
+theorem _root_.Homeomorph.comp_isEssentialRel_iff {Z : Type*} [TopologicalSpace Z] (e : Y ≃ₜ Z)
+    {f : C(X, Y)} {B : Set Z} :
+    (e.toContinuousMap.comp f).IsEssentialRel B ↔ f.IsEssentialRel (e ⁻¹' B) := by
+  rw [← not_iff_not, not_isEssentialRel_iff, not_isEssentialRel_iff]
+  constructor
+  · rintro ⟨g, hg, hgf⟩
+    exact ⟨e.symm.toContinuousMap.comp g, by simpa using hg,
+      fun x hx ↦ e.symm_apply_eq.2 (hgf x hx)⟩
+  · rintro ⟨g, hg, hgf⟩
+    exact ⟨e.toContinuousMap.comp g, hg, fun x hx ↦ congrArg e (hgf x hx)⟩
 
 end Essential
 

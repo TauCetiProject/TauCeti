@@ -40,6 +40,7 @@ gives it the dimension `∞`, while its covering dimension is `⊥`.
   exactly when some continuous map `X → ℝᵈ` has `0` as a stable value.
 * `TauCeti.finrank_le_stableValueDimension_iff`: the same for maps to any finite-dimensional real
   normed space.
+* `IsHomeomorph.stableValueDimension_eq`: homeomorphic spaces have the same stable-value dimension.
 * `TauCeti.exists_isStableValue_zero_iff`, `TauCeti.exists_isEssentialRel_sphere_iff` and
   `TauCeti.exists_isEssentialRel_sphereEquator_iff`: for compact normal `X`, stable zeros of maps
   to a space of dimension `d`, essential maps to its unit ball and essential maps to `Sᵈ` relative
@@ -202,8 +203,21 @@ theorem finrank_le_stableValueDimension_iff [Nonempty X] {E : Type*} [NormedAddC
   rw [natCast_le_stableValueDimension_iff]
   refine ⟨fun ⟨f, hf⟩ ↦ ⟨e.symm.toHomeomorph.toContinuousMap.comp f, ?_⟩,
     fun ⟨f, hf⟩ ↦ ⟨e.toHomeomorph.toContinuousMap.comp f, ?_⟩⟩
-  · simpa using (ContinuousMap.isStableValue_continuousLinearEquiv_comp_iff e.symm).2 hf
-  · simpa using (ContinuousMap.isStableValue_continuousLinearEquiv_comp_iff e).2 hf
+  · simpa using e.symm.comp_isStableValue_iff.2 hf
+  · simpa using e.comp_isStableValue_iff.2 hf
+
+/-- The stable-value dimension is invariant under homeomorphisms. -/
+theorem _root_.IsHomeomorph.stableValueDimension_eq {Y : Type*} [TopologicalSpace Y] {f : X → Y}
+    (hf : IsHomeomorph f) : stableValueDimension X = stableValueDimension Y := by
+  let e := hf.homeomorph f
+  cases isEmpty_or_nonempty X
+  · have := e.symm.isEmpty
+    simp
+  · have := e.symm.nonempty
+    refine ENat.eq_of_forall_natCast_le_iff fun d ↦ ?_
+    simp_rw [natCast_le_stableValueDimension_iff]
+    exact ⟨fun ⟨g, hg⟩ ↦ ⟨g.comp e.symm.toContinuousMap, e.symm.comp_right_isStableValue_iff.2 hg⟩,
+      fun ⟨g, hg⟩ ↦ ⟨g.comp e.toContinuousMap, e.comp_right_isStableValue_iff.2 hg⟩⟩
 
 /-- **Vaserstein's dimension is the covering dimension.** For a nonempty compact normal space `X`,
 the largest `d` such that some continuous map `X → ℝᵈ` has `0` as a stable value is the Lebesgue
