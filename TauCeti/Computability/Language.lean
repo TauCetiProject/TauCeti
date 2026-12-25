@@ -8,13 +8,11 @@ module
 public import Mathlib.Computability.Language
 
 /-!
-# Membership and inclusion of languages
+# Membership, inclusion and preimages of languages
 
 Mathlib's `Language α` is a type synonym of `Set (List α)`, so lemmas about sets do not apply to it
 directly. This file adds the membership lemmas for the language of all words and for the language of
 a single word, and describes the order of languages by membership.
-
-# Preimages of languages under a map of alphabets
 
 A map `f : α → β` of alphabets acts letterwise on words, and `Language.comap f C` is the set of
 words over `α` whose image lies in the language `C` over `β`. Like the image `Language.map f`, it is
@@ -33,7 +31,7 @@ public section
 
 namespace Language
 
-variable {α : Type*}
+variable {α β : Type*}
 
 /-- Every word belongs to the largest language. -/
 @[simp] theorem mem_top (x : List α) : x ∈ (⊤ : Language α) := Set.mem_univ x
@@ -49,8 +47,6 @@ variable {α : Type*}
 theorem le_def {l m : Language α} : l ≤ m ↔ ∀ x ∈ l, x ∈ m := Iff.rfl
 
 open scoped Computability
-
-variable {α β : Type*}
 
 /-- The preimage of a language under a map `f` of alphabets: the words whose letterwise image under
 `f` lies in the language. It is a homomorphism of semirings, since the letterwise image of a word
