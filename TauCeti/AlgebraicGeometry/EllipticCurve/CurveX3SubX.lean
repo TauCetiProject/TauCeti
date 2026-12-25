@@ -26,6 +26,7 @@ rational over the base field.
 * `TauCeti.CurveX3SubX.curve_a₁` and its siblings: the coefficients of `y² = x³ - x`.
 * `TauCeti.CurveX3SubX.Δ_curve`: the discriminant of `y² = x³ - x` is `64`.
 * `TauCeti.CurveX3SubX.map_curve`: `y² = x³ - x` is preserved by every ring homomorphism.
+* `TauCeti.CurveX3SubX.pointZero_eq_some`: `T₀` is the affine point `(0, 0)`.
 * `TauCeti.CurveX3SubX.pointZero_ne_pointOne` and its siblings: `O`, `T₀`, `T₁` and `T₋₁` are
   pairwise distinct.
 * `TauCeti.CurveX3SubX.neg_eq_self_iff`: the points of order dividing two are `O`, `T₀`, `T₁`
@@ -113,6 +114,11 @@ variable {K} in
 @[simp]
 theorem pointZero_ne_zero : pointZero K ≠ 0 :=
   Affine.Point.some_ne_zero _
+
+variable {K} in
+/-- `T₀` is the affine point `(0, 0)`. -/
+theorem pointZero_eq_some (h : (curve K).toAffine.Nonsingular 0 0) : pointZero K = .some 0 0 h :=
+  (rfl)
 
 variable [NeZero (2 : K)]
 

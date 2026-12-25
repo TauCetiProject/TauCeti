@@ -41,6 +41,8 @@ infinity (`WeierstrassCurve.coe_pointAddEquivPicZero_some`).
 
 ## Main declarations
 
+* `WeierstrassCurve.domCongr_projModelCodimensionOnePointEquivPlace_principalDivisor`: principal
+  divisors on `projModel W` are the principal divisors of `K(W)`;
 * `WeierstrassCurve.projModelPicZeroAddEquiv`: `Pic⁰ (projModel W) ≃+ Cl⁰(K(W))`;
 * `WeierstrassCurve.pointAddEquivPicZero`: `W.toAffine.Point ≃+ Pic⁰ (projModel W)`.
 
@@ -77,6 +79,26 @@ instance finiteDimensional_cohomology_one_projModel :
     FiniteDimensional K
       (Scheme.Modules.Cohomology (InvertibleSheaf.trivial W.projModel).obj 1) :=
   finiteDimensional_cohomology_one_trivial_of_isProper K (topologicalKrullDim_projModel W)
+
+/-! ### Principal divisors on the projective model -/
+
+/-- **Principal divisors on the projective model are principal divisors of `K(W)`**: reindexing
+along `projModelCodimensionOnePointEquivPlace` sends the divisor of a rational function `z` on
+`projModel W` to the divisor of its image in `K(W)` under `projModelFunctionFieldEquiv`. -/
+theorem domCongr_projModelCodimensionOnePointEquivPlace_principalDivisor
+    (z : W.projModel.functionFieldˣ) :
+    Finsupp.domCongr (projModelCodimensionOnePointEquivPlace W)
+        ((AlgebraicGeometry.WeilDivisor.OrderSystem.ofScheme W.projModel).principalDivisor
+          (Additive.ofMul z)) =
+      Divisor.principal W.toAffine.isFunctionField
+        (Units.map W.projModelFunctionFieldEquiv z) := by
+  refine AlgebraicGeometry.WeilDivisor.ext fun P ↦ ?_
+  obtain ⟨y, rfl⟩ := (projModelCodimensionOnePointEquivPlace W).surjective P
+  rw [Divisor.coeff_principal, Units.coe_map, MonoidHom.coe_ofClass,
+    ord_projModelCodimensionOnePointEquivPlace_apply]
+  simp only [AlgebraicGeometry.WeilDivisor.coeff, Finsupp.domCongr_apply,
+    Finsupp.equivMapDomain_apply, Equiv.symm_apply_apply]
+  exact (SchemeWeilDivisor.coeff_principalDivisor _ y).trans (by rw [toMul_ofMul])
 
 /-! ### `Pic⁰` of the projective model -/
 

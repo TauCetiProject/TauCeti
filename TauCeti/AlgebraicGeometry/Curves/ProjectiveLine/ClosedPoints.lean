@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Polynomial.Monic.Irreducible
 import Mathlib.Logic.Equiv.Option
 import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.AlgebraicGeometry.ResidueDegree
+import TauCeti.AlgebraicGeometry.Scheme.Place.Hom
 import TauCeti.FieldTheory.Finite.Irreducible.Count
 import TauCeti.Logic.Equiv.Sum
 
@@ -55,6 +56,25 @@ theorem degree_equivPlace (x : CodimensionOnePoint (projectiveLine k)) :
   rw [Scheme.Hom.residueDegree_eq_one_of_surjectiveOnStalks (isoTwoChartModel k).hom, mul_one,
     comp_over] at h
   simpa only [CodimensionOnePoint.coe_isoCongr_apply] using h.symm
+
+/-- **The place of a closed point of `ℙ¹_k`** is the place of `k(ℙ¹)` whose valuation ring is the
+local ring at the point, transported to `k(X)` along `functionFieldEquiv`. -/
+theorem equivPlace_apply (x : CodimensionOnePoint (projectiveLine k)) :
+    equivPlace k x =
+      ((projectiveLine k).toPlace (k := k) (x : projectiveLine k)).map (functionFieldEquiv k) := by
+  let f := (isoTwoChartModel k).hom
+  have := CodimensionOnePoint.isDiscreteValuationRing_stalk
+    (CodimensionOnePoint.isoCongr (isoTwoChartModel k) x)
+  rw [CodimensionOnePoint.coe_isoCongr_apply] at this
+  rw [equivPlace, Equiv.trans_apply, twoChartModel.equivPlace_apply]
+  simp only [CodimensionOnePoint.coe_isoCongr_apply]
+  rw [f.toPlace_eq_map_functionFieldAlgEquiv (k := k) x, Place.map_map]
+  congr 1
+  -- the pullback of rational functions along `ℙ¹_k ≅ twoChartModel` is the identity of `k(X)`
+  apply AlgEquiv.symm_bijective.injective
+  ext z
+  simp only [AlgEquiv.symm_trans_apply, AlgEquiv.symm_symm, Scheme.Hom.functionFieldAlgEquiv_apply]
+  rw [AlgEquiv.eq_symm_apply, functionFieldEquiv_functionFieldMap_isoTwoChartModel_hom]
 
 /-- The monic irreducible polynomials and the infinite place parameterize the closed points of
 the projective line. The infinite place is indexed by `none`. -/
