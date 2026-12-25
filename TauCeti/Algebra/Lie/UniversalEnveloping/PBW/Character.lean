@@ -642,11 +642,8 @@ noncomputable def _root_.LieAlgebra.LieCharacter.cyclicPBWBasis {A : Submodule R
       rw [Finsupp.apply_linearCombination, Finsupp.linearCombination_apply] at h0
       simpa [characterForm_complementMonomial] using h0)
     (by
-      have hspan : Submodule.span R (Set.range fun i ↦ (bA i : L)) = A := by
-        have h := congrArg (Submodule.map A.subtype) bA.span_eq
-        rwa [Submodule.map_span, ← Set.range_comp, Submodule.map_subtype_top] at h
       have h := χ.span_cyclicMk_pbwMonomial_eq_top (v := fun i ↦ (bA i : L)) (p := fun _ ↦ True)
-        (by simpa [hspan] using hA.sup_eq_top) J hJ
+        (by simpa [bA.span_range_coe] using hA.sup_eq_top) J hJ
       simpa [complementMonomial, Function.comp_def] using h.ge)
 
 variable {B} in
