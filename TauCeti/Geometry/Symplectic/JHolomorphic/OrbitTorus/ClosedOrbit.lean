@@ -49,8 +49,10 @@ series is the orbit zeta function
 `exp (∑ᵢ ∑_{n ≥ 1} sgn det (1 - d(φ^[d i * n])_(x i)) e^(n [γ_(x i)]) / n)`, whose signs are the
 local Lefschetz indices of the periodic points `x i` of `φ^[d i * n]`
 (`SmoothMappingTorus.orbitZeta_closedOrbitHomologyClass_eq_mapRingHom_tprod_fixedPointDerivative`).
-Identifying these labels with the determinant signs of the twisted normal operators of the orbit
-tori is not done here.
+These labels are identified with those that the determinant signs of the twisted normal operators
+attach to the orbit tori in `TauCeti.Geometry.Symplectic.Manifold.Suspension.OrbitTorus.Label`, for
+block almost complex structures whose vertical restriction does not depend on `s` along the orbit
+tori; for other block structures the identification is not done.
 
 The time period takes integer values, so pushing forward along it
 (`TauCeti.SmoothMappingTorus.intTimePeriodHom`) specializes these series to one variable `t`, in
