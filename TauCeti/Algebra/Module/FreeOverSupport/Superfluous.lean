@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.FreeOverSupport
+public import TauCeti.Algebra.Module.FreeOverSupport.Basic
 public import TauCeti.Algebra.Module.Submodule.Superfluous
 
 /-!
