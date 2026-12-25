@@ -108,7 +108,7 @@ def rightDualTensorZPowIso : (m : ℤ) → tensorZPow Vᘁ m ≅ tensorZPow V (-
 theorem rightDualTensorZPowIso_zero : rightDualTensorZPowIso V 0 = Iso.refl (𝟙_ C) := (rfl)
 
 /-- For a positive exponent, `rightDualTensorZPowIso` is the identity. -/
-@[simp]
+-- Not a simp lemma: `simp` first rewrites the exponent `((n + 1 : ℕ) : ℤ)` to `(n : ℤ) + 1`.
 theorem rightDualTensorZPowIso_natCast_succ (n : ℕ) :
     rightDualTensorZPowIso V (n + 1 : ℕ) = Iso.refl (tensorPow Vᘁ (n + 1)) := (rfl)
 
