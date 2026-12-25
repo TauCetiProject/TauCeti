@@ -13,12 +13,8 @@ public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.ContinuousMap
 Let `R` be an integral perfectoid ring with the `π`-adic topology, where `π` is a nonzerodivisor
 with `π ^ p ∣ p`. For every topological space `X`, the ring `C(X, R)` is integral perfectoid.
 
-The proof uses the relative Frobenius criterion (Bhatt–Morrow–Scholze, Lemma 3.10).
-Divisibility by powers of `π` in `C(X, R)` is pointwise, so injectivity of
-`C(X, R) ⧸ π → C(X, R) ⧸ π ^ p` follows from that of `R`. For surjectivity, a `p`-th root
-modulo `π ^ p` can be chosen to depend only on the class modulo the open ideal `(π ^ p)`.
-
-Rings with `π`-torsion are not covered.
+This gives integral perfectoid rings of functions on an arbitrary space, such as the rings of
+continuous functions on powers of a Galois group. Rings with `π`-torsion are not covered.
 
 ## Main results
 
@@ -69,11 +65,7 @@ theorem isIntegralPerfectoid_continuousMap [IsAdicComplete (span {π}) R]
     let g : R → R := fun r ↦ root (Ideal.Quotient.mk (span {π ^ p}) r).out
     have hopen : IsOpen (span {π ^ p} : Set R) := by
       simpa only [span_singleton_pow] using (isAdic_iff.1 hR).1 p
-    have hg : IsLocallyConstant g := (IsLocallyConstant.iff_exists_open g).2 fun r ↦
-      ⟨(· - r) ⁻¹' (span {π ^ p} : Set R), hopen.preimage (continuous_sub_right r),
-        by simp, fun s hs ↦ by
-          have hs' : s - r ∈ span {π ^ p} := hs
-          simp only [g, Ideal.Quotient.eq.2 hs']⟩
+    have hg : IsLocallyConstant g := (Ideal.isLocallyConstant_quotientMk_out hopen).comp root
     refine ⟨(⟨g, hg.continuous⟩ : C(R, R)).comp f,
       (ContinuousMap.C_pow_dvd_iff_of_isAdic hR hπ).2 fun x ↦ ?_⟩
     have hout : π ^ p ∣ f x - (Ideal.Quotient.mk (span {π ^ p}) (f x)).out :=
