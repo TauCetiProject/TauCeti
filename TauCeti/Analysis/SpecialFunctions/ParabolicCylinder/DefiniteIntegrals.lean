@@ -12,13 +12,15 @@ public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Functions
 import Mathlib.MeasureTheory.Integral.Gamma
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.RealIdentity
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Beta.Complex
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Erf.IntegralRepresentation
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Mellin
+import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Growth
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.LaplaceForm
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Recurrences
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
@@ -36,7 +38,8 @@ This file evaluates three integrals of `U(a, t)` over the positive half-line, DL
 
 All three are integrals `∫₀^∞ w(t) t^{μ−1} U(a, t) dt` with a bounded weight `w`. Such an integral
 converges absolutely for every `a` and every `μ` with `Re μ > 0`, and is holomorphic in `(a, μ)`,
-because `U(a, t)` is `O((1 + t)ⁿ e^{−t²/4})` on the half-line, locally uniformly in `a`.
+because `U(a, t)` is `O((1 + t)ⁿ e^{−t²/4})` on the half-line, locally uniformly in `a`
+(`TauCeti.exists_norm_parabolicCylinderU_ofReal_le`).
 
 Where the Laplace form DLMF 12.5.1 of `U` converges, Fubini's theorem and the substitution
 `s = t r` in the Laplace integral reduce each integral to a Beta integral, to Stieltjes integrals
@@ -45,8 +48,6 @@ stated range.
 
 ## Main results
 
-* `TauCeti.exists_norm_parabolicCylinderU_ofReal_le`: the bound for `U(a, t)`, `t ≥ 0`, locally
-  uniform in `a`.
 * `TauCeti.integrableOn_mul_cpow_mul_parabolicCylinderU` and
   `TauCeti.analyticOnNhd_integral_mul_cpow_mul_parabolicCylinderU`: convergence and joint
   holomorphy of the integrals with a bounded weight.
@@ -72,124 +73,7 @@ open scoped ComplexConjugate Real Topology
 
 namespace TauCeti
 
-/-! ### A bound on the positive half-line, locally uniform in the parameter -/
-
-/-- The recurrence DLMF 12.8.1 at `a + 1`, solved for `U(a, z)`. -/
-private theorem parabolicCylinderU_eq_add_two (a z : ℂ) : parabolicCylinderU a z =
-    z * parabolicCylinderU (a + 1) z + (a + 3 / 2) * parabolicCylinderU (a + 2) z := by
-  have h := parabolicCylinderU_recurrence (a + 1) z
-  rw [add_sub_cancel_right, show a + 1 + 1 / 2 = a + 3 / 2 by ring,
-    show a + 1 + 1 = a + 2 by ring] at h
-  linear_combination -h
-
-/-- The norm of the Gaussian factor of the Laplace form at a real point. -/
-private theorem norm_exp_neg_sq_div_four (t : ℝ) :
-    ‖cexp (-(t : ℂ) ^ 2 / 4)‖ = Real.exp (-t ^ 2 / 4) := by
-  rw [← norm_exp_ofReal]
-  push_cast
-  rfl
-
-/-- The bound of `TauCeti.exists_norm_parabolicCylinderU_ofReal_le` where the Laplace form
-converges; here no power of `1 + t` is needed. -/
-private theorem exists_norm_parabolicCylinderU_ofReal_le_of_re {a₀ : ℂ} (ha₀ : -1 / 2 < a₀.re) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ a in 𝓝 a₀, ∀ t : ℝ, 0 ≤ t →
-      ‖parabolicCylinderU a t‖ ≤ C * Real.exp (-t ^ 2 / 4) := by
-  obtain ⟨σ₁, hσ₁, hσ₁'⟩ := exists_between (show 0 < a₀.re + 1 / 2 by linarith)
-  set σ₂ := a₀.re + 1 with hσ₂
-  set J : ℝ → ℝ := fun σ => ∫ u in Ioi (0 : ℝ), u ^ (σ - 1) * Real.exp (-(1 / 2) * u ^ 2 - 0 * u)
-  have hΓ : ∀ᶠ a in 𝓝 a₀, ‖(Gamma (1 / 2 + a))⁻¹‖ < ‖(Gamma (1 / 2 + a₀))⁻¹‖ + 1 := by
-    have hc : Continuous fun a : ℂ => ‖(Gamma (1 / 2 + a))⁻¹‖ :=
-      (differentiable_one_div_Gamma.continuous.comp (by fun_prop)).norm
-    exact hc.continuousAt.eventually_lt continuousAt_const (lt_add_one _)
-  have hre : ∀ᶠ a in 𝓝 a₀, a.re + 1 / 2 ∈ Ioo σ₁ σ₂ := by
-    have hc : Continuous fun a : ℂ => a.re + 1 / 2 := by fun_prop
-    exact hc.continuousAt.eventually_mem (Ioo_mem_nhds hσ₁' (by rw [hσ₂]; linarith))
-  have hJ (σ : ℝ) : 0 ≤ J σ := setIntegral_nonneg measurableSet_Ioi fun u (hu : 0 < u) => by
-    positivity
-  refine ⟨(‖(Gamma (1 / 2 + a₀))⁻¹‖ + 1) * (J σ₁ + J σ₂),
-    mul_nonneg (by positivity) (add_nonneg (hJ _) (hJ _)), ?_⟩
-  filter_upwards [hΓ, hre] with a hΓa hrea t ht
-  have hb : 0 < (1 / 2 : ℂ).re := by norm_num
-  have hmono {σ : ℝ} (hσ : 0 < σ) :
-      ∫ u in Ioi (0 : ℝ), u ^ (σ - 1) * Real.exp (-(1 / 2 : ℂ).re * u ^ 2 - (t : ℂ).re * u) ≤
-        J σ := by
-    refine setIntegral_mono_on
-      (integrableOn_rpow_mul_exp_neg_mul_sq_sub_mul_Ioi hb (by linarith) _)
-      (integrableOn_rpow_mul_exp_neg_mul_sq_sub_mul_Ioi (by norm_num) (by linarith) _)
-      measurableSet_Ioi fun u (hu : 0 < u) => ?_
-    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (by positivity)
-    have := mul_nonneg ht hu.le
-    norm_num
-    linarith
-  have hL := norm_integral_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi_le_add (b := 1 / 2)
-    (s := a + 1 / 2) hb hσ₁ (by simpa using hrea.1.le) (by simpa using hrea.2.le) (t : ℂ)
-  have hU : parabolicCylinderU a t = cexp (-(t : ℂ) ^ 2 / 4) * ((Gamma (1 / 2 + a))⁻¹ *
-      ∫ u in Ioi (0 : ℝ),
-        (u : ℂ) ^ (a + 1 / 2 - 1) * cexp (-(1 / 2) * (u : ℂ) ^ 2 - t * u)) := by
-    rw [parabolicCylinderU_eq_integral (by linarith [hrea.1]), div_eq_mul_inv, mul_assoc]
-    congr 3 with u
-    ring_nf
-  rw [hU, norm_mul, norm_exp_neg_sq_div_four, norm_mul, mul_comm]
-  gcongr
-  exact hL.trans (add_le_add (hmono hσ₁) (hmono (by rw [hσ₂]; linarith)))
-
-/-- **Growth of `U` on the positive half-line, locally uniformly in the parameter**: near every
-`a₀` there are `C` and `n` with `‖U(a, t)‖ ≤ C (1 + t)ⁿ e^{−t²/4}` for all `t ≥ 0`. -/
-theorem exists_norm_parabolicCylinderU_ofReal_le (a₀ : ℂ) :
-    ∃ (C : ℝ) (n : ℕ), ∀ᶠ a in 𝓝 a₀, ∀ t : ℝ, 0 ≤ t →
-      ‖parabolicCylinderU a t‖ ≤ C * (1 + t) ^ n * Real.exp (-t ^ 2 / 4) := by
-  -- Induction on the number of steps of the recurrence that reach the half-plane `−½ < Re a`.
-  have key (n : ℕ) : ∀ a₀ : ℂ, -1 / 2 - (n : ℝ) < a₀.re →
-      ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ a in 𝓝 a₀, ∀ t : ℝ, 0 ≤ t →
-        ‖parabolicCylinderU a t‖ ≤ C * (1 + t) ^ n * Real.exp (-t ^ 2 / 4) := by
-    induction n with
-    | zero => simpa using fun a₀ => exists_norm_parabolicCylinderU_ofReal_le_of_re (a₀ := a₀)
-    | succ n ih =>
-      intro a₀ ha₀
-      push_cast at ha₀
-      obtain ⟨C₁, hC₁, h₁⟩ := ih (a₀ + 1) (by simp; linarith)
-      obtain ⟨C₂, hC₂, h₂⟩ := ih (a₀ + 2) (by simp; linarith)
-      have hc (c : ℂ) : Tendsto (fun a : ℂ => a + c) (𝓝 a₀) (𝓝 (a₀ + c)) :=
-        (continuous_add_const c).tendsto a₀
-      have hn : ∀ᶠ a in 𝓝 a₀, ‖a + 3 / 2‖ < ‖a₀ + 3 / 2‖ + 1 :=
-        (by fun_prop : Continuous fun a : ℂ => ‖a + 3 / 2‖).continuousAt.eventually_lt
-          continuousAt_const (lt_add_one _)
-      refine ⟨C₁ + (‖a₀ + 3 / 2‖ + 1) * C₂, by positivity, ?_⟩
-      filter_upwards [(hc 1).eventually h₁, (hc 2).eventually h₂, hn] with a ha₁ ha₂ hna t ht
-      set E := (1 + t) ^ n * Real.exp (-t ^ 2 / 4)
-      calc ‖parabolicCylinderU a t‖
-          ≤ t * ‖parabolicCylinderU (a + 1) t‖ +
-              ‖a + 3 / 2‖ * ‖parabolicCylinderU (a + 2) t‖ := by
-            rw [parabolicCylinderU_eq_add_two]
-            refine (norm_add_le _ _).trans_eq ?_
-            rw [norm_mul, norm_mul, Complex.norm_of_nonneg ht]
-        _ ≤ (1 + t) * (C₁ * E) + (‖a₀ + 3 / 2‖ + 1) * (C₂ * E) := by
-            have h₁ : ‖parabolicCylinderU (a + 1) t‖ ≤ C₁ * E := by
-              simpa only [E, mul_assoc] using ha₁ t ht
-            have h₂ : ‖parabolicCylinderU (a + 2) t‖ ≤ C₂ * E := by
-              simpa only [E, mul_assoc] using ha₂ t ht
-            gcongr
-            linarith
-        _ ≤ (1 + t) * (C₁ * E) + (1 + t) * ((‖a₀ + 3 / 2‖ + 1) * (C₂ * E)) := by
-            exact add_le_add_right
-              (le_mul_of_one_le_left (by positivity) (le_add_of_nonneg_right ht)) _
-        _ = _ := by simp only [E]; ring
-  obtain ⟨n, hn⟩ := exists_nat_gt (-1 / 2 - a₀.re)
-  obtain ⟨C, -, hC⟩ := key n a₀ (by linarith)
-  exact ⟨C, n, hC⟩
-
 /-! ### Weighted integrals of `U` -/
-
-/-- A power of `1 + t` is absorbed by part of the Gaussian decay. -/
-private theorem one_add_pow_le (n : ℕ) {t : ℝ} (ht : 0 ≤ t) :
-    (1 + t) ^ n ≤ n.factorial * Real.exp 3 * Real.exp (t ^ 2 / 8) := by
-  have h := Real.pow_div_factorial_le_exp (1 + t) (by linarith) n
-  rw [div_le_iff₀ (by positivity)] at h
-  calc (1 + t) ^ n ≤ Real.exp (1 + t) * n.factorial := h
-    _ ≤ Real.exp (3 + t ^ 2 / 8) * n.factorial := by
-      refine mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 ?_) (by positivity)
-      linarith [sq_nonneg (t - 4)]
-    _ = _ := by rw [Real.exp_add]; ring
 
 /-- An integrable majorant of `t^{μ−1} U(a, t)`, uniform for `(a, μ)` near `(a₀, μ₀)`. -/
 private theorem exists_integrableOn_norm_cpow_mul_parabolicCylinderU_le (a₀ : ℂ) {μ₀ : ℂ}
@@ -197,7 +81,8 @@ private theorem exists_integrableOn_norm_cpow_mul_parabolicCylinderU_le (a₀ : 
       ∀ t : ℝ, 0 < t → ‖(t : ℂ) ^ (p.2 - 1) * parabolicCylinderU p.1 t‖ ≤ g t := by
   obtain ⟨C, n, hC⟩ := exists_norm_parabolicCylinderU_ofReal_le a₀
   obtain ⟨σ₁, hσ₁, hσ₁'⟩ := exists_between hμ₀
-  set K := C * (n.factorial * Real.exp 3)
+  set A := n.factorial / (1 / 8 / 2 : ℝ) ^ n * Real.exp (1 / 8)
+  set K := C * A
   have hint {σ : ℝ} (hσ : 0 < σ) :
       IntegrableOn (fun t : ℝ => t ^ (σ - 1) * Real.exp (-(1 / 8) * t ^ 2)) (Ioi 0) :=
     integrableOn_rpow_mul_exp_neg_mul_sq (by norm_num) (by linarith)
@@ -214,18 +99,16 @@ private theorem exists_integrableOn_norm_cpow_mul_parabolicCylinderU_le (a₀ : 
   rw [norm_mul, norm_cpow_eq_rpow_re_of_pos ht, sub_re, one_re, ← add_mul]
   calc t ^ (p.2.re - 1) * ‖parabolicCylinderU p.1 t‖
       ≤ (t ^ (σ₁ - 1) + t ^ (μ₀.re + 1 - 1)) *
-          (C * (n.factorial * Real.exp 3 * Real.exp (t ^ 2 / 8)) * Real.exp (-t ^ 2 / 4)) := by
+          (C * (A * Real.exp (-(1 / 8) * t ^ 2))) := by
         gcongr
         · exact Real.rpow_le_rpow_add_rpow_of_mem_Icc ht
             ⟨by linarith [hre.1], by linarith [hre.2]⟩
         · refine (hp t ht.le).trans ?_
+          rw [show -t ^ 2 / 4 = -(1 / 8) * t ^ 2 + -(1 / 8) * t ^ 2 by ring, Real.exp_add,
+            mul_assoc, ← mul_assoc ((1 + t) ^ n)]
           gcongr
-          exact one_add_pow_le n ht.le
-    _ = K * ((t ^ (σ₁ - 1) + t ^ (μ₀.re + 1 - 1)) *
-          (Real.exp (t ^ 2 / 8) * Real.exp (-t ^ 2 / 4))) := by ring
-    _ = _ := by
-        rw [← Real.exp_add]
-        ring_nf
+          exact one_add_pow_mul_exp_neg_mul_sq_le (by norm_num) n
+    _ = _ := by ring
 
 variable {w : ℝ → ℂ} {M : ℝ}
 
@@ -268,15 +151,12 @@ theorem analyticOnNhd_integral_mul_cpow_mul_parabolicCylinderU
     exact (h₁.const_mul (w t)).mul
       ((differentiable_parabolicCylinderU_left t).comp differentiable_fst)
 
-private theorem norm_cexp_neg_sq_div_four_le_one (t : ℝ) : ‖cexp (-(t : ℂ) ^ 2 / 4)‖ ≤ 1 := by
-  rw [norm_exp_neg_sq_div_four, Real.exp_le_one_iff]
-  linarith [sq_nonneg t]
-
-private theorem norm_cexp_neg_three_mul_sq_div_four_le_one (t : ℝ) :
-    ‖cexp (-3 * (t : ℂ) ^ 2 / 4)‖ ≤ 1 := by
-  rw [show -3 * (t : ℂ) ^ 2 / 4 = ((-3 * t ^ 2 / 4 : ℝ) : ℂ) by push_cast; rfl,
-    norm_exp_ofReal, Real.exp_le_one_iff]
-  linarith [sq_nonneg t]
+/-- A Gaussian `e^{−b t²}` with `0 ≤ Re b` is bounded by `1`; the exponent is given up to an
+equation, to fit the forms in which it occurs below. -/
+private theorem norm_cexp_le_one_of_eq_neg_mul_sq {z b : ℂ} {t : ℝ} (hb : 0 ≤ b.re)
+    (hz : z = -b * (t : ℂ) ^ 2) : ‖cexp z‖ ≤ 1 := by
+  rw [hz, norm_cexp_neg_mul_sq, Real.exp_le_one_iff, neg_mul]
+  exact neg_nonpos.2 (mul_nonneg hb (sq_nonneg t))
 
 private theorem norm_inv_sq_add_sq_le {x : ℝ} (hx : 0 < x) (t : ℝ) :
     ‖((x : ℂ) ^ 2 + (t : ℂ) ^ 2)⁻¹‖ ≤ (x ^ 2)⁻¹ := by
@@ -288,7 +168,8 @@ private theorem norm_inv_sq_add_sq_le {x : ℝ} (hx : 0 < x) (t : ℝ) :
 private theorem norm_inv_sq_add_sq_mul_cexp_le {x : ℝ} (hx : 0 < x) (t : ℝ) :
     ‖((x : ℂ) ^ 2 + (t : ℂ) ^ 2)⁻¹ * cexp (-(t : ℂ) ^ 2 / 4)‖ ≤ (x ^ 2)⁻¹ * 1 := by
   rw [norm_mul]
-  exact mul_le_mul (norm_inv_sq_add_sq_le hx t) (norm_cexp_neg_sq_div_four_le_one t)
+  exact mul_le_mul (norm_inv_sq_add_sq_le hx t)
+    (norm_cexp_le_one_of_eq_neg_mul_sq (b := 1 / 4) (by norm_num) (by ring))
     (norm_nonneg _) (by positivity)
 
 /-- The integrand of DLMF 12.12.1 is integrable on `(0, ∞)` for every complex `a` and
@@ -297,7 +178,8 @@ theorem integrableOn_exp_mul_cpow_mul_parabolicCylinderU (a : ℂ) {μ : ℂ} (h
     IntegrableOn (fun t : ℝ => cexp (-(t : ℂ) ^ 2 / 4) * (t : ℂ) ^ (μ - 1) *
       parabolicCylinderU a t) (Ioi 0) :=
   integrableOn_mul_cpow_mul_parabolicCylinderU (Measurable.aestronglyMeasurable (by fun_prop))
-    (ae_of_all _ norm_cexp_neg_sq_div_four_le_one) a hμ
+    (ae_of_all _ fun _ => norm_cexp_le_one_of_eq_neg_mul_sq (b := 1 / 4) (by norm_num) (by ring))
+    a hμ
 
 /-- The integrand of DLMF 12.12.2 is integrable on `(0, ∞)` for `Re a < −½`. -/
 theorem integrableOn_exp_three_mul_cpow_mul_parabolicCylinderU {a : ℂ} (ha : a.re < -1 / 2) :
@@ -306,7 +188,8 @@ theorem integrableOn_exp_three_mul_cpow_mul_parabolicCylinderU {a : ℂ} (ha : a
   rw [show -a - 3 / 2 = -a - 1 / 2 - 1 by ring]
   exact integrableOn_mul_cpow_mul_parabolicCylinderU
     (Measurable.aestronglyMeasurable (by fun_prop))
-    (ae_of_all _ norm_cexp_neg_three_mul_sq_div_four_le_one) a (by simp; linarith)
+    (ae_of_all _ fun _ => norm_cexp_le_one_of_eq_neg_mul_sq (b := 3 / 4) (by norm_num) (by ring))
+    a (by simp; linarith)
 
 /-- The integrand of DLMF 12.12.3 is integrable on `(0, ∞)` for `Re a < ½` and `x > 0`. -/
 theorem integrableOn_exp_mul_cpow_mul_parabolicCylinderU_div {a : ℂ} (ha : a.re < 1 / 2)
@@ -355,9 +238,8 @@ private theorem integrable_cpow_mul_cpow_mul_cexp {s k : ℂ} (hs : 0 < s.re) (h
         cexp (-((1 + (r : ℂ)) ^ 2 / 2) * (t : ℂ) ^ 2))‖ =
       r ^ (s.re - 1) * (t ^ (k.re - 1) * Real.exp (-((1 + r) ^ 2 / 2) * t ^ (2 : ℝ))) := by
     rw [norm_mul, norm_mul, norm_cpow_eq_rpow_re_of_pos ht, norm_cpow_eq_rpow_re_of_pos hr,
-      Real.rpow_two, show -((1 + (r : ℂ)) ^ 2 / 2) * (t : ℂ) ^ 2 =
-        ((-((1 + r) ^ 2 / 2) * t ^ 2 : ℝ) : ℂ) by push_cast; ring, norm_exp_ofReal, sub_re,
-      sub_re, one_re]
+      Real.rpow_two, show (1 + (r : ℂ)) ^ 2 / 2 = (((1 + r) ^ 2 / 2 : ℝ) : ℂ) by push_cast; rfl,
+      norm_cexp_neg_mul_sq, ofReal_re, sub_re, sub_re, one_re]
     ring
   refine (integrable_prod_iff' (Measurable.aestronglyMeasurable (by fun_prop))).2 ⟨?_, ?_⟩
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with r (hr : 0 < r)
@@ -478,7 +360,8 @@ theorem integral_exp_mul_cpow_mul_parabolicCylinderU (a : ℂ) {μ : ℂ} (hμ :
       cexp (-(t : ℂ) ^ 2 / 4) * (t : ℂ) ^ (μ - 1) * parabolicCylinderU a t) univ := fun a _ =>
     (analyticOnNhd_integral_mul_cpow_mul_parabolicCylinderU
       (Measurable.aestronglyMeasurable (by fun_prop))
-      (ae_of_all _ norm_cexp_neg_sq_div_four_le_one) (a, μ) hμ).comp₂
+      (ae_of_all _ fun _ => norm_cexp_le_one_of_eq_neg_mul_sq (b := 1 / 4) (by norm_num) (by ring))
+      (a, μ) hμ).comp₂
       analyticAt_id analyticAt_const
   have hR : Differentiable ℂ fun a : ℂ => Real.sqrt π * (2 : ℂ) ^ (-(μ + a + 1 / 2) / 2) *
       Gamma μ / Gamma ((μ + a + 3 / 2) / 2) := by
@@ -555,10 +438,8 @@ private theorem integral_exp_three_mul_cpow_mul_parabolicCylinderU_of_add_eq {b 
       (r : ℂ) ^ (b - 1 / 2) * ((1 + (r : ℂ)) ^ 2 + 1)⁻¹ := by
   -- Split off the weight `e^{−t²/2}`, so that `e^{−t²/4} U(b, t)` remains.
   have h := integral_mul_cexp_mul_parabolicCylinderU_eq hb hμ
-    (w := fun t => cexp (-(t : ℂ) ^ 2 / 2)) (M := 1) (by fun_prop) fun t => by
-      rw [show -(t : ℂ) ^ 2 / 2 = ((-t ^ 2 / 2 : ℝ) : ℂ) by push_cast; rfl, norm_exp_ofReal,
-        Real.exp_le_one_iff]
-      linarith [sq_nonneg t]
+    (w := fun t => cexp (-(t : ℂ) ^ 2 / 2)) (M := 1) (by fun_prop)
+    fun _ => norm_cexp_le_one_of_eq_neg_mul_sq (b := 1 / 2) (by norm_num) (by ring)
   have hE (t : ℝ) : cexp (-3 * (t : ℂ) ^ 2 / 4) =
       cexp (-(t : ℂ) ^ 2 / 2) * cexp (-(t : ℂ) ^ 2 / 4) := by
     rw [← Complex.exp_add]
@@ -587,7 +468,8 @@ private theorem integral_exp_three_mul_cpow_mul_parabolicCylinderU_ofReal {y : �
   have hi (b μ : ℂ) (hμ : 0 < μ.re) : IntegrableOn (fun t : ℝ => cexp (-3 * (t : ℂ) ^ 2 / 4) *
       (t : ℂ) ^ (μ - 1) * parabolicCylinderU b t) (Ioi 0) :=
     integrableOn_mul_cpow_mul_parabolicCylinderU (Measurable.aestronglyMeasurable (by fun_prop))
-      (ae_of_all _ norm_cexp_neg_three_mul_sq_div_four_le_one) b hμ
+      (ae_of_all _ fun _ => norm_cexp_le_one_of_eq_neg_mul_sq (b := 3 / 4) (by norm_num) (by ring))
+      b hμ
   have hμ₁ : 0 < (1 / 2 - (y : ℂ)).re := by simp; linarith
   have hμ₂ : 0 < (-(y : ℂ) - 1 / 2).re := by simp; linarith
   have hsplit {t : ℝ} (ht : 0 < t) : cexp (-3 * (t : ℂ) ^ 2 / 4) * (t : ℂ) ^ (-(y : ℂ) - 3 / 2) *
@@ -631,9 +513,10 @@ theorem integral_exp_three_mul_cpow_mul_parabolicCylinderU {a : ℂ} (ha : a.re 
   have hΩ : IsOpen Ω := isOpen_lt continuous_re continuous_const
   have hL : DifferentiableOn ℂ (fun b : ℂ => ∫ t in Ioi (0 : ℝ), cexp (-3 * (t : ℂ) ^ 2 / 4) *
       (t : ℂ) ^ (-b - 3 / 2) * parabolicCylinderU b t) Ω := fun b (hb : b.re < -1 / 2) => by
-    have h := (analyticOnNhd_integral_mul_cpow_mul_parabolicCylinderU 
+    have h := (analyticOnNhd_integral_mul_cpow_mul_parabolicCylinderU
+      (w := fun t : ℝ => cexp (-3 * (t : ℂ) ^ 2 / 4))
       (Measurable.aestronglyMeasurable (by fun_prop))
-      (ae_of_all _ norm_cexp_neg_three_mul_sq_div_four_le_one)
+      (ae_of_all _ fun _ => norm_cexp_le_one_of_eq_neg_mul_sq (b := 3 / 4) (by norm_num) (by ring))
       (b, -b - 1 / 2) (show 0 < (-b - 1 / 2).re by simp; linarith)).comp
       (f := fun b : ℂ => (b, -b - 1 / 2)) (by fun_prop)
     simpa only [Function.comp_def, show ∀ b : ℂ, -b - 1 / 2 - 1 = -b - 3 / 2 by intro b; ring] using
@@ -652,98 +535,31 @@ theorem integral_exp_three_mul_cpow_mul_parabolicCylinderU {a : ℂ} (ha : a.re 
 
 /-! ### The integral DLMF 12.12.3 -/
 
-/-- For `x, c > 0`, `∫₀^∞ e^{−c²t²/2} / (x² + t²) dt = √(π/2)/x ∫₀^∞ e^{−v²/2 − xcv} dv`. Both
-sides are `π e^{x²c²/2} erfc(xc/√2) / (2x)`. -/
+/-- For `x, c > 0`, `∫₀^∞ e^{−c²t²/2} / (x² + t²) dt = √(π/2)/x ∫₀^∞ e^{−v²/2 − xcv} dv`: both
+sides are `π/(2x) e^{x²c²/2} erfc(xc/√2)`, the left by the scaled form of DLMF 7.7.1. -/
 private theorem integral_inv_sq_add_sq_mul_cexp_neg {x c : ℝ} (hx : 0 < x) (hc : 0 < c) :
     ∫ t in Ioi (0 : ℝ), ((x : ℂ) ^ 2 + (t : ℂ) ^ 2)⁻¹ * cexp (-((c : ℂ) ^ 2 / 2) * (t : ℂ) ^ 2) =
       Real.sqrt (π / 2) / x *
-        ∫ v in Ioi (0 : ℝ), cexp (-(1 / 2) * (v : ℂ) ^ 2 - (x * c : ℝ) * v) := by
-  have hx0 : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 hx.ne'
-  have hs2 : (Real.sqrt 2 : ℂ) ^ 2 = 2 := by
-    rw [← ofReal_pow, Real.sq_sqrt zero_le_two, ofReal_ofNat]
-  have hz : ((x * c : ℝ) : ℂ) / Real.sqrt 2 = ((x * c / Real.sqrt 2 : ℝ) : ℂ) := by push_cast; rfl
-  have h₁ := Complex.erfc_eq_mul_integral (z := ((x * c : ℝ) : ℂ) / Real.sqrt 2) (by
-    rw [hz, ofReal_im, ofReal_re, abs_zero]
-    positivity)
-  have h₂ := repeatedGaussianIntegral_eq_cexp_div_factorial_mul_integral 0 ((x * c : ℝ) : ℂ)
+        ∫ v in Ioi (0 : ℝ), cexp (-(1 / 2) * (v : ℂ) ^ 2 - x * c * v) := by
+  have hw : |((c : ℂ) / Real.sqrt 2).im| ≤ ((c : ℂ) / Real.sqrt 2).re := by
+    rw [← ofReal_div, ofReal_im, ofReal_re, abs_zero]
+    positivity
+  have h₁ := integral_cexp_neg_sq_mul_sq_div_sq_add_sq hw hx
+  have h₂ := repeatedGaussianIntegral_eq_cexp_div_factorial_mul_integral 0 (x * c : ℂ)
   simp only [pow_zero, one_mul, Nat.factorial_zero, Nat.cast_one, div_one] at h₂
-  have hsq : -(((x * c : ℝ) : ℂ) / Real.sqrt 2) ^ 2 = -((x * c : ℝ) : ℂ) ^ 2 / 2 := by
-    rw [div_pow, hs2, neg_div]
-  rw [repeatedGaussianIntegral_zero_eq_erfc, h₁, hsq] at h₂
-  have hsub := integral_comp_mul_left_Ioi (fun t : ℝ =>
-    ((x : ℂ) ^ 2 + (t : ℂ) ^ 2)⁻¹ * cexp (-((c : ℂ) ^ 2 / 2) * (t : ℂ) ^ 2)) 0 hx
-  rw [mul_zero, real_smul, ofReal_inv, eq_inv_mul_iff_mul_eq₀ hx0] at hsub
-  have hcongr : ∫ s in Ioi (0 : ℝ), ((x : ℂ) ^ 2 + ((x * s : ℝ) : ℂ) ^ 2)⁻¹ *
-      cexp (-((c : ℂ) ^ 2 / 2) * ((x * s : ℝ) : ℂ) ^ 2) =
-        ((x : ℂ) ^ 2)⁻¹ * ∫ s in Ioi (0 : ℝ),
-          cexp (-((x * c : ℝ) : ℂ) ^ 2 / 2 * (s : ℂ) ^ 2) / ((s : ℂ) ^ 2 + 1) := by
-    rw [← integral_const_mul]
-    refine integral_congr_ae (ae_of_all _ fun s => ?_)
-    push_cast
-    rw [show (x : ℂ) ^ 2 + (x * s) ^ 2 = x ^ 2 * (s ^ 2 + 1) by ring, mul_inv, div_eq_mul_inv]
+  rw [repeatedGaussianIntegral_zero_eq_erfc, mul_comm (x : ℂ), mul_div_right_comm] at h₂
+  rw [div_pow, Complex.sq_ofReal_sqrt_two] at h₁
+  have hπ := Complex.sq_ofReal_sqrt (x := π / 2) (by positivity)
+  push_cast at hπ
+  have hE : cexp ((c : ℂ) ^ 2 / 2 * (x : ℂ) ^ 2) * cexp (-((c : ℂ) * x) ^ 2 / 2) = 1 := by
+    rw [← Complex.exp_add, ← Complex.exp_zero]
     ring_nf
-  rw [← hsub, hcongr]
-  have hπ : (Real.sqrt (π / 2) : ℂ) ^ 2 = π / 2 := by
-    rw [← ofReal_pow, Real.sq_sqrt (by positivity)]
-    push_cast
-    rfl
-  have hπ0 : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  generalize ∫ s in Ioi (0 : ℝ), cexp (-((x * c : ℝ) : ℂ) ^ 2 / 2 * (s : ℂ) ^ 2) /
-    ((s : ℂ) ^ 2 + 1) = A at *
-  field_simp at h₂ ⊢
-  rw [← mul_right_inj' hπ0]
-  linear_combination Real.sqrt (π / 2) * h₂ - 2 * A * hπ
-
-/-- For `0 < Re s < 1` and `x > 0`, Fubini for the kernel `r^{s−1} e^{−v²/2 − x(1+r)v}` evaluates
-the integral over `r` by Euler's integral for `Γ(s)`. -/
-private theorem integral_cpow_mul_integral_cexp_neg {s : ℂ} (hs₀ : 0 < s.re) (hs₁ : s.re < 1)
-    {x : ℝ} (hx : 0 < x) :
-    ∫ r in Ioi (0 : ℝ), (r : ℂ) ^ (s - 1) *
-        ∫ v in Ioi (0 : ℝ), cexp (-(1 / 2) * (v : ℂ) ^ 2 - (x * (1 + r) : ℝ) * v) =
-      Gamma s * (x : ℂ) ^ (-s) *
-        ∫ v in Ioi (0 : ℝ), (v : ℂ) ^ (-s) * cexp (-(v : ℂ) ^ 2 / 2 - x * v) := by
-  set f : ℝ → ℝ → ℂ := fun r v =>
-    (r : ℂ) ^ (s - 1) * cexp (-(1 / 2) * (v : ℂ) ^ 2 - (x * (1 + r) : ℝ) * v) with hf
-  have hfe (r v : ℝ) : f r v = cexp (-(v : ℂ) ^ 2 / 2 - x * v) *
-      ((r : ℂ) ^ (s - 1) * cexp (-((x * v : ℝ) * r))) := by
-    rw [mul_left_comm, ← Complex.exp_add]
-    simp only [hf]
-    push_cast
-    ring_nf
-  have hnorm {r v : ℝ} (hr : 0 < r) : ‖f r v‖ = Real.exp (-(1 / 2) * v ^ 2 - x * v) *
-      (r ^ (s.re - 1) * Real.exp (-(x * v * r))) := by
-    rw [hfe, norm_mul, norm_mul, norm_cpow_eq_rpow_re_of_pos hr, sub_re, one_re,
-      show -(v : ℂ) ^ 2 / 2 - x * v = ((-(1 / 2) * v ^ 2 - x * v : ℝ) : ℂ) by push_cast; ring,
-      norm_exp_ofReal, show -(((x * v : ℝ) : ℂ) * r) = ((-(x * v * r) : ℝ) : ℂ) by push_cast; ring,
-      norm_exp_ofReal]
-  have hint : Integrable (Function.uncurry f)
-      ((volume.restrict (Ioi 0)).prod (volume.restrict (Ioi 0))) := by
-    refine (integrable_prod_iff' (Measurable.aestronglyMeasurable
-      (by simp only [hf, Function.uncurry_def]; fun_prop))).2 ⟨?_, ?_⟩
-    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with v (hv : 0 < v)
-      simp only [Function.uncurry_apply_pair, hfe]
-      exact (integrableOn_cpow_mul_exp_neg_mul_Ioi hs₀
-        (by simpa only [ofReal_re] using mul_pos hx hv)).const_mul _
-    · refine ((integrableOn_rpow_mul_exp_neg_mul_sq_sub_mul_Ioi (b := 1 / 2) (s := -s.re)
-        (by norm_num) (by linarith) x).const_mul (x ^ (-s.re) * Real.Gamma s.re)).congr ?_
-      filter_upwards [ae_restrict_mem measurableSet_Ioi] with v (hv : 0 < v)
-      simp only [Function.uncurry_apply_pair]
-      rw [setIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) => hnorm hr,
-        integral_const_mul, Real.integral_rpow_mul_exp_neg_mul_Ioi hs₀ (mul_pos hx hv),
-        one_div (x * v), Real.inv_rpow (mul_pos hx hv).le, ← Real.rpow_neg (mul_pos hx hv).le,
-        Real.mul_rpow hx.le hv.le]
-      ring
-  calc _ = ∫ r in Ioi (0 : ℝ), ∫ v in Ioi (0 : ℝ), f r v := by
-        simp only [hf, integral_const_mul]
-    _ = ∫ v in Ioi (0 : ℝ), ∫ r in Ioi (0 : ℝ), f r v := integral_integral_swap hint
-    _ = _ := by
-        rw [← integral_const_mul]
-        refine setIntegral_congr_fun measurableSet_Ioi fun v (hv : 0 < v) => ?_
-        simp only [hfe]
-        rw [integral_const_mul, integral_cpow_mul_exp_neg_mul_Ioi hs₀ (mul_pos hx hv), one_div,
-          ← ofReal_inv, ofReal_inv, inv_cpow_ofReal_nonneg (mul_pos hx hv).le, ← cpow_neg,
-          ofReal_mul, ofReal_mul_cpow hx.le]
-        ring
+  simp only [add_comm ((x : ℂ) ^ 2), ← div_eq_inv_mul]
+  rw [h₁, mul_comm (x : ℂ) c]
+  generalize ∫ v in Ioi (0 : ℝ), cexp (-(1 / 2) * (v : ℂ) ^ 2 - c * x * v) = L at *
+  linear_combination (Real.sqrt (π / 2) / x * cexp ((c : ℂ) ^ 2 / 2 * (x : ℂ) ^ 2)) * h₂ -
+    (cexp ((c : ℂ) ^ 2 / 2 * (x : ℂ) ^ 2) * Complex.erfc (c / Real.sqrt 2 * x) / x) * hπ +
+    (Real.sqrt (π / 2) / x * L) * hE
 
 /-- DLMF 12.12.3 for `−½ < Re a < ½`, from the Laplace forms of `U(a, ·)` and `U(−a, ·)`. -/
 private theorem integral_exp_mul_cpow_mul_parabolicCylinderU_div_of_re {a : ℂ}
@@ -762,15 +578,16 @@ private theorem integral_exp_mul_cpow_mul_parabolicCylinderU_div_of_re {a : ℂ}
       ((x : ℂ) ^ 2 + (t : ℂ) ^ 2)⁻¹ * ((t : ℂ) ^ (1 / 2 - a + a - 1 / 2) *
         cexp (-((1 + (r : ℂ)) ^ 2 / 2) * (t : ℂ) ^ 2)) =
       Real.sqrt (π / 2) / x * ((r : ℂ) ^ (1 / 2 + a - 1) *
-        ∫ v in Ioi (0 : ℝ), cexp (-(1 / 2) * (v : ℂ) ^ 2 - (x * (1 + r) : ℝ) * v)) := by
+        ∫ v in Ioi (0 : ℝ), cexp (-(1 / 2) * (v : ℂ) ^ 2 - (x + x * r) * v)) := by
     have h := integral_inv_sq_add_sq_mul_cexp_neg hx (c := 1 + r) (by linarith)
-    rw [ofReal_add, ofReal_one] at h
+    simp only [ofReal_add, ofReal_one, mul_one_add (x : ℂ)] at h
     simp only [show 1 / 2 - a + a - 1 / 2 = 0 by ring, cpow_zero, one_mul]
     rw [h, show 1 / 2 + a - 1 = a - 1 / 2 by ring]
     ring
   rw [setIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) => hinner hr,
-    integral_const_mul, integral_cpow_mul_integral_cexp_neg (by simp; linarith)
-      (by simp; linarith) hx] at h
+    integral_const_mul, integral_cpow_mul_integral_cexp_neg_mul_sq_sub_mul_Ioi (by norm_num)
+      (by simp; linarith) (by simp; linarith) (by simpa using hx)] at h
+  simp only [show ∀ v : ℝ, -(1 / 2) * (v : ℂ) ^ 2 = -(v : ℂ) ^ 2 / 2 by intro v; ring] at h
   rw [parabolicCylinderU_eq_integral (a := -a) (by simp; linarith)]
   have hE : cexp ((x : ℂ) ^ 2 / 4) * cexp (-(x : ℂ) ^ 2 / 4) = 1 := by
     rw [← Complex.exp_add, ← Complex.exp_zero]
@@ -801,7 +618,7 @@ theorem integral_exp_mul_cpow_mul_parabolicCylinderU_div {a : ℂ} (ha : a.re < 
   have hL : DifferentiableOn ℂ (fun b : ℂ => ∫ t in Ioi (0 : ℝ), cexp (-(t : ℂ) ^ 2 / 4) *
       (t : ℂ) ^ (-b - 1 / 2) * parabolicCylinderU b t / ((x : ℂ) ^ 2 + (t : ℂ) ^ 2)) Ω :=
     fun b (hb : b.re < 1 / 2) => by
-    have h := (analyticOnNhd_integral_mul_cpow_mul_parabolicCylinderU 
+    have h := (analyticOnNhd_integral_mul_cpow_mul_parabolicCylinderU
       (Measurable.aestronglyMeasurable (by fun_prop))
       (ae_of_all _ (norm_inv_sq_add_sq_mul_cexp_le hx))
       (b, 1 / 2 - b) (show 0 < (1 / 2 - b).re by simp; linarith)).comp
