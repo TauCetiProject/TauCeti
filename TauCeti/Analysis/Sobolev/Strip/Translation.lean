@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.Sobolev.Strip.W1p
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.DerivativeTest
+import Mathlib.Analysis.Calculus.ParametricIntegral
+import TauCeti.Analysis.Calculus.ContDiff.Translation
 import TauCeti.MeasureTheory.Function.Lp.Translation
 
 /-!
@@ -43,6 +46,14 @@ the closures of the test sections, not `W^{1,∞}`.
 The `s`-derivative of a section `u` of the strip is the derivative of the `ℝ`-action at `u`; along
 a solution of a translation-invariant equation, such as a Floer strip, it is the tangent vector to
 the orbit of reparametrizations.
+
+The file closes with the slice for this action at a `C¹` map `u` of the plane with bounded
+derivative, whose `s`-derivative `∂_s u` is integrable on the strip. When `∂_s u` does not vanish
+almost everywhere, the function `c ↦ ∫ ⟪∂_s u(z), u(z + (c, 0)) - u(z)⟫` has derivative
+`∫ ‖∂_s u‖² > 0` at `c = 0`, so by the intermediate value theorem every continuous map `v`
+uniformly close enough to `u` has a translate `v(· + (c, 0))` by a small `c` for which
+`v(· + (c, 0)) - u` is `L²`-orthogonal to `∂_s u` on the strip
+(`TauCeti.StripSobolev.exists_pos_forall_exists_integral_inner_comp_add_sub_eq_zero`).
 
 ## References
 
@@ -306,5 +317,166 @@ theorem contDiff_valueL_translate (hp : p ≠ ∞) (x : W1p F₀ F₁ p) :
   exact contDiff_fst_translateLp hp (fun _ ↦ contDiff_and_exists_of_mem_testSection) x.property
 
 end W1p
+
+/-! ### Translating a section to a slice orthogonal to `∂_s u` -/
+
+section Slice
+
+open scoped RealInnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- **Translation moves the `L²` pairing with `∂_s u`.** The integral of
+`⟪∂_s u(z), u(z + (c, 0)) - u(z)⟫` over the strip has derivative `∫ ‖∂_s u‖²` at `c = 0`. -/
+private theorem hasDerivAt_integral_inner_comp_add_sub {u : ℝ × ℝ → E}
+    (hu : ContDiff ℝ 1 u) {M : ℝ} (hM : ∀ z, ‖fderiv ℝ u z‖ ≤ M)
+    (hint : Integrable (fun z ↦ fderiv ℝ u z (1, 0)) stripMeasure) :
+    HasDerivAt (fun c : ℝ ↦ ∫ z, ⟪fderiv ℝ u z (1, 0), u (z + (c, 0)) - u z⟫ ∂stripMeasure)
+      (∫ z, ⟪fderiv ℝ u z (1, 0), fderiv ℝ u z (1, 0)⟫ ∂stripMeasure) 0 := by
+  set w : ℝ × ℝ → E := fun z ↦ fderiv ℝ u z (1, 0)
+  have hwc : Continuous w := (hu.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hwM (z : ℝ × ℝ) : ‖w z‖ ≤ M := ((fderiv ℝ u z).unit_le_opNorm _ (by simp)).trans (hM z)
+  have hzero (z : ℝ × ℝ) : z + ((0 : ℝ), (0 : ℝ)) = z := add_zero z
+  have hadd (c : ℝ) : Continuous fun z : ℝ × ℝ ↦ z + (c, 0) := by fun_prop
+  have h := (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := stripMeasure) (x₀ := (0 : ℝ))
+    (F := fun c z ↦ ⟪w z, u (z + (c, 0)) - u z⟫) (F' := fun c z ↦ ⟪w z, w (z + (c, 0))⟫)
+    (bound := fun z ↦ M * ‖w z‖) univ_mem (.of_forall fun c ↦
+      (hwc.inner ((hu.continuous.comp (hadd c)).sub hu.continuous)).aestronglyMeasurable)
+    (by simp only [hzero, sub_self, inner_zero_right]; exact integrable_zero _ _ _)
+    (hwc.inner (hwc.comp (hadd 0))).aestronglyMeasurable
+    (.of_forall fun z c _ ↦ (norm_inner_le_norm _ _).trans
+      ((mul_le_mul_of_nonneg_left (hwM _) (norm_nonneg _)).trans_eq (mul_comm _ _)))
+    (hint.norm.const_mul M) (.of_forall fun z c _ ↦ ?_)).2
+  · simp only [hzero] at h
+    exact h
+  · have hline : HasDerivAt (fun c : ℝ ↦ z + (c, (0 : ℝ))) (1, 0) c :=
+      ((hasDerivAt_id c).prodMk (hasDerivAt_const c (0 : ℝ))).const_add z
+    exact (innerSL ℝ (w z)).hasFDerivAt.comp_hasDerivAt c
+      (((hu.differentiable one_ne_zero _).hasFDerivAt.comp_hasDerivAt c hline).sub_const (u z))
+
+/-- If `∂_s u` is bounded, integrable and not almost everywhere zero on the strip, the integral of
+`⟪∂_s u(z), u(z + (c, 0)) - u(z)⟫` takes a positive value at some `c ∈ (0, ε)` and a negative value
+at some `c ∈ (-ε, 0)`. -/
+private theorem exists_integral_inner_comp_add_sub_pos_neg {u : ℝ × ℝ → E}
+    (hu : ContDiff ℝ 1 u) {M : ℝ} (hM : ∀ z, ‖fderiv ℝ u z‖ ≤ M)
+    (hint : Integrable (fun z ↦ fderiv ℝ u z (1, 0)) stripMeasure)
+    (hne : ¬(fun z ↦ fderiv ℝ u z (1, 0)) =ᵐ[stripMeasure] 0) {ε : ℝ} (hε : 0 < ε) :
+    (∃ a ∈ Ioo 0 ε, 0 < ∫ z, ⟪fderiv ℝ u z (1, 0), u (z + (a, 0)) - u z⟫ ∂stripMeasure) ∧
+      ∃ b ∈ Ioo (-ε) 0, ∫ z, ⟪fderiv ℝ u z (1, 0), u (z + (b, 0)) - u z⟫ ∂stripMeasure < 0 := by
+  set w : ℝ × ℝ → E := fun z ↦ fderiv ℝ u z (1, 0)
+  have hwc : Continuous w := (hu.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hsq : Integrable (fun z ↦ ⟪w z, w z⟫) stripMeasure :=
+    (hint.norm.const_mul M).mono' (hwc.inner hwc).aestronglyMeasurable (.of_forall fun z ↦
+      (norm_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right
+        (((fderiv ℝ u z).unit_le_opNorm _ (by simp)).trans (hM z)) (norm_nonneg _)))
+  have hpos : 0 < ∫ z, ⟪w z, w z⟫ ∂stripMeasure := by
+    refine (integral_nonneg fun z ↦ real_inner_self_nonneg).lt_of_ne' fun h0 ↦ hne ?_
+    filter_upwards [(integral_eq_zero_iff_of_nonneg (fun z ↦ real_inner_self_nonneg) hsq).1 h0]
+      with z hz
+    exact inner_self_eq_zero.1 hz
+  set G : ℝ → ℝ := fun c ↦ ∫ z, ⟪w z, u (z + (c, 0)) - u z⟫ ∂stripMeasure
+  have hG0 : G 0 = 0 := by
+    have hzero (z : ℝ × ℝ) : z + ((0 : ℝ), (0 : ℝ)) = z := add_zero z
+    simp only [G, hzero, sub_self, inner_zero_right, integral_zero]
+  have hsign := eventually_nhdsWithin_sign_eq_of_deriv_pos
+    (hpos.trans_eq (hasDerivAt_integral_inner_comp_add_sub hu hM hint).deriv.symm) hG0
+  simp only [sub_zero] at hsign
+  obtain ⟨a, haS, ha⟩ := ((hsign.filter_mono nhdsWithin_le_nhds).and (Ioo_mem_nhdsGT hε)).exists
+  obtain ⟨b, hbS, hb⟩ := ((hsign.filter_mono nhdsWithin_le_nhds).and
+    (Ioo_mem_nhdsLT (neg_lt_zero.2 hε))).exists
+  exact ⟨⟨a, ha, sign_eq_one_iff.1 (haS.trans (sign_pos ha.1))⟩,
+    b, hb, sign_eq_neg_one_iff.1 (hbS.trans (sign_neg hb.2))⟩
+
+/-- If `v` is `η`-close to `u` and `|c| ≤ ε`, the pairing of a vector `a` with
+`v(z + (c, 0)) - u(z)` is at most `(η + M ε) ‖a‖`, where `M` bounds the derivative of `u`. -/
+private theorem norm_inner_comp_add_sub_le {u v : ℝ × ℝ → E} (hu : ContDiff ℝ 1 u) {M : ℝ}
+    (hM : ∀ z, ‖fderiv ℝ u z‖ ≤ M) {η ε c : ℝ} (hvu : ∀ z, ‖v z - u z‖ ≤ η) (hc : |c| ≤ ε) (a : E)
+    (z : ℝ × ℝ) : ‖⟪a, v (z + (c, 0)) - u z⟫‖ ≤ (η + M * ε) * ‖a‖ := by
+  refine (norm_inner_le_norm _ _).trans ?_
+  rw [mul_comm]
+  refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+  have h := (hu.differentiable one_ne_zero).norm_comp_add_sub_le hM hvu (c, 0) z
+  rw [Prod.norm_mk, norm_zero, max_eq_left (norm_nonneg c), Real.norm_eq_abs] at h
+  exact h.trans (add_le_add_right
+    (mul_le_mul_of_nonneg_left hc ((norm_nonneg _).trans (hM 0))) _)
+
+/-- The slice condition `exists_pos_forall_exists_integral_inner_comp_add_sub_eq_zero` when `∂_s u`
+does not vanish almost everywhere on the strip: for `v = u` the pairing takes both signs for small
+`c`, so for `v` close to `u` it vanishes in between. -/
+private theorem exists_pos_forall_exists_integral_inner_comp_add_sub_eq_zero_of_not_ae_eq_zero
+    {u : ℝ × ℝ → E} (hu : ContDiff ℝ 1 u) {M : ℝ} (hM : ∀ z, ‖fderiv ℝ u z‖ ≤ M)
+    (hint : Integrable (fun z ↦ fderiv ℝ u z (1, 0)) stripMeasure)
+    (hne : ¬(fun z ↦ fderiv ℝ u z (1, 0)) =ᵐ[stripMeasure] 0) {ε : ℝ} (hε : 0 < ε) :
+    ∃ η > 0, ∀ v : ℝ × ℝ → E, Continuous v → (∀ z, ‖v z - u z‖ ≤ η) →
+      ∃ c, |c| ≤ ε ∧ ∫ z, ⟪fderiv ℝ u z (1, 0), v (z + (c, 0)) - u z⟫ ∂stripMeasure = 0 := by
+  set w : ℝ × ℝ → E := fun z ↦ fderiv ℝ u z (1, 0)
+  have hwc : Continuous w := (hu.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  -- For `v = u`, the integral takes both signs for small `c`.
+  set G : (ℝ × ℝ → E) → ℝ → ℝ := fun v c ↦ ∫ z, ⟪w z, v (z + (c, 0)) - u z⟫ ∂stripMeasure
+  have hadd (c : ℝ) : Continuous fun z : ℝ × ℝ ↦ z + (c, 0) := by fun_prop
+  have hGm {v : ℝ × ℝ → E} (hv : Continuous v) (c : ℝ) :
+      AEStronglyMeasurable (fun z ↦ ⟪w z, v (z + (c, 0)) - u z⟫) stripMeasure :=
+    (hwc.inner ((hv.comp (hadd c)).sub hu.continuous)).aestronglyMeasurable
+  obtain ⟨⟨a, ha, hGa⟩, b, hb, hGb⟩ := exists_integral_inner_comp_add_sub_pos_neg hu hM hint hne hε
+  -- `change` only folds the local abbreviations `w` and `G` into the two values.
+  change 0 < G u a at hGa
+  change G u b < 0 at hGb
+  set I := ∫ z, ‖w z‖ ∂stripMeasure
+  have : 0 ≤ I := integral_nonneg fun _ ↦ norm_nonneg _
+  set m := min (G u a) (-G u b)
+  have hm : 0 < m := lt_min hGa (neg_pos.2 hGb)
+  refine ⟨m / (I + 1), by positivity, fun v hv hvu ↦ ?_⟩
+  set η := m / (I + 1)
+  have hη : 0 < η := by positivity
+  have hηI : η * I < m := by
+    rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
+    nlinarith
+  -- The integrand for `v` is dominated on bounded sets of translations.
+  have hdom {v' : ℝ × ℝ → E} (hv' : ∀ z, ‖v' z - u z‖ ≤ η) (z : ℝ × ℝ) {c : ℝ} (hc : |c| ≤ ε) :
+      ‖⟪w z, v' (z + (c, 0)) - u z⟫‖ ≤ (η + M * ε) * ‖w z‖ :=
+    norm_inner_comp_add_sub_le hu hM hv' hc (w z) z
+  have hii {v' : ℝ × ℝ → E} (hc' : Continuous v') (hv' : ∀ z, ‖v' z - u z‖ ≤ η) {c : ℝ}
+      (hc : |c| ≤ ε) : Integrable (fun z ↦ ⟪w z, v' (z + (c, 0)) - u z⟫) stripMeasure :=
+    (hint.norm.const_mul _).mono' (hGm hc' c) (.of_forall fun z ↦ hdom hv' z hc)
+  have hclose {c : ℝ} (hc : |c| ≤ ε) : |G v c - G u c| ≤ η * I := by
+    rw [← integral_sub (hii hv hvu hc) (hii hu.continuous (by simp [hη.le]) hc),
+      ← integral_const_mul, ← Real.norm_eq_abs]
+    refine norm_integral_le_of_norm_le (hint.norm.const_mul η) (.of_forall fun z ↦ ?_)
+    rw [← inner_sub_right, sub_sub_sub_cancel_right, mul_comm]
+    exact (norm_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_left (hvu _) (norm_nonneg _))
+  have hba : b ≤ a := (hb.2.trans ha.1).le
+  have habs {c : ℝ} (hc : c ∈ Icc b a) : |c| ≤ ε :=
+    abs_le.2 ⟨by linarith [hc.1, hb.1], by linarith [hc.2, ha.2]⟩
+  have hcont : ContinuousOn (G v) (Icc b a) :=
+    continuousOn_of_dominated (fun c _ ↦ hGm hv c)
+      (fun c hc ↦ .of_forall fun z ↦ hdom hvu z (habs hc)) (hint.norm.const_mul _)
+      (.of_forall fun z ↦ (continuous_const.inner ((hv.comp (by fun_prop)).sub
+        continuous_const)).continuousOn)
+  have h1 := abs_le.1 (hclose (habs (right_mem_Icc.2 hba)))
+  have h2 := abs_le.1 (hclose (habs (left_mem_Icc.2 hba)))
+  obtain ⟨c, hc, hGc⟩ := intermediate_value_Icc hba hcont (show (0 : ℝ) ∈ Icc (G v b) (G v a) from
+    ⟨by linarith [min_le_right (G u a) (-G u b), h2.2],
+      by linarith [min_le_left (G u a) (-G u b), h1.1]⟩)
+  exact ⟨c, habs hc, hGc⟩
+
+/-- **The slice condition can be achieved by a small translation.** Let `u` be a `C¹` map of the
+plane with bounded derivative, whose derivative `∂_s u` is integrable on the strip `ℝ × [0, 1]`.
+For every `ε > 0`, each continuous map `v` that is uniformly close enough to `u` has a translate
+`v(· + (c, 0))` with `|c| ≤ ε` for which `v(· + (c, 0)) - u` is `L²`-orthogonal to `∂_s u` on the
+strip. -/
+theorem exists_pos_forall_exists_integral_inner_comp_add_sub_eq_zero {u : ℝ × ℝ → E}
+    (hu : ContDiff ℝ 1 u) {M : ℝ} (hM : ∀ z, ‖fderiv ℝ u z‖ ≤ M)
+    (hint : Integrable (fun z ↦ fderiv ℝ u z (1, 0)) stripMeasure) {ε : ℝ} (hε : 0 < ε) :
+    ∃ η > 0, ∀ v : ℝ × ℝ → E, Continuous v → (∀ z, ‖v z - u z‖ ≤ η) →
+      ∃ c, |c| ≤ ε ∧ ∫ z, ⟪fderiv ℝ u z (1, 0), v (z + (c, 0)) - u z⟫ ∂stripMeasure = 0 := by
+  by_cases hne : (fun z ↦ fderiv ℝ u z (1, 0)) =ᵐ[stripMeasure] 0
+  · refine ⟨1, one_pos, fun v _ _ ↦ ⟨0, by simpa using hε.le, integral_eq_zero_of_ae ?_⟩⟩
+    filter_upwards [hne] with z hz
+    simp only [Pi.zero_apply] at hz
+    rw [hz, inner_zero_left, Pi.zero_apply]
+  · exact exists_pos_forall_exists_integral_inner_comp_add_sub_eq_zero_of_not_ae_eq_zero hu hM hint
+      hne hε
+
+end Slice
 
 end TauCeti.StripSobolev
