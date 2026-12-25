@@ -8,10 +8,11 @@ module
 public import TauCeti.NumericalAnalysis.InformationComplexity.MinimalError
 public import TauCeti.NumericalAnalysis.InformationComplexity.Tractability
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.TailSum
 import TauCeti.Analysis.PSeries
 
 /-!
-# Tractability of linear problems on Hilbert spaces
+# Tractability of linear problems via approximation numbers
 
 Let `S_d : E_d → G_d` be a family of bounded linear operators, indexed by the dimension `d`, and
 let `n(d, ε)` be the absolute-error information complexity of `S_d` on the unit ball of `E_d`
@@ -40,12 +41,12 @@ criteria the domains are real inner product spaces and the codomains seminormed 
 
 ## Main results
 
-* `ContinuousLinearMap.add_one_mul_rpow_le_tsum_of_le_singularValue`: if `ε ≤ a_{m+k}(S)`, then
-  `(k + 1) ε^r ≤ ∑_{j ≥ m} a_j(S)^r`.
 * `ContinuousLinearMap.informationComplexity_closedBall_le_add_tsum_div`: for every `m`,
   `n(ε) ≤ m + ε^{-r} ∑_{j ≥ m} a_j(S)^r`.
 * `ContinuousLinearMap.singularValue_le_of_informationComplexity_closedBall_le`: on an inner
   product space, `n(ε) ≤ n` gives `aₙ(S) ≤ ε`.
+* `ContinuousLinearMap.singularValue_eq_zero_of_forall_informationComplexity_le`: on an inner
+  product space, `n(ε) ≤ j` for every `ε ∈ (0, 1)` gives `a_j(S) = 0`.
 * `ContinuousLinearMap.singularValue_le_rpow_of_forall_informationComplexity_le`,
   `ContinuousLinearMap.tsum_singularValue_rpow_le_of_forall_informationComplexity_le`: on an
   inner product space, `n(ε) ≤ D ε^{-P}` gives `a_j(S) ≤ (D / j)^{1/P}` for `j > D`, and a tail
@@ -79,42 +80,6 @@ namespace ContinuousLinearMap
 
 variable {E G : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [SeminormedAddCommGroup G]
   [NormedSpace ℝ G]
-
-/-- **Counting large approximation numbers.** If `ε ≤ a_{m+k}(S)`, then the `k + 1` approximation
-numbers `a_m(S), …, a_{m+k}(S)` are at least `ε`, so `(k + 1) ε^r ≤ ∑_{j ≥ m} a_j(S)^r`. For
-`r < 0` the sum is `⊤`. -/
-theorem add_one_mul_rpow_le_tsum_of_le_singularValue (S : E →L[ℝ] G) (r : ℝ)
-    (m k : ℕ) {ε : ℝ≥0∞} (h : ε ≤ S.singularValue (m + k)) :
-    (k + 1 : ℝ≥0∞) * ε ^ r ≤ ∑' j, if m ≤ j then (S.singularValue j : ℝ≥0∞) ^ r else 0 := by
-  have hshift : ∑' i, (fun j ↦ if m ≤ j then (S.singularValue j : ℝ≥0∞) ^ r else 0) (m + i) ≤
-      ∑' j, if m ≤ j then (S.singularValue j : ℝ≥0∞) ^ r else 0 :=
-    tsum_comp_le_tsum_of_injective (add_right_injective m)
-      (fun j ↦ if m ≤ j then (S.singularValue j : ℝ≥0∞) ^ r else 0)
-  rcases lt_or_ge r 0 with hr | hr
-  · -- for `r < 0` every term is at least `‖S‖ ^ r ≠ 0`, so the sum is `⊤`
-    refine le_top.trans ((ENNReal.tsum_const_eq_top_of_ne_zero (α := ℕ)
-      (c := (‖S‖₊ : ℝ≥0∞) ^ r) ?_).symm.le.trans ((tsum_le_tsum fun i ↦ ?_).trans hshift))
-    · simp [ENNReal.rpow_eq_zero_iff, hr.not_gt]
-    · simp only [Nat.le_add_right m i, ↓reduceIte]
-      obtain ⟨t, ht, rfl⟩ : ∃ t, 0 < t ∧ r = -t := ⟨-r, by linarith, by ring⟩
-      rw [ENNReal.rpow_neg, ENNReal.rpow_neg]
-      exact ENNReal.inv_le_inv.2 (ENNReal.rpow_le_rpow
-        (ENNReal.coe_le_coe.2 (S.singularValue_le_nnnorm _)) ht.le)
-  calc (k + 1 : ℝ≥0∞) * ε ^ r = ∑ _i ∈ Finset.range (k + 1), ε ^ r := by
-        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-        push_cast
-        rfl
-    _ ≤ ∑ i ∈ Finset.range (k + 1),
-          (fun j ↦ if m ≤ j then (S.singularValue j : ℝ≥0∞) ^ r else 0) (m + i) := by
-        refine Finset.sum_le_sum fun i hi ↦ ?_
-        simp only [Nat.le_add_right m i, ↓reduceIte]
-        refine ENNReal.rpow_le_rpow (h.trans (ENNReal.coe_le_coe.2
-          (S.antitone_singularValue ?_))) hr
-        rw [Finset.mem_range] at hi
-        omega
-    _ ≤ ∑' i, (fun j ↦ if m ≤ j then (S.singularValue j : ℝ≥0∞) ^ r else 0) (m + i) :=
-        sum_le_tsum _
-    _ ≤ _ := hshift
 
 /-- **Complexity from a tail of approximation numbers.** For a bounded linear map `S` between
 seminormed spaces, on the unit ball with all continuous linear functionals, every `m`, every
@@ -158,10 +123,28 @@ theorem singularValue_le_of_informationComplexity_closedBall_le {H : Type*}
   (S.singularValue_le_minimalError_closedBall n univ).trans
     (TauCeti.minimalError_le_of_informationComplexity_le univ_nonempty h)
 
+/-- **Vanishing approximation numbers.** For a bounded linear map `S` from a real inner product
+space to a seminormed space, on the unit ball with all continuous linear functionals, if
+`n(ε) ≤ j` for every `ε ∈ (0, 1)`, then `a_j(S) = 0`. -/
+theorem singularValue_eq_zero_of_forall_informationComplexity_le {H : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℝ H] (S : H →L[ℝ] G) {j : ℕ}
+    (h : ∀ ε ∈ Ioo (0 : ℝ) 1,
+      TauCeti.informationComplexity S (closedBall 0 1) univ (ENNReal.ofReal ε) ≤ j) :
+    S.singularValue j = 0 := by
+  -- `a_j(S) ≤ ε` for every `ε ∈ (0, 1)`
+  have key (ε : ℝ) (hε : ε ∈ Ioo (0 : ℝ) 1) : (S.singularValue j : ℝ) ≤ ε := by
+    have := S.singularValue_le_of_informationComplexity_closedBall_le (h ε hε)
+    rwa [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_le_ofReal_iff hε.1.le] at this
+  refine NNReal.coe_eq_zero.1 (le_antisymm (le_of_forall_pos_lt_add fun δ hδ ↦ ?_)
+    (NNReal.coe_nonneg _))
+  have hε : min (δ / 2) 2⁻¹ ∈ Ioo (0 : ℝ) 1 :=
+    ⟨by positivity, (min_le_right _ _).trans_lt (by norm_num)⟩
+  linarith [key _ hε, min_le_left (δ / 2) 2⁻¹]
+
 /-- **Approximation numbers from a power bound on the complexity.** For a bounded linear map `S`
 from a real inner product space to a seminormed space, on the unit ball with all continuous
 linear functionals, if `n(ε) ≤ D ε^{-P}` for every `ε ∈ (0, 1)`, with `D > 0`, then
-`a_j(S) ≤ (D / j)^{1/P}` for every natural `j > D`; for `P ≤ 0` these `a_j(S)` vanish. -/
+`a_j(S) ≤ (D / j)^{1/P}` for every natural `j > D`. -/
 theorem singularValue_le_rpow_of_forall_informationComplexity_le {H : Type*}
     [NormedAddCommGroup H] [InnerProductSpace ℝ H] (S : H →L[ℝ] G) {D P : ℝ} (hD : 0 < D)
     (h : ∀ ε ∈ Ioo (0 : ℝ) 1, (TauCeti.informationComplexity S (closedBall 0 1) univ
@@ -169,35 +152,31 @@ theorem singularValue_le_rpow_of_forall_informationComplexity_le {H : Type*}
     (S.singularValue j : ℝ) ≤ (D / j) ^ (1 / P) := by
   have hj0 : (0 : ℝ) < j := hD.trans hj
   have hDj : 0 < D / j := div_pos hD hj0
-  -- `a_j(S) ≤ ε` whenever `D ε^{-P} ≤ j`
-  have key (ε : ℝ) (hε : ε ∈ Ioo (0 : ℝ) 1) (hεj : D * ε ^ (-P) ≤ j) :
-      (S.singularValue j : ℝ) ≤ ε := by
-    have hb : (TauCeti.informationComplexity S (closedBall 0 1) univ (ENNReal.ofReal ε) :
-        ℝ≥0∞) ≤ (j : ℕ∞) := by
-      refine (h ε hε).trans ?_
-      rw [ENat.toENNReal_coe, ← ENNReal.ofReal_natCast]
-      exact ENNReal.ofReal_le_ofReal hεj
-    have := S.singularValue_le_of_informationComplexity_closedBall_le (ENat.toENNReal_le.1 hb)
-    rwa [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_le_ofReal_iff hε.1.le] at this
+  -- `n(ε) ≤ j` whenever `D ε^{-P} ≤ j`
+  have hb (ε : ℝ) (hε : ε ∈ Ioo (0 : ℝ) 1) (hεj : D * ε ^ (-P) ≤ j) :
+      TauCeti.informationComplexity S (closedBall 0 1) univ (ENNReal.ofReal ε) ≤ j := by
+    refine ENat.toENNReal_le.1 ((h ε hε).trans ?_)
+    rw [ENat.toENNReal_coe, ← ENNReal.ofReal_natCast]
+    exact ENNReal.ofReal_le_ofReal hεj
   rcases lt_or_ge 0 P with hP | hP
-  · refine key _ ⟨Real.rpow_pos_of_pos hDj _, Real.rpow_lt_one hDj.le ((div_lt_one hj0).2 hj)
-      (by positivity)⟩ (le_of_eq ?_)
+  · have hε : (D / j) ^ (1 / P) ∈ Ioo (0 : ℝ) 1 := ⟨Real.rpow_pos_of_pos hDj _,
+      Real.rpow_lt_one hDj.le ((div_lt_one hj0).2 hj) (by positivity)⟩
+    refine (ENNReal.ofReal_le_ofReal_iff hε.1.le).1 ?_
+    rw [ENNReal.ofReal_coe_nnreal]
+    refine S.singularValue_le_of_informationComplexity_closedBall_le (hb _ hε (le_of_eq ?_))
     rw [← Real.rpow_mul hDj.le, one_div_mul_eq_div, neg_div, div_self hP.ne', Real.rpow_neg_one,
       inv_div]
     field_simp
-  -- for `P ≤ 0` every `ε ∈ (0, 1)` qualifies, so `a_j(S) = 0`
-  refine (le_of_forall_pos_lt_add fun δ hδ ↦ ?_).trans (Real.rpow_pos_of_pos hDj _).le
-  have hε : min (δ / 2) 2⁻¹ ∈ Ioo (0 : ℝ) 1 :=
-    ⟨by positivity, (min_le_right _ _).trans_lt (by norm_num)⟩
-  have := key _ hε ((mul_le_of_le_one_right hD.le
-    (Real.rpow_le_one hε.1.le hε.2.le (neg_nonneg.2 hP))).trans hj.le)
-  linarith [min_le_left (δ / 2) 2⁻¹]
+  -- for `P ≤ 0` every `ε ∈ (0, 1)` has `n(ε) ≤ D ≤ j`, so `a_j(S) = 0`
+  rw [S.singularValue_eq_zero_of_forall_informationComplexity_le fun ε hε ↦ hb ε hε
+    ((mul_le_of_le_one_right hD.le (Real.rpow_le_one hε.1.le hε.2.le (neg_nonneg.2 hP))).trans
+      hj.le), NNReal.coe_zero]
+  exact (Real.rpow_pos_of_pos hDj _).le
 
 /-- **The tail of the approximation numbers under a power bound on the complexity.** For a
 bounded linear map `S` from a real inner product space to a seminormed space, on the unit ball
 with all continuous linear functionals, if `n(ε) ≤ D ε^{-P}` for every `ε ∈ (0, 1)`, with
-`P > 0`, then `∑_{j + 1 ≥ N} a_j(S)^{2P} ≤ 2 D` for every natural `N > D + 1`. For `D ≤ 0` all
-`a_j(S)` vanish. -/
+`P > 0`, then `∑_{j + 1 ≥ N} a_j(S)^{2P} ≤ 2 D` for every natural `N > D + 1`. -/
 theorem tsum_singularValue_rpow_le_of_forall_informationComplexity_le {H : Type*}
     [NormedAddCommGroup H] [InnerProductSpace ℝ H] (S : H →L[ℝ] G) {D P : ℝ} (hP : 0 < P)
     (h : ∀ ε ∈ Ioo (0 : ℝ) 1, (TauCeti.informationComplexity S (closedBall 0 1) univ
@@ -207,15 +186,10 @@ theorem tsum_singularValue_rpow_le_of_forall_informationComplexity_le {H : Type*
   rcases le_or_gt D 0 with hD | hD
   · -- `n(ε) = 0` for every `ε ∈ (0, 1)`, so every `a_j(S)` vanishes
     have hsv (j : ℕ) : (S.singularValue j : ℝ≥0∞) = 0 := by
-      refine le_antisymm (ENNReal.le_of_forall_pos_le_add fun δ hδ _ ↦ ?_) zero_le
-      have hε : min (δ : ℝ) 2⁻¹ ∈ Ioo (0 : ℝ) 1 :=
-        ⟨by positivity, (min_le_right _ _).trans_lt (by norm_num)⟩
-      have hb := (h _ hε).trans_eq (ENNReal.ofReal_of_nonpos
-        (mul_nonpos_of_nonpos_of_nonneg hD (Real.rpow_nonneg hε.1.le _)))
-      refine (S.singularValue_le_of_informationComplexity_closedBall_le (n := j)
-        (ENat.toENNReal_le.1 (hb.trans zero_le))).trans ?_
-      rw [zero_add, ← ENNReal.ofReal_coe_nnreal]
-      exact ENNReal.ofReal_le_ofReal (min_le_left _ _)
+      rw [S.singularValue_eq_zero_of_forall_informationComplexity_le (j := j) fun ε hε ↦
+        ENat.toENNReal_le.1 (((h ε hε).trans_eq (ENNReal.ofReal_of_nonpos
+          (mul_nonpos_of_nonpos_of_nonneg hD (Real.rpow_nonneg hε.1.le _)))).trans zero_le),
+        ENNReal.coe_zero]
     simp [hsv, ENNReal.zero_rpow_of_pos (by positivity : 0 < 2 * P)]
   -- the tail starts beyond `D`, and its terms are at most `D² / j²`
   have hterm (j : ℕ) : (if N ≤ j + 1 then (S.singularValue j : ℝ≥0∞) ^ (2 * P) else 0) ≤
@@ -240,9 +214,7 @@ theorem tsum_singularValue_rpow_le_of_forall_informationComplexity_le {H : Type*
   refine (tsum_le_tsum hterm).trans ?_
   rw [ENNReal.tsum_mul_left]
   refine (mul_le_mul_right (TauCeti.tsum_ite_lt_inv_sq_le_two_div _) _).trans ?_
-  rw [← ENNReal.ofReal_natCast ⌊D⌋₊, ← ENNReal.ofReal_one, ← ENNReal.ofReal_add
-    (by positivity) zero_le_one, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_div_of_pos
-    (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+  rw [← ENNReal.ofReal_mul (by positivity)]
   refine ENNReal.ofReal_le_ofReal ?_
   rw [mul_div_assoc', div_le_iff₀ (by positivity)]
   nlinarith
@@ -389,17 +361,22 @@ theorem exists_tailConstant_ne_top_of_forall_le (S : ∀ d, E' d →L[ℝ] G' d)
       ENNReal.ofReal (2 * C') ^ (1 / P) ≠ ⊤) (tailConstant_le_iff.2 fun d hd ↦ ?_)⟩
   have hdpos : (0 : ℝ) < d := by exact_mod_cast hd
   have hd1 : (1 : ℝ) ≤ (d : ℝ) ^ q' := Real.one_le_rpow (by exact_mod_cast hd) (le_max_right _ _)
-  have hD : 0 < C' * (d : ℝ) ^ q' := by positivity
-  -- `n(d, ε) ≤ D ε^{-P}` with `D = C' d^{q'}`, and the tail starts beyond `D + 1`
-  have htail := (S d).tsum_singularValue_rpow_le_of_forall_informationComplexity_le hP
-    (fun ε hε ↦ by
-      rw [← linearComplexity_def]
-      refine (h d hd ε hε).trans (ENNReal.ofReal_le_ofReal (mul_le_mul (mul_le_mul
-        ((le_max_left C 0).trans (le_add_of_nonneg_right zero_le_one))
-        (Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hd) (le_max_left _ _))
-        (by positivity) (by positivity)) (Real.rpow_le_rpow_of_exponent_ge hε.1 hε.2.le
-          (neg_le_neg ((le_max_left p 0).trans (le_add_of_nonneg_right zero_le_one))))
-        (Real.rpow_nonneg hε.1.le _) hD.le)))
+  -- `n(d, ε) ≤ D ε^{-P}` with `D = C' d^{q'}`, comparing the factors `C ≤ C'`, `d^q ≤ d^{q'}`
+  -- and `ε^{-p} ≤ ε^{-P}`
+  have hC : C ≤ C' := (le_max_left C 0).trans (le_add_of_nonneg_right zero_le_one)
+  have hq : (d : ℝ) ^ q ≤ (d : ℝ) ^ q' :=
+    Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hd) (le_max_left _ _)
+  have hbound (ε : ℝ) (hε : ε ∈ Ioo (0 : ℝ) 1) :
+      (TauCeti.informationComplexity (S d) (closedBall 0 1) univ (ENNReal.ofReal ε) : ℝ≥0∞) ≤
+        ENNReal.ofReal (C' * (d : ℝ) ^ q' * ε ^ (-P)) := by
+    rw [← linearComplexity_def]
+    refine (h d hd ε hε).trans (ENNReal.ofReal_le_ofReal ?_)
+    have hp : ε ^ (-p) ≤ ε ^ (-P) := Real.rpow_le_rpow_of_exponent_ge hε.1 hε.2.le
+      (neg_le_neg ((le_max_left p 0).trans (le_add_of_nonneg_right zero_le_one)))
+    have hε0 : 0 < ε := hε.1
+    gcongr ?_ * ?_ * ?_
+  -- the tail starts beyond `D + 1`
+  have htail := (S d).tsum_singularValue_rpow_le_of_forall_informationComplexity_le hP hbound
     (N := ⌈(C' + 2) * (d : ℝ) ^ q'⌉₊) (by nlinarith [Nat.le_ceil ((C' + 2) * (d : ℝ) ^ q')])
   have hd0 : (d : ℝ≥0∞) ≠ 0 := by exact_mod_cast (Nat.one_le_iff_ne_zero.1 hd)
   calc _ ≤ (ENNReal.ofReal (2 * C') * (d : ℝ≥0∞) ^ q') ^ (1 / P) * (d : ℝ≥0∞) ^ (-(q' / P)) := by

@@ -119,9 +119,10 @@ theorem sum_inv_sq_le_two_div_of_forall_lt {α : Type*} [Field α] [LinearOrder 
     fun _ _ _ ↦ by positivity).trans (sum_Ioo_inv_sq_le m (s.sup id + 1))
 
 open scoped ENNReal in
-/-- **The tail of `∑ k⁻²` in `ℝ≥0∞`.** `∑_{k > m} 1 / k ^ 2 ≤ 2 / (m + 1)`. -/
+/-- **The tail of `∑ k⁻²` in `ℝ≥0∞`.** `∑_{k > m} 1 / k ^ 2 ≤ 2 / (m + 1)`, with the real
+bound `2 / (m + 1)` embedded by `ENNReal.ofReal`. -/
 theorem tsum_ite_lt_inv_sq_le_two_div (m : ℕ) :
-    ∑' k : ℕ, (if m < k then ((k : ℝ≥0∞) ^ 2)⁻¹ else 0) ≤ 2 / (m + 1) := by
+    ∑' k : ℕ, (if m < k then ((k : ℝ≥0∞) ^ 2)⁻¹ else 0) ≤ ENNReal.ofReal (2 / (m + 1)) := by
   refine ENNReal.tsum_le_of_sum_range_le fun n ↦ ?_
   rw [Finset.sum_ite, Finset.sum_const_zero, add_zero]
   have hterm : ∀ k ∈ (Finset.range n).filter (m < ·),
@@ -129,9 +130,7 @@ theorem tsum_ite_lt_inv_sq_le_two_div (m : ℕ) :
     have hk : (0 : ℝ) < k := by exact_mod_cast (Finset.mem_filter.1 hk).2.trans_le' (Nat.zero_le m)
     rw [ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow hk.le,
       ENNReal.ofReal_natCast]
-  rw [Finset.sum_congr rfl hterm, ← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity,
-    ← ENNReal.ofReal_natCast m, ← ENNReal.ofReal_one, ← ENNReal.ofReal_add (by positivity)
-      zero_le_one, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_div_of_pos (by positivity)]
+  rw [Finset.sum_congr rfl hterm, ← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
   exact ENNReal.ofReal_le_ofReal
     (sum_inv_sq_le_two_div_of_forall_lt fun k hk ↦ (Finset.mem_filter.1 hk).2)
 
