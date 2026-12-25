@@ -13,6 +13,7 @@ public import TauCeti.Probability.RandomWalk.Group.FreeGroup.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.SetTheory.Cardinal.Free
 import TauCeti.GroupTheory.FreeGroup.StartsWith
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # The word length of the simple random walk on a free group
@@ -116,25 +117,6 @@ theorem lintegral_freeWalkStep (f : FreeGroup α → ℝ≥0∞) :
   rw [freeWalkStep_eq_smul_sum_dirac, lintegral_smul_measure, lintegral_finsetSum_measure]
   simp [lintegral_dirac]
 
-/-- Every function into a normed group is integrable against the step law of the simple random
-walk, which is a finite combination of Dirac masses. -/
-theorem integrable_freeWalkStep {E : Type*} [NormedAddCommGroup E] (f : FreeGroup α → E) :
-    Integrable f (freeWalkStep α) := by
-  rcases isEmpty_or_nonempty α with hα | hα
-  · simp
-  · rw [freeWalkStep_eq_smul_sum_dirac]
-    exact (integrable_finsetSum_measure.2 fun _ _ ↦ integrable_dirac eNorm_lt_top).smul_measure
-      (ENNReal.inv_ne_top.2 (by simp))
-
-/-- The Bochner integral against the step law of the simple random walk averages over the
-`2 |α|` letters. -/
-theorem integral_freeWalkStep {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] (f : FreeGroup α → E) :
-    ∫ g, f g ∂freeWalkStep α = (2 * Fintype.card α : ℝ)⁻¹ • ∑ x : α × Bool, f (mk [x]) := by
-  rw [freeWalkStep_eq_smul_sum_dirac, integral_smul_measure,
-    integral_finsetSum_measure fun _ _ ↦ integrable_dirac eNorm_lt_top]
-  simp [integral_dirac]
-
 variable [DecidableEq α]
 
 omit [MeasurableSingletonClass (FreeGroup α)] in
@@ -143,6 +125,26 @@ the `2 |α|` free generators and their inverses. -/
 theorem freeWalkStep_eq_uniformOfFinset : freeWalkStep α = uniformOfFinset (sphere 1) := by
   rw [freeWalkStep_eq_smul_sum_dirac, uniformOfFinset, ← Finset.smul_sum, card_sphere_one,
     sphere_one, sum_map]
+  simp
+
+omit [DecidableEq α] in
+/-- Every function into a normed group is integrable against the step law of the simple random
+walk, the uniform law on the finite sphere of radius one. -/
+theorem integrable_freeWalkStep {E : Type*} [NormedAddCommGroup E] (f : FreeGroup α → E) :
+    Integrable f (freeWalkStep α) := by
+  classical
+  rw [freeWalkStep_eq_uniformOfFinset, ← Finset.uniformOn_coe_finset_eq_uniformOfFinset]
+  exact Set.integrable_uniformOn _ f
+
+omit [DecidableEq α] in
+/-- The Bochner integral against the step law of the simple random walk averages over the
+`2 |α|` letters. -/
+theorem integral_freeWalkStep {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (f : FreeGroup α → E) :
+    ∫ g, f g ∂freeWalkStep α = (2 * Fintype.card α : ℝ)⁻¹ • ∑ x : α × Bool, f (mk [x]) := by
+  classical
+  rw [freeWalkStep_eq_uniformOfFinset, ← Finset.uniformOn_coe_finset_eq_uniformOfFinset,
+    Finset.integral_uniformOn_finset, card_sphere_one, sphere_one, sum_map]
   simp
 
 /-- The step law of the simple random walk has mass `1 / (2 |α|)` at each element of word length
