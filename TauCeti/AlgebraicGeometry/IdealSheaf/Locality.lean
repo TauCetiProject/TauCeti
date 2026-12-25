@@ -21,10 +21,10 @@ sheaf.
 
 Vanishing of the sections of an ideal sheaf under a morphism also passes to smaller affine opens
 (`AlgebraicGeometry.Scheme.IdealSheafData.ideal_le_ker_appLE_of_le`), so it can be checked
-locally on an affine basis. An ideal sheaf lies in the kernel of a quasi-compact morphism as soon
-as it lies in the kernel of the morphism's restriction to each member of an open cover of the
-source (`AlgebraicGeometry.Scheme.Hom.le_ker_iff_of_openCover`), in particular to the inverse
-image of each member of an open cover of a scheme under a morphism to it
+locally on an affine basis. An ideal sheaf lies in the kernel of a morphism as soon as it lies in
+the kernel of the morphism's restriction to each member of an open cover of the source
+(`AlgebraicGeometry.Scheme.Hom.le_ker_iff_of_openCover`), in particular to the inverse image of
+each member of an open cover of a scheme under a morphism to it
 (`AlgebraicGeometry.Scheme.Hom.le_ker_of_forall_isPullback`). The inverse image of the kernel
 of a morphism along that morphism vanishes (`AlgebraicGeometry.Scheme.Hom.comap_ker_self`), and
 an ideal sheaf lies in the kernel of a morphism exactly when its inverse image along it vanishes
@@ -145,17 +145,30 @@ instance [IsEmpty X] : Subsingleton X.IdealSheafData where
     (I.support_eq_bot_iff.1 (TopologicalSpace.Closeds.ext (Set.eq_empty_of_isEmpty _))).trans
       (J.support_eq_bot_iff.1 (TopologicalSpace.Closeds.ext (Set.eq_empty_of_isEmpty _))).symm
 
-/-- An ideal sheaf `I` on `Y` lies in the kernel of a quasi-compact morphism `f : X ⟶ Y` if and
-only if it lies in the kernel of `𝒰.f a ≫ f` for every member `a` of an open cover `𝒰` of `X`. -/
+/-- An ideal sheaf `I` on `Y` lies in the kernel of a morphism `f : X ⟶ Y` if and only if it lies
+in the kernel of `𝒰.f a ≫ f` for every member `a` of an open cover `𝒰` of `X`. -/
 theorem Hom.le_ker_iff_of_openCover {X Y : Scheme.{u}} (f : X ⟶ Y)
-    [QuasiCompact f] (I : Y.IdealSheafData) (𝒰 : X.OpenCover) :
+    (I : Y.IdealSheafData) (𝒰 : X.OpenCover) :
     I ≤ f.ker ↔ ∀ a, I ≤ (𝒰.f a ≫ f).ker := by
-  rw [← f.iInf_ker_openCover_map_comp 𝒰, le_iInf_iff]
+  refine ⟨fun h a ↦ h.trans (Hom.le_ker_comp _ _), fun h ↦ I.le_ker_of_forall_exists f fun p ↦ ?_⟩
+  obtain ⟨q, hq⟩ := 𝒰.covers p
+  obtain ⟨U, hU, hpU, -⟩ := exists_isAffineOpen_mem_and_subset (x := f p) (U := ⊤) trivial
+  -- Near `p`, take the image of the inverse image of `U` in the member `g` of `𝒰` through `p`;
+  -- on it the sections of `f` factor through the isomorphism `g.appIso`.
+  let g := 𝒰.f (𝒰.idx p)
+  have e : g ''ᵁ ((g ≫ f) ⁻¹ᵁ U) ≤ f ⁻¹ᵁ U := by
+    rintro _ ⟨x, hx, rfl⟩
+    exact hx
+  refine ⟨⟨U, hU⟩, g ''ᵁ ((g ≫ f) ⁻¹ᵁ U), e, ⟨q, by simpa [← hq] using hpU, hq⟩, ?_⟩
+  have := I.ideal_le_ker_appLE (h (𝒰.idx p)) ⟨U, hU⟩ le_rfl
+  rwa [← appLE_comp_appLE g f _ _ _ e (g.preimage_image_eq _).ge, ← Hom.appIso_hom',
+    CommRingCat.hom_comp, RingHom.ker_comp_of_injective _
+      (g.appIso _).commRingCatIsoToRingEquiv.injective] at this
 
-/-- An ideal sheaf `I` on `Y` lies in the kernel of a quasi-compact morphism `f : X ⟶ Y` as soon as,
-for some morphism `t : X ⟶ S` and open cover `𝒰` of `S`, it lies in the kernel of the restriction
-of `f` to the inverse image under `t` of each member of `𝒰`, given by any cartesian square. -/
-theorem Hom.le_ker_of_forall_isPullback {X Y S : Scheme.{u}} (f : X ⟶ Y) [QuasiCompact f]
+/-- An ideal sheaf `I` on `Y` lies in the kernel of a morphism `f : X ⟶ Y` as soon as, for some
+morphism `t : X ⟶ S` and open cover `𝒰` of `S`, it lies in the kernel of the restriction of `f` to
+the inverse image under `t` of each member of `𝒰`, given by any cartesian square. -/
+theorem Hom.le_ker_of_forall_isPullback {X Y S : Scheme.{u}} (f : X ⟶ Y)
     (I : Y.IdealSheafData) (t : X ⟶ S) (𝒰 : S.OpenCover)
     (h : ∀ j, ∃ (V : Scheme.{u}) (a : V ⟶ X) (b : V ⟶ 𝒰.X j), IsPullback a b t (𝒰.f j) ∧
       I ≤ (a ≫ f).ker) :

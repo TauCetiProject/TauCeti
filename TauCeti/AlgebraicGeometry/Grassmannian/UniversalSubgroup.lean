@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
-import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 
 /-!
 # The universal subgroup over the Hopf-ideal locus
@@ -340,7 +339,7 @@ the universal family as soon as, over every affine scheme `Spec C ⟶ T` lying o
 the Hopf-ideal locus, its projection to `Spec H` is a point `x` with `N.evalIdeal x = ⊥`. -/
 private theorem ker_familyToPullback_le_of_forall
     {T : Over (schemeHopfIdealLocus R H k).subscheme}
-    (p : T ⟶ (schemeHopfIdealLocusGrp R H k).X) [QuasiCompact p.left]
+    (p : T ⟶ (schemeHopfIdealLocusGrp R H k).X)
     (h : ∀ (C : CommRingCat.{u}) [Algebra R C] (N : G(k, C ⊗[R] H; C))
       (hN : N.hopfIdealLocus = ⊥) (g : Spec C ⟶ T.left),
       g ≫ T.hom = (schemeHopfIdealLocusHomEquiv R H k C ⟨N, hN⟩).val →
@@ -369,13 +368,6 @@ private theorem ker_familyToPullback_le_of_forall
     rw [← Category.assoc, ← hgN, schemeHopfIdealLocusHomEquiv_apply_comp_subschemeι]
   · exact (Category.assoc _ _ _).trans hx
 
-variable (R H k) in
-/-- The structure map of `Spec H ×_{Spec R} L` over `L` is quasi-separated, as it is affine. -/
-private theorem quasiSeparated_hom_grp :
-    QuasiSeparated (schemeHopfIdealLocusGrp R H k).X.hom :=
-  inferInstanceAs (QuasiSeparated (pullback.snd (Spec.map (CommRingCat.ofHom (algebraMap R H)))
-      ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k)))
-
 /-- The identity section of `Spec H ×_{Spec R} L` factors through the universal family. -/
 theorem ker_schemeHopfIdealLocusFamilyToGrp_left_le_one :
     (schemeHopfIdealLocusFamilyToGrp R H k).left.ker ≤
@@ -385,12 +377,6 @@ theorem ker_schemeHopfIdealLocusFamilyToGrp_left_le_one :
         (schemeHopfIdealLocusGrp R H k).X) := by
     rw [Hom.one_def, toUnit_unit, Category.id_comp]
   rw [h1]
-  have : QuasiCompact (𝟙_ (Over (schemeHopfIdealLocus R H k).subscheme)).hom := by
-    rw [Over.tensorUnit_hom]
-    exact inferInstanceAs (QuasiCompact (𝟙 _))
-  have := quasiSeparated_hom_grp R H k
-  have := quasiCompact_left_of_quasiCompact_hom
-    (1 : 𝟙_ (Over (schemeHopfIdealLocus R H k).subscheme) ⟶ (schemeHopfIdealLocusGrp R H k).X)
   rw [schemeHopfIdealLocusFamilyToGrp_left_eq]
   refine ker_familyToPullback_le_of_forall _ fun C _ N hN g hg ↦
     ⟨(Algebra.ofId R C).comp (Bialgebra.counitAlgHom R H), ?_, evalIdeal_counit_eq_bot N hN⟩
@@ -407,10 +393,6 @@ theorem ker_schemeHopfIdealLocusFamilyToGrp_left_le_inv :
     (schemeHopfIdealLocusFamilyToGrp R H k).left.ker ≤
       (schemeHopfIdealLocusFamilyToGrp R H k ≫ ι[(schemeHopfIdealLocusGrp R H k).X]).left.ker := by
   rw [← Hom.inv_def]
-  have : QuasiCompact (Over.mk (schemeHopfIdealLocusFamilyHom R H k)).hom :=
-    inferInstanceAs (QuasiCompact (schemeHopfIdealLocusFamilyHom R H k))
-  have := quasiSeparated_hom_grp R H k
-  have := quasiCompact_left_of_quasiCompact_hom (schemeHopfIdealLocusFamilyToGrp R H k)⁻¹
   rw [schemeHopfIdealLocusFamilyToGrp_left_eq]
   refine ker_familyToPullback_le_of_forall _ fun C _ N hN g hg ↦ ?_
   obtain ⟨y, hy, hyN⟩ := exists_family_point N hN g hg
@@ -427,15 +409,6 @@ theorem ker_schemeHopfIdealLocusFamilyToGrp_left_le_mul :
     (schemeHopfIdealLocusFamilyToGrp R H k).left.ker ≤ ((schemeHopfIdealLocusFamilyToGrp R H k ⊗ₘ
       schemeHopfIdealLocusFamilyToGrp R H k) ≫ μ[(schemeHopfIdealLocusGrp R H k).X]).left.ker := by
   rw [← lift_fst_comp_snd_comp, ← Hom.mul_def]
-  have : QuasiCompact (Over.mk (schemeHopfIdealLocusFamilyHom R H k) ⊗
-      Over.mk (schemeHopfIdealLocusFamilyHom R H k)).hom := by
-    rw [Over.tensorObj_hom]
-    exact inferInstanceAs (QuasiCompact (pullback.fst (schemeHopfIdealLocusFamilyHom R H k)
-      (schemeHopfIdealLocusFamilyHom R H k) ≫ schemeHopfIdealLocusFamilyHom R H k))
-  have := quasiSeparated_hom_grp R H k
-  have := quasiCompact_left_of_quasiCompact_hom
-    (fst _ _ ≫ schemeHopfIdealLocusFamilyToGrp R H k *
-      snd _ _ ≫ schemeHopfIdealLocusFamilyToGrp R H k)
   rw [schemeHopfIdealLocusFamilyToGrp_left_eq]
   refine ker_familyToPullback_le_of_forall _ fun C _ N hN g hg ↦ ?_
   obtain ⟨y₁, hy₁, hN₁⟩ := exists_family_point N hN (g ≫ pullback.fst _ _)

@@ -70,13 +70,13 @@ subgroup scheme: the **universal subgroup**
 `CategoryTheory.Over.grassmannianUniversalSubgroup G k`, finite locally free of rank `k` over `L`.
 
 Being a subgroup scheme is local on `L` for the Zariski topology
-(`TauCeti.GroupScheme.exists_grpObj_isMonHom_iff_of_openCover`), as the structure morphism of
-`G ×_X L` is affine. Over an affine open `U` of `X`, write `R = Γ(X, U)`, `H` for the coordinate
-Hopf algebra of `G ×_X Spec R` and `L_U` for the part of `L` over `U`, which is identified with
-the Hopf-ideal locus `L(H)` of `G(k, H)` (`CategoryTheory.Over.toSchemeHopfIdealLocus`). The part
-of `G ×_X L` over `L_U` is the base change of `Spec H ×_{Spec R} L(H)` along this identification,
-through a comparison morphism compatible with the multiplications, and the part of `Z` over `L_U`
-is the inverse image of the universal family over `L(H)`
+(`TauCeti.GroupScheme.exists_grpObj_isMonHom_iff_of_openCover`). Over an affine open `U` of `X`,
+write `R = Γ(X, U)`, `H` for the coordinate Hopf algebra of `G ×_X Spec R` and `L_U` for the part
+of `L` over `U`, which is identified with the Hopf-ideal locus `L(H)` of `G(k, H)`
+(`CategoryTheory.Over.toSchemeHopfIdealLocus`). The part of `G ×_X L` over `L_U` is the base
+change of `Spec H ×_{Spec R} L(H)` along this identification, through a comparison morphism
+compatible with the multiplications, and the part of `Z` over `L_U` is the inverse image of the
+universal family over `L(H)`
 (`CategoryTheory.Over.isPullback_toSchemeHopfIdealLocusFamilyOfAffineOpen`). So it is the inverse
 image of the universal subgroup over `L(H)`, hence a subgroup scheme
 (`TauCeti.GroupScheme.exists_grpObj_isMonHom_comap`).
@@ -510,7 +510,7 @@ universal family over `L(H)`. -/
 section AffineOpen
 
 /-- The projection from `G ×_X L` to `G`. -/
-private noncomputable def ambFst : (G.grassmannianHopfIdealLocusGrp k).X.left ⟶ G.left :=
+private noncomputable abbrev ambFst : (G.grassmannianHopfIdealLocusGrp k).X.left ⟶ G.left :=
   pullback.fst G.hom ((G.grassmannianHopfIdealLocus k).subschemeι ≫
     Scheme.Modules.grassmannianToBase G.hom.pushforwardStructureAlgebra.X k)
 
@@ -555,7 +555,7 @@ private noncomputable abbrev grpSpec : Over (Spec Γ(X, U.val)) :=
   ((Over.pullback U.property.fromSpec).mapGrp.obj (Grp.mk G)).X
 
 /-- The projection from `G ×_X Spec Γ(X, U)` to `G`. -/
-private noncomputable def specFst : (grpSpec G U).left ⟶ G.left := pullback.fst _ _
+private noncomputable abbrev specFst : (grpSpec G U).left ⟶ G.left := pullback.fst _ _
 
 omit [IsAffineHom G.hom] in
 @[reassoc]
@@ -600,19 +600,37 @@ private theorem toGrpSpec_hom : toGrpSpec G k U ≫ (grpSpec G U).hom =
     (grpU G k U).hom ≫ locToSpec G k U :=
   pullback.lift_snd _ _ _
 
+/-- Let `P` be a monoid scheme over `Y` with a multiplicative projection `pr` to a monoid scheme
+`M` over `Z`, lying over `s : Y ⟶ Z`, such that `pr` and the structure morphism of `P` are jointly
+monomorphic. A morphism `φ` to `P` from a monoid scheme `A`, lying over `t`, is then compatible
+with the multiplications as soon as its projection `ψ` to `M` is. -/
+private theorem mul_comp_eq_of_mul_comp_pr {Y Y' Z : Scheme.{u}} {A : Over Y'} [MonObj A]
+    {P : Over Y} [MonObj P] {M : Over Z} [MonObj M] {s : Y ⟶ Z} {pr : P.left ⟶ M.left}
+    (pr_w : pr ≫ M.hom = P.hom ≫ s)
+    (pr_mul : μ[P].left ≫ pr = pullback.map _ _ _ _ pr pr s pr_w.symm pr_w.symm ≫ μ[M].left)
+    (ext : ∀ {T : Scheme.{u}} {a b : T ⟶ P.left}, a ≫ pr = b ≫ pr → a ≫ P.hom = b ≫ P.hom → a = b)
+    {t : Y' ⟶ Y} {φ : A.left ⟶ P.left} (hφ : φ ≫ P.hom = A.hom ≫ t) {ψ : A.left ⟶ M.left}
+    (hψ : φ ≫ pr = ψ) {u : Y' ⟶ Z} (hu : ψ ≫ M.hom = A.hom ≫ u)
+    (hμ : μ[A].left ≫ ψ = pullback.map _ _ _ _ ψ ψ u hu.symm hu.symm ≫ μ[M].left) :
+    μ[A].left ≫ φ = pullback.map _ _ _ _ φ φ t hφ.symm hφ.symm ≫ μ[P].left := by
+  apply ext
+  · rw [Category.assoc, Category.assoc, hψ, hμ, pr_mul, pullback.map_comp_assoc]
+    congr 1
+    apply pullback.hom_ext <;> simp [hψ]
+  · have h₁ := Over.w μ[A]
+    have h₂ := Over.w μ[P]
+    simp only [Over.tensorObj_hom] at h₁ h₂
+    simp only [Category.assoc, hφ, reassoc_of% h₁, h₂, pullback.lift_fst_assoc]
+
 private theorem toGrpSpec_mul : μ[grpU G k U].left ≫ toGrpSpec G k U =
     pullback.map _ _ _ _ (toGrpSpec G k U) (toGrpSpec G k U) (locToSpec G k U)
-      (toGrpSpec_hom G k U).symm (toGrpSpec_hom G k U).symm ≫ μ[grpSpec G U].left := by
-  apply grpSpec_hom_ext
-  · rw [Category.assoc, Category.assoc, toGrpSpec_fst, ← Category.assoc, locFst_mul,
-      Category.assoc, ambFst_mul, specFst_mul]
-    simp only [← Category.assoc]
-    congr 1
-    apply pullback.hom_ext <;> simp [toGrpSpec_fst]
-  · have h₁ := Over.w μ[grpU G k U]
-    have h₂ := Over.w μ[grpSpec G U]
-    simp only [Over.tensorObj_hom] at h₁ h₂
-    simp only [Category.assoc, toGrpSpec_hom, reassoc_of% h₁, h₂, pullback.lift_fst_assoc]
+      (toGrpSpec_hom G k U).symm (toGrpSpec_hom G k U).symm ≫ μ[grpSpec G U].left :=
+  mul_comp_eq_of_mul_comp_pr (specFst_w G U) (specFst_mul G U) (grpSpec_hom_ext G U)
+    (toGrpSpec_hom G k U) (toGrpSpec_fst G k U)
+    (u := pullback.fst _ _ ≫ (G.grassmannianHopfIdealLocus k).subschemeι ≫
+      Scheme.Modules.grassmannianToBase G.hom.pushforwardStructureAlgebra.X k)
+    (by rw [Category.assoc, ambFst_w, locFst_w_assoc]) <| by
+    rw [← Category.assoc, locFst_mul, Category.assoc, ambFst_mul, pullback.map_comp_assoc]
 
 /-- The identification of `G ×_X Spec Γ(X, U)` with `Spec H`. -/
 private noncomputable def specIso : (grpSpec G U).left ⟶
@@ -647,7 +665,7 @@ private theorem specIso_mul : μ[grpSpec G U].left ≫ specIso G U =
   exact h
 
 /-- The projection from `Spec H ×_{Spec R} L(H)` to `Spec H`. -/
-private noncomputable def affFst : (schemeHopfIdealLocusGrp Γ(X, U.val)
+private noncomputable abbrev affFst : (schemeHopfIdealLocusGrp Γ(X, U.val)
       Γ(Limits.pullback G.hom U.property.fromSpec, ⊤) k).X.left ⟶
     ((hopfSpec (CommRingCat.of Γ(X, U.val))).obj (Opposite.op (CommHopfAlgCat.of Γ(X, U.val)
       Γ(Limits.pullback G.hom U.property.fromSpec, ⊤)))).X.left :=
@@ -700,19 +718,12 @@ private theorem toAffGrp_mul : μ[grpU G k U].left ≫ toAffGrp G k U =
     pullback.map _ _ _ _ (toAffGrp G k U) (toAffGrp G k U) (G.toSchemeHopfIdealLocus k U)
       (toAffGrp_hom G k U).symm (toAffGrp_hom G k U).symm ≫
       μ[(schemeHopfIdealLocusGrp Γ(X, U.val) Γ(Limits.pullback G.hom U.property.fromSpec, ⊤)
-        k).X].left := by
-  apply affGrp_hom_ext
-  · rw [Category.assoc, Category.assoc, toAffGrp_fst, ← Category.assoc, toGrpSpec_mul,
-      Category.assoc, specIso_mul, affFst_mul]
-    simp only [← Category.assoc]
-    congr 1
-    apply pullback.hom_ext <;> simp only [Category.assoc, pullback.lift_fst, pullback.lift_snd,
-      pullback.lift_fst_assoc, pullback.lift_snd_assoc, toAffGrp_fst]
-  · have h₁ := Over.w μ[grpU G k U]
-    have h₂ := Over.w μ[(schemeHopfIdealLocusGrp Γ(X, U.val)
-      Γ(Limits.pullback G.hom U.property.fromSpec, ⊤) k).X]
-    simp only [Over.tensorObj_hom] at h₁ h₂
-    simp only [Category.assoc, toAffGrp_hom, reassoc_of% h₁, h₂, pullback.lift_fst_assoc]
+        k).X].left :=
+  mul_comp_eq_of_mul_comp_pr (affFst_w G k U) (affFst_mul G k U) (affGrp_hom_ext G k U)
+    (toAffGrp_hom G k U) (toAffGrp_fst G k U) (u := locToSpec G k U ≫ 𝟙 _)
+    ((Category.assoc _ _ _).trans ((congrArg (toGrpSpec G k U ≫ ·) (specIso_w G U)).trans
+      (toGrpSpec_hom_assoc G k U _))) <| by
+    rw [← Category.assoc, toGrpSpec_mul, Category.assoc, specIso_mul, pullback.map_comp_assoc]
 
 /-- The part of `G ×_X L` over `L_U` is the base change of `Spec H ×_{Spec R} L(H)` along
 `CategoryTheory.Over.toSchemeHopfIdealLocus G k U`. -/
@@ -722,24 +733,20 @@ private theorem isPullback_toAffGrp : IsPullback (toAffGrp G k U) (grpU G k U).h
   have h₁ : IsPullback (toGrpSpec G k U) (grpU G k U).hom (grpSpec G U).hom
       (locToSpec G k U) := by
     refine IsPullback.of_right ?_ (toGrpSpec_hom G k U) (IsPullback.of_hasPullback G.hom _)
-    have e₁ : toGrpSpec G k U ≫ pullback.fst G.hom U.property.fromSpec =
-        locFst G k U ≫ ambFst G k := toGrpSpec_fst G k U
-    rw [e₁, locToSpec_fromSpec]
+    rw [toGrpSpec_fst, locToSpec_fromSpec]
     exact (IsPullback.of_hasPullback (G.grassmannianHopfIdealLocusGrp k).X.hom _).paste_horiz
       (IsPullback.of_hasPullback G.hom _)
   have h₂ := h₁.paste_horiz (IsPullback.of_horiz_isIso ⟨specIso_w G U⟩)
   refine IsPullback.of_right ?_ (toAffGrp_hom G k U) (IsPullback.of_hasPullback
     ((hopfSpec (CommRingCat.of Γ(X, U.val))).obj (Opposite.op (CommHopfAlgCat.of Γ(X, U.val)
       Γ(Limits.pullback G.hom U.property.fromSpec, ⊤)))).X.hom _)
-  have e₁ : toAffGrp G k U ≫ pullback.fst _ _ = toGrpSpec G k U ≫ specIso G U :=
-    toAffGrp_fst G k U
   have e₂ : G.toSchemeHopfIdealLocus k U ≫ (schemeHopfIdealLocus Γ(X, U.val)
       Γ(Limits.pullback G.hom U.property.fromSpec, ⊤) k).subschemeι ≫ toSpec _ _ k =
       locToSpec G k U ≫ 𝟙 _ := by
     rw [toSchemeHopfIdealLocus_subschemeι_assoc, Category.comp_id]
     exact congrArg (pullback.snd _ _ ≫ ·)
       (schemeIsoOfLinearEquiv_hom_toSpec (k := k) (G.hom.pushforwardSectionsLinearEquiv U.property))
-  rw [e₁, e₂]
+  rw [toAffGrp_fst, e₂]
   exact h₂
 
 /-- The inclusion of the part of the universal family over `L_U` into the part of `G ×_X L` over
@@ -795,10 +802,8 @@ private theorem familyToGrpU_toGrpSpec : familyToGrpU G k U ≫ toGrpSpec G k U 
     G.toComapGrassmannianUniversalIdeal k U ≫ Scheme.IdealSheafData.subschemeι _ ≫
       chartToGrpSpec G k U := by
   apply grpSpec_hom_ext
-  · have h : (G.grassmannianHopfIdealLocusFamilyToGrp k).left ≫ ambFst G k =
-        G.grassmannianHopfIdealLocusFamilyι k ≫ (G.hom.grassmannianUniversalIdeal k).subschemeι ≫
-          pullback.snd _ _ := grassmannianHopfIdealLocusFamilyToGrp_left_fst G k
-    rw [Category.assoc, toGrpSpec_fst, familyToGrpU_locFst_assoc, h, Category.assoc,
+  · rw [Category.assoc, toGrpSpec_fst, familyToGrpU_locFst_assoc,
+      grassmannianHopfIdealLocusFamilyToGrp_left_fst, Category.assoc,
       Category.assoc, chartToGrpSpec_fst, ← subschemeMap_subschemeι_assoc,
       toComapGrassmannianUniversalIdeal_subschemeMap_assoc]
     exact le_map_comap _ _
@@ -816,12 +821,10 @@ private theorem isPullback_familyToGrpU_toAffGrp : IsPullback (familyToGrpU G k 
         Γ(Limits.pullback G.hom U.property.fromSpec, ⊤) k).left =
       familyToGrpU G k U ≫ toAffGrp G k U := by
     apply affGrp_hom_ext
-    · have h : (schemeHopfIdealLocusFamilyToGrp Γ(X, U.val)
-          Γ(Limits.pullback G.hom U.property.fromSpec, ⊤) k).left ≫ affFst G k U =
-          schemeHopfIdealLocusFamilyι _ _ k ≫ (schemeUniversalIdeal _ _ k).subschemeι ≫
-            pullback.snd _ _ :=
-        schemeHopfIdealLocusFamilyToGrp_left_fst
-      rw [Category.assoc, h, Category.assoc, toAffGrp_fst, familyToGrpU_toGrpSpec_assoc]
+    · -- `rw` cannot see through the type of `affFst G k U`, so rewrite by unification
+      refine ((Category.assoc _ _ _).trans
+        (congrArg (_ ≫ ·) schemeHopfIdealLocusFamilyToGrp_left_fst)).trans ?_
+      rw [Category.assoc, toAffGrp_fst, familyToGrpU_toGrpSpec_assoc]
       refine (G.toSchemeHopfIdealLocusFamilyOfAffineOpen_schemeHopfIdealLocusFamilyι_assoc k U
         _).trans (congrArg (G.toComapGrassmannianUniversalIdeal k U ≫ ·) ?_)
       rw [chartToGrpSpec, specIso_eq]
@@ -870,13 +873,6 @@ private theorem exists_grpObj_isMonHom_grassmannianHopfIdealLocusFamilyToGrp :
     ∃ _ : GrpObj (Over.mk (G.grassmannianHopfIdealLocusFamilyHom k)),
       IsMonHom (G.grassmannianHopfIdealLocusFamilyToGrp k) := by
   refine (TauCeti.GroupScheme.exists_grpObj_isMonHom_iff_ker_subschemeι _).mpr ?_
-  have : QuasiCompact (G.grassmannianHopfIdealLocusGrp k).X.hom :=
-    inferInstanceAs (QuasiCompact (pullback.snd G.hom ((G.grassmannianHopfIdealLocus k).subschemeι ≫
-      Scheme.Modules.grassmannianToBase G.hom.pushforwardStructureAlgebra.X k)))
-  have : QuasiSeparated (G.grassmannianHopfIdealLocusGrp k).X.hom :=
-    inferInstanceAs (QuasiSeparated (pullback.snd G.hom
-      ((G.grassmannianHopfIdealLocus k).subschemeι ≫
-        Scheme.Modules.grassmannianToBase G.hom.pushforwardStructureAlgebra.X k)))
   exact (TauCeti.GroupScheme.exists_grpObj_isMonHom_iff_of_openCover _
     ((Scheme.Modules.grassmannianOpenCover G.hom.pushforwardStructureAlgebra.X k).pullback₁
       (G.grassmannianHopfIdealLocus k).subschemeι)).mpr

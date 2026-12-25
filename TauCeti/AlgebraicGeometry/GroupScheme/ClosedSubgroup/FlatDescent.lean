@@ -11,7 +11,6 @@ import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
-import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
@@ -37,12 +36,11 @@ Each of the three conditions of the closed-subgroup criterion for `V(D.comap g)`
 `f`. When `p` is scheme-theoretically dominant, `p ≫ φ` and `φ` have the same kernel
 (`AlgebraicGeometry.Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant`).
 
-Being a subgroup scheme is also local on the base for the Zariski topology: if `G ⟶ S` is
-quasi-separated and `V(D) ⟶ S` is quasi-compact, then `V(D)` is a subgroup scheme of `G` as soon as
-its inverse image in the base change of `G` to each member of an open cover of `S` is one
-(`TauCeti.GroupScheme.exists_grpObj_isMonHom_iff_of_openCover`). Here the three morphisms of the
-criterion are quasi-compact, so their kernels can be computed on the members of the open cover of
-their sources pulled back from `S` (`AlgebraicGeometry.Scheme.Hom.le_ker_of_forall_isPullback`).
+Being a subgroup scheme is also local on the base for the Zariski topology: `V(D)` is a subgroup
+scheme of `G` as soon as its inverse image in the base change of `G` to each member of an open cover
+of `S` is one (`TauCeti.GroupScheme.exists_grpObj_isMonHom_iff_of_openCover`). Here the kernels of
+the three morphisms of the criterion can be checked on the members of the open cover of their
+sources pulled back from `S` (`AlgebraicGeometry.Scheme.Hom.le_ker_of_forall_isPullback`).
 
 ## References
 
@@ -90,13 +88,11 @@ theorem exists_grpObj_isMonHom_comap_iff
     hf _ _ _ (hD.flip.pullback_map hD.flip).flip
   simp only [Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant]
 
-open MonoidalCategory in
-/-- **Subgroup schemes are local on the base.** Let `G` be a group scheme over `S` with
-quasi-separated structure morphism, `V(D) ⊆ G` a closed subscheme quasi-compact over `S`, and `𝒰`
-an open cover of `S`. Then `V(D)` is a subgroup scheme of `G` exactly when, for each member `U` of
-`𝒰`, its inverse image in the base change `G ×_S U` is a subgroup scheme of `G ×_S U`. -/
-theorem exists_grpObj_isMonHom_iff_of_openCover [QuasiSeparated G.hom]
-    (D : G.left.IdealSheafData) [QuasiCompact (D.subschemeι ≫ G.hom)] (𝒰 : S.OpenCover) :
+/-- **Subgroup schemes are local on the base.** Let `G` be a group scheme over `S`,
+`V(D) ⊆ G` a closed subscheme, and `𝒰` an open cover of `S`. Then `V(D)` is a subgroup scheme of
+`G` exactly when, for each member `U` of `𝒰`, its inverse image in the base change `G ×_S U` is a
+subgroup scheme of `G ×_S U`. -/
+theorem exists_grpObj_isMonHom_iff_of_openCover (D : G.left.IdealSheafData) (𝒰 : S.OpenCover) :
     (∃ _ : GrpObj (Over.mk (D.subschemeι ≫ G.hom)),
       IsMonHom (Over.homMk D.subschemeι : Over.mk (D.subschemeι ≫ G.hom) ⟶ G)) ↔
       ∀ j, ∃ _ : GrpObj (Over.mk ((D.comap (pullback.fst G.hom (𝒰.f j))).subschemeι ≫
@@ -117,29 +113,11 @@ theorem exists_grpObj_isMonHom_iff_of_openCover [QuasiSeparated G.hom]
     (IsPullback.of_hasPullback G.hom (𝒰.f j))
   rw [exists_grpObj_isMonHom_iff_le]
   refine ⟨?_, ?_, ?_⟩
-  · have : QuasiCompact η[G].left := by
-      have : QuasiCompact (𝟙_ (Over S)).hom := by
-        rw [Over.tensorUnit_hom]
-        exact inferInstanceAs (QuasiCompact (𝟙 _))
-      exact quasiCompact_left_of_quasiCompact_hom η[G]
-    exact Scheme.Hom.le_ker_of_forall_isPullback _ D (𝟙 S) 𝒰 fun j ↦
+  · exact Scheme.Hom.le_ker_of_forall_isPullback _ D (𝟙 S) 𝒰 fun j ↦
       ⟨_, 𝒰.f j, 𝟙 _, IsPullback.of_id_snd, (hj j).1⟩
-  · have : QuasiCompact (pullback.map (D.subschemeι ≫ G.hom) (D.subschemeι ≫ G.hom) G.hom G.hom
-        D.subschemeι D.subschemeι (𝟙 S) (by simp) (by simp) ≫ μ[G].left) := by
-      have : QuasiCompact ((pullback.map (D.subschemeι ≫ G.hom) (D.subschemeι ≫ G.hom) G.hom
-          G.hom D.subschemeι D.subschemeι (𝟙 S) (by simp) (by simp) ≫ μ[G].left) ≫ G.hom) := by
-        rw [Category.assoc, Over.w μ[G]]
-        simp only [Over.tensorObj_hom, pullback.lift_fst_assoc, Category.assoc]
-        infer_instance
-      exact QuasiCompact.of_comp _ G.hom
-    exact Scheme.Hom.le_ker_of_forall_isPullback _ D (pullback.fst _ _ ≫ D.subschemeι ≫ G.hom) 𝒰
+  · exact Scheme.Hom.le_ker_of_forall_isPullback _ D (pullback.fst _ _ ≫ D.subschemeι ≫ G.hom) 𝒰
       fun j ↦ ⟨_, _, _, ((hD j).flip.pullback_map (hD j).flip).flip, (hj j).2.1⟩
-  · have : QuasiCompact (D.subschemeι ≫ ι[G].left) := by
-      have : QuasiCompact ((D.subschemeι ≫ ι[G].left) ≫ G.hom) := by
-        rw [Category.assoc, Over.w ι[G]]
-        infer_instance
-      exact QuasiCompact.of_comp _ G.hom
-    exact Scheme.Hom.le_ker_of_forall_isPullback _ D (D.subschemeι ≫ G.hom) 𝒰 fun j ↦
+  · exact Scheme.Hom.le_ker_of_forall_isPullback _ D (D.subschemeι ≫ G.hom) 𝒰 fun j ↦
       ⟨_, _, _, hD j, (hj j).2.2⟩
 
 end TauCeti.GroupScheme
