@@ -11,8 +11,8 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 import TauCeti.AlgebraicGeometry.Birational.Irreducible
 import TauCeti.AlgebraicGeometry.Blowup.Point.Valuation
 import TauCeti.AlgebraicGeometry.Fibers.Algebraic
-import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.CommonResolution
 import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.Modification
+import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.NormalRefinement
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Factorization
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.FunctionField

@@ -86,8 +86,7 @@ theorem toBase_eq_closedPoint_of_isClosed (M : Model R K C toK) [M.IsProper] {x 
     (hx : IsClosed {x}) : M.toBase x = IsLocalRing.closedPoint R := by
   have h := M.toBase.isClosedMap {x} hx
   rw [Set.image_singleton] at h
-  exact PrimeSpectrum.ext
-    (IsLocalRing.eq_maximalIdeal ((PrimeSpectrum.isClosed_singleton_iff_isMaximal _).mp h))
+  exact ((IsLocalRing.specializes_closedPoint _).mem_closed h rfl).symm
 
 /-- A morphism of models is a morphism over the DVR that respects the chosen identification of
 the generic fibre. -/

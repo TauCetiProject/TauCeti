@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.CommonRefinement
-public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.Normalization
+public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.NormalRefinement
 import TauCeti.AlgebraicGeometry.Blowup.Tower.Domination
 import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.Modification
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
@@ -34,8 +33,6 @@ space of a model (`TauCeti.Model.ofModification`).
 
 ## Main results
 
-* `TauCeti.Model.exists_isProper_isNormalScheme_nonempty_hom`: two proper models of a smooth curve
-  are dominated by a common normal proper model.
 * `TauCeti.Model.exists_isProper_isRegular_nonempty_hom`: a regular proper model with integral
   total space and any proper model are dominated by a common regular proper model.
 
@@ -59,18 +56,6 @@ universe u
 variable {R K : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
 variable [Field K] [Algebra R K] [IsFractionRing R K]
 variable {C : Scheme.{u}} {toK : C ⟶ Spec (.of K)}
-
-/-- **A normal common refinement.** Any two proper models `M` and `N` of a smooth curve `C`
-receive morphisms of models from a common proper model with normal total space: the
-normalization of their common refinement. -/
-theorem exists_isProper_isNormalScheme_nonempty_hom [SmoothOfRelativeDimension 1 toK]
-    (M N : Model R K C toK) [M.IsProper] [N.IsProper] :
-    ∃ W : Model R K C toK, W.IsProper ∧ IsNormalScheme W.total ∧ Nonempty (W ⟶ M) ∧
-      Nonempty (W ⟶ N) := by
-  have : Smooth toK := SmoothOfRelativeDimension.smooth 1 toK
-  obtain ⟨Q, hQ, ⟨a⟩, ⟨b⟩⟩ := exists_isProper_nonempty_hom M N
-  exact ⟨Q.normalization, Q.isProper_normalization, Q.isNormalScheme_normalization_of_smooth,
-    ⟨Q.normalizationHom ≫ a⟩, ⟨Q.normalizationHom ≫ b⟩⟩
 
 /-- **Common resolution of models.** Let `C` be a smooth curve over the fraction field of a
 discrete valuation ring, `M` a proper model of `C` whose total space is regular and integral, and
