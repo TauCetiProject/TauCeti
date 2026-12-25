@@ -196,7 +196,8 @@ theorem integral_mul_eq_zero (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {r : ℝ�
 
 /-- **The isometry conditionally on the past.** For a random variable `X` known at the time
 `t₀ + r`, and `φ` and `ψ` supported in the times after `t₀ + r`,
-`E[X W(φ) W(ψ)] = E[X] ⟪φ, ψ⟫`. -/
+`E[X W(φ) W(ψ)] = E[X] ⟪φ, ψ⟫`. If `X` is not integrable, this holds by the convention that Bochner
+integrals of nonintegrable functions are zero. -/
 theorem integral_mul_mul (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {r : ℝ≥0} {X : Ω → ℝ}
     (hX : Measurable[ℱ r] X) {φ ψ : Lp ℝ 2 ((volume : Measure ℝ).prod ν)}
     (hφ : φ ∈ timeSlab ν (Ioi (t₀ + r))) (hψ : ψ ∈ timeSlab ν (Ioi (t₀ + r))) :

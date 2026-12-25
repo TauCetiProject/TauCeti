@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Process.Predictable.Field
 public import TauCeti.Probability.WhiteNoise.CylindricalWiener
-import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Product
@@ -42,8 +41,6 @@ off, on a fine time grid, when its energy exceeds `δ`.
   bounded factor known at its start.
 * `TauCeti.WhiteNoise.elementaryWalsh.integral_mul_integral`: the isometry, in polarized form.
 * `TauCeti.WhiteNoise.elementaryWalsh.measure_le_abs_integral_le`: the energy estimate.
-* `TauCeti.WhiteNoise.elementaryWalsh.tendstoInMeasure_integral_zero`: if the energies tend to zero
-  in probability, so do the integrals.
 
 ## References
 
@@ -94,7 +91,8 @@ namespace elementaryWalsh
 
 variable {p q : (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 → Ω → ℝ)}
 
-/-- The integral of `1_{(r, r']}(s) a(ω) 1_A(y)` is an elementary integral. -/
+/-- The integral of `1_{(r, r']}(s) a(ω) 1_A(y)`, for `a` bounded and known at the time `r`, and `A`
+measurable of finite measure, is an elementary integral. -/
 theorem step_mem {r r' : ℝ≥0} (h : r ≤ r') {a : Ω → ℝ} (hC : ∃ C, ∀ ω, |a ω| ≤ C)
     (ha : Measurable[ℱ r] a) {A : Set E} (hA : MeasurableSet A) (hνA : ν A ≠ ∞) :
     ((fun s y ω ↦ (Ioc r r').indicator 1 s * a ω * A.indicator 1 y,
@@ -104,8 +102,8 @@ theorem step_mem {r r' : ℝ≥0} (h : r ≤ r') {a : Ω → ℝ} (hC : ∃ C, �
   Submodule.subset_span ⟨r, r', h, a, hC, ha, A, hA, hνA, rfl⟩
 
 /-- **Induction on elementary integrals.** A property of the elementary integrals holds for all of
-them if it holds for the integrals of `1_{(r, r']}(s) a(ω) 1_A(y)` and for zero, and is preserved by
-sums and constant multiples. -/
+them if it holds for the integrals of `1_{(r, r']}(s) a(ω) 1_A(y)`, with `a` and `A` as in `step_mem`,
+and for zero, and is preserved by sums and constant multiples. -/
 @[elab_as_elim]
 theorem induction_on {motive : ∀ p, p ∈ elementaryWalsh ℱ t₀ W → Prop}
     (hp : p ∈ elementaryWalsh ℱ t₀ W)
@@ -546,23 +544,6 @@ theorem measure_le_abs_integral_le [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ 
   have h := ((tendsto_const_div_atTop_nhds_zero_nat (T : ℝ)).comp (tendsto_add_atTop_nat 1)
     |>.const_mul (K : ℝ) |>.const_add δ).div_const (ε ^ 2)
   simpa using h
-
-/-- If the energies of elementary integrands tend to zero in probability, so do their integrals. -/
-theorem tendstoInMeasure_integral_zero [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
-    {ι : Type*} {l : Filter ι} {p : ι → (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 → Ω → ℝ)}
-    (hp : ∀ i, p i ∈ elementaryWalsh ℱ t₀ W) {T : ℝ≥0}
-    (h : TendstoInFieldEnergy P ν T (fun i ↦ (p i).1) l 0) :
-    TendstoInMeasure P (fun i ↦ (p i).2 T) l 0 := by
-  rw [tendstoInMeasure_iff_norm]
-  intro ε hε
-  simp only [Pi.zero_apply, sub_zero, Real.norm_eq_abs]
-  refine tendsto_measure_of_le_ofReal_div_sq_add
-    (B := fun δ i ↦ P {ω | ENNReal.ofReal δ < fieldEnergy ν (p i).1 T ω}) (fun δ hδ ↦ ?_)
-    fun δ _ i ↦ measure_le_abs_integral_le hW (hp i) T δ hε
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (tendstoInFieldEnergy_iff.1 h _ (ENNReal.ofReal_pos.2 hδ)) (fun _ ↦ zero_le) fun i ↦ ?_
-  simp only [sub_zero]
-  exact measure_mono (ofPred_subset_ofPred.2 fun ω hω ↦ hω.le)
 
 end elementaryWalsh
 

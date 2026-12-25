@@ -29,6 +29,8 @@ null event. Times are counted from the initial time `t₀` of the noise.
 ## Main results
 
 * `TauCeti.IsWalshIntegral.ae_fieldEnergy_lt_top`: the integrand has almost surely finite energy.
+* `TauCeti.IsWalshIntegral.measure_le_abs_le`: the energy estimate
+  `P(ε ≤ |I|) ≤ δ / ε² + P(δ < ∫_(0,T] ∫_E g(s, y)² ν(dy) ds)`.
 * `TauCeti.IsWalshIntegral.ae_eq`: the integral is unique up to a null event.
 * `TauCeti.IsWalshIntegral.add`, `TauCeti.IsWalshIntegral.const_smul`: linearity.
 * `TauCeti.IsWalshIntegral.of_tendsto` and `TauCeti.IsWalshIntegral.tendstoInMeasure`: the integral
@@ -89,8 +91,9 @@ theorem isWalshIntegral_of_mem {p : (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 �
   ⟨elementaryWalsh.isPredictableField hp, fun _ ↦ p, fun _ ↦ hp,
     tendstoInFieldEnergy_const _, tendstoInMeasure_const _⟩
 
-/-- The Walsh integral of `1_{(r, r']}(s) a(ω) 1_A(y)` up to `T` is
-`a (M_{r' ∧ T}(A) - M_{r ∧ T}(A))`, where `M` is the martingale measure of the noise. -/
+/-- For `a` bounded and known at the time `r`, and `A` measurable of finite measure, the Walsh integral
+of `1_{(r, r']}(s) a(ω) 1_A(y)` up to `T` is `a (M_{r' ∧ T}(A) - M_{r ∧ T}(A))`, where `M` is the
+martingale measure of the noise. -/
 theorem isWalshIntegral_step {r r' : ℝ≥0} (h : r ≤ r') {a : Ω → ℝ} (hC : ∃ C, ∀ ω, |a ω| ≤ C)
     (ha : Measurable[ℱ r] a) {A : Set E} (hA : MeasurableSet A) (hνA : ν A ≠ ∞) (T : ℝ≥0) :
     IsWalshIntegral ℱ t₀ W P T (fun s y ω ↦ (Ioc r r').indicator 1 s * a ω * A.indicator 1 y)
@@ -126,26 +129,9 @@ theorem aestronglyMeasurable (hI : IsWalshIntegral ℱ t₀ W P T g I) (hW : IsI
   obtain ⟨-, p, hp, -, h⟩ := hI
   exact h.aestronglyMeasurable fun n ↦ (elementaryWalsh.measurable hW (hp n) T).aestronglyMeasurable
 
-/-- The integrals of all elementary approximants converge to the Walsh integral. -/
-theorem tendstoInMeasure_of_mem [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
-    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
-    {p : ℕ → (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 → Ω → ℝ)} (hp : ∀ n, p n ∈ elementaryWalsh ℱ t₀ W)
-    (h : TendstoInFieldEnergy P ν T (fun n ↦ (p n).1) atTop g) :
-    TendstoInMeasure P (fun n ↦ (p n).2 T) atTop I := by
-  obtain ⟨hg, q, hq, hqg, hqI⟩ := hI
-  have hpq : TendstoInFieldEnergy P ν T (fun n ↦ (p n - q n).1) atTop 0 := by
-    simpa using h.sub (fun n ↦ ((elementaryWalsh.isPredictableField (hp n)).sub hg).measurable) hqg
-  simpa using (elementaryWalsh.tendstoInMeasure_integral_zero hW
-    (fun n ↦ sub_mem (hp n) (hq n)) hpq).add hqI
-
-/-- **Uniqueness.** Two Walsh integrals of the same integrand agree almost surely. -/
-theorem ae_eq [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
-    (hJ : IsWalshIntegral ℱ t₀ W P T g J) (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) : I =ᵐ[P] J := by
-  obtain ⟨-, p, hp, hpg, hpI⟩ := hI
-  exact tendstoInMeasure_ae_unique hpI (hJ.tendstoInMeasure_of_mem hW hp hpg)
-
-/-- The integrand of a Walsh integral may be changed on a null set of times and points, for almost
-every sample point, and the integral on a null event. -/
+/-- The integrand of a Walsh integral may be replaced by a predictable field that agrees with it at
+almost all times and points, for almost every sample point, and the integral may be changed on a null
+event. -/
 theorem congr (hI : IsWalshIntegral ℱ t₀ W P T g I) (hh : IsPredictableField ℱ h)
     (hgh : ∀ᵐ ω ∂P, ∀ᵐ z ∂(Probability.timeMeasure T).prod ν, g z.1 z.2 ω = h z.1 z.2 ω)
     (hIJ : I =ᵐ[P] J) : IsWalshIntegral ℱ t₀ W P T h J := by
@@ -187,14 +173,92 @@ protected theorem sub (hI : IsWalshIntegral ℱ t₀ W P T g I)
     (hJ : IsWalshIntegral ℱ t₀ W P T h J) : IsWalshIntegral ℱ t₀ W P T (g - h) (I - J) := by
   simpa only [sub_eq_add_neg] using hI.add hJ.neg
 
+/-! ### The energy estimate -/
+
+/-- The energy estimate `measure_le_abs_le` with thresholds shifted by `s`: the shifts absorb the
+errors of an elementary approximation. -/
+private theorem measure_le_abs_le_of_mem_Ioo [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
+    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (δ : ℝ) {ε s : ℝ} (hs : s ∈ Ioo 0 ε) :
+    P {ω | ε ≤ |I ω|} ≤ ENNReal.ofReal ((√δ + s) ^ 2 / (ε - s) ^ 2) +
+      P {ω | ENNReal.ofReal δ < fieldEnergy ν g T ω} := by
+  obtain ⟨hg, p, hp, hpg, hpI⟩ := hI
+  have hδ : ENNReal.ofReal δ = ENNReal.ofReal √δ ^ 2 := by
+    simp [← ENNReal.ofReal_pow, Real.sq_sqrt']
+  have hlim := ((tendstoInFieldEnergy_iff.1 hpg _ (ENNReal.ofReal_pos.2 (pow_pos hs.1 2))).add
+    (tendstoInMeasure_iff_dist.1 hpI s hs.1)).const_add
+      (ENNReal.ofReal ((√δ + s) ^ 2 / (ε - s) ^ 2) + P {ω | ENNReal.ofReal δ < fieldEnergy ν g T ω})
+  rw [add_zero, add_zero] at hlim
+  refine ge_of_tendsto' hlim fun n ↦ ?_
+  have hI' : {ω | ε ≤ |I ω|} ⊆
+      {ω | ε - s ≤ |(p n).2 T ω|} ∪ {ω | s ≤ dist ((p n).2 T ω) (I ω)} := fun ω hω ↦ by
+    simp only [mem_union, mem_ofPred_eq, Real.dist_eq] at hω ⊢
+    grind
+  have hg' : {ω | ENNReal.ofReal ((√δ + s) ^ 2) < fieldEnergy ν (p n).1 T ω} ⊆
+      {ω | ENNReal.ofReal δ < fieldEnergy ν g T ω} ∪
+        {ω | ENNReal.ofReal (s ^ 2) ≤ fieldEnergy ν ((p n).1 - g) T ω} := fun ω hω ↦ by
+    by_contra hn
+    simp only [mem_union, mem_ofPred_eq, not_or, not_lt, not_le] at hω hn
+    have h := fieldEnergy_add_le_sq (hg.measurable_section ω)
+      (((elementaryWalsh.isPredictableField (hp n)).sub hg).measurable_section ω)
+      (hn.1.trans_eq hδ) (hn.2.le.trans_eq (ENNReal.ofReal_pow hs.1.le 2))
+    rw [add_sub_cancel, ← ENNReal.ofReal_add (Real.sqrt_nonneg δ) hs.1.le,
+      ← ENNReal.ofReal_pow (add_nonneg (Real.sqrt_nonneg δ) hs.1.le)] at h
+    exact h.not_gt hω
+  calc P {ω | ε ≤ |I ω|}
+      ≤ P {ω | ε - s ≤ |(p n).2 T ω|} + P {ω | s ≤ dist ((p n).2 T ω) (I ω)} :=
+        (measure_mono hI').trans (measure_union_le _ _)
+    _ ≤ ENNReal.ofReal ((√δ + s) ^ 2 / (ε - s) ^ 2) +
+          (P {ω | ENNReal.ofReal δ < fieldEnergy ν g T ω} +
+            P {ω | ENNReal.ofReal (s ^ 2) ≤ fieldEnergy ν ((p n).1 - g) T ω}) +
+          P {ω | s ≤ dist ((p n).2 T ω) (I ω)} := by
+        refine add_le_add_left ((elementaryWalsh.measure_le_abs_integral_le hW (hp n) T _
+          (sub_pos.2 hs.2)).trans (add_le_add_right ?_ _)) _
+        exact (measure_mono hg').trans (measure_union_le _ _)
+    _ = _ := by simp only [add_assoc]
+
+/-- **The energy estimate.** The probability that a Walsh integral is at least `ε` in absolute value
+is bounded by `δ / ε²` plus the probability that the energy of the integrand exceeds `δ`. -/
+theorem measure_le_abs_le [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
+    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (δ : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    P {ω | ε ≤ |I ω|} ≤
+      ENNReal.ofReal (δ / ε ^ 2) + P {ω | ENNReal.ofReal δ < fieldEnergy ν g T ω} := by
+  have hcont : ContinuousAt (fun s ↦ (√δ + s) ^ 2 / (ε - s) ^ 2) 0 := by
+    fun_prop (disch := simp [hε.ne'])
+  have hlim := ((ENNReal.tendsto_ofReal hcont.tendsto).add_const
+    (P {ω | ENNReal.ofReal δ < fieldEnergy ν g T ω})).mono_left (nhdsWithin_le_nhds (s := Ioi 0))
+  refine (ge_of_tendsto hlim (mem_of_superset (Ioo_mem_nhdsGT hε) fun s hs ↦
+    hI.measure_le_abs_le_of_mem_Ioo hW δ hs)).trans_eq ?_
+  rcases le_total 0 δ with hδ | hδ
+  · simp [Real.sq_sqrt hδ]
+  · simp [Real.sqrt_eq_zero_of_nonpos hδ,
+      ENNReal.ofReal_of_nonpos (div_nonpos_of_nonpos_of_nonneg hδ (sq_nonneg ε))]
+
 /-! ### Limits of integrals -/
 
-variable {G : ℕ → ℝ≥0 → E → Ω → ℝ} {K : ℕ → Ω → ℝ}
+/-- **Continuity.** If the integrands converge in energy, in probability, to an integrand that has a
+Walsh integral, then the integrals converge to it in probability. -/
+theorem tendstoInMeasure [SFinite ν] {ι : Type*} {l : Filter ι} {G : ι → ℝ≥0 → E → Ω → ℝ}
+    {K : ι → Ω → ℝ} (hI : IsWalshIntegral ℱ t₀ W P T g I) (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
+    (hK : ∀ i, IsWalshIntegral ℱ t₀ W P T (G i) (K i)) (hG : TendstoInFieldEnergy P ν T G l g) :
+    TendstoInMeasure P K l I := by
+  refine tendstoInMeasure_iff_dist.2 fun ε hε ↦ tendsto_measure_of_le_ofReal_div_sq_add
+    (B := fun δ i ↦ P {ω | ENNReal.ofReal δ < fieldEnergy ν (G i - g) T ω}) (fun δ hδ ↦ ?_)
+    fun δ _ i ↦ ((hK i).sub hI).measure_le_abs_le hW δ hε
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (tendstoInFieldEnergy_iff.1 hG _ (ENNReal.ofReal_pos.2 hδ)) (fun _ ↦ zero_le) fun i ↦
+      measure_mono (ofPred_subset_ofPred.2 fun ω hω ↦ hω.le)
+
+/-- **Uniqueness.** Two Walsh integrals of the same integrand agree almost surely. -/
+theorem ae_eq [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
+    (hJ : IsWalshIntegral ℱ t₀ W P T g J) (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) : I =ᵐ[P] J :=
+  tendstoInMeasure_ae_unique (tendstoInMeasure_const (l := (atTop : Filter ℕ)) I)
+    (hJ.tendstoInMeasure hW (fun _ ↦ hI) (tendstoInFieldEnergy_const g))
 
 /-- Along a sequence of Walsh integrals `K n` whose integrands converge to `g`, there are elementary
 integrands converging to `g` whose integrals differ from `K n` by a quantity tending to zero in
 probability. -/
-private theorem exists_elementary_seq (hK : ∀ n, IsWalshIntegral ℱ t₀ W P T (G n) (K n))
+private theorem exists_elementary_seq {G : ℕ → ℝ≥0 → E → Ω → ℝ} {K : ℕ → Ω → ℝ}
+    (hK : ∀ n, IsWalshIntegral ℱ t₀ W P T (G n) (K n))
     (hG : TendstoInFieldEnergy P ν T G atTop g) :
     ∃ q : ℕ → (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 → Ω → ℝ), (∀ n, q n ∈ elementaryWalsh ℱ t₀ W) ∧
       TendstoInFieldEnergy P ν T (fun n ↦ (q n).1) atTop g ∧
@@ -228,21 +292,16 @@ private theorem exists_elementary_seq (hK : ∀ n, IsWalshIntegral ℱ t₀ W P 
     refine (measure_mono fun ω hω ↦ hn.trans ?_).trans (hqK n)
     simpa [eDist_eq_eNorm_sub] using hω
 
-/-- **Closedness.** If the integrands converge in energy and their Walsh integrals converge, both in
-probability, then the limit of the integrals is the integral of the limit. -/
-theorem of_tendsto (hK : ∀ n, IsWalshIntegral ℱ t₀ W P T (G n) (K n))
-    (hg : IsPredictableField ℱ g) (hG : TendstoInFieldEnergy P ν T G atTop g)
-    (hKI : TendstoInMeasure P K atTop I) : IsWalshIntegral ℱ t₀ W P T g I := by
-  obtain ⟨q, hq, hqg, hqK⟩ := exists_elementary_seq hK hG
-  exact ⟨hg, q, hq, hqg, by simpa using hqK.add hKI⟩
-
-/-- **Continuity.** If the integrands converge in energy, in probability, to an integrand that has a
-Walsh integral, then the integrals converge to it in probability. -/
-theorem tendstoInMeasure [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
-    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hK : ∀ n, IsWalshIntegral ℱ t₀ W P T (G n) (K n))
-    (hG : TendstoInFieldEnergy P ν T G atTop g) : TendstoInMeasure P K atTop I := by
-  obtain ⟨q, hq, hqg, hqK⟩ := exists_elementary_seq hK hG
-  simpa using (hI.tendstoInMeasure_of_mem hW hq hqg).sub hqK
+/-- **Closedness.** If the integrands converge in energy to a predictable field and their Walsh
+integrals converge, both in probability, then the limit of the integrals is the integral of the
+limit. -/
+theorem of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
+    {G : ι → ℝ≥0 → E → Ω → ℝ} {K : ι → Ω → ℝ} (hK : ∀ i, IsWalshIntegral ℱ t₀ W P T (G i) (K i))
+    (hg : IsPredictableField ℱ g) (hG : TendstoInFieldEnergy P ν T G l g)
+    (hKI : TendstoInMeasure P K l I) : IsWalshIntegral ℱ t₀ W P T g I := by
+  obtain ⟨x, hx⟩ := l.exists_seq_tendsto
+  obtain ⟨q, hq, hqg, hqK⟩ := exists_elementary_seq (fun n ↦ hK (x n)) (hG.comp hx)
+  exact ⟨hg, q, hq, hqg, by simpa using hqK.add (hKI.comp hx)⟩
 
 /-! ### Restriction to a time interval -/
 
@@ -254,7 +313,8 @@ private theorem indicator_mul_of_bdd [SFinite ν] {u v : ℝ≥0}
     IsWalshIntegral ℱ t₀ W P T (fun s y ω ↦ (Ioc u v).indicator 1 s * F ω * g s y ω)
       (F * (I - J)) := by
   obtain ⟨hg, p, hp, hpg, hpI⟩ := hI
-  have hpJ := hJ.tendstoInMeasure_of_mem hW hp (hpg.mono_horizon huv)
+  have hpJ := hJ.tendstoInMeasure hW (fun n ↦ isWalshIntegral_of_mem (hp n) u)
+    (hpg.mono_horizon huv)
   refine ⟨.mul (.of_isStronglyPredictable
     (isStronglyPredictable_indicator_Ioc_mul hF.stronglyMeasurable v)) hg, _,
     fun n ↦ elementaryWalsh.indicator_mul_mem (hp n) huv hF ⟨C, hC⟩, ?_, ?_⟩

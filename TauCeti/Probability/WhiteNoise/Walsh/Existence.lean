@@ -33,7 +33,8 @@ off when its energy exceeds `n`.
 * `TauCeti.exists_mem_lintegral_fieldEnergy_sub_lt`: density of the elementary integrands.
 * `TauCeti.exists_isWalshIntegral`: existence of the integral, and
   `TauCeti.exists_isWalshIntegral_iff`: the exact domain of the integral.
-* `TauCeti.IsWalshIntegral.tendsto_eLpNorm_sub_of_mem`: convergence of approximants in `L²`.
+* `TauCeti.IsWalshIntegral.tendsto_eLpNorm_sub`: if the integrands converge in mean energy, the
+  integrals converge in `L²`.
 * `TauCeti.IsWalshIntegral.integral_eq_zero`: the mean is zero.
 * `TauCeti.IsWalshIntegral.lintegral_enorm_sq`, `TauCeti.IsWalshIntegral.integral_sq` and
   `TauCeti.IsWalshIntegral.integral_mul`: the isometry, also in polarized form.
@@ -183,19 +184,10 @@ theorem exists_isWalshIntegral [SigmaFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ 
         |>.aemeasurable)
       (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
         ENNReal.tendsto_inv_nat_nhds_zero (fun _ ↦ zero_le) fun n ↦ by simpa using (hpg n).le)
-  have h₂ : TendstoInFieldEnergy P ν T (fun n : ℕ ↦ fieldEnergyCutoff ν n g) atTop g := by
-    refine tendstoInFieldEnergy_of_ae_tendsto (fun n ↦ ?_) ?_
-    · exact (((hg.fieldEnergyCutoff n).sub hg).measurable_fieldEnergy T).mono (ℱ.le T) le_rfl
-    · filter_upwards [hfin] with ω hω
-      refine tendsto_nhds_of_eventually_eq ?_
-      filter_upwards [ENNReal.tendsto_nat_nhds_top.eventually (eventually_ge_nhds hω)] with n hn
-      rw [← fieldEnergy_zero ν T ω]
-      refine fieldEnergy_congr ?_
-      filter_upwards [Probability.ae_mem_Ioc_timeMeasure_prod ν T] with z hz
-      simp [fieldEnergyCutoff_of_le hz.2 hn]
   have hpg' : TendstoInFieldEnergy P ν T (fun n ↦ (p n).1) atTop g := by
     simpa using h₁.add (fun n ↦ (((hpm n).sub
-      (hg.fieldEnergyCutoff n)).sub .zero).measurable) h₂
+      (hg.fieldEnergyCutoff n)).sub .zero).measurable)
+      (hg.tendstoInFieldEnergy_fieldEnergyCutoff hfin)
   -- the integrals are Cauchy in probability
   obtain ⟨I, hI, hlim⟩ := exists_tendstoInMeasure_restrict_of_cauchy (μ := P)
     (u := fun n ↦ (p n).2 T)
@@ -203,8 +195,8 @@ theorem exists_isWalshIntegral [SigmaFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ 
     fun A _ _ ε hε ↦ by
       have hdiff := (hpg'.comp tendsto_fst).sub (fun n ↦ ((hpm n.1).sub hg).measurable)
         (hpg'.comp tendsto_snd)
-      have h := tendstoInMeasure_iff_dist.1 (elementaryWalsh.tendstoInMeasure_integral_zero hW
-        (p := fun n : ℕ × ℕ ↦ p n.1 - p n.2) (T := T) (fun n ↦ sub_mem (hp n.1) (hp n.2))
+      have h := tendstoInMeasure_iff_dist.1 (IsWalshIntegral.zero.tendstoInMeasure hW
+        (fun n : ℕ × ℕ ↦ isWalshIntegral_of_mem (sub_mem (hp n.1) (hp n.2)) T)
         (by simpa [prod_atTop_atTop_eq] using hdiff)) ε hε
       refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h
         (fun _ ↦ zero_le) fun n ↦ ?_
@@ -230,22 +222,20 @@ theorem exists_of_le [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
     (hI.ae_fieldEnergy_lt_top.mono fun ω hω ↦ (monotone_fieldEnergy ν g ω hS).trans_lt hω)
 
 /-- Convergence of the mean energies of the differences to zero is convergence in `L²`. -/
-private theorem tendsto_eLpNorm_field_sub [SFinite P] [SFinite ν] (hg : IsPredictableField ℱ g)
-    {p : ℕ → (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 → Ω → ℝ)} (hp : ∀ n, p n ∈ elementaryWalsh ℱ t₀ W)
-    (h : Tendsto (fun n ↦ ∫⁻ ω, fieldEnergy ν ((p n).1 - g) T ω ∂P) atTop (𝓝 0)) :
-    Tendsto (fun n ↦ eLpNorm (fun z : (ℝ≥0 × Ω) × E ↦ ((p n).1 - g) z.1.1 z.2 z.1.2) 2
-      (((Probability.timeMeasure T).prod P).prod ν)) atTop (𝓝 0) := by
+private theorem tendsto_eLpNorm_field_sub [SFinite P] [SFinite ν] {ι : Type*} {l : Filter ι}
+    {G : ι → ℝ≥0 → E → Ω → ℝ} (hg : IsPredictableField ℱ g) (hG : ∀ i, IsPredictableField ℱ (G i))
+    (h : Tendsto (fun i ↦ ∫⁻ ω, fieldEnergy ν (G i - g) T ω ∂P) l (𝓝 0)) :
+    Tendsto (fun i ↦ eLpNorm (fun z : (ℝ≥0 × Ω) × E ↦ (G i - g) z.1.1 z.2 z.1.2) 2
+      (((Probability.timeMeasure T).prod P).prod ν)) l (𝓝 0) := by
   have h' := ((ENNReal.continuous_rpow_const (y := ((2 : ℕ) : ℝ)⁻¹)).tendsto 0).comp h
   rw [ENNReal.zero_rpow_of_pos (by positivity)] at h'
-  refine h'.congr fun m ↦ ?_
+  refine h'.congr fun i ↦ ?_
   rw [Function.comp_apply,
-    ← eLpNorm_two_sq_eq_lintegral_fieldEnergy
-      ((elementaryWalsh.isPredictableField (hp m)).sub hg).measurable P T,
+    ← eLpNorm_two_sq_eq_lintegral_fieldEnergy ((hG i).sub hg).measurable P T,
     ENNReal.pow_rpow_inv_natCast two_ne_zero]
 
-/-- If elementary integrands converge to `g` in mean energy, their integrals converge to the Walsh
-integral of `g` in `L²(P)`. -/
-theorem tendsto_eLpNorm_sub_of_mem [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
+/-- The elementary case of `tendsto_eLpNorm_sub`, from which the isometry is deduced. -/
+private theorem tendsto_eLpNorm_sub_of_mem [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
     (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {p : ℕ → (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 → Ω → ℝ)}
     (hp : ∀ n, p n ∈ elementaryWalsh ℱ t₀ W)
     (h : Tendsto (fun n ↦ ∫⁻ ω, fieldEnergy ν ((p n).1 - g) T ω ∂P) atTop (𝓝 0)) :
@@ -255,11 +245,12 @@ theorem tendsto_eLpNorm_sub_of_mem [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W
   have hg := hI.isPredictableField
   set N := fun f : ℝ≥0 → E → Ω → ℝ ↦ eLpNorm (fun z : (ℝ≥0 × Ω) × E ↦ f z.1.1 z.2 z.1.2) 2
     (((Probability.timeMeasure T).prod P).prod ν)
-  have hN := tendsto_eLpNorm_field_sub hg hp h
+  have hN := tendsto_eLpNorm_field_sub hg hpm h
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hN
     (fun _ ↦ zero_le) fun n ↦ ?_
   have hlim : TendstoInMeasure P (fun m ↦ (p n).2 T - (p m).2 T) atTop ((p n).2 T - I) :=
-    (tendstoInMeasure_const _).sub (hI.tendstoInMeasure_of_mem hW hp
+    (tendstoInMeasure_const _).sub (hI.tendstoInMeasure hW
+      (fun m ↦ isWalshIntegral_of_mem (hp m) T)
       (tendstoInFieldEnergy_of_tendsto_lintegral (fun m ↦ ((((hpm m).sub
         hg).measurable_fieldEnergy T).mono (ℱ.le T) le_rfl).aemeasurable) h))
   refine ENNReal.le_of_forall_pos_le_add fun δ hδ _ ↦ ?_
@@ -285,7 +276,8 @@ theorem eLpNorm_two [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
   set N := fun f : ℝ≥0 → E → Ω → ℝ ↦ eLpNorm (fun z : (ℝ≥0 × Ω) × E ↦ f z.1.1 z.2 z.1.2) 2
     (((Probability.timeMeasure T).prod P).prod ν)
   have hd := hI.tendsto_eLpNorm_sub_of_mem hW hp hpg
-  have hN := tendsto_eLpNorm_field_sub hI.isPredictableField hp hpg
+  have hN := tendsto_eLpNorm_field_sub hI.isPredictableField
+    (fun n ↦ elementaryWalsh.isPredictableField (hp n)) hpg
   have h₁ : Tendsto (fun n ↦ eLpNorm ((p n).2 T) 2 P) atTop (𝓝 (eLpNorm I 2 P)) := by
     simpa using tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (Y := 0)
       (hd.congr fun n ↦ eLpNorm_sub_comm _ _ _ _)
@@ -296,6 +288,19 @@ theorem eLpNorm_two [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
       (hN.congr fun n ↦ eLpNorm_sub_comm _ _ _ _)
   exact tendsto_nhds_unique h₁ (h₂.congr fun n ↦
     (elementaryWalsh.eLpNorm_integral hW (hp n) T).symm)
+
+/-- **Continuity in `L²`.** If the integrands of Walsh integrals converge in mean energy to an
+integrand that has a Walsh integral, then the integrals converge to it in `L²(P)`. -/
+theorem tendsto_eLpNorm_sub [SigmaFinite ν] {ι : Type*} {l : Filter ι}
+    {G : ι → ℝ≥0 → E → Ω → ℝ} {K : ι → Ω → ℝ} (hI : IsWalshIntegral ℱ t₀ W P T g I)
+    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hK : ∀ i, IsWalshIntegral ℱ t₀ W P T (G i) (K i))
+    (h : Tendsto (fun i ↦ ∫⁻ ω, fieldEnergy ν (G i - g) T ω ∂P) l (𝓝 0)) :
+    Tendsto (fun i ↦ eLpNorm (K i - I) 2 P) l (𝓝 0) := by
+  have := hW.isProbabilityMeasure
+  refine (tendsto_eLpNorm_field_sub hI.isPredictableField (fun i ↦ (hK i).isPredictableField)
+    h).congr' ?_
+  filter_upwards [h.eventually_ne ENNReal.zero_ne_top] with i hi
+  exact (((hK i).sub hI).eLpNorm_two hW hi).symm
 
 /-- **The Walsh isometry.** If the mean energy of `g` is finite, it is the second moment of the
 Walsh integral of `g`. -/

@@ -153,7 +153,7 @@ theorem timeTensor_indicatorConstLp (a b : ℝ) {A : Set E} (hA : MeasurableSet 
   simp [timeTensor_apply, Lp.prodMul_indicatorConstLp]
 
 /-- `timeTensor ν a b φ` vanishes if the interval `(a, b]` is empty. -/
-theorem timeTensor_of_le {a b : ℝ} (h : b ≤ a) (φ : Lp ℝ 2 ν) : timeTensor ν a b φ = 0 := by
+theorem timeTensor_eq_zero_of_le {a b : ℝ} (h : b ≤ a) (φ : Lp ℝ 2 ν) : timeTensor ν a b φ = 0 := by
   rw [Lp.eq_zero_iff_ae_eq_zero]
   filter_upwards [coeFn_timeTensor a b φ] with z hz
   simp [hz, Ioc_eq_empty h.not_gt]

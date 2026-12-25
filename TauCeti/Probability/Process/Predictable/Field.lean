@@ -46,6 +46,8 @@ most `c`, and it is the original field on the event where the energy up to `T` i
 * `TauCeti.tendstoInFieldEnergy_of_tendsto_lintegral` and
   `TauCeti.tendstoInFieldEnergy_of_ae_tendsto`: convergence of the energies in mean or almost surely
   implies convergence in energy, in probability.
+* `TauCeti.IsPredictableField.tendstoInFieldEnergy_fieldEnergyCutoff`: a predictable field of almost
+  surely finite energy is the limit in energy of its cutoffs.
 -/
 
 public section
@@ -194,6 +196,19 @@ theorem fieldEnergy_sub_le_two_mul {T : ℝ≥0} {ω : Ω}
     (μ := (Probability.timeMeasure T).prod ν) (f := fun z ↦ g z.1 z.2 ω)
     (g := fun z ↦ h z.1 z.2 ω) (h := 0)
     (by simpa only [Pi.zero_apply, sub_zero] using (hg.eNorm.pow_const 2).aemeasurable)
+
+/-- The square root of the energy is subadditive: if the energies of `g` and `h` are at most `a²` and
+`b²`, then the energy of `g + h` is at most `(a + b)²`. -/
+theorem fieldEnergy_add_le_sq {T : ℝ≥0} {ω : Ω} (hg : Measurable fun z : ℝ≥0 × E ↦ g z.1 z.2 ω)
+    (hh : Measurable fun z : ℝ≥0 × E ↦ h z.1 z.2 ω) {a b : ℝ≥0∞}
+    (hga : fieldEnergy ν g T ω ≤ a ^ 2) (hhb : fieldEnergy ν h T ω ≤ b ^ 2) :
+    fieldEnergy ν (g + h) T ω ≤ (a + b) ^ 2 := by
+  rw [fieldEnergy_def, ← eLpNorm_two_sq_eq_lintegral (Measurable.aestronglyMeasurable ‹_›),
+    ENNReal.pow_le_pow_left_iff two_ne_zero] at hga hhb
+  have hgh : Measurable fun z : ℝ≥0 × E ↦ (g + h) z.1 z.2 ω := hg.add hh
+  rw [fieldEnergy_def, ← eLpNorm_two_sq_eq_lintegral hgh.aestronglyMeasurable]
+  gcongr
+  exact (eLpNorm_add_le one_le_two).trans (add_le_add hga hhb)
 
 /-- The energy does not grow beyond a time after which the field vanishes. -/
 theorem fieldEnergy_eq_of_forall_eq_zero [SFinite ν] {S T : ℝ≥0} (hST : S ≤ T) {ω : Ω}
@@ -373,6 +388,21 @@ theorem tendstoInFieldEnergy_of_ae_tendsto [IsFiniteMeasure P] [l.IsCountablyGen
   obtain ⟨δ, hδ, hδε⟩ := exists_between hε
   exact tendsto_measure_ge_of_ae_eventually_le (F := fun _ _ ↦ δ) hfg (fun _ ↦ measurable_const)
     (by simp [hδε.not_ge, tendsto_const_nhds]) (h.mono fun ω hω ↦ hω.eventually_le_const hδ)
+
+/-- The cutoffs of a predictable field at the levels `n` converge to it in energy, in probability, if
+its energy is almost surely finite: almost surely they are eventually inactive. -/
+theorem IsPredictableField.tendstoInFieldEnergy_fieldEnergyCutoff [SFinite ν] [IsFiniteMeasure P]
+    (hg : IsPredictableField ℱ g) (hfin : ∀ᵐ ω ∂P, fieldEnergy ν g T ω < ∞) :
+    TendstoInFieldEnergy P ν T (fun n : ℕ ↦ TauCeti.fieldEnergyCutoff ν n g) atTop g := by
+  refine tendstoInFieldEnergy_of_ae_tendsto (fun n ↦
+    (((hg.fieldEnergyCutoff n).sub hg).measurable_fieldEnergy T).mono (ℱ.le T) le_rfl) ?_
+  filter_upwards [hfin] with ω hω
+  refine tendsto_nhds_of_eventually_eq ?_
+  filter_upwards [ENNReal.tendsto_nat_nhds_top.eventually (eventually_ge_nhds hω)] with n hn
+  rw [← fieldEnergy_zero ν T ω]
+  refine fieldEnergy_congr ?_
+  filter_upwards [Probability.ae_mem_Ioc_timeMeasure_prod ν T] with z hz
+  simp [fieldEnergyCutoff_of_le hz.2 hn]
 
 namespace TendstoInFieldEnergy
 

@@ -47,7 +47,8 @@ Additivity of `M_r` in the set holds almost surely, with a null set that depends
   `TauCeti.IsSpaceTimeWhiteNoise.martingale_martingaleMeasure`: `r ↦ W_r(φ)` and `r ↦ M_r(A)` are
   martingales.
 * `TauCeti.IsSpaceTimeWhiteNoise.integral_mul_cylindricalWiener_sub_mul`: the isometry for
-  increments of `W_r(φ)` weighted by random variables known at their starting times.
+  increments of `W_r(φ)` weighted by square-integrable random variables known at their starting
+  times.
 * `TauCeti.IsIsonormal.integral_martingaleMeasure_mul`:
   `E[M_r(A) M_r'(B)] = min r r' ν(A ∩ B)`, and `TauCeti.IsIsonormal.hasLaw_martingaleMeasure`:
   `M_r(A)` has law `N(0, r ν(A))`.
@@ -262,7 +263,7 @@ theorem memLp_two_mul_cylindricalWiener_sub (hW : IsSpaceTimeWhiteNoise ℱ t₀
       rw [Pi.mul_apply, hω, Pi.sub_apply])
 
 /-- A random variable known at the time `r` times the increment of `W_r(φ)` over `(r, r']` has mean
-zero. -/
+zero. If the product is not integrable, its Bochner integral is zero by convention. -/
 theorem integral_mul_cylindricalWiener_sub_eq_zero (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
     {r r' : ℝ≥0} (h : r ≤ r') {X : Ω → ℝ} (hX : Measurable[ℱ r] X) (φ : Lp ℝ 2 ν) :
     ∫ ω, X ω * (cylindricalWiener W t₀ r' φ ω - cylindricalWiener W t₀ r φ ω) ∂P = 0 := by
@@ -290,7 +291,7 @@ private theorem integral_mul_cylindricalWiener_sub_mul_of_le (hW : IsSpaceTimeWh
   have hφ₁ : φ₁ ∈ timeSlab ν (Ioc (t₀ + r) (t₀ + (min r' s : ℝ≥0))) := timeTensor_mem_timeSlab _ _ φ
   have hφ₂ : φ₂ ∈ timeSlab ν (Ioi (t₀ + s)) := by
     rcases le_total r' s with h | h
-    · simp [φ₂, min_eq_left h, timeTensor_of_le le_rfl]
+    · simp [φ₂, min_eq_left h, timeTensor_eq_zero_of_le le_rfl]
     · simpa only [φ₂, min_eq_right h] using
         timeSlab_mono Ioc_subset_Ioi_self (timeTensor_mem_timeSlab _ _ φ)
   have hψ' : ψ' ∈ timeSlab ν (Ioi (t₀ + s)) :=
@@ -317,8 +318,8 @@ private theorem integral_mul_cylindricalWiener_sub_mul_of_le (hW : IsSpaceTimeWh
       rw [h₃, hW.integral_mul_mul (X := fun ω ↦ X ω * Y ω) (hXs.mul hY) hφ₂ hψ', hsplit,
         inner_add_left, horth, zero_add, zero_add]
 
-/-- **The isometry for weighted increments.** For `X` known at the time `r` and `Y` known at the
-time `s`, the products of `X` with the increment of `W_r(φ)` over `(r, r']` and of `Y` with the
+/-- **The isometry for weighted increments.** For square-integrable `X` known at the time `r` and
+`Y` known at the time `s`, the products of `X` with the increment of `W_r(φ)` over `(r, r']` and of `Y` with the
 increment of `W_s(ψ)` over `(s, s']` have the scalar product
 `E[X Y] ⟪1_{(t₀ + r, t₀ + r']} ⊗ φ, 1_{(t₀ + s, t₀ + s']} ⊗ ψ⟫`. The two intervals may overlap. -/
 theorem integral_mul_cylindricalWiener_sub_mul (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
