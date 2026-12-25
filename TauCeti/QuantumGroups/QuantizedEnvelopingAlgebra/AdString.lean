@@ -441,15 +441,6 @@ theorem commute_adStringE_adStringF {i j l : ι} (hij : i ≠ j) (hil : i ≠ l)
 
 /-! ### The commutator of a raising and a lowering string with the same index -/
 
-omit [DecidableEq ι] in
-/-- `q^⟨αᵢ, dⱼhⱼ + s dᵢhᵢ⟩ = qᵢ^(aᵢⱼ + 2s)`. -/
-private theorem zpow_pairing_toral (i j : ι) (s : ℤ) :
-    q ^ D.pairing (D.root i) (D.simpleTorus j + s • D.simpleTorus i) =
-      (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * s) := by
-  rw [map_add, map_zsmul, D.pairing_root_simpleTorus, D.pairing_root_simpleTorus_self,
-    ← zpow_natCast, ← zpow_mul]
-  congr 1; simp only [smul_eq_mul]; ring
-
 /-- The closed form of `[s]ᵢ! [xᵣ, yₛ] / ∏_{t<r} [-aᵢⱼ - t]ᵢ` for `s ≤ r`, up to the factor
 `(qⱼ - qⱼ⁻¹)⁻¹`, namely
 `(-1)^s qᵢ^e ((qᵢ - qᵢ⁻¹)^(r-s) K_(dⱼhⱼ + s dᵢhᵢ) Eᵢ^(r-s) - δᵣₛ K_(-(dⱼhⱼ + s dᵢhᵢ)))`
@@ -468,13 +459,13 @@ private theorem e_mul_k_toral (i j : ι) (s : ℤ) :
     e D q i * k D q (D.simpleTorus j + s • D.simpleTorus i) =
       (q ^ D.symmetrizer i) ^ (-(D.cartan i j + 2 * s)) •
         (k D q (D.simpleTorus j + s • D.simpleTorus i) * e D q i) := by
-  rw [e_mul_k, zpow_neg, zpow_pairing_toral, zpow_neg]
+  rw [e_mul_k, zpow_neg, zpow_pairing_simpleTorus_add_zsmul, zpow_neg]
 
 private theorem e_mul_k_neg_toral (i j : ι) (s : ℤ) :
     e D q i * k D q (-(D.simpleTorus j + s • D.simpleTorus i)) =
       (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * s) •
         (k D q (-(D.simpleTorus j + s • D.simpleTorus i)) * e D q i) := by
-  rw [e_mul_k, map_neg, neg_neg, zpow_pairing_toral]
+  rw [e_mul_k, map_neg, neg_neg, zpow_pairing_simpleTorus_add_zsmul]
 
 /-- Raising the `s = 0` closed form by `Eᵢ`. -/
 private theorem e_mul_commValue_zero_sub (i j : ι) (r : ℕ)
@@ -529,7 +520,7 @@ private theorem f_mul_k_toral (i j : ι) (s : ℤ) :
     f D q i * k D q (D.simpleTorus j + s • D.simpleTorus i) =
       (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * s) •
         (k D q (D.simpleTorus j + s • D.simpleTorus i) * f D q i) := by
-  rw [f_mul_k, zpow_pairing_toral]
+  rw [f_mul_k, zpow_pairing_simpleTorus_add_zsmul]
 
 private theorem k_toral_mul_simpleK (i j : ι) (s : ℤ) :
     k D q (D.simpleTorus j + s • D.simpleTorus i) * simpleK D q i =
