@@ -1118,6 +1118,16 @@ theorem quantizeSchwartzValue_chartCompressionSymbol
         (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x :=
   ((mem_classicalPseudodifferentialOperators_iff.1 P.property).2 e he φ ψ).choose_spec u x
 
+/-- The symbol of the chart compression by `φ` and `ψ` vanishes at the positions where `φ` does. -/
+theorem coefficient_chartCompressionSymbol_eq_zero
+    (P : classicalPseudodifferentialOperators (n := n) (M := M) m) {x : CoordinateSpace n}
+    (hx : φ x = 0) (ξ : CoordinateSpace n) :
+    (e.chartCompressionSymbol he φ ψ P).toSymbol.coefficient (x, ξ) = 0 := by
+  obtain ⟨C, hC⟩ := (e.chartCompressionSymbol he φ ψ P).toSymbol.exists_norm_coefficient_le {x}
+    isCompact_singleton
+  exact eq_zero_of_forall_quantizeSchwartzValue_eq_zero (Symbol.continuous_coefficient_slice _ x)
+    (hC x rfl) (fun u _ ↦ by simp [hx]) ξ
+
 /-- The symbol of the chart compression of `P` is the only classical symbol whose quantization is
 this compression. -/
 theorem chartCompressionSymbol_eq_iff
