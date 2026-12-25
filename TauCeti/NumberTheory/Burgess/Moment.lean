@@ -12,6 +12,7 @@ public import Mathlib.NumberTheory.DirichletCharacter.Bounds
 public import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.NumberTheory.Burgess.DegenerateTuples
 import TauCeti.NumberTheory.DirichletCharacter.IntervalSum
+import TauCeti.NumberTheory.JacobiSum.Basic
 import TauCeti.NumberTheory.MulChar.Lemmas
 import TauCeti.NumberTheory.MulChar.Real
 import TauCeti.NumberTheory.MulChar.WeilBound
@@ -42,6 +43,8 @@ of `χ` sum to zero, so only the `⌊B⌋₊ % p ≤ ⌊B⌋₊` distinct shifts
   attached to non-degenerate pairs.
 * `MulChar.sum_norm_sum_apply_add_pow_le`: Burgess's moment bound over a finite field for an
   arbitrary set `S` of shifts.
+* `MulChar.sum_norm_sum_apply_add_sq`: the exact second moment
+  `∑_x ‖∑_{s ∈ S} χ (x + s)‖² = |S| q - |S|²`.
 * `DirichletCharacter.burgess_moment_bound`: the bound modulo a prime `p` for the shifts
   `1 ≤ b ≤ ⌊B⌋₊`, with `|S|` replaced by any real `B ≥ 0`.
 
@@ -180,6 +183,27 @@ theorem sum_norm_sum_apply_add_pow_le (hχ : χ ≠ 1) (S : Finset F) {r : ℕ} 
     _ ≤ (2 * r - 1)‼ * #S ^ r * Nat.card F + #S ^ (2 * r) * ((2 * r - 1) * √(Nat.card F)) := by
         gcongr
     _ = _ := by ring
+
+/-- **The second moment of shifted character sums.** For a nontrivial complex character `χ` on a
+finite field with `q` elements and a finite set `S` of shifts,
+`∑_x ‖∑_{s ∈ S} χ (x + s)‖² = |S| q - |S|²`. -/
+theorem sum_norm_sum_apply_add_sq (hχ : χ ≠ 1) (S : Finset F) :
+    ∑ x : F, ‖∑ s ∈ S, χ (x + s)‖ ^ 2 = #S * Nat.card F - (#S : ℝ) ^ 2 := by
+  classical
+  apply Complex.ofReal_injective
+  have hx (x : F) : ((‖∑ s ∈ S, χ (x + s)‖ ^ 2 : ℝ) : ℂ) =
+      ∑ s ∈ S, ∑ t ∈ S, χ (x + s) * χ⁻¹ (x + t) := by
+    rw [Complex.ofReal_pow, ← Complex.mul_conj', ← Complex.star_def, star_sum, sum_mul_sum]
+    simp [star_apply']
+  have hite (s t : F) : (if s = t then (Fintype.card F : ℂ) - 1 else -1) =
+      (if s = t then (Nat.card F : ℂ) else 0) - 1 := by
+    split_ifs <;> simp [Nat.card_eq_fintype_card]
+  rw [Complex.ofReal_sum]
+  simp_rw [hx]
+  rw [sum_comm]
+  simp_rw [sum_comm (s := univ), sum_apply_add_mul_inv_apply_add hχ, hite, sum_sub_distrib,
+    sum_ite_eq, sum_const]
+  simp [sq]
 
 end Field
 

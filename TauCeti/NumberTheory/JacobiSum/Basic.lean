@@ -40,6 +40,8 @@ field `F` with `q` elements, `#Fˣ = q - 1` (Mathlib's `Fintype.card_units`).
 * `MulChar.jacobiSum_one_right`: `J(χ, 1)` is the sum of `χ` over the `x` with `1 - x` a unit.
 * `MulChar.sum_apply_add_mul_inv_apply_add_of_ne`: on a finite field, for nontrivial `χ` and
   `b ≠ c`, the autocorrelation `∑ x, χ (x + b) χ⁻¹ (x + c)` is `-1`.
+* `MulChar.sum_apply_add_mul_inv_apply_add`: the same autocorrelation is `q - 1` if `b = c` and
+  `-1` otherwise.
 -/
 
 public section
@@ -141,6 +143,21 @@ theorem sum_apply_add_mul_inv_apply_add_of_ne {χ : MulChar F R} (hχ : χ ≠ 1
     neg_eq_neg_one_mul (a : F), map_mul, inv_apply']
   have h1 : χ (a : F)⁻¹ * χ a = 1 := by rw [← map_mul, inv_mul_cancel₀ a.ne_zero, map_one]
   linear_combination (-(χ (-1) * χ (-1))) * h1 - χ.apply_neg_one_mul_self
+
+/-- **The autocorrelation of a nontrivial character**, on and off the diagonal. On a finite field
+with `q` elements, for a nontrivial character `χ` with values in a domain,
+`∑ x, χ (x + b) χ⁻¹ (x + c)` is `q - 1` if `b = c` and `-1` otherwise. -/
+theorem sum_apply_add_mul_inv_apply_add [DecidableEq F] {χ : MulChar F R} (hχ : χ ≠ 1)
+    (b c : F) :
+    ∑ x, χ (x + b) * χ⁻¹ (x + c) = if b = c then (Fintype.card F : R) - 1 else -1 := by
+  split_ifs with hbc
+  · subst hbc
+    -- On the diagonal the summand is the trivial character at `x + b`.
+    have h : ∑ x, χ (x + b) * χ⁻¹ (x + b) = ∑ y, (1 : MulChar F R) y :=
+      Fintype.sum_equiv (Equiv.addRight b) _ _ fun x ↦ by
+        rw [← mul_apply, mul_inv_cancel, Equiv.coe_addRight]
+    rw [h, sum_one_eq_card_units, Fintype.card_units, Nat.cast_sub Fintype.card_pos, Nat.cast_one]
+  · exact sum_apply_add_mul_inv_apply_add_of_ne hχ hbc
 
 end Field
 

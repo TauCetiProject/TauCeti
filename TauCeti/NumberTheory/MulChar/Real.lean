@@ -30,6 +30,8 @@ finite: for a complex Dirichlet character `χ`, `MulChar.isQuadratic_iff_forall_
 * `MulChar.norm_apply_unit`: the values at units of a character on a monoid with finitely many
   units, with values in a normed commutative ring with multiplicative norm (such as a normed
   field), have norm one, and `MulChar.norm_apply_le_one`: all its values have norm at most one.
+* `MulChar.norm_sum_apply_le_card_sub_one`: a sum of `#ι` values of such a character, one of them
+  at a nonunit, has norm at most `#ι - 1`.
 * `MulChar.isQuadratic_iff_forall_conj_eq`: a character with finitely many units in its domain
   is quadratic iff it is fixed by complex conjugation.
 * `MulChar.isQuadratic_iff_forall_im_eq_zero`: the same with the imaginary parts of its values.
@@ -63,6 +65,20 @@ theorem norm_apply_le_one {F : Type*} [NormedCommRing F] [NormMulClass F]
   · rw [← ha.unit_spec, norm_apply_unit]
   · rw [map_nonunit χ ha, norm_zero]
     exact zero_le_one
+
+/-- A sum of values of a multiplicative character on a monoid with finitely many units, with values
+in a normed commutative ring with multiplicative norm, over a finite type `ι` has norm at most
+`#ι - 1` if one of its arguments is a nonunit (such as `0`, for example a root of a polynomial):
+that term vanishes and the others have norm at most one. -/
+theorem norm_sum_apply_le_card_sub_one {F : Type*} [NormedCommRing F] [NormMulClass F]
+    (χ : MulChar R F) {ι : Type*} [Fintype ι] {f : ι → R} {i₀ : ι} (h : ¬IsUnit (f i₀)) :
+    ‖∑ i, χ (f i)‖ ≤ Nat.card ι - 1 := by
+  classical
+  rw [← Finset.sum_erase (s := .univ) (f := fun i ↦ χ (f i)) (a := i₀) (map_nonunit χ h)]
+  refine (norm_sum_le _ _).trans
+    ((Finset.sum_le_card_nsmul _ _ 1 fun i _ ↦ norm_apply_le_one χ _).trans_eq ?_)
+  rw [Finset.card_erase_of_mem (Finset.mem_univ i₀), Finset.card_univ, nsmul_eq_mul, mul_one,
+    Nat.card_eq_fintype_card, Nat.cast_sub (Fintype.card_pos_iff.mpr ⟨i₀⟩), Nat.cast_one]
 
 variable {K : Type*} [RCLike K]
 

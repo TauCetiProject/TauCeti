@@ -34,7 +34,8 @@ of `χ`. Every such sum has norm at most `q - 1`, as the polynomial has a root.
   agree, by the autocorrelation `∑_x χ (x + b) χ (x + c) = -1` for `b ≠ c`. When the four shifts
   `a, b, c, e` are distinct, the substitution `x = -a + 1/u` turns it into `∑_u χ (g u) - 1` for
   a cubic `g` with three distinct roots, and Weil's bound gives `2 √q + 1`. This settles
-  `h ≤ √q`. For `h > √q` the second moment `∑_x ‖∑_{s ∈ S} χ (x + s)‖² = h q - h²` and
+  `h ≤ √q`. For `h > √q` the second moment `∑_x ‖∑_{s ∈ S} χ (x + s)‖² = h q - h²`
+  (`MulChar.sum_norm_sum_apply_add_sq`) and
   `‖∑_{s ∈ S} χ (x + s)‖ ≤ h` bound the fourth moment by `h³ q ≤ h⁴ √q`.
 
 For a character modulo a prime `p` and the shifts `0 ≤ m < h`, complete periods of `χ` sum to zero,
@@ -42,7 +43,6 @@ so these bounds hold for every `h ≥ 1`, as both right sides increase with `h`.
 
 ## Main results
 
-* `MulChar.sum_norm_sum_apply_add_sq`: the second moment `∑_x ‖∑_{s ∈ S} χ (x + s)‖² = h q - h²`.
 * `MulChar.sum_norm_sum_apply_add_pow_four_lt_of_two_lt_orderOf`: the refinement for `χ` of order
   greater than `2`.
 * `MulChar.sum_norm_sum_apply_add_pow_four_lt_of_orderOf_eq_two`: the refinement for `χ` of
@@ -68,46 +68,6 @@ open Finset Function
 namespace MulChar
 
 variable {F : Type*} [Field F] [Fintype F] {χ : MulChar F ℂ}
-
-/-- The autocorrelation `∑_x χ (x + b) χ⁻¹ (x + c)` is `q - 1` on the diagonal and `-1` off it. -/
-private theorem sum_apply_add_mul_inv_apply_add [DecidableEq F] (hχ : χ ≠ 1) (b c : F) :
-    ∑ x, χ (x + b) * χ⁻¹ (x + c) = (if b = c then (Nat.card F : ℂ) else 0) - 1 := by
-  split_ifs with hbc
-  · subst hbc
-    have h : ∑ x, χ (x + b) * χ⁻¹ (x + b) = ∑ y, (1 : MulChar F ℂ) y :=
-      Fintype.sum_equiv (Equiv.addRight b) _ _ fun x ↦ by
-        rw [← mul_apply, mul_inv_cancel, Equiv.coe_addRight]
-    rw [h, sum_one_eq_card_units, Fintype.card_units, Nat.card_eq_fintype_card,
-      Nat.cast_sub Fintype.card_pos, Nat.cast_one]
-  · rw [sum_apply_add_mul_inv_apply_add_of_ne hχ hbc, zero_sub]
-
-/-- **The second moment of shifted character sums.** For a nontrivial complex character `χ` on a
-finite field with `q` elements and a finite set `S` of shifts,
-`∑_x ‖∑_{s ∈ S} χ (x + s)‖² = |S| q - |S|²`. -/
-theorem sum_norm_sum_apply_add_sq (hχ : χ ≠ 1) (S : Finset F) :
-    ∑ x : F, ‖∑ s ∈ S, χ (x + s)‖ ^ 2 = #S * Nat.card F - (#S : ℝ) ^ 2 := by
-  classical
-  apply Complex.ofReal_injective
-  have hx (x : F) : ((‖∑ s ∈ S, χ (x + s)‖ ^ 2 : ℝ) : ℂ) =
-      ∑ s ∈ S, ∑ t ∈ S, χ (x + s) * χ⁻¹ (x + t) := by
-    rw [Complex.ofReal_pow, ← Complex.mul_conj', ← Complex.star_def, star_sum, sum_mul_sum]
-    simp [star_apply']
-  rw [Complex.ofReal_sum]
-  simp_rw [hx]
-  rw [sum_comm]
-  simp_rw [sum_comm (s := univ), sum_apply_add_mul_inv_apply_add hχ, sum_sub_distrib, sum_ite_eq,
-    sum_const]
-  simp [sq]
-
-/-- A character sum over a polynomial with a root has norm at most `q - 1`. -/
-private theorem norm_sum_apply_le_card_sub_one {f : F → F} {x₀ : F} (h : f x₀ = 0) :
-    ‖∑ x, χ (f x)‖ ≤ Nat.card F - 1 := by
-  classical
-  rw [← sum_erase (s := univ) (f := fun x ↦ χ (f x)) (a := x₀) (by simp [h])]
-  refine (norm_sum_le _ _).trans
-    ((sum_le_card_nsmul _ _ 1 fun x _ ↦ norm_apply_le_one χ _).trans ?_)
-  rw [card_erase_of_mem (mem_univ x₀), card_univ, nsmul_eq_mul, mul_one, Nat.card_eq_fintype_card,
-    Nat.cast_sub Fintype.card_pos, Nat.cast_one]
 
 /-- Expanding the fourth power: the fourth moment is at most the sum, over the quadruples of
 shifts, of the norms of the complete sums `∑_x χ ((x + b₀) (x + b₁) ((x + c₀) (x + c₁)) ^ (d - 1))`,
@@ -194,11 +154,15 @@ private theorem eq_and_eq_or_eq_and_eq_of_occCount {α : Type*} {d : ℕ} (hd : 
     have hle (e₀ e₁ : α) : occCount ![e₀, e₁] v ≤ 2 := by
       rw [occCount_eq_sum, Fin.sum_univ_two]
       split_ifs <;> simp
-    have hv := h v
-    rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt ((hle b₀ b₁).trans_lt hd),
-      Nat.mod_eq_of_lt ((hle c₀ c₁).trans_lt hd), occCount_eq_sum, occCount_eq_sum,
-      Fin.sum_univ_two, Fin.sum_univ_two] at hv
-    convert hv using 2 <;> simp <;> congr
+    -- both counts are at most `2 < d`, so they agree as natural numbers
+    have hv : occCount ![b₀, b₁] v = occCount ![c₀, c₁] v := by
+      have hv := h v
+      rwa [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt ((hle b₀ b₁).trans_lt hd),
+        Nat.mod_eq_of_lt ((hle c₀ c₁).trans_lt hd)] at hv
+    -- `rw` rather than `simp`, which would replace the `DecidableEq` instances of the indicators
+    rwa [occCount_eq_sum, occCount_eq_sum, Fin.sum_univ_two, Fin.sum_univ_two,
+      Matrix.cons_val_zero, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_one,
+      Matrix.cons_val_zero, Matrix.cons_val_zero] at hv
   have h₀ := key b₀
   have h₁ := key b₁
   by_cases e₀ : c₀ = b₀
@@ -225,7 +189,7 @@ private theorem norm_sum_apply_mul_pow_le_of_two_lt_orderOf [DecidableEq F] (hχ
         ((if b₀ = c₀ ∧ b₁ = c₁ then 1 else 0) +
           (if b₀ = c₁ ∧ b₁ = c₀ ∧ b₀ ≠ b₁ then 1 else 0)) := by
   have hroot : ‖∑ x : F, χ ((x + b₀) * (x + b₁) * ((x + c₀) * (x + c₁)) ^ (orderOf χ - 1))‖ ≤
-      Nat.card F - 1 := norm_sum_apply_le_card_sub_one (x₀ := -b₀) (by simp)
+      Nat.card F - 1 := χ.norm_sum_apply_le_card_sub_one (i₀ := -b₀) (by simp)
   by_cases h₂ : b₀ = c₀ ∧ b₁ = c₁
   · have h₃ : ¬(b₀ = c₁ ∧ b₁ = c₀ ∧ b₀ ≠ b₁) := fun h ↦ h.2.2 (h.1.trans h₂.2.symm)
     simpa [ite_eq_left h₂, ite_eq_right h₃] using hroot
@@ -404,7 +368,7 @@ private theorem norm_sum_apply_mul_le_of_orderOf_eq_two [DecidableEq F] (hχ : o
       (2 * √(Nat.card F) - 1) * (if b₀ ≠ b₁ ∧ c₀ ≠ c₁ then 1 else 0) := by
   have hs1 : 1 ≤ √(Nat.card F) := Real.one_le_sqrt.mpr (Nat.one_le_cast.mpr Nat.card_pos)
   have hroot : ‖∑ x : F, χ ((x + b₀) * (x + b₁) * ((x + c₀) * (x + c₁)))‖ ≤ Nat.card F - 1 :=
-    norm_sum_apply_le_card_sub_one (x₀ := -b₀) (by simp)
+    χ.norm_sum_apply_le_card_sub_one (i₀ := -b₀) (by simp)
   have h4 : (0 : ℝ) ≤ (2 * √(Nat.card F) - 1) * (if b₀ ≠ b₁ ∧ c₀ ≠ c₁ then 1 else 0) :=
     mul_nonneg (by linarith) (by split_ifs <;> norm_num)
   by_cases h₁ : b₀ = b₁ ∧ c₀ = c₁
