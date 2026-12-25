@@ -273,24 +273,22 @@ theorem abs_sub_valleePoussinMean_le {f : ℝ → ℝ} (hf : ContinuousOn f (Set
     (hn : 0 < n) (hx : x ∈ Set.Icc (-1) 1) :
     |f x - valleePoussinMean f n x| ≤
       4 * bestApproxError (-1) 1 n ⟨(Set.Icc (-1 : ℝ) 1).domRestrict f, hf.domRestrict⟩ := by
-  let F : C(Set.Icc (-1 : ℝ) 1, ℝ) := ⟨_, hf.domRestrict⟩
-  obtain ⟨p, hp, hbest⟩ := exists_norm_sub_eq_bestApproxError (n := n) F
+  obtain ⟨p, hp, herr⟩ := hf.exists_forall_abs_sub_eval_le_bestApproxError n
   let g := fun y ↦ p.eval y
-  have herr (y : ℝ) (hy : y ∈ Set.Icc (-1) 1) :
-      ‖(f - g) y‖ ≤ bestApproxError (-1) 1 n F := by
-    rw [← hbest]
-    simpa [F, g] using (F - p.toContinuousMapOn _).norm_coe_le_norm ⟨y, hy⟩
   have hf' : IntervalIntegrable (fun s ↦ f (cos s)) volume 0 π :=
     (hf.comp_continuous continuous_cos cos_mem_Icc).intervalIntegrable _ _
   have hg : IntervalIntegrable (fun s ↦ g (cos s)) volume 0 π := by
     unfold g
     exact Continuous.intervalIntegrable (by fun_prop) _ _
-  have hmean := norm_valleePoussinMean_le herr n hx
+  have herr' (y : ℝ) (hy : y ∈ Set.Icc (-1) 1) : ‖(f - g) y‖ ≤
+      bestApproxError (-1) 1 n ⟨(Set.Icc (-1 : ℝ) 1).domRestrict f, hf.domRestrict⟩ := by
+    simpa only [Pi.sub_apply, Real.norm_eq_abs, g] using herr y hy
+  have hmean := norm_valleePoussinMean_le herr' n hx
   have hid : f x - valleePoussinMean f n x = (f - g) x - valleePoussinMean (f - g) n x := by
     rw [valleePoussinMean_sub n hf' hg, valleePoussinMean_eval_of_degree_le hn
       (natDegree_le_iff_degree_le.mp hp), Pi.sub_apply, Pi.sub_apply]
     exact (sub_sub_sub_cancel_right _ _ _).symm
   rw [hid, ← Real.norm_eq_abs]
-  exact (norm_sub_le _ _).trans ((add_le_add (herr x hx) hmean).trans_eq (by ring))
+  exact (norm_sub_le _ _).trans ((add_le_add (herr' x hx) hmean).trans_eq (by ring))
 
 end TauCeti

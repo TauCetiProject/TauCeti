@@ -11,61 +11,68 @@ public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Basic
 /-!
 # The Buzzard–Gee involution of a real parameter on points
 
-Let `r` be the real Weil homomorphism in the Galois form of the L-group.
-Write `A` for the extension of its restriction to the complex points
-of the split Deligne torus, followed by inclusion of the dual group.
-A real point has coordinates `(z, star z)`. The involution uses
-the diagonal complex point `(i, i)` at a square root of minus one.
+For homomorphisms `A` on the two split torus factors and `r` on the real Weil group
+with common target, consider the product of `A (i, i)` and `r j`. For a real parameter
+in the Galois form of the L-group, `A` is the map on complex points of the Deligne
+torus in split coordinates, followed by inclusion into the L-group. In that case
+the compatibility at minus one and the interchange of coordinates by `r j` give
+an involution when `i` is a square root of minus one.
 
-The two calculations below need the interchange of coordinates by
-`r j` only on the diagonal and at `(-1, 1)`. Changing the square root
-conjugates the answer by a point in the image of the torus, hence by
-an element of the connected dual group in the application.
+The results here assume the relations needed for each calculation separately.
+In particular, for two units with equal squares, interchange at `(-1, 1)` suffices
+to give conjugacy by the image of a point of the split torus.
 
-See LanglandsParametersAndPacketsDictionary §3.4 and
-Buzzard–Gee, Lemma 2.3.2 (arXiv:1009.0785).
+See K. Buzzard and T. Gee, *The conjectural connections between automorphic
+representations and Galois representations*, Lemma 2.3.2 (arXiv:1009.0785).
 -/
 
 public section
 
 noncomputable section
 
-open TauCeti.ClassFieldTheory WeilGroupReal
+open TauCeti TauCeti.ClassFieldTheory WeilGroupReal
 
-namespace TauCeti.Langlands
+namespace MonoidHom
 
 section
 
 variable {H : Type*} [MulOne H]
   (A : ℂˣ × ℂˣ →* H) (r : WeilGroupReal →* H)
 
-/-- The Buzzard–Gee element with the two torus coordinates written separately. -/
+/-- The element `A (i, i) * r j`. For a compatible real parameter and a square root
+of minus one it has square one. -/
 def realInvolution (i : ℂˣ) : H := A (i, i) * r j
 
-/-- Interchanging the factors of the split torus leaves the element unchanged. -/
-theorem realInvolution_swap (i : ℂˣ) :
-    realInvolution (A.comp MulEquiv.prodComm.toMonoidHom) r i = realInvolution A r i := by
-  rfl
+theorem realInvolution_def (i : ℂˣ) : realInvolution A r i = A (i, i) * r j :=
+  (rfl)
 
-/-- The diagonal is the base change of the real diagonal cocharacter. -/
-theorem realInvolution_diagonal
+/-- Interchanging the factors of the split torus leaves the element unchanged. -/
+@[simp]
+theorem realInvolution_comp_prodComm (i : ℂˣ) :
+    realInvolution (A.comp ((MulEquiv.prodComm : ℂˣ × ℂˣ ≃* ℂˣ × ℂˣ) : _ →* _)) r i =
+      realInvolution A r i := by
+  simp only [realInvolution, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
+    MulEquiv.coe_prodComm, Prod.swap_prod_mk]
+
+/-- For a homomorphism `B` on the complex points of the Deligne torus,
+the product can be evaluated directly on the diagonal cocharacter. -/
+theorem realInvolution_comp_complexSplitting_symm
     (B : WithConv (DeligneTorus.S →ₐ[ℝ] ℂ) →* H) (i : ℂˣ) :
-    realInvolution (B.comp (DeligneTorus.complexSplitting ℂ).symm.toMonoidHom) r i =
+    realInvolution (B.comp ((DeligneTorus.complexSplitting ℂ).symm : _ →* _)) r i =
       B (DeligneTorus.diagonal ℂ i) * r j := by
-  rw [realInvolution, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+  rw [realInvolution, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
     ← DeligneTorus.complexSplitting_diagonal i, MulEquiv.symm_apply_apply]
 
 /-- Compatibility with homomorphisms of the ambient group. -/
 theorem map_realInvolution {Q : Type*} [MulOne Q] (f : H →* Q) (i : ℂˣ) :
-    f (realInvolution A r i) = realInvolution (f.comp A) (f.comp r) i :=
-  map_mul f _ _
+    f (realInvolution A r i) = realInvolution (f.comp A) (f.comp r) i := by
+  simp only [realInvolution, map_mul, MonoidHom.comp_apply]
 
 /-- Under a projection killing the torus, the element lies over the image of `j`. -/
-theorem realInvolution_projection {Q : Type*} [MulOneClass Q] (q : H →* Q)
+theorem map_realInvolution_of_comp_eq_one {Q : Type*} [MulOneClass Q] (q : H →* Q)
     (hq : q.comp A = 1) (i : ℂˣ) :
     q (realInvolution A r i) = q (r j) := by
-  rw [map_realInvolution, hq, realInvolution, one_apply, one_mul]
-  rfl
+  rw [map_realInvolution, hq, realInvolution, one_apply, one_mul, MonoidHom.comp_apply]
 
 end
 
@@ -81,22 +88,21 @@ theorem realInvolution_sq {i : ℂˣ} (hi : i ^ 2 = -1)
   rw [realInvolution, hc.mul_pow, ← map_pow, ← map_pow, j_sq, h, ← map_mul, he, map_one]
 
 /-- Intertwining identity for the change of sign, with explicit torus element. -/
-theorem realInvolution_neg (i : ℂˣ) (hs : r j * A (-1, 1) = A (1, -1) * r j) :
+theorem mul_realInvolution_eq_realInvolution_neg_mul (i : ℂˣ)
+    (hs : r j * A (-1, 1) = A (1, -1) * r j) :
     A (-1, 1) * realInvolution A r i = realInvolution A r (-i) * A (-1, 1) := by
   rw [realInvolution, realInvolution, mul_assoc (A (-i, -i)), hs,
     ← mul_assoc, ← mul_assoc, ← map_mul, ← map_mul]
   simp
 
-/-- Any two choices give conjugate values, with conjugator in the
-torus image. This uses only equality of the two squares. -/
+/-- If the units have equal squares and `r j` interchanges the two sign values,
+there is an intertwining element in the torus image. -/
 theorem exists_mul_realInvolution_eq {i i' : ℂˣ} (hi : i ^ 2 = i' ^ 2)
     (hs : r j * A (-1, 1) = A (1, -1) * r j) :
     ∃ t, A t * realInvolution A r i = realInvolution A r i' * A t := by
-  have he : (i' : ℂ) ^ 2 = (i : ℂ) ^ 2 := congrArg Units.val hi.symm
-  rcases sq_eq_sq_iff_eq_or_eq_neg.mp he with h | h
-  · rw [show i' = i from Units.ext h]
-    exact ⟨1, by simp⟩
-  · rw [show i' = -i from Units.ext h]
-    exact ⟨(-1, 1), realInvolution_neg A r i hs⟩
+  rcases Units.eq_or_eq_neg_of_sq_eq_sq i' i hi.symm with rfl | h
+  · exact ⟨1, by simp⟩
+  · rw [h]
+    exact ⟨(-1, 1), mul_realInvolution_eq_realInvolution_neg_mul A r i hs⟩
 
-end TauCeti.Langlands
+end MonoidHom
