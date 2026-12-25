@@ -32,52 +32,61 @@ namespace Setoid
 
 variable {α : Type*} {r t : Setoid α}
 
+/-- The equivalence relation obtained from `r` by merging the classes of `a` and `b`. -/
+private def mergeClasses (r : Setoid α) (a b : α) : Setoid α where
+  r x y := r x y ∨ ((r x a ∨ r x b) ∧ (r y a ∨ r y b))
+  iseqv := ⟨fun x => .inl (r.refl' x), fun h => h.imp r.symm' And.symm, fun {x y z} h h' => by
+    rcases h with h | ⟨hx, hy⟩ <;> rcases h' with h' | ⟨hy', hz⟩
+    · exact .inl (r.trans' h h')
+    · exact .inr ⟨hy'.imp (r.trans' h) (r.trans' h), hz⟩
+    · exact .inr ⟨hx, hy.imp (r.trans' (r.symm' h')) (r.trans' (r.symm' h'))⟩
+    · exact .inr ⟨hx, hz⟩⟩
+
+private theorem mergeClasses_rel {a b x y : α} :
+    r.mergeClasses a b x y ↔ r x y ∨ ((r x a ∨ r x b) ∧ (r y a ∨ r y b)) :=
+  .rfl
+
+/-- Merging the classes of `a` and `b` gives the least equivalence relation above `r` that relates
+`a` and `b`. -/
+private theorem mergeClasses_le_iff {a b : α} : r.mergeClasses a b ≤ t ↔ r ≤ t ∧ t a b := by
+  refine ⟨fun h => ⟨fun _ _ hxy => h (mergeClasses_rel.2 (.inl hxy)),
+    h (mergeClasses_rel.2 (.inr ⟨.inl (r.refl' a), .inr (r.refl' b)⟩))⟩, fun ⟨hrt, hab⟩ => ?_⟩
+  have key {x : α} (hx : r x a ∨ r x b) : t x a :=
+    hx.elim (fun hxa => hrt hxa) fun hxb => t.trans' (hrt hxb) (t.symm' hab)
+  intro x y hxy
+  rcases mergeClasses_rel.1 hxy with hxy | ⟨hx, hy⟩
+  exacts [hrt hxy, t.trans' (key hx) (t.symm' (key hy))]
+
 /-- An equivalence relation `t` covers `r` exactly when it merges the classes of two points `a`, `b`
 that are not related by `r`: points are related by `t` when they are related by `r` or when each of
 them is related by `r` to `a` or to `b`. -/
 theorem covBy_iff_rel : r ⋖ t ↔ ∃ a b, ¬ r a b ∧
     ∀ x y, t x y ↔ r x y ∨ ((r x a ∨ r x b) ∧ (r y a ∨ r y b)) := by
-  refine ⟨fun h => ?_, fun ⟨a, b, hab, ht⟩ => ⟨?_, fun u hru hut => ?_⟩⟩
-  · obtain ⟨a, b, htab, hab⟩ : ∃ a b, t a b ∧ ¬ r a b := by
+  constructor
+  · intro h
+    obtain ⟨a, b, htab, hab⟩ : ∃ a b, t a b ∧ ¬ r a b := by
       by_contra! H
       exact h.lt.not_ge fun x y => H x y
     -- The relation that merges the classes of `a` and `b` lies strictly above `r` and below `t`.
-    let m : Setoid α :=
-      { r := fun x y => r x y ∨ ((r x a ∨ r x b) ∧ (r y a ∨ r y b))
-        iseqv := ⟨fun x => .inl (r.refl' x), fun h => h.imp r.symm' And.symm, fun {x y z} h h' => by
-          rcases h with h | ⟨hx, hy⟩ <;> rcases h' with h' | ⟨hy', hz⟩
-          · exact .inl (r.trans' h h')
-          · exact .inr ⟨hy'.imp (r.trans' h) (r.trans' h), hz⟩
-          · exact .inr ⟨hx, hy.imp (r.trans' (r.symm' h')) (r.trans' (r.symm' h'))⟩
-          · exact .inr ⟨hx, hz⟩⟩ }
-    have hrm : r ≤ m := fun _ _ => .inl
-    have hmt : m ≤ t := by
-      have key {x : α} (hx : r x a ∨ r x b) : t x a :=
-        hx.elim (fun hxa => h.le hxa) fun hxb => t.trans' (h.le hxb) (t.symm' htab)
-      rintro x y (hxy | ⟨hx, hy⟩)
-      exacts [h.le hxy, t.trans' (key hx) (t.symm' (key hy))]
-    have hne : m ≠ r := fun heq => hab <| by
-      rw [← heq]
-      exact .inr ⟨.inl (r.refl' a), .inr (r.refl' b)⟩
-    obtain rfl := (h.eq_or_eq hrm hmt).resolve_left hne
-    exact ⟨a, b, hab, fun _ _ => .rfl⟩
-  · exact lt_of_le_not_ge (fun x y h => (ht x y).2 (.inl h)) fun h =>
-      hab (h ((ht a b).2 (.inr ⟨.inl (r.refl' a), .inr (r.refl' b)⟩)))
-  · obtain ⟨x, y, huxy, hxy⟩ : ∃ x y, u x y ∧ ¬ r x y := by
+    obtain ⟨hrm, hmab⟩ := mergeClasses_le_iff.1 (le_refl (r.mergeClasses a b))
+    obtain rfl := (h.eq_or_eq hrm (mergeClasses_le_iff.2 ⟨h.le, htab⟩)).resolve_left
+      fun heq => hab (heq.le hmab)
+    exact ⟨a, b, hab, fun _ _ => mergeClasses_rel⟩
+  · rintro ⟨a, b, hab, ht⟩
+    obtain rfl : t = r.mergeClasses a b :=
+      Setoid.ext fun x y => (ht x y).trans mergeClasses_rel.symm
+    obtain ⟨hrm, hmab⟩ := mergeClasses_le_iff.1 (le_refl (r.mergeClasses a b))
+    refine ⟨lt_of_le_not_ge hrm fun h => hab (h hmab), fun u hru hut => ?_⟩
+    obtain ⟨x, y, huxy, hxy⟩ : ∃ x y, u x y ∧ ¬ r x y := by
       by_contra! H
       exact hru.not_ge fun x y => H x y
     -- `x` and `y` lie in different ones of the classes of `a` and `b`, so `u` relates `a` and `b`.
-    have huab : u a b := by
-      have key {x y : α} (hx : r x a) (hy : r y b) (h : u x y) : u a b :=
-        u.trans' (u.symm' (hru.le hx)) (u.trans' h (hru.le hy))
-      obtain ⟨hx | hx, hy | hy⟩ := ((ht x y).1 (hut.le huxy)).resolve_left hxy
-      exacts [(hxy (r.trans' hx (r.symm' hy))).elim, key hx hy huxy, key hy hx (u.symm' huxy),
-        (hxy (r.trans' hx (r.symm' hy))).elim]
-    refine hut.not_ge fun x y h => ?_
-    have key {x : α} (hx : r x a ∨ r x b) : u x a :=
-      hx.elim (fun h => hru.le h) fun h => u.trans' (hru.le h) (u.symm' huab)
-    rcases (ht x y).1 h with h | ⟨hx, hy⟩
-    exacts [hru.le h, u.trans' (key hx) (u.symm' (key hy))]
+    refine hut.not_ge (mergeClasses_le_iff.2 ⟨hru.le, ?_⟩)
+    have key {x y : α} (hx : r x a) (hy : r y b) (h : u x y) : u a b :=
+      u.trans' (u.symm' (hru.le hx)) (u.trans' h (hru.le hy))
+    obtain ⟨hx | hx, hy | hy⟩ := (mergeClasses_rel.1 (hut.le huxy)).resolve_left hxy
+    exacts [(hxy (r.trans' hx (r.symm' hy))).elim, key hx hy huxy, key hy hx (u.symm' huxy),
+      (hxy (r.trans' hx (r.symm' hy))).elim]
 
 /-- A relation `t` is obtained from `r` by relating all points of the classes of `a` and `b` exactly
 when its classes are the union of these two classes and the other classes of `r`. -/

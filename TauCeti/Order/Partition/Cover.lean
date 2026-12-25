@@ -22,6 +22,7 @@ set are graded by the number of its points minus the number of parts.
 
 * `Finpartition.mergeParts`: the partition obtained by merging two parts.
 * `Finpartition.mergeParts_le_iff`: which partitions it refines.
+* `Finpartition.mem_part_mergeParts_iff`: which points of a finite set share a part after merging.
 * `Finpartition.covBy_iff`: the covers of `P` are obtained by merging two distinct parts of `P`.
 * `Finpartition.covBy_iff_le_and_card`: they are the coarser partitions with one part fewer.
 
@@ -123,5 +124,24 @@ theorem covBy_iff : P ⋖ Q ↔ ∃ b ∈ P.parts, ∃ c ∈ P.parts, b ≠ c �
     exact ⟨b, hb, c, hc, hbc, parts_mergeParts hb hc⟩
   · obtain rfl : P.mergeParts hb hc = Q := Finpartition.ext (hQ ▸ parts_mergeParts hb hc)
     exact covBy_mergeParts hb hc hbc
+
+section Finset
+
+variable {α : Type*} [DecidableEq α] {s b c : Finset α} {P : Finpartition s} {x y : α}
+
+/-- After merging the parts `b` and `c` of a partition of a finite set, the part through a point of
+`b ∪ c` is `b ∪ c`. -/
+theorem part_mergeParts_of_mem (hb : b ∈ P.parts) (hc : c ∈ P.parts) (hx : x ∈ b ∪ c) :
+    (P.mergeParts hb hc).part x = b ∪ c :=
+  part_eq_of_mem _ (by simp) hx
+
+/-- After merging the parts `b` and `c` of a partition `P` of a finite set, two points lie in a
+common part exactly when they do so in `P` or both lie in `b ∪ c`. -/
+theorem mem_part_mergeParts_iff (hb : b ∈ P.parts) (hc : c ∈ P.parts) :
+    y ∈ (P.mergeParts hb hc).part x ↔ y ∈ P.part x ∨ x ∈ b ∪ c ∧ y ∈ b ∪ c := by
+  simp only [mem_part_iff_exists, parts_mergeParts]
+  grind
+
+end Finset
 
 end Finpartition
