@@ -173,6 +173,21 @@ theorem constLimIso_hom_app (M : ModuleCat.{v} R) :
     constLimIso.hom.app M = ModuleCat.ofHom (constToLim M) :=
   (rfl)
 
+variable {R} in
+/-- The isomorphism from `M` to the limit of the constant tower, followed by the projection onto
+the `n`-th level, is the identity: a constant family with value `x` has all coordinates `x`. -/
+@[reassoc]
+theorem constLimIso_hom_app_comp_limι_app_comp_productπ_app (M : ModuleCat.{v} R) (n : ℕ) :
+    constLimIso.hom.app M ≫ (limι R).app _ ≫ (productπ R n).app _ = 𝟙 M := by
+  have h : LinearMap.proj n ∘ₗ (lim ((Functor.const ℕᵒᵖ).obj M)).subtype ∘ₗ constToLim M =
+      LinearMap.id := LinearMap.ext fun x ↦ by
+    simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.proj_apply,
+      constToLim_apply_coe, LinearMap.id_apply]
+  rw [constLimIso_hom_app, limι_app, productπ_app]
+  -- By definition (`ModuleCat.hom_comp`, `ModuleCat.hom_id`), the linear maps underlying the two
+  -- sides are those of `h`.
+  exact ModuleCat.hom_ext h
+
 end ModuleTower
 
 end TauCeti

@@ -198,9 +198,10 @@ theorem finrank_orthogonalNormalSpace_add_finrank [FiniteDimensional ℝ V] {f :
   exact h
 
 /-- The normal spaces of an immersion of codimension one are lines. -/
-theorem finrank_orthogonalNormalSpace_eq_one [FiniteDimensional ℝ V] {f : M → N} {x : M}
+theorem finrank_orthogonalNormalSpace_eq_one {f : M → N} {x : M}
     (hinj : Function.Injective (mfderiv I J f x)) (hr : finrank ℝ V = finrank ℝ E + 1) :
     finrank ℝ (orthogonalNormalSpace I J f x) = 1 := by
+  have : FiniteDimensional ℝ V := Module.finite_of_finrank_eq_succ hr
   have := finrank_orthogonalNormalSpace_add_finrank hinj
   omega
 

@@ -66,9 +66,7 @@ theorem IsGeodesicSegment.exists_apply_eq_zero [PseudoMetricSpace X] {γ : ℝ �
     {f : X → ℝ} (hf : Continuous f) (hxy : f x * f y ≤ 0) :
     ∃ t ∈ Icc (0 : ℝ) 1, f (γ t) = 0 ∧ dist x (γ t) + dist (γ t) y = dist x y := by
   obtain ⟨t, ht, hft⟩ := hγ.isCurveJoining.exists_apply_eq_zero hf hxy
-  refine ⟨t, ht, hft, ?_⟩
-  rw [hγ.dist_source_apply ht, hγ.dist_apply_target ht]
-  ring
+  exact ⟨t, ht, hft, hγ.dist_add_dist_eq ht⟩
 
 /-- **The reflection principle in extended length spaces.** A `1`-Lipschitz map fixing the zero
 set of a continuous real function cannot increase the extended distance from `p` to `w` when

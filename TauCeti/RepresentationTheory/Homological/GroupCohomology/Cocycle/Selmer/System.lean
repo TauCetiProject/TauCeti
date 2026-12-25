@@ -10,6 +10,7 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.Basic
 public import TauCeti.RingTheory.DiscreteValuationRing.KernelLength
+import TauCeti.LinearAlgebra.Matrix.Module
 
 /-!
 # Selmer modules of all specialisations as kernels of one matrix
@@ -72,6 +73,8 @@ coefficients the vanishing condition on `N` is automatic.
   length at one point bounds the length at every point.
 * `TauCeti.smul_polynomialTwist_mul_eq`: the specialised polynomial twist matrices at `g` and at
   `gm`, for `m ∈ N`, act on `(O'/(e(a)))ⁿ` in the same way.
+* `TauCeti.length_cocycleSelmerModule_eval₂Hom_polynomialTwistMatrix`: specialising the
+  polynomial twist matrix, its modulus and its relations gives the Selmer module of the twist.
 * `TauCeti.isLeast_length_cocycleSelmerModule_polynomialTwist`: the statement for the polynomial
   twists of a matrix-valued map.
 
@@ -335,6 +338,11 @@ theorem eval₂_polynomialTwist {O' : Type*} [CommRing O'] (e : O →+* O') (x :
     MvPolynomial.eval₂ e x (polynomialTwist h g) = ∏ j, (1 + x j) ^ (h j g).val := by
   simp [polynomialTwist, MvPolynomial.eval₂_prod]
 
+/-- The polynomial twist is `1` at an element where all the `h_j` vanish. -/
+theorem polynomialTwist_eq_one {h : σ → G → ZMod q} {g : G} (hg : ∀ j, h j g = 0) :
+    polynomialTwist (O := O) h g = 1 := by
+  simp [polynomialTwist, hg]
+
 /-- At `X_j = ζ_j - 1` the polynomial twist is the product `∏_j ζ_j^(h_j(g))`. -/
 theorem eval₂_sub_one_polynomialTwist {O' : Type*} [CommRing O'] (e : O →+* O')
     (ζ : σ → O') (h : σ → G → ZMod q) (g : G) :
@@ -393,18 +401,36 @@ theorem smul_polynomialTwist_mul_eq [Fintype n] [DecidableEq n] [Group G] {O' : 
     {m : G} (hm : m ∈ N) (v : n → O' ⧸ Ideal.span {e a}) :
     (MvPolynomial.eval₂ e x (polynomialTwist h (g * m)) • (ρ (g * m)).map e) • v =
       (MvPolynomial.eval₂ e x (polynomialTwist h g) • (ρ g).map e) • v := by
-  -- The specialised difference of the two twist matrices acts by zero: `e(a)` divides each of
-  -- its entries and kills `O'/(e(a))`.
-  have hzero : ((MvPolynomial.eval₂Hom e x).mapMatrix
-      (polynomialTwistMatrix ρ h (g * m) - polynomialTwistMatrix ρ h g)) • v = 0 := by
-    ext p
-    rw [Matrix.Module.smul_apply, Pi.zero_apply]
-    refine Finset.sum_eq_zero fun s _ ↦ ?_
-    obtain ⟨c, hc⟩ := C_dvd_polynomialTwistMatrix_mul_sub hh hρ g hm p s
-    rw [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.sub_apply, hc]
-    simp [mul_comm (e a), mul_smul, Module.isTorsionBy_quotient_span_singleton (e a) (x := v s)]
-  simpa only [map_sub, sub_smul, sub_eq_zero, mapMatrix_eval₂Hom_polynomialTwistMatrix,
-    eval₂_polynomialTwist] using hzero
+  -- the two twist matrices are congruent modulo `C a`, which specialises to `e a`
+  have key := Matrix.map_smul_eq_of_dvd_sub (C_dvd_polynomialTwistMatrix_mul_sub hh hρ g hm)
+    (MvPolynomial.eval₂Hom e x)
+  rw [MvPolynomial.eval₂Hom_C] at key
+  simpa only [← RingHom.mapMatrix_apply, mapMatrix_eval₂Hom_polynomialTwistMatrix,
+    eval₂_polynomialTwist] using key v
+
+/-- **The specialised polynomial twist matrix.** Evaluating `TauCeti.polynomialTwistMatrix ρ h`
+at `x` over `e : O → O'` gives the matrices `ψ_x(g) e(ρ(g))`, the modulus `C a` becomes `e a` and
+the relations `C(L)` become `e(L)`, so the two Selmer modules have the same length. -/
+theorem length_cocycleSelmerModule_eval₂Hom_polynomialTwistMatrix [Fintype n] [DecidableEq n]
+    [Mul G] [TopologicalSpace G] {ρ : G → Matrix n n O} {h : σ → G → ZMod q} {a : O} {X : Set G}
+    {L : Set (G →₀ Matrix n n O)} {O' : Type*} [CommRing O'] (e : O →+* O') (x : σ → O') :
+    length O' (cocycleSelmerModule O'
+        (n → O' ⧸ Ideal.span {MvPolynomial.eval₂Hom e x (MvPolynomial.C a)})
+        (fun g ↦ (MvPolynomial.eval₂Hom e x).mapMatrix (polynomialTwistMatrix ρ h g)) X
+        (Finsupp.mapRange (MvPolynomial.eval₂Hom e x).mapMatrix (map_zero _) ''
+          (Finsupp.mapRange MvPolynomial.C.mapMatrix (map_zero _) '' L))) =
+      length O' (cocycleSelmerModule O' (n → O' ⧸ Ideal.span {e a})
+        (fun g ↦ (∏ j, (1 + x j) ^ (h j g).val) • (ρ g).map e) X
+        (Finsupp.mapRange e.mapMatrix (map_zero _) '' L)) := by
+  have hL : Finsupp.mapRange (MvPolynomial.eval₂Hom e x).mapMatrix (map_zero _) ''
+      (Finsupp.mapRange MvPolynomial.C.mapMatrix (map_zero _) '' L) =
+        Finsupp.mapRange e.mapMatrix (map_zero _) '' L := by
+    rw [Set.image_image]
+    exact Set.image_congr fun R _ ↦ Finsupp.ext fun g ↦ Matrix.ext fun p s ↦ by simp
+  have hρ' : (fun g ↦ (MvPolynomial.eval₂Hom e x).mapMatrix (polynomialTwistMatrix ρ h g)) =
+      fun g ↦ (∏ j, (1 + x j) ^ (h j g).val) • (ρ g).map e :=
+    funext fun g ↦ mapMatrix_eval₂Hom_polynomialTwistMatrix e x ρ h g
+  rw [MvPolynomial.eval₂Hom_C, hρ', hL]
 
 /-- **Selmer lengths of all polynomial twists from one set of polynomials.** Let `N` be an open
 normal subgroup of finite index, `h_j : G → ℤ/q` constant along the cosets of `N`, and
@@ -427,18 +453,10 @@ theorem isLeast_length_cocycleSelmerModule_polynomialTwist [Fintype n] [Decidabl
       (length O' (cocycleSelmerModule O' (n → O' ⧸ Ideal.span {e a})
         (fun g ↦ (∏ j, (1 + x j) ^ (h j g).val) • (ρ g).map e) (X ∪ N)
         (Finsupp.mapRange e.mapMatrix (map_zero _) '' L))) := by
-  have hL : Finsupp.mapRange (MvPolynomial.eval₂Hom e x).mapMatrix (map_zero _) ''
-      (Finsupp.mapRange MvPolynomial.C.mapMatrix (map_zero _) '' L) =
-        Finsupp.mapRange e.mapMatrix (map_zero _) '' L := by
-    rw [Set.image_image]
-    exact Set.image_congr fun R _ ↦ Finsupp.ext fun g ↦ Matrix.ext fun p s ↦ by simp
   have := isLeast_length_cocycleSelmerModule (L := Finsupp.mapRange MvPolynomial.C.mapMatrix
     (map_zero _) '' L) (X := X) hN (C_dvd_polynomialTwistMatrix_mul_sub hh hρ)
     (MvPolynomial.eval₂Hom e x) (by simpa using ha)
-  have hρ' : (fun g ↦ (MvPolynomial.eval₂Hom e x).mapMatrix (polynomialTwistMatrix ρ h g)) =
-      fun g ↦ (∏ j, (1 + x j) ^ (h j g).val) • (ρ g).map e :=
-    funext fun g ↦ mapMatrix_eval₂Hom_polynomialTwistMatrix e x ρ h g
-  rwa [MvPolynomial.eval₂Hom_C, hρ', hL] at this
+  rwa [length_cocycleSelmerModule_eval₂Hom_polynomialTwistMatrix] at this
 
 end PolynomialTwist
 

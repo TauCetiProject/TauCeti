@@ -12,6 +12,12 @@ import TauCeti.MeasureTheory.Group.Measure
 /-!
 # Translations in lower Lebesgue integrals over groups
 
+On an ordered commutative group with measurable translations, a right-invariant measure gives
+the substitution `u = x / d` on a closed interval (`TauCeti.setLIntegral_Icc_comp_div_right`,
+additive form `TauCeti.setLIntegral_Icc_comp_sub_right`). For a left-invariant measure also
+invariant under measurable inversion, `TauCeti.setLIntegral_Icc_comp_div_left` gives the
+reflection `u = d / x` (additive form `TauCeti.setLIntegral_Icc_comp_sub_left`).
+
 For a left and right invariant s-finite measure `μ` on a measurable group `G`, the change of
 variables `x = b(p) y k⁻¹`, averaged over an s-finite measure on the translation parameters
 `(p, k) ∈ P × K` with `K` a subgroup, moves a weight `g` from the old variable `y` to the new
@@ -165,3 +171,30 @@ theorem lintegral_inv_eq_self_of_aemeasurable {G : Type*} [Inv G] [MeasurableSpa
   exact h.symm
 
 end MeasureTheory
+
+namespace TauCeti
+
+open MeasureTheory Set
+
+variable {G : Type*} [CommGroup G] [PartialOrder G] [IsOrderedMonoid G]
+  [MeasurableSpace G] [MeasurableMul G] {μ : Measure G}
+
+/-- Divide a closed interval by `d` in a lower integral against a right-invariant measure. -/
+@[to_additive /-- Translate a closed interval by `-d` in a lower integral against a right-invariant
+measure. -/]
+theorem setLIntegral_Icc_comp_div_right [μ.IsMulRightInvariant] (f : G → ℝ≥0∞) {a b d : G} :
+    ∫⁻ x in Icc a b, f (x / d) ∂μ = ∫⁻ u in Icc (a / d) (b / d), f u ∂μ := by
+  rw [(measurePreserving_div_right μ d).setLIntegral_comp_emb
+    (measurableEmbedding_divRight d) f, image_div_const_Icc]
+
+/-- Reflect a closed interval by `x ↦ d / x` in a lower integral against a measure invariant
+under left translations and inversion. -/
+@[to_additive /-- Reflect a closed interval by `x ↦ d - x` in a lower integral against a measure
+invariant under left translations and negation. -/]
+theorem setLIntegral_Icc_comp_div_left [MeasurableInv G] [μ.IsMulLeftInvariant]
+    [μ.IsInvInvariant] (f : G → ℝ≥0∞) {a b d : G} :
+    ∫⁻ x in Icc a b, f (d / x) ∂μ = ∫⁻ u in Icc (d / b) (d / a), f u ∂μ := by
+  rw [(Measure.measurePreserving_div_left μ d).setLIntegral_comp_emb
+    (measurableEmbedding_divLeft d) f, image_const_div_Icc]
+
+end TauCeti

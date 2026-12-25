@@ -18,6 +18,7 @@ import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.Algebra.Homology.HomologicalComplexBiprod
 import Mathlib.Algebra.Homology.HomotopyCategory.Pretriangulated
 import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.Algebra.Homology.Contractible
 import TauCeti.Algebra.Module.Projective.FreeComplement
 
 /-!
@@ -388,14 +389,7 @@ theorem exists_homotopyEquiv_finite_free (P : CochainComplex (ModuleCat.{u} R) �
   have hzero (i : ℤ) (hi : b < i) : IsZero ((P ⊞ D).X i) :=
     ((biprod_isZero_iff _ _).2 ⟨P.isZero_of_isStrictlyLE b i hi,
       (mappingCone.isZero_X_iff _ i).2 ⟨hG _ (by lia), hG i hi⟩⟩).of_iso (biprodXIso P D i)
-  refine ⟨P ⊞ D, ⟨{
-      hom := biprod.inl
-      inv := biprod.fst
-      homotopyHomInvId := Homotopy.ofEq (by simp)
-      homotopyInvHomId := (Homotopy.ofEq (by simp)).trans
-        (((Homotopy.refl (biprod.fst ≫ biprod.inl)).add
-          (((mappingCone.homotopyToZeroOfId G).symm.compLeft (biprod.snd : P ⊞ D ⟶ D)).compRight
-            (biprod.inr : D ⟶ P ⊞ D))).trans (Homotopy.ofEq (by simp))) }⟩,
+  refine ⟨P ⊞ D, ⟨(mappingCone.homotopyToZeroOfId G).biprodInl⟩,
     (isStrictlyLE_iff _ b).2 hzero, fun i ↦ ?_⟩
   by_cases hi : b < i
   · have := ModuleCat.subsingleton_of_isZero (hzero i hi)
