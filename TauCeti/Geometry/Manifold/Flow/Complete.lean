@@ -39,6 +39,7 @@ make completeness available without choosing a global flow or assuming finite di
   integral curves through every point.
 * `TauCeti.IsCompleteVectorField.isMIntegralCurve_flowOf`: for a complete `C¹` field, the
   trajectories of the maximal flow are global integral curves.
+* `TauCeti.IsCompleteVectorField.flowOf_flowOf`: the group law of the flow of a complete `C¹` field.
 * `TauCeti.flowOf_flowOf_neg`: for a complete field the time-`(-t)` map of the maximal flow inverts
   the time-`t` map, so (`TauCeti.flowOf_surjective`) the time-`t` map is surjective.
 * `TauCeti.flowOf_flowOf_eq_flowOf_iff`: for a complete field, the points of a trajectory share
@@ -175,6 +176,13 @@ theorem isMIntegralCurve_flowOf {v : (x : M) → TangentSpace I x}
   rw [isMIntegralCurve_iff_isMIntegralCurveOn]
   simpa [hcomplete.mem_flowDomain] using isMIntegralCurveOn_flowOf hv x
 
+/-- **The group law for the flow of a complete `C¹` vector field**: flowing for time `t` and then
+for time `s` is flowing for time `s + t`. -/
+theorem flowOf_flowOf {v : (x : M) → TangentSpace I x} (hcomplete : IsCompleteVectorField v)
+    (hv : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M))) (s t : ℝ) (x : M) :
+    flowOf v s (flowOf v t x) = flowOf v (s + t) x := by
+  rw [add_comm, (flowOf_add hv (hcomplete.mem_flowDomain t x) (hcomplete.mem_flowDomain s _)).2]
+
 end IsCompleteVectorField
 
 /-- For a complete `C¹` vector field, the time-`(-t)` map of the maximal flow inverts the time-`t`
@@ -183,10 +191,7 @@ theorem flowOf_flowOf_neg {v : (x : M) → TangentSpace I x}
     (hv : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
     (hcomplete : IsCompleteVectorField v) (t : ℝ) (x : M) :
     flowOf v t (flowOf v (-t) x) = x := by
-  rw [flowOf_apply, flowOf_apply,
-    ← maximalIntegralCurve_add hv (hcomplete.mem_maximalIntegralCurveInterval x (-t))
-      (hcomplete.mem_maximalIntegralCurveInterval x (-t + t)),
-    neg_add_cancel, maximalIntegralCurve_zero]
+  rw [hcomplete.flowOf_flowOf hv, add_neg_cancel, flowOf_zero]
 
 /-- For a complete `C¹` vector field, the time-`t` map of the maximal flow is surjective. -/
 theorem flowOf_surjective {v : (x : M) → TangentSpace I x}

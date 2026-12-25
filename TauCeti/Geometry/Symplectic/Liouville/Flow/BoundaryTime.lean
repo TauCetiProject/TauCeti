@@ -39,9 +39,10 @@ too (`TauCeti.IsLiouvilleCompletion.contMDiffAt_flowOf_neg_liouvilleBoundaryTime
 
 When the boundary is parametrized by a smooth injective immersion `ι : S → M` onto `∂W`, from a
 boundaryless manifold of one dimension less, the flow-out `(t, s) ↦ ψₜ(ι s)` is a diffeomorphism
-from the whole symplectization `ℝ × S` onto `M \ 𝔠`. This holds for every hypersurface transverse
-to the Liouville field that meets each trajectory off the skeleton once, and is proved in that
-generality in `TauCeti.Geometry.Symplectic.Liouville.Flow.Section`.
+from the whole symplectization `ℝ × S` onto `M \ 𝔠`. This holds for every boundaryless immersed
+hypersurface off the skeleton which is transverse to the Liouville field and meets each trajectory
+off the skeleton once, and is proved in that generality in
+`TauCeti.Geometry.Symplectic.Liouville.Flow.Section`.
 
 Every other Liouville domain `W'` with the same completion (for the same form and primitive) is
 bounded by a Liouville graph over `∂W`: its boundary is the image of

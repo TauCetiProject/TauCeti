@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Liouville.Completion
+import TauCeti.Geometry.Manifold.Flow.LeastPeriod
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
 import TauCeti.Geometry.Symplectic.Liouville.LinearAtInfinity
 
@@ -48,6 +49,8 @@ the other.
   continuous function tends to `+∞` lies off the skeleton.
 * `TauCeti.mem_liouvilleSkeleton_of_eq_zero`: the zeros of a `C¹` vector field lie in its
   skeleton.
+* `TauCeti.mem_liouvilleSkeleton_of_flowOf_eq`: the periodic points of a `C¹` vector field lie in
+  its skeleton.
 * `TauCeti.mem_liouvilleSkeleton_of_tendsto`: a point whose forward trajectory converges lies in
   the skeleton of a complete `C¹` vector field.
 * `TauCeti.isInvariant_liouvilleSkeleton`, `TauCeti.flowOf_mem_liouvilleSkeleton_iff`,
@@ -130,6 +133,14 @@ theorem mem_liouvilleSkeleton_of_eq_zero (hZ : ContMDiff I I.tangent 1 (T% Z)) (
     x ∈ liouvilleSkeleton Z :=
   ⟨{x}, isCompact_singleton, fun t _ ↦
     flowOf_eq_of_isMIntegralCurve hZ (isMIntegralCurve_const (I := I) hx) t⟩
+
+/-- **The periodic points of a vector field lie in its skeleton**: the trajectory of a point which
+returns to itself at a nonzero time is compact. -/
+theorem mem_liouvilleSkeleton_of_flowOf_eq (hZ : ContMDiff I I.tangent 1 (T% Z)) {t : ℝ}
+    (ht : (t, x) ∈ flowDomain Z) (hx : flowOf Z t x = x) (ht₀ : t ≠ 0) :
+    x ∈ liouvilleSkeleton Z :=
+  ⟨range fun s ↦ flowOf Z s x, (periodic_flowOf_of_flowOf_eq hZ ht hx).compact_of_continuous ht₀
+    (continuous_flowOf_of_flowOf_eq hZ ht hx ht₀), fun s _ ↦ mem_range_self s⟩
 
 /-- **A point whose forward trajectory converges lies in the skeleton** of a complete `C¹` vector
 field: the trajectory on `[0, ∞)`, together with its limit, is compact. -/
