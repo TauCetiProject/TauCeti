@@ -26,11 +26,12 @@ over `κ(p)`.
 
 ## Main results
 
-* `Polynomial.adjoin_algebraMap_X_residueField_eq_top`: `κ(Q) = κ(p)(X̄)`.
-* `Polynomial.isAlgebraic_algebraMap_X_residueField_of_ne`: if `Q ≠ p A[X]`, then `X̄` is
+* `Polynomial.adjoin_algebraMap_X_residueField_eq_top`: `κ(Q)` is generated over `κ(p)` by the
+  image of `X`.
+* `Polynomial.isAlgebraic_algebraMap_X_residueField_of_ne`: if `Q ≠ p A[X]`, the image of `X` is
   algebraic over `κ(p)`.
-* `Polynomial.transcendental_algebraMap_X_residueField_of_eq`: if `Q = p A[X]`, then `X̄` is
-  transcendental over `κ(p)`.
+* `Polynomial.transcendental_algebraMap_X_residueField_of_eq`: if `Q = p A[X]`, the image of `X`
+  is transcendental over `κ(p)`.
 -/
 
 public section
