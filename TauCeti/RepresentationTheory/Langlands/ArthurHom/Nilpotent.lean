@@ -250,9 +250,10 @@ theorem derivationComp_cocharacter (ψ : ArthurHom W H)
     (d : Derivation k (LaurentPolynomial k) (Bialgebra.CounitAlgebra k (LaurentPolynomial k) k)) :
     derivationComp (B := k) ψ.cocharacter d =
       MultiplicativeGroup.tangentLinearEquiv d • ψ.neutral := by
-  rw [cocharacter_def, derivationComp_comp, LinearMap.comp_apply,
-    SpecialLinear.derivationComp_simpleCorootCocharacter, Fin.castSucc_zero, Fin.succ_zero_eq_one,
-    ← differential_apply, neutral_def, ← _root_.map_smul, ← _root_.map_smul, smul_eq_mul, mul_one]
+  rw [cocharacter_def, SpecialLinear.derivationComp_simpleCorootCocharacter_comp,
+    Fin.castSucc_zero, Fin.succ_zero_eq_one, ← differential_apply, neutral_def]
+  -- The two sides differ only in how `k` is seen to act on `Lie(G)`: as coefficients or as base.
+  rfl
 
 /-- The nilpotent element acts nilpotently on every representation on a finitely generated module,
 over any commutative ring. -/
@@ -325,15 +326,8 @@ noncomputable def ofSl2Triple (φ : W →* WithConv (H →ₐ[k] k)) (t : IsSl2T
     have hf : Derivation.adDerivationLieEquiv k (Derivation.pointInCounitAlgebra k (φ w)) f = f :=
       IsSl2TripleOrZero.f_eq_of_isSl2TripleOrZero k
         (hh w ▸ he w ▸ (t.mapLieEquiv _).isSl2TripleOrZero) t.isSl2TripleOrZero
-    have ht : (Derivation.adDerivationLieEquiv k
-        (Derivation.pointInCounitAlgebra k (φ w))).toLieHom.comp (t.isSl2TripleOrZero.toLieHom k) =
-          t.isSl2TripleOrZero.toLieHom k := by
-      ext1 <;> simp [he, hf]
-    refine t.eq_sl2CoordinateMap_iff.mpr (LieHom.ext fun d ↦ ?_)
-    rw [derivationCompLieHom_apply, CommHopfAlgCat.Hom.derivationComp_smul,
-      Derivation.mapValue_ofId_eq_pointInCounitAlgebra, t.derivationComp_sl2CoordinateMap,
-      LieHom.comp_apply, LieEquiv.coe_toLieHom]
-    exact LieHom.congr_fun ht _
+    rw [t.smul_sl2CoordinateMap]
+    simp only [hh, he, hf]
 
 variable (φ : W →* WithConv (H →ₐ[k] k)) (t : IsSl2Triple h e f)
     (hh : ∀ w, Derivation.adDerivationLieEquiv k (Derivation.pointInCounitAlgebra k (φ w)) h = h)
@@ -392,10 +386,8 @@ theorem smul_ofSl2Triple (g : WithConv (H →ₐ[k] k)) :
         simpa only [nilpotent_smul, nilpotent_ofSl2Triple, weil_smul, weil_ofSl2Triple,
           MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply] using
           (g • ofSl2Triple φ t hh he).adDerivationLieEquiv_weil_nilpotent w) := by
-  refine ext_differential (MonoidHom.ext fun w ↦ by simp) (LieHom.ext fun A ↦ ?_)
-  rw [differential_smul, differential_ofSl2Triple, differential_ofSl2Triple]
-  exact (LieHom.congr_fun (t.isSl2TripleOrZero.toLieHom_map k (Derivation.adDerivationLieEquiv k
-    (Derivation.pointInCounitAlgebra k g)).toLieHom) A).symm
+  refine ArthurHom.ext (MonoidHom.ext fun w ↦ by simp) ?_
+  rw [sl2_smul, sl2_ofSl2Triple, sl2_ofSl2Triple, t.smul_sl2CoordinateMap]
 
 /-- Composition with a homomorphism of affine groups on the Arthur homomorphism of a triple, if the
 image of `h` is nonzero. -/
@@ -411,10 +403,8 @@ theorem map_ofSl2Triple {H' : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H'] (p
         simpa only [nilpotent_map, nilpotent_ofSl2Triple, weil_map, weil_ofSl2Triple,
           derivationCompLieHom_apply] using
             ((ofSl2Triple φ t hh he).map p).adDerivationLieEquiv_weil_nilpotent w) := by
-  refine ext_differential (by simp) (LieHom.ext fun A ↦ ?_)
-  rw [differential_map, differential_ofSl2Triple, differential_ofSl2Triple,
-    ← derivationCompLieHom_apply]
-  exact (LieHom.congr_fun (t.isSl2TripleOrZero.toLieHom_map k _) A).symm
+  refine ArthurHom.ext (by simp) ?_
+  rw [sl2_map, sl2_ofSl2Triple, sl2_ofSl2Triple, t.sl2CoordinateMap_map p h0]
 
 end Field
 
