@@ -203,7 +203,7 @@ theorem grassmannianPlucker_one :
       (pullback (grassmannianToBase E 1)).map E.exteriorPowerOneIso.hom ≫
         grassmannianUniversalQuotientπ E 1 := by
     refine (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·)
-      (Hom.exteriorPowerFiniteLocallyFree_one_comp _)).trans ?_)
+      (Hom.exteriorPowerFiniteLocallyFree_one_comp_exteriorPowerOneIso_hom _)).trans ?_)
     exact pullbackExteriorPowerIso_hom_comp_exteriorPowerOneIso_hom_assoc _ E _
   have h := Hom.grassmannianClassifyingHom_grassmannianComap E.exteriorPowerOneIso.hom
     (grassmannianUniversalQuotientπ E 1) (rank_grassmannianUniversalQuotient E 1)
@@ -221,6 +221,6 @@ theorem pluckerEmbedding_one :
       projectiveBundle.mapOfEpi (F := ⟨(exteriorPower 1).obj E, inferInstance⟩)
         (G := ⟨E, inferInstance⟩) E.exteriorPowerOneIso.hom := by
   rw [pluckerEmbedding_def, grassmannianPlucker_one]
-  exact grassmannianComap_grassmannianOneIso_hom _
+  exact Hom.grassmannianComap_grassmannianOneIso_hom _
 
 end AlgebraicGeometry.Scheme.Modules

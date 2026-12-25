@@ -19,9 +19,9 @@ isomorphisms `G(1, E) ≅ P(E)` intertwine them.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Modules.mapOfEpi_grassmannianOneIso_inv` and
-  `AlgebraicGeometry.Scheme.Modules.grassmannianComap_grassmannianOneIso_hom`: the two forms of the
-  naturality square.
+* `AlgebraicGeometry.Scheme.Modules.Hom.mapOfEpi_grassmannianOneIso_inv` and
+  `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianComap_grassmannianOneIso_hom`: the two forms of
+  the naturality square.
 
 ## References
 
@@ -44,7 +44,7 @@ variable {X : Scheme.{u}} {E E' : X.Modules} [E.IsQuasicoherent] [E'.IsQuasicohe
 /-- **`P(E) ≅ G(1, E)` is natural in `E`.** For an epimorphism `p : E' ⟶ E`, it intertwines the
 closed immersions `P(E) ⟶ P(E')` and `G(1, E) ⟶ G(1, E')` induced by `p`. -/
 @[reassoc]
-theorem mapOfEpi_grassmannianOneIso_inv :
+theorem Hom.mapOfEpi_grassmannianOneIso_inv :
     haveI : Epi (C := SheafOfModules X.ringCatSheaf) p := ‹Epi p›
     projectiveBundle.mapOfEpi (F := ⟨E', inferInstance⟩) (G := ⟨E, inferInstance⟩) p ≫
         (grassmannianOneIso E').inv =
@@ -52,7 +52,7 @@ theorem mapOfEpi_grassmannianOneIso_inv :
   have : Epi (C := SheafOfModules X.ringCatSheaf) p := ‹Epi p›
   rw [grassmannianOneIso_inv_eq_grassmannianClassifyingHom (E := E),
     Hom.grassmannianClassifyingHom_grassmannianComap]
-  refine comp_grassmannianOneIso_inv _ _ _
+  refine Hom.comp_grassmannianOneIso_inv _ _ _
     (projectiveBundle.mapOfEpi_projection (F := ⟨E', inferInstance⟩) (G := ⟨E, inferInstance⟩) p)
     (projectiveBundle.mapOfEpiTwistingSheafIso
       (F := ⟨E', inferInstance⟩) (G := ⟨E, inferInstance⟩) p 1) ?_
@@ -62,12 +62,12 @@ theorem mapOfEpi_grassmannianOneIso_inv :
 /-- The isomorphisms `G(1, E) ≅ P(E)` intertwine the closed immersions `G(1, E) ⟶ G(1, E')` and
 `P(E) ⟶ P(E')` induced by an epimorphism `p : E' ⟶ E`. -/
 @[reassoc]
-theorem grassmannianComap_grassmannianOneIso_hom :
+theorem Hom.grassmannianComap_grassmannianOneIso_hom :
     haveI : Epi (C := SheafOfModules X.ringCatSheaf) p := ‹Epi p›
     p.grassmannianComap 1 ≫ (grassmannianOneIso E').hom =
       (grassmannianOneIso E).hom ≫
         projectiveBundle.mapOfEpi (F := ⟨E', inferInstance⟩) (G := ⟨E, inferInstance⟩) p :=
   ((Iso.inv_comp_eq _).1 ((Category.assoc _ _ _).symm.trans
-    ((Iso.comp_inv_eq _).1 (mapOfEpi_grassmannianOneIso_inv p)).symm))
+    ((Iso.comp_inv_eq _).1 (Hom.mapOfEpi_grassmannianOneIso_inv p)).symm))
 
 end AlgebraicGeometry.Scheme.Modules
