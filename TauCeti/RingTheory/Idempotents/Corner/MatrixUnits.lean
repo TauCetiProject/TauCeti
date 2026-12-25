@@ -182,6 +182,10 @@ theorem completeOrthogonalIdempotents : CompleteOrthogonalIdempotents fun i ↦ 
   ortho _ _ h := hE.mul_of_ne h _ _
   complete := hE.sum_eq_one
 
+/-- For a fixed index `b`, the products `Eᵢᵦ Eᵦᵢ` sum to one. -/
+theorem sum_mul_mul_eq_one (b : n) : ∑ i, E i b * E b i = 1 := by
+  simp only [hE.mul_same, hE.sum_eq_one]
+
 end Semiring
 
 section Algebra
@@ -193,18 +197,17 @@ variable {A : Type*} [CommSemiring A] [Semiring R] [Algebra A R] {E : n → n �
 scalar matrix is its entrywise image under the algebra map to the diagonal corner. -/
 theorem algEquivMatrixCorner_apply_liftAlgHom (b : n) (M : Matrix n n A) :
     (hE.isIdempotentElem b).algEquivMatrixCorner A (hE.mul_eq b · · b)
-      (by simp only [hE.mul_same, hE.sum_eq_one]) (hE.liftAlgHom A M) =
+      (hE.sum_mul_mul_eq_one b) (hE.liftAlgHom A M) =
         M.map (algebraMap A _) := by
-  have hsum : ∑ i, E i b * E b i = 1 := by simp only [hE.mul_same, hE.sum_eq_one]
   induction M using Matrix.induction_on' with
   | h_zero => simp
   | h_add p q hp hq => simp [hp, hq, Matrix.map_add]
   | h_std_basis i j a =>
     have hij :
-        (hE.isIdempotentElem b).algEquivMatrixCorner A (hE.mul_eq b · · b) hsum (E i j) =
-          single i j 1 := by
+        (hE.isIdempotentElem b).algEquivMatrixCorner A (hE.mul_eq b · · b)
+          (hE.sum_mul_mul_eq_one b) (E i j) = single i j 1 := by
       simpa only [hE.mul_same] using (hE.isIdempotentElem b).algEquivMatrixCorner_apply_mul
-        (A := A) (hE.mul_eq b · · b) hsum i j
+        (A := A) (hE.mul_eq b · · b) (hE.sum_mul_mul_eq_one b) i j
     rw [liftAlgHom_single, map_smul, hij, map_single, smul_single,
       Algebra.algebraMap_eq_smul_one]
 
@@ -216,8 +219,8 @@ distinct scalars give distinct multiples of `E_{bb}`. -/
 theorem liftAlgHom_bijective_iff (b : n) :
     Function.Bijective (hE.liftAlgHom A) ↔
       Function.Bijective (algebraMap A (hE.isIdempotentElem b).Corner) := by
-  have hsum : ∑ i, E i b * E b i = 1 := by simp only [hE.mul_same, hE.sum_eq_one]
-  let e := (hE.isIdempotentElem b).algEquivMatrixCorner A (hE.mul_eq b · · b) hsum
+  let e := (hE.isIdempotentElem b).algEquivMatrixCorner A (hE.mul_eq b · · b)
+    (hE.sum_mul_mul_eq_one b)
   have h : ⇑(hE.liftAlgHom A) = e.symm ∘ fun M ↦ M.map (algebraMap A _) := by
     funext M
     rw [Function.comp_apply, ← hE.algEquivMatrixCorner_apply_liftAlgHom b M]

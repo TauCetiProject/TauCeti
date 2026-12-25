@@ -369,9 +369,7 @@ theorem contentMatrixAlgEquiv_compress_psi_prod_mul_contentConcat
       Matrix.single u ⟨1, (permCoxeterSystem (n + m)).isMinimalCosetRep_one _⟩ t := by
   have hdisj := A.disjoint_of_cartan_eq_zero h
   let z := contentConcat P n m β ν t
-  have hz : z.val.val * concatIdempotent P n m β ν = z.val.val := by
-    rw [← val_contentConcatIdempotent, ← IsIdempotentElem.Corner.val_mul,
-      IsIdempotentElem.corner_val_mul]
+  have hz := corner_val_mul_concatIdempotent z
   have hcompress := (isIdempotentElem_contentIdempotent (β + ν)).val_compress_of_commute
     ((isMulCentral_contentIdempotent (β + ν)).comm (((ω u).map psi).prod * z.val.val))
   rw [← mul_assoc, (isMulCentral_contentIdempotent (β + ν)).comm (((ω u).map psi).prod),

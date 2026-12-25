@@ -175,6 +175,14 @@ theorem concatIdempotent_mul_corner_val
   rw [← val_contentConcatIdempotent, ← IsIdempotentElem.Corner.val_mul,
     IsIdempotentElem.mul_corner_val]
 
+variable {P n m β ν} in
+/-- The concatenation idempotent acts on the right as the identity on the concatenation corner. -/
+theorem corner_val_mul_concatIdempotent
+    (z : (isIdempotentElem_contentConcatIdempotent P n m β ν).Corner) :
+    z.val.val * concatIdempotent P n m β ν = z.val.val := by
+  rw [← val_contentConcatIdempotent, ← IsIdempotentElem.Corner.val_mul,
+    IsIdempotentElem.corner_val_mul]
+
 /-- **Concatenation of fixed-content quiver Hecke algebras**: the `k`-algebra homomorphism
 `ι : R(β) ⊗ R(ν) → e(β, ν) R(β + ν) e(β, ν)`, `x ⊗ y ↦ concat (x ⊗ y)`. Composed with the
 inclusion of the corner it is a non-unital ring homomorphism `R(β) ⊗ R(ν) → R(β + ν)` with
@@ -194,6 +202,7 @@ def contentConcat :
   map_add' s t := Subtype.ext (Subtype.ext (map_add concatVal s t))
   commutes' a := by
     refine Subtype.ext (Subtype.ext ?_)
+    -- Taking both subtype values of `toFun` leaves the underlying linear map `concatVal`.
     change concatVal (algebraMap k _ a) = (algebraMap k _ a :
       (isIdempotentElem_contentConcatIdempotent P n m β ν).Corner).val.val
     simp only [Algebra.algebraMap_eq_smul_one, map_smul, IsIdempotentElem.Corner.val_smul,
