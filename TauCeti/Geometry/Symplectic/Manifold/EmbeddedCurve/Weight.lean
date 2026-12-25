@@ -360,10 +360,10 @@ variable {A₀ : secondHomology X} {T : Set (Set X)} {m : Set X → ℕ+}
 
 omit [RiemannianBundle (fun y : X ↦ TangentSpace I y)]
   [IsContMDiffRiemannianBundle I ∞ E (fun y : X ↦ TangentSpace I y)] in
-/-- **Square-zero tori are the square-zero images orthogonal to the canonical class.** For some
-orientation of the closed almost complex four-manifold `X`, a subset `S` is a square-zero torus
-image exactly when it is an embedded pseudoholomorphic image with `[S] · [S] = 0` and
-`⟨c₁(TX, J), [S]⟩ = 0`. -/
+/-- **Square-zero tori are the square-zero images orthogonal to the canonical class.** For every
+orientation of the closed almost complex four-manifold `X`, with its intersection form, a subset
+`S` is a square-zero torus image exactly when it is an embedded pseudoholomorphic image with
+`[S] · [S] = 0` and `⟨c₁(TX, J), [S]⟩ = 0`. -/
 theorem mem_squareZeroTorusImages_iff {S : Set X} :
     S ∈ squareZeroTorusImages J (o.intersectionForm hE rfl) ↔
       IsEmbeddedPseudoholomorphicImage J S ∧
@@ -386,10 +386,10 @@ theorem mem_squareZeroTorusImages_iff {S : Set X} :
 
 omit [RiemannianBundle (fun y : X ↦ TangentSpace I y)]
   [IsContMDiffRiemannianBundle I ∞ E (fun y : X ↦ TangentSpace I y)] in
-/-- **Curves on a square-zero ray orthogonal to the canonical class are square-zero tori.** If
-`A₀ · A₀ = 0` and `⟨c₁(TX, J), A₀⟩ = 0`, for some orientation of the closed almost complex
-four-manifold `X`, then every subset of nonzero class `n • A₀` is a square-zero torus image: an
-embedded pseudoholomorphic image of genus one and square zero. -/
+/-- **Curves on a square-zero ray orthogonal to the canonical class are square-zero tori.** For
+every orientation of the closed almost complex four-manifold `X`, with its intersection form, if
+`A₀ · A₀ = 0` and `⟨c₁(TX, J), A₀⟩ = 0`, then every subset of nonzero class `n • A₀` is a
+square-zero torus image: an embedded pseudoholomorphic image of genus one and square zero. -/
 theorem mem_squareZeroTorusImages_of_embeddedCurveClass_eq_zsmul
     (hA₀ : o.intersectionForm hE rfl A₀ A₀ = 0)
     (hκ : (((TopCat.of X).singularKronecker ℤ 2
