@@ -131,15 +131,14 @@ forms of character `χ` defined over `K`, with values in `K`. -/
 def firstCoefficientHeckePairingDefinedOver :
     charDefinedOverHeckeAlgebra K k χ →ₗ[K] charDefinedOver K k χ →ₗ[K] K :=
   (charDefinedOverHeckeAlgebra K k χ).val.toLinearMap.compr₂
-    ((qExpansionCoeffDefinedOverₗ 1).comp (Submodule.inclusion charDefinedOver_le_definedOver))
+    (qExpansionCoeffCharDefinedOverₗ 1)
 
 /-- The pairing over `K` is the first coefficient of `T f`. -/
 @[simp]
 theorem firstCoefficientHeckePairingDefinedOver_apply (T : charDefinedOverHeckeAlgebra K k χ)
     (f : charDefinedOver K k χ) :
     firstCoefficientHeckePairingDefinedOver K k χ T f =
-      qExpansionCoeffDefinedOverₗ 1
-        (Submodule.inclusion charDefinedOver_le_definedOver (T.val f)) :=
+      qExpansionCoeffCharDefinedOverₗ 1 (T.val f) :=
   (rfl)
 
 /-- Pairing with `T_n` over `K` reads off the `n`-th coefficient, for `n ≥ 1`. This is the value of
@@ -149,7 +148,7 @@ theorem firstCoefficientHeckePairingDefinedOver_heckeTCharDefinedOver {n : ℕ} 
     (f : charDefinedOver K k χ) :
     firstCoefficientHeckePairingDefinedOver K k χ
         ⟨_, heckeTCharDefinedOver_mem_charDefinedOverHeckeAlgebra K k χ n⟩ f =
-      qExpansionCoeffDefinedOverₗ n (Submodule.inclusion charDefinedOver_le_definedOver f) :=
+      qExpansionCoeffCharDefinedOverₗ n f :=
   Subtype.ext <| by
     simpa using qExpansion_coeff_heckeRingHomCuspCharSpace_heckeTCompositeGamma0_of_coprime hn
       (charDefinedOverInclusion K k χ f) (Nat.coprime_one_left n)
@@ -163,9 +162,9 @@ theorem firstCoefficientHeckePairingDefinedOver_mul (S T : charDefinedOverHeckeA
 
 variable {K k χ} in
 /-- A form `f` of character `χ` defined over `K` with `a₁(T_n f) = 0` for all `n ≥ 1` is zero. -/
-private theorem eq_zero_of_forall_qExpansionCoeffDefinedOverₗ_eq_zero {f : charDefinedOver K k χ}
-    (hf : ∀ n : ℕ+, (qExpansionCoeffDefinedOverₗ 1).comp
-      (Submodule.inclusion charDefinedOver_le_definedOver) (heckeTCharDefinedOver K k χ n f) = 0) :
+private theorem eq_zero_of_forall_qExpansionCoeffCharDefinedOverₗ_eq_zero
+    {f : charDefinedOver K k χ}
+    (hf : ∀ n : ℕ+, qExpansionCoeffCharDefinedOverₗ 1 (heckeTCharDefinedOver K k χ n f) = 0) :
     f = 0 := by
   refine Subtype.ext <| CuspForm.eq_zero_of_forall_pos_qExpansion_coeff_eq_zero one_pos
     (one_mem_strictPeriods_Gamma1_map N) fun n hn ↦ ?_
@@ -178,7 +177,7 @@ of forms of character `χ` defined over `K` are dual to each other under `(T, f)
 instance isPerfPair_firstCoefficientHeckePairingDefinedOver :
     (firstCoefficientHeckePairingDefinedOver K k χ).IsPerfPair :=
   (charDefinedOverHeckeAlgebra K k χ).isPerfPair_val_compr₂ fun _ hf ↦
-    eq_zero_of_forall_qExpansionCoeffDefinedOverₗ_eq_zero fun n ↦
+    eq_zero_of_forall_qExpansionCoeffCharDefinedOverₗ_eq_zero fun n ↦
       hf ⟨_, heckeTCharDefinedOver_mem_charDefinedOverHeckeAlgebra K k χ n⟩
 
 /-- **The `T_n` span the Hecke algebra over `K`.** The operators `T_n` for `n ≥ 1`, which generate
@@ -190,7 +189,7 @@ theorem span_range_heckeTCharDefinedOver :
   (charDefinedOverHeckeAlgebra K k χ).span_eq_toSubmodule_of_forall_eq_zero
     (Set.range_subset_iff.mpr fun n ↦
       heckeTCharDefinedOver_mem_charDefinedOverHeckeAlgebra K k χ n)
-    fun _ hf ↦ eq_zero_of_forall_qExpansionCoeffDefinedOverₗ_eq_zero fun n ↦ hf _ ⟨n, rfl⟩
+    fun _ hf ↦ eq_zero_of_forall_qExpansionCoeffCharDefinedOverₗ_eq_zero fun n ↦ hf _ ⟨n, rfl⟩
 
 /-- If `χ` takes its values in `K`, the dimension over `K` of the Hecke algebra over `K` is the
 dimension over `ℂ` of the complex Hecke algebra of `S_k(N, χ)`. -/

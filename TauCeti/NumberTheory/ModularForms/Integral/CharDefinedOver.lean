@@ -82,6 +82,26 @@ theorem mem_charDefinedOver_iff {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} :
 theorem charDefinedOver_le_definedOver : charDefinedOver K k χ ≤ definedOver K N k :=
   inf_le_left
 
+/-- The Fourier coefficient at infinity on the coefficient-rational cusp space of character
+`χ`, valued in the coefficient field. -/
+def qExpansionCoeffCharDefinedOverₗ (n : ℕ) : charDefinedOver K k χ →ₗ[K] K :=
+  (qExpansionCoeffDefinedOverₗ n).comp
+    (Submodule.inclusion charDefinedOver_le_definedOver)
+
+/-- The coefficient over `K` maps to the analytic Fourier coefficient at infinity. -/
+@[simp]
+theorem coe_qExpansionCoeffCharDefinedOverₗ_apply (n : ℕ) (f : charDefinedOver K k χ) :
+    (qExpansionCoeffCharDefinedOverₗ n f : ℂ) = (qExpansion 1 f.val).coeff n :=
+  coe_qExpansionCoeffDefinedOverₗ_apply n _
+
+/-- The Fourier coefficients at infinity determine a form of character `χ` defined over `K`. -/
+theorem charDefinedOver_ext {f g : charDefinedOver K k χ}
+    (h : ∀ n, qExpansionCoeffCharDefinedOverₗ n f = qExpansionCoeffCharDefinedOverₗ n g) :
+    f = g := by
+  apply Subtype.ext
+  exact CuspForm.qExpansion_injective one_pos (one_mem_strictPeriods_Gamma1_map N) <|
+    PowerSeries.ext fun n ↦ by simpa using congrArg ((↑) : K → ℂ) (h n)
+
 /-- **The character of a nonzero form defined over `K` takes its values in `K`**: the diamond
 translate `⟨u⟩ f = χ(u) f` is again defined over `K`. So `charDefinedOver K k χ` is zero unless `χ`
 takes its values in `K`. -/
