@@ -31,7 +31,7 @@ def nodeEquiv : AxesAlgebra (Fin 2) R ≃ₐ[R] NodeAlgebra R 0 :=
     (lift (NodeAlgebra.coord 0) fun i j hij ↦ by
       obtain rfl : j = 1 - i := by omega
       simpa using NodeAlgebra.coord_mul_coord_one_sub (0 : R) i)
-    (NodeAlgebra.lift 0 (coord 0) (coord 1) (by simpa using coord_mul_coord zero_ne_one))
+    (NodeAlgebra.lift 0 (coord 0) (coord 1) (by simp))
     (NodeAlgebra.hom_ext _ (by simp) (by simp))
     (algHom_ext fun i ↦ by fin_cases i <;> simp)
 

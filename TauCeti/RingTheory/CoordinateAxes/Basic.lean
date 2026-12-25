@@ -139,6 +139,7 @@ def coord (i : σ) : AxesAlgebra σ R := mk σ R (X i)
 theorem mk_X (i : σ) : mk σ R (X i) = coord i := (rfl)
 
 /-- The product of two distinct coordinates vanishes on the axes. -/
+@[simp]
 theorem coord_mul_coord {i j : σ} (hij : i ≠ j) : (coord i * coord j : AxesAlgebra σ R) = 0 := by
   rw [← mk_X, ← mk_X, ← map_mul, mk_eq_zero_iff, relationIdeal_def]
   exact Ideal.subset_span ⟨i, j, hij, rfl⟩
@@ -284,7 +285,7 @@ theorem branchMap_aeval_coord (i j : σ) (f : Polynomial R) :
 
 /-- A function on the axes is determined by its value at the origin and its restrictions to the
 axes. The value at the origin is needed only when there are no axes. -/
-theorem ker_branchMap_inf_ker_originValue :
+theorem ker_branchMap_inf_ker_originValue_eq_bot :
     RingHom.ker (branchMap σ R : AxesAlgebra σ R →+* σ → Polynomial R) ⊓
       RingHom.ker (originValue σ R : AxesAlgebra σ R →+* R) = ⊥ := by
   refine eq_bot_iff.mpr fun z hz ↦ ?_
@@ -310,7 +311,7 @@ theorem branchMap_injective [Nonempty σ] : Function.Injective (branchMap σ R) 
   refine (injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_
   have ho : originValue σ R z = 0 := by
     rw [← coeff_zero_branchMap z (Classical.arbitrary σ), hz, Pi.zero_apply, Polynomial.coeff_zero]
-  exact (Ideal.mem_bot (R := AxesAlgebra σ R)).mp (ker_branchMap_inf_ker_originValue.le
+  exact (Ideal.mem_bot (R := AxesAlgebra σ R)).mp (ker_branchMap_inf_ker_originValue_eq_bot.le
     ⟨RingHom.mem_ker.mpr hz, RingHom.mem_ker.mpr ho⟩)
 
 /-- For finitely many axes, restriction to the axes maps the ideal of functions vanishing at the
@@ -357,7 +358,7 @@ theorem isPullback_branchMap {σ : Type v} {R : Type max u v} [CommRing R] [Deci
       (CommRingCat.ofHom (Polynomial.constantCoeff.compLeft σ))
       (CommRingCat.ofHom (Pi.constRingHom σ R)) := by
   refine (RingHom.isPullback_iff_of_surjective (RingHom.ext fun z ↦ ?_)
-    (originValue_surjective σ R)).mpr ⟨ker_branchMap_inf_ker_originValue, fun f hf ↦ ?_⟩
+    (originValue_surjective σ R)).mpr ⟨ker_branchMap_inf_ker_originValue_eq_bot, fun f hf ↦ ?_⟩
   · ext1 i
     exact coeff_zero_branchMap z i
   · exact image_branchMap_ker_originValue.ge fun i ↦ congr_fun (RingHom.mem_ker.mp hf) i

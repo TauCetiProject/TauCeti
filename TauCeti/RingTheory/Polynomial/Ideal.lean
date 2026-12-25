@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Localization.Away.AdjoinRoot
 import Mathlib.Tactic.ComputeDegree
-import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
 import TauCeti.RingTheory.Localization.Ideal
 
 /-!
@@ -30,10 +29,6 @@ No field or Noetherian hypothesis is needed.
 
 Multiplication by `c X - 1` on `B[X]` is injective, since its constant coefficient is a unit
 (`Polynomial.mulLeft_C_mul_X_sub_one_injective`).
-
-For a ring homomorphism `f : A →+* R[X]`, the elements of `A` whose image has no constant term form
-an ideal that becomes nilpotent modulo the preimage of `(X ^ n)`
-(`Polynomial.isNilpotent_map_ker_constantCoeff`).
 
 Finally, `Ideal.exists_poly_isRoot_mk_of_pow_four_dvd_cubic` bounds the residues modulo a nonzero
 nonunit `ϖ` of the solutions of a cubic congruence modulo `ϖ ^ 4` of the form
@@ -209,18 +204,5 @@ theorem mulLeft_C_mul_X_sub_one_injective (R : Type*) [CommRing R] {B : Type*} [
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   exact mem_nonZeroDivisors_iff_left.1 <| mem_nonZeroDivisors_of_coeff_mem 0 <| by
     simpa using (isUnit_one.neg : IsUnit (-1 : B)).mem_nonZeroDivisors
-
-/-- For a ring homomorphism `f : A →+* R[X]`, for instance the inclusion of a subring, the ideal
-of the elements of `A` whose image has no constant term becomes nilpotent modulo `(X ^ n)`. -/
-theorem isNilpotent_map_ker_constantCoeff {R A : Type*} [CommSemiring R] [CommRing A]
-    (f : A →+* R[X]) (n : ℕ) :
-    IsNilpotent ((RingHom.ker (constantCoeff.comp f)).map
-      (Ideal.Quotient.mk ((Ideal.span {(X : R[X]) ^ n}).comap f))) := by
-  -- Mathlib's `Polynomial.ker_constantCoeff` assumes that `R` is a ring.
-  have hker : RingHom.ker (constantCoeff : R[X] →+* R) = Ideal.span {X} := by
-    ext p
-    rw [RingHom.mem_ker, constantCoeff_apply, Ideal.mem_span_singleton, X_dvd_iff]
-  rw [← RingHom.comap_ker, hker, ← Ideal.span_singleton_pow]
-  exact Ideal.isNilpotent_map_mk_comap_pow f _ n
 
 end Polynomial
