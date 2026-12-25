@@ -7,6 +7,8 @@ module
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import Mathlib.Topology.ContinuousMap.LocallyConstant
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
+public import TauCeti.Topology.ContinuousMap.LocallyConstant
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.LocallyConstant
 import Mathlib.Tactic.LinearCombination
 
@@ -21,7 +23,6 @@ For `R` `π`-adically complete and separated, `C(X, R)` is complete and separate
 
 ## Main results
 
-* `Ideal.isLocallyConstant_quotientMk`: the quotient map by an open ideal is locally constant.
 * `ContinuousMap.C_pow_dvd_iff_of_isAdic`: for a nonzerodivisor `π`, divisibility by `π ^ n` in
   `C(X, R)` is pointwise.
 * `ContinuousMap.C_pow_dvd_iff_of_isAdicComplete`: the same for `R` `π`-adically complete.
@@ -37,19 +38,6 @@ public section
 
 open Ideal Filter Topology
 open scoped nonZeroDivisors
-
-namespace Ideal
-
-variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
-
-/-- The quotient map by an open ideal is locally constant. -/
-theorem isLocallyConstant_quotientMk {I : Ideal R} (hI : IsOpen (I : Set R)) :
-    IsLocallyConstant (Ideal.Quotient.mk I) :=
-  (IsLocallyConstant.iff_exists_open _).2 fun r ↦
-    ⟨(· - r) ⁻¹' (I : Set R), hI.preimage (continuous_sub_right r), by simp, fun _ hs ↦
-      Ideal.Quotient.eq.2 hs⟩
-
-end Ideal
 
 namespace ContinuousMap
 
@@ -106,6 +94,21 @@ private theorem exists_continuousMap_forall_sub_mem [IsAdicComplete (span {π}) 
     exact hR.continuous_iff_forall_isLocallyConstant.1 (d (m + 1)).continuous m
   exact ⟨⟨L, hcont⟩, hsub⟩
 
+/-- For the `π`-adic topology, every continuous function is pointwise congruent modulo `π ^ n` to a
+locally constant one. -/
+private theorem exists_locallyConstant_forall_pow_dvd_sub (hR : IsAdic (span {π})) (n : ℕ)
+    (f : C(X, R)) : ∃ l : LocallyConstant X R, ∀ x, π ^ n ∣ f x - l x := by
+  -- Choose representatives which only depend on the class modulo the open ideal `(π ^ n)`.
+  have hq : IsLocallyConstant (Ideal.Quotient.mk (span {π} ^ n)) := by
+    refine (Ideal.Quotient.mk (span {π} ^ n)).toAddMonoidHom.isLocallyConstant_of_isOpen_ker ?_
+    convert hR.isOpen_pow n using 1
+    ext x
+    simp [Ideal.Quotient.eq_zero_iff_mem]
+  refine ⟨⟨_, (hq.comp Quotient.out).comp_continuous f.continuous⟩, fun x ↦ ?_⟩
+  have := Ideal.Quotient.eq.1
+    (Ideal.Quotient.mk_out (Ideal.Quotient.mk (span {π} ^ n) (f x))).symm
+  exact mem_span_singleton.1 (by rw [← span_singleton_pow]; exact this)
+
 /-- One step of successive approximation: if `π ^ n * d` agrees with `f` modulo `π ^ (n + k)`, then
 changing `d` modulo `π ^ k` gives agreement modulo `π ^ (n + (k + 1))`. -/
 private theorem exists_continuousMap_dvd_sub_succ (hR : IsAdic (span {π})) {n : ℕ} {f : C(X, R)}
@@ -117,28 +120,19 @@ private theorem exists_continuousMap_dvd_sub_succ (hR : IsAdic (span {π})) {n :
   classical
   let c : R → R := fun s ↦
     if h : ∃ e, π ^ (n + (k + 1)) ∣ s - π ^ (n + k) * e then h.choose else 0
-  have hopen := hR.isOpen_pow (n + (k + 1))
-  let e : C(X, R) := ⟨fun x ↦ c (Ideal.Quotient.mk (span {π} ^ (n + (k + 1))) (r x)).out,
-    (((Ideal.isLocallyConstant_quotientMk hopen).comp fun q ↦ c q.out).comp_continuous
-      r.continuous).continuous⟩
+  obtain ⟨l, hl⟩ := exists_locallyConstant_forall_pow_dvd_sub hR (n + (k + 1)) r
+  let e : C(X, R) := (l.map c).toContinuousMap
   have he (x : X) : π ^ (n + (k + 1)) ∣ r x - π ^ (n + k) * e x := by
-    obtain ⟨s, hs⟩ : ∃ s, s = (Ideal.Quotient.mk (span {π} ^ (n + (k + 1))) (r x)).out :=
-      ⟨_, rfl⟩
-    have hrs : π ^ (n + (k + 1)) ∣ r x - s := by
-      have := Ideal.Quotient.eq.1 (Ideal.Quotient.mk_out
-        (Ideal.Quotient.mk (span {π} ^ (n + (k + 1))) (r x))).symm
-      rwa [← hs, span_singleton_pow, mem_span_singleton] at this
-    have hex : ∃ e, π ^ (n + (k + 1)) ∣ s - π ^ (n + k) * e := by
+    have hrs := hl x
+    have hex : ∃ e, π ^ (n + (k + 1)) ∣ l x - π ^ (n + k) * e := by
       obtain ⟨a, ha⟩ := hd x
       refine ⟨a, ?_⟩
       rw [← ha, ← hr x]
       exact (dvd_sub_comm).1 hrs
-    have hc : π ^ (n + (k + 1)) ∣ s - π ^ (n + k) * c s := by
+    have hc : π ^ (n + (k + 1)) ∣ l x - π ^ (n + k) * c (l x) := by
       simp only [c, dite_eq_left hex]
       exact hex.choose_spec
-    have hex' : e x = c s := by
-      rw [hs]
-      rfl
+    have hex' : e x = c (l x) := rfl
     rw [hex']
     simpa only [sub_add_sub_cancel] using dvd_add hrs hc
   refine ⟨d + ContinuousMap.C π ^ k * e, fun x ↦ ⟨e x, by simp⟩, fun x ↦ ?_⟩
@@ -197,12 +191,8 @@ continuous function is congruent modulo `π ^ n` to a locally constant one. -/
 theorem exists_locallyConstant_C_pow_dvd_sub [IsAdicComplete (span {π}) R]
     (hR : IsAdic (span {π})) (n : ℕ) (f : C(X, R)) :
     ∃ l : LocallyConstant X R, ContinuousMap.C π ^ n ∣ f - l.toContinuousMap := by
-  -- Choose representatives which only depend on the class modulo the open ideal `(π ^ n)`.
-  refine ⟨⟨_, ((Ideal.isLocallyConstant_quotientMk (hR.isOpen_pow n)).comp
-    Quotient.out).comp_continuous f.continuous⟩, (C_pow_dvd_iff_of_isAdicComplete hR).2 fun x ↦ ?_⟩
-  have := Ideal.Quotient.eq.1
-    (Ideal.Quotient.mk_out (Ideal.Quotient.mk (span {π} ^ n) (f x))).symm
-  exact mem_span_singleton.1 (by rw [← span_singleton_pow]; exact this)
+  obtain ⟨l, hl⟩ := exists_locallyConstant_forall_pow_dvd_sub hR n f
+  exact ⟨l, (C_pow_dvd_iff_of_isAdicComplete hR).2 hl⟩
 
 /-- If `R` has the `π`-adic topology and is `π`-adically complete and separated, then `C(X, R)` is
 complete and separated for the constant function `π`. -/
@@ -223,18 +213,14 @@ theorem isAdicComplete_span_C_of_isAdic [IsAdicComplete (span {π}) R] (hR : IsA
     refine ⟨L, fun n ↦ SModEq.sub_mem.2 <| (hmem _ _).2 fun x ↦ ?_⟩
     simpa only [smul_eq_mul, mul_top, sub_apply] using hL n x
 
-/-- The inclusion of locally constant functions sends the constant `π` to the constant `π`. -/
-private theorem toContinuousMapAlgHom_const (π : R) :
-    (LocallyConstant.toContinuousMapAlgHom R : LocallyConstant X R →ₐ[R] C(X, R))
-      (LocallyConstant.const X π) = ContinuousMap.C π :=
-  ContinuousMap.ext fun _ ↦ rfl
-
 /-- Completeness of `C(X, R)` for the image of the constant locally constant function `π`. -/
 private theorem isAdicComplete_span_toContinuousMapAlgHom_const [IsAdicComplete (span {π}) R]
     (hR : IsAdic (span {π})) :
     IsAdicComplete (span {(LocallyConstant.toContinuousMapAlgHom R :
       LocallyConstant X R →ₐ[R] C(X, R)) (LocallyConstant.const X π)}) C(X, R) := by
-  rw [toContinuousMapAlgHom_const]
+  have h : (LocallyConstant.toContinuousMapAlgHom R : LocallyConstant X R →ₐ[R] C(X, R))
+      (LocallyConstant.const X π) = ContinuousMap.C π := LocallyConstant.toContinuousMap_const π
+  rw [h]
   exact isAdicComplete_span_C_of_isAdic hR
 
 /-- If `R` has the `π`-adic topology and is `π`-adically complete and separated, then `C(X, R)` is
@@ -269,7 +255,9 @@ theorem adicCompletionLocallyConstantEquiv_of [IsAdicComplete (span {π}) R]
     adicCompletionLocallyConstantEquiv hR (AdicCompletion.of _ _ l) = l.toContinuousMap := by
   have := isAdicComplete_span_toContinuousMapAlgHom_const (X := X) hR
   rw [adicCompletionLocallyConstantEquiv, AlgEquiv.trans_apply, AlgEquiv.symm_apply_eq]
-  exact AdicCompletion.mapEquivOfSpanSingleton_of _ _ _ _ _
+  rw [AdicCompletion.mapEquivOfSpanSingleton_of, AlgEquiv.restrictScalars_apply,
+    AdicCompletion.ofAlgEquiv_apply]
+  rfl
 
 /-- The inverse of the completion isomorphism sends a locally constant function to its image in the
 completion. -/
@@ -291,7 +279,8 @@ theorem mk_adicCompletionLocallyConstantEquiv [IsAdicComplete (span {π}) R]
           LocallyConstant X R →ₐ[R] C(X, R)).toRingHom
         (Ideal.map_le_iff_le_comap.1 <| le_of_eq <| by
           rw [Ideal.map_pow, Ideal.map_span, Set.image_singleton]
-          exact congrArg (fun g : C(X, R) ↦ span {g} ^ n) (ContinuousMap.ext fun _ ↦ rfl))
+          exact congrArg (fun g : C(X, R) ↦ span {g} ^ n)
+            (LocallyConstant.toContinuousMap_const π))
         (AdicCompletion.evalₐ _ n z) := by
   have := isAdicComplete_span_toContinuousMapAlgHom_const (X := X) hR
   -- Prove the statement for the image ideal, then replace it by the ideal of the constant `π`.
@@ -300,11 +289,11 @@ theorem mk_adicCompletionLocallyConstantEquiv [IsAdicComplete (span {π}) R]
       ∀ h : span {LocallyConstant.const X π} ^ n ≤ (J ^ n).comap f.toRingHom,
       Ideal.Quotient.mk (J ^ n) (adicCompletionLocallyConstantEquiv hR z) =
         Ideal.quotientMap (J ^ n) f.toRingHom h (AdicCompletion.evalₐ _ n z) from
-    H _ (by rw [toContinuousMapAlgHom_const]) _
+    H _ (congrArg (fun g : C(X, R) ↦ span {g}) (LocallyConstant.toContinuousMap_const π)) _
   rintro J rfl h
   rw [adicCompletionLocallyConstantEquiv, AlgEquiv.trans_apply]
-  refine (AdicCompletion.evalₐ_of _ n _).symm.trans ?_
-  refine (congrArg _ ((AdicCompletion.ofAlgEquiv _).apply_symm_apply _)).trans ?_
+  rw [AlgEquiv.symm_restrictScalars, AlgEquiv.restrictScalars_apply,
+    AdicCompletion.mk_ofAlgEquiv_symm]
   exact AdicCompletion.evalₐ_mapEquivOfSpanSingleton _ _ _ _ _ _
 
 end ContinuousMap

@@ -20,6 +20,10 @@ ones, for instance to extend the coefficients of measures on profinite spaces.
 
 `ContinuousMap.intCastLocallyConstant` casts integer-valued continuous functions to locally
 constant functions with values in any type with an integer cast.
+
+`LocallyConstant.toContinuousMap_const` identifies the constant locally constant function with the
+constant continuous function, and `ContinuousMap.C_mem_nonZeroDivisors` says that a constant
+function with a non-zero-divisor value is a non-zero-divisor.
 -/
 
 public section
@@ -71,5 +75,29 @@ def intCastLocallyConstant {X R : Type*} [TopologicalSpace X] [IntCast R]
 theorem intCastLocallyConstant_apply {X R : Type*} [TopologicalSpace X] [IntCast R]
     (f : C(X, ℤ)) (x : X) : f.intCastLocallyConstant (R := R) x = (f x : R) :=
   (rfl)
+
+end ContinuousMap
+
+namespace LocallyConstant
+
+/-- The constant locally constant function is the constant continuous function. -/
+@[simp]
+theorem toContinuousMap_const {X R : Type*} [TopologicalSpace X] [TopologicalSpace R]
+    [CommSemiring R] [IsTopologicalSemiring R] (r : R) :
+    (LocallyConstant.const X r).toContinuousMap = ContinuousMap.C r :=
+  ContinuousMap.ext fun _ ↦ (rfl)
+
+end LocallyConstant
+
+namespace ContinuousMap
+
+open scoped nonZeroDivisors
+
+/-- A constant function whose value is a non-zero-divisor is a non-zero-divisor. -/
+theorem C_mem_nonZeroDivisors {X R : Type*} [TopologicalSpace X] [TopologicalSpace R]
+    [CommSemiring R] [IsTopologicalSemiring R] {r : R} (hr : r ∈ R⁰) :
+    (ContinuousMap.C r : C(X, R)) ∈ C(X, R)⁰ :=
+  mem_nonZeroDivisors_iff_right.2 fun f hf ↦ ContinuousMap.ext fun x ↦
+    mem_nonZeroDivisors_iff_right.1 hr _ (by simpa using DFunLike.congr_fun hf x)
 
 end ContinuousMap

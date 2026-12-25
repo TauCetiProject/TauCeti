@@ -46,10 +46,7 @@ theorem isIntegralPerfectoid_continuousMap [IsAdicComplete (span {π}) R]
     simpa only [map_pow, map_natCast] using
       map_dvd (ContinuousMap.C : R →+* C(X, R)) h
   have := ContinuousMap.isAdicComplete_span_C_of_isAdic (X := X) hR
-  have hreg : (ContinuousMap.C π : C(X, R)) ∈ C(X, R)⁰ :=
-    mem_nonZeroDivisors_iff_right.2 fun f hf ↦ by
-      ext x
-      exact mem_nonZeroDivisors_iff_right.1 hπ _ (by simpa using DFunLike.congr_fun hf x)
+  have hreg := ContinuousMap.C_mem_nonZeroDivisors (X := X) hπ
   refine .of_bijective_frobeniusModPow (hdvd := hC) hreg
     ⟨(frobeniusModPow_injective_iff hC).2 fun f hf ↦ ?_,
       (frobeniusModPow_surjective_iff hC).2 fun f ↦ ?_⟩
