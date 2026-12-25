@@ -38,10 +38,8 @@ derivations of `R[X]`.
 ## Main results
 
 * `Derivation.map_polynomial_coe`: the chain rule `D p = p' • D X` for a polynomial `p`.
-* `Derivation.X_pow_dvd_apply` and `Derivation.apply_mem_span_X_pow`: a derivation of `R⟦X⟧` with
-  `D X` in `(X)` does not lower the order.
-* `PowerSeries.X_dvd_X_pow_smul_derivative_X`: the derivation `X ^ s • d⁄dX` with `s ≥ 1` has this
-  property.
+* `PowerSeries.X_dvd_X_pow_smul_derivative_X`: the derivation `X ^ s • d⁄dX` with `s ≥ 1` maps `X`
+  into `(X)`, so it does not lower the order (`Derivation.pow_dvd_apply`).
 * `PowerSeries.derivation_ext`: derivations of `R⟦X⟧` into an `X`-adically Hausdorff module that
   agree at `X` are equal.
 * `PowerSeries.mkDerivation`: the derivation `f ↦ f' • m` taking the value `m` at `X`.
@@ -65,26 +63,6 @@ theorem _root_.Derivation.map_polynomial_coe {R M : Type*} [CommSemiring R] [Add
     D (p : R⟦X⟧) = (Polynomial.derivative p : R⟦X⟧) • D X := by
   simpa only [Polynomial.aeval_def, algebraMap_eq, Polynomial.eval₂_C_X_eq_coe] using
     D.map_aeval p X
-
-/-- If `D X` is divisible by `X`, then the derivation `D` of `R⟦X⟧` does not lower the order: it
-maps multiples of `X ^ n` to multiples of `X ^ n`. -/
-theorem _root_.Derivation.X_pow_dvd_apply {k R : Type*} [CommSemiring k] [CommSemiring R]
-    [Algebra k R] {D : Derivation k R⟦X⟧ R⟦X⟧} (hX : X ∣ D X) {n : ℕ} {f : R⟦X⟧}
-    (hf : X ^ n ∣ f) : X ^ n ∣ D f := by
-  obtain ⟨f, rfl⟩ := hf
-  rw [D.leibniz, D.leibniz_pow]
-  refine dvd_add (dvd_mul_right _ _) (Dvd.dvd.mul_left ?_ _)
-  rcases n with _ | n
-  · simp
-  · rw [Nat.add_sub_cancel, pow_succ, smul_eq_mul, nsmul_eq_mul]
-    exact (mul_dvd_mul_left _ hX).mul_left _
-
-/-- If `D X` is divisible by `X`, then the derivation `D` of `R⟦X⟧` maps every ideal `(X ^ n)` into
-itself. -/
-theorem _root_.Derivation.apply_mem_span_X_pow {k R : Type*} [CommSemiring k] [CommSemiring R]
-    [Algebra k R] {D : Derivation k R⟦X⟧ R⟦X⟧} (hX : X ∣ D X) {n : ℕ} {f : R⟦X⟧}
-    (hf : f ∈ Ideal.span {(X : R⟦X⟧) ^ n}) : D f ∈ Ideal.span {(X : R⟦X⟧) ^ n} :=
-  Ideal.mem_span_singleton.2 (D.X_pow_dvd_apply hX (Ideal.mem_span_singleton.1 hf))
 
 /-- For `s ≥ 1` the derivation `X ^ s • d⁄dX` of `R⟦X⟧` maps `X` into `(X)`. -/
 theorem X_dvd_X_pow_smul_derivative_X {k R : Type*} [CommSemiring k] [CommSemiring R] [Algebra k R]

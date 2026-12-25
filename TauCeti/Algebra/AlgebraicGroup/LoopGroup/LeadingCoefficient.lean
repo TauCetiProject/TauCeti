@@ -18,7 +18,7 @@ import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.Sl2.DrinfeldSokolov
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.RingTheory.AdicCompletion.Finite
-import TauCeti.RingTheory.PowerSeries.Derivation.Basic
+import TauCeti.RingTheory.Derivation.Ideal
 
 /-!
 # Gauging a connection to its leading coefficient
@@ -32,11 +32,12 @@ gauge action of positive loops can be studied on power series, for the derivatio
 
 Let `f = A(0)` be the leading coefficient. If `s ≥ 1`, then `exp (t ^ n x)`, with `n ≥ 1` and `x`
 constant, fixes the coefficients of `A` below `t ^ n`. It adds `⁅x, f⁆` to the coefficient of
-`t ^ n` if `s ≥ 2`, and `⁅x, f⁆ - n x` if `s = 1`. Let `W` be a subspace of `𝔤` such that every
-element of `𝔤` can be moved into `W` by adding such a term. Then the coefficients of `A` can be
-moved into `W` one after the other by gauge transformations `exp (t x₁)`, `exp (t ^ 2 x₂)`, …. The
-product `⋯ exp (t ^ 2 x₂) exp (t x₁)` converges `t`-adically to a point of the congruence subgroup
-`K_1`, which carries `A` into `f + W ⊗ R⟦t⟧`.
+`t ^ n` if `s ≥ 2`, and `⁅x, f⁆ - n x` if `s = 1`. The exponential needs `R` to be a `ℚ`-algebra,
+which is assumed from here on; it is automatic if `k` is a field of characteristic zero. Let `W` be
+a subspace of `𝔤` such that every element of `𝔤` can be moved into `W` by adding such a term. Then
+the coefficients of `A` can be moved into `W` one after the other by gauge transformations
+`exp (t x₁)`, `exp (t ^ 2 x₂)`, …. The product `⋯ exp (t ^ 2 x₂) exp (t x₁)` converges `t`-adically
+to a point of the congruence subgroup `K_1`, which carries `A` into `f + W ⊗ R⟦t⟧`.
 
 For `s ≥ 2` the condition on `W` is `𝔤 = ⁅f, 𝔤⁆ + W`
 (`Derivation.exists_mem_congruenceSubgroup_pointGauge_sub_mem_baseChange`). For `s = 1` this is not
@@ -124,7 +125,7 @@ private theorem exists_pointGauge_sub_eq_pow_succ_smul [Algebra ℚ R] {Q : Type
   obtain ⟨z, hz⟩ := (mem_congruenceTangent_span_singleton_iff X_pow_mul_injective).1
     (D.pointGauge_sub_sub_mem_congruenceTangent (J := Ideal.span {(X : R⟦X⟧) ^ (n + 1)})
       (by rwa [Ideal.span_singleton_mul_span_singleton, ← pow_add, ← two_mul])
-      (fun _ ↦ D.apply_mem_span_X_pow ⟨u, hX⟩) (fun _ ↦ D.apply_mem_span_X_pow ⟨u, hX⟩)
+      (fun _ ↦ D.apply_mem_span_pow ⟨u, hX⟩) (fun _ ↦ D.apply_mem_span_pow ⟨u, hX⟩)
       g.property hd
       (fun h ↦ hle (Ideal.mem_span_singleton.2
         (X_pow_dvd_congruenceLoopExpEquiv_apply_sub hn _ h))) A)
@@ -161,7 +162,7 @@ private theorem map_pointGauge_eq_of_forall_mul_inv_mem {Q : Type*} [AddCommGrou
   refine sub_eq_zero.1 (IsHausdorff.haus ‹_› _ fun n ↦ ?_)
   obtain ⟨y, hy⟩ := hp n
   obtain ⟨z, hz⟩ := (mem_congruenceTangent_span_singleton_iff X_pow_mul_injective).1
-    (D.pointGauge_sub_mem_congruenceTangent (fun _ ↦ D.apply_mem_span_X_pow hX) (hg n)
+    (D.pointGauge_sub_mem_congruenceTangent (fun _ ↦ D.apply_mem_span_pow hX) (hg n)
       (D.pointGauge (p n) A))
   rw [← D.pointGauge_mul, inv_mul_cancel_right] at hz
   rw [SModEq.zero, Ideal.span_singleton_pow, ← map_sub,
@@ -170,13 +171,13 @@ private theorem map_pointGauge_eq_of_forall_mul_inv_mem {Q : Type*} [AddCommGrou
   exact add_mem (Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) trivial)
     (Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) trivial)
 
-/-- **Successive approximation by gauge transformations.** Let `D` be a derivation of `R⟦X⟧` with
-`D X = X * u`. Let `φ` be an `R⟦X⟧`-linear map from the tangent vectors to an `X`-adically separated
-module. Suppose that for every `n ≥ 1` and every tangent vector `y` there is an `x` such that
-`φ (y + ⁅x, A₀⁆ - x′ - n u x)` is `X` times the image under `φ` of some tangent vector, where `x′`
-is the derivative of `x` along `D`.
-If `A` agrees with `A₀` modulo `X`, then some `g` in the congruence subgroup `K_1` carries `D + A`
-to a connection whose form has the same image under `φ` as `A₀`. -/
+/-- **Successive approximation by gauge transformations.** Let `R` be a `ℚ`-algebra, and let `D` be
+a derivation of `R⟦X⟧` with `D X = X * u`. Let `φ` be an `R⟦X⟧`-linear map from the tangent vectors
+to an `X`-adically separated module. Suppose that for every `n ≥ 1` and every tangent vector `y`
+there is an `x` such that `φ (y + ⁅x, A₀⁆ - x′ - n u x)` is `X` times the image under `φ` of some
+tangent vector, where `x′` is the derivative of `x` along `D`. If `A` agrees with `A₀` modulo `X`,
+then some `g` in the congruence subgroup `K_1` carries `D + A` to a connection whose form has the
+same image under `φ` as `A₀`. -/
 theorem exists_mem_congruenceSubgroup_map_pointGauge_eq [Algebra ℚ R] {Q : Type*}
     [AddCommGroup Q] [Module R⟦X⟧ Q] [IsHausdorff (Ideal.span {(X : R⟦X⟧)}) Q]
     (φ : 𝔏 →ₗ[R⟦X⟧] Q) {u : R⟦X⟧} (hX : D X = X * u) {A₀ : 𝔏}
@@ -185,7 +186,7 @@ theorem exists_mem_congruenceSubgroup_map_pointGauge_eq [Algebra ℚ R] {Q : Typ
     (hA : A - A₀ ∈ congruenceTangent k H (Ideal.span {(X : R⟦X⟧)})) :
     ∃ g ∈ congruenceSubgroup k H (Ideal.span {(X : R⟦X⟧)}), φ (D.pointGauge g A) = φ A₀ := by
   have hD1 (b : R⟦X⟧) (hb : b ∈ Ideal.span {(X : R⟦X⟧)}) : D b ∈ Ideal.span {(X : R⟦X⟧)} := by
-    simpa using D.apply_mem_span_X_pow ⟨u, hX⟩ (n := 1) (by simpa using hb)
+    simpa using D.apply_mem_span_pow ⟨u, hX⟩ (n := 1) (by simpa using hb)
   let P (n : ℕ) (p : WithConv (H →ₐ[k] R⟦X⟧)) : Prop :=
     p ∈ congruenceSubgroup k H (Ideal.span {(X : R⟦X⟧)}) ∧
       ∃ y, φ (D.pointGauge p A - A₀) = (X : R⟦X⟧) ^ (n + 1) • φ y
@@ -256,10 +257,11 @@ private theorem exists_pointGauge_sub_mem_baseChange_of_forall [Algebra ℚ R]
   refine ⟨g, hg, ?_⟩
   rwa [← sub_eq_zero, ← map_sub, hφ, map_sub, LinearEquiv.symm_apply_apply] at h
 
-/-- **Reduction to a transverse subspace.** Let `W` be a subspace of the Lie algebra `𝔤` of `G` with
-`𝔤 = ⁅f, 𝔤⁆ + W`, and let `D` have values in `(X)` with `D X` in `(X ^ 2)`. If the connection form
-`A` has leading coefficient `f`, then some `g` in the congruence subgroup `K_1` carries `D + A` into
-`D + f + W ⊗ R⟦X⟧`. The hypothesis on `𝔤 ⧸ W` holds over a field. -/
+/-- **Reduction to a transverse subspace.** Let `R` be a `ℚ`-algebra. Let `W` be a subspace of the
+Lie algebra `𝔤` of `G` with `𝔤 = ⁅f, 𝔤⁆ + W`, and let `D` have values in `(X)` with `D X` in
+`(X ^ 2)`. If the connection form `A` has leading coefficient `f`, then some `g` in the congruence
+subgroup `K_1` carries `D + A` into `D + f + W ⊗ R⟦X⟧`. If `k` is a field, then `𝔤 ⧸ W` is
+automatically projective, as is the cotangent space. -/
 theorem exists_mem_congruenceSubgroup_pointGauge_sub_mem_baseChange [Algebra ℚ R]
     [Module.Finite k (Bialgebra.CotangentSpace k H)]
     [Module.Projective k (Bialgebra.CotangentSpace k H)]
@@ -393,10 +395,10 @@ local notation "𝔏" => Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)
 variable [IsAlgClosed k] [Algebra.FiniteType k H]
   [IsKilling k (Module.Dual k (Bialgebra.CotangentSpace k H))]
 
-/-- **Regular nilpotent leading coefficients.** Let the Lie algebra of `G` have nondegenerate
-Killing form over an algebraically closed field of characteristic zero, and let `(h, e, f)` be an
-`sl₂` triple with `f` regular. If the leading coefficient of `A` is `1 ⊗ x` with `x` in the Lie
-algebra of `G` regular nilpotent, then some positive loop `g` carries `D + A` into
+/-- **Regular nilpotent leading coefficients.** Let `G` be of finite type over an algebraically
+closed field of characteristic zero, with nondegenerate Killing form on its Lie algebra, and let
+`(h, e, f)` be an `sl₂` triple with `f` regular. If the leading coefficient of `A` is `1 ⊗ x` with
+`x` in the Lie algebra of `G` regular nilpotent, then some positive loop `g` carries `D + A` into
 `D + f + ker (ad e) ⊗ R⟦X⟧`. -/
 theorem _root_.IsSl2Triple.exists_pointGauge_sub_mem_ker_ad_e_of_isCentralizerRegular
     {h e f : 𝔤} (t : IsSl2Triple h e f) (hf : IsCentralizerRegular k f)
@@ -411,12 +413,12 @@ theorem _root_.IsSl2Triple.exists_pointGauge_sub_mem_ker_ad_e_of_isCentralizerRe
   exact t.exists_pointGauge_sub_mem_ker_ad_e_of_mk_eq_mk hX
     (Comodule.VectorOrbit.mk_eq_mk_of_isCentralizerRegular hx hfn hxr hf) hA
 
-/-- **Regular nilpotent leading coefficients and the Borel subalgebra.** Let the Lie algebra of `G`
-have nondegenerate Killing form over an algebraically closed field of characteristic zero, and let
-`(2ρ^∨, e, f)` be a principal `sl₂` triple for a Cartan subalgebra `𝔥` and a base `b`. If the
-leading coefficient of `A` is `1 ⊗ x` with `x` in the Lie algebra of `G` regular nilpotent, then
-some positive loop `g` carries `D + A` into `D + f + 𝔟 ⊗ R⟦X⟧`, where `𝔟` is the Borel subalgebra
-of `b`. -/
+/-- **Regular nilpotent leading coefficients and the Borel subalgebra.** Let `G` be of finite type
+over an algebraically closed field of characteristic zero, with nondegenerate Killing form on its
+Lie algebra, and let `(2ρ^∨, e, f)` be a principal `sl₂` triple for a Cartan subalgebra `𝔥` and a
+base `b`. If the leading coefficient of `A` is `1 ⊗ x` with `x` in the Lie algebra of `G` regular
+nilpotent, then some positive loop `g` carries `D + A` into `D + f + 𝔟 ⊗ R⟦X⟧`, where `𝔟` is the
+Borel subalgebra of `b`. -/
 theorem _root_.IsSl2Triple.exists_pointGauge_sub_mem_borelSubalgebra_of_isCentralizerRegular
     {𝔥 : LieSubalgebra k 𝔤} [𝔥.IsCartanSubalgebra] {b : (IsKilling.rootSystem 𝔥).Base} {e f : 𝔤}
     (t : IsSl2Triple ((twoWeylVector (IsKilling.rootSystem 𝔥).flip b.flip : 𝔥) : 𝔤) e f)

@@ -31,9 +31,9 @@ there is no pole, the connection can be carried to `d/dt + f`, and the same stat
 
 With positive loops instead of points of `K_1`, the leading coefficient can be any element `x` of
 the `G(k)`-orbit of `f` in the Lie algebra `𝔤` of `G`, regarded as the constant element `1 ⊗ x` of
-`𝔤 ⊗ R` (`IsSl2Triple.exists_hasOperSymbol_pointGauge_of_mk_eq_mk`). When `𝔤` has nondegenerate
-Killing form, `k` is algebraically closed and `f` is regular, every regular nilpotent element of `𝔤`
-lies in this orbit, so `x` can be any of them
+`𝔤 ⊗ R` (`IsSl2Triple.exists_hasOperSymbol_pointGauge_of_mk_eq_mk`). When `G` is of finite type,
+`𝔤` has nondegenerate Killing form, `k` is algebraically closed and `f` is regular, every regular
+nilpotent element of `𝔤` lies in this orbit, so `x` can be any of them
 (`IsSl2Triple.exists_hasOperSymbol_pointGauge_of_isCentralizerRegular`). For a split semisimple
 group `G` with its maximal torus and root datum, `f` is the nilnegative element of a principal `sl₂`
 triple, which is regular. The regularity of `f` is a hypothesis here, because `π` and `P` are
@@ -232,12 +232,12 @@ variable [IsAlgClosed k] [Algebra.FiniteType k H]
   {e : ∀ i : b.support,
     k ≃ₗ[k] Derivation.adjointWeightSpace π (Multiplicative.ofAdd (-(P.root i)))}
 
-/-- **Regular nilpotent leading coefficient.** Let the Lie algebra of `G` have nondegenerate Killing
-form over an algebraically closed field of characteristic zero, and let `(2ρ^∨, e₀, f)` be an `sl₂`
-triple in it, where `f = ∑ᵢ fᵢ` is regular. If the leading coefficient of a connection
-`d/dX + X ^ (-s) A` on the punctured disc is `A(0) = 1 ⊗ x` with `x` in the Lie algebra of `G`
-regular nilpotent, then some positive loop `g` carries the connection to an oper whose symbol is
-`X ^ (-s)` at every simple root. The order `s` of the pole is arbitrary. -/
+/-- **Regular nilpotent leading coefficient.** Let `G` be of finite type over an algebraically
+closed field of characteristic zero, with nondegenerate Killing form on its Lie algebra, and let
+`(2ρ^∨, e₀, f)` be an `sl₂` triple in the Lie algebra, where `f = ∑ᵢ fᵢ` is regular. If the leading
+coefficient of a connection `d/dX + X ^ (-s) A` on the punctured disc is `A(0) = 1 ⊗ x` with `x` in
+the Lie algebra of `G` regular nilpotent, then some positive loop `g` carries the connection to an
+oper whose symbol is `X ^ (-s)` at every simple root. The order `s` of the pole is arbitrary. -/
 theorem _root_.IsSl2Triple.exists_hasOperSymbol_pointGauge_of_isCentralizerRegular {e₀ : 𝔤}
     (t : IsSl2Triple ((cotangentDualLieEquiv (R := k) (H := H)).symm
       (derivationComp (B := k) (π.cocharacter (P.twoWeylCocharacter b))
