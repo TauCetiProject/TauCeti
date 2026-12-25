@@ -9,8 +9,6 @@ public import Mathlib.Algebra.Lie.Killing
 public import TauCeti.Algebra.Lie.AdjointAction.AdjointGroup
 public import TauCeti.Geometry.Lie.Adjoint.Derivation
 public import TauCeti.Topology.Algebra.Lie.Automorphism
-import Mathlib.Topology.Algebra.Group.OpenMapping
-import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Algebra.Lie.CartanInvolution.AdjointGroup
 import TauCeti.Algebra.Lie.Killing.Perfect
 import TauCeti.Geometry.Lie.Adjoint.Compact
@@ -21,6 +19,7 @@ import TauCeti.Geometry.Lie.Exponential.Generation
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Lie.UniversalCover.Compact
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
+import TauCeti.Topology.Algebra.Group.Strict
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.SigmaCompact
 
 /-!
@@ -32,16 +31,19 @@ image of its exponential map. So the formula `Ad (lieExp X) = e^{ad X}` shows th
 adjoint representation `Ad : G → Aut(𝔤)` is `Int(𝔤)`.
 
 `Ad` is continuous for the topology of `Aut(𝔤)` as a subgroup of `GL(𝔤)`. When the Killing form of
-`𝔤` is nondegenerate, `Int(𝔤)` is the identity component of `Aut(𝔤)`, hence closed and locally
-compact, and the open mapping theorem for the σ-compact group `G` shows that `Ad : G → Int(𝔤)` is
-open. Its kernel is the centre `Z(G)` (`TauCeti.Lie.mem_center_iff_forall_Ad_apply_eq_self`).
+`𝔤` is nondegenerate, `Int(𝔤)` is the identity component of `Aut(𝔤)`, hence open, and `Ad` is an
+open map to `Aut(𝔤)`, whether or not `G` is connected. Indeed a σ-compact open subgroup `U` of `G`
+contains the exponentials, so `Ad(U)` contains `Int(𝔤)` and is an open, hence closed, subgroup of
+`Aut(𝔤)`; the open mapping theorem for homomorphisms with closed range
+(`MonoidHom.isStrictMap_of_sigmaCompact_of_isClosed_range`) then shows that `Ad` is open on `U`. The
+kernel of `Ad` is the centre `Z(G)` (`TauCeti.Lie.mem_center_iff_forall_Ad_apply_eq_self`).
 
 This gives the group form of the compactness criterion for semisimple Lie algebras: **a connected
 Lie group whose Killing form is negative definite is compact**, whatever its centre. Indeed
 `Int(𝔤)` is then compact, so `G ⧸ Z(G)` is compact, and a connected Lie group with perfect,
 centreless Lie algebra and compact quotient by a central subgroup is compact
-(`Subgroup.compactSpace_of_le_center_of_derivedSeries_one_eq_top`, which rests on Weyl's theorem
-that the universal covering group of a compact semisimple Lie group is compact). Conversely the
+(`Subgroup.compactSpace_of_le_center_of_derivedSeries_one_eq_top`, proved by the same argument as
+Weyl's theorem: such a group has no nonzero continuous homomorphism to `ℝ`). Conversely the
 Killing form of a compact Lie group is negative semidefinite with radical the centre, so a connected
 Lie group with semisimple Lie algebra is compact exactly when its Killing form is negative
 definite. Connectedness is needed: `ℤ × SU(2)` has the Lie algebra `𝔰𝔲(2)`, with negative definite
@@ -50,8 +52,8 @@ Killing form, and is not compact.
 ## Main results
 
 * `TauCeti.Lie.range_Ad_eq_adjointGroup`: the image of `Ad` is `Int(𝔤)` for a connected Lie group.
-* `TauCeti.Lie.isOpenMap_rangeRestrict_Ad`: `Ad : G → Int(𝔤)` is open for a connected `G` whose Lie
-  algebra has nondegenerate Killing form.
+* `TauCeti.Lie.isOpenMap_Ad`, `TauCeti.Lie.isOpenMap_rangeRestrict_Ad`: `Ad` is open, to `Aut(𝔤)`
+  and onto its image, when the Killing form of `𝔤` is nondegenerate.
 * `TauCeti.Lie.compactSpace_of_killingForm_neg`: a connected Lie group whose Killing form is
   negative definite is compact.
 * `TauCeti.Lie.compactSpace_iff_killingForm_neg`: a connected Lie group with semisimple Lie algebra
@@ -97,27 +99,52 @@ theorem range_Ad_eq_adjointGroup [PreconnectedSpace G] :
 
 /-! ### Openness of `Ad` -/
 
-/-- `Ad` is continuous as a map to its range. -/
-private theorem continuous_rangeRestrict_Ad : Continuous (Ad (I := I) (G := G)).rangeRestrict :=
-  continuous_induced_rng.mpr continuous_Ad
-
-/-- **The adjoint representation of a connected Lie group is an open map onto the adjoint group**
-when the Killing form of the Lie algebra is nondegenerate. -/
-theorem isOpenMap_rangeRestrict_Ad [ConnectedSpace G]
-    [IsKilling ℝ (LeftInvariantDerivation I G)] :
-    IsOpenMap (Ad (I := I) (G := G)).rangeRestrict := by
+/-- **The adjoint representation of a Lie group is an open map to the automorphism group** of its
+Lie algebra when the Killing form of the Lie algebra is nondegenerate. -/
+theorem isOpenMap_Ad [IsKilling ℝ (LeftInvariantDerivation I G)] :
+    IsOpenMap (Ad (I := I) (G := G)) := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : LocallyCompactSpace H := I.locallyCompactSpace
   have : LocallyCompactSpace G := ChartedSpace.locallyCompactSpace H G
-  have : SigmaCompactSpace G := IsTopologicalGroup.sigmaCompactSpace_of_preconnectedSpace
-  have hclosed : IsClosed ((Ad (I := I) (G := G)).range :
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  -- `Int(𝔤)` is the identity component of `Aut(𝔤)`, which contains the exponentials of all
+  -- derivations, a neighbourhood of `1`; so it is open.
+  have hopen : IsOpen (adjointGroup ℝ (LeftInvariantDerivation I G) :
       Set (LeftInvariantDerivation I G ≃ₗ⁅ℝ⁆ LeftInvariantDerivation I G)) := by
-    rw [range_Ad_eq_adjointGroup]
-    exact isClosed_adjointGroup _
-  have : LocallyCompactSpace (Ad (I := I) (G := G)).range :=
-    hclosed.isClosedEmbedding_subtypeVal.locallyCompactSpace
-  exact MonoidHom.isOpenMap_of_sigmaCompact _ (MonoidHom.rangeRestrict_surjective _)
-    continuous_rangeRestrict_Ad
+    refine Subgroup.isOpen_of_mem_nhds _ (Filter.mem_of_superset
+      (LieDerivation.range_normedExp_mem_nhds_one _) ?_)
+    rw [adjointGroup_eq_connectedComponentOfOne,
+      ← LieDerivation.closure_range_normedExp_eq_connectedComponentOfOne]
+    exact Subgroup.subset_closure
+  -- Restrict `Ad` to a σ-compact open subgroup `U`. Its image contains the exponentials
+  -- `Ad (lieExp X) = e^{ad X}`, hence `Int(𝔤)`, so it is an open, hence closed, subgroup, and the
+  -- open mapping theorem applies.
+  obtain ⟨U, -, hU⟩ := isSigmaCompact_empty.exists_openSubgroup (G := G)
+  have : SigmaCompactSpace U := isSigmaCompact_iff_sigmaCompactSpace.mp hU
+  set f := (Ad (I := I) (G := G)).comp (U : Subgroup G).subtype
+  have hrange : IsOpen (f.range : Set (LeftInvariantDerivation I G ≃ₗ⁅ℝ⁆
+      LeftInvariantDerivation I G)) := by
+    refine Subgroup.isOpen_mono (adjointGroup_le_iff.mpr fun X ↦
+      ⟨⟨lieExp X, ?_⟩, X.Ad_lieExp_eq_normedExp⟩) hopen
+    exact Subgroup.connectedComponentOfOne_le_of_isOpen U.isOpen
+      (lieExp_mem_connectedComponent_one X)
+  have hclosed : IsClosed (Set.range f) := by
+    simpa only [MonoidHom.coe_range] using f.range.isClosed_of_isOpen hrange
+  have hf : IsOpenMap f := f.coe_comp_rangeRestrict ▸ hrange.isOpenMap_subtypeVal.comp
+    (MonoidHom.isStrictMap_iff_isOpenQuotientMap_rangeRestrict.mp
+      (MonoidHom.isStrictMap_of_sigmaCompact_of_isClosed_range (f := f)
+        (continuous_Ad.comp continuous_subtypeVal) hclosed)).isOpenMap
+  refine IsTopologicalGroup.isOpenMap_iff_nhds_one.mpr ?_
+  have h := hf.nhds_le 1
+  simp only [map_one, f, MonoidHom.coe_comp, Subgroup.coe_subtype, ← Filter.map_map] at h
+  exact h.trans_eq (congrArg _ (map_nhds_subtypeVal_eq_nhds U.one_mem
+    (U.isOpen.mem_nhds U.one_mem)))
+
+/-- `Ad` is an open map onto its image when the Killing form of the Lie algebra is
+nondegenerate. -/
+theorem isOpenMap_rangeRestrict_Ad [IsKilling ℝ (LeftInvariantDerivation I G)] :
+    IsOpenMap (Ad (I := I) (G := G)).rangeRestrict :=
+  isOpenMap_Ad.subtype_mk _
 
 /-! ### Compactness -/
 
@@ -133,7 +160,7 @@ theorem compactSpace_of_killingForm_neg [ConnectedSpace G]
     rw [range_Ad_eq_adjointGroup]
     exact isCompact_adjointGroup_of_killingForm_neg h
   have : CompactSpace (G ⧸ (Ad (I := I) (G := G)).rangeRestrict.ker) :=
-    MonoidHom.compactSpace_quotient_ker_of_isOpenMap _ continuous_rangeRestrict_Ad
+    MonoidHom.compactSpace_quotient_ker_of_isOpenMap _ (continuous_Ad.subtype_mk _)
       isOpenMap_rangeRestrict_Ad
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   refine Subgroup.compactSpace_of_le_center_of_derivedSeries_one_eq_top
