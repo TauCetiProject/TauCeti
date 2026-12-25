@@ -16,6 +16,7 @@ import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Stein.Bounds
 import TauCeti.Probability.Distributions.Gaussian.Stein.Derivative
 import TauCeti.Probability.Distributions.Gaussian.Stein.SecondDerivative
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # The Wasserstein distance to the standard normal law through the Stein class
@@ -48,6 +49,8 @@ against `μ` are controlled by the supremum, while they increase to `∫ |x| dμ
 * `TauCeti.Probability.integrable_deriv_comp_of_mem_steinClass`,
   `TauCeti.Probability.integrable_mul_comp_of_mem_steinClass`: for `f` in the Stein class,
   `f′(Y)` is integrable for a finite measure, and `X f(Y)` is integrable for integrable `X`.
+* `TauCeti.Probability.abs_integral_deriv_mul_sub_le_of_mem_steinClass`: for `f` in the Stein
+  class, `|E[f′(W) (E Y - Y)]| ≤ √(2/π) √(Var Y)`.
 * `TauCeti.Probability.steinSolution_mem_steinClass`: the Stein solution of a `1`-Lipschitz test
   function lies in the Stein class.
 * `TauCeti.Probability.abs_sub_sub_mul_deriv_le_of_mem_steinClass`: Taylor's formula on the Stein
@@ -58,6 +61,9 @@ against `μ` are controlled by the supremum, while they increase to `∫ |x| dμ
   moment, the supremum of the Stein operator over the Stein class is infinite.
 * `TauCeti.Probability.wassersteinEDist_le_iSup_steinClass`: for every probability measure `μ`
   on `ℝ`, `W₁(μ, γ) ≤ ⨆ f ∈ steinClass, |∫ (f′(x) - x f(x)) dμ(x)|`.
+* `TauCeti.Probability.wassersteinEDist_map_le_of_abs_integral_stein_le`: the same bound for the
+  law of a random variable `W`, `W₁(law of W, γ) ≤ C` once `|E[f′(W) - W f(W)]| ≤ C` on the
+  Stein class.
 
 ## Implementation notes
 
@@ -133,6 +139,29 @@ theorem integrable_mul_comp_of_mem_steinClass {Ω : Type*} {mΩ : MeasurableSpac
   obtain ⟨hfd, hf1, -, -⟩ := mem_steinClass.1 hf
   exact hX.mul_bdd (hfd.continuous.comp_aestronglyMeasurable hY.aestronglyMeasurable)
     (.of_forall fun ω => (Real.norm_eq_abs _).trans_le (hf1 _))
+
+/-- **The variance term of Stein's method.** For `f` in the Stein class and a square-integrable
+`Y`, `|E[f′(W) (E Y - Y)]| ≤ √(2/π) √(Var Y)`, since `|f′| ≤ √(2/π)` and the mean absolute
+deviation of `Y` is at most its standard deviation. -/
+theorem abs_integral_deriv_mul_sub_le_of_mem_steinClass {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} [IsProbabilityMeasure P] {f : ℝ → ℝ} (hf : f ∈ steinClass) (W : Ω → ℝ)
+    {Y : Ω → ℝ} (hY : MemLp Y 2 P) :
+    |∫ ω, deriv f (W ω) * (P[Y] - Y ω) ∂P| ≤ √(2 / π) * √(variance Y P) := by
+  obtain ⟨-, -, hd, -⟩ := mem_steinClass.1 hf
+  have hA : Integrable (fun ω => |Y ω - P[Y]|) P :=
+    ((hY.integrable one_le_two).sub (integrable_const _)).abs
+  calc |∫ ω, deriv f (W ω) * (P[Y] - Y ω) ∂P|
+      ≤ ∫ ω, |deriv f (W ω) * (P[Y] - Y ω)| ∂P := abs_integral_le_integral_abs
+    _ ≤ ∫ ω, √(2 / π) * |Y ω - P[Y]| ∂P := by
+      refine integral_mono_of_nonneg (.of_forall fun ω => abs_nonneg _) (hA.const_mul _)
+        (.of_forall fun ω => ?_)
+      simp only [abs_mul]
+      rw [abs_sub_comm]
+      exact mul_le_mul_of_nonneg_right (hd _) (abs_nonneg _)
+    _ = √(2 / π) * ∫ ω, |Y ω - P[Y]| ∂P := integral_const_mul _ _
+    _ ≤ √(2 / π) * √(variance Y P) := by
+      gcongr
+      exact integral_abs_sub_integral_le_sqrt_variance hY
 
 /-- The Stein solution of a `1`-Lipschitz test function lies in the Stein class. See Ross,
 Lemma 2.5, and Daly, (1.6) and Theorem 1.1. -/
@@ -258,5 +287,20 @@ theorem wassersteinEDist_le_iSup_steinClass (μ : Measure ℝ) [IsProbabilityMea
       ofReal_integral_sub_integral_le_iSup_steinClass hh (hμ.integrable_of_lipschitzWith hh)
   · rw [iSup_steinClass_eq_top_of_not_hasFiniteMoment hμ]
     exact le_top
+
+/-- **The Wasserstein distance from the law of a random variable to the standard normal law.**
+If `|E[f′(W) - W f(W)]| ≤ C` for every `f` in the Stein class, then the law of `W` is within `C`
+of the standard normal law in the `1`-Wasserstein distance. This is the form in which
+`wassersteinEDist_le_iSup_steinClass` is applied to a random variable. -/
+theorem wassersteinEDist_map_le_of_abs_integral_stein_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} [IsProbabilityMeasure P] {W : Ω → ℝ} (hW : AEMeasurable W P) {C : ℝ}
+    (h : ∀ f ∈ steinClass, |∫ ω, (deriv f (W ω) - W ω * f (W ω)) ∂P| ≤ C) :
+    wassersteinEDist 1 (P.map W) (gaussianReal 0 1) ≤ ENNReal.ofReal C := by
+  refine (wassersteinEDist_le_iSup_steinClass _).trans (iSup₂_le fun f hf => ?_)
+  obtain ⟨hfd, -, -, hL⟩ := mem_steinClass.1 hf
+  have hcont : Continuous fun x => deriv f x - x * f x :=
+    hL.continuous.sub (continuous_id.mul hfd.continuous)
+  rw [integral_map hW hcont.aestronglyMeasurable, Real.eNorm_eq_ofReal_abs]
+  exact ENNReal.ofReal_le_ofReal (h f hf)
 
 end TauCeti.Probability
