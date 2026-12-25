@@ -19,9 +19,11 @@ import TauCeti.MeasureTheory.Function.MemLpLoc.NormPow
 
 Let `f : M → N` be a map in `W^{1,p}_loc(M, N)` with weak differential `Df`
 (`TauCeti.HasWeakMFDerivMap`), where `M` is modelled on a finite-dimensional space and `N` on a
-Banach space, and let `ω` be a continuous `k`-form on `N` with values in a real normed space. The
-pullback `f^♯ω` is the rough form `TauCeti.RoughForm.pullbackAlong f Df ω` on `M`, with value
-`ω (f x) (Df x v₁, …, Df x v_k)` at `x`. This file proves its almost-everywhere properties.
+real normed space, and let `ω` be a continuous `k`-form on `N` with values in a real normed space.
+The pullback `f^♯ω` is the rough form `TauCeti.RoughForm.pullbackAlong f Df ω` on `M`, with value
+`ω (f x) (Df x v₁, …, Df x v_k)` at `x`. This file proves its almost-everywhere properties. The
+model space of `N` is not assumed complete: for nonempty `M`, this follows from the existence of a
+weak differential.
 
 ## Main results
 
@@ -78,9 +80,13 @@ theorem HasWeakMFDerivMap.pullbackAlong_ae_eq (h : HasWeakMFDerivMap I J f Df)
 
 /-- **`C¹` maps.** For a `C¹` map `f`, the pullback along a weak differential is almost everywhere
 the pullback `TauCeti.mpullback` along `f`. -/
-theorem HasWeakMFDerivMap.pullbackAlong_ae_eq_mpullback [CompleteSpace E']
-    (h : HasWeakMFDerivMap I J f Df) (hf : ContMDiff I J 1 f) (ω : RoughForm J N F k) :
+theorem HasWeakMFDerivMap.pullbackAlong_ae_eq_mpullback (h : HasWeakMFDerivMap I J f Df)
+    (hf : ContMDiff I J 1 f) (ω : RoughForm J N F k) :
     ∀ᶠ x in Manifold.ae I M, RoughForm.pullbackAlong f Df ω x = mpullback I J f ω x := by
+  rcases isEmpty_or_nonempty M with hM | ⟨⟨a⟩⟩
+  · exact .of_forall isEmptyElim
+  -- A weak derivative has a complete codomain.
+  have := (hasWeakMFDerivMap_iff.1 h a).completeSpace
   simpa only [RoughForm.pullbackAlong_mfderiv] using
     h.pullbackAlong_ae_eq hf.hasWeakMFDerivMap_mfderiv hf.continuous ω
 
@@ -93,24 +99,30 @@ variable [I.Boundaryless]
 /-- **Postcomposition.** If `Df` is a weak differential of the continuous map `f`, `g` is `C^n`,
 `1 ≤ n`, and `D` is a weak differential of `g ∘ f`, then `(g ∘ f)^♯ω = f^♯(g^*ω)` almost
 everywhere. -/
-theorem HasWeakMFDerivMap.pullbackAlong_comp_ae_eq [CompleteSpace E''] [K.Boundaryless]
-    [IsManifold K 1 P] {g : N → P} {n : WithTop ℕ∞}
+theorem HasWeakMFDerivMap.pullbackAlong_comp_ae_eq [K.Boundaryless] [IsManifold K 1 P]
+    {g : N → P} {n : WithTop ℕ∞}
     {D : (x : M) → TangentSpace I x →L[ℝ] TangentSpace K ((g ∘ f) x)}
     (hD : HasWeakMFDerivMap I K (g ∘ f) D) (h : HasWeakMFDerivMap I J f Df) (hf : Continuous f)
     (hg : ContMDiff J K n g) (hn : 1 ≤ n) (ω : RoughForm K P F k) :
     ∀ᶠ x in Manifold.ae I M, RoughForm.pullbackAlong (g ∘ f) D ω x =
       RoughForm.pullbackAlong f Df (mpullback J K g ω) x := by
+  rcases isEmpty_or_nonempty M with hM | ⟨⟨a⟩⟩
+  · exact .of_forall isEmptyElim
+  -- A weak derivative has a complete codomain.
+  have := (hasWeakMFDerivMap_iff.1 hD a).completeSpace
   simpa only [RoughForm.pullbackAlong_mfderiv_comp] using
     hD.pullbackAlong_ae_eq (h.contMDiff_comp hf hg hn) (hg.continuous.comp hf) ω
-
-variable [CompleteSpace E']
 
 /-- The pullback of a continuous form along a weak differential of a continuous map is chart
 measurable. -/
 theorem HasWeakMFDerivMap.isChartMeasurableForm_pullbackAlong (h : HasWeakMFDerivMap I J f Df)
     (hf : Continuous f) {ω : RoughForm J N F k} (hω : IsSmoothForm J 0 ω) :
-    IsChartMeasurableForm I (RoughForm.pullbackAlong f Df ω) :=
-  (h.isChartMeasurableMFDeriv hf).isChartMeasurableForm_pullbackAlong hf hω
+    IsChartMeasurableForm I (RoughForm.pullbackAlong f Df ω) := by
+  refine isChartMeasurableForm_iff.2 fun x₀ ↦ ?_
+  -- A weak derivative has a complete codomain.
+  have := (hasWeakMFDerivMap_iff.1 h x₀).completeSpace
+  exact isChartMeasurableForm_iff.1
+    ((h.isChartMeasurableMFDeriv hf).isChartMeasurableForm_pullbackAlong hf hω) x₀
 
 /-- **Integrability.** For `f` in `W^{1,p}_loc(M, N)` with weak differential `Df` and a continuous
 `k`-form `ω` on `N`, the pullback `f^♯ω` is locally `L^{p/k}`. For `k = 0` and `p ≠ 0` the exponent
@@ -120,6 +132,8 @@ theorem IsSobolevMap.memLpLocForm_pullbackAlong (hf : IsSobolevMap I J p f)
     MemLpLocForm I (p / k) (RoughForm.pullbackAlong f Df ω) := by
   refine memLpLocForm_iff.2 fun x₀ ↦ memLpLoc_iff_locally.2 fun y hy ↦ ?_
   have hc := hf.continuous
+  -- A weak derivative has a complete codomain.
+  have := (hasWeakMFDerivMap_iff.1 h x₀).completeSpace
   -- Near `y`, read `f` in the charts at `x₀` and at the image of `y`.
   set y₀ := f ((extChartAt I x₀).symm y)
   have hΩ := isOpen_chartPreimageDomain (I := I) (J := J) hc x₀ y₀
