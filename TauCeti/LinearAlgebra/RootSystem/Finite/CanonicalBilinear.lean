@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.Finite.CanonicalBilinear
+import Mathlib.LinearAlgebra.RootSystem.Finite.Lemmas
 import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 
 /-!
@@ -22,7 +23,12 @@ and for `RootPairing.pairingIn`; this file states it for `RootPairing.RootForm` 
 * `RootPairing.zero_lt_rootForm_root_root_iff`: `0 < B(αᵢ, αⱼ) ↔ 0 < ⟨αᵢ, αⱼ^∨⟩`.
 * `RootPairing.rootForm_root_root_le_zero_iff`: `B(αᵢ, αⱼ) ≤ 0 ↔ ⟨αᵢ, αⱼ^∨⟩ ≤ 0`.
 * `RootPairing.rootForm_root_self_mul_coroot'`: `B(αₖ, αₖ) ⟨x, αₖ^∨⟩ = 2 B(αₖ, x)`, the pointwise
-  form of Mathlib's `RootPairing.rootForm_self_smul_coroot`.
+  form of Mathlib's `RootPairing.rootForm_self_smul_coroot`, and
+  `RootPairing.two_mul_corootForm_coroot_apply`, the corresponding identity for the coroot form.
+* `RootPairing.corootForm_comm`, `RootPairing.zero_le_corootForm`: the coroot form is symmetric and
+  positive semidefinite.
+* `RootPairing.coroot_add_coroot_mem_or_eq_zero`: the sum of two coroots at an obtuse angle for the
+  coroot form is a coroot or zero.
 -/
 
 public section
@@ -53,5 +59,48 @@ lemma rootForm_root_self_mul_coroot' (k : ι) (x : M) :
     P.RootForm (P.root k) (P.root k) * P.coroot' k x = 2 * P.RootForm (P.root k) x := by
   simpa [two_mul, toLinearMap_apply_apply_Polarization, -Polarization_apply] using
     congrArg (P.toLinearMap x) (P.rootForm_self_smul_coroot k)
+
+/-! ### The coroot form -/
+
+omit [LinearOrder R] [IsStrictOrderedRing R] in
+/-- The coroot form is symmetric: `RootPairing.rootForm_symmetric` for the flipped pairing. -/
+lemma corootForm_comm (x y : N) : P.CorootForm x y = P.CorootForm y x :=
+  P.flip.rootForm_symmetric.eq x y
+
+/-- The coroot form is positive semidefinite: `RootPairing.zero_le_rootForm` for the flipped
+pairing. -/
+lemma zero_le_corootForm (x : N) : 0 ≤ P.CorootForm x x :=
+  P.flip.zero_le_rootForm x
+
+omit [LinearOrder R] [IsStrictOrderedRing R] in
+/-- The coroot form `B` computes a root functional:
+`2 B(αₖ^∨, v) = B(αₖ^∨, αₖ^∨) ⟨αₖ, v⟩`. -/
+lemma two_mul_corootForm_coroot_apply (k : ι) (v : N) :
+    2 * P.CorootForm (P.coroot k) v =
+      P.CorootForm (P.coroot k) (P.coroot k) * P.root' k v := by
+  have := congr(P.toLinearMap $(P.corootForm_self_smul_root k) v)
+  rw [map_smul, map_nsmul, toLinearMap_apply_CoPolarization] at this
+  simpa [two_mul, mul_comm] using this.symm
+
+/-- If two coroots make an obtuse angle for the coroot form, their sum is a coroot or zero. -/
+theorem coroot_add_coroot_mem_or_eq_zero [P.IsCrystallographic] {c d : N}
+    (hc : c ∈ Set.range P.coroot) (hd : d ∈ Set.range P.coroot) (h : P.CorootForm c d < 0) :
+    c + d ∈ Set.range P.coroot ∨ c + d = 0 := by
+  obtain ⟨i, rfl⟩ := hc
+  obtain ⟨j, rfl⟩ := hd
+  refine or_iff_not_imp_right.mpr fun h0 ↦ ?_
+  have h1 := P.two_mul_corootForm_coroot_apply i (P.coroot j)
+  rw [root'_coroot_eq_pairing] at h1
+  have h2 : P.pairing i j < 0 := by
+    by_contra! hij
+    linarith [mul_nonneg (P.zero_le_corootForm (P.coroot i)) hij]
+  have h3 : P.flip.pairingIn ℤ j i < 0 := by
+    have : ((P.flip.pairingIn ℤ j i : ℤ) : R) = P.pairing i j := by
+      simpa using P.flip.algebraMap_pairingIn ℤ j i
+    exact_mod_cast this ▸ h2
+  rw [add_comm]
+  refine P.flip.root_add_root_mem_of_pairingIn_neg h3 fun h4 ↦ h0 ?_
+  simp only [flip_root] at h4
+  rw [h4, add_neg_cancel]
 
 end RootPairing

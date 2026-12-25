@@ -31,6 +31,13 @@ for set and probability integrals.
 * `MeasureTheory.integral_comp_comm_of_addMonoidHomClass` is the same statement for a bundled
   continuous additive homomorphism of any class.
 
+## Sign conditions
+
+* `MeasureTheory.integral_eq_zero_iff_of_nonpos_ae`: an integrable real function that is
+  nonpositive almost everywhere has zero integral iff it vanishes almost everywhere.
+* `MeasureTheory.ae_eq_zero_of_integral_eq_zero_of_ae_nonneg_or_nonpos`: an integrable real
+  function of constant sign almost everywhere with zero integral vanishes almost everywhere.
+
 ## Completeness
 
 * `MeasureTheory.completeSpace_of_integral_ne_zero`: a nonzero Bochner integral forces the target
@@ -110,6 +117,8 @@ for set and probability integrals.
   function with that of its pointwise minimum or maximum with another integrable function.
 * `integral_mono_of_integral_nonneg` gives `∫ g ≤ ∫ h` for `g ≤ h` almost everywhere,
   with `h` integrable and `∫ h ≥ 0`, without assuming `g` integrable.
+* `MeasureTheory.Integrable.integral_le_integral_max_sub_add` gives `∫ f ≤ ∫ (f - h)⁺ + ∫ h` for
+  `h` integrable with `∫ h ≥ 0`, without assuming `f` integrable.
 * `ofReal_setIntegral_norm_sq_eq` reads the set integral of `‖f‖²` in `ℝ≥0∞` as the lower
   integral of `‖f‖ₑ ^ 2`.
 * `ofReal_integral_norm_mul_eq_lintegral_eNorm_mul` reads the integral of `‖f‖ g` in `ℝ≥0∞`, for
@@ -162,6 +171,9 @@ for set and probability integrals.
 * `exists_mem_sub_div_lt_of_sub_lt_integral`: if `f ≤ M` on a probability space has integral
   within `δ` of `M`, then every set `B` of positive mass contains a point where `f` exceeds
   `M - δ / μ B`.
+* `mul_one_sub_le_integral_of_measureReal_le` is Markov's inequality in lower-tail form: a
+  nonnegative integrable function that is at most `t ≥ 0` with probability at most `q` has
+  integral at least `t * (1 - q)`.
 * `TauCeti.aestronglyMeasurable_of_integrableOn_sub_pow_smul`: recovers
   `AEStronglyMeasurable f (μ.restrict (Set.Ioi y))` from integrability of
   `t ↦ (t - y) ^ m • f t` on `(y, ∞)`.
@@ -853,6 +865,22 @@ theorem exists_mem_sub_div_lt_of_sub_lt_integral {Ω : Type*} [MeasurableSpace �
   have hdiv : δ / μ.real L ≤ δ / μ.real B := div_le_div_of_nonneg_left hδ0 hpB hLB
   linarith
 
+/-- **Markov's inequality from a lower-tail bound.** On a probability space, if a nonnegative
+integrable `M` is at most `t ≥ 0` with probability at most `q`, then `t * (1 - q) ≤ ∫ M`. No
+measurability of `M` is needed. -/
+theorem mul_one_sub_le_integral_of_measureReal_le {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {M : Ω → ℝ} {t q : ℝ} (hM0 : 0 ≤ᵐ[μ] M)
+    (hint : Integrable M μ) (ht : 0 ≤ t) (hq : μ.real {x | M x ≤ t} ≤ q) :
+    t * (1 - q) ≤ ∫ x, M x ∂μ := by
+  -- Every point lies in `{M ≤ t}` or in `{t ≤ M}`, so the latter has probability at least `1 - q`.
+  have hge : 1 - q ≤ μ.real {x | t ≤ M x} := by
+    have h := measureReal_union_le (μ := μ) {x | M x ≤ t} {x | t ≤ M x}
+    rw [show {x | M x ≤ t} ∪ {x | t ≤ M x} = Set.univ from
+      Set.eq_univ_of_forall fun x ↦ le_total (M x) t, probReal_univ] at h
+    linarith
+  calc t * (1 - q) ≤ t * μ.real {x | t ≤ M x} := mul_le_mul_of_nonneg_left hge ht
+    _ ≤ ∫ x, M x ∂μ := mul_meas_ge_le_integral_of_nonneg hM0 hint t
+
 /-- The positive part of the integral of a real-valued function is at most the integral of its
 pointwise positive part. No integrability or pointwise sign assumption on `f` is needed. -/
 theorem ofReal_integral_le_lintegral_ofReal {Ω : Type*} [MeasurableSpace Ω]
@@ -974,6 +1002,17 @@ theorem integral_mono_of_integral_nonneg {α : Type*} [MeasurableSpace α]
   by_cases hg : Integrable g μ
   · exact integral_mono_ae hg hh hgh
   · rwa [integral_undef hg]
+
+/-- `∫ f ≤ ∫ (f - h)⁺ + ∫ h` when `h` is integrable and `∫ h ≥ 0`, also when `f` is not integrable,
+since then `∫ f = 0`. -/
+theorem _root_.MeasureTheory.Integrable.integral_le_integral_max_sub_add {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} {f h : α → ℝ} (hh : Integrable h μ) (h0 : 0 ≤ ∫ x, h x ∂μ) :
+    ∫ x, f x ∂μ ≤ ∫ x, max (f x - h x) 0 ∂μ + ∫ x, h x ∂μ := by
+  by_cases hf : Integrable f μ
+  · exact (integral_mono hf ((hf.sub hh).pos_part.add hh) fun x ↦
+      sub_le_iff_le_add.1 (le_max_left _ _)).trans_eq (integral_add (hf.sub hh).pos_part hh)
+  · rw [integral_undef hf]
+    exact add_nonneg (integral_nonneg fun _ ↦ le_max_right _ _) h0
 
 /-- A probability density `ρ`, almost everywhere nonnegative with `∫ ρ = 1`, has total extended
 mass one: `∫⁻ ofReal (ρ t) dμ = 1`. -/
@@ -1323,3 +1362,23 @@ theorem MeasureTheory.abs_integral_eq_integral_abs_iff {α : Type*} [MeasurableS
       exact integral_congr_ae (h.mono fun a ha ↦ (abs_of_nonneg ha).symm)
     · rw [abs_of_nonpos (integral_nonpos_of_ae h), ← integral_neg]
       exact integral_congr_ae (h.mono fun a ha ↦ (abs_of_nonpos ha).symm)
+
+/-- An integrable real function that is nonpositive almost everywhere has zero integral iff it
+vanishes almost everywhere. This is the counterpart of
+`MeasureTheory.integral_eq_zero_iff_of_nonneg_ae`. -/
+theorem MeasureTheory.integral_eq_zero_iff_of_nonpos_ae {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f : α → ℝ} (hf : f ≤ᵐ[μ] 0) (hfi : Integrable f μ) :
+    ∫ a, f a ∂μ = 0 ↔ f =ᵐ[μ] 0 := by
+  have h := integral_eq_zero_iff_of_nonneg_ae (hf.mono fun _ hx ↦ neg_nonneg.2 hx) hfi.neg
+  rw [integral_neg, neg_eq_zero] at h
+  rw [h]
+  constructor <;> intro h' <;> filter_upwards [h'] with a ha <;> simpa using ha
+
+/-- An integrable real function with zero integral and constant sign almost everywhere vanishes
+almost everywhere. -/
+theorem MeasureTheory.ae_eq_zero_of_integral_eq_zero_of_ae_nonneg_or_nonpos {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} {f : α → ℝ} (hf : Integrable f μ)
+    (h0 : ∫ a, f a ∂μ = 0) (hs : (∀ᵐ a ∂μ, 0 ≤ f a) ∨ ∀ᵐ a ∂μ, f a ≤ 0) : f =ᵐ[μ] 0 := by
+  rcases hs with hs | hs
+  · exact (integral_eq_zero_iff_of_nonneg_ae hs hf).1 h0
+  · exact (integral_eq_zero_iff_of_nonpos_ae hs hf).1 h0

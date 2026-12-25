@@ -11,11 +11,11 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.GoodPrimes
 public import TauCeti.AlgebraicGeometry.EllipticCurve.PointCount
 public import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.VariableChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.HasseBound
 import TauCeti.AlgebraicGeometry.EllipticCurve.IntegralModel
-import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial
+import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Basic
 
 /-!
 # Frobenius angles of a rational Weierstrass curve
@@ -215,10 +215,9 @@ theorem frobeniusAngle_smul [E.IsElliptic] (C : VariableChange ℚ) (p : Nat.Pri
   have hb : (C • E).baseChange ℚ_[p] = C.baseChange ℚ_[p] • E.baseChange ℚ_[p] :=
     (baseChange_smul_baseChange _ _ _).symm
   obtain ⟨D, hD⟩ := exists_smul_minimal_eq_minimal ℤ_[p] (C.baseChange ℚ_[p]) (E.baseChange ℚ_[p])
-  obtain ⟨D', hD'⟩ := exists_smul_reduction_eq_of_isMinimal_smul ℤ_[p] D hD
   rw [frobeniusAngle_def, frobeniusAngle_def]
   simp only [hb]
-  rw [← hD', Nat.card_congr (Affine.Point.equivVariableChange _ D')]
+  rw [natCard_point_reduction_eq_of_isMinimal_smul ℤ_[p] D hD]
 
 /-! ### Integral equations -/
 
@@ -241,8 +240,7 @@ theorem card_point_reduction_minimal_baseChange (h12 : ¬ (p : ℤ) ^ 12 ∣ W.�
     exact (Int.cast_ne_zero.2 fun h ↦ h12 (by rw [h]; exact dvd_zero _)).isUnit
   -- the chosen minimal equation and `W` itself are two minimal models over `ℤ_p`
   obtain ⟨C, hC⟩ := (W.baseChange ℚ_[p]).exists_smul_eq_minimal ℤ_[p]
-  obtain ⟨D, hD⟩ := exists_smul_reduction_eq_of_isMinimal_smul ℤ_[p] C hC
-  rw [← hD, Nat.card_congr (Affine.Point.equivVariableChange _ D)]
+  rw [natCard_point_reduction_eq_of_isMinimal_smul ℤ_[p] C hC]
   -- the reduction of `W` over `ℤ_p` is `W` modulo `p`, carried along `ZMod p ≃ 𝔽_p`
   let e := (PadicInt.residueField (p := p)).symm
   have hred : (W.baseChange ℚ_[p]).reduction ℤ_[p] =

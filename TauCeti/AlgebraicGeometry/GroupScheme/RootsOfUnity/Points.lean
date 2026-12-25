@@ -109,19 +109,7 @@ theorem muPointsMulEquiv_muPow (a : ZMod N)
     (x : 𝟙_ (Over (Spec (.of R))) ⟶ (mu (Spec (.of R)) N).X) :
     muPointsMulEquiv R N (x ≫ (muPow (Spec (.of R)) N a).hom.hom) =
       muPointsMulEquiv R N x ^ a.val := by
-  apply Subtype.ext
-  simp only [Subgroup.coe_pow, muPointsMulEquiv_apply, muSectionCharacterMulEquiv_muPow,
-    MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd,
-    AddMonoidHom.coe_mulLeft]
-  have h := congrArg (AddEquiv.toMultiplicative (AddEquiv.ulift : ULift.{u} (ZMod N) ≃+ _)).symm
-    (RootsOfUnityGroup.generator_pow_val N (.ofAdd a))
-  simp only [map_pow, RootsOfUnityGroup.generator, AddEquiv.toMultiplicative_apply_symm_apply,
-    toAdd_ofAdd, AddEquiv.ulift_symm_apply] at h
-  rw [← map_pow, h]
-  apply congrArg (muSectionCharacterMulEquiv R N x)
-  apply congrArg Multiplicative.ofAdd
-  apply ULift.ext
-  simp only [ULift.mul_down, mul_one]
+  rw [comp_muPow, map_pow]
 
 /-- Raising a root to a power corresponds to composing its section with the power map. -/
 theorem muPointsMulEquiv_symm_pow (a : ZMod N) (ζ : rootsOfUnity N R) :

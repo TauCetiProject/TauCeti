@@ -31,6 +31,8 @@ hypercontractive inequality on the cube is stated.
 * `TauCeti.cubeNorm_walsh`: Walsh characters have norm `1`.
 * `TauCeti.expect_mul_le_cubeNorm_mul_cubeNorm`: Hölder's inequality
   `𝔼 x, f x * g x ≤ cubeNorm p f * cubeNorm q g` for conjugate exponents `p` and `q`.
+* `TauCeti.cubeNorm_rpow_le_rpow_mul_rpow`: Lyapunov's inequality, the log-convexity of
+  `r ↦ cubeNorm r f ^ r`.
 
 ## References
 
@@ -58,12 +60,17 @@ lemma cubeNorm_def (p : ℝ) (f : (ι → ZMod 2) → ℝ) :
 lemma cubeNorm_nonneg (p : ℝ) (f : (ι → ZMod 2) → ℝ) : 0 ≤ cubeNorm p f :=
   rpow_nonneg (expect_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _) _
 
+/-- For a nonnegative exponent, the cube norm is monotone in the mean of `|f| ^ p`. -/
+lemma cubeNorm_le_cubeNorm_of_expect_rpow_le {p : ℝ} (hp : 0 ≤ p) {f g : (ι → ZMod 2) → ℝ}
+    (h : 𝔼 x, |f x| ^ p ≤ 𝔼 x, |g x| ^ p) : cubeNorm p f ≤ cubeNorm p g := by
+  rw [cubeNorm_def, cubeNorm_def]
+  exact rpow_le_rpow (expect_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _) h (inv_nonneg.2 hp)
+
 /-- For a nonnegative exponent, the cube norm is monotone in pointwise absolute values. -/
 lemma cubeNorm_mono {p : ℝ} (hp : 0 ≤ p) {f g : (ι → ZMod 2) → ℝ}
-    (h : ∀ x, |f x| ≤ |g x|) : cubeNorm p f ≤ cubeNorm p g := by
-  rw [cubeNorm_def, cubeNorm_def]
-  exact rpow_le_rpow (expect_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _)
-    (expect_le_expect fun x _ ↦ rpow_le_rpow (abs_nonneg _) (h x) hp) (inv_nonneg.2 hp)
+    (h : ∀ x, |f x| ≤ |g x|) : cubeNorm p f ≤ cubeNorm p g :=
+  cubeNorm_le_cubeNorm_of_expect_rpow_le hp
+    (expect_le_expect fun x _ ↦ rpow_le_rpow (abs_nonneg _) (h x) hp)
 
 /-- The `L^2` norm squared is the mean square. -/
 lemma cubeNorm_two_sq (f : (ι → ZMod 2) → ℝ) : cubeNorm 2 f ^ 2 = 𝔼 x, f x ^ 2 := by
@@ -142,5 +149,21 @@ theorem expect_mul_le_cubeNorm_mul_cubeNorm {p q : ℝ} (hpq : p.HolderConjugate
   rw [div_rpow (sum_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _) hN.le,
     div_rpow (sum_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _) hN.le, div_mul_div_comm, hNN]
   simpa only [one_div] using div_le_div_of_nonneg_right h hN.le
+
+/-- **Lyapunov's inequality** on the cube: for `0 ≤ p`, `0 ≤ q` and `0 ≤ θ ≤ 1`, the map
+`r ↦ cubeNorm r f ^ r` is log-convex, that is, with `r = θ * p + (1 - θ) * q`,
+`cubeNorm r f ^ r ≤ cubeNorm p f ^ (θ * p) * cubeNorm q f ^ ((1 - θ) * q)`. -/
+theorem cubeNorm_rpow_le_rpow_mul_rpow {p q θ : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) (hθ₀ : 0 ≤ θ)
+    (hθ₁ : θ ≤ 1) (f : (ι → ZMod 2) → ℝ) :
+    cubeNorm (θ * p + (1 - θ) * q) f ^ (θ * p + (1 - θ) * q) ≤
+      cubeNorm p f ^ (θ * p) * cubeNorm q f ^ ((1 - θ) * q) := by
+  set N : ℝ := (Fintype.card (ι → ZMod 2) : ℝ)
+  have h := lyapunov_inequality_of_nonneg (s := univ) (w := fun _ ↦ N⁻¹) (f := fun x ↦ |f x|)
+    (fun _ _ ↦ inv_nonneg.2 (Nat.cast_nonneg _)) (fun _ _ ↦ abs_nonneg _) hp hq hθ₀ hθ₁
+  -- Each weighted sum is a mean, that is, a power of a cube norm.
+  have hmean (r : ℝ) : ∑ x, N⁻¹ * |f x| ^ r = cubeNorm r f ^ r := by
+    rw [← mul_sum, inv_mul_eq_div, ← Fintype.expect_eq_sum_div_card, cubeNorm_rpow]
+  rwa [hmean, hmean, hmean, ← rpow_mul (cubeNorm_nonneg _ _), ← rpow_mul (cubeNorm_nonneg _ _),
+    mul_comm p θ, mul_comm q (1 - θ)] at h
 
 end TauCeti

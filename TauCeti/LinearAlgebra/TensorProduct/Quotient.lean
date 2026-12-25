@@ -23,6 +23,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.LinearAlgebra.Dual.Divisibility
 import TauCeti.LinearAlgebra.Isomorphisms
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Cokernels commute with tensor products, heterobasically
@@ -67,12 +68,16 @@ relations, for instance the rationalisation of a module over an integral group r
   `M ⧸ I • M` and the `R ⧸ I`-submodules of `(R ⧸ I) ⊗[R] M`;
   `TauCeti.one_tmul_mem_submoduleQuotSMulOrderIso_iff` says that `1 ⊗ x` lies in the
   submodule attached to `N` exactly when the class of `x` lies in `N`.
+* `Ideal.quotSMulTopBaseChangeEquiv`: for an ideal `J` of an `R`-algebra `S`, the `S ⧸ J`-linear
+  isomorphism `(S ⊗[R] M) ⧸ J • (S ⊗[R] M) ≃ (S ⧸ J) ⊗[R] M`, with its values on representatives.
 
 ## Main results
 
 * `IsBaseChange.quotient_iff`: scalar change to `R ⧸ I` is equivalent to surjectivity with
   kernel `I • M`; in particular `M → M ⧸ I M` is the base change to `R ⧸ I`
   (`Ideal.isBaseChange_mkQ_smul_top`).
+* `Ideal.rTensor_mkₐ_mem_span_image_iff`: a submodule of `S ⊗[R] M` containing `J • (S ⊗[R] M)` is
+  the inverse image of the span of its image in `(S ⧸ J) ⊗[R] M`.
 * `TensorProduct.quotientScalarEquiv`: compare tensor products over `R / I` and `R` when
   both factors carry the quotient action, with pure-tensor and naturality laws.
 * `TensorProduct.quotient_tensor_bijective` and `TensorProduct.quotient_map_tensor_bijective`:
@@ -940,6 +945,72 @@ variable {R : Type*} [CommRing R] (I : Ideal R) (M : Type*) [AddCommGroup M] [Mo
 /-- The quotient map `M → M ⧸ I M` exhibits `M ⧸ I M` as the base change of `M` to `R ⧸ I`. -/
 theorem isBaseChange_mkQ_smul_top : IsBaseChange (R ⧸ I) (I • (⊤ : Submodule R M)).mkQ :=
   (IsBaseChange.quotient_iff I _).mpr ⟨Submodule.mkQ_surjective _, Submodule.ker_mkQ _⟩
+
+section BaseChange
+
+open TensorProduct
+
+variable {S : Type*} [CommRing S] [Algebra R S] (J : Ideal S)
+
+/-- For an ideal `J` of an `R`-algebra `S`, the reduction of `S ⊗[R] M` modulo `J` is
+`(S ⧸ J) ⊗[R] M`. -/
+noncomputable def quotSMulTopBaseChangeEquiv :
+    ((S ⊗[R] M) ⧸ J • (⊤ : Submodule S (S ⊗[R] M))) ≃ₗ[S ⧸ J] (S ⧸ J) ⊗[R] M :=
+  (J.isBaseChange_mkQ_smul_top _).equiv.symm ≪≫ₗ
+    AlgebraTensorModule.cancelBaseChange R S (S ⧸ J) (S ⧸ J) M
+
+variable {M}
+
+/-- `Ideal.quotSMulTopBaseChangeEquiv` sends the class of `z` to its image under
+`S ⊗[R] M → (S ⧸ J) ⊗[R] M`. -/
+@[simp]
+theorem quotSMulTopBaseChangeEquiv_mk (z : S ⊗[R] M) :
+    J.quotSMulTopBaseChangeEquiv M (Submodule.Quotient.mk z) =
+      (Ideal.Quotient.mkₐ R J).toLinearMap.rTensor M z := by
+  have h : (J.isBaseChange_mkQ_smul_top (S ⊗[R] M)).equiv.symm (Submodule.Quotient.mk z) =
+      1 ⊗ₜ z := (J.isBaseChange_mkQ_smul_top (S ⊗[R] M)).equiv_symm_apply z
+  have hmk : IsScalarTower.toAlgHom R S (S ⧸ J) = Ideal.Quotient.mkₐ R J :=
+    AlgHom.ext fun _ ↦ by simp
+  rw [quotSMulTopBaseChangeEquiv, LinearEquiv.trans_apply, h,
+    AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, one_smul, hmk]
+
+/-- The inverse of `Ideal.quotSMulTopBaseChangeEquiv` sends `[s] ⊗ m` to the class of `s ⊗ m`. -/
+@[simp]
+theorem quotSMulTopBaseChangeEquiv_symm_mk_tmul (s : S) (m : M) :
+    (J.quotSMulTopBaseChangeEquiv M).symm (Ideal.Quotient.mk J s ⊗ₜ[R] m) =
+      Submodule.Quotient.mk (s ⊗ₜ m) := by
+  rw [LinearEquiv.symm_apply_eq, quotSMulTopBaseChangeEquiv_mk]
+  simp
+
+variable {J}
+
+/-- A submodule `N` of `S ⊗[R] M` containing `J • (S ⊗[R] M)` is the inverse image of the span of
+its image in `(S ⧸ J) ⊗[R] M`. -/
+theorem rTensor_mkₐ_mem_span_image_iff {N : Submodule S (S ⊗[R] M)} (hN : J • ⊤ ≤ N)
+    {z : S ⊗[R] M} :
+    (Ideal.Quotient.mkₐ R J).toLinearMap.rTensor M z ∈ Submodule.span (S ⧸ J)
+      ((Ideal.Quotient.mkₐ R J).toLinearMap.rTensor M '' N) ↔ z ∈ N := by
+  let q := (J • ⊤ : Submodule S (S ⊗[R] M)).mkQ
+  -- Through the isomorphism, the image of `N` is its image in `(S ⊗[R] M) ⧸ J • (S ⊗[R] M)`.
+  have himage : (Ideal.Quotient.mkₐ R J).toLinearMap.rTensor M '' N =
+      (J.quotSMulTopBaseChangeEquiv M).toLinearMap '' (q '' N) := by
+    rw [← Set.image_comp]
+    exact Set.image_congr fun w _ ↦ (J.quotSMulTopBaseChangeEquiv_mk w).symm
+  -- That image is already a submodule, so passing to its span over `S ⧸ J` changes nothing.
+  have hspan : (Submodule.span (S ⧸ J) (q '' N)).restrictScalars S = N.map q := by
+    rw [Submodule.restrictScalars_span S _ Ideal.Quotient.mk_surjective, ← Submodule.map_coe,
+      Submodule.span_eq]
+  -- As `N` contains the kernel of the quotient map, it is the inverse image of its image.
+  have hcomap : (N.map q).comap q = N := by rw [Submodule.comap_map_mkQ, sup_eq_right.2 hN]
+  calc
+    _ ↔ q z ∈ Submodule.span (S ⧸ J) (q '' N) := by
+      rw [himage, ← Submodule.map_span, ← quotSMulTopBaseChangeEquiv_mk]
+      exact (J.quotSMulTopBaseChangeEquiv M).injective.mem_set_image
+    _ ↔ z ∈ (N.map q).comap q := by
+      rw [← Submodule.restrictScalars_mem S, hspan, Submodule.mem_comap]
+    _ ↔ z ∈ N := by rw [hcomap]
+
+end BaseChange
 
 end Ideal
 

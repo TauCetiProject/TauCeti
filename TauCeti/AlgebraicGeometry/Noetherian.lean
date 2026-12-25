@@ -33,9 +33,14 @@ hypothesis on `f`: over affine opens `Spec B ⟶ Spec R` it is `Spec (κ(p) ⊗[
 
 The underlying space of a locally Noetherian scheme is locally connected, since it is covered by
 the Noetherian spaces of its affine opens. In particular its connected components are open. For
-the same reason every irreducible component of a locally Noetherian scheme has nonempty interior.
+the same reason its irreducible components form a locally finite family
+(`AlgebraicGeometry.Scheme.locallyFinite_closure_genericPoints`), and every irreducible component
+of a locally Noetherian scheme has nonempty interior.
 Hence a dense open of a locally Noetherian scheme contains the generic point of every irreducible
-component (`AlgebraicGeometry.Scheme.Opens.genericPoints_subset_of_dense`) and meets every
+component (`AlgebraicGeometry.Scheme.Opens.genericPoints_subset_of_dense`), so a nowhere dense
+subset contains none of these generic points
+(`AlgebraicGeometry.Scheme.disjoint_genericPoints_of_isNowhereDense`), and a
+dense open meets every
 irreducible component in a dense subset
 (`AlgebraicGeometry.Scheme.Opens.closure_inter_eq_of_dense`).
 
@@ -193,6 +198,33 @@ theorem Opens.genericPoints_subset_of_dense {X : Scheme.{u}} [IsLocallyNoetheria
     (fun _ hx ↦ TauCeti.AlgebraicGeometry.nonempty_interior_of_mem_irreducibleComponents
       (TauCeti.bijOn_closure_singleton_genericPoints.mapsTo hx))
     U.isOpen.stableUnderGeneralization
+
+open TopologicalSpace in
+/-- The irreducible components of a locally Noetherian scheme, the closures of its generic points,
+form a locally finite family: an affine open neighbourhood of a point is a Noetherian space, which
+meets only finitely many of them. -/
+theorem locallyFinite_closure_genericPoints {X : Scheme.{u}} [IsLocallyNoetherian X] :
+    LocallyFinite fun ξ : genericPoints X ↦ closure {ξ.val} := by
+  intro x
+  obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (x := x) (U := ⊤) trivial
+  have := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
+  have : NoetherianSpace U := noetherianSpace_of_isAffineOpen U hU
+  have hfin : (genericPoints U).Finite :=
+    genericPoints.finite NoetherianSpace.finite_irreducibleComponents
+  refine ⟨U, U.isOpen.mem_nhds hxU,
+    ((hfin.image Subtype.val).preimage Subtype.val_injective.injOn).subset ?_⟩
+  -- The closure of `ξ` meets the open `U` only if `ξ ∈ U`, and then `ξ` is generic in `U`.
+  rintro ⟨ξ, hξ⟩ ⟨y, hy, hyU⟩
+  have hξU : ξ ∈ U := (specializes_iff_mem_closure.mpr hy).mem_open U.isOpen hyU
+  exact ⟨⟨ξ, hξU⟩, (U.isOpen.isOpenEmbedding_subtypeVal.mem_genericPoints_iff _).mp hξ, rfl⟩
+
+/-- In a locally Noetherian scheme, a nowhere dense subset contains no generic point of an
+irreducible component, since the closures of these generic points have nonempty interior. -/
+theorem disjoint_genericPoints_of_isNowhereDense {X : Scheme.{u}} [IsLocallyNoetherian X]
+    {Z : Set X} (hZ : IsNowhereDense Z) : Disjoint Z (genericPoints X) :=
+  hZ.disjoint_genericPoints fun _ hx ↦
+    TauCeti.AlgebraicGeometry.nonempty_interior_of_mem_irreducibleComponents
+      (TauCeti.bijOn_closure_singleton_genericPoints.mapsTo hx)
 
 /-- In a locally Noetherian scheme, a dense open `U` meets every irreducible component `C` in a
 dense subset of `C`. -/

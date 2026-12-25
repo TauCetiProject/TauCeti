@@ -6,8 +6,12 @@ Authors: the Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Basic.Finite.Prod
+public import Mathlib.Data.Finsupp.Basic
 public import Mathlib.LinearAlgebra.Matrix.Defs
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import TauCeti.Data.Finsupp.EmbDomain
+import TauCeti.Data.Finsupp.Prod
 
 /-!
 # Prescribed matrix marginals
@@ -19,7 +23,22 @@ These sums bound the entries of a nonnegative matrix and determine its cost when
 entry's unit cost splits into a row price and a column price.
 
 Transposing a matrix exchanges its marginals (`Matrix.hasMarginals_transpose`), and relabelling the
-rows and columns relabels them (`Matrix.hasMarginals_submatrix_equiv`).
+rows and columns relabels them (`Matrix.hasMarginals_submatrix_equiv`). The marginals of a finitely
+supported function on a product, read as a matrix, are its push-forwards along the two projections
+(`Matrix.hasMarginals_of_iff_mapDomain`).
+
+Over a monoid such as `ℕ`, in which nonzero elements do not add up to zero, a finitely supported
+function on `α × β`, for arbitrary types `α` and `β`, vanishes outside the rows and columns whose
+sum is nonzero. So counting the finitely supported matrices with prescribed row and column sums
+reduces to finite matrices (`Finsupp.marginsEquivMatrix`).
+
+## References
+
+* `Finsupp.marginsEquivMatrix` plays the role of `ncard_supportedNatMatrices_of_subset` in
+  `EnumerativeCombinatorics/SymmetricFunction/Cauchy/KernelProduct.lean` of
+  <https://github.com/AxiomMath/EnumerativeCombinatorics> (Colin Defant, Apache-2.0, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`), which counts the matrices of natural
+  numbers with given row and column sums by those supported on a finite set of positions in `ℕ × ℕ`.
 -/
 
 public section
@@ -58,6 +77,13 @@ theorem hasMarginals_submatrix_equiv [AddCommMonoid R] {ι' κ' : Type*} [Fintyp
   exact and_congr (e.forall_congr fun i => by rw [Equiv.sum_comp f (P (e i))])
     (f.forall_congr fun j => by rw [Equiv.sum_comp e (P · (f j))])
 
+/-- A function on `ι × κ`, as a matrix, has row sums `a` and column sums `b` exactly when these are
+its push-forwards along the two projections. -/
+theorem hasMarginals_of_iff_mapDomain [AddCommMonoid R] {P : ι × κ →₀ R} {a : ι → R} {b : κ → R} :
+    (Matrix.of fun i j => P (i, j)).HasMarginals a b ↔
+      ⇑(P.mapDomain Prod.fst) = a ∧ ⇑(P.mapDomain Prod.snd) = b := by
+  simp [funext_iff, Finsupp.mapDomain_fst_apply, Finsupp.mapDomain_snd_apply]
+
 /-- The transport polytope of `a` and `b` consists of the nonnegative matrices with row sums
 `a` and column sums `b`. For real probability marginals, `TauCeti.RealPlans μ ν` describes
 the same set with plans written as functions on `ι × κ`. -/
@@ -91,3 +117,59 @@ theorem HasMarginals.sum_sum_mul_add [NonUnitalNonAssocSemiring R]
     simp_rw [← Finset.sum_mul, hQ.2]
 
 end Matrix
+
+namespace Finsupp
+
+variable {α β ι κ M : Type*} [Fintype ι] [Fintype κ] [AddCommMonoid M]
+  [Subsingleton (AddUnits M)]
+
+/-- **Finitely supported matrices with prescribed margins are finite matrices**: over a monoid `M`
+in which no two nonzero elements add up to zero, such as `ℕ`, let `a` and `b` be finitely supported
+on `α` and `β`, and let `f : ι ↪ α` and `g : κ ↪ β` be embeddings of finite types whose ranges
+contain their supports. Restriction to the rows `f i` and the columns `g j` identifies the finitely
+supported functions on `α × β` with row sums `a` and column sums `b` with the `ι × κ` matrices with
+row sums `a ∘ f` and column sums `b ∘ g`. -/
+noncomputable def marginsEquivMatrix (a : α →₀ M) (b : β →₀ M) (f : ι ↪ α) (g : κ ↪ β)
+    (ha : ↑a.support ⊆ Set.range f) (hb : ↑b.support ⊆ Set.range g) :
+    {A : α × β →₀ M // A.mapDomain Prod.fst = a ∧ A.mapDomain Prod.snd = b} ≃
+      {B : Matrix ι κ M // B.HasMarginals (a ∘ f) (b ∘ g)} where
+  toFun A := ⟨.of fun i j => A.val (f i, g j), by
+    obtain ⟨A, rfl, rfl⟩ := A
+    obtain ⟨A', rfl⟩ := mem_range_embDomain_prodMap_of_support_mapDomain_subset ha hb
+    simp only [embDomain_prodMap_apply_mk]
+    exact Matrix.hasMarginals_of_iff_mapDomain.2
+      ⟨(embDomain_eq_iff_of_support_subset ha).1 (mapDomain_fst_embDomain_prodMap ..).symm,
+        (embDomain_eq_iff_of_support_subset hb).1 (mapDomain_snd_embDomain_prodMap ..).symm⟩⟩
+  invFun B := ⟨(equivFunOnFinite.symm fun p => B.val p.1 p.2).embDomain (f.prodMap g), by
+    rw [mapDomain_fst_embDomain_prodMap, mapDomain_snd_embDomain_prodMap,
+      embDomain_eq_iff_of_support_subset ha, embDomain_eq_iff_of_support_subset hb,
+      ← Matrix.hasMarginals_of_iff_mapDomain]
+    simpa using B.property⟩
+  left_inv A := by
+    obtain ⟨A, rfl, rfl⟩ := A
+    obtain ⟨A', rfl⟩ := mem_range_embDomain_prodMap_of_support_mapDomain_subset ha hb
+    refine Subtype.ext ((embDomain_inj ..).2 ?_)
+    ext ⟨i, j⟩
+    simp
+  right_inv B := by
+    ext i j
+    simp
+
+/-- The entries of the finite matrix of a finitely supported one. -/
+@[simp]
+theorem coe_marginsEquivMatrix_apply (a : α →₀ M) (b : β →₀ M) (f : ι ↪ α) (g : κ ↪ β)
+    (ha : ↑a.support ⊆ Set.range f) (hb : ↑b.support ⊆ Set.range g)
+    (A : {A : α × β →₀ M // A.mapDomain Prod.fst = a ∧ A.mapDomain Prod.snd = b}) (i : ι) (j : κ) :
+    (marginsEquivMatrix a b f g ha hb A).val i j = A.val (f i, g j) :=
+  (rfl)
+
+/-- The finitely supported matrix of a finite one is its extension by zero. -/
+@[simp]
+theorem coe_marginsEquivMatrix_symm_apply (a : α →₀ M) (b : β →₀ M) (f : ι ↪ α) (g : κ ↪ β)
+    (ha : ↑a.support ⊆ Set.range f) (hb : ↑b.support ⊆ Set.range g)
+    (B : {B : Matrix ι κ M // B.HasMarginals (a ∘ f) (b ∘ g)}) :
+    ((marginsEquivMatrix a b f g ha hb).symm B).val =
+      (equivFunOnFinite.symm fun p => B.val p.1 p.2).embDomain (f.prodMap g) :=
+  (rfl)
+
+end Finsupp

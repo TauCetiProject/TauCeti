@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Amplitude.LeftSymbol
 public import TauCeti.Analysis.Pseudodifferential.AsymptoticSum
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import TauCeti.Analysis.Real.Pi.Bounds
 
 /-!
 # The asymptotic expansion of the left symbol of an amplitude
@@ -240,24 +241,19 @@ restriction of `a` to the diagonal (`t = 0`) and its left symbol (`t = 1`). -/
 private def scaledLeft (t : ℝ) (x ξ : CoordinateSpace n) : V →L[ℂ] W :=
   ∫ θ, leftIntegrand a (t * (2 * π)) (x, ξ) θ
 
-/-- The frequency shifts `2π t θ` of the family with `|t| ≤ 2` are at most `4π ‖θ‖`. -/
-private theorem abs_mul_two_pi_le {t : ℝ} (ht : |t| ≤ 2) : |t * (2 * π)| ≤ 4 * π := by
-  rw [abs_mul, abs_of_pos Real.two_pi_pos]
-  nlinarith [Real.pi_pos]
-
 /-- `‖c_t(x, ξ)‖ ≤ C ⟨ξ⟩ ^ m`, uniformly for `|t| ≤ 2` and positions in a compact set. -/
 private theorem exists_norm_scaledLeft_le (ha : a.HasProperInputSupport)
     {K : Set (CoordinateSpace n)} (hK : IsCompact K) :
     ∃ C, 0 ≤ C ∧ ∀ t : ℝ, |t| ≤ 2 → ∀ x ∈ K, ∀ ξ,
       ‖scaledLeft a t x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
-  obtain ⟨C, hC0, hC⟩ := ha.exists_norm_leftIntegrand_le hK (R := 4 * π)
-    (by linarith [Real.two_le_pi])
+  obtain ⟨C, hC0, hC⟩ := ha.exists_norm_leftIntegrand_le hK (4 * π)
   set I := ∫ θ : CoordinateSpace n, (1 + ‖θ‖ ^ 2) ^ (-((n : ℝ) + 1) / 2)
   have hI : 0 ≤ I := integral_nonneg fun θ ↦ by positivity
   refine ⟨C * I, mul_nonneg hC0 hI, fun t ht x hx ξ ↦ ?_⟩
   refine (norm_integral_le_of_norm_le ((integrable_rpow_neg_one_add_norm_sq (by simp)).const_mul
     (C * (1 + ‖ξ‖ ^ 2) ^ (m / 2)))
-    (.of_forall fun θ ↦ hC _ (abs_mul_two_pi_le ht) x hx ξ θ)).trans_eq ?_
+    (.of_forall fun θ ↦
+      hC _ (abs_mul_two_pi_le_mul_pi_iff.2 (by linarith)) x hx ξ θ)).trans_eq ?_
   rw [integral_const_mul]
   ring
 
@@ -320,11 +316,11 @@ private theorem hasDerivAt_scaledLeft (ha : a.HasProperInputSupport) {t₀ : ℝ
   have hb (j : Fin n) : (spatialDerivSnd j (frequencyDeriv j a)).HasProperInputSupport :=
     (ha.frequencyDeriv j).spatialDerivSnd j
   choose C _ hC using fun j ↦ (hb j).exists_norm_leftIntegrand_le
-    (isCompact_singleton (x := x)) (R := 4 * π) (by linarith [Real.two_le_pi])
+    (isCompact_singleton (x := x)) (4 * π)
   have hball : ∀ t ∈ Metric.ball t₀ 1, |t * (2 * π)| ≤ 4 * π := fun t ht ↦ by
     rw [Metric.mem_ball, Real.dist_eq] at ht
     have := abs_sub_abs_le_abs_sub t t₀
-    exact abs_mul_two_pi_le (by linarith)
+    exact abs_mul_two_pi_le_mul_pi_iff.2 (by linarith)
   set F' : ℝ → CoordinateSpace n → V →L[ℂ] W := fun t θ ↦
     ∑ j, (-Complex.I) •
       leftIntegrand (spatialDerivSnd j (frequencyDeriv j a)) (t * (2 * π)) (x, ξ) θ
