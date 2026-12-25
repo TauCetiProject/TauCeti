@@ -201,7 +201,7 @@ theorem exists_specialLinearGroup_mulVec_eq {v w : Fin 2 → A} (hv : v ∈ I.re
 
 end Ideal
 
-/-! ## Right inverses of rows congruent to a basis vector -/
+/-! ## Right inverses congruent to a basis vector -/
 
 /-- **Normalised right inverses.** If `w` is a unimodular row over a ring and `w i₀ ≡ 1` modulo a
 left ideal `I`, then `w` has a right inverse congruent to `e_{i₀}` modulo `I`. -/

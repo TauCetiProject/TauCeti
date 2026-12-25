@@ -120,9 +120,10 @@ private theorem exists_mk_of_eq_of_row_eq {n : ℕ} {g : GL (Fin n ⊕ Fin 1) R}
   dsimp only
   rwa [hof, ← map_inv, ← map_mul, hfac]
 
-/-- **Row reduction modulo `I`.** A unimodular row `(a, d)` congruent to `(e₀, 0)` modulo `I` is
-taken to `(0, 1)` by an invertible matrix `E`, and `(e₀, 0)` by an invertible matrix `W` such that
-`W⁻¹ E` lies in `E_∞(R, I)`. -/
+/-- **Row reduction modulo `I`.** Over a ring of Bass stable range at most `s`, a unimodular row
+`(a, d)` congruent to `(e₀, 0)` modulo `I`, with `a` of length `n ≥ s`, is taken to `(0, 1)` by an
+invertible matrix `E`, and `(e₀, 0)` by an invertible matrix `W` such that `W⁻¹ E` lies in
+`E_∞(R, I)`. -/
 private theorem exists_vecMul_eq_of_sub_mem {n s : ℕ} [NeZero n] (hR : HasStableRangeLE R s)
     (hs : s ≤ n) {a : Fin n → R} {d : R}
     (hu : Module.IsUnimodular R (Sum.elim a fun _ : Fin 1 ↦ d))
