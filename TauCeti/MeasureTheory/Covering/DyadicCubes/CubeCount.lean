@@ -62,9 +62,10 @@ private theorem cube_subset_ball_of_cube_inter_ball_nonempty {x : X} {r : ℝ} {
   have hwz : dist w z.val < 𝒟.C₀ * 𝒟.δ ^ k := mem_ball.1 (𝒟.cube_subset_ball k z hw)
   have hyx : dist y x < r := mem_ball.1 hyb
   have htri := dist_triangle4 w z.val y x
-  have hc := mul_le_mul_of_nonneg_right 𝒟.c₀_le_C₀ (𝒟.δ_zpow_pos k).le
+  have hc : 0 < 𝒟.c₀ * 𝒟.δ ^ k := mul_pos 𝒟.c₀_pos (𝒟.δ_zpow_pos k)
+  have hC : 0 < 𝒟.C₀ * 𝒟.δ ^ k := mul_pos 𝒟.C₀_pos (𝒟.δ_zpow_pos k)
   rw [mem_ball]
-  nlinarith
+  linarith
 
 /-- **Bounded number of cubes meeting a ball.** Let `𝒟` be a dyadic system and `ν` a locally
 finite measure that is positive on nonempty open sets and doubling with constant `D`. Then the
@@ -146,10 +147,12 @@ theorem encard_setOfPred_cube_inter_ball_nonempty_le_of_le
   have hratio : (𝒟.δ ^ k + 𝒟.C₀ * 𝒟.δ ^ k) / (𝒟.c₀ * 𝒟.δ ^ k) = (1 + 𝒟.C₀) / 𝒟.c₀ := by
     rw [show 𝒟.δ ^ k + 𝒟.C₀ * 𝒟.δ ^ k = (1 + 𝒟.C₀) * 𝒟.δ ^ k by ring,
       mul_div_mul_right _ _ hδk.ne']
-  refine le_trans (ENat.toENNReal_mono (encard_le_encard ?_)) ?_
-  · rintro z ⟨y, hyc, hyb⟩
+  have hsub : {z : 𝒟.centers k | (𝒟.cube k z ∩ ball x r).Nonempty} ⊆
+      {z : 𝒟.centers k | (𝒟.cube k z ∩ ball x (𝒟.δ ^ k)).Nonempty} := by
+    rintro z ⟨y, hyc, hyb⟩
     exact ⟨y, hyc, ball_subset_ball hr hyb⟩
   have h := 𝒟.encard_setOfPred_cube_inter_ball_nonempty_le hD x (𝒟.δ ^ k) k
-  rwa [mul_div_assoc, hratio, ← mul_div_assoc] at h
+  rw [mul_div_assoc, hratio, ← mul_div_assoc] at h
+  exact (ENat.toENNReal_mono (encard_le_encard hsub)).trans h
 
 end TauCeti.DyadicSystem
