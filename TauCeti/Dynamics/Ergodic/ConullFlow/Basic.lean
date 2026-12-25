@@ -162,15 +162,16 @@ theorem measurable_timeMap (t : ℝ) : Measurable (Φ.timeMap t) :=
 
 /-- The time-`t` maps, extended by the identity, preserve `μ`. -/
 theorem measurePreserving_timeMap (t : ℝ) : MeasurePreserving (Φ.timeMap t) μ μ := by
-  refine ⟨Φ.measurable_timeMap t, Measure.ext fun s hs ↦ ?_⟩
-  have hpre : ((↑) : Φ.carrier → X) ⁻¹' (Φ.timeMap t ⁻¹' s) =
-      (t +ᵥ ·) ⁻¹' (((↑) : Φ.carrier → X) ⁻¹' s) := by
+  have hext : Φ.timeMap t =
+      extend ((↑) : Φ.carrier → X) (fun x ↦ ((t +ᵥ x : Φ.carrier) : X)) id := by
     ext x
-    simp only [mem_preimage, timeMap_coe]
-  rw [Measure.map_apply (Φ.measurable_timeMap t) hs,
-    ← comap_subtypeVal_preimage_of_conull Φ.measurableSet_carrier Φ.measure_compl_carrier, hpre,
-    measure_preimage_vadd_of_nullMeasurableSet (measurable_subtypeVal hs).nullMeasurableSet,
-    comap_subtypeVal_preimage_of_conull Φ.measurableSet_carrier Φ.measure_compl_carrier]
+    by_cases hx : x ∈ Φ.carrier
+    · lift x to Φ.carrier using hx
+      rw [timeMap_coe, Subtype.val_injective.extend_apply]
+    · rw [timeMap_of_notMem t hx, extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property), id]
+  rw [hext]
+  exact (measurePreserving_vadd t _).extend_subtypeVal Φ.measurableSet_carrier
+    Φ.measurableSet_carrier Φ.measure_compl_carrier Φ.measure_compl_carrier measurable_id
 
 /-- The time-`t` map of a conull flow, extended by the identity, as a measurable equivalence with
 inverse the time-`(-t)` map. -/
@@ -282,14 +283,14 @@ def ofFamily : ConullFlow μ :=
     measurableVAdd₂ := ⟨(hT.comp (measurable_fst.prodMk
       (measurable_subtypeVal.comp measurable_snd))).subtype_mk⟩
     vaddInvariantMeasure := ⟨fun t A hA ↦ by
-      obtain ⟨B, hB, rfl⟩ := MeasurableSpace.measurableSet_comap.1 hA
+      have hmap : MeasurePreserving (T t) ((μ.comap ((↑) : s → X)).map (↑))
+          ((μ.comap ((↑) : s → X)).map (↑)) := by
+        rw [Measure.map_comap_subtype_coe_eq_self μ hs h0]
+        exact hTμ t
       -- The action on `s` is the restriction of the maps `T t`.
-      have hpre : (t +ᵥ ·) ⁻¹' (((↑) : s → X) ⁻¹' B) = (↑) ⁻¹' (T t ⁻¹' B) := by
-        ext x
-        rfl
-      rw [hpre, comap_subtypeVal_preimage_of_conull hs h0,
-        comap_subtypeVal_preimage_of_conull hs h0,
-        (hTμ t).measure_preimage hB.nullMeasurableSet]⟩ }
+      have hcomm : ((↑) : s → X) ∘ (t +ᵥ ·) = T t ∘ (↑) := rfl
+      exact (MeasurePreserving.of_comp_eq_comp measurable_subtypeVal (.subtypeVal hs) hmap
+        hcomm).measure_preimage hA.nullMeasurableSet⟩ }
 
 @[simp]
 theorem carrier_ofFamily : (ofFamily s hs h0 T hT hTμ hTs hzero hadd).carrier = s :=

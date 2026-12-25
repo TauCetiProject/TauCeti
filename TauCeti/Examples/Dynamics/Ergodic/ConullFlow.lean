@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.ConullFlow.Basic
-public import TauCeti.MeasureTheory.Measure.Lebesgue.Irrational
+public import TauCeti.MeasureTheory.Measure.Irrational
 import TauCeti.Dynamics.Ergodic.ConullFlow.Density
 
 /-!
@@ -16,7 +16,7 @@ import TauCeti.Dynamics.Ergodic.ConullFlow.Density
   (`TauCeti.map_timeMap_translation_withDensity_indicator_Icc`).
 * Translation on `ℝ` is a single orbit, so `ℝ` is its only nonempty invariant set
   (`TauCeti.eq_univ_of_forall_mapsTo_vadd_real`). The irrational numbers are conull
-  (`TauCeti.volume_compl_setOf_irrational`), but no conull flow is given by translation on them
+  (`TauCeti.measure_compl_setOf_irrational`), but no conull flow is given by translation on them
   (`TauCeti.not_exists_conullFlow_translation_irrational`). So a conull set need not carry a given
   flow.
 -/
@@ -58,6 +58,6 @@ theorem not_exists_conullFlow_translation_irrational :
     exact irrational_sqrt_two
   have h := Φ.mapsTo_timeMap (-√2) hx
   rw [hΦ _ _ hx, neg_add_cancel, hc] at h
-  exact h ⟨0, Rat.cast_zero⟩
+  exact not_irrational_zero h
 
 end TauCeti

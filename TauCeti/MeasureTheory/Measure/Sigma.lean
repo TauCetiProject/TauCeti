@@ -8,6 +8,7 @@ module
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Measure.Comap
 public import TauCeti.MeasureTheory.MeasurableSpace.Sigma
+import TauCeti.MeasureTheory.Measure.Restrict.Partition
 
 /-!
 # Measures on countable dependent sums
@@ -28,7 +29,7 @@ preserving exactly when each of its components is (`TauCeti.measurePreserving_si
 
 public section
 
-open MeasureTheory Set Function
+open MeasureTheory Set
 
 namespace TauCeti
 
@@ -52,17 +53,9 @@ variable [Countable ι]
 the summands. -/
 theorem sum_map_sigmaMk_comap (ν : Measure (Σ i, X i)) :
     (Measure.sum fun i ↦ (ν.comap (Sigma.mk i)).map (Sigma.mk i)) = ν := by
-  simp_rw [(measurableEmbedding_sigmaMk _).map_comap]
-  have hdisj : Pairwise (Disjoint on fun i ↦ range (Sigma.mk i : X i → Σ i, X i)) :=
-    fun i j hij ↦ disjoint_iff_inter_eq_empty.2 <| by
-      ext ⟨k, x⟩
-      simp only [range_sigmaMk, mem_inter_iff, mem_preimage, mem_singleton_iff, mem_empty_iff_false,
-        iff_false, not_and]
-      rintro rfl
-      exact hij
-  rw [← Measure.restrict_iUnion hdisj fun i ↦ (measurableEmbedding_sigmaMk i).measurableSet_range,
-    show ⋃ i, range (Sigma.mk i : X i → Σ i, X i) = univ from
-      eq_univ_of_forall fun ⟨i, x⟩ ↦ mem_iUnion.2 ⟨i, x, rfl⟩, Measure.restrict_univ]
+  let : MeasurableSpace ι := ⊤
+  simpa only [(measurableEmbedding_sigmaMk _).map_comap, range_sigmaMk] using
+    ν.sum_restrict_preimage_singleton measurable_sigmaFst
 
 /-- A map of countable dependent sums that acts summand by summand is measure preserving exactly
 when each of its components preserves the restrictions of the measures to the summands. -/
