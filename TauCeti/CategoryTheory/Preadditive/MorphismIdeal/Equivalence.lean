@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Functor
+public import TauCeti.CategoryTheory.Quotient.Basic
 
 /-!
 # Equivalences of quotients by morphism ideals
@@ -39,9 +40,9 @@ quotient categories.
 
 * `TauCeti.MorphismIdeal.comap_mul_of_equivalence`: pullback along an equivalence commutes with
   products of ideals.
-* `TauCeti.MorphismIdeal.faithful_lift_iff`, `full_lift`, `essSurj_lift`, and
-  `isEquivalence_lift`: faithfulness, fullness, essential surjectivity, and equivalence for a
-  functor lifted through the quotient by an ideal in its kernel.
+* `TauCeti.MorphismIdeal.faithful_lift_iff`, `essSurj_lift`, and `isEquivalence_lift`:
+  faithfulness, essential surjectivity, and equivalence for a functor lifted through the quotient
+  by an ideal in its kernel. Fullness is `CategoryTheory.Quotient.full_lift`.
 * `TauCeti.MorphismIdeal.map_map_quotientFunctor_map_eq_iff`: two morphisms become equal under
   the induced functor exactly when `F` sends their difference into `J`.
 * `TauCeti.MorphismIdeal.faithful_map_iff`: the induced functor is faithful if and only if
@@ -83,29 +84,13 @@ variable (I : MorphismIdeal C) (F : C ⥤ D) [F.Additive] (hF : I ≤ F.kerIdeal
 
 /-- A functor lifted from a quotient is faithful exactly when its kernel is the quotient ideal. -/
 theorem faithful_lift_iff : (I.lift F hF).Faithful ↔ F.kerIdeal ≤ I := by
-  constructor
-  · intro _ X Y f hf
-    rw [← sub_zero f, ← I.quotientFunctor_map_eq_iff]
-    apply (I.lift F hF).map_injective
-    simpa only [Quotient.lift_map_functor_map, F.map_zero] using
-      (Functor.mem_kerIdeal_hom F).1 hf
-  · intro h
-    refine Functor.faithful_of_comp_essSurj _ I.quotientFunctor fun X Y f g hfg ↦ ?_
-    obtain ⟨f, rfl⟩ := I.quotientFunctor.map_surjective f
-    obtain ⟨g, rfl⟩ := I.quotientFunctor.map_surjective g
-    rw [I.quotientFunctor_map_eq_iff]
+  refine (CategoryTheory.Quotient.faithful_lift_iff I.rel F _).trans
+    ⟨fun h ↦ le_def.2 fun X Y f hf ↦ ?_, fun h X Y f g hfg ↦ ?_⟩
+  · have h0 := h f 0 (by rw [F.map_zero]; exact (Functor.mem_kerIdeal_hom F).1 hf)
+    simpa only [rel_iff, sub_zero] using h0
+  · rw [rel_iff]
     apply (le_def.1 h) _
-    rw [Functor.mem_kerIdeal_hom, F.map_sub]
-    simpa only [Quotient.lift_map_functor_map] using sub_eq_zero.mpr hfg
-
-/-- The lift of a full functor is full. -/
-instance full_lift [F.Full] : (I.lift F hF).Full := by
-  have : (I.quotientFunctor ⋙ I.lift F hF).Full := by
-    rw [Quotient.lift_spec]
-    infer_instance
-  exact Functor.full_of_comp_essSurj _ I.quotientFunctor fun X Y φ ↦
-    ⟨I.quotientFunctor.map ((I.quotientFunctor ⋙ I.lift F hF).preimage φ),
-      (I.quotientFunctor ⋙ I.lift F hF).map_preimage φ⟩
+    rwa [Functor.mem_kerIdeal_hom, F.map_sub, sub_eq_zero]
 
 /-- The lift of an essentially surjective functor is essentially surjective. -/
 instance essSurj_lift [F.EssSurj] : (I.lift F hF).EssSurj := by
