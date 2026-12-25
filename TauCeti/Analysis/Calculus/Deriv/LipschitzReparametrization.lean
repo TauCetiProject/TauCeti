@@ -29,7 +29,9 @@ Lipschitz on `t`. Such changes of parameter respect the almost-everywhere veloci
   (`TauCeti.deriv_ne_zero_of_leftInvOn`), so the reparametrized curve has nonzero velocity almost
   everywhere when the original one does (`TauCeti.ae_smul_ne_zero_of_leftInvOn`); if moreover `s`
   and `t` are open, `ψ'(φ τ) φ'(τ) = 1` for almost every `τ ∈ s`
-  (`TauCeti.ae_deriv_mul_deriv_eq_one_of_leftInvOn`).
+  (`TauCeti.ae_deriv_mul_deriv_eq_one_of_leftInvOn`);
+* `φ'(τ) > 0` under the same conditions as `φ'(τ) ≠ 0` if `φ` is nondecreasing on `s`
+  (`TauCeti.deriv_pos_of_leftInvOn`).
 
 The underlying transfer of exceptional null sets, between finite-dimensional real normed spaces
 with additive Haar measures, is in `TauCeti.MeasureTheory.Measure.Haar.Lipschitz`: preimages of
@@ -39,8 +41,8 @@ null sets are null when the target has dimension at most that of the source
 dimension the exceptional sets correspond in both directions
 (`LocallyLipschitzOn.addHaar_inter_preimage_eq_zero_iff_of_leftInvOn`).
 
-No monotonicity is needed for these statements. These are the inputs for reparametrization
-invariance of locally Lipschitz curves with nonzero velocity almost everywhere.
+No monotonicity is needed for these statements, apart from the last one. These are the inputs for
+reparametrization invariance of locally Lipschitz curves with nonzero velocity almost everywhere.
 
 The orientation-preserving changes of parameter of a compact interval `[c, d]` are the functions
 with `m (y - x) ≤ φ y - φ x ≤ K (y - x)` for `x ≤ y` in `[c, d]` and constants `0 < m` and `K`
@@ -88,6 +90,16 @@ theorem deriv_ne_zero_of_leftInvOn (hs : s ∈ 𝓝 τ) (hψ : LocallyLipschitzO
     have := hψv.dist_le_mul (φ σ) hσv (φ τ) (mem_of_mem_nhdsWithin (hst hτ) hv)
     rwa [hinv hσ, hinv hτ, Real.dist_eq, Real.dist_eq] at this
   exact deriv_ne_zero_of_isBigO_sub_rev hd hO
+
+/-- A nondecreasing change of parameter `φ` on a neighbourhood `s` of `τ` with a locally Lipschitz
+left inverse on `t ⊇ φ '' s` has positive derivative at `τ` when it is differentiable there. -/
+theorem deriv_pos_of_leftInvOn (hs : s ∈ 𝓝 τ) (hφ : MonotoneOn φ s) (hψ : LocallyLipschitzOn t ψ)
+    (hst : MapsTo φ s t) (hinv : LeftInvOn ψ φ s) (hd : DifferentiableAt ℝ φ τ) :
+    0 < deriv φ τ := by
+  have hnn : 0 ≤ deriv φ τ := by
+    rw [← derivWithin_of_mem_nhds hs]
+    exact hφ.derivWithin_nonneg
+  exact hnn.lt_of_ne' (deriv_ne_zero_of_leftInvOn hs hψ hst hinv hd)
 
 /-- For `φ` locally Lipschitz on an open set `s` with a locally Lipschitz left inverse `ψ` on an
 open `t ⊇ φ '' s`, `ψ'(φ τ) φ'(τ) = 1` at almost every `τ ∈ s`. -/

@@ -24,7 +24,10 @@ variable to have mean zero and bounds its second moment by the variance proxy. T
 monotone in the proxy and, under any measure, bounds the first absolute moment by `√(2c)`. If
 `Y` minus its mean is sub-Gaussian with proxy `c` and `Y ≤ a` with probability more than
 `exp (-ε² / (2 c))` for some `ε ≥ 0`, then the mean of `Y` is at most `a + ε`
-(`ProbabilityTheory.HasSubgaussianMGF.integral_le_add`). By
+(`ProbabilityTheory.HasSubgaussianMGF.integral_le_add`). A sub-Gaussian bound whose proxy is the
+supremum of a real family, available whenever that family is bounded above, gives a tail bound
+with that supremum, read as `0` for an unbounded family
+(`ProbabilityTheory.measure_lt_le_of_bddAbove_imp_hasSubgaussianMGF`). By
 Fatou's lemma, an almost everywhere limit of sub-Gaussian random variables with a common variance
 proxy is sub-Gaussian with the same proxy; in particular a fixed proxy survives uniform
 approximation (`ProbabilityTheory.HasSubgaussianMGF.of_forall_exists_abs_sub_le`), so a Lipschitz
@@ -161,6 +164,22 @@ theorem integral_abs_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X :
       _ = 2 := by rw [neg_sq, ht2, ← two_mul, mul_assoc, ← exp_add]; norm_num
   exact (mul_le_mul_iff_right₀ ht).1 (hbound.trans_eq hts.symm)
 
+/-- A random variable is integrable if subtracting a constant makes it sub-Gaussian. -/
+theorem integrable_of_sub_const {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {X : Ω → ℝ} {a : ℝ} {c : ℝ≥0} (h : HasSubgaussianMGF (fun ω ↦ X ω - a) c μ) :
+    Integrable X μ := by
+  have := h.isFiniteMeasure
+  simpa only [sub_add_cancel] using h.integrable.fun_add (integrable_const a)
+
+/-- The one-sided sub-Gaussian tail bound for a strict inequality, in measure form. -/
+theorem measure_gt_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ} {c : ℝ≥0}
+    (h : HasSubgaussianMGF X c μ) {u : ℝ} (hu : 0 ≤ u) :
+    μ {ω | u < X ω} ≤ ENNReal.ofReal (exp (-u ^ 2 / (2 * c))) := by
+  have := h.isFiniteMeasure
+  refine (measure_mono (Set.ofPred_subset_ofPred_of_imp fun ω ↦ le_of_lt)).trans ?_
+  rw [← ofReal_measureReal (s := {ω | u ≤ X ω})]
+  exact ENNReal.ofReal_le_ofReal (h.measure_ge_le hu)
+
 /-- **From a quantile to the mean.** If `Y` minus its mean is sub-Gaussian with variance proxy
 `c` and `Y ≤ a` with probability more than `exp (-ε² / (2 c))` for some `ε ≥ 0`, then the mean of
 `Y` is at most `a + ε`. -/
@@ -241,5 +260,25 @@ theorem hasSubgaussianMGF_zero_proxy_iff {Ω : Type*} [MeasurableSpace Ω] {μ :
     {X : Ω → ℝ} : HasSubgaussianMGF X 0 μ ↔ (∀ᵐ ω ∂μ, X ω = 0) ∧ μ Set.univ ≤ 1 :=
   ⟨fun h ↦ ⟨h.ae_eq_zero_of_hasSubgaussianMGF_zero, h.measure_univ_le_one⟩,
     fun ⟨hX, hμ⟩ ↦ (hasSubgaussianMGF_fun_zero_iff.2 hμ).congr (hX.mono fun _ h ↦ h.symm)⟩
+
+/-- **Tail bound with the supremum of a family of variance proxies.** Let `μ` have total mass at
+most `1`, and suppose `Y` is sub-Gaussian with variance proxy `(⨆ i, V i).toNNReal` whenever the
+real family `V` is bounded above. Then `μ {u < Y} ≤ exp (-u² / (2 ⨆ i, V i))` for every `u ≥ 0`.
+When `⨆ i, V i` is nonpositive the right side is at least `1`, so the bound is trivial. The
+hypothesis `hY` is vacuous only when `V` is not bounded above; then `⨆ i, V i` is `0` in Lean. -/
+theorem measure_lt_le_of_bddAbove_imp_hasSubgaussianMGF {Ω ι : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {Y : Ω → ℝ} {V : ι → ℝ} (hμ : μ Set.univ ≤ 1)
+    (hY : BddAbove (Set.range V) → HasSubgaussianMGF Y (⨆ i, V i).toNNReal μ) {u : ℝ}
+    (hu : 0 ≤ u) :
+    μ {ω | u < Y ω} ≤ ENNReal.ofReal (exp (-u ^ 2 / (2 * ⨆ i, V i))) := by
+  rcases le_or_gt (⨆ i, V i) 0 with hV | hV
+  · refine ((measure_mono (Set.subset_univ _)).trans hμ).trans
+      (ENNReal.one_le_ofReal.2 (one_le_exp ?_))
+    exact div_nonneg_of_nonpos (neg_nonpos.2 (sq_nonneg u)) (by linarith)
+  have hb : BddAbove (Set.range V) := by
+    by_contra h
+    rw [Real.iSup_of_not_bddAbove h] at hV
+    exact hV.false
+  simpa only [Real.coe_toNNReal _ hV.le] using (hY hb).measure_gt_le hu
 
 end ProbabilityTheory

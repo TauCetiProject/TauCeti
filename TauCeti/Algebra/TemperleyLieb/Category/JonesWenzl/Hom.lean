@@ -1,0 +1,285 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl
+public import TauCeti.CategoryTheory.Linear.Endomorphism
+public import TauCeti.CategoryTheory.Linear.Karoubi
+public import TauCeti.CategoryTheory.Monoidal.Envelope.Karoubi.Basic
+
+/-!
+# The Jones–Wenzl objects and the morphisms between them
+
+The Jones–Wenzl projection `f_n` is read here as an endomorphism `TauCeti.TLCat.jonesWenzlHom δ n`
+of the object `of n` of the linear Temperley–Lieb category. When `[1], …, [n]` are units it is
+idempotent, so it cuts out an object `X_n` of the idempotent completion
+(`TauCeti.TLCat.jonesWenzlObj`). This file computes all morphisms between these objects:
+`Hom(X_a, X_b) = 0` for `a ≠ b`, and `End(X_n)` consists of the scalars.
+
+Both follow from one vanishing statement: `f_a` followed by any morphism to fewer than `a` points
+is zero, and so is any morphism from fewer than `b` points followed by `f_b`. For a morphism to
+`a - 2` points, adding a cup gives an endomorphism of `of a`, which `f_a` multiplies as a scalar;
+closing the added strand gives the morphism multiplied by `δ`, and gives zero because `f_a` is
+killed by the last cap. Here `a ≥ 2`, so `δ = [2]` is a unit.
+
+## Main definitions
+
+* `TauCeti.TLCat.jonesWenzlHom δ n`: the projection `f_n` as an endomorphism of `of n`.
+* `TauCeti.TLCat.jonesWenzlObj n h`: the object `X_n` of the idempotent completion.
+* `TauCeti.TLCat.endJonesWenzlObjEquiv n h`: the algebra isomorphism `R ≃ End(X_n)`.
+
+## Main results
+
+* `TauCeti.TLCat.jonesWenzlHom_comp_eq_zero`, `TauCeti.TLCat.comp_jonesWenzlHom_eq_zero`: the
+  vanishing of `f_a` followed by a morphism to fewer points, and its mirror image.
+* `TauCeti.TLCat.jonesWenzlObj_hom_eq_zero`: `Hom(X_a, X_b) = 0` for `a ≠ b`.
+* `TauCeti.TLCat.endJonesWenzlObjEquiv_apply_asHom_f`,
+  `TauCeti.TLCat.endJonesWenzlObjEquiv_symm_smul`: the scalar `r` acts on `X_n` as `r • f_n`, and
+  every endomorphism of `X_n` is its scalar times `f_n`.
+* `TauCeti.TLCat.isEmpty_jonesWenzlObj_iso`: over a nontrivial ring `X_a` and `X_b` are not
+  isomorphic for `a ≠ b`.
+
+## References
+
+* J. Chen, *The Temperley–Lieb categories and skein modules*, arXiv:1502.06845, Corollary 2.4.7,
+  p. 19, over the rational function field.
+-/
+
+public section
+
+open CategoryTheory MonoidalCategory Idempotents
+
+namespace TauCeti.TLCat
+
+open TemperleyLieb
+
+universe u
+
+variable {R : Type u} [CommRing R] {δ : R} {n : ℕ}
+
+/-! ### The projection as a morphism -/
+
+variable (δ) in
+/-- The Jones–Wenzl projection `f_n`, as an endomorphism of the object `of n` of the linear
+Temperley–Lieb category. -/
+noncomputable def jonesWenzlHom (n : ℕ) : (of n : TLCat R δ) ⟶ of n :=
+  (toTLAlg R δ n (jonesWenzl δ n)).asHom
+
+/-- The morphism underlying the image of `f_n` in the diagram algebra is `jonesWenzlHom δ n`. -/
+@[simp]
+theorem asHom_toTLAlg_jonesWenzl (n : ℕ) :
+    (toTLAlg R δ n (jonesWenzl δ n)).asHom = jonesWenzlHom δ n :=
+  (rfl)
+
+@[simp]
+theorem jonesWenzlHom_zero : jonesWenzlHom δ 0 = 𝟙 (of 0) := by
+  simp [← asHom_toTLAlg_jonesWenzl]
+
+@[simp]
+theorem jonesWenzlHom_one : jonesWenzlHom δ 1 = 𝟙 (of 1) := by
+  simp [← asHom_toTLAlg_jonesWenzl]
+
+/-- `f_n` followed by an endomorphism `g` is `f_n` multiplied by the augmentation of `g`, when
+`[1], …, [n]` are units. -/
+theorem jonesWenzlHom_comp (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k))
+    (g : (of n : TLCat R δ) ⟶ of n) :
+    jonesWenzlHom δ n ≫ g = aug ((presentedTLEquiv R δ n).symm (End.of g)) • jonesWenzlHom δ n := by
+  simpa using congrArg End.asHom (mul_toTLAlg_jonesWenzl h (End.of g))
+
+/-- An endomorphism `g` followed by `f_n` is `f_n` multiplied by the augmentation of `g`, when
+`[1], …, [n]` are units. -/
+theorem comp_jonesWenzlHom (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k))
+    (g : (of n : TLCat R δ) ⟶ of n) :
+    g ≫ jonesWenzlHom δ n = aug ((presentedTLEquiv R δ n).symm (End.of g)) • jonesWenzlHom δ n := by
+  simpa using congrArg End.asHom (toTLAlg_jonesWenzl_mul h (End.of g))
+
+/-- `f_n` is idempotent when `[1], …, [n]` are units. -/
+@[reassoc]
+theorem jonesWenzlHom_comp_self (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
+    jonesWenzlHom δ n ≫ jonesWenzlHom δ n = jonesWenzlHom δ n := by
+  simpa using congrArg (fun x ↦ (toTLAlg R δ n x).asHom) (isIdempotentElem_jonesWenzl h).eq
+
+/-- The multiples of `f_n` by distinct scalars are distinct, at every loop value. -/
+theorem smul_jonesWenzlHom_injective (n : ℕ) :
+    Function.Injective fun r : R ↦ r • jonesWenzlHom δ n := fun r s hrs ↦ by
+  have hA : r • toTLAlg R δ n (jonesWenzl δ n) = s • toTLAlg R δ n (jonesWenzl δ n) :=
+    End.ext (by simpa using hrs)
+  rw [← map_smul, ← map_smul] at hA
+  simpa using congrArg aug ((toTLAlg_bijective R δ n).1 hA)
+
+/-! ### Vanishing -/
+
+/-- `f_(n+2)` is killed by a cap on its last two strands, when `[1], …, [n + 2]` are units. -/
+@[reassoc]
+theorem jonesWenzlHom_comp_whiskerLeft_cap
+    (h : ∀ k ∈ Finset.Icc 1 (n + 2), IsUnit (qInt R δ k)) :
+    jonesWenzlHom δ (n + 2) ≫ (of n ◁ cap : (of (n + 2) : TLCat R δ) ⟶ of n) = 0 := by
+  have hδ : IsUnit δ := by simpa using h 2 (by simp)
+  have he : jonesWenzlHom δ (n + 2) ≫ (of n ◁ (cap ≫ cup) : (of (n + 2) : TLCat R δ) ⟶ _) = 0 := by
+    have := congrArg (fun x ↦ (toTLAlg R δ (n + 2) x).asHom) (e_mul_jonesWenzl h (Fin.last n))
+    simpa [-TLAlg.asHom_e, TLAlg.asHom_e_last] using this
+  have hc : (of n ◁ (cap ≫ cup) ≫ of n ◁ cap : (of (n + 2) : TLCat R δ) ⟶ of n) =
+      δ • of n ◁ cap := by
+    rw [← MonoidalCategory.whiskerLeft_comp, Category.assoc, cap_comp_cup_comp_cap,
+      MonoidalLinear.whiskerLeft_smul]
+  rw [← hδ.smul_eq_zero, ← Linear.comp_smul, ← hc, ← Category.assoc, he, Limits.zero_comp]
+
+/-- `f_(n+2)` is killed by a cup on its last two strands, when `[1], …, [n + 2]` are units. -/
+@[reassoc]
+theorem whiskerLeft_cup_comp_jonesWenzlHom
+    (h : ∀ k ∈ Finset.Icc 1 (n + 2), IsUnit (qInt R δ k)) :
+    (of n ◁ cup : (of n : TLCat R δ) ⟶ of (n + 2)) ≫ jonesWenzlHom δ (n + 2) = 0 := by
+  have hδ : IsUnit δ := by simpa using h 2 (by simp)
+  have he : (of n ◁ (cap ≫ cup) : _ ⟶ (of (n + 2) : TLCat R δ)) ≫ jonesWenzlHom δ (n + 2) = 0 := by
+    have := congrArg (fun x ↦ (toTLAlg R δ (n + 2) x).asHom) (jonesWenzl_mul_e h (Fin.last n))
+    simpa [-TLAlg.asHom_e, TLAlg.asHom_e_last] using this
+  have hc : (of n ◁ cup ≫ of n ◁ (cap ≫ cup) : (of n : TLCat R δ) ⟶ of (n + 2)) =
+      δ • of n ◁ cup := by
+    rw [← MonoidalCategory.whiskerLeft_comp, cup_comp_cap_comp_cup,
+      MonoidalLinear.whiskerLeft_smul]
+  rw [← hδ.smul_eq_zero, ← Linear.smul_comp, ← hc, Category.assoc, he, Limits.comp_zero]
+
+/-- **Vanishing below**: `f_a` followed by any morphism to fewer than `a` points is zero, when
+`[1], …, [a]` are units. -/
+theorem jonesWenzlHom_comp_eq_zero {a b : ℕ} (h : ∀ k ∈ Finset.Icc 1 a, IsUnit (qInt R δ k))
+    (hab : b < a) (g : (of a : TLCat R δ) ⟶ of b) : jonesWenzlHom δ a ≫ g = 0 := by
+  by_cases hp : Even (a + b)
+  swap
+  · rw [hom_eq_zero_of_not_even (X := of a) (Y := of b) hp g, Limits.comp_zero]
+  have hba : b + 2 ≤ a := by grind
+  have hδ : IsUnit δ := by simpa using h 2 (by simp; omega)
+  suffices jonesWenzlHom δ a ≫ (g ≫ of b ◁ cup) ≫ (of b ◁ cap : (of (b + 2) : TLCat R δ) ⟶ of b) =
+      0 by
+    rwa [Category.assoc, whiskerLeft_cup_comp_whiskerLeft_cap, Linear.comp_smul, Category.comp_id,
+      Linear.comp_smul, hδ.smul_eq_zero] at this
+  obtain rfl | hlt := hba.eq_or_lt
+  · rw [← Category.assoc, jonesWenzlHom_comp h, Linear.smul_comp,
+      jonesWenzlHom_comp_whiskerLeft_cap h, smul_zero]
+  · rw [← Category.assoc, jonesWenzlHom_comp_eq_zero h hlt, Limits.zero_comp]
+termination_by a - b
+
+/-- **Vanishing above**: any morphism from fewer than `b` points followed by `f_b` is zero, when
+`[1], …, [b]` are units. -/
+theorem comp_jonesWenzlHom_eq_zero {a b : ℕ} (h : ∀ k ∈ Finset.Icc 1 b, IsUnit (qInt R δ k))
+    (hab : a < b) (g : (of a : TLCat R δ) ⟶ of b) : g ≫ jonesWenzlHom δ b = 0 := by
+  by_cases hp : Even (a + b)
+  swap
+  · rw [hom_eq_zero_of_not_even (X := of a) (Y := of b) hp g, Limits.zero_comp]
+  have hab' : a + 2 ≤ b := by grind
+  have hδ : IsUnit δ := by simpa using h 2 (by simp; omega)
+  suffices (of a ◁ cup : (of a : TLCat R δ) ⟶ of (a + 2)) ≫
+      ((of a ◁ cap : _ ⟶ (of a : TLCat R δ)) ≫ g) ≫ jonesWenzlHom δ b = 0 by
+    rw [Category.assoc, ← Category.assoc, whiskerLeft_cup_comp_whiskerLeft_cap,
+      Linear.smul_comp] at this
+    -- The identity passes through `of a ⊗ of 0`, which is `of a` by definition.
+    exact hδ.smul_eq_zero.mp ((congrArg (δ • ·) (Category.id_comp _)).symm.trans this)
+  obtain rfl | hlt := hab'.eq_or_lt
+  · rw [comp_jonesWenzlHom h, Linear.comp_smul, whiskerLeft_cup_comp_jonesWenzlHom h, smul_zero]
+  · rw [comp_jonesWenzlHom_eq_zero h hlt, Limits.comp_zero]
+termination_by b - a
+
+/-! ### The objects of the idempotent completion -/
+
+/-- The **Jones–Wenzl object** `X_n` of the idempotent completion of the linear Temperley–Lieb
+category: the direct factor of `of n` cut out by `f_n`, when `[1], …, [n]` are units. -/
+@[expose]
+noncomputable def jonesWenzlObj (n : ℕ) (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
+    Karoubi (TLCat R δ) where
+  X := of n
+  p := jonesWenzlHom δ n
+  idem := jonesWenzlHom_comp_self h
+
+@[simp]
+theorem jonesWenzlObj_X (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
+    (jonesWenzlObj n h).X = of n := rfl
+
+@[simp]
+theorem jonesWenzlObj_p (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
+    (jonesWenzlObj n h).p = jonesWenzlHom δ n := rfl
+
+/-- `X_0` is the tensor unit. -/
+@[simp]
+theorem jonesWenzlObj_zero (h : ∀ k ∈ Finset.Icc 1 0, IsUnit (qInt R δ k)) :
+    jonesWenzlObj 0 h = 𝟙_ (Karoubi (TLCat R δ)) :=
+  Karoubi.ext rfl <| by
+    rw [jonesWenzlObj_p, jonesWenzlHom_zero, Karoubi.tensorUnit_p]
+    -- Both sides are composites of identities of `of 0`, which is the tensor unit by definition
+    -- (`TLCat.tensorUnit_eq`).
+    rfl
+
+/-- `X_1` is the generating object. -/
+@[simp]
+theorem jonesWenzlObj_one (h : ∀ k ∈ Finset.Icc 1 1, IsUnit (qInt R δ k)) :
+    jonesWenzlObj 1 h = (toKaroubi (TLCat R δ)).obj (of 1) :=
+  Karoubi.ext rfl <| by
+    rw [jonesWenzlObj_p, jonesWenzlHom_one, toKaroubi_obj_p]
+    -- Both sides are composites of identities of `of 1`.
+    rfl
+
+/-- **Off-diagonal vanishing**: `Hom(X_a, X_b) = 0` for `a ≠ b`. -/
+theorem jonesWenzlObj_hom_eq_zero {a b : ℕ} (hab : a ≠ b)
+    {ha : ∀ k ∈ Finset.Icc 1 a, IsUnit (qInt R δ k)}
+    {hb : ∀ k ∈ Finset.Icc 1 b, IsUnit (qInt R δ k)}
+    (g : jonesWenzlObj a ha ⟶ jonesWenzlObj b hb) : g = 0 := by
+  apply Karoubi.hom_ext
+  obtain hlt | hlt := hab.lt_or_gt
+  · exact (Karoubi.comp_p g).symm.trans (comp_jonesWenzlHom_eq_zero hb hlt g.f)
+  · exact (Karoubi.p_comp g).symm.trans (jonesWenzlHom_comp_eq_zero ha hlt g.f)
+
+/-- The morphism underlying the scalar `r` in `End(X_n)` is `r • f_n`. -/
+theorem algebraMap_end_jonesWenzlObj_f (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) (r : R) :
+    (algebraMap R (End (jonesWenzlObj n h)) r).asHom.f = r • jonesWenzlHom δ n := by
+  rw [End.algebraMap_asHom, Karoubi.smul_f, Karoubi.id_f]
+  exact congrArg (r • ·) (jonesWenzlObj_p h)
+
+/-- **The endomorphisms of `X_n` are the scalars.** -/
+noncomputable def endJonesWenzlObjEquiv (n : ℕ)
+    (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) : R ≃ₐ[R] End (jonesWenzlObj n h) :=
+  AlgEquiv.ofBijective (Algebra.ofId R _) <| by
+    refine ⟨fun r s hrs ↦ smul_jonesWenzlHom_injective (δ := δ) n ?_, fun g ↦ ?_⟩
+    · exact (algebraMap_end_jonesWenzlObj_f h r).symm.trans
+        ((congrArg (fun x ↦ x.asHom.f) hrs).trans (algebraMap_end_jonesWenzlObj_f h s))
+    · refine ⟨aug ((presentedTLEquiv R δ n).symm (End.of g.asHom.f)),
+        End.ext (Karoubi.hom_ext _ _ ((algebraMap_end_jonesWenzlObj_f h _).trans ?_))⟩
+      exact (jonesWenzlHom_comp h g.asHom.f).symm.trans (Karoubi.p_comp g.asHom)
+
+theorem endJonesWenzlObjEquiv_apply (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) (r : R) :
+    endJonesWenzlObjEquiv n h r = algebraMap R _ r :=
+  (rfl)
+
+/-- The endomorphism of `X_n` with scalar `r` has underlying morphism `r • f_n`. -/
+@[simp]
+theorem endJonesWenzlObjEquiv_apply_asHom_f (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k))
+    (r : R) : (endJonesWenzlObjEquiv n h r).asHom.f = r • jonesWenzlHom δ n := by
+  rw [endJonesWenzlObjEquiv_apply, algebraMap_end_jonesWenzlObj_f]
+
+/-- An endomorphism of `X_n` is its scalar times `f_n`. -/
+@[simp]
+theorem endJonesWenzlObjEquiv_symm_smul (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k))
+    (g : End (jonesWenzlObj n h)) :
+    (endJonesWenzlObjEquiv n h).symm g • jonesWenzlHom δ n = g.asHom.f := by
+  rw [← endJonesWenzlObjEquiv_apply_asHom_f h, AlgEquiv.apply_symm_apply]
+
+/-- The scalar of an endomorphism of `X_n` is the augmentation of its underlying morphism. -/
+theorem endJonesWenzlObjEquiv_symm_apply (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k))
+    (g : End (jonesWenzlObj n h)) :
+    (endJonesWenzlObjEquiv n h).symm g =
+      aug ((presentedTLEquiv R δ n).symm (End.of g.asHom.f)) :=
+  smul_jonesWenzlHom_injective (δ := δ) n <| (endJonesWenzlObjEquiv_symm_smul h g).trans <|
+    (Karoubi.p_comp g.asHom).symm.trans (jonesWenzlHom_comp h g.asHom.f)
+
+/-- Over a nontrivial ring, `X_a` and `X_b` are not isomorphic for `a ≠ b`. -/
+theorem isEmpty_jonesWenzlObj_iso [Nontrivial R] {a b : ℕ} (hab : a ≠ b)
+    (ha : ∀ k ∈ Finset.Icc 1 a, IsUnit (qInt R δ k))
+    (hb : ∀ k ∈ Finset.Icc 1 b, IsUnit (qInt R δ k)) :
+    IsEmpty (jonesWenzlObj a ha ≅ jonesWenzlObj b hb) := by
+  refine ⟨fun e ↦ one_ne_zero (α := R) ((endJonesWenzlObjEquiv a ha).injective ?_)⟩
+  rw [map_one, map_zero]
+  apply End.ext
+  rw [End.one_asHom, End.zero_asHom, ← e.hom_inv_id, jonesWenzlObj_hom_eq_zero hab e.hom,
+    Limits.zero_comp]
+
+end TauCeti.TLCat

@@ -43,6 +43,8 @@ one convenient witness that every graph admits an orientation.
 * `SimpleGraph.Coloring.sourceSink`: direct every edge toward the `true` endpoint of a
   two-colouring.
 * `TauCeti.DoubledQuiver.OrientedQuiver`: the quiver of the chosen darts.
+* `TauCeti.DoubledQuiver.Orientation.vertices_length_le_card_of_nodup`: a path without repeated
+  vertices visits at most as many vertices as the graph has.
 * `TauCeti.DoubledQuiver.OrientedQuiver.homEquiv`: its arrows over a pair of graph vertices are
   exactly the adjacency proofs whose dart the orientation selects.
 * `TauCeti.DoubledQuiver.OrientedQuiver.underlyingGraphIso`: the graph underlying the oriented
@@ -757,6 +759,15 @@ end DoubledQuiver
 open DoubledQuiver
 
 variable {V : Type u} {G : SimpleGraph V}
+
+namespace DoubledQuiver.Orientation
+
+/-- A directed path without repeated vertices visits at most `Fintype.card V` vertices. -/
+theorem vertices_length_le_card_of_nodup [Fintype V] (o : Orientation G) {a b : OrientedQuiver G o}
+    {p : Quiver.Path a b} (hp : p.vertices.Nodup) : p.vertices.length ≤ Fintype.card V :=
+  hp.length_le_card.trans_eq (Fintype.card_congr (OrientedQuiver.vertexEquiv G o).symm)
+
+end DoubledQuiver.Orientation
 
 /-- If `f` chooses a neighbour at every vertex of `G` with no two vertices choosing each other, then
 some reorientation of any orientation of `G` has no sinks: turning around the arrows `j ⟶ i` with
