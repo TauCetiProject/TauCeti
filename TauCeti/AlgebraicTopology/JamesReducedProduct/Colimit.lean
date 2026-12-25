@@ -145,8 +145,7 @@ private theorem exists_mapsTo_filtration {K : Set (JamesReducedProduct X x₀)} 
 
 variable (X x₀) in
 /-- **The homology of the James reduced product is the colimit of the homology of its stages**, when
-the basepoint has a neighbourhood that deforms into it. The space `X` need not be `T₁`: applied to
-every letter, the deformation moves a compact set of words into a stage. -/
+the basepoint has a neighbourhood that deforms into it. The space `X` need not be `T₁`. -/
 def isColimitSingularHomologyFiltration (hx₀ : Nonempty (NeighborhoodDeformation ({x₀} : Set X)))
     {k : Type u} [Ring k] (M : ModuleCat.{u} k) (n : ℕ) :
     IsColimit (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj M).mapCocone

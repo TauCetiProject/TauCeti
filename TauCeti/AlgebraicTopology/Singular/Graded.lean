@@ -17,21 +17,23 @@ This file collects the singular homology of a space in all degrees into one grad
 (`TauCeti.gradedReducedSingularHomology`).
 
 The constant map `X → {x₀}` splits the homology sequence of the pair `(X, x₀)`. So `H_*(X, x₀; R)`
-is a summand of `H_*(X; R)`, included by `TauCeti.gradedReducedSingularHomologyι` as the kernel of
-the map induced by `X → {x₀}`, naturally in pointed maps. No hypothesis on the basepoint is needed.
+is a summand of `H_*(X; R)`, included by `TauCeti.gradedReducedSingularHomologyι`, naturally in
+pointed maps. It lies in the kernel of the map induced by `X → {x₀}`. No hypothesis on the basepoint
+is needed.
 
 ## Main definitions
 
 * `TauCeti.gradedSingularHomology`: the functor `X ↦ H_*(X; R)`.
+* `TauCeti.gradedSingularHomologyπ`: the map `H_*(X; R) ⟶ H_*(X, A; R)` of a pair.
 * `TauCeti.gradedReducedSingularHomology`, `TauCeti.gradedReducedSingularHomologyMap`: the graded
   object `H_*(X, x₀; R)` and the maps induced by pointed maps.
 * `TauCeti.gradedReducedSingularHomologyι`: the inclusion `H_*(X, x₀; R) ⟶ H_*(X; R)`.
 
 ## Main results
 
-* `TauCeti.gradedReducedSingularHomologyι_comp_singularHomologyToRelative`,
+* `TauCeti.gradedReducedSingularHomologyι_comp_gradedSingularHomologyπ`,
   `TauCeti.gradedReducedSingularHomologyι_comp_map_const` and
-  `TauCeti.singularHomologyToRelative_comp_gradedReducedSingularHomologyι`: the inclusion is a
+  `TauCeti.gradedSingularHomologyπ_comp_gradedReducedSingularHomologyι`: the inclusion is a
   section of `H_*(X; R) ⟶ H_*(X, x₀; R)`, is killed by constant maps, and is given by the projection
   of `H_*(X; R)` away from the class of the basepoint. These determine it.
 * `TauCeti.gradedReducedSingularHomologyι_naturality`: the inclusion is natural in pointed maps.
@@ -60,6 +62,12 @@ variable [Preadditive C] [CategoryWithHomology C] (R : C)
 /-- Singular homology `H_*(X; R)` as a functor to graded objects. -/
 abbrev gradedSingularHomology : TopCat.{w} ⥤ GradedObject ℕ C :=
   Functor.pi' fun n ↦ (AlgebraicTopology.singularHomologyFunctor C n).obj R
+
+/-- The map `H_*(X; R) ⟶ H_*(X, A; R)` of graded objects from the homology of the ambient space of a
+pair to the relative homology, given by `TopPair.singularHomologyπ` in each degree. -/
+abbrev gradedSingularHomologyπ (P : TopPair.{w}) :
+    (gradedSingularHomology R).obj P.fst ⟶ fun n ↦ P.singularHomology R n :=
+  fun n ↦ P.singularHomologyπ R n
 
 /-- The reduced homology `H_*(X, x₀; R)` of a pointed space, relative to its basepoint, as a graded
 object. -/
@@ -98,8 +106,8 @@ private theorem basepointSplitting_r (n : ℕ) : (basepointSplitting R X x₀ n)
     ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map (basepointRetraction X x₀) :=
   TopPair.singularHomologySplittingOfRetraction_r _ _ _ n
 
-/-- The inclusion `H_*(X, x₀; R) ⟶ H_*(X; R)` of the reduced homology as the kernel of the map
-induced by `X → {x₀}`: the section of `H_*(X; R) ⟶ H_*(X, x₀; R)` given by the splitting
+/-- The inclusion `H_*(X, x₀; R) ⟶ H_*(X; R)` of the reduced homology: the section of
+`H_*(X; R) ⟶ H_*(X, x₀; R)` given by the constant map at the basepoint, through the splitting
 `TopPair.singularHomologySplittingOfRetraction`. -/
 def gradedReducedSingularHomologyι :
     gradedReducedSingularHomology R X x₀ ⟶ (gradedSingularHomology R).obj (TopCat.of X) :=
@@ -111,13 +119,11 @@ private theorem gradedReducedSingularHomologyι_apply (n : ℕ) :
 
 /-- `gradedReducedSingularHomologyι` is a section of the map from absolute to relative homology. -/
 @[reassoc (attr := simp)]
-theorem gradedReducedSingularHomologyι_comp_singularHomologyToRelative :
-    (gradedReducedSingularHomologyι R X x₀ ≫ fun n ↦
-      (TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomologyToRelative R n) = 𝟙 _ := by
-  funext n
-  rw [GradedObject.categoryOfGradedObjects_comp, gradedReducedSingularHomologyι_apply,
-    GradedObject.categoryOfGradedObjects_id]
-  exact (basepointSplitting R X x₀ n).s_g
+theorem gradedReducedSingularHomologyι_comp_gradedSingularHomologyπ :
+    gradedReducedSingularHomologyι R X x₀ ≫
+      gradedSingularHomologyπ R (TopPair.ofSubset (X := TopCat.of X) {x₀}) = 𝟙 _ :=
+  -- Graded maps are composed degreewise by definition.
+  funext fun n ↦ (basepointSplitting R X x₀ n).s_g
 
 /-- Constant maps vanish on the reduced homology. For the map `X → {x₀}` this says that the reduced
 homology lies in the kernel of the map it induces. -/
@@ -144,17 +150,17 @@ theorem gradedReducedSingularHomologyι_comp_map_const {Y : Type w} [Topological
 /-- The projection `H_*(X; R) ⟶ H_*(X, x₀; R)` followed by the inclusion of the reduced homology is
 the identity minus the map induced by the constant map at the basepoint. -/
 @[reassoc]
-theorem singularHomologyToRelative_comp_gradedReducedSingularHomologyι (n : ℕ) :
-    (TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomologyToRelative R n ≫
-        gradedReducedSingularHomologyι R X x₀ n =
-      𝟙 _ - ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map
-        (TopCat.ofHom (ContinuousMap.const X x₀)) := by
+theorem gradedSingularHomologyπ_comp_gradedReducedSingularHomologyι :
+    gradedSingularHomologyπ R (TopPair.ofSubset (X := TopCat.of X) {x₀}) ≫
+        gradedReducedSingularHomologyι R X x₀ =
+      𝟙 _ - (gradedSingularHomology R).map (TopCat.ofHom (ContinuousMap.const X x₀)) := by
+  funext n
   have h := (basepointSplitting R X x₀ n).g_s
   rw [basepointSplitting_r] at h
-  rw [gradedReducedSingularHomologyι_apply]
-  refine h.trans (congrArg (𝟙 _ - ·) ?_)
-  -- The constant map at `x₀` is the retraction onto the basepoint followed by its inclusion.
-  exact (Functor.map_comp _ _ _).symm
+  rw [GradedObject.sub_apply]
+  -- Graded maps are composed degreewise by definition, and the constant map at `x₀` is the
+  -- retraction onto the basepoint followed by its inclusion.
+  exact h.trans (congrArg (𝟙 _ - ·) (Functor.map_comp _ _ _).symm)
 
 variable {X x₀}
 

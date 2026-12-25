@@ -34,7 +34,7 @@ The splittings of the homology sequence of a pair for general pretheories theref
 sequence `0 ⟶ Hₙ(A) ⟶ Hₙ(X) ⟶ Hₙ(X, A) ⟶ 0` is split exact if `A` is a retract of `X`
 (`TopPair.singularHomologySplittingOfRetraction`), or if `Hₙ(X) ⟶ Hₙ(X, A)` has a section and
 `Hₙ₊₁(X) ⟶ Hₙ₊₁(X, A)` is an epimorphism (`TopPair.singularHomologySplittingOfSection`). They are
-stated for the maps `TopPair.singularHomologyToRelative`, and transported along the identification
+stated for the maps `TopPair.singularHomologyπ`, and transported along the identification
 `TopPair.singularHomologyPretheoryHₚIso` of the relative groups.
 
 The source is Eilenberg--Steenrod, *Foundations of Algebraic Topology*, Chapters I--III.
@@ -202,11 +202,11 @@ def singularHomologyPretheoryHₚIso (n : ℕ) :
   eqToIso (singularHomologyFunctor_obj P R n)
 
 /-- The map `Hₙ(X) ⟶ Hₙ(X, A)` of the pretheory of singular homology is
-`TopPair.singularHomologyToRelative`. -/
+`TopPair.singularHomologyπ`. -/
 @[reassoc]
 theorem hFstToHₚ_comp_singularHomologyPretheoryHₚIso_hom (n : ℕ) :
     (singularHomologyPretheory.{w} R).hFstToHₚ n P ≫ (singularHomologyPretheoryHₚIso R P n).hom =
-      P.singularHomologyToRelative R n := by
+      P.singularHomologyπ R n := by
   rw [singularHomologyPretheory_hFstToHₚ]
   -- The two transports are along the same equation of objects, in opposite directions.
   have key : ∀ {Y : A} (e : P.singularHomology R n = Y),
@@ -242,7 +242,7 @@ private def singularHomologyPretheoryPairShortComplexIso (n : ℕ) :
 
 variable {R}
 
-private theorem epi_hFstToHₚ (n : ℕ) [h : Epi (P.singularHomologyToRelative R n)] :
+private theorem epi_hFstToHₚ (n : ℕ) [h : Epi (P.singularHomologyπ R n)] :
     Epi ((singularHomologyPretheory.{w} R).hFstToHₚ n P) := by
   rw [← hFstToHₚ_comp_singularHomologyPretheoryHₚIso_hom] at h
   exact (epi_comp_iff_of_isIso _ _).1 h
@@ -254,8 +254,8 @@ exact sequence. -/
 def singularHomologySplittingOfSection (n : ℕ)
     (s : P.singularHomology R n ⟶
       ((AlgebraicTopology.singularHomologyFunctor A n).obj R).obj P.fst)
-    (hs : s ≫ P.singularHomologyToRelative R n = 𝟙 _)
-    [Epi (P.singularHomologyToRelative R (n + 1))] :
+    (hs : s ≫ P.singularHomologyπ R n = 𝟙 _)
+    [Epi (P.singularHomologyπ R (n + 1))] :
     (P.singularHomologyShortComplex R n).Splitting :=
   have := epi_hFstToHₚ (R := R) P (n + 1)
   -- The group `Hₙ(X)` of the pretheory is that of singular homology only by unfolding the
@@ -273,8 +273,8 @@ def singularHomologySplittingOfSection (n : ℕ)
 theorem singularHomologySplittingOfSection_s (n : ℕ)
     (s : P.singularHomology R n ⟶
       ((AlgebraicTopology.singularHomologyFunctor A n).obj R).obj P.fst)
-    (hs : s ≫ P.singularHomologyToRelative R n = 𝟙 _)
-    [Epi (P.singularHomologyToRelative R (n + 1))] :
+    (hs : s ≫ P.singularHomologyπ R n = 𝟙 _)
+    [Epi (P.singularHomologyπ R (n + 1))] :
     (P.singularHomologySplittingOfSection n s hs).s = s := by
   rw [singularHomologySplittingOfSection, ShortComplex.Splitting.ofIso_s,
     singularHomologyPretheoryPairShortComplexIso_inv_τ₃,

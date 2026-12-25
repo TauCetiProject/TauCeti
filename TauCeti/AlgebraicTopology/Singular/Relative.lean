@@ -43,9 +43,8 @@ coproducts and homology. Degree equalities induce canonical isomorphisms on rela
 (`TopPair.singularHomologyCongrDegreeIso`). The relative singular chains are additive in the
 coefficient object (the `Functor.Additive` instance on `TopPair.singularChainComplexFunctor`).
 
-The map `Hₙ(X) ⟶ Hₙ(X, A)` is `TopPair.singularHomologyπ`; with its source written as a value of
-Mathlib's singular homology functor it is `TopPair.singularHomologyToRelative`, and the exact
-sequence `Hₙ(A) ⟶ Hₙ(X) ⟶ Hₙ(X, A)` in this form is `TopPair.singularHomologyShortComplex`.
+The map `Hₙ(X) ⟶ Hₙ(X, A)` is `TopPair.singularHomologyπ`, and the sequence
+`Hₙ(A) ⟶ Hₙ(X) ⟶ Hₙ(X, A)` is `TopPair.singularHomologyShortComplex`.
 
 In abelian coefficients, the long exact sequence of a pair gives five lemmas comparing maps of
 pairs: on relative homology (`TopPair.isIso_singularHomologyMap_of_isIso`) and on the homology of
@@ -821,35 +820,21 @@ theorem isIso_singularHomologyMap_of_bijective_toSSet {P Q : TopPair.{w}} (f : P
     (fun n ↦ (Equiv.ofBijective _ (hf (.op (.mk n)))).subtypeEquiv fun σ ↦ (hmem _ σ).not)
     (fun _ _ ↦ rfl) n
 
-/-- The map `Hₙ(X) ⟶ Hₙ(X, A)` from the singular homology of the ambient space of a pair to the
-relative singular homology. It is `TopPair.singularHomologyπ`, with its source written as a value of
-the singular homology functor instead of as the homology of the singular simplicial set. -/
-def singularHomologyToRelative (n : ℕ) :
-    ((AlgebraicTopology.singularHomologyFunctor C n).obj R).obj P.fst ⟶ P.singularHomology R n :=
-  P.singularHomologyπ R n
-
-theorem singularHomologyToRelative_eq_singularHomologyπ (n : ℕ) :
-    P.singularHomologyToRelative R n = P.singularHomologyπ R n :=
-  rfl
-
-/-- The map `Hₙ(X) ⟶ Hₙ(X, A)` is natural in maps of pairs. -/
+variable {P P'} in
+/-- The map `Hₙ(X) ⟶ Hₙ(X, A)` is natural in maps of pairs. This is `singularHomologyπ_naturality`
+with the map on the ambient spaces written as a value of the singular homology functor. -/
 @[reassoc]
-theorem singularHomologyFunctor_map_comp_singularHomologyToRelative {P P' : TopPair.{w}}
-    (f : P ⟶ P') (n : ℕ) :
+theorem singularHomologyFunctor_map_comp_singularHomologyπ (f : P ⟶ P') (n : ℕ) :
     ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map (Hom.fst f) ≫
-        P'.singularHomologyToRelative R n =
-      P.singularHomologyToRelative R n ≫ TopPair.singularHomologyMap f R n :=
+        P'.singularHomologyπ R n =
+      P.singularHomologyπ R n ≫ TopPair.singularHomologyMap f R n :=
   singularHomologyπ_naturality f R n
 
-@[reassoc (attr := simp)]
-theorem singularHomologyFunctor_map_map_comp_singularHomologyToRelative (n : ℕ) :
-    ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map P.map ≫
-      P.singularHomologyToRelative R n = 0 :=
-  P.homologyMap_comp_singularHomologyπ R n
-
-/-- The sequence `Hₙ(A) ⟶ Hₙ(X) ⟶ Hₙ(X, A)` of a pair. -/
+/-- The sequence `Hₙ(A) ⟶ Hₙ(X) ⟶ Hₙ(X, A)` of a pair, with the first map written as a value of the
+singular homology functor. It is exact by `TopPair.singularHomology_exact_space`. -/
 abbrev singularHomologyShortComplex (n : ℕ) : ShortComplex C :=
-  .mk _ _ (P.singularHomologyFunctor_map_map_comp_singularHomologyToRelative R n)
+  .mk (((AlgebraicTopology.singularHomologyFunctor C n).obj R).map P.map) (P.singularHomologyπ R n)
+    (P.homologyMap_comp_singularHomologyπ R n)
 
 end Homology
 
@@ -890,11 +875,6 @@ lemma singularHomology_exact_space (n : ℕ) :
 lemma singularHomology_exact_relative (n m : ℕ) (h : m + 1 = n := by lia) :
     (ShortComplex.mk _ _ (P.singularHomologyπ_comp_singularHomologyδ R n m h)).Exact :=
   (toSSetPair.obj P).homology_exact₃ R n m h
-
-/-- The sequence `Hₙ(A) ⟶ Hₙ(X) ⟶ Hₙ(X, A)` of a pair is exact. -/
-theorem singularHomologyShortComplex_exact (n : ℕ) :
-    (P.singularHomologyShortComplex R n).Exact :=
-  P.singularHomology_exact_space R n
 
 /-- If `Hₙ₊₁(X, A)` vanishes, the inclusion of the subspace induces a monomorphism
 `Hₙ(A) ⟶ Hₙ(X)`. -/

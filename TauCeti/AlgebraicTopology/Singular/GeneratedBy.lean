@@ -438,20 +438,24 @@ theorem singularHomologyMap_comp_singularHomologyGeneratedByIso_inv {Z X : TopCa
 /-- The map on homology induced by a map `φ : k(X) ⟶ Y` out of a refinement is compatible with the
 map it induces on relative homology, when `φ` carries the refinement of `B ⊆ X` into `D ⊆ Y`. -/
 @[reassoc]
-theorem singularHomologyMapOfGeneratedBy_comp_singularHomologyToRelative {X Y : TopCat.{u}}
+theorem singularHomologyMapOfGeneratedBy_comp_singularHomologyπ {X Y : TopCat.{u}}
     (φ : TopCat.of (WithGeneratedByTopology G X) ⟶ Y) {B : Set X} {D : Set Y}
     (hφ : Set.MapsTo φ (WithGeneratedByTopology.counit G X ⁻¹' B) D) (n : ℕ) :
     TauCeti.singularHomologyMapOfGeneratedBy R G φ n ≫
-        (ofSubset D).singularHomologyToRelative R n =
-      (ofSubset B).singularHomologyToRelative R n ≫ (singularHomologyGeneratedByIso R G B n).inv ≫
+        (ofSubset D).singularHomologyπ R n =
+      (ofSubset B).singularHomologyπ R n ≫ (singularHomologyGeneratedByIso R G B n).inv ≫
         TopPair.singularHomologyMap (ofSubsetMap φ hφ) R n := by
-  have h₁ := singularHomologyFunctor_map_comp_singularHomologyToRelative R
+  have h₁ := singularHomologyFunctor_map_comp_singularHomologyπ R
     (ofSubsetMap (TopCat.ofHom (WithGeneratedByTopology.counit G X))
       (Set.mapsTo_preimage (WithGeneratedByTopology.counit G X) B)) n
-  have h₂ := singularHomologyFunctor_map_comp_singularHomologyToRelative R (ofSubsetMap φ hφ) n
+  have h₂ := singularHomologyFunctor_map_comp_singularHomologyπ R (ofSubsetMap φ hφ) n
   rw [ofSubsetMap_fst] at h₁ h₂
-  rw [TauCeti.singularHomologyMapOfGeneratedBy_def, Category.assoc, Iso.inv_comp_eq,
-    TauCeti.singularHomologyGeneratedByIso_hom, h₂, reassoc_of% h₁,
-    ← singularHomologyGeneratedByIso_hom, Iso.hom_inv_id_assoc]
+  rw [← singularHomologyGeneratedByIso_hom] at h₁
+  rw [TauCeti.singularHomologyMapOfGeneratedBy_def]
+  -- The source of `singularHomologyπ` is the value of the singular homology functor only by
+  -- definition, so associativity is applied as a term.
+  refine (Category.assoc _ _ _).trans ((Iso.inv_comp_eq _).2 (h₂.trans ?_))
+  exact (congrArg (· ≫ _) ((Iso.comp_inv_eq _).2 h₁).symm).trans
+    ((Category.assoc _ _ _).trans (Category.assoc _ _ _))
 
 end TopPair

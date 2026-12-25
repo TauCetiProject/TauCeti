@@ -48,7 +48,7 @@ Künneth theorem for a product of pairs identifies the left-hand side.
 On absolute homology, multiplication by a letter induces maps `Hₙ(J_r X × X) ⟶ Hₙ(J_(r+1) X)`
 (`TauCeti.JamesReducedProduct.filtrationProdHomologyMap`) without any hypothesis on `X`. They are
 compatible with the isomorphisms above
-(`TauCeti.JamesReducedProduct.filtrationProdHomologyMap_comp_singularHomologyToRelative`).
+(`TauCeti.JamesReducedProduct.filtrationProdHomologyMap_comp_singularHomologyπ`).
 
 ## Main definitions
 
@@ -565,14 +565,14 @@ theorem singularHomologyMap_comp_filtrationProdPairHomologyIso_hom {r : ℕ} {Z 
 /-- Multiplication by a letter on homology is compatible with the isomorphism it induces on relative
 homology. -/
 @[reassoc]
-theorem filtrationProdHomologyMap_comp_singularHomologyToRelative (r n : ℕ) :
+theorem filtrationProdHomologyMap_comp_singularHomologyπ (r n : ℕ) :
     filtrationProdHomologyMap X x₀ R (r + 1) n ≫
-        (filtrationPair X x₀ (r + 1)).singularHomologyToRelative R n =
-      (filtrationProdPair X x₀ r).singularHomologyToRelative R n ≫
+        (filtrationPair X x₀ (r + 1)).singularHomologyπ R n =
+      (filtrationProdPair X x₀ r).singularHomologyπ R n ≫
         (filtrationProdPairHomologyIso R h hx₀ r n).hom := by
   rw [filtrationProdPairHomologyIso, Iso.trans_hom, Iso.symm_hom, asIso_hom,
     filtrationProdCounitIso]
-  exact TopPair.singularHomologyMapOfGeneratedBy_comp_singularHomologyToRelative
+  exact TopPair.singularHomologyMapOfGeneratedBy_comp_singularHomologyπ
     R (fun K : CompHaus.{u} ↦ K) (X := TopCat.of (filtration X x₀ (r + 1)) ⊗ TopCat.of X)
     (B := filtrationProdSubspace X x₀ r) (TopCat.ofHom (filtrationMulLetter X x₀ (r + 1)))
     (mapsTo_filtrationMulLetter r) n
@@ -696,13 +696,13 @@ theorem singularHomologyMap_comp_letterHomologyIso_hom {Z : TopCat.{u}}
 
 /-- The letters on homology are compatible with the isomorphism on relative homology. -/
 @[reassoc]
-theorem letterHomologyMap_comp_singularHomologyToRelative (n : ℕ) :
-    letterHomologyMap X x₀ R n ≫ (filtrationPair X x₀ 0).singularHomologyToRelative R n =
-      (TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomologyToRelative R n ≫
+theorem letterHomologyMap_comp_singularHomologyπ (n : ℕ) :
+    letterHomologyMap X x₀ R n ≫ (filtrationPair X x₀ 0).singularHomologyπ R n =
+      (TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomologyπ R n ≫
         (letterHomologyIso R h n).hom := by
   rw [letterHomologyIso, Iso.trans_hom, Iso.symm_hom, TopPair.singularHomologyMapIso_hom,
     letterPairIso_hom]
-  exact TopPair.singularHomologyMapOfGeneratedBy_comp_singularHomologyToRelative
+  exact TopPair.singularHomologyMapOfGeneratedBy_comp_singularHomologyπ
     R (fun K : CompHaus.{u} ↦ K) _ mapsTo_filtrationLetter n
 
 /-- **Naturality** of the isomorphism `Hₙ(X, x₀; R) ≅ Hₙ(J_1 X, J_0 X; R)`, in pointed maps. -/
@@ -920,9 +920,8 @@ theorem reducedHomologyTensorPowIso_hom_naturality {Y : Type u} [TopologicalSpac
         (tensorPowSuccIso (gradedReducedSingularHomology (ModuleCat.of k k) X x₀) (r + 1)).hom,
       ← tensorPowSuccIso_hom_naturality_assoc, Iso.hom_inv_id_assoc, Category.assoc, Category.assoc,
       Iso.hom_inv_id_assoc, tensorHom_comp_whiskerRight_assoc, ih,
-      ← whiskerRight_comp_tensorHom_assoc]
-    -- In each degree the monoidal product of morphisms of graded modules is
-    -- `GradedObject.Monoidal.tensorHom` by definition.
+      ← whiskerRight_comp_tensorHom_assoc, GradedObject.tensorHom_eq]
+    -- Composites of graded maps are formed degreewise by definition.
     exact congrArg (_ ≫ ·) (funext fun n ↦ filtrationHomologyMul_naturality h hx₀ k f hf hy hy₀ r n)
 
 end Projective
