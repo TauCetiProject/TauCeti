@@ -10,6 +10,7 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Linarith
+import TauCeti.Data.Multiset.Filter
 
 /-!
 # Sums of multiplicities over a multiset
@@ -19,15 +20,29 @@ For multisets `s` and `s'` with multiplicity functions `m` and `m'`, the sum
 `⟨m, m'⟩ = ∑_q m_q m'_q`. In particular `∑_{a ∈ s} m_a = ∑_q m_q²`, and the inequality
 `2 ⟨m, m'⟩ ≤ ‖m‖² + ‖m'‖²` bounds the inner product by the squared norms.
 
+The multiplicity of one number `a ≠ 0` in a multiset of natural numbers can be read off from the
+other elements and the sum.
+
 ## Main results
 
 * `Multiset.sum_map_count_self`: `∑_{a ∈ s} m_a = ∑_q m_q²`.
 * `Multiset.two_mul_sum_map_count_le`: `2 ∑_{a ∈ s} m'_a ≤ ∑_{a ∈ s} m_a + ∑_{a ∈ s'} m'_a`.
+* `Multiset.eq_of_filter_ne_eq_of_sum_eq`: multisets of natural numbers with equal sums that agree
+  apart from the copies of some `a ≠ 0` are equal.
 -/
 
 public section
 
 namespace Multiset
+
+/-- Two multisets of natural numbers with the same sum that agree after removing all copies of some
+`a ≠ 0` are equal. -/
+theorem eq_of_filter_ne_eq_of_sum_eq {s t : Multiset ℕ} {a : ℕ} (ha : a ≠ 0)
+    (h : s.filter (· ≠ a) = t.filter (· ≠ a)) (hsum : s.sum = t.sum) : s = t := by
+  rw [← filter_ne_add_replicate_count s a, ← filter_ne_add_replicate_count t a, h] at hsum ⊢
+  simp only [sum_add, sum_replicate, Nat.nsmul_eq_mul, Nat.add_left_cancel_iff,
+    Nat.mul_left_inj ha] at hsum
+  rw [hsum]
 
 section DecidableEq
 

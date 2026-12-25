@@ -6,16 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Choose.Basic
+public import Mathlib.Order.Interval.Set.Defs
 
 /-!
 # Monotonicity of binomial and multichoose coefficients
 
-Mathlib's `Nat.choose_le_choose` says that `C(n, k)` grows with `n`. This file records that
-`C(a + b, a)` grows with both `a` and `b`, and that `n.multichoose k` grows strictly with
-`k` when `2 ≤ n`.
+Mathlib's `Nat.choose_le_choose` says that `C(n, k)` grows with `n`. This file records that it
+grows strictly for `k ≠ 0` once `n ≥ k - 1`, that `C(a + b, a)` grows with both `a` and `b`, and
+that `n.multichoose k` grows strictly with `k` when `2 ≤ n`.
 
 ## Main results
 
+* `Nat.strictMonoOn_choose`: `n ↦ C(n, k)` is strictly increasing on `n ≥ k - 1` for `k ≠ 0`.
 * `Nat.choose_add_le_choose_add`: `C(a + b, a) ≤ C(c + d, c)` for `a ≤ c` and `b ≤ d`.
 * `Nat.multichoose_le_multichoose`: multichoose grows with both arguments for positive sizes.
 * `Nat.multichoose_lt_multichoose_succ`: `n.multichoose k < n.multichoose (k + 1)` for `2 ≤ n`.
@@ -24,6 +26,17 @@ Mathlib's `Nat.choose_le_choose` says that `C(n, k)` grows with `n`. This file r
 public section
 
 namespace Nat
+
+/-- For `k ≠ 0`, the binomial coefficient `C(n, k)` is strictly increasing in `n` from
+`n = k - 1` on. -/
+theorem strictMonoOn_choose {k : ℕ} (hk : k ≠ 0) :
+    StrictMonoOn (fun n => n.choose k) (Set.Ici (k - 1)) := by
+  intro a ha b _ hab
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  calc a.choose (k + 1) < a.choose k + a.choose (k + 1) :=
+        Nat.lt_add_of_pos_left (choose_pos ha)
+    _ = (a + 1).choose (k + 1) := (choose_succ_succ a k).symm
+    _ ≤ b.choose (k + 1) := choose_le_choose _ hab
 
 /-- `C(a + b, a)` is monotone in both `a` and `b`. -/
 theorem choose_add_le_choose_add {a b c d : ℕ} (hac : a ≤ c) (hbd : b ≤ d) :
