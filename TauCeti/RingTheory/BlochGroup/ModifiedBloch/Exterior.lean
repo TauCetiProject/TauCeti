@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.BlochGroup.Exterior
 public import TauCeti.RingTheory.BlochGroup.ModifiedBloch.Comparison
 import TauCeti.Algebra.GroupWithZero.Units.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Range
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # The projective exterior Bloch group
@@ -62,7 +62,8 @@ six, three and six, and `B(F) → B_old(F)` has kernel and cokernel of order two
 ## Main results
 
 * `TauCeti.projExteriorBlochGroup.cycleClass_eq_zero_iff`: the class of a cycle vanishes exactly
-  when the cycle is a sum of extended five-term elements.
+  when the cycle lies in `C`. In particular an extended five-term element that is a cycle has class
+  zero (`TauCeti.projExteriorBlochGroup.cycleClass_projFiveTerm`).
 * `TauCeti.projExteriorBlochGroup.cycleClass_of_one`,
   `TauCeti.projExteriorBlochGroup.cycleClass_of_infty` and
   `TauCeti.projExteriorBlochGroup.three_nsmul_cycleClass_of_zero`: `[1] = 0`, `[∞] = -[0]` and
@@ -286,6 +287,12 @@ zero. -/
 theorem cycleClass_eq_zero_iff {α : (projExteriorBoundary F).ker} :
     cycleClass F α = 0 ↔ (α : FreeAddCommGroup (OnePoint F)) ∈ projFiveTermRelations F := by
   rw [← extendedPreBloch.mk_eq_zero_iff, ← coe_cycleClass, ZeroMemClass.coe_eq_zero]
+
+/-- An extended five-term element of an admissible pair has class zero as soon as it is a cycle. -/
+theorem cycleClass_projFiveTerm {X Y : OnePoint F} (h : IsProjFiveTermAdmissible X Y)
+    (hd : projExteriorBoundary F (projFiveTerm X Y) = 0) :
+    cycleClass F ⟨projFiveTerm X Y, hd⟩ = 0 :=
+  cycleClass_eq_zero_iff.2 (projFiveTerm_mem_projFiveTermRelations h)
 
 /-- Two cycles have the same class exactly when they differ by an element of the subgroup generated
 by the extended five-term elements. -/

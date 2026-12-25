@@ -10,7 +10,6 @@ import Mathlib.LinearAlgebra.Matrix.Nonsingular
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule
-import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -52,10 +51,6 @@ of the same rank, hence bijective.
 * `LinearMap.lTensor_injective_of_forall_smul_mem_range`: an injective linear map `f : M → N` with
   `r • N ⊆ range f` stays injective after tensoring with `P`, if `r` acts injectively on
   `P ⊗[R] M`. For modules over a ring the condition on `f` says that `r` kills its cokernel.
-* `LinearMap.baseChange_bijective_of_forall_smul_mem_range`: a linear map whose kernel and cokernel
-  are killed by `r` becomes bijective after extension of scalars to an algebra in which `r` is
-  invertible. `AddMonoidHom.baseChange_toIntLinearMap_bijective_of_forall_nsmul_mem_range` is the
-  case of a homomorphism of abelian groups and a natural number.
 * `Submodule.rank_baseChange_of_isComplemented`, `Submodule.finrank_baseChange_of_isComplemented`:
   extension of scalars to a nontrivial commutative coefficient algebra preserves the rank of a free
   complemented submodule.
@@ -214,49 +209,4 @@ theorem lTensor_injective_of_forall_smul_mem_range {P : Type*} [AddCommMonoid P]
 
 end RegularScalar
 
-section KerRange
-
-variable [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-
-/-- **Maps whose kernel and cokernel are killed by a scalar.** Let `f : M → N` be a linear map and
-let `r` be a scalar with `r • ker f = 0` and `r • N ⊆ range f`. Then `f` becomes bijective after
-extension of scalars to every algebra in which `r` is invertible. The algebra need not be flat. -/
-theorem baseChange_bijective_of_forall_smul_mem_range {f : M →ₗ[R] N} {r : R}
-    (hker : ∀ m, f m = 0 → r • m = 0) (hrange : ∀ n, r • n ∈ range f)
-    (A : Type*) [Semiring A] [Algebra R A] (hr : IsUnit (algebraMap R A r)) :
-    Function.Bijective (f.baseChange A) := by
-  -- `g n = r • m` for any `m` with `f m = r • n`; both composites with `f` are `r * r`.
-  let g : N →ₗ[R] M := (f.ker.liftQ (r • LinearMap.id) fun m hm ↦ by simpa using hker m hm) ∘ₗ
-    f.quotKerEquivRange.symm.toLinearMap ∘ₗ (r • LinearMap.id).codRestrict (range f) hrange
-  have hg {n : N} {m : M} (h : f m = r • n) : g n = r • m := by
-    have : (r • LinearMap.id).codRestrict (range f) hrange n =
-        f.quotKerEquivRange (f.ker.mkQ m) := Subtype.ext (by simp [h])
-    simp only [g, comp_apply, this, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
-      Submodule.mkQ_apply, Submodule.liftQ_apply]
-    simp
-  refine baseChange_bijective_of_comp_eq_smul (g := g) (r := r * r) (s := r * r)
-    (LinearMap.ext fun m ↦ ?_) (LinearMap.ext fun n ↦ ?_) A ?_ ?_
-  · simp [hg (map_smul f r m), mul_smul]
-  · obtain ⟨m, hm⟩ := hrange n
-    simp [hg hm, hm, mul_smul]
-  all_goals simpa using hr.mul hr
-
-end KerRange
-
 end LinearMap
-
-/-- **Homomorphisms whose kernel and cokernel are killed by a natural number.** Let `f : M → N` be a
-homomorphism of abelian groups and let `n` be a natural number with `n • ker f = 0` and
-`n • N ⊆ range f`. Then `f` becomes bijective after extension of scalars from `ℤ` to every ring in
-which `n` is invertible. -/
-theorem AddMonoidHom.baseChange_toIntLinearMap_bijective_of_forall_nsmul_mem_range
-    {M N : Type*} [AddCommGroup M] [AddCommGroup N] {f : M →+ N} {n : ℕ}
-    (hker : ∀ m, f m = 0 → n • m = 0) (hrange : ∀ y, n • y ∈ f.range)
-    (A : Type*) [Ring A] (hn : IsUnit (n : A)) :
-    Function.Bijective (f.toIntLinearMap.baseChange A) := by
-  refine LinearMap.baseChange_bijective_of_forall_smul_mem_range (r := (n : ℤ))
-    (fun m hm ↦ ?_) (fun y ↦ ?_) A (by simpa using hn)
-  · rw [AddMonoidHom.coe_toIntLinearMap] at hm
-    rw [natCast_zsmul, hker m hm]
-  · obtain ⟨m, hm⟩ := AddMonoidHom.mem_range.1 (hrange y)
-    exact LinearMap.mem_range.2 ⟨m, by rw [AddMonoidHom.coe_toIntLinearMap, hm, natCast_zsmul]⟩
