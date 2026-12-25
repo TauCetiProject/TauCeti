@@ -45,10 +45,28 @@ variable {A : Type u} [CommRing A] {ι : Type*} {c : ComplexShape ι}
   (P : HomologicalComplex (ModuleCat.{u} A) c)
 
 /-- The functor sending an `A`-module `N` to the complex `N ⊗_A P` with terms `N ⊗_A Pᵢ`. -/
-@[expose, simps]
+@[expose]
 def tensorCoefficients : ModuleCat.{u} A ⥤ HomologicalComplex (ModuleCat.{u} A) c where
   obj N := (((tensoringLeft _).obj N).mapHomologicalComplex c).obj P
   map f := (NatTrans.mapHomologicalComplex ((tensoringLeft _).map f) c).app P
+
+/-- The terms of `N ⊗_A P`. This is not a `simp` lemma, since it would rewrite the types of elements
+and of morphisms in the other lemmas. -/
+theorem tensorCoefficients_obj_X (N : ModuleCat.{u} A) (i : ι) :
+    (P.tensorCoefficients.obj N).X i = N ⊗ P.X i :=
+  rfl
+
+/-- The differentials of `N ⊗_A P` are those of `P`, tensored with `N`. -/
+@[simp]
+theorem tensorCoefficients_obj_d (N : ModuleCat.{u} A) (i j : ι) :
+    (P.tensorCoefficients.obj N).d i j = N ◁ P.d i j :=
+  rfl
+
+/-- A map of coefficients acts on each term of `N ⊗_A P` through its action on `N`. -/
+@[simp]
+theorem tensorCoefficients_map_f {N N' : ModuleCat.{u} A} (f : N ⟶ N') (i : ι) :
+    (P.tensorCoefficients.map f).f i = f ▷ P.X i :=
+  rfl
 
 instance additive_tensorCoefficients : P.tensorCoefficients.Additive where
 

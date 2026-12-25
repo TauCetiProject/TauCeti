@@ -15,10 +15,8 @@ public import TauCeti.Algebra.Category.ModuleCat.Projective.QuotientResolution
 
 import Mathlib.Algebra.Category.ModuleCat.Descent
 import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
-import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 import Mathlib.Algebra.Homology.HomologySequence
 import Mathlib.CategoryTheory.Monoidal.Limits.Preserves
-import Mathlib.RingTheory.Flat.CategoryTheory
 import Mathlib.RingTheory.Flat.Tensor
 import TauCeti.Algebra.Category.ModuleCat.AB
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
@@ -212,12 +210,13 @@ private lemma isZero_Tor_succ_iff (P : ProjectiveResolution M) (X : ModuleCat.{u
   rw [isZero_Tor_iff P, ← HomologicalComplex.exactAt_iff_isZero_homology,
     HomologicalComplex.exactAt_iff' _ (n + 2) (n + 1) n (by simp) (by simp),
     ShortComplex.moduleCat_exact_iff]
-  simp only [HomologicalComplex.tensorCoefficients_obj,
-    HomologicalComplex.shortComplexFunctor'_obj_X₁,
+  simp only [HomologicalComplex.shortComplexFunctor'_obj_X₁,
     HomologicalComplex.shortComplexFunctor'_obj_X₂, HomologicalComplex.shortComplexFunctor'_obj_f,
-    HomologicalComplex.shortComplexFunctor'_obj_g, Functor.mapHomologicalComplex_obj_X,
-    Functor.mapHomologicalComplex_obj_d, curriedTensor_obj_obj, curriedTensor_obj_map,
-    hom_whiskerLeft]
+    HomologicalComplex.shortComplexFunctor'_obj_g, HomologicalComplex.tensorCoefficients_obj_X,
+    HomologicalComplex.tensorCoefficients_obj_d, hom_whiskerLeft]
+  -- The sides differ only in how the module containing the boundary of `y` is written: as the term
+  -- of the complex in degree `n`, or as `X ⊗ Pₙ`, which it is by definition.
+  exact Iff.rfl
 
 /-- **Flat modules are `Tor`-acyclic.** If `X` is flat, then `Tor_{n+1}(X, M) = 0` for every
 module `M`. -/
@@ -312,25 +311,26 @@ injective. -/
 private lemma mono_homologyMap_zero_iff (P : ProjectiveResolution M) :
     Mono (HomologicalComplex.homologyMap (P.complex.tensorCoefficients.map S.f) 0) ↔
       Function.Injective (S.f.hom.rTensor M) := by
+  let p : P.complex.X 0 ⟶ M := P.π.f 0
+  let d (X : ModuleCat.{u} A) : (P.complex.tensorCoefficients.obj X).opcycles 0 ⟶ X ⊗ M :=
+    P.fromLeftDerivedZero' ((tensoringLeft _).obj X)
+  have hd (X : ModuleCat.{u} A) :
+      (P.complex.tensorCoefficients.obj X).pOpcycles 0 ≫ d X = X ◁ p :=
+    P.pOpcycles_comp_fromLeftDerivedZero' ((tensoringLeft _).obj X)
   let e (X : ModuleCat.{u} A) : (P.complex.tensorCoefficients.obj X).homology 0 ⟶ X ⊗ M :=
-    (P.complex.tensorCoefficients.obj X).homologyι 0 ≫
-      P.fromLeftDerivedZero' ((tensoringLeft _).obj X)
+    (P.complex.tensorCoefficients.obj X).homologyι 0 ≫ d X
   have he (X : ModuleCat.{u} A) : IsIso (e X) := by
     have : IsIso ((P.complex.tensorCoefficients.obj X).homologyι 0) :=
       (ChainComplex.isoHomologyι₀ (P.complex.tensorCoefficients.obj X)).isIso_hom
-    have : IsIso (P.fromLeftDerivedZero' ((tensoringLeft _).obj X)) :=
-      inferInstanceAs (IsIso (P.fromLeftDerivedZero' (tensorLeft X)))
+    have : IsIso (d X) := inferInstanceAs (IsIso (P.fromLeftDerivedZero' (tensorLeft X)))
     exact IsIso.comp_isIso
   have key : HomologicalComplex.homologyMap (P.complex.tensorCoefficients.map S.f) 0 ≫ e S.X₂ =
       e S.X₁ ≫ S.f ▷ M := by
     simp only [e, HomologicalComplex.homologyι_naturality_assoc, Category.assoc]
     congr 1
-    rw [← cancel_epi (HomologicalComplex.pOpcycles _ 0)]
-    simp only [HomologicalComplex.p_opcyclesMap_assoc,
-      ProjectiveResolution.pOpcycles_comp_fromLeftDerivedZero',
-      ProjectiveResolution.pOpcycles_comp_fromLeftDerivedZero'_assoc]
-    -- `(tensoringLeft _).obj X` acts on morphisms by whiskering on the left with `X`.
-    exact (whisker_exchange S.f (P.π.f 0)).symm
+    rw [← cancel_epi (HomologicalComplex.pOpcycles _ 0), HomologicalComplex.p_opcyclesMap_assoc,
+      hd, reassoc_of% (hd S.X₁), HomologicalComplex.tensorCoefficients_map_f]
+    exact (whisker_exchange S.f p).symm
   have hmono : Mono (HomologicalComplex.homologyMap (P.complex.tensorCoefficients.map S.f) 0) ↔
       Mono (S.f ▷ M) := by
     refine ⟨fun _ ↦ ?_, fun _ ↦ ?_⟩
