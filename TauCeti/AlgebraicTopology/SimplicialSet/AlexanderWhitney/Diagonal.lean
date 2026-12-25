@@ -124,8 +124,8 @@ lemma alexanderWhitneyDiagonal_naturality {K L : SSet.{w}} (f : K ⟶ L) (u : T 
       K.alexanderWhitneyDiagonal u ≫ (chainComplexMap f R ⊗ₘ chainComplexMap f S) := by
   have hdiag : f ≫ lift (𝟙 L) (𝟙 L) = lift (𝟙 K) (𝟙 K) ≫ (f ⊗ₘ f) := by
     ext <;> simp
-  rw [alexanderWhitneyDiagonal, alexanderWhitneyDiagonal, Category.assoc, Category.assoc,
-    ((chainComplexFunctor C).map u).naturality_assoc, ← CategoryTheory.Functor.map_comp_assoc,
+  simp only [alexanderWhitneyDiagonal, Category.assoc]
+  rw [((chainComplexFunctor C).map u).naturality_assoc, ← CategoryTheory.Functor.map_comp_assoc,
     hdiag, CategoryTheory.Functor.map_comp_assoc, alexanderWhitney_naturality]
 
 /-- The Alexander–Whitney diagonal is natural in the coefficients of its two factors: the diagonal
@@ -137,8 +137,8 @@ lemma alexanderWhitneyDiagonal_comp_tensorHom (K : SSet.{w}) (u : T ⟶ R ⊗ S)
     K.alexanderWhitneyDiagonal (u ≫ (f ⊗ₘ g)) =
       K.alexanderWhitneyDiagonal u ≫
         (((chainComplexFunctor C).map f).app K ⊗ₘ ((chainComplexFunctor C).map g).app K) := by
-  rw [alexanderWhitneyDiagonal, alexanderWhitneyDiagonal, Functor.map_comp, NatTrans.comp_app,
-    Category.assoc, Category.assoc, Category.assoc, ← alexanderWhitney_coefficient_naturality,
+  simp only [alexanderWhitneyDiagonal, Functor.map_comp, NatTrans.comp_app, Category.assoc]
+  rw [← alexanderWhitney_coefficient_naturality,
     ← ((chainComplexFunctor C).map (f ⊗ₘ g)).naturality_assoc]
 
 /-- If `c ≫ u = u' ≫ (a ⊗ b)`, the Alexander–Whitney diagonals along `u` and `u'` commute with the
@@ -149,7 +149,7 @@ theorem alexanderWhitneyDiagonal_coefficient_naturality (K : SSet.{w}) {R' S' T'
     ((chainComplexFunctor C).map c).app K ≫ K.alexanderWhitneyDiagonal u =
       K.alexanderWhitneyDiagonal u' ≫
         (((chainComplexFunctor C).map a).app K ⊗ₘ ((chainComplexFunctor C).map b).app K) := by
-  rw [← alexanderWhitneyDiagonal_comp_tensorHom, ← hu, alexanderWhitneyDiagonal,
-    alexanderWhitneyDiagonal, Functor.map_comp, NatTrans.comp_app, Category.assoc]
+  rw [← alexanderWhitneyDiagonal_comp_tensorHom, ← hu]
+  simp only [alexanderWhitneyDiagonal, Functor.map_comp, NatTrans.comp_app, Category.assoc]
 
 end SSet

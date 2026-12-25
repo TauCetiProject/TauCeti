@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Basic
 public import Mathlib.AlgebraicTopology.SimplicialSet.TopAdj
 public import Mathlib.AlgebraicTopology.SingularHomology.Basic
 public import Mathlib.Topology.Category.TopCat.Monoidal
@@ -25,7 +26,7 @@ For a single space `X` and a coefficient morphism `u : T ⟶ R ⊗ S`, the Alexa
 `X.alexanderWhitneyDiagonal u : C(X; T) ⟶ C(X; R) ⊗ C(X; S)` is that of the singular simplicial set
 of `X` (`SSet.alexanderWhitneyDiagonal`): `u`, followed by the chain map induced by the diagonal
 `X ⟶ X × X` and by `TopCat.alexanderWhitney X X R S`
-(`TauCeti.alexanderWhitneyDiagonal_def`).  It sends a singular simplex `σ` to
+(`TauCeti.alexanderWhitneyDiagonal_eq_comp_alexanderWhitney`).  It sends a singular simplex `σ` to
 `∑_{p + q = n} σ|[0, …, p] ⊗ σ|[p, …, n]`, and is natural in `X`.  Cup products of singular cochains
 and cap products of singular chains with singular cochains are taken along it.
 
@@ -253,7 +254,8 @@ namespace TauCeti
 
 /-- The Alexander–Whitney diagonal factors through coefficient change and the diagonal
 of the space. -/
-lemma alexanderWhitneyDiagonal_def {C : Type u} [Category.{v} C] [Preadditive C]
+lemma alexanderWhitneyDiagonal_eq_comp_alexanderWhitney {C : Type u} [Category.{v} C]
+    [Preadditive C]
     [MonoidalCategory C] [MonoidalPreadditive C] [HasCoproducts.{w} C]
     {X : TopCat.{w}} {R S T : C} (u : T ⟶ R ⊗ S) :
     X.alexanderWhitneyDiagonal u =
@@ -264,7 +266,7 @@ lemma alexanderWhitneyDiagonal_def {C : Type u} [Category.{v} C] [Preadditive C]
   -- `Sing (X × X) ⟶ Sing X × Sing X`.
   have h : TopCat.toSSet.map (lift (𝟙 X) (𝟙 X)) ≫
       CartesianMonoidalCategory.prodComparison TopCat.toSSet X X = lift (𝟙 _) (𝟙 _) := by
-    ext1 <;> simp [← Functor.map_comp]
+    rw [Functor.map_lift_prodComparison, CategoryTheory.Functor.map_id]
   rw [TopCat.alexanderWhitneyDiagonal_eq_toSSet, SSet.alexanderWhitneyDiagonal_def,
     TopCat.alexanderWhitney_def, ← h, CategoryTheory.Functor.map_comp_assoc]
 

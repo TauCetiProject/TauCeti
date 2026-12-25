@@ -16,7 +16,8 @@ Let `C` be a `k`-linear preadditive monoidal category with coproducts and let `K
 set. The cup product of cochains of `K` is the cup product `TauCeti.ChainComplex.cupCochain` along
 the Alexander–Whitney diagonal `K.alexanderWhitneyDiagonal u` of a coefficient morphism
 `u : T ⟶ R ⊗ S`, for a pairing `μ : M ⊗ N ⟶ P`. This file evaluates it on a simplex and proves that
-it is associative and unital. The cup product of the singular cochains of a space `X` is the case
+associativity under coassociativity of the coefficient maps and associativity of the pairings.
+The unit laws require compatible coefficient maps and pairings. The singular case is
 `K = Sing X` (`TauCeti.AlgebraicTopology.Cohomology.Cup.Basic`).
 
 ## Main results
@@ -24,7 +25,7 @@ it is associative and unital. The cup product of the singular cochains of a spac
 * `SSet.ιChainComplex_cupCochain_alexanderWhitneyDiagonal`: the cup product on a simplex.
 * `SSet.cupCochain_alexanderWhitneyDiagonal_assoc`: associativity.
 * `SSet.cupCochain_constCochain_left`, `SSet.cupCochain_constCochain_right`: the constant
-  `0`-cochain with value the unit of the pairing is a unit.
+  `0`-cochain is a unit when the coefficient morphism and pairing satisfy the unit equations.
 
 ## References
 
@@ -53,6 +54,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasCoproducts.{w} C] [Mo
 of degree `q`, the value of `φ ⌣ ψ` on a `(p + q)`-simplex `σ` is `φ` of the front
 `p`-face of `σ` tensored with `ψ` of its back `q`-face, followed by `μ`, after the coefficient
 morphism `u`. -/
+@[simp↓]
 lemma ιChainComplex_cupCochain_alexanderWhitneyDiagonal (K : SSet.{w}) (u : T ⟶ R ⊗ S)
     (μ : M ⊗ N ⟶ P) (p q n : ℕ) (h : p + q = n) (φ : (K.chainComplex R).X p ⟶ M)
     (ψ : (K.chainComplex S).X q ⟶ N) (σ : K _⦋n⦌) :
