@@ -103,8 +103,11 @@ theorem fst_lt_snd (hL : L.IsDyadicSubdivision) : ∀ I ∈ L, I.1 < I.2 := fun 
   exact div_two_pow_lt_add_one_div _ n
 
 /-- The intervals of a dyadic subdivision lie in `[0, 1]`. -/
-theorem bounds (hL : L.IsDyadicSubdivision) : ∀ I ∈ L, 0 ≤ I.1 ∧ I.2 ≤ 1 :=
-  hL.isConsecutive.bounds fun I hI ↦ (hL.fst_lt_snd I hI).le
+theorem mem_Icc (hL : L.IsDyadicSubdivision) :
+    ∀ I ∈ L, I.1 ∈ Icc (0 : ℝ) 1 ∧ I.2 ∈ Icc (0 : ℝ) 1 := fun I hI ↦ by
+  have h := hL.isConsecutive.le_fst_and_snd_le (fun J hJ ↦ (hL.fst_lt_snd J hJ).le) I hI
+  have hI' := (hL.fst_lt_snd I hI).le
+  exact ⟨⟨h.1, hI'.trans h.2⟩, ⟨h.1.trans hI', h.2⟩⟩
 
 /-- The intervals of a dyadic subdivision are listed from left to right: each one ends before
 every later one starts. -/
@@ -216,10 +219,16 @@ private theorem filter_dyadicIntervals_node (a : α) (l r : BinaryTree α) :
     linarith [(mem_Icc_of_mem_dyadicIntervals hI).2.2, fst_lt_snd_of_mem_dyadicIntervals hI]
   have hr : ∀ I ∈ r.dyadicIntervals, ¬(I.1 + 1) / 2 < 1 / 2 := fun I hI ↦ by
     linarith [(mem_Icc_of_mem_dyadicIntervals hI).1.1]
+  set L := l.dyadicIntervals.map (Prod.map (· / 2) (· / 2))
+  set R := r.dyadicIntervals.map (Prod.map (fun x ↦ (x + 1) / 2) (fun x ↦ (x + 1) / 2))
+  have hL : ∀ I ∈ L, I.1 < 1 / 2 := by simpa [L] using hl
+  have hR : ∀ I ∈ R, ¬I.1 < 1 / 2 := by simpa [R] using hr
   rw [dyadicIntervals_node, List.filter_append, List.filter_append,
-    List.filter_eq_self.2 (by simpa using hl), List.filter_eq_nil_iff.2 (by simpa using hr),
-    List.filter_eq_nil_iff.2 (by simpa using hl), List.filter_eq_self.2 (by simpa using hr)]
-  simp
+    (List.filter_eq_self (l := L)).2 (by simpa using hL),
+    (List.filter_eq_nil_iff (l := R)).2 (by simpa using hR),
+    (List.filter_eq_nil_iff (l := L)).2 (by simpa using hL),
+    (List.filter_eq_self (l := R)).2 (by simpa using hR), List.append_nil, List.nil_append]
+  exact ⟨rfl, rfl⟩
 
 private theorem map_halve_injective :
     Function.Injective (List.map (Prod.map (fun x : ℝ ↦ x / 2) (fun x : ℝ ↦ x / 2))) := by
@@ -232,6 +241,13 @@ private theorem map_halve_add_injective :
   refine List.map_injective_iff.2 (Function.Injective.prodMap ?_ ?_) <;>
     exact fun x y h ↦ by simpa using h
 
+/-- A node has more than one interval, so not the same intervals as a leaf. -/
+private theorem dyadicIntervals_node_ne_nil (a : α) (l r : BinaryTree α) :
+    (node a l r).dyadicIntervals ≠ (nil : BinaryTree α).dyadicIntervals := fun h ↦ by
+  have := congrArg List.length h
+  simp only [dyadicIntervals_nil, List.length_singleton, length_dyadicIntervals, numLeaves] at this
+  linarith [l.numLeaves_pos, r.numLeaves_pos]
+
 /-- A binary tree whose nodes carry no information, such as a `BinaryTree Unit`, is determined
 by its intervals. -/
 theorem dyadicIntervals_injective [Subsingleton α] :
@@ -241,18 +257,10 @@ theorem dyadicIntervals_injective [Subsingleton α] :
   | nil =>
     cases T' with
     | nil => rfl
-    | node _ l r =>
-      have := congrArg List.length h
-      simp only [dyadicIntervals_nil, List.length_singleton, length_dyadicIntervals,
-        numLeaves] at this
-      linarith [l.numLeaves_pos, r.numLeaves_pos]
+    | node a l r => exact absurd h.symm (dyadicIntervals_node_ne_nil a l r)
   | node a l r hl hr =>
     cases T' with
-    | nil =>
-      have := congrArg List.length h
-      simp only [dyadicIntervals_nil, List.length_singleton, length_dyadicIntervals,
-        numLeaves] at this
-      linarith [l.numLeaves_pos, r.numLeaves_pos]
+    | nil => exact absurd h (dyadicIntervals_node_ne_nil a l r)
     | node a' l' r' =>
       obtain ⟨h₁, h₂⟩ := filter_dyadicIntervals_node a l r
       obtain ⟨h₁', h₂'⟩ := filter_dyadicIntervals_node a' l' r'
@@ -271,9 +279,9 @@ private theorem exists_eq_two_pow_succ {I J : ℝ × ℝ} {K : List (ℝ × ℝ)
       ∃ (a : ℤ) (n : ℕ), I' = ((a : ℝ) / 2 ^ (n + 1), ((a : ℝ) + 1) / 2 ^ (n + 1)) := by
   have hpos := hL.fst_lt_snd
   have hcons := List.isConsecutive_cons.1 hL.isConsecutive
-  have hbounds := hL.bounds
+  have hbounds := hL.mem_Icc
   -- The second interval starts after `0`, and the first one ends before `1`.
-  have hJ := hcons.2.bounds fun I' hI' ↦ (hpos I' (List.mem_cons_of_mem I hI')).le
+  have hJ := hcons.2.le_fst_and_snd_le fun I' hI' ↦ (hpos I' (List.mem_cons_of_mem I hI')).le
   have hI1 : I.2 < 1 := (hJ J List.mem_cons_self).1.trans_lt (hpos J (by simp)) |>.trans_le
     (hJ J List.mem_cons_self).2
   intro I' hI'
@@ -282,8 +290,8 @@ private theorem exists_eq_two_pow_succ {I J : ℝ × ℝ} {K : List (ℝ × ℝ)
   · -- An interval `[a, a + 1]` in `[0, 1]` is `[0, 1]`, which is neither the first interval nor
     -- one of the others.
     exfalso
-    have h0 := (hbounds _ hI').1
-    have h1 := (hbounds _ hI').2
+    have h0 := (hbounds _ hI').1.1
+    have h1 := (hbounds _ hI').2.2
     simp only [pow_zero, div_one] at h0 h1
     have ha : a = 0 := by
       have : (0 : ℤ) ≤ a := by exact_mod_cast h0

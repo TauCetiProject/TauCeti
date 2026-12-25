@@ -22,8 +22,8 @@ and to split along `List.append`.
 * `List.IsConsecutive.append`, `List.IsConsecutive.map`: gluing and transporting consecutive lists.
 * `List.IsConsecutive.getElem_snd_eq`, `List.IsConsecutive.fst_head`,
   `List.IsConsecutive.snd_getLast`: the endpoints of consecutive intervals match up.
-* `List.IsConsecutive.bounds`, `List.IsConsecutive.pairwise_snd_le_fst`: consecutive intervals with
-  `a ≤ b` lie in `[u, v]` and are listed from left to right.
+* `List.IsConsecutive.le_fst_and_snd_le`, `List.IsConsecutive.pairwise_snd_le_fst`: consecutive
+  intervals with `a ≤ b` lie in `[u, v]` and are listed from left to right.
 * `List.IsConsecutive.exists_append`: consecutive intervals from `u` to `v`, none of which contains
   a given `w ∈ [u, v]` in its interior, split at `w`.
 -/
@@ -59,9 +59,11 @@ namespace IsConsecutive
 consecutive from `u` to `v`. -/
 theorem append (hA : A.IsConsecutive u w) (hB : B.IsConsecutive w v) :
     (A ++ B).IsConsecutive u v := by
-  rw [isConsecutive_iff] at *
-  rw [List.map_append, List.append_assoc, hB, ← List.singleton_append, ← List.append_assoc, hA,
-    List.map_append, List.cons_append]
+  induction A generalizing u with
+  | nil => rwa [isConsecutive_nil.1 hA]
+  | cons I A ih =>
+    rw [isConsecutive_cons] at hA
+    exact isConsecutive_cons.2 ⟨hA.1, ih hA.2⟩
 
 /-- The image of consecutive intervals under a map applied to both endpoints is consecutive. -/
 theorem map (f : α → β) (h : L.IsConsecutive u v) :
@@ -69,30 +71,36 @@ theorem map (f : α → β) (h : L.IsConsecutive u v) :
   rw [isConsecutive_iff] at *
   simpa [Function.comp_def] using congrArg (List.map f) h
 
-/-- Each interval of a consecutive list ends where the next one starts. -/
-theorem getElem_snd_eq (h : L.IsConsecutive u v) {i : ℕ} (hi : i + 1 < L.length) :
-    L[i].2 = L[i + 1].1 := by
-  have := congrArg (·[i + 1]?) h
-  simp only [List.getElem?_cons_succ, List.getElem?_map, List.getElem?_eq_getElem hi,
-    List.getElem?_append_left (by simpa using hi : i + 1 < (L.map Prod.fst).length),
-    List.getElem?_eq_getElem (by omega : i < L.length), Option.map_some, Option.some.injEq] at this
-  exact this.symm
-
 /-- The first of nonempty consecutive intervals from `u` to `v` starts at `u`. -/
 theorem fst_head (h : L.IsConsecutive u v) (hL : L ≠ []) : (L.head hL).1 = u := by
   obtain ⟨I, L, rfl⟩ := List.exists_cons_of_ne_nil hL
   exact (isConsecutive_cons.1 h).1
 
+/-- Each interval of a consecutive list ends where the next one starts. -/
+theorem getElem_snd_eq (h : L.IsConsecutive u v) {i : ℕ} (hi : i + 1 < L.length) :
+    L[i].2 = L[i + 1].1 := by
+  induction L generalizing u i with
+  | nil => simp at hi
+  | cons I L ih =>
+    rw [isConsecutive_cons] at h
+    cases i with
+    | zero =>
+      have hL : L ≠ [] := by rintro rfl; simp at hi
+      simpa [List.head_eq_getElem] using (h.2.fst_head hL).symm
+    | succ i => simpa using ih h.2 (by simpa using hi)
+
 /-- The last of nonempty consecutive intervals from `u` to `v` ends at `v`. -/
 theorem snd_getLast (h : L.IsConsecutive u v) (hL : L ≠ []) : (L.getLast hL).2 = v := by
-  have := congrArg List.getLast? h
-  simp only [List.getLast?_append, List.getLast?_cons, List.getLast?_map,
-    List.getLast?_eq_some_getLast hL, Option.map_some, Option.getD_some, Option.some_or,
-    Option.some.injEq] at this
-  exact this.symm
+  induction L generalizing u with
+  | nil => exact absurd rfl hL
+  | cons I L ih =>
+    rw [isConsecutive_cons] at h
+    cases L with
+    | nil => simpa using isConsecutive_nil.1 h.2
+    | cons J L => simpa using ih h.2 (List.cons_ne_nil J L)
 
 /-- Consecutive intervals `[a, b]` with `a ≤ b` from `u` to `v` lie in `[u, v]`. -/
-theorem bounds [Preorder α] (hle : ∀ I ∈ L, I.1 ≤ I.2) (h : L.IsConsecutive u v) :
+theorem le_fst_and_snd_le [Preorder α] (hle : ∀ I ∈ L, I.1 ≤ I.2) (h : L.IsConsecutive u v) :
     ∀ I ∈ L, u ≤ I.1 ∧ I.2 ≤ v := by
   induction L generalizing u with
   | nil => simp
@@ -119,7 +127,7 @@ theorem pairwise_snd_le_fst [Preorder α] (hle : ∀ I ∈ L, I.1 ≤ I.2) (h : 
   | cons I L ih =>
     rw [isConsecutive_cons] at h
     have hle' : ∀ J ∈ L, J.1 ≤ J.2 := fun J hJ ↦ hle J (List.mem_cons_of_mem I hJ)
-    exact List.Pairwise.cons (fun J hJ ↦ (h.2.bounds hle' J hJ).1) (ih hle' h.2)
+    exact List.Pairwise.cons (fun J hJ ↦ (h.2.le_fst_and_snd_le hle' J hJ).1) (ih hle' h.2)
 
 /-- Consecutive intervals `[a, b]` with `a < b` start at strictly increasing points. -/
 theorem pairwise_fst_lt [Preorder α] (hlt : ∀ I ∈ L, I.1 < I.2) (h : L.IsConsecutive u v) :
