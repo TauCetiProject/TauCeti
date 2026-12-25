@@ -118,24 +118,17 @@ theorem mul_labelEntropy_iteratedPartitionLabel_le_sum (hT : Measurable T)
 
 omit [MeasurableSpace ι] [MeasurableSingletonClass ι] in
 /-- Entropy is concave under finite averages of the orbit laws. -/
-theorem sum_labelEntropy_map_iterate_le_mul_labelEntropy_measureOrbitAverage (hT : Measurable T)
-    {n : ℕ} (hn : 0 < n) :
+theorem sum_labelEntropy_map_iterate_le_mul_labelEntropy_measureOrbitAverage {n : ℕ}
+    (hn : 0 < n) :
     (∑ j ∈ Finset.range n, labelEntropy (μ.map (T^[j])) a) ≤
       n * labelEntropy (measureOrbitAverage T μ n) a := by
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   let u (i : ι) (j : ℕ) := (μ.map (T^[j])).real (a ⁻¹' {i})
-  have hprob (j : ℕ) : IsProbabilityMeasure (μ.map (T^[j])) :=
-    (Measure.isProbabilityMeasure_map_iff (hT.iterate j).aemeasurable).2 inferInstance
   have hw : (∑ _j ∈ Finset.range n, (n : ℝ)⁻¹) = 1 := by
     simp [nsmul_eq_mul, hn'.ne']
   have he (i : ι) : (measureOrbitAverage T μ n).real (a ⁻¹' {i}) =
       ∑ j ∈ Finset.range n, (n : ℝ)⁻¹ * u i j := by
-    rw [measureReal_def, measureOrbitAverage_apply, ENNReal.toReal_mul, ENNReal.toReal_inv,
-      ENNReal.toReal_natCast, ENNReal.toReal_sum, Finset.mul_sum]
-    · rfl
-    · intro j _
-      let _ := hprob j
-      exact measure_ne_top _ _
+    rw [measureReal_measureOrbitAverage, Finset.mul_sum]
   have hJ (i : ι) := Real.concaveOn_negMulLog.le_map_sum (t := Finset.range n)
     (w := fun _ ↦ (n : ℝ)⁻¹) (p := u i) (fun _ _ ↦ inv_nonneg.2 hn'.le) hw
     (fun _ _ ↦ mem_Ici.2 measureReal_nonneg)
@@ -159,6 +152,6 @@ theorem mul_labelEntropy_iteratedPartitionLabel_le_measureOrbitAverage (hT : Mea
   (mul_labelEntropy_iteratedPartitionLabel_le_sum hT ha n q).trans <|
     add_le_add
       (sum_labelEntropy_map_iterate_le_mul_labelEntropy_measureOrbitAverage
-        (a := iteratedPartitionLabel T a q) hT hn) le_rfl
+        (a := iteratedPartitionLabel T a q) hn) le_rfl
 
 end TauCeti

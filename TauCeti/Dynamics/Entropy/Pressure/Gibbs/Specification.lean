@@ -145,14 +145,10 @@ private theorem sum_exp_le_of_dist_le [CompactSpace X] {r K C p : ℝ} (hr : 0 <
     rw [Real.exp_le_exp, birkhoffSum_add_right_apply, birkhoffSum_add_right_apply]
     linarith [hK _ _ _ (hd₁ y), hK _ _ _ (hx y hy), hK _ _ _ (hd₂ (T^[j + n] y))]
   calc ∑ y ∈ A, Real.exp (birkhoffSum T φ (j + n + b) y)
-      ≤ Real.exp (3 * K + birkhoffSum T φ n x) * ∑ y ∈ A, g (f y) := by
+      ≤ Real.exp (3 * K + birkhoffSum T φ n x) * ∑ q ∈ E₁ ×ˢ E₂, g q := by
         rw [Finset.mul_sum]
-        exact Finset.sum_le_sum hle
-    _ ≤ Real.exp (3 * K + birkhoffSum T φ n x) * ∑ q ∈ E₁ ×ˢ E₂, g q := by
-        gcongr
-        rw [← Finset.sum_image (f := g) hinj]
-        exact Finset.sum_le_sum_of_subset_of_nonneg
-          (Finset.image_subset_iff.2 fun y _ ↦ Finset.mem_product.2 ⟨he₁ _, he₂ _⟩)
+        exact Finset.sum_le_sum_of_injOn f hinj
+          (Finset.image_subset_iff.2 fun y _ ↦ Finset.mem_product.2 ⟨he₁ _, he₂ _⟩) hle
           fun _ _ _ ↦ by positivity
     _ ≤ _ := by
         rw [show ∑ q ∈ E₁ ×ˢ E₂, g q = (∑ u ∈ E₁, Real.exp (birkhoffSum T φ j u)) *
@@ -242,14 +238,13 @@ private theorem sum_comp_le_mul_sum_range {ι : Type*} {Q : Finset ι} {y : ι �
     ∑ q ∈ Q, w (y q) ≤ (τ + 1) * ∑ i ∈ Finset.range (τ + 1), ∑ x ∈ A i, w x := by
   classical
   have hfiber (r : ℕ × ℕ) : ∑ q ∈ Q with (g q, g' q) = r, w (y q) ≤ ∑ x ∈ A r.1, w x := by
-    rw [← Finset.sum_image (f := w) (g := y) fun q hq q' hq' he ↦ ?_]
-    · refine Finset.sum_le_sum_of_subset_of_nonneg (Finset.image_subset_iff.2 fun q hq ↦ ?_)
-        fun x _ _ ↦ hw x
-      obtain ⟨hqQ, rfl⟩ := Finset.mem_filter.1 hq
-      exact hA q hqQ
+    refine Finset.sum_le_sum_of_injOn y (fun q hq q' hq' he ↦ ?_)
+      (Finset.image_subset_iff.2 fun q hq ↦ ?_) (fun _ _ ↦ le_rfl) fun x _ _ ↦ hw x
     · obtain ⟨hqQ, rfl⟩ := Finset.mem_filter.1 (Finset.mem_coe.1 hq)
       obtain ⟨hqQ', hr⟩ := Finset.mem_filter.1 (Finset.mem_coe.1 hq')
       exact hinj q hqQ q' hqQ' (Prod.ext_iff.1 hr).1.symm (Prod.ext_iff.1 hr).2.symm he
+    · obtain ⟨hqQ, rfl⟩ := Finset.mem_filter.1 hq
+      exact hA q hqQ
   have hmaps : ∀ q ∈ Q, (g q, g' q) ∈ Finset.range (τ + 1) ×ˢ Finset.range (τ + 1) := fun q _ ↦
     Finset.mem_product.2 ⟨Finset.mem_range.2 (Nat.lt_succ_of_le (hg q)),
       Finset.mem_range.2 (Nat.lt_succ_of_le (hg' q))⟩

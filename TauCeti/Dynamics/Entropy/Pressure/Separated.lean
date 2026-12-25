@@ -87,15 +87,10 @@ theorem sum_exp_birkhoffSum_le_mul_sum_of_isDynCoverOf {ρ K : ℝ} {n : ℕ} {F
       have h₂ := hd y' hy' i hi
       rw [← h] at h₂
       exact (dist_triangle_right _ _ _).trans (by linarith)
-  calc ∑ y ∈ E, Real.exp (birkhoffSum T φ n y)
-      ≤ ∑ y ∈ E, Real.exp K * Real.exp (birkhoffSum T φ n (e y)) :=
-        Finset.sum_le_sum fun y hy ↦ by
-          rw [← Real.exp_add, add_comm]
-          exact Real.exp_le_exp.2 (hK _ _ (hd y hy))
-    _ ≤ _ := by
-        rw [← Finset.mul_sum, ← Finset.sum_image
-          (f := fun y ↦ Real.exp (birkhoffSum T φ n y)) hinj]
-        exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum_of_subset_of_nonneg
-          (Finset.image_subset_iff.2 he) fun _ _ _ ↦ (Real.exp_pos _).le) (Real.exp_pos _).le
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum_of_injOn e hinj (Finset.image_subset_iff.2 he) (fun y hy ↦ ?_)
+    fun _ _ _ ↦ by positivity
+  rw [← Real.exp_add, add_comm]
+  exact Real.exp_le_exp.2 (hK _ _ (hd y hy))
 
 end TauCeti

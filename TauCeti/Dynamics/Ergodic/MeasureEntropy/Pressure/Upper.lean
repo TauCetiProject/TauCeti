@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.FiniteBlock
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.WeakConvergence
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.FinitePartition
+import TauCeti.Dynamics.TopologicalEntropy.Separated
 import TauCeti.InformationTheory.PartitionEntropy.Finite
 import TauCeti.InformationTheory.LabelEntropy.Gibbs
 import TauCeti.InformationTheory.LabelEntropy.WeakConvergence
@@ -83,9 +84,8 @@ private theorem frequently_net_weight_of_lt_pressure {r : ℝ}
   have hnpos : (0 : EReal) < n := by exact_mod_cast (Nat.zero_lt_of_lt hn)
   have hlog := (EReal.lt_div_iff hnpos (EReal.natCast_ne_top n)).1 hnr
   rw [← EReal.coe_natCast, ← EReal.coe_mul, ← EReal.log_exp ((r * n : ℝ) : EReal),
-    ENNReal.log_lt_log_iff, EReal.exp_coe, pressureNetSum_def] at hlog
-  obtain ⟨s, h⟩ := lt_iSup_iff.1 hlog
-  obtain ⟨hs, hs'⟩ := lt_iSup_iff.1 h
+    ENNReal.log_lt_log_iff, EReal.exp_coe] at hlog
+  obtain ⟨s, hs, hs'⟩ := exists_isDynNetIn_of_lt_pressureNetSum hlog
   rw [← ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ Real.exp_nonneg _),
     ENNReal.ofReal_lt_ofReal_iff_of_nonneg (Real.exp_nonneg _)] at hs'
   refine ⟨n - 1, by omega, s, ?_, ?_⟩
@@ -100,18 +100,12 @@ private theorem injOn_iteratedPartitionLabel_of_small
     Set.InjOn (iteratedPartitionLabel T a n) s := by
   intro x hx y hy hxy
   by_contra hne
-  have hyy : (y, y) ∈ dynEntourage T U n := by
-    rw [mem_dynEntourage]
-    exact fun j _ ↦ hU (by simpa only [mem_ofPred_eq, dist_self] using hε)
+  have : U.IsRefl := ⟨fun x ↦ hU (by simpa only [mem_ofPred_eq, dist_self] using hε)⟩
   have hsmall (z w : X) (hzw : a z = a w) : (z, w) ∈ U :=
     hU ((Metric.dist_le_diam_of_mem (isCompact_univ.isBounded.subset (subset_univ _))
       (by simpa using hzw) (by simp)).trans_lt (ha (a w)))
-  have hxy' : (x, y) ∈ dynEntourage T U n :=
-    preimage_iteratedPartitionLabel_subset_ball_dynEntourage T hsmall n y hxy
-  -- In the ball of the inverse relation, membership is the original ordered pair.
-  have hxyBall : y ∈ (dynEntourage T U n).inv.ball x := hxy'
-  have hyyBall : y ∈ (dynEntourage T U n).inv.ball y := hyy
-  exact Set.disjoint_left.1 (hs.2 hx hy hne) hxyBall hyyBall
+  exact hs.isSeparated hx hy hne
+    (preimage_iteratedPartitionLabel_subset_ball_dynEntourage T hsmall n y hxy)
 
 private theorem normalized_log_weight_le_block (hT : Continuous T) (hφ : Continuous φ)
     {m n q : ℕ} (hn : 0 < n) (hq : 0 < q) {a : X → Fin m} (ha : Measurable a)

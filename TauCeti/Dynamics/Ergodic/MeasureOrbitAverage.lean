@@ -60,16 +60,14 @@ theorem measureOrbitAverage_apply (T : X → X) (μ : Measure X) (n : ℕ) (s : 
   rw [measureOrbitAverage, smul_apply, sum_apply]
   rfl
 
-/-- The real mass of a measurable set under an orbit average is the average of the masses of its
-preimages. -/
-theorem measureReal_measureOrbitAverage {T : X → X} (hT : Measurable T) (μ : Measure X)
-    [IsFiniteMeasure μ] (n : ℕ) {s : Set X} (hs : MeasurableSet s) :
+/-- The real mass of a set under an orbit average of a finite measure is the average of its real
+masses under the pushforwards. Neither the set nor the map need be measurable. -/
+theorem measureReal_measureOrbitAverage (T : X → X) (μ : Measure X) [IsFiniteMeasure μ] (n : ℕ)
+    (s : Set X) :
     (measureOrbitAverage T μ n).real s =
-      (n : ℝ)⁻¹ * ∑ j ∈ Finset.range n, μ.real (T^[j] ⁻¹' s) := by
+      (n : ℝ)⁻¹ * ∑ j ∈ Finset.range n, (μ.map (T^[j])).real s := by
   rw [measureReal_def, measureOrbitAverage_apply, ENNReal.toReal_mul, ENNReal.toReal_inv,
-    ENNReal.toReal_natCast]
-  simp only [Measure.map_apply (hT.iterate _) hs]
-  rw [ENNReal.toReal_sum fun j _ ↦ measure_ne_top _ _]
+    ENNReal.toReal_natCast, ENNReal.toReal_sum fun j _ ↦ measure_ne_top _ _]
   simp only [measureReal_def]
 
 /-- If the preimages of `s` under `T^[j]` have mass at most `D` at every time `j` with
@@ -81,8 +79,8 @@ theorem measureReal_measureOrbitAverage_le_add_div {T : X → X} (hT : Measurabl
   rcases N.eq_zero_or_pos with rfl | hN
   · simpa using hD
   have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-  rw [measureReal_measureOrbitAverage hT _ _ hs, inv_mul_le_iff₀ hN', mul_add,
-    mul_div_cancel₀ _ hN'.ne']
+  rw [measureReal_measureOrbitAverage, inv_mul_le_iff₀ hN', mul_add, mul_div_cancel₀ _ hN'.ne']
+  simp only [map_measureReal_apply (hT.iterate _) hs]
   have hone (t : Finset ℕ) (f : ℕ → ℕ) : ∑ i ∈ t, μ.real (T^[f i] ⁻¹' s) ≤ t.card :=
     (Finset.sum_le_card_nsmul _ _ 1 fun _ _ ↦ measureReal_le_one).trans_eq (by simp)
   rcases le_total N n with hn | hn
@@ -113,7 +111,8 @@ theorem sub_mul_le_mul_measureReal_measureOrbitAverage {T : X → X} (hT : Measu
   · simp [Nat.le_zero.1 hN]
   have hN' : (N : ℝ) ≠ 0 := by exact_mod_cast hN₀.ne'
   let t (j : ℕ) : ℝ := μ.real (T^[j] ⁻¹' s)
-  rw [measureReal_measureOrbitAverage hT _ _ hs, mul_inv_cancel_left₀ hN']
+  rw [measureReal_measureOrbitAverage, mul_inv_cancel_left₀ hN']
+  simp only [map_measureReal_apply (hT.iterate _) hs]
   have hcol (g : ℕ) (hg : g ∈ Finset.range (τ + 1)) :
       ∑ i ∈ Finset.range (N - q), t (l + i + g) ≤ ∑ j ∈ Finset.range N, t j := by
     have hg := Finset.mem_range.1 hg
