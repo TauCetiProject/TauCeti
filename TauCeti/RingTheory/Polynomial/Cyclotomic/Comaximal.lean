@@ -256,7 +256,8 @@ theorem exists_cyclotomic_pow_dvd_cyclotomic_of_charP {p : ℕ} [hp : Fact p.Pri
   -- `Φ_n ^ k ∣ Φ_n ^ (p ^ e) ∣ Φ_m`.
   obtain ⟨m, ⟨hmT, hm⟩, hkm⟩ := hadj.exists_gt (n * p ^ k)
   have hnm : n < m := (Nat.le_mul_of_pos_right n (pow_pos hp.out.pos k)).trans_lt hkm
-  obtain ⟨a, -, h | rfl⟩ := (cycloAdjacent_iff_of_charP hp.out hnm.ne).1 hm
+  have := CharP.nontrivial_of_char_ne_one (R := R) hp.out.ne_one
+  obtain ⟨a, -, h | rfl⟩ := (cycloAdjacent_iff_of_charP (R := R) hp.out hnm.ne).1 hm
   · exact (hnm.not_ge (h ▸ Nat.le_mul_of_pos_right m (pow_pos hp.out.pos a))).elim
   have hka : k < a :=
     (pow_lt_pow_iff_right₀ hp.out.one_lt).1 (Nat.lt_of_mul_lt_mul_left hkm)
