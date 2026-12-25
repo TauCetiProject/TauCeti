@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
-public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 

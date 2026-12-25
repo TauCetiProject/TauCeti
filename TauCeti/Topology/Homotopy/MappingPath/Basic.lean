@@ -129,6 +129,11 @@ def homotopyEquiv : ContinuousMap.HomotopyEquiv B (MappingPathSpace f) where
   left_inv := by rw [proj_comp_incl]
   right_inv := ⟨(shrinkHomotopy f).toHomotopy⟩
 
+/-- Projecting to the source and applying `f` is homotopic to the endpoint map. -/
+theorem comp_proj_homotopic_endpoint : (f.comp (proj f)).Homotopic (endpoint f) := by
+  have h := (ContinuousMap.Homotopic.refl (endpoint f)).comp ⟨(shrinkHomotopy f).toHomotopy⟩
+  rwa [← ContinuousMap.comp_assoc, endpoint_comp_incl, ContinuousMap.comp_id] at h
+
 @[simp]
 theorem homotopyEquiv_apply (b : B) : homotopyEquiv f b = incl f b := (rfl)
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Option.NAry
 public import Mathlib.Logic.Equiv.Option
+public import Mathlib.Logic.Relation
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Tensor.Basic
 
 /-!
@@ -52,6 +53,9 @@ product is associative up to a strict isomorphism, and the crystals `T_λ` satis
 
 * `TauCeti.KashiwaraCrystal.Hom.isEmbedding_iff`: a morphism is an embedding exactly when it sends
   no element to `0` and is injective.
+* `TauCeti.KashiwaraCrystal.Hom.apply_eq_of_reflTransGen`: two morphisms which commute with the
+  lowering operators and agree at `u` agree at every element obtained from `u` by lowering
+  operators.
 * `TauCeti.KashiwaraCrystal.StrictIso.eq_transport`: the target of a strict isomorphism is the
   transport of its source.
 * `TauCeti.KashiwaraCrystal.StrictIso.ofBijective`: a strict morphism inducing a bijection
@@ -201,6 +205,20 @@ theorem IsStrict.comp {χ : Hom c₂ c₃} {ψ : Hom c₁ c₂} (hχ : χ.IsStri
     simp only [comp_apply, ← Option.bind_assoc, hψ.map_f]
     simp only [Option.bind_assoc, hχ.map_f]
 
+/-- **Morphisms are determined by their value at one element**, on everything obtained from it by
+lowering operators: if two morphisms commute with the lowering operators and agree at `u`, then they
+agree at every `x` obtained from `u` by lowering operators. -/
+theorem apply_eq_of_reflTransGen {ψ χ : Hom c₁ c₂}
+    (hψ : ∀ i x, (c₁.f i x).bind ψ = (ψ x).bind (c₂.f i))
+    (hχ : ∀ i x, (c₁.f i x).bind χ = (χ x).bind (c₂.f i)) {u x : B₁}
+    (hx : Relation.ReflTransGen (fun x y => ∃ i, c₁.f i x = some y) u x) (hu : ψ u = χ u) :
+    ψ x = χ x := by
+  induction hx with
+  | refl => exact hu
+  | @tail y _ _ hy ih =>
+    obtain ⟨i, hi⟩ := hy
+    simpa only [hi, Option.bind_some, ih, ← hχ i y] using hψ i y
+
 /-! ### Embeddings -/
 
 /-- A morphism is an **embedding** if the induced map `B₁ ⊔ {0} → B₂ ⊔ {0}` is injective. -/
@@ -348,6 +366,18 @@ theorem f_apply : c₂.f i (ψ x) = (c₁.f i x).map ψ := by
   have h := congrArg (fun c => c.f i (ψ x)) ψ.eq_transport
   simp only [transport_f, ← coe_toEquiv, Equiv.symm_apply_apply] at h
   exact h
+
+/-- A strict isomorphism commutes with the powers of the raising operators. -/
+@[simp]
+theorem iterate_e_apply (n : ℕ) :
+    Option.iterate (c₂.e i) n (ψ x) = (Option.iterate (c₁.e i) n x).map ψ :=
+  Option.iterate_apply_eq_map (ψ.e_apply i) n x
+
+/-- A strict isomorphism commutes with the powers of the lowering operators. -/
+@[simp]
+theorem iterate_f_apply (n : ℕ) :
+    Option.iterate (c₂.f i) n (ψ x) = (Option.iterate (c₁.f i) n x).map ψ :=
+  Option.iterate_apply_eq_map (ψ.f_apply i) n x
 
 /-- The composition of strict isomorphisms. -/
 def trans (χ : StrictIso c₂ c₃) : StrictIso c₁ c₃ where

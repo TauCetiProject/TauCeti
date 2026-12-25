@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Nat.ModEq
 import TauCeti.Algebra.BigOperators.Finset.Periodic
+import Mathlib.Tactic.Ring
 
 /-!
 # Geometric sums in semirings and rings
@@ -43,6 +44,9 @@ and `[n]_x ∣ [n]_{x ^ c}` for `c` coprime to `n`.
 * `Commute.sq_add_add_one_eq_zero_iff_eq_or_eq_sq`,
   `TauCeti.sq_add_add_one_eq_zero_iff_eq_or_eq_sq`: in a semiring without zero divisors, the roots
   of `T² + T + 1` commuting with a root `ω` are `ω` and `ω²`.
+* `TauCeti.pow_four_eq_self_iff`, `TauCeti.pow_four_eq_self_iff_of_sq_add_add_one`: in a
+  commutative ring without zero divisors, the roots of `x⁴ = x` are `0`, `1` and the roots of
+  `T² + T + 1`, so `0`, `1`, `ω` and `ω²` given one root `ω`.
 * `TauCeti.prod_geom_sum_ne_zero_iff`: in a commutative semiring with `IsRightCancelMulZero`
   and for `x ≠ 1`, a product of `x`-integers is nonzero exactly when every index `dᵢ` satisfies
   `x ^ dᵢ ≠ 1`.
@@ -60,6 +64,11 @@ and `[n]_x ∣ [n]_{x ^ c}` for `c` coprime to `n`.
   to `n`, in any ring.
 * `TauCeti.mul_pow_sub_one_dvd_pow_sub_one`: if `c ∣ ∑ i < l, x ^ i` and `∑ i < m, x ^ i` is a
   unit in a commutative ring, then `c * (x ^ m - 1) ∣ x ^ l - 1`.
+
+* `TauCeti.one_sub_sq_mul_sum_range_mul_pow_sub_one`,
+  `TauCeti.one_sub_pow_three_mul_sum_range_sq_mul_pow_sub_one`: closed forms of
+  `∑_{i ≤ n} i x ^ (i - 1)` and `∑_{i ≤ n} i ² x ^ (i - 1)` after multiplying by `(1 - x) ^ 2`
+  and `(1 - x) ^ 3`, in any commutative ring.
 
 * `Units.pow_mul_sum_inv_pow_succ`: `t ^ n * ∑_{i < n} t⁻¹ ^ (i + 1) = ∑_{i < n} t ^ i` for a unit
   `t` of any semiring.
@@ -205,6 +214,19 @@ theorem sq_add_add_one_eq_zero_iff_eq_or_eq_sq {R : Type*} [CommSemiring R] [NoZ
     {ω : R} (hω : ω ^ 2 + ω + 1 = 0) {x : R} : x ^ 2 + x + 1 = 0 ↔ x = ω ∨ x = ω ^ 2 :=
   (Commute.all x ω).sq_add_add_one_eq_zero_iff_eq_or_eq_sq hω
 
+/-- In a commutative ring without zero divisors, the roots of `x⁴ = x` are `0`, `1` and the roots
+of `T² + T + 1`, since `x⁴ - x = x (x - 1) (x² + x + 1)`. -/
+theorem pow_four_eq_self_iff {R : Type*} [CommRing R] [NoZeroDivisors R] {x : R} :
+    x ^ 4 = x ↔ x = 0 ∨ x = 1 ∨ x ^ 2 + x + 1 = 0 := by
+  rw [← sub_eq_zero, show x ^ 4 - x = x * ((x - 1) * (x ^ 2 + x + 1)) by ring, mul_eq_zero,
+    mul_eq_zero, sub_eq_zero]
+
+/-- In a commutative ring without zero divisors containing a root `ω` of `T² + T + 1`, the roots
+of `x⁴ = x` are `0`, `1`, `ω` and `ω²`. -/
+theorem pow_four_eq_self_iff_of_sq_add_add_one {R : Type*} [CommRing R] [NoZeroDivisors R]
+    {ω : R} (hω : ω ^ 2 + ω + 1 = 0) {x : R} : x ^ 4 = x ↔ x = 0 ∨ x = 1 ∨ x = ω ∨ x = ω ^ 2 := by
+  rw [pow_four_eq_self_iff, sq_add_add_one_eq_zero_iff_eq_or_eq_sq hω]
+
 /-! ### Products, factorizations, and divisibility of geometric sums -/
 
 /-- In a commutative semiring with right cancellation away from zero and for `x ≠ 1`, a product of
@@ -277,6 +299,35 @@ theorem geom_sum_dvd_geom_sum_pow_of_coprime {R : Type*} [Ring R] (x : R) {n c :
     exact dvd_mul_of_dvd_left
       ((Dvd.intro _ (geom_sum_mul x n)).trans (sub_one_dvd_pow_sub_one _ _)) _
   simpa [hperm] using dvd_add hdiff (dvd_refl (∑ i ∈ range n, x ^ i))
+
+/-! ### Derivatives of geometric sums -/
+
+/-- The closed form of the derivative `∑_{i ≤ n} i x ^ (i - 1)` of a geometric sum, cleared of
+its denominator: `(1 - x) ^ 2 ∑_{i ≤ n} i x ^ (i - 1) = 1 - (n + 1) x ^ n + n x ^ (n + 1)`. -/
+theorem one_sub_sq_mul_sum_range_mul_pow_sub_one {R : Type*} [CommRing R] (x : R) (n : ℕ) :
+    (1 - x) ^ 2 * ∑ i ∈ range (n + 1), (i : R) * x ^ (i - 1) =
+      1 - (n + 1) * x ^ n + n * x ^ (n + 1) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [sum_range_succ, mul_add, ih, Nat.add_sub_cancel]
+    push_cast
+    ring
+
+/-- The closed form of `∑_{i ≤ n} i ² x ^ (i - 1)`, cleared of its denominator:
+`(1 - x) ^ 3 ∑_{i ≤ n} i ² x ^ (i - 1) =
+1 + x - (n + 1) ² x ^ n + (2 n ² + 2 n - 1) x ^ (n + 1) - n ² x ^ (n + 2)`. -/
+theorem one_sub_pow_three_mul_sum_range_sq_mul_pow_sub_one {R : Type*} [CommRing R] (x : R)
+    (n : ℕ) :
+    (1 - x) ^ 3 * ∑ i ∈ range (n + 1), (i : R) ^ 2 * x ^ (i - 1) =
+      1 + x - (n + 1) ^ 2 * x ^ n + (2 * n ^ 2 + 2 * n - 1) * x ^ (n + 1) -
+        n ^ 2 * x ^ (n + 2) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [sum_range_succ, mul_add, ih, Nat.add_sub_cancel]
+    push_cast
+    ring
 
 /-- For a unit `t` of any semiring, multiplying `t⁻¹ + t⁻² + ⋯ + t⁻ⁿ` by `t ^ n` gives the geometric
 sum `1 + t + ⋯ + t ^ (n - 1)`. -/
