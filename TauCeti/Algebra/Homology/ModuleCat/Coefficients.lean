@@ -86,26 +86,28 @@ def tensorCoefficientsUnitIso : P.tensorCoefficients.obj (𝟙_ _) ≅ P :=
     (Functor.mapHomologicalComplexIdIso (ModuleCat.{u} A) (.up ℤ)).app P
 
 /-- In each degree, `tensorCoefficientsUnitIso` is the left unitor of modules. -/
-@[simp]
 theorem tensorCoefficientsUnitIso_hom_f (n : ℤ) :
-    P.tensorCoefficientsUnitIso.hom.f n = (λ_ (P.X n)).hom := by
-  simp [tensorCoefficientsUnitIso, Functor.mapHomologicalComplexIdIso]
+    P.tensorCoefficientsUnitIso.hom.f n = (λ_ (P.X n)).hom :=
+  Category.comp_id (λ_ (P.X n)).hom
 
 /-- In each degree, the inverse of `tensorCoefficientsUnitIso` is the inverse left unitor. -/
-@[simp]
 theorem tensorCoefficientsUnitIso_inv_f (n : ℤ) :
-    P.tensorCoefficientsUnitIso.inv.f n = (λ_ (P.X n)).inv := by
-  simp [tensorCoefficientsUnitIso, Functor.mapHomologicalComplexIdIso]
+    P.tensorCoefficientsUnitIso.inv.f n = (λ_ (P.X n)).inv :=
+  Category.id_comp (λ_ (P.X n)).inv
 
 /-- `tensorCoefficientsUnitIso` sends `a ⊗ x` to `a • x`. -/
+@[simp]
 theorem tensorCoefficientsUnitIso_hom_f_tmul (n : ℤ) (a : A) (x : P.X n) :
-    P.tensorCoefficientsUnitIso.hom.f n (a ⊗ₜ[A] x) = a • x := by
-  rw [tensorCoefficientsUnitIso_hom_f, ModuleCat.MonoidalCategory.leftUnitor_hom_apply]
+    P.tensorCoefficientsUnitIso.hom.f n (a ⊗ₜ[A] x) = a • x :=
+  (ConcreteCategory.congr_hom (P.tensorCoefficientsUnitIso_hom_f n) _).trans
+    (ModuleCat.MonoidalCategory.leftUnitor_hom_apply a x)
 
 /-- The inverse of `tensorCoefficientsUnitIso` sends `x` to `1 ⊗ x`. -/
+@[simp]
 theorem tensorCoefficientsUnitIso_inv_f_apply (n : ℤ) (x : P.X n) :
-    P.tensorCoefficientsUnitIso.inv.f n x = (1 : A) ⊗ₜ[A] x := by
-  rw [tensorCoefficientsUnitIso_inv_f, ModuleCat.MonoidalCategory.leftUnitor_inv_apply]
+    P.tensorCoefficientsUnitIso.inv.f n x = (1 : A) ⊗ₜ[A] x :=
+  (ConcreteCategory.congr_hom (P.tensorCoefficientsUnitIso_inv_f n) x).trans
+    (ModuleCat.MonoidalCategory.leftUnitor_inv_apply x)
 
 /-- Cohomology with coefficients in `A` is the cohomology of the complex. -/
 def homologyCoefficientsUnitIso (n : ℤ) :
