@@ -28,8 +28,9 @@ for `0 < p`, and `matrixLpGauge p x ^ p = Re tr (x⋆ x)^(p / 2)` in the functio
 `1 / 0 = 0` and `r ^ 0 = 1`. Star invariance holds for all `p`; faithfulness, complex homogeneity,
 operator-norm comparison, and the two-sided ideal bounds hold for `0 < p`; for `1 ≤ p`, agreement
 with `UnitarilyInvariantSeminorm.schatten` gives subadditivity and `matrixLpSeminorm`. At `p = 1`,
-we prove trace-norm duality. On block matrices, the gauge of `diag(A, D)` is the `ℓᵖ` sum of the
-gauges of `A` and `D`, and the Hermitian dilation `[[0, Aᴴ], [A, 0]]` has gauge `2 ^ (1 / p) ‖A‖ₚ`.
+we prove trace-norm duality. On block matrices, for `0 < p` the gauge of `diag(A, D)` is the `ℓᵖ`
+sum of the gauges of `A` and `D`, and for all `p` the Hermitian dilation `[[0, Aᴴ], [A, 0]]` has
+gauge `2 ^ (1 / p) ‖A‖ₚ`.
 Using the column stacking operator `columnEuclideanLM` from
 `TauCeti.Analysis.CStarAlgebra.Matrix.SquareFunction`, we also establish the Schatten realizations
 (`1 ≤ p`), subadditivity (`1 ≤ p`), homogeneity (`0 < p`), and restriction bounds (`0 < p`) of
@@ -467,7 +468,7 @@ theorem matrixLpGauge_fromBlocks_zero₁₂_zero₂₁_rpow {p : ℝ≥0} (hp : 
 /-- **The Schatten gauge of a Hermitian dilation.** The Hermitian dilation `[[0, Aᴴ], [A, 0]]` of a
 square matrix `A` has Schatten gauge `‖[[0, Aᴴ], [A, 0]]‖ₚ = 2 ^ (1 / p) ‖A‖ₚ`: its singular values
 are those of `A`, each repeated twice. At `p = 0` both sides are `1`. -/
-theorem matrixLpGauge_fromBlocks_zero_conjTranspose (p : ℝ≥0) (A : Matrix n n ℂ) :
+@[simp] theorem matrixLpGauge_fromBlocks_zero_conjTranspose (p : ℝ≥0) (A : Matrix n n ℂ) :
     matrixLpGauge p (CStarMatrix.ofMatrix (Matrix.fromBlocks 0 Aᴴ A 0)) =
       2 ^ (1 / (p : ℝ)) * matrixLpGauge p (CStarMatrix.ofMatrix A) := by
   classical
