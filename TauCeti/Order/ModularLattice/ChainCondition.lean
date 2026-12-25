@@ -42,6 +42,42 @@ namespace IsModularLattice
 
 variable {L : Type*} [Lattice L] [IsModularLattice L]
 
+private def infGaloisCoinsertion (a : L) :
+    GaloisCoinsertion (Subtype.val : Set.Iic a → L)
+      (fun x ↦ (⟨x ⊓ a, inf_le_right⟩ : Set.Iic a)) :=
+  (show GaloisConnection (Subtype.val : Set.Iic a → L)
+      (fun x ↦ (⟨x ⊓ a, inf_le_right⟩ : Set.Iic a)) from
+    fun x _y ↦ ⟨fun h ↦ Subtype.coe_le_coe.mp (le_inf h x.property),
+      fun h ↦ (Subtype.coe_le_coe.mpr h).trans inf_le_left⟩).toGaloisCoinsertion
+      fun _ ↦ Subtype.coe_le_coe.mp inf_le_left
+
+private def supGaloisInsertion (a : L) :
+    GaloisInsertion (fun x ↦ (⟨x ⊔ a, le_sup_right⟩ : Set.Ici a))
+      (Subtype.val : Set.Ici a → L) :=
+  (show GaloisConnection (fun x ↦ (⟨x ⊔ a, le_sup_right⟩ : Set.Ici a))
+      (Subtype.val : Set.Ici a → L) from
+    fun _ y ↦ ⟨fun h ↦ le_sup_left.trans (Subtype.coe_le_coe.mpr h),
+      fun h ↦ Subtype.coe_le_coe.mp (sup_le h y.property)⟩).toGaloisInsertion
+      fun _ ↦ le_sup_left
+
+/-- A modular lattice has the descending chain condition if both intervals below and above one
+element have it. This is the interval form of `wellFounded_lt_exact_sequence`. -/
+theorem wellFoundedLT_of_Iic_Ici (a : L) [WellFoundedLT (Set.Iic a)]
+    [WellFoundedLT (Set.Ici a)] : WellFoundedLT L :=
+  wellFounded_lt_exact_sequence (β := Set.Iic a) (γ := Set.Ici a) a
+    Subtype.val (fun x ↦ ⟨x ⊓ a, inf_le_right⟩)
+    Subtype.val (fun x ↦ ⟨x ⊔ a, le_sup_right⟩) (infGaloisCoinsertion a) (supGaloisInsertion a)
+    (fun _ ↦ rfl) (fun _ ↦ rfl)
+
+/-- A modular lattice has the ascending chain condition if both intervals below and above one
+element have it. This is the interval form of `wellFounded_gt_exact_sequence`. -/
+theorem wellFoundedGT_of_Iic_Ici (a : L) [WellFoundedGT (Set.Iic a)]
+    [WellFoundedGT (Set.Ici a)] : WellFoundedGT L :=
+  wellFounded_gt_exact_sequence (β := Set.Iic a) (γ := Set.Ici a) a
+    Subtype.val (fun x ↦ ⟨x ⊓ a, inf_le_right⟩)
+    Subtype.val (fun x ↦ ⟨x ⊔ a, le_sup_right⟩) (infGaloisCoinsertion a) (supGaloisInsertion a)
+    (fun _ ↦ rfl) (fun _ ↦ rfl)
+
 /-- In a modular lattice with the descending chain condition, let `a b : ℕ → L` satisfy
 `a i ⊔ b i = ⊤` for all `i` and `b i ≤ a n` for `i < n`. Then some `a j` is `⊤`: the meets
 `a 0 ⊓ ⋯ ⊓ a (j - 1)` stabilize, so they lie below `a j` for some `j`, and the modular law moves

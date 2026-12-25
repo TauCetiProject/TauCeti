@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 import TauCeti.Algebra.Homology.ShortComplex.SubquotientPresentation
 import TauCeti.CategoryTheory.Abelian.Subobject
 import TauCeti.CategoryTheory.Abelian.Subobject.Modular
+import TauCeti.Order.ModularLattice.ChainCondition
 
 /-!
 # Noetherian objects form a Serre class
@@ -35,7 +36,8 @@ of `X` (`CategoryTheory.Subobject.exists_pullback_eq_self_of_epi`). For a short 
 subobjects of `X₂` below `a` (`CategoryTheory.ShortComplex.ShortExact.subobjectIicOrderIso`) and,
 by the correspondence theorem, those of `X₃` are the subobjects of `X₂` above `a`
 (`CategoryTheory.ShortComplex.ShortExact.subobjectIciOrderIso`). As the lattice `Subobject X₂` is
-modular, a subobject `T` is determined by `T ⊓ a` and `T ⊔ a` (`strictMono_inf_prod_sup`).
+modular, the two interval chain conditions combine by
+`IsModularLattice.wellFoundedGT_of_Iic_Ici`.
 -/
 
 public section
@@ -60,14 +62,8 @@ theorem ShortComplex.ShortExact.isNoetherianObject_X₂ {S : ShortComplex C} (hS
     hS.subobjectIicOrderIso.strictMono.wellFoundedGT
   have : WellFoundedGT (Set.Ici (kernelSubobject S.g)) :=
     hS.subobjectIciOrderIso.strictMono.wellFoundedGT
-  -- In the modular lattice `Subobject S.X₂`, a subobject `T` is determined by
-  -- `T ⊓ kernelSubobject S.g` and `T ⊔ kernelSubobject S.g`.
-  refine (isNoetherianObject.is_iff S.X₂).2 (StrictMono.wellFoundedGT
-    (f := fun T ↦ ((⟨T ⊓ kernelSubobject S.g, Set.mem_Iic.2 inf_le_right⟩ : Set.Iic _),
-      (⟨T ⊔ kernelSubobject S.g, Set.mem_Ici.2 le_sup_right⟩ : Set.Ici _))) fun T₁ T₂ h ↦ ?_)
-  obtain h' | h' := Prod.lt_iff.1 (strictMono_inf_prod_sup (z := kernelSubobject S.g) h)
-  · exact Prod.lt_iff.2 (Or.inl ⟨Subtype.coe_lt_coe.1 h'.1, Subtype.coe_le_coe.1 h'.2⟩)
-  · exact Prod.lt_iff.2 (Or.inr ⟨Subtype.coe_le_coe.1 h'.1, Subtype.coe_lt_coe.1 h'.2⟩)
+  exact (isNoetherianObject.is_iff S.X₂).2
+    (IsModularLattice.wellFoundedGT_of_Iic_Ici (kernelSubobject S.g))
 
 /-- Noetherian objects of an abelian category form a Serre class: they contain zero and are
 closed under subobjects, quotients and extensions. -/
