@@ -92,7 +92,7 @@ theorem acousticalToMinkowski_symm_apply (c : ℝ) (hc : c ≠ 0) (v : E) (q : �
 variable (k : ℕ∞ω) (U : Opens (ℝ × E)) (v : E)
 
 /-- A constant velocity field is of every class `C^k`. -/
-private theorem contMDiffOn_const_velocity :
+theorem contMDiffOn_const_velocity :
     ContMDiffOn (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E).tangent k
       (fun p : ℝ × E ↦ TotalSpace.mk' E (E := TangentSpace 𝓘(ℝ, E)) p.2
         ((NormedSpace.fromTangentSpace p.2).symm v)) U :=
@@ -145,6 +145,25 @@ def uniformAcousticalTimeOrientation : (uniformAcousticalMetric k U c hc v).Time
     (v := fun _ x ↦ (NormedSpace.fromTangentSpace x).symm v) contMDiffOn_const
     (contMDiffOn_const_velocity k U v) fun _ _ ↦ hc
 
+/-- The acoustical metric of a uniform flow is the acoustical metric over the Euclidean metric of
+`E`, for constant sound speed and velocity. -/
+theorem uniformAcousticalMetric_def :
+    uniformAcousticalMetric k U c hc v =
+      ((riemannianMetricVectorSpace E).ofLE le_top).acousticalMetric (c := fun _ ↦ c)
+        (v := fun _ x ↦ (NormedSpace.fromTangentSpace x).symm v) contMDiffOn_const
+        (contMDiffOn_const_velocity k U v) fun _ _ ↦ hc :=
+  (rfl)
+
+/-- The time orientation of a uniform flow is that of the acoustical metric over the Euclidean
+metric of `E`, transported along `uniformAcousticalMetric_def`. -/
+theorem uniformAcousticalTimeOrientation_def :
+    uniformAcousticalTimeOrientation k U c hc v =
+      (uniformAcousticalMetric_def k U c hc v).symm ▸
+        ((riemannianMetricVectorSpace E).ofLE le_top).acousticalTimeOrientation (c := fun _ ↦ c)
+          (v := fun _ x ↦ (NormedSpace.fromTangentSpace x).symm v) contMDiffOn_const
+          (contMDiffOn_const_velocity k U v) fun _ _ ↦ hc :=
+  (rfl)
+
 variable {k U c v}
 
 /-- The acoustical metric of a uniform flow pairs `(a, X)` and `(b, Y)` to
@@ -182,6 +201,30 @@ theorem minkowskiMetric_mfderiv_acousticalToMinkowski (p : U)
   refine (minkowskiMetric_apply _ _ _).trans ?_
   simp only [acousticalToMinkowski_apply, LinearMap.BilinForm.comp_apply, acousticalFrame_apply]
 
+omit [FiniteDimensional ℝ E] in
+/-- The square of `X - a v` for the Euclidean metric is `‖X - a v‖²`. -/
+private theorem riemannianMetricVectorSpace_inner_sub_smul_self (x : E) (a : ℝ)
+    (X : TangentSpace 𝓘(ℝ, E) x) :
+    (riemannianMetricVectorSpace E).inner x
+        (X - a • (NormedSpace.fromTangentSpace x).symm v)
+        (X - a • (NormedSpace.fromTangentSpace x).symm v) =
+      ‖NormedSpace.fromTangentSpace x X - a • v‖ ^ 2 := by
+  rw [riemannianMetricVectorSpace_inner, real_inner_self_eq_norm_sq, map_sub, map_smul,
+    ContinuousLinearEquiv.apply_symm_apply]
+
+/-- A vector is future-directed causal for the uniform flow exactly when its time component `a` is
+positive and `‖X - a v‖ ≤ |c| a`. -/
+theorem isFutureCausal_uniformAcousticalTimeOrientation_iff {p : U}
+    {w : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ, E)) p} :
+    (uniformAcousticalTimeOrientation k U c hc v).IsFutureCausal w ↔
+      0 < (openTangentSpaceModelSpaceEquiv p w).1 ∧
+        ‖(openTangentSpaceModelSpaceEquiv p w).2 -
+            (openTangentSpaceModelSpaceEquiv p w).1 • v‖ ^ 2 ≤
+          (c * (openTangentSpaceModelSpaceEquiv p w).1) ^ 2 := by
+  rw [openTangentSpaceModelSpaceEquiv_apply]
+  refine (ContMDiffRiemannianMetric.isFutureCausal_acousticalTimeOrientation_iff ..).trans ?_
+  rw [ContMDiffRiemannianMetric.ofLE_inner, riemannianMetricVectorSpace_inner_sub_smul_self]
+
 /-- A vector is future-directed timelike for the uniform flow exactly when its time component `a` is
 positive and `‖X - a v‖ < |c| a`. -/
 theorem isFutureTimelike_uniformAcousticalTimeOrientation_iff {p : U}
@@ -192,10 +235,8 @@ theorem isFutureTimelike_uniformAcousticalTimeOrientation_iff {p : U}
             (openTangentSpaceModelSpaceEquiv p w).1 • v‖ ^ 2 <
           (c * (openTangentSpaceModelSpaceEquiv p w).1) ^ 2 := by
   rw [openTangentSpaceModelSpaceEquiv_apply]
-  refine (ContMDiffRiemannianMetric.isFutureTimelike_acousticalTimeOrientation_iff ..).trans
-    (and_congr_right fun _ ↦ ?_)
-  rw [ContMDiffRiemannianMetric.ofLE_inner, riemannianMetricVectorSpace_inner,
-    real_inner_self_eq_norm_sq, map_sub, map_smul, ContinuousLinearEquiv.apply_symm_apply]
+  refine (ContMDiffRiemannianMetric.isFutureTimelike_acousticalTimeOrientation_iff ..).trans ?_
+  rw [ContMDiffRiemannianMetric.ofLE_inner, riemannianMetricVectorSpace_inner_sub_smul_self]
 
 /-- **The isometry preserves time orientations**: for `c > 0`, the time orientation `[∂_t + v]` of a
 uniform flow is the pullback of the time orientation `[∂_t]` of Minkowski space along
