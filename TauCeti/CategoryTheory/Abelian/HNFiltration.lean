@@ -758,8 +758,10 @@ theorem image_phase_factor_ofShortExact :
   have hn : Set.Iio (F.n + G.n) = Set.Iio F.n ∪ (F.n + ·) '' Set.Iio G.n := by
     simpa using congrArg ((↑) : Finset ℕ → Set ℕ) (Finset.range_add_eq_union F.n G.n)
   rw [ofShortExact_n, hn, Set.image_union, Set.image_image]
-  exact congrArg₂ _ (Set.image_congr fun i hi ↦ phase_factor_ofShortExact_of_lt hS F G hφ h hi)
-    (Set.image_congr fun j hj ↦ phase_factor_ofShortExact_add hS F G hφ h rfl hj)
+  exact congrArg₂ _ (Set.image_congr fun i hi ↦ phase_factor_ofShortExact_of_lt hS F G hφ h
+      (Set.mem_Iio.1 hi))
+    (Set.image_congr fun j hj ↦ phase_factor_ofShortExact_add hS F G hφ h rfl
+      (Set.mem_Iio.1 hj))
 
 end ShortExact
 
