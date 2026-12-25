@@ -6,10 +6,12 @@ Authors: Claude
 module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.Topology.MetricSpace.HolderNorm
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
@@ -63,6 +65,8 @@ coefficients, as for option prices of linear growth in the spot `exp x`.
   every derivative of the sigmoid is bounded and Hölder continuous of every exponent `α ≤ 1`;
 * `Real.hasDerivAt_log_one_add_exp`, `Real.iteratedDeriv_succ_log_one_add_exp` — the derivatives
   of `x ↦ log (1 + exp x)` of positive order are those of the sigmoid.
+* `Real.strictConvexOn_log_one_add_exp` — `x ↦ log (1 + exp x)` is strictly convex, since its
+  derivative, the sigmoid, is strictly increasing.
 * `unitInterval.coe_sigmoid` — the sigmoid into the unit interval is the real sigmoid.
 * `unitInterval.sigmoid_log_div_one_sub` — the sigmoid into the unit interval takes the value `r`
   at the logit `log (r / (1 - r))` of a point `r` of the open unit interval.
@@ -276,6 +280,13 @@ sigmoid. In particular they are bounded and Hölder continuous
 theorem iteratedDeriv_succ_log_one_add_exp (n : ℕ) :
     iteratedDeriv (n + 1) (fun x => log (1 + exp x)) = iteratedDeriv n sigmoid := by
   rw [iteratedDeriv_succ', deriv_log_one_add_exp]
+
+/-- The function `x ↦ log (1 + exp x)` is strictly convex on `ℝ`: its derivative, the sigmoid, is
+strictly increasing. -/
+theorem strictConvexOn_log_one_add_exp : StrictConvexOn ℝ Set.univ fun x => log (1 + exp x) :=
+  StrictMono.strictConvexOn_univ_of_deriv
+    (continuous_iff_continuousAt.2 fun x => (hasDerivAt_log_one_add_exp x).continuousAt)
+    (deriv_log_one_add_exp ▸ sigmoid_strictMono)
 
 end Real
 

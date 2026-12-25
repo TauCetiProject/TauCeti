@@ -44,6 +44,8 @@ are summable over `ℂ`.
   meromorphic order of `completedRiemannZeta` away from the two poles.
 * `TauCeti.LFunctions.zetaZeroMult_ne_zero_iff_riemannZeta_eq_zero`: the points of positive
   multiplicity are the zeros of `riemannZeta` other than the trivial zeros and the pole `1`.
+* `TauCeti.LFunctions.zetaZeroMult_ne_zero_iff_completedRiemannZeta_eq_zero`: they are the zeros
+  of `completedRiemannZeta`.
 * `TauCeti.LFunctions.zetaZeroMult_one_sub`, `TauCeti.LFunctions.zetaZeroMult_conj`,
   `TauCeti.LFunctions.zetaZeroMult_one_sub_conj`: the symmetries of the zero multiset.
 * `TauCeti.LFunctions.summable_zetaZeroMult_smul_one_sub_conj_iff`,
@@ -72,8 +74,12 @@ are summable over `ℂ`.
 * `TauCeti.LFunctions.riemannZeta_zeros_summable_ordinate`: the weights
   `1 / (1 + (Im ρ) ^ 2)` are summable over the zeros of `completedRiemannZeta`, counted with
   multiplicity.
+* `TauCeti.LFunctions.summable_zetaZeroMult_smul_of_one_add_abs_im_sq_mul_norm_le`: hence so is
+  every family `F` with `(1 + |Im s|)² ‖F s‖` bounded at the zeros.
 * `TauCeti.LFunctions.riemannHypothesis_iff_forall_re_eq_of_zetaZeroMult_ne_zero`: the Riemann
   hypothesis in terms of the zero multiset.
+* `TauCeti.LFunctions.one_sub_conj_eq_of_riemannHypothesis`: under the Riemann hypothesis every
+  zero is fixed by the reflection `ρ ↦ 1 - conj ρ`.
 
 ## References
 
@@ -201,12 +207,37 @@ theorem re_mem_Ioo_of_zetaZeroMult_ne_zero {ρ : ℂ} (hρ : zetaZeroMult ρ ≠
   re_mem_Ioo_of_zetaEntireCompletion_eq_zero
     (zetaZeroMult_ne_zero_iff_zetaEntireCompletion_eq_zero.1 hρ)
 
+/-- A point has positive zero multiplicity exactly where `completedRiemannZeta` vanishes. At the
+poles `0` and `1` neither holds: Mathlib's totalized values `Λ(0) = Λ(1)` are nonzero. -/
+theorem zetaZeroMult_ne_zero_iff_completedRiemannZeta_eq_zero {s : ℂ} :
+    zetaZeroMult s ≠ 0 ↔ completedRiemannZeta s = 0 := by
+  have hΛ₁ : completedRiemannZeta 1 ≠ 0 := completedRiemannZeta_ne_zero_of_one_le_re (by simp)
+  rcases eq_or_ne s 0 with rfl | h₀
+  · have hΛ₀ : completedRiemannZeta 0 = completedRiemannZeta 1 := by
+      simpa using completedRiemannZeta_one_sub 1
+    rw [zetaZeroMult_zero, hΛ₀]
+    exact iff_of_false (fun h ↦ h rfl) hΛ₁
+  rcases eq_or_ne s 1 with rfl | h₁
+  · rw [zetaZeroMult_one]
+    exact iff_of_false (fun h ↦ h rfl) hΛ₁
+  rw [zetaZeroMult_ne_zero_iff]
+  exact meromorphic_completedRiemannZeta.meromorphicOn.zero_lt_divisor_iff_of_analyticAt
+    (analyticAt_completedRiemannZeta h₀ h₁) (mem_univ s)
+    (meromorphicOrderAt_completedRiemannZeta_ne_top s)
+
 /-- **The Riemann hypothesis** says exactly that every point of positive zero multiplicity of the
 completed Riemann zeta function lies on the critical line. -/
 theorem riemannHypothesis_iff_forall_re_eq_of_zetaZeroMult_ne_zero :
     RiemannHypothesis ↔ ∀ ρ, zetaZeroMult ρ ≠ 0 → ρ.re = 1 / 2 := by
   simp only [← allOnCriticalLine_completedRiemannZeta_iff, allOnCriticalLine_iff, mem_univ,
     true_imp_iff, zetaZeroMult_ne_zero_iff]
+
+/-- Under the Riemann hypothesis, every point of positive zero multiplicity is fixed by the
+reflection `ρ ↦ 1 - conj ρ` in the critical line. -/
+theorem one_sub_conj_eq_of_riemannHypothesis (hRH : RiemannHypothesis) {ρ : ℂ}
+    (hρ : zetaZeroMult ρ ≠ 0) : 1 - conj ρ = ρ := by
+  have hre := riemannHypothesis_iff_forall_re_eq_of_zetaZeroMult_ne_zero.mp hRH ρ hρ
+  apply Complex.ext <;> norm_num [hre]
 
 /-! ### Symmetries -/
 
@@ -325,6 +356,28 @@ theorem riemannZeta_zeros_summable_ordinate :
         (zetaZeroMult ρ : ℝ) * (4 * (1 + ρ.im ^ 2)) := by gcongr
     _ = _ := by ring
 
+/-- A family `F` with `(1 + |Im s|)² ‖F s‖ ≤ C` at the zeros of `completedRiemannZeta` is summable
+over them, counted with multiplicity. The zeros lie in the open critical strip
+(`re_mem_Ioo_of_zetaZeroMult_ne_zero`), so a bound on that strip suffices. -/
+theorem summable_zetaZeroMult_smul_of_one_add_abs_im_sq_mul_norm_le {E : Type*}
+    [SeminormedAddCommGroup E] [CompleteSpace E] {F : ℂ → E} {C : ℝ}
+    (hF : ∀ s : ℂ, zetaZeroMult s ≠ 0 → (1 + |s.im|) ^ 2 * ‖F s‖ ≤ C) :
+    Summable fun ρ ↦ zetaZeroMult ρ • F ρ := by
+  have hs : Summable fun ρ : ℂ ↦ (zetaZeroMult ρ : ℝ) / (1 + ρ.im ^ 2) := by
+    simpa only [← zetaZeroMult_def] using riemannZeta_zeros_summable_ordinate
+  refine (hs.mul_left C).of_norm_bounded fun ρ ↦ ?_
+  rcases eq_or_ne (zetaZeroMult ρ) 0 with hρ | hρ
+  · simp [hρ]
+  have hCρ := hF ρ hρ
+  have hA : 1 + ρ.im ^ 2 ≤ (1 + |ρ.im|) ^ 2 := by nlinarith [abs_nonneg ρ.im, sq_abs ρ.im]
+  refine norm_nsmul_le.trans ?_
+  rw [mul_div_assoc', le_div_iff₀ (by positivity)]
+  calc (zetaZeroMult ρ : ℝ) * ‖F ρ‖ * (1 + ρ.im ^ 2) =
+        zetaZeroMult ρ * ((1 + ρ.im ^ 2) * ‖F ρ‖) := by ring
+    _ ≤ zetaZeroMult ρ * ((1 + |ρ.im|) ^ 2 * ‖F ρ‖) := by gcongr
+    _ ≤ zetaZeroMult ρ * C := by gcongr
+    _ = C * zetaZeroMult ρ := by ring
+
 end TauCeti.LFunctions
 
 open TauCeti.LFunctions in
@@ -437,6 +490,20 @@ theorem tendsto_finsum_norm_le_of_hasSum {M : Type*} [AddCommMonoid M] [Topologi
   hf.tendsto_finsum_mem (fun _ _ hTT' _ hz ↦ le_trans hz hTT')
     (finite_setOf_norm_le_inter_support_of_zetaZeroMult hf₀)
     fun ρ _ ↦ mem_iUnion.2 ⟨‖ρ‖, le_refl ‖ρ‖⟩
+
+/-- If the multiplicity-weighted family `ρ ↦ m_ρ • f ρ` has sum `a`, then its sums over the zeros
+of height at most `T` tend to `a` as `T → ∞`. -/
+theorem tendsto_sum_zetaZerosWithinHeight_of_hasSum {M : Type*} [AddCommMonoid M]
+    [TopologicalSpace M] {f : ℂ → M} {a : M} (hf : HasSum (fun ρ ↦ zetaZeroMult ρ • f ρ) a) :
+    Tendsto (fun T : ℝ ↦ ∑ z ∈ zetaZerosWithinHeight T, zetaZeroMult z • f z) atTop (𝓝 a) := by
+  simp_rw [sum_zetaZerosWithinHeight_eq_finsum]
+  refine hf.tendsto_finsum_mem (fun T T' hTT' z hz ↦ ⟨hz.1, Icc_subset_Icc (neg_le_neg hTT') hTT'
+    hz.2⟩) (fun T ↦ ?_) fun ρ hρ ↦ ?_
+  · refine (isCompact_Icc.reProdIm isCompact_Icc).isBounded.finite_inter_support_zetaZeroMult.subset
+      fun z ⟨hz, hm⟩ ↦ ⟨hz, fun h ↦ hm (by simp [h])⟩
+  · have hm : zetaZeroMult ρ ≠ 0 := fun h ↦ hρ (by simp [h])
+    obtain ⟨h0, h1⟩ := re_mem_Ioo_of_zetaZeroMult_ne_zero hm
+    exact mem_iUnion.2 ⟨|ρ.im|, ⟨h0.le, h1.le⟩, abs_le.1 le_rfl⟩
 
 /-- Let `h` commute with complex conjugation, and let the multiplicity-weighted real parts of `h`
 be summable over the zeros. Then the multiplicity-weighted sums of `h` over the zeros with
