@@ -173,6 +173,8 @@ private theorem exists_sieve_of_jointly_epi
     ∃ S ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), S f →
       ∃ i, Presheaf.imageSieve (π i).hom x f := by
   refine ⟨liftSieve π x, ?_, fun V f hf ↦ hf⟩
+  -- In both `naturality` fields, `↾` and composition of functions unfold by definition, so the
+  -- goal at an element is the evaluation lemma for the section.
   let χ : F ⟶ Sheaf.Ω J := ObjectProperty.homMk
     { app := fun V ↦ ↾fun x ↦ closureSection (liftSieve π x)
       naturality := fun V W g ↦ ConcreteCategory.hom_ext _ _ fun x ↦
@@ -186,11 +188,15 @@ private theorem exists_sieve_of_jointly_epi
     refine h _ χ τ fun i ↦ ?_
     refine Sheaf.hom_ext (NatTrans.ext (funext fun V ↦
       ConcreteCategory.hom_ext _ _ fun y ↦ ?_))
+    -- Unfold composition of sheaf morphisms, `homMk` and `↾` in `χ` and `τ`.
+    change closureSection (liftSieve π ((π i).hom.app V y)) = topSection V.unop
     have htop : liftSieve π ((π i).hom.app V y) = ⊤ :=
       Sieve.id_mem_iff_eq_top.1 ⟨i, by rw [Presheaf.imageSieve_app]; trivial⟩
     exact (closureSection_eq_topSection_iff _).2 (htop ▸ J.top_mem _)
-  exact (closureSection_eq_topSection_iff _).1
-    (congrArg (fun φ : F ⟶ Sheaf.Ω J ↦ φ.hom.app (op U) x) key)
+  have hx := congrArg (fun φ : F ⟶ Sheaf.Ω J ↦ φ.hom.app (op U) x) key
+  -- Unfold `homMk` and `↾` in the values of `χ` and `τ` at `x`.
+  change closureSection (liftSieve π x) = topSection U at hx
+  exact (closureSection_eq_topSection_iff _).1 hx
 
 /-- A family of morphisms of sheaves of sets is effective epimorphic if and only if it is jointly
 epimorphic. -/

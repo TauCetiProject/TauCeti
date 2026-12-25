@@ -24,7 +24,8 @@ with the notion of `TauCeti.Topos.IsQuasicompact`.
   finitely many arrows.
 * `TauCeti.Topos.IsQuasicompact.of_epi` and `TauCeti.Topos.IsQuasicompact.sigma`: quasicompact
   sheaves are closed under epimorphic images and finite coproducts.
-* `TauCeti.Topos.isQuasicompact_iff_exists_epi_sigma`: if the sheaves represented by a cover-dense
+* `TauCeti.Topos.IsQuasicompact.exists_epi_sigma` and
+  `TauCeti.Topos.isQuasicompact_iff_exists_epi_sigma`: if the sheaves represented by a cover-dense
   class of objects are quasicompact, then a sheaf is quasicompact if and only if a finite coproduct
   of them maps onto it.
 
@@ -95,7 +96,7 @@ theorem IsQuasicompact.of_epi {F G : Sheaf J (Type (max u v))} (f : F ⟶ G) [Ep
 
 /-- A finite coproduct of quasicompact sheaves of sets is quasicompact. -/
 theorem IsQuasicompact.sigma {α : Type*} [Finite α] {X : α → Sheaf J (Type (max u v))}
-    [HasCoproduct X] (hX : ∀ a, IsQuasicompact (X a)) : IsQuasicompact (∐ X) := by
+    (hX : ∀ a, IsQuasicompact (X a)) : IsQuasicompact (∐ X) := by
   classical
   cases nonempty_fintype α
   refine (isQuasicompact_iff _).2 fun ι Y π _ ↦ ?_
@@ -106,17 +107,13 @@ theorem IsQuasicompact.sigma {α : Type*} [Finite α] {X : α → Sheaf J (Type 
   rw [← pullback.condition_assoc, ← pullback.condition_assoc,
     hm ⟨i.val, Finset.mem_biUnion.2 ⟨a, Finset.mem_univ a, i.property⟩⟩]
 
-/-- If the objects of a cover-dense class `P` of objects of the site represent quasicompact sheaves,
-then a sheaf of sets is quasicompact if and only if it is an epimorphic image of a finite coproduct
-of sheaves represented by objects of `P`. -/
-theorem isQuasicompact_iff_exists_epi_sigma (P : ObjectProperty C) [P.ι.IsCoverDense J]
-    (h : ∀ U : C, P U →
-      IsQuasicompact ((presheafToSheaf J (Type (max u v))).obj (uliftYoneda.{u}.obj U)))
-    (F : Sheaf J (Type (max u v))) :
-    IsQuasicompact F ↔ ∃ (n : ℕ) (U : Fin n → C) (_ : ∀ i, P (U i))
+/-- A quasicompact sheaf of sets is an epimorphic image of a finite coproduct of sheaves
+represented by objects of any cover-dense class `P` of objects of the site. -/
+theorem IsQuasicompact.exists_epi_sigma (P : ObjectProperty C) [P.ι.IsCoverDense J]
+    {F : Sheaf J (Type (max u v))} (hF : IsQuasicompact F) :
+    ∃ (n : ℕ) (U : Fin n → C) (_ : ∀ i, P (U i))
       (p : (∐ fun i ↦ (presheafToSheaf J (Type (max u v))).obj (uliftYoneda.{u}.obj (U i))) ⟶ F),
       Epi p := by
-  refine ⟨fun hF ↦ ?_, fun ⟨n, U, hU, p, _⟩ ↦ .of_epi p (.sigma fun i ↦ h (U i) (hU i))⟩
   have hfam : EffectiveEpiFamily
       (fun g : Σ W : P.FullSubcategory, F.obj.obj (op W.obj) ↦
         (presheafToSheaf J (Type (max u v))).obj (uliftYoneda.{u}.obj g.1.obj))
@@ -135,5 +132,18 @@ theorem isQuasicompact_iff_exists_epi_sigma (P : ObjectProperty C) [P.ι.IsCover
     Sigma.desc fun i ↦ sheafifyULiftYonedaEquiv.symm (s.equivFin.symm i).val.2,
     (Sigma.epi_desc_reindex_iff s.equivFin.symm _).2
       ((effectiveEpiFamily_iff_epi_sigmaDesc _ _).1 hs)⟩
+
+/-- If the objects of a cover-dense class `P` of objects of the site represent quasicompact sheaves,
+then a sheaf of sets is quasicompact if and only if it is an epimorphic image of a finite coproduct
+of sheaves represented by objects of `P`. -/
+theorem isQuasicompact_iff_exists_epi_sigma (P : ObjectProperty C) [P.ι.IsCoverDense J]
+    (h : ∀ U : C, P U →
+      IsQuasicompact ((presheafToSheaf J (Type (max u v))).obj (uliftYoneda.{u}.obj U)))
+    (F : Sheaf J (Type (max u v))) :
+    IsQuasicompact F ↔ ∃ (n : ℕ) (U : Fin n → C) (_ : ∀ i, P (U i))
+      (p : (∐ fun i ↦ (presheafToSheaf J (Type (max u v))).obj (uliftYoneda.{u}.obj (U i))) ⟶ F),
+      Epi p :=
+  ⟨fun hF ↦ hF.exists_epi_sigma P,
+    fun ⟨_, U, hU, p, _⟩ ↦ .of_epi p (.sigma fun i ↦ h (U i) (hU i))⟩
 
 end TauCeti.Topos
