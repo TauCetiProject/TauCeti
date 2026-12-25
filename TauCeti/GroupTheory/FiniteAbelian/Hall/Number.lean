@@ -127,7 +127,8 @@ theorem hallNumber_of_subsingleton_left (G A B : Type*) [AddCommGroup G] [AddGro
 
 open Classical in
 /-- With a trivial subgroup type `B`, the only candidate subgroup is `⊥`, so the Hall number is
-`1` if `G ≃+ A` and `0` otherwise. -/
+`1` if `G ≃+ A` and `0` otherwise. Here `G` may be infinite, so this does not follow from
+`TauCeti.hallNumber_comm`. -/
 theorem hallNumber_of_subsingleton_right (G A B : Type*) [AddCommGroup G] [AddGroup A]
     [AddGroup B] [Subsingleton B] :
     hallNumber G A B = if Nonempty (G ≃+ A) then 1 else 0 := by
@@ -275,6 +276,7 @@ theorem fst_eq_add_of_hallCoeff_ne_zero {p : ℕ} (hp : 1 < p) {lam mu nu : FinA
 
 /-- The Hall coefficient with trivial cotype: the only subgroup of `A_λ` with trivial quotient
 is `A_λ` itself, so `G^λ_{∅ν}(p)` is `1` if `λ = ν` and `0` otherwise. -/
+@[simp]
 theorem hallCoeff_zero_left {p : ℕ} (hp : 1 < p) (lam nu : FinAbPGroupClass) :
     hallCoeff p lam 0 nu = if lam = nu then 1 else 0 := by
   simp only [hallCoeff_def, hallNumber_of_subsingleton_left,
@@ -282,10 +284,11 @@ theorem hallCoeff_zero_left {p : ℕ} (hp : 1 < p) (lam nu : FinAbPGroupClass) :
 
 /-- The Hall coefficient with trivial type: the only trivial subgroup of `A_λ` has quotient `A_λ`,
 so `G^λ_{μ∅}(p)` is `1` if `λ = μ` and `0` otherwise. -/
+@[simp]
 theorem hallCoeff_zero_right {p : ℕ} (hp : 1 < p) (lam mu : FinAbPGroupClass) :
     hallCoeff p lam mu 0 = if lam = mu then 1 else 0 := by
-  simp only [hallCoeff_def, hallNumber_of_subsingleton_right,
-    FinAbPGroupClass.nonempty_addEquiv_toGroup_iff hp]
+  have : NeZero p := ⟨by omega⟩
+  rw [hallCoeff_comm, hallCoeff_zero_left hp]
 
 open Classical in
 /-- Sorting by type: the Hall number of a commutative group `Q` with respect to the
