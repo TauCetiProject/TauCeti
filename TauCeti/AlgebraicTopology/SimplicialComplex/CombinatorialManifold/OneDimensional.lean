@@ -24,13 +24,12 @@ both violate the condition, while no finiteness of the complex is assumed.
 
 ## Main results
 
-* `PreAbstractSimplicialComplex.singleton_mem_link_singleton_iff`: `{w}` lies in the link of
-  `{v}` exactly when `w ≠ v` and `{v, w}` is a face.
 * `PreAbstractSimplicialComplex.isCombinatorialManifold_one_iff`: `K` is a combinatorial
   `1`-manifold if and only if it has dimension at most one and every vertex has one or two
   neighbours.
 * `PreAbstractSimplicialComplex.IsCombinatorialManifold.singleton_mem_manifoldBoundary_iff_ncard`
-  and `PreAbstractSimplicialComplex.IsCombinatorialManifold.singleton_notMem_manifoldBoundary_iff`:
+  and
+  `PreAbstractSimplicialComplex.IsCombinatorialManifold.singleton_notMem_manifoldBoundary_iff_ncard`:
   in a combinatorial `1`-manifold, the boundary vertices are those with one neighbour and the
   interior vertices those with two.
 
@@ -47,47 +46,6 @@ namespace PreAbstractSimplicialComplex
 
 variable {ι : Type*} [DecidableEq ι] {K : PreAbstractSimplicialComplex ι} {v : ι}
 
-/-- A singleton `{w}` belongs to the link of the vertex `v` exactly when `w ≠ v` and the edge
-`{v, w}` is a face. -/
-theorem singleton_mem_link_singleton_iff {w : ι} :
-    ({w} : Finset ι) ∈ link K {v} ↔ w ≠ v ∧ ({v, w} : Finset ι) ∈ K := by
-  rw [mem_link_nonempty, Finset.disjoint_singleton, union_comm, ← insert_eq]
-  exact ⟨fun h => h.2, fun h => ⟨singleton_nonempty w, h⟩⟩
-
-/-- In a precomplex of dimension at most one, every face of a vertex link is a singleton. -/
-theorem dimension_link_singleton_le_zero (hK : dimension K ≤ 1) :
-    dimension (link K {v}) ≤ 0 := by
-  refine dimension_le_zero_iff.mpr fun ρ hρ => ?_
-  obtain ⟨⟨w, hw⟩, hdis, hρK⟩ := mem_link_nonempty.mp hρ
-  have hcard : ((ρ ∪ {v}).card - 1 : ℕ) ≤ 1 := by
-    exact_mod_cast dimension_le_iff.mp hK _ hρK
-  rw [card_union_of_disjoint hdis, card_singleton] at hcard
-  exact ⟨w, eq_singleton_iff_unique_mem.mpr
-    ⟨hw, fun u hu => card_le_one.mp (by omega) u hu w hw⟩⟩
-
-omit [DecidableEq ι] in
-/-- Two precomplexes of dimension at most zero are equal exactly when they have the same
-vertices. -/
-private theorem eq_iff_of_dimension_le_zero {L L' : PreAbstractSimplicialComplex ι}
-    (hL : dimension L ≤ 0) (hL' : dimension L' ≤ 0) :
-    L = L' ↔ ∀ u, ({u} : Finset ι) ∈ L ↔ ({u} : Finset ι) ∈ L' := by
-  refine ⟨fun h u => h ▸ Iff.rfl, fun h => ?_⟩
-  ext ρ
-  refine ⟨fun hρ => ?_, fun hρ => ?_⟩
-  · obtain ⟨u, rfl⟩ := dimension_le_zero_iff.mp hL ρ hρ
-    exact (h u).mp hρ
-  · obtain ⟨u, rfl⟩ := dimension_le_zero_iff.mp hL' ρ hρ
-    exact (h u).mpr hρ
-
-/-- Every vertex of a face of the link of `v` is a neighbour of `v`. -/
-theorem ne_and_pair_mem_of_mem_link_singleton {ρ : Finset ι} (hρ : ρ ∈ link K {v}) {u : ι}
-    (hu : u ∈ ρ) : u ≠ v ∧ ({v, u} : Finset ι) ∈ K := by
-  obtain ⟨-, hdis, hρK⟩ := mem_link_nonempty.mp hρ
-  refine ⟨fun h => disjoint_left.mp hdis hu (mem_singleton.mpr h), ?_⟩
-  refine (K.isRelLowerSet_faces hρK).2 (insert_subset_iff.mpr ⟨?_, ?_⟩) (insert_nonempty v {u})
-  · exact mem_union_right ρ (mem_singleton_self v)
-  · exact singleton_subset_iff.mpr (mem_union_left {v} hu)
-
 /-- The link of `v` is a combinatorial `0`-ball exactly when `v` has exactly one neighbour. No
 bound on the dimension is needed: with a single neighbour `w`, every face through `v` lies in
 `{v, w}`. -/
@@ -103,7 +61,8 @@ theorem isCombinatorialBall_link_singleton_zero_iff :
     ext ρ
     rw [mem_faces, mem_faces, mem_simplex]
     refine ⟨fun hρ => ⟨(mem_link_nonempty.mp hρ).1, fun u hu => mem_singleton.mpr
-      (hN.mp (ne_and_pair_mem_of_mem_link_singleton hρ hu))⟩, fun ⟨hne, hsub⟩ => ?_⟩
+      (hN.mp (singleton_mem_link_singleton_iff.mp (singleton_mem_of_mem hρ hu)))⟩,
+      fun ⟨hne, hsub⟩ => ?_⟩
     rw [hne.subset_singleton_iff.mp hsub]
     exact singleton_mem_link_singleton_iff.mpr (hN.mpr rfl)
 
@@ -119,7 +78,9 @@ theorem isCombinatorialSphere_link_singleton_zero_iff (hK : dimension K ≤ 1) :
       Set.mem_singleton_iff]
   have hbd : dimension (simplexBoundary {a, b}) ≤ 0 :=
     dimension_le_zero_iff.mpr fun ρ hρ => ((hmem ρ).mp hρ).elim (⟨a, ·⟩) (⟨b, ·⟩)
-  rw [eq_iff_of_dimension_le_zero (dimension_link_singleton_le_zero hK) hbd]
+  have hlink : dimension (link K {v}) ≤ 0 := by
+    simpa using dimension_link_le (σ := {v}) (n := 1) hK
+  rw [eq_iff_of_dimension_le_zero hlink hbd]
   simp only [singleton_mem_link_singleton_iff, hmem, singleton_inj, Set.ext_iff,
     Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
 
@@ -152,7 +113,7 @@ theorem IsCombinatorialManifold.singleton_mem_manifoldBoundary_iff_ncard
 
 /-- In a combinatorial `1`-manifold, a vertex of `K` avoids the boundary exactly when it has
 exactly two neighbours. -/
-theorem IsCombinatorialManifold.singleton_notMem_manifoldBoundary_iff
+theorem IsCombinatorialManifold.singleton_notMem_manifoldBoundary_iff_ncard
     (hK : IsCombinatorialManifold K 1) (hv : ({v} : Finset ι) ∈ K) :
     ({v} : Finset ι) ∉ manifoldBoundary K ↔
       {w | w ≠ v ∧ ({v, w} : Finset ι) ∈ K}.ncard = 2 := by
