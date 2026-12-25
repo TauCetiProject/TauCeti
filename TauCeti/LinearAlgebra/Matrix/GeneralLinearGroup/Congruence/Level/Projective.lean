@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.C
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.ProjectiveImage
 public import Mathlib.Algebra.Group.Subgroup.Even
 import TauCeti.Algebra.Group.Hom.Lift
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.GroupTheory.Index.SupDisjoint
 import TauCeti.RingTheory.FractionalIdeal.Basic
@@ -27,6 +28,8 @@ the squares in `Aˣ`.
 * `TauCeti.Gamma0Component.relIndex_map_mk_inf_range_toGL` computes the index of the
   two projective images. This gives the factor relating the two arithmetic quotients
   even for nonprincipal components.
+* `TauCeti.Gamma0Component.inf_range_toGL_one` identifies the determinant-one subgroup of
+  the principal component `Γ₀(𝔫, 1)` with the image of the integral `SL₂` level `Γ₀(𝔫)`.
 
 Compare the determinant class on the full projective group in
 `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Determinant` and
@@ -176,5 +179,21 @@ theorem relIndex_map_mk_inf_range_toGL :
   rw [inf_comm, ← Subgroup.subgroupOf_map_subtype, ← ker_unitDet, Subgroup.map_map, ← himage]
   rw [← Subgroup.index_sup_ker, sup_comm, ← comap_square_unitDet,
     Subgroup.index_comap_of_surjective _ (unitDet_surjective 𝔫 𝔞)]
+
+/-- In the principal component, the determinant-one subgroup is the image of the integral
+special linear congruence level `Γ₀(𝔫)`. -/
+theorem inf_range_toGL_one :
+    Gamma0Component 𝔫 (1 : FractionalIdeal A⁰ K) ⊓ SpecialLinearGroup.toGL.range =
+      ((GL2K0 𝔫).comap SpecialLinearGroup.toGL).map
+        ((GeneralLinearGroup.map (algebraMap A K)).comp SpecialLinearGroup.toGL) := by
+  let f := GeneralLinearGroup.map (n := Fin 2) (algebraMap A K)
+  have hdet : GeneralLinearGroup.det.ker.comap f = GeneralLinearGroup.det.ker := by
+    ext g
+    rw [Subgroup.mem_comap, MonoidHom.mem_ker, MonoidHom.mem_ker, GeneralLinearGroup.map_det]
+    exact (Units.map_injective (f := (algebraMap A K).toMonoidHom)
+      (IsFractionRing.injective A K)).eq_iff' (map_one _)
+  rw [← map_GL2K0, SpecialLinearGroup.range_toGL_eq_ker_det, ← Subgroup.map_inf_comap, hdet,
+    ← SpecialLinearGroup.range_toGL_eq_ker_det, inf_comm, ← Subgroup.map_comap_eq,
+    Subgroup.map_map]
 
 end TauCeti.Gamma0Component

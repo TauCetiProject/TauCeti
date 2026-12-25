@@ -14,8 +14,9 @@ import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 # The general linear Bianchi homomorphism
 
 `bianchiGLMap` takes a matrix over an embedded field `K` to its class in `PSL(2, ℂ)`
-without choosing a square root of the determinant. On integral special linear matrices it
-agrees with `bianchiMap`.
+without choosing a square root of the determinant. On determinant-one matrices it sends
+each matrix to the projective class of its image in `SL(2, ℂ)`, and on integral special
+linear matrices it agrees with `bianchiMap`.
 -/
 
 public section
@@ -47,16 +48,22 @@ theorem ker_bianchiGLMap : (bianchiGLMap ι).ker = Subgroup.center (GL (Fin 2) K
     MonoidHom.ker_comp_of_injective _ _ (ProjGenLinGroup.map_injective ι.injective),
     ProjGenLinGroup.ker_mk]
 
+/-- Restricting the general linear map to determinant-one matrices sends each matrix to the
+projective class of its image in `SL₂(ℂ)`. -/
+@[simp]
+theorem bianchiGLMap_toGL (g : SL(2, K)) :
+    bianchiGLMap ι (SpecialLinearGroup.toGL g) = (SpecialLinearGroup.map ι g : PSL(2, ℂ)) := by
+  rw [bianchiGLMap_apply, ← MulEquiv.eq_symm_apply,
+    ProjectiveSpecialLinearGroup.isoPSLOfAlgClosed_symm_apply,
+    ProjectiveSpecialLinearGroup.toPGL_mk, SpecialLinearGroup.toGL_map]
+
 /-- Restricting the general linear map to integral determinant-one matrices recovers the
 Bianchi homomorphism. -/
 @[simp]
 theorem bianchiGLMap_map_toGL (g : SL(2, 𝓞 K)) :
     bianchiGLMap ι (GeneralLinearGroup.map (algebraMap (𝓞 K) K) (SpecialLinearGroup.toGL g)) =
       bianchiMap K ι g := by
-  -- Compare the two projective classes in `PGL₂(ℂ)`.
-  rw [bianchiGLMap_apply, ← MulEquiv.eq_symm_apply,
-    ProjectiveSpecialLinearGroup.isoPSLOfAlgClosed_symm_apply, bianchiMap_apply]
-  rw [ProjectiveSpecialLinearGroup.toPGL_mk, SpecialLinearGroup.toGL_map,
-    GeneralLinearGroup.map_comp, MonoidHom.comp_apply]
+  rw [← SpecialLinearGroup.toGL_map, bianchiGLMap_toGL, bianchiMap_apply, ← MonoidHom.comp_apply,
+    SpecialLinearGroup.map_comp_map]
 
 end TauCeti

@@ -39,18 +39,12 @@ integral `SL₂` level `Γ₀`. -/
 theorem map_bianchiGLMap_inf_range_toGL_one [IsFractionRing (𝓞 K) K] :
     (Gamma0Component 𝔫 (1 : FractionalIdeal (𝓞 K)⁰ K) ⊓ SpecialLinearGroup.toGL.range).map
       (bianchiGLMap ι) = ((GL2K0 𝔫).comap SpecialLinearGroup.toGL).map (bianchiMap K ι) := by
-  let f := GeneralLinearGroup.map (n := Fin 2) (algebraMap (𝓞 K) K)
-  have hdet : GeneralLinearGroup.det.ker.comap f = GeneralLinearGroup.det.ker := by
-    ext g
-    rw [Subgroup.mem_comap, MonoidHom.mem_ker, MonoidHom.mem_ker, GeneralLinearGroup.map_det]
-    exact (Units.map_injective (f := (algebraMap (𝓞 K) K).toMonoidHom)
-      (IsFractionRing.injective (𝓞 K) K)).eq_iff' (map_one _)
-  have hcomp : ((bianchiGLMap ι).comp f).comp SpecialLinearGroup.toGL = bianchiMap K ι :=
+  have hcomp :
+      (bianchiGLMap ι).comp
+        ((GeneralLinearGroup.map (algebraMap (𝓞 K) K)).comp SpecialLinearGroup.toGL) =
+        bianchiMap K ι :=
     MonoidHom.ext (bianchiGLMap_map_toGL ι)
-  -- Pull the determinant condition back to integral matrices before projecting.
-  rw [← map_GL2K0, SpecialLinearGroup.range_toGL_eq_ker_det, ← Subgroup.map_inf_comap, hdet]
-  rw [← SpecialLinearGroup.range_toGL_eq_ker_det, inf_comm, ← Subgroup.map_comap_eq]
-  rw [Subgroup.map_map, Subgroup.map_map, hcomp]
+  rw [inf_range_toGL_one, Subgroup.map_map, hcomp]
 
 variable [NumberField K]
 
