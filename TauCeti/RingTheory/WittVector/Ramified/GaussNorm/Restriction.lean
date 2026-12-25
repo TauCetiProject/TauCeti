@@ -6,6 +6,7 @@ Authors: The Tau Ceti Authors
 module
 
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Basic
+import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm
 import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
@@ -85,7 +86,10 @@ private theorem apply_teichmuller_add_le (x y : A) :
   obtain ⟨w, hw⟩ := h
   have heq : teichmuller (s ^ q ^ n + t ^ q ^ n) = (teichmuller s + teichmuller t) ^ q ^ n +
       algebraMap O (W A) π ^ (n + 1) * -w := by
-    rw [← add_pow_natCard_residueField_pow hπ, map_pow, mul_neg, ← hw]
+    have hker : maximalIdeal O ≤ RingHom.ker (algebraMap O A) :=
+      (Fact.out : maximalIdeal O = _).le.trans
+        ((Ideal.span_singleton_le_iff_mem _).2 (RingHom.mem_ker.2 hπ))
+    rw [← IsLocalRing.add_pow_natCard_residueField_pow hker, map_pow, mul_neg, ← hw]
     ring
   have hteich (u : A) : b (teichmuller (u ^ q ^ n)) = b (teichmuller u) ^ q ^ n := by
     rw [map_pow, hpow _ hq]
@@ -178,9 +182,13 @@ seminorm. -/
 noncomputable def teichmullerMulRingSeminorm (b : MulRingSeminorm (W A)) (hb : IsNonarchimedean b)
     (hb1 : ∀ x, b x ≤ 1) (hbπ : b (algebraMap O (W A) π) < 1) (hπ : algebraMap O A π = 0)
     (hA : Function.Surjective fun a : A ↦ a ^ q) : MulRingSeminorm A :=
-  let f := teichmullerSeminorm ⟨b.toAddGroupSeminorm, fun x y ↦ (map_mul b x y).le⟩ hb
-    (fun x n _ ↦ map_pow b x n) hb1 hbπ hπ hA
-  have h (a : A) : f a = b (teichmuller a) := teichmullerSeminorm_apply _ _ _ _ _ _ _ a
+  let f := teichmullerSeminorm b.toRingSeminorm
+    (by simpa only [MulRingSeminorm.coe_toRingSeminorm] using hb)
+    (by simpa only [MulRingSeminorm.coe_toRingSeminorm] using b.isPowMul)
+    (by simpa only [MulRingSeminorm.coe_toRingSeminorm] using hb1)
+    (by simpa only [MulRingSeminorm.coe_toRingSeminorm] using hbπ) hπ hA
+  have h (a : A) : f a = b (teichmuller a) := by
+    simp only [f, teichmullerSeminorm_apply, MulRingSeminorm.coe_toRingSeminorm]
   { toFun := f
     map_zero' := map_zero f
     add_le' := map_add_le_add f
@@ -194,6 +202,7 @@ theorem teichmullerMulRingSeminorm_apply (b : MulRingSeminorm (W A)) (hb : IsNon
     (hb1 : ∀ x, b x ≤ 1) (hbπ : b (algebraMap O (W A) π) < 1) (hπ : algebraMap O A π = 0)
     (hA : Function.Surjective fun a : A ↦ a ^ q) (a : A) :
     teichmullerMulRingSeminorm b hb hb1 hbπ hπ hA a = b (teichmuller a) :=
-  (rfl)
+  -- the left side is `b.toRingSeminorm [a]` by definition
+  by exact congrFun (MulRingSeminorm.coe_toRingSeminorm b) (teichmuller a)
 
 end TauCeti.RamifiedWittVector

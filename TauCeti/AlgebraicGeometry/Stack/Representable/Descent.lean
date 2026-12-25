@@ -30,7 +30,7 @@ to the members of a covering of `T` over which `T ⟶ Y` lifts to `Y'` is a base
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.StackInGroupoids.twoFiberProduct.representableProperty_presheaf_of_fst`:
+* `AlgebraicGeometry.StackInGroupoids.twoFiberProduct.representableProperty_presheaf_of_fst`:
   the descent statement above.
 
 ## References

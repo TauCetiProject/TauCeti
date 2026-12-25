@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Geometric.Basic
 
+import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
@@ -105,13 +106,14 @@ theorem mgf_id_map_cast_geometricMeasure {X : Ω → ℝ} {p : unitInterval}
   rw [← mgf_id_map hX.aemeasurable, hX.map_eq,
     TauCeti.Probability.mgf_id_map_cast_geometricMeasure hp ht]
 
-/-- The cumulant-generating function of a real random variable with a nonzero-parameter geometric
-law, on its exact domain. -/
+/-- The cumulant-generating function of a real random variable with a geometric law, for
+`(1 - p) * exp t < 1`. For `p ≠ 0` this is the exact moment-generating domain; at `p = 0` both sides
+are zero, and `ProbabilityTheory.HasLaw.cgf_id_map_cast_geometricMeasure_zero` covers every `t`. -/
 theorem cgf_id_map_cast_geometricMeasure {X : Ω → ℝ} {p : unitInterval}
-    (hX : HasLaw X ((geometricMeasure p).map (Nat.cast : ℕ → ℝ)) P) (hp : p ≠ 0)
+    (hX : HasLaw X ((geometricMeasure p).map (Nat.cast : ℕ → ℝ)) P)
     {t : ℝ} (ht : (1 - (p : ℝ)) * Real.exp t < 1) :
     cgf X P t = Real.log ((p : ℝ) / (1 - (1 - (p : ℝ)) * Real.exp t)) := by
-  rw [cgf, hX.mgf_id_map_cast_geometricMeasure hp ht]
+  rw [hX.cgf_eq, TauCeti.Probability.cgf_id_map_cast_geometricMeasure ht]
 
 /-- The characteristic function of a real random variable with a nonzero-parameter geometric
 law. -/

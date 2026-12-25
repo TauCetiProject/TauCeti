@@ -53,8 +53,6 @@ diagonal of Fargues and Fontaine.
   then `F` raises each coordinate to the `q`-th power.
 * `TauCeti.RamifiedWittVector.coeff_frobenius_pow_of_algebraMap_eq_zero`: the same for the
   iterates, `F^m` raises each coordinate to the `q ^ m`-th power.
-* `TauCeti.RamifiedWittVector.add_pow_natCard_residueField_pow`: if `π` maps to `0` in `A`, the
-  `q ^ n`-th power map of `A` is additive.
 * `TauCeti.RamifiedWittVector.frobenius_surjective`: if `π` maps to `0` in `A` and every element
   of `A` is a `q`-th power, then `F` is surjective.
 * `TauCeti.RamifiedWittVector.dvd_frobenius_sub_pow`: `π ∣ F x - x ^ q` in `W_π(A)`.
@@ -198,18 +196,6 @@ theorem coeff_frobenius_pow_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0) 
   | succ m ih =>
     rw [pow_succ', AlgHom.mul_apply, coeff_frobenius_of_algebraMap_eq_zero hπ, ih]
     rw [← pow_mul, ← pow_succ]
-
-/-- If `π` maps to `0` in `A`, the `q ^ n`-th power map of `A` is additive. -/
-theorem add_pow_natCard_residueField_pow (hπ : algebraMap O A π = 0) (s t : A) (n : ℕ) :
-    (s + t) ^ q ^ n = s ^ q ^ n + t ^ q ^ n := by
-  -- Compare the zeroth coordinates of `F^n (x + y)` and `F^n x + F^n y`.
-  let x : W A := mk fun _ ↦ s
-  let y : W A := mk fun _ ↦ t
-  have h := coeff_frobenius_pow_of_algebraMap_eq_zero hπ n (x + y) 0
-  rw [map_add, add_coeff_zero, add_coeff_zero,
-    coeff_frobenius_pow_of_algebraMap_eq_zero hπ,
-    coeff_frobenius_pow_of_algebraMap_eq_zero hπ] at h
-  simpa [x, y] using h.symm
 
 /-- If `π` maps to `0` in `A` and every element of `A` is a `q`-th power, then the Frobenius of
 `W_π(A)` is surjective. -/

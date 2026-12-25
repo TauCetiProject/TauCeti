@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Family
 public import TauCeti.AlgebraicGeometry.GroupScheme.Separated
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp.Torsion
+public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
 /-!
 # Kernels of ideals of a ring acting on a commutative group scheme
@@ -44,7 +45,16 @@ The endomorphism `ρ b` restricts to `G[𝔞]` when right multiplication by `b` 
 ideal `𝔞` (`TauCeti.GroupScheme.torsionBySetSMul`). For a two-sided ideal these restrictions form
 an action of `O` on the commutative group scheme `G[𝔞]`
 (`TauCeti.GroupScheme.torsionBySetRingHom`) in which the elements of `𝔞` act as zero
-(`TauCeti.GroupScheme.torsionBySetRingHom_eq_zero_of_mem`).
+(`TauCeti.GroupScheme.torsionBySetRingHom_eq_zero_of_mem`), so that for a ring `O` it is an action
+of `O ⧸ 𝔞` (`TauCeti.GroupScheme.torsionBySetQuotientRingHom`).
+
+Formation of `G[s]` commutes with every base change `b : T ⟶ S`
+(`TauCeti.GroupScheme.torsionBySetBaseChangeIso`), where `O` acts on the base change of `G` through
+the ring homomorphism `End G →+* End G_T` of the base-change functor,
+`(Over.pullback b).mapCommGrp.mapEndRingHom G`. For an abelian scheme this is the action
+`(A.endBaseChange b).comp ρ`. The comparison `(G[𝔞])_T ≅ G_T[𝔞]` is compatible with the action
+of `O` on the kernel of a two-sided ideal
+(`TauCeti.GroupScheme.torsionBySetBaseChangeIso_hom_hom_hom_comp_torsionBySetSMul`).
 
 This is the group-scheme analogue of the set torsion `Submodule.torsionBySet` of a module, built
 from the annihilators of points just as Mathlib relates it to the annihilator `Ideal.torsionOf`
@@ -411,5 +421,120 @@ ideal `𝔞` factors through `O ⧸ 𝔞`. -/
 theorem torsionBySetRingHom_eq_zero_of_mem {a : O} (ha : a ∈ 𝔞) : torsionBySetRingHom ρ 𝔞 a = 0 :=
   End.ext <| CommGrp.hom_ext _ _ <| (cancel_mono (torsionBySetι ρ 𝔞)).1 <| by
     simpa using subset_torsionOf_torsionBySetι ρ 𝔞 ha
+
+section Quotient
+
+variable {R : Type*} [Ring R] (σ : R →+* End G) (𝔟 : Ideal R) [𝔟.IsTwoSided]
+
+/-- **The action of `R ⧸ 𝔟` on the kernel of a two-sided ideal** `𝔟`: by
+`torsionBySetRingHom_eq_zero_of_mem`, the action of `R` on `G[𝔟]` factors through the quotient
+ring `R ⧸ 𝔟`, giving a ring homomorphism `R ⧸ 𝔟 →+* End G[𝔟]`. -/
+noncomputable def torsionBySetQuotientRingHom : R ⧸ 𝔟 →+* End (torsionBySetCommGrp σ 𝔟) :=
+  Ideal.Quotient.lift 𝔟 (torsionBySetRingHom σ 𝔟) fun _ ha ↦
+    torsionBySetRingHom_eq_zero_of_mem σ 𝔟 ha
+
+/-- The class of `b` in `R ⧸ 𝔟` acts on `G[𝔟]` as `b` does. -/
+@[simp]
+theorem torsionBySetQuotientRingHom_mk (b : R) :
+    torsionBySetQuotientRingHom σ 𝔟 (Ideal.Quotient.mk 𝔟 b) = torsionBySetRingHom σ 𝔟 b :=
+  Ideal.Quotient.lift_mk _ _ _
+
+end Quotient
+
+/-! ### Base change -/
+
+section BaseChange
+
+variable {T : Scheme.{u}} (b : T ⟶ S)
+
+/-- The endomorphisms by which the elements of `s` act on the base change of `G` for the
+base-changed action, as homomorphisms between base changes of the group scheme underlying `G`:
+the family whose common kernel is the kernel of `s` for the base-changed action. -/
+private noncomputable def baseChangeTorsionFamily (s : Set O) (a : s) :
+    (Over.pullback b).mapGrp.obj ((CommGrp.forget₂Grp (Over S)).obj G) ⟶
+      (Over.pullback b).mapGrp.obj ((CommGrp.forget₂Grp (Over S)).obj G) :=
+  (CommGrp.forget₂Grp (Over T)).map
+    ((((Over.pullback b).mapCommGrp.mapEndRingHom G).comp ρ) a).asHom
+
+omit [IsSeparated G.X.hom] in
+/-- The members of `baseChangeTorsionFamily` are the base changes of the members of the family
+whose common kernel is `G[s]`. -/
+private theorem baseChangeTorsionFamily_hom_hom (s : Set O) (a : s) :
+    (baseChangeTorsionFamily ρ b s a).hom.hom =
+      (Over.pullback b).map ((CommGrp.forget₂Grp (Over S)).map (ρ a).asHom).hom.hom := by
+  rw [baseChangeTorsionFamily, CommGrp.forget₂Grp_map_hom, CommGrp.forget₂Grp_map_hom,
+    RingHom.comp_apply, Functor.mapEndRingHom_mapCommGrp_apply_asHom_hom_hom_hom]
+  -- both sides are now the same morphism, but the equation still lives in the hom type between
+  -- the carriers `((Over.pullback b).mapGrp.obj _).X`, which are `(Over.pullback b).obj G.X` only
+  -- by unfolding `Functor.mapGrp` and `CommGrp.forget₂Grp`; `rw` closes goals only up to
+  -- reducible unfolding, so `rfl` finishes
+  rfl
+
+/-- The kernels of the base-changed family are closed, its common target being separated. This is
+stated on `baseChangeTorsionFamily`, whose source and target are given by `mapGrp`, since instance
+search does not identify them with the objects of `mapCommGrp` in the type of the family. -/
+private instance (s : Set O) (a : s) :
+    IsClosedImmersion (kernel.ι (baseChangeTorsionFamily ρ b s a)).hom.hom.left :=
+  isClosedImmersion_kernel_ι_hom_hom_left _
+
+/-- **Formation of the kernel of a set of elements commutes with base change.** For
+`b : T ⟶ S`, the canonical isomorphism from the base change of `G[s]` to the kernel of `s` for
+the base-changed action `((Over.pullback b).mapCommGrp.mapEndRingHom G).comp ρ` of `O` on the
+base change of `G`. For a left ideal `𝔞` this is `(G[𝔞])_T ≅ G_T[𝔞]`. -/
+noncomputable def torsionBySetBaseChangeIso (s : Set O) :
+    (Over.pullback b).mapGrp.obj (torsionBySet ρ s) ≅
+      torsionBySet (((Over.pullback b).mapCommGrp.mapEndRingHom G).comp ρ) s :=
+  -- `torsionBySet` is by definition the common kernel of the family `ρ a`, `a ∈ s`, and
+  -- `baseChangeTorsionFamily ρ b s` is that family for the base-changed action, with the objects
+  -- `(Over.pullback b).mapGrp.obj ((CommGrp.forget₂Grp _).obj G)` and
+  -- `(CommGrp.forget₂Grp _).obj ((Over.pullback b).mapCommGrp.obj G)` identified by unfolding
+  -- `Functor.mapCommGrp`; the two inclusion lemmas below use the same unfolding of `torsionBySetι`
+  -- to `commonKernelι`
+  commonKernelBaseChangeIso b (baseChangeTorsionFamily_hom_hom ρ b s)
+
+/-- The base-change comparison for the kernel of `s` carries the inclusion of the kernel of `s`
+in the base change of `G` to the base change of the inclusion of `G[s]`. -/
+@[reassoc (attr := simp)]
+theorem torsionBySetBaseChangeIso_hom_hom_hom_torsionBySetι (s : Set O) :
+    (torsionBySetBaseChangeIso ρ b s).hom.hom.hom ≫
+        torsionBySetι (((Over.pullback b).mapCommGrp.mapEndRingHom G).comp ρ) s =
+      (Over.pullback b).map (torsionBySetι ρ s) :=
+  commonKernelBaseChangeIso_hom_hom_hom_ι b (baseChangeTorsionFamily_hom_hom ρ b s)
+
+/-- The inverse base-change comparison for the kernel of `s` carries the base change of the
+inclusion of `G[s]` to the inclusion of the kernel of `s` in the base change of `G`. -/
+-- the `_assoc` form is not tagged `simp`: `simp` already proves it from this lemma, which the
+-- `simpNF` linter checks
+@[simp, reassoc]
+theorem torsionBySetBaseChangeIso_inv_hom_hom_torsionBySetι (s : Set O) :
+    (torsionBySetBaseChangeIso ρ b s).inv.hom.hom ≫ (Over.pullback b).map (torsionBySetι ρ s) =
+      torsionBySetι (((Over.pullback b).mapCommGrp.mapEndRingHom G).comp ρ) s :=
+  commonKernelBaseChangeIso_inv_hom_hom_ι b (baseChangeTorsionFamily_hom_hom ρ b s)
+
+/-- **The base-change comparison is `O`-linear.** If right multiplication by `c` preserves the
+left ideal `𝔞`, the comparison `(G[𝔞])_T ≅ G_T[𝔞]` intertwines the base change of the restriction
+of `ρ c` to `G[𝔞]` with the restriction to `G_T[𝔞]` of the base-changed endomorphism. -/
+@[reassoc]
+theorem torsionBySetBaseChangeIso_hom_hom_hom_comp_torsionBySetSMul (𝔞 : Ideal O) (c : O)
+    (hc : ∀ a ∈ 𝔞, a * c ∈ 𝔞) :
+    (torsionBySetBaseChangeIso ρ b 𝔞).hom.hom.hom ≫
+        torsionBySetSMul (((Over.pullback b).mapCommGrp.mapEndRingHom G).comp ρ) 𝔞 c hc =
+      (Over.pullback b).map (torsionBySetSMul ρ 𝔞 c hc) ≫
+        (torsionBySetBaseChangeIso ρ b 𝔞).hom.hom.hom := by
+  have hι := torsionBySetBaseChangeIso_hom_hom_hom_torsionBySetι ρ b (𝔞 : Set O)
+  have hs := (Over.pullback b).congr_map (torsionBySetSMul_ι ρ 𝔞 c hc)
+  rw [Functor.map_comp, Functor.map_comp] at hs
+  refine (cancel_mono (torsionBySetι (((Over.pullback b).mapCommGrp.mapEndRingHom G).comp ρ)
+    𝔞)).1 ?_
+  -- after cancelling, the left side is the base change of `torsionBySetι ρ 𝔞 ≫ ρ c`
+  rw [Category.assoc, torsionBySetSMul_ι, reassoc_of% hι, RingHom.comp_apply,
+    Functor.mapEndRingHom_mapCommGrp_apply_asHom_hom_hom_hom]
+  -- and the right side is that of `torsionBySetSMul ρ 𝔞 c hc ≫ torsionBySetι ρ 𝔞`, equal to it by
+  -- `hs`. The carrier `((Over.pullback b).mapGrp.obj _).X` of the source of the comparison is
+  -- `(Over.pullback b).obj _.X` only after unfolding `Functor.mapGrp`, which `rw` and `simp` do
+  -- not do, so the right side is reassociated by a term
+  exact hs.symm.trans ((_ ≫= hι.symm).trans (Category.assoc _ _ _).symm)
+
+end BaseChange
 
 end TauCeti.GroupScheme

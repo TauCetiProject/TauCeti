@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Ideal.Maximal
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
+public import Mathlib.RingTheory.Artinian.Module
+public import TauCeti.RingTheory.CompositionSeries.Multiplicity
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.RingTheory.Artinian.Module
+import TauCeti.LinearAlgebra.Exact
+import TauCeti.RingTheory.CompositionSeries.AdditiveFunctions
 
 /-!
 # Dimensions over a field along a composition series
@@ -23,6 +27,10 @@ degrees over `F` of the residue fields of `E` at its maximal ideals. This file r
 membership in additive submonoids of `ℕ`: `[M : F]` lies in every additive submonoid of `ℕ`
 containing the numbers `[E ⧸ m : F]` (`TauCeti.finrank_mem_of_forall_isMaximal`). If `M` has
 infinite dimension over `F`, then `[M : F] = 0` by convention, which lies in every submonoid.
+
+When the composition factors of `M` are among pairwise non-isomorphic modules `T i`, the sum is
+`[M : F] = ∑ i, [M : T i] * [T i : F]`, where `[M : T i]` is the Jordan-Hölder multiplicity
+(`TauCeti.finrank_eq_sum_jordanHolderMultiplicity_mul`).
 -/
 
 public section
@@ -64,5 +72,30 @@ theorem finrank_mem_of_forall_isMaximal {F E : Type*} (M : Type*) [Field F] [Rin
   have hpos : 0 < finrank F N := finrank_pos
   rw [← hsum]
   exact S.add_mem (ih _ (by omega) (M ⧸ N) rfl) (hN' ▸ hS m hm)
+
+/-- **The dimension of a module from its composition factors**: `dim M = ∑ i, [M : T i] * dim (T i)`
+for pairwise non-isomorphic modules `T i` containing every simple subquotient of `M` up to
+isomorphism. -/
+theorem finrank_eq_sum_jordanHolderMultiplicity_mul {K A M ι : Type*} [Field K] [Ring A]
+    [Algebra K A] [AddCommGroup M] [Module K M] [Module A M] [IsScalarTower K A M]
+    [FiniteDimensional K M] [Fintype ι] {T : ι → Type*} [∀ i, AddCommGroup (T i)]
+    [∀ i, Module K (T i)] [∀ i, Module A (T i)] [∀ i, IsScalarTower K A (T i)]
+    (hT : Pairwise fun i j ↦ IsEmpty (T i ≃ₗ[A] T j))
+    (hT' : ∀ (N : Submodule A M) (P : Submodule A N), IsSimpleModule A (N ⧸ P) →
+      ∃ i, Nonempty ((N ⧸ P) ≃ₗ[A] T i)) :
+    haveI : IsNoetherian A M := isNoetherian_of_tower K inferInstance
+    haveI : IsArtinian A M := isArtinian_of_tower K inferInstance
+    Module.finrank K M = ∑ i, jordanHolderMultiplicity A M (T i) * Module.finrank K (T i) := by
+  have : IsNoetherian A M := isNoetherian_of_tower K inferInstance
+  have : IsArtinian A M := isArtinian_of_tower K inferInstance
+  have hfin (P : Submodule A M) : FiniteDimensional K P :=
+    FiniteDimensional.finiteDimensional_submodule (P.restrictScalars K)
+  have := apply_top_eq_sum_jordanHolderMultiplicity_nsmul hT hT'
+    (fun N : Submodule A M ↦ Module.finrank K N) Module.finrank_zero_of_subsingleton
+    (fun i ↦ Module.finrank K (T i)) fun N P h i _ π hπ hex ↦ ?_
+  · simpa [((Submodule.topEquiv (R := A) (M := M)).restrictScalars K).finrank_eq] using this
+  · have hex' : Function.Exact ((Submodule.inclusion h).restrictScalars K) (π.restrictScalars K) :=
+      hex
+    exact hex'.finrank_eq_add (Submodule.inclusion_injective h) hπ
 
 end TauCeti
