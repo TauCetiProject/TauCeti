@@ -7,7 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 
-import TauCeti.Algebra.Algebra.SkewCommute
+import TauCeti.Algebra.Group.Action.SemiconjBy
 import TauCeti.LinearAlgebra.End.LocallyNilpotent.SMul
 import Mathlib.Tactic.Ring
 
@@ -160,7 +160,7 @@ theorem mul_qCommString_of_mul_eq_smul_mul (q : K) (a : ℤ) {c d : K} {x z w : 
   have hc : c ^ (r - t) * d * c ^ t = c ^ r * d := by
     rw [mul_right_comm, pow_sub_mul_pow c (Nat.lt_succ_iff.mp (mem_range.mp ht))]
   rw [mul_smul_comm, smul_mul_assoc, smul_comm (c ^ r * d), ← hc,
-    mul_mul_of_mul_eq_smul_mul (mul_mul_of_mul_eq_smul_mul
+    mul_mul_eq_smul_of_mul_eq_smul_right (mul_mul_eq_smul_of_mul_eq_smul_right
       (mul_quantumDividedPower_of_mul_eq_smul_mul q hz (r - t)) hw)
       (mul_quantumDividedPower_of_mul_eq_smul_mul q hz t)]
 
