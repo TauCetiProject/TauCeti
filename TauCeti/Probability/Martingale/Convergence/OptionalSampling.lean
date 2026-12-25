@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Martingale.Convergence.UniformIntegrable
 public import TauCeti.Probability.Process.StoppedValue.Limit
 import TauCeti.Probability.Martingale.ContinuousStopping
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.Stopping
 
 /-!
@@ -90,7 +91,7 @@ theorem condExp_limitProcess_ae_eq_stoppedValue'_of_ae_eq_condExp (hX : Martinga
       (P[𝓕.limitProcess X P | hτ.measurableSpace]) ω = 𝓕.limitProcess X P ω := by
     have h := condExp_ae_eq_restrict_of_measurableSpace_eq_on (μ := P) (f := 𝓕.limitProcess X P)
       (iSup_le 𝓕.le) hτ.measurableSpace_le hτ.measurableSet_eq_top'
-      fun s ↦ (hτ.measurableSet_eq_top_inter_iff s).symm
+      fun s ↦ by simp only [inter_comm _ s, hτ.measurableSet_inter_eq_top_iff]
     rw [condExp_of_stronglyMeasurable (iSup_le 𝓕.le) 𝓕.stronglyMeasurable_limitProcess
       (hX.integrable_limitProcess_of_ae_eq_condExp hRC hZ)] at h
     exact ((ae_restrict_iff' hτ.measurableSet_eq_top).1 h).mono fun ω hω hτω ↦ (hω hτω).symm

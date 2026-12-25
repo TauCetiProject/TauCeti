@@ -170,7 +170,7 @@ theorem IsStronglyProgressive.stronglyMeasurable_stoppedValue'
       ({ω | τ ω = ⊤}.indicator (𝓕.limitProcess X P)) :=
     (𝓕.stronglyMeasurable_limitProcess.indicator
       hmeas).stronglyMeasurable_of_measurableSpace_le_on hmeas
-      (fun s hs ↦ (hτ.measurableSet_eq_top_inter_iff s).2 hs)
+      (fun s hs ↦ by rwa [inter_comm, hτ.measurableSet_inter_eq_top_iff, inter_comm])
       fun ω hω ↦ indicator_of_notMem hω _
   have heq : 𝓕.stoppedValue' X τ P = {ω | τ ω = ⊤}.piecewise
       ({ω | τ ω = ⊤}.indicator (𝓕.limitProcess X P)) (stoppedValue X τ) := by

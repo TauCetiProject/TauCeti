@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Genus
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Positivity
+public import TauCeti.Geometry.Symplectic.Manifold.Orientation
+import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Adjunction
 
 /-!
 # Exceptional spheres satisfying adjunction meet curves positively; bad classes have count zero
@@ -44,10 +46,12 @@ embedded curves vanishes in every class which is not good, with no positivity hy
   `TauCeti.SmoothAlmostComplexStructure.pointConfigurationCount_eq_zero_of_not_isGoodClass`).
 
 The results for a homological orientation take `⟨c₁(TX, J), [S]⟩ = 1` as a hypothesis on the
-exceptional images. For the complex orientation of `X` it is the adjunction formula for `S`
-(`TauCeti.SmoothAlmostComplexStructure.`
-`intersectionForm_canonicalClass_eq_neg_one_of_mem_exceptionalImages`); for an arbitrary orientation
-the adjunction identity only gives `2 g - 2 = ±([S] · [S]) + κ · [S]`
+exceptional images. For the complex orientation of `X` it holds by the adjunction formula for `S`
+(`TauCeti.singularKronecker_firstChernClass_eq_one_of_mem_exceptionalImages`, and
+`TauCeti.SmoothAlmostComplexStructure.`
+`intersectionForm_canonicalClass_eq_neg_one_of_mem_exceptionalImages` in terms of the canonical
+class); for an arbitrary orientation the adjunction identity only gives
+`2 g - 2 = ±([S] · [S]) + κ · [S]`
 (`TauCeti.EmbeddedPseudoholomorphicCurve.two_mul_genus_sub_two_eq_or_eq`), so for a sphere of
 square `-1` the hypothesis says that the sign is `+`. The hypothesis cannot be dropped: for the
 orientation of `CP²` opposite to the complex one, a line `L` has square `-1`, so it is an
@@ -81,6 +85,26 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
   (G' : Type) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
   [Fact (finrank ℝ E = 2 * finrank ℂ G')]
   (o : HomologicalOrientation X E 4) (hE : finrank ℝ E = 4)
+
+variable {hE} in
+/-- **The adjunction formula for exceptional images.** On a closed almost complex four-manifold,
+oriented by its almost complex structure, every exceptional image `S` has `⟨c₁(TX, J), [S]⟩ = 1`,
+that is `κ · [S] = -1` for the canonical class `κ = -c₁(TX, J)`. This is the hypothesis on the
+exceptional images in
+`TauCeti.HomologicalOrientation.configurationCount_eq_zero_of_not_isGoodClass` and the results
+around it, which hold for every orientation. -/
+theorem singularKronecker_firstChernClass_eq_one_of_mem_exceptionalImages {S : Set X}
+    (hS : S ∈ exceptionalImages J
+      (((J.orientation hE).toHomologicalOrientation hE).intersectionForm hE rfl)) :
+    (((TopCat.of X).singularKronecker ℤ 2
+      (firstChernClass G' (J.toContMDiff ⊤).toContinuousComplexStructure.Fiber)).hom
+        (embeddedCurveClass J S)).down = 1 := by
+  obtain ⟨⟨C, rfl, ⟨e⟩⟩, hsq⟩ := mem_exceptionalImages.1 hS
+  have h := C.two_mul_genus_sub_two_eq G' hE
+  rw [embeddedCurveClass_range] at hsq ⊢
+  rw [hsq, e.toHomotopyEquiv.genus_eq_zero] at h
+  push_cast at h
+  linarith
 
 namespace HomologicalOrientation
 
