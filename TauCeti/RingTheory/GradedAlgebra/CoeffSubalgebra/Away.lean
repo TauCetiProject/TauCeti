@@ -32,6 +32,7 @@ the statements are about `F`.
 ## Main results
 
 * `TauCeti.coeffSubalgebra.awayLift_mk_eq_iff`: the defining property of the image of a fraction.
+* `TauCeti.coeffSubalgebra.awayLift_algebraMap`: the values on the degree-zero part.
 * `TauCeti.coeffSubalgebra.mem_range_awayLift_iff`: the image is the set of fractions `b / fⁿ` with
   `b ∈ M (n d)`.
 * `TauCeti.coeffSubalgebra.awayLift_injective`: injectivity when `L` is `B[1/f]`.
@@ -67,12 +68,22 @@ noncomputable def awayLift (hf : f ∈ grade M d)
   commutes' r := by
     simp [HomogeneousLocalization.algebraMap_eq_comp, ← HomogeneousLocalization.algebraMap_eq]
 
-private theorem awayLift_apply (hf : f ∈ grade M d)
+/-- `TauCeti.coeffSubalgebra.awayLift` is the lift `HomogeneousLocalization.Away.lift` of evaluation
+at `X = 1` followed by `B → L`. -/
+theorem awayLift_apply (hf : f ∈ grade M d)
     (hu : IsUnit (algebraMap B L ((f : B[X]).coeff d))) (z : Away (grade M) f) :
     awayLift hf hu z = Away.lift (grade M)
       ((IsScalarTower.toAlgHom R B L).comp (evalOne M)).toRingHom (f := f)
-      (by rwa [algebraMap_evalOne hf]) z := by
+      (by simpa [evalOne_apply, eval_one_of_mem_grade hf] using hu) z := by
   rw [awayLift, AlgHom.coe_mk]
+
+/-- On the degree-zero part, `TauCeti.coeffSubalgebra.awayLift` is the map `M₀ → L`. -/
+@[simp]
+theorem awayLift_algebraMap (hf : f ∈ grade M d)
+    (hu : IsUnit (algebraMap B L ((f : B[X]).coeff d))) (a : grade M 0) :
+    awayLift hf hu ((algebraMap (grade M 0) (Away (grade M) f) : _ →+* _) a) =
+      algebraMap B L (((a : coeffSubalgebra M) : B[X]).coeff 0) := by
+  rw [awayLift_apply, Away.lift_algebraMap, algebraMap_evalOne a.property]
 
 /-- The value `y` of `TauCeti.coeffSubalgebra.awayLift` at `b Xⁿᵈ / (f Xᵈ)ⁿ` is characterized by
 `y fⁿ = b`. -/

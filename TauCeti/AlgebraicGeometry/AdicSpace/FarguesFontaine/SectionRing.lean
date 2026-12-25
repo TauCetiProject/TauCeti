@@ -52,6 +52,8 @@ structure of `ℚ_p`-algebra on `𝒪_𝒴(𝒴)` is used: the rings are conside
 * `TauCeti.FarguesFontaine.sectionRingAwayToSections_mk_eq_iff` and
   `TauCeti.FarguesFontaine.spaXPresheafι_sectionRingAwayToSections_mk_mul_pow`: the image of
   `b / fⁿ` is the function `b / fⁿ` on `q⁻¹U`.
+* `TauCeti.FarguesFontaine.sectionRingAwayToSections_algebraMap_sectionRingGradeZeroEquiv`: on the
+  degree-zero part `𝒪_𝒳(𝒳)` it is restriction of sections.
 * `TauCeti.FarguesFontaine.spaXPresheaf_map_sectionRingAwayToSections`: compatibility with
   restriction in `U`.
 * `TauCeti.FarguesFontaine.sectionRingAwayToSections_awayMap`: compatibility with overlaps.
@@ -177,6 +179,23 @@ theorem spaXPresheafι_sectionRingAwayToSections_mk_mul_pow
       restrictSections P hI (homOfLE le_top : U ⟶ ⊤).op
         ((x : (PreimageSections P hI (op ⊤))[X]).coeff (n • d)) :=
   (sectionRingAwayToSections_mk_eq_iff hf hu hx).mp rfl
+
+/-- On the degree-zero part `𝒪_𝒳(𝒳)` of the section ring, the homomorphism `P_(f) → 𝒪_𝒳(U)` is
+restriction of sections. -/
+theorem sectionRingAwayToSections_algebraMap_sectionRingGradeZeroEquiv
+    (hu : IsUnit (restrictSections P hI (homOfLE le_top : U ⟶ ⊤).op
+      ((f : (PreimageSections P hI (op ⊤))[X]).coeff d))) (s : (spaXPresheaf P hI).obj (op ⊤)) :
+    sectionRingAwayToSections hf hu
+        ((algebraMap (sectionRingGrade P hI 0) (Away (sectionRingGrade P hI) f) : _ →+* _)
+          (sectionRingGradeZeroEquiv P hI s)) =
+      ((spaXPresheaf P hI).map (homOfLE le_top : U ⟶ ⊤).op).hom.val s := by
+  let := (restrictSections P hI (homOfLE le_top : U ⟶ ⊤).op).toAlgebra
+  rw [sectionRingAwayToSections, RingHom.comp_apply, RingHom.coe_coe, RingEquiv.symm_apply_eq]
+  refine Subtype.ext ?_
+  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, coe_eigenspaceRingAwayLift_algebraMap,
+    coe_fixedSectionsEquiv_apply, spaXPresheafι_map, RingHom.algebraMap_toAlgebra]
+  exact congrArg _ (by rw [← spaXPresheafι_sectionRingGradeZeroEquiv_symm_apply,
+    RingEquiv.symm_apply_apply])
 
 /-- The homomorphisms `P_(f) → 𝒪_𝒳(U)` are compatible with restriction in `U`. -/
 theorem spaXPresheaf_map_sectionRingAwayToSections (h : V ≤ U)

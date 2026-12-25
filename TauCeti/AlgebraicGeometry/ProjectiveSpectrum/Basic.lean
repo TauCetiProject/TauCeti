@@ -70,8 +70,8 @@ of the structure sheaf of `Spec` over basic opens
   a standard chart, the morphism factors through its affine spectrum by pulling back the chart ring.
 * `AlgebraicGeometry.Proj.map_toSpecZero`: `Proj.map f` lies over `Spec` of the degree-zero part
   of `f`.
-* `AlgebraicGeometry.Proj.basicOpen_eq_bot_iff_isNilpotent`: `D₊(f)` is empty exactly when `f` is
-  nilpotent.
+* `AlgebraicGeometry.Proj.basicOpen_eq_bot_iff_isNilpotent`: for `f` homogeneous of positive degree,
+  `D₊(f)` is empty exactly when `f` is nilpotent.
 * `AlgebraicGeometry.Proj.le_basicOpen_pow`: `D₊(f) ≤ D₊(fⁿ)` for every `n : ℕ`.
 * `AlgebraicGeometry.Proj.basicOpen_awayToSection_mk`: on the chart `D₊(f)`, the function `g / fⁿ`
   is invertible exactly on `D₊(fg)`; its values in the localizations are given by

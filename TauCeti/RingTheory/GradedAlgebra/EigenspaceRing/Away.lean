@@ -144,9 +144,23 @@ theorem eigenspaceRingAwayLift_mk_mul_pow
       algebraMap B L ((x : B[X]).coeff (n • d)) :=
   (eigenspaceRingAwayLift_mk_eq_iff hφ' hf hu hx).mp rfl
 
+/-- On the degree-zero part `B^{φ = 1}` of `⨁ₙ B^{φ = πⁿ}`, the homomorphism
+`TauCeti.eigenspaceRingAwayLift` is the map `B → L`. -/
+@[simp]
+theorem coe_eigenspaceRingAwayLift_algebraMap
+    (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMap B L (φ b))
+    (hf : f ∈ φ.eigenspaceRingGrade π d) (hu : IsUnit (algebraMap B L ((f : B[X]).coeff d)))
+    (a : φ.eigenspaceRingGrade π 0) :
+    (eigenspaceRingAwayLift hφ' hf hu
+        ((algebraMap (φ.eigenspaceRingGrade π 0) (Away (φ.eigenspaceRingGrade π) f) : _ →+* _)
+          a) : L) =
+      algebraMap B L (((a : φ.eigenspaceRing π) : B[X]).coeff 0) := by
+  rw [coe_eigenspaceRingAwayLift, coeffSubalgebra.awayLift_algebraMap]
+
 /-- **Overlaps.** Let `x = f * g`, let `f` be invertible in `L` and `x` in `L'`, and let
-`ψ : L → L'` be a homomorphism of `B`-algebras. Then `ψ` restricts on `L^{φ' = 1}` to the overlap
-map `P_(f) → P_(x)`. -/
+`ψ : L → L'` be a homomorphism of `B`-algebras. The overlap map `P_(f) → P_(x)` followed by
+`P_(x) → L'` is `P_(f) → L` followed by `ψ`. So when `L = B[1/f]` and `L' = B[1/x]`, the overlap map
+is the restriction of `ψ` to fixed elements. -/
 theorem eigenspaceRingAwayLift_awayMap {L' : Type*} [CommRing L'] [Algebra B L'] [Algebra E L']
     [IsScalarTower E B L'] {φ'' : L' →ₐ[E] L'} {e m : ℕ} {g x : φ.eigenspaceRing π}
     (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMap B L (φ b))
@@ -162,8 +176,8 @@ theorem eigenspaceRingAwayLift_awayMap {L' : Type*} [CommRing L'] [Algebra B L']
     coeffSubalgebra.awayLift_awayMap hf hg hxm hx]
 
 /-- **Change of rings.** Let `ψ : B → C` commute with the endomorphisms `φ` and `ρ`, and let
-`ψ' : L → L'` lift `ψ`. Then `ψ'` restricts on `L^{φ' = 1}` to the map of homogeneous localizations
-induced by `ψ`. -/
+`ψ' : L → L'` lift `ψ`. The map of homogeneous localizations induced by `ψ`, followed by the
+homomorphism to `L'`, is the homomorphism to `L` followed by `ψ'`. -/
 theorem eigenspaceRingAwayLift_map {C L' : Type*} [CommRing C] [CommRing L'] [Algebra E C]
     [Algebra C L'] [Algebra E L'] [IsScalarTower E C L'] {ρ : C →ₐ[E] C} {ρ' : L' →ₐ[E] L'}
     (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMap B L (φ b))
