@@ -146,10 +146,10 @@ private theorem natCast_mul_measureEntropy_add_integral_le {T : Equiv.Perm X} {�
   have ha (i : Fin N) : exp (a i) ≤ K_G * μ.real (ℓ ⁻¹' {i}) := by
     have := hG (x i) n hn
     rw [inv_mul_le_iff₀ hK_G] at this
-    refine (le_of_eq_of_le (by simp only [a]; ring_nf) this).trans ?_
+    refine (le_of_eq_of_le (by simp only [a]; congr 1; ring) this).trans ?_
     exact mul_le_mul_of_nonneg_left (measureReal_mono (hsub i)) hK_G.le
   have hcount := labelEntropy_add_integral_le_log_add_mul_log (ν := ν) hℓ ha J
-  nlinarith
+  linarith [hHr, hS, hcount]
 
 omit [MeasurableSpace X] [BorelSpace X] in
 /-- **Unions of fibers inside an open set.** For an expansive homeomorphism with constant `δ`, a
@@ -168,9 +168,9 @@ private theorem exists_iterate_mem_of_label_eq {T : Equiv.Perm X} {δ : ℝ} (h 
   refine ⟨m, fun {N x ℓ} hmem y z hyz hz ↦
     hρU (Metric.mem_thickening_iff.2 ⟨_, hz, hm _ _ fun j hj ↦ ?_⟩)⟩
   obtain ⟨hj₁, hj₂⟩ := abs_le.1 hj
+  have hl : (((j + m).toNat : ℕ) : ℤ) = j + m := Int.toNat_of_nonneg (by omega)
   have hit (w : X) : (T ^ j) (T^[m] w) = T^[(j + m).toNat] w := by
-    rw [← Equiv.Perm.coe_pow, ← Equiv.Perm.mul_apply, ← zpow_natCast, ← zpow_add,
-      ← Equiv.Perm.coe_pow, ← zpow_natCast, Int.toNat_of_nonneg (by omega)]
+    simp only [← Equiv.Perm.coe_pow, ← Equiv.Perm.mul_apply, ← zpow_natCast, ← zpow_add, hl]
   rw [hit, hit]
   exact (dist_iterate_lt_of_label_eq hmem hyz (by omega)).le.trans hrδ
 

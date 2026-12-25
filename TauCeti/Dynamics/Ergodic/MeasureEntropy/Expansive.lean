@@ -141,9 +141,9 @@ theorem IsExpansive.natCast_mul_measureEntropy_le_countablePartitionEntropy [Cou
     have hrn : (m % n).toNat < n := by
       have := Int.emod_lt_of_pos m hn'
       omega
+    have hr : (((m % n).toNat : ℕ) : ℤ) = m % n := Int.toNat_of_nonneg hr₀
     have hpow : e.toEquiv ^ m = e.toEquiv ^ (m % n).toNat * e'.toEquiv ^ (m / n) := by
-      rw [he'_pow, ← zpow_natCast, ← zpow_natCast, ← zpow_mul, ← zpow_add, Int.toNat_of_nonneg hr₀,
-        Int.emod_add_mul_ediv]
+      simp only [he'_pow, ← zpow_natCast, ← zpow_mul, ← zpow_add, hr, Int.emod_add_mul_ediv]
     rw [hpow, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, Equiv.Perm.coe_pow]
     exact hsmall _ _ (hxy (m / n)) _ hrn
   calc (n : ℝ≥0∞) * measureEntropy μ e = measureEntropy μ e' := by
