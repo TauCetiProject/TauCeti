@@ -15,8 +15,10 @@ import Mathlib.Algebra.Polynomial.Degree.Lemmas
 An Ore polynomial `∑ aₙ Xⁿ ∈ R[X; σ, δ]` and the ordinary polynomial `∑ aₙ Xⁿ ∈ R[X]` have the same
 left coefficients. This file records the resulting `R`-linear equivalence
 `TauCeti.OreExtension.toPolynomial` between the two. It is not multiplicative unless `σ` is the
-identity and `δ = 0`: it identifies the underlying coefficient data only. It lets coefficientwise
-notions of ordinary polynomials, such as degrees and Newton polygons, be read off Ore polynomials.
+identity and `δ = 0`: it identifies the underlying coefficient data only. It does commute with left
+multiplication by constants and right multiplication by powers of the variable, which act on left
+coefficients in the same way in both rings. It lets coefficientwise notions of ordinary
+polynomials, such as degrees and Newton polygons, be read off Ore polynomials.
 
 ## Main definitions
 
@@ -26,6 +28,8 @@ notions of ordinary polynomials, such as degrees and Newton polygons, be read of
 ## Main results
 
 * `TauCeti.OreExtension.coeff_toPolynomial`: `toPolynomial` keeps every left coefficient.
+* `TauCeti.OreExtension.toPolynomial_C_mul`, `TauCeti.OreExtension.toPolynomial_mul_X_pow`: it
+  commutes with left multiplication by `C a` and right multiplication by `Xⁿ`.
 * `TauCeti.OreExtension.natDegree_toPolynomial`, `TauCeti.OreExtension.leadingCoeff_toPolynomial`:
   it keeps the degree and the leading coefficient.
 -/
@@ -72,6 +76,32 @@ theorem toPolynomial_C (a : R) : toPolynomial (C a : OreExtension σ δ) = Polyn
 @[simp]
 theorem toPolynomial_X : toPolynomial (X : OreExtension σ δ) = Polynomial.X := by
   rw [X_eq_monomial, toPolynomial_monomial, Polynomial.X]
+
+/-- The coefficient polynomial of `1` is `1`. -/
+@[simp]
+theorem toPolynomial_one : toPolynomial (1 : OreExtension σ δ) = 1 := by
+  rw [← C_one, toPolynomial_C, Polynomial.C_1]
+
+/-- The coefficient polynomial of a power of the variable is that power of the variable. -/
+@[simp]
+theorem toPolynomial_X_pow (n : ℕ) :
+    toPolynomial (X ^ n : OreExtension σ δ) = Polynomial.X ^ n := by
+  rw [X_pow_eq_monomial, toPolynomial_monomial, Polynomial.monomial_one_right_eq_X_pow]
+
+/-- Left multiplication by a constant scales the left coefficients, as it does for polynomials. -/
+@[simp]
+theorem toPolynomial_C_mul (a : R) (p : OreExtension σ δ) :
+    toPolynomial (C a * p) = Polynomial.C a * toPolynomial p := by
+  ext n
+  rw [coeff_toPolynomial, coeff_C_mul, Polynomial.coeff_C_mul, coeff_toPolynomial]
+
+/-- Right multiplication by `Xⁿ` shifts the left coefficients upward by `n`, as it does for
+polynomials. -/
+@[simp]
+theorem toPolynomial_mul_X_pow (p : OreExtension σ δ) (n : ℕ) :
+    toPolynomial (p * X ^ n) = toPolynomial p * Polynomial.X ^ n := by
+  ext m
+  simp only [coeff_toPolynomial, coeff_mul_X_pow', Polynomial.coeff_mul_X_pow']
 
 /-- The coefficient polynomial has the same natural degree. -/
 @[simp]

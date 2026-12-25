@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.OreExtension.Polynomial
 public import TauCeti.NumberTheory.NewtonPolygon.Slopes
+import TauCeti.Analysis.Convex.Sequence.Derivative
+import TauCeti.Analysis.Convex.Sequence.Regularity
 import TauCeti.NumberTheory.NewtonPolygon.Mul
 
 /-!
@@ -27,15 +29,15 @@ coefficient polynomials up to terms that are small at every slope `s > -κ`: if 
 with intercepts `c` and `d` support the coefficient heights of `P` and `Q`, then every coefficient
 of the difference has valuation strictly greater than the line of slope `s` and intercept `c + d`
 (`TauCeti.OreExtension.lt_addValuation_coeff_mul_sub`). Commuting `T` past a coefficient `a` only
-produces the terms `∂ a`, `∂² a`, …, each of which loses at most `κ` in valuation while
-lowering the degree by one, and so gains `κ + s > 0` against the line.
+produces the terms `∂ a`, `∂² a`, …; each application of `∂` changes the valuation by at least `κ`
+while lowering the degree by one, and so gains at least `κ + s > 0` against the line.
 
 Consequently, at every slope `s > -κ`, Newton polygons of twisted polynomials are additive under
 multiplication, exactly as for ordinary polynomials:
 
-* the supporting values add (`TauCeti.OreExtension.supportingValue_addValuation_coeff_mul`); for
-  `v = -log |·|` this is the multiplicativity of the Gauss norm `|∑ aₙ Tⁿ|_ρ = maxₙ |aₙ| ρⁿ` for
-  `ρ > |∂|`;
+* the supporting values add (`TauCeti.OreExtension.supportingValue_addValuation_coeff_mul`), and
+  by continuity they still add at `s = -κ`; for `v = -log |·|` this is the multiplicativity of the
+  Gauss norm `|∑ aₙ Tⁿ|_ρ = maxₙ |aₙ| ρⁿ` for `ρ ≥ |∂|`;
 * the finite faces of slope `s` add, endpoint by endpoint
   (`TauCeti.OreExtension.isFiniteFace_newtonPolygon_mul`);
 * the multiplicity of `s` as a slope of `P * Q` is the sum of its multiplicities for `P` and `Q`
@@ -45,7 +47,8 @@ multiplication, exactly as for ordinary polynomials:
 In the reflected convention these are the slopes less than `-log |∂|`. The threshold is sharp. Over
 `k⸨t⸩` with the `t`-adic valuation and `∂ = d / dt`, where `κ = -1`, the product `T * t = t * T + 1`
 has supporting value `min 0 (1 - s)` at slope `s`, while those of `T` and `t` add to `1 - s`; these
-differ for every `s < 1`. At `s = 1` itself, in characteristic zero, the product
+differ for every `s < 1`. At `s = 1` itself the supporting values agree, but in characteristic
+zero the product
 `T² * t² = t² * T² + 4 t * T + 2` has the face `[0, 2]`, while `T²` and `t²` have the one-point
 faces `{2}` and `{0}`.
 
@@ -60,7 +63,7 @@ faces `{2}` and `{0}`.
   product of the coefficient polynomials up to terms strictly above the sum of two supporting
   lines of slope `s > -κ`.
 * `TauCeti.OreExtension.supportingValue_addValuation_coeff_mul`,
-  `TauCeti.OreExtension.supportingValue_newtonPolygon_mul`: supporting values of slope `s > -κ` add
+  `TauCeti.OreExtension.supportingValue_newtonPolygon_mul`: supporting values of slope `s ≥ -κ` add
   under multiplication.
 * `TauCeti.OreExtension.isFiniteFace_newtonPolygon_mul`: finite faces of slope `s > -κ` add under
   multiplication.
@@ -78,6 +81,8 @@ faces `{2}` and `{0}`.
 -/
 
 public section
+
+open Filter Set Topology
 
 namespace TauCeti.OreExtension
 
@@ -108,6 +113,11 @@ theorem newtonPolygon_def : P.newtonPolygon v = (toPolynomial P).newtonPolygon v
 theorem newtonSlopes_def : P.newtonSlopes v = (toPolynomial P).newtonSlopes v :=
   (rfl)
 
+/-- The Newton polygon of an Ore polynomial is convex. -/
+theorem isConvexSeq_newtonPolygon : IsConvexSeq (P.newtonPolygon v) := by
+  rw [newtonPolygon_def]
+  exact Polynomial.isConvexSeq_newtonPolygon _ v
+
 /-- The Newton polygon of an Ore polynomial is the greatest convex minorant of its coefficient
 heights. -/
 theorem isLowerConvexEnvelope_newtonPolygon :
@@ -128,24 +138,92 @@ theorem newtonPolygon_eq_top_iff : P.newtonPolygon v = ⊤ ↔ ∀ n, v (coeff P
   simpa only [newtonPolygon_def, coeff_toPolynomial] using
     (toPolynomial P).newtonPolygon_eq_top_iff v
 
+/-- A real number is a finite slope of an Ore polynomial exactly when it is the slope of a finite
+unit edge of its Newton polygon. -/
+@[simp]
+theorem mem_newtonSlopes {m : ℝ} :
+    m ∈ P.newtonSlopes v ↔
+      ∃ n ∈ finiteEdges (P.newtonPolygon v), unitSlope (P.newtonPolygon v) n = m := by
+  rw [newtonSlopes_def, newtonPolygon_def]
+  exact Polynomial.mem_newtonSlopes _ v
+
+/-- The zero Ore polynomial has the empty Newton polygon. -/
+@[simp]
+theorem newtonPolygon_zero : (0 : OreExtension σ δ).newtonPolygon v = ⊤ := by
+  rw [newtonPolygon_def, map_zero, Polynomial.newtonPolygon_zero]
+
+/-- The Newton polygon of a constant `C a` is the single point `(0, v a)`, and is empty when
+`v a = ⊤`. -/
+@[simp]
+theorem newtonPolygon_C (a : R) :
+    (C a : OreExtension σ δ).newtonPolygon v = fun n ↦ if n = 0 then v a else ⊤ := by
+  rw [newtonPolygon_def, toPolynomial_C, Polynomial.newtonPolygon_C]
+
+/-- Left multiplication by a constant translates the Newton polygon by the valuation of the
+constant, whatever the twist and the skew derivation. -/
+theorem newtonPolygon_C_mul (a : R) :
+    (C a * P).newtonPolygon v = fun n ↦ v a + P.newtonPolygon v n := by
+  simp only [newtonPolygon_def, toPolynomial_C_mul, Polynomial.newtonPolygon_C_mul]
+
+/-- Right multiplication by `Xᵏ` shifts the Newton polygon `k` places to the right, whatever the
+twist and the skew derivation. -/
+theorem newtonPolygon_mul_X_pow (k : ℕ) :
+    (P * X ^ k).newtonPolygon v =
+      fun n ↦ if k ≤ n then P.newtonPolygon v (n - k) else ⊤ := by
+  rw [newtonPolygon_def, toPolynomial_mul_X_pow, ← Polynomial.X_pow_mul,
+    Polynomial.newtonPolygon_X_pow_mul, newtonPolygon_def]
+
+/-- An Ore monomial, in particular a constant, has no finite slopes. -/
+@[simp]
+theorem newtonSlopes_monomial (n : ℕ) (a : R) :
+    (monomial n a : OreExtension σ δ).newtonSlopes v = 0 := by
+  rw [newtonSlopes_def, toPolynomial_monomial, Polynomial.newtonSlopes_monomial]
+
+/-- The zero Ore polynomial has no finite slopes. -/
+@[simp]
+theorem newtonSlopes_zero : (0 : OreExtension σ δ).newtonSlopes v = 0 := by
+  rw [newtonSlopes_def, map_zero, Polynomial.newtonSlopes_zero]
+
+/-- A constant Ore polynomial has no finite slopes. -/
+@[simp]
+theorem newtonSlopes_C (a : R) : (C a : OreExtension σ δ).newtonSlopes v = 0 := by
+  rw [newtonSlopes_def, toPolynomial_C, Polynomial.newtonSlopes_C]
+
+/-- Right multiplication by `Xᵏ` preserves the finite slopes, whatever the twist and the skew
+derivation. -/
+@[simp]
+theorem newtonSlopes_mul_X_pow (k : ℕ) : (P * X ^ k).newtonSlopes v = P.newtonSlopes v := by
+  rw [newtonSlopes_def, toPolynomial_mul_X_pow, ← Polynomial.X_pow_mul,
+    Polynomial.newtonSlopes_X_pow_mul, newtonSlopes_def]
+
 variable {P v}
+
+/-- Left multiplication by a constant of finite valuation preserves the finite slopes, whatever
+the twist and the skew derivation. -/
+theorem newtonSlopes_C_mul {a : R} (ha : v a ≠ ⊤) :
+    (C a * P).newtonSlopes v = P.newtonSlopes v := by
+  rw [newtonSlopes_def, toPolynomial_C_mul, Polynomial.newtonSlopes_C_mul _ v ha, newtonSlopes_def]
 
 /-- If only zero has infinite valuation, a nonzero Ore polynomial has a nonempty Newton polygon.
 Over a division ring the hypothesis on `v` is `AddValuation.top_iff`. -/
 theorem newtonPolygon_ne_top_of_ne_zero (hv : ∀ x, v x = ⊤ → x = 0) (hP : P ≠ 0) :
-    P.newtonPolygon v ≠ ⊤ :=
-  Polynomial.newtonPolygon_ne_top_of_ne_zero hv ((LinearEquiv.map_ne_zero_iff _).mpr hP)
+    P.newtonPolygon v ≠ ⊤ := by
+  rw [newtonPolygon_def]
+  exact Polynomial.newtonPolygon_ne_top_of_ne_zero hv ((LinearEquiv.map_ne_zero_iff _).mpr hP)
 
 /-- A nonempty Newton polygon of an Ore polynomial has a finite face of every real slope. -/
 theorem exists_isFiniteFace_newtonPolygon (hP : P.newtonPolygon v ≠ ⊤) (s : ℝ) :
-    ∃ l u : ℕ, IsFiniteFace (P.newtonPolygon v) s l u :=
-  Polynomial.exists_isFiniteFace_newtonPolygon hP s
+    ∃ l u : ℕ, IsFiniteFace (P.newtonPolygon v) s l u := by
+  rw [newtonPolygon_def] at hP ⊢
+  exact Polynomial.exists_isFiniteFace_newtonPolygon hP s
 
 /-- The multiplicity of a real slope `s` among the finite slopes of an Ore polynomial is the width
 `u - l` of the finite face of slope `s`. -/
 theorem count_newtonSlopes_of_isFiniteFace {s : ℝ} {l u : ℕ}
-    (hf : IsFiniteFace (P.newtonPolygon v) s l u) : (P.newtonSlopes v).count s = u - l :=
-  Polynomial.count_newtonSlopes_of_isFiniteFace hf
+    (hf : IsFiniteFace (P.newtonPolygon v) s l u) : (P.newtonSlopes v).count s = u - l := by
+  rw [newtonPolygon_def] at hf
+  rw [newtonSlopes_def]
+  exact Polynomial.count_newtonSlopes_of_isFiniteFace hf
 
 end Ring
 
@@ -156,7 +234,7 @@ section Derivation
 variable {k R : Type*} [CommSemiring k] [Ring R] [Algebra k R]
   {δ : SigmaDerivation (AlgHom.id k R)} {v : AddValuation R (WithTop ℝ)} {κ s : ℝ}
 
-/-- A derivation lowering valuations by at most `κ` sends an element of valuation above `r` to an
+/-- A derivation with `v (∂ a) ≥ v a + κ` for all `a` sends an element of valuation above `r` to an
 element of valuation above `r + κ`. -/
 private theorem coe_lt_addValuation_apply (hδ : ∀ a, v a + κ ≤ v (δ a)) {a : R} {r t : ℝ}
     (ha : (r : WithTop ℝ) < v a) (ht : t ≤ r + κ) : (t : WithTop ℝ) < v (δ a) :=
@@ -213,11 +291,11 @@ private theorem lt_addValuation_coeff_X_pow_mul_sub (hδ : ∀ a, v a + κ ≤ v
       exact coe_lt_addValuation_apply hδ (r := d - s * (i + 1) + s * n - κ)
         ((WithTop.coe_lt_coe.mpr (by linarith)).trans_le hB) (by push_cast; linarith)
 
-/-- **The twisted product is the commutative product up to small terms.** Let `∂` lower valuations
-by at most `κ`, and let lines of slope `s > -κ` with intercepts `c` and `d` support the coefficient
-heights of `P` and `Q`. Then every coefficient of the difference between `P * Q` and the product
-of the coefficient polynomials of `P` and `Q` lies strictly above the line of slope `s` and
-intercept `c + d`. -/
+/-- **The twisted product is the commutative product up to small terms.** Let `∂` satisfy
+`v (∂ a) ≥ v a + κ` for all `a`, and let lines of slope `s > -κ` with intercepts `c` and `d` support
+the coefficient heights of `P` and `Q`. Then every coefficient of the difference between `P * Q`
+and the product of the coefficient polynomials of `P` and `Q` lies strictly above the line of slope
+`s` and intercept `c + d`. -/
 theorem lt_addValuation_coeff_mul_sub (hδ : ∀ a, v a + κ ≤ v (δ a)) (hs : -κ < s)
     {P Q : OreExtension (AlgHom.id k R) δ} {c d : ℝ}
     (hP : IsSupportingLine (fun n ↦ v (coeff P n)) s c)
@@ -237,16 +315,20 @@ theorem lt_addValuation_coeff_mul_sub (hδ : ∀ a, v a + κ ≤ v (δ a)) (hs :
       rcases eq_or_ne i m with rfl | hm
       · simp [hpi]
       · simpa [coeff_monomial, hm] using isSupportingLine_iff_forall.mp hP m
-    -- The monomial `a Xⁱ` contributes `a` times a coefficient of `Xⁱ * Q - Q * Xⁱ`.
+    -- The monomial `a Xⁱ` contributes `a` times a coefficient of `Xⁱ * Q` to the twisted
+    -- product, and `a` times a coefficient of `Q * Xⁱ` to the commutative one.
+    have hore : coeff (monomial i a * Q) n = a * coeff (X ^ i * Q) n := by
+      rw [← C_mul_X_pow_eq_monomial, mul_assoc, coeff_C_mul]
+    have hpoly : (Polynomial.monomial i a * toPolynomial Q).coeff n = a * coeff (Q * X ^ i) n := by
+      rw [← Polynomial.C_mul_X_pow_eq_monomial, mul_assoc, Polynomial.X_pow_mul,
+        ← toPolynomial_mul_X_pow, Polynomial.coeff_C_mul, coeff_toPolynomial]
     have hsplit : coeff ((monomial i a + p) * Q) n -
         (toPolynomial (monomial i a + p) * toPolynomial Q).coeff n =
           a * coeff (X ^ i * Q - Q * X ^ i) n +
             (coeff (p * Q) n - (toPolynomial p * toPolynomial Q).coeff n) := by
-      rw [map_add, toPolynomial_monomial, add_mul, add_mul, coeff_add, Polynomial.coeff_add,
-        ← C_mul_X_pow_eq_monomial, ← Polynomial.C_mul_X_pow_eq_monomial, mul_assoc, mul_assoc,
-        coeff_C_mul, Polynomial.coeff_C_mul, Polynomial.X_pow_mul, Polynomial.coeff_mul_X_pow',
-        coeff_sub, coeff_mul_X_pow']
-      split_ifs <;> simp only [coeff_toPolynomial, mul_sub, mul_zero] <;> abel
+      simp only [map_add, toPolynomial_monomial, add_mul, coeff_add, Polynomial.coeff_add, hore,
+        hpoly, coeff_sub, mul_sub]
+      abel
     rw [hsplit]
     refine (lt_min ?_ (ih hp)).trans_le (v.map_add _ _)
     rw [v.map_mul]
@@ -298,11 +380,10 @@ private theorem supportingFace_coeff_mul (hδ : ∀ a, v a + κ ≤ v (δ a)) (h
     ).eq_of_not_lt fun hlt ↦ ?_).symm
   exact (lt_min hK hlt).not_ge (h ▸ v.map_add _ _) |>.elim
 
-/-- **Supporting values of twisted polynomials add under multiplication** at every slope `s > -κ`,
-where `∂` lowers valuations by at most `κ`. When `v = -log |·|`, this is the multiplicativity of
-the Gauss norm `|∑ aₙ Tⁿ|_ρ = maxₙ |aₙ| ρⁿ` for `ρ > |∂|`. -/
-theorem supportingValue_addValuation_coeff_mul (hδ : ∀ a, v a + κ ≤ v (δ a)) (hs : -κ < s)
-    (P Q : OreExtension (AlgHom.id k R) δ) :
+/-- Supporting values of twisted polynomials add under multiplication at every slope `s > -κ`,
+where `v (∂ a) ≥ v a + κ` for all `a`. -/
+private theorem supportingValue_addValuation_coeff_mul_of_lt (hδ : ∀ a, v a + κ ≤ v (δ a))
+    (hs : -κ < s) (P Q : OreExtension (AlgHom.id k R) δ) :
     supportingValue (fun n ↦ v (coeff (P * Q) n)) s =
       supportingValue (fun n ↦ v (coeff P n)) s + supportingValue (fun n ↦ v (coeff Q n)) s := by
   have hfin (P' : OreExtension (AlgHom.id k R) δ) : {n | v (coeff P' n) ≠ ⊤}.Finite := by
@@ -348,9 +429,66 @@ theorem supportingValue_addValuation_coeff_mul (hδ : ∀ a, v a + κ ≤ v (δ 
         exact isSupportingLine_coeff_mul hδ hs (isSupportingLine_iff.mpr ha.le)
           (isSupportingLine_iff.mpr hb.le)
 
+/-- Supporting values of height sequences with finitely many finite heights are continuous in the
+slope, so an additive relation between them at every slope beyond `t` also holds at `t`. -/
+private theorem supportingValue_add_of_forall_lt {a b c : ℕ → WithTop ℝ}
+    (ha : {n | a n ≠ ⊤}.Finite) (hb : {n | b n ≠ ⊤}.Finite) (hc : {n | c n ≠ ⊤}.Finite) {t : ℝ}
+    (h : ∀ τ, t < τ → supportingValue c τ = supportingValue a τ + supportingValue b τ) :
+    supportingValue c t = supportingValue a t + supportingValue b t := by
+  have hbot {x : ℕ → WithTop ℝ} (hx : {n | x n ≠ ⊤}.Finite) (τ : ℝ) :=
+    supportingValue_ne_bot_of_finite hx τ
+  -- If one sequence is empty, so is `c`, and both sides are `⊤`.
+  by_cases ha' : a = ⊤
+  · have hc' : c = ⊤ := (supportingValue_eq_top_iff (σ := t + 1)).mp <| by
+      rw [h (t + 1) (by linarith), supportingValue_eq_top_iff.mpr ha',
+        EReal.top_add_of_ne_bot (hbot hb _)]
+    rw [supportingValue_eq_top_iff.mpr hc', supportingValue_eq_top_iff.mpr ha',
+      EReal.top_add_of_ne_bot (hbot hb _)]
+  by_cases hb' : b = ⊤
+  · have hc' : c = ⊤ := (supportingValue_eq_top_iff (σ := t + 1)).mp <| by
+      rw [h (t + 1) (by linarith), supportingValue_eq_top_iff.mpr hb',
+        EReal.add_top_of_ne_bot (hbot ha _)]
+    rw [supportingValue_eq_top_iff.mpr hc', supportingValue_eq_top_iff.mpr hb',
+      EReal.add_top_of_ne_bot (hbot ha _)]
+  -- Otherwise all supporting values are real, and both sides are continuous in the slope.
+  have hreal {x : ℕ → WithTop ℝ} (hx : {n | x n ≠ ⊤}.Finite) (hx' : x ≠ ⊤) (τ : ℝ) :
+      ((supportingValue x τ).toReal : EReal) = supportingValue x τ :=
+    EReal.coe_toReal (mt supportingValue_eq_top_iff.mp hx') (hbot hx τ)
+  have hc' : c ≠ ⊤ := fun hc' ↦ by
+    have h1 := h (t + 1) (by linarith)
+    rw [supportingValue_eq_top_iff.mpr hc', ← hreal ha ha', ← hreal hb hb', ← EReal.coe_add] at h1
+    exact EReal.coe_ne_top _ h1.symm
+  have hclosed : IsClosed {τ | (supportingValue c τ).toReal =
+      (supportingValue a τ).toReal + (supportingValue b τ).toReal} :=
+    isClosed_eq (continuous_supportingValue_toReal_of_finite hc)
+      ((continuous_supportingValue_toReal_of_finite ha).add
+        (continuous_supportingValue_toReal_of_finite hb))
+  have ht : (supportingValue c t).toReal =
+      (supportingValue a t).toReal + (supportingValue b t).toReal := by
+    refine hclosed.closure_subset_iff.mpr (fun τ hτ ↦ ?_) (by rw [closure_Ioi]; exact self_mem_Ici)
+    have hτ' := h τ hτ
+    rw [← hreal hc hc', ← hreal ha ha', ← hreal hb hb', ← EReal.coe_add] at hτ'
+    exact EReal.coe_injective hτ'
+  rw [← hreal hc hc', ← hreal ha ha', ← hreal hb hb', ← EReal.coe_add, ht]
+
+/-- **Supporting values of twisted polynomials add under multiplication** at every slope `s ≥ -κ`,
+where `v (∂ a) ≥ v a + κ` for all `a`. When `v = -log |·|`, this is the multiplicativity of the
+Gauss norm `|∑ aₙ Tⁿ|_ρ = maxₙ |aₙ| ρⁿ` for `ρ ≥ |∂|`. Beyond `-κ` the dominant coefficients of
+`P * Q` are those of the product of the coefficient polynomials; at `s = -κ` the identity follows
+by continuity. -/
+theorem supportingValue_addValuation_coeff_mul (hδ : ∀ a, v a + κ ≤ v (δ a)) (hs : -κ ≤ s)
+    (P Q : OreExtension (AlgHom.id k R) δ) :
+    supportingValue (fun n ↦ v (coeff (P * Q) n)) s =
+      supportingValue (fun n ↦ v (coeff P n)) s + supportingValue (fun n ↦ v (coeff Q n)) s := by
+  have hfin (P' : OreExtension (AlgHom.id k R) δ) : {n | v (coeff P' n) ≠ ⊤}.Finite := by
+    simpa only [coeff_toPolynomial] using
+      (toPolynomial P').finite_setOf_addValuation_coeff_ne_top v
+  exact supportingValue_add_of_forall_lt (hfin P) (hfin Q) (hfin (P * Q)) fun τ hτ ↦
+    supportingValue_addValuation_coeff_mul_of_lt hδ (hs.trans_lt hτ) P Q
+
 /-- **Supporting values of Newton polygons of twisted polynomials add under multiplication** at
-every slope `s > -κ`, where `∂` lowers valuations by at most `κ`. -/
-theorem supportingValue_newtonPolygon_mul (hδ : ∀ a, v a + κ ≤ v (δ a)) (hs : -κ < s)
+every slope `s ≥ -κ`, where `v (∂ a) ≥ v a + κ` for all `a`. -/
+theorem supportingValue_newtonPolygon_mul (hδ : ∀ a, v a + κ ≤ v (δ a)) (hs : -κ ≤ s)
     (P Q : OreExtension (AlgHom.id k R) δ) :
     supportingValue ((P * Q).newtonPolygon v) s =
       supportingValue (P.newtonPolygon v) s + supportingValue (Q.newtonPolygon v) s := by
@@ -358,54 +496,38 @@ theorem supportingValue_newtonPolygon_mul (hδ : ∀ a, v a + κ ≤ v (δ a)) (
   exact supportingValue_addValuation_coeff_mul hδ hs P Q
 
 /-- **Finite faces of Newton polygons of twisted polynomials add under multiplication** at every
-slope `s > -κ`, where `∂` lowers valuations by at most `κ`: both absolute endpoints add. -/
+slope `s > -κ`, where `v (∂ a) ≥ v a + κ` for all `a`: both absolute endpoints add. -/
 theorem isFiniteFace_newtonPolygon_mul (hδ : ∀ a, v a + κ ≤ v (δ a)) (hs : -κ < s)
     {P Q : OreExtension (AlgHom.id k R) δ} {l u l' u' : ℕ}
     (hP : IsFiniteFace (P.newtonPolygon v) s l u) (hQ : IsFiniteFace (Q.newtonPolygon v) s l' u') :
     IsFiniteFace ((P * Q).newtonPolygon v) s (l + l') (u + u') := by
   set f := toPolynomial P
   set g := toPolynomial Q
-  -- The product of the coefficient polynomials has this face, cut out by a line `c` whose first
-  -- and last contacts with the coefficient heights are its endpoints.
+  -- The product of the coefficient polynomials has this face.
   have hfg : IsFiniteFace ((f * g).newtonPolygon v) s (l + l') (u + u') := by
+    rw [newtonPolygon_def] at hP hQ
     have h := PowerSeries.isFiniteFace_newtonPolygon_mul v (f := (f : PowerSeries R)) (g := g)
       (by rwa [Polynomial.newtonPolygon_coe]) (by rwa [Polynomial.newtonPolygon_coe])
     rwa [← Polynomial.coe_mul, Polynomial.newtonPolygon_coe] at h
-  obtain ⟨c, hc, hl, hu⟩ := ((f * g).isLowerConvexEnvelope_newtonPolygon v
-    ).exists_isSupportingLine_isLeast_isGreatest_of_isFiniteFace hfg
-  obtain ⟨cP, hcP, hlP, -⟩ := (isLowerConvexEnvelope_newtonPolygon P v
-    ).exists_isSupportingLine_isLeast_isGreatest_of_isFiniteFace hP
-  obtain ⟨cQ, hcQ, hlQ, -⟩ := (isLowerConvexEnvelope_newtonPolygon Q v
-    ).exists_isSupportingLine_isLeast_isGreatest_of_isFiniteFace hQ
-  obtain rfl : c = cP + cQ := by
-    have h := supportingValue_eq_coe_of_mem_supportingFace hc hl.1
-    rw [Polynomial.supportingValue_addValuation_coeff_mul] at h
-    simp only [f, g, coeff_toPolynomial] at h
-    rw [supportingValue_eq_coe_of_mem_supportingFace hcP hlP.1,
-      supportingValue_eq_coe_of_mem_supportingFace hcQ hlQ.1, ← EReal.coe_add] at h
-    exact_mod_cast h.symm
-  -- The coefficient heights of `P * Q` touch the line `c` exactly where those of `f * g` do.
-  have hface := supportingFace_coeff_mul hδ hs hcP hcQ
-  -- The Newton polygon of `P * Q` has a finite face of slope `s`; it is cut out by the same line,
-  -- so its endpoints are the first and last contacts computed above.
-  have hne : (P * Q).newtonPolygon v ≠ ⊤ := fun htop ↦ by
-    have h := (newtonPolygon_eq_top_iff (P * Q) v).mp htop (l + l')
-    have h' : v (coeff (P * Q) (l + l')) = _ := mem_supportingFace.mp (hface ▸ hl.1)
-    rw [h'] at h
-    exact WithTop.coe_ne_top h
+  -- Near `s`, the supporting values of `P * Q` and of `f * g` are both those of `P` and `Q` added,
+  -- so the faces of slope `s` have the same endpoints.
+  have hnhds : supportingValue ((P * Q).newtonPolygon v) =ᶠ[𝓝 s]
+      supportingValue ((f * g).newtonPolygon v) := by
+    filter_upwards [Ioi_mem_nhds hs] with τ hτ
+    rw [supportingValue_newtonPolygon_mul hδ hτ.le, Polynomial.supportingValue_newtonPolygon,
+      Polynomial.supportingValue_addValuation_coeff_mul]
+    simp only [f, g, coeff_toPolynomial, supportingValue_newtonPolygon]
+  have hne : (P * Q).newtonPolygon v ≠ ⊤ := by
+    rw [Ne, ← supportingValue_eq_top_iff (σ := s), hnhds.self_of_nhds,
+      supportingValue_eq_top_iff]
+    exact fun htop ↦ hfg.left_ne_top (congrFun htop _)
   obtain ⟨L, U, hLU⟩ := exists_isFiniteFace_newtonPolygon hne s
-  obtain ⟨c', hc', hL, hU⟩ := (isLowerConvexEnvelope_newtonPolygon (P * Q) v
-    ).exists_isSupportingLine_isLeast_isGreatest_of_isFiniteFace hLU
-  obtain rfl : c' = cP + cQ := by
-    have h := supportingValue_eq_coe_of_mem_supportingFace hc' hL.1
-    rw [supportingValue_eq_coe_of_mem_supportingFace (isSupportingLine_coeff_mul hδ hs hcP hcQ)
-      (hface ▸ hl.1)] at h
-    exact_mod_cast h.symm
-  rw [hface] at hL hU
-  rwa [hL.unique hl, hU.unique hu] at hLU
+  obtain ⟨rfl, rfl⟩ := hfg.eq_of_eventuallyEq_supportingValue
+    (Polynomial.isConvexSeq_newtonPolygon _ v) hLU (isConvexSeq_newtonPolygon _ v) hnhds
+  exact hLU
 
 /-- **Slope multiplicities of twisted polynomials add under multiplication** at every slope
-`s > -κ`, where `∂` lowers valuations by at most `κ`. The Newton polygons of the factors must be
+`s > -κ`, where `v (∂ a) ≥ v a + κ` for all `a`. The Newton polygons of the factors must be
 nonempty: the product `0 * Q` has no finite slopes, whatever those of `Q`. -/
 theorem count_newtonSlopes_mul (hδ : ∀ a, v a + κ ≤ v (δ a)) (hs : -κ < s)
     {P Q : OreExtension (AlgHom.id k R) δ} (hP : P.newtonPolygon v ≠ ⊤)
@@ -420,7 +542,7 @@ theorem count_newtonSlopes_mul (hδ : ∀ a, v a + κ ≤ v (δ a)) (hs : -κ < 
   omega
 
 /-- **The slopes greater than `-κ` of a product of twisted polynomials are those of the factors**,
-counted with multiplicity, where `∂` lowers valuations by at most `κ`. In the convention plotting
+counted with multiplicity, where `v (∂ a) ≥ v a + κ` for all `a`. In the convention plotting
 coefficients at negative indices, these are the slopes less than `κ`, which is `-log |∂|` when
 `v = -log |·|`. -/
 theorem filter_newtonSlopes_mul (hδ : ∀ a, v a + κ ≤ v (δ a))
