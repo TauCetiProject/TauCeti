@@ -91,9 +91,9 @@ other end of the cylinder `v`.
   made.
 * **The pre-gluing error of a Floer pair of pants.** If `u` solves the Floer equation
   `(du - X_K)^{0,1} = 0` on all of `S`, for a perturbation `K` equal to `H_q(t) dt` beyond a height
-  `T₀ > 0` on each end and an almost complex structure which is `J_q(t, ·)` there, then `U` solves
-  the cylindrical Floer equation beyond `T₀`, and the bound holds on `(T₀, ∞) × [0, 1]` with the
-  equation of `u` on `S` as hypothesis
+  `T₀ > 0` on the end `q` and an almost complex structure which is `J_q(t, ·)` there, then `U`
+  solves the cylindrical Floer equation beyond `T₀`, and the bound holds on `(T₀, ∞) × [0, 1]` with
+  the equation of `u` on `S` as hypothesis
   (`TauCeti.SymplecticForm.exists_eventually_norm_floerOperator_preglueEnd_comp_le_of_floer`).
 
 The hypotheses on `U` are what the asymptotic analysis of the ends supplies for a finite-energy

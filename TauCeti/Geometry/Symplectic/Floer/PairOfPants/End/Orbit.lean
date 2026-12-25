@@ -394,10 +394,10 @@ the hypotheses of
 `u ∘ φ'_q` for the end Hamiltonian `H'_q` over a measurable subset `s` of a band
 `(max T₀ 0, ∞) × (t₀, t₀ + 1)` of angular width one is the energy of `u` over `φ'_q(s)`. -/
 theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset
-    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+    {q : Puncture} (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : ∀ q, Periodic (H q) 1) (hHd : ∀ q t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
-    (hu : DifferentiableOn ℝ u thricePuncturedSphereReal) (q : Puncture) {s : Set (ℝ × ℝ)}
+    (hH : Periodic (H q) 1) (hHd : ∀ t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
+    (hu : DifferentiableOn ℝ u thricePuncturedSphereReal) {s : Set (ℝ × ℝ)}
     (hs : MeasurableSet s) {t₀ : ℝ} (hst : s ⊆ Ioi (max T₀ 0) ×ˢ Ioo t₀ (t₀ + 1)) :
     ∫⁻ z in s, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ positiveEndHamiltonian H q w.2) (u ∘ positiveEndChart q) z) =
@@ -407,7 +407,7 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset
   -- This is the manifold statement for the constant form.
   simpa only [floerEnergyDensity_constSmooth] using
     SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset
-      (ω := ω.constSmooth) q (hKH q) (hH q) (fun t ↦ (hHd q t).mdifferentiable)
+      (ω := ω.constSmooth) q hKH hH (fun t ↦ (hHd t).mdifferentiable)
       hu.mdifferentiableOn hs hst
 
 /-- **The energy of a part of an end of a Floer pair of pants.** Under the hypotheses of
@@ -415,10 +415,10 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset
 `u ∘ φ'_q` for the end Hamiltonian `H'_q` over a measurable subset `s` of a band
 `(max T₀ 0, ∞) × (t₀, t₀ + 1)` of angular width one is at most the energy of `u` over `S`. -/
 theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset
-    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+    {q : Puncture} (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : ∀ q, Periodic (H q) 1) (hHd : ∀ q t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
-    (hu : DifferentiableOn ℝ u thricePuncturedSphereReal) (q : Puncture) {s : Set (ℝ × ℝ)}
+    (hH : Periodic (H q) 1) (hHd : ∀ t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
+    (hu : DifferentiableOn ℝ u thricePuncturedSphereReal) {s : Set (ℝ × ℝ)}
     (hs : MeasurableSet s) {t₀ : ℝ} (hst : s ⊆ Ioi (max T₀ 0) ×ˢ Ioo t₀ (t₀ + 1)) :
     ∫⁻ z in s, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ positiveEndHamiltonian H q w.2) (u ∘ positiveEndChart q) z) ≤
@@ -428,26 +428,26 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset
   -- This is the manifold statement for the constant form.
   simpa only [floerEnergyDensity_constSmooth] using
     SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset
-      (ω := ω.constSmooth) q (hKH q) (hH q) (fun t ↦ (hHd q t).mdifferentiable)
+      (ω := ω.constSmooth) q hKH hH (fun t ↦ (hHd t).mdifferentiable)
       hu.mdifferentiableOn hs hst
 
 /-- **The translated ends of a Floer pair of pants solve one cylindrical Floer equation.** Let
-`K` be equal to `H_q(t) dt` beyond `T₀` on each end `q`, and let `u` be differentiable on `S` and
-solve the Floer equation `(du - X_K)^{0,1} = 0` there, for a structure `J` which on the end `q`
+`K` be equal to `H_q(t) dt` beyond `T₀` on the end `q`, and let `u` be differentiable on `S` and
+solve the Floer equation `(du - X_K)^{0,1} = 0` there, for a structure `J` which on this end
 beyond `T₀` is `J(φ_q(±s, t)) = J_q(t, u(φ_q(±s, t)))`. Then for every height `R`, the translated
 end `v(z) = u(φ'_q(z + (R, 0)))` solves `∂_s v + J'_q(t, v) (∂_t v - X_{H'_q(t)}(v)) = 0` at every
 point `z` with `max T₀ 0 < z.1 + R`, for the datum `H'_q` and the structure
 `J'_q(t, x) = J_q(±t, x)` of the positive end, which do not depend on `R`. -/
 theorem isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_add
-    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+    {q : Puncture} (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : ∀ q, Periodic (H q) 1) (hHd : ∀ q t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
+    (hH : Periodic (H q) 1) (hHd : ∀ t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
     (hu : DifferentiableOn ℝ u thricePuncturedSphereReal) {J : ℝ × ℝ → AlmostComplexStructure V}
     (hfloer : ∀ z ∈ thricePuncturedSphereReal,
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
         (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V))
-    {q : Puncture} {Jq : ℝ → V → AlmostComplexStructure V}
+    {Jq : ℝ → V → AlmostComplexStructure V}
     (hJ : ∀ s t, T₀ ≤ s →
       J (endChart q (q.endSign * s, t)) = Jq t (u (endChart q (q.endSign * s, t))))
     (R : ℝ) {z : ℝ × ℝ} (hz : max T₀ 0 < z.1 + R) :
@@ -463,7 +463,7 @@ theorem isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_add
   simp only [Prod.snd_add, add_zero, comp_apply] at hJz
   rw [← hJz, ← toLinearMap_perturbedMFDeriv_constSmooth]
   exact SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add
-    (ω := ω.constSmooth) (hKH q) (hH q) (fun t ↦ (hHd q t).mdifferentiable) R
+    (ω := ω.constSmooth) hKH hH (fun t ↦ (hHd t).mdifferentiable) R
     ((le_max_left _ _).trans hz'.le)
     ((hu _ hmem).differentiableAt
       (isOpen_thricePuncturedSphereReal.mem_nhds hmem)).mdifferentiableAt
@@ -477,10 +477,10 @@ height and `s` a measurable set whose translate `s + (R, 0)` lies in a band
 `z ↦ u(φ'_q(z + (R, 0)))` for the end Hamiltonian `H'_q` over `s` is the energy of `u` over the
 image of `s` under `z ↦ φ'_q(z + (R, 0))`. -/
 theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_eq
-    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+    {q : Puncture} (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : ∀ q, Periodic (H q) 1) (hHd : ∀ q t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
-    (hu : DifferentiableOn ℝ u thricePuncturedSphereReal) (q : Puncture) (R : ℝ)
+    (hH : Periodic (H q) 1) (hHd : ∀ t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
+    (hu : DifferentiableOn ℝ u thricePuncturedSphereReal) (R : ℝ)
     {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) {t₀ : ℝ}
     (hst : ∀ z ∈ s, z + (R, 0) ∈ Ioi (max T₀ 0) ×ˢ Ioo t₀ (t₀ + 1)) :
     ∫⁻ z in s, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
@@ -491,7 +491,7 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_eq
   -- This is the manifold statement for the constant form.
   simpa only [floerEnergyDensity_constSmooth] using
     SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_eq
-      (ω := ω.constSmooth) q (hKH q) (hH q) (fun t ↦ (hHd q t).mdifferentiable)
+      (ω := ω.constSmooth) q hKH hH (fun t ↦ (hHd t).mdifferentiable)
       hu.mdifferentiableOn R hs hst
 
 /-- **The energy of a translated end of a Floer pair of pants.** Under the hypotheses of
@@ -501,10 +501,10 @@ height and `s` a measurable set whose translate `s + (R, 0)` lies in a band
 `z ↦ u(φ'_q(z + (R, 0)))` for the end Hamiltonian `H'_q` over `s` is at most the energy of `u`
 over `S`. -/
 theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_le
-    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+    {q : Puncture} (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : ∀ q, Periodic (H q) 1) (hHd : ∀ q t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
-    (hu : DifferentiableOn ℝ u thricePuncturedSphereReal) (q : Puncture) (R : ℝ)
+    (hH : Periodic (H q) 1) (hHd : ∀ t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
+    (hu : DifferentiableOn ℝ u thricePuncturedSphereReal) (R : ℝ)
     {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) {t₀ : ℝ}
     (hst : ∀ z ∈ s, z + (R, 0) ∈ Ioi (max T₀ 0) ×ˢ Ioo t₀ (t₀ + 1)) :
     ∫⁻ z in s, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
@@ -515,7 +515,7 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_le
   -- This is the manifold statement for the constant form.
   simpa only [floerEnergyDensity_constSmooth] using
     SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_le
-      (ω := ω.constSmooth) q (hKH q) (hH q) (fun t ↦ (hHd q t).mdifferentiable)
+      (ω := ω.constSmooth) q hKH hH (fun t ↦ (hHd t).mdifferentiable)
       hu.mdifferentiableOn R hs hst
 
 /-- **The energy of an end of a Floer pair of pants.** Under the hypotheses of

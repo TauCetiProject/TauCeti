@@ -76,7 +76,9 @@ namespace SymplecticForm
 
 open Floer
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+section NormedSpace
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
   {J : ℝ × ℝ → V → AlmostComplexStructure V} {B : Set V}
 
@@ -218,6 +220,43 @@ theorem contDiffOn_of_mem_floerPairsOfPants {ℓ : ℕ∞}
     (contDiffOn_one_of_mem_floerPairsOfPants hu) fun _ ↦
       isComplexLinearMap_of_mem_floerPairsOfPants hu
 
+/-- **The actions on an end of a Floer pair of pants.** Let `K` be equal to `H_r(t) dt` beyond `T₀`
+on the end `r`, for a `1`-periodic `C¹` Hamiltonian `H_r`, and suppose that beyond `T₀` the
+structures `J(z, x)` read in its positive end chart `φ'_r` are `J_r(t, x)`, tamed by `ω` for
+`x ∈ B`. Let `u` be a Floer pair of pants in `B` of class `C²` with energy at most `E`,
+`E ≥ 0`, whose loops along the end `r` have actions tending to `a_r`. Then the action of every loop
+of the end `r` beyond the height `max T₀ 0` lies in `[a_r - E, a_r]`: the action increases along the
+end, by at most the energy. -/
+theorem hamiltonianAction_comp_positiveEndChart_mem_Icc
+    {r : Puncture} (hKH : ∀ w x, T₀ ≤ r.endSign * (r.endCoord w).re →
+      K w x = H r (r.endCoord w).im x • r.endAngularForm w)
+    (hH : Periodic (H r) 1) (hHs : ContDiff ℝ 1 (uncurry (H r)))
+    {Je : ℝ → V → AlmostComplexStructure V}
+    (hJet : ∀ t, ∀ x ∈ B, ω.Tames (Je t x))
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je ζ.2) {E : ℝ}
+    (hE₀ : 0 ≤ E) {a : Puncture → ℝ} {u : ℝ × ℝ → V} (hu : u ∈ ω.floerPairsOfPants K J H B E a)
+    (hu₂ : ContDiffOn ℝ 2 u thricePuncturedSphereReal) {s : ℝ}
+    (hs : max T₀ 0 < s) :
+    ω.hamiltonianAction (positiveEndHamiltonian H r) (fun t ↦ (u ∘ positiveEndChart r) (s, t)) ∈
+      Icc (a r - E) (a r) := by
+  have hHd (t : ℝ) : Differentiable ℝ (H r t) :=
+    (hHs.differentiable (by norm_num)).comp (differentiable_const t |>.prodMk differentiable_id)
+  obtain ⟨hv, hvper, hvB, hvfl, hvE⟩ := floer_comp_positiveEndChart_of_forall_positiveEndChart_eq
+    hKH hH hHd hu₂ (by norm_num) (fun _ hz ↦ mapsTo_of_mem_floerPairsOfPants hu hz)
+    (fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hu) hJeq
+  have h := hamiltonianAction_mem_Icc_of_tendsto_hamiltonianAction
+    (contDiff_uncurry_positiveEndHamiltonian hHs) hv hvper
+    (fun z hz ↦ hJet z.2 _ (hvB z.1 hz.1 z.2)) hvfl
+    (hvE.trans (setLIntegral_floerEnergyDensity_le_of_mem_floerPairsOfPants hu))
+    (tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu r) hs
+  rwa [max_eq_left hE₀] at h
+
+end NormedSpace
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  {ω : SymplecticForm V} {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
+  {J : ℝ × ℝ → V → AlmostComplexStructure V} {B : Set V}
+
 /-- **The action `a_r` is the action of an orbit.** Let `K` be equal to `H_r(t) dt` beyond `T₀` on
 the end `r`, for a `1`-periodic Hamiltonian `H_r`, and let the perturbation and `J(z, x)` be smooth
 on `S × V`, for `S = ℂ ∖ {0, 1}`. Suppose that beyond `T₀` the structures `J(z, x)` read in its
@@ -268,37 +307,6 @@ theorem exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPant
         (setLIntegral_floerEnergyDensity_le_of_mem_floerPairsOfPants hv))
   exact ⟨⟨y, hyper, hy, hyB, hyv,
     tendsto_nhds_unique hyA (tendsto_hamiltonianAction_of_mem_floerPairsOfPants hv r)⟩, hC⟩
-
-/-- **The actions on an end of a Floer pair of pants.** Let `K` be equal to `H_r(t) dt` beyond `T₀`
-on the end `r`, for a `1`-periodic `C¹` Hamiltonian `H_r`, and suppose that beyond `T₀` the
-structures `J(z, x)` read in its positive end chart `φ'_r` are `J_r(t, x)`, tamed by `ω` for
-`x ∈ B`. Let `u` be a Floer pair of pants in `B` of class `C²` with energy at most `E`,
-`E ≥ 0`, whose loops along the end `r` have actions tending to `a_r`. Then the action of every loop
-of the end `r` beyond the height `max T₀ 0` lies in `[a_r - E, a_r]`: the action increases along the
-end, by at most the energy. -/
-theorem hamiltonianAction_comp_positiveEndChart_mem_Icc
-    {r : Puncture} (hKH : ∀ w x, T₀ ≤ r.endSign * (r.endCoord w).re →
-      K w x = H r (r.endCoord w).im x • r.endAngularForm w)
-    (hH : Periodic (H r) 1) (hHs : ContDiff ℝ 1 (uncurry (H r)))
-    {Je : ℝ → V → AlmostComplexStructure V}
-    (hJet : ∀ t, ∀ x ∈ B, ω.Tames (Je t x))
-    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je ζ.2) {E : ℝ}
-    (hE₀ : 0 ≤ E) {a : Puncture → ℝ} {u : ℝ × ℝ → V} (hu : u ∈ ω.floerPairsOfPants K J H B E a)
-    (hu₂ : ContDiffOn ℝ 2 u thricePuncturedSphereReal) {s : ℝ}
-    (hs : max T₀ 0 < s) :
-    ω.hamiltonianAction (positiveEndHamiltonian H r) (fun t ↦ (u ∘ positiveEndChart r) (s, t)) ∈
-      Icc (a r - E) (a r) := by
-  have hHd (t : ℝ) : Differentiable ℝ (H r t) :=
-    (hHs.differentiable (by norm_num)).comp (differentiable_const t |>.prodMk differentiable_id)
-  obtain ⟨hv, hvper, hvB, hvfl, hvE⟩ := floer_comp_positiveEndChart_of_forall_positiveEndChart_eq
-    hKH hH hHd hu₂ (by norm_num) (fun _ hz ↦ mapsTo_of_mem_floerPairsOfPants hu hz)
-    (fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hu) hJeq
-  have h := hamiltonianAction_mem_Icc_of_tendsto_hamiltonianAction
-    (contDiff_uncurry_positiveEndHamiltonian hHs) hv hvper
-    (fun z hz ↦ hJet z.2 _ (hvB z.1 hz.1 z.2)) hvfl
-    (hvE.trans (setLIntegral_floerEnergyDensity_le_of_mem_floerPairsOfPants hu))
-    (tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu r) hs
-  rwa [max_eq_left hE₀] at h
 
 /-- **Compactness of Floer pairs of pants, up to breaking at the ends.** Let `K` be equal to
 `H_q(t) dt` beyond `T₀` on each end `q`, for `1`-periodic Hamiltonians `H_q`, and let the
