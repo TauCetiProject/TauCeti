@@ -325,7 +325,7 @@ skew derivative `Lᵢ` kill its first factor. -/
 theorem eq_zero_of_forall_rTensor_halfRemove_eq_zero {M : Type*} [AddCommGroup M] [Module K M]
     {s : Half χ hχ ⊗[K] M} (h : ∀ i, (halfRemove χ hχ i).toLinearMap.rTensor M s = 0)
     (h0 : (halfAugmentation χ hχ).toLinearMap.rTensor M s = 0) : s = 0 := by
-  refine tensor_eq_zero_of_forall_rTensor_eq_zero (P := Half χ hχ)
+  refine tensor_eq_zero_of_forall_rTensor_eq_zero (P := fun _ => Half χ hχ)
     (fun j : Option I => j.elim (Algebra.linearMap K _ ∘ₗ (halfAugmentation χ hχ).toLinearMap)
       fun i => (halfRemove χ hχ i).toLinearMap) (fun x hx => ?_) s fun j => ?_
   · rw [(forall_halfRemove_eq_zero_iff _ _ x).1 fun i => hx (some i)]
