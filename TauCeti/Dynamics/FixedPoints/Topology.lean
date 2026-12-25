@@ -17,11 +17,11 @@ point down has nondecreasing orbits (`Set.MapsTo.monotone_iterate_of_le_map`), a
 converges to its supremum. When the map is continuous on `[a, b]`, that limit is a fixed point,
 so if `b` is the only fixed point in `[a, b]`, every orbit starting in `[a, b]` converges to `b`.
 If `a` is fixed as well, the same holds for orbits starting in `(a, b]`. Dually, a self-map of
-`[a, b]` which moves no point up has nonincreasing orbits, and if `a` is its only fixed point in
-`[a, b]`, every orbit starting in `[a, b]` converges to `a`.
+`[a, b]` which moves no point up has nonincreasing orbits, and if it is continuous on `[a, b]`
+and `a` is its only fixed point there, every orbit starting in `[a, b]` converges to `a`.
 
-This is the usual way to prove convergence of a scalar iteration from below, such as the
-Newton–Schulz iterations `t ↦ (3t - t³)/2` on `(0, 1]`.
+This is the usual way to prove convergence of a scalar iteration from below or from above, such
+as the Newton–Schulz iterations `t ↦ (3t - t³)/2` on `(0, 1]`, which converge from below.
 
 ## Main statements
 
