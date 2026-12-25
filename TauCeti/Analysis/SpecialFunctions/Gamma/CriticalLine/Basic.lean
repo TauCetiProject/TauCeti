@@ -10,8 +10,11 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 /-!
 # Gamma on the critical line
 
-The reflection formula gives the exact norm of the Gamma function on `re z = 1 / 2`,
-and hence an exponential bound valid at every height, including zero.
+The reflection formula gives the exact norm of the Gamma function on `re z = 1 / 2`
+(`Complex.norm_Gamma_sq_of_re_eq_one_half`), in normalized reciprocal form
+`√(2π) / |Γ(1/2 + a i)| = √(e^{πa} + e^{-πa})`
+(`Complex.sqrt_two_mul_pi_div_norm_Gamma_one_half_add_mul_I`), and hence an exponential bound
+valid at every height, including zero.
 
 Adapted from [PNTCriticalLine], the critical-line norm and decay proofs in the
 PrimeNumberTheoremAnd project by Robby Sneiderman.
@@ -38,6 +41,22 @@ theorem norm_Gamma_sq_of_re_eq_one_half {z : ℂ} (hz : z.re = 1 / 2) :
   have h := Gamma_mul_Gamma_one_sub z
   rw [← hconj, Gamma_conj, mul_conj, normSq_eq_norm_sq, hsin] at h
   exact ofReal_injective (by simpa only [ofReal_div] using h)
+
+/-- The reciprocal norm of the Gamma function on the line `re z = 1 / 2`, normalized by
+`√(2π)`: `√(2π) / |Γ(1/2 + a i)| = √(e^{πa} + e^{-πa})` for real `a`. -/
+theorem sqrt_two_mul_pi_div_norm_Gamma_one_half_add_mul_I (a : ℝ) :
+    Real.sqrt (2 * Real.pi) / ‖Gamma (1 / 2 + a * I)‖ =
+      Real.sqrt (Real.exp (Real.pi * a) + Real.exp (-(Real.pi * a))) := by
+  have hG := norm_Gamma_sq_of_re_eq_one_half (z := 1 / 2 + a * I) (by simp)
+  have hn : 0 < ‖Gamma (1 / 2 + a * I)‖ := norm_pos_iff.2 (Gamma_ne_zero_of_re_pos (by simp))
+  have := (Real.cosh_pos (Real.pi * a)).ne'
+  rw [eq_comm, Real.sqrt_eq_iff_eq_sq (by positivity) (by positivity), div_pow,
+    Real.sq_sqrt (by positivity), hG]
+  simp only [add_im, div_ofNat_im, one_im, zero_div, mul_im, ofReal_re, I_im, mul_one,
+    ofReal_im, I_re, mul_zero, add_zero, zero_add]
+  field_simp
+  rw [Real.cosh_eq]
+  ring
 
 /-- A sharp exponential decay bound for the Gamma function on `re z = 1 / 2`,
 valid at every height. -/
