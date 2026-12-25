@@ -100,6 +100,8 @@ identity matrices.
 * `Matrix.BlockTriangular.smul`: `c • M` is block triangular when `M` is.
 * `Matrix.BlockTriangular.conjTranspose` and `Matrix.BlockTriangular.conjTranspose_of_toDual`:
   conjugate transposition reverses the ranking of a block triangular matrix.
+* `Matrix.forall_blockTriangular_castSucc_lt_iff`: block triangularity for the partitions `{i ≤ k}`,
+  `{k < i}` of `Fin (r + 1)`, `k ∉ J`, in terms of vanishing entries.
 * `Matrix.BlockTriangular.toSquareBlock_mul`: on a diagonal block, the product of block
   triangular matrices is the product of their blocks.
 * `Matrix.BlockTriangular.isUnit_det_toSquareBlock`: the diagonal blocks of a block triangular
@@ -352,6 +354,16 @@ public theorem BlockTriangular.conjTranspose_of_toDual {m R α : Type*} [AddMono
     [StarAddMonoid R] [LT α] {M : Matrix m m R} {b : m → α}
     (h : M.BlockTriangular (toDual ∘ b)) : Mᴴ.BlockTriangular b :=
   fun _ _ hij ↦ by rw [conjTranspose_apply, h (toDual_lt_toDual.mpr hij), star_zero]
+
+/-- A square matrix of size `r + 1` is block upper triangular for each of the partitions `{i ≤ k}`,
+`{k < i}` with `k ∉ J` exactly when its entries `M i j` with `j ≤ k < i` for some `k ∉ J` vanish. -/
+public theorem forall_blockTriangular_castSucc_lt_iff {r : ℕ} {R : Type*} [Zero R]
+    {J : Set (Fin r)} {M : Matrix (Fin (r + 1)) (Fin (r + 1)) R} :
+    (∀ k ∉ J, M.BlockTriangular fun i ↦ decide (k.castSucc < i)) ↔
+      ∀ (i j : Fin (r + 1)) (k : Fin r), j ≤ k.castSucc → k.succ ≤ i → k ∉ J → M i j = 0 := by
+  simp only [BlockTriangular, Bool.lt_iff, decide_eq_false_iff_not, not_lt, decide_eq_true_eq]
+  exact ⟨fun h i j k hj hi hk ↦ h k hk ⟨hj, Fin.castSucc_lt_iff_succ_le.mpr hi⟩,
+    fun h k hk i j hij ↦ h i j k hij.1 (Fin.castSucc_lt_iff_succ_le.mp hij.2) hk⟩
 
 /-! ### Indecomposability -/
 

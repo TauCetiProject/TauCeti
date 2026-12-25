@@ -42,6 +42,8 @@ intertwines the conjugation action with the action of `Γ_root` on `P∨ / Q∨`
 
 ## Main results
 
+* `RootPairing.coweightAffineHom_mem_extendedAffineWeylGroup`: the extended affine Weyl group
+  contains the Weyl group, acting on the coweight space.
 * `RootPairing.range_coweightAffineHom_le_normalizer_extendedAffineWeylGroup`: the automorphisms
   of `P` normalize the extended affine Weyl group.
 * `RootPairing.conjExtendedAffineWeylGroup_apply_zero`,
@@ -76,6 +78,16 @@ namespace RootPairing
 
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module R N] (P : RootPairing ι R M N)
+
+variable {P} in
+/-- **The extended affine Weyl group contains the Weyl group**, acting on the coweight space through
+`RootPairing.coweightAffineHom`. -/
+theorem coweightAffineHom_mem_extendedAffineWeylGroup {w : P.Aut} (hw : w ∈ P.weylGroup) :
+    P.coweightAffineHom w ∈ P.extendedAffineWeylGroup := by
+  refine (Subgroup.closure_le (K := P.extendedAffineWeylGroup.comap P.coweightAffineHom)).2 ?_ hw
+  rintro _ ⟨i, rfl⟩
+  rw [SetLike.mem_coe, Subgroup.mem_comap, coweightAffineHom_reflection]
+  exact P.toAffineEquiv_mem_extendedAffineWeylGroup (Subgroup.subset_closure ⟨i, rfl⟩)
 
 /-! ### Automorphisms normalize the extended affine Weyl group -/
 
@@ -249,6 +261,8 @@ theorem fundamentalAlcoveStabilizerToQuotient_conjFundamentalAlcoveStabilizer (�
       .ofAdd (P.coweightQuotientHom δ (P.fundamentalAlcoveStabilizerToQuotient b ω).toAdd) := by
   simp only [fundamentalAlcoveStabilizerToQuotient_apply, toAdd_ofAdd, coweightQuotientHom_mk,
     Base.conjFundamentalAlcoveStabilizer_apply_zero]
+  refine congrArg Multiplicative.ofAdd (congrArg Submodule.Quotient.mk (Subtype.ext ?_))
+  rw [coe_coweightLatticeHom_apply]
 
 end Alcove
 

@@ -751,7 +751,9 @@ theorem exists_doubleDualTrace_comp_ne_zero {X Y : C} {f : X ⟶ Y} (hf : f ≠ 
     change m = η_ X Xᘁ ≫ (0 : X ⟶ Y) ▷ Xᘁ
     rw [hm]
     simp
-  obtain ⟨S, _, s, hs, hsm⟩ := exists_simple_isSplitMono_comp_of_ne_zero hm
+  obtain ⟨S, _, s, hs, hsm⟩ := exists_simple_isSplitMono_comp_of_ne_zero
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _)
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _) hm
   let g : Y ⊗ Xᘁ ⟶ 𝟙_ C := retraction (s ≫ m) ≫ s
   have hmg : m ≫ g ≠ 0 := by
     intro h

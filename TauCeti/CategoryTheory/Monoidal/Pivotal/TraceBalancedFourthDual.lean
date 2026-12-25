@@ -155,7 +155,8 @@ theorem
       doubleDualTrace f := by
   classical
   obtain ⟨ι, _, A, hA, _, ⟨e⟩⟩ :=
-    IsFiniteSemisimpleCategory.exists_biproduct_simples X
+    IsSemisimpleObject.iff_exists_biproduct_simples.mp
+      (IsFiniteSemisimpleCategory.isSemisimpleObject X)
   let (i : ι) : Simple (A i) := hA i
   have hsum := SimpleClasses.hom_eq_sum_decompProj_comp_decompIncl_comp A e f
   rw [hsum]
