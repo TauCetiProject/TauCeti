@@ -240,6 +240,13 @@ theorem IsWeightHarmonic.coordinate_eq {F : ℍ → ι → ℂ} (hF : IsRealAnal
       (fderiv ℝ (fun u : ℂ ↦ (F ∘ UpperHalfPlane.ofComplex) u i) z 1 +
         I * fderiv ℝ (fun u : ℂ ↦ (F ∘ UpperHalfPlane.ofComplex) u i) z I) = 0 at hzero
   rw [fderiv_apply (hcont.differentiableAt (by norm_num))] at hzero
+  -- Evaluate the projection map and replace the local coordinate abbreviation.
+  change -((y : ℂ) ^ 2) *
+      (horizontalSecondDerivative F y x i + verticalSecondDerivative F x y i) +
+    I * (k : ℂ) * (y : ℂ) *
+      ((fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) ((x : ℂ) + (y : ℂ) * I) 1) i +
+        I * (fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) ((x : ℂ) + (y : ℂ) * I) I) i) =
+      0 at hzero
   rw [← horizontalDerivative_def F y x, ← verticalDerivative_def F x y] at hzero
   have hyc : (y : ℂ) ≠ 0 := by exact_mod_cast hy.ne'
   push_cast
@@ -294,7 +301,8 @@ theorem isParabolicCovariant_iff_vadd {w : ℝ} {A : Matrix ι ι ℂ} {F : ℍ 
   constructor
   · intro h τ
     have hτ : UpperHalfPlane.ofComplex ((τ.re : ℂ) + (τ.im : ℂ) * I) = τ := by
-      rw [← Complex.re_add_im, UpperHalfPlane.ofComplex_apply]
+      rw [← UpperHalfPlane.coe_re, ← UpperHalfPlane.coe_im,
+        Complex.re_add_im, UpperHalfPlane.ofComplex_apply]
     simpa only [← hsample τ.re τ.im τ.im_pos, hτ] using h τ.re τ.im τ.im_pos
   · intro h x y hy
     simpa only [hsample x y hy] using h
