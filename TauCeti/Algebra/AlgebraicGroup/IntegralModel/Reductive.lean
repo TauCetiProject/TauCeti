@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
-import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 
 /-!
 # Reductive models and hyperspecial subgroups
@@ -16,11 +15,10 @@ Let `O` be a local ring with residue field `κ`, with an algebra map to a field 
 be a smooth affine `O`-model of an affine `K`-group `G`. The model is reductive when its two
 selected base changes, the generic fiber `G` over `K` and the special fiber over `κ`, are
 connected reductive groups. When `O` is a discrete valuation ring with fraction field `K`, these
-are the generic and special fibers of `Spec O[𝒢] → Spec O`, and the model is reductive exactly
-when `O[𝒢]` is a reductive group scheme over `O` in the sense of
-`TauCeti.reductiveCommHopfAlgPropertyOver`, whose every geometric fiber is connected reductive. For
-general `O` other fibers are not tested, so reductivity of the model is weaker than reductivity of
-the group scheme, which always implies it.
+are the generic and special fibers of `Spec O[𝒢] → Spec O`. For general `O` other fibers are not
+tested, so this is weaker than asking `O[𝒢]` to be a reductive group scheme over `O` in the sense
+of `TauCeti.reductiveCommHopfAlgPropertyOver`, whose every geometric fiber is connected reductive;
+such a group scheme gives a reductive model.
 
 The predicate `IsHyperspecialSubgroup O P` says that a subgroup `P` of `G(K)` is the group of
 integral points of some reductive model over `O`. It is a generalization, to an arbitrary local
@@ -32,10 +30,6 @@ local field `K` with valuation ring `O`.
 * `TauCeti.IntegralModel.SmoothModel.IsReductive`: the condition on the two selected base changes.
 * `TauCeti.IntegralModel.SmoothModel.isReductive_of_reductiveCommHopfAlgPropertyOver`: a reductive
   group scheme over `O` gives a reductive model.
-* `TauCeti.IntegralModel.SmoothModel.isReductive_iff_reductiveCommHopfAlgPropertyOver` and
-  `TauCeti.IntegralModel.SmoothModel.isReductive_iff_fibers`: over a discrete valuation ring, a
-  model is reductive exactly when it is a reductive group scheme, that is, when all its geometric
-  fibers are connected reductive.
 * `TauCeti.IntegralModel.IsHyperspecialSubgroup`: the integral points of some reductive model.
 
 ## References
@@ -95,36 +89,6 @@ theorem isReductive_of_reductiveCommHopfAlgPropertyOver
     (h𝒢 : reductiveCommHopfAlgPropertyOver O 𝒢.coord) : 𝒢.IsReductive :=
   ⟨(reductiveCommHopfAlgProperty K).prop_of_iso 𝒢.genericFiberIso (h𝒢.fiber K),
     h𝒢.fiber (IsLocalRing.ResidueField O)⟩
-
-section DimensionLEOne
-
-variable [Ring.DimensionLEOne O] [IsFractionRing O K]
-
-/-- **A model over a discrete valuation ring is reductive exactly when it is a reductive group
-scheme.** Let `O` be a local domain of dimension at most one with fraction field `K`, for instance a
-discrete valuation ring. A smooth model has connected reductive generic and special fibers exactly
-when its coordinate algebra is a reductive group scheme over `O` in the sense of [Conrad],
-Definition 3.1.1. -/
-theorem isReductive_iff_reductiveCommHopfAlgPropertyOver :
-    𝒢.IsReductive ↔ reductiveCommHopfAlgPropertyOver O 𝒢.coord := by
-  refine ⟨fun h ↦ (reductiveCommHopfAlgPropertyOver_iff O 𝒢.coord).mpr ⟨𝒢.smooth, fun k _ _ _ ↦ ?_⟩,
-    isReductive_of_reductiveCommHopfAlgPropertyOver⟩
-  exact FiniteTypeCommHopfAlgCat.baseChange_of_fractionField_of_residueField
-    (P := fun k _ ↦ reductiveCommHopfAlgProperty k)
-    (fun _ _ _ _ _ _ _ hG ↦ reductiveCommHopfAlgProperty.baseChange hG)
-    ((reductiveCommHopfAlgProperty K).prop_of_iso 𝒢.genericFiberIso.symm h.genericFiber)
-    h.specialFiber k
-
-/-- **A model over a discrete valuation ring is reductive exactly when all its geometric fibers are
-connected reductive.** The base may be any local domain of dimension at most one with fraction
-field `K`. -/
-theorem isReductive_iff_fibers :
-    𝒢.IsReductive ↔ ∀ (k : Type u) [Field k] [Algebra O k] [IsAlgClosed k],
-      reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.baseChange (K := k) 𝒢.coord) := by
-  rw [isReductive_iff_reductiveCommHopfAlgPropertyOver, reductiveCommHopfAlgPropertyOver_iff]
-  exact and_iff_right 𝒢.smooth
-
-end DimensionLEOne
 
 end SmoothModel
 

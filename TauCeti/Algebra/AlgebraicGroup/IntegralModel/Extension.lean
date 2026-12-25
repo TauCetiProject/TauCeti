@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Basic
 public import TauCeti.RingTheory.StrictHenselization.ResidueField
 import TauCeti.Algebra.Bialgebra.BaseChange
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.LocalRing.RingHom.Subalgebra
 import TauCeti.RingTheory.Smooth.StrictHenselianPoint
 import TauCeti.RingTheory.StrictHenselization.DiscreteValuationRing
@@ -103,17 +104,15 @@ private theorem isStrictlyHenselianLocalRing_range_and_isLocalHom {O : Type u} [
     infer_instance
   have hinj : Function.Injective
       (IsScalarTower.toAlgHom O (StrictHenselization.algebra O Ω) L) := by
-    refine (injective_iff_map_eq_zero _).mpr fun s hs ↦ by_contra fun hs0 ↦ ?_
-    -- Up to a unit, `s` is a power of a uniformizer `ϖ` of `O`, which is invertible in `L`.
+    -- A uniformizer `ϖ` of `O` is one of `O^sh`, and it is invertible in `L`.
     obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
-    obtain ⟨n, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hs0
-      (StrictHenselization.irreducible_algebraMap O Ω hϖ)
     have hϖL : IsUnit (algebraMap O L ϖ) := by
       rw [IsScalarTower.algebraMap_apply O K L]
       exact (IsUnit.mk0 _ (by simpa using hϖ.ne_zero)).map (algebraMap K L)
-    refine not_isUnit_zero (M₀ := L) (hs ▸ ?_)
-    rw [map_mul, map_pow, AlgHom.commutes]
-    exact (u.isUnit.map _).mul (hϖL.pow n)
+    refine TauCeti.IsDiscreteValuationRing.injective_of_not_isNilpotent_map _
+      (StrictHenselization.irreducible_algebraMap O Ω hϖ) ?_
+    rw [AlgHom.commutes]
+    exact hϖL.not_isNilpotent
   exact ⟨AlgHom.isStrictlyHenselianLocalRing_range _ hinj,
     AlgHom.isLocalHom_algebraMap_range _ hinj⟩
 
