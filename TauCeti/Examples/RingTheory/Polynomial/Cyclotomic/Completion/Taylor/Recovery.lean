@@ -247,9 +247,13 @@ theorem notMem_range_iota_of_jet_five (hR : ¬IsUnit (2 : R)) {f : TaylorProduct
   rw [← matrixFive_mulVec_factorialDigit] at hf
   generalize (fun c ↦ (x.factorialDigit (colFive c).1).coeff (colFive c).2) = a at hf
   have h0 : a 0 = 2 := by
-    simpa [matrixFive, mulVec, dotProduct, Fin.sum_univ_succ] using congrFun hf 0
-  have h1 : a 0 + (2 * a 1 + -(2 * a 2)) = 3 := by
-    simpa [matrixFive, mulVec, dotProduct, Fin.sum_univ_succ] using congrFun hf 1
+    have := congrFun hf 0
+    simp [matrixFive, mulVec, dotProduct, Fin.sum_univ_succ] at this
+    linear_combination this
+  have h1 : a 0 + 2 * a 1 - 2 * a 2 = 3 := by
+    have := congrFun hf 1
+    simp [matrixFive, mulVec, dotProduct, Fin.sum_univ_succ] at this
+    linear_combination this
   exact hR (.of_mul_eq_one (a 1 - a 2) (by linear_combination h1 - h0))
 
 end TauCeti.Examples

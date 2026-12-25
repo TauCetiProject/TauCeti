@@ -74,7 +74,7 @@ even ones. -/
 theorem iota_oddProjector (m : ℕ+) :
     iota R (oddProjector R) m = if Odd (m : ℕ) then 1 else 0 := by
   classical
-  rw [iota_valuationOrdersEquiv_symm_single]
+  rw [oddProjector_eq_valuationOrdersEquiv_symm_single, iota_valuationOrdersEquiv_symm_single]
   simp only [mem_valuationOrders_two_zero]
 
 /-- The coordinates of the odd-order projector at the orders one, two and three are `1`, `0`
@@ -96,12 +96,7 @@ theorem iotaEquiv_symm_odd (h : ∀ N : ℕ, IsUnit (N ! : R)) :
 /-- The odd-order projector is compatible with coefficient change. -/
 theorem map_oddProjector {R' : Type*} [CommRing R'] [Invertible (2 : R')] (f : R →+* R') :
     map f {n | 0 < n} (oddProjector R) = oddProjector R' := by
-  rw [map_valuationOrdersEquiv_symm]
-  congr 1
-  funext a
-  rcases eq_or_ne a 0 with rfl | h
-  · simp
-  · simp [h]
+  simp only [oddProjector_eq_valuationOrdersEquiv_symm_single, map_valuationOrdersEquiv_symm_single]
 
 private theorem degree_C_pow_mul_le (k : ℕ) {p : R[X]} {n : ℕ} (hp : p.natDegree ≤ n) :
     (C (⅟2 : R) ^ k * p).degree ≤ n := by
@@ -109,21 +104,20 @@ private theorem degree_C_pow_mul_le (k : ℕ) {p : R[X]} {n : ℕ} (hp : p.natDe
   exact degree_le_of_natDegree_le ((natDegree_C_mul_le _ _).trans hp)
 
 private theorem sq_eq : C (⅟2 : R) ^ 2 = 8 * C ⅟2 ^ 5 := by
-  linear_combination
-    -(C (⅟2 : R) ^ 2 * (1 + 2 * C ⅟2 + 4 * C ⅟2 ^ 2)) * two_mul_C_invOf (R := R)
+  have h : (⅟2 : R) ^ 2 = 8 * ⅟2 ^ 5 := by
+    linear_combination -((⅟2 : R) ^ 2 * (1 + 2 * ⅟2 + 4 * ⅟2 ^ 2)) * mul_invOf_self (2 : R)
+  simpa [C_ofNat] using congrArg C h
 
 private theorem cube_eq : C (⅟2 : R) ^ 3 = 4 * C ⅟2 ^ 5 := by
-  linear_combination -(C (⅟2 : R) ^ 3 * (1 + 2 * C ⅟2)) * two_mul_C_invOf (R := R)
+  have h : (⅟2 : R) ^ 3 = 4 * ⅟2 ^ 5 := by
+    linear_combination -((⅟2 : R) ^ 3 * (1 + 2 * ⅟2)) * mul_invOf_self (2 : R)
+  simpa [C_ofNat] using congrArg C h
 
 private theorem one_eq : (1 : R[X]) = 32 * C ⅟2 ^ 5 := by
-  rw [show (32 : R[X]) * C ⅟2 ^ 5 = (2 * C ⅟2) ^ 5 by ring, two_mul_C_invOf, one_pow]
-
-omit [Invertible (2 : R)] in
-private theorem factorialPoly_four : factorialPoly R 4 =
-    cyclotomic 1 R ^ 4 * cyclotomic 3 R * (cyclotomic 2 R ^ 2 * cyclotomic 4 R) := by
-  simp only [factorialPoly_succ, factorialPoly_zero, cyclotomic_one, cyclotomic_two,
-    cyclotomic_three, cyclotomic_four]
-  ring
+  have h : (1 : R) = 32 * ⅟2 ^ 5 := by
+    linear_combination -(1 + 2 * ⅟2 + 4 * ⅟2 ^ 2 + 8 * ⅟2 ^ 3 + 16 * ⅟2 ^ 4 : R) *
+      mul_invOf_self (2 : R)
+  simpa [C_ofNat] using congrArg C h
 
 /-- **The digits of the odd-order projector.** Its first four normalized digits are `1`,
 `(-1 + q) / 4`, `(1 - q + q²) / 8` and `(-5 + 2q + q² + 4q³) / 32`. -/
@@ -140,15 +134,15 @@ theorem factorialDigit_oddProjector (n : Fin 4) : (oddProjector R).factorialDigi
         3 * X ^ 8 - 4 * X ^ 9) := by
     simp [Fin.sum_univ_succ, factorialPoly_succ, sq_eq, cube_eq]
     linear_combination one_eq (R := R)
-  rw [hsum]
-  refine CycloCompletion.proj_valuationOrdersEquiv_symm_single isUnit_two_natCast
+  rw [hsum, oddProjector_eq_valuationOrdersEquiv_symm_single]
+  refine CycloCompletion.proj_valuationOrdersEquiv_symm_single (isUnit_of_invertible (2 : R))
     (f := cyclotomic 1 R ^ 4 * cyclotomic 3 R) (g := cyclotomic 2 R ^ 2 * cyclotomic 4 R)
     (mul_mem (cyclotomic_pow_mem_cycloIndex (mem_valuationOrders_two_zero.2 (by decide)) 4)
       (cyclotomic_mem_cycloIndex (mem_valuationOrders_two_zero.2 (by decide))))
     (mul_mem (cyclotomic_pow_mem_cycloIndex (by simp) 2)
       (cyclotomic_mem_cycloIndex (by
         simp only [Set.mem_sdiff, Set.mem_ofPred_eq, mem_valuationOrders_two_zero]; decide)))
-    (factorialIndex_dvd_iff.2 factorialPoly_four.dvd)
+    (dvd_of_eq (by rw [coe_factorialIndex_four]; ring))
     ⟨-C ⅟2 ^ 5 * (9 + 12 * X + 9 * X ^ 2 + 4 * X ^ 3), ?_⟩
     ⟨C ⅟2 ^ 5 * (23 - 31 * X + 16 * X ^ 2 - 11 * X ^ 3 + 11 * X ^ 4 - 4 * X ^ 5), ?_⟩
   · rw [cyclotomic_one, cyclotomic_three]
@@ -162,13 +156,15 @@ variable (R) in
 /-- The projector onto the orders `n ≡ 2 (mod 4)`, as the difference `e(q²) - e(q)` for the
 odd-order projector `e`: the square of a root of unity has odd order exactly when the order of the
 root is odd or twice an odd number. -/
-noncomputable def oneProjector : CycloCompletion R {n | 0 < n} :=
+noncomputable def twoModFourProjector : CycloCompletion R {n | 0 < n} :=
   expand R 2 (fun _ _ hm ↦ Nat.div_gcd_pos_of_pos_left 2 hm) (oddProjector R) - oddProjector R
 
 /-- `e(q²) - e(q)` is the idempotent of the class of `2`-adic valuation one. -/
-theorem oneProjector_eq : oneProjector R =
-    (valuationOrdersEquiv (R := R) (Δ := 2) isUnit_two_natCast).symm (Pi.single 1 1) := by
-  rw [oneProjector, expand_valuationOrdersEquiv_symm_single _ two_ne_zero, ← map_sub]
+theorem twoModFourProjector_eq_valuationOrdersEquiv_symm_single : twoModFourProjector R =
+    (valuationOrdersEquiv (R := R) (Δ := 2) (isUnit_of_invertible (2 : R))).symm
+      (Pi.single 1 1) := by
+  rw [twoModFourProjector, oddProjector_eq_valuationOrdersEquiv_symm_single,
+    expand_valuationOrdersEquiv_symm_single _ two_ne_zero, ← map_sub]
   congr 1
   funext a
   -- A tuple `a` has a single entry `a 2`, and `a 2 - 1 = 0` exactly when it is `0` or `1`.
@@ -188,20 +184,22 @@ theorem oneProjector_eq : oneProjector R =
 
 /-- **The Taylor collection of `e(q²) - e(q)`** is `1` at the orders congruent to `2` modulo `4` and
 `0` at the others. -/
-theorem iota_oneProjector (m : ℕ+) :
-    iota R (oneProjector R) m = if (m : ℕ) % 4 = 2 then 1 else 0 := by
+theorem iota_twoModFourProjector (m : ℕ+) :
+    iota R (twoModFourProjector R) m = if (m : ℕ) % 4 = 2 then 1 else 0 := by
   classical
-  rw [oneProjector_eq, iota_valuationOrdersEquiv_symm_single]
+  rw [twoModFourProjector_eq_valuationOrdersEquiv_symm_single,
+    iota_valuationOrdersEquiv_symm_single]
   simp only [mem_valuationOrders_two_one]
 
 /-- The projector `e(q²) - e(q)` is compatible with coefficient change. -/
-theorem map_oneProjector {R' : Type*} [CommRing R'] [Invertible (2 : R')] (f : R →+* R') :
-    map f {n | 0 < n} (oneProjector R) = oneProjector R' := by
-  rw [oneProjector, map_sub, CycloCompletion.map_expand, map_oddProjector, oneProjector]
+theorem map_twoModFourProjector {R' : Type*} [CommRing R'] [Invertible (2 : R')] (f : R →+* R') :
+    map f {n | 0 < n} (twoModFourProjector R) = twoModFourProjector R' := by
+  rw [twoModFourProjector, map_sub, CycloCompletion.map_expand, map_oddProjector,
+    twoModFourProjector]
 
 /-- **The digits of `e(q²) - e(q)`.** Its first four normalized digits are `0`, `(1 - q) / 4`,
 `(-1 + q - q²) / 8` and `(1 - 2q + 3q² - 4q³) / 32`. -/
-theorem factorialDigit_oneProjector (n : Fin 4) : (oneProjector R).factorialDigit n =
+theorem factorialDigit_twoModFourProjector (n : Fin 4) : (twoModFourProjector R).factorialDigit n =
     ![0, C ⅟2 ^ 2 * (1 - X), C ⅟2 ^ 3 * (-1 + X - X ^ 2),
       C ⅟2 ^ 5 * (1 - 2 * X + 3 * X ^ 2 - 4 * X ^ 3)] n := by
   refine factorialDigit_eq_of_proj_eq_mk_sum (fun n ↦ ?_) ?_ n
@@ -214,15 +212,15 @@ theorem factorialDigit_oneProjector (n : Fin 4) : (oneProjector R).factorialDigi
         4 * X ^ 9) := by
     simp [Fin.sum_univ_succ, factorialPoly_succ, sq_eq, cube_eq]
     ring
-  rw [hsum, oneProjector_eq]
-  refine CycloCompletion.proj_valuationOrdersEquiv_symm_single isUnit_two_natCast
+  rw [hsum, twoModFourProjector_eq_valuationOrdersEquiv_symm_single]
+  refine CycloCompletion.proj_valuationOrdersEquiv_symm_single (isUnit_of_invertible (2 : R))
     (f := cyclotomic 2 R ^ 2) (g := cyclotomic 1 R ^ 4 * cyclotomic 3 R * cyclotomic 4 R)
     (cyclotomic_pow_mem_cycloIndex (mem_valuationOrders_two_one.2 rfl) 2)
     (mul_mem (mul_mem
       (cyclotomic_pow_mem_cycloIndex (by simp [mem_valuationOrders_two_one]) 4)
       (cyclotomic_mem_cycloIndex (by simp [mem_valuationOrders_two_one])))
       (cyclotomic_mem_cycloIndex (by simp [mem_valuationOrders_two_one])))
-    (factorialIndex_dvd_iff.2 (factorialPoly_four.trans (by ring)).dvd)
+    (dvd_of_eq (by rw [coe_factorialIndex_four]; ring))
     ⟨C ⅟2 ^ 5 * (-27 + 43 * X - 51 * X ^ 2 + 50 * X ^ 3 - 39 * X ^ 4 + 27 * X ^ 5 - 15 * X ^ 6 +
       4 * X ^ 7), ?_⟩ ⟨C ⅟2 ^ 5 * (5 + 4 * X), ?_⟩
   · rw [cyclotomic_two]
@@ -238,25 +236,28 @@ example :
     let g : Localization.Away (2 : ℤ) →+* ℚ :=
       IsLocalization.Away.lift (2 : ℤ) (g := Int.castRingHom ℚ) (by simp)
     (∃ x, IsIdempotentElem x ∧ x ≠ 0 ∧ x ≠ 1 ∧ map g {n | 0 < n} x = oddProjector ℚ) ∧
-      ∃ x, IsIdempotentElem x ∧ x ≠ 0 ∧ x ≠ 1 ∧ map g {n | 0 < n} x = oneProjector ℚ := by
+      ∃ x, IsIdempotentElem x ∧ x ≠ 0 ∧ x ≠ 1 ∧ map g {n | 0 < n} x = twoModFourProjector ℚ := by
   intro g
   have : Nontrivial (Localization.Away (2 : ℤ)) := g.domain_nontrivial
   have h2 := isUnit_natCast_localizationAway_self 2
   let : Invertible (2 : Localization.Away (2 : ℤ)) := IsUnit.invertible (by simpa using h2)
   have he := orthogonalIdempotents_valuationOrdersEquiv_symm_single h2
-  refine ⟨⟨oddProjector _, he.idem 0, ?_, ?_, map_oddProjector g⟩,
-    ⟨oneProjector _, ?_, ?_, ?_, map_oneProjector g⟩⟩
+  refine ⟨⟨oddProjector _, ?_, ?_, ?_, map_oddProjector g⟩,
+    ⟨twoModFourProjector _, ?_, ?_, ?_, map_twoModFourProjector g⟩⟩
+  all_goals simp only [oddProjector_eq_valuationOrdersEquiv_symm_single,
+    twoModFourProjector_eq_valuationOrdersEquiv_symm_single]
+  · exact he.idem 0
   · exact valuationOrdersEquiv_symm_single_ne_zero h2 0
   · exact valuationOrdersEquiv_symm_single_ne_one h2 one_lt_two 0
-  all_goals rw [oneProjector_eq]
   · exact he.idem 1
   · exact valuationOrdersEquiv_symm_single_ne_zero h2 1
   · exact valuationOrdersEquiv_symm_single_ne_one h2 one_lt_two 1
 
 /-- Neither projector over `ℚ` comes from the completion over `ℤ`, which is a domain. -/
 example : oddProjector ℚ ∉ Set.range (map (Int.castRingHom ℚ) {n | 0 < n}) ∧
-    oneProjector ℚ ∉ Set.range (map (Int.castRingHom ℚ) {n | 0 < n}) := by
-  rw [oneProjector_eq]
+    twoModFourProjector ℚ ∉ Set.range (map (Int.castRingHom ℚ) {n | 0 < n}) := by
+  rw [oddProjector_eq_valuationOrdersEquiv_symm_single,
+    twoModFourProjector_eq_valuationOrdersEquiv_symm_single]
   exact ⟨valuationOrdersEquiv_symm_single_notMem_range_map Int.cast_injective _ one_lt_two 0,
     valuationOrdersEquiv_symm_single_notMem_range_map Int.cast_injective _ one_lt_two 1⟩
 
