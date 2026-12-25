@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
 public import TauCeti.RingTheory.Derivation.Convolution
+import TauCeti.Algebra.Coalgebra.Convolution.Ideal
 
 /-!
 # Logarithmic derivatives of points and the gauge action
@@ -55,6 +56,8 @@ nonreduced ones included.
 * `Derivation.pointRightLogDeriv_mul`: the crossed-homomorphism law.
 * `Derivation.pointRightLogDeriv_smul`: compatibility with rescaling the derivation.
 * `Derivation.pointRightLogDeriv_eq_zero_iff`: `dlog g = 0` exactly when `D ∘ g = 0`.
+* `Derivation.algEquivSelf_pointRightLogDeriv_apply_mem`: if `D` maps the coordinates of `g` into
+  an ideal, then `dlog g` has its values in that ideal.
 * `Derivation.pointRightLogDeriv_mem_lieSubalgebra`: the logarithmic derivative of a point of a
   closed subgroup lies in the Lie algebra of the subgroup.
 * `Derivation.pointGauge_mem_lieSubalgebra`: the gauge action of a closed subgroup preserves the
@@ -135,6 +138,15 @@ theorem algEquivSelf_pointRightLogDeriv_apply (g : WithConv (H →ₐ[R] B)) (a 
       (toConv ((D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) *
         toConv (g⁻¹).ofConv.toLinearMap).ofConv a := by
   rw [pointRightLogDeriv_apply, AlgEquiv.apply_symm_apply]
+
+/-- If `D` maps all coordinates of the point `g` into an ideal `I`, then the logarithmic derivative
+`dlog g = (D ∘ g) ⋆ g⁻¹` has all its values in `I`. -/
+theorem algEquivSelf_pointRightLogDeriv_apply_mem {I : Ideal B} {g : WithConv (H →ₐ[R] B)}
+    (hg : ∀ a, D (g.ofConv a) ∈ I) (a : H) :
+    Bialgebra.CounitAlgebra.algEquivSelf R H B (D.pointRightLogDeriv g a) ∈ I := by
+  rw [algEquivSelf_pointRightLogDeriv_apply]
+  exact Ideal.mul_top I ▸ LinearMap.convMul_apply_mem_ideal_mul (I := I) (J := ⊤) hg
+    (fun _ ↦ Submodule.mem_top) a
 
 /-- The right logarithmic derivative, read in the coefficient algebra, is the convolution
 `(D ∘ g) ⋆ g⁻¹`. -/
