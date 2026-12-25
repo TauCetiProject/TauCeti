@@ -107,37 +107,30 @@ to `f⁻¹(sHs⁻¹)` along `l ↦ s⁻¹ f(l) s` and induced up to `L`. -/
 noncomputable abbrev mackeyComapSummand (s : G) (A : Rep.{w} k H) : Rep.{max u v w} k L :=
   ind (TauCeti.mackeyComap f s H).subtype (res (TauCeti.mackeyComapToH f s H) A)
 
-/-- The generator map at `s⁻¹` is equivariant for `f⁻¹(sHs⁻¹)`. -/
-private theorem mk_inv_comp (s : G) (A : Rep.{w} k H) (m : TauCeti.mackeyComap f s H) :
-    IndV.mk H.subtype A.ρ s⁻¹ ∘ₗ A.ρ (TauCeti.mackeyComapToH f s H m) =
-      ((Representation.ind H.subtype A.ρ).comp f) ((TauCeti.mackeyComap f s H).subtype m) ∘ₗ
-        IndV.mk H.subtype A.ρ s⁻¹ := by
-  refine LinearMap.ext fun a ↦ (indV_mk_apply_eq_ind H.subtype A.ρ _ s⁻¹ a).trans ?_
-  have e : s⁻¹⁻¹ * H.subtype (TauCeti.mackeyComapToH f s H m) * s⁻¹ = f m := by
-    rw [Subgroup.subtype_apply, TauCeti.coe_mackeyComapToH_apply]
-    group
-  rw [e, MonoidHom.comp_apply, Subgroup.subtype_apply]
-  exact (LinearMap.comp_apply ..).symm
+/-- The homomorphisms `f` and `l ↦ s⁻¹ f(l) s` form a square that commutes up to conjugation by `s`,
+as `Representation.indMapOfConj` needs. -/
+private theorem apply_subtype_eq_conj (s : G) (m : TauCeti.mackeyComap f s H) :
+    f ((TauCeti.mackeyComap f s H).subtype m) =
+      s * H.subtype (TauCeti.mackeyComapToH f s H m) * s⁻¹ := by
+  rw [Subgroup.subtype_apply, Subgroup.subtype_apply, TauCeti.coe_mackeyComapToH_apply]
+  group
 
 /-- The inclusion of the summand of `s` into the restriction of `Ind_H^G A` along `f`,
 `⟦l ⊗ₜ a⟧ ↦ ⟦s⁻¹ f(l) ⊗ₜ a⟧` (`Rep.mackeyComapInclusion_hom_apply_mk`). -/
 noncomputable def mackeyComapInclusion (s : G) (A : Rep.{w} k H) :
     mackeyComapSummand f s A ⟶ res f (ind H.subtype A) :=
-  ofHom ⟨IndV.lift (TauCeti.mackeyComap f s H).subtype
-      (τ := (Representation.ind H.subtype A.ρ).comp f) (IndV.mk H.subtype A.ρ s⁻¹)
-      (mk_inv_comp f s A),
-    IndV.lift_comp_ind _ _ (mk_inv_comp f s A)⟩
+  ofHom (indMapOfConj (TauCeti.mackeyComapToH f s H) f s (apply_subtype_eq_conj f s) fun _ ↦ rfl)
 
--- The evaluation lemmas on generators are not simp lemmas: `IndV.mk` unfolds under `simp`, so they
--- would violate the `simpNF` linter.
+-- The evaluation lemmas on generators are tagged `simp↓`: `simp` unfolds `IndV.mk`, so it has to
+-- apply them before it simplifies the argument.
 /-- The inclusion of the summand of `s` on generators: `⟦l ⊗ₜ a⟧ ↦ ⟦s⁻¹ f(l) ⊗ₜ a⟧`. -/
+@[simp↓]
 theorem mackeyComapInclusion_hom_apply_mk (s : G) (A : Rep.{w} k H) (l : L) (a : A) :
     (mackeyComapInclusion f s A).hom
         (IndV.mk (TauCeti.mackeyComap f s H).subtype (A.ρ.comp (TauCeti.mackeyComapToH f s H))
           l a) =
       IndV.mk H.subtype A.ρ (s⁻¹ * f l) a :=
-  (IndV.lift_mk _ _ (mk_inv_comp f s A) l a).trans (by
-    rw [MonoidHom.comp_apply, ind_mk, map_inv, inv_inv])
+  indMapOfConj_mk ..
 
 open Classical in
 /-- The retraction onto the summand of `s` on the generators `⟦g ⊗ₜ a⟧`: it is `a ↦ ⟦l ⊗ₜ h⁻¹ a⟧`
@@ -218,6 +211,7 @@ noncomputable def mackeyComapRetraction (s : G) (A : Rep.{w} k H) :
   ofHom ⟨retractionLinear f s A, retractionLinear_comp f s A⟩
 
 /-- The retraction onto the summand of `s` sends `⟦h s⁻¹ f(l) ⊗ₜ a⟧` to `⟦l ⊗ₜ h⁻¹ a⟧`. -/
+@[simp↓]
 theorem mackeyComapRetraction_hom_apply_mk (s : G) (A : Rep.{w} k H) (h : H) (l : L) (a : A) :
     (mackeyComapRetraction f s A).hom (IndV.mk H.subtype A.ρ (h * s⁻¹ * f l) a) =
       IndV.mk (TauCeti.mackeyComap f s H).subtype (A.ρ.comp (TauCeti.mackeyComapToH f s H)) l
@@ -283,21 +277,17 @@ noncomputable def mackeyComapInclusionNatTrans (s : G) :
     mackeyComapSummandFunctor.{u, v, w} k (H := H) f s ⟶ indFunctor k H.subtype ⋙ resFunctor f where
   app A := mackeyComapInclusion f s A
   naturality A B φ := by
-    refine ind_hom_ext fun l a ↦ ?_
-    simp only [hom_comp, IntertwiningMap.comp_apply, Functor.comp_map, indFunctor_map]
-    rw [mackeyComapInclusion_hom_apply_mk, resMap_hom_apply, indMap_hom_mk, indMap_hom_mk,
-      mackeyComapInclusion_hom_apply_mk, resMap_hom_apply]
+    refine hom_ext (IntertwiningMap.ext (LinearMap.ext fun x ↦ ?_))
+    simp only [IntertwiningMap.toLinearMap_apply, hom_comp, IntertwiningMap.comp_apply,
+      Functor.comp_map, indFunctor_map, indMap_hom, mackeyComapInclusion, hom_ofHom]
+    refine (indMapOfConj_ind _ f s (apply_subtype_eq_conj f s) (fun _ ↦ rfl) (fun _ ↦ rfl) _ _
+      (resMap_hom_apply _ φ) x).trans ?_
+    rw [resMap_hom_apply, indMap_hom]
 
 @[simp]
 theorem mackeyComapInclusionNatTrans_app (s : G) (A : Rep.{w} k H) :
     (mackeyComapInclusionNatTrans k H f s).app A = mackeyComapInclusion f s A :=
   (rfl)
-
-/-- `Rep.ind_hom_ext` for morphisms out of the restriction of an induced representation. -/
-private theorem res_ind_hom_ext {A : Rep.{w} k H} {B : Rep.{max u v w} k L}
-    {φ ψ : res f (ind H.subtype A) ⟶ B}
-    (h : ∀ g a, φ.hom (IndV.mk H.subtype A.ρ g a) = ψ.hom (IndV.mk H.subtype A.ρ g a)) : φ = ψ :=
-  hom_ext (IntertwiningMap.ext (IndV.hom_ext H.subtype A.ρ fun g ↦ LinearMap.ext fun a ↦ h g a))
 
 variable (k H) in
 /-- The retraction onto the summand of `s` is natural in the representation of `H`. -/
@@ -305,7 +295,7 @@ noncomputable def mackeyComapRetractionNatTrans (s : G) :
     indFunctor k H.subtype ⋙ resFunctor f ⟶ mackeyComapSummandFunctor.{u, v, w} k (H := H) f s where
   app A := mackeyComapRetraction f s A
   naturality A B φ := by
-    refine res_ind_hom_ext f fun g a ↦ ?_
+    refine res_ind_hom_ext fun g a ↦ ?_
     simp only [hom_comp, IntertwiningMap.comp_apply, Functor.comp_map, indFunctor_map]
     rw [resMap_hom_apply, indMap_hom_mk]
     by_cases hg : ∃ p : H × L, g = p.1 * s⁻¹ * f p.2

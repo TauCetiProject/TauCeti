@@ -34,6 +34,8 @@ on the groups or on the representations.
 * `Representation.IndV.ofCosetFinsupp`: the coset model of an induced representation, the linear
   map from the finitely supported functions on the right cosets of the range of `φ` placing a copy
   of the representation at each coset.
+* `Representation.indMapOfConj`: the map `⟦h ⊗ a⟧ ↦ ⟦s⁻¹ * β h ⊗ a⟧` of induced representations
+  attached to a square of homomorphisms that commutes up to conjugation by `s`.
 * `Representation.indProdEquiv`: induction along `φ` commutes with binary products,
   `Ind (ρ × σ) ≅ Ind ρ × Ind σ`.
 
@@ -41,7 +43,8 @@ on the groups or on the representations.
 
 * `Rep.indMap_hom_mk`: an induced intertwiner acts on the coefficient of each generator, and
   `Rep.indMap_hom`: its underlying intertwining map is `Representation.IntertwiningMap.ind`.
-* `Rep.ind_hom_ext`: morphisms out of an induced representation are determined by the generators.
+* `Rep.ind_hom_ext`: morphisms out of an induced representation are determined by the generators,
+  and `Rep.res_ind_hom_ext`: so are morphisms out of its restriction along a homomorphism.
 * `Rep.indMap_add`: inducing an intertwiner along `φ` is additive, and `Rep.indFunctor_additive`:
   the same fact as a `CategoryTheory.Functor.Additive` instance for `Rep.indFunctor`.
 * `Rep.indMap_smul` and `Rep.indFunctor_linear`: induction is linear over the coefficient ring.
@@ -77,6 +80,8 @@ on the groups or on the representations.
   coefficient into the induced action of `h⁻¹ φ(g) h`, and `Representation.indV_mk_comp_conjNormal`
   is the resulting `N`-equivariance for subgroups `N ≤ H` of `G` with `N` normal, twisted by
   conjugation `n ↦ s n s⁻¹`.
+* `Representation.indMapOfConj_mk` and `Representation.indMapOfConj_ind`: evaluation on generators
+  and naturality of `Representation.indMapOfConj`.
 * `Representation.le_ker_ind`: a normal subgroup `N ≤ H` acting trivially on `ρ` acts trivially on
   `Ind_H^G ρ`.
 * `Rep.indMap_injective`: induction along an injective homomorphism is injective on intertwining
@@ -107,7 +112,7 @@ As in `TauCeti/RepresentationTheory/Induction/Projection.lean`, the generator le
 `Representation.ind_apply_map_mk_one`, `Representation.indV_mk_apply_eq_ind`,
 `Representation.IndV.retract_mk`, `Representation.IndV.retract_mk_of_notMem_range`,
 `Representation.IndV.liftOfFamily_mk`, `Representation.IndV.lift_mk`,
-`Representation.IntertwiningMap.ind_mk`,
+`Representation.IntertwiningMap.ind_mk`, `Representation.indMapOfConj_mk`,
 `Representation.Equiv.ind_mk`, `Representation.Equiv.ind_symm_mk`,
 `Representation.indProdEquiv_mk`, `Representation.indProdEquiv_symm_mk`,
 and
@@ -135,6 +140,14 @@ theorem indMap_hom_mk {k : Type u} {G : Type v} {H : Type w}
 /-- Morphisms out of an induced representation that agree on the generators `⟦h ⊗ a⟧` are equal. -/
 theorem ind_hom_ext {k : Type u} {G : Type v} {H : Type w} [CommRing k] [Group G] [Group H]
     {φ : G →* H} {A : Rep.{w'} k G} {B : Rep.{max u w w'} k H} {f g : ind φ A ⟶ B}
+    (h : ∀ x a, f.hom (IndV.mk φ A.ρ x a) = g.hom (IndV.mk φ A.ρ x a)) : f = g :=
+  hom_ext (IntertwiningMap.ext (IndV.hom_ext φ A.ρ fun x ↦ LinearMap.ext fun a ↦ h x a))
+
+/-- Morphisms out of the restriction along `β : H' →* H` of an induced representation that agree on
+the generators `⟦h ⊗ a⟧` are equal. -/
+theorem res_ind_hom_ext {k : Type u} {G : Type v} {H : Type w} {H' : Type t} [CommRing k]
+    [Group G] [Group H] [Group H'] {φ : G →* H} {β : H' →* H} {A : Rep.{w'} k G}
+    {B : Rep.{max u w w'} k H'} {f g : res β (ind φ A) ⟶ B}
     (h : ∀ x a, f.hom (IndV.mk φ A.ρ x a) = g.hom (IndV.mk φ A.ρ x a)) : f = g :=
   hom_ext (IntertwiningMap.ext (IndV.hom_ext φ A.ρ fun x ↦ LinearMap.ext fun a ↦ h x a))
 
@@ -538,6 +551,50 @@ theorem le_ker_ind {ρ : Representation k H U} (hNH : N ≤ H)
   simpa [mul_assoc] using h.symm
 
 end Generators
+
+section Square
+
+variable {k G G' H H' A : Type*} [CommRing k] [Group G] [Group G'] [Group H] [Group H']
+  [AddCommGroup A] [Module k A] {φ : G →* H} {ψ : G' →* H'} (α : G' →* G) (β : H' →* H) (s : H)
+  (hs : ∀ x, β (ψ x) = s * φ (α x) * s⁻¹) {ρ : Representation k G A} {σ : Representation k G' A}
+  (hσ : ∀ x, σ x = ρ (α x))
+
+include hs hσ in
+/-- The generator map `a ↦ ⟦s⁻¹ ⊗ a⟧` into `Ind_φ ρ` carries the action of `x` on `a` through
+`σ = ρ ∘ α` to the action of `β (ψ x)`. -/
+private theorem indV_mk_inv_comp_apply (x : G') :
+    IndV.mk φ ρ s⁻¹ ∘ₗ σ x = ((ind φ ρ).comp β) (ψ x) ∘ₗ IndV.mk φ ρ s⁻¹ :=
+  LinearMap.ext fun a ↦ by
+    have h := indV_mk_apply_eq_ind φ ρ (α x) s⁻¹ a
+    rw [inv_inv, ← hs, ← hσ] at h
+    exact h
+
+/-- **The map of induced representations attached to a square of homomorphisms** that commutes up to
+conjugation. Let `φ : G →* H`, `ψ : G' →* H'`, `α : G' →* G` and `β : H' →* H` satisfy
+`β (ψ x) = s * φ (α x) * s⁻¹`, and let `σ = ρ ∘ α`. Then `⟦h ⊗ a⟧ ↦ ⟦s⁻¹ * β h ⊗ a⟧` is an
+intertwining map from `Ind_ψ σ` to the restriction of `Ind_φ ρ` along `β`. -/
+noncomputable def indMapOfConj : IntertwiningMap (ind ψ σ) ((ind φ ρ).comp β) :=
+  ⟨IndV.lift ψ (IndV.mk φ ρ s⁻¹) (indV_mk_inv_comp_apply α β s hs hσ),
+    IndV.lift_comp_ind ψ _ (indV_mk_inv_comp_apply α β s hs hσ)⟩
+
+/-- `Representation.indMapOfConj` sends the generator `⟦h ⊗ a⟧` to `⟦s⁻¹ * β h ⊗ a⟧`. -/
+theorem indMapOfConj_mk (h : H') (a : A) :
+    indMapOfConj α β s hs hσ (IndV.mk ψ σ h a) = IndV.mk φ ρ (s⁻¹ * β h) a :=
+  (IndV.lift_mk ψ _ (indV_mk_inv_comp_apply α β s hs hσ) h a).trans
+    (by rw [MonoidHom.comp_apply, ind_mk, map_inv, inv_inv])
+
+/-- `Representation.indMapOfConj` is natural in the representation: it commutes with the maps
+induced from intertwining maps `f : σ → σ'` and `g : ρ → ρ'` with the same underlying function. -/
+theorem indMapOfConj_ind {B : Type*} [AddCommGroup B] [Module k B] {ρ' : Representation k G B}
+    {σ' : Representation k G' B} (hσ' : ∀ x, σ' x = ρ' (α x)) (f : IntertwiningMap σ σ')
+    (g : IntertwiningMap ρ ρ') (hfg : ∀ a, f a = g a) (x : IndV ψ σ) :
+    indMapOfConj α β s hs hσ' (f.ind ψ x) = g.ind φ (indMapOfConj α β s hs hσ x) := by
+  induction x using IndV.induction_on with
+  | mk h a =>
+    rw [IntertwiningMap.ind_mk, indMapOfConj_mk, indMapOfConj_mk, IntertwiningMap.ind_mk, hfg]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+end Square
 
 section Injective
 

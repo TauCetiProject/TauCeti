@@ -73,16 +73,6 @@ variable {k G G' H A : Type*} [CommRing k] [Group G] [Group G'] [Group H]
   (he : Function.Surjective e) (s : H) (hs : ∀ x, ψ x = s * φ (e x) * s⁻¹)
   {ρ : Representation k G A} {σ : Representation k G' A} (hσ : ∀ x, σ x = ρ (e x))
 
-include hs hσ in
-/-- If `ψ x = s * φ (e x) * s⁻¹`, the generator map `a ↦ ⟦s⁻¹ ⊗ₜ a⟧` into `Ind_φ ρ` carries the
-action of `x` on `a` through `σ = ρ ∘ e` to the induced action of `ψ x`. -/
-private theorem indV_mk_inv_comp_apply_of_conj (x : G') :
-    IndV.mk φ ρ s⁻¹ ∘ₗ σ x = ind φ ρ (ψ x) ∘ₗ IndV.mk φ ρ s⁻¹ :=
-  LinearMap.ext fun a ↦ by
-    have h := indV_mk_apply_eq_ind φ ρ (e x) s⁻¹ a
-    rw [inv_inv, ← hs, ← hσ] at h
-    exact h
-
 include he hs hσ in
 /-- If `ψ x = s * φ (e x) * s⁻¹` and `e` is surjective, the generator map `a ↦ ⟦s ⊗ₜ a⟧` into
 `Ind_ψ σ`, for `σ = ρ ∘ e`, carries the action of `g` on `a` to the induced action of `φ g`. -/
@@ -104,27 +94,43 @@ representation induced from `σ` along `ψ` is equivalent to the representation 
 `φ`, by `⟦h ⊗ₜ a⟧ ↦ ⟦s⁻¹ * h ⊗ₜ a⟧`. -/
 noncomputable def indEquivOfConj : (ind ψ σ).Equiv (ind φ ρ) :=
   .mk (LinearEquiv.ofLinearMap
-      (IndV.lift ψ (τ := ind φ ρ) (IndV.mk φ ρ s⁻¹) (indV_mk_inv_comp_apply_of_conj s hs hσ))
+      (indMapOfConj e (MonoidHom.id H) s hs hσ).toLinearMap
       (IndV.lift φ (τ := ind ψ σ) (IndV.mk ψ σ s) (indV_mk_comp_apply_of_conj he s hs hσ))
       (IndV.hom_ext φ ρ fun h ↦ LinearMap.ext fun a ↦ by
         rw [LinearMap.comp_apply, LinearMap.comp_apply, IndV.lift_mk, ind_mk, inv_inv,
-          IndV.lift_mk, ind_mk, inv_inv, inv_mul_cancel_left, LinearMap.id_comp])
+          IntertwiningMap.toLinearMap_apply, indMapOfConj_mk, MonoidHom.id_apply,
+          inv_mul_cancel_left, LinearMap.id_comp])
       (IndV.hom_ext ψ _ fun h ↦ LinearMap.ext fun a ↦ by
-        rw [LinearMap.comp_apply, LinearMap.comp_apply, IndV.lift_mk, ind_mk, inv_inv,
-          IndV.lift_mk, ind_mk, inv_inv, mul_inv_cancel_left, LinearMap.id_comp]))
-    (IndV.lift_comp_ind ψ (IndV.mk φ ρ s⁻¹) (indV_mk_inv_comp_apply_of_conj s hs hσ))
+        rw [LinearMap.comp_apply, LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply,
+          indMapOfConj_mk, MonoidHom.id_apply, IndV.lift_mk, ind_mk, inv_inv,
+          mul_inv_cancel_left, LinearMap.id_comp]))
+    (indMapOfConj e (MonoidHom.id H) s hs hσ).isIntertwining'
+
+/-- The equivalence `Representation.indEquivOfConj` is the map `Representation.indMapOfConj` of the
+square with the identity of `H`. -/
+theorem indEquivOfConj_apply (x : IndV ψ σ) :
+    indEquivOfConj he s hs hσ x = indMapOfConj e (MonoidHom.id H) s hs hσ x :=
+  (rfl)
 
 /-- The equivalence `Representation.indEquivOfConj` sends `⟦h ⊗ₜ a⟧` to `⟦s⁻¹ * h ⊗ₜ a⟧`. -/
 theorem indEquivOfConj_mk (h : H) (a : A) :
     indEquivOfConj he s hs hσ (IndV.mk ψ σ h a) = IndV.mk φ ρ (s⁻¹ * h) a :=
-  (IndV.lift_mk ψ (IndV.mk φ ρ s⁻¹) (indV_mk_inv_comp_apply_of_conj s hs hσ) h a).trans
-    (by rw [ind_mk, inv_inv])
+  indMapOfConj_mk e (MonoidHom.id H) s hs hσ h a
 
 /-- The inverse of `Representation.indEquivOfConj` sends `⟦h ⊗ₜ a⟧` to `⟦s * h ⊗ₜ a⟧`. -/
 theorem indEquivOfConj_symm_mk (h : H) (a : A) :
     (indEquivOfConj he s hs hσ).symm (IndV.mk φ ρ h a) = IndV.mk ψ σ (s * h) a :=
   (IndV.lift_mk φ (IndV.mk ψ σ s) (indV_mk_comp_apply_of_conj he s hs hσ) h a).trans
     (by rw [ind_mk, inv_inv])
+
+/-- `Representation.indEquivOfConj` is natural in the representation: it commutes with the maps
+induced from intertwining maps `f : σ → σ'` and `g : ρ → ρ'` with the same underlying function. -/
+theorem indEquivOfConj_ind {B : Type*} [AddCommGroup B] [Module k B] {ρ' : Representation k G B}
+    {σ' : Representation k G' B} (hσ' : ∀ x, σ' x = ρ' (e x)) (f : IntertwiningMap σ σ')
+    (g : IntertwiningMap ρ ρ') (hfg : ∀ a, f a = g a) (x : IndV ψ σ) :
+    indEquivOfConj he s hs hσ' (f.ind ψ x) = g.ind φ (indEquivOfConj he s hs hσ x) := by
+  rw [indEquivOfConj_apply, indEquivOfConj_apply]
+  exact indMapOfConj_ind e (MonoidHom.id H) s hs hσ hσ' f g hfg x
 
 /-- **Induced representations along isomorphic homomorphisms.** If an isomorphism `e : G' ≃* G`
 carries `ψ` to `φ` and `σ` to `ρ`, then the representations induced from `σ` along `ψ` and from `ρ`
@@ -143,6 +149,15 @@ theorem indCongr_mk (e : G' ≃* G) (hψ : ∀ x, φ (e x) = ψ x) (hσ : ∀ x,
 theorem indCongr_symm_mk (e : G' ≃* G) (hψ : ∀ x, φ (e x) = ψ x) (hσ : ∀ x, ρ (e x) = σ x)
     (h : H) (a : A) : (indCongr e hψ hσ).symm (IndV.mk φ ρ h a) = IndV.mk ψ σ h a :=
   (indEquivOfConj_symm_mk ..).trans (by rw [one_mul])
+
+/-- `Representation.indCongr` is natural in the representation: it commutes with the maps induced
+from intertwining maps `f : σ → σ'` and `g : ρ → ρ'` with the same underlying function. -/
+theorem indCongr_ind {B : Type*} [AddCommGroup B] [Module k B] {ρ' : Representation k G B}
+    {σ' : Representation k G' B} (e : G' ≃* G) (hψ : ∀ x, φ (e x) = ψ x)
+    (hσ : ∀ x, ρ (e x) = σ x) (hσ' : ∀ x, ρ' (e x) = σ' x) (f : IntertwiningMap σ σ')
+    (g : IntertwiningMap ρ ρ') (hfg : ∀ a, f a = g a) (x : IndV ψ σ) :
+    indCongr e hψ hσ' (f.ind ψ x) = g.ind φ (indCongr e hψ hσ x) :=
+  indEquivOfConj_ind _ _ _ _ _ f g hfg x
 
 variable (φ) in
 /-- **Induction along a homomorphism precomposed with an isomorphism.** For `e : G' ≃* G`,
@@ -182,14 +197,11 @@ noncomputable def indFunctorIsoOfConj : resFunctor e ⋙ indFunctor k ψ ≅ ind
   NatIso.ofComponents
       (fun A ↦ mkIso (Representation.indEquivOfConj he s hs (ρ := A.ρ) fun _ ↦ rfl))
       fun {A B} f ↦ by
-    refine hom_ext (Representation.IntertwiningMap.ext
-      (Representation.IndV.hom_ext ψ _ fun h ↦ LinearMap.ext fun a ↦ ?_))
-    -- Both composites send `⟦h ⊗ₜ a⟧` to `⟦s⁻¹ * h ⊗ₜ f a⟧`.
-    trans Representation.IndV.mk φ B.ρ (s⁻¹ * h) (f.hom a)
-    · exact (congrArg _ (indMap_hom_mk ψ ((resFunctor e).map f) h a)).trans
-        (Representation.indEquivOfConj_mk he s hs (fun _ ↦ rfl) h (f.hom a))
-    · exact ((congrArg _ (Representation.indEquivOfConj_mk he s hs (fun _ ↦ rfl) h a)).trans
-        (indMap_hom_mk φ f (s⁻¹ * h) a)).symm
+    refine hom_ext (Representation.IntertwiningMap.ext (LinearMap.ext fun x ↦ ?_))
+    simp only [Representation.IntertwiningMap.toLinearMap_apply, hom_comp,
+      Representation.IntertwiningMap.comp_apply, Functor.comp_map, indFunctor_map, indMap_hom,
+      mkIso_hom_hom, Representation.Equiv.coe_toIntertwiningMap]
+    exact Representation.indEquivOfConj_ind he s hs _ _ _ _ (resMap_hom_apply e f) x
 
 /-- The isomorphism `Rep.indFunctorIsoOfConj` sends `⟦h ⊗ₜ a⟧` to `⟦s⁻¹ * h ⊗ₜ a⟧`. -/
 @[simp↓]
