@@ -767,6 +767,7 @@ private theorem tensorDGAlgebra_trivialGrading_m_of_mem (𝒜 : AInfinityAlgebra
 
 /-- Tensoring with an ordinary algebra in degree zero acts on pure tensors by multiplying
 the second factors in input order. No homogeneity assumption on the first factors is needed. -/
+@[simp]
 theorem tensorDGAlgebra_trivialGrading_m_apply (𝒜 : AInfinityAlgebra R A) {n : ℕ} (a : Fin n → A)
     (b : Fin n → B) :
     (𝒜.tensorDGAlgebra (isDGAlgebra_zero (trivialGrading R B))).m n (fun i ↦ a i ⊗ₜ[R] b i) =

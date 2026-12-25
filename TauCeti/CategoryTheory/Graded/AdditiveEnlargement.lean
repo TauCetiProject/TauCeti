@@ -25,11 +25,9 @@ public section
 
 open scoped TensorProduct DirectSum
 
-namespace TauCeti
+namespace TauCeti.GradedLinearQuiver
 
 universe u v w z
-
-open GradedLinearQuiver
 
 /-- Multiplicity modules indexed by the objects of `C`. Over a field these are families of
 vector spaces, or equivalently modules over the discrete linear category on `C`. -/
@@ -153,17 +151,62 @@ theorem inclusion_mem_piece_iff (i j : C) (b : Component X Y (i, j)) (n : ℤ) :
     exact InternalGrading.lof_mem_directSumPiece _ _ _ ⟨b, h⟩
 
 /-- An elementary tensor has the degree of its morphism factor. -/
-theorem inclusion_tmul_mem_piece {i j : C} (f : X.obj i →ₗ[R] Y.obj j)
+theorem tmul_mem_componentGrading_piece {i j : C} (f : X.obj i →ₗ[R] Y.obj j)
     {a : homModule (R := R) i j} {n : ℤ} (ha : a ∈ (grading (R := R) i j).piece n) :
-    inclusion X Y i j (f ⊗ₜ[R] a) ∈ (grading (R := R) X Y).piece n := by
-  rw [inclusion_mem_piece_iff, componentGrading_def]
+    f ⊗ₜ[R] a ∈ (componentGrading X Y (i, j)).piece n := by
+  rw [componentGrading_def]
   simpa using InternalGrading.tmul_mem_tensorProduct
     (InternalGrading.ofDecomposition (trivialGrading R (X.obj i →ₗ[R] Y.obj j)))
     (grading (R := R) i j) (show f ∈
       (InternalGrading.ofDecomposition (trivialGrading R (X.obj i →ₗ[R] Y.obj j))).piece 0 by
         simp [InternalGrading.ofDecomposition_piece]) ha
 
+/-- Test containment of a homogeneous component on homogeneous elementary tensors. -/
+theorem componentGrading_piece_le {i j : C} {n : ℤ} {U : Submodule R (Component X Y (i, j))}
+    (h : ∀ (f : X.obj i →ₗ[R] Y.obj j) (a : homModule (R := R) i j),
+      a ∈ (grading (R := R) i j).piece n → f ⊗ₜ[R] a ∈ U) :
+    (componentGrading X Y (i, j)).piece n ≤ U := by
+  rw [componentGrading_def]
+  refine InternalGrading.tensorProduct_piece_le_of_add_eq _ _ ?_
+  intro r s hrs f hf a ha
+  rw [InternalGrading.ofDecomposition_piece, mem_trivialGrading_iff] at hf
+  rcases hf with rfl | rfl
+  · rw [zero_add] at hrs
+    subst s
+    exact h f a ha
+  · simp
+
+/-- An elementary tensor has the degree of its morphism factor. -/
+theorem inclusion_tmul_mem_piece {i j : C} (f : X.obj i →ₗ[R] Y.obj j)
+    {a : homModule (R := R) i j} {n : ℤ} (ha : a ∈ (grading (R := R) i j).piece n) :
+    inclusion X Y i j (f ⊗ₜ[R] a) ∈ (grading (R := R) X Y).piece n := by
+  exact (inclusion_mem_piece_iff X Y _ _ _ _).mpr (tmul_mem_componentGrading_piece X Y f ha)
+
+/-- Induct on a degree-`n` morphism by adding elementary tensors of that degree. -/
+@[elab_as_elim]
+theorem grading_piece_induction {n : ℤ} {P : homModule (R := R) X Y → Prop} (zero : P 0)
+    (add : ∀ x y, P x → P y → P (x + y))
+    (tmul : ∀ i j (f : X.obj i →ₗ[R] Y.obj j) (a : homModule (R := R) i j),
+      a ∈ (grading (R := R) i j).piece n → P (inclusion X Y i j (f ⊗ₜ[R] a)))
+    {x : homModule (R := R) X Y} (hx : x ∈ (grading (R := R) X Y).piece n) : P x := by
+  classical
+  let U : Submodule R (homModule (R := R) X Y) :=
+    { carrier := {y | ∀ c : R, P (c • y)}
+      zero_mem' := fun c ↦ by simpa using zero
+      add_mem' := fun {y z} hy hz c ↦ by rw [smul_add]; exact add _ _ (hy c) (hz c)
+      smul_mem' := fun c _ hy d ↦ by rw [smul_smul]; exact hy _ }
+  rw [← sum_support_inclusion_projection X Y x]
+  refine Finset.sum_induction _ P add zero fun ⟨i, j⟩ _ ↦ ?_
+  have h : (componentGrading X Y (i, j)).piece n ≤ U.comap (inclusion X Y i j) := by
+    refine componentGrading_piece_le X Y fun f a ha c ↦ ?_
+    rw [← map_smul, TensorProduct.smul_tmul']
+    exact tmul i j _ a ha
+  have hy : ∀ c : R, P (c • inclusion X Y i j (projection X Y i j x)) :=
+    h ((mem_piece_iff X Y n x).mp hx i j)
+  simpa using hy 1
+
 /-- Induct on a morphism by adding elementary tensors in individual components. -/
+@[elab_as_elim]
 theorem hom_induction_on {P : homModule (R := R) X Y → Prop} (x : homModule (R := R) X Y)
     (zero : P 0) (add : ∀ x y, P x → P y → P (x + y))
     (tmul : ∀ i j (f : X.obj i →ₗ[R] Y.obj j) (a : homModule (R := R) i j),
@@ -182,6 +225,36 @@ theorem hom_induction_on {P : homModule (R := R) X Y → Prop} (x : homModule (R
     | add x y h k => rw [map_add]; exact add _ _ h k
     | tmul f a => exact tmul i j f a
 
+section
+
+variable {N : Type*} [AddCommMonoid N] [Module R N]
+
+/-- Assemble a linear map out of the morphism module from its component maps. -/
+def lift (φ : ∀ i j, Component X Y (i, j) →ₗ[R] N) :
+    homModule (R := R) X Y →ₗ[R] N := by
+  classical
+  exact DirectSum.toModule R (C × C) N (M := Component X Y) fun p ↦ φ p.1 p.2
+
+/-- The assembled map restricts to the prescribed component map. -/
+@[simp]
+theorem lift_inclusion (φ : ∀ i j, Component X Y (i, j) →ₗ[R] N) (i j : C)
+    (b : Component X Y (i, j)) : lift X Y φ (inclusion X Y i j b) = φ i j b := by
+  classical
+  rw [lift, inclusion_eq_lof, DirectSum.toModule_lof]
+
+/-- Linear maps out of a morphism module agree if they agree on included pure tensors. -/
+theorem hom_linearMap_ext {φ ψ : homModule (R := R) X Y →ₗ[R] N}
+    (h : ∀ i j (f : X.obj i →ₗ[R] Y.obj j) (a : homModule (R := R) i j),
+      φ (inclusion X Y i j (f ⊗ₜ[R] a)) = ψ (inclusion X Y i j (f ⊗ₜ[R] a))) : φ = ψ := by
+  apply LinearMap.ext
+  intro x
+  induction x using hom_induction_on X Y with
+  | zero => simp
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  | tmul i j f a => exact h i j f a
+
+end
+
 /-- Every morphism is a linear combination of elementary tensors in individual components. -/
 theorem mem_span_inclusion_tmul (X Y : AdditiveEnlargement.{u, w, z} R C)
     (x : homModule (R := R) X Y) :
@@ -194,4 +267,4 @@ end
 
 end AdditiveEnlargement
 
-end TauCeti
+end TauCeti.GradedLinearQuiver
