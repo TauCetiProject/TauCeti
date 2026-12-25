@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Component.SimpleFactor
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Product
-public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
+public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing.Basic
 
 /-!
 # The level-`ℓ` affine Weyl group as a product over the simple factors
