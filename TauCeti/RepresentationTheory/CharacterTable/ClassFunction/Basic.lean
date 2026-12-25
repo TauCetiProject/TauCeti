@@ -596,4 +596,16 @@ theorem comp_mem_classFunction {M : Type*} [CommMonoid M] (χ : G →* M) (f : M
   TauCeti.ClassFunction.mem_iff.2 fun _ h =>
     congrArg f (isConj_iff_eq.1 (χ.map_isConj (isConj_iff.2 ⟨h, rfl⟩))).symm
 
+/-- Pulling the character of a representation back along a group homomorphism `φ` gives the
+character of the representation composed with `φ`. For `φ = S.subtype` this is the character of the
+restriction to the subgroup `S`. -/
+@[simp]
+theorem comap_ofCharacter {k G H V : Type*} [CommRing k] [Group G] [Group H] [AddCommGroup V]
+    [Module k V] (φ : H →* G) (ρ : Representation k G V) :
+    TauCeti.ClassFunction.comap φ (TauCeti.ClassFunction.ofCharacter ρ) =
+      TauCeti.ClassFunction.ofCharacter (ρ.comp φ) := by
+  ext h
+  simp only [TauCeti.ClassFunction.comap_apply, TauCeti.ClassFunction.ofCharacter_apply,
+    Representation.character_comp, Function.comp_apply]
+
 end MonoidHom

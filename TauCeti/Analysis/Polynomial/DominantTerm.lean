@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import TauCeti.Algebra.Polynomial.Eval.Nonarchimedean
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # Dominant terms of polynomials over normed rings
@@ -17,7 +18,10 @@ Let `g = ∑ gᵢ Xⁱ` be a polynomial over a seminormed ring and `r ≥ 0` a r
 ring, at a point `x` with `‖x‖ ≤ 1` where one weighted coefficient norm `‖g_k‖ ‖x‖ ^ k` is
 strictly larger than all the others, the value is bounded below: `‖g_d‖ ‖x‖ ^ D ≤ ‖g(x)‖` for
 `d ≤ D` (`Polynomial.norm_coeff_mul_pow_le_norm_eval`). This is the norm form of
-`IsNonarchimedean.apply_eval_eq_coeff_mul_pow`.
+`IsNonarchimedean.apply_eval_eq_coeff_mul_pow`. Over an ultrametric seminormed ring with
+multiplicative norm, `‖g_i‖ ‖x‖ ^ i ≤ ‖g(x)‖` for every `i` when `‖x‖ ^ e = q` with `0 < q ≠ 1`,
+`deg g < e` and the nonzero coefficients have norms in `q ^ ℤ`, since then the nonzero terms have
+pairwise distinct norms (`Polynomial.norm_coeff_mul_pow_le_norm_eval_of_natDegree_lt`).
 
 The radii `0 < r < 1` at which the maximum of the weighted coefficient norms is attained at
 least twice are few, independently of the degree of `g`: if `0 < ‖g_d‖` and the coefficient
@@ -35,6 +39,9 @@ Newton polygons, with `‖x‖ = b ^ (-v(x))` for some `b > 1`, the radii with a
 ## Main results
 
 * `Polynomial.norm_coeff_mul_pow_le_norm_eval`: a strictly dominant term bounds the value below.
+* `Polynomial.norm_coeff_mul_pow_le_norm_eval_of_natDegree_lt`: at a point with `‖x‖ ^ e = q`,
+  every term of a polynomial of degree `< e` whose nonzero coefficients have norms in `q ^ ℤ` is
+  bounded by the value.
 * `Polynomial.norm_coeff_le_of_forall_norm_coeff_mul_pow_le`: a maximal weighted coefficient
   norm has the largest coefficient norm among the lower indices.
 * `Polynomial.index_le_of_forall_norm_coeff_mul_pow_le`: maximal indices do not decrease with the
@@ -141,7 +148,7 @@ private lemma norm_coeff_pos_of_isMax (hd : 0 < ‖g.coeff d‖) (hr0 : 0 < r)
 
 /-- **Few radii without a dominant term.** Let `g` be a polynomial over a seminormed ring with
 `0 < ‖g.coeff d‖`, and suppose every coefficient norm at least `‖g.coeff d‖` lies in a finite set
-`S`. Then at most `d + #S` radii `0 < r < 1` admit no index `k` with
+`S`. Then at most `d + #S` radii `0 < r < 1` have no index `k` with
 `‖g.coeff i‖ * r ^ i < ‖g.coeff k‖ * r ^ k` for all `i ≠ k`. The bound does not involve the
 degree of `g`. -/
 theorem card_le_of_forall_not_exists_norm_coeff_mul_pow_lt (hd : 0 < ‖g.coeff d‖)
@@ -179,5 +186,30 @@ theorem card_le_of_forall_not_exists_norm_coeff_mul_pow_lt (hd : 0 < ‖g.coeff 
     obtain ⟨hrT, hrd⟩ := Finset.mem_filter.1 hr
     exact norm_coeff_le_of_forall_norm_coeff_mul_pow_le (hT r hrT).1 (hT r hrT).2.1.le
       (hij r hrT).2.1 (not_lt.1 hrd)
+
+/-- **The terms of a polynomial at a point of norm `q ^ (1 / e)`.** In an ultrametric seminormed
+ring with multiplicative norm, let `‖x‖ ^ e = q` with `0 < q`, `q ≠ 1`, and let every coefficient
+of `D` be `0` or have norm an integer power of `q`. If `deg D < e`, then the terms `D_i x ^ i`,
+`D_i ≠ 0`, have pairwise distinct norms (`TauCeti.pairwise_norm_mul_pow_ne`), so `‖D (x)‖` is at
+least the norm of each term. -/
+theorem norm_coeff_mul_pow_le_norm_eval_of_natDegree_lt {K : Type*} [SeminormedRing K]
+    [NormMulClass K] [NormOneClass K] [IsUltrametricDist K] {e : ℕ} {q : ℝ} (hq0 : 0 < q)
+    (hq1 : q ≠ 1) {x : K} (hx : ‖x‖ ^ e = q) {D : K[X]} (hD : D.natDegree < e)
+    (hc : ∀ i, D.coeff i = 0 ∨ ∃ m : ℤ, ‖D.coeff i‖ = q ^ m) (i : ℕ) :
+    ‖D.coeff i‖ * ‖x‖ ^ i ≤ ‖D.eval x‖ := by
+  rw [← norm_pow, ← norm_mul]
+  by_cases hi : i ∈ D.support
+  swap
+  · rw [notMem_support_iff.mp hi, zero_mul, norm_zero]
+    exact norm_nonneg _
+  have hs (l : ℕ) (hl : l ∈ D.support) : l < e ∧ ∃ k : ℤ, ‖D.coeff l‖ ^ 1 = q⁻¹ ^ k := by
+    refine ⟨(le_natDegree_of_mem_supp l hl).trans_lt hD, ?_⟩
+    obtain h | ⟨m, hm⟩ := hc l
+    · exact absurd h (mem_support_iff.mp hl)
+    exact ⟨-m, by rw [pow_one, hm, inv_zpow', neg_neg]⟩
+  have hne := TauCeti.pairwise_norm_mul_pow_ne (inv_pos.mpr hq0) (inv_ne_one.mpr hq1) (d := 1)
+    (π := x) (by rw [one_mul, hx, inv_inv]) hs
+  rw [eval_eq_sum, sum_def, IsUltrametricDist.norm_sum_eq_sup'_of_pairwise_ne ⟨i, hi⟩ hne]
+  exact Finset.le_sup' (fun l ↦ ‖D.coeff l * x ^ l‖) hi
 
 end Polynomial

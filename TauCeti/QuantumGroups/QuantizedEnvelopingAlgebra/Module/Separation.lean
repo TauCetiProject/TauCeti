@@ -24,6 +24,9 @@ proof of the braid relations of Lusztig's automorphisms.
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.decompose_mem_of_mem_integrableKernel`: the component of
+  degree `ν` of an element of the kernel lies in every subspace containing the products
+  `y θᵢ^(⟨λ, hᵢ⟩ + 1)` of degree `ν`.
 * `TauCeti.QuantizedEnvelopingAlgebra.decompose_eq_zero_of_mem_integrableKernel`: the kernel has no
   component in a degree `ν` with `νᵢ ≤ ⟨λ, hᵢ⟩` for all `i`.
 * `TauCeti.QuantizedEnvelopingAlgebra.eq_zero_of_negativeHalf_smul_highestVector_eq_zero`:
@@ -47,25 +50,41 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 local notation "H" => Half (cartanBraiding D q) (cartanBraiding_symm D q)
 local notation "𝒜" => halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q)
 
+/-- The component of degree `ν` of an element of the left ideal `Σᵢ f θᵢ^(max(⟨λ, hᵢ⟩, 0) + 1)`
+lies in a subspace `T` as soon as `T` contains the products `y θᵢ^(max(⟨λ, hᵢ⟩, 0) + 1)` of degree
+`ν` with `y` homogeneous. Only the `i` with `νᵢ > max(⟨λ, hᵢ⟩, 0)` give such products.
+
+The case `T = ⊥`, for a degree `ν` in which there are no such products, is
+`decompose_eq_zero_of_mem_integrableKernel`: the component vanishes. -/
+theorem decompose_mem_of_mem_integrableKernel {T : Submodule K H} {ν : ι →₀ ℕ}
+    (h : ∀ (i : ι) (δ : ι →₀ ℕ), δ + Finsupp.single i ((D.coweight lam i).toNat + 1) = ν →
+      ∀ y ∈ 𝒜 δ, y * halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i ^
+        ((D.coweight lam i).toNat + 1) ∈ T) {x : H}
+    (hx : x ∈ integrableKernel D q lam) : (DirectSum.decompose 𝒜 x ν : H) ∈ T := by
+  rw [integrableKernel_def] at hx
+  induction hx using Submodule.iSup_induction' with
+  | mem i x hx =>
+    obtain ⟨y, rfl⟩ := Submodule.mem_span_singleton.mp hx
+    rw [smul_eq_mul, DirectSum.coe_decompose_mul_of_right_mem 𝒜 ν
+      (halfGenerator_pow_mem_halfGradedPiece _ _ i _)]
+    split_ifs with hle
+    · exact h i _ (tsub_add_cancel_of_le hle) _ (SetLike.coe_mem _)
+    · exact zero_mem _
+  | zero => simp
+  | add x y _ _ hx hy =>
+    rw [DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add]
+    exact add_mem hx hy
+
 /-- The left ideal `Σᵢ f θᵢ^(max(⟨λ, hᵢ⟩, 0) + 1)` has no nonzero component in a degree `ν` with
 `νᵢ ≤ max(⟨λ, hᵢ⟩, 0)` for all `i`. -/
 theorem decompose_eq_zero_of_mem_integrableKernel {x : H} (hx : x ∈ integrableKernel D q lam)
     {ν : ι →₀ ℕ} (hν : ∀ i, ν i ≤ (D.coweight lam i).toNat) :
     (DirectSum.decompose 𝒜 x ν : H) = 0 := by
-  rw [integrableKernel_def] at hx
-  induction hx using Submodule.iSup_induction' with
-  | mem i x hx =>
-    obtain ⟨y, rfl⟩ := Submodule.mem_span_singleton.mp hx
-    rw [smul_eq_mul]
-    refine DirectSum.coe_decompose_mul_of_right_mem_of_not_le 𝒜
-      (SetLike.pow_mem_graded _ (halfGenerator_mem_halfGradedPiece _ _ i)) fun h => ?_
-    have h1 := h i
-    have h2 := hν i
-    simp only [smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one] at h1
-    omega
-  | zero => simp
-  | add x y _ _ hx hy => rw [DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add,
-      hx, hy, add_zero]
+  refine (Submodule.mem_bot K).mp (decompose_mem_of_mem_integrableKernel (fun i δ hδ => ?_) hx)
+  have h1 := DFunLike.congr_fun hδ i
+  rw [add_apply, Finsupp.single_eq_same] at h1
+  have h2 := hν i
+  omega
 
 /-- **`x ↦ x⁻ u_λ` is injective in small degrees**: if every degree `ν` in which `x ∈ f` has a
 nonzero component satisfies `νᵢ ≤ ⟨λ, hᵢ⟩` for all `i`, and `x⁻ u_λ = 0` in `V(λ)`, then `x = 0`.
