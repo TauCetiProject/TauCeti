@@ -14,7 +14,7 @@ import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
+import TauCeti.Analysis.InnerProductSpace.InvariantBilinearForm
 
 /-!
 # Linear algebra of osculating holomorphic coordinates
@@ -36,8 +36,7 @@ These are the steps of the construction of osculating holomorphic coordinates in
 
 ## Main results
 
-* `TauCeti.exists_apply_apply_eq_half_add`: existence of `B`.
-* `TauCeti.exists_basis_hermitian_orthonormal`: a complex basis orthonormal for the Hermitian form.
+* `TauCeti.exists_apply_apply_eq_add_div_two`: existence of `B`.
 * `TauCeti.apply_apply_left_add_apply_apply_right`: the metric splitting identity.
 * `TauCeti.forall_apply_comm_iff_cyclic_sum_eq_zero`: the criterion for symmetry of `B`.
 * `TauCeti.hasFDerivAt_apply_sub_apply_sub`: the quadratic change removes the first derivative.
@@ -57,35 +56,20 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {G : E →L[ℝ] E →L[ℝ] ℝ} {A : E →L[ℝ] E →L[ℝ] E →L[ℝ] ℝ}
 
-/-- A positive definite form separates points. -/
-private theorem eq_of_forall_apply_eq (hpos : ∀ v, v ≠ 0 → 0 < G v v) {a b : E}
-    (h : ∀ u, G u a = G u b) : a = b := by
-  by_contra hab
-  have := hpos (a - b) (sub_ne_zero.2 hab)
-  rw [map_sub, h, sub_self] at this
-  exact this.false
-
-/-- For a real bilinear form invariant under `i`, multiplication by `i` moves from the second slot
-to the first with a sign. -/
-private theorem apply_I_smul_right {G : E →L[ℝ] E →L[ℝ] ℝ}
-    (hI : ∀ u v, G (I • u) (I • v) = G u v) (u v : E) : G u (I • v) = -G (I • u) v := by
-  have h := hI (I • u) v
-  rw [smul_smul, I_mul_I, neg_one_smul, map_neg, neg_apply] at h
-  rw [← h, neg_neg]
-
 /-- **The complex bilinear part of the first derivative of a Hermitian metric.** Let `G` be a
 positive definite real bilinear form on `E` and `A` a real trilinear form, with `G` and every `A(x,
 ·, ·)` invariant under `i`. There is a complex bilinear map `B : E × E → E` with
 `G(u, B(x, v)) = ½ (A(x, u, v) + A(i x, i u, v))`. -/
-theorem exists_apply_apply_eq_half_add [FiniteDimensional ℂ E]
+theorem exists_apply_apply_eq_add_div_two [FiniteDimensional ℂ E]
     (hpos : ∀ v, v ≠ 0 → 0 < G v v) (hI : ∀ u v, G (I • u) (I • v) = G u v)
     (hA : ∀ x u v, A x (I • u) (I • v) = A x u v) :
     ∃ B : E →L[ℂ] E →L[ℂ] E, ∀ x u v, G u (B x v) = (A x u v + A (I • x) (I • u) v) / 2 := by
   have : FiniteDimensional ℝ E := .complexToReal E
   -- `v ↦ G (·, v)` is injective, hence surjective onto the dual of `E`.
   let T : E →ₗ[ℝ] E →L[ℝ] ℝ := G.flip.toLinearMap
-  have hT : Function.Injective T := fun a b h ↦
-    eq_of_forall_apply_eq hpos fun u ↦ DFunLike.congr_fun h u
+  have hsep {a b : E} : (∀ u, G u a = G u b) → a = b :=
+    LinearMap.BilinForm.eq_of_forall_apply_eq_of_pos (B := G.toBilinForm) hpos
+  have hT : Function.Injective T := fun a b h ↦ hsep fun u ↦ DFunLike.congr_fun h u
   have hrank : Module.finrank ℝ E = Module.finrank ℝ (E →L[ℝ] ℝ) :=
     (Subspace.dual_finrank_eq (K := ℝ) (V := E)).symm.trans
       (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).finrank_eq
@@ -95,50 +79,28 @@ theorem exists_apply_apply_eq_half_add [FiniteDimensional ℂ E]
     obtain ⟨c, hc⟩ := hsurj ((2⁻¹ : ℝ) • ((A x).flip v + ((A (I • x)).flip v).comp J))
     exact ⟨c, fun u ↦ (DFunLike.congr_fun hc u).trans (by simp [J]; ring)⟩
   choose β hβ using hex
-  have hAI := fun x ↦ apply_I_smul_right (hA x)
+  have hGI : ∀ u v, G u (I • v) = -G (I • u) v :=
+    LinearMap.BilinForm.apply_I_smul_right (B := G.toBilinForm) hI
+  have hAI (x : E) : ∀ u v, A x u (I • v) = -A x (I • u) v :=
+    LinearMap.BilinForm.apply_I_smul_right (B := (A x).toBilinForm) (hA x)
   -- The pairing determines `β x v`, so linearity is checked after pairing with a vector `u`.
   let B₀ : E →ₗ[ℂ] E →ₗ[ℂ] E := LinearMap.mk₂ ℂ β
-    (fun x y v ↦ eq_of_forall_apply_eq hpos fun u ↦ by simp [hβ]; ring)
-    (fun c x v ↦ eq_of_forall_apply_eq hpos fun u ↦ by
+    (fun x y v ↦ hsep fun u ↦ by simp [hβ]; ring)
+    (fun c x v ↦ hsep fun u ↦ by
       rw [← re_add_im c]
       simp only [add_smul, mul_smul, map_add, coe_smul, map_smul, hβ, add_apply, smul_apply,
-        apply_I_smul_right hI, smul_eq_mul, smul_add, smul_comm I (_ : ℝ), smul_smul I I, I_mul_I,
+        hGI, smul_eq_mul, smul_add, smul_comm I (_ : ℝ), smul_smul I I, I_mul_I,
         neg_smul, one_smul, map_neg, neg_apply]
       ring)
-    (fun x v w ↦ eq_of_forall_apply_eq hpos fun u ↦ by simp [hβ]; ring)
-    (fun c x v ↦ eq_of_forall_apply_eq hpos fun u ↦ by
+    (fun x v w ↦ hsep fun u ↦ by simp [hβ]; ring)
+    (fun c x v ↦ hsep fun u ↦ by
       rw [← re_add_im c]
       simp only [add_smul, mul_smul, map_add, coe_smul, map_smul, hβ,
-        apply_I_smul_right hI, hAI, smul_eq_mul, smul_smul I I, I_mul_I,
+        hGI, hAI, smul_eq_mul, smul_smul I I, I_mul_I,
         neg_smul, one_smul, map_neg, neg_apply]
       ring)
   exact ⟨LinearMap.toContinuousLinearMap (LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ B₀),
     fun x u v ↦ hβ x v u⟩
-
-/-- A positive definite symmetric real bilinear form `G` invariant under `i` has a complex basis
-which is orthonormal for the Hermitian form `G(u, v) + i G(i u, v)`. -/
-theorem exists_basis_hermitian_orthonormal [FiniteDimensional ℂ E]
-    (hpos : ∀ v, v ≠ 0 → 0 < G v v) (hsymm : ∀ u v, G u v = G v u)
-    (hI : ∀ u v, G (I • u) (I • v) = G u v) :
-    ∃ b : Module.Basis (Fin (Module.finrank ℂ E)) ℂ E, ∀ i j,
-      (⟨G (b i) (b j), G (I • b i) (b j)⟩ : ℂ) = if i = j then 1 else 0 := by
-  have hr := apply_I_smul_right hI
-  have hc (c : ℂ) (u : E) : c • u = c.re • u + c.im • I • u := by
-    simpa [mul_smul] using (congrArg (· • u) (re_add_im c).symm).trans (add_smul _ _ u)
-  let h : E →ₗ⋆[ℂ] E →ₗ[ℂ] ℂ := LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (.id ℂ)
-    (fun u v ↦ ⟨G u v, G (I • u) v⟩)
-    (fun u u' v ↦ by apply Complex.ext <;> simp)
-    (fun c u v ↦ by
-      apply Complex.ext <;>
-        simp [hc c, smul_comm I (_ : ℝ) (_ : E), smul_smul I I, sub_eq_add_neg])
-    (fun u v v' ↦ by apply Complex.ext <;> simp)
-    (fun c u v ↦ by
-      apply Complex.ext <;> simp [hc c, smul_smul I I, hr, sub_eq_add_neg])
-  have hh : h.IsSymm := ⟨fun u v ↦ by
-    apply Complex.ext
-    · simpa [h] using hsymm u v
-    · simp [h, hsymm (I • u) v, hr]⟩
-  exact hh.exists_basis_orthonormal fun v hv ↦ hpos v hv
 
 section Compatible
 
@@ -150,7 +112,9 @@ theorem apply_apply_left_add_apply_apply_right (hsymm : ∀ u v, G u v = G v u)
     (hAsymm : ∀ x u v, A x u v = A x v u) (hA : ∀ x u v, A x (I • u) (I • v) = A x u v)
     (hB : ∀ x u v, G u (B x v) = (A x u v + A (I • x) (I • u) v) / 2) (x u v : E) :
     G (B x u) v + G u (B x v) = A x u v := by
-  rw [hsymm, hB, hB, hAsymm x v u, hAsymm (I • x) (I • v) u, apply_I_smul_right (hA (I • x))]
+  have hAI : ∀ u v, A (I • x) u (I • v) = -A (I • x) (I • u) v :=
+    LinearMap.BilinForm.apply_I_smul_right (B := (A (I • x)).toBilinForm) (hA (I • x))
+  rw [hsymm, hB, hB, hAsymm x v u, hAsymm (I • x) (I • v) u, hAI]
   ring
 
 /-- The complex bilinear map `B` is symmetric exactly when the cyclic sum of `A(x, i y, z)` over
@@ -162,15 +126,19 @@ theorem forall_apply_comm_iff_cyclic_sum_eq_zero (hsymm : ∀ u v, G u v = G v u
     (hB : ∀ x u v, G u (B x v) = (A x u v + A (I • x) (I • u) v) / 2) :
     (∀ x v, B x v = B v x) ↔
       ∀ x y z, A x (I • y) z + A y (I • z) x + A z (I • x) y = 0 := by
-  have hAI := fun x ↦ apply_I_smul_right (hA x)
+  have hGI : ∀ u v, G u (I • v) = -G (I • u) v :=
+    LinearMap.BilinForm.apply_I_smul_right (B := G.toBilinForm) hI
+  have hAI (x : E) : ∀ u v, A x u (I • v) = -A x (I • u) v :=
+    LinearMap.BilinForm.apply_I_smul_right (B := (A x).toBilinForm) (hA x)
   constructor
   · intro h x y z
     simp only [← apply_apply_left_add_apply_apply_right hsymm hAsymm hA hB, map_smul]
     rw [h z x, h y x, h z y, hsymm (I • B x y) z, hsymm (I • B y z) x, hsymm (I • B x z) y,
-      apply_I_smul_right hI, apply_I_smul_right hI, apply_I_smul_right hI]
+      hGI, hGI, hGI]
     ring
   · intro h x v
-    refine eq_of_forall_apply_eq hpos fun u ↦ ?_
+    refine LinearMap.BilinForm.eq_of_forall_apply_eq_of_pos (B := G.toBilinForm) hpos fun u ↦ ?_
+    simp only [toBilinForm_apply]
     rw [hB, hB]
     have h₁ := h x (I • u) v
     have h₂ := h (I • x) (I • u) (I • v)

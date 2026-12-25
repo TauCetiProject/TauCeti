@@ -149,8 +149,7 @@ theorem hermitianMatrix_stretchedMetric (p : stretchedDomain) {z : ℂ × ℂ}
   ext j k
   rw [hermitianMatrix_apply, coordinateForm_stretchedMetric p hz, stretchedForm_apply,
     stretchedForm_apply]
-  fin_cases j <;> fin_cases k <;> apply Complex.ext <;> simp
-  ring
+  fin_cases j <;> fin_cases k <;> apply Complex.ext <;> simp [two_mul, add_assoc]
 
 /-- The exterior derivative of the fundamental form does not vanish at the origin. -/
 theorem mextDeriv_fundamentalForm_stretchedMetric_ne_zero :
