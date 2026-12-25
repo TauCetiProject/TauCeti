@@ -39,10 +39,47 @@ theorem weightedNormSq_def [ENorm E] (α β : ℝ) (g : ℝ → E) :
     weightedNormSq α β g = ∫⁻ x, ‖g x‖ₑ ^ 2 ∂jacobiMeasure α β :=
   (rfl)
 
-/-- The squared weighted norm depends only on the values of the function on `(-1, 1)`. -/
-theorem weightedNormSq_congr [ENorm E] {g h : ℝ → E} (H : EqOn g h (Ioo (-1) 1)) :
+/-- The squared weighted norm depends only on the almost-everywhere class. -/
+theorem weightedNormSq_congr [ENorm E] {g h : ℝ → E} (H : g =ᵐ[jacobiMeasure α β] h) :
     weightedNormSq α β g = weightedNormSq α β h :=
-  lintegral_congr_ae ((ae_mem_Ioo_jacobiMeasure α β).mono fun x hx ↦ by simp only [H hx])
+  lintegral_congr_ae (H.mono fun x hx ↦ by simp only [hx])
+
+/-- Only values on the open interval contribute to the squared weighted norm. -/
+theorem weightedNormSq_congr_of_eqOn [ENorm E] {g h : ℝ → E} (H : EqOn g h (Ioo (-1) 1)) :
+    weightedNormSq α β g = weightedNormSq α β h :=
+  weightedNormSq_congr ((ae_mem_Ioo_jacobiMeasure α β).mono fun _ hx ↦ H hx)
+
+/-- The zero function has zero squared weighted norm. -/
+@[simp] theorem weightedNormSq_zero [SeminormedAddGroup E] :
+    weightedNormSq α β (0 : ℝ → E) = 0 := by
+  simp [weightedNormSq]
+
+/-- Negation preserves the squared weighted norm. -/
+@[simp] theorem weightedNormSq_neg [SeminormedAddGroup E] (g : ℝ → E) :
+    weightedNormSq α β (-g) = weightedNormSq α β g := by
+  simp [weightedNormSq]
+
+/-- Squared weighted distance is symmetric. -/
+theorem weightedNormSq_sub_comm [SeminormedAddGroup E] (g h : ℝ → E) :
+    weightedNormSq α β (g - h) = weightedNormSq α β (h - g) := by
+  rw [← neg_sub, weightedNormSq_neg]
+
+/-- Scaling a function scales its squared weighted norm by the squared scalar norm. -/
+theorem weightedNormSq_const_smul {𝕜 : Type*} [SeminormedRing 𝕜] [ENorm E] [SMul 𝕜 E]
+    [ENormSMulClass 𝕜 E] (c : 𝕜) (g : ℝ → E) :
+    weightedNormSq α β (c • g) = ‖c‖ₑ ^ 2 * weightedNormSq α β g := by
+  simp only [weightedNormSq, Pi.smul_apply, eNorm_smul, mul_pow]
+  exact lintegral_const_mul' _ _ (by finiteness)
+
+/-- The squared weighted norm of a sum is at most twice the sum of the squared norms. -/
+theorem weightedNormSq_add_le [SeminormedAddGroup E] {g : ℝ → E}
+    (hg : AEStronglyMeasurable g (jacobiMeasure α β)) (h : ℝ → E) :
+    weightedNormSq α β (g + h) ≤ 2 * (weightedNormSq α β g + weightedNormSq α β h) := by
+  unfold weightedNormSq
+  rw [← lintegral_add_left' (hg.eNorm.pow_const 2), ← lintegral_const_mul' _ _ (by finiteness)]
+  refine lintegral_mono fun x ↦ (pow_le_pow_left (eNorm_add_le (g x) (h x)) 2).trans ?_
+  simp only [eNorm_eq_nnNorm]
+  exact_mod_cast add_sq_le (a := ‖g x‖₊) (b := ‖h x‖₊)
 
 /-- For a square integrable function the squared weighted norm is the integral of `‖g‖²`. -/
 theorem weightedNormSq_eq_ofReal_integral [SeminormedAddGroup E] {g : ℝ → E}

@@ -45,10 +45,7 @@ private lemma hasDerivAt_stirling_term {f : 𝕜 → F} {q : 𝕜} {j l : ℕ}
     HasDerivAt (fun z ↦ Nat.stirlingSecond j l • (z ^ l • iteratedDeriv l f z))
       (Nat.stirlingSecond j l • (q ^ l • iteratedDeriv (l + 1) f q +
         ((l : 𝕜) * q ^ (l - 1)) • iteratedDeriv l f q)) q := by
-  have hd : HasDerivAt (iteratedDeriv l f) (iteratedDeriv (l + 1) f q) q := by
-    simpa only [iteratedDerivWithin_univ] using
-      (contDiffWithinAt_univ.mpr hf).hasDerivAt_iteratedDerivWithin
-        (by exact_mod_cast Nat.lt_succ_of_le hl) Filter.univ_mem
+  have hd := hf.hasDerivAt_iteratedDeriv (k := l) (by exact_mod_cast Nat.lt_succ_of_le hl)
   simpa only [Nat.cast_smul_eq_nsmul] using
     ((hasDerivAt_pow l q).fun_smul hd).fun_const_smul (Nat.stirlingSecond j l : 𝕜)
 

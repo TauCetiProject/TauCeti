@@ -40,6 +40,10 @@ inequality for functions orthogonal to the first `n` Jacobi polynomials.
   derivative of a Jacobi polynomial.
 * `Polynomial.mul_integral_sq_jacobiMeasure_le`: the Poincaré inequality.
 
+* `Polynomial.memLp_of_memLp_iterated` propagates square integrability down a derivative chain.
+* `Polynomial.integral_mul_eval_eq_zero_iterated` propagates orthogonality up the chain.
+* `Polynomial.prod_mul_integral_sq_le` iterates the inequality between two derivative orders.
+
 ## References
 
 * J. Shen, T. Tang and L.-L. Wang, *Spectral Methods: Algorithms, Analysis and Applications*,
@@ -281,5 +285,58 @@ theorem mul_integral_sq_jacobiMeasure_le (hα : -1 < α) (hβ : -1 < β)
       (by linarith [n.cast_nonneg (α := ℝ)] : (0 : ℝ) ≤ k + n + α + β + 1)]
   refine (mul_le_mul_of_nonneg_right hle (by positivity)).trans_eq ?_
   field_simp
+
+variable {N : ℕ}
+
+/-- If the derivative chain starts orthogonal to polynomials of degree at most `N` and its
+last term is square integrable for the shifted measure, then for `j ≤ m`, `D j` is orthogonal
+to every polynomial `q` with `q.natDegree + j ≤ N` for the corresponding shifted measure. -/
+theorem integral_mul_eval_eq_zero_iterated (hα : -1 < α) (hβ : -1 < β) {D : ℕ → ℝ → ℝ}
+    {m : ℕ} (hD : ∀ j < m, ∀ x ∈ Ioo (-1 : ℝ) 1, HasDerivAt (D j) (D (j + 1) x) x)
+    (hm : MemLp (D m) 2 (jacobiMeasure (α + m) (β + m)))
+    (h0 : ∀ q : ℝ[X], q.natDegree ≤ N → ∫ x, D 0 x * q.eval x ∂jacobiMeasure α β = 0)
+    {j : ℕ} (hj : j ≤ m) {q : ℝ[X]} (hq : q.natDegree + j ≤ N) :
+    ∫ x, D j x * q.eval x ∂jacobiMeasure (α + j) (β + j) = 0 := by
+  induction j generalizing q with
+  | zero => simpa using h0 q hq
+  | succ j ih =>
+    have := j.cast_nonneg (α := ℝ)
+    have hL := memLp_of_memLp_iterated hα hβ hD hm hj
+    simp only [Nat.cast_add_one, ← add_assoc] at hL ⊢
+    rw [integral_mul_eval_jacobiMeasure_add_one_add_one (by linarith) (by linarith) (hD j hj) hL]
+    refine ih (by omega) ?_
+    refine (add_le_add_left ((natDegree_sub_le _ _).trans
+      (max_le (c := q.natDegree + 1) ?_ ?_)) j).trans (by omega)
+    · exact (natDegree_mul_le_of_le (m := 1) (by compute_degree) le_rfl).trans (by omega)
+    · rcases eq_or_ne q.natDegree 0 with h | h
+      · simp [derivative_of_natDegree_zero h]
+      · exact (natDegree_mul_le_of_le (m := 2) (by compute_degree)
+          (natDegree_derivative_le q)).trans (by omega)
+
+/-- The Poincaré inequality, iterated from the order `l` to the order `k`. -/
+theorem prod_mul_integral_sq_le (hα : -1 < α) (hβ : -1 < β) {D : ℕ → ℝ → ℝ}
+    {m : ℕ} (hD : ∀ j < m, ∀ x ∈ Ioo (-1 : ℝ) 1, HasDerivAt (D j) (D (j + 1) x) x)
+    (hm : MemLp (D m) 2 (jacobiMeasure (α + m) (β + m)))
+    (h0 : ∀ q : ℝ[X], q.natDegree ≤ N → ∫ x, D 0 x * q.eval x ∂jacobiMeasure α β = 0)
+    (hmN : m ≤ N + 1) {l k : ℕ} (hlk : l ≤ k) (hk : k ≤ m) :
+    (∏ j ∈ Finset.Ico l k, ((N + 1 - j : ℝ) * (N + α + β + 2 + j))) *
+        ∫ x, D l x ^ 2 ∂jacobiMeasure (α + l) (β + l) ≤
+      ∫ x, D k x ^ 2 ∂jacobiMeasure (α + k) (β + k) := by
+  induction k, hlk using Nat.le_induction with
+  | base => simp
+  | succ k hlk ih =>
+    have hkN : k ≤ N := by omega
+    have hkN' : (k : ℝ) ≤ N := by exact_mod_cast hkN
+    have := k.cast_nonneg (α := ℝ)
+    have hL := memLp_of_memLp_iterated hα hβ hD hm hk
+    simp only [Nat.cast_add_one, ← add_assoc] at hL ⊢
+    have h := mul_integral_sq_jacobiMeasure_le (n := N + 1 - k) (by linarith) (by linarith)
+      (hD k hk) hL fun i hi ↦ integral_mul_eval_eq_zero_iterated hα hβ hD hm h0 (by omega)
+        (by have := natDegree_jacobi_le (α + k) (β + k) i; omega)
+    rw [Nat.cast_sub (by omega), Nat.cast_add_one] at h
+    rw [Finset.prod_Ico_succ_top hlk, mul_right_comm]
+    refine (mul_le_mul_of_nonneg_right (ih (by omega))
+      (mul_nonneg (by linarith) (by linarith))).trans ((le_of_eq ?_).trans h)
+    ring
 
 end Polynomial

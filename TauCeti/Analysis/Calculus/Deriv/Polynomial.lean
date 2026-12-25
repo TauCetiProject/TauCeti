@@ -32,6 +32,8 @@ partial-fraction expansion of a rational function with a pole of order `m` at `a
 ## Main results
 
 * `Polynomial.iteratedDeriv`: the iterated derivative of a polynomial function.
+* `Polynomial.iteratedDeriv_sub_eval` computes the derivative of a difference with a polynomial
+  at a point of sufficient smoothness.
 * `Polynomial.iteratedDerivWithin`: the same within a set with unique derivatives.
 * `TauCeti.derivWithin_eq_eval_derivative_of_eqOn`: a function agreeing with a polynomial on a
   set with unique derivatives has the polynomial derivative there, including at the endpoints of

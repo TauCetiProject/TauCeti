@@ -40,6 +40,9 @@ Unlike `TauCeti.hardy_deriv_le` on `(0, ∞)`, only absolute continuity on the c
 * `TauCeti.hardy_deriv_Ioc_sharp` and `TauCeti.isLeast_hardy_deriv_Ioc_constant`: the constant is
   best possible for every `a > 0`, as shown by `F(x) = x^β` with `β ↓ 1 - 1/p`.
 
+* `TauCeti.exists_sq_mul_one_sub_rpow_le` bounds growth at an endpoint where the function need
+  not vanish, given a weighted `L²` bound on its derivative.
+
 ## Method
 
 The fundamental theorem of calculus for absolutely continuous functions gives
@@ -235,7 +238,8 @@ theorem isLeast_hardy_deriv_Ioc_constant {p : ℝ} (hp : 1 < p) {a : ℝ} (ha : 
   exact (hC F hF hF0).not_gt hFlt
 
 open Real in
-/-- If `G' ^ 2 * (1 - t) ^ (σ + 1)` has an integrable majorant on `(0, 1)` and `0 < σ`, then
+/-- Let `G` have derivative `G'` on `[0, 1)`.
+If `G' ^ 2 * (1 - t) ^ (σ + 1)` has an integrable majorant on `(0, 1)` and `0 < σ`, then
 `G ^ 2 * (1 - t) ^ σ` is bounded on `[0, 1)`. -/
 theorem exists_sq_mul_one_sub_rpow_le {σ : ℝ} (hσ : 0 < σ) {G G' φ : ℝ → ℝ}
     (hG : ∀ t ∈ Ico (0 : ℝ) 1, HasDerivAt G (G' t) t) (hφ : IntegrableOn φ (Ioo 0 1))

@@ -36,6 +36,9 @@ statements: where `h_k = 0` the polynomial `p_k` vanishes `μ`-almost everywhere
 * `TauCeti.OrthogonalPolynomials.pairing_monic_le`: `⟨monic μ n, monic μ n⟩ ≤ ⟨q, q⟩` for every
   monic `q` of degree `n`; `eq_monic_of_pairing_eq`: equality forces `q = monic μ n` when the
   support of `μ` has at least `n` points.
+* `TauCeti.OrthogonalPolynomials.exists_partialSum_eq_eval` represents the partial sum by
+  a polynomial with orthogonal residual. For an orthogonality measure,
+  `IsOrthogonalityMeasure.eq_of_integral_sub_mul_eval_eq_zero` gives uniqueness.
 * `TauCeti.OrthogonalPolynomials.integral_sub_partialSum_mul_eval_eq_zero`: the residual
   `f - S_n f` is orthogonal to every polynomial of degree at most `n`.
 * `TauCeti.OrthogonalPolynomials.integral_sq_sub_eval_eq_add`: for `q` of degree at most `n`,
@@ -191,7 +194,31 @@ private theorem integral_sub_partialSum_mul_eval_self
     exact integral_mul_eval_eq_zero_of_pairing_self_eq_zero hint h0 f
   · rw [div_mul_cancel₀ _ h0, sub_self]
 
-/-- The partial sum is the evaluation of a polynomial `s` of degree at most `n` whose residual
+/-- For an orthogonality measure and `f ∈ L²(μ)`, two polynomials of degree at most `n` whose
+residuals are orthogonal to all such polynomials coincide. -/
+theorem IsOrthogonalityMeasure.eq_of_integral_sub_mul_eval_eq_zero (hμ : IsOrthogonalityMeasure μ)
+    (hf : MemLp f 2 μ) {p : ℝ[X]} (hp : p.natDegree ≤ n) (hq : q.natDegree ≤ n)
+    (hporth : ∀ r : ℝ[X], r.natDegree ≤ n → ∫ x, (f x - p.eval x) * r.eval x ∂μ = 0)
+    (hqorth : ∀ r : ℝ[X], r.natDegree ≤ n → ∫ x, (f x - q.eval x) * r.eval x ∂μ = 0) :
+    p = q := by
+  have hi (r : ℝ[X]) :
+      Integrable (fun x ↦ (f x - r.eval x) * (p - q).eval x) μ :=
+    (hf.sub (hμ.memLp_eval ENNReal.ofNat_ne_top r)).integrable_mul
+      (hμ.memLp_eval (p := 2) ENNReal.ofNat_ne_top (p - q))
+  by_contra hne
+  refine (hμ.pairing_self_pos (sub_ne_zero.2 hne)).ne' ?_
+  have hd : (p - q).natDegree ≤ n :=
+    (natDegree_sub_le _ _).trans (max_le hp hq)
+  rw [pairing_def, ← sub_zero (0 : ℝ)]
+  nth_rw 1 [← hqorth _ hd]
+  rw [← hporth _ hd, ← integral_sub (hi q) (hi p)]
+  simp only [eval_sub]
+  congr with x
+  ring
+
+/-- For a measure with finite moments, an orthogonal system `p` with squared norms `h_k` and
+`f ∈ L²(μ)`, the partial sum `∑_{k ≤ n} ((∫ f p_k dμ) / h_k) p_k` is the evaluation of a
+polynomial `s` of degree at most `n` whose residual
 `f - s` is orthogonal to every polynomial of degree at most `n`. -/
 theorem exists_partialSum_eq_eval (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ)
     (hp : IsOrthogonal μ p) (hf : MemLp f 2 μ) (n : ℕ) :

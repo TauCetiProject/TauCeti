@@ -28,6 +28,10 @@ Each basis theorem holds over any `RCLike` scalar field and identifies every bas
 everywhere. The norm sequence includes the total mass at `n = 0`, so the construction also
 applies when `α + β = -1`, including the Chebyshev parameters `α = β = -1/2`.
 
+`Polynomial.hasSum_sq_integral_mul_of_orthogonal_jacobiMeasure` gives Parseval's identity
+for the general family, and `Polynomial.hasSum_sq_integral_mul_jacobi` specializes it to
+Jacobi polynomials.
+
 The construction follows `Polynomial.exists_hilbertBasis_laguerreMeasure` and
 `Polynomial.exists_hilbertBasis_laguerreFunction`: it specializes
 `TauCeti.hilbertBasisOfWeightedMeasure` and `TauCeti.hilbertBasisOfOrthogonalSystem`, with
@@ -108,20 +112,36 @@ theorem exists_hilbertBasis_jacobiFunction (hα : -1 < α) (hβ : -1 < β) :
   exact ⟨hilbertBasisOfOrthogonalSystem _ _ _ hw hm hc horth hmem hcomplete,
     coeFn_hilbertBasisOfOrthogonalSystem _ _ _ hw hm hc horth hmem hcomplete⟩
 
-/-- Parseval's identity for the Jacobi polynomials, as a sum of squared integrals. -/
-theorem hasSum_sq_integral_mul_jacobi {g : ℝ → ℝ} (hα : -1 < α) (hβ : -1 < β)
+/-- Parseval's identity for an orthogonal family of degree-`n` polynomials with positive
+squared norms `c n` for the Jacobi measure. -/
+theorem hasSum_sq_integral_mul_of_orthogonal_jacobiMeasure {g : ℝ → ℝ}
+    (hα : -1 < α) (hβ : -1 < β) (p : ℕ → ℝ[X]) {c : ℕ → ℝ}
+    (hdeg : ∀ n, (p n).degree = n) (hc : ∀ n, 0 < c n)
+    (horth : ∀ m n, (∫ x, (p m).eval x * (p n).eval x ∂jacobiMeasure α β) =
+      if m = n then c n else 0)
     (hg : MemLp g 2 (jacobiMeasure α β)) :
-    HasSum (fun n ↦ (∫ x, g x * (jacobi α β n).eval x ∂jacobiMeasure α β) ^ 2 /
-      jacobiNormSq α β n) (∫ x, g x ^ 2 ∂jacobiMeasure α β) := by
-  obtain ⟨b, hb⟩ := exists_hilbertBasis_jacobiMeasure (𝕜 := ℝ) hα hβ
+    HasSum (fun n ↦ (∫ x, g x * (p n).eval x ∂jacobiMeasure α β) ^ 2 /
+      c n) (∫ x, g x ^ 2 ∂jacobiMeasure α β) := by
+  obtain ⟨b, hb⟩ := exists_hilbertBasis_jacobiMeasure_of_orthogonal
+    (𝕜 := ℝ) hα hβ p hdeg hc horth
   have h := b.hasSum_norm_inner_sq (hg.toLp g)
   rw [L2.norm_sq_eq_integral_sq_of_ae_eq hg.coeFn_toLp] at h
   refine h.congr_fun fun n ↦ ?_
-  have hn := (jacobiNormSq_pos hα hβ n).le
+  have hn := (hc n).le
   have : inner ℝ (b n) (hg.toLp g) =
-      (∫ x, g x * (jacobi α β n).eval x ∂jacobiMeasure α β) / √(jacobiNormSq α β n) := by
+      (∫ x, g x * (p n).eval x ∂jacobiMeasure α β) / √(c n) := by
     rw [real_inner_comm, L2.toLp_inner_of_ae_eq hg (hb n), ← integral_div]
     simp [mul_div_assoc, mul_comm]
   rw [this, norm_eq_abs, sq_abs, div_pow, sq_sqrt hn]
+
+/-- For `g ∈ L²(jacobiMeasure α β)`, Parseval's identity reads
+`∑ₙ (∫ g Pₙ)² / hₙ = ∫ g²` with `hₙ = jacobiNormSq α β n`. -/
+theorem hasSum_sq_integral_mul_jacobi {g : ℝ → ℝ} (hα : -1 < α) (hβ : -1 < β)
+    (hg : MemLp g 2 (jacobiMeasure α β)) :
+    HasSum (fun n ↦ (∫ x, g x * (jacobi α β n).eval x ∂jacobiMeasure α β) ^ 2 /
+      jacobiNormSq α β n) (∫ x, g x ^ 2 ∂jacobiMeasure α β) :=
+  hasSum_sq_integral_mul_of_orthogonal_jacobiMeasure hα hβ (jacobi α β)
+    (degree_jacobi_real (by linarith)) (jacobiNormSq_pos hα hβ)
+    (integral_jacobi_mul_jacobi_jacobiMeasure hα hβ) hg
 
 end Polynomial

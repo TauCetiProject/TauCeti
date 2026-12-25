@@ -38,6 +38,7 @@ the orthogonality of `u - p` to its derivatives and iterates the Poincaré inequ
 
 * `TauCeti.IsWeightedProjection.eq`, `TauCeti.existsUnique_isWeightedProjection`: a square
   integrable function has exactly one weighted projection.
+* `TauCeti.IsWeightedProjection.weightedNormSq_sub_le` gives the best-approximation property.
 * `TauCeti.IsWeightedProjection.prod_mul_weightedNormSq_iteratedDeriv_le`: the error bound with
   explicit factors.
 * `TauCeti.IsWeightedProjection.pow_mul_weightedNormSq_iteratedDeriv_le`,
@@ -90,25 +91,29 @@ theorem IsWeightedProjection.integral_eq_zero (h : IsWeightedProjection α β N 
     (hq : q.natDegree ≤ N) : ∫ x, (u x - p.eval x) * q.eval x ∂jacobiMeasure α β = 0 :=
   h.2 q hq
 
+/-- Almost-everywhere equal inputs have the same weighted projections. -/
+theorem IsWeightedProjection.congr (hp : IsWeightedProjection α β N u p) {v : ℝ → ℝ}
+    (h : u =ᵐ[jacobiMeasure α β] v) : IsWeightedProjection α β N v p := by
+  refine ⟨hp.natDegree_le, fun q hq ↦ ?_⟩
+  rw [← hp.integral_eq_zero hq]
+  exact integral_congr_ae (h.mono fun x hx ↦ by simp only [hx])
+
+/-- Only the values on the open interval matter for the projection. -/
+theorem IsWeightedProjection.congr_of_eqOn (hp : IsWeightedProjection α β N u p) {v : ℝ → ℝ}
+    (h : EqOn u v (Ioo (-1) 1)) : IsWeightedProjection α β N v p :=
+  hp.congr ((ae_mem_Ioo_jacobiMeasure α β).mono fun _ hx ↦ h hx)
+
+/-- Every polynomial of degree at most `N` is its own weighted projection. -/
+theorem isWeightedProjection_eval (hp : p.natDegree ≤ N) :
+    IsWeightedProjection α β N (fun x ↦ p.eval x) p :=
+  ⟨hp, fun _ _ ↦ by simp⟩
+
 /-- A square integrable function has at most one weighted projection of each degree. -/
 theorem IsWeightedProjection.eq (hα : -1 < α) (hβ : -1 < β) (hu : MemLp u 2 (jacobiMeasure α β))
     (hp : IsWeightedProjection α β N u p) {q : ℝ[X]} (hq : IsWeightedProjection α β N u q) :
-    p = q := by
-  have hμ := isOrthogonalityMeasure_jacobiMeasure hα hβ
-  have hi (r : ℝ[X]) :
-      Integrable (fun x ↦ (u x - r.eval x) * (p - q).eval x) (jacobiMeasure α β) :=
-    (hu.sub (hμ.memLp_eval ENNReal.ofNat_ne_top r)).integrable_mul
-      (hμ.memLp_eval (p := 2) ENNReal.ofNat_ne_top (p - q))
-  by_contra hne
-  refine (hμ.pairing_self_pos (sub_ne_zero.2 hne)).ne' ?_
-  have hd : (p - q).natDegree ≤ N :=
-    (natDegree_sub_le _ _).trans (max_le hp.natDegree_le hq.natDegree_le)
-  rw [pairing_def, ← sub_zero (0 : ℝ)]
-  nth_rw 1 [← hq.integral_eq_zero hd]
-  rw [← hp.integral_eq_zero hd, ← integral_sub (hi q) (hi p)]
-  simp only [eval_sub]
-  congr with x
-  ring
+    p = q :=
+  (isOrthogonalityMeasure_jacobiMeasure hα hβ).eq_of_integral_sub_mul_eval_eq_zero
+    hu hp.natDegree_le hq.natDegree_le hp.2 hq.2
 
 /-- A square integrable function has exactly one weighted projection of each degree. -/
 theorem existsUnique_isWeightedProjection (hα : -1 < α) (hβ : -1 < β)
@@ -117,71 +122,26 @@ theorem existsUnique_isWeightedProjection (hα : -1 < α) (hβ : -1 < β)
     (isOrthogonalityMeasure_jacobiMeasure hα hβ).integrable_pow (isOrthogonal_jacobi hα hβ) hu N
   exact existsUnique_of_exists_of_unique ⟨p, hp, horth⟩ fun _ _ h₁ h₂ ↦ h₁.eq hα hβ hu h₂
 
+/-- The weighted projection minimizes squared error among polynomials of degree at most `N`. -/
+theorem IsWeightedProjection.weightedNormSq_sub_le (hp : IsWeightedProjection α β N u p)
+    (hα : -1 < α) (hβ : -1 < β) (hu : MemLp u 2 (jacobiMeasure α β))
+    {q : ℝ[X]} (hq : q.natDegree ≤ N) :
+    weightedNormSq α β (fun x ↦ u x - p.eval x) ≤
+      weightedNormSq α β (fun x ↦ u x - q.eval x) := by
+  have hμ := isOrthogonalityMeasure_jacobiMeasure hα hβ
+  obtain ⟨s, hs, heval, horth⟩ := exists_partialSum_eq_eval hμ.integrable_pow
+    (isOrthogonal_jacobi hα hβ) hu N
+  have heq : p = s := hp.eq hα hβ hu ⟨hs, horth⟩
+  have h := integral_sq_sub_partialSum_le hμ.integrable_pow (isOrthogonal_jacobi hα hβ)
+    hu.aestronglyMeasurable hq
+  simp_rw [heval, ← heq] at h
+  have hmem (r : ℝ[X]) : MemLp (fun x ↦ u x - r.eval x) 2 (jacobiMeasure α β) :=
+    hu.sub (hμ.memLp_eval ENNReal.ofNat_ne_top r)
+  rw [weightedNormSq_eq_ofReal_integral (hmem p), weightedNormSq_eq_ofReal_integral (hmem q)]
+  simp only [Real.norm_eq_abs, sq_abs]
+  exact ENNReal.ofReal_le_ofReal h
+
 /-! ### The error estimate -/
-
-/-- If the derivative chain starts orthogonal to polynomials of degree at most `N` and its
-last term is square integrable for the shifted measure, then for `j ≤ m`, `D j` is orthogonal
-to every polynomial `q` with `q.natDegree + j ≤ N` for the corresponding shifted measure. -/
-private theorem integral_mul_eval_eq_zero_iterated (hα : -1 < α) (hβ : -1 < β) {D : ℕ → ℝ → ℝ}
-    {m : ℕ} (hD : ∀ j < m, ∀ x ∈ Ioo (-1 : ℝ) 1, HasDerivAt (D j) (D (j + 1) x) x)
-    (hm : MemLp (D m) 2 (jacobiMeasure (α + m) (β + m)))
-    (h0 : ∀ q : ℝ[X], q.natDegree ≤ N → ∫ x, D 0 x * q.eval x ∂jacobiMeasure α β = 0)
-    {j : ℕ} (hj : j ≤ m) {q : ℝ[X]} (hq : q.natDegree + j ≤ N) :
-    ∫ x, D j x * q.eval x ∂jacobiMeasure (α + j) (β + j) = 0 := by
-  induction j generalizing q with
-  | zero => simpa using h0 q hq
-  | succ j ih =>
-    have := j.cast_nonneg (α := ℝ)
-    have hL := memLp_of_memLp_iterated hα hβ hD hm hj
-    simp only [Nat.cast_add_one, ← add_assoc] at hL ⊢
-    rw [integral_mul_eval_jacobiMeasure_add_one_add_one (by linarith) (by linarith) (hD j hj) hL]
-    refine ih (by omega) ?_
-    refine (add_le_add_left ((natDegree_sub_le _ _).trans
-      (max_le (c := q.natDegree + 1) ?_ ?_)) j).trans (by omega)
-    · exact (natDegree_mul_le_of_le (m := 1) (by compute_degree) le_rfl).trans (by omega)
-    · rcases eq_or_ne q.natDegree 0 with h | h
-      · simp [derivative_of_natDegree_zero h]
-      · exact (natDegree_mul_le_of_le (m := 2) (by compute_degree)
-          (natDegree_derivative_le q)).trans (by omega)
-
-/-- The Poincaré inequality, iterated from the order `l` to the order `k`. -/
-private theorem prod_mul_integral_sq_le (hα : -1 < α) (hβ : -1 < β) {D : ℕ → ℝ → ℝ}
-    {m : ℕ} (hD : ∀ j < m, ∀ x ∈ Ioo (-1 : ℝ) 1, HasDerivAt (D j) (D (j + 1) x) x)
-    (hm : MemLp (D m) 2 (jacobiMeasure (α + m) (β + m)))
-    (h0 : ∀ q : ℝ[X], q.natDegree ≤ N → ∫ x, D 0 x * q.eval x ∂jacobiMeasure α β = 0)
-    (hmN : m ≤ N + 1) {l k : ℕ} (hlk : l ≤ k) (hk : k ≤ m) :
-    (∏ j ∈ Finset.Ico l k, ((N + 1 - j : ℝ) * (N + α + β + 2 + j))) *
-        ∫ x, D l x ^ 2 ∂jacobiMeasure (α + l) (β + l) ≤
-      ∫ x, D k x ^ 2 ∂jacobiMeasure (α + k) (β + k) := by
-  induction k, hlk using Nat.le_induction with
-  | base => simp
-  | succ k hlk ih =>
-    have hkN : k ≤ N := by omega
-    have hkN' : (k : ℝ) ≤ N := by exact_mod_cast hkN
-    have := k.cast_nonneg (α := ℝ)
-    have hL := memLp_of_memLp_iterated hα hβ hD hm hk
-    simp only [Nat.cast_add_one, ← add_assoc] at hL ⊢
-    have h := mul_integral_sq_jacobiMeasure_le (n := N + 1 - k) (by linarith) (by linarith)
-      (hD k hk) hL fun i hi ↦ integral_mul_eval_eq_zero_iterated hα hβ hD hm h0 (by omega)
-        (by have := natDegree_jacobi_le (α + k) (β + k) i; omega)
-    rw [Nat.cast_sub (by omega), Nat.cast_add_one] at h
-    rw [Finset.prod_Ico_succ_top hlk, mul_right_comm]
-    refine (mul_le_mul_of_nonneg_right (ih (by omega))
-      (mul_nonneg (by linarith) (by linarith))).trans ((le_of_eq ?_).trans h)
-    ring
-
-/-- If `v = f - q` is orthogonal to the polynomial `q`, then the weighted norm of `v` is at most
-that of `f`. -/
-private theorem integral_sq_le_of_ae_eq_sub_eval {v f : ℝ → ℝ} {q : ℝ[X]}
-    (hv : MemLp v 2 (jacobiMeasure α β)) (hq : MemLp (fun x ↦ q.eval x) 2 (jacobiMeasure α β))
-    (hvq : ∫ x, v x * q.eval x ∂jacobiMeasure α β = 0)
-    (h : v =ᵐ[jacobiMeasure α β] fun x ↦ f x - q.eval x) :
-    ∫ x, v x ^ 2 ∂jacobiMeasure α β ≤ ∫ x, f x ^ 2 ∂jacobiMeasure α β := by
-  have hsum := hv.integral_add_sq hq
-  rw [hvq, mul_zero, add_zero] at hsum
-  rw [integral_congr_ae (g := fun x ↦ f x ^ 2)
-    (h.mono fun x hx ↦ by simp only [hx, sub_add_cancel])] at hsum
-  exact (le_add_of_nonneg_right (integral_nonneg fun x ↦ sq_nonneg _)).trans_eq hsum.symm
 
 /-- **Error of the weighted projection, with explicit factors.** Let `p` be the projection of `u`
 onto the polynomials of degree at most `N`. For `l ≤ m ≤ N + 1` the squared norm of the `l`-th
@@ -230,7 +190,9 @@ theorem IsWeightedProjection.prod_mul_weightedNormSq_iteratedDeriv_le (hα : -1 
       omega
     · simp [iterate_derivative_eq_zero (hp.natDegree_le.trans_lt (h ▸ Nat.lt_succ_self N : N < m))]
   -- `∂^m (u - p)` is orthogonal to `∂^m p`, so its norm is at most that of `∂^m u`.
-  have hcontr := integral_sq_le_of_ae_eq_sub_eval hwm hP horth hsub
+  have hcontr := hwm.integral_sq_le_integral_add_sq_of_integral_mul_eq_zero hP horth
+  nth_rw 2 [integral_congr_ae (g := fun x ↦ iteratedDeriv m u x ^ 2)
+    (hsub.mono fun x hx ↦ by simp only [hx, sub_add_cancel])] at hcontr
   rw [weightedNormSq_eq_ofReal_integral hum,
     weightedNormSq_eq_ofReal_integral (memLp_of_memLp_iterated hα hβ hD hwm hlm),
     ← ENNReal.ofReal_mul (Finset.prod_nonneg fun j hj ↦ ?_)]
