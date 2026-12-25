@@ -75,7 +75,7 @@ private def pushforwardIsoBiproduct {I : Type u} [Finite I]
     (Scheme.Hom.pushforwardTensorPullbackIso f (𝟙_ X.Modules)
       ((InvertibleSheaf.toFiniteLocallyFree Y).obj L)).symm ≪≫
     whiskerRightIso (eqToIso (pushforward_obj_obj f _).symm ≪≫
-      (Scheme.Modules.isFiniteLocallyFree Y).ι.mapIso e) L.obj ≪≫
+      (Scheme.Modules.isFiniteLocallyFree Y).ι.mapIso e ≪≫ eqToIso (free_obj Y I)) L.obj ≪≫
     β_ _ _ ≪≫ (L.obj.biproductConstIsoTensorFree (R := Y.sheaf) I).symm
 
 /-- **The norm of a pullback along a morphism with free direct image.** If `f : X ⟶ Y` is finite
@@ -87,7 +87,8 @@ theorem norm_pullback_of_iso_free {I : Type u} [Finite I]
   have := Fintype.ofFinite I
   obtain ⟨L, rfl⟩ := mk_surjective c
   rw [pullback_mk, norm_mk_eq_div,
-    mk_det_of_iso_biproduct _ (pushforwardIsoBiproduct f e L (Iso.refl _)),
+    mk_det_of_iso_biproduct _ (pushforwardIsoBiproduct f e L
+      (eqToIso (InvertibleSheaf.pullback_obj_obj f L))),
     mk_det_of_iso_biproduct _ (pushforwardIsoBiproduct f e (InvertibleSheaf.trivial Y)
       (InvertibleSheaf.trivialObjIsoUnit X ≪≫ (Scheme.Modules.pullbackObjUnitIso f).symm ≪≫
         (Scheme.Modules.pullback f).mapIso (InvertibleSheaf.trivialObjIsoUnit Y).symm))]
