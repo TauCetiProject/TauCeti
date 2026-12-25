@@ -9,13 +9,14 @@ public import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Existence
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
 import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
+import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # Conjugacy of maximal tori
 
-Over an algebraically closed field `k` of characteristic zero, any two maximal tori of an affine
-group `G` of finite type are conjugate by a rational point (Milne, Theorem 17.10). The group may
-be disconnected; it is automatically reduced, by Cartier's theorem. Applied to a closed subgroup
+Over an algebraically closed field `k`, any two maximal tori of an affine group `G` of finite type
+are conjugate by a rational point (Milne, Theorem 17.10). The group may be disconnected and
+nonreduced. Applied to a closed subgroup
 `B` of `G`, which is again such a group, this says that two maximal tori of `G` contained in `B`
 are conjugate by a rational point of `B`.
 
@@ -23,7 +24,7 @@ The argument is Milne's. A maximal torus `T` lies in a Borel subgroup `B`
 (`TauCeti.HopfIdeal.IsMaximalTorus.exists_isBorelOverAlgClosed_le`), any two Borel subgroups are
 conjugate (`TauCeti.HopfIdeal.IsBorelOverAlgClosed.exists_conjugate_eq`), and a maximal torus of
 `G` contained in `B` is a maximal torus of `B` (`TauCeti.HopfIdeal.IsMaximalTorus.map_of_le`).
-The maximal tori of the connected solvable group `B` are conjugate by a rational point of `B`
+The maximal tori of the smooth connected solvable group `B` are conjugate by a rational point of `B`
 (`TauCeti.HopfIdeal.IsMaximalTorus.exists_eq_conjugate`).
 
 Conjugacy inside a closed subgroup is transported back to `G` by
@@ -72,7 +73,7 @@ namespace TauCeti.HopfIdeal
 
 universe u
 
-variable {k : Type u} [Field k] [IsAlgClosed k] [CharZero k]
+variable {k : Type u} [Field k] [IsAlgClosed k]
 variable {H : FiniteTypeCommHopfAlgCat.{u, u} k} {B C I J : HopfIdeal k H}
 
 omit [IsAlgClosed k] in
@@ -86,14 +87,16 @@ private theorem IsBorelOverAlgClosed.exists_conjugate_eq_of_isMaximalTorus
   have hB' := ((isBorelOverAlgClosed_iff k H B).mp hB).2.prop
   have := geometricallyConnectedCommHopfAlgProperty.connectedSpace hB'.geometricallyConnected
   have := hB'.geometricallySolvable.isSolvable
+  have : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H B) :=
+    (smoothCommHopfAlgProperty_iff _).mp hB'.smooth
+  have : IsReduced (FiniteTypeCommHopfAlgCat.quotient H B) := isReduced_of_smooth k _
   obtain ⟨b, -, hb⟩ := (hI.map_of_le hBI).exists_eq_conjugate (hJ.map_of_le hBJ)
   exact (exists_mem_quotientPointsSubgroup_conjugate_eq_of_map hBI hBJ ⟨b, hb.symm⟩).imp
     fun _ h ↦ h.2
 
-/-- **Conjugacy of maximal tori** (Milne, Theorem 17.10). Over an algebraically closed field of
-characteristic zero, any two maximal tori of an affine group of finite type are conjugate by a
-rational point. The group need not be connected; it is automatically reduced, by Cartier's
-theorem. -/
+/-- **Conjugacy of maximal tori** (Milne, Theorem 17.10). Over an algebraically closed field,
+any two maximal tori of an affine group of finite type are conjugate by a rational point. The group
+need not be connected or reduced. -/
 theorem IsMaximalTorus.exists_conjugate_eq (hI : IsMaximalTorus k H.obj I)
     (hJ : IsMaximalTorus k H.obj J) : ∃ g : WithConv (H →ₐ[k] k), I.conjugate g = J := by
   obtain ⟨B, hBI, hB⟩ := hI.exists_isBorelOverAlgClosed_le
@@ -105,7 +108,7 @@ theorem IsMaximalTorus.exists_conjugate_eq (hI : IsMaximalTorus k H.obj I)
   exact ⟨g * b, by rw [conjugate_mul, hb, conjugate_conjugate_inv]⟩
 
 /-- **Maximal tori in a closed subgroup are conjugate by one of its points.** Over an
-algebraically closed field of characteristic zero, two maximal tori of `G` contained in a closed
+algebraically closed field, two maximal tori of `G` contained in a closed
 subgroup `B`, for example a Borel subgroup, are conjugate by a rational point of `B`. In Hopf ideal
 order, `B ≤ I` says that the subgroup cut out by `B` contains the torus cut out by `I`. -/
 theorem IsMaximalTorus.exists_mem_quotientPointsSubgroup_conjugate_eq
@@ -116,7 +119,7 @@ theorem IsMaximalTorus.exists_mem_quotientPointsSubgroup_conjugate_eq
     ((hI.map_of_le hBI).exists_conjugate_eq (hJ.map_of_le hBJ))
 
 /-- **The maximal tori are exactly the conjugates of any one of them.** Over an algebraically
-closed field of characteristic zero, once `I` cuts out a maximal torus of an affine group of finite
+closed field, once `I` cuts out a maximal torus of an affine group of finite
 type, a Hopf ideal cuts out a maximal torus exactly when it is a conjugate of `I` by a rational
 point. -/
 theorem IsMaximalTorus.isMaximalTorus_iff_exists_eq_conjugate (hI : IsMaximalTorus k H.obj I)
@@ -127,7 +130,7 @@ theorem IsMaximalTorus.isMaximalTorus_iff_exists_eq_conjugate (hI : IsMaximalTor
 
 omit [IsAlgClosed k] in
 /-- **The normalizer of a maximal torus permutes transitively the Borel subgroups containing it.**
-Over an algebraically closed field of characteristic zero, let `I` cut out a maximal torus `T` and
+Over an algebraically closed field, let `I` cut out a maximal torus `T` and
 let `B` and `C` be Borel subgroups containing `T`. Then there exists a rational point `n` of the
 normalizer of `T`, that is, a point fixing `I` under conjugation, with `n B n⁻¹ = C`. -/
 theorem IsMaximalTorus.exists_mem_stabilizer_conjugate_eq (hI : IsMaximalTorus k H.obj I)
@@ -144,7 +147,7 @@ theorem IsMaximalTorus.exists_mem_stabilizer_conjugate_eq (hI : IsMaximalTorus k
   · rw [conjugate_mul, conjugate_eq_self_of_mem_quotientPointsSubgroup _ hc]
 
 /-- **The normalizer of a maximal torus permutes transitively the fixed cosets.** Over an
-algebraically closed field of characteristic zero, let `I` cut out a maximal torus `T` of `G`, and
+algebraically closed field, let `I` cut out a maximal torus `T` of `G`, and
 let `B` be a closed subgroup, for example a Borel subgroup. The coset `gB(k)` is fixed by `T`
 exactly when `g⁻¹ T g ⊆ B`, which in Hopf ideal order is `B.conjugate g ≤ I`. Any two such cosets
 in `G(k) ⧸ B(k)` are carried onto each other by a rational point of the normalizer of `T`, a point

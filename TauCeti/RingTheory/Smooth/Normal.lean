@@ -25,6 +25,8 @@ closed domains, is normal: locally it is étale over a polynomial ring, and poly
   a normal ring is normal.
 * `RingHom.Smooth.forall_isDomain_and_isIntegrallyClosed`: a smooth algebra over a normal ring is
   normal.
+* `TauCeti.Algebra.Smooth.isIntegrallyClosed`: a smooth domain over an integrally closed domain is
+  integrally closed.
 
 ## References
 
@@ -67,3 +69,13 @@ theorem RingHom.Smooth.forall_isDomain_and_isIntegrallyClosed (hf : f.Smooth)
   obtain ⟨_, _⟩ :=
     (RingHom.isStandardSmooth_algebraMap.mpr hg).forall_isDomain_and_isIntegrallyClosed hR P
   exact ⟨e.toMulEquiv.isDomain _, IsIntegrallyClosed.of_equiv e.symm⟩
+
+/-- **A smooth domain over an integrally closed domain is integrally closed.** This is
+`RingHom.Smooth.forall_isDomain_and_isIntegrallyClosed` for domains. -/
+theorem TauCeti.Algebra.Smooth.isIntegrallyClosed (R S : Type*) [CommRing R] [CommRing S]
+    [Algebra R S] [Algebra.Smooth R S] [IsDomain R] [IsIntegrallyClosed R] [IsDomain S] :
+    IsIntegrallyClosed S :=
+  .of_localization_maximal fun q _ _ ↦
+    ((RingHom.smooth_algebraMap.mpr ‹_›).forall_isDomain_and_isIntegrallyClosed (fun p _ ↦
+      ⟨inferInstance, isIntegrallyClosed_of_isLocalization _ p.primeCompl
+        p.primeCompl_le_nonZeroDivisors⟩) q).2

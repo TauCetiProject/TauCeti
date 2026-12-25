@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Action
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.VectorExtension
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Linearity
 import TauCeti.Algebra.AlgebraicGroup.VectorExtension.Section
@@ -33,6 +34,8 @@ In the `TauCeti.CommHopfAlgCat.IsShortExact` namespace:
 * `conjAct_eq_endOfPoint_kernelComodule`: the points of `E` act on those of `N` through it.
 * `conj_eq_endOfPoint_kernelComodule`: the same, as conjugation in the points of `E`, in the form
   taken by the splitting theorems for vector extensions.
+* `exists_groupLike_conj_eq`: over every commutative ring, a reduced group acts on the kernel `𝔾ₐ`
+  of an extension through a character.
 
 ## References
 
@@ -200,5 +203,50 @@ theorem conj_eq_endOfPoint_kernelComodule (A : CommAlgCat.{u} R) (e : WithConv (
     vectorPointsExtension_rightHom] at hpoint
 
 end Linear
+
+section AdditiveGroup
+
+variable {j : E ⟶ _root_.CommHopfAlgCat.of R (SymmetricAlgebra R R)}
+
+/-- **A reduced group acts on an additive kernel through a character.** Let `1 → 𝔾ₐ → E → D → 1`
+be an extension of affine groups over a commutative ring with `D` reduced. Then there is a character
+`χ` of `D` such that conjugation by a point `e` of `E` multiplies the parameter of a point of `𝔾ₐ`
+by the value of `χ` at the image of `e` in `D`.
+
+No hypothesis on the characteristic is needed. Over a commutative `ℚ`-algebra this is the action
+`kernelComodule` of `D` on the kernel, for which `D` need not be reduced. -/
+theorem exists_groupLike_conj_eq [IsReduced D] (h : IsShortExact p j) :
+    ∃ χ : GroupLike R D, ∀ (A : Type u) [CommRing A] [Algebra R A] (e : WithConv (E →ₐ[R] A))
+      (n : WithConv (SymmetricAlgebra R R →ₐ[R] A)),
+      e * BialgHom.mapDomain j.hom n * e⁻¹ =
+        BialgHom.mapDomain j.hom (AdditiveGroup.gaPointsMulEquiv.symm (.ofAdd
+          (e.ofConv (p.hom χ) * (AdditiveGroup.gaPointsMulEquiv n).toAdd))) := by
+  let s := h.regularVectorSection
+  have hs := h.regularVectorSection_comp
+  -- The classification of actions on `𝔾ₐ` ranges over commutative semirings `A`. An algebra over
+  -- a ring is itself a ring, with the given semiring structure.
+  obtain ⟨χ, hχ, -⟩ := AdditiveGroup.existsUnique_groupLike_mulAut_act_eq_mul_of_naturality
+    (fun A _ _ ↦ letI : CommRing A := (algebraMap R A).commSemiringToCommRing
+      h.quotientPointsAct s hs A)
+    (fun A B _ _ _ _ φ d n ↦ letI : CommRing A := (algebraMap R A).commSemiringToCommRing
+      letI : CommRing B := (algebraMap R B).commSemiringToCommRing
+      h.mapValue_quotientPointsAct s hs A B φ d n)
+  refine ⟨χ, fun A rA _ e n ↦ ?_⟩
+  have hn := hχ A (BialgHom.mapDomain p.hom e) n
+  rw [BialgHom.mapDomain_apply_apply] at hn
+  rw [← hn, MulEquiv.symm_apply_apply]
+  -- The ring structure recovered from the semiring structure gives the same action, by naturality
+  -- along the identity.
+  have hid := @mapValue_quotientPointsAct R _ D E R _ _ _ _ p j h s hs A A
+    (algebraMap R A).commSemiringToCommRing _ rA _ (AlgHom.id R A)
+      (BialgHom.mapDomain p.hom e) n
+  simp only [AlgHom.mapValue_id, MonoidHom.id_apply] at hid
+  rw [hid, quotientPointsAct_mapDomain]
+  obtain ⟨x, rfl⟩ := (AdditiveGroup.tensorPointsMulEquiv R A).surjective n
+  induction x using Multiplicative.rec with | ofAdd x
+  rw [pointsAct_apply, ← h.vectorPointsExtension_inl s hs (CommAlgCat.of R A),
+    ← h.vectorPointsExtension_inl s hs (CommAlgCat.of R A), GroupExtension.inl_conjAct_comm]
+
+end AdditiveGroup
 
 end TauCeti.CommHopfAlgCat.IsShortExact

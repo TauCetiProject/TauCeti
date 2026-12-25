@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.HopfAlgebra.Basic
+public import Mathlib.RingTheory.HopfAlgebra.Primitive
 public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 public import TauCeti.Algebra.Coalgebra.BaseChange
@@ -43,6 +44,8 @@ over `R`. For a finite locally free group `G = Spec H` this is Fargues's identit
   `Ω[H⁄R] ≃ₗ[H] H ⊗[R] ω`.
 * The instances `Module.Finite H Ω[H⁄R]` and `Module.Free H Ω[H⁄R]` when `ω` is finite, respectively
   free, over `R`.
+* `TauCeti.HopfAlgebra.D_eq_zero_iff_cotangentMap_eq_zero_of_isPrimitiveElem`: the differential of a
+  homomorphism to the additive group vanishes exactly when it vanishes at the identity.
 * `TauCeti.HopfAlgebra.fittingIdeal_kaehlerDifferential`: `Fitt_k(Ω[H⁄R]) = Fitt_k(ω) H`.
 
 ## References
@@ -261,6 +264,22 @@ theorem kaehlerDifferentialEquivTensorCotangentSpace_invariantDifferential (x : 
       1 ⊗ₜ cotangentMap R H x := by
   rw [← one_smul H (invariantDifferential R H x),
     ← kaehlerDifferentialEquivTensorCotangentSpace_symm_tmul, LinearEquiv.apply_symm_apply]
+
+/-- The invariant differential of a primitive element, that is, of a homomorphism to the additive
+group, is its differential. -/
+theorem invariantDifferential_of_isPrimitiveElem {x : H}
+    (hx : _root_.Bialgebra.IsPrimitiveElem R x) :
+    invariantDifferential R H x = KaehlerDifferential.D R H x := by
+  simp [invariantDifferential, hx.comul_eq_tmul_add_tmul]
+
+/-- The differential of a primitive element vanishes if and only if it vanishes at the identity. -/
+theorem D_eq_zero_iff_cotangentMap_eq_zero_of_isPrimitiveElem [Module.FaithfullyFlat R H] {x : H}
+    (hx : _root_.Bialgebra.IsPrimitiveElem R x) :
+    KaehlerDifferential.D R H x = 0 ↔ cotangentMap R H x = 0 := by
+  rw [← invariantDifferential_of_isPrimitiveElem hx,
+    ← (kaehlerDifferentialEquivTensorCotangentSpace R H).map_eq_zero_iff,
+    kaehlerDifferentialEquivTensorCotangentSpace_invariantDifferential,
+    Module.FaithfullyFlat.one_tmul_eq_zero_iff]
 
 /-- If the cotangent space at the identity is finite over `R`, the Kähler differentials are
 finite over `H`. -/
