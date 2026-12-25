@@ -21,9 +21,11 @@ generated over `Λ`, then a `Λ_S`-linear map `M_S → N_S` is the same as an FG
 `Hom_{Λ_S}(M_S, N_S) = Hom_Λ(M, N) ⊗[R] C(S, R)`.
 
 In the language of condensed mathematics, `S ↦ M_S` is the relatively discrete condensed module
-`M ⊗[R_disc] R`, and the formula says that the condensed module of maps between two of them is again
-relatively discrete. It is the case of modules in degree `0` over a point of a statement of Fargues
-and Scholze about compact objects of the category of lisse sheaves on `Bun_G`.
+`M ⊗[R_disc] R`, and the formula says that the condensed module of maps from it to `S ↦ N_S` is
+again relatively discrete, if `M` is finitely generated over `Λ`. This is an analogue for modules,
+in degree `0`, of Proposition IX.1.2 of Fargues and Scholze, which concerns maps from a compact
+object of the category of lisse sheaves on `Bun_G`; here `M` need only be finitely generated, not
+perfect.
 
 ## Main definitions
 
@@ -99,18 +101,15 @@ theorem fgContinuousSubmodule_smul_apply (a : fgContinuousSubalgebra R S Λ)
 
 /-- The FG-continuous functions to a `Λ`-module form a module over the ring of those to `Λ`. -/
 instance instModuleFGContinuousSubmodule :
-    Module (fgContinuousSubalgebra R S Λ) (fgContinuousSubmodule R S M) where
-  one_smul _ := by ext; simp
-  mul_smul _ _ _ := by ext; simp [mul_smul]
-  smul_zero _ := by ext; simp
-  smul_add _ _ _ := by ext; simp
-  add_smul _ _ _ := by ext; simp [add_smul]
-  zero_smul _ := by ext; simp
+    Module (fgContinuousSubalgebra R S Λ) (fgContinuousSubmodule R S M) :=
+  Subtype.val_injective.module _ (fgContinuousSubmodule R S M).subtype.toAddMonoidHom
+    fun _ _ ↦ rfl
 
 instance : IsScalarTower R (fgContinuousSubalgebra R S Λ) (fgContinuousSubmodule R S M) where
   smul_assoc _ _ _ := by ext; simp
 
-/-- Restriction along a continuous map is semilinear for the restriction of scalars functions. -/
+/-- Restriction along a continuous map `π : T → S` is semilinear with respect to the restriction
+map `TauCeti.fgContinuousComap R Λ π` on the FG-continuous functions to `Λ`. -/
 theorem fgContinuousSubmoduleComap_smul {T : Type*} [TopologicalSpace T] (π : C(T, S))
     (a : fgContinuousSubalgebra R S Λ) (m : fgContinuousSubmodule R S M) :
     fgContinuousSubmoduleComap R M π (a • m) =

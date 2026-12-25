@@ -244,42 +244,25 @@ theorem isFGContinuous_iff_exists_linearMap [Module.Finite Λ M] :
 variable {N : Type*} [AddCommGroup N] [Module R N] [Module Λ N] [IsScalarTower R Λ N]
   {σ : Representation Λ W N}
 
-/-- For an intertwining map `f`, the pairs `(ρ g, σ g)` lie in the `R`-module of the pairs `(a, b)`
-of endomorphisms with `f ∘ a = b ∘ f`. If a linear map `ψ` is injective on this module and
-`ψ (ρ g, σ g)` is FG-continuous in `g`, then so is `(ρ g, σ g)`. -/
-private theorem fgContinuous_prodMk_of_intertwiningMap (f : ρ.IntertwiningMap σ) {P : Type*}
-    [AddCommGroup P] [Module R P] (ψ : Module.End Λ M × Module.End Λ N →ₗ[R] P)
-    (hψ : ∀ a b, f.toLinearMap ∘ₗ a = b ∘ₗ f.toLinearMap → ψ (a, b) = 0 → a = 0 ∧ b = 0) {C : Set W}
-    (h : FGContinuous R fun g : C ↦ ψ (ρ g, σ g)) : FGContinuous R fun g : C ↦ (ρ g, σ g) := by
-  let E : Submodule R (Module.End Λ M × Module.End Λ N) := LinearMap.eqLocus
-    (LinearMap.compRight R f.toLinearMap ∘ₗ .fst R _ _)
-    (LinearMap.lcomp R N f.toLinearMap ∘ₗ .snd R _ _)
-  have hE (g : W) : (ρ g, σ g) ∈ E := f.isIntertwining' g
-  have hinj : Function.Injective (ψ ∘ₗ E.subtype) := (injective_iff_map_eq_zero _).2
-    fun x hx ↦ Subtype.ext (Prod.ext_iff.2 (hψ _ _ x.property hx))
-  exact ((fgContinuous_comp_iff_of_injective (f := fun g : C ↦ ⟨_, hE g⟩) _ hinj).1 h).map E.subtype
-
 /-- A representation with an injective intertwining map to an FG-continuous representation is
 FG-continuous; in particular FG-continuity passes to subrepresentations. -/
 theorem IsFGContinuous.of_injective (hσ : IsFGContinuous R σ) (f : ρ.IntertwiningMap σ)
     (hf : Function.Injective f) : IsFGContinuous R ρ where
-  fgContinuous_restrict C hC :=
-    (fgContinuous_prodMk_of_intertwiningMap f (.snd R _ _) (fun a b hab hb ↦ by
-      obtain rfl : b = 0 := hb
-      exact ⟨LinearMap.ext fun m ↦ hf (by simpa using LinearMap.congr_fun hab m), rfl⟩)
-      (hσ.fgContinuous_restrict C hC)).map (.fst R _ _)
+  fgContinuous_restrict C hC := by
+    refine (fgContinuous_comp_iff_of_injective (.compRight R f.toLinearMap)
+      hf.injective_linearMapComp_left).1 ?_
+    simpa [LinearMap.lcomp_apply', f.isIntertwining'] using
+      (hσ.fgContinuous_restrict C hC).map (.lcomp R N f.toLinearMap)
 
 /-- A representation that receives a surjective intertwining map from an FG-continuous
 representation is FG-continuous; in particular FG-continuity passes to quotients. -/
 theorem IsFGContinuous.of_surjective (hρ : IsFGContinuous R ρ) (f : ρ.IntertwiningMap σ)
     (hf : Function.Surjective f) : IsFGContinuous R σ where
-  fgContinuous_restrict C hC :=
-    (fgContinuous_prodMk_of_intertwiningMap f (.fst R _ _) (fun a b hab ha ↦ by
-      obtain rfl : a = 0 := ha
-      refine ⟨rfl, LinearMap.ext fun n ↦ ?_⟩
-      obtain ⟨m, rfl⟩ := hf n
-      simpa using (LinearMap.congr_fun hab m).symm)
-      (hρ.fgContinuous_restrict C hC)).map (.snd R _ _)
+  fgContinuous_restrict C hC := by
+    refine (fgContinuous_comp_iff_of_injective (.lcomp R N f.toLinearMap)
+      (LinearMap.lcomp_injective_of_surjective _ hf)).1 ?_
+    simpa [LinearMap.lcomp_apply', f.isIntertwining'] using
+      (hρ.fgContinuous_restrict C hC).map (.compRight R f.toLinearMap)
 
 /-- A subrepresentation of an FG-continuous representation is FG-continuous. -/
 instance [hρ : IsFGContinuous R ρ] (ρ' : Subrepresentation ρ) :
