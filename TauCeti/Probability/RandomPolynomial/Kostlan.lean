@@ -9,12 +9,13 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Analysis.InnerProductSpace.FubiniStudy
+public import TauCeti.Data.List.MonomialWord
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Data.Nat.Choose.Multinomial
 import TauCeti.Analysis.InnerProductSpace.PiL2
-import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
+import TauCeti.LinearAlgebra.Matrix.PosDef.RankOne
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
@@ -24,7 +25,8 @@ A Kostlan polynomial of degree `d` in `m` variables is `X t = ∑ⱼ aⱼ tʲ`, 
 the multi-indices `j` with `|j| = j₁ + ⋯ + jₘ ≤ d`, with independent centred Gaussian coefficients
 `aⱼ` of variance the multinomial coefficient `d! / (j₁! ⋯ jₘ! (d - |j|)!)`. By the multinomial
 theorem its covariance kernel is `E X(s) X(t) = (1 + ⟨s, t⟩)^d`, which is invariant under the
-orthogonal group. This file computes that kernel and the covariances of the value and the
+orthogonal group. The multi-indices of degree at most `d` form the finite type
+`TauCeti.MultiIndex m d`. This file computes that kernel and the covariances of the value and the
 gradient of `X` at a point, which are what the Kac–Rice formula needs for systems of Kostlan
 polynomials (the Shub–Smale theorem).
 
@@ -36,7 +38,6 @@ determinant `(1 + ‖t‖²)^{-(m+1)}`.
 
 ## Main definitions
 
-* `TauCeti.MultiIndex m d`: the multi-indices `j : Fin m → ℕ` with `|j| ≤ d`.
 * `TauCeti.kostlanWeight j`: the multinomial coefficient of `j₁, …, jₘ, d - |j|`.
 * `TauCeti.MultiIndex.monomial j`: the monomial `t ↦ t₁ ^ j₁ ⋯ tₘ ^ jₘ` on `ℝᵐ`.
 * `TauCeti.fubiniStudyMetric t`: the matrix `M(t)`.
@@ -73,10 +74,6 @@ open Finset InnerProductSpace Matrix MeasureTheory ProbabilityTheory
 open scoped RealInnerProductSpace
 
 namespace TauCeti
-
-/-- The multi-indices `j : Fin m → ℕ` of total degree `|j| = j₁ + ⋯ + jₘ ≤ d`, each entry stored
-in `Fin (d + 1)` so that the type is finite. -/
-abbrev MultiIndex (m d : ℕ) : Type := {j : Fin m → Fin (d + 1) // ∑ k, (j k : ℕ) ≤ d}
 
 /-- The Kostlan weight of a multi-index `j` of degree at most `d`: the multinomial coefficient
 `d! / (j₁! ⋯ jₘ! (d - |j|)!)` of the `m + 1` numbers `d - |j|, j₁, …, jₘ`. It is the variance of
@@ -252,22 +249,13 @@ theorem det_fubiniStudyMetric (t : EuclideanSpace ℝ ι) :
 
 /-- The Fubini–Study metric in the affine chart is positive definite. -/
 theorem posDef_fubiniStudyMetric (t : EuclideanSpace ℝ ι) : (fubiniStudyMetric t).PosDef := by
+  have hc : 0 < 1 + ‖t‖ ^ 2 := by positivity
   refine PosDef.smul ?_ (by positivity)
-  refine PosDef.of_dotProduct_mulVec_pos ?_ fun x hx ↦ ?_
-  · refine IsHermitian.ext fun i j ↦ ?_
-    simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, vecMulVec_apply,
-      smul_eq_mul, star_trivial]
-    by_cases h : i = j
-    · subst h; simp
-    · simp [h, Ne.symm h, mul_comm]
-  · have hcs := dotProduct_sq_le_dotProduct_self_mul_dotProduct_self t.ofLp x
-    have hx0 : 0 < x ⬝ᵥ x := lt_of_le_of_ne (dotProduct_self_star_nonneg x)
-      (Ne.symm (dotProduct_self_eq_zero.not.mpr hx))
-    rw [EuclideanSpace.dotProduct_ofLp_self] at hcs
-    simp only [star_trivial, sub_mulVec, smul_mulVec, one_mulVec, vecMulVec_mulVec,
-      dotProduct_sub, dotProduct_smul, smul_eq_mul, op_smul_eq_mul]
-    rw [dotProduct_comm x t.ofLp]
-    nlinarith
+  have hinv : ((1 + ‖t‖ ^ 2) • (1 : Matrix ι ι ℝ))⁻¹ = (1 + ‖t‖ ^ 2)⁻¹ • 1 :=
+    inv_eq_right_inv (by rw [smul_mul_smul, mul_inv_cancel₀ hc.ne', one_smul, mul_one])
+  simpa only [one_smul] using (PosDef.sub_smul_vecMulVec_iff (PosDef.one.smul hc) 1 t.ofLp).mpr
+    (by rw [hinv, smul_mulVec, one_mulVec, dotProduct_smul, EuclideanSpace.dotProduct_ofLp_self,
+      smul_eq_mul, one_mul, inv_mul_lt_one₀ hc]; linarith)
 
 /-- `TauCeti.fubiniStudyMetric` is `π` times the homogeneous Fubini–Study form
 `TauCeti.fubiniStudyHermitian` at the point `(1, t)` of `ℝ^{m+1}`, evaluated on the lifts

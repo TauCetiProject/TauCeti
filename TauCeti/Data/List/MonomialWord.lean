@@ -14,13 +14,13 @@ import Mathlib.Data.List.Sort
 The ordered monomial word `1^{α₁} 2^{α₂} ⋯ m^{α_m}` of an exponent vector `α : Fin m → ℕ` is the
 sorted list in which the letter `i` occurs `α i` times. Ordered monomial words index ordered PBW
 monomials and the Sobolev seminorms of a Lie group representation. The exponent vectors of total
-degree at most `k` form the finite type `SobolevIndex m k`, and the sorted words of length at most
+degree at most `k` form the finite type `MultiIndex m k`, and the sorted words of length at most
 `k` are exactly their ordered monomial words.
 
 ## Main definitions
 
 * `TauCeti.monomialWord α`: the ordered monomial word of an exponent vector.
-* `TauCeti.SobolevIndex m k`: the exponent vectors `α : Fin m → ℕ` with `|α| ≤ k`.
+* `TauCeti.MultiIndex m k`: the exponent vectors `α : Fin m → ℕ` with `|α| ≤ k`.
 
 ## Main results
 
@@ -29,8 +29,8 @@ degree at most `k` form the finite type `SobolevIndex m k`, and the sorted words
 * `TauCeti.monomialWord_eq_nil_iff`: the ordered monomial word is empty only for `α = 0`.
 * `TauCeti.pairwise_monomialWord`: ordered monomial words are sorted.
 * `TauCeti.monomialWord_count`: a sorted word is the ordered monomial word of its letter counts.
-* `TauCeti.exists_sobolevIndex_monomialWord_eq`: a sorted word of length at most `k` is the
-  ordered monomial word of an index in `SobolevIndex m k`.
+* `TauCeti.exists_multiIndex_monomialWord_eq`: a sorted word of length at most `k` is the
+  ordered monomial word of an index in `MultiIndex m k`.
 -/
 
 public section
@@ -88,34 +88,34 @@ theorem monomialWord_count {w : List (Fin m)} (hw : w.Pairwise (· ≤ ·)) :
 
 /-- The exponent vectors `α : Fin m → ℕ` of total degree `|α| = ∑ i, α i ≤ k`, with entries
 recorded in `Fin (k + 1)` so that they form a finite type. -/
-abbrev SobolevIndex (m k : ℕ) : Type :=
+abbrev MultiIndex (m k : ℕ) : Type :=
   {α : Fin m → Fin (k + 1) // ∑ i, (α i : ℕ) ≤ k}
 
-/-- The exponent vector in `ℕ` of an index in `SobolevIndex m k`. -/
-def SobolevIndex.exponent {k : ℕ} (α : SobolevIndex m k) (i : Fin m) : ℕ :=
+/-- The exponent vector in `ℕ` of an index in `MultiIndex m k`. -/
+def MultiIndex.exponent {k : ℕ} (α : MultiIndex m k) (i : Fin m) : ℕ :=
   α.val i
 
 /-- The `i`-th entry of the exponent vector of `α`. -/
 @[simp]
-theorem SobolevIndex.exponent_apply {k : ℕ} (α : SobolevIndex m k) (i : Fin m) :
+theorem MultiIndex.exponent_apply {k : ℕ} (α : MultiIndex m k) (i : Fin m) :
     α.exponent i = α.val i :=
   (rfl)
 
-/-- An index in `SobolevIndex m k` is determined by its exponent vector. -/
-theorem SobolevIndex.exponent_injective {k : ℕ} :
-    Function.Injective (SobolevIndex.exponent (m := m) (k := k)) := fun _ _ h ↦
+/-- An index in `MultiIndex m k` is determined by its exponent vector. -/
+theorem MultiIndex.exponent_injective {k : ℕ} :
+    Function.Injective (MultiIndex.exponent (m := m) (k := k)) := fun _ _ h ↦
   Subtype.ext (funext fun i ↦ Fin.ext (congrFun h i))
 
 /-- A sorted word of length at most `k` is the ordered monomial word of an index in
-`SobolevIndex m k`. -/
-theorem exists_sobolevIndex_monomialWord_eq {k : ℕ} {w : List (Fin m)}
+`MultiIndex m k`. -/
+theorem exists_multiIndex_monomialWord_eq {k : ℕ} {w : List (Fin m)}
     (hw : w.Pairwise (· ≤ ·)) (hk : w.length ≤ k) :
-    ∃ α : SobolevIndex m k, monomialWord α.exponent = w := by
+    ∃ α : MultiIndex m k, monomialWord α.exponent = w := by
   have hsum : ∑ i, w.count i = w.length := by
     rw [← length_monomialWord, monomialWord_count hw]
   refine ⟨⟨fun i ↦ ⟨w.count i, Nat.lt_succ_of_le (List.count_le_length.trans hk)⟩, ?_⟩, ?_⟩
   · simpa [hsum] using hk
   · refine (congrArg monomialWord (funext fun i ↦ ?_)).trans (monomialWord_count hw)
-    simp only [SobolevIndex.exponent_apply]
+    simp only [MultiIndex.exponent_apply]
 
 end TauCeti
