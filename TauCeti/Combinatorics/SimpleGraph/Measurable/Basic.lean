@@ -47,8 +47,8 @@ its cylinder masses are.
   intersection of two graphs depend measurably on the pair;
 * `SimpleGraph.measurable_mem_edgeSet_apply` and `SimpleGraph.measurable_mem_edgeSet` — reading
   the edge indicator of one pair, or of all pairs, is measurable;
-* `SimpleGraph.measurableSet_setOf_subset_edgeSet` — on a countable vertex type, the graphs
-  containing a prescribed set of pairs as edges form a measurable set;
+* `SimpleGraph.measurableSet_setOf_subset_edgeSet` — the graphs containing a prescribed
+  countable set of pairs as edges form a measurable set;
 * `SimpleGraph.measurable_fromEdgeSet_setOf` — the graph spanned by a family of truth values
   indexed by the pairs depends measurably on the family;
 * `SimpleGraph.isPiSystem_restrictFinCylinders` and
@@ -144,12 +144,16 @@ theorem measurable_mem_edgeSet :
     Measurable fun (G : SimpleGraph V) (e : Sym2 V) => e ∈ G.edgeSet :=
   measurable_pi_iff.2 measurable_mem_edgeSet_apply
 
-/-- On a countable vertex type, the graphs containing every pair of a prescribed set `S` as an
-edge form a measurable set: the condition reads countably many edge indicators. -/
-theorem measurableSet_setOf_subset_edgeSet [Countable V] (S : Set (Sym2 V)) :
-    MeasurableSet {G : SimpleGraph V | S ⊆ G.edgeSet} :=
-  measurableSet_setOfPred.2 <| Measurable.forall fun e =>
-    measurable_const.imp (measurable_mem_edgeSet_apply e)
+/-- For a countable set `S` of pairs, the graphs containing every pair of `S` as an edge form a
+measurable set: the condition reads countably many edge indicators. -/
+theorem measurableSet_setOf_subset_edgeSet {S : Set (Sym2 V)} (hS : S.Countable) :
+    MeasurableSet {G : SimpleGraph V | S ⊆ G.edgeSet} := by
+  have h : {G : SimpleGraph V | S ⊆ G.edgeSet} = ⋂ e ∈ S, {G | e ∈ G.edgeSet} := by
+    ext G
+    simp [Set.subset_def]
+  rw [h]
+  exact MeasurableSet.biInter hS fun e _ =>
+    measurableSet_setOfPred.2 (measurable_mem_edgeSet_apply e)
 
 /-- The graph spanned by a family of truth values indexed by the pairs of vertices depends
 measurably on the family. -/
