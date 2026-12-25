@@ -322,13 +322,8 @@ def binomialAnalyticSubalgebra (ρ : ι → ℝ) (hρ : ∀ i, 1 ≤ ρ i) :
   carrier := {f | Tendsto (fun α ↦ ‖mvMahlerCoeff f α‖ * ∏ i, ρ i ^ α i) cofinite (𝓝 0)}
   mul_mem' hf hg := tendsto_norm_mvMahlerCoeff_mul_mul_prod_pow hρ hf hg
   add_mem' hf hg := tendsto_norm_mvMahlerCoeff_add_mul_prod_pow hρ hf hg
-  algebraMap_mem' c := by
-    have hc : ⇑(algebraMap 𝕜 C(ι → ℤ_[p], Λ) c) = fun _ ↦ algebraMap 𝕜 Λ c := by
-      ext x
-      simp
-    rw [Set.mem_ofPred_eq, hc]
-    exact tendsto_norm_mvMahlerCoeff_mul_prod_pow_of_eq_zero 0 fun α hα ↦ by
-      simp [hα]
+  algebraMap_mem' c := tendsto_norm_mvMahlerCoeff_mul_prod_pow_of_eq_zero 0 fun α hα ↦ by
+    simp [hα]
 
 variable {ρ σ : ι → ℝ} {hρ : ∀ i, 1 ≤ ρ i} {hσ : ∀ i, 1 ≤ σ i}
 
@@ -372,13 +367,8 @@ def integralBinomialAnalyticSubring (ρ : ι → ℝ) (hρ : ∀ i, 1 ≤ ρ i) 
       (mul_le_mul (hf.1 α) (hg.1 β) (norm_mvMahlerCoeff_mul_prod_pow_nonneg hρ _ β)
         zero_le_one).trans_eq (one_mul 1),
       tendsto_norm_mvMahlerCoeff_mul_mul_prod_pow hρ hf.2 hg.2⟩
-  one_mem' := by
-    have h1 : ⇑(1 : C(ι → ℤ_[p], R)) = fun _ ↦ 1 := FunLike.coe_one
-    refine ⟨fun α ↦ ?_, h1 ▸ tendsto_norm_mvMahlerCoeff_mul_prod_pow_of_eq_zero 0 fun α hα ↦ by
-      simp [hα]⟩
-    rcases eq_or_ne α 0 with rfl | hα
-    · simp
-    · simp [h1, hα]
+  one_mem' := ⟨fun α ↦ by rcases eq_or_ne α 0 with rfl | hα <;> simp [*],
+    tendsto_norm_mvMahlerCoeff_mul_prod_pow_of_eq_zero 0 fun α hα ↦ by simp [hα]⟩
   add_mem' hf hg := ⟨fun α ↦ (norm_mvMahlerCoeff_add_mul_prod_pow_le hρ _ _ α).trans
     (max_le (hf.1 α) (hg.1 α)), tendsto_norm_mvMahlerCoeff_add_mul_prod_pow hρ hf.2 hg.2⟩
   zero_mem' := by simp [tendsto_const_nhds]

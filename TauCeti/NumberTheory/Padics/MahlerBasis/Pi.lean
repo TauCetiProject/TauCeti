@@ -216,6 +216,20 @@ theorem mvMahlerCoeff_const (c : E) (α : ι → ℕ) :
     iterate_fixed (fwdDiff_const _ 0)]
   simp [mvMahlerCoeff_def]
 
+/-- The Mahler coefficients of the constant function `1` are `1` at `0` and vanish elsewhere. -/
+@[simp]
+theorem mvMahlerCoeff_one [One E] (α : ι → ℕ) :
+    mvMahlerCoeff (1 : (ι → ℤ_[p]) → E) α = if α = 0 then 1 else 0 :=
+  mvMahlerCoeff_const 1 α
+
+/-- The Mahler coefficients of the constant function `algebraMap 𝕜 _ c` are `algebraMap 𝕜 A c`
+at `0` and vanish elsewhere. -/
+@[simp]
+theorem mvMahlerCoeff_algebraMap {𝕜 A : Type*} [CommSemiring 𝕜] [Ring A] [Algebra 𝕜 A] (c : 𝕜)
+    (α : ι → ℕ) :
+    mvMahlerCoeff (algebraMap 𝕜 ((ι → ℤ_[p]) → A) c) α = if α = 0 then algebraMap 𝕜 A c else 0 :=
+  mvMahlerCoeff_const _ α
+
 /-- **Gregory–Newton formula** in several variables: the value of `f` at a natural point `n` is
 `∑ α ≤ n, (∏ i, n i choose α i) • Δ^α f (0)`. -/
 theorem apply_natCast_eq_sum_mvMahlerCoeff (f : (ι → ℤ_[p]) → E) (n : ι → ℕ) :
