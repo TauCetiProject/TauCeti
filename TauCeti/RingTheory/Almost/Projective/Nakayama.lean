@@ -6,6 +6,7 @@ module
 
 public import TauCeti.RingTheory.Almost.Projective.Basic
 public import TauCeti.RingTheory.Almost.Pure.Basic
+import TauCeti.Algebra.Exact.Split
 import TauCeti.RingTheory.Almost.Finiteness.Nakayama
 import TauCeti.RingTheory.Almost.Finiteness.Presentation
 import TauCeti.RingTheory.Almost.Projective.Presentation
@@ -47,12 +48,9 @@ theorem IsAlmostFiniteProjective.isAlmostPure_subtype_ker (hM : S.IsAlmostFinite
   refine isAlmostPure_of_forall_exists_comp_eq_smul_id fun ε hε ↦ ?_
   obtain ⟨r, u, v, huv⟩ := isAlmostFiniteProjective_iff.mp hM ε hε
   obtain ⟨t, ht⟩ := Module.projective_lifting_property f v hf
-  have hfs (x : N) : f (t (u (f x))) = ε • f x := by
-    rw [← LinearMap.comp_apply f t, ht, ← LinearMap.comp_apply v u, huv]
-    simp
-  -- `t ∘ u` is a section of `f` up to `ε`, so `ε • id - t ∘ u ∘ f` takes values in `ker f`.
-  exact ⟨(ε • LinearMap.id - t ∘ₗ u ∘ₗ f).codRestrict (ker f) fun x ↦ by simp [hfs],
-    by ext; simp⟩
+  -- `t ∘ u` is a section of `f` up to `ε`, so the kernel has a retraction up to `ε`.
+  exact (f.exact_subtype_ker_map.exists_comp_eq_smul_id_iff (ker f).injective_subtype hf ε).mpr
+    ⟨t ∘ₗ u, by rw [← LinearMap.comp_assoc, ht, huv]⟩
 
 /-- Let `f : N → M` be a linear map whose kernel is an almost pure submodule. If the kernel of
 `P ⊗ f` is almost zero, then so is `P ⊗ ker f`. -/
