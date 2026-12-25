@@ -27,9 +27,9 @@ family of objects or reflected along a faithful monoidal functor.
   pullback of half-braidings;
 * `CategoryTheory.HalfBraiding.comm_of_essSurj` and `CategoryTheory.HalfBraiding.comm_of_map_comm`:
   verify commutation on an image or reflect it through a faithful monoidal functor;
-
-* `CategoryTheory.HalfBraiding.β_tensorUnit_hom`: a half-braiding at the unit is the composite of
-  the unitors;
+* `CategoryTheory.HalfBraiding.β_tensorUnit_hom` and
+  `CategoryTheory.HalfBraiding.β_tensorUnit_inv`: a half-braiding at the unit is the composite of
+  the unitors, and so is its inverse;
 * `CategoryTheory.HalfBraiding.β_hom_comp_tensorHom_comp_leftUnitor_hom`: contracting both
   inputs of a half-braiding to the tensor unit removes the half-braiding;
 * `CategoryTheory.HalfBraiding.monoidal_inv`: the inverse of a half-braiding at a tensor product,
@@ -83,6 +83,11 @@ theorem β_tensorUnit_hom : (b.β (𝟙_ C)).hom = (ρ_ X).hom ≫ (λ_ X).inv :
       _ = _ := by rw [← h₂]; monoidal
   rw [← cancel_mono (λ_ X).hom]
   simpa [whiskerRight_id] using congrArg (fun f ↦ (ρ_ _).inv ≫ f ≫ (ρ_ _).hom) h₃
+
+/-- The inverse of a half-braiding at the unit object is the composite of the unitors. -/
+@[simp]
+theorem β_tensorUnit_inv : (b.β (𝟙_ C)).inv = (λ_ X).hom ≫ (ρ_ X).inv :=
+  Iso.inv_ext (by simp)
 
 /-- Contracting both inputs to the tensor unit removes the half-braiding. -/
 theorem β_hom_comp_tensorHom_comp_leftUnitor_hom {U : C}

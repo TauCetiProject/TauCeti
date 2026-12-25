@@ -60,9 +60,13 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
   measures exactly when they are topologically inseparable.
 * `MeasureTheory.Measure.dirac_le_iff_one_le_apply_singleton` — a measure dominates a unit point
   mass exactly when it gives the point mass at least one.
-* `MeasureTheory.Measure.support_dirac` — the topological support of a Dirac measure.
+* `MeasureTheory.Measure.support_dirac`,
+  `MeasureTheory.Measure.support_dirac_of_measurableSingletonClass` — the topological support of a
+  Dirac measure, when open sets or when singletons are measurable.
 * `MeasureTheory.Measure.isCompact_support_dirac` — in an R₁ space, a Dirac measure has compact
   support.
+* `MeasureTheory.Measure.exists_eq_sum_smul_dirac` — every measure on a countable type is a
+  weighted sum of Dirac masses.
 * `MeasureTheory.Measure.mem_support_sum_smul_dirac`,
   `MeasureTheory.Measure.support_sum_smul_dirac_subset` — in a weighted sum of Dirac masses
   over any index type, a point of nonzero weight lies in the support, and the support lies in
@@ -83,6 +87,9 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
   that point.
 * `MeasureTheory.Measure.eq_dirac_of_subsingleton` — a probability measure on a subsingleton
   space is the Dirac measure at any point.
+* `MeasureTheory.Measure.ext_of_measurableSpace_eq_bot` — for the trivial σ-algebra, any two
+  measures with the same total mass are equal; in particular every probability measure is the
+  Dirac measure at any point.
 * `TauCeti.eventuallyEmptyOrUniv_ae_dirac` — every null-measurable set is almost empty or almost
   everything for a Dirac measure.
 * `TauCeti.exists_eq_sum_smul_dirac_of_ae_mem_finset` — a probability measure carried by a
@@ -199,6 +206,17 @@ theorem support_dirac [TopologicalSpace X] [OpensMeasurableSpace X] (a : X) :
     imp_congr_right fun _ ↦ ?_
   rw [pos_iff_ne_zero, Ne, dirac_eq_zero_iff_notMem hU.measurableSet, not_not]
 
+/-- When singletons are measurable, the topological support of a Dirac measure is the closure of its
+singleton atom, even if some open sets are not measurable; compare `support_dirac`. In a T₁ space
+the closure is the singleton itself. -/
+theorem support_dirac_of_measurableSingletonClass [TopologicalSpace X] [MeasurableSingletonClass X]
+    (a : X) : (dirac a).support = closure {a} := by
+  refine (support_subset_of_isClosed isClosed_closure ?_).antisymm
+    (closure_minimal (singleton_subset_iff.2 ?_) isClosed_support)
+  · simp [ae_dirac_eq, subset_closure (mem_singleton a)]
+  · refine (mem_support_iff_forall a).2 fun U hU ↦ ?_
+    simp [dirac_apply_of_mem (mem_of_mem_nhds hU)]
+
 /-- In an R₁ space, a Dirac measure has compact support. -/
 theorem isCompact_support_dirac [TopologicalSpace X] [R1Space X] [OpensMeasurableSpace X] (a : X) :
     IsCompact (dirac a).support := by
@@ -245,6 +263,26 @@ theorem eq_dirac_of_subsingleton [Subsingleton X] (μ : Measure X) [IsProbabilit
   have hx : ({x} : Set X) = univ :=
     eq_univ_of_forall fun y ↦ mem_singleton_iff.mpr (Subsingleton.elim y x)
   rw [hx, measure_univ]
+
+/-- Every measure on a countable type is a weighted sum of the Dirac masses at its points. The
+points need not be measurable; if they are, `MeasureTheory.Measure.sum_smul_dirac` gives the
+weights. -/
+theorem exists_eq_sum_smul_dirac [Countable X] (μ : Measure X) :
+    ∃ c : X → ℝ≥0∞, μ = .sum fun x ↦ c x • dirac x := by
+  obtain ⟨s, hs⟩ := exists_sum_smul_dirac μ
+  refine ⟨s.indicator fun x ↦ μ (measurableAtom x), hs.trans (ext fun A hA ↦ ?_)⟩
+  rw [Measure.sum_apply _ hA, Measure.sum_apply _ hA,
+    tsum_subtype s fun x ↦ (μ (measurableAtom x) • dirac x) A]
+  exact tsum_congr fun x ↦ by by_cases hx : x ∈ s <;> simp [hx]
+
+/-- For the trivial σ-algebra, any two measures with the same total mass are equal. In particular
+every probability measure is the Dirac measure at any point. -/
+theorem ext_of_measurableSpace_eq_bot (hm : ‹MeasurableSpace X› = ⊥) {μ ν : Measure X}
+    (h : μ univ = ν univ) : μ = ν :=
+  ext fun s hs ↦ by
+    rcases MeasurableSpace.measurableSet_bot_iff.1 (hm ▸ hs) with rfl | rfl
+    · simp
+    · exact h
 
 section SumDirac
 

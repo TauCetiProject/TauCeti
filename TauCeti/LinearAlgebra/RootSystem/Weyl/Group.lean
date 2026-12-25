@@ -52,6 +52,9 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
   `-(w αⱼ)`.
 * `RootPairing.sub_mul_ofIdx_smul` says appending a simple reflection `sᵢ` to `w` changes
   `x - w x` by `⟨x, αᵢ^∨⟩ · w αᵢ`.
+* `RootPairing.mapsTo_preReflection_orbit_weylGroup` says that a Weyl orbit is stable under the
+  reflections, with `RootPairing.add_root_mem_orbit_weylGroup` and
+  `RootPairing.sub_root_mem_orbit_weylGroup` the cases where a weight moves by one root.
 * `RootPairing.range_weylGroupToPerm_induction` is induction on the permutations of the roots
   induced by the Weyl group, and `RootPairing.two_nsmul_sum_range_weylGroupToPerm_eq_zero` says the
   sum over them of a family changing sign with the roots is annihilated by two.
@@ -111,7 +114,9 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
   preserves the pairing of roots and coroots.
 * `RootPairing.finite_aut` proves that the automorphism group of a finite root system is
   finite, and `RootPairing.finite_subgroup_aut` deduces the same for every subgroup of it.
-* `RootPairing.finite_weylGroup` is the resulting finiteness theorem for the Weyl group.
+* `RootPairing.finite_weylGroup` is the resulting finiteness theorem for the Weyl group, and
+  `RootPairing.finite_weylGroup_of_isAnisotropic` the one for a finite anisotropic root pairing
+  whose roots need not span.
 -/
 
 public section
@@ -321,6 +326,28 @@ lemma sub_mul_ofIdx_smul (w : P.weylGroup) (i : ι) (x : M) :
   simp only [mul_smul, weylGroup.ofIdx_smul, Equiv.reflection_smul, reflection_apply, smul_sub,
     smul_comm, P.weylGroup_apply_root]
   abel
+
+/-- A Weyl orbit is stable under reflection in any root along its coroot. -/
+theorem mapsTo_preReflection_orbit_weylGroup (i : ι) (lam : M) :
+    Set.MapsTo (Module.preReflection (P.root i) (P.coroot' i))
+      (MulAction.orbit P.weylGroup lam) (MulAction.orbit P.weylGroup lam) := by
+  intro v hv
+  simpa [P.reflection_apply, Module.preReflection_apply] using
+    MulAction.mapsTo_smul_orbit (weylGroup.ofIdx P i) lam hv
+
+variable {P} in
+/-- **Raising a weight inside its Weyl orbit**: if `⟨y, αᵢ^∨⟩ = -1`, then `y + αᵢ` lies in every
+Weyl orbit that contains `y`. -/
+lemma add_root_mem_orbit_weylGroup {x y : M} (hy : y ∈ MulAction.orbit P.weylGroup x) {i : ι}
+    (hi : P.coroot' i y = -1) : y + P.root i ∈ MulAction.orbit P.weylGroup x := by
+  simpa [Module.preReflection_apply, hi] using P.mapsTo_preReflection_orbit_weylGroup i x hy
+
+variable {P} in
+/-- **Lowering a weight inside its Weyl orbit**: if `⟨y, αᵢ^∨⟩ = 1`, then `y - αᵢ` lies in every
+Weyl orbit that contains `y`. -/
+lemma sub_root_mem_orbit_weylGroup {x y : M} (hy : y ∈ MulAction.orbit P.weylGroup x) {i : ι}
+    (hi : P.coroot' i y = 1) : y - P.root i ∈ MulAction.orbit P.weylGroup x := by
+  simpa [Module.preReflection_apply, hi] using P.mapsTo_preReflection_orbit_weylGroup i x hy
 
 /-- The permutation of the roots by a reflection is induced by the Weyl group. -/
 lemma reflectionPerm_mem_range_weylGroupToPerm (i : ι) :
@@ -802,6 +829,15 @@ theorem card_subgroup_aut_le_factorial [P.IsRootSystem] (G : Subgroup P.Aut) :
     Nat.card G ≤ Nat.factorial (Nat.card ι) :=
   card_subgroup_aut_le_factorial_of_span_eq_top P
     (IsRootSystem.span_root_eq_top (P := P)) G
+
+omit [Finite ι] in
+/-- **The Weyl group of a finite anisotropic root pairing over a domain is finite**, whether or not
+the roots span: an element fixing every root is the identity. -/
+theorem finite_weylGroup_of_isAnisotropic [Fintype ι] [IsDomain R] [P.IsAnisotropic] :
+    Finite P.weylGroup :=
+  .of_injective P.weylGroupToPerm <| (injective_iff_map_eq_one _).mpr fun _ hw ↦
+    weylGroup.eq_one_of_forall_smul_root_eq fun i ↦ by
+      rw [weylGroup_apply_root, hw, Equiv.Perm.one_apply]
 
 /-- If the roots span, the Weyl group is finite when the root index type is finite. -/
 theorem finite_weylGroup_of_span_eq_top
