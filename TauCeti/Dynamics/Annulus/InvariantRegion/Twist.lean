@@ -43,35 +43,15 @@ variable {Y : Type*} [LinearOrder Y] [TopologicalSpace Y] [OrderBot Y] {F : ℝ 
 
 variable [OrderTopology Y] {j : Y ↪o ℝ} {U : Set (ℝ × Y)} {p : ℝ × Y}
 
-omit [OrderBot Y] in
-/-- A condition holding near a point holds at some point just above it on the same vertical. -/
-private theorem exists_gt_of_eventually [NoMaxOrder Y] (hj : (range j).OrdConnected)
-    {P : ℝ × Y → Prop} (h : ∀ᶠ q in 𝓝 p, P q) : ∃ y > p.2, P (p.1, y) := by
-  have := j.denselyOrdered_of_ordConnected hj
-  have ht : Tendsto (fun y ↦ (p.1, y)) (𝓝[>] p.2) (𝓝 p) :=
-    ((by fun_prop : Continuous fun y : Y ↦ (p.1, y)).tendsto p.2).mono_left nhdsWithin_le_nhds
-  obtain ⟨y, hy, hpy⟩ := ((ht.eventually h).and self_mem_nhdsWithin).exists
-  exact ⟨y, hpy, hy⟩
-
-/-- A condition holding near a point above the bottom line holds at some point just below it on
-the same vertical. -/
-private theorem exists_lt_of_eventually (hj : (range j).OrdConnected) (hp : p.2 ≠ ⊥)
-    {P : ℝ × Y → Prop} (h : ∀ᶠ q in 𝓝 p, P q) : ∃ y < p.2, P (p.1, y) := by
-  have := j.denselyOrdered_of_ordConnected hj
-  have : (𝓝[<] p.2).NeBot := nhdsLT_neBot_of_exists_lt ⟨⊥, bot_lt_iff_ne_bot.2 hp⟩
-  have ht : Tendsto (fun y ↦ (p.1, y)) (𝓝[<] p.2) (𝓝 p) :=
-    ((by fun_prop : Continuous fun y : Y ↦ (p.1, y)).tendsto p.2).mono_left nhdsWithin_le_nhds
-  obtain ⟨y, hy, hpy⟩ := ((ht.eventually h).and self_mem_nhdsWithin).exists
-  exact ⟨y, hpy, hy⟩
-
 /-- An arc `β` of `U` starting on the bottom line, going to the left, and leaving the column at `c`
-at height `y₀`, does not reach a point which is on the right of every column further left than `c`:
-just after `y₀` it is in columns at two abscissas `x₂ < x₁ < c`, and from the second one on it stays
-on the left of the first one. -/
+at height `y₀`, does not reach a point which is on the right of every column further left than
+`c`. -/
 private theorem arc_not_forall_mem_rightSide (hU : IsVerticalRegion U) (hj : (range j).OrdConnected)
     {β : Y → ℝ × Y} (hβ : Continuous β) (hanti : StrictAnti fun y ↦ (β y).1) {w y₀ : Y} {c : ℝ}
     (hβU : ∀ y ≤ w, β y ∈ U) (hy₀ : y₀ < w) (hy₀c : β y₀ ∈ verticalColumn U c) :
     ¬ ∀ x < c, β w ∈ rightSide U x := by
+  -- Just after `y₀` the arc is in columns at two abscissas `x₂ < x₁ < c`, and from the second one
+  -- on it stays on the left of the first one.
   intro hlt
   obtain ⟨hy₀V, hy₀x⟩ := mem_verticalColumn_iff.1 hy₀c
   have hdo := j.denselyOrdered_of_ordConnected hj
@@ -141,23 +121,26 @@ private theorem reflected_apply_mem_iff (hFU : ∀ p, F p ∈ U ↔ p ∈ U) (p 
 
 include hF hU hj hFU
 
-/-- **The right part is not mapped into the vertical part.** The image under `F⁻¹` of a vertical
-segment of `U` goes to the left from the bottom line, so it cannot enter the right part. -/
+/-- **The right part is not mapped into the vertical part.** Let `F` deviate the verticals to the
+right, and let `U` be a region with separating verticals such that `F p ∈ U ↔ p ∈ U`. If `p` is in
+the right part of `U`, then `F p` is not in the vertical part of `U`. -/
 theorem apply_notMem_verticalPart_of_mem_rightPart (hp : p ∈ rightPart U) :
     F p ∉ verticalPart U := by
   intro hFp
-  -- The image under `F⁻¹` of the vertical segment from the bottom line to `F p` ends at `p`.
+  -- The image under `F⁻¹` of the vertical segment from the bottom line to `F p` ends at `p`. It
+  -- goes to the left from the bottom line, so it cannot enter the right part.
   refine arc_notMem_rightPart hU hj (β := fun y ↦ F.symm ((F p).1, y)) (by fun_prop)
     (hF.strictAnti_fst_symm_apply (F p).1) (hF.snd_symm_apply_bot _) (w := (F p).2)
     (fun y hy ↦ (symm_apply_mem_iff hFU _).2 (mem_verticalPart_iff.1 hFp y hy)) ?_
   simpa using hp
 
-/-- The left part is not mapped into the vertical part by `F⁻¹`. -/
+/-- **The left part is not mapped into the vertical part by the inverse**, the mirror image of
+`TauCeti.DeviatesRight.apply_notMem_verticalPart_of_mem_rightPart`. -/
 theorem symm_apply_notMem_verticalPart_of_mem_leftPart (hp : p ∈ leftPart U) :
     F.symm p ∉ verticalPart U := by
   have h := hF.symm_conj_stripReflection.apply_notMem_verticalPart_of_mem_rightPart
     hU.preimage_stripReflection hj (reflected_apply_mem_iff hFU) (p := stripReflection Y p)
-    (by rw [rightPart_preimage_stripReflection]; simpa using hp)
+    (by simpa using hp)
   simpa using h
 
 /-- The set of points of the right part mapped to the left part is open. -/
@@ -175,8 +158,9 @@ private theorem isOpen_rightPart_inter_preimage_leftPart [NoMaxOrder Y] :
     obtain ⟨B', hB', h' | ⟨h', -⟩⟩ := hU.exists_nhds_of_mem_leftPart hj hFp
     · exact ⟨B', hB', h'⟩
     -- A point just above `p` is mapped to the right of `F p`.
-    obtain ⟨y, hy, hyB, hyB'⟩ := exists_gt_of_eventually hj
-      ((eventually_mem_set.2 hB).and (F.continuous.continuousAt.eventually_mem hB'))
+    have := j.denselyOrdered_of_ordConnected hj
+    obtain ⟨y, hy, hyB, hyB'⟩ := ((Continuous.prodMk_right p.1).continuousAt.eventually
+      ((eventually_mem_set.2 hB).and (F.continuous.continuousAt.eventually_mem hB'))).exists_gt
     exact absurd (h' _ hyB' (hF.strictMono_fst_apply p.1 hy))
       (hF.apply_notMem_verticalPart_of_mem_rightPart hU hj hFU (hmid _ hyB le_rfl))
   refine mem_of_superset (inter_mem hB (F.continuous.continuousAt hB')) fun q ⟨hq, hFq⟩ ↦
@@ -222,29 +206,33 @@ theorem mapsTo_rightPart_interior [NoMaxOrder Y] :
   have hpb : p.2 ≠ ⊥ := fun h ↦ disjoint_left.1 disjoint_rightPart_verticalPart hp (by
     rw [← Prod.mk.eta (p := p), h]
     exact hU.mk_bot_mem_verticalPart _)
-  obtain ⟨y, hy, hyB, hyB'⟩ := exists_lt_of_eventually hj hpb
-    ((eventually_mem_set.2 hB).and (F.continuous.continuousAt.eventually_mem hB'))
+  have := j.denselyOrdered_of_ordConnected hj
+  have : (𝓝[<] p.2).NeBot := nhdsLT_neBot_of_exists_lt ⟨⊥, bot_lt_iff_ne_bot.2 hpb⟩
+  obtain ⟨y, hy, hyB, hyB'⟩ := ((Continuous.prodMk_right p.1).continuousAt.eventually
+    ((eventually_mem_set.2 hB).and (F.continuous.continuousAt.eventually_mem hB'))).exists_lt
   exact absurd (h' _ hyB' (hF.strictMono_fst_apply p.1 hy))
     (hF.apply_notMem_verticalPart_of_mem_rightPart hU hj hFU (hmid _ hyB le_rfl))
 
-/-- **The left part is mapped into its interior by the inverse.** -/
+/-- **The left part is mapped into its interior by the inverse**, the mirror image of
+`TauCeti.DeviatesRight.mapsTo_rightPart_interior`. -/
 theorem mapsTo_symm_leftPart_interior [NoMaxOrder Y] :
     MapsTo F.symm (leftPart U) (interior (leftPart U)) := by
   intro p hp
   have h := hF.symm_conj_stripReflection.mapsTo_rightPart_interior
     hU.preimage_stripReflection hj (reflected_apply_mem_iff hFU) (x := stripReflection Y p)
-    (by rw [rightPart_preimage_stripReflection]; simpa using hp)
+    (by simpa using hp)
   rw [rightPart_preimage_stripReflection, ← (stripReflection Y).preimage_interior] at h
   simpa using h
 
 omit hU in
 /-- **No jump from the left.** Suppose that `U` is the region below a graph, that is, equal to its
 vertical part. If `(x₀, y₀)` is outside `U` and `y₀ < y`, then `(x, y)` is outside `U` for every `x`
-close enough to `x₀` on its left. Otherwise the image of the vertical segment below `(x, y)` lies in
-`U` and passes above the image of a point `(x₀, y₁)` with `y₀ < y₁ < y`, which is outside `U`. -/
+close enough to `x₀` on its left. -/
 theorem eventually_nhdsLT_notMem (hUV : U ⊆ verticalPart U) {x₀ : ℝ} {y₀ y : Y}
     (hy₀ : (x₀, y₀) ∉ U) (hy : y₀ < y) : ∀ᶠ x in 𝓝[<] x₀, (x, y) ∉ U := by
   have := j.denselyOrdered_of_ordConnected hj
+  -- Otherwise the image of the vertical segment below `(x, y)` lies in `U` and passes above the
+  -- image of a point `(x₀, y₁)` with `y₀ < y₁ < y`, which is outside `U`.
   obtain ⟨y₁, h₀₁, h₁⟩ := exists_between hy
   have hy₁ : (x₀, y₁) ∉ U := fun h ↦ hy₀ (mem_verticalPart_iff.1 (hUV h) y₀ h₀₁.le)
   have hc (z : Y) : Tendsto (fun x ↦ (F (x, z)).1) (𝓝[<] x₀) (𝓝 (F (x₀, z)).1) :=
@@ -268,10 +256,8 @@ omit hU in
 `TauCeti.DeviatesRight.eventually_nhdsLT_notMem`. -/
 theorem eventually_nhdsGT_notMem (hUV : U ⊆ verticalPart U) {x₀ : ℝ} {y₀ y : Y}
     (hy₀ : (x₀, y₀) ∉ U) (hy : y₀ < y) : ∀ᶠ x in 𝓝[>] x₀, (x, y) ∉ U := by
-  have h := hF.symm_conj_stripReflection.eventually_nhdsLT_notMem hj
-    (reflected_apply_mem_iff hFU)
-    (by rw [verticalPart_preimage_stripReflection]; exact preimage_mono hUV) (x₀ := -x₀) (y₀ := y₀)
-    (by simpa using hy₀) hy
+  have h := hF.symm_conj_stripReflection.eventually_nhdsLT_notMem hj (reflected_apply_mem_iff hFU)
+    (by simpa using hUV) (x₀ := -x₀) (y₀ := y₀) (by simpa using hy₀) hy
   have ht : Tendsto (fun x : ℝ ↦ -x) (𝓝[>] x₀) (𝓝[<] (-x₀)) :=
     tendsto_neg_nhdsGT
   filter_upwards [ht.eventually h] with x hx

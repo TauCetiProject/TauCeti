@@ -67,10 +67,10 @@ theorem annulusShear_apply (θ : AddCircle (1 : ℝ)) (y : Ico (0 : ℝ) 2) :
   obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective θ
   exact stripShear.annulusHomeomorphOfLift_coe stripShear_add_period x y
 
-/-- Every point of the annulus is non-wandering for the shear: it lies on a circle on which the
-shear is a rotation, and rotations have no wandering points. -/
+/-- Every point of the annulus is non-wandering for the shear. -/
 theorem nonwanderingSet_annulusShear : nonwanderingSet annulusShear = univ := by
   refine eq_univ_of_forall fun ⟨θ, y⟩ ↦ ?_
+  -- On the circle at height `y` the shear is a rotation, and rotations have no wandering points.
   have hrot : nonwanderingSet (fun θ : AddCircle (1 : ℝ) ↦ θ + ((y : ℝ) : AddCircle (1 : ℝ))) =
       univ := (measurePreserving_add_right volume _).nonwanderingSet_eq_univ
   exact Semiconj.mapsTo_nonwanderingSet (φ := fun θ : AddCircle (1 : ℝ) ↦ (θ, y))

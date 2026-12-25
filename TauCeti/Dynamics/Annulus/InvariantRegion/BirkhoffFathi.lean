@@ -35,9 +35,11 @@ interior outside its image would project to wandering points, so both are empty
 of a function, which is lower semicontinuous because `U` is open and upper semicontinuous because of
 the twist condition (`TauCeti.DeviatesRight.eventually_notMem`).
 
-The hypothesis that `U` is a half-open annulus is used only in the first step. The last two are
-proved for every region whose preimage has separating verticals
-(`TauCeti.IsVerticalRegion.exists_continuousMap_eq_setOfPred_lt`).
+The hypothesis that `U` is a half-open annulus is used twice: for the first step, and to show that
+`F` preserves the bottom line (`TauCeti.snd_apply_bot_of_homeomorph_halfOpenAnnulus`), so that `F`
+or `F⁻¹` deviates the verticals to the right (`TauCeti.DeviatesRight`). The last two steps are
+proved for every lift that deviates the verticals to the right and every region whose preimage has
+separating verticals (`TauCeti.IsVerticalRegion.exists_continuousMap_eq_setOfPred_lt`).
 
 As in `TauCeti.Dynamics.Annulus.Sides`, the interval is a linear order `Y` with an order embedding
 `j : Y ↪o ℝ` with order-connected range; here it has a least element and no greatest element, so it
@@ -88,9 +90,7 @@ private theorem eq_empty_of_disjoint_image
 omit [LinearOrder Y] [OrderBot Y] in
 /-- Let `U` be a set of non-wandering points whose preimage in the strip is preconnected, and `P` a
 relatively closed subset of this preimage, preserved by the deck translation and mapped by `F` into
-its own interior. Then `P` is empty, unless it is the whole preimage: the points of the interior of
-`P` outside the image of `P` would project to wandering points, so there are none and `P` is
-open. -/
+its own interior. Then `P` is empty, unless it is the whole preimage. -/
 private theorem eq_empty_of_mapsTo_interior
     (hd : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2))
     (hnw : U ⊆ nonwanderingSet (F.annulusHomeomorphOfLift hd))
@@ -102,6 +102,8 @@ private theorem eq_empty_of_mapsTo_interior
     (hPd : ∀ p : ℝ × Y, (p.1 + ℓ, p.2) ∈ P ↔ p ∈ P) (hFP : MapsTo F P (interior P))
     {q : ℝ × Y} (hq : q ∈ Prod.map ((↑) : ℝ → AddCircle ℓ) id ⁻¹' U) (hqP : q ∉ P) : P = ∅ := by
   set π : ℝ × Y → AddCircle ℓ × Y := Prod.map (↑) id
+  -- The points of the interior of `P` outside the image of `P` would project to wandering points,
+  -- so there are none, and `P` is open.
   have hO := eq_empty_of_disjoint_image hd hPd (hFP.mono_right interior_subset)
     (O := interior P ∩ F.symm ⁻¹' (π ⁻¹' U \ P))
     (isOpen_interior.inter (hP.preimage F.symm.continuous))
@@ -130,31 +132,17 @@ variable (hF : DeviatesRight F) (hj : (range j).OrdConnected)
   (hHU : ∀ z, F.annulusHomeomorphOfLift hd z ∈ U ↔ z ∈ U)
   (hnw : U ⊆ nonwanderingSet (F.annulusHomeomorphOfLift hd))
 
-omit [LinearOrder Y] [OrderBot Y] [OrderTopology Y] [NoMaxOrder Y] in
-private theorem apply_mem_preimage_iff
-    (hd : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2))
-    (hHU : ∀ z, F.annulusHomeomorphOfLift hd z ∈ U ↔ z ∈ U) (p : ℝ × Y) :
-    F p ∈ Prod.map ((↑) : ℝ → AddCircle ℓ) id ⁻¹' U ↔
-      p ∈ Prod.map ((↑) : ℝ → AddCircle ℓ) id ⁻¹' U := by
-  have := hHU (p.1, p.2)
-  rwa [F.annulusHomeomorphOfLift_coe] at this
-
-omit [LinearOrder Y] [OrderBot Y] [OrderTopology Y] [NoMaxOrder Y] [TopologicalSpace Y] in
-private theorem mk_add_mem_preimage_iff (p : ℝ × Y) :
-    (p.1 + ℓ, p.2) ∈ Prod.map ((↑) : ℝ → AddCircle ℓ) id ⁻¹' U ↔
-      p ∈ Prod.map ((↑) : ℝ → AddCircle ℓ) id ⁻¹' U := by
-  simp [Prod.map]
-
 include hF hj hU hHU hnw
 
 /-- **There is no right part.** Let `H` be a homeomorphism of the annulus with a lift that deviates
 the verticals to the right, and `U` an invariant set of non-wandering points whose preimage in the
 strip has separating verticals. Then the right part of the preimage of `U` is empty. -/
 theorem rightPart_eq_empty : rightPart (Prod.map ((↑) : ℝ → AddCircle ℓ) id ⁻¹' U) = ∅ :=
-  eq_empty_of_mapsTo_interior hd hnw hU.isPreconnected (apply_mem_preimage_iff hd hHU)
-    rightPart_subset (hU.isOpen_diff_rightPart hj)
-    (fun _ ↦ mk_add_mem_rightPart_iff mk_add_mem_preimage_iff)
-    (hF.mapsTo_rightPart_interior hU hj (apply_mem_preimage_iff hd hHU)) (hU.mk_bot_mem 0)
+  have hFU := F.apply_mem_preimage_prodMap_coe_iff hd hHU
+  eq_empty_of_mapsTo_interior hd hnw hU.isPreconnected hFU rightPart_subset
+    (hU.isOpen_diff_rightPart hj)
+    (fun _ ↦ mk_add_mem_rightPart_iff mk_add_mem_preimage_prodMap_coe_iff)
+    (hF.mapsTo_rightPart_interior hU hj hFU) (hU.mk_bot_mem 0)
     fun h ↦ (mem_rightPart_iff.1 h).2.1 (hU.mk_bot_mem_verticalPart 0)
 
 /-- **There is no left part.** Let `H` be a homeomorphism of the annulus with a lift that deviates
@@ -166,10 +154,12 @@ theorem leftPart_eq_empty : leftPart (Prod.map ((↑) : ℝ → AddCircle ℓ) i
     rwa [← F.annulusHomeomorphOfLift_symm hd, Homeomorph.nonwanderingSet_symm]
   have hHU' (z : AddCircle ℓ × Y) : F.symm.annulusHomeomorphOfLift hd' z ∈ U ↔ z ∈ U := by
     rw [← F.annulusHomeomorphOfLift_symm hd, ← hHU, Homeomorph.apply_symm_apply]
-  exact eq_empty_of_mapsTo_interior hd' hnw' hU.isPreconnected (apply_mem_preimage_iff hd' hHU')
-    leftPart_subset (hU.isOpen_diff_leftPart hj)
-    (fun _ ↦ mk_add_mem_leftPart_iff mk_add_mem_preimage_iff)
-    (hF.mapsTo_symm_leftPart_interior hU hj (apply_mem_preimage_iff hd hHU)) (hU.mk_bot_mem 0)
+  exact eq_empty_of_mapsTo_interior hd' hnw' hU.isPreconnected
+    (F.symm.apply_mem_preimage_prodMap_coe_iff hd' hHU') leftPart_subset
+    (hU.isOpen_diff_leftPart hj)
+    (fun _ ↦ mk_add_mem_leftPart_iff mk_add_mem_preimage_prodMap_coe_iff)
+    (hF.mapsTo_symm_leftPart_interior hU hj (F.apply_mem_preimage_prodMap_coe_iff hd hHU))
+    (hU.mk_bot_mem 0)
     fun h ↦ (mem_leftPart_iff.1 h).2.1 (hU.mk_bot_mem_verticalPart 0)
 
 /-- **Invariant regions are regions below graphs.** Let `H` be a homeomorphism of the annulus with a
@@ -198,7 +188,7 @@ theorem IsVerticalRegion.exists_continuousMap_eq_setOfPred_lt (hne : ∀ θ, ∃
     · convert hU.isOpen.preimage (by fun_prop : Continuous fun x : ℝ ↦ (x, y)) using 1
       exact ext fun x ↦ (hψ x y).symm
     · obtain ⟨y', hy', hy'y⟩ := exists_between (mem_preimage.1 hx₀ : ψ x₀ < y)
-      filter_upwards [hF.eventually_notMem hj (apply_mem_preimage_iff hd hHU) hUV
+      filter_upwards [hF.eventually_notMem hj (F.apply_mem_preimage_prodMap_coe_iff hd hHU) hUV
         (fun h ↦ lt_irrefl _ ((hψ x₀ _).1 h)) hy'] with x hx
       exact (le_of_not_gt fun h ↦ hx ((hψ x y').2 h)).trans_lt hy'y
   refine ⟨⟨ψ, hcont⟩, fun θ ↦ ?_, ext fun z ↦ hψ z.1 z.2⟩

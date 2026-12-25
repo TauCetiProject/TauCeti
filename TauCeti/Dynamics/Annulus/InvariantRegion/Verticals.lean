@@ -239,16 +239,19 @@ private theorem side_preimage_stripReflection (U : Set (ℝ × Y)) (x : ℝ) {S 
   simpa using this
 
 /-- The reflection exchanges the two sides of a column. -/
+@[simp]
 theorem leftSide_preimage_stripReflection (U : Set (ℝ × Y)) (x : ℝ) :
     leftSide (stripReflection Y ⁻¹' U) x = stripReflection Y ⁻¹' rightSide U (-x) :=
   side_preimage_stripReflection U x (fun _ ↦ neg_lt_neg) fun _ ↦ neg_lt.1
 
 /-- The reflection exchanges the two sides of a column. -/
+@[simp]
 theorem rightSide_preimage_stripReflection (U : Set (ℝ × Y)) (x : ℝ) :
     rightSide (stripReflection Y ⁻¹' U) x = stripReflection Y ⁻¹' leftSide U (-x) :=
   side_preimage_stripReflection U x (fun _ ↦ neg_lt_neg) fun _ ↦ lt_neg.1
 
 /-- The reflection `(x, y) ↦ (-x, y)` exchanges the right part and the left part. -/
+@[simp]
 theorem rightPart_preimage_stripReflection (U : Set (ℝ × Y)) :
     rightPart (stripReflection Y ⁻¹' U) = stripReflection Y ⁻¹' leftPart U := by
   ext p
@@ -262,6 +265,7 @@ theorem rightPart_preimage_stripReflection (U : Set (ℝ × Y)) :
     exact ⟨-c, by simpa using hc, fun x hx ↦ h (-x) (by linarith)⟩
 
 /-- The reflection `(x, y) ↦ (-x, y)` exchanges the left part and the right part. -/
+@[simp]
 theorem leftPart_preimage_stripReflection (U : Set (ℝ × Y)) :
     leftPart (stripReflection Y ⁻¹' U) = stripReflection Y ⁻¹' rightPart U := by
   have h := rightPart_preimage_stripReflection (stripReflection Y ⁻¹' U)
@@ -276,7 +280,7 @@ theorem subset_leftPart {K : Set (ℝ × Y)} (hK : IsPreconnected K) (hKU : K �
     (preimage_mono hKU)
     (by rw [verticalPart_preimage_stripReflection]; exact hKV.preimage _)
     (p := stripReflection Y p) (by simpa using hpK)
-    (by rw [rightPart_preimage_stripReflection]; simpa using hp)
+    (by simpa using hp)
   rw [rightPart_preimage_stripReflection] at h
   exact (stripReflection Y).surjective.preimage_subset_preimage_iff.1 h
 
@@ -328,7 +332,7 @@ theorem mk_add_mem_leftPart_iff (hUa : ∀ p : ℝ × Y, (p.1 + a, p.2) ∈ U �
     (p.1 + a, p.2) ∈ leftPart U ↔ p ∈ leftPart U := by
   have h := mk_add_mem_rightPart_iff (U := stripReflection Y ⁻¹' U) (a := -a)
     (p := stripReflection Y p) fun q ↦ by simpa [add_comm] using hUa (-q.1, q.2)
-  simpa [rightPart_preimage_stripReflection, add_comm] using h
+  simpa [add_comm] using h
 
 end Symmetry
 
@@ -559,7 +563,6 @@ theorem exists_mem_leftSide (hp : p ∈ U) : ∃ x, p ∈ leftSide U x := by
 theorem exists_mem_rightSide (hp : p ∈ U) : ∃ x, p ∈ rightSide U x := by
   obtain ⟨x, hx⟩ := hU.preimage_stripReflection.exists_mem_leftSide hj
     (p := stripReflection Y p) (by simpa using hp)
-  rw [leftSide_preimage_stripReflection] at hx
   exact ⟨-x, by simpa using hx⟩
 
 /-- Every point of `U` outside its vertical part is in the right part or in the left part. -/
@@ -699,7 +702,7 @@ theorem exists_nhds_of_mem_leftPart (hp : p ∈ leftPart U) :
     ∃ B ∈ 𝓝 p, B ⊆ leftPart U ∨
       (∀ q ∈ B, p.1 < q.1 → q ∈ verticalPart U) ∧ ∀ q ∈ B, q.1 ≤ p.1 → q ∈ leftPart U := by
   have h := hU.preimage_stripReflection.exists_nhds_of_mem_rightPart hj
-    (p := stripReflection Y p) (by rw [rightPart_preimage_stripReflection]; simpa using hp)
+    (p := stripReflection Y p) (by simpa using hp)
   simp only [rightPart_preimage_stripReflection, verticalPart_preimage_stripReflection] at h
   obtain ⟨B, hB, h⟩ := h
   refine ⟨stripReflection Y ⁻¹' B, (stripReflection Y).continuous.continuousAt hB,
