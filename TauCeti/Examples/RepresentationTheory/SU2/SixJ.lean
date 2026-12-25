@@ -6,16 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.SU2.ClebschGordan.Recoupling.ThreeJ
+public import TauCeti.RepresentationTheory.SU2.ClebschGordan.SixJ.Regge
 
 /-!
-# Checks for the 6-j symbol through 3-j symbols
+# Checks for the 6-j symbol through 3-j symbols and for its Regge symmetry
 
 Checks of `TauCeti.SU2.sixJ_eq_sum_threeJ` (DLMF 34.4.1), with a negative control showing that its
-sign `(-1)^{k₁ + k₂ + k₃}` is needed. Recall that `sixJ a b c d e f` is
+sign `(-1)^{k₁ + k₂ + k₃}` is needed, and of `TauCeti.SU2.sixJ_regge` (DLMF 34.5.9), with a
+negative control showing that its hypotheses are needed. Recall that `sixJ a b c d e f` is
 `{j₁ j₂ j₃; l₁ l₂ l₃}` with `(a, b, c, d, e, f) = 2(j₁, j₂, j₃, l₁, l₂, l₃)`.
 
 * At `(0, 0, 0, 0, 0, 0)` both sides are `1`.
 * At `{0 0 0; ½ ½ ½} = -1/√2` the sum without the sign is `0`.
+* `{1 0 1; 1 1 1} = {1 ½ ½; 1 ½ 3/2} = -1/3`, a Regge image that no permutation of the entries
+  reaches.
+* With the truncated subtraction of `ℕ` the right side of `TauCeti.SU2.sixJ_regge` at
+  `(2, 0, 0, 2, 0, 4)` and `s = 2`, where `f ≤ s` fails, is `{1 0 1; 1 1 1} = -1/3`, while the left
+  side is `0`.
 -/
 
 public section
@@ -55,3 +62,19 @@ example : sixJ 0 0 0 1 1 1 = -1 / Real.sqrt 2 ∧
   · simp only [sum_range_succ, sum_range_zero, zero_add, threeJ_cycle 0 1 1, threeJ_cycle 1 0 1]
     norm_num [h₀, h₁, h₂, h₃]
     ring
+
+/-- `sixJ_regge` at `{1 0 1; 1 1 1}`, with `s = 3`: `{1 ½ ½; 1 ½ 3/2} = {1 0 1; 1 1 1} = -1/3`.
+Negative control: the hypothesis `f ≤ s` of `sixJ_regge` cannot be dropped. At
+`(2, 0, 0, 2, 0, 4)` and `s = 2` the left side `sixJ 2 0 0 2 0 4` is `0`, since `(1 0 0)` is not
+admissible, while the right side `sixJ 2 (2 - 4) (2 - 0) 2 (2 - 0) (2 - 0)` is
+`sixJ 2 0 2 2 2 2 = -1/3`. -/
+example : sixJ 2 1 1 2 1 3 = -1 / 3 ∧ sixJ 2 0 0 2 0 4 = 0 ∧
+    sixJ 2 (2 - 4) (2 - 0) 2 (2 - 0) (2 - 0) = -1 / 3 := by
+  -- `{1 0 1; 1 1 1} = -1/3`, from the value with a vanishing entry.
+  have h : sixJ 2 0 2 2 2 2 = -1 / 3 := by
+    rw [sixJ_cycle_columns, sixJ_swap_rows, sixJ_zero (by decide),
+      show (((2 : ℕ) : ℝ) + 1) * ((2 : ℕ) + 1) = 3 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+    norm_num
+  exact ⟨(sixJ_regge (a := 2) (b := 0) (c := 2) (d := 2) (e := 2) (f := 2) (s := 3) rfl
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)).symm.trans h,
+    sixJ_eq_zero_of_not_isTriad (by decide), h⟩
