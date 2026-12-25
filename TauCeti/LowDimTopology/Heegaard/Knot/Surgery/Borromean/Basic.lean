@@ -135,14 +135,15 @@ theorem borromeanAlexander_erase {S : Finset (ι ⊕ ι)} {e : ι ⊕ ι} (he : 
   rw [eq_sub_iff_add_eq, ← borromeanAlexander_insert (Finset.notMem_erase e S),
     Finset.insert_erase he]
 
+private theorem borromeanFlip_involutive :
+    Function.Involutive fun S : Finset (ι ⊕ ι) => ({e | e.swap ∉ S} : Finset (ι ⊕ ι)) :=
+  fun S => by ext; simp
+
 /-- The involution `S ↦ S*` through which the flip of the knot complex of the Borromean knot acts
 on the monomials `x_S`: `S*` consists of the basis elements whose symplectic partner is not in
 `S`, where `a_i = Sum.inl i` and `b_i = Sum.inr i` are partners. -/
-def borromeanFlip : Equiv.Perm (Finset (ι ⊕ ι)) where
-  toFun S := {e | e.swap ∉ S}
-  invFun S := {e | e.swap ∉ S}
-  left_inv S := by ext; simp
-  right_inv S := by ext; simp
+def borromeanFlip : Equiv.Perm (Finset (ι ⊕ ι)) :=
+  borromeanFlip_involutive.toPerm _
 
 @[simp]
 theorem mem_borromeanFlip {S : Finset (ι ⊕ ι)} {e : ι ⊕ ι} : e ∈ borromeanFlip S ↔ e.swap ∉ S := by
@@ -155,7 +156,7 @@ theorem borromeanFlip_borromeanFlip (S : Finset (ι ⊕ ι)) : borromeanFlip (bo
 
 @[simp]
 theorem borromeanFlip_symm : (borromeanFlip (ι := ι)).symm = borromeanFlip :=
-  Equiv.ext fun S => (Equiv.symm_apply_eq _).2 (borromeanFlip_borromeanFlip S).symm
+  Function.Involutive.toPerm_symm _
 
 theorem borromeanFlip_insert (S : Finset (ι ⊕ ι)) (e : ι ⊕ ι) :
     borromeanFlip (insert e S) = (borromeanFlip S).erase e.swap := by
