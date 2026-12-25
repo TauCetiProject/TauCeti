@@ -193,8 +193,10 @@ theorem diagonalInvariantFunctionals_tensorUnit :
 theorem tmul_mem_diagonalInvariants {V W : PowerRep R H I} {m : V.obj} {n : W.obj}
     (hm : m ∈ V.diagonalInvariants p) (hn : n ∈ W.diagonalInvariants p) :
     (m ⊗ₜ[R] n : V.obj ⊗[R] W.obj) ∈ (V ⊗ W).diagonalInvariants p := by
-  rw [diagonalInvariants_eq_semiInvariants,
-    ← BialgHom.toAlgHom_toLinearMap_eq_toCoalgHom_toLinearMap] at hm hn ⊢
+  -- The coalgebra map and the algebra map of `diagonalHom p I` have the same underlying linear map.
+  rw [diagonalInvariants_eq_semiInvariants, CoalgHom.toLinearMap_eq_ofClass,
+    BialgHom.toCoalgHom_toLinearMap, ← BialgHom.toAlgHom_toLinearMap,
+    ← AlgHom.toLinearMap_eq_coe] at hm hn ⊢
   have h := LinearMap.tmul_mem_semiInvariants hm hn
   rw [one_mul] at h
   -- The comodule of `V ⊗ W` is the tensor product of the two comodules by definition.
@@ -206,8 +208,10 @@ theorem dualDistrib_tmul_mem_diagonalInvariantFunctionals {V W : PowerRep R H I}
     (hφ : φ ∈ V.diagonalInvariantFunctionals p) (hψ : ψ ∈ W.diagonalInvariantFunctionals p) :
     TensorProduct.dualDistrib R V.obj W.obj (φ ⊗ₜ[R] ψ) ∈
       (V ⊗ W).diagonalInvariantFunctionals p := by
-  rw [diagonalInvariantFunctionals_eq_semiInvariantFunctionals,
-    ← BialgHom.toAlgHom_toLinearMap_eq_toCoalgHom_toLinearMap] at hφ hψ ⊢
+  -- The coalgebra map and the algebra map of `diagonalHom p I` have the same underlying linear map.
+  rw [diagonalInvariantFunctionals_eq_semiInvariantFunctionals, CoalgHom.toLinearMap_eq_ofClass,
+    BialgHom.toCoalgHom_toLinearMap, ← BialgHom.toAlgHom_toLinearMap,
+    ← AlgHom.toLinearMap_eq_coe] at hφ hψ ⊢
   have h := LinearMap.dualDistrib_tmul_mem_semiInvariantFunctionals hφ hψ
   rw [one_mul] at h
   -- The comodule of `V ⊗ W` is the tensor product of the two comodules by definition.

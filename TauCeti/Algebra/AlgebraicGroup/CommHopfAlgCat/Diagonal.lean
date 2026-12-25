@@ -86,8 +86,10 @@ theorem mem_diagonalBiInvariants {c : tensorPower R H I} :
     c ∈ diagonalBiInvariants p I ↔
       (diagonalHom p I).hom.toLinearMap.lTensor _ (Coalgebra.comul (R := R) c) = c ⊗ₜ[R] 1 ∧
         (diagonalHom p I).hom.toLinearMap.rTensor _ (Coalgebra.comul (R := R) c) = 1 ⊗ₜ[R] c := by
-  rw [diagonalBiInvariants_eq_biInvariants, AlgHom.mem_biInvariants,
-    BialgHom.toAlgHom_toLinearMap_eq_toCoalgHom_toLinearMap]
+  -- The algebra map and the coalgebra map of `diagonalHom p I` have the same underlying linear map.
+  rw [diagonalBiInvariants_eq_biInvariants, AlgHom.mem_biInvariants, AlgHom.toLinearMap_eq_coe,
+    BialgHom.toAlgHom_toLinearMap, CoalgHom.toLinearMap_eq_ofClass,
+    BialgHom.toCoalgHom_toLinearMap]
 
 /-- The pullback of functions along `G^J → G^I` preserves the bi-invariance under the diagonal copy
 of `K`. -/
