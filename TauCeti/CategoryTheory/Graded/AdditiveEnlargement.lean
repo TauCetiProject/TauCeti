@@ -91,6 +91,8 @@ variable (X Y : AdditiveEnlargement.{u, w, z} R C)
 theorem projection_eq_component (i j : C) :
     projection X Y i j = DirectSum.component R _ (Component X Y) (i, j) := (rfl)
 
+-- Both `show` terms expose the direct sum underlying `homModule X Y` by definition.
+-- The support and `DirectSum.sum_support_of` need this unbundled type.
 open scoped Classical in
 /-- A morphism is the sum of its finitely many nonzero components. -/
 theorem sum_support_inclusion_projection (x : homModule (R := R) X Y) :
