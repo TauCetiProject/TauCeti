@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.PowerBasis
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.LinearAlgebra.Charpoly.Pi
+import TauCeti.LinearAlgebra.Pi
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.AdjoinRoot.Minpoly
 
@@ -77,18 +78,25 @@ theorem Module.AEval'.charpoly_eq_prod_of_linearEquiv {R M ι : Type*} [CommRing
     [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M] [Fintype ι]
     {g : Module.End R M} {q : ι → R[X]} (hq : ∀ j, (q j).Monic)
     (φ : Module.AEval' g ≃ₗ[R[X]] ∀ j, R[X] ⧸ Ideal.span {q j}) : g.charpoly = ∏ j, q j := by
-  have (j : ι) : Module.Free R (AdjoinRoot (q j)) := (hq j).free_adjoinRoot
-  have (j : ι) : Module.Finite R (AdjoinRoot (q j)) := (hq j).finite_adjoinRoot
-  let E : M ≃ₗ[R] ∀ j, AdjoinRoot (q j) := Module.AEval'.of g ≪≫ₗ φ.restrictScalars R
-  have hE : E.conj g = Algebra.lmul R (∀ j, AdjoinRoot (q j)) fun j ↦ AdjoinRoot.root (q j) := by
-    refine LinearMap.ext fun x ↦ ?_
-    obtain ⟨v, rfl⟩ := E.surjective x
-    have hX : E (g v) = φ ((X : R[X]) • Module.AEval'.of g v) :=
-      congrArg φ (Module.AEval'.X_smul_of g v).symm
-    funext j
-    rw [LinearEquiv.conj_apply_apply, E.symm_apply_apply, hX, map_smul,
-      Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', Pi.mul_apply, ← AdjoinRoot.mk_X]
-    -- Multiplication by the class of `X` in the quotient `R[X] ⧸ (q j)` is the action of `X`.
-    exact Algebra.smul_def (X : R[X]) (φ (Module.AEval'.of g v) j)
-  rw [← LinearEquiv.charpoly_conj E, hE, Algebra.charpoly_lmul_pi]
-  exact Finset.prod_congr rfl fun j _ ↦ AdjoinRoot.charpoly_lmul_root (hq j)
+  have hfree (j : ι) := (hq j).free_adjoinRoot
+  have hfin (j : ι) := (hq j).finite_adjoinRoot
+  -- `AdjoinRoot (q j)` is by definition `R[X] ⧸ (q j)`.
+  have (j : ι) : Module.Free R (R[X] ⧸ Ideal.span {q j}) := hfree j
+  have (j : ι) : Module.Finite R (R[X] ⧸ Ideal.span {q j}) := hfin j
+  have : Module.Free R (Module.AEval' g) := .of_equiv (Module.AEval'.of g)
+  have : Module.Finite R (Module.AEval' g) := .equiv (Module.AEval'.of g)
+  -- Conjugating by `AEval'.of g` turns `g` into the action of `X`, which `φ` makes coordinatewise.
+  have hg : (Module.AEval'.of g).conj g = Algebra.lsmul R R (Module.AEval' g) (X : R[X]) := by
+    ext x
+    rw [LinearEquiv.conj_apply_apply, ← Module.AEval'.X_smul_of, LinearEquiv.apply_symm_apply,
+      Algebra.lsmul_coe]
+  rw [← LinearEquiv.charpoly_conj (Module.AEval'.of g), hg,
+    ← LinearEquiv.charpoly_conj (φ.restrictScalars R), φ.conj_lsmul_eq_piMap,
+    LinearMap.charpoly_piMap]
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  -- The action of `X` on `R[X] ⧸ (q j)` is multiplication by the class of `X`, which is by
+  -- definition the root of `AdjoinRoot (q j)`.
+  have hX : Algebra.lsmul R R (R[X] ⧸ Ideal.span {q j}) (X : R[X]) =
+      Algebra.lmul R (AdjoinRoot (q j)) (AdjoinRoot.root (q j)) :=
+    LinearMap.ext fun x ↦ Algebra.smul_def (X : R[X]) x
+  exact (congrArg LinearMap.charpoly hX).trans (AdjoinRoot.charpoly_lmul_root (hq j))

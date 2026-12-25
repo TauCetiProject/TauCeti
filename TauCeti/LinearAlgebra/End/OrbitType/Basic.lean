@@ -7,11 +7,15 @@ module
 
 public import TauCeti.Algebra.Polynomial.Module.Torsion
 public import TauCeti.LinearAlgebra.End.JordanChain.Partition
+public import Mathlib.Algebra.Polynomial.Module.AEval
 public import Mathlib.Data.Multiset.Fintype
 import Mathlib.Algebra.Polynomial.Module.FiniteDimensional
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
 import TauCeti.Algebra.Polynomial.Module.AEval
+import TauCeti.Data.Multiset.CountLE
 import TauCeti.LinearAlgebra.End.Prod
+import TauCeti.LinearAlgebra.Pi
 
 /-!
 # The orbit type of an endomorphism
@@ -35,9 +39,9 @@ of this module into cyclic primary modules.
 
 ## Main results
 
-* `Module.End.finrank_ker_aeval_pow_eq_sum_orbitType`: `k i = natDegree f * ∑ min i m` over the
-  parts `m` at `f`. Conversely this formula determines the parts
-  (`Module.End.orbitType_parts_eq_of_finrank_ker`).
+* `Module.End.finrank_ker_aeval_pow_eq_natDegree_mul_sum_orbitType`:
+  `k i = natDegree f * ∑ min i m` over the parts `m` at `f`. Conversely this formula determines the
+  parts (`Module.End.orbitType_parts_eq_of_finrank_ker`).
 * `Module.End.countP_orbitType_parts`: the conjugate partition.
 * `Module.End.nonempty_linearEquiv_directSum_orbitType`: `AEval' g` is the direct sum of the modules
   `K[X] ⧸ (f ^ m)` over all `f` and all parts `m` at `f`.
@@ -83,8 +87,14 @@ theorem finrank_ker_aeval_pow_of_linearEquiv [DecidableEq (MonicIrreducible K)] 
       f.val.natDegree * ∑ j with p j = f, min i (e j) := by
   have (j : ι) : FiniteDimensional K (K[X] ⧸ Ideal.span {(p j).val ^ e j}) :=
     (AdjoinRoot.powerBasis (pow_ne_zero _ (p j).property.1.ne_zero)).finite
-  rw [← map_pow, finrank_ker_aeval_eq_finrank_torsionBy φ, Submodule.finrank_torsionBy_pi,
-    mul_sum, sum_filter]
+  have (j : ι) : FiniteDimensional K
+      (Submodule.torsionBy K[X] (K[X] ⧸ Ideal.span {(p j).val ^ e j}) (f.val ^ i)) :=
+    .of_injective ((Submodule.torsionBy K[X] _ _).subtype.restrictScalars K) Subtype.val_injective
+  have (j : ι) : Module.Free K
+      (Submodule.torsionBy K[X] (K[X] ⧸ Ideal.span {(p j).val ^ e j}) (f.val ^ i)) :=
+    .of_divisionRing K _
+  rw [← map_pow, finrank_ker_aeval_eq_finrank_torsionBy φ, Submodule.torsionBy_pi,
+    ((Submodule.piEquiv _).restrictScalars K).finrank_eq, finrank_pi_fintype, mul_sum, sum_filter]
   exact sum_congr rfl fun j _ ↦ finrank_torsionBy_quotient_span_pow _ _ _ _
 
 variable [FiniteDimensional K V]
@@ -125,15 +135,10 @@ theorem orbitType_parts_eq_of_finrank_ker (g : End K V) (f : MonicIrreducible K)
   cases i with
   | zero => simp [Multiset.count_eq_zero_of_notMem hs]
   | succ i =>
-    have hc (s : Multiset ℕ) : s.countP (i < ·) = s.countP (i + 1 < ·) + s.count (i + 1) := by
-      induction s using Multiset.induction_on with
-      | empty => simp
-      | cons a s ih =>
-        rw [Multiset.countP_cons, Multiset.countP_cons, Multiset.count_cons, ih]
-        split_ifs <;> omega
     simp only [count_orbitType_parts_succ, h, Multiset.sum_map_min_add_one s (i + 1),
       Multiset.sum_map_min_add_one s i, Nat.mul_add, Nat.add_sub_cancel_left, ← Nat.mul_sub]
-    rw [Nat.mul_div_cancel_left _ f.property.2.natDegree_pos, hc, Nat.add_sub_cancel_left]
+    rw [Nat.mul_div_cancel_left _ f.property.2.natDegree_pos,
+      Multiset.countP_lt_eq_count_add_one_add_countP_add_one_lt, Nat.add_sub_cancel_right]
 
 /-- **The orbit type from elementary divisors.** If `V`, as a `K[X]`-module through `g`, is the
 product of the modules `K[X] ⧸ (p j ^ e j)` with positive exponents, then the parts of the orbit
@@ -145,35 +150,38 @@ theorem orbitType_parts_of_linearEquiv [DecidableEq (MonicIrreducible K)] {ι : 
     (orbitType g f).2.parts = ({j | p j = f} : Finset ι).val.map e := by
   refine orbitType_parts_eq_of_finrank_ker g f (by simp [(he _).ne']) fun i ↦ ?_
   rw [finrank_ker_aeval_pow_of_linearEquiv φ, Multiset.map_map]
-  rfl
+  simp only [sum_eq_multiset_sum, Function.comp_def]
 
 /-- **Kernel dimensions from the orbit type.** The kernel of `f(g) ^ i` has dimension
 `natDegree f * ∑ min i m`, summed over the parts `m` of the orbit type of `g` at `f`. -/
-theorem finrank_ker_aeval_pow_eq_sum_orbitType (g : End K V) (f : MonicIrreducible K) (i : ℕ) :
+theorem finrank_ker_aeval_pow_eq_natDegree_mul_sum_orbitType (g : End K V)
+    (f : MonicIrreducible K) (i : ℕ) :
     finrank K (LinearMap.ker (aeval g f.val ^ i)) =
       f.val.natDegree * ((orbitType g f).2.parts.map (min i)).sum := by
   classical
   obtain ⟨n, p, e, he, ⟨φ⟩⟩ := g.exists_linearEquiv_pi_monicIrreducible
   rw [orbitType_parts_of_linearEquiv he φ, finrank_ker_aeval_pow_of_linearEquiv φ,
     Multiset.map_map]
-  rfl
+  simp only [sum_eq_multiset_sum, Function.comp_def]
 
 /-- The dimension of the kernel of `f(g) ^ i` increases from `i` to `i + 1` by the degree of `f`
 times the number of parts larger than `i` of the orbit type at `f`. In particular the increases are
 multiples of the degree and do not grow with `i`. -/
-theorem finrank_ker_aeval_pow_succ_eq_add_orbitType (g : End K V) (f : MonicIrreducible K) (i : ℕ) :
+theorem finrank_ker_aeval_pow_succ_eq_add_natDegree_mul_countP_orbitType (g : End K V)
+    (f : MonicIrreducible K) (i : ℕ) :
     finrank K (LinearMap.ker (aeval g f.val ^ (i + 1))) =
       finrank K (LinearMap.ker (aeval g f.val ^ i)) +
         f.val.natDegree * (orbitType g f).2.parts.countP (i < ·) := by
-  rw [finrank_ker_aeval_pow_eq_sum_orbitType, finrank_ker_aeval_pow_eq_sum_orbitType,
-    Multiset.sum_map_min_add_one, Nat.mul_add]
+  rw [finrank_ker_aeval_pow_eq_natDegree_mul_sum_orbitType,
+    finrank_ker_aeval_pow_eq_natDegree_mul_sum_orbitType, Multiset.sum_map_min_add_one,
+    Nat.mul_add]
 
 /-- The dimension of the kernel of `f(g)` is the degree of `f` times the number of parts of the
 orbit type at `f`. -/
-theorem finrank_ker_aeval_eq_card_orbitType (g : End K V) (f : MonicIrreducible K) :
+theorem finrank_ker_aeval_eq_natDegree_mul_card_orbitType (g : End K V) (f : MonicIrreducible K) :
     finrank K (LinearMap.ker (aeval g f.val)) =
       f.val.natDegree * (orbitType g f).2.parts.card := by
-  have h := g.finrank_ker_aeval_pow_succ_eq_add_orbitType f 0
+  have h := g.finrank_ker_aeval_pow_succ_eq_add_natDegree_mul_countP_orbitType f 0
   rwa [zero_add, pow_one, pow_zero, one_eq_id, LinearMap.ker_id, finrank_bot, zero_add,
     Multiset.countP_eq_card.2 fun _ ↦ (orbitType g f).2.parts_pos] at h
 
@@ -183,7 +191,7 @@ theorem countP_orbitType_parts (g : End K V) (f : MonicIrreducible K) (i : ℕ) 
     (orbitType g f).2.parts.countP (i < ·) =
       (finrank K (LinearMap.ker (aeval g f.val ^ (i + 1))) -
         finrank K (LinearMap.ker (aeval g f.val ^ i))) / f.val.natDegree := by
-  rw [finrank_ker_aeval_pow_succ_eq_add_orbitType, Nat.add_sub_cancel_left,
+  rw [finrank_ker_aeval_pow_succ_eq_add_natDegree_mul_countP_orbitType, Nat.add_sub_cancel_left,
     Nat.mul_div_cancel_left _ f.property.2.natDegree_pos]
 
 /-- **The primary decomposition of an endomorphism.** As a `K[X]`-module through `g`, the space `V`
@@ -200,18 +208,19 @@ theorem nonempty_linearEquiv_directSum_orbitType (g : End K V) :
     refine Fintype.exists_equiv_of_forall_sum_min_eq (fun j ↦ he j)
       (fun m ↦ (orbitType g f).2.parts_pos (Multiset.coe_mem (x := m))) fun i ↦ ?_
     have h₁ := finrank_ker_aeval_pow_of_linearEquiv φ f i
-    rw [finrank_ker_aeval_pow_eq_sum_orbitType,
+    rw [finrank_ker_aeval_pow_eq_natDegree_mul_sum_orbitType,
       Nat.mul_right_inj f.property.2.natDegree_pos.ne', ← sum_subtype_eq_sum_filter,
       subtype_univ] at h₁
     rw [← h₁, ← Multiset.map_univ, sum_eq_multiset_sum]
   choose τ hτ using h
   let σ : Fin n ≃ Σ f, (orbitType g f).2.parts :=
     (Equiv.sigmaFiberEquiv p).symm.trans (Equiv.sigmaCongrRight τ)
+  -- By definition, `σ` sends `j` to its fibre `p j` and to the part which `τ` assigns to `j` there.
+  have hσj (j : Fin n) : σ j = ⟨p j, τ (p j) ⟨j, rfl⟩⟩ := rfl
   have hσ (x : Σ f, (orbitType g f).2.parts) :
       Ideal.span {(p (σ.symm x)).val ^ e (σ.symm x)} = Ideal.span {x.1.val ^ (x.2 : ℕ)} := by
     obtain ⟨j, rfl⟩ := σ.surjective x
-    rw [Equiv.symm_apply_apply, hτ (p j) ⟨j, rfl⟩]
-    rfl
+    rw [Equiv.symm_apply_apply, hσj, hτ (p j) ⟨j, rfl⟩]
   exact ⟨φ ≪≫ₗ (DirectSum.linearEquivFunOnFintype K[X] (Fin n) _).symm ≪≫ₗ
     DirectSum.lequivCongrLeft K[X] σ ≪≫ₗ
     DFinsupp.mapRange.linearEquiv (fun x ↦ Submodule.quotEquivOfEq _ _ (hσ x)) ≪≫ₗ
@@ -271,8 +280,10 @@ theorem orbitType_prodMap_parts [FiniteDimensional K W] (g : End K V) (h : End K
   refine orbitType_parts_eq_of_finrank_ker _ f ?_ fun i ↦ ?_
   · simp [← Multiset.count_eq_zero]
   · rw [aeval_prodMap, prodMap_pow, LinearMap.ker_prodMap,
-      (Submodule.prodEquiv _ _).finrank_eq, finrank_prod, finrank_ker_aeval_pow_eq_sum_orbitType,
-      finrank_ker_aeval_pow_eq_sum_orbitType, Multiset.map_add, Multiset.sum_add, Nat.mul_add]
+      (Submodule.prodEquiv _ _).finrank_eq, finrank_prod,
+      finrank_ker_aeval_pow_eq_natDegree_mul_sum_orbitType,
+      finrank_ker_aeval_pow_eq_natDegree_mul_sum_orbitType, Multiset.map_add,
+      Multiset.sum_add, Nat.mul_add]
 
 end Invariance
 

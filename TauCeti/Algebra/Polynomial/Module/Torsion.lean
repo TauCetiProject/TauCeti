@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.PID
-public import Mathlib.Algebra.Polynomial.Module.AEval
 public import Mathlib.RingTheory.EuclideanDomain
-public import TauCeti.Algebra.Module.Torsion.Basic
 public import TauCeti.RingTheory.Polynomial.Monic.Irreducible
-import TauCeti.LinearAlgebra.Pi
+import TauCeti.Algebra.DirectSum.FiniteSupport
 
 /-!
 # Torsion modules over the polynomial ring of a field
@@ -28,8 +26,9 @@ The `b`-torsion of `K[X] ⧸ (a)` has dimension `natDegree (gcd a b)`
 and is zero otherwise (`Polynomial.finrank_torsionBy_quotient_span_pow`).
 
 For an endomorphism `g` of `V`, the kernel of `q(g)` corresponds to the `q`-torsion of the
-`K[X]`-module `Module.AEval' g` (`Module.End.finrank_ker_aeval_eq_finrank_torsionBy`), so these
-formulas compute the dimensions of the kernels of polynomials in `g`.
+`K[X]`-module `Module.AEval' g` (`Module.End.finrank_ker_aeval_eq_finrank_torsionBy`, in
+`TauCeti.Algebra.Polynomial.Module.AEval`), so these formulas compute the dimensions of the kernels
+of polynomials in `g`.
 
 ## References
 
@@ -41,16 +40,6 @@ public section
 open Module Polynomial TauCeti.Polynomial
 
 variable {K : Type*} [Field K]
-
-/-- The dimension of the `a`-torsion of a finite product is the sum of the dimensions of the
-`a`-torsion of the factors. -/
-theorem Submodule.finrank_torsionBy_pi {A ι : Type*} [CommRing A] [Algebra K A] [Fintype ι]
-    {M : ι → Type*} [∀ i, AddCommGroup (M i)] [∀ i, Module K (M i)] [∀ i, Module A (M i)]
-    [∀ i, IsScalarTower K A (M i)] [∀ i, FiniteDimensional K (M i)] (a : A) :
-    finrank K (torsionBy A (∀ i, M i) a) = ∑ i, finrank K (torsionBy A (M i) a) := by
-  have (i : ι) : FiniteDimensional K (torsionBy A (M i) a) :=
-    inferInstanceAs (FiniteDimensional K ((torsionBy A (M i) a).restrictScalars K))
-  rw [torsionBy_pi, ((piEquiv _).restrictScalars K).finrank_eq, finrank_pi_fintype]
 
 namespace Polynomial
 
@@ -106,24 +95,6 @@ theorem finrank_torsionBy_quotient_span_pow (p f : MonicIrreducible K) [Decidabl
 
 end Polynomial
 
-/-- If `V`, as an `R[X]`-module through its endomorphism `g`, is isomorphic to `M`, then the kernel
-of `q(g)` has the rank of the `q`-torsion of `M`. -/
-theorem Module.End.finrank_ker_aeval_eq_finrank_torsionBy {R V M : Type*} [CommSemiring R]
-    [AddCommMonoid V] [Module R V] [AddCommMonoid M] [Module R M] [Module R[X] M]
-    [IsScalarTower R R[X] M] {g : End R V} (φ : AEval' g ≃ₗ[R[X]] M) (q : R[X]) :
-    finrank R (LinearMap.ker (aeval g q)) = finrank R (Submodule.torsionBy R[X] M q) := by
-  let E : V ≃ₗ[R] M := AEval'.of g ≪≫ₗ φ.restrictScalars R
-  have hE (x : V) : q • E x = E (aeval g q x) :=
-    (map_smul φ q _).symm.trans (congrArg φ (AEval.of_aeval_smul g q x).symm)
-  have h : (LinearMap.ker (aeval g q)).map E.toLinearMap =
-      (Submodule.torsionBy R[X] M q).restrictScalars R := by
-    ext y
-    obtain ⟨x, rfl⟩ := E.surjective y
-    simp [hE]
-  rw [(E.submoduleMap _).finrank_eq, h]
-  -- Restricting scalars does not change the underlying `R`-module.
-  rfl
-
 /-- **Elementary divisors over `K[X]`.** A finitely generated torsion module over `K[X]` is a
 finite product of modules `K[X] ⧸ (p ^ e)` with `p` monic irreducible and `e` positive. -/
 theorem Module.exists_linearEquiv_pi_monicIrreducible {M : Type*} [AddCommGroup M]
@@ -134,16 +105,13 @@ theorem Module.exists_linearEquiv_pi_monicIrreducible {M : Type*} [AddCommGroup 
   obtain ⟨ι, _, p, hp, e, ⟨φ⟩⟩ := equiv_directSum_of_isTorsion hM
   let q (j : ι) : MonicIrreducible K :=
     ⟨normalize (p j), monic_normalize (hp j).ne_zero, (associated_normalize _).irreducible (hp j)⟩
-  let N (j : ι) := K[X] ⧸ Ideal.span {(q j).val ^ e j}
   have hq (j : ι) : Ideal.span {p j ^ e j} = Ideal.span {(q j).val ^ e j} :=
     Ideal.span_singleton_eq_span_singleton.2 (associated_normalize _).pow_pow
-  -- The factors with exponent `0` are trivial.
-  have (j : {j // ¬0 < e j}) : Unique (N j) := by
-    have : Subsingleton (N j) := by simp [N, Nat.eq_zero_of_not_pos j.property]
-    exact uniqueOfSubsingleton 0
-  let σ := (Fintype.equivFin {j // 0 < e j}).symm
-  exact ⟨_, fun j ↦ q (σ j), fun j ↦ e (σ j), fun j ↦ (σ j).property,
-    ⟨φ ≪≫ₗ DirectSum.linearEquivFunOnFintype K[X] ι _ ≪≫ₗ
-      LinearEquiv.piCongrRight (fun j ↦ Submodule.quotEquivOfEq _ _ (hq j)) ≪≫ₗ
-      LinearEquiv.piEquivPiSubtypeProd K[X] (0 < e ·) N ≪≫ₗ LinearEquiv.prodUnique ≪≫ₗ
-      (LinearEquiv.piCongrLeft K[X] (fun j : {j // 0 < e j} ↦ N j) σ).symm⟩⟩
+  -- The summands with exponent `0` are trivial.
+  have h0 (j : ι) (hj : ¬0 < e j) : Subsingleton (K[X] ⧸ Ideal.span {p j ^ e j}) := by
+    simp [Nat.eq_zero_of_not_pos hj]
+  let σ := Fintype.equivFin {j // 0 < e j}
+  exact ⟨_, fun j ↦ q (σ.symm j), fun j ↦ e (σ.symm j), fun j ↦ (σ.symm j).property,
+    ⟨φ ≪≫ₗ TauCeti.DirectSum.restrictSubtypeLinearEquiv _ (0 < e ·) h0 ≪≫ₗ
+      DirectSum.lequivCongrLeft K[X] σ ≪≫ₗ DirectSum.linearEquivFunOnFintype K[X] _ _ ≪≫ₗ
+      LinearEquiv.piCongrRight fun j ↦ Submodule.quotEquivOfEq _ _ (hq (σ.symm j))⟩⟩
