@@ -83,6 +83,8 @@ over any commutative ring (`SimpleGraph.sum_neighborFinset_degree_add_sum_compl`
 * `SimpleGraph.IsRegularOfDegree.two_mul_card_edgeFinset`: a `d`-regular graph on `n` vertices has
   `2 e = n d` edges, so for `d ≥ 2` it has at least as many edges as vertices
   (`SimpleGraph.IsRegularOfDegree.card_le_card_edgeFinset`).
+* `SimpleGraph.card_mul_lt_two_mul_card_edgeFinset`: a graph on `n` vertices with `e` edges in which
+  every degree is at least `d`, and which is not `d`-regular, has `n d < 2 e`.
 * `SimpleGraph.card_mul_minDegree_lt_two_mul_card_edgeFinset`: a graph on `n` vertices with `e`
   edges that is not regular has `n δ < 2 e`, so its minimum degree is below its average degree.
 * `SimpleGraph.card_edgeFinset_le_of_degree_le`: a graph whose degrees are bounded, under a
@@ -299,16 +301,22 @@ theorem IsRegularOfDegree.card_le_card_edgeFinset {V : Type*} {G : SimpleGraph V
   omega
 
 open Finset in
+/-- A graph on `n` vertices with `e` edges in which every degree is at least `d`, and which is not
+`d`-regular, has `n d < 2 e`. -/
+theorem card_mul_lt_two_mul_card_edgeFinset {V : Type*} {G : SimpleGraph V} [Fintype V]
+    [DecidableRel G.Adj] {d : ℕ} (hd : ∀ v, d ≤ G.degree v) (h : ¬ G.IsRegularOfDegree d) :
+    Fintype.card V * d < 2 * #G.edgeFinset := by
+  obtain ⟨v, hv⟩ := not_forall.1 h
+  rw [← sum_degrees_eq_twice_card_edges, ← smul_eq_mul, ← card_univ, ← sum_const]
+  exact sum_lt_sum (fun w _ ↦ hd w) ⟨v, mem_univ v, (hd v).lt_of_ne' hv⟩
+
+open Finset in
 /-- A graph that is not regular has minimum degree strictly below its average degree:
 `n δ < 2 e` for `n` vertices and `e` edges. -/
 theorem card_mul_minDegree_lt_two_mul_card_edgeFinset {V : Type*} {G : SimpleGraph V}
     [Fintype V] [DecidableRel G.Adj] (h : ¬ ∃ d : ℕ, G.IsRegularOfDegree d) :
-    Fintype.card V * G.minDegree < 2 * #G.edgeFinset := by
-  obtain ⟨v, hv⟩ : ∃ v, G.minDegree < G.degree v := by
-    by_contra! hle
-    exact h ⟨G.minDegree, fun v ↦ le_antisymm (hle v) (G.minDegree_le_degree v)⟩
-  rw [← sum_degrees_eq_twice_card_edges, ← smul_eq_mul, ← card_univ, ← sum_const]
-  exact sum_lt_sum (fun w _ ↦ G.minDegree_le_degree w) ⟨v, mem_univ v, hv⟩
+    Fintype.card V * G.minDegree < 2 * #G.edgeFinset :=
+  card_mul_lt_two_mul_card_edgeFinset G.minDegree_le_degree fun hd ↦ h ⟨_, hd⟩
 
 open Finset in
 /-- A graph whose degrees are bounded, vertex by vertex under a bijection `e`, by those of another
