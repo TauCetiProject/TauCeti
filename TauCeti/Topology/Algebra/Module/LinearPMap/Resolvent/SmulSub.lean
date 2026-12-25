@@ -88,7 +88,8 @@ private theorem smulSub_comp_resolventEquivDomain (hz : z ∈ A.continuousResolv
     (A.smulSub w).comp (resolventEquivDomain hz : X →ₗ[𝕜] A.domain) =
       ((1 - (z - w) • A.resolvent z : X →L[𝕜] X) : X →ₗ[𝕜] X) :=
   LinearMap.ext fun y ↦ by
-    have hy : resolventEquivDomain hz y = ⟨A.resolvent z y, resolvent_mem_domain hz y⟩ := rfl
+    have hy : resolventEquivDomain hz y = ⟨A.resolvent z y, resolvent_mem_domain hz y⟩ :=
+      Subtype.ext (coe_resolventEquivDomain_apply hz y)
     rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hy, smulSub_resolvent hz]
     simp
 
