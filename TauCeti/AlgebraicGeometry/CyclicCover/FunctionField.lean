@@ -35,6 +35,7 @@ field statements of `TauCeti.FieldTheory.FunctionField.Radical.Infinity` and of
 
 * `TauCeti.CyclicCover.adjoin_root_eq_top` and `TauCeti.CyclicCover.finrank_ratFunc_fractionRing`:
   `F = K(x)(y)` and `[F : K(x)] = n`.
+* `TauCeti.CyclicCover.isFunctionField_fractionRing`: `F` is an algebraic function field over `K`.
 * `TauCeti.CyclicCover.isTotallyRamified_of_restrict_eq_infty`: the places of `F` above infinity
   are totally ramified.
 * `TauCeti.CyclicCover.existsUnique_restrict_eq_infty`: `F` has exactly one place above
@@ -87,6 +88,12 @@ is free of rank `n` over `K[x]`. -/
 theorem finrank_ratFunc_fractionRing :
     Module.finrank (RatFunc K) (FractionRing (CoordinateRing K n f)) = n :=
   standardTameCover_finrank_fractionRing f NeZero.one_le (RatFunc K) _
+
+/-- The function field of `y ^ n = f(x)` is an algebraic function field over `K`: it is finite
+over `K(x)`. -/
+theorem isFunctionField_fractionRing :
+    IsFunctionField K (FractionRing (CoordinateRing K n f)) :=
+  isFunctionField_iff_functionField.mpr inferInstance
 
 variable (hc : n.Coprime f.natDegree)
 include hc

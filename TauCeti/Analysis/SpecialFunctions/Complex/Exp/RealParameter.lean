@@ -14,13 +14,14 @@ The derivative of `t ↦ exp(c * t)` for a complex constant `c` is taken with re
 real time. This is the derivative used for complex integrating factors in real-time ODEs.
 Along the real line `exp(c * t)` has modulus `e^{(Re c) t}`, so it decays as `t → ∞` exactly
 when `Re c < 0`. For a real `y` with `|y| ≤ c`, the modulus of `exp (z * y)` is at most
-`exp (‖z‖ * c)`.
+`exp (‖z‖ * c)`. Off the real line, `e^{-itz}` has modulus `e^{t Im z}` for real `t`.
 
 ## Main results
 
 * `Complex.hasDerivAt_exp_mul_ofReal`: `t ↦ exp(c * t)` has derivative `c * exp(c * t)`.
 * `Complex.norm_exp_mul_ofReal`: `‖exp(c * t)‖ = e^{(Re c) t}` for real `t`.
 * `Complex.norm_exp_mul_ofReal_le`: `‖exp(z * y)‖ ≤ exp(‖z‖ * c)` when `|y| ≤ c`.
+* `TauCeti.norm_cexp_neg_I_mul`: `‖exp(-i t z)‖ = e^{t Im z}` for real `t`.
 -/
 
 public section
@@ -45,3 +46,13 @@ theorem norm_exp_mul_ofReal_le (z : ℂ) {y c : ℝ} (hy : |y| ≤ c) :
   exact mul_le_mul_of_nonneg_left hy (norm_nonneg z)
 
 end Complex
+
+namespace TauCeti
+
+/-- `|e^{-itz}| = e^{t Im z}` for real `t`. -/
+theorem norm_cexp_neg_I_mul (t : ℝ) (z : ℂ) :
+    ‖Complex.exp (-Complex.I * t * z)‖ = Real.exp (t * z.im) := by
+  rw [Complex.norm_exp]
+  simp
+
+end TauCeti

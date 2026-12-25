@@ -343,6 +343,15 @@ theorem krylov_succ_eq_of_finrank_le {k : ℕ}
     (hk : finrank K (krylov A r (Fintype.card ι)) ≤ k) : krylov A r (k + 1) = krylov A r k :=
   (krylov_eq_of_finrank_le (hk.trans k.le_succ)).trans (krylov_eq_of_finrank_le hk).symm
 
+/-- Two consecutive Krylov spaces agree exactly when `k` is at least the grade `g` of `r`. -/
+theorem krylov_succ_eq_iff_finrank_le {k : ℕ} :
+    krylov A r (k + 1) = krylov A r k ↔ finrank K (krylov A r (Fintype.card ι)) ≤ k := by
+  refine ⟨fun h ↦ ?_, krylov_succ_eq_of_finrank_le⟩
+  have h1 := finrank_krylov A r (k + 1)
+  have h2 := finrank_krylov A r k
+  rw [h] at h1
+  omega
+
 /-- From the grade `g` of `r` on, the Krylov space `K_k(A, r)` is invariant under `A`. -/
 theorem mulVec_mem_krylov_of_finrank_le {k : ℕ}
     (hk : finrank K (krylov A r (Fintype.card ι)) ≤ k) {v : ι → K} (hv : v ∈ krylov A r k) :

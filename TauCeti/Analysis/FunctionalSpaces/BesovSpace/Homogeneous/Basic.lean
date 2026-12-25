@@ -285,7 +285,7 @@ theorem MemHomogeneousBesov.of_lt_of_lt {u : 𝓢'(E, F)} {s₀ s₁ : ℝ} {q�
   set ε := min (s - s₀) (s₁ - s)
   have hε : 0 < ε := lt_min (sub_pos.2 hs₀) (sub_pos.2 hs₁)
   refine (memHomogeneousBesov_iff_memℓp hf).2 (Memℓp.of_norm_le_geometric_natAbs (C := max K₀ K₁)
-    (by positivity) (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hε))
+    (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hε))
     (fun j ↦ ?_) hq)
   -- The geometric factor is `(2^{-ε})^{|j|} = 2^{-ε |j|}`.
   rw [← Real.rpow_natCast, ← Real.rpow_mul zero_le_two, Nat.cast_natAbs, Int.cast_abs,
@@ -372,7 +372,7 @@ theorem MemBesov.memHomogeneousBesov {u : 𝓢'(E, F)} (hu : u.MemBesov φ s p q
   have hr1 : (2 : ℝ) ^ (-s) < 1 := Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hs)
   have h₂ : Memℓp ({j : ℤ | j ≤ 0}.indicator
       ((fun i : ℕ ↦ B * ((2 : ℝ) ^ (-s)) ^ i) ∘ fun j ↦ (-j).toNat)) q :=
-    (Memℓp.of_norm_le_geometric hr hr1 (C := |B|) (fun i ↦ by
+    (Memℓp.of_norm_le_geometric hr1 (C := |B|) (fun i ↦ by
       rw [norm_mul, Real.norm_eq_abs, norm_pow, Real.norm_of_nonneg hr]) hq).indicator_comp
       fun a ha b hb h ↦ by
       simp only [Set.mem_ofPred_eq] at ha hb h
