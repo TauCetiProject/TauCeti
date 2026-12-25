@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.D1p0.Range
 public import TauCeti.Analysis.Sobolev.VectorD1p.Basic
 public import TauCeti.MeasureTheory.Measure.Restrict
-import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!

@@ -308,6 +308,7 @@ end Apply
 
 /-- Composing an `Lp` class with a continuous linear map does not depend on the scalars for which
 the map is regarded as linear. -/
+@[simp]
 theorem restrictScalars_compLp {α E F 𝕜 𝕜' : Type*} {_ : MeasurableSpace α} {μ : Measure α}
     {p : ℝ≥0∞} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜'] [NormedAddCommGroup E]
     [NormedSpace 𝕜 E] [NormedSpace 𝕜' E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
