@@ -99,6 +99,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
 * `TauCeti.finsetSum_smul_dirac_apply` — such a combination `∑ i ∈ s, cᵢ δ_{xᵢ}` with `ℝ≥0`
   weights gives a measurable set the total weight of the atoms it contains, with no measurable
   singletons.
+* `Finset.sum_dirac_apply_eq_card_filter` — the counting measure `∑ x ∈ S, δₓ` of a finite set
+  `S` gives each set the number of points of `S` in it.
 * `TauCeti.finsetSum_smul_dirac_absolutelyContinuous` — such a combination is absolutely
   continuous with respect to every measure giving each of its atoms nonzero mass.
 * `TauCeti.eq_smul_dirac_and_eq_smul_dirac_of_add_eq_dirac` — summands of a Dirac measure are
@@ -501,6 +503,14 @@ theorem finsetSum_smul_dirac_apply {ι X : Type*} [MeasurableSpace X] (s : Finse
     (∑ i ∈ s, c i • Measure.dirac (x i)) t = ∑ i ∈ s, (c i : ℝ≥0∞) * t.indicator 1 (x i) := by
   simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
     Measure.dirac_apply' _ ht, ENNReal.smul_def, smul_eq_mul]
+
+open scoped Finset in
+/-- The counting measure `∑ x ∈ S, dirac x` of a finite set `S` gives each set `A` the number of
+points of `S` in `A`. -/
+theorem _root_.Finset.sum_dirac_apply_eq_card_filter {X : Type*} [MeasurableSpace X]
+    [MeasurableSingletonClass X] (S : Finset X) (A : Set X) [DecidablePred (· ∈ A)] :
+    (∑ x ∈ S, Measure.dirac x) A = #{x ∈ S | x ∈ A} := by
+  simp [Measure.dirac_apply, Set.indicator_apply]
 
 /-- A finite nonnegative combination `∑ i ∈ s, cᵢ δ_{xᵢ}` of Dirac measures at points of nonzero
 `μ`-mass is absolutely continuous with respect to `μ`. -/

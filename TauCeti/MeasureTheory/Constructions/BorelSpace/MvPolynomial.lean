@@ -13,7 +13,8 @@ public import TauCeti.Topology.Algebra.MvPolynomial.SignSets
 
 When open sets of `σ → R` are measurable, the sign sets `MvPolynomial.posSet f` and
 `MvPolynomial.negSet f` of a multivariate polynomial `f` are measurable, being open, and so is
-its zero set `MvPolynomial.zeroSet f`, being closed.
+its zero set `MvPolynomial.zeroSet f`, being closed. The sign classes `MvPolynomial.signClass f ε`
+of a countable family of polynomials are measurable, being countable intersections of sign sets.
 -/
 
 public section
@@ -36,5 +37,12 @@ theorem measurableSet_negSet [LinearOrder R] [OrderClosedTopology R] (f : MvPoly
 @[simp, measurability]
 theorem measurableSet_zeroSet [T1Space R] (f : MvPolynomial σ R) : MeasurableSet (zeroSet f) :=
   (isClosed_zeroSet f).measurableSet
+
+@[measurability]
+theorem measurableSet_signClass [LinearOrder R] [OrderClosedTopology R] {ι : Type*} [Countable ι]
+    (f : ι → MvPolynomial σ R) (ε : ι → Bool) : MeasurableSet (signClass f ε) :=
+  signClass_eq_iInter f ε ▸ MeasurableSet.iInter fun j => by
+    split_ifs
+    exacts [measurableSet_posSet _, measurableSet_negSet _]
 
 end MvPolynomial
