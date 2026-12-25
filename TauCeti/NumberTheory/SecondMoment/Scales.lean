@@ -83,11 +83,6 @@ negative line `z` by `1/√N`, and fixes the positive middle vectors. -/
 noncomputable def basisScaleGL (v : InfinitePlace E) : GL (BesselIndex ϱ κ) ℂ :=
   besselFrameDilation (S.frameScaleUnit Φ v)
 
-/-- `basisScaleGL` is the frame dilation with scales `frameScaleUnit`. -/
-theorem basisScaleGL_eq_besselFrameDilation (v : InfinitePlace E) :
-    S.basisScaleGL Φ v = besselFrameDilation (S.frameScaleUnit Φ v) := by
-  rw [basisScaleGL]
-
 /-- The scale of the basis vector `i` at `v`, read off the diagonal of `S.basisScaleGL Φ v`. -/
 noncomputable def basisScale (v : InfinitePlace E) (i : BesselIndex ϱ κ) : ℂ :=
   (S.basisScaleGL Φ v : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i i
