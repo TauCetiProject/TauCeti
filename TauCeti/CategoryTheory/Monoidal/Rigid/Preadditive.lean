@@ -23,8 +23,8 @@ of the multiplicity spaces of a fusion category.
 
 ## Main declarations
 
-* `TauCeti.rightAdjointMate_zero`, `TauCeti.rightAdjointMate_add`,
-  `TauCeti.rightAdjointMate_sum`, and `TauCeti.rightAdjointMate_smul`: the right adjoint mate is
+* `TauCeti.rightAdjointMate_add`, `TauCeti.rightAdjointMate_sum`, and
+  `TauCeti.rightAdjointMate_smul`: the right adjoint mate is
   additive, and `R`-linear in an `R`-linear monoidal category;
 * `TauCeti.rightAdjointMate_pow` and `IsNilpotent.rightAdjointMate`: the mate of a power is the
   power of the mate, so the mate of a nilpotent endomorphism is nilpotent;
@@ -71,11 +71,6 @@ variable [Preadditive C] [MonoidalPreadditive C]
 section Mate
 
 variable {X Y : C} [HasRightDual X] [HasRightDual Y]
-
-/-- The right adjoint mate of the zero morphism is zero. -/
-@[simp]
-theorem rightAdjointMate_zero : (0 : X ⟶ Y)ᘁ = 0 := by
-  simp [rightAdjointMate]
 
 /-- The right adjoint mate is additive. -/
 @[simp]

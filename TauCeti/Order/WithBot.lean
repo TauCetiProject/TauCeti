@@ -5,25 +5,30 @@ Authors: The Tau Ceti contributors, Claude
 -/
 module
 
+public import Mathlib.Algebra.Order.Monoid.Unbundled.WithTop
 public import Mathlib.Data.Set.Lattice.Indexed
 public import Mathlib.Order.Directed
 public import Mathlib.Order.WithBot
+import Mathlib.Data.Nat.Cast.WithTop
 
 /-!
-# Lower bounds by coercions and truncation monotonicity in `WithTop`
+# Coercions into `WithTop` and `WithBot`: lower bounds, truncation and natural numbers
 
 In a downward directed order `α`, every element of `WithTop α` lies above the coercion of some
 element of `α` below any given bound. This brings finitely many elements of `WithTop α` down to a
 common coercion that is itself bounded, for instance a common exponent `m ≤ -1` below the orders
 of several meromorphic functions. In a nonempty linear order, truncating a `WithTop α` element at
 `(s : WithTop α)` and unwrapping via `WithTop.untopA` is monotone in `s`. A function with values in
-`WithTop α` is finite exactly where some coercion bounds it from above.
+`WithTop α` is finite exactly where some coercion bounds it from above. The elements of
+`WithBot ℕ` other than `⊥` are the casts of natural numbers.
 
 ## Main results
 
 * `WithTop.exists_le_and_coe_le`: for `x : WithTop α` and `a : α` there is `b ≤ a` with `↑b ≤ x`.
 * `WithTop.monotone_untopA_min_coe`: `s ↦ (min (s : WithTop α) τ).untopA` is monotone.
 * `WithTop.iUnion_setOf_le_coe`: `⋃ a : α, {x | f x ≤ a} = {x | f x < ⊤}`.
+* `WithBot.ne_bot_iff_exists_natCast`: `w : WithBot ℕ` is not `⊥` exactly when `w = n` for some
+  `n : ℕ`.
 -/
 
 public section
@@ -59,3 +64,12 @@ theorem iUnion_setOf_le_coe [Preorder α] {β : Type*} (f : β → WithTop α) :
   exact ⟨a, le_rfl⟩
 
 end WithTop
+
+namespace WithBot
+
+/-- An element of `WithBot ℕ` is not `⊥` exactly when it is the cast of a natural number. This is
+`WithBot.ne_bot_iff_exists` with the coercion `WithBot.some` replaced by `Nat.cast`. -/
+theorem ne_bot_iff_exists_natCast {w : WithBot ℕ} : w ≠ ⊥ ↔ ∃ n : ℕ, w = n := by
+  simp only [ne_bot_iff_exists, Nat.cast_withBot, eq_comm]
+
+end WithBot

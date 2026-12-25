@@ -63,6 +63,29 @@ namespace RootModel
 variable {P : RootDatum ι X Y} {b : P.Base} {T : SplitMaximalTorus R H r} {B : HopfIdeal R H}
   (M : T.RootModel B b)
 
+attribute [simp] weylGroupEquiv_apply
+
+/-- Membership in the nontrivial adjoint weights amounts to coming from a root
+of the given datum. -/
+theorem mem_nontrivialAdjointWeights_iff (χ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) :
+    χ ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom ↔
+      ∃ i, Multiplicative.ofAdd (M.characterEquiv (P.root i)) = χ := by
+  rw [← M.range_root_eq, Set.mem_range]
+
+/-- The simple roots relative to the given subgroup are exactly the characters
+indexed by the support of the base. -/
+theorem isSimpleRoot_iff (α : ULift.{u} (Fin r) →₀ ℤ) :
+    T.IsSimpleRoot B α ↔ ∃ i ∈ b.support, M.characterEquiv (P.root i) = α := by
+  constructor
+  · intro h
+    have hpos := ((T.isSimpleRoot_iff B α).mp h).1
+    obtain ⟨i, hi⟩ := (M.mem_nontrivialAdjointWeights_iff _).mp
+      ((T.isPositiveRoot_iff B α).mp hpos).1
+    have he := Multiplicative.ofAdd.injective hi
+    exact ⟨i, (M.mem_support_iff_isSimpleRoot i).mpr (he.symm ▸ h), he⟩
+  · rintro ⟨i, hi, rfl⟩
+    exact (M.mem_support_iff_isSimpleRoot i).mp hi
+
 /-- The character identification determines the model, including the Weyl action. -/
 @[ext] theorem ext {M N : T.RootModel B b} (h : M.characterEquiv = N.characterEquiv) :
     M = N := by
@@ -113,7 +136,7 @@ def cocharacterEquiv : Y ≃ₗ[ℤ] Module.Dual ℤ (ULift.{u} (Fin r) →₀ �
 
 /-- Every Weyl element is realized by inverse conjugation by a point, with
 the specified action on all the torus characters. -/
-theorem exists_normalizer_of_weylGroup (w : P.weylGroup) :
+theorem exists_mem_normalizerPoints_weightMap_eq (w : P.weylGroup) :
     ∃ g ∈ BialgHom.normalizerPoints T.coordinateMap.hom T.surjective,
       ∃ v : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)),
       T.coordinateMap.hom.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g⁻¹) =
@@ -130,14 +153,14 @@ theorem exists_normalizer_of_weylGroup (w : P.weylGroup) :
 
 /-- The reflection attached to a root is the action of an actual
 normalizer element, with exponent given by the specified coroot. -/
-theorem exists_normalizer_reflection (i : ι) :
+theorem exists_mem_normalizerPoints_reflection (i : ι) :
     ∃ g ∈ BialgHom.normalizerPoints T.coordinateMap.hom T.surjective,
       ∃ v : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)),
       T.coordinateMap.hom.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g⁻¹) =
         (MonoidAlgebra.domCongr R R v).toAlgHom.comp T.coordinateMap.hom.toAlgHom ∧
       ∀ x, M.characterEquiv (x - P.toLinearMap x (P.coroot i) • P.root i) =
         Multiplicative.toAdd (v (.ofAdd (M.characterEquiv x))) := by
-  obtain ⟨g, hg, v, h, h'⟩ := M.exists_normalizer_of_weylGroup
+  obtain ⟨g, hg, v, h, h'⟩ := M.exists_mem_normalizerPoints_weightMap_eq
     ⟨RootPairing.Equiv.reflection P i, P.reflection_mem_weylGroup i⟩
   refine ⟨g, hg, v, h, fun x ↦ ?_⟩
   simpa only [← RootPairing.Equiv.weightEquiv_apply, RootPairing.Equiv.reflection_weightEquiv,
