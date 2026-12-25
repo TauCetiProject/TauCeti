@@ -132,19 +132,17 @@ theorem setOf_isVertex_comb_length (m : ℕ) : {u | comb.IsVertex u ∧ u.length
 /-- The lower growth rate of the comb is `√2`. -/
 @[simp] theorem lowerGrowth_comb : comb.lowerGrowth = 2 ^ (1 / 2 : ℝ) := by
   rw [lowerGrowth_def]
-  -- The exponent of `2` is `⌊(m + 1) / 2⌋ / m`, which lies between `1 / 2` and `1 / 2 + 1 / (2 m)`.
+  -- The exponent of `2` is `⌈m / 2⌉ / m`.
   have hexp : Tendsto (fun m : ℕ ↦ (((m + 1) / 2 : ℕ) : ℝ) * (m : ℝ)⁻¹) atTop (𝓝 (1 / 2)) := by
-    have hinv : Tendsto (fun m : ℕ ↦ 1 / 2 + 1 / 2 * (m : ℝ)⁻¹) atTop (𝓝 (1 / 2)) := by
-      simpa only [mul_zero, add_zero] using
-        ((tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul (1 / 2)).const_add (1 / 2)
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hinv ?_ ?_ <;>
-      filter_upwards [eventually_gt_atTop 0] with m hm
-    · have h : (m : ℝ) ≤ 2 * ((m + 1) / 2 : ℕ) := by exact_mod_cast (by omega)
-      field_simp
-      linarith
-    · have h : 2 * (((m + 1) / 2 : ℕ) : ℝ) ≤ m + 1 := by exact_mod_cast (by omega)
-      field_simp
-      linarith
+    refine ((tendsto_nat_ceil_mul_div_atTop (R := ℝ) (a := 1 / 2) (by norm_num)).comp
+      tendsto_natCast_atTop_atTop).congr fun m ↦ ?_
+    have hceil : ⌈(1 / 2 : ℝ) * m⌉₊ = (m + 1) / 2 := eq_of_forall_ge_iff fun k ↦ by
+      have h : (1 / 2 : ℝ) * m ≤ k ↔ m ≤ 2 * k := by
+        rw [← Nat.cast_le (α := ℝ), Nat.cast_mul, Nat.cast_ofNat]
+        constructor <;> intro h <;> linarith
+      rw [Nat.ceil_le, h]
+      omega
+    rw [Function.comp_apply, hceil, div_eq_mul_inv]
   have hcont := ENNReal.continuous_const_rpow 2 two_ne_zero ENNReal.ofNat_ne_top
   refine (((hcont.tendsto _).comp hexp).congr fun m ↦ ?_).liminf_eq
   rw [Function.comp_apply, ENNReal.rpow_mul, ENNReal.rpow_natCast, generationSize_comb,

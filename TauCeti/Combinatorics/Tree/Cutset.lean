@@ -128,10 +128,16 @@ theorem exists_isRay_forall_mem {U : Set (List ℕ)} (hU : ∀ x ∈ U, T.IsVert
 
 /-- A ray of the subtree at a child `[j]` of the root gives a ray of the tree through `[j]`: put the
 letter `j` in front of every term, and start at the root. -/
-theorem IsRay.cons {j : ℕ} (hr : (T.child j).IsRay r) (hj : T.IsVertex [j]) :
+theorem IsRay.cons {j : ℕ} (hr : (T.child j).IsRay r) :
     T.IsRay fun n ↦ (j :: r n).take n := by
   have htake (n : ℕ) : (j :: r (n + 1)).take (n + 1) = j :: r n := by
     rw [List.take_succ_cons, hr.take_apply n.le_succ]
+  -- The first letter of the ray is a child of the root of the subtree, so `[j]` is a vertex.
+  have hj : T.IsVertex [j] := by
+    obtain ⟨k, hk⟩ := hr.exists_apply_succ 0
+    have h := hr.isVertex (0 + 1)
+    rw [hk, hr.apply_zero, List.nil_append, isVertex_singleton, rootDegree_child] at h
+    exact isVertex_of_val_ne_zero (by omega)
   obtain ⟨hj1, hj2⟩ := isVertex_singleton.1 hj
   refine isRay_iff.2 ⟨List.take_zero, fun n ↦ ?_⟩
   rw [htake]
@@ -276,10 +282,7 @@ theorem IsCutset.child (hC : T.IsCutset C) {j : ℕ} (hj : [j] ∉ C) :
   refine isCutset_iff.2 ⟨fun u hu ↦ ⟨(isVertex_cons.1 (hC.isVertex hu)).2.2, ?_⟩, fun r hr ↦ ?_⟩
   · rintro rfl
     exact hj hu
-  · have hjT : T.IsVertex [j] := by
-      by_contra h
-      exact (exists_isRay_iff _).1 ⟨r, hr⟩ (isFinite_foldl_child_of_not_isVertex h)
-    obtain ⟨n, hn0, hn⟩ := hC.exists_pos_apply_mem (hr.cons hjT)
+  · obtain ⟨n, hn0, hn⟩ := hC.exists_pos_apply_mem hr.cons
     obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn0.ne'
     exact ⟨n, by rwa [List.take_succ_cons, hr.take_apply n.le_succ] at hn⟩
 

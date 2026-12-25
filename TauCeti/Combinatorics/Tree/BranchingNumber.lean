@@ -173,8 +173,7 @@ theorem iInf_isCutset_tsum_pos_of_lt_branchingNumber {t : ℝ≥0∞} (ht : t < 
 
 /-! ### Trees with at most one ray -/
 
-/-- A tree with at most one ray has branching number at most `1`: each vertex of the ray is a
-cutset on its own. -/
+/-- A tree with at most one ray has branching number at most `1`. -/
 theorem branchingNumber_le_one_of_subsingleton_isRay (h : {r | T.IsRay r}.Subsingleton) :
     T.branchingNumber ≤ 1 := by
   by_cases hfin : T.IsFinite
@@ -185,6 +184,7 @@ theorem branchingNumber_le_one_of_subsingleton_isRay (h : {r | T.IsRay r}.Subsin
   have hzero := ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (ENNReal.inv_lt_one.2 ht1)
   refine (iInf_isCutset_tsum_pos_of_lt_branchingNumber ht).not_ge
     (ge_of_tendsto (hzero.comp (Filter.tendsto_add_atTop_nat 1)) (.of_forall fun n ↦ ?_))
+  -- Each non-root vertex of the ray is a cutset on its own.
   have hcut : T.IsCutset {r (n + 1)} := by
     refine isCutset_iff.2 ⟨?_, fun r' hr' ↦ ⟨n + 1, congrFun (h hr' hr) _⟩⟩
     rintro x rfl
