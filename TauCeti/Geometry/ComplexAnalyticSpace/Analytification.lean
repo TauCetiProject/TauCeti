@@ -35,8 +35,8 @@ an analytification of `⨆ i, W i`. No finiteness, separatedness or noetherian h
   exhibits the complex analytic space `B` as the analytification of the open subset `W` of `S`.
 * `TauCeti.ComplexAnalyticSpace.IsAnalytificationOn.representableBy`: an analytification of all of
   `S` represents `T ↦ Hom_ℂ(T, S)`.
-* `TauCeti.ComplexAnalyticSpace.IsAnalytificationOn.uniqueIso`: the canonical isomorphism over `S`
-  between two analytifications of the same open subset.
+* `TauCeti.ComplexAnalyticSpace.IsAnalytificationOn.uniqueUpToIso`: the canonical isomorphism
+  over `S` between two analytifications of the same open subset.
 
 ## Main results
 
@@ -119,9 +119,9 @@ theorem restrict (h : IsAnalytificationOn φ W) (hW : W' ≤ W) :
     exact ⟨m, (Category.assoc _ _ _).symm⟩
 
 /-- **Uniqueness of analytifications.** Two analytifications of the same open subset of `S` are
-canonically isomorphic; the isomorphism lies over `S` (`uniqueIso_hom_comp`,
-`uniqueIso_inv_comp`). -/
-def uniqueIso (h : IsAnalytificationOn φ W) (h' : IsAnalytificationOn ψ W) : B ≅ C where
+canonically isomorphic; the isomorphism lies over `S` (`uniqueUpToIso_hom_comp`,
+`uniqueUpToIso_inv_comp`). -/
+def uniqueUpToIso (h : IsAnalytificationOn φ W) (h' : IsAnalytificationOn ψ W) : B ≅ C where
   hom := (h'.exists_hom φ h.range_subset).choose
   inv := (h.exists_hom ψ h'.range_subset).choose
   hom_inv_id := h.hom_ext _ _ <| by
@@ -133,25 +133,25 @@ def uniqueIso (h : IsAnalytificationOn φ W) (h' : IsAnalytificationOn ψ W) : B
 
 /-- The isomorphism between two analytifications of `W` commutes with the morphisms to `S`. -/
 @[reassoc (attr := simp)]
-theorem uniqueIso_hom_comp (h : IsAnalytificationOn φ W) (h' : IsAnalytificationOn ψ W) :
-    (h.uniqueIso h').hom.hom ≫ ψ = φ :=
+theorem uniqueUpToIso_hom_comp (h : IsAnalytificationOn φ W) (h' : IsAnalytificationOn ψ W) :
+    (h.uniqueUpToIso h').hom.hom ≫ ψ = φ :=
   (h'.exists_hom φ h.range_subset).choose_spec
 
 /-- The inverse of the isomorphism between two analytifications of `W` commutes with the morphisms
 to `S`. -/
 @[reassoc (attr := simp)]
-theorem uniqueIso_inv_comp (h : IsAnalytificationOn φ W) (h' : IsAnalytificationOn ψ W) :
-    (h.uniqueIso h').inv.hom ≫ φ = ψ :=
+theorem uniqueUpToIso_inv_comp (h : IsAnalytificationOn φ W) (h' : IsAnalytificationOn ψ W) :
+    (h.uniqueUpToIso h').inv.hom ≫ φ = ψ :=
   (h.exists_hom ψ h'.range_subset).choose_spec
 
 /-- If `B` is the analytification of `W` and `C` that of a smaller open subset `W'`, then a
 morphism `l : C ⟶ B` over `S` is the identification of `C` with the open subspace of `B` over `W'`,
 followed by the inclusion. -/
-theorem uniqueIso_restrict_hom_comp_ofRestrict (h : IsAnalytificationOn φ W)
+theorem uniqueUpToIso_restrict_hom_comp_ofRestrict (h : IsAnalytificationOn φ W)
     (h' : IsAnalytificationOn ψ W') (hW : W' ≤ W) (l : C ⟶ B) (hl : l.hom ≫ φ = ψ) :
-    (h'.uniqueIso (h.restrict hW)).hom ≫ B.ofRestrict ((Opens.map φ.left.base).obj W') = l :=
+    (h'.uniqueUpToIso (h.restrict hW)).hom ≫ B.ofRestrict ((Opens.map φ.left.base).obj W') = l :=
   h.hom_ext _ _ <| by
-    rw [ObjectProperty.FullSubcategory.comp_hom, Category.assoc, uniqueIso_hom_comp, hl]
+    rw [ObjectProperty.FullSubcategory.comp_hom, Category.assoc, uniqueUpToIso_hom_comp, hl]
 
 /-- An analytification `ψ : C ⟶ S` of `W'` whose image lies in `W` is also the analytification of
 `W ⊓ W'`. -/
@@ -174,7 +174,7 @@ an open immersion. Its image is the preimage of `W'` (`range_eq_preimage_of_comp
 theorem isOpenImmersion_of_comp_eq (h : IsAnalytificationOn φ W)
     (h' : IsAnalytificationOn ψ W') (l : C ⟶ B) (hl : l.hom ≫ φ = ψ) :
     LocallyRingedSpace.IsOpenImmersion l.hom.left := by
-  rw [← h.uniqueIso_restrict_hom_comp_ofRestrict (h.inf_of_comp_eq h' l hl) inf_le_left l hl,
+  rw [← h.uniqueUpToIso_restrict_hom_comp_ofRestrict (h.inf_of_comp_eq h' l hl) inf_le_left l hl,
     ObjectProperty.FullSubcategory.comp_hom, Over.comp_left]
   infer_instance
 
@@ -187,9 +187,9 @@ theorem range_eq_preimage_of_comp_eq (h : IsAnalytificationOn φ W)
   have hW : φ.left.base ⁻¹' ((W ⊓ W' : Opens S.left) : Set S.left) =
       φ.left.base ⁻¹' (W' : Set S.left) :=
     Set.ext fun x ↦ and_iff_right (h.range_subset ⟨x, rfl⟩)
-  rw [← h.uniqueIso_restrict_hom_comp_ofRestrict h'' inf_le_left l hl,
+  rw [← h.uniqueUpToIso_restrict_hom_comp_ofRestrict h'' inf_le_left l hl,
     ObjectProperty.FullSubcategory.comp_hom, Over.comp_left, ← hW]
-  let e := h''.uniqueIso (h.restrict inf_le_left)
+  let e := h''.uniqueUpToIso (h.restrict inf_le_left)
   exact (LocallyRingedSpace.range_iso_inv_comp
     ((IsComplexAnalyticSpace.ι ⋙ Over.forget _).mapIso e.symm) _).trans
       (range_ofRestrict_hom_left_base B _)

@@ -71,7 +71,7 @@ theorem isAnalytificationOn_toSpecQuotient : IsAnalytificationOn (toSpecQuotient
 analytic subspace of `ℂⁿ` cut out by `I`. -/
 def specQuotientAnalytificationIso :
     complexSchemeAnalytification.obj (specQuotient.{u} I) ≅ toComplexAnalyticSpace.{u} I :=
-  IsAnalytificationOn.uniqueIso
+  IsAnalytificationOn.uniqueUpToIso
     (S := LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace.obj (specQuotient I))
     isAnalytificationOn_comparison (isAnalytificationOn_toSpecQuotient I)
 
@@ -81,7 +81,7 @@ evaluation. -/
 theorem specQuotientAnalytificationIso_hom_comp_toSpecQuotient :
     (specQuotientAnalytificationIso.{u} I).hom.hom ≫ toSpecQuotient I =
       comparison (specQuotient I) :=
-  IsAnalytificationOn.uniqueIso_hom_comp _ _
+  IsAnalytificationOn.uniqueUpToIso_hom_comp _ _
 
 /-- The inverse of the isomorphism with the affine analytic model turns polynomial evaluation into
 the comparison. -/
@@ -89,7 +89,7 @@ the comparison. -/
 theorem specQuotientAnalytificationIso_inv_comp_comparison :
     (specQuotientAnalytificationIso.{u} I).inv.hom ≫ comparison (specQuotient I) =
       toSpecQuotient I :=
-  IsAnalytificationOn.uniqueIso_inv_comp _ _
+  IsAnalytificationOn.uniqueUpToIso_inv_comp _ _
 
 /-- **The points of the analytification of `Spec (ℂ[X] ⧸ I)`** are the common zeros of `I` in `ℂⁿ`,
 lifted to universe `u`, with the topology of `ℂⁿ`. -/

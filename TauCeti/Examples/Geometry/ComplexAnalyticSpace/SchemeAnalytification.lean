@@ -15,8 +15,10 @@ principal open subscheme `D(X₀)`.
 
 * The points of the analytification of `A¹` are the complex numbers, with their usual topology
   (`TauCeti.affineLineAnalytificationHomeomorph`).
-* The analytification of `G_m` is, through the inclusion into that of `A¹`, the open subset
-  `ℂ ∖ {0}` (`TauCeti.image_range_map_multiplicativeGroup`), as a ringed space.
+* The analytification of the inclusion of `G_m` into `A¹` has image `ℂ ∖ {0}` on points
+  (`TauCeti.image_range_map_multiplicativeGroup`).
+* The analytification of `G_m` is isomorphic, as a complex analytic space, to the open subspace of
+  the analytification of `A¹` over `G_m`. This is the last example of the file.
 -/
 
 public noncomputable section
@@ -35,17 +37,12 @@ abbrev complexAffineLine : LocallyOfFiniteTypeComplexScheme.{u} :=
 abbrev multiplicativeGroupOpens : complexAffineLine.{u}.obj.left.Opens :=
   PrimeSpectrum.basicOpen (ULift.up (Ideal.Quotient.mk ⊥ (MvPolynomial.X 0)))
 
-/-- Every point of `ℂ¹` lies in the zero locus of the zero ideal. -/
-private theorem zeroLocus_toHolomorphic_bot : closedAnalyticSubspace.zeroLocus
-    (Ideal.toHolomorphic (⊥ : Ideal (MvPolynomial (Fin 1) ℂ))) = Set.univ :=
-  Set.eq_univ_of_forall fun _ ↦ Ideal.mem_zeroLocus_toHolomorphic_iff.mpr fun p hp ↦ by
-    rw [Ideal.mem_bot.mp hp, map_zero]
-
 /-- **The analytification of the affine line is `ℂ` with its usual topology.** -/
 def affineLineAnalytificationHomeomorph :
     (complexSchemeAnalytification.obj complexAffineLine.{u}).obj.left ≃ₜ ℂ :=
   (Ideal.specQuotientAnalytificationHomeomorph ⊥).trans <| Homeomorph.ulift.trans <|
-    (Homeomorph.setCongr zeroLocus_toHolomorphic_bot).trans <| (Homeomorph.Set.univ _).trans <|
+    (Homeomorph.setCongr (by rw [Ideal.toHolomorphic_bot,
+      closedAnalyticSubspace.zeroLocus_bot])).trans <| (Homeomorph.Set.univ _).trans <|
       (Homeomorph.Set.univ _).trans <| Homeomorph.funUnique (Fin 1) ℂ
 
 /-- The homeomorphism of the analytification of the affine line with `ℂ` is the coordinate. -/

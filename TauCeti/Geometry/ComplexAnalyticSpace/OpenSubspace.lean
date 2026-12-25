@@ -47,6 +47,10 @@ restriction of that of `X`, not its reduction.
   (`TauCeti.ComplexAnalyticSpace.restrictLift_comp_ofRestrict`), unique by
   `TauCeti.ComplexAnalyticSpace.eq_restrictLift`. When `g` is an open immersion with image exactly
   `V`, the lift is an isomorphism (`TauCeti.ComplexAnalyticSpace.isIso_restrictLift`).
+* `TauCeti.ComplexAnalyticSpace.restrictMap f h`: the morphism `Y.restrict W ⟶ X.restrict V`
+  induced by a morphism `f : Y ⟶ X`, for open subsets with `W ≤ f⁻¹(V)`. It is compatible with
+  identities and composition (`TauCeti.ComplexAnalyticSpace.restrictMap_id`,
+  `TauCeti.ComplexAnalyticSpace.restrictMap_comp_restrictMap`).
 
 ## References
 
@@ -206,7 +210,7 @@ instance isOpenImmersion_ofOpenImmersionHom :
 end OfOpenImmersion
 
 /-- An open immersion of complex analytic spaces is a monomorphism. -/
-theorem mono_of_isOpenImmersion {X Y : ComplexAnalyticSpace.{u}} (f : Y ⟶ X)
+instance mono_of_isOpenImmersion {X Y : ComplexAnalyticSpace.{u}} {f : Y ⟶ X}
     [LocallyRingedSpace.IsOpenImmersion f.hom.left] : Mono f :=
   (IsComplexAnalyticSpace.ι ⋙ Over.forget _).mono_of_mono_map
     (inferInstanceAs (Mono f.hom.left))
@@ -253,14 +257,19 @@ instance isOpenImmersion_ofRestrict :
     LocallyRingedSpace.IsOpenImmersion (X.ofRestrict V).hom.left :=
   inferInstanceAs (LocallyRingedSpace.IsOpenImmersion (X.obj.left.ofRestrict V.isOpenEmbedding))
 
-/-- The inclusion of an open subspace is a monomorphism. -/
-instance mono_ofRestrict : Mono (X.ofRestrict V) :=
-  mono_of_isOpenImmersion _
-
 /-- The image of the inclusion of an open subspace on `V` is `V`. -/
 theorem range_ofRestrict_hom_left_base :
     Set.range (X.ofRestrict V).hom.left.base = (V : Set X.obj.left) :=
   Subtype.range_coe
+
+variable {X V} in
+/-- If `V ≤ φ⁻¹(W)`, then `φ : X ⟶ S` maps the open subspace of `X` on `V` into `W`. -/
+theorem range_ofRestrict_comp_subset_of_le
+    {S : Over (Spec (CommRingCat.of (ULift.{u} ℂ))).toLocallyRingedSpace} (φ : X.obj ⟶ S)
+    {W : Opens S.left} (h : V ≤ (Opens.map φ.left.base).obj W) :
+    Set.range ((X.ofRestrict V).hom ≫ φ).left.base ⊆ (W : Set S.left) := by
+  rw [Over.comp_left, ← LocallyRingedSpace.range_base_subset_preimage_iff]
+  exact (range_ofRestrict_hom_left_base X V).le.trans h
 
 variable {X} in
 /-- The open subspace of `X` over the preimage of an open subset `W` under `φ : X ⟶ S` maps into
@@ -269,9 +278,8 @@ theorem range_ofRestrict_comp_subset
     {S : Over (Spec (CommRingCat.of (ULift.{u} ℂ))).toLocallyRingedSpace} (φ : X.obj ⟶ S)
     (W : Opens S.left) :
     Set.range ((X.ofRestrict ((Opens.map φ.left.base).obj W)).hom ≫ φ).left.base ⊆
-      (W : Set S.left) := by
-  rw [Over.comp_left, ← LocallyRingedSpace.range_base_subset_preimage_iff]
-  exact (range_ofRestrict_hom_left_base X _).le
+      (W : Set S.left) :=
+  range_ofRestrict_comp_subset_of_le φ le_rfl
 
 variable {X V} {Y : ComplexAnalyticSpace.{u}} (g : Y ⟶ X)
   (hg : Set.range g.hom.left.base ⊆ (V : Set X.obj.left))
@@ -322,6 +330,42 @@ theorem isIso_restrictLift [LocallyRingedSpace.IsOpenImmersion g.hom.left]
     exact LocallyRingedSpace.IsOpenImmersion.to_iso _
   have : IsIso (restrictLift g hV.le).hom := isIso_of_reflects_iso _ (Over.forget _)
   exact (ObjectProperty.isIso_hom_iff _).mp this
+
+section RestrictMap
+
+variable {X Y Z : ComplexAnalyticSpace.{u}}
+
+/-- **Restriction of a morphism to open subspaces.** The morphism `Y.restrict W ⟶ X.restrict V`
+induced by `f : Y ⟶ X`, for open subsets with `W ≤ f⁻¹(V)`. -/
+def restrictMap (f : Y ⟶ X) {W : Opens Y.obj.left} {V : Opens X.obj.left}
+    (h : W ≤ (Opens.map f.hom.left.base).obj V) : Y.restrict W ⟶ X.restrict V :=
+  restrictLift (Y.ofRestrict W ≫ f) (range_ofRestrict_comp_subset_of_le f.hom h)
+
+/-- The restriction of `f` to open subspaces commutes with the inclusions. -/
+@[reassoc (attr := simp)]
+theorem restrictMap_comp_ofRestrict (f : Y ⟶ X) {W : Opens Y.obj.left} {V : Opens X.obj.left}
+    (h : W ≤ (Opens.map f.hom.left.base).obj V) :
+    restrictMap f h ≫ X.ofRestrict V = Y.ofRestrict W ≫ f :=
+  restrictLift_comp_ofRestrict _ _
+
+/-- The identity of `X` restricts to the identity of the open subspace on `V`. -/
+@[simp]
+theorem restrictMap_id (V : Opens X.obj.left)
+    (h : V ≤ (Opens.map (𝟙 X : X ⟶ X).hom.left.base).obj V) :
+    restrictMap (𝟙 X) h = 𝟙 (X.restrict V) := by
+  rw [← cancel_mono (X.ofRestrict V), restrictMap_comp_ofRestrict, Category.comp_id,
+    Category.id_comp]
+
+/-- Restriction of morphisms to open subspaces is compatible with composition. -/
+@[reassoc]
+theorem restrictMap_comp_restrictMap (g : Z ⟶ Y) (f : Y ⟶ X) {T : Opens Z.obj.left}
+    {W : Opens Y.obj.left} {V : Opens X.obj.left}
+    (hg : T ≤ (Opens.map g.hom.left.base).obj W) (hf : W ≤ (Opens.map f.hom.left.base).obj V) :
+    restrictMap g hg ≫ restrictMap f hf =
+      restrictMap (g ≫ f) (hg.trans fun _ hx ↦ hf hx) := by
+  simp [← cancel_mono (X.ofRestrict V)]
+
+end RestrictMap
 
 end ComplexAnalyticSpace
 

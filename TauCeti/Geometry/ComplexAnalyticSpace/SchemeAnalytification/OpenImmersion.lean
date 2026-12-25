@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification
+import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
 import TauCeti.Geometry.RingedSpace.OpenImmersion
 
 /-!
@@ -45,6 +46,10 @@ subspace of `Y^an` over `U` (`TauCeti.ComplexAnalyticSpace.IsAnalytificationOn.r
 * `TauCeti.complexSchemeAnalytification.map_comp_isoRestrict_hom`: naturality of `isoRestrict`.
 * `TauCeti.complexSchemeAnalytification.exists_mem_range_map_base`: the analytifications of the
   members of an open cover form an open cover.
+
+That the principal open subset of a section `s` pulls back to the principal open subset of the
+pullback of `s` is Mathlib's `AlgebraicGeometry.LocallyRingedSpace.preimage_basicOpen`, applied to
+the comparison.
 
 ## References
 
@@ -124,67 +129,18 @@ variable {X Y X' Y' : LocallyOfFiniteTypeComplexScheme.{u}}
 abbrev preimageOpens (U : Y.obj.left.Opens) : Opens (complexSchemeAnalytification.obj Y).obj.left :=
   (Opens.map (comparison Y).left.base).obj U
 
-/-- **Principal algebraic opens become analytic opens.** The open subset of `Y^an` over the locus
-where a section `s` of the structure sheaf of `Y` is invertible is the locus where the pullback of
-`s` to `Y^an` is invertible. -/
-theorem preimageOpens_basicOpen {U : Y.obj.left.Opens} (s : Γ(Y.obj.left, U)) :
-    preimageOpens (Y.obj.left.basicOpen s) =
-      RingedSpace.basicOpen (X := (complexSchemeAnalytification.obj Y).obj.left.toRingedSpace)
-        (U := preimageOpens U) ((comparison Y).left.c.app (.op U) s) :=
-  LocallyRingedSpace.preimage_basicOpen (comparison Y).left s
-
-/-- For `g : Y' ⟶ Y` and open subsets `U'` of `Y'` and `U` of `Y` with `U' ≤ g⁻¹(U)`, the morphism
-`g^an` maps `φ_{Y'}⁻¹(U')` into `φ_Y⁻¹(U)`. -/
-theorem range_ofRestrict_comp_map_subset (g : Y' ⟶ Y) {U' : Y'.obj.left.Opens}
+/-- For `g : Y' ⟶ Y` and open subsets `U'` of `Y'` and `U` of `Y` with `U' ≤ g⁻¹(U)`, the open
+subset `φ_{Y'}⁻¹(U')` lies in the preimage of `φ_Y⁻¹(U)` under `g^an`. -/
+theorem preimageOpens_le_map_preimageOpens (g : Y' ⟶ Y) {U' : Y'.obj.left.Opens}
     {U : Y.obj.left.Opens} (h : U' ≤ g.hom.left ⁻¹ᵁ U) :
-    Set.range ((complexSchemeAnalytification.obj Y').ofRestrict (preimageOpens U') ≫
-      complexSchemeAnalytification.map g).hom.left.base ⊆
-        (preimageOpens U : Set (complexSchemeAnalytification.obj Y).obj.left) := by
-  rintro _ ⟨x, rfl⟩
-  have hx : ((complexSchemeAnalytification.obj Y').ofRestrict (preimageOpens U')).hom.left.base x ∈
-      preimageOpens U' :=
-    (range_ofRestrict_hom_left_base _ _).le ⟨x, rfl⟩
+    preimageOpens U' ≤
+      (Opens.map (complexSchemeAnalytification.map g).hom.left.base).obj (preimageOpens U) := by
   have hg : (complexSchemeAnalytification.map g).hom.left ≫ (comparison Y).left =
       (comparison Y').left ≫ (forgetToLocallyRingedSpace.map g).left :=
-    congrArg (fun k ↦ k.left) (map_comp_comparison g)
-  exact Set.mem_of_eq_of_mem (s := (U : Set Y.obj.left)) (congrArg (fun k ↦ k.base
-    (((complexSchemeAnalytification.obj Y').ofRestrict (preimageOpens U')).hom.left.base x)) hg)
-    (h hx)
-
-/-- The morphism `φ_{Y'}⁻¹(U') ⟶ φ_Y⁻¹(U)` of open subspaces induced by the analytification of
-`g : Y' ⟶ Y`, for open subsets with `U' ≤ g⁻¹(U)`. -/
-def restrictMap (g : Y' ⟶ Y) {U' : Y'.obj.left.Opens} {U : Y.obj.left.Opens}
-    (h : U' ≤ g.hom.left ⁻¹ᵁ U) :
-    (complexSchemeAnalytification.obj Y').restrict (preimageOpens U') ⟶
-      (complexSchemeAnalytification.obj Y).restrict (preimageOpens U) :=
-  restrictLift _ (range_ofRestrict_comp_map_subset g h)
-
-/-- The morphism of open subspaces induced by `g^an` commutes with the inclusions. -/
-@[reassoc (attr := simp)]
-theorem restrictMap_comp_ofRestrict (g : Y' ⟶ Y) {U' : Y'.obj.left.Opens} {U : Y.obj.left.Opens}
-    (h : U' ≤ g.hom.left ⁻¹ᵁ U) :
-    restrictMap g h ≫ (complexSchemeAnalytification.obj Y).ofRestrict (preimageOpens U) =
-      (complexSchemeAnalytification.obj Y').ofRestrict (preimageOpens U') ≫
-        complexSchemeAnalytification.map g :=
-  restrictLift_comp_ofRestrict _ _
-
-/-- The identity of `Y` induces the identity of the open subspace over `U`. -/
-@[simp]
-theorem restrictMap_id (U : Y.obj.left.Opens) (h : U ≤ (𝟙 Y : Y ⟶ Y).hom.left ⁻¹ᵁ U) :
-    restrictMap (𝟙 Y) h = 𝟙 _ := by
-  rw [← cancel_mono ((complexSchemeAnalytification.obj Y).ofRestrict (preimageOpens U)),
-    restrictMap_comp_ofRestrict, CategoryTheory.Functor.map_id, Category.comp_id,
-    Category.id_comp]
-
-/-- The morphisms of open subspaces induced by analytification are compatible with composition. -/
-@[reassoc]
-theorem restrictMap_comp_restrictMap {Y'' : LocallyOfFiniteTypeComplexScheme.{u}}
-    (g' : Y'' ⟶ Y') (g : Y' ⟶ Y)
-    {U'' : Y''.obj.left.Opens} {U' : Y'.obj.left.Opens} {U : Y.obj.left.Opens}
-    (h' : U'' ≤ g'.hom.left ⁻¹ᵁ U') (h : U' ≤ g.hom.left ⁻¹ᵁ U) :
-    restrictMap g' h' ≫ restrictMap g h =
-      restrictMap (g' ≫ g) (h'.trans fun _ hx ↦ h hx) := by
-  simp [← cancel_mono ((complexSchemeAnalytification.obj Y).ofRestrict (preimageOpens U))]
+    congrArg (·.left) (map_comp_comparison g)
+  intro x hx
+  refine (LocallyRingedSpace.base_mem_iff_of_comp_eq hg (W := (U : Set Y.obj.left))).mpr ?_
+  exact (LocallyRingedSpace.base_mem_iff_of_comp_eq rfl).mp (h hx)
 
 /-! ### Analytification of an open immersion -/
 
@@ -236,7 +192,7 @@ For an open subscheme `U` of `Y`, take `j` to be `Y.ofRestrict U` and `hU` to be
 def isoRestrict {U : Y.obj.left.Opens} (hU : j.hom.left.opensRange = U) :
     complexSchemeAnalytification.obj X ≅
       (complexSchemeAnalytification.obj Y).restrict (preimageOpens U) :=
-  (isAnalytificationOn_comparison_comp j hU).uniqueIso
+  (isAnalytificationOn_comparison_comp j hU).uniqueUpToIso
     (isAnalytificationOn_comparison.restrict le_top)
 
 variable {U : Y.obj.left.Opens} (hU : j.hom.left.opensRange = U)
@@ -247,7 +203,7 @@ analytification of `X ⟶ Y`. -/
 theorem isoRestrict_hom_comp_ofRestrict :
     (isoRestrict j hU).hom ≫ (complexSchemeAnalytification.obj Y).ofRestrict (preimageOpens U) =
       complexSchemeAnalytification.map j :=
-  isAnalytificationOn_comparison.uniqueIso_restrict_hom_comp_ofRestrict
+  isAnalytificationOn_comparison.uniqueUpToIso_restrict_hom_comp_ofRestrict
     (isAnalytificationOn_comparison_comp j hU) le_top _ (map_comp_comparison j)
 
 /-- The inverse of the identification of `X^an` with an open subspace of `Y^an`, followed by the
@@ -263,7 +219,7 @@ theorem isoRestrict_inv_comp_map :
 theorem isoRestrict_inv_comp_comparison :
     (isoRestrict j hU).inv.hom ≫ comparison X ≫ forgetToLocallyRingedSpace.map j =
       ((complexSchemeAnalytification.obj Y).ofRestrict (preimageOpens U)).hom ≫ comparison Y :=
-  IsAnalytificationOn.uniqueIso_inv_comp _ _
+  IsAnalytificationOn.uniqueUpToIso_inv_comp _ _
 
 /-- **Naturality of the identification with an open subspace.** For a commutative square with open
 immersions `j' : X' ⟶ Y'` and `j : X ⟶ Y` with images `U'` and `U`, the identifications of `X'^an`
@@ -274,7 +230,8 @@ theorem map_comp_isoRestrict_hom (j' : X' ⟶ Y') [IsOpenImmersion j'.hom.left]
     {U' : Y'.obj.left.Opens} (hU' : j'.hom.left.opensRange = U') (f : X' ⟶ X) (g : Y' ⟶ Y)
     (w : f ≫ j = j' ≫ g) (h : U' ≤ g.hom.left ⁻¹ᵁ U) :
     complexSchemeAnalytification.map f ≫ (isoRestrict j hU).hom =
-      (isoRestrict j' hU').hom ≫ restrictMap g h := by
+      (isoRestrict j' hU').hom ≫ restrictMap (complexSchemeAnalytification.map g)
+        (preimageOpens_le_map_preimageOpens g h) := by
   rw [← cancel_mono ((complexSchemeAnalytification.obj Y).ofRestrict (preimageOpens U))]
   simp [← Functor.map_comp, w]
 
