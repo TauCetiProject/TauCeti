@@ -271,7 +271,7 @@ theorem RectIntertwines.of_nilpotentBlockMonodromy [Fintype ι] [DecidableEq ι]
       Complex.exp ((2 * Real.pi * Complex.I) * s)
   · exact rectIntertwines_of_nilpotentBlockMonodromy_of_scalar_eq hN hK hs hP
   · rw [hP.eq_zero_of_nilpotentBlockMonodromy_scalar_ne hN hK hs]
-    exact RectIntertwines.zero
+    simp
 
 /-- Splitting a scalar matrix from a matrix exponential needs no nilpotence bound. -/
 theorem exp_smul_add_scalar_eq [Fintype ι] [DecidableEq ι]

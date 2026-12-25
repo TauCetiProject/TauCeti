@@ -88,11 +88,6 @@ variable {P Q : Matrix κ ι R} {S : Matrix μ κ R}
 variable {A A' : Matrix ι ι R} {B B' : Matrix κ κ R} {C : Matrix μ μ R}
 
 omit [DecidableEq ι] [DecidableEq κ] in
-/-- The zero rectangular matrix intertwines every pair of square matrices. -/
-@[simp]
-theorem zero : RectIntertwines (0 : Matrix κ ι R) A B := by
-  simp [RectIntertwines]
-omit [DecidableEq ι] [DecidableEq κ] in
 /-- Rectangular intertwining is closed under addition.  This includes mixing repeated blocks. -/
 theorem add (hP : RectIntertwines P A B) (hQ : RectIntertwines Q A B) :
     RectIntertwines (P + Q) A B := by
@@ -104,7 +99,7 @@ omit [DecidableEq ι] [DecidableEq κ] in
 theorem finset_sum {α : Type*} (s : Finset α) (F : α → Matrix κ ι R)
     (hF : ∀ x ∈ s, RectIntertwines (F x) A B) :
     RectIntertwines (∑ x ∈ s, F x) A B :=
-  Finset.sum_induction F (RectIntertwines · A B) (fun _ _ ↦ add) zero hF
+  Finset.sum_induction F (RectIntertwines · A B) (fun _ _ ↦ add) (by simp) hF
 
 omit [DecidableEq ι] [DecidableEq κ] [DecidableEq μ] in
 /-- Rectangular intertwiners compose without an invertibility assumption. -/
