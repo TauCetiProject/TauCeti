@@ -514,17 +514,12 @@ private theorem symmJacobi_pow_sub_odd {n : ℕ} {a a' : Fin (n + 1) → ℝ} {b
         subst hmk
         have hi_eq : (⟨i.val, hin⟩ : Fin n) = k := Fin.ext heq
         have hi1_eq : (⟨i.val + 1, by omega⟩ : Fin (n + 1)) = k.succ := Fin.ext (by simp [heq])
-        have hset : Finset.univ.filter (fun j : Fin n => j.val < k.val + 1) =
-            insert k (Finset.univ.filter (fun j : Fin n => j.val < k.val)) := by
-          simpa only [Nat.lt_succ_iff, ← Fin.le_def, ← Fin.lt_def,
-            Finset.filter_ge_eq_Iic, Finset.filter_gt_eq_Iio] using
-            (Finset.insert_Iio k).symm
         have hself_aux (a₀ : Fin (n + 1) → ℝ) (b₀ : Fin n → ℝ) :
             (symmJacobi a₀ b₀ ^ (k.val + 1)) k.succ 0 =
               b₀ k * ∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b₀ j := by
           have h1 := symmJacobi_pow_val_apply_self_zero a₀ b₀ k.succ
           simp only [Fin.val_succ] at h1
-          rw [h1, hset, Finset.prod_insert (by simp)]
+          rw [h1, Fin.prod_filter_val_lt_succ b₀ k.isLt, mul_comm]
         have hself := hself_aux a b
         have hself' : (symmJacobi a' b' ^ (k.val + 1)) k.succ 0 =
             b' k * ∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j := by

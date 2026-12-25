@@ -11,7 +11,12 @@ import TauCeti.Algebra.BigOperators.Finset.Pairs
 /-!
 # Products over prefixes of `Fin`
 
-Formulas for products over prefixes and intervals of `Fin`.
+Products of powers of prefixes collect into powers of the individual
+factors. For prefixes indexed by `Fin n`, the exponent of `f j` is
+`p * (n - 1 - j.val)`; including the full prefix gives `p * (n - j.val)`.
+These formulas evaluate diagonal products of triangular matrices whose
+entries are prefix products, such as Krylov matrices and moment Jacobians.
+The file also splits the first factor off an interval product.
 -/
 
 public section
@@ -29,7 +34,8 @@ theorem prod_filter_val_Ico_eq_mul_prod_succ_bot {M : Type*} [CommMonoid M] {n :
   ext j
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]; omega
 
-/-- Collect the factors in a product of powered proper prefixes. -/
+/-- In a product of proper prefix products raised to `p`, the exponent of
+`f j` is `p * (n - 1 - j.val)`. -/
 theorem prod_prefix_pow {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin n → M) (p : ℕ) :
     ∏ k : Fin n,
       (∏ j ∈ Finset.Iio k, f j) ^ p =
@@ -39,7 +45,8 @@ theorem prod_prefix_pow {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin n → M) (
   refine Finset.prod_congr rfl fun i _ => ?_
   rw [Finset.prod_const, Fin.card_Ioi, ← pow_mul]
 
-/-- Collect the factors in a product of powered prefixes, including the full prefix. -/
+/-- Including the full prefix changes the exponent of `f j` to
+`p * (n - j.val)`. -/
 theorem prod_prefix_pow_succ {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin n → M) (p : ℕ) :
     ∏ k : Fin (n + 1),
       (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), f j) ^ p =

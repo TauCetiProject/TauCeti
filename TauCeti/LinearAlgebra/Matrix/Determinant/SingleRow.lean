@@ -9,6 +9,12 @@ public import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
 # Cofactor expansion for a sparse row
+
+If a row of a square matrix over a commutative ring vanishes outside one
+column, `Matrix.det_eq_neg_one_pow_mul_elem_mul_det_submatrix_succAbove_of_row`
+expresses its determinant as the signed product of that entry and its minor.
+In particular, this reduces a bordered matrix with an adjoined unit row to
+the determinant of its minor.
 -/
 
 public section
