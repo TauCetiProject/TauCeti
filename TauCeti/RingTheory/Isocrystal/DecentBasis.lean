@@ -58,6 +58,9 @@ whether or not `σ` fixes it:
   basis may be replaced by any multiple.
 * `LinearMap.HasNewtonSlopes.semilinearIterate`: if `σ` fixes `π`, the iterate `Φ ^ f` has the
   Newton slopes `f * s i`.
+* `LinearMap.hasNewtonSlopes_of_twistedNorm_toMatrix_eq_diagonal`: for `r ≠ 0`, if the `r`-fold
+  twisted norm of the matrix of `Φ` in a basis is the diagonal matrix of the `π ^ a i`, then `Φ` has
+  the Newton slopes `a i / r`.
 * `LinearMap.hasNewtonSlopes_of_forall_iterate_eq`: if `σ` fixes `π`, the vectors of a decent basis
   may have different periods: `Φ ^ n i (e i) = π ^ c i • e i` gives the Newton slopes `c i / n i`.
 * `LinearMap.repr_iterate`: if `Φ ^ r` multiplies the members `e i` of a basis that occur in `x` by
@@ -155,6 +158,19 @@ theorem hasNewtonSlopes_mulVecSemilinear_diagonal_zpow [Fintype ι] [DecidableEq
   refine hasNewtonSlopes_iff.2 ⟨Pi.basisFun L ι, 1, w, one_pos, fun i ↦ by simp, fun i ↦ ?_⟩
   rw [iterate_one, Pi.basisFun_apply, Matrix.mulVecSemilinear_single_one, Matrix.col_diagonal,
     ← Pi.single_smul, smul_eq_mul, mul_one]
+
+/-- Let `r ≠ 0`, and let `A` be the matrix of `Φ` in a basis `e`. If the `r`-fold twisted norm
+`A σ(A) ⋯ σ ^ (r - 1)(A)` is the diagonal matrix of the `π ^ a i`, then `e` is a decent basis and
+`Φ` has the Newton slopes `a i / r`. Conversely, the twisted norm of the matrix in a decent basis is
+computed by `LinearMap.twistedNorm_toMatrix_eq_diagonal`. -/
+theorem hasNewtonSlopes_of_twistedNorm_toMatrix_eq_diagonal [Fintype ι] [DecidableEq ι]
+    {Φ : V →ₛₗ[σ] V} (e : Basis ι L V) {π : L} {r : ℕ} (hr : r ≠ 0) {a : ι → ℤ}
+    (h : (σ.mapMatrix : Matrix ι ι L →+* Matrix ι ι L).toMonoidHom.twistedNorm r
+      (e.toMatrix (Φ ∘ e)) = Matrix.diagonal fun i ↦ π ^ a i) :
+    Φ.HasNewtonSlopes π fun i ↦ (a i / r : ℚ) := by
+  refine ⟨e, r, a, Nat.pos_of_ne_zero hr, fun i ↦ by field_simp, fun i ↦ e.ext_elem fun j ↦ ?_⟩
+  rw [repr_iterate_eq_twistedNorm, h]
+  obtain rfl | hij := eq_or_ne j i <;> simp [*]
 
 section Coordinates
 
