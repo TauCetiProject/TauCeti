@@ -439,10 +439,10 @@ theorem jet_surjective (N : ℕ) : Function.Surjective (jet (R := R) N) := by
 /-- If `r` divides the reduced coordinates of weight `m (k + 1) < N` of a collection, the collection
 is `r` times another one modulo `P_{R,N}`. -/
 theorem exists_sub_algebraMap_mul_mem_weightIdeal {N : ℕ} {r : R} {x : TaylorProduct R}
-    (h : ∀ (m : ℕ+) (k j : ℕ), (m : ℕ) * (k + 1) < N → r ∣ coord m k j x) :
+    (h : ∀ (m : ℕ+) (k j : ℕ), (m : ℕ) * (k + 1) < N → j < φ m → r ∣ coord m k j x) :
     ∃ y, x - algebraMap R _ r * y ∈ weightIdeal R N := by
   choose v hv using fun i : jetIndex N ↦ h i.val.1 i.val.2.1 i.val.2.2
-    (mem_jetIndex.1 i.property).1
+    (mem_jetIndex.1 i.property).1 (mem_jetIndex.1 i.property).2
   obtain ⟨y, rfl⟩ := jet_surjective N v
   refine ⟨y, ?_⟩
   rw [← Submodule.restrictScalars_mem R, ← ker_jet, LinearMap.mem_ker, map_sub, sub_eq_zero,

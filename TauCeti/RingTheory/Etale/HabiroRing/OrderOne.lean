@@ -23,10 +23,10 @@ import TauCeti.RingTheory.PowerSeries.Dvd
 /-!
 # The arithmetic Habiro ring at `q = 1`
 
-Let `R` be formally étale over `ℤ`. The arithmetic Habiro ring `H_R` contains the element `q` whose
-component of order `m` is `ζ_m + x`. In order `1` the algebra `R[X]/(Φ_1)` is `R`, so the component
-of order `1` of an element of `H_R` is a power series over `R` in `X = q - 1`. This gives a ring
-homomorphism
+Let `R` be formally étale over `ℤ`. The arithmetic Habiro ring `H_R` contains the element `q`
+(`TauCeti.arithmeticHabiroRing.q`) whose component of order `m` is `ζ_m + x`. In order `1` the
+algebra `R[X]/(Φ_1)` is `R`, so the component of order `1` of an element of `H_R` is a power series
+over `R` in `X = q - 1`. This gives a ring homomorphism
 
 `c : H_R → R⟦X⟧`, with `c(q) = 1 + X`
 
@@ -60,7 +60,6 @@ divisible by `ℓ` to the others.
 
 ## Main definitions
 
-* `TauCeti.arithmeticHabiroRing.q R`: the element `q` of `H_R`.
 * `TauCeti.arithmeticHabiroRing.taylorOne R`: the map `c : H_R →+* R⟦X⟧`.
 * `TauCeti.arithmeticHabiroRing.quotientSpanQSubOneEquiv R`: the isomorphism `H_R / (q - 1) ≃+* R`.
 * `TauCeti.arithmeticHabiroRing.completionQSubOneEquiv R`: the isomorphism from the `(q - 1)`-adic
@@ -103,27 +102,6 @@ namespace arithmeticHabiroRing
 section FormallyEtale
 
 variable (R : Type*) [CommRing R] [Algebra.FormallyEtale ℤ R]
-
-/-- The element `q` of the arithmetic Habiro ring, the image of the variable of `ℤ[q]`. Its
-component of order `m` is `ζ_m + x`. -/
-noncomputable def q : arithmeticHabiroRing R :=
-  ofCycloCompletion R (CycloCompletion.fromPoly ℤ _ X)
-
-/-- The element `q` of `H_R` is the image of the variable of `ℤ[q]`. -/
-@[simp]
-theorem ofCycloCompletion_fromPoly_X :
-    ofCycloCompletion R (CycloCompletion.fromPoly ℤ _ X) = q R := (rfl)
-
-@[simp]
-theorem coe_q_apply (m : ℕ+) : (q R : TaylorProduct R) m =
-    PowerSeries.C (AdjoinRoot.root (cyclotomic (m : ℕ) R)) + PowerSeries.X := by
-  rw [q, coe_ofCycloCompletion_apply, CycloCompletion.taylorAt_fromPoly]
-  simp [add_comm]
-
-@[simp]
-theorem map_q {S : Type*} [CommRing S] [Algebra.FormallyEtale ℤ S] (g : R →+* S) :
-    map g (q R) = q S :=
-  map_ofCycloCompletion g _
 
 /-- A change of coefficients maps the ideal `(q - 1)` into the ideal `(q - 1)`. -/
 theorem span_q_sub_one_le_comap_map {S : Type*} [CommRing S] [Algebra.FormallyEtale ℤ S]
@@ -230,7 +208,8 @@ private theorem q_sub_one_dvd_of_forall_prime {f : TaylorProduct R}
     PowerSeries.C (AdjoinRoot.root (cyclotomic (m : ℕ) R)) + PowerSeries.X - 1 ∣ f m := by
   obtain rfl | hm := eq_or_ne m 1
   · have h2 : AdjoinRoot.root (cyclotomic ((1 : ℕ+) : ℕ) R) = 1 :=
-      root_adjoinRoot_cyclotomic_one R
+      (adjoinRootCyclotomicOneEquiv R PNat.one_coe).injective
+        (by rw [adjoinRootCyclotomicOneEquiv_root, map_one])
     rw [h2, map_one, add_sub_cancel_left]
     exact PowerSeries.X_dvd_iff.2 h1
   -- `1 - ζ_m` divides the integer `m`, as `m ≠ 1`, so it is regular over torsion-free rings.
@@ -374,7 +353,8 @@ noncomputable def quotientSpanQSubOneEquiv : (arithmeticHabiroRing R ⧸ span {q
 
 @[simp]
 theorem quotientSpanQSubOneEquiv_mk (f : arithmeticHabiroRing R) :
-    quotientSpanQSubOneEquiv R (Ideal.Quotient.mk _ f) = PowerSeries.constantCoeff (taylorOne R f) := by
+    quotientSpanQSubOneEquiv R (Ideal.Quotient.mk _ f) =
+      PowerSeries.constantCoeff (taylorOne R f) := by
   simp [quotientSpanQSubOneEquiv]
 
 /-- The inverse of `H_R / (q - 1) ≃ R` sends the value of `f` at `q = 1` to the class of `f`. -/
@@ -386,8 +366,8 @@ theorem quotientSpanQSubOneEquiv_symm_constantCoeff_taylorOne (f : arithmeticHab
 
 /-- The isomorphism `H_R / (q - 1) ≃ R` is natural in the étale `ℤ`-algebra. -/
 @[simp]
-theorem quotientSpanQSubOneEquiv_quotientMap {S : Type*} [CommRing S] [Algebra.Etale ℤ S] (g : R →+* S)
-    (x : arithmeticHabiroRing R ⧸ span {q R - 1}) :
+theorem quotientSpanQSubOneEquiv_quotientMap {S : Type*} [CommRing S] [Algebra.Etale ℤ S]
+    (g : R →+* S) (x : arithmeticHabiroRing R ⧸ span {q R - 1}) :
     quotientSpanQSubOneEquiv S (Ideal.quotientMap _ (map g) (span_q_sub_one_le_comap_map R g) x) =
       g (quotientSpanQSubOneEquiv R x) := by
   obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x

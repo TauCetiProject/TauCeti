@@ -20,8 +20,8 @@ The tail of a weakly regular sequence `a, b, tl` stays weakly regular in
 `(R[X] ⧸ (a X - b)) ⧸ (a)`, by coefficient reduction and flatness of a polynomial ring.
 
 For a monic polynomial `f`, the free `R`-module `R[X]/(f)` is flat, so the regular elements of `R`
-stay regular in it (`AdjoinRoot.isRegular_of`). In particular the nonzero integers do if `R` is
-torsion-free (`Polynomial.Monic.isRegular_natCast_adjoinRoot`).
+stay regular in it (`Polynomial.Monic.isRegular_adjoinRoot_of`). In particular the nonzero integers
+do if `R` is torsion-free (`Polynomial.Monic.isRegular_natCast_adjoinRoot`).
 -/
 
 public section
@@ -33,7 +33,7 @@ open Polynomial
 variable {R : Type*} [CommRing R] {f : R[X]}
 
 /-- A regular element of `R` is regular in `R[X]/(f)` for `f` monic. -/
-theorem AdjoinRoot.isRegular_of (hf : f.Monic) {r : R} (hr : IsRegular r) :
+theorem Polynomial.Monic.isRegular_adjoinRoot_of (hf : f.Monic) {r : R} (hr : IsRegular r) :
     IsRegular (AdjoinRoot.of f r) := by
   have := hf.free_adjoinRoot
   exact isLeftRegular_iff_isRegular.1 (hr.left.isSMulRegular.of_flat (S := AdjoinRoot f))
@@ -43,7 +43,7 @@ theorem AdjoinRoot.isRegular_of (hf : f.Monic) {r : R} (hr : IsRegular r) :
 theorem Polynomial.Monic.isRegular_natCast_adjoinRoot [Module.IsTorsionFree ℤ R] (hf : f.Monic)
     {k : ℕ} (hk : k ≠ 0) : IsRegular (k : AdjoinRoot f) := by
   have : HasUniqueDiv R := .of_isTorsionFree ℤ R
-  simpa using AdjoinRoot.isRegular_of hf (TauCeti.isRegular_natCast_of_ne_zero (S := R) hk)
+  simpa using hf.isRegular_adjoinRoot_of (TauCeti.isRegular_natCast_of_ne_zero (S := R) hk)
 
 end Monic
 

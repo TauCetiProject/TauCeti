@@ -92,15 +92,17 @@ theorem AdjoinRoot.natCast_dvd_iff_forall_prime {R : Type*} [CommRing R] {f : R[
     RingHomClass.toRingHom (evalₐ (Ideal.span {((P : ℕ) : R)}) k)
   have hπ : ε.comp (algebraMap R _) = π := RingHom.ext fun r ↦ (evalₐ _ k).commutes r
   have hgπ : f.map π = (g P).map ε := by rw [hg, Polynomial.map_map, hπ]
-  have h0 : (p : AdjoinRoot (f.map π)) ^ k = 0 := by
+  have h0 : (p : AdjoinRoot (f.map π)) ^ multiplicity p n = 0 := by
     rw [← map_natCast ((AdjoinRoot.of _).comp π), ← map_pow, RingHom.comp_apply,
       Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self _) k),
       _root_.map_zero]
-  have ha := _root_.map_dvd (AdjoinRoot.map _ _ _ hgπ.dvd)
-    ((TauCeti.natCast_pow_multiplicity_dvd p n).trans (h P))
-  rw [map_pow, map_natCast, h0, zero_dvd_iff, ← RingHom.comp_apply, AdjoinRoot.map_comp_map] at ha
-  simp only [hπ] at ha
-  rw [← RingHom.mem_ker, AdjoinRoot.ker_map_map_of_surjective Ideal.Quotient.mk_surjective] at ha
+  have hcomp : (AdjoinRoot.map ε _ _ hgπ.dvd).comp (AdjoinRoot.map _ f _ (hg P).dvd) =
+      AdjoinRoot.map π f _ dvd_rfl := by
+    simp only [AdjoinRoot.map_comp_map, hπ]
+  have ha : a ∈ RingHom.ker (AdjoinRoot.map π f _ dvd_rfl) := by
+    simpa [← hcomp, h0] using _root_.map_dvd (AdjoinRoot.map ε _ _ hgπ.dvd)
+      ((TauCeti.natCast_pow_multiplicity_dvd p n).trans (h P))
+  rw [AdjoinRoot.ker_map_map_of_surjective Ideal.Quotient.mk_surjective] at ha
   simpa [P, k, Ideal.span_singleton_pow, Ideal.map_span, Ideal.mem_span_singleton] using ha
 
 section

@@ -104,11 +104,9 @@ private theorem IsGluedAt.exists_succ {N : ℕ} {f : TaylorProduct R} (hf : IsGl
   let P : Nat.Primes := ⟨p, hp.out⟩
   obtain ⟨t, ht⟩ := exists_sub_algebraMap_mul_mem_weightIdeal (N := N + 1)
     (r := ((taylorAbsDet (N + 1) : ℕ) : AdicCompletion (span {(p : R)}) R))
-    (x := e P - TaylorProduct.map (algebraMap R _) a) fun m k j hk ↦ by
+    (x := e P - TaylorProduct.map (algebraMap R _) a) fun m k j hk hj ↦ by
       rw [map_sub, coord_map]
-      by_cases hj : j < Nat.totient m
-      · simpa using hr ⟨(m, k, j), mem_jetIndex.2 ⟨hk, hj⟩⟩ P
-      · simp [coord_eq_zero_of_totient_le (not_lt.1 hj)]
+      simpa using hr ⟨(m, k, j), mem_jetIndex.2 ⟨hk, hj⟩⟩ P
   obtain ⟨y, hy⟩ := exists_taylorAbsDet_mul_sub_iota_mem_weightIdeal (N + 1)
     (padicTwist p (isFrobeniusLift_id_int.completedEtaleFrobenius R) t)
   refine ⟨x P + y, ?_⟩
