@@ -57,7 +57,9 @@ flat, hence projective, over `A`: they are `RingHom.finite_toModule_algebraMap A
   extension followed by restriction of scalars in rank–Picard coordinates.
 * `TauCeti.FiniteProjectiveModules.rankSteinitz_fst_finiteProjectiveModulesK0Restrict_pi` and
   `TauCeti.FiniteProjectiveModules.det_finiteProjectiveModulesK0Restrict_pi`: the rank and the
-  determinant of the transfer from a finite product of extensions.
+  determinant of the transfer from a finite product of extensions, with
+  `TauCeti.FiniteProjectiveModules.rankPicRingEquiv_finiteProjectiveModulesK0Restrict_pi` the
+  transfer in rank–Picard coordinates.
 
 ## References
 
@@ -218,6 +220,26 @@ theorem det_finiteProjectiveModulesK0Restrict_pi
     (fun j ↦ RingHom.finite_toModule_algebraMap A (B j))
     (fun j ↦ RingHom.projective_toModule_algebraMap A (B j)), map_sum]
   simp
+
+/-- **The transfer from a finite product in rank–Picard coordinates.** For finite projective
+extensions `A → B j` of Dedekind domains, a class over `Π j, B j` with component `(nⱼ, Lⱼ)` over
+`B j` restricts to `(∑ j, dⱼ nⱼ, ∏ j, Nⱼ(Lⱼ) · sⱼ ^ nⱼ)`, where `dⱼ` is the rank and `sⱼ` the
+determinant of `B j` over `A`, and `Nⱼ` is the relative norm. -/
+theorem rankPicRingEquiv_finiteProjectiveModulesK0Restrict_pi
+    [Module ℤᵐᵒᵖ (Additive (Pic A))] [IsCentralScalar ℤ (Additive (Pic A))]
+    [∀ j, Module ℤᵐᵒᵖ (Additive (Pic (B j)))] [∀ j, IsCentralScalar ℤ (Additive (Pic (B j)))]
+    (x : SplitK0.{u} (finiteProjectiveModules (∀ j, B j)).FullSubcategory) :
+    rankPicRingEquiv A ((algebraMap A (∀ j, B j)).finiteProjectiveModulesK0Restrict hfin hproj x) =
+      TrivSqZeroExt.inl (∑ j, (finrank A (B j) : ℤ) * (rankPicRingEquiv (B j) (SplitK0.map.{u, u}
+          (Pi.evalRingHom B j).finiteProjectiveModulesExtendScalars x)).fst) +
+        TrivSqZeroExt.inr (∑ j, ((Pic.relNorm A).toAdditive (rankPicRingEquiv (B j)
+            (SplitK0.map.{u, u} (Pi.evalRingHom B j).finiteProjectiveModulesExtendScalars x)).snd +
+          (rankPicRingEquiv (B j) (SplitK0.map.{u, u}
+            (Pi.evalRingHom B j).finiteProjectiveModulesExtendScalars x)).fst •
+              .ofMul (Pic.mk A (projectiveDeterminant A (B j))))) := by
+  ext
+  · simp [rankSteinitz_fst_finiteProjectiveModulesK0Restrict_pi]
+  · simp [det_finiteProjectiveModulesK0Restrict_pi]
 
 end Pi
 
