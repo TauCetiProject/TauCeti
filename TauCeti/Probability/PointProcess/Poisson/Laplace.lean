@@ -188,6 +188,17 @@ theorem IsPoissonRandomMeasure.measure_apply_eq_zero_eq_expNeg
   funext x
   by_cases hx : x ∈ A <;> simp [hx]
 
+/-- A Poisson random measure charges a measurable set `A` with probability at most `Λ A`. -/
+theorem IsPoissonRandomMeasure.measure_apply_ne_zero_le
+    (h : IsPoissonRandomMeasure P N Λ) {A : Set X} (hA : MeasurableSet A) :
+    P {ω | N ω A ≠ 0} ≤ Λ A := by
+  have := h.isProbabilityMeasure
+  have hm : MeasurableSet {ω | N ω A = 0} :=
+    (Measure.measurable_coe hA).comp h.measurable (measurableSet_singleton 0)
+  calc P {ω | N ω A ≠ 0} = 1 - P {ω | N ω A = 0} := prob_compl_eq_one_sub hm
+    _ = 1 - ENNReal.expNeg (Λ A) := by rw [h.measure_apply_eq_zero_eq_expNeg hA]
+    _ ≤ Λ A := (ENNReal.one_sub_expNeg_le_min _).trans (min_le_left _ _)
+
 /-- A measurable set `A` of finite intensity receives no point of a Poisson random measure with
 probability `Real.exp (-(Λ A).toReal)`. -/
 theorem IsPoissonRandomMeasure.measureReal_apply_eq_zero_eq_exp
