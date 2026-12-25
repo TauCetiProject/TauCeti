@@ -71,6 +71,8 @@ pseudometric space (`Metric.closedBall_subset_closedBall'`, `Metric.ball_subset_
 necessity uses a point of the smaller ball on the far side of its centre. A concentric annulus
 `ball x R \ closedBall x r` in a seminormed real space with nontrivial topology is nonempty
 exactly when `r < R` and `0 < R` (`TauCeti.ball_sdiff_closedBall_nonempty_iff`).
+Agreement along outward rays gives agreement on the whole annulus
+(`TauCeti.eqOn_ball_sdiff_closedBall_of_radial_agreement`).
 
 In a seminormed real space, no point of an open ball disjoint from `ball c r`, `r ≠ 0`, lies on
 the sphere of radius `r` about `c` (`TauCeti.norm_sub_ne_of_disjoint_ball`).
@@ -469,6 +471,22 @@ theorem ball_sdiff_closedBall_nonempty_iff :
     · linarith [Metric.mem_closedBall.1 h, Metric.mem_sphere.1 hy, max_lt hR hrR, le_max_right 0 r]
 
 end Annulus
+
+open Metric Set in
+open scoped Pointwise in
+/-- Two functions agreeing at every outward radial offset from a sphere agree on the open
+annulus swept out by those offsets. -/
+theorem eqOn_ball_sdiff_closedBall_of_radial_agreement {E A : Type*}
+    [SeminormedAddCommGroup E] [NormedSpace ℝ E] {f g : E → A} {r ε : ℝ} (hr : 0 ≤ r)
+    (h : ∀ u : E, ‖u‖ = 1 → ∀ s ∈ Ioo 0 ε, f ((r + s) • u) = g ((r + s) • u)) :
+    EqOn f g (ball 0 (ε + r) \ closedBall 0 r) := by
+  have hannulus : Ioo r (ε + r) • sphere (0 : E) 1 = ball 0 (ε + r) \ closedBall 0 r := by
+    simpa only [mul_one] using Ioo_smul_sphere_zero (b := ε + r) hr zero_lt_one
+  rw [← hannulus]
+  intro z hz
+  obtain ⟨s, hs, u, hu, rfl⟩ := Set.mem_smul.1 hz
+  simpa only [add_sub_cancel] using
+    h u (mem_sphere_zero_iff_norm.1 hu) (s - r) ⟨sub_pos.mpr hs.1, sub_lt_iff_lt_add.mpr hs.2⟩
 
 section DisjointBall
 
