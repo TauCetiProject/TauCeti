@@ -135,7 +135,7 @@ private lemma bijective_map_of_section [KanComplex X] [KanComplex Y] {T : SSet.{
     (h : ∀ x : X _⦋0⦌, Function.Bijective (π.map (n := n) (i ≫ b) (y := (i ≫ b).app _ x) rfl))
     (t : T _⦋0⦌) : Function.Bijective (π.map (n := n) b (y := b.app _ t) rfl) := by
   obtain ⟨x, hx⟩ : ∃ x, a.app _ t = x := ⟨_, rfl⟩
-  -- A section `i'` of `a` through `t`, homotopic to `i`.
+  -- A section `i'` of `a` through `t`.
   have : Mono (const x : Δ[0] ⟶ X) := stdSimplex.isTerminalObj₀.mono_from _
   have := ha _ (MorphismProperty.monomorphisms.infer_property (const x : Δ[0] ⟶ X))
   have sq : CommSq (const t : Δ[0] ⟶ T) (const x) a (𝟙 X) :=
@@ -143,10 +143,10 @@ private lemma bijective_map_of_section [KanComplex X] [KanComplex Y] {T : SSet.{
   let i' := sq.lift
   have hi't : i'.app _ x = t := by
     simpa only [const_comp, yonedaEquiv_const] using congrArg yonedaEquiv sq.fac_left
-  obtain ⟨H, -⟩ := exists_homotopy_of_rlp_monomorphisms ha i i' (by rw [hia, sq.fac_right])
   -- `i' ≫ b` is homotopic to `i ≫ b`, so it induces a bijection at `x`.
+  obtain ⟨H⟩ := nonempty_homotopy_comp_section_comp ha b i i' hia sq.fac_right
   have hbx : (i' ≫ b).app _ x = b.app _ t := by simp [hi't]
-  have e := (bijective_map_iff_of_homotopy (H.postcomp b) x rfl hbx).1 (h x)
+  have e := (bijective_map_iff_of_homotopy H x rfl hbx).1 (h x)
   -- `i'` induces a bijection at `x`, as a section of the trivial fibration `a`.
   have hi' : Function.Bijective (π.map (n := n) i' hi't) := by
     rw [← Function.Bijective.of_comp_iff' (bijective_map_of_rlp_monomorphisms ha t hx),
