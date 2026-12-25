@@ -216,10 +216,29 @@ abbrev loopSemidirectSmoothFamily : LocallyDiscrete (ActionCategory LS X) ⥤ᵖ
   ModuleTower.smoothCentralCharacterFamily.{v}
     (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a) X
     (loopSemidirectEnvelopingAut hΦ hΦs a) (loopSemidirectCompletedEnvelopingAut hΦ hΦs a)
-    (by simpa only [coe_toCompletedEnveloping] using
-      loopSemidirectCompletedEnvelopingAut_toCompletedEnveloping hΦ hΦs a)
+    (loopSemidirectCompletedEnvelopingAut_toLimQuotients hΦ hΦs a)
     continuous_loopSemidirectCompletedEnvelopingAut_symm χ
     (smul_eq_comp_centerCongr_loopSemidirectCompletedEnvelopingAut_symm χ hL hC)
+
+/-- On underlying modules, a loop `g` acts by restriction of scalars along the inverse of its action
+on `U`. -/
+theorem loopSemidirectSmoothFamily_map_loopArrow_comp_ι (g : loopFormStabilizer K H Φ) (x : X) :
+    ((loopSemidirectSmoothFamily.{v} χ hL hC).map (loopArrow g x).toLoc).toFunctor ⋙
+        (smoothCentralCharacterModules (χ x)).ι =
+      (smoothCentralCharacterModules (χ x)).ι ⋙
+        ModuleCat.restrictScalars (loopEnvelopingAut hΦ hΦs a g).symm.toRingHom := by
+  rw [← loopSemidirectEnvelopingAut_inl]
+  exact ModuleTower.smoothCentralCharacterFamily_map_toFunctor_comp_ι _
+
+/-- On underlying modules, a formal coordinate `φ` acts by restriction of scalars along the inverse
+of the action on `U` of the substitution of the inverse coordinate `φ⁻¹`. -/
+theorem loopSemidirectSmoothFamily_map_coordinateArrow_comp_ι (φ : FormalCoordinate K) (x : X) :
+    ((loopSemidirectSmoothFamily.{v} χ hL hC).map (coordinateArrow H Φ φ x).toLoc).toFunctor ⋙
+        (smoothCentralCharacterModules (χ (φ • x))).ι =
+      (smoothCentralCharacterModules (χ x)).ι ⋙ ModuleCat.restrictScalars
+        (coordinateEnvelopingAut Φ hΦ hΦs a φ⁻¹.substAlgEquiv).symm.toRingHom := by
+  rw [← loopSemidirectEnvelopingAut_inr]
+  exact ModuleTower.smoothCentralCharacterFamily_map_toFunctor_comp_ι _
 
 /-- Over a fixed parameter `x`, the arrows labelled `(g, 1)` act on the smooth `U`-modules with
 central character `χ x` by the coherent twisting action of loops. -/

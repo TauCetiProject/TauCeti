@@ -13,6 +13,7 @@ public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Map
 public import TauCeti.CategoryTheory.Monoidal.Action.FullSubcategory
 public import TauCeti.CategoryTheory.Monoidal.Action.StrongTrans
+import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
 # Twisting modules by ring automorphisms
@@ -65,9 +66,12 @@ restricting scalars along `(a g)⁻¹`.
   arrows, and the comparisons of the two sides of a commutative square, are those of restriction of
   scalars (`TauCeti.fullsubcategory_actionCategoryTwist_mapId'_app`,
   `TauCeti.fullsubcategory_actionCategoryTwist_mapComp'_app`,
-  `TauCeti.fullsubcategory_actionCategoryTwist_isoMapOfCommSq_app`). At a point `x` fixed by the
-  image of a homomorphism `φ : K →* G`, the family restricts to the twisting action of `K` through
-  `a ∘ φ` on the modules with `P x`
+  `TauCeti.fullsubcategory_actionCategoryTwist_isoMapOfCommSq_app`). Its transport functors are
+  additive, and `R`-linear for an `R`-algebra `A` when `G` acts by `R`-algebra automorphisms
+  (`TauCeti.additive_fullsubcategory_actionCategoryTwist_map`,
+  `TauCeti.linear_fullsubcategory_actionCategoryTwist_map`). At a point `x` fixed by the image of a
+  homomorphism `φ : K →* G`, the family restricts to the twisting action of `K` through `a ∘ φ` on
+  the modules with `P x`
   (`TauCeti.monoidalLeftAction_comp_fullsubcategory_actionCategoryTwist`).
 
 ## Implementation notes
@@ -686,6 +690,69 @@ lemma fullsubcategory_actionCategoryTwist_isoMapOfCommSq_app
   exact Iso.ext (((P.prop y₂).ι.map_comp _ _).trans (congrArg₂ (· ≫ ·)
     (congrArg Iso.inv (fullsubcategory_actionCategoryTwist_mapComp'_app P t r _ rfl M))
     (congrArg Iso.hom (fullsubcategory_actionCategoryTwist_mapComp'_app P l b _ sq.w.symm M))))
+
+/-- The comparison of the two sides of a commutative square, for a family of full subcategories of
+modules, is the identity map of the underlying abelian groups. -/
+-- Not `simp`: the types in the left-hand side are not in simp normal form, since simp rewrites
+-- `actionCategoryTwist_obj` and the composites of transport functors in them.
+lemma fullsubcategory_actionCategoryTwist_isoMapOfCommSq_hom_app_hom_hom_apply
+    {x₁ x₂ y₁ y₂ : LocallyDiscrete (ActionCategory G X)} {t : x₁ ⟶ y₁} {l : x₁ ⟶ x₂}
+    {r : y₁ ⟶ y₂} {b : x₂ ⟶ y₂} (sq : CommSq t l r b)
+    (M : ObjectProperty.FullSubcategory (C := ModuleCat.{v} A) (P.prop x₁)) (m : M.obj) :
+    ((P.fullsubcategory.isoMapOfCommSq sq).hom.toNatTrans.app M).hom.hom m = m :=
+  ConcreteCategory.congr_hom (C := ModuleCat.{v} A) (congrArg Iso.hom
+    (fullsubcategory_actionCategoryTwist_isoMapOfCommSq_app P sq M)) m
+
+/-- The inverse of the comparison of the two sides of a commutative square, for a family of full
+subcategories of modules, is the identity map of the underlying abelian groups. -/
+-- Not `simp`, as for the forward direction.
+lemma fullsubcategory_actionCategoryTwist_isoMapOfCommSq_inv_app_hom_hom_apply
+    {x₁ x₂ y₁ y₂ : LocallyDiscrete (ActionCategory G X)} {t : x₁ ⟶ y₁} {l : x₁ ⟶ x₂}
+    {r : y₁ ⟶ y₂} {b : x₂ ⟶ y₂} (sq : CommSq t l r b)
+    (M : ObjectProperty.FullSubcategory (C := ModuleCat.{v} A) (P.prop x₁)) (m : M.obj) :
+    ((P.fullsubcategory.isoMapOfCommSq sq).inv.toNatTrans.app M).hom.hom m = m :=
+  ConcreteCategory.congr_hom (C := ModuleCat.{v} A) (congrArg Iso.inv
+    (fullsubcategory_actionCategoryTwist_isoMapOfCommSq_app P sq M)) m
+
+/-- The transport functors of a family of full subcategories of modules are additive. The
+preadditive structure on the values of `actionCategoryTwist` is given explicitly: they are only
+definitionally `ModuleCat A`, so instance search does not find it. -/
+lemma additive_fullsubcategory_actionCategoryTwist_map
+    {x y : LocallyDiscrete (ActionCategory G X)} (f : x ⟶ y) :
+    letI : ∀ z, Preadditive ((actionCategoryTwist.{v} X a).obj z) := fun _ ↦
+      (inferInstance : Preadditive (ModuleCat.{v} A))
+    (P.map f).Additive :=
+  letI : ∀ z, Preadditive ((actionCategoryTwist.{v} X a).obj z) := fun _ ↦
+    (inferInstance : Preadditive (ModuleCat.{v} A))
+  haveI : ((actionCategoryTwist.{v} X a).map f).toFunctor.Additive :=
+    inferInstanceAs (ModuleCat.restrictScalars ((a f.as.hom).symm : A →+* A)).Additive
+  -- The transport functor is defined as this `ObjectProperty.lift`.
+  inferInstanceAs ((P.prop y).lift
+    ((P.prop x).ι ⋙ ((actionCategoryTwist.{v} X a).map f).toFunctor) _).Additive
+
+open ModuleCat.Algebra in
+/-- If `A` is an `R`-algebra and `G` acts by `R`-algebra automorphisms, the transport functors of a
+family of full subcategories of modules are `R`-linear. As for
+`additive_fullsubcategory_actionCategoryTwist_map`, the linear structure on the values of
+`actionCategoryTwist` is given explicitly. -/
+lemma linear_fullsubcategory_actionCategoryTwist_map (R : Type*) [CommSemiring R] [Algebra R A]
+    (ha : ∀ g r, a g (algebraMap R A r) = algebraMap R A r)
+    {x y : LocallyDiscrete (ActionCategory G X)} (f : x ⟶ y) :
+    letI : ∀ z, Preadditive ((actionCategoryTwist.{v} X a).obj z) := fun _ ↦
+      (inferInstance : Preadditive (ModuleCat.{v} A))
+    letI : ∀ z, Linear R ((actionCategoryTwist.{v} X a).obj z) := fun _ ↦
+      (inferInstance : Linear R (ModuleCat.{v} A))
+    (P.map f).Linear R :=
+  letI : ∀ z, Preadditive ((actionCategoryTwist.{v} X a).obj z) := fun _ ↦
+    (inferInstance : Preadditive (ModuleCat.{v} A))
+  letI : ∀ z, Linear R ((actionCategoryTwist.{v} X a).obj z) := fun _ ↦
+    (inferInstance : Linear R (ModuleCat.{v} A))
+  haveI : ((actionCategoryTwist.{v} X a).map f).toFunctor.Linear R :=
+    -- The transport functor along `f` is by definition the action functor of its label.
+    a.linear_actionLeft_restrictScalarsMonoidalLeftAction.{v} R ha ⟨f.as.hom⟩
+  -- The transport functor is defined as this `ObjectProperty.lift`.
+  inferInstanceAs (((P.prop y).lift
+    ((P.prop x).ι ⋙ ((actionCategoryTwist.{v} X a).map f).toFunctor) _).Linear R)
 
 variable {K : Type*} [Monoid K] (φ : K →* G) (x : X) (hx : ∀ k, φ k • x = x)
 

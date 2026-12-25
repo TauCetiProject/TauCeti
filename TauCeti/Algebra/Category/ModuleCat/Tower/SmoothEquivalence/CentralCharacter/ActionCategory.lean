@@ -144,6 +144,15 @@ lemma smoothCentralCharacterFamily_map_toFunctor_map_hom
       (ModuleCat.restrictScalars (α f.as.hom).symm.toRingHom).map φ.hom :=
   rfl
 
+/-- Forgetting after transport of smooth modules is restriction of scalars after forgetting. -/
+lemma smoothCentralCharacterFamily_map_toFunctor_comp_ι
+    {x y : LocallyDiscrete (ActionCategory G X)} (f : x ⟶ y) :
+    ((smoothCentralCharacterFamily.{w} hJr X α β hαβ hβ χ hχ).map f).toFunctor ⋙
+        (smoothCentralCharacterModules hJr (χ y.as.back)).ι =
+      (smoothCentralCharacterModules hJr (χ x.as.back)).ι ⋙
+        ModuleCat.restrictScalars (α f.as.hom).symm.toRingHom :=
+  rfl
+
 /-- The composition comparison of the smooth family at a factorization `f ≫ g = fg` is that of
 restriction of scalars. The composite `fg` need not be syntactically `f ≫ g`. -/
 lemma smoothCentralCharacterFamily_mapComp'_app {x y z : LocallyDiscrete (ActionCategory G X)}
@@ -202,9 +211,9 @@ lemma smoothCentralCharacterFamily_isoMapOfCommSq_hom_app_hom_hom_apply
     (M : (smoothCentralCharacterModules.{w} hJr (χ x₁.as.back)).FullSubcategory) (m : M.obj) :
     (((smoothCentralCharacterFamily.{w} hJr X α β hαβ hβ χ hχ).isoMapOfCommSq sq).hom.toNatTrans.app
       M).hom.hom m = m :=
-  LinearMap.congr_fun (congrArg ModuleCat.Hom.hom (congrArg Iso.hom
-    (smoothCentralCharacterFamily_isoMapOfCommSq_app (hαβ := hαβ) (hβ := hβ) (hχ := hχ)
-      sq M))) m
+  haveI := isClosedUnderMapObj_smoothCentralCharacterObjectProperty hJr X α β hαβ hβ χ hχ
+  fullsubcategory_actionCategoryTwist_isoMapOfCommSq_hom_app_hom_hom_apply
+    (smoothCentralCharacterObjectProperty.{w} hJr X α χ) sq M m
 
 /-- The inverse of the comparison of the two sides of a commutative square is the identity map of
 the underlying abelian groups. -/
@@ -215,9 +224,9 @@ lemma smoothCentralCharacterFamily_isoMapOfCommSq_inv_app_hom_hom_apply
     (M : (smoothCentralCharacterModules.{w} hJr (χ x₁.as.back)).FullSubcategory) (m : M.obj) :
     (((smoothCentralCharacterFamily.{w} hJr X α β hαβ hβ χ hχ).isoMapOfCommSq sq).inv.toNatTrans.app
       M).hom.hom m = m :=
-  LinearMap.congr_fun (congrArg ModuleCat.Hom.hom (congrArg Iso.inv
-    (smoothCentralCharacterFamily_isoMapOfCommSq_app (hαβ := hαβ) (hβ := hβ) (hχ := hχ)
-      sq M))) m
+  haveI := isClosedUnderMapObj_smoothCentralCharacterObjectProperty hJr X α β hαβ hβ χ hχ
+  fullsubcategory_actionCategoryTwist_isoMapOfCommSq_inv_app_hom_hom_apply
+    (smoothCentralCharacterObjectProperty.{w} hJr X α χ) sq M m
 
 /-- The transport functors of the smooth family are additive. The categories of the fibers are given
 explicitly: the values of the family are only definitionally the full subcategories, so instance
@@ -228,10 +237,10 @@ lemma additive_smoothCentralCharacterFamily_map
       (smoothCentralCharacterModules.{w} hJr (χ y.as.back)).FullSubcategory
       (ObjectProperty.FullSubcategory.category _) (ObjectProperty.FullSubcategory.category _)
       (Preadditive.fullSubcategory _) (Preadditive.fullSubcategory _)
-      ((smoothCentralCharacterFamily.{w} hJr X α β hαβ hβ χ hχ).map f).toFunctor where
-  map_add {_ _ φ ψ} := by
-    ext1
-    exact (ModuleCat.restrictScalars (α f.as.hom).symm.toRingHom).map_add (f := φ.hom) (g := ψ.hom)
+      ((smoothCentralCharacterFamily.{w} hJr X α β hαβ hβ χ hχ).map f).toFunctor :=
+  haveI := isClosedUnderMapObj_smoothCentralCharacterObjectProperty hJr X α β hαβ hβ χ hχ
+  additive_fullsubcategory_actionCategoryTwist_map
+    (smoothCentralCharacterObjectProperty.{w} hJr X α χ) f
 
 open ModuleCat.Algebra in
 /-- The transport functors of the smooth family are `R`-linear. As for
@@ -243,10 +252,10 @@ lemma linear_smoothCentralCharacterFamily_map
       (ObjectProperty.FullSubcategory.category _) (ObjectProperty.FullSubcategory.category _)
       (Preadditive.fullSubcategory _) (Preadditive.fullSubcategory _)
       (Linear.fullSubcategory _) (Linear.fullSubcategory _)
-      ((smoothCentralCharacterFamily.{w} hJr X α β hαβ hβ χ hχ).map f).toFunctor where
-  map_smul φ r := by
-    ext1
-    exact (ModuleCat.restrictScalars (α f.as.hom).symm.toAlgHom.toRingHom).map_smul r φ.hom
+      ((smoothCentralCharacterFamily.{w} hJr X α β hαβ hβ χ hχ).map f).toFunctor :=
+  haveI := isClosedUnderMapObj_smoothCentralCharacterObjectProperty hJr X α β hαβ hβ χ hχ
+  linear_fullsubcategory_actionCategoryTwist_map
+    (smoothCentralCharacterObjectProperty.{w} hJr X α χ) R (fun g ↦ (α g).commutes) f
 
 end Family
 
@@ -277,7 +286,8 @@ inverse to those of `smoothCentralCharacterModulesEquivalence`, and its naturali
 identity maps
 (`TauCeti.ModuleTower.discreteToSmoothCentralCharacterFamily_naturality_hom_app_hom_hom_apply`). -/
 -- Exposed so that the components are definitionally the inverse functors of
--- `smoothCentralCharacterModulesEquivalence`.
+-- `smoothCentralCharacterModulesEquivalence`. The equivalence of families below and the statements
+-- about the naturality isomorphisms do not typecheck otherwise.
 @[expose]
 def discreteToSmoothCentralCharacterFamily :
     letI := limRing (hJ := hJ) hJr
@@ -299,8 +309,9 @@ def discreteToSmoothCentralCharacterFamily :
 `ι : A → Â` is an equivalence of pseudofunctors from the family of strict discrete character fibers
 of `Â` to the family of smooth `A`-modules. Over a point `x`, its inverse extends the action of `A`
 to `Â`, by the functor of `smoothCentralCharacterModulesEquivalence`. -/
--- Exposed so that its forward transformation and the components of its inverse can be computed by
--- unfolding.
+-- Exposed so that its components are definitionally the functors of
+-- `smoothCentralCharacterModulesEquivalence`. The statements about the components of the unit and
+-- the counit do not typecheck otherwise.
 @[expose]
 def discreteSmoothCentralCharacterFamilyEquivalence :
     letI := limRing (hJ := hJ) hJr
@@ -387,6 +398,50 @@ lemma discreteSmoothCentralCharacterFamilyEquivalence_inv_app_toFunctor
     ((discreteSmoothCentralCharacterFamilyEquivalence.{w} hJr X α β hαβ hβ χ hχ).inv.app
         x).toFunctor =
       (smoothCentralCharacterModulesEquivalence hJr (χ x.as.back)).functor :=
+  rfl
+
+/-- Over a point `x`, the unit of the equivalence of families is the inverse of the counit of
+`smoothCentralCharacterModulesEquivalence`. -/
+lemma discreteSmoothCentralCharacterFamilyEquivalence_unit_hom_as_app_toNatTrans
+    (x : LocallyDiscrete (ActionCategory G X)) :
+    letI := limRing (hJ := hJ) hJr
+    letI := limAlgebra (hJ := hJ) hJr R
+    ((discreteSmoothCentralCharacterFamilyEquivalence.{w} hJr X α β hαβ hβ χ hχ).unit.hom.as.app
+        x).toNatTrans =
+      (smoothCentralCharacterModulesEquivalence hJr (χ x.as.back)).counitIso.inv :=
+  rfl
+
+/-- Over a point `x`, the inverse of the unit of the equivalence of families is the counit of
+`smoothCentralCharacterModulesEquivalence`. -/
+lemma discreteSmoothCentralCharacterFamilyEquivalence_unit_inv_as_app_toNatTrans
+    (x : LocallyDiscrete (ActionCategory G X)) :
+    letI := limRing (hJ := hJ) hJr
+    letI := limAlgebra (hJ := hJ) hJr R
+    ((discreteSmoothCentralCharacterFamilyEquivalence.{w} hJr X α β hαβ hβ χ hχ).unit.inv.as.app
+        x).toNatTrans =
+      (smoothCentralCharacterModulesEquivalence hJr (χ x.as.back)).counitIso.hom :=
+  rfl
+
+/-- Over a point `x`, the counit of the equivalence of families is the inverse of the unit of
+`smoothCentralCharacterModulesEquivalence`. -/
+lemma discreteSmoothCentralCharacterFamilyEquivalence_counit_hom_as_app_toNatTrans
+    (x : LocallyDiscrete (ActionCategory G X)) :
+    letI := limRing (hJ := hJ) hJr
+    letI := limAlgebra (hJ := hJ) hJr R
+    ((discreteSmoothCentralCharacterFamilyEquivalence.{w} hJr X α β hαβ hβ χ hχ).counit.hom.as.app
+        x).toNatTrans =
+      (smoothCentralCharacterModulesEquivalence hJr (χ x.as.back)).unitIso.inv :=
+  rfl
+
+/-- Over a point `x`, the inverse of the counit of the equivalence of families is the unit of
+`smoothCentralCharacterModulesEquivalence`. -/
+lemma discreteSmoothCentralCharacterFamilyEquivalence_counit_inv_as_app_toNatTrans
+    (x : LocallyDiscrete (ActionCategory G X)) :
+    letI := limRing (hJ := hJ) hJr
+    letI := limAlgebra (hJ := hJ) hJr R
+    ((discreteSmoothCentralCharacterFamilyEquivalence.{w} hJr X α β hαβ hβ χ hχ).counit.inv.as.app
+        x).toNatTrans =
+      (smoothCentralCharacterModulesEquivalence hJr (χ x.as.back)).unitIso.hom :=
   rfl
 
 end Comparison

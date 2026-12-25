@@ -116,16 +116,31 @@ theorem loopSemidirectCompletedEnvelopingAut_inr (φ : FormalCoordinate K) :
   simp [loopSemidirectCompletedEnvelopingAut]
 
 /-- The joint action of loops and coordinate changes on the completion extends their joint action on
-the enveloping algebra. -/
+the enveloping algebra, along the canonical map `U → Û` in the simp normal form
+`TauCeti.ModuleTower.toLimQuotients`. -/
+@[simp]
+theorem loopSemidirectCompletedEnvelopingAut_toLimQuotients
+    (p : loopFormStabilizer K H Φ ⋊[MulDistribMulAction.toMulAut _ _] FormalCoordinate K)
+    (x : UniversalEnvelopingAlgebra.CentralQuotient K (LieAlgebra.ofTwoCocycle.centralElement
+      (twoCocycleOfBilinear K _ Φ hΦ hΦs)) a) :
+    loopSemidirectCompletedEnvelopingAut hΦ hΦs a p
+        (ModuleTower.toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) x) =
+      ModuleTower.toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a)
+        (loopSemidirectEnvelopingAut hΦ hΦs a p x) := by
+  simp only [loopSemidirectCompletedEnvelopingAut_apply, loopSemidirectEnvelopingAut_apply,
+    AlgEquiv.mul_apply, coordinateCompletedEnvelopingAut_toLimQuotients,
+    loopCompletedEnvelopingAut_toLimQuotients]
+
+/-- The joint action of loops and coordinate changes on the completion extends their joint action on
+the enveloping algebra, along the canonical algebra map
+`TauCeti.CurrentAlgebra.toCompletedEnveloping`. -/
 theorem loopSemidirectCompletedEnvelopingAut_toCompletedEnveloping
     (p : loopFormStabilizer K H Φ ⋊[MulDistribMulAction.toMulAut _ _] FormalCoordinate K)
     (x : UniversalEnvelopingAlgebra.CentralQuotient K (LieAlgebra.ofTwoCocycle.centralElement
       (twoCocycleOfBilinear K _ Φ hΦ hΦs)) a) :
     loopSemidirectCompletedEnvelopingAut hΦ hΦs a p (toCompletedEnveloping Φ hΦ hΦs a x) =
       toCompletedEnveloping Φ hΦ hΦs a (loopSemidirectEnvelopingAut hΦ hΦs a p x) := by
-  simp only [loopSemidirectCompletedEnvelopingAut_apply, loopSemidirectEnvelopingAut_apply,
-    AlgEquiv.mul_apply, coordinateCompletedEnvelopingAut_toCompletedEnveloping,
-    loopCompletedEnvelopingAut_toCompletedEnveloping]
+  simp only [coe_toCompletedEnveloping, loopSemidirectCompletedEnvelopingAut_toLimQuotients]
 
 variable {hΦ hΦs a}
 

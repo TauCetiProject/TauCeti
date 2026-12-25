@@ -279,8 +279,9 @@ lemma discreteCentralCharacterFamily_isoMapOfCommSq_hom_app_hom_hom_apply
     (M : (discreteCentralCharacterModules.{v} (χ x₁.as.back)).FullSubcategory) (m : M.obj) :
     (((discreteCentralCharacterFamily.{v} X a ha χ hχ).isoMapOfCommSq sq).hom.toNatTrans.app
       M).hom.hom m = m :=
-  LinearMap.congr_fun (congrArg ModuleCat.Hom.hom (congrArg Iso.hom
-    (discreteCentralCharacterFamily_isoMapOfCommSq_app (ha := ha) (hχ := hχ) sq M))) m
+  haveI := isClosedUnderMapObj_discreteCentralCharacterObjectProperty X a ha χ hχ
+  fullsubcategory_actionCategoryTwist_isoMapOfCommSq_hom_app_hom_hom_apply
+    (discreteCentralCharacterObjectProperty.{v} X a χ) sq M m
 
 /-- The inverse of the comparison of the two sides of a commutative square is the identity map of
 the underlying abelian groups. -/
@@ -291,8 +292,9 @@ lemma discreteCentralCharacterFamily_isoMapOfCommSq_inv_app_hom_hom_apply
     (M : (discreteCentralCharacterModules.{v} (χ x₁.as.back)).FullSubcategory) (m : M.obj) :
     (((discreteCentralCharacterFamily.{v} X a ha χ hχ).isoMapOfCommSq sq).inv.toNatTrans.app
       M).hom.hom m = m :=
-  LinearMap.congr_fun (congrArg ModuleCat.Hom.hom (congrArg Iso.inv
-    (discreteCentralCharacterFamily_isoMapOfCommSq_app (ha := ha) (hχ := hχ) sq M))) m
+  haveI := isClosedUnderMapObj_discreteCentralCharacterObjectProperty X a ha χ hχ
+  fullsubcategory_actionCategoryTwist_isoMapOfCommSq_inv_app_hom_hom_apply
+    (discreteCentralCharacterObjectProperty.{v} X a χ) sq M m
 
 @[simp]
 lemma discreteCentralCharacterFamilyι_app_toFunctor (x : LocallyDiscrete (ActionCategory G X)) :
@@ -327,10 +329,10 @@ lemma additive_discreteCentralCharacterFamily_map
       (discreteCentralCharacterModules.{v} (χ y.as.back)).FullSubcategory
       (ObjectProperty.FullSubcategory.category _) (ObjectProperty.FullSubcategory.category _)
       (Preadditive.fullSubcategory _) (Preadditive.fullSubcategory _)
-      ((discreteCentralCharacterFamily.{v} X a ha χ hχ).map f).toFunctor where
-  map_add {_ _ φ ψ} := by
-    ext1
-    exact (ModuleCat.restrictScalars (a f.as.hom).symm.toRingHom).map_add (f := φ.hom) (g := ψ.hom)
+      ((discreteCentralCharacterFamily.{v} X a ha χ hχ).map f).toFunctor :=
+  haveI := isClosedUnderMapObj_discreteCentralCharacterObjectProperty X a ha χ hχ
+  additive_fullsubcategory_actionCategoryTwist_map
+    (discreteCentralCharacterObjectProperty.{v} X a χ) f
 
 open ModuleCat.Algebra in
 /-- The transport functors between strict character fibers are `R`-linear. As for
@@ -343,10 +345,10 @@ lemma linear_discreteCentralCharacterFamily_map {x y : LocallyDiscrete (ActionCa
       (ObjectProperty.FullSubcategory.category _) (ObjectProperty.FullSubcategory.category _)
       (Preadditive.fullSubcategory _) (Preadditive.fullSubcategory _)
       (Linear.fullSubcategory _) (Linear.fullSubcategory _)
-      ((discreteCentralCharacterFamily.{v} X a ha χ hχ).map f).toFunctor where
-  map_smul φ r := by
-    ext1
-    exact (ModuleCat.restrictScalars (a f.as.hom).symm.toAlgHom.toRingHom).map_smul r φ.hom
+      ((discreteCentralCharacterFamily.{v} X a ha χ hχ).map f).toFunctor :=
+  haveI := isClosedUnderMapObj_discreteCentralCharacterObjectProperty X a ha χ hχ
+  linear_fullsubcategory_actionCategoryTwist_map
+    (discreteCentralCharacterObjectProperty.{v} X a χ) R (fun g ↦ (a g).commutes) f
 
 section Restriction
 
