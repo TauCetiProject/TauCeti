@@ -164,7 +164,7 @@ lemma coe_twoGeneratorReducibleMaps_δ'Iter_one_zero :
     coe_twoGeneratorReducibleMaps_δ'_four, one_mul]
 
 /-- In degree `0` every iterate `νʲ δ'(1)` is a left multiple of `a`. -/
-lemma coe_twoGeneratorReducibleMaps_δ'Iter_zero_mem (k : ℕ) :
+lemma coe_twoGeneratorReducibleMaps_δ'Iter_mem_span_singleton (k : ℕ) :
     ((twoGeneratorReducibleMaps a b).δ'Iter k 0 : R) ∈ Ideal.span {a} := by
   cases k with
   | zero =>
@@ -292,7 +292,7 @@ private lemma ker_toReducedHomologyZero :
         Submodule.comap ((twoGeneratorSubmodule R 0).subtype ∘ₗ Submodule.subtype _)
           (Ideal.span {a}) :=
       Submodule.span_le.2 (Set.range_subset_iff.2 fun k ↦ by
-        simpa using coe_twoGeneratorReducibleMaps_δ'Iter_zero_mem a b k)
+        simpa using coe_twoGeneratorReducibleMaps_δ'Iter_mem_span_singleton a b k)
     have h' := hle h
     rw [Submodule.mem_comap, LinearMap.comp_apply, Submodule.subtype_apply,
       Submodule.subtype_apply, coe_kerOfRing] at h'
