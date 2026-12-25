@@ -5,20 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Galois.Basic
 public import TauCeti.FieldTheory.FunctionField.Divisor.Equiv
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
-import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
 # Riemann–Roch spaces under semilinear field isomorphisms
 
 A field isomorphism carrying one constant field onto another identifies places and divisors,
 preserves residue-weighted degrees, and induces semilinear isomorphisms of Riemann–Roch spaces.
-Consequently it preserves the genus and the index of specialty. In particular conjugate groups of
-automorphisms have fixed fields of the same genus (`Subgroup.genus_fixedField_map_conj`).
-Semilinearity is essential for Frobenius: over perfect constants Frobenius is an automorphism of
-the constants, not generally their identity.
+Consequently it preserves the genus and the index of specialty. Semilinearity is essential for
+Frobenius: over perfect constants Frobenius is an automorphism of the constants, not generally
+their identity.
 
 Divisor transport uses `Finsupp.domCongr` along `Place.equivOfRingEquiv`; no additional divisor
 carrier is introduced. These statements do not require exact constants or a function-field
@@ -120,17 +117,5 @@ theorem Divisor.indexOfSpecialty_domCongr_equivOfRingEquiv (D : Divisor k F) :
   rw [Divisor.indexOfSpecialty_def, Divisor.indexOfSpecialty_def,
     Divisor.dim_domCongr_equivOfRingEquiv, Divisor.degree_domCongr_equivOfRingEquiv,
     genus_eq_of_ringEquiv σ τ h]
-
-/-- **Conjugate groups of automorphisms have fixed fields of the same genus**: for a group `H` of
-automorphisms of `F` over `k` and `σ ∈ Aut(F / k)`, the fixed fields of `σ H σ⁻¹` and of `H` have
-the same genus. -/
-theorem _root_.Subgroup.genus_fixedField_map_conj (H : Subgroup (F ≃ₐ[k] F)) (σ : F ≃ₐ[k] F) :
-    genus k (IntermediateField.fixedField
-        (H.map (MulAut.conj σ : (F ≃ₐ[k] F) →* (F ≃ₐ[k] F)))) =
-      genus k (IntermediateField.fixedField H) := by
-  -- The fixed field of `σ H σ⁻¹` is the image of that of `H` under `σ`.
-  rw [Subgroup.fixedField_map_conj]
-  let e := (IntermediateField.fixedField H).equivMap σ.toAlgHom
-  exact genus_eq_of_ringEquiv (RingEquiv.refl k) e.toRingEquiv e.commutes
 
 end TauCeti

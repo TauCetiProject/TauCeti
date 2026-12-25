@@ -9,8 +9,8 @@ module
 -- statements below, as do the instances making `F` a finite Galois extension of a fixed field.
 public import TauCeti.FieldTheory.FunctionField.Automorphism.Tame
 -- Non-public, in the proofs only: the count of a partition of a finite subgroup, the elements of
--- square one in a group of odd order, the genus of the fixed fields of conjugate groups, and the
--- order and the partition of a generalized dihedral group.
+-- square one in a group of odd order, the invariance of the genus under field isomorphisms, and
+-- the order and the partition of a generalized dihedral group.
 import TauCeti.Algebra.Group.Subgroup.Finite
 import TauCeti.Algebra.Group.SquareRoot
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
@@ -48,6 +48,8 @@ conjugate to `⟨w⟩` (`Subgroup.existsUnique_mem_elim_zpowers_mul`,
 
 * `TauCeti.sum_natCard_mul_two_mul_genus_fixedField_sub_two_eq`: **Accola's genus relation** for
   a finite group of order invertible in `k` partitioned by subgroups.
+* `Subgroup.genus_fixedField_map_conj`: conjugate groups of automorphisms have fixed fields of the
+  same genus.
 * `TauCeti.genus_fixedField_add_two_mul_genus_fixedField_zpowers`: the relation for the
   generalized dihedral group of a group of odd order and an involution inverting it.
 
@@ -104,6 +106,17 @@ theorem sum_natCard_mul_two_mul_genus_fixedField_sub_two_eq (hF : IsFunctionFiel
     Finset.sum_sub_distrib, hsum, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   linarith [two_mul_genus_sub_two_eq_natCard_mul_add_degree_tameDifferent hF hex G
     (Place.isTame_fixedField G hG)]
+
+/-- **Conjugate groups of automorphisms have fixed fields of the same genus**: for a group `H` of
+automorphisms of `F` over `k` and `σ ∈ Aut(F / k)`, the fixed fields of `σ H σ⁻¹` and of `H` have
+the same genus. -/
+theorem _root_.Subgroup.genus_fixedField_map_conj (H : Subgroup (F ≃ₐ[k] F)) (σ : F ≃ₐ[k] F) :
+    genus k (fixedField (H.map (MulAut.conj σ : (F ≃ₐ[k] F) →* (F ≃ₐ[k] F)))) =
+      genus k (fixedField H) := by
+  -- The fixed field of `σ H σ⁻¹` is the image of that of `H` under `σ`.
+  rw [Subgroup.fixedField_map_conj]
+  let e := (fixedField H).equivMap σ.toAlgHom
+  exact genus_eq_of_ringEquiv (RingEquiv.refl k) e.toRingEquiv e.commutes
 
 /-- **Accola's genus relation for a generalized dihedral group**: let `U` be a finite group of odd
 order of automorphisms of a function field `F` with exact constant field `k`, let `w` be an
