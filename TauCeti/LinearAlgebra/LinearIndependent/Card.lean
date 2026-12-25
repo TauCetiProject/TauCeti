@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
+public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 
@@ -16,6 +17,9 @@ import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 `TauCeti.natCard_linearIndependent` extends Mathlib's `card_linearIndependent` to arbitrary finite
 index types and all family lengths. This counts independent rows even when a matrix has too many
 rows to have full row rank.
+
+`TauCeti.natCard_linearMap_injective` counts the injective linear maps between two
+finite-dimensional spaces, which are the independent families of images of a basis of the source.
 -/
 
 public section
@@ -51,5 +55,22 @@ theorem natCard_linearIndependent (K V : Type*) [DivisionRing K] [Finite K]
       ⟨fun s ↦ hk.not_ge ((Fintype.card_fin k).symm.trans_le s.property.fintype_card_le_finrank)⟩
     rw [Nat.card_eq_zero.mpr (.inl hempty)]
     exact (Finset.prod_eq_zero (Finset.mem_univ (⟨_, hk⟩ : Fin k)) (Nat.sub_self _)).symm
+
+/-- **Counting injective linear maps.** For finite-dimensional spaces `W` of dimension `k` and `V`
+of dimension `n` over a division ring with `q` elements, the injective linear maps `W → V` number
+`∏_{i<k} (q^n - q^i)`, which is zero for `n < k`. -/
+theorem natCard_linearMap_injective (K W V : Type*) [DivisionRing K] [Finite K]
+    [AddCommGroup W] [Module K W] [Module.Finite K W]
+    [AddCommGroup V] [Module K V] [Module.Finite K V] :
+    Nat.card {φ : W →ₗ[K] V // Function.Injective φ} =
+      ∏ i : Fin (finrank K W), (Nat.card K ^ finrank K V - Nat.card K ^ i.val) := by
+  have : Finite V := Module.finite_of_finite K
+  let b := finBasis K W
+  let e : (W →ₗ[K] V) ≃ (Fin (finrank K W) → V) := (b.constr ℕ).symm.toEquiv
+  have h (φ : W →ₗ[K] V) : Function.Injective φ ↔ LinearIndependent K (e φ) := by
+    refine ⟨fun hφ ↦ b.linearIndependent.map' φ (LinearMap.ker_eq_bot.mpr hφ), fun hφ ↦ ?_⟩
+    simpa [e] using b.injective_constr_of_linearIndependent (R₂ := ℕ) hφ
+  rw [Nat.card_congr (e.subtypeEquiv (q := fun v ↦ LinearIndependent K v) h),
+    natCard_linearIndependent, Nat.card_fin]
 
 end TauCeti
