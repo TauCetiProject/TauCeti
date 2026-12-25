@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Weight
 public import TauCeti.GroupTheory.FixedSubgroup.InnerTwist
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SlopeSpace.Centralizer
+import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
@@ -361,6 +362,19 @@ private theorem cocharacterCentralizerHom_apply (u : Aˣ) :
           (AddMonoidAlgebra.toMultiplicativeBialgEquiv E E ℤ).symm.toBialgHom u) := by
   rw [cocharacterCentralizerHom, MonoidHom.comp_apply]
 
+/-- The underlying point of `cocharacterCentralizerHom` is the value of `l` at `u`. Here `l` is
+regarded as a homomorphism from the diagonalizable group with character group `ℤ`, and `u` as a
+point of this group. -/
+@[simp]
+theorem coe_cocharacterCentralizerHom_apply (u : Aˣ) :
+    (cocharacterCentralizerHom A hπ hσπ h hl u : WithConv (H →ₐ[E] A ⊗[E] L)) =
+      DiagonalizableGroup.pointsHomOfBaseChange
+        ((AddMonoidAlgebra.toMultiplicativeBialgEquiv L L ℤ).toBialgHom.comp l)
+        (includeRight : L →ₐ[E] A ⊗[E] L) (mapValue (includeLeft : A →ₐ[E] A ⊗[E] L)
+          (Cocharacter.pointsHom A
+            (AddMonoidAlgebra.toMultiplicativeBialgEquiv E E ℤ).symm.toBialgHom u)) := by
+  rw [cocharacterCentralizerHom_apply, DiagonalizableGroup.coe_sigmaCentralizerHom_apply]
+
 variable {V} in
 /-- For a representation `V` of `G`, the value of `cocharacterCentralizerHom` at `u` acts on the
 image in `(A ⊗[E] L) ⊗[E] V` of a vector of weight `m` for `l` by the scalar `u ^ m`. -/
@@ -410,10 +424,8 @@ theorem mapValue_cocharacterCentralizerHom {B : Type*} [CommSemiring B] [Algebra
     BialgHom.ext fun x ↦ by simp
   rw [cocharacterCentralizerHom_apply,
     DiagonalizableGroup.mapValue_sigmaCentralizerHom _ _ _ ψ hψ, Cocharacter.mapValue_pointsHom,
-    DiagonalizableGroup.pointsMulEquiv_pointsHom_toMultiplicativeBialgEquiv_symm,
-    ← DiagonalizableGroup.pointsMulEquiv_pointsHom_toMultiplicativeBialgEquiv_symm (R := L),
-    MulEquiv.symm_apply_apply, Cocharacter.pointsHom_apply, Cocharacter.pointsHom_apply,
-    ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, hl']
+    DiagonalizableGroup.pointsMulEquiv_symm_pointsMulEquiv_pointsHom, Cocharacter.pointsHom_apply,
+    Cocharacter.pointsHom_apply, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, hl']
 
 /-- **Comparison of `ν_b` and `n ν_b` in `J_b`.** Let `l = n ν_b` for a natural number `n`. The
 `n`-th power of the value of `D(A) → J_b(A)` at `z` is the value of `Aˣ → J_b(A)` at `z([1])`, the
@@ -424,8 +436,9 @@ theorem newtonCentralizerHom_pow {n : ℕ}
     newtonCentralizerHom A hπ hσπ h z ^ n =
       cocharacterCentralizerHom A hπ hσπ h hl
         (DiagonalizableGroup.pointsMulEquiv (R := E) z (ofAdd 1)) := by
-  refine Subtype.ext (Comodule.eq_of_endOfPoint_rTensor_eq (includeRight : L →ₐ[E] A ⊗[E] L)
-    h.submodule_iSup_eq_top fun q v hv ↦ ?_)
+  refine Subtype.ext <| ofConv_injective <|
+    Comodule.eq_of_endOfPoint_rTensor_eq (includeRight : L →ₐ[E] A ⊗[E] L) h.submodule_iSup_eq_top
+      (fun q v hv ↦ ?_) Comodule.regular_matrixCoefficientSubalgebra_eq_top
   -- Both sides act on the vectors of slope `q` by a scalar. If there is one which is not `0`, then
   -- `q n` is an integer `m`.
   obtain rfl | hv₀ := eq_or_ne v 0

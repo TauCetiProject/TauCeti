@@ -40,8 +40,6 @@ taking `c = b⁻¹` gives invariance under conjugation by `b`.
   scalar-extended functional applied to the point action on `1 ⊗ m`.
 * `TauCeti.Comodule.baseChangeEvaluation_endOfPoint_tmul`: evaluation after a point acts on a
   pure tensor.
-* `TauCeti.Comodule.endOfPoint_regular_injective`: a point is determined by its action on the
-  scalar extension of the regular comodule.
 * `TauCeti.Comodule.baseChangeEvaluation_dual_endOfPoint`: adjointness of the dual point action
   and the inverse original point action.
 * `TauCeti.Comodule.baseChangeEvaluation_dual_endOfPoint_invariant`: same-point invariance of
@@ -105,13 +103,6 @@ theorem baseChange_endOfPoint_one_tmul (g : H →ₐ[R] A) (φ : Module.Dual R M
       g (matrixCoefficient (R := R) (C := H) φ m) := by
   have h := baseChangeEvaluation_endOfPoint_tmul g (1 : A) 1 φ m
   rwa [one_mul, one_mul, TauCeti.Module.Dual.baseChangeEvaluation_one_tmul] at h
-
-/-- **The regular comodule is faithful on points**: a homomorphism `g : H → A` is determined by its
-action on `A ⊗[R] H` through the regular coaction. -/
-theorem endOfPoint_regular_injective :
-    Function.Injective fun g : H →ₐ[R] A ↦ endOfPoint H g := fun g g' h ↦ AlgHom.ext fun x ↦ by
-  rw [← matrixCoefficient_counit_self (R := R) x, ← baseChange_endOfPoint_one_tmul,
-    ← baseChange_endOfPoint_one_tmul, DFunLike.congr_fun h]
 
 end Coalgebra
 

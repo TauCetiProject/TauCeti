@@ -175,10 +175,12 @@ theorem pointsHomOfBaseChange_comp_pointConjugationBialgEquiv (g : WithConv (H �
   have hg : AlgHom.mapValue (Algebra.ofId L B) (AlgHom.baseChangePointsMulEquiv (K := L) g) =
       AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue φ g) :=
     AlgHom.mapValue_baseChangePointsMulEquiv _ g
-  rw [← hφ, pointsHomOfBaseChange_toAlgHom, pointsHomOfBaseChange_toAlgHom, hφ,
-    BialgHom.mapDomain_comp, MonoidHom.comp_apply,
-    HopfAlgebra.mapDomain_pointConjugationBialgEquiv, hg, map_mul, map_mul, map_inv,
-    MulEquiv.symm_apply_apply]
+  -- Both homomorphisms are maps on points over `L`, where conjugation is known.
+  have hpts (ν : L ⊗[E] H →ₐc[L] MonoidAlgebra L X) :=
+    hφ ▸ pointsHomOfBaseChange_toAlgHom (B := B) ν z
+  rw [hpts, hpts, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
+    HopfAlgebra.mapDomain_pointConjugationBialgEquiv, hg]
+  simp only [map_mul, map_inv, MulEquiv.symm_apply_apply]
 
 end Conjugation
 

@@ -30,6 +30,8 @@ homomorphism `D → J_b` over `E` that descends `ν_b`, on points and with centr
 
 * `TauCeti.MaxUnramifiedCompletion.newtonCentralizerHom_mem_center`: its image is central.
 * `TauCeti.MaxUnramifiedCompletion.mapValue_map_newtonCentralizerHom`: it is natural in `A`.
+* `TauCeti.MaxUnramifiedCompletion.mapValue_productMap_newtonCentralizerHom`: it descends `ν_b`.
+* `TauCeti.MaxUnramifiedCompletion.mapDomain_newtonCentralizerHom`: it is functorial in `G`.
 * `TauCeti.MaxUnramifiedCompletion.fixedSubgroupConjEquiv_newtonCentralizerHom`: it is compatible
   with the isomorphism `J_b ≃ J_{g b σ(g)⁻¹}`.
 * `TauCeti.MaxUnramifiedCompletion.newtonCentralizerHom_one`: it is trivial for `b = 1`.
@@ -94,6 +96,24 @@ theorem coe_newtonCentralizerHom_apply
     newtonHom_eq_of_irreducible b
       (IsDiscreteValuationRing.exists_irreducible 𝒪[E]).choose_spec]
 
+/-- For a representation `V` of `G` and a uniformizer `π` of `E`, the value of
+`newtonCentralizerHom` at `z` acts on the image in `(A ⊗[E] Breve E) ⊗[E] V` of a vector of slope
+`q` by the scalar `z([q])`. -/
+theorem endOfPoint_newtonCentralizerHom {π : 𝒪[E]} (hπ : Irreducible π) {V : Type*}
+    [AddCommMonoid V] [Module E V] [Comodule E H V]
+    (z : WithConv (SlopeProtorus.CoordinateRing E →ₐ[E] A)) {q : ℚ} {v : Breve E ⊗[E] V}
+    (hv : v ∈ (Comodule.semilinearEndOfPoint V (frobenius E : Breve E →ₐ[E] Breve E) b).slopeSpace
+      (algebraMap E (Breve E) π) q) :
+    Comodule.endOfPoint V
+        (newtonCentralizerHom A b z : WithConv (H →ₐ[E] A ⊗[E] Breve E)).ofConv
+        ((includeRight : Breve E →ₐ[E] A ⊗[E] Breve E).toLinearMap.rTensor V v) =
+      (z.ofConv (MonoidAlgebra.single (ofAdd q) 1) ⊗ₜ[E] (1 : Breve E)) •
+        (includeRight : Breve E →ₐ[E] A ⊗[E] Breve E).toLinearMap.rTensor V v := by
+  rw [← weightSpace_newtonHom b hπ] at hv
+  rw [coe_newtonCentralizerHom_apply,
+    DiagonalizableGroup.endOfPoint_pointsHomOfBaseChange_rTensor (L := Breve E) _ _ _ hv]
+  simp
+
 /-- **The image of `D(A) → J_b(A)` is central**: the values of `ν_b` commute with `J_b(A)`. -/
 theorem newtonCentralizerHom_mem_center
     (z : WithConv (SlopeProtorus.CoordinateRing E →ₐ[E] A)) :
@@ -107,6 +127,31 @@ theorem mapValue_map_newtonCentralizerHom (f : A →ₐ[E] A')
         (newtonCentralizerHom A b z : WithConv (H →ₐ[E] A ⊗[E] Breve E)) =
       newtonCentralizerHom A' b (mapValue f z) :=
   SlopeProtorus.mapValue_map_newtonCentralizerHom (L := Breve E) _ _ _ f z
+
+/-- **The homomorphism `D → J_b` descends `ν_b`**: for a `Breve E`-algebra `B`, its composite with
+the homomorphism `J_b(B) → G(B)` given by the multiplication `B ⊗[E] Breve E → B` is `ν_b` on
+points. -/
+theorem mapValue_productMap_newtonCentralizerHom {B : Type*} [CommSemiring B] [Algebra E B]
+    [Algebra (Breve E) B] [IsScalarTower E (Breve E) B]
+    (z : WithConv (SlopeProtorus.CoordinateRing E →ₐ[E] B)) :
+    mapValue (productMap (AlgHom.id E B) (IsScalarTower.toAlgHom E (Breve E) B))
+        (newtonCentralizerHom B b z : WithConv (H →ₐ[E] B ⊗[E] Breve E)) =
+      (AlgHom.baseChangePointsMulEquiv (K := Breve E)).symm
+        (BialgHom.mapDomain (newtonHom (E := E) b)
+          ((DiagonalizableGroup.pointsMulEquiv (R := Breve E)).symm
+            (DiagonalizableGroup.pointsMulEquiv (R := E) z))) := by
+  rw [newtonHom_eq_of_irreducible b
+    (IsDiscreteValuationRing.exists_irreducible 𝒪[E]).choose_spec]
+  exact SlopeProtorus.mapValue_productMap_newtonCentralizerHom (L := Breve E) _ _ _ z
+
+/-- **Functoriality in the group**: a homomorphism `G → G'`, given by a morphism `f` of coordinate
+rings, carries the homomorphism `D → J_b` to the one for the image of `b` in `G'(Breve E)`. -/
+theorem mapDomain_newtonCentralizerHom {H' : Type*} [CommSemiring H'] [HopfAlgebra E H']
+    (f : H' →ₐc[E] H) (z : WithConv (SlopeProtorus.CoordinateRing E →ₐ[E] A)) :
+    BialgHom.mapDomain f
+        (newtonCentralizerHom A b z : WithConv (H →ₐ[E] A ⊗[E] Breve E)) =
+      newtonCentralizerHom A (BialgHom.mapDomain (A := Breve E) f b) z :=
+  SlopeProtorus.mapDomain_newtonCentralizerHom (L := Breve E) _ _ _ f _ z
 
 /-- **Transport under `σ`-conjugation**: the isomorphism `J_b(A) ≃ J_{g b σ(g)⁻¹}(A)` given by
 conjugation with `g ∈ G(Breve E)` carries the homomorphism `D(A) → J_b(A)` to the one for

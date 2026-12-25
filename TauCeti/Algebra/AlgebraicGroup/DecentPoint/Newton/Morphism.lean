@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DecentPoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Existence
-import TauCeti.Algebra.AlgebraicGroup.DecentPoint.NewtonSlopes
+import TauCeti.Algebra.AlgebraicGroup.DecentPoint.Newton.Slopes
 
 /-!
 # The Newton morphism of a decent point

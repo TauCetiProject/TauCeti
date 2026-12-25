@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SlopeSpace.Basic
-import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
+import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
 import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Tower
@@ -24,9 +24,9 @@ group of the points `g ∈ G(B)` with `b τ(g) = g b`.
 This file is about the points `p ∈ G(B)` which act on the image of each slope space of `L ⊗[E] H` by
 a scalar. Such a point is in the `σ`-centralizer of `b` if `τ` fixes the scalars, since
 `b ∘ (σ ⊗ id)` preserves the slope spaces. It commutes with the whole `σ`-centralizer of `b` if `B`
-is free over `L` on a basis fixed by `τ`: contraction with a coordinate of this basis turns the
-action of an element of the `σ`-centralizer into a linear endomorphism of `L ⊗[E] H` that commutes
-with `b ∘ (σ ⊗ id)`, and hence preserves the slope spaces.
+is free over `L`, through `φ`, on a basis fixed by `τ`: contraction with a coordinate of this basis
+turns the action of an element of the `σ`-centralizer into a linear endomorphism of `L ⊗[E] H` that
+commutes with `b ∘ (σ ⊗ id)`, and hence preserves the slope spaces.
 
 The Newton morphism of `b`, and the cocharacters which are multiples of it, give such points.
 
@@ -49,30 +49,6 @@ open scoped TensorProduct
 
 namespace TauCeti.Comodule
 
-section Ext
-
-variable {E L H B κ : Type*} [CommSemiring E] [CommSemiring L] [Algebra E L] [Semiring H]
-  [Bialgebra E H] [CommSemiring B] [Algebra E B]
-
-/-- Let the submodules `W i` span `L ⊗[E] H`. A point of `G` with values in `B` is determined by its
-action on the images in `B ⊗[E] H` of the elements of the `W i`. -/
-theorem eq_of_endOfPoint_rTensor_eq (φ : L →ₐ[E] B) {W : κ → Submodule L (L ⊗[E] H)}
-    (hW : ⨆ i, W i = ⊤) {g g' : WithConv (H →ₐ[E] B)}
-    (h : ∀ i, ∀ x ∈ W i, endOfPoint H g.ofConv (φ.toLinearMap.rTensor H x) =
-      endOfPoint H g'.ofConv (φ.toLinearMap.rTensor H x)) : g = g' := by
-  have key (x : L ⊗[E] H) : endOfPoint H g.ofConv (φ.toLinearMap.rTensor H x) =
-      endOfPoint H g'.ofConv (φ.toLinearMap.rTensor H x) := by
-    induction (hW ▸ Submodule.mem_top : x ∈ ⨆ i, W i) using Submodule.iSup_induction' with
-    | zero => simp only [map_zero]
-    | add x y _ _ hx hy => simp only [map_add, hx, hy]
-    | mem i x hx => exact h i x hx
-  refine ofConv_injective <| endOfPoint_regular_injective <|
-    (TensorProduct.AlgebraTensorModule.ext fun a x ↦ ?_)
-  rw [TensorProduct.tmul_eq_smul_one_tmul, map_smul, map_smul]
-  simpa using congrArg (a • ·) (key (1 ⊗ₜ x))
-
-end Ext
-
 section SlopeSpace
 
 variable {E L H B κ : Type*} [CommSemiring E] [Field L] [Algebra E L] [Semiring H]
@@ -89,7 +65,8 @@ theorem mul_mapValue_eq_mul_of_endOfPoint_slopeSpace (φ : L →ₐ[E] B) (hφ :
       endOfPoint H p.ofConv (φ.toLinearMap.rTensor H x) = c i • φ.toLinearMap.rTensor H x)
     (hc : ∀ i, τ (c i) = c i) :
     AlgHom.mapValue φ b * AlgHom.mapValue τ p = p * AlgHom.mapValue φ b := by
-  refine eq_of_endOfPoint_rTensor_eq (φ.comp σ) hs fun i x hx ↦ ?_
+  refine ofConv_injective (eq_of_endOfPoint_rTensor_eq (φ.comp σ) hs (fun i x hx ↦ ?_)
+    regular_matrixCoefficientSubalgebra_eq_top)
   -- The action of a point `g` on `(φ ∘ σ ⊗ id) x` is its semilinear action on `(φ ⊗ id) x`.
   have key (g : WithConv (H →ₐ[E] B)) :
       endOfPoint H g.ofConv ((φ.comp σ).toLinearMap.rTensor H x) =
@@ -100,9 +77,10 @@ theorem mul_mapValue_eq_mul_of_endOfPoint_slopeSpace (φ : L →ₐ[E] B) (hφ :
   exact (hp i _ (LinearMap.apply_mem_slopeSpace hσπ hx)).symm
 
 /-- **A point acting on the slope spaces by scalars commutes with the `σ`-centralizer.** Let `B` be
-an `L`-algebra which is free over `L` on a basis fixed by `τ`, and let the slope spaces of
-`b ∘ (σ ⊗ id)` on `L ⊗[E] H` for the slopes `s i` span. If `p ∈ G(B)` acts on the image of each of
-them by a scalar, then it commutes with every `g ∈ G(B)` such that `b τ(g) = g b`. -/
+an `L`-algebra on which `τ` extends `σ`, and which is free over `L` on a basis fixed by `τ`. Let the
+slope spaces of `b ∘ (σ ⊗ id)` on `L ⊗[E] H` for the slopes `s i` span. If `p ∈ G(B)` acts on the
+image of each of them by a scalar, then it commutes with every `g ∈ G(B)` such that
+`b τ(g) = g b`. -/
 theorem commute_of_endOfPoint_slopeSpace [Algebra L B] [IsScalarTower E L B] {ι : Type*}
     (e : Basis ι L B) (he : ∀ j, τ (e j) = e j)
     (hτ : ∀ a, τ (algebraMap L B a) = algebraMap L B (σ a))
@@ -141,7 +119,8 @@ theorem commute_of_endOfPoint_slopeSpace [Algebra L B] [IsScalarTower E L B] {ι
       T j (semilinearEndOfPoint H σ b x) = semilinearEndOfPoint H σ b (T j x) := by
     rw [hT, hT, rTensor_semilinearEndOfPoint φ (AlgHom.ext hτ), hgΦ,
       algebraTensorModule_rTensor_semilinearEndOfPoint _ (hcoord j)]
-  refine eq_of_endOfPoint_rTensor_eq φ hs fun i x hx ↦ ?_
+  refine ofConv_injective (eq_of_endOfPoint_rTensor_eq φ hs (fun i x hx ↦ ?_)
+    regular_matrixCoefficientSubalgebra_eq_top)
   -- So `g` maps the image of a slope space to combinations of elements of this image, on which `p`
   -- acts by the same scalar.
   have hspan := e.mem_span_rTensor_of_forall_rTensor_coord_mem
