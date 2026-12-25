@@ -121,8 +121,8 @@ private theorem norm_dualDistrib_le_of_forall_mem_extremePoints [PartialOrder A]
 
 end StateSpace
 
-/-- The error of excising an elementary tensor by an elementary tensor, in terms of the errors in the
-two factors. -/
+/-- The error of excising an elementary tensor by an elementary tensor, in terms of the errors in
+the two factors. -/
 private theorem norm_apply_compress_tmul_sub_le (Ψ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D) {g : A} {h : B}
     (hg : ‖g‖ ≤ 1) (hh : ‖h‖ ≤ 1) (a : A) (b : B) (c d : ℂ) :
     ‖Ψ (g ⊗ₜ h * a ⊗ₜ b * g ⊗ₜ h - (c * d) • (g ⊗ₜ h * g ⊗ₜ h))‖ ≤

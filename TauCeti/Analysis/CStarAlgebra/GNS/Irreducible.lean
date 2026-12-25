@@ -74,9 +74,7 @@ private theorem apply_gnsVector_eq_zero_or_eq_self {φ : WeakDual ℂ A}
     {P : f.GNS →L[ℂ] f.GNS} (hP : IsStarProjection P)
     (hcomm : P ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom)) :
     P f.gnsVector = 0 ∨ P f.gnsVector = f.gnsVector := by
-  have hf₁ : f 1 = 1 := (hf 1).trans (map_one_of_mem_stateSpace hφ.1)
   set Ω := f.gnsVector
-  have hΩ : ‖Ω‖ = 1 := f.norm_gnsVector hf₁
   have hcomm' : 1 - P ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom) :=
     fun x hx ↦ by rw [mul_sub, sub_mul, mul_one, one_mul, hcomm x hx]
   have hsum (a : A) : f.gnsVectorFunctional P a + f.gnsVectorFunctional (1 - P) a = φ a := by
@@ -111,15 +109,14 @@ private theorem apply_gnsVector_eq_zero_or_eq_self {φ : WeakDual ℂ A}
     have ha := DFunLike.congr_fun heq a
     rw [f.gnsVectorFunctional_smul, smul_apply, f.gnsVectorFunctional_one, hf, ← ha]
     exact (smul_inv_smul₀ ht.ne' (f.gnsVectorFunctional P a)).symm
-  -- a scalar projection of norm `< 1` at `Ω` vanishes there
-  have hnorm : ‖P Ω‖ = ‖P Ω‖ ^ 2 := by
-    conv_lhs => rw [hscalar]
-    rw [smul_apply, one_apply_eq_self, norm_smul, hΩ, mul_one, Complex.norm_real,
-      Real.norm_of_nonneg ht.le]
-  have h : ‖P Ω‖ = 1 := by
-    have h' : ‖P Ω‖ ≠ 0 := norm_ne_zero_iff.mpr h₀
-    exact mul_left_cancel₀ h' (by rw [mul_one, ← sq, ← hnorm])
-  rw [h] at hadd
+  -- a scalar projection that does not kill `Ω` is `1`
+  have h : ((‖P Ω‖ ^ 2 : ℝ) : ℂ) • P Ω = P Ω :=
+    calc ((‖P Ω‖ ^ 2 : ℝ) : ℂ) • P Ω = P (P Ω) :=
+          .trans (by rw [smul_apply, one_apply_eq_self]) (DFunLike.congr_fun hscalar (P Ω)).symm
+      _ = P Ω := by rw [← mul_apply_eq_comp, hP.isIdempotentElem.eq]
+  have h' : ((‖P Ω‖ ^ 2 : ℝ) : ℂ) = 1 :=
+    smul_left_injective ℂ h₀ (h.trans (one_smul ℂ _).symm)
+  have h'' : ‖P Ω‖ ^ 2 = 1 := by exact_mod_cast h'
   linarith
 
 /-- **The GNS representation of a pure state is irreducible** (Blackadar II.6.4.8). -/

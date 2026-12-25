@@ -109,8 +109,8 @@ private theorem exists_forall_norm_mul_le (h₁ : π 1 = 1) {ξ : H} (hξ : ‖�
     simpa [hg, mul_assoc] using star_left_conjugate_le_conjugate hi' g
 
 omit [PartialOrder A] [StarOrderedRing A] in
-/-- For finitely many elements `d` with `⟪ξ, π d ξ⟫ = 0`, there is a self-adjoint `c` for which `π c`
-nearly kills `ξ` and nearly fixes the vectors `π d ξ`. -/
+/-- For finitely many elements `d` with `⟪ξ, π d ξ⟫ = 0`, there is a self-adjoint `c` for which
+`π c` nearly kills `ξ` and nearly fixes the vectors `π d ξ`. -/
 private theorem IsIrreducible.exists_isSelfAdjoint_norm_apply_le (hπ : π.IsIrreducible) (ξ : H)
     {ι : Type*} (F : Finset ι) (d : ι → A) (hd : ∀ i, ⟪ξ, π (d i) ξ⟫_ℂ = 0) {η : ℝ}
     (hη : 0 < η) :
@@ -128,6 +128,19 @@ private theorem IsIrreducible.exists_isSelfAdjoint_norm_apply_le (hπ : π.IsIrr
   have h := (hcv (some ⟨i, hi⟩)).le
   simp only [Option.elim_some, hpd] at h
   rwa [sub_mul, one_mul, map_sub, map_mul, sub_apply, mul_apply_eq_comp]
+
+omit [PartialOrder A] [StarOrderedRing A] in
+/-- A compression `g * d * g` is estimated along `d = (1 - c) * d + c * d`. -/
+private theorem norm_mul_mul_le_of_norm_le {c d g : A} (hc : IsSelfAdjoint c)
+    (hg : IsSelfAdjoint g) (hg₁ : ‖g‖ ≤ 1) {r : ℝ} (h₁ : ‖(1 - c) * d * g‖ ≤ r)
+    (h₂ : ‖star d * c * g‖ ≤ r) : ‖g * d * g‖ ≤ r + r := by
+  have key : g * d * g = g * ((1 - c) * d * g) + star (star d * c * g) * g := by
+    rw [star_mul, star_mul, star_star, hg.star_eq, hc.star_eq]
+    noncomm_ring
+  rw [key]
+  refine (norm_add_le_of_le (norm_mul_le_of_le hg₁ h₁)
+    (norm_mul_le_of_le ((norm_star _).trans_le h₂) hg₁)).trans_eq ?_
+  rw [one_mul, mul_one]
 
 /-- **Excision of the vector states of an irreducible representation.** Let `π` be an irreducible
 representation of a unital C⋆-algebra `A` and `ξ` a unit vector. For finitely many elements `a` of
@@ -172,33 +185,20 @@ theorem IsIrreducible.exists_excision (hπ : π.IsIrreducible) {ξ : H} (hξ : �
       rw [inv_mul_le_iff₀ hδ]
       exact hmass.trans hη₂
     linarith
-  · -- split `g * d a * g` along `d a = (1 - c) * d a + c * d a`
-    have hle (i : A × Bool) (hi : i.1 ∈ F) : ‖x i * g‖ ≤ ε / 2 :=
+  · have hle (i : A × Bool) (hi : i.1 ∈ F) : ‖x i * g‖ ≤ ε / 2 :=
       le_of_sq_le_sq (hgx i (Finset.mem_product.mpr ⟨hi, Finset.mem_univ _⟩)) (by positivity)
-    have h₁ : ‖(1 - c) * d a * g‖ ≤ ε / 2 := by simpa [x] using hle (a, true) ha
-    have h₂ : ‖star (d a) * c * g‖ ≤ ε / 2 := by simpa [x] using hle (a, false) ha
-    have hg : star g = g := (IsSelfAdjoint.of_nonneg hg₀).star_eq
-    have key : g * a * g - ⟪ξ, π a ξ⟫_ℂ • (g * g) =
-        g * ((1 - c) * d a * g) + star (star (d a) * c * g) * g := by
-      calc g * a * g - ⟪ξ, π a ξ⟫_ℂ • (g * g) = g * d a * g := by
-            simp only [d, mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc, mul_one]
-        _ = _ := by
-            rw [star_mul, star_mul, star_star, hg, hc.star_eq]
-            noncomm_ring
-    rw [key]
-    calc ‖g * ((1 - c) * d a * g) + star (star (d a) * c * g) * g‖
-        ≤ 1 * (ε / 2) + ε / 2 * 1 := by
-          refine norm_add_le_of_le (norm_mul_le_of_le hg₁ h₁) (norm_mul_le_of_le ?_ hg₁)
-          rwa [norm_star]
-      _ = ε := by ring
+    have h := norm_mul_mul_le_of_norm_le (d := d a) hc (.of_nonneg hg₀) hg₁
+      (by simpa [x] using hle (a, true) ha) (by simpa [x] using hle (a, false) ha)
+    rw [add_halves] at h
+    simpa only [d, mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc, mul_one] using h
 
 end NonUnitalStarAlgHom
 
 namespace TauCeti
 
-/-- **Excision of pure states**, finite form. Let `φ` be a pure
-state of a unital C⋆-algebra `A`. For finitely many elements `a` of `A` and `0 < ε` there is an
-element `0 ≤ g ≤ 1` with `1 - ε ≤ φ g` and `‖g * a * g - φ a • (g * g)‖ ≤ ε` for these `a`. -/
+/-- **Excision of pure states**, finite form. Let `φ` be a pure state of a unital C⋆-algebra
+`A`. For finitely many elements `a` of `A` and `0 < ε` there is an element `0 ≤ g ≤ 1` with `1 - ε ≤ φ g`
+and `‖g * a * g - φ a • (g * g)‖ ≤ ε` for these `a`. -/
 theorem exists_excision_of_mem_extremePoints_stateSpace {φ : WeakDual ℂ A}
     (hφ : φ ∈ (stateSpace A).extremePoints ℝ) (F : Finset A) {ε : ℝ} (hε : 0 < ε) :
     ∃ g : A, 0 ≤ g ∧ ‖g‖ ≤ 1 ∧ 1 - ε ≤ (φ g).re ∧ ∀ a ∈ F, ‖g * a * g - φ a • (g * g)‖ ≤ ε := by
