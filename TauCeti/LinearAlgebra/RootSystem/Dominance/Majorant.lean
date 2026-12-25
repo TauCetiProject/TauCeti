@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
+public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 import TauCeti.LinearAlgebra.RootSystem.Base.SimplePairing
 import TauCeti.LinearAlgebra.RootSystem.Finite.CanonicalBilinear
@@ -26,6 +27,10 @@ wherever it exceeds the function.
 
 * `RootPairing.Base.nonpos_of_forall_pos_coroot'_nonpos`: the maximum principle for the Cartan
   matrix. If `⟨∑ⱼ yⱼ αⱼ, αᵢ^∨⟩ ≤ 0` for each `i` with `yᵢ > 0`, then `y ≤ 0`.
+* `RootPairing.Base.nonneg_of_sum_smul_root_mem_dominantChamber` and
+  `RootPairing.rootConeLE_zero_of_mem_dominantChamber`: a dominant combination of simple roots has
+  nonnegative coefficients, so a dominant weight in the span of the roots is `≥ 0` in the order
+  defined by the cone of the simple roots.
 * `RootPairing.Base.exists_sub_sum_mem_dominantChamber`: existence of `c ≤ m` such that
   `x - ∑ᵢ cᵢ αᵢ` is dominant and lies on the wall of `αᵢ` whenever `cᵢ ≠ mᵢ`.
 * `RootPairing.Base.le_of_forall_le_or_coroot'_nonpos`: comparison. If `c ≤ m` and `x - ∑ᵢ cᵢ αᵢ` is
@@ -68,6 +73,24 @@ theorem nonpos_of_forall_pos_coroot'_nonpos {y : ι → R}
     · rw [posPart_eq_self.mpr hyi.le]
     · exact mul_le_mul_of_nonpos_right (le_posPart _) (b.pairing_le_zero_of_ne hij hj hi)
   exact posPart_eq_zero.mp (linearIndepOn_finset_iff.mp b.linearIndepOn_root _ h0 i hi)
+
+variable {b} in
+/-- **The coefficients of a dominant combination of simple roots are nonnegative.** -/
+theorem nonneg_of_sum_smul_root_mem_dominantChamber {c : ι → R}
+    (hc : ∑ i ∈ b.support, c i • P.root i ∈ dominantChamber P b) {i : ι} (hi : i ∈ b.support) :
+    0 ≤ c i := by
+  refine neg_nonpos.mp (b.nonpos_of_forall_pos_coroot'_nonpos (y := -c) (fun j hj _ ↦ ?_) hi)
+  simpa only [Pi.neg_apply, neg_smul, sum_neg_distrib, map_neg, neg_nonpos] using
+    (mem_dominantChamber P b _).mp hc j hj
+
+variable {b} in
+/-- **A dominant weight in the span of the roots is `≥ 0`** in cone dominance. -/
+theorem _root_.RootPairing.rootConeLE_zero_of_mem_dominantChamber {x : M}
+    (hx : x ∈ dominantChamber P b) (hspan : x ∈ P.rootSpan R) : P.rootConeLE b 0 x := by
+  rw [← b.span_root_support, Submodule.mem_span_image_finset_iff_exists_fun'] at hspan
+  obtain ⟨c, rfl⟩ := hspan
+  exact (P.rootConeLE_zero_sum_smul_root_iff b c).2 fun _ ↦
+    nonneg_of_sum_smul_root_mem_dominantChamber hx
 
 /-- If `⟨x - ∑ⱼ dⱼ αⱼ, αᵢ^∨⟩ ≤ ⟨x - ∑ⱼ cⱼ αⱼ, αᵢ^∨⟩` for each simple root `αᵢ` with `dᵢ < cᵢ`, then
 `c ≤ d`. -/

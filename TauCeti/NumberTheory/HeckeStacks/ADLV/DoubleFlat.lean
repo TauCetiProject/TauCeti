@@ -60,6 +60,7 @@ dominance of coweights are those of the flipped pairing `P.flip` and base `b.fli
 
 ## Main results
 
+* `RootPairing.Base.twistedDual_basedPart`: `η` depends only on the based part of `σ`.
 * `RootPairing.Base.doubleFlat_rootLE_iff`: the universal property of `λ^♭♭`.
 * `RootPairing.Base.doubleFlat_rootLE_dominantRepresentative`: `λ^♭♭` lies below the dominant
   representative of `λ - r + u σ⁻¹ r` for every `u` in the Weyl group, for `λ` and `r` in `P^∨`.
@@ -123,6 +124,21 @@ theorem root'_twistedDual (hσ : σ ∈ b.basedAut) {r : N}
     rwa [Equiv.autFlip_smul_coweight, LinearEquiv.symm_apply_apply]
   rw [twistedDual_def, dominantRepresentative_neg, dominantRepresentative_eq_self_iff.mpr hσr,
     ← flip_coroot', coroot'_oppositionAut_smul, flip_coroot', σ.root'_coweightEquiv_apply]
+
+/-- The twisted dual depends on `σ` only through its based part, because `-σ⁻¹ r` moves in its Weyl
+orbit when `σ` is multiplied by an element of the Weyl group. -/
+@[simp]
+theorem twistedDual_basedPart [P.IsReduced] (r : N) :
+    b.twistedDual (b.basedPart σ) r = b.twistedDual σ r := by
+  obtain ⟨w, hw, h⟩ := b.exists_weylGroup_mul_eq_basedPart σ
+  have hsmul (g : P.Aut) : -g.coweightEquiv r = Equiv.autFlip P g⁻¹ • -r := by
+    rw [smul_neg, map_inv, eq_comm, neg_inj, inv_smul_eq_iff, Equiv.autFlip_smul_coweight,
+      LinearEquiv.symm_apply_apply]
+  rw [twistedDual_def, twistedDual_def, dominantRepresentative_eq_iff, ← h, hsmul, hsmul]
+  refine ⟨⟨Equiv.autFlip P (σ⁻¹ * w⁻¹ * σ), Equiv.autFlip_mem_weylGroup ?_⟩, ?_⟩
+  · simpa using P.weylGroup_normal.conj_mem w⁻¹ (inv_mem hw) σ⁻¹
+  · dsimp only
+    rw [Subgroup.mk_smul, ← mul_smul, ← map_mul, mul_inv_rev, mul_inv_cancel_right]
 
 /-- The twisted dual of an element of the coweight lattice is congruent to `-σ⁻¹ r` modulo the
 coroot lattice. -/
