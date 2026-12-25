@@ -11,7 +11,9 @@ public import Mathlib.Topology.Maps.Basic
 public import Mathlib.Topology.ContinuousMap.Basic
 public import TauCeti.AlgebraicTopology.FundamentalGroupoid.Basic
 public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Basic
+import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
 import TauCeti.AlgebraicTopology.NotSimplyConnected
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # Incompressible embeddings
@@ -24,6 +26,11 @@ manifold hypotheses so that this API can be reused in their presence.
 The main predicate `IsIncompressible` combines a topological embedding with injectivity of the
 fundamental-group map at every basepoint.  A continuous retraction supplies both properties, and
 the product inclusion `x ↦ (x, y₀)` is the basic example.
+
+A continuous retraction also makes a simply connected space's retract simply connected
+(`simplyConnectedSpace_of_leftInverse`); more generally, it suffices that the composite of the
+inclusion and the retraction is homotopic to the identity
+(`simplyConnectedSpace_of_homotopyRetract`).
 
 The definition follows the standard usage in 3-manifold topology; see A. Hatcher,
 *Algebraic Topology*, §1.2, and W. Jaco, *Lectures on Three-Manifold Topology*, Chapter II.
@@ -97,16 +104,44 @@ theorem isIncompressible_of_leftInverse {f : C(S, M)} {r : C(M, S)}
         (FundamentalGroup.mapOfEq_mapOfEq_of_comp_eq_id r f rfl hbase h γ)
     exact hleft.injective
 
+/-- **A homotopy retract of a simply connected space is simply connected.** Let `i : C(X, Y)` and
+`r : C(Y, X)` be continuous maps with `r ∘ i` homotopic to the identity of `X`. If `Y` is simply
+connected, then so is `X`: the homotopy makes `X` a path connected retract of `Y` up to homotopy,
+and along its trace the induced map on fundamental groups is injective up to basepoint change,
+which forces `π₁(X, x)` to be trivial. -/
+theorem simplyConnectedSpace_of_homotopyRetract {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [SimplyConnectedSpace Y] {i : C(X, Y)} {r : C(Y, X)}
+    (H : (ContinuousMap.id X).Homotopy (r.comp i)) : SimplyConnectedSpace X := by
+  have hpc : PathConnectedSpace X :=
+    ContinuousMap.Homotopic.pathConnectedSpace_of_comp_homotopic_id (f := i) (g := r) ⟨H.symm⟩
+  obtain ⟨x₀⟩ := hpc.nonempty
+  have hsub : Subsingleton (FundamentalGroup X x₀) := by
+    refine ⟨fun g₁ g₂ => ?_⟩
+    have hg : ∀ g : FundamentalGroup X x₀, g = 1 := by
+      intro g
+      have h1 : FundamentalGroup.map i x₀ g = 1 := Subsingleton.elim _ _
+      have hmap := ContinuousMap.Homotopy.mapOfEq_eq_fundamentalGroupMulEquivOfPath H
+        (x := x₀) (y₀ := x₀) (y₁ := (r.comp i) x₀) (hf₀ := ContinuousMap.id_apply x₀)
+        (hf₁ := rfl)
+        (γ := H.evalAt x₀) (hγ := rfl) g
+      rw [FundamentalGroup.mapOfEq_id] at hmap
+      have hL : FundamentalGroup.mapOfEq (r.comp i) rfl g = 1 := by
+        rw [FundamentalGroup.mapOfEq_rfl, FundamentalGroup.map_comp, MonoidHom.comp_apply, h1,
+          map_one]
+      rw [hL] at hmap
+      simpa using hmap.symm
+    rw [hg g₁, hg g₂]
+  exact @simplyConnectedSpace_of_subsingleton_fundamentalGroup X _ hpc x₀ hsub
+
 /-- **A retract of a simply connected space is simply connected.** Let `i : B → A` and
-`r : A → B` be continuous with `r ∘ i = id`. If `A` is simply connected, then so is `B`. -/
+`r : A → B` be continuous with `r ∘ i = id`. If `A` is simply connected, then so is `B`. This is
+the strict left-inverse case of `simplyConnectedSpace_of_homotopyRetract`. -/
 theorem simplyConnectedSpace_of_leftInverse {A B : Type*} [TopologicalSpace A] [TopologicalSpace B]
     [SimplyConnectedSpace A] {i : C(B, A)} {r : C(A, B)}
-    (h : r.comp i = ContinuousMap.id B) : SimplyConnectedSpace B := by
-  have hri : Function.LeftInverse r i := ContinuousMap.congr_fun h
-  have hpc : PathConnectedSpace B := hri.surjective.pathConnectedSpace r.continuous
-  exact simplyConnectedSpace_iff_forall_subsingleton_fundamentalGroup.mpr
-    ⟨hpc, fun y ↦
-      ((isIncompressible_of_leftInverse h).fundamentalGroup_injective y).subsingleton⟩
+    (h : r.comp i = ContinuousMap.id B) : SimplyConnectedSpace B :=
+  simplyConnectedSpace_of_homotopyRetract (i := i) (r := r) (by
+    rw [h]
+    exact ContinuousMap.Homotopy.refl _)
 
 /-- The product inclusion into a slice is incompressible. -/
 theorem isIncompressible_prodMk (y₀ : M) :

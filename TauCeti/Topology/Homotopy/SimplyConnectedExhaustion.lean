@@ -9,10 +9,7 @@ public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.AlgebraicTopology.FundamentalGroup.Incompressible
 public import TauCeti.Topology.Connected.Basic
 public import TauCeti.Topology.Connected.CompactExhaustion
-public import TauCeti.Topology.Homotopy.DeformationRetract
 public import TauCeti.Topology.Retraction.ClosedCover
-
-import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
 
 /-!
 # Exhaustions by retractions and by simply connected open sets
@@ -38,13 +35,14 @@ and simply connected when the ambient space is simply connected
 compact exhaustion with closed stages and, for each stage, a locally finite closed cover with
 compatible piece retractions (`RetractionExhaustion.ofLocallyFiniteClosedCover`; the returned
 exhaustion has stages `K n` and base point `x₀`, recorded by its `_exhaustion`, `_stage` and
-`_basepoint` simp lemmas). In a
-noncompact space, the open interiors of the closed stages of a compact exhaustion with closed
-stages are the stages of a `SimplyConnectedExhaustion` once each interior is simply connected
-(`CompactExhaustion.toSimplyConnectedExhaustion`). In a simply connected noncompact space,
-homotopy data on the closed stages of a retraction exhaustion supply that hypothesis
-(`RetractionExhaustion.toSimplyConnectedExhaustionOfWeakDeformationRetraction`); the homotopy need
-not stay in the stage at intermediate times.
+`_basepoint` simp lemmas). In a noncompact space, the open interiors of the closed stages of a
+compact exhaustion with closed stages are the stages of a `SimplyConnectedExhaustion` once each
+interior is simply connected (`CompactExhaustion.toSimplyConnectedExhaustion`). In a simply
+connected noncompact space, homotopy data on the closed stages of a retraction exhaustion supply
+that hypothesis (`RetractionExhaustion.toSimplyConnectedExhaustionOfHomotopyRetract`); the homotopy
+need not stay in the stage at intermediate times. More generally, homotopy data on closed simply
+connected stages of a compact exhaustion supply the simple connectivity of their interiors
+(`CompactExhaustion.toSimplyConnectedExhaustionOfHomotopyRetract`).
 
 In a Hausdorff space, a retraction of the space onto a proper open subset with nonempty frontier is
 impossible: by continuity such a retraction would fix every frontier point, which lies outside the
@@ -74,10 +72,13 @@ the open exhaustion is formed by their interiors `interior (stage n)`.
   piece retractions.
 * `CompactExhaustion.toSimplyConnectedExhaustion`: in a noncompact space, a compact exhaustion
   with closed stages and simply connected stage interiors gives a `SimplyConnectedExhaustion`.
-* `TauCeti.RetractionExhaustion.toSimplyConnectedExhaustionOfWeakDeformationRetraction`: in a
-  simply connected noncompact space, a homotopy on each closed stage of a retraction exhaustion
-  which starts at the identity, ends in the stage interior and preserves that interior gives the
-  simply connected exhaustion by the interiors.
+* `CompactExhaustion.toSimplyConnectedExhaustionOfHomotopyRetract`: in a noncompact space, a compact
+  exhaustion with closed, simply connected stages and homotopy data on the stages gives a
+  `SimplyConnectedExhaustion` by their interiors.
+* `TauCeti.RetractionExhaustion.toSimplyConnectedExhaustionOfHomotopyRetract`: in a simply
+  connected noncompact space, a homotopy on each closed stage of a retraction exhaustion which
+  starts at the identity, ends in the stage interior and preserves that interior gives the simply
+  connected exhaustion by the interiors.
 
 ## Relation to the surface exhaustion theorem
 
@@ -87,12 +88,14 @@ compact filled hulls `L n` of bordered subsurfaces and retractions of the ambien
 `RetractionExhaustion` packages the closed stages `L n`, the existence of their retractions and a
 base point in the interior of the first stage. `CompactExhaustion.toSimplyConnectedExhaustion`
 forms the open exhaustion by the interiors `interior (L n)` once these are simply connected, and
-`RetractionExhaustion.toSimplyConnectedExhaustionOfWeakDeformationRetraction` derives the simple
-connectivity of those interiors from homotopy data on the closed stages in a simply connected
-noncompact ambient space; the homotopy need not stay in the stage at intermediate times. The
-retractions themselves are to be assembled from
-compatible maps on the pieces of a locally finite closed cover by
-`IsClosed.exists_retraction_of_locallyFinite_closed_cover` in
+`RetractionExhaustion.toSimplyConnectedExhaustionOfHomotopyRetract` derives the simple connectivity
+of those interiors from homotopy data on the closed stages in a simply connected noncompact ambient
+space; the homotopy need not stay in the stage at intermediate times. More generally,
+`CompactExhaustion.toSimplyConnectedExhaustionOfHomotopyRetract` derives the simple connectivity of
+the interiors from homotopy data on closed simply connected stages of a compact exhaustion, using
+`TauCeti.simplyConnectedSpace_of_homotopyRetract` to transfer simple connectivity to the
+interiors. The retractions themselves are to be assembled from compatible maps on the pieces of a
+locally finite closed cover by `IsClosed.exists_retraction_of_locallyFinite_closed_cover` in
 `TauCeti.Topology.Retraction.ClosedCover`; `RetractionExhaustion.ofLocallyFiniteClosedCover`
 performs this assembly for each stage. The construction of the bordered subsurfaces, the
 retractions onto their filled hulls and the homotopy data is not part of this file.
@@ -115,40 +118,6 @@ open Set Topology
 open scoped unitInterval
 
 namespace TauCeti
-
-/-- **A homotopy retract of a simply connected space is simply connected.** Let `i : C(X, Y)` and
-`r : C(Y, X)` be continuous maps with `r ∘ i` homotopic to the identity of `X`. If `Y` is simply
-connected, then so is `X`: along the trace of the homotopy, the induced map on fundamental groups
-is injective up to basepoint change, and `Y` being simply connected forces `π₁(X, x)` to be
-trivial. -/
-private theorem simplyConnectedSpace_of_homotopyRetract {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] [SimplyConnectedSpace Y] {i : C(X, Y)} {r : C(Y, X)}
-    (H : (ContinuousMap.id X).Homotopy (r.comp i)) : SimplyConnectedSpace X := by
-  have hpc : PathConnectedSpace X := by
-    refine ⟨?_, ?_⟩
-    · obtain ⟨y⟩ := (inferInstance : Nonempty Y)
-      exact ⟨r y⟩
-    · intro x x'
-      have hjoin : Joined (i x) (i x') := PathConnectedSpace.joined _ _
-      exact ⟨(H.evalAt x).trans ((hjoin.map r.continuous).somePath.trans (H.evalAt x').symm)⟩
-  obtain ⟨x₀⟩ := hpc.nonempty
-  have hsub : Subsingleton (FundamentalGroup X x₀) := by
-    refine ⟨fun g₁ g₂ => ?_⟩
-    have hg : ∀ g : FundamentalGroup X x₀, g = 1 := by
-      intro g
-      have h1 : FundamentalGroup.map i x₀ g = 1 := Subsingleton.elim _ _
-      have hmap := ContinuousMap.Homotopy.mapOfEq_eq_fundamentalGroupMulEquivOfPath H
-        (x := x₀) (y₀ := x₀) (y₁ := (r.comp i) x₀) (hf₀ := ContinuousMap.id_apply x₀)
-        (hf₁ := rfl)
-        (γ := H.evalAt x₀) (hγ := rfl) g
-      rw [FundamentalGroup.mapOfEq_id] at hmap
-      have hL : FundamentalGroup.mapOfEq (r.comp i) rfl g = 1 := by
-        rw [FundamentalGroup.mapOfEq_rfl, FundamentalGroup.map_comp, MonoidHom.comp_apply, h1,
-          map_one]
-      rw [hL] at hmap
-      simpa using hmap.symm
-    rw [hg g₁, hg g₂]
-  exact @simplyConnectedSpace_of_subsingleton_fundamentalGroup X _ hpc x₀ hsub
 
 /-- An exhaustion of a space by open simply connected subsets: an increasing sequence of open and
 simply connected (hence preconnected) relatively compact sets with nonempty frontier, whose
@@ -225,7 +194,8 @@ variable {X : Type*} [TopologicalSpace X]
 (K 0)`. The hypothesis `hInt` says that every `interior (K n)` is simply connected. When `K` is
 `E.exhaustion` for a `RetractionExhaustion E` in a simply connected ambient space, homotopy data
 on the closed stages supply `hInt` through
-`RetractionExhaustion.toSimplyConnectedExhaustionOfWeakDeformationRetraction`. -/
+`CompactExhaustion.toSimplyConnectedExhaustionOfHomotopyRetract`; for a retraction exhaustion this
+is `RetractionExhaustion.toSimplyConnectedExhaustionOfHomotopyRetract`. -/
 def toSimplyConnectedExhaustion [NoncompactSpace X] (K : CompactExhaustion X)
     (hK : ∀ n, IsClosed (K n)) {x₀ : X} (hx₀ : x₀ ∈ interior (K 0))
     (hInt : ∀ n, IsSimplyConnected (interior (K n))) :
@@ -265,6 +235,52 @@ theorem toSimplyConnectedExhaustion_basepoint [NoncompactSpace X] (K : CompactEx
     (hK : ∀ n, IsClosed (K n)) {x₀ : X} (hx₀ : x₀ ∈ interior (K 0))
     (hInt : ∀ n, IsSimplyConnected (interior (K n))) :
     (K.toSimplyConnectedExhaustion hK hx₀ hInt).basepoint = x₀ :=
+  (rfl)
+
+/-- The `SimplyConnectedExhaustion` of a noncompact space by the open stages `interior (K n)` of a
+compact exhaustion `K`, given closed, simply connected stages and homotopy data on them. The data
+are a homotopy `H n : I × ↥(K n) → X` from the identity on `K n` into `interior (K n)` which
+preserves `interior (K n)` at all times; it is not required to stay in `K n` at intermediate
+times. The restriction of `H n` to `I × interior (K n)` exhibits `interior (K n)` as a homotopy
+retract of the simply connected stage `K n`, which transfers simple connectivity to the interior
+by `TauCeti.simplyConnectedSpace_of_homotopyRetract`. The base point is `x₀`. -/
+def toSimplyConnectedExhaustionOfHomotopyRetract [NoncompactSpace X] (K : CompactExhaustion X)
+    (hK : ∀ n, IsClosed (K n)) (hsc : ∀ n, IsSimplyConnected (K n))
+    {x₀ : X} (hx₀ : x₀ ∈ interior (K 0))
+    {H : ∀ n, I × ↥(K n) → X} (hH : ∀ n, Continuous (H n))
+    (h₀ : ∀ n x, H n (0, x) = x) (h₁ : ∀ n x, H n (1, x) ∈ interior (K n))
+    (hHA : ∀ n t (x : ↥(K n)), (x : X) ∈ interior (K n) → H n (t, x) ∈ interior (K n)) :
+    TauCeti.SimplyConnectedExhaustion X :=
+  K.toSimplyConnectedExhaustion hK hx₀ fun n => by
+    let i : C(interior (K n), K n) := ContinuousMap.inclusion interior_subset
+    let r : C(K n, interior (K n)) := ⟨fun x => ⟨H n (1, x), h₁ n x⟩, by fun_prop⟩
+    have H' : (ContinuousMap.id (interior (K n))).Homotopy (r.comp i) :=
+      { toFun := fun p => ⟨H n (p.1, i p.2), hHA n p.1 (i p.2) p.2.property⟩
+        continuous_toFun := by fun_prop
+        map_zero_left := fun a => Subtype.ext (h₀ n (i a))
+        map_one_left := fun a => Subtype.ext rfl }
+    exact @TauCeti.simplyConnectedSpace_of_homotopyRetract (interior (K n)) (K n) _ _ (hsc n) i r H'
+
+@[simp]
+theorem toSimplyConnectedExhaustionOfHomotopyRetract_stage [NoncompactSpace X]
+    (K : CompactExhaustion X) (hK : ∀ n, IsClosed (K n))
+    (hsc : ∀ n, IsSimplyConnected (K n)) {x₀ : X} (hx₀ : x₀ ∈ interior (K 0))
+    {H : ∀ n, I × ↥(K n) → X} (hH : ∀ n, Continuous (H n))
+    (h₀ : ∀ n x, H n (0, x) = x) (h₁ : ∀ n x, H n (1, x) ∈ interior (K n))
+    (hHA : ∀ n t (x : ↥(K n)), (x : X) ∈ interior (K n) → H n (t, x) ∈ interior (K n))
+    (n : ℕ) :
+    (K.toSimplyConnectedExhaustionOfHomotopyRetract hK hsc hx₀ hH h₀ h₁ hHA).stage n =
+      interior (K n) :=
+  (rfl)
+
+@[simp]
+theorem toSimplyConnectedExhaustionOfHomotopyRetract_basepoint [NoncompactSpace X]
+    (K : CompactExhaustion X) (hK : ∀ n, IsClosed (K n))
+    (hsc : ∀ n, IsSimplyConnected (K n)) {x₀ : X} (hx₀ : x₀ ∈ interior (K 0))
+    {H : ∀ n, I × ↥(K n) → X} (hH : ∀ n, Continuous (H n))
+    (h₀ : ∀ n x, H n (0, x) = x) (h₁ : ∀ n x, H n (1, x) ∈ interior (K n))
+    (hHA : ∀ n t (x : ↥(K n)), (x : X) ∈ interior (K n) → H n (t, x) ∈ interior (K n)) :
+    (K.toSimplyConnectedExhaustionOfHomotopyRetract hK hsc hx₀ hH h₀ h₁ hHA).basepoint = x₀ :=
   (rfl)
 
 end CompactExhaustion
@@ -400,52 +416,41 @@ theorem ofLocallyFiniteClosedCover_basepoint (K : CompactExhaustion X)
   (rfl)
 
 /-- The simply connected exhaustion of a simply connected noncompact space by the open stages
-`interior (E.stage n)`, given homotopy data on the closed stages `E.stage n`. The data are a
-homotopy `H n : I × ↥(E.stage n) → X` from the identity on `E.stage n` into
-`interior (E.stage n)` which preserves `interior (E.stage n)` at all times; it is not required to
-stay in `E.stage n` at intermediate times. The restriction of `H n` to
-`I × interior (E.stage n)` exhibits `interior (E.stage n)` as a homotopy retract of the simply
-connected stage `E.stage n`, which transfers simple connectivity to the interior. The base point
-is `E.basepoint`. -/
-def toSimplyConnectedExhaustionOfWeakDeformationRetraction [SimplyConnectedSpace X]
-    [NoncompactSpace X] (E : RetractionExhaustion X) {H : ∀ n, I × ↥(E.stage n) → X}
+`interior (E.stage n)`, given homotopy data on the closed stages `E.stage n`. This is the
+`RetractionExhaustion` case of `CompactExhaustion.toSimplyConnectedExhaustionOfHomotopyRetract`:
+the stages are simply connected by `E.isSimplyConnected_stage`. The data are a homotopy
+`H n : I × ↥(E.stage n) → X` from the identity on `E.stage n` into `interior (E.stage n)` which
+preserves `interior (E.stage n)` at all times; it is not required to stay in `E.stage n` at
+intermediate times. The base point is `E.basepoint`. -/
+def toSimplyConnectedExhaustionOfHomotopyRetract [SimplyConnectedSpace X] [NoncompactSpace X]
+    (E : RetractionExhaustion X) {H : ∀ n, I × ↥(E.stage n) → X}
     (hH : ∀ n, Continuous (H n))
     (h₀ : ∀ n x, H n (0, x) = x) (h₁ : ∀ n x, H n (1, x) ∈ interior (E.stage n))
     (hHA : ∀ n t (x : ↥(E.stage n)), (x : X) ∈ interior (E.stage n) →
       H n (t, x) ∈ interior (E.stage n)) :
     SimplyConnectedExhaustion X :=
-  E.exhaustion.toSimplyConnectedExhaustion E.isClosed E.basepoint_mem fun n => by
-    let i : C(interior (E.stage n), E.stage n) := ContinuousMap.inclusion interior_subset
-    let r : C(E.stage n, interior (E.stage n)) :=
-      ⟨fun x => ⟨H n (1, x), h₁ n x⟩, by fun_prop⟩
-    have H' : (ContinuousMap.id (interior (E.stage n))).Homotopy (r.comp i) :=
-      { toFun := fun p => ⟨H n (p.1, i p.2), hHA n p.1 (i p.2) p.2.property⟩
-        continuous_toFun := by fun_prop
-        map_zero_left := fun a => Subtype.ext (h₀ n (i a))
-        map_one_left := fun a => Subtype.ext rfl }
-    exact @simplyConnectedSpace_of_homotopyRetract (interior (E.stage n)) (E.stage n)
-      _ _ (E.isSimplyConnected_stage n) i r H'
+  E.exhaustion.toSimplyConnectedExhaustionOfHomotopyRetract E.isClosed
+    (fun n => E.isSimplyConnected_stage n) E.basepoint_mem hH h₀ h₁ hHA
 
 @[simp]
-theorem toSimplyConnectedExhaustionOfWeakDeformationRetraction_stage [SimplyConnectedSpace X]
+theorem toSimplyConnectedExhaustionOfHomotopyRetract_stage [SimplyConnectedSpace X]
     [NoncompactSpace X] (E : RetractionExhaustion X) {H : ∀ n, I × ↥(E.stage n) → X}
     (hH : ∀ n, Continuous (H n))
     (h₀ : ∀ n x, H n (0, x) = x) (h₁ : ∀ n x, H n (1, x) ∈ interior (E.stage n))
     (hHA : ∀ n t (x : ↥(E.stage n)), (x : X) ∈ interior (E.stage n) →
       H n (t, x) ∈ interior (E.stage n)) (n : ℕ) :
-    (E.toSimplyConnectedExhaustionOfWeakDeformationRetraction hH h₀ h₁ hHA).stage n =
+    (E.toSimplyConnectedExhaustionOfHomotopyRetract hH h₀ h₁ hHA).stage n =
       interior (E.stage n) :=
   (rfl)
 
 @[simp]
-theorem toSimplyConnectedExhaustionOfWeakDeformationRetraction_basepoint [SimplyConnectedSpace X]
+theorem toSimplyConnectedExhaustionOfHomotopyRetract_basepoint [SimplyConnectedSpace X]
     [NoncompactSpace X] (E : RetractionExhaustion X) {H : ∀ n, I × ↥(E.stage n) → X}
     (hH : ∀ n, Continuous (H n))
     (h₀ : ∀ n x, H n (0, x) = x) (h₁ : ∀ n x, H n (1, x) ∈ interior (E.stage n))
     (hHA : ∀ n t (x : ↥(E.stage n)), (x : X) ∈ interior (E.stage n) →
       H n (t, x) ∈ interior (E.stage n)) :
-    (E.toSimplyConnectedExhaustionOfWeakDeformationRetraction hH h₀ h₁ hHA).basepoint =
-      E.basepoint :=
+    (E.toSimplyConnectedExhaustionOfHomotopyRetract hH h₀ h₁ hHA).basepoint = E.basepoint :=
   (rfl)
 
 end RetractionExhaustion
