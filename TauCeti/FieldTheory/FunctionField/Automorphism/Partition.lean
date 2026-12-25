@@ -8,8 +8,9 @@ module
 -- `TauCeti.IsFunctionField`, `IntermediateField.fixedField` and `TauCeti.genus` occur in the
 -- statements below, as do the instances making `F` a finite Galois extension of a fixed field.
 public import TauCeti.FieldTheory.FunctionField.Automorphism.Tame
--- Non-public, in the proofs only: the count of a partition of a finite subgroup, the partition of
--- a generalized dihedral group, and the genus of the fixed fields of conjugate groups.
+-- Non-public, in the proofs only: the count of a partition of a finite subgroup, the elements of
+-- square one in a group of odd order, the genus of the fixed fields of conjugate groups, and the
+-- order and the partition of a generalized dihedral group.
 import TauCeti.Algebra.Group.Subgroup.Finite
 import TauCeti.Algebra.Group.SquareRoot
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv

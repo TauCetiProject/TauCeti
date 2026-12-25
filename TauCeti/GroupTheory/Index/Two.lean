@@ -24,9 +24,10 @@ hypothesis on all of them.
 
 This is the shape of a dihedral group over its rotations and of a dicyclic group over its cyclic
 subgroup, and two further elementary consequences of it are recorded here: all the elements
-outside `N` have one and the same square, which squares to one
-(`Subgroup.sq_sq_eq_one_of_conj_eq_inv`), and -- for a finite `G` -- the elements outside `N` are
-exactly as many as those inside.
+outside `N` have one and the same square, and -- for a finite `G` -- the elements outside `N` are
+exactly as many as those inside. That the common square squares to one is
+`Subgroup.sq_sq_eq_one_of_conj_eq_inv`, in `TauCeti/GroupTheory/Subgroup/InvertingInvolution.lean`
+with the other consequences of the inversion that need no condition on the index.
 
 The file also records the coset structure of an arbitrary subgroup of index two, which needs no
 inverting element: `G ⧸ N` consists of the trivial coset and the coset of any `s ∉ N`, so a finite

@@ -26,10 +26,11 @@ of a single element outside the subgroup; the dihedral instance is in
 `TauCeti/RepresentationTheory/CharacterTable/FrobeniusSchur/Dihedral.lean`.
 
 The computation reads the character formula
-`TauCeti.character_indFDRep_ofLinearCharacter_eq_add_inv_of_mem_of_conj_eq_inv` against the two
-elementary facts about the outside coset recorded in `TauCeti/GroupTheory/Index/Two.lean`: its
-elements all have the same square (`TauCeti.sq_eq_sq_of_notMem_of_index_two`), and that square
-squares to one (`Subgroup.sq_sq_eq_one_of_conj_eq_inv`).  Inside `N` the character of the induced
+`TauCeti.character_indFDRep_ofLinearCharacter_eq_add_inv_of_mem_of_conj_eq_inv` against two
+elementary facts about the outside coset: its elements all have the same square
+(`TauCeti.sq_eq_sq_of_notMem_of_index_two`, in `TauCeti/GroupTheory/Index/Two.lean`), and that
+square squares to one (`Subgroup.sq_sq_eq_one_of_conj_eq_inv`, in
+`TauCeti/GroupTheory/Subgroup/InvertingInvolution.lean`).  Inside `N` the character of the induced
 representation at `g ^ 2` is `ψ² (g) + (ψ²)⁻¹ (g)`, and `ψ ^ 2 ≠ 1` makes both of those characters
 nontrivial, so their sums over `N` vanish (`sum_hom_units_eq_zero`).
 

@@ -101,9 +101,9 @@ theorem mul_sq_eq_sq_of_conj_eq_inv (hinv : ∀ u ∈ U, w * u * w⁻¹ = u⁻¹
   rw [sq, sq, mul_inv_eq_iff_eq_mul.1 (hinv u hu), mul_assoc, ← mul_assoc w, h, mul_assoc,
     inv_mul_cancel_left]
 
-/-- **The common square of the elements outside an inverted subgroup squares to one:**
-`(w ^ 2) ^ 2 = 1`. Only membership of `w ^ 2` in `U` is needed, which
-`Subgroup.sq_mem_of_index_two` supplies when `U` has index two. -/
+/-- If `w` conjugates `U` by inversion and `w ^ 2 ∈ U`, then `(w ^ 2) ^ 2 = 1`. By
+`Subgroup.mul_sq_eq_sq_of_conj_eq_inv`, `w ^ 2` is also the square of every `w * u` with `u ∈ U`.
+When `U` has index two, `Subgroup.sq_mem_of_index_two` supplies `w ^ 2 ∈ U`. -/
 theorem sq_sq_eq_one_of_conj_eq_inv (hsq : w ^ 2 ∈ U)
     (hinv : ∀ x ∈ U, w * x * w⁻¹ = x⁻¹) : (w ^ 2) ^ 2 = 1 := by
   have hfix : w ^ 2 = (w ^ 2)⁻¹ := by
