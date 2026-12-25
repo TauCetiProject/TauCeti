@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Enumerative.Partition.AnalyticGenFun
 import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.NormOneSub
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.LambertSeries
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
@@ -54,19 +55,18 @@ theorem norm_partitionGenFun_le_mul_exp {q : ℂ} :
     positivity
   have hq' : ‖(‖q‖ : ℂ)‖ < 1 := by rwa [norm_real, norm_norm]
   -- The logarithms of both sides are the sums of real series, which are compared term by term.
-  have hlog {w : ℂ} (hw : ‖w‖ < 1) :=
-    hasSum_re (summable_norm_pow_div_mul_one_sub_pow hw).of_norm.hasSum
   have hterm (k : ℕ) : ((‖q‖ : ℂ) ^ (k + 1) / ((k + 1) * (1 - (‖q‖ : ℂ) ^ (k + 1)))).re =
       ‖q‖ ^ (k + 1) / ((k + 1) * (1 - ‖q‖ ^ (k + 1))) := by
     exact_mod_cast ofReal_re (‖q‖ ^ (k + 1) / ((k + 1) * (1 - ‖q‖ ^ (k + 1))))
-  have hle := le_hasSum ((hlog hq').sub (hlog hq)) 0 fun k _ ↦ by
-    rw [hterm, sub_nonneg]
-    exact (re_le_norm _).trans (norm_pow_div_mul_one_sub_pow_le hq k (k + 1))
-  rw [hterm] at hle
-  simp only [zero_add, pow_one, Nat.cast_zero, one_mul] at hle
-  rw [partitionGenFun_eq_exp_tsum hq, partitionGenFun_eq_exp_tsum hq', norm_exp, norm_exp,
-    ← Real.exp_add]
-  exact Real.exp_le_exp.2 (by linarith)
+  have h := norm_exp_le_norm_exp_mul_exp_of_hasSum
+    (summable_norm_pow_div_mul_one_sub_pow hq).of_norm.hasSum
+    (summable_norm_pow_div_mul_one_sub_pow hq').of_norm.hasSum 0 fun k hk ↦ by
+      obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+      rw [hterm]
+      exact (re_le_norm _).trans (norm_pow_div_mul_one_sub_pow_le hq _ _)
+  rw [hterm] at h
+  simp only [zero_add, pow_one, Nat.cast_zero, one_mul] at h
+  rwa [partitionGenFun_eq_exp_tsum hq, partitionGenFun_eq_exp_tsum hq']
 
 /-- **Explicit minor-arc bound**: `‖P(e^{-(t + iθ)})‖ ≤ ‖P(e^{-t})‖ exp (1 - 1 / (11t))` for
 `t ≤ |θ| ≤ π`. For `t ≤ 0` both sides are `0`. -/

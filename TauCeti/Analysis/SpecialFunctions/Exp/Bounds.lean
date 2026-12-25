@@ -331,10 +331,11 @@ theorem div_exp_sub_one_le_one {x : ℝ} (hx : 0 ≤ x) : x / (exp x - 1) ≤ 1 
   rw [div_le_one (sub_pos.2 (one_lt_exp_iff.2 hx))]
   linarith [add_one_le_exp x]
 
-/-- For every real `t`, `1 / t - 1 ≤ exp (-t) / (1 - exp (-t))`: both sides are `1 / w - 1`, with
-`w = t` and `w = 1 - exp (-t)`, and `1 - exp (-t) ≤ t` has the sign of `t`. -/
+/-- For every real `t`, `1 / t - 1 ≤ exp (-t) / (1 - exp (-t))`. This bounds the real-axis term
+in the minor-arc estimates for partition generating functions. -/
 theorem one_div_sub_one_le_exp_neg_div_one_sub_exp_neg (t : ℝ) :
     1 / t - 1 ≤ exp (-t) / (1 - exp (-t)) := by
+  -- The right side is `1 / w - 1` with `w = 1 - exp (-t)`, and `w ≤ t` with `w` of the sign of `t`.
   rcases eq_or_ne t 0 with rfl | ht
   · simp
   have hle : 1 - exp (-t) ≤ t := by linarith [one_sub_le_exp_neg t]

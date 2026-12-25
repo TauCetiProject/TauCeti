@@ -26,7 +26,8 @@ the series converges absolutely, with sum of norm at most `‖q‖ / (1 - ‖q�
 
 * `TauCeti.hasSum_neg_log_one_sub_pow`: `∑_{n ≥ 1} -log (1 - qⁿ) = ∑_{k ≥ 1} qᵏ / (k (1 - qᵏ))`.
 * `TauCeti.norm_pow_div_mul_one_sub_pow_le`: over an `RCLike` field, the terms
-  `qᵏ / (k (1 - qⁿ))`, among them those of the Lambert series, are bounded by those at `‖q‖`.
+  `q^(k+1) / ((k+1) (1 - qⁿ))` are bounded by those at `‖q‖`; `n = k + 1` gives the terms of the
+  Lambert series.
 * `TauCeti.norm_pow_div_mul_one_sub_pow_le_geometric`: they are bounded by the terms of a geometric
   series with sum `‖q‖ / (1 - ‖q‖)²`.
 * `TauCeti.summable_norm_pow_div_mul_one_sub_pow`: the Lambert series converges absolutely.
@@ -44,8 +45,8 @@ namespace TauCeti
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
-/-- For `‖q‖ < 1` the terms `qᵏ / (k (1 - qⁿ))` are bounded by the corresponding terms at `‖q‖`.
-For `n = k` these are the terms of the Lambert series `∑_{k ≥ 1} qᵏ / (k (1 - qᵏ))`. -/
+/-- For `‖q‖ < 1` the terms `q^(k+1) / ((k+1) (1 - qⁿ))` are bounded by the corresponding terms at
+`‖q‖`. For `n = k + 1` these are the terms of the Lambert series `∑_{k ≥ 1} qᵏ / (k (1 - qᵏ))`. -/
 theorem norm_pow_div_mul_one_sub_pow_le {q : 𝕜} (hq : ‖q‖ < 1) (k n : ℕ) :
     ‖q ^ (k + 1) / ((k + 1) * (1 - q ^ n))‖ ≤ ‖q‖ ^ (k + 1) / ((k + 1) * (1 - ‖q‖ ^ n)) := by
   rcases eq_or_ne n 0 with rfl | hn
