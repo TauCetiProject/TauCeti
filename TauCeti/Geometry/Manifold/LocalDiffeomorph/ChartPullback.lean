@@ -72,7 +72,7 @@ theorem exists_mem_maximalAtlas_eqOn_symm {H : Type*} [TopologicalSpace H]
     (h : IsLocalDiffeomorphAt I I n ψ w) :
     ∃ e ∈ IsManifold.maximalAtlas I n M, w ∈ e.target ∧ EqOn e.symm ψ e.target := by
   let e := h.localInverse.toOpenPartialHomeomorph
-  refine ⟨e, IsManifold.mem_maximalAtlas_iff_contMDiffOn.2 ⟨h.localInverse.contMDiffOn_toFun,
+  refine ⟨e, (IsManifold.mem_maximalAtlas_iff_contMDiffOn e).2 ⟨h.localInverse.contMDiffOn_toFun,
     h.localInverse.contMDiffOn_invFun⟩, h.localInverse_mem_target, fun y hy ↦ ?_⟩
   exact (h.localInverse_right_inv (e.map_target hy)).symm.trans (congrArg ψ (e.right_inv hy))
 
