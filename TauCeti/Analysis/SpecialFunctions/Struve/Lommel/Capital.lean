@@ -561,10 +561,7 @@ private theorem eventually_regular_order (μ ν₀ : ℂ) : ∀ᶠ ν in 𝓝[�
     (∀ n : ℕ, μ - ν ≠ -(2 * n + 1)) ∧ ∀ n : ℕ, μ + ν ≠ -(2 * n + 1) := by
   -- `μ + ν` is regular by `eventually_regular` near `ν₀`, and `μ − ν` by it near `−ν₀`.
   have hneg : Tendsto (fun ν : ℂ => -ν) (𝓝[≠] ν₀) (𝓝[≠] (-ν₀)) :=
-    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-      ((continuous_neg.tendsto ν₀).mono_left nhdsWithin_le_nhds)
-      (eventually_mem_nhdsWithin.mono fun ν hν he =>
-        hν (Set.mem_singleton_iff.2 (neg_injective (Set.mem_singleton_iff.1 he))))
+    ((Homeomorph.neg ℂ).map_punctured_nhds_eq ν₀).le
   filter_upwards [eventually_regular μ ν₀, hneg.eventually (eventually_regular μ (-ν₀))]
     with ν h₁ h₂
   exact ⟨fun n h => h₂.2 n (by linear_combination h), fun n h => h₁.2 n (by linear_combination h)⟩
