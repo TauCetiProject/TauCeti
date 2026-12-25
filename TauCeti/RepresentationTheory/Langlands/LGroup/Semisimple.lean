@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.FiniteOrder
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
+import TauCeti.GroupTheory.OrderOfElement.Cauchy
 import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
@@ -156,8 +157,7 @@ semisimple. -/
 @[simp]
 theorem isSemisimple_inr [NeZero (Nat.card σ.range : K)] (w : W) :
     IsSemisimple (inr w : LGroup σ K) :=
-  (isSemisimple_inr_iff w).mpr <| ne_zero_of_dvd_ne_zero (NeZero.ne _) <|
-    Nat.cast_dvd_cast (σ.range.orderOf_dvd_natCard ⟨w, rfl⟩)
+  (isSemisimple_inr_iff w).mpr (σ.range.natCast_orderOf_ne_zero ⟨w, rfl⟩ (NeZero.ne _))
 
 end Definition
 
@@ -232,8 +232,9 @@ theorem isSemisimple_inl_iff (g : WithConv (H →ₐ[k] K)) :
 exactly when every point of `G` is semisimple. -/
 theorem forall_isSemisimple_iff [NeZero (Nat.card σ.range : K)] :
     (∀ x : LGroup σ K, IsSemisimple x) ↔ ∀ g : WithConv (H →ₐ[k] K), IsSemisimplePoint g :=
-  ⟨fun h g ↦ (isSemisimple_inl_iff g).mp (h _), fun h _ ↦ (isSemisimple_iff_twistedNorm
-    ((isSemisimple_inr_iff _).mp (isSemisimple_inr _)) (pow_orderOf_eq_one _)).mpr (h _)⟩
+  ⟨fun h g ↦ (isSemisimple_inl_iff g).mp (h _), fun h x ↦
+    (isSemisimple_iff_twistedNorm (σ.range.natCast_orderOf_ne_zero ⟨x.right, rfl⟩ (NeZero.ne _))
+      (pow_orderOf_eq_one _)).mpr (h _)⟩
 
 section Map
 
