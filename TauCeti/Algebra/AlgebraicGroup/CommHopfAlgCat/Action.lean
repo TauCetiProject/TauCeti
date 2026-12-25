@@ -26,6 +26,8 @@ automorphism gives a left action that commutes with changes of the coefficient a
 * `CommHopfAlgCat.smul_mulSemiringActionOfEnd` and
   `CommHopfAlgCat.smulCommClass_mulSemiringActionOfEnd`: evaluation and `R`-linearity.
 * `TauCeti.CommHopfAlgCat.pointsAction`: the induced action on `A`-points.
+* `TauCeti.CommHopfAlgCat.pointsAction_comp`: restriction of the action along a homomorphism.
+* `TauCeti.CommHopfAlgCat.mapDomain_pointsAction`: naturality in the affine group.
 * `TauCeti.CommHopfAlgCat.mapValue_pointsAction`: naturality in the coefficient algebra.
 -/
 
@@ -120,6 +122,34 @@ theorem pointsAction_symm_apply (ρ : Θ →* Aut H) {A : Type w'} [CommRing A] 
     (pointsAction ρ A θ).symm x = BialgHom.mapDomain (ρ θ).asIso.hom.hom x := by
   ext h
   rw [pointsAction_symm_apply_apply, BialgHom.mapDomain_apply_apply]
+
+/-- The trivial action on the coordinate ring gives the trivial action on points. -/
+@[simp]
+theorem pointsAction_one (A : Type w') [CommRing A] [Algebra R A] :
+    pointsAction (1 : Θ →* Aut H) A = 1 := by
+  ext θ x h
+  simp
+
+/-- Restricting the action along a homomorphism `f` restricts the action on points along `f`. -/
+theorem pointsAction_comp {Θ' : Type*} [Monoid Θ'] (ρ : Θ →* Aut H) (f : Θ' →* Θ) (A : Type w')
+    [CommRing A] [Algebra R A] : pointsAction (ρ.comp f) A = (pointsAction ρ A).comp f := by
+  ext θ x h
+  simp
+
+/-- **Naturality in the group.** If a homomorphism of affine groups, given by `φ` on coordinate
+rings, intertwines the actions of `θ` and `θ'`, then so does its map on points. -/
+theorem mapDomain_pointsAction {H' : _root_.CommHopfAlgCat.{v} R} {Θ' : Type*} [Monoid Θ']
+    {ρ : Θ →* Aut H} {ρ' : Θ' →* Aut H'} (φ : H' ⟶ H) {θ : Θ} {θ' : Θ'}
+    (h : (ρ' θ').asIso.hom ≫ φ = φ ≫ (ρ θ).asIso.hom) {A : Type w'} [CommRing A] [Algebra R A]
+    (x : WithConv (H →ₐ[R] A)) :
+    BialgHom.mapDomain φ.hom (pointsAction ρ A θ x) =
+      pointsAction ρ' A θ' (BialgHom.mapDomain φ.hom x) := by
+  have hinv : ((ρ' θ')⁻¹).asIso.hom ≫ φ = φ ≫ ((ρ θ)⁻¹).asIso.hom := by
+    rw [Aut.inv_asIso, Aut.inv_asIso, Iso.symm_hom, Iso.symm_hom, Iso.inv_comp_eq,
+      ← Category.assoc, h, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+  rw [pointsAction_apply, pointsAction_apply, ← MonoidHom.comp_apply, ← MonoidHom.comp_apply,
+    ← BialgHom.mapDomain_comp, ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp,
+    ← _root_.CommHopfAlgCat.hom_comp, hinv]
 
 /-- The action on points is natural in the algebra of values. -/
 theorem mapValue_pointsAction (ρ : Θ →* Aut H) {A : Type w'} [CommRing A] [Algebra R A]

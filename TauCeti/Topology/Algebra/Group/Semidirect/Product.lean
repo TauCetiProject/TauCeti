@@ -49,22 +49,23 @@ theorem homeomorphProd_symm_apply (x : N × G) :
     (homeomorphProd (φ := φ)).symm x = ⟨x.1, x.2⟩ := by
   ext <;> simp [homeomorphProd]
 
-/-- For the trivial action, the coordinate homeomorphism is a multiplicative equivalence. -/
-def continuousMulEquivProd : (N ⋊[(1 : G →* MulAut N)] G) ≃ₜ* N × G :=
-  ContinuousMulEquiv.mk' homeomorphProd (fun x y ↦ by
-    simpa only [homeomorphProd_apply, mulEquivProd_apply] using mulEquivProd.map_mul x y)
+/-- For the trivial action, the coordinate homeomorphism is a multiplicative equivalence. The action
+is given as `φ` with a proof of `φ = 1`, because it often has another form. -/
+def continuousMulEquivProd (hφ : φ = 1) : (N ⋊[φ] G) ≃ₜ* N × G :=
+  ContinuousMulEquiv.mk' homeomorphProd fun x y ↦ by
+    simp [hφ]
 
 /-- The continuous multiplicative equivalence for the trivial action projects to coordinates. -/
 @[simp]
-theorem continuousMulEquivProd_apply (x : N ⋊[(1 : G →* MulAut N)] G) :
-    continuousMulEquivProd x = (x.left, x.right) := by
+theorem continuousMulEquivProd_apply (hφ : φ = 1) (x : N ⋊[φ] G) :
+    continuousMulEquivProd hφ x = (x.left, x.right) := by
   rw [continuousMulEquivProd, ContinuousMulEquiv.coe_mk', homeomorphProd_apply]
 
 /-- The inverse continuous multiplicative equivalence for the trivial action forms the pair. -/
 @[simp]
-theorem continuousMulEquivProd_symm_apply (x : N × G) :
-    (continuousMulEquivProd (N := N) (G := G)).symm x = ⟨x.1, x.2⟩ := by
-  apply continuousMulEquivProd.injective
+theorem continuousMulEquivProd_symm_apply (hφ : φ = 1) (x : N × G) :
+    (continuousMulEquivProd hφ).symm x = ⟨x.1, x.2⟩ := by
+  apply (continuousMulEquivProd hφ).injective
   simp only [ContinuousMulEquiv.apply_symm_apply, continuousMulEquivProd_apply]
 
 /-- A map into a semidirect product is continuous exactly when both coordinates are. -/
