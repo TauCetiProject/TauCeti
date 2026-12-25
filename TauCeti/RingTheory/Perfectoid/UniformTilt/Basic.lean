@@ -87,6 +87,8 @@ coordinates of a Cauchy filter then form a compatible system, its limit in `B♭
   is perfect, and of characteristic `p` when `B` is nonzero.
 * `TauCeti.Perfectoid.uniformTilt.coeff_map`, `TauCeti.Perfectoid.uniformTilt.map_id` and
   `TauCeti.Perfectoid.uniformTilt.map_comp`: `g♭` acts coordinatewise, and tilting is a functor.
+* `TauCeti.Perfectoid.uniformTilt.monoidHom_ext`: a multiplicative map between tilts is
+  determined by the zeroth coordinates of its values.
 * `TauCeti.Perfectoid.uniformTilt.isEmbedding_coeff`: the coordinates embed the tilt into
   `ℕ → B`.
 * `TauCeti.Perfectoid.uniformTilt.tendsto_nhds_iff` and
@@ -1094,6 +1096,22 @@ theorem map_map (g₁ : B →+* C) (hg₁ : Continuous g₁) (g₂ : C →+* D) 
 @[fun_prop, continuity]
 theorem continuous_map (g : B →+* C) (hg : Continuous g) : Continuous (map (p := p) g hg) :=
   continuous_iff.mpr fun n ↦ by simp only [coeff_map]; fun_prop
+
+/-- **A multiplicative map between tilts is determined by the zeroth coordinates of its values.** -/
+theorem monoidHom_ext {f g : uniformTilt p B →* uniformTilt p C}
+    (h : ∀ x, coeff p C 0 (f x) = coeff p C 0 (g x)) : f = g := by
+  -- `x⁽ⁿ⁾` is the zeroth coordinate of the `pⁿ`-th root `y` of `x`, and `f` and `g` commute with
+  -- `pⁿ`-th powers, so `(f x)⁽ⁿ⁾ = (f y)⁽⁰⁾ = (g y)⁽⁰⁾ = (g x)⁽ⁿ⁾`
+  refine MonoidHom.ext fun x ↦ ext fun n ↦ ?_
+  -- the `pⁿ`-th root of `x`, obtained by shifting its coordinates
+  let y : uniformTilt p B := mk (fun k ↦ coeff p B (k + n) x) fun k ↦ by
+    rw [Nat.add_right_comm]
+    exact coeff_pow_p x (k + n)
+  have hy : y ^ p ^ n = x := ext fun k ↦ by
+    rw [map_pow, coeff_mk, coeff_pow_p_pow]
+  have hz (z : uniformTilt p C) : coeff p C n (z ^ p ^ n) = coeff p C 0 z := by
+    rw [map_pow, ← coeff_pow_p_pow z 0 n, zero_add]
+  rw [← hy, map_pow f, map_pow g, hz, hz, h]
 
 end Map
 

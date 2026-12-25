@@ -40,8 +40,6 @@ determined by the zeroth coordinates of its values, since `x⁽ⁿ⁾` is the ze
 
 ## Main results
 
-* `TauCeti.Perfectoid.uniformTilt.monoidHom_ext`: two multiplicative maps between tilts
-  agree if the zeroth coordinates of their values do.
 * `TauCeti.Huber.Pair.Hom.ofTilt_tiltTheta`, `TauCeti.Huber.Pair.Hom.ofTilt_coeff_zero`: the lift
   sends `θ_B w` to `θ_C (W(g) w)` and `x♯` to `(g x)♯`.
 * `TauCeti.Huber.Pair.Hom.tilt_ofTilt`, `TauCeti.Huber.Pair.Hom.ofTilt_tilt`: `ofTilt` and `tilt`
@@ -62,34 +60,6 @@ determined by the zeroth coordinates of its values, since `x⁽ⁿ⁾` is the ze
 public section
 
 open TauCeti.Perfectoid WittVector
-
-namespace TauCeti.Perfectoid.uniformTilt
-
-open TauCeti.Huber
-
-variable {p : ℕ} [Fact p.Prime] {B : Type*} [CommRing B] [UniformSpace B] [IsUniformAddGroup B]
-  [IsTopologicalRing B] [IsTateRing B] [CompleteSpace B] [T2Space B] [IsUniform B]
-  [Fact (IsTopologicallyNilpotent (p : B))] {C : Type*} [CommRing C] [UniformSpace C]
-  [IsUniformAddGroup C] [IsTopologicalRing C] [IsTateRing C] [CompleteSpace C] [T2Space C]
-  [IsUniform C] [Fact (IsTopologicallyNilpotent (p : C))]
-
-/-- **A multiplicative map between tilts is determined by the zeroth coordinates of its values.**
-The coordinate `x⁽ⁿ⁾` is the zeroth coordinate of the `pⁿ`-th root `y` of `x`, and `f` and `g`
-commute with `pⁿ`-th powers, so `(f x)⁽ⁿ⁾ = (f y)⁽⁰⁾ = (g y)⁽⁰⁾ = (g x)⁽ⁿ⁾`. -/
-theorem monoidHom_ext {f g : uniformTilt p B →* uniformTilt p C}
-    (h : ∀ x, coeff p C 0 (f x) = coeff p C 0 (g x)) : f = g := by
-  refine MonoidHom.ext fun x ↦ ext fun n ↦ ?_
-  -- the `pⁿ`-th root of `x`, obtained by shifting its coordinates
-  let y : uniformTilt p B := mk (fun k ↦ coeff p B (k + n) x) fun k ↦ by
-    rw [Nat.add_right_comm]
-    exact coeff_pow_p x (k + n)
-  have hy : y ^ p ^ n = x := ext fun k ↦ by
-    rw [map_pow, coeff_mk, coeff_pow_p_pow]
-  have hz (z : uniformTilt p C) : coeff p C n (z ^ p ^ n) = coeff p C 0 z := by
-    rw [map_pow, ← coeff_pow_p_pow z 0 n, zero_add]
-  rw [← hy, map_pow f, map_pow g, hz, hz, h]
-
-end TauCeti.Perfectoid.uniformTilt
 
 namespace TauCeti.Huber.Pair
 
@@ -154,10 +124,10 @@ theorem ofTilt_coeff_zero (x : uniformTilt p B) :
   rw [toRingHom_ofTilt_apply, untiltTiltEquiv_symm_coeff_zero, untilt.map_sharp,
     untiltTiltEquiv_sharp]
 
-/-- **The tilt of `ofTilt g` is `g`.** Both are multiplicative maps `B♭ → C♭` sending `x` to an
-element with zeroth coordinate `(g x)♯`, by `ofTilt_coeff_zero`. -/
+/-- **The tilt of `ofTilt g` is `g`.** -/
 @[simp]
 theorem tilt_ofTilt : (ofTilt hF hG g hg).tilt (p := p) = g := by
+  -- both send `x` to an element with zeroth coordinate `(g x)♯`, by `ofTilt_coeff_zero`
   refine Hom.ext (RingHom.toMonoidHom_injective
     (uniformTilt.monoidHom_ext fun x ↦ ?_))
   simp [uniformTilt.coeff_map]
