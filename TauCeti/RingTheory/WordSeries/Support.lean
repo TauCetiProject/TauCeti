@@ -168,8 +168,9 @@ theorem support_list_prod_le [Semiring R] (l : List (WordSeries ι R)) :
     rw [List.prod_cons, List.map_cons, List.prod_cons]
     exact (support_mul_le f l.prod).trans (by gcongr)
 
-/-- If a sum of coefficients only vanishes when both summands do, and a product only when one of the
-factors does, the support of a product of a list is the concatenation of the supports. -/
+/-- If `1 ≠ 0` in the coefficients, a sum of coefficients only vanishes when both summands do, and
+a product only when one of the factors does, the support of a product of a list is the concatenation
+of the supports. -/
 @[simp] theorem support_list_prod [Semiring R] [Nontrivial R] [Subsingleton (AddUnits R)]
     [NoZeroDivisors R] (l : List (WordSeries ι R)) : support l.prod = (l.map support).prod := by
   induction l <;> simp_all
