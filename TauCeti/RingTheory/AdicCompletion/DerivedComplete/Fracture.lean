@@ -38,9 +38,10 @@ a morphism that is local at `S` and at `T` is local at `U`, so the general crite
 Conversely, derived complete objects and their morphisms can be glued. An object `E₁` that is
 derived complete at `S`, an object `E₂` that is derived complete at `T`, and an identification of
 `L_S E₂` with `L_T E₁`, given as a map `E₂ ⟶ L_T E₁` that is local at `S`, come from an object that
-is derived complete at `U` (`TauCeti.exists_derivedCompleteAt_of_isLocal`). Morphisms that agree on
-the overlap come from a morphism (`TauCeti.exists_derivedCompletionAt_hom`). It is unique if there
-are no maps of degree `-1` to the overlap
+is derived complete at `U` (`TauCeti.exists_derivedCompleteAt_of_isLocal`). Morphisms to `L_S N` and
+to `L_T N` that agree on the overlap come from a morphism to `L_U N`
+(`TauCeti.exists_hom_derivedCompletionAt`, `TauCeti.exists_derivedCompletionAt_hom`). It is unique
+if there are no maps of degree `-1` to the overlap
 (`TauCeti.hom_derivedCompletionAt_ext_of_comp_derivedCompletionAtMap`); in general the choice of a
 homotopy on the overlap matters, which `D(A)` does not record.
 
@@ -148,9 +149,26 @@ theorem exists_derivedCompleteAt_of_isLocal {E₁ E₂ : DerivedCategory (Module
     simp [sub_eq_add_neg]
 
 include hU in
-/-- **Gluing morphisms.** Morphisms between the derived completions of `M` and `N` at `S` and at `T`
-that agree on the overlap are the restrictions of a morphism between their derived completions at
-`U`. -/
+/-- **Gluing morphisms.** Two morphisms from `X` to the derived completions of `N` at `S` and at `T`
+that agree on the overlap are the restrictions of a morphism from `X` to the derived completion of
+`N` at `U`. -/
+theorem exists_hom_derivedCompletionAt {X N : DerivedCategory (ModuleCat.{u} A)}
+    (f₁ : X ⟶ (derivedCompletionAt S).obj N) (f₂ : X ⟶ (derivedCompletionAt T).obj N)
+    (h : f₁ ≫ (derivedCompletionAtUnit T).app ((derivedCompletionAt S).obj N) =
+      f₂ ≫ (derivedCompletionAt T).map ((derivedCompletionAtUnit S).app N)) :
+    ∃ f : X ⟶ (derivedCompletionAt U).obj N,
+      f ≫ (derivedCompletionAtMap hS).app N = f₁ ∧ f ≫ (derivedCompletionAtMap hT).app N = f₂ := by
+  obtain ⟨δ, hN⟩ := exists_distTriang_derivedCompletionAt hS hT hU N
+  obtain ⟨f, hf⟩ := Triangle.coyoneda_exact₂ _ hN (biprod.lift f₁ f₂) (by
+    simpa [← sub_eq_add_neg, sub_eq_zero] using h)
+  dsimp only [Triangle.mk_mor₁] at hf
+  exact ⟨f, by simpa using (congrArg (· ≫ biprod.fst) hf).symm,
+    by simpa using (congrArg (· ≫ biprod.snd) hf).symm⟩
+
+include hU in
+/-- **Gluing morphisms between completions.** Morphisms between the derived completions of `M` and
+`N` at `S` and at `T` that agree on the overlap are the restrictions of a morphism between their
+derived completions at `U`. -/
 theorem exists_derivedCompletionAt_hom {M N : DerivedCategory (ModuleCat.{u} A)}
     (f₁ : (derivedCompletionAt S).obj M ⟶ (derivedCompletionAt S).obj N)
     (f₂ : (derivedCompletionAt T).obj M ⟶ (derivedCompletionAt T).obj N)
@@ -160,18 +178,14 @@ theorem exists_derivedCompletionAt_hom {M N : DerivedCategory (ModuleCat.{u} A)}
     ∃ f : (derivedCompletionAt U).obj M ⟶ (derivedCompletionAt U).obj N,
       f ≫ (derivedCompletionAtMap hS).app N = (derivedCompletionAtMap hS).app M ≫ f₁ ∧
         f ≫ (derivedCompletionAtMap hT).app N = (derivedCompletionAtMap hT).app M ≫ f₂ := by
-  obtain ⟨δ, hM⟩ := exists_distTriang_derivedCompletionAt hS hT hU M
-  obtain ⟨ε, hN⟩ := exists_distTriang_derivedCompletionAt hS hT hU N
-  obtain ⟨f, hf, -⟩ := complete_distinguished_triangle_morphism₁ _ _ hM hN (biprod.map f₁ f₂)
-    ((derivedCompletionAt T).map f₁) (by
-      have hn := (derivedCompletionAtUnit T).naturality f₁
-      dsimp only [Functor.id_map] at hn
-      refine biprod.hom_ext' _ _ ?_ ?_
-      · simpa using hn.symm
-      · simpa using h)
-  dsimp only [Triangle.mk_mor₁] at hf
-  exact ⟨f, by simpa using (congrArg (· ≫ biprod.fst) hf).symm,
-    by simpa using (congrArg (· ≫ biprod.snd) hf).symm⟩
+  have hn : f₁ ≫ (derivedCompletionAtUnit T).app ((derivedCompletionAt S).obj N) =
+      (derivedCompletionAtUnit T).app ((derivedCompletionAt S).obj M) ≫
+        (derivedCompletionAt T).map f₁ :=
+    (derivedCompletionAtUnit T).naturality f₁
+  refine exists_hom_derivedCompletionAt hS hT hU _ _ ?_
+  rw [Category.assoc, hn, ← Category.assoc,
+    derivedCompletionAtMap_app_comp_derivedCompletionAtUnit_app hS hT, Category.assoc, h,
+    Category.assoc]
 
 include hU in
 /-- Two maps to the derived completion at `U` with the same composites to the derived completions at

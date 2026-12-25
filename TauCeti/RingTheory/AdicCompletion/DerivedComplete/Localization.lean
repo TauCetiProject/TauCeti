@@ -720,8 +720,8 @@ section Restriction
 variable {T U : Submonoid A} (h : T ≤ S.saturation.toSubmonoid) (h' : U ≤ T.saturation.toSubmonoid)
 
 include h in
-/-- If every element of `T` divides an element of `S`, there is a unique natural map from the derived
-completion at `S` to the derived completion at `T` that is compatible with the units. -/
+/-- If every element of `T` divides an element of `S`, there is a unique natural map from the
+derived completion at `S` to the derived completion at `T` that is compatible with the units. -/
 private theorem existsUnique_derivedCompletionAtMap :
     ∃! φ : derivedCompletionAt.{w} S ⟶ derivedCompletionAt T,
       derivedCompletionAtUnit S ≫ φ = derivedCompletionAtUnit T :=
@@ -834,7 +834,7 @@ theorem map_comp_derivedCompletionAtObjIso_hom {N : DerivedCategory (ModuleCat.{
 
 /-- The comparison of the derived completions of `M` at `S` and at `T` is compatible with the
 restrictions from a derived completion at `U`. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem derivedCompletionAtMap_app_comp_derivedCompletionAtObjIso_hom {U : Submonoid A}
     (h : S ≤ U.saturation.toSubmonoid) (h' : T ≤ U.saturation.toSubmonoid) :
     (derivedCompletionAtMap h).app M ≫ (derivedCompletionAtObjIso hS hT).hom =

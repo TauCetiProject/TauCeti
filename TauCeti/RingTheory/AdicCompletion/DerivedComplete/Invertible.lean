@@ -174,8 +174,7 @@ theorem derivedCompleteAt.isIso_smul_id_of_forall_exists (hN : derivedCompleteAt
   have hs (x : (homologyFunctor (ModuleCat.{u} A) n).obj Z) :
       s • (a * (a * s + 2 * (b * t))) • x = (a * s + b * t) • (a * s + b * t) • x := by
     have hx : (b ^ 2) • (t ^ 2) • x = 0 := by rw [ht, smul_zero]
-    rw [← sub_eq_zero, ← neg_eq_zero, ← hx]
-    module
+    linear_combination (norm := module) -hx
   have hcc := (hcZ n).comp (hcZ n)
   refine ⟨fun x y hxy ↦ hcc.1 ?_, fun x ↦ ?_⟩
   · simp only [Function.comp_apply, ← hs, smul_comm s]

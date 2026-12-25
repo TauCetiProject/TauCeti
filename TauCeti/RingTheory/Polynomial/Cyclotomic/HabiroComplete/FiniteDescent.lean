@@ -255,7 +255,7 @@ theorem map_comp_derivedCompletionAtCyclotomicPrimePowMulIso_hom
 /-- The comparison of the completions along `Φ_{p ^ a * n}` and `Φ_{p ^ b * n}` is compatible with
 the restrictions from a derived completion at `U`, for instance at the powers of `X ^ m - 1` for a
 common multiple `m` of the orders. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem derivedCompletionAtMap_app_comp_derivedCompletionAtCyclotomicPrimePowMulIso_hom
     {n a b : ℕ} {U : Submonoid R[X]}
     (h : powers (cyclotomic (p ^ a * n) R) ≤ U.saturation.toSubmonoid)
