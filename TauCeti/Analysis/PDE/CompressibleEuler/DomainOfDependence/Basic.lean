@@ -18,6 +18,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Order.Zorn
 import Mathlib.Topology.ExtendFrom
 import TauCeti.Analysis.Calculus.MeanValue.CompLipschitz
+import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Data.Set.Graph
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
@@ -32,6 +33,10 @@ causal curve in `D` ending at `p` meets `S`.
 
 The main results are:
 
+* `IsCausalCurve.restrict` restricts a curve to a subinterval. Cutting a past-inextendible
+  curve at the initial time preserves past-inextendibility in the truncated domain
+  (`IsPastInextendible.inter_Ici`). Thus extending the field to earlier times and enlarging
+  the data preserves dependence (`futureDomainOfDependence_subset_of_inter_Ici_prod`).
 * `TauCeti.CompressibleEuler.IsCausalCurve.monotoneOn`: an acoustical function is nondecreasing
   along every causal curve;
 * `TauCeti.CompressibleEuler.isPastCausalCurve_segment` and
@@ -175,6 +180,87 @@ section Curves
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {κ : ℝ × E → ℝ × E} {D : Set (ℝ × E)} {p : ℝ × E} {J : Set ℝ} {x : ℝ → E} {t₀ : ℝ}
+
+variable {κ' : ℝ × E → ℝ × E} {Ω S S' : Set (ℝ × E)} {K : Set ℝ}
+
+/-- Restrict a causal curve to any subinterval, allowing a change of domain and field
+provided the retained graph stays in the new domain with unchanged cones. -/
+theorem IsCausalCurve.restrict (hx : IsCausalCurve κ D J x)
+    (hK : K.OrdConnected) (hsub : K ⊆ J)
+    (hmem : ∀ t ∈ K, (t, x t) ∈ Ω) (heq : ∀ t ∈ K, κ (t, x t) = κ' (t, x t)) :
+    IsCausalCurve κ' Ω K x := by
+  refine ⟨hK, hmem, hx.locallyLipschitzOn.mono hsub, ?_⟩
+  rcases K.eq_empty_or_nonempty with rfl | ⟨a, ha⟩
+  · simp
+  -- Away from one null point, the interval contains two distinct points.
+  filter_upwards [hx.ae_norm_sub_le, Measure.ae_ne volume a] with t ht hne htK
+  obtain ⟨hd, hv⟩ := ht (hsub htK)
+  have hu := hK.isPreconnected.uniqueDiffOn htK ha hne t htK
+  exact ⟨hd.mono hsub, by rwa [derivWithin_subset hsub hu hd, ← heq t htK]⟩
+
+/-- A causal curve survives extension of the cone field to a larger domain. -/
+theorem IsCausalCurve.mono (hx : IsCausalCurve κ D J x) (hD : D ⊆ Ω)
+    (heq : EqOn κ κ' D) : IsCausalCurve κ' Ω J x :=
+  hx.restrict hx.ordConnected Subset.rfl
+    (fun t ht ↦ hD (hx.mem t ht)) (fun t ht ↦ heq (hx.mem t ht))
+
+/-- Restrict a past curve to a subinterval containing its endpoint. The domain and field
+may change provided the retained graph stays in the new domain with unchanged cones. -/
+theorem IsPastCausalCurve.restrict (hx : IsPastCausalCurve κ D p J x)
+    (hK : K.OrdConnected) (hsub : K ⊆ J) (hp : p.1 ∈ K)
+    (hmem : ∀ t ∈ K, (t, x t) ∈ Ω) (heq : ∀ t ∈ K, κ (t, x t) = κ' (t, x t)) :
+    IsPastCausalCurve κ' Ω p K x := by
+  exact ⟨hx.toIsCausalCurve.restrict hK hsub hmem heq,
+    ⟨hp, fun _ ht ↦ hx.isGreatest.2 (hsub ht)⟩, hx.apply_fst⟩
+
+/-- A past curve survives extension of the cone field to a larger domain. -/
+theorem IsPastCausalCurve.mono (hx : IsPastCausalCurve κ D p J x) (hD : D ⊆ Ω)
+    (heq : EqOn κ κ' D) : IsPastCausalCurve κ' Ω p J x :=
+  ⟨hx.toIsCausalCurve.mono hD heq, hx.isGreatest, hx.apply_fst⟩
+
+/-- Restrict a past curve ending at or above the initial slice to that half-space. -/
+theorem IsPastCausalCurve.inter_Ici (hx : IsPastCausalCurve κ' Ω p J x)
+    (hD : Ω ∩ (Ici t₀ ×ˢ univ) = D) (heq : EqOn κ' κ D) (hp : t₀ ≤ p.1) :
+    IsPastCausalCurve κ D p (J ∩ Ici t₀) x := by
+  subst D
+  have hm : ∀ t ∈ J ∩ Ici t₀, (t, x t) ∈ Ω ∩ (Ici t₀ ×ˢ univ) :=
+    fun t h ↦ ⟨hx.mem t h.1, h.2, mem_univ _⟩
+  exact hx.restrict (hx.ordConnected.inter ordConnected_Ici) inter_subset_left
+    ⟨hx.isGreatest.1, hp⟩ hm (fun t h ↦ heq (hm t h))
+
+/-- A past curve reaching the lower time bound of its domain cannot be extended further. -/
+theorem IsPastCausalCurve.isPastInextendible_of_mem (hx : IsPastCausalCurve κ D p J x)
+    (hD : D ⊆ Ici t₀ ×ˢ univ) (ht : t₀ ∈ J) : IsPastInextendible κ D p J x := by
+  rw [isPastInextendible_iff]
+  intro K y hy hK _
+  exact Subset.antisymm (fun t h ↦ hx.ordConnected.out ht hx.isGreatest.1
+    ⟨(hD (hy.mem t h)).1, hy.isGreatest.2 h⟩) hK
+
+/-- Past-inextendibility is preserved when the domain and curve are cut at the initial time. -/
+theorem IsPastInextendible.inter_Ici (hi : IsPastInextendible κ' Ω p J x)
+    (hx : IsPastCausalCurve κ' Ω p J x) (hD : Ω ∩ (Ici t₀ ×ˢ univ) = D)
+    (heq : EqOn κ' κ D) (hp : t₀ ≤ p.1) : IsPastInextendible κ D p (J ∩ Ici t₀) x := by
+  subst D
+  by_cases ht : t₀ ∈ J
+  · exact (hx.inter_Ici rfl heq hp).isPastInextendible_of_mem inter_subset_right ⟨ht, le_rfl⟩
+  -- If the curve never reached the slice, the cut did not remove any part of it.
+  have hs : J ⊆ Ici t₀ := fun t h ↦ le_of_not_ge fun hle ↦
+    ht (hx.ordConnected.out h hx.isGreatest.1 ⟨hle, hp⟩)
+  rw [inter_eq_self_of_subset_left hs, isPastInextendible_iff]
+  exact fun K y hy ↦ isPastInextendible_iff.mp hi K y (hy.mono inter_subset_left heq.symm)
+
+/-- Data determining an event still determine it after extending the field to earlier times
+and enlarging the data set. No regularity or boundedness below the slice is required. -/
+theorem futureDomainOfDependence_subset_of_inter_Ici_prod
+    (hD : Ω ∩ (Ici t₀ ×ˢ univ) = D) (heq : EqOn κ' κ D) (hS : S ⊆ S') :
+    futureDomainOfDependence κ D S ⊆ futureDomainOfDependence κ' Ω S' := by
+  intro p h
+  rw [mem_futureDomainOfDependence] at h ⊢
+  obtain ⟨hp, h⟩ := h
+  have hm : p ∈ Ω ∩ (Ici t₀ ×ˢ univ) := hD.symm ▸ hp
+  refine ⟨hm.1, fun J x hx hi ↦ ?_⟩
+  obtain ⟨t, ht, hs⟩ := h _ x (hx.inter_Ici hD heq hm.2.1) (hi.inter_Ici hx hD heq hm.2.1)
+  exact ⟨t, ht.1, hS hs⟩
 
 /-- At almost every interior time of its interval, a causal curve has a velocity in the cone. -/
 private theorem IsCausalCurve.ae_hasDerivAt (hx : IsCausalCurve κ D J x) {a b : ℝ}

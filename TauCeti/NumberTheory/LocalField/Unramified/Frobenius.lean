@@ -11,9 +11,12 @@ import Mathlib.Data.Nat.Prime.Infinite
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.IntermediateField.Isomorphic
+import TauCeti.NumberTheory.LocalField.Henselian
 import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.AlgebraicIndependent.Automorphism
 import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
+import TauCeti.RingTheory.LocalRing.Frobenius.Lift
+import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.ValuativeRel.Frobenius
 
 /-!
@@ -56,6 +59,8 @@ transcendence degree over both `E` and `E^{ur}`.
   `x ∈ 𝒪[Breve E]`.
 * `TauCeti.MaxUnramifiedCompletion.exists_residue_integerFrobenius_eq_pow`: `σ` lifts a nontrivial
   power `x ↦ x^(p^f)` of the Frobenius of `𝓀[Breve E]`.
+* `TauCeti.MaxUnramifiedCompletion.exists_frobenius_eq_mul`: `σ(y) = c y` has a nonzero solution
+  for every `c` of valuation `1`.
 * `TauCeti.MaxUnramifiedCompletion.fixedPoints_frobenius`,
   `TauCeti.MaxUnramifiedCompletion.fixedPoints_integerFrobenius`,
   `TauCeti.MaxUnramifiedCompletion.fixedPoints_frobenius_pow`: the fixed field of `σ` is `E`, its
@@ -233,13 +238,13 @@ variable (E) in
 /-- The Frobenius of the ring of integers of `Breve E` lifts a nontrivial power of the Frobenius of
 its residue field. -/
 theorem exists_residue_integerFrobenius_eq_pow :
-    ∃ p f : ℕ, p.Prime ∧ CharP 𝓀[Breve E] p ∧ f ≠ 0 ∧
+    ∃ p f : ℕ, Fact p.Prime ∧ CharP 𝓀[Breve E] p ∧ f ≠ 0 ∧
       ∀ x : 𝒪[Breve E], IsLocalRing.residue 𝒪[Breve E] (integerFrobenius E x) =
         IsLocalRing.residue 𝒪[Breve E] x ^ p ^ f := by
   obtain ⟨p, hp⟩ := CharP.exists 𝓀[E]
   have := Fintype.ofFinite 𝓀[E]
   obtain ⟨f, hp', hf⟩ := FiniteField.card 𝓀[E] p
-  exact ⟨p, f, hp', charP_of_injective_algebraMap (algebraMap 𝓀[E] 𝓀[Breve E]).injective p,
+  exact ⟨p, f, ⟨hp'⟩, charP_of_injective_algebraMap (algebraMap 𝓀[E] 𝓀[Breve E]).injective p,
     f.ne_zero, fun x ↦ by simp [Nat.card_eq_fintype_card, hf]⟩
 
 /-- For every `n : ℕ` and `x ∈ 𝒪[Breve E]`, `(σ ^ n)(x) ≡ x^{q^n} (mod 𝓂[Breve E])`. -/
@@ -252,10 +257,8 @@ theorem frobenius_pow_congr (n : ℕ) {x : Breve E} (hx : x ∈ 𝒪[Breve E]) :
 
 /-- An element of `Breve E` is fixed by Frobenius if and only if it belongs to the image of `E`. -/
 theorem frobenius_eq_self_iff {x : Breve E} :
-    frobenius E x = x ↔ x ∈ Set.range (algebraMap E (Breve E)) := by
-  let _ := IsTopologicalAddGroup.rightUniformSpace E
-  have := isUniformAddGroup_of_addCommGroup (G := E)
-  exact ValuativeExtension.eq_self_iff_mem_range_algebraMap_of_valuation_sub_pow_lt_one
+    frobenius E x = x ↔ x ∈ Set.range (algebraMap E (Breve E)) :=
+  ValuativeExtension.eq_self_iff_mem_range_algebraMap_of_valuation_sub_pow_lt_one
     mapValueGroupWithZero_breve_surjective (frobenius E) (fun _ hz ↦ frobenius_congr hz) x
 
 variable (E) in
@@ -267,10 +270,8 @@ theorem fixedPoints_frobenius :
 variable (E) in
 /-- **The fixed ring of Frobenius on `𝒪[Breve E]` is `𝒪[E]`.** -/
 theorem fixedPoints_integerFrobenius :
-    {x : 𝒪[Breve E] | integerFrobenius E x = x} = Set.range (algebraMap 𝒪[E] 𝒪[Breve E]) := by
-  let _ := IsTopologicalAddGroup.rightUniformSpace E
-  have := isUniformAddGroup_of_addCommGroup (G := E)
-  exact Set.ext fun x ↦
+    {x : 𝒪[Breve E] | integerFrobenius E x = x} = Set.range (algebraMap 𝒪[E] 𝒪[Breve E]) :=
+  Set.ext fun x ↦
     (frobenius E).integerAlgEquivOfMemInteger_eq_self_iff_mem_range_algebraMap
       frobenius_mem_integer_iff mapValueGroupWithZero_breve_surjective
       (fun _ hz ↦ frobenius_congr hz) x
@@ -299,8 +300,6 @@ theorem fixedPoints_frobenius_pow {n : ℕ} (hn : n ≠ 0) :
   let := j.toAlgebra
   have : IsScalarTower E L (Unramified E) := .of_algebraMap_eq fun c ↦ (j.commutes c).symm
   have := j.valuativeExtension
-  let _ := IsTopologicalAddGroup.rightUniformSpace L
-  have := isUniformAddGroup_of_addCommGroup (G := L)
   have : ContinuousConstSMul L (Unramified E) :=
     IsScalarTower.continuousConstSMul L (Unramified E) (Unramified E)
   have : UniformContinuousConstSMul L (Unramified E) :=
@@ -426,13 +425,17 @@ theorem not_isAlgebraic : ¬ Algebra.IsAlgebraic E (Breve E) := by
   obtain ⟨x, hx⟩ := exists_transcendental E
   exact fun h ↦ hx (h.isAlgebraic x)
 
-/-- For every principal unit `u ≡ 1 (mod 𝓂[E])`, the Frobenius eigenvector equation
-`σ(y) = u y` admits a nonzero solution in `Breve E`. -/
-theorem exists_frobenius_eq_mul_of_sub_one_mem {u : 𝒪[E]} (hu : u - 1 ∈ 𝓂[E]) :
-    ∃ y : Breve E, y ≠ 0 ∧ frobenius E y = algebraMap E (Breve E) (u : E) * y :=
-  ValuativeExtension.exists_apply_eq_mul_of_sub_one_mem_maximalIdeal
-    mapValueGroupWithZero_breve_surjective (frobenius E) Finite.one_lt_card
-    (fun _ hz ↦ frobenius_congr hz) hu
+/-- **Lang's theorem for `𝔾ₘ` over `Breve E`.** For every `c` of valuation `1`, the Frobenius
+eigenvector equation `σ(y) = c y` has a nonzero solution in `Breve E`. -/
+theorem exists_frobenius_eq_mul {c : Breve E} (hc : valuation (Breve E) c = 1) :
+    ∃ y : Breve E, y ≠ 0 ∧ frobenius E y = c * y := by
+  obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
+  obtain ⟨u, rfl⟩ : ∃ u : 𝒪[Breve E]ˣ, ((u : 𝒪[Breve E]) : Breve E) = c :=
+    ⟨((Valuation.integer.integers (valuation (Breve E))).isUnit_iff_valuation_eq_one
+      (x := ⟨c, hc.le⟩)).2 hc |>.unit, by rw [IsUnit.unit_spec]⟩
+  obtain ⟨y, hy⟩ := TauCeti.IsLocalRing.exists_units_map_eq_mul
+    (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E])) (IsNoetherian.noetherian _) hf hφ u
+  exact ⟨((y : 𝒪[Breve E]) : Breve E), by simp, by simpa using congrArg Subtype.val hy⟩
 
 variable (E) in
 /-- **In characteristic zero, `Breve E` has infinite transcendence degree over `E`.** Following
@@ -464,7 +467,10 @@ theorem transcendenceDegree_infinite [CharZero E] :
       · exact ℓ.property.2.ne hp_eq
     rw [ψ.map_sub, ψ.map_one, ψ.map_pow, map_natCast, sub_eq_zero, hq_card]
     exact FiniteField.pow_card_sub_one_eq_one (ℓ.val : 𝓀[E]) hℓ_ne
-  choose y hy0 hy_frob using fun ℓ : ι ↦ exists_frobenius_eq_mul_of_sub_one_mem (hu₀_mem ℓ)
+  choose y hy0 hy_frob using fun ℓ : ι ↦ exists_frobenius_eq_mul
+    ((Valuation.HasExtension.val_map_eq_one_iff (valuation E) (valuation (Breve E)) _).2
+      (Valuation.map_eq_one_of_sub_one_lt_one (valuation E) (x := (u₀ ℓ : E))
+        ((valuation E).mem_maximalIdeal_iff.1 (hu₀_mem ℓ))))
   let u : ι → E := fun ℓ ↦ ((u₀ ℓ : 𝒪[E]) : E)
   have hu_eq : (fun d : ι →₀ ℕ ↦ d.prod fun ℓ k ↦ u ℓ ^ k) =
       fun d : ι →₀ ℕ ↦ d.prod fun ℓ k ↦ ((ℓ.val : E) ^ (q - 1)) ^ k := by
