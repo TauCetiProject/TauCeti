@@ -51,10 +51,8 @@ include hζ in
 /-- For `n = 5`, the basis vectors of `ζ ^ 2` in weights `-1` and `1`, computed from those of `ζ`,
 pair to `3 * 2 = 1`. -/
 theorem five_dualEquiv :
-    haveI := hζ.neZero'
     dualEquiv (ZMod 5) (KummerCoeff K 5) 1 (hζ2.tateTwistTrivialization (-1) 1)
       (hζ2.tateTwistTrivialization 1 1) = 1 := by
-  have := hζ.neZero'
   rw [five_weight_neg_one hζ, five_weight_one hζ, hζ.dualEquiv_tateTwistTrivialization]
   decide
 

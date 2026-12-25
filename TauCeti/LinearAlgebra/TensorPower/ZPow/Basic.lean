@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Dual.Defs
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Determinant.Trivialization
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
@@ -35,7 +36,8 @@ vector `x ∈ L` is the function `e ↦ e⁻¹ x`, and a functional `φ ∈ L^�
 value at `1` is the basis vector `(e 1)^{⊗j}`.
 
 The definition makes sense for every module `L`. If `L` has no trivialization, then `tensorZPow`
-is the zero module in every weight, so the results identifying the weights `0`, `1` and `-1` with
+is the zero module in every weight. The multiplication and the duality between the weights `j` and
+`-j` are then still equivalences, but the results identifying the weights `0`, `1` and `-1` with
 `R`, `L` and `L^∨` assume that `L` has a trivialization.
 `TauCeti/LinearAlgebra/TensorPower/ZPow/TensorPower.lean` identifies `tensorZPow R L h` and
 `tensorZPow R L (-h)`, for a natural number `h`, with the `h`-th tensor powers of `L` and of its
@@ -183,6 +185,12 @@ theorem zeroEquiv_apply [Nonempty (R ≃ₗ[R] L)] (r : R) (e : R ≃ₗ[R] L) :
     (zeroEquiv R L r).val e = r := by
   simp [zeroEquiv]
 
+/-- The scalar corresponding to `f ∈ L^{⊗0}` is its coordinate `f e` in any trivialization `e`. -/
+theorem zeroEquiv_symm_apply [Nonempty (R ≃ₗ[R] L)] (f : tensorZPow R L 0) (e : R ≃ₗ[R] L) :
+    (zeroEquiv R L).symm f = f.val e := by
+  rw [LinearEquiv.symm_apply_eq]
+  exact ext_of_apply_eq e (by simp)
+
 /-- **In weight zero every trivialization is the canonical one.** -/
 theorem trivialization_zero [Nonempty (R ≃ₗ[R] L)] (e : R ≃ₗ[R] L) :
     trivialization e 0 = zeroEquiv R L :=
@@ -308,18 +316,23 @@ theorem congr_trivialization_trans_mulEquiv (e : R ≃ₗ[R] L) (i j : ℤ) :
 
 variable (R L j) in
 /-- **`L^{⊗(-j)}` is the dual of `L^{⊗j}`**: the pairing of `f` and `g` is `f e * g e`, for every
-trivialization `e`. -/
-def dualEquiv [Nonempty (R ≃ₗ[R] L)] : tensorZPow R L (-j) ≃ₗ[R] Module.Dual R (tensorZPow R L j) :=
-  (trivialization (Classical.arbitrary _) (-j)).symm ≪≫ₗ
-    (LinearMap.ringLmapEquivSelf R R R).symm ≪≫ₗ
-      (trivialization (Classical.arbitrary _) j).symm.dualMap
+trivialization `e`. If `L` has no trivialization, both sides are zero. -/
+def dualEquiv : tensorZPow R L (-j) ≃ₗ[R] Module.Dual R (tensorZPow R L j) :=
+  open Classical in
+  if h : Nonempty (R ≃ₗ[R] L) then
+    (trivialization h.some (-j)).symm ≪≫ₗ (LinearMap.ringLmapEquivSelf R R R).symm ≪≫ₗ
+      (trivialization h.some j).symm.dualMap
+  else
+    have := not_nonempty_iff.1 h
+    LinearEquiv.ofSubsingleton _ _
 
 /-- The pairing of `L^{⊗(-j)}` and `L^{⊗j}` is the product of the coordinates in any
 trivialization. -/
-theorem dualEquiv_apply [Nonempty (R ≃ₗ[R] L)] (f : tensorZPow R L (-j)) (g : tensorZPow R L j)
-    (e : R ≃ₗ[R] L) : dualEquiv R L j f g = f.val e * g.val e := by
-  let a : R ≃ₗ[R] L := Classical.arbitrary _
-  have h : dualEquiv R L j f g = f.val a * g.val a := by simp [dualEquiv, a, mul_comm]
+theorem dualEquiv_apply (f : tensorZPow R L (-j)) (g : tensorZPow R L j) (e : R ≃ₗ[R] L) :
+    dualEquiv R L j f g = f.val e * g.val e := by
+  have hL : Nonempty (R ≃ₗ[R] L) := ⟨e⟩
+  let a : R ≃ₗ[R] L := hL.some
+  have h : dualEquiv R L j f g = f.val a * g.val a := by simp [dualEquiv, hL, a, mul_comm]
   rw [h, ← LinearEquiv.det_trans_symm_smul a e, val_apply_smul, val_apply_smul,
     mul_mul_mul_comm]
   simp
@@ -327,7 +340,7 @@ theorem dualEquiv_apply [Nonempty (R ≃ₗ[R] L)] (f : tensorZPow R L (-j)) (g 
 /-- **The trivializations of `L^{⊗(-j)}` and `L^{⊗j}` induced by `e` are dual to each other.** In
 particular the basis vectors `(e 1)^{⊗(-j)}` and `(e 1)^{⊗j}` pair to `1`. -/
 @[simp]
-theorem dualEquiv_trivialization [Nonempty (R ≃ₗ[R] L)] (e : R ≃ₗ[R] L) (r s : R) :
+theorem dualEquiv_trivialization (e : R ≃ₗ[R] L) (r s : R) :
     dualEquiv R L j (trivialization e (-j) r) (trivialization e j s) = r * s := by
   rw [dualEquiv_apply _ _ e, trivialization_apply_self, trivialization_apply_self]
 
@@ -410,11 +423,15 @@ theorem map_negOneEquiv [Nonempty (R ≃ₗ[R] L)] [Nonempty (R ≃ₗ[R] L')] (
 
 /-- Functoriality is compatible with the pairing of `L^{⊗(-j)}` and `L^{⊗j}`. -/
 @[simp]
-theorem dualEquiv_map_map [Nonempty (R ≃ₗ[R] L)] [Nonempty (R ≃ₗ[R] L')] (φ : L ≃ₗ[R] L')
-    (f : tensorZPow R L (-j)) (g : tensorZPow R L j) :
+theorem dualEquiv_map_map (φ : L ≃ₗ[R] L') (f : tensorZPow R L (-j)) (g : tensorZPow R L j) :
     dualEquiv R L' j (map (-j) φ f) (map j φ g) = dualEquiv R L j f g := by
-  obtain ⟨e⟩ := ‹Nonempty (R ≃ₗ[R] L')›
-  rw [dualEquiv_apply _ _ e, map_apply, map_apply, ← dualEquiv_apply]
+  cases isEmpty_or_nonempty (R ≃ₗ[R] L) with
+  | inl h => rw [Subsingleton.elim f 0, map_zero, map_zero, map_zero, LinearMap.zero_apply,
+      LinearMap.zero_apply]
+  | inr h =>
+    obtain ⟨e⟩ := h
+    rw [dualEquiv_apply _ _ (e.trans φ), dualEquiv_apply _ _ e, map_apply, map_apply,
+      LinearEquiv.trans_symm_cancel_right]
 
 /-- **An automorphism of `L` which is multiplication by a unit `u` acts on `L^{⊗j}` as
 multiplication by `u ^ j`.** -/
@@ -434,12 +451,11 @@ theorem map_eq_det_zpow_smul (φ : L ≃ₗ[R] L) (f : tensorZPow R L j) :
   | inl h => exact Subsingleton.elim _ _
   | inr h =>
     obtain ⟨e⟩ := h
+    have : Module.Free R L := .of_equiv e
+    have hL : Module.finrank R L = 1 := e.finrank_eq.symm.trans (CommSemiring.finrank_self R)
     refine map_eq_zpow_smul (fun x ↦ ?_) f
-    have hφ : LinearEquiv.det ((e.trans φ).trans e.symm) = LinearEquiv.det φ := by
-      simpa only [LinearEquiv.symm_symm] using φ.det_conj e.symm
-    simpa only [LinearEquiv.smul_apply, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, hφ,
-      ← Units.smul_def] using
-      (LinearEquiv.congr_fun (LinearEquiv.det_trans_symm_smul e (e.trans φ)) (e.symm x)).symm
+    rw [Units.smul_def, LinearEquiv.coe_det]
+    exact LinearMap.apply_eq_det_smul_of_finrank_eq_one hL φ.toLinearMap x
 
 variable (R L j) in
 /-- The action of the automorphisms of `L` on `L^{⊗j}`. -/

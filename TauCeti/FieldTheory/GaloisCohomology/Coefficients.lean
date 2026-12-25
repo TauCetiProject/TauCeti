@@ -95,6 +95,9 @@ are strictly larger than `Kˣ`.
   `𝔽_ℓ` for a prime `ℓ`.
 * `TauCeti.nonempty_zmodLinearEquiv_kummerCoeff`: `μₙ` is free of rank one over `ℤ/n`, for `n`
   invertible in `K`; `TauCeti.isEmpty_zmodLinearEquiv_kummerCoeff_zero`: it is not for `n = 0`.
+* `IsPrimitiveRoot.coe_toMul_kummerCoeffTrivialization_intCast`,
+  `IsPrimitiveRoot.kummerCoeffTrivialization_symm_apply_of_eq_zpow`: the trivialization of `μₙ` by
+  `ζ` sends `k` to `ζ ^ k`, and its inverse sends `ζ ^ k` to `k`.
 * `IsPrimitiveRoot.kummerCoeffTrivialization_pow`: the trivialization of `μₙ` by `ζ ^ u` is `u`
   times the one by `ζ`.
 * `TauCeti.smul_kummerCoeff_eq_self`: the action on `μₙ` is trivial when `K` contains a primitive
@@ -238,31 +241,6 @@ instance nonempty_zmodLinearEquiv_kummerCoeff [NeZero (n : K)] :
     Nonempty (ZMod n ≃ₗ[ZMod n] KummerCoeff K n) :=
   ⟨(kummerCoeffAddEquivZMod (NeZero.ne (n : K)).isUnit).symm.toLinearEquiv (ZMod.map_smul _)⟩
 
-/-- The group `μ₀` of all units of the separable closure is not infinite cyclic, as each of its
-elements is a square or each of its elements is a cube. -/
-theorem isEmpty_zmodLinearEquiv_kummerCoeff_zero :
-    IsEmpty (ZMod 0 ≃ₗ[ZMod 0] KummerCoeff K 0) := by
-  refine ⟨fun e ↦ ?_⟩
-  obtain ⟨m, hm, hm0⟩ : ∃ m : ℕ, 2 ≤ m ∧ (m : SeparableClosure K) ≠ 0 := by
-    by_cases h2 : ((2 : ℕ) : SeparableClosure K) = 0
-    · refine ⟨3, by norm_num, fun h3 ↦ one_ne_zero (α := SeparableClosure K) ?_⟩
-      push_cast at h2 h3
-      linear_combination h3 - h2
-    · exact ⟨2, le_rfl, h2⟩
-  have : NeZero (m : SeparableClosure K) := ⟨hm0⟩
-  obtain ⟨z, hz⟩ := IsSepClosed.exists_pow_nat_eq
-    (((e 1).toMul : (SeparableClosure K)ˣ) : SeparableClosure K) m
-  have hz0 : z ≠ 0 := by
-    rintro rfl
-    exact (e 1).toMul.val.ne_zero (by rw [← hz, zero_pow (by omega)])
-  let y : KummerCoeff K 0 := Additive.ofMul ⟨Units.mk0 z hz0, by simp⟩
-  have hy : m • y = e 1 := KummerCoeff.ext (by simpa [y] using hz)
-  have h1 : (m : ZMod 0) * e.symm y = 1 := by
-    rw [← nsmul_eq_mul]
-    exact (map_nsmul e.symm m y).symm.trans (by rw [hy, LinearEquiv.symm_apply_apply])
-  have := (Nat.coprime_zero_right m).1 ((ZMod.isUnit_iff_coprime m 0).1 (.of_mul_eq_one _ h1))
-  omega
-
 /-! ### The two maps of the Kummer sequence -/
 
 /-- The inclusion `μₙ ↪ (Kˢ)ˣ`, the left-hand map of the Kummer sequence. -/
@@ -350,6 +328,28 @@ theorem unitsCoeffPow_surjective (hn : IsUnit (n : K)) :
   have hz0 : z ≠ 0 := fun h => x.toMul.ne_zero (by rw [← hz, h, zero_pow hn'])
   refine ⟨Additive.ofMul (Units.mk0 z hz0), Additive.toMul.injective (Units.ext ?_)⟩
   simpa using hz
+
+/-- The group `μ₀` of all units of the separable closure is not infinite cyclic, as each of its
+elements is a square or each of its elements is a cube. -/
+theorem isEmpty_zmodLinearEquiv_kummerCoeff_zero :
+    IsEmpty (ZMod 0 ≃ₗ[ZMod 0] KummerCoeff K 0) := by
+  refine ⟨fun e ↦ ?_⟩
+  obtain ⟨m, hm, hm0⟩ : ∃ m : ℕ, 2 ≤ m ∧ (m : K) ≠ 0 := by
+    by_cases h2 : ((2 : ℕ) : K) = 0
+    · refine ⟨3, by norm_num, fun h3 ↦ one_ne_zero (α := K) ?_⟩
+      push_cast at h2 h3
+      linear_combination h3 - h2
+    · exact ⟨2, le_rfl, h2⟩
+  obtain ⟨z, hz⟩ := unitsCoeffPow_surjective K m hm0.isUnit (kummerCoeffIncl K 0 (e 1))
+  let y : KummerCoeff K 0 := Additive.ofMul ⟨z.toMul, by simp⟩
+  have hy : m • y = e 1 := kummerCoeffIncl_injective K 0 <| by
+    rw [map_nsmul, ← hz, unitsCoeffPow_eq_nsmul]
+    exact congrArg (m • ·) (Additive.toMul.injective (toMul_kummerCoeffIncl K 0 y))
+  have h1 : (m : ZMod 0) * e.symm y = 1 := by
+    rw [← nsmul_eq_mul]
+    exact (map_nsmul e.symm m y).symm.trans (by rw [hy, LinearEquiv.symm_apply_apply])
+  have := (Nat.coprime_zero_right m).1 ((ZMod.isUnit_iff_coprime m 0).1 (.of_mul_eq_one _ h1))
+  omega
 
 /-- **The Kummer sequence** `1 → μₙ → (Kˢ)ˣ → (Kˢ)ˣ → 1` of discrete `G_K`-modules, for `n`
 invertible in `K` (NSW (6.2.1)). It is the datum the long exact sequence of continuous cohomology
@@ -638,6 +638,29 @@ theorem _root_.IsPrimitiveRoot.coe_toMul_kummerCoeffTrivialization_intCast (k : 
   rw [IsPrimitiveRoot.kummerCoeffTrivialization, AddEquiv.coe_toLinearEquiv,
     IsPrimitiveRoot.coe_zmodEquivRootsOfUnity_apply_intCast]
   simp
+
+/-- The trivialization of `μₙ` attached to `ζ` sends the class of a natural number `k` to
+`ζ ^ k`. -/
+@[simp]
+theorem _root_.IsPrimitiveRoot.coe_toMul_kummerCoeffTrivialization_natCast (k : ℕ) :
+    (((hζ.kummerCoeffTrivialization (k : ZMod n)).toMul : (SeparableClosure K)ˣ) :
+      SeparableClosure K) = algebraMap K (SeparableClosure K) ζ ^ k := by
+  simpa using hζ.coe_toMul_kummerCoeffTrivialization_intCast k
+
+/-- The trivialization of `μₙ` attached to `ζ` sends `1` to `ζ`. -/
+@[simp]
+theorem _root_.IsPrimitiveRoot.coe_toMul_kummerCoeffTrivialization_one :
+    (((hζ.kummerCoeffTrivialization 1).toMul : (SeparableClosure K)ˣ) : SeparableClosure K) =
+      algebraMap K (SeparableClosure K) ζ := by
+  simpa using hζ.coe_toMul_kummerCoeffTrivialization_natCast 1
+
+/-- The inverse of the trivialization of `μₙ` attached to `ζ` sends `ζ ^ k` to the class of `k`. -/
+theorem _root_.IsPrimitiveRoot.kummerCoeffTrivialization_symm_apply_of_eq_zpow {x : KummerCoeff K n}
+    {k : ℤ} (hx : ((x.toMul : (SeparableClosure K)ˣ) : SeparableClosure K) =
+      algebraMap K (SeparableClosure K) ζ ^ k) :
+    hζ.kummerCoeffTrivialization.symm x = k := by
+  rw [LinearEquiv.symm_apply_eq]
+  exact KummerCoeff.ext (hx.trans (hζ.coe_toMul_kummerCoeffTrivialization_intCast k).symm)
 
 /-- For a unit `u` of `ℤ/n` represented by `k`, the trivialization of `μₙ` attached to `ζ ^ k` is
 `u` times the one attached to `ζ`. -/

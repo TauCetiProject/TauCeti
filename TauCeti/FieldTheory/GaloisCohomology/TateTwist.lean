@@ -9,20 +9,28 @@ public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 public import TauCeti.Algebra.Module.ZMod.SMulCommClass
 public import TauCeti.FieldTheory.GaloisCohomology.Coefficients
+public import TauCeti.LinearAlgebra.PiTensorProduct.ChangeScalars
 public import TauCeti.LinearAlgebra.TensorPower.ZPow.TensorPower
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coefficients.TensorPower
+import TauCeti.Algebra.Module.ZMod.Val
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
 # The finite Tate twists `ℤ/n(j)` of a field and their primitive-root bases
 
-For a field `K`, a natural number `n` and an integer `j`, the **finite Tate twist**
-`ℤ/n(j) = μₙ^{⊗j}` is `TauCeti.FiniteTateTwist K n j`, the integer tensor power over `ℤ/n`
-(`TauCeti.tensorZPow`) of the `n`-th roots of unity `μₙ = KummerCoeff K n` of a separable closure
-of `K`. It is a discrete module over the absolute Galois group `G_K`, which acts through the `j`-th
-power of the cyclotomic character modulo `n`, and it comes with the canonical identifications
-`ℤ/n(0) = ℤ/n`, `ℤ/n(1) = μₙ`, `ℤ/n(i) ⊗ ℤ/n(j) = ℤ/n(i + j)` and `ℤ/n(-j) = ℤ/n(j)^∨`, all of them
-equivariant.
+For a field `K`, a natural number `n` invertible in `K` and an integer `j`, the
+**finite Tate twist** `ℤ/n(j) = μₙ^{⊗j}` is `TauCeti.FiniteTateTwist K n j`, the integer tensor
+power over `ℤ/n` (`TauCeti.tensorZPow`) of the `n`-th roots of unity `μₙ = KummerCoeff K n` of a
+separable closure of `K`. It is a discrete module over the absolute Galois group `G_K`, which acts
+through the `j`-th power of the cyclotomic character modulo `n`, and it comes with the canonical
+identifications `ℤ/n(0) = ℤ/n`, `ℤ/n(1) = μₙ`, `ℤ/n(i) ⊗ ℤ/n(j) = ℤ/n(i + j)` and
+`ℤ/n(-j) = ℤ/n(j)^∨`, all of them equivariant.
+
+The definition makes sense for every `n`, but if `n` is zero in `K`, then `μₙ` is not free of rank
+one over `ℤ/n`, and `FiniteTateTwist K n j` is the zero module in every weight. The multiplication
+and the duality still hold in that case; the identifications in the weights `0` and `1`, the
+description of the action by the cyclotomic character and the comparison with `μₙ^{⊗h}` need `n` to
+be invertible in `K`.
 
 In general `ℤ/n(j)` has no preferred generator. A primitive `n`-th root of unity `ζ ∈ K` selects one
 in every weight at once: this file constructs the **primitive-root trivialization**
@@ -46,12 +54,13 @@ action on every `ℤ/n(j)` is then trivial.
 * `IsPrimitiveRoot.tateTwistIso`: the isomorphism of Galois modules `ℤ/n(i) ≅ ℤ/n(j)` selected by
   `ζ`.
 * `TauCeti.tensorPowerToTateTwist`, `TauCeti.tensorPowerTateTwistEquiv`: the comparison of `ℤ/n(h)`
-  with the coefficient module `μₙ^{⊗h}` of the Galois symbol, a tensor power over `ℤ`.
+  with the coefficient module `μₙ^{⊗h}` of the Galois symbol, a tensor power over `ℤ`, for `n`
+  invertible in `K`.
 
 ## Main results
 
 * `TauCeti.FiniteTateTwist.smul_eq_modularCyclotomicCharacter_zpow_smul`: the Galois action on
-  `ℤ/n(j)` is the `j`-th power of the cyclotomic character.
+  `ℤ/n(j)` is the `j`-th power of the cyclotomic character, for `n` invertible in `K`.
 * `IsPrimitiveRoot.smul_finiteTateTwist_eq_self`: the action is trivial when `ζ ∈ K`.
 * `IsPrimitiveRoot.tateTwistTrivialization_zero`, `IsPrimitiveRoot.tateTwistTrivialization_one`,
   `IsPrimitiveRoot.tateTwistTrivialization_natCast_one`,
@@ -60,7 +69,8 @@ action on every `ℤ/n(j)` is then trivial.
 * `IsPrimitiveRoot.dualEquiv_tateTwistTrivialization`: the bases in weights `-j` and `j` are dual.
 * `IsPrimitiveRoot.tateTwistTrivialization_pow_apply`,
   `IsPrimitiveRoot.tateTwistTrivialization_pow_symm_apply`: the root-change formulas.
-* `TauCeti.tensorPowerToTateTwist_bijective`: `μₙ^{⊗h} = ℤ/n(h)` for `h ≥ 1`.
+* `TauCeti.tensorPowerToTateTwist_bijective`: `μₙ^{⊗h} = ℤ/n(h)` for `h ≥ 1` and `n`
+  invertible in `K`.
 
 ## References
 
@@ -81,7 +91,10 @@ open tensorZPow
 variable (K : Type*) [Field K] (n : ℕ)
 
 /-- **The finite Tate twist `ℤ/n(j) = μₙ^{⊗j}`** of a field `K`, for an integer `j`: the integer
-tensor power over `ℤ/n` of the `n`-th roots of unity of a separable closure of `K`. -/
+tensor power over `ℤ/n` of the `n`-th roots of unity of a separable closure of `K`.
+
+This is the intended object when `n` is invertible in `K`. If `n` is zero in `K`, then `μₙ` is not
+free of rank one over `ℤ/n`, and this is the zero module for every `j`. -/
 abbrev FiniteTateTwist (j : ℤ) : Type _ := tensorZPow (ZMod n) (KummerCoeff K n) j
 
 variable {K n} {i j : ℤ}
@@ -141,7 +154,8 @@ instance : ContinuousSMul (AbsoluteGaloisGroup K) (FiniteTateTwist K n j) :=
         rw [one_smul, ← hy, smul_comm, MulAction.mem_stabilizer_iff.1 hg]
       rw [MulAction.mem_stabilizer_iff, smul_eq_zpow_smul h1, one_zpow, one_smul]
 
-/-- **`G_K` acts on `ℤ/n(j)` through the `j`-th power of the cyclotomic character** modulo `n`. -/
+/-- **`G_K` acts on `ℤ/n(j)` through the `j`-th power of the cyclotomic character** modulo `n`, for
+`n` invertible in `K`. -/
 theorem smul_eq_modularCyclotomicCharacter_zpow_smul [NeZero n] [NeZero (n : K)]
     (g : AbsoluteGaloisGroup K) (x : FiniteTateTwist K n j) :
     g • x = modularCyclotomicCharacter (SeparableClosure K)
@@ -151,9 +165,7 @@ theorem smul_eq_modularCyclotomicCharacter_zpow_smul [NeZero n] [NeZero (n : K)]
   have h := modularCyclotomicCharacter.spec (SeparableClosure K)
     (HasEnoughRootsOfUnity.natCard_rootsOfUnity (SeparableClosure K) n) g.toRingEquiv
     y.toMul.property
-  have hu (u : (ZMod n)ˣ) : u • y = (u : ZMod n).val • y := by
-    rw [Units.smul_def, ← Nat.cast_smul_eq_nsmul (ZMod n), ZMod.natCast_zmod_val]
-  rw [hu]
+  rw [Units.smul_def, ZMod.smul_eq_val_nsmul]
   simpa using h
 
 /-- `G_K` acts trivially on `ℤ/n(0)`. -/
@@ -178,8 +190,8 @@ theorem mul_smul_smul (g : AbsoluteGaloisGroup K) (x : FiniteTateTwist K n i)
 
 /-- The pairing `ℤ/n(-j) × ℤ/n(j) → ℤ/n` is Galois invariant. -/
 @[simp]
-theorem dualEquiv_smul_smul [NeZero (n : K)] (g : AbsoluteGaloisGroup K)
-    (x : FiniteTateTwist K n (-j)) (y : FiniteTateTwist K n j) :
+theorem dualEquiv_smul_smul (g : AbsoluteGaloisGroup K) (x : FiniteTateTwist K n (-j))
+    (y : FiniteTateTwist K n j) :
     dualEquiv (ZMod n) (KummerCoeff K n) j (g • x) (g • y) =
       dualEquiv (ZMod n) (KummerCoeff K n) j x y := by
   rw [smul_def, smul_def, dualEquiv_map_map]
@@ -264,10 +276,8 @@ theorem _root_.IsPrimitiveRoot.congr_tateTwistTrivialization_trans_mulEquiv (i j
 `τ_{ζ,1}(1) = ζ`. -/
 @[simp]
 theorem _root_.IsPrimitiveRoot.dualEquiv_tateTwistTrivialization (r s : ZMod n) :
-    haveI := hζ.neZero'
     dualEquiv (ZMod n) (KummerCoeff K n) j (hζ.tateTwistTrivialization (-j) r)
       (hζ.tateTwistTrivialization j s) = r * s :=
-  haveI := hζ.neZero'
   dualEquiv_trivialization _ r s
 
 /-- **In a natural weight `h`, `τ_{ζ,h}` sends `1` to the tensor power `ζ ⊗ ⋯ ⊗ ζ`.** -/
@@ -348,6 +358,7 @@ end PrimitiveRoot
 section TensorPower
 
 open DiagonalTensorPower
+open scoped TensorProduct
 
 variable [NeZero (n : K)] {h : ℕ}
 
@@ -359,8 +370,16 @@ tensor over `ℤ/n`. In degree `0` this is the reduction `ℤ → ℤ/n`; for `h
 def tensorPowerToTateTwist :
     DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h →+ FiniteTateTwist K n h :=
   ((tensorPowerEquiv (ZMod n) (KummerCoeff K n) h).toLinearMap.toAddMonoidHom.comp
-    (PiTensorProduct.lift ((PiTensorProduct.tprod (ZMod n)).restrictScalars ℤ)).toAddMonoidHom).comp
+    (PiTensorProduct.changeScalars ℤ (ZMod n) fun _ ↦ KummerCoeff K n).toAddMonoidHom).comp
       (DiagonalTensorPower.equiv _ _ h).symm.toAddMonoidHom
+
+/-- The map `μₙ^{⊗h} → ℤ/n(h)` is the change of scalars `PiTensorProduct.changeScalars` from `ℤ` to
+`ℤ/n` on the underlying tensor powers. -/
+theorem tensorPowerToTateTwist_equiv (t : ⨂[ℤ]^h (KummerCoeff K n)) :
+    tensorPowerToTateTwist K n h (DiagonalTensorPower.equiv _ _ h t) =
+      tensorPowerEquiv (ZMod n) (KummerCoeff K n) h
+        (PiTensorProduct.changeScalars ℤ (ZMod n) (fun _ ↦ KummerCoeff K n) t) := by
+  simp [tensorPowerToTateTwist]
 
 @[simp]
 theorem tensorPowerToTateTwist_tprod (x : Fin h → KummerCoeff K n) :
@@ -394,60 +413,25 @@ theorem val_tensorPowerToTateTwist_mulPairing {k : ℕ}
     (e : ZMod n ≃ₗ[ZMod n] KummerCoeff K n) :
     (tensorPowerToTateTwist K n (h + k) (mulPairing _ _ h k s t)).val e =
       (tensorPowerToTateTwist K n h s).val e * (tensorPowerToTateTwist K n k t).val e := by
-  let φ (m : ℕ) : DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) m →+ ZMod n :=
-    (trivialization e m).symm.toAddMonoidHom.comp (tensorPowerToTateTwist K n m)
-  have hφ (m : ℕ) (t) : φ m t = (tensorPowerToTateTwist K n m t).val e :=
-    trivialization_symm_apply _ _
-  have H : (mulPairing _ _ h k).compr₂ (φ (h + k)) =
-      (AddMonoidHom.mul.compl₂ (φ k)).comp (φ h) := by
-    ext x y
-    simp only [AddMonoidHom.compr₂_apply, mulPairing_tprod_tprod, AddMonoidHom.comp_apply,
-      AddMonoidHom.compl₂_apply, AddMonoidHom.mul_apply, hφ]
-    rw [val_tensorPowerToTateTwist_tprod, val_tensorPowerToTateTwist_tprod,
-      val_tensorPowerToTateTwist_tprod, Fin.prod_univ_add]
-    simp only [Fin.append_left, Fin.append_right]
-  simpa [hφ] using DFunLike.congr_fun (DFunLike.congr_fun H s) t
+  obtain ⟨s, rfl⟩ := (DiagonalTensorPower.equiv _ _ h).surjective s
+  obtain ⟨t, rfl⟩ := (DiagonalTensorPower.equiv _ _ k).surjective t
+  rw [mulPairing_equiv, tensorPowerToTateTwist_equiv, tensorPowerToTateTwist_equiv,
+    tensorPowerToTateTwist_equiv, TensorPower.changeScalars_mulEquiv, tensorPowerEquiv_mulEquiv]
 
-/-- For `h ≠ 0`, the map `μₙ^{⊗h} → ℤ/n(h)` is bijective: both sides are cyclic of order `n`,
-generated by the tensor power of a generator of `μₙ`. -/
+/-- For `h ≠ 0`, the map `μₙ^{⊗h} → ℤ/n(h)` is bijective: the tensor powers of a `ℤ/n`-module over
+`ℤ` and over `ℤ/n` agree (`PiTensorProduct.changeScalars_bijective`). -/
 theorem tensorPowerToTateTwist_bijective (hh : h ≠ 0) :
     Function.Bijective (tensorPowerToTateTwist K n h) := by
-  obtain ⟨e⟩ := (inferInstance : Nonempty (ZMod n ≃ₗ[ZMod n] KummerCoeff K n))
-  let t : DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h := tprod fun _ ↦ e 1
-  have ht (c : Fin h → ℤ) : tprod (fun i ↦ c i • e 1) = (∏ i, c i) • t := by
-    rw [← equiv_tprod, MultilinearMap.map_smul_univ, map_zsmul, equiv_tprod]
-    simp only [RingHom.id_apply, t]
-  -- the generator `t` is killed by `n`, as one of its factors is
-  have hn : n • t = 0 := by
-    have : NeZero h := ⟨hh⟩
-    have hc := ht (Pi.mulSingle 0 (n : ℤ))
-    rw [← equiv_tprod, MultilinearMap.map_coord_zero _ 0 (by simp), map_zero] at hc
-    simpa using hc.symm
-  let ψ : ZMod n →+ DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h :=
-    ZMod.lift n ⟨zmultiplesHom _ t, by simpa using hn⟩
-  have hψ (m : ℤ) : ψ m = m • t := by simp [ψ]
-  refine ⟨?_, fun y ↦ ?_⟩
-  · have H : (ψ.comp (trivialization e h).symm.toAddMonoidHom).comp (tensorPowerToTateTwist K n h) =
-        AddMonoidHom.id _ := by
-      ext x
-      choose c hc using fun i ↦ ZMod.intCast_surjective (e.symm (x i))
-      have hx : x = fun i ↦ c i • e 1 := funext fun i ↦ by
-        rw [← map_zsmul, zsmul_one, hc, LinearEquiv.apply_symm_apply]
-      have hv : (tensorPowerToTateTwist K n h (tprod x)).val e = ((∏ i, c i : ℤ) : ZMod n) := by
-        rw [val_tensorPowerToTateTwist_tprod, Int.cast_prod, Finset.prod_congr rfl fun i _ ↦ hc i]
-      calc ψ ((trivialization e h).symm (tensorPowerToTateTwist K n h (tprod x)))
-          = (∏ i, c i) • t := by rw [trivialization_symm_apply, hv, hψ]
-        _ = tprod x := by rw [← ht, ← hx]
-    exact (show Function.LeftInverse (ψ.comp (trivialization e h).symm.toAddMonoidHom) _ from
-      DFunLike.congr_fun H).injective
-  · obtain ⟨m, hm⟩ := ZMod.intCast_surjective (y.val e)
-    refine ⟨m • t, ext_of_apply_eq e ?_⟩
-    rw [map_zsmul, ← trivialization_symm_apply, map_zsmul, trivialization_symm_apply, ← hm]
-    simp [t]
+  have : NeZero h := ⟨hh⟩
+  have := Algebra.isEpi_of_surjective_algebraMap ℤ (ZMod n) (ZMod.ringHom_surjective _)
+  exact (tensorPowerEquiv (ZMod n) (KummerCoeff K n) h).bijective.comp
+    (PiTensorProduct.changeScalars_bijective.comp
+      (DiagonalTensorPower.equiv _ _ h).symm.bijective)
 
 variable (K n) in
-/-- **`μₙ^{⊗h} = ℤ/n(h)` for `h ≥ 1`**: the coefficient module of the Galois symbol in degree `h`,
-a tensor power over `ℤ`, is the finite Tate twist of weight `h`, a tensor power over `ℤ/n`. -/
+/-- **`μₙ^{⊗h} = ℤ/n(h)` for `h ≥ 1`** and `n` invertible in `K`: the coefficient module of the
+Galois symbol in degree `h`, a tensor power over `ℤ`, is the finite Tate twist of weight `h`, a
+tensor power over `ℤ/n`. -/
 def tensorPowerTateTwistEquiv (hh : h ≠ 0) :
     DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h ≃+ FiniteTateTwist K n h :=
   .ofBijective (tensorPowerToTateTwist K n h) (tensorPowerToTateTwist_bijective hh)

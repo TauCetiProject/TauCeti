@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.TensorPower.Basic
 public import TauCeti.LinearAlgebra.TensorPower.ZPow.Basic
 import Mathlib.RingTheory.PiTensorProduct
+import TauCeti.LinearAlgebra.TensorPower.Basic
 
 /-!
 # Integer tensor powers of a line as tensor powers of the line and of its dual
@@ -96,22 +97,25 @@ trivialization `e` of `L`. -/
 theorem tensorPowerEquiv_mulEquiv {k : ℕ} (s : ⨂[R]^h L) (t : ⨂[R]^k L) (e : R ≃ₗ[R] L) :
     (tensorPowerEquiv R L (h + k) (TensorPower.mulEquiv (s ⊗ₜ t))).val e =
       (tensorPowerEquiv R L h s).val e * (tensorPowerEquiv R L k t).val e := by
-  have hst : (trivialization e (h + k : ℕ)).symm.toLinearMap ∘ₗ
-        (TensorPower.mulEquiv ≪≫ₗ tensorPowerEquiv R L (h + k)).toLinearMap =
-      TensorProduct.lift ((LinearMap.mul R R).compl₁₂
-        ((trivialization e h).symm.toLinearMap ∘ₗ (tensorPowerEquiv R L h).toLinearMap)
-        ((trivialization e k).symm.toLinearMap ∘ₗ (tensorPowerEquiv R L k).toLinearMap)) := by
-    refine TensorProduct.ext (PiTensorProduct.ext (MultilinearMap.ext fun x ↦
-      PiTensorProduct.ext (MultilinearMap.ext fun y ↦ ?_)))
-    simp only [LinearMap.compMultilinearMap_apply, LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply,
-      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
-      TensorProduct.lift.tmul,
-      LinearMap.compl₁₂_apply, LinearMap.mul_apply', trivialization_symm_apply,
-      ← TensorPower.gMul_def, TensorPower.tprod_mul_tprod, tensorPowerEquiv_tprod,
-      Fin.prod_univ_add, Fin.append_left, Fin.append_right]
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
-    TensorProduct.lift.tmul, LinearMap.compl₁₂_apply, LinearMap.mul_apply',
-    trivialization_symm_apply] using LinearMap.congr_fun hst (s ⊗ₜ t)
+  simpa using TensorPower.apply_mulEquiv_eq_mul
+    (F := (tensorPowerEquiv R L h ≪≫ₗ (trivialization e h).symm).toLinearMap)
+    (G := (tensorPowerEquiv R L k ≪≫ₗ (trivialization e k).symm).toLinearMap)
+    (H := (tensorPowerEquiv R L (h + k) ≪≫ₗ (trivialization e (h + k : ℕ)).symm).toLinearMap)
+    (fun x y ↦ by simpa [Fin.prod_univ_add] using tensorPowerEquiv_tprod (Fin.append x y) e) s t
+
+/-- **The multiplication in negative weights is the concatenation of tensors of functionals**, read
+in every trivialization `e` of `L`. -/
+theorem dualTensorPowerEquiv_mulEquiv {k : ℕ} (s : ⨂[R]^h (Module.Dual R L))
+    (t : ⨂[R]^k (Module.Dual R L)) (e : R ≃ₗ[R] L) :
+    (dualTensorPowerEquiv R L (h + k) (TensorPower.mulEquiv (s ⊗ₜ t))).val e =
+      (dualTensorPowerEquiv R L h s).val e * (dualTensorPowerEquiv R L k t).val e := by
+  simpa using TensorPower.apply_mulEquiv_eq_mul
+    (F := (dualTensorPowerEquiv R L h ≪≫ₗ (trivialization e (-h)).symm).toLinearMap)
+    (G := (dualTensorPowerEquiv R L k ≪≫ₗ (trivialization e (-k)).symm).toLinearMap)
+    (H := (dualTensorPowerEquiv R L (h + k) ≪≫ₗ
+      (trivialization e (-(h + k : ℕ))).symm).toLinearMap)
+    (fun x y ↦ by
+      simpa [Fin.prod_univ_add] using dualTensorPowerEquiv_tprod (Fin.append x y) e) s t
 
 /-- The identification of `⨂[R]^h L` with `L^{⊗h}` is natural in linear equivalences. -/
 theorem map_tensorPowerEquiv {L' : Type*} [AddCommGroup L'] [Module R L']
@@ -120,6 +124,19 @@ theorem map_tensorPowerEquiv {L' : Type*} [AddCommGroup L'] [Module R L']
       tensorPowerEquiv R L' h (PiTensorProduct.map (fun _ ↦ φ.toLinearMap) t) := by
   have ht : (tensorPowerEquiv R L h ≪≫ₗ map h φ).toLinearMap =
       (tensorPowerEquiv R L' h).toLinearMap ∘ₗ PiTensorProduct.map fun _ ↦ φ.toLinearMap :=
+    PiTensorProduct.ext (MultilinearMap.ext fun x ↦ Subtype.ext (funext fun e ↦ by simp))
+  exact LinearMap.congr_fun ht t
+
+/-- The identification of `⨂[R]^h L^∨` with `L^{⊗(-h)}` is natural in linear equivalences `φ`, which
+act on functionals by composition with `φ⁻¹`. -/
+theorem map_dualTensorPowerEquiv {L' : Type*} [AddCommGroup L'] [Module R L']
+    [Nonempty (R ≃ₗ[R] L')] (φ : L ≃ₗ[R] L') (t : ⨂[R]^h (Module.Dual R L)) :
+    map (-h) φ (dualTensorPowerEquiv R L h t) =
+      dualTensorPowerEquiv R L' h
+        (PiTensorProduct.map (fun _ ↦ φ.symm.toLinearMap.dualMap) t) := by
+  have ht : (dualTensorPowerEquiv R L h ≪≫ₗ map (-h) φ).toLinearMap =
+      (dualTensorPowerEquiv R L' h).toLinearMap ∘ₗ
+        PiTensorProduct.map fun _ ↦ φ.symm.toLinearMap.dualMap :=
     PiTensorProduct.ext (MultilinearMap.ext fun x ↦ Subtype.ext (funext fun e ↦ by simp))
   exact LinearMap.congr_fun ht t
 
