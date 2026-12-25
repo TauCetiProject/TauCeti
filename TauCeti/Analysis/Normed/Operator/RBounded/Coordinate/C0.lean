@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Operator.RBounded.Coordinate
+public import TauCeti.Analysis.Normed.Operator.RBounded.Coordinate.Basic
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
+import TauCeti.Analysis.Normed.Operator.RBounded.Algebra
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.ExtendByZero
-import TauCeti.Probability.RandomSums.Norm.Map
 import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 
@@ -19,11 +19,14 @@ For a discrete index type `ι`, the space `C₀(ι, 𝕜)` is the supremum-norm 
 families vanishing at infinity. The second-moment family bound of its weighted coordinate
 functionals is the extended Euclidean norm of the weights, for uniform signs or phases.
 In particular the bound is finite exactly when the weights are square summable, and all
-unweighted coordinate functionals on an infinite index set form an unbounded family.
+unweighted coordinate functionals on an infinite index set form an unbounded family. For every
+centered law with finite second moment, such as a Gaussian law, the extended Euclidean norm of the
+weights is still an upper bound, on any topological index space.
 
-Finite coordinate restrictions are contractions, and the coordinate vectors give the sharp
-lower bound. Taking the supremum over finite subsets includes arbitrary repetitions in tests
-and requires no countability assumption on the index type.
+Restriction to finitely many coordinates and extension by zero are contractions, so the finite
+families have the bounds of the coordinate functionals on finite supremum spaces. Taking the
+supremum over finite subsets includes arbitrary repetitions in tests and requires no countability
+assumption on the index type.
 
 ## References
 
@@ -51,79 +54,46 @@ theorem familyBound_image_smul_evalCLM_le (hν : MemLp id 2 ν) (h0 : ∫ z, z �
     (s : Finset ι) (c : ι → 𝕜) :
     familyBound ν 2 2 ((fun i ↦ c i • evalCLM (β := 𝕜) 𝕜 i) '' (s : Set ι)) ≤
       ENNReal.ofReal ‖WithLp.toLp 2 (fun i : s ↦ c i)‖ := by
-  classical
-  let R : C₀(ι, 𝕜) →ₗ[𝕜] (s → 𝕜) := LinearMap.pi fun i ↦ (evalCLM (β := 𝕜) 𝕜 (i : ι)).toLinearMap
-  have hR (x : C₀(ι, 𝕜)) : ‖R x‖ ≤ 1 * ‖x‖ := by
-    rw [one_mul]
-    refine (pi_norm_le_iff_of_nonneg (norm_nonneg x)).2 fun i ↦ ?_
-    simpa only [R, LinearMap.pi_apply, ContinuousLinearMap.coe_coe, evalCLM_apply] using
-      norm_coe_le_norm x i
-  have hB := familyBound_range_smul_proj_le hν h0 (fun i : s ↦ c i)
-  refine familyBound_le_of_forall fun k T hT x ↦ ?_
-  choose σ hσ hTσ using hT
-  let τ : Fin k → s := fun j ↦ ⟨σ j, hσ j⟩
-  have h := lawNorm_le_familyBound_mul (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hB)
-    (T := fun j ↦ c (τ j) • ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : s ↦ 𝕜) (τ j))
-    (fun j ↦ mem_range_self (τ j)) (hν.lawNorm_ne_top (fun j ↦ R (x j)))
-  have hout : (fun j ↦ (c (τ j) • ContinuousLinearMap.proj (R := 𝕜)
-      (φ := fun _ : s ↦ 𝕜) (τ j)) (R (x j))) = fun j ↦ T j (x j) := by
-    ext j
-    simp [R, τ, ← hTσ j, evalCLM_apply]
-  rw [hout] at h
-  exact h.trans (mul_le_mul' hB (by simpa using R.lawNorm_comp_le (ν := ν) (s := 2) hR x))
+  let R : C₀(ι, 𝕜) →L[𝕜] (s → 𝕜) := ContinuousLinearMap.pi fun i ↦ evalCLM (β := 𝕜) 𝕜 (i : ι)
+  have hR : ‖R‖ₑ ≤ 1 := R.opENorm_le_bound fun x ↦ by
+    rw [one_mul, eNorm_le_iff_norm_le, pi_norm_le_iff_of_nonneg (norm_nonneg x)]
+    exact fun i ↦ by simpa [R] using norm_coe_le_norm x (i : ι)
+  calc
+    _ ≤ familyBound ν 2 2 ((fun T ↦ T ∘L R) '' range fun i : s ↦
+        c i • ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : s ↦ 𝕜) i) := by
+      refine familyBound_mono ?_
+      rintro _ ⟨i, hi, rfl⟩
+      exact ⟨_, ⟨⟨i, hi⟩, rfl⟩, by ext x; simp [R]⟩
+    _ ≤ _ := (familyBound_image_comp_right_le R).trans (mul_le_mul' hR le_rfl)
+    _ ≤ _ := by simpa using familyBound_range_smul_proj_le hν h0 (fun i : s ↦ c i)
 
-/-- The weighted coordinate functionals on any finite subset of c₀ have unit-law bound equal
-to the Euclidean norm of their weights. -/
+/-- For a unit law, the weighted coordinate functionals on c₀ indexed by a finite set `s` of
+coordinates have second-moment family bound equal to the Euclidean norm of the weights on `s`. -/
 theorem familyBound_image_smul_evalCLM (hu : IsUnitLaw ν) (s : Finset ι) (c : ι → 𝕜) :
     familyBound ν 2 2 ((fun i ↦ c i • evalCLM (β := 𝕜) 𝕜 i) '' (s : Set ι)) =
       ENNReal.ofReal ‖WithLp.toLp 2 (fun i : s ↦ c i)‖ := by
-  classical
-  have hB := familyBound_image_smul_evalCLM_le (hu.memLp_id 2) hu.integral_id s c
-  refine hB.antisymm ?_
-  have hC := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hB
+  refine (familyBound_image_smul_evalCLM_le (hu.memLp_id 2) hu.integral_id s c).antisymm ?_
   let E : (s → 𝕜) →ₗᵢ[𝕜] C₀(ι, 𝕜) :=
     (extendZeroₗᵢ 𝕜 (isOpen_discrete (s : Set ι)).isOpenEmbedding_subtypeVal).comp
       (equivFunOnFintype 𝕜 𝕜).symm.toLinearIsometry
-  have hE (x : s → 𝕜) (i : s) : E x i = x i := by simp [E]
+  have hE : ‖E.toContinuousLinearMap‖ₑ ≤ 1 :=
+    E.toContinuousLinearMap.opENorm_le_bound fun x ↦ by simp
   rw [← familyBound_range_smul_proj hu (fun i : s ↦ c i)]
-  refine familyBound_le_of_forall fun k T hT x ↦ ?_
-  choose σ hσ using hT
-  have hmem (j) : c (σ j) • evalCLM (β := 𝕜) 𝕜 (σ j : ι) ∈
-      (fun i ↦ c i • evalCLM (β := 𝕜) 𝕜 i) '' (s : Set ι) := ⟨σ j, (σ j).property, rfl⟩
-  have h := lawNorm_le_familyBound_mul hC hmem
-    ((hu.memLp_id 2).lawNorm_ne_top (fun j ↦ E (x j)))
-  rw [E.lawNorm_comp] at h
-  have hout : (fun j ↦ (c (σ j) • evalCLM (β := 𝕜) 𝕜 (σ j : ι)) (E (x j))) =
-      fun j ↦ T j (x j) := by
-    ext j
-    simp [← hσ j, hE, evalCLM_apply]
-  rwa [hout] at h
+  calc
+    _ ≤ familyBound ν 2 2 ((fun T ↦ T ∘L E.toContinuousLinearMap) ''
+        ((fun i ↦ c i • evalCLM (β := 𝕜) 𝕜 i) '' (s : Set ι))) := by
+      refine familyBound_mono ?_
+      rintro _ ⟨i, rfl⟩
+      exact ⟨_, ⟨i, i.property, rfl⟩, by ext x; simp [E]⟩
+    _ ≤ _ := (familyBound_image_comp_right_le _).trans (mul_le_mul' hE le_rfl)
+    _ = _ := one_mul _
 
-/-- The bound of an arbitrary weighted coordinate family on c₀ is the supremum of the
-Euclidean norms of its finite weight restrictions. -/
-theorem familyBound_range_smul_evalCLM_eq_iSup (hu : IsUnitLaw ν) (c : ι → 𝕜) :
-    familyBound ν 2 2 (range fun i ↦ c i • evalCLM (β := 𝕜) 𝕜 i) =
-      ⨆ s : Finset ι, ENNReal.ofReal ‖WithLp.toLp 2 (fun i : s ↦ c i)‖ := by
-  classical
-  refine le_antisymm ?_ (iSup_le fun s ↦ ?_)
-  · rw [familyBound_def]
-    refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
-    choose σ hσ using hT
-    let s : Finset ι := Finset.univ.image σ
-    have hTs (j) : T j ∈ (fun i ↦ c i • evalCLM (β := 𝕜) 𝕜 i) '' (s : Set ι) :=
-      ⟨σ j, Finset.mem_image_of_mem σ (Finset.mem_univ j), hσ j⟩
-    exact (div_le_familyBound hTs x).trans ((familyBound_image_smul_evalCLM hu s c).le.trans
-      (le_iSup (fun s : Finset ι ↦ ENNReal.ofReal ‖WithLp.toLp 2 (fun i : s ↦ c i)‖) s))
-  · rw [← familyBound_image_smul_evalCLM hu s c]
-    exact familyBound_mono (image_subset_range _ _)
-
-/-- The exact extended Euclidean formula for the unit-law bound of weighted coordinate
-functionals on c₀. It includes infinite bounds and arbitrary discrete index types. -/
-theorem familyBound_range_smul_evalCLM (hu : IsUnitLaw ν) (c : ι → 𝕜) :
-    familyBound ν 2 2 (range fun i ↦ c i • evalCLM (β := 𝕜) 𝕜 i) =
+/-- The supremum of the Euclidean norms of the finite restrictions of a scalar family is its
+extended Euclidean norm. -/
+private theorem iSup_ofReal_norm_toLp_restrict {κ : Type*} (c : κ → 𝕜) :
+    ⨆ s : Finset κ, ENNReal.ofReal ‖WithLp.toLp 2 (fun i : s ↦ c i)‖ =
       (∑' i, ‖c i‖ₑ ^ 2) ^ (1 / 2 : ℝ) := by
-  rw [familyBound_range_smul_evalCLM_eq_iSup hu, tsum_eq_iSup_sum,
-    ENNReal.iSup_rpow_of_pos (by norm_num)]
+  rw [tsum_eq_iSup_sum, ENNReal.iSup_rpow_of_pos (by norm_num)]
   congr 1
   funext s
   rw [PiLp.norm_eq_of_L2, Real.sqrt_eq_rpow,
@@ -132,6 +102,31 @@ theorem familyBound_range_smul_evalCLM (hu : IsUnitLaw ν) (c : ι → 𝕜) :
   rw [ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ sq_nonneg _)]
   simp only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
   exact Finset.sum_coe_sort s (fun i ↦ ‖c i‖ₑ ^ 2)
+
+/-- The bound of an arbitrary weighted coordinate family on c₀ is the supremum of the
+Euclidean norms of its finite weight restrictions. -/
+theorem familyBound_range_smul_evalCLM_eq_iSup (hu : IsUnitLaw ν) (c : ι → 𝕜) :
+    familyBound ν 2 2 (range fun i ↦ c i • evalCLM (β := 𝕜) 𝕜 i) =
+      ⨆ s : Finset ι, ENNReal.ofReal ‖WithLp.toLp 2 (fun i : s ↦ c i)‖ := by
+  simp_rw [familyBound_range_eq_iSup_finset, familyBound_image_smul_evalCLM hu]
+
+omit [DiscreteTopology ι] in
+/-- Weighted point evaluations on functions vanishing at infinity satisfy the extended Euclidean
+upper bound for every centered coefficient law with finite second moment, on any topological
+index space. The bound may be infinite. -/
+theorem familyBound_range_smul_evalCLM_le (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0)
+    (c : ι → 𝕜) :
+    familyBound ν 2 2 (range fun i ↦ c i • evalCLM (β := 𝕜) 𝕜 i) ≤
+      (∑' i, ‖c i‖ₑ ^ 2) ^ (1 / 2 : ℝ) := by
+  rw [familyBound_range_eq_iSup_finset, ← iSup_ofReal_norm_toLp_restrict]
+  exact iSup_mono fun s ↦ familyBound_image_smul_evalCLM_le hν h0 s c
+
+/-- The exact extended Euclidean formula for the unit-law bound of weighted coordinate
+functionals on c₀. It includes infinite bounds and arbitrary discrete index types. -/
+theorem familyBound_range_smul_evalCLM (hu : IsUnitLaw ν) (c : ι → 𝕜) :
+    familyBound ν 2 2 (range fun i ↦ c i • evalCLM (β := 𝕜) 𝕜 i) =
+      (∑' i, ‖c i‖ₑ ^ 2) ^ (1 / 2 : ℝ) := by
+  rw [familyBound_range_smul_evalCLM_eq_iSup hu, iSup_ofReal_norm_toLp_restrict]
 
 /-- Weighted coordinate functionals on c₀ have finite unit-law bound exactly when their
 weights are square summable. -/
