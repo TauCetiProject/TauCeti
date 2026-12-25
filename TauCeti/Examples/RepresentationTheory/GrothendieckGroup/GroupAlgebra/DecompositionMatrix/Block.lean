@@ -35,11 +35,8 @@ theorem character_baseChange_standardRepresentation :
     ((standardRepresentation ℤ_[2] (Fin 3)).baseChange ℚ_[2]).character =
       (standardRepresentation ℚ_[2] (Fin 3)).character := by
   ext g
-  have h : ((standardRepresentation ℤ_[2] (Fin 3)).baseChange ℚ_[2]).character g =
-      algebraMap ℤ_[2] ℚ_[2] ((standardRepresentation ℤ_[2] (Fin 3)).character g) := by
-    rw [Representation.character, Representation.baseChange_apply, LinearMap.trace_baseChange,
-      Representation.character]
-  rw [h, char_standardRepresentation_fin_three, char_standardRepresentation_fin_three]
+  rw [Representation.character_baseChange_eq_algebraMap_trace, ← Representation.character,
+    char_standardRepresentation_fin_three, char_standardRepresentation_fin_three]
   split_ifs
   exacts [map_ofNat _ 2, map_zero _, by rw [map_neg, map_one]]
 
@@ -47,7 +44,7 @@ theorem character_baseChange_standardRepresentation :
 theorem character_baseChange_trivial :
     ((Representation.trivial ℤ_[2] S₃ ℤ_[2]).baseChange ℚ_[2]).character = fun _ ↦ 1 := by
   ext g
-  rw [Representation.character, Representation.baseChange_apply, LinearMap.trace_baseChange]
+  rw [Representation.character_baseChange_eq_algebraMap_trace]
   simp [Representation.isTrivial_def]
 
 /-- **Check.** No simple module over the residue field of `ℤ₂` has nonzero decomposition numbers at

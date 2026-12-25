@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Characters
+public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.SimpleModules
 public import TauCeti.RingTheory.CompositionSeries.Multiplicity
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.RepresentationTheory.AsAlgebraHom
-import TauCeti.RepresentationTheory.BaseChange
 import TauCeti.RingTheory.CompositionSeries.Annihilator
 import TauCeti.RingTheory.Idempotents.Module
 import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
@@ -55,9 +54,10 @@ completeness is needed, and `M` need not be finitely generated.
 * `TauCeti.IsIndecomposableModule.block_eq_of_jordanHolderMultiplicity_ne_zero`: the composition
   factors of `M` lie in the block of `M`.
 * `TauCeti.IsIndecomposableModule.block_baseChange`: scalar extension preserves the block.
-* `TauCeti.IsIndecomposableModule.character_mem_blockCharacters_iff` and
-  `TauCeti.IsIndecomposableModule.mk_mem_blockSimpleClasses_iff`: the fibres are `Irr(B)` and
-  `IBr(B)`.
+* `TauCeti.IsIndecomposableModule.mk_mem_blockSimpleClasses_iff`: the fibres on the simple modules
+  are the `IBr(B)`. The analogue for `Irr(B)` is
+  `TauCeti.IsIndecomposableModule.character_mem_blockCharacters_iff`, in
+  `TauCeti.RepresentationTheory.GroupAlgebra.Block.Characters`.
 
 ## References
 
@@ -182,15 +182,30 @@ theorem block_eq_iff_asAlgebraHom_eq_one {V : Type*} [AddCommGroup V] [Module A 
     hρ.block O = b ↔ ρ.asAlgebraHom (mapRingHom G (algebraMap O A) (b.val : O[G])) = 1 := by
   rw [block_eq_iff, ρ.asAlgebraHom_eq_one_iff_forall_smul_eq_self]
 
+/-- The block of a representation acts on it as the identity operator. -/
+@[simp]
+theorem asAlgebraHom_block {V : Type*} [AddCommGroup V] [Module A V] {ρ : Representation A G V}
+    (hρ : IsIndecomposableModule A[G] ρ.asModule) :
+    ρ.asAlgebraHom (mapRingHom G (algebraMap O A) ((hρ.block O).val : O[G])) = 1 :=
+  hρ.block_eq_iff_asAlgebraHom_eq_one.1 rfl
+
+/-- The block of a representation over `O` acts on it as the identity operator. This is
+`asAlgebraHom_block` for `A = O`, without the identity map `O[G] → O[G]`. -/
+@[simp]
+theorem asAlgebraHom_block_self {L : Type*} [AddCommGroup L] [Module O L]
+    {ρ : Representation O G L} (hρ : IsIndecomposableModule O[G] ρ.asModule) :
+    ρ.asAlgebraHom ((hρ.block O).val : O[G]) = 1 := by
+  simpa only [Algebra.algebraMap_self, mapRingHom_id, RingHom.id_apply] using
+    hρ.asAlgebraHom_block (O := O)
+
 /-- The block of a representation over `O` acts as the identity on every scalar extension, which
 need not be indecomposable. -/
+@[simp]
 theorem block_smul_baseChange {L : Type*} [AddCommGroup L] [Module O L] {ρ : Representation O G L}
     (hρ : IsIndecomposableModule O[G] ρ.asModule) (m : (ρ.baseChange A).asModule) :
     mapRingHom G (algebraMap O A) ((hρ.block O).val : O[G]) • m = m := by
   refine (Representation.asAlgebraHom_eq_one_iff_forall_smul_eq_self _).1 ?_ m
-  have h : ρ.asAlgebraHom ((hρ.block O).val : O[G]) = 1 := by
-    simpa using (hρ.block_eq_iff_asAlgebraHom_eq_one (b := hρ.block O)).1 rfl
-  rw [Representation.asAlgebraHom_baseChange_mapRingHom, h]
+  rw [Representation.asAlgebraHom_baseChange_mapRingHom, hρ.asAlgebraHom_block_self]
   exact LinearMap.baseChange_id
 
 /-- **Scalar extension preserves the block.** If a representation over `O` and its scalar extension
@@ -203,16 +218,7 @@ theorem block_baseChange {L : Type*} [AddCommGroup L] [Module O L] {ρ : Represe
 
 end Representation
 
-/-! ### The characters and the simple modules of a block -/
-
-/-- **`Irr(B)` is the fibre over `B`** of the map sending an irreducible character to the block of a
-representation affording it. -/
-theorem character_mem_blockCharacters_iff {G K V : Type*} [Group G] [Finite G] [IsDomain O]
-    [Field K] [CharZero K] [Algebra O K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-    {ρ : Representation K G V} [ρ.IsIrreducible] (hρ : IsIndecomposableModule K[G] ρ.asModule)
-    {b : {b : Subalgebra.center O O[G] // IsBlockIdempotent b}} :
-    ρ.character ∈ blockCharacters K (b.val : O[G]) ↔ hρ.block O = b := by
-  rw [TauCeti.character_mem_blockCharacters_iff, block_eq_iff_asAlgebraHom_eq_one]
+/-! ### The simple modules of a block -/
 
 /-- **`IBr(B)` is the fibre over `B`** of the map sending a simple module over `k` to its block. -/
 theorem mk_mem_blockSimpleClasses_iff [IsDomain O] [Finite G] {k : Type*} [Field k] [Algebra O k]

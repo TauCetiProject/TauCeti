@@ -80,7 +80,7 @@ theorem reindex_blockDiagonal'_cartanMatrix
           (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).toSquareBlock
             (fun i ↦ IsSimpleModule.block O k G (S i)) b) =
       cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive :=
-  Matrix.reindex_blockDiagonal'_toSquareBlock _ fun _ _ ↦
+  Matrix.reindex_blockDiagonal'_toBlock_eq_iff.2 fun _ _ ↦
     cartanMatrix_apply_eq_zero_of_block_ne O P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive
       hcover
 

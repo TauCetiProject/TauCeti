@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMatrix.Basic
+public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Characters
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.IndecomposableModule
 public import TauCeti.Algebra.Module.ProjectiveCover.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Basic
 import TauCeti.LinearAlgebra.Matrix.Block
-import TauCeti.LinearAlgebra.Matrix.Block.Fiber
-import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.AsModule.Indecomposable
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMatrix.Reciprocity
 import TauCeti.RingTheory.CompositionSeries.Annihilator
@@ -63,29 +62,21 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] {G : Type*} [Monoid G] {κ ι 
   (ρ : ∀ c, Representation O G (L c)) (S : ι → Type*) [∀ i, AddCommGroup (S i)]
   [∀ i, Module (IsLocalRing.ResidueField O)[G] (S i)]
 
-variable {ρ S} in
-/-- **Elements of `O[G]` that act as the identity on a lattice** act as the identity on the modules
-with a nonzero decomposition number at it. -/
-theorem smul_eq_self_of_decompositionMatrix_ne_zero {c : κ} {i : ι}
-    (h : decompositionMatrix ρ S c i ≠ 0) {a : O[G]} (ha : (ρ c).asAlgebraHom a = 1) (s : S i) :
-    MonoidAlgebra.mapRingHom G (algebraMap O (IsLocalRing.ResidueField O)) a • s = s := by
-  rw [decompositionMatrix_apply, Nat.cast_ne_zero] at h
-  refine smul_eq_self_of_jordanHolderMultiplicity_ne_zero h
-    ((Representation.asAlgebraHom_eq_one_iff_forall_smul_eq_self _).1 ?_) s
-  rw [Representation.asAlgebraHom_baseChange_mapRingHom, ha]
-  exact LinearMap.baseChange_id
-
 variable [IsDomain O] [Finite G]
-  (hρ : ∀ c, IsIndecomposableModule O[G] (ρ c).asModule)
-  (hS : ∀ i, IsIndecomposableModule (IsLocalRing.ResidueField O)[G] (S i))
 
 /-- **Decomposition numbers vanish between different blocks** (Martínez, Theorem 2.2): `D c i = 0`
 unless the lattice `L c` and the `k[G]`-module `S i` lie in the same block of `O[G]`. -/
 theorem decompositionMatrix_apply_eq_zero_of_block_ne {c : κ} {i : ι}
-    (hci : (hρ c).block O ≠ (hS i).block O) : decompositionMatrix ρ S c i = 0 := by
+    (hc : IsIndecomposableModule O[G] (ρ c).asModule)
+    (hi : IsIndecomposableModule (IsLocalRing.ResidueField O)[G] (S i))
+    (hci : hc.block O ≠ hi.block O) : decompositionMatrix ρ S c i = 0 := by
   by_contra h
-  refine hci ((hS i).block_eq_iff.2 (smul_eq_self_of_decompositionMatrix_ne_zero h ?_)).symm
-  simpa using ((hρ c).block_eq_iff_asAlgebraHom_eq_one (b := (hρ c).block O)).1 rfl
+  rw [decompositionMatrix_apply, Nat.cast_eq_zero] at h
+  exact hci (hi.block_eq_iff.2
+    (smul_eq_self_of_jordanHolderMultiplicity_ne_zero h hc.block_smul_baseChange)).symm
+
+variable (hρ : ∀ c, IsIndecomposableModule O[G] (ρ c).asModule)
+  (hS : ∀ i, IsIndecomposableModule (IsLocalRing.ResidueField O)[G] (S i))
 
 /-- **The decomposition matrix is block diagonal**: it is the block diagonal matrix, indexed by the
 block idempotents `b` of `O[G]`, of its submatrices with rows the lattices in `b` and columns the
@@ -97,8 +88,8 @@ theorem reindex_blockDiagonal'_decompositionMatrix
         (Matrix.blockDiagonal' fun b ↦ (decompositionMatrix ρ S).toBlock
           (fun c ↦ (hρ c).block O = b) fun i ↦ (hS i).block O = b) =
       decompositionMatrix ρ S :=
-  Matrix.reindex_blockDiagonal'_toBlock_eq_iff.2 fun _ _ ↦
-    decompositionMatrix_apply_eq_zero_of_block_ne ρ S hρ hS
+  Matrix.reindex_blockDiagonal'_toBlock_eq_iff.2 fun c i ↦
+    decompositionMatrix_apply_eq_zero_of_block_ne ρ S (hρ c) (hS i)
 
 variable [Fintype κ]
 
@@ -110,9 +101,9 @@ theorem transpose_mul_decompositionMatrix_apply_eq_zero_of_block_ne {i j : ι}
   rw [Matrix.mul_apply]
   refine Finset.sum_eq_zero fun c _ ↦ ?_
   by_cases hc : (hρ c).block O = (hS i).block O
-  · rw [decompositionMatrix_apply_eq_zero_of_block_ne ρ S hρ hS fun h ↦ hij (hc.symm.trans h),
-      mul_zero]
-  · rw [Matrix.transpose_apply, decompositionMatrix_apply_eq_zero_of_block_ne ρ S hρ hS hc,
+  · rw [decompositionMatrix_apply_eq_zero_of_block_ne ρ S (hρ c) (hS j) fun h ↦
+      hij (hc.symm.trans h), mul_zero]
+  · rw [Matrix.transpose_apply, decompositionMatrix_apply_eq_zero_of_block_ne ρ S (hρ c) (hS i) hc,
       zero_mul]
 
 /-- **The diagonal block of `Dᵀ D` at a block `b` is `D_bᵀ D_b`**, for `D_b` the diagonal block of
@@ -128,7 +119,8 @@ theorem toSquareBlock_transpose_mul_decompositionMatrix
           fun i ↦ (hS i).block O = b :=
   Matrix.toBlock_mul_of_mul_eq_zero _ _ _ (fun c ↦ (hρ c).block O = b) _ fun i c _ hi hc _ ↦ by
     rw [Matrix.transpose_apply,
-      decompositionMatrix_apply_eq_zero_of_block_ne ρ S hρ hS fun h ↦ hc (h.trans hi), zero_mul]
+      decompositionMatrix_apply_eq_zero_of_block_ne ρ S (hρ c) (hS i) fun h ↦
+        hc (h.trans hi), zero_mul]
 
 end Block
 
@@ -156,9 +148,9 @@ theorem character_mem_blockCharacters_iff_of_decompositionMatrix_ne_zero
   have hX : IsIndecomposableModule (IsLocalRing.ResidueField O)[G]
       (Representation.asModule (X i).ρ) :=
     IsSimpleModule.isIndecomposableModule
-  have hLX : hX.block O = hL.block O :=
-    hX.block_eq_iff.2 <| smul_eq_self_of_decompositionMatrix_ne_zero h <| by
-      simpa using (hL.block_eq_iff_asAlgebraHom_eq_one (b := hL.block O)).1 rfl
+  have hLX : hL.block O = hX.block O :=
+    not_imp_comm.1 (decompositionMatrix_apply_eq_zero_of_block_ne ρ
+      (fun i ↦ Representation.asModule (X i).ρ) hL hX) h
   rw [hK.character_mem_blockCharacters_iff (b := ⟨b, hb⟩),
     hX.mk_mem_blockSimpleClasses_iff (b := ⟨b, hb⟩), hL.block_baseChange hK, hLX]
 
