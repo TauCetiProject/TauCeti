@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Real.DiniDeriv
 public import TauCeti.Dynamics.Billiard.RotationNumber
-import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Real.MonotoneOfDini
 
 /-!
 # Invariant graphs of the billiard map are Lipschitz
@@ -34,10 +34,11 @@ image of a state `(s, ψ(s))` with `s > s'`, and the inverse map, which on the v
 is `w ↦ t(z, -w) - L`, is strictly increasing in `w`
 (`TauCeti.StrictConvexBilliardTable.IsInvariantGraph.nextTangential_lt_apply_nextParam`). So the
 right difference quotients of `ψ` at `x₀` are, along `z = t(s', v)` with `v ↑ ψ(s')`, larger than
-those of the image curve, which tend to `∂_v w / ∂_v t` at `(s', ψ(s'))`. This bounds the lower
-right Dini derivative of `ψ` from below; applied to the reversed graph `-ψ`, it bounds the upper
-right Dini derivative from above, and a continuous function with bounded right Dini derivatives is
-Lipschitz (`image_le_of_liminf_slope_right_le_deriv_boundary`).
+those of the image curve, which tend to `∂_v w / ∂_v t` at `(s', ψ(s'))`. This bounds the upper
+right Dini derivative of `ψ` from below
+(`TauCeti.StrictConvexBilliardTable.IsInvariantGraph.verticalImageSlope_le_upperRightDini`); applied
+to the reversed graph `-ψ`, it bounds the lower right Dini derivative from above, and a continuous
+function with these two bounds is Lipschitz (`TauCeti.Real.lipschitzWith_of_rightDini`).
 
 ## References
 
@@ -125,59 +126,22 @@ theorem nextTangential_lt_apply_nextParam (hχ : ContDiff ℝ 2 χ) {s' v : ℝ}
   linarith
 
 /-- **Lower bound on the right Dini derivative.** At the point `x₀ = t(s', ψ(s'))` of an invariant
-graph of a `C²` table, the right difference quotients of `ψ` exceed every `r` below the slope
-`∂_v w / ∂_v t` of the image of the vertical at `(s', ψ(s'))`, for points `z` arbitrarily close to
-`x₀` on the right. -/
-theorem frequently_lt_slope (hχ : ContDiff ℝ 2 χ) (s' : ℝ) {r : ℝ}
-    (hr : r < χ.verticalImageSlope s' (ψ s')) :
-    ∃ᶠ z in 𝓝[>] (χ.graphLift ψ s'), r < slope ψ (χ.graphLift ψ s') z := by
-  rw [graphLift_def]
-  set v₀ := ψ s'
+graph of a `C²` table, the upper right Dini derivative of `ψ` is at least the slope
+`∂_v w / ∂_v t` of the image of the vertical at `(s', ψ(s'))`. -/
+theorem verticalImageSlope_le_upperRightDini (hχ : ContDiff ℝ 2 χ) (s' : ℝ) :
+    (χ.verticalImageSlope s' (ψ s') : EReal) ≤
+      TauCeti.Real.upperRightDini ψ (χ.graphLift ψ s') := by
   have hv₀ := h.mem_Ioo s'
-  set T := χ.nextParam s'
-  set W := χ.nextTangential s'
-  have hT := χ.hasDerivAt_nextParam (s := s') hv₀
-  have hT' : deriv T v₀ ≠ 0 := (χ.deriv_nextParam_neg hv₀).ne
-  rw [← hT.deriv] at hT
+  have hT := (χ.hasDerivAt_nextParam (s := s') hv₀).differentiableAt.hasDerivAt
   have hW := χ.hasDerivAt_nextTangential (s := s') hχ.contDiffAt hχ.contDiffAt hv₀
-  -- The difference quotients of the image curve tend to `∂_v w / ∂_v t`.
-  have hlim : Tendsto (fun v ↦ slope W v₀ v / slope T v₀ v) (𝓝[<] v₀)
-      (𝓝 (χ.verticalImageSlope s' v₀)) :=
-    ((hasDerivAt_iff_tendsto_slope.1 hW).mono_left (nhdsWithin_mono _ fun _ h ↦ ne_of_lt h)).div
-      ((hasDerivAt_iff_tendsto_slope.1 hT).mono_left (nhdsWithin_mono _ fun _ h ↦ ne_of_lt h)) hT'
-  -- Points `T v` with `v < v₀` lie to the right of `x₀ = T v₀`.
-  have hTlim : Tendsto T (𝓝[<] v₀) (𝓝[>] (T v₀)) :=
-    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-      (hT.continuousAt.tendsto.mono_left nhdsWithin_le_nhds) <| by
-        filter_upwards [Ioo_mem_nhdsLT hv₀.1] with v hv
-        exact χ.strictAntiOn_nextParam s' ⟨hv.1, hv.2.trans hv₀.2⟩ hv₀ hv.2
-  refine hTlim.frequently (Eventually.frequently ?_)
-  filter_upwards [hlim.eventually (lt_mem_nhds hr), Ioo_mem_nhdsLT hv₀.1] with v hv hv'
-  have hvI : v ∈ Ioo (-1) 1 := ⟨hv'.1, hv'.2.trans hv₀.2⟩
-  have hTv : T v₀ < T v := χ.strictAntiOn_nextParam s' hvI hv₀ hv'.2
-  have hgraph := h.nextTangential_lt_apply_nextParam hχ hvI hv'.2
-  have hx₀ : ψ (T v₀) = W v₀ := (h.nextTangential_eq s').symm
-  rw [slope_def_field, slope_def_field, div_div_div_cancel_right₀ (sub_ne_zero.2 hv'.2.ne)]
-    at hv
-  rw [slope_def_field, hx₀]
-  refine hv.trans ((div_lt_div_iff_of_pos_right (sub_pos.2 hTv)).2 ?_)
-  linarith
-
-/-- If the slopes of the images of the verticals along an invariant graph are at least `-K`, the
-graph drops by at most `K (b - a)` from `a` to `b ≥ a`. -/
-private theorem sub_le_mul_of_forall_le (hχ : ContDiff ℝ 2 χ) {K : ℝ}
-    (hK : ∀ s, -K ≤ χ.verticalImageSlope s (ψ s)) {a b : ℝ} (hab : a ≤ b) :
-    ψ a - ψ b ≤ K * (b - a) := by
-  have key := image_le_of_liminf_slope_right_le_deriv_boundary (f := -ψ) (a := a) (b := b)
-    h.continuous.neg.continuousOn (B := fun x ↦ -ψ a + K * (x - a)) (B' := fun _ ↦ K)
-    (by simp) (by fun_prop) (fun x _ ↦ ?_) (fun x _ r hr ↦ ?_) ⟨hab, le_rfl⟩
-  · simp only [Pi.neg_apply] at key
-    linarith
-  · simpa using ((hasDerivAt_id x).sub_const a |>.const_mul K |>.const_add (-ψ a)).hasDerivWithinAt
-  · obtain ⟨s', rfl⟩ := h.surjective_graphLift hχ x
-    refine (h.frequently_lt_slope hχ s' (r := -r) (by linarith [hK s'])).mono fun z hz ↦ ?_
-    simp only [slope_neg_fun, Pi.neg_apply]
-    linarith
+  rw [graphLift_def]
+  -- The points of the image curve with `v < ψ(s')` lie on the right of `x₀`, below the graph.
+  refine TauCeti.Real.div_le_upperRightDini_of_curve (l := 𝓝[<] (ψ s'))
+    (nhdsWithin_mono _ fun _ hv ↦ ne_of_lt hv) hT hW (χ.deriv_nextParam_neg hv₀).ne
+    (h.nextTangential_eq s').symm ?_ ?_ <;>
+    filter_upwards [Ioo_mem_nhdsLT hv₀.1] with v hv
+  · exact χ.strictAntiOn_nextParam s' ⟨hv.1, hv.2.trans hv₀.2⟩ hv₀ hv.2
+  · exact (h.nextTangential_lt_apply_nextParam hχ ⟨hv.1, hv.2.trans hv₀.2⟩ hv.2).le
 
 /-- **Invariant graphs are Lipschitz, with explicit constant.** An invariant graph `ψ` of a `C²`
 table is `K`-Lipschitz as soon as the slopes `∂_v w / ∂_v t` of the images of the verticals are at
@@ -188,18 +152,12 @@ theorem lipschitzWith_of_forall_le (hχ : ContDiff ℝ 2 χ) {K : ℝ≥0}
     (hK : ∀ s, -(K : ℝ) ≤ χ.verticalImageSlope s (ψ s))
     (hK' : ∀ s, -(K : ℝ) ≤ χ.verticalImageSlope s (-ψ s)) : LipschitzWith K ψ := by
   have hneg := h.neg hχ
-  have key {a b : ℝ} (hab : a ≤ b) : |ψ b - ψ a| ≤ K * (b - a) := by
-    have h₁ := h.sub_le_mul_of_forall_le hχ hK hab
-    have h₂ := hneg.sub_le_mul_of_forall_le hχ hK' hab
-    simp only [Pi.neg_apply] at h₂
-    exact abs_le.2 ⟨by linarith, by linarith⟩
-  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
-  rw [Real.dist_eq, Real.dist_eq]
-  rcases le_total x y with hxy | hxy
-  · rw [abs_sub_comm, abs_sub_comm x, abs_of_nonneg (sub_nonneg.2 hxy)]
-    exact key hxy
-  · rw [abs_of_nonneg (sub_nonneg.2 hxy)]
-    exact key hxy
+  refine TauCeti.Real.lipschitzWith_of_rightDini h.continuous (fun x ↦ ?_) fun x ↦ ?_
+  · obtain ⟨s, rfl⟩ := h.surjective_graphLift hχ x
+    exact (EReal.coe_le_coe_iff.2 (hK s)).trans (h.verticalImageSlope_le_upperRightDini hχ s)
+  · obtain ⟨s, rfl⟩ := hneg.surjective_graphLift hχ x
+    have := (EReal.coe_le_coe_iff.2 (hK' s)).trans (hneg.verticalImageSlope_le_upperRightDini hχ s)
+    rwa [TauCeti.Real.upperRightDini_neg, EReal.coe_neg, EReal.neg_le_neg_iff] at this
 
 /-- **Invariant graphs are Lipschitz.** Every invariant graph of a `C²` table is Lipschitz: the
 slopes of the images of the verticals are continuous and `L`-periodic along the graph and along
