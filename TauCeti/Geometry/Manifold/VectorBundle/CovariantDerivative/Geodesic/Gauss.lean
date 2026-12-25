@@ -24,7 +24,9 @@ for every `v` in the domain of `exp_p` and every `w ∈ T_p M`.
 
 On a normal neighbourhood `exp_p '' U` of `p` consider the function `q (exp_p v) = g_p(v, v)`, the
 *normal quadratic function*, and the position vector field `P (exp_p v) = γ_v'(1)`. Then
-`q = g(P, P)`, and the Gauss lemma becomes `dq = 2 g(P, ·)`, that is, `grad q = 2 P`.
+`q = g(P, P)`. At the points `exp_p v` at which `d(exp_p)_v` is invertible, the Gauss lemma becomes
+`dq = 2 g(P, ·)`, that is, `grad q = 2 P`. A normal domain need not have invertible differentials
+throughout, but those given by `CovariantDerivative.exists_isNormalDomain_subset` do.
 
 The proof of the Gauss lemma uses the radial variation `F u t = exp_p (t (v + u w))` with variation
 field `V`. Its curves are geodesics, so `g(∂_t F, ∂_t F) = g_p(v + u w, v + u w)`; differentiating
@@ -42,8 +44,9 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `IsMetricCompatible.apply_curveVelocity_maximalGeodesic_self`: `g(γ_v', γ_v') = g_p(v, v)`.
 * `IsLeviCivitaConnection.apply_mfderivExp_radial`: **the Gauss lemma.**
 * `IsLeviCivitaConnection.normalQuadratic_eq_apply_positionField`: `q = g(P, P)`.
-* `IsLeviCivitaConnection.mvfderiv_normalQuadratic`: **`dq = 2 g(P, ·)`** on a normal neighbourhood.
-* `IsLeviCivitaConnection.gradient_normalQuadratic`: `grad q = 2 P`.
+* `IsLeviCivitaConnection.mvfderiv_normalQuadratic`: **`dq = 2 g(P, ·)`** at the points
+  `exp_p v` of a normal neighbourhood at which `d(exp_p)_v` is invertible.
+* `IsLeviCivitaConnection.gradient_normalQuadratic`: `grad q = 2 P` at the same points.
 
 ## References
 

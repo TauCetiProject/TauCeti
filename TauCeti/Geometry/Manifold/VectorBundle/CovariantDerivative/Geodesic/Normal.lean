@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Exponential.Differential
+import TauCeti.Topology.Maps.IsInducing
 
 /-!
 # Normal domains of a connection
@@ -198,34 +199,15 @@ theorem log_eq_of_subset (h : cov.IsNormalDomain p U) (hVU : V ⊆ U) (hx : x �
 
 /-- **The logarithm is continuous** on the normal neighbourhood. -/
 theorem continuousOn_log (h : cov.IsNormalDomain p U) :
-    ContinuousOn (cov.log p U) (cov.exp p '' U) := by
-  rintro _ ⟨v, hv, rfl⟩
-  refine ContinuousAt.continuousWithinAt fun W hW ↦ ?_
-  rw [h.log_exp hv] at hW
-  obtain ⟨O, hOW, hO, hvO⟩ := mem_nhds_iff.1 (Filter.inter_mem hW (h.isOpen.mem_nhds hv))
-  refine Filter.mem_map.2 (Filter.mem_of_superset
-    ((h.isOpen_image_of_subset hO (hOW.trans inter_subset_right)).mem_nhds
-      (mem_image_of_mem _ hvO)) ?_)
-  rintro _ ⟨w, hw, rfl⟩
-  rw [mem_preimage, h.log_exp (hOW hw).2]
-  exact (hOW hw).1
+    ContinuousOn (cov.log p U) (cov.exp p '' U) :=
+  h.isOpenEmbedding_domRestrict.isInducing.continuousOn_invFunOn
 
 /-- **The exponential homeomorphism** of a normal domain `U`: the exponential map and the logarithm
 as an open partial homeomorphism from `U` onto the normal neighbourhood `exp_p '' U`. -/
 def toOpenPartialHomeomorph (h : cov.IsNormalDomain p U) :
-    OpenPartialHomeomorph (TangentSpace I p) M where
-  toFun := cov.exp p
-  invFun := cov.log p U
-  source := U
-  target := cov.exp p '' U
-  map_source' _ := mem_image_of_mem _
-  map_target' _ := log_mem
-  left_inv' _ := h.log_exp
-  right_inv' _ := CovariantDerivative.exp_log
-  open_source := h.isOpen
-  open_target := h.isOpen_image
-  continuousOn_toFun := h.continuousOn_exp
-  continuousOn_invFun := h.continuousOn_log
+    OpenPartialHomeomorph (TangentSpace I p) M :=
+  .ofContinuousOpenRestrict (h.injOn.toPartialEquiv (cov.exp p) U) h.continuousOn_exp
+    h.isOpenEmbedding_domRestrict.isOpenMap h.isOpen
 
 /-- The source of the exponential homeomorphism is the normal domain. -/
 @[simp]
