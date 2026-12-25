@@ -8,30 +8,23 @@ module
 public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.Algebra.Homology.Ext.Total
 import TauCeti.Algebra.Homology.Ext.Anticomm
+import TauCeti.Algebra.Homology.Ext.Efface
 
 /-!
 # Sign commutation for `Ext` connecting classes of a short exact sequence of functors
 
-Combining dimension-shifting induction (`CategoryTheory.Abelian.Ext.induction_of_enoughInjectives`
-and `CategoryTheory.Abelian.Ext.induction_of_enoughProjectives`) with 3 × 3 anticommutativity
-(`CategoryTheory.ShortComplex.ShortExact.extClass_anticomm`) gives the sign commutation rule for
-an objectwise short exact sequence of functors `S : ShortComplex (𝒜 ⥤ ℬ)` (with `S.X₁`, `S.X₃`
-exact): for `x ∈ Extᵃ(X, Y)`, `S.X₃(x)` followed by `(hS Y).extClass` equals `(-1)^a` times
-`(hS X).extClass` followed by `S.X₁(x)`, both in `Ext` and in `TotalExt`.
+Combining dimension shifting along the effacement of positive `Ext` classes
+(`CategoryTheory.Abelian.Ext.exists_mono_comp_mk₀_eq_zero`) with 3 × 3 anticommutativity
+(`CategoryTheory.ShortComplex.ShortExact.extClass_anticomm`) gives, in any abelian category, the
+sign commutation rule for an objectwise short exact sequence of functors
+`S : ShortComplex (𝒜 ⥤ ℬ)` (with `S.X₁`, `S.X₃` exact): for `x ∈ Extᵃ(X, Y)`, `S.X₃(x)` followed by
+`(hS Y).extClass` equals `(-1)^a` times `(hS X).extClass` followed by `S.X₁(x)`, both in `Ext` and
+in `TotalExt`.
 
 ## Main results
 
-* `CategoryTheory.Abelian.Ext.extClass_sign_comm_mk₀`: degree-zero base case for `Ext.mk₀ f`.
-* `CategoryTheory.Abelian.Ext.extClass_sign_comm_extClass`,
-  `CategoryTheory.Abelian.Ext.extClass_sign_comm_comp`: the connecting class of a short exact
-  sequence of `𝒜` commutes with sign `-1`, and sign commutation is multiplicative under Yoneda
-  products.
-* `CategoryTheory.Abelian.Ext.extClass_sign_comm_of_enoughInjectives`,
-  `CategoryTheory.Abelian.Ext.extClass_sign_comm_of_enoughProjectives`: sign commutation in `Ext`.
-* `CategoryTheory.Abelian.TotalExt.extClass_sign_comm_of_ext`,
-  `CategoryTheory.Abelian.TotalExt.extClass_sign_comm_of_enoughInjectives`,
-  `CategoryTheory.Abelian.TotalExt.extClass_sign_comm_of_enoughProjectives`: corresponding sign
-  commutation formulas in `TotalExt`.
+* `CategoryTheory.Abelian.Ext.extClass_sign_comm`: sign commutation in `Ext`.
+* `CategoryTheory.Abelian.TotalExt.extClass_sign_comm`: sign commutation in `TotalExt`.
 * `CategoryTheory.Abelian.TotalExt.comp_degreeTwo_comm`: naturality of a degree-two `Ext` family
   factored through two objectwise short exact sequences of functors and a natural transformation
   with respect to `TotalExt` classes from `𝒜` mapped along `F₄` and `G`.
@@ -61,7 +54,7 @@ variable {𝒜 : Type u₁} [Category.{v₁} 𝒜] [Abelian 𝒜] [HasExt.{w} �
 
 /-- Degree-zero sign commutation: naturality of the connecting classes `(hS _).extClass` along a
 morphism `f : X ⟶ Y`. -/
-theorem Ext.extClass_sign_comm_mk₀ {X Y : 𝒜} (f : X ⟶ Y) :
+private theorem Ext.extClass_sign_comm_mk₀ {X Y : 𝒜} (f : X ⟶ Y) :
     ((Ext.mk₀ f).mapExactFunctor S.X₃).comp (hS Y).extClass (zero_add 1) =
       (hS X).extClass.comp ((Ext.mk₀ f).mapExactFunctor S.X₁) (add_zero 1) := by
   rw [Ext.mapExactFunctor_mk₀, Ext.mapExactFunctor_mk₀]
@@ -69,7 +62,7 @@ theorem Ext.extClass_sign_comm_mk₀ {X Y : 𝒜} (f : X ⟶ Y) :
 
 /-- Degree-one sign commutation: the connecting class of a short exact sequence `T` of `𝒜`
 anticommutes with the connecting classes `(hS _).extClass`. -/
-theorem Ext.extClass_sign_comm_extClass {T : ShortComplex 𝒜} (hT : T.ShortExact) :
+private theorem Ext.extClass_sign_comm_extClass {T : ShortComplex 𝒜} (hT : T.ShortExact) :
     (hT.extClass.mapExactFunctor S.X₃).comp (hS T.X₁).extClass rfl =
       (-1 : ℤ) ^ 1 • (hS T.X₃).extClass.comp (hT.extClass.mapExactFunctor S.X₁) (add_comm 1 1) := by
   rw [Ext.mapExactFunctor_extClass, Ext.mapExactFunctor_extClass, hT.extClass_anticomm S hS,
@@ -78,7 +71,7 @@ theorem Ext.extClass_sign_comm_extClass {T : ShortComplex 𝒜} (hT : T.ShortExa
 /-- Sign commutation is multiplicative: if `x ∈ Extᵃ(X, Y)` and `x' ∈ Extᵃ'(Y, Z)` commute with the
 connecting classes `(hS _).extClass` up to the signs `(-1)^a` and `(-1)^a'`, then their Yoneda
 product commutes with them up to `(-1)^(a + a')`. -/
-theorem Ext.extClass_sign_comm_comp {X Y Z : 𝒜} {a a' b : ℕ} (x : Ext.{w} X Y a)
+private theorem Ext.extClass_sign_comm_comp {X Y Z : 𝒜} {a a' b : ℕ} (x : Ext.{w} X Y a)
     (x' : Ext.{w} Y Z a') (h : a + a' = b)
     (hx : (x.mapExactFunctor S.X₃).comp (hS Y).extClass rfl =
       (-1 : ℤ) ^ a • (hS X).extClass.comp (x.mapExactFunctor S.X₁) (add_comm 1 a))
@@ -90,63 +83,44 @@ theorem Ext.extClass_sign_comm_comp {X Y Z : 𝒜} {a a' b : ℕ} (x : Ext.{w} X
     hx', Ext.comp_zsmul, ← Ext.comp_assoc _ _ _ rfl (add_comm 1 a') (by omega), hx, Ext.zsmul_comp,
     Ext.comp_assoc _ _ _ (add_comm 1 a) h (by omega), smul_smul, ← pow_add, add_comm a' a, h]
 
-/-- Sign commutation of `Extᵃ` classes with the `Ext¹` connecting classes of an objectwise short
-exact sequence of functors `S`, assuming `𝒜` has enough injectives. -/
-theorem Ext.extClass_sign_comm_of_enoughInjectives [EnoughInjectives 𝒜]
-    {X Y : 𝒜} {a : ℕ} (x : Ext.{w} X Y a) :
+/-- **Sign commutation in `Ext`.** For an objectwise short exact sequence of functors `S` with
+`S.X₁` and `S.X₃` exact, and `x ∈ Extᵃ(X, Y)` in any abelian category, `S.X₃(x)` followed by
+`(hS Y).extClass` equals `(-1)^a` times `(hS X).extClass` followed by `S.X₁(x)`. -/
+theorem Ext.extClass_sign_comm {X Y : 𝒜} {a : ℕ} (x : Ext.{w} X Y a) :
     (x.mapExactFunctor S.X₃).comp (hS Y).extClass rfl =
       (-1 : ℤ) ^ a • (hS X).extClass.comp (x.mapExactFunctor S.X₁) (add_comm 1 a) := by
-  induction x using Ext.induction_of_enoughInjectives with
-  | h₀ Y f => rw [pow_zero, one_zsmul]; exact Ext.extClass_sign_comm_mk₀ S hS f
-  | h T hT n y ih =>
-    exact Ext.extClass_sign_comm_comp S hS y hT.extClass rfl ih
+  induction a generalizing Y with
+  | zero =>
+    obtain ⟨f, rfl⟩ := (Ext.mk₀_bijective X Y).surjective x
+    rw [pow_zero, one_zsmul]
+    exact Ext.extClass_sign_comm_mk₀ S hS f
+  | succ n ih =>
+    -- `x` is killed by a monomorphism `i` out of `Y`, so it factors through the connecting class of
+    -- the cokernel sequence of `i`
+    obtain ⟨Z, i, _, hi⟩ := x.exists_mono_comp_mk₀_eq_zero
+    have hT := TauCeti.cokernelSequence_shortExact i
+    obtain ⟨y, rfl⟩ := Ext.covariant_sequence_exact₁ X hT x hi rfl
+    exact Ext.extClass_sign_comm_comp S hS y hT.extClass rfl (ih y)
       (Ext.extClass_sign_comm_extClass S hS hT)
 
-/-- Dual sign commutation of `Extᵃ` classes with the `Ext¹` connecting classes of an objectwise
-short exact sequence of functors `S`, assuming `𝒜` has enough projectives. -/
-theorem Ext.extClass_sign_comm_of_enoughProjectives [EnoughProjectives 𝒜]
-    {X Y : 𝒜} {a : ℕ} (x : Ext.{w} X Y a) :
-    (x.mapExactFunctor S.X₃).comp (hS Y).extClass rfl =
-      (-1 : ℤ) ^ a • (hS X).extClass.comp (x.mapExactFunctor S.X₁) (add_comm 1 a) := by
-  induction x using Ext.induction_of_enoughProjectives with
-  | h₀ X f => rw [pow_zero, one_zsmul]; exact Ext.extClass_sign_comm_mk₀ S hS f
-  | h T hT n y ih =>
-    exact Ext.extClass_sign_comm_comp S hS hT.extClass y (add_comm 1 n)
-      (Ext.extClass_sign_comm_extClass S hS hT) ih
-
-/-- Transport a homogeneous `Ext` sign commutation identity for `x` to `TotalExt`. -/
-theorem TotalExt.extClass_sign_comm_of_ext {X Y : 𝒜} {a : ℕ} (x : Ext.{w} X Y a)
-    (hx : (x.mapExactFunctor S.X₃).comp (hS Y).extClass rfl =
-      (-1 : ℤ) ^ a • (hS X).extClass.comp (x.mapExactFunctor S.X₁) (add_comm 1 a)) :
+/-- **Sign commutation in `TotalExt`.** For an objectwise short exact sequence of functors `S` with
+`S.X₁` and `S.X₃` exact, and the class `DirectSum.of _ a x` of `x ∈ Extᵃ(X, Y)`, its image under
+`S.X₃` followed by the degree-one class `(hS Y).extClass` equals `(-1)^a` times the degree-one class
+`(hS X).extClass` followed by its image under `S.X₁`. -/
+theorem TotalExt.extClass_sign_comm {X Y : 𝒜} {a : ℕ} (x : Ext.{w} X Y a) :
     TotalExt.comp (TotalExt.map S.X₃ (DirectSum.of _ a x)) (DirectSum.of _ 1 (hS Y).extClass) =
       (-1 : ℤ) ^ a • TotalExt.comp (DirectSum.of _ 1 (hS X).extClass)
         (TotalExt.map S.X₁ (DirectSum.of _ a x)) := by
   dsimp only [ShortComplex.map_X₁, ShortComplex.map_X₃, evaluation_obj_obj]
   rw [TotalExt.map_of, TotalExt.map_of, TotalExt.comp_of_of _ _ rfl,
-    TotalExt.comp_of_of _ _ (add_comm 1 a), hx, map_zsmul]
-
-/-- Sign commutation in `TotalExt` for `S`, assuming `𝒜` has enough injectives. -/
-theorem TotalExt.extClass_sign_comm_of_enoughInjectives [EnoughInjectives 𝒜]
-    {X Y : 𝒜} {a : ℕ} (x : Ext.{w} X Y a) :
-    TotalExt.comp (TotalExt.map S.X₃ (DirectSum.of _ a x)) (DirectSum.of _ 1 (hS Y).extClass) =
-      (-1 : ℤ) ^ a • TotalExt.comp (DirectSum.of _ 1 (hS X).extClass)
-        (TotalExt.map S.X₁ (DirectSum.of _ a x)) :=
-  TotalExt.extClass_sign_comm_of_ext S hS x (Ext.extClass_sign_comm_of_enoughInjectives S hS x)
-
-/-- Dual sign commutation in `TotalExt` for `S`, assuming `𝒜` has enough projectives. -/
-theorem TotalExt.extClass_sign_comm_of_enoughProjectives [EnoughProjectives 𝒜]
-    {X Y : 𝒜} {a : ℕ} (x : Ext.{w} X Y a) :
-    TotalExt.comp (TotalExt.map S.X₃ (DirectSum.of _ a x)) (DirectSum.of _ 1 (hS Y).extClass) =
-      (-1 : ℤ) ^ a • TotalExt.comp (DirectSum.of _ 1 (hS X).extClass)
-        (TotalExt.map S.X₁ (DirectSum.of _ a x)) :=
-  TotalExt.extClass_sign_comm_of_ext S hS x (Ext.extClass_sign_comm_of_enoughProjectives S hS x)
+    TotalExt.comp_of_of _ _ (add_comm 1 a), Ext.extClass_sign_comm S hS x, map_zsmul]
 
 /-- For `y : TotalExt X Y`, the degree-two family `ξ Z : Ext (F₄.obj Z) (G.obj Z) 2` factored
 through two objectwise short exact sequences of functors and a natural transformation `u : F₀ ⟶ G`
 satisfies `TotalExt.comp (TotalExt.map F₄ y) (DirectSum.of _ 2 (ξ Y)) =
 TotalExt.comp (DirectSum.of _ 2 (ξ X)) (TotalExt.map G y)`, i.e. it is natural with respect to
 `TotalExt` classes from `𝒜` mapped along `F₄` and `G`. -/
-theorem TotalExt.comp_degreeTwo_comm [EnoughInjectives 𝒜]
+theorem TotalExt.comp_degreeTwo_comm
     {F₀ F₁ F₂ F₃ F₄ G : 𝒜 ⥤ ℬ} [F₀.Additive] [PreservesFiniteLimits F₀] [PreservesFiniteColimits F₀]
     [F₂.Additive] [PreservesFiniteLimits F₂] [PreservesFiniteColimits F₂]
     [F₄.Additive] [PreservesFiniteLimits F₄] [PreservesFiniteColimits F₄]
@@ -172,8 +146,8 @@ theorem TotalExt.comp_degreeTwo_comm [EnoughInjectives 𝒜]
         TotalExt.comp (e₁ Z) (TotalExt.comp (e₂ Z) (TotalExt.mk₀ (u.app Z))) := by
       rw [TotalExt.comp_of_of (Y := F₀.obj Z) _ _ (add_zero 1),
         TotalExt.comp_of_of (Y := F₂.obj Z) _ _ rfl]
-    have h1 := TotalExt.extClass_sign_comm_of_enoughInjectives (ShortComplex.mk f₁ g₁ hfg₁) hS₁ y
-    have h2 := TotalExt.extClass_sign_comm_of_enoughInjectives (ShortComplex.mk f₂ g₂ hfg₂) hS₂ y
+    have h1 := TotalExt.extClass_sign_comm (ShortComplex.mk f₁ g₁ hfg₁) hS₁ y
+    have h2 := TotalExt.extClass_sign_comm (ShortComplex.mk f₂ g₂ hfg₂) hS₂ y
     dsimp only [ShortComplex.map_X₁, ShortComplex.map_X₃, evaluation_obj_obj] at h1 h2
     calc
       TotalExt.comp (TotalExt.map F₄ y') (DirectSum.of (Ext (F₄.obj Y) (G.obj Y)) 2 (ξ Y))

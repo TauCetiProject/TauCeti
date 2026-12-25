@@ -31,3 +31,19 @@ def TauCeti.koszulBichar : AddChar ι (AddChar ι R) where
 /-- Crossing degrees `j` and `i` contributes the sign `(-1)^(j * i)`. -/
 @[simp] theorem TauCeti.koszulBichar_apply (j i : ι) :
     TauCeti.koszulBichar R j i = (((-1 : ℤˣ) ^ (j * i)).val : R) := (rfl)
+
+/-- The Koszul bicharacter is symmetric. -/
+theorem TauCeti.koszulBichar_comm (j i : ι) :
+    TauCeti.koszulBichar R j i = TauCeti.koszulBichar R i j := by
+  rw [koszulBichar_apply, koszulBichar_apply, mul_comm]
+
+/-- The values of the Koszul bicharacter are signs, so their squares are `1`. -/
+theorem TauCeti.koszulBichar_apply_mul_self (j i : ι) :
+    TauCeti.koszulBichar R j i * TauCeti.koszulBichar R j i = 1 := by
+  simp [← Int.cast_mul, ← Units.val_mul]
+
+/-- The Koszul bicharacter is its own inverse. -/
+@[simp] theorem TauCeti.koszulBichar_mul_self :
+    TauCeti.koszulBichar R * TauCeti.koszulBichar R = (1 : AddChar ι (AddChar ι R)) := by
+  ext j i
+  exact koszulBichar_apply_mul_self R j i
