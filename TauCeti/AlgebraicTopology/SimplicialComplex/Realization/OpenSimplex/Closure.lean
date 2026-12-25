@@ -54,8 +54,7 @@ theorem closure_setOf_support_eq (K : AbstractSimplicialComplex ι) (σ : Face K
     have hb : 0 < b.val v := by
       have : (0 : ℝ) < σ.val.card := by exact_mod_cast Finset.card_pos.2 ⟨v, hv⟩
       simpa [b, hv] using this
-    have := mul_pos ht' hb
-    have := mul_nonneg t.property.1 (StandardSimplex.nonneg y v)
-    positivity
+    exact (add_pos_of_pos_of_nonneg (mul_pos ht' hb)
+      (mul_nonneg t.property.1 (StandardSimplex.nonneg y v))).ne'
 
 end AbstractSimplicialComplex

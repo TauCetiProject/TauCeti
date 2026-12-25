@@ -85,26 +85,15 @@ theorem exists_isLocalDiffeomorphAt [IsManifold I n M] {σ : Finset ι}
   -- The derivative of `F` within the simplex at `w₀`, injective on the directions `V`.
   obtain ⟨t₀, ht₀ : ⇑t₀.weights = w₀ + ((0 : V) : σ → ℝ)⟩ := hgU h0U
   obtain ⟨F', hF'd, hF'inj⟩ := hF' t₀
-  have hgd : HasMFDerivAt 𝓘(ℝ, V) 𝓘(ℝ, σ → ℝ) (fun v : V => w₀ + (v : σ → ℝ)) 0 V.subtypeL :=
-    (V.subtypeL.hasFDerivAt.const_add w₀).hasMFDerivAt
   have hΨd : HasMFDerivAt 𝓘(ℝ, V) I (fun v : V => F (w₀ + (v : σ → ℝ))) 0 (F'.comp V.subtypeL) :=
-    (HasMFDerivWithinAt.comp (f := fun v : V => w₀ + (v : σ → ℝ)) 0 (ht₀ ▸ hF'd)
-      hgd.hasMFDerivWithinAt hgU).hasMFDerivAt
+    ((ht₀ ▸ hF'd).comp_const_add_singleParityCheckCode hgU).hasMFDerivAt
       ((isOpen_setOf_add_singleParityCheckCode_pos w₀).mem_nhds h0U)
   refine isLocalDiffeomorphAt_of_injective_mfderiv
     (hF.comp (contMDiff_const_add_singleParityCheckCode w₀).contMDiffOn hgU)
     (isOpen_setOf_add_singleParityCheckCode_pos w₀) h0U BoundarylessManifold.isInteriorPoint hn
     ?_ ?_
   · rw [hΨd.mfderiv]
-    rintro (v : V) (v' : V) hvv'
-    have hsum : ∑ a, ((v : σ → ℝ) - v') a = 0 := by
-      simp only [Pi.sub_apply, Finset.sum_sub_distrib]
-      rw [(mem_singleParityCheckCode ℝ σ).mp v.property,
-        (mem_singleParityCheckCode ℝ σ).mp v'.property, sub_zero]
-    have hzero : F' ((v : σ → ℝ) - v') = 0 := by
-      rw [map_sub, sub_eq_zero]
-      exact hvv'
-    exact Subtype.ext (sub_eq_zero.mp (hF'inj _ hsum hzero))
+    exact injective_comp_subtypeL_singleParityCheckCode hF'inj
   · rw [finrank_singleParityCheckCode, Fintype.card_coe]
     omega
 

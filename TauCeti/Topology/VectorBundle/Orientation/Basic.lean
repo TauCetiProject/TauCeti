@@ -165,6 +165,20 @@ theorem mapOrientation_eq_map_coordChangeL (e e' : Trivialization F (π F E)) [e
       _ = _ := by rw [LinearEquiv.self_trans_symm, LinearEquiv.refl_trans]
   simp only [mapOrientation_apply, ← Orientation.map_trans, hcomp]
 
+/-- A linear equivalence `A` between fibres of two bundles, read in linear trivializations of them,
+transports the reading of an orientation to the reading of its transport along `A`. -/
+theorem mapOrientation_map {B' : Type*} [TopologicalSpace B']
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    {E' : B' → Type*} [TopologicalSpace (TotalSpace F' E')] [∀ b, AddCommMonoid (E' b)]
+    [∀ b, Module ℝ (E' b)] (e : Trivialization F (π F E)) [e.IsLinear ℝ]
+    (e' : Trivialization F' (π F' E')) [e'.IsLinear ℝ] {b : B} {b' : B'} (hb : b ∈ e.baseSet)
+    (hb' : b' ∈ e'.baseSet) (A : E b ≃ₗ[ℝ] E' b') (o : Orientation ℝ (E b) ι) :
+    e'.mapOrientation ι hb' (Orientation.map ι A o) =
+      Orientation.map ι (((e.linearEquivAt ℝ b hb).symm.trans A).trans (e'.linearEquivAt ℝ b' hb'))
+        (e.mapOrientation ι hb o) := by
+  simp only [mapOrientation_apply, Orientation.map_trans, ← Orientation.map_symm,
+    Equiv.symm_apply_apply]
+
 section Determinant
 
 variable [Fintype ι] (e e' : Trivialization F (π F E)) [e.IsLinear ℝ] [e'.IsLinear ℝ]

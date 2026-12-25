@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Calculus.ContDiff.InverseOnImage
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.UniqueDifferential
+import TauCeti.Geometry.Manifold.ExtChartAt.Image
+import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 
 /-!
 # Regularity of the inverse of a parametrization defined on a set
@@ -38,52 +40,7 @@ variable {𝕜 V E H M : Type*} [NontriviallyNormedField 𝕜]
   [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
   {Φ : V → M} {g : M → V} {s : Set V}
 
-/-- An invertible derivative of a map into a manifold is still invertible after composition with an
-extended chart. -/
-private theorem isInvertible_fderivWithin_extChartAt_comp [IsManifold I 1 M] {v : V} {x : M}
-    {A : V ≃L[𝕜] TangentSpace I (Φ v)}
-    (hA : HasMFDerivWithinAt 𝓘(𝕜, V) I Φ s v (A : V →L[𝕜] TangentSpace I (Φ v)))
-    (hs : UniqueDiffWithinAt 𝕜 s v) (hv : Φ v ∈ (extChartAt I x).source) :
-    (fderivWithin 𝕜 (extChartAt I x ∘ Φ) s v).IsInvertible := by
-  obtain ⟨B, hB⟩ := isInvertible_mfderiv_extChartAt hv
-  have hc : HasMFDerivAt I 𝓘(𝕜, E) (extChartAt I x) (Φ v)
-      (B : TangentSpace I (Φ v) →L[𝕜] TangentSpace 𝓘(𝕜, E) (extChartAt I x (Φ v))) :=
-    hB ▸ (mdifferentiableAt_extChartAt ((extChartAt_source I x) ▸ hv)).hasMFDerivAt
-  let e : V ≃L[𝕜] E := A.trans B
-  have h : HasFDerivWithinAt (extChartAt I x ∘ Φ) (e : V →L[𝕜] E) s v :=
-    (hc.comp_hasMFDerivWithinAt v hA).hasFDerivWithinAt
-  exact ⟨e, (h.fderivWithin hs).symm⟩
-
-omit [NormedAddCommGroup V] [NormedSpace 𝕜 V] in
-/-- The image of a set under a map into a manifold, read in an extended chart. -/
-private theorem image_extChartAt_comp (x : M) :
-    (extChartAt I x ∘ Φ) '' (s ∩ Φ ⁻¹' (extChartAt I x).source) =
-      (extChartAt I x).symm ⁻¹' (Φ '' s) ∩ (extChartAt I x).target := by
-  ext z
-  constructor
-  · rintro ⟨v, hv, rfl⟩
-    exact ⟨⟨v, hv.1, ((extChartAt I x).left_inv hv.2).symm⟩, (extChartAt I x).map_source hv.2⟩
-  · rintro ⟨⟨v, hv, hvz⟩, hz⟩
-    exact ⟨v, ⟨hv, by rw [mem_preimage, hvz]; exact (extChartAt I x).map_target hz⟩, by
-      rw [Function.comp_apply, hvz, (extChartAt I x).right_inv hz]⟩
-
-omit [NormedAddCommGroup V] [NormedSpace 𝕜 V] in
-/-- Near the image of the base point, the image of `image_extChartAt_comp` is the set within which
-derivatives on the manifold are taken. -/
-private theorem image_extChartAt_comp_eventuallyEqSet (x : M) :
-    (extChartAt I x ∘ Φ) '' (s ∩ Φ ⁻¹' (extChartAt I x).source) =ᶠ[𝓝 (extChartAt I x x)]
-      ((extChartAt I x).symm ⁻¹' (Φ '' s) ∩ range I : Set E) := by
-  rw [image_extChartAt_comp, ← nhdsWithin_eq_iff_eventuallyEqSet, nhdsWithin_inter,
-    nhdsWithin_inter, nhdsWithin_extChartAt_target_eq]
-
 namespace Set.LeftInvOn
-
-omit [NormedAddCommGroup V] [NormedSpace 𝕜 V] in
-/-- A left inverse of `Φ`, read in an extended chart. -/
-private theorem comp_extChartAt_symm (hg : LeftInvOn g Φ s) (x : M) :
-    LeftInvOn (g ∘ (extChartAt I x).symm) (extChartAt I x ∘ Φ)
-      (s ∩ Φ ⁻¹' (extChartAt I x).source) := fun v hv ↦ by
-  simp only [Function.comp_apply, (extChartAt I x).left_inv hv.2, hg hv.1]
 
 /-- **The derivative of an inverse on an image in a manifold.** If `g` is a left inverse of `Φ` on
 `s`, continuous within `Φ '' s` at `Φ v`, and `Φ` has the invertible derivative `A` within `s` at
@@ -136,7 +93,7 @@ theorem contMDiffOn_image {n : ℕ∞} [IsManifold I n M] (hg : LeftInvOn g Φ s
       fun v hv ↦ (extChartAt_source I (Φ v₀)) ▸ hv.2
   have hΨ' : ∀ v ∈ t, (fderivWithin 𝕜 (c ∘ Φ) t v).IsInvertible := fun v hv ↦ by
     obtain ⟨A, hA⟩ := hΦ' v hv.1
-    refine isInvertible_fderivWithin_extChartAt_comp (A := A) ?_ (ht v hv) hv.2
+    refine TauCeti.isInvertible_fderivWithin_extChartAt_comp (A := A) ?_ (ht v hv) hv.2
     exact (hA ▸ (hΦ.mdifferentiableOn (one_pos.trans_le hn').ne' v hv.1).hasMFDerivWithinAt).mono
       inter_subset_left
   have hgc' : ContinuousOn (g ∘ c.symm) ((c ∘ Φ) '' t) := by

@@ -61,6 +61,10 @@ spaces glued from oriented pieces, such as the connected sum.
 * `TauCeti.Manifold.Orientation.isOrientationPreservingAt_of_mem_closure`: a map that is `C¹`
   with invertible derivative at a point of the closure of `s`, and preserves orientation on `s`,
   preserves it at that point.
+* `TauCeti.Manifold.Orientation.map_orientationAt_eq_of_mem_closure`: the same for derivatives
+  within a set `t` with unique derivatives, for a map that is `C¹` within `t`. A map that is only
+  piecewise `C¹` has in general no derivative at the points where the pieces meet, but it has a
+  derivative within each piece there.
 * `IsPreconnected.isOrientationPreservingAt_iff`: on a preconnected set where a `C¹` map has
   invertible derivative, it preserves orientation at one point exactly when it does at any other.
 * `Diffeomorph.isOrientationPreservingAt_iff_of_isPreconnected`: the same for a diffeomorphism.
@@ -131,11 +135,8 @@ theorem eventually_mapOrientation_map_symm_eq {f : M → M'} {a : M}
   have hread (x : M) (hx : x ∈ e.baseSet) (hfx : f x ∈ e'.baseSet) :
       e.mapOrientation ι hx (_root_.Orientation.map ι (D x).symm.toLinearEquiv (ω x)) =
         _root_.Orientation.map ι (T x hx hfx).symm.toLinearEquiv
-          (e'.mapOrientation ι hfx (ω x)) := by
-    rw [Trivialization.mapOrientation_apply, Trivialization.mapOrientation_apply,
-      ← _root_.Orientation.map_trans, ← _root_.Orientation.map_trans]
-    exact congrArg (fun L ↦ _root_.Orientation.map ι L (ω x))
-      (LinearEquiv.ext fun v ↦ by simp [T, e'.symm_apply_apply_mk hfx])
+          (e'.mapOrientation ι hfx (ω x)) :=
+    e'.mapOrientation_map e hfx hx (D x).symm.toLinearEquiv (ω x)
   let c := inTangentCoordinates I I' id f (mfderiv I I' f) a
   have hc : ContinuousAt c a := (hf.mfderiv_const (m := 0) (by simp)).continuousAt
   have hcT (x : M) (hDx : (D x : TangentSpace I x →L[ℝ] TangentSpace I' (f x)) = mfderiv I I' f x)
@@ -401,6 +402,67 @@ theorem isOrientationPreservingAt_of_mem_closure {f : M → M'} {s : Set M} {a :
   obtain ⟨x, hxs, hx⟩ := ((mem_closure_iff_frequently.1 ha).and_eventually
     (eventually_isOrientationReversingAt hf hr)).exists
   exact absurd ⟨h x hxs, hx⟩ (not_isOrientationPreservingAt_and_isOrientationReversingAt o o' f x)
+
+/-- **Orientation preservation extends to the closure within a set.** Let `f` be `C¹` within a set
+`t` with unique derivatives, at a point `a ∈ t` in the closure of `s ⊆ t`, and suppose that at every
+point of `s` the derivative of `f` within `t` is an equivalence carrying the orientation `o` to
+`o'`. If the derivative of `f` within `t` at `a` is an equivalence `D`, then `D` carries `o` to `o'`
+as well. -/
+theorem map_orientationAt_eq_of_mem_closure {f : M → M'} {s t : Set M} {a : M}
+    (ht : UniqueMDiffOn I t) (hst : s ⊆ t) (hat : a ∈ t) (ha : a ∈ closure s)
+    (hf : ContMDiffWithinAt I I' 1 f t a) (o : Orientation I M ι) (o' : Orientation I' M' ι)
+    (h : ∀ x ∈ s, ∃ D : TangentSpace I x ≃L[ℝ] TangentSpace I' (f x),
+      (D : TangentSpace I x →L[ℝ] TangentSpace I' (f x)) = mfderivWithin I I' f t x ∧
+        _root_.Orientation.map ι D.toLinearEquiv (o.orientationAt x) = o'.orientationAt (f x))
+    (D : TangentSpace I a ≃L[ℝ] TangentSpace I' (f a))
+    (hD : (D : TangentSpace I a →L[ℝ] TangentSpace I' (f a)) = mfderivWithin I I' f t a) :
+    _root_.Orientation.map ι D.toLinearEquiv (o.orientationAt a) = o'.orientationAt (f a) := by
+  set e := trivializationAt E (TangentSpace I) a
+  set e' := trivializationAt E' (TangentSpace I') (f a)
+  have hae : a ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' a
+  have hfa : f a ∈ e'.baseSet := FiberBundle.mem_baseSet_trivializationAt' (f a)
+  -- An equivalence of tangent spaces read in the two trivializations.
+  let T (x : M) (hx : x ∈ e.baseSet) (hfx : f x ∈ e'.baseSet)
+      (A : TangentSpace I x ≃L[ℝ] TangentSpace I' (f x)) : E ≃L[ℝ] E' :=
+    ((e.continuousLinearEquivAt ℝ x hx).symm.trans A).trans
+      (e'.continuousLinearEquivAt ℝ (f x) hfx)
+  have hread (x : M) (hx : x ∈ e.baseSet) (hfx : f x ∈ e'.baseSet)
+      (A : TangentSpace I x ≃L[ℝ] TangentSpace I' (f x)) :
+      _root_.Orientation.map ι (T x hx hfx A).toLinearEquiv
+          (e.mapOrientation ι hx (o.orientationAt x)) =
+        e'.mapOrientation ι hfx (_root_.Orientation.map ι A.toLinearEquiv (o.orientationAt x)) :=
+    (e.mapOrientation_map e' hx hfx A.toLinearEquiv (o.orientationAt x)).symm
+  -- In the trivializations the derivative within `t` varies continuously.
+  let c := inTangentCoordinates I I' id f (mfderivWithin I I' f t) a
+  have hc : ContinuousWithinAt c t a :=
+    (hf.mfderivWithin_const (m := 0) (by simp) hat ht).continuousWithinAt
+  have hcT (x : M) (hx : x ∈ e.baseSet) (hfx : f x ∈ e'.baseSet)
+      (A : TangentSpace I x ≃L[ℝ] TangentSpace I' (f x))
+      (hA : (A : TangentSpace I x →L[ℝ] TangentSpace I' (f x)) = mfderivWithin I I' f t x) :
+      c x = (T x hx hfx A : E →L[ℝ] E') := by
+    simp only [c, inTangentCoordinates, id]
+    rw [ContinuousLinearMap.inCoordinates_eq hx hfx]
+    ext v
+    simp [T, ← hA, e, e']
+  -- So near `a` its readings transport orientations as its reading at `a` does.
+  have hS := (hc.tendsto.mono_left (nhdsWithin_mono a hst)).eventually
+    (_root_.Orientation.eventually_map_eq_map_of_continuousAt o.card_eq
+      (e.mapOrientation ι hae (o.orientationAt a)) (L := id) (fun _ ↦ continuousAt_id)
+      (hcT a hae hfa D hD))
+  have hM := o.toVectorBundleOrientation.eventually_mapOrientation_eq o.card_eq e hae
+  have hM' := o'.toVectorBundleOrientation.eventually_mapOrientation_eq o'.card_eq e' hfa
+  simp only [toVectorBundleOrientation_apply] at hM hM'
+  have hfs : Tendsto f (𝓝[s] a) (𝓝 (f a)) :=
+    hf.continuousWithinAt.tendsto.mono_left (nhdsWithin_mono a hst)
+  have : (𝓝[s] a).NeBot := mem_closure_iff_nhdsWithin_neBot.1 ha
+  obtain ⟨x, hxs, hxS, hxM, hxM', hx, hfx⟩ := (eventually_mem_nhdsWithin.and <| hS.and <|
+    (hM.filter_mono nhdsWithin_le_nhds).and <| (hfs.eventually hM').and <|
+    ((e.open_baseSet.eventually_mem hae).filter_mono nhdsWithin_le_nhds).and
+      (hfs.eventually (e'.open_baseSet.mem_nhds hfa))).exists
+  obtain ⟨A, hA, hAo⟩ := h x hxs
+  refine (e'.mapOrientation ι hfa).injective ?_
+  rw [← hread a hae hfa D, ← hxS (T x hx hfx A) (hcT x hx hfx A hA).symm, ← hxM hx,
+    hread x hx hfx A, hAo, hxM' hfx]
 
 /-- **Orientation preservation is constant on preconnected sets.** If a map `f` is `C¹` with
 invertible derivative at every point of a preconnected set `s`, then it preserves the orientations

@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Nondegenerate
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Map
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.ClosedSimplex
 import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
+import TauCeti.Data.Finsupp.MapDomain
 import TauCeti.Geometry.Convex.ConvexSpace.Defs
+import TauCeti.Geometry.Manifold.SmoothTriangulation.SimplexPlane
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -120,10 +122,9 @@ theorem simplicialManifoldMap_eq_const {b : β} (hs : ∀ a, s a = b) :
   rw [simplicialManifoldMap_apply, ContinuousMap.const_apply]
   refine congrArg κ₂ (Subtype.ext ?_)
   have hs' : (s : α → β) = fun _ ↦ b := funext hs
-  rw [SimplicialMap.realizationMap_val, vertex_val, hs', Finsupp.mapDomain]
   -- The coordinates all add up at `b`, where they sum to one.
-  exact (map_finsuppSum (Finsupp.singleAddHom b) _ fun _ r ↦ r).symm.trans
-    (congrArg (Finsupp.single b) (Realization.sum_eq_one K₁ (κ₁.symm y)))
+  rw [SimplicialMap.realizationMap_val, vertex_val, hs', Finsupp.mapDomain_const,
+    Realization.sum_eq_one]
 
 /-- A simplicial map of triangulated spaces sends the closed simplex on `σ` onto the closed simplex
 on the image vertices. -/
@@ -218,8 +219,7 @@ private theorem finrank_range_comp_sumFibers {E E' : Type*} [NormedAddCommGroup 
       ← LinearMap.range_comp, ← LinearMap.range_comp]
     exact congrArg LinearMap.range (LinearMap.ext fun _ ↦ rfl)
   rw [hrange, LinearMap.finrank_range_of_inj, finrank_singleParityCheckCode, Fintype.card_coe]
-  exact (injective_iff_map_eq_zero _).2 fun u hu ↦
-    Subtype.ext (hF' u ((mem_singleParityCheckCode ℝ _).mp u.property) hu)
+  exact injective_comp_subtypeL_singleParityCheckCode hF'
 
 end Coordinates
 
@@ -232,14 +232,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
-  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] {n m : ℕ∞}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] {n m : WithTop ℕ∞}
   {κ₁ : Realization K₁ ≃ₜ M} {κ₂ : Realization K₂ ≃ₜ N}
   {s : SimplicialMap K₁.toPreAbstractSimplicialComplex K₂.toPreAbstractSimplicialComplex}
 
 /-- The regularity of a simplicial map on a closed top simplex, with the rank of its derivative. -/
 private theorem simplicialManifoldMap_aux (h₁ : IsSmoothTriangulation I n κ₁)
     (h₂ : IsSmoothTriangulation J m κ₂) (σ : Face K₁) (hcard : σ.val.card = finrank ℝ E + 1) :
-    (IsManifold I n M → n = m →
+    (∀ k : ℕ∞, n = k → IsManifold I n M → n = m →
       ContMDiffOn I J n (simplicialManifoldMap κ₁ κ₂ s) (κ₁ '' range (faceInclusion K₁ σ))) ∧
       ∀ y ∈ κ₁ '' range (faceInclusion K₁ σ),
         finrank ℝ (mfderivWithin I J (simplicialManifoldMap κ₁ κ₂ s)
@@ -270,8 +270,8 @@ private theorem simplicialManifoldMap_aux (h₁ : IsSmoothTriangulation I n κ�
   have heq : EqOn (simplicialManifoldMap κ₁ κ₂ s) (F ∘ fun y ↦ L (G y)) A := fun y hy ↦ by
     obtain ⟨x, -, hx⟩ := hpt y hy
     exact hx
-  refine ⟨fun _ hnm ↦ ?_, fun y hy ↦ ?_⟩
-  · subst hnm
+  refine ⟨?_, fun y hy ↦ ?_⟩
+  · rintro k rfl _ rfl
     exact (hF.comp (L.contMDiff.comp_contMDiffOn
       (h₁.contMDiffOn_coordinates_symm_image_range_faceInclusion σ hcard)) hmaps).congr heq
   obtain ⟨t, ht : ⇑t.weights = L (G y)⟩ := hmaps hy
@@ -294,10 +294,11 @@ private theorem simplicialManifoldMap_aux (h₁ : IsSmoothTriangulation I n κ�
 top simplex.** Let `κ₁` and `κ₂` be `Cⁿ` triangulations of `M` and `N`, `n ≤ ∞`, and `σ` a
 simplex of `K₁` with `dim M + 1` vertices. Then `κ₂ ∘ |s| ∘ κ₁⁻¹` is `Cⁿ` on `κ₁(σ)`, boundary
 points included. The simplicial map `s` may identify vertices of `σ`. -/
-theorem contMDiffOn_simplicialManifoldMap [IsManifold I n M] (h₁ : IsSmoothTriangulation I n κ₁)
-    (h₂ : IsSmoothTriangulation J n κ₂) (σ : Face K₁) (hcard : σ.val.card = finrank ℝ E + 1) :
+theorem contMDiffOn_simplicialManifoldMap {n : ℕ∞} [IsManifold I n M]
+    (h₁ : IsSmoothTriangulation I n κ₁) (h₂ : IsSmoothTriangulation J n κ₂) (σ : Face K₁)
+    (hcard : σ.val.card = finrank ℝ E + 1) :
     ContMDiffOn I J n (simplicialManifoldMap κ₁ κ₂ s) (κ₁ '' range (faceInclusion K₁ σ)) :=
-  (simplicialManifoldMap_aux h₁ h₂ σ hcard).1 inferInstance rfl
+  (simplicialManifoldMap_aux h₁ h₂ σ hcard).1 n rfl inferInstance rfl
 
 /-- **The rank of a simplicial map of triangulated manifolds.** At every point of the closed top
 simplex `κ₁(σ)`, boundary points included, the derivative of `κ₂ ∘ |s| ∘ κ₁⁻¹` within `κ₁(σ)` has

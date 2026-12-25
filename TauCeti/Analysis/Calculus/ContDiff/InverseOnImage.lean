@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
-import TauCeti.Analysis.Calculus.ContDiff.InverseOperator
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 
 /-!
 # Regularity of an inverse on the image of a set
@@ -74,11 +74,8 @@ theorem contDiffOn_image {n : ℕ∞} (hgf : LeftInvOn g f s)
   | succ m ih =>
     intro hfm
     have hfd : DifferentiableOn 𝕜 f s := hfm.differentiableOn (by simp)
-    have himg : UniqueDiffOn 𝕜 (f '' s) := by
-      rintro _ ⟨x, hx, rfl⟩
-      obtain ⟨e, he⟩ := hf' x hx
-      exact (hfd x hx).hasFDerivWithinAt.uniqueDiffWithinAt (hs x hx)
-        (he ▸ e.surjective.denseRange)
+    have himg : UniqueDiffOn 𝕜 (f '' s) :=
+      hs.image (fun x hx ↦ (hfd x hx).hasFDerivWithinAt) fun x hx ↦ (hf' x hx).surjective.denseRange
     have hd : ∀ y ∈ f '' s, HasFDerivWithinAt g
         (fderivWithin 𝕜 f s (g y)).inverse (f '' s) y := by
       rintro _ ⟨x, hx, rfl⟩

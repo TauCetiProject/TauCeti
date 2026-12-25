@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Orientation.Preserving
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.SimplicialMap.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Orientation.Preserving
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OpenSimplex.Closure
-import TauCeti.Geometry.Manifold.Orientation.Closure
+import TauCeti.Geometry.Manifold.Orientation.Pullback
 import TauCeti.Geometry.Manifold.SmoothTriangulation.TopSimplex
 
 /-!
@@ -37,8 +37,8 @@ the identity.
 
 ## Main results
 
-* `TauCeti.IsOrientationPreservingSimplicialMap.map_orientationAt_eq`: the derivative within a
-  closed top simplex preserves the orientations at every point of it.
+* `TauCeti.IsOrientationPreservingSimplicialMap.exists_map_orientationAt_eq`: the derivative
+  within a closed top simplex preserves the orientations at every point of it.
 * `TauCeti.IsOrientationPreservingSimplicialMap.orientedJacobian_mfderivWithin_pos`: the Jacobian is
   positive on every closed top simplex.
 * `TauCeti.IsOrientationPreservingSimplicialMap.comp`,
@@ -129,7 +129,7 @@ top simplex.** Let `κ₁` and `κ₂` be `C¹` triangulations of oriented manif
 non-degenerate simplicial map with `κ₂ ∘ |s| ∘ κ₁⁻¹` orientation preserving. At every point `y` of a
 closed top simplex `κ₁(σ)`, boundary points included, the derivative of `κ₂ ∘ |s| ∘ κ₁⁻¹` within
 `κ₁(σ)` is an equivalence carrying the orientation of `M` to that of `N`. -/
-theorem map_orientationAt_eq (h : IsOrientationPreservingSimplicialMap oM oN κ₁ κ₂ s)
+theorem exists_map_orientationAt_eq (h : IsOrientationPreservingSimplicialMap oM oN κ₁ κ₂ s)
     (h₁ : IsSmoothTriangulation I 1 κ₁) (h₂ : IsSmoothTriangulation J 1 κ₂)
     (hnd : s.IsNondegenerate) (σ : Face K₁) (hcard : σ.val.card = finrank ℝ E + 1) {y : M}
     (hy : y ∈ κ₁ '' range (faceInclusion K₁ σ)) :
@@ -174,7 +174,7 @@ theorem orientedJacobian_mfderivWithin_pos [RiemannianBundle (fun x : M ↦ Tang
         (κ₁ '' range (faceInclusion K₁ σ)) y).toLinearMap := by
   let := oM.fact_finrank_tangentSpace y
   let := oN.fact_finrank_tangentSpace (simplicialManifoldMap κ₁ κ₂ s y)
-  obtain ⟨D, hD, ho⟩ := h.map_orientationAt_eq h₁ h₂ hnd σ hcard hy
+  obtain ⟨D, hD, ho⟩ := h.exists_map_orientationAt_eq h₁ h₂ hnd σ hcard hy
   exact (_root_.Orientation.orientedJacobian_pos_iff _ _).2
     ⟨D.toLinearEquiv, congrArg (·.toLinearMap) hD, ho⟩
 
