@@ -152,7 +152,8 @@ theorem vectorGroupHom_mul [Fact p.Prime] [MulSemiringAction (Multiplicative ℕ
 /-- For `p > 1`, a matrix of twisted polynomials is determined by its coordinate map. -/
 theorem vectorGroupHom_injective (hp : 1 < p) (b : Basis κ R M) (c : Basis η R N) :
     Function.Injective (vectorGroupHom p b c) := by
-  refine fun A B h ↦ Matrix.ext fun i ↦ congrFun (sum_twistedEval_X_right_injective hp ?_)
+  refine fun A B h ↦ Matrix.ext fun i ↦
+    congrFun (sum_twistedEval_mvPolynomialX_right_injective hp ?_)
   simp only [← equivMvPolynomial_vectorGroupHom_ι p b c, h]
 
 end CommSemiring

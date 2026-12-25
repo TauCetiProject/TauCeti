@@ -48,7 +48,7 @@ variable {κ R : Type*} [CommSemiring R] {p : ℕ}
 
 /-- The value `∑ aₙ x_i ^ p ^ n` of a twisted polynomial at a variable is a p-polynomial. -/
 @[simp]
-theorem isPPolynomial_twistedEval_X_right (f : SkewPolynomial R) (i : κ) :
+theorem isPPolynomial_twistedEval_mvPolynomialX_right (f : SkewPolynomial R) (i : κ) :
     (twistedEval p f (MvPolynomial.X i : MvPolynomial κ R)).IsPPolynomial p := by
   refine isPPolynomial_iff_mem_span.2 (Submodule.span_mono ?_
     ((range_twistedEval p (MvPolynomial.X i)).subset ⟨f, rfl⟩))
@@ -83,14 +83,14 @@ theorem coeff_sum_twistedEval_mvPolynomialX_right_single_pow (hp : 1 < p)
   simp [coeff_twistedEval_mvPolynomialX_right_single_pow hp]
 
 /-- The value `∑ⱼ v_j(x_j)` of a row vector of twisted polynomials is a p-polynomial. -/
-theorem isPPolynomial_sum_twistedEval_X_right (v : κ → SkewPolynomial R) :
+theorem isPPolynomial_sum_twistedEval_mvPolynomialX_right (v : κ → SkewPolynomial R) :
     (∑ j, twistedEval p (v j) (MvPolynomial.X j : MvPolynomial κ R)).IsPPolynomial p :=
   isPPolynomial_iff_mem_span.2 <| Submodule.sum_mem _ fun j _ ↦
-    isPPolynomial_iff_mem_span.1 (isPPolynomial_twistedEval_X_right (v j) j)
+    isPPolynomial_iff_mem_span.1 (isPPolynomial_twistedEval_mvPolynomialX_right (v j) j)
 
 /-- For `p > 1`, a row vector `v` of twisted polynomials is determined by the polynomial
 `∑ⱼ v_j(x_j)`. -/
-theorem sum_twistedEval_X_right_injective (hp : 1 < p) :
+theorem sum_twistedEval_mvPolynomialX_right_injective (hp : 1 < p) :
     Function.Injective fun v : κ → SkewPolynomial R ↦
       ∑ j, twistedEval p (v j) (MvPolynomial.X j : MvPolynomial κ R) := by
   refine fun v w h ↦ funext fun i ↦ SkewPolynomial.ext_iff.2 fun n ↦ ?_
@@ -100,7 +100,8 @@ theorem sum_twistedEval_X_right_injective (hp : 1 < p) :
 
 /-- Every p-polynomial in finitely many variables is the value `∑ⱼ v_j(x_j)` of a row vector of
 twisted polynomials. -/
-theorem exists_sum_twistedEval_X_right_eq {f : MvPolynomial κ R} (hf : f.IsPPolynomial p) :
+theorem exists_sum_twistedEval_mvPolynomialX_right_eq {f : MvPolynomial κ R}
+    (hf : f.IsPPolynomial p) :
     ∃ v : κ → SkewPolynomial R,
       ∑ j, twistedEval p (v j) (MvPolynomial.X j : MvPolynomial κ R) = f := by
   classical
@@ -125,9 +126,10 @@ variables `x_j`, sending `v = (v_j)` to `∑ⱼ v_j(x_j)` is a bijection from th
 twisted polynomials onto the p-polynomials. -/
 def piEquivPPolynomial (hp : 1 < p) :
     (κ → SkewPolynomial R) ≃ {f : MvPolynomial κ R // f.IsPPolynomial p} :=
-  .ofBijective (fun v ↦ ⟨_, isPPolynomial_sum_twistedEval_X_right v⟩)
-    ⟨fun _ _ h ↦ sum_twistedEval_X_right_injective hp (congrArg Subtype.val h),
-      fun f ↦ (exists_sum_twistedEval_X_right_eq f.property).imp fun _ h ↦ Subtype.ext h⟩
+  .ofBijective (fun v ↦ ⟨_, isPPolynomial_sum_twistedEval_mvPolynomialX_right v⟩)
+    ⟨fun _ _ h ↦ sum_twistedEval_mvPolynomialX_right_injective hp (congrArg Subtype.val h),
+      fun f ↦ (exists_sum_twistedEval_mvPolynomialX_right_eq f.property).imp
+        fun _ h ↦ Subtype.ext h⟩
 
 @[simp]
 theorem coe_piEquivPPolynomial_apply (hp : 1 < p) (v : κ → SkewPolynomial R) :
