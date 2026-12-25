@@ -30,8 +30,9 @@ which far out on every end is a unitary frame near the limit orbit, is a Fredhol
 for all cap classes `κ_q` of the `x_q`, where `μ` is the grading by the Conley–Zehnder index
 (`TauCeti.Floer.CappedOrbit.grading`) and `A` is the class by which the cap of `x_∞` glued from `u`,
 `κ_0` and `κ_1` differs from `κ_∞`
-(`TauCeti.Floer.IsPairOfPantsFrame.isFredholm_floerLinearization_and_index_eq`). This is the
-virtual dimension of the moduli space of pairs of pants with these capped asymptotics.
+(`isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq`, in the namespace
+`TauCeti.Floer.IsPairOfPantsFrame`). This is the virtual dimension of the moduli space of pairs of
+pants with these capped asymptotics.
 
 **Proof.** The index theorem of `TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.Cap`
 is about Cauchy–Riemann operators which on the ends approach stationary cylinder operators
@@ -39,19 +40,18 @@ is about Cauchy–Riemann operators which on the ends approach stationary cylind
 flows along the orbits. The convergence of `D_u` is
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.End.Frame`. There all ends are read as
 positive ends, for the end Hamiltonians `H'_q(t) = ±H_q(±t)`, whose flows are those of the `H_q`
-with the time `±t` (`TauCeti.Floer.timeDependentFlowOf_positiveEndHamiltonian`). So at the inputs
-the propagator of `S_q` is the linearized flow along `x_q` in the asymptotic frame, and at the
-output it is the linearized flow run backwards from the time `1`.
+with the time `±t` (`TauCeti.Floer.timeDependentFlowOf_positiveEndHamiltonian`), and the frame
+converges in the positive end charts to its asymptotic frames
+(`TauCeti.Floer.IsPairOfPantsFrame.tendsto_positiveEndChart`). So at the inputs the propagator of
+`S_q` is the linearized flow along `x_q` in the asymptotic frame, and at the output it is the
+linearized flow run backwards from the time `1`.
 
 ## Main results
 
-* `TauCeti.Floer.timeDependentFlowOf_positiveEndHamiltonian`: the flow of the end Hamiltonian of a
-  positive end.
-* `TauCeti.Floer.IsPairOfPantsFrame.tendsto_positiveEndChart`: the convergence of a frame along a
-  pair of pants to its asymptotic frames, in the positive end charts.
-* `TauCeti.Floer.IsPairOfPantsFrame.isFredholm_floerLinearization_and_index_eq`: the linearized
-  Floer operator along a pair of pants in a closed symplectic manifold is Fredholm, with the index
-  above.
+* `isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq`, in the namespace
+  `TauCeti.Floer.IsPairOfPantsFrame`: the linearized Floer operator along a pair of pants in a
+  closed symplectic manifold, read in a frame as the operator on conformal jets of the coefficient
+  field `TauCeti.SmoothTwoForm.floerFrameConformalJetCoeff`, is Fredholm, with the index above.
 
 ## References
 
@@ -82,71 +82,6 @@ open SmoothTwoForm
 local notation "𝕀" => unitInterval
 
 attribute [local instance] InnerProductSpace.complexToReal
-
-/-! ### The flow of the end Hamiltonian of a positive end -/
-
-section Flow
-
-variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [TopologicalSpace H'] {I : ModelWithCorners ℝ E H'} [TopologicalSpace M] [ChartedSpace H' M]
-  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [T2Space M] [BoundarylessManifold I M]
-  {σ : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {q : Puncture}
-
-/-- **The flow of the end Hamiltonian of a positive end.** The Hamiltonian flow of
-`H'_q(t) = ±H_q(±t)` from the time `0` to the time `t` is the flow of `H_q` from `0` to `±t`, for
-the sign `±` of the end. -/
-theorem timeDependentFlowOf_positiveEndHamiltonian
-    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
-      (fun p : ℝ × M ↦ (⟨p.2, σ.hamiltonianVectorField (H q p.1) p.2⟩ : TangentBundle I M)))
-    (hX' : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1 (fun p : ℝ × M ↦
-      (⟨p.2, σ.hamiltonianVectorField (positiveEndHamiltonian H q p.1) p.2⟩ : TangentBundle I M)))
-    (hc : IsCompleteVectorField
-      (timeDependentSuspensionField fun t ↦ σ.hamiltonianVectorField (H q t))) (t : ℝ) :
-    timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 t =
-      timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 (q.endSign * t) := by
-  rcases q.endSign_eq_one_or_eq_neg_one with h | h
-  · rw [h, one_mul, positiveEndHamiltonian_of_endSign_eq_one H h]
-  · have hrev (r : ℝ) (y : M) : σ.hamiltonianVectorField (positiveEndHamiltonian H q r) y =
-        -σ.hamiltonianVectorField (H q (0 - r)) y := by
-      have h' := hamiltonianVectorField_positiveEndHamiltonian_endSign_mul (ω := σ) (H := H) q
-        (-r) y
-      rwa [h, neg_mul_neg, one_mul, neg_one_smul, neg_eq_zero_sub r] at h'
-    rw [timeDependentFlowOf_eq_timeDependentFlowOf_sub hc hX hX' hrev, h, neg_one_mul, sub_zero,
-      zero_sub]
-
-end Flow
-
-/-! ### The asymptotic frames in the positive end charts -/
-
-section Frame
-
-variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [TopologicalSpace H'] {I : ModelWithCorners ℝ E H'} [TopologicalSpace M] [ChartedSpace H' M]
-  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] {σ : SmoothTwoForm I M}
-  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] {ω₀ : SymplecticForm W}
-  {u : ℝ × ℝ → M} {y : Puncture → M} {γ : ∀ q, Path (y q) (y q)}
-  {χ : ∀ z, W ≃L[ℝ] TangentSpace I (u z)} {ρ : ∀ q t, W ≃L[ℝ] TangentSpace I (γ q t)}
-
-/-- **The asymptotic frames in the positive end charts.** In the positive end chart `φ'_q` of any
-end, input or output, a frame along a pair of pants converges to the asymptotic frame `ρ_q(t)` as
-`s → ∞` and the angle tends to `±t`. -/
-theorem IsPairOfPantsFrame.tendsto_positiveEndChart (hχ : IsPairOfPantsFrame σ ω₀ u γ χ ρ)
-    (q : Puncture) (t : 𝕀) (v : W) :
-    Tendsto (fun z ↦ (⟨u (positiveEndChart q z), χ (positiveEndChart q z) v⟩ : TangentBundle I M))
-      (atTop ×ˢ 𝓝 (q.endSign * t)) (𝓝 ⟨γ q t, ρ q t v⟩) := by
-  rcases eq_or_ne q .inf with rfl | hq
-  · -- The positive end chart of the output is the end chart at the reflected point.
-    have h : Tendsto (fun z : ℝ × ℝ ↦ (-z.1, -z.2)) (atTop ×ˢ 𝓝 (Puncture.inf.endSign * (t : ℝ)))
-        (atBot ×ˢ 𝓝 (t : ℝ)) :=
-      tendsto_neg_atTop_atBot.prodMap ((continuous_neg.tendsto' _ _ (by simp)))
-    refine ((hχ.tendsto_output t v).comp h).congr fun z ↦ ?_
-    exact congrArg (fun w ↦ (⟨u w, χ w v⟩ : TangentBundle I M))
-      (positiveEndChart_inf z.1 z.2).symm
-  · have h : q.endSign = 1 := by cases q <;> simp_all
-    rw [positiveEndChart_of_endSign_eq_one h, h, one_mul]
-    exact hχ.tendsto_input q hq t v
-
-end Frame
 
 /-! ### The propagators at the ends -/
 
@@ -313,7 +248,8 @@ where `A` is the class of the period group by which the cap class glued from `κ
 `A` of a homomorphism `c` on `H₂(M; ℤ)` which is the first Chern number of `σ` on spherical classes
 (the hypothesis `hc`), and `μ` is the grading of capped orbits
 (`TauCeti.Floer.CappedOrbit.grading`). -/
-theorem IsPairOfPantsFrame.isFredholm_floerLinearization_and_index_eq (hσ : σ.IsSymplectic)
+theorem IsPairOfPantsFrame.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq
+    (hσ : σ.IsSymplectic)
     (hc : ∀ y a, c (hurewiczIntHom M y 1 a) = hσ.isNondegenerate.firstChernHom y a)
     (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
     [ContMDiffCovariantDerivative cov (⊤ : ℕ∞)] (htor : cov.IsTorsionFree)

@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Basic
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.FrameCoeff
-import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Continuity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongCurve.Basic
 import TauCeti.Topology.VectorBundle.Tendsto
 
 /-!
@@ -77,43 +77,10 @@ theorem floerLinearization_eq_alongMap
   have ht := cov.alongMap_curveVelocity u ξ hγt.differentiableAt.mdifferentiableAt hξ
   rw [curveVelocity_eq_deriv, hγs.deriv] at hs
   rw [curveVelocity_eq_deriv, hγt.deriv] at ht
+  simp only [Function.comp_def] at hs ht
   rw [floerLinearization_def, perturbedMFDeriv_apply_stdComplexLineImag,
     curveVelocity_eq_mfderiv_snd (f := fun s t ↦ u (s, t)) hu, stdComplexLineReal_eq,
-    stdComplexLineImag_eq]
-  exact congrArg₂ (fun a b ↦ a - cov (ω.hamiltonianVectorField (Ks (s, t))) (u (s, t)) (ξ (s, t)) +
-    cov.hom cov (J (s, t)) (u (s, t)) (ξ (s, t)) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u (s, t) (0, 1) -
-      ω.hamiltonianVectorField (Kt (s, t)) (u (s, t))) + J (s, t) (u (s, t))
-        (b - cov (ω.hamiltonianVectorField (Kt (s, t))) (u (s, t)) (ξ (s, t)))) hs.symm ht.symm
-
-omit [FiniteDimensional ℝ E] in
-/-- A section along a map `u` of the plane which is differentiable at `(s, t)` as a map into the
-tangent bundle has differentiable coordinate readings at `s` along the horizontal line through
-`(s, t)`. -/
-theorem _root_.MDifferentiableAt.differentiableAt_sectionCoord_fst
-    {u : ℝ × ℝ → M} {ξ : ∀ w, TangentSpace I (u w)} {z : ℝ × ℝ}
-    (hξ : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I.tangent
-      (fun w ↦ (⟨u w, ξ w⟩ : TangentBundle I M)) z) :
-    DifferentiableAt ℝ (sectionCoord ℝ (F := E) (fun s ↦ u (s, z.2)) (fun s ↦ ξ (s, z.2)) (u z))
-      z.1 :=
-  (mdifferentiableAt_sectionCoord (fun s ↦ u (s, z.2)) (fun s ↦ ξ (s, z.2))
-    (hξ.comp z.1 (f := fun s : ℝ ↦ (s, z.2))
-      (differentiableAt_id.prodMk (differentiableAt_const _)).mdifferentiableAt)
-    (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (u z))).differentiableAt
-
-omit [FiniteDimensional ℝ E] in
-/-- A section along a map `u` of the plane which is differentiable at `(s, t)` as a map into the
-tangent bundle has differentiable coordinate readings at `t` along the vertical line through
-`(s, t)`. -/
-theorem _root_.MDifferentiableAt.differentiableAt_sectionCoord_snd
-    {u : ℝ × ℝ → M} {ξ : ∀ w, TangentSpace I (u w)} {z : ℝ × ℝ}
-    (hξ : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I.tangent
-      (fun w ↦ (⟨u w, ξ w⟩ : TangentBundle I M)) z) :
-    DifferentiableAt ℝ (sectionCoord ℝ (F := E) (fun t ↦ u (z.1, t)) (fun t ↦ ξ (z.1, t)) (u z))
-      z.2 :=
-  (mdifferentiableAt_sectionCoord (fun t ↦ u (z.1, t)) (fun t ↦ ξ (z.1, t))
-    (hξ.comp z.2 (f := fun t : ℝ ↦ (z.1, t))
-      ((differentiableAt_const _).prodMk differentiableAt_id).mdifferentiableAt)
-    (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (u z))).differentiableAt
+    stdComplexLineImag_eq, ← hs, ← ht]
 
 /-- **The zeroth-order coefficient in a differentiable frame.** For a frame `Φ` along `u` which is
 invertible at `z` and whose values `Φ v` are differentiable at `z` as maps into the tangent bundle,
@@ -203,21 +170,10 @@ theorem continuousAt_floerFrameCoeff {F : Type*} [NormedAddCommGroup F] [NormedS
     (hΦ : ∀ v, ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I.tangent 1
       (fun w ↦ (⟨u w, Φ w v⟩ : TangentBundle I M)) z) :
     ContinuousAt (ω.floerFrameCoeff cov J Ks Kt u Φ) z := by
-  let b := Module.finBasis ℝ F
-  have hΦ' (v : F) := (hΦ v).continuousAt.tendsto
-  have hinv := eventually_isInvertible_of_tendsto_mk_apply (F := E) hΦi hΦ'
-  -- On the basis, `Φ w (C w b i) = D_u (Φ b i) w` is continuous at `z`.
-  have hb (i : Fin (Module.finrank ℝ F)) : Tendsto (fun w ↦ ω.floerFrameCoeff cov J Ks Kt u Φ w
-      (b i)) (𝓝 z) (𝓝 (ω.floerFrameCoeff cov J Ks Kt u Φ z (b i))) := by
-    refine tendsto_of_tendsto_mk_apply (F := E) hΦi hΦ' ?_
-    rw [ω.apply_floerFrameCoeff_finBasis cov J Ks Kt u hΦi i]
-    refine (ω.continuousAt_floerLinearization cov hJ hXs hXt (hΦ (b i))).tendsto.congr' ?_
-    filter_upwards [hinv] with w hw
-    exact congrArg (TotalSpace.mk' E (u w))
-      (ω.apply_floerFrameCoeff_finBasis cov J Ks Kt u hw i).symm
-  refine ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional.1 fun v ↦ ?_
-  rw [← b.sum_repr v]
-  simp only [map_sum, map_smul]
-  exact tendsto_finsetSum _ fun i _ ↦ (hb i).const_smul _
+  refine ω.tendsto_floerFrameCoeff_of_tendsto_floerLinearization cov J Ks Kt u hΦi
+    (fun v ↦ (hΦ v).continuousAt.tendsto) fun v ↦ ?_
+  rw [ω.apply_floerFrameCoeff_of_mdifferentiableAt cov hΦi
+    (fun v ↦ (hΦ v).mdifferentiableAt one_ne_zero)]
+  exact (ω.continuousAt_floerLinearization cov hJ hXs hXt (hΦ v)).tendsto
 
 end TauCeti.SmoothTwoForm

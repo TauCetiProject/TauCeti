@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
+import TauCeti.Topology.VectorBundle.Tendsto
 
 /-!
 # The zeroth-order coefficient of the linearized Floer operator in a frame
@@ -26,6 +28,11 @@ of `F` to `J` along `u`, the linearized operator on fields `Φ ζ` is
 (`TauCeti.SmoothTwoForm.floerLinearization_apply_eq_apply_floerFrameCoeff`), a real
 Cauchy–Riemann operator on maps into the fixed vector space `F`.
 
+Along a filter on which the frame converges to an isomorphism `Φ₀`, the coefficient `C` converges
+to `C₀` as soon as every `D_u (Φ v)` converges to `Φ₀ (C₀ v)`
+(`TauCeti.SmoothTwoForm.tendsto_floerFrameCoeff_of_tendsto_floerLinearization`); this gives both its
+continuity and its limits along the ends.
+
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
@@ -36,7 +43,7 @@ Cauchy–Riemann operator on maps into the fixed vector space `F`.
 
 public noncomputable section
 
-open Bundle CovariantDerivative
+open Bundle CovariantDerivative Filter
 open TauCeti.Manifold
 open scoped Manifold Topology
 
@@ -84,6 +91,30 @@ theorem floerFrameCoeff_congr {J' : ℝ × ℝ → ∀ x : M, TangentSpace I x �
     rw [ω.floerLinearization_congr_of_eventuallyEq cov J Ks Kt u (hΦ.mono fun w hw ↦ by rw [hw]),
       floerLinearization_def, floerLinearization_def, hJ, hKs, hKt]
   simp only [floerFrameCoeff, h, hΦ.self_of_nhds]
+
+/-- **The zeroth-order coefficient converges with the linearized operator.** Let `Φ` be a frame
+along `u` which converges in the tangent bundle, along a filter `l`, to an isomorphism
+`Φ₀ : F → T_{y₀} M`. If for every vector `v` the field `D_u (Φ v)` converges to `Φ₀ (C₀ v)`, then
+the zeroth-order coefficient of `D_u` in the frame converges to `C₀`. -/
+theorem tendsto_floerFrameCoeff_of_tendsto_floerLinearization {l : Filter (ℝ × ℝ)} {y₀ : M}
+    {Φ₀ : F →L[ℝ] TangentSpace I y₀} (hΦ₀ : Φ₀.IsInvertible)
+    (hΦ : ∀ v, Tendsto (fun w ↦ (⟨u w, Φ w v⟩ : TangentBundle I M)) l (𝓝 ⟨y₀, Φ₀ v⟩))
+    {C₀ : F →L[ℝ] F} (hD : ∀ v, Tendsto (fun w ↦ (⟨u w,
+      ω.floerLinearization cov J Ks Kt u (fun w ↦ Φ w v) w⟩ : TangentBundle I M)) l
+        (𝓝 ⟨y₀, Φ₀ (C₀ v)⟩)) :
+    Tendsto (ω.floerFrameCoeff cov J Ks Kt u Φ) l (𝓝 C₀) := by
+  let b := Module.finBasis ℝ F
+  -- On the basis, `Φ w (C w b i) = D_u (Φ b i) w` converges to `Φ₀ (C₀ b i)`.
+  have hb (i : Fin (Module.finrank ℝ F)) :
+      Tendsto (fun w ↦ ω.floerFrameCoeff cov J Ks Kt u Φ w (b i)) l (𝓝 (C₀ (b i))) := by
+    refine tendsto_of_tendsto_mk_apply (F := E) hΦ₀ hΦ ((hD (b i)).congr' ?_)
+    filter_upwards [eventually_isInvertible_of_tendsto_mk_apply (F := E) hΦ₀ hΦ] with w hw
+    exact congrArg (TotalSpace.mk' E (u w))
+      (ω.apply_floerFrameCoeff_finBasis cov J Ks Kt u hw i).symm
+  refine ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional.1 fun v ↦ ?_
+  rw [← b.sum_repr v]
+  simp only [map_sum, map_smul]
+  exact tendsto_finsetSum _ fun i _ ↦ (hb i).const_smul _
 
 /-- **The zeroth-order coefficient in a frame.** For a frame `Φ` along `u` which is invertible at
 `z` and differentiable along the two coordinate curves through `z`, the coefficient `C z` satisfies

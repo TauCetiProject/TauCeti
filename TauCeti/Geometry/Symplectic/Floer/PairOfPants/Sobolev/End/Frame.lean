@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.ConformalJet
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Frame
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.End.Model
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Frame
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 
 /-!
 # The linearized operator of a pair of pants in a manifold on its ends
@@ -18,11 +18,14 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 Let `u` be a solution of the Floer equation `(du - X_K)^{0,1} = 0` on the pair of pants
 `S = ℂ ∖ {0, 1}` in a manifold `M` with a nondegenerate two-form `ω`, for a perturbation `K` equal
 to `H_q(t) dt` far out on every end `q` and almost complex structures `J` which there depend only on
-the angle `t`. In a complex frame along `u` (`TauCeti.SmoothTwoForm.IsComplexPairOfPantsFrame`) the
+the angle `t`. In a complex frame along `u` (`TauCeti.Floer.IsComplexPairOfPantsFrame`) the
 linearized operator `D_u` acts on conformal jets, for the cylindrical weight `w` of `S`, by the
-coefficient field `TauCeti.SmoothTwoForm.floerFrameConformalJetCoeff`. This file shows that this
-field satisfies the hypotheses of the index theorem of Cauchy–Riemann operators on `S`
-(`TauCeti.Floer.IsPairOfPantsFrame.isFredholm_and_index_eq_two_mul_chern_add_grading`).
+coefficient field `TauCeti.SmoothTwoForm.floerFrameConformalJetCoeff`. This file establishes two of
+the hypotheses of the index theorem of Cauchy–Riemann operators on `S`
+(`TauCeti.Floer.IsPairOfPantsFrame.isFredholm_and_index_eq_two_mul_chern_add_grading`) for this
+field: its uniform limits at the ends, and its essential boundedness. The remaining hypotheses, on
+the loops of the end models and their propagators, are verified in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.Linearization`.
 
 * **Limits at the ends.** Suppose that `u` converges in `C¹` along the end `q` to a trajectory of
   the end Hamiltonian, and that far out on the end the frame is a unitary frame near that trajectory
@@ -30,12 +33,12 @@ field satisfies the hypotheses of the index theorem of Cauchy–Riemann operator
   field approaches, uniformly in `t`, the end model `TauCeti.Floer.endModelCoeff` of
   `∂_s + i (∂_t - S_t)`, where `S_t` is the coefficient of the trajectory in the frame
   (`eventually_forall_norm_floerFrameConformalJetCoeff_comp_transferCoeff_sub_lt`, in the namespace
-  `TauCeti.SmoothTwoForm.IsComplexPairOfPantsFrame`). The decay of `∂_s u` alone is assumed; that of
+  `TauCeti.Floer.IsComplexPairOfPantsFrame`). The decay of `∂_s u` alone is assumed; that of
   `∂_t u - X` follows from the Floer equation.
-* **Boundedness.** A coefficient field continuous on `S` with end models as limits is essentially
-  bounded (`TauCeti.Floer.memLp_top_of_continuousOn_of_forall_norm_comp_transferCoeff_sub_lt`).
-  The field of `D_u` is continuous on `S`
-  (`TauCeti.SmoothTwoForm.IsComplexPairOfPantsFrame.continuousOn_floerFrameConformalJetCoeff`).
+* **Boundedness.** The field of `D_u` is continuous on `S`
+  (`TauCeti.Floer.IsComplexPairOfPantsFrame.continuousOn_floerFrameConformalJetCoeff`), so with
+  these limits it is essentially bounded
+  (`TauCeti.Floer.memLp_top_of_continuousOn_of_forall_norm_comp_transferCoeff_sub_lt`).
 
 **Proof.** At a point of the end the coefficient field, read through the transfer along the positive
 end chart, is the rotation of the chart followed by the coefficient field on jets of the linearized
@@ -62,83 +65,17 @@ open scoped Topology Manifold ENNReal
 
 namespace TauCeti.Floer
 
-/-! ### Boundedness from the limits at the ends -/
-
-/-- **A coefficient field with end models as limits is bounded.** Let `N` be a field of operators on
-conformal jets over the pair of pants `S`, continuous on `S`, which in the positive end chart of
-every end `q` approaches the end model of continuous loops `J_q`, `S_q`, uniformly over
-`t ∈ [0, 1]`. Then `N` is essentially bounded on `S`. -/
-theorem memLp_top_of_continuousOn_of_forall_norm_comp_transferCoeff_sub_lt {V : Type*}
-    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-    {N : ℝ × ℝ → V × V × V →L[ℝ] V} (hN : ContinuousOn N thricePuncturedSphereReal)
-    {J : Puncture → ℝ → AlmostComplexStructure V} {S : Puncture → ℝ → V →L[ℝ] V}
-    (hJ : ∀ q, Continuous fun t ↦ (J q t).toLinearMap.toContinuousLinearMap)
-    (hS : ∀ q, Continuous (S q))
-    (hend : ∀ q, ∀ ε > 0, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖(N (positiveEndChart q (s, t))).comp
-          ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) (s, t)) -
-        endModelCoeff q (J q) (S q) (s, t)‖ < ε) :
-    MemLp N ∞ (volume.restrict thricePuncturedSphereReal) := by
-  -- The end models depend only on `t`, so they are bounded over `t ∈ [0, 1]`.
-  have hb (q : Puncture) : ∃ A, ∀ t ∈ Icc (0 : ℝ) 1, ‖endModelCoeff q (J q) (S q) (0, t)‖ ≤ A := by
-    refine isCompact_Icc.exists_bound_of_continuousOn (Continuous.continuousOn ?_)
-    simp only [endModelCoeff_def]
-    exact ((continuous_endModelRotation q (hJ q)).clm_comp
-      (continuous_stationaryJetCoeff (hJ q) (hS q))).comp (continuous_const.prodMk continuous_id)
-  choose A hA using hb
-  obtain ⟨A', hA'⟩ := (Set.finite_range A).bddAbove
-  obtain ⟨T, hT⟩ := eventually_atTop.1 (eventually_all.2 fun q ↦ hend q 1 one_pos)
-  refine memLp_top_of_continuousOn_of_norm_positiveEndChart_le hN (T := T) (M := 2 * (1 + A'))
-    fun q ζ hζ₁ hζ₂ ↦ ?_
-  have ht := Ico_subset_Icc_self hζ₂
-  have h₁ := hT ζ.1 hζ₁.le q ζ.2 ht
-  have h₂ := (hA q ζ.2 ht).trans (hA' (mem_range_self q))
-  rw [endModelCoeff_eq_of_snd_eq q (J q) (S q) (ζ := (0, ζ.2)) (ζ' := ζ) rfl] at h₂
-  -- The transfer loses at most a factor `2`.
-  refine ((positiveEndBandChart q).norm_le_two_mul_norm_comp_transferCoeff_one
-    (one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) _).trans ?_
-  have h₃ := norm_sub_norm_le ((N (positiveEndChart q ζ)).comp
-    ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ))
-    (endModelCoeff q (J q) (S q) ζ)
-  rw [Prod.mk.eta] at h₁
-  linarith
-
-end TauCeti.Floer
-
-namespace TauCeti.SmoothTwoForm
-
-open Floer
+open SmoothTwoForm
 
 variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H'] {I : ModelWithCorners ℝ E H'}
   [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I (⊤ : ℕ∞) M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
 
-/-- A **complex frame along a pair of pants.** For a map `u` of the pair of pants `S` into `M` and
-almost complex structures `J z` on `M` parametrized by the points `z` of `S`, a family `Φ z` of
-linear isomorphisms from a complex vector space `F` onto the tangent spaces `T_{u z} M` which is
-`C¹` on `S` as a family of maps into the tangent bundle and carries `i` to `J`. -/
-structure IsComplexPairOfPantsFrame (J : ℝ × ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x))
-    (u : ℝ × ℝ → M) (Φ : ∀ z, F →L[ℝ] TangentSpace I (u z)) : Prop where
-  /-- The frame is `C¹` on the pair of pants. -/
-  contMDiffAt : ∀ v, ∀ z ∈ thricePuncturedSphereReal, ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I.tangent 1
-    (fun w ↦ (⟨u w, Φ w v⟩ : TangentBundle I M)) z
-  /-- The frame consists of isomorphisms. -/
-  isInvertible : ∀ z ∈ thricePuncturedSphereReal, (Φ z).IsInvertible
-  /-- The frame carries `i` to `J`. -/
-  apply_I_smul : ∀ z ∈ thricePuncturedSphereReal, ∀ v, J z (u z) (Φ z v) = Φ z (Complex.I • v)
-
 namespace IsComplexPairOfPantsFrame
 
 variable {J : ℝ × ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)} {u : ℝ × ℝ → M}
   {Φ : ∀ z, F →L[ℝ] TangentSpace I (u z)}
-
-omit [FiniteDimensional ℝ E] in
-/-- A map of the pair of pants which carries a complex frame is `C¹`. -/
-theorem contMDiffAt_map (hΦ : IsComplexPairOfPantsFrame J u Φ) {z : ℝ × ℝ}
-    (hz : z ∈ thricePuncturedSphereReal) : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 u z :=
-  (Bundle.contMDiff_proj (TangentSpace I : M → Type _)).contMDiffAt.comp z
-    (hΦ.contMDiffAt 0 z hz)
 
 variable [FiniteDimensional ℂ F] {ω : SmoothTwoForm I M} {K : ℂ → M → ℂ →L[ℝ] ℝ}
 
@@ -378,4 +315,4 @@ end Limit
 
 end IsComplexPairOfPantsFrame
 
-end TauCeti.SmoothTwoForm
+end TauCeti.Floer

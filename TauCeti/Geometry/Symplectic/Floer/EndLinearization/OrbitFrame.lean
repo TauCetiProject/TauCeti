@@ -20,9 +20,11 @@ linearized Floer operator of a map converging to the orbit is read in a frame of
 orbit, a time-dependent family `Θ_t(y) : F → T_y M` modelled on a complex inner product space `F`.
 This file packages what such a frame has to satisfy for the operator to be asymptotic to a
 stationary cylinder operator (`TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame`): it is `C¹`, it carries
-`i` to `J` and `Im ⟪·, ·⟫` to `ω` along the orbit, it is periodic along the orbit, and relative to
-the linearized flow it is `Θ_t(x(t)) = dφ_{0,t}(x) ∘ Ψ_t` for a `C⁴` family `Ψ_t : F → T_x M` of
-isomorphisms.
+`i` to `J` along the orbit, it is periodic along the orbit, and relative to the linearized flow it
+is `Θ_t(x(t)) = dφ_{0,t}(x) ∘ Ψ_t` for a `C⁴` family `Ψ_t : F → T_x M` of isomorphisms, each of
+which carries `Im ⟪·, ·⟫` to `ω` at the base point `x`. Only this is required: `ω` need not be
+closed, so the linearized flow need not preserve it, and nothing is asked of `Θ_t` and `ω` at the
+other points of the orbit.
 
 In this frame the operator of the orbit is `∂_s + i (∂_t - S_t)` with
 `S_t = -Ψ_t⁻¹ Ψ'_t` (`TauCeti.trivializedCoeff Ψ 0`). The loop `S` has the properties under which
