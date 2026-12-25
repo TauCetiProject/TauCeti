@@ -404,7 +404,6 @@ private theorem exists_mem_range_pullback_generate {X : S.Alt} {R : Presieve X}
   · -- Étale families: the ordinary fibre product is its own maximally dominating part.
     obtain ⟨X', f, hf, x', hx', -⟩ := hx (h.hom.left y)
     have := he f hf
-    have := isIso_dominantPartι_pullback_fst_comp_of_smooth f h
     obtain ⟨t, -, ht⟩ := Scheme.Pullback.exists_preimage_pullback x' y hx'
     obtain ⟨p, rfl⟩ := (pullback.fst f.hom.left h.hom.left ≫ X'.hom).dominantPartι.surjective t
     exact ⟨_, pullbackSnd f h, ⟨_, pullbackFst f h, f, hf, (isPullback f h).w⟩, p,

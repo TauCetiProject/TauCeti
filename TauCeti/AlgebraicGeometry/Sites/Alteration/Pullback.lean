@@ -80,7 +80,7 @@ lemma isFiniteOverGenericPoints_pullback_fst_comp :
 /-- The ordinary fibre product of a smooth (for instance étale) morphism of alt/S with any
 morphism of alt/S is reduced and maximally dominating over the base, so it is its own maximally
 dominating part. -/
-theorem isIso_dominantPartι_pullback_fst_comp_of_smooth [Smooth f.hom.left] :
+instance isIso_dominantPartι_pullback_fst_comp_of_smooth [Smooth f.hom.left] :
     IsIso (pullback.fst f.hom.left g.hom.left ≫ X.hom).dominantPartι := by
   have : IsReduced (pullback f.hom.left g.hom.left) :=
     (pullback.snd f.hom.left g.hom.left).isReduced_of_smooth
@@ -166,7 +166,6 @@ theorem exists_isIso_comp_pullbackSnd {W : S.Alt} {fst : W ⟶ X} {snd : W ⟶ Y
 
 /-- The base change in alt/S of an étale morphism is étale. -/
 instance etale_pullbackSnd [Etale f.hom.left] : Etale (pullbackSnd f g).hom.left := by
-  have := isIso_dominantPartι_pullback_fst_comp_of_smooth f g
   rw [pullbackSnd_hom_left]
   infer_instance
 

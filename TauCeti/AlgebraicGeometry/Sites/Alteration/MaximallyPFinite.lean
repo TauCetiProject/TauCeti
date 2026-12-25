@@ -106,7 +106,6 @@ theorem exists_isPNumber_residueDegree_pullbackSnd_of_smooth [Smooth f.hom.left]
     (hx : IsPNumber P (f.hom.left.residueDegree x)) :
     ∃ t, (pullbackFst f g).hom.left t = x ∧ (pullbackSnd f g).hom.left t = y ∧
       IsPNumber P ((pullbackSnd f g).hom.left.residueDegree t) := by
-  have := isIso_dominantPartι_pullback_fst_comp_of_smooth f g
   obtain ⟨t, ht₁, ht₂, hdt⟩ := Scheme.Hom.exists_isPNumber_residueDegree_pullback_snd h hP hx
   obtain ⟨p, rfl⟩ := (pullback.fst f.hom.left g.hom.left ≫ X.hom).dominantPartι.surjective t
   exact ⟨p, by simpa using ht₁, by simpa using ht₂, by simpa using hdt⟩
