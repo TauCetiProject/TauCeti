@@ -36,8 +36,9 @@ Ghadimi and Wang (Lemma 2.2(c), (2.10)) print the constant `ghadimiWangConst`,
 `C = L_fx + L_fy C_gxy / μ + C_fy (L_gxy / μ + L_gyy C_gxy / μ²)`. It has `L_fx` where `L'_fx`
 belongs, and `C_fy²` where `C_fy` belongs:
 `hypergradientLipschitzConst_sub_ghadimiWangConst` computes the difference of the two constants
-exactly. This file tests both constants on four one-dimensional examples, in which the minimizer
-and the hypergradient have closed forms.
+exactly. This file evaluates the corrected constant on four one-dimensional examples, in which
+the minimizer and the hypergradient have closed forms, and shows on the first two that Ghadimi and
+Wang's constant fails.
 
 * `PrintedConstant`: `E = λ²/2`, `g = w²/2`. Every constant of Ghadimi and Wang's assumptions may
   be taken `1/100`, except `μ = L_g = 1`, where `L_g`, the Lipschitz constant of `∂_w g` in the
