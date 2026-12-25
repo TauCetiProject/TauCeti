@@ -19,8 +19,8 @@ of `ρ` by `w` along `ε` is the representation
 `g ↦ w ^ e(g) ρ(g)`, where `ε g = (-1) ^ e(g)`,
 
 here `Representation.quadraticTwist`. For `w = -1` it is the twist of `ρ` by the character `ε`
-(`Representation.quadraticTwist_neg_one`), for trivial `ε` it is `ρ`, and on the kernel of `ε` it
-agrees with `ρ`. This is the action on cohomology of the twist of a variety `X` by the cocycle
+(`Representation.quadraticTwist_neg_one_left`), for trivial `ε` it is `ρ`, and on the kernel of `ε`
+it agrees with `ρ`. This is the action on cohomology of the twist of a variety `X` by the cocycle
 `g ↦ w ^ e(g)`, transported to the cohomology of `X`: for an involutive cocycle the twisted
 Galois action on `H¹(X)` is `(w^*) ^ e(g) ∘ ρ(g)`.
 
@@ -52,9 +52,9 @@ integral form of the same construction, the twisted action acts on the `θ`-coin
 
 * `Representation.quadraticTwist_apply`: the twisted action is `ρ g` or `w * ρ g`, according to
   the sign `ε g`.
-* `Representation.quadraticTwist_one`, `Representation.quadraticTwist_comp_subtype_mker`: the twist
-  along the trivial character is `ρ`, and the twist agrees with `ρ` on the kernel of `ε`.
-* `Representation.quadraticTwist_neg_one`: the twist by `-1` is the twist by the character `ε`.
+* `Representation.quadraticTwist_one_right`, `Representation.quadraticTwist_comp_subtype_mker`: the
+  twist along the trivial character is `ρ`, and the twist agrees with `ρ` on the kernel of `ε`.
+* `Representation.quadraticTwist_neg_one_left`: the twist by `-1` is the twist by the character `ε`.
 * `Representation.commute_quadraticTwist`: the twisted action commutes with `w`.
 * `Representation.commute_quadraticTwist_of_conj`: the twisted action commutes with the rotations.
 
@@ -104,7 +104,7 @@ theorem quadraticTwist_apply_of_eq_neg_one {g : G} (h : ε g = -1) :
 
 /-- **The twist along the trivial character is the original representation.** -/
 @[simp]
-theorem quadraticTwist_one : ρ.quadraticTwist w hw 1 hρw = ρ :=
+theorem quadraticTwist_one_right : ρ.quadraticTwist w hw 1 hρw = ρ :=
   MonoidHom.ext fun _ ↦ quadraticTwist_apply_of_eq_one ρ w hw 1 hρw rfl
 
 /-- **The twist agrees with the original representation on the kernel of the sign character.** -/
@@ -143,7 +143,7 @@ theorem quadraticTwist_apply_apply_of_apply_eq_neg (g : G) {v : V} (hv : w v = -
     simp
 
 /-- **The twist by `-1` is the twist by the sign character**, viewed with values in `k`. -/
-theorem quadraticTwist_neg_one :
+theorem quadraticTwist_neg_one_left :
     ρ.quadraticTwist (-1) (by simp) ε (fun _ ↦ Commute.neg_one_right _) =
       charTwist ((Units.map (Int.castRingHom k : ℤ →* k)).comp ε) ρ :=
   MonoidHom.ext fun g ↦ LinearMap.ext fun v ↦ by
