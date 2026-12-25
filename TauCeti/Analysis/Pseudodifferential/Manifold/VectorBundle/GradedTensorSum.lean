@@ -710,12 +710,9 @@ theorem IsSectionClassicalElliptic.index_evenToOddPart_gradedTensorSum_hermitian
       (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m)).index *
         (sectionChartSobolevExtension he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂' Q s₂
           (s₂ - m₂)).index := by
-  have hD := HilbertBasis.isSelfAdjoint_gradedTensorSum
-    ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
-    ContinuousLinearMap.withLpProdMap_id_neg_mul_self
-    (LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero
-      (dense_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ
-        hχφ P hm) hv) (c := w) (mu := mu)
+  have hD := HilbertBasis.isSelfAdjoint_gradedTensorSum_of_hermitianDilation (c := w) (mu := mu)
+    (dense_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ
+      hχφ P hm) hv
   rw [LinearPMap.index_evenToOddPart
     (fun _ _ ↦ HilbertBasis.mapLCompletion_mem_graph_gradedTensorSum
       (LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero
