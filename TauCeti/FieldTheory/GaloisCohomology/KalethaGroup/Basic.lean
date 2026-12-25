@@ -349,6 +349,7 @@ theorem hasBasis_nhds_zero :
     (f := fun _ _ h => transition (F := F) h) (fun _ _ h x => transition_proj h x) 0
 
 /-- The exponent `n` kills the finite level `u_{E/F,n}`. -/
+@[simp]
 theorem Level.exponent_nsmul_eq_zero {i : Index F} (x : Level i) : i.exponent • x = 0 := by
   obtain ⟨f, rfl⟩ := CoindQuotient.mk_surjective x
   have hf : i.exponent • f = 0 := DiscreteCoind.ext fun g => nsmul_kummerCoeff_eq_zero (f g)
@@ -380,11 +381,8 @@ private theorem eq_zero_of_nsmul_eq_zero {m : ℕ} (hm : (m : F) ≠ 0) {x : Kal
   -- the power map only depends on the `m`-th multiple, and the `m`-th multiples agree
   refine (DiscreteCoind.unit_apply _ g).trans <|
     Eq.trans ?_ (DiscreteCoind.mapHom_apply _ _ f g).symm
-  refine (map_smul (kummerCoeffPow F hij.2) g (f 1)).symm.trans <|
-    Additive.toMul.injective <| Subtype.ext ?_
-  rw [DistribMulActionHom.coe_fn_coe, coe_toMul_kummerCoeffPow, coe_toMul_kummerCoeffPow, hn,
-    ← SubmonoidClass.coe_pow, ← SubmonoidClass.coe_pow, ← toMul_nsmul, ← toMul_nsmul, ← hζ' g, h1,
-    smul_comm]
+  rw [DistribMulActionHom.coe_fn_coe, ← map_smul, kummerCoeffPow_eq_kummerCoeffPow_iff, hn,
+    smul_comm, ← h1, hζ']
 
 /-- **Kaletha's group `u` is torsion-free**, although it is a limit of finite groups. If `F` has
 characteristic `p > 0`, multiplication by `p` is injective because the levels have exponent prime

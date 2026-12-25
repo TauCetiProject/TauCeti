@@ -102,6 +102,8 @@ corestriction on the invariant `σ b` of the fixing subgroup is the product of t
 * `TauCeti.nsmul_H1_kummerCoeff_eq_zero`: `n` kills `H¹(G_K, μₙ)`.
 * `TauCeti.finite_H1_of_isPrimitiveRoot_of_natCard_eq`: the same for every cyclic trivial module of
   order `n` over a group isomorphic to `G_K`, when `K` contains the `n`th roots of unity.
+* `TauCeti.kummerCoeffPow_eq_kummerCoeffPow_iff`: two elements have the same image under the power
+  map `μₙ → μₘ` exactly when their `n / m`-th powers agree.
 * `TauCeti.kummerCoeffPow_surjective`: the power map `μₙ → μₘ` is surjective when
   `n ≠ 0`.
 * `TauCeti.explicitCoeff1_kummerCoeffPow_kummerMap`: the power map `μₙ → μₘ` sends the Kummer
@@ -415,6 +417,7 @@ theorem finite_H1_kummerCoeff (hn : IsUnit (n : K)) [Finite (powerClassQuotient 
 
 variable {K n} in
 /-- `n` kills the coefficients `μₙ`. -/
+@[simp]
 theorem nsmul_kummerCoeff_eq_zero (c : KummerCoeff K n) : n • c = 0 :=
   Additive.toMul.injective <| Subtype.ext <| by
     rw [toMul_nsmul, SubmonoidClass.coe_pow, toMul_zero, OneMemClass.coe_one]
@@ -484,6 +487,13 @@ theorem coe_toMul_kummerCoeffPow {m : ℕ} (h : m ∣ n) (x : KummerCoeff K n) :
     ((kummerCoeffPow K h x).toMul : (SeparableClosure K)ˣ) =
       (x.toMul : (SeparableClosure K)ˣ) ^ (n / m) :=
   coe_rootsOfUnityPowOfDvd_apply h x.toMul
+
+/-- Two roots of unity have the same image under the power map `μₙ → μₘ` exactly when their
+`n / m`-th powers agree in `μₙ`. -/
+theorem kummerCoeffPow_eq_kummerCoeffPow_iff {m : ℕ} (h : m ∣ n) {x y : KummerCoeff K n} :
+    kummerCoeffPow K h x = kummerCoeffPow K h y ↔ (n / m) • x = (n / m) • y := by
+  simp only [← Additive.toMul.injective.eq_iff, Subtype.ext_iff, coe_toMul_kummerCoeffPow,
+    toMul_nsmul, SubmonoidClass.coe_pow]
 
 /-- The power map `μₙ → μₙ` is the identity, when `n ≠ 0`. -/
 @[simp]

@@ -18,8 +18,9 @@ import TauCeti.NumberTheory.LocalField.Unramified.Existence
 
 Let `F` be a nonarchimedean local field with absolute Galois group `Γ`. Then `H¹(Γ, u) = 0` for
 Kaletha's profinite group `u = lim Res_{E/F} μ_n / μ_n`, the limit over the finite Galois
-extensions `E / F` and the `n` invertible in `F`. This is the first half of Kaletha's theorem on
-the cohomology of `u`; the second half computes `H²(Γ, u)`.
+extensions `E / F` and the `n` invertible in `F`. For `F` of characteristic zero this is the first
+half of Kaletha's theorem on the cohomology of `u`; the second half computes `H²(Γ, u)`. The
+statement here extends the vanishing to every characteristic.
 
 The proof verifies the criterion `TauCeti.KalethaGroup.subsingleton_H1_of_forall_exists`. The
 unramified extensions of `F` provide extensions of degree divisible by a given `n`, and local
@@ -32,7 +33,8 @@ arbitrary; if it is positive, only the prime-to-`p` part of the limit appears.
 
 ## References
 
-* T. Kaletha, *Rigid inner forms of real and p-adic groups*, Theorem 3.1.
+* T. Kaletha, *Rigid inner forms of real and p-adic groups*, Theorem 3.1, which is the case of
+  characteristic zero.
 -/
 
 public section
@@ -42,7 +44,7 @@ namespace TauCeti.KalethaGroup
 open ContCohomology _root_.IntermediateField
 
 /-- **The first cohomology of Kaletha's group vanishes over a nonarchimedean local field**
-(Kaletha, Theorem 3.1). -/
+of any characteristic. The case of characteristic zero is part of Kaletha's Theorem 3.1. -/
 theorem subsingleton_H1_of_isNonarchimedeanLocalField (F : Type) [Field F] [ValuativeRel F]
     [TopologicalSpace F] [IsNonarchimedeanLocalField F] :
     Subsingleton (H1 (AbsoluteGaloisGroup F) (KalethaGroup F)) := by
