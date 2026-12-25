@@ -172,12 +172,13 @@ theorem exists_vitali_ball_cover_mul_tsum_measure_le [OpensMeasurableSpace X]
   · have hE' : E' = ∅ := subset_empty_iff.1 (hE'B.trans (by simp [ball_eq_empty.2 (not_lt.1 hr₀)]))
     exact ⟨∅, by simp [hE']⟩
 
-/-- **One Vitali step.** Let `μ` be doubling with constant `D ≥ 1`, let `f` have nonzero BMO
-seminorm, and let `β = 2 D³ (1 + D²) ‖f‖_{BMO}` be finite. Almost all points of `B = B(x₀, r₀)`
-where `‖f - f_B‖ > β` are covered by countably many balls of total measure at most `μ(B) / 2`, on
-each of which the mean deviation of `f` from `f_B` is at most `β`. -/
+/-- **One Vitali step.** Let `μ` be a locally finite, open-positive doubling measure with constant
+`D`, let `f` be a.e. strongly measurable with nonzero BMO seminorm, and let
+`β = 2 D³ (1 + D²) ‖f‖_{BMO}` be finite. Almost all points of `B = B(x₀, r₀)`, `r₀ > 0`, where
+`‖f - f_B‖ > β` are covered by countably many balls of total measure at most `μ(B) / 2`, on each of
+which the mean deviation of `f` from `f_B` is at most `β`. -/
 private theorem exists_ball_cover_tsum_measure_le_half [BorelSpace X] [IsLocallyFiniteMeasure μ]
-    [μ.IsOpenPosMeasure] (hD : IsDoubling μ D) (hD1 : 1 ≤ D) {f : X → F}
+    [μ.IsOpenPosMeasure] (hD : IsDoubling μ D) {f : X → F}
     (hf : AEStronglyMeasurable f μ) (h0 : bmoSeminorm f μ ≠ 0) {β : ℝ≥0∞} (hβtop : β ≠ ∞)
     (hβ : β = 2 * (D : ℝ≥0∞) ^ 3 * (1 + (D : ℝ≥0∞) ^ 2) * bmoSeminorm f μ)
     (x₀ : X) {r₀ : ℝ} (hr₀ : 0 < r₀) :
@@ -186,6 +187,7 @@ private theorem exists_ball_cover_tsum_measure_le_half [BorelSpace X] [IsLocally
       (∀ y ∈ u, ⨍⁻ z in ball y (ρ y), ‖f z - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ ∂μ ≤ β) ∧
       ∀ᵐ x ∂μ, x ∈ ball x₀ r₀ → β < ‖f x - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ →
         x ∈ ⋃ y ∈ u, ball y (ρ y) := by
+  have hD1 : 1 ≤ D := hD.one_le fun h ↦ (measure_ball_pos μ x₀ hr₀).ne' (by simp [h])
   -- Stopping radii at the points where some average of `‖f - f_B‖` exceeds `β`; a Vitali cover.
   have hex (y : X) (hy : y ∈ {y ∈ ball x₀ r₀ | {r ∈ Ioc 0 (2 * r₀) |
       β < ⨍⁻ z in ball y r, ‖f z - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ ∂μ}.Nonempty}) :=
@@ -211,24 +213,21 @@ private theorem exists_ball_cover_tsum_measure_le_half [BorelSpace X] [IsLocally
       _ = 2 * 2⁻¹ * ((D : ℝ≥0∞) ^ 3 * (1 + (D : ℝ≥0∞) ^ 2) * bmoSeminorm f μ * μ (ball x₀ r₀)) := by
           rw [ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top]; ring
       _ = β * (2⁻¹ * μ (ball x₀ r₀)) := by rw [hβ]; ring
-  -- Lebesgue differentiation of the bounded function `min ‖f - f_B‖ (β + 1)`.
+  -- Almost everywhere, the averages of `‖f - f_B‖` over the small balls exceed `β` where
+  -- `‖f - f_B‖` does.
   have := secondCountableTopology_of_isDoubling hD
   have := isUnifLocDoublingMeasure_of_isDoubling hD
-  have := μ.isLocallyFiniteMeasure_smul (c := β + 1) (by finiteness)
-  have := Measure.isLocallyFiniteMeasure_of_le ((withDensity_mono (μ := μ) (.of_forall fun y ↦
-    min_le_right ‖f y - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ (β + 1))).trans (withDensity_const _).le)
-  filter_upwards [IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball μ
-    (f := fun y ↦ min ‖f y - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ (β + 1))
-    ((hf.sub aestronglyMeasurable_const).eNorm.min aemeasurable_const)] with x hx hxB hxβ
-  obtain ⟨r, hr, hr₂⟩ := ((hx.eventually (lt_mem_nhds
-    (lt_min hxβ (ENNReal.lt_add_right hβtop one_ne_zero)))).and
-      (Ioc_mem_nhdsGT (by positivity : 0 < 2 * r₀))).exists
-  exact hcov ⟨hxB, r, hr₂, hr.trans_le (setLAverage_mono_ae _ (.of_forall fun _ ↦ min_le_left _ _))⟩
+  filter_upwards [IsUnifLocDoublingMeasure.ae_forall_lt_eventually_lt_setLAverage_ball μ
+    (f := fun y ↦ ‖f y - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ)
+    (hf.sub aestronglyMeasurable_const).eNorm] with x hx hxB hxβ
+  obtain ⟨r, hr, hr₂⟩ :=
+    ((hx β hxβ).and (Ioc_mem_nhdsGT (by positivity : 0 < 2 * r₀))).exists
+  exact hcov ⟨hxB, r, hr₂, hr⟩
 
-/-- The geometric decay for a locally finite, open-positive doubling measure with constant `D ≥ 1`
-and a nonzero BMO seminorm. -/
+/-- The geometric decay for a locally finite, open-positive doubling measure and an a.e. strongly
+measurable function with nonzero BMO seminorm. -/
 private theorem measure_lt_enorm_sub_setAverage_ball_le_inv_two_pow_aux [BorelSpace X]
-    [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] (hD : IsDoubling μ D) (hD1 : 1 ≤ D) {f : X → F}
+    [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] (hD : IsDoubling μ D) {f : X → F}
     (hf : AEStronglyMeasurable f μ) (h0 : bmoSeminorm f μ ≠ 0) {β : ℝ≥0∞}
     (hβ : β = 2 * (D : ℝ≥0∞) ^ 3 * (1 + (D : ℝ≥0∞) ^ 2) * bmoSeminorm f μ)
     (x₀ : X) (r₀ : ℝ) (N : ℕ) :
@@ -243,7 +242,7 @@ private theorem measure_lt_enorm_sub_setAverage_ball_le_inv_two_pow_aux [BorelSp
     rcases eq_or_ne β ∞ with hβtop | hβtop
     · simp [hβtop]
     obtain ⟨u, ρ, hu, hsum, havg, hcov⟩ :=
-      exists_ball_cover_tsum_measure_le_half hD hD1 hf h0 hβtop hβ x₀ hr₀
+      exists_ball_cover_tsum_measure_le_half hD hf h0 hβtop hβ x₀ hr₀
     set E := {x ∈ ball x₀ r₀ | N * β + β < ‖f x - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ}
     have hshift (y : u) : μ (E ∩ ball (y : X) (ρ y)) ≤ 2⁻¹ ^ N * μ (ball (y : X) (ρ y)) := by
       refine le_trans ?_ (ih y (ρ y))
@@ -282,11 +281,10 @@ theorem IsDoubling.measure_lt_enorm_sub_setAverage_ball_le_inv_two_pow [BorelSpa
   have := hD.isLocallyFiniteMeasure_of_measure_ball_ne_top hr₀ hBtop
   have := hD.isOpenPosMeasure hμ
   rcases eq_or_ne (bmoSeminorm f μ) 0 with h0 | h0
-  · have hae := ae_restrict_eq_setAverage_of_setLAverage_enorm_sub_setAverage_eq_zero hf.restrict
-      hBtop (le_antisymm (h0 ▸ setLAverage_enorm_sub_setAverage_le_bmoSeminorm f μ x₀ r₀) zero_le)
+  · have hae := ae_restrict_ball_eq_setAverage_of_bmoSeminorm_eq_zero hf.restrict h0 hBtop
     refine (measure_eq_zero_iff_ae_notMem.2 ?_).trans_le zero_le
     filter_upwards [(ae_restrict_iff' measurableSet_ball).1 hae] with x hx hxS
     exact hxS.2.not_ge (by simp [hx hxS.1])
-  exact measure_lt_enorm_sub_setAverage_ball_le_inv_two_pow_aux hD (hD.one_le hμ) hf h0 rfl x₀ r₀ N
+  exact measure_lt_enorm_sub_setAverage_ball_le_inv_two_pow_aux hD hf h0 rfl x₀ r₀ N
 
 end TauCeti

@@ -7,9 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Lp
 public import TauCeti.MeasureTheory.Measure.Doubling
-import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Integral.JohnNirenberg.Doubling.ExponentialAverage
-import TauCeti.MeasureTheory.Integral.Lebesgue.RpowLeExp
+import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.LeExp
 
 /-!
 # Mean oscillation of every order on doubling spaces
@@ -74,9 +73,7 @@ theorem setLAverage_enorm_sub_setAverage_ball_rpow_le (hD : IsDoubling μ D)
     exact le_top
   rcases eq_or_ne (bmoSeminorm f μ) 0 with hM0 | hM0
   · -- If the seminorm vanishes, then `f = f_B` almost everywhere on `B`.
-    have hB := ae_restrict_eq_setAverage_of_setLAverage_enorm_sub_setAverage_eq_zero
-      hf.restrict htop (nonpos_iff_eq_zero.1
-        ((setLAverage_enorm_sub_setAverage_le_bmoSeminorm f μ x₀ r₀).trans hM0.le))
+    have hB := ae_restrict_ball_eq_setAverage_of_bmoSeminorm_eq_zero hf.restrict hM0 htop
     refine (laverage_congr (g := fun _ ↦ 0) (hB.mono fun x hx ↦ ?_)).trans_le (by simp)
     simp [hx, B, ENNReal.zero_rpow_of_pos hq]
   lift bmoSeminorm f μ to ℝ≥0 using hMtop with M hM

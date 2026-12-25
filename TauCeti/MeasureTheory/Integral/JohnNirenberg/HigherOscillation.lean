@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.JohnNirenberg
 public import TauCeti.MeasureTheory.Integral.MaximalFunction
-import TauCeti.MeasureTheory.Integral.Lebesgue.RpowLeExp
+import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.LeExp
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!

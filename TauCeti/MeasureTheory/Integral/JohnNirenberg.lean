@@ -13,7 +13,7 @@ import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Integral.LayerCake.ExponentialTail
-import TauCeti.MeasureTheory.Integral.Lebesgue.RpowLeExp
+import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.LeExp
 
 /-!
 # The John–Nirenberg inequality
