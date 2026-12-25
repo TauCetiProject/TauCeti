@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Fourier.Poisson.FineLattice
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Algebra.Module.ZLattice.Determinant
 import TauCeti.Analysis.Distribution.SchwartzSpace.PolynomialGaussian
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
 # Lattice sums of polynomial Gaussians
@@ -75,14 +76,6 @@ private theorem toLp_add_smul_latticeEquiv {o : OrthonormalBasis ι ℝ (Euclide
   ext i
   rw [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, ← ho (o.latticeEquiv n), o.repr_latticeEquiv]
 
-/-- A window that contains a cube contains the Euclidean ball of the same radius. -/
-private theorem closedBall_subset_preimage_ofLp {r : ℝ} {W : Set (ι → ℝ)}
-    (hW : closedBall 0 r ⊆ W) :
-    closedBall (0 : EuclideanSpace ℝ ι) r ⊆ WithLp.ofLp ⁻¹' W := by
-  refine fun x hx ↦ hW ?_
-  rw [mem_closedBall_zero_iff] at hx ⊢
-  exact (pi_norm_le_iff_of_nonneg (norm_nonneg x)).2 (PiLp.norm_apply_le x) |>.trans hx
-
 /-- **Lattice sums of a polynomial Gaussian over a window.** Fix `ρ, a > 0` and `K`. If `W` contains
 the cube `|v i| ≤ ρ h ^ (-a)`, then `h ^ N` times the sum of `P(v) exp (-vᵀMv/2)` over the points
 `v = b + h n` in `W`, `n ∈ ℤ^ι`, differs from the integral over `ℝ^ι` by at most `C h ^ K` for
@@ -105,7 +98,8 @@ theorem exists_norm_tsum_indicator_eval_mul_cexp_sub_integral_le (hM : M.PosDef)
     have hu := ZLattice.isUnimodular_span_orthonormalBasis o
     rw [← o.coe_toBasis] at hu
     exact hu.covolume_eq_one
-  have key := hC h hh (WithLp.toLp 2 b) (WithLp.ofLp ⁻¹' W) (closedBall_subset_preimage_ofLp hW)
+  have key := hC h hh (WithLp.toLp 2 b) (WithLp.ofLp ⁻¹' W)
+    ((PiLp.closedBall_subset_preimage_ofLp_closedBall 0 _).trans (by simpa using preimage_mono hW))
   have hint : ∫ x, f x =
       ∫ v : ι → ℝ, eval (fun i ↦ (v i : ℂ)) P * cexp (-((v ⬝ᵥ (M *ᵥ v) : ℝ) : ℂ) / 2) := by
     simp_rw [hf]
@@ -138,7 +132,8 @@ theorem exists_tsum_indicator_compl_norm_eval_mul_cexp_le (hM : M.PosDef)
   have hsum := (f.summable_norm_apply_add_smul (Submodule.span ℤ (range o.toBasis)) hh.ne'
     (WithLp.toLp 2 b)).indicator {ℓ | WithLp.toLp 2 b + h • (ℓ : EuclideanSpace ℝ ι) ∈
       (WithLp.ofLp ⁻¹' W)ᶜ}
-  have key := hC h hh (WithLp.toLp 2 b) (WithLp.ofLp ⁻¹' W) (closedBall_subset_preimage_ofLp hW)
+  have key := hC h hh (WithLp.toLp 2 b) (WithLp.ofLp ⁻¹' W)
+    ((PiLp.closedBall_subset_preimage_ofLp_closedBall 0 _).trans (by simpa using preimage_mono hW))
   rw [← o.latticeEquiv.toEquiv.tsum_eq] at key
   rw [← o.latticeEquiv.toEquiv.summable_iff] at hsum
   simp only [indicator_apply, mem_compl_iff, mem_preimage, mem_ofPred_eq, Function.comp_def,
