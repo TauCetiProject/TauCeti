@@ -233,8 +233,7 @@ variable {ι : Type*} {a : ι → ℂ} {p m : ι → ℕ}
 private theorem summable_sigma_div_pow (m : ι → ℕ)
     (hm : ∀ R : ℝ, 0 < R → Summable fun i ↦ (m i : ℝ) * (R / ‖a i‖) ^ (p i + 1)) :
     ∀ R : ℝ, 0 < R → Summable fun q : Σ i, Fin (m i) ↦ (R / ‖a q.1‖) ^ (p q.1 + 1) :=
-  fun R hR ↦ (TauCeti.summable_sigma_fin_iff
-    (fun i ↦ pow_nonneg (div_nonneg hR.le (norm_nonneg (a i))) _) m).mpr (hm R hR)
+  fun R hR ↦ (TauCeti.summable_sigma_fin_iff m).mpr (hm R hR)
 
 private theorem hasProdUniformlyOn_weierstrassFactor_div_pow_sigma
     (hm : ∀ R : ℝ, 0 < R → Summable fun i ↦ (m i : ℝ) * (R / ‖a i‖) ^ (p i + 1))

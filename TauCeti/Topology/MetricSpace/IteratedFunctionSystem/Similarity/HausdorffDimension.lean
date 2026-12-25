@@ -181,7 +181,7 @@ private theorem exists_card_le_of_openSetCondition [Nonempty ι] [Finite ι] (hF
       ρ).subset fun w hw ↦ (hT w hw).1
   have hmeas (w : List ι) : MeasurableSet (F.wordMap w '' U) :=
     hUo.measurableSet.image_of_continuousOn_injOn
-      (F.lipschitzWith_wordMap w).continuous.continuousOn (hF.injective_wordMap w).injOn
+      (F.lipschitzWith_wordMap w).continuous.continuousOn (F.wordMap_injective hF.injective w).injOn
   -- Comparing volumes, `#T · (ρ · c) ^ n · vol U ≤ ((1 + diam U) · ρ) ^ n · vol (ball 0 1)`.
   have key : (ρ : ℝ≥0∞) ^ n * (T.card * ((c : ℝ≥0∞) ^ n * μH[n] U)) ≤
       (ρ : ℝ≥0∞) ^ n * (ENNReal.ofReal ((1 + diam U) ^ n) * μH[n] (ball (0 : E) 1)) :=

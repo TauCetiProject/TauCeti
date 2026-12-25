@@ -113,4 +113,26 @@ theorem exists_continuousRiemannianMetric_extension
   obtain ⟨g, hg⟩ := exists_metric_of_positive_section A hA hApos
   exact ⟨g, fun x hx ↦ (hg x).trans (by simp [A, hc₁ hx, heq x hx])⟩
 
+/-- A continuous family of positive definite symmetric forms on the fibres over a closed subset
+of the base, indexed by the points of the subset, extends to a global continuous Riemannian metric
+with the prescribed values there. -/
+theorem exists_continuousRiemannianMetric_extension_of_subtype
+    {K : Set B} (hK : IsClosed K) {A : ∀ x : K, V x →L[ℝ] V x →L[ℝ] ℝ}
+    (hA : Continuous fun x : K ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
+      (E := fun y ↦ V y →L[ℝ] V y →L[ℝ] ℝ) (x : B) (A x))
+    (hsymm : ∀ (x : K) (v w : V x), A x v w = A x w v)
+    (hpos : ∀ (x : K) (v : V x), v ≠ 0 → 0 < A x v v) :
+    ∃ g : ContinuousRiemannianMetric F V, ∀ x : K, g.inner x = A x := by
+  classical
+  let σ : ∀ x : B, symmetricBilinearMaps ℝ (V x) ℝ := fun x ↦
+    if hx : x ∈ K then ⟨A ⟨x, hx⟩, (mem_symmetricBilinearMaps ℝ _ ℝ _).2 (hsymm ⟨x, hx⟩)⟩ else 0
+  have hσ (x : K) : (σ x).val = A x := by simp [σ]
+  have hσcont : ContinuousOn (fun x ↦ TotalSpace.mk' (symmetricBilinearMaps ℝ F ℝ)
+      (E := fun y ↦ symmetricBilinearMaps ℝ (V y) ℝ) x (σ x)) K := by
+    rw [continuousOn_iff_continuous_domRestrict]
+    exact continuous_totalSpace_symmetricBilinearMaps_of_coe (by simpa only [hσ] using hA)
+  obtain ⟨g, hg⟩ := exists_continuousRiemannianMetric_extension hK σ hσcont
+    fun x hx v hv ↦ by rw [hσ ⟨x, hx⟩]; exact hpos ⟨x, hx⟩ v hv
+  exact ⟨g, fun x ↦ (hg x x.property).trans (hσ x)⟩
+
 end TauCeti

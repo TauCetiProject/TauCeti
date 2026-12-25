@@ -37,6 +37,9 @@ The intersection matrix `L_i`, with entries `p^k_(i,j)`, is defined in
   relations `∑_i m_i P_ij P_ik = |X| v_j δ_jk`, with the multiplicities `m_i = tr E_i`.
 * `TauCeti.charpoly_intersectionMatrix`: the characteristic polynomial of `L_j` is
   `∏_i (X - P_ij)`.
+* `TauCeti.inner_adjMat_eq_vecMul_eigenmatrix` and
+  `TauCeti.exists_posSemidef_inner_adjMat_eq_vecMul`: spectral coordinates for class sums
+  and positive semidefinite realizations of nonnegative spectral weights.
 
 ## References
 
@@ -414,5 +417,34 @@ theorem IsPrimitiveIdempotents.apply_eq_dualEigenmatrix {rel : X → X → Fin (
   · intro i _ hne
     simp [hne.symm]
   · simp
+
+/-- Class sums in the adjacency basis are the spectral weights times the first
+eigenmatrix. The weight of an eigenspace is the trace against its projector. -/
+theorem inner_adjMat_eq_vecMul_eigenmatrix {rel : X → X → Fin (d + 1)}
+    (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ}
+    (hE : IsPrimitiveIdempotents rel E) (B : Matrix X X ℝ) :
+    (fun i ↦ ⟪adjMat rel i, B⟫) = (fun j ↦ (E j * B).trace) ᵥ* eigenmatrix rel E := by
+  funext i
+  rw [(adjMat_eq_sum_and_eq_sum_adjMat h hE i).1, sum_inner, vecMul_apply_eq_sum]
+  refine sum_congr rfl fun j _ ↦ ?_
+  rw [real_inner_smul_left, frobenius_inner_eq_trace_conjTranspose_mul,
+    conjTranspose_eq_transpose_of_trivial, hE.transpose_eq_self h, mul_comm]
+
+/-- Every nonnegative combination of rows of the first eigenmatrix is realized as
+the class sums of a positive semidefinite matrix in the Bose–Mesner algebra. -/
+theorem exists_posSemidef_inner_adjMat_eq_vecMul {rel : X → X → Fin (d + 1)}
+    (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ}
+    (hE : IsPrimitiveIdempotents rel E) {b : Fin (d + 1) → ℝ} (hb : ∀ j, 0 ≤ b j) :
+    ∃ B ∈ bmAlgebra rel, B.PosSemidef ∧
+      (fun i ↦ ⟪adjMat rel i, B⟫) = b ᵥ* eigenmatrix rel E := by
+  refine ⟨∑ j, (b j / (E j).trace) • E j, ?_, ?_, ?_⟩
+  · exact Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (hE.mem_bmAlgebra j)
+  · exact posSemidef_sum _ fun j _ ↦
+      (hE.posSemidef h j).smul (div_nonneg (hb j) (hE.posSemidef h j).trace_nonneg)
+  · rw [inner_adjMat_eq_vecMul_eigenmatrix h hE]
+    congr 1
+    funext j
+    simp [Finset.mul_sum, hE.complete.toOrthogonalIdempotents.mul_eq,
+      trace_smul, hE.trace_ne_zero]
 
 end TauCeti

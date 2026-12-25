@@ -49,6 +49,8 @@ along `p`-torsion: if `p w = 0`, then `(y + w) ^ p = y ^ p + w ^ p` and
 
 ## Main results
 
+* `TauCeti.nontrivial_of_expChar`: an additive monoid with one which has an exponential
+  characteristic is nontrivial.
 * `TauCeti.one_lt_expChar_of_ne_one`: an exponential characteristic other than one exceeds one.
 * `TauCeti.natCast_pow_expChar_eq_zero`: the natural-number cast of `p ^ n` vanishes when
   `1 < p ^ n`.
@@ -89,6 +91,16 @@ along `p`-torsion: if `p w = 0`, then `(y + w) ^ p = y ^ p + w ^ p` and
 public section
 
 namespace TauCeti
+
+/-- An additive monoid with one which has an exponential characteristic is nontrivial. This is not
+an instance, since `p` cannot be inferred. -/
+theorem nontrivial_of_expChar (R : Type*) [AddMonoidWithOne R] (p : ℕ) [h : ExpChar R p] :
+    Nontrivial R := by
+  cases h with
+  | zero => infer_instance
+  | prime hp =>
+    refine ⟨1, 0, fun h1 ↦ hp.one_lt.ne' (Nat.dvd_one.mp ?_)⟩
+    rwa [← CharP.cast_eq_zero_iff R p, Nat.cast_one]
 
 /-- An exponential characteristic other than one is greater than one, since it is then prime. -/
 theorem one_lt_expChar_of_ne_one (R : Type*) [AddMonoidWithOne R] {p : ℕ} [ExpChar R p]

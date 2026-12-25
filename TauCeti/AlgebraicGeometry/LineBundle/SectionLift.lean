@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import TauCeti.AlgebraicGeometry.Modules.Algebra.Pushforward.Basic
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.TensorSections
+import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 
 /-!
 # Lifts of a morphism of schemes to global sections
@@ -26,7 +27,8 @@ common base ring. Lifts compose, and a lift of a composite `g ≫ f` factors thr
 `f`. Two lifts to a line bundle differ by a unit global function of the
 source, since an automorphism of a line bundle is multiplication by such a unit; so they are
 proportional by an element of the base ring `R` when every global function of the source comes
-from `R`. For line bundles, a lift from `L` to `L'` exists exactly when the
+from `R`. They are equal once they agree on sections whose images have no common
+zero. For line bundles, a lift from `L` to `L'` exists exactly when the
 class of `L'` is the pull-back of the class of `L`, and a lift along a quasi-compact
 scheme-theoretically dominant morphism is injective, because pull-back of sections of a line
 bundle along such a morphism is
@@ -76,6 +78,8 @@ bundle along such a morphism is
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.nonvanishingLocus_apply`: for a lift `Φ` of `f`
   between invertible sheaves, the nonvanishing locus of `Φ s` is the preimage under `f` of that of
   `s`.
+* `AlgebraicGeometry.Scheme.Hom.IsSectionLift.eq_of_apply_eq`: two lifts to an invertible sheaf
+  agreeing on sections whose images have no common zero are equal.
 * `TauCeti.AlgebraicGeometry.exists_isSectionLift_iff`: a lift of `f` from a line bundle `L` to a
   line bundle `L'` exists exactly when `[L'] = f^* [L]`.
 * `TauCeti.AlgebraicGeometry.exists_linearMap_isSectionLift_iff`: for `f` over `Spec R`, an
@@ -197,9 +201,7 @@ theorem exists_isSectionLift_tensorObj {N : X.Modules} {N' : X'.Modules}
   simp only [Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.μIso_inv, tensorIso_hom,
     Scheme.Modules.Hom.comp_app, CategoryTheory.comp_apply]
   -- Pull-back of sections is multiplicative, and `a ⊗ b` acts factorwise on products.
-  rw [δ_app_pullbackSectionsLE_tmulRight, tensorHom_def]
-  simp only [Scheme.Modules.Hom.comp_app, CategoryTheory.comp_apply]
-  rw [Scheme.Modules.whiskerRight_app_tmulRight, Scheme.Modules.whiskerLeft_app_tmulRight, ha, hb]
+  rw [δ_app_pullbackSectionsLE_tmulRight, Scheme.Modules.tensorHom_app_tmulRight, ha, hb]
 
 /-- A lift of `f` followed by the map on global sections of an isomorphism of the target sheaf is
 a lift of `f`. -/
@@ -332,6 +334,22 @@ theorem nonvanishingLocus_apply [TauCeti.AlgebraicGeometry.SheafOfModules.isInve
   obtain ⟨e, he⟩ := isSectionLift_iff.1 hΦ
   rw [he, Scheme.Modules.nonvanishingLocus_hom_app,
     Scheme.Hom.nonvanishingLocus_pullbackSectionsLE, top_inf_eq]
+
+/-- **Lifts are determined by sections without common zero.** Two lifts of the same morphism to an
+invertible sheaf that agree on a family of sections whose images have no common zero are equal:
+they differ by a unit global function, which fixes these images. -/
+theorem eq_of_apply_eq [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X' M']
+    {Ψ : Γ(M, ⊤) → Γ(M', ⊤)} (hΦ : f.IsSectionLift M M' Φ) (hΨ : f.IsSectionLift M M' Ψ)
+    {ι : Type*} {s : ι → Γ(M, ⊤)} (hs : ⨆ i, M'.nonvanishingLocus (Φ (s i)) = ⊤)
+    (h : ∀ i, Ψ (s i) = Φ (s i)) : Ψ = Φ := by
+  obtain ⟨u, hu⟩ := hΦ.exists_units_eq_smul hΨ
+  have h1 : M'.globalSectionsSmul u = 𝟙 M' :=
+    TauCeti.AlgebraicGeometry.hom_ext_of_iSup_nonvanishingLocus_eq_top hs _ _ fun i ↦ by
+      rw [Scheme.Modules.globalSectionsSmul_app_top_apply, ← hu, h]
+      simp
+  funext t
+  rw [hu, ← Scheme.Modules.globalSectionsSmul_app_top_apply, h1]
+  simp
 
 section Proportional
 

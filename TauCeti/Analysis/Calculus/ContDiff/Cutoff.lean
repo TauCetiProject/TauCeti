@@ -34,7 +34,8 @@ within a set vanishes off the closed support of the function
 (`TauCeti.iteratedFDerivWithin_of_notMem_tsupport`). Similarly, if
 `φ` is nonzero and `C^n` at every point of the closed support of a `C^n` function `χ`, then
 `χ / φ` is `C^n` everywhere (`ContDiff.mul_inv_of_forall_notMem_tsupport`).
-A real cutoff vanishing near `0` and equal to `1` on `(c, ∞)` has `c ≥ 0`
+A real cutoff vanishing near `0` and equal to `1` on `(c, ∞)` has `c > 0`
+(`TauCeti.pos_of_cutoff_eventuallyEq_zero_of_eqOn_one`), and in particular `c ≥ 0`
 (`TauCeti.nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one`).
 
 The cutoff perturbation `x ↦ x + χ x • (f x - x)` is `C^n` when `f` is `C^n` near
@@ -166,6 +167,15 @@ theorem nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one {χ : ℝ → ℝ} {c : �
   have h₁ := hχc (show (0 : ℝ) ∈ Set.Ioi c from not_le.1 h)
   rw [hχ₀.eq_of_nhds] at h₁
   exact zero_ne_one h₁
+
+/-- A cutoff vanishing near `0` and equal to `1` on `(c, ∞)` has `c > 0`. -/
+theorem pos_of_cutoff_eventuallyEq_zero_of_eqOn_one {χ : ℝ → ℝ} {c : ℝ}
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) (hχc : Set.EqOn χ 1 (Set.Ioi c)) : 0 < c := by
+  refine (nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχc).lt_of_ne fun h ↦ ?_
+  subst h
+  obtain ⟨t, ht, ht₀⟩ := ((hχ₀.filter_mono nhdsWithin_le_nhds).and
+    (self_mem_nhdsWithin (s := Set.Ioi (0 : ℝ)))).exists
+  exact zero_ne_one (ht.symm.trans (hχc ht₀))
 
 section Perturbation
 

@@ -40,11 +40,12 @@ On the Riemann sphere `OnePoint ℂ` at `x₀ = ∞` the chart is `z ↦ 1 / z` 
 pair of radii `0 < δ < R` is allowed. There `ρ 1` collapses a small round cap about `∞` to `∞`
 without leaving a larger cap and without reversing orientation anywhere, and `t ↦ ρ t` is the
 radial interpolation joining it to the identity. These are the maps by which the strip
-reparametrization `TauCeti.stripReparam` straightens the diffeomorphism of `S² × S²` built from
-two families of holomorphic spheres near the two cap spheres, in Gromov's recognition of the
+reparametrization `TauCeti.stripReparam` straightens, near the two cap spheres, the transition map
+`c⁻¹ ∘ F` between the inclusion `c` of the cap and the diffeomorphism `F` from `S² × S²` to the
+capped manifold built from two families of holomorphic spheres, in Gromov's recognition of the
 standard symplectic `ℝ⁴` among symplectic four-manifolds standard at infinity: the family is the
 input of `TauCeti.Diffeotopy.stripReparam`, and the sign of the Jacobian is the hypothesis on `ρ`
-of `TauCeti.SmoothTwoForm.eval₂_mpullback_prod_stripReparam_pos_of_mem_right`.
+of `TauCeti.SmoothTwoForm.eval₂_prod_mfderiv_stripReparam_pos_of_mem_right`.
 
 The Jacobian is controlled through the chart. Holomorphic maps between Riemann surfaces have real
 derivatives commuting with multiplication by `i`, hence of nonnegative determinant
