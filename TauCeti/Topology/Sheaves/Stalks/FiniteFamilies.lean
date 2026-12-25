@@ -64,4 +64,15 @@ theorem germ_eq_family {U V : Opens X} (hxU : x ∈ U) (hxV : x ∈ V)
     Subsingleton.elim (homOfLE (hAW i) ≫ b i)
       (homOfLE (inf_le_left.trans inf_le_right))] using hi
 
+/-- If finitely many sections over `U` have the same germs at `x` as sections over `V`, then they
+have the same germs at every point of some neighbourhood of `x`. -/
+theorem exists_forall_germ_eq_family {U V : Opens X} (hxU : x ∈ U) (hxV : x ∈ V)
+    (s : ι → ToType (P.obj (op U))) (t : ι → ToType (P.obj (op V)))
+    (h : ∀ i, P.germ U x hxU (s i) = P.germ V x hxV (t i)) :
+    ∃ (W : Opens X) (hWU : W ≤ U) (hWV : W ≤ V), x ∈ W ∧ ∀ y (hy : y ∈ W) i,
+      P.germ U y (hWU hy) (s i) = P.germ V y (hWV hy) (t i) := by
+  obtain ⟨W, hxW, a, b, hab⟩ := P.germ_eq_family hxU hxV s t h
+  refine ⟨W, a.le, b.le, hxW, fun y hy i ↦ ?_⟩
+  rw [← P.germ_res_apply a y hy (s i), hab i, P.germ_res_apply b y hy (t i)]
+
 end TopCat.Presheaf
