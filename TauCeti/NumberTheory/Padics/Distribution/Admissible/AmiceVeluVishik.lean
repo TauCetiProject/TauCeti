@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Distribution.Admissible.ClassC
-public import TauCeti.NumberTheory.Padics.Distribution.Amice.Derivative
 
 /-!
 # The Amice–Vélu–Vishik theorem
@@ -40,10 +39,11 @@ The threshold is sharp when `K` is moreover a normed `ℚ_p`-algebra, hence of c
 For a nonzero distribution `μ` of order `0`, that is, a nonzero bounded measure, the `n`-th
 transpose derivative `dⁿμ : f ↦ μ(f⁽ⁿ⁾)` is nonzero and kills every locally polynomial function of
 degree less than `n`, and it has order exactly `n`
-(`TauCeti.LocallyAnalyticDistribution.iterate_derivative_mem_admissible_iff`). For `n = N + 1` this
-is a nonzero distribution of order `N + 1` vanishing on the locally polynomial functions of degree
-at most `N`. The simplest example is `dⁿδ₀ : f ↦ f⁽ⁿ⁾(0)`, the case `μ = 1`, whose Amice transform
-is `log (1 + T) ^ n` (`TauCeti.LocallyAnalyticDistribution.amiceTransform_iterate_derivative`).
+(`TauCeti.LocallyAnalyticDistribution.iterate_derivative_mem_admissible_iff_le`), since `d` shifts
+the order by exactly one. For `n = N + 1` this is a nonzero distribution of order `N + 1` vanishing
+on the locally polynomial functions of degree at most `N`. The simplest example is
+`dⁿδ₀ : f ↦ f⁽ⁿ⁾(0)`, the case `μ = 1`, whose Amice transform is `log (1 + T) ^ n`
+(`TauCeti.LocallyAnalyticDistribution.amiceTransform_iterate_derivative`).
 
 ## Main results
 
@@ -54,7 +54,7 @@ is `log (1 + T) ^ n` (`TauCeti.LocallyAnalyticDistribution.amiceTransform_iterat
   **Amice–Vélu–Vishik theorem**.
 * `TauCeti.LocallyAnalyticDistribution.existsUnique_classC_extension_iff`: the same theorem for
   functionals on `C^r(ℤ_p, K)`.
-* `TauCeti.LocallyAnalyticDistribution.iterate_derivative_mem_admissible_iff`: the `n`-th
+* `TauCeti.LocallyAnalyticDistribution.iterate_derivative_mem_admissible_iff_le`: the `n`-th
   derivative of a nonzero bounded measure, such as `dⁿδ₀`, has order exactly `n`. As it vanishes on
   the locally polynomial functions of degree less than `n`
   (`TauCeti.LocallyAnalyticDistribution.coe_iterate_derivative_apply_eq_zero`), the threshold is
@@ -330,20 +330,13 @@ nonzero distribution of order `N + 1` that vanishes on the locally polynomial fu
 at most `N`, so the condition `r < N + 1` in the Amice–Vélu–Vishik theorem cannot be relaxed. The
 point mass `μ = δ₀ = 1` (`one_mem_admissible_zero`) gives the `n`-th derivative at zero
 `f ↦ f⁽ⁿ⁾(0)`, whose Amice transform is `log (1 + T) ^ n`. -/
-theorem iterate_derivative_mem_admissible_iff [NormedAlgebra ℚ_[p] K] (hμ0 : μ ≠ 0)
+theorem iterate_derivative_mem_admissible_iff_le [NormedAlgebra ℚ_[p] K] (hμ0 : μ ≠ 0)
     (hμ : μ ∈ admissible p K 0) {n : ℕ} :
     derivative^[n] μ ∈ admissible p K r ↔ (n : ℝ) ≤ r := by
-  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
-  refine ⟨fun hr ↦ ?_, fun hr ↦ admissible_mono hr (by
-    simpa using iterate_derivative_mem_admissible n hμ)⟩
+  rw [← sub_add_cancel r n, iterate_derivative_mem_admissible_iff, sub_add_cancel, ← sub_nonneg]
+  refine ⟨fun hr ↦ ?_, fun hr ↦ admissible_mono hr hμ⟩
   by_contra! hrn
-  refine iterate_derivative_ne_zero n hμ0 ?_
-  rcases n with _ | n
-  · rwa [admissible_eq_bot_of_neg (by simpa using hrn), Submodule.mem_bot] at hr
-  · -- An order less than `n + 1` contradicts uniqueness from the degrees at most `n`.
-    refine eq_zero_of_mem_admissible_of_forall_locallyPolynomial (N := n) ?_ hr fun f hf ↦
-      coe_iterate_derivative_apply_eq_zero μ (by exact_mod_cast n.lt_succ_self) hf
-    exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp ((Nat.floor_lt' n.succ_ne_zero).mpr hrn))
+  exact hμ0 (by rwa [admissible_eq_bot_of_neg hrn, Submodule.mem_bot] at hr)
 
 end LocallyAnalyticDistribution
 

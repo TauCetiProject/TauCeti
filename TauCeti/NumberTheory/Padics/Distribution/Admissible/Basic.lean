@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Distribution.Psi
+import TauCeti.NumberTheory.Padics.Distribution.Amice.Derivative
 
 /-!
 # Admissible distributions: growth of finite order
@@ -39,12 +40,16 @@ The first criterion rests on Legendre's formula: a polynomial weight `p ^ (r ℓ
 the factorial weights `‖⌊n / pʰ⌋!‖` of Amice's bases, which decay geometrically in `n`
 (`TauCeti.exists_rpow_length_digits_mul_norm_factorial_le`).
 
-Orders add under convolution, the transpose derivative `d` raises the order by one, bounded
-measures and point masses have order `0`, and only the zero distribution has negative order.
-Multiplication by `x`, dilations, `φ`, `ψ` and restriction to residue classes preserve the order,
-since they change each stage seminorm only up to a bounded shift of the level. When `K` is a normed
-`ℚ_p`-algebra, hence of characteristic zero, the `n`-th derivative at zero `dⁿδ₀ : f ↦ f⁽ⁿ⁾(0)`,
-whose Amice transform is `log (1 + T) ^ n`, has order exactly `n`; this is in
+Orders add under convolution, bounded measures and point masses have order `0`, and only the zero
+distribution has negative order. Multiplication by `x`, dilations, `φ`, `ψ` and restriction to
+residue classes preserve the order, since they change each stage seminorm only up to a bounded shift
+of the level.
+
+When `K` is a normed `ℚ_p`-algebra, hence of characteristic zero, the transpose derivative `d`
+shifts the order by exactly one: `d μ` is `(r + 1)`-admissible if and only if `μ` is `r`-admissible.
+On Amice transforms `d` is multiplication by `log (1 + T)`, whose Gauss norm at the radius `r_h` is
+at least a constant multiple of `pʰ`. In particular the `n`-th derivative at zero
+`dⁿδ₀ : f ↦ f⁽ⁿ⁾(0)`, whose Amice transform is `log (1 + T) ^ n`, has order exactly `n`; this is in
 `TauCeti.NumberTheory.Padics.Distribution.Admissible.AmiceVeluVishik`.
 
 Colmez defines the distributions of order `r` as those extending continuously to the Banach space
@@ -64,9 +69,9 @@ above. That identification is in `TauCeti.NumberTheory.Padics.Distribution.Admis
   `TauCeti.LocallyAnalyticDistribution.mem_admissible_iff_norm_apply_ofStage_single_le`: the
   moment, disc-norm and Riemann-sum criteria.
 * `TauCeti.LocallyAnalyticDistribution.mul_mem_admissible`: orders add under convolution.
-* `TauCeti.LocallyAnalyticDistribution.derivative_mem_admissible`,
-  `TauCeti.LocallyAnalyticDistribution.iterate_derivative_mem_admissible`: `d` raises the order by
-  one and `dⁿ` by `n`.
+* `TauCeti.LocallyAnalyticDistribution.derivative_mem_admissible_iff`,
+  `TauCeti.LocallyAnalyticDistribution.iterate_derivative_mem_admissible_iff`: `d` shifts the order
+  by exactly one and `dⁿ` by exactly `n`.
 * `TauCeti.LocallyAnalyticDistribution.mulCoord_mem_admissible`,
   `TauCeti.LocallyAnalyticDistribution.mapMulLeft_mem_admissible`,
   `TauCeti.LocallyAnalyticDistribution.psi_mem_admissible` and
@@ -321,14 +326,43 @@ theorem derivative_mem_admissible (hμ : μ ∈ admissible p K r) :
         mul_le_mul_of_nonneg_left (hC h) (by positivity)
     _ = C * ((p : ℝ) ^ (r * h) * (p : ℝ) ^ (h : ℝ)) := by ring
 
-/-- The `n`-th transpose derivative raises the order by `n`. -/
-theorem iterate_derivative_mem_admissible (n : ℕ) (hμ : μ ∈ admissible p K r) :
-    derivative^[n] μ ∈ admissible p K (r + n) := by
+/-- **The transpose derivative shifts the order by exactly one**: `d μ` is `(r + 1)`-admissible if
+and only if `μ` is `r`-admissible. -/
+theorem derivative_mem_admissible_iff :
+    derivative μ ∈ admissible p K (r + 1) ↔ μ ∈ admissible p K r := by
+  refine ⟨fun hμ ↦ ?_, derivative_mem_admissible⟩
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
+  obtain ⟨C, hC⟩ := mem_admissible_iff_gaussNorm_amiceTransform_le.mp hμ
+  have h0 := amiceRadius_pos (p := p) 0
+  have hp0 := natCast_p_pos (p := p)
+  refine mem_admissible_iff_gaussNorm_amiceTransform_le.mpr ⟨C / amiceRadius p 0, fun h ↦ ?_⟩
+  -- The Gauss norm is multiplicative and `A_{d μ} = log (1 + T) A_μ`, so the lower bound `pʰ r_0`
+  -- for the Gauss norm of `log (1 + T)` can be divided out.
+  have hmul := PowerSeries.gaussNorm_mul_of_isRestricted (amiceRadius_pos (p := p) h)
+    (onOpenDisc_iff_forall_isRestricted_amiceRadius.mp (PowerSeries.onOpenDisc_log (K := K)) h)
+    (onOpenDisc_iff_forall_isRestricted_amiceRadius.mp (onOpenDisc_amiceTransform μ) h)
+  rw [← amiceTransform_derivative] at hmul
+  rw [div_mul_eq_mul_div, le_div_iff₀ h0]
+  refine le_of_mul_le_mul_left ?_ (pow_pos hp0 h)
+  calc (p : ℝ) ^ h * ((amiceTransform μ).gaussNorm norm (amiceRadius p h) * amiceRadius p 0)
+      = (p : ℝ) ^ h * amiceRadius p 0 * (amiceTransform μ).gaussNorm norm (amiceRadius p h) := by
+        ring
+    _ ≤ (amiceTransform (derivative μ)).gaussNorm norm (amiceRadius p h) :=
+        (mul_le_mul_of_nonneg_right (pow_mul_amiceRadius_zero_le_gaussNorm_log K h)
+          (PowerSeries.gaussNorm_nonneg _ _ _ norm_nonneg)).trans_eq hmul.symm
+    _ ≤ C * (p : ℝ) ^ ((r + 1) * h) := hC h
+    _ = (p : ℝ) ^ h * (C * (p : ℝ) ^ (r * h)) := by
+        rw [add_mul, one_mul, Real.rpow_add hp0, Real.rpow_natCast]
+        ring
+
+/-- The `n`-th transpose derivative shifts the order by exactly `n`: `dⁿμ` is `(r + n)`-admissible
+if and only if `μ` is `r`-admissible. -/
+theorem iterate_derivative_mem_admissible_iff (n : ℕ) :
+    derivative^[n] μ ∈ admissible p K (r + n) ↔ μ ∈ admissible p K r := by
   induction n with
-  | zero => simpa using hμ
+  | zero => simp
   | succ n ih =>
-    rw [Function.iterate_succ_apply', Nat.cast_succ, ← add_assoc]
-    exact derivative_mem_admissible ih
+    rw [Function.iterate_succ_apply', Nat.cast_succ, ← add_assoc, derivative_mem_admissible_iff, ih]
 
 end NormedAlgebra
 
