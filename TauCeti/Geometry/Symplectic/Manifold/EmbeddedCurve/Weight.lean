@@ -68,9 +68,11 @@ become consequences:
   nonnegative virtual dimension
   (`TauCeti.HomologicalOrientation.`
   `configurationCount_embeddedCurveWeight_eq_zero_of_apply_self_sub_apply_canonical_neg`).
-* **Square-zero rays.** If `A₀ · A₀ = 0` and `⟨c₁(TX, J), A₀⟩ = 0`, every embedded image of class
-  a positive multiple of `A₀` is a square-zero torus
-  (`TauCeti.HomologicalOrientation.mem_squareZeroTorusImages_of_embeddedCurveClass_eq_nsmul`).
+* **Square-zero rays.** The square-zero tori are the embedded images `S` with `[S] · [S] = 0` and
+  `⟨c₁(TX, J), [S]⟩ = 0` (`TauCeti.HomologicalOrientation.mem_squareZeroTorusImages_iff`). So if
+  `A₀ · A₀ = 0` and `⟨c₁(TX, J), A₀⟩ = 0`, every subset of nonzero class a multiple of `A₀` is a
+  square-zero torus
+  (`TauCeti.HomologicalOrientation.mem_squareZeroTorusImages_of_embeddedCurveClass_eq_zsmul`).
   So the ray counts with these weights are the coefficients of the ray series
   `∏_S f_(σ S, i S)(t ^ m S)` of the labels `(σ S, i S)` of the tori themselves
   (`TauCeti.HomologicalOrientation.`
@@ -358,25 +360,46 @@ variable {A₀ : secondHomology X} {T : Set (Set X)} {m : Set X → ℕ+}
 
 omit [RiemannianBundle (fun y : X ↦ TangentSpace I y)]
   [IsContMDiffRiemannianBundle I ∞ E (fun y : X ↦ TangentSpace I y)] in
+/-- **Square-zero tori are the square-zero images orthogonal to the canonical class.** For some
+orientation of the closed almost complex four-manifold `X`, a subset `S` is a square-zero torus
+image exactly when it is an embedded pseudoholomorphic image with `[S] · [S] = 0` and
+`⟨c₁(TX, J), [S]⟩ = 0`. -/
+theorem mem_squareZeroTorusImages_iff {S : Set X} :
+    S ∈ squareZeroTorusImages J (o.intersectionForm hE rfl) ↔
+      IsEmbeddedPseudoholomorphicImage J S ∧
+        o.intersectionForm hE rfl (embeddedCurveClass J S) (embeddedCurveClass J S) = 0 ∧
+        (((TopCat.of X).singularKronecker ℤ 2
+          (firstChernClass G' (J.toContMDiff ⊤).toContinuousComplexStructure.Fiber)).hom
+            (embeddedCurveClass J S)).down = 0 := by
+  refine ⟨fun hS ↦ ?_, fun ⟨hS, hsq, hκ⟩ ↦ ?_⟩
+  · obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1
+      (isEmbeddedPseudoholomorphicImage_of_mem_squareZeroTorusImages hS)
+    obtain ⟨hg, hsq⟩ := C.range_mem_squareZeroTorusImages_iff.1 hS
+    rw [embeddedCurveClass_range]
+    exact ⟨C.isEmbeddedPseudoholomorphicImage, hsq,
+      (C.singularKronecker_firstChernClass_homologyClass_eq_zero_iff_genus_eq_one G' o hE hsq).2 hg⟩
+  · obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
+    rw [embeddedCurveClass_range] at hsq hκ
+    exact C.range_mem_squareZeroTorusImages_iff.2
+      ⟨(C.singularKronecker_firstChernClass_homologyClass_eq_zero_iff_genus_eq_one G' o hE hsq).1
+        hκ, hsq⟩
+
+omit [RiemannianBundle (fun y : X ↦ TangentSpace I y)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun y : X ↦ TangentSpace I y)] in
 /-- **Curves on a square-zero ray orthogonal to the canonical class are square-zero tori.** If
 `A₀ · A₀ = 0` and `⟨c₁(TX, J), A₀⟩ = 0`, for some orientation of the closed almost complex
-four-manifold `X`, and `k ↦ k • A₀` is injective, then every subset of class `n • A₀`, `n ≠ 0`, is
-a square-zero torus image: an embedded pseudoholomorphic image of genus one and square zero. -/
-theorem mem_squareZeroTorusImages_of_embeddedCurveClass_eq_nsmul
+four-manifold `X`, then every subset of nonzero class `n • A₀` is a square-zero torus image: an
+embedded pseudoholomorphic image of genus one and square zero. -/
+theorem mem_squareZeroTorusImages_of_embeddedCurveClass_eq_zsmul
     (hA₀ : o.intersectionForm hE rfl A₀ A₀ = 0)
     (hκ : (((TopCat.of X).singularKronecker ℤ 2
       (firstChernClass G' (J.toContMDiff ⊤).toContinuousComplexStructure.Fiber)).hom A₀).down = 0)
-    (hinj : Function.Injective fun n : ℕ ↦ n • A₀) {S : Set X} {n : ℕ} (hn : n ≠ 0)
-    (hcls : embeddedCurveClass J S = n • A₀) :
-    S ∈ squareZeroTorusImages J (o.intersectionForm hE rfl) := by
-  obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1
-    (isEmbeddedPseudoholomorphicImage_of_embeddedCurveClass_eq_nsmul hinj hn hcls)
-  rw [embeddedCurveClass_range] at hcls
-  refine (C.range_mem_squareZeroTorusImages_iff).2
-    ⟨C.genus_eq_one_of_homologyClass_eq_zsmul G' o hE hA₀ hκ (n := n) ?_, ?_⟩
-  · rw [hcls, natCast_zsmul]
-  · rw [hcls]
-    simp [hA₀]
+    {S : Set X} {n : ℤ} (hcls : embeddedCurveClass J S = n • A₀)
+    (hS : embeddedCurveClass J S ≠ 0) :
+    S ∈ squareZeroTorusImages J (o.intersectionForm hE rfl) :=
+  (o.mem_squareZeroTorusImages_iff G' hE).2
+    ⟨isEmbeddedPseudoholomorphicImage_of_embeddedCurveClass_ne_zero hS, by simp [hcls, hA₀], by
+      rw [hcls, map_zsmul, ULift.smul_down, hκ, smul_zero]⟩
 
 /-- On a square-zero ray orthogonal to the canonical class, the weights
 `TauCeti.embeddedCurveWeight` of the members of a family of classes `m S • A₀` are their torus
@@ -390,8 +413,10 @@ private theorem embeddedCurveWeight_eq_torusWeight
     ∀ S ∈ T, embeddedCurveWeight J hE (o.intersectionForm hE rfl) ε S =
       torusWeight (decide ((embeddedTorusLabel J hE S).1 = 1)) (embeddedTorusLabel J hE S).2 :=
   fun S hS ↦ funext fun k ↦ by
-    rw [embeddedCurveWeight_of_mem (o.mem_squareZeroTorusImages_of_embeddedCurveClass_eq_nsmul G'
-      hE hA₀ hκ hinj (m S).ne_zero (hcls S hS)), embeddedTorusWeight_def]
+    rw [embeddedCurveWeight_of_mem (o.mem_squareZeroTorusImages_of_embeddedCurveClass_eq_zsmul G'
+      hE hA₀ hκ (n := (m S : ℕ)) (by rw [hcls S hS, natCast_zsmul])
+      (by rw [hcls S hS, ← zero_smul ℕ A₀]; exact hinj.ne (m S).ne_zero)),
+      embeddedTorusWeight_def]
 
 /-- **The ray count with Taubes's weights is the ray series of the labels.** Let `A₀ · A₀ = 0`
 and `⟨c₁(TX, J), A₀⟩ = 0`, with `n ↦ n • A₀` injective, and let `T` be a set of subsets of `X`,
