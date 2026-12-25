@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.Algebra.Bialgebra.PSH.Weight
+import TauCeti.Data.Finset.Update
 
 /-!
 # Zelevinsky's decomposition theorem on the level of bases
@@ -32,7 +33,9 @@ nonnegative coordinates and norm one, which makes it a basis element.
 * `TauCeti.PSHAlgebra.primary`: the set `Ω(ρ)` of `ρ`-primary basis elements, with
   `TauCeti.PSHAlgebra.mem_primary_iff_exists_repr_pow_ne_zero` and
   `TauCeti.PSHAlgebra.deg_dvd_deg_of_mem_primary`.
-* `TauCeti.PSHAlgebra.primaryEquiv`: **Zelevinsky's decomposition theorem** for the basis `Ω`.
+* `TauCeti.PSHAlgebra.primaryEquiv`: **Zelevinsky's decomposition theorem** for the basis `Ω`, with
+  `TauCeti.PSHAlgebra.weight_primaryEquiv` and `TauCeti.PSHAlgebra.weight_primaryEquiv_symm`
+  describing the weights of a product and of its primary components.
 * `TauCeti.PSHAlgebra.layerEquiv`: the decomposition theorem for the layer `Ω_n`.
 
 ## References
@@ -65,6 +68,23 @@ def primary (ρ : P.primitives) : Set Ω :=
 theorem mem_primary {ρ : P.primitives} {α : Ω} :
     α ∈ P.primary ρ ↔ ∀ σ : P.primitives, σ ≠ ρ → P.adjoint (P.basis σ) (P.basis α) = 0 :=
   Iff.rfl
+
+/-- The basis element `1` is `ρ`-primary for every `ρ`. -/
+@[simp]
+theorem one_mem_primary (ρ : P.primitives) : P.one ∈ P.primary ρ := fun σ _ => by
+  rw [P.basis_one, adjoint_apply_one, (P.isPrimitiveElem_basis σ).counit_eq_zero, zero_smul]
+
+/-- The only primitive basis element that is `ρ`-primary is `ρ`. -/
+@[simp]
+theorem primitives_mem_primary_iff {ρ σ : P.primitives} : (σ : Ω) ∈ P.primary ρ ↔ σ = ρ := by
+  refine ⟨fun h => ?_, ?_⟩
+  · by_contra hne
+    have h1 := h σ hne
+    rw [P.adjoint_basis_basis_self (P.isPrimitiveElem_basis σ), ← P.basis_one] at h1
+    exact P.basis.ne_zero _ h1
+  · rintro rfl τ hτ
+    exact P.adjoint_basis_basis_of_ne (P.deg_primitives_pos τ) (P.isPrimitiveElem_basis σ)
+      (Subtype.coe_ne_coe.2 hτ)
 
 end Semiring
 
@@ -114,8 +134,7 @@ theorem inner_basis_mul_basis_of_disjoint {β β' γ : Ω} (hβ : P.weight β = 
     have hw := P.weight_eq_add_of_repr_mul_ne_zero hμν
     suffices hν : P.adjoint (P.basis ν) (P.basis γ) = 0 by simp [hν]
     by_contra hν
-    obtain ⟨δ, hδ⟩ := Finsupp.ne_iff.1 ((map_ne_zero_iff _ P.basis.repr.injective).2 hν)
-    rw [zero_apply, repr_adjoint_basis] at hδ
+    obtain ⟨δ, hδ⟩ := P.adjoint_apply_basis_ne_zero_iff.1 hν
     have hw' := P.weight_eq_add_of_repr_mul_ne_zero hδ
     have hν0 : P.weight ν = 0 := Multiset.eq_zero_of_forall_notMem fun σ hσ =>
       Multiset.disjoint_left.1 h (by rw [hβ, hw]; exact Multiset.mem_add.2 (.inr hσ))
@@ -133,12 +152,6 @@ theorem exists_basis_eq_mul_of_disjoint {β γ : Ω} (h : Disjoint (P.weight β)
   obtain ⟨α, hα⟩ := P.exists_eq_basis_of_inner_self_eq_one (P.mul_repr_nonneg β γ)
     (by simp [P.inner_basis_mul_basis_of_disjoint rfl h])
   exact ⟨α, hα.symm⟩
-
-/-- If the product of `β` and `γ` is a basis element `α`, then its weight is the sum of the weights
-of `β` and `γ`. -/
-theorem weight_eq_add_of_basis_eq_mul {α β γ : Ω} (h : P.basis α = P.basis β * P.basis γ) :
-    P.weight α = P.weight β + P.weight γ :=
-  P.weight_eq_add_of_repr_mul_ne_zero (by simp [← h])
 
 /-- A basis element whose weight is the sum of two disjoint multisets `M` and `N` is the product of
 a basis element of weight `M` and a basis element of weight `N`. -/
@@ -184,16 +197,6 @@ theorem mem_primary_iff_exists_repr_pow_ne_zero {ρ : P.primitives} {α : Ω} :
     α ∈ P.primary ρ ↔ ∃ n : ℕ, P.basis.repr (P.basis ρ ^ n) α ≠ 0 := by
   simp only [mem_primary_iff_exists_weight_eq_replicate, ← repr_primitiveMonomial_ne_zero_iff,
     primitiveMonomial_replicate]
-
-/-- The basis element `1` is `ρ`-primary for every `ρ`. -/
-@[simp]
-theorem one_mem_primary (ρ : P.primitives) : P.one ∈ P.primary ρ := by
-  simp [mem_primary_iff]
-
-/-- The only primitive basis element that is `ρ`-primary is `ρ`. -/
-@[simp]
-theorem primitives_mem_primary_iff {ρ σ : P.primitives} : (σ : Ω) ∈ P.primary ρ ↔ σ = ρ := by
-  simp [mem_primary_iff]
 
 /-- If `γ` occurs in `basis α * basis β`, then `γ` is `ρ`-primary exactly when both `α` and `β` are.
 So the span of the `ρ`-primary basis elements is closed under multiplication and
@@ -381,6 +384,7 @@ theorem basis_primaryEquiv
   P.basis_primaryProd a
 
 /-- Every basis element is the product of its primary components. -/
+@[simp]
 theorem finprod_basis_primaryEquiv_symm (α : Ω) :
     ∏ᶠ ρ, P.basis ((P.primaryEquiv.symm α).val ρ) = P.basis α := by
   rw [← basis_primaryEquiv, Equiv.apply_symm_apply]
@@ -395,63 +399,65 @@ theorem deg_primaryEquiv
   refine (finsum_eq_sum_of_support_subset _ fun ρ hρ => hs fun h => hρ ?_).symm
   simp [h]
 
+/-- The weight of a product of primary basis elements is the sum of their weights. -/
+theorem weight_primaryEquiv
+    (a : {a : ∀ ρ : P.primitives, P.primary ρ // {ρ | (a ρ : Ω) ≠ P.one}.Finite}) :
+    P.weight (P.primaryEquiv a) = ∑ᶠ ρ, P.weight (a.val ρ) := by
+  have hs : {ρ | (a.val ρ : Ω) ≠ P.one} ⊆ a.property.toFinset := a.property.coe_toFinset.ge
+  obtain ⟨α, hα, hw⟩ := P.exists_basis_eq_prod_primary a.val a.property.toFinset
+  obtain rfl : P.primaryEquiv a = α := P.basis.injective <| by
+    rw [hα, basis_primaryEquiv, P.finprod_basis_primary_eq_prod hs]
+  rw [hw]
+  refine (finsum_eq_sum_of_support_subset _ fun ρ hρ => hs fun h => hρ ?_).symm
+  simp [h]
+
+/-- The `ρ`-primary component of a basis element `α` has as its weight the part of the weight of `α`
+at `ρ`. -/
+theorem weight_primaryEquiv_symm [DecidableEq P.primitives] (α : Ω) (ρ : P.primitives) :
+    P.weight ((P.primaryEquiv.symm α).val ρ) = Multiset.replicate ((P.weight α).count ρ) ρ := by
+  obtain ⟨a, rfl⟩ := P.primaryEquiv.surjective α
+  have ha : (Function.support fun σ => P.weight (a.val σ)).Finite :=
+    a.property.subset fun σ hσ h => hσ (by simp [h])
+  obtain ⟨n, hn⟩ := P.mem_primary_iff_exists_weight_eq_replicate.1 (a.val ρ).property
+  rw [Equiv.symm_apply_apply, weight_primaryEquiv, ← Multiset.coe_countAddMonoidHom,
+    AddMonoidHom.map_finsum _ ha, finsum_eq_single _ ρ fun σ hσ => ?_, hn]
+  · simp
+  · exact Multiset.count_eq_zero.2 fun h => hσ (P.mem_primary_iff.1 (a.val σ).property ρ h).symm
+
 /-! ### The decomposition theorem in a fixed degree -/
-
-/-- There are finitely many primitive basis elements of degree at most `n`. -/
-theorem finite_setOf_deg_primitives_le (n : ℕ) : {ρ : P.primitives | P.deg ρ ≤ n}.Finite := by
-  have h : {α : Ω | P.deg α ≤ n}.Finite :=
-    ((Set.finite_Iic n).biUnion fun m _ => P.finite_setOf_deg_eq m).subset fun α hα => by
-      simpa using hα
-  exact h.preimage Subtype.val_injective.injOn
-
-/-- The finite set of primitive basis elements of degree at most `n`. -/
-noncomputable def primitivesLE (n : ℕ) : Finset P.primitives :=
-  (P.finite_setOf_deg_primitives_le n).toFinset
-
-@[simp]
-theorem mem_primitivesLE {n : ℕ} {ρ : P.primitives} : ρ ∈ P.primitivesLE n ↔ P.deg ρ ≤ n := by
-  simp [primitivesLE]
-
-/-- The degree of a primitive basis element occurring in the weight of `α` is at most the degree of
-`α`. -/
-theorem deg_le_deg_of_mem_weight {ρ : P.primitives} {α : Ω} (h : ρ ∈ P.weight α) :
-    P.deg ρ ≤ P.deg α := by
-  obtain ⟨M, hM⟩ := Multiset.exists_cons_of_mem h
-  simp [← P.sum_map_deg_weight α, hM]
 
 section Layer
 
 variable {s : Finset P.primitives}
 
-/-- Extend a family of primary basis elements indexed by `s` by `1`. -/
-private noncomputable def extendOne (a : ∀ ρ : s, P.primary ρ) (ρ : P.primitives) : P.primary ρ :=
-  open scoped Classical in if h : ρ ∈ s then a ⟨ρ, h⟩ else ⟨P.one, P.one_mem_primary ρ⟩
-
-private theorem extendOne_coe (a : ∀ ρ : s, P.primary ρ) (ρ : s) : P.extendOne a ρ = a ρ := by
-  simp [extendOne]
-
-private theorem prod_extendOne (a : ∀ ρ : s, P.primary ρ) :
-    ∏ ρ ∈ s, P.basis (P.extendOne a ρ) = ∏ ρ : s, P.basis (a ρ) := by
+private theorem prod_basis_updateFinset [DecidableEq P.primitives]
+    (x : ∀ ρ : P.primitives, P.primary ρ) (a : ∀ ρ : s, P.primary ρ) :
+    ∏ ρ ∈ s, P.basis (Function.updateFinset x s a ρ) = ∏ ρ : s, P.basis (a ρ) := by
   rw [← Finset.prod_coe_sort]
-  simp only [extendOne_coe]
+  simp only [Function.updateFinset_apply_of_mem (Subtype.property _)]
 
 /-- A product of `ρ`-primary basis elements, with `ρ` running over a finite set `s` of primitive
 basis elements, is a basis element whose degree is the sum of the degrees. -/
 theorem exists_basis_eq_prod_coe_primary (a : ∀ ρ : s, P.primary ρ) :
     ∃ α, P.basis α = ∏ ρ : s, P.basis (a ρ) ∧ P.deg α = ∑ ρ : s, P.deg (a ρ) := by
-  obtain ⟨α, hα, -⟩ := P.exists_basis_eq_prod_primary (P.extendOne a) s
-  refine ⟨α, hα.trans (P.prod_extendOne a), ?_⟩
+  classical
+  -- Extend `a` by `1` to all primitive basis elements.
+  obtain ⟨α, hα, -⟩ := P.exists_basis_eq_prod_primary
+    (Function.updateFinset (fun ρ => ⟨P.one, P.one_mem_primary ρ⟩) s a) s
+  refine ⟨α, hα.trans (P.prod_basis_updateFinset _ a), ?_⟩
   rw [P.deg_eq_sum_of_basis_eq_prod_primary hα, ← Finset.sum_coe_sort]
-  simp only [extendOne_coe]
+  simp only [Function.updateFinset_apply_of_mem (Subtype.property _)]
 
 /-- If the finite set `s` contains the primitive basis elements in the weight of `α`, then `α` is in
 exactly one way a product of `ρ`-primary basis elements with `ρ` running over `s`. -/
 theorem existsUnique_basis_eq_prod_coe_primary {α : Ω} (hα : ∀ ρ ∈ P.weight α, ρ ∈ s) :
     ∃! a : ∀ ρ : s, P.primary ρ, P.basis α = ∏ ρ : s, P.basis (a ρ) := by
+  classical
   obtain ⟨a, ha, -⟩ := P.exists_basis_eq_prod_primary_of_weight_subset s hα
   refine ⟨fun ρ => a ρ, by rw [ha, ← Finset.prod_coe_sort], fun b hb => funext fun ρ => ?_⟩
-  replace hb := ha.symm.trans (hb.trans (P.prod_extendOne b).symm)
-  rw [P.eq_of_prod_basis_primary_eq hb ρ ρ.property, extendOne_coe]
+  replace hb := ha.symm.trans (hb.trans (P.prod_basis_updateFinset a b).symm)
+  rw [P.eq_of_prod_basis_primary_eq hb ρ ρ.property,
+    Function.updateFinset_apply_of_mem ρ.property]
 
 end Layer
 
@@ -493,7 +499,10 @@ theorem basis_layerEquiv (n : ℕ)
     P.basis (P.layerEquiv n a) = ∏ ρ, P.basis (a.val ρ) :=
   P.basis_layerProd n a
 
+-- `simp↓` applies the lemma before `simp` rewrites `Finset.univ` to `Finset.attach`, in the product
+-- and in the type of `layerEquiv n`.
 /-- Every basis element of degree `n` is the product of its primary components. -/
+@[simp↓]
 theorem prod_basis_layerEquiv_symm (n : ℕ) (α : P.layer n) :
     ∏ ρ, P.basis (((P.layerEquiv n).symm α).val ρ) = P.basis α := by
   rw [← basis_layerEquiv, Equiv.apply_symm_apply]
