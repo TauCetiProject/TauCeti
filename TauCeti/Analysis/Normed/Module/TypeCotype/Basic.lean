@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Analysis.Normed.Lp.PiLp.ExponentComparison
+public import TauCeti.Probability.RandomSums.MomentBound.Basic
 
 /-!
 # Optimal type and cotype constants at a prescribed moment
@@ -28,7 +29,10 @@ every coefficient law; this gives the trivial lower bounds in the same generalit
 At matching sequence and random exponents, decreasing the type exponent or increasing the
 cotype exponent cannot increase the optimal constant. A uniform comparison of random moments
 transports optimal type and cotype constants with the same multiplier, in opposite directions.
+Type transport allows zero multipliers; cotype transport requires a finite nonzero multiplier.
 The coefficient laws may live on different scalar fields acting on the same space.
+For real or complex coefficients, an admissible `TauCeti.MomentBound` supplies this
+comparison directly, at arbitrary extended random moments; cotype transport requires `K ≠ 0`.
 
 The supremum-of-ratios construction parallels `ContinuousLinearMap.summingENorm` for absolutely
 summing operators. The definitions and their finite-test API adapt an earlier formalization by
@@ -43,7 +47,7 @@ Emiel Lorist in Tau Ceti pull request 61691.
 public noncomputable section
 
 open MeasureTheory MeasureTheory.Measure
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti.TypeCotype
 
@@ -306,6 +310,45 @@ theorem cot_le_mul_of_lawNorm_le (hC₀ : C ≠ 0) (hC : C ≠ ∞)
     (mul_le_mul' le_rfl (cotypeAt_le_cot n))
 
 end Comparison
+
+section MomentBound
+
+variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {ν : Measure 𝕜} {K : ℝ≥0}
+
+/-- An admissible moment multiplier transports a fixed-length type constant with the
+same multiplier, without changing the sequence exponent. -/
+theorem typeAt_le_mul_of_momentBound (hK : MomentBound ν E t s K) :
+    typeAt E ν p t n ≤ K * typeAt E ν p s n := by
+  apply typeAt_le_mul_of_lawNorm_le
+  intro x
+  simpa only [lawNorm_def] using momentBound_iff.mp hK n x
+
+/-- A positive admissible moment multiplier transports a fixed-length cotype constant
+in the reverse direction, without changing the sequence exponent. -/
+theorem cotypeAt_le_mul_of_momentBound (hK₀ : K ≠ 0) (hK : MomentBound ν E t s K) :
+    cotypeAt E ν q s n ≤ K * cotypeAt E ν q t n := by
+  apply cotypeAt_le_mul_of_lawNorm_le (by exact_mod_cast hK₀) ENNReal.coe_ne_top
+  intro x
+  simpa only [lawNorm_def] using momentBound_iff.mp hK n x
+
+/-- An admissible moment multiplier transports the uniform type constant with the
+same multiplier, at arbitrary extended random moments. -/
+theorem tau_le_mul_of_momentBound (hK : MomentBound ν E t s K) :
+    tau E ν p t ≤ K * tau E ν p s := by
+  apply tau_le_mul_of_lawNorm_le
+  intro n x
+  simpa only [lawNorm_def] using momentBound_iff.mp hK n x
+
+/-- A positive admissible moment multiplier transports the uniform cotype constant
+in the reverse direction, at arbitrary extended random moments. -/
+theorem cot_le_mul_of_momentBound (hK₀ : K ≠ 0) (hK : MomentBound ν E t s K) :
+    cot E ν q s ≤ K * cot E ν q t := by
+  apply cot_le_mul_of_lawNorm_le (by exact_mod_cast hK₀) ENNReal.coe_ne_top
+  intro n x
+  simpa only [lawNorm_def] using momentBound_iff.mp hK n x
+
+end MomentBound
 
 section Single
 

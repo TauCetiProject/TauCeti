@@ -9,13 +9,15 @@ public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 public import TauCeti.Analysis.Fourier.Multiplier.Norm
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten
 public import TauCeti.Analysis.Matrix.Frobenius
+public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Scale
 import Mathlib.LinearAlgebra.Matrix.Unique
 import TauCeti.Analysis.Fourier.Multiplier.L2
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
 import TauCeti.Analysis.Normed.Operator.HomogeneousBound
+import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Extension
 
 /-!
-# Level norms of Fourier multipliers on Schatten-valued `Lᵖ`
+# Fourier multipliers on Schatten-valued `Lᵖ`
 
 For `k ≥ 1` let `F_k` be the space of `k × k` complex matrices with the Frobenius inner product.
 A bounded scalar symbol `m ∈ L^∞(V)` acts entrywise on `L²(V; F_k)` by the Fourier multiplier
@@ -39,6 +41,14 @@ comparison of `L²` multipliers with Bochner multiplier bounds on Hilbert-space 
 (`TauCeti.fourierMultiplierNorm_smul_id_eq_iSup`), applied to the fibre of `1 × 1` matrices.
 Consequently the scalar multiplier norm is at most the completely bounded norm
 (`TauCeti.fourierMultiplierNorm_le_fourierMultiplierCbNorm`).
+
+On the Schatten classes `S_p(K, H)` of operators between Hilbert spaces, Fourier multiplier
+bounds on rectangular classes reduce to square ones. For isometries `U : H → H'` and
+`W : K → K'`, the map `A ↦ U A W†` embeds `S_p(K, H)` isometrically into `S_p(K', H')` with the
+contractive left inverse `B ↦ U† B W`, so the multiplier norm of a scalar symbol on
+`L^q(V; S_p(K, H))` is at most its multiplier norm on `L^q(V; S_p(K', H'))`
+(`TauCeti.fourierMultiplierNorm_smul_id_schattenClass_le`). With `H' = K' = H ⊕ K` this is the
+restriction of multipliers on `S_p(H ⊕ K)` to the upper right corner `S_p(K, H)`.
 
 ## References
 
@@ -185,5 +195,59 @@ theorem fourierMultiplierNorm_le_fourierMultiplierCbNorm (hp : p ≠ ∞)
       fourierMultiplierCbNorm p m :=
   (fourierMultiplierLevelNorm_one_eq_fourierMultiplierNorm p hp m).symm.trans_le
     (fourierMultiplierLevelNorm_le_fourierMultiplierCbNorm p 1 m)
+
+section Corner
+
+open scoped InnerProduct
+
+variable {p} {H K H' K' : Type*}
+  [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
+  [NormedAddCommGroup H'] [InnerProductSpace ℂ H'] [CompleteSpace H']
+  [NormedAddCommGroup K'] [InnerProductSpace ℂ K'] [CompleteSpace K']
+
+/-- **Restriction of scalar multipliers to a corner.** For isometries `U : H → H'` and
+`W : K → K'`, the map `A ↦ U A W†` embeds `S_p(K, H)` isometrically into `S_p(K', H')`, with the
+contractive left inverse `B ↦ U† B W`. Hence for every time exponent `q` the multiplier norm of
+a scalar symbol `m` on `L^q(V; S_p(K, H))` is at most its multiplier norm on
+`L^q(V; S_p(K', H'))`. For `H' = K' = H ⊕ K` with the two inclusions, this restricts scalar
+multipliers on the square Schatten class `S_p(H ⊕ K)` to its upper right corner `S_p(K, H)`. -/
+theorem fourierMultiplierNorm_smul_id_schattenClass_le (q : ℝ≥0∞) (U : H →ₗᵢ[ℂ] H')
+    (W : K →ₗᵢ[ℂ] K') (m : V → ℂ) :
+    fourierMultiplierNorm q (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ (SchattenClass ℂ p K H)) ≤
+      fourierMultiplierNorm q
+        (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ (SchattenClass ℂ p K' H')) := by
+  -- The embedding `A ↦ U A W†` and its left inverse `B ↦ U† B W`, as contractions.
+  let J : SchattenClass ℂ p K H →L[ℂ] SchattenClass ℂ p K' H' :=
+    (SchattenClass.compCompₗ (p := 2) U.toContinuousLinearMap
+      (W.toContinuousLinearMap†)).schattenMapExtension
+      (U.toContinuousLinearMap.schattenMapNorm_compCompₗ_ne_top _)
+  let R : SchattenClass ℂ p K' H' →L[ℂ] SchattenClass ℂ p K H :=
+    (SchattenClass.compCompₗ (p := 2) (U.toContinuousLinearMap†)
+      W.toContinuousLinearMap).schattenMapExtension
+      ((U.toContinuousLinearMap†).schattenMapNorm_compCompₗ_ne_top _)
+  have hRJ : R ∘L J = ContinuousLinearMap.id ℂ _ := ContinuousLinearMap.ext fun A ↦
+    OperatorGauge.Carrier.ext <| by
+      have h := congrArg OperatorGauge.Carrier.toContinuousLinearMap
+        (SchattenClass.compCompₗ_adjoint_compCompₗ (p := p) U W A)
+      simp only [SchattenClass.toContinuousLinearMap_compCompₗ] at h
+      simpa only [R, J, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        ContinuousLinearMap.toContinuousLinearMap_schattenMapExtension_compCompₗ] using h
+  have hJ : ‖J‖ₑ ≤ 1 := by
+    simpa [J] using schattenMapNorm_compCompₗ_adjoint_le (p := p) U W
+  have hR : ‖R‖ₑ ≤ 1 := by
+    simpa [R] using (schattenMapNorm_compCompₗ_le (p := p) (U.toContinuousLinearMap†)
+      W.toContinuousLinearMap).trans (mul_le_one (by
+        simpa [← ofReal_norm] using U.norm_adjoint_toContinuousLinearMap_le)
+        (by simpa [← ofReal_norm] using W.norm_toContinuousLinearMap_le))
+  calc _ ≤ ‖R‖ₑ * fourierMultiplierNorm q
+          (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ (SchattenClass ℂ p K' H')) * ‖J‖ₑ :=
+        fourierMultiplierNorm_smul_id_le_of_comp_eq_id J R hRJ m
+    _ ≤ 1 * fourierMultiplierNorm q
+          (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ (SchattenClass ℂ p K' H')) * 1 := by
+        gcongr
+    _ = _ := by rw [one_mul, mul_one]
+
+end Corner
 
 end TauCeti

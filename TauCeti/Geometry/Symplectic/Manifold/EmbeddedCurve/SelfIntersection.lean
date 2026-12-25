@@ -32,7 +32,9 @@ shriek map of the tube (`TauCeti.tubeShriek`) and `i^![X]_ℤ = ±[Σ]_ℤ`
 
 For the normal bundle `N_C` with the complex structure induced by `J`, this Euler number is the
 **normal Chern number** `⟨c₁(N_C), [Σ]⟩`
-(`TauCeti.EmbeddedPseudoholomorphicCurve.normalChernNumber`), defined here.
+(`TauCeti.EmbeddedPseudoholomorphicCurve.normalChernNumber`), defined here. For the curve of a
+smooth pseudoholomorphic embedding `f` it is the first Chern number of the normal bundle of `f`
+(`TauCeti.EmbeddedPseudoholomorphicCurve.normalChernNumber_ofSmoothEmbedding`).
 
 ## References
 
@@ -47,7 +49,7 @@ public section
 noncomputable section
 
 open Bundle CategoryTheory MonoidalCategory Set Module AlgebraicTopology Topology
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff TauCeti.ComplexManifold
 
 namespace TauCeti.EmbeddedPseudoholomorphicCurve
 
@@ -123,6 +125,43 @@ theorem normalChernNumber_def (hE : finrank ℝ E = 4) :
             (by simp) (C.isPseudoholomorphic_toSmoothEmbedding.isPseudoholomorphicAt x)).Fiber)
         ).down :=
   (rfl)
+
+omit [CompactSpace X] in
+/-- The normal Chern number of a curve, read on a smooth embedding equal to its parametrization. -/
+private theorem normalChernNumber_eq_of_toSmoothEmbedding_eq (hE : finrank ℝ E = 4)
+    {f : SmoothEmbedding 𝓘(ℝ, ℂ) I ∞ C.carrier X} (h : C.toSmoothEmbedding = f)
+    (hn : (∞ : ℕ∞ω) ≠ 0) (hdim : finrank ℝ ℂ = finrank ℝ E - finrank ℝ ℂ)
+    (hf : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ C.carrier) J f) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    C.normalChernNumber hE =
+      ((complexHomologicalOrientation C.carrier).evalFundamentalClass Complex.finrank_real_complex
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id C.carrier)
+        (firstChernClass ℂ (f.normalComplexStructure hn J hdim fun x ↦
+          SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt hn
+            (hf.isPseudoholomorphicAt x)).Fiber)).down := by
+  subst h
+  exact C.normalChernNumber_def hE
+
+omit [CompactSpace X] in
+/-- **The normal Chern number of a smooth pseudoholomorphic embedding** `f` of a compact connected
+Riemann surface `S` is the first Chern number of the normal bundle of `f`, with the complex
+structure induced by `J`. -/
+theorem normalChernNumber_ofSmoothEmbedding {S : Type} [TopologicalSpace S] [T2Space S]
+    [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S] [CompactSpace S] [ConnectedSpace S]
+    (f : SmoothEmbedding 𝓘(ℝ, ℂ) I ∞ S X)
+    (hf : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f)
+    (hE : finrank ℝ E = 4) :
+    letI := f.normalSpaceFiberBundle (n := ∞) (by simp) (P := ℂ) (by simp [hE])
+    letI := f.normalSpaceVectorBundle (n := ∞) (by simp) (P := ℂ) (by simp [hE])
+    (ofSmoothEmbedding f hf).normalChernNumber hE =
+      ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S)
+        (firstChernClass ℂ (f.normalComplexStructure (by simp) J (P := ℂ) (by simp [hE])
+          fun x ↦ SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
+            (hf.isPseudoholomorphicAt x)).Fiber)).down :=
+  normalChernNumber_eq_of_toSmoothEmbedding_eq (ofSmoothEmbedding f hf) hE
+    (toSmoothEmbedding_ofSmoothEmbedding f hf) (by simp) (by simp [hE]) hf
 
 end NormalChernNumber
 

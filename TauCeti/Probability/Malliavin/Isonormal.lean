@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Distributions.Gaussian.Coordinate
 public import TauCeti.Probability.Independence.DisjointBlocks
@@ -23,6 +24,7 @@ import TauCeti.Analysis.InnerProductSpace.Isometry
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
+import TauCeti.Probability.Independence.Limit
 import TauCeti.Probability.RandomField.GaussianField.Basic
 
 /-!
@@ -51,6 +53,9 @@ of measurable random variables on a probability space `(Ω, P)` that is jointly 
 * `TauCeti.IsIsonormal.isLinearRandomField`: `W` is a linear random field indexed by `H`
   (`TauCeti.IsLinearRandomField`), that is, `W (a • h + b • g) = a * W h + b * W g` almost surely.
   So `W 0 = 0` and `W (∑ᵢ cᵢ • kᵢ) = ∑ᵢ cᵢ * W kᵢ` almost surely.
+* `TauCeti.IsIsonormal.tendstoInMeasure`: `h ↦ W h` is continuous in probability.
+* `TauCeti.IsIsonormal.isClosed_setOf_indep`: the vectors `h` with `W h` independent of a given
+  σ-algebra form a closed set.
 * `TauCeti.IsIsonormal.indepFun_iff`: `W h` and `W g` are independent exactly when `⟪h, g⟫ = 0`.
 * `TauCeti.IsIsonormal.iIndepFun_iff`: the coordinates `W (e i)` along a family `e` are mutually
   independent exactly when `e` is pairwise orthogonal.
@@ -88,8 +93,8 @@ form an isonormal process.
 
 public section
 
-open MeasureTheory ProbabilityTheory
-open scoped RealInnerProductSpace NNReal ENNReal
+open MeasureTheory ProbabilityTheory Filter
+open scoped RealInnerProductSpace NNReal ENNReal Topology
 
 namespace TauCeti
 
@@ -237,6 +242,27 @@ theorem isLinearRandomField (hW : IsIsonormal W P) : IsLinearRandomField W P whe
       ω h₁ h₂ h₃ h₄ h₅ h₆ h₇
     rw [← h₁, h₇, h₄, Pi.add_apply, h₅, h₆]
     simp [h₂, h₃]
+
+/-- **Continuity in probability.** If `u i` tends to `h` in `H`, then `W (u i)` tends to `W h` in
+probability, because `W (u i) - W h` has `L²` seminorm `‖u i - h‖`. -/
+theorem tendstoInMeasure (hW : IsIsonormal W P) {ι : Type*} {l : Filter ι} {u : ι → H} {h : H}
+    (hu : Tendsto u l (𝓝 h)) : TendstoInMeasure P (fun i ↦ W (u i)) l (W h) := by
+  refine tendstoInMeasure_of_tendsto_eLpNorm two_ne_zero ?_
+  have hsub (i : ι) : eLpNorm (W (u i) - W h) 2 P = ENNReal.ofReal ‖u i - h‖ := by
+    rw [← eLpNorm_congr_ae (hW.isLinearRandomField.apply_sub _ _), hW.eLpNorm_two]
+  simp_rw [hsub]
+  simpa using ENNReal.tendsto_ofReal (tendsto_iff_norm_sub_tendsto_zero.1 hu)
+
+/-- The vectors `h` for which `W h` is independent of a given σ-algebra form a closed set. -/
+theorem isClosed_setOf_indep {Ω : Type*} {m mΩ : MeasurableSpace Ω} {P : Measure Ω}
+    {W : H → Ω → ℝ} (hW : IsIsonormal W P) (hm : m ≤ mΩ) :
+    IsClosed {h : H | Indep m (.comap (W h) inferInstance) P} := by
+  have := hW.isProbabilityMeasure
+  refine isClosed_of_closure_subset fun h hh ↦ ?_
+  obtain ⟨u, hu, hlim⟩ := mem_closure_iff_seq_limit.1 hh
+  obtain ⟨ns, -, hns⟩ := (hW.tendstoInMeasure hlim).exists_seq_tendsto_ae
+  exact indep_comap_of_ae_tendsto hm (fun n ↦ (hW.measurable _).aemeasurable)
+    (hW.measurable _).aemeasurable (fun n ↦ hu (ns n)) hns
 
 /-- **Independence.** `W h` and `W g` are independent exactly when `h` and `g` are orthogonal. -/
 theorem indepFun_iff (hW : IsIsonormal W P) (h g : H) :

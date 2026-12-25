@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Algebra.Lie.Pi.Basic
 public import TauCeti.Geometry.Lie.Adjoint.Basic
-public import TauCeti.Geometry.Lie.Tangent.Differential
+public import TauCeti.Geometry.Lie.Tangent.Hom
 public import TauCeti.Geometry.Manifold.Algebra.Pi
 import TauCeti.Geometry.Manifold.MFDeriv.Pi
-import TauCeti.Geometry.Manifold.VectorField.Related
 
 /-!
 # The Lie algebra of a finite product of Lie groups
@@ -51,25 +50,29 @@ theorem _root_.MonoidHom.groupLieAlgebraMap_mulSingle [DecidableEq ι] (i : ι) 
       ContinuousLinearMap.single 𝕜 E i := by
   apply ContinuousLinearMap.ext
   intro X
-  rw [MonoidHom.groupLieAlgebraMap_apply,
-    show ⇑(MonoidHom.mulSingle G i) = Function.update (1 : ∀ j, G j) i from rfl,
-    TauCeti.mfderiv_update]
+  rw [MonoidHom.groupLieAlgebraMap_apply, MonoidHom.coe_mulSingle]
+  unfold Pi.mulSingle
+  rw [TauCeti.mfderiv_update]
   -- At the identity the tangent spaces are the model spaces, with the same single map.
   rfl
 
-private theorem mfderiv_eval_mulInvariantVectorField
-    (i : ι) (X : GroupLieAlgebra prodModel (∀ i, G i)) (g : ∀ i, G i)
-    (hg : ∀ j, MDifferentiableAt (I j) (I j) (g j * ·) 1) :
-    mfderiv prodModel (I i) (fun y : ∀ i, G i ↦ y i) g (mulInvariantVectorField X g) =
-      mulInvariantVectorField (I := I i) (G := G i) (X i) (g i) := by
-  have h := TauCeti.mfderiv_piMap (I := I) (I' := I)
-    (f := fun i y ↦ g i * y) (x := (1 : ∀ i, G i)) hg
-  simp only [TauCeti.mfderiv_apply, mulInvariantVectorField]
-  rw [show (fun y : ∀ i, G i ↦ g * y) = Pi.map (fun i y ↦ g i * y) from rfl, h]
-  -- Evaluation of a product of linear maps is coordinatewise.
+/-- Projecting after inclusion reads out the corresponding slot of a single vector. -/
+@[simp]
+theorem _root_.MonoidHom.groupLieAlgebraMap_eval_mulSingle [DecidableEq ι] (i j : ι)
+    (X : GroupLieAlgebra (I i) (G i)) :
+    (Pi.evalMonoidHom G j).groupLieAlgebraMap prodModel (I j)
+        ((MonoidHom.mulSingle G i).groupLieAlgebraMap (I i) prodModel X) =
+      (Pi.single i X : ∀ k, GroupLieAlgebra (I k) (G k)) j := by
+  rw [MonoidHom.groupLieAlgebraMap_eval, MonoidHom.groupLieAlgebraMap_mulSingle]
   rfl
 
-attribute [local instance] lieGroupOne
+/-- Every tangent vector is the sum of its projections included back into the product. -/
+theorem _root_.MonoidHom.sum_groupLieAlgebraMap_mulSingle_eval [DecidableEq ι]
+    (X : GroupLieAlgebra prodModel (∀ i, G i)) :
+    ∑ i, (MonoidHom.mulSingle G i).groupLieAlgebraMap (I i) prodModel
+      ((Pi.evalMonoidHom G i).groupLieAlgebraMap prodModel (I i) X) = X := by
+  simp only [MonoidHom.groupLieAlgebraMap_eval, MonoidHom.groupLieAlgebraMap_mulSingle]
+  exact Finset.univ_sum_single (X : ∀ i, E i)
 
 variable [∀ i, LieGroup (I i) (minSmoothness 𝕜 3) (G i)]
 variable [∀ i, CompleteSpace (E i)]
@@ -88,21 +91,13 @@ def groupLieAlgebraPiEquiv :
   map_smul' _ _ := rfl
   map_lie' {X Y} := by
     funext i
-    have h23 : minSmoothness 𝕜 2 ≤ minSmoothness 𝕜 3 := minSmoothness_monotone (by norm_num)
-    have : IsManifold prodModel (minSmoothness 𝕜 2) (∀ i, G i) := .of_le h23
-    have : IsManifold (I i) (minSmoothness 𝕜 2) (G i) := .of_le h23
-    have h := TauCeti.mfderiv_mlieBracket_of_eventually_related (I := I i) (J := prodModel)
-      (f := fun g : ∀ i, G i ↦ g i) (y := 1)
-      (contMDiff_apply (Ii := I) (Mi := G) (i := i)).contMDiffAt h23
-      (mdifferentiableAt_mulInvariantVectorField X) (mdifferentiableAt_mulInvariantVectorField Y)
-      (mdifferentiableAt_mulInvariantVectorField (I := I i) (G := G i) (X i))
-      (mdifferentiableAt_mulInvariantVectorField (I := I i) (G := G i) (Y i))
-      (Filter.Eventually.of_forall fun g ↦
-        mfderiv_eval_mulInvariantVectorField I G i X g fun _ ↦ mdifferentiableAt_mul_left)
-      (Filter.Eventually.of_forall fun g ↦
-        mfderiv_eval_mulInvariantVectorField I G i Y g fun _ ↦ mdifferentiableAt_mul_left)
-    rw [TauCeti.mfderiv_apply] at h
-    exact h
+    have h := (Pi.evalMonoidHom G i).groupLieAlgebraMap_lie (J := prodModel) (I := I i)
+      (by rw [Pi.coe_evalMonoidHom]; exact contMDiff_apply (Ii := I) (Mi := G) (i := i)) X Y
+    rw [MonoidHom.groupLieAlgebraMap_eval] at h
+    -- The tangent space of the product is the product of the model spaces.
+    -- Specify the family to distinguish the pointwise bracket on the right.
+    exact h.trans (LieAlgebra.Pi.bracket_apply
+      (L := fun j ↦ GroupLieAlgebra (I j) (G j)) X Y i).symm
 
 /-- Projection to a factor is the differential of evaluation at that factor. -/
 @[simp]
@@ -130,6 +125,7 @@ theorem groupLieAlgebraPiEquiv_symm_single [DecidableEq ι] (i : ι)
   -- Under the product identification both linear maps insert a vector in coordinate i.
   rfl
 
+attribute [local instance] lieGroupOne in
 /-- The adjoint representation of the product acts componentwise. -/
 theorem groupLieAlgebraPiEquiv_tangentAd (g : ∀ i, G i) (X : GroupLieAlgebra prodModel (∀ i, G i))
     (i : ι) :

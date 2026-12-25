@@ -32,8 +32,11 @@ holonomy map of the unbased moduli space does not depend on the point of the fib
 image at every point `y₀` over `x₀`
 (`MonoidHom.conjugacyClass_mem_range_flatModuliHolonomy`).
 
-The converse, that a bundle carrying a flat connection with holonomy `ρ` maps to the flat bundle
-of `ρ`, is not proved here.
+The converse, that a bundle carrying a flat connection with holonomy `ρ` is isomorphic to the flat
+bundle of `ρ`, is `MonoidHom.exists_diffeomorph_of_mem_range_framedFlatModuliHolonomy`; together
+they identify the images of the holonomy maps
+(`TauCeti.PrincipalBundle.range_framedFlatModuliHolonomy`,
+`TauCeti.PrincipalBundle.range_flatModuliHolonomy`).
 
 The declarations are in the namespace `MonoidHom`, for dot notation on `ρ`.
 
