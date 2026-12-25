@@ -54,7 +54,11 @@ orbits of the action.
   (`CategoryTheory.ActionCategory.autMulEquivOfIso_stabilizerMulEquivAut`), and with fully faithful
   functors (`CategoryTheory.ActionCategory.stabilizerMulEquivAutOfFullyFaithful`).
 * `CategoryTheory.ActionCategory.stabilizerMulEquivAutInducedCategory`: in the pullback of the
-  action groupoid along a map `σ`, the automorphism group of `y` is the stabilizer of `σ y`.
+  action groupoid along a map `σ`, the automorphism group of `y` is the stabilizer of `σ y`; in
+  particular they have the same number of elements
+  (`CategoryTheory.ActionCategory.natCard_aut_inducedCategory`), and the arrows from `y` to `y'`
+  exist exactly when `σ y` and `σ y'` lie in one orbit
+  (`CategoryTheory.ActionCategory.nonempty_hom_inducedCategory_iff`).
 * `CategoryTheory.ActionCategory.stabilizerMulEquivVertexGroupMulOpposite`: the stabilizer is the
   opposite of the vertex group.
 * `CategoryTheory.ActionCategory.stabilizer_eq_bot_of_faithful`: if `G ⋉ X` has a faithful functor
@@ -280,6 +284,13 @@ theorem coe_stabilizerMulEquivAutInducedCategory_symm_apply {Y : Type*} (σ : Y 
     (e : Aut (C := InducedCategory (ActionCategory G X) fun y ↦ objEquiv G X (σ y)) y) :
     ((stabilizerMulEquivAutInducedCategory G σ y).symm e : G) = e.asIso.hom.hom.hom := (rfl)
 
+/-- In the pullback of the action groupoid along `σ`, the automorphism group of `y` has as many
+elements as the stabilizer of `σ y`. -/
+theorem natCard_aut_inducedCategory {Y : Type*} (σ : Y → X) (y : Y) :
+    Nat.card (Aut (C := InducedCategory (ActionCategory G X) fun y ↦ objEquiv G X (σ y)) y) =
+      Nat.card (stabilizer G (σ y)) :=
+  Nat.card_congr (stabilizerMulEquivAutInducedCategory G σ y).toEquiv.symm
+
 variable (G)
 
 /-- The stabilizer of `x` is the opposite of Mathlib's vertex group at the corresponding object.
@@ -352,6 +363,13 @@ section Orbits
 theorem nonempty_hom_iff {M : Type*} [Monoid M] [MulAction M X] {x y : X} :
     Nonempty (objEquiv M X x ⟶ objEquiv M X y) ↔ ∃ m : M, m • x = y :=
   ⟨fun ⟨f⟩ => ⟨f.hom, hom_smul f⟩, fun ⟨m, hm⟩ => ⟨Functor.Elements.homMk m hm⟩⟩
+
+/-- In the pullback of the action category along `σ : Y → X`, there is an arrow from `y` to `y'`
+exactly when some `m` carries `σ y` to `σ y'`. -/
+theorem nonempty_hom_inducedCategory_iff {M : Type*} [Monoid M] [MulAction M X] {Y : Type*}
+    {σ : Y → X} {y y' : InducedCategory (ActionCategory M X) fun y : Y ↦ objEquiv M X (σ y)} :
+    Nonempty (y ⟶ y') ↔ ∃ m : M, m • σ y = σ y' :=
+  InducedCategory.homEquiv.nonempty_congr.trans nonempty_hom_iff
 
 /-- Two objects of the action groupoid are isomorphic exactly when the corresponding points lie
 in the same orbit. -/

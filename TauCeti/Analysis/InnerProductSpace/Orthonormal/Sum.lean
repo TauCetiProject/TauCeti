@@ -231,8 +231,7 @@ end Module
 theorem sum_apply_mul_inner_mul_inner (u : OrthonormalBasis ι 𝕜 E)
     (v : OrthonormalBasis κ 𝕜 F) (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) (x : E) (y : F) :
     ∑ i, ∑ j, B (u i) (v j) * ⟪u i, x⟫_𝕜 * ⟪v j, y⟫_𝕜 = B x y := by
-  simp_rw [mul_right_comm _ ⟪u _, x⟫_𝕜, ← Finset.sum_mul, v.sum_apply_mul_inner]
-  exact u.sum_apply_mul_inner (B.flip y) x
+  simp only [u.apply_apply_eq_sum v B x y, smul_eq_mul, mul_comm, mul_left_comm, mul_assoc]
 
 /-- **Splitting a bilinear map along `ν` and the subspace orthogonal to it.** For orthonormal bases
 `(uᵢ)` of `E` and `(vⱼ)` of `F`,
