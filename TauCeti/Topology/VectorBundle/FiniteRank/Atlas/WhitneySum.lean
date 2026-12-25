@@ -134,6 +134,18 @@ theorem whitneySumFiberEquiv_fiberCLM_whitneyMap {A A' D D' : FiniteRankAtlas �
     whitneySumFiberEquiv_apply]
   exact splitCoords_fiberMap_whitneyMap f g x v
 
+/-- The two inclusions into a Whitney sum jointly invert the splitting `whitneySumFiberEquiv` of
+its fibres. -/
+theorem fiberCLM_whitneyInl_coprod_fiberCLM_whitneyInr (A D : FiniteRankAtlas 𝕜 X) (x : X) :
+    ((whitneyInl A D).fiberCLM x).coprod ((whitneyInr A D).fiberCLM x) =
+      ((whitneySumFiberEquiv A D x).symm : A.Fiber x × D.Fiber x →L[𝕜] _) := by
+  refine ContinuousLinearMap.coe_injective ?_
+  rw [ContinuousLinearMap.coe_coprod, Hom.coe_fiberCLM, Hom.coe_fiberCLM, fiberMap_whitneyInl,
+    fiberMap_whitneyInr]
+  -- The fibres of a bundle atlas are coordinate spaces, and `whitneySumFiberEquiv` is
+  -- `splitCoords`, by definition.
+  exact LinearMap.coprod_comp_inl_inr _
+
 /-! ### Recognizing Whitney sums in charts -/
 
 section Recognition

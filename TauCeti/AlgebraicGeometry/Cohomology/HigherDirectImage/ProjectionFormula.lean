@@ -52,11 +52,10 @@ def higherDirectImageTensorLeftIso (n : ℕ) :
       tensorLeft ((pullback f).obj E).obj ⋙ f.higherDirectImage n := by
   let F := Scheme.Modules.pullback f
   let := exactPairingObjDual E
-  -- Tensoring with the pulled-back dual preserves monomorphisms, as a right adjoint.
-  let := exactPairingDualObj E
-  let := F.mapExactPairing (dual E).obj E.obj
+  -- Tensoring with the pulled-back dual preserves monomorphisms, as it is finite locally free.
   have : Limits.PreservesLimits (tensorLeft (F.obj (dual E).obj)) :=
-    (tensorLeftAdjunction (F.obj (dual E).obj) (F.obj E.obj)).rightAdjoint_preservesLimits
+    SheafOfModules.preservesLimits_tensorLeft_of_isFiniteLocallyFree (F.obj (dual E).obj)
+      (pullback_obj_obj f (dual E) ▸ ((pullback f).obj (dual E)).property)
   have := (Scheme.Modules.pushforward f).additive_of_preserves_binary_products
   exact (Scheme.Modules.pullbackPushforwardAdjunction f).rightDerivedTensorIdentityIso
       E.obj (dual E).obj n ≪≫
