@@ -158,6 +158,18 @@ theorem periodIdeal_ne_top [Fact p.Prime] (hp0 : (p : E) ≠ 0) : v.periodIdeal 
   rw [Ne, Ideal.eq_top_iff_one, mem_periodIdeal hp0]
   simpa using pow_le_one₀ zero_le (v.map_natCast_le_one p)
 
+/-- The period ideal is nonzero when `0 < v p < 1`: it contains `p ^ (r + 1)`, whose additive
+valuation `r + 1` exceeds `r / (p - 1)`. -/
+theorem periodIdeal_ne_bot [hp : Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1) :
+    v.periodIdeal p r ≠ ⊥ := by
+  have hmem : (p : v.integer) ^ (r + 1) ∈ v.periodIdeal p r := by
+    rw [mem_periodIdeal hp0]
+    simp only [SubmonoidClass.coe_pow, map_pow, ← pow_mul]
+    exact pow_lt_pow_right_of_lt_one₀ (valuation_natCast_pos hp0) hp1
+      ((Nat.lt_succ_self r).trans_le (Nat.le_mul_of_pos_right _ (by have := hp.out.two_le; omega)))
+  rw [Ne, Submodule.eq_bot_iff]
+  exact fun h => pow_ne_zero (r + 1) (natCast_ne_zero hp0) (h _ hmem)
+
 /-- The truncated ring has characteristic `p`. -/
 theorem charP_periodTruncation [hp : Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1)
     (hr : r + 1 < p) : CharP (v.PeriodTruncation p r) p := by
