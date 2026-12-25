@@ -54,8 +54,12 @@ theorem mvfderiv_groupLieAlgebraMap_prod (φ : G₁ × G₂ →* G)
   have hr₂ : MDifferentiableAt (I₁.prod I₂) 𝓘(𝕜, V₂) (ρ₂ ∘ Prod.snd) (1 : G₁ × G₂) :=
     MDifferentiableAt.comp (1 : G₁ × G₂) hρ₂ mdifferentiableAt_snd
   have h : ρ ∘ φ = j ∘ fun g ↦ ((ρ₁ ∘ Prod.fst) g, (ρ₂ ∘ Prod.snd) g) := funext hj
-  rw [groupLieAlgebraMap_apply, ← mvfderiv_comp_apply_of_eq 1 hρ hφ (map_one φ) X, h,
-    j.mvfderiv_comp_apply (hr₁.prodMk_space hr₂), hr₁.mvfderiv_prodMk_apply hr₂,
-    TauCeti.mvfderiv_comp_fst_apply, TauCeti.mvfderiv_comp_snd_apply, Prod.fst_one, Prod.snd_one]
+  have hd (v : TangentSpace (I₁.prod I₂) (1 : G₁ × G₂)) : mvfderiv (I₁.prod I₂) (ρ ∘ φ) 1 v =
+      j (mvfderiv I₁ ρ₁ 1 v.1, mvfderiv I₂ ρ₂ 1 v.2) := by
+    rw [h, j.mvfderiv_comp_apply (hr₁.prodMk_space hr₂), hr₁.mvfderiv_prodMk_apply hr₂,
+      TauCeti.mvfderiv_comp_fst_apply, TauCeti.mvfderiv_comp_snd_apply, Prod.fst_one, Prod.snd_one]
+  -- The Lie algebra of `G₁ × G₂` is the tangent space at `1`, which is `E₁ × E₂` by definition.
+  exact ((congrArg (mvfderiv I ρ 1) (φ.groupLieAlgebraMap_apply (I₁.prod I₂) X)).trans
+    (mvfderiv_comp_apply_of_eq 1 hρ hφ (map_one φ) X).symm).trans (hd X)
 
 end MonoidHom
