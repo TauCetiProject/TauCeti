@@ -10,7 +10,6 @@ public import TauCeti.Combinatorics.LatticePath.Quiver
 public import TauCeti.Combinatorics.NonintersectingPaths.Basic
 import TauCeti.Combinatorics.NonintersectingPaths.Avoiding
 import TauCeti.Combinatorics.NonintersectingPaths.LindstromGesselViennot
-import TauCeti.Data.Finset.Inversions
 
 /-!
 # Nonintersecting paths in the north-east lattice quiver
@@ -20,7 +19,8 @@ indexed by a finite linear order, both moving weakly east and weakly south as `i
 `i < k` and `σ k < σ i`, the path from `a (σ i)` to `b i` starts weakly south-east of the path from
 `a (σ k)` to `b k` and finishes weakly north-west of it, so the two meet
 (`TauCeti.LatticeQuiver.exists_mem_vertices_of_crossing`).
-Hence only the identity permutation admits vertex-disjoint families, and the
+Hence only the identity permutation admits vertex-disjoint families
+(`TauCeti.Quiver.not_isVertexDisjoint_of_crossing`), and the
 Lindström–Gessel–Viennot lemma `TauCeti.Quiver.det_pathMatrix_eq_disjointWeight` identifies the
 determinant of the path matrix with the total weight of the vertex-disjoint families from `a i`
 to `b i` (`TauCeti.LatticeQuiver.det_pathMatrix_eq_disjointWeight_of_monotone`), for any arrow
@@ -78,16 +78,12 @@ theorem det_pathMatrix_eq_disjointWeight_of_monotone {R ι : Type*} [CommRing R]
     {a b : ι → LatticeQuiver}
     (hax : Monotone fun i ↦ (a i).x) (hay : Antitone fun i ↦ (a i).y)
     (hbx : Monotone fun i ↦ (b i).x) (hby : Antitone fun i ↦ (b i).y) :
-    (pathMatrix w a b).det = disjointWeight w a b := by
-  refine det_pathMatrix_eq_disjointWeight _ _ _ fun σ hσ P hP ↦ ?_
-  -- A permutation other than the identity has an adjacent inversion `i ⋖ k` with `σ k < σ i`: the
-  -- path `P i` then starts weakly south-east of the start of `P k` and ends weakly north-west of
-  -- its end.
-  obtain ⟨i, k, hik, hσ'⟩ := exists_covBy_inversion_of_not_monotone (f := σ)
-    fun h ↦ hσ (Equiv.Perm.eq_one_of_monotone h)
-  obtain ⟨w, hw, hw'⟩ := exists_mem_vertices_of_crossing (P i) (P k) (hax hσ'.le) (hay hσ'.le)
-    (hbx hik.lt.le) (hby hik.lt.le)
-  exact (isVertexDisjoint_iff P).1 hP hik.ne hw hw'
+    (pathMatrix w a b).det = disjointWeight w a b :=
+  -- For `s < t` and `i < k`, a path from `a t` to `b i` starts weakly south-east of the start of a
+  -- path from `a s` to `b k` and ends weakly north-west of its end.
+  det_pathMatrix_eq_disjointWeight _ _ _ fun _ ↦ not_isVertexDisjoint_of_crossing
+    fun _ _ hst _ _ hik p q ↦ exists_mem_vertices_of_crossing p q (hax hst.le) (hay hst.le)
+      (hbx hik.le) (hby hik.le)
 
 /-- **Counting lattice paths that avoid points** (Stanley). The number of lattice paths from `u` to
 `v` through no point of the finite set `S` is the determinant of the matrix of the numbers of
