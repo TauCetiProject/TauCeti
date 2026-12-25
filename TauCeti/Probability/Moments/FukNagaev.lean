@@ -25,11 +25,11 @@ sum on the event where every summand is at most `y`:
 where `M = ∑ i ∈ s, ∫ ω in {ω | X i ω ≤ y}, (X i ω) ^ t ∂P` is the sum of truncated `t`-th
 moments.
 
-The proof truncates each summand to `X̃ᵢ = Xᵢ 1_{Xᵢ ≤ y}` so that the target event is contained in
-`{∑ X̃ᵢ ≥ x}`. By convexity of the exponential on `[0, y]` and monotonicity of `r ↦ r ^ t` on
+The proof truncates each summand to `X'ᵢ = Xᵢ 1_{Xᵢ ≤ y}` so that the target event is contained in
+`{∑ X'ᵢ ≥ x}`. By convexity of the exponential on `[0, y]` and monotonicity of `r ↦ r ^ t` on
 `[0, 1]` for `t ∈ [0, 1]`, every `u ∈ [0, y]` and `l ≥ 0` satisfy
 `exp (l * u) - 1 ≤ (u / y) ^ t * (exp (l * y) - 1)`. Integrating and applying `1 + z ≤ exp z`
-bounds the moment-generating function of each `X̃ᵢ`, independence multiplies the bounds, and
+bounds the moment-generating function of each `X'ᵢ`, independence multiplies the bounds, and
 optimising the exponential Markov inequality at `l = y⁻¹ * log (1 + x * y ^ (t - 1) / M)` yields
 the result.
 
