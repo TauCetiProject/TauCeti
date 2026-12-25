@@ -49,8 +49,8 @@ is finite. For uniformly elliptic coefficients the assumption is removed, by app
 
 If `a` is also uniformly elliptic on `B(x₀, 2R)`, Caccioppoli's inequality
 (`TauCeti.PDE.exists_eLpNorm_gradient_ball_le_of_forall_testFunction`) and Hölder's inequality
-(`TauCeti.measure_ball_rpow_mul_eLpNorm_restrict_ball_le`) turn the `L²` norm of `∇u` into the
-`Lᵖ` norm of `u` on a larger ball: if `B(x₀, 2R) ⊆ Ω`, `4 R ≤ r₀` and `∇u ∈ Lᵖ(B_R)`, then
+(`MeasureTheory.Measure.measure_ball_rpow_mul_eLpNorm_restrict_ball_le`) turn the `L²` norm of
+`∇u` into the `Lᵖ` norm of `u` on a larger ball: if `B(x₀, 2R) ⊆ Ω`, `4 R ≤ r₀` and `∇u ∈ Lᵖ(B_R)`, then
 
 `‖∇u‖_{Lᵖ(B_{R/2})} ≤ C (‖G‖_{Lᵖ(B_{2R})} + R⁻¹ ‖u‖_{Lᵖ(B_{2R})})`
 
@@ -1071,8 +1071,8 @@ theorem exists_eLpNorm_gradient_ball_le_eLpNorm_two_of_setAverage_le {p : ℝ≥
 section WholeSpace
 
 /-- The bookkeeping of the interior estimate: the `Lᵖ` norm of `G` on `B(x₀, R)`, together with
-the bounds of `TauCeti.measure_ball_rpow_mul_eLpNorm_restrict_ball_le` on the two `L²` terms of
-Caccioppoli's inequality, is at most `(1 + 2^(n+1) (β + α)) (Z + r Y)`. -/
+the bounds of `MeasureTheory.Measure.measure_ball_rpow_mul_eLpNorm_restrict_ball_le` on the two
+`L²` terms of Caccioppoli's inequality, is at most `(1 + 2^(n+1) (β + α)) (Z + r Y)`. -/
 private theorem add_mul_add_le {α β r Y Z : ℝ≥0∞} :
     Z + α * r * (2 ^ (n + 1) * Y) + β * (2 ^ (n + 1) * Z) ≤
       (1 + 2 ^ (n + 1) * (β + α)) * (Z + r * Y) := by
@@ -1179,9 +1179,9 @@ theorem exists_eLpNorm_gradient_ball_le_eLpNorm_value_of_setAverage_le {p : ℝ�
   have hL2 := h₂ hell (ham.mono_measure Measure.restrict_le_self) (hG.mono_exponent hp.le) hu
     (show R < 2 * R by linarith) hball
   rw [show 2 * R - R = R by ring] at hL2
-  have hHu := measure_ball_rpow_mul_eLpNorm_restrict_ball_le volume one_le_two hp.le one_le_two
+  have hHu := volume.measure_ball_rpow_mul_eLpNorm_restrict_ball_le one_le_two hp.le one_le_two
     x₀ R (W1p.value u)
-  have hHG := measure_ball_rpow_mul_eLpNorm_restrict_ball_le volume one_le_two hp.le one_le_two
+  have hHG := volume.measure_ball_rpow_mul_eLpNorm_restrict_ball_le one_le_two hp.le one_le_two
     x₀ R G
   simp only [ENNReal.toReal_ofNat, ENNReal.ofReal_ofNat, finrank_euclideanSpace_fin] at hHu hHG
   exact le_mul_add_of_le_mul_add_mul hloc

@@ -61,7 +61,8 @@ exact form of the bounded-overlap count.
 * `TauCeti.eLpNorm_le_of_forall_eLpNorm_restrict_ball_le`: estimates on the balls `B(0, R/2)`
   whose error term carries a factor `μ (B(0, R)) ^ e` with `e < 0`, which vanishes as `R → ∞`,
   give a global estimate without that term.
-* `TauCeti.measure_ball_rpow_mul_eLpNorm_restrict_ball_le`: Hölder's inequality on a ball, scaled
+* `MeasureTheory.Measure.measure_ball_rpow_mul_eLpNorm_restrict_ball_le`: Hölder's
+  inequality on a ball, scaled
   by the volume of a concentric smaller ball.
 -/
 
@@ -283,7 +284,8 @@ The factor `μ (B(x, r)) ^ (1 / p - 1 / q)` makes both sides scale in the same w
 so the constant does not depend on `r`. Unlike `MeasureTheory.Measure.eLpNorm_ball_le_mul_rpow`,
 which has real exponents and the real volume factor of a single ball, the exponents here are
 extended, `p = ∞` included, and the constant is the dilation factor `c ^ dim E`. -/
-theorem measure_ball_rpow_mul_eLpNorm_restrict_ball_le {q : ℝ≥0∞} (hq : 1 ≤ q) (hqp : q ≤ p)
+theorem _root_.MeasureTheory.Measure.measure_ball_rpow_mul_eLpNorm_restrict_ball_le
+    {q : ℝ≥0∞} (hq : 1 ≤ q) (hqp : q ≤ p)
     {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε] {c : ℝ} (hc : 1 ≤ c) (x : E) (r : ℝ)
     (f : E → ε) :
     μ (ball x r) ^ (p.toReal⁻¹ - q.toReal⁻¹) * eLpNorm f q (μ.restrict (ball x (c * r))) ≤
