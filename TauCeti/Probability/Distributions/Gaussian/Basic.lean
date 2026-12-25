@@ -48,7 +48,8 @@ needs nothing beyond the definition of `gaussianReal`.
   mean; `TauCeti.Probability.gaussianPDFReal_le_of_sq_le` — it decreases in the squared distance
   to the mean.
 * `TauCeti.Probability.gaussianPDFReal_self`, `TauCeti.Probability.gaussianPDFReal_le_self`,
-  `TauCeti.Probability.gaussianPDFReal_le`, and `TauCeti.Probability.gaussianPDF_le` — the density
+  `TauCeti.Probability.gaussianPDFReal_le`, `TauCeti.Probability.iSup_gaussianPDFReal`, and
+  `TauCeti.Probability.gaussianPDF_le` — the density
   attains its global maximum `(√(2 * π * v))⁻¹` at the mean (with both sides vanishing when
   `v = 0`).
 * `TauCeti.Probability.two_mul_gaussianPDFReal_self` — for unit variance, twice that maximum is
@@ -196,6 +197,14 @@ every variance `v`, including `v = 0` where both sides vanish. -/
 theorem gaussianPDFReal_le (μ : ℝ) (v : ℝ≥0) (x : ℝ) :
     gaussianPDFReal μ v x ≤ (√(2 * π * (v : ℝ)))⁻¹ :=
   gaussianPDFReal_self μ v ▸ gaussianPDFReal_le_self μ v x
+
+/-- The supremum of the density of `N(μ, v)` is `(√(2 * π * v))⁻¹`, for every variance `v`,
+including `v = 0`, where both sides vanish. -/
+theorem iSup_gaussianPDFReal (μ : ℝ) (v : ℝ≥0) :
+    ⨆ x, gaussianPDFReal μ v x = (√(2 * π * (v : ℝ)))⁻¹ := by
+  have h : IsGreatest (Set.range (gaussianPDFReal μ v)) (√(2 * π * (v : ℝ)))⁻¹ :=
+    ⟨⟨μ, gaussianPDFReal_self μ v⟩, Set.forall_mem_range.2 (gaussianPDFReal_le μ v)⟩
+  exact h.isLUB.iSup_eq
 
 /-- Uniform upper bound on the `ℝ≥0∞`-valued Gaussian density `gaussianPDF`, valid at every
 variance `v` (including `v = 0`, where both sides vanish). -/

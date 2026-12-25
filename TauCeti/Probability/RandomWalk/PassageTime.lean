@@ -42,6 +42,7 @@ Each theorem is in the namespace `TauCeti.Probability.IsSimpleRandomWalk`.
 * `measureReal_hittingAfter_natCast_eq_add_two_mul`, `measure_hittingAfter_natCast_eq_eq_zero`: the
   law of `Tₙ`.
 * `ae_hittingAfter_singleton_ne_top`: the walk visits every `x : ℤ` almost surely.
+* `measureReal_untopD_hittingAfter_singleton_eq`: `.untopD 0` does not change `P(Tₙ = m)`.
 * `map_untopD_hittingAfter_natCast`, `identDistrib_sum_range_untopD_hittingAfter`: `Tₙ` is
   distributed as a sum of `n` independent copies of `T₁`.
 * `integral_pow_untopD_hittingAfter_one`: the generating function of `T₁` is
@@ -358,6 +359,15 @@ private theorem map_untopD_eq (h : IsSimpleRandomWalk P ξ) {ν : Measure ℕ}
   have hid : (fun x : WithTop ℕ ↦ x.untopD 0) ∘ ((↑) : ℕ → WithTop ℕ) = id :=
     funext fun m ↦ by rw [Function.comp_apply, Nat.cast_withTop, WithTop.untopD_coe, id]
   rw [hid, Measure.map_id]
+
+/-- The natural-number version of the passage time to `x : ℤ`, which is `0` if `x` is never reached,
+is equal to `m` with the same probability as the passage time itself, also for `m = 0`. -/
+theorem measureReal_untopD_hittingAfter_singleton_eq (h : IsSimpleRandomWalk P ξ) (x : ℤ) (m : ℕ) :
+    P.real {ω | (hittingAfter (partialSum ξ · ω) {x} 0).untopD 0 = m} =
+      P.real {ω | hittingAfter (partialSum ξ · ω) {x} 0 = m} := by
+  refine measureReal_congr (Filter.eventuallyEqSet_iff.2 ?_)
+  filter_upwards [h.ae_hittingAfter_singleton_ne_top x] with ω hω
+  simp [WithTop.untopD_eq_iff, hω]
 
 /-- The law of the passage time to `n` is the `n`-fold convolution power of the law of the passage
 time to `1`. -/
