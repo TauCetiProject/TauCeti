@@ -12,7 +12,7 @@ import TauCeti.Probability.Distributions.Gaussian.Multivariate
 /-!
 # Random linear combinations with no zeros
 
-Let `a` be a centred Gaussian coefficient vector with covariance `S`, and consider the random
+Let `a` be a Gaussian coefficient vector with covariance `S`, and consider the random
 function `x ↦ ∑ i, a i * φ i x`. If the functions `φ i` are constant on a set `B`, with value
 vector `v`, and the variance `v ⬝ᵥ S *ᵥ v` of `∑ i, a i * v i` is positive, then this random
 function almost surely has no zero in `B`, so its mean number of zeros in `B` is `0`.
@@ -42,14 +42,15 @@ open scoped Matrix RealInnerProductSpace
 namespace TauCeti
 
 variable {Ω ι X : Type*} [MeasurableSpace Ω] {P : Measure Ω} [Fintype ι] [DecidableEq ι]
-  {S : Matrix ι ι ℝ} {a : Ω → EuclideanSpace ℝ ι} {φ : ι → X → ℝ} {B : Set X} {v : ι → ℝ}
+  {m : EuclideanSpace ℝ ι} {S : Matrix ι ι ℝ} {a : Ω → EuclideanSpace ℝ ι} {φ : ι → X → ℝ}
+  {B : Set X} {v : ι → ℝ}
 
 /-- If the functions `φ i` take the constant values `v i` on `B` and `∑ i, a i * v i` has
 positive variance, then almost surely `∑ i, a i * φ i x` vanishes at no point of `B`. -/
 theorem ae_forall_mem_sum_mul_ne_zero (hS : S.PosSemidef)
-    (ha : HasLaw a (multivariateGaussian 0 S) P) (hφ : ∀ i, B.EqOn (φ i) fun _ ↦ v i)
+    (ha : HasLaw a (multivariateGaussian m S) P) (hφ : ∀ i, B.EqOn (φ i) fun _ ↦ v i)
     (hv : 0 < v ⬝ᵥ S *ᵥ v) : ∀ᵐ ω ∂P, ∀ x ∈ B, ∑ i, a ω i * φ i x ≠ 0 := by
-  have h := Probability.ae_inner_ne_multivariateGaussian hS 0 (t := WithLp.toLp 2 v)
+  have h := Probability.ae_inner_ne_multivariateGaussian hS m (t := WithLp.toLp 2 v)
     (by simpa using hv.ne') 0
   rw [← ha.map_eq] at h
   filter_upwards [ae_of_ae_map ha.aemeasurable h] with ω hω x hx
@@ -58,7 +59,7 @@ theorem ae_forall_mem_sum_mul_ne_zero (hS : S.PosSemidef)
 /-- If the functions `φ i` take the constant values `v i` on `B` and `∑ i, a i * v i` has
 positive variance, then the mean number of zeros of `∑ i, a i * φ i x` in `B` is `0`. -/
 theorem lintegral_encard_zeros_eq_zero_of_eqOn (hS : S.PosSemidef)
-    (ha : HasLaw a (multivariateGaussian 0 S) P) (hφ : ∀ i, B.EqOn (φ i) fun _ ↦ v i)
+    (ha : HasLaw a (multivariateGaussian m S) P) (hφ : ∀ i, B.EqOn (φ i) fun _ ↦ v i)
     (hv : 0 < v ⬝ᵥ S *ᵥ v) :
     ∫⁻ ω, {x ∈ B | ∑ i, a ω i * φ i x = 0}.encard ∂P = 0 := by
   rw [lintegral_congr_ae (g := fun _ ↦ 0), lintegral_zero]
@@ -69,7 +70,7 @@ theorem lintegral_encard_zeros_eq_zero_of_eqOn (hS : S.PosSemidef)
 zeros `0`. For the almost-sure statement, apply `TauCeti.ae_forall_mem_sum_mul_ne_zero` with
 `B = {x}`. -/
 theorem lintegral_encard_zeros_singleton_eq_zero (hS : S.PosSemidef)
-    (ha : HasLaw a (multivariateGaussian 0 S) P) {x : X}
+    (ha : HasLaw a (multivariateGaussian m S) P) {x : X}
     (hx : 0 < (φ · x) ⬝ᵥ S *ᵥ (φ · x)) :
     ∫⁻ ω, {y ∈ ({x} : Set X) | ∑ i, a ω i * φ i y = 0}.encard ∂P = 0 :=
   lintegral_encard_zeros_eq_zero_of_eqOn hS ha (by simp) hx
