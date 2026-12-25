@@ -181,9 +181,8 @@ private theorem eventually_isotropy_eq (h : σ.IsEquivariantMomentMap μ)
   ext ξ
   rw [← adjointContinuousLinearMap_mem_isotropy_smul_iff (g := k), hiso]
   refine ⟨fun hξ ↦ ?_, hstable hk⟩
-  have hinv := adjointContinuousLinearMap_adjointContinuousLinearMap_inv (I := I) k⁻¹ ξ
-  rw [inv_inv] at hinv
-  exact hinv ▸ hstable (inv_mem hk) hξ
+  exact adjointContinuousLinearMap_inv_adjointContinuousLinearMap (I := I) k ξ ▸
+    hstable (inv_mem hk) hξ
 
 include hD hT hB hsep hF ht hX in
 /-- **Near a principal point the isotropy components of `μ` are constant on the cross-section.** Let
@@ -297,9 +296,7 @@ private theorem isConvexChart_coe_chamberMap_add {p : t} {A : Submodule ℝ (Gro
   all_goals
     obtain ⟨k, hk, q, hq, hkq⟩ := hcover w hw
     have hinv : adjointContinuousLinearMap (I := I) k⁻¹ q = p + w := by
-      rw [← hkq]
-      simpa using adjointContinuousLinearMap_adjointContinuousLinearMap_inv (I := I) k⁻¹
-        ((p : GroupLieAlgebra I G) + w)
+      rw [← hkq, adjointContinuousLinearMap_inv_adjointContinuousLinearMap]
     have hval := hD.coe_chamberMap_add_eq hT hB hsep hF ht hX hq hinv
   · obtain ⟨w', hw', hkw⟩ := hDK k hk w hw
     rw [hval]
@@ -454,15 +451,11 @@ theorem exists_isConvexChart_coe_chamberMap_of_mem_principalPoints
       IsConvexChart (fun y ↦ ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t))
         U := by
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
-  let ch := fun y ↦ ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t)
-  have hch (g : G) (y : M) : ch (g • y) = ch y :=
-    congrArg Subtype.val (hD.chamberMap_smul hT hB hsep hF ht hX h.apply_smul g y)
-  obtain ⟨g, hg, hmem⟩ :=
-    hD.exists_smul_mem_crossSection_range_ad_chamberMap hT hB hsep hF ht hX h x
-  obtain ⟨W, hzW, hW⟩ := hD.exists_isConvexChart_coe_crossSection hT hB hsep hF ht hX h hσ
-    (hD.chamberMap hT hB hsep hF ht hX μ x).property ⟨g • x, hmem⟩ hg
-    ((smul_mem_principalPoints_iff g).mpr hx)
-  exact ⟨_, mem_univ_smul_iff.mpr ⟨g, mem_image_of_mem Subtype.val hzW⟩,
-    h.isConvexChart_univ_smul_image_coe_crossSection_range_ad hσ hB hsep _ hch hW⟩
+  exact hD.exists_isConvexChart_of_forall_isConvexChart_coe_crossSection hT hB hsep hF ht hX h hσ
+    (V := t) (f := fun y ↦ ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t))
+    (fun g y ↦ congrArg Subtype.val (hD.chamberMap_smul hT hB hsep hF ht hX h.apply_smul g y)) x
+    fun z ⟨g, hg⟩ hz ↦ hD.exists_isConvexChart_coe_crossSection hT hB hsep hF ht hX h hσ
+      (hD.chamberMap hT hB hsep hF ht hX μ x).property z hz
+      (hg ▸ (smul_mem_principalPoints_iff g).mpr hx)
 
 end TauCeti.IsRootPlaneDecomposition
