@@ -30,23 +30,12 @@ open scoped MatrixGroups
 
 namespace TauCeti
 
-/-- The submodule of scalar weak forms of integral weight on Γ. -/
-def weakFormCarrier (Γ : Subgroup SL(2, ℤ)) (k : ℤ) : Submodule ℂ (ℍ → ℂ) where
-  carrier := {f | IsWeakForm Γ k f}
-  zero_mem' := isWeakForm_zero
-  add_mem' hf hg := hf.add hg
-  smul_mem' c _ hf := hf.smul c
-
-/-- Membership is precisely the existing weak-form predicate. -/
-@[simp]
-theorem mem_weakFormCarrier_iff (Γ : Subgroup SL(2, ℤ)) (k : ℤ) (f : ℍ → ℂ) :
-    f ∈ weakFormCarrier Γ k ↔ IsWeakForm Γ k f := Iff.rfl
-
 /-- The existing weak-form cusp theorem supplies meromorphy at the strict level. -/
 theorem weakFormCarrier_meromorphic (Γ : Subgroup SL(2, ℤ))
     (k : ℤ) (f : weakFormCarrier Γ k) :
     MeromorphicAt (cuspFunction Γ.strictLevel f) 0 := by
-  simpa only [SlashAction.slash_one] using f.property.meromorphicAt_cuspFunction_slash 1
+  have hf := (mem_weakFormCarrier_iff Γ k f).1 f.property
+  simpa only [SlashAction.slash_one] using hf.meromorphicAt_cuspFunction_slash 1
 
 /-- The inclusive principal map of the actual scalar weak-form space. -/
 def weakFormPrincipalMap (Γ : Subgroup SL(2, ℤ)) (k : ℤ) :

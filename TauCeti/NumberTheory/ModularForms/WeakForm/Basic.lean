@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.StrictLevel
 public import TauCeti.NumberTheory.ModularForms.MulDiscriminant
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
+public import Mathlib.Algebra.GradedMonoid
 import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 
 /-!
@@ -234,6 +235,26 @@ theorem aeval {R : Type*} [CommSemiring R] [Algebra R ℂ] (hf : IsWeakForm Γ 0
 
 end IsWeakForm
 
+/-! ### The graded weak-form carrier -/
+
+/-- The submodule of scalar weak forms of integral weight on Γ. -/
+def weakFormCarrier (Γ : Subgroup SL(2, ℤ)) (k : ℤ) : Submodule ℂ (ℍ → ℂ) where
+  carrier := {f | IsWeakForm Γ k f}
+  zero_mem' := isWeakForm_zero
+  add_mem' hf hg := hf.add hg
+  smul_mem' c _ hf := hf.smul c
+
+/-- Membership is precisely the existing weak-form predicate. -/
+@[simp]
+theorem mem_weakFormCarrier_iff (Γ : Subgroup SL(2, ℤ)) (k : ℤ) (f : ℍ → ℂ) :
+    f ∈ weakFormCarrier Γ k ↔ IsWeakForm Γ k f := Iff.rfl
+
+/-- The homogeneous weak-form submodules contain one and multiply according to their weights. -/
+instance (Γ : Subgroup SL(2, ℤ)) : SetLike.GradedMonoid (weakFormCarrier Γ) where
+  one_mem := (mem_weakFormCarrier_iff Γ 0 1).2 (isWeakForm_const 1)
+  mul_mem i j f g hf hg := (mem_weakFormCarrier_iff Γ (i + j) (f * g)).2
+    (((mem_weakFormCarrier_iff Γ i f).1 hf).mul ((mem_weakFormCarrier_iff Γ j g).1 hg))
+
 /-! ### Translates by `SL₂(ℤ)` and periodicity -/
 
 /-- If `f` is invariant under the weight-`k` slash action of `Γ`, then every translate
@@ -249,6 +270,13 @@ theorem periodic_slash_comp_ofComplex (hf : ∀ γ ∈ Γ, f ∣[k] γ = f) (g :
       SlashAction.slash_mul, hf _ (Γ.conj_T_pow_strictLevel_mem g)]
 
 namespace IsWeakForm
+
+/-- A weak form is invariant under a translation whose matrix belongs to its group. -/
+theorem apply_T_zpow_smul {n : ℤ}
+    (hf : IsWeakForm Γ k f) (hT : ModularGroup.T ^ n ∈ Γ) (z : ℍ) :
+    f (ModularGroup.T ^ n • z) = f z := by
+  have h := congrFun (hf.slash_eq (ModularGroup.T ^ n) hT) z
+  rwa [ModularForm.slash_T_zpow_apply, ← UpperHalfPlane.modular_T_zpow_smul] at h
 
 /-- Slashing a weak form on `Γ` by `g ∈ SL₂(ℤ)` gives a weak form on the conjugate
 `g⁻¹ Γ g`, in the same weight. -/
