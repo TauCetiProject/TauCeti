@@ -94,8 +94,7 @@ theorem index_range_div_card_ker_comp (f : A →* B) (g : B →* C)
         ((f.range.index : ℚ) / Nat.card f.ker) := by
   rcases finite_or_infinite f.ker with _ | _
   swap
-  · have hle : f.ker ≤ (g.comp f).ker := fun x hx ↦ by
-      rw [mem_ker, comp_apply, mem_ker.1 hx, map_one]
+  · have hle : f.ker ≤ (g.comp f).ker := (f.ker_le_comap g.ker).trans_eq (g.comap_ker f)
     have : Infinite (g.comp f).ker := .of_injective _ (Subgroup.inclusion_injective hle)
     simp only [Nat.card_eq_zero_of_infinite, Nat.cast_zero, div_zero, mul_zero]
   have := (g.finite_ker_comp f (Set.toFinite _) (Set.toFinite _)).to_subtype
