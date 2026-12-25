@@ -140,16 +140,6 @@ section OfContraction
 
 variable (s : Homotopy (𝟙 F) 0)
 
-omit [HasCoproductsOfShape ℕ C] [HasHomotopyCofiber φ] in
-/-- The contraction identity of `F`, solved for `s d`. -/
-@[reassoc]
-private lemma contraction_comp_d (i' i k : ℤ) (h : i' + 1 = i) (h' : i + 1 = k) :
-    s.hom i k ≫ F.d k i = 𝟙 _ - F.d i i' ≫ s.hom i' i := by
-  have hs := s.comm i
-  rw [dNext_eq s.hom (show (ComplexShape.down ℤ).Rel i i' from h),
-    prevD_eq s.hom (show (ComplexShape.down ℤ).Rel k i from h'), zero_f, add_zero, id_f] at hs
-  rw [hs]; abel
-
 variable (φ ν) in
 /-- The term which corrects the inclusion of `G` in the cone for its failure to commute with `B`: it
 sends `y` to `(w, - φ (s w))` with `w = s (ν y)`, which the comparison map to `G` kills. -/
@@ -169,7 +159,7 @@ private lemma sectionCorrection_d (i' i j k : ℤ) (h : i' + 1 = i) (h' : i + 1 
   have h₁ := inlX_d φ k (k - 1) (k - 1 - 1) h'' h'
   simp only [sectionCorrection, Category.assoc, Preadditive.sub_comp, Preadditive.comp_sub, h₁,
     cofiber_complex, homotopyCofiber_d, inrX_d, Hom.comm_assoc,
-    contraction_comp_d_assoc s _ _ k h' h'', contraction_comp_d_assoc s i' _ _ h h',
+    s.hom_comp_d_assoc h' h'', s.hom_comp_d_assoc h h', id_f, zero_f, sub_zero,
     Preadditive.comp_add, Preadditive.comp_neg, Category.id_comp]
   abel
 
@@ -509,6 +499,14 @@ lemma cyclicCofiberHomotopyEquiv_hom (hσ : ∀ i, σ i ≫ π.f i = 𝟙 _) :
     (cyclicCofiberHomotopyEquiv hφν hνφ hF hπ hG hν hG₀ hσ).hom =
       cyclicCofiberDesc hφν hνφ hπ :=
   HomotopyEquiv.ofHomotopyId_hom ..
+
+/-- The inverse of `cyclicCofiberHomotopyEquiv` is a section of `cyclicCofiberDesc`, and not only up
+to homotopy. -/
+@[reassoc (attr := simp)]
+lemma cyclicCofiberHomotopyEquiv_inv_comp (hσ : ∀ i, σ i ≫ π.f i = 𝟙 _) :
+    (cyclicCofiberHomotopyEquiv hφν hνφ hF hπ hG hν hG₀ hσ).inv ≫ cyclicCofiberDesc hφν hνφ hπ =
+      𝟙 P :=
+  HomotopyEquiv.ofHomotopyId_inv_comp ..
 
 end MixedComplex
 

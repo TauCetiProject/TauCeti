@@ -51,7 +51,7 @@ is `𝔽₂` in degree `0` only, whereas the cyclic homology is `𝔽₂` in eve
   cyclic object.
 * `TauCeti.PrecyclicObject.cyclicHomotopyEquivCoinvariants`,
   `TauCeti.CyclicObject.cyclicHomotopyEquivCoinvariants`: these are homotopy equivalences if every
-  `n + 1` is invertible on `Xₙ`.
+  `n + 1` is invertible on `Xₙ`. Their inverses are strict sections of the chain maps.
 * `TauCeti.PrecyclicObject.cyclicHomologyIsoCoinvariants`,
   `TauCeti.CyclicObject.cyclicHomologyIsoCoinvariants`: the isomorphisms on homology.
 
@@ -309,6 +309,14 @@ lemma cyclicHomotopyEquivCoinvariants_hom
     (X.cyclicHomotopyEquivCoinvariants hX).hom = X.cyclicToCoinvariants :=
   MixedComplex.cyclicCofiberHomotopyEquiv_hom ..
 
+/-- The inverse of the homotopy equivalence is a section of `cyclicToCoinvariants`, and not only up
+to homotopy. -/
+@[reassoc (attr := simp)]
+lemma cyclicHomotopyEquivCoinvariants_inv_comp
+    (hX : ∀ n : ℕ, IsUnit ((n + 1 : ℕ) : End (X.obj n))) :
+    (X.cyclicHomotopyEquivCoinvariants hX).inv ≫ X.cyclicToCoinvariants = 𝟙 _ :=
+  MixedComplex.cyclicCofiberHomotopyEquiv_inv_comp ..
+
 section Homology
 
 variable [CategoryWithHomology C] (hX : ∀ n : ℕ, IsUnit ((n + 1 : ℕ) : End (X.obj n)))
@@ -326,6 +334,14 @@ lemma cyclicHomologyIsoCoinvariants_hom (n : ℕ) :
       (X.cyclicCoinvariants.extendHomologyIso e (embeddingDownNatDownInt_f n)).hom := by
   rw [cyclicHomologyIsoCoinvariants, Iso.trans_hom, HomotopyEquiv.toHomologyIso_hom,
     cyclicHomotopyEquivCoinvariants_hom]
+
+/-- The inverse of the isomorphism on homology is induced by the inverse of
+`cyclicHomotopyEquivCoinvariants`. -/
+lemma cyclicHomologyIsoCoinvariants_inv (n : ℕ) :
+    (X.cyclicHomologyIsoCoinvariants hX n).inv =
+      (X.cyclicCoinvariants.extendHomologyIso e (embeddingDownNatDownInt_f n)).inv ≫
+        homologyMap (X.cyclicHomotopyEquivCoinvariants hX).inv n := by
+  rw [cyclicHomologyIsoCoinvariants, Iso.trans_inv, HomotopyEquiv.toHomologyIso_inv]
 
 variable {X} in
 /-- The isomorphism between cyclic homology and the homology of the cyclic coinvariants is
@@ -427,6 +443,23 @@ lemma cyclicHomotopyEquivCoinvariants_hom
     (X.cyclicHomotopyEquivCoinvariants hX).hom = X.cyclicToCoinvariants := by
   simp only [cyclicHomotopyEquivCoinvariants, HomotopyEquiv.ofHomotopyRetract_hom]
 
+/-- The inverse of the homotopy equivalence is the inverse for the mixed cone followed by the
+comparison from the mixed cone to the mixed complex `(X, b, B)`. -/
+lemma cyclicHomotopyEquivCoinvariants_inv [HasBinaryBiproducts C]
+    (hX : ∀ n : ℕ, IsUnit ((n + 1 : ℕ) : End (X.toPrecyclic.obj n))) :
+    (X.cyclicHomotopyEquivCoinvariants hX).inv =
+      (X.toPrecyclic.cyclicHomotopyEquivCoinvariants hX).inv ≫
+        MixedComplex.cyclicMap X.mixedConeComparison := by
+  simp only [cyclicHomotopyEquivCoinvariants, HomotopyEquiv.ofHomotopyRetract_inv, Category.id_comp]
+
+/-- The inverse of the homotopy equivalence is a section of `cyclicToCoinvariants`, and not only up
+to homotopy. -/
+@[reassoc (attr := simp)]
+lemma cyclicHomotopyEquivCoinvariants_inv_comp
+    (hX : ∀ n : ℕ, IsUnit ((n + 1 : ℕ) : End (X.toPrecyclic.obj n))) :
+    (X.cyclicHomotopyEquivCoinvariants hX).inv ≫ X.cyclicToCoinvariants = 𝟙 _ := by
+  simp [cyclicHomotopyEquivCoinvariants, cyclicMap_mixedConeComparison_cyclicToCoinvariants]
+
 section Homology
 
 variable [CategoryWithHomology C]
@@ -445,6 +478,14 @@ lemma cyclicHomologyIsoCoinvariants_hom (n : ℕ) :
       (X.toPrecyclic.cyclicCoinvariants.extendHomologyIso e (embeddingDownNatDownInt_f n)).hom := by
   rw [cyclicHomologyIsoCoinvariants, Iso.trans_hom, HomotopyEquiv.toHomologyIso_hom,
     cyclicHomotopyEquivCoinvariants_hom]
+
+/-- The inverse of the isomorphism on homology is induced by the inverse of
+`cyclicHomotopyEquivCoinvariants`. -/
+lemma cyclicHomologyIsoCoinvariants_inv (n : ℕ) :
+    (X.cyclicHomologyIsoCoinvariants hX n).inv =
+      (X.toPrecyclic.cyclicCoinvariants.extendHomologyIso e (embeddingDownNatDownInt_f n)).inv ≫
+        homologyMap (X.cyclicHomotopyEquivCoinvariants hX).inv n := by
+  rw [cyclicHomologyIsoCoinvariants, Iso.trans_inv, HomotopyEquiv.toHomologyIso_inv]
 
 variable {X} in
 /-- The isomorphism between cyclic homology and the homology of the cyclic coinvariants is

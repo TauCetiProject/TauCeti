@@ -100,6 +100,9 @@ acyclic.
 `Homotopy.f_eq_of_dFrom_eq_zero_of_dTo_eq_zero` says that homotopic maps agree in a degree `i`
 where the differential out of the source and the differential into the target vanish.
 
+`Homotopy.hom_comp_d` is the homotopy identity in a degree with a next and a previous degree, solved
+for the homotopy followed by the differential.
+
 `Homotopy.equivSubZero_apply_hom` computes the components of the homotopy from `f - g` to `0`
 that Mathlib's `Homotopy.equivSubZero` builds from a homotopy from `f` to `g`.
 
@@ -121,7 +124,8 @@ with retraction `𝟙 - p`. Cancelling a contractible disk from a complex is an 
 `HomotopyEquiv.ofHomotopyId` shows that a degreewise split epimorphism `p : K ⟶ L` is a homotopy
 equivalence when the identity of `K` is homotopic to an endomorphism `s` over `L` some power of
 which, in each degree, vanishes on the kernel of `p`. The exponent may vary with the degree, so `K`
-may be filtered by infinitely many pieces that `s` moves one step down.
+may be filtered by infinitely many pieces that `s` moves one step down. The inverse is a strict
+section of `p` (`HomotopyEquiv.ofHomotopyId_inv_comp`).
 -/
 
 @[expose] public section
@@ -293,6 +297,16 @@ lemma f_eq_of_dFrom_eq_zero_of_dTo_eq_zero {C : Type u} [Category.{v} C] [Preadd
     {ι : Type*} {c : ComplexShape ι} {K L : HomologicalComplex C c} {g₁ g₂ : K ⟶ L}
     (h : Homotopy g₁ g₂) {i : ι} (hK : K.dFrom i = 0) (hL : L.dTo i = 0) : g₁.f i = g₂.f i := by
   simpa [dNext_eq_dFrom_fromNext, prevD_eq_toPrev_dTo, hK, hL] using h.comm i
+
+/-- The homotopy identity in a degree `i` with a next degree `i'` and a previous degree `k`, solved
+for the homotopy followed by the differential. For a contraction, `f = 𝟙 K` and `g = 0`. -/
+@[reassoc]
+lemma hom_comp_d {C : Type u} [Category.{v} C] [Preadditive C]
+    {ι : Type*} {c : ComplexShape ι} {K L : HomologicalComplex C c} {f g : K ⟶ L}
+    (h : Homotopy f g) {i' i k : ι} (hi : c.Rel i i') (hk : c.Rel k i) :
+    h.hom i k ≫ L.d k i = f.f i - g.f i - K.d i i' ≫ h.hom i' i := by
+  rw [h.comm i, dNext_eq _ hi, prevD_eq _ hk]
+  abel
 
 /-- The homotopy from `f - g` to `0` obtained from a homotopy from `f` to `g` has the same
 components. -/
@@ -892,6 +906,11 @@ private def ofHomotopyIdInv : L ⟶ K where
     rw [Preadditive.sub_comp, sub_eq_zero] at h₀
     rw [← hi, ← hj, Category.assoc, Hom.comm, ← Category.assoc, h₀, Category.assoc]
 
+/-- The homotopy inverse is a section of `p`. -/
+private lemma ofHomotopyIdInv_comp : ofHomotopyIdInv p σ hσ hs N hN ≫ p = 𝟙 L := by
+  ext i
+  simp [ofHomotopyIdInv, pow_f_comp hs, hσ]
+
 /-- `p` followed by the homotopy inverse is the stable value of the powers of `s`. -/
 private lemma comp_ofHomotopyIdInv_f {i : ι} {m : ℕ} (hm : N i ≤ m) :
     p.f i ≫ (ofHomotopyIdInv p σ hσ hs N hN).f i = (End.of s ^ m).asHom.f i :=
@@ -945,12 +964,20 @@ def ofHomotopyId : HomotopyEquiv K L where
   homotopyHomInvId := (Homotopy.equivSubZero.symm <|
     (Homotopy.ofEq (ofHomotopyIdSum_comp p σ hσ hs N hN).symm).trans <|
       ((Homotopy.equivSubZero h).compLeft _).trans (.ofEq comp_zero)).symm
-  homotopyInvHomId := .ofEq <| by
-    ext i
-    simp [ofHomotopyIdInv, pow_f_comp hs, hσ]
+  homotopyInvHomId := .ofEq (ofHomotopyIdInv_comp p σ hσ hs N hN)
 
 @[simp]
 lemma ofHomotopyId_hom : (ofHomotopyId p σ hσ h hs N hN).hom = p := (rfl)
+
+/-- In degree `i`, the inverse of `ofHomotopyId` is the section `σ i` followed by `s ^ N i`. -/
+lemma ofHomotopyId_inv_f (i : ι) :
+    (ofHomotopyId p σ hσ h hs N hN).inv.f i = σ i ≫ (End.of s ^ N i).asHom.f i :=
+  (rfl)
+
+/-- The inverse of `ofHomotopyId` is a section of `p`, and not only up to homotopy. -/
+@[reassoc (attr := simp)]
+lemma ofHomotopyId_inv_comp : (ofHomotopyId p σ hσ h hs N hN).inv ≫ p = 𝟙 L :=
+  ofHomotopyIdInv_comp p σ hσ hs N hN
 
 end OfHomotopyId
 
