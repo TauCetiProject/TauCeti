@@ -485,7 +485,7 @@ private theorem derivWronskian_ne_zero_of_forall_monicCoefficient_removable {n :
       (f := f) (x := z) (c := fun j ↦ wronskianMonicCoefficient f j z)
       (fun i k _ ↦ by simpa only [iteratedDeriv_eq_iterate] using
         ((hfz i).iterated_deriv k).differentiableAt) heq
-    simp only [Pi.neg_apply, logDeriv]
+    simp only [Pi.neg_apply, logDeriv, Pi.div_apply]
     rw [hderiv.deriv]
     field_simp
   have hcoefficient_nonneg :
@@ -540,6 +540,7 @@ theorem sum_index_le_sum_of_strictMono {s : ℕ} {ν : Fin s → ℕ} (hν : Str
   intro i _
   have h := hν.add_sub_le_nat (i := ⟨0, i.pos⟩) (j := i)
     (Fin.le_def.mpr (Nat.zero_le _))
+  simp only [Fin.val_mk, Nat.sub_zero] at h
   omega
 
 /-- The exact Wronskian order is the adapted-order sum minus the universal derivative shift. -/
