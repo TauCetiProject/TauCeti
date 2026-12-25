@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.Binomial
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Dual.Lemmas
@@ -21,7 +22,7 @@ A family `a i j` of elements of an abelian group, indexed by pairs of natural nu
 `a i j = ∑_{c ≤ i / 2} (j - c - 1 choose i - 2 c) a (i + j - c) c` for `i < 2 j`.
 
 These are the relations satisfied by the products `Sq^i Sq^j` of two Steenrod squares, and by the
-elements `Sq^i Sq^j x` for `x` in a module over the mod 2 Steenrod algebra. This file proves two
+elements `Sq^i Sq^j x` for `x` in a module over the mod 2 Steenrod algebra. This file proves three
 facts about Adem families in an `𝔽₂`-vector space, which are used to construct such modules.
 
 * In each degree `n` an Adem family satisfies, for every integer `r` and every natural number `s`,
@@ -30,6 +31,8 @@ facts about Adem families in an `𝔽₂`-vector space, which are used to constr
   (`TauCeti.IsAdemFamily.sum_antidiagonal_choose_smul_eq`). The binomial coefficients have integral
   upper argument, and vanish for negative lower argument. The Adem relation for `i < 2 j` is the
   case `n = i + j`, `s = i`, `r = j - 1`.
+* The coefficients of a polynomial in `x + y` and `x ^ 2 * y` form an Adem family
+  (`TauCeti.isAdemFamily_coeff_coeff_of_mem_adjoin`).
 * The families obtained from Adem families by the Cartan formula, with the squares
   `Sq^i x^q = (q choose i) x^(q + i)` of the powers of a class `x` of degree one in the other
   factor, are Adem families
@@ -37,14 +40,14 @@ facts about Adem families in an `𝔽₂`-vector space, which are used to constr
 
 ## The proof
 
-By linear functionals both statements reduce to families with values in `𝔽₂`. The proof
-characterizes the Adem families `a` among these by a symmetry of the polynomials
+By linear functionals the first and the last statement reduce to families with values in `𝔽₂`. The
+proof characterizes the Adem families `a` among these by a symmetry of the polynomials
 `∑_{k + l = n} a k l x ^ k y ^ l`: their value depends only on `x + y` and `x ^ 2 * y`. This is
 the form given to the Adem relations by Bullett and Macdonald. In their notation `x = s (s + t)`
 and `y = t ^ 2`, so that `x + y` and `x ^ 2 * y` are the first Dickson invariant
 `s ^ 2 + s t + t ^ 2` and the square of the second one, `s t (s + t)`. The first statement
 compares the values of the polynomial at `(X, (1 + X)⁻¹)` and `(1, X ^ 2 (1 + X)⁻¹)`, and the
-second one holds because the symmetry is inherited by products.
+last one holds because the symmetry is inherited by products.
 
 ## References
 
@@ -201,16 +204,77 @@ private theorem isAdemFamily_of_isDicksonInvariant {a : ℕ → ℕ → ZMod 2}
   · intro h
     exact (h (by simp)).elim
 
+private theorem degreeEval_add (a b : ℕ → ℕ → ZMod 2) (n : ℕ) (x y : (ZMod 2)⟦X⟧) :
+    degreeEval (fun i j ↦ a i j + b i j) n x y = degreeEval a n x y + degreeEval b n x y := by
+  simp only [degreeEval, add_smul, sum_add_distrib]
+
+/-- The homomorphism `f(X, Y) ↦ f(x T, y T)`. The value at `(x, y)` of the homogeneous part of
+degree `n` of `f` is the coefficient of `T ^ n`. -/
+private noncomputable def evalMul (x y : (ZMod 2)⟦X⟧) :
+    Polynomial (Polynomial (ZMod 2)) →ₐ[ZMod 2] Polynomial (ZMod 2)⟦X⟧ :=
+  Polynomial.eval₂AlgHom (Polynomial.aeval (Polynomial.C y * Polynomial.X))
+    (Polynomial.C x * Polynomial.X) fun _ ↦ Commute.all _ _
+
+private theorem degreeEval_coeff_coeff (x y : (ZMod 2)⟦X⟧) (n : ℕ)
+    (g : Polynomial (Polynomial (ZMod 2))) :
+    degreeEval (fun k l ↦ (g.coeff k).coeff l) n x y = (evalMul x y g).coeff n := by
+  induction g using Polynomial.induction_on' with
+  | add g₁ g₂ h₁ h₂ =>
+    simp only [Polynomial.coeff_add, degreeEval_add, map_add, h₁, h₂]
+  | monomial k g =>
+    induction g using Polynomial.induction_on' with
+    | add g₁ g₂ h₁ h₂ =>
+      simp only [map_add, Polynomial.coeff_add, degreeEval_add, h₁, h₂]
+    | monomial l a =>
+      have h : evalMul x y (Polynomial.monomial k (Polynomial.monomial l a)) =
+          Polynomial.C (a • (x ^ k * y ^ l)) * Polynomial.X ^ (k + l) := by
+        simp only [evalMul, Polynomial.eval₂AlgHom_apply, Polynomial.eval₂_monomial,
+          RingHom.coe_coe, Polynomial.aeval_monomial, mul_pow, Algebra.smul_def, map_mul,
+          map_pow, Polynomial.algebraMap_apply]
+        ring
+      rw [h, Polynomial.coeff_C_mul_X_pow, degreeEval]
+      simp only [Polynomial.coeff_monomial]
+      split_ifs with hn
+      · rw [sum_eq_single (k, l)]
+        · simp
+        · rintro ⟨k', l'⟩ _ hne
+          by_cases hk : k = k'
+          · have hl : l ≠ l' := fun hl ↦ hne (by rw [hk, hl])
+            simp [hk, Polynomial.coeff_monomial, hl]
+          · simp [hk]
+        · simp [hn]
+      · refine sum_eq_zero fun kl hkl ↦ ?_
+        rw [mem_antidiagonal] at hkl
+        by_cases hk : k = kl.1
+        · have hl : l ≠ kl.2 := by lia
+          simp [hk, Polynomial.coeff_monomial, hl]
+        · simp [hk]
+
+/-- **Dickson invariants give Adem families**: the coefficients of a polynomial in `x + y` and
+`x ^ 2 * y` form an Adem family, where `a k l` is the coefficient of `x ^ k * y ^ l`. Polynomials in
+`x` and `y` are regarded as polynomials in `x` whose coefficients are polynomials in `y`. -/
+theorem isAdemFamily_coeff_coeff_of_mem_adjoin {f : Polynomial (Polynomial (ZMod 2))}
+    (hf : f ∈ Algebra.adjoin (ZMod 2)
+      {Polynomial.X + Polynomial.C Polynomial.X, Polynomial.X ^ 2 * Polynomial.C Polynomial.X}) :
+    IsAdemFamily fun k l ↦ (f.coeff k).coeff l := by
+  refine isAdemFamily_of_isDicksonInvariant fun n x y x' y' h₁ h₂ ↦ ?_
+  rw [degreeEval_coeff_coeff, degreeEval_coeff_coeff]
+  refine congrArg (fun g ↦ g.coeff n)
+    (AlgHom.adjoin_le_equalizer (evalMul x y) (evalMul x' y') ?_ hf)
+  rintro _ (rfl | rfl)
+  · simp [evalMul, ← add_mul, ← map_add, h₁]
+  · have h := congrArg (fun z ↦ Polynomial.C z * Polynomial.X ^ 3) h₂
+    simp only [map_mul, map_pow] at h
+    simp only [evalMul, map_mul, map_pow, Polynomial.eval₂AlgHom_apply, Polynomial.eval₂_X,
+      Polynomial.eval₂_C, RingHom.coe_coe, Polynomial.aeval_X]
+    linear_combination h
+
 private theorem isAdemFamily_dickson (p q : ℕ) : IsAdemFamily (dickson p q) :=
   isAdemFamily_of_isDicksonInvariant (isDicksonInvariant_dickson p q)
 
 private theorem degreeEval_sub (a b : ℕ → ℕ → ZMod 2) (n : ℕ) (x y : (ZMod 2)⟦X⟧) :
     degreeEval (fun i j ↦ a i j - b i j) n x y = degreeEval a n x y - degreeEval b n x y := by
   simp only [degreeEval, sub_smul, sum_sub_distrib]
-
-private theorem degreeEval_add (a b : ℕ → ℕ → ZMod 2) (n : ℕ) (x y : (ZMod 2)⟦X⟧) :
-    degreeEval (fun i j ↦ a i j + b i j) n x y = degreeEval a n x y + degreeEval b n x y := by
-  simp only [degreeEval, add_smul, sum_add_distrib]
 
 /-- Adem families are invariant. The induction is on a bound `K` for the first indices `k` in degree
 `n` with `a k (n - k) ≠ 0`. If `3 * K < 2 * n`, the Adem relation for `a K (n - K)` shows that it
