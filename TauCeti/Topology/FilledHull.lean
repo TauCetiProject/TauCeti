@@ -87,9 +87,14 @@ Carathéodory boundary correspondence in `TauCeti/Analysis/Complex/Conformal/Car
   filled hull lies in it.
 * `TauCeti.subset_filledHull_of_frontier_subset` — a bounded set whose frontier `K` swallows
   lies in the filled hull, with no connectivity asked of it.
-* `TauCeti.frontier_subset_frontier_of_forall_connectedComponentIn_compl_subset` — if `K ⊆ S` and
-  every component of `Kᶜ` meeting `S` lies in `S`, then `frontier S ⊆ frontier K`; the frontier
-  containment for the filled hull is its instance for `S = filledHull K`.
+* `TauCeti.frontier_subset_frontier_of_forall_connectedComponentIn_compl_subset` — in a locally
+  connected space, if `K ⊆ S` and every component of `Kᶜ` meeting `S` lies in `S`, then
+  `frontier S ⊆ frontier K`; the frontier containment for the filled hull is its instance for
+  `S = filledHull K`.
+* `IsCompact.isCompact_of_isClosed_forall_isCompact_connectedComponent_inter_nonempty` — in a
+  locally compact Hausdorff, locally connected space, a closed set `S` is compact if every point
+  of `S` has compact closure of its component in `Kᶜ` for a compact set `K` and every compact
+  connected component of a point of `S` meets `K`.
 * `IsCompact.isCompact_setOf_isCompact_closure_connectedComponentIn_compl` — in a locally compact
   Hausdorff, locally connected space with no compact connected component, a compact set together
   with the relatively compact components of its complement is compact.
@@ -212,8 +217,8 @@ theorem _root_.IsPreconnected.subset_filledHull (hS : IsPreconnected S) (hSK : D
   exact fun y hy => (mem_filledHull_iff_of_mem_connectedComponentIn (hScomp hy)).mpr hxH
 
 omit [Bornology E] in
-/-- If `K ⊆ S` and every component of `Kᶜ` meeting `S` lies in `S`, then the frontier of `S` lies
-in the frontier of `K`. -/
+/-- In a locally connected space, if `K ⊆ S` and every component of `Kᶜ` meeting `S` lies in `S`,
+then the frontier of `S` lies in the frontier of `K`. -/
 theorem frontier_subset_frontier_of_forall_connectedComponentIn_compl_subset
     [LocallyConnectedSpace E] {K S : Set E} (hKS : K ⊆ S)
     (hS : ∀ y ∈ S, connectedComponentIn Kᶜ y ⊆ S) : frontier S ⊆ frontier K := by
@@ -310,9 +315,10 @@ open Set
 
 variable {X : Type*} [TopologicalSpace X] [T2Space X] [WeaklyLocallyCompactSpace X]
 
-/-- **A compactness criterion for closed sets of compactly enclosed points.** Let `K` be compact
-and `S` a closed set every point of which has compact closure of its component in `Kᶜ`. If every
-compact connected component of a point of `S` meets `K`, then `S` is compact. -/
+/-- **A compactness criterion for closed sets of compactly enclosed points.** In a locally compact
+Hausdorff, locally connected space, let `K` be compact and `S` a closed set every point of which
+has compact closure of its component in `Kᶜ`. If every compact connected component of a point of
+`S` meets `K`, then `S` is compact. -/
 theorem IsCompact.isCompact_of_isClosed_forall_isCompact_connectedComponent_inter_nonempty
     [LocallyConnectedSpace X] {K S : Set X} (hK : IsCompact K) (hSclosed : IsClosed S)
     (hSB : ∀ x ∈ S, IsCompact (closure (connectedComponentIn Kᶜ x)))
