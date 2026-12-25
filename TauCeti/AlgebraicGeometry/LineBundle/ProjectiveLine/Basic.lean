@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.AlgebraicGeometry.Curves.Degree.Power
 public import TauCeti.AlgebraicGeometry.LineBundle.GenusZero.Basic
 public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.Basic
@@ -125,8 +126,10 @@ private theorem eulerDegree_twistingSheaf_one : InvertibleSheaf.eulerDegree k (�
 /-- Every twisting sheaf `𝒪(n)` on the projective line has degree `n`, for `n : ℤ`. -/
 @[simp]
 theorem eulerDegree_twistingSheaf (n : ℤ) : InvertibleSheaf.eulerDegree k (ℒ n) = n := by
+  have := relativeDimensionLE_of_forall_coheight_le_of_field (projectiveLine k ↘ Spec (.of k))
+    (Scheme.IsCurveOver.coheight_le_one (k := k))
   rw [← LineBundleClass.eulerDegree_mk, lineBundleClass_twistingSheaf_eq_zpow k n,
-    LineBundleClass.eulerDegree_zpow k,
+    LineBundleClass.eulerDegree_zpow_of_isIntegral k,
     LineBundleClass.eulerDegree_mk, eulerDegree_twistingSheaf_one, mul_one]
 
 /-- The degree of the projective-line twisting class equals the twist index. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.AlgebraicGeometry.Curves.Degree.Power
 public import TauCeti.AlgebraicGeometry.Curves.Degree.Pullback.Zero
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.PicZero
@@ -101,7 +102,8 @@ noncomputable def picardDegreeEquivOfGenusZero
   AddEquiv.ofBijective (eulerDegreeHom k X) ⟨
     eulerDegreeHom_injective_of_genus_eq_zero hg,
     fun n ↦ ⟨Additive.ofMul (a ^ n), by
-      simp only [eulerDegreeHom_apply, toMul_ofMul, eulerDegree_zpow k, ha, mul_one]⟩⟩
+      have := relativeDimensionLE_of_forall_coheight_le_of_field (X ↘ Spec (.of k)) hX.out
+      simp only [eulerDegreeHom_apply, toMul_ofMul, eulerDegree_zpow_of_isIntegral k, ha, mul_one]⟩⟩
 
 /-- The genus-zero Picard-group identification evaluates to Euler-characteristic degree. -/
 @[simp]
@@ -116,6 +118,7 @@ of the chosen degree-one line-bundle class. -/
 lemma picardDegreeEquivOfGenusZero_symm_apply (a : LineBundleClass X)
     (ha : eulerDegree k a = 1) (n : ℤ) :
     (picardDegreeEquivOfGenusZero hg a ha).symm n = Additive.ofMul (a ^ n) := by
+  have := relativeDimensionLE_of_forall_coheight_le_of_field (X ↘ Spec (.of k)) hX.out
   apply (picardDegreeEquivOfGenusZero hg a ha).injective
   simp [ha]
 

@@ -5,6 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+import TauCeti.AlgebraicGeometry.Curves.Degree.Power
 public import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.GenusZero.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
@@ -126,12 +127,12 @@ theorem mem_range_eulerDegree_iff_even_of_genus_eq_zero_of_no_section
     by_contra hn
     obtain ⟨m, hm⟩ := Int.not_even_iff_odd.mp hn
     have h : eulerDegree k (a * c ^ m) = 1 := by
-      rw [eulerDegree_mul_of_smooth, eulerDegree_zpow k, ha, hc, hm]
+      rw [eulerDegree_mul_of_smooth, eulerDegree_zpow_of_isIntegral k, ha, hc, hm]
       ring
     exact hs ((exists_section_iff_exists_eulerDegree_eq_one_of_genus_eq_zero hg).2 ⟨_, h⟩)
   · rintro ⟨m, rfl⟩
     refine ⟨c ^ (-m), ?_⟩
-    rw [eulerDegree_zpow k, hc]
+    rw [eulerDegree_zpow_of_isIntegral k, hc]
     ring
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

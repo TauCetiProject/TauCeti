@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Degree
-import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 public import TauCeti.Algebra.Group.Prod
 public import TauCeti.AlgebraicGeometry.WeilDivisor.AbelJacobi.DegreeSplitting
@@ -97,14 +97,6 @@ lemma eulerDegreeHom_apply (a : Additive (LineBundleClass X)) :
     eulerDegreeHom k X a = eulerDegree k a.toMul :=
   (rfl)
 
-/-- The degree of an integer tensor power on a proper integral curve is the corresponding
-integer multiple of the degree. -/
-@[simp]
-theorem eulerDegree_zpow
-    (a : LineBundleClass X) (n : ℤ) :
-    eulerDegree k (a ^ n) = n * eulerDegree k a := by
-  simpa using (eulerDegreeHom k X).map_zsmul n (Additive.ofMul a)
-
 variable (X) in
 /-- **`Pic⁰ X`**, the degree-zero part of the Picard group of a proper curve over `k`: the kernel
 of the Euler-characteristic degree. -/
@@ -165,7 +157,6 @@ namespace SchemeWeilDivisor
 
 variable [IsNoetherian X]
   [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
-  [FiniteDimensional k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1)]
 
 /-- **The degree on the Picard group computes the weighted degree of a divisor class.** Under
 `Cl(X) ≅ Pic X`, the Euler-characteristic degree of the line bundle of a divisor class is the
