@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.NilHecke.Restriction.Socle
-public import TauCeti.Algebra.TensorProduct.External
+public import TauCeti.Algebra.TensorProduct.External.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Coinvariant.Blocks
 import TauCeti.Algebra.NilHecke.Polynomial.Concatenation
 

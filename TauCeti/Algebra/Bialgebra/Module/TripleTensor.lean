@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Bialgebra.Module.TensorProduct
-public import TauCeti.Algebra.TensorProduct.External
+public import TauCeti.Algebra.TensorProduct.External.Basic
 
 /-!
 # Actions of triple tensors on tensor products of modules
