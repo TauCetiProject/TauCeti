@@ -120,11 +120,8 @@ theorem apply_sSup_le_tsum (S : Set M.Projection) :
   have hfin (t : Finset S) : τ (g t).toNonneg ≤ ∑ p ∈ t, τ (p : M.Projection).toNonneg :=
     Finset.apply_sup_le_sum (f := fun p : M.Projection ↦ τ p.toNonneg) (s := Subtype.val)
       (by simp) (fun {_ _} ↦ τ.apply_sup_le _ _) t
-  have hsup : ⨆ t, g t = sSup S := by
-    rw [sSup_eq_iSup', iSup_eq_iSup_finset fun p : S ↦ (p : M.Projection)]
-    simp only [g, Finset.sup_eq_iSup]
-  have hlim := Projection.tendsto_toPointwiseConvergenceCLM_iSup_of_monotone hg
-  rw [← hsup, ← τ.iSup_eq (x := fun t ↦ (g t).toNonneg) (y := (⨆ t, g t).toNonneg)
+  have hlim := Projection.tendsto_toPointwiseConvergenceCLM_finset_sup_sSup S
+  rw [← τ.iSup_eq (x := fun t ↦ (g t).toNonneg) (y := (sSup S).toNonneg)
     (Projection.toNonneg_mono.comp hg) (by simpa only [Projection.coe_toNonneg] using hlim)]
   exact iSup_le fun t ↦ (hfin t).trans (sum_le_tsum t)
 
