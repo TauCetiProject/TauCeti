@@ -37,8 +37,9 @@ result is Ranicki's symmetric structure `δφ/φ` on the mapping cone of `f`.
 **The relative Wu class.** Put `Hⁿ(f) = H_(-n)(D(cone f))`. The *relative Wu class*
 `Hⁿ(f) → H_T⁰(C₂; M)` of an `n`-dimensional relative structure on `f`
 (`TauCeti.ModuleWithInvolution.relativeWuClass`) is the Wu class of its algebraic Thom construction.
-A pair is *even* when it vanishes. It restricts to the Wu class of the boundary along
-`Hⁿ(C) → Hⁿ⁺¹(f)`, so **the boundary of an even pair is even**
+A pair is *even* when it vanishes. For every `x` in `Hⁿ(C)` there is a `y` in `Hⁿ⁺¹(f)`, independent
+of the relative structure, at which the relative Wu class takes the value of the Wu class of the
+boundary at `x`. So **the boundary of an even pair is even**
 (`TauCeti.ModuleWithInvolution.wuClass_homologyδ_eq_zero_of_relativeWuClass_eq_zero`), as is needed
 for even complexes to have a cobordism relation of their own.
 
@@ -52,13 +53,14 @@ for even complexes to have a cobordism relation of their own.
 
 ## Main results
 
-* `TauCeti.ModuleWithInvolution.symmetricPairingCoeff_zero_symmetricThomMap_apply`,
-  `TauCeti.ModuleWithInvolution.symmetricPairingCoeff_succ_symmetricThomMap_apply`: the algebraic
+* `TauCeti.ModuleWithInvolution.symmetricThomMap_f_coeff_zero_apply`,
+  `TauCeti.ModuleWithInvolution.symmetricThomMap_f_coeff_succ_apply`: the algebraic
   Thom construction on elements.
 * `TauCeti.ModuleWithInvolution.relativeWuClass_homologyMap_inr`: the relative Wu class of a
   structure on `C'` is its Wu class on the image of `Hⁿ(f)` in `Hⁿ(C')`.
-* `TauCeti.ModuleWithInvolution.exists_relativeWuClass_eq_wuClass_homologyδ`: the Wu class of the
-  boundary is a restriction of the relative Wu class.
+* `TauCeti.ModuleWithInvolution.exists_relativeWuClass_eq_wuClass_homologyδ`: every value of the
+  Wu class of the boundary is a value of the relative Wu class, at a class which does not depend on
+  the relative structure.
 * `TauCeti.ModuleWithInvolution.relativeWuClass_homologyMap_relativeSymmetricPairingComplexMap`:
   naturality in the pair.
 
@@ -157,7 +159,7 @@ variable {J} {i : K'' ⟶ K'} {g : K' ⟶ K} (h : Homotopy (i ≫ g) 0)
 /-- **The underlying pairing of the algebraic Thom construction.** Let `η` be an element of the cone
 of `Hom_R(K, DK)^{hC₂} ⟶ Hom_R(K', DK')^{hC₂}` with components `φ` and `ψ`. The coefficient in
 position `0` of its image is `ψ₀(i x, i y) + (-1)^(l + p) φ₀(g i x, h y)`, for `x` of degree `p`. -/
-theorem symmetricPairingCoeff_zero_symmetricThomMap_apply {l m : ℤ}
+theorem symmetricThomMap_f_coeff_zero_apply {l m : ℤ}
     (η : (J.relativeSymmetricPairingComplex g).X m) (hlm : l + 1 = m) {p q : ℤ}
     (hpq : p + q + (m + (0 : ℕ)) = 0) (x : K''.X p) (y : K''.X q) :
     (J.symmetricPairingCoeff K'' m 0).hom (((J.symmetricThomMap h).f m).hom η) p q ⟨hpq⟩ x y =
@@ -171,7 +173,7 @@ theorem symmetricPairingCoeff_zero_symmetricThomMap_apply {l m : ℤ}
   simp only [AddCommGrpCat.hom_add, _root_.add_apply, AddCommGrpCat.hom_comp,
     AddMonoidHom.comp_apply, map_add, pairingComplex_X_add_apply, LinearMap.add_apply]
   rw [h.symmetricPairingComplexMap_hom_coeff_zero_apply J hlm,
-    symmetricPairingCoeff_symmetricPairingComplexMap_apply, HomologicalComplex.zero_f,
+    symmetricPairingComplexMap_f_coeff_apply, HomologicalComplex.zero_f,
     ModuleCat.hom_zero, LinearMap.zero_apply, map_zero, smul_zero, add_zero, add_comm]
 
 /-- **The higher coherences of the algebraic Thom construction.** Let `η` be an element of the cone
@@ -179,7 +181,7 @@ of `Hom_R(K, DK)^{hC₂} ⟶ Hom_R(K', DK')^{hC₂}` with components `φ` and `�
 position `s + 1` of its image is, for `x` of degree `p` and `y` of degree `q`,
 `ψ_{s + 1}(i x, i y) + (-1)^(l + s + 1 + p) φ_{s + 1}(g i x, h y) +
 (-1)^(l + p + (p + 1) (q + 1)) J (φ_s(h y, h x))`. -/
-theorem symmetricPairingCoeff_succ_symmetricThomMap_apply {l m : ℤ}
+theorem symmetricThomMap_f_coeff_succ_apply {l m : ℤ}
     (η : (J.relativeSymmetricPairingComplex g).X m) (hlm : l + 1 = m) (s : ℕ) {p q : ℤ}
     (hpq : p + q + (m + (s + 1 : ℕ)) = 0) (x : K''.X p) (y : K''.X q) :
     (J.symmetricPairingCoeff K'' m (s + 1)).hom (((J.symmetricThomMap h).f m).hom η)
@@ -197,18 +199,18 @@ theorem symmetricPairingCoeff_succ_symmetricThomMap_apply {l m : ℤ}
   simp only [AddCommGrpCat.hom_add, _root_.add_apply, AddCommGrpCat.hom_comp,
     AddMonoidHom.comp_apply, map_add, pairingComplex_X_add_apply, LinearMap.add_apply]
   rw [h.symmetricPairingComplexMap_hom_coeff_succ_apply J hlm,
-    symmetricPairingCoeff_symmetricPairingComplexMap_apply, HomologicalComplex.zero_f,
+    symmetricPairingComplexMap_f_coeff_apply, HomologicalComplex.zero_f,
     ModuleCat.hom_zero, LinearMap.zero_apply, map_zero, smul_zero, add_zero]
   abel
 
 variable (n : ℕ) {l m p r : ℤ} (hm : ((n + 1 : ℕ) : ℤ) = m) (hp : p + m = 0) (hl : (n : ℤ) = l)
   (hr : r + l = 0)
 
-/-- **The Wu class of an algebraic Thom construction restricts to the Wu class of the boundary.**
+/-- **The Wu class of an algebraic Thom construction and the Wu class of the boundary.**
 Let `y` be a cycle of `K''` killed by `i`, so that `z = h y` is a cycle of `K`. Then the Wu class of
 the algebraic Thom construction of `η` takes the same value at `[y]` as the Wu class of the boundary
 of `η` at `[z]`. -/
-theorem wuClass_homologyMap_symmetricThomMap_homologyπ_of_f_eq_zero
+theorem wuClass_homologyMap_symmetricThomMap_homologyπ_eq_wuClass_homologyδ
     (η : (J.relativeSymmetricPairingComplex g).homology m) (hlm : (down ℤ).Rel m l)
     (y : K''.cycles p) (z : K.cycles r) (hy : (i.f p).hom (K''.iCycles p y) = 0)
     (hz : K.iCycles r z = (h.hom p r).hom (K''.iCycles p y)) :
@@ -238,14 +240,18 @@ theorem wuClass_homologyMap_symmetricThomMap_homologyπ_of_f_eq_zero
   have hs := apply_symmetricPairingCoeff_iCycles_self n hl hr φ z
   obtain rfl : p + 1 = r := by omega
   rw [addCommGrpCat_homologyMap_homologyπ_apply, hδ, wuClass_homologyπ_homologyπ,
-    wuClass_homologyπ_homologyπ, TateZero.mk_eq_mk_iff, addCommGrpCat_iCycles_cyclesMap_apply,
-    symmetricPairingCoeff_succ_symmetricThomMap_apply h _ (by simpa using hlm),
-    HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply, hy, ← hz, ← hφ, hs]
+    wuClass_homologyπ_homologyπ, TateZero.mk_eq_mk_iff]
+  -- As `i y = 0` and `h y = z`, only the last term of the coefficient remains.
+  simp only [addCommGrpCat_iCycles_cyclesMap_apply,
+    symmetricThomMap_f_coeff_succ_apply h _ (show l + 1 = m by simpa using hlm),
+    HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply, hy, map_zero,
+    zero_apply, smul_zero, add_zero, zero_add]
+  rw [← hz, ← hφ, hs]
   -- The value is now `± φ_n(z, z)`, which differs from `φ_n(z, z)` by a norm.
   generalize (J.symmetricPairingCoeff K l n).hom _ _ _ _ (K.iCycles _ z) (K.iCycles _ z) = v at hs ⊢
   rcases Int.units_eq_one_or (l + p + (p + 1) * (p + 1)).negOnePow with hε | hε
   · exact ⟨0, by simp [hε]⟩
-  · exact ⟨-v, by simp [hε, hs]; abel⟩
+  · exact ⟨-v, by simp only [hε, Units.neg_smul, one_smul, map_neg, hs]; abel⟩
 
 end Wu
 
@@ -304,10 +310,10 @@ theorem relativeWuClass_homologyMap_inr (f : C ⟶ C') (n : ℕ) {m p : ℤ} (hm
   rw [relativeWuClass_apply, ← AddCommGrpCat.comp_apply, ← homologyMap_comp,
     inr_symmetricThomMap, wuClass_homologyMap_symmetricPairingComplexMap]
 
-/-- **The relative Wu class restricts to the Wu class of the boundary.** For every class `x` in
-`Hⁿ(C)` there is a class `y` in `Hⁿ⁺¹(f)`, the class of the functional `± x` on the summand `C` of
-the mapping cone, such that the relative Wu class of every relative structure `η` on `f` takes the
-same value at `y` as the Wu class of the boundary of `η` at `x`. -/
+/-- **The relative Wu class determines the Wu class of the boundary.** For every class `x` in
+`Hⁿ(C)` there is a class `y` in `Hⁿ⁺¹(f)`, independent of `η`, such that the relative Wu class of
+every relative structure `η` on `f` takes the same value at `y` as the Wu class of the boundary of
+`η` at `x`. -/
 theorem exists_relativeWuClass_eq_wuClass_homologyδ (f : C ⟶ C') (n : ℕ) {l m p r : ℤ}
     (hm : ((n + 1 : ℕ) : ℤ) = m) (hp : p + m = 0) (hl : (n : ℤ) = l) (hr : r + l = 0)
     (hlm : (down ℤ).Rel m l) (x : (J.formDualComplex C).homology r) :
@@ -333,23 +339,21 @@ theorem exists_relativeWuClass_eq_wuClass_homologyδ (f : C ⟶ C') (n : ℕ) {l
           -(C.d (-p) (-(p + 1))).hom ((homotopyCofiber.fstX f (-(p - 1)) (-p) h₁).hom u) :=
       congr(($(homotopyCofiber.d_fstX f _ _ _ h₁ hr')).hom u)
     rw [Units.smul_def, map_zsmul, _root_.smul_apply, formDualComplex_d_apply, formDualMap_apply,
-      hu, map_neg, hz, neg_zero, smul_zero, smul_zero, zero_apply]
+      hu]
+    simp [hz]
   refine ⟨(J.formDualComplex (homotopyCofiber f)).homologyπ p
     ((J.formDualComplex (homotopyCofiber f)).moduleCatCyclesMk _ (p - 1) (by simp) hw),
     fun η ↦ ?_⟩
   rw [relativeWuClass_apply]
-  refine wuClass_homologyMap_symmetricThomMap_homologyπ_of_f_eq_zero _ n hm hp hl hr η hlm _ z
-    ?_ ?_
+  refine wuClass_homologyMap_symmetricThomMap_homologyπ_eq_wuClass_homologyδ _ n hm hp hl hr η hlm
+    _ z ?_ ?_
   · rw [iCycles_moduleCatCyclesMk]
     refine FormDual.ext (J := J) fun u ↦ ?_
-    rw [formDualComplexMap_f_apply, Units.smul_def, _root_.smul_apply, formDualMap_apply,
-      homotopyCofiber.inr_f, homotopyCofiber.inrX_fstX_apply, map_zero, smul_zero, zero_apply]
+    rw [formDualComplexMap_f_apply, homotopyCofiber.inr_f]
+    simp [Units.smul_def, homotopyCofiber.inrX_fstX_apply]
   · rw [iCycles_moduleCatCyclesMk, formDualCofiberHomotopy_hom J f rfl]
     refine FormDual.ext (J := J) fun u ↦ ?_
-    rw [Units.smul_def, ModuleCat.hom_zsmul, LinearMap.smul_apply, _root_.smul_apply,
-      ModuleCat.hom_ofHom, formDualMap_apply, Units.smul_def, _root_.smul_apply, formDualMap_apply,
-      homotopyCofiber.inlX_fstX_apply, smul_smul]
-    simp
+    simp [Units.smul_def, homotopyCofiber.inlX_fstX_apply, smul_smul]
 
 /-- **The boundary of an even pair is even.** If the relative Wu class of a relative symmetric
 structure on `f : C ⟶ C'` vanishes, then so does the Wu class of its boundary on `C`. -/
@@ -381,6 +385,80 @@ def relativeSymmetricPairingComplexMap (α : Arrow.mk f ⟶ Arrow.mk f₁) :
         simp only [Arrow.mk_hom, ← symmetricPairingComplexMap_comp, ← formDualComplexMap_comp]
         exact congrArg _ (congrArg _ α.w)))
 
+section
+
+variable (α : Arrow.mk f ⟶ Arrow.mk f₁)
+
+/-- On the symmetric structures on `C'`, the map of relative complexes induced by `α` is the
+pullback along the dual of `C' ⟶ B'`. -/
+@[reassoc (attr := simp)]
+theorem inr_relativeSymmetricPairingComplexMap :
+    homotopyCofiber.inr (J.symmetricPairingComplexMap (J.formDualComplexMap f)) ≫
+        J.relativeSymmetricPairingComplexMap α =
+      J.symmetricPairingComplexMap (J.formDualComplexMap α.right) ≫
+        homotopyCofiber.inr (J.symmetricPairingComplexMap (J.formDualComplexMap f₁)) :=
+  homotopyCofiber.inr_mapArrowHom _ _ _ _
+
+/-- On the symmetric structures on `C'`, the map of relative complexes induced by `α` is the
+pullback along the dual of `C' ⟶ B'`, in every degree. -/
+@[reassoc (attr := simp)]
+theorem inrX_relativeSymmetricPairingComplexMap_f (n : ℤ) :
+    homotopyCofiber.inrX (J.symmetricPairingComplexMap (J.formDualComplexMap f)) n ≫
+        (J.relativeSymmetricPairingComplexMap α).f n =
+      (J.symmetricPairingComplexMap (J.formDualComplexMap α.right)).f n ≫
+        homotopyCofiber.inrX (J.symmetricPairingComplexMap (J.formDualComplexMap f₁)) n :=
+  homotopyCofiber.inrX_mapArrowHom_f _ _ _ _ _
+
+/-- On the symmetric structures on `C`, the map of relative complexes induced by `α` is the
+pullback along the dual of `C ⟶ B`. -/
+@[reassoc (attr := simp)]
+theorem inlX_relativeSymmetricPairingComplexMap_f {m n : ℤ} (hnm : (down ℤ).Rel n m) :
+    homotopyCofiber.inlX (J.symmetricPairingComplexMap (J.formDualComplexMap f)) m n hnm ≫
+        (J.relativeSymmetricPairingComplexMap α).f n =
+      (J.symmetricPairingComplexMap (J.formDualComplexMap α.left)).f m ≫
+        homotopyCofiber.inlX (J.symmetricPairingComplexMap (J.formDualComplexMap f₁)) m n hnm :=
+  homotopyCofiber.inlX_mapArrowHom_f _ _ _ _ _ _ _
+
+/-- The component on `B'` of the image under the map of relative complexes induced by `α`. -/
+@[reassoc (attr := simp)]
+theorem relativeSymmetricPairingComplexMap_f_sndX (n : ℤ) :
+    (J.relativeSymmetricPairingComplexMap α).f n ≫
+        homotopyCofiber.sndX (J.symmetricPairingComplexMap (J.formDualComplexMap f₁)) n =
+      homotopyCofiber.sndX (J.symmetricPairingComplexMap (J.formDualComplexMap f)) n ≫
+        (J.symmetricPairingComplexMap (J.formDualComplexMap α.right)).f n :=
+  homotopyCofiber.mapArrowHom_f_sndX _ _ _ _ _
+
+/-- The component on `B` of the image under the map of relative complexes induced by `α`. -/
+@[reassoc (attr := simp)]
+theorem relativeSymmetricPairingComplexMap_f_fstX {m n : ℤ} (hnm : (down ℤ).Rel n m) :
+    (J.relativeSymmetricPairingComplexMap α).f n ≫
+        homotopyCofiber.fstX (J.symmetricPairingComplexMap (J.formDualComplexMap f₁)) n m hnm =
+      homotopyCofiber.fstX (J.symmetricPairingComplexMap (J.formDualComplexMap f)) n m hnm ≫
+        (J.symmetricPairingComplexMap (J.formDualComplexMap α.left)).f m :=
+  homotopyCofiber.mapArrowHom_f_fstX _ _ _ _ _ _ _
+
+end
+
+variable (f) in
+/-- The identity of a pair induces the identity of its relative complex. -/
+@[simp]
+theorem relativeSymmetricPairingComplexMap_id :
+    J.relativeSymmetricPairingComplexMap (𝟙 (Arrow.mk f)) = 𝟙 _ := by
+  ext n : 1
+  refine homotopyCofiber.ext_from_X (J.symmetricPairingComplexMap (J.formDualComplexMap f))
+    (n - 1) n (by simp) ?_ ?_ <;> simp
+
+/-- A composite of maps of pairs induces the composite of the maps of relative complexes. -/
+@[reassoc]
+theorem relativeSymmetricPairingComplexMap_comp {A A' : ChainComplex (ModuleCat.{v} R) ℤ}
+    {f₂ : A ⟶ A'} (α : Arrow.mk f ⟶ Arrow.mk f₁) (β : Arrow.mk f₁ ⟶ Arrow.mk f₂) :
+    J.relativeSymmetricPairingComplexMap (α ≫ β) =
+      J.relativeSymmetricPairingComplexMap α ≫ J.relativeSymmetricPairingComplexMap β := by
+  ext n : 1
+  refine homotopyCofiber.ext_from_X (J.symmetricPairingComplexMap (J.formDualComplexMap f))
+    (n - 1) n (by simp) ?_ ?_ <;>
+    simp [symmetricPairingComplexMap_comp]
+
 /-- **Naturality of the algebraic Thom construction** in the pair: a map of pairs acts on the
 Thom constructions through the map it induces between the mapping cones. -/
 theorem relativeSymmetricPairingComplexMap_comp_symmetricThomMap (α : Arrow.mk f ⟶ Arrow.mk f₁) :
@@ -392,22 +470,22 @@ theorem relativeSymmetricPairingComplexMap_comp_symmetricThomMap (α : Arrow.mk 
   ext n : 1
   refine homotopyCofiber.ext_from_X (J.symmetricPairingComplexMap (J.formDualComplexMap f))
     (n - 1) n (by simp) ?_ ?_
-  · rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, relativeSymmetricPairingComplexMap,
-      homotopyCofiber.inlX_mapArrowHom_f_assoc, inlX_symmetricThomMap_f,
+  · rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f,
+      inlX_relativeSymmetricPairingComplexMap_f_assoc, inlX_symmetricThomMap_f,
       inlX_symmetricThomMap_f_assoc]
     refine (Homotopy.symmetricPairingComplexMap_hom_comp_f _ _ J ?_ (fun p ↦ ?_) _ _).symm
     · rw [Category.assoc, ← formDualComplexMap_comp, ← formDualComplexMap_comp,
         ← formDualComplexMap_comp, ← formDualComplexMap_comp]
       have hα : α.left ≫ f₁ = f ≫ α.right := α.w
       simp only [Category.assoc, homotopyCofiber.inr_mapArrowHom, reassoc_of% hα]
-    · rw [formDualCofiberHomotopy_hom J f₁ rfl, formDualCofiberHomotopy_hom J f rfl,
-        formDualComplexMap_f, formDualComplexMap_f, Linear.units_smul_comp, Linear.comp_units_smul,
-        ← ModuleCat.ofHom_comp, ← ModuleCat.ofHom_comp, ← formDualMap_comp, ← formDualMap_comp,
-        ← ModuleCat.hom_comp, ← ModuleCat.hom_comp, homotopyCofiber.inlX_mapArrowHom_f]
-  · rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, relativeSymmetricPairingComplexMap,
-      homotopyCofiber.inrX_mapArrowHom_f_assoc, inrX_symmetricThomMap_f,
+    · rw [formDualCofiberHomotopy_hom J f₁ rfl, formDualCofiberHomotopy_hom J f rfl]
+      simp only [formDualComplexMap_f, Linear.units_smul_comp, Linear.comp_units_smul,
+        ← ModuleCat.ofHom_comp, ← formDualMap_comp, ← ModuleCat.hom_comp,
+        homotopyCofiber.inlX_mapArrowHom_f]
+  · rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f,
+      inrX_relativeSymmetricPairingComplexMap_f_assoc, inrX_symmetricThomMap_f,
       inrX_symmetricThomMap_f_assoc]
-    simp only [Arrow.homMk_right, ← HomologicalComplex.comp_f, ← symmetricPairingComplexMap_comp,
+    simp only [← HomologicalComplex.comp_f, ← symmetricPairingComplexMap_comp,
       ← formDualComplexMap_comp, homotopyCofiber.inr_mapArrowHom]
 
 /-- **Naturality of the relative Wu class.** For a map of pairs `α` from `f` to `f₁`, the relative

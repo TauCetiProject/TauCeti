@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 import Mathlib.CategoryTheory.Linear.Basic
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # Homotopy fixed points of a chain complex with an involution
@@ -477,22 +478,6 @@ namespace Homotopy
 variable {C : Type u} [Category.{v} C] [Preadditive C] {X Y : ChainComplex C ℤ} {T : X ⟶ X}
   {T' : Y ⟶ Y} {f g : X ⟶ Y}
 
-/-- A family of morphisms `X_i ⟶ Y_j` absorbs a transport between equal degrees of `X`. -/
-private lemma XIsoOfEq_hom_comp_family (u : (i j : ℤ) → (X.X i ⟶ Y.X j)) {a b : ℤ} (h : a = b)
-    (c : ℤ) : (X.XIsoOfEq h).hom ≫ u b c = u a c := by
-  subst h; simp
-
-/-- A family of morphisms `X_i ⟶ Y_j` absorbs a transport between equal degrees of `Y`. -/
-@[reassoc]
-private lemma family_comp_XIsoOfEq_hom (u : (i j : ℤ) → (X.X i ⟶ Y.X j)) {b c : ℤ} (h : b = c)
-    (a : ℤ) : u a b ≫ (Y.XIsoOfEq h).hom = u a c := by
-  subst h; simp
-
-/-- The involution `T` cancels against itself in every degree. -/
-private lemma f_comp_f_assoc (hT : T ≫ T = 𝟙 X) (p : ℤ) {Z : C} (z : X.X p ⟶ Z) :
-    T.f p ≫ T.f p ≫ z = z := by
-  rw [← HomologicalComplex.comp_f_assoc, hT, HomologicalComplex.id_f, Category.id_comp]
-
 /-- If `T H T' - H = G d - d G`, then `H T' = T H + T G d - d T G`. -/
 private lemma hom_comp_f_eq (hT : T ≫ T = 𝟙 X) {H : Homotopy f g}
     {G : (i j : ℤ) → (X.X i ⟶ Y.X j)}
@@ -501,7 +486,8 @@ private lemma hom_comp_f_eq (hT : T ≫ T = 𝟙 X) {H : Homotopy f g}
     {i j k l : ℤ} (hki : k + 1 = i) (hij : i + 1 = j) (hjl : j + 1 = l) :
     H.hom i j ≫ T'.f j =
       T.f i ≫ H.hom i j + T.f i ≫ G i l ≫ Y.d l j - X.d i k ≫ T.f k ≫ G k j := by
-  rw [← f_comp_f_assoc hT i (H.hom i j ≫ T'.f j), eq_add_of_sub_eq (hG i j k l hki hij hjl),
+  rw [← HomologicalComplex.f_comp_f_of_comp_eq_id_assoc hT i (H.hom i j ≫ T'.f j),
+    eq_add_of_sub_eq (hG i j k l hki hij hjl),
     ← HomologicalComplex.Hom.comm_assoc]
   simp only [Preadditive.comp_add, Preadditive.comp_sub]
   abel
@@ -539,40 +525,40 @@ private lemma homotopyFixedPointsMap_comm (H : Homotopy f g) (hf : T ≫ f = f �
   have hdX := X.homotopyFixedPoints_d_coeff_succ_assoc T hT (sub_add_cancel n 1)
   have hdY := Y.homotopyFixedPoints_d_coeff_succ T' hT' (rfl : n + 1 = n + 1)
   -- The transports between equal degrees are absorbed by the families `H`, `T H`, `G` and `T G`.
-  have hXH {a b : ℤ} (h : a = b) (c : ℤ) := XIsoOfEq_hom_comp_family H.hom h c
+  have hXH {a b : ℤ} (h : a = b) (c : ℤ) := X.XIsoOfEq_hom_comp_family (H.hom · c) h
   have hXTH {a b : ℤ} (h : a = b) (c : ℤ) :=
-    XIsoOfEq_hom_comp_family (fun i j ↦ T.f i ≫ H.hom i j) h c
+    X.XIsoOfEq_hom_comp_family (fun i ↦ T.f i ≫ H.hom i c) h
+  have hXG {a b : ℤ} (h : a = b) (c : ℤ) := X.XIsoOfEq_hom_comp_family (G · c) h
+  have hXTG {a b : ℤ} (h : a = b) (c : ℤ) :=
+    X.XIsoOfEq_hom_comp_family (fun i ↦ T.f i ≫ G i c) h
   have hHT := X.homotopyFixedPointsCoeff T hT n s ≫=
     hom_comp_f_eq hT hG (show n - 1 + s + 1 = n + s by ring)
       (show n + s + 1 = n + (s + 1 : ℕ) by push_cast; ring)
       (show n + (s + 1 : ℕ) + 1 = n + 1 + (s + 1 : ℕ) by ring)
   have hc' := X.homotopyFixedPointsCoeff T hT n (s + 1) ≫= hc
   simp only [Preadditive.comp_add, Preadditive.comp_sub] at hHT hc'
-  rcases s with _ | s
-  · simp only [homotopyFixedPointsMapCoeff, ChainComplex.homotopyFixedPointsMap_f_coeff,
-      ChainComplex.homotopyFixedPointsLift_coeff, ChainComplex.homotopyFixedPointsLift_coeff_assoc,
-      Preadditive.add_comp, Preadditive.comp_add, Category.assoc, Category.comp_id, Units.smul_def,
-      Preadditive.zsmul_comp, Preadditive.comp_zsmul, hdX, hdY, hXH, hXTH, family_comp_XIsoOfEq_hom,
-      family_comp_XIsoOfEq_hom_assoc]
-    rw [hc', hHT]
+  rcases s with _ | s <;>
+  simp only [homotopyFixedPointsMapCoeff, ChainComplex.homotopyFixedPointsMap_f_coeff,
+    ChainComplex.homotopyFixedPointsLift_coeff, ChainComplex.homotopyFixedPointsLift_coeff_assoc,
+    Preadditive.add_comp, Preadditive.comp_add, Category.assoc, Category.comp_id, Units.smul_def,
+    Preadditive.zsmul_comp, Preadditive.comp_zsmul, hdX, hdY, hXH, hXTH, hXG, hXTG,
+    HomologicalComplex.f_comp_f_of_comp_eq_id_assoc hT,
+    HomologicalComplex.family_comp_XIsoOfEq_hom, HomologicalComplex.family_comp_XIsoOfEq_hom_assoc]
+  · rw [hc', hHT]
     rcases Int.units_eq_one_or n.negOnePow with h | h <;>
-    · simp [h, Int.negOnePow_succ]
+    · simp only [ChainComplex.homotopyFixedPoints_d_coeff_zero_assoc, Nat.cast_zero, zero_add,
+        add_zero, h, Int.negOnePow_succ, Units.val_neg, Units.val_one, pow_one, neg_smul, one_smul,
+        smul_add, smul_neg, neg_neg, neg_sub, add_left_inj]
       abel
-  · have hXG {a b : ℤ} (h : a = b) (c : ℤ) := XIsoOfEq_hom_comp_family G h c
-    have hXTG {a b : ℤ} (h : a = b) (c : ℤ) :=
-      XIsoOfEq_hom_comp_family (fun i j ↦ T.f i ≫ G i j) h c
-    have hT₂ (p q : ℤ) (z : X.X p ⟶ Y.X q) := f_comp_f_assoc hT p z
-    simp only [homotopyFixedPointsMapCoeff, ChainComplex.homotopyFixedPointsMap_f_coeff,
-      ChainComplex.homotopyFixedPointsLift_coeff, ChainComplex.homotopyFixedPointsLift_coeff_assoc,
-      Preadditive.add_comp, Preadditive.comp_add, Category.assoc, Category.comp_id, Units.smul_def,
-      Preadditive.zsmul_comp, Preadditive.comp_zsmul, hdX, hdY, hXH, hXTH, hXG, hXTG, hT₂,
-      family_comp_XIsoOfEq_hom, family_comp_XIsoOfEq_hom_assoc]
-    rw [hc', hHT, X.homotopyFixedPointsCoeff T hT n s ≫=
+  · rw [hc', hHT, X.homotopyFixedPointsCoeff T hT n s ≫=
       hG' (n + s) (n + (s + 1 + 1 : ℕ)) (by push_cast; ring)]
     -- The signs are `(-1)ⁿ` and `(-1)ˢ`; in each of the four cases the terms cancel in pairs.
     rcases Int.units_eq_one_or n.negOnePow with h | h <;>
     rcases neg_one_pow_eq_or ℤ s with h' | h' <;>
-    · simp [h, h', pow_succ, Int.negOnePow_add, Int.coe_negOnePow_natCast]
+    · simp only [h, h', Nat.cast_add, Nat.cast_one, pow_succ, Int.negOnePow_add, Int.negOnePow_one,
+        Int.coe_negOnePow_natCast, Units.val_neg, Units.val_one, mul_neg, mul_one, neg_mul, one_mul,
+        neg_neg, neg_smul, one_smul, smul_add, smul_neg, Preadditive.comp_neg, neg_sub,
+        add_left_inj]
       abel
 
 /-- **Homotopies of maps of homotopy fixed points.** Let `H` be a homotopy between equivariant
@@ -607,7 +593,7 @@ variable (H : Homotopy f g) (hf : T ≫ f = f ≫ T') (hg : T ≫ g = g ≫ T')
 
 /-- The coefficient in position `0` of the homotopy between maps of homotopy fixed points is
 `H φ₀`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma homotopyFixedPointsMap_hom_coeff_zero (n m : ℤ) :
     (H.homotopyFixedPointsMap (hT := hT) (hT' := hT') hf hg G hG hG').hom n m ≫
         Y.homotopyFixedPointsCoeff T' hT' m 0 =

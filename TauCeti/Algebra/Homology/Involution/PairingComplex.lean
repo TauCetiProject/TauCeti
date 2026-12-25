@@ -799,7 +799,8 @@ theorem symmetricPairingComplexMap_f_coeff (φ : K' ⟶ K) (n : ℤ) (s : ℕ) :
 
 /-- The coefficients of the pullback of an element `φ` of `Hom_R(K, DK)^{hC₂}` along `f` are
 `(x, y) ↦ φ_s (f x, f y)`. -/
-theorem symmetricPairingCoeff_symmetricPairingComplexMap_apply (f : K' ⟶ K) {n : ℤ} (s : ℕ)
+@[simp]
+theorem symmetricPairingComplexMap_f_coeff_apply (f : K' ⟶ K) {n : ℤ} (s : ℕ)
     (φ : (J.symmetricPairingComplex K).X n) (p q : ℤ) (h : p + q + (n + s) = 0) (x : K'.X p)
     (y : K'.X q) :
     (J.symmetricPairingCoeff K' n s).hom (((J.symmetricPairingComplexMap f).f n).hom φ)
@@ -849,14 +850,6 @@ private lemma pairingSquare_apply (h : Homotopy φ₁ φ₂) (J : ModuleWithInvo
     congrArg _ (dite_eq_left hij)]
   exact h.pairingSquareHom_apply J hij f p q hpq x y
 
-/-- The equation `φ₁ = d h + h d + φ₂` on an element of degree `p`. -/
-private lemma comm_apply_of_add_one_eq (h : Homotopy φ₁ φ₂) {p r : ℤ} (hr : r + 1 = p)
-    (x : K'.X p) : (φ₁.f p).hom x = (h.hom r p).hom ((K'.d p r).hom x) +
-      (K.d (p + 1) p).hom ((h.hom p (p + 1)).hom x) + (φ₂.f p).hom x := by
-  rw [h.comm p, dNext_eq _ (show (down ℤ).Rel p r from hr),
-    prevD_eq _ (show (down ℤ).Rel (p + 1) p from rfl)]
-  simp
-
 private lemma transpose_pairingSquare (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M)
     {i j : ℤ} (hij : i + 2 = j) :
     (J.pairingTranspose K K).f i ≫ h.pairingSquare J i j ≫ (J.pairingTranspose K' K').f j =
@@ -894,8 +887,8 @@ private lemma transpose_pairingComplexMap_hom (h : Homotopy φ₁ φ₂) (J : Mo
       (show -(p + 1) - i = q by omega) _ (by omega),
     pairing_congr_left f (fun a z ↦ (K.d (p + 1) a).hom ((h.hom p (p + 1)).hom z))
       (show -(q + 1) - i = p by omega) _ (by omega),
-    comm_apply_of_add_one_eq h (show -p - l + 1 = q by omega) y,
-    comm_apply_of_add_one_eq h (show -q - l + 1 = p by omega) x]
+    h.comm_apply_of_rel (down_mk q (-p - l) (by omega)) (down_mk (q + 1) q rfl) y,
+    h.comm_apply_of_rel (down_mk p (-q - l) (by omega)) (down_mk (p + 1) p rfl) x]
   -- All signs are `(-1)^i` or `(-1)^(i + p)`, up to a global sign.
   have s₁ : (p * q + (i + q + q * (p + 1))).negOnePow = i.negOnePow := by
     rw [Int.negOnePow_eq_iff]; exact ⟨p * q + q, by ring⟩
@@ -1010,10 +1003,10 @@ theorem symmetricPairingComplexMap_hom_comp_f {L L' : ChainComplex (ModuleCat.{v
   rcases s with _ | s
   · rw [h.symmetricPairingComplexMap_hom_coeff_zero_apply J hnm,
       k.symmetricPairingComplexMap_hom_coeff_zero_apply J hnm]
-    simp only [symmetricPairingCoeff_symmetricPairingComplexMap_apply, e₁, e₂, e₃]
+    simp only [symmetricPairingComplexMap_f_coeff_apply, e₁, e₂, e₃]
   · rw [h.symmetricPairingComplexMap_hom_coeff_succ_apply J hnm,
       k.symmetricPairingComplexMap_hom_coeff_succ_apply J hnm]
-    simp only [symmetricPairingCoeff_symmetricPairingComplexMap_apply, e₁, e₂, e₃]
+    simp only [symmetricPairingComplexMap_f_coeff_apply, e₁, e₂, e₃]
 
 end Homotopy
 

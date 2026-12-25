@@ -322,7 +322,7 @@ theorem wuClass_homologyMap_symmetricPairingComplexMap (f : K' ⟶ K)
     moduleCat_homologyMap_homologyπ, wuClass_homologyπ_homologyπ, wuClass_homologyπ_homologyπ]
   congr 1
   rw [addCommGrpCat_iCycles_cyclesMap_apply, moduleCat_iCycles_cyclesMap_apply,
-    symmetricPairingCoeff_symmetricPairingComplexMap_apply]
+    symmetricPairingComplexMap_f_coeff_apply]
 
 /-- Pulling back along a chain map which is surjective on `H_(-n)`, for instance a
 quasi-isomorphism, preserves and reflects the vanishing of the Wu class. -/
