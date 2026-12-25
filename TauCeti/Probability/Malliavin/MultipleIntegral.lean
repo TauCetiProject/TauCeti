@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Probability.Malliavin.Chaos
 public import TauCeti.Probability.Malliavin.Kernel
-import TauCeti.Analysis.InnerProductSpace.Gram.Rigidity
 public import TauCeti.Analysis.InnerProductSpace.L2.Pi
+import TauCeti.Analysis.InnerProductSpace.Gram.Factor
+import TauCeti.Analysis.InnerProductSpace.LinearCombination
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Multiple Wiener–Itô integrals
@@ -21,11 +23,12 @@ vanishing on the kernels orthogonal to the symmetric kernels, the closed span of
 powers. This characterisation needs no atomlessness of `μ`.
 
 Since `⟪h^{⊗q}, g^{⊗q}⟫ = ⟪h, g⟫^q` and `E[:W(h)^q: :W(g)^q:] = q! ⟪h, g⟫^q`, the assignment
-`h^{⊗q} ↦ :W(h)^q: / √q!` preserves inner products, so it extends to an isometry on the symmetric
-kernels (`TauCeti.exists_continuousLinearMap_of_inner_eq`), and the integrals exist. They are
-unique because the symmetric kernels are the closed span of the tensor powers. On symmetric
-kernels `E[I_q(f) I_q(g)] = q! ⟪f, g⟫`, integrals of different orders are orthogonal, and `I_q`
-maps the symmetric kernels onto the Wiener chaos of order `q`.
+`h^{⊗q} ↦ :W(h)^q:` scales norms by `√q!` on linear combinations of tensor powers. So it extends to
+a bounded operator that vanishes on the orthogonal complement of the symmetric kernels
+(`ContinuousLinearMap.factorThru`), and the integrals exist. They are unique because the symmetric
+kernels are the closed span of the tensor powers. On symmetric kernels
+`E[I_q(f) I_q(g)] = q! ⟪f, g⟫`, integrals of different orders are orthogonal, and `I_q` maps the
+symmetric kernels onto the Wiener chaos of order `q`.
 
 ## Main definitions
 
@@ -37,6 +40,8 @@ maps the symmetric kernels onto the Wiener chaos of order `q`.
 
 ## Main results
 
+* `TauCeti.kernelTensorPow_zero`, `TauCeti.kernelTensorPow_one`, `TauCeti.kernelTensorPow_smul`:
+  `h^{⊗0} = 1`, `h^{⊗1}(t) = h(t₀)` and `(c h)^{⊗q} = c^q h^{⊗q}`.
 * `TauCeti.inner_kernelTensorPow`: `⟪h^{⊗q}, g^{⊗q}⟫ = ⟪h, g⟫^q`.
 * `TauCeti.IsIsonormal.existsUnique_isMultipleWienerIntegral`: the multiple Wiener–Itô integrals
   exist and are unique.
@@ -74,6 +79,25 @@ noncomputable def kernelTensorPow (h : Lp ℝ 2 μ) (q : ℕ) : Lp ℝ 2 (kernel
 theorem kernelTensorPow_def (h : Lp ℝ 2 μ) (q : ℕ) :
     kernelTensorPow μ h q = toL2 _ fun t ↦ ∏ i, h (t i) :=
   (rfl)
+
+/-- The tensor power of order `0` is the constant kernel `1`. -/
+@[simp]
+theorem kernelTensorPow_zero (h : Lp ℝ 2 μ) : kernelTensorPow μ h 0 = toL2 _ fun _ ↦ 1 := by
+  simp [kernelTensorPow_def]
+
+/-- The tensor power of order `1` is `h`, read on `Fin 1 → T`. -/
+theorem kernelTensorPow_one (h : Lp ℝ 2 μ) : kernelTensorPow μ h 1 = toL2 _ fun t ↦ h (t 0) := by
+  simp [kernelTensorPow_def]
+
+/-- Tensor powers are homogeneous: `(c h)^{⊗q} = c^q h^{⊗q}`. -/
+@[simp]
+theorem kernelTensorPow_smul (c : ℝ) (h : Lp ℝ 2 μ) (q : ℕ) :
+    kernelTensorPow μ (c • h) q = c ^ q • kernelTensorPow μ h q := by
+  rw [kernelTensorPow_def, kernelTensorPow_def, ← toL2_smul]
+  refine toL2_congr_ae ?_
+  rw [kernelMeasure_def]
+  filter_upwards [Measure.ae_pi_of_ae fun _ : Fin q ↦ Lp.coeFn_smul c h] with t ht
+  simp [ht, Finset.prod_mul_distrib]
 
 /-- The symmetric kernels of order `q`: the closed linear span of the tensor powers `h^{⊗q}`. -/
 noncomputable def symmetricKernels (q : ℕ) : Submodule ℝ (Lp ℝ 2 (kernelMeasure μ q)) :=
@@ -113,18 +137,14 @@ section SigmaFinite
 
 variable [SigmaFinite μ]
 
-/-- The product `t ↦ ∏ᵢ h(tᵢ)` of an `L²(μ)` function is square integrable for `μ^q`. -/
-private theorem memLp_prod (h : Lp ℝ 2 μ) (q : ℕ) :
-    MemLp (fun t : Fin q → T ↦ ∏ i, h (t i)) 2 (kernelMeasure μ q) := by
-  rw [kernelMeasure_def]
-  exact memLp_pi_prod fun _ ↦ Lp.memLp h
-
 /-- For σ-finite `μ`, the tensor power `h^{⊗q}` is the product `L2piMul` of `q` copies of `h`
 (`kernelMeasure μ q` is `Measure.pi fun _ ↦ μ` by definition). -/
 theorem kernelTensorPow_eq_L2piMul (h : Lp ℝ 2 μ) (q : ℕ) :
     kernelTensorPow μ h q = L2piMul (fun _ : Fin q ↦ h) := by
   rw [kernelTensorPow_def]
-  exact Lp.ext ((memLp_prod μ h q).coeFn_toL2.trans (coeFn_L2piMul _).symm)
+  have hm : MemLp (fun t : Fin q → T ↦ ∏ i, h (t i)) 2 (kernelMeasure μ q) :=
+    memLp_pi_prod fun _ ↦ Lp.memLp h
+  exact Lp.ext (hm.coeFn_toL2.trans (coeFn_L2piMul _).symm)
 
 /-- For σ-finite `μ`, the tensor power `h^{⊗q}` is represented by `t ↦ ∏ᵢ h(tᵢ)`. -/
 theorem coeFn_kernelTensorPow (h : Lp ℝ 2 μ) (q : ℕ) :
@@ -279,19 +299,25 @@ indexed by `L²(μ)`, for σ-finite `μ`. -/
 theorem IsIsonormal.existsUnique_isMultipleWienerIntegral [SigmaFinite μ] {P : Measure Ω}
     {W : Lp ℝ 2 μ → Ω → ℝ} (hW : IsIsonormal W P) : ∃! I, IsMultipleWienerIntegral μ W P I := by
   refine existsUnique_of_exists_of_unique ?_ fun I J hI hJ ↦ hI.unique hJ
-  -- `h^{⊗q} ↦ :W(h)^q: / √q!` preserves inner products.
-  have hgram (q : ℕ) (h k : Lp ℝ 2 μ) : ⟪kernelTensorPow μ h q, kernelTensorPow μ k q⟫ =
-      ⟪(√(q ! : ℝ))⁻¹ • toL2 P (wickPower W q h), (√(q ! : ℝ))⁻¹ • toL2 P (wickPower W q k)⟫ := by
+  -- `√q! h^{⊗q} ↦ :W(h)^q:` preserves inner products, hence norms of linear combinations.
+  have hgram (q : ℕ) (h k : Lp ℝ 2 μ) :
+      ⟪toL2 P (wickPower W q h), toL2 P (wickPower W q k)⟫ =
+        ⟪√(q ! : ℝ) • kernelTensorPow μ h q, √(q ! : ℝ) • kernelTensorPow μ k q⟫ := by
     rw [real_inner_smul_left, real_inner_smul_right, hW.inner_toL2_wickPower, ite_eq_left rfl,
-      inner_kernelTensorPow]
-    have : (q ! : ℝ) ≠ 0 := mod_cast q.factorial_ne_zero
-    field_simp
-    simp
-  choose L hL using fun q ↦ exists_continuousLinearMap_of_inner_eq (hgram q)
-  refine ⟨fun q ↦ √(q ! : ℝ) • L q, ⟨fun q h ↦ ?_, fun q f hf ↦ ?_⟩⟩
-  · rw [smul_apply, (hL q).1 h, smul_inv_smul₀
-      (Real.sqrt_ne_zero'.2 (mod_cast q.factorial_pos))]
-  · rw [symmetricKernels_def, Submodule.orthogonal_closure] at hf
-    rw [smul_apply, (hL q).2 f hf, smul_zero]
+      inner_kernelTensorPow, ← mul_assoc, Real.mul_self_sqrt (Nat.cast_nonneg _)]
+  let f (q : ℕ) := Finsupp.linearCombination ℝ fun h : Lp ℝ 2 μ ↦ toL2 P (wickPower W q h)
+  let g (q : ℕ) := Finsupp.linearCombination ℝ fun h : Lp ℝ 2 μ ↦ kernelTensorPow μ h q
+  have hbound (q : ℕ) : ∃ C, ∀ c, ‖f q c‖ ≤ C * ‖g q c‖ := ⟨√(q ! : ℝ), fun c ↦ by
+    refine (c.norm_linearCombination_eq_of_inner_eq (hgram q)).trans_le (le_of_eq ?_)
+    rw [← Real.norm_of_nonneg (Real.sqrt_nonneg (q ! : ℝ)), ← norm_smul,
+      Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+    simp only [g, Finsupp.linearCombination_apply, Finsupp.smul_sum, smul_comm _ (√(q ! : ℝ))]⟩
+  -- So `I q` is the factor of `f q` through `g q`.
+  refine ⟨fun q ↦ ((f q).compLeftInverse (g q)).factorThru (LinearMap.range (g q)).subtypeL,
+    ⟨fun q h ↦ ?_, fun q x hx ↦ ContinuousLinearMap.factorThru_apply_of_mem_orthogonal ?_⟩⟩
+  · simpa [f, g] using
+      ContinuousLinearMap.factorThru_compLeftInverse_apply (hbound q) (Finsupp.single h 1)
+  · rw [symmetricKernels_def, Submodule.orthogonal_closure] at hx
+    simpa [g, Finsupp.range_linearCombination] using hx
 
 end TauCeti
