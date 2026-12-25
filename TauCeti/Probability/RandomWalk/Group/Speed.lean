@@ -91,15 +91,21 @@ theorem walkSpeed_nonneg (hℓ0 : ∀ x, 0 ≤ ℓ x) : 0 ≤ μ.walkSpeed ℓ :
   (le_walkSpeed_iff hℓ0).2 fun n _ ↦ div_nonneg (integral_nonneg hℓ0) n.cast_nonneg
 
 /-- For a nonnegative length, the speed is at most the expected length of one step. -/
-theorem walkSpeed_le_integral [MeasurableMul₂ M] [SFinite μ] (hℓ0 : ∀ x, 0 ≤ ℓ x) :
+theorem walkSpeed_le_integral [MeasurableMul₂ M] (hℓ0 : ∀ x, 0 ≤ ℓ x) :
     μ.walkSpeed ℓ ≤ ∫ x, ℓ x ∂μ := by
-  simpa only [mconvolutionPower_one, Nat.cast_one, div_one] using
-    walkSpeed_le_div (μ := μ) hℓ0 one_ne_zero
+  by_cases hμ : SFinite μ
+  · simpa only [mconvolutionPower_one, Nat.cast_one, div_one] using
+      walkSpeed_le_div (μ := μ) hℓ0 one_ne_zero
+  · -- Otherwise `μ^{*1} = 0`, so the speed is at most `0`.
+    refine (walkSpeed_le_div hℓ0 one_ne_zero).trans ?_
+    rw [show μ.mconvolutionPower 1 = 0 from mconvolutionPower_succ_of_not_sfinite hμ 0,
+      integral_zero_measure, zero_div]
+    exact integral_nonneg hℓ0
 
-/-- **The speed of a random walk is a limit.** For a probability measure `μ` and a measurable,
-nonnegative, subadditive, `μ`-integrable length `ℓ`, the expected length at time `n` divided by
-`n` converges to the speed: `(∫ ℓ ∂μ^{*n}) / n → l(μ, ℓ)`. -/
-theorem tendsto_integral_div_walkSpeed [MeasurableMul₂ M] [IsProbabilityMeasure μ]
+/-- **The speed of a random walk is a limit.** For a probability measure `μ` (or the zero
+measure) and a measurable, nonnegative, subadditive, `μ`-integrable length `ℓ`, the expected length
+at time `n` divided by `n` converges to the speed: `(∫ ℓ ∂μ^{*n}) / n → l(μ, ℓ)`. -/
+theorem tendsto_integral_div_walkSpeed [MeasurableMul₂ M] [IsZeroOrProbabilityMeasure μ]
     (hℓm : Measurable ℓ) (hℓ0 : ∀ x, 0 ≤ ℓ x) (hℓ : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y)
     (hint : Integrable ℓ μ) :
     Tendsto (fun n : ℕ ↦ (∫ x, ℓ x ∂μ.mconvolutionPower n) / n) atTop
