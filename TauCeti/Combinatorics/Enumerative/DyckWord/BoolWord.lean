@@ -12,12 +12,14 @@ import TauCeti.Data.List.AppendCons
 # Dyck words as words in `true` and `false`, and their peaks
 
 Writing `true` for an up step and `false` for a down step, a Dyck word is a list of booleans
-(`DyckWord.boolWord`). The lists that arise are those with as many `true` as `false`, each of whose
-prefixes contains at least as many `true` as `false` (`DyckWord.exists_boolWord_eq`).
+(`DyckWord.boolWord`). It has as many `true` as `false`
+(`DyckWord.count_true_boolWord_eq_count_false`), and each of its prefixes has at least as many `true`
+as `false` (`DyckWord.count_false_le_count_true_of_prefix`). Conversely, every list with these two
+properties comes from a Dyck word (`DyckWord.exists_boolWord_eq`).
 
 Every nonempty Dyck word has a peak, an up step followed immediately by a down step, and removing a
-peak leaves a Dyck word (`DyckWord.exists_boolWord_eq_append_true_false`). This is an induction
-principle for Dyck words that removes one innermost pair of parentheses at a time.
+peak leaves a Dyck word (`DyckWord.exists_boolWord_eq_append_true_false`). This allows
+induction on the semilength, removing one innermost pair of parentheses at a time.
 
 ## Main definitions
 
@@ -26,7 +28,10 @@ principle for Dyck words that removes one innermost pair of parentheses at a tim
 ## Main results
 
 * `DyckWord.boolWord_injective`: a Dyck word is determined by its list of booleans.
-* `DyckWord.exists_boolWord_eq`: the characterization of the lists that arise.
+* `DyckWord.count_true_boolWord_eq_count_false` and
+  `DyckWord.count_false_le_count_true_of_prefix`: the list of a Dyck word has as many `true` as
+  `false`, and each of its prefixes has at least as many `true` as `false`.
+* `DyckWord.exists_boolWord_eq`: every list with these two properties comes from a Dyck word.
 * `DyckWord.exists_boolWord_eq_append_true_false`: a nonempty Dyck word is obtained from a shorter
   one by inserting a peak.
 -/
