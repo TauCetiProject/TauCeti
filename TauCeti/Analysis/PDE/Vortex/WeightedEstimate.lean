@@ -685,7 +685,6 @@ theorem exists_pos_forall_mul_integral_sq_mul_norm_sq_le_gaugeFixedOperator_of_s
   -- Points at distance at least `ρ` from every zero have mass more than `a`.
   set C : ℝ := 16 * m + 1
   set ρ : ℝ := √(m * C / (1 - 4 * a))
-  have hlm : 0 ≤ Real.log m := Real.log_natCast_nonneg m
   set r₁ : ℝ := ρ + Real.log m
   obtain ⟨R₂, -, θ₀, hθ₀, hθ₀R, hθ₀out, hθ₀d⟩ :=
     exists_contDiff_angle_cutoff (E := ℝ) (by positivity : 0 ≤ r₁) hε
@@ -718,7 +717,7 @@ theorem exists_pos_forall_mul_integral_sq_mul_norm_sq_le_gaugeFixedOperator_of_s
   · -- Where `θ` is not `π / 2`, `Φ ≤ √b + r₁ + R₂` and the gradient of `Φ` is at most `ε`.
     have hΦS : ‖fderiv ℝ Φ z‖ ≤ ε :=
       hflat _ (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe) z (by
-        simp only [Set.mem_ofPred_eq, s₀, r₁] at hz ⊢; linarith)
+        simp only [Set.mem_ofPred_eq, s₀, r₁] at hz ⊢; linarith [Real.log_natCast_nonneg m])
     exact (hdV₂ z).trans (mul_le_mul_of_nonneg_right ((mul_le_of_le_one_left (sq_nonneg _)
       (by linarith)).trans (sq_le_div_sixteen_of_le_sqrt_div_four (norm_nonneg _) hm.le hΦS))
       (sq_nonneg _))
