@@ -277,6 +277,7 @@ theorem weylDist_panelProj_left (hs : s ∈ T.simple)
   ((T.panelProj_eq_iff hs h).mp rfl).2
 
 /-- The projection to a panel commutes with left multiplication. -/
+@[simp]
 theorem panelProj_smul_smul (g : G) :
     T.panelProj s (g • p) (g • r) = g • T.panelProj s p r := by
   by_cases h : s ∈ T.simple ∧ ℓ (s * T.weylDist p r) < ℓ T.weylDist p r

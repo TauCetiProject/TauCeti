@@ -13,7 +13,7 @@ public import TauCeti.NumberTheory.HeckeStacks.ADLV.Framing
 
 For a Tits system `(I, N)` in a group `G`, the affine Deligne–Lusztig point loci at level `I` are
 indexed by the Weyl group: `X_w(b)` is the set of cosets `gI` such that `g⁻¹ b σ(g)` lies in the
-Bruhat cell `I w I`. For fixed `b` they partition `G ⧸ I`.
+Bruhat cell `I w I`. If `σ` maps `I` into itself, then for fixed `b` they partition `G ⧸ I`.
 
 If `σ` is an automorphism preserving `I` and `N`, it induces a length-preserving automorphism of
 the Weyl group, and `gI ↦ bσ(g)I` is a permutation of `G ⧸ I`. The locus `X_w(b)` is the set of
@@ -27,7 +27,7 @@ maximal unramified extension of a local field, with `I` a Frobenius-stable Iwaho
 
 * `TauCeti.TitsSystem.affineDeligneLusztigPoints`: the locus `X_w(b)`.
 * `TauCeti.TitsSystem.existsUnique_mem_affineDeligneLusztigPoints`: the loci for fixed `b`
-  partition `G ⧸ I`.
+  partition `G ⧸ I` when `σ` maps `I` into itself.
 * `TauCeti.TitsSystem.twistedTranslation`: the permutation `gI ↦ bσ(g)I`.
 * `TauCeti.TitsSystem.mem_affineDeligneLusztigPoints_iff_weylDist`: the description of the locus by
   the Weyl distance.
@@ -55,6 +55,16 @@ of its Weyl group: the cosets `gI` with a representative such that `g⁻¹ b σ(
 def affineDeligneLusztigPoints (w : T.WeylGroup) : Set (G ⧸ T.subgroupB) :=
   QuotientGroup.mk '' {g | σ.twistedConjugate b g ∈ T.bruhatCell w}
 
+variable {σ b} in
+/-- A coset lies in the locus `X_w(b)` exactly when it has a representative `g` such that
+`g⁻¹ b σ(g) ∈ I w I`. This does not require `σ` to preserve `I`. As for
+`TauCeti.ADLV.mem_affineDeligneLusztigPoints_iff`, this is not a simp lemma, because expanding into
+an existential could preempt the criterion for a given representative. -/
+theorem mem_affineDeligneLusztigPoints_iff {w : T.WeylGroup} {q : G ⧸ T.subgroupB} :
+    q ∈ T.affineDeligneLusztigPoints σ b w ↔
+      ∃ g, σ.twistedConjugate b g ∈ T.bruhatCell w ∧ (g : G ⧸ T.subgroupB) = q :=
+  Set.mem_image _ _ _
+
 /-- For `n ∈ N` the locus indexed by the class of `n` in the Weyl group is the point locus
 `TauCeti.ADLV.affineDeligneLusztigPoints` of the double coset `I n I`. -/
 @[simp]
@@ -62,8 +72,7 @@ theorem affineDeligneLusztigPoints_mk (n : T.subgroupN) :
     T.affineDeligneLusztigPoints σ b (QuotientGroup.mk n) =
       ADLV.affineDeligneLusztigPoints σ T.subgroupB b n := by
   ext q
-  simp only [ADLV.mem_affineDeligneLusztigPoints_iff, affineDeligneLusztigPoints, bruhatCell_mk,
-    Set.mem_image, Set.mem_ofPred_eq]
+  rw [mem_affineDeligneLusztigPoints_iff, ADLV.mem_affineDeligneLusztigPoints_iff, bruhatCell_mk]
 
 variable {σ}
 

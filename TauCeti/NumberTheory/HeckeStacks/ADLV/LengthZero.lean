@@ -59,15 +59,6 @@ theorem twistedConjugate_mul_map_eq (hσ : ∀ g, ι (σ' g) = τ * σ (ι g) * 
     map_inv]
   group
 
-/-- An element `ι(x) τ` lies in the double coset of `ι(w) τ` for `ι(I)` exactly when `x` lies in
-the double coset of `w` for `I`, provided that `τ` normalizes `ι(I)`. -/
-theorem map_mul_mem_doubleCoset_iff (hι : Function.Injective ι)
-    (hτ : τ ∈ Subgroup.normalizer (I.map ι : Set H)) {x w : G} :
-    ι x * τ ∈ DoubleCoset.doubleCoset (ι w * τ) (I.map ι) (I.map ι) ↔
-      x ∈ DoubleCoset.doubleCoset w I I := by
-  rw [DoubleCoset.mul_mem_doubleCoset_mul_iff_of_mem_normalizer hτ, Subgroup.coe_map,
-    DoubleCoset.mem_doubleCoset_image_iff hι]
-
 /-- **The loci on a translate of the image of `G`.** If the `σ`-twisted conjugate of `b` by `h`
 is `ι(b') τ`, then the coset of `h ι(g)` lies in the locus of `ι(w) τ` for `b` exactly when
 the coset of `g` lies in the locus of `w` for `b'`, with `σ` replaced by the restriction `σ'` of
@@ -78,6 +69,12 @@ theorem mk_mul_mem_affineDeligneLusztigPoints_mul_iff (hι : Function.Injective 
     (hb : σ.twistedConjugate b h = ι b' * τ) (w g : G) :
     ((h * ι g : H) : H ⧸ I.map ι) ∈ affineDeligneLusztigPoints σ (I.map ι) b (ι w * τ) ↔
       (g : G ⧸ I) ∈ affineDeligneLusztigPoints σ' I b' w := by
+  have key (x : G) :
+      σ.twistedConjugate b (h * ι x) ∈ DoubleCoset.doubleCoset (ι w * τ) (I.map ι) (I.map ι) ↔
+        σ'.twistedConjugate b' x ∈ DoubleCoset.doubleCoset w I I := by
+    rw [twistedConjugate_mul_map_eq hσ hb,
+      DoubleCoset.mul_mem_doubleCoset_mul_iff_of_mem_normalizer hτ, Subgroup.coe_map,
+      DoubleCoset.mem_doubleCoset_image_iff hι]
   rw [mem_affineDeligneLusztigPoints_iff, mem_affineDeligneLusztigPoints_iff]
   constructor
   · rintro ⟨h', hh', he⟩
@@ -85,12 +82,10 @@ theorem mk_mul_mem_affineDeligneLusztigPoints_mul_iff (hι : Function.Injective 
     obtain rfl : h' = h * ι (g * i⁻¹) := by
       rw [map_mul, map_inv, hi']
       group
-    rw [twistedConjugate_mul_map_eq hσ hb, map_mul_mem_doubleCoset_iff hι hτ] at hh'
-    exact ⟨_, hh', QuotientGroup.mk_mul_of_mem g (inv_mem hi)⟩
+    exact ⟨_, (key _).mp hh', QuotientGroup.mk_mul_of_mem g (inv_mem hi)⟩
   · rintro ⟨g', hg', he⟩
-    refine ⟨h * ι g', ?_, QuotientGroup.eq.mpr ?_⟩
-    · rwa [twistedConjugate_mul_map_eq hσ hb, map_mul_mem_doubleCoset_iff hι hτ]
-    · simpa [mul_assoc] using Subgroup.mem_map_of_mem ι (QuotientGroup.eq.mp he)
+    refine ⟨h * ι g', (key g').mpr hg', QuotientGroup.eq.mpr ?_⟩
+    simpa [mul_assoc] using Subgroup.mem_map_of_mem ι (QuotientGroup.eq.mp he)
 
 /-- The locus of `ι(w) τ` for `b` is nonempty exactly when some `σ`-twisted conjugate of `b` has
 the form `ι(b') τ` with a nonempty locus of `w` for `b'`. Here `ι` need not be injective. -/

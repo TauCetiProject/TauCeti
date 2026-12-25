@@ -76,13 +76,6 @@ local notation "X" => T.affineDeligneLusztigPoints (σ : G →* G) b
 
 /-! ### The reduction map -/
 
-/-- The reduction map commutes with change of framing: left multiplication by `h` carries the
-reduction map for `b` to the reduction map for the `σ`-conjugate `h b σ(h)⁻¹`. -/
-theorem panelProj_twistedTranslation_twistedConj (s : T.WeylGroup) (h : G) (q : G ⧸ T.subgroupB) :
-    T.panelProj s (h • q) (T.twistedTranslation σ hB (h * b * (σ h)⁻¹) (h • q)) =
-      h • T.panelProj s q (Φ q) := by
-  rw [twistedTranslation_twistedConj_smul, panelProj_smul_smul]
-
 include hB in
 /-- **The fibres of the reduction map.** Suppose that `s` shortens `w` on the left. A point `q`
 lies in `X_w(b)` and is sent to `p` by the reduction map exactly when `q` is at Weyl distance `s`
