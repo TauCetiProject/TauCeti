@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.RingTheory.TensorProduct.Maps
-import Mathlib.Algebra.CharP.Frobenius
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -101,8 +101,7 @@ theorem frobeniusImage_baseChange {p : ℕ} (hp : p.Prime) (S : Type*) [CommSemi
   refine le_antisymm ((frobeniusImage_le_iff S _ p).mpr fun x ↦ ?_) ?_
   · induction x with
     | add x y hx hy =>
-      obtain ⟨m, hm⟩ := exists_add_pow_prime_eq hp x y
-      simp only [hm, h, zero_mul, add_zero]
+      rw [add_pow_eq_pow_add_pow_of_natCast_mul_eq_zero hp (by rw [h, zero_mul])]
       exact add_mem hx hy
     | tmul s a =>
       rw [Algebra.TensorProduct.tmul_pow]
