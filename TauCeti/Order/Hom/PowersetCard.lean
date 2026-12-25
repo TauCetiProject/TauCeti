@@ -77,6 +77,13 @@ theorem prod_comp_ofFinEmbEquiv_symm {n : ℕ} (s : powersetCard I n)
       exact congrArg f (Finset.coe_orderIsoOfFin_apply s.val s.property a).symm)).trans
     (Finset.prod_coe_sort s.val f)
 
+/-- The image of the increasing enumeration of a fixed-cardinality subset is that subset. -/
+@[simp]
+theorem image_ofFinEmbEquiv_symm_univ [DecidableEq I] {n : ℕ} (s : powersetCard I n) :
+    Finset.univ.image (ofFinEmbEquiv.symm s) = (s : Finset I) := by
+  rw [ofFinEmbEquiv_symm_apply]
+  convert image_orderEmbOfFin_univ s.val (mem_iff.1 s.prop)
+
 /-- The increasing pairs `a < b` of a linear order enumerate its two-element sets, by
 `(a, b) ↦ {a, b}`. -/
 noncomputable def ofLtPair : {p : I × I // p.1 < p.2} ≃ powersetCard I 2 :=

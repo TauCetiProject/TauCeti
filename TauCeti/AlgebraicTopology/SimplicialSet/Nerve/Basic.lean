@@ -267,39 +267,12 @@ non-last face `δ k.castSucc` of `σ.postcomp g` deletes vertex `k` of `σ` and 
 arrow of `σ` from `k.succAbove (Fin.last n)` to `σ.right`, dual to `δ_succ_precomp`. -/
 @[simp] theorem δ_castSucc_postcomp {n : ℕ} (k : Fin (n + 2)) (σ : ComposableArrows C (n + 1))
     {Y : C} (g : σ.right ⟶ Y) : (nerve C).δ k.castSucc (σ.postcomp g) = ((nerve C).δ k σ).postcomp
-      (σ.map (homOfLE (Fin.le_last (k.succAbove (Fin.last n)))) ≫ g) := by
-  set τ : ComposableArrows C n := (nerve C).δ k σ
-  set g' : τ.right ⟶ Y := σ.map (homOfLE (Fin.le_last (k.succAbove (Fin.last n)))) ≫ g
-  refine ComposableArrows.ext_of_totalArrow (n := n + 1) fun i j hij ↦ ?_
-  rw [totalArrow_δ]; cases j using Fin.lastCases with
-  | cast j₀ =>
-    cases i using Fin.lastCases with
-    | last => exact absurd hij (not_le_of_gt (Fin.castSucc_lt_last j₀))
-    | cast i₀ =>
-      have hij₀ : i₀ ≤ j₀ := Fin.castSucc_le_castSucc_iff.mp hij
-      simp only [Fin.castSucc_succAbove_castSucc]
-      rw [σ.totalArrow_postcomp_castSucc g (k.succAbove i₀) (k.succAbove j₀)
-        ((Fin.strictMono_succAbove k).monotone hij₀),
-        τ.totalArrow_postcomp_castSucc g' i₀ j₀ hij₀, ← totalArrow_δ]
-  | last =>
-    have hkl : k.castSucc.succAbove (Fin.last (n + 1)) = Fin.last (n + 2) :=
-      (Fin.succAbove_of_le_castSucc _ _
-        (Fin.castSucc_le_castSucc_iff.mpr (Fin.le_last k))).trans (Fin.succ_last _)
-    cases i using Fin.lastCases with
-    | last =>
-      simp only [hkl, ComposableArrows.totalArrow_self]
-      exact congrArg (fun Z ↦ ({ left := Z, right := Z, hom := 𝟙 Z } : Quiver.Total C))
-        ((σ.postcomp_obj_last g).trans (τ.postcomp_obj_last g').symm)
-    | cast i₀ =>
-      simp only [hkl, Fin.castSucc_succAbove_castSucc,
-        ComposableArrows.totalArrow_postcomp_castSucc_last]
-      rw [Subsingleton.elim hij (Fin.le_last _), τ.totalArrow_postcomp_castSucc_last g']
-      refine Quiver.Total.ext rfl rfl (heq_of_eq ?_)
-      have hτ : τ.map (homOfLE (Fin.le_last i₀)) =
-          σ.map (homOfLE ((Fin.strictMono_succAbove k).monotone (Fin.le_last i₀))) :=
-        congrArg σ.map (Subsingleton.elim _ _)
-      exact ((congrArg (σ.map · ≫ g) (Subsingleton.elim _ _)).trans
-        (σ.map_comp_assoc _ _ g)).trans (congrArg (· ≫ g') hτ.symm)
+      (σ.map (homOfLE (Fin.le_last (k.succAbove (Fin.last n)))) ≫ g) :=
+  -- By definition, a face of the nerve reindexes along the functor of the coface map.
+  σ.whiskerLeft_postcomp g (SimplexCategory.δ k).toOrderHom.monotone.functor
+    (SimplexCategory.δ k.castSucc).toOrderHom.monotone.functor
+    (fun _ ↦ Fin.castSucc_succAbove_castSucc)
+    (Fin.succAbove_ne_last_last (Fin.castSucc_lt_last k).ne)
 
 /-- On positive-dimensional `σ : ComposableArrows C (n + 1)`, `δ 0` commutes with `postcomp g`. -/
 @[simp] theorem δ_zero_postcomp {n : ℕ} (σ : ComposableArrows C (n + 1)) {Y : C}

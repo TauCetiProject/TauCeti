@@ -32,6 +32,12 @@ lattice, so they belong to the generic convex-cone API rather than to any consum
 * `ConvexCone.Salient.map`: the image of a salient convex cone under an injective linear map is
   salient.
 * `ConvexCone.Salient.prod`: a product of salient pointed cones is salient.
+* `ConvexCone.Salient.nonneg_of_smul_mem`: a nonzero element of a salient cone has no negative
+  multiple in the cone.
+* `ConvexCone.Salient.eq_of_sub_mem_of_sub_mem`: in a salient cone, `x ≤ y ≤ x` in the cone
+  order forces `y = x`.
+* `ConvexCone.Salient.le_of_sub_mem_of_sub_mem`: in a salient cone, `a • x ≤ y ≤ b • x` with `x`
+  a nonzero element of the cone forces `a ≤ b`.
 * `PointedCone.map_comap_eq_of_le_range`: mapping a preimage recovers a cone in the range.
 * `PointedCone.map_le_map_iff_of_injective`: injective maps reflect cone inclusions.
 * `PointedCone.map_comap_span_subtype`: inclusion of the span recovers the original cone.
@@ -83,6 +89,35 @@ theorem prod [IsOrderedRing R] {σ : PointedCone R V} {τ : PointedCone R V'}
   rcases eq_or_ne x 0 with rfl | hx0
   · exact hτ y hy (fun h ↦ hne (by simp [h])) hny
   · exact hσ x hx hx0 hnx
+
+/-- In a salient convex cone over a linearly ordered field, a nonzero element `x` has no negative
+multiple in the cone: if `s • x` lies in the cone, then `0 ≤ s`. -/
+theorem nonneg_of_smul_mem {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [Module 𝕜 V] {C : ConvexCone 𝕜 V} (hC : C.Salient) {x : V} (hx : x ∈ C) (hx₀ : x ≠ 0)
+    {s : 𝕜} (hs : s • x ∈ C) : 0 ≤ s := by
+  by_contra! hneg
+  refine hC _ hs (smul_ne_zero hneg.ne hx₀) ?_
+  rw [← neg_smul]
+  exact C.smul_mem (neg_pos.2 hneg) hx
+
+/-- In a salient convex cone, if `y - x` and `x - y` both lie in the cone, then `y = x`: the order
+defined by the cone is antisymmetric. -/
+theorem eq_of_sub_mem_of_sub_mem {C : ConvexCone R V} (hC : C.Salient) {x y : V}
+    (h₁ : y - x ∈ C) (h₂ : x - y ∈ C) : y = x := by
+  by_contra hne
+  exact hC _ h₁ (sub_ne_zero.2 hne) (by rwa [neg_sub])
+
+/-- In a salient convex cone over a linearly ordered field, if `x` is a nonzero element of the
+cone and `y - a • x` and `b • x - y` lie in the cone, then `a ≤ b`: the lower constant of a
+comparison `a • x ≤ y ≤ b • x` never exceeds the upper one. -/
+theorem le_of_sub_mem_of_sub_mem {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [Module 𝕜 V] {C : ConvexCone 𝕜 V} (hC : C.Salient) {x y : V} (hx : x ∈ C) (hx₀ : x ≠ 0)
+    {a b : 𝕜} (h₁ : y - a • x ∈ C) (h₂ : b • x - y ∈ C) : a ≤ b := by
+  have h : (b - a) • x ∈ C := by
+    convert C.add_mem h₁ h₂ using 1
+    rw [sub_smul]
+    abel
+  exact sub_nonneg.1 (hC.nonneg_of_smul_mem hx hx₀ h)
 
 end ConvexCone.Salient
 

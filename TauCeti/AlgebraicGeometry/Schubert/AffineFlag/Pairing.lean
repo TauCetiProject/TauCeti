@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Grassmannian.Isotropic.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.PointIdeals
 public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Basic
 public import TauCeti.RingTheory.Grassmannian.Isotropic
+import TauCeti.AlgebraicGeometry.Scheme.AffinePoints
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 
@@ -45,6 +47,8 @@ each other under the perfect pairing `Λ × Λ^∨ → R`.
   which the pairing conditions hold.
 * `TauCeti.AlgebraicGeometry.pairingSchemeι`: its closed immersion into the transition scheme.
 * `TauCeti.AlgebraicGeometry.pairingSchemeπ`: the projection to the Grassmannian of a step.
+* `TauCeti.AlgebraicGeometry.pairingSchemeIsotropicProjection`: the projection to the isotropic
+  Grassmannian of a step, for a form that vanishes on that step of every point.
 
 ## Main results
 
@@ -57,6 +61,8 @@ each other under the perfect pairing `Λ × Λ^∨ → R`.
   in the set of pairing conditions.
 * `TauCeti.AlgebraicGeometry.pairingScheme_hom_ext`: a morphism into the pairing scheme is
   determined by its structure map and its projections to the Grassmannians.
+* `TauCeti.AlgebraicGeometry.isIso_pairingSchemeι_of_forall`: if the pairing conditions hold on
+  every family compatible with the transitions, forgetting them is an isomorphism.
 
 ## References
 
@@ -268,5 +274,69 @@ theorem pairingSchemeHomEquiv_apply_of_comp (f : A →ₐ[R] B)
   apply toSchemeHom_injective
   rw [toSchemeHom_pairingSchemeHomEquiv_apply, toSchemeHom_map,
     toSchemeHom_pairingSchemeHomEquiv_apply, ← Category.assoc, h]
+
+/-- **The projection to an isotropic Grassmannian.** If the `i`th submodule of every affine point of
+the pairing scheme is isotropic for a bilinear form `ω'`, then the projection to the `i`th
+Grassmannian factors through the isotropic Grassmannian of `ω'`, as a morphism over the base. It is
+determined by its values on affine points. -/
+noncomputable def pairingSchemeIsotropicProjection (i : Fin n) (ω' : LinearMap.BilinForm R M)
+    (h : ∀ (A : Type u) [CommRing A] [Algebra R A]
+      (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
+        pairingScheme R M q s t α u v ω),
+      ((pairingSchemeHomEquiv g).val i).toSubmodule ≤
+        (ω'.baseChange A).orthogonal ((pairingSchemeHomEquiv g).val i).toSubmodule) :
+    pairingScheme R M q s t α u v ω ⟶
+      Over.mk ((schemeIsotropicLocus (q i) ω').subschemeι ≫ toSpec R M (q i)) :=
+  Over.homMk
+    (Scheme.homOfAffinePointsOver (pairingScheme R M q s t α u v ω).hom
+      (fun A _ _ g hg ↦ (schemeIsotropicLocusHomEquiv (q i) ω' A ⟨_, h A (Over.homMk g hg)⟩).val)
+      fun _ _ _ _ _ _ _ _ _ _ ↦ by
+        rw [← cancel_mono (schemeIsotropicLocus (q i) ω').subschemeι, Category.assoc,
+          schemeIsotropicLocusHomEquiv_apply_comp_subschemeι,
+          schemeIsotropicLocusHomEquiv_apply_comp_subschemeι,
+          toSchemeHom_pairingSchemeHomEquiv_apply, toSchemeHom_pairingSchemeHomEquiv_apply]
+        simp only [Over.homMk_left, Category.assoc])
+    (Scheme.hom_ext_of_forall_spec_over (pairingScheme R M q s t α u v ω).hom
+      fun A _ _ g hg ↦ by
+        rw [Scheme.comp_homOfAffinePointsOver_assoc _ _ _ g hg, hg]
+        exact (schemeIsotropicLocusHomEquiv (q i) ω' A _).property)
+
+/-- The projection to the isotropic Grassmannian, followed by the inclusion into the Grassmannian,
+is the projection of the pairing scheme to its `i`th Grassmannian. -/
+@[reassoc (attr := simp)]
+theorem pairingSchemeIsotropicProjection_left_comp_subschemeι (i : Fin n)
+    (ω' : LinearMap.BilinForm R M)
+    (h : ∀ (A : Type u) [CommRing A] [Algebra R A]
+      (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
+        pairingScheme R M q s t α u v ω),
+      ((pairingSchemeHomEquiv g).val i).toSubmodule ≤
+        (ω'.baseChange A).orthogonal ((pairingSchemeHomEquiv g).val i).toSubmodule) :
+    (pairingSchemeIsotropicProjection i ω' h).left ≫ (schemeIsotropicLocus (q i) ω').subschemeι =
+      pairingSchemeπ R M q s t α u v ω i :=
+  Scheme.hom_ext_of_forall_spec_over (pairingScheme R M q s t α u v ω).hom
+    fun _ _ _ g hg ↦ by
+      simp only [pairingSchemeIsotropicProjection, Over.homMk_left]
+      rw [Scheme.comp_homOfAffinePointsOver_assoc _ _ _ g hg,
+        schemeIsotropicLocusHomEquiv_apply_comp_subschemeι,
+        toSchemeHom_pairingSchemeHomEquiv_apply]
+      simp only [Over.homMk_left]
+
+/-- **Pairing conditions that always hold.** If, over every `R`-algebra `A`, every family of
+points compatible with the transitions satisfies all the pairing conditions, then forgetting them
+is an isomorphism from the pairing scheme to the transition scheme. -/
+theorem isIso_pairingSchemeι_of_forall
+    (h : ∀ (A : Type u) [CommRing A] [Algebra R A] (N : ∀ i, G(q i, A ⊗[R] M; A)),
+      (∀ a, (N (s a)).toSubmodule.map ((α a).baseChange A) ≤ (N (t a)).toSubmodule) →
+        ∀ b, ∀ x ∈ (N (u b)).toSubmodule, ∀ y ∈ (N (v b)).toSubmodule,
+          (ω b).baseChange A x y = 0) :
+    IsIso (pairingSchemeι R M q s t α u v ω) := by
+  have : Mono (pairingSchemeι R M q s t α u v ω) := Over.mono_of_mono_left _
+  refine Scheme.isIso_of_forall_spec_over_bijective _ fun A _ _ ↦
+    ⟨fun _ _ hfg ↦ (cancel_mono _).mp hfg, fun f ↦ ?_⟩
+  -- the family of `f` satisfies the pairing conditions, so it is a point of the pairing scheme
+  let N := transitionSchemeHomEquiv f
+  refine ⟨pairingSchemeHomEquiv.symm ⟨N.val, N.property, h A N.val N.property⟩,
+    transitionSchemeHomEquiv.injective (Subtype.ext ?_)⟩
+  rw [transitionSchemeHomEquiv_comp_pairingSchemeι, Equiv.apply_symm_apply]
 
 end TauCeti.AlgebraicGeometry

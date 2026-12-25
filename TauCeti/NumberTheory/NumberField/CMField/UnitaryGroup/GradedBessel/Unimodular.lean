@@ -14,10 +14,10 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel.Cocomp
 /-!
 # The adelic Bessel group is unimodular
 
-Let `Y` be a grading of the hermitian space `V = (J, x)` over a CM field `E`, with constant
-`N ≠ 0`. The adelic Bessel group `R(𝔸) ⊆ G(s)` is a closed subgroup of `G(s)`, hence locally
-compact, and its rational points `R(E)` form a discrete subgroup. Since `R(E)` is cocompact in
-`R(𝔸)` (`TauCeti.FramedHermitianSpace.exists_isCompact_forall_exists_besselRationalPoints_mul_mem`),
+Let `Y` be a grading of the hermitian space `V = (J, x)` over a CM field `E`. The adelic Bessel
+group `R(𝔸) ⊆ G(s)` is a closed subgroup of `G(s)`, hence locally compact, and its rational points
+`R(E)` form a discrete subgroup. Since `R(E)` is cocompact in `R(𝔸)`
+(`TauCeti.FramedHermitianSpace.exists_isCompact_forall_exists_besselRationalPoints_mul_mem`),
 the measure `Γ.cutoffMeasure μ` computing integrals over `[R] = R(E) \ R(𝔸)` is finite for every
 left Haar measure `μ` on `R(𝔸)`, and `R(𝔸)` is unimodular: `μ` is also right invariant.
 
@@ -60,13 +60,13 @@ instance : SecondCountableTopology (V.besselGroup Y) :=
 instance : LocallyCompactSpace (V.besselGroup Y) :=
   (V.isClosed_besselGroup Y).isClosedEmbedding_subtypeVal.locallyCompactSpace
 
-/-- For `N ≠ 0`, the rational points `R(E)` are cocompact in `R(𝔸)`: some compact `C ⊆ R(𝔸)`
-satisfies `R(E) C = R(𝔸)`. -/
-theorem exists_isCompact_besselRationalPoints_mul_eq_univ (hN : N ≠ 0) :
+/-- The rational points `R(E)` are cocompact in `R(𝔸)`: some compact `C ⊆ R(𝔸)` satisfies
+`R(E) C = R(𝔸)`. -/
+theorem exists_isCompact_besselRationalPoints_mul_eq_univ :
     ∃ C : Set (V.besselGroup Y), IsCompact C ∧
       ((V.besselRationalPoints Y).subgroupOf (V.besselGroup Y) : Set (V.besselGroup Y)) * C =
         univ := by
-  obtain ⟨K, hK, hKmem⟩ := V.exists_isCompact_forall_exists_besselRationalPoints_mul_mem Y hN
+  obtain ⟨K, hK, hKmem⟩ := V.exists_isCompact_forall_exists_besselRationalPoints_mul_mem Y
   refine ⟨Subtype.val ⁻¹' K,
     (V.isClosed_besselGroup Y).isClosedEmbedding_subtypeVal.isCompact_preimage hK,
     eq_univ_of_forall fun g ↦ ?_⟩
@@ -78,17 +78,17 @@ theorem exists_isCompact_besselRationalPoints_mul_eq_univ (hN : N ≠ 0) :
 variable [MeasurableSpace (V.besselGroup Y)] [BorelSpace (V.besselGroup Y)]
   (μ : Measure (V.besselGroup Y)) [μ.IsHaarMeasure]
 
-/-- For `N ≠ 0`, the quotient `[R] = R(E) \ R(𝔸)` has finite volume: the measure computing
-integrals over `[R]` from a left Haar measure `μ` on `R(𝔸)` is finite. -/
-theorem isFiniteMeasure_cutoffMeasure_besselRationalPoints (hN : N ≠ 0) :
+/-- The quotient `[R] = R(E) \ R(𝔸)` has finite volume: the measure computing integrals
+over `[R]` from a left Haar measure `μ` on `R(𝔸)` is finite. -/
+theorem isFiniteMeasure_cutoffMeasure_besselRationalPoints :
     IsFiniteMeasure (((V.besselRationalPoints Y).subgroupOf (V.besselGroup Y)).cutoffMeasure μ) :=
-  have ⟨_, hC, hΓC⟩ := V.exists_isCompact_besselRationalPoints_mul_eq_univ Y hN
+  have ⟨_, hC, hΓC⟩ := V.exists_isCompact_besselRationalPoints_mul_eq_univ Y
   Subgroup.isFiniteMeasure_cutoffMeasure_of_isCompact _ hC hΓC
 
-/-- **The adelic Bessel group is unimodular.** For `N ≠ 0`, every left Haar measure on `R(𝔸)`
-is right invariant. -/
-theorem isMulRightInvariant_besselGroup (hN : N ≠ 0) : μ.IsMulRightInvariant :=
-  have := V.isFiniteMeasure_cutoffMeasure_besselRationalPoints Y μ hN
+/-- **The adelic Bessel group is unimodular.** Every left Haar measure on `R(𝔸)` is right
+invariant. -/
+theorem isMulRightInvariant_besselGroup : μ.IsMulRightInvariant :=
+  have := V.isFiniteMeasure_cutoffMeasure_besselRationalPoints Y μ
   Subgroup.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure
     ((V.besselRationalPoints Y).subgroupOf (V.besselGroup Y))
 
