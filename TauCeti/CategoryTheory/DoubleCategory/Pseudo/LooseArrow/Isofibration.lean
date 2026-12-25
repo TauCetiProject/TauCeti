@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.LooseArrow.Basic
-public import TauCeti.CategoryTheory.FiberedCategory.Isofibration
+public import TauCeti.CategoryTheory.FiberedCategory.Isofibration.Basic
 
 /-!
 # Lifting endpoint isomorphisms of loose arrows
