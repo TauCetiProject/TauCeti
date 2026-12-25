@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Statistics.Learning.Risk.Calibration
 public import TauCeti.Statistics.Learning.Risk.RegressionFunction
+import TauCeti.MeasureTheory.MeasurableSpace.Ne
 
 /-!
 # Surrogate risks and the sign classifier of a real score
@@ -108,7 +109,7 @@ theorem ofReal_classificationError_signClassifier_le_surrogateRisk (P : Measure 
     {Φ : ℝ → ℝ} (hΦ1 : ∀ u, 0 ≤ u → 1 ≤ Φ u) (hh : Measurable h) :
     ENNReal.ofReal (classificationError P (signClassifier h)) ≤ surrogateRisk P Φ h := by
   have hs : MeasurableSet {z : X × Bool | signClassifier h z.1 ≠ z.2} :=
-    (measurableSet_eq_fun (hh.signClassifier.comp measurable_fst) measurable_snd).compl
+    measurableSet_ne_fun (hh.signClassifier.comp measurable_fst) measurable_snd
   calc ENNReal.ofReal (classificationError P (signClassifier h))
       ≤ P {z | signClassifier h z.1 ≠ z.2} := by
         rw [classificationError_def, measureReal_def]
