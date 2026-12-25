@@ -115,6 +115,8 @@ variable {P Q} {R : ModuliProblem B}
 
 /-- The morphism of fibres over `X = (E/S)` induced by a morphism `φ : 𝒫 ⟶ 𝒬` of moduli problems. On
 `𝒫(E_T/T)` it is `φ`. -/
+-- This is `Functor.whiskerLeft`, but with the fibres as source and target. The two agree only by
+-- unfolding `fibre`, so lemmas on representations of the fibres do not rewrite with the latter.
 noncomputable def fibreMap (φ : P ⟶ Q) (X : EllObj B) : P.fibre X ⟶ Q.fibre X :=
   Functor.whiskerLeft X.baseChangeFunctor.op φ
 
