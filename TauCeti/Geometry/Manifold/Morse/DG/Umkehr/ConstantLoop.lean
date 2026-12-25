@@ -67,12 +67,12 @@ under its hypotheses. Then `B'`, `ψ` and `k` always exist, by `TauCeti.nonempty
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
 
-* `exists_not_ker_directMap_constContractibleLoop_le_ker_dgMorseComplexUmkehrHom`: over `ℤ`, for
-  oriented closed manifolds, if the homotopy groups of `Y` detect the degree of `φ`, then
-  `ker i_* ⊄ ker φ_!` in some degree.
-* `exists_not_ker_directMap_constContractibleLoop_le_ker_dgMorseComplexUmkehrHom_zmod_two`: over
-  `ℤ/2`, with no orientation, the same for a map of nonzero mod 2 degree if `π₂(Y)` is nontrivial or
-  squaring is not onto some `π_{ℓ+3}(Y)`.
+* `exists_not_ker_homologyMap_dgMorseComplexRowFiniteDirectMap_le_ker_homologyMap_umkehrHom`:
+  over `ℤ`, for oriented closed manifolds, if the homotopy groups of `Y` detect the degree of `φ`,
+  then `ker i_* ⊄ ker φ_!` in some degree.
+* `exists_not_ker_homologyMap_dgMorseComplexRowFiniteDirectMap_le_ker_homologyMap_umkehrHom_zmod_two`:
+  over `ℤ/2`, with no orientation, the same for a map of nonzero mod 2 degree if `π₂(Y)` is
+  nontrivial or squaring is not onto some `π_{ℓ+3}(Y)`.
 
 ## References
 
@@ -128,11 +128,7 @@ private theorem exists_homologyMap_dgMorseComplexRowFiniteDirectMap_eq_zero_and_
     S).twistedCochainComplexIsoToRowFinite
       ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule) i).toLinearEquiv
   refine ⟨e.symm z, ?_, fun h0 ↦ hrz ?_⟩
-  · rw [dgMorseComplexRowFiniteDirectMap_def]
-    -- The source is stated through `dgMorseComplex` here and through the twisted complex it unfolds
-    -- to in the identification, so the composite is split as a term.
-    refine (LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
-      (homologyMap_comp _ (ψ.directMap 𝓕) i)) (e.symm z)).trans ?_
+  · rw [homologyMap_dgMorseComplexRowFiniteDirectMap]
     exact (congrArg (homologyMap (ψ.directMap 𝓕) i).hom (e.apply_symm_apply z)).trans hz
   · exact (e.symm.map_eq_zero_iff).1 ((e.symm.map_smul r z).trans h0)
 
@@ -283,7 +279,8 @@ pullback `i^* 𝓕` of `𝓕 = C_*(Ω𝓛₀Y)` along the constant loops `i : Y 
 the homotopy `k`, to a continuation cocycle from the Barraud–Cornea cocycle of `-f₁`, the cocycle of
 a Brown model `B` of `Y`, to that of a Brown model `B'` of `𝓛₀Y`. Then in some degree `-n` the
 kernel of the direct map `i_*` along `ψ` is not contained in the kernel of `φ_!`. -/
-theorem exists_not_ker_directMap_constContractibleLoop_le_ker_dgMorseComplexUmkehrHom
+theorem
+    exists_not_ker_homologyMap_dgMorseComplexRowFiniteDirectMap_le_ker_homologyMap_umkehrHom
     (hY : HomotopyGroupsDetectDegree Y y₀
       (continuousDegree (oM.reindex (finCongr hdim)) oM' φ)) :
     ∃ n : ℕ,
@@ -495,9 +492,11 @@ connected, under the hypotheses of
 and that `M'` is mapped by `θ` to a path-connected space `Y` with `π₂(Y, y₀)` nontrivial, or with
 squaring not onto some `π_{ℓ+3}(Y, y₀)`. Then, for the coefficients `i^* C_*(Ω𝓛₀Y)` and the lift `ψ`
 of the constant loops `i : Y → 𝓛₀Y` of
-`exists_not_ker_directMap_constContractibleLoop_le_ker_dgMorseComplexUmkehrHom`, in some degree `-n`
-the kernel of the direct map `i_*` along `ψ` is not contained in the kernel of `φ_!`. -/
-theorem exists_not_ker_directMap_constContractibleLoop_le_ker_dgMorseComplexUmkehrHom_zmod_two
+`exists_not_ker_homologyMap_dgMorseComplexRowFiniteDirectMap_le_ker_homologyMap_umkehrHom`,
+in some degree `-n` the kernel of the direct map `i_*` along `ψ` is not contained in the kernel of
+`φ_!`. -/
+theorem
+  exists_not_ker_homologyMap_dgMorseComplexRowFiniteDirectMap_le_ker_homologyMap_umkehrHom_zmod_two
     (hd₀ : d ≠ 0) (hY : Nontrivial (π_ 2 Y y₀) ∨
       ∃ ℓ : ℕ, ¬ Function.Surjective fun a : π_ (ℓ + 3) Y y₀ ↦ a ^ 2) :
     ∃ n : ℕ,
