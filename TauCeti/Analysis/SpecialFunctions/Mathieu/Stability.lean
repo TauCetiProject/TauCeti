@@ -23,7 +23,8 @@ exponents `ν`, the solutions of `cos πν = w_I(π; a, q)`, through the multipl
 Floquet solutions. For complex `a` and `q`: if some characteristic exponent is real and not an
 integer, `(a, q)` is stable; if some characteristic exponent has `Im ν ≠ 0`, every nontrivial
 solution is unbounded on `ℝ`, and of the Floquet solutions with respect to `ν` and `-ν`, the one
-whose multiplier has modulus less than one tends to zero at `+∞` and the other is unbounded there.
+whose multiplier has modulus less than one tends to zero at `+∞` and the other, if nontrivial, is
+unbounded there.
 For real `a` and `q`, `(a, q)` is stable if and only if `|w_I(π; a, q)| < 1`, or `q = 0` and
 `a > 0`.
 

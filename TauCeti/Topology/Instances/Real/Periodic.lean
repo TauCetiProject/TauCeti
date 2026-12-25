@@ -32,10 +32,11 @@ A function `f` into a normed division ring with a multiplier under translation,
 vanishes (`Function.not_isBounded_range_of_forall_add_eq_mul`). These are the two behaviours
 of the Floquet solutions of a linear differential equation with periodic coefficients. A bounded
 `f` with `f (x + 2c) - σ f (x + c) = ρ (f (x + c) - σ f x)`, `‖ρ‖ ≠ 1` and `‖σ‖ ≠ 1` vanishes
-(`Function.eq_zero_of_forall_add_add_sub_mul_eq_mul`). Along the
-positive direction, such a function tends to zero when `‖ρ‖ < 1` and `c ≥ 0`
-(`Function.tendsto_atTop_nhds_zero_of_forall_add_eq_mul`), and is unbounded at `+∞` when
-`‖ρ‖ > 1`, `c ≥ 0` and `f ≠ 0` (`Function.not_isBoundedUnder_atTop_of_forall_add_eq_mul`).
+(`Function.eq_zero_of_forall_add_add_sub_mul_eq_mul`). Along the positive direction, a function
+`f : ℝ → 𝕜` with `f (x + c) = ρ f x` and `c ≥ 0` tends to zero at `+∞` when it is continuous and
+`‖ρ‖ < 1`, for `𝕜` a seminormed ring (`Function.tendsto_atTop_nhds_zero_of_forall_add_eq_mul`), and
+is unbounded at `+∞` when `‖ρ‖ > 1` and `f ≠ 0`, for `𝕜` a normed division ring
+(`Function.not_isBoundedUnder_atTop_of_forall_add_eq_mul`).
 A function `f` into `ℝ` or `ℂ` with `f (x + c) = s f x + a P x`, where `P (x + c) = s P x`,
 `‖s‖ = 1`, `a ≠ 0` and `P ≠ 0`, grows linearly and is unbounded
 (`Function.not_isBounded_range_of_forall_add_eq_mul_add`); this is the behaviour of the
@@ -128,35 +129,36 @@ theorem eq_zero_of_forall_add_add_sub_mul_eq_mul {A 𝕜 : Type*} [AddGroup A]
   by_contra hf
   exact not_isBounded_range_of_forall_add_eq_mul (fun x ↦ sub_eq_zero.1 (congrFun hu0 x)) hσ hf hb
 
-/-- A continuous function `f : ℝ → 𝕜` with a multiplier of norm less than one under a nonnegative
-translation, `f (x + c) = ρ f x` with `‖ρ‖ < 1` and `c ≥ 0`, tends to zero at `+∞`: for `c > 0`,
-on `[n c, (n + 1) c]` it is bounded by `‖ρ‖ⁿ` times a bound of `f` on `[0, c]`, and for `c = 0` it
-vanishes. -/
-theorem tendsto_atTop_nhds_zero_of_forall_add_eq_mul {𝕜 : Type*} [NormedDivisionRing 𝕜]
+/-- A continuous function `f : ℝ → 𝕜` into a seminormed ring with a multiplier of norm less than
+one under a nonnegative translation, `f (x + c) = ρ f x` with `‖ρ‖ < 1` and `c ≥ 0`, tends to zero
+at `+∞`: for `c > 0`, on `[n c, (n + 1) c]` with `n ≥ 1` it is bounded by `‖ρ‖ⁿ` times a bound of
+`f` on `[0, c]`, and for `c = 0` its norm vanishes. -/
+theorem tendsto_atTop_nhds_zero_of_forall_add_eq_mul {𝕜 : Type*} [SeminormedRing 𝕜]
     {f : ℝ → 𝕜} {c : ℝ} {ρ : 𝕜} (h : ∀ x, f (x + c) = ρ * f x) (hρ : ‖ρ‖ < 1) (hc : 0 ≤ c)
     (hf : Continuous f) : Tendsto f atTop (𝓝 0) := by
   rcases hc.eq_or_lt with rfl | hc
-  · -- for `c = 0`, `‖f x‖ = ‖ρ‖ ‖f x‖` forces `f x = 0`
-    have hf0 : f = 0 := funext fun x ↦ norm_eq_zero.1 <| by
-      have hx := congrArg norm (h x)
-      rw [add_zero, norm_mul] at hx
-      nlinarith [norm_nonneg (f x)]
-    rw [hf0]
-    exact tendsto_const_nhds
+  · -- for `c = 0`, `‖f x‖ ≤ ‖ρ‖ ‖f x‖` forces `‖f x‖ = 0`
+    refine squeeze_zero_norm (a := fun _ ↦ 0) (fun x ↦ ?_) tendsto_const_nhds
+    have hx := (congrArg norm (h x)).trans_le (norm_mul_le _ _)
+    rw [add_zero] at hx
+    nlinarith [norm_nonneg (f x), norm_nonneg ρ]
   obtain ⟨B, hB⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := c)).exists_bound_of_continuousOn
     hf.continuousOn
-  have hle : ∀ x, 0 ≤ x → ‖f x‖ ≤ ‖ρ‖ ^ ⌊x / c⌋₊ * B := fun x hx ↦ by
-    -- `x = t + n c` with `n = ⌊x / c⌋₊` and `t ∈ [0, c]`
-    have h₁ : (⌊x / c⌋₊ : ℝ) * c ≤ x := (le_div_iff₀ hc).1 (Nat.floor_le (div_nonneg hx hc.le))
+  have hle : ∀ x, c ≤ x → ‖f x‖ ≤ ‖ρ‖ ^ ⌊x / c⌋₊ * B := fun x hx ↦ by
+    -- `x = t + n c` with `n = ⌊x / c⌋₊ ≥ 1` and `t ∈ [0, c]`
+    have hn : 0 < ⌊x / c⌋₊ := Nat.floor_pos.2 ((one_le_div hc).2 hx)
+    have h₁ : (⌊x / c⌋₊ : ℝ) * c ≤ x :=
+      (le_div_iff₀ hc).1 (Nat.floor_le (div_nonneg (hc.le.trans hx) hc.le))
     have h₂ : x < (⌊x / c⌋₊ + 1) * c := (div_lt_iff₀ hc).1 (Nat.lt_floor_add_one (x / c))
     have hx' := apply_add_nsmul_eq_pow_mul h ⌊x / c⌋₊ (x - ⌊x / c⌋₊ * c)
     rw [nsmul_eq_mul, sub_add_cancel] at hx'
-    rw [hx', norm_mul, norm_pow]
-    exact mul_le_mul_of_nonneg_left (hB _ ⟨by linarith, by linarith⟩) (by positivity)
+    rw [hx']
+    exact (norm_mul_le _ _).trans (mul_le_mul (norm_pow_le' ρ hn)
+      (hB _ ⟨by linarith, by linarith⟩) (norm_nonneg _) (by positivity))
   have ht : Tendsto (fun x : ℝ ↦ ‖ρ‖ ^ ⌊x / c⌋₊ * B) atTop (𝓝 0) := by
     simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg ρ) hρ).comp
       (tendsto_nat_floor_atTop.comp (tendsto_id.atTop_div_const hc))).mul_const B
-  exact squeeze_zero_norm' (eventually_atTop.2 ⟨0, hle⟩) ht
+  exact squeeze_zero_norm' (eventually_atTop.2 ⟨c, hle⟩) ht
 
 /-- A function `f : ℝ → 𝕜` with a multiplier of norm greater than one under a nonnegative
 translation, `f (x + c) = ρ f x` with `‖ρ‖ > 1` and `c ≥ 0`, is unbounded at `+∞` unless it
