@@ -440,29 +440,29 @@ private def solutionColumnOperator {s : ℕ} (j : Fin s) :
       ((Fin s → ℂ) →L[ℂ] Fin s → ℂ) :=
   ContinuousLinearMap.smulRightL ℂ ℂ ℂ _ _ (ContinuousLinearMap.proj (R := ℂ) j)
 
-/-- If a holomorphic fundamental solution matrix of a complex linear system has unit
-determinant at an interior point, the coefficient operator is analytic at that point. -/
+/-- If fundamental columns solve a complex linear system near a point and their matrix has
+unit determinant there, the coefficient operator is analytic at that point. -/
 theorem analyticAt_of_isUnit_det_solutionMatrix {s : ℕ}
     {A : ℂ → (Fin s → ℂ) →L[ℂ] Fin s → ℂ}
-    {vF : Fin s → ℂ → Fin s → ℂ} {U : Set ℂ} {z₀ : ℂ}
-    (hU : IsOpen U) (hz₀ : z₀ ∈ U)
-    (hodeF : ∀ j z, z ∈ U → HasDerivAt (vF j) (A z (vF j z)) z)
+    {vF : Fin s → ℂ → Fin s → ℂ} {z₀ : ℂ}
+    (hodeF : ∀ᶠ z in 𝓝 z₀, ∀ j, HasDerivAt (vF j) (A z (vF j z)) z)
     (hdet : IsUnit (Matrix.of fun i j ↦ vF j z₀ i).det) : AnalyticAt ℂ A z₀ := by
   let B : ℂ → (Fin s → ℂ) →L[ℂ] Fin s → ℂ := fun z ↦
     ∑ j, solutionColumnOperator j (vF j z)
-  have hBode (z : ℂ) (hz : z ∈ U) : HasDerivAt B ((A z).comp (B z)) z := by
+  have hBode : ∀ᶠ z in 𝓝 z₀, HasDerivAt B ((A z).comp (B z)) z := by
+    filter_upwards [hodeF] with z hz
     have hsum : HasDerivAt
         (fun x ↦ ∑ j, solutionColumnOperator j (vF j x))
         (∑ j, solutionColumnOperator j (A z (vF j z))) z :=
       HasDerivAt.fun_sum fun j (_ : j ∈ Finset.univ) ↦
         by simpa [Function.comp_def] using
-          ((solutionColumnOperator j).hasFDerivAt.comp z (hodeF j z hz).hasFDerivAt).hasDerivAt
+          ((solutionColumnOperator j).hasFDerivAt.comp z (hz j).hasFDerivAt).hasDerivAt
     apply hsum.congr_deriv
     ext c i
     simp [B, solutionColumnOperator, ContinuousLinearMap.comp_apply]
-  have hBdiff : DifferentiableOn ℂ B U := fun z hz ↦
-    (hBode z hz).differentiableAt.differentiableWithinAt
-  have hBanalytic : AnalyticAt ℂ B z₀ := hBdiff.analyticAt (hU.mem_nhds hz₀)
+  have hBdiff : DifferentiableOn ℂ B {z | HasDerivAt B ((A z).comp (B z)) z} :=
+    fun z hz ↦ hz.differentiableAt.differentiableWithinAt
+  have hBanalytic : AnalyticAt ℂ B z₀ := hBdiff.analyticAt hBode
   have hBunit : IsUnit (B z₀) := by
     let Mz : Matrix (Fin s) (Fin s) ℂ := Matrix.of fun i j ↦ vF j z₀ i
     rw [ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap]
@@ -478,9 +478,9 @@ theorem analyticAt_of_isUnit_det_solutionMatrix {s : ℕ}
   have hBinv : AnalyticAt ℂ (fun z ↦ Ring.inverse (B z)) z₀ :=
     (analyticAt_inverse (𝕜 := ℂ) (IsUnit.unit hBunit)).comp (f := B) (x := z₀) hBanalytic
   apply (hBanalytic.deriv.mul hBinv).congr
-  filter_upwards [hU.mem_nhds hz₀,
+  filter_upwards [hBode,
     hBanalytic.continuousAt (Units.isOpen.mem_nhds hBunit)] with z hz hzu
-  exact ((Ring.eq_mul_inverse_iff_mul_eq _ _ _ hzu).2 (hBode z hz).deriv.symm).symm
+  exact ((Ring.eq_mul_inverse_iff_mul_eq _ _ _ hzu).2 hz.deriv.symm).symm
 
 /-- Every holomorphic solution of a complex linear system on an open preconnected domain
 is a unique constant linear combination of a fundamental family whose solution matrix has unit
@@ -521,7 +521,8 @@ theorem existsUnique_eq_sum_of_isUnit_det_solutionMatrix {s : ℕ}
   have hv : DifferentiableOn ℂ v U := fun z hz ↦
     (hode z hz).differentiableAt.differentiableWithinAt
   have hA : AnalyticAt ℂ A z₀ :=
-    analyticAt_of_isUnit_det_solutionMatrix hU hz₀ hodeF hdet
+    analyticAt_of_isUnit_det_solutionMatrix
+      (Filter.eventually_of_mem (hU.mem_nhds hz₀) fun z hz j ↦ hodeF j z hz) hdet
   have heq : EqOn v w U :=
     eqOn_of_hasDerivAt_clm_apply_add (b := fun _ ↦ 0) hU hU_conn hz₀ hA hv hw
       (Filter.eventually_of_mem (hU.mem_nhds hz₀) fun z hz ↦ by simpa using hode z hz)
