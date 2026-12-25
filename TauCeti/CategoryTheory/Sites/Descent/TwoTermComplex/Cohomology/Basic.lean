@@ -21,9 +21,11 @@ cohomology sheaves, all functorial in `K`.
 The presheaf `H⁰` is already a sheaf when the quotient groupoids of `K` form a prestack, for
 instance when `E⁰` is a sheaf and `E¹` is separated: its sections are the automorphisms of the zero
 object (`TauCeti.TwoTermComplex.isSheaf_cohomologyZero`). The cohomology sheaf in degree one is the
-sheafification of the presheaf `H¹`. When `K` is given by a morphism `d : A ⟶ B` of abelian sheaves
-(`TauCeti.TwoTermComplex.ofHom`), these are the kernel and the cokernel of `d` in the category of
-abelian sheaves (`TauCeti.TwoTermComplex.isLimitCohomologySheafZero`,
+sheafification of the presheaf `H¹`, which is the cokernel of `d` in the category of abelian
+presheaves (`TauCeti.TwoTermComplex.isColimitCohomologyOne`). When `K` is given by a morphism
+`d : A ⟶ B` of abelian sheaves (`TauCeti.TwoTermComplex.ofHom`), the cohomology sheaves are the
+kernel and the cokernel of `d` in the category of abelian sheaves
+(`TauCeti.TwoTermComplex.isLimitCohomologySheafZero`,
 `TauCeti.TwoTermComplex.isColimitCohomologySheafOne`).
 
 ## Main declarations
@@ -78,6 +80,20 @@ lemma toCohomologyOne_app_hom_apply (K : Cᵒᵖ ⥤ Arrow AddCommGrpCat.{w}) (U
     AddCommGrpCat.Hom.hom (X := (K.obj U).right) (Y := cokerFunctor.obj (K.obj U))
       ((toCohomologyOne K).app U) x = (x : (K.obj U).right ⧸ (K.obj U).hom.hom.range) :=
   (rfl)
+
+/-- The composite `P ⟶ Q ⟶ H¹` vanishes for a two-term complex `d : P ⟶ Q` of abelian presheaves. -/
+@[simp, reassoc]
+lemma comp_toCohomologyOne {P Q : Cᵒᵖ ⥤ AddCommGrpCat.{w}} (d : P ⟶ Q) :
+    d ≫ toCohomologyOne (ofHom d) = 0 :=
+  NatTrans.ext (funext fun U ↦ (AddCommGrpCat.cokernelCocone (d.app U)).condition)
+
+/-- **The presheaf `H¹` is the cokernel** of `d : P ⟶ Q` in the category of abelian presheaves. -/
+def isColimitCohomologyOne {P Q : Cᵒᵖ ⥤ AddCommGrpCat.{w}} (d : P ⟶ Q) :
+    IsColimit (CokernelCofork.ofπ (toCohomologyOne (ofHom d)) (comp_toCohomologyOne d)) :=
+  -- Colimits of presheaves are computed on sections, where the cofork is `cokernelCocone`.
+  evaluationJointlyReflectsColimits _ fun U ↦
+    (CokernelCofork.isColimitMapCoconeEquiv _ ((evaluation _ _).obj U)).symm
+      (AddCommGrpCat.cokernelIsColimit (d.app U))
 
 end Presheaf
 
@@ -301,21 +317,10 @@ lemma comp_cohomologySheafOneπ : d ≫ cohomologySheafOneπ d = 0 :=
   Sheaf.hom_ext_iff.2 (NatTrans.ext (funext fun _ ↦ AddCommGrpCat.hom_ext
     (AddMonoidHom.ext fun a ↦ toCohomologySheafOne_app_hom_apply_d J (ofHom d.hom) a)))
 
-/-- The projection `Q ⟶ Q ⧸ range d` onto the cohomology presheaf is a cokernel of `d : P ⟶ Q` in
-the category of abelian presheaves. -/
-private def isColimitToCohomologyOne {P Q : Cᵒᵖ ⥤ AddCommGrpCat.{w}} (d : P ⟶ Q) :
-    IsColimit (CokernelCofork.ofπ (f := d) (Z := cohomologyOne (ofHom d))
-      (toCohomologyOne (ofHom d)) (NatTrans.ext (funext fun U ↦
-        (AddCommGrpCat.cokernelCocone (d.app U)).condition))) :=
-  -- Colimits of presheaves are computed on sections, where the cofork is `cokernelCocone`.
-  evaluationJointlyReflectsColimits _ fun U ↦
-    (CokernelCofork.isColimitMapCoconeEquiv _ ((evaluation _ _).obj U)).symm
-      (AddCommGrpCat.cokernelIsColimit (d.app U))
-
 /-- **`H¹` is the cokernel** of `d` in the category of abelian sheaves. -/
 noncomputable def isColimitCohomologySheafOne :
     IsColimit (CokernelCofork.ofπ (cohomologySheafOneπ d) (comp_cohomologySheafOneπ d)) :=
-  letI h := isColimitToCohomologyOne d.hom
+  letI h := isColimitCohomologyOne d.hom
   -- A morphism `g : B ⟶ Z` with `d ≫ g = 0` factors through the presheaf cokernel.
   letI c {Z : Sheaf J AddCommGrpCat.{w}} (g : B ⟶ Z) (hg : d ≫ g = 0) : CokernelCofork d.hom :=
     CokernelCofork.ofπ g.hom congr(($hg).hom)
