@@ -186,6 +186,51 @@ theorem trivialIsoTensorUnit_inv_hom (X : Scheme.{u}) :
     (trivialIsoTensorUnit X).inv.hom = (trivialObjIsoUnit X).inv :=
   (rfl)
 
+/-- Evaluation of a line bundle against its dual, as an isomorphism to the monoidal unit
+in the category of line bundles. -/
+def tensorDualUnitIso (L : InvertibleSheaf X) : L ⊗ L.dual ≅ 𝟙_ (InvertibleSheaf X) :=
+  (tensorProductIsoTensor L L.dual).symm ≪≫ tensorDualIso L ≪≫ trivialIsoTensorUnit X
+
+/-- Monoidal evaluation is the explicit tensor evaluation transported through the tensor
+and unit comparisons. -/
+theorem tensorDualUnitIso_def (L : InvertibleSheaf X) :
+    tensorDualUnitIso L =
+      (tensorProductIsoTensor L L.dual).symm ≪≫ tensorDualIso L ≪≫ trivialIsoTensorUnit X :=
+  (rfl)
+
+/-- The forward map of the monoidal evaluation is evaluation of the underlying modules. -/
+@[simp]
+theorem tensorDualUnitIso_hom_hom (L : InvertibleSheaf X) :
+    (tensorDualUnitIso L).hom.hom = (evaluationDualIso L).hom := by
+  simp only [tensorDualUnitIso, Iso.trans_hom, Iso.symm_hom,
+    ObjectProperty.FullSubcategory.comp_hom, tensorProductIsoTensor_inv_hom,
+    tensorDualIso_hom_hom, trivialIsoTensorUnit_hom_hom, tensorDualIsoSheaf_eq,
+    Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id, Category.comp_id]
+
+/-- Left evaluation of a line bundle and its dual as an isomorphism to the monoidal unit. -/
+def dualTensorUnitIso (L : InvertibleSheaf X) : L.dual ⊗ L ≅ 𝟙_ (InvertibleSheaf X) :=
+  β_ L.dual L ≪≫ tensorDualUnitIso L
+
+/-- Left evaluation interchanges the factors before applying the tensor evaluation. -/
+theorem dualTensorUnitIso_def (L : InvertibleSheaf X) :
+    dualTensorUnitIso L = β_ L.dual L ≪≫ tensorDualUnitIso L := (rfl)
+
+/-- The forward map of left evaluation swaps the factors and evaluates the underlying modules. -/
+@[simp]
+theorem dualTensorUnitIso_hom_hom (L : InvertibleSheaf X) :
+    (dualTensorUnitIso L).hom.hom =
+      (β_ L.dual L).hom.hom ≫ (evaluationDualIso L).hom := by
+  simp only [dualTensorUnitIso_def, Iso.trans_hom, ObjectProperty.FullSubcategory.comp_hom,
+    tensorDualUnitIso_hom_hom]
+
+/-- The monoidal evaluation commutes with a line bundle isomorphism and its dual. -/
+@[reassoc]
+theorem tensorDualUnitIso_naturality {L K : InvertibleSheaf X} (e : L ≅ K) :
+    (e.hom ⊗ₘ (dualCongr e).hom) ≫ (tensorDualUnitIso K).hom = (tensorDualUnitIso L).hom := by
+  apply ObjectProperty.hom_ext
+  simp only [ObjectProperty.FullSubcategory.comp_hom, tensorDualUnitIso_hom_hom]
+  exact evaluationDualIso_naturality e
+
 /-- Pulling back the vector bundle `M ⊗ N` underlying a tensor product of line bundles along
 `f : Y ⟶ X` gives the sheaf underlying the pullback of the line bundle `M.tensorProduct N`. -/
 def pullbackToFiniteLocallyFreeTensorIso {Y : Scheme.{u}} (f : Y ⟶ X) (M N : InvertibleSheaf X) :

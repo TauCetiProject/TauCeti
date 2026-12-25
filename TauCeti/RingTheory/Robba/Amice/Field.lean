@@ -215,7 +215,6 @@ noncomputable def gaussAbsoluteValue : AbsoluteValue (AmiceRing K) ℝ where
     (bddAbove_of_mem_amiceCoeff g.property)).trans
       (max_le_add_of_nonneg (laurentGaussNorm_nonneg _ _) (laurentGaussNorm_nonneg _ _))
 
-@[simp]
 theorem gaussAbsoluteValue_apply (f : AmiceRing K) :
     gaussAbsoluteValue K f = laurentGaussNorm 1 (f : ℤ → K) :=
   (rfl)

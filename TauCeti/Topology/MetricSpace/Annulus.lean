@@ -127,6 +127,12 @@ theorem isCompact_setOf_le_norm_val_le {K : Type*} [NormedDivisionRing K] [Prope
   rw [Units.isEmbedding_val₀.isCompact_iff, h]
   simpa only [sub_zero] using isCompact_setOf_le_norm_sub_le (0 : K) a b
 
+/-- In a proper normed division ring, the units of norm one form a compact set. -/
+theorem isCompact_setOf_norm_val_eq_one {K : Type*} [NormedDivisionRing K] [ProperSpace K] :
+    IsCompact {x : Kˣ | ‖(x : K)‖ = 1} := by
+  simpa only [← Set.mem_Icc, Set.Icc_self, Set.mem_singleton_iff] using
+    isCompact_setOf_le_norm_val_le (K := K) one_pos 1
+
 /-- The closed annulus `r₁ ≤ ‖z - c‖ ≤ r₂` lies in `a ≤ ‖z - c‖ ≤ b` when `a ≤ r₁` and
 `r₂ ≤ b`. -/
 theorem setOf_le_norm_sub_le_subset {E : Type*} [SeminormedAddCommGroup E] {c : E}

@@ -37,6 +37,8 @@ the ambient group.
   Hopf ideal, or just on a chosen set of ideal generators.
 * `TauCeti.HopfIdeal.lieSubalgebra_antitone`: a smaller closed subgroup has a smaller Lie
   algebra.
+* `TauCeti.HopfIdeal.adDerivation_mem_lieSubalgebra`: the points of a closed subgroup preserve
+  its Lie algebra under the adjoint action.
 * `TauCeti.HopfIdeal.mapValueLinear_mem_lieSubalgebra`: changing coefficients along a linear map
   preserves the tangent Lie algebra.
 * `TauCeti.HopfIdeal.mem_lieSubalgebra_sup_iff`: a derivation lies in the tangent Lie algebra
@@ -45,11 +47,18 @@ the ambient group.
   equalizer of the differentials.
 * `TauCeti.HopfIdeal.quotientLieEquiv`: the closed subgroup's Lie algebra is Lie-equivalent to
   that image.
+* `TauCeti.HopfIdeal.quotientLieHom_quotientLieEquiv_symm` and
+  `TauCeti.HopfIdeal.quotientLieEquiv_symm_mapValue`: the inverse equivalence is a section of the
+  differential, and it commutes with extension of the coefficient algebra.
 * `TauCeti.HopfIdeal.lieSubalgebra_map`: tangent Lie algebras commute with inverse images of
   closed subgroups under arbitrary group homomorphisms.
 * `TauCeti.HopfIdeal.derivationComp_mem_lieSubalgebra_comapOfSurjective_iff`: along a closed
   immersion, the differential identifies the tangent Lie algebra of a closed subgroup with that of
   its image.
+* `BialgHom.lieSubalgebra_kerOfSurjective`: the closed subgroup cut out by the kernel of a
+  surjective coordinate map has the image of the differential as its Lie algebra.
+* `TauCeti.HopfIdeal.lieSubalgebra_comapOfSurjective`: the Lie algebra of the image of a closed
+  subgroup under a closed immersion is the image of its Lie algebra.
 
 ## References
 
@@ -144,6 +153,10 @@ characterized without reference to this range by `mem_lieSubalgebra_iff`. -/
 noncomputable def lieSubalgebra (I : HopfIdeal R H) :
     LieSubalgebra B (Derivation R H (Bialgebra.CounitAlgebra R H B)) :=
   (quotientLieHom (B := B) I).range
+
+/-- The Lie subalgebra cut out by a Hopf ideal is the range of its quotient differential. -/
+theorem lieSubalgebra_eq_range (I : HopfIdeal R H) :
+    I.lieSubalgebra (B := B) = (I.quotientLieHom (B := B)).range := (rfl)
 
 /-- The `R`-linear identification between the two copies of the coefficient ring used by the
 ambient Hopf algebra and its quotient. -/
@@ -255,6 +268,20 @@ theorem mem_lieSubalgebra_iff (I : HopfIdeal R H)
     rw [quotientLieHom_apply_apply]
     exact (descendDerivation_mk I d hd x).trans
       (Bialgebra.CounitAlgebra.algEquivSelf_apply R H B (d x))
+
+/-- The Lie algebra of a closed subgroup is stable under the adjoint action of the points of that
+subgroup. For a normal subgroup the point may be an arbitrary point of the ambient group, see
+`TauCeti.HopfIdeal.IsNormal.adDerivation_mem_lieSubalgebra`. -/
+theorem adDerivation_mem_lieSubalgebra (I : HopfIdeal R H)
+    {g : WithConv (H →ₐ[R] Bialgebra.CounitAlgebra R H B)} (hg : ∀ x ∈ I, g.ofConv x = 0)
+    {d : Derivation R H (Bialgebra.CounitAlgebra R H B)} (hd : d ∈ I.lieSubalgebra (B := B)) :
+    Derivation.adDerivation B g d ∈ I.lieSubalgebra (B := B) := by
+  rw [lieSubalgebra_eq_range, LieHom.mem_range] at hd ⊢
+  obtain ⟨d', rfl⟩ := hd
+  obtain ⟨g', rfl⟩ := I.mem_range_mapDomain_mkBialgHom_iff.mpr hg
+  -- The point `g'` has values in the counit algebra of `H`, and `quotientLieHom_adDerivation` takes
+  -- one with values in that of `H ⧸ I`. Both are `B` with the same `R`-algebra structure.
+  exact ⟨Derivation.adDerivation B (A := H ⧸ I.toIdeal) g' d', quotientLieHom_adDerivation I g' d'⟩
 
 /-- Changing coefficients along a linear map preserves the tangent Lie algebra of a closed
 subgroup. For instance a `ℚ`-linear form `ℝ → ℚ` turns a real tangent vector of a closed subgroup
@@ -424,6 +451,50 @@ theorem derivationComp_mem_lieSubalgebra_comapOfSurjective_iff {K : Type*} [Comm
   conv_rhs => rw [← map_comapOfSurjective J f hf]
   rw [lieSubalgebra_map, LieSubalgebra.mem_comap, derivationCompLieHom_apply]
 
+/-- **The Lie algebra of the image of a closed immersion is the image of its differential**: for
+a surjective coordinate map `f : H → K`, the tangent vectors of the closed subgroup of `Spec H` cut
+out by the kernel of `f` are the images of those of `Spec K`. -/
+theorem _root_.BialgHom.lieSubalgebra_kerOfSurjective {K : Type*} [CommRing K] [HopfAlgebra R K]
+    (f : H →ₐc[R] K) (hf : Function.Surjective f) :
+    (kerOfSurjective f hf).lieSubalgebra (B := B) = (derivationCompLieHom (B := B) f).range := by
+  let e := kerLiftBialgEquiv f hf
+  have hfe : f = e.toBialgHom.comp
+      (Bialgebra.Quotient.mkBialgHom (R := R) (kerOfSurjective f hf).toIdeal) := by
+    rw [kerLiftBialgEquiv_toBialgHom, kerLiftBialgHom_comp_mkBialgHom]
+  have hsurj : Function.Surjective (derivationComp (B := B) e.toBialgHom) := fun d ↦
+    ⟨derivationComp (B := B) e.symm.toBialgHom d,
+      derivationComp_derivationComp_eq_self_of_comp_eq_id _ _ e.symm_comp d⟩
+  apply LieSubalgebra.ext
+  intro d
+  rw [lieSubalgebra_eq_range, LieHom.mem_range, LieHom.mem_range]
+  conv_rhs => rw [hfe]
+  simp only [quotientLieHom_apply, derivationCompLieHom_apply, derivationComp_comp,
+    LinearMap.comp_apply]
+  exact ⟨fun ⟨a, ha⟩ ↦ let ⟨b, hb⟩ := hsurj a; ⟨b, by rw [hb, ha]⟩, fun ⟨b, hb⟩ ↦ ⟨_, hb⟩⟩
+
+/-- **The Lie algebra of the image of a closed subgroup under a closed immersion** is the image of
+its Lie algebra. The immersion `Spec K → Spec H` is given by a surjective coordinate map `f`, and
+the subgroup of `Spec K` by the Hopf ideal `J`. -/
+theorem lieSubalgebra_comapOfSurjective {K : Type*} [CommRing K] [HopfAlgebra R K]
+    (J : HopfIdeal R K) (f : H →ₐc[R] K) (hf : Function.Surjective f) :
+    (J.comapOfSurjective f hf).lieSubalgebra (B := B) =
+      (J.lieSubalgebra (B := B)).map (derivationCompLieHom (B := B) f) := by
+  apply LieSubalgebra.ext
+  intro d
+  rw [LieSubalgebra.mem_map]
+  constructor
+  · intro hd
+    have hker : kerOfSurjective f hf ≤ J.comapOfSurjective f hf := by
+      rw [← comapOfSurjective_bot f hf]
+      exact comapOfSurjective_mono f hf bot_le
+    have hd' : d ∈ (kerOfSurjective f hf).lieSubalgebra (B := B) := lieSubalgebra_antitone hker hd
+    rw [f.lieSubalgebra_kerOfSurjective, LieHom.mem_range] at hd'
+    obtain ⟨e, rfl⟩ := hd'
+    rw [derivationCompLieHom_apply, derivationComp_mem_lieSubalgebra_comapOfSurjective_iff] at hd
+    exact ⟨e, hd, rfl⟩
+  · rintro ⟨e, he, rfl⟩
+    rwa [derivationCompLieHom_apply, derivationComp_mem_lieSubalgebra_comapOfSurjective_iff]
+
 /-- The Lie algebra of the quotient Hopf algebra is canonically Lie-equivalent to its image in
 the ambient tangent Lie algebra. -/
 noncomputable def quotientLieEquiv (I : HopfIdeal R H) :
@@ -444,6 +515,25 @@ theorem quotientLieEquiv_apply_coe (I : HopfIdeal R H)
     (LieHom.equivRangeOfInjective_apply (quotientLieHom (B := B) I)
       (quotientLieHom_injective I) d)
 
+/-- The differential of the closed-subgroup inclusion sends the tangent vector of the subgroup
+attached to `d` back to `d`. -/
+@[simp]
+theorem quotientLieHom_quotientLieEquiv_symm (I : HopfIdeal R H)
+    (d : lieSubalgebra (B := B) I) :
+    quotientLieHom I ((quotientLieEquiv I).symm d) = d := by
+  rw [← quotientLieEquiv_apply_coe, LieEquiv.apply_symm_apply]
+
+/-- The inverse of the canonical Lie equivalence commutes with extension of the coefficient
+algebra. -/
+theorem quotientLieEquiv_symm_mapValue (I : HopfIdeal R H) {C : Type*} [CommRing C] [Algebra R C]
+    (φ : B →ₐ[R] C) (d : lieSubalgebra (B := B) I) :
+    (quotientLieEquiv I).symm
+        ⟨Derivation.mapValue φ d, I.mapValue_mem_lieSubalgebra φ d.property⟩ =
+      Derivation.mapValue φ ((quotientLieEquiv I).symm d) := by
+  apply quotientLieHom_injective I
+  rw [quotientLieHom_quotientLieEquiv_symm, quotientLieHom_mapValue,
+    quotientLieHom_quotientLieEquiv_symm]
+
 /-- Descending a tangent vector through a quotient identifies membership in the tangent Lie
 algebra cut out by a mapped Hopf ideal with membership in the original tangent Lie algebra. -/
 theorem quotientLieEquiv_symm_mem_lieSubalgebra_map_iff (I J : HopfIdeal R H)
@@ -452,7 +542,7 @@ theorem quotientLieEquiv_symm_mem_lieSubalgebra_map_iff (I J : HopfIdeal R H)
         (J.map (Bialgebra.Quotient.mkBialgHom I.toIdeal)).lieSubalgebra ↔
       d.val ∈ J.lieSubalgebra := by
   rw [lieSubalgebra_map, LieSubalgebra.mem_comap, derivationCompLieHom_apply,
-    ← quotientLieHom_apply, ← quotientLieEquiv_apply_coe, LieEquiv.apply_symm_apply]
+    ← quotientLieHom_apply, quotientLieHom_quotientLieEquiv_symm]
 
 /-- The inverse of the canonical Lie equivalence descends an ambient derivation by evaluating
 on representatives of the quotient. -/
@@ -461,11 +551,8 @@ theorem quotientLieEquiv_symm_apply_mk (I : HopfIdeal R H)
     (d : lieSubalgebra (B := B) I) (x : H) :
     (quotientLieEquiv (B := B) I).symm d (Ideal.Quotient.mk I.toIdeal x) =
       (d : Derivation R H (Bialgebra.CounitAlgebra R H B)) x := by
-  have h : quotientLieHom I ((quotientLieEquiv (B := B) I).symm d) =
-      (d : Derivation R H (Bialgebra.CounitAlgebra R H B)) :=
-    (quotientLieEquiv_apply_coe I ((quotientLieEquiv (B := B) I).symm d)).symm.trans
-      (congrArg Subtype.val ((quotientLieEquiv (B := B) I).apply_symm_apply d))
-  have hx := congrArg (fun e : Derivation R H (Bialgebra.CounitAlgebra R H B) => e x) h
+  have hx := congrArg (fun e : Derivation R H (Bialgebra.CounitAlgebra R H B) => e x)
+    (quotientLieHom_quotientLieEquiv_symm I d)
   rw [quotientLieHom_apply_apply] at hx
   rw [← Ideal.Quotient.mkₐ_eq_mk (R₁ := R)]
   exact (Bialgebra.CounitAlgebra.algEquivSelf_apply R (H ⧸ I.toIdeal) B _).symm.trans hx

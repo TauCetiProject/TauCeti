@@ -33,10 +33,12 @@ On a seminormed group, as `‖s‖ → ∞`:
   every `a < c`;
 * `‖s‖ ^ a` is `o(‖s‖ ^ b)` whenever `a < b`, as is `x ^ a` against `x ^ b` for real `x → ∞`
   (so eventually `K * x ^ a ≤ x ^ b` for every constant `K`), and `O(‖s‖ ^ b)` (resp. `O(x ^ b)`)
-  whenever `a ≤ b`; in particular `√‖s‖ = o(s)`, `‖s‖ ^ a` tends to `0` whenever `a < 0`, and
-  `√x / (x ^ a) ^ k → 0` for real `x → ∞` whenever `1 / 2 < a k`;
+  whenever `a ≤ b`; in particular `√‖s‖ = o(s)`, `‖s‖ ^ a` tends to `0` whenever `a < 0`, a map
+  that is `O(‖s‖ ^ σ)` with `σ < 1` is `o(‖s‖)` (`TauCeti.isLittleO_norm_of_isBigO_norm_rpow`),
+  and `√x / (x ^ a) ^ k → 0` for real `x → ∞` whenever `1 / 2 < a k`;
 * if `‖s‖ = O(‖ψ s‖)`, then `ψ s` tends to infinity (`TauCeti.tendsto_cobounded_of_isBigO_id`),
-  and `‖ψ s‖ ^ a` is `O(‖s‖ ^ a)` whenever `a ≤ 0`
+  as it does when `ψ s - s = o(‖s‖)` (`TauCeti.tendsto_cobounded_of_isLittleO_sub`), and
+  `‖ψ s‖ ^ a` is `O(‖s‖ ^ a)` whenever `a ≤ 0`
   (`TauCeti.isBigO_norm_comp_rpow_norm_rpow_cobounded`); on `ℝ`, an affine change of variable
   `x ↦ a + x c` with `c ≠ 0` preserves growth or decay of order `|x| ^ s` at infinity for every
   real `s` (`Asymptotics.IsBigO.comp_add_mul_rpow_cocompact`).
@@ -160,6 +162,16 @@ For `δ > 0` and every real `c`, `L ^ (1 - δ) * log (1 + L / c) = o(L / log L)`
 (`Real.isLittleO_rpow_one_sub_mul_log_one_add_div_div_log_atTop`): the saving `L ^ (-δ)` beats
 the two logarithms, each of which is `O(log L)`. This makes the contribution of the small primes
 negligible in the maximal order of the divisor function.
+
+## Limits of a power law in the ratio of two radii
+
+A decay estimate `E(r) ≤ C (r / b)^α`, with `0 < α`, for a quantity on a ball of radius `r`
+compared with a ball of radius `b ≥ r`, is used in two limits. Letting the outer radius `b` tend
+to infinity: if `x ≤ C (r / b)^α` for every `b ≥ r`, then `x ≤ 0`
+(`Real.nonpos_of_forall_le_mul_div_rpow`); this is how a Liouville theorem shows that a
+finite-energy solution has no energy on a ball. Letting the inner radius `r` tend to zero: for
+every `δ > 0` some `r ∈ (0, b]` has `C (r / b)^α < δ` (`Real.exists_mem_Ioc_mul_div_rpow_lt`);
+this is how energy is shown not to concentrate at a point.
 -/
 
 public section
@@ -490,12 +502,26 @@ theorem tendsto_norm_rpow_cobounded {a : ℝ} (ha : a < 0) :
   (Asymptotics.isLittleO_one_iff ℝ).1
     ((isLittleO_norm_rpow_norm_rpow_cobounded ha).congr_right fun _ ↦ Real.rpow_zero _)
 
+/-- For `σ < 1`, a map that is `O(‖s‖ ^ σ)` as `‖s‖ → ∞` is `o(‖s‖)`. -/
+theorem isLittleO_norm_of_isBigO_norm_rpow {F : Type*} [SeminormedAddCommGroup F] {f : E → F}
+    {σ : ℝ} (hσ : σ < 1) (hf : f =O[cobounded E] fun s ↦ ‖s‖ ^ σ) :
+    f =o[cobounded E] fun s ↦ ‖s‖ :=
+  hf.trans_isLittleO ((isLittleO_norm_rpow_norm_rpow_cobounded hσ).congr_right
+    fun _ ↦ Real.rpow_one _)
+
 /-- If `‖s‖ = O(‖ψ s‖)` as `‖s‖ → ∞`, then `ψ s` goes off to infinity as well. -/
 theorem tendsto_cobounded_of_isBigO_id {F : Type*} [SeminormedAddCommGroup F] {ψ : E → F}
     (hψ : (fun s ↦ s) =O[cobounded E] ψ) : Tendsto ψ (cobounded E) (cobounded F) := by
   rw [← tendsto_norm_atTop_iff_cobounded]
   simpa using hψ.norm_norm.trans_tendsto_norm_atTop
     (by simpa using tendsto_norm_cobounded_atTop (E := E))
+
+/-- If `ψ s - s = o(‖s‖)` as `‖s‖ → ∞`, then `ψ s` goes off to infinity as well. -/
+theorem tendsto_cobounded_of_isLittleO_sub {ψ : E → E}
+    (hψ : (fun s ↦ ψ s - s) =o[cobounded E] fun s ↦ ‖s‖) :
+    Tendsto ψ (cobounded E) (cobounded E) :=
+  tendsto_cobounded_of_isBigO_id
+    (hψ.of_norm_right.right_isBigO_add.congr_right fun s ↦ sub_add_cancel (ψ s) s)
 
 /-- If `‖s‖ = O(‖ψ s‖)` as `‖s‖ → ∞`, then for `a ≤ 0`, `‖ψ s‖ ^ a` is `O(‖s‖ ^ a)`: a map going
 off to infinity at least linearly turns a decay in `‖ψ s‖` into the same decay in `‖s‖`. -/
@@ -1024,5 +1050,27 @@ theorem isLittleO_rpow_one_sub_mul_log_one_add_div_div_log_atTop {δ : ℝ} (hδ
     rw [← rpow_add hL, sub_add_cancel, rpow_one]
   exact (isLittleO_mul_iff_isLittleO_div
     ((tendsto_log_atTop.eventually_gt_atTop 0).mono fun _ h ↦ h.ne')).1 h2
+
+/-- If `x ≤ C (r / b)^α` for every outer radius `b ≥ r`, where `0 ≤ r` and `0 < α`, then
+`x ≤ 0`: the right-hand side `C r^α b^(-α)` tends to zero as `b → ∞`. -/
+theorem nonpos_of_forall_le_mul_div_rpow {x C r α : ℝ} (hr : 0 ≤ r) (hα : 0 < α)
+    (h : ∀ b, r ≤ b → x ≤ C * (r / b) ^ α) : x ≤ 0 := by
+  have hlim : Tendsto (fun b : ℝ ↦ C * (r / b) ^ α) atTop (𝓝 0) := by
+    have h := ((tendsto_rpow_neg_atTop hα).const_mul (r ^ α)).const_mul C
+    rw [mul_zero, mul_zero] at h
+    refine h.congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with b hb
+    rw [Real.div_rpow hr hb.le, Real.rpow_neg hb.le, div_eq_mul_inv]
+  exact ge_of_tendsto hlim (by filter_upwards [eventually_ge_atTop r] with b hb using h b hb)
+
+/-- For an outer radius `b > 0`, an exponent `α > 0` and a threshold `δ > 0`, some inner radius
+`r ∈ (0, b]` has `C (r / b)^α < δ`: the left-hand side tends to zero as `r → 0⁺`. -/
+theorem exists_mem_Ioc_mul_div_rpow_lt (C : ℝ) {b α δ : ℝ} (hb : 0 < b) (hα : 0 < α)
+    (hδ : 0 < δ) : ∃ r ∈ Set.Ioc 0 b, C * (r / b) ^ α < δ := by
+  -- Choose the ratio `s = r / b ∈ (0, 1]` near `0⁺`, then take `r = s * b`.
+  obtain ⟨s, hsδ, hs0, hs1⟩ :=
+    ((TauCeti.eventually_mul_rpow_lt_nhdsGT_zero hα C hδ).and (Ioc_mem_nhdsGT one_pos)).exists
+  exact ⟨s * b, ⟨mul_pos hs0 hb, mul_le_of_le_one_left hb.le hs1⟩,
+    by rwa [mul_div_cancel_right₀ _ hb.ne']⟩
 
 end Real

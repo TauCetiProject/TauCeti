@@ -38,6 +38,9 @@ that a fixed sequence does not; the mistake bound is a supremum over fixed finit
 * `TauCeti.mistakes_append_singleton`: one more round adds one mistake exactly when the
   prediction from the earlier examples is wrong.
 * `TauCeti.mistakes_le_length`: a learner makes at most one mistake in each round.
+* `TauCeti.exists_length_eq_and_mistakes_eq`, `TauCeti.iSup_mistakes_eq_top`: on a nonempty
+  instance type every learner errs in every round of some sequence of each length, so over all
+  sequences, realizable or not, its numbers of mistakes are unbounded.
 * `Set.versionSpace_append`: the version space after `s ++ t` is the intersection of the version
   spaces after `s` and after `t`.
 * `Set.isRealizable_append_iff`: `s ++ t` is realizable by `H` exactly when `t` is realizable by
@@ -103,6 +106,26 @@ theorem mistakes_append_singleton (A : Learner X) (s : List (X × Bool)) (p : X 
   rw [mistakes, reindex _ (by simp), List.finRange_succ_last]
   simp only [List.countP_append, List.countP_map, List.countP_singleton]
   by_cases h : A s p.1 = p.2 <;> simp [← hprefix, h, Function.comp_def]
+
+/-- On a nonempty instance type, every learner errs in every round of some sequence of each
+length: repeat one instance, each time with the label opposite to the prediction. -/
+theorem exists_length_eq_and_mistakes_eq [Nonempty X] (A : Learner X) (n : ℕ) :
+    ∃ s : List (X × Bool), s.length = n ∧ mistakes A s = n := by
+  obtain ⟨x⟩ := ‹Nonempty X›
+  induction n with
+  | zero => exact ⟨[], rfl, mistakes_nil A⟩
+  | succ n ih =>
+    obtain ⟨s, hl, hm⟩ := ih
+    exact ⟨s ++ [(x, !A s x)], by simp [hl], by simp [hm]⟩
+
+/-- On a nonempty instance type, the numbers of mistakes of a learner over all finite sequences,
+realizable or not, are unbounded. So a mistake bound is only informative as a supremum over the
+sequences realizable by a class, as in `TauCeti.mistakeBound`. -/
+theorem iSup_mistakes_eq_top [Nonempty X] (A : Learner X) :
+    ⨆ s : List (X × Bool), (mistakes A s : ℕ∞) = ⊤ :=
+  ENat.eq_top_iff_forall_ge.2 fun n ↦
+    let ⟨s, _, hs⟩ := exists_length_eq_and_mistakes_eq A n
+    hs ▸ le_iSup (fun s ↦ (mistakes A s : ℕ∞)) s
 
 end TauCeti
 

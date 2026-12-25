@@ -5,9 +5,9 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Projective
+public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Projective.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Restrict
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Pullback
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Tensor

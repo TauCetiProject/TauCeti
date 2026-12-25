@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Path
-import Mathlib.Topology.Subpath
+public import Mathlib.Topology.Subpath
+import Mathlib.Data.Fintype.Pi
 import TauCeti.Data.Set.Function
 import TauCeti.Topology.UnitInterval.Basic
 
@@ -23,15 +24,30 @@ import TauCeti.Topology.UnitInterval.Basic
   yields an injective path.
 * `Path.injective_trans_trans`: concatenating three injective paths whose adjacent pairs meet only
   at their shared endpoints and whose outer ranges are disjoint yields an injective path.
+* `Path.injective_subpath`: a subpath of an injective path between distinct parameters is
+  injective.
 * `Path.firstHalf`, `Path.secondHalf`: the two halves of a path, cut at its midpoint, with
   `Path.firstHalf_trans_secondHalf`: their concatenation is the path itself.
 * `Path.exists_last_mem_of_isClosed`: if a path meets a closed set, there is a last parameter in
   that set and every later parameter avoids it.
 * `Path.exists_first_mem_of_isClosed`: if a path meets a closed set, there is a first parameter in
   that set and every earlier parameter avoids it.
+* `Path.exists_range_subpath_inter_eq_pair`: a path with endpoints in a closed set and a point
+  outside it has a subpath meeting that set exactly at its endpoints.
+* `Path.exists_range_subpath_inter_range_subpath_eq_pair`:
+  two paths with common endpoints whose first path is injective and leaves the range of
+  the second contain subpaths meeting exactly at their endpoints.
 * `Path.exists_injective_path_range_subset_inter_eq_singleton`: an injective path that starts
   outside a closed set and meets it admits an injective path from the same source with range
   contained in the original range and meeting the closed set only at its endpoint.
+* `Path.exists_injective_path_range_subset_of_mem_range`: two distinct points of the range of an
+  injective path are joined by an injective path inside that range.
+* `Path.exists_injective_path_of_chain`: a chain of injective paths in which consecutive ones meet
+  only at their common end and the others do not meet concatenates to an injective path whose
+  range is the union of their ranges. Mathlib's `Path.concat` starts with a constant path, so it
+  is never injective, and the statement is existential.
+* `Homeomorph.exists_injective_path_range_eq`: a subset homeomorphic to the unit interval is the
+  range of an injective path.
 -/
 
 public section
@@ -101,6 +117,11 @@ theorem injective_trans_trans {a b c d : X} {α : Path a b} {β : Path b c} {γ 
     Injective ((α.trans β).trans γ) := by
   refine injective_trans (injective_trans hα hβ hαβ) hγ ?_
   rwa [Path.trans_range, union_inter_distrib_right, hαγ.inter_eq, empty_union]
+
+/-- **Subarcs.** The subpath of an injective path between two distinct parameters is injective. -/
+theorem injective_subpath {γ : Path x y} (hγ : Injective γ) {s t : unitInterval} (hst : s ≠ t) :
+    Injective (γ.subpath s t) :=
+  hγ.comp (Set.Icc.convexComb_injective hst)
 
 section Halves
 
@@ -203,6 +224,62 @@ theorem exists_first_mem_of_isClosed (γ : Path x y) {s : Set X} (hs : IsClosed 
       simpa only [unitInterval.symm_symm] using unitInterval.symm_lt_symm.mpr hr
     simpa only [symm_apply, comp_apply, unitInterval.symm_symm] using hlast _ hr_rev
 
+/-- The range of a subpath is contained in the range of its original path. -/
+theorem range_subpath_subset (γ : Path x y) (a b : unitInterval) :
+    range (γ.subpath a b) ⊆ range γ := by
+  rw [range_subpath]
+  exact image_subset_range _ _
+
+/-- If a path starts and ends in a closed set but leaves it at `t`, there is a subpath
+containing that parameter which meets the set exactly at its endpoints. The endpoints of
+this subpath need not be distinct. -/
+theorem exists_range_subpath_inter_eq_pair (γ : Path x y) {s : Set X} (hs : IsClosed s)
+    (hx : x ∈ s) (hy : y ∈ s) {t : unitInterval} (ht : γ t ∉ s) :
+    ∃ a b : unitInterval, a < t ∧ t < b ∧ γ a ∈ s ∧ γ b ∈ s ∧
+      range (γ.subpath a b) ∩ s = {γ a, γ b} := by
+  have hclosed : IsClosed (γ ⁻¹' s) := hs.preimage γ.continuous
+  -- Take the last visit before `t` and the first visit after it.
+  obtain ⟨a, ⟨ha, has⟩, hmax⟩ :=
+    ((isCompact_Icc (a := (0 : unitInterval)) (b := t)).inter_right hclosed).exists_isMaxOn
+      ⟨0, ⟨⟨le_rfl, t.property.1⟩, by simpa using hx⟩⟩
+      continuous_id.continuousOn
+  obtain ⟨b, ⟨hb, hbs⟩, hmin⟩ :=
+    ((isCompact_Icc (a := t) (b := (1 : unitInterval))).inter_right hclosed).exists_isMinOn
+      ⟨1, ⟨⟨t.property.2, le_rfl⟩, by simpa using hy⟩⟩
+      continuous_id.continuousOn
+  have hat : a < t := lt_of_le_of_ne ha.2 (fun h ↦ ht (h ▸ has))
+  have htb : t < b := lt_of_le_of_ne hb.1 (fun h ↦ ht (h.symm ▸ hbs))
+  refine ⟨a, b, hat, htb, has, hbs, ?_⟩
+  rw [range_subpath_of_le _ _ _ (hat.trans htb).le]
+  refine Subset.antisymm ?_ ?_
+  · rintro _ ⟨⟨r, hr, rfl⟩, hrs⟩
+    rcases le_total r t with hrt | htr
+    · have hra : r ≤ a := hmax ⟨⟨r.property.1, hrt⟩, hrs⟩
+      exact Or.inl (congrArg γ (hra.antisymm hr.1))
+    · have hbr : b ≤ r := hmin ⟨⟨htr, r.property.2⟩, hrs⟩
+      exact Or.inr (mem_singleton_iff.mpr (congrArg γ (hr.2.antisymm hbr)))
+  · rintro _ (rfl | rfl)
+    · exact ⟨⟨a, ⟨le_rfl, (hat.trans htb).le⟩, rfl⟩, has⟩
+    · exact ⟨⟨b, ⟨(hat.trans htb).le, le_rfl⟩, rfl⟩, hbs⟩
+
+/-- Two paths with common endpoints, the first injective and having a point outside the
+second's range, contain subpaths meeting exactly at two distinct endpoints. The chosen point
+lies strictly between the first subpath's parameters. The second subpath may run backwards. -/
+theorem exists_range_subpath_inter_range_subpath_eq_pair
+    [T2Space X] (γ δ : Path x y) (hγ : Injective γ)
+    {t : unitInterval} (ht : γ t ∉ range δ) :
+    ∃ a b c d : unitInterval, a < t ∧ t < b ∧ c ≠ d ∧ γ a = δ c ∧ γ b = δ d ∧
+      range (γ.subpath a b) ∩ range (δ.subpath c d) = {γ a, γ b} := by
+  obtain ⟨a, b, hat, htb, ⟨c, hc⟩, ⟨d, hd⟩, hmeet⟩ :=
+    γ.exists_range_subpath_inter_eq_pair (isCompact_range δ.continuous).isClosed
+      δ.source_mem_range δ.target_mem_range ht
+  have hcd : c ≠ d := fun h ↦ (hat.trans htb).ne (hγ (hc.symm.trans (h ▸ hd)))
+  refine ⟨a, b, c, d, hat, htb, hcd, hc.symm, hd.symm, Subset.antisymm ?_ ?_⟩
+  · exact (inter_subset_inter_right _ (δ.range_subpath_subset c d)).trans_eq hmeet
+  · rintro _ (rfl | rfl)
+    · exact ⟨(γ.subpath a b).source_mem_range, hc ▸ (δ.subpath c d).source_mem_range⟩
+    · exact ⟨(γ.subpath a b).target_mem_range, hd ▸ (δ.subpath c d).target_mem_range⟩
+
 /-- If an injective path `γ` starts outside a closed set `s` and meets it, there is an injective
 path from `x` to some `z ∈ s` whose range lies in the range of `γ` and meets `s` only at `z`. -/
 theorem exists_injective_path_range_subset_inter_eq_singleton {γ : Path x y} (hγ : Injective γ)
@@ -215,7 +292,7 @@ theorem exists_injective_path_range_subset_inter_eq_singleton {γ : Path x y} (h
     (γ.subpath 0 t).cast_coe γ.source.symm rfl
   have hinj : Injective δ := by
     rw [hδ]
-    exact hγ.comp (Icc.convexComb_injective ht_ne.symm)
+    exact injective_subpath hγ ht_ne.symm
   have hrange : range δ = γ '' Icc 0 t := by
     rw [hδ, γ.range_subpath_of_le _ _ Icc.nonneg]
   refine ⟨γ t, ht, δ, hinj, ?_, ?_⟩
@@ -227,4 +304,73 @@ theorem exists_injective_path_range_subset_inter_eq_singleton {γ : Path x y} (h
     have hrt : r = t := hr.2.eq_of_not_lt (fun h => hfirst r h hrs)
     exact congrArg γ hrt
 
+/-! ### Subarcs and chains of arcs
+
+An *arc* from `x` to `y` is given by an injective path `γ : Path x y`, and its underlying set is
+`Set.range γ`. -/
+
+/-- Two distinct points of an arc are joined by an arc inside it: a subpath of the arc. -/
+theorem exists_injective_path_range_subset_of_mem_range {γ : Path x y} (hγ : Injective γ)
+    {p q : X} (hp : p ∈ range γ) (hq : q ∈ range γ) (hpq : p ≠ q) :
+    ∃ δ : Path p q, Injective δ ∧ range δ ⊆ range γ := by
+  obtain ⟨s, rfl⟩ := hp
+  obtain ⟨t, rfl⟩ := hq
+  refine ⟨γ.subpath s t, injective_subpath hγ fun hst ↦ hpq (congrArg γ hst), ?_⟩
+  rw [range_subpath]
+  exact image_subset_range _ _
+
+/-- **Chains of arcs.** Let `γ 0, …, γ n` be injective paths, `γ i` from `c i` to `c (i + 1)`,
+such that two consecutive ones meet exactly at their common end and two others do not meet. Then
+there is an injective path from `c 0` to `c (n + 1)` whose range is the union of the ranges of the
+`γ i`. The statement is existential because Mathlib's concatenation `Path.concat` starts with a
+constant path, so it is never injective. -/
+theorem exists_injective_path_of_chain {n : ℕ} (c : Fin (n + 2) → X)
+    (γ : ∀ i : Fin (n + 1), Path (c i.castSucc) (c i.succ)) (hγ : ∀ i, Injective (γ i))
+    (hmeet : ∀ i j : Fin (n + 1), i < j →
+      range (γ i) ∩ range (γ j) = if (i : ℕ) + 1 = j then {c i.succ} else ∅) :
+    ∃ γ' : Path (c 0) (c (Fin.last (n + 1))), Injective γ' ∧ range γ' = ⋃ i, range (γ i) := by
+  induction n with
+  | zero => exact ⟨γ 0, hγ 0, by ext; simp [Fin.exists_fin_one]⟩
+  | succ n ih =>
+    -- Concatenate the first `n + 1` arcs, then append the last one.
+    obtain ⟨δ, hδ, hδr⟩ := ih (c ∘ Fin.castSucc) (fun i ↦ γ i.castSucc) (fun i ↦ hγ _)
+      fun i j hij ↦ by
+        have h := hmeet i.castSucc j.castSucc (Fin.castSucc_lt_castSucc_iff.2 hij)
+        simp only [Fin.val_castSucc] at h
+        exact h
+    -- Only the arc just before the last one meets it, at their common end.
+    have hlast : range δ ∩ range (γ (Fin.last (n + 1))) = {c (Fin.last (n + 1)).castSucc} := by
+      ext z
+      simp only [hδr, iUnion_inter, mem_iUnion, mem_singleton_iff]
+      constructor
+      · rintro ⟨i, hi⟩
+        rw [hmeet i.castSucc (Fin.last (n + 1)) (Fin.castSucc_lt_last i)] at hi
+        split_ifs at hi with hin
+        · obtain rfl : i = Fin.last n := Fin.ext (by simpa using hin)
+          exact hi
+        · exact absurd hi (notMem_empty z)
+      · rintro rfl
+        refine ⟨Fin.last n, ?_⟩
+        rw [hmeet _ _ (Fin.castSucc_lt_last _)]
+        split_ifs with h
+        · exact mem_singleton _
+        · exact absurd (by simp) h
+    refine ⟨δ.trans (γ (Fin.last (n + 1))), injective_trans hδ (hγ _) hlast,
+      (Path.trans_range _ _).trans ?_⟩
+    rw [hδr, iUnion_fin_add_one_eq_iUnion_castSucc fun i ↦ range (γ i)]
+    rfl
+
 end Path
+
+/-- **A copy of the unit interval is an arc.** A subset `A` homeomorphic to the unit interval is
+the range of an injective path between the points corresponding to `0` and `1`, namely
+`t ↦ e.symm t`. No separation hypothesis is needed. -/
+theorem Homeomorph.exists_injective_path_range_eq {X : Type*} [TopologicalSpace X] {A : Set X}
+    (e : A ≃ₜ unitInterval) :
+    ∃ γ : Path (e.symm 0 : X) (e.symm 1), Injective γ ∧ range γ = A :=
+  ⟨⟨⟨fun t ↦ e.symm t, continuous_subtypeVal.comp e.symm.continuous⟩, rfl, rfl⟩,
+    Subtype.val_injective.comp e.symm.injective, by
+      ext z
+      refine ⟨?_, fun hz ↦ ⟨e ⟨z, hz⟩, by simp⟩⟩
+      rintro ⟨t, rfl⟩
+      exact (e.symm t).property⟩

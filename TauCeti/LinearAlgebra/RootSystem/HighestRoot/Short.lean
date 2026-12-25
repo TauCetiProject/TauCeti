@@ -47,6 +47,8 @@ condition that `0` lie in that alcove reads `ℓ ≥ m h^∨` or `ℓ ≥ h`, wi
 
 * `RootPairing.Base.one_le_lacingNumber`: `m ≥ 1`, since the highest root is long.
 * `RootPairing.Base.isPos_highestShortRoot`: `θ_s` is a positive root.
+* `RootPairing.Base.coroot'_le_coroot'_highestShortRoot`: `θ_s^∨` is the largest coroot at a
+  weight where the simple coroots are nonnegative.
 * `RootPairing.Base.lacingNumber_eq_one_of_support_eq_singleton`: in rank one, `θ = θ_s = α` and
   `m = 1`.
 * `RootPairing.opposition_highestShortRoot`: the opposition involution `-w₀` fixes `θ_s`.
@@ -89,7 +91,10 @@ to that of the highest short root `θ_s`, measured with Mathlib's canonical root
 (Bourbaki), so the ratio is the integer `1`, `2` or `3` (types `ADE`, types `BCF`, type `G₂`),
 which the integer division reads off; it is then the lacing number
 `TauCeti.DynkinType.lacingNumber` of the Cartan type of `b`. Of these facts this file proves
-`1 ≤ m` (`RootPairing.Base.one_le_lacingNumber`) and `m = 1` in rank one. -/
+`1 ≤ m` (`RootPairing.Base.one_le_lacingNumber`) and `m = 1` in rank one. That `θ_s` is short and
+that `m` is `1`, `2` or `3` is proved in `HighestRoot/Symmetrizer.lean`, as
+`RootPairing.Base.rootLength_highestShortRoot_le_rootLength` and
+`RootPairing.Base.lacingNumber_eq_one_or_two_or_three`. -/
 noncomputable def lacingNumber [Fintype ι] [P.IsCrystallographic] : ℤ :=
   (P.posRootForm ℤ).rootLength b.highestRoot / (P.posRootForm ℤ).rootLength b.highestShortRoot
 
@@ -149,6 +154,22 @@ theorem one_le_lacingNumber [Fintype ι] : 1 ≤ b.lacingNumber := by
 /-- **The lacing number is positive.** -/
 theorem lacingNumber_pos [Fintype ι] : 0 < b.lacingNumber :=
   zero_lt_one.trans_le b.one_le_lacingNumber
+
+section Order
+
+variable {b}
+
+/-- **The highest short coroot takes the largest value of all coroots** at a weight where every
+simple coroot is nonnegative, since `θ_s^∨` is the highest root of the flipped pairing. -/
+theorem coroot'_le_coroot'_highestShortRoot [Preorder R] [IsOrderedAddMonoid R] {y : M}
+    (hy : ∀ i ∈ b.support, 0 ≤ P.coroot' i y) (j : ι) :
+    P.coroot' j y ≤ P.coroot' b.highestShortRoot y := by
+  have := P.flip_isReduced
+  have h := root'_le_root'_highestRoot (b := b.flip) (x := y)
+    (fun i hi ↦ by rw [flip_root']; exact hy i (by rwa [flip_support] at hi)) j
+  rwa [flip_root', flip_root', ← highestShortRoot_def] at h
+
+end Order
 
 end RootPairing.Base
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.Real
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import Mathlib.Order.Interval.Set.ProjIcc
@@ -14,6 +15,7 @@ public import Mathlib.Algebra.Ring.Periodic
 import Mathlib.Algebra.Order.Floor.Ring
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Topology.Order.IsLUB
+import TauCeti.Order.Fin.Clamp
 
 /-!
 # Limits of total variation bounds
@@ -23,12 +25,15 @@ This file transfers eventual upper bounds on the total variations of a family of
 composition with an antitone map on an interval, proves stability of bounded variation under
 addition and subtraction when translations on both sides preserve the extended distance, shows
 that the variation is unchanged by postcomposition with a map that preserves the distances between
-the values of the function, and computes the variation of constant extensions from closed
+the values of the function, bounds the variation of a nonnegative nondecreasing real function by
+the supremum of its norm, and computes the variation of constant extensions from closed
 intervals. Along a monotone sequence, the distances between consecutive values of a function of
-bounded variation form a summable series.
+bounded variation form a summable series. A function of locally bounded variation with values in
+a complete space has a left limit at every point.
 Total variation on continuous maps is lower semicontinuous for the compact-open topology,
 allowing measurable path-space applications. Nested finite subsets recover the full extended
-variation, while containing any prescribed sequence of finite subsets.
+variation, while containing any prescribed sequence of finite subsets. The variation is also the
+supremum over finite monotone tuples of the sums of the distances between consecutive values.
 On a locally finite successor order such as `ℤ`, the variation is the sum of the distances
 between the values at consecutive points.
 The variation of a periodic function on an interval is unchanged under translation of the interval
@@ -37,6 +42,7 @@ by an integer multiple of the period, so it is the same on every interval of per
 ## Main results
 
 * `eVariationOn.eq_iSup_finset`: variation is the supremum over finite subsets.
+* `eVariationOn.eq_iSup_fin`: the variation is a supremum over finite monotone tuples.
 * `eVariationOn.exists_monotone_finset_tendsto`: nested finite subsets recover variation.
 * `eVariationOn.Icc_succ`, `eVariationOn.Icc_eq_sum_edist_succ` and
   `eVariationOn.univ_eq_tsum_edist_succ`: on a locally finite successor order, the variation is
@@ -44,12 +50,16 @@ by an integer multiple of the period, so it is the same on every interval of per
 * `ContinuousMap.lowerSemicontinuous_eVariationOn`: lower semicontinuity on continuous path space.
 * `BoundedVariationOn.summable_dist`: along a monotone sequence, the consecutive increments of a
   function of bounded variation are summable.
+* `LocallyBoundedVariationOn.exists_tendsto_nhdsLT`: a function of locally bounded variation with
+  values in a complete space has left limits.
 * `TauCeti.eVariationOn_le_liminf_of_eventually_le`: an eventual bound on the total variations of
   a family of maps bounds the total variation of a pointwise limit by the `liminf` of the bounds.
 * `eVariationOn.comp_inter_Icc_eq_of_antitoneOn`: the antitone counterpart of Mathlib's
   `eVariationOn.comp_inter_Icc_eq_of_monotoneOn`.
 * `eVariationOn.comp_eq_of_edist_eq`: postcomposition with a map preserving the distances between
   the values of a function does not change its variation.
+* `MonotoneOn.eVariationOn_le_iSup_eNorm`: the variation of a nonnegative nondecreasing real
+  function is at most the supremum of its norm.
 * `TauCeti.eVariationOn_IccExtend` and `TauCeti.boundedVariationOn_IccExtend_iff`: constant
   extension from a closed interval does not change the variation.
 * `TauCeti.eVariationOn_id_unitInterval` and `LipschitzOnWith.eVariationOn_unitInterval_le`: the
@@ -59,6 +69,17 @@ by an integer multiple of the period, so it is the same on every interval of per
   `[a, b]` is unchanged by translating the interval by an integer multiple of `c`.
 * `Function.Periodic.eVariationOn_Icc_add`: a `c`-periodic function has the same variation on
   `[a, a + c]` as on `[0, c]`.
+
+## Provenance
+
+Two results come from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0:
+
+* the statement of `eVariationOn.eq_iSup_fin` follows `eVariationOn_eq_iSup_fin` in
+  `BrownianMotion/Auxiliary/EVariationOn.lean` by Yongxi Lin; no code was copied from that file;
+* `MonotoneOn.eVariationOn_le_iSup_eNorm` is adapted from
+  `eVariationOn_univ_le_iSup_enorm_of_monotone` in `BrownianMotion/FiniteVariation/Process.lean`,
+  Copyright (c) 2026 Rémy Degenne, by Rémy Degenne.
 -/
 
 public section
@@ -115,6 +136,13 @@ theorem eVariationOn_subtypeVal_unitInterval : eVariationOn (Subtype.val : I →
     Subtype.range_coe_subtype, ofPred_mem_eq, unitInterval, eVariationOn_id_Icc, sub_zero,
     ENNReal.ofReal_one]
 
+/-- Composing a curve on `ℝ` with the unit-interval inclusion preserves its total variation. -/
+theorem eVariationOn_comp_subtypeVal_unitInterval {X : Type*} [PseudoEMetricSpace X]
+    (f : ℝ → X) :
+    eVariationOn (f ∘ (Subtype.val : I → ℝ)) univ = eVariationOn f (Icc (0 : ℝ) 1) := by
+  rw [eVariationOn.comp_eq_of_monotoneOn f Subtype.val (fun _ _ _ _ h ↦ h), image_univ,
+    Subtype.range_coe_subtype, ofPred_mem_eq, unitInterval]
+
 /-- The identity of the unit interval has total variation `1`. -/
 theorem eVariationOn_id_unitInterval : eVariationOn (id : I → I) univ = 1 := by
   rw [eVariationOn_subtypeVal_comp, Function.comp_id, eVariationOn_subtypeVal_unitInterval]
@@ -155,6 +183,18 @@ theorem comp_inter_Icc_eq_of_antitoneOn (f : α → E) {t : Set β} (φ : β →
     Equiv.image_eq_preimage_symm, toDual_symm_eq, ← preimage_inter, comp_ofDual] at this
 
 end eVariationOn
+
+/-- The variation on `s` of a nonnegative real function which is nondecreasing on `s` is at most the
+supremum of its norm on `s`. This applies in particular to a nondecreasing function which vanishes
+at the least element of its domain. -/
+theorem MonotoneOn.eVariationOn_le_iSup_eNorm {α : Type*} [LinearOrder α] {f : α → ℝ} {s : Set α}
+    (hf : MonotoneOn f s) (h0 : ∀ x ∈ s, 0 ≤ f x) : eVariationOn f s ≤ ⨆ x ∈ s, ‖f x‖ₑ := by
+  rw [eVariationOn.eq_biSup_inter_Icc]
+  refine iSup₂_le fun p hp ↦ ?_
+  rw [hf.eVariationOn_eq hp.1 hp.2.1]
+  refine le_iSup₂_of_le p.2 hp.2.1 ?_
+  rw [Real.eNorm_of_nonneg (h0 _ hp.2.1)]
+  exact ENNReal.ofReal_le_ofReal (sub_le_self _ (h0 _ hp.1))
 
 namespace TauCeti
 
@@ -200,6 +240,17 @@ theorem LocallyBoundedVariationOn.congr (hf : LocallyBoundedVariationOn f s)
   fun a b ha hb ↦ (hf a b ha hb).congr (h.mono inter_subset_left)
 
 end Congruence
+
+open scoped Topology in
+/-- A function of locally bounded variation with values in a complete space has a left limit at
+every point. -/
+theorem LocallyBoundedVariationOn.exists_tendsto_nhdsLT {α E : Type*} [LinearOrder α]
+    [TopologicalSpace α] [OrderTopology α] [PseudoEMetricSpace E] [CompleteSpace E] {f : α → E}
+    (hf : LocallyBoundedVariationOn f univ) (x : α) : ∃ l, Tendsto f (𝓝[<] x) (𝓝 l) := by
+  rcases (Iio x).eq_empty_or_nonempty with h | ⟨b, hb⟩
+  · exact ⟨f x, by simp [h]⟩
+  · have h := (hf b x (mem_univ _) (mem_univ _)).exists_tendsto_left x
+    rwa [univ_inter, show Icc b x ∩ Iio x = Ico b x by grind, nhdsWithin_Ico_eq_nhdsLT hb] at h
 
 /-- **Bounded variation gives summable increments.** Along a monotone sequence in `s`, the
 distances between consecutive values of a function of bounded variation on `s` form a summable
@@ -302,6 +353,22 @@ theorem eq_iSup_finset (f : α → E) (s : Set α) :
       (le_iSup (fun p : {p : Finset α // (p : Set α) ⊆ s} ↦
         eVariationOn f (p.val : Set α)) ⟨p, hp⟩)
   · exact iSup_le fun p ↦ mono f p.property
+
+/-- The variation of `f` on `s` is the supremum, over all finite monotone tuples of points of `s`,
+of the sums of the distances between the values of `f` at consecutive points. -/
+theorem eq_iSup_fin (f : α → E) (s : Set α) :
+    eVariationOn f s = ⨆ (n : ℕ) (v : {v : Fin (n + 1) → s // Monotone v}),
+      ∑ i : Fin n, edist (f (v.val i.succ)) (f (v.val i.castSucc)) := by
+  refine le_antisymm (iSup_le fun ⟨n, u, hu, hus⟩ ↦ ?_) (iSup₂_le fun n ⟨v, hv⟩ ↦ ?_)
+  · refine le_iSup₂_of_le n ⟨fun i ↦ ⟨u i, hus i⟩, fun i j hij ↦ hu hij⟩ ?_
+    exact (Fin.sum_univ_eq_sum_range (fun i ↦ edist (f (u (i + 1))) (f (u i))) n).ge
+  · let u (i : ℕ) : α := v (Fin.clamp i n)
+    have hsum := sum_le (f := f) (n := n) (u := u) (hv.comp Fin.clamp_monotone)
+      fun i ↦ (v _).property
+    rw [← Fin.sum_univ_eq_sum_range fun i ↦ edist (f (u (i + 1))) (f (u i))] at hsum
+    refine (Finset.sum_le_sum fun i _ ↦ ge_of_eq ?_).trans hsum
+    exact congrArg₂ (fun j k ↦ edist (f (v j)) (f (v k))) (Fin.clamp_val_self i.succ)
+      (Fin.clamp_val_self i.castSucc)
 
 /-- Nested finite subsets recover the full extended variation. A prescribed finite set may be
 adjoined at each stage; this does not require any regularity of the function. -/

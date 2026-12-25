@@ -9,10 +9,16 @@ public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 
 /-!
-# The determinant along a scalar shift
+# Determinant coordinates and continuity along scalar shifts
 
 The determinant of a continuous endomorphism `A + t • id` of a normed space depends
-continuously on `t`.
+continuously on `t`. On finite coordinate spaces, taking the determinant and multiplying by it
+on the rank-one coordinate space is multiplicative.
+
+## Main definitions
+
+* `ContinuousLinearMap.detLineHom`: the rank-one coordinate action used for determinant
+  automorphy factors.
 
 ## Main results
 
@@ -24,6 +30,23 @@ public section
 open Filter Topology
 
 namespace ContinuousLinearMap
+
+section Coordinates
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+
+/-- An endomorphism acts on determinant coordinates by scalar multiplication by its determinant. -/
+noncomputable def detLineHom {r : ℕ} :
+    ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) →* ((Fin 1 → 𝕜) →L[𝕜] Fin 1 → 𝕜) :=
+  (algebraMap 𝕜 ((Fin 1 → 𝕜) →L[𝕜] Fin 1 → 𝕜)).toMonoidHom.comp
+    (LinearMap.det.comp toLinearMapRingHom.toMonoidHom)
+
+@[simp] theorem detLineHom_apply {r : ℕ}
+    (f : (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) :
+    detLineHom f = LinearMap.det f.toLinearMap • ContinuousLinearMap.id 𝕜 (Fin 1 → 𝕜) := by
+  simp [detLineHom, Algebra.algebraMap_eq_smul_one, one_def]
+
+end Coordinates
 
 variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup E]
   [NormedSpace 𝕜 E]

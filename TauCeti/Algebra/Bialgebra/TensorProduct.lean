@@ -15,8 +15,11 @@ This file packages the canonical inclusions into and projections out of a tensor
 bialgebras as bialgebra morphisms, and records their action on pure tensors. The projections are
 obtained by applying the counit to the other tensor factor.
 
-Tensor products of bialgebra maps commute with the inclusions, and compose to the identity exactly
-when both factors do, which is the input for transporting isomorphisms along tensor products.
+Tensor products of bialgebra maps compose factorwise. They commute with the inclusions, and compose
+to the identity exactly when both factors do, which is the input for transporting isomorphisms along
+tensor products.
+For a commutative bialgebra multiplication retracts each of the two inclusions, and the same
+identities identify the restrictions of the product of two maps.
 
 Scalar extension also commutes with tensor products of bialgebras. The resulting bialgebra
 equivalence upgrades `TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv` and records its
@@ -143,6 +146,33 @@ theorem projectRight_comul {A : Type*} [Semiring A] [_root_.Bialgebra R A] (a : 
     projectRight (R := R) (H₁ := A) (H₂ := A) (Coalgebra.comul a) = a := by
   simpa using LinearMap.congr_fun projectRight_toLinearMap (Coalgebra.comul (R := R) a)
 
+section Comp
+
+variable {S A B C D E F : Type*} [CommSemiring S] [Algebra R S]
+  [Semiring A] [Semiring B] [Semiring C] [Semiring D] [Semiring E] [Semiring F]
+  [_root_.Bialgebra S A] [Algebra R A] [IsScalarTower R S A] [_root_.Bialgebra R B]
+  [_root_.Bialgebra S C] [Algebra R C] [IsScalarTower R S C] [_root_.Bialgebra R D]
+  [_root_.Bialgebra S E] [Algebra R E] [IsScalarTower R S E] [_root_.Bialgebra R F]
+
+/-- Tensor products of bialgebra maps compose factorwise. -/
+theorem map_comp (f₂ : C →ₐc[S] E) (f₁ : A →ₐc[S] C) (g₂ : D →ₐc[R] F) (g₁ : B →ₐc[R] D) :
+    _root_.Bialgebra.TensorProduct.map (f₂.comp f₁) (g₂.comp g₁) =
+      (_root_.Bialgebra.TensorProduct.map f₂ g₂).comp
+        (_root_.Bialgebra.TensorProduct.map f₁ g₁) := by
+  apply BialgHom.coe_toAlgHom_injective
+  simp only [BialgHom.comp_toAlgHom, _root_.Bialgebra.TensorProduct.map_toAlgHom,
+    Algebra.TensorProduct.map_comp]
+
+/-- Tensoring with the identity on the left respects composition. For `A = S` this is
+functoriality of scalar extension. -/
+theorem map_id_comp (g₂ : D →ₐc[R] F) (g₁ : B →ₐc[R] D) :
+    _root_.Bialgebra.TensorProduct.map (BialgHom.id S A) (g₂.comp g₁) =
+      (_root_.Bialgebra.TensorProduct.map (BialgHom.id S A) g₂).comp
+        (_root_.Bialgebra.TensorProduct.map (BialgHom.id S A) g₁) := by
+  rw [← map_comp, BialgHom.id_comp]
+
+end Comp
+
 /-- Tensor products of bialgebra maps commute with the left inclusions. -/
 @[simp]
 theorem map_comp_includeLeft {A B C D : Type*} [Semiring A] [Semiring B] [Semiring C] [Semiring D]
@@ -163,6 +193,45 @@ theorem map_comp_includeRight {A B C D : Type*} [Semiring A] [Semiring B] [Semir
   simp only [BialgHom.comp_toAlgHom, _root_.Bialgebra.TensorProduct.map_toAlgHom,
     includeRight_toAlgHom, Algebra.TensorProduct.map_comp_includeRight]
 
+section MulBialgHom
+
+variable {H : Type*} [CommSemiring H] [_root_.Bialgebra R H]
+
+/-- Multiplication of the tensor factors restricts to the identity on the left factor. -/
+@[simp]
+theorem mulBialgHom_comp_includeLeft :
+    (_root_.Bialgebra.mulBialgHom R H).comp includeLeft = BialgHom.id R H := by
+  ext x
+  simp [Bialgebra.coe_mulBialgHom]
+
+/-- Multiplication of the tensor factors restricts to the identity on the right factor. -/
+@[simp]
+theorem mulBialgHom_comp_includeRight :
+    (_root_.Bialgebra.mulBialgHom R H).comp includeRight = BialgHom.id R H := by
+  ext x
+  simp [Bialgebra.coe_mulBialgHom]
+
+variable {A B : Type*} [Semiring A] [Semiring B] [_root_.Bialgebra R A] [_root_.Bialgebra R B]
+  (f : A →ₐc[R] H) (g : B →ₐc[R] H)
+
+/-- Multiplication after the tensor product of two bialgebra maps restricts to the first
+map on the left factor. -/
+theorem mulBialgHom_comp_map_comp_includeLeft :
+    ((_root_.Bialgebra.mulBialgHom R H).comp
+      (_root_.Bialgebra.TensorProduct.map f g)).comp includeLeft = f := by
+  rw [BialgHom.comp_assoc, map_comp_includeLeft, ← BialgHom.comp_assoc]
+  simp
+
+/-- Multiplication after the tensor product of two bialgebra maps restricts to the second
+map on the right factor. -/
+theorem mulBialgHom_comp_map_comp_includeRight :
+    ((_root_.Bialgebra.mulBialgHom R H).comp
+      (_root_.Bialgebra.TensorProduct.map f g)).comp includeRight = g := by
+  rw [BialgHom.comp_assoc, map_comp_includeRight, ← BialgHom.comp_assoc]
+  simp
+
+end MulBialgHom
+
 /-- Tensor products of bialgebra maps compose to the identity exactly when both factors do. The
 factors are recovered by restricting along the inclusions, which the counit projections retract. -/
 theorem map_comp_map_eq_id_iff {A B C D : Type*} [Semiring A] [Semiring B] [Semiring C]
@@ -177,11 +246,10 @@ theorem map_comp_map_eq_id_iff {A B C D : Type*} [Semiring A] [Semiring B] [Semi
     simpa using congrArg (projectLeft (H₂ := C)) (DFunLike.congr_fun h (x ⊗ₜ[R] 1))
   · ext y
     simpa using congrArg (projectRight (H₁ := A)) (DFunLike.congr_fun h (1 ⊗ₜ[R] y))
+  rw [← map_comp, hφ, hψ]
   apply BialgHom.coe_toAlgHom_injective
-  rw [BialgHom.comp_toAlgHom, _root_.Bialgebra.TensorProduct.map_toAlgHom,
-    _root_.Bialgebra.TensorProduct.map_toAlgHom, ← Algebra.TensorProduct.map_comp,
-    ← BialgHom.comp_toAlgHom, ← BialgHom.comp_toAlgHom, hφ, hψ]
-  simp only [BialgHom.id_toAlgHom, Algebra.TensorProduct.map_id]
+  simp only [_root_.Bialgebra.TensorProduct.map_toAlgHom, BialgHom.id_toAlgHom,
+    Algebra.TensorProduct.map_id]
 
 section BaseChange
 

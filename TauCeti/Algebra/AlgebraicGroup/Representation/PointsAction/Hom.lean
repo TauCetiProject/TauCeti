@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Product
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 
 /-!
@@ -15,8 +16,10 @@ Morphisms of right `H`-comodules intertwine the action `TauCeti.Comodule.basePoi
 of base-valued points (`TauCeti.Comodule.Hom.comp_basePointsRepresentation` and
 `TauCeti.Comodule.Hom.map_basePointsRepresentation`), as well as the scalar-extended automorphism
 action `TauCeti.Comodule.pointsAction` (`TauCeti.Comodule.Hom.baseChange_pointsAction`). Applied
-to the inclusion of a subcomodule over a flat Hopf algebra, the induced base-point action on the
-subcomodule agrees with the ambient action (`TauCeti.Subcomodule.coe_basePointsRepresentation`).
+to the two projections of a direct sum, base-valued points act componentwise on it
+(`TauCeti.Comodule.basePointsRepresentation_prod`). Applied to the inclusion of a subcomodule over a
+flat Hopf algebra, the induced base-point action on the subcomodule agrees with the ambient action
+(`TauCeti.Subcomodule.coe_basePointsRepresentation`).
 
 ## References
 
@@ -66,6 +69,27 @@ theorem map_basePointsRepresentation (f : Hom R H M N) (g : WithConv (H →ₐ[R
   LinearMap.congr_fun (f.comp_basePointsRepresentation g) m
 
 end Comodule.Hom
+
+namespace Comodule
+
+variable {R : Type u} {H : Type v} {M : Type w} {N : Type x}
+variable [CommSemiring R] [Semiring H] [HopfAlgebra R H]
+variable [AddCommMonoid M] [Module R M] [Comodule R H M]
+variable [AddCommMonoid N] [Module R N] [Comodule R H N]
+
+/-- A base-valued point acts componentwise on the direct-sum comodule `M × N`. -/
+theorem basePointsRepresentation_prod (g : WithConv (H →ₐ[R] R)) :
+    letI : Comodule R H (M × N) := Prod
+    basePointsRepresentation (H := H) (M × N) g =
+      (basePointsRepresentation (H := H) M g).prodMap (basePointsRepresentation (H := H) N g) := by
+  let _ : Comodule R H (M × N) := Prod
+  refine LinearMap.ext fun p ↦ _root_.Prod.ext ?_ ?_
+  · simpa only [prodFst_apply, LinearMap.prodMap_apply] using
+      (prodFst (R := R) (C := H) (M := M) (N := N)).map_basePointsRepresentation g p
+  · simpa only [prodSnd_apply, LinearMap.prodMap_apply] using
+      (prodSnd (R := R) (C := H) (M := M) (N := N)).map_basePointsRepresentation g p
+
+end Comodule
 
 namespace Subcomodule
 

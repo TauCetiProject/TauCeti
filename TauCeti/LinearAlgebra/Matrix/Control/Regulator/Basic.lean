@@ -46,6 +46,8 @@ where `P'` is the control Riccati map of `P`, `K` its gain and `M = R + Bᵀ P B
 
 ## Main results
 
+* `Matrix.transpose_mul_one_sub_kalmanGain_mul` identifies the transpose of the Kalman
+  prediction error matrix with the dual regulator's closed loop for symmetric `P` and `R`.
 * `Matrix.riccatiMap_eq_mixed_closedLoop` and `Matrix.riccatiMap_sub_eq_closedLoop`
   express a Riccati step and a difference of two steps in terms of the closed loops.
   With the same gain on both sides, `Matrix.riccatiMap_eq_closedLoop` also covers
@@ -108,6 +110,14 @@ theorem lqrGain_eq_neg_transpose_kalmanGain_mul (hP : P.IsSymm) (hR : R.IsSymm) 
     lqrGain A B R P = -((kalmanGain Bᵀ R P)ᵀ * A) := by
   rw [lqrGain_def, kalmanGain_def, innovationCov_def]
   simp [transpose_nonsing_inv, hP.eq, hR.eq, add_comm, Matrix.mul_assoc]
+
+/-- For symmetric `P` and `R`, the transpose of the prediction error matrix of the Kalman
+filter is the closed-loop matrix of the regulator for the transposed pair. -/
+theorem transpose_mul_one_sub_kalmanGain_mul [DecidableEq n] (A : Matrix n n ℝ)
+    (C : Matrix m n ℝ) {P : Matrix n n ℝ} {R : Matrix m m ℝ} (hP : P.IsSymm) (hR : R.IsSymm) :
+    (A * (1 - kalmanGain C R P * C))ᵀ = Aᵀ + Cᵀ * lqrGain Aᵀ Cᵀ R P := by
+  rw [lqrGain_eq_neg_transpose_kalmanGain_mul hP hR, transpose_transpose]
+  simp [Matrix.add_mul, Matrix.mul_assoc, sub_eq_add_neg]
 
 /-- The control Riccati map in terms of the regulator gain:
 `riccatiMap Aᵀ Bᵀ Q R P = Aᵀ P A + Aᵀ P B (lqrGain A B R P) + Q`. -/

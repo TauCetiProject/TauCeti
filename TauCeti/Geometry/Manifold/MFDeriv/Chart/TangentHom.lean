@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.Boundary.Basic
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # Coordinate expressions of tangent-space homomorphisms along a map
@@ -28,8 +29,16 @@ For manifolds `X` and `M` modelled on `J : ModelWithCorners 𝕜 E H'` and
 * `TauCeti.chartTangentHom`: coordinate expression of `du` in charts `φ` and `ψ`, agreeing in
   preferred charts with `ContinuousLinearMap.inCoordinates`
   (`TauCeti.chartTangentHom_chartAt_eq_inCoordinates`).
+* `TauCeti.chartTangentHom_comp_chartTangentHom`: the coordinate expression of a composition of
+  tangent-space homomorphisms is the composition of the coordinate expressions.
 * `TauCeti.chartTangentHom_comp_fderiv_transition`, `TauCeti.fderiv_extend_comp_chartTangentHom`:
   source and target chart-transition laws for `chartTangentHom`.
+* `TauCeti.chartTangentHom_prodMk`: in the preferred charts of a product manifold, the coordinate
+  expression of a pair of homomorphisms along a pair of maps is the pair of the coordinate
+  expressions.
+* `TauCeti.chartTangentHom_comp_of_extChartAt_symm_eq`,
+  `TauCeti.chartTangentHom_comp_of_extChartAt_eq`: pre- and postcomposition with a map that reads
+  as the identity in preferred charts.
 -/
 
 public section
@@ -238,6 +247,30 @@ theorem chartTangentHom_mfderivWithin_extend_symm_comp (hφ : φ ∈ IsManifold.
       (mfderivWithin 𝓘(𝕜, E) J (φ.extend J).symm (range J) z v)))) = G z v
   rw [h1, h2, (φ.extend J).right_inv hz]
 
+/-- **Composition law.** For `u : X → M` and `f : M → N`, the coordinate expression of
+`x ↦ dg (u x) ∘ du x` along `f ∘ u` in charts `φ` and `ψ'` is the composition of those of `dg` in
+`ψ` and `ψ'` and of `du` in `φ` and `ψ`, at a point that `u` maps into the source of the
+intermediate chart `ψ`. No smoothness of `u` or `f` is needed. -/
+theorem chartTangentHom_comp_chartTangentHom (hψ : ψ ∈ IsManifold.maximalAtlas I 1 M)
+    (φ : OpenPartialHomeomorph X H') (ψ' : OpenPartialHomeomorph N H'') {f : M → N}
+    (dg : ∀ y : M, TangentSpace I y →L[𝕜] TangentSpace I' (f y))
+    (du : ∀ x : X, TangentSpace J x →L[𝕜] TangentSpace I (u x)) {z : E}
+    (hy : u ((φ.extend J).symm z) ∈ ψ.source) :
+    (chartTangentHom I I' ψ ψ' f dg (ψ.extend I (u ((φ.extend J).symm z)))).comp
+        (chartTangentHom J I φ ψ u du z) =
+      chartTangentHom J I' φ ψ' (f ∘ u) (fun x ↦ (dg (u x)).comp (du x)) z := by
+  set y := u ((φ.extend J).symm z)
+  -- The two derivatives of the intermediate chart cancel.
+  have hcancel (w : TangentSpace I y) :
+      mfderivWithin 𝓘(𝕜, F) I (ψ.extend I).symm (range I) (ψ.extend I y)
+        (mvfderiv I (ψ.extend I) y w) = w :=
+    DFunLike.congr_fun (mfderivWithin_extend_symm_comp_mfderiv_extend' hψ hy) w
+  ext v
+  rw [ContinuousLinearMap.comp_apply, chartTangentHom_apply, chartTangentHom_apply,
+    chartTangentHom_apply]
+  exact apply_eq_of_tangentSpaceCast (I := I) (fun p ξ ↦ mvfderiv I' (ψ'.extend I') (f p) (dg p ξ))
+    (ψ.extend_left_inv hy) (hcancel _)
+
 /-- In preferred charts, `chartTangentHom` agrees with `ContinuousLinearMap.inCoordinates`. -/
 theorem chartTangentHom_chartAt_eq_inCoordinates [IsManifold J 1 X] [IsManifold I 1 M]
     (du : ∀ x : X, TangentSpace J x →L[𝕜] TangentSpace I (u x)) {x₀ x : X} {y₀ : M}
@@ -379,6 +412,94 @@ theorem fderiv_extend_comp_chartTangentHom [I.Boundaryless]
       (fun p ↦ NormedSpace.fromTangentSpace (𝕜 := 𝕜) p) hev.eq_of_nhds
       (DFunLike.congr_fun hev.symm.mfderiv_eq w).symm).symm.trans (DFunLike.congr_fun h2 w))
   simp only [chartTangentHom_apply, y, Function.comp_apply, ← ContinuousLinearMap.comp_assoc, hmv]
+
+/-- **Pairs.** In the preferred chart of `M × N` at `y`, the coordinate expression of the pair
+`x ↦ (du x, dv x)` along `x ↦ (u x, v x)` is the pair of the coordinate expressions of `du` and
+`dv` in the preferred charts of `M` at `y.1` and of `N` at `y.2`, at every `z` whose point
+`(φ.extend J).symm z` is mapped by `u` and `v` into the sources of these charts. -/
+theorem chartTangentHom_prodMk [IsManifold I 1 M] [IsManifold I' 1 N] {v : X → N}
+    {du : ∀ x : X, TangentSpace J x →L[𝕜] TangentSpace I (u x)}
+    {dv : ∀ x : X, TangentSpace J x →L[𝕜] TangentSpace I' (v x)} {y : M × N} {z : E}
+    (hu : u ((φ.extend J).symm z) ∈ (extChartAt I y.1).source)
+    (hv : v ((φ.extend J).symm z) ∈ (extChartAt I' y.2).source) :
+    chartTangentHom J (I.prod I') φ (chartAt (ModelProd H H'') y) (fun x ↦ (u x, v x))
+        (fun x ↦ (du x).prod (dv x)) z =
+      (chartTangentHom J I φ (chartAt H y.1) u du z).prod
+        (chartTangentHom J I' φ (chartAt H'' y.2) v dv z) := by
+  have hq : (u ((φ.extend J).symm z), v ((φ.extend J).symm z)) ∈
+      (extChartAt (I.prod I') y).source := by
+    rw [extChartAt_prod, PartialEquiv.prod_source, mem_prod]
+    exact ⟨hu, hv⟩
+  -- The extension of the preferred chart of `M × N` is `extChartAt (I.prod I') y`, and
+  -- `mvfderiv` is `mfderiv` followed by the identification `NormedSpace.fromTangentSpace`, which is
+  -- the identity; both components are then those of `TauCeti.mfderiv_extChartAt_prod_apply`.
+  ext w
+  · exact congrArg Prod.fst (mfderiv_extChartAt_prod_apply hq _)
+  · exact congrArg Prod.snd (mfderiv_extChartAt_prod_apply hq _)
+
+/-- **Precomposition with a map reading as the identity.** If the continuous map `θ : X' → X`
+carries the inverse of the preferred chart at `x` to that of the preferred chart at `θ x`, on the
+target of the first, which lies in the target of the second, then the coordinate expression of
+`x' ↦ du (θ x') ∘ dθ_{x'}` in the preferred chart at `x` is that of `du` in the preferred chart at
+`θ x`. -/
+theorem chartTangentHom_comp_of_extChartAt_symm_eq {X' : Type*} [TopologicalSpace X']
+    [ChartedSpace H' X'] [IsManifold J 1 X'] {θ : X' → X} (hθ : Continuous θ)
+    (htarget : ∀ x, (extChartAt J x).target ⊆ (extChartAt J (θ x)).target)
+    (hsymm : ∀ x, ∀ z ∈ (extChartAt J x).target,
+      θ ((extChartAt J x).symm z) = (extChartAt J (θ x)).symm z)
+    (ψ : OpenPartialHomeomorph M H) {du : ∀ x : X, TangentSpace J x →L[𝕜] TangentSpace I (u x)}
+    (x : X') {z : E} (hz : z ∈ (extChartAt J x).target) :
+    chartTangentHom J I (chartAt H' x) ψ (u ∘ θ) (fun x' ↦ (du (θ x')).comp (mfderiv J J θ x'))
+        z =
+      chartTangentHom J I (chartAt H' (θ x)) ψ u du z := by
+  have hev : θ ∘ (extChartAt J x).symm =ᶠ[𝓝[range J] z] (extChartAt J (θ x)).symm :=
+    Filter.eventuallyEq_of_mem (extChartAt_target_mem_nhdsWithin_of_mem hz) (hsymm x)
+  have hzr : z ∈ range J := extChartAt_target_subset_range x hz
+  have hmf := hev.mfderivWithin_eq (I := 𝓘(𝕜, E)) (I' := J) (hsymm x z hz)
+  -- `θ` reads as the identity in the preferred charts, so it is differentiable.
+  have hθd : MDifferentiableAt J J θ ((extChartAt J x).symm z) :=
+    (hθ.continuousAt.hasMFDerivAt_of_writtenInExtChartAt_eqOn_id fun w hw ↦ by
+      rw [writtenInExtChartAt, Function.comp_apply, Function.comp_apply, hsymm _ w hw,
+        (extChartAt J (θ _)).right_inv (htarget _ hw), id_eq]).mdifferentiableAt
+  rw [mfderiv_comp_mfderivWithin z hθd (mdifferentiableWithinAt_extChartAt_symm hz)
+    (J.uniqueMDiffOn z hzr)] at hmf
+  ext v
+  rw [chartTangentHom_apply, chartTangentHom_apply]
+  -- `tangentSpaceCast` is definitionally the identity, so the pointwise form of `hmf` is the
+  -- required `tangentSpaceCast` equation between the two tangent vectors.
+  exact apply_eq_of_tangentSpaceCast (I := J) (fun x ξ ↦ mvfderiv I (ψ.extend I) (u x) (du x ξ))
+    (hsymm x z hz) (DFunLike.congr_fun hmf _)
+
+/-- **Postcomposition with a map reading as the identity.** If the preferred chart of `M` at each
+point `y` is the preferred chart of `M'` at `ι y` read through the continuous map `ι : M → M'`,
+then the coordinate expression of `x ↦ dι_{u x} ∘ du x` in the preferred chart at `ι y₀` is that of
+`du` in the preferred chart at `y₀`. -/
+theorem chartTangentHom_comp_of_extChartAt_eq {M' : Type*} [TopologicalSpace M']
+    [ChartedSpace H M'] [IsManifold I 1 M'] {ι : M → M'} (hι : Continuous ι)
+    (hsource : ∀ y, ι ⁻¹' (extChartAt I (ι y)).source = (extChartAt I y).source)
+    (hchart : ∀ y y', extChartAt I (ι y) (ι y') = extChartAt I y y')
+    (φ : OpenPartialHomeomorph X H') (y₀ : M)
+    {du : ∀ x : X, TangentSpace J x →L[𝕜] TangentSpace I (u x)} {z : E}
+    (hz : u ((φ.extend J).symm z) ∈ (extChartAt I y₀).source) :
+    chartTangentHom J I φ (chartAt H (ι y₀)) (ι ∘ u)
+        (fun x ↦ (mfderiv I I ι (u x)).comp (du x)) z =
+      chartTangentHom J I φ (chartAt H y₀) u du z := by
+  set b := u ((φ.extend J).symm z)
+  have hιb : MDifferentiableAt I I ι b :=
+    (hι.continuousAt.hasMFDerivAt_of_writtenInExtChartAt_eqOn_id fun w hw ↦ by
+      rw [writtenInExtChartAt, Function.comp_apply, Function.comp_apply, hchart,
+        (extChartAt I b).right_inv hw, id_eq]).mdifferentiableAt
+  have hb : ι b ∈ (chartAt H (ι y₀)).source := by
+    rw [← extChartAt_source (I := I)]
+    exact (hsource y₀).ge hz
+  have hcomp := mvfderiv_comp b (((chartAt H (ι y₀)).contMDiffAt_extend
+    (IsManifold.chart_mem_maximalAtlas (I := I) (n := 1) (ι y₀)) hb).mdifferentiableAt
+      one_ne_zero) hιb
+  have hfun : (chartAt H (ι y₀)).extend I ∘ ι = (chartAt H y₀).extend I := funext (hchart y₀)
+  rw [hfun] at hcomp
+  ext v
+  rw [chartTangentHom_apply, chartTangentHom_apply]
+  exact (DFunLike.congr_fun hcomp _).symm
 
 end ChartTangentHom
 

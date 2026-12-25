@@ -11,13 +11,13 @@ public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.LinearAlgebra.LinearPMap
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
+public import TauCeti.Analysis.Distribution.TestFunction.Lp
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.Analysis.Normed.Module.Dual
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Distribution.TestFunction.LinearEquiv
-import TauCeti.Analysis.Distribution.TestFunction.Lp
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.Distribution.TestFunction.Translation
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
@@ -179,6 +179,29 @@ theorem mem_graph_weakLaplacianLp_of_contDiff {u : E → F} (hu : ContDiff ℝ 2
         integral_congr_ae (hf.mono fun x hx ↦ by simp only [hx])
     _ = ∫ x, φ x • Δ u x := hu.contDiffOn.integral_laplacian_smul_eq_integral_smul_laplacian φ
     _ = ∫ x, φ x • g x := integral_congr_ae (hg.mono fun x hx ↦ by simp only [hx])
+
+/-- Each pair in the weak-Laplacian graph restricted to test functions is the pair of a
+Schwartz function and its Laplacian in `Lᵖ`. -/
+theorem graph_weakLaplacianLp_domRestrict_subset_range_toLp_laplacian :
+    (((weakLaplacianLp E F p).domRestrict
+      (LinearMap.range (TestFunction.ambientToLp ℝ p (volume : Measure E) :
+        𝓓((⊤ : Opens E), F) →L[ℝ] Lp F p (volume : Measure E)).toLinearMap)).graph :
+          Set (Lp F p (volume : Measure E) × Lp F p (volume : Measure E))) ⊆
+      range (fun φ : 𝓢(E, F) ↦ (φ.toLp p, (Δ φ).toLp p)) := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  intro q hq
+  obtain ⟨⟨x, ⟨φ, hφ⟩, hx⟩, rfl⟩ := (LinearPMap.mem_graph_iff' _).1 hq
+  set φ' := TestFunction.toSchwartzMapCLM ℝ φ
+  have hφ' : (x : Lp F p (volume : Measure E)) =ᵐ[volume] φ' := by
+    rw [← hφ, TestFunction.coe_toSchwartzMapCLM]
+    exact TestFunction.coeFn_ambientToLp φ
+  refine ⟨φ', Prod.ext (Lp.ext (φ'.coeFn_toLp hp0 volume |>.trans hφ'.symm)) ?_⟩
+  refine (weakLaplacianLp E F p).mem_graph_snd_inj
+    (mem_graph_weakLaplacianLp_of_contDiff (φ'.smooth 2) hφ'
+      (((Δ φ').coeFn_toLp hp0 volume).trans
+        (ae_of_all _ (SchwartzMap.laplacian_apply φ'))))
+    ((weakLaplacianLp E F p).mem_graph ⟨x, hx⟩) rfl |>.trans ?_
+  exact (LinearPMap.domRestrict_apply rfl).symm
 
 /-- **On `Lᵖ` the distributional Laplacian extends the Laplacian of tempered distributions.** If
 `f, g ∈ Lᵖ(E; G)` satisfy `Δf = g` as tempered distributions, then `(f, g)` lies in the graph of

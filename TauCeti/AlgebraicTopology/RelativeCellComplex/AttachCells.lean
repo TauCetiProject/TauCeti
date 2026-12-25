@@ -10,6 +10,9 @@ public import Mathlib.AlgebraicTopology.RelativeCellComplex.AttachCells
 /-!
 # Cell attachments: empty, functorial, and reindexed attachments
 
+The attaching map of a cell, followed by the map which attaches all cells, is the boundary of the
+cell followed by its inclusion (`HomotopicalAlgebra.AttachCells.inj_g₁_comp`).
+
 In a category with an initial object, an isomorphism `f : X₁ ⟶ X₂` is obtained by attaching an
 empty family of cells (`HomotopicalAlgebra.AttachCells.ofIsIso`): both empty coproducts are the
 initial object, and the square formed by its identity and `f` is a pushout because both vertical
@@ -37,6 +40,19 @@ open CategoryTheory Limits
 universe w t t' v v' u u'
 
 namespace HomotopicalAlgebra.AttachCells
+
+section Cell
+
+variable {C : Type u} [Category.{v} C] {α : Type t} {A B : α → C} {g : ∀ a, A a ⟶ B a}
+  {X₁ X₂ : C} {f : X₁ ⟶ X₂} (c : AttachCells.{w} g f)
+
+/-- The attaching map of a cell, followed by the map `f` which attaches all cells, is the boundary
+of the cell followed by the inclusion of the cell. -/
+@[reassoc]
+lemma inj_g₁_comp (i : c.ι) : c.cofan₁.inj i ≫ c.g₁ ≫ f = g (c.π i) ≫ c.cell i := by
+  rw [c.isPushout.w, c.hm_assoc, cell_def]
+
+end Cell
 
 section OfIsIso
 
@@ -106,10 +122,6 @@ lemma map_π (F : C ⥤ D)
     (c.map F).π i = c.π (c.mapEquiv F i) :=
   (rfl)
 
-private lemma eq_eqToHom_comp {C : Type*} [Category* C] {X Y : C} (f : X ⟶ Y) (h : X = X) :
-    f = eqToHom h ≫ f := by
-  simp
-
 private lemma map_cofan₂_inj (F : C ⥤ D)
     [PreservesColimit (Discrete.functor fun i ↦ A (c.π i)) F]
     [PreservesColimit (Discrete.functor fun i ↦ B (c.π i)) F]
@@ -118,8 +130,9 @@ private lemma map_cofan₂_inj (F : C ⥤ D)
       eqToHom (congrArg (fun a ↦ F.obj (B a)) (c.map_π F i)) ≫
         F.map (c.cofan₂.inj (c.mapEquiv F i)) :=
   -- Unfolding `map` and `mapEquiv` identifies `(c.map F).cofan₂.inj i` with
-  -- `F.map (c.cofan₂.inj (c.mapEquiv F i))` and makes `eqToHom`'s endpoints definitionally equal.
-  eq_eqToHom_comp _ _
+  -- `F.map (c.cofan₂.inj (c.mapEquiv F i))` and makes `eqToHom`'s endpoints definitionally equal;
+  -- `eqToHom` of a proof of `X = X` is then `𝟙 X` by definition.
+  (Category.id_comp _).symm
 
 private lemma map_g₂ (F : C ⥤ D)
     [PreservesColimit (Discrete.functor fun i ↦ A (c.π i)) F]

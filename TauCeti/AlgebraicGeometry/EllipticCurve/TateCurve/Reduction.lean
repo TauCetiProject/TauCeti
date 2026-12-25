@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Valued.LocallyCompact
 public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.JInvariant
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Specialization
+public import TauCeti.Topology.Algebra.ValuativeRel.Norm
 -- Proof-only: the unit-`c₄` minimality criterion and Tate's test for split multiplicative
 -- reduction on an equation whose reduction is singular at the origin.
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
@@ -63,6 +64,9 @@ discriminant, so the twist is unramified.
   isomorphic over `K` to `E_q` for exactly one `q` with `|q| < 1`.
 * `TauCeti.exists_smul_eq_quadraticTwistOf_tateCurveAt`: a curve with multiplicative reduction is
   isomorphic over `K` to the twist of `E_q` by its node quadratic, an unramified quadratic.
+* `TauCeti.hasSplitMultiplicativeReduction_tateCurveAt_valuation_integer`: `E_q` has split
+  multiplicative reduction over the valuation ring `𝒪[K]` of a valuative relation defining the
+  norm topology with archimedean value group, for instance that of a nonarchimedean local field.
 
 ## References
 
@@ -186,6 +190,38 @@ theorem exists_smul_eq_quadraticTwistOf_tateCurveAt (E : WeierstrassCurve K) [E.
         (-E.a₁) (E.nodePolynomial.coeff 0 / E.c₄) :=
   exists_smul_eq_quadraticTwistOf_of_j_eq_of_hasMultiplicativeReduction 𝒪[K]
     (j_tateCurveAt_tateParameterOfJ _ _)
+
+end TauCeti
+
+namespace TauCeti
+
+open WeierstrassCurve ValuativeRel
+
+variable {K : Type*} [NormedField K] [CompleteSpace K] [IsUltrametricDist K] [ValuativeRel K]
+  [IsValuativeTopology K] [MulArchimedean (ValueGroupWithZero K)]
+  [IsDiscreteValuationRing (valuation K).integer]
+
+open scoped _root_.NormedField in
+/-- **The Tate curve has split multiplicative reduction over the valuation ring of a valuative
+relation** defining the norm topology with archimedean value group, such as the valuation ring of
+a nonarchimedean local field. That ring is the valuation ring of the norm
+(`TauCeti.valued_integer_eq_integer`), over which this is
+`TauCeti.hasSplitMultiplicativeReduction_tateCurveAt`. -/
+instance hasSplitMultiplicativeReduction_tateCurveAt_valuation_integer (q : Kˣ)
+    (hq : ‖(q : K)‖ < 1) :
+    HasSplitMultiplicativeReduction (valuation K).integer (tateCurveAt q hq) := by
+  -- the norm is nontrivial, since `0 < ‖q‖ < 1`
+  let : NontriviallyNormedField K := .ofNormNeOne ⟨q, q.ne_zero, hq.ne⟩
+  have hint := valued_integer_eq_integer (K := K)
+  have : IsDiscreteValuationRing (Valued.integer K) := hint ▸ inferInstance
+  -- both valuation rings carry the inclusion into `K` as algebra structure, and the remaining
+  -- instance arguments of the reduction predicate are propositions
+  have key : ∀ {S T : Subring K}, S = T → ∀ [IsDiscreteValuationRing S] [IsDiscreteValuationRing T]
+      [IsFractionRing S K] [IsFractionRing T K], HasSplitMultiplicativeReduction S
+        (tateCurveAt q hq) → HasSplitMultiplicativeReduction T (tateCurveAt q hq) := by
+    rintro S T rfl _ _ _ _
+    exact id
+  exact key hint (hasSplitMultiplicativeReduction_tateCurveAt q hq)
 
 end TauCeti
 

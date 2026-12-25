@@ -79,6 +79,8 @@ group of level `m` is cyclic, so every intermediate field of level `m` is the le
   unity `ω`, the series of level `m` fixed by `ω` are those of level `n`.
 * `TauCeti.puiseuxField.fixingSubgroup_restrict_eq_zpowers_levelKummer`: the automorphisms of
   level `m` fixing level `n` are the powers of `ω`.
+* `TauCeti.puiseuxField.zpowers_levelKummer_eq_top`: a primitive `d`-th root of unity gives a
+  generator of the automorphism group of level `d`.
 * `TauCeti.puiseuxField.eq_restrict_level_of_finrank_eq`: with a primitive `d`-th root of unity in
   `K`, an intermediate field of level `d` of degree `e` is level `e`.
 -/
@@ -396,6 +398,21 @@ theorem fixingSubgroup_restrict_eq_zpowers_levelKummer (h : n ∣ m) {ω : roots
       Subgroup.zpowers (levelKummer K m ω) := by
   have : FiniteDimensional K⸨X⸩ (level K m) := (levelPowerBasis K m).finite
   rw [← fixedField_zpowers_levelKummer h hω, IntermediateField.fixingSubgroup_fixedField]
+
+/-- The Kummer automorphism attached to a primitive `d`-th root of unity generates the automorphism
+group of level `d` over `K⸨X⸩`. -/
+theorem zpowers_levelKummer_eq_top {ζ : rootsOfUnity d K} (hζ : IsPrimitiveRoot (ζ : Kˣ) d) :
+    Subgroup.zpowers (levelKummer K d ζ) = ⊤ := by
+  -- These are the automorphisms fixing level one, which is `K⸨X⸩`.
+  rw [← fixingSubgroup_restrict_eq_zpowers_levelKummer (one_dvd d) (by simpa using hζ), eq_top_iff]
+  intro σ _
+  rw [IntermediateField.mem_fixingSubgroup_iff]
+  intro x hx
+  rw [IntermediateField.mem_restrict, level_one, IntermediateField.mem_bot] at hx
+  obtain ⟨f, hf⟩ := hx
+  have hx' : algebraMap K⸨X⸩ (level K d) f = x :=
+    Subtype.ext ((IntermediateField.coe_algebraMap_apply _ f).trans hf)
+  rw [← hx', σ.commutes]
 
 end FixedField
 

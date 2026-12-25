@@ -12,7 +12,7 @@ public import TauCeti.Analysis.Calculus.FDeriv.PullbackEnd
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Linearization
 public import TauCeti.Geometry.Symplectic.Transport
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
-import TauCeti.Analysis.Calculus.FDeriv.NormalSegment
+import TauCeti.Analysis.Calculus.FDeriv.Normal.Segment
 import TauCeti.Analysis.Calculus.IteratedFDeriv.SliceLimit
 import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 import TauCeti.Topology.UniformSpace.HeineCantor
@@ -69,7 +69,7 @@ tubular map defined on a disk bundle. This file proves:
   including `a = 0`, where its value is `J_N`. It is smooth on the open set
   `TauCeti.normalSegmentDomain Ω` of parameters whose normal segments from `(z, 0)` to `(z, a W)`
   lie in `Ω`. Hadamard's lemma along these segments is stated for any function on `Ω` in
-  `TauCeti.Analysis.Calculus.FDeriv.NormalSegment`
+  `TauCeti.Analysis.Calculus.FDeriv.Normal.Segment`
   (`TauCeti.contDiffOn_integral_fderiv_normalSegmentDomain`,
   `TauCeti.inv_smul_sub_eq_integral_fderiv_of_mem_normalSegmentDomain`, and
   `TauCeti.integral_clm_fderiv_eq_integral_fderiv_of_mem_normalSegmentDomain` to pass a fixed

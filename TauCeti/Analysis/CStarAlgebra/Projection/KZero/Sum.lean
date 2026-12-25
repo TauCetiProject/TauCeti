@@ -133,7 +133,7 @@ theorem map_eq_add_of_orthogonal {φ ψ χ : A →⋆ₙₐ[ℂ] B} (hχ : ∀ a
 /-- Pointwise form of `TauCeti.UnitizationKZero.map_eq_add_of_orthogonal`. -/
 theorem map_apply_eq_add_of_orthogonal {φ ψ χ : A →⋆ₙₐ[ℂ] B} (hχ : ∀ a, χ a = φ a + ψ a)
     (hφψ : ∀ a b, φ a * ψ b = 0) (x : UnitizationKZero ℂ A) : map χ x = map φ x + map ψ x := by
-  rw [map_eq_add_of_orthogonal hχ hφψ, AddMonoidHom.add_apply]
+  rw [map_eq_add_of_orthogonal hχ hφψ, add_apply]
 
 end Orthogonal
 
