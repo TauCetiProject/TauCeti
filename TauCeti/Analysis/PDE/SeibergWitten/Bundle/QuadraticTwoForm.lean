@@ -513,10 +513,10 @@ theorem re_inner_cliffordMul_cliffordMul_I_smul (s : SpinCStructure F E 4) {x : 
   rw [ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti (w + t • u),
     ← alternatingFormEquiv_ιMulti_pair, hι, alternatingFormInner_alternatingFormEquiv,
     real_inner_comm, inner_quadraticTwoForm_eq_re_inner,
-    cliffordRestriction_ιMulti_apply_of_inner_eq_zero s h, _root_.map_smul, _root_.map_smul,
-    map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, map_add,
-    LinearMap.map_smul_of_tower, cliffordMul_cliffordMul, smul_add, inner_add_right, Complex.add_re]
-  simp only [inner_smul_right, inner_smul_right_eq_smul, inner_self_eq_norm_sq_to_K]
+    cliffordRestriction_ιMulti_apply_of_inner_eq_zero s h]
+  simp only [map_smul, map_add, LinearMap.add_apply, LinearMap.smul_apply,
+    LinearMap.map_smul_of_tower, cliffordMul_cliffordMul, smul_add, inner_add_right,
+    Complex.add_re, inner_smul_right, inner_smul_right_eq_smul, inner_self_eq_norm_sq_to_K]
   simp [← Complex.ofReal_pow]
   ring
 

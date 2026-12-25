@@ -68,10 +68,6 @@ local notation "IO(" n ")" =>
 
 local notation "OrthogonalLieAlgebra(" n ")" => GroupLieAlgebra IO(n) EuclideanOrthogonal(n)
 
-/-- The model space of the orthogonal group `unitary (V →L[ℝ] V)`, which is its Lie algebra. -/
-local notation "𝔬(" V ")" => LieSubalgebra.toSubmodule
-  (TauCeti.Lie.lieSubalgebraOfSubgroup (I := 𝓘(ℝ, V →L[ℝ] V)) (unitarySubgroup (V →L[ℝ] V)ˣ))
-
 local notation "IC(" n ")" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel n) (𝓡 1)
 
 namespace TauCeti.SpinCStructure
@@ -107,39 +103,6 @@ variable [IsManifold IB ∞ B] [NormedAddCommGroup F] [NormedSpace ℝ F] [Finit
     (EuclideanSpace ℝ (Fin 1)) 1)
   (cov : CovariantDerivative IB F E) [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
 
-omit [NeZero n] [Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) = Module.finrank ℝ F)] in
-/-- The Lie bracket of the Lie algebra of `O(V)`, read on its model space, is a continuous bilinear
-map, and the curvature of the connection form of a metric connection computed with it vanishes in
-the flat directions of the connection.
-
-This is stated for a general `V` for elaboration performance: at `V = EuclideanSpace ℝ (Fin n)`,
-synthesising the Lie group instance of `O(V)` and checking the bracket identity against
-`CovariantDerivative.mpullback_gaugeCurvature_orthonormalFrameConnectionForm_eq_zero` time out. -/
-private theorem exists_bracket_orthogonal {V : Type*} [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [Fact (Module.finrank ℝ V = Module.finrank ℝ F)]
-    (hcov : cov.IsMetricCompatible) :
-    ∃ β : GroupLieAlgebra (Unitary.model (V →L[ℝ] V)) (unitary (V →L[ℝ] V)) →L[ℝ]
-        GroupLieAlgebra (Unitary.model (V →L[ℝ] V)) (unitary (V →L[ℝ] V)) →L[ℝ]
-          GroupLieAlgebra (Unitary.model (V →L[ℝ] V)) (unitary (V →L[ℝ] V)),
-      (∀ a b, β a b = ⁅a, b⁆) ∧
-      ∀ (t : ∀ y, Fiber ℝ F E V y) (x : B) (a b : TangentSpace IB x),
-        ContMDiffAt IB (IB.prod (Unitary.model (V →L[ℝ] V))) 2
-          (fun y ↦ ManifoldTotalSpace.homeomorph (unitary (V →L[ℝ] V)) (Fiber ℝ F E V)
-            ⟨y, t y⟩) x →
-        cov.curvatureTensor x a b = 0 →
-        mpullback (F := GroupLieAlgebra (Unitary.model (V →L[ℝ] V)) (unitary (V →L[ℝ] V)))
-          IB (IB.prod (Unitary.model (V →L[ℝ] V)))
-          (fun y ↦ ManifoldTotalSpace.homeomorph (unitary (V →L[ℝ] V)) (Fiber ℝ F E V) ⟨y, t y⟩)
-          (gaugeCurvature β (cov.orthonormalFrameConnectionForm V hcov)).val x ![a, b] = 0 := by
-  have : LieGroup (Unitary.model (V →L[ℝ] V)) (minSmoothness ℝ 3) (unitary (V →L[ℝ] V)) := by
-    rw [minSmoothness_of_isRCLikeNormedField]
-    infer_instance
-  have hβ := GroupLieAlgebra.bracketCLM_apply (E := 𝔬(V)) (Unitary.model (V →L[ℝ] V))
-    (unitary (V →L[ℝ] V))
-  exact ⟨GroupLieAlgebra.bracketCLM (E := 𝔬(V)) (Unitary.model (V →L[ℝ] V))
-    (unitary (V →L[ℝ] V)), hβ, fun t x a b ht h ↦
-      cov.mpullback_gaugeCurvature_orthonormalFrameConnectionForm_eq_zero hcov _ hβ ht h⟩
-
 /-- **In a flat direction the curvature of a `Spinᶜ` connection has no rotation part.** If the
 curvature of the metric connection `∇` vanishes on `(a, b)` at `x`, then so does the
 `o(n)`-component of the curvature of the `Spinᶜ` connection form of `∇` and `A'`, pulled back along
@@ -160,7 +123,9 @@ private theorem fst_mpullback_gaugeCurvature_connectionForm_eq_zero (hcov : cov.
         (gaugeCurvature βK (s.connectionForm hs
           (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin n)) hcov) A')).val
         x ![a, b])).1 = 0 := by
-  obtain ⟨β, hβ, hflat⟩ := exists_bracket_orthogonal (V := EuclideanSpace ℝ (Fin n)) cov hcov
+  obtain ⟨β, hβ, hflat⟩ :=
+    cov.exists_bracket_mpullback_gaugeCurvature_orthonormalFrameConnectionForm_eq_zero
+      (EuclideanSpace ℝ (Fin n)) hcov
   have hfun : (fun y ↦ ManifoldTotalSpace.homeomorph EuclideanOrthogonal(n)
       (Fiber ℝ F E (EuclideanSpace ℝ (Fin n))) ⟨y, s.frameFiber y (t y)⟩) =
       fiberwiseMap s.frameFiber ∘

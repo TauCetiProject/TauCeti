@@ -222,6 +222,8 @@ theorem exists_groupLieAlgebraMap_ofCircle_eq {ξ : GroupLieAlgebra IC G}
     (realToOrthogonalProdDetSmooth_ofCircle n hQ) _)
   refine (ContinuousLinearEquiv.eq_symm_apply _).2 ?_
   rw [← realToOrthogonalProdDetGroupLieAlgebraEquiv_def]
+  -- The tangent Lie algebra of `O(n) × U(1)` is definitionally its model space, a product: so
+  -- `Prod.ext` applies, and the zero in `h` is the first component of `(0, v)`.
   exact Prod.ext h rfl
 
 /-- The linear isomorphism `spinᶜ(n) ≃L[ℝ] o(n) × u(1)` is the differential at the identity of

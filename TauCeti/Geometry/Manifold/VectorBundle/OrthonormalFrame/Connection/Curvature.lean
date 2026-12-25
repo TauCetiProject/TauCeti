@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivat
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
 public import TauCeti.Geometry.Manifold.VectorBundle.OrthonormalFrame.Connection.Associated
 import TauCeti.Geometry.Lie.FundamentalVectorField.Orthogonal
+import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
@@ -70,6 +71,8 @@ All in the namespace `CovariantDerivative`:
   orthonormal frame `s`, the curvature of `∇` is the curvature form of `ω` pulled back along `s`.
 * `mpullback_gaugeCurvature_orthonormalFrameConnectionForm_eq_zero`: that pulled back curvature
   form vanishes on every pair of tangent vectors on which the curvature of `∇` does.
+* `exists_bracket_mpullback_gaugeCurvature_orthonormalFrameConnectionForm_eq_zero`: the same, with
+  the Lie bracket supplied, for use at a concrete model fibre `V`.
 
 ## References
 
@@ -284,5 +287,40 @@ theorem mpullback_gaugeCurvature_orthonormalFrameConnectionForm_eq_zero
     ((hY x).mdifferentiableAt (by simp))
   rw [← cov.curvatureTensor_apply x hX hY hτ, h, hτx, LinearIsometryEquiv.symm_apply_apply] at key
   simpa using key.symm
+
+variable (V) in
+/-- **The curvature form of a metric connection vanishes in the flat directions of the
+connection**, with the Lie bracket supplied. The Lie bracket of the Lie algebra of the orthogonal
+group `O(V)`, read on its model space, is a continuous bilinear map `β`, and the curvature form of
+the connection form of `∇` computed with `β`, pulled back along a family `t` of orthonormal frames
+that is `C²` at `x`, vanishes on every pair of tangent vectors on which the curvature of `∇` does.
+
+This is `mpullback_gaugeCurvature_orthonormalFrameConnectionForm_eq_zero` with `β` and its bracket
+identity provided by the lemma. Use it at a concrete `V` such as `EuclideanSpace ℝ (Fin n)`: there,
+synthesising the Lie group instance of `O(V)` and checking the bracket identity against the
+expected type at the call site time out, whereas for a general `V` both are cheap. -/
+theorem exists_bracket_mpullback_gaugeCurvature_orthonormalFrameConnectionForm_eq_zero
+    (hcov : cov.IsMetricCompatible) :
+    ∃ β : GroupLieAlgebra (Unitary.model (V →L[ℝ] V)) (unitary (V →L[ℝ] V)) →L[ℝ]
+        GroupLieAlgebra (Unitary.model (V →L[ℝ] V)) (unitary (V →L[ℝ] V)) →L[ℝ]
+          GroupLieAlgebra (Unitary.model (V →L[ℝ] V)) (unitary (V →L[ℝ] V)),
+      (∀ a b, β a b = ⁅a, b⁆) ∧
+      ∀ (t : ∀ y, Fiber ℝ F E V y) (x : B) (a b : TangentSpace IB x),
+        ContMDiffAt IB (IB.prod (Unitary.model (V →L[ℝ] V))) 2
+          (fun y ↦ ManifoldTotalSpace.homeomorph (unitary (V →L[ℝ] V)) (Fiber ℝ F E V)
+            ⟨y, t y⟩) x →
+        cov.curvatureTensor x a b = 0 →
+        mpullback (F := GroupLieAlgebra (Unitary.model (V →L[ℝ] V)) (unitary (V →L[ℝ] V)))
+          IB (IB.prod (Unitary.model (V →L[ℝ] V)))
+          (fun y ↦ ManifoldTotalSpace.homeomorph (unitary (V →L[ℝ] V)) (Fiber ℝ F E V) ⟨y, t y⟩)
+          (gaugeCurvature β (cov.orthonormalFrameConnectionForm V hcov)).val x ![a, b] = 0 := by
+  have : LieGroup (Unitary.model (V →L[ℝ] V)) (minSmoothness ℝ 3) (unitary (V →L[ℝ] V)) := by
+    rw [minSmoothness_of_isRCLikeNormedField]
+    infer_instance
+  have hβ := GroupLieAlgebra.bracketCLM_apply (E := 𝔬(V)) (Unitary.model (V →L[ℝ] V))
+    (unitary (V →L[ℝ] V))
+  exact ⟨GroupLieAlgebra.bracketCLM (E := 𝔬(V)) (Unitary.model (V →L[ℝ] V))
+    (unitary (V →L[ℝ] V)), hβ, fun t x a b ht h ↦
+      cov.mpullback_gaugeCurvature_orthonormalFrameConnectionForm_eq_zero hcov _ hβ ht h⟩
 
 end CovariantDerivative
