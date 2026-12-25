@@ -265,10 +265,10 @@ theorem IsDyadicOffset.dyadicGridAvg_sum_gridPiece {b : ℤ → ℝ} (hb : IsDya
 at the splitting generation, pointwise. -/
 theorem IsDyadicOffset.dyadicGridAvg_sum_gridPiece_succ_sub {b : ℤ → ℝ}
     (hb : IsDyadicOffset b) (f : ℝ → E) (s : Finset (ℤ × ℤ))
-    (K : ℤ) (j : ℕ) (x : ℝ) :
-    dyadicGridAvg b (K + (j + 1)) (fun y ↦ ∑ i ∈ s, gridPiece b i f y) x -
-      dyadicGridAvg b (K + j) (fun y ↦ ∑ i ∈ s, gridPiece b i f y) x =
-        ∑ i ∈ s with i.1 = K + j, gridPiece b i f x := by
+    (k : ℤ) (x : ℝ) :
+    dyadicGridAvg b (k + 1) (fun y ↦ ∑ i ∈ s, gridPiece b i f y) x -
+      dyadicGridAvg b k (fun y ↦ ∑ i ∈ s, gridPiece b i f y) x =
+        ∑ i ∈ s with i.1 = k, gridPiece b i f x := by
   rw [hb.dyadicGridAvg_sum_gridPiece, hb.dyadicGridAvg_sum_gridPiece,
     ← Finset.sum_sub_distrib, Finset.sum_filter]
   apply Finset.sum_congr rfl

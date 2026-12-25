@@ -188,7 +188,8 @@ theorem IsDyadicOffset.lpDifferences_sum_gridPiece [CompleteSpace E] {b : ℤ �
   have heq : (fun j : Fin N ↦ fun x ↦ ∑ i ∈ s with i.1 = K + j, gridPiece b i f x) =
       fun j : Fin N ↦ dyadicGridAvg b (K + (j + 1)) g - dyadicGridAvg b (K + j) g := by
     funext j x
-    exact (hb.dyadicGridAvg_sum_gridPiece_succ_sub f s K j x).symm
+    simpa only [g, Pi.sub_apply, add_assoc] using
+      (hb.dyadicGridAvg_sum_gridPiece_succ_sub f s (K + j) x).symm
   simpa only [heq, Nat.cast_add, Nat.cast_one] using hd
 
 end TauCeti

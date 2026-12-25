@@ -398,12 +398,14 @@ theorem eLpNorm_sum_units_smul_le_mul_of_rademacherELpNorm_bounds
   rw [rademacherELpNorm_units_smul] at hlower
   exact hlower.trans <| (mul_le_mul_right hupper B).trans_eq (mul_assoc _ _ _).symm
 
-/-- Reusing a sign coordinate does not change the random norm when the coordinate map
-is injective on the nonzero summands. Zero summands may share arbitrary coordinates. -/
-theorem eLpNorm_sum_units_smul_comp_eq {κ : Type*} [Finite κ]
-    (y : ι → E) (φ : ι → κ) (hφ : Set.InjOn φ (Function.support y)) :
-    eLpNorm (fun ε : κ → ℤˣ ↦ ∑ i, ε (φ i) • y i) p (uniformOn Set.univ) =
-      eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ε i • y i) p (uniformOn Set.univ) := by
+/-- Reusing a sign coordinate preserves the Lᵖ seminorm of any observable of the signed
+sum when the coordinate map is injective on the nonzero summands. Zero summands may
+share arbitrary coordinates. -/
+theorem eLpNorm_sum_units_smul_comp_eq {κ V F : Type*} [Finite κ] [AddCommGroup V]
+    [TopologicalSpace F] [ContinuousENorm F] (g : V → F)
+    (y : ι → V) (φ : ι → κ) (hφ : Set.InjOn φ (Function.support y)) :
+    eLpNorm (fun ε : κ → ℤˣ ↦ g (∑ i, ε (φ i) • y i)) p (uniformOn Set.univ) =
+      eLpNorm (fun ε : ι → ℤˣ ↦ g (∑ i, ε i • y i)) p (uniformOn Set.univ) := by
   classical
   let := Fintype.ofFinite κ
   let S := Function.support y
@@ -412,18 +414,18 @@ theorem eLpNorm_sum_units_smul_comp_eq {κ : Type*} [Finite κ]
   have hs (a : ι → ℤˣ) : ∑ i : S, a i • y i = ∑ i, a i • y i := by
     exact Finset.sum_subtype_eq_sum_of_mem Finset.univ (fun _ _ ↦ Finset.mem_univ _)
       (fun i ↦ a i • y i) (fun i _ hi ↦ by simp [Function.notMem_support.mp hi])
-  have h₁ := eLpNorm_sum_units_smul_comp_embedding p e id (fun i : S ↦ y i)
-  have h₂ := eLpNorm_sum_units_smul_comp_embedding p f id (fun i : S ↦ y i)
+  have h₁ := eLpNorm_sum_units_smul_comp_embedding p e g (fun i : S ↦ y i)
+  have h₂ := eLpNorm_sum_units_smul_comp_embedding p f g (fun i : S ↦ y i)
   have hsum₁ (ε : ι → ℤˣ) : (∑ i : S, (ε ∘ e) i • y i) = ∑ i, ε i • y i := hs ε
   have hsum₂ (ε : κ → ℤˣ) : (∑ i : S, (ε ∘ f) i • y i) =
       ∑ i, ε (φ i) • y i := hs (ε ∘ φ)
   convert h₂.trans h₁.symm using 1
   · congr 1
     funext ε
-    exact (hsum₂ ε).symm
+    exact congrArg g (hsum₂ ε).symm
   · congr 1
     funext ε
-    exact (hsum₁ ε).symm
+    exact congrArg g (hsum₁ ε).symm
 
 /-- Grouping a finite family by a map preserves its randomized seminorm if, almost
 everywhere, at most one nonzero summand occurs in each group. This applies to functions
@@ -448,6 +450,6 @@ theorem rademacherELpNorm_sum_fiberwise {κ : Type*} [Fintype κ] [DecidableEq �
     intro i hi
     rw [(Finset.mem_filter.mp hi).2]
   simp_rw [hs]
-  exact eLpNorm_sum_units_smul_comp_eq p _ _ hω
+  exact eLpNorm_sum_units_smul_comp_eq p id _ _ hω
 
 end TauCeti
