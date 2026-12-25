@@ -107,14 +107,13 @@ section Vieta
 /-- Over `F(t₁, …, tₙ)`, the image of the general polynomial under the Vieta isomorphism is
 `∏ⱼ (T - tⱼ)`. -/
 private theorem map_map_vietaEquiv_genericPolynomial :
-    ((genericPolynomial F n).map (vietaEquiv F n : FractionRing (MvPolynomial (Fin n) F) →+*
-      MvPolynomial.symmetricSubfield F (Fin n))).map
+    ((genericPolynomial F n).map (vietaEquiv F n).toRingEquiv).map
         (algebraMap (MvPolynomial.symmetricSubfield F (Fin n)) _) =
       ∏ j : Fin n, (X - C (algebraMap (MvPolynomial (Fin n) F)
         (FractionRing (MvPolynomial (Fin n) F)) (MvPolynomial.X j))) := by
   have hcomp : ((algebraMap (MvPolynomial.symmetricSubfield F (Fin n)) _).comp
-      (vietaEquiv F n : FractionRing (MvPolynomial (Fin n) F) →+*
-      MvPolynomial.symmetricSubfield F (Fin n))).comp (algebraMap _ _) =
+      ((vietaEquiv F n).toRingEquiv : FractionRing (MvPolynomial (Fin n) F) →+*
+        MvPolynomial.symmetricSubfield F (Fin n))).comp (algebraMap _ _) =
       (algebraMap (MvPolynomial (Fin n) F) (FractionRing (MvPolynomial (Fin n) F))).comp
         (MvPolynomial.vietaAlgHom F n : MvPolynomial (Fin n) F →+* MvPolynomial (Fin n) F) :=
     RingHom.ext fun p ↦ by simp [coe_vietaEquiv, vietaFieldHom_algebraMap]
@@ -126,7 +125,8 @@ private theorem map_map_vietaEquiv_genericPolynomial :
 polynomial under the Vieta isomorphism. -/
 private theorem isSplittingField_map_vietaEquiv :
     IsSplittingField (MvPolynomial.symmetricSubfield F (Fin n))
-      (FractionRing (MvPolynomial (Fin n) F)) ((genericPolynomial F n).map (vietaEquiv F n)) := by
+      (FractionRing (MvPolynomial (Fin n) F))
+      ((genericPolynomial F n).map (vietaEquiv F n).toRingEquiv) := by
   rw [isSplittingField_iff_intermediateField]
   refine ⟨?_, IntermediateField.restrictScalars_injective F
     (MvPolynomial.eq_top_of_forall_algebraMap_X_mem fun j ↦ ?_)⟩
@@ -143,7 +143,7 @@ end Vieta
 
 /-- The general polynomial is separable, over every field. -/
 theorem separable_genericPolynomial : (genericPolynomial F n).Separable := by
-  rw [← separable_map (vietaEquiv F n : FractionRing (MvPolynomial (Fin n) F) →+*
+  rw [← separable_map ((vietaEquiv F n).toRingEquiv : FractionRing (MvPolynomial (Fin n) F) →+*
       MvPolynomial.symmetricSubfield F (Fin n)),
     ← separable_map (algebraMap (MvPolynomial.symmetricSubfield F (Fin n))
       (FractionRing (MvPolynomial (Fin n) F))),
@@ -154,10 +154,7 @@ theorem separable_genericPolynomial : (genericPolynomial F n).Separable := by
 theorem finrank_splittingField_genericPolynomial :
     Module.finrank (FractionRing (MvPolynomial (Fin n) F)) (genericPolynomial F n).SplittingField =
       n.factorial := by
-  have : IsSplittingField (MvPolynomial.symmetricSubfield F (Fin n))
-      (FractionRing (MvPolynomial (Fin n) F))
-      ((genericPolynomial F n).map (vietaEquiv F n).toRingEquiv) :=
-    isSplittingField_map_vietaEquiv F n
+  have := isSplittingField_map_vietaEquiv F n
   obtain ⟨τ, hτ⟩ := IsSplittingField.exists_ringEquiv_extend
     (L := (genericPolynomial F n).SplittingField)
     (L' := FractionRing (MvPolynomial (Fin n) F)) (vietaEquiv F n).toRingEquiv
