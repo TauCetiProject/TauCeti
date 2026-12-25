@@ -36,7 +36,9 @@ samples. Along the linear interpolation between the two families of times, the c
 stay ordered and their gaps stay below the cut-offs: the gaps between vertex times are the edges
 of `q`, and the gaps between equally spaced times are the length divided by `m + 1`
 (`TauCeti.combo_mem_cyclicDistanceCutTimes`). Since the broken geodesic is
-`1`-Lipschitz, the interpolated samples lie in the distance cut all along.
+`1`-Lipschitz, the interpolated samples lie in the distance cut all along: at the time `s` each
+edge is at most `(1 - s) d(q_{j - k}, q_{j - k - 1}) + s L / (n + k + 1)`, for `L` the length
+(`TauCeti.Manifold.apply_slideTimes_mem_cyclicDistanceCut`).
 
 ## Main definitions
 
@@ -50,6 +52,7 @@ of `q`, and the gaps between equally spaced times are the length divided by `m +
 
 * `TauCeti.Manifold.sample_cyclicDistanceCutBrokenGeodesic_mem_cyclicDistanceCut`: the equally
   spaced samples of a broken geodesic through a tuple of a distance cut lie in a distance cut.
+* `TauCeti.Manifold.apply_slideTimes_mem_cyclicDistanceCut`: the edges along the slide.
 * `TauCeti.Manifold.coe_cyclicDistanceCutSampleBrokenGeodesicHomotopy_apply_zero`: the slide keeps
   the first vertex.
 * `TauCeti.Manifold.homotopic_cyclicDistanceCutRepeatFirstIterate_sampleBrokenGeodesic`:
@@ -183,6 +186,38 @@ private theorem continuous_slideTimes {n k : ℕ} {δ : Fin (n + 1) → ℝ} (h�
     ((map_continuous (cyclicDistanceCutBrokenGeodesic hr hδ)).comp continuous_snd)).mul
     continuous_const
 
+/-- **The edges along the slide.** While the vertices of `(q₀, …, q₀, q₁, …, qₙ)`, with `q₀`
+repeated `k + 1` times, slide along the closed broken geodesic through `q` to its `n + k + 1`
+equally spaced samples, the edge `j` at the time `s` is at most `(1 - s) δᵥ j + s δₑ j`, for
+cut-offs `δᵥ` bounding the edges `d(q_{j - k}, q_{j - k - 1})` of the vertices and cut-offs `δₑ`
+with `L ≤ (n + k + 1) δₑ j`, for `L = ∑ᵢ d(qᵢ, qᵢ₋₁)` the length. -/
+theorem apply_slideTimes_mem_cyclicDistanceCut {n k : ℕ} {δ : Fin (n + 1) → ℝ}
+    {δᵥ δₑ : Fin (n + k + 1) → ℝ} (hδ : ∀ i, δ i < r) (s : unitInterval)
+    (q : cyclicDistanceCut (X := M) δ)
+    (hv : ∀ j : Fin (n + k + 1),
+      dist (q.val ⟨j - k, by omega⟩) (q.val (⟨j - k, by omega⟩ - 1)) ≤ δᵥ j)
+    (he : ∀ j, ∑ i, dist (q.val i) (q.val (i - 1)) ≤ ((n + k + 1 : ℕ) : ℝ) * δₑ j) :
+    (fun j ↦ (cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath (slideTimes hr hδ s q j)) ∈
+      cyclicDistanceCut fun j ↦ (1 - (s : ℝ)) * δᵥ j + s * δₑ j := by
+  have hlen : ((cyclicDistanceCutBrokenGeodesic hr hδ q).length : ℝ) =
+      ∑ i, dist (q.val i) (q.val (i - 1)) := by
+    rw [cyclicDistanceCutBrokenGeodesic_apply, length_brokenGeodesicLoop, NNReal.coe_sum]
+    simp only [coe_nnDist]
+  -- The vertex times have the edges of `q` as gaps, the equally spaced times have the gap
+  -- `L / (n + k + 1)`, and the geodesic is `1`-Lipschitz.
+  have hvertex : (fun j : Fin (n + k + 1) ↦
+      Fin.partialSum (fun i ↦ nnDist (q.val i) (q.val (i + 1)))
+        (Fin.castSucc ⟨j - k, by omega⟩)) ∈
+        cyclicDistanceCutTimes (cyclicDistanceCutBrokenGeodesic hr hδ q).length δᵥ := by
+    rw [cyclicDistanceCutBrokenGeodesic_apply, length_brokenGeodesicLoop_eq_partialSum]
+    exact partialSum_mem_cyclicDistanceCutTimes (δ := fun i ↦ dist (q.val i) (q.val (i - 1))) hv
+      (mem_cyclicDistanceCut.2 fun _ ↦ le_rfl)
+  have hLip : LipschitzWith 1 (cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath := by
+    rw [cyclicDistanceCutBrokenGeodesic_apply]
+    exact lipschitzWith_brokenGeodesicLoop hr _ _ _
+  exact MooreFreeLoopSpace.apply_mem_cyclicDistanceCut hLip (combo_mem_cyclicDistanceCutTimes
+    hvertex (mul_div_mem_cyclicDistanceCutTimes fun j ↦ hlen.trans_le (he j)) s)
+
 /-- The samples of the broken geodesic through `q` at the times of the slide lie in the distance
 cut. -/
 private theorem slide_mem_cyclicDistanceCut {n k : ℕ} {δ : Fin (n + 1) → ℝ}
@@ -192,18 +227,10 @@ private theorem slide_mem_cyclicDistanceCut {n k : ℕ} {δ : Fin (n + 1) → �
     (q : cyclicDistanceCut (X := M) δ) :
     (fun j ↦ (cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath (slideTimes hr hδ s q j)) ∈
       cyclicDistanceCut δ' := by
-  have hL := length_cyclicDistanceCutBrokenGeodesic_le hr hδ q
-  have hvertex : (fun j : Fin (n + k + 1) ↦
-      Fin.partialSum (fun i ↦ nnDist (q.val i) (q.val (i + 1)))
-        (Fin.castSucc ⟨j - k, by omega⟩)) ∈
-        cyclicDistanceCutTimes (cyclicDistanceCutBrokenGeodesic hr hδ q).length δ' := by
-    rw [cyclicDistanceCutBrokenGeodesic_apply, length_brokenGeodesicLoop_eq_partialSum]
-    exact partialSum_mem_cyclicDistanceCutTimes hδδ' q.property
-  have hLip : LipschitzWith 1 (cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath := by
-    rw [cyclicDistanceCutBrokenGeodesic_apply]
-    exact lipschitzWith_brokenGeodesicLoop hr _ _ _
-  exact MooreFreeLoopSpace.apply_mem_cyclicDistanceCut hLip (combo_mem_cyclicDistanceCutTimes
-    hvertex (mul_div_mem_cyclicDistanceCutTimes fun j ↦ hL.trans (hm j)) s)
+  have h := apply_slideTimes_mem_cyclicDistanceCut hr hδ s q
+    (fun j ↦ (mem_cyclicDistanceCut.1 q.property _).trans (hδδ' j))
+    fun j ↦ (Finset.sum_le_sum fun i _ ↦ mem_cyclicDistanceCut.1 q.property i).trans (hm j)
+  simpa only [← add_mul, sub_add_cancel, one_mul] using h
 
 /-- **Sliding the sampled vertices along the broken geodesics.** For cut-offs `δ i < r` with
 `δ (j - k) ≤ δ' j` and `∑ i, δ i ≤ (n + k + 1) * δ' j` for every `j`, the homotopy of maps from the
