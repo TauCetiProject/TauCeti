@@ -218,29 +218,15 @@ and an s-finite `ν`. -/]
 theorem lintegral_mlconvolution {u v : G → ℝ≥0∞} (hu : AEMeasurable u ν)
     (hv : AEMeasurable v μ) :
     ∫⁻ x, (u ⋆ₘₗ[ν] v) x ∂μ = (∫⁻ y, u y ∂ν) * ∫⁻ x, v x ∂μ := by
-  have hmeas' : AEMeasurable ((fun p : G × G ↦ u p.2) * fun p : G × G ↦ v (p.2⁻¹ * p.1))
-      (μ.prod ν) :=
-    (hu.comp_quasiMeasurePreserving quasiMeasurePreserving_snd).mul
-      (hv.comp_quasiMeasurePreserving (quasiMeasurePreserving_inv_mul_swap μ ν))
-  have hmeas : AEMeasurable (fun p : G × G ↦ u p.2 * v (p.2⁻¹ * p.1)) (μ.prod ν) :=
-    hmeas'.congr (Filter.Eventually.of_forall fun _ => rfl)
-  calc
-    ∫⁻ x, (u ⋆ₘₗ[ν] v) x ∂μ
-        = ∫⁻ x, ∫⁻ y, u y * v (y⁻¹ * x) ∂ν ∂μ := by
-          simp [mlconvolution_def]
-    _ = ∫⁻ y, ∫⁻ x, u y * v (y⁻¹ * x) ∂μ ∂ν := by
-          exact lintegral_lintegral_swap (μ := μ) (ν := ν)
-            (f := fun x y ↦ u y * v (y⁻¹ * x)) hmeas
-    _ = ∫⁻ y, u y * ∫⁻ x, v (y⁻¹ * x) ∂μ ∂ν := by
-          refine lintegral_congr fun y => ?_
-          exact lintegral_const_mul'' (u y)
-            (hv.comp_quasiMeasurePreserving
-              (measurePreserving_mul_left μ y⁻¹).quasiMeasurePreserving)
-    _ = ∫⁻ y, u y * (∫⁻ x, v x ∂μ) ∂ν := by
-          refine lintegral_congr fun y => ?_
-          rw [lintegral_mul_left_eq_self v y⁻¹]
-    _ = (∫⁻ y, u y ∂ν) * ∫⁻ x, v x ∂μ := by
-          rw [lintegral_mul_const'' _ hu]
+  -- The shear `(x, y) ↦ (y, y⁻¹ * x)` turns the double integral into one over a product.
+  have hshear := measurePreserving_prod_inv_mul_swap μ ν
+  have huv : AEMeasurable (fun z : G × G ↦ u z.1 * v z.2) (ν.prod μ) :=
+    (hu.comp_quasiMeasurePreserving quasiMeasurePreserving_fst).mul
+      (hv.comp_quasiMeasurePreserving quasiMeasurePreserving_snd)
+  simp_rw [mlconvolution_def]
+  rw [lintegral_lintegral (f := fun x y ↦ u y * v (y⁻¹ * x))
+    (huv.comp_quasiMeasurePreserving hshear.quasiMeasurePreserving), ← lintegral_prod_mul hu hv]
+  exact hshear.lintegral_comp' huv
 
 /-- The integrand `(x, y) ↦ f y * g (y⁻¹ * x)` of a convolution of almost everywhere strongly
 measurable functions is almost everywhere strongly measurable on `G × G`. -/
