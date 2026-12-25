@@ -99,29 +99,6 @@ theorem norm_partitionGenFun_div_le (q : ℂ) :
 
 /-! ### The logarithm of `P(q) / P(q²)` -/
 
-/-- On the open unit disc the series `∑_{k ≥ 1} qᵏ / (k (1 - q²ᵏ))` is the difference of the
-Lambert series of `log P` at `q` and at `q²`. -/
-private theorem hasSum_pow_div_mul_one_sub_pow_two_mul {q : ℂ} (hq : ‖q‖ < 1) :
-    HasSum (fun k : ℕ ↦ q ^ (k + 1) / ((k + 1) * (1 - q ^ (2 * (k + 1)))))
-      ((∑' k : ℕ, q ^ (k + 1) / ((k + 1) * (1 - q ^ (k + 1)))) -
-        ∑' k : ℕ, (q ^ 2) ^ (k + 1) / ((k + 1) * (1 - (q ^ 2) ^ (k + 1)))) := by
-  have hq2 : ‖q ^ 2‖ < 1 := norm_pow_lt_one hq two_ne_zero
-  convert (summable_norm_pow_div_mul_one_sub_pow hq).of_norm.hasSum.sub
-    (summable_norm_pow_div_mul_one_sub_pow hq2).of_norm.hasSum using 1
-  ext k
-  -- With `w = q ^ (k + 1)`, this is `w / (1 - w²) = w / (1 - w) - w² / (1 - w²)`.
-  have hw : ‖q ^ (k + 1)‖ < 1 := norm_pow_lt_one hq k.succ_ne_zero
-  have hk : (k : ℂ) + 1 ≠ 0 := Nat.cast_add_one_ne_zero k
-  rw [show (q ^ 2) ^ (k + 1) = (q ^ (k + 1)) ^ 2 by ring,
-    show q ^ (2 * (k + 1)) = (q ^ (k + 1)) ^ 2 by ring]
-  generalize q ^ (k + 1) = w at hw ⊢
-  have h1 : 1 - w ≠ 0 := one_sub_ne_zero_of_norm_lt_one hw
-  have h2 : 1 + w ≠ 0 := by
-    simpa [sub_eq_add_neg] using one_sub_ne_zero_of_norm_lt_one (x := -w) (by rwa [norm_neg])
-  rw [show 1 - w ^ 2 = (1 - w) * (1 + w) by ring]
-  field_simp
-  ring
-
 /-- On the open unit disc `P(q) / P(q²)` is the exponential of the series
 `∑_{k ≥ 1} qᵏ / (k (1 - q²ᵏ))`. -/
 theorem partitionGenFun_div_eq_exp_tsum {q : ℂ} (hq : ‖q‖ < 1) :

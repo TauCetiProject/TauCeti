@@ -32,6 +32,8 @@ the series converges absolutely, with sum of norm at most `‖q‖ / (1 - ‖q�
   series with sum `‖q‖ / (1 - ‖q‖)²`.
 * `TauCeti.summable_norm_pow_div_mul_one_sub_pow`: the Lambert series converges absolutely.
 * `TauCeti.norm_tsum_pow_div_mul_one_sub_pow_le`: its sum has norm at most `‖q‖ / (1 - ‖q‖)²`.
+* `TauCeti.hasSum_pow_div_mul_one_sub_pow_two_mul`: `∑_{k ≥ 1} qᵏ / (k (1 - q²ᵏ))` is the
+  difference of the Lambert series at `q` and at `q²`.
 
 ## References
 
@@ -86,6 +88,29 @@ theorem norm_tsum_pow_div_mul_one_sub_pow_le {q : 𝕜} (hq : ‖q‖ < 1) :
     convert (hasSum_geometric_of_lt_one (norm_nonneg q) hq).mul_left (‖q‖ / (1 - ‖q‖)) using 1
     rw [sq, ← div_div, div_eq_mul_inv]
   exact tsum_of_norm_bounded hmaj (norm_pow_div_mul_one_sub_pow_le_geometric hq)
+
+/-- On the open unit disc the series `∑_{k ≥ 1} qᵏ / (k (1 - q²ᵏ))` is the difference of the
+Lambert series `∑_{k ≥ 1} qᵏ / (k (1 - qᵏ))` at `q` and at `q²`. -/
+theorem hasSum_pow_div_mul_one_sub_pow_two_mul {q : 𝕜} (hq : ‖q‖ < 1) :
+    HasSum (fun k : ℕ ↦ q ^ (k + 1) / ((k + 1) * (1 - q ^ (2 * (k + 1)))))
+      ((∑' k : ℕ, q ^ (k + 1) / ((k + 1) * (1 - q ^ (k + 1)))) -
+        ∑' k : ℕ, (q ^ 2) ^ (k + 1) / ((k + 1) * (1 - (q ^ 2) ^ (k + 1)))) := by
+  have hq2 : ‖q ^ 2‖ < 1 := norm_pow_lt_one hq two_ne_zero
+  convert (summable_norm_pow_div_mul_one_sub_pow hq).of_norm.hasSum.sub
+    (summable_norm_pow_div_mul_one_sub_pow hq2).of_norm.hasSum using 1
+  ext k
+  -- With `w = q ^ (k + 1)`, this is `w / (1 - w²) = w / (1 - w) - w² / (1 - w²)`.
+  have hw : ‖q ^ (k + 1)‖ < 1 := norm_pow_lt_one hq k.succ_ne_zero
+  have hk : (k : 𝕜) + 1 ≠ 0 := Nat.cast_add_one_ne_zero k
+  rw [show (q ^ 2) ^ (k + 1) = (q ^ (k + 1)) ^ 2 by ring,
+    show q ^ (2 * (k + 1)) = (q ^ (k + 1)) ^ 2 by ring]
+  generalize q ^ (k + 1) = w at hw ⊢
+  have h1 : 1 - w ≠ 0 := one_sub_ne_zero_of_norm_lt_one hw
+  have h2 : 1 + w ≠ 0 := by
+    simpa [sub_eq_add_neg] using one_sub_ne_zero_of_norm_lt_one (x := -w) (by rwa [norm_neg])
+  rw [show 1 - w ^ 2 = (1 - w) * (1 + w) by ring]
+  field_simp
+  ring
 
 /-- **The logarithm of the Euler product as a Lambert series.** On the open unit disc,
 `∑_{n ≥ 1} -log (1 - qⁿ) = ∑_{k ≥ 1} qᵏ / (k (1 - qᵏ))`. -/
