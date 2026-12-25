@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
 public import Mathlib.RingTheory.Bialgebra.Hom
+import TauCeti.LinearAlgebra.Matrix.TensorProduct
 
 /-!
 # A comodule reconstructed from a multiplicative matrix
@@ -121,21 +122,8 @@ theorem map_comul_map
     (Y.map f).map (Bialgebra.comulAlgHom R T) =
       (Y.map f).map (Algebra.TensorProduct.includeLeft (R := R) (S := R)) *
         (Y.map f).map (Algebra.TensorProduct.includeRight (R := R)) := by
-  rw [map_comul_iff]
-  intro i j
-  have hentry := (map_comul_iff R Y).mp hcomul i j
-  calc
-    Coalgebra.comul (R := R) ((Y.map f) i j) =
-        Algebra.TensorProduct.map f.toAlgHom f.toAlgHom
-          (Coalgebra.comul (R := R) (Y i j)) := by
-      rw [Matrix.map_apply]
-      exact (CoalgHomClass.map_comp_comul_apply f _).symm
-    _ = Algebra.TensorProduct.map f.toAlgHom f.toAlgHom
-          (∑ k, Y i k ⊗ₜ[R] Y k j) := by rw [hentry]
-    _ = ∑ k, (Y.map f) i k ⊗ₜ[R] (Y.map f) k j := by
-      rw [map_sum]
-      refine Finset.sum_congr rfl fun k _ => ?_
-      simp only [Algebra.TensorProduct.map_tmul, Matrix.map_apply, BialgHom.coe_toAlgHom]
+  have h := Matrix.map_tensorMap_comp_comulAlgHom (f : S →ₐ[R] T) hcomul
+  rwa [BialgHom.map_comp_comulAlgHom, AlgHom.coe_comp, ← Matrix.map_map] at h
 
 omit [Fintype ι] in
 /-- A morphism of bialgebras carries the matrix counit condition to the entrywise image of the

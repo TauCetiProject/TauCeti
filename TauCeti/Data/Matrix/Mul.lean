@@ -584,10 +584,7 @@ theorem smul_mul_map_star_mem_range_scalar {R n : Type*} [CommSemiring R] [StarR
     (c • F) * (c • F).map star ∈ Set.range (scalar n) := by
   obtain ⟨d, hd⟩ := hF
   refine ⟨c * star c * d, ?_⟩
-  have hmap : (c • F).map star = star c • F.map star := by
-    ext i j
-    simp
-  rw [hmap, Matrix.smul_mul, Matrix.mul_smul, ← hd, smul_smul]
+  rw [map_smul' star c F star_mul', smul_mul_smul_comm, ← hd]
   ext i j
   simp [scalar_apply, diagonal_apply, mul_assoc]
 

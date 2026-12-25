@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.LinearAlgebra.UnitaryGroup
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
@@ -185,8 +186,8 @@ theorem mul_mul_transpose_mul_map_star_mem_range_scalar {R n : Type*} [CommSemir
     rw [← conjTranspose_transpose, ← transpose_mul, ← star_eq_conjTranspose,
       Unitary.star_mul_self_of_mem hV, transpose_one]
   have hmap : (V * F * Vᵀ).map star = V.map star * F.map star * Vᴴ := by
-    ext i j
-    simp [Matrix.mul_apply]
+    rw [map_star_eq_map_starRingEnd, Matrix.map_mul, Matrix.map_mul, transpose_map,
+      transpose_map_starRingEnd, map_star_eq_map_starRingEnd, map_star_eq_map_starRingEnd]
   calc V * F * Vᵀ * (V * F * Vᵀ).map star = V * (F * F.map star) * Vᴴ := by
         rw [hmap]
         simp only [Matrix.mul_assoc]
