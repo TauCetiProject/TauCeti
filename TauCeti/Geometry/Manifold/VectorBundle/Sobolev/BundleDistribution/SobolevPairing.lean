@@ -100,14 +100,20 @@ private theorem exists_sobolevDualEquiv (s : ℝ) :
     ENNReal.one_lt_two ENNReal.ofNat_ne_top
   refine ⟨((C.besselPotentialSpaceTwoEquivSobolevSpace (-s)).symm.trans e).trans
     ((B.besselPotentialSpaceTwoEquivSobolevSpace s).arrowCongr (.refl ℝ ℝ)), fun φ ψ ↦ ?_⟩
-  have h := he ((C.besselPotentialSpaceTwoEquivSobolevSpace (-s)).symm
-    (C.ofContMDiffSection (-s) ψ)) ((B.besselPotentialSpaceTwoEquivSobolevSpace s).symm
-      (B.ofContMDiffSection s φ)) (BundleTest.ofCompactSpace 𝓘(ℝ, E) F V φ) (ψ := ψ)
-    (ψ.contMDiff.continuous.locallyIntegrableSection 𝓘(ℝ, E)) (by simp) (by simp)
-  have hd := integralDensity_dualDensitySectionEquiv_riemannianDensitySection g (t := φ) (s := ψ)
-    (.inl φ.isClosed_tsupport.isCompact)
-  simp only [dualDensitySectionEquiv_apply_apply] at hd
-  simpa using h.trans (by simpa using hd)
+  -- The duality pairs the two sections to the total integral of the density `g(φ, ψ) dV`.
+  have h : e ((C.besselPotentialSpaceTwoEquivSobolevSpace (-s)).symm
+      (C.ofContMDiffSection (-s) ψ)) ((B.besselPotentialSpaceTwoEquivSobolevSpace s).symm
+        (B.ofContMDiffSection s φ)) =
+      integralDensity (fun x ↦ g.inner x (φ x) (ψ x) • riemannianDensitySection 𝓘(ℝ, E) M x) := by
+    simpa using he _ _ (BundleTest.ofCompactSpace 𝓘(ℝ, E) F V φ) (ψ := ψ)
+      (ψ.contMDiff.continuous.locallyIntegrableSection 𝓘(ℝ, E)) (by simp) (by simp)
+  -- This total integral is the integral for the Riemannian volume.
+  have hd : integralDensity (fun x ↦ g.inner x (φ x) (ψ x) •
+      riemannianDensitySection 𝓘(ℝ, E) M x) =
+        ∫ x, g.inner x (φ x) (ψ x) ∂riemannianVolume 𝓘(ℝ, E) M := by
+    simpa using integralDensity_dualDensitySectionEquiv_riemannianDensitySection g (t := φ)
+      (s := ψ) (.inl φ.isClosed_tsupport.isCompact)
+  simpa using h.trans hd
 
 /-- The `L²` inner product of smooth sections extends to `H^s × H^t` for `0 ≤ s + t`: apply the
 metric duality after the inclusion `H^t ⊆ H^{-s}`. -/

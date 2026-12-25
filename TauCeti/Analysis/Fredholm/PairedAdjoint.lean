@@ -21,9 +21,10 @@ formal adjoint `S' : H^s → H^{s-1}`, with the pairings that extend the `L²` i
 
 Assume that `βY` is anisotropic, `βY y y ≠ 0` for `y ≠ 0`, that `βZ (ι x) x ≠ 0` for `x ≠ 0`, and
 that `S' ∘ S` is Fredholm of index zero. The algebraic consequences, the complement
-`Z = range (S' ∘ S) ⊕ ι (ker S)` and the solvability criterion, are
-`LinearMap.isCompl_range_comp_map_ker_of_index_eq_zero` and
-`LinearMap.mem_range_comp_iff_of_index_eq_zero`. If moreover `Y` is a Banach space and `βY` is
+`Z = range (S' ∘ S) ⊕ ι (ker S)`, the solvability criterion and the algebraic splitting
+`Y = range S ⊕ ker S'`, are `LinearMap.isCompl_range_comp_map_ker_of_index_eq_zero`,
+`LinearMap.mem_range_comp_iff_of_index_eq_zero` and
+`LinearMap.isCompl_range_ker_of_index_eq_zero`. If moreover `Y` is a Banach space and `βY` is
 continuous, then `Y = range S ⊕ ker S'` as a topological direct sum
 (`ContinuousLinearMap.isTopCompl_range_ker_of_index_eq_zero`).
 
@@ -58,15 +59,7 @@ theorem isTopCompl_range_ker_of_index_eq_zero [CompleteSpace Y] {βY : Y →L[�
   -- `S' w = 0` makes `w` pair to zero with `S x`.
   have horth (x : X) {w : Y} (hw : w ∈ S'.ker) : βY w (S x) = 0 := by
     rw [← hadj, ← coe_coe S', LinearMap.mem_ker.1 hw, map_zero, LinearMap.zero_apply]
-  have hc : IsCompl S.range S'.ker := by
-    refine ⟨LinearMap.disjoint_range_ker_of_pairing hadj' hY, Submodule.map_eq_range_iff.1
-      (le_antisymm LinearMap.map_le_range ?_)⟩
-    rintro _ ⟨y, rfl⟩
-    -- `S' y` pairs to zero with `ker S`, so it lies in the range of `S' ∘ S`.
-    obtain ⟨u, hu⟩ := (LinearMap.mem_range_comp_iff_of_index_eq_zero (S := (S : X →ₗ[𝕜] Y))
-      (S' := (S' : Y →ₗ[𝕜] Z)) (z := S' y) hadj' hY hι hi).2 fun x hx ↦ by
-        rw [hadj, ← coe_coe S, LinearMap.mem_ker.1 hx, map_zero]
-    exact ⟨S u, ⟨u, rfl⟩, hu⟩
+  have hc : IsCompl S.range S'.ker := LinearMap.isCompl_range_ker_of_index_eq_zero hadj' hY hι hi
   -- The range of `S` is the annihilator of `ker S'` for `βY`.
   have hrange : (S.range : Set Y) = ⋂ w : S'.ker, {y | βY w y = 0} := by
     ext y

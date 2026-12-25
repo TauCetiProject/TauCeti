@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivat
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Smooth
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.InfinitesimalAction
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
-public import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.HomExtension
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.SobolevCoefficient
 
 /-!
@@ -64,19 +63,78 @@ namespace TauCeti.AssociatedBundle
 
 open Lie
 
-/-- The operator norm on bilinear maps `F × ℝⁿ → F`, the instance that is found by unification.
+/-- The operator norm on bilinear maps `F × E → F`, the instance that is found by unification.
 Instance search does not reach it inside the space of trilinear maps below. -/
-local instance instNormedAddCommGroupCLMCoordinateSpaceCLM {n : ℕ} {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] :
-    NormedAddCommGroup (F →L[ℝ] CoordinateSpace n →L[ℝ] F) :=
+local instance instNormedAddCommGroupBilinearCLM {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] :
+    NormedAddCommGroup (F →L[ℝ] E →L[ℝ] F) :=
   ContinuousLinearMap.toNormedAddCommGroup
 
-/-- The companion of `TauCeti.AssociatedBundle.instNormedAddCommGroupCLMCoordinateSpaceCLM` for
-scalar multiplication. -/
-local instance instNormedSpaceCLMCoordinateSpaceCLM {n : ℕ} {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] :
-    NormedSpace ℝ (F →L[ℝ] CoordinateSpace n →L[ℝ] F) :=
+/-- The companion of `TauCeti.AssociatedBundle.instNormedAddCommGroupBilinearCLM` for scalar
+multiplication. -/
+local instance instNormedSpaceBilinearCLM {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] :
+    NormedSpace ℝ (F →L[ℝ] E →L[ℝ] F) :=
   ContinuousLinearMap.toNormedSpace
+
+section SmoothCoefficient
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
+  {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG ∞ G]
+  {P : M → Type*} [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
+  [FiberBundle G P] [∀ x, MulAction Gᵐᵒᵖ (P x)] [PrincipalBundle G P]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [DistribMulAction G F] [SMulCommClass G ℝ F] [ContinuousSMul G F]
+  [ContMDiffSMul IG 𝓘(ℝ, F) 1 G F]
+
+variable {ι κ η : Type*} [Fintype ι] [Fintype κ] [Fintype η] [T2Space M] [CompactSpace M]
+  [ContMDiffFiberBundle ∞ G P 𝓘(ℝ, E) IG]
+  [ContMDiffSMul IG 𝓘(ℝ, F) ∞ G F]
+  [ContMDiffVectorBundle ∞ F (AssociatedBundle G P F) 𝓘(ℝ, E)]
+  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) 𝓘(ℝ, E)]
+  {Θ : SmoothForm (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P) EG 1}
+  (A : SquareChartPartition ι 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+    (fun x ↦ AssociatedBundle G P F x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
+  (B : SquareChartPartition κ 𝓘(ℝ, E) ((E →L[ℝ] F) →L[ℝ] ℝ)
+    (fun x : M ↦ (TangentSpace 𝓘(ℝ, E) x →L[ℝ] AssociatedBundle G P F x) →L[ℝ]
+      DensityBundle 𝓘(ℝ, E) M x))
+  (C : SquareChartPartition η 𝓘(ℝ, E)
+    ((E →L[ℝ] AdjointModule IG G) →L[ℝ] ℝ)
+    (fun x : M ↦ (TangentSpace 𝓘(ℝ, E) x →L[ℝ] AdjointBundle IG G P x) →L[ℝ]
+      DensityBundle 𝓘(ℝ, E) M x)) {s : ℝ}
+
+/-- **Smooth coefficients.** Let `Θ` and `Θ'` be connection forms on `P` and `a` the smooth one-form
+with values in `ad P` given by the tensorial form `Θ' - Θ`. On smooth sections, the operator
+`d_Θ + a · ` is the covariant derivative induced by `Θ'`, for every finite-dimensional smooth
+representation `F` of `G`. -/
+theorem sobolevCovariantDerivativeAddCLM_ofContMDiffSection_eq
+    (hΘ : PrincipalBundle.IsConnectionForm Θ)
+    {Θ' : SmoothForm (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P) EG 1}
+    (hΘ' : PrincipalBundle.IsConnectionForm Θ')
+    (a : Cₛ^∞⟮𝓘(ℝ, E); E →L[ℝ] AdjointModule IG G,
+      fun x : M ↦ TangentSpace 𝓘(ℝ, E) x →L[ℝ] AdjointBundle IG G P x⟯)
+    (ha : ∀ x X, a x X = PrincipalBundle.adjointBundleForm 𝓘(ℝ, E) (Θ' - Θ) x ![X])
+    (hs : finrank ℝ E < 2 * s) (σ : Cₛ^∞⟮𝓘(ℝ, E); F, AssociatedBundle G P F⟯) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ ⊤
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ' ⊤
+    (covariantDerivative (F := F) Θ).sobolevCovariantDerivativeAddCLM A B C
+        (oneFormAction 𝓘(ℝ, E) IG P F) (le_refl (s + 1)) hs (lt_add_one s).le le_rfl
+        (C.ofContMDiffSection s a) (A.ofContMDiffSection (s + 1) σ) =
+      B.ofContMDiffSection s ((covariantDerivative (F := F) Θ').smoothCovariantDerivative σ) := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ ⊤
+  have := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ' ⊤
+  rw [CovariantDerivative.sobolevCovariantDerivativeAddCLM_ofContMDiffSection]
+  congr 1
+  ext x X
+  simp [ha, covariantDerivative_apply_eq_add_infinitesimalAction hΘ hΘ' σ.mdifferentiableAt]
+
+end SmoothCoefficient
+
+section Splitting
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
@@ -107,30 +165,6 @@ variable {ι κ η : Type*} [Fintype ι] [Fintype κ] [Fintype η] [T2Space M] [
     (fun x : M ↦ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] AdjointBundle IG G P x) →L[ℝ]
       DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)) {s : ℝ}
 
-/-- **Smooth coefficients.** Let `Θ` and `Θ'` be connection forms on `P` and `a` the smooth one-form
-with values in `ad P` given by the tensorial form `Θ' - Θ`. On smooth sections, the operator
-`d_Θ + a · ` is the covariant derivative induced by `Θ'`. -/
-theorem sobolevCovariantDerivativeAddCLM_ofContMDiffSection_eq
-    (hΘ : PrincipalBundle.IsConnectionForm Θ)
-    {Θ' : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod IG) (ManifoldTotalSpace G P) EG 1}
-    (hΘ' : PrincipalBundle.IsConnectionForm Θ')
-    (a : Cₛ^∞⟮I₀; CoordinateSpace n →L[ℝ] AdjointModule IG G,
-      fun x : M ↦ TangentSpace I₀ x →L[ℝ] AdjointBundle IG G P x⟯)
-    (ha : ∀ x X, a x X = PrincipalBundle.adjointBundleForm I₀ (Θ' - Θ) x ![X])
-    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (σ : Cₛ^∞⟮I₀; F, AssociatedBundle G P F⟯) :
-    haveI := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ ⊤
-    haveI := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ' ⊤
-    (covariantDerivative (F := F) Θ).sobolevCovariantDerivativeAddCLM A B C
-        (oneFormAction I₀ IG P F) (le_refl (s + 1)) hs (lt_add_one s).le le_rfl
-        (C.ofContMDiffSection s a) (A.ofContMDiffSection (s + 1) σ) =
-      B.ofContMDiffSection s ((covariantDerivative (F := F) Θ').smoothCovariantDerivative σ) := by
-  have := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ ⊤
-  have := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ' ⊤
-  rw [CovariantDerivative.sobolevCovariantDerivativeAddCLM_ofContMDiffSection]
-  congr 1
-  ext x X
-  simp [ha, covariantDerivative_apply_eq_add_infinitesimalAction hΘ hΘ' σ.mdifferentiableAt]
-
 variable [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
     (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
@@ -156,5 +190,7 @@ theorem isTopCompl_range_ker_sobolevCovariantDerivativeAddCLM
   have := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ ⊤
   exact (isMetricCompatible_covariantDerivative
     hΘ).isTopCompl_range_ker_sobolevCovariantDerivativeAddCLM A B C _ hs a
+
+end Splitting
 
 end TauCeti.AssociatedBundle

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Musical
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
@@ -95,9 +94,9 @@ def transpose (x : M) : (V₁ x →L[ℝ] V₂ x) →L[ℝ] V₂ x →L[ℝ] V�
   have := FiberBundle.t2Space F₂ V₂ x
   LinearMap.toContinuousLinearMap
     { toFun := transposeAux g₁ g₂ x
-      map_add' A B := ContinuousLinearMap.ext fun w ↦ g₁.ext_inner fun v ↦ by
+      map_add' A B := ContinuousLinearMap.ext fun w ↦ g₁.ext_inner_right fun v ↦ by
         simp [inner_transposeAux]
-      map_smul' c A := ContinuousLinearMap.ext fun w ↦ g₁.ext_inner fun v ↦ by
+      map_smul' c A := ContinuousLinearMap.ext fun w ↦ g₁.ext_inner_right fun v ↦ by
         simp [inner_transposeAux] }
 
 private theorem transpose_apply (x : M) (A : V₁ x →L[ℝ] V₂ x) :
@@ -113,7 +112,7 @@ theorem inner_transpose_apply (x : M) (A : V₁ x →L[ℝ] V₂ x) (w : V₂ x)
 /-- The vector `Aᵗ w` is the only one whose inner products are those of `w` with `A v`. -/
 theorem eq_transpose_apply_iff {x : M} {A : V₁ x →L[ℝ] V₂ x} {w : V₂ x} {u : V₁ x} :
     u = g₁.transpose g₂ x A w ↔ ∀ v, g₁.inner x u v = g₂.inner x w (A v) :=
-  ⟨fun h v ↦ by rw [h, inner_transpose_apply], fun h ↦ g₁.ext_inner fun v ↦ by
+  ⟨fun h v ↦ by rw [h, inner_transpose_apply], fun h ↦ g₁.ext_inner_right fun v ↦ by
     rw [h, inner_transpose_apply]⟩
 
 omit [FiniteDimensional ℝ F₁] [∀ x, IsTopologicalAddGroup (V₁ x)]

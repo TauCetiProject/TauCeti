@@ -24,11 +24,12 @@ and `S' ∘ S` has finite-dimensional cokernel and index zero, then
 
 * `Z = range (S' ∘ S) ⊕ ι (ker S)` (`LinearMap.isCompl_range_comp_map_ker_of_index_eq_zero`);
 * `S' ∘ S u = z` is solvable exactly when `βZ z x = 0` for every `x ∈ ker S`
-  (`LinearMap.mem_range_comp_iff_of_index_eq_zero`).
+  (`LinearMap.mem_range_comp_iff_of_index_eq_zero`);
+* `Y = range S ⊕ ker S'` (`LinearMap.isCompl_range_ker_of_index_eq_zero`).
 
 No regularity theory for `S' ∘ S` is used, so the statements apply to operators with rough
-coefficients. The topological splitting `Y = range S ⊕ ker S'` that follows is
-`ContinuousLinearMap.isTopCompl_range_ker_of_index_eq_zero`.
+coefficients. For a continuous pairing `βY` of a Banach space `Y` the last splitting is topological
+(`ContinuousLinearMap.isTopCompl_range_ker_of_index_eq_zero`).
 -/
 
 public section
@@ -98,5 +99,20 @@ theorem mem_range_comp_iff_of_index_eq_zero (hadj : ∀ y x, βZ (S' y) x = βY 
     rwa [map_add, LinearMap.add_apply, comp_apply, pairing_apply_eq_zero_of_mem_ker hadj (S v) hx,
       zero_add] at h
   exact ⟨v, by rw [hx0, map_zero, add_zero]⟩
+
+/-- **The algebraic splitting `Y = range S ⊕ ker S'`.** Under the hypotheses of
+`LinearMap.isCompl_range_comp_map_ker_of_index_eq_zero`, the kernel of `S'` is a complement of the
+range of `S`. -/
+theorem isCompl_range_ker_of_index_eq_zero (hadj : ∀ y x, βZ (S' y) x = βY y (S x))
+    (hY : ∀ y, βY y y = 0 → y = 0) (hι : ∀ x, βZ (ι x) x = 0 → x = 0)
+    [FiniteDimensional 𝕜 (Z ⧸ range (S' ∘ₗ S))] (hi : (S' ∘ₗ S).index = 0) :
+    IsCompl (range S) (ker S') := by
+  refine ⟨disjoint_range_ker_of_pairing hadj hY,
+    Submodule.map_eq_range_iff.1 (le_antisymm map_le_range ?_)⟩
+  rintro _ ⟨y, rfl⟩
+  -- `S' y` pairs to zero with `ker S`, so it lies in the range of `S' ∘ S`.
+  obtain ⟨u, hu⟩ := (mem_range_comp_iff_of_index_eq_zero hadj hY hι hi).2 fun x hx ↦
+    pairing_apply_eq_zero_of_mem_ker hadj y hx
+  exact ⟨S u, ⟨u, rfl⟩, hu⟩
 
 end LinearMap

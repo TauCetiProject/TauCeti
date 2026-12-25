@@ -15,7 +15,7 @@ import TauCeti.Topology.VectorBundle.Trivialization
 
 A `C^n` fibre metric `g` on a vector bundle `V` of finite rank identifies each fibre with its dual,
 `v ↦ g(v, ·)` (`Bundle.ContMDiffRiemannianMetric.isInvertible_inner`). In particular a vector of a
-fibre is determined by its inner products (`Bundle.ContMDiffRiemannianMetric.ext_inner`). The
+fibre is determined by its inner products (`Bundle.ContMDiffRiemannianMetric.ext_inner_right`). The
 metric is data, so this applies to bundles whose fibres carry another norm.
 -/
 
@@ -41,7 +41,7 @@ theorem isInvertible_inner (x : M) : (g.inner x).IsInvertible := by
   exact ContinuousLinearMap.isInvertible_of_pos (g.pos x)
 
 /-- A vector of a fibre is determined by its inner products. -/
-theorem ext_inner {x : M} {v w : V x} (h : ∀ u, g.inner x v u = g.inner x w u) : v = w :=
+theorem ext_inner_right {x : M} {v w : V x} (h : ∀ u, g.inner x v u = g.inner x w u) : v = w :=
   (g.isInvertible_inner x).injective (ContinuousLinearMap.ext h)
 
 end Bundle.ContMDiffRiemannianMetric
