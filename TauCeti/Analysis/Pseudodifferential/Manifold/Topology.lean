@@ -1,0 +1,459 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Pseudodifferential.Manifold.SymbolQuantization
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Topology
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
+import TauCeti.Analysis.Pseudodifferential.Quantization.Continuity
+import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Complete
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
+
+/-!
+# The topology of pseudodifferential operators on a manifold, and continuous quantization
+
+Let `M` be a manifold modelled on `ℝⁿ`, not necessarily compact. A classical pseudodifferential
+operator `P` of order `m` on `M` is properly supported, and its compression
+`u ↦ φ · (P ((ψ u) ∘ e)) ∘ e⁻¹` to a chart `e` of the maximal atlas, by cutoffs `φ` and `ψ` with
+compact supports in the chart target, is the quantization of a classical symbol of order `m`. This
+symbol is unique; it is the **chart compression symbol**
+`OpenPartialHomeomorph.chartCompressionSymbol`, a linear function of `P`.
+
+The classical pseudodifferential operators of order `m` carry the coarsest topology for which all
+chart compression symbols are continuous, in the topology of the classical symbols given by the
+seminorms of the homogeneous terms and of the remainders
+(`TauCeti.classicalPseudodifferentialOperators.instTopologicalSpace`). It is the topology of the
+localized coefficient and remainder seminorms, and makes the operators of order `m` a locally convex
+topological vector space. If `f` and `g` have disjoint supports, then `P ↦ f P g` is continuous
+into the classical pseudodifferential operators of every order `m'`
+(`TauCeti.classicalPseudodifferentialOperators.continuous_mulLeft_comp_comp_mulLeft_of_disjoint`).
+Being defined by compressions with compactly supported cutoffs, the topology does not control the
+supports of the kernels of a family of operators.
+
+## Automatic continuity
+
+The classical symbols form a Fréchet space, and a symbol is determined by its quantization. By the
+closed graph theorem, a linear map from a Fréchet space `A` to the classical pseudodifferential
+operators of order `m` is continuous as soon as `a ↦ (L a) f (x)` is continuous for every smooth
+function `f` and every point `x`
+(`TauCeti.classicalPseudodifferentialOperators.continuous_of_forall_continuous_apply`). For
+instance, the chart quantization `Op_e(a)` depends continuously on the classical symbol `a`
+(`OpenPartialHomeomorph.chartQuantizationCLM`): the symbol of `Op_e(a)` in any other chart depends
+continuously on `a` in every coefficient and remainder seminorm. No estimate of the change of
+coordinates enters beyond the invariance of the class.
+
+## A continuous quantization of principal symbols
+
+On a σ-compact manifold there is a linear map `Q` from the smooth positively homogeneous functions
+of degree `m` on the cotangent bundle to the classical pseudodifferential operators of order `m`
+with `σ_m(Q(s)) = s`: the patched quantization `TauCeti.patchedPrincipalSymbolQuantization` over
+chart cutoffs whose squares sum to `1`. A family `y ↦ Q(s y)` is continuous exactly when the
+readings of the symbols `s y` in all charts, localized by cutoffs, are continuous in the `C^∞`
+seminorms on compact sets of positions times the unit sphere of frequencies. So every such
+continuous family of principal symbols, for instance a homotopy of elliptic symbols, lifts to a
+continuous family of operators `P y = Q(s y) + P₀ - Q(s y₀)` starting at any prescribed operator
+`P₀` with principal symbol `s y₀`.
+
+## Main results
+
+* `TauCeti.classicalPseudodifferentialOperators.continuous_iff`: a family of operators is continuous
+  exactly when all its chart compression symbols are.
+* `TauCeti.classicalPseudodifferentialOperators.continuous_of_forall_continuous_apply`: the
+  automatic continuity of linear maps from Fréchet spaces.
+* `OpenPartialHomeomorph.chartQuantizationCLM`: the chart quantization as a continuous linear map.
+* `TauCeti.classicalPseudodifferentialOperators.continuous_mulLeft_comp`,
+  `TauCeti.classicalPseudodifferentialOperators.continuous_comp_mulLeft`: multiplication by a smooth
+  function on either side is continuous.
+* `TauCeti.classicalPseudodifferentialOperators.continuous_of_forall_apply_eq_finsum`: a locally
+  finite sum of continuous families is continuous; for patched quantizations this is
+  `TauCeti.continuous_patchedQuantization`.
+* `TauCeti.classicalPseudodifferentialOperators.continuous_mulLeft_comp_comp_mulLeft_of_disjoint`:
+  for `f` and `g` with disjoint supports, `P ↦ f P g` is continuous into the classical
+  pseudodifferential operators of every order.
+* `continuous_chartHomogeneousSymbol_classicalPrincipalSymbol` (in the namespace
+  `TauCeti.classicalPseudodifferentialOperators`): the principal symbol depends continuously on the
+  operator.
+* `TauCeti.continuous_patchedPrincipalSymbolQuantization`: the patched quantization `Q(s y)` of a
+  family of principal symbols is continuous when the chart readings of `s y` are.
+* `TauCeti.exists_linearMap_classicalPrincipalSymbolLinearMap_eq_and_continuous_iff`: a linear
+  quantization `Q` with `σ_m(Q(s)) = s` on a σ-compact manifold, for which `y ↦ Q(s y)` is
+  continuous exactly when the chart readings of `s y` are.
+* `TauCeti.exists_continuous_classicalPrincipalSymbolLinearMap_eq`: continuous families of
+  principal symbols lift to continuous families of operators with a prescribed initial value.
+
+## References
+
+* L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, §18.1, Definition
+  18.1.20 and Theorem 18.1.17.
+* R. B. Melrose, *Introduction to Microlocal Analysis*, §5.3.
+* W. Rudin, *Functional Analysis*, 2nd ed., Theorem 2.15 (the closed graph theorem).
+-/
+
+public section
+
+noncomputable section
+
+open Filter Set TauCeti
+open scoped ContDiff Manifold Distributions SchwartzMap Topology
+
+variable {n : ℕ} {m : ℝ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M]
+
+namespace TauCeti
+
+namespace classicalPseudodifferentialOperators
+
+open OpenPartialHomeomorph
+
+/-! ### The topology -/
+
+section Topology
+
+/-- The topology of the classical pseudodifferential operators of order `m`: the coarsest one for
+which the symbols of all compressions to charts of the maximal atlas are continuous, in the topology
+of the coefficient and remainder seminorms of the classical symbols of order `m`. -/
+instance instTopologicalSpace :
+    TopologicalSpace (classicalPseudodifferentialOperators (n := n) (M := M) m) :=
+  ⨅ (e : OpenPartialHomeomorph M (CoordinateSpace n))
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)),
+    .induced (e.chartCompressionSymbol he φ ψ) inferInstance
+
+instance instIsTopologicalAddGroup :
+    IsTopologicalAddGroup (classicalPseudodifferentialOperators (n := n) (M := M) m) :=
+  isTopologicalAddGroup_iInf fun e ↦ isTopologicalAddGroup_iInf fun he ↦
+    isTopologicalAddGroup_iInf fun φ ↦ isTopologicalAddGroup_iInf fun ψ ↦
+      isTopologicalAddGroup_induced (e.chartCompressionSymbol he φ ψ)
+
+/-- Addition is continuous. This is stated separately from `instIsTopologicalAddGroup`, whose
+addition comes from the additive group structure of the linear maps: instance search does not
+identify it with the addition of a submodule. -/
+instance instContinuousAdd :
+    ContinuousAdd (classicalPseudodifferentialOperators (n := n) (M := M) m) :=
+  continuousAdd_iInf fun e ↦ continuousAdd_iInf fun he ↦ continuousAdd_iInf fun φ ↦
+    continuousAdd_iInf fun ψ ↦ continuousAdd_induced (e.chartCompressionSymbol he φ ψ)
+
+instance instContinuousSMul :
+    ContinuousSMul ℂ (classicalPseudodifferentialOperators (n := n) (M := M) m) :=
+  continuousSMul_iInf fun e ↦ continuousSMul_iInf fun he ↦ continuousSMul_iInf fun φ ↦
+    continuousSMul_iInf fun ψ ↦ continuousSMul_induced (e.chartCompressionSymbol he φ ψ)
+
+instance instLocallyConvexSpace :
+    LocallyConvexSpace ℝ (classicalPseudodifferentialOperators (n := n) (M := M) m) :=
+  .iInf fun e ↦ .iInf fun he ↦ .iInf fun φ ↦ .iInf fun ψ ↦
+    .induced ((e.chartCompressionSymbol he φ ψ).restrictScalars ℝ)
+
+variable {X : Type*} [TopologicalSpace X]
+
+/-- **Continuous families of pseudodifferential operators.** A family of classical
+pseudodifferential operators of order `m` is continuous exactly when the symbols of all its chart
+compressions are continuous families of classical symbols. -/
+theorem continuous_iff {P : X → classicalPseudodifferentialOperators (n := n) (M := M) m} :
+    Continuous P ↔ ∀ (e : OpenPartialHomeomorph M (CoordinateSpace n))
+      (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+      (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)),
+      Continuous fun y ↦ e.chartCompressionSymbol he φ ψ (P y) := by
+  simp only [continuous_iInf_rng, continuous_induced_rng, Function.comp_def]
+
+/-- The symbol of a chart compression depends continuously on the operator. -/
+theorem continuous_chartCompressionSymbol {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
+    Continuous (e.chartCompressionSymbol (m := m) he φ ψ) :=
+  continuous_iff.1 continuous_id e he φ ψ
+
+end Topology
+
+/-! ### Automatic continuity of linear maps from Fréchet spaces -/
+
+/-- **Automatic continuity.** Let `L` be a linear map from a Fréchet space `A`, or more generally a
+complete metrizable topological vector space, to the classical pseudodifferential operators of order
+`m`. If `a ↦ (L a) f (x)` is continuous for every smooth function `f` and every point `x`, then `L`
+is continuous: the symbol of `L a` in every chart depends continuously on `a` in every coefficient
+and remainder seminorm. This is the closed graph theorem, since the classical symbols form a Fréchet
+space and a symbol is determined by the values of its quantization. -/
+theorem continuous_of_forall_continuous_apply {A : Type*} [AddCommGroup A] [Module ℂ A]
+    [UniformSpace A] [IsUniformAddGroup A] [CompleteSpace A] [(𝓝 (0 : A)).IsCountablyGenerated]
+    [T0Space A] [ContinuousSMul ℂ A]
+    (L : A →ₗ[ℂ] classicalPseudodifferentialOperators (n := n) (M := M) m)
+    (hL : ∀ f x, Continuous fun a ↦ (L a).val f x) : Continuous L := by
+  refine continuous_iff.2 fun e he φ ψ ↦ ?_
+  refine ((e.chartCompressionSymbol he φ ψ).comp L)
+    |>.continuous_of_seq_closed_graph_of_hasZeroSequenceOfUnits fun a a₀ b ha hb ↦ ?_
+  -- The quantization of the limit `b` of the symbols is the compression of `L a₀`.
+  refine ((chartCompressionSymbol_eq_iff he φ ψ).2 fun u x ↦ ?_).symm
+  have hq : Continuous fun a : ClassicalSymbol n ℂ ℂ m ↦
+      quantizeSchwartzValue a.toSymbol.coefficient u x :=
+    (Symbol.continuous_quantizeSchwartzValue_apply u x).comp ClassicalSymbol.continuous_toSymbol
+  refine tendsto_nhds_unique ((hq.tendsto b).comp hb) ?_
+  simp only [Function.comp_def, LinearMap.comp_apply, quantizeSchwartzValue_chartCompressionSymbol,
+    complexChartCompression_apply]
+  exact (((hL _ _).const_smul (φ x)).tendsto a₀).comp ha
+
+/-! ### Continuity of the operations -/
+
+section Operations
+
+variable {X : Type*} [TopologicalSpace X]
+
+/-- Multiplication on the left by a smooth function, `P ↦ g P`, is continuous. -/
+theorem continuous_mulLeft_comp (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    Continuous fun P : classicalPseudodifferentialOperators (n := n) (M := M) m ↦
+      (⟨_, mulLeft_comp_mem_classicalPseudodifferentialOperators P.property g⟩ :
+        classicalPseudodifferentialOperators (n := n) (M := M) m) :=
+  continuous_iff.2 fun e he φ ψ ↦ by
+    simp only [chartCompressionSymbol_mulLeft_comp]
+    have h₁ := continuous_chartCompressionSymbol (m := m) he
+      (chartPartCutoff he g Complex.reCLM φ) ψ
+    have h₂ := continuous_chartCompressionSymbol (m := m) he
+      (chartPartCutoff he g Complex.imCLM φ) ψ
+    fun_prop
+
+/-- Multiplication on the right by a smooth function, `P ↦ P g`, is continuous. -/
+theorem continuous_comp_mulLeft (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    Continuous fun P : classicalPseudodifferentialOperators (n := n) (M := M) m ↦
+      (⟨_, comp_mulLeft_mem_classicalPseudodifferentialOperators P.property g⟩ :
+        classicalPseudodifferentialOperators (n := n) (M := M) m) :=
+  continuous_iff.2 fun e he φ ψ ↦ by
+    simp only [chartCompressionSymbol_comp_mulLeft]
+    have h₁ := continuous_chartCompressionSymbol (m := m) he
+      φ (chartPartCutoff he g Complex.reCLM ψ)
+    have h₂ := continuous_chartCompressionSymbol (m := m) he
+      φ (chartPartCutoff he g Complex.imCLM ψ)
+    fun_prop
+
+/-- **Locally finite sums of continuous families.** Let `Pᵢ(y)` be classical pseudodifferential
+operators of order `m` with outputs supported in the sets `Sᵢ` of a locally finite family, depending
+continuously on `y`. If `Q(y)` is a classical pseudodifferential operator of order `m` with
+`Q(y) = ∑ᵢ Pᵢ(y)`, then `Q(y)` depends continuously on `y`: a chart compression only sees finitely
+many terms. -/
+theorem continuous_of_forall_apply_eq_finsum {ι : Type*} {S : ι → Set M} (hS : LocallyFinite S)
+    {P : X → ι → classicalPseudodifferentialOperators (n := n) (M := M) m}
+    (hsupp : ∀ y i f, tsupport ((P y i).val f) ⊆ S i) (hP : ∀ i, Continuous fun y ↦ P y i)
+    {Q : X → classicalPseudodifferentialOperators (n := n) (M := M) m}
+    (hQ : ∀ y f x, (Q y).val f x = ∑ᶠ i, (P y i).val f x) : Continuous Q := by
+  refine continuous_iff.2 fun e he φ ψ ↦ ?_
+  have hK := e.isCompact_symm_image_tsupport φ
+  have h (y : X) : e.chartCompressionSymbol he φ ψ (Q y) =
+      ∑ i ∈ (hS.finite_nonempty_inter_compact hK).toFinset,
+        e.chartCompressionSymbol he φ ψ (P y i) := by
+    rw [← map_sum]
+    refine chartCompressionSymbol_congr he φ ψ fun f x hx ↦ ?_
+    rw [hQ, finsum_eq_sum_of_support_subset _ fun i hi ↦
+      (hS.finite_nonempty_inter_compact hK).mem_toFinset.2
+        ⟨x, hsupp y i f (subset_tsupport _ hi), hx⟩]
+    simp
+  simp only [h]
+  exact continuous_finsetSum _ fun i _ ↦ (continuous_chartCompressionSymbol he φ ψ).comp (hP i)
+
+/-- **Off-diagonal pieces are continuous in every order.** If the smooth functions `f` and `g` have
+disjoint supports, then `P ↦ f P g` is continuous from the classical pseudodifferential operators of
+order `m` to those of any order `m'`. -/
+theorem continuous_mulLeft_comp_comp_mulLeft_of_disjoint
+    {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hfg : Disjoint (tsupport f) (tsupport g))
+    (m' : ℝ) :
+    Continuous fun P : classicalPseudodifferentialOperators (n := n) (M := M) m ↦
+      (⟨_, smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators m'
+        (mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators P.property hfg)⟩ :
+        classicalPseudodifferentialOperators (n := n) (M := M) m') := by
+  refine continuous_iff.2 fun e he φ ψ ↦ ?_
+  have hsm (P : classicalPseudodifferentialOperators (n := n) (M := M) m) :=
+    mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators P.property hfg
+  -- The chart symbols of `f P g` in the operators of order `m` are continuous and smoothing.
+  refine ClassicalSymbol.continuous_of_isSmoothing_of_coefficient_eq
+    ((continuous_chartCompressionSymbol he φ ψ).comp
+      ((continuous_mulLeft_comp f).comp (continuous_comp_mulLeft g)))
+    (fun P ↦ isSmoothing_of_eq_complexChartCompression (hsm P) he
+      (quantizeSchwartzValue_chartCompressionSymbol he φ ψ _)) fun P ↦ ?_
+  refine Symbol.coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u _ ↦ funext fun x ↦ ?_
+  simp only [Function.comp_apply, quantizeSchwartzValue_chartCompressionSymbol]
+
+/-- **The principal symbol depends continuously on the operator**: every chart reading of
+`σ_m(P)`, localized by a cutoff `θ`, is a continuous function of `P` with values in the homogeneous
+symbols of degree `m`. -/
+theorem continuous_chartHomogeneousSymbol_classicalPrincipalSymbol
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
+    Continuous fun P : classicalPseudodifferentialOperators (n := n) (M := M) m ↦
+      e.chartHomogeneousSymbol he θ (classicalPrincipalSymbolLinearMap n M m P).property := by
+  -- The reading is the principal symbol of the compression by `θ` and a cutoff equal to `1` on the
+  -- support of `θ`.
+  obtain ⟨θ', hθ', -⟩ := TestFunction.exists_eventually_eq_one (Ω := ⟨e.target, e.open_target⟩)
+    (n := ⊤) θ.hasCompactSupport.isCompact θ.tsupport_subset
+  refine (ClassicalSymbol.continuous_principal.comp
+    (continuous_chartCompressionSymbol he θ θ')).congr fun P ↦
+      HomogeneousSymbol.ext <| funext fun ⟨y, η⟩ ↦ ?_
+  rw [chartHomogeneousSymbol_coefficient, chartCotangentSymbol_apply, Function.comp_apply,
+    coe_classicalPrincipalSymbolLinearMap_apply]
+  by_cases hy : θ y = 0
+  · -- The compression vanishes at `y`, and with it its symbol and principal symbol.
+    obtain ⟨C, hC⟩ := (e.chartCompressionSymbol he θ θ' P).toSymbol.exists_norm_coefficient_le {y}
+      isCompact_singleton
+    rw [ClassicalSymbol.coefficient_principal_eq_zero_of_forall _
+      (eq_zero_of_forall_quantizeSchwartzValue_eq_zero
+        (Symbol.continuous_coefficient_slice _ y) (hC y rfl) fun u _ ↦ by simp [hy]),
+      hy, Complex.ofReal_zero, zero_mul]
+    exact (zero_smul ℂ _).symm
+  · have hyt : y ∈ tsupport θ := subset_tsupport _ hy
+    have h := coefficient_principal_eq_classicalPrincipalSymbol P.property he θ θ'
+      (quantizeSchwartzValue_chartCompressionSymbol he θ θ' P)
+      (e.map_target (θ.tsupport_subset hyt)) η
+    rwa [e.right_inv (θ.tsupport_subset hyt), hθ'.self_of_nhdsSet y hyt, mul_one] at h
+
+end Operations
+
+end classicalPseudodifferentialOperators
+
+end TauCeti
+
+/-! ### Chart quantizations and patched quantizations -/
+
+open TauCeti
+
+/-- The chart quantization `a ↦ Op_e(a)`, localized by cutoffs `φ` and `ψ`, as a continuous linear
+map from the classical symbols of order `m` to the classical pseudodifferential operators of order
+`m`. In every other chart, the symbol of `Op_e(a)` depends continuously on `a` in all coefficient
+and remainder seminorms. -/
+def OpenPartialHomeomorph.chartQuantizationCLM {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
+    ClassicalSymbol n ℂ ℂ m →L[ℂ] classicalPseudodifferentialOperators (n := n) (M := M) m :=
+  let L : ClassicalSymbol n ℂ ℂ m →ₗ[ℂ] classicalPseudodifferentialOperators (n := n) (M := M) m :=
+    { toFun a := ⟨e.chartQuantization he φ ψ a,
+        e.chartQuantization_mem_classicalPseudodifferentialOperators he φ ψ a⟩
+      map_add' a b := Subtype.ext (e.chartQuantization_add he φ ψ a b)
+      map_smul' c a := Subtype.ext (e.chartQuantization_smul he φ ψ c a) }
+  { L with
+    cont := by
+      refine classicalPseudodifferentialOperators.continuous_of_forall_continuous_apply L
+        fun f p ↦ ?_
+      by_cases hp : p ∈ e.source
+      · simp only [L, LinearMap.coe_mk, AddHom.coe_mk, e.chartQuantization_apply_of_mem he φ ψ _ f
+          (cutoffPushforwardSchwartz_apply he ψ f) hp]
+        exact ((Symbol.continuous_quantizeSchwartzValue_apply _ _).comp
+          ClassicalSymbol.continuous_toSymbol).const_smul (φ (e p))
+      · simpa only [L, LinearMap.coe_mk, AddHom.coe_mk,
+          e.chartQuantization_apply_of_notMem he φ ψ _ f hp] using continuous_const }
+
+@[simp]
+theorem OpenPartialHomeomorph.coe_chartQuantizationCLM_apply
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (a : ClassicalSymbol n ℂ ℂ m) :
+    (e.chartQuantizationCLM he φ ψ a : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) = e.chartQuantization he φ ψ a :=
+  (rfl)
+
+/-- **Patched quantizations depend continuously on the symbols.** If the classical symbols `aᵢ(y)`
+of order `m` depend continuously on `y`, for every `i`, then so does their patched quantization
+`∑ᵢ (φᵢ · Op(aᵢ(y)) (ψᵢ · (· ∘ eᵢ⁻¹))) ∘ eᵢ`, a properly supported operator on a manifold which need
+not be compact. -/
+theorem TauCeti.continuous_patchedQuantization {ι X : Type*} [TopologicalSpace X]
+    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ ψ : (i : ι) → 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
+    (hS : LocallyFinite fun i ↦ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i)))
+    {a : X → ι → ClassicalSymbol n ℂ ℂ m} (ha : ∀ i, Continuous fun y ↦ a y i) :
+    Continuous fun y ↦ (⟨patchedQuantization he φ ψ (a y) hS,
+      patchedQuantization_mem_classicalPseudodifferentialOperators he φ ψ (a y) hS⟩ :
+        classicalPseudodifferentialOperators (n := n) (M := M) m) := by
+  have hsupp (y : X) (i : ι) (f) : tsupport (((e i).chartQuantizationCLM (he i) (φ i) (ψ i)
+      (a y i)).val f) ⊆ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i)) :=
+    ((e i).tsupport_chartQuantization_subset (he i) _ _ _ f).trans (image_mono subset_union_left)
+  exact classicalPseudodifferentialOperators.continuous_of_forall_apply_eq_finsum hS hsupp
+    (fun i ↦ ((e i).chartQuantizationCLM (he i) (φ i) (ψ i)).continuous.comp (ha i))
+    fun y f x ↦ patchedQuantization_apply he φ ψ (a y) hS f x
+
+namespace TauCeti
+
+/-! ### Continuity of the quantization of principal symbols -/
+
+section Quantization
+
+variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] {X : Type*} [TopologicalSpace X]
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- **The patched quantization of principal symbols is continuous.** If the readings of the
+principal symbols `s y` in the charts `eᵢ`, cut off by `θᵢ`, depend continuously on `y` as
+homogeneous symbols, that is, in the `C^∞` seminorms on compact sets of positions times the unit
+sphere of frequencies, then the operators `Q(s y) = ∑ᵢ χᵢ Op(aᵢ(y)) χᵢ` depend continuously on
+`y`. -/
+theorem continuous_patchedPrincipalSymbolQuantization {ι : Type*}
+    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (χ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
+    (hS : LocallyFinite fun i ↦ (e i).symm '' tsupport (χ i))
+    (χ₀ : FrequencyCutoff (CoordinateSpace n)) {s : X → homogeneousCotangentSymbols n M m}
+    (hs : ∀ i, Continuous fun y ↦ (e i).chartHomogeneousSymbol (he i) (θ i) (s y).property) :
+    Continuous fun y ↦ patchedPrincipalSymbolQuantization m he χ θ hS χ₀ (s y) :=
+  (continuous_patchedQuantization he χ χ (by simpa only [union_self] using hS)
+    fun i ↦ (ClassicalSymbol.continuous_ofHomogeneous χ₀).comp (hs i)).congr fun y ↦
+      Subtype.ext (coe_patchedPrincipalSymbolQuantization_apply he χ θ hS χ₀ (s y)).symm
+
+variable (n M m) in
+/-- **A continuous linear quantization of principal symbols by properly supported operators.** On a
+σ-compact manifold, which need not be compact, there is a linear map `Q` from the smooth positively
+homogeneous functions of degree `m` on the cotangent bundle to the classical pseudodifferential
+operators of order `m` that inverts the principal symbol map, `σ_m(Q(s)) = s`, and is continuous
+with continuous inverse: a family `y ↦ Q(s y)` is continuous, in all localized coefficient and
+remainder seminorms, exactly when the readings of `s y` in all charts, localized by cutoffs, are
+continuous families of homogeneous symbols, in the `C^∞` seminorms on compact sets of positions
+times the unit sphere of frequencies. -/
+theorem exists_linearMap_classicalPrincipalSymbolLinearMap_eq_and_continuous_iff
+    [SigmaCompactSpace M] :
+    ∃ Q : homogeneousCotangentSymbols n M m →ₗ[ℂ]
+        classicalPseudodifferentialOperators (n := n) (M := M) m,
+      (∀ s, classicalPrincipalSymbolLinearMap n M m (Q s) = s) ∧
+      ∀ {X : Type*} [TopologicalSpace X] {s : X → homogeneousCotangentSymbols n M m},
+        Continuous (fun y ↦ Q (s y)) ↔
+          ∀ (e : OpenPartialHomeomorph M (CoordinateSpace n))
+            (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+            (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)),
+            Continuous fun y ↦ e.chartHomogeneousSymbol he θ (s y).property := by
+  obtain ⟨ι, e, he, χ, θ, hS, hθ, hsq⟩ :=
+    exists_locallyFinite_finsum_sq_cutoffPullback_eq_one_and_eq_one_on_tsupport
+      (CoordinateSpace n) M
+  have hQ := classicalPrincipalSymbolLinearMap_patchedPrincipalSymbolQuantization (m := m) he χ θ
+    hS default hθ hsq
+  refine ⟨patchedPrincipalSymbolQuantization m he χ θ hS default, hQ, fun {X _ s} ↦
+    ⟨fun h e he θ ↦ ?_, fun h ↦ continuous_patchedPrincipalSymbolQuantization he χ θ hS default
+      fun i ↦ h _ (he i) (θ i)⟩⟩
+  -- Conversely, the principal symbol depends continuously on the operator.
+  refine ((open classicalPseudodifferentialOperators in
+    continuous_chartHomogeneousSymbol_classicalPrincipalSymbol he θ).comp h).congr fun y ↦ ?_
+  simp only [Function.comp_apply, hQ]
+
+/-- **Continuous lifts of families of principal symbols, with a prescribed initial value.** On a
+σ-compact manifold, let `y ↦ s y` be a family of smooth positively homogeneous functions of degree
+`m` on the cotangent bundle whose readings in all charts, localized by cutoffs, depend continuously
+on `y`, for instance a homotopy of principal symbols. Every classical pseudodifferential operator
+`P₀` of order `m` with principal symbol `s y₀` extends to a continuous family of classical
+pseudodifferential operators `P y` of order `m` with principal symbols `s y` and `P y₀ = P₀`. It is
+`P y = Q(s y) + P₀ - Q(s y₀)` for the continuous linear quantization `Q` of
+`TauCeti.exists_linearMap_classicalPrincipalSymbolLinearMap_eq_and_continuous_iff`. -/
+theorem exists_continuous_classicalPrincipalSymbolLinearMap_eq [SigmaCompactSpace M]
+    {s : X → homogeneousCotangentSymbols n M m}
+    (hs : ∀ (e : OpenPartialHomeomorph M (CoordinateSpace n))
+      (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+      (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)),
+      Continuous fun y ↦ e.chartHomogeneousSymbol he θ (s y).property)
+    {y₀ : X} {P₀ : classicalPseudodifferentialOperators (n := n) (M := M) m}
+    (hP₀ : classicalPrincipalSymbolLinearMap n M m P₀ = s y₀) :
+    ∃ P : X → classicalPseudodifferentialOperators (n := n) (M := M) m, Continuous P ∧
+      (∀ y, classicalPrincipalSymbolLinearMap n M m (P y) = s y) ∧ P y₀ = P₀ := by
+  obtain ⟨Q, hQ, hQc⟩ :=
+    exists_linearMap_classicalPrincipalSymbolLinearMap_eq_and_continuous_iff n m M
+  have hQs : Continuous fun y ↦ Q (s y) := hQc.2 hs
+  refine ⟨fun y ↦ Q (s y) + (P₀ + (-1 : ℂ) • Q (s y₀)), hQs.add continuous_const, fun y ↦ ?_, ?_⟩
+  · simp only [map_add, map_smul, hQ, hP₀]
+    module
+  · module
+
+end Quantization
+
+end TauCeti

@@ -36,10 +36,11 @@ powers of `A` are invariant. In the namespace `CovariantDerivative`:
   (`isEquivariant_posPow_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian`).
 
 These are the invariant powers `L^{1/2}` and `L^{-σ}` used to change the order of an equivariant
-elliptic operator while keeping it equivariant. Haar averaging over a compact Lie group produces
-smooth invariant connections
-(`TauCeti.LinearBundleAction.exists_contMDiffCovariantDerivative_smul_section`), not necessarily
-metric or complex linear.
+elliptic operator while keeping it equivariant. For a compact Lie group acting smoothly and
+complex linearly on `E` and preserving its Hermitian metric, Haar averaging produces a smooth
+invariant connection which is metric and complex linear
+(`exists_contMDiffCovariantDerivative_isMetricCompatible_and_I_smul_and_smul_section`, in the
+namespace `TauCeti.LinearBundleAction`).
 
 ## References
 

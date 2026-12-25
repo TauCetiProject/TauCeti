@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Submodule.Pointwise
 public import TauCeti.Algebra.Module.ZLattice.Determinant
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Trivial
 
 /-!
 # Scaling a lattice
@@ -223,9 +224,7 @@ theorem covolume_smul {c : ℝ} (μ : Measure E := by volume_tac) [μ.IsAddHaarM
       rw [hE, pow_zero, one_mul, Subsingleton.elim L 0]
     · have : Nontrivial E := Module.nontrivial_of_finrank_pos hE
       have h : IsAddFundamentalDomain (⊥ : Submodule ℤ E) (Set.univ : Set E) μ :=
-        { nullMeasurableSet := .univ
-          ae_covers := .of_forall fun x ↦ ⟨0, Set.mem_univ _⟩
-          aedisjoint := fun g g' hgg' ↦ (hgg' (Subsingleton.elim g g')).elim }
+        .univ_of_subsingleton μ
       have : VAddInvariantMeasure (⊥ : Submodule ℤ E) E μ :=
         (inferInstance : VAddInvariantMeasure (⊥ : Submodule ℤ E).toAddSubgroup E μ)
       rw [zero_pow hE.ne', zero_mul, zero_eq_bot, covolume, h.covolume_eq_volume,

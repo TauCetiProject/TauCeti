@@ -13,7 +13,7 @@ import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.ZMod
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.MvPolynomial.Eval
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.NewtonIdentities
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Generic

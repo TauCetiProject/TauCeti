@@ -21,7 +21,8 @@ decreasing filtration `Fᵃ V`, the sum of the `Vₙ` with `n ≥ a`.
   for every representation.
 * Both converses hold, and it is enough to test the regular representation `H`. If `H` is
   projective over `R`, for instance if `R` is a field, it is also enough to test the finite
-  representations.
+  representations. More generally this holds if `H` is flat and each of its elements lies in a
+  finite subcomodule.
 
 The reason is that for `v` of weight `n`, the coefficient of `tʲ` in `l(t) g l(t)⁻¹ · v` is the
 component of `g · v` of weight `n + j`. The parabolic is the locus where the coefficients with
@@ -34,6 +35,9 @@ component of `g · v` of weight `n + j`. The parabolic is the locus where the co
 * `BialgHom.mapsTo_baseChange_weightFiltration_of_mem_parabolic` and
   `BialgHom.mapsTo_baseChange_cocharacterWeightSpace_of_mem_levi`: preservation on every
   representation.
+* `BialgHom.map_endOfPoint_baseChange_weightFiltration_of_mem_parabolic` and
+  `BialgHom.map_endOfPoint_baseChange_cocharacterWeightSpace_of_mem_levi`: these points map the
+  submodules onto themselves.
 * `BialgHom.map_weightFiltration_basePointsRepresentation_of_mem_parabolic`: a rational point of the
   parabolic maps each step of the filtration onto itself.
 * `BialgHom.baseChange_cocharacterWeightProj_endOfPoint_of_mem_unipotent`: the dynamic unipotent
@@ -46,7 +50,8 @@ component of `g · v` of weight `n + j`. The parabolic is the locus where the co
   regular representation.
 * `BialgHom.mem_parabolic_iff_mapsTo_baseChange_weightFiltration` and
   `BialgHom.mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace`: detection on finite
-  representations.
+  representations. The versions with the suffix `_of_exists_mem` assume that `H` is flat and that
+  each of its elements lies in a finite subcomodule.
 
 ## References
 
@@ -159,6 +164,24 @@ theorem mapsTo_baseChange_cocharacterWeightSpace_of_mem_levi (hg : g ∈ levi A 
   · rwa [iSup_singleton] at h
   · rw [Set.mem_singleton_iff] at hn hj
     omega
+
+/-- Every point of the dynamic parabolic maps the scalar extension of each step of the weight
+filtration onto itself. -/
+theorem map_endOfPoint_baseChange_weightFiltration_of_mem_parabolic (hg : g ∈ parabolic A l)
+    (a : ℤ) :
+    ((l.weightFiltration V a).baseChange A).map (Comodule.endOfPoint V g.ofConv) =
+      (l.weightFiltration V a).baseChange A :=
+  (Comodule.map_endOfPoint_eq_iff_mapsTo V g _).mpr
+    ⟨l.mapsTo_baseChange_weightFiltration_of_mem_parabolic V hg a,
+      l.mapsTo_baseChange_weightFiltration_of_mem_parabolic V (inv_mem hg) a⟩
+
+/-- Every point of the dynamic Levi maps the scalar extension of each weight space onto itself. -/
+theorem map_endOfPoint_baseChange_cocharacterWeightSpace_of_mem_levi (hg : g ∈ levi A l) (a : ℤ) :
+    ((l.cocharacterWeightSpace V a).baseChange A).map (Comodule.endOfPoint V g.ofConv) =
+      (l.cocharacterWeightSpace V a).baseChange A :=
+  (Comodule.map_endOfPoint_eq_iff_mapsTo V g _).mpr
+    ⟨l.mapsTo_baseChange_cocharacterWeightSpace_of_mem_levi V hg a,
+      l.mapsTo_baseChange_cocharacterWeightSpace_of_mem_levi V (inv_mem hg) a⟩
 
 variable {V} in
 /-- **Points of the dynamic unipotent subgroup act trivially on the graded pieces of the weight
@@ -281,6 +304,22 @@ theorem mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace_self :
     l.coeff_conjugate_matrixCoefficient_eq_zero_of_mapsTo_baseChange_cocharacterWeightSpace hg
       Coalgebra.counit h hj
 
+/-- Suppose that the coordinate algebra is flat over the base and that each of its elements lies in
+a finite subcomodule. Then a point lies in `P(l)` exactly when it preserves the scalar extension of
+every step of the filtration of every finite comodule. -/
+theorem mem_parabolic_iff_mapsTo_baseChange_weightFiltration_of_exists_mem
+    [Module.Flat R H]
+    (hH : ∀ h : H, ∃ N : Subcomodule R H H, Module.Finite R N.toSubmodule ∧ h ∈ N) :
+    g ∈ parabolic A l ↔ ∀ (M : FGComoduleCat.{u, v, v} R H) (a : ℤ),
+      Set.MapsTo (Comodule.endOfPoint M g.ofConv)
+        ((l.weightFiltration M a).baseChange A) ((l.weightFiltration M a).baseChange A) := by
+  refine ⟨fun hg M ↦ l.mapsTo_baseChange_weightFiltration_of_mem_parabolic M hg, fun hg ↦ ?_⟩
+  rw [mem_parabolic_iff_forall_coeff_conjugate_eq_zero]
+  intro h j hj
+  obtain ⟨M, φ, m, rfl⟩ := FGComoduleCat.exists_matrixCoefficient_eq_of_exists_mem (hH h)
+  exact l.coeff_conjugate_matrixCoefficient_eq_zero_of_mapsTo_baseChange_weightFiltration
+    (hg M) φ m hj
+
 /-- **The dynamic parabolic is the stabilizer of the weight filtrations of finite
 representations.** If the coordinate algebra is projective over the base, a point lies in `P(l)`
 exactly when it preserves the scalar extension of every step of the filtration of every finite
@@ -288,12 +327,25 @@ comodule. -/
 theorem mem_parabolic_iff_mapsTo_baseChange_weightFiltration [Module.Projective R H] :
     g ∈ parabolic A l ↔ ∀ (M : FGComoduleCat.{u, v, v} R H) (a : ℤ),
       Set.MapsTo (Comodule.endOfPoint M g.ofConv)
-        ((l.weightFiltration M a).baseChange A) ((l.weightFiltration M a).baseChange A) := by
-  refine ⟨fun hg M ↦ l.mapsTo_baseChange_weightFiltration_of_mem_parabolic M hg, fun hg ↦ ?_⟩
-  rw [mem_parabolic_iff_forall_coeff_conjugate_eq_zero]
+        ((l.weightFiltration M a).baseChange A) ((l.weightFiltration M a).baseChange A) :=
+  l.mem_parabolic_iff_mapsTo_baseChange_weightFiltration_of_exists_mem
+    Subcomodule.exists_finite_subcomodule_mem
+
+/-- Suppose that the coordinate algebra is flat over the base and that each of its elements lies in
+a finite subcomodule. Then a point lies in `Z(l)` exactly when it preserves the scalar extension of
+every weight space of every finite comodule. -/
+theorem mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace_of_exists_mem
+    [Module.Flat R H]
+    (hH : ∀ h : H, ∃ N : Subcomodule R H H, Module.Finite R N.toSubmodule ∧ h ∈ N) :
+    g ∈ levi A l ↔ ∀ (M : FGComoduleCat.{u, v, v} R H) (a : ℤ),
+      Set.MapsTo (Comodule.endOfPoint M g.ofConv)
+        ((l.cocharacterWeightSpace M a).baseChange A)
+        ((l.cocharacterWeightSpace M a).baseChange A) := by
+  refine ⟨fun hg M ↦ l.mapsTo_baseChange_cocharacterWeightSpace_of_mem_levi M hg, fun hg ↦ ?_⟩
+  rw [mem_levi_iff_forall_coeff_conjugate_eq_zero]
   intro h j hj
-  obtain ⟨M, φ, m, rfl⟩ := FGComoduleCat.exists_matrixCoefficient_eq (K := R) h
-  exact l.coeff_conjugate_matrixCoefficient_eq_zero_of_mapsTo_baseChange_weightFiltration
+  obtain ⟨M, φ, m, rfl⟩ := FGComoduleCat.exists_matrixCoefficient_eq_of_exists_mem (hH h)
+  exact l.coeff_conjugate_matrixCoefficient_eq_zero_of_mapsTo_baseChange_cocharacterWeightSpace
     (hg M) φ m hj
 
 /-- **The dynamic Levi is the stabilizer of the weight gradings of finite representations.** If the
@@ -303,13 +355,9 @@ theorem mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace [Module.Projective
     g ∈ levi A l ↔ ∀ (M : FGComoduleCat.{u, v, v} R H) (a : ℤ),
       Set.MapsTo (Comodule.endOfPoint M g.ofConv)
         ((l.cocharacterWeightSpace M a).baseChange A)
-        ((l.cocharacterWeightSpace M a).baseChange A) := by
-  refine ⟨fun hg M ↦ l.mapsTo_baseChange_cocharacterWeightSpace_of_mem_levi M hg, fun hg ↦ ?_⟩
-  rw [mem_levi_iff_forall_coeff_conjugate_eq_zero]
-  intro h j hj
-  obtain ⟨M, φ, m, rfl⟩ := FGComoduleCat.exists_matrixCoefficient_eq (K := R) h
-  exact l.coeff_conjugate_matrixCoefficient_eq_zero_of_mapsTo_baseChange_cocharacterWeightSpace
-    (hg M) φ m hj
+        ((l.cocharacterWeightSpace M a).baseChange A) :=
+  l.mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace_of_exists_mem
+    Subcomodule.exists_finite_subcomodule_mem
 
 end Detection
 

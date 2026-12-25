@@ -36,8 +36,8 @@ pinching conditions and deform it by `ℓ_(a,b)` to build the later cones of the
 
 ## Main results
 
-* For a nonnegative curvature operator `R`, `2 R² ≤ Q(R)`:
-  `TauCeti.FourTensor.IsBivectorSymmetric.two_smul_mul_self_le_curvatureEndomorphism_reactionTensor`.
+* `two_smul_mul_self_le_curvatureEndomorphism_reactionTensor`, in
+  `TauCeti.FourTensor.IsBivectorSymmetric`: `2 R² ≤ Q(R)` for a nonnegative curvature operator `R`.
 * `TauCeti.FourTensor.IsBivectorSymmetric.isPositive_curvatureEndomorphism_reactionTensor`:
   `Q(R) ≥ 0` for `R ≥ 0`.
 * `TauCeti.FourTensor.reactionTensor_mem_nonnegCurvatureOperatorCone` and

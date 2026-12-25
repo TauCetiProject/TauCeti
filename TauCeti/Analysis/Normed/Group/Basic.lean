@@ -96,6 +96,8 @@ nonzero bounded function into a normed additive group attains a peak (`TauCeti.e
   is nonnegative.
 * `TauCeti.subsingleton_or_nonneg_of_norm_le` -- a bound `‖g v‖ ≤ ε * ‖v‖` for every `v` has
   `0 ≤ ε`, unless the domain is a subsingleton.
+* `TauCeti.preimage_norm_sq_Icc` -- the squared norm lies in `[a², b²]` exactly when the norm
+  lies in `[a, b]`, for nonnegative endpoints.
 * `TauCeti.setOf_exists_norm_sub_le_eq_preimage` -- `{t | ∃ s ∈ S, ‖f t - s‖ ≤ ε}` is the
   preimage under `f` of the union of the closed `ε`-balls about the points of `S`.
 * `Set.Finite.eventually_not_exists_norm_sub_le` -- a point `z` off a finite set `S` satisfies
@@ -339,6 +341,16 @@ theorem subsingleton_or_nonneg_of_norm_le {E F : Type*} [NormedAddGroup E] [Semi
   · exact .inl h
   · obtain ⟨v, hv⟩ := exists_ne (0 : E)
     exact .inr (nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hε v)) (norm_pos_iff.2 hv))
+
+open Set in
+/-- For `0 ≤ a` and `0 ≤ b`, the preimage of `[a², b²]` under `x ↦ ‖x‖²` is the set of
+points `x` with `a ≤ ‖x‖ ≤ b`. -/
+theorem preimage_norm_sq_Icc {V : Type*} [SeminormedAddGroup V] {a b : ℝ}
+    (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    (fun x : V ↦ ‖x‖ ^ 2) ⁻¹' Icc (a ^ 2) (b ^ 2) = {x | ‖x‖ ∈ Icc a b} := by
+  ext x
+  simp only [mem_preimage, mem_ofPred_eq, mem_Icc, sq_le_sq₀ ha (norm_nonneg x),
+    sq_le_sq₀ (norm_nonneg x) hb]
 
 /-- The set of points at which `f` comes within `ε` of some point of `S` is the preimage under `f`
 of the union of the closed `ε`-balls about the points of `S`. -/

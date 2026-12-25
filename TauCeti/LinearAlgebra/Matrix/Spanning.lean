@@ -20,6 +20,8 @@ import TauCeti.LinearAlgebra.Matrix.IdealEntries
 import TauCeti.LinearAlgebra.Span.Pi
 import TauCeti.RingTheory.LocalRing.Module
 
+import TauCeti.Data.Matrix.Basic
+
 /-!
 # Families of matrices spanning the matrix algebra
 
@@ -143,12 +145,12 @@ theorem span_range_eq_top_iff_span_range_uncurry {L : Type*} [Semiring L]
     (w : ι → Matrix n n L) :
     span L (Set.range w) = ⊤ ↔ span L (Set.range fun i (ij : n × n) ↦ w i ij.1 ij.2) = ⊤ := by
   let e : Matrix n n L ≃ₗ[L] (n × n → L) :=
-    (ofLinearEquiv L).symm.trans (LinearEquiv.curry L L n n).symm
+    (TauCeti.curryMatrixLinearEquiv L n n).symm
   have he : (Set.range fun i (ij : n × n) ↦ w i ij.1 ij.2) =
       (e : Matrix n n L →ₗ[L] n × n → L) '' Set.range w := by
     rw [← Set.range_comp]
     refine congrArg Set.range (funext fun i ↦ funext fun ij ↦ ?_)
-    simp [e, LinearEquiv.coe_curry_symm, Function.uncurry_def]
+    simp [e, Function.uncurry]
   rw [he, span_image, Submodule.map_eq_top_iff]
 
 /-- **Spanning survives a change of rings.** If the `v i` span `M_n(R)` and `f : R →+* S` is a

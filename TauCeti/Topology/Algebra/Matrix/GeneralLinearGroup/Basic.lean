@@ -26,6 +26,9 @@ continuous: by `MonoidHom.continuous_iff_continuous_val` the inverse matrices `�
 come for free, and a matrix-valued map is continuous exactly when its entries are. Assembling an
 invertible matrix over a product `A × B` from its two components is continuous as well.
 
+Entrywise application of a continuous ring homomorphism `f : R →+* S` is continuous
+`GL n R → GL n S`, and it is inducing when `f` is. Neither needs commutative rings.
+
 Entrywise application of a ring homomorphism `f : R →+* S` that is an open embedding, such as the
 inclusion of an open subring, is an open embedding `GL n R → GL n S`: its range consists of the
 invertible matrices whose entries and inverse entries lie in the open range of `f`.
@@ -57,6 +60,9 @@ version of `Matrix.GeneralLinearGroup.transposeMulEquiv`.
   continuous family `R` of invertible matrices (`Q * P = 1`, `R x * P = P * r x`) is continuous.
 * `Matrix.GeneralLinearGroup.continuous_entriesAndInv`: the entries of an invertible matrix and of
   its inverse depend continuously on the matrix.
+* `Continuous.units_map_mapMatrix`, `Topology.IsInducing.units_map_mapMatrix`: for a ring
+  homomorphism `f` between rings which need not be commutative, `GL n R → GL n S` is continuous,
+  or inducing, when `f` is.
 * `Topology.IsOpenEmbedding.generalLinearGroup_map`: `GL n R → GL n S` is an open embedding when
   `f` is.
 * `IsOpen.generalLinearGroup_ker_map_quotientMk`: the kernel of reduction modulo an open
@@ -102,6 +108,23 @@ theorem Continuous.generalLinearGroup_mkOfDetNeZero {X n K : Type*} [Topological
   refine Units.continuous_iff.2 ⟨hA, ?_⟩
   simp only [Matrix.coe_units_inv, Matrix.inv_def, Ring.inverse_eq_inv']
   exact (hA.matrix_det.inv₀ hdet).smul hA.matrix_adjugate
+
+/-- **Change of scalars along a continuous ring homomorphism is continuous** `GL n R → GL n S`. This
+is `Continuous.generalLinearGroup_map` without commutativity of `R` and `S`. -/
+theorem Continuous.units_map_mapMatrix {n R S : Type*} [Fintype n] [DecidableEq n] [Semiring R]
+    [TopologicalSpace R] [Semiring S] [TopologicalSpace S] {f : R →+* S} (hf : Continuous f) :
+    Continuous (Units.map (f.mapMatrix (m := n)).toMonoidHom) :=
+  Continuous.units_map _ ((continuous_id.matrix_map hf).congr fun M ↦ by simp)
+
+/-- **Change of scalars along an inducing ring homomorphism is inducing** `GL n R → GL n S`. This is
+`Topology.IsInducing.generalLinearGroup_map` without commutativity of `R` and `S`. -/
+theorem Topology.IsInducing.units_map_mapMatrix {n R S : Type*} [Fintype n] [DecidableEq n]
+    [Semiring R] [TopologicalSpace R] [Semiring S] [TopologicalSpace S] {f : R →+* S}
+    (hf : IsInducing f) : IsInducing (Units.map (f.mapMatrix (m := n)).toMonoidHom) := by
+  have hcoe : ⇑(f.mapMatrix (m := n)).toMonoidHom = fun M ↦ M.map f := funext fun M ↦ by simp
+  refine IsInducing.units_map ?_
+  rw [hcoe]
+  exact hf.matrix_map
 
 /-- **Change of scalars along an open embedding is an open embedding** `GL n R → GL n S`, for a
 ring homomorphism `f : R →+* S` that is an open embedding. It is an embedding as `f` is one, and its
@@ -160,10 +183,8 @@ continuous for the units topologies. -/
 theorem TauCeti.continuous_prodEquivGL {n A B : Type*} [Fintype n] [DecidableEq n]
     [Semiring A] [TopologicalSpace A] [Semiring B] [TopologicalSpace B] :
     Continuous (prodEquivGL n A B) :=
-  ((Units.continuous_map (f := (RingHom.mapMatrix (m := n) (RingHom.fst A B)).toMonoidHom)
-      (continuous_id.matrix_map continuous_fst)).prodMk
-    (Units.continuous_map (f := (RingHom.mapMatrix (m := n) (RingHom.snd A B)).toMonoidHom)
-      (continuous_id.matrix_map continuous_snd))).congr fun w ↦
+  ((Continuous.units_map_mapMatrix (f := RingHom.fst A B) continuous_fst).prodMk
+    (Continuous.units_map_mapMatrix (f := RingHom.snd A B) continuous_snd)).congr fun w ↦
     Prod.ext (prodEquivGL_apply_fst w).symm (prodEquivGL_apply_snd w).symm
 
 /-- Taking the two components of an invertible matrix over a product `R × S` of commutative rings,

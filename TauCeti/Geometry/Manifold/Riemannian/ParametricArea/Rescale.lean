@@ -107,10 +107,8 @@ theorem parametricAreaOn_rescale {n : ℕ∞ω} {ι : Type*} [Fintype ι]
   calc
     _ = ∫⁻ x in s, (letI : RiemannianBundle (TangentSpace I : M → Type _) :=
           ⟨(g.rescale a ha ha_pos).toRiemannianMetric⟩
-        ENNReal.ofReal (riemannianJacobian (I := I) b.toBasis f x)) := by
-      let _ : RiemannianBundle (TangentSpace I : M → Type _) :=
-        ⟨(g.rescale a ha ha_pos).toRiemannianMetric⟩
-      exact parametricAreaOn_eq_lintegral b f s
+        ENNReal.ofReal (riemannianJacobian (I := I) b.toBasis f x)) :=
+      (g.rescale a ha ha_pos).parametricAreaOn_eq_lintegral b f s
     _ = _ := by
       apply lintegral_congr
       intro x
@@ -148,8 +146,7 @@ theorem parametricAreaOn_rescale_const_fin_two {n : ℕ∞ω}
           ENNReal.ofReal (riemannianJacobian (I := I) b.toBasis f x)) :=
       g.parametricAreaOn_rescale_fin_two (fun _ ↦ c) contMDiff_const (fun _ ↦ hc) b f s
     _ = _ := by
-      let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-      rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, parametricAreaOn_eq_lintegral b]
+      rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, g.parametricAreaOn_eq_lintegral b f s]
       simp only [riemannianJacobian_eq_normDet]
 
 end Area
