@@ -38,6 +38,8 @@ by the structure map, which needs the structure presheaf of its source to be a s
 * `isClosedImmersion_restrictPreimage_presentationLimitPreAdicSpaceQuotientComap`: over a
   sheafy `Spa(A, A⁺)`, the quotient morphism restricted over a rational subset is a closed
   immersion.
+* `TauCeti.ValuationSpectrum.exists_quotientComap_rationalSubset_square`: over `R(T/s)` the
+  quotient morphism is induced by a quotient mapping of complete Hausdorff Huber pairs.
 * `TauCeti.PreAdicSpace.IsClosedImmersion.restrictPreimage`: a closed immersion into a sheafy
   pre-adic space restricts to a closed immersion over every open of the target.
 * `TauCeti.PreAdicSpace.isClosedImmersion_iff_of_iSup_eq_top`: over a sheafy target, a morphism is
@@ -68,22 +70,40 @@ variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [I
   (hsheaf : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa (S.quotient J).plus))
     (presentationLimitPresheaf (P.quotient J) (S.quotient J).plus))
 
-/-- **The quotient morphism restricts to a closed immersion over a rational subset.** Let
-`(A, A⁺)` be a Huber pair whose structure presheaf is a sheaf, `J ⊆ A` an ideal with sheafy
-quotient pair, and `R(T/s)` a rational subset of `Spa(A, A⁺)` with `T` spanning an open ideal.
-Then the quotient morphism `Spa(A ⧸ J, (A ⧸ J)⁺) ⟶ Spa(A, A⁺)`, restricted over `R(T/s)`, is a
-closed immersion. The ideal `J` need not be closed: over `R(T/s) ≅ Spa(A⟨T/s⟩, A_U⁺)` the closed
-ideal of the quotient model is the closure of `J · A⟨T/s⟩` in `A⟨T/s⟩`. -/
-theorem isClosedImmersion_restrictPreimage_presentationLimitPreAdicSpaceQuotientComap
-    {T : Finset A} {s : A} (hT : IsOpen (Ideal.span (T : Set A) : Set A))
-    (hsheafA : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa S.plus))
+open scoped Classical in
+/-- **The completed square over a rational subset.** Over `R(T/s)` the quotient morphism
+`Spa(A ⧸ J) ⟶ Spa(A)` is induced by a quotient mapping `π` of complete Hausdorff Huber pairs: there
+is a commutative square with `π` on top, the quotient morphism at the bottom, and open immersions
+onto `R(T/s)` and onto its preimage as vertical sides. -/
+theorem exists_quotientComap_rationalSubset_square {T : Finset A} {s : A}
+    (hT : IsOpen (Ideal.span (T : Set A) : Set A))
+    (hsA : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa S.plus))
       (presentationLimitPresheaf P S.plus)) :
-    IsClosedImmersion ((presentationLimitPreAdicSpaceQuotientComap S P hP J hsheaf).restrictPreimage
-      (spaBasicOpen S.plus T s)) := by
-  -- The square of pre-adic spaces induced by the square of Huber pairs
-  --   `A → A⟨T/s⟩`, `A ⧸ J → (A ⧸ J)⟨q(T)/q(s)⟩`, `A → A ⧸ J`, `A⟨T/s⟩ → (A ⧸ J)⟨q(T)/q(s)⟩`
-  -- has open immersions onto `R(T/s)` and onto its preimage as vertical sides, and the morphism
-  -- induced by the quotient mapping as its top side, which is a closed immersion.
+    ∃ (B : Type u) (_ : CommRing B) (_ : UniformSpace B) (_ : IsUniformAddGroup B)
+      (_ : IsTopologicalRing B) (_ : CompleteSpace B) (_ : T2Space B) (_ : IsHuberRing B)
+      (U : Pair B) (Q : PairOfDefinition B) (hQ : Q.ringOfDefinition ≤ U.plus)
+      (C : Type u) (_ : CommRing C) (_ : UniformSpace C) (_ : IsUniformAddGroup C)
+      (_ : IsTopologicalRing C) (_ : CompleteSpace C) (_ : T2Space C) (_ : IsHuberRing C)
+      (W : Pair C) (R : PairOfDefinition C) (hR : R.ringOfDefinition ≤ W.plus)
+      (π : Pair.Hom U W) (_ : π.IsQuotientMapping)
+      (hsW : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa W.plus))
+        (presentationLimitPresheaf R W.plus))
+      (v : presentationLimitPreAdicSpace Q U.plus
+          U.isRingOfIntegralElements.isPowerBounded_of_mem hQ ⟶
+        presentationLimitPreAdicSpace P S.plus S.isRingOfIntegralElements.isPowerBounded_of_mem hP)
+      (u : presentationLimitPreAdicSpace R W.plus
+          W.isRingOfIntegralElements.isPowerBounded_of_mem hR ⟶
+        presentationLimitPreAdicSpace (P.quotient J) (S.quotient J).plus
+          (S.quotient J).isRingOfIntegralElements.isPowerBounded_of_mem
+          (P.quotient_ringOfDefinition_le_quotient_plus hP J))
+      (_ : IsOpenImmersion v) (_ : IsOpenImmersion u),
+      Set.range v.base = (spaBasicOpen S.plus T s : Set (spa S.plus)) ∧
+      Set.range u.base = (spaBasicOpen (S.quotient J).plus (T.image (Ideal.Quotient.mk J))
+        (Ideal.Quotient.mk J s) : Set (spa (S.quotient J).plus)) ∧
+      presentationLimitPreAdicSpaceComap π.toRingHom π.continuous_toRingHom π.map_mem_plus
+          U.isRingOfIntegralElements.isPowerBounded_of_mem
+          W.isRingOfIntegralElements.isPowerBounded_of_mem hQ hR hsW ≫ v =
+        u ≫ presentationLimitPreAdicSpaceQuotientComap S P hP J hsheaf := by
   classical
   let L := Localization.Away s
   let L' := Localization.Away (Ideal.Quotient.mk J s)
@@ -112,62 +132,58 @@ theorem isClosedImmersion_restrictPreimage_presentationLimitPreAdicSpaceQuotient
     hden
   have hPloc' := (P.quotient J).completionLocalization_ringOfDefinition_le_rationalLocalizationPair
     (S.quotient J) hPq T' (Ideal.Quotient.mk J s) L' hden'
-  -- the structure presheaves of both rational localisations are sheaves
   have hsY := isSheaf_presentationLimitPresheaf_rationalLocalizationPair P S hP T s L hden hT
-    hsheafA
+    hsA
   have hsX := isSheaf_presentationLimitPresheaf_rationalLocalizationPair (P.quotient J)
     (S.quotient J) hPq T' (Ideal.Quotient.mk J s) L' hden' hTq hsheaf
-  -- the top side: the quotient mapping `π : A⟨T/s⟩ → (A ⧸ J)⟨q(T)/q(s)⟩`, with closed kernel
   let π := P.completionLocQuotientPairHom J T s L hT' L' S hP hden
-  have hπ : π.IsQuotientMapping :=
-    P.isQuotientMapping_completionLocQuotientPairHom J T s L hT' L' S hP hden
-  have hK : IsClosed (RingHom.ker π.toRingHom : Set (UniformSpace.Completion L)) :=
-    isClosed_singleton.preimage π.continuous_toRingHom
-  -- the vertical sides: the open immersions induced by the structure maps
-  let v := presentationLimitPreAdicSpaceComap (P' := Ploc)
-    (P.toCompletionLocHom S hP T s L hden).toRingHom
-    (P.toCompletionLocHom S hP T s L hden).continuous_toRingHom
-    (P.toCompletionLocHom S hP T s L hden).map_mem_plus
-    S.isRingOfIntegralElements.isPowerBounded_of_mem
-    Sloc.isRingOfIntegralElements.isPowerBounded_of_mem hP hPloc hsY
-  have hvo : IsOpenImmersion v :=
-    isOpenImmersion_presentationLimitPreAdicSpaceComap_toCompletionLocHom P hP T s L hden hT hsY
-  have hvr : Set.range v.base = (spaBasicOpen S.plus T s : Set (spa S.plus)) :=
-    range_presentationLimitPreAdicSpaceComap_toCompletionLocHom_base P hP T s L hden hsY
-  let u := presentationLimitPreAdicSpaceComap (P' := Ploc')
-    ((P.quotient J).toCompletionLocHom (S.quotient J) hPq T' (Ideal.Quotient.mk J s) L'
-      hden').toRingHom
-    ((P.quotient J).toCompletionLocHom (S.quotient J) hPq T' (Ideal.Quotient.mk J s) L'
-      hden').continuous_toRingHom
-    ((P.quotient J).toCompletionLocHom (S.quotient J) hPq T' (Ideal.Quotient.mk J s) L'
-      hden').map_mem_plus
-    (S.quotient J).isRingOfIntegralElements.isPowerBounded_of_mem
-    Sloc'.isRingOfIntegralElements.isPowerBounded_of_mem hPq hPloc' hsX
-  have huo : IsOpenImmersion u :=
+  refine ⟨UniformSpace.Completion L, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, inferInstance, Sloc, Ploc, hPloc, UniformSpace.Completion L',
+    inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, Sloc', Ploc', hPloc', π,
+    P.isQuotientMapping_completionLocQuotientPairHom J T s L hT' L' S hP hden, hsX, _, _,
+    isOpenImmersion_presentationLimitPreAdicSpaceComap_toCompletionLocHom P hP T s L hden hT hsY,
     isOpenImmersion_presentationLimitPreAdicSpaceComap_toCompletionLocHom (P.quotient J) hPq T'
-      (Ideal.Quotient.mk J s) L' hden' hTq hsX
-  have hur : Set.range u.base = (spaBasicOpen (S.quotient J).plus T' (Ideal.Quotient.mk J s) :
-      Set (spa (S.quotient J).plus)) :=
+      (Ideal.Quotient.mk J s) L' hden' hTq hsX,
+    range_presentationLimitPreAdicSpaceComap_toCompletionLocHom_base P hP T s L hden hsY,
     range_presentationLimitPreAdicSpaceComap_toCompletionLocHom_base (P.quotient J) hPq T'
-      (Ideal.Quotient.mk J s) L' hden' hsX
+      (Ideal.Quotient.mk J s) L' hden' hsX, ?_⟩
+  -- the square commutes, since `π` is compatible with the structure maps
+  rw [presentationLimitPreAdicSpaceQuotientComap_def,
+    ← presentationLimitPreAdicSpaceComap_comp, ← presentationLimitPreAdicSpaceComap_comp]
+  congr 1
+  rw [toRingHom_completionLocQuotientPairHom, toRingHom_toCompletionLocHom,
+    toRingHom_toCompletionLocHom]
+  exact P.completionLocQuotientHom_comp_toCompletionLoc J T s L hT' L' hden
+
+/-- **The quotient morphism restricts to a closed immersion over a rational subset.** Let
+`(A, A⁺)` be a Huber pair whose structure presheaf is a sheaf, `J ⊆ A` an ideal with sheafy
+quotient pair, and `R(T/s)` a rational subset of `Spa(A, A⁺)` with `T` spanning an open ideal.
+Then the quotient morphism `Spa(A ⧸ J, (A ⧸ J)⁺) ⟶ Spa(A, A⁺)`, restricted over `R(T/s)`, is a
+closed immersion. The ideal `J` need not be closed: over `R(T/s) ≅ Spa(A⟨T/s⟩, A_U⁺)` the closed
+ideal of the quotient model is the closure of `J · A⟨T/s⟩` in `A⟨T/s⟩`. -/
+theorem isClosedImmersion_restrictPreimage_presentationLimitPreAdicSpaceQuotientComap
+    {T : Finset A} {s : A} (hT : IsOpen (Ideal.span (T : Set A) : Set A))
+    (hsheafA : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa S.plus))
+      (presentationLimitPresheaf P S.plus)) :
+    IsClosedImmersion ((presentationLimitPreAdicSpaceQuotientComap S P hP J hsheaf).restrictPreimage
+      (spaBasicOpen S.plus T s)) := by
+  -- In the completed square the top side is induced by a quotient mapping with closed kernel,
+  -- so it is a closed immersion, and the vertical sides are open immersions.
+  classical
+  obtain ⟨B, _, _, _, _, _, _, _, U, Q, hQ, C, _, _, _, _, _, _, _, W, R, hR, π, hπ, hsW,
+      v, u, _, _, hvr, hur, hsq⟩ :=
+    exists_quotientComap_rationalSubset_square S P hP J hsheaf hT hsheafA
   refine (Hom.prop_restrictPreimage_iff_of_isOpenImmersion _ (spaBasicOpen S.plus T s)
-    (@IsClosedImmersion.{u}) _ u v hvr ?_ ?_).mpr
-    (isClosedImmersion_presentationLimitPreAdicSpaceComap_of_isQuotientMapping Sloc Ploc hPloc
-      Ploc' hPloc' π hπ hK hsX)
-  · -- the preimage of `R(T/s)` under the quotient morphism is `R(q(T)/q(s))`
-    rw [hur, coe_presentationLimitPreAdicSpaceQuotientComap_base]
-    ext x
-    have := Set.ext_iff.mp ((S.quotientHom J).spaComap_preimage_rationalSubset T s) x
-    simp only [Pair.Hom.toRingHom_quotientHom] at this
-    exact mem_spaBasicOpen.trans (this.symm.trans mem_spaBasicOpen.symm)
-  · -- the square commutes, since `π` is compatible with the structure maps
-    rw [presentationLimitPreAdicSpaceQuotientComap_def]
-    simp only [u, v]
-    rw [← presentationLimitPreAdicSpaceComap_comp, ← presentationLimitPreAdicSpaceComap_comp]
-    congr 1
-    rw [toRingHom_completionLocQuotientPairHom, toRingHom_toCompletionLocHom,
-      toRingHom_toCompletionLocHom]
-    exact P.completionLocQuotientHom_comp_toCompletionLoc J T s L hT' L' hden
+    (@IsClosedImmersion.{u}) _ u v hvr ?_ hsq).mpr
+    (isClosedImmersion_presentationLimitPreAdicSpaceComap_of_isQuotientMapping U Q hQ R hR π hπ
+      (isClosed_singleton.preimage π.continuous_toRingHom) hsW)
+  -- the preimage of `R(T/s)` under the quotient morphism is `R(q(T)/q(s))`
+  rw [hur, coe_presentationLimitPreAdicSpaceQuotientComap_base]
+  ext x
+  have := Set.ext_iff.mp ((S.quotientHom J).spaComap_preimage_rationalSubset T s) x
+  simp only [Pair.Hom.toRingHom_quotientHom] at this
+  exact mem_spaBasicOpen.trans (this.symm.trans mem_spaBasicOpen.symm)
 
 end ValuationSpectrum
 
