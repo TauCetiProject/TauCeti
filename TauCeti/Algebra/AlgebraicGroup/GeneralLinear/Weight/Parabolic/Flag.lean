@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Grassmannian
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Grassmannian.Basic
 public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Basic
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.RingTheory.RingHom.FaithfullyFlat

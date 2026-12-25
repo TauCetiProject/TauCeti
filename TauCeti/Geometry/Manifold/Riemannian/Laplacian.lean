@@ -854,6 +854,21 @@ theorem laplaceBeltrami_add_of_contMDiffAt {f g : M → ℝ} {x : M}
     (hg.eventually_mdifferentiableAt two_ne_zero) (mdifferentiableAt_mgradient hf)
     (mdifferentiableAt_mgradient hg)
 
+/-- The Laplace–Beltrami operator of a finite sum of functions which are `C²` at a point. -/
+theorem laplaceBeltrami_fun_sum_of_contMDiffAt {ι : Type*} (s : Finset ι) {f : ι → M → ℝ} {x : M}
+    (hf : ∀ i ∈ s, ContMDiffAt I 𝓘(ℝ) 2 (f i) x) :
+    laplaceBeltrami I (fun y ↦ ∑ i ∈ s, f i y) x = ∑ i ∈ s, laplaceBeltrami I (f i) x := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    have hs : ∀ i ∈ s, ContMDiffAt I 𝓘(ℝ) 2 (f i) x := fun i hi ↦
+      hf i (Finset.mem_insert_of_mem hi)
+    have hsum : ContMDiffAt I 𝓘(ℝ) 2 (fun y ↦ ∑ i ∈ s, f i y) x := contMDiffAt_finsetSum hs
+    simp only [Finset.sum_insert ha]
+    rw [← ih hs, ← laplaceBeltrami_add_of_contMDiffAt I (hf a (Finset.mem_insert_self a s)) hsum,
+      ← Pi.add_def]
+
 /-- The Laplace–Beltrami operator is additive on `C²` functions. -/
 theorem laplaceBeltrami_add {f g : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f)
     (hg : ContMDiff I 𝓘(ℝ) 2 g) (x : M) :

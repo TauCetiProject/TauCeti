@@ -47,6 +47,15 @@ theorem toTop_map_lastVertex_naturality_apply {X Y : SSet.{u}} (f : X ⟶ Y)
   simpa only [Functor.id_obj, Functor.id_map, Functor.map_comp, TopCat.comp_app] using
     ConcreteCategory.congr_hom (congrArg toTop.map (lastVertex.naturality f)) z
 
+/-- The realized iterated last-vertex map sends the image of the realization of an iterated
+subdivided map into the image of the realization of the map. -/
+theorem mapsTo_toTop_map_lastVertexIter {X Y : SSet.{u}} (f : Y ⟶ X) (r : ℕ) :
+    Set.MapsTo (toTop.map ((lastVertexIter r).app X))
+      (Set.range (toTop.map ((sdIter r).map f))) (Set.range (toTop.map f)) := by
+  rintro _ ⟨w, rfl⟩
+  exact ⟨toTop.map ((lastVertexIter r).app Y) w,
+    ((Functor.whiskerRight (lastVertexIter r) toTop).naturality_apply f w).symm⟩
+
 end TauCeti.SSet
 
 namespace TauCeti.SSet.stdSimplex

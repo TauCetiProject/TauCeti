@@ -24,6 +24,8 @@ cohomology in each integer degree is an additive, `k`-linear functor: the map in
   and the `Functor.Additive` instance on `tateCohomologyFunctor n`.
 * `TauCeti.TateCohomology.smul_bijective`: a bijective scalar action on a representation
   induces a bijective scalar action on its Tate cohomology.
+* `TauCeti.TateCohomology.smul_eq_zero_of_forall_smul_eq_zero`: a scalar that kills a representation
+  kills its Tate cohomology.
 -/
 
 public section
@@ -101,5 +103,16 @@ theorem smul_bijective (c : k) (A : Rep k G)
     simp only [heH, ModuleCat.hom_smul, LinearMap.smul_apply, ModuleCat.hom_id,
       LinearMap.id_apply]
   simpa only [← hfun] using h
+
+/-- A scalar that kills a representation kills its Tate cohomology. -/
+theorem smul_eq_zero_of_forall_smul_eq_zero {c : k} {A : Rep k G} (hA : ∀ a : A.V, c • a = 0)
+    {n : ℤ} (x : tateCohomology A n) : c • x = 0 := by
+  have h : c • 𝟙 A = 0 := by
+    ext a
+    simpa [Rep.smul_hom] using hA a
+  have hF : c • 𝟙 ((tateCohomologyFunctor n).obj A) = 0 := by
+    rw [← CategoryTheory.Functor.map_id, ← Functor.map_smul, h, Functor.map_zero]
+  simpa only [ModuleCat.hom_smul, ModuleCat.hom_id, ModuleCat.hom_zero, LinearMap.smul_apply,
+    LinearMap.id_apply, LinearMap.zero_apply] using congrArg (fun f ↦ f.hom x) hF
 
 end TauCeti.TateCohomology

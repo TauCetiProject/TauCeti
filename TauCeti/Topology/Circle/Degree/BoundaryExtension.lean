@@ -81,7 +81,7 @@ theorem exists_continuousOn_lift_of_squareBoundaryDegree_eq_zero
     (h.comp_continuous (by fun_prop) fun _ ↦ ⟨1, Or.inr rfl⟩) (θL 1) (hθL 1)
   -- Since the degree is `0`, the lifts along the right and top edges also agree at `(1, 1)`.
   have hRT : θR 1 = θT 1 := by
-    have hdeg := squareBoundaryDegree_mul_two_pi_eq h θB.continuous θR.continuous θT.continuous
+    have hdeg := squareBoundaryDegree_mul_two_pi_eq θB.continuous θR.continuous θT.continuous
       θL.continuous hθB hθR hθT hθL
     rw [h₀, Int.cast_zero, zero_mul] at hdeg
     linarith

@@ -31,7 +31,7 @@ Sobolev spaces.
 * `TauCeti.exists_norm_oseenConvolutionW1pL_apply_le`: the bounds on the field and on its weak
   derivative, with one constant for all `t`, `p` and `q`.
 * `TauCeti.continuousOn_oseenConvolutionW1pL_apply`: strong continuity in `t > 0`, `q < ∞`, and
-  `TauCeti.continuousOn_oseenConvolutionW1pL_mul_apply` for `t ↦ O_{νt} ⋆ F` into `H¹`.
+  `TauCeti.continuousOn_oseenConvolutionW1pL_mul_apply` for `t ↦ O_{νt} ⋆ F`.
 -/
 
 public section
@@ -124,12 +124,14 @@ theorem exists_norm_oseenConvolutionW1pL_apply_le (E : Type*) [NormedAddCommGrou
     (MemLp.norm_weakFDeriv_convolutionW1pL_le (V := E →L[ℝ] E) (W := E) _ _ _ _ F).trans
       (by gcongr)⟩
 
-/-- **Strong continuity of `e^{tΔ} ℙ div` in time on Sobolev spaces.** For `p < ∞`, `q < ∞` and a
-matrix field `F ∈ W^{1,p}`, the map `t ↦ O_t ⋆ F` is continuous from `(0, ∞)` to `W^{1,q}`. -/
-theorem continuousOn_oseenConvolutionW1pL_apply (hp : p ≠ ∞) (hpq : p ≤ q) (hq : q ≠ ∞)
+/-- **Strong continuity of `e^{tΔ} ℙ div` in time on Sobolev spaces.** For `p ≤ q < ∞` and a matrix
+field `F ∈ W^{1,p}`, the map `t ↦ O_t ⋆ F` is continuous from `(0, ∞)` to `W^{1,q}`. -/
+theorem continuousOn_oseenConvolutionW1pL_apply (hpq : p ≤ q) (hq : q ≠ ∞)
     (F : WeakDerivStep volume ⊤ p (ContinuousLinearMap.id ℝ
       (Lp (E →L[ℝ] E) p ((volume : Measure E).restrict (⊤ : Opens E))))) :
-    ContinuousOn (fun t ↦ oseenConvolutionW1pL (E := E) hp hpq t F) (Ioi 0) := by
+    ContinuousOn (fun t ↦ oseenConvolutionW1pL (E := E) (ne_top_of_le_ne_top hq hpq) hpq t F)
+      (Ioi 0) := by
+  have hp : p ≠ ∞ := ne_top_of_le_ne_top hq hpq
   intro t (ht : 0 < t)
   have hr := (ENNReal.inv_one_add_inv_sub_inv_spec (Fact.out : 1 ≤ p) hpq).1
   have hr' := ENNReal.inv_one_add_inv_sub_inv_ne_top (Fact.out : 1 ≤ p) hq
@@ -142,13 +144,19 @@ theorem continuousOn_oseenConvolutionW1pL_apply (hp : p ≠ ∞) (hpq : p ≤ q)
   rw [oseenConvolutionW1pL_of_pos hp hpq hs, oseenConvolutionW1pL_of_pos hp hpq ht]
   exact MemLp.norm_convolutionW1pL_apply_sub_le (V := E →L[ℝ] E) (W := E) _ _ _ _ _ F
 
-/-- For `ν > 0`, `p < ∞` and `p ≤ 2`, the operator `e^{νtΔ} ℙ div` from `W^{1,p}` to `H¹` is
-strongly continuous in `t > 0`. -/
-theorem continuousOn_oseenConvolutionW1pL_mul_apply (hp : p ≠ ∞) (hp₂ : p ≤ 2) {ν : ℝ}
-    (hν : 0 < ν) (F : WeakDerivStep volume ⊤ p (ContinuousLinearMap.id ℝ
+/-- For `p ≤ q < ∞`, the operator `e^{νtΔ} ℙ div` from `W^{1,p}` to `W^{1,q}` is strongly continuous
+in `t > 0`. For `ν ≤ 0` it is `0` by convention. -/
+theorem continuousOn_oseenConvolutionW1pL_mul_apply (hpq : p ≤ q) (hq : q ≠ ∞) (ν : ℝ)
+    (F : WeakDerivStep volume ⊤ p (ContinuousLinearMap.id ℝ
       (Lp (E →L[ℝ] E) p ((volume : Measure E).restrict (⊤ : Opens E))))) :
-    ContinuousOn (fun t ↦ oseenConvolutionW1pL (E := E) hp hp₂ (ν * t) F) (Ioi 0) :=
-  (continuousOn_oseenConvolutionW1pL_apply hp hp₂ ENNReal.ofNat_ne_top F).comp
-    (f := (ν * ·)) (by fun_prop) fun _ ht ↦ mul_pos hν ht
+    ContinuousOn
+      (fun t ↦ oseenConvolutionW1pL (E := E) (ne_top_of_le_ne_top hq hpq) hpq (ν * t) F)
+      (Ioi 0) := by
+  rcases le_or_gt ν 0 with hν | hν
+  · refine (continuousOn_const (c := 0)).congr fun t ht ↦ ?_
+    rw [oseenConvolutionW1pL_of_nonpos _ hpq (mul_nonpos_of_nonpos_of_nonneg hν (le_of_lt ht)),
+      zero_apply]
+  · exact (continuousOn_oseenConvolutionW1pL_apply hpq hq F).comp
+      (f := (ν * ·)) (by fun_prop) fun _ ht ↦ mul_pos hν ht
 
 end TauCeti
