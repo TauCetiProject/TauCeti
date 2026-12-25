@@ -9,8 +9,10 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 -- `Nat.card` occurs in the statement of `TauCeti.card_residueField_of_surjective`.
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.CharP.Algebra
+import Mathlib.Algebra.CharP.Lemmas
 public import TauCeti.Algebra.Order.Ring.IsPowMul
 import Mathlib.Algebra.CharP.Quotient
+import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.GroupWithZero.Units.Finite
 
 /-!
@@ -35,6 +37,8 @@ identifies `ResidueField R` with `L` as an `R₀`-algebra. More generally, a rin
   vanishes on the maximal ideal.
 * `TauCeti.charP_of_maximalIdeal_le_ker`: a nonzero ring receiving such a homomorphism has the
   characteristic of the residue field.
+* `IsLocalRing.add_pow_natCard_residueField_pow`: if the maximal ideal vanishes in an `R`-algebra
+  and the residue field has `q` elements, the `q ^ n`-th power map of the algebra is additive.
 * `TauCeti.quotientEquivResidueField`: `R ⧸ 𝔪 ≃ₗ[R] κ` for a maximal ideal `𝔪`,
   sending the class of `r` to `residue R r`.
 * `TauCeti.quotientToResidueField`: `R ⧸ I →+* κ` for an ideal `I ≤ 𝔪`, sending the class of `r`
@@ -148,6 +152,22 @@ ideal contains the maximal ideal divides `a ^ q - a`. -/
 theorem _root_.IsLocalRing.dvd_pow_natCard_residueField_sub_self {π : R}
     (hπ : maximalIdeal R ≤ Ideal.span {π}) (a : R) : π ∣ a ^ Nat.card (ResidueField R) - a :=
   Ideal.mem_span_singleton.1 (hπ (pow_natCard_residueField_sub_self_mem_maximalIdeal a))
+
+/-- If the residue field of a local ring `R` is finite with `q` elements and the maximal ideal
+vanishes in an `R`-algebra `A`, then the `q ^ n`-th power map of `A` is additive. -/
+theorem _root_.IsLocalRing.add_pow_natCard_residueField_pow {A : Type*} [CommSemiring A]
+    [Algebra R A] (h : maximalIdeal R ≤ RingHom.ker (algebraMap R A)) (s t : A) (n : ℕ) :
+    (s + t) ^ Nat.card (ResidueField R) ^ n =
+      s ^ Nat.card (ResidueField R) ^ n + t ^ Nat.card (ResidueField R) ^ n := by
+  cases subsingleton_or_nontrivial A
+  · exact Subsingleton.elim _ _
+  cases nonempty_fintype (ResidueField R)
+  obtain ⟨p, _⟩ := CharP.exists (ResidueField R)
+  obtain ⟨m, hp, hcard⟩ := FiniteField.card (ResidueField R) p
+  have : Fact p.Prime := ⟨hp⟩
+  have := charP_of_maximalIdeal_le_ker h p
+  rw [Nat.card_eq_fintype_card, hcard, ← pow_mul]
+  exact add_pow_char_pow s t p _
 
 /-- If the residue field of a local ring `R` is finite with `q` elements and `A` is an `R`-algebra
 in which a generator of the maximal ideal vanishes, then the image of `R` in `A` consists of
