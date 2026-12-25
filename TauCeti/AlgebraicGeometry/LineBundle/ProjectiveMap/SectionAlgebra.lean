@@ -34,7 +34,8 @@ The morphism is the composite of three morphisms.
 2. The morphism `Proj_X(Sym L) ⟶ Proj_X(f^* ⨁ₙ f_* Symⁿ L)` induced by the counit
    `f^* f_* Sym L ⟶ Sym L` of the graded pullback–pushforward adjunction
    (`InvertibleSheaf.sectionAlgebraCounit`). In degree one this counit is evaluation
-   `f^* f_* L ⟶ L` (`InvertibleSheaf.epi_sectionAlgebraCounit_one`), and `Sym L` is generated in
+   `f^* f_* L ⟶ L` (`InvertibleSheaf.sectionAlgebraCounit_hom_hom_hom_one`), an epimorphism
+   (`InvertibleSheaf.epi_sectionAlgebraCounit_one`), and `Sym L` is generated in
    degree one, so it induces a morphism of relative `Proj`s.
 3. The projection `Proj_X(f^* A) ⟶ Proj_S(A)` of the base change of relative `Proj`
    (`GradedQuasicoherentAlgebra.relativeProjPullbackHom`).
@@ -44,8 +45,8 @@ Each of the three morphisms pulls the twisting sheaves back to the twisting shea
 
 This is the morphism along which SGA 1, Exposé VIII, §7 recovers a scheme with a relatively ample
 invertible sheaf from its graded section algebra, the route of effective descent for polarised
-schemes. Over a quasi-compact base, a relatively ample invertible sheaf has relatively globally
-generated positive powers
+schemes. Over a quasi-compact base, a relatively ample invertible sheaf `L` has relatively globally
+generated powers `L^{⊗ n}` for all sufficiently large `n`
 (`LineBundleClass.IsRelativelyAmple.eventually_isRelativelyGloballyGenerated_mul_pow`), to which
 the construction applies. That the morphism is an open immersion when `L` is moreover relatively
 ample is not proved here.
@@ -53,7 +54,8 @@ ample is not proved here.
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.sectionAlgebraCounit`: the counit
-  `f^* (⨁ₙ f_* Symⁿ L) ⟶ Sym L`, with its components `sectionAlgebraCounit_hom_hom_hom`.
+  `f^* (⨁ₙ f_* Symⁿ L) ⟶ Sym L`, with its components `sectionAlgebraCounit_hom_hom_hom`, and in
+  degree one evaluation `f^* f_* L ⟶ L` (`sectionAlgebraCounit_hom_hom_hom_one`).
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.epi_sectionAlgebraCounit_one`: in degree one it is an
   epimorphism when `L` is relatively globally generated.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.toRelativeProjSectionAlgebra`: the morphism
@@ -104,21 +106,32 @@ theorem sectionAlgebraCounit_hom_hom_hom (n : ℕ) :
           (((gradedSymmetricAlgebra X).obj ((toQuasicoherent X).obj L)).obj.X n) :=
   GradedQuasicoherentAlgebra.pullbackPushforwardAdjunction_counit_app_hom_hom_hom f _ n
 
+/-- In degree one, the counit `f^* (⨁ₙ f_* Symⁿ L) ⟶ Sym L` is evaluation `f^* f_* L ⟶ L`, the
+counit of the pullback–pushforward adjunction of modules at `L`, transported along
+`Sym¹ L ≅ L` (`gradedSymmetricAlgebraXOneIso`). -/
+theorem sectionAlgebraCounit_hom_hom_hom_one :
+    (sectionAlgebraCounit L f).hom.hom.hom 1 =
+      eqToHom ((GradedQuasicoherentAlgebra.pullback_obj_obj_X f _ 1).trans
+          (congrArg _ (GradedQuasicoherentAlgebra.pushforward_obj_obj_X f _ 1))) ≫
+        (Scheme.Modules.pullback f).map ((Scheme.Modules.pushforward f).map
+          (gradedSymmetricAlgebraXOneIso ((toQuasicoherent X).obj L)).hom) ≫
+        (Scheme.Modules.pullbackPushforwardAdjunction f).counit.app L.obj ≫
+        (gradedSymmetricAlgebraXOneIso ((toQuasicoherent X).obj L)).inv := by
+  -- The counit of the module adjunction is natural, so its component at `Sym¹ L` is its
+  -- component at `L` up to `Sym¹ L ≅ L`.
+  rw [sectionAlgebraCounit_hom_hom_hom, Adjunction.counit_naturality_assoc, Iso.hom_inv_id,
+    Category.comp_id]
+
 /-- **The counit `f^* (⨁ₙ f_* Symⁿ L) ⟶ Sym L` is an epimorphism in degree one** when `L` is
-relatively globally generated: under `Sym¹ L ≅ L` it is evaluation `f^* f_* L ⟶ L`. -/
+relatively globally generated: under `Sym¹ L ≅ L` it is evaluation `f^* f_* L ⟶ L`
+(`sectionAlgebraCounit_hom_hom_hom_one`). -/
 theorem epi_sectionAlgebraCounit_one
     (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f) :
     Epi ((sectionAlgebraCounit L f).hom.hom.hom 1) := by
-  -- The degree-one component of `Sym L` is `L`, and the counit of the module adjunction is
-  -- natural, so its component at `Sym¹ L` is its component at `L` up to isomorphisms.
   let e := gradedSymmetricAlgebraXOneIso ((toQuasicoherent X).obj L)
   let adj := Scheme.Modules.pullbackPushforwardAdjunction f
   have hc : Epi (adj.counit.app L.obj) := hL.epi_counit
-  have he : adj.counit.app (((gradedSymmetricAlgebra X).obj ((toQuasicoherent X).obj L)).obj.X 1) =
-      (Scheme.Modules.pullback f).map ((Scheme.Modules.pushforward f).map e.hom) ≫
-        adj.counit.app L.obj ≫ e.inv := by
-    rw [adj.counit_naturality_assoc, Iso.hom_inv_id, Category.comp_id]
-  rw [sectionAlgebraCounit_hom_hom_hom, he]
+  rw [sectionAlgebraCounit_hom_hom_hom_one]
   have : Epi (C := X.Modules) (adj.counit.app L.obj ≫ e.inv) := epi_comp (C := X.Modules) _ _
   have : Epi (C := X.Modules)
       ((Scheme.Modules.pullback f).map ((Scheme.Modules.pushforward f).map e.hom) ≫
