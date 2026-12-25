@@ -6,13 +6,12 @@ Authors: Bastiaan J Braams
 module
 
 public import TauCeti.Analysis.MellinTransform.WeightedPlancherel
-public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
-import Mathlib.Analysis.MellinInversion
 import TauCeti.Analysis.Fourier.FourierType.Mellin.Truncation
 import TauCeti.Analysis.Fourier.LpSpace
+import TauCeti.Analysis.MellinTransform.TruncatedInversion
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
-import TauCeti.MeasureTheory.Function.WeightL2Isometry
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # The Mellin transform and its inverse as limits in mean
@@ -25,10 +24,6 @@ space is not complete, every integral in these statements is `0` by convention.)
 
 ## Main results
 
-* `TauCeti.eLpNorm_mellinL2Measure_eq_multHaar`, `TauCeti.memLp_mellinL2Measure_iff_multHaar`:
-  multiplication by `x ^ c` is isometric from `X²_c` to `L²(dx / x)`.
-* `TauCeti.eLpNorm_rpow_neg_smul_comp_log_mellinL2Measure`: `u ↦ x ^ (-c) u(log x)` is isometric
-  from `L²(ℝ)` to `X²_c`.
 * `TauCeti.exists_tendsto_eLpNorm_mellin_truncate`: for `f ∈ X²_c` the Mellin transforms on
   `Re s = c` of the truncations of `f` to `[1 / ρ, ρ]` converge in `L²(ℝ)` as `ρ → ∞`. If the
   Mellin transform of `f` converges absolutely on the line, it is the limit.
@@ -51,47 +46,6 @@ open Complex Filter MeasureTheory Set Topology
 open scoped FourierTransform Real
 
 namespace TauCeti
-
-section Norm
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- The `L²` norm for `x ^ (2c - 1) dx` of `f` is the `L²(dx / x)` norm of `x ^ c f(x)`. -/
-theorem eLpNorm_mellinL2Measure_eq_multHaar (c : ℝ) (f : ℝ → E) :
-    eLpNorm f 2 (mellinL2Measure c) = eLpNorm (fun x ↦ x ^ c • f x) 2 multHaar := by
-  have hsqrt : (fun x ↦ √x⁻¹ • x ^ c • f x) =ᵐ[volume.restrict (Ioi 0)]
-      fun x ↦ x ^ (c - 1 / 2) • f x := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x)
-    rw [smul_smul, Real.sqrt_inv, Real.sqrt_eq_rpow, ← Real.rpow_neg hx.le, ← Real.rpow_add hx,
-      neg_add_eq_sub]
-  rw [eLpNorm_mellinL2Measure, ← eLpNorm_congr_ae hsqrt]
-  by_cases hg : AEStronglyMeasurable (fun x ↦ x ^ c • f x) (volume.restrict (Ioi 0))
-  · rw [eLpNorm_sqrt_smul_eq_eLpNorm_withDensity _ _ (by fun_prop) hg, multHaar_def]
-  -- Otherwise both sides are `∞`: multiplication by `√x⁻¹` can be undone on `(0, ∞)`.
-  rw [eLpNorm_of_not_aestronglyMeasurable (mt aestronglyMeasurable_volume_Ioi_iff_multHaar.2 hg),
-    eLpNorm_of_not_aestronglyMeasurable fun h ↦ hg ?_]
-  have hsq : AEStronglyMeasurable (fun x : ℝ ↦ √x) (volume.restrict (Ioi 0)) :=
-    Real.continuous_sqrt.aestronglyMeasurable
-  refine (hsq.smul h).congr ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x)
-  rw [Pi.smul_apply', Real.sqrt_inv, smul_inv_smul₀ (Real.sqrt_pos.2 hx).ne']
-
-/-- A function is square integrable for `x ^ (2c - 1) dx` if and only if `x ^ c f(x)` is square
-integrable for `dx / x`. -/
-theorem memLp_mellinL2Measure_iff_multHaar {c : ℝ} {f : ℝ → E} :
-    MemLp f 2 (mellinL2Measure c) ↔ MemLp (fun x ↦ x ^ c • f x) 2 multHaar := by
-  simp only [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, eLpNorm_mellinL2Measure_eq_multHaar]
-
-/-- In the variable `u = log x`, the weight `x ^ (-c)` turns the `L²` norm of a function of `u` for
-Lebesgue measure on `ℝ` into the `L²` norm for `x ^ (2c - 1) dx` on `(0, ∞)`. -/
-theorem eLpNorm_rpow_neg_smul_comp_log_mellinL2Measure (c : ℝ) (u : ℝ → E) :
-    eLpNorm (fun x ↦ x ^ (-c) • u (Real.log x)) 2 (mellinL2Measure c) = eLpNorm u 2 volume := by
-  rw [eLpNorm_mellinL2Measure_eq_multHaar, ← eLpNorm_comp_log_multHaar]
-  refine eLpNorm_congr_ae ?_
-  filter_upwards [ae_pos_multHaar] with x hx
-  rw [smul_smul, ← Real.rpow_add hx, add_neg_cancel, Real.rpow_zero, one_smul]
-
-end Norm
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] {c : ℝ}
 
@@ -116,28 +70,6 @@ theorem exists_tendsto_eLpNorm_mellin_truncate {f : ℝ → E} (hf₂ : MemLp f 
       ENNReal.ofNat_ne_top (memLp_mellinL2Measure_iff_multHaar.1 hf₂)
   exact ⟨F, hF, hlim, hae⟩
 
-/-- The truncated inverse Mellin integral in logarithmic coordinates: for `x > 0` it is
-`x ^ (-c)` times the Fourier integral, at `log x`, of `y ↦ G(2π y)` truncated to
-`-T < 2π y ≤ T`. -/
-private lemma inv_two_pi_smul_intervalIntegral_cpow_smul (G : ℝ → E) (c : ℝ) {T x : ℝ}
-    (hT : 0 ≤ T) (hx : 0 < x) :
-    (2 * π)⁻¹ • ∫ τ in -T..T, (x : ℂ) ^ (-(c + τ * I)) • G τ =
-      x ^ (-c) • 𝓕 (((2 * π * ·) ⁻¹' Ioc (-T) T).indicator fun y : ℝ ↦ G (2 * π * y))
-        (Real.log x) := by
-  have h := mellinInv_eq_fourierInv c (fun z ↦ (Ioc (-T) T).indicator G z.im) hx
-  have him (y : ℝ) : ((c : ℂ) + y * I).im = y := by simp
-  have him' (y : ℝ) : ((c : ℂ) + 2 * π * y * I).im = 2 * π * y := by
-    simpa only [ofReal_mul, ofReal_ofNat] using him (2 * π * y)
-  simp only [mellinInv, him, him', one_div, Real.fourierInv_eq_fourier_neg, neg_neg] at h
-  have hind : (fun y : ℝ ↦ (Ioc (-T) T).indicator G (2 * π * y)) =
-      ((2 * π * ·) ⁻¹' Ioc (-T) T).indicator fun y : ℝ ↦ G (2 * π * y) :=
-    funext fun y ↦ (indicator_comp_right (2 * π * · : ℝ → ℝ) (g := G)).symm
-  simp only [hind, ← indicator_smul_apply (Ioc (-T) T) (fun y : ℝ ↦ (x : ℂ) ^ (-(c + y * I))) G]
-    at h
-  rw [integral_indicator measurableSet_Ioc,
-    ← intervalIntegral.integral_of_le (neg_le_self hT)] at h
-  rw [h, ← Complex.coe_smul, Complex.ofReal_cpow hx.le, ofReal_neg]
-
 /-- **The inverse Mellin transform on `L²(ℝ)` as a limit in mean.** If `G` is square integrable on
 `ℝ`, then there is `g`, square integrable for `x ^ (2c - 1) dx` on `(0, ∞)`, to which the truncated
 inverse Mellin integrals `(2π)⁻¹ ∫_{-T}^{T} x ^ (-(c + τ i)) G(τ) dτ` converge in the `L²` norm for
@@ -150,7 +82,9 @@ theorem exists_tendsto_eLpNorm_mellinInv_truncate {G : ℝ → E} (hG : MemLp G 
   by_cases hE : CompleteSpace E
   swap
   -- integrals with values in an incomplete space are `0` by convention
-  · exact ⟨0, MemLp.zero, by simp [intervalIntegral, integral_of_not_completeSpace hE]⟩
+  · exact ⟨0, MemLp.zero, by
+      simp only [intervalIntegral.integral_of_not_completeSpace hE, smul_zero, Pi.zero_apply,
+        sub_zero, eLpNorm_fun_zero, tendsto_const_nhds]⟩
   -- `H` is `G` in the Fourier frequency variable, and `V` is its Fourier transform.
   set H : ℝ → E := fun y ↦ G (2 * π * y)
   have hH : MemLp H 2 volume :=
@@ -183,7 +117,7 @@ theorem exists_tendsto_eLpNorm_mellinInv_truncate {G : ℝ → E} (hG : MemLp G 
         refine eLpNorm_congr_ae ?_
         rw [EventuallyEq, ae_mellinL2Measure]
         filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-        rw [inv_two_pi_smul_intervalIntegral_cpow_smul G c hT hx, ← smul_sub, Pi.sub_apply]
+        rw [inv_two_pi_smul_intervalIntegral_cpow_smul_eq G c hT hx, ← smul_sub, Pi.sub_apply]
     _ = eLpNorm ((S T).indicator H - H) 2 volume := by
         rw [← eLpNorm_congr_ae ((hHTi.coeFn_fourier_toLp hHT).sub .rfl),
           ← eLpNorm_congr_ae (Lp.coeFn_sub _ _), ← FourierTransform.fourier_sub,

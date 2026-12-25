@@ -39,6 +39,10 @@ Fourier integral also commutes with linear isometries of the domain, so a Fourie
 depends on `V` up to linear isometry (`LinearIsometryEquiv.fourierBound_domain_iff`), that is, only
 on the dimension of `V` (`TauCeti.fourierBound_congr_of_finrank_eq`).
 
+Under a Fourier bound, the Fourier integrals of integrable functions converging in `Lᵖ` converge in
+`L^q` (`TauCeti.FourierBound.exists_tendsto_eLpNorm_fourier`). This applies to the truncations of a
+function that is not itself integrable.
+
 The basic examples are:
 
 * every complex Banach space at `(1, ∞)` with constant `1`, from `‖𝓕 f‖_∞ ≤ ‖f‖₁`
@@ -136,6 +140,43 @@ theorem FourierBound.eLpNorm_fourier_le (h : FourierBound X V p q A) {f : V → 
         eLpNorm_congr_ae (hFf ▸ hU _ hf').symm
     _ ≤ A * eLpNorm (hfp.toLp f) p volume := U.eLpNorm_apply_le_of_norm_le hUA _
     _ = A * eLpNorm f p volume := by rw [eLpNorm_congr_ae hfp.coeFn_toLp]
+
+/-- **A Fourier bound gives limits of Fourier integrals.** If integrable functions `F i` converge
+to `f ∈ Lᵖ(V; X)` in the `Lᵖ` norm, then under a Fourier bound `A` at `(p, q)` their Fourier
+integrals converge in `L^q` to some `g` with `‖g‖_q ≤ A ‖f‖_p`. If `f` is integrable, then `g` is
+its Fourier integral. -/
+theorem FourierBound.exists_tendsto_eLpNorm_fourier (h : FourierBound X V p q A) {ι : Type*}
+    {l : Filter ι} {F : ι → V → X} {f : V → X} (hf : MemLp f p volume)
+    (hF : ∀ᶠ i in l, Integrable (F i))
+    (hlim : Tendsto (fun i ↦ eLpNorm (F i - f) p volume) l (𝓝 0)) :
+    ∃ g : Lp X q (volume : Measure V), eLpNorm g q volume ≤ A * eLpNorm f p volume ∧
+      Tendsto (fun i ↦ eLpNorm (𝓕 (F i) - (g : V → X)) q volume) l (𝓝 0) ∧
+      (Integrable f → g =ᵐ[volume] 𝓕 f) := by
+  obtain ⟨U, hUA, hU⟩ := fourierBound_iff.1 h
+  have hbound {u : V → X} (hu : MemLp u p volume) :
+      eLpNorm (U (hu.toLp u)) q volume ≤ A * eLpNorm u p volume := by
+    rw [← eLpNorm_congr_ae hu.coeFn_toLp]
+    exact U.eLpNorm_apply_le_of_norm_le hUA _
+  have hfourier {u : V → X} (hu : MemLp u p volume) (hi : Integrable u) :
+      U (hu.toLp u) =ᵐ[volume] 𝓕 u :=
+    (hU _ (hi.congr hu.coeFn_toLp.symm)).trans
+      (.of_forall (Real.fourier_congr_ae hu.coeFn_toLp))
+  refine ⟨U (hf.toLp f), hbound hf, ?_, hfourier hf⟩
+  have hlim' := ENNReal.Tendsto.const_mul (a := (A : ℝ≥0∞)) hlim (.inr ENNReal.coe_ne_top)
+  rw [mul_zero] at hlim'
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim'
+    (.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hF, hlim.eventually_lt_const ENNReal.zero_lt_top] with i hi hlt
+  -- `F i` is in `Lᵖ`, since it is at finite distance from `f`
+  have hd : MemLp (F i - f) p volume :=
+    (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le Fact.out)).2 hlt
+  have hFi : MemLp (F i) p volume := by simpa using hd.add hf
+  calc eLpNorm (𝓕 (F i) - (U (hf.toLp f) : V → X)) q volume
+      = eLpNorm (U ((hFi.sub hf).toLp (F i - f))) q volume := by
+        rw [MemLp.toLp_sub hFi hf, map_sub]
+        exact eLpNorm_congr_ae
+          (((hfourier hFi hi).symm.sub .rfl).trans (Lp.coeFn_sub _ _).symm)
+    _ ≤ A * eLpNorm (F i - f) p volume := hbound _
 
 /-- **Uniqueness on the dense core.** For `p < ∞`, two bounded operators `Lᵖ(V; X) → L^q(V; X)`
 which agree with the Fourier integral on `L¹ ∩ Lᵖ` are equal. -/
