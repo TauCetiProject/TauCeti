@@ -43,6 +43,10 @@ nonvanishing at rational multiples of `π * I` from the corresponding trigonomet
 bounds, and `Complex.norm_ofReal_tanh_lt_one` places the real hyperbolic tangent in the open unit
 disc of `ℂ`.
 
+On every vertical line the norm of `sinh` attains its minimum on the real axis
+(`Complex.abs_sinh_re_le_norm_sinh`). Its only zero in `|Im z| < π` is the origin
+(`Complex.sinh_ne_zero_of_abs_im_lt_pi`).
+
 Adapted from Otis Chodosh's formalization in
 `ForTauCeti/Analysis/SpecialFunctions/Hyperbolic/Bounds.lean` in
 [ColdingMinicozziTheory][source].
@@ -141,6 +145,23 @@ end Real
 namespace Complex
 
 open scoped Real
+
+/-- The norm of the complex hyperbolic sine is at least `|Real.sinh z.re|`. -/
+theorem abs_sinh_re_le_norm_sinh (z : ℂ) : |Real.sinh z.re| ≤ ‖sinh z‖ := by
+  simpa only [mul_I_im, sin_mul_I, norm_mul, norm_I, mul_one] using
+    abs_sinh_im_le_norm_sin (z * I)
+
+/-- The complex hyperbolic sine has no zero other than `0` in the strip `|Im z| < π`. -/
+theorem sinh_ne_zero_of_abs_im_lt_pi {z : ℂ} (hz : z ≠ 0) (him : |z.im| < π) :
+    sinh z ≠ 0 := by
+  intro h
+  have hr : z.re = 0 := by
+    simpa only [h, norm_zero, abs_nonpos_iff, Real.sinh_eq_zero] using abs_sinh_re_le_norm_sinh z
+  have hi : z.im ≠ 0 := fun h₀ ↦ hz (Complex.ext hr h₀)
+  have hs : Real.sin z.im ≠ 0 :=
+    (Real.sin_eq_zero_iff_of_lt_of_lt (abs_lt.mp him).1 (abs_lt.mp him).2).not.mpr hi
+  have he : (z.im : ℂ) * I = z := by simpa only [hr, ofReal_zero, zero_add] using z.re_add_im
+  exact (sinh_ofReal_mul_I_ne_zero.mpr hs) (by rwa [he])
 
 /-- The real hyperbolic tangent, viewed in `ℂ`, lies in the open unit disc:
 `‖tanh t‖ < 1`. -/

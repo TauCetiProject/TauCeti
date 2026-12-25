@@ -18,6 +18,7 @@ import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Tactic.NoncommRing
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Data.Set.PowersetCard
 
 /-!
@@ -612,8 +613,7 @@ theorem sum_Icc_neg_one_pow_card_sub_card_left {α R : Type*} [DecidableEq α] [
   by_cases hst : s ⊆ t
   · have hdisj : ∀ u ∈ (t \ s).powerset, Disjoint s u := fun u hu =>
       disjoint_sdiff.mono_right (mem_powerset.1 hu)
-    rw [Icc_eq_image_powerset hst, sum_image fun u hu v hv huv => by
-      rw [← union_sdiff_cancel_left (hdisj u hu), huv, union_sdiff_cancel_left (hdisj v hv)]]
+    rw [sum_Icc_eq_sum_powerset_sdiff hst]
     have hcond : t \ s = ∅ ↔ s = t := by
       rw [sdiff_eq_empty_iff_subset]
       exact ⟨fun h => subset_antisymm hst h, fun h => h ▸ subset_rfl⟩

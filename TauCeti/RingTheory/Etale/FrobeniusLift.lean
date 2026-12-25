@@ -19,6 +19,7 @@ import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.DeltaRing.Completion
 import TauCeti.RingTheory.DeltaRing.RankOne
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Smooth.AdicCompletion
 import TauCeti.RingTheory.Unramified.AdicCompletion
@@ -102,9 +103,7 @@ theorem exists_adicCompletion [hp : Fact p.Prime] [Algebra.FormallySmooth A R]
     ∃ φ : AdicCompletion (span {(p : R)}) R →+* AdicCompletion (span {(p : R)}) R,
       φ.comp (algebraMap A _) = (algebraMap A _).comp ψ ∧ IsFrobeniusLift p φ := by
   set T := AdicCompletion (span {(p : R)}) R
-  have hp0 : (p : T ⧸ span {(p : T)}) = 0 := by
-    rw [← map_natCast (Ideal.Quotient.mk _), Ideal.Quotient.eq_zero_iff_mem]
-    exact mem_span_singleton_self _
+  have hp0 : (p : T ⧸ span {(p : T)}) = 0 := Ideal.Quotient.natCast_singleton_self p
   -- On `A`, the `p`-th power map modulo `p` is the reduction of `ψ`.
   have hψT (a : A) : Ideal.Quotient.mk (span {(p : T)}) (algebraMap A T a) ^ p =
       Ideal.Quotient.mk _ (algebraMap A T (ψ a)) := by

@@ -143,6 +143,8 @@ into `(ρ_ε ⋆ f) x = ∫ ρ z • f (x + ε • z) dz`.
   `MeasureTheory.tsupport_convolution_subset_cthickening`: for a kernel `f` supported in
   `ball 0 δ`, the (topological) support of `f ⋆ g` lies in the closed `δ`-neighbourhood of
   `tsupport g`.
+* `MeasureTheory.support_convolution_subset_closedBall`: if `f` is supported in `closedBall 0 s`
+  and `g` in `closedBall 0 t`, then `f ⋆ g` is supported in `closedBall 0 (s + t)`.
 * `MeasureTheory.indicator_convolution_eq_of_forall_sub_mem` and
   `MeasureTheory.convolutionExistsAt_indicator_iff_of_forall_sub_mem`: replacing `f` by its
   indicator on a set containing every `t` with `x - t ∈ support g` changes neither `(f ⋆ g) x` nor
@@ -666,6 +668,17 @@ theorem tsupport_convolution_subset_cthickening [SeminormedAddCommGroup G] [Meas
     (hf : Function.support f ⊆ ball 0 δ) :
     tsupport (f ⋆[L, μ] g) ⊆ cthickening δ (tsupport g) :=
   closure_minimal (support_convolution_subset_cthickening L hf) isClosed_cthickening
+
+/-- If `f` is supported in `closedBall 0 s` and `g` in `closedBall 0 t`, then `f ⋆ g` is supported
+in `closedBall 0 (s + t)`. -/
+theorem support_convolution_subset_closedBall [SeminormedAddCommGroup G] [MeasurableSpace G]
+    {μ : Measure G} (L : E →L[𝕜] E' →L[𝕜] F) {f : G → E} {g : G → E'} {s t : ℝ}
+    (hf : Function.support f ⊆ closedBall 0 s) (hg : Function.support g ⊆ closedBall 0 t) :
+    Function.support (f ⋆[L, μ] g) ⊆ closedBall 0 (s + t) := by
+  rintro _ hx
+  obtain ⟨a, ha, b, hb, rfl⟩ := support_convolution_subset L hx
+  exact mem_closedBall_zero_iff.2 <| (norm_add_le a b).trans <|
+    add_le_add (mem_closedBall_zero_iff.1 (hf ha)) (mem_closedBall_zero_iff.1 (hg hb))
 
 section Indicator
 

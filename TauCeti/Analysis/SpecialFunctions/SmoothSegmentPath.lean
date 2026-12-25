@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Analysis.Convex.Segment
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
 /-!
 # The smooth path along a segment
@@ -36,6 +37,7 @@ with prescribed limits at `±∞`.
   same period as the loops (`TauCeti.periodic_loopInterpolation`), equal to `x` for `s ≤ 0` and to
   `x'` for `s ≥ 1` (`TauCeti.loopInterpolation_of_nonpos` and
   `TauCeti.loopInterpolation_of_one_le`), hence near `s < 0` and near `s > 1`.
+* `HasDerivAt.loopInterpolation`: the derivative along a differentiable interpolation time.
 * `TauCeti.add_sum_smoothTransition_smul_sub_of_mem_Icc`: for points `a 0, …, a (L + 1)` of a
   module over a real algebra `R`, the path `x ↦ a 0 + ∑_{i ≤ L} ψ(x - i) (a (i + 1) - a i)` is the
   combination `(1 - ψ(x - j)) a j + ψ(x - j) a (j + 1)` for `x ∈ [j, j + 1]`, so it runs along the
@@ -126,6 +128,22 @@ theorem contDiff_loopInterpolation {n : ℕ∞} {x x' : ℝ → E} (hx : ContDif
   rw [h]
   exact (hx.comp contDiff_snd).add ((Real.smoothTransition.contDiff.comp contDiff_fst).smul
     ((hx'.comp contDiff_snd).sub (hx.comp contDiff_snd)))
+
+/-- For `ψ = Real.smoothTransition`, the derivative of `r ↦ loopInterpolation f g (u r, r)`
+at `s` is `f' + (ψ'(u s) * u') • (g s - f s) + ψ(u s) • (g' - f')`. -/
+theorem _root_.HasDerivAt.loopInterpolation {f g : ℝ → E} {u : ℝ → ℝ} {f' g' : E} {s u' : ℝ}
+    (hf : HasDerivAt f f' s) (hg : HasDerivAt g g' s) (hu : HasDerivAt u u' s) :
+    HasDerivAt (fun r ↦ loopInterpolation f g (u r, r))
+      (f' + (deriv Real.smoothTransition (u s) * u') • (g s - f s) +
+        Real.smoothTransition (u s) • (g' - f')) s := by
+  rw [add_assoc, add_comm ((deriv Real.smoothTransition (u s) * u') • (g s - f s))]
+  have h : (fun r ↦ TauCeti.loopInterpolation f g (u r, r)) =
+      f + (fun r ↦ Real.smoothTransition (u r)) • (g - f) := by
+    funext r
+    simp only [loopInterpolation_apply, smoothSegmentPath_def, Pi.add_apply, Pi.smul_apply',
+      Pi.sub_apply]
+  rw [h]
+  simpa only [Pi.sub_apply] using hf.add (hu.smoothTransition.smul (hg.sub hf))
 
 /-- The interpolating cylinder between loops of period `c` has period `c` in `t`. -/
 theorem periodic_loopInterpolation {x x' : ℝ → E} {c : ℝ} (hx : Function.Periodic x c)

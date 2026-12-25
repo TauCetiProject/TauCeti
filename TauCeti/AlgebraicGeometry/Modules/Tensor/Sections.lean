@@ -42,6 +42,8 @@ of sections.
 * `AlgebraicGeometry.Scheme.Modules.tensorPowProdSection`, bundled as the multilinear map
   `AlgebraicGeometry.Scheme.Modules.tensorPowProdMultilinear`: the product
   `e 0 ⊗ (e 1 ⊗ (⋯ ⊗ 1))` of a family of `m` sections, a section of `Lᵐ`.
+* `AlgebraicGeometry.Scheme.Modules.mulTensorPowSections`: the product `Γ(Lᵐ, U) × Γ(Lⁿ, U) →
+  Γ(Lⁿ⁺ᵐ, U)` of sections of tensor powers, through the block decomposition `Lᵐ ⊗ Lⁿ ≅ Lⁿ⁺ᵐ`.
 
 ## Main results
 
@@ -63,6 +65,9 @@ of sections.
   over `U`, then `eⁿ` is a basis of `Lⁿ` over `U`.
 * `AlgebraicGeometry.Scheme.Modules.tmulRight_tensorPowSection_add`: tensoring `t ⊗ eᵐ` with `eⁿ`
   gives `t ⊗ eⁿ⁺ᵐ` under the associator and the block decomposition `Lᵐ ⊗ Lⁿ ≅ Lⁿ⁺ᵐ`.
+* `AlgebraicGeometry.Scheme.Modules.mulTensorPowSections_smul_tensorPowSection`: in a frame `e`,
+  the product of `a eᵐ` and `b eⁿ` is `(a b) eⁿ⁺ᵐ`; products commute with restriction
+  (`AlgebraicGeometry.Scheme.Modules.map_mulTensorPowSections`).
 
 ## References
 
@@ -651,6 +656,97 @@ theorem bijective_tmulRight_tensorPowSection {U : X.Opens} (e : Γ(L, U))
       Function.Bijective fun r : Γ(X, W) ↦ r • L.presheaf.map i.op e) (n : ℕ) :
     Function.Bijective (tmulRight F (tensorPowSection e n)) :=
   bijective_tmulRight F _ (bijective_smul_tensorPowSection e he n)
+
+/-! ### Products of sections of tensor powers -/
+
+section Mul
+
+variable {U : X.Opens} {m n : ℕ}
+
+/-- The product `s t ∈ Γ(Lⁿ⁺ᵐ, U)` of sections `s ∈ Γ(Lᵐ, U)` and `t ∈ Γ(Lⁿ, U)`: the image of
+`s ⊗ t` under the block decomposition `Lᵐ ⊗ Lⁿ ≅ Lⁿ⁺ᵐ` (`TauCeti.tensorPowAddIso`). -/
+def mulTensorPowSections (s : Γ(tensorPow L m, U)) (t : Γ(tensorPow L n, U)) :
+    Γ(tensorPow L (n + m), U) :=
+  (tensorPowAddIso L m n).hom.app U (tmulRight (tensorPow L m) t s)
+
+/-- The product of sections of tensor powers is the image of `s ⊗ t` under the block
+decomposition of tensor powers. -/
+theorem mulTensorPowSections_def (s : Γ(tensorPow L m, U)) (t : Γ(tensorPow L n, U)) :
+    mulTensorPowSections s t = (tensorPowAddIso L m n).hom.app U (tmulRight (tensorPow L m) t s) :=
+  (rfl)
+
+/-- The product of sections of tensor powers is linear in the first factor. -/
+@[simp]
+theorem mulTensorPowSections_smul_left (r : Γ(X, U)) (s : Γ(tensorPow L m, U))
+    (t : Γ(tensorPow L n, U)) :
+    mulTensorPowSections (r • s) t = r • mulTensorPowSections s t := by
+  rw [mulTensorPowSections_def, mulTensorPowSections_def, LinearMap.map_smul, Hom.app_smul]
+
+/-- The product of sections of tensor powers is linear in the second factor. -/
+@[simp]
+theorem mulTensorPowSections_smul_right (r : Γ(X, U)) (s : Γ(tensorPow L m, U))
+    (t : Γ(tensorPow L n, U)) :
+    mulTensorPowSections s (r • t) = r • mulTensorPowSections s t := by
+  rw [mulTensorPowSections_def, mulTensorPowSections_def, tmulRight_smul, Hom.app_smul]
+
+/-- The product of sections of tensor powers is additive in the first factor. -/
+@[simp]
+theorem mulTensorPowSections_add_left (s₁ s₂ : Γ(tensorPow L m, U)) (t : Γ(tensorPow L n, U)) :
+    mulTensorPowSections (s₁ + s₂) t = mulTensorPowSections s₁ t + mulTensorPowSections s₂ t := by
+  simp only [mulTensorPowSections_def, map_add]
+
+/-- The product of sections of tensor powers is additive in the second factor. -/
+@[simp]
+theorem mulTensorPowSections_add_right (s : Γ(tensorPow L m, U)) (t₁ t₂ : Γ(tensorPow L n, U)) :
+    mulTensorPowSections s (t₁ + t₂) = mulTensorPowSections s t₁ + mulTensorPowSections s t₂ := by
+  simp only [mulTensorPowSections_def, tmulRight_add, map_add]
+
+/-- The product of sections of tensor powers vanishes when the first factor is zero. -/
+@[simp]
+theorem mulTensorPowSections_zero_left (t : Γ(tensorPow L n, U)) :
+    mulTensorPowSections (0 : Γ(tensorPow L m, U)) t = 0 := by
+  simp only [mulTensorPowSections_def, map_zero]
+
+/-- The product of sections of tensor powers vanishes when the second factor is zero. -/
+@[simp]
+theorem mulTensorPowSections_zero_right (s : Γ(tensorPow L m, U)) :
+    mulTensorPowSections s (0 : Γ(tensorPow L n, U)) = 0 := by
+  simp only [mulTensorPowSections_def, tmulRight_zero, map_zero]
+
+/-- The product with a section of degree zero, that is a regular function `r`, is multiplication
+by `r`. -/
+theorem mulTensorPowSections_degree_zero_left (r : Γ(X, U)) (t : Γ(tensorPow L n, U)) :
+    mulTensorPowSections (L := L) (m := 0) r t = r • t :=
+  -- `tensorPow L 0` is the monoidal unit by definition, so the left unitor applies to `r`.
+  ((mulTensorPowSections_def (L := L) (m := 0) r t).trans
+    (congrArg (fun e ↦ e.hom.app U (tmulRight (tensorPow L 0) t r))
+      (tensorPowAddIso_zero L n))).trans (leftUnitor_hom_app_tmulRight r t)
+
+/-- The product of the powers `eᵐ` and `eⁿ` of a section is `eⁿ⁺ᵐ`. -/
+@[simp]
+theorem mulTensorPowSections_tensorPowSection (e : Γ(L, U)) (m n : ℕ) :
+    mulTensorPowSections (tensorPowSection e m) (tensorPowSection e n) =
+      tensorPowSection e (n + m) :=
+  tensorPowAddIso_hom_app_tmulRight_tensorPowSection e m n
+
+/-- In a frame `e`, the product of `a eᵐ` and `b eⁿ` is `(a b) eⁿ⁺ᵐ`. -/
+theorem mulTensorPowSections_smul_tensorPowSection (e : Γ(L, U)) (a b : Γ(X, U)) (m n : ℕ) :
+    mulTensorPowSections (a • tensorPowSection e m) (b • tensorPowSection e n) =
+      (a * b) • tensorPowSection e (n + m) := by
+  rw [mulTensorPowSections_smul_left, mulTensorPowSections_smul_right,
+    mulTensorPowSections_tensorPowSection, smul_smul]
+
+/-- Products of sections of tensor powers commute with restriction to a smaller open. -/
+@[simp]
+theorem map_mulTensorPowSections {V : X.Opens} (i : V ⟶ U) (s : Γ(tensorPow L m, U))
+    (t : Γ(tensorPow L n, U)) :
+    (tensorPow L (n + m)).presheaf.map i.op (mulTensorPowSections s t) =
+      mulTensorPowSections ((tensorPow L m).presheaf.map i.op s)
+        ((tensorPow L n).presheaf.map i.op t) := by
+  rw [mulTensorPowSections_def, mulTensorPowSections_def,
+    ← (tensorPowAddIso L m n).hom.naturality_apply, map_tmulRight]
+
+end Mul
 
 end
 

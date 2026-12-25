@@ -48,6 +48,8 @@ bundle along such a morphism is
   morphism, and lifts compose.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_isSectionLift_comp_eq`: a lift of a composite
   `g ≫ f` is a lift of `f` followed by a lift of `g`, for any given lift of `f`.
+* `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_iso`: two lifts of `f` from the same sheaf
+  differ by an isomorphism of their targets.
 * `AlgebraicGeometry.Scheme.Hom.isSectionLift_appTop`: pull-back of global functions is a lift
   between the structure sheaves.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_isSectionLift_tensorObj`,
@@ -211,6 +213,16 @@ theorem comp_iso {M'' : X'.Modules} (hΦ : f.IsSectionLift M M' Φ) (e : M' ≅ 
   exact ⟨a ≪≫ e, fun s ↦ by
     rw [Iso.trans_hom, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply, ← ha]⟩
 
+/-- **Two lifts of a morphism differ by an isomorphism of their targets.** For lifts `Φ` and `Ψ` of
+`f` from `M`, to `M'` and to `M''`, some isomorphism `M' ≅ M''` sends each `Φ s` to `Ψ s`. -/
+theorem exists_iso {M'' : X'.Modules} {Ψ : Γ(M, ⊤) → Γ(M'', ⊤)} (hΦ : f.IsSectionLift M M' Φ)
+    (hΨ : f.IsSectionLift M M'' Ψ) : ∃ e : M' ≅ M'', ∀ s, e.hom.app ⊤ (Φ s) = Ψ s := by
+  obtain ⟨a, ha⟩ := hΦ
+  obtain ⟨b, hb⟩ := hΨ
+  refine ⟨a.symm ≪≫ b, fun s ↦ ?_⟩
+  rw [ha, hb, ← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app, Iso.trans_hom,
+    Iso.symm_hom, Iso.hom_inv_id_assoc]
+
 open MonoidalCategory in
 /-- **Lifts of a tensor product to the structure sheaf.** For lifts `Φ` and `Ψ` of `f` from `M` and
 from `N` to the structure sheaf of the source, there is a lift of `f` from `M ⊗ N` to the
@@ -293,15 +305,12 @@ unit global function of the source: the two isomorphisms `f^* M ≅ M'` differ b
 theorem exists_units_eq_smul [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X' M']
     {Ψ : Γ(M, ⊤) → Γ(M', ⊤)} (hΦ : f.IsSectionLift M M' Φ) (hΨ : f.IsSectionLift M M' Ψ) :
     ∃ u : Γ(X', ⊤)ˣ, ∀ s, Ψ s = (u : Γ(X', ⊤)) • Φ s := by
-  obtain ⟨e, he⟩ := hΦ
-  obtain ⟨e', he'⟩ := hΨ
-  -- `e'` is `e` followed by the automorphism `e.symm ≪≫ e'` of `M'`, which is multiplication by
-  -- the unit `u` attached to it
-  set u := (Scheme.Modules.unitsGlobalSectionsMulEquivAut M').symm (.of (e.symm ≪≫ e'))
-  have h : e'.hom = e.hom ≫ M'.globalSectionsSmul u := by simp [u]
-  refine ⟨u, fun s ↦ ?_⟩
-  simp only [he, he', h, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
-    Scheme.Modules.globalSectionsSmul_app_top_apply]
+  -- the automorphism `e` of `M'` with `e ∘ Φ = Ψ` is multiplication by the unit attached to it
+  obtain ⟨e, he⟩ := hΦ.exists_iso hΨ
+  have h := Scheme.Modules.globalSectionsSmul_unitsGlobalSectionsMulEquivAut_symm M' (.of e)
+  exact ⟨(Scheme.Modules.unitsGlobalSectionsMulEquivAut M').symm (.of e), fun s ↦
+    ((he s).symm.trans congr($(h.symm).app ⊤ (Φ s))).trans
+      (M'.globalSectionsSmul_app_top_apply _ _)⟩
 
 /-- Given a lift `Φ` of a morphism to an invertible sheaf, the lifts of the morphism are the
 multiples of `Φ` by the unit global functions of the source. -/

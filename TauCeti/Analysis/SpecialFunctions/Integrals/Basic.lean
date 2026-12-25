@@ -36,6 +36,8 @@ Interval integrals of elementary functions in closed form or as series, continui
 ## Main declarations
 
 * `TauCeti.integral_div_pow`: `∫ s in 0..c, (s / c)^m = c / (m + 1)` for every real `c`.
+* `TauCeti.integral_rpow_sub_one_mul_pow`: the moments of `t ^ (a - 1)` from zero to any endpoint,
+  for `0 < a + n`.
 * `TauCeti.integral_Ioo_rpow_smul`: integrate `t ^ a • v` from zero to a nonnegative radius
   in a complete real normed space, for `-1 < a`.
 * `TauCeti.integral_mul_sub_add`: the affine function `x ↦ K (x - a) + D` integrates to
@@ -136,6 +138,22 @@ public section
 open scoped Nat
 
 namespace TauCeti
+
+open MeasureTheory Set in
+/-- The moments `∫₀ˣ t ^ (a - 1) tⁿ dt = x ^ a xⁿ / (a + n)` for `0 < a + n`, where the
+integral converges. -/
+theorem integral_rpow_sub_one_mul_pow {a x : ℝ} (n : ℕ) (ha : 0 < a + n) :
+    ∫ t in (0 : ℝ)..x, t ^ (a - 1) * t ^ n = x ^ a * x ^ n / (a + n) := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · rcases eq_or_ne n 0 with rfl | hn
+    · simp [Real.zero_rpow (by simpa using ha.ne')]
+    · simp [zero_pow hn]
+  have hae : ∀ᵐ t : ℝ, t ∈ uIoc 0 x → t ^ (a - 1) * t ^ n = t ^ (a - 1 + n) := by
+    filter_upwards [Measure.ae_ne volume (0 : ℝ)] with t ht _
+    exact (Real.rpow_add_natCast ht _ _).symm
+  have he : a - 1 + n + 1 = a + n := by ring
+  rw [intervalIntegral.integral_congr_ae hae, integral_rpow (.inl (by linarith)), he,
+    Real.zero_rpow ha.ne', sub_zero, Real.rpow_add_natCast hx]
 
 open MeasureTheory Set in
 /-- Integrating a real power times a fixed vector from zero to a nonnegative radius gives

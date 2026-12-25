@@ -60,9 +60,11 @@ geometric series as `j → -∞` because `s < n/p`. At high frequencies, `|D|^{-
 * `TemperedDistribution.rieszDerivBlock_rieszDerivBlock`:
   `|D|^t Pᵢ (|D|^s Pⱼ u) = |D|^{s + t} Pᵢ (Pⱼ u)`.
 * `TemperedDistribution.rieszDerivBlock_fourierMultiplierCLM_comm`: `|D|^s Pⱼ` commutes with every
-  Fourier multiplier of temperate growth.
+  Fourier multiplier.
 * `TemperedDistribution.rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm`: `|D|^s Pᵢ` commutes
   with the blocks `Pⱼ`.
+* `TemperedDistribution.homogeneousLittlewoodPaleyBlock_rieszDerivBlock_eq`: for two bump
+  functions, `P'ᵢ (|D|^s Pⱼ u) = |D|^s P'ᵢ (Pⱼ u)`.
 * `TemperedDistribution.rieszDerivBlock_homogeneousLittlewoodPaleyBlock_eq`:
   `|D|^s Pᵢ (Pⱼ u) = |D|^s Pⱼ (Pᵢ u)`.
 * `TemperedDistribution.rieszDerivBlock_mem_vanishingAtLowFrequencies`: `|D|^s Pⱼ u ∈ 𝓢'_h`.
@@ -156,38 +158,44 @@ theorem rieszDerivBlock_neg_rieszDerivBlock (s : ℝ) (i j : ℤ) (u : 𝓢'(E, 
       homogeneousLittlewoodPaleyBlock F φ i (homogeneousLittlewoodPaleyBlock F φ j u) := by
   rw [rieszDerivBlock_rieszDerivBlock, add_neg_cancel, rieszDerivBlock_zero_left]
 
-/-- The Riesz derivatives of blocks commute with every Fourier multiplier of temperate growth. -/
-theorem rieszDerivBlock_fourierMultiplierCLM_comm {g : E → ℂ} (hg : g.HasTemperateGrowth) (s : ℝ)
-    (j : ℤ) (u : 𝓢'(E, F)) :
+/-- The Riesz derivatives of blocks commute with every Fourier multiplier. -/
+theorem rieszDerivBlock_fourierMultiplierCLM_comm (g : E → ℂ) (s : ℝ) (j : ℤ) (u : 𝓢'(E, F)) :
     rieszDerivBlock F φ s j (fourierMultiplierCLM F g u) =
       fourierMultiplierCLM F g (rieszDerivBlock F φ s j u) := by
   rw [rieszDerivBlock_eq_fourierMultiplierCLM_littlewoodPaleyPiece,
-    fourierMultiplierCLM_fourierMultiplierCLM_apply hg (SchwartzMap.hasTemperateGrowth _),
-    fourierMultiplierCLM_fourierMultiplierCLM_apply (SchwartzMap.hasTemperateGrowth _) hg, mul_comm]
+    fourierMultiplierCLM_fourierMultiplierCLM_comm]
 
 /-- The Riesz derivatives of blocks commute with the blocks: `|D|^s Pᵢ (Pⱼ u) = Pⱼ (|D|^s Pᵢ u)`. -/
 theorem rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm (s : ℝ) (i j : ℤ) (u : 𝓢'(E, F)) :
     rieszDerivBlock F φ s i (homogeneousLittlewoodPaleyBlock F φ j u) =
       homogeneousLittlewoodPaleyBlock F φ j (rieszDerivBlock F φ s i u) := by
   rw [homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM]
-  exact rieszDerivBlock_fourierMultiplierCLM_comm φ
-    (φ.hasTemperateGrowth_ofReal_littlewoodPaley j) s i u
+  exact rieszDerivBlock_fourierMultiplierCLM_comm φ _ s i u
+
+/-- **Riesz derivatives and blocks of two bump functions.** The Riesz derivative can be moved from
+the block `Pⱼ` of `φ` to the block `P'ᵢ` of `φ'`: `P'ᵢ (|D|^s Pⱼ u) = |D|^s P'ᵢ (Pⱼ u)`. -/
+theorem homogeneousLittlewoodPaleyBlock_rieszDerivBlock_eq (φ' : ContDiffBump (0 : E)) (s : ℝ)
+    (i j : ℤ) (u : 𝓢'(E, F)) :
+    homogeneousLittlewoodPaleyBlock F φ' i (rieszDerivBlock F φ s j u) =
+      rieszDerivBlock F φ' s i (homogeneousLittlewoodPaleyBlock F φ j u) := by
+  simp only [rieszDerivBlock_eq_fourierMultiplierCLM_littlewoodPaleyPiece,
+    homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM]
+  rw [fourierMultiplierCLM_fourierMultiplierCLM_apply (SchwartzMap.hasTemperateGrowth _)
+      (φ'.hasTemperateGrowth_ofReal_littlewoodPaley i),
+    fourierMultiplierCLM_fourierMultiplierCLM_apply (φ.hasTemperateGrowth_ofReal_littlewoodPaley j)
+      (SchwartzMap.hasTemperateGrowth _)]
+  congr 2
+  funext ξ
+  simp only [Pi.mul_apply, ContDiffBump.coe_littlewoodPaleyPiece, Complex.real_smul]
+  ring
 
 /-- **The block weight can be moved between the indices:**
 `|D|^s Pᵢ (Pⱼ u) = |D|^s Pⱼ (Pᵢ u)`, both being the Fourier multiplier by `(2π‖ξ‖)^s ψᵢ ξ ψⱼ ξ`. -/
 theorem rieszDerivBlock_homogeneousLittlewoodPaleyBlock_eq (s : ℝ) (i j : ℤ) (u : 𝓢'(E, F)) :
     rieszDerivBlock F φ s i (homogeneousLittlewoodPaleyBlock F φ j u) =
       rieszDerivBlock F φ s j (homogeneousLittlewoodPaleyBlock F φ i u) := by
-  simp only [rieszDerivBlock_eq_fourierMultiplierCLM_littlewoodPaleyPiece,
-    homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM]
-  rw [fourierMultiplierCLM_fourierMultiplierCLM_apply
-      (φ.hasTemperateGrowth_ofReal_littlewoodPaley j) (SchwartzMap.hasTemperateGrowth _),
-    fourierMultiplierCLM_fourierMultiplierCLM_apply (φ.hasTemperateGrowth_ofReal_littlewoodPaley i)
-      (SchwartzMap.hasTemperateGrowth _)]
-  congr 2
-  funext ξ
-  simp only [Pi.mul_apply, φ.littlewoodPaleyPiece_apply, Complex.real_smul]
-  ring
+  rw [← homogeneousLittlewoodPaleyBlock_rieszDerivBlock_eq φ φ,
+    rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm]
 
 /-- **The Riesz derivatives of blocks vanish at low frequencies.** For every tempered distribution
 `u`, `|D|^s Pⱼ u ∈ 𝓢'_h`. -/

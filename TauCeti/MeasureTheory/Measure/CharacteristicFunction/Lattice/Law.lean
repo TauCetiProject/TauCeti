@@ -10,6 +10,7 @@ public import Mathlib.Probability.Moments.Variance
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Lattice.Basic
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 
 /-!
 # Lattice laws on the real line
@@ -107,10 +108,9 @@ theorem isLatticeLaw_iff_exists_norm_charFun_eq_one :
   · rintro ⟨a, h, hh, ha⟩
     exact ⟨2 * π / h, by positivity, (norm_charFun_two_pi_div_eq_one_iff hh.ne').2 ⟨a, ha⟩⟩
   · rintro ⟨t, ht, h1⟩
-    -- The modulus is even in `t`, since `charFun P (-t)` is the conjugate of `charFun P t`.
+    -- The modulus is even in `t`, so it is also one at `|t|`.
     have h1' : ‖charFun P (2 * π / (2 * π / |t|))‖ = 1 := by
-      rw [div_div_cancel₀ two_pi_pos.ne']
-      rcases abs_choice t with h | h <;> simp [h, charFun_neg, h1]
+      rw [div_div_cancel₀ two_pi_pos.ne', norm_charFun_abs, h1]
     obtain ⟨a, ha⟩ := (norm_charFun_two_pi_div_eq_one_iff (by positivity)).1 h1'
     exact ⟨a, 2 * π / |t|, by positivity, ha⟩
 

@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.Monomial
+
 public import TauCeti.RingTheory.HahnSeries.Twist
 public import TauCeti.RingTheory.LaurentSeries.Ramified
 import TauCeti.RingTheory.HahnSeries.Map
@@ -32,6 +34,9 @@ Rescaling an expanded series `f (X ^ d)` by `a` is expansion of the series resca
 `a ^ d`. Consequently, rescaling by a `d`-th root of unity fixes every expanded series.
 
 ## Main definitions
+
+* `Equiv.monomialRescaleEquiv`: rescale each series, multiply by a
+  monomial unit and reindex the coordinates.
 
 * `TauCeti.LaurentSeries.rescale`: rescaling by units, as a homomorphism to the algebra
   automorphisms of `R⸨X⸩`.
@@ -258,3 +263,43 @@ theorem zpowersRescaleAction_smul (q : Rˣ) (a : Multiplicative ℤ) (f : R⸨X�
   rw [hpow, AlgEquiv.coe_toRingEquiv]
 
 end TauCeti.LaurentSeries
+
+namespace Equiv
+
+open HahnSeries TauCeti TauCeti.LaurentSeries
+open scoped LaurentSeries
+
+variable {ι κ R : Type*} [CommSemiring R]
+
+/-- Rescale each argument, multiply each component by a monomial unit, and permute. -/
+noncomputable def monomialRescaleEquiv (σ : ι ≃ κ) (e : ι → ℤ) (a q : ι → Rˣ) :
+    (ι → R⸨X⸩) ≃ₗ[R] (κ → R⸨X⸩) :=
+  (LinearEquiv.piCongrRight fun i ↦ (rescale (q i)).toLinearEquiv).trans
+    ((monomialEquiv (fun i ↦ Units.map (C : R →+* R⸨X⸩).toMonoidHom (a i) *
+      unitX ^ e i) σ).restrictScalars R)
+
+/-- The output at the permuted index uses the monomial and dilation of the input index. -/
+@[simp] theorem monomialRescaleEquiv_apply_apply (σ : ι ≃ κ) (e : ι → ℤ) (a q : ι → Rˣ)
+    (x : ι → R⸨X⸩) (i : ι) :
+    monomialRescaleEquiv σ e a q x (σ i) =
+      single (e i) (a i : R) * rescale (q i) (x i) := by
+  simp [monomialRescaleEquiv, LinearEquiv.piCongrRight_apply, val_unitX_zpow,
+    C_apply, single_mul_single]
+
+/-- Evaluate at any output index by taking its inverse image under the permutation. -/
+theorem monomialRescaleEquiv_apply (σ : ι ≃ κ) (e : ι → ℤ) (a q : ι → Rˣ)
+    (x : ι → R⸨X⸩) (i : κ) :
+    monomialRescaleEquiv σ e a q x i = single (e (σ.symm i)) (a (σ.symm i) : R) *
+      rescale (q (σ.symm i)) (x (σ.symm i)) := by
+  simpa only [Equiv.apply_symm_apply] using monomialRescaleEquiv_apply_apply σ e a q x (σ.symm i)
+
+/-- Remove the monomial from the permuted component before reversing the dilation. -/
+@[simp] theorem monomialRescaleEquiv_symm_apply (σ : ι ≃ κ) (e : ι → ℤ) (a q : ι → Rˣ)
+    (y : κ → R⸨X⸩) (i : ι) :
+    (monomialRescaleEquiv σ e a q).symm y i =
+      rescale (q i)⁻¹ (single (-e i) (↑(a i)⁻¹ : R) * y (σ i)) := by
+  simp [monomialRescaleEquiv, LinearEquiv.piCongrRight_symm,
+    LinearEquiv.piCongrRight_apply,
+    ← zpow_neg, val_unitX_zpow, C_apply, single_mul_single, AlgEquiv.aut_inv]
+
+end Equiv

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.Order.Filter.Cofinite
 
+import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
@@ -134,6 +135,11 @@ when the support is infinite.
   set `s` factors through the multiset `hs.toFinset.val.map f`.
 * `Set.Finite.finsum_mem_insert_sdiff_singleton_add`: exchanging one element of a finite set
   changes its sum by the difference of the exchanged weights, expressed without subtraction.
+* `Set.Finite.finprod_mem_image_eq_of_card_fiber_pow` and
+  `Set.Finite.finsum_mem_image_eq_of_card_fiber_nsmul`: if `F (ψ t)` is `H t` raised to, or
+  multiplied by, the size of the fibre of `ψ` through `t` in a finite set `s`, then `F` has the same
+  product or sum over `ψ '' s` as `H` over `s`, with values in a commutative monoid with unique
+  roots or unique division.
 * `Set.Finite.finsum_mem_image_eq_zero_of_fibers`: if the fibres of `ψ` in a finite set `S` all
   have the same number of elements and `F ∘ ψ` has sum zero over `S`, then `F` has sum zero over
   `ψ '' S`, with values in a commutative monoid with unique division.
@@ -736,6 +742,43 @@ theorem finprod_mem_comp_eq_multiset_prod_map {α β M : Type*} [CommMonoid M] {
   rw [finprod_mem_eq_finite_toFinset_prod _ hs, Finset.prod_eq_multiset_prod, Multiset.map_map]
   rfl
 
+/-- **Regrouping a product over an image.** Let `s` be finite. If, for every `t ∈ s`, the value
+`F (ψ t)` is `H t` raised to the number of elements of the fibre `{u ∈ s | ψ u = ψ t}`, then `F`
+has the same product over `ψ '' s` as `H` has over `s`. The fibres may have different sizes, and the
+values lie in a commutative monoid with unique roots.
+
+Adapted from `New.Variety.finsum_image_eq_zero_of_fibers` in
+`grh/src/Lib/General/Combinatorics.lean` of [grh-lean](https://github.com/lsernau/grh-lean) at
+revision `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+@[to_additive /-- **Regrouping a sum over an image.** Let `s` be finite. If, for every `t ∈ s`, the
+value `F (ψ t)` is `H t` multiplied by the number of elements of the fibre `{u ∈ s | ψ u = ψ t}`,
+then `F` has the same sum over `ψ '' s` as `H` has over `s`. The fibres may have different sizes,
+and the values lie in a commutative monoid with unique division.
+
+Adapted from `New.Variety.finsum_image_eq_zero_of_fibers` in
+`grh/src/Lib/General/Combinatorics.lean` of [grh-lean](https://github.com/lsernau/grh-lean) at
+revision `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC). -/]
+theorem finprod_mem_image_eq_of_card_fiber_pow {α β M : Type*} [CommMonoid M] [HasUniqueRoots M]
+    {s : Set α} (hs : s.Finite) (ψ : α → β) {H : α → M} {F : β → M}
+    (hF : ∀ t ∈ s, H t ^ Nat.card {u ∈ s | ψ u = ψ t} = F (ψ t)) :
+    ∏ᶠ c ∈ ψ '' s, F c = ∏ᶠ t ∈ s, H t := by
+  classical
+  lift s to Finset α using hs
+  rw [← Finset.coe_image, finprod_mem_coe_finset, finprod_mem_coe_finset]
+  refine Finset.prod_image' H fun t ht ↦ ?_
+  have hcard : Nat.card {u ∈ (s : Set α) | ψ u = ψ t} = (s.filter fun u ↦ ψ u = ψ t).card := by
+    rw [← ncard_coe_finset, Finset.coe_filter, Nat.card_coe_set_eq]
+    simp only [Finset.mem_coe]
+  have hne : (s.filter fun u ↦ ψ u = ψ t).card ≠ 0 :=
+    Finset.card_ne_zero.2 ⟨t, Finset.mem_filter.2 ⟨ht, rfl⟩⟩
+  -- `H` is constant on the fibre, since its size cancels
+  have hconst : ∀ u ∈ s.filter (fun u ↦ ψ u = ψ t), H u = H t := fun u hu ↦ by
+    obtain ⟨hus, hut⟩ := Finset.mem_filter.1 hu
+    apply pow_left_injective hne
+    beta_reduce
+    rw [← hcard, hF t ht, ← hut, hF u hus]
+  rw [Finset.prod_eq_pow_card hconst, ← hcard, hF t ht]
+
 /-- **Sums over an image, grouped by fibres.** Let `S` be finite and let the fibres of `ψ` in `S`
 all have `n` elements. If `F ∘ ψ` has sum zero over `S`, then `F` has sum zero over `ψ '' S`: the
 first sum is `n` times the second, and `n ≠ 0` cancels in a monoid with unique division.
@@ -749,7 +792,6 @@ theorem finsum_mem_image_eq_zero_of_fibers {T C A : Type*} [AddCommMonoid A] [Ha
     {S : Set T} (hS : S.Finite) (ψ : T → C) {F : C → A} {n : ℕ}
     (h_card : ∀ t ∈ S, Nat.card {s ∈ S | ψ s = ψ t} = n) (h_sum : ∑ᶠ t ∈ S, F (ψ t) = 0) :
     ∑ᶠ c ∈ ψ '' S, F c = 0 := by
-  classical
   obtain rfl | ⟨t, ht⟩ := S.eq_empty_or_nonempty
   · rw [image_empty, finsum_mem_empty]
   have hn : n ≠ 0 := by
@@ -757,14 +799,9 @@ theorem finsum_mem_image_eq_zero_of_fibers {T C A : Type*} [AddCommMonoid A] [Ha
     exact h_card t ht ▸ Nat.card_ne_zero.2 ⟨⟨⟨t, ht, rfl⟩⟩, this⟩
   apply nsmul_right_injective hn
   beta_reduce
-  lift S to Finset T using hS
-  -- `n • F c` is the sum of `F ∘ ψ` over the fibre of `ψ` over `c`
-  rw [smul_zero, ← h_sum, ← Finset.coe_image, finsum_mem_coe_finset, finsum_mem_coe_finset,
-    ← Finset.sum_nsmul, Finset.sum_comp F ψ]
-  refine Finset.sum_congr rfl fun c hc ↦ ?_
-  obtain ⟨t, ht, rfl⟩ := Finset.mem_image.1 hc
-  rw [← h_card t ht, Nat.card_coe_set_eq, ← ncard_coe_finset, Finset.coe_filter]
-  simp only [Finset.mem_coe]
+  rw [smul_zero, ← h_sum, ← hS.finsum_mem_image_eq_of_card_fiber_nsmul ψ
+    (F := fun c ↦ n • F c) fun t ht ↦ by rw [h_card t ht]]
+  exact smul_finsum_mem (hS.image ψ)
 
 end Set.Finite
 

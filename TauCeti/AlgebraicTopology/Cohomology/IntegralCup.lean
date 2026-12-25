@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 public import TauCeti.AlgebraicTopology.Cohomology.DegreeZero
 public import TauCeti.AlgebraicTopology.Cohomology.GradedCommutativity
 public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
@@ -128,16 +129,22 @@ theorem integralCoeffComul_comm :
   rw [ModuleCat.hom_comp, LinearMap.comp_apply, integralCoeffComul_apply, map_smul,
     ModuleCat.MonoidalCategory.braiding_hom_apply]
 
+/-- The diagonal `n ↦ n (1 ⊗ 1)` of the chain coefficients is the diagonal `n ↦ 1 ⊗ n`, the inverse
+of the multiplication `ModuleCat.uliftTensorSelfIso` of `ULift ℤ`. -/
+theorem uliftTensorSelfIso_inv_eq_integralCoeffComul :
+    (ModuleCat.uliftTensorSelfIso ℤ).inv = integralCoeffComul := by
+  ext n
+  rw [ModuleCat.uliftTensorSelfIso_inv_apply, integralCoeffComul_apply, ← TensorProduct.tmul_smul]
+  congr 1
+  ext
+  simp
+
 /-- The diagonal of the chain coefficients is coassociative. -/
 theorem integralCoeffComul_coassoc :
     integralCoeffComul ≫ integralCoeffComul ▷ _ ≫ (α_ _ _ _).hom =
       integralCoeffComul ≫ _ ◁ integralCoeffComul := by
-  ext n
-  rw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_comp, LinearMap.comp_apply,
-    ModuleCat.hom_comp, LinearMap.comp_apply, integralCoeffComul_apply, map_smul, map_smul,
-    map_smul, ModuleCat.MonoidalCategory.whiskerRight_apply,
-    ModuleCat.MonoidalCategory.whiskerLeft_apply, integralCoeffComul_apply]
-  exact congrArg (n.down • ·) (ModuleCat.MonoidalCategory.associator_hom_apply _ _ _)
+  rw [← uliftTensorSelfIso_inv_eq_integralCoeffComul]
+  exact ModuleCat.uliftTensorSelfIso_inv_coassoc ℤ
 
 /-- The multiplication of the cochain values is commutative. -/
 theorem integralCoeffMul_comm : (β_ _ _).hom ≫ integralCoeffMul = integralCoeffMul := by

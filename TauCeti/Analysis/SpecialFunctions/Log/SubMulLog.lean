@@ -28,6 +28,9 @@ since it tends to `∞` both at `0` and at `∞`.
   bound for it on `(0, ∞)`, and its minimum there when `ρ > 0`.
 * `Real.isCompact_setOf_sub_mul_log_le`: for `ρ > 0`, the sublevel sets of `x ↦ x - ρ log x` in
   `(0, ∞)` are compact.
+* `Real.mul_log_add_le_mul_log_add_mul_div`, `Real.mul_log_add_lt_mul_log_add_mul_div`: for
+  `n, s > 0`, the function `σ ↦ n log σ + n s / σ` on `(0, ∞)` has its unique minimum `n log s + n`
+  at `σ = s` (the variance profile of a Gaussian likelihood).
 -/
 
 public section
@@ -113,5 +116,29 @@ theorem isCompact_setOf_sub_mul_log_le {ρ : ℝ} (hρ : 0 < ρ) (A : ℝ) :
   rw [hset]
   exact isCompact_Icc.of_isClosed_subset
     (hcont.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic) inter_subset_left
+
+/-- For `n ≥ 0`, `s > 0` and `σ > 0`, `n log s + n ≤ n log σ + n s / σ`: the function
+`σ ↦ n log σ + n s / σ` is minimal at `σ = s`. -/
+theorem mul_log_add_le_mul_log_add_mul_div {n s σ : ℝ} (hn : 0 ≤ n) (hs : 0 < s) (hσ : 0 < σ) :
+    n * log s + n ≤ n * log σ + n * s / σ := by
+  rcases hn.eq_or_lt with rfl | hn
+  · simp
+  have h := sub_mul_log_le_sub_mul_log hn.le (by positivity : 0 < n * s / σ)
+  rw [log_div (by positivity) hσ.ne', log_mul hn.ne' hs.ne'] at h
+  linarith
+
+/-- For `n > 0`, `s > 0`, `σ > 0` and `σ ≠ s`, `n log s + n < n log σ + n s / σ`: the minimum of
+`σ ↦ n log σ + n s / σ` at `σ = s` is strict. -/
+theorem mul_log_add_lt_mul_log_add_mul_div {n s σ : ℝ} (hn : 0 < n) (hs : 0 < s) (hσ : 0 < σ)
+    (hσs : σ ≠ s) : n * log s + n < n * log σ + n * s / σ := by
+  have hne : n * s / σ ≠ n := fun h ↦ hσs <| by
+    rw [div_eq_iff hσ.ne'] at h
+    exact (mul_left_cancel₀ hn.ne' h).symm
+  -- The strict tangent line inequality for `x ↦ x - n log x` at `x = n`, taken at `n s / σ`.
+  have h := sub_mul_one_sub_div_lt_sub_mul_log_sub_sub_mul_log hn hn
+    (by positivity : 0 < n * s / σ) hne
+  rw [div_self hn.ne', sub_self, mul_zero, log_div (by positivity) hσ.ne',
+    log_mul hn.ne' hs.ne'] at h
+  linarith
 
 end Real

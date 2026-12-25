@@ -205,7 +205,7 @@ theorem natCast_mul_bgwForestLaw_sum_vertexCount {r n : ℕ} (hrn : r ≤ n) :
   have hstep : Measurable fun k : ℕ ↦ (k : ℤ) - 1 := measurable_of_countable _
   have hhit := Probability.natCast_mul_measure_firstHit_eq (Y := fun i (x : ℕ → ℕ) ↦ (x i : ℤ) - 1)
     (hiid.comp hstep).iIndepFun (fun i ↦ (hiid.comp hstep).identDistrib i 0)
-    (fun i ↦ ae_of_all _ fun x ↦ by omega) r n
+    (ae_of_all _ fun x ↦ by omega) r n
   have hsum := ν.hasLaw_finset_sum_infinitePi_convolutionPower (Finset.range n)
   rw [Finset.card_range] at hsum
   rw [bgwForestLaw_sum_vertexCount_eq_hittingAfter]

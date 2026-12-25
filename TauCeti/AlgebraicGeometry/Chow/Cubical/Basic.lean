@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 public import TauCeti.AlgebraicGeometry.AffineSpace.Cubical
 public import TauCeti.AlgebraicGeometry.Chow.OpenRestriction
 public import TauCeti.AlgebraicGeometry.Chow.ClosedImmersion
@@ -123,7 +124,6 @@ lemma isAdmissibleCubeSupport_univ_of_dim_le [IsLocallyNoetherian X] {d : ℕ}
     IsAdmissibleCubeSupport X d n Set.univ := by
   have bound (m : ℕ) (y : 𝔸(ULift.{u} (Fin m); X)) : height y ≤ d + m := by
     let f := 𝔸(ULift.{u} (Fin m); X) ↘ X
-    have : IsLocallyNoetherian 𝔸(ULift.{u} (Fin m); X) := LocallyOfFiniteType.isLocallyNoetherian f
     exact_mod_cast (height_le_topologicalKrullDim y).trans
       ((topologicalKrullDim_le_add_of_relativeDimensionLE (d := m) f).trans (add_le_add hX le_rfl))
   induction n with
@@ -352,8 +352,6 @@ lemma mem_admissibleCubePoints_of_map_mem (f : U ⟶ X) [IsOpenImmersion f]
     x ∈ admissibleCubePoints U j n := by
   let g := AffineSpace.map (ULift.{u} (Fin n)) f
   let : IsOpenImmersion g := MorphismProperty.of_isPullback (isPullback_map f).flip inferInstance
-  let : LocallyOfFiniteType (𝔸(ULift.{u} (Fin n); X) ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType ((𝔸(ULift.{u} (Fin n); X) ↘ X) ≫ X ↘ Spec (.of k)))
   obtain ⟨hx, hZ⟩ := mem_admissibleCubePoints_iff.mp hx
   refine mem_admissibleCubePoints_iff.mpr ⟨?_, (hZ.preimage f).mono ?_⟩
   · rw [mem_pointsOfDimension] at hx ⊢
@@ -365,8 +363,6 @@ def cubicalCyclesRestrict (f : U ⟶ X) [IsOpenImmersion f] (j : ℤ) (n : ℕ) 
     cubicalCycles X j n →+ cubicalCycles U j n := by
   let g := AffineSpace.map (ULift.{u} (Fin n)) f
   letI : IsOpenImmersion g := MorphismProperty.of_isPullback (isPullback_map f).flip inferInstance
-  letI : LocallyOfFiniteType (𝔸(ULift.{u} (Fin n); X) ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType ((𝔸(ULift.{u} (Fin n); X) ↘ X) ≫ X ↘ Spec (.of k)))
   let res := (cyclesRestrict k g (n := j + n)).comp (AddSubgroup.inclusion
     (cubicalCycles_le_cyclesOfDimension (X := X)))
   refine (((cyclesOfDimension _ (j + n)).subtype).comp res).codRestrict _ fun α ↦ ?_

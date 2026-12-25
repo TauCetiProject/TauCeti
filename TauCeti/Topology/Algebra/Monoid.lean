@@ -22,7 +22,8 @@ set form an open set. In a topological monoid, the pointwise powers of a compact
 next to Mathlib's `IsCompact.mul`. The partial products `Fin.partialProd` of a tuple of continuous
 functions into a topological monoid are continuous, next to Mathlib's `continuous_list_prod`, and so
 is the homomorphism `MonoidHom.noncommPiCoprod` out of a finite product built from continuous
-homomorphisms with commuting images.
+homomorphisms with commuting images. In a Hausdorff monoid with separately continuous
+multiplication, the powers of an element tend to `1` only when the element is `1`.
 
 ## Main definitions
 
@@ -42,6 +43,9 @@ homomorphisms with commuting images.
 * `TauCeti.tendsto_mulSingle_cofinite`: in a product `∀ i, M i` of pointed topological spaces, the
   elements `Pi.mulSingle i (x i)` supported at a single coordinate tend to `1` along the cofinite
   filter on the index type.
+* `TauCeti.tendsto_pow_atTop_nhds_one_iff`: in a Hausdorff monoid with separately continuous
+  multiplication, `c ^ n → 1` exactly when `c = 1`, with additive version
+  `TauCeti.tendsto_nsmul_atTop_nhds_zero_iff`.
 -/
 
 public section
@@ -147,5 +151,17 @@ theorem tendsto_mulSingle_cofinite (x : ∀ i, M i) :
   intro j
   refine tendsto_const_nhds.congr' ((eventually_cofinite_ne j).mono fun i hij ↦ ?_)
   exact (Pi.mulSingle_eq_of_ne hij.symm (x i)).symm
+
+/-- In a Hausdorff monoid with separately continuous multiplication, the powers of `c` tend to `1`
+exactly when `c = 1`. -/
+@[to_additive (attr := simp) /-- In a Hausdorff additive monoid with separately continuous addition,
+the multiples of `c` tend to `0` exactly when `c = 0`. -/]
+theorem tendsto_pow_atTop_nhds_one_iff {M : Type*} [Monoid M] [TopologicalSpace M] [T2Space M]
+    [SeparatelyContinuousMul M] {c : M} :
+    Tendsto (fun n : ℕ ↦ c ^ n) atTop (𝓝 1) ↔ c = 1 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
+  -- Both `c ^ (n + 1) = c ^ n * c → c` and `c ^ (n + 1) → 1`.
+  refine tendsto_nhds_unique ?_ (h.comp (tendsto_add_atTop_nat 1))
+  simpa [Function.comp_def, pow_succ] using h.mul_const c
 
 end TauCeti

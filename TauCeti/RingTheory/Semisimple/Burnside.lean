@@ -27,12 +27,19 @@ factor (`IsSemisimpleModule.exists_forall_lsmul_eq_of_surjective`).
 * `IsSemisimpleModule.exists_forall_lsmul_eq_of_surjective`: over any field, if `A` maps onto
   each `End_k(T_j)` for pairwise non-isomorphic finite-dimensional simple modules `T_j`, then it
   maps onto `∏ j, End_k(T_j)`.
+* `IsSemisimpleRing.pi_lsmul_bijective_of_surjective`: if moreover `A` is semisimple and every
+  simple `A`-module is isomorphic to some `T_j`, then `A → ∏ j, End_k(T_j)` is bijective.
 * `IsSemisimpleModule.exists_lsmul_eq_and_lsmul_eq_zero_of_surjective`: over any field, if `A`
   maps onto `End_k(S)` for a finite-dimensional simple module `S`, then every endomorphism of `S`
   is the action of an element killing a given non-isomorphic finite-dimensional simple module `T`.
 * `IsSemisimpleModule.exists_forall_lsmul_eq`: for a finite family of pairwise non-isomorphic
   finite-dimensional simple modules `T_j` over an algebraically closed field,
   `A → ∏ j, End_k(T_j)` is surjective.
+
+## References
+
+* T. Y. Lam, *A First Course in Noncommutative Rings*, §3, for the Wedderburn decomposition of a
+  semisimple ring.
 -/
 
 public section
@@ -73,6 +80,25 @@ theorem exists_forall_lsmul_eq_of_surjective (hT : Pairwise fun i j => IsEmpty (
     · rw [ite_eq_right fun ⟨e⟩ => (hT hij).false e, ite_eq_right hij]
   refine ⟨∑ i, e i * b i, fun j => LinearMap.ext fun x => ?_⟩
   simpa [Finset.sum_smul, mul_smul, hδ] using LinearMap.congr_fun (hb j) x
+
+/-- **The split Wedderburn isomorphism.** Let `T_i` be a complete finite family of pairwise
+non-isomorphic simple modules of a semisimple `k`-algebra `A`, finite-dimensional over `k`, such
+that each action map `A → End_k(T_i)` is surjective. Then `A → ∏ i, End_k(T_i)` is bijective. -/
+theorem _root_.IsSemisimpleRing.pi_lsmul_bijective_of_surjective [IsSemisimpleRing A]
+    (hT : Pairwise fun i j => IsEmpty (T i ≃ₗ[A] T j))
+    (hT' : ∀ I : Ideal A, I.IsMaximal → ∃ i, Nonempty ((A ⧸ I) ≃ₗ[A] T i))
+    (hs : ∀ i, Function.Surjective (Algebra.lsmul k k (T i) : A →ₐ[k] Module.End k (T i))) :
+    Function.Bijective
+      (AlgHom.pi fun i => Algebra.lsmul k k (T i) : A →ₐ[k] ∀ i, Module.End k (T i)) := by
+  refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx => ?_, fun f =>
+    (exists_forall_lsmul_eq_of_surjective hT hs f).imp fun _ h => funext h⟩
+  -- An element acting as zero on every `T i` lies in every maximal left ideal.
+  rw [← Submodule.mem_bot A, ← IsSemisimpleRing.jacobson_eq_bot A, Ring.jacobson_eq_sInf_isMaximal]
+  refine Ideal.mem_sInf.mpr fun {I} hI => ?_
+  obtain ⟨i, ⟨e⟩⟩ := hT' I hI
+  have hz : x • Submodule.Quotient.mk (p := I) (1 : A) = 0 := e.injective <| by
+    simpa using LinearMap.congr_fun (congrFun hx i) (e (Submodule.Quotient.mk 1))
+  rwa [← Submodule.Quotient.mk_smul, smul_eq_mul, mul_one, Submodule.Quotient.mk_eq_zero] at hz
 
 end Family
 

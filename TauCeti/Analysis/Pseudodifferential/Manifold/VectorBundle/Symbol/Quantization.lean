@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Geometry.Manifold.PartitionOfUnity.EnlargedCutoff
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
@@ -77,11 +78,13 @@ entries of `s(x, ξ)` reassemble the linear map
 (`TauCeti.sectionClassicalPrincipalSymbol_sum_sum_toSpanSingleton_comp_comp_cutoffFrameCoeff`, for
 any scalar operators `Aᵢⱼₖ` with these principal symbols).
 
-On a σ-compact manifold the partition of unity `ρᵢ` is infinite but locally finite, subordinate to
-a locally finite cover by relatively compact open sets `Oᵢ` inside the common base sets
-(`precise_refinement`), and the cutoffs `θᵢ` are supported in `Oᵢ`. Each operator above then has
-its outputs in `Oᵢ` and kills the sections vanishing on `Oᵢ`, so their locally finite sum is a
-classical pseudodifferential operator with principal symbol `∑ᵢ ρᵢ(x) s(x, ξ) = s(x, ξ)`
+On a σ-compact manifold the partition of unity `ρᵢ` is infinite but locally finite, and the cutoffs
+`θᵢ` have compact supports forming a locally finite family
+(`TauCeti.exists_smoothPartitionOfUnity_cutoff_eq_one_on_tsupport`). With `Aᵢⱼₖ = Q₀(sᵢⱼₖ)` for a
+linear quantization `Q₀` of the scalar readings `sᵢⱼₖ`, the operator over the `i`-th base sets
+(`TauCeti.frameSymbolQuantization`) has its outputs in the support of `θᵢ` and kills the sections
+vanishing there, so the locally finite sum `TauCeti.patchedSectionSymbolQuantization` is a classical
+pseudodifferential operator, linear in `s`, with principal symbol `∑ᵢ ρᵢ(x) s(x, ξ) = s(x, ξ)`
 (`TauCeti.locallyFiniteSum_mem_sectionClassicalPseudodifferentialOperators`,
 `TauCeti.sectionClassicalPrincipalSymbol_locallyFiniteSum`).
 
@@ -95,6 +98,11 @@ Neumann series.
   `Hom(E, F)`-valued symbols of degree `m` on the cotangent bundle.
 * `TauCeti.sectionClassicalPrincipalSymbolLinearMap n V E W F m`: the principal symbol map
   `Ψ^m(E, F) → S^m_hom(T*M \ 0; Hom(E, F))`.
+* `TauCeti.sectionSymbolReading n V E W F m t ψ hψ v t' χ hχ ℓ`: the scalar reading of a symbol in
+  a pair of trivializations, as a linear map.
+* `TauCeti.frameSymbolQuantization`, `TauCeti.patchedSectionSymbolQuantization`: the linear
+  quantization of `Hom(E, F)`-valued symbols over one common base set, and its locally finite
+  patching, for a linear quantization of scalar symbols.
 
 ## Main results
 
@@ -134,6 +142,10 @@ Neumann series.
 * `exists_mem_sectionClassicalPseudodifferentialOperators_sectionClassicalPrincipalSymbol_eq`:
   every smooth homogeneous symbol vanishing over the complement of a compact set is the principal
   symbol of a classical pseudodifferential operator between the bundles.
+* `TauCeti.sectionClassicalPrincipalSymbolLinearMap_patchedSectionSymbolQuantization`,
+  `TauCeti.exists_finsum_eq_one_cutoff_eq_one_on_tsupport_subset_baseSet`: the patched
+  quantization inverts the principal symbol map when the functions `ρᵢ` add up to `1`, and such
+  data exist on every σ-compact manifold.
 * `TauCeti.sectionClassicalPrincipalSymbolLinearMap_surjective`: on a σ-compact manifold the
   principal symbol map is surjective.
 * `TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_isSectionClassicalElliptic`: on a
@@ -362,6 +374,36 @@ theorem _root_.OpenPartialHomeomorph.chartHomogeneousSymbol_smul
     OpenPartialHomeomorph.chartHomogeneousSymbol_coefficient, chartCotangentSymbol_apply,
     smul_apply, ContinuousLinearMap.id_apply, mul_one, HomogeneousSymbol.coefficient_smul]
   ring
+
+variable (n V E W F m) in
+/-- The **scalar reading** `χ(x) ψ(x) ℓ(t'ₓ (s(x, ξ) (t⁻¹ₓ v)))` of a smooth homogeneous
+`Hom(E, F)`-valued symbol `s` of degree `m`, as a linear map to the smooth homogeneous scalar
+symbols. The readings define the class `TauCeti.sectionHomogeneousCotangentSymbols`. -/
+def sectionSymbolReading :
+    sectionHomogeneousCotangentSymbols n V E W F m →ₗ[ℂ] homogeneousCotangentSymbols n M m where
+  toFun s := ⟨_, mem_sectionHomogeneousCotangentSymbols_iff.1 s.property t ψ hψ v t' χ hχ ℓ⟩
+  map_add' s s' := Subtype.ext <| funext₂ fun x ξ ↦ by simp [mul_add]
+  map_smul' z s := Subtype.ext <| funext₂ fun x ξ ↦ by simp [mul_left_comm]
+
+omit [NormedSpace ℂ V] [VectorBundle ℂ V E] in
+/-- The reading of `s` is the function `(x, ξ) ↦ χ(x) ψ(x) ℓ(t'ₓ (s(x, ξ) (t⁻¹ₓ v)))`. -/
+theorem coe_sectionSymbolReading_apply (s : sectionHomogeneousCotangentSymbols n V E W F m) :
+    (sectionSymbolReading n V E W F m t ψ hψ v t' χ hχ ℓ s :
+        (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ) =
+      fun x ξ ↦ ((χ x * ψ x : ℝ) : ℂ) *
+        ℓ (t'.continuousLinearMapAt ℂ x (s.val x ξ (t.symm x v))) :=
+  (rfl)
+
+omit [NormedSpace ℂ V] [VectorBundle ℂ V E] in
+/-- The reading of `s` in a chart and a pair of trivializations as a homogeneous symbol on `ℝⁿ` is
+the chart reading of its scalar reading. -/
+@[simp]
+theorem _root_.OpenPartialHomeomorph.chartHomogeneousSymbol_sectionSymbolReading
+    (s : sectionHomogeneousCotangentSymbols n V E W F m) :
+    e.chartHomogeneousSymbol he θ (sectionSymbolReading n V E W F m t ψ hψ v t' χ hχ ℓ s).property =
+      e.chartHomogeneousSymbol he θ
+        (mem_sectionHomogeneousCotangentSymbols_iff.1 s.property t ψ hψ v t' χ hχ ℓ) :=
+  (rfl)
 
 end Reading
 
@@ -1008,52 +1050,38 @@ theorem sectionClassicalPrincipalSymbol_sum_sum_toSpanSingleton_comp_comp_cutoff
   ring
 
 /-- **Quantization over a common base set.** Let `t` and `t'` be trivializations of `E` and `F` in
-their atlases, `O` an open set contained in both base sets and `ρ` a real smooth function whose
-support is compact and contained in `O`. For a smooth positively homogeneous `Hom(E, F)`-valued
+their atlases and `ρ` a real smooth function whose support is compact and contained in both base
+sets. For a smooth positively homogeneous `Hom(E, F)`-valued
 symbol `s` of degree `m`, the symbol `ρ s` is the principal symbol of the operator
 `s ↦ ∑ⱼ ∑ₖ Aⱼₖ (θ bₖ*(t s)) θ t'⁻¹ cⱼ` built from scalar operators `Aⱼₖ` quantizing the readings
 `ρ(x) cⱼ*(t'ₓ (s(x, ξ) (t⁻¹ₓ bₖ)))` of `s`, for bases `(bₖ)` of `V` and `(cⱼ)` of `W` and a cutoff
-`θ` equal to `1` near the support of `ρ` and supported in `O`. Its outputs are supported in `O`,
-and it kills the sections vanishing on `O`. -/
+`θ` equal to `1` near the support of `ρ` and supported in both base sets. -/
 private theorem exists_mem_sectionClassicalPseudodifferentialOperators_eq_smul
     {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
     (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m) (t : Trivialization V (π V E))
     [MemTrivializationAtlas t] (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
-    (ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρc : IsCompact (tsupport ρ)) {O : Set M}
-    (hO : IsOpen O) (hρO : tsupport ρ ⊆ O) (hOt : O ⊆ t.baseSet ∩ t'.baseSet) :
+    (ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρc : IsCompact (tsupport ρ))
+    (hρt : tsupport ρ ⊆ t.baseSet ∩ t'.baseSet) :
     ∃ P ∈ sectionClassicalPseudodifferentialOperators (V := V) (W := W) m,
-      (∀ x ξ, sectionClassicalPrincipalSymbol m P x ξ = (ρ x : ℂ) • s x ξ) ∧
-        (∀ u, (P u).tsupport ⊆ O) ∧ ∀ u, (∀ y ∈ O, u y = 0) → P u = 0 := by
-  obtain ⟨θ₀, hθ₀, hθ₁, -, hθO, -⟩ :=
-    hρc.exists_contMDiff_one_nhds_tsupport_subset 𝓘(ℝ, CoordinateSpace n) hO hρO
+      ∀ x ξ, sectionClassicalPrincipalSymbol m P x ξ = (ρ x : ℂ) • s x ξ := by
+  obtain ⟨θ₀, hθ₀, hθ₁, -, hθt, -⟩ :=
+    hρc.exists_contMDiff_one_nhds_tsupport_subset 𝓘(ℝ, CoordinateSpace n)
+      (t.open_baseSet.inter t'.open_baseSet) hρt
   set θ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ := ⟨θ₀, hθ₀⟩
-  have hθE : tsupport θ ⊆ t.baseSet := (hθO.trans hOt).trans inter_subset_left
-  have hθF : tsupport θ ⊆ t'.baseSet := (hθO.trans hOt).trans inter_subset_right
+  have hθE : tsupport θ ⊆ t.baseSet := hθt.trans inter_subset_left
+  have hθF : tsupport θ ⊆ t'.baseSet := hθt.trans inter_subset_right
   -- The scalar readings `ρ θ cⱼ*(t' (s (t⁻¹ bₖ)))` of `s` are principal symbols of scalar
   -- operators `Aⱼₖ`.
   choose A hA hAs using fun (j : Fin (finrank ℂ W)) (k : Fin (finrank ℂ V)) ↦
     exists_mem_classicalPseudodifferentialOperators_classicalPrincipalSymbol_eq
-      (hs t θ hθE (finBasis ℂ V k) t' ρ ((hρO.trans hOt).trans inter_subset_right)
+      (hs t θ hθE (finBasis ℂ V k) t' ρ (hρt.trans inter_subset_right)
         ((finBasis ℂ W).coord j).toContinuousLinearMap) hρc
       fun x hx ↦ funext fun ξ ↦ by simp [image_eq_zero_of_notMem_tsupport hx]
   refine ⟨_, Submodule.sum_mem _ fun j _ ↦ Submodule.sum_mem _ fun k _ ↦
       toSpanSingleton_comp_comp_cutoffFrameCoeff_mem_sectionClassicalPseudodifferentialOperators
         (hA j k) _ _ _ _ _,
     sectionClassicalPrincipalSymbol_sum_sum_toSpanSingleton_comp_comp_cutoffFrameCoeff t t' ρ θ
-      hθE hθF (fun x hx ↦ hθ₁.self_of_nhdsSet x hx) hA hAs, fun u ↦ ?_, fun u hu ↦ ?_⟩
-  · -- The outputs are combinations of the cut-off frames `θ t'⁻¹ cⱼ`, which vanish off `supp θ`.
-    refine ((ContMDiffSection.tsupport_subset_iff (isClosed_tsupport θ)).2 fun x hx ↦ ?_).trans
-      hθO
-    simp [image_eq_zero_of_notMem_tsupport hx]
-  · -- The input is only read through the coefficients `θ bₖ*(t u)`, which vanish when `u = 0`
-    -- on `O ⊇ supp θ`.
-    have h0 (k : Fin (finrank ℂ V)) :
-        t.cutoffFrameCoeff θ hθE ((finBasis ℂ V).coord k).toContinuousLinearMap u = 0 := by
-      ext x
-      by_cases hx : θ x = 0
-      · simp [hx]
-      · simp [hu x (hθO (subset_tsupport _ hx))]
-    simp [h0]
+      hθE hθF (fun x hx ↦ hθ₁.self_of_nhdsSet x hx) hA hAs⟩
 
 /-- **Quantization of principal symbols between bundles.** Every smooth positively homogeneous
 `Hom(E, F)`-valued symbol `s` of degree `m` on the cotangent bundle of `M` that vanishes over the
@@ -1074,14 +1102,12 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_sectionClassicalP
       ((trivializationAt W F x).open_baseSet.mem_nhds
         (FiberBundle.mem_baseSet_trivializationAt W F x))
   set ρ := f.toSmoothPartitionOfUnity
-  choose P hP hPs _ _ using fun i ↦
+  choose P hP hPs using fun i ↦
     exists_mem_sectionClassicalPseudodifferentialOperators_eq_smul hs
       (trivializationAt V E (f.c i)) (trivializationAt W F (f.c i)) (ρ i)
       ((f i).hasCompactSupport.isCompact.of_isClosed_subset (isClosed_tsupport _)
         (closure_mono (f.support_toSmoothPartitionOfUnity_subset i)))
-      ((trivializationAt V E (f.c i)).open_baseSet.inter
-        (trivializationAt W F (f.c i)).open_baseSet)
-      (hf.toSmoothPartitionOfUnity i) subset_rfl
+      (hf.toSmoothPartitionOfUnity i)
   refine ⟨∑ i, P i, Submodule.sum_mem _ fun i _ ↦ hP i, ?_⟩
   ext x ξ u
   rw [sectionClassicalPrincipalSymbol_sum _ fun i _ ↦ hP i, LinearMap.sum_apply]
@@ -1092,60 +1118,237 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_sectionClassicalP
       Complex.ofReal_one, one_smul]
   · simp [hsK x hxK]
 
+section Patched
+
+variable (Q₀ : homogeneousCotangentSymbols n M m →ₗ[ℂ]
+    classicalPseudodifferentialOperators (n := n) (M := M) m)
+
+/-- **Quantization of the symbols between bundles over a common base set.** For trivializations `t`
+of `E` and `t'` of `F`, real smooth functions `ρ` and `θ` supported in their base sets and a linear
+quantization `Q₀` of scalar principal symbols, the operator
+
+`u ↦ ∑ⱼ ∑ₖ Q₀(sⱼₖ) (θ bₖ*(t u)) θ t'⁻¹ cⱼ`
+
+built from the scalar readings `sⱼₖ(x, ξ) = ρ(x) θ(x) cⱼ*(t'ₓ (s(x, ξ) (t⁻¹ₓ bₖ)))` of a smooth
+homogeneous `Hom(E, F)`-valued symbol `s`, for bases `(bₖ)` of `V` and `(cⱼ)` of `W`. It is linear
+in `s`. -/
+def frameSymbolQuantization (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+    (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+    (ρ θ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρF : tsupport ρ ⊆ t'.baseSet)
+    (hθE : tsupport θ ⊆ t.baseSet) (hθF : tsupport θ ⊆ t'.baseSet) :
+    sectionHomogeneousCotangentSymbols n V E W F m →ₗ[ℂ]
+      sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+        m where
+  toFun s := ⟨∑ j, ∑ k, (LinearMap.toSpanSingleton _ _
+        (t'.cutoffFrameSection θ hθF (finBasis ℂ W j))).restrictScalars ℂ ∘ₗ
+      (Q₀ (sectionSymbolReading n V E W F m t θ hθE (finBasis ℂ V k) t' ρ hρF
+        ((finBasis ℂ W).coord j).toContinuousLinearMap s)).val ∘ₗ
+      t.cutoffFrameCoeff θ hθE ((finBasis ℂ V).coord k).toContinuousLinearMap,
+    Submodule.sum_mem _ fun j _ ↦ Submodule.sum_mem _ fun k _ ↦
+      toSpanSingleton_comp_comp_cutoffFrameCoeff_mem_sectionClassicalPseudodifferentialOperators
+        (Q₀ _).property _ _ _ _ _⟩
+  map_add' s s' := Subtype.ext <| by
+    simp only [map_add, Submodule.coe_add, LinearMap.add_comp, LinearMap.comp_add,
+      Finset.sum_add_distrib]
+  map_smul' z s := Subtype.ext <| by
+    simp only [map_smul, SetLike.val_smul, LinearMap.smul_comp, LinearMap.comp_smul,
+      Finset.smul_sum, RingHom.id_apply]
+
+section Frame
+
+variable (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+  (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+  (ρ θ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρF : tsupport ρ ⊆ t'.baseSet)
+  (hθE : tsupport θ ⊆ t.baseSet) (hθF : tsupport θ ⊆ t'.baseSet)
+  (s : sectionHomogeneousCotangentSymbols n V E W F m)
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- The quantization over a common base set is a sum of scalar quantizations tensored with cut-off
+frames. -/
+theorem coe_frameSymbolQuantization_apply :
+    (frameSymbolQuantization Q₀ t t' ρ θ hρF hθE hθF s).val =
+      ∑ j, ∑ k, (LinearMap.toSpanSingleton _ _
+          (t'.cutoffFrameSection θ hθF (finBasis ℂ W j))).restrictScalars ℂ ∘ₗ
+        (Q₀ (sectionSymbolReading n V E W F m t θ hθE (finBasis ℂ V k) t' ρ hρF
+          ((finBasis ℂ W).coord j).toContinuousLinearMap s)).val ∘ₗ
+        t.cutoffFrameCoeff θ hθE ((finBasis ℂ V).coord k).toContinuousLinearMap :=
+  (rfl)
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- The outputs of the quantization over a common base set are supported in the support of the
+cutoff `θ`. -/
+theorem tsupport_frameSymbolQuantization_apply_subset (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    ((frameSymbolQuantization Q₀ t t' ρ θ hρF hθE hθF s).val u).tsupport ⊆ tsupport θ :=
+  -- The outputs are combinations of the cut-off frames `θ t'⁻¹ cⱼ`, which vanish off `supp θ`.
+  (ContMDiffSection.tsupport_subset_iff (isClosed_tsupport θ)).2 fun x hx ↦ by
+    simp [coe_frameSymbolQuantization_apply, image_eq_zero_of_notMem_tsupport hx]
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- The quantization over a common base set kills the sections vanishing on the support of the
+cutoff `θ`. -/
+theorem frameSymbolQuantization_apply_eq_zero {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hu : ∀ y ∈ tsupport θ, u y = 0) :
+    (frameSymbolQuantization Q₀ t t' ρ θ hρF hθE hθF s).val u = 0 := by
+  -- The input is only read through the coefficients `θ bₖ*(t u)`.
+  have h0 (k : Fin (finrank ℂ V)) :
+      t.cutoffFrameCoeff θ hθE ((finBasis ℂ V).coord k).toContinuousLinearMap u = 0 := by
+    ext x
+    by_cases hx : θ x = 0
+    · simp [hx]
+    · simp [hu x (subset_tsupport _ hx)]
+  simp [coe_frameSymbolQuantization_apply, h0]
+
+/-- If `Q₀` inverts the scalar principal symbol map and `θ = 1` on the support of `ρ`, the
+quantization of `s` over a common base set has principal symbol `ρ s`. -/
+theorem sectionClassicalPrincipalSymbol_frameSymbolQuantization
+    (hQ₀ : ∀ a, classicalPrincipalSymbolLinearMap n M m (Q₀ a) = a)
+    (hθρ : ∀ x ∈ tsupport ρ, θ x = 1) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol m (frameSymbolQuantization Q₀ t t' ρ θ hρF hθE hθF s).val x ξ =
+      (ρ x : ℂ) • s.val x ξ := by
+  rw [coe_frameSymbolQuantization_apply]
+  refine sectionClassicalPrincipalSymbol_sum_sum_toSpanSingleton_comp_comp_cutoffFrameCoeff t t' ρ θ
+    hθE hθF hθρ (fun _ _ ↦ (Q₀ _).property) (fun j k ↦ ?_) x ξ
+  rw [← coe_classicalPrincipalSymbolLinearMap_apply, hQ₀, coe_sectionSymbolReading_apply]
+
+end Frame
+
+variable {ι : Type*} (T : ι → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (T i)]
+  (T' : ι → Trivialization W (π W F)) [∀ i, MemTrivializationAtlas (T' i)]
+  (ρ θ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρF : ∀ i, tsupport (ρ i) ⊆ (T' i).baseSet)
+  (hθE : ∀ i, tsupport (θ i) ⊆ (T i).baseSet) (hθF : ∀ i, tsupport (θ i) ⊆ (T' i).baseSet)
+  (hθc : ∀ i, HasCompactSupport (θ i)) (hθf : LocallyFinite fun i ↦ tsupport (θ i))
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+include hθf in
+/-- The quantizations over the base sets of a locally finite family have locally finite sum. -/
+private theorem locallyFinite_frameSymbolQuantization
+    (s : sectionHomogeneousCotangentSymbols n V E W F m)
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    LocallyFinite fun i ↦ {x | (frameSymbolQuantization Q₀ (T i) (T' i) (ρ i) (θ i) (hρF i) (hθE i)
+      (hθF i) s).val u x ≠ 0} :=
+  hθf.subset fun _ _ hy ↦ tsupport_frameSymbolQuantization_apply_subset Q₀ _ _ _ _ _ _ _ s u
+    (ContMDiffSection.mem_tsupport_of_ne_zero _ hy)
+
+/-- The **patched quantization of principal symbols between bundles**
+`Q(s) u = ∑ᵢ ∑ⱼ ∑ₖ Q₀(sᵢⱼₖ) (θᵢ bₖ*(tᵢ u)) θᵢ t'ᵢ⁻¹ cⱼ`, the locally finite sum of the quantizations
+`TauCeti.frameSymbolQuantization` over the common base sets of trivializations `tᵢ` of `E` and `t'ᵢ`
+of `F`, for a linear quantization `Q₀` of scalar principal symbols and cutoffs `θᵢ` with compact
+supports forming a locally finite family. It is linear in `s`, and `Q(s)` is a properly supported
+operator of order `m` also when `M` is not compact. -/
+def patchedSectionSymbolQuantization :
+    sectionHomogeneousCotangentSymbols n V E W F m →ₗ[ℂ]
+      sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+        m where
+  toFun s := ⟨ContMDiffSection.locallyFiniteSum
+      (fun i ↦ (frameSymbolQuantization Q₀ (T i) (T' i) (ρ i) (θ i) (hρF i) (hθE i) (hθF i) s).val)
+      (locallyFinite_frameSymbolQuantization Q₀ T T' ρ θ hρF hθE hθF hθf s),
+    locallyFiniteSum_mem_sectionClassicalPseudodifferentialOperators hθf
+      (fun i ↦ (hθc i).isCompact) (fun _ ↦ Subtype.property _)
+      (fun _ ↦ tsupport_frameSymbolQuantization_apply_subset Q₀ _ _ _ _ _ _ _ s)
+      fun _ _ hu ↦ frameSymbolQuantization_apply_eq_zero Q₀ _ _ _ _ _ _ _ s fun y hy ↦
+        hu.self_of_nhdsSet y hy⟩
+  map_add' s s' := Subtype.ext <| LinearMap.ext fun u ↦ ContMDiffSection.ext fun x ↦ by
+    simp only [map_add, Submodule.coe_add, LinearMap.add_apply, ContMDiffSection.coe_add,
+      Pi.add_apply, ContMDiffSection.locallyFiniteSum_apply]
+    exact finsum_add_distrib
+      ((locallyFinite_frameSymbolQuantization Q₀ T T' ρ θ hρF hθE hθF hθf s u).point_finite x)
+      ((locallyFinite_frameSymbolQuantization Q₀ T T' ρ θ hρF hθE hθF hθf s' u).point_finite x)
+  map_smul' z s := Subtype.ext <| LinearMap.ext fun u ↦ ContMDiffSection.ext fun x ↦ by
+    simp only [map_smul, SetLike.val_smul, LinearMap.smul_apply, RingHom.id_apply,
+      ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply,
+      ContMDiffSection.locallyFiniteSum_apply]
+    exact (smul_finsum' z
+      ((locallyFinite_frameSymbolQuantization Q₀ T T' ρ θ hρF hθE hθF hθf s u).point_finite x)).symm
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- The patched quantization is, pointwise, the locally finite sum of the quantizations over the
+common base sets. -/
+@[simp]
+theorem patchedSectionSymbolQuantization_apply_apply
+    (s : sectionHomogeneousCotangentSymbols n V E W F m)
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M) :
+    (patchedSectionSymbolQuantization Q₀ T T' ρ θ hρF hθE hθF hθc hθf s).val u x =
+      ∑ᶠ i, (frameSymbolQuantization Q₀ (T i) (T' i) (ρ i) (θ i) (hρF i) (hθE i) (hθF i) s).val
+        u x :=
+  ContMDiffSection.locallyFiniteSum_apply
+    (hP := locallyFinite_frameSymbolQuantization Q₀ T T' ρ θ hρF hθE hθF hθf s) u x
+
+/-- **The patched quantization between bundles inverts the principal symbol map**: if `Q₀` inverts
+the scalar principal symbol map, `θᵢ = 1` on the support of `ρᵢ` and the functions `ρᵢ` add up to
+`1`, then `σ_m(Q(s)) = s`. -/
+theorem sectionClassicalPrincipalSymbolLinearMap_patchedSectionSymbolQuantization
+    (hQ₀ : ∀ a, classicalPrincipalSymbolLinearMap n M m (Q₀ a) = a)
+    (hθρ : ∀ i, ∀ x ∈ tsupport (ρ i), θ i x = 1) (hρ : ∀ x, ∑ᶠ i, ρ i x = 1)
+    (s : sectionHomogeneousCotangentSymbols n V E W F m) :
+    sectionClassicalPrincipalSymbolLinearMap n V E W F m
+      (patchedSectionSymbolQuantization Q₀ T T' ρ θ hρF hθE hθF hθc hθf s) = s := by
+  refine Subtype.ext (funext fun x ↦ funext fun ξ ↦ ?_)
+  -- The principal symbol of the sum is `∑ᵢ ρᵢ s = s`.
+  have hfin : (Function.support fun i ↦ ρ i x).Finite :=
+    (hθf.point_finite x).subset fun i hi ↦ subset_tsupport _ <| Function.mem_support.2 <| by
+      simp [hθρ i x (subset_tsupport _ hi)]
+  have h1 : ∑ᶠ i, ((ρ i x : ℝ) : ℂ) = 1 := by
+    rw [← Complex.ofReal_one, ← hρ x]
+    exact (map_finsum Complex.ofRealHom hfin).symm
+  rw [coe_sectionClassicalPrincipalSymbolLinearMap_apply]
+  refine (sectionClassicalPrincipalSymbol_locallyFiniteSum hθf
+    (fun _ ↦ tsupport_frameSymbolQuantization_apply_subset Q₀ _ _ _ _ _ _ _ s)
+    (fun _ ↦ Subtype.property _)
+    (patchedSectionSymbolQuantization Q₀ T T' ρ θ hρF hθE hθF hθc hθf s).property x ξ).trans ?_
+  rw [finsum_congr fun i ↦ sectionClassicalPrincipalSymbol_frameSymbolQuantization Q₀ _ _ _ _ _ _ _
+      s hQ₀ (hθρ i) x ξ,
+    ← finsum_smul' (hfin.subset fun i hi h ↦ hi (by simp [h])), h1, one_smul]
+
+end Patched
+
+omit [NormedSpace ℂ V] [∀ x, AddCommGroup (E x)] [∀ x, Module ℂ (E x)] [VectorBundle ℂ V E]
+  [FiniteDimensional ℂ V] [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [NormedSpace ℂ W]
+  [∀ x, AddCommGroup (F x)] [∀ x, Module ℂ (F x)] [VectorBundle ℂ W F] [FiniteDimensional ℂ W]
+  [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+variable (V E W F) in
+/-- **A partition of unity subordinate to the trivializations, with enlarged cutoffs.** On a
+σ-compact manifold there are smooth functions `ρₓ` adding up to `1` and cutoffs `θₓ` equal to `1`
+on the support of `ρₓ`, with compact supports forming a locally finite family and contained in the
+common base sets of the preferred trivializations of `E` and `F` at the points `x`. -/
+theorem exists_finsum_eq_one_cutoff_eq_one_on_tsupport_subset_baseSet [SigmaCompactSpace M] :
+    ∃ ρ θ : M → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯,
+      (∀ x, tsupport (ρ x) ⊆ (trivializationAt W F x).baseSet) ∧
+        (∀ x, tsupport (θ x) ⊆ (trivializationAt V E x).baseSet) ∧
+        (∀ x, tsupport (θ x) ⊆ (trivializationAt W F x).baseSet) ∧
+        (∀ x, HasCompactSupport (θ x)) ∧ (LocallyFinite fun x ↦ tsupport (θ x)) ∧
+        (∀ x, ∀ y ∈ tsupport (ρ x), θ x y = 1) ∧ ∀ y, ∑ᶠ x, ρ x y = 1 := by
+  obtain ⟨ρ, θ, hθρ, hθc, hθt, hθf⟩ := exists_smoothPartitionOfUnity_cutoff_eq_one_on_tsupport
+    𝓘(ℝ, CoordinateSpace n) (M := M)
+    (U := fun x ↦ (trivializationAt V E x).baseSet ∩ (trivializationAt W F x).baseSet)
+    fun x ↦ Filter.inter_mem ((trivializationAt V E x).open_baseSet.mem_nhds
+        (FiberBundle.mem_baseSet_trivializationAt V E x))
+      ((trivializationAt W F x).open_baseSet.mem_nhds
+        (FiberBundle.mem_baseSet_trivializationAt W F x))
+  refine ⟨fun x ↦ ρ x, θ, fun x y hy ↦ (hθt x (subset_tsupport _ ?_)).2,
+    fun x ↦ (hθt x).trans inter_subset_left, fun x ↦ (hθt x).trans inter_subset_right, hθc, hθf,
+    hθρ, fun y ↦ ρ.sum_eq_one (mem_univ y)⟩
+  simp [hθρ x y hy]
+
 /-- **The principal symbol map is surjective on a σ-compact manifold**: every smooth positively
 homogeneous `Hom(E, F)`-valued symbol of degree `m` on the cotangent bundle is the principal
 symbol of a classical pseudodifferential operator of order `m` from `Γ(E)` to `Γ(F)`. With
 `TauCeti.ker_sectionClassicalPrincipalSymbolLinearMap`, this is the exactness of
-`0 → Ψ^{m-1}(E, F) → Ψ^m(E, F) → S^m_hom(T*M \ 0; Hom(E, F)) → 0`. The operator is the locally
-finite sum of quantizations of the symbols `ρᵢ s`, for a partition of unity `ρᵢ` subordinate to a
-locally finite cover by relatively compact open sets over which both bundles are trivial. -/
+`0 → Ψ^{m-1}(E, F) → Ψ^m(E, F) → S^m_hom(T*M \ 0; Hom(E, F)) → 0`. The operator is a patched
+quantization `TauCeti.patchedSectionSymbolQuantization`, for a partition of unity subordinate to the
+common base sets of trivializations of the bundles. -/
 theorem sectionClassicalPrincipalSymbolLinearMap_surjective [SigmaCompactSpace M] :
     Function.Surjective (sectionClassicalPrincipalSymbolLinearMap n V E W F m) := by
-  rintro ⟨s, hs⟩
-  have := ChartedSpace.locallyCompactSpace (CoordinateSpace n) M
-  -- Relatively compact open neighbourhoods `u x` of the points, with closures in the base sets of
-  -- the trivializations of `E` and `F` at `x`, refined to a locally finite open cover `v`.
-  choose u hu hxu hut huc using fun x : M ↦ exists_open_between_and_isCompact_closure
-    isCompact_singleton
-    ((trivializationAt V E x).open_baseSet.inter (trivializationAt W F x).open_baseSet)
-    (singleton_subset_iff.2 ⟨FiberBundle.mem_baseSet_trivializationAt V E x,
-      FiberBundle.mem_baseSet_trivializationAt W F x⟩)
-  obtain ⟨v, hv, hvU, hvf, hvu⟩ :=
-    precise_refinement u hu (iUnion_eq_univ_iff.2 fun x ↦ ⟨x, hxu x rfl⟩)
-  have hvc (x : M) : IsCompact (closure (v x)) :=
-    (huc x).of_isClosed_subset isClosed_closure (closure_mono (hvu x))
-  -- A partition of unity `ρ` subordinate to `v`. Each `ρ x s` is the principal symbol of an
-  -- operator `P x` with outputs in `v x`, killing the sections vanishing on `v x`.
-  obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, CoordinateSpace n)
-    isClosed_univ v hv (by rw [hvU])
-  choose P hP hPs hsupp hloc using fun x ↦
-    exists_mem_sectionClassicalPseudodifferentialOperators_eq_smul hs (trivializationAt V E x)
-      (trivializationAt W F x) (ρ x)
-      ((hvc x).of_isClosed_subset (isClosed_tsupport _) ((hρ x).trans subset_closure)) (hv x)
-      (hρ x) ((hvu x).trans (subset_closure.trans (hut x)))
-  -- Their locally finite sum, for the compact sets `closure (v x)`.
-  have hS : LocallyFinite fun x ↦ closure (v x) := hvf.closure
-  have hsupp' (x : M) (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-      (P x w).tsupport ⊆ closure (v x) :=
-    (hsupp x w).trans subset_closure
-  have hloc' (x : M) (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
-      (hw : ∀ᶠ y in 𝓝ˢ (closure (v x)), w y = 0) : P x w = 0 :=
-    hloc x w fun y hy ↦ hw.self_of_nhdsSet y (subset_closure hy)
-  have hPf (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-      LocallyFinite fun x ↦ {y | P x w y ≠ 0} :=
-    hS.subset fun x _ hy ↦ hsupp' x w ((P x w).mem_tsupport_of_ne_zero hy)
-  have hQ := locallyFiniteSum_mem_sectionClassicalPseudodifferentialOperators (hP := hPf) hS hvc
-    hP hsupp' hloc'
-  refine ⟨⟨_, hQ⟩, Subtype.ext (funext fun y ↦ funext fun ξ ↦ ?_)⟩
-  -- The principal symbol of the sum is `∑ₓ ρ x s = s`.
-  have hfin : (Function.support fun x ↦ ((ρ x y : ℝ) : ℂ)).Finite :=
-    (ρ.locallyFinite.point_finite y).subset fun x hx h ↦ hx (by simp [h])
-  have h1 : ∑ᶠ x, ((ρ x y : ℝ) : ℂ) = 1 := by
-    rw [← Complex.ofReal_one, ← ρ.sum_eq_one (mem_univ y)]
-    exact (map_finsum Complex.ofRealHom (ρ.locallyFinite.point_finite y)).symm
-  rw [coe_sectionClassicalPrincipalSymbolLinearMap_apply,
-    sectionClassicalPrincipalSymbol_locallyFiniteSum hS hsupp' hP hQ, finsum_congr (hPs · y ξ),
-    ← finsum_smul' hfin, h1, one_smul]
+  obtain ⟨Q₀, hQ₀⟩ := (classicalPrincipalSymbolLinearMap n M m).exists_rightInverse_of_surjective
+    (LinearMap.range_eq_top.2 classicalPrincipalSymbolLinearMap_surjective)
+  obtain ⟨ρ, θ, hρF, hθE, hθF, hθc, hθf, hθρ, hρ⟩ :=
+    exists_finsum_eq_one_cutoff_eq_one_on_tsupport_subset_baseSet (n := n) V E W F
+  exact fun s ↦ ⟨patchedSectionSymbolQuantization Q₀ (trivializationAt V E) (trivializationAt W F)
+      ρ θ hρF hθE hθF hθc hθf s,
+    sectionClassicalPrincipalSymbolLinearMap_patchedSectionSymbolQuantization Q₀ _ _ ρ θ hρF hθE hθF
+      hθc hθf (LinearMap.congr_fun hQ₀) hθρ hρ s⟩
 
 omit [FiniteDimensional ℂ W] [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in

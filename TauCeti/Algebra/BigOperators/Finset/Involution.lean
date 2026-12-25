@@ -37,6 +37,9 @@ theorem for Markoff graphs.
 * `Finset.prod_eq_prod_of_involution`, `Finset.sum_eq_sum_of_involution`: two products (or sums)
   over a `τ`-invariant `Finset` are equal if they agree at the fixed points and on every
   two-element orbit.
+* `Finset.prod_eq_prod_filter_of_involution`, `Finset.sum_eq_sum_filter_of_involution`: if the
+  paired values cancel, a product (or sum) over a `τ`-invariant `Finset` is the product (or sum)
+  over the fixed points of `τ`.
 
 ## References
 
@@ -117,5 +120,19 @@ theorem prod_eq_prod_of_involution {ι M : Type*} [CommMonoid M] (s : Finset ι)
       (fun x hx hfx ↦ MonoidHom.mem_eqLocusM.mpr (by simpa using hfix x hx hfx))
       (fun x hx hne ↦ MonoidHom.mem_eqLocusM.mpr (by simpa using horb x hx hne))
   simpa [Prod.fst_prod, Prod.snd_prod] using MonoidHom.mem_eqLocusM.mp h
+
+/-- **Cancellation outside the fixed points.** Let `τ` map `s` into itself with `τ (τ x) = x` on
+`s`. If `f x * f (τ x) = 1` on every non-fixed element of `s`, then the product of `f` over `s` is
+its product over the fixed points of `τ` in `s`. -/
+@[to_additive /-- **Cancellation outside the fixed points.** Let `τ` map `s` into itself with
+`τ (τ x) = x` on `s`. If `f x + f (τ x) = 0` on every non-fixed element of `s`, then the sum of `f`
+over `s` is its sum over the fixed points of `τ` in `s`. -/]
+theorem prod_eq_prod_filter_of_involution {ι M : Type*} [DecidableEq ι] [CommMonoid M]
+    (s : Finset ι) {f : ι → M} (τ : ι → ι) (hmem : ∀ x ∈ s, τ x ∈ s)
+    (hτ : ∀ x ∈ s, τ (τ x) = x) (horb : ∀ x ∈ s, τ x ≠ x → f x * f (τ x) = 1) :
+    ∏ x ∈ s, f x = ∏ x ∈ s with τ x = x, f x := by
+  rw [prod_filter]
+  refine prod_eq_prod_of_involution s τ hmem hτ (fun x _ hfx ↦ by simp [hfx]) fun x hx hne ↦ ?_
+  simp [horb x hx hne, hτ x hx, hne, hne.symm]
 
 end Finset

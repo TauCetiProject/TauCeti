@@ -938,6 +938,15 @@ theorem rationalEmbedding_op_smul (x : adelicUnitaryGroup E s) (γ : unitaryGrou
   simpa only [MulOpposite.unop_op, MulAut.conj_apply, inv_inv] using
     V.rationalEmbedding_smul (MulOpposite.op x) γ
 
+/-- **A rational point of a moved space moves the space by a rational point**: moving `V · g` by the
+point `γ` embedded in it is moving `V` by `γ g`. -/
+theorem op_rationalEmbedding_smul_op_smul (g : adelicUnitaryGroup E s)
+    (γ : unitaryGroupOf V.gram) :
+    MulOpposite.op ((MulOpposite.op g • V).rationalEmbedding γ) • MulOpposite.op g • V =
+      MulOpposite.op (V.rationalEmbedding γ * g) • V := by
+  rw [smul_smul, ← MulOpposite.op_mul, rationalEmbedding_op_smul, ← mul_assoc, ← mul_assoc,
+    mul_inv_cancel, one_mul]
+
 /-- **Rational points of a moved space**: `Γ_{V·g} = g⁻¹ Γ_V g`. -/
 theorem rationalPoints_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) :
     (g • V).rationalPoints = V.rationalPoints.map (MulAut.conj g.unop⁻¹).toMonoidHom := by

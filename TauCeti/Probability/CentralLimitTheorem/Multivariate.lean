@@ -49,6 +49,8 @@ matrices throughout and imposing no global measurability hypotheses beyond squar
   square-integrable statistic `s : α → EuclideanSpace ℝ κ`, with limiting covariance
   `covMatrix (P.map s)`. It is deduced from the i.i.d. theorem on the countable product
   `Measure.infinitePi (fun _ : ℕ ↦ P)`.
+* `MeasureTheory.MemLp.tendstoInDistribution_sqrt_smul_inv_smul_sum_sub` gives the i.i.d. CLT
+  for the sample mean, `√n • (n⁻¹ • ∑ k < n, X k - E X₀) → N(0, Cov X₀)` in distribution.
 
 ## Implementation notes
 
@@ -430,6 +432,30 @@ theorem tendstoInDistribution_inv_sqrt_smul_sum_sub_pi
   exact Measure.map_congr (.of_forall fun ω ↦ by
     rw [hmean, Function.comp_apply, Fin.sum_univ_eq_sum_range (fun k ↦ s (ω k) - ∫ a, s a ∂P),
       Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, Nat.cast_smul_eq_nsmul])
+
+/-- **Multivariate central limit theorem for the sample mean.** If `X 0, X 1, …` are independent and
+identically distributed square-integrable random vectors in `EuclideanSpace ℝ κ`, then
+`√n • (n⁻¹ • ∑ k ∈ Finset.range n, X k - E[X 0])` converges in distribution to any random vector `Z`
+with law `multivariateGaussian 0 (covMatrix (P.map (X 0)))`. -/
+theorem _root_.MeasureTheory.MemLp.tendstoInDistribution_sqrt_smul_inv_smul_sum_sub
+    {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {P : Measure Ω}
+    [IsProbabilityMeasure P] {P' : Measure Ω'} [IsProbabilityMeasure P']
+    {X : ℕ → Ω → EuclideanSpace ℝ κ} {Z : Ω' → EuclideanSpace ℝ κ}
+    (hX : MemLp (X 0) 2 P) (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (hZ : HasLaw Z (multivariateGaussian 0 (covMatrix (P.map (X 0)))) P') :
+    TendstoInDistribution
+      (fun (n : ℕ) ω ↦ √(n : ℝ) • ((n : ℝ)⁻¹ • ∑ k ∈ Finset.range n, X k ω - P[X 0]))
+      atTop Z (fun _ ↦ P) P' := by
+  have hcov (i j : κ) : cov[fun ω ↦ X 0 ω i, fun ω ↦ X 0 ω j; P] = covMatrix (P.map (X 0)) i j := by
+    rw [covMatrix_apply, covariance_map_fun (by fun_prop) (by fun_prop)
+      hX.aestronglyMeasurable.aemeasurable]
+  have heq (n : ℕ) (ω : Ω) : √(n : ℝ) • ((n : ℝ)⁻¹ • ∑ k ∈ Finset.range n, X k ω - P[X 0]) =
+      (√(n : ℝ))⁻¹ • (∑ k ∈ Finset.range n, X k ω - (n : ℝ) • P[X 0]) := by
+    rw [smul_sub, smul_sub, smul_smul, smul_smul, ← div_eq_mul_inv, Real.sqrt_div_self,
+      inv_mul_eq_div, Real.div_sqrt]
+  simpa only [heq] using
+    tendstoInDistribution_inv_sqrt_smul_sum_sub hZ hcov hX hindep hident
 
 end CentralLimitTheorem
 

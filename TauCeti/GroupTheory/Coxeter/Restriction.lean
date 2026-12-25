@@ -50,6 +50,8 @@ even when `B` is infinite. They form the finset `CoxeterSystem.leftDescents`.
 * `CoxeterSystem.range_parabolicHom`: the image of `CoxeterSystem.parabolicHom` is the standard
   parabolic subgroup of `Set.range f`.
 * `CoxeterSystem.length_parabolicHom`: **it preserves lengths.**
+* `CoxeterSystem.isLeftDescent_parabolicHom_iff`, `CoxeterSystem.isRightDescent_parabolicHom_iff`:
+  `f i` is a descent of the image of `w` exactly when `i` is a descent of `w`.
 * `CoxeterSystem.parabolicHom_injective`: **it is injective.**
 * `CoxeterSystem.card_parabolic_range`: so the standard parabolic subgroup of `Set.range f` has the
   order of `W`.
@@ -195,6 +197,22 @@ theorem length_parabolicHom (w : W) : cs'.length (cs.parabolicHom cs' hf w) = cs
   length_eq_of_exchange (cs := cs) _ cs'.length
     (fun i j ↦ by rw [parabolicHom_simple, parabolicHom_simple, orderOf_simple_mul_simple, hf])
     (isLeast_length_parabolicHom cs hf) (exchange_parabolicHom cs hf) w
+
+/-- The index `f i` is a left descent of the image of `w` under `CoxeterSystem.parabolicHom`
+exactly when `i` is a left descent of `w`. -/
+@[simp]
+theorem isLeftDescent_parabolicHom_iff {w : W} {i : B} :
+    cs'.IsLeftDescent (cs.parabolicHom cs' hf w) (f i) ↔ cs.IsLeftDescent w i := by
+  rw [IsLeftDescent, IsLeftDescent, ← parabolicHom_simple cs hf, ← map_mul, length_parabolicHom,
+    length_parabolicHom]
+
+/-- The index `f i` is a right descent of the image of `w` under `CoxeterSystem.parabolicHom`
+exactly when `i` is a right descent of `w`. -/
+@[simp]
+theorem isRightDescent_parabolicHom_iff {w : W} {i : B} :
+    cs'.IsRightDescent (cs.parabolicHom cs' hf w) (f i) ↔ cs.IsRightDescent w i := by
+  rw [IsRightDescent, IsRightDescent, ← parabolicHom_simple cs hf, ← map_mul, length_parabolicHom,
+    length_parabolicHom]
 
 /-- **The homomorphism `CoxeterSystem.parabolicHom` is injective**: the Coxeter relations of `M`
 are the only relations among the simple reflections `s' (f i)` of `W'`. -/

@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Expand
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Parahoric
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Data.Finsupp.Multiset
 import Mathlib.Data.Sym.NatCard
 import TauCeti.Algebra.MvPolynomial.Degrees
@@ -49,9 +51,11 @@ forms are two instances.
 
 ## Main results
 
-* `TauCeti.FrobeniusCycle.twistedAction_X`, `TauCeti.FrobeniusCycle.twistedAction_X_eq_sum_C_mul`:
-  the action on a variable, the second through `g` at even and its inverse transpose at odd
-  letters.
+* `TauCeti.FrobeniusCycle.twistedAction_X`, `TauCeti.FrobeniusCycle.twistedAction_X_eq_sum_C_mul`,
+  `TauCeti.FrobeniusCycle.commute_twistedAction_expand`,
+  `TauCeti.FrobeniusCycle.twistedAction_expand`: the action on a variable, the second
+  through `g` at even and its inverse transpose at odd letters, and commutation (as `Commute` and
+  pointwise) with variable expansion `x ↦ x ^ T.q ^ j` in characteristic `T.p`.
 * `TauCeti.FrobeniusCycle.card_exponent`: the number of exponents of degree `n` in each letter.
 * `TauCeti.FrobeniusCycle.mul_sum_exponent_apply`: every variable has the mean exponent `n / k`.
 * `TauCeti.FrobeniusCycle.isWeightedHomogeneous_twistedAction`: the action preserves the degree
@@ -59,8 +63,9 @@ forms are two instances.
 * `TauCeti.FrobeniusCycle.isWeightedHomogeneous_twistedAction_of_mem_leviSubgroup`: the two-block
   Levi action preserves homogeneity for the depth weight.
 * `TauCeti.FrobeniusCycle.isWeightedHomogeneous_formToMvPolynomial`,
-  `TauCeti.FrobeniusCycle.eq_formToMvPolynomial_of_isWeightedHomogeneous`: the polynomials of
-  forms are exactly the polynomials of degree `n` in each letter.
+  `TauCeti.FrobeniusCycle.eq_formToMvPolynomial_of_isWeightedHomogeneous`,
+  `TauCeti.FrobeniusCycle.expand_formToMvPolynomial`: the polynomials of forms are exactly the
+  polynomials of degree `n` in each letter, and their expansion by `m`.
 * `TauCeti.FrobeniusCycle.isWeightedHomogeneous_polynomialAction_blockDiagonal`,
   `TauCeti.FrobeniusCycle.polynomialAction_blockDiagonal_formToMvPolynomial`: the action of a
   family of matrices, one per letter, preserves the degree in each letter, and `blockLetterRep`
@@ -95,6 +100,11 @@ forms are two instances.
 * The parahoric depth test is used in
   `New.FrobeniusCycle.exists_originFunctions_factorization_det_dvd` in
   `New/UpperBound/ElementaryDivisors/Edges.lean` at the same revision.
+* `TauCeti.FrobeniusCycle.commute_twistedAction_expand` and
+  `TauCeti.FrobeniusCycle.expand_formToMvPolynomial` are adapted from
+  `New.FrobeniusCycle.polyAction_commute_expand` and its helpers in
+  `New/UpperBound/ElementaryDivisors/DefectCount.lean` at the same revision (commit `72fead1`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -168,6 +178,31 @@ theorem totalDegree_twistedAction_le (g : GL (Fin k) W) (f : MvPolynomial (Fin k
   have := T.neZero
   rw [twistedAction_apply]
   exact totalDegree_polynomialAction_le _ f
+
+/-- In characteristic `T.p`, the twisted action `T.twistedAction g` commutes with variable
+expansion `x ↦ x ^ m` for every power `m = T.q ^ j`. -/
+theorem commute_twistedAction_expand [CharP R T.p] {m j : ℕ} (hm : m = T.q ^ j)
+    (g : GL (Fin k) W) :
+    Commute (T.twistedAction g) (expand m) := by
+  have : Fact T.p.Prime := ⟨T.prime⟩
+  have hpow : m = T.p ^ (T.e * (N * j)) := by
+    rw [hm, T.q_def, T.P_def, ← pow_mul, ← pow_mul]
+  have hfixed (s : ZMod N) (y : W) : T.ι s y ^ m = T.ι s y := by
+    rw [hm, T.ι_pow_q_pow]
+  refine MvPolynomial.algHom_ext fun ⟨c, s⟩ ↦ ?_
+  rw [AlgHom.mul_apply, AlgHom.mul_apply, expand_X, map_pow, T.twistedAction_X_eq_sum_C_mul,
+    map_sum, hpow, sum_pow_char_pow]
+  refine Finset.sum_congr rfl fun b _ ↦ ?_
+  rw [mul_pow, ← C_pow, ← hpow, hfixed, map_mul, expand_C, expand_X]
+
+/-- In characteristic `T.p`, the twisted action `T.twistedAction g` commutes pointwise with
+variable expansion `x ↦ x ^ T.q ^ j`. -/
+@[simp]
+theorem twistedAction_expand [CharP R T.p] (j : ℕ) (g : GL (Fin k) W)
+    (f : MvPolynomial (Fin k × ZMod N) R) :
+    T.twistedAction g (expand (T.q ^ j) f) = expand (T.q ^ j) (T.twistedAction g f) := by
+  simpa only [AlgHom.mul_apply] using
+    AlgHom.congr_fun (T.commute_twistedAction_expand rfl g).eq f
 
 /-! ### Forms of degree `n` in each letter -/
 
@@ -344,6 +379,11 @@ theorem eq_formToMvPolynomial_of_isWeightedHomogeneous {φ : MvPolynomial (Fin k
 theorem formToMvPolynomial_injective :
     Function.Injective (formToMvPolynomial : (Exponent N k n → A) → _) := fun F G h ↦
   funext fun β ↦ by rw [← coeff_formToMvPolynomial F β, h, coeff_formToMvPolynomial]
+
+/-- Expanding a form's polynomial by `m` scales every exponent by `m`. -/
+theorem expand_formToMvPolynomial (n m : ℕ) (G : Exponent N k n → A) :
+    expand m (formToMvPolynomial G) = ∑ δ : Exponent N k n, monomial (m • δ.val) (G δ) := by
+  simp only [formToMvPolynomial, map_sum, expand_monomial]
 
 end Semiring
 

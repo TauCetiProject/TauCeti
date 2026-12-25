@@ -65,16 +65,23 @@ action, even where it is nowhere flat.
   in the namespace `TauCeti.PrincipalBundle`).
 * **Products with forms on the base.** If `ζ` is parallel over the support of a real one-form `b`
   on the base, then `d_A ((π^* b) ζ) = (π^* db) ζ`
-  (`TauCeti.PrincipalBundle.IsConnectionForm.adCovariantExtDeriv_baseFormSMul`).
+  (`TauCeti.PrincipalBundle.IsConnectionForm.adCovariantExtDeriv_baseFormSMul`). For a function
+  `h` on the base, `d_A ((π^* h) ζ) = (π^* dh) ζ` holds at every point where `ζ` is parallel
+  (`TauCeti.PrincipalBundle.gaugeCovariantDeriv_baseFormSMul_apply`).
 
-Over a surface these frames and products reduce the duality between the second cohomology of the
-deformation complex of a connection whose curvature takes values fixed by the adjoint action and
-its parallel sections to the top-degree duality of real forms, in
-`TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology.Duality`.
+These frames and products give the local exactness of `d_A` on one-forms, in
+`TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel.Exact`. Over a
+surface they reduce Poincaré duality for the deformation complex of a connection whose curvature
+takes values fixed by the adjoint action to that of real forms, in
+`TauCeti.Geometry.Symplectic.AtiyahBott.TwoFormFunctional`.
 
 ## Main results
 
-All in the namespace `TauCeti.PrincipalBundle.IsConnectionForm`.
+* `TauCeti.PrincipalBundle.gaugeCovariantDeriv_baseFormSMul_apply`:
+  `d_A ((π^* h) ζ) = (π^* dh) ζ` at the points where `ζ` is parallel, for a function `h` on the
+  base.
+
+The others are in the namespace `TauCeti.PrincipalBundle.IsConnectionForm`.
 
 * `eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero`: a locally parallel section vanishing
   at one point vanishes near it.
@@ -119,6 +126,42 @@ variable {B G : Type*}
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
   {β : EG →L[ℝ] EG →L[ℝ] EG} {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
+/-- **The covariant derivative of a product with a function on the base.** At a point `x` where a
+section `ζ` of `ad P` is parallel, `d_A ((π^* h) ζ) = (π^* dh) ζ` for a function `h` on the base:
+the Leibniz rule `d_A ((π^* h) ζ) = (π^* dh) ζ + (π^* h) d_A ζ` loses its second term. -/
+theorem gaugeCovariantDeriv_baseFormSMul_apply (h : SmoothForm IB B ℝ 0)
+    (ζ : adTensorialForms G P IB IG 0) {x : ManifoldTotalSpace G P}
+    (hζ : (gaugeCovariantDeriv β A
+      (ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0)).val x = 0)
+    (v : Fin 1 → TangentSpace (IB.prod IG) x) :
+    (gaugeCovariantDeriv β A
+        (baseFormSMul h ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0)).val x v =
+      (baseFormSMul (mextDerivₗ IB 0 h) ζ :
+        SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1).val x v := by
+  have hπ := ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG
+  -- `d_A ζ = 0` at `x`, times the value of `h`.
+  have hz := gaugeCovariantDeriv_val β A
+    (ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0) x v
+  rw [hζ] at hz
+  have hd : mextDeriv (baseFormSMul h ζ :
+      SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x v =
+      mextDeriv (SmoothForm.mpullback (proj G P) hπ h).val x v •
+          (ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 +
+        (SmoothForm.mpullback (proj G P) hπ h).val x 0 •
+          mextDeriv (ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x v := by
+    rw [coe_baseFormSMul, SmoothForm.coe_wedgeWith]
+    refine (SmoothForm.mextDeriv_wedgeWith_apply (k := 0) (l := 0) _ _ _ x v).trans ?_
+    rw [pow_zero, one_smul]
+    exact congrArg₂ (· + ·) (RoughForm.wedgeWith_apply_zero_right (k := 1) _ _ _ x _)
+      (RoughForm.wedgeWith_apply_zero_left (l := 1) _ _ _ x _)
+  -- The Leibniz rule: `d_A ((π^* h) ζ) = d(π^* h) ζ + (π^* h) (dζ + [A, ζ])` at `x`.
+  rw [gaugeCovariantDeriv_val, hd, coe_baseFormSMul h ζ, SmoothForm.wedgeWith_apply_zero_right,
+    ContinuousLinearMap.lsmul_apply, map_smul, add_assoc, ← smul_add]
+  -- The term `(π^* h) d_A ζ` vanishes, as `ζ` is parallel at `x`.
+  rw [← hz, zero_apply, smul_zero, add_zero]
+  -- The remaining term is `(π^* dh) ζ`, as `d` commutes with the pullback by `π`.
+  rw [← mextDerivₗ_apply, SmoothForm.mextDerivₗ_mpullback, coe_baseFormSMul,
+    SmoothForm.wedgeWith_apply_zero_right, ContinuousLinearMap.lsmul_apply]
 
 namespace IsConnectionForm
 

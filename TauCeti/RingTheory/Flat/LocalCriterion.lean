@@ -88,7 +88,7 @@ Two special cases of the local criterion for flatness are derived.
 * **Flatness over the fibres** (Stacks, Tag 00MP). Let `R → S → T` be ring maps with `S` and `T`
   Noetherian, `M` a finite `T`-module flat over `R`, and `J` an ideal of `R` with `J T` in the
   Jacobson radical of `T`. Flatness over `R` already gives `Tor₁ˢ(S ⧸ J S, M) = 0`
-  (`Module.Flat.map_subtype_rTensor_injective`, in `TauCeti.RingTheory.Ideal.TensorProduct`), so
+  (`Ideal.map_subtype_rTensor_injective_of_flat`, in `TauCeti.RingTheory.Ideal.TensorProduct`), so
   `M` is flat over `S` as soon as `M ⧸ J M` is flat over `S ⧸ J S`
   (`Module.Flat.of_flat_quotient_map`). For local rings and `J` the maximal ideal of `R`, the
   fibre condition holds automatically when `J S` is the maximal ideal of `S`; in ring
@@ -537,7 +537,7 @@ theorem Flat.of_flat_quotient_map {S T : Type*} [CommRing S] [IsNoetherianRing S
     (hJ : (J.map (algebraMap R S)).map (algebraMap S T) ≤ Ring.jacobson T)
     [Flat (S ⧸ J.map (algebraMap R S)) (M ⧸ J.map (algebraMap R S) • (⊤ : Submodule S M))] :
     Flat S M :=
-  of_subtype_rTensor_injective hJ (map_subtype_rTensor_injective J)
+  of_subtype_rTensor_injective hJ J.map_subtype_rTensor_injective_of_flat
 
 open _root_.IsLocalRing in
 /-- For a local homomorphism `A → B` of local rings with `B` Noetherian, a finite `B`-module `N`

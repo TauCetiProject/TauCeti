@@ -7,10 +7,15 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.Data.Finset.Interval
+public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.ZetaPolynomial
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.Algebra.BigOperators.Finset.Powerset
+import TauCeti.Order.Hom.Set
 
 /-!
-# The Möbius function of the lattice of finite sets
+# The Möbius function and the zeta polynomial of the lattice of finite sets
 
 In the lattice `Finset α` of finite subsets of a type, ordered by inclusion, the Möbius function is
 `μ(s, t) = (-1) ^ #(t \ s)` for `s ⊆ t` (`Finset.mu_eq_neg_one_pow_card_sdiff`). The interval
@@ -22,33 +27,42 @@ This is the Möbius function of a boolean algebra; through the invariance of the
 under isomorphisms of intervals it evaluates `μ` on every interval isomorphic to the lattice of
 subsets of a finite set.
 
+The number of `m`-step multichains from `s` to `t ⊇ s` is `m ^ #(t \ s)`
+(`Finset.numMultichains_eq_pow_card_sdiff`): each element of `t \ s` enters the multichain at one of
+its `m` steps. Hence the zeta polynomial of the pair is `X ^ #(t \ s)`
+(`Finset.zetaPoly_eq_X_pow_card_sdiff`). In any preorder, an interval `[a, b]` isomorphic
+to the lattice of subsets of a finite type `α` has `m ^ #α` multichains with `m` steps from `a` to
+`b` (`OrderIso.numMultichains_eq_pow_card`).
+
 ## References
 
-* R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Example 3.8.3.
+* R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Examples 3.8.3 and 3.12.2.
+* C. Defant, [*EnumerativeCombinatorics*](https://github.com/AxiomMath/EnumerativeCombinatorics),
+  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`,
+  `EnumerativeCombinatorics/IncidenceAlgebra/ZetaPolynomial.lean` (`numMultichains_finset`,
+  `zetaPolynomial_finset`), for the multichain count and the zeta polynomial.
 -/
 
 public section
 
-open Finset IncidenceAlgebra
+open Finset IncidenceAlgebra Polynomial TauCeti
 
 namespace Finset
 
-variable {𝕜 α : Type*} [Ring 𝕜] [DecidableEq α] {s t : Finset α}
+variable {α : Type*} [DecidableEq α] {s t : Finset α}
 
 /-- The Möbius function of the lattice of finite subsets of `α`: for `s ⊆ t`,
 `μ(s, t) = (-1) ^ #(t \ s)`. -/
-theorem mu_eq_neg_one_pow_card_sdiff (h : s ⊆ t) : mu 𝕜 s t = (-1) ^ #(t \ s) := by
+theorem mu_eq_neg_one_pow_card_sdiff {𝕜 : Type*} [Ring 𝕜] (h : s ⊆ t) :
+    mu 𝕜 s t = (-1) ^ #(t \ s) := by
   -- The function `(s, t) ↦ (-1) ^ #(t \ s)` on `s ⊆ t` is a left inverse of `zeta`, hence `mu`.
   let f : IncidenceAlgebra 𝕜 (Finset α) :=
     ⟨fun s t => if s ⊆ t then (-1) ^ #(t \ s) else 0, fun _ _ h => ite_eq_right h⟩
   have hf_apply : ∀ s t, f s t = if s ⊆ t then (-1) ^ #(t \ s) else 0 := fun _ _ => rfl
   have hf : f * zeta 𝕜 = 1 := by
     ext s t hst
-    -- `[s, t]` is the image of the subsets of `t \ s` under `u ↦ s ∪ u`.
     have hsum : ∑ u ∈ Icc s t, f s u * zeta 𝕜 u t = ∑ u ∈ (t \ s).powerset, (-1 : 𝕜) ^ #u := by
-      rw [Icc_eq_image_powerset hst, sum_image fun u hu v hv huv => by
-        rw [← union_sdiff_cancel_left (disjoint_sdiff.mono_right (mem_powerset.1 hu)),
-          ← union_sdiff_cancel_left (disjoint_sdiff.mono_right (mem_powerset.1 hv)), huv]]
+      rw [sum_Icc_eq_sum_powerset_sdiff hst]
       refine sum_congr rfl fun u hu => ?_
       have hu := mem_powerset.1 hu
       rw [hf_apply, ite_eq_left subset_union_left, zeta_apply,
@@ -60,4 +74,40 @@ theorem mu_eq_neg_one_pow_card_sdiff (h : s ⊆ t) : mu 𝕜 s t = (-1) ^ #(t \ 
     exact if_congr (sdiff_eq_empty_iff_subset.trans ⟨hst.antisymm, fun h => h ▸ subset_rfl⟩) rfl rfl
   rw [← left_inv_eq_right_inv hf zeta_mul_mu, hf_apply, ite_eq_left h]
 
+/-- The number of `m`-step multichains from `s` to `t` in the lattice of finite subsets of `α` is
+`m ^ #(t \ s)` for `s ⊆ t`. -/
+theorem numMultichains_eq_pow_card_sdiff (h : s ⊆ t) (m : ℕ) :
+    numMultichains m s t = m ^ #(t \ s) := by
+  induction m generalizing s with
+  | zero =>
+    rw [numMultichains_zero, zero_pow_eq]
+    exact if_congr (card_eq_zero.trans
+      (sdiff_eq_empty_iff_subset.trans (show s ≤ t from h).ge_iff_eq)).symm rfl rfl
+  | succ m ih =>
+    rw [numMultichains_succ, sum_Icc_eq_sum_powerset_sdiff h, add_comm m 1,
+      ← sum_pow_mul_eq_add_pow]
+    refine sum_congr rfl fun u hu => ?_
+    have hu := mem_powerset.1 hu
+    rw [ih (union_subset h (hu.trans sdiff_subset)), one_pow, one_mul,
+      sdiff_union_distrib, ← sdiff_sdiff_left', card_sdiff_of_subset hu]
+
+/-- The zeta polynomial of a pair `s ⊆ t` in the lattice of finite subsets of `α` is
+`X ^ #(t \ s)`. -/
+theorem zetaPoly_eq_X_pow_card_sdiff (h : s ⊆ t) : zetaPoly s t = X ^ #(t \ s) := by
+  refine eq_of_infinite_eval_eq _ _ <| (Set.infinite_range_of_injective
+    (Nat.cast_injective (R := ℚ))).mono ?_
+  rintro _ ⟨m, rfl⟩
+  simp [eval_natCast_zetaPoly_eq_numMultichains, numMultichains_eq_pow_card_sdiff h]
+
 end Finset
+
+/-- If the interval `[a, b]` of a preorder is isomorphic to the lattice of subsets of a finite type
+`α`, then the number of `m`-step multichains from `a` to `b` is `m ^ #α`. -/
+theorem OrderIso.numMultichains_eq_pow_card {α P : Type*} [Fintype α] [Preorder P]
+    {a b : P} (e : Set.Icc a b ≃o Finset α) (m : ℕ) :
+    numMultichains m a b = m ^ Fintype.card α := by
+  classical
+  obtain ⟨f, hf, rfl, rfl⟩ := e.exists_orderEmbedding_range_eq_Icc
+  rw [f.numMultichains_map (hf ▸ Set.ordConnected_Icc),
+    Finset.numMultichains_eq_pow_card_sdiff bot_le]
+  simp

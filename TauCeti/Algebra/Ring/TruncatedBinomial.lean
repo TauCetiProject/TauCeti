@@ -26,6 +26,8 @@ sums `∑ᵢ t ^ mᵢ q ^ nᵢ` for two such elements `t` and `q`.
 * `Commute.add_pow_eq_sum_add_pow_mul` splits the expansion at degree `n` in a semiring.
 * `TauCeti.one_add_pow_eq_one_add_mul_add_sq_mul` gives the terms of degrees zero and one in
   `(1 + x) ^ m` and the cofactor of `x ^ 2`.
+* `TauCeti.one_add_pow_mul_pow_eq`: `(1 + n ^ (j + 1) y) ^ n = 1 + n ^ (j + 2) B`, with an explicit
+  `B = y + ∑ᵢ C(n, i + 2) n ^ (i (j + 1) + j) y ^ (i + 2)`.
 * `TauCeti.geom_sum_one_add_eq_sum_add_pow_mul`: the `k`-th order truncation of
   `∑_{j < r} (1 + x) ^ j` in any semiring, and its second-order case
   `TauCeti.geom_sum_one_add_eq_add_choose_mul_add_sq_mul`.
@@ -74,6 +76,25 @@ theorem one_add_pow_eq_one_add_mul_add_sq_mul {A : Type*} [Semiring A] (x : A) (
     sum_range_one]
   simp only [one_pow, mul_one, Nat.cast_comm, Nat.choose_zero_right, Nat.choose_one_right,
     pow_zero, pow_one, Nat.cast_one]
+
+/-- The binomial expansion of `(1 + n ^ (j + 1) y) ^ n` with the factor `n ^ (j + 2)` of every
+nonconstant term pulled out: `(1 + n ^ (j + 1) y) ^ n = 1 + n ^ (j + 2) B` with
+`B = y + ∑_{i < n - 1} C(n, i + 2) n ^ (i (j + 1) + j) y ^ (i + 2)`. For power series, the bracket
+`B` has the shape of `PowerSeries.coeff_mem_of_coeff_add_sum_C_mul_pow_mem`. -/
+theorem one_add_pow_mul_pow_eq {A : Type*} [Semiring A] (n j : ℕ) (y : A) :
+    (1 + (n : A) ^ (j + 1) * y) ^ n = 1 + (n : A) ^ (j + 2) *
+      (y + ∑ i ∈ range (n - 1), ((n.choose (i + 2) * n ^ (i * (j + 1) + j) : ℕ) : A) *
+        y ^ (i + 2)) := by
+  rw [one_add_pow_eq_one_add_mul_add_sq_mul, sum_Ico_eq_sum_range, show n + 1 - 2 = n - 1 by omega,
+    add_assoc, mul_add, mul_sum, mul_sum]
+  congr 1
+  refine congrArg₂ (· + ·) (by rw [← mul_assoc, ← pow_succ']) (sum_congr rfl fun i _ ↦ ?_)
+  -- the natural-number casts act as scalars, so both sides are natural multiples of a power of `y`
+  simp only [← nsmul_eq_mul, ← Nat.cast_pow, smul_pow, smul_mul_assoc, mul_smul_comm, smul_smul,
+    ← pow_add, add_tsub_cancel_left]
+  rw [add_comm 2 i]
+  congr 1
+  ring
 
 /-- The `k`-th order truncation of the geometric sum `∑_{j < r} (1 + x) ^ j` in any semiring:
 `∑_{j < r} (1 + x) ^ j = ∑_{i < k} C(r, i + 1) x ^ i + x ^ k ∑_{k ≤ i < r} C(r, i + 1) x ^ (i - k)`.

@@ -246,6 +246,12 @@ theorem weightedRotation_mem_weightedEllipsoid_iff {u : Circle} {z : ℂ × ℂ}
     weightedRotation a b u z ∈ weightedEllipsoid a b ε ↔ z ∈ weightedEllipsoid a b ε := by
   simp
 
+/-- A nonempty ellipsoid `a |z₁|² + b |z₂|² = 2 ε` with `ε ≠ 0` has `0 < ε`. -/
+theorem pos_of_mem_weightedEllipsoid {z : ℂ × ℂ} (hz : z ∈ weightedEllipsoid a b ε)
+    (hε : ε ≠ 0) : 0 < ε := by
+  have : (0 : ℝ) ≤ a * ‖z.1‖ ^ 2 + b * ‖z.2‖ ^ 2 := by positivity
+  exact lt_of_le_of_ne (by linarith [mem_weightedEllipsoid.1 hz]) hε.symm
+
 theorem isClosed_weightedEllipsoid : IsClosed (weightedEllipsoid a b ε) :=
   isClosed_eq (by fun_prop) continuous_const
 

@@ -13,9 +13,11 @@ public import Mathlib.Data.Finset.Basic
 public import TauCeti.Order.Atoms.Finite
 public import TauCeti.Order.Pi
 
+import Mathlib.Data.Finset.Grade
 import Mathlib.Data.Finset.Max
 import Mathlib.Logic.Embedding.Set
 import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Order.Hom.Set
 
 /-!
 # Natural-number gradings
@@ -49,6 +51,8 @@ maxima as an upper bound for this rank.
   rises by one along covers.
 * `Finset.exists_mem_grade_eq_of_covBy`: along a saturated finite set in an `ℕ`-graded order, the
   grade takes every value between the grades of two comparable elements.
+* `OrderEmbedding.grade_apply_eq_add_card`, `OrderIso.grade_eq_add_card`: along an interval
+  isomorphic to the lattice of subsets of a finite set, the grade increases by the cardinality.
 * `Pi.gradeOrder`, `Pi.gradeMinOrder`: the coordinate-sum grading of a finite product.
 * `Prod.gradeOrder`: the grading of a product of two graded orders by the sum of the grades.
 * `TauCeti.grade_piFin_le`: the grade of a product of finite chains is at most the sum of the
@@ -131,6 +135,26 @@ theorem GradeMinOrder.grade_ofCovBy (ρ : P → ℕ) (h0 : ∀ a, IsMin a → ρ
     @grade ℕ P _ _ (GradeMinOrder.ofCovBy ρ h0 hcov).toGradeOrder a = ρ a := (rfl)
 
 end OfCovBy
+
+/-- An order embedding `f` of the finite subsets of `α` with order-connected range, into any
+`ℕ`-graded order, raises the grade by the cardinality. -/
+theorem OrderEmbedding.grade_apply_eq_add_card {α P : Type*} [Preorder P] [GradeOrder ℕ P]
+    (f : Finset α ↪o P) (hf : (Set.range f).OrdConnected) (s : Finset α) :
+    grade ℕ (f s) = grade ℕ (f ∅) + s.card := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [((Finset.covBy_insert ha).image f hf).grade_eq_add_one, ih,
+      Finset.card_insert_of_notMem ha, add_assoc]
+
+/-- If the interval `[a, b]` of an `ℕ`-graded preorder is isomorphic to the lattice of subsets of a
+finite type `α`, then the grades of `a` and `b` differ by the cardinality of `α`. -/
+theorem OrderIso.grade_eq_add_card {α P : Type*} [Fintype α] [Preorder P] [GradeOrder ℕ P]
+    {a b : P} (e : Set.Icc a b ≃o Finset α) : grade ℕ b = grade ℕ a + Fintype.card α := by
+  obtain ⟨f, hf, rfl, rfl⟩ := e.exists_orderEmbedding_range_eq_Icc
+  simpa only [Finset.top_eq_univ, Finset.bot_eq_empty, Finset.card_univ] using
+    f.grade_apply_eq_add_card (hf ▸ Set.ordConnected_Icc) Finset.univ
 
 namespace Finset
 

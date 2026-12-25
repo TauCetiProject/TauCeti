@@ -32,6 +32,8 @@ finiteness where the value is computed.
 
 ## Main results
 
+* `TauCeti.Algebra.unitsMap_norm_eq_normUnits`: `TauCeti.Algebra.normUnits` is `Units.map` of the
+  norm, for passing between the two forms.
 * `TauCeti.Algebra.pow_finrank_mem_range_normUnits`: in a free algebra, the `finrank`-th power of
   a unit of the base is a norm; `TauCeti.Algebra.range_powMonoidHom_le_range_normUnits` does the
   same for every `n`-th power with `n` a multiple of the rank.
@@ -52,6 +54,11 @@ variable (R : Type*) [CommRing R] {S : Type*} [Ring S] [Algebra R S]
 is multiplicative; this is `Algebra.norm R` read as a map `Sˣ →* Rˣ`. -/
 noncomputable def Algebra.normUnits : Sˣ →* Rˣ :=
   Units.map (Algebra.norm R : S →* R)
+
+/-- The map induced on units by the norm is `TauCeti.Algebra.normUnits`. -/
+theorem Algebra.unitsMap_norm_eq_normUnits :
+    Units.map (Algebra.norm R : S →* R) = Algebra.normUnits R :=
+  (rfl)
 
 /-- The value underlying `TauCeti.Algebra.normUnits` is the ordinary norm. -/
 @[simp]

@@ -66,6 +66,12 @@ particular `u_λ ≠ 0`.
   `q ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.subsingleton_irreducibleIntegrable_of_not_isDominant`:
   `V(λ) = 0` for `λ` not dominant and generic `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.exists_eq_smul`: for generic `q`, every
+  endomorphism of `V(λ)` is a scalar.
+* `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.eq_of_surjective`,
+  `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.nonempty_linearEquiv_iff`: for generic
+  `q`, a nonzero quotient of `V(λ)` determines `λ`, and for `λ` dominant `V(λ) ≅ V(μ)` if and only
+  if `λ = μ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.finrank_irreducibleIntegrable_zero`: `V(0) = K` for `q ≠ 0`,
   and `smul_highestVector_zero_eq_counitAlgHom_smul`: `U` acts on its highest vector by the counit,
   for every `q`.
@@ -79,7 +85,7 @@ particular `u_λ ≠ 0`.
   simple module of `U_q(sl₂)`.
 
 The statements on spanning and weights are the general ones for highest-weight modules, in
-`Module/HighestWeight.lean`. Dominance (`CartanDatum.IsDominant`), the weight lemmas
+`Module/HighestWeight/Basic.lean`. Dominance (`CartanDatum.IsDominant`), the weight lemmas
 `list_prod_f_smul_mem_weightSpace`, `positiveHalf_smul_of_forall_e_smul_eq_zero` and
 `e_smul_f_pow_succ_smul_eq_zero`, and `triangular_induction` live with the Cartan datum, the weight
 spaces and the triangular decomposition.
@@ -465,6 +471,51 @@ theorem finrank_irreducibleIntegrable_zero (hq : q ≠ 0) :
           (D.coweight_zero j)
       simp [mul_smul, h0]
   rw [← finrank_top, ← hspan, finrank_span_singleton (highestVector_ne_zero hq D.isDominant_zero)]
+
+/-! ### Homomorphisms between the modules `V(λ)` -/
+
+namespace IrreducibleIntegrable
+
+variable {mu : X}
+
+/-- For generic `q`, **every `U`-linear endomorphism of `V(λ)` is a scalar**. -/
+theorem exists_eq_smul (hq : IsGenericQuantumParameter q)
+    (g : IrreducibleIntegrable D q lam →ₗ[QuantizedEnvelopingAlgebra D q]
+      IrreducibleIntegrable D q lam) :
+    ∃ c : K, ∀ v, g v = c • v :=
+  exists_eq_smul_of_span_singleton_eq_top hq highestVector_mem_weightSpace e_smul_highestVector
+    span_highestVector g
+
+/-- For generic `q`, a nonzero quotient of both `V(λ)` and `V(μ)` determines the weight:
+`λ = μ`. -/
+theorem eq_of_surjective (hq : IsGenericQuantumParameter q) {M : Type*} [AddCommGroup M]
+    [Module (QuantizedEnvelopingAlgebra D q) M] [Nontrivial M]
+    {g : IrreducibleIntegrable D q lam →ₗ[QuantizedEnvelopingAlgebra D q] M}
+    {g' : IrreducibleIntegrable D q mu →ₗ[QuantizedEnvelopingAlgebra D q] M}
+    (hg : Function.Surjective g) (hg' : Function.Surjective g') : lam = mu := by
+  let : Module K M := Module.compHom M (algebraMap K (QuantizedEnvelopingAlgebra D q))
+  have : IsScalarTower K (QuantizedEnvelopingAlgebra D q) M := IsScalarTower.of_compHom K _ M
+  have he {nu : X} (g : IrreducibleIntegrable D q nu →ₗ[QuantizedEnvelopingAlgebra D q] M) (i : ι) :
+      e D q i • g (highestVector D q nu) = 0 := by
+    rw [← map_smul, e_smul_highestVector, map_zero]
+  have hspan {nu : X} {g : IrreducibleIntegrable D q nu →ₗ[QuantizedEnvelopingAlgebra D q] M}
+      (hg : Function.Surjective g) :
+      Submodule.span (QuantizedEnvelopingAlgebra D q) {g (highestVector D q nu)} = ⊤ := by
+    rw [← Set.image_singleton, ← Submodule.map_span, span_highestVector, Submodule.map_top,
+      LinearMap.range_eq_top.mpr hg]
+  exact eq_of_span_singleton_eq_top hq (map_mem_weightSpace g highestVector_mem_weightSpace) (he g)
+    (hspan hg) (map_mem_weightSpace g' highestVector_mem_weightSpace) (he g') (hspan hg')
+
+/-- For generic `q` and `λ` dominant, `V(λ) ≅ V(μ)` if and only if `λ = μ`. -/
+theorem nonempty_linearEquiv_iff (hq : IsGenericQuantumParameter q) (hlam : D.IsDominant lam) :
+    Nonempty (IrreducibleIntegrable D q lam ≃ₗ[QuantizedEnvelopingAlgebra D q]
+      IrreducibleIntegrable D q mu) ↔ lam = mu := by
+  refine ⟨fun ⟨g⟩ => ?_, fun h => h ▸ ⟨.refl _ _⟩⟩
+  have := nontrivial_of_ne _ _ (highestVector_ne_zero (D := D) hq.ne_zero hlam)
+  exact eq_of_surjective hq (g := LinearMap.id) (g' := g.symm.toLinearMap)
+    Function.surjective_id g.symm.surjective
+
+end IrreducibleIntegrable
 
 /-- `U` acts on the highest vector of `V(0)` by its counit. -/
 theorem smul_highestVector_zero_eq_counitAlgHom_smul (x : QuantizedEnvelopingAlgebra D q) :

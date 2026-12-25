@@ -37,6 +37,8 @@ parity `n` has.
   nilpotent element absorbs any fixed element into any neighbourhood of `0`.
 * `isTopologicallyNilpotent_pow_iff` : a positive power of an element is topologically nilpotent
   exactly when the element is.
+* `not_isTopologicallyNilpotent_one` : `1` is not topologically nilpotent unless the topology is
+  indiscrete.
 * `Prod.isTopologicallyNilpotent_iff` : an element of a product is topologically nilpotent exactly
   when both of its components are.
 * `IsTopologicallyNilpotent.mem_jacobson`, `topologicalNilradical_le_jacobson` : if an
@@ -149,6 +151,20 @@ theorem isTopologicallyNilpotent_pow_iff {a : M} {m : ℕ} (hm : m ≠ 0) :
   rwa [← pow_mul, ← pow_add, Nat.mod_add_div] at hk'
 
 end Absorb
+
+/-- **`1` is not topologically nilpotent** in a topological ring whose topology is not indiscrete,
+for instance in a nonzero Hausdorff ring. -/
+theorem not_isTopologicallyNilpotent_one (R : Type*) [Ring R] [TopologicalSpace R]
+    [SeparatelyContinuousAdd R] [SeparatelyContinuousMul R] [NontrivialTopology R] :
+    ¬IsTopologicallyNilpotent (1 : R) := by
+  intro h
+  have h1 : (1 : R) ⤳ 0 := specializes_iff_pure.mpr <| by
+    simpa only [IsTopologicallyNilpotent, one_pow, Tendsto, Filter.map_const] using h
+  -- translating and scaling `1 ⤳ 0` gives `x ⤳ y` for all `x` and `y`
+  have hs (x y : R) : x ⤳ y := by
+    simpa using (h1.map (continuous_const_mul (x - y))).map (continuous_add_const y)
+  exact TopologicalSpace.not_nontrivial_iff.mpr
+    (.of_forall_inseparable fun x y ↦ (hs x y).antisymm (hs y x)) ‹_›
 
 section Prod
 

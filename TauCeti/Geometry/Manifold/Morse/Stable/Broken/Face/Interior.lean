@@ -54,8 +54,11 @@ boundary to be a manifold of dimension `ind x - ind y - 2`. This file supplies t
 the corners. In index difference three the corners are where two faces meet, and the collars of the
 index-two spaces chart them
 (`IsMorseSmale.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary`, in
-`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Corner`); in higher index differences the
-charts at a corner need the gluing of trajectories broken several times.
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Corner`). The trajectory space itself has
+corner charts at every trajectory
+(`IsMorseSmale.exists_homeomorph_cornerBall_morseBrokenTrajectorySpace`, in
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Chart`), while charts of the boundary itself
+beyond index difference three are not proved here.
 
 ## Main results
 

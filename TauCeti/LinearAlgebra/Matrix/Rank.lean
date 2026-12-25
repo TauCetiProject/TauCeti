@@ -44,7 +44,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
 * `Matrix.le_rank_iff_exists_det_submatrix_ne_zero` and
   `Matrix.rank_le_iff_forall_det_submatrix_eq_zero`: over a field, the rank is at least `p`
   exactly when some `p × p` minor is nonzero, and at most `p` exactly when every
-  `(p + 1) × (p + 1)` minor vanishes.
+  `(p + 1) × (p + 1)` minor vanishes, also with rows and columns chosen by arbitrary functions
+  (`Matrix.rank_le_iff_forall_det_submatrix_eq_zero'`).
 * `Matrix.finrank_ker_mulVecLin` and `Matrix.finrank_ker_mulVecLin_of_linearIndependent_rows`: the
   kernel dimension of a matrix over a field (in general, and with independent rows).
 * `Matrix.finrank_ker_mulVecLin_map`: the kernel dimension is unchanged by a homomorphism of fields
@@ -362,6 +363,19 @@ theorem rank_le_iff_forall_det_submatrix_eq_zero {K : Type*} [Field K] [Finite m
     A.rank ≤ p ↔ ∀ (r : Fin (p + 1) ↪ m) (c : Fin (p + 1) ↪ n), (A.submatrix r c).det = 0 := by
   rw [← not_lt, Nat.lt_iff_add_one_le, le_rank_iff_exists_det_submatrix_ne_zero]
   simp only [not_exists, ne_eq, not_not]
+
+omit [Fintype m] [DecidableEq m] [Finite n] in
+/-- Over a field, a matrix has rank at most `p` exactly when all of its `(p + 1) × (p + 1)` minors
+vanish, the rows and columns of a minor being chosen by arbitrary functions. Minors on repeated
+rows or columns vanish anyway, so this is `Matrix.rank_le_iff_forall_det_submatrix_eq_zero` in
+the form of the generators of a determinantal ideal. -/
+theorem rank_le_iff_forall_det_submatrix_eq_zero' {K : Type*} [Field K] [Finite m] [Finite n]
+    {A : Matrix m n K} {p : ℕ} :
+    A.rank ≤ p ↔ ∀ (r : Fin (p + 1) → m) (c : Fin (p + 1) → n), (A.submatrix r c).det = 0 := by
+  rw [rank_le_iff_forall_det_submatrix_eq_zero]
+  exact ⟨fun h r c ↦ by_contra fun hne ↦
+    hne (h ⟨r, injective_row_indices_of_det_submatrix_ne_zero hne⟩
+      ⟨c, injective_col_indices_of_det_submatrix_ne_zero hne⟩), fun h r c ↦ h r c⟩
 
 omit [Fintype m] [DecidableEq m] [Finite n] in
 /-- Mapping the entries of a matrix into a field can only decrease its rank compared to a

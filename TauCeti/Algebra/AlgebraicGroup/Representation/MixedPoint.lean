@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.EigenvalueGroup
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
+public import TauCeti.NumberTheory.WeilNumber.GradedPure
 public import TauCeti.NumberTheory.WeilNumber.Mixed
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Eigenvalue
@@ -15,6 +17,7 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.Character
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointsAction
+import TauCeti.LinearAlgebra.Charpoly.Roots
 import TauCeti.LinearAlgebra.Eigenspace.Intertwining
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.NumberTheory.WeilNumber.Power
@@ -58,6 +61,10 @@ finite type.
   is mixed relative to `q`.
 * `TauCeti.HopfAlgebra.isMixedPoint_iff_isMixed_endOfPoint_of_isFaithful`: the condition can be
   tested in one faithful representation.
+* `TauCeti.IsGradedPure.isMixedPoint_of_isFaithful`: a rational point that is pure on the graded
+  pieces of a finite filtration of a faithful representation is mixed.
+* `TauCeti.HopfAlgebra.IsMixedPoint.exists_isWeilNumber_of_mem_eigenvalueSubgroup`: the eigenvalue
+  group of a mixed rational point consists of Weil `q`-numbers.
 * `TauCeti.HopfAlgebra.IsMixedPoint.mapDomain`,
   `TauCeti.HopfAlgebra.isMixedPoint_mapDomain_iff_of_surjective`: morphisms of affine groups
   preserve mixed points, and closed immersions reflect them.
@@ -221,7 +228,7 @@ theorem isMixed_basePointsRepresentation_iff [Algebra ℚ k] (g : WithConv (H �
     IsMixed q (basePointsRepresentation (H := H) M g) ↔ IsMixed q (endOfPoint M g.ofConv) := by
   have h : basePointsRepresentation (H := H) M g =
       (TensorProduct.lid k M).conj (endOfPoint M g.ofConv) := LinearMap.ext fun m ↦ by
-    rw [basePointsRepresentation_apply, LinearEquiv.conj_apply_apply, TensorProduct.lid_symm_apply]
+    rw [LinearEquiv.conj_apply_apply, lid_endOfPoint, LinearEquiv.apply_symm_apply]
   rw [h, isMixed_conj_iff]
 
 /-- The weights of the inverse of a point are the negatives of the weights of the point. -/
@@ -284,6 +291,17 @@ theorem IsMixedPoint.isMixed_endOfPoint (hg : IsMixedPoint q g) (M : Type*) [Add
     funext (Comodule.transportToHom_apply e)
   exact (Comodule.isMixed_endOfPoint_iff_of_bijective
     (Comodule.transportToHom (R := k) (C := H) e) (he ▸ e.bijective) g.ofConv).mp (hg _)
+
+/-- Every element of the eigenvalue group `Λ_g` of a mixed rational point `g` is a Weil `q`-number
+of some integer weight. -/
+theorem IsMixedPoint.exists_isWeilNumber_of_mem_eigenvalueSubgroup [Algebra ℚ k]
+    {g : WithConv (H →ₐ[k] k)} (hg : IsMixedPoint q g) {z : kˣ} (hz : z ∈ eigenvalueSubgroup g) :
+    ∃ n : ℤ, IsWeilNumber q n (z : k) := by
+  let _ : Ring H := Algebra.semiringToRing k
+  obtain ⟨M, hM⟩ := exists_hasEigenvalue_of_mem_eigenvalueSubgroup hz
+  exact ((Comodule.isMixed_basePointsRepresentation_iff g).mpr
+    (hg.isMixed_endOfPoint M)).exists_isWeilNumber_of_mem_aroots
+      ((Module.End.hasEigenvalue_iff_mem_aroots_charpoly _).mp hM)
 
 /-- The base `q` of a mixed point is greater than `1`: the trivial representation has the
 eigenvalue `1`, which is a Weil `q`-number only for `q > 1`. -/
@@ -470,5 +488,16 @@ theorem isMixedPoint_iff_isMixed_endOfPoint_of_isFaithful
 end Faithful
 
 end HopfAlgebra
+
+/-- A rational point that is pure on the graded pieces of a filtration of a faithful representation,
+running from `0` to the whole space, is mixed. -/
+theorem IsGradedPure.isMixedPoint_of_isFaithful {k H V : Type u} [Field k] [Algebra ℚ k]
+    [CommRing H] [_root_.HopfAlgebra k H] [AddCommGroup V] [Module k V] [Comodule k H V]
+    [FiniteDimensional k V] {q : ℝ} {w : ℤ} {F : ℤ → Submodule k V} {γ : WithConv (H →ₐ[k] k)}
+    (h : IsGradedPure q w F (Comodule.basePointsRepresentation (R := k) (H := H) V γ))
+    (hV : Comodule.IsFaithful (k := k) (H := H) (V := V)) (hq : 1 < q) {a b : ℤ} (hab : a ≤ b)
+    (ha : F a = ⊥) (hb : F b = ⊤) : HopfAlgebra.IsMixedPoint q γ :=
+  (HopfAlgebra.isMixedPoint_iff_isMixed_endOfPoint_of_isFaithful hV hq).mpr <|
+    (Comodule.isMixed_basePointsRepresentation_iff γ).mp (h.isMixed hab ha hb)
 
 end TauCeti

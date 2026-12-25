@@ -72,6 +72,10 @@ the equation `g' = g` for `𝔾ₘ` has no solution with `g(0) = 1`.
   on the disc are isomorphic.
 * `TauCeti.HopfAlgebra.existsUnique_mapValue_eq_and_pointGauge_eq`: a gauge transformation over
   the punctured disc between regular connections extends uniquely to the disc.
+* `TauCeti.HopfAlgebra.isIsomorphic_objEquiv_mapValue_ofPowerSeriesAlg` and
+  `TauCeti.HopfAlgebra.nonempty_mulEquiv_aut_mapValue_ofPowerSeriesAlg`: over a `ℚ`-algebra, any two
+  regular connections are isomorphic over the punctured disc, and the automorphism group of each is
+  isomorphic to `G(R)`.
 * `TauCeti.HopfAlgebra.full_regularToPuncturedGaugeGroupoid` and
   `TauCeti.HopfAlgebra.isEquivalence_regularGaugeGroupoidFiber`: the groupoid forms of these.
 
@@ -342,6 +346,35 @@ theorem gauge_regularToPuncturedGaugeGroupoid_map
     Derivation.GaugeGroupoid.gauge ((regularToPuncturedGaugeGroupoid k H R).map f) =
       AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) (Derivation.GaugeGroupoid.gauge f) :=
   Derivation.GaugeGroupoid.gauge_map _ _ _ f
+
+/-- **Any two regular connections are isomorphic over the punctured disc**, for a `ℚ`-algebra
+`R`. -/
+theorem isIsomorphic_objEquiv_mapValue_ofPowerSeriesAlg [Algebra ℚ R]
+    (A A' : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
+    IsIsomorphic
+      (Derivation.GaugeGroupoid.objEquiv (relativeLaurentSeriesDerivation k R)
+        (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A))
+      (Derivation.GaugeGroupoid.objEquiv (relativeLaurentSeriesDerivation k R)
+        (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A')) := by
+  obtain ⟨i⟩ := isIsomorphic_objEquiv_powerSeries A A'
+  have j := (regularToPuncturedGaugeGroupoid k H R).mapIso i
+  rw [regularToPuncturedGaugeGroupoid_obj_objEquiv,
+    regularToPuncturedGaugeGroupoid_obj_objEquiv] at j
+  exact ⟨j⟩
+
+/-- **The automorphisms of a regular connection over the punctured disc**, for a `ℚ`-algebra `R`,
+form a group isomorphic to `G(R)`: the connection is isomorphic to the trivial one, whose
+automorphisms are the constant loops. The isomorphism depends on the choice of such a
+trivialization. -/
+theorem nonempty_mulEquiv_aut_mapValue_ofPowerSeriesAlg [Algebra ℚ R]
+    (A : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
+    Nonempty (WithConv (H →ₐ[k] R) ≃*
+      Aut (Derivation.GaugeGroupoid.objEquiv (relativeLaurentSeriesDerivation k R)
+        (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A))) := by
+  have := HasUniqueDiv.of_module_rat R
+  obtain ⟨i⟩ := isIsomorphic_objEquiv_mapValue_ofPowerSeriesAlg 0 A
+  rw [map_zero] at i
+  exact ⟨(constantLoopMulEquivAutZero R).trans (Aut.autMulEquivOfIso i)⟩
 
 /-- Gauge transformations over the disc are determined by their restriction to the punctured
 disc. -/

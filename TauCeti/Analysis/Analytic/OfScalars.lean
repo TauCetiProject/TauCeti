@@ -94,9 +94,12 @@ Shifting also yields
 analyticity on the shifted open ball of convergence unconditionally, even when that ball is empty
 (`TauCeti.analyticOnNhd_ofScalarsSum_sub`).
 
-Over any nontrivially normed field, if `∑ aₛ zˢ` converges for all `z` near `0`, the tail
-`∑_{s ≥ n} aₛ zˢ` is `O(zⁿ)` as `z → 0` (`TauCeti.tsum_tail_isBigO_pow`, DLMF 2.1.8). It is the
-scalar-series form of Mathlib's `HasFPowerSeriesAt.isBigO_sub_partialSum_pow`. It follows the
+Over any nontrivially normed field, with no convergence hypothesis, the sum `∑ cₙ wⁿ` of a scalar
+series is bounded near `0` (`TauCeti.tsum_mul_pow_isBigO_one`), so `∑ cₙ z^{m n + k}` is `O(zᵏ)`
+(`TauCeti.tsum_mul_pow_mul_add_isBigO_pow`), and so is any function that the latter series
+represents near `0` (`TauCeti.isBigO_pow_of_hasSum_mul_pow_mul_add`). In particular the tail
+`∑_{s ≥ n} aₛ zˢ` is `O(zⁿ)` as `z → 0` (`TauCeti.tsum_tail_isBigO_pow`, DLMF 2.1.8), a
+scalar-series form of Mathlib's `HasFPowerSeriesAt.isBigO_sub_partialSum_pow`. This follows the
 lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
 `DLMF/AsymptoticApproximations/Basics/OrderSymbols.lean`.
 -/
@@ -884,23 +887,62 @@ section Tail
 open Filter Asymptotics
 open scoped Topology
 
-/-- DLMF 2.1.8: if `∑ aₛ zˢ` converges for all `z` near `0`, then for each `n` the tail
-`∑_{s ≥ n} aₛ zˢ` is `O(zⁿ)` as `z → 0`. -/
-theorem tsum_tail_isBigO_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜] {a : ℕ → 𝕜}
-    (ha : ∀ᶠ z in 𝓝 0, Summable fun s ↦ a s * z ^ s) (n : ℕ) :
+/-- The sum `∑ cₙ wⁿ` of any scalar series is bounded near `0`: inside a positive radius of
+convergence the series converges absolutely, and wherever it does not converge its sum is `0`. -/
+theorem tsum_mul_pow_isBigO_one {𝕜 : Type*} [NontriviallyNormedField 𝕜] (c : ℕ → 𝕜) :
+    (fun w : 𝕜 ↦ ∑' n, c n * w ^ n) =O[𝓝 0] fun _ ↦ (1 : 𝕜) := by
+  rcases eq_or_ne (FormalMultilinearSeries.ofScalars 𝕜 c).radius 0 with h0 | h0
+  · -- the series diverges at every `w ≠ 0`, so its sum is `c 0` at `0` and `0` elsewhere
+    refine IsBigO.of_bound ‖c 0‖ (Eventually.of_forall fun w ↦ ?_)
+    rcases eq_or_ne w 0 with rfl | hw
+    · rw [tsum_eq_single 0 fun n hn ↦ by rw [zero_pow hn, mul_zero]]
+      simp
+    · have hs : ¬Summable fun n ↦ c n * w ^ n := fun hs ↦ by
+        have h := FormalMultilinearSeries.le_radius_ofScalars_of_summable_at hs
+        rw [h0, nonpos_iff_eq_zero, ENNReal.coe_eq_zero, nnNorm_eq_zero] at h
+        exact hw h
+      simp [tsum_eq_zero_of_not_summable hs]
+  · -- inside a radius `0 < r < radius`, the sum is bounded by `∑ ‖cₙ‖ rⁿ`
+    obtain ⟨r, hr0, hr⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 (pos_iff_ne_zero.2 h0)
+    have hs : Summable fun n ↦ ‖c n‖ * (r : ℝ) ^ n := by
+      simpa only [FormalMultilinearSeries.ofScalars_norm] using
+        (FormalMultilinearSeries.ofScalars 𝕜 c).summable_norm_mul_pow hr
+    refine IsBigO.of_bound (∑' n, ‖c n‖ * (r : ℝ) ^ n) ?_
+    filter_upwards [Metric.ball_mem_nhds (0 : 𝕜) (NNReal.coe_pos.2 (ENNReal.coe_pos.1 hr0))]
+      with w hw
+    rw [mem_ball_zero_iff] at hw
+    rw [norm_one, mul_one]
+    refine tsum_of_norm_bounded hs.hasSum fun n ↦ ?_
+    rw [norm_mul, norm_pow]
+    gcongr
+
+/-- For all `m` and `k`, the sum `∑ cₙ z^{m n + k}` of any scalar series is `O(zᵏ)` as
+`z → 0`. -/
+theorem tsum_mul_pow_mul_add_isBigO_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜] (c : ℕ → 𝕜)
+    (m k : ℕ) : (fun z : 𝕜 ↦ ∑' n, c n * z ^ (m * n + k)) =O[𝓝 0] fun z ↦ z ^ k := by
+  -- `∑ cₙ (z ^ m)ⁿ` is bounded near `0`
+  have hGm : (fun z : 𝕜 ↦ ∑' n, c n * (z ^ m) ^ n) =O[𝓝 0] fun _ ↦ (1 : 𝕜) := by
+    rcases m.eq_zero_or_pos with rfl | hm
+    · simpa using isBigO_const_const (∑' n, c n) (one_ne_zero (α := 𝕜)) (𝓝 (0 : 𝕜))
+    · refine (tsum_mul_pow_isBigO_one c).comp_tendsto ?_
+      simpa [zero_pow hm.ne'] using (continuous_pow m).tendsto (0 : 𝕜)
+  refine (hGm.mul (isBigO_refl (fun z : 𝕜 ↦ z ^ k) _)).congr (fun z ↦ ?_) fun z ↦ one_mul _
+  rw [← tsum_mul_right]
+  simp_rw [pow_add, pow_mul, mul_assoc]
+
+/-- DLMF 2.1.8: for each `n`, the tail `∑_{s ≥ n} aₛ zˢ` of any scalar series is `O(zⁿ)` as
+`z → 0`; wherever the tail does not converge its sum is `0`. -/
+theorem tsum_tail_isBigO_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜] (a : ℕ → 𝕜) (n : ℕ) :
     (fun z : 𝕜 ↦ ∑' s, a (s + n) * z ^ (s + n)) =O[𝓝 0] fun z ↦ z ^ n := by
-  set p := FormalMultilinearSeries.ofScalars 𝕜 a with hp
-  have hfps : HasFPowerSeriesAt (fun z : 𝕜 ↦ ∑' s, a s * z ^ s) p 0 :=
-    hasFPowerSeriesAt_tsum_mul_pow (ha.filter_mono nhdsWithin_le_nhds)
-  have h := hfps.isBigO_sub_partialSum_pow n
-  -- Near `0` the remainder after `n` terms is the tail of the scalar series.
-  have heq : (fun z : 𝕜 ↦ (∑' s, a s * (0 + z) ^ s) - p.partialSum n z) =ᶠ[𝓝 0]
-      fun z ↦ ∑' s, a (s + n) * z ^ (s + n) := by
-    filter_upwards [ha] with z hz
-    rw [zero_add, ← hz.sum_add_tsum_nat_add n]
-    simp [FormalMultilinearSeries.partialSum, hp, mul_comm (_ ^ _)]
-  refine (h.congr' heq EventuallyEq.rfl).trans ?_
-  simpa [norm_pow] using (isBigO_refl (fun z : 𝕜 ↦ z ^ n) (𝓝 0)).norm_left
+  simpa using tsum_mul_pow_mul_add_isBigO_pow (fun s ↦ a (s + n)) 1 n
+
+/-- If `∑ cₙ z^{m n + k}` converges to `F z` for all `z` near `0`, then `F z = O(zᵏ)` as
+`z → 0`. -/
+theorem isBigO_pow_of_hasSum_mul_pow_mul_add {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {c : ℕ → 𝕜} {m k : ℕ} {F : 𝕜 → 𝕜}
+    (hF : ∀ᶠ z in 𝓝 0, HasSum (fun n ↦ c n * z ^ (m * n + k)) (F z)) :
+    F =O[𝓝 0] fun z ↦ z ^ k :=
+  (tsum_mul_pow_mul_add_isBigO_pow c m k).congr' (hF.mono fun _ hz ↦ hz.tsum_eq) .rfl
 
 end Tail
 

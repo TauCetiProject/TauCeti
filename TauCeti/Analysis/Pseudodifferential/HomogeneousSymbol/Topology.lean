@@ -226,6 +226,14 @@ instance instLocallyConvexSpace :
     LocallyConvexSpace ℝ (HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) :=
   withSeminorms.toLocallyConvexSpace
 
+instance instUniformSpace :
+    UniformSpace (HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) :=
+  fast_instance% (seminormFamily n V W m).addGroupFilterBasis.uniformSpace
+
+instance instIsUniformAddGroup :
+    IsUniformAddGroup (HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) :=
+  (seminormFamily n V W m).addGroupFilterBasis.isUniformAddGroup
+
 /-- The homogeneous symbols form a T1, hence Hausdorff, space: the seminorms `p_{K,[],[]}` over
 the singletons `K = {x}` separate them. -/
 instance instT1Space :
