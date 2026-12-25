@@ -201,8 +201,9 @@ when the original diagram is weakly admissible. -/
 private theorem WeaklyAdmissible.hatCoefficient_handleSlideSwapEquiv (hW : H.WeaklyAdmissible)
     (χ : Region → ℤ) (g : handleSlideSourceGenerators h) :
     (H.handleSlide h).hatCoefficient (Sum.elim χ 1) g (handleSlideSwapEquiv h g) = 1 := by
-  obtain ⟨D, hD⟩ := hW.exists_hatDomains_handleSlideSwapEquiv_eq_singleton χ g
-  rw [hatCoefficient_def, hD, Set.ncard_singleton, Nat.cast_one]
+  obtain ⟨p, q, hp, hq, hpq⟩ := mem_handleSlideSourceGenerators.mp g.property
+  rw [coe_handleSlideSwapEquiv_apply g hp hq]
+  exact hW.hatCoefficient_handleSlideSwapGenerator hp hq χ hpq
 
 /-- A domain counted by the hat differential from a generator `g` of the source family to the
 partner of another one `g'`, minus the rectangle joining `g'` to its partner, makes `g` precede
@@ -230,10 +231,9 @@ theorem WeaklyAdmissible.exists_isStrictOrder_handleSlideSourceGenerators
       IsStrictOrder _ s ∧ ∀ (χ' : Region ⊕ {q // H.alpha q = H.alpha c} → ℤ)
         (g g' : handleSlideSourceGenerators h), g ≠ g' →
           ((H.handleSlide h).hatDomains χ' g (handleSlideSwapEquiv h g')).Nonempty → s g g' :=
-  ⟨fun g g' => (H.handleSlide h).InlPrecedes g g',
-    { irrefl := fun g => hW.not_inlPrecedes_self
-        (fun _ hQ => ((mem_periodicDomains_handleSlide_iff h).mp hQ).2) g.val
-      trans := fun _ _ _ => InlPrecedes.trans },
+  have := hW.isStrictOrder_inlPrecedes
+    fun _ hQ => ((mem_periodicDomains_handleSlide_iff h).mp hQ).2
+  ⟨Subtype.val ⁻¹'o (H.handleSlide h).InlPrecedes, inferInstance,
     fun χ' _ _ => inlPrecedes_of_nonempty_hatDomains χ'⟩
 
 variable (h) in
