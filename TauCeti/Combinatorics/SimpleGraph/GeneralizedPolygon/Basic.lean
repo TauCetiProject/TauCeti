@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import Mathlib.Combinatorics.SimpleGraph.Girth
 public import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import Mathlib.Tactic.Ring
+import TauCeti.Combinatorics.SimpleGraph.Diam
 import TauCeti.Combinatorics.SimpleGraph.Girth
 import TauCeti.Combinatorics.SimpleGraph.Metric
 
@@ -33,8 +34,9 @@ the distance-`2` graph of `G`.
 
 ## Main results
 
-* `SimpleGraph.two_mul_dist_pointGraph`: the distance between two vertices of the point graph is
-  half their distance in `G`; so the point graph of a connected graph is connected
+* `SimpleGraph.two_mul_edist_pointGraph`, `SimpleGraph.two_mul_dist_pointGraph`: the distance
+  between two vertices of the point graph is half their distance in `G`; so the point graph of a
+  connected graph is connected when the colour class is non-empty
   (`SimpleGraph.Connected.pointGraph`).
 * `SimpleGraph.card_adj_dist_add_one_eq_pointGraph`,
   `SimpleGraph.card_adj_dist_eq_add_one_pointGraph`: the counts that define distance-regularity
@@ -46,6 +48,10 @@ the distance-`2` graph of `G`.
   vertex at distance `m`.
 * `SimpleGraph.IsGeneralizedPolygon.exists_apply_eq`: a generalized polygon has vertices of both
   colours.
+* `SimpleGraph.IsGeneralizedPolygon.diam_pointGraph`: the point graph and the line graph of a
+  generalized `m`-gon have diameter `⌊m/2⌋`.
+* `SimpleGraph.IsGeneralizedPolygon.exists_dist_pointGraph_eq`: they have two vertices at distance
+  `i` for every `2i ≤ m`.
 
 ## References
 
@@ -131,7 +137,7 @@ variable {c : G.Coloring Bool} {b : Bool}
 
 /-- Two vertices of the point graph are at most twice as far apart in `G` as in the point
 graph. -/
-theorem edist_le_two_mul_edist_pointGraph (x y : {v // c v = b}) :
+private theorem edist_le_two_mul_edist_pointGraph (x y : {v // c v = b}) :
     G.edist x y ≤ 2 * (G.pointGraph c b).edist x y := by
   by_cases hr : (G.pointGraph c b).Reachable x y
   · obtain ⟨p, hp⟩ := hr.exists_walk_length_eq_edist
@@ -177,6 +183,7 @@ private theorem edist_pointGraph_le {x y : {v // c v = b}} {n : ℕ}
 
 /-- Two vertices of the point graph are connected in the point graph exactly when they are
 connected in `G`. -/
+@[simp]
 theorem reachable_pointGraph_iff {x y : {v // c v = b}} :
     (G.pointGraph c b).Reachable x y ↔ G.Reachable (x : V) y := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
@@ -188,22 +195,25 @@ theorem reachable_pointGraph_iff {x y : {v // c v = b}} :
     refine edist_ne_top_iff_reachable.1 (ne_top_of_le_ne_top (ENat.natCast_ne_top n) ?_)
     exact edist_pointGraph_le (by rw [hn]; ring) h
 
+/-- **Extended distances in the point graph.** The extended distance between two vertices of the
+point graph is half their extended distance in `G`; both are infinite when the vertices are not
+connected. -/
+theorem two_mul_edist_pointGraph (x y : {v // c v = b}) :
+    2 * (G.pointGraph c b).edist x y = G.edist x y := by
+  refine le_antisymm ?_ (edist_le_two_mul_edist_pointGraph x y)
+  by_cases hr : G.Reachable (x : V) y
+  · obtain ⟨n, hn⟩ := (c.even_dist_iff hr).2 (by rw [x.property, y.property])
+    rw [← two_mul] at hn
+    rw [← hr.coe_dist_eq_edist, hn, Nat.cast_mul, Nat.cast_ofNat]
+    gcongr
+    exact edist_pointGraph_le hn hr
+  · simp [edist_eq_top_of_not_reachable hr]
+
 /-- **Distances in the point graph.** The distance between two vertices of the point graph is
 half their distance in `G`. -/
 theorem two_mul_dist_pointGraph (x y : {v // c v = b}) :
     2 * (G.pointGraph c b).dist x y = G.dist x y := by
-  by_cases hr : G.Reachable (x : V) y
-  · obtain ⟨n, hn⟩ := (c.even_dist_iff hr).2 (by rw [x.property, y.property])
-    have hP := reachable_pointGraph_iff.2 hr
-    have hle := edist_pointGraph_le (c := c) (n := n) (by rw [hn]; ring) hr
-    have hge := edist_le_two_mul_edist_pointGraph (c := c) x y
-    rw [← hP.coe_dist_eq_edist] at hle hge
-    rw [← hr.coe_dist_eq_edist] at hge
-    have hle' : (G.pointGraph c b).dist x y ≤ n := by exact_mod_cast hle
-    have hge' : G.dist x y ≤ 2 * (G.pointGraph c b).dist x y := by exact_mod_cast hge
-    omega
-  · rw [dist_eq_zero_of_not_reachable hr,
-      dist_eq_zero_of_not_reachable (mt reachable_pointGraph_iff.1 hr)]
+  simpa [SimpleGraph.dist] using congrArg ENat.toNat (two_mul_edist_pointGraph x y)
 
 /-- The point graph of a connected graph is connected, when it has a vertex. -/
 theorem Connected.pointGraph (hG : G.Connected) [Nonempty {v // c v = b}] :
@@ -244,10 +254,7 @@ in `G`. -/
 theorem degree_pointGraph (x : {v // c v = b}) :
     (G.pointGraph c b).degree x = #{v | G.dist x v = 2} := by
   rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
-  simp only [pointGraph_adj]
-  rw [← Fintype.card_subtype, ← Fintype.card_subtype]
-  exact Fintype.card_congr (Equiv.subtypeSubtypeEquivSubtype (p := fun v ↦ c v = b)
-    (q := fun v ↦ G.dist x v = 2) fun hv ↦ (c.eq_of_dist_eq_two hv).symm.trans x.property)
+  simpa using card_pointGraph_dist_eq_two_and x fun _ ↦ True
 
 /-- The neighbours of `y` in the point graph one step closer to `x` are the vertices at
 distance `2` from `y` in `G` that are two steps closer to `x`. -/
@@ -318,6 +325,50 @@ theorem exists_apply_eq (hP : G.IsGeneralizedPolygon m) (c : G.Coloring Bool) (b
   by_cases hyb : c y = b
   · exact ⟨y, hyb⟩
   · exact ⟨u, by cases b <;> cases hcu : c u <;> cases hcy : c y <;> simp_all⟩
+
+/-- The point graph and the line graph of a generalized `m`-gon have diameter `⌊m/2⌋`. -/
+theorem diam_pointGraph (hP : G.IsGeneralizedPolygon m) (c : G.Coloring Bool) (b : Bool) :
+    (G.pointGraph c b).diam = m / 2 := by
+  obtain ⟨x, hx⟩ := hP.exists_apply_eq c b
+  have : Nonempty {v // c v = b} := ⟨⟨x, hx⟩⟩
+  have hconn := hP.connected.pointGraph (c := c) (b := b)
+  have hle (u v : {v // c v = b}) : (G.pointGraph c b).dist u v ≤ m / 2 := by
+    have := two_mul_dist_pointGraph u v
+    have := hP.dist_le u v
+    omega
+  have hfin : (G.pointGraph c b).ediam ≠ ⊤ := by
+    refine ne_top_of_le_ne_top (ENat.natCast_ne_top (m / 2)) (ediam_le_of_edist_le fun u v ↦ ?_)
+    rw [← (hconn.preconnected u v).coe_dist_eq_edist]
+    exact_mod_cast hle u v
+  refine le_antisymm ?_ ?_
+  · obtain ⟨u, v, huv⟩ := (G.pointGraph c b).exists_dist_eq_diam
+    exact huv ▸ hle u v
+  -- a vertex of colour `b` at distance `2 ⌊m/2⌋` from `x`: opposite `x`, or next to it
+  obtain ⟨y, hy⟩ := hP.exists_dist_eq x
+  obtain ⟨z, hz, hxz⟩ : ∃ z, c z = b ∧ G.dist x z = 2 * (m / 2) := by
+    have hr := hP.connected.preconnected
+    rcases Nat.even_or_odd m with hm | ⟨k, hk⟩
+    · refine ⟨y, (c.eq_of_even_dist (hr x y) (hy ▸ hm)).symm.trans hx, ?_⟩
+      obtain ⟨k, hk⟩ := hm
+      omega
+    · obtain ⟨u, -, hxu⟩ := exists_adj_dist_add_one_eq (G := G) (x := x) (v := y)
+        (by have := hP.two_le; omega)
+      have hxu' : G.dist x u = 2 * (m / 2) := by omega
+      refine ⟨u, (c.eq_of_even_dist (hr x u) (by rw [hxu']; exact even_two_mul _)).symm.trans hx,
+        hxu'⟩
+  have h := two_mul_dist_pointGraph (c := c) ⟨x, hx⟩ ⟨z, hz⟩
+  have := dist_le_diam hfin (u := ⟨x, hx⟩) (v := ⟨z, hz⟩)
+  simp only at h
+  omega
+
+/-- The point graph and the line graph of a generalized `m`-gon have two vertices at distance `i`
+for every `2i ≤ m`. -/
+theorem exists_dist_pointGraph_eq (hP : G.IsGeneralizedPolygon m) (c : G.Coloring Bool)
+    (b : Bool) {i : ℕ} (hi : 2 * i ≤ m) :
+    ∃ x y : {v // c v = b}, (G.pointGraph c b).dist x y = i := by
+  obtain ⟨x, hx⟩ := hP.exists_apply_eq c b
+  have : Nonempty {v // c v = b} := ⟨⟨x, hx⟩⟩
+  exact exists_dist_eq_of_le_diam (by rw [hP.diam_pointGraph]; omega)
 
 end IsGeneralizedPolygon
 

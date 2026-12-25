@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.StronglyRegular
 public import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.Basic
 public import TauCeti.Combinatorics.SimpleGraph.GeneralizedPolygon.Order
 import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.StronglyRegular
@@ -34,8 +33,6 @@ are the input to the Feit–Higman theorem, through Biggs's multiplicity formula
   of `y`.
 * `SimpleGraph.IsGeneralizedPolygon.isDistanceRegular`: a regular generalized polygon, such as one
   of order `(s, s)`, is distance-regular.
-* `SimpleGraph.IsGeneralizedPolygon.diam_pointGraph`: the point graph and the line graph of a
-  generalized `m`-gon have diameter `⌊m/2⌋`.
 * `SimpleGraph.IsGeneralizedPolygon.isDistanceRegular_pointGraph_of_hasOrder`,
   `SimpleGraph.IsGeneralizedPolygon.isDistanceRegular_pointGraph`: the point graph and the line
   graph of a generalized polygon with an order, or of a thick one, are distance-regular.
@@ -71,50 +68,6 @@ private lemma pointGraph_eq_top (hP : G.IsGeneralizedPolygon 2) (c : G.Coloring 
   have := hP.dist_le x y
   rw [Nat.even_iff] at heven
   omega
-
-/-- The point graph and the line graph of a generalized `m`-gon have diameter `⌊m/2⌋`. -/
-theorem diam_pointGraph (hP : G.IsGeneralizedPolygon m) (c : G.Coloring Bool) (b : Bool) :
-    (G.pointGraph c b).diam = m / 2 := by
-  obtain ⟨x, hx⟩ := hP.exists_apply_eq c b
-  have : Nonempty {v // c v = b} := ⟨⟨x, hx⟩⟩
-  have hconn := hP.connected.pointGraph (c := c) (b := b)
-  have hle (u v : {v // c v = b}) : (G.pointGraph c b).dist u v ≤ m / 2 := by
-    have := two_mul_dist_pointGraph u v
-    have := hP.dist_le u v
-    omega
-  have hfin : (G.pointGraph c b).ediam ≠ ⊤ := by
-    refine ne_top_of_le_ne_top (ENat.natCast_ne_top (m / 2)) (ediam_le_of_edist_le fun u v ↦ ?_)
-    rw [← (hconn.preconnected u v).coe_dist_eq_edist]
-    exact_mod_cast hle u v
-  refine le_antisymm ?_ ?_
-  · obtain ⟨u, v, huv⟩ := (G.pointGraph c b).exists_dist_eq_diam
-    exact huv ▸ hle u v
-  -- a vertex of colour `b` at distance `2 ⌊m/2⌋` from `x`: opposite `x`, or next to it
-  obtain ⟨y, hy⟩ := hP.exists_dist_eq x
-  obtain ⟨z, hz, hxz⟩ : ∃ z, c z = b ∧ G.dist x z = 2 * (m / 2) := by
-    have hr := hP.connected.preconnected
-    rcases Nat.even_or_odd m with hm | ⟨k, hk⟩
-    · refine ⟨y, (c.eq_of_even_dist (hr x y) (hy ▸ hm)).symm.trans hx, ?_⟩
-      obtain ⟨k, hk⟩ := hm
-      omega
-    · obtain ⟨u, -, hxu⟩ := exists_adj_dist_add_one_eq (G := G) (x := x) (v := y)
-        (by have := hP.two_le; omega)
-      have hxu' : G.dist x u = 2 * (m / 2) := by omega
-      refine ⟨u, (c.eq_of_even_dist (hr x u) (by rw [hxu']; exact even_two_mul _)).symm.trans hx,
-        hxu'⟩
-  have h := two_mul_dist_pointGraph (c := c) ⟨x, hx⟩ ⟨z, hz⟩
-  have := dist_le_diam hfin (u := ⟨x, hx⟩) (v := ⟨z, hz⟩)
-  simp only at h
-  omega
-
-/-- The point graph of a generalized `m`-gon has two vertices at distance `i` for every
-`2i ≤ m`. -/
-private lemma exists_dist_pointGraph_eq (hP : G.IsGeneralizedPolygon m) (c : G.Coloring Bool)
-    (b : Bool) {i : ℕ} (hi : 2 * i ≤ m) :
-    ∃ x y : {v // c v = b}, (G.pointGraph c b).dist x y = i := by
-  obtain ⟨x, hx⟩ := hP.exists_apply_eq c b
-  have : Nonempty {v // c v = b} := ⟨⟨x, hx⟩⟩
-  exact exists_dist_eq_of_le_diam (by rw [hP.diam_pointGraph]; omega)
 
 section Count
 
@@ -164,31 +117,37 @@ theorem isDistanceRegular (hP : G.IsGeneralizedPolygon m) {k : ℕ} (hG : G.IsRe
 
 /-! ### Counting at distance `2` -/
 
-/-- In a generalized `m`-gon with `m ≥ 3`, the vertices at distance `2` from `y` split along the
-neighbours of `y`, since two vertices at distance `2` have a unique common neighbour. -/
-private lemma card_dist_eq_two_and [DecidableEq V] (hP : G.IsGeneralizedPolygon m) (hm : 3 ≤ m)
-    (y : V) (p : V → Prop) [DecidablePred p] :
-    #{z | G.dist y z = 2 ∧ p z} = ∑ L ∈ G.neighborFinset y, #{z | G.Adj L z ∧ z ≠ y ∧ p z} := by
+/-- In a generalized `m`-gon with `m ≥ 3`, the vertices at distance `2` from `y` with a property
+`p` that `y` lacks split along the neighbours of `y`, since two vertices at distance `2` have a
+unique common neighbour. Only the neighbours with a property `q` contribute, when `p z` forces `q`
+on the common neighbour of `y` and `z`. -/
+private lemma card_dist_eq_two_and (hP : G.IsGeneralizedPolygon m) (hm : 3 ≤ m) (y : V)
+    (p q : V → Prop) [DecidablePred p] [DecidablePred q] (hy : ¬p y)
+    (hpq : ∀ L z, G.Adj y L → G.Adj L z → p z → q L) :
+    #{z | G.dist y z = 2 ∧ p z} = ∑ L with G.Adj y L ∧ q L, #{z | G.Adj L z ∧ p z} := by
+  classical
   let c : G.Coloring Bool := G.recolorOfEquiv finTwoEquiv hP.colorable.some
+  have hyz {L z : V} (hL : G.Adj y L) (hz : G.Adj L z) (hp : p z) : G.dist y z = 2 :=
+    c.dist_eq_two_of_adj (fun h ↦ hy (h ▸ hp)) hL hz.symm
   rw [← card_biUnion]
   · congr 1
     ext z
-    simp only [mem_filter, mem_univ, true_and, mem_biUnion, mem_neighborFinset]
+    simp only [mem_filter, mem_univ, true_and, mem_biUnion]
     constructor
     · rintro ⟨hz, hp⟩
       obtain ⟨L, hyL, hzL⟩ := exists_adj_of_dist_eq_two hz
-      exact ⟨L, hyL, hzL.symm, fun h ↦ by simp [h] at hz, hp⟩
-    · rintro ⟨L, hyL, hLz, hzy, hp⟩
-      exact ⟨c.dist_eq_two_of_adj (Ne.symm hzy) hyL hLz.symm, hp⟩
+      exact ⟨L, ⟨hyL, hpq L z hyL hzL.symm hp⟩, hzL.symm, hp⟩
+    · rintro ⟨L, ⟨hyL, -⟩, hLz, hp⟩
+      exact ⟨hyz hyL hLz hp, hp⟩
   · intro L hL L' hL' hne
-    simp only [coe_neighborFinset, mem_neighborSet] at hL hL'
+    simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hL hL'
     rw [Function.onFun, Finset.disjoint_left]
     intro z hz hz'
     simp only [mem_filter, mem_univ, true_and] at hz hz'
-    have hyz := c.dist_eq_two_of_adj (Ne.symm hz.2.1) hL hz.1.symm
+    have h2 := hyz hL.1 hz.1 hz.2
     refine hne (eq_of_adj_of_dist_add_one_eq (x := y) hz.1 hz'.1
-      (by rw [dist_eq_one_iff_adj.2 hL, hyz]) (by rw [dist_eq_one_iff_adj.2 hL', hyz]) ?_)
-    rw [hyz]
+      (by rw [dist_eq_one_iff_adj.2 hL.1, h2]) (by rw [dist_eq_one_iff_adj.2 hL'.1, h2]) ?_)
+    rw [h2]
     exact hP.two_mul_lt_egirth (by omega)
 
 /-- In a generalized `m`-gon with `m ≥ 3`, the vertices at distance `2` from `y` that are two
@@ -197,28 +156,18 @@ private lemma card_dist_eq_two_dist_add_two_eq (hP : G.IsGeneralizedPolygon m) (
     (hxy : G.dist x y ≠ 1) :
     #{z | G.dist y z = 2 ∧ G.dist x z + 2 = G.dist x y} =
       #{L | G.Adj y L ∧ G.dist x L + 1 = G.dist x y} := by
-  classical
-  have hset : ({L | G.Adj y L ∧ G.dist x L + 1 = G.dist x y} : Finset V) =
-      {L ∈ G.neighborFinset y | G.dist x L + 1 = G.dist x y} := by
-    ext
-    simp
-  rw [hP.card_dist_eq_two_and hm, hset, card_filter]
+  rw [hP.card_dist_eq_two_and hm y _ (fun L ↦ G.dist x L + 1 = G.dist x y) (by omega)
+    fun L z hL hz h ↦ by
+      have := hL.diff_dist_adj (u := x)
+      have := hz.diff_dist_adj (u := x)
+      omega, card_eq_sum_ones]
   refine sum_congr rfl fun L hL ↦ ?_
-  rw [mem_neighborFinset] at hL
-  split_ifs with hL'
-  · have hcount := hP.card_adj_dist_add_one_eq_ite x L
-    have h0 : G.dist x L ≠ 0 := by omega
-    have hlt : G.dist x L < m := by have := hP.dist_le x y; omega
-    simp only [h0, hlt, ite_false, ite_true] at hcount
-    rw [← hcount]
-    refine congrArg card (filter_congr fun z _ ↦ ⟨fun h ↦ ⟨h.1, by omega⟩, fun h ↦ ⟨h.1, ?_, ?_⟩⟩)
-    · rintro rfl
-      omega
-    · omega
-  · refine card_eq_zero.2 (filter_eq_empty_iff.2 fun z _ hz ↦ ?_)
-    have h1 := hL.diff_dist_adj (u := x)
-    have h2 := hz.1.diff_dist_adj (u := x)
-    omega
+  simp only [mem_filter, mem_univ, true_and] at hL
+  have hcount := hP.card_adj_dist_add_one_eq_ite x L
+  have := hP.dist_le x y
+  rw [ite_eq_right (by omega), ite_eq_left (by omega)] at hcount
+  rw [← hcount]
+  exact congrArg card (filter_congr fun z _ ↦ and_congr_right fun _ ↦ by omega)
 
 /-- In a generalized `m`-gon with `m ≥ 3`, the vertices at distance `2` from `y` that are two
 steps further from `x` are the neighbours, one step further from `x`, of the neighbours of `y`
@@ -226,25 +175,16 @@ one step further from `x`. -/
 private lemma card_dist_eq_two_dist_eq_add_two (hP : G.IsGeneralizedPolygon m) (hm : 3 ≤ m)
     (x y : V) :
     #{z | G.dist y z = 2 ∧ G.dist x z = G.dist x y + 2} =
-      ∑ L ∈ {L | G.Adj y L ∧ G.dist x L = G.dist x y + 1},
+      ∑ L with G.Adj y L ∧ G.dist x L = G.dist x y + 1,
         #{z | G.Adj L z ∧ G.dist x z = G.dist x L + 1} := by
-  classical
-  have hset : ({L | G.Adj y L ∧ G.dist x L = G.dist x y + 1} : Finset V) =
-      {L ∈ G.neighborFinset y | G.dist x L = G.dist x y + 1} := by
-    ext
-    simp
-  rw [hP.card_dist_eq_two_and hm, hset, sum_filter]
+  rw [hP.card_dist_eq_two_and hm y _ (fun L ↦ G.dist x L = G.dist x y + 1) (by omega)
+    fun L z hL hz h ↦ by
+      have := hL.diff_dist_adj (u := x)
+      have := hz.diff_dist_adj (u := x)
+      omega]
   refine sum_congr rfl fun L hL ↦ ?_
-  rw [mem_neighborFinset] at hL
-  split_ifs with hL'
-  · refine congrArg card (filter_congr fun z _ ↦ ⟨fun h ↦ ⟨h.1, by omega⟩, fun h ↦ ⟨h.1, ?_, ?_⟩⟩)
-    · rintro rfl
-      omega
-    · omega
-  · refine card_eq_zero.2 (filter_eq_empty_iff.2 fun z _ hz ↦ ?_)
-    have h1 := hL.diff_dist_adj (u := x)
-    have h2 := hz.1.diff_dist_adj (u := x)
-    omega
+  simp only [mem_filter, mem_univ, true_and] at hL
+  exact congrArg card (filter_congr fun z _ ↦ and_congr_right fun _ ↦ by omega)
 
 /-- In a generalized `m`-gon with `m ≥ 3`, for `x` and `y` of the same colour, the number of
 vertices at distance `2` from `y` two steps closer to `x`. -/
