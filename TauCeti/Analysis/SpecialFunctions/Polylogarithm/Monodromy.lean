@@ -300,8 +300,9 @@ end IsPolylogTowerGerm
 private theorem exists_isAnalyticContinuationAlong_log_γ0 :
     ∃ f : I → ℂ → ℂ, IsAnalyticContinuationAlong f (fun t => (γ0 t : ℂ)) univ ∧
       f 0 = Complex.log ∧ ∀ z, f 1 z = Complex.log z + 2 * Real.pi * Complex.I := by
-  simpa [coe_γ0] using
+  obtain ⟨f, hf, hf0, hf1, _⟩ :=
     exists_isAnalyticContinuationAlong_log_circleMap (by norm_num : (0 : ℝ) < 1 / 2)
+  exact ⟨f, by simpa [coe_γ0] using hf, hf0, hf1⟩
 
 private theorem exists_isAnalyticContinuationAlong_li1_γ1 :
     ∃ f : I → ℂ → ℂ, IsAnalyticContinuationAlong f (fun t => (γ1 t : ℂ)) univ ∧

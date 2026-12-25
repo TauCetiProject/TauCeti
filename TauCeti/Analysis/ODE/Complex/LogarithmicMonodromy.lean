@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Complex.Conformal.Continuation.Log
 public import TauCeti.Analysis.Normed.Operator.Exponential
 import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.Analysis.Normed.Module.Connected
 
 /-!
 # Monodromy in a constant-residue logarithmic frame
@@ -64,7 +63,7 @@ theorem exists_isAnalyticContinuationAlong_exp_smul_apply_circleMap
       f 0 ρ = a ∧ f 1 ρ = NormedSpace.exp (-(2 * Real.pi * Complex.I) • A) a := by
   let Φ : ℂ → E := fun w ↦ NormedSpace.exp ((w - Complex.log (ρ : ℂ)) • (-A)) a
   obtain ⟨L, hL, hL0, hL1, hExp⟩ :=
-    exists_isAnalyticContinuationAlong_log_circleMap_and_exp_comp_eventuallyEq hρ
+    exists_isAnalyticContinuationAlong_log_circleMap hρ
   have hDiff : Differentiable ℂ Φ := by
     intro w
     have hshift : HasDerivAt (fun u : ℂ ↦ u - Complex.log (ρ : ℂ)) 1 w :=
