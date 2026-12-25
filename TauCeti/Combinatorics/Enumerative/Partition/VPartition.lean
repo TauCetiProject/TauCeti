@@ -15,6 +15,7 @@ import TauCeti.Combinatorics.Enumerative.Partition.WeightedGenFun
 import TauCeti.Combinatorics.Young.OfRowLens
 import TauCeti.Combinatorics.Young.Partitions
 import TauCeti.Data.Nat.Choose.Basic
+import TauCeti.Data.Nat.Triangle
 
 /-!
 # Double partitions, V-partitions and Stanley's sieve
@@ -98,6 +99,7 @@ theorem mem_vPartitions_iff :
       v.2.1.rowLen 0 ≤ v.1 ∧ v.2.2.rowLen 0 ≤ v.1 ∧ v.1 + v.2.1.card + v.2.2.card = n :=
   Iff.rfl
 
+@[simp]
 theorem mem_strictVPartitions_iff :
     v ∈ strictVPartitions i n ↔ v ∈ vPartitions n ∧ (0 < i → v.2.1.rowLen 0 < v.1) ∧
       StrictAntiOn v.2.1.rowLen (Set.Iio i) :=
@@ -110,7 +112,7 @@ theorem strictVPartitions_subset_vPartitions (i n : ℕ) : strictVPartitions i n
 @[simp]
 theorem strictVPartitions_zero (n : ℕ) : strictVPartitions 0 n = vPartitions n := by
   ext v
-  simp [mem_strictVPartitions_iff, StrictAntiOn]
+  simp [StrictAntiOn]
 
 /-- Requiring more strict descents leaves fewer V-partitions. -/
 theorem strictVPartitions_antitone (n : ℕ) : Antitone fun i ↦ strictVPartitions i n :=
@@ -177,32 +179,23 @@ theorem bijOn_vPartitionMap_of_le (i n : ℕ) :
   · rintro ⟨μ, ν⟩ ⟨hn, h⟩
     have hcard := (μ.addStaircase (i + 1)).card_eq_sum_range_rowLen_add_card_dropRows 1
     rw [sum_range_one] at hcard
-    have hrow : μ.rowLen (1 + 0) ≤ μ.rowLen 0 := μ.rowLen_anti _ _ (Nat.zero_le _)
+    have hrow : μ.rowLen 1 ≤ μ.rowLen 0 := μ.rowLen_anti _ _ (Nat.zero_le _)
     rw [vPartitionMap_of_le h]
     simp only [mem_doublePartitions_iff] at hn h
     simp only [YoungDiagram.card_addStaircase, YoungDiagram.rowLen_addStaircase,
       YoungDiagram.betaNumber_def] at hcard
-    refine ⟨⟨?_, h, ?_⟩, fun hi ↦ ?_, fun a _ b hb hab ↦ ?_⟩
-    · simp only [YoungDiagram.rowLen_dropRows, YoungDiagram.rowLen_addStaircase,
-        YoungDiagram.betaNumber_def]
-      omega
-    · dsimp only
-      omega
-    · simp only [YoungDiagram.rowLen_dropRows, YoungDiagram.rowLen_addStaircase,
-        YoungDiagram.betaNumber_def]
-      omega
-    · simp only [YoungDiagram.rowLen_dropRows, YoungDiagram.rowLen_addStaircase]
-      rw [Set.mem_Iio] at hb
-      exact μ.betaNumber_lt_betaNumber (by omega) (by omega)
+    simp only [mem_strictVPartitions_iff, mem_vPartitions_iff, YoungDiagram.rowLen_dropRows,
+      YoungDiagram.rowLen_addStaircase, YoungDiagram.betaNumber_def, Nat.add_zero]
+    refine ⟨⟨by omega, h, by omega⟩, fun hi ↦ by omega, fun a _ b hb hab ↦ ?_⟩
+    simp only [YoungDiagram.rowLen_dropRows, YoungDiagram.rowLen_addStaircase]
+    rw [Set.mem_Iio] at hb
+    exact μ.betaNumber_lt_betaNumber (by omega) (by omega)
   · rintro ⟨μ, ν⟩ ⟨-, h⟩ ⟨μ', ν'⟩ ⟨-, h'⟩ heq
     rw [vPartitionMap_of_le h, vPartitionMap_of_le h'] at heq
     simp only [Prod.mk.injEq] at heq ⊢
-    refine ⟨YoungDiagram.addStaircase_injective (i + 1) ?_, heq.2.2⟩
-    refine (YoungDiagram.existsUnique_rowLen_zero_eq_and_dropRows_one_eq
-      (μ := (μ.addStaircase (i + 1)).dropRows 1) (c := (μ.addStaircase (i + 1)).rowLen 0)
-      ?_).unique ⟨rfl, rfl⟩ ⟨?_, heq.2.1.symm⟩
-    · simpa using (μ.addStaircase (i + 1)).rowLen_anti 0 1 (Nat.zero_le _)
-    · simpa [YoungDiagram.betaNumber_def] using heq.1.symm
+    refine ⟨YoungDiagram.addStaircase_injective (i + 1)
+      (YoungDiagram.eq_of_rowLen_zero_eq_of_dropRows_one_eq ?_ heq.2.1), heq.2.2⟩
+    simpa [YoungDiagram.betaNumber_def] using heq.1
 
 /-- **The sieve map on pairs whose right diagram provides the root.** It is a bijection onto the
 V-partitions whose root and first `i + 1` left rows strictly decrease. -/
@@ -224,10 +217,8 @@ theorem bijOn_vPartitionMap_of_lt (i n : ℕ) :
   · rintro ⟨μ, ν⟩ ⟨-, h⟩ ⟨μ', ν'⟩ ⟨-, h'⟩ heq
     rw [vPartitionMap_of_lt h, vPartitionMap_of_lt h'] at heq
     simp only [Prod.mk.injEq] at heq ⊢
-    refine ⟨YoungDiagram.addStaircase_injective (i + 1) heq.2.1, ?_⟩
-    refine (YoungDiagram.existsUnique_rowLen_zero_eq_and_dropRows_one_eq
-      (μ := ν.dropRows 1) (c := ν.rowLen 0) ?_).unique ⟨rfl, rfl⟩ ⟨heq.1.symm, heq.2.2.symm⟩
-    simpa using ν.rowLen_anti 0 1 (Nat.zero_le _)
+    exact ⟨YoungDiagram.addStaircase_injective (i + 1) heq.2.1,
+      YoungDiagram.eq_of_rowLen_zero_eq_of_dropRows_one_eq heq.1 heq.2.2⟩
   · rintro ⟨c, α, β⟩ ⟨⟨hα, hβ, hn⟩, h0, hanti⟩
     dsimp only at hα hβ hn h0 hanti
     obtain ⟨ν, ⟨hν0, hν⟩, -⟩ := YoungDiagram.existsUnique_rowLen_zero_eq_and_dropRows_one_eq hβ
@@ -362,9 +353,6 @@ theorem strictVPartitions_eq_empty (h : n < (i + 1).choose 2) : strictVPartition
     rw [Nat.succ_choose_two (i + 1)] at h
     omega
 
-private theorem le_choose_two_succ (i : ℕ) : i ≤ (i + 1).choose 2 :=
-  Nat.succ_choose_two i ▸ Nat.le_add_left _ _
-
 /-- The partial sieve: `N` steps leave an error term counting V-partitions with `N` descents. -/
 private theorem ncard_vPartitions_eq_sum_add (n N : ℕ) :
     ((vPartitions n).ncard : ℤ) =
@@ -394,7 +382,7 @@ theorem ncard_vPartitions_eq_sum (n : ℕ) :
       ∑ i ∈ range (n + 1) with (i + 1).choose 2 ≤ n,
         (-1) ^ i * ((doublePartitions (n - (i + 1).choose 2)).ncard : ℤ) := by
   rw [ncard_vPartitions_eq_sum_add n (n + 1), sum_filter,
-    strictVPartitions_eq_empty (n.lt_succ_self.trans_le (le_choose_two_succ _))]
+    strictVPartitions_eq_empty (n.lt_succ_self.trans_le (Nat.le_succ_choose_two _))]
   simp
 
 /-! ### Generating functions -/
@@ -476,7 +464,7 @@ theorem coeff_triangularSignSeries_eq_sum [Ring R] {m N : ℕ} (h : m < N) :
       ∑ i ∈ range N with (i + 1).choose 2 = m, (-1) ^ i := by
   rw [triangularSignSeries, coeff_mk]
   refine sum_congr (ext fun i ↦ ?_) fun _ _ ↦ rfl
-  have := le_choose_two_succ i
+  have := Nat.le_succ_choose_two i
   simp only [mem_filter, mem_range]
   omega
 
@@ -485,12 +473,11 @@ theorem coeff_triangularSignSeries_eq_sum [Ring R] {m N : ℕ} (h : m < N) :
 @[simp]
 theorem coeff_triangularSignSeries_choose_two [Ring R] (i : ℕ) :
     coeff ((i + 1).choose 2) (triangularSignSeries R) = (-1) ^ i := by
-  have hmono : StrictMono fun j : ℕ ↦ (j + 1).choose 2 := strictMono_nat_of_lt_succ fun j ↦ by
-    simp [Nat.succ_choose_two (j + 1)]
   rw [coeff_triangularSignSeries_eq_sum (Nat.lt_succ_self _),
-    sum_eq_single_of_mem i (by simpa [Nat.lt_succ_iff] using le_choose_two_succ i)]
+    sum_eq_single_of_mem i (by simpa [Nat.lt_succ_iff] using Nat.le_succ_choose_two i)]
   intro j hj hji
-  exact absurd (hmono.injective (mem_filter.mp hj).2) hji
+  refine absurd (Nat.strictMono_mul_succ_div_two.injective ?_) hji
+  simpa [Nat.choose_two_right, Nat.mul_comm] using (mem_filter.mp hj).2
 
 /-- The signed triangular series has no other coefficients than those at triangular numbers. -/
 theorem coeff_triangularSignSeries_of_forall_ne [Ring R] {m : ℕ}
