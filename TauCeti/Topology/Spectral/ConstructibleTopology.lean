@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Connected.Separation
+public import Mathlib.Topology.Spectral.Basic
 public import Mathlib.Topology.Spectral.ConstructibleTopology
-public import Mathlib.Topology.Spectral.Prespectral
 import Mathlib.Topology.WithTopology
+import TauCeti.Topology.Spectral.PatchCriterion
 
 /-!
 # Maps, generic points and separation for the constructible topology
@@ -50,7 +51,8 @@ makes compact subsets of it closed.
   specialization relation is closed in the square of the constructible topology.
 * `WithConstructibleTopology.instTotallySeparatedSpace`: the constructible topology of a T₀
   prespectral space is totally separated, hence Hausdorff and totally disconnected. On a spectral
-  space it is also compact (`compactSpace_withConstructibleTopology`), so it is profinite.
+  space it is also compact (`compactSpace_withConstructibleTopology`), so it is profinite
+  and hence spectral (`WithConstructibleTopology.instSpectralSpace`).
 
 ## References
 
@@ -114,6 +116,19 @@ theorem IsSpectralMap.continuous_withConstructibleTopology {f : X → Y} (hf : I
     (WithTopology.continuous_toTopology _) <|
     @Continuous.comp _ X Y _ (constructibleTopology X) (constructibleTopology Y) _ _
       hf.continuous_constructibleTopology (WithTopology.continuous_ofTopology _)
+
+/-- A spectral map from a Hausdorff space is continuous even when only the target
+is given its constructible topology. -/
+theorem IsSpectralMap.continuous_toTopology_constructibleTopology [T2Space X]
+    {f : X → Y} (hf : IsSpectralMap f) :
+    Continuous (WithTopology.toTopology (constructibleTopology Y) ∘ f) := by
+  refine @Continuous.comp _ Y _ _ (constructibleTopology Y) _ _ _
+    (WithTopology.continuous_toTopology _) ?_
+  refine continuous_generateFrom_iff.2 fun U hU ↦ ?_
+  obtain ⟨hUo, -⟩ | ⟨hUcl, hUc⟩ := hU
+  · exact hUo.preimage hf.continuous
+  · simpa only [preimage_compl, compl_compl] using
+      (hUc.preimage_of_isOpen hf hUcl.isOpen_compl).isClosed.isOpen_compl
 
 /-- Every generic point of the closure of a subset lies in its closure for the constructible
 topology. -/
@@ -257,3 +272,8 @@ instance WithConstructibleTopology.instTotallySeparatedSpace [PrespectralSpace X
   · obtain ⟨V, hVo, hVc, hyV, hxV⟩ :=
       PrespectralSpace.not_specializes_iff_exists_isOpen_isCompact.1 (hUo.not_specializes hx hy)
     exact ⟨_, (hVc.isClopen_preimage_ofTopology_of_isOpen hVo).compl, hxV, fun h ↦ h hyV⟩
+
+/-- The constructible topology of a spectral space is spectral. -/
+instance WithConstructibleTopology.instSpectralSpace [SpectralSpace X] :
+    SpectralSpace (WithConstructibleTopology X) :=
+  TauCeti.spectralSpace_of_zeroDimensionalSpace _

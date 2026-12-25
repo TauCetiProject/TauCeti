@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Op
-public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Edge
+public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Edge.Basic
 
 /-!
 # The geometric realization of the opposite of a simplicial set

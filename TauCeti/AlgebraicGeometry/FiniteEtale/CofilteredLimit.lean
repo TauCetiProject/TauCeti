@@ -73,22 +73,9 @@ theorem exists_isPullback_of_isLimit {A : Scheme.{u}} (α : A ⟶ c.pt) [IsFinit
     ⟨pullback.lift b (α ≫ c.π.app j₂) (by simp [sq.w]),
       .of_right (by simpa using sq) (by simp [r₂]) (IsPullback.of_hasPullback r (D.map a₂))⟩
   -- It is finite over a still later stage.
-  let f₀ : Over.mk r₂ ⟶ Over.mk (𝟙 (D.obj j₂)) := Over.homMk r₂
-  have hf₀ {T : Scheme.{u}} (t : T ⟶ D.obj j₂) :
-      ((Over.pullback t).map f₀).left ≫ pullback.snd (𝟙 _) t = pullback.snd r₂ t := by
-    simp [f₀]
-  have : CompactSpace (Over.mk r₂).left := QuasiCompact.compactSpace_of_compactSpace r₂
-  have : QuasiSeparatedSpace (Over.mk r₂).left := quasiSeparatedSpace_of_quasiSeparated r₂
-  have : CompactSpace (Over.mk (𝟙 (D.obj j₂))).left := inferInstanceAs (CompactSpace (D.obj j₂))
-  have : QuasiSeparatedSpace (Over.mk (𝟙 (D.obj j₂))).left :=
-    inferInstanceAs (QuasiSeparatedSpace (D.obj j₂))
-  have : LocallyOfFiniteType f₀.left := inferInstanceAs (LocallyOfFiniteType r₂)
-  obtain ⟨j₃, a₃, hfin⟩ := hc.exists_isFinite_baseChange f₀ (by
-    rw [(IsIso.eq_comp_inv _).2 (hf₀ _), ← sq₂.isoPullback_inv_snd]
+  obtain ⟨j₃, a₃, hfin'⟩ := hc.exists_isFinite_pullback_snd r₂ (by
+    rw [← sq₂.isoPullback_inv_snd]
     infer_instance)
-  have hfin' : IsFinite (pullback.snd r₂ (D.map a₃)) := by
-    rw [← hf₀]
-    infer_instance
   refine ⟨j₃, _, pullback.snd r₂ (D.map a₃), hfin', inferInstance,
     pullback.lift b₂ (α ≫ c.π.app j₃) (by simp [sq₂.w]), ?_⟩
   exact .of_right (by simpa using sq₂) (by simp) (IsPullback.of_hasPullback r₂ (D.map a₃))

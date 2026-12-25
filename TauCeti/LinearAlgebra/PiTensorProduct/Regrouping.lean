@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.PiTensorProduct.Assoc
-public import TauCeti.LinearAlgebra.PiTensorProduct.SlotSum
+public import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Sum
 import TauCeti.LinearAlgebra.Multilinear.Span
 
 /-!

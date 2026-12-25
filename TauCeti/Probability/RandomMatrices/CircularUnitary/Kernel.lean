@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Determinantal.Correlation
 public import TauCeti.Probability.Determinantal.Count
 public import TauCeti.Probability.Determinantal.Kernel.Matrix
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # The kernel of the circular unitary ensemble
@@ -30,7 +32,9 @@ full-size determinants are the squared Vandermonde products, so the determinanta
 `φₖ` is the eigenangle density above, and the normalization
 `∫ ∏_{i<j} |e^{iθⱼ} - e^{iθᵢ}|² dθ = (2π) ^ n n!` over `[0, 2π) ^ n` follows. Gap probabilities are
 Toeplitz determinants. That this density is the law of the eigenangles of a Haar unitary matrix is
-Weyl's integration formula, which is cited from Anderson–Guionnet–Zeitouni and not proved here.
+Weyl's integration formula, proved in `TauCeti.Probability.RandomMatrices.CircularUnitary.Weyl`; the
+eigenangles then form a determinantal point process with the kernel `K`, by
+`TauCeti.Probability.RandomMatrices.CircularUnitary.Eigenangles`.
 
 ## Main definitions
 
@@ -51,8 +55,12 @@ Weyl's integration formula, which is cited from Anderson–Guionnet–Zeitouni a
 * `TauCeti.Probability.det_cueKernel` and
   `TauCeti.Probability.determinantalDensity_cueFunction`: the kernel determinants and the
   eigenangle density.
-* `TauCeti.Probability.integral_prod_norm_exp_mul_I_sub_sq`: the normalization
-  `(2π) ^ n n!` of the squared Vandermonde product.
+* `TauCeti.Probability.integral_prod_norm_exp_mul_I_sub_sq` and
+  `TauCeti.Probability.lintegral_prod_norm_exp_mul_I_sub_sq`: the normalization `(2π) ^ n n!` of
+  the squared Vandermonde product. The eigenangle density is a probability density
+  (`TauCeti.Probability.isProbabilityMeasure_determinantalEnsemble_cueFunction`).
+* `TauCeti.Probability.isDeterminantal_ofTuple_determinantalEnsemble_cueFunction`: under the
+  eigenangle density, `∑ⱼ δ_{θⱼ}` is a determinantal point process with the CUE kernel.
 * `TauCeti.Probability.integral_pow_particleCount_determinantalEnsemble_cueFunction` and
   `TauCeti.Probability.measureReal_determinantalEnsemble_cueFunction_particleCount_eq_zero`:
   the count generating function and the gap probabilities as Toeplitz determinants.
@@ -180,9 +188,9 @@ characters `φₖ = TauCeti.Probability.cueFunction k`; explicitly
 `K(θ, ψ) = (2π)⁻¹ ∑_{k<n} e^{ik(θ-ψ)}` (`TauCeti.Probability.cueKernel_eq_sum`). For Lebesgue
 measure on `[0, 2π)` it reproduces itself
 (`TauCeti.Probability.integral_cueKernel_mul_cueKernel`) and fixes each `φₖ`, `k < n`
-(`TauCeti.Probability.integral_cueKernel_mul_cueFunction`). By Weyl's integration formula
-(Anderson–Guionnet–Zeitouni, Proposition 4.1.6, cited and not proved here) it is the correlation
-kernel of the eigenangles of the circular unitary ensemble. -/
+(`TauCeti.Probability.integral_cueKernel_mul_cueFunction`). It is the correlation kernel of the
+eigenangles of a Haar unitary matrix
+(`TauCeti.Probability.isDeterminantal_eigenanglePointMeasure_haarProb`). -/
 def cueKernel (n : ℕ) (θ ψ : ℝ) : ℂ :=
   finiteRankKernel (fun k : Fin n ↦ cueFunction k) θ ψ
 
@@ -340,8 +348,8 @@ theorem det_cueKernel (θ : Fin n → ℝ) :
 
 /-- **The CUE eigenangle density is determinantal**: the determinantal density of the normalized
 characters `φₖ`, `k < n`, is `((2π) ^ n n!)⁻¹ ∏_{i<j} |e^{iθⱼ} - e^{iθᵢ}|²`. By Weyl's integration
-formula (Anderson–Guionnet–Zeitouni, Proposition 4.1.6, cited and not proved here) this is the
-density of the eigenangles of the circular unitary ensemble on `[0, 2π) ^ n`. -/
+formula (`TauCeti.haarProb_unitaryGroup_eq_map`) this is the density of the eigenangles of a Haar
+unitary matrix on `[0, 2π) ^ n`. -/
 theorem determinantalDensity_cueFunction (θ : Fin n → ℝ) :
     determinantalDensity (fun k : Fin n ↦ cueFunction k) θ =
       ((2 * Real.pi) ^ n * n !)⁻¹ *
@@ -362,10 +370,29 @@ theorem integral_prod_norm_exp_mul_I_sub_sq (n : ℕ) :
   rw [inv_mul_eq_iff_eq_mul₀ hπ] at h
   exact h
 
+/-- **The normalization of the CUE eigenangle density**, as a Lebesgue integral:
+`∫_{[0, 2π) ^ n} ∏_{i<j} |e^{iθⱼ} - e^{iθᵢ}|² dθ = (2π) ^ n n!`. -/
+theorem lintegral_prod_norm_exp_mul_I_sub_sq (n : ℕ) :
+    ∫⁻ θ : Fin n → ℝ, ENNReal.ofReal
+        (∏ i : Fin n, ∏ j ∈ Ioi i, ‖exp (θ j * I) - exp (θ i * I)‖ ^ 2)
+      ∂Measure.pi (fun _ ↦ volume.restrict (Set.Ico 0 (2 * Real.pi))) =
+      ENNReal.ofReal ((2 * Real.pi) ^ n * n !) := by
+  rw [← integral_prod_norm_exp_mul_I_sub_sq n, ofReal_integral_eq_lintegral_ofReal ?_
+    (.of_forall fun θ ↦ by positivity)]
+  refine Integrable.of_integral_ne_zero ?_
+  rw [integral_prod_norm_exp_mul_I_sub_sq n]
+  positivity
+
+/-- The determinantal ensemble of the normalized characters is a probability measure. -/
+instance isProbabilityMeasure_determinantalEnsemble_cueFunction (n : ℕ) :
+    IsProbabilityMeasure (determinantalEnsemble (volume.restrict (Set.Ico 0 (2 * Real.pi)))
+      (fun k : Fin n ↦ cueFunction k)) :=
+  isProbabilityMeasure_determinantalEnsemble (fun k : Fin n ↦ memLp_two_cueFunction k)
+    integral_cueFunction_mul_star
+
 /-- The determinantal ensemble of the normalized characters is Lebesgue measure on `[0, 2π) ^ n`
 with density `((2π) ^ n n!)⁻¹ ∏_{i<j} |e^{iθⱼ} - e^{iθᵢ}|²`, the CUE eigenangle law of Weyl's
-integration formula (cited, not proved here). It is a probability measure
-(`TauCeti.Probability.isProbabilityMeasure_determinantalEnsemble`). -/
+integration formula (`TauCeti.haarProb_unitaryGroup_eq_map`). -/
 theorem determinantalEnsemble_cueFunction (n : ℕ) :
     determinantalEnsemble (volume.restrict (Set.Ico 0 (2 * Real.pi)))
         (fun k : Fin n ↦ cueFunction k) =
@@ -374,6 +401,27 @@ theorem determinantalEnsemble_cueFunction (n : ℕ) :
           ∏ i : Fin n, ∏ j ∈ Ioi i, ‖exp (θ j * I) - exp (θ i * I)‖ ^ 2) := by
   rw [determinantalEnsemble_def]
   simp_rw [determinantalDensity_cueFunction]
+
+/-- Under the CUE eigenangle density, almost every tuple has all its angles in `[0, 2π)`. -/
+theorem ae_mem_Ico_determinantalEnsemble_cueFunction (n : ℕ) :
+    ∀ᵐ θ ∂determinantalEnsemble (volume.restrict (Set.Ico 0 (2 * Real.pi)))
+      (fun k : Fin n ↦ cueFunction k), ∀ i, θ i ∈ Set.Ico 0 (2 * Real.pi) := by
+  rw [determinantalEnsemble_cueFunction]
+  exact (withDensity_absolutelyContinuous _ _).ae_le
+    (Measure.ae_pi_of_ae fun _ ↦ ae_restrict_mem measurableSet_Ico)
+
+/-- **The CUE eigenangle density defines a determinantal point process**: under the density
+`((2π) ^ n n!)⁻¹ ∏_{i<j} |e^{iθⱼ} - e^{iθᵢ}|²` on `[0, 2π) ^ n`, the point measure `∑ⱼ δ_{θⱼ}` is a
+determinantal point process with the CUE kernel, for Lebesgue measure on `[0, 2π)`. -/
+theorem isDeterminantal_ofTuple_determinantalEnsemble_cueFunction (n : ℕ) :
+    IsDeterminantal (determinantalEnsemble (volume.restrict (Set.Ico 0 (2 * Real.pi)))
+        (fun k : Fin n ↦ cueFunction k)) PointMeasure.ofTuple (cueKernel n)
+      (volume.restrict (Set.Ico 0 (2 * Real.pi))) := by
+  have hk : cueKernel n = finiteRankKernel fun k : Fin n ↦ cueFunction k :=
+    funext₂ (cueKernel_def n)
+  rw [hk]
+  exact isDeterminantal_determinantalEnsemble (fun k ↦ (continuous_cueFunction k).measurable)
+    (fun k ↦ memLp_two_cueFunction k) integral_cueFunction_mul_star
 
 /-- Over a window `B`, the Gram matrix of the normalized characters is the Toeplitz matrix of the
 Fourier coefficients of the indicator of `B ∩ [0, 2π)`. -/

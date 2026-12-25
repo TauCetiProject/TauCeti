@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 public import Mathlib.Probability.HasLaw
 public import TauCeti.MeasureTheory.Measure.Prod
+import Mathlib.MeasureTheory.Integral.IntegrableOn
 
 /-!
 # The diagonal is null when a factor gives no mass to points
@@ -18,7 +20,9 @@ diagonal case of `MeasureTheory.Measure.prod_graph_eq_zero`; no sigma-finiteness
 same holds for products of probability measures
 (`MeasureTheory.ProbabilityMeasure.ae_fst_ne_snd_prod`). Consequently, random variables `U` and
 `V` placed on the independent coordinates of `P.prod Q` agree only on a null set when the law of
-`V` gives no mass to points (`ProbabilityTheory.HasLaw.prod_setOf_eq_eq_zero`).
+`V` gives no mass to points (`ProbabilityTheory.HasLaw.prod_setOf_eq_eq_zero`), and a function
+continuous off the diagonal is almost everywhere strongly measurable
+(`ContinuousOn.aestronglyMeasurable_prod_of_fst_ne_snd`).
 -/
 
 public section
@@ -33,6 +37,18 @@ theorem ae_fst_ne_snd_prod {α : Type*} [MeasurableSpace α] [MeasurableEq α] (
     fun _ hz h ↦ hz h.symm
 
 end MeasureTheory.Measure
+
+open MeasureTheory TopologicalSpace in
+/-- A function continuous off the diagonal is almost everywhere strongly measurable for a product
+measure whose second factor gives no mass to points. -/
+theorem ContinuousOn.aestronglyMeasurable_prod_of_fst_ne_snd {α X : Type*} [TopologicalSpace α]
+    [MeasurableSpace α] [MeasurableEq α] [OpensMeasurableSpace (α × α)] [TopologicalSpace X]
+    [PseudoMetrizableSpace X] [SecondCountableTopologyEither (α × α) X] {μ ν : Measure α}
+    [NullSingletonClass ν] {f : α × α → X} (hf : ContinuousOn f {q | q.1 ≠ q.2}) :
+    AEStronglyMeasurable f (μ.prod ν) := by
+  rw [← Measure.restrict_eq_self_of_ae_mem (μ := μ.prod ν) (s := {q | q.1 ≠ q.2})
+    (Measure.ae_fst_ne_snd_prod μ ν)]
+  exact hf.aestronglyMeasurable (measurableSet_eq_fun measurable_fst measurable_snd).compl
 
 namespace MeasureTheory.ProbabilityMeasure
 

@@ -42,6 +42,8 @@ Gaussian field and in the continuity criteria derived from it.
   integral up to `diam T / 2` forces `N(ε) < ⊤` for every `ε > 0`; more generally
   `TauCeti.entropyIntegral_eq_top_of_canonicalCoveringNumber_eq_top`: if `N(ε) = ⊤` for some
   `ε > 0`, the entropy integral up to every `δ > 0` is `⊤`.
+* `TauCeti.tendsto_entropyIntegral_nhds_zero`: a finite entropy integral up to `diam T / 2`
+  makes `J(δ)` tend to `0` as `δ → 0`.
 * `TauCeti.exists_cover_card_eq_canonicalCoveringNumber`: a finite covering number is attained
   by a cover.
 * `TauCeti.IsSecondOrderField.canonicalDiam_lt_top_of_entropyIntegral_lt_top`: for a
@@ -64,8 +66,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set
-open scoped ENNReal NNReal
+open Filter MeasureTheory Set
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -311,6 +313,46 @@ theorem canonicalCoveringNumber_lt_top_of_entropyIntegral_lt_top
     exact ENat.one_lt_top
   exact lt_top_iff_ne_top.mpr fun htop ↦ h.ne
     (entropyIntegral_eq_top_of_canonicalCoveringNumber_eq_top (ENNReal.half_pos h0).ne' hε htop)
+
+/-- The entropy integral up to `0` vanishes. -/
+@[simp]
+theorem entropyIntegral_zero : entropyIntegral f P 0 = 0 := by
+  have : {ε : ℝ | 0 < ε ∧ ENNReal.ofReal ε ≤ 0} = ∅ :=
+    eq_empty_of_forall_notMem fun ε hε ↦ (ENNReal.ofReal_pos.mpr hε.1).not_ge hε.2
+  rw [entropyIntegral_def, this, Measure.restrict_empty, lintegral_zero_measure]
+
+/-- A finite entropy integral up to `diam T / 2` makes the entropy integral `J(δ)` tend to `0`
+as `δ → 0`. -/
+theorem tendsto_entropyIntegral_nhds_zero (h : entropyIntegral f P (canonicalDiam f P / 2) < ⊤) :
+    Tendsto (entropyIntegral f P) (𝓝 0) (𝓝 0) := by
+  set s : ℝ≥0∞ → Set ℝ := fun δ ↦ {ε : ℝ | 0 < ε ∧ ENNReal.ofReal ε ≤ δ}
+  have hs (δ : ℝ≥0∞) : MeasurableSet (s δ) :=
+    measurableSet_Ioi.inter (measurableSet_le ENNReal.measurable_ofReal measurable_const)
+  rcases eq_or_ne (canonicalDiam f P) 0 with h0 | h0
+  · -- A zero diameter makes `H(ε)^{1/2}` vanish for every `ε ≥ 0`.
+    have hJ (δ : ℝ≥0∞) : entropyIntegral f P δ = 0 := by
+      rw [entropyIntegral_eq_of_canonicalDiam_le (h0 ▸ (zero_le : 0 ≤ δ)), h0, entropyIntegral_zero]
+    rw [show entropyIntegral f P = fun _ ↦ 0 from funext hJ]
+    exact tendsto_const_nhds
+  set D := canonicalDiam f P / 2
+  -- Below `D` the entropy integral is a set integral for the finite measure
+  -- `H(ε)^{1/2} dε` on `s D`, and `s δ` has Lebesgue measure at most `δ`.
+  have hvol (δ : ℝ≥0∞) : volume (s δ) ≤ δ := by
+    rcases eq_or_ne δ ⊤ with rfl | hδ
+    · exact le_top
+    calc volume (s δ) ≤ volume (Ioc 0 δ.toReal) := measure_mono fun ε hε ↦
+          ⟨hε.1, (ENNReal.ofReal_le_iff_le_toReal hδ).mp hε.2⟩
+      _ = δ := by rw [Real.volume_Ioc, sub_zero, ENNReal.ofReal_toReal hδ]
+  have hlim : Tendsto (fun δ ↦ ∫⁻ ε in s δ, sqrtEntropy f P ε ∂(volume.restrict (s D)))
+      (𝓝 0) (𝓝 0) := by
+    refine tendsto_setLIntegral_zero (by rw [← entropyIntegral_def]; exact h.ne) ?_
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds tendsto_id
+      (fun _ ↦ zero_le) fun δ ↦ ?_
+    exact (Measure.restrict_apply_le _ _).trans (hvol δ)
+  refine hlim.congr' ?_
+  filter_upwards [ge_mem_nhds (ENNReal.half_pos h0)] with δ hδ
+  have hsD : s δ ⊆ s D := fun ε hε ↦ ⟨hε.1, hε.2.trans hδ⟩
+  rw [Measure.restrict_restrict (hs δ), inter_eq_left.mpr hsD, entropyIntegral_def]
 
 /-- For a second-order field, a finite entropy integral up to `diam T / 2` forces a finite
 diameter: if `diam T = ∞`, no single ball covers `T`, so `H^{1/2} ≥ (log 2)^{1/2}` on

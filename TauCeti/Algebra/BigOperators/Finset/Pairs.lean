@@ -63,6 +63,8 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
   pairs separates into the strictly increasing pairs and the diagonal.
 * `Finset.prod_prod_Ioi_mul`: in the product over unordered pairs `i < j`, every factor `a i`
   occurs `Fintype.card ι - 1` times (`Finset.sum_sum_Ioi_add` additively).
+* `Finset.sum_sum_Ioi_add_eq_card_sub_one_mul`: the additive form in a ring, with the factor
+  `(Fintype.card ι : R) - 1` subtracted in the ring.
 * `Finset.prod_product_mul_pow` and `Finset.sum_product_nsmul_add`: over `s ×ˢ s`, a product of
   powers `(f ab.1 * f ab.2) ^ d ab` collects each factor `f a` with exponent equal to the sum of
   row and column weights `d (a, b) + d (b, a)`.
@@ -96,7 +98,9 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
 * `TauCeti.strictUpperEquivNat`: the column-order enumeration `StrictUpper ≃ ℕ`, sending `(i, j)`
   to `j.choose 2 + i`; its restriction `TauCeti.finStrictUpperEquiv` to `FinStrictUpper n` has
   range `Fin (n.choose 2)`, so `FinStrictUpper n` has `n.choose 2` elements
-  (`TauCeti.card_finStrictUpper`).
+  (`TauCeti.card_finStrictUpper`). Adding the `n` diagonal pairs gives
+  `2 * Fintype.card (Fin n ⊕ FinStrictUpper n) = n * (n + 1)`
+  (`TauCeti.two_mul_card_fin_sum_finStrictUpper`).
 * `TauCeti.sum_finStrictUpper_eq_sum_range`: a sum over `FinStrictUpper n` as a sum over the first
   `n.choose 2` positions of the column enumeration.
 -/
@@ -125,6 +129,16 @@ theorem prod_prod_Ioi_mul {ι M : Type*} [Fintype ι] [LinearOrder ι] [LocallyF
     LocallyFiniteOrderBot.ofIic ι (fun x ↦ univ.filter (· ≤ x)) (by simp)
   rw [prod_prod_Ioi_mul_eq_prod_prod_off_diag (fun _ j ↦ a j)]
   simp [card_compl, ← prod_pow]
+
+/-- Summing `a i + a j` over the pairs `i < j` counts each `a i` once for each of the other
+indices. This is `Finset.sum_sum_Ioi_add` with the number of other indices written as
+`(Fintype.card ι : R) - 1` in the ring, which also holds when `ι` is empty. -/
+theorem sum_sum_Ioi_add_eq_card_sub_one_mul {ι R : Type*} [Fintype ι] [LinearOrder ι]
+    [LocallyFiniteOrderTop ι] [NonAssocRing R] (a : ι → R) :
+    ∑ i, ∑ j ∈ Ioi i, (a i + a j) = ((Fintype.card ι : R) - 1) * ∑ i, a i := by
+  rcases isEmpty_or_nonempty ι with _ | _
+  · simp
+  · rw [sum_sum_Ioi_add, nsmul_eq_mul, Nat.cast_pred Fintype.card_pos]
 
 /-- Over `s ×ˢ s`, a product of natural powers `(f ab.1 * f ab.2) ^ d ab` collects each factor
 `f a` with exponent equal to the sum of row and column weights `d (a, b) + d (b, a)` over
@@ -713,6 +727,16 @@ noncomputable def finStrictUpperEquiv (n : ℕ) : FinStrictUpper n ≃ Fin (n.ch
 @[simp]
 theorem card_finStrictUpper (n : ℕ) : Fintype.card (FinStrictUpper n) = n.choose 2 :=
   (Fintype.card_congr (finStrictUpperEquiv n)).trans (Fintype.card_fin _)
+
+/-- There are `n (n + 1) / 2` pairs `(a, b)` in `Fin n` with `a ≤ b`: the `n` diagonal pairs and
+the strictly increasing pairs. -/
+theorem two_mul_card_fin_sum_finStrictUpper (n : ℕ) :
+    2 * Fintype.card (Fin n ⊕ FinStrictUpper n) = n * (n + 1) := by
+  have h : Fintype.card (Fin n ⊕ FinStrictUpper n) = (n + 1).choose 2 := by
+    rw [Fintype.card_sum, card_finStrictUpper, Fintype.card_fin, Nat.choose_succ_succ,
+      Nat.choose_one_right]
+  rw [h, Nat.choose_two_right, Nat.add_sub_cancel, mul_comm (n + 1),
+    Nat.mul_div_cancel' (Nat.even_mul_succ_self n).two_dvd]
 
 /-- The finite enumeration gives the same index as the infinite column enumeration. -/
 @[simp]

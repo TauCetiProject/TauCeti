@@ -43,16 +43,15 @@ variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData 
 
 local notation "m" => (2 ^ D.e : ℕ)
 local notation "E" => P.hostField (22 * D.e)
-local notation "Y" j => Fin (D.lowerChainDefiniteRank j) ⊕ Fin (D.lowerChainStringLength j)
 
 /-- **Archimedean frames of the lower space.** For every sign vector `ε` on the coordinates of
 the lower space at stage `j` with exactly `⌊(m - j) / 2⌋` entries `-1`, some invertible matrix
 `y` over the infinite adeles of the host satisfies `y* J y = diag(ε)`, with `J` the Gram matrix
 `lowerChainGram`. -/
-theorem exists_star_mul_lowerChainGram_mul_eq_diagonal_sign (j : ℕ) {ε : (Y j) → ℤˣ}
+theorem exists_star_mul_lowerChainGram_mul_eq_diagonal_sign (j : ℕ) {ε : D.LowerChainIndex j → ℤˣ}
     (hε : (Finset.univ.filter fun i ↦ ε i = -1).card = (m - j) / 2) :
-    ∃ y : GL (Y j) (InfiniteAdeleRing E),
-      star (y : Matrix (Y j) (Y j) (InfiniteAdeleRing E)) *
+    ∃ y : GL (D.LowerChainIndex j) (InfiniteAdeleRing E),
+      star (y : Matrix (D.LowerChainIndex j) (D.LowerChainIndex j) (InfiniteAdeleRing E)) *
           (D.lowerChainGram E j).map (algebraMap E (InfiniteAdeleRing E)) * y =
         diagonal fun i ↦ ((ε i : ℤ) : InfiniteAdeleRing E) := by
   have hε' : (Finset.univ.filter fun i ↦ ε i = -1).card = (D.lowerChainStringLength j + 1) / 2 := by

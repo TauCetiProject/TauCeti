@@ -13,10 +13,12 @@ import TauCeti.Analysis.InnerProductSpace.BilinearNet
 import TauCeti.Analysis.InnerProductSpace.Gram.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.EuclideanLin.Rows
+import TauCeti.Analysis.Matrix.RowMajor.L2OpNorm
 import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Distributions.Gaussian.Affine
+import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.SudakovFernique
 
@@ -68,6 +70,11 @@ namespace TauCeti.Probability
 open EuclideanSpace
 
 variable {ι m n : Type*} [Fintype ι] [Fintype m] [Fintype n]
+
+/-- The ℓ² operator norm of a matrix of independent standard Gaussians is integrable. -/
+theorem integrable_l2_opNorm_toMatrix [DecidableEq n] :
+    Integrable (fun x : EuclideanSpace ℝ (m × n) ↦ ‖toMatrix x‖) (stdGaussian _) :=
+  IsGaussian.integrable_of_lipschitzWith lipschitzWith_toMatrix_l2_opNorm.norm
 
 /-- **Gaussian comparison for the bilinear process of a Gaussian matrix** (Vershynin, proof of
 Theorem 7.3.1). For finitely many pairs of unit vectors `uₚ ∈ ℝⁿ`, `vₚ ∈ ℝᵐ`, the expected
@@ -154,12 +161,8 @@ private theorem one_sub_two_mul_integral_l2_opNorm_toMatrix_le [DecidableEq n] [
       (mem_univ ⟨p, hp⟩)
     simpa only [u, v, LinearMap.coe_toContinuousLinearMap'] using h
   have hΦ : Integrable Φ _ := integrable_sup'_inner_toEuclideanLin_toMatrix u v
-  have hden : 0 ≤ 1 - 2 * (η : ℝ) := by linarith [show (η : ℝ) < 1 / 2 by exact_mod_cast hη1]
   have hint : Integrable (fun x ↦ (1 - 2 * (η : ℝ)) * ‖toMatrix x‖)
-      (stdGaussian (EuclideanSpace ℝ (m × n))) :=
-    hΦ.mono' (by fun_prop) (ae_of_all _ fun x ↦ by
-      rw [Real.norm_of_nonneg (mul_nonneg hden (norm_nonneg _))]
-      exact hpt x)
+      (stdGaussian (EuclideanSpace ℝ (m × n))) := integrable_l2_opNorm_toMatrix.const_mul _
   rw [← integral_const_mul, add_comm]
   calc ∫ x, (1 - 2 * (η : ℝ)) * ‖toMatrix x‖ ∂stdGaussian (EuclideanSpace ℝ (m × n))
       ≤ ∫ x, Φ x ∂stdGaussian (EuclideanSpace ℝ (m × n)) := integral_mono hint hΦ hpt

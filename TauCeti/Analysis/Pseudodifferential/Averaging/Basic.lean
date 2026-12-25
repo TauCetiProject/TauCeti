@@ -516,18 +516,18 @@ theorem average_inclusion {m' : ℝ} (h : m ≤ m') (a : Symbol n V W m) :
 /-- **Seminorm control.** A bound `C` on the seminorm `p_{K,α,β}` of the transported symbols
 `g • a`, uniform in `g`, bounds the seminorm of the average by `μ(G) C`. -/
 theorem seminorm_average_le (a : Symbol n V W m) (K : TopologicalSpace.Compacts (CoordinateSpace n))
-    (α β : List (Fin n)) {C : ℝ} (hC : 0 ≤ C)
+    (α β : List (Fin n)) {C : ℝ}
     (h : ∀ g, Symbol.seminorm K α β (transport (ρ g) (σ g) (τ g) a) ≤ C) :
     Symbol.seminorm K α β (average μ hρ hσ hτ a) ≤ μ.real Set.univ * C :=
-  seminorm_integral_le μ _ _ _ K α β hC h
+  seminorm_integral_le μ _ _ _ K α β h
 
 /-- **Seminorm control.** Averaging over a probability measure preserves every bound on the
 seminorm `p_{K,α,β}` of the transported symbols `g • a` that is uniform in `g`. -/
 theorem seminorm_average_le_of_probability [IsProbabilityMeasure μ] (a : Symbol n V W m)
     (K : TopologicalSpace.Compacts (CoordinateSpace n)) (α β : List (Fin n)) {C : ℝ}
-    (hC : 0 ≤ C) (h : ∀ g, Symbol.seminorm K α β (transport (ρ g) (σ g) (τ g) a) ≤ C) :
+    (h : ∀ g, Symbol.seminorm K α β (transport (ρ g) (σ g) (τ g) a) ≤ C) :
     Symbol.seminorm K α β (average μ hρ hσ hτ a) ≤ C :=
-  seminorm_integral_le_of_probability μ _ _ _ K α β hC h
+  seminorm_integral_le_of_probability μ _ _ _ K α β h
 
 variable [MeasurableMul G] [μ.IsMulLeftInvariant]
 

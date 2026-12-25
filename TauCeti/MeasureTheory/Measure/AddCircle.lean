@@ -12,6 +12,7 @@ public import TauCeti.Topology.Instances.AddCircle.Flow
 
 import TauCeti.Algebra.Group.ZMultiples
 import TauCeti.Analysis.ODE.PeriodicAveraging.Primitive
+import TauCeti.MeasureTheory.Function.ToIntervalMod
 
 /-!
 # Densities on the additive circle
@@ -182,7 +183,7 @@ theorem _root_.TauCeti.measurePreserving_toIcoMod_restrict_Ioc (a b : ℝ) :
   have hmod : toIcoMod hT.out b =
       (fun θ : AddCircle T ↦ (equivIco T b θ : ℝ)) ∘ ((↑) : ℝ → AddCircle T) :=
     rfl
-  refine ⟨hmod ▸ hg.comp AddCircle.measurable_mk', ?_⟩
+  refine ⟨TauCeti.measurable_toIcoMod hT.out b, ?_⟩
   rw [hmod, ← Measure.map_map hg AddCircle.measurable_mk',
     (AddCircle.measurePreserving_mk T a).map_eq, map_coe_equivIco_volume]
 

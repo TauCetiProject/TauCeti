@@ -19,6 +19,8 @@ Reflection of an admissible function is `z ↦ F (1 - z)`. Its boundary traces a
 traces exchanged and precomposed with negation. This preserves their maximum norm and
 therefore the quotient norm, without completeness or regularity assumptions.
 
+By symmetry, a nonzero element of `[X₀, X₁]_θ` forces both endpoint spaces to be nontrivial.
+
 ## References
 
 * J. Bergh and J. Löfström, *Interpolation Spaces. An Introduction*, Springer, 1976,
@@ -188,6 +190,24 @@ theorem toSum_swap_symm (u : C.swap.ComplexMethodSpace (1 - θ)) :
   apply C.sumSwap.injective
   rw [← toSum_swap]
   simp only [LinearIsometryEquiv.apply_symm_apply]
+
+/-- If `X₁ = 0`, then `[X₀, X₁]_θ = 0` for every `θ`. -/
+theorem subsingleton_of_subsingleton_snd [Subsingleton X₁] (θ : ℝ) :
+    Subsingleton (C.ComplexMethodSpace θ) :=
+  -- By symmetry, `[X₀, X₁]_θ = [X₁, X₀]_{1 - θ}`.
+  have := subsingleton_of_subsingleton_fst (C := C.swap) (1 - θ)
+  (ComplexMethodSpace.swap C θ).injective.subsingleton
+
+/-- A nonzero element of `[X₀, X₁]_θ` forces both endpoint spaces `X₀`, `X₁` to be
+nontrivial. -/
+theorem nontrivial_of_ne_zero {u : C.ComplexMethodSpace θ} (hu : u ≠ 0) :
+    Nontrivial X₀ ∧ Nontrivial X₁ := by
+  refine ⟨not_subsingleton_iff_nontrivial.1 fun _ => hu ?_,
+    not_subsingleton_iff_nontrivial.1 fun _ => hu ?_⟩
+  · have := subsingleton_of_subsingleton_fst (C := C) θ
+    exact Subsingleton.elim _ _
+  · have := subsingleton_of_subsingleton_snd (C := C) θ
+    exact Subsingleton.elim _ _
 
 end ComplexMethodSpace
 

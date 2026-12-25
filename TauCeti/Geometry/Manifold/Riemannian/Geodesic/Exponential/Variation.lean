@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Variation
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.Along
 public import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongCurve.Piecewise
 import TauCeti.Analysis.Calculus.FDeriv.InitialPositivity
 import TauCeti.Geometry.Manifold.ContMDiff.Curve
@@ -55,6 +56,9 @@ only the interval values of the section; any endpoint where the section vanishes
 ## Main definitions and results
 
 * `TauCeti.Manifold.exponentialVariation`: the exponential variation of a curve along a field.
+* `TauCeti.Manifold.exponentialVariation_eq_riemannianExpAlong`: it is the exponential map along
+  the field over the curve (`TauCeti.Manifold.riemannianExpAlong`), with the parameters swapped;
+  its open domain, regularity and transverse geodesics are deduced from that general map.
 * `TauCeti.Manifold.exponentialVariation_zero`: its central curve is the original curve.
 * `TauCeti.Manifold.variationField_exponentialVariation` and
   `TauCeti.Manifold.variationField_exponentialVariation_eq`: its variation field is the given field.
@@ -133,6 +137,22 @@ theorem exponentialVariation_apply (s t : ℝ) :
     exponentialVariation I γ V s t = riemannianExp I M (γ t) (s • V t) :=
   (rfl)
 
+omit [I.Boundaryless] [T2Space M] in
+/-- The exponential variation is the exponential map along the field `V` over the curve `γ`, with
+the two parameters swapped. -/
+theorem exponentialVariation_eq_riemannianExpAlong (s t : ℝ) :
+    exponentialVariation I γ V s t = riemannianExpAlong I γ V (t, s) :=
+  (riemannianExpAlong_def (t, s)).symm
+
+omit [I.Boundaryless] [T2Space M] in
+/-- The natural domain of the exponential variation over a set `S` of parameters is that of the
+exponential map along `V` over `γ`, with the parameters swapped. -/
+theorem setOfPred_smul_mem_expDomain_eq_preimage_swap (S : Set ℝ) :
+    {z : ℝ × ℝ | z.2 ∈ S ∧ z.1 • V z.2 ∈ expDomain I M (γ z.2)} =
+      Prod.swap ⁻¹' (Prod.fst ⁻¹' S ∩ riemannianExpAlongDomain I γ V) := by
+  ext z
+  exact and_congr Iff.rfl (mem_riemannianExpAlongDomain (p := z.swap)).symm
+
 /-- The central curve of the exponential variation is the original curve. -/
 @[simp]
 theorem exponentialVariation_zero : exponentialVariation I γ V 0 = γ := by
@@ -191,9 +211,9 @@ geodesic on the maximal geodesic interval of `V t`, leaving `γ t` with velocity
 theorem isGeodesicCurveOnFrom_exponentialVariation (t : ℝ) :
     IsGeodesicCurveOnFrom I (fun s ↦ exponentialVariation I γ V s t)
       (geodesicInterval I M (γ t) (V t)) (γ t) (V t) := by
-  have hcurve : (fun s ↦ exponentialVariation I γ V s t) = maximalGeodesic I M (γ t) (V t) :=
-    funext fun s ↦ riemannianExp_smul (γ t) (V t) s
-  rw [hcurve]
+  rw [show (fun s ↦ exponentialVariation I γ V s t) = maximalGeodesic I M (γ t) (V t) from
+    funext fun s ↦ (exponentialVariation_eq_riemannianExpAlong γ V s t).trans
+      (congrFun (riemannianExpAlong_mk t) s)]
   exact isGeodesicCurveOnFrom_maximalGeodesic (γ t) (V t)
 
 /-- At `s = 0`, every transverse curve `s ↦ exp_(γ t) (s • V t)` of the exponential variation has
@@ -274,12 +294,8 @@ continuous. The pairs `(s, t)` with `t ∈ S` and `s • V t` in the domain of t
 theorem isOpen_setOfPred_smul_mem_expDomain {S : Set ℝ} (hS : IsOpen S)
     (hV : ContinuousOn (fun t ↦ TotalSpace.mk' E (γ t) (V t)) S) :
     IsOpen {z : ℝ × ℝ | z.2 ∈ S ∧ z.1 • V z.2 ∈ expDomain I M (γ z.2)} := by
-  have hinput : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I.tangent 0
-      (fun z : ℝ × ℝ ↦ TotalSpace.mk' E (γ z.2) (z.1 • V z.2)) (Prod.snd ⁻¹' S) :=
-    contDiff_fst.contMDiff.contMDiffOn.smul_totalSpace
-      ((contMDiffOn_zero_iff.2 hV).comp contDiff_snd.contMDiff.contMDiffOn (mapsTo_preimage _ _))
-  exact hinput.continuousOn.isOpen_inter_preimage (hS.preimage continuous_snd)
-    isOpen_setOfPred_mem_expDomain
+  rw [setOfPred_smul_mem_expDomain_eq_preimage_swap]
+  exact (isOpen_inter_riemannianExpAlongDomain hS hV).preimage continuous_swap
 
 /-- If the lift of `V` to the tangent bundle is `C^n` on a set `S` of parameters, the exponential
 variation is jointly `C^n` on the set of pairs `(s, t)` with `t ∈ S` and `s • V t` in the domain of
@@ -288,18 +304,14 @@ theorem contMDiffOn_exponentialVariation {n : ℕ∞} {S : Set ℝ}
     (hV : ContMDiffOn 𝓘(ℝ, ℝ) I.tangent n (fun t ↦ TotalSpace.mk' E (γ t) (V t)) S) :
     ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n (fun z : ℝ × ℝ ↦ exponentialVariation I γ V z.1 z.2)
       {z : ℝ × ℝ | z.2 ∈ S ∧ z.1 • V z.2 ∈ expDomain I M (γ z.2)} := by
-  have hinput : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I.tangent n
-      (fun z : ℝ × ℝ ↦ TotalSpace.mk' E (γ z.2) (z.1 • V z.2))
-      {z : ℝ × ℝ | z.2 ∈ S ∧ z.1 • V z.2 ∈ expDomain I M (γ z.2)} :=
-    contDiff_fst.contMDiff.contMDiffOn.smul_totalSpace
-      (hV.comp contDiff_snd.contMDiff.contMDiffOn
-        (fun _ hz ↦ hz.1 : MapsTo Prod.snd
-          {z : ℝ × ℝ | z.2 ∈ S ∧ z.1 • V z.2 ∈ expDomain I M (γ z.2)} S))
-  have hexp : ContMDiffOn I.tangent I n
-      (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd)
-      {z | z.snd ∈ expDomain I M z.proj} :=
-    contMDiffOn_riemannianExp_tangentBundle.of_le (by exact_mod_cast le_top)
-  exact hexp.comp hinput fun _ hz ↦ hz.2
+  have hfun : (fun z : ℝ × ℝ ↦ exponentialVariation I γ V z.1 z.2) =
+      riemannianExpAlong I γ V ∘ Prod.swap :=
+    funext fun z ↦ exponentialVariation_eq_riemannianExpAlong γ V z.1 z.2
+  have hswap : ContMDiff 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) n (Prod.swap : ℝ × ℝ → ℝ × ℝ) := by
+    rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod]
+    exact contMDiff_snd.prodMk contMDiff_fst
+  rw [hfun, setOfPred_smul_mem_expDomain_eq_preimage_swap]
+  exact (contMDiffOn_riemannianExpAlong_of_contMDiffOn hV).comp hswap.contMDiffOn fun _ hz ↦ hz
 
 /-- The derivative at `s = 0` of a function `f` along the transverse geodesic
 `s ↦ exp_(γ t) (s • V t)` is the derivative of `f` at `γ t` in the direction `V t`. -/

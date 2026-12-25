@@ -106,13 +106,15 @@ instance isPerfPair_homPairing (S X : C) [Simple S] [FiniteDimensional k (S ⟶ 
     ((injective_iff_map_eq_zero _).2 fun g hg ↦ ?_)
   · -- A nonzero morphism out of `S` has a retraction, which pairs with it to `1`.
     by_contra hf₀
-    have := isSplitMono_of_nonzero_from_simple hf₀
+    have := isSplitMono_of_nonzero_from_simple
+      (IsFiniteSemisimpleCategory.isSemisimpleObject _) hf₀
     have h := (homPairing_eq_iff (k := k) f (retraction f) 1).2 (by simp)
     rw [hf, LinearMap.zero_apply] at h
     exact zero_ne_one h
   · -- A nonzero morphism into `S` has a section, which pairs with it to `1`.
     by_contra hg₀
-    have := isSplitEpi_of_nonzero_to_simple hg₀
+    have := isSplitEpi_of_nonzero_to_simple
+      (IsFiniteSemisimpleCategory.isSemisimpleObject _) hg₀
     have h := (homPairing_eq_iff (k := k) (section_ g) g 1).2 (by simp)
     rw [← LinearMap.flip_apply (homPairing k S X), hg, LinearMap.zero_apply] at h
     exact zero_ne_one h
@@ -272,7 +274,7 @@ theorem sum_sum_homDual_comp_eq_id_of_bijective {κ : Type*} [Fintype κ] (Y : �
     (b : ∀ j, Basis (ι j) k (Y j ⟶ X)) :
     ∑ j, ∑ i, (b j).homDual i ≫ b j i = 𝟙 X := by
   classical
-  refine (𝟭 C).hom_ext_of_simple fun T _ t ↦ ?_
+  refine (𝟭 C).hom_ext_of_simple (IsFiniteSemisimpleCategory.isSemisimpleObject _) fun T _ t ↦ ?_
   simp only [Functor.id_map]
   -- Reduce to morphisms out of the member `Y j₀` of the family in the class of `T`.
   obtain ⟨j₀, hj₀⟩ := hY.2 (classOf T)

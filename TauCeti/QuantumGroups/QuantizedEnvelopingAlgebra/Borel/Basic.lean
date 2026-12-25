@@ -31,6 +31,8 @@ involution exchanges them.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.isHopfSubalgebra_positiveBorel`,
   `isHopfSubalgebra_negativeBorel`: `B₊` and `B₋` are Hopf subalgebras.
+* `TauCeti.QuantizedEnvelopingAlgebra.positiveBorel_algHom_ext`, `negativeBorel_algHom_ext`:
+  algebra maps out of `B₊` and `B₋` are determined by their values on the generators.
 * `TauCeti.QuantizedEnvelopingAlgebra.map_chevalleyInvolution_positiveBorel`,
   `map_chevalleyInvolution_negativeBorel`: the Chevalley involution exchanges `B₊` and `B₋`.
 
@@ -104,6 +106,28 @@ theorem f_mem_negativeBorel (i : ι) : f D q i ∈ negativeBorel D q :=
 @[simp]
 theorem k_mem_negativeBorel (y : Y) : k D q y ∈ negativeBorel D q :=
   Algebra.subset_adjoin (Or.inr ⟨y, rfl⟩)
+
+/-- Two algebra maps out of `B₊` that agree on the `Eᵢ` and the `K_y` are equal. -/
+@[ext high]
+theorem positiveBorel_algHom_ext {A : Type*} [Semiring A] [Algebra K A]
+    {φ ψ : positiveBorel D q →ₐ[K] A}
+    (he : ∀ i, φ ⟨e D q i, e_mem_positiveBorel D q i⟩ = ψ ⟨e D q i, e_mem_positiveBorel D q i⟩)
+    (hk : ∀ y, φ ⟨k D q y, k_mem_positiveBorel D q y⟩ = ψ ⟨k D q y, k_mem_positiveBorel D q y⟩) :
+    φ = ψ := by
+  refine AlgHom.ext_of_eq_adjoin (positiveBorel_def D q) ?_
+  rintro _ (⟨i, rfl⟩ | ⟨y, rfl⟩)
+  exacts [he i, hk y]
+
+/-- Two algebra maps out of `B₋` that agree on the `Fᵢ` and the `K_y` are equal. -/
+@[ext high]
+theorem negativeBorel_algHom_ext {A : Type*} [Semiring A] [Algebra K A]
+    {φ ψ : negativeBorel D q →ₐ[K] A}
+    (hf : ∀ i, φ ⟨f D q i, f_mem_negativeBorel D q i⟩ = ψ ⟨f D q i, f_mem_negativeBorel D q i⟩)
+    (hk : ∀ y, φ ⟨k D q y, k_mem_negativeBorel D q y⟩ = ψ ⟨k D q y, k_mem_negativeBorel D q y⟩) :
+    φ = ψ := by
+  refine AlgHom.ext_of_eq_adjoin (negativeBorel_def D q) ?_
+  rintro _ (⟨i, rfl⟩ | ⟨y, rfl⟩)
+  exacts [hf i, hk y]
 
 @[simp]
 theorem simpleK_mem_positiveBorel (i : ι) : simpleK D q i ∈ positiveBorel D q := by
@@ -196,6 +220,56 @@ noncomputable instance instHopfAlgebraPositiveBorel : HopfAlgebra K (positiveBor
 /-- The negative Borel subalgebra inherits the Hopf operations of the enveloping algebra. -/
 noncomputable instance instHopfAlgebraNegativeBorel : HopfAlgebra K (negativeBorel D q) :=
   (isHopfSubalgebra_negativeBorel D q).hopfAlgebra
+
+/-! ### The coproduct and counit on generators -/
+
+/-- `Δ Eᵢ = Eᵢ ⊗ 1 + Kᵢ ⊗ Eᵢ` in `B₊ ⊗ B₊`, with `Kᵢ = K_(dᵢhᵢ)`. -/
+theorem comul_positiveBorel_e (i : ι) :
+    Coalgebra.comul (R := K) (⟨e D q i, e_mem_positiveBorel D q i⟩ : positiveBorel D q) =
+      ⟨e D q i, e_mem_positiveBorel D q i⟩ ⊗ₜ[K] 1 +
+        ⟨k D q (D.simpleTorus i), k_mem_positiveBorel D q _⟩ ⊗ₜ[K]
+          ⟨e D q i, e_mem_positiveBorel D q i⟩ :=
+  ((isHopfSubalgebra_positiveBorel D q).comul_eq_iff _ _).mpr (by simp [simpleK_def])
+
+/-- `Δ K_y = K_y ⊗ K_y` in `B₊ ⊗ B₊`. -/
+theorem comul_positiveBorel_k (y : Y) :
+    Coalgebra.comul (R := K) (⟨k D q y, k_mem_positiveBorel D q y⟩ : positiveBorel D q) =
+      ⟨k D q y, k_mem_positiveBorel D q y⟩ ⊗ₜ[K] ⟨k D q y, k_mem_positiveBorel D q y⟩ :=
+  ((isHopfSubalgebra_positiveBorel D q).comul_eq_iff _ _).mpr (by simp)
+
+/-- `Δ Fᵢ = Fᵢ ⊗ Kᵢ⁻¹ + 1 ⊗ Fᵢ` in `B₋ ⊗ B₋`, with `Kᵢ⁻¹ = K_(-dᵢhᵢ)`. -/
+theorem comul_negativeBorel_f (i : ι) :
+    Coalgebra.comul (R := K) (⟨f D q i, f_mem_negativeBorel D q i⟩ : negativeBorel D q) =
+      ⟨f D q i, f_mem_negativeBorel D q i⟩ ⊗ₜ[K]
+          ⟨k D q (-D.simpleTorus i), k_mem_negativeBorel D q _⟩ +
+        1 ⊗ₜ[K] ⟨f D q i, f_mem_negativeBorel D q i⟩ :=
+  ((isHopfSubalgebra_negativeBorel D q).comul_eq_iff _ _).mpr (by simp [simpleKInv_def])
+
+/-- `Δ K_y = K_y ⊗ K_y` in `B₋ ⊗ B₋`. -/
+theorem comul_negativeBorel_k (y : Y) :
+    Coalgebra.comul (R := K) (⟨k D q y, k_mem_negativeBorel D q y⟩ : negativeBorel D q) =
+      ⟨k D q y, k_mem_negativeBorel D q y⟩ ⊗ₜ[K] ⟨k D q y, k_mem_negativeBorel D q y⟩ :=
+  ((isHopfSubalgebra_negativeBorel D q).comul_eq_iff _ _).mpr (by simp)
+
+/-- `ε(Eᵢ) = 0` in `B₊`. -/
+theorem counit_positiveBorel_e (i : ι) :
+    Coalgebra.counit (R := K) (⟨e D q i, e_mem_positiveBorel D q i⟩ : positiveBorel D q) = 0 := by
+  simp [(isHopfSubalgebra_positiveBorel D q).counit_apply]
+
+/-- `ε(K_y) = 1` in `B₊`. -/
+theorem counit_positiveBorel_k (y : Y) :
+    Coalgebra.counit (R := K) (⟨k D q y, k_mem_positiveBorel D q y⟩ : positiveBorel D q) = 1 := by
+  simp [(isHopfSubalgebra_positiveBorel D q).counit_apply]
+
+/-- `ε(Fᵢ) = 0` in `B₋`. -/
+theorem counit_negativeBorel_f (i : ι) :
+    Coalgebra.counit (R := K) (⟨f D q i, f_mem_negativeBorel D q i⟩ : negativeBorel D q) = 0 := by
+  simp [(isHopfSubalgebra_negativeBorel D q).counit_apply]
+
+/-- `ε(K_y) = 1` in `B₋`. -/
+theorem counit_negativeBorel_k (y : Y) :
+    Coalgebra.counit (R := K) (⟨k D q y, k_mem_negativeBorel D q y⟩ : negativeBorel D q) = 1 := by
+  simp [(isHopfSubalgebra_negativeBorel D q).counit_apply]
 
 /-- **The Chevalley involution maps the positive Borel subalgebra onto the negative one.** -/
 theorem map_chevalleyInvolution_positiveBorel :

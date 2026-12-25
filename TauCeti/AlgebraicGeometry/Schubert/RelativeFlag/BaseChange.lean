@@ -189,12 +189,9 @@ private instance (F : Y.Modules) [F.IsQuasicoherent] : (f.flagPairCover q F).Loc
     rw [IsOpenImmersion.range_pullback_to_base_of_left] at hab
     obtain ⟨hi, hj⟩ : z ∈ a.opensRange ∧ z ∈ b.opensRange := hab
     rw [← flagBundleToBase_preimage] at hi hj
-    obtain ⟨s, t, hst, hs⟩ := exists_basicOpen_le_affine_inter i.val.1.property
-      j.val.1.property (F.flagBundleToBase q z) ⟨hi, hj⟩
     -- Refine in the small affine site, then use the two underlying inclusions.
-    let V : Y.AffineZariskiSite := i.val.1
-    obtain ⟨k, hk, -, hki, hkj⟩ := f.exists_affinePair_le (i := ⟨(V, i.val.2), i.property⟩)
-      (j := ⟨(j.val.1, j.val.2), j.property⟩) (V.basicOpen_le s) ⟨t, hst.symm⟩ hs
+    obtain ⟨k, hk, hki, hkj⟩ := f.exists_affinePair_le_of_mem (i := i) (j := j)
+      (x := F.flagBundleToBase q z) hi hj
     let l : (f.flagPairCover q F).I₀ := ⟨(k.val.1, k.val.2), k.property⟩
     have hli : l ≤ i := ⟨toOpens_mono hki.1, toOpens_mono hki.2⟩
     have hlj : l ≤ j := ⟨toOpens_mono hkj.1, toOpens_mono hkj.2⟩
