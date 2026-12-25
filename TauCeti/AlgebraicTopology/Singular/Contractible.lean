@@ -170,7 +170,7 @@ def isLimitReducedSingularHomologyιOfContractibleSpace {X Y : TopCat.{w}} [Cont
 
 /-- A constant map kills reduced homology: it factors through a point. -/
 @[reassoc (attr := simp)]
-theorem reducedSingularHomologyι_app_comp_map_const {X Y : TopCat.{w}} (y : Y) (n : ℕ) :
+theorem reducedSingularHomologyι_app_comp_map_const_eq_zero {X Y : TopCat.{w}} (y : Y) (n : ℕ) :
     (reducedSingularHomologyι R n).app X ≫
       ((singularHomologyFunctor C n).obj R).map (TopCat.ofHom (ContinuousMap.const X y)) = 0 := by
   -- a constant map and its factorization through the point have the same values by definition
