@@ -213,11 +213,8 @@ variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
   [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic]
   {b : P.Base} [P.IsReduced] {f : AddMonoidAlgebra ℤ M} {lam : M}
 
-/-- The Weyl group of a finite crystallographic root pairing over a domain of characteristic zero is
-finite. The orbit sums in the expansion below are formed with this instance. -/
-local instance finite_weylGroup_of_isCrystallographic : Finite P.weylGroup := by
-  cases nonempty_fintype ι
-  exact P.finite_weylGroup_of_isAnisotropic
+-- The orbit sums in the expansion below need the Weyl group to be finite.
+attribute [local instance] RootPairing.finite_weylGroup_of_isCrystallographic
 
 /-- **The orbit-sum expansion of a Weyl-invariant element.** Let `f ∈ ℤ[M]` be Weyl-invariant,
 with every weight in its support lying below `lam` and integral on the simple coroots. Then `f`

@@ -22,6 +22,8 @@ simple roots is strictly increasing along it
 member does not become another by adding a positive root (`RootPairing.exists_forall_ne_add_root`).
 Two weights have a common upper bound exactly when their difference lies in the root lattice
 (`RootPairing.exists_rootLE_and_rootLE_iff`).
+Only finitely many natural multiples of a nonzero vector of the positive root cone lie below a given
+weight (`RootPairing.bddAbove_setOf_nsmul_rootLE`).
 
 The relation is defined on the whole weight module, with no spanning assumption, so central
 directions are retained. For coweights use `P.flip` and `b.flip`; the increments are then
@@ -239,6 +241,29 @@ dominance for the dual base is nonnegativity of `c`. -/
 theorem rootLE_flip_iff_forall_nonneg_of_sub_eq {x y : N} {c : b.support → ℤ}
     (h : y - x = ∑ i, c i • P.coroot i) : P.flip.rootLE b.flip x y ↔ ∀ i, 0 ≤ c i :=
   P.flip.rootLE_iff_forall_nonneg_of_sub_eq b.flip h
+
+/-- **Only finitely many natural multiples `n v` of a nonzero vector `v` of the positive root cone
+lie below a given weight.** -/
+theorem bddAbove_setOf_nsmul_rootLE {v : M} (hv : v ∈ posRootCone P b) (hv0 : v ≠ 0) (x : M) :
+    BddAbove {n : ℕ | P.rootLE b (n • v) x} := by
+  obtain hempty | ⟨m, hm⟩ := {n : ℕ | P.rootLE b (n • v) x}.eq_empty_or_nonempty
+  · simp [hempty]
+  obtain ⟨f, hf⟩ := (mem_posRootCone P b).mp hv
+  obtain ⟨c, hc⟩ := (P.rootLE_iff_exists_nat b).mp hm
+  -- some simple root `α_j` occurs in `v`, so its coefficient in `n v` is unbounded
+  obtain ⟨j, hj, hfj⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hf ▸ hv0)
+  have hsum (n : ℕ) (d : ι → ℕ) : n • v + ∑ l ∈ b.support, d l • P.root l =
+      ∑ l : b.support, ((n * f l + d l : ℕ) : ℤ) • P.root l := by
+    simp_rw [natCast_zsmul, add_smul, mul_smul, Finset.sum_add_distrib, ← Finset.smul_sum]
+    rw [Finset.sum_coe_sort b.support fun l ↦ f l • P.root l,
+      Finset.sum_coe_sort b.support fun l ↦ d l • P.root l, ← hf]
+  refine ⟨m * f j + c j, fun n hn ↦ ?_⟩
+  have hx : x = m • v + ∑ l ∈ b.support, c l • P.root l := by rw [← hc, add_sub_cancel]
+  have hn0 : n • v = n • v + ∑ l ∈ b.support, (0 : ι → ℕ) l • P.root l := by simp
+  rw [Set.mem_ofPred_eq, hx, hn0, hsum, hsum, rootLE_sum_int_iff] at hn
+  have hle := Int.ofNat_le.mp (hn ⟨j, hj⟩)
+  exact (Nat.le_mul_of_pos_right n (Nat.pos_of_ne_zero (left_ne_zero_of_smul hfj))).trans
+    (by simpa using hle)
 
 /-- **A multiple of a simple root `α_i` dominates no nonzero multiple of a vector of the cone that
 is not a multiple of `α_i`.** Let `x` lie in the positive root cone without being a natural multiple

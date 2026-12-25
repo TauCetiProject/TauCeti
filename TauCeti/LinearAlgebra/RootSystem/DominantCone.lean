@@ -307,8 +307,7 @@ theorem finite_of_forall_reflection_mem_of_sub_mem_posRootCone {lam : M} {S : Se
     (hrefl : ∀ mu ∈ S, ∀ i ∈ b.support, P.reflection i mu ∈ S) :
     S.Finite := by
   classical
-  cases nonempty_fintype ι
-  have : Finite P.weylGroup := P.finite_weylGroup_of_isAnisotropic
+  have := P.finite_weylGroup_of_isCrystallographic
   refine Set.Finite.subset (Set.finite_iUnion fun w : P.weylGroup ↦
     (finite_setOf_dominant_sub_mem_posRootCone b lam).image fun x ↦ w⁻¹ • x)
     fun mu hmu ↦ Set.mem_iUnion.mpr ?_

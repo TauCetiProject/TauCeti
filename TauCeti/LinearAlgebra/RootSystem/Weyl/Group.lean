@@ -113,7 +113,8 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
   finite, and `RootPairing.finite_subgroup_aut` deduces the same for every subgroup of it.
 * `RootPairing.finite_weylGroup` is the resulting finiteness theorem for the Weyl group, and
   `RootPairing.finite_weylGroup_of_isAnisotropic` the one for a finite anisotropic root pairing
-  whose roots need not span.
+  whose roots need not span. `RootPairing.finite_weylGroup_of_isCrystallographic` is its case of a
+  crystallographic root pairing over a domain of characteristic zero.
 -/
 
 public section
@@ -813,6 +814,13 @@ theorem finite_weylGroup_of_isAnisotropic [Fintype ι] [IsDomain R] [P.IsAnisotr
   .of_injective P.weylGroupToPerm <| (injective_iff_map_eq_one _).mpr fun _ hw ↦
     weylGroup.eq_one_of_forall_smul_root_eq fun i ↦ by
       rw [weylGroup_apply_root, hw, Equiv.Perm.one_apply]
+
+/-- **The Weyl group of a finite crystallographic root pairing over a domain of characteristic zero
+is finite**, whether or not the roots span. -/
+theorem finite_weylGroup_of_isCrystallographic [CharZero R] [IsDomain R] [P.IsCrystallographic] :
+    Finite P.weylGroup := by
+  cases nonempty_fintype ι
+  exact P.finite_weylGroup_of_isAnisotropic
 
 /-- If the roots span, the Weyl group is finite when the root index type is finite. -/
 theorem finite_weylGroup_of_span_eq_top
