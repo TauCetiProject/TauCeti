@@ -141,8 +141,10 @@ theorem diagram_nil (inner : YoungDiagram) (i : Fin (([] : List ℕ).length + 1)
   (rfl)
 
 @[simp]
-theorem height_eq_zero_of_nil (T : BorderStripTableau inner outer []) : T.height = 0 :=
-  Fin.sum_univ_zero _
+theorem height_eq_zero_of_nil (T : BorderStripTableau inner outer []) : T.height = 0 := by
+  rw [height_def]
+  -- `[].length` is `0` by definition.
+  exact Fin.sum_univ_zero _
 
 /-! ### Adding a first rim hook -/
 
@@ -164,8 +166,10 @@ theorem diagram_cons_succ (hκ : κ.RemovesHook x inner)
 theorem height_cons (hκ : κ.RemovesHook x inner)
     (T : BorderStripTableau κ outer a) :
     (cons hκ T).height = κ.rimHookHeight inner + T.height := by
-  refine (Fin.sum_univ_succ _).trans (congrArg₂ _ ?_ rfl)
-  exact congrArg₂ _ T.diagram_zero rfl
+  rw [height_def, height_def]
+  -- `(x :: a).length` is `a.length + 1` by definition.
+  refine (Fin.sum_univ_succ (n := a.length) _).trans ?_
+  simp only [Fin.castSucc_zero, ← Fin.succ_castSucc, diagram_cons_succ, diagram_zero]
 
 /-- Remove the first rim hook of a border-strip tableau. -/
 private def tail (T : BorderStripTableau inner outer (x :: a)) :
@@ -184,8 +188,9 @@ noncomputable def consEquiv (inner outer : YoungDiagram) (x : ℕ) (a : List ℕ
   Equiv.ofBijective (fun T ↦ cons T.1.property T.2) <| by
     refine ⟨?_, fun T ↦ ?_⟩
     · rintro ⟨⟨κ, hκ⟩, T⟩ ⟨⟨κ', hκ'⟩, T'⟩ h
-      have hd (i : Fin (a.length + 1)) : T.diagram i = T'.diagram i :=
-        congrArg (fun U : BorderStripTableau inner outer (x :: a) ↦ U.diagram i.succ) h
+      have hd (i : Fin (a.length + 1)) : T.diagram i = T'.diagram i := by
+        simpa only [diagram_cons_succ] using
+          congrArg (fun U : BorderStripTableau inner outer (x :: a) ↦ U.diagram i.succ) h
       obtain rfl : κ = κ' := T.diagram_zero.symm.trans ((hd 0).trans T'.diagram_zero)
       rw [BorderStripTableau.ext (funext hd)]
     · have h₀ : T.diagram (Fin.castSucc 0) = inner := T.diagram_zero
@@ -197,6 +202,20 @@ theorem consEquiv_apply
     (T : Σ κ : {κ : YoungDiagram // κ.RemovesHook x inner}, BorderStripTableau κ.val outer a) :
     consEquiv inner outer x a T = cons T.1.property T.2 :=
   (rfl)
+
+/-- The chain left after taking off the first rim hook consists of the diagrams after the first. -/
+@[simp]
+theorem diagram_consEquiv_symm_apply_snd (T : BorderStripTableau inner outer (x :: a))
+    (i : Fin (a.length + 1)) :
+    ((consEquiv inner outer x a).symm T).2.diagram i = T.diagram i.succ := by
+  conv_rhs => rw [← (consEquiv inner outer x a).apply_symm_apply T]
+  rw [consEquiv_apply, diagram_cons_succ]
+
+/-- The first rim hook of a border-strip tableau ends at the second diagram of the chain. -/
+@[simp]
+theorem coe_consEquiv_symm_apply_fst (T : BorderStripTableau inner outer (x :: a)) :
+    ((consEquiv inner outer x a).symm T).1.val = T.diagram (Fin.succ 0) := by
+  rw [← diagram_consEquiv_symm_apply_snd, diagram_zero]
 
 /-- The number of cells of the skew shape of a border-strip tableau is the sum of its type. -/
 theorem card_eq (T : BorderStripTableau inner outer a) :
@@ -311,13 +330,13 @@ theorem skewCharacter_cons (x : ℕ) (a : List ℕ) :
       invFun := fun κ ↦ ⟨κ.val.toPartition κ.property.card_eq, by simpa using κ.property.isRimHook⟩
       left_inv := fun κ ↦ by simp
       right_inv := fun κ ↦ by simp }
+  have he (κ) : (e κ).val = ofPartition κ.val := rfl
   have := Fintype.ofEquiv _ e
   rw [skewCharacter_def, ← (BorderStripTableau.consEquiv inner outer x a).sum_comp,
     Fintype.sum_sigma, ← e.sum_comp, ← sum_subtype_eq_sum_filter, subtype_univ]
   refine sum_congr rfl fun κ _ ↦ ?_
   simp only [BorderStripTableau.consEquiv_apply, BorderStripTableau.height_cons, pow_add,
-    ← mul_sum]
-  rfl
+    ← mul_sum, ← skewCharacter_def, he]
 
 open scoped Classical in
 /-- The skew character at a type with one part is the sign of the shape if this is a rim hook with

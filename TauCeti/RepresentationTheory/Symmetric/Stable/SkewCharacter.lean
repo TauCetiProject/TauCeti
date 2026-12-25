@@ -61,20 +61,27 @@ theorem skewCharacter_bot_eq_spechtCharValue {n : ℕ} (lam ρ : n.Partition) {a
     stableHallInner_stablePsumPart_stableSchur] at h
   simpa using h.symm
 
-/-- **Skew characters in terms of Specht characters**: if `n + |μ| = |λ|` and the list `a` consists
-of the parts of a partition `ρ` of `n` in any order, then `χ^(λ/μ)(a) = ∑_ν c^λ_(μν) χ^ν(ρ)`, the
-sum running over the partitions `ν` of `n`, with the Littlewood–Richardson coefficient
-`c^λ_(μν) = Nat.card (LRTableau μ λ ν)`. -/
+/-- **Skew characters in terms of Specht characters**: if the list `a` consists of the parts of a
+partition `ρ` of `n` in any order, then `χ^(λ/μ)(a) = ∑_ν c^λ_(μν) χ^ν(ρ)`, the sum running over the
+partitions `ν` of `n`, with the Littlewood–Richardson coefficient
+`c^λ_(μν) = Nat.card (LRTableau μ λ ν)`. Both sides are `0` unless `n + |μ| = |λ|`. -/
 theorem skewCharacter_eq_sum_natCard_lrTableau_mul_spechtCharValue {n : ℕ}
-    {inner outer : YoungDiagram} (hn : n + inner.card = outer.card) (ρ : n.Partition) {a : List ℕ}
+    (inner outer : YoungDiagram) (ρ : n.Partition) {a : List ℕ}
     (ha : (a : Multiset ℕ) = ρ.parts) :
     skewCharacter inner outer a =
       ∑ ν : n.Partition,
         (Nat.card (LRTableau inner outer (ofPartition ν)) : ℤ) * spechtCharValue ν ρ := by
-  have h := hallInner_of_stablePsumPart_skewSchur ℤ inner outer ρ ha
-  simp only [skewSchur_eq_sum_natCard_lrTableau hn, map_sum, map_nsmul, hallInner_of_of,
-    stableHallInner_stablePsumPart_stableSchur] at h
-  simpa using h.symm
+  by_cases hn : n + inner.card = outer.card
+  · have h := hallInner_of_stablePsumPart_skewSchur ℤ inner outer ρ ha
+    simp only [skewSchur_eq_sum_natCard_lrTableau hn, map_sum, map_nsmul, hallInner_of_of,
+      stableHallInner_stablePsumPart_stableSchur] at h
+    simpa using h.symm
+  · have hsum : a.sum = n := by rw [← Multiset.sum_coe, ha, ρ.parts_sum]
+    rw [skewCharacter_eq_zero_of_card_ne (by omega)]
+    refine (Finset.sum_eq_zero fun ν _ ↦ ?_).symm
+    have := isEmpty_lrTableau_of_card_ne (inner := inner) (outer := outer) (μ := ofPartition ν)
+      (by rw [card_ofPartition]; omega)
+    rw [Nat.card_of_isEmpty, Nat.cast_zero, zero_mul]
 
 /-- **The power-sum expansion of a skew Schur function**: over a `ℚ`-algebra, if `n + |μ| = |λ|`,
 then `s_(λ/μ) = ∑_ρ z_ρ⁻¹ χ^(λ/μ)(ρ) p_ρ`, the sum running over the partitions `ρ` of `n`. -/
