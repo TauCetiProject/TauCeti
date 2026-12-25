@@ -151,21 +151,6 @@ theorem continuousOn_domain {Y : Type*} [TopologicalSpace Y] {f : EuclideanSpace
   exact (locallyFinite_of_finite _).continuousOn_iUnion
     (fun i => (M.cell i).isClosed_closedInterior) hf
 
-/-- Functions on the closed cells that agree wherever two closed cells meet glue to a function on
-the whole space, with prescribed values `f₀` outside the mesh region. -/
-theorem exists_eqOn_closedInterior_of_compatible {Y : Type*}
-    {f : Fin M.numCells → EuclideanSpace ℝ (Fin d) → Y}
-    (h : ∀ i j, EqOn (f i) (f j) ((M.cell i).closedInterior ∩ (M.cell j).closedInterior))
-    (f₀ : EuclideanSpace ℝ (Fin d) → Y) :
-    ∃ F : EuclideanSpace ℝ (Fin d) → Y,
-      (∀ i, EqOn F (f i) (M.cell i).closedInterior) ∧ EqOn F f₀ M.domainᶜ := by
-  let g : M.domain → Y := iUnionLift (fun i ↦ (M.cell i).closedInterior) (fun i x ↦ f i x)
-    (fun i j x hi hj ↦ h i j ⟨hi, hj⟩) M.domain M.domain_eq_iUnion.subset
-  refine ⟨Function.extend Subtype.val g f₀, fun i x hx ↦ ?_, fun x hx ↦
-    Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)⟩
-  exact (Subtype.val_injective.extend_apply g f₀ ⟨x, M.closedInterior_subset_domain i hx⟩).trans
-    (iUnionLift_of_mem _ hx)
-
 /-- The open domain of a mesh, excluding its exterior boundary. -/
 noncomputable def domainOpens : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin d)) :=
   ⟨interior M.domain, isOpen_interior⟩
@@ -385,24 +370,6 @@ theorem disjoint_interior_closedInterior {i j : Fin M.numCells} (h : i ≠ j) :
   rw [(M.cell i).interior_closedInterior (M.affineSpan_cell_eq_top i),
     (M.cell j).interior_closedInterior (M.affineSpan_cell_eq_top j)]
   exact M.disjoint_interior h
-
-/-- Distinct cells have at most `d` common vertices. -/
-theorem ncard_range_inter_range_lt {i j : Fin M.numCells} (h : i ≠ j) :
-    (range (M.cell i).points ∩ range (M.cell j).points).ncard < d + 1 := by
-  have hcard (l : Fin M.numCells) : (range (M.cell l).points).ncard = d + 1 := by
-    rw [← M.coe_cellVertices, ncard_coe_finset, M.card_cellVertices]
-  -- Otherwise the two cells have the same vertices, so their open cells are not disjoint.
-  refine lt_of_le_of_ne ((ncard_le_ncard inter_subset_left).trans_eq (hcard i)) fun hS ↦ ?_
-  have h₁ := eq_of_subset_of_ncard_le (inter_subset_left (s := range (M.cell i).points)
-    (t := range (M.cell j).points)) (by rw [hS, hcard])
-  have h₂ := eq_of_subset_of_ncard_le (inter_subset_right (s := range (M.cell i).points)
-    (t := range (M.cell j).points)) (by rw [hS, hcard])
-  have hcell : (M.cell i).closedInterior = (M.cell j).closedInterior := by
-    simpa only [Affine.Simplex.convexHull_eq_closedInterior] using
-      congrArg (convexHull ℝ) (h₁.symm.trans h₂)
-  have hdisj := M.disjoint_interior_closedInterior h
-  rw [hcell, disjoint_self] at hdisj
-  exact ((M.cell j).interior_closedInterior_nonempty finrank_euclideanSpace_fin).ne_empty hdisj
 
 /-- Distinct closed cells overlap only on a null set for Lebesgue measure. -/
 theorem pairwise_aedisjoint_closedInterior :

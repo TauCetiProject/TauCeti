@@ -279,8 +279,19 @@ theorem exists_mem_lagrangeSpace_of_compatible
       ((M.cell i).closedInterior ∩ (M.cell j).closedInterior)) :
     ∃ f : M.lagrangeSpace k, ∀ i, EqOn (f : EuclideanSpace ℝ (Fin d) → ℝ)
       (q i : EuclideanSpace ℝ (Fin d) → ℝ) (M.cell i).closedInterior := by
-  obtain ⟨f, hf, hf₀⟩ := M.exists_eqOn_closedInterior_of_compatible h 0
-  exact ⟨⟨f, M.mem_lagrangeSpace_iff.2 ⟨hf₀, fun i ↦ ⟨q i, (q i).property, hf i⟩⟩⟩, hf⟩
+  classical
+  let g := iUnionLift (fun i ↦ (M.cell i).closedInterior)
+    (fun i x ↦ (q i : EuclideanSpace ℝ (Fin d) → ℝ) x) (fun i j x hi hj ↦ h i j ⟨hi, hj⟩)
+    M.domain M.domain_eq_iUnion.subset
+  let f := Function.extend (Subtype.val : M.domain → EuclideanSpace ℝ (Fin d)) g 0
+  have heq : ∀ i, EqOn f (q i : EuclideanSpace ℝ (Fin d) → ℝ) (M.cell i).closedInterior := by
+    intro i x hx
+    exact (Subtype.val_injective.extend_apply g 0 ⟨x, M.closedInterior_subset_domain i hx⟩).trans
+      (iUnionLift_of_mem _ hx)
+  have hf : f ∈ M.lagrangeSpace k :=
+    (M.mem_lagrangeSpace_iff).mpr ⟨fun x hx ↦ Function.extend_apply'
+      _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property), fun i ↦ ⟨q i, (q i).property, heq i⟩⟩
+  exact ⟨⟨f, hf⟩, heq⟩
 
 /-- The global Lagrange element of degree `k` on the mesh: the Lagrange space as shape functions
 and evaluations at the global nodes as degrees of freedom, defined on every function. -/

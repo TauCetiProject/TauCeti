@@ -9,12 +9,9 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Space
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.BoundedVariation.Simplex
-import TauCeti.Analysis.Convex.Combination
-import TauCeti.Analysis.Convex.Lipschitz
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Distribution.TestFunction.Gradient
 import TauCeti.Analysis.Distribution.TestFunction.Inner
-import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
-import TauCeti.NumericalAnalysis.FiniteElement.Conformity
 
 /-!
 # Conformity in `H(div)` of piecewise `C¹` fields on a mesh
@@ -37,11 +34,9 @@ discrete fluxes in mixed methods. Compare
 `TauCeti.SimplicialMesh.exists_W1p_of_lipschitzOnWith` for conformity in `W^{1,p}`, which needs the
 whole function to be continuous.
 
-For `d ≥ 2` the divergence theorem on each cell, applied to `φ w_i` for a test function `φ`,
-leaves the fluxes of `φ w_i` through the facets. Those through boundary facets vanish with `φ`, and
-those through an interior facet cancel in pairs, since the outward normals of its two cells are
-opposite. For `d = 1` the facets are the vertices and the normal component determines the field, so
-the field is continuous and piecewise `C¹`, hence locally Lipschitz.
+The divergence theorem on each cell, applied to `φ w_i` for a test function `φ`, leaves the fluxes
+of `φ w_i` through the facets. Those through boundary facets vanish with `φ`, and those through an
+interior facet cancel in pairs, since the outward normals of its two cells are opposite.
 
 ## References
 
@@ -108,56 +103,8 @@ private theorem sum_flux_eq_zero (hn : ∀ i a j, M.neighbor i a = some j →
   rw [← Fintype.sum_prod_type']
   exact self_eq_neg.1 hS
 
-/-- In dimension one, fields on the cells whose normal components agree across interior facets
-agree wherever two closed cells meet. -/
-private theorem eq_of_mem_of_mem (hd : d = 1) (hn : ∀ i a j, M.neighbor i a = some j →
-      ∀ x ∈ ((M.cell i).faceOpposite a).closedInterior,
-        ⟪w i x, (M.cell i).facetNormal a⟫ = ⟪w j x, (M.cell i).facetNormal a⟫)
-    {i j : Fin M.numCells} {x : EuclideanSpace ℝ (Fin d)} (hi : x ∈ (M.cell i).closedInterior)
-    (hj : x ∈ (M.cell j).closedInterior) : w i x = w j x := by
-  rcases eq_or_ne j i with rfl | hij
-  · rfl
-  obtain ⟨a, ha, hxa⟩ := M.exists_neighbor_eq_some_of_dim_eq_one hd hij hi hj
-  -- The unit normal spans the line.
-  have hν : (M.cell i).facetNormal a ≠ 0 := fun h ↦ by
-    simpa [h] using (M.cell i).norm_facetNormal a
-  refine ext_inner_right ℝ fun y ↦ ?_
-  obtain ⟨c, rfl⟩ := exists_smul_eq_of_finrank_eq_one
-    (by rw [finrank_euclideanSpace_fin, hd] : finrank ℝ (EuclideanSpace ℝ (Fin d)) = 1) hν y
-  rw [real_inner_smul_right, real_inner_smul_right, hn i a j ha x hxa]
-
 variable {g : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)}
   {h : EuclideanSpace ℝ (Fin d) → ℝ}
-
-/-- The one-dimensional case of conformity: the fields glue to a locally Lipschitz field. -/
-private theorem hasWeakDivergenceOn_of_dim_eq_one (hd : d = 1)
-    (hw : ∀ i, ∀ x ∈ (M.cell i).closedInterior, ContDiffAt ℝ 1 (w i) x)
-    (hn : ∀ i a j, M.neighbor i a = some j → ∀ x ∈ ((M.cell i).faceOpposite a).closedInterior,
-      ⟪w i x, (M.cell i).facetNormal a⟫ = ⟪w j x, (M.cell i).facetNormal a⟫)
-    (hg : ∀ i, g =ᵐ[volume.restrict (M.cell i).closedInterior] w i)
-    (hh : ∀ i, h =ᵐ[volume.restrict (M.cell i).closedInterior] fun x ↦
-      LinearMap.trace ℝ (EuclideanSpace ℝ (Fin d)) (fderiv ℝ (w i) x)) :
-    HasWeakDivergenceOn volume M.domainOpens g h := by
-  obtain ⟨G, hG, -⟩ := M.exists_eqOn_closedInterior_of_compatible (f := w)
-    (fun _ _ _ hx ↦ M.eq_of_mem_of_mem hd hn hx.1 hx.2) 0
-  obtain ⟨K, hK⟩ := M.exists_lipschitzOnWith_of_contDiffOn (f := G) (n := 1)
-    (fun i ↦ ContDiffOn.congr (fun x hx ↦ (hw i x hx).contDiffWithinAt) (hG i)) one_ne_zero
-  have hloc : LocallyLipschitzOn M.domainOpens G := by
-    rw [M.coe_domainOpens, M.domain_eq_iUnion]
-    exact locallyLipschitzOn_interior_of_finite_closed_cover _
-      (fun i ↦ (M.cell i).isClosed_closedInterior) hK
-  -- The glued field and its classical derivative agree with `g` and `h` inside almost every cell.
-  have hae : ∀ᵐ x ∂volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))),
-      G x = g x ∧ LinearMap.trace ℝ (EuclideanSpace ℝ (Fin d)) (fderiv ℝ G x) = h x := by
-    refine M.ae_restrict_domainOpens_iff.2 fun i ↦ ?_
-    have hi := (M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume
-    filter_upwards [hg i, hh i, hi ▸ ae_restrict_mem isOpen_interior.measurableSet]
-      with x hgx hhx hx
-    rw [hgx, hhx, hG i (interior_subset hx),
-      ((hG i).eventuallyEq_of_mem (mem_interior_iff_mem_nhds.1 hx)).fderiv_eq]
-    exact ⟨rfl, rfl⟩
-  exact (hloc.hasWeakFDerivOn_fderiv (μ := volume)).hasWeakDivergenceOn.congr_ae
-    (hae.mono fun _ hx ↦ hx.1) (hae.mono fun _ hx ↦ hx.2)
 
 /-- **Conformity in `H(div)`.** On a simplicial mesh of `ℝᵈ`, `d ≥ 1`, let `w i` be a vector field
 that is `C¹` at every point of the closed cell `i`, for each `i`. Suppose that on every facet
@@ -172,8 +119,6 @@ theorem hasWeakDivergenceOn_of_inner_facetNormal_eq
     (hh : ∀ i, h =ᵐ[volume.restrict (M.cell i).closedInterior] fun x ↦
       LinearMap.trace ℝ (EuclideanSpace ℝ (Fin d)) (fderiv ℝ (w i) x)) :
     HasWeakDivergenceOn volume M.domainOpens g h := by
-  rcases (NeZero.one_le (n := d)).eq_or_lt with hd | hd
-  · exact M.hasWeakDivergenceOn_of_dim_eq_one hd.symm hw hn hg hh
   have hcpt (i) := (M.cell i).isCompact_closedInterior
   have hwc (i) : ContinuousOn (w i) (M.cell i).closedInterior := fun x hx ↦
     (hw i x hx).continuousAt.continuousWithinAt
@@ -203,7 +148,7 @@ theorem hasWeakDivergenceOn_of_inner_facetNormal_eq
       (fun x hx ↦ φ.zero_on_compl fun h ↦ hx.2 (M.coe_domainOpens ▸ h)) μHE[d - 1]]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   -- The divergence theorem on the cell for `φ • w i`, and the Leibniz rule.
-  rw [← (M.cell i).setIntegral_trace_fderiv_eq_sum_setIntegral_inner finrank_euclideanSpace_fin hd
+  rw [← (M.cell i).setIntegral_trace_fderiv_eq_sum_setIntegral_inner finrank_euclideanSpace_fin
       (u := fun x ↦ φ x • w i x)
       fun x hx ↦ (φ.contDiff.of_le (by simp)).contDiffAt.smul (hw i x hx)]
   refine integral_congr_ae ?_

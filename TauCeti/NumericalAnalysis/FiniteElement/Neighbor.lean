@@ -36,11 +36,6 @@ containing the facet would both lie on the side of its hyperplane opposite to `i
 cells would meet near the facet (`Affine.Simplex.nonempty_interior_inter_of_inner_facetNormal_ne`).
 Conformity is what lets the neighbour be characterised by containment of the closed facet
 (`TauCeti.SimplicialMesh.neighbor_eq_some_iff_closedInterior_subset`).
-It also makes two cells with exactly `d` common vertices neighbours across the facet in which they
-meet (`TauCeti.SimplicialMesh.SharesFacet.exists_neighbor_eq_some`). In dimension one this applies
-to any two distinct cells with a common point
-(`TauCeti.SimplicialMesh.exists_neighbor_eq_some_of_dim_eq_one`); in higher dimensions two cells may
-meet in a face of lower dimension only.
 
 ## References
 
@@ -219,40 +214,6 @@ theorem neighbor_eq_some_iff_closedInterior_subset {i j : Fin M.numCells} {a : F
     M.neighbor i a = some j ↔
       j ≠ i ∧ ((M.cell i).faceOpposite a).closedInterior ⊆ (M.cell j).closedInterior := by
   rw [neighbor_eq_some_iff, closedInterior_faceOpposite_subset_iff]
-
-/-- Two cells that share a facet are neighbours across it, and the facet is the intersection of
-the two closed cells. -/
-theorem SharesFacet.exists_neighbor_eq_some {M : SimplicialMesh d} {i j : Fin M.numCells}
-    (h : M.SharesFacet i j) :
-    ∃ a, M.neighbor i a = some j ∧ ((M.cell i).faceOpposite a).closedInterior =
-      (M.cell i).closedInterior ∩ (M.cell j).closedInterior := by
-  classical
-  have hcard : (range (M.cell i).points ∩ range (M.cell j).points).ncard = d := by
-    rw [← M.coe_cellVertices i, ← M.coe_cellVertices j, ← Finset.coe_inter, ncard_coe_finset,
-      (M.sharesFacet_iff_card_inter i j).1 h]
-  obtain ⟨a, ha⟩ :=
-    (M.cell i).exists_range_faceOpposite_points_eq_of_ncard_eq inter_subset_left hcard
-  refine ⟨a, M.neighbor_eq_some_iff.2 ⟨h.ne.symm, ha ▸ inter_subset_right⟩, ?_⟩
-  rw [← convexHull_eq_closedInterior, ha, M.conforming]
-
-/-- In dimension one, two distinct closed cells meet only in a common vertex: a common point lies
-in a facet of the first cell across which the second one lies. -/
-theorem exists_neighbor_eq_some_of_dim_eq_one (hd : d = 1) {i j : Fin M.numCells} (hij : j ≠ i)
-    {x : EuclideanSpace ℝ (Fin d)} (hi : x ∈ (M.cell i).closedInterior)
-    (hj : x ∈ (M.cell j).closedInterior) :
-    ∃ a, M.neighbor i a = some j ∧ x ∈ ((M.cell i).faceOpposite a).closedInterior := by
-  have hx : x ∈ convexHull ℝ (range (M.cell i).points ∩ range (M.cell j).points) :=
-    M.conforming i j ▸ ⟨hi, hj⟩
-  have hpos := (ncard_pos ((finite_range (M.cell i).points).inter_of_left _)).2
-    (convexHull_nonempty_iff.1 ⟨x, hx⟩)
-  have hlt := M.ncard_range_inter_range_lt hij.symm
-  have hij' : M.SharesFacet i j := by
-    classical
-    rw [sharesFacet_iff_card_inter, ← ncard_coe_finset, Finset.coe_inter, M.coe_cellVertices,
-      M.coe_cellVertices]
-    omega
-  obtain ⟨a, ha, hfacet⟩ := hij'.exists_neighbor_eq_some
-  exact ⟨a, ha, hfacet ▸ ⟨hi, hj⟩⟩
 
 /-- The weight of the oriented facet `(i, a)`, the facet of the cell `i` opposite its vertex `a`:
 `1 / 2` on an interior facet, which is seen once from each of its two cells, and `1` on a
