@@ -8,11 +8,11 @@ module
 public import TauCeti.Geometry.Manifold.Complex.TotallyReal.ForcedDisc.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.Analysis.Complex.CauchyIntegral
+import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
 import TauCeti.Analysis.Complex.Conformal.Area
 import TauCeti.Analysis.Complex.Conformal.BlaschkeProduct
 import TauCeti.Analysis.Complex.Conformal.Moebius
 import TauCeti.Analysis.Complex.OperatorNorm
-import TauCeti.Analysis.Calculus.ContDiff.Lipschitz
 import TauCeti.Analysis.Complex.UnitDisc.TotallyRealBoundary.LocalEstimate
 import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Analysis.Normed.Operator.Holder
@@ -161,16 +161,6 @@ variable [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [F
   [TopologicalSpace H] {I' : ModelWithCorners ℝ F H} [I'.Boundaryless] [TopologicalSpace N]
   [ChartedSpace H N] {ι : N → E}
 
-omit [I'.Boundaryless] in
-/-- The tangent space of a totally real embedding into `E` is a maximal totally real subspace. -/
-private theorem IsTotallyRealEmbedding.isMaximalTotallyReal_range_mfderiv
-    (h : IsTotallyRealEmbedding I' 𝓘(ℝ, E) 2
-      (fun _ ↦ AlmostComplexStructure.ofComplexModule E) ι) (x₀ : N) :
-    IsMaximalTotallyReal ((LinearMap.lsmul ℂ E I).restrictScalars ℝ)
-      (mfderiv I' 𝓘(ℝ, E) ι x₀).range := by
-  rw [← AlmostComplexStructure.ofComplexModule_toLinearMap E]
-  exact isMaximalTotallyRealMap_iff.1 h.isMaximalTotallyRealMap x₀
-
 /-- The localized estimate holds uniformly along a compact totally real submanifold. -/
 private theorem IsTotallyRealEmbedding.hasLocalEstimate [CompactSpace N]
     (h : IsTotallyRealEmbedding I' 𝓘(ℝ, E) 2
@@ -210,7 +200,7 @@ private theorem hasLocalEstimate_singleton_zero [Nonempty N]
   obtain ⟨r, hr, hest⟩ := exists_hasLocalEstimate_of_straightening (R := {0}) hDΛ hα0 hα1
     (Φ := .refl E) (mem_univ _) contDiffAt_id contDiffAt_id (hasFDerivAt_id _)
     (.of_forall fun y hy ↦ by
-      rw [show y = 0 from hy]
+      rw [show y = 0 by simpa using hy]
       exact D.range.zero_mem)
   exact hest.mono (by simpa using hr)
 
@@ -722,7 +712,8 @@ private theorem IsDiscSolution.mono {L : ℝ≥0} {δ δ' : ℝ} {u g : ℂ → 
 private theorem IsDiscSolution.lipschitzOnWith_self {L c : ℝ≥0} {δ : ℝ} {u g : ℂ → E}
     (hu : IsDiscSolution α L δ u g) (huc : ∀ z ∈ ball (0 : ℂ) 1, ‖fderiv ℝ u z‖ ≤ c) :
     LipschitzOnWith c u (ball 0 1) :=
-  hu.contDiffOn.lipschitzOnWith_of_norm_fderiv_le isOpen_ball (convex_ball _ _) huc
+  (hu.contDiffOn.differentiableOn one_ne_zero).lipschitzOnWith_of_norm_fderiv_le isOpen_ball
+    (convex_ball _ _) huc
 
 /-- Rescaling where the derivative is almost maximal, at a point away from the circle. -/
 private theorem HasEnergyBound.lt_lintegral_of_norm_add_le {L η κ δ c d : ℝ≥0}
@@ -877,7 +868,8 @@ private theorem IsForcedDisc.isDiscSolution {ι : N → E} {G : ℂ × E → E} 
   · have h := hu.equation ⟨z, mem_unitBallOpens_iff_mem_ball.2 hz⟩
     rwa [← u.extend_apply] at h
   · have h1 : LipschitzOnWith c u.extend (ball 0 1) :=
-      hC.lipschitzOnWith_of_norm_fderiv_le isOpen_ball (convex_ball _ _) hc
+      (hC.differentiableOn one_ne_zero).lipschitzOnWith_of_norm_fderiv_le isOpen_ball
+        (convex_ball _ _) hc
     refine (hG.comp (LipschitzWith.id.lipschitzOnWith.prodMk h1) fun z hz ↦
       ⟨hz, hmem hz⟩).weaken ?_
     gcongr
