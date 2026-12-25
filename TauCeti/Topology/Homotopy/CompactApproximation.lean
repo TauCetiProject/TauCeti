@@ -79,6 +79,8 @@ of the contractible loops, and of the loops in one free homotopy class.
   a preorder, with the later index given by an inequality.
 * `CategoryTheory.Limits.Cocone.IsCoherentCompactApprox`: approximation on compact sets by
   homotopies whose traces agree, which controls base points.
+* `CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.of_exists_comp_eq`: an approximation on
+  compact sets by maps which agree strictly with the diagram is coherent.
 * `TauCeti.TopCat.isCoherentCompactApprox_of_isColimit`: a sequential colimit of `T1` spaces whose
   maps from the stages to the colimit are embeddings approximates itself coherently.
 * `TauCeti.TopCat.map_homOfLE_apply_eq_of_succ`: points carried to one another by the one-step
@@ -263,6 +265,26 @@ theorem exists_ι_app_comp_homotopic [Nonempty J] (hc : c.IsCoherentCompactAppro
   let ⟨i, _, e, G, _, _⟩ := hc.exists_homotopies j ∅ K isCompact_empty hK (mapsTo_empty _ _)
   ⟨i, e, ⟨G⟩⟩
 
+/-- **Strict approximations are coherent.** Suppose that, for compact subsets `K` of a space `F j`
+of the diagram and `K'` of the apex with `c.ι.app j` mapping `K` to `K'`, there are a morphism
+`f : j ⟶ i` and a map `e : K' → F i` such that `c.ι.app i ∘ e` is the inclusion of `K'` and
+`e ∘ c.ι.app j` is equal to `F.map f` on `K`. Then `c` approximates its apex coherently on compact
+sets, with constant homotopies. -/
+theorem of_exists_comp_eq
+    (h : ∀ (j : J) (K : Set (F.obj j)) (K' : Set c.pt), IsCompact K → IsCompact K' →
+      ∀ hKK' : MapsTo (c.ι.app j) K K', ∃ (i : J) (f : j ⟶ i) (e : C(K', F.obj i)),
+        (c.ι.app i).hom.comp e = ContinuousMap.subtypeVal K' ∧
+          e.comp ⟨hKK'.restrict, (c.ι.app j).hom.continuous.restrict hKK'⟩ =
+            (F.map f).hom.comp (ContinuousMap.subtypeVal K)) :
+    c.IsCoherentCompactApprox := by
+  refine ⟨fun j K K' hK hK' hKK' ↦ ?_⟩
+  obtain ⟨i, f, e, he, hH⟩ := h j K K' hK hK' hKK'
+  refine ⟨i, f, e, (ContinuousMap.Homotopy.refl _).cast rfl he,
+    (ContinuousMap.Homotopy.refl _).cast rfl hH, fun x ↦ ?_⟩
+  -- Both homotopies are constant, so both traces are the constant path at
+  -- `c.ι.app i (e (c.ι.app j x))`, and they are equal by definition.
+  exact Path.Homotopic.refl _
+
 end IsCoherentCompactApprox
 
 end CategoryTheory.Limits.Cocone
@@ -292,7 +314,7 @@ compact subset of the colimit lies in the image of a single stage, and is read b
 the embedding from that stage. -/
 theorem isCoherentCompactApprox_of_isColimit [∀ n, T1Space (F.obj n)] (hc : IsColimit c)
     (hι : ∀ n, IsEmbedding (c.ι.app n)) : c.IsCoherentCompactApprox := by
-  refine ⟨fun j K K' _ hK' hKK' ↦ ?_⟩
+  refine .of_exists_comp_eq fun j K K' _ hK' hKK' ↦ ?_
   -- The inclusion of `K'` lifts to a stage `i`; pushed on to a stage `m` after `j`, this lift is
   -- `e`, with `c.ι.app m ∘ e` the inclusion of `K'`.
   have := isCompact_iff_compactSpace.1 hK'
@@ -300,17 +322,9 @@ theorem isCoherentCompactApprox_of_isColimit [∀ n, T1Space (F.obj n)] (hc : Is
   let e : C(K', F.obj (max i j)) := (F.map (homOfLE (le_max_left i j))).hom.comp g
   have he : (c.ι.app (max i j)).hom.comp e = ContinuousMap.subtypeVal K' := by
     rw [← hg, ← ContinuousMap.comp_assoc, ← TopCat.hom_comp, c.w]
-  let f : j ⟶ max i j := homOfLE (le_max_right i j)
   -- On `K`, reading back in `F m` is the map of the diagram, by injectivity of `c.ι.app m`.
-  have hH : e.comp ⟨hKK'.restrict, (c.ι.app j).hom.continuous.restrict hKK'⟩ =
-      (F.map f).hom.comp (ContinuousMap.subtypeVal K) :=
-    ContinuousMap.ext fun x ↦ (hι _).injective <|
-      (ContinuousMap.congr_fun he _).trans (ConcreteCategory.congr_hom (c.w f) x.val).symm
-  refine ⟨max i j, f, _, (ContinuousMap.Homotopy.refl _).cast rfl he,
-    (ContinuousMap.Homotopy.refl _).cast rfl hH, fun x ↦ ?_⟩
-  -- Both homotopies are constant, so both traces are the constant path at
-  -- `c.ι.app m (e (c.ι.app j x))`, and they are equal by definition.
-  exact Path.Homotopic.refl _
+  exact ⟨max i j, homOfLE (le_max_right i j), e, he, ContinuousMap.ext fun x ↦ (hι _).injective <|
+    (ContinuousMap.congr_fun he _).trans (ConcreteCategory.congr_hom (c.w _) x.val).symm⟩
 
 end TauCeti.TopCat
 

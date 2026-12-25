@@ -15,9 +15,9 @@ public import Mathlib.CategoryTheory.Monoidal.Linear
 
 For the pointwise monoidal structure on a functor category `J ⥤ C`, colimits of shape `K` are
 computed pointwise when `C` has them, so tensoring with a functor `F` preserves them as soon as
-tensoring with each value `F.obj j` does in `C`. This is how colimit preservation passes from a
-monoidal category to its simplicial objects with the degreewise tensor product. The proofs adapt
-that of the corresponding instance for cartesian monoidal `C` in
+tensoring with each value `F.obj j` does in `C`, and likewise for limits. This is how colimit
+preservation passes from a monoidal category to its simplicial objects with the degreewise tensor
+product. The proofs adapt that of the corresponding instance for cartesian monoidal `C` in
 `Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory` to arbitrary monoidal `C`.
 
 The pointwise tensor product is additive or linear in both variables whenever the tensor
@@ -50,6 +50,26 @@ instance preservesColimitsOfShape_functor_tensorRight (F : J ⥤ C)
     PreservesColimitsOfShape K (tensorRight F) :=
   preservesColimitsOfShape_of_evaluation _ _ fun j ↦
     preservesColimitsOfShape_of_natIso
+      (NatIso.ofComponents (fun _ ↦ Iso.refl _) : (evaluation J C).obj j ⋙ tensorRight (F.obj j) ≅
+        tensorRight F ⋙ (evaluation J C).obj j)
+
+/-- For the pointwise tensor product on `J ⥤ C`, tensoring on the left with `F` preserves
+limits of shape `K` when tensoring on the left with each `F.obj j` does. -/
+instance preservesLimitsOfShape_functor_tensorLeft [HasLimitsOfShape K C] (F : J ⥤ C)
+    [∀ j, PreservesLimitsOfShape K (tensorLeft (F.obj j))] :
+    PreservesLimitsOfShape K (tensorLeft F) :=
+  preservesLimitsOfShape_of_evaluation _ _ fun j ↦
+    preservesLimitsOfShape_of_natIso
+      (NatIso.ofComponents (fun _ ↦ Iso.refl _) : (evaluation J C).obj j ⋙ tensorLeft (F.obj j) ≅
+        tensorLeft F ⋙ (evaluation J C).obj j)
+
+/-- For the pointwise tensor product on `J ⥤ C`, tensoring on the right with `F` preserves
+limits of shape `K` when tensoring on the right with each `F.obj j` does. -/
+instance preservesLimitsOfShape_functor_tensorRight [HasLimitsOfShape K C] (F : J ⥤ C)
+    [∀ j, PreservesLimitsOfShape K (tensorRight (F.obj j))] :
+    PreservesLimitsOfShape K (tensorRight F) :=
+  preservesLimitsOfShape_of_evaluation _ _ fun j ↦
+    preservesLimitsOfShape_of_natIso
       (NatIso.ofComponents (fun _ ↦ Iso.refl _) : (evaluation J C).obj j ⋙ tensorRight (F.obj j) ≅
         tensorRight F ⋙ (evaluation J C).obj j)
 

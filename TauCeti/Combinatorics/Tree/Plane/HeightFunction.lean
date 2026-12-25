@@ -280,6 +280,13 @@ theorem heights_getD_eq (f : PlaneForest α) {n : ℕ} (hn : n < f.size) :
         getD_heights_node_cons_succ]
       simp only [forall_neg_lt_lukasiewiczPath_degrees_append_iff]
 
+/-- The heights read on a sequence of numbers of children, for the depth-first word of a forest,
+are the terms of the height function of the forest. -/
+theorem forestHeight_degrees (f : PlaneForest α) {n : ℕ} (hn : n < f.size) :
+    forestHeight (fun j ↦ (degrees f).getD j 0) n = (heights f).getD n 0 := by
+  rw [heights_getD_eq f hn, forestHeight_eq_card_filter_lukasiewiczPath
+    (fun _ _ ↦ rfl) (by simpa using hn.le)]
+
 end PlaneForest
 
 /-- **The height function of a tree from its Łukasiewicz path** (Le Gall, Proposition 1.2): for
@@ -289,6 +296,12 @@ theorem PlaneTree.heights_getD_eq (t : PlaneTree α) {n : ℕ} (hn : n < t.size)
     t.heights.getD n 0 = {j ∈ Finset.range n | ∀ l ∈ Finset.Icc j n,
       t.degrees.lukasiewiczPath j ≤ t.degrees.lukasiewiczPath l}.card := by
   simpa using PlaneForest.heights_getD_eq [t] (by simpa using hn)
+
+/-- The heights read on a sequence of numbers of children, for the depth-first word of a tree, are
+the terms of the height function of the tree. -/
+theorem PlaneTree.forestHeight_degrees (t : PlaneTree α) {n : ℕ} (hn : n < t.size) :
+    forestHeight (fun j ↦ t.degrees.getD j 0) n = t.heights.getD n 0 := by
+  simpa using PlaneForest.forestHeight_degrees [t] (by simpa using hn)
 
 /-! ### Coding by the height function -/
 
@@ -340,14 +353,9 @@ theorem PlaneForest.isChain_heights (f : PlaneForest α) :
     (PlaneForest.heights f).IsChain (fun a b ↦ b ≤ a + 1) := by
   rw [List.isChain_iff_getElem]
   intro k hk
-  have hk' : k < f.size := by simpa using Nat.lt_of_succ_lt hk
-  have hksucc : k + 1 < f.size := by simpa using hk
-  have hheight (n : ℕ) (hn : n < f.size) :
-      (heights f).getD n 0 = forestHeight (fun j ↦ (degrees f).getD j 0) n := by
-    rw [heights_getD_eq f hn, forestHeight_eq_card_filter_lukasiewiczPath
-      (fun _ _ ↦ rfl) (by simpa using hn.le)]
   rw [← List.getD_eq_getElem _ _ hk, ← List.getD_eq_getElem _ _ (Nat.lt_of_succ_lt hk),
-    hheight (k + 1) hksucc, hheight k hk']
+    ← forestHeight_degrees f (by simpa using hk),
+    ← forestHeight_degrees f (by simpa using Nat.lt_of_succ_lt hk)]
   exact forestHeight_succ_le _ k
 
 /-- Consecutive depths in a tree's depth-first order rise by at most one. -/

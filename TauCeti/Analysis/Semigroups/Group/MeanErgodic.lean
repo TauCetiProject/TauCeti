@@ -43,6 +43,9 @@ the shift invariance of the time averages.
   constant when `g` is a fixed vector.
 * `TauCeti.Semigroups.StronglyContinuousGroup.IsUnitary.tendsto_twistedAverage_starProjection`:
   twisted continuous-time mean ergodic projection onto `eigenspace`.
+* `TauCeti.Semigroups.StronglyContinuousGroup.IsUnitary.exists_eq_smul_of_mem_eigenspace`: if every
+  vector orthogonal to a fixed vector `e` is orthogonal to the common eigenspace at `ω`, then every
+  element of that eigenspace is a multiple of `e`.
 
 ## References
 
@@ -277,6 +280,32 @@ theorem tendsto_twistedAverage_starProjection [CompleteSpace H] (hU : U.IsUnitar
   rw [phaseShift_apply_apply]
   congr 2
   ring
+
+/-- If a unitary group `U` fixes `e`, and every vector orthogonal to `e` is orthogonal to the
+common eigenspace of `U` at `ω`, then every element of that eigenspace is a multiple of `e`. -/
+theorem exists_eq_smul_of_mem_eigenspace (hU : U.IsUnitary) {e : H} (he : ∀ t, U t e = e) {ω : ℝ}
+    (h : ∀ v : H, ⟪e, v⟫_ℂ = 0 → v ∈ (U.eigenspace hU.isComplexLinear ω)ᗮ) {u : H}
+    (hu : u ∈ U.eigenspace hU.isComplexLinear ω) : ∃ c : ℂ, u = c • e := by
+  have hu' := (U.mem_eigenspace_iff hU.isComplexLinear ω u).1 hu
+  -- A vector of an eigenspace that is orthogonal to `e` is orthogonal to itself.
+  have hself {v : H} (hv : v ∈ U.eigenspace hU.isComplexLinear ω) (hev : ⟪e, v⟫_ℂ = 0) : v = 0 :=
+    inner_self_eq_zero.1 (Submodule.inner_right_of_mem_orthogonal (𝕜 := ℂ) hv (h v hev))
+  rcases eq_or_ne ω 0 with rfl | hω
+  · -- For `ω = 0` subtract from `u` its component along `e`.
+    refine ⟨⟪e, u⟫_ℂ / ⟪e, e⟫_ℂ, sub_eq_zero.1 (hself ?_ ?_)⟩
+    · refine (U.mem_eigenspace_iff hU.isComplexLinear 0 _).2 fun t ↦ ?_
+      rw [map_sub, hU.map_smul, he, hu' t]
+      simp
+    · rw [inner_sub_right, inner_smul_right, div_mul_cancel_of_imp fun h0 ↦ ?_, sub_self]
+      rw [inner_self_eq_zero.1 h0, inner_zero_left]
+  · -- At the time `π / ω` the group acts on `u` by `-1`, and it fixes `e`.
+    refine ⟨0, (hself hu ?_).trans (zero_smul ℂ e).symm⟩
+    have hneg : U (Real.pi / ω) u = -u := by
+      rw [hu', show (ω * (Real.pi / ω : ℝ) * Complex.I : ℂ) = Real.pi * Complex.I by
+        push_cast; field_simp [Complex.ofReal_ne_zero.2 hω], Complex.exp_pi_mul_I, neg_one_smul]
+    have hinv := hU.inner_map_map (Real.pi / ω) e u
+    rw [he, hneg, inner_neg_right] at hinv
+    linear_combination (-1 / 2 : ℂ) * hinv
 
 end IsUnitary
 

@@ -11,7 +11,8 @@ import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Dynamics.TopologicalEntropy.LinearBowenVolume
 import TauCeti.LinearAlgebra.Charpoly.Roots
-import TauCeti.LinearAlgebra.Charpoly.SpectralSplit
+import TauCeti.LinearAlgebra.Charpoly.Spectral.Split
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 
 /-!
 # The spectral entropy bound for toral endomorphisms
@@ -55,8 +56,7 @@ theorem coverEntropy_toralEndomorphism_le_sum_log_norm_aroots (A : Matrix ι ι 
       (((A.charpoly.aroots ℂ).filter fun z ↦ 1 < ‖z‖).map fun z ↦ Real.log ‖z‖).sum := by
   set f : Module.End ℝ (ι → ℝ) := (A.map (Int.castRingHom ℝ)).mulVecLin with hf
   have hroots : f.charpoly.aroots ℂ = A.charpoly.aroots ℂ := by
-    rw [hf, Matrix.charpoly_mulVecLin, Matrix.charpoly_map, ← algebraMap_int_eq,
-      Polynomial.aroots_map]
+    rw [hf, Matrix.charpoly_mulVecLin, Int.coe_castRingHom, Matrix.aroots_charpoly_map_intCast]
   obtain ⟨S, I, hSI, hS, hI, hstable, hexp⟩ := f.exists_isCompl_restrict_aroots_norm_le_one
   set d := LinearMap.det (f.restrict hI)
   -- The determinant of the expanding block is the product of the expanding roots.

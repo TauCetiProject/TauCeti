@@ -98,13 +98,9 @@ private theorem exists_openPartialHomeomorph_source_eq_ball {ψ : ℂ → ℂ}
       fun z hz ↦ by
         rw [← NNReal.coe_le_coe, coe_nnNorm, ContinuousLinearEquiv.coe_refl]
         simpa using hψ' z (hsub hz)
-  have hc : Subsingleton ℂ ∨ (1 / 2 : ℝ≥0) <
-      ‖((ContinuousLinearEquiv.refl ℝ ℂ).symm : ℂ →L[ℝ] ℂ)‖₊⁻¹ := by
-    right
-    rw [ContinuousLinearEquiv.refl_symm, ContinuousLinearEquiv.coe_refl,
-      ContinuousLinearMap.nnNorm_id, inv_one]
-    norm_num
-  exact ⟨hA.toOpenPartialHomeomorph ψ (ball 0 1) hc isOpen_ball, rfl, rfl⟩
+  exact ⟨hA.toOpenPartialHomeomorph ψ (ball 0 1)
+    (subsingleton_or_lt_inv_nnNorm_refl_symm (by norm_num)) isOpen_ball,
+    rfl, rfl⟩
 
 /-- **Normalizing converging coefficients.** Let `μ_m → μ` uniformly on `ball c ρ`, with the `μ_m`
 eventually `α`-Hölder there with one constant, and let `‖a‖ < 1` for `a = μ c`. Then on a smaller

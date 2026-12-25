@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.ExteriorPower.BaseChange
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Pullback.Stalk
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Affine
+public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 
 /-!
@@ -16,7 +17,8 @@ public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 For a morphism of schemes `f : X ⟶ Y`, `Scheme.Modules.pullbackExteriorPowerComparison f n` is the
 canonical natural map `f^* (⋀ⁿ M) ⟶ ⋀ⁿ (f^* M)`, the scheme case of
 `SheafOfModules.pullbackExteriorPowerComparison`. It is characterized by its transpose
-under the pullback--pushforward adjunction and is an isomorphism at every module in every degree.
+under the pullback--pushforward adjunction and is an isomorphism at every module in every degree
+(`Scheme.Modules.pullbackExteriorPowerIso`).
 In degree one it is the identity under the degree-one identifications, and in degree zero it is
 the identification `f^* 𝒪_Y ≅ 𝒪_X` of `SheafOfModules.pullbackObjUnitToUnit`.
 
@@ -150,6 +152,22 @@ an isomorphism. -/
 instance isIso_pullbackExteriorPowerComparison_app (n : ℕ) (M : Y.Modules) :
     IsIso ((pullbackExteriorPowerComparison f n).app M) :=
   NatIso.isIso_app_of_isIso (pullbackExteriorPowerComparison f n) M
+
+/-- The canonical isomorphism `f^* (⋀ⁿ M) ≅ ⋀ⁿ (f^* M)` of `𝒪_X`-modules, the component at `M` of
+`pullbackExteriorPowerComparison`. The component itself has as source and target the values of the
+composite functors `SheafOfModules.exteriorPower Y.sheaf n ⋙ pullback f` and
+`pullback f ⋙ SheafOfModules.exteriorPower X.sheaf n`, on which instance search does not find
+quasicoherence; this isomorphism is stated between the values of `pullback f` and `exteriorPower n`
+in turn. -/
+def pullbackExteriorPowerIso (n : ℕ) (M : Y.Modules) :
+    (pullback f).obj ((exteriorPower n).obj M) ≅ (exteriorPower n).obj ((pullback f).obj M) :=
+  @asIso _ _ _ _ ((pullbackExteriorPowerComparison f n).app M)
+    (isIso_pullbackExteriorPowerComparison_app f n M)
+
+@[simp]
+theorem pullbackExteriorPowerIso_hom (n : ℕ) (M : Y.Modules) :
+    (M.pullbackExteriorPowerIso f n).hom = (pullbackExteriorPowerComparison f n).app M :=
+  (rfl)
 
 /-- The mate of the scheme comparison under the pullback--pushforward adjunction is the
 pushforward comparison along `f.toRingCatSheafHom`. -/

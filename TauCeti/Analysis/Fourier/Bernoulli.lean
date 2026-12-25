@@ -13,11 +13,14 @@ import TauCeti.Analysis.SpecialFunctions.Complex.Log.UnitCircle
 
 * `TauCeti.tendsto_sum_Icc_sin_div_neg_bernoulliFun_one_fract` identifies the limit of
   the ordered sine sums as `-B₁({x})` off the integers.
+* `TauCeti.inv_intCast_eq_integral_bernoulliFun_one_mul_exp` identifies the Fourier coefficients
+  of `B₁`: `m⁻¹ = 2πi ∫₀¹ B₁(α) e^{2πimα} dα` for every integer `m`, including `m = 0`, where both
+  sides vanish.
 -/
 
 public section
 
-open scoped Topology
+open scoped Topology Real
 
 namespace TauCeti
 
@@ -48,5 +51,19 @@ theorem tendsto_sum_Icc_sin_div_neg_bernoulliFun_one_fract {x : ℝ}
     ring
   refine (h.congr fun N ↦ ?_).trans_eq (congrArg nhds hlimit)
   simp only [Finset.sum_div, div_div, hsin]
+
+/-- The reciprocal of an integer is `2πi` times the Fourier coefficient of the first Bernoulli
+function against `e^{2πimα}`, with the convention `0⁻¹ = 0`. -/
+theorem inv_intCast_eq_integral_bernoulliFun_one_mul_exp (m : ℤ) :
+    (m : ℂ)⁻¹ = 2 * π * Complex.I *
+      ∫ α in (0 : ℝ)..1, (bernoulliFun 1 α : ℂ) * Complex.exp (2 * π * Complex.I * m * α) := by
+  have h := bernoulliFourierCoeff_eq one_ne_zero (-m)
+  rw [bernoulliFourierCoeff, AddCircle.fourierCoeffOn_eq_integral] at h
+  simp only [neg_neg, AddCircle.fourier_coe_apply, sub_zero, div_one, one_smul, smul_eq_mul,
+    Nat.factorial_one, Nat.cast_one, pow_one, Int.cast_neg, Complex.ofReal_one] at h
+  simp_rw [mul_comm (bernoulliFun 1 _ : ℂ), h]
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp
+  · field_simp
 
 end TauCeti

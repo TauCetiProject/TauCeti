@@ -23,6 +23,8 @@ exactly when its members cover every point.
   every point lies in one of its members.
 * `TopologicalSpace.IsOpenCover.inf`: the pairwise intersections `u i ⊓ v k` of the members of two
   open covers form an open cover.
+* `TopologicalSpace.IsOpenCover.exists_finset_prod_subset`: an open cover of a product of two
+  compact spaces is refined by the rectangles `u ×ˢ v` of two finite open covers of the factors.
 -/
 
 public section
@@ -42,6 +44,47 @@ theorem inf (hu : IsOpenCover u) (hv : IsOpenCover v) :
     have ⟨i, hi⟩ := hu.exists_mem x
     have ⟨k, hk⟩ := hv.exists_mem x
     ⟨(i, k), hi, hk⟩
+
+/-- **Rectangular refinements of covers of a product of compact spaces.** For compact `X` and `Y`,
+every open cover `w` of `X × Y` is refined by rectangles: there are finite open covers `U` of `X`
+and `V` of `Y` such that every rectangle `u ×ˢ v` with `u ∈ U` and `v ∈ V` lies in a member of `w`.
+No separation axiom is needed. -/
+theorem exists_finset_prod_subset {Y : Type*} [TopologicalSpace Y] [CompactSpace X]
+    [CompactSpace Y] {w : ι → Opens (X × Y)} (hw : IsOpenCover w) :
+    ∃ (U : Finset (Opens X)) (V : Finset (Opens Y)), IsOpenCover ((↑) : U → Opens X) ∧
+      IsOpenCover ((↑) : V → Opens Y) ∧
+        ∀ u ∈ U, ∀ v ∈ V, ∃ i, (u : Set X) ×ˢ (v : Set Y) ⊆ w i := by
+  classical
+  -- around each point `(x, y)` a box `A x y ×ˢ B x y` lies in a member `w (k x y)`
+  have box (x : X) (y : Y) : ∃ (A : Opens X) (B : Opens Y) (i : ι),
+      x ∈ A ∧ y ∈ B ∧ (A : Set X) ×ˢ (B : Set Y) ⊆ w i := by
+    obtain ⟨i, hi⟩ := hw.exists_mem (x, y)
+    obtain ⟨A, B, hA, hB, hxA, hyB, hAB⟩ := isOpen_prod_iff.1 (w i).isOpen x y hi
+    exact ⟨⟨A, hA⟩, ⟨B, hB⟩, i, hxA, hyB, hAB⟩
+  choose A B k hxA hyB hAB using box
+  -- for each `x`, the `B x y` with `y` in a finite set `t x` cover `Y`, and the intersection
+  -- `A' x` of the corresponding `A x y` is an open neighbourhood of `x`
+  choose t ht using fun x ↦
+    (of_forall_exists_mem fun y ↦ ⟨y, hyB x y⟩ : IsOpenCover (B x)).exists_finite_of_compactSpace
+  let A' (x : X) : Opens X :=
+    ⟨⋂ y ∈ t x, A x y, isOpen_biInter_finset fun y _ ↦ (A x y).isOpen⟩
+  have hxA' (x : X) : x ∈ A' x := Set.mem_iInter₂.2 fun y _ ↦ hxA x y
+  -- finitely many `A' x`, for `x ∈ s`, cover `X`
+  obtain ⟨s, hs⟩ :=
+    (of_forall_exists_mem fun x ↦ ⟨x, hxA' x⟩ : IsOpenCover A').exists_finite_of_compactSpace
+  -- the intersections `⋂_{x ∈ s} B x (c x)`, over the choices `c x ∈ t x`, cover `Y`
+  let V (c : ∀ x : s, t x) : Opens Y :=
+    ⟨⋂ x : s, B x (c x), isOpen_iInter_of_finite fun x ↦ (B x (c x)).isOpen⟩
+  refine ⟨s.image A', Finset.univ.image V, of_forall_exists_mem fun x ↦ ?_,
+    of_forall_exists_mem fun y ↦ ?_, ?_⟩
+  · obtain ⟨x', hx'⟩ := hs.exists_mem x
+    exact ⟨⟨A' x', Finset.mem_image_of_mem _ x'.property⟩, hx'⟩
+  · choose c hc using fun x : s ↦ (ht x).exists_mem y
+    exact ⟨⟨V c, Finset.mem_image_of_mem _ (Finset.mem_univ c)⟩, Set.mem_iInter.2 hc⟩
+  · simp only [Finset.mem_image, Finset.mem_univ, true_and, forall_exists_index, and_imp]
+    rintro _ x hx rfl _ c rfl
+    exact ⟨k x (c ⟨x, hx⟩), (Set.prod_mono (Set.biInter_subset_of_mem (c ⟨x, hx⟩).property)
+      (Set.iInter_subset _ ⟨x, hx⟩)).trans (hAB _ _)⟩
 
 end TopologicalSpace.IsOpenCover
 

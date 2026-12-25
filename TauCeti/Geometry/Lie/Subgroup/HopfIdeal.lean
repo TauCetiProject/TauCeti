@@ -145,7 +145,7 @@ theorem linearLieSubalgebra_hopfIdealPointsSubgroup :
       (I.lieSubalgebra (B := ℝ)).map (tangentLieEquivMatrix (R := ℝ) n).toLieHom := by
   ext X
   obtain ⟨d, rfl⟩ := (tangentLieEquivMatrix (R := ℝ) n).surjective X
-  rw [Subgroup.mem_linearLieSubalgebra_iff (isClosed_hopfIdealPointsSubgroup n I),
+  rw [Subgroup.mem_linearLieSubalgebra_iff,
     LieSubalgebra.mem_map]
   simp only [LieEquiv.coe_toLieHom, EmbeddingLike.apply_eq_iff_eq, exists_eq_right]
   rw [tangentLieEquivMatrix_apply, Subgroup.mem_linearLieAlgebra_iff]

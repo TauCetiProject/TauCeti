@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Huber.ModuleTopology.Pair
 public import TauCeti.RingTheory.Huber.TensorProduct.Finite.Algebra
 public import TauCeti.RingTheory.Huber.TensorProduct.Pair
+import TauCeti.RingTheory.Huber.TensorProduct.Finite.Pushout
 import Mathlib.RingTheory.TensorProduct.Finite
 
 /-!
@@ -138,13 +139,9 @@ theorem map_plus_baseChangeEquiv {A C B : Type*} [CommRing A] [CommRing C] [Comm
   let hforward := Pair.finiteAlgebra.lift hleft
     (by simp [hleft, CompletedTensor.algebraMap_leftAlgebra])
     (CompletedTensor.baseChangeEquiv A C B h).toAlgHom
-  let hright := Pair.finiteAlgebra.lift
-    ((Pair.finiteAlgebra.algebraHom T (C ⊗[A] B)).comp f)
-    (by ext a; simp [hf, IsScalarTower.algebraMap_apply A C (C ⊗[A] B)])
-    (includeRight : B →ₐ[A] C ⊗[A] B)
   let hback := Pair.completedTensor.lift (A := A)
-    (Pair.finiteAlgebra.algebraHom T (C ⊗[A] B)) hright
-    (by ext a; simp [hright])
+    (Pair.finiteAlgebra.algebraHom T (C ⊗[A] B)) (Pair.finiteAlgebra.includeRight f hf)
+    (by ext a; simp)
   apply le_antisymm
   · rintro _ ⟨x, hx, rfl⟩
     simpa [hforward] using hforward.map_mem_plus x hx
@@ -159,7 +156,7 @@ theorem map_plus_baseChangeEquiv {A C B : Type*} [CommRing A] [CommRing C] [Comm
       · ext c
         simp [hback]
       · ext b
-        simp [hback, hright]
+        simp [hback]
     have hx' : (CompletedTensor.baseChangeEquiv A C B h).symm x = hback.toRingHom x :=
       (RingHom.congr_fun hmap x).symm
     rw [hx']

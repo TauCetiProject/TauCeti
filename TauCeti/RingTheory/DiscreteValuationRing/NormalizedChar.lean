@@ -37,6 +37,9 @@ characters `ν` for `ϖ` and `ν'` for `v ϖ`, with `v` a unit, satisfy `ν x = 
 * `IsDiscreteValuationRing.normalizedChar_unit_mul_pow`: `ν (u ϖ ^ e) = ν₀ u`.
 * `IsDiscreteValuationRing.eq_normalizedChar_iff`: the normalized character is the unique
   multiplicative extension of `ν₀` with `ν ϖ = 1`.
+* `IsDiscreteValuationRing.isUnit_normalizedChar`: `ν x` is a unit for `x ≠ 0`.
+* `IsDiscreteValuationRing.comp_normalizedChar`: normalization commutes with composition with a
+  homomorphism `M →*₀ N`.
 * `IsDiscreteValuationRing.map_eq_pow_mul_normalizedChar`: `χ x = χ(ϖ) ^ ord x · ν(x)` for the
   normalized character `ν` of the restriction of `χ` to the units.
 
@@ -130,7 +133,19 @@ theorem eq_normalizedChar_iff {f : O →*₀ M} :
 /-- The normalized character of the trivial character is `1` away from `0`. -/
 theorem normalizedChar_one_apply {x : O} (hx : x ≠ 0) : normalizedChar hϖ (1 : Oˣ →* M) x = 1 := by
   obtain ⟨e, u, rfl⟩ := eq_unit_mul_pow_irreducible hx hϖ
-  rw [normalizedChar_unit_mul_pow, MonoidHom.one_apply]
+  rw [normalizedChar_unit_mul_pow, one_apply]
+
+/-- The normalized character takes unit values away from `0`. -/
+theorem isUnit_normalizedChar {x : O} (hx : x ≠ 0) : IsUnit (normalizedChar hϖ ν₀ x) := by
+  obtain ⟨e, u, rfl⟩ := eq_unit_mul_pow_irreducible hx hϖ
+  rw [normalizedChar_unit_mul_pow]
+  exact (Group.isUnit u).map ν₀
+
+/-- Composing a normalized character with a homomorphism `f : M →*₀ N` gives the normalized
+character of the composite of `ν₀` with `f`. -/
+theorem comp_normalizedChar {N : Type*} [MonoidWithZero N] (f : M →*₀ N) :
+    f.comp (normalizedChar hϖ ν₀) = normalizedChar hϖ ((f : M →* N).comp ν₀) :=
+  (eq_normalizedChar_iff hϖ _).mpr ⟨by simp, fun u ↦ by simp⟩
 
 end MonoidWithZero
 
