@@ -172,7 +172,7 @@ open MonoidalCategory TensorProduct
 
 universe u
 
-variable {k G : Type u} [CommRing k] [Group G]
+variable {k : Type u} {G : Type*} [CommRing k] [Monoid G]
 
 /-- The projection `k[X] ⊗ A ⟶ A`, `[x] ⊗ a ↦ a`: the permutation augmentation tensored with a
 representation `A`. -/

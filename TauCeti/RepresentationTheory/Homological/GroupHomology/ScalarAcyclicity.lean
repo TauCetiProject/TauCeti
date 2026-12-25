@@ -329,8 +329,8 @@ theorem isZero_groupHomology_mulAutRepresentation [HasUnitSubsetSums R]
   exact (IsZero.iff_id_eq_zero _).2 h.symm
 
 /-- **Scalar acyclicity for the group of units.** For a module `U` over a commutative semiring `R`
-with unit subset sums, `Hᵢ(Rˣ, Hⱼ(U, V)) = 0` for every `j > 0` and every `i`, where `Rˣ` acts on `U` by
-scalar multiplication. -/
+with unit subset sums, `Hᵢ(Rˣ, Hⱼ(U, V)) = 0` for every `j > 0` and every `i`, where `Rˣ` acts on
+`U` by scalar multiplication. -/
 theorem isZero_groupHomology_mulAutRepresentation_units {R : Type u} [CommSemiring R] [Module R U]
     [HasUnitSubsetSums R] (V : Type u) [AddCommGroup V] [Module k V] (i j : ℕ) :
     IsZero (groupHomology (Rep.of (mulAutRepresentation k

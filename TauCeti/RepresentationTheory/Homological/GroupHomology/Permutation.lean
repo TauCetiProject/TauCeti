@@ -160,8 +160,10 @@ theorem map_stabilizerSingleTensorHom_comp_map_permutationAugmentationTensor (x 
       map (stabilizer G x).subtype (𝟙 (res (stabilizer G x).subtype M)) n := by
   rw [← map_comp]
   refine map_congr rfl (LinearMap.ext fun m ↦ ?_) n
-  have h : (permutationAugmentationTensor X M).hom (MonoidAlgebra.single x (1 : k) ⊗ₜ[k] m) = m := by
-    simp
+  have h : (permutationAugmentationTensor X M).hom (MonoidAlgebra.single x (1 : k) ⊗ₜ[k] m) =
+      m := by simp
+  -- In the goal the projection is coerced through `Rep.res`, where the lemma does not fire. It is
+  -- excluded so that `simp` brings `h` to the same form instead of closing it.
   simpa [-permutationAugmentationTensor_hom_tmul] using h
 
 /-- The unit `k ⟶ Res Ind k` of induction from the stabilizer of `x`, followed by
