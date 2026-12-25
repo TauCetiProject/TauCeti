@@ -204,17 +204,6 @@ private theorem mk_fCofactor_of_eq [W.toAffine.IsCharNeTwoNF] (p : W.toAffine.f.
     WeierstrassCurve.map_a₄, AdjoinRoot.algebraMap_eq]
   ring
 
-/-- At a root `x` of the `2`-division cubic with `x ≠ θ` in the factor field, the cofactor
-`f / (X - x)` vanishes there. -/
-private theorem mk_fCofactor_of_ne (p : W.toAffine.f.Factors) {x : K}
-    (hx : W.toAffine.f.eval x = 0) (hxe : ι p x ≠ θ p) :
-    AdjoinRoot.mk (p : K[X]) (W.toAffine.fCofactor x) = 0 := by
-  have hprod : AdjoinRoot.mk (p : K[X]) (W.toAffine.fCofactor x * (X - C x)) = 0 := by
-    rw [← W.toAffine.f_eq_mul_of_eval_eq_zero hx]
-    exact AdjoinRoot.mk_eq_zero.mpr p.dvd
-  rw [map_mul, map_sub, AdjoinRoot.mk_X, AdjoinRoot.mk_C, ← AdjoinRoot.algebraMap_eq] at hprod
-  exact (mul_eq_zero.mp hprod).resolve_right (sub_ne_zero.mpr hxe.symm)
-
 /-- A non-root `x` of the `2`-division cubic is distinct from `θ` in the factor field. -/
 private theorem ne_root_of_eval_f_ne_zero (p : W.toAffine.f.Factors) {x : K}
     (hx : W.toAffine.f.eval x ≠ 0) : ι p x ≠ θ p := by
@@ -254,7 +243,7 @@ private theorem explicitFactor_eq_twoDescentUnit (p : W.toAffine.f.Factors)
         · rw [WeierstrassCurve.coe_twoDescentUnit_some_of_eq _ _ _ _ hxe,
             mk_fCofactor_of_eq W p hxe, hxe, sub_self, zero_add]
         · rw [WeierstrassCurve.coe_twoDescentUnit_some_of_ne _ _ _ _ hxe,
-            mk_fCofactor_of_ne W p hx hxe, add_zero]
+            W.toAffine.mk_fCofactor_of_ne p.dvd hx hxe, add_zero]
       · rw [W.toAffine.μX_of_eval_f_ne_zero hx, AdjoinRoot.modPowEquivPiFactors_unit]
         refine congrArg QuotientGroup.mk (Units.ext ?_)
         simp only [IsUnit.unit_spec]

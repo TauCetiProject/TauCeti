@@ -31,11 +31,11 @@ square classes of the field `F[X] ⧸ (p)`, of order `2 ^ (rₚ + 1) * #Clₚ[2]
 and `Clₚ` the class group of its ring of integers. This turns the arithmetic of the cubic field
 into a numerical bound on the rank of `W(F)`.
 
-The finiteness argument is short. At a finite place `v` at which `a₂`, `a₄` and `a₆` are integral
-and the discriminant `disc f` of the cubic has valuation at most `1`, the local descent image over
-the completion `F_v` consists of unramified classes (`range_μ_le_selmerGroupA_empty`, which is Step
-6 in the form `range_μ_le_selmerGroupA_of_exp_neg_one_le` applied over `F_v`), so a Selmer class
-localizes to an unramified class there. By the semilocal comparison
+The finiteness argument is short. At a finite place `v` at which `a₂`, `a₄` and the discriminant
+`disc f` of the cubic are integral and `disc f` vanishes to order at most `1`, the local descent
+image over the completion `F_v` consists of unramified classes (`range_μ_le_selmerGroupA_empty`,
+which is Step 6 in the form `range_μ_le_selmerGroupA_of_exp_neg_one_le` applied over `F_v`), so a
+Selmer class localizes to an unramified class there. By the semilocal comparison
 (`mem_selmerGroupA_of_forall_localRes`) a Selmer class is then `S`-unramified globally, for any set
 `S` of places outside which these conditions hold. The bad primes of `W` over `𝓞 F` form such a set,
 so the `2`-Selmer group lies in `A(S, 2)` for that finite `S`, and `A(S, 2)` is finite by the class
@@ -50,8 +50,8 @@ vanishes to order exactly `1`, and the resulting smaller group `A(S, 2)` is a sh
 ## Main results
 
 * `WeierstrassCurve.Affine.selmerGroup₂_le_selmerGroupA`: over a number field, every
-  `2`-Selmer class is unramified outside any set `S` of places outside which the coefficients are
-  integral and `disc f` has valuation at most `1`, `Sel₂(W/F) ≤ A(S, 2)`.
+  `2`-Selmer class is unramified outside any set `S` of places outside which `a₂`, `a₄`
+  and `disc f` are integral and `disc f` vanishes to order at most `1`, `Sel₂(W/F) ≤ A(S, 2)`.
 * `WeierstrassCurve.Affine.finite_selmerGroup₂`: the `2`-Selmer group of an elliptic curve
   over a number field is finite.
 * `WeierstrassCurve.Affine.pow_rank_le_card_selmerGroup₂`: the rank bound
@@ -73,7 +73,8 @@ whose proof needs a count of the local descent image at every good place; here o
 inclusion `Sel₂(W/F) ≤ A(S, 2)` is needed, and it follows directly from the semilocal comparison
 (adapted from the same source) together with Step 6 of weak Mordell–Weil applied over each
 completion. The hypotheses of `selmerGroup₂_le_selmerGroupA` follow the source's later revision
-`3bfe124`, `EllipticCurves/SelmerGroup.lean`.
+`3bfe124`, `EllipticCurves/SelmerGroup.lean`, with integrality of `a₆` weakened to integrality of
+`disc f`; the bounds below assume the same.
 
 `two_mul_card_selmerGroup₂_le` follows the theorem of that name at revision `3bfe124`, whose
 argument through the class of `-1` is `two_mul_card_selmerGroup₂_le_card_selmerGroupA` here. The
@@ -97,18 +98,18 @@ variable {F : Type*} [Field F] [NumberField F] (W : Affine F) [W.IsElliptic] [W.
 
 open scoped Classical in
 /-- **The 2-Selmer group is unramified outside `S`**: over a number field `F`, every class in the
-`2`-Selmer group lies in `A(S, 2)`, for any set `S` of finite places outside which `a₂`, `a₄` and
-`a₆` are integral and `disc f` has valuation at most `1`, that is `exp (-1) ≤ v (disc f)`. The bad
-primes of `W` form such a set, but `S` need not contain the places above `2`, nor the places at
-which `disc f` vanishes to order exactly `1`. Only the local conditions at the finite places are
-used, so this holds for every auxiliary family `Loc`. -/
+`2`-Selmer group lies in `A(S, 2)`, for any set `S` of finite places outside which `a₂` and `a₄` are
+integral and `exp (-1) ≤ v (disc f) ≤ 1`, that is `disc f` is integral and vanishes to order at most
+`1`. The bad primes of `W` form such a set, but `S` need not contain the places above `2`, nor the
+places at which `disc f` vanishes to order exactly `1`. Only the local conditions at the finite
+places are used, so this holds for every auxiliary family `Loc`. -/
 theorem selmerGroup₂_le_selmerGroupA {S : Set (HeightOneSpectrum (𝓞 F))}
     (ha₂ : ∀ v ∉ S, v.valuation F W.a₂ ≤ 1) (ha₄ : ∀ v ∉ S, v.valuation F W.a₄ ≤ 1)
-    (ha₆ : ∀ v ∉ S, v.valuation F W.a₆ ≤ 1)
-    (hd : ∀ v ∉ S, WithZero.exp (-1) ≤ v.valuation F W.f.discr) :
+    (hd : ∀ v ∉ S, WithZero.exp (-1) ≤ v.valuation F W.f.discr)
+    (hd₁ : ∀ v ∉ S, v.valuation F W.f.discr ≤ 1) :
     W.selmerGroup₂ (𝓞 F) Loc ≤ W.selmerGroupA (𝓞 F) S :=
   fun _ hm ↦ W.mem_selmerGroupA_of_forall_localRes fun v hv ↦
-    W.range_μ_le_selmerGroupA_empty (ha₂ v hv) (ha₄ v hv) (ha₆ v hv) (hd v hv) <|
+    W.range_μ_le_selmerGroupA_empty (ha₂ v hv) (ha₄ v hv) (hd v hv) (hd₁ v hv) <|
       (W.mem_localCondition_iff _).mp (((W.mem_selmerGroup₂_iff (𝓞 F) Loc).mp hm).2.1 v)
 
 open scoped Classical in
@@ -119,9 +120,9 @@ theorem finite_selmerGroup₂ : Finite (W.selmerGroup₂ (𝓞 F) Loc) :=
   Finite.of_injective _ (Subgroup.inclusion_injective (W.selmerGroup₂_le_selmerGroupA Loc
     (fun _ ↦ W.valuation_a₂_le_one_of_notMem_badPrimes _)
     (fun _ ↦ W.valuation_a₄_le_one_of_notMem_badPrimes _)
-    (fun _ ↦ W.valuation_a₆_le_one_of_notMem_badPrimes _)
     (fun _ hv ↦ (W.valuation_discr_f_eq_one_of_notMem_badPrimes _ hv).symm ▸
-      WithZero.exp_le_one_iff.mpr (by norm_num))))
+      WithZero.exp_le_one_iff.mpr (by norm_num))
+    (fun _ hv ↦ (W.valuation_discr_f_eq_one_of_notMem_badPrimes _ hv).le)))
 
 open scoped Classical in
 /-- **The Mordell–Weil rank bound from the 2-Selmer group**: for an elliptic curve over a number
@@ -138,19 +139,20 @@ theorem pow_rank_le_card_selmerGroup₂ :
 open scoped Classical in
 /-- **The norm condition halves the bound.** Over a number field `F` in which `-1` is not a square,
 twice the order of the `2`-Selmer group is at most the order of `A(S, 2)`, for every finite set `S`
-of finite places outside which `a₂`, `a₄` and `a₆` are integral and `disc f` has valuation at most
-`1`. The classes in `A(S, 2)` with trivial norm class contain the `2`-Selmer group and have index
-at least `2`, because the class of `-1` has nontrivial norm class. -/
+of finite places outside which `a₂`, `a₄` and `disc f` are integral and `disc f` vanishes to order
+at most `1`. The classes in `A(S, 2)` with trivial norm class contain the `2`-Selmer group and have
+index at least `2`, because the class of `-1` has nontrivial norm class. -/
 theorem two_mul_card_selmerGroup₂_le_card_selmerGroupA {S : Set (HeightOneSpectrum (𝓞 F))}
     (hS : S.Finite) (ha₂ : ∀ v ∉ S, v.valuation F W.a₂ ≤ 1)
-    (ha₄ : ∀ v ∉ S, v.valuation F W.a₄ ≤ 1) (ha₆ : ∀ v ∉ S, v.valuation F W.a₆ ≤ 1)
-    (hd : ∀ v ∉ S, WithZero.exp (-1) ≤ v.valuation F W.f.discr) (h : ¬ IsSquare (-1 : F)) :
+    (ha₄ : ∀ v ∉ S, v.valuation F W.a₄ ≤ 1)
+    (hd : ∀ v ∉ S, WithZero.exp (-1) ≤ v.valuation F W.f.discr)
+    (hd₁ : ∀ v ∉ S, v.valuation F W.f.discr ≤ 1) (h : ¬ IsSquare (-1 : F)) :
     2 * Nat.card (W.selmerGroup₂ (𝓞 F) Loc) ≤ Nat.card (W.selmerGroupA (𝓞 F) S) := by
   have := W.finite_selmerGroupA (𝓞 F) hS
   set φ := W.normM.domRestrict (W.selmerGroupA (𝓞 F) S)
   have hker : Nat.card (W.selmerGroup₂ (𝓞 F) Loc) ≤ Nat.card φ.ker :=
     Nat.card_le_card_of_injective
-      (fun m ↦ ⟨⟨m, W.selmerGroup₂_le_selmerGroupA Loc ha₂ ha₄ ha₆ hd m.property⟩,
+      (fun m ↦ ⟨⟨m, W.selmerGroup₂_le_selmerGroupA Loc ha₂ ha₄ hd hd₁ m.property⟩,
         ((W.mem_selmerGroup₂_iff (𝓞 F) Loc).mp m.property).1⟩)
       fun m m' hm ↦ Subtype.ext (congrArg (fun x : φ.ker ↦ ((x : W.selmerGroupA (𝓞 F) S) : W.M)) hm)
   have hne : φ ⟨_, W.neg_one_mem_selmerGroupA (𝓞 F) S⟩ ≠ 1 := by
@@ -170,23 +172,23 @@ theorem two_mul_card_selmerGroup₂_le_card_selmerGroupA {S : Set (HeightOneSpec
 
 open scoped Classical in
 /-- **The 2-Selmer bound from the units and class groups of the field factors.** Let `F` be a
-number field in which `-1` is not a square, and suppose that `a₂`, `a₄` and `a₆` are integral and
-`disc f` has valuation at most `1` at every finite place, as for an integral equation with
+number field in which `-1` is not a square, and suppose that `a₂`, `a₄` and `disc f` are integral
+and `disc f` vanishes to order at most `1` at every finite place, as for an integral equation with
 squarefree `disc f`. Then `2 · #Sel₂(W/F) ≤ ∏ₚ 2 ^ (rₚ + 1) · #Clₚ[2]`, where `p` runs over the
 irreducible factors of `f`, `rₚ` is the unit rank and `Clₚ` the class group of the ring of integers
 of `F[X] ⧸ (p)`. -/
 theorem two_mul_card_selmerGroup₂_le [Fintype W.f.Factors]
     (ha₂ : ∀ v : HeightOneSpectrum (𝓞 F), v.valuation F W.a₂ ≤ 1)
     (ha₄ : ∀ v : HeightOneSpectrum (𝓞 F), v.valuation F W.a₄ ≤ 1)
-    (ha₆ : ∀ v : HeightOneSpectrum (𝓞 F), v.valuation F W.a₆ ≤ 1)
     (hd : ∀ v : HeightOneSpectrum (𝓞 F), WithZero.exp (-1) ≤ v.valuation F W.f.discr)
+    (hd₁ : ∀ v : HeightOneSpectrum (𝓞 F), v.valuation F W.f.discr ≤ 1)
     (h : ¬ IsSquare (-1 : F)) :
     2 * Nat.card (W.selmerGroup₂ (𝓞 F) Loc) ≤
       ∏ p : W.f.Factors, 2 ^ (finrank ℤ (Additive (W.ringOfIntegersFactor (𝓞 F) p)ˣ) + 1) *
         Nat.card (powMonoidHom 2 : ClassGroup (W.ringOfIntegersFactor (𝓞 F) p) →*
           ClassGroup (W.ringOfIntegersFactor (𝓞 F) p)).ker := by
   have hle := W.two_mul_card_selmerGroup₂_le_card_selmerGroupA Loc Set.finite_empty
-    (fun v _ ↦ ha₂ v) (fun v _ ↦ ha₄ v) (fun v _ ↦ ha₆ v) (fun v _ ↦ hd v) h
+    (fun v _ ↦ ha₂ v) (fun v _ ↦ ha₄ v) (fun v _ ↦ hd v) (fun v _ ↦ hd₁ v) h
   rwa [card_selmerGroupA,
     Finset.prod_congr rfl fun p _ ↦ W.card_selmerGroupFactor_empty (𝓞 F) p] at hle
 
@@ -199,8 +201,8 @@ most `1`. -/
 theorem pow_rank_add_one_le_prod [Fintype W.f.Factors]
     (ha₂ : ∀ v : HeightOneSpectrum (𝓞 F), v.valuation F W.a₂ ≤ 1)
     (ha₄ : ∀ v : HeightOneSpectrum (𝓞 F), v.valuation F W.a₄ ≤ 1)
-    (ha₆ : ∀ v : HeightOneSpectrum (𝓞 F), v.valuation F W.a₆ ≤ 1)
     (hd : ∀ v : HeightOneSpectrum (𝓞 F), WithZero.exp (-1) ≤ v.valuation F W.f.discr)
+    (hd₁ : ∀ v : HeightOneSpectrum (𝓞 F), v.valuation F W.f.discr ≤ 1)
     (h : ¬ IsSquare (-1 : F)) :
     2 ^ (finrank ℤ W.Point + 1) * Nat.card (nsmulAddMonoidHom (α := W.Point) 2).ker ≤
       ∏ p : W.f.Factors, 2 ^ (finrank ℤ (Additive (W.ringOfIntegersFactor (𝓞 F) p)ˣ) + 1) *
@@ -208,7 +210,7 @@ theorem pow_rank_add_one_le_prod [Fintype W.f.Factors]
           ClassGroup (W.ringOfIntegersFactor (𝓞 F) p)).ker := by
   rw [pow_succ, mul_right_comm, mul_comm]
   exact (Nat.mul_le_mul_left 2 (W.pow_rank_le_card_selmerGroup₂ (fun _ : Unit ↦ F))).trans
-    (W.two_mul_card_selmerGroup₂_le _ ha₂ ha₄ ha₆ hd h)
+    (W.two_mul_card_selmerGroup₂_le _ ha₂ ha₄ hd hd₁ h)
 
 end WeierstrassCurve.Affine
 
