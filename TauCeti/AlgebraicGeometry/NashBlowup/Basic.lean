@@ -47,6 +47,8 @@ by the instances `TauCeti.AlgebraicGeometry.isReduced_smoothLocusOfDim` and
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.isLocallyNoetherian_nashBlowup`: over a Noetherian ring the Nash blowup
+  is locally Noetherian.
 * `TauCeti.AlgebraicGeometry.isIso_pullback_map_nashCotangentπ`: over `X_sm^{(d)}` the Nash
   cotangent bundle is the identity quotient of `Ω_{X/R}`.
 * `TauCeti.AlgebraicGeometry.isIso_nashBlowupHom` and
@@ -94,6 +96,13 @@ abbrev nashBlowupHom : nashBlowup R X d ⟶ X :=
   Scheme.Modules.nashModificationToBase (X.relativeDifferentials R) d (smoothLocusOfDim R X d)
     (isFiniteLocallyFree_pullback_relativeDifferentials R _)
     (rank_mk_pullback_relativeDifferentials_smoothLocusOfDim R X d _)
+
+/-- The Nash blowup of a scheme locally of finite type over a Noetherian ring is locally
+Noetherian. -/
+instance isLocallyNoetherian_nashBlowup [IsNoetherianRing R] :
+    IsLocallyNoetherian (nashBlowup R X d) :=
+  have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of R))
+  LocallyOfFiniteType.isLocallyNoetherian (nashBlowupHom R X d)
 
 /-- The closed immersion of the Nash blowup into the relative Grassmannian of rank-`d` quotients of
 `Ω_{X/R}`. -/
