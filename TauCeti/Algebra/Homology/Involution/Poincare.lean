@@ -151,9 +151,13 @@ theorem isNonsingularPairing_orthogonalSum_iff {b : BinaryBicone K₁ K₂} (hb 
     pairingHomologyEquiv_homologyMap_pairingComplexMap,
     pairingHomologyEquiv_homologyMap_pairingComplexMap]
   -- Dualizing exchanges the injections and the projections of the biproduct.
-  simpa [F, F'] using Preadditive.isIso_add_iff_of_isBilimit (isBinaryBilimitOfPreserves F hb)
-    (isBinaryBilimitOfPreserves F' (J.isBilimitFormDualComplexBicone hb'))
-    (J.pairingHomologyEquiv K₁ L₁ n c₁) (J.pairingHomologyEquiv K₂ L₂ n c₂)
+  simpa only [F, F', Functor.comp_obj, Functor.comp_map, Embedding.restrictionFunctor_obj,
+    Embedding.restrictionFunctor_map, Functor.mapBinaryBicone_pt, Functor.mapBinaryBicone_fst,
+    Functor.mapBinaryBicone_snd, Functor.mapBinaryBicone_inl, Functor.mapBinaryBicone_inr,
+    formDualComplexBicone_pt, formDualComplexBicone_inl, formDualComplexBicone_inr] using
+      Preadditive.isIso_add_iff_of_isBilimit (isBinaryBilimitOfPreserves F hb)
+        (isBinaryBilimitOfPreserves F' (J.isBilimitFormDualComplexBicone hb'))
+        (J.pairingHomologyEquiv K₁ L₁ n c₁) (J.pairingHomologyEquiv K₂ L₂ n c₂)
 
 /-- Every class of pairings of zero complexes is nonsingular. -/
 theorem isNonsingularPairing_of_isZero (hK : IsZero K) (hL : IsZero L)

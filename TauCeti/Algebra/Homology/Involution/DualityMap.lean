@@ -107,7 +107,7 @@ def pairingCochain (n : ℤ) : (J.pairingComplex K L).X n ≃+
       (cochain_v_apply_XIsoOfEq z (neg_neg p).symm (neg_neg q).symm _ x y)
   map_add' f g := by
     ext p q hpq x
-    rfl
+    simp
 
 /-- The components of the cochain of a pairing are the maps `K_(-p) → D(L_q)` of the pairing. -/
 @[simp]
@@ -186,10 +186,8 @@ theorem dualityMap_f {n : ℤ} (z : (J.pairingComplex K L).cycles n) (p : ℤ) :
     (J.dualityMap K L n z).f p =
       ModuleCat.ofHom (((J.pairingComplex K L).iCycles n).hom z (-p) (-(-(p + -n)))
         ⟨by omega⟩) := by
-  rw [dualityMap, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
-    Cocycle.equivHomShift_symm_apply, Cocycle.homOf_f, Cocycle.rightShift_coe,
-    Cochain.rightShift_v _ _ _ _ _ _ _ (p + -n) rfl, coe_pairingCocycle, pairingCochain_v]
-  simp [shiftFunctorObjXIso]
+  simp [dualityMap, Cocycle.equivHomShift_symm_apply,
+    Cochain.rightShift_v _ _ _ _ _ _ _ (p + -n) rfl, coe_pairingCocycle, shiftFunctorObjXIso]
 
 variable (J K L) in
 /-- **Homology classes of pairings are homotopy classes of maps**: `H_n(Hom_R(K, DL))` is the group
