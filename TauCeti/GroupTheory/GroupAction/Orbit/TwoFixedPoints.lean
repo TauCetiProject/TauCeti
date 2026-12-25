@@ -174,10 +174,14 @@ theorem finsum_one_sub_inv_cardStabilizerOnOrbit_eq_two_sub_two_div_natCard [Fin
   field_simp
   linear_combination -hcount
 
-/-- For a finite group `G`, each term `1 - 1 / m_ω` of the pole-orbit equation is at most
-`1 - 1 / |G|`. -/
-private theorem one_sub_inv_cardStabilizerOnOrbit_le [Finite G] (ω : orbitRel.Quotient G X) :
+/-- Each term `1 - 1 / m_ω` of the pole-orbit equation is at most `1 - 1 / |G|`. For an infinite
+group this holds because `Nat.card G = 0`. -/
+private theorem one_sub_inv_cardStabilizerOnOrbit_le (ω : orbitRel.Quotient G X) :
     1 - (cardStabilizerOnOrbit ω : ℚ)⁻¹ ≤ 1 - (Nat.card G : ℚ)⁻¹ := by
+  obtain hG | hG := finite_or_infinite G
+  swap
+  · rw [Nat.card_eq_zero_of_infinite, Nat.cast_zero, inv_zero, sub_zero, sub_le_self_iff]
+    positivity
   have hpos : (0 : ℚ) < cardStabilizerOnOrbit ω := by
     induction ω using Quotient.inductionOn with | h x =>
       rw [cardStabilizerOnOrbit_mk]; exact_mod_cast Nat.card_pos
@@ -185,14 +189,20 @@ private theorem one_sub_inv_cardStabilizerOnOrbit_le [Finite G] (ω : orbitRel.Q
     exact_mod_cast cardStabilizerOnOrbit_le_card ω
   linarith [inv_anti₀ hpos hle]
 
-/-- When every point is fixed by a nonidentity element of the finite group `G`, each term
-`1 - 1 / m_ω` of the pole-orbit equation is at least `1/2`. -/
-private theorem one_half_le_one_sub_inv_cardStabilizerOnOrbit [Finite G]
+/-- When every point is fixed by a nonidentity element of `G`, each term `1 - 1 / m_ω` of the
+pole-orbit equation is at least `1/2`. An infinite stabilizer has `m_ω = 0`, and its term is `1`. -/
+private theorem one_half_le_one_sub_inv_cardStabilizerOnOrbit
     (hpole : ∀ x : X, ∃ g : G, g ≠ 1 ∧ g • x = x) (ω : orbitRel.Quotient G X) :
     (1 : ℚ) / 2 ≤ 1 - (cardStabilizerOnOrbit ω : ℚ)⁻¹ := by
-  have h2 : (2 : ℚ) ≤ cardStabilizerOnOrbit ω := by
-    exact_mod_cast one_lt_cardStabilizerOnOrbit hpole ω
-  linarith [inv_anti₀ (by norm_num : (0 : ℚ) < 2) h2]
+  induction ω using Quotient.inductionOn with | h x => ?_
+  rw [cardStabilizerOnOrbit_mk]
+  obtain ⟨g, hg, hgx⟩ := hpole x
+  have := (Subgroup.nontrivial_iff_exists_ne_one _).mpr ⟨g, mem_stabilizer_iff.mpr hgx, hg⟩
+  obtain hS | hS := finite_or_infinite (stabilizer G x)
+  · have h2 : (2 : ℚ) ≤ Nat.card (stabilizer G x) := by exact_mod_cast Finite.one_lt_card
+    linarith [inv_anti₀ (by norm_num : (0 : ℚ) < 2) h2]
+  · rw [Nat.card_eq_zero_of_infinite]
+    norm_num
 
 variable (G X) in
 /-- **There are two or three orbits.** If a nontrivial finite group `G` acts on `X` so that every
