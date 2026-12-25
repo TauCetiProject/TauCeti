@@ -16,8 +16,7 @@ The lattice `rankOne a` is `ℤ ⊂ ℚ` with bilinear form `B(x,y) = axy`, for 
 Integer representatives evaluate the integral form as `akl` and the integral norm as `ak²`.
 Its rank is one, its signed determinant is `a`, and it is even exactly when `a` is even.
 It is unimodular exactly when `a` is a unit. The sign of `a` determines definiteness and
-signature, including the degenerate zero form. Two lattices of rank one representing the same
-unit are isometric.
+signature, including the degenerate zero form.
 
 This family includes odd lattices as well as the root lattices `A₁ = ⟨2⟩` and `⟨-2⟩`.
 Duality, the cyclic discriminant group, and the level are computed in
@@ -267,35 +266,5 @@ theorem rankOne_zero_signature : (rankOne 0).signature = (0, 1, 0) := by
   simp only [Module.finrank_self] at hsum
   simp only [signature, Prod.mk.injEq]
   omega
-
-/-! ### Lattices of rank one representing a unit -/
-
-section RepresentingUnit
-
-variable {V : Type*} {W : Type*} [AddCommGroup V] [Module ℚ V] [AddCommGroup W] [Module ℚ W]
-
-/-- In a basis of a rank-one lattice representing a unit `δ`, the Gram matrix is `(δ)`: a vector
-`x = k • b 0` has norm `k² · B(b 0, b 0) = δ`, which forces `k² = 1`. -/
-theorem gramMatrix_eq_of_integralNorm_eq {L : IntegralLattice V} (b : Basis (Fin 1) ℤ L)
-    {δ : ℤ} (hδ : IsUnit δ) {x : L} (hx : L.integralNorm x = δ) :
-    L.gramMatrix b = Matrix.of fun _ _ ↦ δ := by
-  obtain ⟨k, rfl⟩ : ∃ k : ℤ, x = k • b 0 := ⟨b.repr x 0, by simpa using (b.sum_repr x).symm⟩
-  simp only [integralNorm_apply, map_smul, LinearMap.smul_apply, smul_eq_mul] at hx
-  have hkk : k * k = 1 := Int.isUnit_mul_self (isUnit_of_mul_isUnit_left (hx ▸ hδ))
-  ext i j
-  rw [Subsingleton.elim i 0, Subsingleton.elim j 0, gramMatrix_apply, Matrix.of_apply]
-  linear_combination hx - L.integralForm (b 0) (b 0) * hkk
-
-/-- Two rank-one lattices that represent the same unit are isometric: both have Gram matrix `(δ)`
-in a basis. -/
-theorem nonempty_isometry_of_finrank_eq_one {L : IntegralLattice V} {M : IntegralLattice W}
-    (hL : finrank ℤ L = 1) (hM : finrank ℤ M = 1) {δ : ℤ} (hδ : IsUnit δ) {x : L} {y : M}
-    (hx : L.integralNorm x = δ) (hy : M.integralNorm y = δ) : Nonempty (Isometry L M) := by
-  let bL := Module.finBasisOfFinrankEq ℤ L hL
-  let bM := Module.finBasisOfFinrankEq ℤ M hM
-  exact ⟨Isometry.ofGramMatrixEq bL bM ((gramMatrix_eq_of_integralNorm_eq bL hδ hx).trans
-    (gramMatrix_eq_of_integralNorm_eq bM hδ hy).symm)⟩
-
-end RepresentingUnit
 
 end TauCeti.IntegralLattice

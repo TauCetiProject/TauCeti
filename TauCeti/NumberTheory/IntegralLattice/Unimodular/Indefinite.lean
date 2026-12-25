@@ -34,7 +34,8 @@ on the rank reduces the comparison to rank one, where a unimodular lattice is `�
 
 Both hypotheses are needed. The hyperbolic plane `U` and `⟨1⟩ ⊕ ⟨-1⟩` are unimodular of signature
 `(1, 0, 1)`, and only the second is odd. Positive definite odd unimodular lattices of one rank need
-not be isometric: from rank `12` on there are others besides the unit lattice.
+not be isometric: from rank `9` on there are others besides the unit lattice, the first being
+`E₈ ⊕ ⟨1⟩`.
 
 ## Main results
 
@@ -144,7 +145,11 @@ private theorem nonempty_isometry_of_finrank_eq_add_two (n : ℕ) :
       (ofIntegralForm (L.integralForm.restrict S) (L.isSymm_integralForm.restrict S))
       (ofIntegralForm (M.integralForm.restrict T) (M.isSymm_integralForm.restrict T))) := by
     rcases n with _ | m
-    · exact nonempty_isometry_of_finrank_eq_one (by omega) (by omega) hε.neg hy hz'
+    · rw [isUnimodular_iff_discriminant_eq_one] at hSu hTu
+      refine nonempty_isometry_of_finrank_le_one (by omega) (by omega) ?_
+      simp only [determinant_eq_neg_one_pow_sigNeg_mul_discriminant, hSu, hTu]
+      congr 2
+      omega
     · refine ih m (by omega) (by omega) hSu hTu (not_isEven_of_odd_integralNorm _ (hy ▸ hεodd))
         (not_isEven_of_odd_integralNorm _ (hz' ▸ hεodd))
         ((isIndefinite_iff_sigPos_pos_and_sigNeg_pos _).mpr ⟨by omega, by omega⟩) ?_
