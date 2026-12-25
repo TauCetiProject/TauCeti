@@ -24,7 +24,7 @@ any tableau satisfying `B(2s)` and `C(s)`,
 `∑ i j, c_i^k M_ij c_j^l = 1/((l+1)(k+l+2)) + 1/((k+1)(k+l+2)) - 1/((k+1)(l+1)) = 0` for
 `k, l < s`, and the Vandermonde matrix of the nodes is invertible, since `B(2s)` forces the nodes
 to be distinct. The weights of the Gauss
-method are `b_i = ∫₀¹ ℓ_i² ≥ 0` for the Lagrange basis polynomials `ℓ_i`, so the Gauss methods are
+method are `b_i = ∫₀¹ ℓ_i² > 0` for the Lagrange basis polynomials `ℓ_i`, so the Gauss methods are
 algebraically stable.
 
 ## Main declarations
@@ -80,26 +80,7 @@ theorem gaussNodePoly_ne_zero (s : ℕ) : gaussNodePoly s ≠ 0 := by
 of degree `< s`. -/
 theorem integral_eval_mul_eval_gaussNodePoly_eq_zero {q : ℝ[X]} (hq : q.degree < s) :
     ∫ t in (0 : ℝ)..1, q.eval t * (gaussNodePoly s).eval t = 0 := by
-  -- Substitute `t = (1 - x) / 2` in the orthogonality of the Legendre polynomials on `[-1, 1]`.
-  have hdeg : (q.comp (C (1 / 2 : ℝ) - C (1 / 2) * X)).degree < s := by
-    rcases eq_or_ne q 0 with rfl | h0
-    · simp
-    have hL : (C (1 / 2 : ℝ) - C (1 / 2) * X).natDegree ≤ 1 := by compute_degree
-    have h1 := natDegree_comp_le (p := q) (q := C (1 / 2 : ℝ) - C (1 / 2) * X)
-    have h2 := (natDegree_lt_iff_degree_lt h0).2 hq
-    refine degree_le_natDegree.trans_lt ?_
-    exact_mod_cast h1.trans_lt (by nlinarith)
-  set f : ℝ → ℝ := fun t ↦ q.eval t * (gaussNodePoly s).eval t
-  have h : ∫ x in (-1 : ℝ)..1, f (1 / 2 - 1 / 2 * x) = 0 := by
-    rw [← integral_eval_mul_legP_eq_zero _ hdeg]
-    refine intervalIntegral.integral_congr fun x _ ↦ ?_
-    simp only [f, gaussNodePoly, eval_comp, eval_sub, eval_C, eval_mul, eval_X]
-    rw [show (1 - x) / 2 = 1 / 2 - 1 / 2 * x by ring]
-  have hsub := intervalIntegral.integral_comp_sub_mul (a := -1) (b := 1) f
-    (by norm_num : (1 / 2 : ℝ) ≠ 0) (1 / 2)
-  rw [h] at hsub
-  norm_num at hsub
-  exact hsub
+  simpa only [gaussNodePoly_def] using integral_eval_mul_shiftedLegendre_eq_zero q hq
 
 variable {c : Fin s → ℝ}
 
@@ -127,11 +108,11 @@ theorem gauss_algStabMatrix_eq_zero (hc : Injective c)
     (simplifyingC_collocationTableau hc)
 
 /-- **The Gauss methods are algebraically stable.** The collocation tableau of distinct roots of
-the node polynomial of the Gauss methods has nonnegative weights `b_i = ∫₀¹ ℓ_i²` and `M = 0`. -/
+the node polynomial of the Gauss methods has positive weights and `M = 0`. -/
 theorem gauss_isAlgebraicallyStable (hc : Injective c)
     (hroot : ∀ i, (gaussNodePoly s).IsRoot (c i)) :
     (collocationTableau c).IsAlgebraicallyStable := by
-  refine ⟨((gauss_simplifyingB hc hroot).mono (Nat.sub_le _ 1)).b_nonneg, ?_⟩
+  refine ⟨fun i ↦ ((gauss_simplifyingB hc hroot).mono (Nat.sub_le _ 1)).b_pos i |>.le, ?_⟩
   rw [gauss_algStabMatrix_eq_zero hc hroot]
   exact .zero
 

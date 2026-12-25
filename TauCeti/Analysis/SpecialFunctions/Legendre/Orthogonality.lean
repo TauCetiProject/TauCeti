@@ -34,6 +34,8 @@ endpoints and halves the squared norm to `1/(2n + 1)`.
 
 * `Polynomial.integral_eval_mul_legP_eq_zero`: `∫₋₁¹ q(x) Pₙ(x) dx = 0` for every real polynomial
   `q` of degree `< n`.
+* `Polynomial.integral_eval_mul_shiftedLegendre_eq_zero`: `∫₀¹ q(x) P*ₙ(x) dx = 0` for the shifted
+  Legendre polynomial `P*ₙ` and every real polynomial `q` of degree `< n`.
 * `TauCeti.Real.integral_legP_mul_legP_of_ne`, `TauCeti.Real.integral_legP_mul_self`: orthogonality
   and the norms `∫₋₁¹ Pₙ(x)² dx = 2/(2n + 1)`, for real values.
 * `TauCeti.Real.integral_legP_mul_legP`: the orthogonality relation with the norms, for real values.
@@ -70,6 +72,30 @@ theorem integral_eval_mul_legP_eq_zero (q : ℝ[X]) {n : ℕ} (hq : q.degree < n
   simpa [jacobi_zero_zero_eq_shiftedLegendre_comp, eval_comp, div_eq_mul_inv, mul_comm] using
     integral_eval_mul_jacobi_jacobiMeasure_of_degree_lt (α := 0) (β := 0)
       (by norm_num) (by norm_num) hq
+
+/-- **Orthogonality to lower degrees on `[0, 1]`.** The shifted Legendre polynomial of degree `n` is
+orthogonal on `[0, 1]` to every real polynomial of degree `< n`. -/
+theorem integral_eval_mul_shiftedLegendre_eq_zero (q : ℝ[X]) {n : ℕ} (hq : q.degree < n) :
+    ∫ x in (0 : ℝ)..1, q.eval x * ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval x = 0 := by
+  -- Substitute `t = (1 - x) / 2` in the orthogonality of the Legendre polynomials on `[-1, 1]`.
+  have hdeg : (q.comp (C (1 / 2 : ℝ) - C (1 / 2) * X)).degree < n := by
+    rcases eq_or_ne q 0 with rfl | h0
+    · simp
+    have hL : (C (1 / 2 : ℝ) - C (1 / 2) * X).natDegree ≤ 1 := by compute_degree
+    have h1 := natDegree_comp_le (p := q) (q := C (1 / 2 : ℝ) - C (1 / 2) * X)
+    have h2 := (natDegree_lt_iff_degree_lt h0).2 hq
+    refine degree_le_natDegree.trans_lt ?_
+    exact_mod_cast h1.trans_lt (by nlinarith)
+  set f : ℝ → ℝ := fun t ↦ q.eval t * ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval t
+  have h : ∫ x in (-1 : ℝ)..1, f (1 / 2 - 1 / 2 * x) = 0 := by
+    rw [← integral_eval_mul_legP_eq_zero _ hdeg]
+    refine integral_congr fun x _ ↦ ?_
+    simp only [f, eval_comp, eval_sub, eval_C, eval_mul, eval_X]
+    rw [show (1 - x) / 2 = 1 / 2 - 1 / 2 * x by ring]
+  have hsub := integral_comp_sub_mul (a := -1) (b := 1) f (by norm_num : (1 / 2 : ℝ) ≠ 0) (1 / 2)
+  rw [h] at hsub
+  norm_num at hsub
+  exact hsub
 
 end Polynomial
 

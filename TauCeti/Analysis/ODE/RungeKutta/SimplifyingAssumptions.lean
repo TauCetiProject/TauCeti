@@ -8,9 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Eval.Degree
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import TauCeti.Analysis.ODE.RungeKutta.Basic
-import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.LinearAlgebra.Vandermonde
-import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Polynomial.Integral
 
 /-!
@@ -50,8 +48,8 @@ matrix of an `s`-stage tableau, by the invertibility of the Vandermonde matrix o
   of degree `s` orthogonal on `[0, 1]` to the polynomials of degree `< k`, then `B(s)` gives
   `B(s + k)`.
 * `TauCeti.ButcherTableau.SimplifyingB.injective_c` and
-  `TauCeti.ButcherTableau.SimplifyingB.b_nonneg`: under `B(2s - 1)` the nodes are distinct and the
-  weights are nonnegative.
+  `TauCeti.ButcherTableau.SimplifyingB.b_pos`: under `B(2s - 1)` the nodes are distinct and the
+  weights are positive.
 
 ## References
 
@@ -139,12 +137,16 @@ section Quadrature
 
 open Finset Polynomial
 
+/-- Under `B(m)` the quadrature rule of a tableau integrates `t ^ q`, `q < m`, exactly. -/
+private theorem SimplifyingB.sum_b_mul_pow {m : ℕ} (hB : T.SimplifyingB m) (q : ℕ) (hq : q < m) :
+    ∑ i, T.b i * T.c i ^ q = ∫ t in (0 : ℝ)..1, t ^ q := by
+  simpa [integral_pow] using simplifyingB_iff.1 hB q hq
+
 /-- Under the simplifying assumption `B(m)`, the quadrature rule of the weights `b` and the nodes
 `c` integrates the polynomials of degree `< m` exactly over `[0, 1]`. -/
 theorem SimplifyingB.sum_b_mul_eval {m : ℕ} (hB : T.SimplifyingB m) {p : ℝ[X]}
-    (hp : p.degree < m) : ∑ i, T.b i * p.eval (T.c i) = ∫ t in (0 : ℝ)..1, p.eval t := by
-  refine sum_mul_eval_eq_integral_eval (fun k hk ↦ ?_) hp
-  simpa [integral_pow] using simplifyingB_iff.mp hB k hk
+    (hp : p.degree < m) : ∑ i, T.b i * p.eval (T.c i) = ∫ t in (0 : ℝ)..1, p.eval t :=
+  sum_mul_eval_eq_integral_eval hB.sum_b_mul_pow hp
 
 /-- **Orthogonality raises the order of the quadrature.** If a tableau satisfies `B(s)` and its
 nodes are roots of a polynomial `P` of degree `s` which is orthogonal on `[0, 1]` to the
@@ -153,80 +155,20 @@ theorem SimplifyingB.of_orthogonal (hB : T.SimplifyingB s) {P : ℝ[X]} (hP : P.
     {k : ℕ} (horth : ∀ q : ℝ[X], q.degree < k → ∫ t in (0 : ℝ)..1, q.eval t * P.eval t = 0)
     (hroot : ∀ i, P.IsRoot (T.c i)) : T.SimplifyingB (s + k) := by
   refine simplifyingB_iff.2 fun m hm ↦ ?_
-  -- Divide `X ^ m` by `P`: the quotient contributes zero by orthogonality and the remainder is
-  -- integrated exactly.
-  have hne : P ≠ 0 := degree_ne_bot.mp (by rw [hP]; exact WithBot.natCast_ne_bot s)
-  set p : ℝ[X] := X ^ m
-  set q := p / P
-  set r := p % P
-  have hp : p.degree < (s + k : ℕ) := by
-    simpa [p] using (by exact_mod_cast hm : (m : WithBot ℕ) < (s + k : ℕ))
-  have hpqr : p = P * q + r := (EuclideanDomain.div_add_mod p P).symm
-  have hr : r.degree < s := by simpa only [hP] using degree_mod_lt p hne
-  have hq : q.degree < k := by
-    rcases eq_or_ne q 0 with h | h
-    · simp [h]
-    have hPq : (P * q).degree < (s + k : ℕ) := by
-      rw [show P * q = p - r by rw [hpqr]; ring]
-      refine (degree_sub_le _ _).trans_lt (max_lt hp (hr.trans_le ?_))
-      exact_mod_cast (by omega : s ≤ s + k)
-    rw [degree_mul, hP, degree_eq_natDegree h] at hPq
-    rw [degree_eq_natDegree h]
-    norm_cast at hPq ⊢
-    omega
-  have hsplit : ∫ t in (0 : ℝ)..1, p.eval t =
-      (∫ t in (0 : ℝ)..1, q.eval t * P.eval t) + ∫ t in (0 : ℝ)..1, r.eval t := by
-    have hqP : IntervalIntegrable (fun t ↦ q.eval t * P.eval t) MeasureTheory.volume 0 1 :=
-      ((Polynomial.continuous q).mul (Polynomial.continuous P)).intervalIntegrable _ _
-    rw [← intervalIntegral.integral_add hqP ((Polynomial.continuous r).intervalIntegrable _ _)]
-    refine intervalIntegral.integral_congr fun t _ ↦ ?_
-    rw [hpqr, eval_add, eval_mul, mul_comm]
-  have hexact : ∑ i, T.b i * p.eval (T.c i) = ∫ t in (0 : ℝ)..1, p.eval t := by
-    rw [hsplit, horth q hq, zero_add, ← hB.sum_b_mul_eval hr]
-    refine sum_congr rfl fun j _ ↦ ?_
-    rw [hpqr, eval_add, eval_mul, (hroot j).eq_zero, zero_mul, zero_add]
-  simpa [p, integral_pow] using hexact
+  have h := sum_mul_eval_eq_integral_eval_of_orthogonal (S := univ) (p := X ^ m) hP
+    (fun i _ ↦ hroot i) horth hB.sum_b_mul_pow (by rw [degree_X_pow]; exact_mod_cast hm)
+  simpa [integral_pow] using h
 
 /-- The nodes of a tableau satisfying `B(2s - 1)` are distinct. -/
 theorem SimplifyingB.injective_c (hB : T.SimplifyingB (2 * s - 1)) : Injective T.c := by
-  by_contra hinj
-  set D := univ.image T.c
-  have hD : D.card < s := by
-    refine (card_image_le.trans_eq (card_fin s)).lt_of_ne fun h ↦ hinj ?_
-    have h' : D.card = (univ : Finset (Fin s)).card := by rw [card_univ, Fintype.card_fin, h]
-    exact fun i j hij ↦ card_image_iff.1 h' (mem_coe.2 (mem_univ i)) (mem_coe.2 (mem_univ j)) hij
-  set p : ℝ[X] := ∏ d ∈ D, (X - C d) ^ 2
-  have hmon : p.Monic := monic_prod_of_monic _ _ fun d _ ↦ (monic_X_sub_C d).pow 2
-  have hdeg : p.degree < (2 * s - 1 : ℕ) := by
-    rw [degree_eq_natDegree hmon.ne_zero, natDegree_prod_of_monic _ _
-      fun d _ ↦ (monic_X_sub_C d).pow 2]
-    simp only [natDegree_pow, natDegree_X_sub_C, sum_const, smul_eq_mul, mul_one]
-    exact_mod_cast (by omega : D.card * 2 < 2 * s - 1)
-  have hzero : ∑ i, T.b i * p.eval (T.c i) = 0 := sum_eq_zero fun i _ ↦ by
-    rw [eval_prod, prod_eq_zero (mem_image_of_mem T.c (mem_univ i)) (by simp), mul_zero]
-  have hpos := Polynomial.integral_eval_pos hmon.ne_zero zero_lt_one fun x _ ↦ by
-    rw [eval_prod]
-    exact prod_nonneg fun d _ ↦ by rw [eval_pow]; positivity
-  rw [← hB.sum_b_mul_eval hdeg, hzero] at hpos
-  exact lt_irrefl 0 hpos
+  rw [← Set.injOn_univ, ← coe_univ]
+  exact injOn_of_sum_mul_pow_eq_integral_pow (w := T.b) zero_lt_one
+    (by simpa using hB.sum_b_mul_pow)
 
-/-- Under `B(2s - 1)`, every quadrature weight is nonnegative. -/
-theorem SimplifyingB.b_nonneg (hB : T.SimplifyingB (2 * s - 1)) (i : Fin s) : 0 ≤ T.b i := by
-  -- The quadrature integrates `ℓ_i²`, of degree `2s - 2`, exactly.
-  set ℓ := Lagrange.basis univ T.c i
-  have hinj : Set.InjOn T.c (univ : Finset (Fin s)) := fun _ _ _ _ h ↦ hB.injective_c h
-  have hdeg : (ℓ ^ 2).degree < (2 * s - 1 : ℕ) := by
-    refine (degree_pow_le _ _).trans_lt ?_
-    rw [Lagrange.degree_basis hinj (mem_univ i), card_univ, Fintype.card_fin, nsmul_eq_mul]
-    have := i.pos
-    norm_cast
-    omega
-  have h := hB.sum_b_mul_eval hdeg
-  rw [sum_eq_single i (fun j _ hji ↦ by
-      simp [ℓ, eval_pow, Lagrange.eval_basis_of_ne hji.symm (mem_univ j)]) (by simp)] at h
-  simp only [ℓ, eval_pow, Lagrange.eval_basis_self hinj (mem_univ i), one_pow, mul_one] at h
-  rw [h]
-  exact intervalIntegral.integral_nonneg zero_le_one fun t _ ↦ by positivity
+/-- Under `B(2s - 1)`, every quadrature weight is positive. -/
+theorem SimplifyingB.b_pos (hB : T.SimplifyingB (2 * s - 1)) (i : Fin s) : 0 < T.b i :=
+  pos_of_sum_mul_pow_eq_integral_pow (v := T.c) zero_lt_one (by simpa using hB.sum_b_mul_pow)
+    (mem_univ i)
 
 end Quadrature
 
