@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.RobinsonSchensted
-import TauCeti.Combinatorics.Young.StandardTableau.Order
+public import TauCeti.Combinatorics.Young.StandardTableau.Order
 public import TauCeti.Combinatorics.Young.StandardTableau.Corner.Basic
 import TauCeti.Combinatorics.Young.StandardTableau.Reading
+import TauCeti.Data.List.OfFn
 
 /-!
 # Standard tableaux and lattice recording words
@@ -16,7 +17,9 @@ import TauCeti.Combinatorics.Young.StandardTableau.Reading
 The row word of a standard Young tableau records the row containing each label, in increasing
 order of labels. It is a lattice word: every prefix contains at least as many entries in row `i`
 as in row `i + 1`. Conversely, a lattice word with `μ.rowLen i` occurrences of each letter `i`
-determines a unique standard tableau of shape `μ`.
+determines a unique standard tableau of shape `μ`. For `k < μ.card`, the number of letters `i`
+among the first `k` letters is the length of row `i` in the diagram of the cells labelled below `k`
+(`TauCeti.StandardYoungTableau.count_take_rowWord`).
 
 This identifies the recording words of Robinson–Schensted insertion with standard recording
 tableaux. The bijection uses the existing corner restriction and extension of standard tableaux:
@@ -82,6 +85,20 @@ theorem count_rowWord (T : StandardYoungTableau μ) (i : ℕ) : T.rowWord.count 
   simpa only [rowWord_def, ← Multiset.coe_count, ← Fin.univ_val_map, Multiset.count_map,
     ← Finset.filter_val, ← Finset.card_def, eq_comm] using
     card_filter_rowIndex_eq T.toTableau i
+
+/-- For `k < μ.card`, the number of occurrences of a row among the first `k` letters of the row word
+is its length in the diagram of the cells labelled below `k`. -/
+@[simp]
+theorem count_take_rowWord (T : StandardYoungTableau μ) (k : Fin μ.card) (i : ℕ) :
+    (T.rowWord.take k).count i = (T.initialDiagram k).rowLen i := by
+  rw [rowWord_def, List.count_take_ofFn, YoungDiagram.rowLen_eq_card]
+  refine Finset.card_bij (fun j _ => (rowIndex T.toTableau j, colIndex T.toTableau j))
+    (fun j hj => ?_) (fun _ _ _ _ h => rowIndex_colIndex_injective T.toTableau h) fun c hc => ?_
+  · obtain ⟨-, hjk, hr⟩ := Finset.mem_filter.mp hj
+    exact YoungDiagram.mem_row_iff.mpr ⟨mem_initialDiagram.mpr ⟨j, hjk, rfl⟩, hr⟩
+  · obtain ⟨hc, hr⟩ := YoungDiagram.mem_row_iff.mp hc
+    obtain ⟨j, hjk, rfl⟩ := mem_initialDiagram.mp hc
+    exact ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hjk, hr⟩, rfl⟩
 
 /-- Every standard tableau has a lattice row word. -/
 theorem isLatticeWord_rowWord (T : StandardYoungTableau μ) : T.rowWord.IsLatticeWord := by

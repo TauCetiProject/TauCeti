@@ -85,6 +85,11 @@ theorem IsLatticeWord.count_succ_le {r : List ℕ} (h : r.IsLatticeWord) (i : �
     r.count (i + 1) ≤ r.count i :=
   h r (prefix_refl r) i
 
+/-- In a lattice word the number of letters `i` weakly decreases with `i`. -/
+theorem IsLatticeWord.antitone_count {r : List ℕ} (h : r.IsLatticeWord) :
+    Antitone fun i => r.count i :=
+  antitone_nat_of_succ_le h.count_succ_le
+
 /-- A weakly increasing word is a lattice word as soon as it contains each letter `i` at least as
 often as the letter `i + 1`: a prefix that already contains an `i + 1` contains every `i` of the
 word. -/
