@@ -20,8 +20,10 @@ continuous part, with the measure whose distribution function it is.
 The comparison uses the existing interval formulas for both constructions and uniqueness of
 vector measures from their values on the intervals `(a, b]` and on a bottom element.
 
-For continuous BV integrators the variation measure is atomless. Consequently, indefinite
-Stieltjes integrals of L¹ integrands are continuous, including the endpoints of a finite horizon.
+On a dense order, the variation measure of a continuous BV integrator is atomless. Consequently,
+indefinite Stieltjes integrals of L¹ integrands against it are continuous, including the endpoints
+of a finite horizon. On an order with gaps the variation measure of a continuous path may have
+atoms, since the path may have a nonzero increment across a gap.
 -/
 
 public section

@@ -17,8 +17,8 @@ right-continuous process preserves strong progressivity on the original filtrati
 The assertion concerns ordinary pathwise Bochner integrals, including their zero value
 for nonintegrable sections; it requires no moment bounds or usual conditions.
 
-When the increasing paths are continuous after `a` and the integrand is pathwise locally integrable,
-the accumulated integral has continuous paths. For almost-sure hypotheses, a predictable
+On `ℝ≥0`, when the increasing paths are continuous after `a` and the integrand is pathwise locally
+integrable, the accumulated integral has continuous paths. For almost-sure hypotheses, a predictable
 indistinguishable representative is selected on the raw filtration. This gives measurable
 continuous finite-variation terms for stochastic change-of-variables formulas without
 requiring the signed integrand to be nonnegative or continuous.
@@ -28,8 +28,8 @@ measures `TauCeti.stieltjesMeasureOfMono (A · ω)`, on any time order with comp
 and a second-countable order topology, such as `ℕ`, `ℝ≥0` or `ℝ`. On a dense order the increasing
 paths may instead be supplied as native `StieltjesFunction`s, and the measures are Mathlib's. The
 interval `(a,t]` excludes an initial atom and retains terminal jumps. Continuity of the integral
-requires continuity of the integrator only on `(a,∞)`; the progressivity result permits jumps
-everywhere.
+on `ℝ≥0` requires continuity of the integrator only on `(a,∞)`; the progressivity result permits
+jumps everywhere.
 
 ## References
 
