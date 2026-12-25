@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Representation
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Independence
 public import TauCeti.RepresentationTheory.KLR.Spanning
+public import TauCeti.RingTheory.MvPolynomial.Basic
 
 /-!
 # The quiver Hecke basis theorem
@@ -193,24 +194,12 @@ variable (hω : ∀ w, (permCoxeterSystem n).IsReduced (ω w))
 include hω hprod in
 private theorem crossingPolynomialFamilyMap_bijective :
     Function.Bijective (crossingPolynomialFamilyMap P ω) := by
-  classical
-  -- The map sends the product of the monomial bases to the basis of the basis theorem.
-  let b := Pi.basis fun _ : Equiv.Perm (Fin n) =>
-    Pi.basis fun _ : Fin n → I => MvPolynomial.basisMonomials (Fin n) k
-  let e : (Σ _ : Equiv.Perm (Fin n), Σ _ : Fin n → I, Fin n →₀ ℕ) ≃
-      Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I) :=
-    (Equiv.sigmaEquivProd _ _).trans
-      (Equiv.prodCongr (.refl _) ((Equiv.sigmaEquivProd _ _).trans (Equiv.prodComm _ _)))
-  have h : (crossingPolynomialFamilyMap P ω).restrictScalars k =
-      (b.equiv (basisOfReducedWords P n ω hω hprod) e).toLinearMap := by
-    refine b.ext fun x => ?_
-    rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply, basisOfReducedWords_apply,
-      LinearMap.restrictScalars_apply]
-    simp only [b, Pi.basis_apply]
-    rw [crossingPolynomialFamilyMap, LinearMap.lsum_piSingle]
-    simp [e, polynomialFamilyMap_single, mul_assoc]
-  rw [← LinearMap.coe_restrictScalars k, h]
-  exact (b.equiv (basisOfReducedWords P n ω hω hprod) e).bijective
+  rw [← LinearMap.coe_restrictScalars k]
+  refine MvPolynomial.bijective_of_apply_single_monomial (basisOfReducedWords P n ω hω hprod) _
+    fun w a i => ?_
+  rw [basisOfReducedWords_apply, LinearMap.restrictScalars_apply, crossingPolynomialFamilyMap,
+    LinearMap.lsum_piSingle]
+  simp [polynomialFamilyMap_single, mul_assoc]
 
 /-- **Expansion along crossings with polynomial-family coefficients.** For any
 reduced word `ω w` of each permutation `w`, every element of `Rₙ` is uniquely
