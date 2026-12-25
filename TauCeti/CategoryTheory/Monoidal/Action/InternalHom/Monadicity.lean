@@ -70,7 +70,7 @@ theorem isEquivalence_internalHomRightModFunctor [(Monad.comparison adj).IsEquiv
   have h (X : C) : (adj'.liftedMonadHom b).app X = internalHomTensorStrength adj X m := by
     rw [Adjunction.liftedMonadHom_app, Adjunction.homEquiv_counit, Functor.map_comp]
     have hu := (congrArg R.map (internalHom_unit_eval adj X)).trans (R.map_id _)
-    refine Eq.trans ?_ <| (whiskerRight_comp_internalHomComp adj (adj.unit.app X)).trans <|
+    refine Eq.trans ?_ <| (whiskerRight_comp_internalHomComp adj adj (adj.unit.app X)).trans <|
       (congrArg (internalHomTensorStrength adj X m ≫ ·) hu).trans (Category.comp_id _)
     -- The free functor whiskers the unit by `R.obj m`, and the counit is the module action.
     exact congrArg (adj.unit.app X ▷ R.obj m ≫ ·)

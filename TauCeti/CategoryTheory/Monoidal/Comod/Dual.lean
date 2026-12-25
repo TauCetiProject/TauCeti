@@ -96,12 +96,6 @@ private theorem hom_iff (h : A ⊴ₗ c ≫ actionPairingCounit B A X = s)
   rw [← key, ← key', eq_comm]
   exact ⟨fun e => by rw [e], eq_of_actionHomRight_comp_actionPairingCounit_eq _ _⟩
 
-/-- The coaction corresponding to an action recovers it. -/
-private theorem recover_action (s : A ⊙ₗ X ⟶ X) :
-    A ⊴ₗ (actionPairingUnit B A X ≫ B ⊴ₗ s) ≫ actionPairingCounit B A X = s := by
-  rw [actionHomRight_comp, Category.assoc, actionPairingCounit_naturality,
-    reassoc_of% actionPairing_left_triangle B A X]
-
 end
 
 variable (D) [MonObj A]
@@ -114,13 +108,15 @@ noncomputable def ofMod : letI := p.comonObj; Mod D A ⥤ Comod D B :=
   { obj M :=
       { X := M.X
         coact := actionPairingUnit B A M.X ≫ B ⊴ₗ γ[A, M.X]
-        coact_counit := by exact (counit_iff p (recover_action p _)).2 (ModObj.one_smul M.X)
-        coact_comul := by exact (comul_iff p (recover_action p _)).2 (ModObj.mul_smul M.X) }
+        coact_counit := by
+          exact (counit_iff p (actionPairing_transpose_eval B A _)).2 (ModObj.one_smul M.X)
+        coact_comul := by
+          exact (comul_iff p (actionPairing_transpose_eval B A _)).2 (ModObj.mul_smul M.X) }
     map f :=
       { hom := f.hom
         hom_coact := by
-          exact (hom_iff p (recover_action p _) (recover_action p _) f.hom).2
-            IsModHom.smul_hom } }
+          exact (hom_iff p (actionPairing_transpose_eval B A _)
+            (actionPairing_transpose_eval B A _) f.hom).2 IsModHom.smul_hom } }
 
 /-- The functor from comodules over the left dual `B` of `A` to modules over `A`: the action
 `A ⊙ₗ X ⟶ X` is the coaction of `B` followed by the evaluation. -/
@@ -135,32 +131,30 @@ noncomputable def toMod : letI := p.comonObj; Comod D B ⥤ Mod D A :=
             mul_smul := by exact (comul_iff p rfl).1 N.coact_comul } }
     map f := Mod.Hom.mk' f.hom (by exact (hom_iff p rfl rfl f.hom).1 f.hom_coact) }
 
-/-- The module recovered from the coaction of a module `M` is isomorphic to `M`. -/
-private noncomputable def recoverIso (M : Mod D A) :
+/-- Evaluating the coaction defined by a module recovers the action. -/
+@[reassoc]
+theorem ofMod_obj_coact_eval (M : Mod D A) :
     letI := p.comonObj
-    (toMod D p).obj ((ofMod D p).obj M) ≅ M :=
+    A ⊴ₗ ((ofMod D p).obj M).coact ≫ actionPairingCounit B A M.X = γ[A, M.X] :=
   letI := p.comonObj
-  Mod.mkIso (M := (toMod D p).obj ((ofMod D p).obj M)) (N := M) (Iso.refl M.X) <| by
-    -- Write out the action recovered from the coaction of `M`.
-    change (A ⊴ₗ (actionPairingUnit B A M.X ≫ B ⊴ₗ γ[A, M.X]) ≫ actionPairingCounit B A M.X) ≫
-      𝟙 M.X = A ⊴ₗ 𝟙 M.X ≫ γ[A, M.X]
-    rw [recover_action, actionHomRight_id, Category.id_comp, Category.comp_id]
-
-private theorem recoverIso_hom_hom (M : Mod D A) : (recoverIso D p M).hom.hom = 𝟙 M.X :=
-  Mod.mkIso_hom_hom (M := (toMod D p).obj ((ofMod D p).obj M)) (N := M) (Iso.refl M.X) _
-
-private theorem recoverIso_inv_hom (M : Mod D A) : (recoverIso D p M).inv.hom = 𝟙 M.X :=
-  Mod.mkIso_inv_hom (M := (toMod D p).obj ((ofMod D p).obj M)) (N := M) (Iso.refl M.X) _
+  (ofMod_obj_coact D p M).symm ▸ actionPairing_transpose_eval B A _
 
 /-- Turning an action into a coaction and back recovers the module. -/
 noncomputable def ofModCompToMod :
     letI := p.comonObj
     ofMod D p ⋙ toMod D p ≅ 𝟭 (Mod D A) :=
   letI := p.comonObj
-  NatIso.ofComponents (recoverIso D p) fun {M N} f => Mod.hom_ext _ _ <|
-    (congrArg (f.hom ≫ ·) (recoverIso_hom_hom D p N)).trans <|
-      ((Category.comp_id f.hom).trans (Category.id_comp f.hom).symm).trans
-        (congrArg (· ≫ f.hom) (recoverIso_hom_hom D p M)).symm
+  NatIso.ofComponents
+    (fun M => Mod.isoOfSmulEq ((toMod D p).obj ((ofMod D p).obj M)).mod M.mod
+      (ofMod_obj_coact_eval D p M))
+    fun {M N} f => Mod.hom_ext _ _ <| by
+      have h (K : Mod D A) := Mod.isoOfSmulEq_hom_hom ((toMod D p).obj ((ofMod D p).obj K)).mod
+        K.mod (ofMod_obj_coact_eval D p K)
+      -- Both functors send `f` to a morphism with underlying morphism `f.hom`, and by `h` the
+      -- components are identities on underlying objects.
+      exact (congrArg (f.hom ≫ ·) (h N)).trans <|
+        ((Category.comp_id f.hom).trans (Category.id_comp f.hom).symm).trans
+          (congrArg (· ≫ f.hom) (h M)).symm
 
 /-- Turning a coaction into an action and back recovers the comodule. -/
 noncomputable def toModCompOfMod :
@@ -170,19 +164,21 @@ noncomputable def toModCompOfMod :
   NatIso.ofComponents
     (fun N => isoMk (M := (ofMod D p).obj ((toMod D p).obj N)) (N := N) (Iso.refl N.X) <| by
       exact (hom_iff p (s := A ⊴ₗ N.coact ≫ actionPairingCounit B A N.X)
-        (recover_action p _) rfl (𝟙 N.X)).2 <| by
+        (actionPairing_transpose_eval B A _) rfl (𝟙 N.X)).2 <| by
           rw [actionHomRight_id, Category.id_comp, Category.comp_id])
-    fun f => hom_ext ((Category.comp_id f.hom).trans (Category.id_comp f.hom).symm)
+    fun _ => by ext; simp [ofMod, toMod, isoMk]
 
+-- `NatIso.ofComponents` projects definitionally to `Mod.isoOfSmulEq`, so its two projection
+-- lemmas apply directly.
 @[simp]
 theorem ofModCompToMod_hom_app_hom (M : Mod D A) :
     ((ofModCompToMod D p).hom.app M).hom = 𝟙 M.X :=
-  recoverIso_hom_hom D p M
+  Mod.isoOfSmulEq_hom_hom _ _ _
 
 @[simp]
 theorem ofModCompToMod_inv_app_hom (M : Mod D A) :
     ((ofModCompToMod D p).inv.app M).hom = 𝟙 M.X :=
-  recoverIso_inv_hom D p M
+  Mod.isoOfSmulEq_inv_hom _ _ _
 
 @[simp]
 theorem toModCompOfMod_hom_app_hom : letI := p.comonObj; ∀ N : Comod D B,
@@ -224,12 +220,12 @@ noncomputable def comapCompOfMod [MonObj A'] (p' : ExactPairing B' A') (f : A �
       exact (hom_iff p (s := f ⊵ₗ M.X ≫ γ[A', M.X]) (s' := f ⊵ₗ M.X ≫ γ[A', M.X])
         (c' := (actionPairingUnit B' A' M.X ≫ B' ⊴ₗ γ[A', M.X]) ≫
           ExactPairing.leftMate p p' f ⊵ₗ M.X)
-        (recover_action p _) (by
+        (actionPairing_transpose_eval B A _) (by
           rw [actionHomRight_comp, Category.assoc,
             actionHomRight_leftMate_comp_actionPairingCounit, action_exchange_assoc,
-            recover_action]) (𝟙 M.X)).2 <| by
+            actionPairing_transpose_eval]) (𝟙 M.X)).2 <| by
           rw [actionHomRight_id, Category.id_comp, Category.comp_id])
-    fun f => hom_ext ((Category.comp_id f.hom).trans (Category.id_comp f.hom).symm)
+    fun _ => by ext; simp [ofMod, corestrict, isoMk, Mod.comap]
 
 @[simp]
 theorem comapCompOfMod_hom_app_hom [MonObj A'] (p' : ExactPairing B' A') (f : A ⟶ A') [IsMonHom f]

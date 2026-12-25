@@ -98,6 +98,14 @@ theorem actionPairing_left_triangle (m : M) :
   rw [actionUnitIso_hom_naturality, ← action_exchange_assoc]
   simp only [tensor_actionHomRight, Category.assoc, Iso.inv_hom_id_assoc]
 
+/-- A morphism `s : Y ⊙ₗ a ⟶ m` is recovered from its transpose `a ⟶ X ⊙ₗ m` by acting by `Y` and
+evaluating. -/
+@[reassoc]
+theorem actionPairing_transpose_eval {a m : M} (s : Y ⊙ₗ a ⟶ m) :
+    Y ⊴ₗ (actionPairingUnit X Y a ≫ X ⊴ₗ s) ≫ actionPairingCounit X Y m = s := by
+  rw [actionHomRight_comp, Category.assoc, actionPairingCounit_naturality,
+    reassoc_of% actionPairing_left_triangle X Y a]
+
 /-- An exact pairing induces an adjunction on any category with a monoidal left action. -/
 noncomputable def actionLeftAdjunction : actionLeft M Y ⊣ actionLeft M X where
   unit :=

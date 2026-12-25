@@ -107,7 +107,7 @@ def isoMk {M N : Comod D H} (e : M.X ≅ N.X)
 
 instance : (forget D H).ReflectsIsomorphisms where
   reflects {M N} f hf :=
-    have : IsIso f.hom := hf
+    have : IsIso f.hom := by rwa [forget_map] at hf
     (isoMk (M := M) (N := N) (asIso f.hom) f.hom_coact).isIso_hom
 
 variable (H) in
@@ -149,7 +149,7 @@ def corestrictId : corestrict (D := D) (𝟙 H) ≅ 𝟭 (Comod D H) :=
       -- Write out the coaction corestricted along the identity.
       change 𝟙 M.X ≫ M.coact = (M.coact ≫ 𝟙 H ⊵ₗ M.X) ≫ H ⊴ₗ 𝟙 M.X
       simp)
-    fun f => hom_ext ((Category.comp_id f.hom).trans (Category.id_comp f.hom).symm)
+    fun _ => by ext; simp [corestrict, isoMk]
 
 @[simp]
 lemma corestrictId_hom_app_hom (M : Comod D H) : ((corestrictId D H).hom.app M).hom = 𝟙 M.X :=
@@ -170,7 +170,7 @@ def corestrictComp (f : H ⟶ K) (g : K ⟶ L) [IsComonHom f] [IsComonHom g] :
         change 𝟙 M.X ≫ (M.coact ≫ f ⊵ₗ M.X) ≫ g ⊵ₗ M.X =
           (M.coact ≫ (f ≫ g) ⊵ₗ M.X) ≫ L ⊴ₗ 𝟙 M.X
         simp)
-    fun f => hom_ext ((Category.comp_id f.hom).trans (Category.id_comp f.hom).symm)
+    fun _ => by ext; simp [corestrict, isoMk]
 
 @[simp]
 lemma corestrictComp_hom_app_hom (f : H ⟶ K) (g : K ⟶ L) [IsComonHom f] [IsComonHom g]

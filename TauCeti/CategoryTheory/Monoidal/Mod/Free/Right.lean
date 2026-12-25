@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Mod.Free.Monad
 public import Mathlib.CategoryTheory.Monoidal.Opposite.Mon
+import TauCeti.CategoryTheory.Monad.LiftedComparison
 
 /-!
 # Free right-module adjunction
@@ -87,49 +88,12 @@ theorem freeRightModAdjunction_comparison_obj_a (N : Mod Cᴹᵒᵖ (mop A)) :
 theorem freeRightModAdjunction_comparison_map_f {M N : Mod Cᴹᵒᵖ (mop A)} (f : M ⟶ N) :
     ((Monad.comparison (freeRightModAdjunction A)).map f).f = f.hom.unmop := (rfl)
 
-/-- Every algebra morphism for the free right-module monad is a morphism of right modules. -/
-instance freeRightModAdjunction_comparison_full :
-    (Monad.comparison (freeRightModAdjunction A)).Full where
-  map_surjective {M N} f := by
-    refine ⟨Mod.Hom.mk' (Quiver.Hom.mop f.f) (Quiver.Hom.unmop_inj ?_), ?_⟩
-    · have h := f.h
-      simp only [freeRightModAdjunction_comparison_obj_a] at h
-      exact h.symm
-    · ext
-      rfl
-
-/-- Every algebra for the free right-module monad comes from a right module. -/
-instance freeRightModAdjunction_comparison_essSurj :
-    (Monad.comparison (freeRightModAdjunction A)).EssSurj where
-  mem_essImage B := by
-    let a : B.A ⊗ A ⟶ B.A := B.a
-    let _ : ModObj (mop A) (mop B.A) :=
-      { smul := a.mop
-        one_smul := by
-          have h : (freeRightModAdjunction A).unit.app B.A ≫ B.a = 𝟙 B.A := B.unit
-          rw [freeRightModAdjunction_unit_app] at h
-          -- The algebra structure map has the concrete source `B.A ⊗ A`.
-          change ((ρ_ B.A).inv ≫ B.A ◁ η[A]) ≫ a = 𝟙 B.A at h
-          rw [Category.assoc, Iso.inv_comp_eq, Category.comp_id] at h
-          exact congrArg Quiver.Hom.mop h
-        mul_smul := by
-          have h := B.assoc
-          rw [freeRightModAdjunction_toMonad_μ_app] at h
-          -- The free-monad map whiskers `a` on the right by `A`.
-          change ((α_ B.A A A).hom ≫ B.A ◁ μ[A]) ≫ a = a ▷ A ≫ a at h
-          rw [Category.assoc, ← Iso.eq_inv_comp] at h
-          exact congrArg Quiver.Hom.mop h }
-    refine ⟨⟨mop B.A⟩, ⟨Monad.Algebra.isoMk (Iso.refl B.A) ?_⟩⟩
-    rw [freeRightModAdjunction_comparison_obj_a]
-    -- Express the algebra and module maps by their underlying morphisms in `C`.
-    change (𝟙 B.A) ▷ A ≫ a = a ≫ 𝟙 B.A
-    simp
-
-/-- The free right-module adjunction is monadic. -/
+/-- The free right-module adjunction is monadic, by transport of the monadicity of free left modules
+in the monoidal opposite. -/
 instance freeRightModAdjunction_comparison_isEquivalence :
-    (Monad.comparison (freeRightModAdjunction A)).IsEquivalence :=
-  have : (Mod.forget (mop A) ⋙ unmopFunctor C).Faithful :=
-    ⟨fun h => Mod.hom_ext _ _ (Quiver.Hom.unmop_inj h)⟩
-  { }
+    (Monad.comparison (freeRightModAdjunction A)).IsEquivalence := by
+  unfold freeRightModAdjunction
+  exact (freeModAdjunction (mop A)).isEquivalence_comparison_equivalence_comp
+    (MonoidalOpposite.mopEquiv C)
 
 end TauCeti

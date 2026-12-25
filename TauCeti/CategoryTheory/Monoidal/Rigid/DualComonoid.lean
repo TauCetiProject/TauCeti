@@ -13,12 +13,16 @@ public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 
 Let `A` be a monoid object of a monoidal category and let `B` be a left dual of `A`, given by an
 exact pairing `(B, A)`. The mates of the multiplication and of the unit of `A` make `B` a comonoid
-object, `CategoryTheory.ExactPairing.comonObj`. No braiding is needed: the pairing of `B ⊗ B` with
-`A ⊗ A` contracts the inner factors first, so comultiplying corresponds to multiplying in the same
-order. Taking mates turns morphisms of monoids into morphisms of comonoids in the other direction.
+object, `CategoryTheory.ExactPairing.comonObj`. No braiding is needed, because the pairing of
+`B ⊗ B` with `A ⊗ A` is nested: it contracts the two inner factors first, so the first factor of a
+comultiplied element is evaluated at the second factor of the product. Taking mates turns morphisms
+of monoids into morphisms of comonoids in the other direction.
 
-For the dual of a finite-dimensional algebra this is the usual dual coalgebra. A right dual of `A`
-in `C` is a left dual of `mop A` in `Cᴹᵒᵖ`, so the statements here cover both sides.
+For a finite-dimensional algebra `A` over a field, with dual `B`, the comultiplication satisfies
+`b (a * a') = ∑ b₍₁₎ a' * b₍₂₎ a`. This is the co-opposite of the usual dual coalgebra, for which
+`b (a * a') = ∑ b₍₁₎ a * b₍₂₎ a'` (`TauCeti.ConvolutionDual`); the two agree when `A` is
+commutative. With this order left `A`-modules become left, rather than right, `B`-comodules. A right
+dual of `A` in `C` is a left dual of `mop A` in `Cᴹᵒᵖ`, so the statements here cover both sides.
 
 ## Main definitions and results
 
@@ -41,7 +45,9 @@ namespace CategoryTheory.ExactPairing
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] {A A' B B' : C}
 
 /-- The comonoid structure on a left dual `B` of a monoid object `A`: the comultiplication and
-the counit are the mates of the multiplication and of the unit of `A`. -/
+the counit are the mates of the multiplication and of the unit of `A`. The mate is taken for the
+nested pairing of `B ⊗ B` with `A ⊗ A`, so the first factor of the comultiplication is paired with
+the second factor of the multiplication. -/
 @[instance_reducible]
 def comonObj (p : ExactPairing B A) [MonObj A] : ComonObj B where
   counit := leftMate exactPairingUnit p η[A]
@@ -72,8 +78,9 @@ theorem comonObj_counit :
     letI := p.comonObj
     ε[B] = leftMate exactPairingUnit p η[A] := (rfl)
 
-/-- Evaluating a comultiplied element of the dual comonoid at two factors is evaluating it at
-their product. -/
+/-- Evaluating the comultiplication of the dual comonoid is evaluating at the product. The
+evaluation of `B ⊗ B` at `A ⊗ A` is nested: the first factor of `B ⊗ B` is evaluated at the second
+factor of `A ⊗ A`, and the second at the first. -/
 @[reassoc]
 theorem whiskerLeft_comul_evaluation :
     letI := p.comonObj
