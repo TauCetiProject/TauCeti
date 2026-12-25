@@ -90,47 +90,7 @@ lemma IsFlat.contract_loopless {F : Set α} (hF : M.IsFlat F) : (M ／ F).Loople
 
 namespace Flat
 
-variable {F G H : M.Flat}
-
-/-- For flats `F ≤ G`, a flat `H` of `M` in the interval `[F, G]` gives the flat `H \ F` of the
-interval minor `(M ↾ G) ／ F`. -/
-private lemma isFlat_sdiff_of_mem_Icc (hH : H ∈ Icc F G) :
-    ((M ↾ (G : Set α)) ／ (F : Set α)).IsFlat ((H : Set α) \ F) := by
-  rw [isFlat_contract_iff (by simpa using hH.1.trans hH.2), sdiff_union_of_subset hH.1,
-    G.isFlat.isFlat_restrict_iff]
-  exact ⟨⟨H.isFlat, hH.2⟩, disjoint_sdiff_left⟩
-
-/-- For flats `F ≤ G`, a flat `X` of the interval minor `(M ↾ G) ／ F` gives the flat `X ∪ F` of
-`M`, which lies in the interval `[F, G]`. -/
-private lemma isFlat_union_of_isFlat_restrict_contract (hFG : F ≤ G)
-    {X : Set α} (hX : ((M ↾ (G : Set α)) ／ (F : Set α)).IsFlat X) :
-    M.IsFlat (X ∪ F) ∧ X ∪ F ⊆ G := by
-  rw [isFlat_contract_iff (by simpa using hFG), G.isFlat.isFlat_restrict_iff] at hX
-  exact hX.1
-
-/-- The interval `[F, G]` of the lattice of flats of `M` is isomorphic to the lattice of flats of
-the interval minor `(M ↾ G) ／ F`, by `H ↦ H \ F`, with inverse `X ↦ X ∪ F`. -/
-def iccOrderIso (hFG : F ≤ G) : Icc F G ≃o ((M ↾ (G : Set α)) ／ (F : Set α)).Flat where
-  toFun H := ⟨(H : Set α) \ F, isFlat_sdiff_of_mem_Icc H.property⟩
-  invFun X := ⟨⟨X ∪ F, (isFlat_union_of_isFlat_restrict_contract hFG X.isFlat).1⟩,
-    SetLike.coe_subset_coe.1 subset_union_right,
-    SetLike.coe_subset_coe.1 (isFlat_union_of_isFlat_restrict_contract hFG X.isFlat).2⟩
-  left_inv H := Subtype.ext <| SetLike.coe_injective <| sdiff_union_of_subset H.property.1
-  right_inv X := SetLike.coe_injective <| union_sdiff_right.trans
-    (disjoint_sdiff_left.mono_left X.coe_subset_ground).sdiff_eq_left
-  map_rel_iff' {H H'} := by
-    simp only [Equiv.coe_fn_mk, ← SetLike.coe_subset_coe, coe_mk]
-    refine ⟨fun h x hx ↦ ?_, sdiff_subset_sdiff_left⟩
-    by_cases hxF : x ∈ (F : Set α)
-    · exact H'.property.1 hxF
-    · exact (h ⟨hx, hxF⟩).1
-
-@[simp] lemma coe_iccOrderIso (hFG : F ≤ G) (H : Icc F G) :
-    (iccOrderIso hFG H : Set α) = (H : Set α) \ F := (rfl)
-
-@[simp] lemma coe_iccOrderIso_symm (hFG : F ≤ G)
-    (X : ((M ↾ (G : Set α)) ／ (F : Set α)).Flat) :
-    (((iccOrderIso hFG).symm X : M.Flat) : Set α) = (X : Set α) ∪ F := (rfl)
+variable {F G : M.Flat}
 
 /-- The flats of `M` contained in a flat `G` are the flats of the restriction `M ↾ G`. -/
 def iicOrderIso (G : M.Flat) : Iic G ≃o (M ↾ (G : Set α)).Flat where
@@ -160,16 +120,33 @@ def iciOrderIso (F : M.Flat) : Ici F ≃o (M ／ (F : Set α)).Flat where
     ((isFlat_contract_iff F.coe_subset_ground).1 X.isFlat).2.sdiff_eq_left
   map_rel_iff' {H H'} := by
     simp only [Equiv.coe_fn_mk, ← SetLike.coe_subset_coe, coe_mk]
-    refine ⟨fun h x hx ↦ ?_, sdiff_subset_sdiff_left⟩
-    by_cases hxF : x ∈ (F : Set α)
-    · exact H'.property hxF
-    · exact (h ⟨hx, hxF⟩).1
+    rw [sdiff_subset_iff, union_sdiff_cancel H'.property]
+    exact SetLike.coe_subset_coe
 
 @[simp] lemma coe_iciOrderIso (F : M.Flat) (H : Ici F) :
     (iciOrderIso F H : Set α) = ((H : M.Flat) : Set α) \ F := (rfl)
 
 @[simp] lemma coe_iciOrderIso_symm (F : M.Flat) (X : (M ／ (F : Set α)).Flat) :
     (((iciOrderIso F).symm X : M.Flat) : Set α) = (X : Set α) ∪ F := (rfl)
+
+/-- The interval `[F, G]` of the lattice of flats of `M` is isomorphic to the lattice of flats of
+the interval minor `(M ↾ G) ／ F`, by `H ↦ H \ F`, with inverse `X ↦ X ∪ F`. It is obtained by
+restricting to `G` and then contracting `F`. -/
+def iccOrderIso (hFG : F ≤ G) : Icc F G ≃o ((M ↾ (G : Set α)) ／ (F : Set α)).Flat :=
+  let e : Icc F G ≃o Ici (iicOrderIso G ⟨F, hFG⟩) :=
+    { toFun H := ⟨iicOrderIso G ⟨H, H.property.2⟩, H.property.1⟩
+      invFun X := ⟨(iicOrderIso G).symm X, X.property, ((iicOrderIso G).symm X).property⟩
+      left_inv _ := rfl
+      right_inv _ := rfl
+      map_rel_iff' := Iff.rfl }
+  e.trans (iciOrderIso (iicOrderIso G ⟨F, hFG⟩))
+
+@[simp] lemma coe_iccOrderIso (hFG : F ≤ G) (H : Icc F G) :
+    (iccOrderIso hFG H : Set α) = (H : Set α) \ F := (rfl)
+
+@[simp] lemma coe_iccOrderIso_symm (hFG : F ≤ G)
+    (X : ((M ↾ (G : Set α)) ／ (F : Set α)).Flat) :
+    (((iccOrderIso hFG).symm X : M.Flat) : Set α) = (X : Set α) ∪ F := (rfl)
 
 /-- Contracting a flat other than the flat of loops makes a finite ground set smaller. -/
 lemma ncard_ground_contract_lt [M.Finite] (hF : ⊥ < F) :

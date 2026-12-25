@@ -34,7 +34,7 @@ lemma IsFlat.map {F : Set α} (hF : M.IsFlat F) (hf : InjOn f M.E) :
 
 /-- The image of a loopless matroid under a function injective on the ground set is loopless. -/
 instance [M.Loopless] (hf : InjOn f M.E) : (M.map f hf).Loopless :=
-  ⟨by rw [loops, map_closure_eq, preimage_empty, closure_empty, M.loops_eq_empty, image_empty]⟩
+  ⟨by rw [map_loops, M.loops_eq_empty, image_empty]⟩
 
 namespace Flat
 

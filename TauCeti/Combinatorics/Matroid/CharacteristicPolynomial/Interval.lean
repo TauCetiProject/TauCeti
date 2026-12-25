@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Basic
 public import TauCeti.Combinatorics.Matroid.Flat.Interval
-import Mathlib.Algebra.Polynomial.BigOperators
+import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Flats
 import TauCeti.Combinatorics.Matroid.Rank.ENat
@@ -19,9 +19,7 @@ import TauCeti.Combinatorics.Matroid.Rank.ENat
 
 For flats `F ≤ G` of a finite matroid `M`, the characteristic polynomial of the interval minor
 `(M ↾ G) ／ F` is a sum over the interval `[F, G]` of the lattice of flats of `M`, weighted by the
-Möbius values `μ(F, H)` (`Matroid.characteristicPolynomial_restrict_contract_eq_sum`). It follows
-that the characteristic polynomial of a loopless matroid depends only on its lattice of flats
-(`Matroid.characteristicPolynomial_eq_of_orderIso`).
+Möbius values `μ(F, H)` (`Matroid.characteristicPolynomial_restrict_contract_eq_sum`).
 
 Reversing the characteristic polynomials of the lower intervals `[E, F]` gives an inverse to the
 family of characteristic polynomials: for flats `E ≤ G`,
@@ -43,24 +41,7 @@ open Finset Polynomial
 
 namespace Matroid
 
-variable {α β : Type*} {M : Matroid α} {N : Matroid β} [M.Finite] [N.Finite]
-
-/-- The degree of the characteristic polynomial is at most the rank. -/
-theorem natDegree_characteristicPolynomial_le (M : Matroid α) [M.Finite] :
-    M.characteristicPolynomial.natDegree ≤ M.eRank.toNat := by
-  rw [characteristicPolynomial_eq_sum]
-  refine natDegree_sum_le_of_forall_le _ _ fun A _ ↦ ?_
-  rw [← C_1, ← C_neg, ← C_pow]
-  exact (natDegree_C_mul_X_pow_le _ _).trans (Nat.sub_le _ _)
-
-/-- The characteristic polynomial of a loopless matroid depends only on its lattice of flats. -/
-theorem characteristicPolynomial_eq_of_orderIso [M.Loopless] [N.Loopless]
-    (e : M.Flat ≃o N.Flat) : M.characteristicPolynomial = N.characteristicPolynomial := by
-  classical
-  rw [characteristicPolynomial_eq_sum_flats, characteristicPolynomial_eq_sum_flats]
-  refine sum_equiv e.toEquiv (by simp) fun F _ ↦ ?_
-  rw [RelIso.coe_fn_toEquiv, Flat.eRk_orderIso_apply, Flat.eRank_eq_of_orderIso e,
-    ← map_bot e, e.mu_map]
+variable {α : Type*} {M : Matroid α} [M.Finite]
 
 /-- The characteristic polynomial of the interval minor `(M ↾ G) ／ F` is the sum over the flats
 `H` between `F` and `G` of the terms `μ(F, H) X ^ (r(G) - r(H))`. -/
@@ -92,11 +73,9 @@ private theorem reflect_characteristicPolynomial_restrict_contract [DecidableEq 
         ((M.eRk G).toNat - (M.eRk F).toNat) =
       ∑ H ∈ Icc F G,
         C (IncidenceAlgebra.mu ℤ F H) * X ^ ((M.eRk H).toNat - (M.eRk F).toNat) := by
-  rw [characteristicPolynomial_restrict_contract_eq_sum hFG]
-  ext k
-  simp only [coeff_reflect, finsetSum_coeff]
+  rw [characteristicPolynomial_restrict_contract_eq_sum hFG, reflect_sum]
   refine sum_congr rfl fun H hH ↦ ?_
-  rw [← coeff_reflect, reflect_C_mul_X_pow]
+  rw [reflect_C_mul_X_pow]
   have h₁ := M.toNat_eRk_mono (mem_Icc.1 hH).1
   have h₂ := M.toNat_eRk_mono (mem_Icc.1 hH).2
   rw [revAt_le (by omega), show (M.eRk G).toNat - (M.eRk F).toNat -

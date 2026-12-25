@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Matroid.Flat.Map
 public import TauCeti.Combinatorics.Matroid.Flat.Simplification
 public import TauCeti.Combinatorics.Matroid.KazhdanLusztig.Uniqueness
+import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Algebra.Polynomial.Reverse.Truncation
 import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Interval
 import TauCeti.Combinatorics.Matroid.Minor.Rank
@@ -26,6 +27,8 @@ contractions. Hence the negative of the part of `R` in degrees below half the ra
 
 * `TauCeti.isKL_kazhdanLusztigPolynomial`: these polynomials satisfy the Kazhdan–Lusztig
   conditions `TauCeti.IsKL`, so such a family exists (`TauCeti.exists_isKL`).
+* `Matroid.coeff_kazhdanLusztigPolynomial_of_two_mul_lt`: the recursion for the coefficients in
+  degrees below half the rank.
 * `TauCeti.IsKL.eq_kazhdanLusztigPolynomial`: they are the values of any family satisfying the
   conditions.
 * `Matroid.kazhdanLusztigPolynomial_eq_of_orderIso`: the polynomial depends only on the lattice of
@@ -65,14 +68,30 @@ noncomputable def kazhdanLusztigPolynomial (M : Matroid α) : ℤ[X] :=
 termination_by M.E.ncard
 decreasing_by exact Flat.ncard_ground_contract_lt (mem_Ioc.1 F.property).1
 
-/-- The defining recursion in positive rank. -/
-private lemma kazhdanLusztigPolynomial_eq_neg_modByMonic [M.Finite] (hM : M.eRank ≠ 0) :
+/-- The defining recursion in positive rank: the Kazhdan–Lusztig polynomial is the negative of the
+part in degrees below half the rank of `∑ F ≠ ⊥, χ_{M ↾ F} P_{M ／ F}`. -/
+lemma kazhdanLusztigPolynomial_eq_neg_modByMonic [M.Finite] (hM : M.eRank ≠ 0) :
     M.kazhdanLusztigPolynomial =
       -((∑ F ∈ Ioc (⊥ : M.Flat) ⊤, (M ↾ (F : Set α)).characteristicPolynomial *
           (M ／ (F : Set α)).kazhdanLusztigPolynomial) %ₘ X ^ ((M.eRank.toNat + 1) / 2)) := by
   rw [kazhdanLusztigPolynomial, dite_eq_left ‹M.Finite›, ite_eq_right hM,
     sum_attach (Ioc (⊥ : M.Flat) ⊤) fun F ↦ (M ↾ (F : Set α)).characteristicPolynomial *
       (M ／ (F : Set α)).kazhdanLusztigPolynomial]
+
+/-- The coefficient recursion: below half the rank, the coefficients of the Kazhdan–Lusztig
+polynomial are the negatives of those of `∑ F ≠ ⊥, χ_{M ↾ F} P_{M ／ F}`. If `M` is loopless of
+positive rank, the coefficients in all other degrees vanish, by
+`TauCeti.IsKL.two_mul_natDegree_lt`. -/
+lemma coeff_kazhdanLusztigPolynomial_of_two_mul_lt [M.Finite] {i : ℕ}
+    (hi : 2 * i < M.eRank.toNat) :
+    M.kazhdanLusztigPolynomial.coeff i =
+      -∑ F ∈ Ioc (⊥ : M.Flat) ⊤, ((M ↾ (F : Set α)).characteristicPolynomial *
+        (M ／ (F : Set α)).kazhdanLusztigPolynomial).coeff i := by
+  have hM : M.eRank ≠ 0 := by
+    rintro h
+    simp [h] at hi
+  rw [kazhdanLusztigPolynomial_eq_neg_modByMonic hM, coeff_neg, coeff_modByMonic_X_pow_half,
+    ite_eq_left hi, finsetSum_coeff]
 
 /-- A sum over the flats of the contraction `M ／ F`, of characteristic polynomials of restrictions
 times values at contractions, is a sum over the flats of `M` containing `F`. -/
@@ -112,8 +131,7 @@ private lemma reflect_sum_eq_neg [M.Finite] [M.Loopless] (P : Matroid α → ℤ
     simp [χ]
   calc
     _ = ∑ F ∈ Ioc (⊥ : M.Flat) ⊤, ∑ G ∈ Icc F ⊤, ρ F * χ F G * P (M ／ (G : Set α)) := by
-      ext k
-      simp only [coeff_reflect, finsetSum_coeff]
+      rw [reflect_sum]
       refine sum_congr rfl fun F hF ↦ ?_
       have hF' := (mem_Ioc.1 hF).1
       have hrk : M.eRank.toNat = (M.eRk F).toNat + (M ／ (F : Set α)).eRank.toNat := by
@@ -122,8 +140,8 @@ private lemma reflect_sum_eq_neg [M.Finite] [M.Loopless] (P : Matroid α → ℤ
       have hd : (χ ⊥ F).natDegree ≤ (M.eRk F).toNat := by
         rw [hχ, ← eRank_restrict]
         exact natDegree_characteristicPolynomial_le _
-      rw [← coeff_reflect, ← hχ, hrk, reflect_mul _ _ hd (hdeg F hF'), hrec F hF',
-        sum_flat_contract, mul_sum, finsetSum_coeff]
+      rw [← hχ, hrk, reflect_mul _ _ hd (hdeg F hF'), hrec F hF',
+        sum_flat_contract, mul_sum]
       simp only [ρ, χ, mul_assoc]
     _ = ∑ G ∈ Ioc (⊥ : M.Flat) ⊤, ∑ F ∈ Ioc ⊥ G, ρ F * χ F G * P (M ／ (G : Set α)) := by
       refine sum_comm' fun F G ↦ ?_

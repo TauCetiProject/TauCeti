@@ -9,16 +9,16 @@ public import Mathlib.Algebra.Polynomial.Reverse
 public import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Basic
 public import TauCeti.Combinatorics.Matroid.Flat.Interval
 import TauCeti.Algebra.Polynomial.Reverse
-import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Interval
+import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Flats
 
 /-!
 # Uniqueness of matroid Kazhdan–Lusztig polynomials
 
 `TauCeti.isKL_unique` shows that two families satisfying `TauCeti.IsKL` on the same
 ambient type agree at every finite loopless matroid. The ambient type may be infinite.
-Values on infinite matroids and on matroids with loops are unconstrained.
-More generally the value at such a matroid depends only on its lattice of flats
-(`TauCeti.IsKL.eq_of_orderIso`). This file does not construct a family.
+More generally, the value at a finite loopless matroid depends only on its lattice of flats, even
+across ambient types (`TauCeti.IsKL.eq_of_orderIso`). Values on infinite matroids and on matroids
+with loops are unconstrained. This file does not construct a family.
 
 For each flat `F`, the reflection identity in `TauCeti.isKL_iff` weights the family value on
 the contraction `M ／ F` by `Matroid.characteristicPolynomial` of the restriction `M ↾ F`.
