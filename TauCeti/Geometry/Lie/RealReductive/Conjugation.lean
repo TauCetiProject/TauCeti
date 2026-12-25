@@ -13,6 +13,9 @@ import TauCeti.Geometry.Lie.Subgroup.Center
 /-!
 # Transport of reductive Cartan data by conjugation
 
+A topological group isomorphism transports a Cartan involution and its matrix cover.
+In finite dimensions its Lie algebra isomorphism intertwines the two differentials.
+
 Conjugating a Cartan involution by `g` transports its compact subgroup by conjugation
 and its negative eigenspace by `Ad g`. The new datum uses the old matrix group with
 the covering pulled back along conjugation by `g⁻¹`. For a reductive Cartan datum the
@@ -44,24 +47,68 @@ namespace CartanInvolution
 
 variable (C : CartanInvolution I G)
 
+section Transport
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  {H' : Type*} [TopologicalSpace H'] (I' : ModelWithCorners ℝ E' H')
+  {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G'] [LieGroup I' ∞ G']
+  (e : G ≃ₜ* G')
+
+/-- Transport a Cartan involution and its chosen model along a topological group isomorphism. -/
+def congr : CartanInvolution I' G' where
+  θ := (e.symm.trans C.θ).trans e
+  model := C.model.congr e
+  map_θ x := by
+    simp only [FiniteCartanMatrixModel.congr_π_apply, ContinuousMulEquiv.trans_apply,
+      ContinuousMulEquiv.symm_apply_apply]
+    exact C.map_θ _
+  θ_of_mem x hx := by
+    rw [FiniteCartanMatrixModel.mem_congr_compactSubgroup] at hx
+    simp only [ContinuousMulEquiv.trans_apply, C.θ_of_mem _ hx, ContinuousMulEquiv.apply_symm_apply]
+
+@[simp]
+theorem congr_model : (C.congr I' e).model = C.model.congr e :=
+  (rfl)
+
+@[simp]
+theorem congr_θ_apply (x : G') : (C.congr I' e).θ x = e (C.θ (e.symm x)) :=
+  (rfl)
+
+@[simp]
+theorem congr_refl : C.congr I (ContinuousMulEquiv.refl G) = C :=
+  ext C.model.congr_refl
+
+/-- Transport along a composite agrees with successive transports. -/
+theorem congr_trans {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
+    {H'' : Type*} [TopologicalSpace H''] (I'' : ModelWithCorners ℝ E'' H'')
+    {G'' : Type*} [TopologicalSpace G''] [ChartedSpace H'' G''] [Group G''] [LieGroup I'' ∞ G'']
+    (e' : G' ≃ₜ* G'') :
+    C.congr I'' (e.trans e') = (C.congr I' e).congr I'' e' :=
+  ext (C.model.congr_trans e e')
+
+/-- Transport carries the fixed subgroup onto the new fixed subgroup. -/
+@[simp]
+theorem congr_fixedSubgroup :
+    (C.congr I' e).fixedSubgroup = C.fixedSubgroup.map e := by
+  rw [fixedSubgroup_def, fixedSubgroup_def]
+  refine (TauCeti.map_fixedSubgroup_eq e.toMulEquiv ?_).symm
+  ext x
+  simp [congr_θ_apply]
+
+/-- The differential of the transported involution is conjugate by the induced Lie equivalence. -/
+@[simp]
+theorem congr_differential [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] :
+    (C.congr I' e).differential = (e.lieEquiv I I').conj C.differential := by
+  rw [differential, congr, ContinuousMulEquiv.lieEquiv_trans (I' := I),
+    ContinuousMulEquiv.lieEquiv_trans (I' := I), ← ContinuousMulEquiv.lieEquiv_symm]
+  exact LieEquiv.ext fun X ↦ (LieEquiv.conj_apply _ _ X).symm
+
+end Transport
+
 /-- Transport a Cartan involution and its chosen global model by conjugation by `g`. -/
 def conj (g : G) : CartanInvolution I G :=
   have := topologicalGroup_of_lieGroup (G := G) I ∞
-  let e := ContinuousAut.conj g
-  { θ := (e.symm.trans C.θ).trans e
-    model := C.model.conj g
-    map_θ := by
-      intro x
-      simp only [FiniteCartanMatrixModel.conj_π_apply, ContinuousMulEquiv.trans_apply,
-        e, ContinuousAut.conj_apply, ContinuousAut.conj_symm_apply, mul_assoc,
-        inv_mul_cancel_left, inv_mul_cancel, mul_one]
-      exact C.map_θ _
-    θ_of_mem := by
-      intro x hx
-      rw [FiniteCartanMatrixModel.mem_conj_compactSubgroup] at hx
-      simp only [ContinuousMulEquiv.trans_apply, e, ContinuousAut.conj_symm_apply,
-        C.θ_of_mem _ hx, ContinuousAut.conj_apply]
-      group }
+  C.congr I (ContinuousAut.conj g)
 
 @[simp]
 theorem conj_model (g : G) :
@@ -72,7 +119,7 @@ theorem conj_model (g : G) :
 @[simp]
 theorem conj_θ_apply (g x : G) :
     (C.conj g).θ x = g * C.θ (g⁻¹ * x * g) * g⁻¹ := by
-  simp only [conj, ContinuousMulEquiv.trans_apply, ContinuousAut.conj_apply,
+  simp only [conj, congr_θ_apply, ContinuousAut.conj_apply,
     ContinuousAut.conj_symm_apply]
 
 @[simp]
@@ -91,11 +138,9 @@ theorem conj_conj (g h : G) : (C.conj h).conj g = C.conj (g * h) := by
 @[simp]
 theorem conj_fixedSubgroup (g : G) :
     (C.conj g).fixedSubgroup = C.fixedSubgroup.map (MulAut.conj g) := by
-  rw [fixedSubgroup_def, fixedSubgroup_def]
-  refine (TauCeti.map_fixedSubgroup_eq (MulAut.conj g) ?_).symm
-  ext x
-  simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, MulAut.conj_apply, conj_θ_apply]
-  group
+  have := topologicalGroup_of_lieGroup (G := G) I ∞
+  rw [conj, congr_fixedSubgroup, ← ContinuousAut.toMulEquiv_conj]
+  rfl
 
 variable [FiniteDimensional ℝ E]
 
@@ -103,18 +148,14 @@ variable [FiniteDimensional ℝ E]
 @[simp]
 theorem conj_differential (g : G) :
     (C.conj g).differential = (Ad (I := I) g).conj C.differential := by
+  have := topologicalGroup_of_lieGroup (G := G) I ∞
   have := I.t2Space_of_lieGroup (G := G) ∞
+  rw [conj, congr_differential]
+  suffices (ContinuousAut.conj g).lieEquiv I I = Ad (I := I) g by rw [this]
   refine LieEquiv.ext fun X ↦ ?_
   rw [ContinuousMulEquiv.lieEquiv_apply]
-  refine ContinuousMonoidHom.lieMap_apply_eq_of_lieExp _
-    ((Ad (I := I) g).conj C.differential).toLinearEquiv.toLinearMap ?_ X
-  intro Y
-  obtain ⟨Z, rfl⟩ := EquivLike.surjective (Ad (I := I) g) Y
-  simp only [ContinuousMonoidHom.coe_ofClass, LinearEquiv.coe_toLinearMap,
-    LieEquiv.coe_toLinearEquiv,
-    LieEquiv.conj_apply, LieEquiv.symm_apply_apply, ← conj_lieExp, conj_θ_apply,
-    ← C.θ_lieExp]
-  group
+  exact ContinuousMonoidHom.lieMap_apply_eq_of_lieExp _
+    (Ad (I := I) g).toLinearEquiv.toLinearMap (fun Y ↦ by simp) X
 
 /-- Involutions conjugate by an element of the identity component have the same
 split central part. Only the involutions are compared, independently of their covers. -/

@@ -15,7 +15,6 @@ import TauCeti.Geometry.Lie.Exponential.Generation
 import TauCeti.Geometry.Lie.RealReductive.Polar
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Lie.Subgroup.IdentityComponent
-import TauCeti.LinearAlgebra.Submodule.EqOn
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Restriction
 
 /-!
@@ -115,19 +114,6 @@ private theorem exists_log_on_fixedSubgroup (hd : C.differential = D.differentia
   refine ⟨_, ⟨hX, (Ad_lieExp_eq_one_iff_of_mem_cartanP hX).mp ?_⟩, he⟩
   rw [he, map_mul, map_inv, hAd, mul_inv_cancel]
 
-omit [T2Space G] in
-private theorem θ_eq_on_connectedComponent_fixedSubgroup (hd : C.differential = D.differential)
-    [IsTopologicalGroup G] (k : Subgroup.connectedComponentOfOne C.fixedSubgroup) :
-    D.θ (k : G) = C.θ (k : G) := by
-  have := I.t2Space_of_lieGroup (G := G) ∞
-  have hk : (k : G) ∈ Subgroup.connectedComponentOfOne G :=
-    Subgroup.map_connectedComponentOfOne_le (f := C.fixedSubgroup.subtype) continuous_subtypeVal
-      ⟨k, k.property, rfl⟩
-  rw [← closure_range_lieExp_eq_connectedComponentOfOne (I := I)] at hk
-  refine MonoidHom.eqOn_closure (f := (D.θ : G →* G)) (g := (C.θ : G →* G)) ?_ hk
-  rintro _ ⟨X, rfl⟩
-  simp only [MonoidHom.coe_ofClass, θ_lieExp, hd]
-
 private theorem exists_coboundary_on_fixedSubgroup (hd : C.differential = D.differential) :
     ∃ Z ∈ C.differential.cartanP ⊓ (center ℝ (LeftInvariantDerivation I G)).toSubmodule,
       ∀ k : C.fixedSubgroup, lieExp (Ad (I := I) (k : G) Z - Z) = D.θ k * (k : G)⁻¹ := by
@@ -166,11 +152,16 @@ private theorem exists_coboundary_on_fixedSubgroup (hd : C.differential = D.diff
   have h0 : groupCohomology.IsCoboundary₁ (fun k : K₀ ↦ f k) := by
     refine ⟨0, fun k ↦ ?_⟩
     rw [smul_zero, sub_zero]
-    have he := θ_eq_on_connectedComponent_fixedSubgroup hd k
+    have he : D.θ (k : G) = C.θ (k : G) := by
+      apply ContinuousMonoidHom.eqOn_connectedComponentOfOne_of_lieMap_eq
+        (I := I) (I' := I) (f := .ofClass D.θ) (g := .ofClass C.θ)
+        (LieHom.ext fun X ↦ by simpa only [differential, ContinuousMulEquiv.lieEquiv_apply]
+          using DFunLike.congr_fun hd.symm X)
+      exact Subgroup.map_connectedComponentOfOne_le (f := C.fixedSubgroup.subtype)
+        continuous_subtypeVal ⟨k, k.property, rfl⟩
     refine Subtype.ext (C.injOn_lieExp_cartanP (zero_mem _) (hV k).1 ?_)
     dsimp only [f]
-    rw [lieExp_zero, hF, he, C.mem_fixedSubgroup.mp k.val.property,
-      mul_inv_cancel]
+    rw [lieExp_zero, hF, he, C.mem_fixedSubgroup.mp k.val.property, mul_inv_cancel]
   obtain ⟨Z, hZ⟩ := hc.isCoboundary₁_of_restrict_of_finiteIndex ℝ K₀ h0
   exact ⟨Z, Z.property, fun k ↦ (congrArg (fun X : V ↦ lieExp X.val) (hZ k)).trans (hF k)⟩
 
@@ -272,25 +263,6 @@ theorem centerCongr_differential_eq_of_cartanP_inf_center_eq
       module
     _ = (2 : ℝ) • D.differential X := by rw [← hplus, ← hm]; module
 
--- Compare the two exponentials on the real eigenspaces of the derived Cartan pair.
-private theorem derivedSeriesCongr_Ad_lieExp
-    {X : derivedSeries ℝ (LeftInvariantDerivation I G) 1}
-    (hX : X ∈ (C.differential.derivedSeriesCongr 1).cartanP) :
-    have := C.isReductiveCartanInvolution_differential.finite_derivedSeries
-    (Ad (I := I) (lieExp X.val)).derivedSeriesCongr 1 = (LieDerivation.ad ℝ _ X).normedExp := by
-  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-  have hs := C.isReductiveCartanInvolution_differential.isCartanInvolution_derivedSeries
-  refine Submodule.hom_ext_of_iSup_eq_top (hs.iSup_eigenspace_ad_eq_top hX) fun μ Y hY ↦ ?_
-  rw [Module.End.mem_eigenspace_iff] at hY
-  have he : ⁅X, Y⁆ = μ • Y := by simpa using hY
-  have he' : ⁅X.val, Y.val⁆ = μ • Y.val := congrArg Subtype.val he
-  apply Subtype.ext
-  rw [LieEquiv.coe_derivedSeriesCongr, LeftInvariantDerivation.Ad_lieExp_eq_normedExp,
-    LieDerivation.normedExp_apply_of_apply_eq_smul _ (μ := μ) (by simpa using he'),
-    LieDerivation.normedExp_apply_of_apply_eq_smul _ (μ := μ) (by simpa using he)]
-  rfl
-
 private theorem exists_conj_differential_eq
     (hz : C.differential.cartanP ⊓ (center ℝ (LeftInvariantDerivation I G)).toSubmodule =
       D.differential.cartanP ⊓ (center ℝ (LeftInvariantDerivation I G)).toSubmodule) :
@@ -307,7 +279,17 @@ private theorem exists_conj_differential_eq
     (g := lieExp X.val) (lieExp_mem_connectedComponent_one _) rfl
   have hderived : (C.conj (lieExp X.val)).differential.derivedSeriesCongr 1 =
       D.differential.derivedSeriesCongr 1 := by
-    rw [conj_differential, ← he, ← derivedSeriesCongr_Ad_lieExp hX]
+    have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+      finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+    have hAd : (Ad (I := I) (lieExp X.val)).derivedSeriesCongr 1 =
+        (LieDerivation.ad ℝ _ X).normedExp := by
+      refine LieEquiv.ext fun Y ↦ Subtype.ext ?_
+      rw [LieEquiv.coe_derivedSeriesCongr, LeftInvariantDerivation.Ad_lieExp_eq_normedExp]
+      exact ((LieDerivation.ad ℝ _ X).linearMap_normedExp_apply
+        (D' := LieDerivation.ad ℝ _ X.val)
+        (derivedSeries ℝ (LeftInvariantDerivation I G) 1).toSubmodule.subtype
+        (fun _ ↦ rfl) Y).symm
+    rw [conj_differential, ← he, ← hAd]
     refine LieEquiv.ext fun Y ↦ Subtype.ext ?_
     simp only [LieEquiv.conj_apply, LieEquiv.coe_derivedSeriesCongr,
       LieEquiv.derivedSeriesCongr_symm]

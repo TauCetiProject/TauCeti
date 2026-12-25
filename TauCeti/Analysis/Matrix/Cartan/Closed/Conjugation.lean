@@ -9,36 +9,67 @@ public import TauCeti.Analysis.Matrix.Cartan.Closed.FiniteModel
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 
 /-!
-# Conjugating a finite Cartan matrix model
+# Transporting a finite Cartan matrix model
 
-To transport a Cartan involution by conjugation in the covering group, keep the same
-matrix subgroup and precompose the covering with the inverse conjugation. This preserves
-the kernel and moves the compact preimage by the original conjugation.
+Transport along a topological group isomorphism keeps the same matrix subgroup and
+precomposes the covering with the inverse isomorphism. In particular, conjugating in
+the covering group preserves the kernel and conjugates the compact preimage.
 -/
 
 public section
 
 namespace TauCeti.FiniteCartanMatrixModel
 
-variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
-  (M : FiniteCartanMatrixModel G)
+variable {G : Type*} [Group G] [TopologicalSpace G]
+  {G' : Type*} [Group G'] [TopologicalSpace G'] (M : FiniteCartanMatrixModel G)
 
-/-- Transport a finite central matrix cover by conjugation by `g`. The body is exposed
-so the dependent codomain of `π` reduces to the original matrix group. -/
+/-- Transport a finite central matrix cover along a topological group isomorphism.
+The body is exposed so the codomain of `π` reduces to the original matrix group. -/
+@[expose]
+def congr (e : G ≃ₜ* G') : FiniteCartanMatrixModel G' :=
+  { M with
+    π := M.π.comp e.symm
+    isCoveringMap := M.isCoveringMap.comp_homeomorph e.symm.toHomeomorph
+    surjective := M.surjective.comp e.symm.surjective
+    finite_ker :=
+      ((Set.finite_coe_iff.mp M.finite_ker).preimage e.symm.injective.injOn).to_subtype
+    ker_le_center := (Subgroup.comap_mono M.ker_le_center).trans
+      (Subgroup.comap_center_le_center e.symm.injective) }
+
+@[simp]
+theorem congr_N (e : G ≃ₜ* G') : (M.congr e).N = M.N :=
+  (rfl)
+
+@[simp]
+theorem congr_H (e : G ≃ₜ* G') : (M.congr e).H = M.H :=
+  (rfl)
+
+@[simp]
+theorem congr_π_apply (e : G ≃ₜ* G') (x : G') : (M.congr e).π x = M.π (e.symm x) :=
+  (rfl)
+
+/-- Transport carries the compact preimage along the isomorphism. -/
+theorem mem_congr_compactSubgroup {e : G ≃ₜ* G'} {x : G'} :
+    x ∈ (M.congr e).compactSubgroup ↔ e.symm x ∈ M.compactSubgroup := by
+  rw [mem_compactSubgroup_iff, mem_compactSubgroup_iff, congr_π_apply]
+  rfl
+
+@[simp]
+theorem congr_refl : M.congr (ContinuousMulEquiv.refl G) = M :=
+  (rfl)
+
+/-- Successive transports compose. -/
+theorem congr_trans {G'' : Type*} [Group G''] [TopologicalSpace G'']
+    (e : G ≃ₜ* G') (e' : G' ≃ₜ* G'') :
+    M.congr (e.trans e') = (M.congr e).congr e' :=
+  (rfl)
+
+variable [SeparatelyContinuousMul G]
+
+/-- Transport by conjugation by `g`, retaining the same matrix group as codomain. -/
 @[expose]
 def conj (g : G) : FiniteCartanMatrixModel G :=
-  have hker : (M.π.comp (MulAut.conj g).symm).ker = M.π.ker := by
-    rw [MonoidHom.ker_comp_mulEquiv, MulEquiv.symm_symm]
-    exact Subgroup.normal_iff_map_conj_eq.mp inferInstance g
-  { M with
-    π := M.π.comp (MulAut.conj g).symm
-    isCoveringMap := by
-      convert M.isCoveringMap.comp_homeomorph (ContinuousAut.conj g).symm.toHomeomorph using 1
-      funext x
-      simp
-    surjective := M.surjective.comp (MulAut.conj g).symm.surjective
-    finite_ker := hker.symm ▸ M.finite_ker
-    ker_le_center := hker.le.trans M.ker_le_center }
+  M.congr (ContinuousAut.conj g)
 
 @[simp]
 theorem conj_N (g : G) : (M.conj g).N = M.N :=
@@ -50,28 +81,22 @@ theorem conj_H (g : G) : (M.conj g).H = M.H :=
 
 @[simp]
 theorem conj_π_apply (g x : G) : (M.conj g).π x = M.π (g⁻¹ * x * g) :=
-  (rfl)
+  (M.congr_π_apply (ContinuousAut.conj g) x).trans
+    (congrArg M.π (ContinuousAut.conj_symm_apply g x))
 
 /-- The compact preimage for the transported cover is the conjugate of the old one. -/
 theorem mem_conj_compactSubgroup {g x : G} :
     x ∈ (M.conj g).compactSubgroup ↔ g⁻¹ * x * g ∈ M.compactSubgroup := by
-  rw [mem_compactSubgroup_iff, mem_compactSubgroup_iff, conj_π_apply]
-  rfl
+  rw [conj, mem_congr_compactSubgroup, ContinuousAut.conj_symm_apply]
 
 @[simp]
 theorem conj_one : M.conj 1 = M := by
-  dsimp only [conj]
-  congr 1
-  ext x : 1
-  simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, MulAut.conj_symm_apply,
-    inv_one, one_mul, mul_one]
+  rw [conj, map_one]
+  exact M.congr_refl
 
 /-- Successive transports compose in the order of a left action. -/
 theorem conj_conj (g h : G) : (M.conj h).conj g = M.conj (g * h) := by
-  dsimp only [conj]
-  congr 1
-  ext x : 1
-  simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, MulAut.conj_symm_apply,
-    mul_inv_rev, mul_assoc]
+  rw [conj, conj, conj, map_mul]
+  exact (M.congr_trans (ContinuousAut.conj h) (ContinuousAut.conj g)).symm
 
 end TauCeti.FiniteCartanMatrixModel

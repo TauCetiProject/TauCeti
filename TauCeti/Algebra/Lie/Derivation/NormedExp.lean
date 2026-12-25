@@ -267,6 +267,23 @@ theorem eq_of_forall_normedExp_smul_eq {D D' : LieDerivation 𝕜 L L}
 
 variable {L' : Type*} [LieRing L'] [LieAlgebra 𝕜 L'] [FiniteDimensional 𝕜 L']
 
+/-- A linear map intertwining two derivations also intertwines their exponentials. -/
+theorem linearMap_normedExp_apply (D : LieDerivation 𝕜 L L) {D' : LieDerivation 𝕜 L' L'}
+    (f : L →ₗ[𝕜] L') (h : ∀ x, D' (f x) = f (D x)) (x : L) :
+    f (D.normedExp x) = D'.normedExp (f x) := by
+  let _ := auxNormedAddCommGroup 𝕜 L
+  let _ := auxNormedSpace 𝕜 L
+  let _ := auxNormedAddCommGroup 𝕜 L'
+  let _ := auxNormedSpace 𝕜 L'
+  have : CompleteSpace L := FiniteDimensional.completeSpace 𝕜 L
+  have : CompleteSpace L' := FiniteDimensional.completeSpace 𝕜 L'
+  rw [D.normedExp_apply, D'.normedExp_apply]
+  exact DFunLike.congr_fun (ContinuousLinearMap.comp_exp_of_comp_eq
+    (LinearMap.toContinuousLinearMap f)
+    (A := LinearMap.toContinuousLinearMap (D : L →ₗ[𝕜] L))
+    (B := LinearMap.toContinuousLinearMap (D' : L' →ₗ[𝕜] L'))
+    (ContinuousLinearMap.ext fun y ↦ (h y).symm)) x
+
 /-- **Transport of the exponential of a derivation.** If an isomorphism `e : L ≃ L'` intertwines the
 derivations `D` and `D'`, then it carries the exponential of `D` to that of `D'`. -/
 theorem _root_.LieEquiv.conj_normedExp (e : L ≃ₗ⁅𝕜⁆ L') {D : LieDerivation 𝕜 L L}
