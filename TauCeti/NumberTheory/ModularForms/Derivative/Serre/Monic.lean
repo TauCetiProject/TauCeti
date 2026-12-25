@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Derivative.Derivation
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
-public import TauCeti.RingTheory.Derivation.Wronskian.Monic
+public import TauCeti.RingTheory.Derivation.Monic
 
 /-!
 # Serre iterates as monic differential iterates
