@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.CategoryTheory.Adjunction.Restrict
-public import TauCeti.Algebra.Category.CommAlgCat.AdicCompletion
+public import TauCeti.Algebra.Category.CommAlgCat.AdicCompletion.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.CompleteTorsionFree.Basic
 public import TauCeti.Algebra.Regular.SMul
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module

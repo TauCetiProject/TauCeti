@@ -51,9 +51,8 @@ theorem algebraicClosureRingEquiv_coe (x : SeparableClosure L) :
 /-- The inverse identification also restricts to the separable closure. -/
 @[simp]
 theorem algebraicClosureRingEquiv_symm_coe (x : SeparableClosure K) :
-    (algebraicClosureRingEquiv K L σ).symm x = (separableClosureRingEquiv K L σ).symm x := by
-  apply (algebraicClosureRingEquiv K L σ).injective
-  rw [RingEquiv.apply_symm_apply, algebraicClosureRingEquiv_coe, RingEquiv.apply_symm_apply]
+    (algebraicClosureRingEquiv K L σ).symm x = (separableClosureRingEquiv K L σ).symm x :=
+  IsAlgClosure.equivOfEquiv_symm_algebraMap _ _ (separableClosureRingEquiv K L σ) x
 
 /-- The identification extends the given embedding of L. -/
 @[simp]
