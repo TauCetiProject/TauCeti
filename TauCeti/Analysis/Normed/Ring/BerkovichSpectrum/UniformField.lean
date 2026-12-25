@@ -13,9 +13,9 @@ public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum
 import Mathlib.Data.Nat.Pairing
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 import TauCeti.Analysis.Normed.Field.Basic
-import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.GelfandTransform
 import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.Normalization
 import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.SpectralFormula
+import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.Units
 import TauCeti.Analysis.Normed.Ring.Ultra
 
 /-!
@@ -89,8 +89,8 @@ private theorem exists_factor {t : A} {C : ℝ} (μ : F) (hu : IsUnit (t - algeb
   refine ⟨-(algebraMap F A μ * Ring.inverse w), fun x ↦ ?_⟩
   have hx := x.isNonarchimedean F
   have hμ : x (-algebraMap F A μ) = ‖μ‖ := by rw [map_neg_eq_map, apply_algebraMap]
-  have hxi : x (Ring.inverse w) = (x w)⁻¹ :=
-    eq_inv_of_mul_eq_one_right (by rw [← map_mul, Ring.mul_inverse_cancel _ hu, map_one])
+  have hxi : x (Ring.inverse w) = (x w)⁻¹ := by
+    rw [hu.map_ringInverse x, Ring.inverse_eq_inv]
   have hv : x (-(algebraMap F A μ * Ring.inverse w)) = ‖μ‖ * x (Ring.inverse w) := by
     rw [map_neg_eq_map, map_mul, apply_algebraMap]
   have hv' : 1 - -(algebraMap F A μ * Ring.inverse w) = t * Ring.inverse w := by
@@ -183,6 +183,8 @@ section NormedCommRing
 
 variable [NormedCommRing A] [Algebra F A] [IsBoundedSMul F A]
 
+variable [CompleteSpace A]
+
 /-- One translation step: if the resolvents of `t` violate the bound `c ^ 2`, then some translate of
 `t` has the same value at `y` and a value at another point that is smaller by the factor `c⁻¹`. -/
 private theorem exists_translate (hA : IsField A) {t : A} {x y : Spectrum A} {c : ℝ} (hc : 1 < c)
@@ -205,10 +207,9 @@ private theorem exists_translate (hA : IsField A) {t : A} {x y : Spectrum A} {c 
       exact ((mul_nonneg hc0.le (apply_nonneg x t)).trans_lt ht).ne hy
     obtain ⟨b, hb⟩ := hA.mul_inv_cancel hw
     have hu : IsUnit (t - algebraMap F A μ) := isUnit_iff_exists_inv.2 ⟨b, hb⟩
-    have hpos : 0 < x' (t - algebraMap F A μ) :=
-      (apply_nonneg x' _).lt_of_ne' (hu.map x').ne_zero
-    have hxi : x' (Ring.inverse (t - algebraMap F A μ)) = (x' (t - algebraMap F A μ))⁻¹ :=
-      eq_inv_of_mul_eq_one_right (by rw [← map_mul, Ring.mul_inverse_cancel _ hu, map_one])
+    have hpos : 0 < x' (t - algebraMap F A μ) := (isUnit_iff _).1 hu x'
+    have hxi : x' (Ring.inverse (t - algebraMap F A μ)) = (x' (t - algebraMap F A μ))⁻¹ := by
+      rw [hu.map_ringInverse x', Ring.inverse_eq_inv]
     rw [hxi, ← div_eq_mul_inv, lt_div_iff₀ hpos] at hlt
     rw [inv_mul_eq_div, le_div_iff₀ hc0]
     refine le_of_mul_le_mul_left ?_ hc0
@@ -216,8 +217,6 @@ private theorem exists_translate (hA : IsField A) {t : A} {x y : Spectrum A} {c 
       _ ≤ c * x t := hlt.le.trans h2
   · rw [sub_sub_cancel_left, norm_neg, Algebra.algebraMap_eq_smul_one]
     exact (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_right h2 (norm_nonneg _))
-
-variable [CompleteSpace A]
 
 /-- In a Banach field there is no sequence `t n` whose steps are bounded by a geometric sequence,
 whose values at one point `y` are a positive constant, and whose least values on the spectrum tend
@@ -301,8 +300,7 @@ private theorem exists_resolvent_bound (hA : IsField A) {t₀ : A} {y z : Spectr
       ∀ μ : F, a ≤ ‖μ‖ → ‖μ‖ ≤ b →
         ∀ x : Spectrum A, ‖μ‖ * x (Ring.inverse (t - algebraMap F A μ)) ≤ C := by
   have hunit {a : A} (ha : a ≠ 0) : IsUnit a := isUnit_iff_exists_inv.2 (hA.mul_inv_cancel ha)
-  have hpos {a : A} (ha : a ≠ 0) (x : Spectrum A) : 0 < x a :=
-    (apply_nonneg x a).lt_of_ne' ((hunit ha).map x).ne_zero
+  have hpos {a : A} (ha : a ≠ 0) (x : Spectrum A) : 0 < x a := (isUnit_iff a).1 (hunit ha) x
   have hz : 0 < z t₀ := hpos (by rintro rfl; simp at h) z
   obtain ⟨c, hc1, hc⟩ := exists_between ((one_lt_div hz).2 h)
   by_contra hcon
@@ -434,11 +432,8 @@ include F in
 nonarchimedean field `F` has a multiplicative norm if its underlying ring is a field. -/
 theorem normMulClass_of_isField (hA : IsField A) (h : IsPowMul (norm : A → ℝ)) :
     NormMulClass A := by
-  have := hA.nontrivial
-  have key (a : A) : smoothingFun (normRingSeminorm A) a = ‖a‖ := by
-    obtain ⟨x, hx⟩ := exists_apply_eq_norm_of_isPowMul h a
-    exact le_antisymm (smoothingFun_le_self (normRingSeminorm A) a)
-      (hx.ge.trans (x.apply_le_smoothingFun a))
+  have key (a : A) : smoothingFun (normRingSeminorm A) a = ‖a‖ :=
+    smoothingFun_of_powMul (normRingSeminorm A) h.map_one_le_one fun _ hn ↦ h a hn
   exact ⟨fun a b ↦ by
     simpa only [key] using
       smoothingFun_mul_of_isField F hA ⟨1, fun a ↦ by rw [key, one_mul]⟩ a b⟩
