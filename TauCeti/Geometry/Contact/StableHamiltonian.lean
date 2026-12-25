@@ -19,11 +19,11 @@ on the hyperplane `ker α_x`, and such that `ker ω ⊆ ker dα`
 (`TauCeti.SmoothForm.IsStableHamiltonian`). On a manifold of dimension `2 m - 1` the pointwise
 condition says that `ω` has rank `2 m - 2` and `α ∧ ω ^ (m - 1)` vanishes nowhere; we use the
 equivalent linear formulation `Module.Dual.IsContact` of `α_x` for `ω_x`, which needs no dimension
-index. The manifold then has odd dimension
+index. A finite-dimensional manifold carrying such a pair has odd dimension
 (`TauCeti.SmoothForm.IsStableHamiltonian.odd_finrank`). On an oriented manifold, positivity of
 `α ∧ ω ^ (m - 1)` is a compatibility of `(α, ω)` with the orientation, which is not imposed here.
 
-The **characteristic vector field** `R` of `(α, ω)`
+On a finite-dimensional manifold, the **characteristic vector field** `R` of `(α, ω)`
 (`TauCeti.SmoothForm.characteristicVectorField`) spans the kernel line of `ω`, the tangent line of
 its characteristic foliation (`TauCeti.SmoothForm.characteristicFoliation`), and is normalized by
 `α`. It is the unique vector field with
@@ -58,8 +58,9 @@ Two cases are basic.
 * `TauCeti.SmoothForm.apply_characteristicVectorField`,
   `TauCeti.SmoothForm.interior_characteristicVectorField`,
   `TauCeti.SmoothForm.IsStableHamiltonian.interior_mextDeriv_characteristicVectorField`: the
-  equations `α(R) = 1`, `ι_R ω = 0` and `ι_R dα = 0`. The first two, and the uniqueness and
-  splitting statements, need only that `α_x` is contact for `ω_x`.
+  equations `α(R) = 1`, `ι_R ω = 0` and `ι_R dα = 0` on a finite-dimensional manifold. The first
+  two, and the uniqueness and splitting statements, need only that `α_x` is contact for
+  `ω_x`, not that `(α, ω)` is a stable Hamiltonian structure.
 * `TauCeti.SmoothForm.eq_characteristicVectorField_iff`: uniqueness.
 * `TauCeti.SmoothForm.isCompl_kerDistribution_span_characteristicVectorField`: the splitting
   `T_x M = ker α_x ⊕ ℝ R(x)`.
@@ -90,9 +91,13 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 /-- The **characteristic vector field** of a one-form `α` and a two-form `ω`: at each point `x`,
 the tangent vector `R` with `α_x(R) = 1` and `ω_x(R, w) = 0` for every `w ∈ ker α_x`, the Reeb
-vector `Module.Dual.reebVector` of the covector `α_x` for the bilinear form `ω_x`. For a stable
-Hamiltonian structure, or whenever `α_x` is contact for `ω_x`, it exists and is unique, and spans
-the kernel of `ω` (`TauCeti.SmoothForm.eq_characteristicVectorField_iff`). -/
+vector `Module.Dual.reebVector` of the covector `α_x` for the bilinear form `ω_x`. On a
+finite-dimensional manifold, whenever `α_x` is contact for `ω_x`, and so at every point for a
+stable Hamiltonian structure, there is exactly one such vector
+(`TauCeti.SmoothForm.eq_characteristicVectorField_iff`), and it spans the kernel of `ω_x`
+(`TauCeti.SmoothForm.ker_bilinFormAt_eq_span_characteristicVectorField`). In general the value at
+`x` is some such vector if there is one, and `0` if there is none; in infinite dimension there may
+be none even for a stable Hamiltonian structure. -/
 def characteristicVectorField (α : SmoothForm I M ℝ 1) (ω : SmoothForm I M ℝ 2) (x : M) :
     TangentSpace I x :=
   Module.Dual.reebVector (degreeOneEquiv α x : TangentSpace I x →ₗ[ℝ] ℝ) (ω.bilinFormAt x)
