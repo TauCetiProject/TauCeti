@@ -15,6 +15,7 @@ import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular
 -- `diagGL_mem_normalizer`: the diagonal torus normalizes the upper-unitriangular subgroup.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Monomial
 
 /-!
 # The diagonal normalizer and the Bruhat data of `GL₂`
@@ -58,6 +59,8 @@ be `B`. The intersection with the monomial subgroup needs no such assumption.
   torus.
 * `TauCeti.UpperTriangularGroup.permutationGL_inv_mul_mul_permutationGL_mem_iff`: when a
   conjugate by a permutation matrix is upper triangular.
+* `TauCeti.UpperTriangularGroup.permutationGL_mem_upperTriangularGroup_iff`: a permutation matrix
+  is upper triangular only for the identity permutation.
 * `TauCeti.UpperTriangularGroup.conj_swap_mem_of_apply_eq_zero`: conjugation by an adjacent
   transposition `a ⋖ b` preserves upper triangularity when the `(a, b)` entry vanishes.
 * `TauCeti.UpperUnitriangularGroup.conj_swap_mem_of_apply_eq_zero`: the same for the
@@ -153,6 +156,17 @@ theorem permutationGL_inv_mul_mul_permutationGL_mem_iff {ι : Type*} [Fintype ι
       ∀ ⦃i j : ι⦄, j < i → (g : Matrix ι ι R) (σ i) (σ j) = 0 := by
   rw [mem_iff, Matrix.IsUpperTriangular, Matrix.BlockTriangular]
   simp only [id, coe_permutationGL_inv_mul_mul_permutationGL_apply]
+
+/-- Over a nontrivial commutative ring, the permutation matrix `P_σ` is upper triangular if and
+only if `σ = 1`. -/
+@[simp high]
+theorem permutationGL_mem_upperTriangularGroup_iff [Nontrivial R] {ι : Type*} [Fintype ι]
+    [LinearOrder ι] {σ : Equiv.Perm ι} :
+    permutationGL (k := R) σ ∈ upperTriangularGroup ι R ↔ σ = 1 := by
+  refine ⟨fun h ↦ ?_, by rintro rfl; simp⟩
+  have hU := (mul_inv_diagGL_mem_upperUnitriangularGroup_iff ⟨_, h⟩ _).mpr rfl
+  rw [← map_inv, permutationGL_mul_diagGL_mem_upperUnitriangularGroup_iff] at hU
+  exact hU.1
 
 end UpperTriangularGroup
 
