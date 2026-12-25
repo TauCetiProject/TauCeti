@@ -13,6 +13,7 @@ import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Scalar
 
 /-!
