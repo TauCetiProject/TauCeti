@@ -27,7 +27,7 @@ and the embedded subgroup under the identity on linear maps.
 The equivalence `RelevantFrame.besselSubgroupRescale` specializes
 `RelevantFrame.besselSubgroupCongr` to the identity maps. Its embedding and character
 equations identify the embedded data, and `besselSubgroupRescale_one` and
-`besselSubgroupRescale_trans` compare transports across equalities of rescaled frames.
+`besselSubgroupRescale_trans` compare transports by identity maps on both spaces.
 -/
 
 public section
@@ -142,27 +142,34 @@ theorem besselCharacter_besselSubgroupRescale {A : Type*} [Monoid A] (ψ : AddCh
   rw [besselSubgroupRescale_def, besselCharacter_besselSubgroupCongr]
   simp
 
-/-- Rescaling by one induces the identity after identifying the frames. -/
+/-- Rescaling by one followed by identity transport back to the original frame is trivial. -/
+@[simp]
 theorem besselSubgroupRescale_one :
-    f.rescale_one ▸ f.besselSubgroupRescale 1 (by simp) (by simp) p = p := by
-  apply f.besselEmbedding_injective
-  rw [besselEmbedding_eqRec, besselEmbedding_besselSubgroupRescale]
-  exact Prod.ext (Subtype.ext (MulEquiv.subgroupCongr_apply _ _))
-    (Subtype.ext (MulEquiv.subgroupCongr_apply _ _))
+    (f.besselSubgroupRescale (HW' := HW) (HV' := HV) 1 (by simp) (by simp)).trans
+      ((f.rescale (HW' := HW) (HV' := HV) 1 (by simp) (by simp)).besselSubgroupCongr f
+        (LinearEquiv.refl K W) (LinearEquiv.refl K V) 1
+        (by simp) (by simp) (by simp) (by simp)) = MulEquiv.refl _ :=
+  MulEquiv.ext fun p ↦ SemidirectProduct.ext
+    (Subtype.ext (Subtype.ext (LinearEquiv.ext fun _ ↦ by simp)))
+    (Subtype.ext (LinearEquiv.ext fun _ ↦ by simp))
 
-/-- Successive rescalings act by the product, with the frames identified by
-`RelevantFrame.rescale_rescale`. -/
+/-- Two rescalings followed by identity transport to the product frame act by the product. -/
 theorem besselSubgroupRescale_trans (d : Kˣ)
     (hW' : ∀ w w', HW''.form w w' = d * HW'.form w w')
     (hV' : ∀ v v', HV''.form v v' = d * HV'.form v v') :
-    (f.rescale_rescale c d hW hV hW' hV' ▸
-      (f.rescale c hW hV).besselSubgroupRescale d hW' hV' (f.besselSubgroupRescale c hW hV p)) =
-      f.besselSubgroupRescale (d * c) (fun w w' ↦ by rw [hW', hW, Units.val_mul, mul_assoc])
-        (fun v v' ↦ by rw [hV', hV, Units.val_mul, mul_assoc]) p := by
-  apply besselEmbedding_injective
-  rw [besselEmbedding_eqRec]
-  simp only [besselEmbedding_besselSubgroupRescale]
-  exact Prod.ext (Subtype.ext (by simp)) (Subtype.ext (by simp))
+    let hWdc : ∀ w w', HW''.form w w' = ↑(d * c) * HW.form w w' :=
+      fun w w' ↦ by rw [hW', hW, Units.val_mul, mul_assoc]
+    let hVdc : ∀ v v', HV''.form v v' = ↑(d * c) * HV.form v v' :=
+      fun v v' ↦ by rw [hV', hV, Units.val_mul, mul_assoc]
+    ((f.besselSubgroupRescale c hW hV).trans
+      ((f.rescale c hW hV).besselSubgroupRescale d hW' hV')).trans
+        (((f.rescale c hW hV).rescale d hW' hV').besselSubgroupCongr (f.rescale (d * c) hWdc hVdc)
+          (LinearEquiv.refl K W) (LinearEquiv.refl K V) 1
+          (by simp) (by simp) (by simp) (by simp)) =
+      f.besselSubgroupRescale (d * c) hWdc hVdc :=
+  MulEquiv.ext fun p ↦ SemidirectProduct.ext
+    (Subtype.ext (Subtype.ext (LinearEquiv.ext fun _ ↦ by simp)))
+    (Subtype.ext (LinearEquiv.ext fun _ ↦ by simp))
 
 end RelevantFrame
 

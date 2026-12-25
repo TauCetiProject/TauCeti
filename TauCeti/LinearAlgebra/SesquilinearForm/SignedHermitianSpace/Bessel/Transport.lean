@@ -272,7 +272,8 @@ theorem unitaryEmbedding_isometryGroupCongrOfSMul (hi : ∀ w, ψ (i w) = i' (φ
 theorem unitaryEmbedding_eq (f' : RelevantFrame HW HV i r) :
     f.unitaryEmbedding = f'.unitaryEmbedding := by
   ext g : 1
-  simpa using f'.unitaryEmbedding_isometryGroupCongrOfSMul f (LinearEquiv.refl K W)
+  simpa [LinearEquiv.isometryGroupCongrOfSMul_refl] using
+    f'.unitaryEmbedding_isometryGroupCongrOfSMul f (LinearEquiv.refl K W)
     (LinearEquiv.refl K V) 1 (by simp) (by simp) (fun _ ↦ rfl) g
 
 /-- **The transport of the Bessel subgroup.** Similitudes `φ : W ≅ W'` and
@@ -421,10 +422,9 @@ theorem range_besselEmbedding_eq_map_conj (g : HV.form.isometryGroup)
     f₂.besselEmbedding.range =
       f.besselEmbedding.range.map (MulAut.conj (g, (1 : HW.form.isometryGroup))).toMonoidHom := by
   rw [f.range_besselEmbedding_eq_map f₂ (LinearEquiv.refl K W) g.val 1
-    (by simp) (by simpa using LinearMap.mem_isometryGroup_iff.mp g.prop) hi hx,
-    LinearEquiv.isometryGroupCongrOfSMul_coe_eq_conj]
+    (by simp) (by simpa using LinearMap.mem_isometryGroup_iff.mp g.prop) hi hx]
   congr 1
-  ext p <;> simp [MulAut.conj_apply]
+  ext p <;> simp [LinearEquiv.isometryGroupCongrOfSMul_refl, MulAut.conj_apply]
 
 end FrameChange
 

@@ -237,8 +237,7 @@ theorem exists_besselSubgroupEquiv_conj (t : Kˣ) :
   refine ⟨g, e.trans (f'.besselDilationEquiv a t), hi, fun p ↦ ?_,
     fun p ↦ ?_⟩
   · rw [MulEquiv.trans_apply, besselEmbedding_besselDilationEquiv,
-      f.besselEmbedding_besselSubgroupCongr d (LinearEquiv.refl K W) g.val 1 hw hv hi hx,
-      LinearEquiv.isometryGroupCongrOfSMul_coe_eq_conj]
+      f.besselEmbedding_besselSubgroupCongr d (LinearEquiv.refl K W) g.val 1 hw hv hi hx]
     ext <;> simp [MulAut.conj_apply]
   · rw [MulEquiv.trans_apply, besselSubgroupCoordinate_apply, besselDilationEquiv_left,
       ← mul_toAdd_besselCoordinate_besselDilation, besselSubgroupCoordinate_apply]

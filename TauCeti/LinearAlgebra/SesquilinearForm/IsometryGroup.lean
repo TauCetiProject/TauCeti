@@ -365,6 +365,7 @@ theorem _root_.LinearEquiv.coe_isometryGroupCongrOfSMul_symm_apply
   simp [LinearEquiv.isometryGroupCongrOfSMul]
 
 /-- A similitude with multiplier one induces the usual isometry group equivalence. -/
+@[simp]
 theorem _root_.LinearEquiv.isometryGroupCongrOfSMul_one
     (h : ∀ x y, B' (e x) (e y) = ((1 : Sˣ) : S) • B x y) :
     e.isometryGroupCongrOfSMul (1 : Sˣ) h =
@@ -381,7 +382,6 @@ theorem _root_.LinearEquiv.isometryGroupCongrOfSMul_refl_eq_subgroupCongr
 
 variable (B) (S) in
 /-- Transport by the identity with multiplier one fixes the isometry group. -/
-@[simp]
 theorem _root_.LinearEquiv.isometryGroupCongrOfSMul_refl :
     (LinearEquiv.refl R M).isometryGroupCongrOfSMul (B := B) (B' := B) (1 : Sˣ)
       (by simp) = MulEquiv.refl _ :=
@@ -440,7 +440,7 @@ theorem _root_.LinearEquiv.isometryGroupCongrOfSMul_coe_eq_conj
     (g : B.isometryGroup) :
     (g : M ≃ₗ[R] M).isometryGroupCongrOfSMul (B := B) (B' := B) (1 : Sˣ)
       (by simpa using mem_isometryGroup_iff.mp g.prop) = MulAut.conj g := by
-  rw [LinearEquiv.isometryGroupCongrOfSMul_one, isometryGroupCongr_coe_eq_conj]
+  simp
 
 end Congr
 
