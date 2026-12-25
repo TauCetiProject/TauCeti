@@ -337,13 +337,13 @@ private theorem subsingleton_continuousCohomology_of_retraction {X : Type u} [Ad
   have hF : (continuousCohomologyFunctor ℤ G (n + 1)).map i ≫
       (continuousCohomologyFunctor ℤ G (n + 1)).map ρ = 𝟙 _ := by
     rw [← CategoryTheory.Functor.map_comp, hid, CategoryTheory.Functor.map_id]
-  have h' : Function.LeftInverse
-      (α := continuousCohomology (n + 1) (ofDiscreteModule ℤ G X))
-      (β := continuousCohomology (n + 1) (ofDiscreteModule ℤ G (DiscreteCoind G ⊥ X)))
-      ((continuousCohomologyFunctor ℤ G (n + 1)).map ρ).hom
-      ((continuousCohomologyFunctor ℤ G (n + 1)).map i).hom := fun x ↦
-    ConcreteCategory.congr_hom hF x
-  exact h'.injective.subsingleton
+  have : Subsingleton ((continuousCohomologyFunctor ℤ G (n + 1)).obj
+      (ofDiscreteModule ℤ G (DiscreteCoind G ⊥ X))) :=
+    inferInstanceAs (Subsingleton (continuousCohomology (n + 1)
+      (ofDiscreteModule ℤ G (DiscreteCoind G ⊥ X))))
+  refine ⟨fun x y ↦ ?_⟩
+  refine (ConcreteCategory.congr_hom hF x).symm.trans (.trans ?_ (ConcreteCategory.congr_hom hF y))
+  exact congrArg ((continuousCohomologyFunctor ℤ G (n + 1)).map ρ).hom (Subsingleton.elim _ _)
 
 end Retract
 
