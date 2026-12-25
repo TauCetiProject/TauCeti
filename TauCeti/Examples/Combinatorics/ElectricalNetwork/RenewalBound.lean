@@ -48,7 +48,7 @@ theorem capacity_twoWell_one_four : twoWell.capacity {1} {4} = 1 / 41 := by
   have h0 := h 0 (by decide) (by decide)
   have h2 := h 2 (by decide) (by decide)
   have h3 := h 3 (by decide) (by decide)
-  rw [capacity_singleton_left_eq_sum (by decide)]
+  rw [capacity_singleton_left_eq_sum]
   simp [Fin.sum_univ_five, twoWell_cond] at h0 h2 h3 ⊢
   linarith
 
@@ -60,7 +60,7 @@ theorem capacity_twoWell_one_zero : twoWell.capacity {1} {0} = 1 := by
   have h2 := h 2 (by decide) (by decide)
   have h3 := h 3 (by decide) (by decide)
   have h4 := h 4 (by decide) (by decide)
-  rw [capacity_singleton_left_eq_sum (by decide)]
+  rw [capacity_singleton_left_eq_sum]
   simp [Fin.sum_univ_five, twoWell_cond] at h2 h3 h4 ⊢
   linarith
 

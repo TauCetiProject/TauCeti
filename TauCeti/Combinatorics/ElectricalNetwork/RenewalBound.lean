@@ -50,12 +50,9 @@ variable {V : Type*} [Fintype V] [MeasurableSpace V] [MeasurableSingletonClass V
 
 /-- The comparison behind the renewal bound: `h_{A,B} ≤ (1 - h_{{y},A}) + h_{A,B}(y) h_{{y},B}` at
 every vertex `z` connected to `y`. -/
-private theorem hitBefore_le_add (hyA : y ∉ A) (hyB : y ∉ B) {z : V}
-    (hz : N.graph.Reachable z y) :
+private theorem hitBefore_le_add (A B : Finset V) {z : V} (hz : N.graph.Reachable z y) :
     N.hitBefore A B z ≤
       1 - N.hitBefore {y} A z + N.hitBefore A B y * N.hitBefore {y} B z := by
-  have hyA' : y ∉ (A : Set V) := by simpa using hyA
-  have hyB' : y ∉ (B : Set V) := by simpa using hyB
   -- The difference of the two sides is harmonic off `{y} ∪ A ∪ B` and nonpositive on this set.
   let f : V → ℝ := N.hitBefore A B + N.hitBefore {y} A + (-N.hitBefore A B y) • N.hitBefore {y} B
   obtain ⟨b, hb, -, hle⟩ := N.exists_mem_le_of_harmonicAt (f := f) (B := {y} ∪ (A ∪ B)) z
@@ -68,12 +65,14 @@ private theorem hitBefore_le_add (hyA : y ∉ A) (hyB : y ∉ B) {z : V}
     have h1 := hitBefore_le_one (N := N) A B b
     have h2 := hitBefore_le_one (N := N) {y} A b
     simp only [f, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-    rcases hb with rfl | hb | hb
-    · simp [hyA', hyB']
-    · rw [hitBefore_eq_zero_of_mem (A := {y}) hb]
+    by_cases hbA : b ∈ (A : Set V)
+    · rw [hitBefore_eq_zero_of_mem (A := {y}) hbA]
       linarith
-    · rw [hitBefore_eq_zero_of_mem (A := (A : Set V)) hb]
+    by_cases hbB : b ∈ (B : Set V)
+    · rw [hitBefore_eq_zero_of_mem (A := (A : Set V)) hbB]
       linarith
+    obtain rfl : b = y := hb.resolve_right fun h => h.elim hbA hbB
+    simp [hbA, hbB]
   have := hle.trans hb1
   simp only [f, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at this
   linarith
@@ -91,14 +90,14 @@ theorem hitBefore_mul_capacity_le (A B : Finset V) (y : V) :
     exact mul_le_mul_of_nonneg_left (escapeProb_le_one _ _ _) (N.weight_nonneg y)
   have hharm := N.harmonicAt_def.1 (harmonicAt_hitBefore (N := N) (A := A) (B := B)
     (by simpa using hyA) (by simpa using hyB))
-  rw [capacity_singleton_left_eq_sum hyA, capacity_singleton_left_eq_sum hyB]
+  rw [capacity_singleton_left_eq_sum, capacity_singleton_left_eq_sum]
   refine sub_nonneg.1 (hharm.ge.trans ?_)
   rw [mul_sum, ← sum_sub_distrib]
   refine sum_le_sum fun z _ => ?_
   rcases (N.nonneg y z).eq_or_lt with hc | hc
   · simp [← hc]
   · have := mul_le_mul_of_nonneg_left
-      (hitBefore_le_add hyA hyB (N.reachable_of_cond_pos hc).symm) hc.le
+      (hitBefore_le_add A B (N.reachable_of_cond_pos hc).symm) hc.le
     linarith
 
 /-- **The renewal bound**, quotient form: if `cap({y}, B) > 0`, the probability from `y` of entering

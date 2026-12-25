@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Fin.VecNotation
 public import TauCeti.Combinatorics.ElectricalNetwork.Basic
+import Mathlib.Combinatorics.SimpleGraph.Hasse
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -37,15 +38,9 @@ theorem twoWell_cond (i j : Fin 5) :
 
 /-- The two-well network is connected. -/
 theorem preconnected_twoWell : twoWell.graph.Preconnected := by
-  have h (i j : Fin 5) (hij : i ≠ j) (hc : 0 < twoWell.cond i j) : twoWell.graph.Reachable i j :=
-    (twoWell.graph_adj.2 ⟨hij, hc⟩).reachable
-  have h1 := h 1 0 (by decide) (by simp [twoWell_cond])
-  have h2 := (h 2 1 (by decide) (by simp [twoWell_cond])).trans h1
-  have h3 := (h 3 2 (by decide) (by simp [twoWell_cond])).trans h2
-  have h4 := (h 4 3 (by decide) (by simp [twoWell_cond])).trans h3
-  have h0 (u : Fin 5) : twoWell.graph.Reachable u 0 := by
-    fin_cases u
-    exacts [.refl _, h1, h2, h3, h4]
-  exact fun u v => (h0 u).trans (h0 v).symm
+  refine (SimpleGraph.preconnected_pathGraph 5).mono fun i j hij => ?_
+  rw [SimpleGraph.pathGraph_adj] at hij
+  rw [graph_adj, twoWell_cond]
+  fin_cases i <;> fin_cases j <;> simp_all
 
 end TauCeti.Examples.ElectricalNetworkTwoWell

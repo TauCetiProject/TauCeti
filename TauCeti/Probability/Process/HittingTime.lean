@@ -52,7 +52,9 @@ stays in `[a, b]` thereafter) and hits `{a, b}` when that exit is finite.
 Without topology or path-continuity hypotheses, post-composition and negation (including negated
 shifted processes over a `SubtractionCommMonoid`) pull target sets back through preimages,
 indistinguishable processes have a.e. equal hitting times, and entrance into a union of two sets
-is the minimum of the two entrances (on a conditionally complete linear order).
+is the minimum of the two entrances (on a conditionally complete linear order). Hence only the part
+of a set outside another one counts for entering it strictly first
+(`Function.hittingAfter_sdiff_lt_hittingAfter_iff`).
 
 ## References
 
@@ -371,6 +373,18 @@ theorem hittingAfter_union (X : ι → Ω → E) (s₁ s₂ : Set E) (a : ι) :
       min (fun ω ↦ Function.hittingAfter (X · ω) s₁ a)
         (fun ω ↦ Function.hittingAfter (X · ω) s₂ a) :=
   funext fun ω ↦ hittingAfter_union_apply X s₁ s₂ a ω
+
+omit [TopologicalSpace ι] [OrderTopology ι] in
+/-- Only the part of `s` outside `t` counts for a path to enter `s` strictly before `t`. -/
+@[simp]
+theorem _root_.Function.hittingAfter_sdiff_lt_hittingAfter_iff {f : ι → E} {s t : Set E} {a : ι} :
+    Function.hittingAfter f (s \ t) a < Function.hittingAfter f t a ↔
+      Function.hittingAfter f s a < Function.hittingAfter f t a := by
+  have h (r : Set E) : Function.hittingAfter f (r ∪ t) a < Function.hittingAfter f t a ↔
+      Function.hittingAfter f r a < Function.hittingAfter f t a := by
+    rw [hittingAfter_union_apply (fun i (_ : Unit) ↦ f i) r t a (), min_lt_iff,
+      or_iff_left (lt_irrefl _)]
+  rw [← h (s \ t), Set.sdiff_union_self, h]
 
 /-- First entrance into a clopen set `s` by an adapted process with everywhere right-continuous
 paths on a second countable, conditionally complete linear order with the order topology is a

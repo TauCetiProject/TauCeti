@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
 public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
 public import TauCeti.Probability.MarkovChain.HitBefore
+import TauCeti.Probability.Process.HittingTime
 
 /-!
 # Hitting probabilities of the random walk of a network
@@ -108,19 +109,10 @@ theorem hitBefore_empty_left (B : Set V) : N.hitBefore ∅ B = 0 := by
   simp [hitBefore_def, Function.hittingAfter_empty]
 
 /-- Only the part of `A` outside `B` counts for entering `A` strictly before `B`. -/
+@[simp]
 theorem hitBefore_sdiff (A B : Set V) : N.hitBefore (A \ B) B = N.hitBefore A B := by
   ext x
-  rw [hitBefore_def, hitBefore_def]
-  congr 1
-  ext ω
-  refine ⟨(Function.hittingAfter_set_antitone ω 0 Set.sdiff_subset).trans_lt, fun h => ?_⟩
-  have hA : Function.hittingAfter ω A 0 ≠ ⊤ := h.ne_top
-  obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.1 hA
-  obtain ⟨j, hj, hjA⟩ := Function.hittingAfter_le_iff.1 hn.ge
-  have hjB : (j : WithTop ℕ) < Function.hittingAfter ω B 0 :=
-    (WithTop.coe_le_coe.2 hj.2).trans_lt (hn ▸ h)
-  have hj' : ω j ∈ A \ B := ⟨hjA, Function.notMem_of_lt_hittingAfter hj.1 hjB⟩
-  exact (Function.hittingAfter_le_of_mem hj.1 hj').trans_lt hjB
+  simp only [hitBefore_def, Function.hittingAfter_sdiff_lt_hittingAfter_iff]
 
 /-- Hitting probabilities are nonnegative. -/
 theorem hitBefore_nonneg (A B : Set V) (x : V) : 0 ≤ N.hitBefore A B x :=
