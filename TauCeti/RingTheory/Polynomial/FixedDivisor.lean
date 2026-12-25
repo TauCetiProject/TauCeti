@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Binomial
 public import Mathlib.RingTheory.Polynomial.Content
-import TauCeti.Algebra.Group.ForwardDiff
+import TauCeti.Algebra.Group.ForwardDiff.Basic
 
 /-!
 # The fixed divisor of a primitive polynomial
