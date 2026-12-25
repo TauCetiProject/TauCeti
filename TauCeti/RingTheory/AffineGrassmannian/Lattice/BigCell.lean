@@ -19,7 +19,7 @@ Let `A` be a commutative ring and `ι` a finite type. The *negative loop group*
 `g ∈ GL_ι(A⸨X⸩)` such that `g - 1` and `g⁻¹ - 1` have their entries in the principal parts
 `X⁻¹ A[X⁻¹]` (`TauCeti.LaurentSeries.principalPartSubmodule A A 0`). Equivalently, `g` and `g⁻¹`
 have entries in `A[X⁻¹]` and `g` reduces to `1` at `X⁻¹ = 0`, so that `L⁻⁻GL_ι(A)` is the kernel of
-`GL_ι(A[X⁻¹]) → GL_ι(A)`. Its only element with entries in `A⟦X⟧` is `1`
+`GL_ι(A[X⁻¹]) → GL_ι(A)`. Its only element in the image of `GL_ι(A⟦X⟧)` is `1`
 (`TauCeti.LaurentSeries.negativeLoopSubgroup_inf_range_map_eq_bot`).
 
 The *big cell* (`TauCeti.ProjectiveLattice.bigCell A ι`) is the set of lattices `Λ ⊆ A⸨X⸩^ι`
@@ -140,7 +140,8 @@ theorem isCompl_piLattice_piPrincipalPartSubmodule (a : ℤ) :
 
 variable [Fintype ι] [DecidableEq ι]
 
-/-- The only element of the negative loop group with entries in `A⟦X⟧` is `1`. -/
+/-- The only element of the negative loop group in the image of `GL_ι(A⟦X⟧) → GL_ι(A⸨X⸩)` is
+`1`. -/
 theorem negativeLoopSubgroup_inf_range_map_eq_bot :
     negativeLoopSubgroup A ι ⊓ (Matrix.GeneralLinearGroup.map (algebraMap A⟦X⟧ A⸨X⸩)).range =
       ⊥ := by
