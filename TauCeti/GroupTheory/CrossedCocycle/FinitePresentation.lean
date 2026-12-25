@@ -203,21 +203,27 @@ the morphisms out of `T` that vanish on the ideal. -/
 private noncomputable def classify (X : CommAlgCat.{v} k) :
     (crossedCocycleFunctor P φ hφ).obj X ≃
       (CommAlgCat.of k (T ⧸ relatorIdeal P _ _ e E rels) ⟶ X) :=
-  (Equiv.ofInjective (fun z : CrossedCocycle (φ X) ↦ E.homEquiv.symm (z.comap f))
-      (E.homEquiv.symm.injective.comp (CrossedCocycle.comap_injective hf))).trans <|
-    (Equiv.subtypeEquiv ConcreteCategory.homEquiv fun g ↦
-        (relatorIdeal_le_ker_iff_exists_comap_eq P φ hφ e hf E hrels g).symm).trans <|
-      (Ideal.Quotient.liftₐEquiv k _).trans
-        (ConcreteCategory.homEquiv (X := CommAlgCat.of k (T ⧸ relatorIdeal P _ _ e E rels))).symm
+  Equiv.ofBijective
+    (fun z : CrossedCocycle (φ X) ↦
+      CommAlgCat.quotientLift (E.homEquiv.symm (z.comap f)) fun _ ha ↦ RingHom.mem_ker.1 <|
+        (relatorIdeal_le_ker_iff_exists_comap_eq P φ hφ e hf E hrels _).2 ⟨z, rfl⟩ ha) <| by
+    refine ⟨fun z w h ↦ ?_, fun g ↦ ?_⟩
+    · have h' := congrArg (CommAlgCat.quotientMk _ ≫ ·) h
+      simp only [CommAlgCat.quotientMk_comp_quotientLift] at h'
+      exact CrossedCocycle.comap_injective hf (E.homEquiv.symm.injective h')
+    · obtain ⟨z, hz⟩ := (relatorIdeal_le_ker_iff_exists_comap_eq P φ hφ e hf E hrels
+        (CommAlgCat.quotientMk _ ≫ g)).1 fun a ha ↦ by
+          simpa [RingHom.mem_ker] using congr(g.hom $(Ideal.Quotient.eq_zero_iff_mem.2 ha))
+      exact ⟨z, (cancel_epi (CommAlgCat.quotientMk _)).1 <|
+        (CommAlgCat.quotientMk_comp_quotientLift _ _).trans hz⟩
 
 /-- The quotient map followed by `classify z` classifies the restriction of `z` to `Δ`. -/
 private theorem quotientMk_comp_classify (X : CommAlgCat.{v} k) (z : CrossedCocycle (φ X)) :
     CommAlgCat.quotientMk _ ≫ classify P φ hφ e hf E hrels X z = E.homEquiv.symm (z.comap f) :=
-  CommAlgCat.hom_ext (AlgHom.ext fun x ↦ by
-    rw [CommAlgCat.hom_comp, AlgHom.comp_apply, CommAlgCat.quotientMk_apply]
-    exact Ideal.Quotient.liftₐEquiv_apply_mk k _
-      ⟨(E.homEquiv.symm (z.comap f)).hom,
-        (relatorIdeal_le_ker_iff_exists_comap_eq P φ hφ e hf E hrels _).2 ⟨z, rfl⟩⟩ x)
+  -- `classify` is `Equiv.ofBijective` of a map whose value at `z` is a `CommAlgCat.quotientLift`.
+  -- `rw [Equiv.ofBijective_apply]` does not find this map: its argument has the type
+  -- `CrossedCocycle (φ X)`, which is the value of `crossedCocycleFunctor` only after unfolding.
+  CommAlgCat.quotientMk_comp_quotientLift (E.homEquiv.symm (z.comap f)) _
 
 /-- **Crossed cocycles by generators and relators.** Let `f : Δ →* Γ` be a surjective homomorphism
 whose kernel is the normal closure of `rels`, and let `T` corepresent the crossed cocycles of `Δ`
@@ -246,6 +252,7 @@ theorem quotientMk_comp_corepresentableByRelatorQuotient_homEquiv_symm {X : Comm
     CommAlgCat.quotientMk _ ≫
         (corepresentableByRelatorQuotient P φ hφ e hf E hrels).homEquiv.symm z =
       E.homEquiv.symm (z.comap f) :=
+  -- By the definition of `corepresentableByRelatorQuotient`, its `homEquiv.symm` is `classify`.
   quotientMk_comp_classify P φ hφ e hf E hrels X z
 
 /-- The crossed cocycle of `Γ` that a morphism `g` classifies has at `f δ` the value at `δ` of the

@@ -19,8 +19,8 @@ import TauCeti.RingTheory.Flat.Colimit
 # Faithful flatness of filtered colimits of algebras
 
 `CategoryTheory.Limits.IsColimit.faithfullyFlat` shows that a small filtered colimit of
-faithfully flat commutative algebras is faithfully flat. Flatness follows from
-`RingHom.Flat.of_isColimit_codomain`.
+faithfully flat commutative algebras is faithfully flat. Flatness is
+`CategoryTheory.Limits.IsColimit.flat`.
 For each maximal ideal of the base, extension of scalars to the residue field preserves
 the colimit, and `CommRingCat.FilteredColimits.nontrivial` gives a nonzero fibre.
 `TauCeti.Module.FaithfullyFlat.directLimit` proves the same for the algebraic `DirectLimit`, with
@@ -36,24 +36,6 @@ open scoped TensorProduct
 universe u v w
 
 namespace CategoryTheory.Limits.IsColimit
-
-/-- The colimit of a filtered diagram of flat commutative `R`-algebras is flat over `R`, for an
-index category in the universe of the algebras. -/
-private theorem flat_pt_of_isFiltered {R : Type u} [CommRing R] {J : Type (max u v)}
-    [SmallCategory J] [IsFiltered J] {F : J ⥤ CommAlgCat.{max u v} R} {c : Cocone F}
-    (hc : IsColimit c) [hF : ∀ j, Module.Flat R (F.obj j)] : Module.Flat R c.pt := by
-  have hRing := isColimitOfPreserves (forget₂ (CommAlgCat R) CommRingCat) hc
-  apply RingHom.flat_algebraMap_iff.mp
-  refine RingHom.Flat.of_isColimit_codomain hRing (algebraMap R c.pt)
-    (fun j ↦ algebraMap R (F.obj j)) ?_ ?_ ?_
-  · intro j k t
-    simpa only [Functor.comp_map, CommAlgCat.forget₂_commRingCat_map, CommRingCat.hom_ofHom]
-      using (F.map t).hom.comp_algebraMap
-  · intro j
-    simpa only [Functor.mapCocone_ι_app, CommAlgCat.forget₂_commRingCat_map,
-      CommRingCat.hom_ofHom, Functor.mapCocone_pt, CommAlgCat.forget₂_commRingCat_obj,
-      Functor.const_obj_obj, CommRingCat.coe_of] using (c.ι.app j).hom.comp_algebraMap
-  · exact fun j ↦ (RingHom.flat_algebraMap_iff (S := F.obj j)).mpr (hF j)
 
 /-- The colimit of a small filtered diagram of faithfully flat commutative `R`-algebras is
 faithfully flat over `R`. The empty diagram has colimit `R`. -/
@@ -75,10 +57,8 @@ theorem faithfullyFlat {R : Type u} [CommRing R] {J : Type v} [SmallCategory J]
   have stageFlat (j : AsSmall.{max u v w} J) : Module.FaithfullyFlat R ((e.functor ⋙ F).obj j) := by
     simp only [Functor.comp_obj]
     infer_instance
-  have hflat : Module.Flat R c.pt := by
-    have (j : AsSmall.{max u v w} J) : Module.Flat R ((e.functor ⋙ F).obj j) :=
-      (stageFlat j).toFlat
-    exact flat_pt_of_isFiltered.{u, max v w} hc'
+  have : EssentiallySmall.{max u v w} J := essentiallySmallSelf.{max u w} J
+  have hflat : Module.Flat R c.pt := hc.flat
   refine ⟨fun m hm ↦ ?_⟩
   have hfiber : Nontrivial ((R ⧸ m) ⊗[R] c.pt) := by
     have : m.IsMaximal := hm
