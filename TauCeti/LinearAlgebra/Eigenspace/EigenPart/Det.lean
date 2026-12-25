@@ -95,47 +95,54 @@ theorem restrict_eigenPart_eq_smul_one {r : K}
       r • (1 : End K (F.eigenPart D (· = r))) := by
   exact LinearMap.ext fun x ↦ Subtype.ext (apply_eq_smul_of_mem_eigenPart x.property)
 
-/-- If the eigenspaces span and all eigenvalues are positive, the determinant
-on each invariant subspace is positive. -/
-theorem det_restrict_pos [LinearOrder K] [IsStrictOrderedRing K] [FiniteDimensional K V]
-    (h : (⨆ r : K, F.eigenspace r) = ⊤) (hpos : ∀ r, F.HasEigenvalue r → 0 < r)
+/-- An invariant subspace in the span of the eigenspaces of a map with positive
+spectrum has positive restricted determinant in finite dimension. -/
+theorem det_restrict_pos [LinearOrder K] [IsStrictOrderedRing K] [FiniteDimensional K D]
+    (h : D ≤ ⨆ r : K, F.eigenspace r) (hpos : ∀ r, F.HasEigenvalue r → 0 < r)
     (hd : ∀ x ∈ D, F x ∈ D) : 0 < LinearMap.det (F.restrict hd) := by
   classical
   -- At each step the remaining subspace has eigenvalues only in the smaller set.
-  suffices ∀ t : Finset K, (∀ r ∈ t, 0 < r) → ∀ {U : Submodule K V} (hu : ∀ x ∈ U, F x ∈ U),
+  suffices ∀ t : Finset K, (∀ r ∈ t, 0 < r) → ∀ {U : Submodule K V}, U ≤ D →
+      ∀ (hu : ∀ x ∈ U, F x ∈ U),
       (∀ r : K, ∀ x ∈ U, x ∈ F.eigenspace r → x ≠ 0 → r ∈ t) →
         0 < LinearMap.det (F.restrict hu) by
-    refine this F.finite_hasEigenvalue.toFinset ?_ hd ?_
-    · exact fun r hr ↦ hpos r (F.finite_hasEigenvalue.mem_toFinset.mp hr)
-    · intro r x _ he hx
-      exact F.finite_hasEigenvalue.mem_toFinset.mpr
-        (hasEigenvalue_of_hasEigenvector (hasEigenvector_iff.mpr ⟨he, hx⟩))
+    have hs := finite_hasEigenvalue (F.restrict hd)
+    refine this hs.toFinset ?_ le_rfl hd ?_
+    · intro r hr
+      obtain ⟨x, hx, hx₀⟩ := (hs.mem_toFinset.mp hr).exists_hasEigenvector
+      apply hpos r
+      apply hasEigenvalue_of_hasEigenvector (x := (x : V))
+      rw [hasEigenvector_iff, mem_eigenspace_iff]
+      exact ⟨congrArg Subtype.val (mem_eigenspace_iff.mp hx), fun e ↦ hx₀ (Subtype.ext e)⟩
+    · intro r x hx he hn
+      apply hs.mem_toFinset.mpr
+      apply hasEigenvalue_of_hasEigenvector (x := (⟨x, hx⟩ : D))
+      rw [hasEigenvector_iff, mem_eigenspace_iff]
+      exact ⟨Subtype.ext (mem_eigenspace_iff.mp he), fun e ↦ hn (congrArg Subtype.val e)⟩
   intro t
   induction t using Finset.induction_on with
   | empty =>
-    intro _ U hu hz
+    intro _ U hU hu hz
     have hb : U ≤ ⊥ := by
-      refine le_of_forall_mem_eigenspace (le_top.trans h.ge) hu ?_
+      refine le_of_forall_mem_eigenspace (hU.trans h) hu ?_
       intro r x hx he
       rw [Submodule.mem_bot]
       by_contra hne
       exact Finset.notMem_empty r (hz r x hx he hne)
-    have he : F.restrict hu = 1 := by
-      refine restrict_eq_one_of_forall_apply_eq (F := F) (D := U) ?_
-      intro x hx
-      have hx₀ := hb hx
-      rw [Submodule.mem_bot] at hx₀
-      rw [hx₀, map_zero]
-    rw [he, map_one]
+    have : Subsingleton U := Submodule.subsingleton_iff_eq_bot.mpr (bot_unique hb)
+    rw [Subsingleton.elim (F.restrict hu) 1, map_one]
     exact one_pos
   | @insert r t _ ih =>
-    intro hp U hu hz
-    rw [det_restrict_eq_mul_of_partition (le_top.trans h.ge) hu (· = r) (· ≠ r)
+    intro hp U hU hu hz
+    have := Submodule.finiteDimensional_of_le hU
+    have := Submodule.finiteDimensional_of_le (F.eigenPart_le U (· = r))
+    rw [det_restrict_eq_mul_of_partition (hU.trans h) hu (· = r) (· ≠ r)
       (fun _ h ↦ not_not.mpr h) (fun _ ↦ eq_or_ne _ _),
       restrict_eigenPart_eq_smul_one (F := F) (D := U) (r := r)
         (eigenPart_mem_invtSubmodule hu _), LinearMap.det_smul, map_one, mul_one]
     have hpt : ∀ s ∈ t, 0 < s := fun s hs ↦ hp s (Finset.mem_insert_of_mem hs)
-    refine mul_pos (pow_pos (hp r (Finset.mem_insert_self r t)) _) (ih hpt _ ?_)
+    refine mul_pos (pow_pos (hp r (Finset.mem_insert_self r t)) _)
+      (ih hpt ((F.eigenPart_le U _).trans hU) _ ?_)
     intro s x hx he hne
     refine (Finset.mem_insert.mp (hz s x (F.eigenPart_le U _ hx) he hne)).resolve_left ?_
     intro hsr

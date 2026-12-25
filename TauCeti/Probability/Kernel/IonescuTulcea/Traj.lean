@@ -21,11 +21,14 @@ a probability initial law.
 
 Conversely, `ProbabilityTheory.Kernel.eq_trajMeasure` shows that these identities characterize the
 trajectory measure: a measure with initial law `μ₀` whose prefix laws follow the kernels `κ` is
-`trajMeasure μ₀ κ`, for a σ-finite initial law. Since a composition-product sees a kernel only
-almost everywhere, the trajectory measure is unchanged when each kernel is modified on a null set
-of prefixes (`ProbabilityTheory.Kernel.trajMeasure_congr`), for any initial law: this follows by
-uniqueness from almost every starting point. The splitting of a prefix through time `n + 1`
-into its prefix through time `n` and its last coordinate is `MeasurableEquiv.IicProdSucc`.
+`trajMeasure μ₀ κ`, for a σ-finite initial law. In particular, kernels that are point masses
+along one trajectory give the point mass there
+(`ProbabilityTheory.Kernel.trajMeasure_dirac_of_apply_eq_dirac`). Since a composition-product
+sees a kernel only almost everywhere, the trajectory measure is unchanged when each kernel is
+modified on a null set of prefixes (`ProbabilityTheory.Kernel.trajMeasure_congr`), for any
+initial law: this follows by uniqueness from almost every starting point. The splitting of a
+prefix through time `n + 1` into its prefix through time `n` and its last coordinate is
+`MeasurableEquiv.IicProdSucc`.
 -/
 
 public section
@@ -129,6 +132,16 @@ theorem eq_trajMeasure [SigmaFinite μ₀] {P : Measure ((n : ℕ) → X n)}
   -- `frestrictLe n` by definition.
   rw [← frestrictLe, hE, ← Measure.restrict_map (measurable_frestrictLe n) hs,
     ← Measure.restrict_map (measurable_frestrictLe n) hs, hprefix n]
+
+/-- If each transition kernel sends the prefix of `x` through time `n` to the point mass at
+`x (n + 1)`, then the trajectory measure started from the point mass at `x 0` is the point mass at
+`x`. -/
+theorem trajMeasure_dirac_of_apply_eq_dirac {x : (n : ℕ) → X n}
+    (h : ∀ n, κ n (frestrictLe n x) = Measure.dirac (x (n + 1))) :
+    trajMeasure (Measure.dirac (x 0)) κ = Measure.dirac x := by
+  refine (eq_trajMeasure (Measure.map_dirac' (measurable_pi_apply 0) _) fun n ↦ ?_).symm
+  rw [Measure.map_dirac' (by fun_prop), Measure.map_dirac' (measurable_frestrictLe n),
+    Measure.dirac_compProd, h, Measure.map_dirac' measurable_prodMk_left]
 
 /-- The trajectory measure is unchanged when each transition kernel is modified on a null set of
 prefixes of the trajectory measure. -/
