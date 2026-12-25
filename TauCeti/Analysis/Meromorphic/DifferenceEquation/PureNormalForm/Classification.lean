@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Simple
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.PureNormalForm.Basic
+import TauCeti.Analysis.Meromorphic.DifferenceEquation.PureNormalForm.Iterate
 public import Mathlib.CategoryTheory.Adjunction.Additive
 public import TauCeti.CategoryTheory.Linear.Biproduct
 import Mathlib.Algebra.Category.ModuleCat.Simple
@@ -22,6 +23,13 @@ import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Uniqueness
 
 This file classifies the ramified rank-one models `ramifiedRankOne r p a c` and the pure
 rational-slope normal forms `E(r, a, c)` constructed in `PureNormalForm.Basic`.
+
+The two Hom vanishing tests and the isomorphism criterion for pure normal forms
+work without a splitting assumption on roots of unity. After `r` steps each basis
+vector returns to its own line. The order of a nonzero matrix entry then detects
+the slope, and any nonzero Laurent coefficient detects the class of `c^r` modulo
+powers of `q`. The Hom decomposition by roots of unity still uses the splitting
+hypothesis.
 
 ## Main results
 
@@ -400,32 +408,101 @@ def pureNormalFormHomAddEquivPi (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (
   erw [AddEquiv.symm_symm, Adjunction.homAddEquiv_apply, Linear.homCongr_symm_apply,
     Category.comp_id]
 
+section Return
+open Matrix
+variable (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
+local notation "E" => pureNormalForm q r p hp
+local notation "b" => pureNormalFormBasis q r p hp
+
+include hp in
+private theorem pureNormalFormIterateCoeff_div (a : ℤ) (c d : 𝕜ˣ) (i j : ℤ) :
+    (pureNormalFormIterateCoeff p c a r j / pureNormalFormIterateCoeff p d a r i) =
+      d ^ (r : ℕ) * (c ^ (r : ℕ))⁻¹ * q ^ (j - i) := by
+  rw [pureNormalFormIterateCoeff_def, pureNormalFormIterateCoeff_def, ← hp,
+    ← zpow_natCast p r, ← _root_.zpow_mul, mul_sub, _root_.zpow_sub, _root_.zpow_add,
+    _root_.zpow_add, inv_pow, inv_pow]
+  simp [div_eq_mul_inv, mul_comm, mul_assoc, mul_left_comm]
+
+variable [CompleteSpace 𝕜]
+
+private theorem pureNormalForm_return_entry (a a' : ℤ) (c d : 𝕜ˣ)
+    (X : Matrix (Fin r) (Fin r) K)
+    (h : X.map (rescale q).toRingEquiv.toRingHom * ((E a c).systemMatrix (b a c)).val =
+      ((E a' d).systemMatrix (b a' d)).val * X) (i j : Fin r) :
+    coordinate (0 : 𝕜) ^ a' *
+        ((pureNormalFormIterateCoeff p d a' r i : 𝕜) • rescale (q ^ (r : ℕ)) (X i j)) =
+      coordinate (0 : 𝕜) ^ a * ((pureNormalFormIterateCoeff p c a r j : 𝕜) • X i j) := by
+  have hh : (((E a' d).systemMatrix (b a' d))⁻¹).val * X.map (rescale q).toRingEquiv.toRingHom =
+      X * (((E a c).systemMatrix (b a c))⁻¹).val := by
+    rw [Units.inv_mul_eq_iff_eq_mul, ← Matrix.mul_assoc, Units.eq_mul_inv_iff_mul_eq]
+    exact h
+  have he := RingHom.twistedNorm_mul_map_iterate _ hh (r * (1 : ℕ))
+  rw [twistedNorm_pureNormalForm, twistedNorm_pureNormalForm, mul_one, Nat.cast_one,
+    one_mul, one_mul, Matrix.smul_mul, Matrix.mul_smul] at he
+  have hij := congrArg (fun Z ↦ Z i j) he
+  simp only [Matrix.smul_apply, smul_eq_mul, diagonal_map (map_zero _), diagonal_mul,
+    mul_diagonal, Matrix.map_apply, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv] at hij
+  rw [map_pow, AlgEquiv.coe_pow, Algebra.smul_def, Algebra.smul_def,
+    mul_comm (algebraMap 𝕜 K _) (X i j)]
+  exact hij
+
+end Return
+
 /-- There are no nonzero morphisms between pure normal forms with different numerator slopes. -/
 theorem subsingleton_hom_pureNormalForm_of_ne (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
-    [CompleteSpace 𝕜] [HasEnoughRootsOfUnity 𝕜 (r : ℕ)] {a₁ a₂ : ℤ} (ha : a₁ ≠ a₂) (c₁ c₂ : 𝕜ˣ) :
-    Subsingleton (pureNormalForm q r p hp a₁ c₁ ⟶ pureNormalForm q r p hp a₂ c₂) :=
-  (pureNormalFormHomAddEquivPi q r p hp a₁ a₂ c₁ c₂).toEquiv.subsingleton_congr.mpr
-    ⟨fun f g ↦ funext fun η ↦
-      (subsingleton_hom_ramifiedRankOne_of_ne r p ha _ _).elim (f η) (g η)⟩
+    [CompleteSpace 𝕜] {a₁ a₂ : ℤ} (ha : a₁ ≠ a₂) (c₁ c₂ : 𝕜ˣ) :
+    Subsingleton (pureNormalForm q r p hp a₁ c₁ ⟶ pureNormalForm q r p hp a₂ c₂) := by
+  let e := homEquivMatrix (pureNormalFormBasis q r p hp a₁ c₁) (pureNormalFormBasis q r p hp a₂ c₂)
+  have he (f : pureNormalForm q r p hp a₁ c₁ ⟶ pureNormalForm q r p hp a₂ c₂) :
+      (e f).val = 0 := by
+    ext i j : 1
+    rw [Matrix.zero_apply]
+    have h := congrArg order
+      (pureNormalForm_return_entry q r p hp a₁ a₂ c₁ c₂ _ (e f).property i j)
+    rw [order_mul, order_mul, order_coordinate_zpow, order_coordinate_zpow,
+      order_smul_of_ne_zero (Units.ne_zero _), order_smul_of_ne_zero (Units.ne_zero _),
+      order_rescale] at h
+    cases hz : order ((e f).val i j) with
+    | top => exact (order_eq_top_iff _).mp hz
+    | coe k => rw [hz] at h; norm_cast at h; omega
+  exact ⟨fun f g ↦ e.injective (Subtype.ext ((he f).trans (he g).symm))⟩
 
 /-- If `c₂^r * (c₁^r)⁻¹ ∉ ⟨q⟩`, there are no nonzero morphisms between `E(r, a, c₁)` and
 `E(r, a, c₂)`. -/
 theorem subsingleton_hom_pureNormalForm_of_notMem_zpowers (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
-    (hp : p ^ (r : ℕ) = q) [CompleteSpace 𝕜] [HasEnoughRootsOfUnity 𝕜 (r : ℕ)] (a : ℤ)
+    (hp : p ^ (r : ℕ) = q) [CompleteSpace 𝕜] (a : ℤ)
     {c₁ c₂ : 𝕜ˣ} (hc : c₂ ^ (r : ℕ) * (c₁ ^ (r : ℕ))⁻¹ ∉ Subgroup.zpowers q) :
-    Subsingleton (pureNormalForm q r p hp a c₁ ⟶ pureNormalForm q r p hp a c₂) :=
-  (pureNormalFormHomAddEquivPi q r p hp a a c₁ c₂).toEquiv.subsingleton_congr.mpr
-    ⟨fun f g ↦ funext fun η ↦
-      (subsingleton_hom_ramifiedRankOne_of_notMem_zpowers r p a fun ⟨k, hk⟩ ↦ hc ⟨k, by
-        have := congrArg (· ^ (r : ℕ)) hk
-        rw [zpow_pow_eq_of_pow_eq hp, mul_pow, inv_pow, mul_pow,
-          (mem_rootsOfUnity _ _).mp (zpow_mem η.property a), mul_one] at this
-        exact this⟩).elim (f η) (g η)⟩
+    Subsingleton (pureNormalForm q r p hp a c₁ ⟶ pureNormalForm q r p hp a c₂) := by
+  let e := homEquivMatrix (pureNormalFormBasis q r p hp a c₁) (pureNormalFormBasis q r p hp a c₂)
+  have he (f : pureNormalForm q r p hp a c₁ ⟶ pureNormalForm q r p hp a c₂) :
+      (e f).val = 0 := by
+    ext i j : 1
+    rw [Matrix.zero_apply]
+    have h := pureNormalForm_return_entry q r p hp a a c₁ c₂ _ (e f).property i j
+    have hh := mul_left_cancel₀ (zpow_ne_zero _ (coordinate_ne_zero (0 : 𝕜))) h
+    have hs : rescale (q ^ (r : ℕ)) ((e f).val i j) =
+        ((pureNormalFormIterateCoeff p c₁ a r j / pureNormalFormIterateCoeff p c₂ a r i : 𝕜ˣ) :
+          𝕜) • (e f).val i j := by
+      rw [Units.val_div_eq_div_val, div_eq_inv_mul, mul_smul, ← hh,
+        inv_smul_smul₀ (Units.ne_zero _)]
+    rw [pureNormalFormIterateCoeff_div q r p hp a] at hs
+    apply laurentSeries_injective (a := 0)
+    rw [map_zero]
+    ext k
+    rw [HahnSeries.coeff_zero]
+    apply coeff_eq_zero_of_rescale_eq_smul hs
+    intro hk
+    apply hc
+    refine ((Subgroup.zpowers q).mul_mem_cancel_right (Subgroup.zpow_mem _
+      (Subgroup.mem_zpowers q) ((j : ℤ) - (i : ℤ)))).mp ?_
+    rw [← Units.ext hk]
+    exact Subgroup.zpow_mem _ (Subgroup.pow_mem _ (Subgroup.mem_zpowers q) _) _
+  exact ⟨fun f g ↦ e.injective (Subtype.ext ((he f).trans (he g).symm))⟩
 
 /-- For coprime `(a, r)`, two pure normal forms `E(r, a, c₁)` and `E(r, a, c₂)` are isomorphic if
 and only if `c₂^r * (c₁^r)⁻¹ ∈ ⟨q⟩`. -/
 theorem nonempty_iso_pureNormalForm_iff (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
-    [CompleteSpace 𝕜] [HasEnoughRootsOfUnity 𝕜 (r : ℕ)] {a : ℤ}
+    [CompleteSpace 𝕜] {a : ℤ}
     (hcop : Nat.Coprime a.natAbs (r : ℕ)) (c₁ c₂ : 𝕜ˣ) :
     Nonempty (pureNormalForm q r p hp a c₁ ≅ pureNormalForm q r p hp a c₂) ↔
       c₂ ^ (r : ℕ) * (c₁ ^ (r : ℕ))⁻¹ ∈ Subgroup.zpowers q := by
@@ -440,7 +517,7 @@ theorem nonempty_iso_pureNormalForm_iff (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp
 
 /-- Quotient-group formulation of `nonempty_iso_pureNormalForm_iff`. -/
 theorem nonempty_iso_pureNormalForm_iff_quotientGroup (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
-    (hp : p ^ (r : ℕ) = q) [CompleteSpace 𝕜] [HasEnoughRootsOfUnity 𝕜 (r : ℕ)] {a : ℤ}
+    (hp : p ^ (r : ℕ) = q) [CompleteSpace 𝕜] {a : ℤ}
     (hcop : Nat.Coprime a.natAbs (r : ℕ)) (c₁ c₂ : 𝕜ˣ) :
     Nonempty (pureNormalForm q r p hp a c₁ ≅ pureNormalForm q r p hp a c₂) ↔
       (QuotientGroup.mk (c₁ ^ (r : ℕ)) : 𝕜ˣ ⧸ Subgroup.zpowers q) =
