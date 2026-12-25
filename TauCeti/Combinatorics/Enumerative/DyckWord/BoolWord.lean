@@ -13,13 +13,13 @@ import TauCeti.Data.List.AppendCons
 
 Writing `true` for an up step and `false` for a down step, a Dyck word is a list of booleans
 (`DyckWord.boolWord`). It has as many `true` as `false`
-(`DyckWord.count_true_boolWord_eq_count_false`), and each of its prefixes has at least as many `true`
-as `false` (`DyckWord.count_false_le_count_true_of_prefix`). Conversely, every list with these two
-properties comes from a Dyck word (`DyckWord.exists_boolWord_eq`).
+(`DyckWord.count_true_boolWord_eq_count_false`), and each of its prefixes has at least as many
+`true` as `false` (`DyckWord.count_false_le_count_true_of_prefix`). Conversely, every list with
+these two properties comes from a Dyck word (`DyckWord.exists_boolWord_eq`).
 
 Every nonempty Dyck word has a peak, an up step followed immediately by a down step, and removing a
-peak leaves a Dyck word (`DyckWord.exists_boolWord_eq_append_true_false`). This allows
-induction on the semilength, removing one innermost pair of parentheses at a time.
+peak leaves a Dyck word (`DyckWord.exists_boolWord_eq_append_true_false`). This allows induction
+on the semilength, removing one innermost pair of parentheses at a time.
 
 ## Main definitions
 
