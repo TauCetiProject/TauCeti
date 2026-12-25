@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Data.ZMod.FinEquiv
 public import TauCeti.Algebra.CrossedProduct.Noncommutative.Basic
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.LinearAlgebra.Complex.Module
@@ -161,16 +162,14 @@ theorem basis_cyclic_eq_cyclicGen_pow (g : Multiplicative (ZMod n)) :
 `n ≠ 0`. -/
 noncomputable def cyclicPowBasis : Module.Basis (Fin n) S (Algebra (cyclic σ n b hb hσ)) :=
   (Algebra.basis _).reindex
-    { toFun := fun g ↦ ⟨g.toAdd.val, ZMod.val_lt _⟩
-      invFun := fun i ↦ Multiplicative.ofAdd (i.val : ZMod n)
-      left_inv := fun g ↦ by simp
-      right_inv := fun i ↦ by simp [ZMod.val_natCast_of_lt i.isLt] }
+    (Multiplicative.toAdd.trans (ZMod.finEquiv n).toEquiv.symm)
 
 /-- The `i`-th vector of the power basis is `U^i`. -/
 @[simp]
 theorem cyclicPowBasis_apply (i : Fin n) :
     cyclicPowBasis σ n b hb hσ i = cyclicGen σ n b hb hσ ^ (i : ℕ) := by
-  simp [cyclicPowBasis, basis_cyclic_eq_cyclicGen_pow, ZMod.val_natCast_of_lt i.isLt]
+  simp [cyclicPowBasis, ZMod.finEquiv_apply, basis_cyclic_eq_cyclicGen_pow,
+    ZMod.val_natCast_of_lt i.isLt]
 
 section Lift
 
