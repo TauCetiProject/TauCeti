@@ -17,10 +17,12 @@ Let a monoidal category `C` act on `M`, and let `R` represent the internal Homs 
 `m` of `M`, so that every `R.obj Y` is a right module over the internal endomorphism monoid
 `R.obj m`. If `R.obj m` has a right dual `B`, then `B` is a comonoid and `R.obj Y` is a right
 `B`-comodule. This file packages the resulting functor from `M` to right `B`-comodules, shows that
-it is an equivalence under the hypotheses of Beck's monadicity theorem, and compares the functors
-for two objects: the transition morphism `S.obj n ⟶ R.obj m` of internal endomorphism monoids
-dualizes to a morphism of comonoids in the opposite direction, and a lax left-linear functor
-`G : M ⥤ N` corresponds to corestriction along it when `internalHomMap` is invertible.
+it is an equivalence when the tensor comparisons `X ⊗ R.obj m ⟶ R.obj (X ⊙ₗ m)` are invertible (for
+instance when the objects of `C` have right duals) and the hypotheses of Beck's monadicity theorem
+hold, and compares the functors for two objects: the transition morphism `S.obj n ⟶ R.obj m` of
+internal endomorphism monoids dualizes to a morphism of comonoids in the opposite direction, and a
+lax left-linear functor `G : M ⥤ N` corresponds to corestriction along it when `internalHomMap` is
+invertible.
 
 This is the description of the finite pieces, and of the inclusions between them, in the relative
 reconstruction theorem of Fargues and Scholze: there `M` is a full subcategory on which the given
@@ -110,7 +112,8 @@ theorem internalHomRightComodFunctor_obj_coact_eval (Y : M) :
         actionPairingCounit (mop B) (mop (R.obj m)) (mop (R.obj Y)) =
       (internalHomComp adj adj Y).mop := by
   rw [internalHomRightComodFunctor_obj_coact]
-  exact actionPairing_transpose_eval _ _ _
+  -- The underlying object is `mop (R.obj Y)`, by `internalHomRightComodFunctor_obj_X`.
+  exact actionPairing_transpose_eval (mop B) (mop (R.obj m)) (internalHomComp adj adj Y).mop
 
 /-- The functor to right comodules over the dual is an equivalence when the functor to right modules
 over the internal endomorphism monoid is. -/
@@ -170,12 +173,12 @@ theorem internalEndDualTransition_def [IsIso ((internalHomMap adjR adjS t).app m
 the transition morphism. -/
 theorem internalEndDualTransition_comp_evaluation [IsIso ((internalHomMap adjR adjS t).app m)] :
     (internalEndDualTransition adjR adjS t p q).unmop ▷ S.obj n ≫ ε_ (S.obj n) B =
-      A ◁ internalEndTransition adjR adjS t ≫ ε_ (R.obj m) A :=
-  -- Whiskering on the left and evaluating in `Cᴹᵒᵖ` is whiskering on the right and evaluating in
-  -- `C`, by `unmop_whiskerLeft`, `unmop_whiskerRight` and `MonoidalOpposite.unmop_evaluation`.
-  congrArg Quiver.Hom.unmop <| ExactPairing.leftMate_comp_evaluation
-    (MonoidalOpposite.exactPairing (S.obj n) B) (MonoidalOpposite.exactPairing (R.obj m) A)
-    (internalEndTransition adjR adjS t).mop
+      A ◁ internalEndTransition adjR adjS t ≫ ε_ (R.obj m) A := by
+  simpa only [unmop_comp, unmop_whiskerLeft, unmop_whiskerRight, MonoidalOpposite.unmop_evaluation,
+    Quiver.Hom.unmop_mop, unmop_mop, internalEndDualTransition_def] using
+    congrArg Quiver.Hom.unmop (ExactPairing.leftMate_comp_evaluation
+      (MonoidalOpposite.exactPairing (S.obj n) B) (MonoidalOpposite.exactPairing (R.obj m) A)
+      (internalEndTransition adjR adjS t).mop)
 
 /-- The dual transition morphism is a morphism of comonoids. -/
 instance isComonHom_internalEndDualTransition [IsIso ((internalHomMap adjR adjS t).app m)] :
@@ -219,7 +222,27 @@ theorem internalHomRightComodTransitionIso_hom_app_hom [IsIso (internalHomMap ad
         ((internalHomRightModFunctor adjR).obj Y)).hom ≫
       ((internalHomRightModTransition adjR adjS t).app Y).hom = _
   rw [Comod.comapCompOfMod_inv_app_hom, internalHomRightModTransition_app_hom]
-  exact Category.id_comp _
+  -- The identity is that of `mop (R.obj Y)`, by `internalHomRightModFunctor_obj_X`.
+  exact Category.id_comp ((internalHomMap adjR adjS t).app Y).mop
+
+/-- The inverse of the comparison of comodules has the inverse of the comparison of internal Homs as
+underlying morphism. -/
+@[simp]
+theorem internalHomRightComodTransitionIso_inv_app_hom [IsIso (internalHomMap adjR adjS t)]
+    (Y : M) :
+    letI := internalEndDualComonObj adjS q
+    ((internalHomRightComodTransitionIso adjR adjS t p q).inv.app Y).hom =
+      (inv ((internalHomMap adjR adjS t).app Y)).mop := by
+  let _ := internalEndDualComonObj adjR p
+  let _ := internalEndDualComonObj adjS q
+  have h := congrArg Comod.Hom.hom
+    ((internalHomRightComodTransitionIso adjR adjS t p q).hom_inv_id_app Y)
+  rw [Comod.comp_hom, internalHomRightComodTransitionIso_hom_app_hom] at h
+  -- By `internalHomRightComodFunctor_obj_X`, `h` says that this component is right inverse to the
+  -- comparison in `Cᴹᵒᵖ`.
+  have : IsIso ((internalHomMap adjR adjS t).app Y).mop := inferInstance
+  exact (IsIso.eq_inv_of_hom_inv_id (f := ((internalHomMap adjR adjS t).app Y).mop) h).trans
+    ((mopFunctor C).map_inv ((internalHomMap adjR adjS t).app Y)).symm
 
 /-! ### Functoriality of the dual transition morphisms -/
 
@@ -228,8 +251,8 @@ theorem internalHomRightComodTransitionIso_hom_app_hom [IsIso (internalHomMap ad
 @[simp]
 theorem internalEndDualTransition_id :
     internalEndDualTransition adjR adjR (G := 𝟭 M) (𝟙 m) p p = 𝟙 (mop A) := by
-  rw [internalEndDualTransition_def, internalEndTransition_id]
-  exact ExactPairing.leftMate_id _
+  rw [internalEndDualTransition_def, internalEndTransition_id, mop_id,
+    ExactPairing.leftMate_id]
 
 variable {P : Type u₄} [Category.{v₄} P] [MonoidalLeftAction C P] {o : P} {T : P ⥤ C}
   (adjT : actionRight C o ⊣ T) {H : N ⥤ P} [H.LaxLeftLinear C] (s : o ⟶ H.obj n)
@@ -243,8 +266,8 @@ theorem internalEndDualTransition_comp [IsIso ((internalHomMap adjR adjS t).app 
     internalEndDualTransition adjR adjT (G := G ⋙ H) (s ≫ H.map t) p r =
       internalEndDualTransition adjR adjS t p q ≫ internalEndDualTransition adjS adjT s q r := by
   rw [internalEndDualTransition_def, internalEndDualTransition_def, internalEndDualTransition_def,
-    internalEndTransition_comp adjR adjS t adjT s, mop_comp]
-  exact ExactPairing.comp_leftMate _ _ _ _ _
+    internalEndTransition_comp adjR adjS t adjT s, mop_comp,
+    ExactPairing.comp_leftMate _ (MonoidalOpposite.exactPairing (S.obj n) B)]
 
 end
 

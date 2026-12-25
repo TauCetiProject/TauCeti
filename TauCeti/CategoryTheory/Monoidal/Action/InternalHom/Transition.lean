@@ -88,6 +88,12 @@ functor `G` and a morphism `t : n ⟶ G.obj m`: apply `G` and precompose with `t
 noncomputable def internalHomMap : R ⟶ G ⋙ S :=
   R.rightUnitor.inv ≫ mateEquiv adjR adjS (actionRightSquare C t)
 
+/-- The component of the comparison at `Y` is that of the mate of `actionRightSquare C t`. -/
+theorem internalHomMap_app (Y : M) :
+    (internalHomMap adjR adjS t).app Y =
+      (mateEquiv adjR adjS (actionRightSquare C t)).app Y := by
+  rw [internalHomMap, NatTrans.comp_app, Functor.rightUnitor_inv_app, Category.id_comp]
+
 /-- Evaluating the comparison is applying `t` and then the image under `G` of the evaluation. -/
 @[reassoc]
 theorem internalHomMap_app_eval (Y : M) :
@@ -95,7 +101,7 @@ theorem internalHomMap_app_eval (Y : M) :
       R.obj Y ⊴ₗ t ≫ μₗ G (R.obj Y) m ≫ G.map (internalHomEval adjR Y) := by
   have h := mateEquiv_counit adjR adjS (actionRightSquare C t) Y
   rw [actionRightSquare_app, ← internalHomEval_eq_counit_app, ← internalHomEval_eq_counit_app] at h
-  rw [internalHomMap, NatTrans.comp_app, Functor.rightUnitor_inv_app, Category.id_comp]
+  rw [internalHomMap_app]
   -- `h` is the claim, with the action on `n` written as the functor `actionRight C n`.
   exact h.trans (Category.assoc _ _ _)
 
@@ -270,6 +276,7 @@ instance isIso_internalHomRightModTransition [IsIso (internalHomMap adjR adjS t)
 /-! ### Functoriality -/
 
 /-- The comparison defined by the identity functor and the identity morphism is the identity. -/
+@[simp]
 theorem internalHomMap_id : internalHomMap adjR adjR (G := 𝟭 M) (𝟙 m) = 𝟙 R := by
   ext Y
   apply internalHom_hom_ext adjR
@@ -310,8 +317,10 @@ theorem internalHomMap_comp (Y : M) :
       (internalHomMap adjR adjS t).app Y ≫ (internalHomMap adjS adjT s).app (G.obj Y) := by
   have h := congr($(mateEquiv_vcomp adjR adjS adjT (actionRightSquare C t)
     (actionRightSquare C s)).app Y)
-  rw [← actionRightSquare_comp] at h
-  simpa [internalHomMap, -mateEquiv_apply] using h
+  rw [TwoSquare.vComp_app] at h
+  rw [internalHomMap_app, internalHomMap_app, internalHomMap_app, actionRightSquare_comp]
+  -- The top functor of the composite square is `𝟭 C ⋙ 𝟭 C` in `h` and `𝟭 C` in the goal.
+  exact h
 
 /-- The transition morphism of a composite is the composite of the transition morphisms. -/
 theorem internalEndTransition_comp [IsIso ((internalHomMap adjR adjS t).app m)]

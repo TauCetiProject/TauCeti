@@ -69,13 +69,20 @@ theorem isEquivalence_internalHomRightModFunctor [(Monad.comparison adj).IsEquiv
   -- The comparison of the two monads is the tensor comparison.
   have h (X : C) : (adj'.liftedMonadHom b).app X = internalHomTensorStrength adj X m := by
     rw [Adjunction.liftedMonadHom_app, Adjunction.homEquiv_counit, Functor.map_comp]
-    have hu := (congrArg R.map (internalHom_unit_eval adj X)).trans (R.map_id _)
-    refine Eq.trans ?_ <| (whiskerRight_comp_internalHomComp adj adj (adj.unit.app X)).trans <|
-      (congrArg (internalHomTensorStrength adj X m ≫ ·) hu).trans (Category.comp_id _)
-    -- The free functor whiskers the unit by `R.obj m`, and the counit is the module action.
-    exact congrArg (adj.unit.app X ▷ R.obj m ≫ ·)
-      (TauCeti.freeRightModAdjunction_counit_app_hom (R.obj m)
-        ((internalHomRightModFunctor adj).obj (X ⊙ₗ m)))
+    -- The unit of the adjunction, as a morphism into the internal Hom.
+    let u : X ⟶ R.obj (X ⊙ₗ m) := adj.unit.app X
+    have hu : u ⊵ₗ m ≫ internalHomEval adj (X ⊙ₗ m) = 𝟙 _ := internalHom_unit_eval adj X
+    -- The counit at the module of internal Homs is its action, which is composition.
+    have hc : (b.counit.app ((internalHomRightModFunctor adj).obj (X ⊙ₗ m))).hom.unmop =
+        internalHomComp adj adj (X ⊙ₗ m) := by
+      rw [TauCeti.freeRightModAdjunction_counit_app_hom, internalHomRightModFunctor_obj_smul]
+      exact Quiver.Hom.unmop_mop
+    have hs : u ▷ R.obj m ≫ internalHomComp adj adj (X ⊙ₗ m) =
+        internalHomTensorStrength adj X m := by
+      rw [whiskerRight_comp_internalHomComp, hu, R.map_id, Category.comp_id]
+    rw [← hs, ← hc]
+    -- The free right-module functor whiskers the unit by `R.obj m`.
+    rfl
   have (X : C) : IsIso ((adj'.liftedMonadHom b).app X) := h X ▸ hθ X
   exact adj'.isEquivalence_of_isIso_liftedMonadHom_app b
 

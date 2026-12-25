@@ -150,11 +150,10 @@ noncomputable def ofModCompToMod :
     fun {M N} f => Mod.hom_ext _ _ <| by
       have h (K : Mod D A) := Mod.isoOfSmulEq_hom_hom ((toMod D p).obj ((ofMod D p).obj K)).mod
         K.mod (ofMod_obj_coact_eval D p K)
-      -- Both functors send `f` to a morphism with underlying morphism `f.hom`, and by `h` the
-      -- components are identities on underlying objects.
-      exact (congrArg (f.hom ≫ ·) (h N)).trans <|
-        ((Category.comp_id f.hom).trans (Category.id_comp f.hom).symm).trans
-          (congrArg (· ≫ f.hom) (h M)).symm
+      rw [Mod.comp_hom', Mod.comp_hom', h M, h N]
+      -- Both functors keep underlying objects and morphisms, so the two sides are `f.hom` composed
+      -- with identities.
+      exact (Category.comp_id f.hom).trans (Category.id_comp f.hom).symm
 
 /-- Turning a coaction into an action and back recovers the comodule. -/
 noncomputable def toModCompOfMod :
@@ -200,8 +199,11 @@ noncomputable def modEquivalence : letI := p.comonObj; Mod D A ≌ Comod D B :=
     unitIso := (ofModCompToMod D p).symm
     counitIso := toModCompOfMod D p
     functor_unitIso_comp M := by
-      exact hom_ext <|
-        (congrArg (· ≫ 𝟙 M.X) (ofModCompToMod_inv_app_hom D p M)).trans (Category.comp_id _) }
+      ext
+      rw [comp_hom, ofMod_map_hom, Iso.symm_hom, ofModCompToMod_inv_app_hom,
+        toModCompOfMod_hom_app_hom, id_hom]
+      -- `ofMod` keeps the underlying object `M.X`.
+      exact Category.comp_id (𝟙 M.X) }
 
 /-- Restricting scalars along a morphism of monoids `f : A ⟶ A'` corresponds to corestricting
 comodules along its mate `B' ⟶ B`. -/
