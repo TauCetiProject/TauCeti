@@ -464,7 +464,10 @@ theorem dgMorseStrictSublevelPoincareLefschetzIso_hom_naturality {𝓕 𝓖 : DG
       (hX.dgMorseStrictSublevelPoincareLefschetzIso hf hdense hθ hc S b 𝓕).hom ≫
         ((hX.dgMorseStrictSuperlevelCochainComplexFunctor hf hdense hθ hc S b).map
           φ)⟦(Module.finrank ℝ E : ℤ)⟧' := by
-  rw [dgMorseStrictSuperlevelCochainComplexFunctor_map]
+  rw [dgMorseStrictSuperlevelCochainComplexFunctor_map, dgMorseStrictSublevelPoincareLefschetzIso,
+    dgMorseStrictSublevelPoincareLefschetzIso]
+  -- The sources and targets still differ by the definitional unfolding of the DG Morse complexes
+  -- to the twisted complexes of the restricted cocycles, so the restricted lemma closes the goal.
   exact hX.dgMorseRestrictPoincareLefschetzIso_hom_naturality hf hdense hθ hc S _ _ _ _ _ φ
 
 /-- **Poincaré–Lefschetz duality below `b`.** The superlevel DG Morse complex of `-f` at `-b`, of
@@ -556,7 +559,10 @@ theorem dgMorseSuperlevelPoincareLefschetzIso_hom_naturality {𝓕 𝓖 : DGLoca
       (hX.dgMorseSuperlevelPoincareLefschetzIso hf hdense hθ hc S b 𝓕).hom ≫
         ((hX.dgMorseSublevelCochainComplexFunctor hf hdense hθ hc S b).map
           φ)⟦(Module.finrank ℝ E : ℤ)⟧' := by
-  rw [dgMorseSublevelCochainComplexFunctor_map]
+  rw [dgMorseSublevelCochainComplexFunctor_map, dgMorseSuperlevelPoincareLefschetzIso,
+    dgMorseSuperlevelPoincareLefschetzIso]
+  -- The sources and targets still differ by the definitional unfolding of the DG Morse complexes
+  -- to the twisted complexes of the restricted cocycles, so the restricted lemma closes the goal.
   exact hX.dgMorseRestrictPoincareLefschetzIso_hom_naturality hf hdense hθ hc S _ _ _ _ _ φ
 
 section ShortComplex
