@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Local.Duality.Annihilator
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.ArtinMap
 import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.Length.Card.Basic
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
 import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 import TauCeti.Topology.Algebra.GroupAction.InternalHom.FixedPoints
@@ -32,10 +33,13 @@ single element of inertia; when `M` is tamely ramified, `γ` can be taken to be 
 the bound controls the classes of `G_K` restricted to `D_A` through the action of one element.
 When `M` is moreover a module over a local ring `O`, on which `D_A` acts `O`-linearly, orders are
 powers of the order of the residue field with exponent the length
-(`TauCeti.natCard_eq_pow_length_toNat`), so the bound on orders becomes one on lengths
-(`TauCeti.length_le_length_add_length_of_natCard_le_mul`):
+(`TauCeti.natCard_eq_pow_length_toNat`), so both the equality and the bound on orders become
+statements on lengths (`TauCeti.length_eq_add_of_natCard_eq_mul`,
+`TauCeti.length_le_length_add_length_of_natCard_le_mul`), with `H⁰(D_A, Hom(M, μₙ(Ω)))` carrying
+the domain `O`-module structure `TauCeti.InternalHom.fixedPointsDomainModule`:
 
 ```text
+length_O H¹(D_A, M) = length_O H⁰(D_A, M) + length_O H⁰(D_A, Hom(M, μₙ(Ω))),
 length_O H¹(D_A, M) ≤ length_O H⁰(D_A, M) + length_O ker(γ - 1)   for every γ in I_A.
 ```
 
@@ -62,6 +66,9 @@ every place of `Kᵃˡᵍ` above `v` for `n` prime to `p`.
 * `TauCeti.PadicAlgCl.natCard_H1_decompositionSubgroup_le_natCard_H0_mul_natCard_ker` and
   `ValuationSubring.LiesOver.natCard_H1_decompositionSubgroup_le_natCard_H0_mul_natCard_ker`:
   `#H¹(D_A, M) ≤ #H⁰(D_A, M) · #ker(γ - 1)` for `γ ∈ I_A`.
+* `TauCeti.PadicAlgCl.length_H1_decompositionSubgroup_eq_length_H0_add_length_H0_internalHom`
+  and its `ValuationSubring.LiesOver` counterpart:
+  `length_O H¹(D_A, M) = length_O H⁰(D_A, M) + length_O H⁰(D_A, Hom(M, μₙ))`.
 * `TauCeti.PadicAlgCl.length_H1_decompositionSubgroup_le_length_invariants_add_length_ker` and
   `ValuationSubring.LiesOver.length_H1_decompositionSubgroup_le_length_invariants_add_length_ker`:
   `length_O H¹(D_A, M) ≤ length_O H⁰(D_A, M) + length_O ker(γ - 1)` for `γ ∈ I_A`.
@@ -225,6 +232,23 @@ theorem natCard_H1_decompositionSubgroup_le_natCard_H0_mul_natCard_ker
   exact Nat.mul_le_mul_left _ (InternalHom.natCard_fixedPoints_le_natCard_ker
     ((kummerCoeffEquivRootsOfUnity K e).symm.trans (kummerCoeffAddEquivZMod hn.isUnit)) hγμ)
 
+/-- **The length equality for `H¹` of a decomposition group with coefficients prime to the
+place.** Let `M` be a finite discrete `D_A`-module over a commutative local ring `O` (with
+`O`-linear `D_A`-action), killed by `n` with `p ∤ n`. Then
+`length_O H¹(D_A, M) = length_O H⁰(D_A, M) + length_O H⁰(D_A, Hom(M, μₙ(Ω)))`, where the dual
+invariants carry the domain `O`-module structure `InternalHom.fixedPointsDomainModule`. -/
+theorem length_H1_decompositionSubgroup_eq_length_H0_add_length_H0_internalHom (O : Type*)
+    [CommRing O] [IsLocalRing O] [Module O M] [SMulCommClass D O M] [ContinuousConstSMul O M]
+    (hpn : ¬ p ∣ n) (hM : ∀ x : M, n • x = 0) :
+    letI := InternalHom.fixedPointsDomainModule O D M (N := Additive (rootsOfUnity n Ω))
+    Module.length O (H1 D M) =
+      Module.length O (H0 D M) +
+        Module.length O (H0 D (InternalHom D M (Additive (rootsOfUnity n Ω)))) := by
+  let := InternalHom.fixedPointsDomainModule O D M (N := Additive (rootsOfUnity n Ω))
+  have : NeZero n := ⟨fun h ↦ hpn (h ▸ dvd_zero p)⟩
+  exact length_eq_add_of_natCard_eq_mul
+    (natCard_H1_decompositionSubgroup_eq_natCard_H0_mul_natCard_H0_internalHom K e hpn hM)
+
 /-- **The length of `H¹` of a decomposition group with coefficients prime to the place.** Let `M`
 be moreover a module over a local ring `O`, on which `D_A` acts `O`-linearly. For `M` killed by `n`
 with `p ∤ n` and any `γ` in the inertia group `I_A`,
@@ -287,6 +311,27 @@ theorem natCard_H1_decompositionSubgroup_le_natCard_H0_mul_natCard_ker
       Nat.card (DistribSMul.toAddMonoidHom M γ - AddMonoidHom.id M).ker := by
   obtain ⟨e, rfl⟩ := hA.exists_comap_integerValuationSubring_eq p hv
   exact PadicAlgCl.natCard_H1_decompositionSubgroup_le_natCard_H0_mul_natCard_ker K e hpn hM hγ
+
+/-- **The length equality for `H¹` at a place prime to the coefficients.** Let `M` be a finite
+discrete `D_A`-module over a commutative local ring `O` (with `O`-linear `D_A`-action). For a place
+`A` of `Kᵃˡᵍ` above a finite place `v` of `K` above `p` and `M` killed by `n` with `p ∤ n`,
+`length_O H¹(D_A, M) = length_O H⁰(D_A, M) + length_O H⁰(D_A, Hom(M, μₙ))`, where the dual
+invariants carry the domain `O`-module structure `InternalHom.fixedPointsDomainModule`. -/
+theorem length_H1_decompositionSubgroup_eq_length_H0_add_length_H0_internalHom (O : Type*)
+    [CommRing O] [IsLocalRing O] [Module O M]
+    [SMulCommClass (A.decompositionSubgroup K) O M] [ContinuousConstSMul O M]
+    (hA : A.LiesOver v) (hv : (p : 𝓞 K) ∈ v.asIdeal) (hpn : ¬ p ∣ n)
+    (hM : ∀ x : M, n • x = 0) :
+    letI := InternalHom.fixedPointsDomainModule O (A.decompositionSubgroup K) M
+      (N := Additive (rootsOfUnity n (AlgebraicClosure K)))
+    Module.length O (H1 (A.decompositionSubgroup K) M) =
+      Module.length O (H0 (A.decompositionSubgroup K) M) +
+        Module.length O (H0 (A.decompositionSubgroup K)
+          (InternalHom (A.decompositionSubgroup K) M
+            (Additive (rootsOfUnity n (AlgebraicClosure K))))) := by
+  obtain ⟨e, rfl⟩ := hA.exists_comap_integerValuationSubring_eq p hv
+  exact PadicAlgCl.length_H1_decompositionSubgroup_eq_length_H0_add_length_H0_internalHom K e O
+    hpn hM
 
 /-- **The length of `H¹` at a place prime to the coefficients.** Let `M` be moreover a module over a
 local ring `O`, on which `D_A` acts `O`-linearly. For a place `A` of `Kᵃˡᵍ` above a finite place
