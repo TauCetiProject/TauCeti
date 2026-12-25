@@ -8,13 +8,14 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Bott.DiscBundle
 
 /-!
-# Negative discs of Morse–Bott submanifolds and Morse cells
+# Negative discs of critical submanifolds and Morse cells
 
-Let `i : S → M` be a nondegenerate critical submanifold of a function `f`, with a fibre metric
-`g` on its normal bundle `ν`, and let `D_ε = {v ∈ ν⁻ | -½ Hessₛ (v, v) ≤ ε}` be its negative
-disc bundle (`TauCeti.SmoothEmbedding.IsCriticalSubmanifold.negativeDiscBundle`). This file shows
-that each fibre of `D_ε` is a closed disc whose dimension is the Morse index `λ`, and deduces that
-for a critical submanifold consisting of one point, the Morse–Bott attachment theorem
+Let `i : S → M` be a critical submanifold of a function `f`, with a fibre metric `g` on its normal
+bundle `ν`, and let `D_ε = {v ∈ ν⁻ | -½ Hessₛ (v, v) ≤ ε}` be its negative disc bundle
+(`TauCeti.SmoothEmbedding.IsCriticalSubmanifold.negativeDiscBundle`). This file shows that the
+fibre of `D_ε` over `s` is a closed disc whose dimension is the Morse index `λ` at `i s`, and
+deduces that for a nondegenerate critical submanifold consisting of one point, the Morse–Bott
+attachment theorem
 `IsNondegenerateCriticalSubmanifold.exists_sublevel_union_negativeDiscBundle_deformation` is
 Milnor's attachment of a cell of dimension `λ`. So the Morse–Bott attachment specializes to the
 cell attachment of an ordinary Morse function at an isolated critical point.
@@ -26,13 +27,13 @@ linear equivalence in the fibre over `s` of the normal bundle gives a closed emb
 `x ↦ (s, L x)` of `ℝ^λ` into the total space which carries the closed ball of radius `√ε` onto
 the fibre of `D_ε` over `s`.
 
-When `S` is a point `s₀`, the negative disc bundle is this single fibre. Composing the embedding
-with the Morse–Bott normal form `Θ : ν → M`, in which `f (Θ v) = c + ½ Hessₛ (v, v)`, gives a map
-`e` from `ℝ^λ` to `M` with `e 0 = i s₀` and `f (e x) = c - ‖x‖²` on the closed ball of radius
-`√ε`, injective and continuous there, such that `{f ≤ c + ε}` strong deformation retracts onto
-`{f ≤ c - ε} ∪ e(closedBall 0 √ε)`. The formula for `f` places the boundary sphere of the cell on
-the level `c - ε` and its interior above it, so this is the attachment of a cell of dimension `λ`
-along its boundary sphere.
+When `i` is nondegenerate and `S` is a point `s₀`, the negative disc bundle is this single fibre.
+Composing the embedding with the Morse–Bott normal form `Θ : ν → M`, in which
+`f (Θ v) = c + ½ Hessₛ (v, v)`, gives a map `e` from `ℝ^λ` to `M` with `e 0 = i s₀` and
+`f (e x) = c - ‖x‖²` on the closed ball of radius `√ε`, injective and continuous there, such that
+`{f ≤ c + ε}` strong deformation retracts onto `{f ≤ c - ε} ∪ e(closedBall 0 √ε)`. The formula for
+`f` places the boundary sphere of the cell on the level `c - ε` and its interior above it, so this
+is the attachment of a cell of dimension `λ` along its boundary sphere.
 
 ## Main results
 

@@ -12,7 +12,7 @@ import TauCeti.LinearAlgebra.Projection
 import TauCeti.Topology.VectorBundle.Riemannian.FiniteDimensional
 
 /-!
-# The positive and negative normal spaces of a Morse–Bott critical submanifold
+# The positive and negative normal spaces of a critical submanifold
 
 Let `i : S → M` be a critical submanifold of a function `f` on a boundaryless manifold, with its
 normal Hessian `TauCeti.SmoothEmbedding.IsCriticalSubmanifold.normalHessian`, a symmetric bilinear
@@ -25,15 +25,17 @@ normal space** is the span of those with `μ > 0`
 (`LinearMap.BilinForm.relativeSpectralSubspace`).
 
 The normal Hessian is negative definite on the negative normal space and positive definite on the
-positive one, and the two spaces are orthogonal both for `g` and for the normal Hessian. For a
-Morse–Bott submanifold the normal Hessian is nondegenerate, so the two spaces are complementary,
-and their dimensions are the Morse indices of `f` and of `-f` at `i s`. In particular these
-dimensions do not depend on the metric `g`, and they are locally constant along `S`. The subspaces
-themselves do depend on `g`: as `g` varies, the negative normal space at `s` runs through all
-subspaces of dimension the Morse index on which the normal Hessian is negative definite, so it
-changes with `g` unless one of the Morse indices of `f` and `-f` at `i s` vanishes. These are the
-fibres of the negative and positive normal bundles `ν⁻` and `ν⁺`, whose disc bundles are attached
-when a Morse–Bott critical level is crossed.
+positive one, and the two spaces are orthogonal both for `g` and for the normal Hessian. Their
+dimensions are the Morse indices of `f` and of `-f` at `i s`, so they do not depend on the metric
+`g`. The subspaces themselves do depend on `g`: as `g` varies, the negative normal space at `s`
+runs through all subspaces of dimension the Morse index on which the normal Hessian is negative
+definite.
+
+For a Morse–Bott submanifold the normal Hessian is nondegenerate, so the two spaces are
+complementary, their dimensions are locally constant along `S`, and the negative normal space
+changes with `g` unless one of the Morse indices of `f` and `-f` at `i s` vanishes. These spaces
+are then the fibres of the negative and positive normal bundles `ν⁻` and `ν⁺`, whose disc bundles
+are attached when a Morse–Bott critical level is crossed.
 
 The complementarity holds across metrics: the negative normal space for one fibre metric `g` and
 the positive normal space for another metric `g'` are complementary as well, because the normal
