@@ -279,10 +279,11 @@ theorem exists_coact_eq_tmul_add_tmul_of_coact_mkQ_eq_tmul (N : Subcomodule R D 
     (hN : N.toSubmodule = R ∙ v) {w : P} {h : D}
     (hq : coact (R := R) (C := D) (N.mkQ w) = N.mkQ w ⊗ₜ[R] h) :
     ∃ a : D, coact (R := R) (C := D) w = w ⊗ₜ[R] h + v ⊗ₜ[R] a := by
-  rw [← N.mkQ.map_coact_apply] at hq
+  rw [← N.mkQ.map_coact_apply, mkQ_toLinearMap, ← LinearMap.rTensor_def, mkQ_apply,
+    ← Submodule.mkQ_apply] at hq
   have hker : coact (R := R) (C := D) w - w ⊗ₜ[R] h ∈
       LinearMap.ker (LinearMap.rTensor D N.toSubmodule.mkQ) := by
-    rw [LinearMap.mem_ker, map_sub, sub_eq_zero]
+    rw [LinearMap.mem_ker, map_sub, sub_eq_zero, LinearMap.rTensor_tmul]
     exact hq
   rw [rTensor_mkQ] at hker
   have hrange : LinearMap.range (LinearMap.rTensor D N.toSubmodule.subtype) =

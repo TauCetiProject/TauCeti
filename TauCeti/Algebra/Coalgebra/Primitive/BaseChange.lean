@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Bialgebra.Primitive
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import TauCeti.Algebra.Coalgebra.BaseChange
+import Mathlib.LinearAlgebra.TensorProduct.Prod
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 
@@ -19,10 +20,10 @@ If `a` is a `(g, h)`-skew-primitive element of an `R`-coalgebra `C`, then `1 ⊗
 `R`-algebra `A`. In particular primitive elements of a bialgebra stay primitive after extension
 of scalars. No flatness is needed.
 
-When `A` is flat over `R` and `g` and `h` have counit one, every `(1 ⊗ g, 1 ⊗ h)`-skew-primitive
-element of `A ⊗[R] C` is an `A`-linear combination of elements `1 ⊗ a` of this form. When `A` is
-moreover faithfully flat, `C` has no nonzero `(g, h)`-skew-primitive element exactly when
-`A ⊗[R] C` has no nonzero `(1 ⊗ g, 1 ⊗ h)`-skew-primitive element.
+When `A` is flat over `R`, every `(1 ⊗ g, 1 ⊗ h)`-skew-primitive element of `A ⊗[R] C` is an
+`A`-linear combination of elements `1 ⊗ a` of this form. When `A` is moreover faithfully flat,
+`C` has no nonzero `(g, h)`-skew-primitive element exactly when `A ⊗[R] C` has no nonzero
+`(1 ⊗ g, 1 ⊗ h)`-skew-primitive element.
 
 ## Main declarations
 
@@ -69,18 +70,16 @@ namespace Coalgebra
 variable {R A C : Type*} [CommRing R] [CommRing A] [Algebra R A]
   [AddCommGroup C] [Module R C] [Coalgebra R C] {g h : C}
 
-/-- **Skew-primitive elements commute with flat base change.** For elements `g` and `h` of counit
-one of an `R`-coalgebra `C`, for instance group-like elements, and a flat commutative `R`-algebra
-`A`, the `(1 ⊗ g, 1 ⊗ h)`-skew-primitive elements of `A ⊗[R] C` are the `A`-span of the
-`(g, h)`-skew-primitive elements of `C`. -/
-theorem skewPrimitive_one_tmul [Module.Flat R A] (hg : counit (R := R) g = 1)
-    (hh : counit (R := R) h = 1) :
+/-- **Skew-primitive elements commute with flat base change.** For elements `g` and `h` of an
+`R`-coalgebra `C` and a flat commutative `R`-algebra `A`, the `(1 ⊗ g, 1 ⊗ h)`-skew-primitive
+elements of `A ⊗[R] C` are the `A`-span of the `(g, h)`-skew-primitive elements of `C`. -/
+theorem skewPrimitive_one_tmul [Module.Flat R A] :
     skewPrimitive A ((1 : A) ⊗ₜ[R] g) ((1 : A) ⊗ₜ[R] h) = (skewPrimitive R g h).baseChange A := by
-  -- The skew-primitive elements are the kernel of `a ↦ Δ a - (g ⊗ a + a ⊗ h)`.
+  -- The skew-primitive elements are the kernel of `a ↦ (Δ a - (g ⊗ a + a ⊗ h), ε a)`.
   let δ : C →ₗ[R] C ⊗[R] C := comul - (TensorProduct.mk R C C g + (TensorProduct.mk R C C).flip h)
-  have hker : skewPrimitive R g h = LinearMap.ker δ := by
+  have hker : skewPrimitive R g h = LinearMap.ker (δ.prod counit) := by
     ext a
-    simp [δ, isSkewPrimitiveElem_iff_comul_eq_tmul_add_tmul hg hh, sub_eq_zero]
+    simp [δ, isSkewPrimitiveElem_iff, sub_eq_zero, and_comm]
   let e := TensorProduct.AlgebraTensorModule.distribBaseChange R A C C
   have hδ (z : A ⊗[R] C) : e (δ.baseChange A z) =
       comul z - (((1 : A) ⊗ₜ[R] g) ⊗ₜ[A] z + z ⊗ₜ[A] ((1 : A) ⊗ₜ[R] h)) := by
@@ -103,19 +102,31 @@ theorem skewPrimitive_one_tmul [Module.Flat R A] (hg : counit (R := R) g = 1)
     | add x y hx hy =>
       simp only [map_add, hx, hy, TensorProduct.tmul_add, TensorProduct.add_tmul]
       abel
+  have hε (z : A ⊗[R] C) : TensorProduct.AlgebraTensorModule.rid R A A
+      ((counit (R := R) (A := C)).baseChange A z) = counit (R := A) z := by
+    induction z using TensorProduct.inductionOn with
+    | tmul a c => simp
+    | add x y hx hy => simp only [map_add, hx, hy]
+  -- Base change of the pair of maps is the pair of base changes.
+  have hprod (z : A ⊗[R] C) : TensorProduct.prodRight R A A (C ⊗[R] C) R
+      ((δ.prod counit).baseChange A z) = (δ.baseChange A z, counit.baseChange A z) := by
+    induction z using TensorProduct.inductionOn with
+    | tmul a c => simp
+    | add x y hx hy => simp only [map_add, hx, hy, Prod.mk_add_mk]
   have hkerA : skewPrimitive A ((1 : A) ⊗ₜ[R] g) ((1 : A) ⊗ₜ[R] h) =
-      LinearMap.ker (δ.baseChange A) := by
+      LinearMap.ker ((δ.prod counit).baseChange A) := by
     ext z
-    rw [mem_skewPrimitive, isSkewPrimitiveElem_iff_comul_eq_tmul_add_tmul (by simp [hg])
-      (by simp [hh]), LinearMap.mem_ker, ← e.map_eq_zero_iff, hδ, sub_eq_zero]
+    rw [mem_skewPrimitive, isSkewPrimitiveElem_iff, LinearMap.mem_ker,
+      ← (TensorProduct.prodRight R A A (C ⊗[R] C) R).map_eq_zero_iff, hprod, Prod.mk_eq_zero,
+      ← e.map_eq_zero_iff, hδ, sub_eq_zero,
+      ← (TensorProduct.AlgebraTensorModule.rid R A A).map_eq_zero_iff, hε, and_comm]
   rw [hkerA, LinearMap.ker_baseChange, hker]
 
 /-- **Vanishing of skew-primitive elements descends along a faithfully flat base change.** For
-elements `g` and `h` of counit one of an `R`-coalgebra `C` and a faithfully flat commutative
-`R`-algebra `A`, the coalgebra `A ⊗[R] C` has no nonzero `(1 ⊗ g, 1 ⊗ h)`-skew-primitive element
-exactly when `C` has no nonzero `(g, h)`-skew-primitive element. -/
-theorem skewPrimitive_one_tmul_eq_bot_iff [Module.FaithfullyFlat R A]
-    (hg : counit (R := R) g = 1) (hh : counit (R := R) h = 1) :
+elements `g` and `h` of an `R`-coalgebra `C` and a faithfully flat commutative `R`-algebra `A`,
+the coalgebra `A ⊗[R] C` has no nonzero `(1 ⊗ g, 1 ⊗ h)`-skew-primitive element exactly when `C`
+has no nonzero `(g, h)`-skew-primitive element. -/
+theorem skewPrimitive_one_tmul_eq_bot_iff [Module.FaithfullyFlat R A] :
     skewPrimitive A ((1 : A) ⊗ₜ[R] g) ((1 : A) ⊗ₜ[R] h) = ⊥ ↔ skewPrimitive R g h = ⊥ := by
   refine ⟨fun hA ↦ (Submodule.eq_bot_iff _).mpr fun a ha ↦ ?_, fun hR ↦ ?_⟩
   · have h0 : (1 : A) ⊗ₜ[R] a = 0 := by
@@ -123,6 +134,6 @@ theorem skewPrimitive_one_tmul_eq_bot_iff [Module.FaithfullyFlat R A]
       exact (mem_skewPrimitive.mp ha).one_tmul
     exact Module.FaithfullyFlat.tensorProduct_mk_injective (A := R) (B := A) C
       (h0.trans (map_zero _).symm)
-  · rw [skewPrimitive_one_tmul hg hh, hR, Submodule.baseChange_bot]
+  · rw [skewPrimitive_one_tmul, hR, Submodule.baseChange_bot]
 
 end Coalgebra

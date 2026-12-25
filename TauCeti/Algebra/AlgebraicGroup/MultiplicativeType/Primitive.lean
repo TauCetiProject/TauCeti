@@ -56,8 +56,7 @@ theorem multiplicativeTypeCommHopfAlgProperty_iff_isCocomm_and_skewPrimitive_one
   -- The base change of `H` is carried by `K ⊗[k] H`.
   change Subcoalgebra.groupLikeSetSpan (R := K) (C := K ⊗[k] H) Set.univ = ⊤ ↔ _
   rw [Subcoalgebra.groupLikeSetSpan_eq_top_iff_isCocomm_and_skewPrimitive_one_eq_bot,
-    Algebra.TensorProduct.one_def,
-    Coalgebra.skewPrimitive_one_tmul_eq_bot_iff Bialgebra.counit_one Bialgebra.counit_one]
+    Algebra.TensorProduct.one_def, Coalgebra.skewPrimitive_one_tmul_eq_bot_iff]
   refine and_congr_left fun _ ↦ ⟨fun hc ↦ Coalgebra.IsCocomm.of_baseChange (K := K) (h := hc),
     fun hc ↦ ?_⟩
   let _ := hc

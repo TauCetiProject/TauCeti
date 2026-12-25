@@ -21,6 +21,7 @@ public import Mathlib.LinearAlgebra.Unimodular
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.RepresentationTheory.Basic
@@ -65,9 +66,17 @@ action transports across `R ⊗[R] V ≃ₗ[R] V` to a representation on `V` its
 * `Submodule.exists_mem_groupLikeWeightSpace_of_basePointsRepresentation_stable` and
   `TauCeti.Comodule.hasNonzeroWeightVector_of_basePointsRepresentation_stable`: a nonzero vector
   spanning a point-stable line is a weight vector.
+* `TauCeti.Comodule.hasNonzeroWeightVector_of_pairwise_commute`: a nonzero finite-dimensional
+  comodule on which the base-valued points act by commuting operators has a nonzero weight vector.
 * `TauCeti.Comodule.iSup_groupLikeWeightSpace_eq_top_of_isSemisimple`: a finite-dimensional
   comodule on which the base-valued points act by commuting semisimple operators is spanned by
   its weight spaces.
+
+## References
+
+* J. C. Jantzen, *Representations of Algebraic Groups*, I.2.
+* T. A. Springer, *Linear Algebraic Groups*, Theorem 6.3.1.
+* A. Borel, *Linear Algebraic Groups*, §10.5.
 -/
 
 public section
@@ -396,6 +405,32 @@ theorem hasNonzeroWeightVector_of_basePointsRepresentation_stable
     p.exists_mem_groupLikeWeightSpace_of_basePointsRepresentation_stable v hv hspan hact
   exact hasNonzeroWeightVector_iff.mpr
     ⟨v, c.val, hv, c.isGroupLikeElem_val, _root_.GroupLike.mem_weightSpace.mp hc⟩
+
+/-- If the base-valued points of a reduced finite-type commutative Hopf algebra over an
+algebraically closed field act on a nonzero finite-dimensional comodule by pairwise-commuting
+operators, then that comodule has a nonzero weight vector. This is the base case of the
+Lie--Kolchin induction. -/
+theorem hasNonzeroWeightVector_of_pairwise_commute
+    [IsAlgClosed k] [Algebra.FiniteType k H] [IsReduced H]
+    [FiniteDimensional k M] [Nontrivial M]
+    (hcomm : Pairwise fun g h : WithConv (H →ₐ[k] k) ↦
+      Commute (basePointsRepresentation (R := k) (H := H) M g)
+        (basePointsRepresentation (R := k) (H := H) M h)) :
+    HasNonzeroWeightVector k H M := by
+  obtain ⟨chi, p, hrank, hact⟩ :=
+    TauCeti.exists_unitHom_submodule_finrank_eq_one_of_pairwise_commute_of_isAlgClosed
+      (basePointsRepresentation (R := k) (H := H) M) hcomm
+  have hbot : p ≠ ⊥ := by
+    intro h
+    rw [h, finrank_bot] at hrank
+    exact absurd hrank (by norm_num)
+  obtain ⟨v, hvp, hv⟩ := p.ne_bot_iff.mp hbot
+  have hspan : (k ∙ v) = p :=
+    Submodule.eq_of_le_of_finrank_eq ((Submodule.span_singleton_le_iff_mem v p).mpr hvp)
+      ((finrank_span_singleton hv).trans hrank.symm)
+  apply hasNonzeroWeightVector_of_basePointsRepresentation_stable p v hv hspan.symm
+  intro g m hm
+  exact hact g m hm ▸ p.smul_mem _ hm
 
 /-- If the base-valued points of a reduced finite-type Hopf algebra over an algebraically closed
 field act on a finite-dimensional comodule by pairwise-commuting semisimple operators, then the

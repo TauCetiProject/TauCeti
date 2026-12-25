@@ -31,10 +31,9 @@ representation of it.
   acts on an irreducible representation through a character, every nonzero representation
   contains a stable line, and every finite-dimensional representation is trigonalizable. The
   group need not be reduced or of finite type.
-* If `C = H` is moreover a Hopf algebra without nonzero primitive elements, every
-  finite-dimensional comodule is the sum of its weight spaces, and `H` is spanned by its
-  group-like elements. For groups: a commutative affine group without nonzero additive characters
-  is diagonalizable.
+* If `C = H` is moreover a Hopf algebra without nonzero primitive elements, `H` is spanned by its
+  group-like elements, and every comodule is the sum of its weight spaces. For groups: a
+  commutative affine group without nonzero additive characters is diagonalizable.
 
 The second statement is the main step of the implication (c) ⇒ (a) of Milne, Theorem 12.18.
 Conversely a coalgebra spanned by its group-like elements is cocommutative and has no nonzero
@@ -54,16 +53,13 @@ coordinate function `a` is primitive.
 * `TauCeti.Comodule.exists_basis_coefficientMatrix_isUpperTriangular_of_isCocomm`: a
   finite-dimensional comodule over a cocommutative coalgebra has an upper-triangular basis with
   group-like diagonal.
-* `TauCeti.Comodule.isSkewPrimitiveElem_of_coact_eq_tmul_add_tmul`: the coefficient of an
-  extension of a weight vector by a nonzero weight vector is skew-primitive.
 * `TauCeti.Comodule.exists_coact_sub_smul_eq_tmul_of_skewPrimitive_one_eq_bot`: over a
   cocommutative Hopf algebra without nonzero primitive elements, an extension of a weight vector
   by a weight vector splits.
-* `TauCeti.Comodule.iSup_groupLikeWeightSpace_eq_top_of_skewPrimitive_one_eq_bot`: a
-  finite-dimensional comodule over a cocommutative Hopf algebra without nonzero primitive
-  elements is the sum of its weight spaces.
-* `TauCeti.Subcoalgebra.groupLikeSetSpan_eq_top_of_skewPrimitive_one_eq_bot`: such a Hopf algebra
-  is spanned by its group-like elements.
+* `TauCeti.Subcoalgebra.groupLikeSetSpan_eq_top_of_skewPrimitive_one_eq_bot`: a cocommutative
+  Hopf algebra without nonzero primitive elements is spanned by its group-like elements.
+* `TauCeti.Comodule.iSup_groupLikeWeightSpace_eq_top_of_skewPrimitive_one_eq_bot`: every comodule
+  over such a Hopf algebra is the sum of its weight spaces.
 * `TauCeti.Subcoalgebra.groupLikeSetSpan_eq_top_iff_isCocomm_and_skewPrimitive_one_eq_bot`: a
   Hopf algebra is spanned by its group-like elements exactly when it is cocommutative without
   nonzero primitive elements.
@@ -132,26 +128,6 @@ theorem exists_basis_coefficientMatrix_isUpperTriangular_of_isCocomm [IsAlgClose
   exists_basis_coefficientMatrix_isUpperTriangular_of_weight_vectors
     fun _ _ _ _ _ _ ↦ hasNonzeroWeightVector_of_isCocomm
 
-/-- **The coefficient of an extension of a weight vector by a weight vector is skew-primitive.**
-If `v ≠ 0` has coaction `v ⊗ g` and `w` has coaction `w ⊗ h + v ⊗ a` for a group-like element
-`h`, then `Δ a = g ⊗ a + a ⊗ h`. For a representation of an affine group, `[[g, a], [0, h]]` is
-the matrix of the action on the span of `v` and `w`. -/
-theorem isSkewPrimitiveElem_of_coact_eq_tmul_add_tmul {v w : M} {g h a : C} (hv : v ≠ 0)
-    (hh : IsGroupLikeElem k h) (hvg : coact (R := k) (C := C) v = v ⊗ₜ[k] g)
-    (hw : coact (R := k) (C := C) w = w ⊗ₜ[k] h + v ⊗ₜ[k] a) :
-    Coalgebra.IsSkewPrimitiveElem k g h a := by
-  obtain ⟨ψ, hψ⟩ := Module.Projective.exists_dual_eq_one k hv
-  have hassoc := coassoc_apply (R := k) (C := C) w
-  rw [hw] at hassoc
-  simp only [map_add, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, hw, hvg,
-    TensorProduct.add_tmul, TensorProduct.assoc_tmul, hh.comul_eq_tmul_self, add_assoc] at hassoc
-  -- Contract the first factor of the `v`-terms against a functional taking `v` to `1`.
-  have h2 := congrArg (fun z ↦ TensorProduct.lid k (C ⊗[k] C) (ψ.rTensor (C ⊗[k] C) z))
-    (add_left_cancel hassoc)
-  simp only [map_add, LinearMap.rTensor_tmul, TensorProduct.lid_tmul, hψ, one_smul] at h2
-  exact .of_comul_eq_tmul_add_tmul (isGroupLikeElem_of_coact_eq_tmul hv hvg).counit_eq_one
-    hh.counit_eq_one (by rw [← h2, add_comm])
-
 end Comodule
 
 end Coalgebra
@@ -164,14 +140,16 @@ variable {M : Type w} [AddCommGroup M] [Module k M] [Comodule k H M]
 namespace Comodule
 
 /-- **Extensions of weight vectors split** over a cocommutative Hopf algebra without nonzero
-primitive elements. If `v ≠ 0` has coaction `v ⊗ g` and `w` has coaction `w ⊗ h + v ⊗ a` for a
+primitive elements. If `v` has coaction `v ⊗ g` and `w` has coaction `w ⊗ h + v ⊗ a` for a
 group-like element `h`, then `w - c • v` is a weight vector of weight `h` for some scalar `c`. -/
 theorem exists_coact_sub_smul_eq_tmul_of_skewPrimitive_one_eq_bot
-    (hP : Coalgebra.skewPrimitive k (1 : H) 1 = ⊥) {v w : M} {g h a : H} (hv : v ≠ 0)
+    (hP : Coalgebra.skewPrimitive k (1 : H) 1 = ⊥) {v w : M} {g h a : H}
     (hh : IsGroupLikeElem k h)
     (hvg : coact (R := k) (C := H) v = v ⊗ₜ[k] g)
     (hw : coact (R := k) (C := H) w = w ⊗ₜ[k] h + v ⊗ₜ[k] a) :
     ∃ c : k, coact (R := k) (C := H) (w - c • v) = (w - c • v) ⊗ₜ[k] h := by
+  obtain rfl | hv := eq_or_ne v 0
+  · exact ⟨0, by simpa using hw⟩
   obtain ⟨c, rfl⟩ := (isSkewPrimitiveElem_of_coact_eq_tmul_add_tmul hv hh hvg
     hw).exists_eq_smul_sub_of_skewPrimitive_one_eq_bot hP (isGroupLikeElem_of_coact_eq_tmul hv hvg)
   refine ⟨c, ?_⟩
@@ -181,9 +159,9 @@ theorem exists_coact_sub_smul_eq_tmul_of_skewPrimitive_one_eq_bot
   abel
 
 /-- The induction behind
-`TauCeti.Comodule.iSup_groupLikeWeightSpace_eq_top_of_skewPrimitive_one_eq_bot`, on the dimension
-of the comodule: divide by the line of a weight vector and lift the weight vectors of the
-quotient. -/
+`TauCeti.Subcoalgebra.groupLikeSetSpan_eq_top_of_skewPrimitive_one_eq_bot`, on the dimension of a
+finite-dimensional comodule: divide by the line of a weight vector and lift the weight vectors of
+the quotient. -/
 private theorem iSup_groupLikeWeightSpace_eq_top_of_finrank_eq [IsAlgClosed k]
     (hP : Coalgebra.skewPrimitive k (1 : H) 1 = ⊥) (n : ℕ) :
     ∀ (M : Type w) [AddCommGroup M] [Module k M] [Comodule k H M] [FiniteDimensional k M],
@@ -196,17 +174,15 @@ private theorem iSup_groupLikeWeightSpace_eq_top_of_finrank_eq [IsAlgClosed k]
     obtain ⟨v, g, hv, hg, hvg⟩ := hasNonzeroWeightVector_iff.mp
       (hasNonzeroWeightVector_of_isCocomm (k := k) (C := H) (M := M))
     -- The line of the weight vector `v` is a subcomodule `L`.
-    let L : Subcomodule k H M := Subcomodule.ofSubmodule (k ∙ v) fun m hm ↦ by
-      refine ⟨⟨m, hm⟩ ⊗ₜ[k] g, ?_⟩
-      rw [TensorProduct.map_tmul, coact_eq_tmul_of_mem_span hvg hm]
-      rfl
-    have hL : L.toSubmodule = k ∙ v := Subcomodule.ofSubmodule_carrier _ _
+    let L : Subcomodule k H M := weightSpan v g hvg
+    have hL : L.toSubmodule = k ∙ v := weightSpan_toSubmodule v g hvg
     have hLW : L.toSubmodule ≤ ⨆ g : GroupLike k H, g.weightSpace (M := M) := by
       rw [hL, Submodule.span_singleton_le_iff_mem]
       exact Submodule.mem_iSup_of_mem ⟨g, hg⟩ (GroupLike.mem_weightSpace.mpr hvg)
     have hlt : Module.finrank k (M ⧸ L.toSubmodule) < n := by
       have h1 := L.toSubmodule.finrank_quotient_add_finrank
-      have h2 : Module.finrank k L.toSubmodule = 1 := hL ▸ finrank_span_singleton hv
+      have h2 : Module.finrank k L.toSubmodule = 1 :=
+        (Subcomodule.finrank_toSubmodule L).trans (weightSpan_finrank v g hvg hv)
       omega
     -- Every weight vector of the quotient lifts to a sum of weight vectors.
     rw [← sup_eq_right.mpr hLW, ← Submodule.map_mkQ_eq_top, eq_top_iff,
@@ -215,22 +191,13 @@ private theorem iSup_groupLikeWeightSpace_eq_top_of_finrank_eq [IsAlgClosed k]
     obtain ⟨w, rfl⟩ := L.mkQ_surjective q
     obtain ⟨a, ha⟩ := L.exists_coact_eq_tmul_add_tmul_of_coact_mkQ_eq_tmul hL
       (GroupLike.mem_weightSpace.mp hq)
-    obtain ⟨c, hc⟩ := exists_coact_sub_smul_eq_tmul_of_skewPrimitive_one_eq_bot hP hv
+    obtain ⟨c, hc⟩ := exists_coact_sub_smul_eq_tmul_of_skewPrimitive_one_eq_bot hP
       h.isGroupLikeElem_val hvg ha
     refine ⟨w, ?_, rfl⟩
     rw [← sub_add_cancel w (c • v)]
     exact add_mem (Submodule.mem_iSup_of_mem h (GroupLike.mem_weightSpace.mpr hc))
       (Submodule.smul_mem _ c
         (Submodule.mem_iSup_of_mem ⟨g, hg⟩ (GroupLike.mem_weightSpace.mpr hvg)))
-
-/-- **A finite-dimensional comodule over a cocommutative Hopf algebra without nonzero primitive
-elements is the sum of its weight spaces**, when the base field is algebraically closed. For the
-coordinate Hopf algebra of an affine group: every finite-dimensional representation of a
-commutative group without nonzero additive characters is a sum of characters. -/
-theorem iSup_groupLikeWeightSpace_eq_top_of_skewPrimitive_one_eq_bot [IsAlgClosed k]
-    [FiniteDimensional k M] (hP : Coalgebra.skewPrimitive k (1 : H) 1 = ⊥) :
-    ⨆ g : GroupLike k H, g.weightSpace (M := M) = ⊤ :=
-  iSup_groupLikeWeightSpace_eq_top_of_finrank_eq hP _ M rfl
 
 end Comodule
 
@@ -243,7 +210,17 @@ theorem Subcoalgebra.groupLikeSetSpan_eq_top_of_skewPrimitive_one_eq_bot [IsAlgC
   refine Subcoalgebra.groupLikeSetSpan_eq_top_of_forall_finite_subcomodule fun N hN ↦ ?_
   let _ : AddCommGroup N := Module.addCommMonoidToAddCommGroup k
   have _ : Module.Finite k N := hN
-  exact Comodule.iSup_groupLikeWeightSpace_eq_top_of_skewPrimitive_one_eq_bot hP
+  exact Comodule.iSup_groupLikeWeightSpace_eq_top_of_finrank_eq hP _ N rfl
+
+/-- **A comodule over a cocommutative Hopf algebra without nonzero primitive elements is the sum
+of its weight spaces**, when the base field is algebraically closed. The comodule need not be
+finite-dimensional. For the coordinate Hopf algebra of an affine group: every representation of
+a commutative group without nonzero additive characters is a sum of characters. -/
+theorem Comodule.iSup_groupLikeWeightSpace_eq_top_of_skewPrimitive_one_eq_bot [IsAlgClosed k]
+    (hP : Coalgebra.skewPrimitive k (1 : H) 1 = ⊥) :
+    ⨆ g : GroupLike k H, g.weightSpace (M := M) = ⊤ :=
+  Comodule.iSup_groupLikeWeightSpace_eq_top
+    (Subcoalgebra.groupLikeSetSpan_eq_top_of_skewPrimitive_one_eq_bot hP)
 
 end HopfAlgebra
 
