@@ -5,16 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.HomotopyCategory.KProjective
+public import Mathlib.Algebra.Homology.HomologicalComplexBiprod
 public import TauCeti.Algebra.Homology.Involution.DualityMap
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.Algebra.Homology.DerivedCategory.KProjective
-import Mathlib.Algebra.Homology.HomologicalComplexBiprod
 import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.Algebra.Category.ModuleCat.Finrank
 import TauCeti.Algebra.Homology.AddCommGrpCat.Basic
 import TauCeti.Algebra.Homology.Embedding.Restriction.Homotopy
 import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
+import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 import TauCeti.CategoryTheory.Preadditive.IsIso
 
 /-!
@@ -52,8 +53,8 @@ structures on `C` are the case `K = DC`.
   of finitely generated projective modules, with projective coefficient module `M`, the duality map
   need only be a quasi-isomorphism.
 * `TauCeti.ModuleWithInvolution.isPoincare_homologyMap_iff`: homotopy invariance.
-* `TauCeti.ModuleWithInvolution.isPoincare_add_iff`: an orthogonal sum is Poincaré if and only if
-  both summands are.
+* `TauCeti.ModuleWithInvolution.isPoincare_orthogonalSum_iff`: an orthogonal sum is Poincaré if and
+  only if both summands are.
 * `TauCeti.ModuleWithInvolution.isPoincare_homologyπ_iff_bijective_zero`: on a complex concentrated
   in degree zero, a symmetric class of degree zero is Poincaré if and only if its form
   `K₀ → D(K₀)` is bijective.
@@ -120,25 +121,21 @@ theorem isNonsingularPairing_homologyMap_iff (e₁ : HomotopyEquiv K' K) (e₂ :
     (c : (J.pairingComplex K L).homology n) :
     IsNonsingularPairing ((homologyMap (J.pairingComplexMap e₁.hom e₂.hom) n).hom c) ↔
       IsNonsingularPairing c := by
-  have h {N N' : ChainComplex (ModuleCat.{v} R) ℤ} (e : HomotopyEquiv N N') :
-      IsIso ((HomotopyCategory.quotient _ _).map (restrictionMap e.hom embeddingUpIntDownInt)) := by
+  have h₁ : IsIso ((HomotopyCategory.quotient _ _).map
+      (restrictionMap e₁.hom embeddingUpIntDownInt)) := by
     simpa using
-      (HomotopyCategory.isoOfHomotopyEquiv (e.restriction embeddingUpIntDownInt)).isIso_hom
-  have h₁ := h e₁
+      (HomotopyCategory.isoOfHomotopyEquiv (e₁.restriction embeddingUpIntDownInt)).isIso_hom
   have h₂ : IsIso ((HomotopyCategory.quotient _ _).map
       ((restrictionMap (J.formDualComplexMap e₂.hom) embeddingUpIntDownInt)⟦-n⟧')) := by
-    have : IsIso ((HomotopyCategory.quotient _ _).map
-        (restrictionMap (J.formDualComplexMap e₂.hom) embeddingUpIntDownInt)) := by
-      simpa using h (e₂.formDualComplex J)
-    exact (NatIso.isIso_map_iff ((HomotopyCategory.quotient _ _).commShiftIso (-n)) _).2
-      (inferInstanceAs (IsIso (((HomotopyCategory.quotient _ _).map _)⟦-n⟧')))
+    simpa using (HomotopyCategory.isoOfHomotopyEquiv
+      (((e₂.formDualComplex J).restriction embeddingUpIntDownInt).shift (-n))).isIso_hom
   rw [isNonsingularPairing_iff, isNonsingularPairing_iff,
     pairingHomologyEquiv_homologyMap_pairingComplexMap, isIso_comp_left_iff, isIso_comp_right_iff]
 
 /-- **Orthogonal sums.** Let `K` be the biproduct of `K₁` and `K₂`, and `L` that of `L₁` and `L₂`.
 The orthogonal sum of a class of pairings of `K₁` with `L₁` and one of `K₂` with `L₂` is nonsingular
 if and only if both are. -/
-theorem isNonsingularPairing_add_iff {b : BinaryBicone K₁ K₂} (hb : b.IsBilimit)
+theorem isNonsingularPairing_orthogonalSum_iff {b : BinaryBicone K₁ K₂} (hb : b.IsBilimit)
     {b' : BinaryBicone L₁ L₂} (hb' : b'.IsBilimit) (c₁ : (J.pairingComplex K₁ L₁).homology n)
     (c₂ : (J.pairingComplex K₂ L₂).homology n) :
     IsNonsingularPairing ((homologyMap (J.pairingComplexMap b.fst b'.fst) n).hom c₁ +
@@ -150,26 +147,13 @@ theorem isNonsingularPairing_add_iff {b : BinaryBicone K₁ K₂} (hb : b.IsBili
     shiftFunctor _ (-n) ⋙ HomotopyCategory.quotient _ _
   have := preservesBinaryBiproducts_of_preservesBiproducts F
   have := preservesBinaryBiproducts_of_preservesBiproducts F'
-  let f₁ : F.obj K₁ ⟶ F'.obj (J.formDualComplex L₁) := J.pairingHomologyEquiv K₁ L₁ n c₁
-  let f₂ : F.obj K₂ ⟶ F'.obj (J.formDualComplex L₂) := J.pairingHomologyEquiv K₂ L₂ n c₂
-  let e := biprod.uniqueUpToIso _ _ (isBinaryBilimitOfPreserves F hb)
+  rw [isNonsingularPairing_iff, isNonsingularPairing_iff, isNonsingularPairing_iff, map_add,
+    pairingHomologyEquiv_homologyMap_pairingComplexMap,
+    pairingHomologyEquiv_homologyMap_pairingComplexMap]
   -- Dualizing exchanges the injections and the projections of the biproduct.
-  let e' := biprod.uniqueUpToIso _ _
+  simpa [F, F'] using Preadditive.isIso_add_iff_of_isBilimit (isBinaryBilimitOfPreserves F hb)
     (isBinaryBilimitOfPreserves F' (J.isBilimitFormDualComplexBicone hb'))
-  have key : IsIso (e.hom ≫ biprod.map f₁ f₂ ≫ e'.inv) ↔ IsIso f₁ ∧ IsIso f₂ := by
-    rw [isIso_comp_left_iff, isIso_comp_right_iff]
-    exact ⟨fun _ ↦ ⟨isIso_left_of_isIso_biprod_map f₁ f₂, isIso_right_of_isIso_biprod_map f₁ f₂⟩,
-      fun ⟨_, _⟩ ↦ (biprod.mapIso (asIso f₁) (asIso f₂)).isIso_hom⟩
-  -- The duality map of the orthogonal sum is the biproduct of the two duality maps.
-  have h : J.pairingHomologyEquiv _ _ n ((homologyMap (J.pairingComplexMap b.fst b'.fst) n).hom c₁ +
-      (homologyMap (J.pairingComplexMap b.snd b'.snd) n).hom c₂) =
-        e.hom ≫ biprod.map f₁ f₂ ≫ e'.inv := by
-    rw [map_add, pairingHomologyEquiv_homologyMap_pairingComplexMap,
-      pairingHomologyEquiv_homologyMap_pairingComplexMap]
-    -- What remains is the expression of a map of biproducts as a sum over the two summands.
-    simp [biprod.map_eq, e, e', f₁, f₂, F, F']
-  rw [isNonsingularPairing_iff, isNonsingularPairing_iff, isNonsingularPairing_iff, h]
-  exact key
+    (J.pairingHomologyEquiv K₁ L₁ n c₁) (J.pairingHomologyEquiv K₂ L₂ n c₂)
 
 /-- Every class of pairings of zero complexes is nonsingular. -/
 theorem isNonsingularPairing_of_isZero (hK : IsZero K) (hL : IsZero L)
@@ -188,19 +172,8 @@ theorem isNonsingularPairing_homologyπ_iff_bijective (hK : ∀ i j, K.d i j = 0
     IsNonsingularPairing (((J.pairingComplex K L).homologyπ n).hom z) ↔
       ∀ p q (h : p + q + n = 0),
         Function.Bijective (((J.pairingComplex K L).iCycles n).hom z p q ⟨h⟩) := by
-  have key : homotopyEquivalences _ _ (J.dualityMap K L n z) ↔ ∀ p,
-      IsIso ((J.dualityMap K L n z).f p) := by
-    constructor
-    · intro h p
-      have : QuasiIso (J.dualityMap K L n z) :=
-        (mem_quasiIso_iff _).1 (homotopyEquivalences_le_quasiIso _ _ _ h)
-      have := isIso_of_quasiIso_of_d_eq_zero (J.dualityMap K L n z)
-        (fun i j ↦ by simp [hK]) (fun i j ↦ by simp [CochainComplex.shiftFunctor_obj_d', hL])
-      infer_instance
-    · intro h
-      have := HomologicalComplex.Hom.isIso_of_components (J.dualityMap K L n z)
-      exact homotopyEquivalences.of_isIso _
-  rw [isNonsingularPairing_homologyπ_iff, key]
+  rw [isNonsingularPairing_homologyπ_iff, homotopyEquivalences_iff_isIso_f_of_d_eq_zero _
+    (fun i j ↦ by simp [hK]) (fun i j ↦ by simp [CochainComplex.shiftFunctor_obj_d', hL])]
   have hf (p : ℤ) : IsIso ((J.dualityMap K L n z).f p) ↔ Function.Bijective
       (((J.pairingComplex K L).iCycles n).hom z (-p) (-(-(p + -n))) ⟨by omega⟩) := by
     rw [dualityMap_f]
@@ -278,15 +251,15 @@ theorem isPoincare_homologyMap_formDualComplexMap_iff (e : HomotopyEquiv K L)
 
 /-- **Orthogonal sums.** The orthogonal sum of two symmetric classes, on a biproduct of `K₁` and
 `K₂`, is Poincaré if and only if both are. -/
-theorem isPoincare_add_iff {b : BinaryBicone K₁ K₂} (hb : b.IsBilimit)
+theorem isPoincare_orthogonalSum_iff {b : BinaryBicone K₁ K₂} (hb : b.IsBilimit)
     (q₁ : (J.symmetricPairingComplex K₁).homology n)
     (q₂ : (J.symmetricPairingComplex K₂).homology n) :
     IsPoincare ((homologyMap (J.symmetricPairingComplexMap b.fst) n).hom q₁ +
         (homologyMap (J.symmetricPairingComplexMap b.snd) n).hom q₂) ↔
       IsPoincare q₁ ∧ IsPoincare q₂ := by
   rw [isPoincare_iff, map_add, symmetricPairingHomologyForget_homologyMap,
-    symmetricPairingHomologyForget_homologyMap, isNonsingularPairing_add_iff hb hb, isPoincare_iff,
-    isPoincare_iff]
+    symmetricPairingHomologyForget_homologyMap, isNonsingularPairing_orthogonalSum_iff hb hb,
+    isPoincare_iff, isPoincare_iff]
 
 /-- Every symmetric class on a zero complex is Poincaré. -/
 theorem isPoincare_of_isZero (hK : IsZero K) (q : (J.symmetricPairingComplex K).homology n) :
@@ -379,9 +352,7 @@ variable (J n) in
 @[expose] def zero : J.SymmetricPoincareComplex n where
   complex := HomologicalComplex.zero
   isZero_X _ _ := isZero_zero _
-  finite _ := by
-    have := ModuleCat.subsingleton_of_isZero (isZero_zero (ModuleCat.{v} R))
-    exact inferInstanceAs (Module.Finite R (0 : ModuleCat.{v} R))
+  finite _ := by exact ModuleCat.finite_of_isZero (isZero_zero _)
   projective _ := by
     have := ModuleCat.subsingleton_of_isZero (isZero_zero (ModuleCat.{v} R))
     exact inferInstanceAs (Module.Projective R (0 : ModuleCat.{v} R))
@@ -393,10 +364,6 @@ variable (J n) in
 @[simp]
 theorem zero_complex : (zero J n).complex = HomologicalComplex.zero :=
   rfl
-
-/-- The underlying complex of the zero Poincaré complex is zero. -/
-theorem isZero_zero_complex : IsZero (zero J n).complex :=
-  HomologicalComplex.isZero_zero
 
 /-- The symmetric structure of the zero Poincaré complex is zero. -/
 @[simp]
@@ -443,8 +410,9 @@ the biproduct. -/
     (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap biprod.inl)) n).hom X.form +
       (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap biprod.inr)) n).hom Y.form
   isPoincare := by
-    exact (isPoincare_add_iff (J.isBilimitFormDualComplexBicone (BinaryBiproduct.isBilimit _ _))
-      _ _).2 ⟨X.isPoincare, Y.isPoincare⟩
+    exact (isPoincare_orthogonalSum_iff
+      (J.isBilimitFormDualComplexBicone (BinaryBiproduct.isBilimit _ _)) _ _).2
+        ⟨X.isPoincare, Y.isPoincare⟩
 
 /-- The underlying complex of an orthogonal sum is the biproduct. -/
 @[simp]
