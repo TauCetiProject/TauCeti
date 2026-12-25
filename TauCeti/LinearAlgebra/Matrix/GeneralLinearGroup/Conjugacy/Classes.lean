@@ -20,6 +20,8 @@ public import Mathlib.LinearAlgebra.Semisimple
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Semisimple.Scalar
 -- In size two, equality of characteristic polynomials gives equal trace and determinant.
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
+-- Conjugate matrices have the same characteristic polynomial.
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 -- `ConjClasses` occurs in the statements below.
 public import Mathlib.Algebra.Group.Conj
 -- `TauCeti.GL2NonSplitTorusHom` occurs in the elliptic conjugacy criterion below.
@@ -236,9 +238,7 @@ theorem isConj_iff_charpoly_eq_of_isSemisimple_gl2 {g h : GL (Fin 2) F}
     IsConj g h ↔ (g : Matrix (Fin 2) (Fin 2) F).charpoly =
       (h : Matrix (Fin 2) (Fin 2) F).charpoly := by
   refine ⟨fun hgh ↦ ?_, fun hc ↦ ?_⟩
-  · obtain ⟨c, hc⟩ := isConj_iff.1 hgh
-    rw [← hc, Units.val_mul, Units.val_mul, Matrix.GeneralLinearGroup.coe_inv,
-      Matrix.charpoly_units_conj]
+  · exact (Matrix.charpoly_eq_of_isConj ((Units.coeHom _).map_isConj hgh)).symm
   · by_cases hgs : (g : Matrix (Fin 2) (Fin 2) F) ∈ Set.range (Matrix.scalar (Fin 2))
     · obtain ⟨a, ha⟩ := hgs
       have he : (h : Matrix (Fin 2) (Fin 2) F) = Matrix.scalar (Fin 2) a :=

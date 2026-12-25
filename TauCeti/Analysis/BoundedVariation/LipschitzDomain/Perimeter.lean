@@ -33,8 +33,8 @@ surface area of a Lipschitz domain, defined measure-theoretically as its perimet
 area of its boundary. In every dimension `Hⁿ⁻¹`-almost every frontier point lies in the reduced
 boundary (`Set.IsLipschitzDomain.frontier_inter_ae_eq_reducedBoundary`). The frontier has locally
 finite `Hⁿ⁻¹`-measure (`Set.IsLipschitzDomain.euclideanHausdorffMeasure_frontier_inter_lt_top` in
-`TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic`), so a bounded Lipschitz domain has
-finite perimeter (`Set.IsLipschitzDomain.perimeter_lt_top`).
+`TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic`), so a Lipschitz domain with
+bounded frontier has finite perimeter (`Set.IsLipschitzDomain.perimeter_lt_top`).
 
 The proof combines three facts, as for convex sets in
 `TauCeti.Analysis.BoundedVariation.SurfaceArea`.
@@ -62,7 +62,8 @@ The proof combines three facts, as for convex sets in
   `P(Ω) = Hⁿ⁻¹(frontier Ω)`.
 * `Set.IsLipschitzDomain.frontier_inter_ae_eq_reducedBoundary`: up to an `Hⁿ⁻¹`-null set, the
   frontier is the reduced boundary, in every dimension.
-* `Set.IsLipschitzDomain.perimeter_lt_top`: a bounded Lipschitz domain has finite perimeter.
+* `Set.IsLipschitzDomain.perimeter_lt_top`: a Lipschitz domain with bounded frontier has finite
+  perimeter.
 
 ## References
 
@@ -83,8 +84,7 @@ namespace Set.IsLipschitzDomain
 
 section Perimeter
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
   [MeasurableSpace F] [BorelSpace F] {μ : Measure F} [μ.IsAddHaarMeasure] {Ω : Set F}
 
@@ -129,9 +129,9 @@ theorem perimeter_eq_euclideanHausdorffMeasure_frontier (hn : 2 ≤ finrank ℝ 
     (hΩ : Ω.IsLipschitzDomain E) : perimeter volume ⊤ Ω = μHE[finrank ℝ F - 1] (frontier Ω) := by
   simpa using hΩ.perimeter_eq_euclideanHausdorffMeasure_frontier_inter hn ⊤
 
-/-- **A bounded Lipschitz domain has finite perimeter**, with respect to every additive Haar
-measure. -/
-theorem perimeter_lt_top (hΩ : Ω.IsLipschitzDomain E) (hb : Bornology.IsBounded Ω) :
+/-- **A Lipschitz domain with bounded frontier has finite perimeter**, with respect to every
+additive Haar measure. This covers bounded domains and exterior domains. -/
+theorem perimeter_lt_top (hΩ : Ω.IsLipschitzDomain E) (hb : Bornology.IsBounded (frontier Ω)) :
     perimeter μ ⊤ Ω < ∞ := by
   refine (perimeter_le_mul_hausdorffMeasure_frontier_inter μ ⊤ Ω).trans_lt
     (ENNReal.mul_lt_top (ENNReal.mul_lt_top (by simp) measure_ball_lt_top) ?_)

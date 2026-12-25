@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.AlgEquiv
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
+public import TauCeti.FieldTheory.Galois.Restriction
 
 /-!
 # Restriction along a specified prolongation
@@ -19,7 +20,7 @@ closures. Restricting to separable closures recovers the corresponding
 map of Tau Ceti's absolute Galois groups.
 
 Precomposing e with γ conjugates the decomposition map by γ⁻¹.
-See GaloisParametersForLAlgebraicRepresentations §§1.2, 1.3.
+Two embeddings of algebraic closures over K differ by a unique such γ.
 -/
 
 public section
@@ -41,6 +42,7 @@ def mapOfProlongation : absoluteGaloisGroup L →ₜ* absoluteGaloisGroup K :=
   mapOfAlgebra K L
 
 /-- The chosen prolongation intertwines the Galois actions. -/
+@[simp]
 theorem mapOfProlongation_commutes (g : absoluteGaloisGroup L) (x : AlgebraicClosure K) :
     e (toAlgEquiv (mapOfProlongation e g) x) = toAlgEquiv g (e x) := by
   let : Algebra (AlgebraicClosure K) (AlgebraicClosure L) := e.toAlgebra
@@ -48,15 +50,33 @@ theorem mapOfProlongation_commutes (g : absoluteGaloisGroup L) (x : AlgebraicClo
     .of_algebraMap_eq fun a ↦ (e.commutes a).symm
   exact absoluteGaloisGroup_mapOfAlgebra_commutes K L g x
 
+/-- On automorphisms of the algebraic closures, restriction along the chosen prolongation
+is restriction to a normal extension. -/
+theorem toAlgEquiv_mapOfProlongation (g : absoluteGaloisGroup L) :
+    toAlgEquiv (mapOfProlongation e g) =
+      e.restrictNormalHom (AlgEquiv.restrictScalarsHom K (toAlgEquiv g)) :=
+  (e.restrictNormalHom_eq_iff.mpr fun x ↦ (mapOfProlongation_commutes e g x).symm).symm
+
+/-- The restriction of `g` is the unique element of the absolute Galois group of `K`
+whose action is intertwined with that of `g` by `e`. -/
 theorem mapOfProlongation_eq_iff {g : absoluteGaloisGroup L} {h : absoluteGaloisGroup K} :
     mapOfProlongation e g = h ↔ ∀ x, e (toAlgEquiv h x) = toAlgEquiv g (e x) := by
-  refine ⟨fun he ↦ he ▸ mapOfProlongation_commutes e g, fun he ↦ ?_⟩
-  exact toAlgEquiv.injective (AlgEquiv.ext fun x ↦
-    e.injective ((mapOfProlongation_commutes e g x).trans (he x).symm))
+  rw [← toAlgEquiv.injective.eq_iff, toAlgEquiv_mapOfProlongation, e.restrictNormalHom_eq_iff]
+  exact forall_congr' fun _ ↦ eq_comm
+
+/-- For the prolongation specified by a scalar tower, restriction is Mathlib's
+`mapOfAlgebra` for that tower. -/
+@[simp]
+theorem mapOfProlongation_toAlgHom [Algebra (AlgebraicClosure K) (AlgebraicClosure L)]
+    [IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure L)] :
+    mapOfProlongation (IsScalarTower.toAlgHom K (AlgebraicClosure K) (AlgebraicClosure L)) =
+      mapOfAlgebra K L := by
+  ext g
+  exact (mapOfProlongation_eq_iff _).mpr (absoluteGaloisGroup_mapOfAlgebra_commutes K L g)
 
 /-- Compatibility with the restriction on separable closures, without a
 perfectness hypothesis. -/
-theorem restrictEquiv_mapOfProlongation (g : absoluteGaloisGroup L) :
+theorem absoluteGaloisGroupRestrictEquiv_mapOfProlongation (g : absoluteGaloisGroup L) :
     absoluteGaloisGroupRestrictEquiv K (mapOfProlongation e g) =
       absoluteGaloisGroupMap e.restrictSeparableClosure (absoluteGaloisGroupRestrictEquiv L g) :=
   ((absoluteGaloisGroupMap_restrictSeparableClosure_eq_iff e).mpr fun x ↦
@@ -67,21 +87,19 @@ theorem mapOfProlongation_comp_toAlgEquiv (γ : absoluteGaloisGroup K)
     (g : absoluteGaloisGroup L) :
     mapOfProlongation (e.comp (toAlgEquiv γ).toAlgHom) g =
       γ⁻¹ * mapOfProlongation e g * γ := by
-  rw [mul_assoc, eq_inv_mul_iff_mul_eq]
   apply toAlgEquiv.injective
-  apply AlgEquiv.ext
-  intro x
-  rw [map_mul, map_mul]
-  apply e.injective
-  exact (mapOfProlongation_commutes (e.comp (toAlgEquiv γ).toAlgHom) g x).trans
-    (mapOfProlongation_commutes e g (toAlgEquiv γ x)).symm
+  rw [toAlgEquiv_mapOfProlongation, map_mul, map_mul, map_inv, toAlgEquiv_mapOfProlongation]
+  exact e.restrictNormalHom_comp (toAlgEquiv γ) _
 
-/-- Any other prolongation arises from a unique change of label. -/
+/-- Any other prolongation `e'` equals `e ∘ γ` for a unique `γ` in the absolute Galois
+group of `K`. -/
 theorem existsUnique_comp_toAlgEquiv (e' : AlgebraicClosure K →ₐ[K] AlgebraicClosure L) :
     ∃! γ : absoluteGaloisGroup K, e.comp (toAlgEquiv γ).toAlgHom = e' := by
-  obtain ⟨h, rfl⟩ := e.exists_comp_eq_of_normal e'
-  refine ⟨h, rfl, fun γ hγ ↦ toAlgEquiv.injective ?_⟩
-  exact AlgEquiv.ext fun x ↦ e.injective (DFunLike.congr_fun hγ x)
+  obtain ⟨τ, hτ, hu⟩ := e.existsUnique_comp_eq_of_normal e'
+  refine ⟨toAlgEquiv.symm τ, ?_, fun γ hγ ↦ toAlgEquiv.injective ?_⟩
+  · simpa only [MulEquiv.apply_symm_apply] using hτ
+  · rw [MulEquiv.apply_symm_apply]
+    exact hu _ hγ
 
 /-- Composable prolongations give exactly composable restriction maps. -/
 theorem mapOfProlongation_comp {M : Type*} [Field M] [Algebra L M] [Algebra K M]
@@ -91,7 +109,6 @@ theorem mapOfProlongation_comp {M : Type*} [Field M] [Algebra L M] [Algebra K M]
       mapOfProlongation e (mapOfProlongation f g) := by
   rw [mapOfProlongation_eq_iff]
   intro x
-  change f (e _) = toAlgEquiv g (f (e x))
-  rw [mapOfProlongation_commutes, mapOfProlongation_commutes]
+  simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, mapOfProlongation_commutes]
 
 end Field.absoluteGaloisGroup

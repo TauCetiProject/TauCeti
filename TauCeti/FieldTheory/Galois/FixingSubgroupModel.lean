@@ -10,7 +10,7 @@ public import TauCeti.FieldTheory.KrullTopology
 /-!
 # Galois groups of a tower as fixing subgroups, transported along an isomorphism
 
-Let `Ω / K / F` be a tower of fields with `Ω` algebraic over `F`, and let `ι : Ω ≃ₐ[F] Ω'` be an
+Let `Ω / K / F` be a tower of fields with `K` algebraic over `F`, and let `ι : Ω ≃ₐ[F] Ω'` be an
 isomorphism of extensions of `F`. Restricting scalars from `K` to `F` and then conjugating by `ι`,
 `σ ↦ ι ∘ σ ∘ ι⁻¹`, identifies `Gal(Ω/K)` with the subgroup of `Gal(Ω'/F)` fixing the image `ι(K)`
 of `K`, as topological groups (`AlgEquiv.restrictScalarsAutCongr`). Composed with
@@ -82,9 +82,9 @@ private theorem ofMemFixingSubgroup_apply (ι : Ω ≃ₐ[F] Ω') (τ : Gal(Ω'/
     (x : Ω) : ofMemFixingSubgroup K ι τ hτ x = ι.symm (τ (ι x)) :=
   (rfl)
 
-variable [Algebra.IsAlgebraic F Ω]
+variable [Algebra.IsAlgebraic F K]
 
-/-- **`Gal(Ω/K)` as the subgroup of `Gal(Ω'/F)` fixing `ι(K)`.** For a tower `Ω / K / F` with `Ω`
+/-- **`Gal(Ω/K)` as the subgroup of `Gal(Ω'/F)` fixing `ι(K)`.** For a tower `Ω / K / F` with `K`
 algebraic over `F` and an isomorphism `ι : Ω ≃ₐ[F] Ω'`, the map `σ ↦ ι ∘ σ ∘ ι⁻¹` is an
 isomorphism of topological groups from `Gal(Ω/K)` onto the subgroup of `Gal(Ω'/F)` fixing the
 image of `K` under `ι`. For `Ω = AlgebraicClosure K` it realizes the absolute Galois group of `K`
@@ -99,9 +99,10 @@ def restrictScalarsAutCongr (ι : Ω ≃ₐ[F] Ω') :
   map_mul' σ τ := by ext x; simp
   continuous_toFun := (ι.continuous_autCongr.comp (continuous_restrictScalarsHom F K Ω)).subtype_mk
     (autCongr_restrictScalars_mem_fixingSubgroup K ι)
-  continuous_invFun := (isEmbedding_restrictScalarsHom F K Ω).continuous_iff.2 <|
-    (ι.symm.continuous_autCongr.comp continuous_subtypeVal).congr fun τ ↦ by
-      ext x; simp [ofMemFixingSubgroup_apply]
+  continuous_invFun :=
+    (isEmbedding_restrictScalarsHom F K Ω).continuous_iff.2 <|
+      (ι.symm.continuous_autCongr.comp continuous_subtypeVal).congr fun τ ↦ by
+        ext x; simp [ofMemFixingSubgroup_apply]
 
 /-- `ι.restrictScalarsAutCongr K σ` is `σ`, viewed over `F`, conjugated by `ι`. -/
 @[simp]

@@ -16,7 +16,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.SafePlace
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ModuliPoint
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.Pair
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.Tau
-public import TauCeti.NumberTheory.NumberField.CMType.LocalTerm
+public import TauCeti.NumberTheory.NumberField.CMType.LocalTerm.Basic
 
 /-!
 # Models of Kuga-Sato type
