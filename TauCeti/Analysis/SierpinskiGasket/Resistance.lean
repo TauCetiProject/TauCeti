@@ -12,10 +12,11 @@ public import TauCeti.Analysis.SierpinskiGasket.Energy
 
 The level-`0` network `levelNetwork 0` is the triangle on the corners `p₀, p₁, p₂` with unit
 conductances, so its Dirichlet energy is the sum of the squared differences along the three sides
-(`dirichletEnergy_levelNetwork_zero`). A potential equal to `1` at `pᵢ` and `0` at `pⱼ`, with value
-`t` at the third corner, has energy `1 + t^2 + (1 - t)^2 ≥ 3/2`, with equality at `t = 1/2`. By
-Dirichlet's principle the effective conductance between two corners is `3/2`, so the effective
-resistance between them is `2/3` (`effResistance_levelNetwork_zero_corner`).
+(`dirichletEnergy_levelNetwork_zero`, in `TauCeti.Analysis.SierpinskiGasket.Energy`). A potential
+equal to `1` at `pᵢ` and `0` at `pⱼ`, with value `t` at the third corner, has energy
+`1 + t^2 + (1 - t)^2 ≥ 3/2`, with equality at `t = 1/2`. By Dirichlet's principle the effective
+conductance between two corners is `3/2`, so the effective resistance between them is `2/3`
+(`effResistance_levelNetwork_zero_corner`).
 
 The conductance factor `(5/3)^m` of `levelNetwork m` is the one for which the least level-`(m+1)`
 energy of an extension of a function on `V_m` is its level-`m` energy, so `2/3` is the effective
@@ -39,21 +40,6 @@ public section
 noncomputable section
 
 namespace TauCeti.SierpinskiGasket
-
-/-- The Dirichlet energy of a potential on the level-`0` network is the sum of its squared
-differences along the three sides of the triangle. -/
-theorem dirichletEnergy_levelNetwork_zero (u : ↥(vertices 0) → ℝ) :
-    (levelNetwork 0).dirichletEnergy u =
-      ∑ i : Fin 3, (u ⟨corner i, corner_mem_vertices 0 i⟩ -
-        u ⟨corner (i + 1), corner_mem_vertices 0 (i + 1)⟩) ^ 2 := by
-  classical
-  -- Extend `u` by `0` off the vertices, and use the level energy of the extension.
-  have h := energy_zero fun x ↦ if hx : x ∈ vertices 0 then u ⟨x, hx⟩ else 0
-  simp only [corner_mem_vertices, dite_true] at h
-  rw [← h, energy_def]
-  congr 1
-  funext x
-  simp [x.property]
 
 /-- Values `1` and `0` at two corners of the triangle and `t` at the third give squared
 differences along the sides summing to `1 + t ^ 2 + (1 - t) ^ 2 ≥ 3 / 2`. -/

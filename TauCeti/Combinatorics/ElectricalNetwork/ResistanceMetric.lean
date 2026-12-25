@@ -30,13 +30,14 @@ energy of a fixed potential does not decrease when the conductances increase, wh
 **Rayleigh's monotonicity law**.
 
 More generally, Dirichlet's principle compares effective resistances in two networks `N` and `N'`
-whose energies are related through a map `ι` from the vertices of `N` to those of `N'`. If
-`c E(g ∘ ι) ≤ E'(g)` for every potential `g` on the vertices of `N'`, then
-`c R'(ι a ↔ ι z) ≤ R(a ↔ z)`; Rayleigh's law is the case of the identity map and `c = 1`. If every
-potential `f` on the vertices of `N` is `g ∘ ι` for some `g` with `E'(g) ≤ c E(f)`, then
-`R(a ↔ z) ≤ c R'(ι a ↔ ι z)`. When the least energy in `N'` of a potential `g` with `g ∘ ι = f` is
-the energy of `f` in `N`, as for the trace of a network on a set of vertices or for successive
-approximations of a self-similar set, the two networks have the same effective resistances.
+whose energies are related through a map `ι` from the vertices of `N` to those of `N'`. If `N` is
+preconnected and `c E(g ∘ ι) ≤ E'(g)` for every potential `g` on the vertices of `N'`, then
+`c R'(ι a ↔ ι z) ≤ R(a ↔ z)`; Rayleigh's law is the case of the identity map and `c = 1`. If `N'`
+is preconnected and every potential `f` on the vertices of `N` is `g ∘ ι` for some `g` with
+`E'(g) ≤ c E(f)`, then `R(a ↔ z) ≤ c R'(ι a ↔ ι z)`. When `N'` is preconnected and the least
+energy in `N'` of a potential `g` with `g ∘ ι = f` is the energy of `f` in `N`, as for the trace
+of a network on a set of vertices or for successive approximations of a self-similar set, the two
+networks have the same effective resistances.
 
 ## Main statements
 
@@ -49,9 +50,11 @@ approximations of a self-similar set, the two networks have the same effective r
 * `TauCeti.ElectricalNetwork.effResistance_le_of_cond_le`: **Rayleigh's monotonicity law**.
 * `TauCeti.ElectricalNetwork.mul_effResistance_le_of_mul_dirichletEnergy_comp_le` and
   `TauCeti.ElectricalNetwork.effResistance_le_mul_of_exists_dirichletEnergy_le`: comparison of
-  effective resistances through energies, and through extensions of potentials.
+  effective resistances through energies when `N` is preconnected, and through extensions of
+  potentials when `N'` is preconnected.
 * `TauCeti.ElectricalNetwork.effResistance_eq_of_isLeast_dirichletEnergy`: equal effective
-  resistances when the least energy of an extension is the energy one network down.
+  resistances when `N'` is preconnected and the least energy in `N'` of an extension of `f` is the
+  energy of `f` in `N`.
 
 ## References
 
