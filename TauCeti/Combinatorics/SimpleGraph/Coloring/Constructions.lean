@@ -19,7 +19,9 @@ An independent set can take one new colour: if a set `s` of
 vertices is independent and the subgraph induced on its complement is `k`-colourable, then the
 graph is `(k + 1)`-colourable (`SimpleGraph.IsIndepSet.colorable_succ`). A vertex with fewer than
 `k` neighbours can take a colour none of them has: if the rest of the graph is `k`-colourable, so
-is the graph (`SimpleGraph.Colorable.of_induce_compl_singleton_of_degree_lt`).
+is the graph (`SimpleGraph.Colorable.of_induce_compl_singleton_of_degree_lt`). A vertex whose
+neighbours are all neighbours of another vertex `v` can take the colour of `v`
+(`SimpleGraph.Colorable.of_induce_compl_singleton_of_neighborSet_subset`).
 A `k`-clique missing two colours of a `k`-colouring of `G - w` contains `w`, and the two colours
 agree (`SimpleGraph.IsNClique.eq_and_mem_of_coloring_induce_compl`).
 
@@ -73,6 +75,25 @@ theorem Colorable.of_induce_compl_singleton_of_degree_lt {v : V} [Fintype (G.nei
   · subst hb
     exact hn a ha hab.symm
   · exact c.valid (induce_adj.2 hab)
+
+/-- If the graph obtained by deleting a vertex `u` can be coloured with `k` colours and every
+neighbour of `u` is a neighbour of another vertex `v`, then the graph can be coloured with `k`
+colours: `u` takes the colour of `v`. Such vertices `u` and `v` are not adjacent, since `v` is not
+a neighbour of itself. -/
+theorem Colorable.of_induce_compl_singleton_of_neighborSet_subset {u v : V}
+    (h : (G.induce {u}ᶜ).Colorable k) (huv : u ≠ v) (hsub : G.neighborSet u ⊆ G.neighborSet v) :
+    G.Colorable k := by
+  classical
+  -- fold `u` onto `v`: this map is a homomorphism to `G - u`
+  refine h.of_hom ⟨fun x ↦ if hx : x = u then ⟨v, huv.symm⟩ else ⟨x, hx⟩, fun {a b} hab ↦ ?_⟩
+  rw [induce_adj]
+  split_ifs with ha hb hb
+  · exact absurd (ha.trans hb.symm) hab.ne
+  · subst ha
+    exact hsub hab
+  · subst hb
+    exact (hsub hab.symm).symm
+  · exact hab
 
 /-- Let `c` colour `G - w` with `k` colours and let `S` be a `k`-clique of `G`. If no vertex of `S`
 other than `w` has colour `a`, and none has colour `b`, then `a = b` and `w ∈ S`. -/
