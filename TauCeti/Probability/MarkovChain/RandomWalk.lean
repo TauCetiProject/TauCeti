@@ -36,10 +36,9 @@ Ordered products `a * U 0 * ⋯ * U (n - 1)` of independent increments with comm
 monoid have the corresponding Markov-chain path law, on any measurable sample space; the monoid need
 not be commutative, and each increment multiplies the current state on the right. In particular the
 walk started at `a` is the image of the product law of its increments under these ordered products,
-its law at time `n` is the translate by `a` of `μ.mconvolutionPower n`, and an ordered product of
-`n` independent increments has law `μ.mconvolutionPower n`. In the additive commutative case the
-products are partial sums, which identifies the discrete skeleton of a counting process from its
-increment laws, rather than merely identifying its separate one-time marginals.
+and its law at time `n` is the translate by `a` of `μ.mconvolutionPower n`. In the additive
+commutative case the products are partial sums, which identifies the discrete skeleton of a counting
+process from its increment laws, rather than merely identifying its separate one-time marginals.
 
 ## Main declarations
 
@@ -68,8 +67,6 @@ increment laws, rather than merely identifying its separate one-time marginals.
 * `MeasureTheory.Measure.markovChainLaw_multiplicativeWalk_map_eval`: the law at time `n` from `a`
   is `(μ.mconvolutionPower n).map (a * ·)` (additive form
   `MeasureTheory.Measure.markovChainLaw_additiveWalk_map_eval`).
-* `ProbabilityTheory.iIndepFun.hasLaw_prod_ofFn_mconvolutionPower`: an ordered product of `n`
-  independent increments with law `μ` has law `μ.mconvolutionPower n`.
 
 ## References
 
@@ -456,25 +453,3 @@ theorem markovChainLaw_additiveWalk_map_eval {α : Type*} [MeasurableSpace α] [
   rw [markovChainLaw_map_eval, dirac_bind (Kernel.measurable _), additiveWalk_pow_apply]
 
 end MeasureTheory.Measure
-
-namespace ProbabilityTheory
-
-variable {α Ω : Type*} [MeasurableSpace α] [Monoid α] [MeasurableMul₂ α]
-  [MeasurableSpace Ω] {P : Measure Ω} {U : ℕ → Ω → α} {μ : Measure α}
-
-/-- **The law of a product of independent increments.** The ordered product `U 0 * ⋯ * U (n - 1)`
-of independent random variables with common law `μ` has law the `n`-th convolution power of `μ`,
-also when the monoid is not commutative. -/
-theorem iIndepFun.hasLaw_prod_ofFn_mconvolutionPower (hindep : iIndepFun U P)
-    (hlaw : ∀ n, HasLaw (U n) μ P) (n : ℕ) :
-    HasLaw (fun ω => (List.ofFn fun i : Fin n => U i ω).prod) (μ.mconvolutionPower n) P := by
-  have := hindep.isProbabilityMeasure
-  have : IsProbabilityMeasure μ := (hlaw 0).isProbabilityMeasure_iff.mp inferInstance
-  have heval : HasLaw (fun u : ℕ → α => u n) (μ.mconvolutionPower n)
-      (markovChainLaw (Measure.dirac 1) μ.multiplicativeWalk) :=
-    ⟨(measurable_pi_apply n).aemeasurable, by
-      simp [Measure.markovChainLaw_multiplicativeWalk_map_eval]⟩
-  simpa [Function.comp_def] using
-    heval.comp (TauCeti.Probability.hasLaw_markovChainLaw_prod_ofFn hindep hlaw 1)
-
-end ProbabilityTheory
