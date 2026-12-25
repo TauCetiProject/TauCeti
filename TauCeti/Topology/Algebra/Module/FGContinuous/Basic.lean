@@ -784,6 +784,7 @@ instance : IsScalarTower R (fgContinuousSubalgebra R S Λ) (fgContinuousSubmodul
 
 /-- Restriction along a continuous map `π : T → S` is semilinear with respect to the restriction
 map `TauCeti.fgContinuousComap R Λ π` on the FG-continuous functions to `Λ`. -/
+@[simp]
 theorem fgContinuousSubmoduleComap_smul {T : Type*} [TopologicalSpace T] (π : C(T, S))
     (a : fgContinuousSubalgebra R S Λ) (m : fgContinuousSubmodule R S M) :
     fgContinuousSubmoduleComap R M π (a • m) =
@@ -793,6 +794,7 @@ theorem fgContinuousSubmoduleComap_smul {T : Type*} [TopologicalSpace T] (π : C
     fgContinuousComap_apply]
 
 /-- The constant functions form a semilinear map for the constant functions to `Λ`. -/
+@[simp]
 theorem constFGContinuousLinearMap_smul (a : Λ) (m : M) :
     constFGContinuousLinearMap R S M (a • m) =
       constFGContinuous R S Λ a • constFGContinuousLinearMap R S M m := by

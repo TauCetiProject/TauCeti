@@ -127,7 +127,7 @@ theorem fgContinuousHomToLinearMap_surjective :
   let f (s : S) : M →ₗ[Λ] N :=
     { toFun m := (F (constFGContinuousLinearMap R S M m) : S → N) s
       map_add' := by simp
-      map_smul' := by simp [constFGContinuousLinearMap_smul] }
+      map_smul' := by simp }
   have hf : FGContinuous R f := fgContinuous_linearMap_iff.2 fun m ↦
     mem_fgContinuousSubmodule.1 (F (constFGContinuousLinearMap R S M m)).property
   refine ⟨⟨f, mem_fgContinuousSubmodule.2 hf⟩,
