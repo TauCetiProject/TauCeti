@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Rademacher
 public import TauCeti.Analysis.OptimalControl.HamiltonJacobiBellman
 import Mathlib.Analysis.Calculus.FDeriv.Norm
-import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Analysis.Normed.Module.Normalize
-import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
 # Value functions with kinks
@@ -33,18 +31,15 @@ Hamilton–Jacobi–Bellman equation `-∂ₜv + ‖Dₓv‖ = 0`.
 * `TauCeti.KinksExample.valueFunction_neg_min_norm`: for `g(x) = -min(‖x‖, 1)` and `n ≠ 0` the
   value is `-min(‖x‖ + (T - t), 1)`, which is `-‖x‖ - (T - t)` near `x = 0` when `T - t < 1`.
 * `TauCeti.KinksExample.hamiltonian_eq`: the Hamiltonian of the problem is `H(x, p) = ‖p‖`.
-* `TauCeti.KinksExample.isHamiltonJacobiViscositySolution_min_norm` and
-  `TauCeti.KinksExample.isHamiltonJacobiViscositySolution_neg_min_norm`: both explicit value
-  functions are viscosity solutions of `-∂ₜv + ‖Dₓv‖ = 0` on `(0, T) × ℝⁿ`.
-* `TauCeti.KinksExample.not_differentiableAt_valueFunction_neg_min_norm`: the second value
-  function is not differentiable at `(t, 0)` when `T - 1 < t < T`, and
-  `TauCeti.KinksExample.not_isViscositySubsolution_neg_min_norm`: it is not a viscosity
-  subsolution of the equation multiplied by `-1`, `∂ₜv - ‖Dₓv‖ = 0`, so the sign of the equation
-  matters.
-* `TauCeti.KinksExample.ae_differentiableAt_and_eq_aeSolution` and
-  `TauCeti.KinksExample.not_isHamiltonJacobiViscositySupersolution_aeSolution`: the Lipschitz
-  function `w(t, x) = min(0, ‖x‖ - (T - t))` solves `-∂ₜw + ‖Dₓw‖ = 0` at almost every point,
-  with its genuine derivative, but it is not a viscosity supersolution on `(0, T) × ℝⁿ`.
+* `TauCeti.KinksExample.isHamiltonJacobiViscositySolution_min_max_norm_sub` and
+  `TauCeti.KinksExample.isHamiltonJacobiViscositySolution_neg_min_norm_add`: both explicit value
+  functions (the second for `n ≠ 0`) are viscosity solutions of `-∂ₜv + ‖Dₓv‖ = 0` on
+  `(0, T) × ℝⁿ`.
+* `TauCeti.KinksExample.not_differentiableAt_valueFunction_neg_min_norm`: for `n ≠ 0`, the second
+  value function is not differentiable at `(t, 0)` when `T - 1 < t < T`, and
+  `TauCeti.KinksExample.not_isViscositySubsolution_valueFunction_neg_min_norm`: for `n ≠ 0` and
+  `0 < T`, it is not a viscosity subsolution of the equation multiplied by `-1`,
+  `∂ₜv - ‖Dₓv‖ = 0`, so the sign of the equation matters.
 
 ## References
 
@@ -59,7 +54,7 @@ noncomputable section
 
 namespace TauCeti.KinksExample
 
-open Set MeasureTheory Filter
+open Set Filter
 open scoped Topology
 
 variable {n : ℕ}
@@ -95,7 +90,7 @@ theorem isAdmissiblePair_const {u : EuclideanSpace ℝ (Fin n)} (hu : ‖u‖ �
   mem _ := mem_closedBall_zero_iff.2 hu
   continuousOn := by fun_prop
   integrableOn_f := continuous_const.integrableOn_Icc
-  integrableOn_L := integrableOn_zero
+  integrableOn_L := continuous_const.integrableOn_Icc
   eq_integral s _ := by simp
 
 /-- For `t ≤ T`, the costs of the admissible pairs from `(t, x)` are the values of `g` on the closed
@@ -133,19 +128,17 @@ theorem valueFunction_eq (ht : t ≤ T) (x : EuclideanSpace ℝ (Fin n)) :
 theorem valueFunction_min_norm (ht : t ≤ T) (x : EuclideanSpace ℝ (Fin n)) :
     (problem (fun z ↦ min ‖z‖ 1) T).valueFunction t x = min (max 0 (‖x‖ - (T - t))) 1 := by
   rw [valueFunction_eq ht, ← image_image (fun r ↦ min r 1) norm]
-  refine ((monotone_id.min monotone_const).map_isLeast ⟨?_, ?_⟩).csInf_eq
-  · rcases le_or_gt ‖x‖ (T - t) with hx | hx
-    · exact ⟨0, by simpa [mem_closedBall_iff_norm] using hx, by simp [hx]⟩
-    · have hx0 : 0 < ‖x‖ := (sub_nonneg.2 ht).trans_lt hx
-      refine ⟨((‖x‖ - (T - t)) / ‖x‖) • x, ?_, ?_⟩
-      · rw [mem_closedBall_iff_norm, show (‖x‖ - (T - t)) / ‖x‖ = 1 - (T - t) / ‖x‖ by
-          field_simp, sub_smul, one_smul, sub_sub_cancel_left, norm_neg, norm_smul,
-          Real.norm_of_nonneg (div_nonneg (sub_nonneg.2 ht) hx0.le), div_mul_cancel₀ _ hx0.ne']
-      · rw [norm_smul, Real.norm_of_nonneg (div_nonneg (sub_pos.2 hx).le hx0.le),
-          div_mul_cancel₀ _ hx0.ne', max_eq_right (sub_pos.2 hx).le]
-  · rintro _ ⟨z, hz, rfl⟩
+  have hle : ∀ z ∈ Metric.closedBall x (T - t), max 0 (‖x‖ - (T - t)) ≤ ‖z‖ := fun z hz ↦ by
     rw [mem_closedBall_iff_norm'] at hz
     exact max_le (norm_nonneg z) (by linarith [norm_sub_norm_le x z])
+  obtain ⟨z, hxz, hz⟩ := exists_dist_le_le (x := x) (z := 0) (sub_nonneg.2 ht)
+    (le_max_left 0 (‖x‖ - (T - t)))
+    (by rw [dist_zero_right]; linarith [le_max_right 0 (‖x‖ - (T - t))])
+  rw [← Metric.mem_closedBall'] at hxz
+  rw [dist_zero_right] at hz
+  have hleast : IsLeast (norm '' Metric.closedBall x (T - t)) (max 0 (‖x‖ - (T - t))) :=
+    ⟨⟨z, hxz, hz.antisymm (hle z hxz)⟩, forall_mem_image.2 hle⟩
+  exact ((monotone_id.min monotone_const).map_isLeast hleast).csInf_eq
 
 /-- For `g(x) = -min(‖x‖, 1)`, `n ≠ 0` and `t ≤ T`, the value from `(t, x)` is
 `-min(‖x‖ + (T - t), 1) = max(-1, -(‖x‖ + (T - t)))`: the farthest point from the origin in the
@@ -189,8 +182,8 @@ theorem assumptions (hg : ∃ M, ∀ x, |g x| ≤ M) (hgL : ∃ K, LipschitzWith
   lipschitz_g := hgL
 
 /-- The Hamiltonian of the problem is `H(x, p) = sup_{‖u‖ ≤ 1} (-p u) = ‖p‖`. -/
-theorem hamiltonian_eq (x : EuclideanSpace ℝ (Fin n))
-    (p : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) : (problem g T).hamiltonian x p = ‖p‖ := by
+@[simp] theorem hamiltonian_eq : (problem g T).hamiltonian = fun _ p ↦ ‖p‖ := by
+  ext x p
   rw [ControlProblem.hamiltonian_def]
   refine csSup_eq_of_forall_le_of_forall_lt_exists_gt (image_nonempty.2 ⟨0, by simp⟩) ?_
     fun r hr ↦ ?_
@@ -208,13 +201,13 @@ theorem isHamiltonJacobiViscositySolution_valueFunction (hg : ∃ M, ∀ x, |g x
     (hgL : ∃ K, LipschitzWith K g) :
     IsHamiltonJacobiViscositySolution (fun _ p ↦ ‖p‖) (Ioo 0 T ×ˢ univ)
       (fun z ↦ (problem g T).valueFunction z.1 z.2) := by
-  simpa [funext₂ fun x p ↦ hamiltonian_eq (g := g) (T := T) x p] using
+  simpa using
     ControlProblem.isHamiltonJacobiViscositySolution_valueFunction (assumptions (T := T) hg hgL)
 
 /-- The function `min(max(0, ‖x‖ - (T - t)), 1)`, which has a convex kink on the sphere
 `‖x‖ = T - t` and a concave kink on the sphere `‖x‖ = 1 + (T - t)`, is a viscosity solution of
 `-∂ₜv + ‖Dₓv‖ = 0` on `(0, T) × ℝⁿ`: it is the value function for `g(x) = min(‖x‖, 1)`. -/
-theorem isHamiltonJacobiViscositySolution_min_norm :
+theorem isHamiltonJacobiViscositySolution_min_max_norm_sub :
     IsHamiltonJacobiViscositySolution (fun _ p ↦ ‖p‖) (Ioo 0 T ×ˢ univ)
       (fun z : ℝ × EuclideanSpace ℝ (Fin n) ↦ min (max 0 (‖z.2‖ - (T - z.1))) 1) :=
   (isHamiltonJacobiViscositySolution_valueFunction ⟨1, fun x ↦ by
@@ -226,7 +219,7 @@ theorem isHamiltonJacobiViscositySolution_min_norm :
 `T - 1 < t < T` and a convex kink on the sphere `‖x‖ = 1 - (T - t)`, is a viscosity solution of
 `-∂ₜv + ‖Dₓv‖ = 0` on `(0, T) × ℝⁿ` for `n ≠ 0`: it is the value function for
 `g(x) = -min(‖x‖, 1)`. -/
-theorem isHamiltonJacobiViscositySolution_neg_min_norm [NeZero n] :
+theorem isHamiltonJacobiViscositySolution_neg_min_norm_add [NeZero n] :
     IsHamiltonJacobiViscositySolution (fun _ p ↦ ‖p‖) (Ioo 0 T ×ˢ univ)
       (fun z : ℝ × EuclideanSpace ℝ (Fin n) ↦ -min (‖z.2‖ + (T - z.1)) 1) :=
   (isHamiltonJacobiViscositySolution_valueFunction ⟨1, fun x ↦ by
@@ -266,7 +259,7 @@ subsolution on `(0, T) × ℝⁿ` of the equation multiplied by `-1`, `∂ₜv -
 `F(z, v, Dv) = 0` with `F(z, r, p) = p(1, 0) - ‖p ∘ (x ↦ (0, x))‖`. Indeed the test function
 `φ(t, x) = t` touches it from above at `(t₀, 0)` for `max(0, T - 1) < t₀ < T`, where
 `∂ₜφ - ‖Dₓφ‖ = 1 > 0`, whereas it is a viscosity solution of `-∂ₜv + ‖Dₓv‖ = 0`. -/
-theorem not_isViscositySubsolution_neg_min_norm [NeZero n] (hT : 0 < T) :
+theorem not_isViscositySubsolution_valueFunction_neg_min_norm [NeZero n] (hT : 0 < T) :
     ¬IsViscositySubsolution
       (fun _ _ p ↦ p (1, 0) - ‖p.comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖)
       (Ioo 0 T ×ˢ univ) (fun z ↦ (problem (fun z ↦ -min ‖z‖ 1) T).valueFunction z.1 z.2) := by
@@ -279,85 +272,5 @@ theorem not_isViscositySubsolution_neg_min_norm [NeZero n] (hT : 0 < T) :
       simp only [hz, heq.eq_of_nhds, norm_zero]
       linarith [norm_nonneg z.2])
   norm_num [fderiv_fst] at hle
-
-/-! ### A Lipschitz solution almost everywhere that is not a viscosity solution -/
-
-/-- The function `w(t, x) = min(0, ‖x‖ - (T - t))` on `ℝ × ℝⁿ`. -/
-def aeSolution (T : ℝ) (z : ℝ × EuclideanSpace ℝ (Fin n)) : ℝ :=
-  min 0 (‖z.2‖ - (T - z.1))
-
-theorem aeSolution_def (z : ℝ × EuclideanSpace ℝ (Fin n)) :
-    aeSolution T z = min 0 (‖z.2‖ - (T - z.1)) := (rfl)
-
-/-- The function `w(t, x) = min(0, ‖x‖ - (T - t))` is `2`-Lipschitz. -/
-theorem lipschitzWith_aeSolution : LipschitzWith 2 (aeSolution (n := n) T) := by
-  have := ((lipschitzWith_one_norm.comp
-    (LipschitzWith.prod_snd : LipschitzWith 1 (Prod.snd : ℝ × EuclideanSpace ℝ (Fin n) → _))).sub
-    ((LipschitzWith.const T).sub LipschitzWith.prod_fst)).const_min 0
-  exact this.weaken (by norm_num)
-
-/-- For `n ≠ 0`, the function `w(t, x) = min(0, ‖x‖ - (T - t))` satisfies `-∂ₜw + ‖Dₓw‖ = 0`
-wherever it is differentiable. -/
-theorem neg_timeFDeriv_add_norm_spatialFDeriv_aeSolution [NeZero n]
-    {z : ℝ × EuclideanSpace ℝ (Fin n)} (hz : DifferentiableAt ℝ (aeSolution T) z) :
-    -timeFDeriv (aeSolution T) z.1 z.2 + ‖spatialFDeriv (𝕜 := ℝ) (aeSolution T) z.2 z.1‖ = 0 := by
-  rcases le_or_gt (T - z.1) ‖z.2‖ with h | h
-  · -- `w` attains its maximum `0` at `z`, so its derivative vanishes there.
-    have hmax : IsLocalMax (aeSolution T) z := Eventually.of_forall fun w ↦ by
-      simp only [aeSolution_def, min_eq_left (sub_nonneg.2 h)]
-      exact min_le_left _ _
-    simp [spatialFDeriv_def, hmax.fderiv_eq_zero]
-  have heq : aeSolution T =ᶠ[𝓝 z] fun w ↦ ‖w.2‖ - (T - w.1) := by
-    have hc : Continuous fun w : ℝ × EuclideanSpace ℝ (Fin n) ↦ ‖w.2‖ - (T - w.1) := by fun_prop
-    filter_upwards [hc.continuousAt.eventually_lt continuousAt_const (sub_neg.2 h)] with w hw
-    exact min_eq_right hw.le
-  rcases eq_or_ne z.2 0 with h0 | h0
-  · -- Near `(t, 0)`, `w` is `‖x‖ - (T - t)`, which is not differentiable there.
-    rw [← Prod.mk.eta (p := z), h0] at hz heq
-    have h' := (hz.congr_of_eventuallyEq heq.symm).comp (0 : EuclideanSpace ℝ (Fin n))
-      ((differentiableAt_const z.1).prodMk differentiableAt_id)
-    refine absurd ((h'.add_const (T - z.1)).congr_of_eventuallyEq
-      (Eventually.of_forall fun x ↦ ?_)) (not_differentiableAt_norm_zero _)
-    simp
-  -- Away from the kinks, `w` is `‖x‖ - (T - t)`, with `∂ₜw = 1` and `‖Dₓw‖ = 1`.
-  have hN := (contDiffAt_norm ℝ h0 (n := 1)).differentiableAt one_ne_zero
-  have hD : HasFDerivAt (fun w : ℝ × EuclideanSpace ℝ (Fin n) ↦ ‖w.2‖ - (T - w.1)) _ z :=
-    (hN.hasFDerivAt.comp z hasFDerivAt_snd).sub
-      ((hasFDerivAt_const (𝕜 := ℝ) T z).sub hasFDerivAt_fst)
-  rw [timeFDeriv_apply, spatialFDeriv_def, Prod.mk.eta, heq.fderiv_eq, hD.fderiv]
-  have hcomp : ((fderiv ℝ (‖·‖) z.2).comp (ContinuousLinearMap.snd ℝ ℝ _) -
-      (0 - ContinuousLinearMap.fst ℝ ℝ _)).comp (ContinuousLinearMap.inr ℝ ℝ _) =
-      fderiv ℝ (‖·‖) z.2 := by
-    ext v
-    simp
-  rw [hcomp, norm_fderiv_norm hN]
-  simp
-
-/-- For `n ≠ 0` and every additive Haar measure `μ` on `ℝ × ℝⁿ`, the function
-`w(t, x) = min(0, ‖x‖ - (T - t))` is differentiable and satisfies `-∂ₜw + ‖Dₓw‖ = 0` at
-`μ`-almost every point. -/
-theorem ae_differentiableAt_and_eq_aeSolution [NeZero n]
-    (μ : Measure (ℝ × EuclideanSpace ℝ (Fin n))) [μ.IsAddHaarMeasure] :
-    ∀ᵐ z ∂μ, DifferentiableAt ℝ (aeSolution T) z ∧
-      -timeFDeriv (aeSolution T) z.1 z.2 + ‖spatialFDeriv (𝕜 := ℝ) (aeSolution T) z.2 z.1‖ = 0 :=
-  lipschitzWith_aeSolution.ae_differentiableAt.mono fun _ hz ↦
-    ⟨hz, neg_timeFDeriv_add_norm_spatialFDeriv_aeSolution hz⟩
-
-/-- For `0 < T`, the function `w(t, x) = min(0, ‖x‖ - (T - t))` is not a viscosity supersolution of
-`-∂ₜw + ‖Dₓw‖ = 0` on `(0, T) × ℝⁿ`: the test function `φ(t, x) = t - T` touches it from below at
-`(T / 2, 0)`, where `-∂ₜφ + ‖Dₓφ‖ = -1 < 0`. -/
-theorem not_isHamiltonJacobiViscositySupersolution_aeSolution (hT : 0 < T) :
-    ¬IsHamiltonJacobiViscositySupersolution (fun _ p ↦ ‖p‖) (Ioo 0 T ×ˢ univ)
-      (aeSolution (n := n) T) := by
-  intro h
-  have hmin : IsMinOn (fun w ↦ aeSolution T w - (w.1 - T)) (Ioo 0 T ×ˢ univ)
-      (T / 2, (0 : EuclideanSpace ℝ (Fin n))) := fun w hw ↦ by
-    have := hw.1.2
-    simp only [mem_ofPred_eq, aeSolution_def, norm_zero]
-    rcases min_cases 0 (‖w.2‖ - (T - w.1)) with ⟨h₁, -⟩ | ⟨h₁, -⟩ <;>
-      rw [h₁] <;> rw [min_eq_right (by linarith)] <;> linarith [norm_nonneg w.2]
-  have hle := h.zero_le (contDiff_fst.sub contDiff_const)
-    ⟨⟨half_pos hT, half_lt_self hT⟩, mem_univ _⟩ hmin.isLocalMinOn
-  norm_num [spatialFDeriv_def, fderiv_sub_const, fderiv_fst] at hle
 
 end TauCeti.KinksExample
