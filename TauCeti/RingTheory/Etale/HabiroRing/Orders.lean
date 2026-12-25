@@ -43,6 +43,8 @@ partition of the orders into such sets decomposes the arithmetic Habiro ring as 
 ## Main results
 
 * `TauCeti.mem_arithmeticHabiroRingOn_iff`: membership is the system of gluing equations in `S`.
+* `TauCeti.mem_arithmeticHabiroRingOn_iff_forall_prime_not_isUnit`: primes invertible in `R` can be
+  left out.
 * `TauCeti.arithmeticHabiroRing.orderIndicator_mul`: multiplication by the indicator of `S` is
   restriction to `S` followed by extension by zero.
 * `TauCeti.arithmeticHabiroRing.orthogonalIdempotents_orderIndicator`: the indicators of the parts
@@ -100,6 +102,26 @@ theorem mem_arithmeticHabiroRingOn_iff
               (map_cyclotomic ((n : ℕ+) : ℕ) _).symm.dvd) (f n)) := by
   simp only [arithmeticHabiroRingOn, Subring.mem_iInf, RingHom.mem_eqLocus, RingHom.comp_apply,
     AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Pi.evalRingHom_apply]
+
+/-- A prime `p` that is invertible in `R` imposes no gluing condition on a family on `S`, as the
+`p`-adic completion of `R` is then zero. -/
+theorem mem_arithmeticHabiroRingOn_iff_forall_prime_not_isUnit
+    {f : ∀ m : S, PowerSeries (AdjoinRoot (cyclotomic ((m : ℕ+) : ℕ) R))} :
+    f ∈ arithmeticHabiroRingOn R S ↔
+      ∀ (p : ℕ) [Fact p.Prime] ⦃m n : S⦄ (h : ((n : ℕ+) : ℕ) = p * (m : ℕ+)), ¬IsUnit (p : R) →
+        cyclotomicReexpand (AdicCompletion (span {(p : R)}) R) p h
+            (PowerSeries.map (AdjoinRoot.map (algebraMap R _) _ _
+              (map_cyclotomic ((m : ℕ+) : ℕ) _).symm.dvd) (f m)) =
+          PowerSeries.map (AdjoinRoot.map (isFrobeniusLift_id_int.completedEtaleFrobenius R) _ _
+              (map_cyclotomic ((n : ℕ+) : ℕ) _).symm.dvd)
+            (PowerSeries.map (AdjoinRoot.map (algebraMap R (AdicCompletion (span {(p : R)}) R)) _ _
+              (map_cyclotomic ((n : ℕ+) : ℕ) _).symm.dvd) (f n)) := by
+  refine mem_arithmeticHabiroRingOn_iff.trans
+    ⟨fun hf p _ m n h _ ↦ hf p h, fun hf p _ m n h ↦ ?_⟩
+  by_cases hu : IsUnit (p : R)
+  · have := subsingleton_powerSeries_adjoinRoot_cyclotomic_adicCompletion hu (n : ℕ+)
+    exact Subsingleton.elim _ _
+  · exact hf p h hu
 
 end On
 
@@ -284,6 +306,12 @@ theorem orderIndicator_apply_of_mem (hS : IsGluingClosed R S) {m : ℕ+} (hm : m
 theorem orderIndicator_apply_of_notMem (hS : IsGluingClosed R S) {m : ℕ+} (hm : m ∉ S) :
     (orderIndicator hS).val m = 0 :=
   extendByZero_apply_of_notMem hS 1 hm
+
+/-- The indicator family of `S` restricts to `1` on `S`. -/
+@[simp]
+theorem restrictOrders_orderIndicator (hS : IsGluingClosed R S) :
+    restrictOrders R S (orderIndicator hS) = 1 :=
+  restrictOrders_extendByZero hS 1
 
 /-- Multiplication by the indicator family of `S` keeps the components in `S` and replaces the
 others by zero. -/

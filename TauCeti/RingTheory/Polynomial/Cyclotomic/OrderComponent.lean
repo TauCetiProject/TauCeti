@@ -113,22 +113,33 @@ theorem mem_orderComponent_iff_of_eq_mul {k : ℕ} (hk : k.Coprime Δ) (h : (n :
   rw [h, Nat.factorization_mul hk0 m.ne_zero, add_apply,
     Nat.factorization_eq_zero_of_not_dvd hpk, zero_add]
 
+/-- An order lies in `primaryOrders Δ` exactly when all of its prime factors lie in
+`Δ.primeFactors`. This holds for every `Δ`; see `mem_primaryOrders_iff` for `Δ ≠ 0`. -/
+theorem mem_primaryOrders_iff_forall_mem_primeFactors :
+    d ∈ primaryOrders Δ ↔ ∀ p : ℕ, p.Prime → p ∣ d → p ∈ Δ.primeFactors :=
+  Nat.mem_factoredNumbers'
+
+/-- For `Δ ≠ 0`, an order lies in `primaryOrders Δ` exactly when all of its prime factors divide
+`Δ`. -/
 theorem mem_primaryOrders_iff (hΔ : Δ ≠ 0) :
     d ∈ primaryOrders Δ ↔ ∀ p : ℕ, p.Prime → p ∣ d → p ∣ Δ := by
-  simp only [primaryOrders, Set.mem_ofPred_eq, Nat.mem_factoredNumbers', Nat.mem_primeFactors]
-  grind
+  rw [mem_primaryOrders_iff_forall_mem_primeFactors]
+  exact forall₂_congr fun p hp ↦ by rw [Nat.mem_primeFactors_of_ne_zero hΔ, and_iff_right hp]
 
 @[simp]
-theorem one_mem_primaryOrders (Δ : ℕ) : 1 ∈ primaryOrders Δ := by
-  simp [primaryOrders, Nat.mem_factoredNumbers_iff_primeFactors_subset]
+theorem one_mem_primaryOrders (Δ : ℕ) : 1 ∈ primaryOrders Δ :=
+  mem_primaryOrders_iff_forall_mem_primeFactors.mpr fun _ hp h ↦
+    (hp.not_dvd_one (by simpa using h)).elim
 
 /-- The `Δ`-primary part of an order, as an order in `primaryOrders Δ`. It is the index of the
 component of that order. -/
 def primaryOrder (Δ : ℕ) (m : ℕ+) : primaryOrders Δ :=
-  ⟨⟨Nat.prodPrimePow m Δ.primeFactors, Nat.isExactDivisor_prodPrimePow.pos⟩, by
-    refine Nat.mem_factoredNumbers_of_primeFactors_subset
-      Nat.isExactDivisor_prodPrimePow.pos.ne' ?_
-    simp⟩
+  ⟨⟨Nat.prodPrimePow m Δ.primeFactors, Nat.isExactDivisor_prodPrimePow.pos⟩,
+    mem_primaryOrders_iff_forall_mem_primeFactors.mpr fun p hp h ↦ by
+      rw [PNat.mk_coe] at h
+      have h' := Nat.mem_primeFactors.mpr ⟨hp, h, Nat.isExactDivisor_prodPrimePow.pos.ne'⟩
+      rw [Nat.primeFactors_prodPrimePow] at h'
+      exact Finset.mem_of_mem_inter_left h'⟩
 
 @[simp]
 theorem coe_primaryOrder (Δ : ℕ) (m : ℕ+) :
@@ -142,13 +153,19 @@ theorem prodPrimePow_eq_self_of_mem_primaryOrders (hd : d ∈ primaryOrders Δ) 
   rw [Nat.factorization_prodPrimePow, ite_eq_left_iff]
   intro hp
   rw [eq_comm, ← Finsupp.notMem_support_iff, Nat.support_factorization]
-  exact fun h ↦ hp (Nat.primeFactors_subset_of_mem_factoredNumbers hd h)
+  exact fun h ↦ hp <| mem_primaryOrders_iff_forall_mem_primeFactors.mp hd p
+    (Nat.prime_of_mem_primeFactors h) (Nat.dvd_of_mem_primeFactors h)
 
 /-- The component of `d ∈ primaryOrders Δ` consists of the orders with `Δ`-primary part `d`. -/
 theorem mem_orderComponent_iff_primaryOrder_eq {d : primaryOrders Δ} :
     m ∈ orderComponent Δ d ↔ primaryOrder Δ m = d := by
   rw [mem_orderComponent_iff, prodPrimePow_eq_self_of_mem_primaryOrders d.prop, Subtype.ext_iff,
     ← PNat.coe_inj, coe_primaryOrder]
+
+/-- The `Δ`-primary part fixes the orders in `primaryOrders Δ`. -/
+@[simp]
+theorem primaryOrder_coe (d : primaryOrders Δ) : primaryOrder Δ (d : ℕ+) = d :=
+  mem_orderComponent_iff_primaryOrder_eq.mp (self_mem_orderComponent Δ d)
 
 /-- Every order lies in the component of its `Δ`-primary part. -/
 @[simp]
@@ -268,7 +285,7 @@ theorem infinite_primaryOrders (h : Δ.primeFactors.Nonempty) : (primaryOrders �
   refine Set.infinite_of_injective_forall_mem (f := fun k : ℕ ↦ p ^ k)
     (fun a b hab ↦ Nat.pow_right_injective hp'.two_le ?_) fun k ↦ ?_
   · simpa using congr(($hab : ℕ))
-  · rw [primaryOrders, Set.mem_ofPred_eq, PNat.pow_coe, Nat.mem_factoredNumbers']
+  · rw [mem_primaryOrders_iff_forall_mem_primeFactors, PNat.pow_coe]
     exact fun q hq h ↦ (Nat.prime_dvd_prime_iff_eq hq hp').mp (hq.dvd_of_dvd_pow h) ▸ hp
 
 end TauCeti

@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.LinearDisjoint
 import Mathlib.NumberTheory.Padics.PadicIntegers
+import TauCeti.FieldTheory.Minpoly.Lifts
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
 
 /-!
@@ -261,28 +262,14 @@ theorem irreducible_cyclotomic_of_fieldRange_inf_adjoin_eq_bot {Ω : Type*} [Fie
   have hK : aeval ζ (cyclotomic n K) = 0 := by
     rwa [aeval_def, eval₂_eq_eval_map, map_cyclotomic]
   have hint : IsIntegral K ζ := ⟨_, cyclotomic.monic n K, hK⟩
-  have hdvd : (minpoly K ζ).map (algebraMap K Ω) ∣ X ^ n - C 1 := by
-    refine dvd_trans ?_ (by simpa using cyclotomic.dvd_X_pow_sub_one n Ω)
-    simpa using Polynomial.map_dvd (algebraMap K Ω) (minpoly.dvd K ζ hK)
-  -- The roots of `minpoly K ζ` are powers of `ζ`, so its coefficients lie in `F(ζ)`.
-  have hlift : (minpoly K ζ).map (algebraMap K Ω) ∈
-      lifts (algebraMap (IntermediateField.adjoin F {ζ}) Ω) := by
-    refine Splits.mem_lift_of_roots_mem_range
-      ((X_pow_sub_one_splits hζ).of_dvd (X_pow_sub_C_ne_zero (NeZero.pos n) 1) hdvd)
-      ((minpoly.monic hint).map _) _ fun a ha ↦ ?_
-    have han : a ^ n = 1 := by
-      simpa [sub_eq_zero] using (isRoot_of_mem_roots ha).dvd hdvd
-    obtain ⟨i, _, rfl⟩ := hζ.eq_pow_of_pow_eq_one han
-    exact ⟨⟨ζ ^ i, pow_mem (IntermediateField.mem_adjoin_simple_self F ζ) i⟩, rfl⟩
-  -- They also lie in `K`, hence in `F`.
+  -- The coefficients of `minpoly K ζ` lie in `F(ζ)` and in `K`, hence in `F`.
   have hF' : minpoly K ζ ∈ lifts (algebraMap F K) := by
-    rw [lifts_iff_coeff_lifts] at hlift ⊢
+    rw [lifts_iff_coeff_lifts]
     intro i
-    obtain ⟨y, hy⟩ := hlift i
-    rw [coeff_map] at hy
     have hmem : algebraMap K Ω ((minpoly K ζ).coeff i) ∈
         (IsScalarTower.toAlgHom F K Ω).fieldRange ⊓ IntermediateField.adjoin F {ζ} :=
-      ⟨⟨_, rfl⟩, hy ▸ y.prop⟩
+      ⟨⟨_, rfl⟩, (hζ.isOfFinOrder (NeZero.ne n)).algebraMap_coeff_minpoly_mem
+        (IntermediateField.mem_adjoin_simple_self F ζ) i⟩
     rw [h, IntermediateField.mem_bot] at hmem
     obtain ⟨c, hc⟩ := hmem
     exact ⟨c, (algebraMap K Ω).injective (by rw [← hc, ← IsScalarTower.algebraMap_apply])⟩
