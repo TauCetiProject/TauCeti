@@ -17,11 +17,10 @@ import TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance
 # Bowen covering estimates for additive endomorphisms
 
 The Bowen ball at zero of a map fixing zero consists of the points whose iterates stay small in
-norm. The Bowen balls of a continuous map are measurable
-(`TauCeti.measurableSet_dynEntourage_dist_lt_ball`), and those of an additive endomorphism are
-translates of the ball at zero. A dynamical net packs disjoint translates of this ball. Its
-cardinality is therefore bounded by the reciprocal of the ball's Haar probability. The comparison
-between dynamical nets and covers also bounds the cardinality of a spanning set at twice the radius.
+norm. Every Bowen ball of a continuous additive endomorphism is a translate of the ball at zero.
+A dynamical net packs disjoint translates of this ball. Its cardinality is therefore bounded by
+the reciprocal of the ball's Haar probability. The comparison between dynamical nets and covers
+also bounds the cardinality of a spanning set at twice the radius.
 -/
 
 public section
@@ -61,17 +60,6 @@ theorem dynEntourage_dist_lt_ball_eq_preimage_add (T : G →+ G) (r : ℝ) (n : 
 
 end AddMonoidHom
 
-namespace TauCeti
-
-/-- The Bowen balls of a continuous map, for the strict distance inequality, are measurable. -/
-theorem measurableSet_dynEntourage_dist_lt_ball {X : Type*} [PseudoMetricSpace X]
-    [MeasurableSpace X] [OpensMeasurableSpace X] {T : X → X} (hT : Continuous T)
-    (ε : ℝ) (n : ℕ) (x : X) :
-    MeasurableSet ((dynEntourage T {p | dist p.1 p.2 < ε} n).ball x) :=
-  (isOpen_dynEntourage_dist_lt_ball hT ε n x).measurableSet
-
-end TauCeti
-
 namespace MeasureTheory.Measure
 
 variable {G : Type*} [SeminormedAddCommGroup G]
@@ -101,7 +89,7 @@ theorem card_mul_measure_dynEntourage_dist_lt_ball_le (T : G →+ G) (hT : Conti
         simp only [U, measure_dynEntourage_dist_lt_ball μ T r n, Finset.sum_const, nsmul_eq_mul]
     _ = μ (⋃ x ∈ s, (dynEntourage T U n).ball x) :=
       (measure_biUnion_finset hd fun x _ ↦
-        TauCeti.measurableSet_dynEntourage_dist_lt_ball hT r n x).symm
+        (TauCeti.isOpen_dynEntourage_dist_lt_ball hT r n x).measurableSet).symm
     _ ≤ μ univ := measure_mono (subset_univ _)
 
 /-- The maximal Bowen-net cardinality is bounded by reciprocal Bowen-ball probability. -/

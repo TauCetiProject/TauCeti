@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Group.AddCircle.Basic
 public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
 public import TauCeti.Dynamics.TopologicalEntropy.AdditiveBowen
+import TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
@@ -44,8 +45,8 @@ private theorem volume_bowenBall_toralEndomorphism_eq_volume_preimage_inter (r :
         univ.pi fun _ ↦ Ioc (-(1 / 2 : ℝ)) (-(1 / 2) + 1)) := by
   have hq := UnitAddTorus.measurePreserving_coe_pi_Ioc fun _ : ι ↦ -(1 / 2 : ℝ)
   rw [← hq.map_eq,
-    Measure.map_apply hq.measurable (measurableSet_dynEntourage_dist_lt_ball
-      (map_continuous (toralEndomorphism A)) r n 0),
+    Measure.map_apply hq.measurable (isOpen_dynEntourage_dist_lt_ball
+      (map_continuous (toralEndomorphism A)) r n 0).measurableSet,
     Measure.restrict_apply' (.univ_pi fun _ ↦ measurableSet_Ioc)]
 
 /-- A real Bowen ball centered at zero with radius at most half a period fits inside the
