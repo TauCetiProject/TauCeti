@@ -12,8 +12,18 @@ import Mathlib.Data.Finset.Grade
 /-!
 # Free pairs in a simplex boundary
 
-A face of the boundary with a proper coface has at least two distinct proper cofaces:
-exchange a vertex of the coface outside the face for a vertex outside the coface.
+The boundary of a simplex has no free pair (`not_isFreePair_simplexBoundary`), so no
+elementary collapse starts from it. Together with `not_collapsible_of_forall_not_isFreePair`,
+this shows that a simplex boundary containing a face with at least two vertices is not
+collapsible.
+
+A boundary face with a proper coface has at least two distinct proper cofaces: exchange
+a vertex of the coface outside the face for a vertex outside the coface.
+
+## References
+
+* D. Kozlov, *Combinatorial Algebraic Topology*, Springer (2008), §6.4,
+  Definition 6.13 and Proposition 6.14.
 -/
 
 public section

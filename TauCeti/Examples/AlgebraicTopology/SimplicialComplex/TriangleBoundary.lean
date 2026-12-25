@@ -13,9 +13,17 @@ import TauCeti.AlgebraicTopology.Sphere.Contractible
 /-!
 # The triangle and its boundary under simplicial collapse
 
-This checks the triangle case from GeometricTopology §11.5. The filled triangle is a cone
-and collapses to a vertex. Its boundary has no free pair, cannot collapse to a vertex, and
-has noncontractible realization by the standard simplex-boundary homeomorphism to the circle.
+The filled triangle is a cone and collapses to a vertex. Its boundary has no free pair,
+so it cannot collapse to a vertex. The standard homeomorphism identifies the geometric
+realization of the boundary with the circle, which is not contractible.
+
+## References
+
+* D. Kozlov, *Combinatorial Algebraic Topology*, Springer (2008), §6.4,
+  Definition 6.13 and Proposition 6.14, for simplicial collapse.
+* J. P. May, *A Concise Course in Algebraic Topology*, University of Chicago Press (1999),
+  Chapter 14, §§3–4, pp. 109–110, for the reduced homology of spheres and hence the
+  noncontractibility of the circle.
 -/
 
 open AbstractSimplicialComplex PreAbstractSimplicialComplex
