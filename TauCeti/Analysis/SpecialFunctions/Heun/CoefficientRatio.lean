@@ -6,31 +6,27 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Heun.LocalSolution
-import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.SpecificLimits.PoincarePerron
 
 /-!
 # The coefficient ratios and the radius of convergence of the local Heun function
 
-Divided by `j²`, the recurrence `Rⱼ cⱼ₊₁ = (Qⱼ + q) cⱼ - Pⱼ cⱼ₋₁` of the Maclaurin coefficients
-of `Hl(a, q; α, β, γ, δ; z) = ∑ cⱼ zʲ` has the characteristic equation `a t² - (1 + a) t + 1 = 0`
-in the limit `j → ∞`, with roots `1` and `1/a`. For `‖a‖ ≠ 1` these have distinct moduli, so when
-the series does not terminate the ratio `cⱼ₊₁ / cⱼ` tends to `1` or to `1/a`. Hence the radius of
-convergence is `1`, `‖a‖` or, when the series terminates, `∞`.
+Write `cⱼ = heunLocalCoeff a q α β γ δ j`. For `a ≠ 0` and `γ ∉ {0, −1, −2, …}`, these are the
+Maclaurin coefficients of `Hl(a, q; α, β, γ, δ; z)`. The defining recurrence uses `x / 0 = 0`
+for all parameters. In particular, for `a = 0` the series is the constant `1`.
 
-As in `TauCeti.Analysis.SpecialFunctions.Heun.LocalSolution`, the coefficients are defined for all
-parameters, with `x / 0 = 0` in the recurrence. The results need no condition on `γ`; for `a = 0`
-the series is the constant `1`.
+For `a ≠ 0`, the denominator `Rⱼ` is eventually nonzero, so for large `j` we have
+`Rⱼ cⱼ₊₁ = (Qⱼ + q) cⱼ - Pⱼ cⱼ₋₁`. Dividing by `j²` gives the limiting characteristic equation
+`a t² - (1 + a) t + 1 = 0` with roots `1` and `1/a`. For `‖a‖ ≠ 1` these have distinct moduli,
+so if the series does not terminate, `cⱼ₊₁ / cⱼ` tends to `1` or to `1/a`.
 
 ## Main results
 
-* `TauCeti.tendsto_heunP_div_heunR`: `Pⱼ / Rⱼ → 1/a`.
-* `TauCeti.tendsto_heunQ_add_div_heunR`: `(Qⱼ + q) / Rⱼ → 1 + 1/a`, for `a ≠ 0`.
 * `TauCeti.eventually_heunLocalCoeff_ne_zero`: for `‖a‖ ≠ 1`, a series that does not terminate has
   only finitely many vanishing coefficients.
 * `TauCeti.tendsto_heunLocalCoeff_succ_div`: the ratio `cⱼ₊₁ / cⱼ` then tends to `1` or to `1/a`.
-* `TauCeti.radius_heunLocalSeries_eq`: for `‖a‖ ≠ 1` the radius of convergence is `1`, `‖a‖`
-  or `∞`.
+* `TauCeti.radius_heunLocalSeries_eq_one_or_eq_nnnorm_or_eq_top`: for `‖a‖ ≠ 1` the radius
+  is `1`, `‖a‖` or `∞`.
 * `TauCeti.radius_heunLocalSeries`: the radius of convergence is `1` or at least `‖a‖`.
 
 ## References
@@ -53,41 +49,9 @@ namespace TauCeti
 
 variable {a q α β γ δ : ℂ}
 
-/-! ### The limits of the recurrence coefficients -/
-
-/-- `Pⱼ / Rⱼ → 1/a` as `j → ∞`; for `a = 0` both sides are `0`. -/
-theorem tendsto_heunP_div_heunR (a α β γ : ℂ) :
-    Tendsto (fun j : ℕ => heunP α β j / heunR a γ j) atTop (𝓝 a⁻¹) := by
-  have h₁ := tendsto_add_mul_div_add_mul_atTop_nhds (α - 1) 1 1 (one_ne_zero (α := ℂ))
-  have h₂ := tendsto_add_mul_div_add_mul_atTop_nhds (β - 1) γ 1 (one_ne_zero (α := ℂ))
-  have h := (h₁.mul h₂).const_mul a⁻¹
-  simp only [div_one, mul_one] at h
-  refine h.congr fun j => ?_
-  rw [heunP_def, heunR_def, div_mul_div_comm, ← div_eq_inv_mul, div_div]
-  congr 1 <;> ring
-
-/-- `(Qⱼ + q) / Rⱼ → 1 + 1/a` as `j → ∞`, for `a ≠ 0`. -/
-theorem tendsto_heunQ_add_div_heunR (ha : a ≠ 0) (q α β γ δ : ℂ) :
-    Tendsto (fun j : ℕ => (heunQ a α β γ δ j + q) / heunR a γ j) atTop (𝓝 (1 + a⁻¹)) := by
-  have h₁ := tendsto_add_mul_div_add_mul_atTop_nhds 0 1 1 (one_ne_zero (α := ℂ))
-  have h₂ := tendsto_add_mul_div_add_mul_atTop_nhds
-    ((γ - 1) * (1 + a) + a * δ + heunEps α β γ δ) γ (1 + a) (one_ne_zero (α := ℂ))
-  have h₃ := tendsto_add_mul_div_add_mul_atTop_nhds q 1 0 (one_ne_zero (α := ℂ))
-  have h₄ := tendsto_add_mul_div_add_mul_atTop_nhds 1 γ 0 (one_ne_zero (α := ℂ))
-  have h := ((h₁.mul h₂).add (h₃.mul h₄)).const_mul a⁻¹
-  have he : a⁻¹ * (1 / 1 * ((1 + a) / 1) + 0 / 1 * (0 / 1)) = 1 + a⁻¹ := by
-    field_simp
-    ring
-  rw [he] at h
-  refine h.congr fun j => ?_
-  rw [heunQ_def, heunR_def, div_mul_div_comm, div_mul_div_comm, ← add_div, ← div_eq_inv_mul,
-    div_div]
-  congr 1 <;> ring
-
 /-! ### The ratio of consecutive coefficients -/
 
-/-- The recurrence of the coefficients of `Hl` in the form to which the Poincaré–Perron theorem
-applies. -/
+/-- The defining recurrence of `heunLocalCoeff` in Poincaré–Perron form. -/
 private theorem heunLocalCoeff_difference_eq_zero (j : ℕ) :
     heunLocalCoeff a q α β γ δ (j + 2) +
       -((heunQ a α β γ δ (j + 1) + q) / heunR a γ (j + 1)) * heunLocalCoeff a q α β γ δ (j + 1) +
@@ -115,7 +79,7 @@ private theorem tendsto_heunP_div_heunR_succ :
   rw [one_mul]
   exact (tendsto_heunP_div_heunR a α β γ).comp (tendsto_add_atTop_nat 1)
 
-/-- For `‖a‖ ≠ 1`, if infinitely many Maclaurin coefficients of `Hl` are nonzero, then all but
+/-- For `‖a‖ ≠ 1`, if infinitely many terms of `heunLocalCoeff` are nonzero, then all but
 finitely many are. -/
 theorem eventually_heunLocalCoeff_ne_zero (ha : ‖a‖ ≠ 1)
     (h : ∃ᶠ j in atTop, heunLocalCoeff a q α β γ δ j ≠ 0) :
@@ -124,8 +88,8 @@ theorem eventually_heunLocalCoeff_ne_zero (ha : ‖a‖ ≠ 1)
     (tendsto_neg_heunQ_add_div_heunR (ne_zero_of_frequently h)) tendsto_heunP_div_heunR_succ
     (.of_forall heunLocalCoeff_difference_eq_zero) h
 
-/-- **The ratio of consecutive coefficients** of `Hl` (Ronveaux, Part A, (3.3.9)). For `‖a‖ ≠ 1`,
-if infinitely many Maclaurin coefficients `cⱼ` are nonzero, then `cⱼ₊₁ / cⱼ` tends to `1` or to
+/-- **The ratio of consecutive terms** of `heunLocalCoeff` (Ronveaux, Part A, (3.3.9)).
+For `‖a‖ ≠ 1`, if infinitely many coefficients `cⱼ` are nonzero, then `cⱼ₊₁ / cⱼ` tends to `1` or to
 `1/a`. -/
 theorem tendsto_heunLocalCoeff_succ_div (ha : ‖a‖ ≠ 1)
     (h : ∃ᶠ j in atTop, heunLocalCoeff a q α β γ δ j ≠ 0) :
@@ -139,8 +103,8 @@ theorem tendsto_heunLocalCoeff_succ_div (ha : ‖a‖ ≠ 1)
 
 /-! ### The radius of convergence -/
 
-/-- For `‖a‖ ≠ 1` the Maclaurin series of `Hl` has radius of convergence `1`, `‖a‖` or `∞`. -/
-theorem radius_heunLocalSeries_eq (ha : ‖a‖ ≠ 1) :
+/-- For `‖a‖ ≠ 1` the series defined by `heunLocalCoeff` has radius `1`, `‖a‖` or `∞`. -/
+theorem radius_heunLocalSeries_eq_one_or_eq_nnnorm_or_eq_top (ha : ‖a‖ ≠ 1) :
     (ofScalars ℂ (heunLocalCoeff a q α β γ δ)).radius = 1 ∨
       (ofScalars ℂ (heunLocalCoeff a q α β γ δ)).radius = ‖a‖₊ ∨
         (ofScalars ℂ (heunLocalCoeff a q α β γ δ)).radius = ⊤ := by
@@ -155,11 +119,10 @@ theorem radius_heunLocalSeries_eq (ha : ‖a‖ ≠ 1) :
         (by simpa only [norm_div, norm_inv, NNReal.coe_inv, coe_nnNorm] using h.norm)
   · refine .inr (.inr ?_)
     simp only [not_frequently, not_not] at h
-    obtain ⟨N, hN⟩ := eventually_atTop.1 h
-    exact radius_eq_top_of_forall_image_add_eq_zero _ N fun m =>
-      ofScalars_eq_zero_of_scalar_zero ℂ (hN _ (Nat.le_add_left _ _))
+    exact radius_eq_top_of_eventually_eq_zero _
+      (h.mono fun _ hn => ofScalars_eq_zero_of_scalar_zero ℂ hn)
 
-/-- **The radius of convergence** of the Maclaurin series of `Hl` is `1` or at least `‖a‖`
+/-- **The radius of convergence** of the series defined by `heunLocalCoeff` is `1` or at least `‖a‖`
 (Ronveaux, Part A, (3.3.9); Kristensson, Theorem 8.1). For `‖a‖ ≤ 1` the second alternative holds,
 by `TauCeti.le_radius_heunLocalSeries`. -/
 theorem radius_heunLocalSeries :
@@ -169,7 +132,7 @@ theorem radius_heunLocalSeries :
   · refine .inr ?_
     have h := le_radius_heunLocalSeries (a := a) (q := q) (α := α) (β := β) (γ := γ) (δ := δ)
     rwa [min_eq_right ha, ← coe_nnNorm, ENNReal.ofReal_coe_nnreal] at h
-  · rcases radius_heunLocalSeries_eq ha.ne' with h | h | h
+  · rcases radius_heunLocalSeries_eq_one_or_eq_nnnorm_or_eq_top ha.ne' with h | h | h
     · exact .inl h
     · exact .inr h.ge
     · exact .inr (h ▸ le_top)

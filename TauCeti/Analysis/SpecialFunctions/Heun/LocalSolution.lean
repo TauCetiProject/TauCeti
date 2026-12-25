@@ -196,69 +196,49 @@ theorem heunLocalCoeff_zero_left_succ (n : ℕ) : heunLocalCoeff 0 q α β γ δ
 
 /-! ### Convergence -/
 
-/-- `(u n + v)/Rₙ → 0`: for `a ≠ 0`, `Rₙ = a(n + 1)(n + γ)` grows like `n²`, and for `a = 0`
-every term is `x / 0 = 0`. -/
-private theorem tendsto_div_heunR (u v : ℂ) :
-    Tendsto (fun n : ℕ ↦ (u * n + v) / heunR a γ n) atTop (𝓝 0) := by
-  rcases eq_or_ne a 0 with rfl | ha
-  · simp [heunR]
-  have hw : Tendsto (fun n : ℕ ↦ ((n : ℂ))⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_nhds_zero_nat
-  have h := ((tendsto_const_nhds (x := u)).add ((tendsto_const_nhds (x := v)).mul hw)).mul hw
-    |>.div (((tendsto_const_nhds (x := a)).mul ((tendsto_const_nhds (x := (1 : ℂ))).add hw)).mul
-      ((tendsto_const_nhds (x := (1 : ℂ))).add ((tendsto_const_nhds (x := γ)).mul hw)))
-      (by simp [ha])
-  simp only [mul_zero, add_zero, zero_div] at h
-  refine h.congr' ?_
-  filter_upwards [eventually_ge_atTop 1] with n hn
-  have hn' : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  simp only [Pi.div_apply, heunR]
-  field_simp
+/-- `Pⱼ / Rⱼ → 1/a` as `j → ∞`; for `a = 0` both sides are `0`. -/
+theorem tendsto_heunP_div_heunR (a α β γ : ℂ) :
+    Tendsto (fun j : ℕ => heunP α β j / heunR a γ j) atTop (𝓝 a⁻¹) := by
+  have h₁ := tendsto_add_mul_div_add_mul_atTop_nhds (α - 1) 1 1 (one_ne_zero (α := ℂ))
+  have h₂ := tendsto_add_mul_div_add_mul_atTop_nhds (β - 1) γ 1 (one_ne_zero (α := ℂ))
+  have h := (h₁.mul h₂).const_mul a⁻¹
+  simp only [div_one, mul_one] at h
+  refine h.congr fun j => ?_
+  rw [heunP_def, heunR_def, div_mul_div_comm, ← div_eq_inv_mul, div_div]
+  congr 1 <;> ring
 
-/-- For `a ≠ 0`, `Rₙ₊₁ ≠ 0` for all large `n`. -/
-private theorem eventually_heunR_ne_zero (ha : a ≠ 0) :
-    ∀ᶠ n : ℕ in atTop, heunR a γ (n + 1) ≠ 0 := by
-  obtain ⟨N, hN⟩ := exists_nat_gt ‖γ‖
-  filter_upwards [eventually_ge_atTop N] with n hn
-  refine heunR_ne_zero ha fun h ↦ ?_
-  have : ‖γ‖ = (n + 1 : ℝ) := by rw [h, norm_neg, Complex.norm_natCast]; push_cast; ring
-  have : (N : ℝ) ≤ n := by exact_mod_cast hn
-  linarith
+/-- `(Qⱼ + q) / Rⱼ → 1 + 1/a` as `j → ∞`, for `a ≠ 0`. -/
+theorem tendsto_heunQ_add_div_heunR (ha : a ≠ 0) (q α β γ δ : ℂ) :
+    Tendsto (fun j : ℕ => (heunQ a α β γ δ j + q) / heunR a γ j) atTop (𝓝 (1 + a⁻¹)) := by
+  have h₁ := tendsto_add_mul_div_add_mul_atTop_nhds 0 1 1 (one_ne_zero (α := ℂ))
+  have h₂ := tendsto_add_mul_div_add_mul_atTop_nhds
+    ((γ - 1) * (1 + a) + a * δ + heunEps α β γ δ) γ (1 + a) (one_ne_zero (α := ℂ))
+  have h₃ := tendsto_add_mul_div_add_mul_atTop_nhds q 1 0 (one_ne_zero (α := ℂ))
+  have h₄ := tendsto_add_mul_div_add_mul_atTop_nhds 1 γ 0 (one_ne_zero (α := ℂ))
+  have h := ((h₁.mul h₂).add (h₃.mul h₄)).const_mul a⁻¹
+  have he : a⁻¹ * (1 / 1 * ((1 + a) / 1) + 0 / 1 * (0 / 1)) = 1 + a⁻¹ := by
+    field_simp
+    ring
+  rw [he] at h
+  refine h.congr fun j => ?_
+  rw [heunQ_def, heunR_def, div_mul_div_comm, div_mul_div_comm, ← add_div, ← div_eq_inv_mul,
+    div_div]
+  congr 1 <;> ring
 
 /-- In the recurrence `cₙ₊₂ = Aₙ cₙ₊₁ + Bₙ cₙ` of the coefficients of `Hl`,
 `Aₙ + Bₙ → 1` for `a ≠ 0`. -/
 private theorem tendsto_heun_ratio_sum (a q α β γ δ : ℂ) (ha : a ≠ 0) :
     Tendsto (fun n : ℕ ↦ (heunQ a α β γ δ (n + 1) + q) / heunR a γ (n + 1) +
       -heunP α β (n + 1) / heunR a γ (n + 1) - 1) atTop (𝓝 0) := by
-  -- The quadratic terms cancel in `Qⱼ + q - Pⱼ - Rⱼ`, leaving `u * j + v`, where
-  -- `u = aδ - 2a - δ + 2` and `v = -aγ - αβ + α + β + q - 1`.
-  have h := (tendsto_div_heunR (a := a) (γ := γ) (a * δ - 2 * a - δ + 2)
-    (-a * γ - α * β + α + β + q - 1)).comp (tendsto_add_atTop_nat 1)
-  refine h.congr' ?_
-  filter_upwards [eventually_heunR_ne_zero (γ := γ) ha] with n hn
-  simp only [Function.comp_apply]
-  rw [eq_comm, ← add_div, div_sub_one hn]
-  unfold heunR heunQ heunP heunEps
-  push_cast
-  ring_nf
+  have h := ((tendsto_heunQ_add_div_heunR ha q α β γ δ).add
+    (tendsto_heunP_div_heunR a α β γ).neg).sub_const 1
+  simpa [Function.comp_def, neg_div] using h.comp (tendsto_add_atTop_nat 1)
 
 /-- In the recurrence `cₙ₊₂ = Aₙ cₙ₊₁ + Bₙ cₙ` of the coefficients of `Hl`, `Bₙ → -1/a`. -/
 private theorem tendsto_neg_heunP_div_heunR_add_inv (a α β γ : ℂ) :
     Tendsto (fun n : ℕ ↦ -heunP α β (n + 1) / heunR a γ (n + 1) + 1 / a) atTop (𝓝 0) := by
-  rcases eq_or_ne a 0 with rfl | ha
-  · simp [heunR]
-  -- Dividing `-Pⱼ + Rⱼ / a` by `Rⱼ` gives `-Pⱼ / Rⱼ + 1 / a`.
-  -- Its numerator is `u * j + v`, where `u = -α - β + γ + 3` and
-  -- `v = -αβ + α + β + γ - 1`; the displayed coefficients use `a / a = 1`.
-  have h := (tendsto_div_heunR (a := a) (γ := γ) ((-a * α - a * β + a * γ + 3 * a) / a)
-    ((-a * α * β + a * α + a * β + a * γ - a) / a)).comp (tendsto_add_atTop_nat 1)
-  refine h.congr' ?_
-  filter_upwards [eventually_heunR_ne_zero (γ := γ) ha] with n hn
-  simp only [Function.comp_apply]
-  rw [eq_comm, div_add_div _ _ hn ha]
-  unfold heunR heunP at *
-  field_simp
-  push_cast
-  ring
+  have h := (tendsto_heunP_div_heunR a α β γ).neg.add_const a⁻¹
+  simpa [Function.comp_def, neg_div] using h.comp (tendsto_add_atTop_nat 1)
 
 /-- The majorant step for the recurrence `cₙ₊₂ = Aₙ cₙ₊₁ + Bₙ cₙ` of the coefficients of `Hl`,
 in which, for `a ≠ 0`, `Aₙ + Bₙ → 1` and `Bₙ → -1/a`: for every `r > 1 / min 1 ‖a‖` there is
