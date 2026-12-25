@@ -55,10 +55,9 @@ zeros or poles, and since `F` is the exact constant field of `F(W₁)`, `a` is a
   `differentialScalar_neg`, `differentialScalar_sub`, `differentialScalar_comp` and
   `differentialScalar_zsmul`: the differential scalar is additive, multiplicative under
   composition, and compatible with negation and integer scalar multiplication.
-* `WeierstrassCurve.Affine.differentialScalar_id`: the identity has differential scalar `1`.
-* `TauCeti.Isogeny.Hom.differentialScalar_eq_zero_iff`, `differentialScalar_injective` and
-  `differentialScalar_ne_zero_iff`: in characteristic zero the differential scalar vanishes
-  exactly at the zero morphism.
+* `TauCeti.Isogeny.Hom.differentialScalar_eq_zero_iff` and `differentialScalar_injective`: in
+  characteristic zero the differential scalar vanishes exactly at the zero morphism and is
+  injective.
 
 ## References
 
@@ -311,21 +310,8 @@ theorem differentialScalar_eq_zero_iff [CharZero F] (f : Hom W₁ W₂) :
     f.differentialScalar = 0 ↔ f = 0 :=
   (differentialScalar_injective (W₁ := W₁) (W₂ := W₂)).eq_iff' differentialScalar_zero
 
-/-- The differential scalar is nonzero exactly for nonzero morphisms in characteristic zero. -/
-theorem differentialScalar_ne_zero_iff [CharZero F] (f : Hom W₁ W₂) :
-    f.differentialScalar ≠ 0 ↔ f ≠ 0 :=
-  not_congr (differentialScalar_eq_zero_iff f)
-
 end Hom
 
 end DifferentialScalar
-
-/-- The identity morphism has differential scalar `1`. -/
-@[simp]
-theorem _root_.WeierstrassCurve.Affine.differentialScalar_id (W : WeierstrassCurve.Affine F)
-    [W.IsElliptic] : (Hom.id W).differentialScalar = 1 := by
-  symm
-  refine Hom.differentialScalar_eq_of_pullbackDifferential_eq_smul (c := 1) ?_
-  rw [Hom.pullbackDifferential_id, LinearMap.id_apply, one_smul]
 
 end TauCeti.Isogeny
