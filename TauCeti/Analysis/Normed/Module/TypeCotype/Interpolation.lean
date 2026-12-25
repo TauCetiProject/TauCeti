@@ -25,11 +25,11 @@ the bounds `τᵛ(p₀; s₀) ≤ M₀` and `τᵛ(p₁; s₁) ≤ M₁` give `�
 each length (`TauCeti.TypeCotype.typeAt_le_rpow_mul_rpow`) and uniformly
 (`TauCeti.TypeCotype.tau_le_rpow_mul_rpow`).
 
-In particular, on a complex normed space, the synthesis operator for a probability law supported in the
-closed unit ball has norm at most one from finite `ℓ¹` into `L∞`. Interpolating this with
-its `ℓ² → L²` bound gives an `ℓᵖ → Lᵖ'` bound of size `C ^ (2 / p')`, for `1 ≤ p ≤ 2`.
-Consequently this also bounds the type constant at every moment at most `p'`.
-Both endpoints are included, and completeness is not needed.
+In particular, on a complex normed space, the synthesis operator for a probability law
+supported in the closed unit ball has norm at most one from finite `ℓ¹` into `L∞`.
+Interpolating this with its `ℓ² → L²` bound gives an `ℓᵖ → Lᵖ'` bound of size
+`C ^ (2 / p')`, for `1 ≤ p ≤ 2`. Consequently this also bounds the type constant at every
+moment at most `p'`. Both endpoints are included, and completeness is not needed.
 
 The coefficient field may be real or complex, provided its action commutes with complex
 scalars. In particular the result applies to real signs on a complex normed space.
