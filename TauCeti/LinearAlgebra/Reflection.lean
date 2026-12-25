@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Hom.Instances
 public import Mathlib.LinearAlgebra.Determinant
+public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.Reflection
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 public import TauCeti.RingTheory.Polynomial.Chebyshev.Growth
@@ -19,6 +20,11 @@ import TauCeti.LinearAlgebra.Dual.Basis
 This file computes the determinant of Mathlib's `Module.reflection` on a finite free module, and
 records that a reflection negates the linear form defining it. Consequently a free module of
 positive `Module.finrank` has a linear automorphism of determinant `-1`.
+
+Pre-reflections are compatible with duality and with extension of scalars: the transpose of
+`y ↦ y - f y • x` is the pre-reflection of the dual module in `f` and evaluation at `x`
+(`Module.transpose_preReflection`), and its base change is the pre-reflection in `1 ⊗ x` and the
+base change of `f` (`Module.baseChange_preReflection`).
 
 The pre-reflection of an integral character along evaluation at a chosen point can be written
 using natural scalar multiples, as in `AddMonoidHom.preReflection_eval_of_nonneg` and
@@ -93,6 +99,21 @@ theorem apply_preReflection_of_eq_one (h : f x = 1) (y : M) :
 /-- A pre-reflection fixes vectors in the kernel of its defining linear form. -/
 theorem preReflection_apply_of_eq_zero {y : M} (h : f y = 0) : preReflection x f y = y := by
   rw [preReflection_apply, h, zero_smul, sub_zero]
+
+/-- The transpose of the pre-reflection `y ↦ y - f y • x` is the pre-reflection of the dual module
+in the form `f` and evaluation at `x`. -/
+theorem transpose_preReflection (x : M) (f : Dual R M) :
+    Dual.transpose (R := R) (preReflection x f) = preReflection f (Dual.eval R M x) := by
+  ext g y
+  simp [Dual.transpose_apply, preReflection_apply, mul_comm]
+
+open TensorProduct in
+/-- The base change of the pre-reflection `y ↦ y - f y • x` is the pre-reflection in `1 ⊗ x` and
+the base change of `f`. -/
+theorem baseChange_preReflection (A : Type*) [CommRing A] [Algebra R A] (x : M) (f : Dual R M) :
+    (preReflection x f).baseChange A = preReflection (1 ⊗ₜ[R] x) (f.baseChange A) := by
+  ext y
+  simp [preReflection_apply, tmul_sub, smul_tmul']
 
 section IntegralCharacters
 
