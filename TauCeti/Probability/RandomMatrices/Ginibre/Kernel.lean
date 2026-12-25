@@ -9,6 +9,7 @@ public import TauCeti.Probability.Determinantal.Count
 public import TauCeti.Probability.Determinantal.Kernel.Matrix
 public import Mathlib.LinearAlgebra.Vandermonde
 public import TauCeti.Probability.Distributions.Gamma.Cdf
+public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
 import Mathlib.Analysis.Complex.Isometry
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.ExpPartialSum
@@ -19,6 +20,8 @@ import TauCeti.MeasureTheory.Integral.PolarCoord
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Probability.Determinantal.PolynomialEnsemble
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.MixedMoments
+import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Product
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # The kernel of the complex Ginibre ensemble
@@ -81,6 +84,10 @@ order, is proved in `TauCeti.Probability.RandomMatrices.Ginibre.Eigenvalues`.
 * `TauCeti.Probability.det_ginibreKernel` and
   `TauCeti.Probability.determinantalDensity_ginibreFunction`: the kernel determinants and the
   eigenvalue density.
+* `TauCeti.Probability.determinantalEnsemble_ginibreFunction` and
+  `TauCeti.Probability.determinantalEnsemble_ginibreFunction_eq_withDensity_pi`: the density of the
+  determinantal ensemble with respect to Lebesgue measure and with respect to independent standard
+  complex Gaussian variables.
 * `TauCeti.Probability.integral_exp_neg_sum_norm_sq_mul_prod_norm_sub_sq`: the normalization
   `π ^ n ∏_{k=1}^{n} k!`.
 * `TauCeti.Probability.integral_pow_particleCount_determinantalEnsemble_ginibreFunction` and
@@ -487,6 +494,22 @@ theorem determinantalEnsemble_ginibreFunction (n : ℕ) :
           Real.exp (-∑ j, ‖z j‖ ^ 2) * ∏ i : Fin n, ∏ j ∈ Ioi i, ‖z j - z i‖ ^ 2) := by
   rw [determinantalEnsemble_def, ← volume_pi]
   simp_rw [determinantalDensity_ginibreFunction]
+
+/-- The determinantal ensemble of the Ginibre functions has density
+`(∏_{k=1}^{n} k!)⁻¹ |det (vandermonde z)|²` with respect to the law of `n` independent standard
+complex Gaussian variables. -/
+theorem determinantalEnsemble_ginibreFunction_eq_withDensity_pi (n : ℕ) :
+    determinantalEnsemble volume (fun k : Fin n ↦ ginibreFunction k) =
+      (Measure.pi fun _ : Fin n ↦ properComplexGaussianScalar).withDensity fun z ↦
+        ENNReal.ofReal ((∏ k ∈ range (n + 1), (k ! : ℝ))⁻¹ * ‖(vandermonde z).det‖ ^ 2) := by
+  rw [pi_properComplexGaussianScalar_eq_withDensity,
+    ← withDensity_mul _ (by fun_prop) (by fun_prop), determinantalEnsemble_ginibreFunction]
+  congr 1
+  ext z
+  rw [Pi.mul_apply, ← ENNReal.ofReal_mul (by positivity), det_vandermonde]
+  simp only [norm_prod, ← prod_pow, Fintype.card_fin]
+  congr 1
+  field_simp
 
 /-- The determinantal ensemble of the first `n` Ginibre functions is a probability measure. -/
 theorem isProbabilityMeasure_determinantalEnsemble_ginibreFunction (n : ℕ) :

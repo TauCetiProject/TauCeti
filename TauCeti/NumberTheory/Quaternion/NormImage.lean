@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Quaternion.Ramification.Basic
 import TauCeti.Algebra.Quaternion.Definite
 import TauCeti.NumberTheory.LocalField.Quaternion.NormImage
 import TauCeti.NumberTheory.QuadraticForm.Global.Isotropy
+import TauCeti.NumberTheory.Quaternion.Localization
 
 /-!
 # The image of the reduced norm of a quaternion algebra over a number field
@@ -111,34 +112,29 @@ theorem mem_range_units_map_normFormMonoidHom_iff_forall_pos_of_isRamifiedAtReal
     rintro rfl
     exact c.ne_zero (by simpa using hx.symm)
   let : Invertible (2 : F) := invertibleOfNonzero two_ne_zero
-  have hrep (x : ℍ[F,(a : F),(b : F)]) :=
-    (QuadraticMap.represents_iff (_root_.QuaternionAlgebra.normForm (a : F) 0 (b : F)) _).mpr
-      (Set.mem_range_self x)
   -- By the Hasse–Minkowski theorem it is enough to represent `c` at the finite and real places.
   rw [← QuadraticMap.represents_iff, _root_.QuadraticForm.represents_iff_locallyRepresentsScalar,
     _root_.QuadraticForm.locallyRepresentsScalar_iff]
   refine ⟨fun v ↦ ?_, fun w ↦ ?_⟩
-  · -- A nondegenerate form in four variables represents every unit of a local field.
-    let : Invertible (2 : v.adicCompletion F) := invertibleOfNonzero two_ne_zero
-    let : Finite (𝓞 F ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
-    rw [← v.unitAtFinitePlace_apply c, ← QuadraticMap.mem_unitValueSet]
-    refine _root_.QuadraticForm.mem_unitValueSet_of_four_le_finrank _
-      (_root_.QuadraticForm.Nondegenerate.atFinitePlace
-        ((_root_.QuaternionAlgebra.nondegenerate_normForm_iff _ _).mpr
-          ⟨a.isUnit.isRegular, b.isUnit.isRegular⟩) v) ?_ _
-    rw [Module.finrank_baseChange, _root_.QuaternionAlgebra.finrank_eq_four]
-  · -- At a real place the norm form represents `1`, and also a negative number if unramified.
-    obtain ⟨u, hu⟩ := (QuadraticMap.represents_iff _ _).mp ((hrep 1).atRealPlace w)
-    rw [_root_.QuaternionAlgebra.normForm_one, map_one] at hu
-    by_cases hw : IsRamifiedAtReal a b w
-    · refine ((QuadraticMap.represents_iff _ _).mpr ⟨u, hu⟩).of_isSquare_div one_ne_zero ?_
-      rw [div_one, Real.isSquare_iff]
-      exact (h w hw).le
-    · obtain ⟨x, hx⟩ := (embedding_of_isReal w.property).exists_map_normForm_neg_of_pos (c₂ := 0)
-        (not_isRamifiedAtReal_iff_pos_or_pos.mp hw)
-      obtain ⟨y, hy⟩ := (QuadraticMap.represents_iff _ _).mp ((hrep x).atRealPlace w)
-      exact _root_.QuadraticForm.represents_of_apply_pos_of_apply_neg _
-        (hu ▸ one_pos) (hy ▸ hx) _
+  · -- The localized form is the norm form over `F_v`, where every unit is a norm.
+    refine (equivalent_atFinitePlace_normForm (a : F) b v).symm.isRepresentedBy.represents ?_
+    rw [← v.unitAtFinitePlace_apply c, QuadraticMap.represents_iff]
+    refine (_root_.TauCeti.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff _ _ _).mp ?_
+    rw [_root_.Units.range_units_map_normFormMonoidHom_atFinitePlace_eq_top a b v]
+    exact Subgroup.mem_top _
+  · -- The localized form is the norm form over `ℝ`, where the image of the norm is known.
+    refine (equivalent_atRealPlace_normForm (a : F) b w).symm.isRepresentedBy.represents ?_
+    have hc : Units.map (embedding_of_isReal w.property).toMonoidHom c ∈
+        (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom
+          (embedding_of_isReal w.property (a : F)) 0
+          (embedding_of_isReal w.property (b : F)))).range := by
+      by_cases hw : IsRamifiedAtReal a b w
+      · rw [range_units_map_normFormMonoidHom_atRealPlace_eq_posSubgroup hw, Units.mem_posSubgroup]
+        exact h w hw
+      · rw [range_units_map_normFormMonoidHom_atRealPlace_eq_top hw]
+        exact Subgroup.mem_top _
+    rw [QuadraticMap.represents_iff]
+    exact (_root_.TauCeti.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff _ _ _).mp hc
 
 end TauCeti.QuaternionAlgebra
 
