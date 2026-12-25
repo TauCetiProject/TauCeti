@@ -17,8 +17,9 @@ import TauCeti.Analysis.Normed.Algebra.RealField
 # Iterated derivatives of a map and of its coordinates in a basis
 
 Let `b` be a finite basis of a normed space `G` over a normed field `𝕜` which is a normed
-`ℝ`-algebra, such as `ℝ` or `ℂ`, and `f : E → G` a map on a real normed space that is `C^i` at a point `x`. Since `f = ∑ₗ (b.coord l ∘ f) • b l`, the
-`i`-th derivative of `f` at `x` is bounded by those of its coordinates:
+`ℝ`-algebra, such as `ℝ` or `ℂ`, and `f : E → G` a map on a real normed space that is `C^i` at a
+point `x`. Since `f = ∑ₗ (b.coord l ∘ f) • b l`, the `i`-th derivative of `f` at `x` is bounded by
+those of its coordinates:
 `‖D^i f(x)‖ ≤ ∑ₗ ‖b l‖ ‖D^i (b.coord l ∘ f)(x)‖` (`Module.Basis.norm_iteratedFDeriv_le_sum`).
 The derivatives are taken over `ℝ`, so for a complex space `G` the coordinates are complex-valued
 functions of a real variable, as for the frame coefficients of a section of a complex vector bundle
