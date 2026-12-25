@@ -36,6 +36,11 @@ of dimension `N`, vacuously.
 * `TauCeti.IsHaarSpace.eq_zero_of_card_le`, `TauCeti.IsHaarSpace.exists_mem_forall_eq`: an element
   of a Haar space of dimension `N` vanishing on at least `N` points is zero, and on a space with
   `N` distinct points data on at most `N` points are interpolated.
+* `TauCeti.IsHaarSpace.lt_card_of_forall_sum_mul_eq_zero`: a nontrivial linear relation between
+  the values at finitely many points of all elements of a Haar space of dimension `N` involves more
+  than `N` points.
+* `TauCeti.exists_injective_of_le_finrank`: if `C(K, ℝ)` has a subspace of dimension at least `N`,
+  then `K` has `N` distinct points.
 * `TauCeti.isHaarSpace_polyRestrict`: on a set `s ⊆ ℝ` with at least `N` points (or infinite),
   the restrictions to `s` of the polynomials of degree less than `N` (`TauCeti.polyRestrict s N`)
   form a Haar space of dimension `N`. They interpolate uniquely on every `s`
@@ -182,10 +187,39 @@ theorem IsHaarSpace.exists_mem_forall_eq {V : Submodule ℝ C(K, ℝ)} {N : ℕ}
   refine ⟨v, hv, fun z hz ↦ ?_⟩
   simpa using hvy (e ⟨z, hst hz⟩)
 
+/-- On a space with `N` distinct points, let `V` be a Haar space of dimension `N`. A linear relation
+`∑ x ∈ s, a x * v x = 0`, valid for all `v ∈ V`, whose coefficients on `s` are not all zero involves
+more than `N` points. -/
+theorem IsHaarSpace.lt_card_of_forall_sum_mul_eq_zero {V : Submodule ℝ C(K, ℝ)} {N : ℕ}
+    (h : IsHaarSpace V N) {x : Fin N → K} (hx : Function.Injective x) {s : Finset K} {a : K → ℝ}
+    {z : K} (hz : z ∈ s) (haz : a z ≠ 0) (hsum : ∀ v ∈ V, ∑ x ∈ s, a x * v x = 0) :
+    N < s.card := by
+  classical
+  by_contra! hs
+  -- Test the relation on an element of `V` that is `1` at `z` and vanishes on the rest of `s`.
+  obtain ⟨v, hv, hvs⟩ := h.exists_mem_forall_eq hx hs fun x ↦ if x = z then 1 else 0
+  have h0 := hsum v hv
+  rw [Finset.sum_congr rfl fun x hx ↦ by rw [hvs x hx]] at h0
+  exact haz (by simpa [hz] using h0)
+
 /-- A Haar space of dimension `N` on a space with `N` distinct points is finite-dimensional. -/
 theorem IsHaarSpace.finiteDimensional {V : Submodule ℝ C(K, ℝ)} {N : ℕ} (h : IsHaarSpace V N)
     {x : Fin N → K} (hx : Function.Injective x) : FiniteDimensional ℝ V :=
   Module.Finite.equiv (LinearEquiv.ofBijective _ (isHaarSpace_iff_bijective.1 h x hx)).symm
+
+/-- If `C(K, ℝ)` has a subspace of dimension at least `N`, then `K` has `N` distinct points. -/
+theorem exists_injective_of_le_finrank {V : Submodule ℝ C(K, ℝ)} {N : ℕ}
+    (hdim : N ≤ finrank ℝ V) : ∃ x : Fin N → K, Function.Injective x := by
+  rcases finite_or_infinite K with hK | hK
+  · have := Fintype.ofFinite K
+    have hinj : Function.Injective (collocationMap V (id : K → K)) := fun v w hvw ↦
+      Subtype.ext (ContinuousMap.ext fun x ↦ by simpa using congrFun hvw x)
+    have hle := LinearMap.finrank_le_finrank_of_injective hinj
+    rw [finrank_fintype_fun_eq_card] at hle
+    obtain ⟨x⟩ := Function.Embedding.nonempty_of_card_le (α := Fin N) (β := K)
+      (by rw [Fintype.card_fin]; exact hdim.trans hle)
+    exact ⟨x, x.injective⟩
+  · exact ⟨_, (Fin.valEmbedding.trans (Infinite.natEmbedding K)).injective⟩
 
 end HaarSpace
 
