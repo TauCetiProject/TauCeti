@@ -186,6 +186,17 @@ theorem IsTableauRows.sortedGE_map_length {rows : List (List α)} (h : IsTableau
     (rows.map List.length).SortedGE :=
   (isChain_map_of_isChain List.length (fun _ _ habove => habove.length_le) h.isChain).sortedGE
 
+/-- Each row of a tableau weakly increases. Rows beyond the last one are read as empty. -/
+theorem IsTableauRows.sortedLE_getD {rows : List (List α)} (h : IsTableauRows rows) (i : ℕ) :
+    (rows.getD i []).SortedLE :=
+  getD_of_forall_mem sortedLE_nil h.sortedLE i
+
+/-- The first row of a tableau, read as empty if there is none, weakly increases. -/
+theorem IsTableauRows.sortedLE_headD {rows : List (List α)} (h : IsTableauRows rows) :
+    (rows.headD []).SortedLE := by
+  rw [headD_eq_getD]
+  exact h.sortedLE_getD 0
+
 /-- The row lengths of a tableau weakly decrease. Rows beyond the last one are read as empty. -/
 theorem IsTableauRows.length_getD_succ_le {rows : List (List α)} (h : IsTableauRows rows)
     (i : ℕ) : (rows.getD (i + 1) []).length ≤ (rows.getD i []).length := by
