@@ -42,6 +42,8 @@ has finite exponent and `φ : A ⟶ B` is an isogeny, then `Sha(A/K)` has finite
 * `AbelianVariety.sha_eq_ker_pi`: `Sha(A/K)` is the kernel of the map to the product of the local
   cohomology groups.
 * `AbelianVariety.uniqueShaTrivial`: the trivial abelian variety has `Sha = 0`.
+* `AbelianVariety.shaMap_finset_prod`: a finite product of homomorphisms, for the pointwise group
+  law, induces the sum of their maps on `Sha`.
 * `AbelianVariety.shaMap_mulBy`: `[n]` acts on `Sha(A/K)` as multiplication by `n`.
 * `AbelianVariety.ker_shaMap_le_torsionBy`: if `φ ≫ ψ = [n]`, the kernel of `φ_*` is killed by
   `n`; `AbelianVariety.ker_shaMap_le_torsionBy_deg`: it is killed by the degree of `φ`.
@@ -137,6 +139,15 @@ theorem shaMap_mul (φ ψ : A ⟶ B) : shaMap (φ * ψ) = shaMap φ + shaMap ψ 
 theorem shaMap_one : shaMap (1 : A ⟶ B) = 0 := by
   rw [shaMap, pointRepMap_one]
   exact ContinuousCohomology.tateShafarevichMap_zero _ _
+
+/-- **A finite product of homomorphisms induces the sum of their maps on `Sha`**, for the
+pointwise group law on homomorphisms. -/
+@[simp]
+theorem shaMap_finset_prod {J : Type*} (s : Finset J) (g : J → (A ⟶ B)) :
+    shaMap (∏ j ∈ s, g j) = ∑ j ∈ s, shaMap (g j) := by
+  induction s using Finset.cons_induction with
+  | empty => simp
+  | cons j s hj ih => rw [Finset.prod_cons, Finset.sum_cons, shaMap_mul, ih]
 
 /-- **The endomorphism `[n]` acts on `Sha(A/K)` as multiplication by `n`.** -/
 @[simp]
