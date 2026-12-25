@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Deriv
 import TauCeti.Algebra.Order.Field.DivOneAddSq
+import TauCeti.Analysis.Real.Sqrt.DecimalBounds
 
 /-!
 # Examples: the Lipschitz constant of a bilevel hypergradient
@@ -26,6 +27,9 @@ hyperparameter with constants `L'_fx`, `L'_fy`, `L'_gxy`, `L'_gyy`, and `‖∂�
 
   `L'_fx + L_fx ℓ + (L'_gxy + L_gxy ℓ) C_fy / μ + C_gxy (L'_gyy + L_gyy ℓ) C_fy / μ² +`
   `ℓ (L'_fy + L_fy ℓ)`.
+
+This general bound is background and is not proved in this file, which proves only the exact
+comparison of the two constants and the four examples below.
 
 Ghadimi and Wang (Lemma 2.2(c), (2.10)) print the constant `ghadimiWangConst`,
 `(L'_fy + C) C_gxy / μ + L_fx + C_fy (L'_gxy C_fy / μ + L'_gyy C_gxy / μ²)` with
@@ -67,10 +71,13 @@ namespace TauCeti.Examples.HypergradientLipschitz
 
 /-! ### The two constants -/
 
-/-- The Lipschitz constant of the hypergradient of a strongly convex bilevel problem,
+/-- The corrected form of Ghadimi and Wang's bound for the Lipschitz constant of the hypergradient
+of a strongly convex bilevel problem,
 `L'_fx + L_fx ℓ + (L'_gxy + L_gxy ℓ) C_fy / μ + C_gxy (L'_gyy + L_gyy ℓ) C_fy / μ² +
-ℓ (L'_fy + L_fy ℓ)` with `ℓ = C_gxy / μ`. The primed arguments are the Lipschitz constants in
-the hyperparameter, the unprimed ones those in the weight. -/
+ℓ (L'_fy + L_fy ℓ)` with `ℓ = C_gxy / μ`. It is an upper bound, not in general the best
+constant. The primed arguments are the Lipschitz constants of `∂_λ E`, `∂_w E`, `∂²_λw g` and
+`∂²_ww g` in the hyperparameter, the unprimed ones those in the weight; `Cgxy` bounds `‖∂²_λw g‖`,
+`Cfy` bounds `‖∂_w E‖`, and `μ` is the strong convexity modulus of `g` in the weight. -/
 noncomputable def hypergradientLipschitzConst
     (Lfx Lfy Lgxy Lgyy Lfx' Lfy' Lgxy' Lgyy' Cgxy Cfy μ : ℝ) : ℝ :=
   Lfx' + Lfx * (Cgxy / μ) + (Lgxy' + Lgxy * (Cgxy / μ)) * Cfy / μ +
@@ -235,8 +242,10 @@ theorem hasDerivAt_g_right (l v : ℝ) :
 
 /-- The mixed derivative is `∂²_λw g (λ, w) = −λ`: on `[0, 1]` its norm is at most
 `C_gxy = 1`, and it is `1`-Lipschitz in `λ`, so `L'_gxy = 1`. -/
-theorem hasDerivAt_g_right_left (l v : ℝ) :
-    HasDerivAt (fun l ↦ v - l ^ 2 / 2) (-l) l := by
+theorem hasDerivAt_deriv_g_right_left (l v : ℝ) :
+    HasDerivAt (fun l ↦ deriv (fun v ↦ g (l, v)) v) (-l) l := by
+  rw [show (fun l ↦ deriv (fun v ↦ g (l, v)) v) = fun l ↦ v - l ^ 2 / 2 from
+    funext fun l ↦ (hasDerivAt_g_right l v).deriv]
   convert ((hasDerivAt_pow 2 l).div_const 2).const_sub v using 1
   simp
 
@@ -414,13 +423,11 @@ theorem τ_def : τ = 3 / 8 + √2 / 4 := (rfl)
 /-- The formula of `w`. -/
 @[simp] theorem w_apply (l : ℝ) : w l = l / 2 := (rfl)
 
-private theorem one_add_sq_pos (u : ℝ) : 0 < 1 + u ^ 2 := by positivity
-
 /-- `h′` is the derivative of `h`. -/
 theorem hasDerivAt_h (u : ℝ) : HasDerivAt h (dh u) u := by
-  have h1 := ((hasDerivAt_pow 2 u).const_add 1).log (one_add_sq_pos u).ne'
+  have h1 := ((hasDerivAt_pow 2 u).const_add 1).log (by positivity)
   refine (((hasDerivAt_pow 2 u).div_const 2).add (h1.div_const 4)).congr_deriv ?_
-  have := one_add_sq_pos u
+  have : 0 < 1 + u ^ 2 := by positivity
   simp only [dh]
   field_simp
   ring
@@ -428,9 +435,9 @@ theorem hasDerivAt_h (u : ℝ) : HasDerivAt h (dh u) u := by
 /-- `h''` is the derivative of `h′`. -/
 theorem hasDerivAt_dh (u : ℝ) : HasDerivAt dh (d2h u) u := by
   have h1 := (hasDerivAt_id' u).div (((hasDerivAt_pow 2 u).const_add 1).const_mul 2)
-    (by have := one_add_sq_pos u; positivity)
+    (by positivity)
   refine ((hasDerivAt_id' u).add h1).congr_deriv ?_
-  have := one_add_sq_pos u
+  have : 0 < 1 + u ^ 2 := by positivity
   simp only [d2h]
   field_simp
   ring
@@ -439,9 +446,9 @@ theorem hasDerivAt_dh (u : ℝ) : HasDerivAt dh (d2h u) u := by
 theorem hasDerivAt_d2h (u : ℝ) : HasDerivAt d2h (d3h u) u := by
   have h1 := (((hasDerivAt_pow 2 u).const_sub 1).div
     ((((hasDerivAt_pow 2 u).const_add 1).pow 2).const_mul 2)
-    (by have := one_add_sq_pos u; simp only [Pi.pow_apply]; positivity)).const_add 1
+    (by simp only [Pi.pow_apply]; positivity)).const_add 1
   refine h1.congr_deriv ?_
-  have := one_add_sq_pos u
+  have : 0 < 1 + u ^ 2 := by positivity
   simp only [d3h, Pi.pow_apply]
   field_simp
   ring
@@ -486,7 +493,7 @@ private theorem eight_mul_le (u : ℝ) :
 
 /-- `|h'''| ≤ τ`. -/
 theorem abs_d3h_le (u : ℝ) : |d3h u| ≤ τ := by
-  have hp : 0 < (1 + u ^ 2) ^ 3 := by have := one_add_sq_pos u; positivity
+  have hp : 0 < (1 + u ^ 2) ^ 3 := by positivity
   have h1 := eight_mul_le u
   have h2 := eight_mul_le (-u)
   rw [abs_le, d3h, τ, le_div_iff₀ hp, div_le_iff₀ hp]
@@ -495,9 +502,7 @@ theorem abs_d3h_le (u : ℝ) : |d3h u| ≤ τ := by
 /-- The bound `τ` of `|h'''|` is attained at `√2 − 1`. -/
 theorem abs_d3h_sqrt_two_sub_one : |d3h (√2 - 1)| = τ := by
   have hs : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have h2 : (2 : ℝ) - √2 ≠ 0 := by
-    have : √2 < 2 := by rw [Real.sqrt_lt' (by norm_num)]; norm_num
-    linarith
+  have h2 : (2 : ℝ) - √2 ≠ 0 := by linarith [Real.sqrt_two_lt_three_halves]
   have : d3h (√2 - 1) = -τ := by
     have h1 : 1 + (√2 - 1) ^ 2 = 2 * (2 - √2) := by linear_combination hs
     rw [d3h, h1, τ, div_eq_iff (pow_ne_zero _ (mul_ne_zero two_ne_zero h2))]
@@ -588,19 +593,19 @@ theorem hasDerivAt_E_left (l v : ℝ) : HasDerivAt (fun l ↦ E (l, v)) l l := b
 `L'_fy = 0`. -/
 theorem hasDerivAt_E_right (l v : ℝ) :
     HasDerivAt (fun v ↦ E (l, v)) (v / (1 + v ^ 2)) v := by
-  refine (((((hasDerivAt_pow 2 v).const_add 1).log (one_add_sq_pos v).ne').div_const 2).add_const
+  refine (((((hasDerivAt_pow 2 v).const_add 1).log (by positivity)).div_const 2).add_const
     (l ^ 2 / 2)).congr_deriv ?_
-  have := one_add_sq_pos v
+  have : 0 < 1 + v ^ 2 := by positivity
   field_simp
   norm_num
   ring
 
-/-- `|∂_w E| ≤ 1/2 = C_fy`, by `TauCeti.abs_div_one_add_sq_le`. -/
+/-- `|∂_w E| ≤ 1/2 = C_fy`. -/
 theorem abs_deriv_E_right_le (l v : ℝ) : |deriv (fun v ↦ E (l, v)) v| ≤ 1 / 2 := by
   rw [(hasDerivAt_E_right l v).deriv]
   exact abs_div_one_add_sq_le v
 
-/-- `∂_w E` is `1`-Lipschitz in `w`, so `L_fy = 1`, by `TauCeti.abs_div_one_add_sq_sub_le`. -/
+/-- `∂_w E` is `1`-Lipschitz in `w`, so `L_fy = 1`. -/
 theorem abs_deriv_E_right_sub_le (l v v' : ℝ) :
     |deriv (fun v ↦ E (l, v)) v - deriv (fun v ↦ E (l, v)) v'| ≤ |v - v'| := by
   rw [(hasDerivAt_E_right l v).deriv, (hasDerivAt_E_right l v').deriv]
@@ -610,20 +615,10 @@ theorem abs_deriv_E_right_sub_le (l v v' : ℝ) :
 theorem hasDerivAt_E_w (l : ℝ) :
     HasDerivAt (fun l ↦ E (l, w l)) (l * (l ^ 2 + 5) / (l ^ 2 + 4)) l := by
   have hw := (hasDerivAt_pow 2 (l / 2)).comp l ((hasDerivAt_id' l).div_const 2)
-  refine ((((hw.const_add 1).log (one_add_sq_pos (l / 2)).ne').div_const 2).add
+  refine ((((hw.const_add 1).log (by positivity : 0 < 1 + (l / 2) ^ 2).ne').div_const 2).add
     ((hasDerivAt_pow 2 l).div_const 2)).congr_deriv ?_
   have : 0 < l ^ 2 + 4 := by positivity
   simp only [Function.comp_apply]
-  field_simp
-  ring
-
-/-- The derivative of the hypergradient, `F''(λ) = 1 + (4 − λ²)/(4 + λ²)²`. -/
-theorem hasDerivAt_deriv_E_w (l : ℝ) :
-    HasDerivAt (fun l ↦ l * (l ^ 2 + 5) / (l ^ 2 + 4)) (1 + (4 - l ^ 2) / (4 + l ^ 2) ^ 2) l := by
-  have h4 : 0 < l ^ 2 + 4 := by positivity
-  refine (((hasDerivAt_id' l).mul ((hasDerivAt_pow 2 l).add_const 5)).div
-    ((hasDerivAt_pow 2 l).add_const 4) h4.ne').congr_deriv ?_
-  simp only [Pi.mul_apply]
   field_simp
   ring
 
@@ -631,9 +626,21 @@ theorem hasDerivAt_deriv_E_w (l : ℝ) :
 theorem deriv_E_w : deriv (fun l ↦ E (l, w l)) = fun l ↦ l * (l ^ 2 + 5) / (l ^ 2 + 4) :=
   funext fun l ↦ (hasDerivAt_E_w l).deriv
 
+/-- The derivative of the hypergradient, `F''(λ) = 1 + (4 − λ²)/(4 + λ²)²`. -/
+theorem hasDerivAt_deriv_E_w (l : ℝ) :
+    HasDerivAt (deriv fun l ↦ E (l, w l)) (1 + (4 - l ^ 2) / (4 + l ^ 2) ^ 2) l := by
+  rw [deriv_E_w]
+  have h4 : 0 < l ^ 2 + 4 := by positivity
+  refine (((hasDerivAt_id' l).mul ((hasDerivAt_pow 2 l).add_const 5)).div
+    ((hasDerivAt_pow 2 l).add_const 4) h4.ne').congr_deriv ?_
+  simp only [Pi.mul_apply]
+  field_simp
+  ring
+
 /-- `|F''| ≤ 5/4`, since `F''(λ) = (1 + h''(λ/2))/2` and `h'' ≤ 3/2`. -/
 private theorem abs_deriv_deriv_E_w_le (l : ℝ) :
-    |1 + (4 - l ^ 2) / (4 + l ^ 2) ^ 2| ≤ 5 / 4 := by
+    |deriv (deriv fun l ↦ E (l, w l)) l| ≤ 5 / 4 := by
+  rw [(hasDerivAt_deriv_E_w l).deriv]
   have e : 1 + (4 - l ^ 2) / (4 + l ^ 2) ^ 2 = (1 + d2h (l / 2)) / 2 := by
     rw [d2h_apply]
     field_simp
@@ -645,23 +652,23 @@ private theorem abs_deriv_deriv_E_w_le (l : ℝ) :
 /-- The hypergradient is `5/4`-Lipschitz. -/
 theorem abs_deriv_sub_le (l l' : ℝ) :
     |deriv (fun l ↦ E (l, w l)) l - deriv (fun l ↦ E (l, w l)) l'| ≤ 5 / 4 * |l - l'| := by
-  simpa only [deriv_E_w, Real.norm_eq_abs] using
+  simpa only [Real.norm_eq_abs] using
     convex_univ.norm_image_sub_le_of_norm_hasDerivWithin_le
-      (fun x _ ↦ (hasDerivAt_deriv_E_w x).hasDerivWithinAt)
+      (fun x _ ↦ (hasDerivAt_deriv_E_w x).differentiableAt.hasDerivAt.hasDerivWithinAt)
       (fun x _ ↦ abs_deriv_deriv_E_w_le x) (mem_univ l') (mem_univ l)
 
 /-- `5/4` is the best Lipschitz constant of the hypergradient, since `F''(0) = 5/4`. -/
 theorem le_of_abs_deriv_sub_le {c : ℝ}
     (hc : ∀ l l', |deriv (fun l ↦ E (l, w l)) l - deriv (fun l ↦ E (l, w l)) l'| ≤ c * |l - l'|) :
     5 / 4 ≤ c := by
-  simp only [deriv_E_w] at hc
   have hc0 : 0 ≤ c := by
     have := hc 1 0
+    simp only [deriv_E_w] at this
     norm_num at this
     linarith
-  have hL : LipschitzWith (Real.toNNReal c) fun l : ℝ ↦ l * (l ^ 2 + 5) / (l ^ 2 + 4) :=
+  have hL : LipschitzWith (Real.toNNReal c) (deriv fun l ↦ E (l, w l)) :=
     LipschitzWith.of_dist_le_mul fun x y ↦ by
-      simpa [Real.dist_eq, Real.coe_toNNReal _ hc0] using hc x y
+      simpa only [Real.dist_eq, Real.coe_toNNReal _ hc0] using hc x y
   have := norm_deriv_le_of_lipschitz (x₀ := 0) hL
   rw [(hasDerivAt_deriv_E_w 0).deriv, Real.coe_toNNReal _ hc0] at this
   norm_num at this
@@ -679,10 +686,8 @@ theorem hypergradientLipschitzConst_eq :
 theorem hypergradientLipschitzConst_mem_Ioo :
     hypergradientLipschitzConst 0 1 (τ / 2) τ 1 0 (τ / 4) (τ / 2) (3 / 4) (1 / 2) (15 / 16) ∈
       Ioo (229 / 100) (23 / 10) := by
-  have h1 : (1.414 : ℝ) < √2 := by rw [Real.lt_sqrt (by norm_num)]; norm_num
-  have h2 : √2 < 1.415 := by rw [Real.sqrt_lt' (by norm_num)]; norm_num
   rw [hypergradientLipschitzConst_eq]
-  constructor <;> linarith
+  constructor <;> linarith [sqrt_two_gt_d6, sqrt_two_lt_d6]
 
 end VaryingHessian
 
