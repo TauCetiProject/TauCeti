@@ -175,10 +175,8 @@ theorem exists_partitioning_polynomials_finset [Nonempty σ] (S : Finset (σ →
       ∀ s, 2 ^ J * #{x ∈ S | x ∈ signClass f s} ≤ #S := by
   obtain ⟨f, hf0, hfD, hf⟩ := exists_partitioning_polynomials (∑ x ∈ S, Measure.dirac x) J
   refine ⟨f, hf0, hfD, fun s => ?_⟩
-  have key (A : Set (σ → ℝ)) : (∑ x ∈ S, Measure.dirac x) A = #{x ∈ S | x ∈ A} := by
-    simp [Measure.dirac_apply, Set.indicator_apply]
   have := hf s
-  simp only [key, Set.mem_univ, Finset.filter_true] at this
+  simp only [TauCeti.sum_dirac_apply_eq_card_filter, Set.mem_univ, Finset.filter_true] at this
   exact_mod_cast this
 
 /-- For `x > 0` and `J = ⌊n log₂ x⌋ ≥ 1`, `2^(J/n) ≤ x`. -/
