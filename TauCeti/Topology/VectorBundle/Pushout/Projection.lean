@@ -73,25 +73,27 @@ by the values of the Milnor idempotent of the changes of basis `P` and `Q`. It i
 `P(x) diag(1, 0) P(x)⁻¹` along `X` and `Q(y) diag(1, 0) Q(y)⁻¹` along `Y`. -/
 def clutchingProjection (z : ↥(pushout i j)) : (n ⊕ m → 𝕜) →L[𝕜] (n ⊕ m → 𝕜) :=
   mulVecCLM <| ((RingHom.milnorIdempotent _ _ h).map
-    (continuousMapPushoutRingEquiv i j 𝕜).symm).map fun f ↦ f z
+    (continuousMapPushoutRingEquiv i j 𝕜).symm).map (FunLike.evalRingHom C(↥(pushout i j), 𝕜) z)
 
 /-- The clutching projection is a continuous family of operators. -/
 theorem continuous_clutchingProjection : Continuous (clutchingProjection h) :=
   continuous_mulVecCLM.comp <| continuous_matrix fun k l ↦ by
-    simpa only [map_apply] using ContinuousMap.continuous _
+    simpa only [map_apply, FunLike.evalRingHom_apply] using ContinuousMap.continuous _
 
 /-- The clutching projection is idempotent at every point. -/
 theorem isIdempotentElem_clutchingProjection (z : ↥(pushout i j)) :
     IsIdempotentElem (clutchingProjection h z) := by
   rw [IsIdempotentElem, clutchingProjection, ContinuousLinearMap.mul_def, ← mulVecCLM_mul,
-    ← map_eval_mul, ← Matrix.map_mul, (RingHom.isIdempotentElem_milnorIdempotent h).eq]
+    ← Matrix.map_mul, ← Matrix.map_mul, (RingHom.isIdempotentElem_milnorIdempotent h).eq]
 
 /-- A matrix over the fibre product, read as a matrix of functions on the pushout and evaluated at
 the image of `x ∈ X`, is its first component evaluated at `x`. -/
 private theorem map_continuousMapPushoutRingEquiv_symm_map_eval_inl {k l : Type*}
     (M : Matrix k l ((restrictRingHom 𝕜 i).pullback (restrictRingHom 𝕜 j))) (x : X) :
-    (M.map (continuousMapPushoutRingEquiv i j 𝕜).symm).map (fun f ↦ f (pushout.inl i j x)) =
-      (M.map ((restrictRingHom 𝕜 i).pullbackFst (restrictRingHom 𝕜 j))).map fun f ↦ f x := by
+    (M.map (continuousMapPushoutRingEquiv i j 𝕜).symm).map
+        (FunLike.evalRingHom C(↥(pushout i j), 𝕜) (pushout.inl i j x)) =
+      (M.map ((restrictRingHom 𝕜 i).pullbackFst (restrictRingHom 𝕜 j))).map
+        (FunLike.evalRingHom C(X, 𝕜) x) := by
   ext
   simp [RingHom.pullbackFst]
 
@@ -99,8 +101,10 @@ private theorem map_continuousMapPushoutRingEquiv_symm_map_eval_inl {k l : Type*
 the image of `y ∈ Y`, is its second component evaluated at `y`. -/
 private theorem map_continuousMapPushoutRingEquiv_symm_map_eval_inr {k l : Type*}
     (M : Matrix k l ((restrictRingHom 𝕜 i).pullback (restrictRingHom 𝕜 j))) (y : Y) :
-    (M.map (continuousMapPushoutRingEquiv i j 𝕜).symm).map (fun f ↦ f (pushout.inr i j y)) =
-      (M.map ((restrictRingHom 𝕜 i).pullbackSnd (restrictRingHom 𝕜 j))).map fun f ↦ f y := by
+    (M.map (continuousMapPushoutRingEquiv i j 𝕜).symm).map
+        (FunLike.evalRingHom C(↥(pushout i j), 𝕜) (pushout.inr i j y)) =
+      (M.map ((restrictRingHom 𝕜 i).pullbackSnd (restrictRingHom 𝕜 j))).map
+        (FunLike.evalRingHom C(Y, 𝕜) y) := by
   ext
   simp [RingHom.pullbackSnd]
 
@@ -108,45 +112,50 @@ private theorem map_continuousMapPushoutRingEquiv_symm_map_eval_inr {k l : Type*
 @[simp]
 theorem clutchingProjection_inl (x : X) :
     clutchingProjection h (pushout.inl i j x) =
-      mulVecCLM (P.val.map (fun f ↦ f x) * fromBlocks 1 0 0 0 *
-        P⁻¹.val.map fun f ↦ f x) := by
+      mulVecCLM (P.val.map (FunLike.evalRingHom C(X, 𝕜) x) * fromBlocks 1 0 0 0 *
+        P⁻¹.val.map (FunLike.evalRingHom C(X, 𝕜) x)) := by
   rw [clutchingProjection, map_continuousMapPushoutRingEquiv_symm_map_eval_inl,
-    RingHom.milnorIdempotent_map_fst, map_eval_mul, map_eval_mul, fromBlocks_map]
+    RingHom.milnorIdempotent_map_fst, Matrix.map_mul, Matrix.map_mul, fromBlocks_map]
   simp
 
 /-- Along `Y`, the clutching projection is the conjugate `Q(y) diag(1, 0) Q(y)⁻¹`. -/
 @[simp]
 theorem clutchingProjection_inr (y : Y) :
     clutchingProjection h (pushout.inr i j y) =
-      mulVecCLM (Q.val.map (fun f ↦ f y) * fromBlocks 1 0 0 0 *
-        Q⁻¹.val.map fun f ↦ f y) := by
+      mulVecCLM (Q.val.map (FunLike.evalRingHom C(Y, 𝕜) y) * fromBlocks 1 0 0 0 *
+        Q⁻¹.val.map (FunLike.evalRingHom C(Y, 𝕜) y)) := by
   rw [clutchingProjection, map_continuousMapPushoutRingEquiv_symm_map_eval_inr,
-    RingHom.milnorIdempotent_map_snd, map_eval_mul, map_eval_mul, fromBlocks_map]
+    RingHom.milnorIdempotent_map_snd, Matrix.map_mul, Matrix.map_mul, fromBlocks_map]
   simp
 
 /-- An isomorphism of `𝕜ⁿ` onto the image of an operator that is a conjugate of `diag(1, 0)`. -/
 private def frameOfConj {Z : Type*} [TopologicalSpace Z] (A : GL (n ⊕ m) C(Z, 𝕜)) (z : Z)
     {p : (n ⊕ m → 𝕜) →L[𝕜] (n ⊕ m → 𝕜)}
-    (hp : p = mulVecCLM (A.val.map (fun f ↦ f z) * fromBlocks 1 0 0 0 *
-      A⁻¹.val.map fun f ↦ f z)) : (n → 𝕜) ≃L[𝕜] p.range :=
+    (hp : p = mulVecCLM (A.val.map (FunLike.evalRingHom C(Z, 𝕜) z) * fromBlocks 1 0 0 0 *
+      A⁻¹.val.map (FunLike.evalRingHom C(Z, 𝕜) z))) : (n → 𝕜) ≃L[𝕜] p.range :=
   (rangeConjEquiv (ContinuousMap.evalGL A z)).trans <| .ofEq _ _ <| by
-    have hA : (ContinuousMap.evalGL A z).val = A.val.map fun f ↦ f z := by ext; simp
-    have hA' : (ContinuousMap.evalGL A z)⁻¹.val = A⁻¹.val.map fun f ↦ f z := by ext; simp
+    have hA : (ContinuousMap.evalGL A z).val =
+        A.val.map (FunLike.evalRingHom C(Z, 𝕜) z) := by ext; simp
+    have hA' : (ContinuousMap.evalGL A z)⁻¹.val =
+        A⁻¹.val.map (FunLike.evalRingHom C(Z, 𝕜) z) := by ext; simp
     rw [hp, hA, hA']
 
 private theorem coe_frameOfConj {Z : Type*} [TopologicalSpace Z] (A : GL (n ⊕ m) C(Z, 𝕜)) (z : Z)
     {p : (n ⊕ m → 𝕜) →L[𝕜] (n ⊕ m → 𝕜)}
-    (hp : p = mulVecCLM (A.val.map (fun f ↦ f z) * fromBlocks 1 0 0 0 *
-      A⁻¹.val.map fun f ↦ f z)) (w : n → 𝕜) :
-    (frameOfConj A z hp w : n ⊕ m → 𝕜) = A.val.map (fun f ↦ f z) *ᵥ Sum.elim w 0 :=
+    (hp : p = mulVecCLM (A.val.map (FunLike.evalRingHom C(Z, 𝕜) z) * fromBlocks 1 0 0 0 *
+      A⁻¹.val.map (FunLike.evalRingHom C(Z, 𝕜) z))) (w : n → 𝕜) :
+    (frameOfConj A z hp w : n ⊕ m → 𝕜) =
+      A.val.map (FunLike.evalRingHom C(Z, 𝕜) z) *ᵥ Sum.elim w 0 :=
   -- `ContinuousLinearEquiv.ofEq` does not change the underlying vector.
   (coe_rangeConjEquiv_apply _ w).trans (congrArg (· *ᵥ _) (by ext; simp))
 
 omit [DecidableEq n] [DecidableEq m] in
 private theorem continuous_map_mulVec_elim {Z : Type*} [TopologicalSpace Z]
     (A : Matrix (n ⊕ m) (n ⊕ m) C(Z, 𝕜)) :
-    Continuous fun q : Z × (n → 𝕜) ↦ A.map (fun f ↦ f q.1) *ᵥ Sum.elim q.2 0 :=
-  (continuous_matrix fun k l ↦ (A k l).continuous.comp continuous_fst).matrix_mulVec
+    Continuous fun q : Z × (n → 𝕜) ↦ A.map (FunLike.evalRingHom C(Z, 𝕜) q.1) *ᵥ Sum.elim q.2 0 :=
+  (continuous_matrix fun k l ↦ by
+    simp only [map_apply, FunLike.evalRingHom_apply]
+    fun_prop).matrix_mulVec
     (continuous_pi (Sum.rec (fun k ↦ (continuous_apply k).comp continuous_snd)
       fun _ ↦ continuous_const))
 
@@ -167,25 +176,27 @@ def clutchingProjectionFrames :
     refine (isEmbedding_totalSpace_range (n → 𝕜) (clutchingProjection h)).injective
       (Prod.ext congr($(pushout.condition (f := i) (g := j)) s) ?_)
     -- The transition of `P` and `Q` at the point `s`.
-    have hs : P.val.map (fun f ↦ f (i s)) = Q.val.map (fun f ↦ f (j s)) *
-        fromBlocks (u.val.map fun f ↦ f s) 0 0 (v.val.map fun f ↦ f s) := by
-      have := congrArg (fun A ↦ A.val.map fun f ↦ f s) h
-      simp only [Units.val_mul, coe_fromBlocksGL, map_eval_mul, fromBlocks_map] at this
-      simpa [Matrix.map_map, Function.comp_def] using this
+    have hs : P.val.map (FunLike.evalRingHom C(X, 𝕜) (i s)) =
+        Q.val.map (FunLike.evalRingHom C(Y, 𝕜) (j s)) *
+          fromBlocks (u.val.map (FunLike.evalRingHom C(S, 𝕜) s)) 0 0
+            (v.val.map (FunLike.evalRingHom C(S, 𝕜) s)) := by
+      have := congrArg (fun A ↦ A.val.map (FunLike.evalRingHom C(S, 𝕜) s)) h
+      simp only [Units.val_mul, coe_fromBlocksGL, Matrix.map_mul, fromBlocks_map] at this
+      convert this using 2 <;> ext <;> simp
     simp [coe_frameOfConj, hs, ← mulVec_mulVec, fromBlocks_mulVec]
 
 /-- Along `X`, the frame of the image of the clutching projection sends `w` to `P(x) (w, 0)`. -/
 @[simp]
 theorem coe_clutchingProjectionFrames_inl_apply (x : X) (w : n → 𝕜) :
     ((clutchingProjectionFrames h).inl x w : n ⊕ m → 𝕜) =
-      P.val.map (fun f ↦ f x) *ᵥ Sum.elim w 0 :=
+      P.val.map (FunLike.evalRingHom C(X, 𝕜) x) *ᵥ Sum.elim w 0 :=
   coe_frameOfConj P x (clutchingProjection_inl h x) w
 
 /-- Along `Y`, the frame of the image of the clutching projection sends `w` to `Q(y) (w, 0)`. -/
 @[simp]
 theorem coe_clutchingProjectionFrames_inr_apply (y : Y) (w : n → 𝕜) :
     ((clutchingProjectionFrames h).inr y w : n ⊕ m → 𝕜) =
-      Q.val.map (fun f ↦ f y) *ᵥ Sum.elim w 0 :=
+      Q.val.map (FunLike.evalRingHom C(Y, 𝕜) y) *ᵥ Sum.elim w 0 :=
   coe_frameOfConj Q y (clutchingProjection_inr h y) w
 
 /-- The images of the clutching projection have constant rank `n`. -/

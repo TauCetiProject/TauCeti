@@ -68,11 +68,11 @@ variable {X Y S : CompHaus.{v₁}} {i : S ⟶ X} {j : S ⟶ Y}
 `u(s)` carries the first vector at `i s` to the second at `j s`, for every `s ∈ S`. -/
 theorem mem_patchedSubgroup_restrictRingHom_iff {p : (n → C(X, 𝕜)) × (n → C(Y, 𝕜))} :
     p ∈ (restrictRingHom 𝕜 i).patchedSubgroup (restrictRingHom 𝕜 j) u ↔
-      ∀ s, (u : Matrix n n C(S, 𝕜)).map (fun f ↦ f s) *ᵥ (fun k ↦ p.1 k (i s)) =
+      ∀ s, (u : Matrix n n C(S, 𝕜)).map (FunLike.evalRingHom C(S, 𝕜) s) *ᵥ (fun k ↦ p.1 k (i s)) =
         fun k ↦ p.2 k (j s) := by
   simp only [RingHom.mem_patchedSubgroup, funext_iff, ContinuousMap.ext_iff, mulVec, dotProduct,
     FunLike.coe_sum, Finset.sum_apply, mul_apply, Function.comp_apply,
-    restrictRingHom_apply_apply, map_apply]
+    restrictRingHom_apply_apply, map_apply, FunLike.evalRingHom_apply]
   exact forall_comm
 
 namespace ClutchingFrames

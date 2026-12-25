@@ -120,7 +120,7 @@ structure ClutchingFrames (u : GL n C(S, 𝕜)) (E : ↥(pushout i j) → Type v
   mk_inl_eq_mk_inr (s : S) (v : n → 𝕜) :
     TotalSpace.mk' (n → 𝕜) (pushout.inl i j (i s)) (inl (i s) v) =
       TotalSpace.mk' (n → 𝕜) (pushout.inr i j (j s))
-        (inr (j s) ((u : Matrix n n C(S, 𝕜)).map (fun f ↦ f s) *ᵥ v))
+        (inr (j s) ((u : Matrix n n C(S, 𝕜)).map (FunLike.evalRingHom C(S, 𝕜) s) *ᵥ v))
 
 namespace ClutchingFrames
 
@@ -136,7 +136,7 @@ when their coordinates correspond under `u(s)`. -/
 theorem mk_inl_eq_mk_inr_iff (s : S) (v w : n → 𝕜) :
     TotalSpace.mk' (n → 𝕜) (pushout.inl i j (i s)) (a.inl (i s) v) =
         TotalSpace.mk' (n → 𝕜) (pushout.inr i j (j s)) (a.inr (j s) w) ↔
-      (u : Matrix n n C(S, 𝕜)).map (fun f ↦ f s) *ᵥ v = w := by
+      (u : Matrix n n C(S, 𝕜)).map (FunLike.evalRingHom C(S, 𝕜) s) *ᵥ v = w := by
   rw [a.mk_inl_eq_mk_inr, TotalSpace.mk_inj, (a.inr (j s)).injective.eq_iff]
 
 /-- The map from the disjoint union of the trivial bundles `X × 𝕜ⁿ` and `Y × 𝕜ⁿ` to the total space

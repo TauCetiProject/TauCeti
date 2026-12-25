@@ -291,6 +291,13 @@ theorem restrictRingHom_apply_apply (f : S ⟶ X) (g : C(X, A)) (s : S) :
     restrictRingHom A f g s = g (f s) :=
   (rfl)
 
+/-- `CompHaus.restrictRingHom A f` is precomposition with `f`. Rewriting with this lemma turns
+surjectivity of the restriction into the statement of `CompHaus.surjective_comp_of_injective`. -/
+theorem coe_restrictRingHom (f : S ⟶ X) :
+    ⇑(restrictRingHom A f) = fun g : C(X, A) ↦
+      g.comp (ConcreteCategory.hom (C := CompHaus.{u}) f) :=
+  (rfl)
+
 variable {i j A} in
 /-- A pair of functions lies in the fibre product of the restrictions along `i` and `j` exactly when
 the two functions agree on `S`. -/

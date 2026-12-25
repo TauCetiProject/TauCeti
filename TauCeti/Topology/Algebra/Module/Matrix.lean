@@ -20,7 +20,6 @@ public import TauCeti.LinearAlgebra.Matrix.Module
 public import TauCeti.LinearAlgebra.Matrix.Triangular.Coordinates
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import Mathlib.Topology.Algebra.Ring.Real
-public import Mathlib.Topology.ContinuousMap.Algebra
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.Topology.Discrete
@@ -65,8 +64,6 @@ equivalence with the product of the two coordinate spaces.
 * `Matrix.mulVecCLM`: `Matrix.mulVec` as a continuous linear map `(ι → R) →L[R] (κ → R)`, with
   continuity in families over a normed field (`Matrix.continuous_mulVecCLM`,
   `Matrix.continuousOn_mulVecCLM`).
-* `Matrix.map_eval_mul`: evaluation of matrices of continuous functions at a point is
-  multiplicative.
 * `Matrix.rangeConjEquiv`: the first block of columns of an invertible matrix `A` identifies `Rⁿ`
   with the image of the projection `A diag(1, 0) A⁻¹`.
 * `Matrix.mulLeftCLM` and `Matrix.mulRightCLM`: left and right matrix multiplication on function
@@ -334,19 +331,6 @@ theorem continuousOn_mulVecCLM {X : Type*} [TopologicalSpace X] {s : Set X}
 end NormedField
 
 end MulVecCLM
-
-section Eval
-
-variable [NonUnitalNonAssocSemiring R] [TopologicalSpace R] [IsTopologicalSemiring R]
-  {Z l m n : Type*} [TopologicalSpace Z] [Fintype m]
-
-/-- Evaluation of matrices of continuous functions at a point is multiplicative. -/
-theorem map_eval_mul (A : Matrix l m C(Z, R)) (B : Matrix m n C(Z, R)) (z : Z) :
-    (A * B).map (fun f ↦ f z) = A.map (fun f ↦ f z) * B.map fun f ↦ f z := by
-  ext
-  simp [Matrix.mul_apply]
-
-end Eval
 
 section RangeConj
 
