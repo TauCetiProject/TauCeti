@@ -13,7 +13,8 @@ import Mathlib.Tactic.TypeStar
 # Proper evaluation of an ambient isotopy
 
 Evaluation factors through the total homeomorphism of the time cylinder followed by the
-projection along the compact unit interval.
+projection along the compact unit interval. Its properness lets one apply homotopy invariance
+of local degree and degree to the identity and final maps of an oriented manifold.
 
 ## Main result
 
