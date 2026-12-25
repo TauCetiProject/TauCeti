@@ -57,7 +57,7 @@ private theorem sum_polynomialCrossingWord_apply_of_eq [LinearOrder I]
 
 /-- The coefficient of a permutation outside the Bruhat interval of the Demazure product
 vanishes in the reduced-word expansion of a crossing word. -/
-theorem crossingPolynomialFamilyEquiv_symm_psi_prod_eq_zero
+theorem crossingPolynomialFamilyEquiv_symm_psi_prod_eq_zero_of_not_bruhatLE
     (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
     (hω : ∀ w, (permCoxeterSystem n).IsReduced (ω w))
     (hprod : ∀ w, (permCoxeterSystem n).wordProd (ω w) = w)
@@ -84,12 +84,38 @@ def bruhatFiltration (w : Equiv.Perm (Fin n)) : Submodule k (QuiverHeckeAlgebra 
       (permCoxeterSystem n).BruhatLE ((permCoxeterSystem n).demazureProd τ) w ∧
         (τ.map psi).prod * polynomialFamilyMap P n f = z}
 
+private theorem bruhatFiltration_le_iff {w : Equiv.Perm (Fin n)}
+    {N : Submodule k (QuiverHeckeAlgebra P n)} :
+    bruhatFiltration P w ≤ N ↔
+      ∀ (τ : List (Fin (n - 1))) (f : (Fin n → I) → MvPolynomial (Fin n) k),
+        (permCoxeterSystem n).BruhatLE ((permCoxeterSystem n).demazureProd τ) w →
+          (τ.map psi).prod * polynomialFamilyMap P n f ∈ N := by
+  rw [bruhatFiltration, Submodule.span_le]
+  constructor
+  · exact fun h τ f hτ ↦ h ⟨τ, f, hτ, rfl⟩
+  · rintro h _ ⟨τ, f, hτ, rfl⟩
+    exact h τ f hτ
+
 theorem psi_prod_mul_polynomialFamilyMap_mem_bruhatFiltration
     (τ : List (Fin (n - 1))) (f : (Fin n → I) → MvPolynomial (Fin n) k)
     {w : Equiv.Perm (Fin n)}
     (hw : (permCoxeterSystem n).BruhatLE ((permCoxeterSystem n).demazureProd τ) w) :
     (τ.map psi).prod * polynomialFamilyMap P n f ∈ bruhatFiltration P w :=
   Submodule.subset_span ⟨τ, f, hw, rfl⟩
+
+/-- Every polynomial family lies in every piece of the Bruhat filtration. -/
+theorem polynomialFamilyMap_mem_bruhatFiltration
+    (f : (Fin n → I) → MvPolynomial (Fin n) k) (w : Equiv.Perm (Fin n)) :
+    polynomialFamilyMap P n f ∈ bruhatFiltration P w := by
+  simpa using psi_prod_mul_polynomialFamilyMap_mem_bruhatFiltration P [] f
+    (show (permCoxeterSystem n).BruhatLE ((permCoxeterSystem n).demazureProd []) w by
+      rw [(permCoxeterSystem n).demazureProd_nil]
+      exact (permCoxeterSystem n).one_bruhatLE w)
+
+/-- The unit lies in every piece of the Bruhat filtration. -/
+theorem one_mem_bruhatFiltration (w : Equiv.Perm (Fin n)) :
+    1 ∈ bruhatFiltration P w := by
+  simpa only [map_one] using polynomialFamilyMap_mem_bruhatFiltration P 1 w
 
 theorem bruhatFiltration_mono {u w : Equiv.Perm (Fin n)}
     (h : (permCoxeterSystem n).BruhatLE u w) :
@@ -111,7 +137,7 @@ theorem mem_bruhatFiltration_iff
     induction hx using Submodule.span_induction with
     | mem _ h =>
       obtain ⟨τ, f, hτ, rfl⟩ := h
-      simp [crossingPolynomialFamilyEquiv_symm_psi_prod_eq_zero P ω hω hprod τ
+      simp [crossingPolynomialFamilyEquiv_symm_psi_prod_eq_zero_of_not_bruhatLE P ω hω hprod τ
         (fun h ↦ hv (h.trans hτ))]
     | zero => simp
     | add _ _ _ _ ha hb => simp [ha, hb]
@@ -129,6 +155,28 @@ theorem mem_bruhatFiltration_iff
       rwa [(permCoxeterSystem n).demazureProd_eq_wordProd_of_isReduced (hω v), hprod]
     · simp [hx v hv]
 
+/-- The identity piece of the Bruhat filtration is the image of the polynomial families. -/
+theorem bruhatFiltration_one :
+    bruhatFiltration P (1 : Equiv.Perm (Fin n)) = (polynomialFamilyMap P n).range.toSubmodule := by
+  let cs := permCoxeterSystem n
+  let E := crossingPolynomialFamilyEquiv P cs.reducedWord cs.isReduced_reducedWord
+    cs.wordProd_reducedWord
+  apply le_antisymm
+  · intro x hx
+    have hz := (mem_bruhatFiltration_iff P cs.reducedWord cs.isReduced_reducedWord
+      cs.wordProd_reducedWord).mp hx
+    refine ⟨E.symm x 1, ?_⟩
+    calc
+      polynomialFamilyMap P n (E.symm x 1) = E (E.symm x) := by
+        rw [crossingPolynomialFamilyEquiv_apply, Finset.sum_eq_single 1]
+        · simp [cs.reducedWord_one]
+        · intro v _ hv
+          rw [hz v (fun h ↦ hv (cs.bruhatLE_one_iff.mp h)), map_zero, mul_zero]
+        · simp
+      _ = x := E.apply_symm_apply x
+  · rintro _ ⟨f, rfl⟩
+    exact polynomialFamilyMap_mem_bruhatFiltration P f 1
+
 /-- The Bruhat filtration is exhaustive at the reversing permutation. -/
 @[simp]
 theorem bruhatFiltration_revPerm : bruhatFiltration P (@Fin.revPerm n) = ⊤ := by
@@ -143,32 +191,13 @@ private theorem psi_prod_mul_mem_bruhatFiltration
     (τ.map psi).prod * x ∈
       bruhatFiltration P ((permCoxeterSystem n).demazureMul
         ((permCoxeterSystem n).demazureProd τ) w) := by
-  refine (show bruhatFiltration P w ≤ (bruhatFiltration P
-    ((permCoxeterSystem n).demazureMul ((permCoxeterSystem n).demazureProd τ) w)).comap
-      (LinearMap.mulLeft k (τ.map psi).prod) from ?_) hx
-  conv_lhs => rw [bruhatFiltration]
-  rw [Submodule.span_le]
-  rintro _ ⟨σ, f, hσ, rfl⟩
-  rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.mulLeft_apply, ← mul_assoc,
-    ← List.prod_append, ← List.map_append]
+  rw [← LinearMap.mulLeft_apply k, ← Submodule.mem_comap]
+  refine (bruhatFiltration_le_iff P).mpr (fun σ f hσ ↦ ?_) hx
+  rw [Submodule.mem_comap, LinearMap.mulLeft_apply, ← mul_assoc, ← List.prod_append,
+    ← List.map_append]
   exact psi_prod_mul_polynomialFamilyMap_mem_bruhatFiltration P _ _ (by
     rw [(permCoxeterSystem n).demazureProd_append]
     exact (permCoxeterSystem n).demazureMul_mono ((permCoxeterSystem n).bruhatLE_refl _) hσ)
-
-private theorem polynomialFamilyMap_mul_psi_eq
-    (r : Fin (n - 1)) (f : (Fin n → I) → MvPolynomial (Fin n) k) :
-    ∃ g h, polynomialFamilyMap P n f * psi r =
-      psi r * polynomialFamilyMap P n g + polynomialFamilyMap P n h := by
-  let s := Equiv.swap (strand r) (strandSucc r)
-  let g : (Fin n → I) → MvPolynomial (Fin n) k := fun i ↦ rename s (f (i ∘ s))
-  have hss : (s : Fin n → Fin n) ∘ s = id := by
-    funext i
-    simp [s]
-  have hswap (i : Fin n → I) : rename s (g (i ∘ s)) = f i := by
-    simp only [g, rename_rename, Function.comp_assoc, hss, Function.comp_id, rename_id_apply]
-  have hg := psi_mul_polynomialFamilyMap (P := P) r g
-  simp only [s, hswap] at hg
-  exact ⟨g, _, (eq_sub_iff_add_eq.mp hg).symm⟩
 
 private theorem polynomialFamilyMap_mul_psi_prod_mul_polynomialFamilyMap_mem
     (f : (Fin n → I) → MvPolynomial (Fin n) k) (τ : List (Fin (n - 1)))
@@ -178,29 +207,26 @@ private theorem polynomialFamilyMap_mul_psi_prod_mul_polynomialFamilyMap_mem
   induction τ generalizing f with
   | nil =>
     simp only [List.map_nil, List.prod_nil, one_mul, ← map_mul]
-    simpa using psi_prod_mul_polynomialFamilyMap_mem_bruhatFiltration P [] (f * g)
-      ((permCoxeterSystem n).bruhatLE_refl _)
+    exact polynomialFamilyMap_mem_bruhatFiltration P (f * g) _
   | cons r τ ih =>
-    obtain ⟨a, b, hab⟩ := polynomialFamilyMap_mul_psi_eq P r f
     simp only [List.map_cons, List.prod_cons, mul_assoc]
-    rw [← mul_assoc (polynomialFamilyMap P n f), hab, add_mul, mul_assoc]
+    rw [← mul_assoc (polynomialFamilyMap P n f), polynomialFamilyMap_mul_psi, add_mul, mul_assoc]
     refine add_mem ?_ (bruhatFiltration_mono P
-      ((permCoxeterSystem n).bruhatLE_demazureProd_cons r τ) (ih b))
+      ((permCoxeterSystem n).bruhatLE_demazureProd_cons r τ) (ih _))
     have h := (permCoxeterSystem n).demazureProd_append [r] τ
     rw [List.singleton_append] at h
     rw [h]
     simpa only [List.map_singleton, List.prod_singleton] using
-      psi_prod_mul_mem_bruhatFiltration P [r] (ih a)
+      psi_prod_mul_mem_bruhatFiltration P [r] (ih _)
 
-private theorem polynomialFamilyMap_mul_mem_bruhatFiltration
+/-- Left multiplication by a polynomial family preserves each Bruhat filtration piece. -/
+theorem polynomialFamilyMap_mul_mem_bruhatFiltration
     (f : (Fin n → I) → MvPolynomial (Fin n) k) {w : Equiv.Perm (Fin n)}
     {x : QuiverHeckeAlgebra P n} (hx : x ∈ bruhatFiltration P w) :
     polynomialFamilyMap P n f * x ∈ bruhatFiltration P w := by
-  refine (show bruhatFiltration P w ≤ (bruhatFiltration P w).comap
-    (LinearMap.mulLeft k (polynomialFamilyMap P n f)) from ?_) hx
-  conv_lhs => rw [bruhatFiltration]
-  rw [Submodule.span_le]
-  rintro _ ⟨τ, g, hτ, rfl⟩
+  rw [← LinearMap.mulLeft_apply k, ← Submodule.mem_comap]
+  refine (bruhatFiltration_le_iff P).mpr (fun τ g hτ ↦ ?_) hx
+  rw [Submodule.mem_comap, LinearMap.mulLeft_apply]
   exact bruhatFiltration_mono P hτ
     (polynomialFamilyMap_mul_psi_prod_mul_polynomialFamilyMap_mem P f τ g)
 
@@ -209,14 +235,19 @@ theorem bruhatFiltration_mul_le (u v : Equiv.Perm (Fin n)) :
     bruhatFiltration P u * bruhatFiltration P v ≤
       bruhatFiltration P ((permCoxeterSystem n).demazureMul u v) := by
   refine Submodule.mul_le.mpr fun x hx y hy ↦ ?_
-  refine (show bruhatFiltration P u ≤ (bruhatFiltration P
-    ((permCoxeterSystem n).demazureMul u v)).comap (LinearMap.mulRight k y) from ?_) hx
-  conv_lhs => rw [bruhatFiltration]
-  rw [Submodule.span_le]
-  rintro _ ⟨τ, f, hτ, rfl⟩
-  rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.mulRight_apply, mul_assoc]
+  rw [← LinearMap.mulRight_apply k, ← Submodule.mem_comap]
+  refine (bruhatFiltration_le_iff P).mpr (fun τ f hτ ↦ ?_) hx
+  rw [Submodule.mem_comap, LinearMap.mulRight_apply, mul_assoc]
   exact bruhatFiltration_mono P ((permCoxeterSystem n).demazureMul_mono hτ
     ((permCoxeterSystem n).bruhatLE_refl v))
     (psi_prod_mul_mem_bruhatFiltration P τ (polynomialFamilyMap_mul_mem_bruhatFiltration P f hy))
+
+/-- Right multiplication by a polynomial family preserves each Bruhat filtration piece. -/
+theorem mul_polynomialFamilyMap_mem_bruhatFiltration
+    (f : (Fin n → I) → MvPolynomial (Fin n) k) {w : Equiv.Perm (Fin n)}
+    {x : QuiverHeckeAlgebra P n} (hx : x ∈ bruhatFiltration P w) :
+    x * polynomialFamilyMap P n f ∈ bruhatFiltration P w := by
+  simpa using bruhatFiltration_mul_le P w 1 (Submodule.mul_mem_mul hx
+    (polynomialFamilyMap_mem_bruhatFiltration P f 1))
 
 end TauCeti.KLR.QuiverHeckeAlgebra
