@@ -22,8 +22,8 @@ numerical semigroup `⟨a, b⟩`. For `a, b ≥ 2` the curve has a cusp at the o
 By Sylvester's theorem the conductor of `⟨a, b⟩` is `(a - 1) (b - 1)`. So the conductor of
 `R[X ^ a, X ^ b]` in `R[X]` is the ideal `c = (X ^ ((a - 1) (b - 1)))`, and `R[X ^ a, X ^ b]` is the
 fibre product of `R[X]` and `R[X ^ a, X ^ b] / c` over `R[X] / c`. The two quotients are finite over
-`R`, and are extensions of `R` by nilpotent ideals
-(`Polynomial.isNilpotent_map_ker_constantCoeff`).
+`R`. For `a, b ≥ 2` they are extensions of `R` by nilpotent ideals
+(`Polynomial.isNilpotent_map_ker_constantCoeff`); otherwise `c = (1)`, and both are zero.
 
 For `(a, b) = (2, 3)`, where `R[X ^ 2, X ^ 3] / c = R`, see also `TauCeti.cuspSquare`.
 

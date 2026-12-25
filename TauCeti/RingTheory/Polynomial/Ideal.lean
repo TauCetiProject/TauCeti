@@ -30,6 +30,10 @@ No field or Noetherian hypothesis is needed.
 Multiplication by `c X - 1` on `B[X]` is injective, since its constant coefficient is a unit
 (`Polynomial.mulLeft_C_mul_X_sub_one_injective`).
 
+For a ring homomorphism `f : A →+* R[X]`, the elements of `A` whose image has no constant term form
+an ideal that becomes nilpotent modulo the preimage of `(X ^ n)`
+(`Polynomial.isNilpotent_map_ker_constantCoeff`).
+
 Finally, `Ideal.exists_poly_isRoot_mk_of_pow_four_dvd_cubic` bounds the residues modulo a nonzero
 nonunit `ϖ` of the solutions of a cubic congruence modulo `ϖ ^ 4` of the form
 `(ϖ t)³ + a₂ (ϖ t)² + a₄ (ϖ t) + a₆` by the roots of a nonzero polynomial of degree at most `3`.
@@ -204,5 +208,23 @@ theorem mulLeft_C_mul_X_sub_one_injective (R : Type*) [CommRing R] {B : Type*} [
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   exact mem_nonZeroDivisors_iff_left.1 <| mem_nonZeroDivisors_of_coeff_mem 0 <| by
     simpa using (isUnit_one.neg : IsUnit (-1 : B)).mem_nonZeroDivisors
+
+/-- For a ring homomorphism `f : A →+* R[X]`, for instance the inclusion of a subring, the ideal
+of the elements of `A` whose image has no constant term becomes nilpotent modulo `(X ^ n)`. -/
+theorem isNilpotent_map_ker_constantCoeff {R A : Type*} [Semiring R] [CommRing A]
+    (f : A →+* R[X]) (n : ℕ) :
+    IsNilpotent ((RingHom.ker (constantCoeff.comp f)).map
+      (Ideal.Quotient.mk ((Ideal.span {(X : R[X]) ^ n}).comap f))) := by
+  refine ⟨n, ?_⟩
+  rw [← Ideal.map_pow, Ideal.zero_eq_bot, Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker]
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ, Ideal.mul_le]
+    intro r hr s hs
+    obtain ⟨p, hp⟩ := Ideal.mem_span_singleton'.mp (Ideal.mem_comap.mp (ih hr))
+    obtain ⟨q, hq⟩ := X_dvd_iff.mpr (show (f s).coeff 0 = 0 by simpa [RingHom.mem_ker] using hs)
+    refine Ideal.mem_comap.mpr (Ideal.mem_span_singleton'.mpr ⟨p * q, ?_⟩)
+    rw [map_mul, ← hp, hq, X_mul, ← mul_assoc, X_pow_mul_assoc, pow_succ, ← mul_assoc]
 
 end Polynomial

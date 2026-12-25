@@ -8,8 +8,8 @@ module
 public import TauCeti.NumberTheory.NumericalSemigroup.Basic
 public import TauCeti.RingTheory.Conductor
 public import TauCeti.RingTheory.Ideal.Quotient.Pullback
+import TauCeti.Algebra.MonoidAlgebra.Adjoin
 import TauCeti.Algebra.MonoidAlgebra.Supported
-import Mathlib.RingTheory.Polynomial.Ideal
 
 /-!
 # The algebra of a numerical semigroup and its conductor square
@@ -30,10 +30,11 @@ conductor of `R[S]` in `R[X]`, the largest ideal of `R[X]` contained in `R[S]`, 
 ```
 
 is a pullback square, where `(X ^ c)` is an ideal of both rings. Both quotients are finite over
-`R` (for the right one see Mathlib's `Polynomial.Monic.finite_quotient`), and both are extensions
-of `R` by a nilpotent ideal, the classes of the polynomials without constant term. An invariant of
-rings that satisfies excision and does not change under nilpotent extensions therefore takes the
-same value on `R[S]` and on `R[X]`.
+`R` (for the right one see Mathlib's `Polynomial.Monic.finite_quotient`). If `S ≠ ℕ`, that is, if
+`c ≠ 0`, both are extensions of `R` by a nilpotent ideal, the classes of the polynomials without
+constant term (`Polynomial.isNilpotent_map_ker_constantCoeff`). For `S = ℕ` both quotients are zero
+and `R[S] = R[X]`. An invariant of rings that satisfies excision and does not change under nilpotent
+extensions therefore takes the same value on `R[S]` and on `R[X]`.
 
 ## Main definitions
 
@@ -48,8 +49,6 @@ same value on `R[S]` and on `R[X]`.
 * `Polynomial.isPullback_semigroupSubalgebra`: the conductor square is a pullback square.
 * `Polynomial.finite_semigroupSubalgebra_quotient`: the quotients of `R[S]` by `(X ^ n)` are finite
   over `R`.
-* `Polynomial.isNilpotent_map_ker_constantCoeff`: in the quotient of a subring of `R[X]` by
-  `(X ^ n)`, the ideal of polynomials without constant term is nilpotent.
 
 ## References
 
@@ -144,16 +143,12 @@ monomials `X ^ n` with `n ∈ s`. -/
 theorem semigroupSubalgebra_closure (s : Set ℕ) :
     semigroupSubalgebra R (AddSubmonoid.closure s) =
       Algebra.adjoin R ((fun n : ℕ ↦ (X : R[X]) ^ n) '' s) := by
-  refine le_antisymm (Subalgebra.toSubmodule.le_iff_le.mp ?_) (Algebra.adjoin_le ?_)
-  · rw [toSubmodule_semigroupSubalgebra, Submodule.span_le]
-    rintro _ ⟨n, hn, rfl⟩
-    rw [SetLike.mem_coe, Subalgebra.mem_toSubmodule]
-    induction hn using AddSubmonoid.closure_induction with
-    | mem n hn => exact Algebra.subset_adjoin ⟨n, hn, rfl⟩
-    | zero => simp
-    | add m n _ _ hm hn => simpa only [pow_add] using mul_mem hm hn
-  · rintro _ ⟨n, hn, rfl⟩
-    exact X_pow_mem_semigroupSubalgebra (AddSubmonoid.subset_closure hn)
+  have hX : (fun n : ℕ ↦ (X : R[X]) ^ n) = AddMonoidAlgebra.of' R ℕ := by
+    ext1 n
+    rw [X_pow_eq_monomial, AddMonoidAlgebra.of'_apply, single_eq_monomial]
+  refine Subalgebra.toSubmodule_injective ?_
+  rw [toSubmodule_semigroupSubalgebra_eq_supported, hX,
+    AddMonoidAlgebra.toSubmodule_adjoin_image_of']
 
 variable (R) in
 /-- For the zero submonoid only the constant polynomials remain. -/
@@ -185,16 +180,6 @@ theorem conductor_toSubring_semigroupSubalgebra {S : AddSubmonoid ℕ}
     rwa [coeff_mul_X_pow', ite_eq_left (Nat.sub_le _ _), Nat.sub_sub_self (by omega)] at h
   · exact X_pow_dvd_iff.mp (Ideal.mem_span_singleton.mp hp) n
       (hS.lt_numericalConductor_of_notMem hn)
-
-/-- For a ring homomorphism `f : A →+* R[X]`, for instance the inclusion of a subring, the ideal
-of the elements of `A` whose image has no constant term becomes nilpotent modulo `(X ^ n)`. -/
-theorem isNilpotent_map_ker_constantCoeff {A : Type*} [CommRing A] (f : A →+* R[X]) (n : ℕ) :
-    IsNilpotent ((RingHom.ker (constantCoeff.comp f)).map
-      (Ideal.Quotient.mk ((Ideal.span {(X : R[X]) ^ n}).comap f))) := by
-  refine ⟨n, ?_⟩
-  rw [← RingHom.comap_ker, ker_constantCoeff, ← Ideal.map_pow, Ideal.zero_eq_bot,
-    Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker, ← Ideal.span_singleton_pow]
-  exact Ideal.le_comap_pow f n
 
 /-- The quotient of `R[S]` by `(X ^ n) ∩ R[S]` is finite over `R`: it is spanned by the `X ^ i`
 with `i ∈ S` and `i < n`. -/
