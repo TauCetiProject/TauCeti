@@ -26,6 +26,8 @@ first-order term.
   `ι(Ad g u) - (a + ℏ) Res Φ(dlog g, Ad g u)`
   (`TauCeti.CurrentAlgebra.loopLevelDeformationAut_toLevelDeformation_ι_ofProd`), and it fixes `ℏ`.
   So the Maurer–Cartan term of the action involves the deformed central value `a + ℏ`.
+  A continuous algebra endomorphism with these values is the action of `g`
+  (`TauCeti.CurrentAlgebra.eq_loopLevelDeformationAut`).
 * **Order estimate.** For every `N` there is `M` such that `g` carries `J_M + ℏʳ U(ĝ)` into
   `J_N + ℏʳ U(ĝ)` for all `r` at once
   (`TauCeti.CurrentAlgebra.exists_forall_loopUniversalEnvelopingAut_mem_sup_span_pow`). Hence `g`
@@ -179,10 +181,30 @@ theorem continuous_loopLevelDeformationAut (g : loopFormStabilizer R H Φ) :
     Continuous (loopLevelDeformationAut hΦ hΦs a g) :=
   continuous_levelDeformationAutHom _ _ _ _ g
 
+/-- The inverse of the action of `g` on the deformation is the action of `g⁻¹`. -/
+theorem loopLevelDeformationAut_symm (g : loopFormStabilizer R H Φ) :
+    (loopLevelDeformationAut hΦ hΦs a g).symm = loopLevelDeformationAut hΦ hΦs a g⁻¹ := by
+  rw [map_inv, AlgEquiv.aut_inv]
+
 /-- The inverse of the action of a loop on the deformation is continuous. -/
 theorem continuous_loopLevelDeformationAut_symm (g : loopFormStabilizer R H Φ) :
     Continuous (loopLevelDeformationAut hΦ hΦs a g).symm :=
   continuous_levelDeformationAutHom_symm _ _ _ _ g
+
+/-- **Uniqueness of the action.** A continuous algebra endomorphism of the deformation which fixes
+`ℏ` and sends the image of every current `u` to `ι(Ad g u) - (a + ℏ) Res Φ(dlog g, Ad g u)` is the
+action of `g`. -/
+theorem eq_loopLevelDeformationAut {g : loopFormStabilizer R H Φ}
+    {φ : LevelDeformation Φ hΦ hΦs a →ₐ[R] LevelDeformation Φ hΦ hΦs a} (hφ : Continuous φ)
+    (hℏ : φ (levelParameter Φ hΦ hΦs a) = levelParameter Φ hΦ hΦs a)
+    (h : ∀ u : currentAlgebra R 𝔤, φ (toLevelDeformation Φ hΦ hΦs a (ιE (ofProd c (u, 0)))) =
+      toLevelDeformation Φ hΦ hΦs a (ιE (ofProd c (loopAdjoint R H g u, 0))) -
+        residueProductPairing R 𝔤 Φ (loopLogDeriv R H g) (loopAdjoint R H g u) •
+          (algebraMap R _ a + levelParameter Φ hΦ hΦs a)) :
+    φ = (loopLevelDeformationAut hΦ hΦs a g : _ →ₐ[R] _) :=
+  eq_levelDeformationAutHom hφ hℏ fun u ↦ by
+    rw [h, ← loopLevelDeformationAut_toLevelDeformation_ι_ofProd,
+      loopLevelDeformationAut_toLevelDeformation]
 
 /-- A loop `g` does not move `x` modulo `ℏ` exactly when it fixes the specialization of `x` in
 `Û_a`. Over a field this is the condition for the divided change of `x` under `g` to be defined. -/
