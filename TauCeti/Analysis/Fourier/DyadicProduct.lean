@@ -1,0 +1,88 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Fourier.FourierTransform
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import Mathlib.NumberTheory.Multiplicity
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+
+/-!
+# Dyadic products of the Fourier character
+
+Doubling the argument squares the Fourier character `𝐞 t = e^{2πit}`, so the products of
+`1 + e^{-2πiξ/2ᵏ}` over the dyadic scales `1 ≤ k ≤ J` telescope. This is the complex form of
+Viète's product for the sine, and it bounds the averages `(1 + e^{-2πiξ/2ᵏ}) / 2`, whose product
+is `O(1 / |ξ|)`.
+
+## Main results
+
+* `Real.prod_one_add_fourierChar_mul_one_sub`: the telescoping identity
+  `(∏_{1 ≤ k ≤ J} (1 + e^{-2πiξ/2ᵏ})) · (1 - e^{-2πiξ/2ᴶ}) = 1 - e^{-2πiξ}`.
+* `Real.norm_prod_one_add_fourierChar_div_two_mul_le`: the product of the averages
+  `(1 + e^{-2πiξ/2ᵏ}) / 2` over `1 ≤ k ≤ J` is at most `1 / |2ξ|` when `|2ξ| ≤ 2ᴶ`.
+-/
+
+public section
+
+open Finset
+open scoped FourierTransform Real
+
+namespace Real
+
+/-- The telescoping identity
+`(∏_{1 ≤ k ≤ J} (1 + e^{-2πiξ/2ᵏ})) · (1 - e^{-2πiξ/2ᴶ}) = 1 - e^{-2πiξ}`. -/
+theorem prod_one_add_fourierChar_mul_one_sub (J : ℕ) (ξ : ℝ) :
+    (∏ k ∈ range J, (1 + (𝐞 (-(ξ / 2 ^ (k + 1))) : ℂ))) * (1 - 𝐞 (-(ξ / 2 ^ J))) =
+      1 - 𝐞 (-ξ) := by
+  have hpow {i : ℕ} (hi : i ≤ J) :
+      (𝐞 (-(ξ / 2 ^ J)) : ℂ) ^ 2 ^ i = 𝐞 (-(ξ / 2 ^ (J - i))) := by
+    rw [← Circle.coe_pow, ← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, ← pow_sub_mul_pow 2 hi]
+    congr 2
+    push_cast
+    field_simp
+  have h := pow_two_pow_sub_pow_two_pow (x := (1 : ℂ)) (y := 𝐞 (-(ξ / 2 ^ J))) J
+  simp only [one_pow] at h
+  rw [hpow le_rfl, Nat.sub_self, pow_zero, div_one] at h
+  rw [h, ← prod_range_reflect]
+  congr 1
+  refine prod_congr rfl fun i hi ↦ ?_
+  have hi' := mem_range.1 hi
+  rw [hpow hi'.le, show J - 1 - i + 1 = J - i by omega]
+
+/-- The product `∏_{1 ≤ k ≤ J} (1 + e^{-2πiξ/2ᵏ}) / 2` is at most `1 / |2ξ|` in modulus when
+`|2ξ| ≤ 2ᴶ`. -/
+theorem norm_prod_one_add_fourierChar_div_two_mul_le {J : ℕ} {ξ : ℝ} (hJ : 2 * |ξ| ≤ 2 ^ J) :
+    ‖∏ k ∈ range J, (1 + (𝐞 (-(ξ / 2 ^ (k + 1))) : ℂ)) / 2‖ * (2 * |ξ|) ≤ 1 := by
+  have h2J : (0 : ℝ) < 2 ^ J := by positivity
+  have hexp (y : ℝ) : ‖1 - (𝐞 (-y) : ℂ)‖ = |2 * sin (π * y)| := by
+    rw [← abs_neg (2 * _), ← mul_neg, ← sin_neg, ← mul_neg,
+      ← Complex.norm_one_sub_exp_two_pi_mul_I_mul_ofReal, fourierChar_apply]
+    push_cast
+    ring_nf
+  have hy : |π * (ξ / 2 ^ J)| ≤ π / 2 := by
+    rw [abs_mul, abs_of_pos pi_pos, abs_div, abs_of_pos h2J, div_eq_mul_inv π]
+    gcongr
+    rw [div_le_iff₀ h2J]
+    linarith
+  have hlow : 4 * |ξ| / 2 ^ J ≤ ‖1 - (𝐞 (-(ξ / 2 ^ J)) : ℂ)‖ := by
+    rw [hexp, abs_mul, abs_two]
+    refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left (mul_abs_le_abs_sin hy) two_pos.le)
+    rw [abs_mul, abs_of_pos pi_pos, abs_div, abs_of_pos h2J]
+    field_simp
+    ring
+  have htel := congrArg (‖·‖) (prod_one_add_fourierChar_mul_one_sub J ξ)
+  have hup : ‖1 - (𝐞 (-ξ) : ℂ)‖ ≤ 2 := by
+    refine (norm_sub_le _ _).trans ?_
+    norm_num
+  rw [norm_mul] at htel
+  have hP := (mul_le_mul_of_nonneg_left hlow (norm_nonneg _)).trans (htel.trans_le hup)
+  rw [prod_div_distrib, prod_const, card_range, norm_div, norm_pow, Complex.norm_two,
+    div_mul_eq_mul_div, div_le_one h2J]
+  rw [← mul_div_assoc, div_le_iff₀ h2J] at hP
+  linarith
+
+end Real

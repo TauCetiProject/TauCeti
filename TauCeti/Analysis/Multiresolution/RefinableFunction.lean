@@ -9,23 +9,25 @@ public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
+import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Fourier.DyadicProduct
 import TauCeti.Analysis.Fourier.FinsetSum
 import TauCeti.Analysis.Fourier.FourierCharDeriv
 import TauCeti.Analysis.Fourier.IntegrableUniqueness
-import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Analysis.Normed.Ring.DilationProduct
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
 /-!
 # Refinable functions and their Fourier transforms
 
 A function `φ` on the line is refinable for a finite mask `(hₙ)` if `φ = ∑ₙ hₙ φ(2 · - n)` almost
-everywhere. Scaling functions of multiresolution analyses are refinable, and a refinable function
-is usually known only through its mask. This file reads off properties of `φ` from the symbol
-`m(ξ) = ½ ∑ₙ hₙ e^{-2πinξ}` of the mask.
+everywhere. Compactly supported scaling functions of orthonormal multiresolution analyses are
+refinable, and a refinable function is usually known only through its mask. This file reads off
+properties of `φ` from the symbol `m(ξ) = ½ ∑ₙ hₙ e^{-2πinξ}` of the mask.
 
 The Fourier transform turns the refinement equation into `φ̂(ξ) = m(ξ/2) φ̂(ξ/2)`. If the mask sums
 to `2`, then `m(0) = 1`, and iterating gives the product formula
@@ -35,8 +37,8 @@ integral.
 
 If the symbol has a zero of order `N` at `1/2`, that is, `m(ξ) = ((1 + e^{-2πiξ})/2)ᴺ L(ξ)`, the
 first factor contributes the decay `|ξ|^{-N}` to the product, by the telescoping identity
-`∏_{k ≤ J} (1 + e^{-2πiξ/2ᵏ}) (1 - e^{-2πiξ/2ᴶ}) = 1 - e^{-2πiξ}`. A bound `Bʳ` for the products
-`L(ξ) L(2ξ) ⋯ L(2ʳ⁻¹ξ)` limits the growth of the rest to `|ξ|^{log₂ B}`.
+`(∏_{1 ≤ k ≤ J} (1 + e^{-2πiξ/2ᵏ})) · (1 - e^{-2πiξ/2ᴶ}) = 1 - e^{-2πiξ}`. A bound `Bʳ` for the
+products `L(ξ) L(2ξ) ⋯ L(2ʳ⁻¹ξ)` limits the growth of the rest to `|ξ|^{log₂ B}`.
 
 ## Main definitions
 
@@ -110,11 +112,19 @@ theorem IsRefinable.add [DistribSMul 𝕜 E] (hφ : IsRefinable s h φ) (hψ : I
   filter_upwards [hφ, hψ] with x h₁ h₂
   simp only [Pi.add_apply, smul_add, sum_add_distrib, ← h₁, ← h₂]
 
+/-- The image of a refinable function under an additive map `f` that is semilinear along `σ` is
+refinable for the image of the mask under `σ`. -/
+theorem IsRefinable.map {𝕜' F : Type*} [AddCommMonoid F] [SMul 𝕜 E] [SMul 𝕜' F]
+    (hφ : IsRefinable s h φ) (f : E →+ F) (σ : 𝕜 → 𝕜') (hf : ∀ c x, f (c • x) = σ c • f x) :
+    IsRefinable s (fun n ↦ σ (h n)) fun x ↦ f (φ x) := by
+  filter_upwards [hφ] with x hx
+  rw [hx]
+  simp only [map_sum, hf]
+
 /-- Scalar multiples of refinable functions are refinable. -/
 theorem IsRefinable.const_smul {R : Type*} [SMul 𝕜 E] [DistribSMul R E] [SMulCommClass 𝕜 R E]
-    (hφ : IsRefinable s h φ) (c : R) : IsRefinable s h (c • φ) := by
-  filter_upwards [hφ] with x h₁
-  simp only [Pi.smul_apply, smul_comm (h _) c, ← smul_sum, ← h₁]
+    (hφ : IsRefinable s h φ) (c : R) : IsRefinable s h (c • φ) :=
+  hφ.map (DistribSMul.toAddMonoidHom E c) id fun a x ↦ (smul_comm a c x).symm
 
 /-- The indicator function of `[0, 1)`, with any constant value, is refinable for the Haar mask
 `h₀ = h₁ = 1`. -/
@@ -141,10 +151,8 @@ theorem IsRefinable.sub [AddCommGroup E] [DistribSMul 𝕜 E] (hφ : IsRefinable
 
 /-- A real refinable function is refinable as a complex function, for the same mask. -/
 theorem IsRefinable.ofReal {h : ℤ → ℝ} {φ : ℝ → ℝ} (hφ : IsRefinable s h φ) :
-    IsRefinable s (fun n ↦ (h n : ℂ)) fun x ↦ (φ x : ℂ) := by
-  filter_upwards [hφ] with x hx
-  rw [hx]
-  simp
+    IsRefinable s (fun n ↦ (h n : ℂ)) fun x ↦ (φ x : ℂ) :=
+  hφ.map Complex.ofRealHom.toAddMonoidHom Complex.ofReal (by simp)
 
 end IsRefinable
 
@@ -165,6 +173,24 @@ theorem refinementSymbol_def (s : Finset ℤ) (h : ℤ → ℂ) (ξ : ℝ) :
 theorem refinementSymbol_zero (s : Finset ℤ) (h : ℤ → ℂ) :
     refinementSymbol s h 0 = (∑ n ∈ s, h n) / 2 := by
   simp [refinementSymbol_def]
+
+/-- The symbol of a finite mask is continuous. -/
+@[fun_prop]
+theorem continuous_refinementSymbol (s : Finset ℤ) (h : ℤ → ℂ) :
+    Continuous (refinementSymbol s h) := by
+  simp only [funext (refinementSymbol_def s h)]
+  fun_prop
+
+/-- The symbol of a mask is `1`-periodic, since its frequencies are integers. -/
+theorem refinementSymbol_periodic (s : Finset ℤ) (h : ℤ → ℂ) :
+    Function.Periodic (refinementSymbol s h) 1 := by
+  intro ξ
+  have hn (n : ℤ) : 𝐞 (-(n * (ξ + 1))) = 𝐞 (-(n * ξ)) := by
+    have h₁ : 𝐞 (((-n : ℤ) : ℝ)) = 1 := by
+      rw [Real.fourierChar_apply', Circle.exp_two_pi_mul_int]
+    rw [show -(n * (ξ + 1)) = -(n * ξ) + ((-n : ℤ) : ℝ) by push_cast; ring,
+      AddChar.map_add_eq_mul, h₁, mul_one]
+  simp only [refinementSymbol_def, hn]
 
 /-- The symbol of a finite mask is Lipschitz, with constant `π ∑ₙ |n hₙ|`. -/
 theorem norm_refinementSymbol_sub_le (s : Finset ℤ) (h : ℤ → ℂ) (ξ η : ℝ) :
@@ -262,24 +288,21 @@ theorem IsRefinable.ae_eq_zero_of_integral_eq_zero (hφ : IsRefinable s h φ)
   obtain ⟨t, ht, hφt⟩ := hint.aestronglyMeasurable.isSeparable_ae_range
   refine ae_eq_zero_of_forall_dual_of_isSeparable 𝕜 ht (fun ℓ ↦ ?_) hφt
   let J := RCLike.map 𝕜 ℂ
-  have hJmul (a b : 𝕜) : J (a * b) = J a * J b := by
-    simp [J, Complex.ext_iff, RCLike.mul_re, RCLike.mul_im]
+  have hJ (a : 𝕜) : J a = toComplexStarAlgHom 𝕜 a :=
+    (congrFun (coe_toComplexStarAlgHom_eq_map 𝕜) a).symm
   have hℓ : Integrable fun x ↦ ℓ (φ x) := ℓ.integrable_comp hint
   have hg : Integrable fun x ↦ J (ℓ (φ x)) := J.integrable_comp hℓ
-  have hgref : IsRefinable s (fun n ↦ J (h n)) fun x ↦ J (ℓ (φ x)) := by
-    filter_upwards [hφ] with x hx
-    rw [hx]
-    simp only [map_sum, map_smul, smul_eq_mul, hJmul]
+  have hgref : IsRefinable s (fun n ↦ J (h n)) fun x ↦ J (ℓ (φ x)) :=
+    hφ.map ((J : 𝕜 →+ ℂ).comp (ℓ : E →+ 𝕜)) J fun c x ↦ by simp [hJ, -toComplexStarAlgHom_apply]
   have hgsum : ∑ n ∈ s, J (h n) = 2 := by
-    rw [← map_sum, hsum]
-    simp [J]
+    rw [← map_sum, hsum, hJ, map_ofNat]
   have hgzero : ∫ x, J (ℓ (φ x)) = 0 := by
     rw [J.integral_comp_comm hℓ, ℓ.integral_comp_comm hint, hzero, map_zero, map_zero]
   have hF : 𝓕 (fun x ↦ J (ℓ (φ x))) = 0 := by
     ext ξ
     rw [hgref.fourier_eq_tprod_smul_integral hgsum, hgzero, smul_zero, Pi.zero_apply]
   filter_upwards [hg.ae_eq_zero_of_fourier_eq_zero hF] with x hx
-  simpa [J, Complex.ext_iff, RCLike.ext_iff (K := 𝕜)] using hx
+  exact (map_eq_zero (toComplexStarAlgHom 𝕜)).1 ((hJ _).symm.trans hx)
 
 /-- **Uniqueness of refinable functions.** Integrable functions that are refinable for the same
 mask of sum `2` and have the same integral agree almost everywhere. -/
@@ -314,87 +337,23 @@ theorem ae_eq_indicator_Ico_of_integral_eq_one {φ : ℝ → ℝ}
 
 /-! ### Decay of the Fourier transform -/
 
-/-- The telescoping product `∏_{k ≤ J} (1 + e^{-2πiξ/2ᵏ}) (1 - e^{-2πiξ/2ᴶ}) = 1 - e^{-2πiξ}`. -/
-theorem prod_one_add_fourierChar_mul_one_sub (J : ℕ) (ξ : ℝ) :
-    (∏ k ∈ range J, (1 + (𝐞 (-(ξ / 2 ^ (k + 1))) : ℂ))) * (1 - 𝐞 (-(ξ / 2 ^ J))) =
-      1 - 𝐞 (-ξ) := by
-  induction J with
-  | zero => simp
-  | succ J ih =>
-    have hsq : (𝐞 (-(ξ / 2 ^ J)) : ℂ) = 𝐞 (-(ξ / 2 ^ (J + 1))) * 𝐞 (-(ξ / 2 ^ (J + 1))) := by
-      rw [← Circle.coe_mul, ← AddChar.map_add_eq_mul]
-      congr 2
-      rw [pow_succ]
-      ring
-    rw [prod_range_succ, ← ih, hsq]
-    ring
-
-/-- The product `∏_{k ≤ J} (1 + e^{-2πiξ/2ᵏ}) / 2` is at most `1 / |2ξ|` when `|2ξ| ≤ 2ᴶ`. -/
-private theorem norm_prod_one_add_fourierChar_div_two_mul_le {J : ℕ} {ξ : ℝ}
-    (hJ : 2 * |ξ| ≤ 2 ^ J) :
-    ‖∏ k ∈ range J, (1 + (𝐞 (-(ξ / 2 ^ (k + 1))) : ℂ)) / 2‖ * (2 * |ξ|) ≤ 1 := by
-  have h2J : (0 : ℝ) < 2 ^ J := by positivity
-  have hexp (y : ℝ) : ‖1 - (𝐞 (-y) : ℂ)‖ = |2 * Real.sin (π * y)| := by
-    rw [← abs_neg (2 * _), ← mul_neg, ← Real.sin_neg, ← mul_neg,
-      ← Complex.norm_one_sub_exp_two_pi_mul_I_mul_ofReal, Real.fourierChar_apply]
-    push_cast
-    ring_nf
-  have hy : |π * (ξ / 2 ^ J)| ≤ π / 2 := by
-    rw [abs_mul, abs_of_pos Real.pi_pos, abs_div, abs_of_pos h2J, div_eq_mul_inv π]
-    gcongr
-    rw [div_le_iff₀ h2J]
-    linarith
-  have hlow : 4 * |ξ| / 2 ^ J ≤ ‖1 - (𝐞 (-(ξ / 2 ^ J)) : ℂ)‖ := by
-    rw [hexp, abs_mul, abs_two]
-    refine le_trans (le_of_eq ?_)
-      (mul_le_mul_of_nonneg_left (Real.mul_abs_le_abs_sin hy) two_pos.le)
-    rw [abs_mul, abs_of_pos Real.pi_pos, abs_div, abs_of_pos h2J]
-    field_simp
-    ring
-  have htel := congrArg norm (prod_one_add_fourierChar_mul_one_sub J ξ)
-  have hup : ‖1 - (𝐞 (-ξ) : ℂ)‖ ≤ 2 := by
-    refine (norm_sub_le _ _).trans ?_
-    norm_num
-  rw [norm_mul] at htel
-  have hP := (mul_le_mul_of_nonneg_left hlow (norm_nonneg _)).trans (htel.trans_le hup)
-  rw [prod_div_distrib, prod_const, card_range, norm_div, norm_pow, Complex.norm_two,
-    div_mul_eq_mul_div, div_le_one h2J]
-  rw [← mul_div_assoc, div_le_iff₀ h2J] at hP
-  linarith
-
-/-- Grouping the factors of `∏_{k ≤ rq} L(ξ/2ᵏ)` in blocks of length `r`. -/
-private theorem norm_prod_div_two_pow_le {L : ℝ → ℂ} {r : ℕ} {D : ℝ}
-    (hL : ∀ ξ, ‖∏ i ∈ range r, L (2 ^ i * ξ)‖ ≤ D) (q : ℕ) (ξ : ℝ) :
-    ‖∏ k ∈ range (r * q), L (ξ / 2 ^ (k + 1))‖ ≤ D ^ q := by
-  induction q with
-  | zero => simp
-  | succ q ih =>
-    have hblock : ∏ i ∈ range r, L (ξ / 2 ^ (r * q + i + 1)) =
-        ∏ i ∈ range r, L (2 ^ i * (ξ / 2 ^ (r * q + r))) := by
-      rw [← prod_range_reflect]
-      refine prod_congr rfl fun i hi ↦ ?_
-      have hi' := mem_range.1 hi
-      rw [show r * q + r = r * q + (r - 1 - i) + 1 + i by omega, pow_add _ _ i]
-      field_simp
-    rw [Nat.mul_succ, prod_range_add, norm_mul, hblock, pow_succ]
-    exact mul_le_mul ih (hL _) (norm_nonneg _) (pow_nonneg ((norm_nonneg _).trans (hL 0)) q)
-
 section Decay
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {φ : ℝ → E} {N r : ℕ} {L : ℝ → ℂ}
 
-/-- The decay estimate at a frequency `ξ` with `1 ≤ |2ξ|`, with the bound written as `2 ^ β`:
-iterate the refinement equation until the frequency is at most `1/2` in modulus. -/
+/-- The bound `‖φ̂(ξ)‖ ≤ C |2ξ|^{β - N}` at the frequencies with `1 ≤ |2ξ|`, for
+`C = max(1, 2^{rβ}) ∫ ‖φ‖`, if the products `L(ξ) L(2ξ) ⋯ L(2ʳ⁻¹ξ)` are at most `2^{rβ}`. -/
 private theorem IsRefinable.norm_fourier_le_of_one_le (hφ : IsRefinable s h φ) {β : ℝ}
     (hr : r ≠ 0) (hm : ∀ ξ, refinementSymbol s h ξ = ((1 + 𝐞 (-ξ)) / 2) ^ N * L ξ)
     (hL : ∀ ξ, ‖∏ i ∈ range r, L (2 ^ i * ξ)‖ ≤ ((2 : ℝ) ^ β) ^ r) {ξ : ℝ} (hξ : 1 ≤ 2 * |ξ|) :
     ‖𝓕 φ ξ‖ ≤ max (1 ^ β) ((2 ^ r) ^ β) * (∫ x, ‖φ x‖) * (2 * |ξ|) ^ (β - N) := by
+  -- Iterate the refinement equation until the frequency is at most `1/2` in modulus.
   have hX : 0 < 2 * |ξ| := one_pos.trans_le hξ
   obtain ⟨q, hq₁, hq₂⟩ := exists_nat_pow_near hξ (one_lt_pow₀ (one_lt_two (α := ℝ)) hr)
   have hfac : ‖∏ k ∈ range (r * (q + 1)), (1 + (𝐞 (-(ξ / 2 ^ (k + 1))) : ℂ)) / 2‖ ≤
       (2 * |ξ|)⁻¹ := by
     rw [← one_div, le_div_iff₀ hX]
-    exact norm_prod_one_add_fourierChar_div_two_mul_le (by rw [pow_mul]; exact hq₂.le)
+    exact Real.norm_prod_one_add_fourierChar_div_two_mul_le (by rw [pow_mul]; exact hq₂.le)
   have hgrow : (((2 : ℝ) ^ β) ^ r) ^ (q + 1) ≤ max (1 ^ β) ((2 ^ r) ^ β) * (2 * |ξ|) ^ β := by
     rw [Real.rpow_pow_comm two_pos.le, Real.rpow_pow_comm (by positivity)]
     refine Real.rpow_le_max_mul_rpow one_pos hX.le (by rw [one_mul]; exact hq₂.le) ?_ β
@@ -405,7 +364,7 @@ private theorem IsRefinable.norm_fourier_le_of_one_le (hφ : IsRefinable s h φ)
   rw [prod_mul_distrib, Finset.prod_pow, norm_mul, norm_pow]
   calc _ ≤ ((2 * |ξ|)⁻¹ ^ N * (((2 : ℝ) ^ β) ^ r) ^ (q + 1)) * ∫ x, ‖φ x‖ := by
         gcongr
-        · exact norm_prod_div_two_pow_le hL _ _
+        · exact norm_prod_range_mul_div_pow_le hL _ _
         · exact Real.norm_fourier_le_integral_norm _ _
     _ ≤ ((2 * |ξ|)⁻¹ ^ N * (max (1 ^ β) ((2 ^ r) ^ β) * (2 * |ξ|) ^ β)) * ∫ x, ‖φ x‖ := by gcongr
     _ = _ := by
