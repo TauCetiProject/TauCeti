@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.AbelRuffini
 public import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
 public import TauCeti.FieldTheory.GaloisGroups.Symmetric.Basic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.SplittingField.Degree
 import TauCeti.RingTheory.MvPolynomial.Symmetric.RationalFunction
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Vieta
@@ -128,11 +129,12 @@ private theorem isSplittingField_map_vietaEquiv :
       (FractionRing (MvPolynomial (Fin n) F))
       ((genericPolynomial F n).map (vietaEquiv F n).toRingEquiv) := by
   rw [isSplittingField_iff_intermediateField]
-  refine ⟨?_, IntermediateField.restrictScalars_injective F
-    (MvPolynomial.eq_top_of_forall_algebraMap_X_mem fun j ↦ ?_)⟩
+  refine ⟨?_, top_unique <| (TauCeti.IntermediateField.adjoin_image_eq_top_of_algebra_adjoin_eq_top
+    (R := F) (K := MvPolynomial.symmetricSubfield F (Fin n))
+    (MvPolynomial.adjoin_range_X (σ := Fin n))).ge.trans (adjoin_le_iff.mpr ?_)⟩
   · rw [map_map_vietaEquiv_genericPolynomial]
     exact Splits.prod fun j _ ↦ Splits.X_sub_C _
-  · rw [IntermediateField.mem_restrictScalars]
+  · rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
     refine subset_adjoin _ _ ?_
     rw [mem_rootSet', aeval_def, ← eval_map, map_map_vietaEquiv_genericPolynomial]
     refine ⟨(monic_prod_X_sub_C _ _).ne_zero, ?_⟩

@@ -100,8 +100,7 @@ theorem _root_.MvPolynomial.map_vietaAlgHom_freeMonic (n : ℕ) :
       ∏ j : Fin n, (X - C (MvPolynomial.X j : MvPolynomial (Fin n) R)) := by
   nontriviality R
   have hdeg : (∏ j : Fin n, (X - C (MvPolynomial.X j : MvPolynomial (Fin n) R))).natDegree = n := by
-    rw [natDegree_prod_of_monic _ _ fun j _ ↦ monic_X_sub_C (MvPolynomial.X j)]
-    simp
+    rw [natDegree_finsetProd_X_sub_C_eq_card, Finset.card_univ, Fintype.card_fin]
   have hv : vietaAlgHom R n = MvPolynomial.aeval fun i : Fin n ↦
       (∏ j : Fin n, (X - C (MvPolynomial.X j : MvPolynomial (Fin n) R))).coeff i :=
     MvPolynomial.algHom_ext fun i ↦ by rw [vietaAlgHom_X, MvPolynomial.aeval_X]
