@@ -182,9 +182,8 @@ theorem exists_basis_formsOfTypeOfLevel_orthonormal
     ∃ b : Module.Basis (Fin (Module.finrank ℂ (V.formsOfTypeOfLevel μ e K))) ℂ
         (V.formsOfTypeOfLevel μ e K),
       ∀ i j, V.peterssonForm (V.rationalPoints.cutoffMeasure (prodHaar E s μ)) (b i).val
-        (b j).val = if i = j then 1 else 0 := by
-  have : MeasurableMul₂ (adelicUnitaryGroup E s) := ContinuousMul.measurableMul₂
-  exact exists_basis_peterssonForm_orthonormal (prodHaar E s μ) _
+        (b j).val = if i = j then 1 else 0 :=
+  exists_basis_peterssonForm_orthonormal (prodHaar E s μ) _
 
 /-- **The kernel in some orthonormal basis.** Let `e` be an idempotent kernel with `|e(z)| ‖z‖ ^ B`
 bounded, where `B > 4 n²`, let `K` be a compact open subgroup of `G_f`, let `Γ_V \ G(s)` have finite

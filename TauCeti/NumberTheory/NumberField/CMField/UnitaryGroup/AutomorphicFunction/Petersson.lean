@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicF
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
 import TauCeti.MeasureTheory.Group.Action
-import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.OrbitCutoff
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 
@@ -220,37 +219,26 @@ attribute [local instance] measurableInv_rationalPoints
 `ν = Γ_V.cutoffMeasure μ`, for a measure `μ` on `G(s)` that is invariant under `Γ_V` and positive on
 nonempty open sets and such that `ν` is finite: a bounded automorphic function `F` has `⟨F, F⟩ = 0`
 exactly when `F = 0`. -/
-theorem peterssonForm_cutoffMeasure_self_eq_zero_iff [MeasurableMul₂ (adelicUnitaryGroup E s)]
-    [Countable V.rationalPoints] {μ : Measure (adelicUnitaryGroup E s)} [SFinite μ]
+theorem peterssonForm_cutoffMeasure_self_eq_zero_iff {μ : Measure (adelicUnitaryGroup E s)}
     [μ.IsOpenPosMeasure] [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E s) μ]
-    [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E s)]
     [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)] (F : V.BoundedAutomorphicFunction) :
     V.peterssonForm (V.rationalPoints.cutoffMeasure μ) F F = 0 ↔ F = 0 := by
-  have : MeasurableSMul₂ V.rationalPoints (adelicUnitaryGroup E s) :=
-    ⟨measurable_fst.subtypeVal.mul measurable_snd⟩
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_zero]⟩
   rw [peterssonForm_self_eq_zero_iff] at h
-  have hU : IsOpen {g | F g ≠ 0} := isOpen_ne_fun F.continuous continuous_const
-  -- unfold the indicator of the open set `F ≠ 0`, which is invariant under the rational points
-  have h_null : μ {g | F g ≠ 0} = 0 := by
-    rw [← lintegral_indicator_one hU.measurableSet,
-      ← lintegral_cutoffMeasure_lintegral (ν := (Measure.count : Measure V.rationalPoints))
-        (measurable_one.indicator hU.measurableSet)]
-    refine (lintegral_congr_ae ?_).trans lintegral_zero
-    filter_upwards [h] with g hg
-    simp [Set.indicator, Subgroup.smul_def, F.rationalPoint_mul (SetLike.coe_mem _), hg]
-  have h_empty := (hU.measure_eq_zero_iff μ).1 h_null
+  -- vanishing of `F` is invariant under the rational points, so `F` also vanishes `μ`-a.e.
+  have h_ae : (F : adelicUnitaryGroup E s → ℂ) =ᵐ[μ] 0 :=
+    (ae_cutoffMeasure_iff_of_countable fun γ g hg ↦ by
+      simpa [Subgroup.smul_def, F.rationalPoint_mul γ.property] using hg).1 h
   ext g
-  simpa using Set.eq_empty_iff_forall_notMem.1 h_empty g
+  exact congr_fun ((F.continuous.ae_eq_iff_eq μ continuous_zero).1 h_ae) g
 
 /-- **The Petersson product over `Γ_V \ G(s)` is positive.** The product taken against
 `ν = Γ_V.cutoffMeasure μ`, for a measure `μ` on `G(s)` that is invariant under `Γ_V` and positive on
 nonempty open sets and such that `ν` is finite: `⟨F, F⟩ > 0` for every nonzero bounded automorphic
 function `F`. -/
-theorem re_peterssonForm_cutoffMeasure_self_pos [MeasurableMul₂ (adelicUnitaryGroup E s)]
-    [Countable V.rationalPoints] {μ : Measure (adelicUnitaryGroup E s)} [SFinite μ]
-    [μ.IsOpenPosMeasure] [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E s) μ]
-    [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E s)]
+theorem re_peterssonForm_cutoffMeasure_self_pos
+    {μ : Measure (adelicUnitaryGroup E s)} [μ.IsOpenPosMeasure]
+    [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E s) μ]
     [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)] {F : V.BoundedAutomorphicFunction}
     (hF : F ≠ 0) : 0 < (V.peterssonForm (V.rationalPoints.cutoffMeasure μ) F F).re := by
   rw [peterssonForm_apply]
@@ -263,10 +251,9 @@ theorem re_peterssonForm_cutoffMeasure_self_pos [MeasurableMul₂ (adelicUnitary
 under `Γ_V` and positive on nonempty open sets and such that `Γ_V.cutoffMeasure μ` is finite. A
 finite-dimensional space `W` of bounded automorphic functions has a basis that is orthonormal for
 the Petersson product over `Γ_V \ G(s)`. -/
-theorem exists_basis_peterssonForm_orthonormal [MeasurableMul₂ (adelicUnitaryGroup E s)]
-    [Countable V.rationalPoints] (μ : Measure (adelicUnitaryGroup E s)) [SFinite μ]
-    [μ.IsOpenPosMeasure] [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E s) μ]
-    [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E s)]
+theorem exists_basis_peterssonForm_orthonormal
+    (μ : Measure (adelicUnitaryGroup E s)) [μ.IsOpenPosMeasure]
+    [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E s) μ]
     [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)]
     (W : Submodule ℂ V.BoundedAutomorphicFunction) [FiniteDimensional ℂ W] :
     ∃ b : Module.Basis (Fin (Module.finrank ℂ W)) ℂ W, ∀ i j,
@@ -293,14 +280,7 @@ theorem peterssonForm_boundedAutomorphicRepresentation [MeasurableMul (adelicUni
   simp only [peterssonForm_apply, adelicUnitaryGroup.petersson_def,
     coe_boundedAutomorphicRepresentation_apply, rightRegular_apply]
   have : MeasurableSMul₂ V.rationalPoints (adelicUnitaryGroup E s) := measurableSMul₂_of_countable
-  have : SFinite μ := by
-    -- `μ` is the sum of the `Γ_V`-translates of its cutoff measure, which is finite
-    have hβ := isOrbitCutoff_count_iff.1 (Measure.isOrbitCutoff_orbitCutoff
-      (X := adelicUnitaryGroup E s) (Measure.count : Measure V.rationalPoints))
-    have h := Measure.cutoffMeasure_def (Measure.count : Measure V.rationalPoints) μ
-    have : SFinite (μ.withDensity (Measure.count : Measure V.rationalPoints).orbitCutoff) :=
-      h ▸ inferInstance
-    exact sFinite_of_sFinite_withDensity_of_tsum_smul_eq_one hβ.1 hβ.2
+  have : SFinite μ := sfinite_of_sfinite_cutoffMeasure (Measure.count : Measure V.rationalPoints)
   refine (identDistrib_cutoffMeasure_mul_right (adelicUnitaryGroup.ofFinite E s a)
     (by fun_prop : Measurable fun g ↦ conj (F g) * F' g) fun γ g ↦ ?_).integral_eq
   simp only [Subgroup.smul_def, smul_eq_mul, F.rationalPoint_mul γ.property,
