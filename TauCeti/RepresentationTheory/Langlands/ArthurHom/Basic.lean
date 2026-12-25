@@ -311,10 +311,13 @@ theorem sl2_ofWeil : (ofWeil φ).sl2 =
 @[simp]
 theorem sl2Points_ofWeil : (ofWeil φ).sl2Points = 1 := by
   refine MonoidHom.ext fun s ↦ ?_
-  rw [sl2Points_apply, sl2_ofWeil]
-  apply WithConv.ext
-  ext x
-  simp
+  rw [sl2Points_apply, sl2_ofWeil, CommHopfAlgCat.hom_ofHom,
+    BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom, one_apply]
+
+/-- The Arthur homomorphism of `φ` takes the value `φ w` at `(w, s)`. -/
+@[simp]
+theorem toMonoidHom_ofWeil : (ofWeil φ).toMonoidHom = φ.comp (MonoidHom.fst _ _) :=
+  MonoidHom.ext fun x ↦ by simp [toMonoidHom_apply]
 
 /-- Conjugating the Arthur homomorphism of `φ` conjugates `φ`. -/
 @[simp]
@@ -366,6 +369,12 @@ theorem sl2_ofSl2 : (ofSl2 W s).sl2 = s :=
 theorem sl2Points_ofSl2 (x : SL(2, k)) : (ofSl2 W s).sl2Points x =
     BialgHom.mapDomain s.hom ((SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm x) := by
   rw [sl2Points_apply, sl2_ofSl2]
+
+/-- The value at `(w, x)` of the Arthur homomorphism of `s` is that of `s` at `x`. -/
+@[simp]
+theorem toMonoidHom_ofSl2 (x : W × SL(2, k)) : (ofSl2 W s).toMonoidHom x =
+    BialgHom.mapDomain s.hom ((SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm x.2) := by
+  rw [toMonoidHom_apply, weil_ofSl2, one_apply, one_mul, sl2Points_ofSl2]
 
 /-- Conjugating the Arthur homomorphism of `s` conjugates `s`. -/
 @[simp]

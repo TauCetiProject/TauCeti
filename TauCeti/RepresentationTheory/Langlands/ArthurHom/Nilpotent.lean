@@ -249,11 +249,9 @@ theorem neutral_ofSl2 (s : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2) :
 theorem derivationComp_cocharacter_unit (ψ : ArthurHom W H) :
     derivationComp (B := k) ψ.cocharacter
       ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1) = ψ.neutral := by
-  rw [cocharacter_def, derivationComp_comp, LinearMap.comp_apply, neutral_def, differential_apply]
-  congr 1
-  rw [LieEquiv.eq_symm_apply, SpecialLinear.tangentLieEquivSl_apply,
-    SpecialLinear.tangentMatrix_derivationComp_simpleCorootCocharacter,
-    LinearEquiv.apply_symm_apply, Fin.castSucc_zero, Fin.succ_zero_eq_one]
+  rw [cocharacter_def, derivationComp_comp, LinearMap.comp_apply,
+    SpecialLinear.derivationComp_simpleCorootCocharacter, LinearEquiv.apply_symm_apply,
+    Fin.castSucc_zero, Fin.succ_zero_eq_one, neutral_def, differential_apply]
 
 /-- The nilpotent element acts nilpotently on every representation on a finitely generated module,
 over any commutative ring. -/
@@ -265,10 +263,8 @@ theorem isNilpotent_comoduleDifferential_nilpotent (ψ : ArthurHom W H) (V : Typ
   let x := SpecialLinear.rootSubgroupCoordinateMap (R := k) (N := 2) zero_ne_one
   let d := (AdditiveGroup.gaTangentLinearEquiv (R := k) (B := k)).symm 1
   have hd : derivationComp (B := k) (x.hom.comp ψ.sl2.hom) d = ψ.nilpotent := by
-    rw [derivationComp_comp, LinearMap.comp_apply, nilpotent_def, differential_apply]
-    congr 1
-    rw [LieEquiv.eq_symm_apply, SpecialLinear.tangentLieEquivSl_apply,
-      SpecialLinear.tangentMatrix_derivationComp_rootSubgroup, LinearEquiv.apply_symm_apply]
+    rw [derivationComp_comp, LinearMap.comp_apply, SpecialLinear.derivationComp_rootSubgroup,
+      LinearEquiv.apply_symm_apply, nilpotent_def, differential_apply]
   let _ : Comodule k (AdditiveGroup.coordinateHopfAlgebra k) V :=
     Comodule.Corestrict (x.hom.comp ψ.sl2.hom).toCoalgHom
   rw [← hd, ← LinearMap.ext (Comodule.differential_corestrict V _ d)]
@@ -354,6 +350,11 @@ theorem weil_ofSl2Triple : (ofSl2Triple φ t hh he).weil = φ :=
 @[simp]
 theorem sl2_ofSl2Triple : (ofSl2Triple φ t hh he).sl2 = t.sl2CoordinateMap :=
   (rfl)
+
+/-- The cocharacter of the Arthur homomorphism of a triple is the cocharacter of the triple. -/
+@[simp]
+theorem cocharacter_ofSl2Triple : (ofSl2Triple φ t hh he).cocharacter = t.cocharacter := by
+  rw [cocharacter_def, sl2_ofSl2Triple, t.cocharacter_def]
 
 /-- The differential of the Arthur homomorphism of a triple is the homomorphism of the triple. -/
 @[simp]

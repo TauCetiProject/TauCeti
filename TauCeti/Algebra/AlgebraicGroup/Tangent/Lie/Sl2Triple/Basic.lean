@@ -176,8 +176,8 @@ theorem derivationComp_sl2CoordinateMap_rootSubgroup_zero_one (t : IsSl2Triple h
         SpecialLinear.rootSubgroupCoordinateMap (R := k) (zero_ne_one : (0 : Fin 2) ≠ 1)).hom
       ((AdditiveGroup.gaTangentLinearEquiv (R := k) (B := k)).symm 1) = e := by
   rw [CommHopfAlgCat.hom_comp, derivationComp_comp, LinearMap.comp_apply,
-    t.derivationComp_sl2CoordinateMap, SpecialLinear.tangentLieEquivSl_apply,
-    SpecialLinear.tangentMatrix_derivationComp_rootSubgroup, LinearEquiv.apply_symm_apply,
+    SpecialLinear.derivationComp_rootSubgroup, t.derivationComp_sl2CoordinateMap_symm,
+    LinearEquiv.apply_symm_apply,
     t.isSl2TripleOrZero.toLieHom_single_zero_one k]
 
 /-- Along `x₁₀ : 𝔾ₐ ⟶ SL₂`, the differential of `t.sl2CoordinateMap` sends `1` to `f`. -/
@@ -186,8 +186,8 @@ theorem derivationComp_sl2CoordinateMap_rootSubgroup_one_zero (t : IsSl2Triple h
         SpecialLinear.rootSubgroupCoordinateMap (R := k) (one_ne_zero : (1 : Fin 2) ≠ 0)).hom
       ((AdditiveGroup.gaTangentLinearEquiv (R := k) (B := k)).symm 1) = f := by
   rw [CommHopfAlgCat.hom_comp, derivationComp_comp, LinearMap.comp_apply,
-    t.derivationComp_sl2CoordinateMap, SpecialLinear.tangentLieEquivSl_apply,
-    SpecialLinear.tangentMatrix_derivationComp_rootSubgroup, LinearEquiv.apply_symm_apply,
+    SpecialLinear.derivationComp_rootSubgroup, t.derivationComp_sl2CoordinateMap_symm,
+    LinearEquiv.apply_symm_apply,
     t.isSl2TripleOrZero.toLieHom_single_one_zero k]
 
 /-- **The algebraic group-scheme homomorphism `SL₂ ⟶ G` attached to an `sl₂` triple.** For a

@@ -21,7 +21,8 @@ Restricting to the `i`-th torus coordinate defines `simpleCorootCocharacter r R 
 O(SL_{r+1}) →ₐc[R] R[T;T⁻¹]` over any commutative ring `R`, sending `u : Aˣ` on `A`-points to
 `Matrix.SpecialLinearGroup.diag2nUnit _ u` (`pointsMulEquiv_pointsHom_simpleCorootCocharacter`) and
 sending a tangent vector `d` of `𝔾ₘ` to `singleSubSingle i.castSucc i.succ _`
-(`tangentMatrix_derivationComp_simpleCorootCocharacter`). Downstream,
+(`tangentMatrix_derivationComp_simpleCorootCocharacter`, `derivationComp_simpleCorootCocharacter`).
+Downstream,
 `TauCeti/Algebra/AlgebraicGroup/Tangent/Lie/Sl2Triple/Cocharacter.lean` specializes `r = 1, i = 0`
 to attach the neutral cocharacter `𝔾ₘ ⟶ G` to an integrated `sl₂` triple.
 
@@ -132,5 +133,17 @@ private theorem weight_eq_ite (r : ℕ) (a : Fin (r + 1)) (i : Fin r) :
       · simp only [↓reduceIte, h1, h2, h1.symm, h2.symm, sub_zero, zero_zsmul]
   · have hno (x) : ¬(x = a ∧ x = b) := fun ⟨ha, hb⟩ ↦ hab (ha.symm.trans hb)
     simp only [hab, hno i.castSucc, hno i.succ, ↓reduceIte, sub_zero]
+
+/-- The differential of `simpleCorootCocharacter r R i` as a tangent vector of `SL_{r+1}`: the form
+of `tangentMatrix_derivationComp_simpleCorootCocharacter` for composing with a further
+differential. -/
+theorem derivationComp_simpleCorootCocharacter {B : Type v} [CommRing B] [Algebra R B] (i : Fin r)
+    (d : Derivation R (LaurentPolynomial R) (Bialgebra.CounitAlgebra R (LaurentPolynomial R) B)) :
+    derivationComp (B := B) (simpleCorootCocharacter r R i) d =
+      (tangentLieEquivSl (R := R) (B := B) (r + 1)).symm
+        (LieAlgebra.SpecialLinear.singleSubSingle i.castSucc i.succ
+          (MultiplicativeGroup.tangentLinearEquiv d)) := by
+  rw [LieEquiv.eq_symm_apply, tangentLieEquivSl_apply,
+    tangentMatrix_derivationComp_simpleCorootCocharacter]
 
 end TauCeti.SpecialLinear

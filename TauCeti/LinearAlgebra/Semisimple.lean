@@ -90,7 +90,9 @@ theorem isSemisimple_of_iSup_eq_top {ι : Type*} {f : End R M} (p : ι → Submo
     (hp : ∀ i, p i ∈ f.invtSubmodule) (hs : ∀ i, IsSemisimple (f.restrict (hp i)))
     (h : ⨆ i, p i = ⊤) : f.IsSemisimple := by
   rw [IsSemisimple]
-  -- The `p i` are semisimple `R[X]`-submodules of `AEval' f`, and they span it.
+  -- The `p i` are semisimple `R[X]`-submodules of `AEval' f`, and they span it. Mathlib states
+  -- `AEval.mapSubmodule` and `AEval.restrict_equiv_mapSubmodule` for `Algebra.lsmul R R M f`. This
+  -- is `f` by definition, so `hp i` and `hs i` apply as they stand.
   refine isSemisimpleModule_of_isSemisimpleModule_submodule'
     (p := fun i ↦ AEval.mapSubmodule R M f ⟨p i, hp i⟩)
     (fun i ↦ (AEval.restrict_equiv_mapSubmodule f _ (hp i)).isSemisimpleModule_iff.1 (hs i))

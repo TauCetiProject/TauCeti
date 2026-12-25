@@ -56,6 +56,16 @@ theorem tangentMatrix_derivationComp_rootSubgroup (hij : i ≠ j)
   rw [← LinearMap.comp_apply, ← derivationComp_comp, hcomp]
   exact GeneralLinear.tangentMatrix_derivationComp_rootSubgroup hij d
 
+/-- The differential of `xᵢⱼ : 𝔾ₐ → SLₙ` as a tangent vector of `SLₙ`: the form of
+`tangentMatrix_derivationComp_rootSubgroup` for composing with a further differential. -/
+theorem derivationComp_rootSubgroup (hij : i ≠ j)
+    (d : Derivation R (AdditiveGroup.coordinateHopfAlgebra R)
+      (Bialgebra.CounitAlgebra R (AdditiveGroup.coordinateHopfAlgebra R) B)) :
+    derivationComp (B := B) (rootSubgroupCoordinateMap (R := R) (N := n) hij).hom d =
+      (tangentLieEquivSl (R := R) (B := B) n).symm
+        (LieAlgebra.SpecialLinear.single i j hij (AdditiveGroup.gaTangentLinearEquiv d)) := by
+  rw [LieEquiv.eq_symm_apply, tangentLieEquivSl_apply, tangentMatrix_derivationComp_rootSubgroup]
+
 /-- The root-subgroup differential is injective, even over nonreduced coefficient rings. -/
 theorem derivationComp_rootSubgroup_injective (hij : i ≠ j) :
     Function.Injective
