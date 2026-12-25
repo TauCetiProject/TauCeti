@@ -120,7 +120,7 @@ theorem _root_.ContDiffAt.isBigO_iteratedFDeriv_infDist_pow {A : Set E} {x : E} 
     (hzero : ∀ᶠ y in 𝓝 x, y ∈ A → ∀ i, n ≤ i → i < n + N → iteratedFDeriv ℝ i f y = 0) :
     iteratedFDeriv ℝ n f =O[𝓝 x] fun y ↦ infDist y A ^ N := by
   have hbdd {m : ℕ} (hm : m ≤ n + N) : iteratedFDeriv ℝ m f =O[𝓝 x] fun _ ↦ (1 : ℝ) :=
-    (hf.of_le (by exact_mod_cast hm)).isBigO_one_iteratedFDeriv
+    (hf.of_le (by exact_mod_cast hm)).isBigO_iteratedFDeriv_one
   by_cases hx : x ∈ closure A
   · cases N with
     | zero => simpa using hbdd (Nat.le_add_right n 0)

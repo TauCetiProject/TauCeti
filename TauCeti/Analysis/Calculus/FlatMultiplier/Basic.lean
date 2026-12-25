@@ -86,7 +86,7 @@ theorem _root_.ContDiffOn.isFlatMultiplierOn (hg : ContDiffOn ℝ ∞ g U) (hU :
   contDiffAt x hx := hg.contDiffAt (hU.mem_nhds hx.1)
   exists_isBigO x hx n := ⟨0, by
     simpa using (contDiffAt_infty.1 (hg.contDiffAt (hU.mem_nhds hx.1))
-      n).isBigO_one_iteratedFDeriv.mono nhdsWithin_le_nhds⟩
+      n).isBigO_iteratedFDeriv_one.mono nhdsWithin_le_nhds⟩
 
 namespace IsFlatMultiplierOn
 
@@ -120,7 +120,7 @@ theorem mono (hg : IsFlatMultiplierOn g A U) (hAB : A ⊆ B) (hWU : W ⊆ U) :
         (isBigO_inv_pow_of_infDist_le (c := 1) ⟨x, hx.2⟩ (.of_forall fun y ↦ by
           simpa using infDist_le_infDist_of_subset hAB ⟨x, hxA⟩) N)⟩
     · exact ⟨0, by simpa using (contDiffAt_infty.1 (hg.contDiffAt x ⟨hWU hx.1, hxA⟩)
-        n).isBigO_one_iteratedFDeriv.mono nhdsWithin_le_nhds⟩
+        n).isBigO_iteratedFDeriv_one.mono nhdsWithin_le_nhds⟩
 
 /-- A map which agrees with a multiplier near every point of `U` off `A` is a multiplier. If `A` is
 closed, this only asks that the two maps agree on `U \ A`, so the values on `A` do not matter. -/
