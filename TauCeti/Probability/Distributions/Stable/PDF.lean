@@ -42,7 +42,8 @@ is a Dirac mass, which has no density; its characteristic function is not integr
   exponent.
 * `TauCeti.Probability.stablePDFReal_of_invalid` and `TauCeti.Probability.stablePDFReal_zero_scale`:
   the density vanishes for invalid shapes and at scale zero.
-* `TauCeti.Probability.stablePDFReal_neg_skew`: reflection of the density.
+* `TauCeti.Probability.stablePDFReal_neg_skew` and `TauCeti.Probability.stablePDF_neg_skew`:
+  reflection of the density.
 * `TauCeti.Probability.integrable_charFun_stableMeasure`: positive-scale stable characteristic
   functions are integrable.
 * `TauCeti.Probability.stableMeasure_eq_withDensity`: for positive scale the law is
@@ -175,6 +176,12 @@ theorem stablePDFReal_neg_skew (α β : ℝ) (s : ℝ≥0) (m x : ℝ) :
   rw [stablePDFReal_def, stablePDFReal_def, Measure.charFunDensity_def, Measure.charFunDensity_def,
     ← integral_neg_eq_self]
   simp only [hchar, Complex.ofReal_neg, neg_mul, mul_neg]
+
+/-- Reflection of the sample point and of the location negates the skewness in the `ℝ≥0∞`-valued
+stable density. This holds for all parameters. -/
+theorem stablePDF_neg_skew (α β : ℝ) (s : ℝ≥0) (m x : ℝ) :
+    stablePDF α (-β) s m x = stablePDF α β s (-m) (-x) := by
+  rw [stablePDF_eq_ofReal, stablePDFReal_neg_skew, stablePDF_eq_ofReal]
 
 /-- The stable density is nonnegative. -/
 theorem stablePDFReal_nonneg (α β : ℝ) (s : ℝ≥0) (m x : ℝ) : 0 ≤ stablePDFReal α β s m x :=

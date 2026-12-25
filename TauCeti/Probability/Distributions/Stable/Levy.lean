@@ -141,7 +141,7 @@ Lévy density. At scale zero both densities vanish. -/
 @[simp]
 theorem stablePDF_one_half_neg_one (s : ℝ≥0) (m x : ℝ) :
     stablePDF 2⁻¹ (-1) s m x = levyPDF (-m - s) s (-x) := by
-  rw [stablePDF_eq_ofReal, stablePDFReal_one_half_neg_one, levyPDF_eq_ofReal]
+  rw [stablePDF_neg_skew, stablePDF_one_half_one]
 
 /-- A fully left-skewed stable law of shape one half is the reflection of a Lévy law. -/
 @[simp]
