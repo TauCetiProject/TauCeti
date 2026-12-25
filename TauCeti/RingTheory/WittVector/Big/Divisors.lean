@@ -181,30 +181,17 @@ theorem divisorsFrobenius_teichmuller (h : d ∈ divisors m) (r : R) :
     divisorsFrobenius h (teichmuller (divisors m) r) = teichmuller (divisors d) (r ^ (m / d)) := by
   rw [divisorsFrobenius_apply, frobenius_teichmuller, restrict_teichmuller]
 
-private theorem evalRingHom_ghostMap_one (x : BigWittVector (divisors 1) R) :
-    (Pi.evalRingHom (fun _ ↦ R) ⟨1, mem_divisors_self one_ne_zero⟩).comp ghostMap x =
-      x.coeff 1 := by
-  rw [RingHom.comp_apply, Pi.evalRingHom_apply, ghostMap_apply, ghostPolynomial_one]
-
-private theorem bijective_evalRingHom_ghostMap_one :
-    Function.Bijective ((Pi.evalRingHom (fun _ ↦ R) ⟨1, mem_divisors_self one_ne_zero⟩).comp
-      (ghostMap (S := divisors 1))) := by
-  refine ⟨fun x y h ↦ ext fun n ↦ ?_, fun r ↦ ⟨mk' fun _ ↦ r, ?_⟩⟩
-  · rw [evalRingHom_ghostMap_one, evalRingHom_ghostMap_one] at h
-    by_cases hn : n ∈ divisors 1
-    · rwa [Nat.dvd_one.1 (mem_divisors.1 hn).1]
-    · rw [x.coeff_eq_zero_of_notMem n hn, y.coeff_eq_zero_of_notMem n hn]
-  · rw [evalRingHom_ghostMap_one, coeff_mk'_of_mem _ (mem_divisors_self one_ne_zero)]
-
 variable (R) in
-/-- The isomorphism `W_1(R) ≃ R` sending a big Witt vector to its only coordinate. -/
+/-- The isomorphism `W_1(R) ≃ R` sending a big Witt vector to its only coordinate, which is also
+its only ghost component. -/
 def divisorsOneEquiv : BigWittVector (divisors 1) R ≃+* R :=
-  RingEquiv.ofBijective _ bijective_evalRingHom_ghostMap_one
+  (RingEquiv.ofBijective ghostMap (ghostMap_bijective_of_isUnit fun n hn ↦ by
+    simp [Nat.dvd_one.1 (mem_divisors.1 hn).1])).trans (RingEquiv.piUnique fun _ ↦ R)
 
 @[simp]
 theorem divisorsOneEquiv_apply (x : BigWittVector (divisors 1) R) :
     divisorsOneEquiv R x = x.coeff 1 := by
-  rw [divisorsOneEquiv, RingEquiv.ofBijective_apply, evalRingHom_ghostMap_one]
+  simp [divisorsOneEquiv, ghostMap_apply]
 
 @[simp]
 theorem divisorsOneEquiv_symm_apply (r : R) :

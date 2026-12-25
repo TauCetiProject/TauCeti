@@ -34,6 +34,8 @@ extended `ℤ[q]`-linearly; as the relations are `ℤ[q]`-linear in `x`, this gi
 ## Main definitions
 
 * `TauCeti.QWittVector m R`: the ring `qW_m(R)`.
+* `TauCeti.QWittVector.mk`: the quotient map `W_m(R)[q] → qW_m(R)`, with kernel the ideal `I_m`,
+  which is `TauCeti.QWittVector.relationIdeal m R`.
 * `TauCeti.QWittVector.ofWitt`, `TauCeti.QWittVector.q`: the ring homomorphism `W_m(R) → qW_m(R)`
   and the element `q`.
 * `TauCeti.QWittVector.lift`: the universal property of `qW_m(R)` as a ring.
@@ -72,7 +74,8 @@ namespace QWittVector
 
 variable (m R) in
 /-- The ideal of relations `I_m` of `W_m(R)[q]` defining the ring of q-Witt vectors. -/
-private def relationIdeal : Ideal (BigWittVector (divisors m) R)[X] :=
+@[expose]
+def relationIdeal : Ideal (BigWittVector (divisors m) R)[X] :=
   Ideal.span
     ({z | ∃ (d : ℕ) (hd : d ∈ divisors m) (x : BigWittVector (divisors d) R),
         z = (X ^ d - 1) * C (BigWittVector.divisorsVerschiebung hd x)} ∪
@@ -96,13 +99,14 @@ instance : CommRing (QWittVector m R) :=
 
 variable (m R) in
 /-- The quotient map `W_m(R)[q] → qW_m(R)`. -/
-private def mk : (BigWittVector (divisors m) R)[X] →+* QWittVector m R :=
+def mk : (BigWittVector (divisors m) R)[X] →+* QWittVector m R :=
   Ideal.Quotient.mk (relationIdeal m R)
 
-private theorem mk_surjective : Function.Surjective (mk m R) :=
+theorem mk_surjective : Function.Surjective (mk m R) :=
   Ideal.Quotient.mk_surjective
 
-private theorem ker_mk : RingHom.ker (mk m R) = relationIdeal m R :=
+@[simp]
+theorem ker_mk : RingHom.ker (mk m R) = relationIdeal m R :=
   Ideal.mk_ker
 
 variable (m R) in
@@ -115,11 +119,13 @@ variable (m R) in
 def q : QWittVector m R :=
   mk m R X
 
-private theorem mk_X : mk m R X = q m R :=
-  rfl
+@[simp]
+theorem mk_X : mk m R X = q m R :=
+  (rfl)
 
-private theorem mk_C (a : BigWittVector (divisors m) R) : mk m R (C a) = ofWitt m R a :=
-  rfl
+@[simp]
+theorem mk_C (a : BigWittVector (divisors m) R) : mk m R (C a) = ofWitt m R a :=
+  (rfl)
 
 private theorem mk_monomial (n : ℕ) (a : BigWittVector (divisors m) R) :
     mk m R (monomial n a) = q m R ^ n * ofWitt m R a := by
@@ -153,12 +159,12 @@ theorem ringHom_ext {B : Type*} [Semiring B] {f g : QWittVector m R →+* B}
   simpa [hq] using congrArg (g (q m R) ^ n * ·) (DFunLike.congr_fun h a)
 
 /-- In `qW_m(R)` the image of `V_{m/d}` is killed by `q ^ d - 1`. -/
-theorem q_pow_sub_one_mul_ofWitt_divisorsVerschiebung (h : d ∈ divisors m)
+theorem q_pow_sub_one_mul_ofWitt_divisorsVerschiebung_eq_zero (h : d ∈ divisors m)
     (x : BigWittVector (divisors d) R) :
     (q m R ^ d - 1) * ofWitt m R (BigWittVector.divisorsVerschiebung h x) = 0 := by
   have hz : mk m R ((X ^ d - 1) * C (BigWittVector.divisorsVerschiebung h x)) = 0 :=
     Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span (Or.inl ⟨d, h, x, rfl⟩))
-  simpa [mk_X, mk_C] using hz
+  simpa using hz
 
 /-- The defining relation `[d/e]_{q ^ e} V_{m/d}(x) = V_{m/e}(F_{d/e}(x))` of `qW_m(R)`. -/
 theorem qInteger_mul_ofWitt_divisorsVerschiebung (hd : d ∈ divisors m) (he : e ∈ divisors d)
@@ -196,7 +202,8 @@ def lift : QWittVector m R →+* A :=
     · rw [SetLike.mem_coe, RingHom.mem_ker, map_sub, map_mul, map_qInteger, map_pow]
       simpa [sub_eq_zero] using h₂ d e hd he x
 
-private theorem lift_mk (p : (BigWittVector (divisors m) R)[X]) :
+@[simp]
+theorem lift_mk (p : (BigWittVector (divisors m) R)[X]) :
     lift φ a h₁ h₂ (mk m R p) = eval₂ φ a p :=
   -- `lift` and `mk` are by definition the lift to the quotient ring and the quotient map.
   Ideal.Quotient.lift_mk _ _ _
@@ -225,7 +232,8 @@ theorem q_pow_self : q m R ^ m = 1 := by
   obtain rfl | hm := eq_or_ne m 0
   · exact pow_zero _
   · simpa [sub_eq_zero] using
-      q_pow_sub_one_mul_ofWitt_divisorsVerschiebung (mem_divisors_self hm) (1 : BigWittVector _ R)
+      q_pow_sub_one_mul_ofWitt_divisorsVerschiebung_eq_zero (mem_divisors_self hm)
+        (1 : BigWittVector _ R)
 
 /-! ### Frobenius -/
 
@@ -239,7 +247,7 @@ def frobenius (h : d ∈ divisors m) : QWittVector m R →+* QWittVector d R :=
       rw [RingHom.comp_apply, BigWittVector.divisorsFrobenius_divisorsVerschiebung_gcd hc h,
         map_mul, hz]
       linear_combination (z * ofWitt d R (m / c.lcm d : ℕ)) *
-        q_pow_sub_one_mul_ofWitt_divisorsVerschiebung (gcd_mem_divisors_right c h)
+        q_pow_sub_one_mul_ofWitt_divisorsVerschiebung_eq_zero (gcd_mem_divisors_right c h)
           (BigWittVector.divisorsFrobenius (gcd_mem_divisors_left hc d) x))
     (fun c e hc he x ↦ by
       have hed := (mem_divisors.1 he).1
@@ -252,7 +260,7 @@ def frobenius (h : d ∈ divisors m) : QWittVector m R →+* QWittVector d R :=
       simp only [RingHom.comp_apply, BigWittVector.divisorsFrobenius_divisorsVerschiebung_gcd _ h,
         map_mul, map_natCast, hm, Nat.cast_mul, BigWittVector.divisorsFrobenius_divisorsFrobenius]
       rw [mul_left_comm, qInteger_pow_mul_eq_of_pow_gcd_sub_one_mul_eq_zero hed (pos_of_mem h)
-        (q_pow_sub_one_mul_ofWitt_divisorsVerschiebung _ _),
+        (q_pow_sub_one_mul_ofWitt_divisorsVerschiebung_eq_zero _ _),
         qInteger_mul_ofWitt_divisorsVerschiebung _ he',
         BigWittVector.divisorsFrobenius_divisorsFrobenius]
       ring)
@@ -318,7 +326,7 @@ private theorem verschiebungAux_eq_zero (h : d ∈ divisors m)
       refine mul_eq_zero_of_right _ ?_
       obtain ⟨c, hc, x, rfl⟩ | ⟨c, e, hc, he, x, rfl⟩ := hz
       · rw [mul_left_comm, ← C_mul, sub_one_mul, map_sub, hpow, verschiebungAux_C_mul,
-          ← sub_one_mul, q_pow_sub_one_mul_ofWitt_divisorsVerschiebung]
+          ← sub_one_mul, q_pow_sub_one_mul_ofWitt_divisorsVerschiebung_eq_zero]
       · rw [mul_sub, mul_left_comm, ← C_mul, ← C_mul, map_sub,
           apply_qInteger_pow_mul _ (verschiebungAux_X_mul h), verschiebungAux_C_mul,
           verschiebungAux_C_mul,
@@ -353,6 +361,12 @@ theorem verschiebung_q_mul (h : d ∈ divisors m) (x : QWittVector d R) :
 theorem verschiebung_q_pow_mul (h : d ∈ divisors m) (n : ℕ) (x : QWittVector d R) :
     verschiebung h (q d R ^ n * x) = q m R ^ n * verschiebung h x :=
   apply_pow_mul_eq_pow_mul (verschiebung_q_mul h) n x
+
+/-- `V_{m/d}([n]_{q ^ k} x) = [n]_{q ^ k} V_{m/d}(x)`. -/
+@[simp]
+theorem verschiebung_qInteger_mul (h : d ∈ divisors m) (k n : ℕ) (x : QWittVector d R) :
+    verschiebung h (qInteger (q d R ^ k) n * x) = qInteger (q m R ^ k) n * verschiebung h x :=
+  apply_qInteger_pow_mul _ (verschiebung_q_mul h) k n x
 
 /-! ### Relations between Frobenius and Verschiebung -/
 
@@ -398,7 +412,7 @@ theorem verschiebung_one (h : d ∈ divisors m) :
   simpa using verschiebung_frobenius h (1 : QWittVector m R)
 
 /-- The image of `V_{m/d}` is killed by `q ^ d - 1`. -/
-theorem q_pow_sub_one_mul_verschiebung (h : d ∈ divisors m) (x : QWittVector d R) :
+theorem q_pow_sub_one_mul_verschiebung_eq_zero (h : d ∈ divisors m) (x : QWittVector d R) :
     (q m R ^ d - 1) * verschiebung h x = 0 := by
   rw [sub_one_mul, ← verschiebung_q_pow_mul, q_pow_self, one_mul, sub_self]
 
@@ -496,7 +510,7 @@ def map (f : R →+* R') : QWittVector m R →+* QWittVector m R' :=
   lift ((ofWitt m R').comp (BigWittVector.map f)) (q m R')
     (fun _ hd x ↦ by
       rw [RingHom.comp_apply, ← BigWittVector.divisorsVerschiebung_map,
-        q_pow_sub_one_mul_ofWitt_divisorsVerschiebung])
+        q_pow_sub_one_mul_ofWitt_divisorsVerschiebung_eq_zero])
     (fun _ _ hd he x ↦ by
       simp only [RingHom.comp_apply, ← BigWittVector.divisorsVerschiebung_map,
         ← BigWittVector.divisorsFrobenius_map, qInteger_mul_ofWitt_divisorsVerschiebung hd he])

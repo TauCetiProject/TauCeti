@@ -108,13 +108,14 @@ theorem verschiebung_q_pow_mul {d m : S} (h : (d : ℕ) ∈ divisors m) (n : ℕ
   apply_pow_mul_eq_pow_mul (Φ.verschiebung_q_mul h) n x
 
 /-- `V_{m/d}([n]_{q ^ k} x) = [n]_{q ^ k} V_{m/d}(x)`. -/
+@[simp]
 theorem verschiebung_qInteger_mul {d m : S} (h : (d : ℕ) ∈ divisors m) (k n : ℕ) (x : E d) :
     Φ.verschiebung h (qInteger (Φ.q d ^ k) n * x) =
       qInteger (Φ.q m ^ k) n * Φ.verschiebung h x :=
   apply_qInteger_pow_mul _ (Φ.verschiebung_q_mul h) k n x
 
 /-- The image of `V_{m/d}` is killed by `q ^ d - 1`. -/
-theorem q_pow_sub_one_mul_verschiebung {d m : S} (h : (d : ℕ) ∈ divisors m) (x : E d) :
+theorem q_pow_sub_one_mul_verschiebung_eq_zero {d m : S} (h : (d : ℕ) ∈ divisors m) (x : E d) :
     (Φ.q m ^ (d : ℕ) - 1) * Φ.verschiebung h x = 0 := by
   rw [sub_one_mul, ← Φ.verschiebung_q_pow_mul, Φ.q_pow, one_mul, sub_self]
 
@@ -163,7 +164,7 @@ def comap (f : R' →+* R) : QFVSystem S R' E where
   frobenius_verschiebung := Φ.frobenius_verschiebung
   verschiebung_frobenius := Φ.verschiebung_frobenius
 
--- The fields of a restriction are those of `Φ`, so the next two equalities hold by definition.
+-- The fields of a restriction are those of `Φ`, so the next three equalities hold by definition.
 @[simp]
 theorem restrict_self : Φ.restrict le_rfl = Φ :=
   rfl
@@ -171,6 +172,11 @@ theorem restrict_self : Φ.restrict le_rfl = Φ :=
 @[simp]
 theorem restrict_restrict {U : TruncationSet} (hUT : U ≤ T) (hTS : T ≤ S) :
     (Φ.restrict hTS).restrict hUT = Φ.restrict (hUT.trans hTS) :=
+  rfl
+
+@[simp]
+theorem restrict_comap (h : T ≤ S) (f : R' →+* R) :
+    (Φ.comap f).restrict h = (Φ.restrict h).comap f :=
   rfl
 
 @[simp]

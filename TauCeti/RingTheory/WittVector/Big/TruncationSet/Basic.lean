@@ -175,6 +175,15 @@ theorem coe_divisors (m : ℕ) : (divisors m : Set ℕ) = m.divisors :=
 theorem mem_divisors_self (hm : m ≠ 0) : m ∈ divisors m :=
   mem_divisors.2 ⟨dvd_rfl, hm⟩
 
+/-- The only divisor of `1` is `1`. -/
+instance : Unique (divisors 1) where
+  default := ⟨1, mem_divisors_self one_ne_zero⟩
+  uniq n := Subtype.ext (Nat.dvd_one.1 (mem_divisors.1 n.property).1)
+
+@[simp]
+theorem coe_default_divisors_one : ((default : divisors 1) : ℕ) = 1 :=
+  (rfl)
+
 @[simp]
 theorem divisors_zero : divisors 0 = ⊥ := by
   ext; simp

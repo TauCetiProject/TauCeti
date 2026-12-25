@@ -73,7 +73,7 @@ private def systemHomApp (m : S) : QWittVector m R →+* E m :=
     (fun d hd x ↦ by
       have hdS : d ∈ S := S.mem_of_dvd m.property (mem_divisors.1 hd).1
       rw [← Φ.verschiebung_structureMap (d := ⟨d, hdS⟩) hd]
-      exact Φ.q_pow_sub_one_mul_verschiebung (d := ⟨d, hdS⟩) hd _)
+      exact Φ.q_pow_sub_one_mul_verschiebung_eq_zero (d := ⟨d, hdS⟩) hd _)
     (fun d e hd he x ↦ by
       have hdS : d ∈ S := S.mem_of_dvd m.property (mem_divisors.1 hd).1
       exact Φ.qInteger_mul_structureMap_divisorsVerschiebung (d := ⟨d, hdS⟩)
