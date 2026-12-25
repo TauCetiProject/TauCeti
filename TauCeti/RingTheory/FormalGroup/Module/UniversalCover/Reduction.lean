@@ -112,8 +112,7 @@ point over `T`. -/
 private theorem hasEval_of_map_eq_val (hφ : IsOpenMap φ) {s : S} {t : F.TopNilpotentPoint T}
     (h : φ s = t.val) : PowerSeries.HasEval s :=
   IsLinearTopology.isTopologicallyNilpotent_of_map (f := (φ : S →+* T)) hφ
-    (fun U hU ↦ (hK U hU).imp fun n hn ↦
-      (SetLike.coe_subset_coe.2 (Ideal.pow_right_mono hφK n)).trans hn)
+    (fun _ hx ↦ Ideal.isTopologicallyNilpotent_of_mem hK (hφK hx))
     (by simpa only [RingHom.coe_coe, h] using t.hasEval)
 
 include hφK haK hK in
@@ -185,7 +184,8 @@ def universalCoverReductionEquiv (hφ : IsOpenMap φ) (hφs : Function.Surjectiv
   letI := ρ.topNilpotentPointModule S
   letI := ρ.topNilpotentPointModule T
   have hK := IsLinearTopology.exists_pow_sup_span_singleton_subset hker <|
-    IsLinearTopology.isTopologicallyNilpotent_of_map (f := (φ : S →+* T)) hφ hker ha
+    IsLinearTopology.isTopologicallyNilpotent_of_map (f := (φ : S →+* T)) hφ
+      (fun _ ↦ Ideal.isTopologicallyNilpotent_of_mem hker) ha
   have haK := Ideal.mem_sup_right (Ideal.mem_span_singleton_self _)
   have h := ρ.isInducing_mapUniversalCover φ le_sup_left haK hK hφ
   let e := LinearEquiv.ofBijective (ρ.mapUniversalCover a φ).toLinearMap

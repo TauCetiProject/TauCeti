@@ -77,8 +77,8 @@ cover is the coordinate of index `n * f` in the perfection. -/
 def universalCoverHomeomorphTopNilpotentPerfection (hf : f ≠ 0) :
     ρ.universalCover a T ≃ₜ {x : Perfection T p // IsTopologicallyNilpotent x} where
   toFun x := ⟨(powIndexEquiv hf).symm (ρ.toPerfectionPow h x), by
-    rw [isTopologicallyNilpotent_iff_coeff_zero, ← zero_mul f, ← coeffMonoidHom_eq_coeff,
-      coeffMonoidHom_mul_powIndexEquiv_symm, coeffMonoidHom_toPerfectionPow]
+    rw [isTopologicallyNilpotent_iff_coeff_zero, ← zero_mul f, coeff_mul_powIndexEquiv_symm,
+      coeffMonoidHom_toPerfectionPow]
     exact ((x : ℕ → F.TopNilpotentPoint T) 0).hasEval⟩
   invFun y := ⟨fun n ↦ ⟨coeff T p (n * f) y, y.property.map (continuous_coeff _)⟩,
     ρ.mem_universalCover.2 fun n ↦ TopNilpotentPoint.ext <| by
@@ -86,7 +86,7 @@ def universalCoverHomeomorphTopNilpotentPerfection (hf : f ≠ 0) :
       simpa only [Nat.succ_mul, coeffMonoidHom_eq_coeff] using
         coeffMonoidHom_pow_p_pow' (y : Perfection T p) (n * f) f⟩
   left_inv x := universalCover_ext 0 fun n _ ↦
-    (coeffMonoidHom_mul_powIndexEquiv_symm hf _ n).trans (ρ.coeffMonoidHom_toPerfectionPow h x n)
+    (coeff_mul_powIndexEquiv_symm hf _ n).trans (ρ.coeffMonoidHom_toPerfectionPow h x n)
   right_inv y := Subtype.ext <| (powIndexEquiv hf).symm_apply_eq.2 <| extMonoid fun n ↦
     (ρ.coeffMonoidHom_toPerfectionPow h _ n).trans
       (coeffMonoidHom_powIndexEquiv hf (y : Perfection T p) n).symm
@@ -107,7 +107,7 @@ theorem coeff_universalCoverHomeomorphTopNilpotentPerfection (hf : f ≠ 0)
     coeff T p (n * f) (ρ.universalCoverHomeomorphTopNilpotentPerfection h hf x) =
       ((x : ℕ → F.TopNilpotentPoint T) n).val :=
   -- The homeomorphism is by definition `toPerfectionPow` followed by the inverse resampling map.
-  (coeffMonoidHom_mul_powIndexEquiv_symm hf _ n).trans (ρ.coeffMonoidHom_toPerfectionPow h x n)
+  (coeff_mul_powIndexEquiv_symm hf _ n).trans (ρ.coeffMonoidHom_toPerfectionPow h x n)
 
 /-- The `n`-th coordinate of the point of the universal cover attached to an element of the
 perfection is the coordinate of index `n * f` of that element. -/

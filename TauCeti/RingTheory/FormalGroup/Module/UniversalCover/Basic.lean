@@ -498,6 +498,17 @@ theorem coe_universalCoverContinuousLinearEquiv_symm (x : τ.universalCover a S)
     ContinuousLinearEquiv.coe_ofContinuousLinearMap, Hom.coe_toUniversalCoverContinuousLinearMap,
     FormalGroupIso.symm_toHom]
 
+/-- The equivalence of universal covers induced by an isomorphism of formal modules is natural in
+the coefficients. -/
+theorem universalCoverContinuousLinearEquiv_mapUniversalCover {T : Type*} [CommRing T]
+    [Algebra R T] [UniformSpace T] [IsUniformAddGroup T] [CompleteSpace T] [T2Space T]
+    [IsTopologicalRing T] [IsLinearTopology T T] (φ : S →A[R] T) (x : ρ.universalCover a S) :
+    universalCoverContinuousLinearEquiv a T e he (ρ.mapUniversalCover a φ x) =
+      τ.mapUniversalCover a φ (universalCoverContinuousLinearEquiv a S e he x) :=
+  universalCover_ext 0 fun n _ ↦ by
+    simp only [coe_universalCoverContinuousLinearEquiv, coe_mapUniversalCover,
+      FormalGroupHom.toTopNilpotentPointHom_map]
+
 variable (ρ) in
 /-- The identity formal-group isomorphism induces the identity on universal covers. -/
 @[simp]

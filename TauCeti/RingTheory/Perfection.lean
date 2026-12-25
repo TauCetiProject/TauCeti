@@ -112,6 +112,14 @@ theorem coeffMonoidHom_mul_powIndexEquiv_symm {f : ℕ} (hf : f ≠ 0)
     coeffMonoidHom M p (n * f) ((powIndexEquiv hf).symm x) = coeffMonoidHom M (p ^ f) n x := by
   rw [← coeffMonoidHom_powIndexEquiv hf, MulEquiv.apply_symm_apply]
 
+/-- Over a semiring of characteristic `p`, the inverse resampling map returns the given coordinates
+at the multiples of `f`. -/
+@[simp]
+theorem coeff_mul_powIndexEquiv_symm {R : Type*} [CommSemiring R] [Fact p.Prime] [CharP R p]
+    {f : ℕ} (hf : f ≠ 0) (x : Perfection R (p ^ f)) (n : ℕ) :
+    coeff R p (n * f) ((powIndexEquiv hf).symm x) = coeffMonoidHom R (p ^ f) n x := by
+  rw [← coeffMonoidHom_eq_coeff, coeffMonoidHom_mul_powIndexEquiv_symm]
+
 /-- For positive `f`, an element of the perfection is determined by its coordinates at the
 multiples of `f`. -/
 theorem ext_coeffMonoidHom_mul {f : ℕ} (hf : f ≠ 0) {x y : Perfection M p}
