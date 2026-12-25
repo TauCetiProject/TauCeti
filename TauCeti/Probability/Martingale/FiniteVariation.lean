@@ -82,7 +82,9 @@ theorem ae_eq_of_boundedVariationOn {M : ι → Ω → E} (hM : Martingale M ℱ
       ((hMm (u k (i + 1))).sub (hMm (u k i))).norm.pow 2) ?_
     filter_upwards [hc, hgap, hv] with ω hc hgap hv
     simpa only [dist_eq_norm, Pi.zero_apply] using hv.tendsto_sum_dist_sq_of_grid hc hgap
-      (fun k ↦ (hu k).monotoneOn _) (fun k i _ ↦ hmem k i) hdense
+      (fun k ↦ (hu k).monotoneOn _) (fun k i _ ↦ hmem k i) fun a ha b hb hab ↦
+        have ⟨_, hd, hk⟩ := hdense a ha b hb hab
+        hk.mono fun _ ⟨i, hi, h⟩ ↦ ⟨i, hi, h ▸ hd⟩
   · filter_upwards [hv] with ω hv
     exact ⟨_, Eventually.of_forall fun k i _ ↦
       (dist_eq_norm _ _).symm.trans_le (hv.dist_le (hmem k i) (left_mem_Icc.2 hST))⟩

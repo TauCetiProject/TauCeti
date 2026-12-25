@@ -271,16 +271,12 @@ private theorem tendsto_truncated_bound {Q : ℕ → Ω → ℝ} (hQm : ∀ k, A
     · rw [Real.norm_of_nonneg (le_min (hQ₀ k ω) hK)]
       exact min_le_right _ _
     · simpa [hK] using hω.min (tendsto_const_nhds (x := K))
-  have h₂ : Tendsto (fun k ↦ ∫ ω in {ω | 1 < Q k ω}, Z ω ∂P) atTop (𝓝 (∫ _, (0 : ℝ) ∂P)) := by
-    have hm (k : ℕ) : NullMeasurableSet {ω | 1 < Q k ω} P :=
-      nullMeasurableSet_lt aemeasurable_const (hQm k).aemeasurable
-    simp only [← integral_indicator₀ (hm _)]
-    refine tendsto_integral_of_dominated_convergence (fun ω ↦ ‖Z ω‖)
-      (fun k ↦ hZ.aestronglyMeasurable.indicator₀ (hm k)) hZ.norm
-      (fun k ↦ ae_of_all _ fun ω ↦ norm_indicator_le_norm_self _ _) (hQ.mono fun ω hω ↦ ?_)
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [hω.eventually_lt_const one_pos] with k hk
-    exact (Set.indicator_of_notMem (by simpa using hk.le) _).symm
+  have hs : Tendsto (P ∘ fun k ↦ {ω | 1 < Q k ω}) atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (tendstoInMeasure_iff_norm.1 (tendstoInMeasure_of_tendsto_ae hQm hQ) 1 one_pos)
+      (fun _ ↦ zero_le) fun k ↦ measure_mono fun ω (hω : 1 < Q k ω) ↦ by
+        simpa using hω.le.trans (le_abs_self _)
+  have h₂ := hZ.tendsto_setIntegral_nhds_zero hs
   simpa using h₁.add (h₂.const_mul a)
 
 variable {ι E : Type*} [Preorder ι] {ℱ : Filtration ι mΩ} {S T : ι} {n : ℕ → ℕ} {u : ℕ → ℕ → ι}

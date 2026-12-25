@@ -9,16 +9,17 @@ public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Order.Compact
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
-import Mathlib.Topology.Sequences
 
 /-!
 # Grids which become dense in an ordered interval
 
 On a linear order there may be no mesh with which to measure how fine a grid is, and consecutive
 points `a ⋖ b` cannot be separated by refining a grid. The grids of this file are fine in the sense
-of the order: a sequence of grids in `[S, T]` *becomes dense* if every nonempty open interval with
-endpoints in `[S, T]` contains a point which belongs to all but finitely many grids. Such sequences
-exist on every separable order (`TauCeti.exists_seq_monotone_grid_mem_Ioo`).
+of the order: a family of grids in `[S, T]` *becomes dense* along a filter if every nonempty open
+interval with endpoints in `[S, T]` eventually contains a grid point. The grids of equal steps in an
+interval of `ℝ` become dense as the step tends to zero. On every separable order there is a sequence
+of grids which becomes dense, and even such that each of these open intervals contains a point which
+belongs to all but finitely many grids (`TauCeti.exists_seq_monotone_grid_mem_Ioo`).
 
 Let `f` be continuous on `[S, T]`, with `f a = f b` whenever `a ⋖ b`. A càdlàg function satisfies
 this exactly when it has no jumps, where the jump at a time with an immediate predecessor is the
@@ -83,48 +84,64 @@ theorem exists_seq_monotone_grid_mem_Ioo [OrderClosedTopology ι]
 
 end TauCeti
 
-variable {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
-  [CompactIccSpace ι] [FirstCountableTopology ι] [PseudoMetricSpace E]
-  {f : ι → E} {S T : ι} {n : ℕ → ℕ} {u : ℕ → ℕ → ι}
+variable {ι κ E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+
+/-- If `a < c`, some point of `[a, c)` is an upper bound of a neighborhood of `a`. -/
+private theorem exists_mem_Ico_eventually_le_nhds {a c : ι} (hac : a < c) :
+    ∃ d ∈ Ico a c, ∀ᶠ x in 𝓝 a, x ≤ d := by
+  by_cases h : a ⋖ c
+  · exact ⟨a, left_mem_Ico.2 hac, (eventually_lt_nhds hac).mono fun _ ↦ h.le_of_lt⟩
+  · obtain ⟨d, had, hdc⟩ := (not_covBy_iff hac).1 h
+    exact ⟨d, ⟨had.le, hdc⟩, eventually_le_nhds had⟩
+
+/-- If `c < b`, some point of `(c, b]` is a lower bound of a neighborhood of `b`. -/
+private theorem exists_mem_Ioc_eventually_ge_nhds {b c : ι} (hcb : c < b) :
+    ∃ d ∈ Ioc c b, ∀ᶠ x in 𝓝 b, d ≤ x := by
+  obtain ⟨d, ⟨hbd, hdc⟩, hd⟩ := exists_mem_Ico_eventually_le_nhds (ι := ιᵒᵈ) hcb.dual
+  exact ⟨d.ofDual, ⟨hdc, hbd⟩, hd⟩
+
+variable [CompactIccSpace ι] [PseudoMetricSpace E] {f : ι → E} {S T : ι} {l : Filter κ}
+  {n : κ → ℕ} {u : κ → ℕ → ι}
 
 /-- Let `f` be continuous on `[S, T]`, with equal values at the ends of every gap `a ⋖ b` of
-`[S, T]`. Along a sequence of grids of `[S, T]` which becomes dense, all the increments of `f` are
-eventually smaller than any `ε > 0`. -/
+`[S, T]`. Along grids of `[S, T]` which become dense, all the increments of `f` are eventually
+smaller than any `ε > 0`. -/
 theorem ContinuousOn.eventually_forall_dist_lt_of_grid (hf : ContinuousOn f (Icc S T))
     (hgap : ∀ a ∈ Icc S T, ∀ b ∈ Icc S T, a ⋖ b → f a = f b)
     (hu : ∀ k, MonotoneOn (u k) (Iic (n k))) (hmem : ∀ k, ∀ i ≤ n k, u k i ∈ Icc S T)
     (hdense : ∀ a ∈ Icc S T, ∀ b ∈ Icc S T, (Ioo a b).Nonempty →
-      ∃ d ∈ Ioo a b, ∀ᶠ k in atTop, ∃ i ≤ n k, u k i = d) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ k in atTop, ∀ i < n k, dist (f (u k (i + 1))) (f (u k i)) < ε := by
+      ∀ᶠ k in l, ∃ i ≤ n k, u k i ∈ Ioo a b) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ k in l, ∀ i < n k, dist (f (u k (i + 1))) (f (u k i)) < ε := by
   by_contra hcon
-  simp only [not_eventually, not_forall, not_lt] at hcon
-  -- Otherwise large increments occur on cells whose endpoints converge along a subsequence.
-  obtain ⟨φ, hφ, hbad⟩ := extraction_of_frequently_atTop hcon
-  choose i hi hdist using hbad
-  obtain ⟨⟨a, b⟩, ⟨ha, hb⟩, ψ, hψ, hlim⟩ :=
-    IsCompact.tendsto_subseq
-      ((isCompact_Icc (a := S) (b := T)).prod (isCompact_Icc (a := S) (b := T)))
-      (x := fun k ↦ (u (φ k) (i k), u (φ k) (i k + 1)))
-      fun k ↦ ⟨hmem _ _ (hi k).le, hmem _ _ (hi k)⟩
-  rw [nhds_prod_eq, tendsto_prod_iff'] at hlim
-  obtain ⟨hla, hlb⟩ := hlim
-  have hle : a ≤ b := le_of_tendsto_of_tendsto' hla hlb fun k ↦
-    hu _ (hi _).le (hi _) (Nat.le_succ _)
-  have hfa := (hf a ha).tendsto.comp
-    (tendsto_nhdsWithin_iff.2 ⟨hla, Eventually.of_forall fun k ↦ hmem _ _ (hi _).le⟩)
-  have hfb := (hf b hb).tendsto.comp
-    (tendsto_nhdsWithin_iff.2 ⟨hlb, Eventually.of_forall fun k ↦ hmem _ _ (hi _)⟩)
-  have hfab : ε ≤ dist (f b) (f a) :=
-    ge_of_tendsto' (hfb.dist hfa) fun k ↦ hdist (ψ k)
+  let B : Set κ := {k | ∃ i < n k, ε ≤ dist (f (u k (i + 1))) (f (u k i))}
+  have hB : ∃ᶠ k in l, k ∈ B := by simpa [B, not_eventually] using hcon
+  -- Large increments occur on cells whose endpoints converge along an ultrafilter.
+  have := frequently_mem_iff_neBot.1 hB
+  obtain ⟨U, hU⟩ := Ultrafilter.exists_le (l ⊓ 𝓟 B)
+  obtain ⟨hUl, hUB⟩ := le_inf_iff.1 hU
+  obtain ⟨i, hi⟩ := Eventually.choice (l := (U : Filter κ)) (le_principal_iff.1 hUB)
+  have hmemL : ∀ᶠ k in U, u k (i k) ∈ Icc S T := hi.mono fun k h ↦ hmem _ _ h.1.le
+  have hmemR : ∀ᶠ k in U, u k (i k + 1) ∈ Icc S T := hi.mono fun k h ↦ hmem _ _ h.1
+  obtain ⟨a, ha, hla⟩ := isCompact_Icc.ultrafilter_le_nhds' (U.map fun k ↦ u k (i k)) hmemL
+  obtain ⟨b, hb, hlb⟩ := isCompact_Icc.ultrafilter_le_nhds' (U.map fun k ↦ u k (i k + 1)) hmemR
+  replace hla : Tendsto (fun k ↦ u k (i k)) U (𝓝 a) := hla
+  replace hlb : Tendsto (fun k ↦ u k (i k + 1)) U (𝓝 b) := hlb
+  have hle : a ≤ b := le_of_tendsto_of_tendsto hla hlb <| hi.mono fun k h ↦
+    hu k h.1.le h.1 (Nat.le_succ _)
+  have hfab : ε ≤ dist (f b) (f a) := ge_of_tendsto
+    (((hf b hb).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hlb, hmemR⟩)).dist
+      ((hf a ha).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hla, hmemL⟩))) (hi.mono fun k h ↦ h.2)
   suffices f a = f b by simp [this, hε.not_ge] at hfab
   obtain rfl | hlt := hle.eq_or_lt
   · rfl
   refine hgap a ha b hb ⟨hlt, fun c hac hcb ↦ ?_⟩
-  -- A point of the grid strictly between `a` and `b` would split the cell.
-  obtain ⟨d, ⟨had, hdb⟩, hd⟩ := hdense a ha b hb ⟨c, hac, hcb⟩
-  obtain ⟨k, ⟨j, hj, rfl⟩, hka, hkb⟩ := (((hφ.comp hψ).tendsto_atTop.eventually hd).and
-    ((hla.eventually (eventually_lt_nhds had)).and
-      (hlb.eventually (eventually_gt_nhds hdb)))).exists
-  have h₁ : i (ψ k) < j := (hu _).reflect_lt (hi _).le hj hka
-  have h₂ : j < i (ψ k) + 1 := (hu _).reflect_lt hj (hi _) hkb
+  -- A point of the grid strictly between `a'` and `b'` would split the cell.
+  obtain ⟨a', ⟨haa', ha'c⟩, ha'⟩ := exists_mem_Ico_eventually_le_nhds hac
+  obtain ⟨b', ⟨hcb', hb'b⟩, hb'⟩ := exists_mem_Ioc_eventually_ge_nhds hcb
+  have hgrid := (hdense a' ⟨ha.1.trans haa', (ha'c.trans hcb).le.trans hb.2⟩ b'
+    ⟨ha.1.trans (hac.trans hcb').le, hb'b.trans hb.2⟩ ⟨c, ha'c, hcb'⟩).filter_mono hUl
+  obtain ⟨k, ⟨j, hj, hja, hjb⟩, hk, hka, hkb⟩ :=
+    (hgrid.and (hi.and ((hla.eventually ha').and (hlb.eventually hb')))).exists
+  have h₁ : i k < j := (hu k).reflect_lt hk.1.le hj (hka.trans_lt hja)
+  have h₂ : j < i k + 1 := (hu k).reflect_lt hj hk.1 (hjb.trans_le hkb)
   omega

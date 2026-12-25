@@ -172,21 +172,14 @@ replaces the paths stopped at `⊥` by the zero path. -/
 theorem prop_stopIndicator_of_prop {p : (ι → E) → Prop} (h0 : p 0)
     (hstop : ∀ (f : ι → E) (u : ι), ⊥ < u → p f → p fun t ↦ f (min t u))
     (hX : p (X · ω)) : p (stopIndicator τ X · ω) := by
-  rcases eq_bot_or_bot_lt (τ ω) with hbot | hbot
-  · convert h0 using 1
-    ext t
-    exact stopIndicator_apply_of_eq_bot hbot
-  cases h : τ ω with
-  | top =>
-    convert hX using 1
-    ext t
-    exact stopIndicator_apply_of_lt (by simp [h])
-  | coe u =>
-    rw [h] at hbot
-    convert hstop _ u (WithTop.coe_lt_coe.1 hbot) hX using 1
-    ext t
-    rw [stopIndicator_apply, h, ite_eq_left hbot, ← WithTop.coe_min]
-    simp only [WithTop.untopA, WithTop.untopD_coe]
+  rcases stopIndicator_path_cases τ X ω with ⟨-, h⟩ | ⟨-, h⟩ | ⟨s, hs, h⟩
+  · rwa [h]
+  · rwa [h]
+  · rcases eq_bot_or_bot_lt s with rfl | hs₀
+    · convert h0 using 1
+      exact funext fun _ ↦ stopIndicator_apply_of_eq_bot hs
+    · rw [h]
+      exact hstop _ s hs₀ hX
 
 /-- If the path of `X` has equal values at the ends of a gap `a ⋖ b`, then so does the path of
 `stopIndicator τ X`. -/
