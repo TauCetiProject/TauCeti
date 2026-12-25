@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.DotNilpotence
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Presentation
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.DotNilpotence
 public import TauCeti.RepresentationTheory.KLR.ResolutionIntertwiner.Basic
 public import TauCeti.RingTheory.MvPowerSeries.Evaluation.Commute
-import Mathlib.RingTheory.MvPowerSeries.Inverse
 
 /-!
 # Power series in cyclotomic quiver Hecke dots
@@ -17,8 +15,7 @@ import Mathlib.RingTheory.MvPowerSeries.Inverse
 For homogeneous parameters, the commuting nilpotent dots of the cyclotomic quiver Hecke algebra
 can be substituted in a formal power series. The evaluation restricts to ordinary polynomial
 evaluation and commutes with sequence idempotents. A resolution intertwiner exchanges the
-corresponding two variables in any power series. The fixed-content evaluation is defined over
-arbitrary colour types, using homogeneity only on the support of the content.
+corresponding two variables in any power series.
 
 ## References
 
@@ -59,15 +56,9 @@ theorem dotPowerSeriesEval_X (hP : P.IsHomogeneous) (r : Fin n) :
 theorem dotPowerSeriesEval_coe (hP : P.IsHomogeneous) (p : MvPolynomial (Fin n) k) :
     dotPowerSeriesEval (Λ := Λ) hP (p : MvPowerSeries (Fin n) k) =
       mkAlgHom (orderedProdEval y p) := by
-  have h : (dotPowerSeriesEval (n := n) (Λ := Λ) hP).comp
-      (MvPolynomial.coeToMvPowerSeries.algHom k) =
-        mkAlgHom.comp (MvPolynomial.aevalOfCommute y commute_y) :=
-    MvPolynomial.algHom_ext fun r => by
-      simp only [AlgHom.comp_apply, MvPolynomial.coeToMvPowerSeries.algHom_apply,
-        MvPolynomial.coe_X, MvPowerSeries.map_X, dotPowerSeriesEval_X,
-        MvPolynomial.aevalOfCommute_X]
-  rw [← aevalOfCommute_y]
-  exact DFunLike.congr_fun h p
+  exact (MvPowerSeries.aevalOfCommute_coe _ _ _ p).trans
+    ((orderedProdEval_eq_aevalOfCommute _ _ p).symm.trans
+      ((mkAlgHom (Λ := Λ)).map_orderedProdEval y p).symm)
 
 /-- A bound on the nilpotence of each dot allows evaluation by rectangular truncation. -/
 theorem dotPowerSeriesEval_eq_trunc' (hP : P.IsHomogeneous) (b : Fin n →₀ ℕ)
@@ -121,48 +112,5 @@ theorem mkAlgHom_psi_mul_dotPowerSeriesEval_mul_e_of_ne (hP : P.IsHomogeneous)
   rw [hsource, mkAlgHom_resolutionIntertwiner_mul_dotPowerSeriesEval, mul_assoc, hmul, ← mul_assoc]
 
 end CyclotomicQuiverHeckeAlgebra
-
-namespace ContentCyclotomicQuiverHeckeAlgebra
-
-open QuiverHeckeAlgebra CyclotomicQuiverHeckeAlgebra
-
-variable {I k : Type*} [DecidableEq I] [CommRing k]
-  {A : SymmetrizableDatum I} {P : Parameters A k} {Λ : I → ℕ} {ν : I →₀ ℕ}
-
-/-- Evaluate a series in the dots of the fixed-content cyclotomic algebra. The parameters only
-need to be homogeneous on the support of the content. -/
-def dotPowerSeriesEval
-    (hP : (P.restrict (Function.Embedding.subtype (· ∈ ν.support))).IsHomogeneous) :
-    MvPowerSeries (Fin ν.degree) k →ₐ[k] ContentCyclotomicQuiverHeckeAlgebra P Λ ν :=
-  ((isIdempotentElem_mkAlgHom_contentIdempotent _).compressAlgHom k
-    (isMulCentral_mkAlgHom_contentIdempotent _)).comp
-      (CyclotomicQuiverHeckeAlgebra.dotPowerSeriesEval hP)
-
-/-- The variable for strand `r` evaluates to the dot compressed to the content block. -/
-@[simp]
-theorem dotPowerSeriesEval_X
-    (hP : (P.restrict (Function.Embedding.subtype (· ∈ ν.support))).IsHomogeneous)
-    (r : Fin ν.degree) :
-    dotPowerSeriesEval (Λ := Λ) hP (MvPowerSeries.X r) =
-      strandProjection P Λ ν (y r) := by
-  simp [dotPowerSeriesEval, IsIdempotentElem.compressAlgHom_apply]
-
-/-- On polynomials, the fixed-content evaluation is the projection of ordinary dot evaluation. -/
-@[simp]
-theorem dotPowerSeriesEval_coe
-    (hP : (P.restrict (Function.Embedding.subtype (· ∈ ν.support))).IsHomogeneous)
-    (p : MvPolynomial (Fin ν.degree) k) :
-    dotPowerSeriesEval (Λ := Λ) hP (p : MvPowerSeries (Fin ν.degree) k) =
-      strandProjection P Λ ν (orderedProdEval y p) := by
-  simp [dotPowerSeriesEval, IsIdempotentElem.compressAlgHom_apply]
-
-/-- A series with unit constant coefficient evaluates to a unit in the fixed-content algebra. -/
-theorem isUnit_dotPowerSeriesEval
-    (hP : (P.restrict (Function.Embedding.subtype (· ∈ ν.support))).IsHomogeneous)
-    {f : MvPowerSeries (Fin ν.degree) k} (hf : IsUnit (MvPowerSeries.constantCoeff f)) :
-    IsUnit (dotPowerSeriesEval (Λ := Λ) hP f) :=
-  (MvPowerSeries.isUnit_iff_constantCoeff.mpr hf).map (dotPowerSeriesEval hP)
-
-end ContentCyclotomicQuiverHeckeAlgebra
 
 end TauCeti.KLR
