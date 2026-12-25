@@ -13,15 +13,16 @@ import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.Etale.Basic
 import TauCeti.Geometry.Manifold.GroupAction.TangentRepresentation
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Topology.CategoryTheory.ActionGroupoid.Effective
 
 /-!
 # The tangent orbibundle of an étale Lie groupoid
 
-Let `C ⇉ C₀` be an étale Lie groupoid: its source, and hence its target, is a local
-diffeomorphism from the arrow manifold to the object manifold. An arrow `a : x ⟶ y` then acts
-on tangent vectors, by
+Let `C` be an étale Lie groupoid, with object manifold `C` and arrow manifold `Quiver.Total C`:
+its source, and hence its target, is a local diffeomorphism from the arrows to the objects. An
+arrow `a : x ⟶ y` then acts on tangent vectors, by
 
-`T_x C₀ → T_y C₀,  v ↦ dt_a ((ds_a)⁻¹ v)`,
+`T_x C → T_y C,  v ↦ dt_a ((ds_a)⁻¹ v)`,
 
 the derivative at `x` of the germ of diffeomorphism of the objects that `a` induces. This action
 makes the tangent bundle of the objects an orbibundle (`TauCeti.Orbibundle.tangent`): the tangent
@@ -101,7 +102,7 @@ variable {E H E' H' : Type*}
   {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
-  {C : Type*} [Groupoid C]
+  {C : Type*} [Category C] [IsGroupoid C]
   [TopologicalSpace C] [ChartedSpace H C] [IsManifold I ∞ C]
   [TopologicalSpace (Quiver.Total C)] [ChartedSpace H' (Quiver.Total C)]
   [IsManifold J ∞ (Quiver.Total C)] [IsLieGroupoid I J C]
@@ -229,6 +230,15 @@ theorem tangent_act_comp_mfderiv_left {x y : C} (a : x ⟶ y) :
   rw [tangent_act, ContinuousLinearMap.comp_assoc,
     ((hs _).isInvertible_mfderiv (by simp)).inverse_comp_self, ContinuousLinearMap.comp_id]
 
+/-- The action of `a` sends the derivative of the source at `a` of a tangent vector to the
+derivative of the target at `a` of the same vector. -/
+@[simp]
+theorem tangent_act_apply_mfderiv_left {x y : C} (a : x ⟶ y)
+    (v : TangentSpace J (⟨x, y, a⟩ : Quiver.Total C)) :
+    (tangent I J C hs).act a (mfderiv J I Quiver.Total.left (⟨x, y, a⟩ : Quiver.Total C) v) =
+      mfderiv J I Quiver.Total.right (⟨x, y, a⟩ : Quiver.Total C) v :=
+  DFunLike.congr_fun (tangent_act_comp_mfderiv_left hs a) v
+
 /-- **Characterization of the tangent action.** The action of `a : x ⟶ y` is the unique linear map
 `L : T_x C → T_y C` with `L ∘ ds_a = dt_a`. -/
 theorem tangent_act_eq_iff {x y : C} (a : x ⟶ y) (L : TangentSpace I x →L[ℝ] TangentSpace I y) :
@@ -305,7 +315,7 @@ theorem tangent_act_eq_id_iff {x : C} (g : x ⟶ x) :
   have hs := isLocalDiffeomorph_source (I := I) (J := J) (C := C)
   -- Near `x`, the finite isotropy group acts smoothly on an open neighbourhood `U` of `x`, and the
   -- arrows labelled by `k = g` form an open embedding `σ` of `U` into the arrows.
-  obtain ⟨U, hxU, act, F, hsmul, hfix, -, -, -, hopen, hloc, hsource, htarget, hcentre⟩ :=
+  obtain ⟨U, hxU, act, F, hsmul, hfix, hobj, -, -, hopen, hloc, hsource, htarget, hcentre⟩ :=
     exists_contMDiff_isotropy_action_of_proper_source_target (isProperMap_source_target I J) hs
       (isLocalDiffeomorph_target (I := I) (J := J)) IsTopologicalGroupoid.continuous_unit
       IsTopologicalGroupoid.continuous_comp x
@@ -351,11 +361,14 @@ theorem tangent_act_eq_id_iff {x : C} (g : x ⟶ x) :
     have hk1 := (tangentRepresentation_eq_one_iff (I := I)
       (fun k _ ↦ (hsmul.contMDiff_const_smul k).contMDiffAt.of_le (by simp)) ⟨k, hfix k⟩).1
     exact hk1 (by rw [tangentRepresentation_apply, hk, ContinuousLinearMap.one_def])
-  -- Hence source and target agree near `g`.
-  rw [← hσx, mem_ineffectiveArrows_iff, ← (hopen k).map_nhds_eq x', Filter.eventually_map]
-  filter_upwards [MulAction.mem_germKernel.1 hgerm] with y hy
-  exact (congrFun (hsource k) y).trans
-    ((congrArg Subtype.val hy).symm.trans (congrFun (htarget k) y).symm)
+  -- Hence `g`, the arrow of the chart labelled by `k` at `x`, is ineffective.
+  rw [← hσx]
+  refine (mem_ineffectiveArrows_map_iff_mem_germKernel Subtype.val_injective hobj
+    ((ActionCategory.totalEquiv (Aut x) U).symm (k, x')).hom ?_).2 ?_
+  · rw [ActionCategory.totalEquiv_symm_apply_hom_hom]
+    exact hopen k
+  · rw [ActionCategory.totalEquiv_symm_apply_hom_hom, ActionCategory.totalEquiv_symm_apply_left]
+    exact ((ActionCategory.objEquiv (Aut x) U).left_inv x').symm ▸ hgerm
 
 end IsProperEtaleGroupoid
 
