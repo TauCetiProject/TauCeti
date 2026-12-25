@@ -73,7 +73,7 @@ theorem covBy_iff_exists_insert : I ⋖ J ↔ ∃ a ∉ I, insert a (I : Set α)
 exactly when `a ∉ I` and every element strictly below `a` lies in `I`, that is, when `a` is a
 minimal element of the complement of `I`. -/
 theorem covBy_sup_Iic_iff {a : α} : I ⋖ I ⊔ Iic a ↔ a ∉ I ∧ ∀ b < a, b ∈ I := by
-  have hmem (b : α) : b ∈ I ⊔ Iic b := mem_sup_iff.2 (Or.inr (mem_Iic_iff.2 le_rfl))
+  have hmem (b : α) : b ∈ I ⊔ Iic b := Iic_le.1 le_sup_right
   constructor
   · intro h
     have ha : a ∉ I := fun ha => h.lt.not_ge (sup_le le_rfl (Iic_le.2 ha))

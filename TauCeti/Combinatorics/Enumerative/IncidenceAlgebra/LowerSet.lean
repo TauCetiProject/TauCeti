@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.Data.Set.Card
 public import Mathlib.Order.UpperLower.CompleteLattice
+import Mathlib.Order.UpperLower.Closure
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Distributive
 import TauCeti.Order.UpperLower.Grade
@@ -27,8 +28,8 @@ is
 of `[I, J]`, and `0` otherwise. The atoms of `[I, J]` are the lower sets `I ∪ {a}` for the minimal
 elements `a` of `J \ I` (`LowerSet.covBy_sup_Iic_iff`). If `J \ I` is an antichain, every element
 of it is minimal, so the atoms are indexed by `J \ I` and their join is `J`. If `a < b` in
-`J \ I`, then no atom contains `b`, and every atom lies below the lower set of the elements of `J`
-not above `b`, which is strictly below `J`; so `μ(I, J) = 0`
+`J \ I`, then no atom contains `b`, and every atom lies below the largest lower subset
+`J.erase b` of `J` not containing `b`, which is strictly below `J`; so `μ(I, J) = 0`
 (`IncidenceAlgebra.mu_eq_zero_of_forall_covBy_le`).
 
 ## Main results
@@ -57,7 +58,7 @@ theorem mu_eq_neg_one_pow_ncard_sdiff [Ring 𝕜] (hIJ : I ≤ J)
     (hA : IsAntichain (· ≤ ·) ((J : Set α) \ I)) :
     IncidenceAlgebra.mu 𝕜 I J = (-1) ^ ((J : Set α) \ I).ncard := by
   classical
-  have hmem (a : α) : a ∈ I ⊔ Iic a := mem_sup_iff.2 (Or.inr (mem_Iic_iff.2 le_rfl))
+  have hmem (a : α) : a ∈ I ⊔ Iic a := Iic_le.1 le_sup_right
   -- every element `a` of the antichain `J \ I` is minimal in it, so `I ⊔ Iic a` covers `I`
   have hcov {a : α} (ha : a ∈ (J : Set α) \ I) : I ⋖ I ⊔ Iic a :=
     covBy_sup_Iic_iff.2 ⟨ha.2, fun b hba => by_contra fun hb =>
@@ -102,23 +103,23 @@ theorem mu_eq_zero_of_not_isAntichain [AddCommGroup 𝕜] [One 𝕜]
   swap
   · exact IncidenceAlgebra.apply_eq_zero_of_not_le hIJ _
   -- two comparable elements `a < b` of `J \ I`
-  obtain ⟨a, -, haI, b, hbJ, hbI, hne, hab⟩ : ∃ a ∈ J, a ∉ I ∧ ∃ b ∈ J, b ∉ I ∧ a ≠ b ∧ a ≤ b := by
-    simpa [IsAntichain, Set.Pairwise] using hA
-  -- the elements of `J` not above `b` form a lower set `u` with `I ≤ u < J` above every atom
-  refine IncidenceAlgebra.mu_eq_zero_of_forall_covBy_le (u := J ⊓ (UpperSet.Ici b).compl)
-    (le_inf hIJ fun x hx hbx => hbI (I.lower hbx hx))
-    (lt_of_le_of_ne inf_le_left fun he => ?_) fun K hK hKJ => le_inf hKJ fun x hx hbx => ?_
-  · have hbu : b ∈ J ⊓ (UpperSet.Ici b).compl := by
-      rw [he]
-      exact hbJ
-    exact (mem_inf_iff.1 hbu).2 le_rfl
-  · -- an atom `K = I ∪ {c}` containing `x ≥ b` contains `a`, so `a = c`, and then `x = c = a`
-    obtain ⟨c, -, hK'⟩ := covBy_iff_exists_insert.1 hK
-    have hmemK {y : α} (hy : y ∈ K) (hyI : y ∉ I) : y = c := by
-      rw [← SetLike.mem_coe, ← hK'] at hy
-      exact hy.resolve_right hyI
-    have hxI : x ∉ I := fun hxI => hbI (I.lower hbx hxI)
-    have hac : a = c := hmemK (K.lower (hab.trans hbx) hx) haI
-    exact hne (le_antisymm hab (hbx.trans (hmemK hx hxI ▸ hac.symm).le))
+  rw [isAntichain_iff_forall_not_lt] at hA
+  push Not at hA
+  obtain ⟨a, ⟨-, haI⟩, b, ⟨hbJ, hbI⟩, hab⟩ := hA
+  -- the largest lower subset `J.erase b` of `J` not containing `b` lies above `I` and every atom
+  have hmem {x : α} (hx : x ∈ J) (hbx : ¬b ≤ x) : x ∈ J.erase b := by
+    rw [← SetLike.mem_coe, coe_erase]
+    exact ⟨hx, fun h => hbx (UpperSet.mem_Ici_iff.1 h)⟩
+  refine IncidenceAlgebra.mu_eq_zero_of_forall_covBy_le (u := J.erase b)
+    (fun x hx => hmem (hIJ hx) fun hbx => hbI (I.lower hbx hx)) (erase_lt.2 hbJ)
+    fun K hK hKJ x hx => hmem (hKJ hx) fun hbx => ?_
+  -- an atom `K = I ∪ {c}` containing `x ≥ b` contains `a`, so `a = c`, and then `x = c = a`
+  obtain ⟨c, -, hK'⟩ := covBy_iff_exists_insert.1 hK
+  have hmemK {y : α} (hy : y ∈ K) (hyI : y ∉ I) : y = c := by
+    rw [← SetLike.mem_coe, ← hK'] at hy
+    exact hy.resolve_right hyI
+  have hxI : x ∉ I := fun hxI => hbI (I.lower hbx hxI)
+  have hac : a = c := hmemK (K.lower (hab.le.trans hbx) hx) haI
+  exact hab.not_ge (hbx.trans ((hmemK hx hxI).trans hac.symm).le)
 
 end LowerSet
