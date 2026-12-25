@@ -208,14 +208,14 @@ theorem coeFn_finsetSum_smul_toLp [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSM
 
 /-- The distance in `Lᵖ` from the class of `f` to a finite linear combination of the classes of
 the `g i` is the `Lᵖ` seminorm of the pointwise difference `fun x ↦ f x - ∑ i ∈ s, c i • g i x`. -/
-theorem dist_toLp_finsetSum_smul_toLp [Fact (1 ≤ p)] [NormedRing 𝕜] [Module 𝕜 E]
-    [IsBoundedSMul 𝕜 E] {ι : Type*} {f : α → E} (hf : MemLp f p μ) {g : ι → α → E}
+theorem dist_toLp_finsetSum_smul_toLp [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+    {ι : Type*} {f : α → E} (hf : MemLp f p μ) {g : ι → α → E}
     (hg : ∀ i, MemLp (g i) p μ) (s : Finset ι) (c : ι → 𝕜) :
     dist (hf.toLp f) (∑ i ∈ s, c i • (hg i).toLp (g i)) =
       (eLpNorm (fun x ↦ f x - ∑ i ∈ s, c i • g i x) p μ).toReal := by
-  rw [_root_.dist_eq_norm, norm_def]
-  congr 1
-  exact eLpNorm_congr_ae (coeFn_sub_ae_eq_of_ae_eq hf.coeFn_toLp (coeFn_finsetSum_smul_toLp hg c))
+  rw [dist_def]
+  exact congrArg ENNReal.toReal
+    (eLpNorm_congr_ae (hf.coeFn_toLp.sub (coeFn_finsetSum_smul_toLp hg c)))
 
 /-- An `Lᵖ` function `f` is approximated in `Lᵖ` seminorm by finite linear combinations of the
 `g i` exactly when its class lies in the closure of the linear span of the classes of the `g i`. -/
