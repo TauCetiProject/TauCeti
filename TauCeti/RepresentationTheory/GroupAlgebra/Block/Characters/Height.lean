@@ -32,9 +32,11 @@ truncate either. That `ν(χ(1)) - (a - d)` does not truncate is the divisibilit
 `p ^ (a - d) ∣ χ(1)` in Brauer's theorem on heights, which this file neither proves nor uses.
 
 The definitions make sense for every function `χ : G → K` and every element `e` of a group algebra
-`k[G]`. They do not refer to a choice of defect group: for a block idempotent `e` and any of its
-defect groups `D`, `h(χ) = ν(χ(1)) - (ν |G| - ν |D|)`
-(`TauCeti.IsBlockIdempotent.characterHeight_eq`).
+`k[G]`. For general `e` the height is computed from the defect group chosen in
+`TauCeti.blockDefect`. For a primitive idempotent of `k[G]^G`, in particular for a block idempotent,
+with `k` an Artinian ring of characteristic `p`, it does not depend on that choice: for every defect
+group `D`, `h(χ) = ν(χ(1)) - (ν |G| - ν |D|)` (`TauCeti.characterHeight_eq`,
+`TauCeti.IsBlockIdempotent.characterHeight_eq`).
 
 ## Main definitions
 
