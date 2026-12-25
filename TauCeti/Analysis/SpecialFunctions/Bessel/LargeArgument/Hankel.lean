@@ -13,7 +13,6 @@ import TauCeti.Analysis.SpecialFunctions.Bessel.K.Hankel
 import TauCeti.Analysis.SpecialFunctions.Bessel.Rotation
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex.Rescaling
 import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
 
 /-!
@@ -353,11 +352,8 @@ theorem isBigO_hankelH2_add_one_ofReal_sub (ν : ℂ) :
 order `ν`. This is the upper bound implied by the asymptotic form DLMF 10.7.8. -/
 theorem isBigO_besselJ_ofReal (ν : ℂ) :
     (fun x : ℝ ↦ besselJ ν x) =O[atTop] fun x ↦ x ^ (-(1 / 2) : ℝ) := by
-  have h1 := isBigO_hankelH1_ofReal_sub_sum ν 0
-  have h2 := isBigO_hankelH2_ofReal_sub_sum ν 0
-  simp only [Finset.range_zero, Finset.sum_empty, mul_zero, sub_zero, CharP.cast_eq_zero,
-    neg_zero, zero_sub] at h1 h2
-  refine ((h1.add h2).const_mul_left (1 / 2)).congr_left fun x ↦ ?_
+  refine (((isBigO_hankelH1_ofReal ν).add (isBigO_hankelH2_ofReal ν)).const_mul_left
+    (1 / 2)).congr_left fun x ↦ ?_
   rw [hankelH1_add_hankelH2]
   ring
 

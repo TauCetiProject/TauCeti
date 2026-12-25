@@ -118,12 +118,6 @@ theorem isBigO_norm_sub_rpow_sub_norm_rpow (hK : IsBounded K) (e : ℝ) :
 
 variable [InnerProductSpace ℝ V]
 
-/-- The component of `y` along the direction `x̂ = x/|x|` is at most `|y|` in absolute value. For
-`x = 0` it is `0`. -/
-theorem abs_real_inner_inv_norm_smul_le (x y : V) : |⟪‖x‖⁻¹ • x, y⟫| ≤ ‖y‖ :=
-  (abs_real_inner_le_norm _ _).trans <| mul_le_of_le_one_left (norm_nonneg y) <|
-    mem_closedBall_zero_iff.1 (inv_norm_smul_mem_unitClosedBall x)
-
 /-- **The far-field approximation of the distance**: `|x − y| = |x| − x̂·y + O(|x|⁻¹)`, uniformly
 for `y` in a bounded set. -/
 theorem isBigO_norm_sub_sub_norm_sub_inner (hK : IsBounded K) :
