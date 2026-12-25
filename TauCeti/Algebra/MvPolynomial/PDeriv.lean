@@ -757,28 +757,50 @@ theorem aeval_add_smul_eq_self_of_sq_eq_zero {R S : Type*} [CommSemiring R] [Com
 
 end CommRing
 
+/-- If the `i`-th partial derivative of `f` vanishes, then `f.coeff m * (m i : R) = 0` for every
+monomial `m`. -/
+theorem coeff_mul_eq_zero_of_pderiv_eq_zero {σ R : Type*} [CommSemiring R]
+    {f : MvPolynomial σ R} {i : σ} (hf : pderiv i f = 0) (m : σ →₀ ℕ) :
+    f.coeff m * (m i : R) = 0 := by
+  by_cases hi : m i = 0
+  · simp [hi]
+  -- Read the coefficient one degree lower in variable `i`.
+  obtain ⟨a, rfl⟩ := exists_add_of_le (Finsupp.single_le_iff.mpr (Nat.one_le_iff_ne_zero.mpr hi))
+  have h := coeff_pderiv (i := i) f a
+  simp only [hf, AddMonoidAlgebra.coeff_zero, zero_apply, add_comm a] at h
+  simpa [add_comm] using h.symm
+
+/-- If every exponent of every monomial in the support of `f` is divisible by `p`, then `f` lies in
+the range of `MvPolynomial.expand p`. -/
+theorem mem_range_expand_of_forall_dvd {σ R : Type*} [CommSemiring R] {f : MvPolynomial σ R}
+    {p : ℕ} (hdvd : ∀ m ∈ f.support, ∀ i, p ∣ m i) : f ∈ (expand p).range := by
+  rw [f.as_sum]
+  refine sum_mem fun m hm ↦ ?_
+  obtain ⟨a, ha⟩ := Finsupp.exists_pointwise_smul_eq_of_forall_dvd (s := fun _ ↦ p) (hdvd m hm)
+  rw [Finsupp.const_pointwise_smul] at ha
+  rw [AlgHom.mem_range]
+  exact ⟨monomial a (f.coeff m), by rw [expand_monomial, ha]⟩
+
+/-- Over a commutative semiring `R`, if all partial derivatives of `f` vanish and every `n : ℕ`
+not divisible by `p` cancels from `a * (n : R) = 0`, then `f` lies in the range of
+`MvPolynomial.expand p`. -/
+theorem mem_range_expand_of_forall_pderiv_eq_zero_of_mul_natCast_eq_zero {σ R : Type*}
+    [CommSemiring R] (f : MvPolynomial σ R) (p : ℕ)
+    (hp : ∀ (n : ℕ) (a : R), a * (n : R) = 0 → a = 0 ∨ p ∣ n)
+    (hf : ∀ i, pderiv i f = 0) : f ∈ (expand p).range :=
+  mem_range_expand_of_forall_dvd fun m hm i ↦
+    (hp (m i) (f.coeff m) (coeff_mul_eq_zero_of_pderiv_eq_zero (hf i) m)).resolve_left
+      (mem_support_iff.mp hm)
+
 /-- Over a commutative semiring of characteristic `p` without zero divisors, a polynomial
 whose partial derivatives vanish is a polynomial in the `X i ^ p`. In characteristic zero,
 the image of expansion consists of constants. See Carbery and Iliopoulou, *Counting joints
 in vector spaces over arbitrary fields*, Lemma 2.4. -/
 theorem mem_range_expand_of_forall_pderiv_eq_zero {σ R : Type*} [CommSemiring R]
     [NoZeroDivisors R] (f : MvPolynomial σ R) (p : ℕ) [CharP R p]
-    (hf : ∀ i, pderiv i f = 0) : f ∈ (expand p).range := by
-  rw [f.as_sum]
-  refine sum_mem fun m hm ↦ ?_
-  have hdvd (i : σ) : p ∣ m i := by
-    by_cases hi : m i = 0
-    · simp [hi]
-    -- Read the coefficient one degree lower in variable i.
-    obtain ⟨a, rfl⟩ := exists_add_of_le (Finsupp.single_le_iff.mpr (Nat.one_le_iff_ne_zero.mpr hi))
-    have h := coeff_pderiv (i := i) f a
-    simp only [hf, AddMonoidAlgebra.coeff_zero, zero_apply, add_comm a] at h
-    have hz := (mul_eq_zero.mp h.symm).resolve_left (mem_support_iff.mp hm)
-    simpa [← CharP.cast_eq_zero_iff R p, add_comm] using hz
-  obtain ⟨a, ha⟩ := Finsupp.exists_pointwise_smul_eq_of_forall_dvd (s := fun _ ↦ p) hdvd
-  rw [Finsupp.const_pointwise_smul] at ha
-  rw [AlgHom.mem_range]
-  exact ⟨monomial a (f.coeff m), by rw [expand_monomial, ha]⟩
+    (hf : ∀ i, pderiv i f = 0) : f ∈ (expand p).range :=
+  f.mem_range_expand_of_forall_pderiv_eq_zero_of_mul_natCast_eq_zero p
+    (fun _ _ h ↦ (mul_eq_zero.mp h).imp_right (CharP.cast_eq_zero_iff R p _).mp) hf
 
 section UniqueDiv
 
