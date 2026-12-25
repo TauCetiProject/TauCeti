@@ -9,6 +9,7 @@ public import Mathlib.Dynamics.Transitive
 public import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
 public import Mathlib.Topology.Algebra.Monoid
 public import Mathlib.Topology.Baire.BaireMeasurable
+import Mathlib.Algebra.Group.Subgroup.MulOppositeLemmas
 
 /-!
 # Generic ergodicity
@@ -115,7 +116,6 @@ theorem isMeagre_or_mem_residual_of_leftRel_invariant (hH : Dense (H : Set G))
     obtain ⟨h, hhV, hhH⟩ := hH.inter_open_nonempty ((u * ·) ⁻¹' V)
       (hVo.preimage (continuous_const.mul continuous_id)) ⟨u⁻¹ * v, by simpa using hv⟩
     exact ⟨⟨MulOpposite.op h, hhH⟩, u * h, ⟨u, hu, rfl⟩, hhV⟩
-  have : Countable H.op := (Subgroup.equivOp H).symm.injective.countable
   exact MulAction.isMeagre_or_mem_residual_of_orbitRel_invariant hB hinv
 
 end QuotientGroup

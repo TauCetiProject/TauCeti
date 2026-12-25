@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.CartanInvolution.Matrix
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 public import TauCeti.Algebra.Lie.IndefiniteUnitary.Cartan
+public import TauCeti.Algebra.Lie.IndefiniteUnitary.Split
 import TauCeti.Data.Matrix.Basis
 import TauCeti.LinearAlgebra.Dual.Basic
 
@@ -631,64 +632,21 @@ theorem restrictedRoots_rankOneSuCartan [Nonempty r] :
 
 /-! ### `𝔞` is maximal abelian in `𝔭` -/
 
-/-- `𝔞 ⊆ 𝔭`: `H` is Hermitian. -/
-theorem rankOneSuCartan_le_cartanP :
-    rankOneSuCartan r ≤
-      ((specialIndefiniteUnitaryLieAlgebra Unit (Option r)).restrictNegConjTranspose
-      fun _ ↦ conjTranspose_mem_specialIndefiniteUnitaryLieAlgebra).cartanP := by
-  refine (span_singleton_le_iff_mem _ _).mpr ?_
-  rw [LieSubalgebra.mem_cartanP_restrictNegConjTranspose_iff]
-  simp [conjTranspose_single, add_comm]
+/-- `𝔞 = ℝH` is `splitSuCartan e` for `e : Unit → Option r` with value `none`. -/
+theorem rankOneSuCartan_eq_splitSuCartan :
+    rankOneSuCartan r = splitSuCartan fun _ : Unit ↦ (none : Option r) := by
+  have h : so'ToSpecialIndefiniteUnitary Unit (Option r) (splitCartanElement (fun _ ↦ none) ()) =
+      rankOneSuElement r :=
+    Subtype.ext <| (coe_so'ToSpecialIndefiniteUnitary_splitCartanElement ()).trans
+      coe_rankOneSuElement.symm
+  simp [rankOneSuCartan_eq_span, splitSuCartan_eq_span, h]
 
 /-- **`𝔞 = ℝH` is a maximal abelian subspace of `𝔭`.** -/
 theorem isMaximalAbelianInP_rankOneSuCartan :
     ((specialIndefiniteUnitaryLieAlgebra Unit (Option r)).restrictNegConjTranspose
       fun _ ↦ conjTranspose_mem_specialIndefiniteUnitaryLieAlgebra).IsMaximalAbelianInP
       (rankOneSuCartan r) := by
-  refine LieEquiv.isMaximalAbelianInP_of_ker_ad_inf_cartanP_le rankOneSuCartan_le_cartanP
-    (fun x hx y hy ↦ ?_) (mem_span_singleton_self (rankOneSuElement r)) fun X ⟨hX, hXp⟩ ↦ ?_
-  · obtain ⟨a, rfl⟩ := mem_span_singleton.mp hx
-    obtain ⟨b, rfl⟩ := mem_span_singleton.mp hy
-    simp
-  · simp only [SetLike.mem_coe, LinearMap.mem_ker, LieAlgebra.ad_apply] at hX
-    rw [SetLike.mem_coe, LieSubalgebra.mem_cartanP_restrictNegConjTranspose_iff] at hXp
-    obtain ⟨h1, h2, -, h4, -, -, -⟩ :=
-      apply_of_lie_rankOneSuElement_eq_smul (d := 0) (hX.trans (zero_smul ℝ X).symm)
-    simp only [Complex.ofReal_zero, zero_mul, sub_eq_zero] at h1 h2 h4
-    have hu := mem_indefiniteUnitaryLieAlgebra_iff_forall.mp
-      (mem_specialIndefiniteUnitaryLieAlgebra_iff.mp X.property).1
-    have herm (a b : Unit ⊕ Option r) :
-        star (X.val b a) = X.val a b := by
-      simpa using congrFun (congrFun hXp a) b
-    -- an entry of `X` in a diagonal block vanishes: `X` is Hermitian and anticommutes with `J`
-    have hzero (a b : Unit ⊕ Option r)
-        (hab : indefiniteDiagonal Unit (Option r) ℂ a a = indefiniteDiagonal Unit (Option r) ℂ b b)
-        (hb : indefiniteDiagonal Unit (Option r) ℂ b b ≠ 0) : X.val a b = 0 := by
-      have h := hu a b
-      rw [herm, hab] at h
-      have : (2 * indefiniteDiagonal Unit (Option r) ℂ b b) * X.val a b = 0 := by
-        linear_combination h
-      exact (mul_eq_zero.mp this).resolve_left (mul_ne_zero two_ne_zero hb)
-    have hreal : (((X.val (.inl ()) (.inr none)).re : ℝ) : ℂ) = X.val (.inl ()) (.inr none) := by
-      have := herm (.inl ()) (.inr none)
-      rw [h4] at this
-      exact Complex.conj_eq_iff_re.mp this
-    refine mem_span_singleton.mpr
-      ⟨(X.val (.inl ()) (.inr none)).re, ?_⟩
-    refine Subtype.ext (Matrix.ext fun a b ↦ ?_)
-    rw [SetLike.val_smul, Matrix.smul_apply, Complex.real_smul, coe_rankOneSuElement]
-    rcases a with ⟨⟩ | (_ | i) <;> rcases b with ⟨⟩ | (_ | j)
-    · simp [hzero (.inl ()) (.inl ()) rfl (by simp [indefiniteDiagonal])]
-    · simp [hreal]
-    · simp [h2]
-    · simp [hreal, h4]
-    · simp [hzero (.inr none) (.inr none) rfl (by simp [indefiniteDiagonal])]
-    · simp [h1]
-    · rw [← herm (.inr (some i)) (.inl ()), h2]
-      simp
-    · rw [← herm (.inr (some i)) (.inr none), h1]
-      simp
-    · simp [hzero (.inr (some i)) (.inr (some j)) (by simp [indefiniteDiagonal])
-        (by simp [indefiniteDiagonal])]
+  rw [rankOneSuCartan_eq_splitSuCartan]
+  exact isMaximalAbelianInP_splitSuCartan (Function.injective_of_subsingleton _)
 
 end TauCeti

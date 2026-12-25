@@ -10,6 +10,8 @@ public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
 public import Mathlib.CategoryTheory.Sites.Over
 import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation
+import TauCeti.CategoryTheory.Sites.Over.Basic
 
 /-!
 # Covering families of the fppf precoverage
@@ -19,6 +21,14 @@ Isomorphisms form singleton coverings in `AlgebraicGeometry.Scheme.fppfPrecovera
 `u`-small (`AlgebraicGeometry.Scheme.small_fppfPrecoverage`). A finite map between field spectra is
 a singleton fppf cover. The pullback of a singleton fppf cover is again a cover, so sheaves
 satisfy the sheaf condition for the base change counit.
+
+Two morphisms from `yoneda.obj T` to a presheaf `F` lift, over the members of an fppf covering of
+`T`, along any fppf locally surjective morphism `yoneda.obj U ⟶ F`
+(`AlgebraicGeometry.Scheme.exists_fppfCover_yoneda_map_comp_eq`).
+
+An fppf sheaf on `Over S` satisfies the sheaf condition for a topology on schemes if it does so
+after restriction to a flat, surjective base change locally of finite presentation
+(`AlgebraicGeometry.Scheme.Hom.isSheaf_of_isSheaf_over_map_op_comp`).
 -/
 
 public section
@@ -45,11 +55,9 @@ variable {S : Scheme.{u}}
 /-- A single flat, surjective, locally finitely presented map is a cover in the big fppf site. -/
 theorem generate_singleton_mem_fppfTopology_over {U V : Over S} (d : U ⟶ V)
     [Flat d.left] [Surjective d.left] [LocallyOfFinitePresentation d.left] :
-    Sieve.generate (Presieve.singleton d) ∈ (fppfTopology.over S) V := by
-  rw [GrothendieckTopology.mem_over_iff, Sieve.overEquiv_generate,
-    ← Sieve.arrows_generate_map_eq_functorPushforward, Sieve.generate_sieve,
-    Presieve.map_singleton]
-  exact Precoverage.generate_mem_toGrothendieck d.left.singleton_mem_fppfPrecoverage
+    Sieve.generate (Presieve.singleton d) ∈ (fppfTopology.over S) V :=
+  (fppfTopology.generate_singleton_mem_over_iff d).2
+    (Precoverage.generate_mem_toGrothendieck d.left.singleton_mem_fppfPrecoverage)
 
 /-- A finite morphism between spectra of fields gives a single fppf cover over the base. -/
 theorem generate_singleton_mem_fppfTopology_over_of_isFinite {L K : Type u} [Field L] [Field K]
@@ -80,6 +88,34 @@ theorem generate_singleton_mem_fppfTopology_over_homMk_of_isFinite
 
 end Singleton
 
+/-- Let `a : h_U ⟶ F` be an fppf locally surjective morphism of presheaves, where `h_U` is
+`yoneda.obj U`. For two morphisms `x, y : h_T ⟶ F` there is an fppf covering of `T` over whose
+members both lift to `U`. -/
+theorem exists_fppfCover_yoneda_map_comp_eq {F : Scheme.{u}ᵒᵖ ⥤ Type u} {U : Scheme.{u}}
+    {a : yoneda.obj U ⟶ F} [Presheaf.IsLocallySurjective fppfTopology a] {T : Scheme.{u}}
+    (x y : yoneda.obj T ⟶ F) :
+    ∃ 𝒰 : Scheme.Cover.{u} fppfPrecoverage T, ∀ i, ∃ v w : 𝒰.X i ⟶ U,
+      yoneda.map v ≫ a = yoneda.map (𝒰.f i) ≫ x ∧ yoneda.map w ≫ a = yoneda.map (𝒰.f i) ≫ y := by
+  -- Instance search does not find these for the infimum of the two unbundled properties.
+  have : (@Flat ⊓ @LocallyOfFinitePresentation :
+      MorphismProperty Scheme.{u}).IsStableUnderBaseChange := .inf
+  have : (@Flat ⊓ @LocallyOfFinitePresentation :
+      MorphismProperty Scheme.{u}).IsMultiplicative := .inf
+  obtain ⟨𝒰, h𝒰⟩ := exists_cover_of_mem_grothendieckTopology
+    (P := @Flat ⊓ @LocallyOfFinitePresentation)
+    (fppfTopology.intersection_covering
+      (Presheaf.imageSieve_mem fppfTopology a (yonedaEquiv x))
+      (Presheaf.imageSieve_mem fppfTopology a (yonedaEquiv y)))
+  -- A point `v` of `U` with image the restriction of `z` gives a lift of `h_T' ⟶ h_T ⟶ F`.
+  have key {T' : Scheme.{u}} {f : T' ⟶ T} {z : yoneda.obj T ⟶ F} {v : T' ⟶ U}
+      (hv : a.app (.op T') v = F.map f.op (yonedaEquiv z)) :
+      yoneda.map v ≫ a = yoneda.map f ≫ z :=
+    yonedaEquiv.injective ((yonedaEquiv_comp _ _).trans
+      ((congrArg _ (yonedaEquiv_yoneda_map v)).trans (hv.trans (yonedaEquiv_naturality _ _))))
+  refine ⟨𝒰, fun i ↦ ?_⟩
+  obtain ⟨⟨v, hv⟩, w, hw⟩ := h𝒰 _ _ ⟨i⟩
+  exact ⟨v, w, key hv, key hw⟩
+
 end AlgebraicGeometry.Scheme
 
 namespace AlgebraicGeometry.Scheme.Hom
@@ -109,5 +145,24 @@ theorem isSheafFor_singleton_counit [Surjective p] [Flat p] [LocallyOfFinitePres
     Presieve.IsSheafFor F.obj (.singleton ((Over.mapPullbackAdj p).counit.app T)) :=
   ((isSheaf_iff_isSheaf_of_type _ _).1 F.property).isSheafFor _
     (p.generate_singleton_counit_mem_fppfTopology_over T)
+
+/-- An fppf sheaf satisfies the sheaf condition for `J` if it does so after restriction along
+a flat, surjective morphism locally of finite presentation. -/
+theorem isSheaf_of_isSheaf_over_map_op_comp [Flat p] [Surjective p] [LocallyOfFinitePresentation p]
+    (J : GrothendieckTopology Scheme.{u})
+    (F : Sheaf (fppfTopology.over S) (Type w))
+    (hF : Presieve.IsSheaf (J.over S') ((Over.map p).op ⋙ F.obj)) :
+    Presieve.IsSheaf (J.over S) F.obj := by
+  intro T R hR
+  let π := (Over.mapPullbackAdj p).counit.app T
+  have hπ := p.generate_singleton_counit_mem_fppfTopology_over T
+  have h := (isSheaf_iff_isSheaf_of_type _ _).mp F.property
+  refine Presieve.isSheafFor_trans F.obj _ R (h _ hπ)
+    (fun _ a _ ↦ (h _ ((fppfTopology.over S).pullback_stable a hπ)).isSeparatedFor) ?_
+  intro V a ha
+  obtain ⟨U, b, _, ⟨⟩, rfl⟩ := ha
+  exact Presieve.isSheafFor_of_isSheaf_over_map_op_comp J p hF _
+    ((J.over S).pullback_stable (b ≫ π) hR)
+    (b.left ≫ pullback.snd T.hom p) (by rw [Category.assoc, ← Over.w b]; rfl)
 
 end AlgebraicGeometry.Scheme.Hom

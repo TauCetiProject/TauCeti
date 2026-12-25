@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Polynomial.Runge.Basic
 public import TauCeti.Analysis.Polynomial.EquispacedNode
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SumIntegralComparisons
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Integrals.Log.Interval
 import TauCeti.Data.Nat.Choose.Central
 import TauCeti.LinearAlgebra.Lagrange
@@ -101,9 +102,7 @@ theorem two_div_exp_one_pow_div_le_prod_abs_sub_equispaced (n : ℕ) :
       prod_range_succ', prod_range_succ', Nat.cast_prod, prod_congr rfl hj]
     norm_num
   rw [prod_congr rfl hterm, prod_div_distrib, prod_const, card_range, hreflect, hodd]
-  have hfac : (n : ℝ) ^ n ≤ n ! * exp 1 ^ n := by
-    have := pow_div_factorial_le_exp (n : ℝ) hn'.le n
-    rwa [div_le_iff₀ (by positivity), ← exp_one_pow, mul_comm] at this
+  have hfac := TauCeti.pow_le_factorial_mul_exp_one_pow n
   have hprod : (2 : ℝ) ^ n * n ! ≤ 2 * n * ((2 * n - 1)‼ : ℕ) := by
     exact_mod_cast Nat.two_pow_mul_factorial_le_two_mul_mul_doubleFactorial hn
   rw [div_pow, div_div, div_le_div_iff₀ (by positivity) (by positivity)]

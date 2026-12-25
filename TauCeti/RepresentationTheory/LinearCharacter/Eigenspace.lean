@@ -63,6 +63,8 @@ those components.
 * `Representation.charEigenspace_eq_invariants_charTwist`: `V^χ` is the space of invariants of the
   twist of `ρ` by `χ⁻¹`; `Representation.charEigenspace_one`: the trivial character gives the
   invariants.
+* `Representation.mem_charEigenspace_dual_iff`: a linear form `ψ` is a `χ`-eigenvector of the
+  contragredient iff `ψ(ρ(g) v) = χ(g)⁻¹ ψ(v)`.
 * `Representation.eq_zero_of_mem_charEigenspace_of_apply_eq_self`,
   `Representation.charEigenspace_eq_bot`: if `g` fixes a vector of `V^χ`, or acts trivially, and
   `χ(g) - 1` acts injectively on `V`, then that vector, or `V^χ`, is `0`.
@@ -75,6 +77,8 @@ those components.
   `#G • S_χ`.
 * `Representation.charSum_apply_eq_zero_of_mem_invariants`: over a domain, a nontrivial character
   sum kills invariant vectors.
+* `Representation.charSum_apply_mem_of_forall_sub_mem`: over a domain, a nontrivial character sum
+  of `v` lies in every submodule containing all the differences `ρ(g) v - v`.
 * `Representation.charSum_self_apply`, `Representation.charSum_sub_self_inv_apply`: the translation
   law and the Euler-factor identity.
 * `Representation.IntertwiningMap.map_charSum`: intertwining maps commute with character sums.
@@ -238,13 +242,23 @@ theorem charEigenspace_eq_invariants_charTwist :
     ρ.charEigenspace χ = (charTwist χ⁻¹ ρ).invariants := by
   ext v
   simp only [mem_charEigenspace_iff_inv_smul, mem_invariants, charTwist_apply_apply,
-    MonoidHom.inv_apply]
+    inv_apply]
 
 /-- The eigensubmodule of the trivial character is the space of invariants. -/
 @[simp]
 theorem charEigenspace_one : ρ.charEigenspace 1 = ρ.invariants := by
   ext v
   simp [mem_invariants]
+
+/-- **Eigenvectors of the contragredient.** A linear form `ψ` lies in the `χ`-eigensubmodule of
+the dual representation exactly when `ψ(ρ(g) v) = χ(g)⁻¹ ψ(v)` for every `g` and `v`. -/
+theorem mem_charEigenspace_dual_iff {ψ : Dual k V} :
+    ψ ∈ ρ.dual.charEigenspace χ ↔ ∀ g v, ψ (ρ g v) = (((χ g)⁻¹ : kˣ) : k) * ψ v := by
+  rw [mem_charEigenspace_iff]
+  refine ⟨fun h g v => ?_, fun h g => LinearMap.ext fun v => ?_⟩
+  · have := LinearMap.congr_fun (h g⁻¹) v
+    simpa [dual_apply, Dual.transpose_apply] using this
+  · simp [dual_apply, Dual.transpose_apply, h]
 
 end Group
 
@@ -295,17 +309,30 @@ theorem charSum_apply_of_mem_invariants {v : V} (hv : v ∈ ρ.invariants) :
   rw [mem_invariants] at hv
   simp [charSum_apply, hv, Finset.sum_smul]
 
+/-- **A nontrivial character sum lands in any submodule containing the differences
+`ρ(g) v - v`** when the coefficients form a domain: since `∑ g, χ(g)⁻¹ = 0`, the character sum is
+`S_χ(v) = ∑ g, χ(g)⁻¹ (ρ(g) v - v)`. For `W = ⊥` this is
+`Representation.charSum_apply_eq_zero_of_mem_invariants`. -/
+theorem charSum_apply_mem_of_forall_sub_mem [IsDomain k] (hχ : χ ≠ 1) {W : Submodule k V}
+    {v : V} (hv : ∀ g, ρ g v - v ∈ W) : ρ.charSum χ v ∈ W := by
+  have hχ' : (Units.coeHom k).comp χ⁻¹ ≠ 1 := fun h ↦ hχ <| MonoidHom.ext fun g ↦ by
+    simpa using DFunLike.congr_fun h g
+  have hsum := sum_hom_units_eq_zero _ hχ'
+  simp only [MonoidHom.coe_comp, Function.comp_apply, Units.coeHom_apply,
+    inv_apply] at hsum
+  have h : ρ.charSum χ v = ∑ g, (((χ g)⁻¹ : kˣ) : k) • (ρ g v - v) := by
+    simp only [charSum_apply, smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hsum,
+      zero_smul, sub_zero]
+  rw [h]
+  exact W.sum_mem fun g _ ↦ W.smul_mem _ (hv g)
+
 /-- **A nontrivial character sum kills invariant vectors** when the coefficients form a domain,
 since then `∑ g, χ(g)⁻¹ = 0`. Over a ring with zero divisors this fails: for the group of order two
 acting trivially on `ZMod 8` and the character with value `3`, `S_χ(1) = 1 + 3 = 4`. -/
 theorem charSum_apply_eq_zero_of_mem_invariants [IsDomain k] (hχ : χ ≠ 1) {v : V}
     (hv : v ∈ ρ.invariants) : ρ.charSum χ v = 0 := by
-  have hχ' : (Units.coeHom k).comp χ⁻¹ ≠ 1 := fun h ↦ hχ <| MonoidHom.ext fun g ↦ by
-    simpa using DFunLike.congr_fun h g
-  have := sum_hom_units_eq_zero _ hχ'
-  simp only [MonoidHom.coe_comp, Function.comp_apply, Units.coeHom_apply,
-    MonoidHom.inv_apply] at this
-  rw [charSum_apply_of_mem_invariants ρ χ hv, this, zero_smul]
+  rw [mem_invariants] at hv
+  simpa using ρ.charSum_apply_mem_of_forall_sub_mem χ hχ (W := ⊥) fun g ↦ by simp [hv g]
 
 /-- **The character sum squares to the group order times itself**: `S_χ ∘ S_χ = #G • S_χ`. -/
 theorem charSum_comp_charSum : ρ.charSum χ ∘ₗ ρ.charSum χ = Nat.card G • ρ.charSum χ :=
@@ -316,7 +343,7 @@ theorem charSum_comp_charSum : ρ.charSum χ ∘ₗ ρ.charSum χ = Nat.card G �
 theorem charSum_self_apply (g : G) (v : V) :
     ρ.charSum χ (ρ g v) = (χ g : k) • ρ.charSum χ v := by
   have h := norm_self_apply (charTwist χ⁻¹ ρ) g v
-  rw [charTwist_apply_apply, map_smul, MonoidHom.inv_apply] at h
+  rw [charTwist_apply_apply, map_smul, inv_apply] at h
   rw [charSum, ← h, ← Units.smul_def, ← Units.smul_def, smul_inv_smul]
 
 /-- The translation law as an identity of operators: `S_χ ∘ ρ(g) = χ(g) S_χ`. -/

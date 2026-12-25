@@ -12,9 +12,9 @@ public import TauCeti.AlgebraicGeometry.Modules.Reflexive.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.AlgebraicGeometry.Scheme.Depth
 public import TauCeti.RingTheory.Spectrum.Prime.IsomorphismLocus
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Iso
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.CategoryTheory.Monoidal.Closed.Basic
 import TauCeti.RingTheory.IntegralClosure.Reflexive
@@ -151,20 +151,9 @@ if every stalk `M_x` is reflexive over `𝒪_{X,x}` (Stacks, Lemma 31.13.5 (0AY3
 theorem isReflexive_iff_forall_stalk_of_isFinitePresentation (M : X.Modules)
     [M.IsFinitePresentation] [((ihom M).obj (𝟙_ X.Modules)).IsFinitePresentation] :
     M.IsReflexive ↔ ∀ x : X, Module.IsReflexive (X.presheaf.stalk x) (M.presheaf.stalk x) := by
-  have hstalk : M.IsReflexive ↔ ∀ x : X, Function.Bijective ((doubleDualMap M).stalkₗ x) := by
-    -- `Hom.coe_stalkₗ` identifies `stalkₗ` with the presheaf stalk functor on `mapPresheaf`,
-    -- which is definitionally the stalk map in `isIso_iff_forall_bijective_stalkMap`.
-    have hcoe (x : X) :
-        ⇑((doubleDualMap M).stalkₗ x) =
-          ((TopCat.Presheaf.stalkFunctor AddCommGrpCat x).map
-            ((PresheafOfModules.toPresheaf X.ringCatSheaf.obj).map (doubleDualMap M).val)) :=
-      Hom.coe_stalkₗ (doubleDualMap M) x
-    refine ⟨fun ⟨h⟩ x ↦ ?_, fun h ↦ ⟨?_⟩⟩
-    · rw [hcoe x]
-      exact (SheafOfModules.isIso_iff_forall_bijective_stalkMap (doubleDualMap M)).mp h x
-    · refine (SheafOfModules.isIso_iff_forall_bijective_stalkMap (doubleDualMap M)).mpr fun x ↦ ?_
-      rw [← hcoe x]
-      exact h x
+  have hstalk : M.IsReflexive ↔ ∀ x : X, Function.Bijective ((doubleDualMap M).stalkₗ x) :=
+    ⟨fun ⟨h⟩ ↦ (Hom.isIso_iff_forall_bijective_stalkₗ _).mp h,
+      fun h ↦ ⟨(Hom.isIso_iff_forall_bijective_stalkₗ _).mpr h⟩⟩
   refine hstalk.trans (forall_congr' fun x ↦ ?_)
   rw [← EquivLike.comp_bijective _ (doubleDualStalkLinearEquiv M x),
     ← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp,

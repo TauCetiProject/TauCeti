@@ -120,13 +120,13 @@ theorem RationalMap.topologicalDegree_eq_of_isPullback [IsDominant πX]
   have : IsScalarTower K Y.functionField X.functionField := .of_algebraMap_eq fun c ↦
     (f.functionFieldMap_algebraMap K c).symm
   let : Algebra (Y.functionField ⊗[K] K') Y'.functionField :=
-    (TauCeti.AlgebraicGeometry.functionFieldTensorProductMap hY).toAlgebra
+    (TauCeti.AlgebraicGeometry.functionFieldTensorProductMap hY.toCommSq).toAlgebra
   let : Algebra (X.functionField ⊗[K] K') X'.functionField :=
-    (TauCeti.AlgebraicGeometry.functionFieldTensorProductMap hX).toAlgebra
+    (TauCeti.AlgebraicGeometry.functionFieldTensorProductMap hX.toCommSq).toAlgebra
   have := TauCeti.AlgebraicGeometry.isFractionRing_functionField_tensorProduct_of_isPullback hY
-    (TauCeti.AlgebraicGeometry.functionFieldTensorProductMap_tmul hY)
+    (TauCeti.AlgebraicGeometry.functionFieldTensorProductMap_tmul hY.toCommSq)
   have := TauCeti.AlgebraicGeometry.isFractionRing_functionField_tensorProduct_of_isPullback hX
-    (TauCeti.AlgebraicGeometry.functionFieldTensorProductMap_tmul hX)
+    (TauCeti.AlgebraicGeometry.functionFieldTensorProductMap_tmul hX.toCommSq)
   let := TauCeti.baseChangeTensorAlgebra K Y.functionField X.functionField K'
   let : Algebra (Y.functionField ⊗[K] K') X'.functionField :=
     ((algebraMap (X.functionField ⊗[K] K') X'.functionField).comp

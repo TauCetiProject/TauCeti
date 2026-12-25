@@ -14,6 +14,7 @@ public import Mathlib.Topology.Algebra.Module.Equiv.Prod
 import TauCeti.LinearAlgebra.Determinant.IdSub
 import TauCeti.LinearAlgebra.Determinant.OneAddCompSelf
 import TauCeti.LinearAlgebra.Determinant.Prod
+import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.Instances.Matrix
 
@@ -176,8 +177,8 @@ theorem eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero {P : (Fin 2 → �
   have hB : (toMatrixCLM (Pi.basisFun ℝ (Fin 2)) P).det = 1 := by rwa [det_toMatrixCLM]
   -- The matrix of `Pⁿ` is the `n`-th power of the matrix of `P`.
   have hBn : (1 - toMatrixCLM (Pi.basisFun ℝ (Fin 2)) P ^ n).det = 0 := by
-    rwa [toMatrixCLM_apply, LinearMap.toMatrix_pow, LinearMap.toMatrix_eq_toMatrix',
-      ← toLinearMap_pow, ← det_one_sub_eq_det_one_sub_toMatrix']
+    rwa [hM, ← LinearMap.toMatrix'_pow, ← toLinearMap_pow,
+      ← det_one_sub_eq_det_one_sub_toMatrix']
   rw [det_one_add_eq_det_one_add_toMatrix', ← hM] at hP
   exact ((toMatrixCLM _).continuous.continuousAt.eventually
     (Matrix.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero hB hn hBn hP)).mono

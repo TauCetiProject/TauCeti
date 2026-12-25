@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.Multilinear.Basic
+import Mathlib.Algebra.Module.Torsion.Field
+import TauCeti.LinearAlgebra.Multilinear.Polarization
 
 /-!
 # Symmetric continuous multilinear maps
@@ -16,6 +18,9 @@ permutation of its arguments, `f (v ∘ σ) = f v`. The symmetric maps form a su
 are symmetric, and the symmetric `m`-linear forms on a tangent space are the symmetric cotangent
 tensors of degree `m`, in which the top-order jets of functions vanishing to order `m` at a point
 take their values.
+
+By polarization, over a field of characteristic zero a symmetric map is determined by its values
+on the diagonal (`ContinuousMultilinearMap.eq_of_mem_symmetric_of_apply_const_eq`).
 -/
 
 public section
@@ -62,5 +67,26 @@ theorem mkPiRing_compContinuousLinearMap_const_mem_symmetric (ξ : M →L[R] R) 
   mem_symmetric.2 fun v σ ↦ by
     simp only [compContinuousLinearMap_apply, mkPiRing_apply, Function.comp_apply]
     exact congrArg (· • z) (Equiv.prod_comp σ fun i ↦ ξ (v i))
+
+end ContinuousMultilinearMap
+
+namespace ContinuousMultilinearMap
+
+variable {𝕜 F G ι : Type*} [Field 𝕜] [CharZero 𝕜] [Finite ι]
+  [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
+  [AddCommGroup G] [Module 𝕜 G] [TopologicalSpace G] [IsTopologicalAddGroup G]
+  [ContinuousConstSMul 𝕜 G]
+
+/-- **Polarization**: over a field of characteristic zero, two symmetric maps with the same values
+on the diagonal are equal. -/
+theorem eq_of_mem_symmetric_of_apply_const_eq
+    {A A' : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F) G} (hA : A ∈ symmetric 𝕜 F G ι)
+    (hA' : A' ∈ symmetric 𝕜 F G ι) (h : ∀ x : F, A (fun _ ↦ x) = A' fun _ ↦ x) : A = A' := by
+  have : HasUniqueDiv G := .of_isTorsionFree 𝕜 G
+  have h0 := MultilinearMap.eq_zero_of_apply_const_eq_zero
+    (f := A.toMultilinearMap - A'.toMultilinearMap)
+    (fun v σ ↦ congrArg₂ (· - ·) (mem_symmetric.1 hA v σ) (mem_symmetric.1 hA' v σ))
+    fun x ↦ sub_eq_zero.2 (h x)
+  exact toMultilinearMap_injective (sub_eq_zero.1 h0)
 
 end ContinuousMultilinearMap

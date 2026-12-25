@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Data.Rat.Lemmas
 public import Mathlib.Data.Set.Insert
 import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.NormNum.IsSquare
 
 /-!
 # Numerator and bounded-height lemmas for rational numbers
@@ -19,7 +20,7 @@ counterpart to Mathlib's `Rat.add_intCast_den`), and the height-one characteriza
 `Rat.abs_num_le_one_and_den_le_one_iff`, and the integrality criterion
 `Rat.intCast_div_intCast_mem_range_iff`. It also records that the sum of two denominators is
 positive in `ℚ` (`Rat.den_add_den_pos`), the nonvanishing used when two fractions are combined over
-the sum of their denominators.
+the sum of their denominators, and that `2` is not a square in `ℚ` (`Rat.not_isSquare_two`).
 -/
 
 public section
@@ -52,5 +53,8 @@ theorem intCast_div_intCast_mem_range_iff {m : ℤ} (hm : m ≠ 0) (n : ℤ) :
 /-- The sum of the denominators of two rational numbers, cast to `ℚ`, is positive. -/
 theorem den_add_den_pos (x y : ℚ) : (0 : ℚ) < (x.den : ℚ) + y.den :=
   add_pos (Nat.cast_pos.2 x.den_pos) (Nat.cast_pos.2 y.den_pos)
+
+/-- The rational number `2` is not a square. -/
+theorem not_isSquare_two : ¬ IsSquare (2 : ℚ) := by norm_num
 
 end Rat

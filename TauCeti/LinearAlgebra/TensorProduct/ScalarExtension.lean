@@ -36,7 +36,9 @@ tensoring a `B`-linear map over `B` with the `B`-module `B ⊗[R] P` becomes ten
 underlying `R`-linear map with `P` (`TensorProduct.cancelBaseChangeLeft_lTensor`), so the two are
 injective together (`LinearMap.injective_lTensor_iff_injective_lTensor_restrictScalars`). When
 `P` is an `R`-algebra, the first is extension of scalars along `B → B ⊗[R] P`; for `P = κ(p)`,
-this compares base change to the fibre ring `B ⊗[R] κ(p)` with base change to `κ(p)`.
+this compares base change to the fibre ring `B ⊗[R] κ(p)` with base change to `κ(p)`. With the
+module `B ⊗[R] P` on the right, `TensorProduct.AlgebraTensorModule.cancelBaseChange` gives the
+same injectivity comparison (`LinearMap.injective_rTensor_iff_injective_rTensor_restrictScalars`).
 
 ## Main declarations
 
@@ -439,6 +441,17 @@ theorem injective_lTensor_iff_injective_lTensor_restrictScalars (f : N →ₗ[B]
     ext z
     simp [cancelBaseChangeLeft_lTensor]
   rw [this, EquivLike.comp_injective, EquivLike.injective_comp]
+
+/-- Tensoring a `B`-linear map over `B` on the right with `B ⊗[R] P` gives an injective map
+exactly when tensoring its underlying `R`-linear map on the right with `P` does. -/
+theorem injective_rTensor_iff_injective_rTensor_restrictScalars (f : N →ₗ[B] N') :
+    Function.Injective (f.rTensor (B ⊗[R] P)) ↔
+      Function.Injective ((f.restrictScalars R).rTensor P) := by
+  have h : AlgebraTensorModule.cancelBaseChange R B B N' P ∘ f.rTensor (B ⊗[R] P) =
+      (f.restrictScalars R).rTensor P ∘ AlgebraTensorModule.cancelBaseChange R B B N P :=
+    funext (AlgebraTensorModule.cancelBaseChange_rTensor f)
+  rw [← EquivLike.comp_injective _ (AlgebraTensorModule.cancelBaseChange R B B N' P), h,
+    EquivLike.injective_comp]
 
 /-- If a surjective linear map has codomain flat over the base ring `R`, then extending scalars
 from `B` to `B ⊗[R] S` preserves injectivity of its kernel inclusion. -/

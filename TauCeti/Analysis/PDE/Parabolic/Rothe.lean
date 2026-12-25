@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.CurveAction.Basic
 import TauCeti.MeasureTheory.Function.IntervalStep.CellAverage
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Analysis.Sobolev.WeakDeriv.WeakLimit
 
@@ -197,15 +198,21 @@ private def rotheInterp (t : ℝ) : V :=
 
 variable {x a h}
 
+/-- The interpolant as a sum of functions: the constant `x 0` plus the primitive of
+`rotheDeriv`. -/
+private theorem rotheInterp_eq_const_add :
+    rotheInterp x a h = (fun _ ↦ x 0) + fun t ↦ ∫ s in a..t, rotheDeriv x a h s :=
+  rfl
+
 /-- On a cell, the difference quotient is constant. -/
-private theorem intervalIntegral_rotheDeriv_cell [CompleteSpace V] (hh : 0 < h) {k : ℕ} {s : ℝ}
+private theorem intervalIntegral_rotheDeriv_cell [CompleteSpace V] {k : ℕ} {s : ℝ}
     (hs : s ∈ Icc (a + k * h) (a + (k + 1) * h)) :
     IntervalIntegrable (rotheDeriv x a h) volume (a + k * h) s ∧
       ∫ r in (a + k * h)..s, rotheDeriv x a h r = ((s - (a + k * h)) / h) • (x (k + 1) - x k) := by
   have hae : ∀ᵐ r ∂volume, r ∈ Ι (a + k * h) s →
       rotheDeriv x a h r = h⁻¹ • (x (k + 1) - x k) := Eventually.of_forall fun r hr ↦ by
     rw [uIoc_of_le hs.1] at hr
-    rw [rotheDeriv, intervalCellIndex_eq hh ⟨hr.1, hr.2.trans hs.2⟩, Nat.add_sub_cancel]
+    rw [rotheDeriv, intervalCellIndex_eq ⟨hr.1, hr.2.trans hs.2⟩, Nat.add_sub_cancel]
   refine ⟨(intervalIntegrable_const (c := h⁻¹ • (x (k + 1) - x k))).congr_ae
     ((ae_restrict_iff' measurableSet_uIoc).2 (hae.mono fun r hr hr' ↦ (hr hr').symm)), ?_⟩
   rw [intervalIntegral.integral_congr_ae hae, intervalIntegral.integral_const, smul_smul,
@@ -217,7 +224,7 @@ private theorem intervalIntegrable_rotheDeriv_node [CompleteSpace V] (hh : 0 < h
   induction k with
   | zero => simp
   | succ k ih =>
-    have hk := (intervalIntegral_rotheDeriv_cell (x := x) hh (k := k) (s := a + (k + 1) * h)
+    have hk := (intervalIntegral_rotheDeriv_cell (x := x) (k := k) (s := a + (k + 1) * h)
       ⟨by nlinarith, le_rfl⟩).1
     push_cast
     exact ih.trans hk
@@ -229,7 +236,7 @@ private theorem rotheInterp_eq [CompleteSpace V] (hh : 0 < h) {k : ℕ} {s : ℝ
     rotheInterp x a h s = x k + ((s - (a + k * h)) / h) • (x (k + 1) - x k) := by
   induction k generalizing s with
   | zero =>
-    have := (intervalIntegral_rotheDeriv_cell (x := x) hh (k := 0) hs).2
+    have := (intervalIntegral_rotheDeriv_cell (x := x) (k := 0) hs).2
     simp only [CharP.cast_eq_zero, zero_mul, add_zero, zero_add] at this ⊢
     rw [rotheInterp, this]
   | succ k ih =>
@@ -238,7 +245,7 @@ private theorem rotheInterp_eq [CompleteSpace V] (hh : 0 < h) {k : ℕ} {s : ℝ
       push_cast
       rw [show (a + (k + 1) * h - (a + k * h)) / h = 1 by field_simp; ring, one_smul,
         add_sub_cancel]
-    obtain ⟨hint, hval⟩ := intervalIntegral_rotheDeriv_cell (x := x) hh (k := k + 1) hs
+    obtain ⟨hint, hval⟩ := intervalIntegral_rotheDeriv_cell (x := x) (k := k + 1) hs
     rw [rotheInterp, ← intervalIntegral.integral_add_adjacent_intervals
       (intervalIntegrable_rotheDeriv_node hh (k + 1)) hint, ← add_assoc, hval]
     rw [rotheInterp] at hnode
@@ -262,52 +269,32 @@ private theorem norm_rotheInterp_sub_le [CompleteSpace V] {b t : ℝ} (ht : t �
   exact mul_le_of_le_one_left (norm_nonneg _) (by linarith)
 
 /-- The difference quotient of the scheme is in `L²(a, b)`. -/
-private theorem memLp_rotheDeriv {b : ℝ} {N : ℕ} (hN : 0 < N) (p : ENNReal) :
+private theorem memLp_rotheDeriv {b : ℝ} (N : ℕ) (p : ENNReal) :
     MemLp (rotheDeriv x a ((b - a) / N)) p (volume.restrict (Ioo a b)) :=
-  memLp_comp_intervalCellIndex hN (fun n ↦ ((b - a) / N)⁻¹ • (x n - x (n - 1))) p
+  memLp_comp_intervalCellIndex N (fun n ↦ ((b - a) / N)⁻¹ • (x n - x (n - 1))) p
 
 /-- The interpolant is continuous on `[a, b]`. -/
-private theorem continuousOn_rotheInterp {b : ℝ} (hab : a < b) {N : ℕ} (hN : 0 < N) :
+private theorem continuousOn_rotheInterp (b : ℝ) (N : ℕ) :
     ContinuousOn (rotheInterp x a ((b - a) / N)) (Icc a b) := by
-  have hi : IntegrableOn (rotheDeriv x a ((b - a) / N)) (uIcc a b) := by
-    rw [uIcc_of_le hab.le]
-    exact (integrableOn_Icc_iff_integrableOn_Ioo (μ := volume)).2
-      ((memLp_rotheDeriv hN 1).integrable le_rfl)
-  rw [← uIcc_of_le hab.le]
-  exact continuousOn_const.add (intervalIntegral.continuousOn_primitive_interval hi)
+  rcases le_or_gt b a with hab | hab
+  · exact (subsingleton_Icc_of_ge hab).continuousOn _
+  rw [rotheInterp_eq_const_add]
+  exact continuousOn_const.add (intervalIntegral.continuousOn_primitive_interval_of_integrableOn_Ioo
+    ((memLp_rotheDeriv N 1).integrable le_rfl) (left_mem_Icc.2 hab.le))
 
 /-- The interpolant is in `L²(a, b)`. -/
-private theorem memLp_rotheInterp {b : ℝ} (hab : a < b) {N : ℕ} (hN : 0 < N) :
+private theorem memLp_rotheInterp (b : ℝ) (N : ℕ) :
     MemLp (rotheInterp x a ((b - a) / N)) 2 (volume.restrict (Ioo a b)) := by
-  have hc := continuousOn_rotheInterp (x := x) hab hN
-  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hc
-  refine MemLp.of_bound ((hc.mono Ioo_subset_Icc_self).aestronglyMeasurable measurableSet_Ioo) C ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
-  exact hC t (Ioo_subset_Icc_self ht)
+  exact (continuousOn_rotheInterp b N).memLp_restrict_of_subset_isCompact isCompact_Icc
+    measurableSet_Ioo Ioo_subset_Icc_self 2
 
 /-- **The weak derivative of the interpolant** on `(a, b)` is the difference quotient. -/
-private theorem hasWeakLineDerivOn_rotheInterp [CompleteSpace V] {b : ℝ} (hab : a < b) {N : ℕ}
-    (hN : 0 < N) :
+private theorem hasWeakLineDerivOn_rotheInterp [CompleteSpace V] (b : ℝ) (N : ℕ) :
     HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (rotheInterp x a ((b - a) / N))
       (rotheDeriv x a ((b - a) / N)) 1 := by
-  set h := (b - a) / N
-  have hi : IntegrableOn (rotheDeriv x a h) (Ioo a b) := (memLp_rotheDeriv hN 1).integrable le_rfl
-  have hiI : IntegrableOn (rotheDeriv x a h) (Icc a b) :=
-    (integrableOn_Icc_iff_integrableOn_Ioo (μ := volume)).2 hi
-  set t₀ := (a + b) / 2
-  have ht₀ : t₀ ∈ Ioo a b := ⟨by simp only [t₀]; linarith, by simp only [t₀]; linarith⟩
-  have hprim := hasWeakLineDerivOn_intervalIntegral hi.locallyIntegrableOn ht₀
-  have hsum := (hasWeakLineDerivOn_const (μ := volume) (Ω := ⟨Ioo a b, isOpen_Ioo⟩) (v := 1)
-    (x 0 + ∫ s in a..t₀, rotheDeriv x a h s)).add hprim
-  refine (hsum.congr_ae ?_).congr_ae_deriv (Eventually.of_forall fun t ↦ by simp)
-  filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
-  have hint (p q : ℝ) (hp : p ∈ Icc a b) (hq : q ∈ Icc a b) :
-      IntervalIntegrable (rotheDeriv x a h) volume p q :=
-    (hiI.mono_set (uIcc_subset_Icc hp hq)).intervalIntegrable
-  simp only [Pi.add_apply, rotheInterp, add_assoc]
-  rw [intervalIntegral.integral_add_adjacent_intervals
-    (hint a t₀ (left_mem_Icc.2 hab.le) (Ioo_subset_Icc_self ht₀))
-    (hint t₀ t (Ioo_subset_Icc_self ht₀) (Ioo_subset_Icc_self ht))]
+  rw [rotheInterp_eq_const_add]
+  exact ((hasWeakLineDerivOn_const (x 0)).add (hasWeakLineDerivOn_intervalIntegral_left
+    ((memLp_rotheDeriv N 1).integrable le_rfl))).congr_ae_deriv (.of_forall fun _ ↦ by simp)
 
 /-- `∫_{(a, b)} ‖ι (rotheDeriv t)‖² = ∑_{k < N} ‖ι (x (k + 1) - x k)‖² / h`. -/
 private theorem integral_norm_rotheDeriv_sq {b : ℝ} (hab : a < b) {N : ℕ} (hN : 0 < N) :
@@ -334,9 +321,9 @@ private theorem integral_norm_rotheInterp_sub_sq_le [CompleteSpace V] {b : ℝ} 
   have hmem : MemLp
       (fun t ↦ rotheInterp x a ((b - a) / N) t - x (intervalCellIndex a ((b - a) / N) t)) 2
       (volume.restrict (Ioo a b)) :=
-    (memLp_rotheInterp hab hN).sub (memLp_comp_intervalCellIndex hN x 2)
+    (memLp_rotheInterp b N).sub (memLp_comp_intervalCellIndex N x 2)
   refine setIntegral_mono_on ((memLp_two_iff_integrable_sq_norm hmem.aestronglyMeasurable).1 hmem)
-    ((memLp_comp_intervalCellIndex hN (fun n ↦ ‖x n - x (n - 1)‖ ^ 2) 1).integrable le_rfl)
+    ((memLp_comp_intervalCellIndex N (fun n ↦ ‖x n - x (n - 1)‖ ^ 2) 1).integrable le_rfl)
     measurableSet_Ioo fun t ht ↦ ?_
   exact pow_le_pow_left₀ (norm_nonneg _) (norm_rotheInterp_sub_le ht hN rfl) 2
 
@@ -354,7 +341,7 @@ frozen at the right end of each step and `g` averaged over each step, has a solu
 `A(a + k h) (x k) (x k) ≤ M` for `k ≤ N` and
 `∑_{j < N} (‖ι (x (j + 1) - x j)‖² / h + α ‖x (j + 1) - x j‖²) ≤ M`, where
 `M = exp (L (b - a) / α) (A a v₀ v₀ + ∫ ‖g‖²)` does not depend on `N`. -/
-private theorem exists_rotheScheme_bound [CompleteSpace H] (hab : a < b) {N : ℕ} (hN : 0 < N)
+private theorem exists_rotheScheme_bound (hab : a < b) {N : ℕ} (hN : 0 < N)
     (hsymm : ∀ t ∈ Icc a b, ∀ v w, A t v w = A t w v) (hα : 0 < α)
     (hA : ∀ t ∈ Icc a b, ∀ v, α * ‖v‖ ^ 2 ≤ A t v v) (hL : 0 ≤ L)
     (hLip : ∀ s ∈ Icc a b, ∀ t ∈ Icc a b, ‖A t - A s‖ ≤ L * |t - s|)
@@ -390,7 +377,7 @@ private theorem exists_rotheScheme_bound [CompleteSpace H] (hab : a < b) {N : �
       rw [show a + (k + 1) * h - (a + k * h) = h by ring, abs_of_pos hh])
     (fun k _ v ↦ hx k v) hk
   have hB0 : B 0 = A a := by simp [B]
-  have hG (k : ℕ) (hk : k ≤ N) := sum_mul_norm_intervalCellAverage_sq_le hab hN hg hk
+  have hG (k : ℕ) (hk : k ≤ N) := sum_mul_norm_intervalCellAverage_sq_le hg.norm.integrable_sq hk
   have hA0 : 0 ≤ A a v₀ v₀ := (by positivity : (0 : ℝ) ≤ α * ‖v₀‖ ^ 2).trans
     (hA a (left_mem_Icc.2 hab.le) v₀)
   have hexp (k : ℕ) (hk : k ≤ N) := one_add_pow_le_exp hα hL hab.le (a := a) (b := b) hk
@@ -430,7 +417,7 @@ private theorem rotheDeriv_add_eq {g : ℝ → H} {x : ℕ → V} (hab : a < b) 
   obtain ⟨k, hlt, hk, hmem⟩ := exists_intervalCellIndex_eq ht hN
   have hD : rotheDeriv x a ((b - a) / N) t = ((b - a) / N)⁻¹ • (x (k + 1) - x k) := by
     rw [rotheDeriv, hk, Nat.add_sub_cancel]
-  rw [hD, intervalStepAverage_eq g hh hmem, hk]
+  rw [hD, intervalStepAverage_eq g hmem, hk]
   ext v
   have := hx k hlt v
   simp only [add_apply, smul_apply, ContinuousLinearMap.gelfandDual_apply, map_smul, smul_eq_mul]
@@ -454,7 +441,7 @@ private theorem norm_le_and_norm_sub_node_le (hL : 0 ≤ L)
     ‖A t‖ ≤ ‖A a‖ + L * (b - a) ∧
       ‖A t - A (a + intervalCellIndex a ((b - a) / N) t * ((b - a) / N))‖ ≤ L * ((b - a) / N) := by
   have hab : a ≤ b := (ht.1.trans ht.2).le
-  have hn := add_intervalCellIndex_mul_mem_Icc ht hN
+  have hn := add_intervalCellIndex_mul_mem_Icc ht N
   have hd := abs_sub_add_intervalCellIndex_mul_le ht hN
   refine ⟨?_, ?_⟩
   · have := hLip a (left_mem_Icc.2 hab) t (Ioo_subset_Icc_self ht)
@@ -534,7 +521,7 @@ Euler scheme satisfy, with `M = exp (L (b - a) / α) (A a v₀ v₀ + ∫ ‖g�
 `∫ ‖uh - ub‖² ≤ h M / α`; and `uh` is close to the weak solution `u`:
 `α² ∫ ‖uh - u‖² ≤ 3 (‖ι‖² ∫ ‖G - g‖² + Λ² h M / α + (L h)² (b - a) M / α)` with
 `Λ = ‖A a‖ + L (b - a)` and the cell averages `G` of `g`. -/
-private theorem exists_rotheApprox [CompleteSpace H] (hab : a < b) {N : ℕ} (hN : 0 < N)
+private theorem exists_rotheApprox (hab : a < b) {N : ℕ} (hN : 0 < N)
     (hsymm : ∀ t ∈ Icc a b, ∀ v w, A t v w = A t w v) (hα : 0 < α)
     (hA : ∀ t ∈ Icc a b, ∀ v, α * ‖v‖ ^ 2 ≤ A t v v) (hL : 0 ≤ L)
     (hLip : ∀ s ∈ Icc a b, ∀ t ∈ Icc a b, ‖A t - A s‖ ≤ L * |t - s|)
@@ -568,7 +555,7 @@ private theorem exists_rotheApprox [CompleteSpace H] (hab : a < b) {N : ℕ} (hN
   -- Instance synthesis does not find the pseudo-metrizable structure of `V →L[ℝ] V*`, needed for
   -- the strong measurability of `A` below, although its topology is the one of its norm.
   have : TopologicalSpace.PseudoMetrizableSpace (V →L[ℝ] StrongDual ℝ V) :=
-    PseudoEMetricSpace.pseudoMetrizableSpace (α := V →L[ℝ] StrongDual ℝ V)
+    PseudoEMetricSpace.pseudoMetrizableSpace (X := V →L[ℝ] StrongDual ℝ V)
   have hAc : ContinuousOn A (Icc a b) :=
     (LipschitzOnWith.of_dist_le' (f := A) (K := L) fun t ht s hs ↦ by
       rw [Real.dist_eq]
@@ -582,13 +569,13 @@ private theorem exists_rotheApprox [CompleteSpace H] (hab : a < b) {N : ℕ} (hN
       (measurable_intervalCellIndex _ _)).aestronglyMeasurable
     (fun t ht ↦ (norm_le_and_norm_sub_node_le hL hLip hN ht).1)
     (fun t ht ↦ (norm_le_and_norm_sub_node_le hL hLip hN ht).2)
-    hg (memLp_intervalStepAverage hN g 2)
-    h hu hu' heq hw hae h₀ (hasWeakLineDerivOn_rotheInterp hab hN) (memLp_rotheInterp hab hN)
-    (memLp_rotheDeriv hN 2) (memLp_comp_intervalCellIndex hN x 2) (continuousOn_rotheInterp hab hN)
+    hg (memLp_intervalStepAverage N g 2)
+    h hu hu' heq hw hae h₀ (hasWeakLineDerivOn_rotheInterp b N) (memLp_rotheInterp b N)
+    (memLp_rotheDeriv N 2) (memLp_comp_intervalCellIndex N x 2) (continuousOn_rotheInterp b N)
     (by simp [rotheInterp, hx0]) (fun t ht ↦ rotheDeriv_add_eq hab hN hx ht)
   refine ⟨rotheInterp x a ((b - a) / N), fun t ↦ x (intervalCellIndex a ((b - a) / N) t),
-    rotheDeriv x a ((b - a) / N), hasWeakLineDerivOn_rotheInterp hab hN,
-    memLp_rotheInterp hab hN, memLp_comp_intervalCellIndex hN x 2, memLp_rotheDeriv hN 2, ?_, ?_,
+    rotheDeriv x a ((b - a) / N), hasWeakLineDerivOn_rotheInterp b N,
+    memLp_rotheInterp b N, memLp_comp_intervalCellIndex N x 2, memLp_rotheDeriv N 2, ?_, ?_,
     hdiff', hcmp.trans ?_⟩
   · rw [integral_norm_rotheDeriv_sq hab hN]
     exact le_trans (Finset.sum_le_sum fun k _ ↦ le_add_of_nonneg_right (by positivity)) hS

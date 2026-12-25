@@ -14,6 +14,7 @@ public import Mathlib.GroupTheory.Torsion
 public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.Connected.TotallyDisconnected
 public import Mathlib.Topology.Separation.Hausdorff
+import TauCeti.GroupTheory.FreeGroup.Basic
 
 /-!
 # The space of marked groups and limit groups
@@ -210,10 +211,8 @@ theorem ofMarking_mk_of (N : MarkedGroup n) :
 @[simp]
 theorem ofMarking_comp {H : Type*} [Group H] {f : G →* H} (hf : Function.Injective f)
     (S : Fin n → G) : ofMarking (f ∘ S) = ofMarking S := by
-  have : FreeGroup.lift (f ∘ S) = f.comp (FreeGroup.lift S) :=
-    FreeGroup.ext_hom _ _ fun i => by simp
   ext w
-  rw [ker_ofMarking, ker_ofMarking, this, MonoidHom.ker_comp_of_injective _ _ hf]
+  rw [ker_ofMarking, ker_ofMarking, ← FreeGroup.comp_lift, MonoidHom.ker_comp_of_injective _ _ hf]
 
 end ofMarking
 
@@ -401,9 +400,7 @@ theorem isLimitGroup_multiplicative_fin_two_int : IsLimitGroup (Multiplicative (
     (Eventually.of_forall fun k => ofMarking_mem_freeMarkings _)⟩
   rw [tendsto_nhds_iff]
   intro w
-  have hlift (k : ℕ) : FreeGroup.lift (ψ k ∘ S) = (ψ k).comp (FreeGroup.lift S) :=
-    FreeGroup.ext_hom _ _ fun i => by simp
-  simp only [mem_ofMarking_ker, hlift, MonoidHom.comp_apply, hψ]
+  simp only [mem_ofMarking_ker, ← FreeGroup.comp_lift, MonoidHom.comp_apply, hψ]
   generalize FreeGroup.lift S w = x
   simp only [← toAdd_eq_zero, funext_iff, Fin.forall_fin_two, Pi.zero_apply]
   exact TauCeti.eventually_add_mul_eq_zero_iff _ _

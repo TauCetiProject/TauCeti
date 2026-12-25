@@ -5,17 +5,16 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
 public import TauCeti.AlgebraicGeometry.Cohomology.FiberVanishing
 public import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
-import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Cohomology.LocalRank
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Curves.AffineCover
-import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 import TauCeti.AlgebraicGeometry.LineBundle.Stalk
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Basic
 
 /-!
 # High-degree line bundles in families on a fixed curve
@@ -68,15 +67,16 @@ theorem InvertibleSheaf.subsingleton_cohomology_one_and_finrank_cohomology_zero_
           finrank k (Cohomology (InvertibleSheaf.trivial C).obj 1) := by
   let K := p.asIdeal.ResidueField
   let Y := Limits.pullback (X ↘ Spec (.of R)) (Spec.algebraMap R K)
+  let : Y.Over (Spec (.of K)) := ⟨pullback.snd _ _⟩
   let y := Y ↘ Spec (.of K)
   have hf := hX.isPullback_residueFiber p
-  have : CompactSpace C := QuasiCompact.compactSpace_of_compactSpace (C ↘ Spec (.of k))
-  have : QuasiSeparatedSpace C := quasiSeparatedSpace_of_quasiSeparated (C ↘ Spec (.of k))
   have : IsProper y := MorphismProperty.of_isPullback hf inferInstance
   have : SmoothOfRelativeDimension 1 y := MorphismProperty.of_isPullback hf inferInstance
   have : GeometricallyConnected y := MorphismProperty.of_isPullback hf inferInstance
-  have hgenus := finrank_cohomology_trivial_eq_of_isPullback (k := k) (K := K)
-    (X := C) (Y := Y) hf 1
+  have : CompactSpace C := compactSpace_of_universallyClosed (C ↘ Spec (.of k))
+  have : QuasiSeparatedSpace C := quasiSeparatedSpace_of_quasiSeparated (C ↘ Spec (.of k))
+  have hgenus := finrank_cohomology_trivial_eq_of_isPullback
+    (k := k) (K := K) (X := C) (Y := Y) hf 1
   have hbound : 2 * (finrank K (Cohomology (InvertibleSheaf.trivial Y).obj 1) : ℤ) - 2 <
       (L.residueFiber p).eulerDegree K := by rwa [hgenus]
   refine ⟨subsingleton_cohomology_one_of_smooth_of_two_mul_genus_sub_two_lt_eulerDegree
@@ -111,7 +111,7 @@ private theorem cohomology_of_highDegree_closedFibers
       ∀ (A : Type u) [CommRing A] [Algebra R A] (Y : Scheme.{u}) [Y.Over (Spec (.of A))]
         {j : Y ⟶ X}
         (hY : IsPullback j (Y ↘ Spec (.of A)) (X ↘ Spec (.of R)) (Spec.algebraMap R A)),
-        Function.Bijective (cohomologyBaseChange hY L.obj 0) := by
+        Function.Bijective (cohomologyBaseChange hY.toCommSq L.obj 0) := by
   have : IsProper (X ↘ Spec (.of R)) := MorphismProperty.of_isPullback hX inferInstance
   have : Flat (C ↘ Spec (.of k)) := inferInstance
   have : Flat (X ↘ Spec (.of R)) := MorphismProperty.of_isPullback hX inferInstance
@@ -155,8 +155,21 @@ theorem InvertibleSheaf.bijective_cohomologyBaseChange_zero_of_curve_baseChange
     (hL : ∀ p : PrimeSpectrum R, p.asIdeal.IsMaximal →
       2 * (finrank k (Cohomology (InvertibleSheaf.trivial C).obj 1) : ℤ) - 2 <
         (L.residueFiber p).eulerDegree p.asIdeal.ResidueField) :
-    Function.Bijective (cohomologyBaseChange hY L.obj 0) :=
+    Function.Bijective (cohomologyBaseChange hY.toCommSq L.obj 0) :=
   (cohomology_of_highDegree_closedFibers hX L hL).2.2.2 A Y hY
+
+/-- If the chosen fibre has nonzero zeroth cohomology, a line bundle of degree greater than
+`2g - 2` on every closed fibre admits a global section nonzero on that fibre. -/
+theorem InvertibleSheaf.exists_section_fiberι_ne_zero (L : InvertibleSheaf X)
+    (hX : IsPullback g (X ↘ Spec (.of R)) (C ↘ Spec (.of k)) (Spec.algebraMap k R))
+    (p : PrimeSpectrum R)
+    (hp : 0 < fiberCohomologyFinrank L.obj (X ↘ Spec (.of R)) 0 p)
+    (hL : ∀ q : PrimeSpectrum R, q.asIdeal.IsMaximal →
+      2 * (finrank k (Cohomology (InvertibleSheaf.trivial C).obj 1) : ℤ) - 2 <
+        (L.residueFiber q).eulerDegree q.asIdeal.ResidueField) :
+    ∃ s : Γ(L.obj, ⊤), ((X ↘ Spec (.of R)).fiberι p).pullbackSections L.obj ⊤ s ≠ 0 :=
+  exists_pullbackSections_fiberι_ne_zero_of_surjective_cohomologyBaseChange_zero L.obj p hp
+    fun H ↦ (L.bijective_cohomologyBaseChange_zero_of_curve_baseChange hX H hL).surjective
 
 /-- At a high-degree residue fibre the rank of zeroth cohomology is its degree plus one
 minus the genus. The degree condition is imposed at the chosen prime. -/
