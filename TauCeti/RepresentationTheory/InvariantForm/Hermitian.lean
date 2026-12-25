@@ -69,8 +69,8 @@ positivity results over `RCLike` would fix the wrong one of the two for the `ℂ
   an invariant form along an intertwining map, and
   `Representation.Equiv.isInvariantSesqForm_comp_compl₂_iff`: along an equivalence of
   representations, invariance of the pullback is equivalent to invariance of the form. Together
-  with `LinearMap.IsPosSemidef.comp_compl₂` this transports an invariant inner product to new
-  coordinates.
+  with `LinearMap.IsPosSemidef.comp_compl₂` this transports an invariant positive semidefinite
+  Hermitian form to new coordinates.
 * `Representation.IsInvariantSesqForm.charTwist`: an invariant sesquilinear form stays invariant
   under the twist by a character with `conj (χ g) * χ g = 1`.
 * `Representation.IsInvariantSesqForm.apply_left`: the adjoint of `ρ g` for an invariant
