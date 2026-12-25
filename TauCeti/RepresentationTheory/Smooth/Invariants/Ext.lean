@@ -36,8 +36,9 @@ functor and its adjunction are the subject of
 
 For a compact open subgroup `U` and an open normal subgroup `N` of `U` of invertible pro-order, the
 right side is the cohomology `Hⁿ(U ⧸ N, V^N)` of a finite group. It need not vanish in positive
-degrees if `U` does not have invertible pro-order itself. If `V` is admissible and `A` is
-noetherian, it is a finitely generated `A`-module.
+degrees if `U` does not have invertible pro-order itself. If moreover `G` has cofinal invertible
+pro-order in `A`, `V` is admissible and `A` is noetherian, then `Extⁿ(A[G ⧸ U], V)` is a finitely
+generated `A`-module (`TauCeti.SmoothRep.moduleFinite_ext_coset`).
 
 The effect of a change of `U` is the subject of
 `TauCeti.RepresentationTheory.Smooth.Invariants.Ext.Level`.
@@ -54,7 +55,8 @@ The effect of a change of `U` is the subject of
   adjunct of the isomorphism of `A[G ⧸ U]` with the left adjoint's value on the trivial
   representation.
 * `TauCeti.SmoothRep.extCosetEquiv_comp_mk₀`: the isomorphism is natural in `V`.
-* `TauCeti.SmoothRep.moduleFinite_ext_coset`: finiteness for admissible `V`.
+* `TauCeti.SmoothRep.moduleFinite_ext_coset`: finiteness for compact open `U` and admissible `V`,
+  if `A` is noetherian and `G` has cofinal invertible pro-order in `A`.
 
 ## References
 

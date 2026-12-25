@@ -93,6 +93,7 @@ variable {C : Type u} [Category.{v} C] [Abelian C]
 
 /-- After precomposition with the resolution, the class of a cocycle is the image in the derived
 category of the morphism of complexes that the cocycle defines. -/
+@[reassoc]
 theorem Q_map_π'_comp_extMk_hom [HasExt.{w} C] [HasDerivedCategory.{w'} C] {X Y : C}
     (R : ProjectiveResolution X) {n : ℕ} (f : R.complex.X n ⟶ Y) (m : ℕ) (hm : n + 1 = m)
     (hf : R.complex.d m n ≫ f = 0) :

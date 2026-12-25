@@ -391,6 +391,7 @@ theorem coe_levelInvariantsInclusion_app_hom_apply (V : SmoothRep.{u} A G)
 
 /-- The inclusion of `V^{ker φ}` in itself is the identity. Restriction along the identity of `Q` is
 by definition the identity functor. -/
+@[simp]
 theorem levelInvariantsInclusion_refl_app (V : SmoothRep.{u} A G) :
     (levelInvariantsInclusion hφ hφ le_rfl (MonoidHom.id Q) fun _ ↦ rfl).app V =
       𝟙 ((levelInvariantsFunctor A φ hφ).obj V) :=
@@ -399,11 +400,12 @@ theorem levelInvariantsInclusion_refl_app (V : SmoothRep.{u} A G) :
 
 /-- For `U'' ≤ U' ≤ U`, the composite of the inclusions `V^{ker φ} ⊆ V^{ker φ'} ⊆ V^{ker φ''}` is
 the inclusion attached to the composite homomorphism. -/
+@[reassoc (attr := simp)]
 theorem levelInvariantsInclusion_comp_app {U'' : OpenSubgroup G} {Q'' : Type u} [Group Q'']
     [TopologicalSpace Q''] {φ'' : (U'' : Subgroup G) →ₜ* Q''} (hφ'' : IsOpenQuotientMap φ'')
     (hU' : (U'' : Subgroup G) ≤ U') (f' : Q'' →* Q')
     (hf' : ∀ x, f' (φ'' x) = φ' (Subgroup.inclusion hU' x)) (V : SmoothRep.{u} A G) :
-    (Rep.resFunctor f').map ((levelInvariantsInclusion hφ hφ' hU f hf).app V) ≫
+    Rep.resMap f' ((levelInvariantsInclusion hφ hφ' hU f hf).app V) ≫
         (levelInvariantsInclusion hφ' hφ'' hU' f' hf').app V =
       (levelInvariantsInclusion hφ hφ'' (hU'.trans hU) (f.comp f') fun x ↦
         (congrArg f (hf' x)).trans (hf _)).app V :=

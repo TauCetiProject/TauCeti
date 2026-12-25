@@ -475,12 +475,8 @@ private theorem coindIso_hom_comp_mapIso_ofInjective {φ₁ : A →* B} {φ₂ :
         (MonoidHom.ofInjective h₁) (LinearEquiv.refl k M)
         (fun _ => LinearMap.ext fun _ => rfl) n).hom =
       map φ₂ (restrictCoind φ₁ φ₂ M) n ≫ (coindIso (res φ₁.range.subtype (res φ₂ M)) n).hom := by
-  -- The right side first: `simp` would put `(resFunctor _).map` into `resMap` form, which
-  -- `res_map_resCoindToHom_comp_counit` no longer matches. The left side is cheaper by `simp`.
-  -- `conv_rhs` keeps `rw` from re-checking the left side after every step.
-  conv_rhs => rw [coindIso_hom φ₁.range, ← map_comp, restrictCoind,
-    res_map_resCoindToHom_comp_counit]
-  simp only [coindIso_hom, mapIso_hom, mapIso_inv, ← map_comp]
+  simp only [coindIso_hom, mapIso_hom, mapIso_inv, ← map_comp, restrictCoind,
+    resMap_resCoindToHom_comp_counit]
   refine map_congr ?_ ?_ n
   · ext a
     exact congrArg φ₂ (MonoidHom.apply_ofInjective_symm h₁ a)
@@ -496,10 +492,8 @@ private theorem map_restrictCoind_comp_map_counit_comp_mapIso {φ₁ : A →* B}
       (mapIso (B := res φ₂ M) (A := res φ₂.range.subtype M) (MonoidHom.ofInjective h₂)
         (LinearEquiv.refl k M) (fun _ => LinearMap.ext fun _ => rfl) n).hom =
       map (MonoidHom.id C) (coindTrace φ₁ φ₂ M) n ≫ (coindIso (res φ₂.range.subtype M) n).hom := by
-  -- The right side first, as in `coindIso_hom_comp_mapIso_ofInjective`.
-  conv_rhs => rw [coindIso_hom φ₂.range, ← map_comp, coindTrace,
-    res_map_resCoindToHom_comp_counit φ₂.range.subtype _ _ (traceRestrictRange φ₁ φ₂ M)]
-  simp only [mapIso_hom, ← map_comp]
+  simp only [coindIso_hom, mapIso_hom, ← map_comp, coindTrace,
+    resMap_resCoindToHom_comp_counit φ₂.range.subtype _ _ (traceRestrictRange φ₁ φ₂ M)]
   refine map_congr ?_ ?_ n
   · ext a
     exact MonoidHom.apply_ofInjective_symm h₂ a

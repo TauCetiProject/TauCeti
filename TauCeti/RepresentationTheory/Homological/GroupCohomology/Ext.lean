@@ -239,7 +239,7 @@ theorem corestriction_extToGroupCohomology (S : Subgroup H) [S.FiniteIndex] [Fin
       (Functor.whiskerLeft (T ⋙ resFunctor S.subtype) (resCoindAdjunction k S.subtype).counit)
       η' e).trans
         (congrArg (fun t ↦ (T ⋙ resFunctor S.subtype).extToGroupCohomology t V n e)
-          (res_map_resCoindToHom_comp_counit.{u, u, u, u} S.subtype (Rep.trivial k H k)
+          (resMap_resCoindToHom_comp_counit.{u, u, u, u} S.subtype (Rep.trivial k H k)
             (res S.subtype (T.obj X)) η))
   rw [← hS]
   exact congr($(TauCeti.groupCohomology.coindIso_hom_comp_corestriction S (T.obj V) n) _).trans
