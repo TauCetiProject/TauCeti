@@ -82,6 +82,12 @@ lemma condition :
     parameter f g ≫ pathEndpoints f g = path f g ≫ (pre ∂Δ[1].ι).app X :=
   pullback.condition
 
+/-- The path and parameter exhibit the homotopy equalizer as the pullback of restriction
+to the two endpoints. -/
+theorem isPullback : IsPullback (path f g) (parameter f g) ((pre ∂Δ[1].ι).app X)
+    (pathEndpoints f g) :=
+  (IsPullback.of_hasPullback (pathEndpoints f g) ((pre ∂Δ[1].ι).app X)).flip
+
 /-- The pullback condition expresses the two endpoint equations. -/
 lemma condition_iff (a : P ⟶ A) (h : P ⟶ (ihom Δ[1]).obj X) :
     a ≫ pathEndpoints f g = h ≫ (pre ∂Δ[1].ι).app X ↔
