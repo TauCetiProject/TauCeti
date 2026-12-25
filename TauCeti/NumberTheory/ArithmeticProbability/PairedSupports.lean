@@ -82,6 +82,12 @@ private theorem multinomial_mul_prod_eq_of_subset {P S : Finset ℕ} (hSP : S �
       (fun p hp ↦ hα p (mem_sdiff.1 hp).1 (mem_sdiff.1 hp).2) fun _ _ ↦ rfl,
     ← prod_subset hSP fun p hp hpS ↦ by rw [hα p hp hpS]; ring]
 
+/-- The multiplicity vector which is `2` on an `r`-subset `S` of `P` and `0` elsewhere has total
+`2 r`. -/
+private theorem sum_ite_mem_two_eq {P S : Finset ℕ} {r : ℕ} (hSP : S ⊆ P) (hcard : #S = r) :
+    ∑ p ∈ P, (if p ∈ S then 2 else 0) = 2 * r := by
+  simp [inter_eq_right.2 hSP, hcard, mul_comm]
+
 /-- The paired multiplicity vector which is `2` on an `r`-subset `S` of `P` and `0` elsewhere has
 multinomial coefficient `(2r)! / 2 ^ r` and model product `∏ p ∈ S, v_p`, since `ν_p(2) = v_p` and
 `ν_p(0) = 1`. -/
@@ -92,19 +98,16 @@ private theorem multinomial_mul_prod_ite_mem_eq {P S : Finset ℕ} {r : ℕ} (hS
           (1 - (p : ℝ)⁻¹) * (-(p : ℝ)⁻¹) ^ (if p ∈ S then 2 else 0)) =
       (2 * r).factorial / 2 ^ r * ∏ p ∈ S, (p : ℝ)⁻¹ * (1 - (p : ℝ)⁻¹) := by
   classical
-  -- The multiplicity factorials multiply to `2 ^ r`, and the multiplicities add up to `2 r`.
+  -- The multiplicity factorials multiply to `2 ^ r`.
   have hfac : ∏ p ∈ P, (if p ∈ S then 2 else 0).factorial = 2 ^ r := by
     rw [prod_congr rfl fun p _ ↦ show (if p ∈ S then 2 else 0).factorial =
         if p ∈ S then 2 else 1 by split_ifs <;> rfl,
       prod_ite_mem, inter_eq_right.2 hSP, prod_const, hcard]
-  have hsum : ∑ p ∈ P, (if p ∈ S then 2 else 0) = 2 * r := by
-    rw [← sum_filter, filter_mem_eq_inter, inter_eq_right.2 hSP, sum_const, smul_eq_mul, hcard,
-      mul_comm]
   have hmult : (Nat.multinomial P fun p ↦ if p ∈ S then 2 else 0 : ℝ) =
       (2 * r).factorial / 2 ^ r := by
     rw [eq_div_iff (by positivity)]
     have h := Nat.multinomial_spec P fun p ↦ if p ∈ S then 2 else 0
-    rw [hfac, hsum] at h
+    rw [hfac, sum_ite_mem_two_eq hSP hcard] at h
     exact_mod_cast (mul_comm _ _).trans h
   rw [hmult, prod_congr rfl fun (p : ℕ) _ ↦ show
       ((p : ℝ)⁻¹ * (1 - (p : ℝ)⁻¹) ^ (if p ∈ S then 2 else 0) +
@@ -131,9 +134,7 @@ theorem sum_filter_piAntidiag_multinomial_mul_prod_eq_factorial_div_mul_sum_powe
     (fun α hα ↦ ?_) (fun S hS ↦ ?_) (fun α hα ↦ ?_) (fun S hS ↦ ?_)
   · obtain ⟨hSP, hcard⟩ := mem_powersetCard.1 hS
     simp only [mem_filter, mem_piAntidiag]
-    refine ⟨⟨?_, fun p hp ↦ ?_⟩, fun p _ ↦ ?_⟩
-    · rw [← sum_filter, filter_mem_eq_inter, inter_eq_right.2 hSP, sum_const, smul_eq_mul, hcard,
-        mul_comm]
+    refine ⟨⟨sum_ite_mem_two_eq hSP hcard, fun p hp ↦ ?_⟩, fun p _ ↦ ?_⟩
     · by_cases hpS : p ∈ S
       · exact hSP hpS
       · simp [hpS] at hp

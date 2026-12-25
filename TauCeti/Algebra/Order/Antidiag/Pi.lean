@@ -199,10 +199,17 @@ theorem card_filter_piAntidiag_two_le_eq_choose (hs : s.Nonempty) {n : ℕ} (hn 
     refine if_congr (forall₂_congr fun e he ↦ ?_) rfl rfl
     simp only [Pi.add_apply, Set.indicator_of_mem (mem_coe.2 he), Pi.one_apply]
     omega
-  rw [h1, sum_filter_piAntidiag_ne_zero s (n := n) (by omega), sum_congr rfl fun w _ ↦ h2 w,
-    ← sum_filter, sum_filter_piAntidiag_ne_zero s (n := n - #s) (by omega) fun _ ↦ 1, sum_const,
-    smul_eq_mul, mul_one, card_piAntidiag_nat_eq_choose,
-    show #s + (n - #s - #s) - 1 = n - #s - 1 by omega]
+  -- The first subtraction turns `2 ≤ w e` into `w e ≠ 0`; the second removes the condition.
+  have hshift : #{w ∈ s.piAntidiag n | ∀ e ∈ s, 2 ≤ w e} =
+      #{w ∈ s.piAntidiag (n - #s) | ∀ e ∈ s, w e ≠ 0} := by
+    rw [h1, sum_filter_piAntidiag_ne_zero s (by omega), card_filter]
+    exact sum_congr rfl fun w _ ↦ h2 w
+  have hcount : #{w ∈ s.piAntidiag (n - #s) | ∀ e ∈ s, w e ≠ 0} = #(s.piAntidiag (n - 2 * #s)) := by
+    have hsub : n - #s - #s = n - 2 * #s := by omega
+    rw [card_eq_sum_ones, sum_filter_piAntidiag_ne_zero s (by omega), hsub]
+    simp
+  have hchoose : #s + (n - 2 * #s) - 1 = n - #s - 1 := by omega
+  rw [hshift, hcount, card_piAntidiag_nat_eq_choose, hchoose]
   exact Nat.choose_symm_of_eq_add (by omega)
 
 /-- At most `(n - #s - 1).choose (#s - 1)` functions `w : ι → ℕ` in `piAntidiag s n` satisfy

@@ -201,10 +201,10 @@ theorem sum_prod_mul_apply_eq {ι R : Type*} [Fintype ι] [CommSemiring R] (f : 
   simp_rw [h]
   rw [← Fintype.prod_sum (fun p i ↦ f i * if p = q then f i else 1),
     ← mul_prod_erase univ _ (mem_univ q)]
-  simp only [↓reduceIte, ← sq]
-  rw [Finset.prod_congr rfl fun p hp ↦ show (∑ j, f j * if p = q then f j else 1) = ∑ j, f j by
-    simp [ne_of_mem_erase hp], Finset.prod_const, card_erase_of_mem (mem_univ q), Finset.card_univ,
-    Fintype.card_fin]
+  have hne (p : Fin r) (hp : p ∈ univ.erase q) :
+      (∑ i, f i * if p = q then f i else 1) = ∑ i, f i := by simp [ne_of_mem_erase hp]
+  rw [Finset.prod_congr rfl hne]
+  simp [sq]
 
 end Fintype
 
