@@ -8,7 +8,7 @@ module
 public import TauCeti.Dynamics.HardSphere.GoodSet.Breakdown
 public import TauCeti.Dynamics.HardSphere.TwoBody.Collision.Time
 import Mathlib.Tactic.FinCases
-import TauCeti.Analysis.InnerProductSpace.CompleteSquare
+import TauCeti.Analysis.InnerProductSpace.NormAddSMul
 import TauCeti.Dynamics.HardSphere.Configurations.Contact.SignedScatter
 import TauCeti.Dynamics.HardSphere.FreeFlow.Euclidean
 import TauCeti.Dynamics.HardSphere.Trajectory.SingleCollision
