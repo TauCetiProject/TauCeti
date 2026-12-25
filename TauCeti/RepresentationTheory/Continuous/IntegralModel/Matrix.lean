@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.IsOpenUnits
 public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 public import TauCeti.RepresentationTheory.Continuous.IntegralModel.Basic
 public import TauCeti.Topology.Algebra.Group.Units
-public import TauCeti.Topology.Algebra.IsOpenUnits
 import TauCeti.Algebra.Module.Lattice.ValuationRing
 import TauCeti.Topology.Algebra.ValuativeRel.Integer
 import TauCeti.Topology.Instances.Matrix
@@ -27,8 +27,9 @@ and an `O`-basis `b` of `Λ` of size `n` identifies this stabilizer with `GL_n(O
 basis `b`, which is also a basis of `V` over `E`, has entries in `O`, as has its inverse.
 
 When `O` is a topological ring and `Λ` carries its `O`-module topology, the matrix form is
-continuous if inversion on `Γ` is (`TauCeti.GaloisLattice.IntegralModel.continuous_toGL`), or if `O`
-has open units (`TauCeti.GaloisLattice.IntegralModel.continuous_toGL_of_isOpenUnits`). This applies
+continuous if inversion on `Γ` is (`TauCeti.GaloisLattice.IntegralModel.continuous_toGL`), or if the
+matrix ring over `O` has open units, as it does when `O` is a topological ring with open units
+(`TauCeti.GaloisLattice.IntegralModel.continuous_toGL_of_isOpenUnits`). This applies
 to the valuation ring `𝒪[E]` of a field `E` with a valuative topology, for example a nonarchimedean
 local field: its units are open, and the subspace topology on a lattice is its module topology.
 Lattices over `𝒪[E]` are free and integral models exist for compact groups, so a jointly continuous
@@ -128,10 +129,11 @@ theorem continuous_toGL [ContinuousInv Γ] [TopologicalSpace O] [IsTopologicalSe
   (MonoidHom.continuous_iff_continuous_val _).2 <| by
     simpa only [coe_toGL_apply] using Λ.toContinuousRep.continuous_toMatrix b
 
-/-- **The matrix form of an integral model over a ring with open units is continuous**, for
-instance over the valuation ring of a field with a valuative topology. Here `GL ι O` has the
-topology of the matrix entries, so nothing is asked of the inversion of `Γ`. -/
-theorem continuous_toGL_of_isOpenUnits [TopologicalSpace O] [IsTopologicalRing O] [IsOpenUnits O]
+/-- **The matrix form of an integral model is continuous if the matrix ring has open units**, as it
+does over the valuation ring of a field with a valuative topology. Here `GL ι O` has the topology
+of the matrix entries, so nothing is asked of the inversion of `Γ`. -/
+theorem continuous_toGL_of_isOpenUnits [TopologicalSpace O] [IsTopologicalSemiring O]
+    [IsOpenUnits (Matrix ι ι O)]
     (Λ : IntegralModel O ρ) [IsModuleTopology O Λ.lattice] (b : Basis ι O Λ.lattice) :
     Continuous (Λ.toGL b) :=
   IsOpenUnits.isOpenEmbedding_unitsVal.continuous_iff.2 <| by
