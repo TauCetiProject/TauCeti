@@ -17,7 +17,6 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ParsevalFrame
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSection.Dense
-import TauCeti.Topology.VectorBundle.FiniteDimensional
 
 /-!
 # Formal adjoints of pseudodifferential operators between vector bundles
@@ -937,47 +936,6 @@ theorem inner_sectionClassicalPrincipalSymbol_eq_of_forall_integral_inner_eq
   · simpa only [inner_real_eq_re_inner ℂ, RCLike.re_to_complex] using h u w
   · rw [im_inner_eq_real_inner_I_smul, im_inner_eq_real_inner_I_smul, ← map_smul, h]
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
-  [MeasurableSpace M] [OpensMeasurableSpace M]
-  [ContMDiffVectorBundle ∞ V G 𝓘(ℝ, CoordinateSpace n)] in
-/-- The smooth sections of a finite-rank bundle over a finite manifold form a finite-dimensional
-space, since they embed into the product of the fibres. -/
-private theorem finiteDimensional_contMDiffSection_of_finite [Finite M] :
-    FiniteDimensional ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯ :=
-  have : FiniteDimensional ℂ (Π x, G x) := VectorBundle.finiteDimensional_pi ℂ V G id
-  FiniteDimensional.of_injective
-    { toFun := fun s ↦ ⇑s, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl :
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯ →ₗ[ℂ] Π x, G x }
-    fun _ _ h ↦ ContMDiffSection.ext (congrFun h)
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [OpensMeasurableSpace M]
-  [ContMDiffVectorBundle ∞ V G 𝓘(ℝ, CoordinateSpace n)]
-  [ContMDiffVectorBundle ∞ W G' 𝓘(ℝ, CoordinateSpace n)] in
-/-- **Formal adjoints over a finite manifold.** Over a finite discrete manifold whose points have
-positive measure, every complex-linear `P : Γ(G) → Γ(G')` has an adjoint `Q` for the `L²`
-pairings: the smooth sections form finite-dimensional subspaces of the spaces of `L²` sections, and
-`Q` is the adjoint of `P` between these. -/
-private theorem exists_forall_integral_inner_eq_of_finite [Finite M] [DiscreteTopology M]
-    [BorelSpace M] [μ.IsOpenPosMeasure] [ContinuousFiberNorm V G] [ContinuousFiberNorm W G']
-    (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, G'⟯) :
-    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, G'⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯,
-      ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ := by
-  have := finiteDimensional_contMDiffSection_of_finite (n := n) (V := V) (G := G)
-  have := finiteDimensional_contMDiffSection_of_finite (n := n) (V := W) (G := G')
-  -- Identify the smooth sections with subspaces of the `L²` sections.
-  let A := LinearEquiv.ofInjective
-    (ContMDiffSection.toLp 2 μ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯ →ₗ[ℂ] _)
-    (ContMDiffSection.toLp_injective 2 μ)
-  let B := LinearEquiv.ofInjective
-    (ContMDiffSection.toLp 2 μ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, G'⟯ →ₗ[ℂ] _)
-    (ContMDiffSection.toLp_injective 2 μ)
-  have hA (u u') : ⟪A u, A u'⟫_ℂ = ∫ x, ⟪u x, u' x⟫_ℂ ∂μ := ContMDiffSection.inner_toLp μ u u'
-  have hB (v v') : ⟪B v, B v'⟫_ℂ = ∫ x, ⟪v x, v' x⟫_ℂ ∂μ := ContMDiffSection.inner_toLp μ v v'
-  refine ⟨A.symm.toLinearMap ∘ₗ LinearMap.adjoint (B.toLinearMap ∘ₗ P ∘ₗ A.symm.toLinearMap) ∘ₗ
-    B.toLinearMap, fun u v ↦ ?_⟩
-  rw [← hA, ← hB]
-  simp [LinearMap.adjoint_inner_right]
-
 /-- **Formal adjoints for Hermitian metrics exist.** On a compact manifold, every classical
 pseudodifferential operator `P : Γ(G) → Γ(G')` of order `m` between bundles with
 smooth Hermitian metrics has a formal adjoint `Q : Γ(G') → Γ(G)` for `μ` and these metrics,
@@ -1010,7 +968,7 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_i
     have : IsContinuousRiemannianBundle W G' :=
       IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
         (n := ∞)
-    obtain ⟨Q, hPQ⟩ := exists_forall_integral_inner_eq_of_finite (μ := μ) P
+    obtain ⟨Q, hPQ⟩ := ContMDiffSection.exists_forall_integral_inner_eq_of_finite (μ := μ) P
     exact ⟨Q, mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hG hG'
       hP hPQ, hPQ⟩
   have : NeZero n := ⟨hn⟩
