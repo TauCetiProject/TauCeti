@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Etale.Torsor.Tower.Basic
 
 import TauCeti.Algebra.Category.CommAlgCat.DirectLimit
 import TauCeti.Algebra.Colimit.FinitePresentation
+import TauCeti.RingTheory.Etale.Torsor.Splitting
 import TauCeti.RingTheory.Flat.FaithfullyFlat.Colimit
 import TauCeti.RingTheory.IntegralClosure.DirectLimit
 
@@ -152,9 +153,7 @@ theorem exists_level_totallySplit (S : Type*) [CommRing S] [_root_.Algebra A S]
   obtain ⟨φ⟩ := IsFiniteEtaleSplit.nonempty_algHom (R := A) T.colim P
   -- The map `P → A_∞` factors through some level `A_i`, over which `S` then stays totally split.
   obtain ⟨i, ψ, -⟩ := T.exists_eq_comp_of_finiteType φ
-  let := ψ.toAlgebra
-  have : IsScalarTower A P (T.level i) := .of_algHom ψ
-  exact ⟨i, hS.tensorProduct_of_isScalarTower⟩
+  exact ⟨i, hS.tensorProduct_of_algHom ψ⟩
 
 end Splitting
 
