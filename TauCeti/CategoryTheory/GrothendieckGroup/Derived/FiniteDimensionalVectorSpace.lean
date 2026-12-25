@@ -21,7 +21,7 @@ its terms.
 The shift changes the class by a sign that depends on the parity of the degree: a line `L` placed in
 degree zero has class `1`, its shift `L⟦1⟧` has class `-1`, and `L⟦2⟧` has class `1` again. So the
 shift by `2` fixes every class, and for a complex of nonzero Euler characteristic a shift preserves
-the class only when it is even.
+the class only when it is even, by `TauCeti.TriangulatedK0.of_shift_eq_of_iff_even`.
 
 The bounded derived category is essentially small in the universe of `k`, by
 `DerivedCategory.essentiallySmall`, so its Grothendieck group is defined there; the results below
@@ -41,8 +41,6 @@ hold in every universe in which it is defined.
   of a line in degree zero.
 * `TauCeti.TriangulatedK0.finrankEquiv_of_singleFunctor_shift`: a line in degree zero, shifted by
   `n`, has class `(-1)ⁿ`.
-* `TauCeti.TriangulatedK0.of_shift_eq_of_iff_even`: a shift preserves a class of nonzero Euler
-  characteristic exactly when it is even.
 
 ## References
 
@@ -105,16 +103,6 @@ the shifts by `1` and `2` therefore have Euler characteristic `-1` and `1`. -/
 theorem finrank_of_shift (n : ℤ) (X : DerivedCategory.Bounded (FGModuleCat.{v} k)) :
     finrank.{w} k (of (X⟦n⟧)) = (n.negOnePow : ℤ) * finrank k (of X) := by
   rw [of_shift, map_zsmul, smul_eq_mul]
-
-/-- **A shift preserves a class of nonzero Euler characteristic exactly when it is even.** -/
-theorem of_shift_eq_of_iff_even {n : ℤ} {X : DerivedCategory.Bounded (FGModuleCat.{v} k)}
-    (hX : finrank.{w} k (of X) ≠ 0) :
-    (of (X⟦n⟧) : TriangulatedK0.{w} (DerivedCategory.Bounded (FGModuleCat.{v} k))) = of X ↔
-      Even n := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by rw [of_shift, Int.negOnePow_even n h, Units.val_one, one_smul]⟩
-  have := finrank_of_shift k n X
-  rw [h, eq_comm, mul_eq_right₀ hX, Units.val_eq_one, Int.negOnePow_eq_one_iff] at this
-  exact this
 
 /-- **Triangulated `K₀` of the bounded derived category of finite-dimensional vector spaces is
 `ℤ`**, by the Euler characteristic. -/
