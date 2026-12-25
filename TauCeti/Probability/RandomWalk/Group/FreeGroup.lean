@@ -54,11 +54,6 @@ simple random walk on the free group of rank `k`. Over an empty `α` it is `0`. 
 noncomputable def freeGroupStep : MonoidAlgebra ℝ (FreeGroup α) :=
   ∑ a : α, (single (of a) (2 * Fintype.card α : ℝ)⁻¹ + single (of a)⁻¹ (2 * Fintype.card α : ℝ)⁻¹)
 
-/-- The walk on an empty alphabet has no available steps. -/
-@[simp]
-theorem freeGroupStep_of_isEmpty [IsEmpty α] : freeGroupStep α = 0 := by
-  simp [freeGroupStep]
-
 variable {α} [DecidableEq α]
 
 /-- The step law of the simple random walk is the sphere sum of radius one divided by the degree
