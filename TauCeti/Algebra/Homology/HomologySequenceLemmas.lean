@@ -90,6 +90,9 @@ variable, such as for the cup product in Tate cohomology.
   `K ⟶ A` of an epimorphism `A ⟶ Y` factoring through a quasi-isomorphism `X ⟶ Y`.
 * `HomologicalComplex.HomologySequence.δ_comp_δ_eq_neg`: the connecting maps of a `3 × 3` diagram
   with short exact rows and short exact outer columns anticommute.
+* `HomologicalComplex.HomologySequence.homologyMap_δ_add_homologyMap_δ_eq_zero`: the connecting
+  maps of two sequences that receive a morphism from a common sequence `R` have sum zero, after maps
+  out of the first terms whose sum extends to the middle term of `R`.
 -/
 
 public section
@@ -728,6 +731,21 @@ private noncomputable def crossSequenceToCol₁ (h₃ : D.X₃.ShortExact) :
 end ThreeByThree
 
 namespace HomologicalComplex.HomologySequence
+
+/-- **Comparison of two connecting maps through a common sequence.** Let `a : R ⟶ T₁` and
+`b : R ⟶ T₂` be morphisms of short exact sequences of complexes, and let `u : T₁.X₁ ⟶ K` and
+`v : T₂.X₁ ⟶ K` be morphisms. If `a.τ₁ ≫ u + b.τ₁ ≫ v` factors as `R.f ≫ w`, then the maps
+`Hᵢ(R.X₃) ⟶ Hⱼ(K)` through the connecting maps of `T₁` and of `T₂` have sum zero. -/
+lemma homologyMap_δ_add_homologyMap_δ_eq_zero {R T₁ T₂ : ShortComplex (HomologicalComplex C c)}
+    (hR : R.ShortExact) (h₁ : T₁.ShortExact) (h₂ : T₂.ShortExact) (a : R ⟶ T₁) (b : R ⟶ T₂)
+    {K : HomologicalComplex C c} (u : T₁.X₁ ⟶ K) (v : T₂.X₁ ⟶ K) (w : R.X₂ ⟶ K)
+    (h : a.τ₁ ≫ u + b.τ₁ ≫ v = R.f ≫ w) (i j : ι) (hij : c.Rel i j) :
+    homologyMap a.τ₃ i ≫ h₁.δ i j hij ≫ homologyMap u j +
+      homologyMap b.τ₃ i ≫ h₂.δ i j hij ≫ homologyMap v j = 0 := by
+  -- By naturality, both composites factor through the connecting map of `R`.
+  rw [← δ_naturality_assoc a hR h₁ i j hij, ← δ_naturality_assoc b hR h₂ i j hij,
+    ← Preadditive.comp_add, ← homologyMap_comp, ← homologyMap_comp, ← homologyMap_add, h,
+    homologyMap_comp, hR.δ_comp_assoc i j hij, zero_comp]
 
 open ThreeByThree in
 /-- **The connecting maps of a `3 × 3` diagram anticommute.** Let `D` be a `3 × 3` diagram of

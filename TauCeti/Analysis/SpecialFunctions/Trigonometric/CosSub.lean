@@ -18,6 +18,9 @@ zeros of `cos x − cos y`. The bound `|sin y| δ / π ≤ |cos x − cos y|`
 these solutions, makes this quantitative. It comes from
 `|cos x − cos y| = 2 |sin ((x + y) / 2)| |sin ((x − y) / 2)|`: each factor is at least `δ / π` by
 Jordan's inequality, and as the two angles differ by `y`, the larger one is at least `|sin y| / 2`.
+
+For every `x`, the cosine differs from `cos x` by at least `1` somewhere on `(x, x + 2 * π]`
+(`Real.exists_mem_Ioc_one_le_abs_cos_sub_cos`).
 -/
 
 public section
@@ -61,5 +64,16 @@ theorem abs_sin_mul_div_pi_le_abs_cos_sub_cos {x y δ : ℝ}
   · nlinarith [mul_le_mul_of_nonneg_right hs hδ.le,
       mul_le_mul_of_nonneg_left hb (abs_nonneg (sin ((x + y) / 2))),
       mul_le_mul_of_nonneg_right ha (abs_nonneg (sin ((x - y) / 2)))]
+
+/-- On `(x, x + 2 * π]` the cosine takes a value that differs from `cos x` by at least `1`. -/
+theorem exists_mem_Ioc_one_le_abs_cos_sub_cos (x : ℝ) :
+    ∃ y ∈ Set.Ioc x (x + 2 * π), 1 ≤ |cos y - cos x| := by
+  rcases le_total (cos x) 0 with h | h
+  · obtain ⟨y, hy, hcy⟩ := cos_periodic.exists_mem_Ioc two_pi_pos 0 x
+    rw [cos_zero] at hcy
+    exact ⟨y, hy, le_abs.2 (.inl (by linarith))⟩
+  · obtain ⟨y, hy, hcy⟩ := cos_periodic.exists_mem_Ioc two_pi_pos π x
+    rw [cos_pi] at hcy
+    exact ⟨y, hy, le_abs.2 (.inr (by linarith))⟩
 
 end Real

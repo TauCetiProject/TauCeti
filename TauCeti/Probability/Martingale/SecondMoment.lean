@@ -10,8 +10,10 @@ public import Mathlib.Probability.Martingale.Basic
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.InnerProductSpace.LinearMap
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Probability.Martingale.Basic
+import TauCeti.Topology.MetricSpace.Pseudo.Cauchy
 
 /-!
 # Second moments of martingale increments
@@ -49,6 +51,9 @@ controls a stochastic integral.
   increments add up, over an event known at the intermediate time, if the total increment is square
   integrable; `MeasureTheory.Martingale.setLIntegral_eNorm_sub_sq_eq_add` is the same identity for
   Lebesgue integrals.
+* `MeasureTheory.Martingale.norm_toLp_sq_eq_add`: the same identity for the norm of `L²`.
+* `MeasureTheory.Martingale.cauchySeq_toLp`: the values of a Hilbert-valued martingale bounded in
+  `L²` form a Cauchy net in `L²`.
 * `MeasureTheory.Martingale.condExp_sq`, `MeasureTheory.Martingale.setIntegral_sub_sq`: the real
   forms, with squares in place of squared norms.
 
@@ -245,6 +250,27 @@ theorem setLIntegral_eNorm_sub_sq_eq_add {k : ι} (hX : Martingale X ℱ μ) (hi
       hkj.norm.integrable_sq.integrableOn,
     ← ENNReal.ofReal_add (by positivity) (by positivity),
     hX.setIntegral_norm_sub_sq_eq_add hij hjk hk hA]
+
+/-- **Pythagoras for a martingale increment, in `L²`.** For a Hilbert-valued martingale that is
+square integrable at times `i ≤ j`, `‖X j‖² = ‖X i‖² + ‖X j - X i‖²` for the norm of `L²`. -/
+theorem norm_toLp_sq_eq_add (hX : Martingale X ℱ μ) (hij : i ≤ j) (hi : MemLp (X i) 2 μ)
+    (hj : MemLp (X j) 2 μ) :
+    ‖hj.toLp (X j)‖ ^ 2 = ‖hi.toLp (X i)‖ ^ 2 + ‖hj.toLp (X j) - hi.toLp (X i)‖ ^ 2 := by
+  rw [← MemLp.toLp_sub, MemLp.norm_toLp_sq, MemLp.norm_toLp_sq, MemLp.norm_toLp_sq]
+  exact hX.integral_norm_sq_eq_add hij hj
+
+/-- The values of a Hilbert-valued martingale bounded in `L²` form a Cauchy net in `L²`. The times
+form any nonempty directed preorder, and no regularity of the paths is needed. -/
+theorem cauchySeq_toLp [Nonempty ι] [IsDirectedOrder ι] (hX : Martingale X ℱ μ)
+    (hmem : ∀ t, MemLp (X t) 2 μ) (hbdd : ⨆ t, eLpNorm (X t) 2 μ ≠ ∞) :
+    CauchySeq fun t ↦ (hmem t).toLp (X t) := by
+  refine TauCeti.cauchySeq_of_dist_sq_le_sub (f := fun t ↦ ‖(hmem t).toLp (X t)‖ ^ 2)
+    (fun s t hst ↦ ?_) ⟨(⨆ t, eLpNorm (X t) 2 μ).toReal ^ 2, ?_⟩
+  · rw [dist_eq_norm, hX.norm_toLp_sq_eq_add hst (hmem s) (hmem t), add_sub_cancel_left]
+  · rintro _ ⟨t, rfl⟩
+    refine pow_le_pow_left₀ (norm_nonneg _) ?_ 2
+    rw [Lp.norm_toLp]
+    exact ENNReal.toReal_mono hbdd (le_iSup (fun t ↦ eLpNorm (X t) 2 μ) t)
 
 end Hilbert
 
