@@ -422,19 +422,14 @@ theorem isCircuit_hull_one_zero_one_one :
     ext j
     fin_cases j <;> simp [c]
   have h := isCircuit_hull_image_support hv hc
-  rwa [hsupp, Set.image_univ, Matrix.range_cons, Matrix.range_cons, Matrix.range_empty,
-    Set.union_empty, Set.singleton_union] at h
+  rwa [hsupp, Set.image_univ, Matrix.range_cons_cons_empty] at h
 
 /-- The cone of `ℝ × ℝ` spanned by `(1, 0)` and `(-1, 1)` is π-dependent:
 `(1, 0) + (-1, 1) = v₀`. -/
 theorem not_isPiIndependent_hull_one_zero_neg_one_one :
     ¬(hull ℝ {((1 : ℝ), (0 : ℝ)), (-1, 1)}).IsPiIndependent := by
   rw [isPiIndependent_hull_iff, not_not]
-  have h := Submodule.add_mem _ (Submodule.subset_span (R := ℝ)
-    (Set.mem_insert ((1 : ℝ), (0 : ℝ)) {((-1 : ℝ), (1 : ℝ))}))
-    (Submodule.subset_span (R := ℝ) (Set.mem_insert_of_mem ((1 : ℝ), (0 : ℝ)) rfl))
-  convert h using 1
-  simp
+  exact Submodule.mem_span_pair.2 ⟨1, 1, by simp⟩
 
 /-- The cone of `ℝ × ℝ` spanned by `(1, 0)` and `(-1, 1)` is not π-strictly convex: its two
 generators project to opposite points. -/

@@ -55,12 +55,9 @@ theorem isFaceOf_map_iff_of_injOn (hf : Set.InjOn f (C : Set V)) (hFC : F ≤ C)
 namely of `C ⊓ G.comap f`. -/
 theorem IsFaceOf.exists_isFaceOf_map_eq {G : PointedCone R W} (hG : G.IsFaceOf (C.map f)) :
     ∃ F : PointedCone R V, F.IsFaceOf C ∧ F.map f = G := by
-  refine ⟨C ⊓ G.comap f, ?_, le_antisymm (Submodule.map_le_iff_le_comap.2 inf_le_right)
-    fun y hy ↦ ?_⟩
-  · refine ⟨inf_le_left, fun {x y a} hx hy ha hxy ↦ ⟨hx, ?_⟩⟩
-    exact hG.mem_of_smul_add_mem ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩ ha (by simpa using hxy.2)
-  · obtain ⟨x, hx, rfl⟩ := hG.le hy
-    exact ⟨x, ⟨hx, hy⟩, rfl⟩
+  refine ⟨C ⊓ G.comap f, ⟨inf_le_left, fun {x y a} hx hy ha hxy ↦ ⟨hx, ?_⟩⟩,
+    Submodule.map_inf_eq_map_inf_comap.symm.trans (inf_eq_right.2 hG.le)⟩
+  exact hG.mem_of_smul_add_mem ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩ ha (by simpa using hxy.2)
 
 /-- A linear map injective on `C` reflects inclusions between subcones of `C`. -/
 theorem map_le_map_iff_of_injOn (hf : Set.InjOn f (C : Set V)) (hEC : E ≤ C) (hFC : F ≤ C) :
