@@ -65,8 +65,8 @@ its composite with the conjugation by `-1`
 ## Main results
 
 * `RootPairing.Base.coe_parabolicFactorLeft_mul_parabolicFactorRight`: `w₁ w₂ = x t^λ y`.
-* `RootPairing.Base.extendedAffineLength_parabolicFactorLeft_mul_parabolicFactorRight`: **the
-  lengths of `w₁` and `w₂` add up** if `w` is shrunken.
+* **The lengths of `w₁` and `w₂` add up** if `w` is shrunken. In the namespace `RootPairing.Base`:
+`extendedAffineLength_conjExtendedAffineWeylGroup_neg_parabolicFactorLeft_mul_parabolicFactorRight`.
 * `RootPairing.Base.doubleFlatOfWeyl_rootLE_dominantWeight_parabolicFactorization`: `γ ≥ λ_w^♭♭`.
 * `RootPairing.Base.coweightCoinvariantsMk_dominantWeight_parabolicFactorization`: `γ` and `λ` have
   the same class in the coinvariants of `P^∨ / Q^∨`.
@@ -371,7 +371,9 @@ by `RootPairing.Base.coe_parabolicFactorLeft_mul_parabolicFactorRight`. Here `�
 the base alcove `-A`, to which shrunkenness refers; it is `RootPairing.Base.extendedAffineLength`
 after conjugation by `-1`, by
 `RootPairing.Base.extendedAffineLength_conjExtendedAffineWeylGroup_neg_eq_ncard`. -/
-theorem extendedAffineLength_parabolicFactorLeft_mul_parabolicFactorRight {lam : N}
+theorem
+  extendedAffineLength_conjExtendedAffineWeylGroup_neg_parabolicFactorLeft_mul_parabolicFactorRight
+    {lam : N}
     (hlam : lam ∈ P.coweightLattice) (hdom : lam ∈ dominantChamber P.flip b.flip)
     (hy : ∀ i ∈ inversions P b y⁻¹, P.root' i lam ≠ 0)
     (hw : IsShrunken P b (P.coweightAffineHom x * (AffineEquiv.constVAdd R N (-lam) *
