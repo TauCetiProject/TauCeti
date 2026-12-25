@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.RingTheory.Binomial
 import TauCeti.Algebra.Polynomial.HasseDeriv
 import TauCeti.Algebra.Polynomial.Taylor.LinearIndependent
+import TauCeti.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.NumberTheory.Transcendental.Baker.Delta
 
 /-!
@@ -129,7 +130,7 @@ a field of characteristic zero, `u ≠ 0` rational, and `S ⊆ F` a finite set w
 `∑_{i ∈ t} a_i (D^τ Δ(X; L₋₁ + 1) ^ e_i)(u s + m_i) = 0`
 
 for every `s ∈ S` and every order `τ < T`, where `D^τ` is the `τ`-th Hasse derivative, then for
-every `i₀ ∈ t` the coefficients `a_i` with `(m_i, e_i) = (m_{i₀}, e_{i₀})` sum to zero.
+every `i₀` the coefficients `a_i` with `(m_i, e_i) = (m_{i₀}, e_{i₀})` sum to zero.
 
 Several indices may share the same polynomial part; in Yu's auxiliary function they
 differ by the algebraic factor `ξ_d` of the coefficient, or by the exponents of the exponential
@@ -140,8 +141,14 @@ theorem sum_filter_eq_zero_of_forall_sum_mul_aeval_hasseDeriv_multichoose_X_add_
     (hm : ∀ i ∈ t, m i ≤ L₁) (he : ∀ i ∈ t, 1 ≤ e i ∧ e i ≤ L₀ + 1)
     (h : ∀ s ∈ S, ∀ τ < T, ∑ i ∈ t, a i * aeval (algebraMap ℚ F u * s + m i)
       (hasseDeriv τ (Ring.multichoose (X + 1 : ℚ[X]) (L₁ + 1) ^ e i)) = 0)
-    {i₀ : κ} (hi₀ : i₀ ∈ t) : ∑ i ∈ t with m i = m i₀ ∧ e i = e i₀, a i = 0 := by
+    (i₀ : κ) : ∑ i ∈ t with m i = m i₀ ∧ e i = e i₀, a i = 0 := by
   classical
+  -- an empty class sums to zero; otherwise its members bound `m i₀` and `e i₀`
+  rcases (t.filter fun i ↦ m i = m i₀ ∧ e i = e i₀).eq_empty_or_nonempty with h₀ | ⟨i₁, hi₁⟩
+  · rw [h₀, sum_empty]
+  obtain ⟨hi₁, hm₁, he₁⟩ := mem_filter.1 hi₁
+  have hm₀ : m i₀ ≤ L₁ := hm₁ ▸ hm i₁ hi₁
+  have he₀ : 1 ≤ e i₀ ∧ e i₀ ≤ L₀ + 1 := he₁ ▸ he i₁ hi₁
   set P : ℕ → ℕ → F[X] := fun l₁ l₀ ↦ (((Ring.multichoose (X + 1 : ℚ[X]) (L₁ + 1)).comp
     (C u * X + C (l₁ : ℚ))).map (algebraMap ℚ F)) ^ (l₀ + 1)
   -- the polynomial part `(λ₋₁, λ₀) = (m_i, e_i - 1)` of the index `i`
@@ -151,7 +158,7 @@ theorem sum_filter_eq_zero_of_forall_sum_mul_aeval_hasseDeriv_multichoose_X_add_
     have := he i hi
     simp only [g, mem_product, mem_range]
     omega
-  set Q := ∑ i ∈ t, a i • P (g i).1 (g i).2 with hQ_def
+  set Q := ∑ i ∈ t, a i • P (g i).1 (g i).2
   -- `Q` has degree at most `(L₁ + 1) (L₀ + 1)`
   have hdeg : Q.natDegree ≤ (L₁ + 1) * (L₀ + 1) :=
     natDegree_sum_le_of_forall_le _ _ fun i hi ↦ (natDegree_smul_le _ _).trans <|
@@ -166,31 +173,17 @@ theorem sum_filter_eq_zero_of_forall_sum_mul_aeval_hasseDeriv_multichoose_X_add_
     rw [sum_congr rfl fun i hi ↦ by
       rw [eval_hasseDeriv_map_multichoose_X_add_one_comp_C_mul_X_add_C_pow, map_natCast,
         Nat.sub_add_cancel (he i hi).1, mul_left_comm], ← mul_sum, h s hs τ hτ, mul_zero]
-  -- the coefficients of `Q`, grouped by polynomial part
-  have hsum : ∑ x : Fin (L₁ + 1) × Fin (L₀ + 1),
-      (∑ i ∈ t with g i = ((x.1 : ℕ), (x.2 : ℕ)), a i) • P x.1 x.2 = 0 := by
-    rw [Fintype.sum_prod_type' (f := fun (x₁ : Fin (L₁ + 1)) (x₂ : Fin (L₀ + 1)) ↦
-      (∑ i ∈ t with g i = ((x₁ : ℕ), (x₂ : ℕ)), a i) • P x₁ x₂), ← hQ,
-      hQ_def, ← sum_fiberwise_of_maps_to hg,
-      sum_product]
-    refine (Fin.sum_univ_eq_sum_range (fun l₁ ↦ ∑ x₂ : Fin (L₀ + 1),
-      (∑ i ∈ t with g i = (l₁, (x₂ : ℕ)), a i) • P l₁ x₂) _).trans
-        (sum_congr rfl fun l₁ _ ↦ ?_)
-    refine (Fin.sum_univ_eq_sum_range (fun l₀ ↦
-      (∑ i ∈ t with g i = (l₁, l₀), a i) • P l₁ l₀) _).trans (sum_congr rfl fun l₀ _ ↦ ?_)
-    rw [sum_smul]
-    exact sum_congr rfl fun i hi ↦ by rw [(mem_filter.1 hi).2]
-  -- so they vanish, by linear independence
-  have hli :=
-    (linearIndependent_map_multichoose_X_add_one_comp_C_mul_X_add_C_pow (F := F) hu L₁).comp
-      (fun x : Fin (L₁ + 1) × Fin (L₀ + 1) ↦ (x.1, (x.2 : ℕ)))
-      (fun x y hxy ↦ Prod.ext (Prod.ext_iff.1 hxy).1 (Fin.ext (Prod.ext_iff.1 hxy).2))
-  have hc := Fintype.linearIndependent_iff.1 hli _ hsum
-    (⟨m i₀, by have := hm i₀ hi₀; omega⟩, ⟨e i₀ - 1, by have := he i₀ hi₀; omega⟩)
-  refine (sum_congr (filter_congr fun i hi ↦ ?_) fun _ _ ↦ rfl).trans hc
-  simp only [g, Prod.mk.injEq]
+  -- so the coefficients sharing a polynomial part sum to zero, by linear independence
+  set cls : κ → Fin (L₁ + 1) × ℕ := fun i ↦ (Fin.ofNat _ (m i), e i - 1)
+  have hQ' : ∑ i ∈ t, a i • (fun x : Fin (L₁ + 1) × ℕ ↦ P x.1 x.2) (cls i) = 0 :=
+    (sum_congr rfl fun i hi ↦ by
+      simp only [cls, g, Fin.val_ofNat, Nat.mod_eq_of_lt (Nat.lt_succ_of_le (hm i hi))]).trans hQ
+  refine (sum_congr (filter_congr fun i hi ↦ ?_) fun _ _ ↦ rfl).trans
+    ((linearIndependent_map_multichoose_X_add_one_comp_C_mul_X_add_C_pow (F := F) hu
+      L₁).sum_filter_eq_zero_of_sum_smul_comp_eq_zero hQ' (cls i₀))
+  simp only [cls, Prod.mk.injEq, Fin.ext_iff, Fin.val_ofNat,
+    Nat.mod_eq_of_lt (Nat.lt_succ_of_le (hm i hi)), Nat.mod_eq_of_lt (Nat.lt_succ_of_le hm₀)]
   have := he i hi
-  have := he i₀ hi₀
   omega
 
 /-- **Yu's polynomial parts admit no nontrivial vanishing combination.** Let `F` be a field of
@@ -218,7 +211,7 @@ theorem
     hu hST (a := fun x ↦ c x.1 x.2) (m := Prod.fst) (e := fun x ↦ x.2 + 1)
     (fun x hx ↦ Nat.lt_succ_iff.1 (mem_range.1 (mem_product.1 hx).1))
     (fun x hx ↦ ⟨Nat.le_add_left 1 x.2, Nat.succ_le_succ (Nat.lt_succ_iff.1
-      (mem_range.1 (mem_product.1 hx).2))⟩) (fun s hs τ hτ ↦ ?_) hl
+      (mem_range.1 (mem_product.1 hx).2))⟩) (fun s hs τ hτ ↦ ?_) (l₁, l₀)
   · rwa [sum_eq_single_of_mem (l₁, l₀) (mem_filter.2 ⟨hl, rfl, rfl⟩) fun x hx hne ↦
       absurd (Prod.ext (mem_filter.1 hx).2.1 (Nat.succ_injective (mem_filter.1 hx).2.2)) hne] at h'
   have hu' : algebraMap ℚ F u ^ τ ≠ 0 := pow_ne_zero _ ((map_ne_zero _).2 hu)

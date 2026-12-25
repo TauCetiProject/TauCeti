@@ -101,7 +101,7 @@ at a stage where the exponent `l_{i n}` of the distinguished logarithm is `0` an
 `0 ≤ l_{i j} ≤ L_j` for `j < n`, with `b_n ≠ 0`. Here `u` is a `p`-adic integer equal to a nonzero
 rational number, `m_i ≤ L₋₁` and `1 ≤ e_i ≤ L₀ + 1`. Suppose that `φ(s; τ₀, τ) = 0` for the
 integers `0 ≤ s < N'` not divisible by `q` and all orders `τ₀ + ∑ j, τ_j ≤ T`, and that
-`(L₋₁ + 1) (L₀ + 1) < (T + 1 - ∑ j, L_j) · #{s < N' | q ∤ s}`. Let `i₀ ∈ t` be such that the
+`(L₋₁ + 1) (L₀ + 1) < (T + 1 - ∑ j, L_j) · #{s < N' | q ∤ s}`. Let `i₀` be such that the
 exponential factor `exp (s ∑ j, l_{i₀ j} α_j)` does not vanish at the grid points. Then the
 coefficients `a_i` with `(l_i, m_i, e_i) = (l_{i₀}, m_{i₀}, e_{i₀})` sum to zero.
 
@@ -122,10 +122,14 @@ theorem sum_filter_eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero {t
             ∏ j, aeval ((b none * l i (some j) - b (some j) * l i none : ℤ) : ℚ_[p])
               (Ring.multichoose (X + 1 : ℚ[X]) (τ j))) *
           exp ((j : K) * ∑ j, (l i j : K) * α j) = 0)
-    {i₀ : κ} (hi₀ : i₀ ∈ t)
-    (hexp : ∀ s < N', ¬q ∣ s → exp ((s : K) * ∑ j, (l i₀ j : K) * α j) ≠ 0) :
+    {i₀ : κ} (hexp : ∀ s < N', ¬q ∣ s → exp ((s : K) * ∑ j, (l i₀ j : K) * α j) ≠ 0) :
     ∑ i ∈ t with l i = l i₀ ∧ m i = m i₀ ∧ e i = e i₀, a i = 0 := by
   classical
+  -- an empty class sums to zero; otherwise its members give `l_{i₀ n} = 0`
+  rcases (t.filter fun i ↦ l i = l i₀ ∧ m i = m i₀ ∧ e i = e i₀).eq_empty_or_nonempty with
+    h₀ | ⟨i₁, hi₁⟩
+  · rw [h₀, sum_empty]
+  have hl₀ : l i₀ none = 0 := (mem_filter.1 hi₁).2.1 ▸ (hl i₁ (mem_filter.1 hi₁).1).1
   have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
   -- the class of `l_{i₀}` vanishes at the grid points, to order `T - ∑ j, L_j`
   have hcls (s : ℕ) (hs : s < N') (hsq : ¬q ∣ s) (τ₀ : ℕ) (hτ₀ : τ₀ < T + 1 - ∑ j, L j) :
@@ -147,9 +151,9 @@ theorem sum_filter_eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero {t
           (f := fun k : ℕ ↦ ((b none * k : ℤ) : ℚ_[p]))
         rw [card_range] at this
         omega)
-      (fun τ hτ ↦ ?_) hi₀
+      (fun τ hτ ↦ ?_) i₀
     · rw [filter_congr fun i hi ↦
-        intCast_mul_sub_mul_eq_iff hb (hl i hi).1 (hl i₀ hi₀).1] at h
+        intCast_mul_sub_mul_eq_iff hb (hl i hi).1 hl₀] at h
       rw [sum_congr rfl fun i hi ↦ by rw [(mem_filter.1 hi).2], ← sum_mul] at h
       exact (mul_eq_zero.1 h).resolve_right (hexp s hs hsq)
     · rw [← hzero s hs hsq τ₀ τ (by omega)]
@@ -161,7 +165,7 @@ theorem sum_filter_eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero {t
     (F := K) hu₀ (S := ((range N').filter (¬q ∣ ·)).image (Nat.cast : ℕ → K))
     (T := T + 1 - ∑ j, L j) (by rwa [card_image_of_injective _ Nat.cast_injective])
     (t := t.filter fun i ↦ l i = l i₀) (a := a) (fun i hi ↦ hm i (mem_filter.1 hi).1)
-    (fun i hi ↦ he i (mem_filter.1 hi).1) (fun x hx τ₀ hτ₀ ↦ ?_) (mem_filter.2 ⟨hi₀, rfl⟩)
+    (fun i hi ↦ he i (mem_filter.1 hi).1) (fun x hx τ₀ hτ₀ ↦ ?_) i₀
   · rwa [filter_filter] at h
   obtain ⟨s, hs, rfl⟩ := mem_image.1 hx
   obtain ⟨hsN, hsq⟩ := mem_filter.1 hs
@@ -195,7 +199,7 @@ theorem eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero {t : Finset �
     {i₀ : κ} (hi₀ : i₀ ∈ t)
     (hexp : ∀ s < N', ¬q ∣ s → exp ((s : K) * ∑ j, (l i₀ j : K) * α j) ≠ 0) : a i₀ = 0 := by
   have h := sum_filter_eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero hb hl hu₀ hu
-    hm he hcount hzero hi₀ hexp
+    hm he hcount hzero hexp
   rwa [sum_eq_single_of_mem i₀ (mem_filter.2 ⟨hi₀, rfl, rfl, rfl⟩) fun i hi hne ↦ by
     obtain ⟨hit, hli, hmi, hei⟩ := mem_filter.1 hi
     exact absurd (hinj hit hi₀ (by simp only [hli, hmi, hei])) hne] at h

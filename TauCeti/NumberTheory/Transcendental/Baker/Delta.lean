@@ -483,7 +483,7 @@ characteristic zero, `K` an `F`-algebra, and let the points `w_l ∈ F ^ ι` lie
 
 `∑_l d_l ∏ i, Δ(w_{l i}; τ i) = 0`
 
-for every `τ` with `∑ i, τ i ≤ N`, then for every `l₀ ∈ s` the coefficients `d_l` with
+for every `τ` with `∑ i, τ i ≤ N`, then for every `l₀` the coefficients `d_l` with
 `w_l = w_{l₀}` sum to zero. Indeed the products `∏ i, Δ(X i; τ i)` span the polynomials of total
 degree at most `N`, among them `∏ i, ∏_{a ∈ A i, a ≠ w_{l₀ i}} (X i - a)`, which vanishes at every
 point of the box except `w_{l₀}`. In Yu's method this separates the exponent classes of the
@@ -493,15 +493,19 @@ theorem sum_filter_eq_zero_of_forall_sum_algebraMap_prod_aeval_multichoose_mul_e
     (hw : ∀ l ∈ s, ∀ i, w l i ∈ A i) {N : ℕ} (hN : ∑ i, (#(A i) - 1) ≤ N)
     (h : ∀ τ : ι → ℕ, ∑ i, τ i ≤ N → ∑ l ∈ s, algebraMap F K
       (∏ i, aeval (w l i) (Ring.multichoose (X + 1 : ℚ[X]) (τ i))) * d l = 0)
-    {l₀ : κ} (hl₀ : l₀ ∈ s) : ∑ l ∈ s with w l = w l₀, d l = 0 := by
+    (l₀ : κ) : ∑ l ∈ s with w l = w l₀, d l = 0 := by
   classical
+  -- an empty class sums to zero; otherwise its members put `w_{l₀}` in the box
+  rcases (s.filter fun l ↦ w l = w l₀).eq_empty_or_nonempty with h₀ | ⟨l₁, hl₁⟩
+  · rw [h₀, sum_empty]
+  have hw₀ : ∀ i, w l₀ i ∈ A i := (mem_filter.1 hl₁).2 ▸ hw l₁ (mem_filter.1 hl₁).1
   -- the polynomial vanishing on the box except at `w_{l₀}`
   set R : MvPolynomial ι F :=
     ∏ i, ∏ a ∈ (A i).erase (w l₀ i), (MvPolynomial.X i - MvPolynomial.C a)
   have hR : R ∈ MvPolynomial.restrictTotalDegree ι F N := by
     rw [MvPolynomial.mem_restrictTotalDegree]
     refine (MvPolynomial.totalDegree_prod_prod_X_sub_C_le _ _).trans (le_trans ?_ hN)
-    exact sum_le_sum fun i _ ↦ (card_erase_of_mem (hw l₀ hl₀ i)).le
+    exact sum_le_sum fun i _ ↦ (card_erase_of_mem (hw₀ i)).le
   have hev (l : κ) : MvPolynomial.eval (w l) R = ∏ i, ∏ a ∈ (A i).erase (w l₀ i), (w l i - a) := by
     simp [R]
   have hR₀ : MvPolynomial.eval (w l₀) R ≠ 0 := by
