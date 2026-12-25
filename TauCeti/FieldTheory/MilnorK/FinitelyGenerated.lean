@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MilnorK.Basic
 
 import Mathlib.Algebra.Colimit.DirectLimit
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+import TauCeti.FieldTheory.IntermediateField.FG
 
 /-!
 # Milnor K-theory of a field extension at a finitely generated stage
@@ -60,11 +61,6 @@ variable (F L) in
 private abbrev FGStage : Type _ := {E : IntermediateField F L // E.FG}
 
 private instance : Nonempty (FGStage F L) := ⟨⟨⊥, fg_bot⟩⟩
-
-private instance : IsDirectedOrder (FGStage F L) where
-  directed E E' :=
-    ⟨⟨E.val ⊔ E'.val, fg_sup E.property E'.property⟩, Subtype.coe_le_coe.1 le_sup_left,
-      Subtype.coe_le_coe.1 le_sup_right⟩
 
 /-- The map `K_*ᴹ(E) → K_*ᴹ(E')` induced by an inclusion `E ≤ E'` of finitely generated
 subextensions. -/
