@@ -33,7 +33,7 @@ is chosen by the set of `i` coordinates where it differs, and at each of them by
   of a set with separation more than `2 * t` are pairwise disjoint.
 * `TauCeti.eq_of_hammingDist_le_of_two_mul_lt`: under the same separation, two points within
   distance `t` of a common word are equal.
-* `TauCeti.card_biUnion_hammingBall_of_two_mul_lt`: the union of the balls of such a code has
+* `Finset.card_biUnion_hammingBall_of_two_mul_lt`: the union of the balls of such a code has
   as many points as the sum of its ball volumes.
 
 ## References
@@ -182,7 +182,7 @@ theorem eq_of_hammingDist_le_of_two_mul_lt {C : Set (ι → α)} {t : ℕ}
 
 /-- A code with separation more than `2 * t` has as many union points as the sum of its ball
 volumes. -/
-theorem card_biUnion_hammingBall_of_two_mul_lt (C : Finset (ι → α)) (t : ℕ)
+theorem _root_.Finset.card_biUnion_hammingBall_of_two_mul_lt (C : Finset (ι → α)) (t : ℕ)
     (hC : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * t < hammingDist x y) :
     #(C.biUnion fun x => {y : ι → α | hammingDist x y ≤ t}) =
       #C * (Fintype.card α).hammingBallVolume (Fintype.card ι) t := by

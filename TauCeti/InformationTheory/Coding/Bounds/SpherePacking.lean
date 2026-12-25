@@ -18,14 +18,14 @@ word has `V_q(n, t) = ∑_{i ≤ t} (n choose i) (q - 1)^i` words (`Nat.hammingB
 `2 t` has pairwise disjoint balls of radius `t`
 (`TauCeti.pairwiseDisjoint_hammingBall_of_two_mul_lt`), and counting their union among all `q^n`
 words gives the sphere-packing bound `|C| · V_q(n, t) ≤ q^n`. Its equality case is exactly
-perfection: every word lies within distance `t` of a unique codeword (`TauCeti.IsPerfect`,
+perfection: every word lies within distance `t` of a unique codeword (`Set.IsPerfect`,
 defined in `TauCeti.InformationTheory.Hamming.Perfect`).
 
 ## Main results
 
-* `TauCeti.card_mul_hammingBallVolume_le`: **the sphere-packing bound.** A code whose distinct
+* `Finset.card_mul_hammingBallVolume_le`: **the sphere-packing bound.** A code whose distinct
   words are at distance more than `2 t` has at most `q^n / V_q(n, t)` words.
-* `TauCeti.card_mul_hammingBallVolume_eq_iff`: equality holds in the sphere-packing bound
+* `Finset.card_mul_hammingBallVolume_eq_iff`: equality holds in the sphere-packing bound
   exactly for perfect codes.
 
 ## References
@@ -36,9 +36,9 @@ defined in `TauCeti.InformationTheory.Hamming.Perfect`).
 
 public section
 
-open Finset
+open TauCeti
 
-namespace TauCeti
+namespace Finset
 
 section Bound
 
@@ -63,14 +63,14 @@ theorem card_mul_hammingBallVolume_eq_iff (C : Finset (ι → α)) (t : ℕ)
     (hC : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * t < hammingDist x y) :
     #C * (Fintype.card α).hammingBallVolume (Fintype.card ι) t =
         Fintype.card α ^ Fintype.card ι ↔
-      IsPerfect (C : Set (ι → α)) t := by
+      (C : Set (ι → α)).IsPerfect t := by
   classical
   constructor
   · intro heq
     have hcov : C.biUnion (fun x => {y : ι → α | hammingDist x y ≤ t}) = univ :=
       eq_univ_of_card _ <| by
         rw [Fintype.card_fun, ← heq, card_biUnion_hammingBall_of_two_mul_lt C t hC]
-    refine (isPerfect_iff_forall_exists_and_two_mul_lt).mpr ⟨fun y => ?_, hC⟩
+    refine Set.isPerfect_iff_forall_exists_and_two_mul_lt.mpr ⟨fun y => ?_, hC⟩
     have hy : y ∈ C.biUnion (fun x => {y : ι → α | hammingDist x y ≤ t}) := by
       rw [hcov]; exact mem_univ y
     obtain ⟨x, hx, hxy⟩ := mem_biUnion.mp hy
@@ -83,4 +83,4 @@ theorem card_mul_hammingBallVolume_eq_iff (C : Finset (ι → α)) (t : ℕ)
 
 end Bound
 
-end TauCeti
+end Finset
