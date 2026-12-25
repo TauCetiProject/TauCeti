@@ -129,15 +129,10 @@ theorem curvaturePairing_connectionForm_det
       LinearMap.toContinuousLinearMap imCircleLieAlgebra
         ((ContinuousLinearMap.snd ℝ _ _).comp
           (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ).toContinuousLinearMap ξ) =
-        (detContinuousMonoidHom (realCliffordForm n 0) hQ).groupLieAlgebraWeight IC(n) ξ := by
-    have hdet : ((detContinuousMonoidHom (realCliffordForm n 0) hQ :
-        spinCGroup (realCliffordForm n 0) hQ →ₜ* Circle) :
-          spinCGroup (realCliffordForm n 0) hQ →* Circle) = det (realCliffordForm n 0) hQ :=
-      MonoidHom.ext (detContinuousMonoidHom_apply _ hQ)
-    have hmap := (congrArg (fun f : spinCGroup (realCliffordForm n 0) hQ →* Circle ↦
-      f.groupLieAlgebraMap IC(n) (𝓡 1)) hdet).trans (groupLieAlgebraMap_det n hQ)
-    exact (congrArg imCircleLieAlgebra (DFunLike.congr_fun hmap ξ).symm).trans
-      (ContinuousMonoidHom.groupLieAlgebraWeight_apply _ ξ).symm
+        (detContinuousMonoidHom (realCliffordForm n 0) hQ).groupLieAlgebraWeight IC(n) ξ :=
+    -- The left side is `Im ∘ ι_*` of `(e ξ).2`, read in the model space `ℝ¹` of the circle, which
+    -- is its Lie algebra by definition.
+    (groupLieAlgebraWeight_detContinuousMonoidHom_apply n hQ ξ).symm
   have h := congrArg (SmoothForm.mapCoeff (F := EuclideanSpace ℝ (Fin 1))
       (LinearMap.toContinuousLinearMap imCircleLieAlgebra))
     (s.mapCoeff_snd_comp_gaugeCurvature_connectionForm hs A A' hβK hβ')

@@ -274,12 +274,9 @@ private theorem defect_eq_zero_of_eq_one (h₂ : finrank ℂ (positiveHalfSpinor
   obtain ⟨c, hc⟩ := exists_eq_smul_one_of_forall_commute_cliffordRestriction o hQ hρ h₂
     (commute_cliffordRestriction ξ hT)
   -- `ξ` acts with trace `i Im (ι_* (d det ξ))`, and `d det` vanishes on `e⁻¹(ξ, 0)`.
-  have hdet : ((spinCGroup.detContinuousMonoidHom (realCliffordForm 4 0) hpos :
-      SpinC →ₜ* Circle) : SpinC →* Circle) = det (realCliffordForm 4 0) hpos :=
-    MonoidHom.ext (detContinuousMonoidHom_apply _ hpos)
   have hw : ContinuousMonoidHom.groupLieAlgebraWeight IC
       (spinCGroup.detContinuousMonoidHom (realCliffordForm 4 0) hpos) ((eO).symm (ξ, 0)) = 0 := by
-    rw [ContinuousMonoidHom.groupLieAlgebraWeight_apply, hdet, groupLieAlgebraMap_det_apply,
+    rw [groupLieAlgebraWeight_detContinuousMonoidHom_apply,
       congrArg Prod.snd ((eO).apply_symm_apply (ξ, 0))]
     exact map_zero imCircleLieAlgebra
   have htrace : LinearMap.trace ℂ _ T = 0 := by
