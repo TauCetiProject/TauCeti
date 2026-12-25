@@ -187,18 +187,13 @@ private theorem HasDecompositions.isNowhereDense (hI : S.HasDecompositions n)
 /-- If decompositions exist, the frontier of a definable set is nowhere dense. -/
 private theorem HasDecompositions.isNowhereDense_frontier (hI : S.HasDecompositions n)
     {s : Set (Fin n → R)} (hs : S.Definable n s) : IsNowhereDense (frontier s) := by
-  have h₁ : IsNowhereDense (frontier (interior s)) := by
-    rw [isClosed_frontier.isNowhereDense_iff, ← frontier_compl]
-    exact interior_frontier isOpen_interior.isClosed_compl
-  have h₂ : IsNowhereDense (s \ interior s) := by
+  -- `s` is the union of its interior and of a definable set with empty interior.
+  have h : IsNowhereDense (s \ interior s) := by
     refine hI.isNowhereDense (hs.diff hs.interior) (eq_empty_iff_forall_notMem.2 fun x hx => ?_)
     exact (interior_subset hx).2 (interior_mono sdiff_subset hx)
-  refine (h₁.union h₂.closure).mono fun x hx => ?_
-  have hx' : x ∈ closure (interior s ∪ s \ interior s) := by
-    rw [union_sdiff_cancel interior_subset]
-    exact hx.1
-  rw [closure_union] at hx'
-  exact hx'.imp_left fun h => ⟨h, fun h' => hx.2 (interior_subset h')⟩
+  have h' := (isOpen_interior (s := s)).isNowhereDense_frontier.frontier_union
+    (h.closure.mono frontier_subset_closure)
+  rwa [union_sdiff_cancel interior_subset] at h'
 
 /-- A definable function that is continuous on the members of a finite definable cover is continuous
 off the frontiers of these members, hence off a nowhere dense set. -/
@@ -866,21 +861,18 @@ theorem exists_isCellDecomposition_continuousOn (S : OMinimalStructure R) {k : �
   exact ((h𝒯 i T hT).2.mono hCT).congr fun y hy => (hgf i (hCB hy)).symm
 
 omit [Nonempty R] in
-/-- A definable subset of `Rⁿ` is nowhere dense exactly when its interior is empty. -/
-theorem Definable.isNowhereDense_iff {s : Set (Fin n → R)} (hs : S.Definable n s) :
-    IsNowhereDense s ↔ interior s = ∅ := by
-  refine ⟨fun h => subset_empty_iff.1 (h ▸ interior_mono subset_closure), fun h => ?_⟩
-  cases isEmpty_or_nonempty R
-  · simpa [IsNowhereDense] using h
-  · exact (S.hasDecompositions_and_hasContinuousCovers n).1.isNowhereDense hs h
-
-omit [Nonempty R] in
 /-- The frontier of a definable subset of `Rⁿ` is nowhere dense. -/
 theorem Definable.isNowhereDense_frontier {s : Set (Fin n → R)} (hs : S.Definable n s) :
     IsNowhereDense (frontier s) := by
   cases isEmpty_or_nonempty R
   · simp
   · exact (S.hasDecompositions_and_hasContinuousCovers n).1.isNowhereDense_frontier hs
+
+omit [Nonempty R] in
+/-- A definable subset of `Rⁿ` is nowhere dense exactly when its interior is empty. -/
+theorem Definable.isNowhereDense_iff {s : Set (Fin n → R)} (hs : S.Definable n s) :
+    IsNowhereDense s ↔ interior s = ∅ :=
+  isNowhereDense_iff_of_frontier hs.isNowhereDense_frontier
 
 omit [Nonempty R] in
 /-- A function definable on `A ⊆ Rⁿ` is continuous at the points of `A` off a nowhere dense set. -/
@@ -896,13 +888,15 @@ theorem DefinableFunOn.isNowhereDense_setOf_not_continuousAt {A : Set (Fin n →
     refine or_iff_not_imp_left.2 fun hxF h => hx (h.congr ?_)
     filter_upwards [notMem_frontier_iff_eventually.1 hxF] with y hy using hgf (hy.2 hxA)
 
-omit [Nonempty R] in
+omit [Nonempty R] [TopologicalSpace R] [OrderTopology R] in
 /-- **Uniform finiteness**: the finite fibres of a definable subset of `Rⁿ⁺¹` over `Rⁿ` have bounded
 cardinality (van den Dries, Chapter 3, §2, where all fibres are finite). Infinite fibres need not be
 excluded, since their `Set.ncard` is `0`. -/
 theorem exists_ncard_le (S : OMinimalStructure R) {A : Set (Fin (n + 1) → R)}
     (hA : S.Definable (n + 1) A) :
     ∃ N : ℕ, ∀ x : Fin n → R, {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ A}.ncard ≤ N := by
+  let _ : TopologicalSpace R := Preorder.topology R
+  have : OrderTopology R := ⟨rfl⟩
   cases isEmpty_or_nonempty R
   · exact ⟨0, fun x => by simp [Set.eq_empty_of_isEmpty]⟩
   -- Remove the infinite fibres.

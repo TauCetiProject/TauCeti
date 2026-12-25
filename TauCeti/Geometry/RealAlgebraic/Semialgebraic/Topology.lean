@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Geometry.RealAlgebraic.CAD.Existence
 public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Image
+import TauCeti.Topology.LocallyClosed
 
 /-!
 # Balls, closures and interiors of real semialgebraic sets
@@ -268,24 +269,16 @@ variable {R : Type*} [CommRing R] [LinearOrder R] [TopologicalSpace R] [OrderClo
 /-- The frontier of a semialgebraic subset of `σ → R` is nowhere dense, for any index type `σ` and
 any order-closed topology on `R` in which polynomials are continuous. -/
 theorem IsSemialgebraic.isNowhereDense_frontier (hs : IsSemialgebraic s) :
-    IsNowhereDense (_root_.frontier s) := by
-  have hclosed {t : Set (σ → R)} (ht : IsClosed t) : IsNowhereDense (_root_.frontier t) :=
-    isClosed_frontier.isNowhereDense_iff.2 (interior_frontier ht)
-  refine hs.induction (fun p ↦ hclosed (isClosed_eq p.continuous_eval continuous_const))
-    (fun p ↦ ?_) (fun s _ hs ↦ by rwa [frontier_compl]) fun s t _ _ hs ht ↦
-      (hs.union ht).mono <| (frontier_union_subset s t).trans <|
-        union_subset_union inter_subset_left inter_subset_right
-  rw [← frontier_compl]
-  exact hclosed (isOpen_lt continuous_const p.continuous_eval).isClosed_compl
+    IsNowhereDense (_root_.frontier s) :=
+  hs.induction (fun p ↦ (isClosed_eq p.continuous_eval continuous_const).isNowhereDense_frontier)
+    (fun p ↦ (isOpen_lt continuous_const p.continuous_eval).isNowhereDense_frontier)
+    (fun s _ hs ↦ by rwa [frontier_compl]) fun _ _ _ _ hs ht ↦ hs.frontier_union ht
 
 /-- A semialgebraic subset of `σ → R` is nowhere dense exactly when its interior is empty, for any
 index type `σ` and any order-closed topology on `R` in which polynomials are continuous. -/
 theorem IsSemialgebraic.isNowhereDense_iff (hs : IsSemialgebraic s) :
-    IsNowhereDense s ↔ _root_.interior s = ∅ := by
-  refine ⟨fun h ↦ subset_empty_iff.1 (h ▸ interior_mono subset_closure), fun h ↦
-    hs.isNowhereDense_frontier.mono ?_⟩
-  rw [_root_.frontier, h, sdiff_empty]
-  exact subset_closure
+    IsNowhereDense s ↔ _root_.interior s = ∅ :=
+  isNowhereDense_iff_of_frontier hs.isNowhereDense_frontier
 
 end OrderClosedTopology
 

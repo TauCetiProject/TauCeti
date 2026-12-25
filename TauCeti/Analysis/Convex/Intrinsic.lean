@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Convex.Gauge.Basic
 import TauCeti.Topology.Frontier
+import TauCeti.Topology.LocallyClosed
 
 /-!
 # Intrinsic interior points of compact and convex sets
@@ -245,9 +246,8 @@ theorem _root_.IsClosed.isNowhereDense_preimage_intrinsicFrontier {s : Set P} (h
     {A : AffineSubspace 𝕜 P} (hA : affineSpan 𝕜 s = A) :
     IsNowhereDense ((↑) ⁻¹' intrinsicFrontier 𝕜 s : Set A) := by
   subst hA
-  rw [intrinsicFrontier, preimage_image_eq _ Subtype.val_injective,
-    isClosed_frontier.isNowhereDense_iff]
-  exact interior_frontier (hs.preimage continuous_subtypeVal)
+  rw [intrinsicFrontier, preimage_image_eq _ Subtype.val_injective]
+  exact (hs.preimage continuous_subtypeVal).isNowhereDense_frontier
 
 /-- Off the relative boundary of a set, membership in the set is locally constant within
 its affine span. -/

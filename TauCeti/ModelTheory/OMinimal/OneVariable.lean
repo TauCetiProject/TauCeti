@@ -305,11 +305,14 @@ theorem Definable.setOf_eventually_nhdsLT {n : ℕ} {P : (Fin n → R) → R →
   ext x
   simp [eventually_nhdsWithin_iff, nhds_toDual, ← Function.comp_assoc]
 
+omit [TopologicalSpace R] [OrderTopology R] in
 /-- For a definable `s`, the points `x` over which the vertical fibre `{t | Fin.cons t x ∈ s}` is
 infinite form a definable set. -/
 theorem Definable.setOf_infinite [DenselyOrdered R] {n : ℕ} {s : Set (Fin (n + 1) → R)}
     (hs : S.Definable (n + 1) s) :
     S.Definable n {x | {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s}.Infinite} := by
+  let _ : TopologicalSpace R := Preorder.topology R
+  have : OrderTopology R := ⟨rfl⟩
   -- The fibre is infinite exactly when it contains an interval `(p, q)`. The points `t`, `q`, `p`
   -- are placed in coordinates `0`, `1`, `2`. Coordinate `2` is written `Fin.succ 1`, so that
   -- `Fin.cons_succ` evaluates it.
