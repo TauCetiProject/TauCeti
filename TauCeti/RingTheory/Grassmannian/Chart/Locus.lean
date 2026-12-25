@@ -271,7 +271,9 @@ theorem exists_toSubmodule_le_of_isLocalHom {K ι : Type*} [CommRing K] [IsLocal
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     by_cases hl : l ∈ Set.range y
     · obtain ⟨j, rfl⟩ := hl
-      rw [show B.repr x (y j) = 0 from congr_fun hx j, zero_smul, zero_smul]
+      have hxj : B.repr x (y j) = 0 := by
+        simpa only [φ, LinearMap.pi_apply, Basis.coord_apply, Pi.zero_apply] using congr_fun hx j
+      rw [hxj, zero_smul, zero_smul]
     · rw [Basis.mk_apply, ite_eq_right hl]
   refine ⟨ofSurjective φ hφ (rankAtStalk_fin_fun k), fun x hx ↦ ?_, fun x hx ↦ ?_⟩ <;>
     rw [toSubmodule_ofSurjective, LinearMap.mem_ker] at hx <;> rw [hφv x hx]

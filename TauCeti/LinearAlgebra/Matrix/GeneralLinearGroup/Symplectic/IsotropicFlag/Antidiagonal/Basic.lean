@@ -12,7 +12,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Isotrop
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
-import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
 # The antidiagonal symplectic form
@@ -346,16 +345,7 @@ theorem baseChange_toBilin'_JAntidiag_apply {A : Type*} [CommRing A] [Algebra R 
     (x y : A ⊗[R] (Fin (m + m) → R)) :
     (toBilin' (JAntidiag m R)).baseChange A x y =
       toBilin' (JAntidiag m A) (piScalarRight R A A _ x) (piScalarRight R A A _ y) := by
-  induction x with
-  | add x x' hx hx' => simp only [map_add, LinearMap.add_apply, hx, hx']
-  | tmul a v =>
-    induction y with
-    | add y y' hy hy' => simp only [map_add, hy, hy']
-    | tmul b w =>
-      rw [piScalarRight_tmul_eq_smul, piScalarRight_tmul_eq_smul, map_smul, map_smul,
-        LinearMap.smul_apply, ← JAntidiag_map (algebraMap R A), ← RingHom.map_toBilin'_apply,
-        LinearMap.BilinForm.baseChange_tmul, Algebra.smul_def, smul_eq_mul, smul_eq_mul]
-      ring
+  rw [baseChange_toBilin'_apply, JAntidiag_map]
 
 /-! ### Comparison of the symplectic groups -/
 

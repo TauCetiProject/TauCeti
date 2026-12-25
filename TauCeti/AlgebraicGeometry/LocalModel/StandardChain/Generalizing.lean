@@ -329,9 +329,7 @@ theorem flat_standardChainScheme_hom_of_isReduced_specialFiber [IsDomain O]
     Flat (standardChainScheme O π q a).hom := by
   have : IsLocallyNoetherian (standardChainScheme O π q a).left :=
     LocallyOfFiniteType.isLocallyNoetherian (standardChainScheme O π q a).hom
-  exact (Scheme.Hom.flat_iff_dense_setOf_ne_closedPoint _).2
-    (Scheme.Hom.dense_setOf_ne_closedPoint_of_generalizingMap
-      (IsDiscreteValuationRing.not_a_field O) _ (generalizingMap_standardChainScheme_hom π ha))
+  exact (Scheme.Hom.flat_iff_generalizingMap _).2 (generalizingMap_standardChainScheme_hom π ha)
 
 end Main
 

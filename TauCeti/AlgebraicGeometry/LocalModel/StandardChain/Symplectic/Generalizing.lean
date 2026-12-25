@@ -145,9 +145,7 @@ theorem flat_standardSymplecticChainScheme_hom_of_isReduced_specialFiber [IsDoma
     Flat (standardSymplecticChainScheme O π m a).hom := by
   have : IsLocallyNoetherian (standardSymplecticChainScheme O π m a).left :=
     LocallyOfFiniteType.isLocallyNoetherian (standardSymplecticChainScheme O π m a).hom
-  exact (Scheme.Hom.flat_iff_dense_setOf_ne_closedPoint _).2
-    (Scheme.Hom.dense_setOf_ne_closedPoint_of_generalizingMap
-      (IsDiscreteValuationRing.not_a_field O) _
-      (generalizingMap_standardSymplecticChainScheme_hom π ha hdual))
+  exact (Scheme.Hom.flat_iff_generalizingMap _).2
+    (generalizingMap_standardSymplecticChainScheme_hom π ha hdual)
 
 end TauCeti.AlgebraicGeometry

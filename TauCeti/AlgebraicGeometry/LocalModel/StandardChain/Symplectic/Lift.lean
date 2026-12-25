@@ -9,9 +9,11 @@ public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.IsotropicFlag.Antidiagonal.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
 import TauCeti.Data.Fin.Rev
+import TauCeti.Data.Fin.Sub
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Transvection.Basic
 import TauCeti.LinearAlgebra.Dimension.BaseChange
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.SesquilinearForm.NumericalQuotient.Functoriality
 import TauCeti.Order.Fin.Neg
 import TauCeti.RingTheory.Grassmannian.Dual
 import TauCeti.RingTheory.LocalRing.Localization
@@ -95,12 +97,6 @@ section Shear
 
 variable {R : Type*} [CommRing R]
 
-/-- Applying a ring homomorphism to the coordinates of a multiple of a basis vector. -/
-private theorem comp_single {S n : Type*} [CommRing S] [DecidableEq n] (f : R →+* S) (j : n)
-    (a : R) : f ∘ Pi.single j a = Pi.single j (f a) := by
-  ext k
-  simp [Pi.single_apply, apply_ite f]
-
 /-- The transformation `x ↦ x + x_j u + (Q(x, v) - Q(e_j, v) x_j) z`, where `z = ± e_{2m-1-j}`
 satisfies `Q(x, z) = x_j`. It sends `e_j` to `e_j + u`. For `u = v` with `u_j = 0` it is a Siegel
 transformation of the form `Q`. -/
@@ -129,7 +125,9 @@ private theorem comp_shear {S : Type*} [CommRing S] (f : R →+* S) (j : Fin (m 
   have h := RingHom.map_toBilin'_apply f (JAntidiag m R)
   simp only [JAntidiag_map] at h
   have h' : f (JAntidiag m R j k) = JAntidiag m S j k := by rw [← JAntidiag_map f, map_apply]
-  simp [shear_apply, h, h', comp_single]
+  have hj : f ∘ Pi.single j 1 = Pi.single j 1 := funext fun l ↦ by
+    simpa using Pi.apply_single (fun _ ↦ f) (fun _ ↦ map_zero f) j 1 l
+  simp [shear_apply, h, h', hj]
 
 /-- The transformations attached to `(u, v)` and `(v, u)` in the two arguments preserve `Q`. -/
 private theorem toBilin'_shear {j : Fin (m + m)} {u v : Fin (m + m) → R} (hu : u j = 0)
@@ -194,19 +192,7 @@ end Diag
 
 section Steps
 
-variable [NeZero r]
-
-private theorem val_sub_add_one_self (i : Fin r) : (i - (i + 1)).val + 1 = r := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne r)
-  rw [sub_add_cancel_left, Fin.coe_neg_one]
-
-private theorem val_sub_add_one {i t : Fin r} (h : i ≠ t) :
-    (t - (i + 1)).val + 1 = (t - i).val := by
-  have h0 : t - i ≠ 0 := sub_ne_zero.2 h.symm
-  rw [← sub_sub, Fin.val_sub_one_of_ne_zero h0]
-  exact Nat.sub_add_cancel (Fin.pos_iff_ne_zero.2 h0)
-
-variable {s : Fin (m + m) → Fin r} {c : Fin r}
+variable [NeZero r] {s : Fin (m + m) → Fin r} {c : Fin r}
 
 /-- Duality reverses the numbers of steps. -/
 private theorem val_rev_sub (hs : ∀ k, s k.rev = c - 1 - s k) (i : Fin r) (k : Fin (m + m)) :
@@ -236,17 +222,17 @@ private theorem stepDiag_mul_pivotDiag (j : Fin (m + m)) (i : Fin r) (k : Fin (m
     stepDiag π s i k * pivotDiag π s j (i + 1) k = stepDiag π s i j * pivotDiag π s j i k := by
   have := (s k - (i + 1)).isLt
   have := (s j - (i + 1)).isLt
-  have hr := val_sub_add_one_self i
+  have hr := Fin.val_sub_add_one_self i
   by_cases hik : i = s k <;> by_cases hij : i = s j
   · simp [stepDiag, pivotDiag, ← hik, ← hij]
-  · have h := val_sub_add_one hij
+  · have h := Fin.val_sub_add_one hij
     rw [stepDiag, stepDiag, ite_eq_left hik, ite_eq_right hij, pivotDiag, pivotDiag, ← hik,
       ite_eq_right (by omega), ite_eq_left (by rw [sub_self, Fin.val_zero]; omega), mul_comm]
-  · have h := val_sub_add_one hik
+  · have h := Fin.val_sub_add_one hik
     rw [stepDiag, stepDiag, ite_eq_right hik, ite_eq_left hij, pivotDiag, pivotDiag, ← hij,
       ite_eq_left (by omega), ite_eq_right (by simp), mul_comm]
-  · simp only [stepDiag, ite_eq_right hik, ite_eq_right hij, pivotDiag, ← val_sub_add_one hik,
-      ← val_sub_add_one hij, Nat.add_lt_add_iff_right]
+  · simp only [stepDiag, ite_eq_right hik, ite_eq_right hij, pivotDiag, ← Fin.val_sub_add_one hik,
+      ← Fin.val_sub_add_one hij, Nat.add_lt_add_iff_right]
 
 private theorem stepDiag_rev (hs : ∀ k, s k.rev = c - 1 - s k) (i : Fin r) (k : Fin (m + m)) :
     stepDiag π s (c - (i + 1)) k.rev = stepDiag π s i k := by
@@ -421,7 +407,12 @@ private theorem HasLift.of_eval
     (i := IsScalarTower.toAlgHom A k[X] (FractionRing k[X])) (IsFractionRing.injective _ _)
     ((aeval (0 : k)).restrictScalars A)
   let ι : (Fin (m + m) → S) →ₗ[S] Fin (m + m) → R := (Algebra.linearMap S R).compLeft _
-  have hι (x : Fin (m + m) → S) : ι x = (S.val : S →+* R) ∘ x := rfl
+  have hι (x : Fin (m + m) → S) : ι x = (S.val : S →+* R) ∘ x := by
+    ext l
+    simp [ι, LinearMap.compLeft_apply]
+  have hmem (i : Fin r) (x : Fin (m + m) → S) :
+      x ∈ ((F' i).restrictScalars S).comap ι ↔ (S.val : S →+* R) ∘ x ∈ F' i := by
+    rw [Submodule.mem_comap, Submodule.restrictScalars_mem, hι]
   refine ⟨S, inferInstance, inferInstance, inferInstance, g,
     fun i ↦ ((F' i).restrictScalars S).comap ι, fun a ↦ ?_, ?_, ⟨fun i x hx ↦ ?_, ?_⟩,
     fun i x hx ↦ ?_⟩
@@ -430,16 +421,17 @@ private theorem HasLift.of_eval
     exact ⟨⟨x, hx'⟩, by simpa using h⟩
   · rw [← hker, ← S.val.comp_algebraMap]
     exact (RingHom.ker_comp_of_injective _ Subtype.val_injective).symm
-  · rw [Submodule.mem_comap, hι, comp_stepDiag_mul]
-    exact hF'.stepDiag_mul_mem i _ hx
+  · rw [hmem, comp_stepDiag_mul]
+    exact hF'.stepDiag_mul_mem i _ ((hmem _ _).1 hx)
   · refine fun i x hx y hy ↦ Subtype.val_injective ?_
     have := RingHom.map_toBilin'_apply (S.val : S →+* R) (JAntidiag m S) x y
     rw [JAntidiag_map] at this
-    exact this.trans (hF'.eq_zero i _ hx _ hy)
+    exact this.trans (hF'.eq_zero i _ ((hmem _ _).1 hx) _ ((hmem _ _).1 hy))
   · obtain ⟨p, hp, rfl⟩ := h i x hx
     obtain ⟨x', hx', hx'p⟩ := hfF i _ hp
     choose hS hgS using fun l ↦ hg (x' l) (p l) (congr_fun hx'p l)
-    exact ⟨fun l ↦ ⟨x' l, hS l⟩, hx', funext fun l ↦ (hgS l).trans (by simp [coe_aeval_eq_eval])⟩
+    exact ⟨fun l ↦ ⟨x' l, hS l⟩, (hmem _ _).2 hx',
+      funext fun l ↦ (hgS l).trans (by simp [coe_aeval_eq_eval])⟩
 
 /-- A family contained in the coordinate subspaces of a set `S` of indices that is disjoint from its
 reverse lifts to these coordinate subspaces. -/
@@ -502,16 +494,6 @@ private structure IsLagrangianChain (π : k) (s : Fin (m + m) → Fin r) (c : Fi
     (F : Fin r → Submodule k (Fin (m + m) → k)) : Prop extends IsOrthogonalChain π s c F where
   finrank_eq : ∀ i, Module.finrank k (F i) = m
 
-omit [NeZero r] in
-/-- An endomorphism with a left adjoint inverse up to `Q` is bijective. -/
-private theorem bijective_of_toBilin'_eq {T T' : (Fin (m + m) → k) →ₗ[k] Fin (m + m) → k}
-    (h : ∀ x y, ω (T x) (T' y) = ω x y) : Function.Bijective T := by
-  have hinj : Function.Injective T := (injective_iff_map_eq_zero _).2 fun x hx ↦
-    (map_eq_zero_iff _ (isPerfPair_toBilin'_JAntidiag k).bijective_left.injective).1 <|
-      LinearMap.ext fun y ↦ by
-        rw [← h, hx, map_zero, LinearMap.zero_apply, LinearMap.zero_apply]
-  exact ⟨hinj, LinearMap.injective_iff_surjective.1 hinj⟩
-
 section Lagrangian
 
 variable {π : k}
@@ -546,7 +528,7 @@ private theorem IsOrthogonalChain.pivotDiag_mul_mem (hF : IsOrthogonalChain π s
     simp [pivotDiag]
   | succ n ih =>
     have hij : i ≠ s j := by rintro rfl; simp at hn
-    convert hF.stepDiag_mul_mem i _ (ih (i + 1) (by have := val_sub_add_one hij; omega)) using 1
+    convert hF.stepDiag_mul_mem i _ (ih (i + 1) (by have := Fin.val_sub_add_one hij; omega)) using 1
     ext k
     rw [Pi.mul_apply, Pi.mul_apply, Pi.mul_apply, ← mul_assoc, stepDiag_mul_pivotDiag, stepDiag,
       ite_eq_right hij, one_mul]
@@ -568,8 +550,11 @@ private theorem HasLift.of_apply_ne_zero (hs : ∀ k, s k.rev = c - 1 - s k)
   · exact this (Submodule.smul_mem _ (x j)⁻¹ hx) (by simp [hxj]) (by simp [hxj])
   let h := x - Pi.single j 1
   have hj0 : h j = 0 := by simp [h, hx1]
-  have hT (i : Fin r) : Function.Bijective (pivotShear (algebraMap A k π) s c j h i) :=
-    bijective_of_toBilin'_eq (toBilin'_pivotShear _ hs hj0 i)
+  have hT (i : Fin r) : Function.Bijective (pivotShear (algebraMap A k π) s c j h i) := by
+    have hinj := injective_of_separatingLeft_of_pairing ω ω _
+      (pivotShear (algebraMap A k π) s c j h (c - i))
+      (isPerfPair_toBilin'_JAntidiag k).separatingLeft (toBilin'_pivotShear _ hs hj0 i)
+    exact ⟨hinj, LinearMap.injective_iff_surjective.1 hinj⟩
   refine .of_comap_pivotShear hs hj0 (ih _ ⟨⟨fun i y hy ↦ ?_, fun i y hy z hz ↦ ?_⟩, fun i ↦ ?_⟩
     fun l hl i ↦ ?_) fun i ↦ (hT i).surjective
   · rw [Submodule.mem_comap, ← stepDiag_mul_pivotShear _ hs]
@@ -618,7 +603,9 @@ private theorem stepDiag_mul_shear_mem_map {R : Type*} [CommRing R] {π t : R}
     ext p
     simp only [shear_apply, ht, map_smul, toBilin'_JAntidiag_single_right, Fin.rev_rev]
     by_cases hp : p = j.rev
-    · subst hp; simp; ring
+    · subst hp
+      simp only [Pi.mul_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.single_eq_same]
+      ring
     · simp [hp, JAntidiag_apply_of_ne_rev R hp]
   · refine ⟨_, add_mem (add_mem hx (G.smul_mem t h1))
       (G.smul_mem (t * JAntidiag m R l.rev l * JAntidiag m R j j.rev) h2), ?_⟩
@@ -628,9 +615,15 @@ private theorem stepDiag_mul_shear_mem_map {R : Type*} [CommRing R] {π t : R}
     ext p
     simp only [shear_apply, ht, map_smul, toBilin'_JAntidiag_single_right]
     by_cases hp : p = j.rev
-    · subst hp; simp [hlj', Ne.symm hlj]; ring
+    · subst hp
+      simp only [Pi.mul_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.single_eq_same,
+        Pi.single_eq_of_ne hlj', Pi.single_eq_of_ne' hlj]
+      ring
     · by_cases hpl : p = l
-      · subst hpl; simp [hp, JAntidiag_apply_of_ne_rev R hp, hlj']; ring
+      · subst hpl
+        simp only [Pi.mul_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.single_eq_same,
+          Pi.single_eq_of_ne hp, JAntidiag_apply_of_ne_rev R hp]
+        ring
       · simp [hp, hpl, JAntidiag_apply_of_ne_rev R hp]
 
 /-- The containments of the correction terms extend to the spans over an extension of scalars. -/
@@ -642,8 +635,8 @@ private theorem single_mem_mapChain {K : Type*} [Field K] (f : k →+* K) {π : 
   induction hx using Submodule.span_induction with
   | mem x hx =>
     obtain ⟨x, hx, rfl⟩ := hx
-    refine Submodule.subset_span ⟨_, h i x hx, ?_⟩
-    simp [comp_single, stepDiag, apply_ite f]
+    refine Submodule.subset_span ⟨_, h i x hx, funext fun l ↦ ?_⟩
+    simp [Pi.apply_single (fun _ ↦ f) (fun _ ↦ map_zero f), stepDiag, apply_ite f]
   | zero => simp
   | add x y _ _ hx hy => simpa [add_mul, Pi.single_add] using add_mem hx hy
   | smul a x _ hx => simpa [mul_assoc, ← Pi.single_smul] using Submodule.smul_mem _ a hx
@@ -682,9 +675,12 @@ private theorem HasLift.of_deformation
       (single_mem_mapChain _ hjl i hx) (single_mem_mapChain _ hlj i hx)
   · rintro i _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
     rw [hform, hFK.eq_zero i x hx y hy]
-  · exact (LinearEquiv.finrank_map_eq (.ofBijective T (bijective_of_toBilin'_eq hform)) _).trans
+  · have hT := injective_of_separatingLeft_of_pairing ω ω T T
+      (isPerfPair_toBilin'_JAntidiag K).separatingLeft hform
+    exact (LinearEquiv.finrank_eq (Submodule.equivMapOfInjective T hT _)).symm.trans
       (((F i).finrank_span_image_comp (algebraMap k K)).trans (hF.finrank_eq i))
-  · refine ⟨Pi.single a 1, Submodule.subset_span ⟨_, hS a ha i, by simp [comp_single]⟩,
+  · refine ⟨Pi.single a 1, Submodule.subset_span ⟨_, hS a ha i, funext fun l ↦ by
+        simp [Pi.apply_single (fun _ ↦ algebraMap k K) (fun _ ↦ map_zero _)]⟩,
       shear_single_of_ne (by rintro rfl; exact hj ha) _ ?_ _⟩
     have : a.rev ≠ l := by rintro rfl; exact hl (by rwa [Fin.rev_rev])
     simp [this]
@@ -694,10 +690,13 @@ private theorem HasLift.of_deformation
   · have h1 : algebraMap k[X] K ∘ C ∘ x = algebraMap k K ∘ x :=
       funext fun p ↦ (IsScalarTower.algebraMap_apply k k[X] K (x p)).symm
     have h2 : evalRingHom (0 : k) ∘ C ∘ x = x := by ext; simp
+    have hsingle {R : Type u} [CommRing R] (f : k[X] →+* R) :
+        (Pi.single l (f X) : Fin (m + m) → R) = f ∘ Pi.single l X :=
+      Pi.single_op (fun _ ↦ f) (fun _ ↦ map_zero f) l X
     refine ⟨shear j (Pi.single l X) (Pi.single l X) (C ∘ x), ⟨algebraMap k K ∘ x,
       Submodule.subset_span ⟨x, hx, rfl⟩, ?_⟩, ?_⟩
-    · rw [comp_shear, h1, comp_single]
-    · rw [comp_shear, h2, comp_single]
+    · rw [comp_shear, h1, ← hsingle]
+    · rw [comp_shear, h2, ← hsingle]
       simp [shear_apply]
 
 /-! ### The induction -/
@@ -716,7 +715,7 @@ private theorem IsLagrangianChain.single_mem (hs : ∀ k, s k.rev = c - 1 - s k)
     (hx : x ∈ F (i + 1)) :
     Pi.single q (x p * (stepDiag π s i q - stepDiag π s i p)) ∈ F i := by
   have hne : s q ≠ s p := by rintro h; simp [h] at hpq; omega
-  have h1 := val_sub_add_one hne
+  have h1 := Fin.val_sub_add_one hne
   by_cases hiq : i = s q
   · -- the coordinate `x p` vanishes by minimality
     have : x p = 0 := by
@@ -770,7 +769,7 @@ private theorem IsLagrangianChain.exists_notMem (hF : IsLagrangianChain π s c F
   have hF' := Submodule.eq_of_le_of_finrank_eq hle
     ((hF.finrank_eq _).trans (hF.finrank_eq _).symm)
   have h1 := hmin _ x (hF' ▸ hx) j hj hxj
-  have h2 := val_sub_add_one (i := i) (t := s j) (by rintro rfl; simp at hij; omega)
+  have h2 := Fin.val_sub_add_one (i := i) (j := s j) (by rintro rfl; simp at hij; omega)
   omega
 
 end Minimal
