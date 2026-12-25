@@ -20,7 +20,7 @@ import Mathlib.Data.Finset.Max
 A *dissection* of the convex polygon with vertices `0, 1, …, N - 1` is a set of pairwise
 noncrossing diagonals. It cuts the polygon into regions, one directly below each of its diagonals
 and one directly below the *root side* `(0, N - 1)`. The region directly below the chord `(a, b)`
-is recorded by the set of its vertices, which is also its number of sides.
+is recorded by the set of its vertices; its number of sides is the cardinality of this set.
 
 ## Main definitions
 
@@ -43,6 +43,11 @@ is recorded by the set of its vertices, which is also its number of sides.
 * R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Cambridge University Press, 1999,
   Proposition 6.2.1 (vi).
 * R. P. Stanley, *Catalan Numbers*, Cambridge University Press, 2015, Theorem 1.5.1, p. 8.
+
+The lemmas `exists_mem_regionVertices_left` and `eq_of_mem_regionVertices_left` on the second vertex
+of a region are adapted from the lemmas on the apex of a triangle in
+`TauCeti.Combinatorics.Enumerative.Catalan.Triangulation`, themselves adapted from B. Braams,
+`lean-COMB`, `COMB/Catalan/Families.lean` (<https://github.com/bjbraams/lean-COMB>).
 -/
 
 public section
@@ -124,13 +129,25 @@ theorem isRootSide_iff : IsRootSide N c ↔ c.1.val = 0 ∧ c.2.val + 1 = N :=
 instance : DecidablePred (IsRootSide N) := fun _ ↦
   decidable_of_iff _ isRootSide_iff.symm
 
+/-- A polygon has only one root side. -/
+theorem IsRootSide.eq (hc : IsRootSide N c) (hd : IsRootSide N d) : c = d := by
+  rw [isRootSide_iff] at hc hd
+  exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))
+
+/-- The root side of the polygon with vertices `0, …, n` is the chord `(0, n)`. -/
+@[simp]
+theorem isRootSide_iff_eq {n : ℕ} {c : Fin (n + 1) × Fin (n + 1)} :
+    IsRootSide (n + 1) c ↔ c = (0, Fin.last n) := by
+  have h : IsRootSide (n + 1) (0, Fin.last n) := isRootSide_iff.mpr ⟨rfl, rfl⟩
+  exact ⟨fun hc ↦ hc.eq h, fun hc ↦ hc ▸ h⟩
+
 /-- The root side is not a diagonal. -/
 theorem IsRootSide.not_isDiagonal (hc : IsRootSide N c) : ¬IsDiagonal N c :=
   fun h ↦ ((isDiagonal_iff c).mp h).2 (isRootSide_iff.mp hc)
 
 /-- The vertices of the region of `D` directly below the chord `c = (a, b)`: those `v` with
 `a ≤ v ≤ b` that do not lie strictly between the endpoints of a chord `d ≠ c` in `D` with both
-endpoints in `[a, b]`. -/
+endpoints in `[a, b]`. The number of sides of the region is the cardinality of this set. -/
 def regionVertices (D : Finset (Fin N × Fin N)) (c : Fin N × Fin N) : Finset (Fin N) :=
   univ.filter fun v ↦ v ∈ Set.Icc c.1 c.2 ∧
     ∀ d ∈ D, d ≠ c → c.1 ≤ d.1 → d.2 ≤ c.2 → v ∉ Set.Ioo d.1 d.2
@@ -230,8 +247,7 @@ private theorem eq_of_passesOver (hD : IsDissection N D) (hc : PassesOver D v c)
   have hcv := (mem_regionVertices.mp hcv).2 d
   have hdv := (mem_regionVertices.mp hdv).2 c
   rcases hc with hc | hc <;> rcases hd with hd | hd
-  · simp only [isRootSide_iff] at hc hd
-    exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))
+  · exact hc.eq hd
   · by_contra hne
     simp only [isRootSide_iff] at hc
     exact hcv hd.1 (Ne.symm hne) (by simp [Fin.le_def, hc.1])
@@ -305,9 +321,7 @@ theorem card_filter_mem_or_isRootSide [NeZero N] (hD : IsDissection N D) :
   congr 1
   ext c
   simp only [mem_filter, mem_univ, true_and, mem_insert, or_comm (a := c ∈ D)]
-  refine or_congr_left ⟨fun h ↦ ?_, fun h ↦ h ▸ hroot⟩
-  simp only [isRootSide_iff] at h
-  exact Prod.ext (Fin.ext (by simp only; omega)) (Fin.ext (by simp only; omega))
+  exact or_congr_left ⟨fun h ↦ h.eq hroot, fun h ↦ h ▸ hroot⟩
 
 /-- Every region of a dissection of a polygon with at least three vertices has at least three
 sides. -/

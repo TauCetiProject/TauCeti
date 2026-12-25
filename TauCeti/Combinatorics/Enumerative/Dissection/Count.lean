@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.Dissection.Basic
 public import Mathlib.Combinatorics.Enumerative.Schroder
+import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.Combinatorics.Enumerative.Schroder
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Combinatorics.SetFamily.Compression.Down
 import Mathlib.Data.Fintype.Powerset
 
 /-!
@@ -26,14 +28,17 @@ The proof cuts a dissection of the polygon `a, …, b` at the second vertex `k` 
 chords of `k, …, b`, which may contain `(k, b)`. Hence the number `v m` of dissections of a polygon
 with `m` sides other than the root side satisfies `v m + v (m - 1) = 2 ∑_{i + j = m} v i * v j`
 for `m ≥ 2`, the sum over positive `i` and `j`, which is the recursion of the small Schröder
-numbers. The count of triangulations in `TauCeti.Combinatorics.Enumerative.Catalan.Triangulation`
-is organized in the same way.
+numbers.
 
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Cambridge University Press, 1999, § 6.2.
 * P. Flajolet and R. Sedgewick, *Analytic Combinatorics*, Cambridge University Press, 2009,
   Example I.15, pp. 69–70.
+
+The splitting argument is adapted from the count of triangulations in
+`TauCeti.Combinatorics.Enumerative.Catalan.Triangulation`, itself adapted from B. Braams,
+`lean-COMB`, `COMB/Catalan/Families.lean` (<https://github.com/bjbraams/lean-COMB>).
 -/
 
 public section
@@ -58,7 +63,7 @@ private noncomputable def chordSets (a b : Fin N) : Finset (Finset (Fin N × Fin
 
 /-- The dissections of the polygon with vertices `a, …, b`. -/
 private noncomputable def dissectionsIcc (a b : Fin N) : Finset (Finset (Fin N × Fin N)) :=
-  (chordSets a b).filter fun D ↦ (a, b) ∉ D
+  (chordSets a b).nonMemberSubfamily (a, b)
 
 private theorem mem_chordSets : D ∈ chordSets a b ↔ IsChordSet a b D := by
   simp [chordSets]
@@ -86,22 +91,11 @@ private theorem IsChordSet.insert (hD : IsChordSet a b D) (hab : a.val + 2 ≤ b
 without the chord `(a, b)`. -/
 private theorem card_chordSets (hab : a.val + 2 ≤ b.val) :
     #(chordSets a b) = 2 * #(dissectionsIcc a b) := by
-  rw [← card_filter_add_card_filter_not (s := chordSets a b) fun D ↦ (a, b) ∉ D, two_mul]
-  congr 1
-  symm
-  refine card_nbij' (fun D ↦ insert (a, b) D) (fun D ↦ D.erase (a, b)) ?_ ?_ ?_ ?_
-  · intro D hD
-    have := mem_dissectionsIcc.mp hD
-    simp only [mem_coe, mem_filter, mem_chordSets]
-    exact ⟨this.1.insert hab, by simp⟩
-  · intro D hD
-    simp only [mem_coe, mem_filter, mem_chordSets] at hD
-    exact mem_dissectionsIcc.mpr ⟨hD.1.mono (erase_subset _ _), notMem_erase _ _⟩
-  · intro D hD
-    exact erase_insert (mem_dissectionsIcc.mp hD).2
-  · intro D hD
-    simp only [mem_coe, mem_filter, not_not] at hD
-    exact insert_erase hD.2
+  have h : (chordSets a b).memberSubfamily (a, b) = dissectionsIcc a b := by
+    ext D
+    rw [mem_memberSubfamily, mem_dissectionsIcc, mem_chordSets]
+    exact and_congr_left fun _ ↦ ⟨fun hD ↦ hD.mono (subset_insert _ _), fun hD ↦ hD.insert hab⟩
+  rw [← card_memberSubfamily_add_card_nonMemberSubfamily (a, b), h, ← dissectionsIcc, two_mul]
 
 /-- A segment has only the empty set of chords. -/
 private theorem chordSets_of_val_eq (hab : b.val = a.val + 1) : chordSets a b = {∅} := by
@@ -229,33 +223,6 @@ private theorem card_dissectionsIcc_eq_sum (hab : a.val + 2 ≤ b.val) :
     have h' := (mem_filter.mp hD').2
     exact eq_of_mem_regionVertices_left h.1 hk.1 hk.2 h.2 h'.1 hk'.1 hk'.2 h'.2
 
-/-- A convolution over the vertices strictly between `a` and `b` as a sum over an antidiagonal. -/
-private theorem sum_Ioo_eq_sum_antidiagonal (F : ℕ → ℕ) {m : ℕ} (hab : b.val = a.val + m + 2) :
-    ∑ k ∈ Ioo a b, F (k.val - a.val) * F (b.val - k.val) =
-      ∑ p ∈ antidiagonal m, F (p.1 + 1) * F (p.2 + 1) := by
-  have := b.isLt
-  refine sum_bij' (fun k _ ↦ (k.val - a.val - 1, b.val - k.val - 1))
-    (fun p hp ↦ ⟨a.val + p.1 + 1, by have := mem_antidiagonal.mp hp; omega⟩) ?_ ?_ ?_ ?_ ?_
-  · intro k hk
-    simp only [mem_Ioo, Fin.lt_def] at hk
-    simp only [mem_antidiagonal]
-    omega
-  · intro p hp
-    simp only [mem_antidiagonal] at hp
-    simp only [mem_Ioo, Fin.lt_def]
-    omega
-  · intro k hk
-    simp only [mem_Ioo, Fin.lt_def] at hk
-    exact Fin.ext (by simp only; omega)
-  · intro p hp
-    simp only [mem_antidiagonal] at hp
-    exact Prod.ext (by simp only; omega) (by simp only; omega)
-  · intro k hk
-    simp only [mem_Ioo, Fin.lt_def] at hk
-    simp only
-    rw [show k.val - a.val - 1 + 1 = k.val - a.val by omega,
-      show b.val - k.val - 1 + 1 = b.val - k.val by omega]
-
 /-- The polygon with vertices `a, …, b` has `s_{b - a}` dissections. -/
 private theorem card_dissectionsIcc (m : ℕ) :
     ∀ a b : Fin N, b.val = a.val + m + 1 → #(dissectionsIcc a b) = Nat.smallSchroder (m + 1) := by
@@ -263,7 +230,7 @@ private theorem card_dissectionsIcc (m : ℕ) :
   | _ m ih =>
   intro a b hab
   rcases m with _ | m
-  · simp [dissectionsIcc, chordSets_of_val_eq hab, filter_singleton]
+  · simp [dissectionsIcc, chordSets_of_val_eq hab, nonMemberSubfamily, filter_singleton]
   have hchord : ∀ k ∈ Ioo a b, #(chordSets k b) + (if k.val + 1 = b.val then 1 else 0) =
       2 * Nat.smallSchroder (b.val - k.val) := fun k hk ↦ by
     simp only [mem_Ioo, Fin.lt_def] at hk
@@ -288,9 +255,10 @@ private theorem card_dissectionsIcc (m : ℕ) :
   have key : #(dissectionsIcc a b) + Nat.smallSchroder (m + 1) =
       2 * ∑ p ∈ antidiagonal m, Nat.smallSchroder (p.1 + 1) * Nat.smallSchroder (p.2 + 1) := by
     rw [card_dissectionsIcc_eq_sum (by omega), ← hlast, ← sum_add_distrib,
-      ← sum_Ioo_eq_sum_antidiagonal Nat.smallSchroder (a := a) (b := b) (by omega), mul_sum]
+      ← Nat.sum_Ioo_eq_sum_antidiagonal (fun i j ↦ Nat.smallSchroder i * Nat.smallSchroder j)
+        (show b.val = a.val + m + 2 by omega), ← Fin.map_valEmbedding_Ioo, sum_map, mul_sum]
     refine sum_congr rfl fun k hk ↦ ?_
-    rw [← mul_add, hchord k hk, hleft k hk]
+    rw [← mul_add, hchord k hk, hleft k hk, Fin.valEmbedding_apply]
     ring
   omega
 
@@ -310,9 +278,7 @@ theorem card_dissections (n : ℕ) :
   · have := (Polygon.isDiagonal_iff d).mp (h d hd)
     exact ⟨Fin.zero_le _, this.1, Fin.le_last _⟩
   · exact ((Polygon.isDiagonal_iff _).mp (h _ h0)).2 (by simp)
-  · refine (Polygon.isDiagonal_iff d).mpr ⟨(h.1 d hd).2.1, fun h' ↦ h.2 ?_⟩
-    have : d = (0, Fin.last (n + 1)) :=
-      Prod.ext (Fin.ext (by simp [h'.1])) (Fin.ext (by simp; omega))
-    exact this ▸ hd
+  · exact (Polygon.isDiagonal_iff d).mpr ⟨(h.1 d hd).2.1, fun h' ↦
+      h.2 (Polygon.isRootSide_iff_eq.mp (Polygon.isRootSide_iff.mpr h') ▸ hd)⟩
 
 end TauCeti
