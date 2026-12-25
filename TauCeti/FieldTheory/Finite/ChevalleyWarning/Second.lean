@@ -18,6 +18,7 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.Algebra.MvPolynomial.AffineMap
 import TauCeti.FieldTheory.Finite.Card
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
@@ -219,7 +220,7 @@ private theorem pow_le_card_of_forall_affineZeroCount_ne_zero [Fintype σ]
     obtain ⟨u, rfl⟩ := W.mkQ_surjective x
     obtain ⟨y, hy⟩ := exists_eval_eq_zero_of_affineZeroCount_ne_zero (h u)
     exact ⟨⟨a + u + ∑ j, y j • v j, hy⟩, mkQ_add_add_sum_sub a u v y⟩
-  have hW := Submodule.finrank_sub_card_le_finrank_quotient_span_range (K := K) v
+  have hW := Submodule.finrank_sub_card_le_finrank_quotient_span_range (R := K) v
   rw [Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at hW
   refine (Nat.pow_le_pow_right Fintype.card_pos hW).trans ?_
   rw [← Nat.card_eq_fintype_card (α := K), ← Module.natCard_eq_pow_finrank]
@@ -248,7 +249,7 @@ private theorem pow_le_card_of_forall_cast_affineZeroCount_cons_eq_zero [Fintype
   obtain ⟨k, hk, hW⟩ : ∃ k, Fintype.card σ - (m + 1) ≤ k ∧
       Module.finrank K ((σ → K) ⧸ W) = k + 1 := by
     have hW : Fintype.card σ - m ≤ Module.finrank K ((σ → K) ⧸ W) := by
-      have h := Submodule.finrank_sub_card_le_finrank_quotient_span_range (K := K) v
+      have h := Submodule.finrank_sub_card_le_finrank_quotient_span_range (R := K) v
       rwa [Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at h
     exact ⟨Module.finrank K ((σ → K) ⧸ W) - 1, by omega, by omega⟩
   let F : {z : Z // W.mkQ (z.val - a) ≠ 0} → Projectivization K ((σ → K) ⧸ W) :=
@@ -361,18 +362,15 @@ theorem card_inter_modEq_of_parallel {s : Finset ι} {f : ι → MvPolynomial σ
     rw [h, h₂]
   set m := Module.finrank K W₁.direction
   let b := Module.finBasisOfFinrankEq K W₁.direction (rfl : m = m)
-  have hv : LinearIndependent K (W₁.direction.subtype ∘ b) :=
-    b.linearIndependent.map' _ (Submodule.ker_subtype _)
-  have hspan : Submodule.span K (Set.range (W₁.direction.subtype ∘ b)) = W₁.direction := by
-    rw [Set.range_comp, Submodule.span_image, b.span_eq, Submodule.map_subtype_top]
   have hdir : W₂.direction = W₁.direction := hW.direction_eq.symm
   obtain ⟨u, hu₂⟩ := hW
   have hu : u + a ∈ W₂ := by
     rw [hu₂, AffineSubspace.mem_map]
     exact ⟨a, ha, by simp [vadd_eq_add]⟩
   refine (CharP.natCast_eq_natCast K (ringChar K)).mp ?_
-  rw [natCard_inter_eq_affineZeroCount ha hv hspan,
-    natCard_inter_eq_affineZeroCount hu hv (hspan.trans hdir.symm), add_comm u a,
+  rw [natCard_inter_eq_affineZeroCount ha b.linearIndependent_coe_basis b.span_range_coe,
+    natCard_inter_eq_affineZeroCount hu b.linearIndependent_coe_basis
+      (b.span_range_coe.trans hdir.symm), add_comm u a,
     cast_affineZeroCount_add hd]
 
 /-- **Warning's second theorem** (Lidl–Niederreiter, Theorem 6.11): if the polynomials `fᵢ` in

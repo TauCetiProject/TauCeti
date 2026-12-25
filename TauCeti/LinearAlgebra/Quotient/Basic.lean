@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.QuotientGroup.Defs
+public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Regular.IsSMulRegular
@@ -69,7 +70,7 @@ form a basis of the quotient by any submodule.
   `p` induce commuting endomorphisms of `M ⧸ p`, and `T - c` induces the endomorphism induced by
   `T`, minus `c`.
 * `Submodule.finrank_sub_card_le_finrank_quotient_span_range`: the span of a finite family
-  `v : ι → V` has codimension at least `finrank K V - card ι`.
+  `v : ι → M` has corank at least `finrank R M - card ι`, over any ring with rank-nullity.
 
 ## References
 
@@ -323,16 +324,20 @@ end Submodule
 
 namespace Submodule
 
-/-- The span of a finite family `v : ι → V` has codimension at least `finrank K V - card ι`. If
-`V` is infinite-dimensional, then `finrank K V = 0` and the bound is trivial. -/
-theorem finrank_sub_card_le_finrank_quotient_span_range {K V ι : Type*} [DivisionRing K]
-    [AddCommGroup V] [Module K V] [Fintype ι] (v : ι → V) :
-    Module.finrank K V - Fintype.card ι ≤ Module.finrank K (V ⧸ span K (Set.range v)) := by
-  by_cases hV : Module.Finite K V
-  · have h := finrank_quotient_add_finrank (span K (Set.range v))
-    have hr : Module.finrank K (span K (Set.range v)) ≤ Fintype.card ι := finrank_range_le_card v
-    omega
-  · rw [Module.finrank_of_not_finite hV, zero_tsub]
+/-- The span of a finite family `v : ι → M` has corank at least `finrank R M - card ι`, over any
+ring with rank-nullity, such as a division ring or a commutative domain. If `M` has infinite rank,
+then `finrank R M = 0` and the bound is trivial. -/
+theorem finrank_sub_card_le_finrank_quotient_span_range {R : Type*} {M : Type u} {ι : Type*}
+    [Ring R] [HasRankNullity.{u} R] [StrongRankCondition R] [AddCommGroup M] [Module R M]
+    [Fintype ι] (v : ι → M) :
+    Module.finrank R M - Fintype.card ι ≤ Module.finrank R (M ⧸ span R (Set.range v)) := by
+  have h := rank_quotient_add_rank (span R (Set.range v))
+  rcases lt_or_ge (Module.rank R M) Cardinal.aleph0 with hM | hM
+  · rw [← h, Cardinal.add_lt_aleph0_iff] at hM
+    have hr : Module.finrank R (span R (Set.range v)) ≤ Fintype.card ι := finrank_range_le_card v
+    rw [Module.finrank, ← h, Cardinal.toNat_add hM.1 hM.2]
+    exact tsub_le_iff_right.2 (Nat.add_le_add_left hr _)
+  · rw [Module.finrank, Cardinal.toNat_apply_of_aleph0_le hM, zero_tsub]
     exact Nat.zero_le _
 
 end Submodule
