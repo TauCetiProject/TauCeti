@@ -165,6 +165,7 @@ private theorem IsCombinatorialBall.join_manifoldBoundary_le (hL : IsCombinatori
     (hK : IsCombinatorialBall K m) :
     PreAbstractSimplicialComplex.join (manifoldBoundary L) K ≤ manifoldBoundary (PreAbstractSimplicialComplex.join L K) := by
   intro σ hσ
+  -- The order goal uses the face predicate; state its SetLike form for the boundary API.
   change σ ∈ manifoldBoundary (PreAbstractSimplicialComplex.join L K)
   obtain ⟨hne, hl, hr⟩ := mem_join_iff.mp hσ
   have hlL : σ.toLeft = ∅ ∨ σ.toLeft ∈ L := hl.imp_right fun h => manifoldBoundary_le h
@@ -185,7 +186,8 @@ theorem IsCombinatorialBall.manifoldBoundary_join (hL : IsCombinatorialBall L n)
     (hK : IsCombinatorialBall K m) :
     manifoldBoundary (PreAbstractSimplicialComplex.join L K) = PreAbstractSimplicialComplex.join (manifoldBoundary L) K ⊔ PreAbstractSimplicialComplex.join L (manifoldBoundary K) := by
   refine le_antisymm (fun σ hσ => ?_) (sup_le (hL.join_manifoldBoundary_le hK) ?_)
-  · change σ ∈ manifoldBoundary (PreAbstractSimplicialComplex.join L K) at hσ
+  · -- The order predicates need their SetLike membership form for the membership lemmas.
+    change σ ∈ manifoldBoundary (PreAbstractSimplicialComplex.join L K) at hσ
     change σ ∈ PreAbstractSimplicialComplex.join (manifoldBoundary L) K ⊔
       PreAbstractSimplicialComplex.join L (manifoldBoundary K)
     rw [(hL.join hK).isCombinatorialManifold.mem_manifoldBoundary_iff_exists_isCombinatorialBall,
@@ -204,6 +206,7 @@ theorem IsCombinatorialBall.manifoldBoundary_join (hL : IsCombinatorialBall L n)
       (hK.isCombinatorialManifold.link_sphere_or_bot_of_notMem (hr.resolve_left ht₁) ht₂))
       hd).elim
   · intro σ hσ
+    -- Use SetLike membership rather than the face predicates exposed by the order relation.
     change σ ∈ PreAbstractSimplicialComplex.join L (manifoldBoundary K) at hσ
     change σ ∈ manifoldBoundary (PreAbstractSimplicialComplex.join L K)
     rw [← map_join_swap] at hσ
