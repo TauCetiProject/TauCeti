@@ -75,33 +75,6 @@ private theorem isScalarTower_toIntermediateRing :
   letI := φ.toIntermediateRing.toAlgebra
   .of_algebraMap_eq fun r ↦ (φ.coe_toIntermediateRing r).symm
 
-/-- A height one prime of the intermediate ring whose valuation is that of the affine point
-`(x, y)` of `W₁` lies over the ideal of the affine point `(x', y')` of `W₂`, when the place of
-`(x, y)` restricts along `φ^*` to the place of `(x', y')`: a function of `W₂` vanishes at
-`(x', y')` exactly when its pullback vanishes at `(x, y)`. -/
-theorem comap_pullbackToIntermediateRing_asIdeal_of_isEquiv {x y x' y' : F} (h : W₁.Equation x y)
-    (h' : W₂.Equation x' y')
-    (hP : (((CoordinateRing.pointPlace h).valuation W₁.FunctionField).comap
-      (φ.fieldPullback : W₂.FunctionField →+* W₁.FunctionField)).IsEquiv
-        ((CoordinateRing.pointPlace h').valuation W₂.FunctionField))
-    (𝔓 : HeightOneSpectrum φ.intermediateRing)
-    (h𝔓 : 𝔓.valuation W₁.FunctionField =
-      (CoordinateRing.pointPlace h).valuation W₁.FunctionField) :
-    𝔓.asIdeal.comap φ.pullbackToIntermediateRing = (CoordinateRing.pointPlace h').asIdeal := by
-  ext r
-  -- the value at `(x, y)` of the pullback of `r`, in the form `valuation_lt_one_iff_mem` produces
-  have hval : (CoordinateRing.pointPlace h).valuation W₁.FunctionField
-      (algebraMap φ.intermediateRing W₁.FunctionField (φ.pullbackToIntermediateRing r)) =
-      (((CoordinateRing.pointPlace h).valuation W₁.FunctionField).comap
-        (φ.fieldPullback : W₂.FunctionField →+* W₁.FunctionField))
-        (algebraMap W₂.CoordinateRing W₂.FunctionField r) := by
-    rw [Valuation.comap_apply, RingHom.coe_coe, fieldPullback_algebraMap,
-      Algebra.algebraMap_ofSubsemiring_apply, coe_pullbackToIntermediateRing]
-  rw [Ideal.mem_comap,
-    ← (CoordinateRing.pointPlace h').valuation_lt_one_iff_mem (K := W₂.FunctionField),
-    ← 𝔓.valuation_lt_one_iff_mem (K := W₁.FunctionField), h𝔓, hval]
-  exact Valuation.isEquiv_iff_val_lt_one.mp hP
-
 variable [IsIntegrallyClosed W₁.CoordinateRing]
 
 local instance : IsDedekindDomain W₁.CoordinateRing :=
@@ -187,6 +160,33 @@ theorem map_XYIdeal_eq_asIdeal_of_valuation_eq {x y : F}
   have := φ.isScalarTower_toIntermediateRing
   have key := (CoordinateRing.pointPlace h).map_asIdeal_eq_asIdeal_of_valuation_eq 𝔓 h𝔓
   rwa [CoordinateRing.pointPlace_asIdeal, RingHom.algebraMap_toAlgebra] at key
+
+/-- A height one prime of the intermediate ring whose valuation is that of the affine point
+`(x, y)` of `W₁` lies over the ideal of the affine point `(x', y')` of `W₂`, when the place of
+`(x, y)` restricts along `φ^*` to the place of `(x', y')`: a function of `W₂` vanishes at
+`(x', y')` exactly when its pullback vanishes at `(x, y)`. -/
+theorem comap_pullbackToIntermediateRing_asIdeal_of_isEquiv {x y x' y' : F} (h : W₁.Equation x y)
+    (h' : W₂.Equation x' y')
+    (hP : (((CoordinateRing.pointPlace h).valuation W₁.FunctionField).comap
+      (φ.fieldPullback : W₂.FunctionField →+* W₁.FunctionField)).IsEquiv
+        ((CoordinateRing.pointPlace h').valuation W₂.FunctionField))
+    (𝔓 : HeightOneSpectrum φ.intermediateRing)
+    (h𝔓 : 𝔓.valuation W₁.FunctionField =
+      (CoordinateRing.pointPlace h).valuation W₁.FunctionField) :
+    𝔓.asIdeal.comap φ.pullbackToIntermediateRing = (CoordinateRing.pointPlace h').asIdeal := by
+  ext r
+  -- the value at `(x, y)` of the pullback of `r`, in the form `valuation_lt_one_iff_mem` produces
+  have hval : (CoordinateRing.pointPlace h).valuation W₁.FunctionField
+      (algebraMap φ.intermediateRing W₁.FunctionField (φ.pullbackToIntermediateRing r)) =
+      (((CoordinateRing.pointPlace h).valuation W₁.FunctionField).comap
+        (φ.fieldPullback : W₂.FunctionField →+* W₁.FunctionField))
+        (algebraMap W₂.CoordinateRing W₂.FunctionField r) := by
+    rw [Valuation.comap_apply, RingHom.coe_coe, fieldPullback_algebraMap,
+      Algebra.algebraMap_ofSubsemiring_apply, coe_pullbackToIntermediateRing]
+  rw [Ideal.mem_comap,
+    ← (CoordinateRing.pointPlace h').valuation_lt_one_iff_mem (K := W₂.FunctionField),
+    ← 𝔓.valuation_lt_one_iff_mem (K := W₁.FunctionField), h𝔓, hval]
+  exact Valuation.isEquiv_iff_val_lt_one.mp hP
 
 end Isogeny
 
