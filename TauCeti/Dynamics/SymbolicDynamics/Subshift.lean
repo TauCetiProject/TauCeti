@@ -37,7 +37,9 @@ outside `Λ` (Mathlib's `MeasureTheory.cylinderEvents Λᶜ`). These are the σ-
 kernels of a specification are measurable. For a finite `F ⊆ I`, gluing a fixed configuration on
 `F` to `ω` off `F` is measurable for the exterior σ-algebra of `F`
 (`TauCeti.Subshift.measurable_updateFinset_exterior`). A measure on the configurations carried by
-`X` is the push-forward of its pull-back to `X` (`TauCeti.Subshift.map_comap_val_of_ae_mem`).
+`X` is the push-forward of its pull-back to `X` (`TauCeti.Subshift.map_comap_val_of_ae_mem`), and
+for the full shift `⊤` this holds for any σ-algebra on the alphabet
+(`TauCeti.Subshift.map_comap_val_top`, `TauCeti.Subshift.isProbabilityMeasure_comap_val_top`).
 -/
 
 public section
@@ -179,6 +181,20 @@ instance : MeasurableConstSMul Γ X where
       (measurable_pi_apply (g⁻¹ • i)).comp measurable_subtypeVal).subtype_mk
 
 section CarriedMeasure
+
+/-- A measure on `I → S` is the push-forward of its pull-back to the full shift `⊤`, for any
+σ-algebra on the alphabet (without `OpensMeasurableSpace`). -/
+theorem map_comap_val_top (μ : Measure (I → S)) :
+    (μ.comap ((↑) : (⊤ : Subshift Γ I S) → I → S)).map (↑) = μ :=
+  (map_comap_subtypeVal measurableSet_coe_top μ).trans
+    (Measure.restrict_eq_self_of_ae_mem (ae_of_all _ mem_top))
+
+/-- The pull-back to the full shift `⊤` of a probability measure on `I → S` is a probability
+measure, for any σ-algebra on the alphabet (without `OpensMeasurableSpace`). -/
+theorem isProbabilityMeasure_comap_val_top (μ : Measure (I → S)) [IsProbabilityMeasure μ] :
+    IsProbabilityMeasure (μ.comap ((↑) : (⊤ : Subshift Γ I S) → I → S)) :=
+  (MeasurableEmbedding.subtypeVal measurableSet_coe_top).isProbabilityMeasure_comap
+    (ae_of_all _ fun ω => ⟨⟨ω, mem_top ω⟩, rfl⟩)
 
 variable [OpensMeasurableSpace (I → S)] {μ : Measure (I → S)}
 
