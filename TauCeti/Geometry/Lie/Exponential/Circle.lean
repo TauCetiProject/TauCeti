@@ -33,6 +33,8 @@ generator to `1`; under that identification, the abstract Lie-group exponential 
 * `TauCeti.circleGroupLieAlgebraEquiv`: the same identification read on the model space
   `EuclideanSpace ℝ (Fin 1)`, whose inverse is the derivative of `Circle.exp` at `0`
   (`TauCeti.coe_circleGroupLieAlgebraEquiv_symm`).
+* `TauCeti.circleGroupLieAlgebraGenerator`: the element with coordinate `1`, typed in the Lie
+  algebra.
 * `TauCeti.two_pi_smul_circleExpGenerator_mem_lieExpLattice`: the period `2π` of the circle
   exponential lies in the exponential lattice.
 -/
@@ -187,3 +189,23 @@ theorem TauCeti.coe_circleGroupLieAlgebraEquiv_symm :
     (TauCeti.circleGroupLieAlgebraEquiv.symm : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1)) =
       mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 :=
   ContinuousLinearMap.ext TauCeti.circleGroupLieAlgebraEquiv_symm_apply
+
+/-- The **generator of the Lie algebra of the circle**, as an element of
+`GroupLieAlgebra (𝓡 1) Circle`: the element with coordinate `1` under
+`TauCeti.circleGroupLieAlgebraEquiv`, which is the velocity of `Circle.exp` at `0`
+(`TauCeti.circleGroupLieAlgebraGenerator_eq_mfderiv`). Typing it in the Lie algebra, rather than in
+the model space, lets constructions on the Lie algebra, such as fundamental vector fields, take it
+as an argument. -/
+noncomputable def TauCeti.circleGroupLieAlgebraGenerator : GroupLieAlgebra (𝓡 1) Circle :=
+  TauCeti.circleGroupLieAlgebraEquiv.symm 1
+
+/-- The generator of the Lie algebra of the circle has coordinate `1`. -/
+@[simp]
+theorem TauCeti.circleGroupLieAlgebraEquiv_circleGroupLieAlgebraGenerator :
+    TauCeti.circleGroupLieAlgebraEquiv TauCeti.circleGroupLieAlgebraGenerator = 1 :=
+  TauCeti.circleGroupLieAlgebraEquiv.apply_symm_apply 1
+
+/-- The generator of the Lie algebra of the circle is the velocity of `Circle.exp` at `0`. -/
+theorem TauCeti.circleGroupLieAlgebraGenerator_eq_mfderiv :
+    TauCeti.circleGroupLieAlgebraGenerator = mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ) :=
+  TauCeti.circleGroupLieAlgebraEquiv_symm_apply 1
