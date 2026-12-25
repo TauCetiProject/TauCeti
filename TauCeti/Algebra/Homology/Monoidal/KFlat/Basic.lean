@@ -16,6 +16,7 @@ public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 import Mathlib.Algebra.Homology.HomotopyCategory.DegreewiseSplit
 import Mathlib.Algebra.Homology.BifunctorShift
 import TauCeti.Algebra.Homology.HomologySequenceLemmas
+import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
 import TauCeti.Algebra.Homology.HomotopyCofiber
 
 /-!
@@ -236,8 +237,7 @@ instance isKFlat_tensorUnit : IsKFlat (HomologicalComplex.tensorUnit C (.up ℤ)
 instance isKFlat_mappingCone {K L : CochainComplex C ℤ} (φ : K ⟶ L) [K.IsKFlat] [L.IsKFlat] :
     (mappingCone φ).IsKFlat := by
   let S := mappingCone.triangleRotateShortComplex φ
-  have hS : S.ShortExact := shortExact_of_degreewise_shortExact _ fun n ↦
-    (mappingCone.triangleRotateShortComplexSplitting φ n).shortExact
+  have hS : S.ShortExact := mappingCone.shortExact_triangleRotateShortComplex φ
   have (n : ℤ) : IsSplitMono (S.f.f n) :=
     (mappingCone.triangleRotateShortComplexSplitting φ n).isSplitMono_f
   have : S.X₁.IsKFlat := inferInstanceAs L.IsKFlat
