@@ -28,6 +28,10 @@ The main case is a subgroup `G'` of `G` with a manifold structure for which its 
 invariant embedded submanifold `Z` by the induced action of a `SubMulAction`. This is how the
 stabilizer of a value of an equivariant moment map acts on the corresponding level.
 
+If `f` is surjective, the action of `G'` on `Z` also descends: `G` acts on `Z` by a `C^n` action for
+which `i` is equivariant (`Manifold.IsSmoothEmbedding.exists_mulAction_of_surjective`). This is how
+the effective quotient of a group acting on `M` acts on the invariant embedded submanifolds of `M`.
+
 A `C^n` action of a compact monoid also restricts to a `C^n` action on the largest invariant open
 subset of any open set (`TopologicalSpace.Opens.contMDiffSMul_invariantCore`).
 
@@ -73,6 +77,28 @@ theorem contMDiffSMul {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [SMul 
       funext fun p ↦ hsmul p.1 p.2
     exact hi.contMDiff_iff_comp.2 <|
       hcomp ▸ (hf.comp contMDiff_fst).smul (hi.isImmersion.contMDiff.comp contMDiff_snd)
+
+/-- **Descending an action to an invariant embedded submanifold.** Let `f : G' → G` be a surjective
+map onto a monoid acting on `M` by a `C^n` action, and let `i : Z → M` be a `C^n` embedding with
+`i (g • z) = f g • i z` for some operation of `G'` on `Z`. Then `G` acts on `Z` by a `C^n` action
+for which `i` is equivariant. For instance, an embedded submanifold invariant under a group acting
+on `M` is acted on by the quotient of the group by the kernel of its action on `M`. -/
+@[to_additive /-- Let `f : G' → G` be a surjective map onto an additive monoid acting on `M` by a
+`C^n` additive action, and let `i : Z → M` be a `C^n` embedding with `i (g +ᵥ z) = f g +ᵥ i z` for
+some operation of `G'` on `Z`. Then `G` acts on `Z` by a `C^n` additive action for which `i` is
+equivariant. -/]
+theorem exists_mulAction_of_surjective {G : Type*} [TopologicalSpace G] [ChartedSpace H G]
+    [Monoid G] [MulAction G M] [ContMDiffSMul I I' n G M] {G' : Type*}
+    {EZ : Type*} [NormedAddCommGroup EZ] [NormedSpace 𝕜 EZ]
+    {HZ : Type*} [TopologicalSpace HZ] {IZ : ModelWithCorners 𝕜 EZ HZ}
+    {Z : Type*} [TopologicalSpace Z] [ChartedSpace HZ Z] [SMul G' Z]
+    {i : Z → M} (hi : IsSmoothEmbedding IZ I' n i) {f : G' → G} (hf : Function.Surjective f)
+    (hsmul : ∀ (g : G') (z : Z), i (g • z) = f g • i z) :
+    ∃ _ : MulAction G Z, ContMDiffSMul I IZ n G Z ∧ ∀ (g : G) (z : Z), i (g • z) = g • i z := by
+  let _ : SMul G Z := ⟨fun g z ↦ Function.surjInv hf g • z⟩
+  have hiG (g : G) (z : Z) : i (g • z) = g • i z :=
+    (hsmul (Function.surjInv hf g) z).trans (by rw [Function.surjInv_eq hf])
+  exact ⟨hi.isEmbedding.injective.mulAction i hiG, hi.contMDiffSMul contMDiff_id hiG, hiG⟩
 
 end Manifold.IsSmoothEmbedding
 

@@ -15,7 +15,6 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.Measure.Submersion
 import TauCeti.Geometry.Symplectic.Lagrangian.SymplecticTangent
 import TauCeti.Geometry.Symplectic.Manifold.Opens
-import TauCeti.Topology.Algebra.GroupAction.FreeLocus
 import TauCeti.Topology.Algebra.ProperAction.Basic
 import TauCeti.Topology.Compactness.LocallyCompact
 
@@ -33,13 +32,16 @@ map, `η` is the restriction of the symplectic form and `α` is the reduced form
 
 The *orbifold volume* of the presentation is the weighted integral of the volume form `α ^ r / r!`
 over the groupoid (`TauCeti.Quiver.weightedIntegral`). This file compares it with the volume of an
-honest manifold. Suppose the points of `Z` with nontrivial stabilizer form a null set, and let
-`π : P → X` present the quotient by `G` of the open set `P` of points with trivial stabilizer, with
-a two-form `τ` on `X` such that `π^* τ` is the restriction of `η`. Then the orbifold volume is
-finite and equal to the Liouville volume of `(X, τ)`, by
+honest manifold. Let `P` be an invariant open subset of `Z` with null complement on which all the
+stabilizers have the same order `m`, and let `π : P → X` present the quotient of `P` by `G`, with a
+two-form `τ` on `X` such that `π^* τ` is the restriction of `η`. Then the Liouville volume of
+`(X, τ)` is finite and the orbifold volume is `1 / m` times it, by
 `TauCeti.SmoothTwoForm.IsNondegenerate.liouvilleMeasure_lt_top_and_weightedIntegral_volumeForm_eq`.
+For an action that is free almost everywhere, `P` is the set of points with trivial stabilizer and
+`m = 1`. For an action with a finite kernel, such as a circle acting through its `m`-th power map,
+the generic stabilizer is not trivial, and the orbifold volume retains its order.
 
-The slice points with trivial stabilizer map to `X` by `y ↦ π (s y)`. This map pulls `τ` back to the
+The slice points over `P` map to `X` by `y ↦ π (s y)`. This map pulls `τ` back to the
 nondegenerate form `α`, so it is a local diffeomorphism, and its fibres are the isomorphism classes
 of the groupoid. The other slice points are null, since an invariant null set of `Z` is null in the
 slices (`TauCeti.IsNullSet.preimage_of_isLocalDiffeomorph_smul`). The comparison is then the
@@ -52,7 +54,8 @@ function of the presentation
 
 * `liouvilleMeasure_lt_top_and_weightedIntegral_volumeForm_eq`, in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`: the orbifold volume of a slice presentation is the
-  Liouville volume of the quotient of the free part, which is finite.
+  Liouville volume of the quotient of the generic part, which is finite, divided by the order of the
+  generic stabilizer.
 
 ## References
 
@@ -129,41 +132,42 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 variable [CompactSpace Z] [LindelofSpace X] [MeasurableSpace X] [BorelSpace X]
 
-/-- **The orbifold volume of a slice presentation is the volume of the free part.** Let a compact
-Lie group `G` act on a compact manifold `Z`, with null set of points with nontrivial stabilizer,
-and let `s : Y → Z` be a family of slices meeting every orbit. Let `η` be a two-form on `Z` with
-nondegenerate pullback `α = s^* η`, and let `π : P → X` be smooth and surjective on the open set
-`P` of points with trivial stabilizer, with the orbits as fibres, and `π^* τ` the restriction of
-`η`. Then the Liouville volume of `(X, τ)` is finite and equal to the weighted integral of the
-volume form `α ^ r / r!` over the slice presentation, in the symplectic orientation of `α`. The
-arrows of this presentation from `y` to `y'` are all the `g ∈ G` with `g • s y = s y'`. -/
+/-- **The orbifold volume of a slice presentation is the volume of the generic part, divided by the
+order of the generic stabilizer.** Let a compact Lie group `G` act on a compact manifold `Z`, let
+`P` be an invariant open set with null complement whose points all have stabilizers of order
+`m ≠ 0`, and let `s : Y → Z` be a family of slices meeting every orbit. Let `η` be a two-form on `Z`
+with nondegenerate pullback `α = s^* η`, and let `π : P → X` be smooth and surjective, with the
+orbits as fibres, and `π^* τ` the restriction of `η`. Then the Liouville volume of `(X, τ)` is
+finite, and the weighted integral of the volume form `α ^ r / r!` over the slice presentation, in
+the symplectic orientation of `α`, is `1 / m` times it. The arrows of this presentation from `y` to
+`y'` are all the `g ∈ G` with `g • s y = s y'`. -/
 theorem IsNondegenerate.liouvilleMeasure_lt_top_and_weightedIntegral_volumeForm_eq
     {η : RoughForm IZ Z ℝ 2} {s : Y → Z}
     (hs : IsLocalDiffeomorph (I.prod J) IZ ∞ fun p : G × Y ↦ p.1 • s p.2)
     (hsurj : ∀ z, ∃ g : G, ∃ y, g • s y = z)
-    (hnull : IsNullSet IZ {z : Z | stabilizer G z ≠ ⊥})
     {α : SmoothTwoForm J Y} (hα : α.IsNondegenerate) (hαη : α.val = mpullback J IZ s η)
-    {P : Opens Z} (hP : ∀ z, z ∈ P ↔ stabilizer G z = ⊥) {π : P → X} (hπ : ContMDiff IZ J' ∞ π)
+    {P : Opens Z} (hnull : IsNullSet IZ (P : Set Z)ᶜ) (hP : ∀ (g : G), ∀ z ∈ P, g • z ∈ P)
+    {m : ℕ} (hm0 : m ≠ 0) (hm : ∀ z ∈ P, Nat.card (stabilizer G z) = m)
+    {π : P → X} (hπ : ContMDiff IZ J' ∞ π)
     (hπsurj : Surjective π) (hfib : ∀ p p' : P, π p = π p' ↔ ∃ g : G, g • (p : Z) = p')
     {τ : SmoothTwoForm J' X}
     (hτ : mpullback IZ J' π τ.val = mpullback IZ IZ (Subtype.val : P → Z) η) :
     τ.liouvilleMeasure r univ < ⊤ ∧ Quiver.weightedIntegral
         (C := InducedCategory (ActionCategory G Z) fun y : Y ↦ ActionCategory.objEquiv G Z (s y))
         (hα.volumeOrientation Fact.out) (α.volumeForm r).val =
-      (τ.liouvilleMeasure r).real univ := by
+      (m : ℝ)⁻¹ * (τ.liouvilleMeasure r).real univ := by
   let C := InducedCategory (ActionCategory G Z) fun y : Y ↦ ActionCategory.objEquiv G Z (s y)
   have := properSMul_of_compactSpace G Z
   have := I.secondCountableTopology
   have := ChartedSpace.secondCountable_of_sigmaCompact H G
   obtain ⟨c, hc, hcs⟩ := InducedCategory.exists_isCutoff_contMDiff_of_isLocalDiffeomorph_smul hs
   have hs' : ContMDiff J IZ ∞ s := contMDiff_of_contMDiff_smul_slice hs.contMDiff
-  -- The slice points with trivial stabilizer, and the map from them to the free part `X`.
+  -- The slice points over `P`, and the map from them to `X`.
   let U : Opens Y := ⟨s ⁻¹' P, P.isOpen.preimage hs'.continuous⟩
   have hU {y : Y} : y ∈ U ↔ s y ∈ P := by simp [U]
   let q : U → X := fun y ↦ π ⟨s y, hU.1 y.property⟩
   have hP' {g : G} {z : Z} : g • z ∈ P ↔ z ∈ P :=
-    (hP _).trans ((mem_freeLocus G Z).symm.trans
-      (((freeLocus G Z).smul_mem_iff' g).trans ((mem_freeLocus G Z).trans (hP z).symm)))
+    ⟨fun h ↦ inv_smul_smul g z ▸ hP g⁻¹ _ h, hP g z⟩
   obtain ⟨hq, hvol⟩ := isLocalDiffeomorph_comp_slice_and_mpullback_volumeForm_eq (r := r) hs' hα
     hαη hπ hτ (U := U) fun _ ↦ hU.1
   have hqsurj : range q = univ := eq_univ_of_forall fun x ↦ by
@@ -176,8 +180,7 @@ theorem IsNondegenerate.liouvilleMeasure_lt_top_and_weightedIntegral_volumeForm_
     fun z _ ↦ let ⟨g, y, h⟩ := hsurj z; ⟨(g, y), h⟩
   borelize C F
   have hUnull : IsNullSet J (s ⁻¹' (P : Set Z)ᶜ) := IsNullSet.preimage_of_isLocalDiffeomorph_smul
-    (s := (P : Set Z)ᶜ) (hnull.mono fun z hz hz' ↦ hz ((hP z).2 hz')) (fun _ _ ↦ hP'.not)
-    (by simp) hs
+    (s := (P : Set Z)ᶜ) hnull (fun _ _ ↦ hP'.not) (by simp) hs
   have key := Quiver.measure_range_lt_top_and_weightedIntegral_eq (C := C) (I := J) (J := J')
     (K := Prod.snd '' L) (o := hα.volumeOrientation Fact.out) (φ := (α.volumeForm r).val)
     (U := U) (q := q) (θ := (τ.volumeForm r).val) ((α.volumeForm r).isSmoothForm.of_le bot_le)
@@ -190,16 +193,16 @@ theorem IsNondegenerate.liouvilleMeasure_lt_top_and_weightedIntegral_volumeForm_
     (fun y ↦ by
       obtain ⟨⟨g, a⟩, ha, hg⟩ := hLs (mem_univ (s y))
       exact ⟨a, ⟨_, ha, rfl⟩, ActionCategory.nonempty_hom_inducedCategory_iff.2 ⟨g, hg⟩⟩)
-    (RoughForm.measure_eq_zero_of_isNullSet _ hUnull) one_ne_zero
+    (RoughForm.measure_eq_zero_of_isNullSet _ hUnull) hm0
     (fun y hy ↦ by
-      rw [ActionCategory.natCard_aut_inducedCategory, (hP _).1 (hU.1 hy), Subgroup.card_bot])
+      rw [ActionCategory.natCard_aut_inducedCategory, hm _ (hU.1 hy)])
     (fun y y' hy a ↦ (ActionCategory.nonempty_hom_inducedCategory_iff.1 ⟨a⟩).elim fun g hg ↦
       hU.2 (hg ▸ hP'.2 (hU.1 hy)))
     hq.isLocalHomeomorph (hq.mdifferentiable (by simp))
     (fun y y' ↦ (hfib _ _).trans
       (ActionCategory.nonempty_hom_inducedCategory_iff (σ := s) (y := y.val) (y' := y'.val)).symm)
     hvol
-  rwa [hqsurj, ← liouvilleMeasure_def, Nat.cast_one, inv_one, one_mul] at key
+  rwa [hqsurj, ← liouvilleMeasure_def] at key
 
 end SmoothTwoForm
 
