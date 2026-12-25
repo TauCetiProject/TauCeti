@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.Simultaneous.Basic
+import TauCeti.CategoryTheory.Aut.Representable
 import TauCeti.CategoryTheory.Yoneda
 
 /-!
@@ -373,26 +374,31 @@ theorem homOfRep_mapRep (φ : P ⟶ P') :
 /-- The action of `H` on the representing scheme `𝒫_{E/S}` by automorphisms over `S`, induced by an
 action of `H` on the moduli problem `𝒫`. -/
 noncomputable def repAction (D : P.RelRepData) {H : Type*} [Monoid H] (ρ : H →* Aut P)
-    (X : EllObj B) : H →* Aut (D.rep X) where
-  toFun h := .of
-    { hom := mapRep D D (ρ h).asIso.hom X
-      inv := mapRep D D (ρ h).asIso.inv X
-      hom_inv_id := by simp
-      inv_hom_id := by simp }
-  map_one' := by ext1; ext1; simp
-  map_mul' g h := by ext1; ext1; simp
+    (X : EllObj B) : H →* Aut (D.rep X) :=
+  (D.representableBy X).autMulEquiv.toMonoidHom.comp
+    ((((Functor.whiskeringLeft _ _ _).obj X.baseChangeFunctor.op).mapAut P).comp ρ)
 
 /-- An element acts on `𝒫_{E/S}` by the morphism induced by its action on `𝒫`. -/
 @[simp]
 theorem repAction_asIso_hom {H : Type*} [Monoid H] (ρ : H →* Aut P) (X : EllObj B) (h : H) :
-    (D.repAction ρ X h).asIso.hom = mapRep D D (ρ h).asIso.hom X :=
-  (rfl)
+    (D.repAction ρ X h).asIso.hom = mapRep D D (ρ h).asIso.hom X := by
+  -- the automorphism of the fibre given by `h`, whose components are those of `ρ h`
+  let σ : Aut (P.fibre X) :=
+    ((Functor.whiskeringLeft _ _ _).obj X.baseChangeFunctor.op).mapAut P (ρ h)
+  refine (D.representableBy X).homEquiv.injective ?_
+  rw [homEquiv_mapRep, ← representableBy_homEquiv_id]
+  exact (D.representableBy X).homEquiv_autMulEquiv_hom σ
 
 /-- The inverse of an element acts on `𝒫_{E/S}` by the morphism induced by its inverse on `𝒫`. -/
 @[simp]
 theorem repAction_asIso_inv {H : Type*} [Monoid H] (ρ : H →* Aut P) (X : EllObj B) (h : H) :
-    (D.repAction ρ X h).asIso.inv = mapRep D D (ρ h).asIso.inv X :=
-  (rfl)
+    (D.repAction ρ X h).asIso.inv = mapRep D D (ρ h).asIso.inv X := by
+  -- the automorphism of the fibre given by `h`, whose components are those of `ρ h`
+  let σ : Aut (P.fibre X) :=
+    ((Functor.whiskeringLeft _ _ _).obj X.baseChangeFunctor.op).mapAut P (ρ h)
+  refine (D.representableBy X).homEquiv.injective ?_
+  rw [homEquiv_mapRep, ← representableBy_homEquiv_id]
+  exact (D.representableBy X).homEquiv_autMulEquiv_inv σ
 
 /-- The action of `H` on the scheme underlying `𝒫_{E/S}` induced by an action of `H` on the moduli
 problem `𝒫`: the action `repAction`, forgetting the base. -/
@@ -404,14 +410,14 @@ noncomputable def schemeAction (D : P.RelRepData) {H : Type*} [Monoid H] (ρ : H
 @[simp]
 theorem schemeAction_asIso_hom {H : Type*} [Monoid H] (ρ : H →* Aut P) (X : EllObj B) (h : H) :
     (D.schemeAction ρ X h).asIso.hom = (mapRep D D (ρ h).asIso.hom X).left :=
-  (rfl)
+  congrArg (Over.forget X.base).map (repAction_asIso_hom (D := D) ρ X h)
 
 /-- The inverse of an element acts on the scheme `𝒫_{E/S}` by the morphism induced by its inverse on
 `𝒫`. -/
 @[simp]
 theorem schemeAction_asIso_inv {H : Type*} [Monoid H] (ρ : H →* Aut P) (X : EllObj B) (h : H) :
     (D.schemeAction ρ X h).asIso.inv = (mapRep D D (ρ h).asIso.inv X).left :=
-  (rfl)
+  congrArg (Over.forget X.base).map (repAction_asIso_inv (D := D) ρ X h)
 
 variable (D) in
 /-- The action on `𝒫_{E/S}` is an action over `S`. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.GroupAction.Inertia
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Fppf
 import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
+import TauCeti.AlgebraicGeometry.Descent.Galois
 import TauCeti.RingTheory.Invariant.Etale
 
 /-!
@@ -237,28 +238,11 @@ theorem isPullback_map_of_forall_inertia_eq_bot {X' S S' : Scheme.{u}} {σ' : G 
     .of_bot (by simpa [q] using sq) (by simp [q]) (IsPullback.of_hasPullback _ g)
   have : Etale q := MorphismProperty.of_isPullback (P := @Etale) hq ‹_›
   have : Surjective q := MorphismProperty.of_isPullback (P := @Surjective) hq inferInstance
-  -- Morphisms to `X'` with the same composite with `q` differ locally by elements of `G`.
-  have key {T : Scheme.{u}} (a b : T ⟶ X') (hab : a ≫ q = b ≫ q) :
-      a ≫ projection σ' hσ' = b ≫ projection σ' hσ' := by
-    have h₁ : (a ≫ f) ≫ projection σ hσ = (b ≫ f) ≫ projection σ hσ := by
-      simpa [q] using hab =≫ pullback.fst _ _
-    have h₂ : a ≫ π' = b ≫ π' := by simpa [q] using hab =≫ pullback.snd _ _
-    obtain ⟨k, hk₁, hk₂⟩ :=
-      (isPullback_projection_of_forall_inertia_eq_bot hσ h).exists_lift _ _ h₁
-    refine Scheme.Cover.hom_ext ((sigmaOpenCover fun _ : G ↦ X).pullback₁ k) _ _ fun (i : G) ↦ ?_
-    let c := pullback.fst k (Sigma.ι (fun _ : G ↦ X) i)
-    have hc₁ : c ≫ a ≫ f = pullback.snd k (Sigma.ι (fun _ : G ↦ X) i) := by
-      rw [← hk₁, pullback.condition_assoc]; simp
-    have hc₂ : c ≫ b ≫ f = pullback.snd k (Sigma.ι (fun _ : G ↦ X) i) ≫ (σ i).asIso.hom := by
-      rw [← hk₂, pullback.condition_assoc]; simp
-    have hc : c ≫ b = c ≫ a ≫ (σ' i).asIso.hom :=
-      sq.hom_ext (by rw [Category.assoc, hc₂, ← hc₁]; simp [hf])
-        (by simp only [Category.assoc, hπ', h₂])
-    -- `c` is by definition the morphism of index `i` of the pulled back cover
-    exact (show c ≫ a ≫ _ = c ≫ b ≫ _ by simp [reassoc_of% hc])
-  let e : pullback (desc σ π hπ) g ⟶ quotient σ' :=
-    EffectiveEpi.desc q (projection σ' hσ') key
-  have he : q ≫ e = projection σ' hσ' := EffectiveEpi.fac _ _ key
+  -- The projection of `X'` is `G`-invariant, so it descends along `q`.
+  obtain ⟨e, he, -⟩ := Scheme.existsUnique_comp_eq_of_isPullback_sigmaDesc
+    (isPullback_projection_of_forall_inertia_eq_bot hσ h) hq.flip (fun a ↦ (σ' a).asIso.hom)
+    (fun a ↦ by ext <;> simp [q, reassoc_of% hf a, hπ' a]) hf (projection σ' hσ')
+    (asIso_hom_projection hσ')
   refine .of_iso_pullback ⟨w⟩ ⟨pullback.lift _ _ w, e, ?_, ?_⟩ (by simp) (by simp)
   · refine hom_ext hσ' ?_
     rw [← Category.assoc, show projection σ' hσ' ≫ pullback.lift _ _ w = q by

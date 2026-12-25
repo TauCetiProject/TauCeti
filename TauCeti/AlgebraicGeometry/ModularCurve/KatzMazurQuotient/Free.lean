@@ -260,7 +260,6 @@ theorem asIso_hom_comp_freeQuotientπ (h : H) :
 
 /-- **Existence of Katz–Mazur quotients by free actions** (Katz–Mazur 7.1.3): `𝒫/H` is the quotient
 of `𝒫` by `H` in the sense of `KatzMazurQuotientData`. -/
-@[expose, simps]
 noncomputable def katzMazurQuotientDataOfFree : KatzMazurQuotientData P (freeQuotient hD hρ) H where
   q := freeQuotientπ hD hρ
   act := ρ
@@ -269,6 +268,28 @@ noncomputable def katzMazurQuotientDataOfFree : KatzMazurQuotientData P (freeQuo
   act_asIso_hom_comp_q := asIso_hom_comp_freeQuotientπ hD hρ
   isCategoricalQuotient_of_representableBy _ U _ _ _ _ :=
     isCategoricalQuotient_mapRep_freeQuotientπ hD hρ U
+
+/-- The quotient morphism of `katzMazurQuotientDataOfFree` is the projection. -/
+@[simp]
+theorem katzMazurQuotientDataOfFree_q :
+    (katzMazurQuotientDataOfFree hD hρ).q = freeQuotientπ hD hρ :=
+  (rfl)
+
+/-- The action of `katzMazurQuotientDataOfFree` is the given one. -/
+@[simp]
+theorem katzMazurQuotientDataOfFree_act : (katzMazurQuotientDataOfFree hD hρ).act = ρ :=
+  (rfl)
+
+/-- The representing schemes of `𝒫` in `katzMazurQuotientDataOfFree` are the given ones. -/
+@[simp]
+theorem katzMazurQuotientDataOfFree_relRep : (katzMazurQuotientDataOfFree hD hρ).relRep = D :=
+  (rfl)
+
+/-- The representing schemes of `𝒫/H` in `katzMazurQuotientDataOfFree` are the quotients. -/
+@[simp]
+theorem katzMazurQuotientDataOfFree_relRep' : (katzMazurQuotientDataOfFree hD hρ).relRep' =
+    freeQuotientRelRepData hD hρ :=
+  (rfl)
 
 /-- **The universal property of `𝒫/H`** (Katz–Mazur 7.1.3): every `H`-invariant morphism from `𝒫` to
 a relatively representable moduli problem factors uniquely through the projection `𝒫 ⟶ 𝒫/H`. -/
