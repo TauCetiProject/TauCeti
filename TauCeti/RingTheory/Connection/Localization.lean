@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Etale.Kaehler
 public import TauCeti.RingTheory.Connection.BaseChange
+import TauCeti.RingTheory.Derivation.Basic
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Horizontal sections of a localized connection
@@ -14,8 +16,10 @@ public import TauCeti.RingTheory.Connection.BaseChange
 Let `n ≠ 0` be zero in `A`, for instance a prime characteristic. Then `d (s ^ n) = 0` for every
 `s : A`, and horizontal sections of a connection commute with localization: a section over a
 localization `B` of `A` at `S` is horizontal if and only if it is `m / s ^ n` for a horizontal
-section `m` over `A` and some `s ∈ S`. This is the reduction of Cartier descent to a Zariski-local
-statement. It can fail over `ℚ`.
+section `m` over `A` and some `s ∈ S`. This is the compatibility used to reduce Cartier descent to
+a Zariski-local statement. Without the hypothesis on `n`, for instance over `ℚ`, a horizontal
+section over `B` need not have a multiple by an element of `S` that comes from a horizontal section
+over `A`.
 
 ## Main results
 
@@ -36,8 +40,10 @@ open TensorProduct
 
 namespace TauCeti.ModuleConnection
 
-/-- If `n ≠ 0` is zero in `A`, a section over a localization of `A` at `S` is horizontal if and only
-if it is `m / s ^ n` for a horizontal section `m` over `A` and some `s ∈ S`. -/
+/-- Let `d : A → Ω` and `d' : B → Ω'` be derivations with a compatible isomorphism
+`φ : B ⊗[A] Ω ≃ₗ[B] Ω'`, where `B` is a localization of `A` at `S`. If `n ≠ 0` is zero in `A`, a
+section of the pullback connection on `B ⊗[A] M` is horizontal if and only if it is `m / s ^ n` for
+a horizontal section `m` over `A` and some `s ∈ S`. -/
 theorem baseChange_apply_eq_zero_iff_of_isLocalization {R A T B Ω Ω' M : Type*} [CommSemiring R]
     [CommSemiring A] [Algebra R A] [CommSemiring T] [CommSemiring B] [Algebra T B] [Algebra A B]
     [AddCommMonoid Ω] [Module A Ω] [Module R Ω] [AddCommMonoid Ω'] [Module B Ω'] [Module T Ω']
@@ -47,26 +53,26 @@ theorem baseChange_apply_eq_zero_iff_of_isLocalization {R A T B Ω Ω' M : Type*
     (S : Submonoid A) [IsLocalization S B] {n : ℕ} (hn : n ≠ 0) (hnA : (n : A) = 0)
     {x : B ⊗[A] M} : c.baseChange d' φ.toLinearMap hφ x = 0 ↔
       ∃ m, c m = 0 ∧ ∃ s ∈ S, s ^ n • x = (1 : B) ⊗ₜ[A] m := by
-  have hd (a : A) : d (a ^ n) = 0 := by
-    rw [d.leibniz_pow, ← Nat.cast_smul_eq_nsmul A, hnA, zero_smul]
   have hs (s : A) (y : B ⊗[A] M) : c.baseChange d' φ.toLinearMap hφ (s ^ n • y) =
       algebraMap A B (s ^ n) • c.baseChange d' φ.toLinearMap hφ y := by
-    rw [← algebraMap_smul B (s ^ n) y, leibniz, ← hφ, hd, tmul_zero, map_zero, tmul_zero, add_zero]
+    rw [← algebraMap_smul B (s ^ n) y, leibniz, ← hφ, d.map_pow_eq_zero_of_natCast_eq_zero hnA,
+      tmul_zero, map_zero, tmul_zero, add_zero]
   constructor
   · intro hx
     obtain ⟨⟨m, s, hsS⟩, h⟩ := IsLocalizedModule.surj S (TensorProduct.mk A B M 1) x
+    simp only [Submonoid.mk_smul, TensorProduct.mk_apply] at h
     have hm : s ^ n • x = (1 : B) ⊗ₜ[A] (s ^ (n - 1) • m) := by
-      rw [← pow_sub_one_mul hn, mul_smul, tmul_smul]
-      exact congrArg _ h
+      rw [← pow_sub_one_mul hn, mul_smul, tmul_smul, h]
     have h0 : (1 : B) ⊗ₜ[A] c (s ^ (n - 1) • m) = 0 := by
       have h1 := hs s x
       rw [hx, smul_zero, hm, baseChange_tmul, d'.map_one_eq_zero, tmul_zero, add_zero] at h1
       simpa using (φ.lTensor (B ⊗[A] M)).map_eq_zero_iff.mp h1
     obtain ⟨⟨t, htS⟩, ht⟩ :=
       (IsLocalizedModule.eq_zero_iff S (TensorProduct.mk A B (M ⊗[A] Ω) 1)).mp h0
+    rw [Submonoid.mk_smul] at ht
     refine ⟨t ^ n • s ^ (n - 1) • m, ?_, t * s, S.mul_mem htS hsS, ?_⟩
-    · rw [leibniz, hd, tmul_zero, add_zero, ← pow_sub_one_mul hn, mul_smul]
-      exact (congrArg _ ht).trans (smul_zero _)
+    · rw [leibniz, d.map_pow_eq_zero_of_natCast_eq_zero hnA, tmul_zero, add_zero,
+        ← pow_sub_one_mul hn, mul_smul, ht, smul_zero]
     · rw [mul_pow, mul_smul, hm, ← tmul_smul]
   · rintro ⟨m, hm, s, hsS, h⟩
     have h1 := hs s x
@@ -88,7 +94,7 @@ theorem baseChange_kaehlerD_apply_eq_zero_iff_of_isLocalization {R A B M : Type*
       ∃ m, c m = 0 ∧ ∃ s ∈ S, s ^ n • x = (1 : B) ⊗ₜ[A] m := by
   have : Algebra.FormallyEtale A B := .of_isLocalization S
   have hb : Function.Bijective ((KaehlerDifferential.map R R A B).liftBaseChange B) :=
-    KaehlerDifferential.isBaseChange_of_formallyEtale R A B
+    (KaehlerDifferential.isBaseChange_of_formallyEtale R A B).liftBaseChange_bijective
   exact baseChange_apply_eq_zero_iff_of_isLocalization c _ (.ofBijective _ hb) _ S hn hnA
 
 end TauCeti.ModuleConnection
