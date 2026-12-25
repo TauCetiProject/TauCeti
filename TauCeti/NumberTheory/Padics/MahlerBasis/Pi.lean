@@ -133,6 +133,23 @@ theorem mvMahlerCoeff_smul {S : Type*} [Monoid S] [DistribMulAction S E] (c : S)
     mvMahlerCoeff (c • f) α = c • mvMahlerCoeff f α := by
   simp [mvMahlerCoeff, smul_sum, smul_comm _ c]
 
+/-- The Mahler coefficients of the zero function vanish. -/
+@[simp]
+theorem mvMahlerCoeff_zero (α : ι → ℕ) : mvMahlerCoeff (0 : (ι → ℤ_[p]) → E) α = 0 := by
+  simp [mvMahlerCoeff]
+
+/-- The Mahler coefficients of `-f` are the negatives of those of `f`. -/
+@[simp]
+theorem mvMahlerCoeff_neg (f : (ι → ℤ_[p]) → E) (α : ι → ℕ) :
+    mvMahlerCoeff (-f) α = -mvMahlerCoeff f α := by
+  simp [mvMahlerCoeff, sum_neg_distrib]
+
+/-- The Mahler coefficients of `f - g` are the differences of those of `f` and `g`. -/
+@[simp]
+theorem mvMahlerCoeff_sub (f g : (ι → ℤ_[p]) → E) (α : ι → ℕ) :
+    mvMahlerCoeff (f - g) α = mvMahlerCoeff f α - mvMahlerCoeff g α := by
+  simp [sub_eq_add_neg]
+
 /-- In the direction of a coordinate `i`, the Mahler coefficient `Δ^α f (0)` is the mixed
 difference, in the other coordinates, of the `α i`-th forward difference of `f` along `i`. -/
 theorem mvMahlerCoeff_eq_mvMahlerCoeff_fwdDiff_iter (f : (ι → ℤ_[p]) → E) (α : ι → ℕ) (i : ι) :
@@ -177,6 +194,15 @@ theorem mvMahlerCoeff_eq_mvMahlerCoeff_fwdDiff_iter (f : (ι → ℤ_[p]) → E)
       rcases eq_or_ne j i with rfl | hj
       · simp [hβi]
       · simp [hj]
+
+/-- For a multi-index `α'` vanishing at `i`, the Mahler coefficient at `α'` of the `a`-th forward
+difference of `f` along the coordinate `i` is the Mahler coefficient of `f` at the multi-index
+obtained from `α'` by setting its `i`-th entry to `a`. -/
+theorem mvMahlerCoeff_fwdDiff_iter_of_eq_zero (f : (ι → ℤ_[p]) → E) {α' : ι → ℕ} {i : ι}
+    (hi : α' i = 0) (a : ℕ) :
+    mvMahlerCoeff (Δ_[Pi.single i 1]^[a] f) α' = mvMahlerCoeff f (update α' i a) := by
+  rw [mvMahlerCoeff_eq_mvMahlerCoeff_fwdDiff_iter f (update α' i a) i, update_self, update_idem,
+    update_eq_self_iff.2 hi.symm]
 
 /-- The Mahler coefficients of a constant function `c` are `c` at `0` and vanish elsewhere. -/
 @[simp]
@@ -288,6 +314,19 @@ theorem mvMahlerCoeff_mvMahlerTerm [DecidableEq ι] (a : E) (γ α : ι → ℕ)
     (f := fun i b ↦ (-1 : ℤ) ^ (α i - b) * (α i).choose b * b.choose (γ i))]
   simp [sum_range_neg_one_pow_sub_mul_choose_mul_choose, Fintype.prod_boole, funext_iff,
     ite_smul]
+
+/-- The Mahler term with coefficient `1` is the binomial function itself. -/
+@[simp]
+theorem mvMahlerTerm_one (α : ι → ℕ) : mvMahlerTerm (1 : ℤ_[p]) α = mvMahler α := by
+  ext x
+  simp [mvMahlerTerm_apply]
+
+/-- The Mahler coefficients of the binomial function `x ↦ ∏ i, x i choose α i` form the
+coordinate vector at `α`. -/
+@[simp]
+theorem mvMahlerCoeff_mvMahler [DecidableEq ι] (α γ : ι → ℕ) :
+    mvMahlerCoeff (⇑(mvMahler (p := p) α)) γ = if γ = α then 1 else 0 := by
+  rw [← mvMahlerTerm_one, mvMahlerCoeff_mvMahlerTerm]
 
 /-- A multivariable Mahler series `∑ α, (∏ i, x i choose α i) • a α`. -/
 noncomputable def mvMahlerSeries (a : (ι → ℕ) → E) : C(ι → ℤ_[p], E) :=

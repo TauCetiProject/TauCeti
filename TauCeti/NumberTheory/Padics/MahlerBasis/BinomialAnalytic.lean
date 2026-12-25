@@ -87,15 +87,6 @@ namespace TauCeti.PadicInt
 
 section Product
 
-/-- For a multi-index `α'` vanishing at `i`, the Mahler coefficient at `α'` of the `a`-th forward
-difference of `f` along the coordinate `i` is the Mahler coefficient of `f` at the multi-index
-obtained from `α'` by setting its `i`-th entry to `a`. -/
-private theorem mvMahlerCoeff_fwdDiff_iter_of_eq_zero {E : Type*} [AddCommGroup E]
-    (f : (ι → ℤ_[p]) → E) {α' : ι → ℕ} {i : ι} (hi : α' i = 0) (a : ℕ) :
-    mvMahlerCoeff (Δ_[Pi.single i 1]^[a] f) α' = mvMahlerCoeff f (update α' i a) := by
-  rw [mvMahlerCoeff_eq_mvMahlerCoeff_fwdDiff_iter f (update α' i a) i, update_self, update_idem,
-    update_eq_self_iff.2 hi.symm]
-
 variable {R : Type*} [Ring R]
 
 /-- The **Mahler coefficients of a product** in several variables: the coefficient of `f * g` at
@@ -114,10 +105,11 @@ theorem mvMahlerCoeff_mul_mem_closure (f g : (ι → ℤ_[p]) → R) (γ : ι �
   obtain ⟨i, hi⟩ : ∃ i, γ i ≠ 0 := by simpa [funext_iff] using hγ
   set γ' := update γ i 0
   have hγ'i : γ' i = 0 := by simp [γ']
-  have hlt : ∑ j, γ' j < n := by
-    rw [← hn, ← Finset.sum_erase_add _ _ (mem_univ i), ← Finset.sum_erase_add _ _ (mem_univ i),
-      hγ'i, Finset.sum_congr rfl fun j hj ↦ update_of_ne (ne_of_mem_erase hj) _ _]
-    omega
+  -- Lowering the `i`-th entry to `0` strictly decreases `|γ|`.
+  have hlt : ∑ j, γ' j < n := hn ▸ sum_lt_sum (fun j _ ↦ by
+      simp only [γ', update_apply]
+      split_ifs <;> omega)
+    ⟨i, mem_univ i, by simp only [hγ'i]; omega⟩
   -- The Mahler coefficient at `γ'` as an additive map, to pass it through the Leibniz sum.
   let L : ((ι → ℤ_[p]) → R) →+ R := AddMonoidHom.mk' (mvMahlerCoeff · γ') fun F G ↦
     mvMahlerCoeff_add F G γ'
@@ -154,19 +146,13 @@ theorem mvMahlerCoeff_mul_mem_closure (f g : (ι → ℤ_[p]) → R) (γ : ι �
 multi-indices `γ ≤ α + β`. -/
 theorem mvMahlerCoeff_mvMahler_mul_mvMahler_eq_zero_of_not_le {α β γ : ι → ℕ} (h : ¬γ ≤ α + β) :
     mvMahlerCoeff (⇑(mvMahler (p := p) α) * ⇑(mvMahler β)) γ = 0 := by
-  have hterm (δ : ι → ℕ) : ⇑(mvMahlerTerm (p := p) (1 : ℤ_[p]) δ) = ⇑(mvMahler δ) := by
-    ext x
-    simp [mvMahlerTerm_apply]
-  have hcoeff (δ δ' : ι → ℕ) : mvMahlerCoeff (⇑(mvMahler (p := p) δ)) δ' =
-      if δ' = δ then 1 else 0 := by
-    rw [← hterm, mvMahlerCoeff_mvMahlerTerm]
   -- Every product of coefficients in the closure vanishes, since `α' = α` and `β' = β` would
   -- force `γ ≤ α + β`.
   have hle : {x | ∃ α' β', α' ≤ γ ∧ β' ≤ γ ∧ γ ≤ α' + β' ∧
       mvMahlerCoeff (⇑(mvMahler (p := p) α)) α' * mvMahlerCoeff (⇑(mvMahler β)) β' = x} ⊆
         ((⊥ : AddSubgroup ℤ_[p]) : Set ℤ_[p]) := by
     rintro _ ⟨α', β', -, -, hγ, rfl⟩
-    rw [hcoeff, hcoeff]
+    rw [mvMahlerCoeff_mvMahler, mvMahlerCoeff_mvMahler]
     split_ifs with h₁ h₂ <;> simp_all
   simpa using (AddSubgroup.closure_le _).2 hle (mvMahlerCoeff_mul_mem_closure _ _ γ)
 
@@ -395,11 +381,9 @@ def integralBinomialAnalyticSubring (ρ : ι → ℝ) (hρ : ∀ i, 1 ≤ ρ i) 
     · simp [h1, hα]
   add_mem' hf hg := ⟨fun α ↦ (norm_mvMahlerCoeff_add_mul_prod_pow_le hρ _ _ α).trans
     (max_le (hf.1 α) (hg.1 α)), tendsto_norm_mvMahlerCoeff_add_mul_prod_pow hρ hf.2 hg.2⟩
-  zero_mem' := by simp [mvMahlerCoeff_def, tendsto_const_nhds]
+  zero_mem' := by simp [tendsto_const_nhds]
   neg_mem' {f} hf := by
-    have h (α : ι → ℕ) : ‖mvMahlerCoeff (⇑(-f)) α‖ = ‖mvMahlerCoeff f α‖ := by
-      rw [FunLike.coe_neg, ← neg_one_zsmul, mvMahlerCoeff_smul, neg_one_zsmul, norm_neg]
-    simpa only [Set.mem_ofPred_eq, h] using hf
+    simpa only [Set.mem_ofPred_eq, FunLike.coe_neg, mvMahlerCoeff_neg, norm_neg] using hf
 
 variable {ρ σ : ι → ℝ} {hρ : ∀ i, 1 ≤ ρ i} {hσ : ∀ i, 1 ≤ σ i}
 
