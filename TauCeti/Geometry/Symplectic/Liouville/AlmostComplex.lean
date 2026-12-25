@@ -34,12 +34,26 @@ Both are the case of the radial coordinate `r`, on the cylindrical end, of the c
 radial function of the Liouville field in
 `TauCeti.Geometry.Symplectic.Liouville.AlmostComplex.Radial`.
 
+The same structure can also be made of contact type on a compact band of any radial function `ρ`
+of the Liouville field, `dρ ∘ J = -α` there: the structure of contact type at infinity is changed
+on the band only, and the band, being compact, lies below some level of `r`
+(`TauCeti.IsLiouvilleCompletion.exists_compatible_mvfderiv_apply_eq_neg_band`). This is what the
+maximum principle on a collar of a Liouville subdomain `V ⊆ M` needs, alongside the one at
+infinity. For the collar of `∂V`, take `ε`, `U` and `ρ` from
+`TauCeti.IsLiouvilleDomain.exists_collarRadialFunction`, which keeps every property of the collar
+for the same `ρ`. Its bands `{x ∈ U | a ≤ ρ x ≤ b}` with `e^{-ε} < a` and `b < e^ε` are compact, so
+for `e^{-ε} < c ≤ d < e^ε`, choosing `a` and `b` with `e^{-ε} < a < c` and `d < b < e^ε`,
+`exists_compatible_mvfderiv_apply_eq_neg_band` gives a compatible `J` of contact type on the band
+`{c ≤ ρ ≤ d}` of the collar and at infinity.
+
 ## Main results
 
 * `TauCeti.IsLiouvilleCompletion.exists_compatible_eq_and_mvfderiv_apply_eq_neg`: a compatible
   almost complex structure equal to a given one on `{r ≤ R}` and of contact type on `{r ≥ R'}`.
 * `TauCeti.IsLiouvilleCompletion.exists_compatible_mvfderiv_apply_eq_neg`: a compatible almost
   complex structure of contact type on `{r > R}`.
+* `TauCeti.IsLiouvilleCompletion.exists_compatible_mvfderiv_apply_eq_neg_band`: a compatible almost
+  complex structure of contact type on a compact band of a radial function `ρ`, and at infinity.
 
 ## References
 
@@ -51,6 +65,7 @@ radial function of the Liouville field in
 
 public section
 
+open Set
 open scoped Manifold
 
 namespace TauCeti.IsLiouvilleCompletion
@@ -58,8 +73,8 @@ namespace TauCeti.IsLiouvilleCompletion
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I (⊤ : ℕ∞) M] [T2Space M]
-  {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {W : Set M} {Z : (x : M) → TangentSpace I x}
-  {R R' : ℝ}
+  {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {W U : Set M} {Z : (x : M) → TangentSpace I x}
+  {ρ : M → ℝ} {R R' : ℝ}
 
 /-- **Compatible almost complex structures of contact type on a Liouville completion.** Let `r`
 be the radial coordinate of a completion of the Liouville domain `W`, and let `J₀` be a smooth
@@ -114,5 +129,30 @@ theorem exists_compatible_mvfderiv_apply_eq_neg
   obtain ⟨J, hJ, -, -, hJR⟩ := h.exists_compatible_eq_and_mvfderiv_apply_eq_neg hZ hJ₀
     (R := (1 + R) / 2) (R' := R) (by linarith) (by linarith)
   exact ⟨J, hJ, fun x hx ↦ hJR x hx.le⟩
+
+/-- **Structures of contact type on a band and at infinity.** Let `M` be a completion of the
+Liouville domain `W`, with radial coordinate `r`, and let `ρ` be a radial function of the Liouville
+field `Z` on an open set `U`: it is smooth there and `dρ(Z) = ρ`. Let `0 < a < a'` and `b' < b`, and
+let the band `{x ∈ U | a ≤ ρ x ≤ b}` be compact. Then for some `R > 1` there is a smooth almost
+complex structure `J` compatible with `ω` which is of contact type for `ρ`, `dρ ∘ J = -α`, on
+`{x ∈ U | a' ≤ ρ x ≤ b'}`, and of contact type for `r`, `dr ∘ J = -α`, on `{r > R}`. -/
+theorem exists_compatible_mvfderiv_apply_eq_neg_band
+    (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val) (hU : IsOpen U)
+    (hρ : ContMDiffOn I 𝓘(ℝ) (⊤ : ℕ∞) ρ U) (hρZ : ∀ x ∈ U, mvfderiv I ρ x (Z x) = ρ x)
+    {a a' b' b : ℝ} (ha : 0 < a) (haa' : a < a') (hb'b : b' < b)
+    (hband : IsCompact {x | x ∈ U ∧ ρ x ∈ Icc a b}) :
+    ∃ R > 1, ∃ J : SmoothAlmostComplexStructure I M, ω.Compatible J ∧
+      (∀ x ∈ U, ρ x ∈ Icc a' b' → ∀ v, mvfderiv I ρ x (J x v) = -α.val x ![v]) ∧
+      ∀ x, R < liouvilleRadialCoordinate Z W x → ∀ v,
+        mvfderiv I (liouvilleRadialCoordinate Z W) x (J x v) = -α.val x ![v] := by
+  -- The band lies in `{r ≤ R}` for some `R > 1`.
+  obtain ⟨C, hC⟩ := hband.bddAbove_image (h.continuous_liouvilleRadialCoordinate hZ).continuousOn
+  have hR : 1 < max C 2 := one_lt_two.trans_le (le_max_right _ _)
+  obtain ⟨J₀, hJ₀, hJ₀R⟩ := h.exists_compatible_mvfderiv_apply_eq_neg hZ hR
+  obtain ⟨J, hJ, hJ0, -, hJρ⟩ := hJ₀.exists_compatible_eq_and_mvfderiv_apply_eq_neg_band hZ hU hρ
+    hρZ ha haa' hb'b hband.isClosed
+  refine ⟨max C 2, hR, J, hJ, hJρ, fun x hx v ↦ ?_⟩
+  rw [hJ0 x (fun hxU hxρ ↦ hx.not_ge ?_) v, hJ₀R x hx]
+  exact (hC (mem_image_of_mem _ ⟨hxU, Ioo_subset_Icc_self hxρ⟩)).trans (le_max_left _ _)
 
 end TauCeti.IsLiouvilleCompletion
