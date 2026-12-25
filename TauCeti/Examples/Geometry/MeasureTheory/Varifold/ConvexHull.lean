@@ -8,7 +8,6 @@ module
 public import TauCeti.Examples.Geometry.MeasureTheory.Varifold.Circle
 public import TauCeti.Geometry.MeasureTheory.Varifold.ConvexHull
 public import TauCeti.Geometry.MeasureTheory.Varifold.LineVarifold
-public import TauCeti.Geometry.MeasureTheory.Varifold.Rectifiable.IsRectifiable
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Examples.Geometry.MeasureTheory.Varifold.Weight
 import TauCeti.MeasureTheory.Function.AreaFormula.Circle
@@ -32,9 +31,9 @@ conclusion on three varifolds.
   stationary off its centre (`firstVariationMass_circleVarifold_compl_zero_ne_zero`).
 * *A point mass* `δ_{(x, P)}` is stationary off `{x}` (`firstVariationMass_dirac_compl`), and its
   support `{x}` is the convex hull of `{x}` (`support_weight_dirac_eq_convexHull`). For `k ≥ 1` it
-  is not rectifiable (`not_isRectifiable_dirac`), so the convex hull property for rectifiable
-  varifolds does not apply to it, and it is not stationary in the whole space
-  (`not_isStationary_dirac`).
+  is not rectifiable (`TauCeti.Examples.VarifoldRectifiable.not_isRectifiable_dirac`), so the convex
+  hull property for rectifiable varifolds does not apply to it, and it is not stationary in the
+  whole space (`not_isStationary_dirac`).
 
 ## References
 
@@ -95,13 +94,11 @@ theorem firstVariationMass_segmentVarifold_compl (a : E) {u : E} (hu : u ≠ 0) 
 /-- The support of the weight of the segment varifold is compact. -/
 theorem isCompact_support_weight_segmentVarifold (a u : E) (hu : u ≠ 0) :
     IsCompact (weight (segmentVarifold a u hu)).support := by
-  have hc : IsCompact ((fun t : ℝ ↦ a + t • u) '' Icc (-1) 1) :=
-    isCompact_Icc.image (by fun_prop)
-  refine hc.of_isClosed_subset Measure.isClosed_support
-    (Measure.support_subset_of_isClosed hc.isClosed ?_)
   rw [segmentVarifold, weight_map_lineVarifoldParam]
-  refine (ae_map_iff (by fun_prop) hc.measurableSet).2 ?_
-  exact (ae_restrict_mem measurableSet_Icc).mono fun t ht ↦ mem_image_of_mem _ ht
+  exact Measure.isCompact_support_map _ Measure.support_mem_ae
+    (isCompact_Icc.of_isClosed_subset Measure.isClosed_support
+      (Measure.support_subset_of_isClosed isClosed_Icc (ae_restrict_mem measurableSet_Icc)))
+    (by fun_prop)
 
 /-- The convex hull property for the segment varifold: it lies in the segment spanned by its
 endpoints. -/
@@ -165,14 +162,6 @@ theorem firstVariationMass_dirac_compl (p : (⊤ : Opens E) × grassmannian ℝ 
 theorem support_weight_dirac_eq_convexHull (p : (⊤ : Opens E) × grassmannian ℝ E k) :
     (weight (Measure.dirac p)).support = convexHull ℝ {(p.1 : E)} := by
   rw [convexHull_singleton, VarifoldWeight.support_weight_dirac]
-
-/-- For `k ≥ 1`, a point mass `δ_{(x, P)}` is not rectifiable. -/
-theorem not_isRectifiable_dirac (hk : k ≠ 0) (p : (⊤ : Opens E) × grassmannian ℝ E k) :
-    ¬IsRectifiable (Measure.dirac p) := fun h ↦ by
-  have h₀ : μHE[k] {(p.1 : E)} = 0 :=
-    (Measure.euclideanHausdorffMeasure_zero_or_top (Nat.pos_of_ne_zero hk) _).resolve_right
-      (by simp)
-  simpa using h.weight_absolutelyContinuous h₀
 
 /-- For `k ≥ 1`, a point mass `δ_{(x, P)}` is not stationary in the whole space. -/
 theorem not_isStationary_dirac (hk : k ≠ 0) (p : (⊤ : Opens E) × grassmannian ℝ E k) :
