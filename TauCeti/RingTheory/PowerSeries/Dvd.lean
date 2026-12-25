@@ -36,7 +36,7 @@ Divisibility by `X - C a` descends along a family of ring homomorphisms out of `
 divisibility by `a` and sends `a` to regular elements.
 
 A power series is regular if its constant coefficient is. The difference
-`(C c + X) ^ n - C c ^ n` is regular if `c` and the integer `n` are regular in `R`, since it is `X`
+`(X + C c) ^ n - C c ^ n` is regular if `c` and the integer `n` are regular in `R`, since it is `X`
 times a power series with constant coefficient `n c ^ (n - 1)`.
 
 A power series is `X` times a unit exactly when its constant coefficient vanishes and its
@@ -63,7 +63,7 @@ a field it has unit leading coefficient.
 * `PowerSeries.isCoprime_X_iff`: over a commutative ring, `f` is coprime to `X` if and only if
   `constantCoeff f` is a unit.
 * `PowerSeries.isRegular_of_isRegular_constantCoeff`: `f` is regular if `constantCoeff f` is.
-* `PowerSeries.isRegular_C_add_X_pow_sub_one`: `(C c + X) ^ n - 1` is regular if `c ^ m = 1` for a
+* `PowerSeries.isRegular_X_add_C_pow_sub_one`: `(X + C c) ^ n - 1` is regular if `c ^ m = 1` for a
   multiple `m` of `n` which is regular in `R`.
 * `PowerSeries.X_sub_C_dvd_of_forall_X_sub_C_dvd_map`: descent of divisibility by `X - C a`.
 * `PowerSeries.isUnit_coeff_zero_of_eq_coe_mul`: a polynomial factor of a power series with
@@ -166,38 +166,38 @@ variable {R : Type*} [Ring R]
 /-- A power series over a ring is regular if its constant coefficient is. -/
 theorem isRegular_of_isRegular_constantCoeff {f : R⟦X⟧} (hf : IsRegular (constantCoeff f)) :
     IsRegular f :=
+  -- `R⟦X⟧` is by definition the ring of power series in the variables indexed by `Unit`.
   isRegular_iff_mem_nonZeroDivisors.2 <|
     MvPowerSeries.mem_nonZeroDivisors_of_constantCoeff hf.mem_nonZeroDivisors
 
-/-- The difference `(C c + X) ^ n - C c ^ n` is regular if `c` and the integer `n` are regular in
+/-- The difference `(X + C c) ^ n - C c ^ n` is regular if `c` and the integer `n` are regular in
 `R`. -/
-theorem isRegular_C_add_X_pow_sub_C_pow {c : R} {n : ℕ} (hn : IsRegular (n : R))
-    (hc : IsRegular c) : IsRegular ((C c + X : R⟦X⟧) ^ n - C c ^ n) := by
-  have hX : IsRegular (X : R⟦X⟧) :=
-    isRegular_iff_mem_nonZeroDivisors.2 MvPowerSeries.X_mem_nonZeroDivisors
-  have hcomm : Commute (C c + X : R⟦X⟧) (C c) := (Commute.refl _).add_left (commute_X _).symm
-  rw [← hcomm.mul_geom_sum₂ n, add_sub_cancel_left]
+theorem isRegular_X_add_C_pow_sub_C_pow {c : R} {n : ℕ} (hn : IsRegular (n : R))
+    (hc : IsRegular c) : IsRegular ((X + C c : R⟦X⟧) ^ n - C c ^ n) := by
+  have hX : IsRegular (X : R⟦X⟧) := ⟨X_mul_injective, mul_X_injective⟩
+  have hcomm : Commute (X + C c : R⟦X⟧) (C c) := (commute_X _).symm.add_left (.refl _)
+  rw [← hcomm.mul_geom_sum₂ n, add_sub_cancel_right]
   refine hX.mul (isRegular_of_isRegular_constantCoeff ?_)
-  have h : constantCoeff (∑ i ∈ Finset.range n, (C c + X : R⟦X⟧) ^ i * C c ^ (n - 1 - i)) =
+  have h : constantCoeff (∑ i ∈ Finset.range n, (X + C c : R⟦X⟧) ^ i * C c ^ (n - 1 - i)) =
       n * c ^ (n - 1) := by
     simpa using geom_sum₂_self c n
   rw [h]
   exact hn.mul (hc.pow _)
 
 /-- If `c ^ m = 1` for a natural number `m` which is regular in `R`, the power series
-`(C c + X) ^ n - 1` is regular for every divisor `n` of `m`. -/
-theorem isRegular_C_add_X_pow_sub_one {c : R} {n m : ℕ} (hc : c ^ m = 1) (hm : IsRegular (m : R))
-    (hnm : n ∣ m) : IsRegular ((C c + X : R⟦X⟧) ^ n - 1) := by
+`(X + C c) ^ n - 1` is regular for every divisor `n` of `m`. -/
+theorem isRegular_X_add_C_pow_sub_one {c : R} {n m : ℕ} (hc : c ^ m = 1) (hm : IsRegular (m : R))
+    (hnm : n ∣ m) : IsRegular ((X + C c : R⟦X⟧) ^ n - 1) := by
   obtain rfl | h0 := eq_or_ne m 0
   · -- If `0` is regular, the ring is trivial.
     rw [Nat.cast_zero] at hm
     have := hm.subsingleton
     exact ⟨Function.injective_of_subsingleton _, Function.injective_of_subsingleton _⟩
   obtain ⟨k, rfl⟩ := hnm
-  have h := isRegular_C_add_X_pow_sub_C_pow hm (IsUnit.of_pow_eq_one hc h0).isRegular
+  have h := isRegular_X_add_C_pow_sub_C_pow hm (IsUnit.of_pow_eq_one hc h0).isRegular
   rw [← map_pow, hc, map_one, pow_mul] at h
-  exact ⟨.of_mul (geom_sum_mul ((C c + X : R⟦X⟧) ^ n) k ▸ h.left),
-    .of_mul (mul_geom_sum ((C c + X : R⟦X⟧) ^ n) k ▸ h.right)⟩
+  exact ⟨.of_mul (geom_sum_mul ((X + C c : R⟦X⟧) ^ n) k ▸ h.left),
+    .of_mul (mul_geom_sum ((X + C c : R⟦X⟧) ^ n) k ▸ h.right)⟩
 
 end Regular
 

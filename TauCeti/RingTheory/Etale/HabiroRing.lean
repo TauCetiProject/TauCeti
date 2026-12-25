@@ -370,9 +370,9 @@ theorem ofCycloCompletion_fromPoly_X :
 
 @[simp]
 theorem coe_q_apply (m : ℕ+) : (q R : TaylorProduct R) m =
-    PowerSeries.C (AdjoinRoot.root (cyclotomic (m : ℕ) R)) + PowerSeries.X := by
+    PowerSeries.X + PowerSeries.C (AdjoinRoot.root (cyclotomic (m : ℕ) R)) := by
   rw [q, coe_ofCycloCompletion_apply, CycloCompletion.taylorAt_fromPoly]
-  simp [add_comm]
+  simp
 
 @[simp]
 theorem map_q {S : Type*} [CommRing S] [Algebra.FormallyEtale ℤ S] (g : R →+* S) :
