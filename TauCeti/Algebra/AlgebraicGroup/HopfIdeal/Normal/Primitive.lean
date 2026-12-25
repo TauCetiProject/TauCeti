@@ -27,6 +27,9 @@ In the `TauCeti.HopfIdeal` namespace:
   `convInv_apply_of_isPrimitiveElem`: the values of `f` at points of `N`.
 * `HasWeight`: `G` acts on the restriction of `f` to `N` through a function `c`, that is
   `f (g n g⁻¹) = c(g) f(n)`.
+* `hasWeight_iff_universal`: it is enough to check this at the universal pair of points, with values
+  in the coordinate algebra `H ⊗[R] H ⧸ I` of `G × N`.
+* `HasWeight.conj_apply`: the formula at points with values in an algebra in any universe.
 * `IsNormal.hasWeight_congr`: for normal `N` this depends only on the restriction of `f` to `N`.
 * `HasWeight.zero`, `HasWeight.add` and `HasWeight.smul`: the functions of a given weight form a
   submodule.
@@ -38,6 +41,7 @@ In the `TauCeti.HopfIdeal` namespace:
 public section
 
 open CategoryTheory WithConv
+open scoped TensorProduct
 
 namespace TauCeti.HopfIdeal
 
@@ -115,12 +119,79 @@ theorem hasWeight_iff {I : HopfIdeal R H} {f c : H} :
         (g * n * g⁻¹).ofConv f = g.ofConv c * n.ofConv f :=
   Iff.rfl
 
-/-- A function of weight `c` takes the value `c(g) f(n)` at the conjugate `g n g⁻¹`. -/
-theorem HasWeight.conj_apply {I : HopfIdeal R H} {f c : H} (h : HasWeight I f c) {A : Type v}
+/-- The universal point of the closed subgroup `N` cut out by `I`, valued in the coordinate algebra
+`H ⊗[R] H ⧸ I` of `G × N`, is a point of `N`. -/
+theorem toConv_includeRight_comp_mkQuotient_mem (I : HopfIdeal R H) :
+    toConv ((Algebra.TensorProduct.includeRight :
+        CommHopfAlgCat.quotient H I →ₐ[R] H ⊗[R] CommHopfAlgCat.quotient H I).comp
+          (CommHopfAlgCat.mkQuotient H I).hom.toAlgHom) ∈
+      CommHopfAlgCat.quotientPointsSubgroup H I
+        (CommAlgCat.of R (H ⊗[R] CommHopfAlgCat.quotient H I)) :=
+  (CommHopfAlgCat.mem_quotientPointsSubgroup_iff H I _ _).mpr fun x hx ↦ by
+    rw [ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom,
+      (CommHopfAlgCat.mkQuotient_eq_zero_iff H I x).mpr hx, map_zero]
+
+/-- The weight formula at the universal pair of a point of `G` and a point of `N` implies it at
+every pair of points, in every universe. -/
+private theorem conj_apply_of_universal {I : HopfIdeal R H} {f c : H}
+    (h : (toConv (Algebra.TensorProduct.includeLeft :
+          H →ₐ[R] H ⊗[R] CommHopfAlgCat.quotient H I) *
+        toConv ((Algebra.TensorProduct.includeRight :
+          CommHopfAlgCat.quotient H I →ₐ[R] H ⊗[R] CommHopfAlgCat.quotient H I).comp
+            (CommHopfAlgCat.mkQuotient H I).hom.toAlgHom) *
+        (toConv Algebra.TensorProduct.includeLeft)⁻¹).ofConv f =
+      c ⊗ₜ[R] (CommHopfAlgCat.mkQuotient H I).hom f)
+    {A : Type w} [CommRing A] [Algebra R A] (g : WithConv (H →ₐ[R] A)) {n : WithConv (H →ₐ[R] A)}
+    (hn : n ∈ CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of R A)) :
+    (g * n * g⁻¹).ofConv f = g.ofConv c * n.ofConv f := by
+  let n' : CommHopfAlgCat.quotient H I →ₐ[R] A :=
+    (CommHopfAlgCat.liftQuotientPoint H I (CommAlgCat.of R A) n
+      ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff H I (CommAlgCat.of R A) n).mp hn)).ofConv
+  have hn' (x : H) : n' ((CommHopfAlgCat.mkQuotient H I).hom x) = n.ofConv x :=
+    CommHopfAlgCat.liftQuotientPoint_mk H I (CommAlgCat.of R A) n _ x
+  -- The pair `(g, n)` is the image of the universal pair under `φ`.
+  let φ : H ⊗[R] CommHopfAlgCat.quotient H I →ₐ[R] A :=
+    Algebra.TensorProduct.productMap g.ofConv n'
+  have hφg : AlgHom.mapValue φ (toConv Algebra.TensorProduct.includeLeft) = g := by
+    apply WithConv.ofConv_injective
+    ext x
+    simp [φ, AlgHom.mapValue_apply]
+  have hφn : AlgHom.mapValue φ (toConv ((Algebra.TensorProduct.includeRight :
+      CommHopfAlgCat.quotient H I →ₐ[R] H ⊗[R] CommHopfAlgCat.quotient H I).comp
+        (CommHopfAlgCat.mkQuotient H I).hom.toAlgHom)) = n := by
+    apply WithConv.ofConv_injective
+    ext x
+    simpa [φ, AlgHom.mapValue_apply] using hn' x
+  have hφ := congrArg φ h
+  rw [Algebra.TensorProduct.productMap_apply_tmul, hn'] at hφ
+  rw [← hφ, ← hφg, ← hφn, ← map_mul, ← map_inv, ← map_mul, AlgHom.mapValue_apply, ofConv_toConv,
+    AlgHom.comp_apply]
+
+/-- **A weight can be checked at the universal pair of points.** A function `f` has weight `c` on
+the closed subgroup `N` cut out by `I` if and only if `f (g n g⁻¹) = c(g) f(n)` for the universal
+point `g` of `G` and the universal point `n` of `N`, both valued in the coordinate algebra
+`H ⊗[R] H ⧸ I` of `G × N`. There the right-hand side is `c ⊗ₜ f`. -/
+theorem hasWeight_iff_universal {I : HopfIdeal R H} {f c : H} :
+    HasWeight I f c ↔
+      (toConv (Algebra.TensorProduct.includeLeft :
+          H →ₐ[R] H ⊗[R] CommHopfAlgCat.quotient H I) *
+        toConv ((Algebra.TensorProduct.includeRight :
+          CommHopfAlgCat.quotient H I →ₐ[R] H ⊗[R] CommHopfAlgCat.quotient H I).comp
+            (CommHopfAlgCat.mkQuotient H I).hom.toAlgHom) *
+        (toConv Algebra.TensorProduct.includeLeft)⁻¹).ofConv f =
+      c ⊗ₜ[R] (CommHopfAlgCat.mkQuotient H I).hom f := by
+  refine ⟨fun h ↦ ?_, fun h A g n hn ↦ conj_apply_of_universal h g hn⟩
+  rw [hasWeight_iff.mp h (CommAlgCat.of R (H ⊗[R] CommHopfAlgCat.quotient H I)) _ _
+    (toConv_includeRight_comp_mkQuotient_mem I)]
+  simp
+
+/-- A function of weight `c` takes the value `c(g) f(n)` at the conjugate `g n g⁻¹`, for points `g`
+of `G` and `n` of `N` with values in an algebra in any universe. -/
+theorem HasWeight.conj_apply {I : HopfIdeal R H} {f c : H} (h : HasWeight I f c) {A : Type w}
     [CommRing A] [Algebra R A] (g : WithConv (H →ₐ[R] A)) {n : WithConv (H →ₐ[R] A)}
     (hn : n ∈ CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of R A)) :
     (g * n * g⁻¹).ofConv f = g.ofConv c * n.ofConv f :=
-  h (CommAlgCat.of R A) g n hn
+  conj_apply_of_universal (hasWeight_iff_universal.mp h) g hn
 
 /-- For a normal closed subgroup `N`, whether a function has weight `c` on `N` depends only on its
 restriction to `N`. -/
@@ -135,6 +206,7 @@ theorem IsNormal.hasWeight_congr {I : HopfIdeal R H} (hI : I.IsNormal) {f f' c :
   rw [key hn, key ((CommHopfAlgCat.quotientPointsSubgroup_normal H I hI A).conj_mem n hn g)]
 
 /-- The zero function has every weight. -/
+@[simp]
 theorem HasWeight.zero (I : HopfIdeal R H) (c : H) : HasWeight I 0 c := fun _ _ _ _ ↦ by
   rw [map_zero, map_zero, mul_zero]
 

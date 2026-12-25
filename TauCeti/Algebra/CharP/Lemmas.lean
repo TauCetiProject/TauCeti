@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Algebra.CharP.Lemmas
 public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.Data.ZMod.Basic
@@ -18,7 +19,8 @@ import Mathlib.Tactic.Ring
 # Natural casts and `p`-power maps in exponential characteristic `p`
 
 In an additive monoid with one of exponential characteristic `p`, the natural-number cast of
-`p ^ n` vanishes whenever `1 < p ^ n`, and `1 < p` as soon as `p ≠ 1`. In an additive monoid with
+`p ^ n` vanishes whenever `1 < p ^ n`, and `1 < p` as soon as `p ≠ 1`. The characteristic of a
+semiring vanishes in every algebra over it, including the zero ring. In an additive monoid with
 one in which `1 ≠ 0` some prime, `2` or `3`, has a nonzero cast; this is how one picks a prime `ℓ`
 different from the characteristic of a field. In a nontrivial ring only the characteristic can
 vanish among the primes, so there are arbitrarily large primes with nonzero cast. A natural number
@@ -54,6 +56,8 @@ along `p`-torsion: if `p w = 0`, then `(y + w) ^ p = y ^ p + w ^ p` and
 * `TauCeti.one_lt_expChar_of_ne_one`: an exponential characteristic other than one exceeds one.
 * `TauCeti.natCast_pow_expChar_eq_zero`: the natural-number cast of `p ^ n` vanishes when
   `1 < p ^ n`.
+* `TauCeti.natCast_eq_zero_of_algebra`: the characteristic of a semiring vanishes in every algebra
+  over it.
 * `TauCeti.exists_prime_natCast_ne_zero`: if `1 ≠ 0`, some prime has nonzero cast.
 * `TauCeti.exists_prime_lt_natCast_ne_zero`: in a nontrivial ring, arbitrarily large primes have
   nonzero cast.
@@ -115,6 +119,12 @@ theorem natCast_pow_expChar_eq_zero {R : Type*} [AddMonoidWithOne R] {p n : ℕ}
   rcases ‹ExpChar R p› with _ | hp
   · simp at hq
   · exact (CharP.cast_eq_zero_iff R p (p ^ n)).2 (dvd_pow_self p hn)
+
+/-- The characteristic of a semiring vanishes in every algebra over it, including the zero ring,
+which does not have that characteristic. -/
+theorem natCast_eq_zero_of_algebra (R : Type*) [CommSemiring R] (p : ℕ) [CharP R p] (A : Type*)
+    [Semiring A] [Algebra R A] : (p : A) = 0 := by
+  rw [← map_natCast (algebraMap R A), CharP.cast_eq_zero, map_zero]
 
 /-- **Some prime has nonzero cast** in an additive monoid with one in which `1 ≠ 0`, such as a
 field: if `2` vanishes, then `3 = 2 + 1` does not. -/

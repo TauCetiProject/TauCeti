@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.Solvable
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Primitive
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.Connected.Dominant
@@ -31,6 +30,7 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Morphism
+import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Noetherian
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
 import TauCeti.RingTheory.TensorProduct.Reduced
 
@@ -162,11 +162,11 @@ private theorem exists_minimal_injective_comp_mkQuotient {G : FiniteTypeCommHopf
         Function.Injective ((p ≫ CommHopfAlgCat.mkQuotient G.obj J) ≫
           CommHopfAlgCat.mkQuotient (CommHopfAlgCat.quotient G.obj J) S).hom → S = ⊥ := by
   have : IsNoetherianRing G := Algebra.FiniteType.isNoetherianRing k G
-  obtain ⟨J, hJ, hmax⟩ := (InvImage.wf (fun J : HopfIdeal k G ↦ J.toIdeal)
-    (wellFounded_gt (α := Ideal G))).has_min
-      {J | Function.Injective (p ≫ CommHopfAlgCat.mkQuotient G.obj J).hom} ⟨⊥, by
-        refine (injective_iff_map_eq_zero _).mpr fun d hd ↦ (map_eq_zero_iff p.hom hp).mp ?_
-        exact HopfIdeal.mem_bot.mp ((CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj ⊥ _).mp hd)⟩
+  obtain ⟨J, hJ, hmax⟩ := WellFoundedGT.exists_maximal
+    (inferInstance : WellFoundedGT (HopfIdeal k G))
+    {J | Function.Injective (p ≫ CommHopfAlgCat.mkQuotient G.obj J).hom} ⟨⊥, by
+      refine (injective_iff_map_eq_zero _).mpr fun d hd ↦ (map_eq_zero_iff p.hom hp).mp ?_
+      exact HopfIdeal.mem_bot.mp ((CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj ⊥ _).mp hd)⟩
   refine ⟨J, hJ, fun S hS ↦ ?_⟩
   let q := CommHopfAlgCat.mkQuotient G.obj J
   have hq : Function.Surjective q.hom := CommHopfAlgCat.mkQuotient_surjective G.obj J
@@ -177,10 +177,7 @@ private theorem exists_minimal_injective_comp_mkQuotient {G : FiniteTypeCommHopf
     refine (injective_iff_map_eq_zero _).mpr fun d hd ↦ (map_eq_zero_iff _ hS).mp ?_
     exact (CommHopfAlgCat.mkQuotient_eq_zero_iff _ S _).mpr (HopfIdeal.mem_comapOfSurjective
       (f := q.hom) (hf := hq).mp ((CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj J₁ _).mp hd))
-  have hle : J₁ ≤ J := by
-    by_contra hle
-    exact hmax J₁ hJ₁ (lt_of_le_not_ge (HopfIdeal.toIdeal_le_toIdeal.mpr hJJ₁)
-      fun h ↦ hle (HopfIdeal.toIdeal_le_toIdeal.mp h))
+  have hle : J₁ ≤ J := hmax hJ₁ hJJ₁
   refine le_antisymm (fun x hx ↦ ?_) bot_le
   obtain ⟨y, rfl⟩ := hq x
   rw [(CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj J y).mpr

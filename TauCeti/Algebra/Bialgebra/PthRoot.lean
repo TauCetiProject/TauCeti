@@ -9,6 +9,7 @@ public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.RingTheory.Bialgebra.GroupLike
 public import Mathlib.RingTheory.Bialgebra.Primitive
 import TauCeti.Algebra.CharP.Frobenius.PowRingHom
+import TauCeti.Algebra.CharP.Lemmas
 
 /-!
 # `p`-th roots of group-like and primitive elements

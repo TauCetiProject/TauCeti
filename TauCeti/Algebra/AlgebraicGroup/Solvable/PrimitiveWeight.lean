@@ -20,7 +20,9 @@ import TauCeti.Algebra.AlgebraicGroup.Solvable.LieKolchin
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Kaehler
 import TauCeti.Algebra.Bialgebra.PthRoot
 import TauCeti.Algebra.CharP.Frobenius.PowRingHom
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Convolution
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Primitive
 import TauCeti.RingTheory.Kaehler.PBasis
 import TauCeti.RingTheory.Smooth.Normal
 import TauCeti.RingTheory.TensorProduct.Reduced
@@ -131,17 +133,12 @@ private theorem isPrimitiveElem_mkQuotient_coefficientMatrix
       (Comodule.coefficientMatrix (C := H) b i i) = 1) :
     _root_.Bialgebra.IsPrimitiveElem k ((CommHopfAlgCat.mkQuotient H I).hom
       (Comodule.coefficientMatrix (C := H) b i j)) := by
-  have hπ (x : H) (hx : x ∈ I) : (CommHopfAlgCat.mkQuotient H I).hom x = 0 :=
-    (CommHopfAlgCat.mkQuotient_eq_zero_iff H I x).mpr hx
-  rw [_root_.Bialgebra.isPrimitiveElem_iff_comul_eq_tmul_add_tmul,
-    ← CoalgHomClass.map_comp_comul_apply, Comodule.comul_coefficientMatrix_eq_sum, map_sum,
-    Finset.sum_eq_add i j hij (fun l _ hl ↦ ?_) (by simp) (by simp)]
-  · simp only [TensorProduct.map_tmul, LinearMap.coe_ofClass, hdiag]
-  · rw [TensorProduct.map_tmul]
-    rcases hmid l hl.1 hl.2 with (h | h) | h
-    · rw [h, map_zero, TensorProduct.zero_tmul]
-    · rw [h, map_zero, TensorProduct.tmul_zero]
-    · rw [LinearMap.coe_ofClass, hπ _ h.1, TensorProduct.zero_tmul]
+  refine Comodule.isPrimitiveElem_map_coefficientMatrix b _ hij (hdiag i) (hdiag j)
+    fun l hi hj ↦ ?_
+  rcases hmid l hi hj with (h | h) | h
+  · exact .inl (by rw [h, map_zero])
+  · exact .inr (by rw [h, map_zero])
+  · exact .inl ((CommHopfAlgCat.mkQuotient_eq_zero_iff H I _).mpr h.1)
 
 /-- Under the same hypotheses, only two terms contribute to the `(i, j)` entry of a product of two
 points one of which lies in `N`. -/
@@ -299,40 +296,12 @@ suffices to compare `p`-th powers at the universal pair of points, whose value a
 private theorem HasWeight.of_pow [IsReduced (H ⊗[k] CommHopfAlgCat.quotient H I)]
     (hχ : HasWeight I f χ) (hI : I.IsNormal) (hf : f' ^ p - f ∈ I) {ψ : GroupLike k H}
     (hψ : ψ.val ^ p = χ) : HasWeight I f' ψ := by
-  refine hasWeight_iff.mpr fun A g n hn ↦ ?_
-  let N := CommHopfAlgCat.quotient H I
-  let q : H →ₐ[k] N := (CommHopfAlgCat.mkQuotient H I).hom.toAlgHom
-  let U := CommAlgCat.of k (H ⊗[k] N)
-  let gU : HopfAlgebra.points (R := k) (H := H) U := toConv Algebra.TensorProduct.includeLeft
-  let nU : HopfAlgebra.points (R := k) (H := H) U :=
-    toConv ((Algebra.TensorProduct.includeRight : N →ₐ[k] H ⊗[k] N).comp q)
-  have hnU : nU ∈ CommHopfAlgCat.quotientPointsSubgroup H I U :=
-    (CommHopfAlgCat.mem_quotientPointsSubgroup_iff H I _ _).mpr fun x hx ↦ by
-      have hx : q x = 0 := (CommHopfAlgCat.mkQuotient_eq_zero_iff H I x).mpr hx
-      simp [nU, hx]
-  have hU : (gU * nU * gU⁻¹).ofConv f' = gU.ofConv ψ * nU.ofConv f' :=
-    powRingHom_injective (p := p) (natCast_eq_zero_of_algebra k p (H ⊗[k] N)) (by
-      rw [powRingHom_apply, powRingHom_apply]
-      exact (hχ.conj_pow hI hf U gU nU hnU).trans (by rw [mul_pow, ← hψ, map_pow]))
-  -- The pair `(g, n)` is a specialization of the universal pair.
-  let n' : N →ₐ[k] A := (CommHopfAlgCat.liftQuotientPoint H I A n
-    ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff H I A n).mp hn)).ofConv
-  have hn' : n'.comp q = n.ofConv :=
-    AlgHom.ext fun x ↦ CommHopfAlgCat.liftQuotientPoint_mk H I A n _ x
-  let φ : H ⊗[k] N →ₐ[k] A := Algebra.TensorProduct.productMap g.ofConv n'
-  have hφg : AlgHom.mapValue φ gU = g := by
-    apply WithConv.ofConv_injective
-    ext x
-    simp [gU, φ, AlgHom.mapValue_apply]
-  have hφn : AlgHom.mapValue φ nU = n := by
-    apply WithConv.ofConv_injective
-    rw [← hn']
-    ext x
-    simp [nU, φ, AlgHom.mapValue_apply]
-  have := congrArg φ hU
-  rw [map_mul] at this
-  rw [← hφg, ← hφn, ← map_mul, ← map_inv, ← map_mul]
-  simpa only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply] using this
+  rw [hasWeight_iff_universal]
+  refine powRingHom_injective (p := p) (natCast_eq_zero_of_algebra k p _) ?_
+  rw [powRingHom_apply, powRingHom_apply,
+    hχ.conj_pow hI hf (CommAlgCat.of k (H ⊗[k] CommHopfAlgCat.quotient H I)) _ _
+      (toConv_includeRight_comp_mkQuotient_mem I), Algebra.TensorProduct.tmul_pow, hψ]
+  simp [Algebra.TensorProduct.tmul_pow]
 
 end Root
 

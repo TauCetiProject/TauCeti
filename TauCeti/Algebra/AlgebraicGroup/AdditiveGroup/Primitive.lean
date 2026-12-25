@@ -100,6 +100,7 @@ end CommSemiring
 
 /-- The kernel of the homomorphism to `𝔾ₐ` given by a primitive element is cut out by that
 element. -/
+@[simp]
 theorem kernelHopfIdeal_ofPrimitiveElem {R H : Type u} [CommRing R] [CommRing H]
     [HopfAlgebra R H] {f : H} (hf : Bialgebra.IsPrimitiveElem R f) :
     CommHopfAlgCat.kernelHopfIdeal (_root_.CommHopfAlgCat.ofHom (ofPrimitiveElem hf)) =

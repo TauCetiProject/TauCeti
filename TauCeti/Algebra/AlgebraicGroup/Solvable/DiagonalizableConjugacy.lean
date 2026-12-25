@@ -24,6 +24,7 @@ import TauCeti.Algebra.AlgebraicGroup.Unipotent.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Candidate
+import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Noetherian
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
@@ -258,9 +259,8 @@ theorem exists_conj_eq_of_mul_inv_mem_quotientPointsSubgroup [IsAlgClosed k]
       toConv u.toAlgHom = AlgHom.mapValue (Algebra.ofId k B) y * toConv s.toAlgHom *
         (AlgHom.mapValue (Algebra.ofId k B) y)⁻¹ := by
   have : IsNoetherianRing G := Algebra.FiniteType.isNoetherianRing k G
-  induction hJ : I.toIdeal using WellFoundedGT.induction generalizing I u with
-  | ind J IH =>
-  subst hJ
+  induction I using WellFoundedGT.induction generalizing u with
+  | ind I IH =>
   by_cases hne : I = HopfIdeal.augmentation k G
   · refine ⟨1, one_mem _, ?_⟩
     subst hne
@@ -268,8 +268,7 @@ theorem exists_conj_eq_of_mul_inv_mem_quotientPointsSubgroup [IsAlgClosed k]
     rw [map_one, one_mul, inv_one, mul_one]
     exact mul_inv_eq_one.mp h1
   obtain ⟨M, hIM, hM, y, hy, hyM⟩ := exists_lt_mul_inv_mem hI hne hB u s h
-  obtain ⟨z, hz, hzeq⟩ := IH M.toIdeal (lt_of_le_not_ge (HopfIdeal.toIdeal_le_toIdeal.mpr hIM.le)
-    fun hle ↦ hIM.not_ge (HopfIdeal.toIdeal_le_toIdeal.mp hle)) hM _ hyM rfl
+  obtain ⟨z, hz, hzeq⟩ := IH M hIM hM _ hyM
   refine ⟨y⁻¹ * z, mul_mem (inv_mem hy)
     (CommHopfAlgCat.quotientPointsSubgroup_antitone G.obj _ hIM.le hz), ?_⟩
   rw [HopfAlgebra.toConv_comp_pointConjugationBialgEquiv, mul_inv_eq_iff_eq_mul,
