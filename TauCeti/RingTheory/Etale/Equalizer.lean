@@ -10,12 +10,12 @@ public import Mathlib.RingTheory.Etale.Pi
 public import Mathlib.RingTheory.Flat.Equalizer
 public import Mathlib.RingTheory.TotallySplit
 public import Mathlib.RingTheory.TensorProduct.Pi
+public import TauCeti.RingTheory.Localization.Equalizer
 
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.Finiteness.Small
 import Mathlib.RingTheory.Localization.Away.Lemmas
 import TauCeti.Algebra.Algebra.Pi
-import TauCeti.Algebra.Algebra.Subalgebra.Equalizer
 import TauCeti.RingTheory.Etale.Basic
 import TauCeti.RingTheory.Etale.Idempotent
 import TauCeti.RingTheory.Ideal.Quotient.Operations
@@ -40,6 +40,8 @@ require of finite étale covers.
 
 * `AlgHom.etale_equalizer`, `AlgHom.finite_equalizer`: equalizers of finite étale algebras are
   finite étale.
+* `AlgHom.etale_equalizerMap`: if two maps from any commutative `R`-algebra `A` extend to `A[1/d]`,
+  with `d` in their equalizer, the equalizer of the extensions is étale over it.
 * `TauCeti.FixedPoints.etale_subalgebra`, `TauCeti.FixedPoints.finite_subalgebra`: invariants of
   a finite étale algebra under a monoid acting through a finitely generated monoid of
   endomorphisms are finite étale.
@@ -317,6 +319,22 @@ instance finite_equalizer (f g : A →ₐ[R] B) : Module.Finite R (equalizer f g
   (etale_and_finite_equalizer f g).2
 
 end
+
+/-- Let `A'` be the localization of `A` away from an element `d` of the equalizer of `ε₁` and `ε₂`.
+The equalizer of two maps `ε₁' ε₂' : A' →ₐ[R] B` restricting to `ε₁` and `ε₂` on `A` is étale over
+the equalizer of `ε₁` and `ε₂`. -/
+theorem etale_equalizerMap {R A A' B : Type*} [CommRing R] [CommRing A] [CommRing A'] [Semiring B]
+    [Algebra R A] [Algebra R A'] [Algebra R B] [Algebra A A'] [IsScalarTower R A A']
+    {ε₁ ε₂ : A →ₐ[R] B} {ε₁' ε₂' : A' →ₐ[R] B} (h₁ : ε₁'.comp (IsScalarTower.toAlgHom R A A') = ε₁)
+    (h₂ : ε₂'.comp (IsScalarTower.toAlgHom R A A') = ε₂) (d : equalizer ε₁ ε₂)
+    [IsLocalization.Away (d : A) A'] :
+    (equalizerMap (IsScalarTower.toAlgHom R A A') (AlgHom.id R B) (h₁.trans (id_comp ε₁).symm)
+      (h₂.trans (id_comp ε₂).symm)).toRingHom.Etale := by
+  algebraize [(equalizerMap (IsScalarTower.toAlgHom R A A') (AlgHom.id R B)
+    (h₁.trans (id_comp ε₁).symm) (h₂.trans (id_comp ε₂).symm)).toRingHom]
+  have : IsLocalization.Away (algebraMap _ A d) A' := by rwa [Subalgebra.algebraMap_def]
+  have : IsLocalization.Away d (equalizer ε₁' ε₂') := ⟨isLocalizationMap_equalizerMap h₁ h₂ _⟩
+  exact RingHom.etale_algebraMap.mpr (Algebra.Etale.of_isLocalizationAway d)
 
 end AlgHom
 
