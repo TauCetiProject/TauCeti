@@ -15,7 +15,9 @@ import Mathlib.Analysis.Normed.Module.Convex
 # The closed convex hull of a bounded set as an intersection of balls
 
 In a real Hilbert space, the closed convex hull of a bounded set `s` is the intersection of the
-closed balls that contain `s` (`Bornology.IsBounded.closedConvexHull_eq_iInter_closedBall`).
+closed balls that contain `s` (`Bornology.IsBounded.closedConvexHull_eq_iInter_closedBall`), and a
+point lies in it if and only if it lies in every such ball
+(`Bornology.IsBounded.mem_closedConvexHull_iff_forall_closedBall`).
 
 Closed balls are closed and convex, so they contain the closed convex hull. Conversely, a point
 `z` outside the closed convex hull is strictly separated from it by a continuous linear
@@ -43,7 +45,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
 
 /-- A point outside the closed convex hull of a bounded set lies outside some closed ball that
 contains the set. -/
-private theorem exists_subset_closedBall_notMem {s : Set E} (hs : IsBounded s) {z : E}
+theorem exists_subset_closedBall_notMem {s : Set E} (hs : IsBounded s) {z : E}
     (hz : z ∉ closedConvexHull ℝ s) : ∃ c r, s ⊆ closedBall c r ∧ z ∉ closedBall c r := by
   rcases s.eq_empty_or_nonempty with rfl | ⟨y₀, hy₀⟩
   · exact ⟨z, -1, empty_subset _, by simp⟩
@@ -82,15 +84,21 @@ private theorem exists_subset_closedBall_notMem {s : Set E} (hs : IsBounded s) {
       exact Real.sqrt_lt_sqrt hX (sub_lt_self _ (mul_pos ht hδ))
     exact hlt.not_ge (mem_closedBall_iff_norm.1 hzX)
 
+/-- A point lies in the closed convex hull of a bounded set if and only if it lies in every closed
+ball containing the set, in a real Hilbert space. -/
+theorem mem_closedConvexHull_iff_forall_closedBall {s : Set E} (hs : IsBounded s) {z : E} :
+    z ∈ closedConvexHull ℝ s ↔ ∀ c r, s ⊆ closedBall c r → z ∈ closedBall c r := by
+  refine ⟨fun hz c r h ↦ closedConvexHull_min h (convex_closedBall c r) isClosed_closedBall hz,
+    fun hz ↦ ?_⟩
+  by_contra hzs
+  obtain ⟨c, r, hsc, hzc⟩ := hs.exists_subset_closedBall_notMem hzs
+  exact hzc (hz c r hsc)
+
 /-- **The closed convex hull of a bounded set is the intersection of the closed balls containing
 it**, in a real Hilbert space. -/
 theorem closedConvexHull_eq_iInter_closedBall {s : Set E} (hs : IsBounded s) :
     closedConvexHull ℝ s = ⋂ (c : E) (r : ℝ) (_ : s ⊆ closedBall c r), closedBall c r := by
-  refine subset_antisymm
-    (subset_iInter₂ fun c r ↦ subset_iInter fun h ↦
-      closedConvexHull_min h (convex_closedBall c r) isClosed_closedBall) fun z hz ↦ ?_
-  by_contra hzs
-  obtain ⟨c, r, hsc, hzc⟩ := hs.exists_subset_closedBall_notMem hzs
-  exact hzc (mem_iInter₂.1 hz c r |> mem_iInter.1 <| hsc)
+  ext z
+  simp only [hs.mem_closedConvexHull_iff_forall_closedBall, mem_iInter]
 
 end Bornology.IsBounded
