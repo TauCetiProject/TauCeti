@@ -49,6 +49,8 @@ continuous `𝕜`-linear map vanishing on `f (z₀ + t • d)` for `t ∈ I` van
   function vanishing near `x` vanish at `x`; `TauCeti.iteratedDerivWithin_eq_zero_of_lt` and
   `TauCeti.derivWithin_eq_zero_of_lt` specialise it to real functions vanishing to the right of
   some `M`.
+* `TauCeti.iteratedDerivWithin_succ_singleton`: within a point all derivatives of positive order
+  vanish.
 * `TauCeti.contDiffOnSubmodule 𝕜 F n s`: the functions `E → F` of class `C^n` on `s`, as a
   submodule, with `TauCeti.mem_contDiffOnSubmodule`.
 * `TauCeti.iteratedDerivWithinₗ`: on a set `s` with unique derivatives, the `k`-th derivative within
@@ -246,6 +248,15 @@ right of `M`. -/
 theorem derivWithin_eq_zero_of_lt (hgM : ∀ w, M < w → g w = 0) (s : Set ℝ) (hw : M < w) :
     derivWithin g s w = 0 := by
   simpa using iteratedDerivWithin_eq_zero_of_lt hgM 1 s hw
+
+/-- Within a point all derivatives of positive order vanish. -/
+@[simp]
+theorem iteratedDerivWithin_succ_singleton {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] (n : ℕ) (f : 𝕜 → F) (x : 𝕜) :
+    iteratedDerivWithin (n + 1) f {x} x = 0 := by
+  rw [iteratedDerivWithin_succ]
+  exact derivWithin_zero_of_not_accPt (by
+    simp [accPt_principal_iff_nhdsWithin, -Filter.principal_singleton])
 
 end TauCeti
 
