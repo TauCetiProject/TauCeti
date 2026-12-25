@@ -55,55 +55,31 @@ namespace Matrix.IsSymm
 
 variable {ι : Type*} {A : Matrix ι ι ℤ}
 
-/-! ### Evaluation of rational Laurent polynomials -/
+/-! ### The substitutions `T ↦ T ^ r` of rational Laurent polynomials -/
 
-section Eval
-
-variable {K : Type*} [CommRing K] [Algebra ℚ K]
-
-/-- Evaluation at a unit `u` of a `ℚ`-algebra, as a ring homomorphism on `ℚ[T;T⁻¹]`. -/
-private noncomputable def evalHom (u : Kˣ) : ℚ[T;T⁻¹] →+* K :=
-  LaurentPolynomial.eval₂ (algebraMap ℚ K) u
-
-private theorem evalHom_T (u : Kˣ) (k : ℤ) : evalHom u (T k) = ((u ^ k : Kˣ) : K) :=
-  LaurentPolynomial.eval₂_T _ u k
-
-private theorem units_map_evalHom (u : Kˣ) :
-    Units.map (evalHom u : ℚ[T;T⁻¹] →* K) (genericUnit ℚ) = u :=
-  Units.ext (by simp [evalHom_T])
-
-/-- Evaluation at `u` on `ℤ[T;T⁻¹]` factors through `ℚ[T;T⁻¹]`. -/
-private theorem evalHom_eval₂ (u : Kˣ) (p : ℤ[T;T⁻¹]) :
-    evalHom u (LaurentPolynomial.eval₂ (Int.castRingHom _) (genericUnit ℚ) p) =
-      LaurentPolynomial.eval₂ (Int.castRingHom K) u p := by
-  rw [LaurentPolynomial.hom_eval₂, units_map_evalHom,
-    RingHom.eq_intCast' ((evalHom u).comp (Int.castRingHom _))]
-
-/-- Ring homomorphisms commute with evaluation. -/
-private theorem map_evalHom {L : Type*} [CommRing L] [Algebra ℚ L] (φ : K →+* L) (u : Kˣ)
-    (p : ℚ[T;T⁻¹]) : φ (evalHom u p) = evalHom (Units.map (φ : K →* L) u) p := by
-  rw [evalHom, evalHom, LaurentPolynomial.hom_eval₂, Subsingleton.elim (φ.comp (algebraMap ℚ K))]
-
-/-- The substitutions `T ↦ T ^ r` of `ℚ[T;T⁻¹]`. -/
+/-- The substitutions `T ↦ T ^ r` of `ℚ[T;T⁻¹]`, as an action of the positive integers. -/
 private noncomputable def powHom : ℕ+ →* (ℚ[T;T⁻¹] →+* ℚ[T;T⁻¹]) where
-  toFun r := evalHom (genericUnit ℚ ^ (r : ℕ))
-  map_one' := RingHom.ext fun p ↦ by
-    rw [evalHom, ← laurentEval_eq_eval₂, ← laurentEval_unique _ (AlgHom.id ℚ _) (by simp),
-      AlgHom.id_apply, RingHom.one_def, RingHom.id_apply]
-  map_mul' r s := RingHom.ext fun p ↦ by
-    rw [RingHom.mul_def, RingHom.comp_apply, map_evalHom, map_pow, units_map_evalHom, PNat.mul_coe,
-      pow_mul]
+  toFun r := AddMonoidAlgebra.mapDomainAlgHom ℚ ℚ (AddMonoidHom.mulRight (r : ℤ))
+  map_one' := LaurentPolynomial.ringHom_ext' (Subsingleton.elim _ _) <| by
+    rw [RingHom.coe_coe, mapDomainAlgHom_mulRight_T, PNat.one_coe, Nat.cast_one, mul_one,
+      RingHom.one_def, RingHom.id_apply]
+  map_mul' r s := LaurentPolynomial.ringHom_ext' (Subsingleton.elim _ _) <| by
+    rw [RingHom.mul_def, RingHom.comp_apply, RingHom.coe_coe, RingHom.coe_coe, RingHom.coe_coe,
+      mapDomainAlgHom_mulRight_T, mapDomainAlgHom_mulRight_T, mapDomainAlgHom_mulRight_T,
+      PNat.mul_coe, Nat.cast_mul, mul_assoc, mul_comm (s : ℤ)]
 
 private theorem powHom_genericUnit (r : ℕ+) :
     powHom r (genericUnit ℚ : ℚ[T;T⁻¹]) = (genericUnit ℚ : ℚ[T;T⁻¹]) ^ (r : ℕ) := by
-  simp [powHom, evalHom_T]
+  rw [powHom, MonoidHom.coe_mk, OneHom.coe_mk, RingHom.coe_coe, genericUnit_val,
+    mapDomainAlgHom_mulRight_T, T_pow, mul_comm]
 
 /-- Evaluation at `u` after the substitution `T ↦ T ^ r` is evaluation at `u ^ r`. -/
-private theorem evalHom_powHom (u : Kˣ) (r : ℕ+) (p : ℚ[T;T⁻¹]) :
-    evalHom u (powHom r p) = evalHom (u ^ (r : ℕ)) p := by
-  rw [powHom, MonoidHom.coe_mk, OneHom.coe_mk, map_evalHom, map_pow, units_map_evalHom]
-
-end Eval
+private theorem eval₂_powHom {K : Type*} [CommRing K] [Algebra ℚ K] (u : Kˣ) (r : ℕ+)
+    (p : ℚ[T;T⁻¹]) : LaurentPolynomial.eval₂ (algebraMap ℚ K) u (powHom r p) =
+      LaurentPolynomial.eval₂ (algebraMap ℚ K) (u ^ (r : ℕ)) p := by
+  rw [← laurentEval_eq_eval₂, ← laurentEval_eq_eval₂, ← zpow_natCast,
+    ← laurentEval_comp_mapDomainAlgHom_mulRight, AlgHom.comp_apply, powHom, MonoidHom.coe_mk,
+    OneHom.coe_mk, RingHom.coe_coe]
 
 /-! ### The logarithm of a shift ratio at roots of unity -/
 
@@ -145,25 +121,29 @@ private theorem coeff_logOf_nahmShiftRatio_of_dvd {m : ℕ} (hm : m ≠ 0) {ζ :
 
 /-- The logarithm of `R_{e_j}(t, ζ)` cancels against the terms `ψ_r (Log R_{e_j}) / r` for which the
 order `m` of `ζ` divides `r`, at the exponents `n` with `m ∣ n_j`. -/
-private theorem evalHom_coeff_logOf_sub {m : ℕ+} {ζ : Kˣ} (hζ : IsPrimitiveRoot (ζ : K) (m : ℕ))
+private theorem eval₂_coeff_logOf_sub {m : ℕ+} {ζ : Kˣ} (hζ : IsPrimitiveRoot (ζ : K) (m : ℕ))
     {j : ι} {n : ι →₀ ℕ} (hn : (m : ℕ) ∣ n j) :
-    evalHom ζ (coeff n (logOf (hA.nahmShiftRatio (genericUnit ℚ) (Pi.single j 1))) -
-      (m : ℚ)⁻¹ • coeff n (adamsExpand powHom m
-        (logOf (hA.nahmShiftRatio (genericUnit ℚ) (Pi.single j 1))))) = 0 := by
-  have hlog (u : Kˣ) : MvPowerSeries.map (evalHom u)
+    LaurentPolynomial.eval₂ (algebraMap ℚ K) ζ
+      (coeff n (logOf (hA.nahmShiftRatio (genericUnit ℚ) (Pi.single j 1))) -
+        (m : ℚ)⁻¹ • coeff n (adamsExpand powHom m
+          (logOf (hA.nahmShiftRatio (genericUnit ℚ) (Pi.single j 1))))) = 0 := by
+  have hlog (u : Kˣ) : MvPowerSeries.map (LaurentPolynomial.eval₂ (algebraMap ℚ K) u)
       (logOf (hA.nahmShiftRatio (genericUnit ℚ) (Pi.single j 1))) =
         logOf (hA.nahmShiftRatio u (Pi.single j 1)) := by
-    rw [map_logOf _ (constantCoeff_nahmShiftRatio hA _ _), map_nahmShiftRatio, units_map_evalHom]
-  have hcomp : (evalHom ζ).comp (powHom m) = evalHom (1 : Kˣ) := RingHom.ext fun p ↦ by
-    rw [RingHom.comp_apply, evalHom_powHom, (IsPrimitiveRoot.coe_units_iff.1 hζ).pow_eq_one]
+    rw [map_logOf _ (constantCoeff_nahmShiftRatio hA _ _), map_nahmShiftRatio,
+      units_map_eval₂_genericUnit]
+  have hcomp : (LaurentPolynomial.eval₂ (algebraMap ℚ K) ζ).comp (powHom m) =
+      LaurentPolynomial.eval₂ (algebraMap ℚ K) (1 : Kˣ) := RingHom.ext fun p ↦ by
+    rw [RingHom.comp_apply, eval₂_powHom, (IsPrimitiveRoot.coe_units_iff.1 hζ).pow_eq_one]
   rw [map_sub, map_rat_smul, ← coeff_map, ← coeff_map, hlog, adamsExpand_apply, map_expand,
-    ← RingHom.comp_apply (MvPowerSeries.map (evalHom ζ)), ← map_comp, hcomp, hlog,
-    coeff_logOf_nahmShiftRatio_of_dvd hA m.ne_zero hζ hn, sub_self]
+    ← RingHom.comp_apply (MvPowerSeries.map (LaurentPolynomial.eval₂ (algebraMap ℚ K) ζ)),
+    ← map_comp, hcomp, hlog, coeff_logOf_nahmShiftRatio_of_dvd hA m.ne_zero hζ hn, sub_self]
 
 /-- **Vanishing at roots of unity.** The coefficient of `t ^ n` in the plethystic logarithm of the
 shift ratio `R_{e_j}` vanishes at every root of unity `ζ ≠ 1` with `ζ ^ n_j = 1`. -/
-private theorem evalHom_logShiftRatio {j : ι} (n : ι →₀ ℕ) {ζ : Kˣ} (hfin : IsOfFinOrder ζ)
-    (h1 : ζ ≠ 1) (hn : ζ ^ n j = 1) : evalHom ζ (logShiftRatio hA j n) = 0 := by
+private theorem eval₂_logShiftRatio {j : ι} (n : ι →₀ ℕ) {ζ : Kˣ} (hfin : IsOfFinOrder ζ)
+    (h1 : ζ ≠ 1) (hn : ζ ^ n j = 1) :
+    LaurentPolynomial.eval₂ (algebraMap ℚ K) ζ (logShiftRatio hA j n) = 0 := by
   have : WellFoundedLT (ι →₀ ℕ) := Finsupp.lt_wf ι
   induction n using WellFoundedLT.induction generalizing ζ with
   | ind n ih =>
@@ -171,7 +151,7 @@ private theorem evalHom_logShiftRatio {j : ι} (n : ι →₀ ℕ) {ζ : Kˣ} (h
   · simp [logShiftRatio]
   -- Evaluate `log R_{e_j} - ψ_m (log R_{e_j}) / m` at `ζ`, where `m` is the order of `ζ`.
   let m : ℕ+ := ⟨orderOf ζ, hfin.orderOf_pos⟩
-  have h := evalHom_coeff_logOf_sub hA (m := m)
+  have h := eval₂_coeff_logOf_sub hA (m := m)
     (IsPrimitiveRoot.coe_units_iff.2 (IsPrimitiveRoot.orderOf ζ)) (orderOf_dvd_of_pow_eq_one hn)
   rw [coeff_logOf_sub_adamsExpand_logOf powHom (constantCoeff_nahmShiftRatio hA _ _) m n, map_sum,
     sum_eq_single_of_mem 1 ?_ fun r hr hr1 ↦ ?_] at h
@@ -194,7 +174,7 @@ private theorem evalHom_logShiftRatio {j : ι} (n : ι →₀ ℕ) {ζ : Kˣ} (h
           (show 1 < (r.toPNat' : ℕ) by omega)
       have hk1 := ih k hlt (ζ := ζ ^ (r.toPNat' : ℕ)) hfin.pow
         (by rw [hr']; exact mt orderOf_dvd_of_pow_eq_one hmr) (by rwa [← pow_mul])
-      rw [coeff_adamsExpand_nsmul, evalHom_powHom, ← logShiftRatio, hk1, smul_zero]
+      rw [coeff_adamsExpand_nsmul, eval₂_powHom, ← logShiftRatio, hk1, smul_zero]
     · push Not at hk
       rw [coeff_adamsExpand_eq_zero _ hk, map_zero, smul_zero]
 
@@ -223,10 +203,11 @@ private theorem exists_logShiftRatio_eq {j : ι} {n : ι →₀ ℕ} (hn : n j �
     rw [← hζu] at hζ
     refine ⟨ζ, hζ, ?_⟩
     have hζ' := IsPrimitiveRoot.coe_units_iff.1 hζ
-    have hz := evalHom_logShiftRatio hA (j := j) n
+    have hz := eval₂_logShiftRatio hA (j := j) n
       (isOfFinOrder_iff_pow_eq_one.2 ⟨m, hm0, hζ'.pow_eq_one⟩) (hζ'.ne_one (by omega))
       ((hζ'.pow_eq_one_iff_dvd _).2 (Nat.dvd_of_mem_divisors hm))
-    rw [logShiftRatio, ← hp, evalHom_eval₂] at hz
+    rw [logShiftRatio, ← hp, LaurentPolynomial.hom_eval₂, units_map_eval₂_genericUnit,
+      RingHom.eq_intCast' (RingHom.comp _ _)] at hz
     rw [Polynomial.aeval_def, algebraMap_int_eq, ← LaurentPolynomial.eval₂_toLaurent, hf,
       map_mul, hz, zero_mul]
   obtain ⟨g, rfl⟩ := hdvd
@@ -290,13 +271,16 @@ theorem isPlethysticAdmissible_formalNahmSeries (hA : A.IsSymm)
   refine hu.mul_left_cancel ?_
   rw [geom_sum_mul_plethysticCoeff_formalNahmSeries hA hψ hq]
   -- The plethystic logarithm of `R_{e_j}(t, q)` is the value of the generic one at `q`.
-  have hφ (r : ℕ+) (x : ℚ[T;T⁻¹]) : evalHom q (powHom r x) = ψ r (evalHom q x) := by
-    rw [evalHom_powHom, map_evalHom, show Units.map (ψ r : R →* R) q = q ^ (r : ℕ) from
-      Units.ext (hψ r)]
-  have h := congrArg (evalHom q) hp
-  rw [evalHom_eval₂, map_mul, LaurentPolynomial.eval₂_toLaurent, logShiftRatio, ← coeff_map,
-    map_plethysticLog hφ (constantCoeff_nahmShiftRatio hA _ _), map_nahmShiftRatio,
-    units_map_evalHom] at h
+  have hφ (r : ℕ+) (x : ℚ[T;T⁻¹]) : LaurentPolynomial.eval₂ (algebraMap ℚ R) q (powHom r x) =
+      ψ r (LaurentPolynomial.eval₂ (algebraMap ℚ R) q x) := by
+    rw [eval₂_powHom, LaurentPolynomial.hom_eval₂,
+      Subsingleton.elim ((ψ r).comp (algebraMap ℚ R)) (algebraMap ℚ R),
+      show Units.map (ψ r : R →* R) q = q ^ (r : ℕ) from Units.ext (hψ r)]
+  have h := congrArg (LaurentPolynomial.eval₂ (algebraMap ℚ R) q) hp
+  rw [LaurentPolynomial.hom_eval₂, units_map_eval₂_genericUnit,
+    RingHom.eq_intCast' (RingHom.comp _ _), map_mul, LaurentPolynomial.eval₂_toLaurent,
+    logShiftRatio, ← coeff_map, map_plethysticLog hφ (constantCoeff_nahmShiftRatio hA _ _),
+    map_nahmShiftRatio, units_map_eval₂_genericUnit] at h
   simpa [Polynomial.eval₂_finsetSum] using h.symm
 
 /-- **Admissibility of the formal Nahm series over `ℚ(q)`**, where the positive integers act by the
