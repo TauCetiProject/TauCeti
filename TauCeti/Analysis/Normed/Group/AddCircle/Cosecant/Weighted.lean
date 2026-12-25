@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Convex.HermiteHadamard
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Bounds
 
 /-!
 # Weighted cosecant row bound
@@ -106,8 +107,7 @@ theorem sum_erase_div_sin_sq_le {ι : Type*} [DecidableEq ι] {s : Finset ι}
     have hreflect : cot (π - a) = -cot a := by
       simp only [← tan_inv_eq_cot, tan_pi_sub, inv_neg]
     rw [hreflect, sub_neg_eq_add]
-    have hcot : cot a ≤ a⁻¹ := by
-      simpa only [tan_inv_eq_cot] using inv_anti₀ ha (le_tan ha.le haπ)
+    have hcot : cot a ≤ a⁻¹ := (cot_lt_inv ha (by linarith [pi_pos])).le
     calc
       _ ≤ a⁻¹ + a⁻¹ := add_le_add hcot hcot
       _ = _ := by dsimp only [a]; ring
