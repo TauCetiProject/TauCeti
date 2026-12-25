@@ -200,10 +200,11 @@ noncomputable abbrev rightModule : Module ℍ[R,a,b,c]ᵐᵒᵖ X :=
   Module.compHom X (rightAction L hL)
 
 /-- The scalar action of `TauCeti.QuaternionAlgebra.rightModule L hL` is the right action. -/
+@[simp]
 theorem rightModule_smul (y : ℍ[R,a,b,c]ᵐᵒᵖ) (x : X) :
     letI := rightModule L hL
     y • x = rightAction L hL y x :=
-  rfl
+  (rfl)
 
 /-! ### The skew-Hermitian form -/
 
@@ -306,9 +307,8 @@ omit [Invertible c] in
 theorem rightAction_normMulEquiv (hzL : ∀ x, L' x = star (z : E) • L x)
     (y : ℍ[R,a,b,(z : E).norm * c]) (x : X) :
     rightAction L hL (op (normMulEquiv a b c z y)) x = rightAction L' hL' (op y) x := by
-  rw [eq_ofQuadraticAlgebra_add_j_mul _ y, map_add, map_mul, normMulEquiv_ofQuadraticAlgebra,
-    normMulEquiv_ofQuadraticAlgebra, normMulEquiv_apply_j_eq_ofQuadraticAlgebra_mul,
-    ofQuadraticAlgebra_mul_j, mul_assoc, ← map_mul, rightAction_op_ofQuadraticAlgebra_add_j_mul,
+  rw [eq_ofQuadraticAlgebra_add_j_mul _ y, map_add, normMulEquiv_ofQuadraticAlgebra,
+    normMulEquiv_j_mul_ofQuadraticAlgebra, rightAction_op_ofQuadraticAlgebra_add_j_mul,
     rightAction_op_ofQuadraticAlgebra_add_j_mul, hzL, smul_smul, mul_comm (star _)]
 
 /-- **Rescaling the operator, for the form**: if `L' = σ(z) L` for a unit `z ∈ E`, then
@@ -322,12 +322,14 @@ theorem normMulEquiv_skewHermitianForm [Invertible ((z : E).norm * c)]
       skewHermitianForm c L s x y := by
   have hinv : ⅟((z : E).norm * c) * (z : E).norm = ⅟c :=
     (invOf_eq_left_inv (by rw [mul_assoc, invOf_mul_self])).symm
-  rw [skewHermitianForm_apply, skewHermitianForm_apply, map_sub, map_mul,
-    normMulEquiv_ofQuadraticAlgebra, normMulEquiv_ofQuadraticAlgebra,
-    normMulEquiv_apply_j_eq_ofQuadraticAlgebra_mul, ofQuadraticAlgebra_mul_j, mul_assoc, ← map_mul,
-    hzL, LinearMap.map_smulₛₗ₂, starRingEnd_apply, star_star, smul_eq_mul, mul_smul_comm,
-    ← mul_assoc, mul_comm (star _), ← QuadraticAlgebra.algebraMap_norm_eq_mul_star,
-    ← Algebra.smul_def, smul_smul, hinv]
+  -- The scalar factors: `σ(z) (N(z) c)⁻¹ z = c⁻¹`, since `z σ(z) = N(z)`.
+  have key (t : E) : star (z : E) * ⅟((z : E).norm * c) • ((z : E) * t) = ⅟c • t := by
+    rw [← hinv, Algebra.smul_def, Algebra.smul_def, map_mul,
+      QuadraticAlgebra.algebraMap_norm_eq_mul_star]
+    ring
+  rw [skewHermitianForm_apply, skewHermitianForm_apply, map_sub, normMulEquiv_ofQuadraticAlgebra,
+    normMulEquiv_j_mul_ofQuadraticAlgebra, hzL, LinearMap.map_smulₛₗ₂, starRingEnd_apply,
+    star_star, smul_eq_mul, key]
 
 end Rescale
 

@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.RankNullity
 
 import Mathlib.LinearAlgebra.Dimension.DivisionRing
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
-import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.LinearMap.Proportional
 
 /-!
 # Semilinear maps sending every vector to a multiple of itself
@@ -17,9 +17,10 @@ import Mathlib.Tactic.LinearCombination
 Mathlib's `LinearMap.exists_eq_smul_id_of_forall_notLinearIndependent` says that a linear
 endomorphism `f` for which `v` and `f v` are linearly dependent for every `v` is a homothety. For
 a map that is semilinear along a ring endomorphism `σ` of a field `K` other than the identity, the
-same hypothesis forces `f = 0` once the dimension is at least two: if `f x = t x` and `f y = t y`
-for independent `x` and `y`, then `f (e x + y) = σ(e) t x + t y` is a multiple of `e x + y` only
-when `σ(e) t = t e`, and some `e` has `σ(e) ≠ e`.
+same hypothesis forces `f = 0` once the dimension is at least two. By
+`LinearMap.exists_smul_eq_of_forall_exists_smul` (module
+`TauCeti.LinearAlgebra.LinearMap.Proportional`), one scalar `t` gives `f v = t v` for every `v`.
+Then `f (e x) = σ(e) t x` equals `t e x` only when `σ(e) t = t e`, and some `e` has `σ(e) ≠ e`.
 
 Equivalently, a nonzero such map has a vector `v` with `v` and `f v` linearly independent. This is
 how a conjugate-linear operator `L` with `L ∘ L` a nonzero scalar produces free submodules over the
@@ -57,26 +58,24 @@ theorem eq_zero_of_forall_notLinearIndependent (hσ : σ ≠ RingHom.id K)
       push Not at this
       obtain ⟨t, ht⟩ := this
       exact ⟨t, ht.symm⟩
+  -- One scalar `t` works for every vector (`LinearMap.exists_smul_eq_of_forall_exists_smul`).
+  obtain ⟨t, ht⟩ := exists_smul_eq_of_forall_exists_smul hV (f := LinearMap.id) (g := f)
+    Function.injective_id key
+  simp only [LinearMap.id_apply] at ht
   obtain ⟨e, he⟩ : ∃ e, σ e ≠ e := by
     by_contra! h'
     exact hσ (RingHom.ext h')
-  ext x
-  by_cases hx : x = 0
-  · simp [hx]
-  obtain ⟨y, hxy⟩ := exists_linearIndependent_pair_of_one_lt_rank hV hx
-  rw [LinearIndependent.pair_iff] at hxy
-  obtain ⟨l, hl⟩ := key x
-  obtain ⟨m, hm⟩ := key y
-  obtain ⟨n, hn⟩ := key (x + y)
-  obtain ⟨r, hr⟩ := key (e • x + y)
-  rw [map_add, hl, hm] at hn
-  rw [map_add, map_smulₛₗ, hl, hm] at hr
-  -- Comparing coefficients in `f (x + y)` and `f (e x + y)` gives `l = m = r` and `σ(e) l = r e`.
-  obtain ⟨h₁, h₂⟩ := hxy (l - n) (m - n) (by linear_combination (norm := module) hn)
-  obtain ⟨h₃, h₄⟩ := hxy (σ e * l - r * e) (m - r) (by linear_combination (norm := module) hr)
-  have hl0 : l * (σ e - e) = 0 := by linear_combination h₃ - e * h₄ + e * h₂ - e * h₁
-  rw [mul_eq_zero, sub_eq_zero] at hl0
-  rw [hl, hl0.resolve_right he, zero_smul, LinearMap.zero_apply]
+  have : Nontrivial V := rank_pos_iff_nontrivial.1 (zero_lt_one.trans hV)
+  obtain ⟨x, hx⟩ := exists_ne (0 : V)
+  -- Comparing `f (e x) = σ(e) t x` with `f (e x) = t e x` gives `t (σ(e) - e) = 0`.
+  have h₀ : (t * (σ e - e)) • x = 0 := by
+    have := ht (e • x)
+    rw [map_smulₛₗ, ht x, smul_smul, smul_smul] at this
+    rw [mul_sub, sub_smul, mul_comm, this, sub_self]
+  have ht0 : t = 0 := by
+    simpa [smul_eq_zero, hx, sub_eq_zero, he] using h₀
+  ext v
+  simp [ht, ht0]
 
 /-- A nonzero map that is semilinear along a ring endomorphism `σ ≠ id` of a field, on a space of
 dimension at least two, has a vector `v` with `v` and `f v` linearly independent. -/

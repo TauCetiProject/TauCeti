@@ -36,8 +36,10 @@ conjugations, carries the norm of `E` to the reduced norm of `B`, and satisfies 
 * `TauCeti.QuaternionAlgebra.ofQuadraticAlgebra_mul_comm_of_star_eq`: an element of `E` fixed by
   `σ` is central in `B`.
 * `TauCeti.QuaternionAlgebra.normMulEquiv_ofQuadraticAlgebra`,
-  `TauCeti.QuaternionAlgebra.normMulEquiv_apply_j_eq_ofQuadraticAlgebra_mul`: the norm-rescaling
-  equivalence `ℍ[R,a,b,N(z) c] ≃ₐ[R] ℍ[R,a,b,c]` is the identity on `E` and sends `j` to `z j`.
+  `TauCeti.QuaternionAlgebra.normMulEquiv_apply_j_eq_ofQuadraticAlgebra_mul`,
+  `TauCeti.QuaternionAlgebra.normMulEquiv_j_mul_ofQuadraticAlgebra`: the norm-rescaling
+  equivalence `ℍ[R,a,b,N(z) c] ≃ₐ[R] ℍ[R,a,b,c]` is the identity on `E`, sends `j` to `z j` and
+  `j w` to `j σ(z) w`.
 
 ## References
 
@@ -201,6 +203,15 @@ theorem normMulEquiv_apply_j_eq_ofQuadraticAlgebra_mul (z : (QuadraticAlgebra R 
       ofQuadraticAlgebra c (z : QuadraticAlgebra R a b) * ⟨0, 0, 1, 0⟩ := by
   rw [normMulEquiv_apply_j]
   ext <;> simp [ofQuadraticAlgebra_apply]
+
+/-- The norm-rescaling equivalence `ℍ[R,a,b,N(z) c] ≃ₐ[R] ℍ[R,a,b,c]` sends `j w` to `j σ(z) w`,
+for `z` and `w` in the quadratic subalgebra. -/
+theorem normMulEquiv_j_mul_ofQuadraticAlgebra (z : (QuadraticAlgebra R a b)ˣ)
+    (w : QuadraticAlgebra R a b) :
+    normMulEquiv a b c z (⟨0, 0, 1, 0⟩ * ofQuadraticAlgebra _ w) =
+      ⟨0, 0, 1, 0⟩ * ofQuadraticAlgebra c (star (z : QuadraticAlgebra R a b) * w) := by
+  rw [map_mul, normMulEquiv_ofQuadraticAlgebra, normMulEquiv_apply_j_eq_ofQuadraticAlgebra_mul,
+    ofQuadraticAlgebra_mul_j, mul_assoc, ← map_mul]
 
 end QuaternionAlgebra
 
