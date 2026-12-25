@@ -8,7 +8,8 @@ module
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 public import TauCeti.Probability.BrownianMotion.Vector.Basic
 import TauCeti.Algebra.BigOperators.Field
-import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.BigOperators.Finset.BlockSum
+import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.BrownianMotion.Enlargement
 import TauCeti.Probability.BrownianMotion.Integral.Ito.BrownianIntegrand
@@ -61,8 +62,11 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} 
 
 private theorem sum_range_mul_mod_add (M N : ℕ) (a b : ℝ) :
     ∑ i ∈ range (M * N), (a * (i % M : ℕ) + b) = N * (a * (M * (M - 1) / 2) + M * b) := by
-  rw [sum_range_mul_mod M N fun k ↦ a * (k : ℝ) + b, sum_add_distrib, ← mul_sum,
-    sum_range_natCast, sum_const, card_range, nsmul_eq_mul, nsmul_eq_mul]
+  have hper : Function.Periodic (fun i ↦ a * (i % M : ℕ) + b) M := fun i ↦ by simp
+  have hsum := sum_range_mul_eq_nsmul_of_periodic hper 0 N
+  simp only [zero_add] at hsum
+  rw [hsum, sum_congr rfl fun k hk ↦ by rw [Nat.mod_eq_of_lt (mem_range.1 hk)], sum_add_distrib,
+    ← mul_sum, sum_range_natCast, sum_const, card_range, nsmul_eq_mul, nsmul_eq_mul]
 
 private theorem natCast_mul_mul_div {M : ℕ} (hM : 0 < M) (n : ℕ) (h : ℝ≥0) :
     ((M * n : ℕ) : ℝ≥0) * (h / M) = n * h := by
