@@ -41,8 +41,8 @@ iteration `m ↦ tanh (β m)`.
   (`TauCeti.CurieWeiss.lt_tanh_mul`) and below it on `(m*(β), ∞)`
   (`TauCeti.CurieWeiss.tanh_mul_lt`). Hence for `β ≥ -1` its iterates from every positive
   starting point converge to `m*(β)` (`TauCeti.CurieWeiss.tendsto_iterate_tanh_mul`), and those
-  from every negative one to `-m*(β)`; for `β ≥ 0` the convergence is monotone. For every real
-  `β` and every starting point `x ≠ 0` the absolute values of the iterates converge to `m*(|β|)`
+  from every negative one to `-m*(β)`. For every real `β` and every starting point `x ≠ 0` the
+  absolute values of the iterates converge to `m*(|β|)`
   (`TauCeti.CurieWeiss.tendsto_abs_iterate_tanh_mul`), and for `β < -1` the iterates do not
   converge (`TauCeti.CurieWeiss.not_tendsto_iterate_tanh_mul`). The same map is the update of
   the modern Hopfield network at inverse temperature `β` storing the two patterns `1` and `-1`
@@ -385,7 +385,7 @@ private theorem tanh_mul_le {m : ℝ} (hm : spontaneousMagnetization β ≤ m) :
   exact (tanh_mul_lt h).le
 
 /-- For `β ≥ 0`, the iterates of `m ↦ tanh (β m)` from every positive starting point converge
-to `m*(β)`, increasing to it from below and decreasing to it from above. -/
+to `m*(β)`. -/
 private theorem tendsto_iterate_tanh_mul_of_nonneg (hβ : 0 ≤ β) {x : ℝ} (hx : 0 < x) :
     Tendsto (fun n ↦ (fun m ↦ tanh (β * m))^[n] x) atTop (𝓝 (spontaneousMagnetization β)) := by
   have hmono : Monotone fun m ↦ tanh (β * m) :=
@@ -421,8 +421,7 @@ theorem tendsto_abs_iterate_tanh_mul (β : ℝ) {x : ℝ} (hx : x ≠ 0) :
 
 /-- **Convergence of the mean-field iteration.** For `β ≥ -1`, the iterates of
 `m ↦ tanh (β m)` from every positive starting point converge to the spontaneous magnetisation
-`m*(β)`. For `β ≥ 0` they increase to it from below and decrease to it from above; for
-`-1 ≤ β < 0` they tend to `m*(β) = 0`. -/
+`m*(β)`. For `-1 ≤ β < 0` this limit is `m*(β) = 0`. -/
 theorem tendsto_iterate_tanh_mul (hβ : -1 ≤ β) {x : ℝ} (hx : 0 < x) :
     Tendsto (fun n ↦ (fun m ↦ tanh (β * m))^[n] x) atTop (𝓝 (spontaneousMagnetization β)) := by
   rcases le_or_gt 0 β with hβ₀ | hβ₀
