@@ -25,11 +25,11 @@ metric, orientability, connectedness, a nonempty base, or positive rank.
 This is the finite-dimensional perturbation space for generic differentiable sections.
 
 Finitely many `C^n` sections `t j` of any vector bundle `W` define the `C^n` bundle map
-`(x, c) ↦ ∑ j, c j • t j x` from the trivial bundle with fibre `ℝᵐ` to `W`
-(`TauCeti.contMDiff_hom_sum_smulRight`). For a spanning family, it is surjective on every fibre,
-and over a σ-compact base it has a `C^k` right inverse: a family spanning a finite-rank `C^k` bundle
-admits `C^k` coefficient maps `d` with `∑ j, d x v j • t j x = v`
-(`TauCeti.exists_contMDiff_coeff_of_span`).
+`(x, c) ↦ ∑ j, c j • t j x` from a trivial bundle to `W`
+(`TauCeti.contMDiff_hom_sum_smulRight`, in `TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic`).
+This file adds its right inverse: for a spanning family it is surjective on every fibre, and over
+a σ-compact base a family spanning a finite-rank `C^k` real bundle admits `C^k` coefficient maps
+`d` with `∑ j, d x v j • t j x = v` (`TauCeti.exists_contMDiff_coeff_of_span`).
 
 ## References
 
