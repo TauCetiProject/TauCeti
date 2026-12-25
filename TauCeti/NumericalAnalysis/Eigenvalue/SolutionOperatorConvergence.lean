@@ -47,9 +47,10 @@ The argument runs as follows.
 * `TauCeti.CompactFormPair.norm_solutionMap_sub_le_sqrt`: `‖S₀ - S‖ ≤ √(‖j ∘ S₀ - j ∘ S‖ / α)`, and
   hence `TauCeti.CompactFormPair.tendsto_solutionMap_of_tendsto_norm`: if `‖T - Tᵢ‖ → 0`, then
   `Sᵢ → S₀` in operator norm.
-* `TauCeti.CompactFormPair.tendsto_solutionMap_smul_inclusion_of_mem_formEigenspace`: if the
-  Galerkin approximations `Sᵢ (λ j e)` of an eigenvector `e` of eigenvalue `λ` converge to `e` in
-  `H`, then they converge to `e` in `V`. This needs no coercivity of `a`.
+* `TauCeti.CompactFormPair.tendsto_solutionMap_apply_of_forall_form_eq_inner`: if the Galerkin
+  approximations `Sᵢ f` of a solution `u` of `a(u, v) = ⟪f, j v⟫` converge to `u` in `H`, then they
+  converge to `u` in `V`. This needs no coercivity of `a`. The case of an eigenvector `u` is
+  `TauCeti.CompactFormPair.tendsto_solutionMap_smul_inclusion_of_mem_formEigenspace`.
 * `TauCeti.CompactFormPair.eventually_eq_top_of_finiteDimensional`: if `H` is finite dimensional and
   `‖T - Tᵢ‖ → 0`, then `Lᵢ = V` eventually.
 
@@ -86,27 +87,43 @@ theorem norm_solutionMap_sub_le_infDist (P : CompactFormPair ℝ V H) {α : ℝ}
     (fun v w ↦ (P.hermitian v w).trans (star_trivial _)) (uh := ⟨S f, h.apply_mem f⟩)
     fun w ↦ P.form_solutionMap_sub_eq_zero h₀ h f w.property
 
-/-- For a coercive pair, if the solution operators converge at `f`, `j (Sᵢ f) → j (S₀ f)` in
-`H`, then the solution maps converge at `f` in `V`: `Sᵢ f → S₀ f`. -/
-theorem tendsto_apply_of_tendsto_inclusion_apply (P : CompactFormPair ℝ V H) {α : ℝ}
-    (hα : 0 < α) (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u) {ι : Type*} {l : Filter ι}
-    {L : ι → Submodule ℝ V} {S₀ : H →L[ℝ] V} {S : ι → H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀)
-    (hS : ∀ i, P.IsSolutionMap (L i) (S i)) {f : H}
+/-- **Convergence in `H` of Galerkin approximations implies convergence in `V`.** Let `u` solve the
+source problem `a(u, v) = ⟪f, j v⟫` for every `v`, and let `Sᵢ` be solution maps on subspaces `Lᵢ`.
+If the Galerkin approximations `Sᵢ f` of `u` converge to `u` in `H`, then they converge to `u` in
+`V`. Only the shifted coercivity of a compact form pair is used. -/
+theorem tendsto_solutionMap_apply_of_forall_form_eq_inner (P : CompactFormPair ℝ V H)
+    {ι : Type*} {l : Filter ι} {L : ι → Submodule ℝ V} {S : ι → H →L[ℝ] V}
+    (hS : ∀ i, P.IsSolutionMap (L i) (S i)) {f : H} {u : V}
+    (hu : ∀ v, P.form u v = ⟪f, P.inclusion v⟫_ℝ)
+    (hf : Tendsto (fun i ↦ P.inclusion (S i f)) l (𝓝 (P.inclusion u))) :
+    Tendsto (fun i ↦ S i f) l (𝓝 u) := by
+  obtain ⟨c, hc, ω, hω⟩ := P.exists_mul_norm_sq_le_energy_add
+  -- For `x = Sᵢ f`, the equations of `x` and `u` give `a(x - u, x - u) = ⟪f, j (u - x)⟫`.
+  have henergy (i : ι) : P.energy (S i f - u) = ⟪f, P.inclusion u - P.inclusion (S i f)⟫_ℝ := by
+    have hx := (hS i).form_apply f ((hS i).apply_mem f)
+    have hxu := P.hermitian (S i f) u
+    rw [star_trivial, hu] at hxu
+    simp only [energy_def, RCLike.re_to_real, map_sub, sub_apply, inner_sub_right, hu, hx, hxu]
+    ring
+  have hsub := hf.const_sub (P.inclusion u)
+  rw [sub_self] at hsub
+  have hlim := ((tendsto_const_nhds (x := f)).inner hsub).add
+    ((hsub.norm.pow 2).const_mul ω) |>.div_const c
+  rw [show (⟪f, 0⟫_ℝ + ω * ‖(0 : H)‖ ^ 2) / c = 0 by simp] at hlim
+  refine tendsto_of_dist_pow_le_of_tendsto_zero (n := 2) (.of_forall fun i ↦ ?_) hlim
+  have h := hω (S i f - u)
+  rw [henergy, map_sub, norm_sub_rev (P.inclusion _)] at h
+  rwa [dist_eq_norm, le_div_iff₀' hc]
+
+/-- If the solution operators converge at `f`, `j (Sᵢ f) → j (S₀ f)` in `H`, then the solution
+maps converge at `f` in `V`: `Sᵢ f → S₀ f`. No coercivity of `a` is needed. -/
+theorem tendsto_apply_of_tendsto_inclusion_apply (P : CompactFormPair ℝ V H)
+    {ι : Type*} {l : Filter ι} {L : ι → Submodule ℝ V} {S₀ : H →L[ℝ] V} {S : ι → H →L[ℝ] V}
+    (h₀ : P.IsSolutionMap ⊤ S₀) (hS : ∀ i, P.IsSolutionMap (L i) (S i)) {f : H}
     (hf : Tendsto (fun i ↦ P.inclusion (S i f)) l (𝓝 (P.inclusion (S₀ f)))) :
-    Tendsto (fun i ↦ S i f) l (𝓝 (S₀ f)) := by
-  have hj : Tendsto (fun i ↦ ‖P.inclusion (S₀ f - S i f)‖) l (𝓝 0) := by
-    simpa [norm_sub_rev] using tendsto_iff_norm_sub_tendsto_zero.mp hf
-  -- `α ‖S₀ f - Sᵢ f‖² ≤ a(S₀ f - Sᵢ f, S₀ f - Sᵢ f) = ⟪f, j (S₀ f - Sᵢ f)⟫`.
-  have hsq : Tendsto (fun i ↦ ‖S₀ f - S i f‖ ^ 2) l (𝓝 0) := by
-    refine squeeze_zero (g := fun i ↦ ‖f‖ / α * ‖P.inclusion (S₀ f - S i f)‖)
-      (fun _ ↦ by positivity) (fun i ↦ ?_) (by simpa using hj.const_mul (‖f‖ / α))
-    have hle := (hcoer (S₀ f - S i f)).trans_eq (P.energy_solutionMap_sub_eq_inner h₀ (hS i) f)
-    rw [div_mul_eq_mul_div, le_div_iff₀ hα]
-    linarith [real_inner_le_norm f (P.inclusion (S₀ f - S i f))]
-  have hnorm : Tendsto (fun i ↦ ‖S₀ f - S i f‖) l (𝓝 0) := by
-    simpa [Function.comp_def, Real.sqrt_sq_eq_abs] using (Real.continuous_sqrt.tendsto 0).comp hsq
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  simpa [norm_sub_rev] using hnorm
+    Tendsto (fun i ↦ S i f) l (𝓝 (S₀ f)) :=
+  P.tendsto_solutionMap_apply_of_forall_form_eq_inner hS
+    (fun _ ↦ h₀.form_apply f Submodule.mem_top) hf
 
 /-- For a coercive pair, the solution maps are controlled by the solution operators:
 `‖S₀ - S‖ ≤ √(‖j ∘ S₀ - j ∘ S‖ / α)`. -/
@@ -143,34 +160,17 @@ theorem tendsto_solutionMap_of_tendsto_norm (P : CompactFormPair ℝ V H) {α : 
 /-- **The Galerkin approximations of an eigenvector converge to it.** Let `e` be a variational
 eigenvector of eigenvalue `λ`, and let `Sᵢ` be solution maps on subspaces `Lᵢ`. If the Galerkin
 approximations `Sᵢ (λ j e) ∈ Lᵢ` of `e` converge to `e` in `H`, then they converge to `e` in `V`.
-Only the shifted coercivity of a compact form pair is used; when the solution operators converge in
-norm and the form is coercive, the hypothesis holds because `S₀ (λ j e) = e`
+This is `TauCeti.CompactFormPair.tendsto_solutionMap_apply_of_forall_form_eq_inner` for the source
+`λ j e`. When the solution operators converge in norm and the form is coercive, the hypothesis holds
+because `S₀ (λ j e) = e`
 (`TauCeti.CompactFormPair.IsSolutionMap.apply_smul_inclusion_of_mem_formEigenspace`). -/
 theorem tendsto_solutionMap_smul_inclusion_of_mem_formEigenspace (P : CompactFormPair ℝ V H)
     {ι : Type*} {l : Filter ι} {L : ι → Submodule ℝ V} {S : ι → H →L[ℝ] V}
     (hS : ∀ i, P.IsSolutionMap (L i) (S i)) {lam : ℝ} {e : V} (he : e ∈ P.formEigenspace lam)
     (hconv : Tendsto (fun i ↦ P.inclusion (S i (lam • P.inclusion e))) l (𝓝 (P.inclusion e))) :
-    Tendsto (fun i ↦ S i (lam • P.inclusion e)) l (𝓝 e) := by
-  obtain ⟨c, hc, ω, hω⟩ := P.exists_mul_norm_sq_le_energy_add
-  -- For `x = Sᵢ (λ j e)`, the equations of `x` and `e` give `q(x - e) = λ ⟪j e, j (e - x)⟫`.
-  have henergy (i : ι) : P.energy (S i (lam • P.inclusion e) - e) =
-      lam * ⟪P.inclusion e, P.inclusion e - P.inclusion (S i (lam • P.inclusion e))⟫_ℝ := by
-    have hx := (hS i).form_apply (lam • P.inclusion e) ((hS i).apply_mem (lam • P.inclusion e))
-    have hex := mem_formEigenspace.1 he (S i (lam • P.inclusion e))
-    have hee := mem_formEigenspace.1 he e
-    have hxe := P.hermitian (S i (lam • P.inclusion e)) e
-    simp only [real_inner_smul_left, star_trivial, RCLike.ofReal_real_eq_id, id] at hx hex hee hxe
-    simp only [energy_def, RCLike.re_to_real, map_sub, sub_apply, inner_sub_right]
-    linarith
-  have hsub := hconv.const_sub (P.inclusion e)
-  rw [sub_self] at hsub
-  have hlim := (((tendsto_const_nhds (x := P.inclusion e)).inner hsub).const_mul lam).add
-    ((hsub.norm.pow 2).const_mul ω) |>.div_const c
-  rw [show (lam * ⟪P.inclusion e, 0⟫_ℝ + ω * ‖(0 : H)‖ ^ 2) / c = 0 by simp] at hlim
-  refine tendsto_of_dist_pow_le_of_tendsto_zero (n := 2) (.of_forall fun i ↦ ?_) hlim
-  have h := hω (S i (lam • P.inclusion e) - e)
-  rw [henergy, map_sub, norm_sub_rev (P.inclusion _)] at h
-  rwa [dist_eq_norm, le_div_iff₀' hc]
+    Tendsto (fun i ↦ S i (lam • P.inclusion e)) l (𝓝 e) :=
+  P.tendsto_solutionMap_apply_of_forall_form_eq_inner hS
+    (fun v ↦ by simpa [real_inner_smul_left] using mem_formEigenspace.1 he v) hconv
 
 /-- If `H` is finite dimensional, norm convergence of the solution operators forces `L i = V`
 eventually along `l`. No completeness of `V` and no coercivity is needed. -/
@@ -220,7 +220,7 @@ theorem tendsto_iff_forall_tendsto_inclusion_apply (P : CompactFormPair ℝ V H)
   have hA : ∀ i, ‖A i‖ ≤ 1 := fun i ↦ Submodule.starProjection_norm_le _
   have hAS : ∀ f, Tendsto (fun i ↦ A i (S₀ f)) l (𝓝 0) := fun f ↦ by
     have hconv := tendsto_iff_norm_sub_tendsto_zero.mp
-      (P.tendsto_apply_of_tendsto_inclusion_apply hα hcoer h₀ hS (hpt f))
+      (P.tendsto_apply_of_tendsto_inclusion_apply h₀ hS (hpt f))
     refine tendsto_zero_iff_norm_tendsto_zero.mpr <| squeeze_zero (fun _ ↦ norm_nonneg _)
       (fun i ↦ ?_) (by simpa [norm_sub_rev] using hconv)
     have hzero : A i (S i f) = 0 := Submodule.starProjection_orthogonal_apply_eq_zero
