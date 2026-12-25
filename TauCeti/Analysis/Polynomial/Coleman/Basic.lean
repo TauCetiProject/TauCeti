@@ -428,7 +428,7 @@ theorem norm_coeff_colemanDBounded_trunc_sub_le {F B : R⟦X⟧} {ρ : ℕ → �
     split_ifs
     · have hj : ¬j + 1 < L + 1 := by omega
       simpa [coeff_trunc, hj] using norm_coeff_succ_mul_pow_le_colemanMajorant (htail t) j
-    · simpa using colemanMajorant_nonneg _ (ρ t)
+    · simp
   exact Polynomial.norm_coeff_colemanDBounded_sub_le (by simp [coeff_trunc, hB₀]) hρ₀ hρ
     (fun j _ ↦ norm_coeff_trunc_le_prod hF b j) (fun j _ ↦ norm_coeff_trunc_le_prod hF b' j)
     (fun t j ↦ norm_coeff_trunc_succ_mul_pow_le_colemanMajorant (hB t) a j)
@@ -515,10 +515,10 @@ theorem dist_coeff_colemanDBounded_trunc_mul_le {F B : R⟦X⟧} {ρ : ℕ → �
       rw [← hpow]
       exact mul_le_mul_of_nonneg_left
         (le_mul_of_one_le_left (pow_nonneg (hcρ t) _) (one_le_pow₀ hc)) (norm_nonneg _)
-    · simpa using colemanMajorant_nonneg B (c ^ 2 * ρ t)
+    · simp
   · rw [Polynomial.coeff_sub, coeff_trunc, coeff_trunc]
     split_ifs with h' h
-    · simpa using colemanMajorant_nonneg B (c ^ 2 * ρ t)
+    · simp
     · rw [sub_zero, mul_assoc]
       refine le_trans ?_ (norm_coeff_succ_mul_pow_le_colemanMajorant (hB t) j)
       rw [← hpow]
@@ -526,7 +526,7 @@ theorem dist_coeff_colemanDBounded_trunc_mul_le {F B : R⟦X⟧} {ρ : ℕ → �
         (pow_le_pow_right₀ hc ((min_le_left a b).trans (not_lt.1 h))) (pow_nonneg (hcρ t) _))
         (norm_nonneg _)
     · omega
-    · simpa using colemanMajorant_nonneg B (c ^ 2 * ρ t)
+    · simp
 
 /-- Let `ρ` be a nonnegative antitone sequence dominating the convolution of the coefficient norms
 of `F` and `G`, let `c ≥ 1`, and let `B` be restricted at every radius `c ρ i` with `B(0) = 0`.
@@ -565,7 +565,7 @@ theorem dist_coeff_colemanDBounded_trunc_mul_trunc_le {F G B : R⟦X⟧} {ρ : �
     (fun i j hij ↦ mul_le_mul_of_nonneg_left (hρ hij) hc₀) (one_le_pow₀ hc)
     (fun j _ ↦ ?_) (fun j _ ↦ ?_)
     (fun t j ↦ norm_coeff_trunc_succ_mul_pow_le_colemanMajorant (hB t) a j)
-    (fun t j ↦ by simpa using colemanMajorant_nonneg B (c * ρ t)) k
+    (fun t j ↦ by simp) k
   · rw [hprod]
     exact (hP j).trans (le_mul_of_one_le_left (prod_nonneg fun i _ ↦ hρ₀ i) (one_le_pow₀ hc))
   · rw [Polynomial.coeff_sub]
