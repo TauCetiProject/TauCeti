@@ -288,14 +288,14 @@ group of signed monomials has order four, and each of its irreducible representa
 one-dimensional: those in which `ε` acts by `1` are sign characters, and those in which it acts by
 `-1` are spinor representations of dimension `2 ^ 0`. -/
 theorem monomialGroup_finrank_eq_one_of_finrank_eq_one {F : Type*} [Field F] [IsSepClosed F]
-    [Invertible (2 : F)] {V : Type*} [AddCommGroup V] [Module F V]
+    [NeZero (2 : F)] {V : Type*} [AddCommGroup V] [Module F V]
     {Q : QuadraticForm F V} {I : Type*} {b : Basis I F V} (hQ : ∀ i, Q (b i) = 1 ∨ Q (b i) = -1)
     (hV : finrank F V = 1) {W : Type*} [AddCommGroup W] [Module F W]
     (ρ : Representation F (monomialGroup Q b) W) [ρ.IsIrreducible] :
     finrank F W = 1 := by
-  have : FiniteDimensional F V := Module.finite_of_finrank_pos (by omega)
-  have : Subsingleton I :=
-    (Nat.card_eq_one_iff_unique.1 ((finrank_eq_nat_card_basis b).symm.trans hV)).1
+  have : Invertible (2 : F) := invertibleOfNonzero (NeZero.ne (2 : F))
+  have : FiniteDimensional F V := .of_finrank_eq_succ hV
+  have : Unique I := (b.nonempty_unique_index_of_finrank_eq_one hV).some
   have hb : (QuadraticMap.associated Q).IsOrthoᵢ b := Subsingleton.pairwise
   rcases monomialGroup_apply_monomialGroupEpsilon_eq_one_or_eq_neg_one b ρ with hρ | hρ
   · exact monomialGroup_finrank_eq_one_of_apply_monomialGroupEpsilon_eq_one hb hQ ρ hρ

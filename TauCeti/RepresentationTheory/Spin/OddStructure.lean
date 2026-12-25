@@ -178,7 +178,7 @@ single copy. Both sides have dimension `2 ^ l · 2 ^ l` — the even subalgebra 
 theorem nonempty_algEquiv_even_matrix_of_finrank_eq_two_mul_add_one {l : ℕ}
     (hQ : Q.Nondegenerate) (hV : finrank F V = 2 * l + 1) :
     Nonempty (↥(even Q) ≃ₐ[F] Matrix (Fin (2 ^ l)) (Fin (2 ^ l)) F) := by
-  have : FiniteDimensional F V := Module.finite_of_finrank_pos (by omega)
+  have : FiniteDimensional F V := .of_finrank_eq_succ hV
   have _ : Invertible (2 : F) := invertibleOfNonzero (NeZero.ne (2 : F))
   have _ : Nonempty (Fin (2 ^ l)) := ⟨⟨0, Nat.two_pow_pos l⟩⟩
   have _ : Nontrivial V := Module.nontrivial_of_finrank_pos (R := F) (by rw [hV]; omega)
