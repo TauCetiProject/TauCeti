@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.Analysis.Calculus.Deriv.Pow
-import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 
 /-!
@@ -48,7 +47,7 @@ theorem ContDiffAt.iteratedDeriv_two_comp_sq_zero {q : 𝕜 → E} (hq : ContDif
     have hd : deriv (fun w : 𝕜 => w ^ 2) = fun w : 𝕜 => 2 * w := by
       funext w
       simp
-    rw [iteratedDeriv_two, hd]
+    rw [iteratedDeriv_succ, iteratedDeriv_one, hd]
     simp
   simpa only [Function.comp_def, hderiv_sq, hsecond_sq, zero_pow two_ne_zero, zero_smul,
     zero_add] using hcomp

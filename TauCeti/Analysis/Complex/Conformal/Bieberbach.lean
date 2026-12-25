@@ -32,13 +32,11 @@ has `‖a₂‖ ≤ 2`). The scale- and translation-invariant form is the coeffi
 pre-Schwarzian and compact-subdisc growth estimates of
 `TauCeti.Analysis.Complex.Conformal.UnivalentGrowth`.
 
-The proof is the classical odd-symmetrization argument. Writing `f = w * q` with `q = dslope f 0`,
-the even function `q (z ^ 2)` has a holomorphic square root `s` on `𝔻`, normalized by `s 0 = 1`.
-Then `F z = z * s z` is odd and injective on `𝔻`, satisfies `F z ^ 2 = f (z ^ 2)` and `F' 0 = 1`,
-so `g ζ = 1 / F (1 / ζ)` is exterior univalent at infinity and the exterior area theorem bounds its
-coefficient of `ζ⁻¹` by `1`. A residue computation identifies this coefficient with
-`- iteratedDeriv 2 f 0 / 4`, giving the bound. Scaling and translating a general univalent `f`
-reduces the scale-invariant form to the normalized one.
+The theorem covers every holomorphic injective map on a disc, with no normalization at the centre:
+the general form follows from the normalized unit-disc case by an affine rescaling, so the bound
+is available for arbitrary centres, radii and normalizations. It is the analytic input for the
+pre-Schwarzian and compact-subdisc growth estimates of
+`TauCeti.Analysis.Complex.Conformal.UnivalentGrowth`.
 
 ## Main declarations
 

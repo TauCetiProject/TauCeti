@@ -21,31 +21,17 @@ import TauCeti.Analysis.Complex.BranchLogRoot
 # A coarse growth bound for univalent functions
 
 This file proves a coarse bound on `‖f'‖` on compact subdiscs of a disc `ball c R` for univalent
-holomorphic functions. For `ρ < R`, every injective holomorphic `f : ball c R → ℂ`
-satisfies
+holomorphic functions. For `ρ < R`, every injective holomorphic `f : ball c R → ℂ` satisfies
 `‖f' z‖ ≤ ‖f' c‖ * exp (t * ((4 + 2 t) / (1 - t²)))` on `closedBall c ρ`, where `t = ρ / R`
-`DifferentiableOn.norm_deriv_le_mul_exp_of_injOn`. Integrating this derivative bound along segments
-gives the compact-subset growth estimates
+(`DifferentiableOn.norm_deriv_le_mul_exp_of_injOn`). The compact-subset growth estimates
 `DifferentiableOn.norm_sub_le_mul_norm_deriv_of_injOn` and
-`TauCeti.exists_norm_sub_le_mul_norm_deriv_of_injOn`. These are coarse estimates compared with the
-classical distortion theorem and are translation-invariant: no normalization `f c = 0` is required.
-The unit disc is the case `c = 0`, `R = 1`. The derivative and growth bounds give compact-subdisc
-estimates for a family of univalent maps, the local-boundedness input to normality arguments
-(Montel's theorem), while the growth bound controls `‖f z - f c‖` in terms of the normalization
-`‖f' c‖` at the centre `c`.
+`TauCeti.exists_norm_sub_le_mul_norm_deriv_of_injOn` bound `‖f z - f c‖` in terms of the
+normalization `‖f' c‖` at the centre `c`. These are coarse estimates compared with the classical
+distortion theorem and are translation-invariant: no normalization `f c = 0` is required. The unit
+disc is the case `c = 0`, `R = 1`.
 
-The proof uses Bieberbach's second coefficient bound in its scale-invariant form
-(`TauCeti.mul_norm_iteratedDeriv_two_le_four_mul_norm_deriv_of_injOn`) to obtain the pre-Schwarzian
-estimate
-`‖(R² - (z - c) * conj (z - c)) * logDeriv (deriv f) z - 2 * conj (z - c)‖ ≤ 4 R` for any
-univalent `f` on `ball c R`. This is done by pulling `f` back to the unit disc
-(`DifferentiableOn.comp_affine_ball`, `Set.InjOn.comp_affine_ball`), precomposing with the disc
-automorphism sending `0` to `(z - c) / R` (`DifferentiableOn.comp_unitDiscMoebiusFormula`,
-`Set.InjOn.comp_unitDiscMoebiusFormula`), and applying the coefficient bound to the resulting map.
-A holomorphic logarithm of `f'` on `ball c R`, together with the mean value inequality on the
-convex closed disc `closedBall c ρ`, then bounds `‖f' z‖` by
-`‖f' c‖ * exp (t * ((4 + 2 t) / (1 - t²)))` on `closedBall c ρ`. The same mean value inequality
-bounds `‖f z - f c‖`, so no normalization of `f` is needed.
+The derivative and growth bounds give compact-subdisc estimates for a family of univalent maps,
+the local-boundedness input to normality arguments (Montel's theorem).
 
 ## Main declarations
 
@@ -79,6 +65,44 @@ open scoped ComplexConjugate Real Topology
 
 namespace TauCeti
 
+/-- For `z` in the unit disc, the disc automorphism `w ↦ (w + z) / (1 + conj z * w)` is analytic
+at `0`, with derivative `1 - z * conj z` at `0` and logarithmic derivative `-2 * conj z` at `0`. -/
+private lemma unitDiscMoebiusShift_analyticAt_deriv_logDeriv {z : ℂ}
+    (hz : z ∈ Metric.ball (0 : ℂ) 1) :
+    AnalyticAt ℂ (fun w : ℂ => (w + z) / (1 + conj z * w)) 0 ∧
+      deriv (fun w : ℂ => (w + z) / (1 + conj z * w)) 0 = 1 - z * conj z ∧
+      logDeriv (deriv (fun w : ℂ => (w + z) / (1 + conj z * w))) 0 = -2 * conj z := by
+  let K : ℂ := 1 - z * conj z
+  have hK_ne : K ≠ 0 := by
+    have h := one_sub_conj_mul_ne_zero_of_mem_ball hz hz
+    simpa [K, mul_comm] using h
+  have heq : (fun w : ℂ => (w + z) / (1 + conj z * w)) =
+      fun w : ℂ => (1 * w + z) / (conj z * w + 1) := by
+    funext w
+    simp [add_comm]
+  have hg_an : AnalyticAt ℂ (fun w : ℂ => (w + z) / (1 + conj z * w)) 0 := by
+    have hnum : AnalyticAt ℂ (fun w : ℂ => w + z) 0 := analyticAt_id.add analyticAt_const
+    have hden : AnalyticAt ℂ (fun w : ℂ => 1 + conj z * w) 0 :=
+      analyticAt_const.add (analyticAt_const.mul analyticAt_id)
+    exact hnum.div hden (by norm_num)
+  have hg_deriv : deriv (fun w : ℂ => (w + z) / (1 + conj z * w)) 0 = K := by
+    have h := hasDerivAt_mul_add_div_mul_add (k := (1 : ℂ)) (l := z) (m := conj z) (n := 1)
+      (z := 0) (by norm_num)
+    rw [heq, h.deriv]
+    simp [K]
+  have hg_second : deriv (deriv (fun w : ℂ => (w + z) / (1 + conj z * w))) 0 =
+      -2 * conj z * K := by
+    have h := hasDerivAt_deriv_mul_add_div_mul_add (k := (1 : ℂ)) (l := z) (m := conj z) (n := 1)
+      (z := 0) (by norm_num)
+    rw [← heq] at h
+    rw [h.deriv]
+    simp [K]
+  have hg_logDeriv : logDeriv (deriv (fun w : ℂ => (w + z) / (1 + conj z * w))) 0 =
+      -2 * conj z := by
+    rw [logDeriv_apply, hg_second, hg_deriv]
+    field_simp [hK_ne]
+  exact ⟨hg_an, hg_deriv, hg_logDeriv⟩
+
 /-- **Pre-Schwarzian estimate from Bieberbach's second coefficient bound on the unit disc.** For
 univalent holomorphic `F` on the unit disc and `z` in the disc,
 `‖(1 - z * conj z) * logDeriv (deriv F) z - 2 * conj z‖ ≤ 4`. -/
@@ -88,67 +112,41 @@ private lemma norm_one_sub_mul_conj_mul_logDeriv_deriv_sub_le_four_of_injOn_unit
     ∀ z ∈ Metric.ball (0 : ℂ) 1,
       ‖(1 - z * conj z) * logDeriv (deriv F) z - 2 * conj z‖ ≤ 4 := by
   intro z hz
-  have hball : IsOpen (Metric.ball (0 : ℂ) 1) := isOpen_ball
-  have hF_an : AnalyticOnNhd ℂ F (Metric.ball 0 1) := hF.analyticOnNhd hball
+  have hz_norm : ‖z‖ < 1 := by simpa [mem_ball_zero_iff] using hz
   let K : ℂ := 1 - z * conj z
-  have hK_ne : K ≠ 0 := by
-    have h := one_sub_conj_mul_ne_zero_of_mem_ball hz hz
-    simpa [K, mul_comm] using h
-  -- The composite `h = F ∘ M` is univalent, where `M w = (w + z) / (1 + conj z * w)`.
   let g : ℂ → ℂ := fun w => (w + z) / (1 + conj z * w)
   let h : ℂ → ℂ := F ∘ g
   have hg0 : g 0 = z := by simp [g]
+  have hna : ‖-z‖ < 1 := by simpa using hz_norm
+  have hg_diff : DifferentiableOn ℂ g (Metric.ball 0 1) := by
+    simpa [g, map_neg] using differentiableOn_unitDiscMoebiusFormula_of_norm_lt_one (a := -z) hna
+  have hg_maps : MapsTo g (Metric.ball 0 1) (Metric.ball 0 1) := by
+    simpa [g, map_neg] using mapsTo_ball_unitDiscMoebiusFormula_of_norm_lt_one (a := -z) hna
+  have hg_inj : Set.InjOn g (Metric.ball 0 1) := by
+    simpa [g, map_neg] using (leftInvOn_unitDiscMoebiusFormula_of_norm_lt_one (a := -z) hna).injOn
   have hh_diff : DifferentiableOn ℂ h (Metric.ball 0 1) := by
-    simpa [h, g, Function.comp_def] using hF.comp_unitDiscMoebiusFormula hz
+    simpa [h, Function.comp_def] using hF.comp hg_diff hg_maps
   have hh_inj : Set.InjOn h (Metric.ball 0 1) := by
-    simpa [h, g, Function.comp_def] using hinj.comp_unitDiscMoebiusFormula hz
-  have h0ball : (0 : ℂ) ∈ Metric.ball (0 : ℂ) 1 := mem_ball_self zero_lt_one
+    simpa [h, Function.comp_def] using hinj.comp hg_inj hg_maps
   have hh_deriv_ne : deriv h 0 ≠ 0 :=
-    deriv_ne_zero_of_injOn hh_diff hball hh_inj h0ball
+    deriv_ne_zero_of_injOn hh_diff isOpen_ball hh_inj (mem_ball_self zero_lt_one)
   have hF_deriv_ne : deriv F z ≠ 0 :=
-    deriv_ne_zero_of_injOn hF hball hinj hz
-  -- Apply the scale-invariant coefficient bound to `h`, then divide by `deriv h 0`.
+    deriv_ne_zero_of_injOn hF isOpen_ball hinj hz
   have hbieb : ‖iteratedDeriv 2 h 0‖ ≤ 4 * ‖deriv h 0‖ := by
     simpa using
       mul_norm_iteratedDeriv_two_le_four_mul_norm_deriv_of_injOn (c := 0) (R := 1) zero_lt_one
         hh_diff hh_inj
   have hlog_norm : ‖logDeriv (deriv h) 0‖ ≤ 4 := by
-    have hiter : iteratedDeriv 2 h 0 = deriv (deriv h) 0 := by
-      rw [iteratedDeriv_succ, iteratedDeriv_one]
     have hlog : logDeriv (deriv h) 0 = iteratedDeriv 2 h 0 / deriv h 0 := by
-      rw [logDeriv_apply, hiter]
+      rw [logDeriv_apply, iteratedDeriv_succ, iteratedDeriv_one]
     rw [hlog, norm_div]
     exact (div_le_iff₀ (norm_pos_iff.mpr hh_deriv_ne)).mpr hbieb
-  -- The pre-Schwarzian chain rule for `h = F ∘ g` at `0`.
-  have hg_an : AnalyticAt ℂ g 0 := by
-    have hnum : AnalyticAt ℂ (fun w : ℂ => w + z) 0 := analyticAt_id.add analyticAt_const
-    have hden : AnalyticAt ℂ (fun w : ℂ => 1 + conj z * w) 0 :=
-      analyticAt_const.add (analyticAt_const.mul analyticAt_id)
-    exact hnum.div hden (by norm_num)
-  have hg_deriv : deriv g 0 = K := by
-    have h := hasDerivAt_mul_add_div_mul_add (k := (1 : ℂ)) (l := z) (m := conj z) (n := 1)
-      (z := 0) (by norm_num)
-    have heq : g = fun w : ℂ => (1 * w + z) / (conj z * w + 1) := by
-      funext w
-      simp [g, add_comm]
-    rw [heq, h.deriv]
-    simp [K]
-  have hg_second : deriv (deriv g) 0 = -2 * conj z * K := by
-    have h := hasDerivAt_deriv_mul_add_div_mul_add (k := (1 : ℂ)) (l := z) (m := conj z) (n := 1)
-      (z := 0) (by norm_num)
-    have heq : g = fun w : ℂ => (1 * w + z) / (conj z * w + 1) := by
-      funext w
-      simp [g, add_comm]
-    rw [← heq] at h
-    rw [h.deriv]
-    simp [K]
-  have hg_logDeriv : logDeriv (deriv g) 0 = -2 * conj z := by
-    rw [logDeriv_apply, hg_second, hg_deriv]
-    field_simp [hK_ne]
+  obtain ⟨hg_an, hg_deriv, hg_logDeriv⟩ := unitDiscMoebiusShift_analyticAt_deriv_logDeriv hz
   have hchain : logDeriv (deriv h) 0 = logDeriv (deriv F) z * K + -(2 * conj z) := by
     have hcomp := logDeriv_deriv_comp (f := F) (g := g) (z := 0)
-      (by simpa [hg0] using hF_an z hz) hg_an (by simpa [hg0] using hF_deriv_ne)
-    simpa [h, hg0, hg_deriv, hg_logDeriv] using hcomp
+      (by simpa [hg0] using (hF.analyticOnNhd isOpen_ball) z hz)
+      (by simpa [g] using hg_an) (by simpa [hg0] using hF_deriv_ne)
+    simpa [h, g, K, hg0, hg_deriv, hg_logDeriv] using hcomp
   have hmain : ‖logDeriv (deriv F) z * K + -(2 * conj z)‖ ≤ 4 := by
     rw [← hchain]
     exact hlog_norm

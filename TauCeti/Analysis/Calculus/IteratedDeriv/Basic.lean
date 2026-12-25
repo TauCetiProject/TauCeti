@@ -21,7 +21,6 @@ import Mathlib.Tactic.Module
 This file collects general results about `iteratedDeriv`:
 
 * `TauCeti.iteratedDeriv_iteratedDeriv`: iterated derivatives compose additively.
-* `TauCeti.iteratedDeriv_two`: the second iterated derivative is the derivative of the derivative.
 * `TauCeti.iteratedDeriv_eqOn_of_derivative_tower`: in a finite sequence of functions linked by
   ordinary derivatives on an open set, the iterated derivatives of the initial function agree
   there with the later functions.
@@ -76,10 +75,6 @@ variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
 theorem iteratedDeriv_iteratedDeriv (n k : ℕ) (f : 𝕜 → E) :
     iteratedDeriv n (iteratedDeriv k f) = iteratedDeriv (n + k) f := by
   simp only [iteratedDeriv_eq_iterate, Function.iterate_add_apply]
-
-/-- The second iterated derivative is the derivative of the derivative. -/
-theorem iteratedDeriv_two (f : 𝕜 → E) : iteratedDeriv 2 f = deriv (deriv f) := by
-  rw [iteratedDeriv_succ, iteratedDeriv_one]
 
 /-- In a tower of functions whose first `n` members have the stated successive ordinary
 derivatives on an open set `U`, the `n`-th iterated derivative of the zeroth function agrees with

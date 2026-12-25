@@ -18,22 +18,16 @@ import Mathlib.Analysis.Normed.Group.Tannery
 /-!
 # The exterior area theorem
 
-This file records the exterior area theorem for univalent holomorphic maps on the exterior of the
-unit disc, in the form needed for Bieberbach's second coefficient theorem. The proof uses
-`TauCeti.hasSum_mul_sq_fourierCoeffOn_signedArea` together with the relation between circle Fourier
-coefficients and Laurent coefficients (`TauCeti.zpow_smul_circleLaurentCoeff_eq_fourierCoeffOn`).
-
-The main analytic steps are:
-* the Fourier coefficients of `θ ↦ g (r e^{iθ})` are `r ^ n` times the `n`-th circle Laurent
-  coefficient of `g`;
-* the signed area is `π * ∑ n * ‖a n‖² * r ^ (2n)`;
-* the coefficients for negative degrees are the usual expansion coefficients at infinity, and
-  those for positive degrees vanish except the linear term because `g z - z` is bounded at
-  infinity;
-* the absolute value of the signed area is the area enclosed by the Jordan curve
-  `θ ↦ g (r e^{iθ})`, so the signed area is nonzero; normalization at infinity gives positive
-  signed area for large radii, and continuity in `r` then keeps the signed area positive for all
-  `r > 1`, which yields the area inequality `∑ n ‖b n‖² / r ^ (2n) ≤ r ^ 2`.
+This file proves the exterior area theorem for holomorphic maps on the exterior of the unit disc,
+in the form needed for Bieberbach's second coefficient theorem. For an exterior holomorphic map
+`g` normalized at infinity by `g z - z → b₀` and `r > 1`, the signed area of the image under `g`
+of the circle of radius `r` is
+`signedArea (g ∘ circleMap 0 r) 0 (2 * Real.pi) = Real.pi * r ^ 2 - exteriorAreaSeries g r`,
+where `exteriorAreaSeries g r = ∑' m, exteriorAreaTerm g m r` is the area series `N(r)` built
+from the negative Laurent coefficients at infinity. For an exterior univalent map `g`, the signed
+area is positive, the area series is strictly smaller than `π * r ^ 2`, and the coefficient form
+of the area theorem reads `∑' m, (m + 1) * ‖b_{-(m+1)}‖ ^ 2 ≤ 1`; in particular the coefficient
+of `ζ⁻¹` at infinity has modulus at most `1`.
 
 The Fourier-series, termwise and series statements (`hasSum_mul_sq_circleLaurentCoeff_signedArea`,
 `DifferentiableOn.exteriorAreaTerm_anti`, `DifferentiableOn.continuousOn_exteriorAreaTerm`,
@@ -237,13 +231,6 @@ theorem _root_.DifferentiableOn.continuousOn_exteriorAreaTerm {g : ℂ → ℂ}
   exact (continuousOn_const.mul hpow).congr fun r hr =>
     hg.exteriorAreaTerm_eq_of_one_lt m (R := 2) (Set.mem_Ioi.mp hr) (by norm_num)
 
-/-- The image curve `t ↦ g (circleMap c R t)` is `C¹` when `g` is analytic on the circle
-`|z - c| = |R|`. -/
-private lemma contDiff_circle_comp {g : ℂ → ℂ} {c : ℂ} {R : ℝ}
-    (hg : AnalyticOnNhd ℂ g (sphere c |R|)) :
-    ContDiff ℝ 1 (fun t : ℝ => g (circleMap c R t)) := by
-  simpa [Function.comp_def] using hg.contDiff_comp_circleMap (c := c) (R := R) (n := 1)
-
 /-- The curve `t ↦ g (circleMap c R t)` is `C¹`, absolutely continuous on `[0, 2π]`, and closed,
 when `g` is analytic on the circle `|z - c| = |R|`. -/
 private lemma curve_facts {g : ℂ → ℂ} {c : ℂ} {R : ℝ}
@@ -252,7 +239,8 @@ private lemma curve_facts {g : ℂ → ℂ} {c : ℂ} {R : ℝ}
       AbsolutelyContinuousOnInterval (fun t : ℝ => g (circleMap c R t)) 0 (2 * Real.pi) ∧
       (fun t : ℝ => g (circleMap c R t)) 0 =
         (fun t : ℝ => g (circleMap c R t)) (2 * Real.pi) := by
-  have hcont : ContDiff ℝ 1 (fun t : ℝ => g (circleMap c R t)) := contDiff_circle_comp hg
+  have hcont : ContDiff ℝ 1 (fun t : ℝ => g (circleMap c R t)) := by
+    simpa [Function.comp_def] using hg.contDiff_comp_circleMap (c := c) (R := R) (n := 1)
   have hac : AbsolutelyContinuousOnInterval (fun t : ℝ => g (circleMap c R t)) 0 (2 * Real.pi) :=
     hcont.contDiffOn.absolutelyContinuousOnInterval
   have hclosed : (fun t : ℝ => g (circleMap c R t)) 0 =
