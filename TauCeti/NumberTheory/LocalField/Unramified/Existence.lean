@@ -512,7 +512,7 @@ theorem exists_lt_forall_apply_eq_pow_natCard_pow_of_pow_natCard_pow_eq_self {f 
   let τ : M ≃ₐ[K] M := (φ₀.equivFieldRange.symm.trans ψ₀.equivFieldRange).liftNormal M
   obtain ⟨j, hj, hτ⟩ :=
     (AlgEquiv.mem_zpowers_iff_exists_lt_finrank_eq_pow (g := frobeniusAlgEquiv) (τ := τ)).1
-      (by rw [zpowers_frobeniusAlgEquiv]; exact Subgroup.mem_top τ)
+      (mem_zpowers_frobeniusAlgEquiv K M τ)
   refine ⟨j, finrank_unramifiedExtension (K := K) (Ω := AlgebraicClosure Ω) hf ▸ hj, fun x hx ↦ ?_⟩
   -- Step 3: evaluate `τ` on `φ₀ ⟨x, hxL⟩` both as the lift of `σ` and as `Frob ^ j`.
   have hxL : x ∈ L := mem_unramifiedExtension_of_pow_natCard_pow_eq_self hf hx

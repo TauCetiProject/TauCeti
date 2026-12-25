@@ -88,7 +88,7 @@ def frobeniusCharacter :
   let _ : CommGroup Gal(L/K) := IsCyclic.commGroup
   let e : Gal(L/K) ≃* Multiplicative (ZMod (Module.finrank K L)) :=
     (zmodMulEquivOfGenerator
-      (fun σ => by rw [zpowers_frobeniusAlgEquiv]; exact Subgroup.mem_top σ)
+      (mem_zpowers_frobeniusAlgEquiv K L)
       (by rw [IsGalois.card_aut_eq_finrank])).symm
   exact (ZMod.toRatAddCircle (Module.finrank K L)).comp
     (MulEquiv.toAdditiveLeft (Group.Abelianization.equivOfComm.symm.trans e)).toAddMonoidHom
@@ -115,7 +115,7 @@ theorem injective_frobeniusCharacter : Function.Injective (frobeniusCharacter K 
   exact (MulEquiv.toAdditiveLeft
     (Group.Abelianization.equivOfComm.symm.trans
       (zmodMulEquivOfGenerator
-        (fun σ => by rw [zpowers_frobeniusAlgEquiv]; exact Subgroup.mem_top σ)
+        (mem_zpowers_frobeniusAlgEquiv K L)
         (by rw [IsGalois.card_aut_eq_finrank])).symm)).injective
 
 /-- Arithmetic Frobenius, regarded in the normal layer cut out by an embedding of `L`. -/
@@ -127,14 +127,10 @@ private def layerFrobenius (ι : L →ₐ[K] SeparableClosure K) :
 private theorem mem_zpowers_layerFrobenius (ι : L →ₐ[K] SeparableClosure K)
     (σ : (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)).Gal) :
     σ ∈ Subgroup.zpowers (layerFrobenius K L ι) := by
-  have hσ : layerGalEquiv ι σ ∈
-      Subgroup.zpowers (frobeniusAlgEquiv (K := K) (L := L)) := by
-    rw [zpowers_frobeniusAlgEquiv]
-    exact Subgroup.mem_top _
-  obtain ⟨n, hn⟩ := hσ
-  refine ⟨n, ?_⟩
-  apply (layerGalEquiv ι).injective
-  simpa [layerFrobenius] using hn
+  rw [layerFrobenius]
+  exact (Subgroup.eq_top_iff' _).1 (Subgroup.zpowers_apply_eq_top_of_surjective
+    (layerGalEquiv ι).symm.surjective
+    ((Subgroup.eq_top_iff' _).2 (mem_zpowers_frobeniusAlgEquiv K L))) σ
 
 /-- The order of Frobenius in the normal layer is the degree of the extension. -/
 private theorem orderOf_layerFrobenius (ι : L →ₐ[K] SeparableClosure K) :
@@ -250,7 +246,7 @@ private theorem layerCohomologyEquiv_layerPeriodicClass
   have hmap := Rep.FiniteCyclicGroup.map_groupCohomologyπEven_two
     (A := Rep.ofMulDistribMulAction Gal(L/K) Lˣ) (B := A)
     (frobeniusAlgEquiv (K := K) (L := L))
-    (fun σ => by rw [zpowers_frobeniusAlgEquiv]; exact Subgroup.mem_top σ)
+    (mem_zpowers_frobeniusAlgEquiv K L)
     (layerGalEquiv ι).symm (mem_zpowers_layerFrobenius K L ι) 1
     (by simp [layerFrobenius]) (layerCoefficientHom ι) 1
     (by simp only [one_mul]; exact Nat.card_congr (layerGalEquiv ι).toEquiv.symm)
