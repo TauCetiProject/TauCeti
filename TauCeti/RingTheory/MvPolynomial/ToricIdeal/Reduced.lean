@@ -92,8 +92,7 @@ theorem IsReducedGroebnerBasis.degree_inf_eq_zero_toricIdeal [AddCancelCommMonoi
   set u := m.degree g
   set d := u ⊓ w
   by_contra hd
-  have hdu : d ≤ u := inf_le_left
-  have hdw : d ≤ w := inf_le_right
+  have ⟨hdu, hdw⟩ : d ≤ u ∧ d ≤ w := ⟨inf_le_left, inf_le_right⟩
   have hlt : u - d < u := by
     simpa only [tsub_zero] using tsub_lt_tsub_left_of_le hdu (pos_of_ne_zero hd)
   have hfib' : Finsupp.linearCombination ℕ a (w - d) =

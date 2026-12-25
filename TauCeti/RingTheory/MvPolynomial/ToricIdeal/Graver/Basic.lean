@@ -25,8 +25,7 @@ Graver basis.
 
 ## Main statements
 
-* `MonomialOrder.IsReducedGroebnerBasis.exists_mem_graverBasis_eq_moveBinomial`: for an integer
-  matrix `A`, every element of a reduced Gröbner basis of the toric ideal of the columns of `A` is
+* `MonomialOrder.IsReducedGroebnerBasis.exists_mem_graverBasis_eq_moveBinomial`: every such `g` is
   the binomial `X^(v⁺) - X^(v⁻)` of a Graver element `v` of `A`, with leading exponent `v⁺`.
 
 ## References
@@ -73,13 +72,9 @@ private theorem IsReducedGroebnerBasis.mem_graverBasis
   -- The positive part of `h` is the leading exponent: otherwise it is a standard monomial in the
   -- fibre of the standard monomial `h⁻`, so `h⁺ = h⁻` and `h = 0`.
   obtain hpe | hpne := eq_or_ne (posExponent h) (m.degree g)
-  · have hvfib := Matrix.linearCombination_posExponent_eq_iff_mulVec_eq_zero.2 hv
-    rw [hpos] at hvfib
-    have hne := m.eq_of_mem_standardMonomials_toricIdeal hnstd hneg
-      (hfib.symm.trans (hpe ▸ hvfib))
-    rw [← hpos] at hpe
-    exact hhv.antisymm (isConformal_iff_toNat_le.2 fun j ↦ by
-      simpa using And.intro (hpe.ge j) (hne.ge j))
+  · have hne := m.eq_of_mem_standardMonomials_toricIdeal hnstd hneg <| hfib.symm.trans <| by
+      rw [hpe, ← hpos, Matrix.linearCombination_posExponent_eq_iff_mulVec_eq_zero.2 hv]
+    exact funext fun j ↦ by rw [← posExponent_sub_posExponent_neg h, hpe, ← hpos, hne]; simp
   · have hpn := m.eq_of_mem_standardMonomials_toricIdeal
       (hG.mem_standardMonomials_of_lt_degree hg (hpu.lt_of_ne hpne)) hnstd hfib
     exact (h0 (posExponent_neg_eq_posExponent_iff.1 hpn.symm)).elim
@@ -93,17 +88,15 @@ theorem IsReducedGroebnerBasis.exists_mem_graverBasis_eq_moveBinomial
     ∃ v ∈ A.graverBasis, g = moveBinomial R v ∧ m.degree g = posExponent v := by
   obtain ⟨w, hw, -, hfib, hgw⟩ := hG.exists_eq_monomial_sub_monomial_toricIdeal hg
   have hd := hG.degree_inf_eq_zero_toricIdeal hg hw hfib
-  set u := m.degree g
-  set v : ι → ℤ := fun j => (u j : ℤ) - w j
-  have hvp : posExponent v = u := by
+  set v : ι → ℤ := fun j => (m.degree g j : ℤ) - w j
+  have hvp : posExponent v = m.degree g := by
     rw [Finsupp.posExponent_natCast_sub_natCast, tsub_eq_left_of_inf_eq_zero hd]
   have hvn : posExponent (-v) = w := by
     simp only [v, Pi.neg_def, neg_sub, Finsupp.posExponent_natCast_sub_natCast,
       tsub_eq_left_of_inf_eq_zero ((inf_comm _ _).trans hd)]
   have hv : A *ᵥ v = 0 :=
     Matrix.linearCombination_posExponent_eq_iff_mulVec_eq_zero.1 (by rw [hvp, hvn, hfib])
-  refine ⟨v, hG.mem_graverBasis hg hv hvp (hvn ▸ hw), ?_, hvp.symm⟩
-  rw [moveBinomial_def, hvp, hvn, hgw]
+  exact ⟨v, hG.mem_graverBasis hg hv hvp (hvn ▸ hw), by rwa [moveBinomial_def, hvp, hvn], hvp.symm⟩
 
 end Matrix
 

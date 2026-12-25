@@ -67,8 +67,7 @@ theorem IsReducedGroebnerBasis.moveBinomial_mem_of_mem_circuits
   -- The Graver element `t • c` is primitive, so `t = ± 1`; the sign `-1` contradicts `c⁻ ≺ c⁺`.
   rcases Int.isUnit_iff.1 (Matrix.isUnit_of_smul_mem_graverBasis hw) with rfl | rfl
   · rwa [one_smul] at hg
-  · rw [hdeg, neg_smul, one_smul, neg_neg] at hneg
-    exact (hlt.not_ge hneg).elim
+  · exact (hlt.not_ge (by rwa [hdeg, neg_smul, one_smul, neg_neg] at hneg)).elim
 
 /-- **Circuits in reduced Gröbner bases.** Let `c` be a circuit of `A` and let every exponent below
 `c⁺` or below `c⁻` in the monomial order be supported in the support of `c`. Then, over a nontrivial
