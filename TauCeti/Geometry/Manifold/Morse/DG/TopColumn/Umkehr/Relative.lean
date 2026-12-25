@@ -235,9 +235,10 @@ theorem coe_dgMorseSuperlevelMaxComponent_shiftMap_dgMorseSuperlevelComplexUmkeh
       · -- Another minimum of `f₁` in the sublevel has no entry into `x_max`, by hypothesis.
         exact hν ((Set.equivOfEq criticalPoints_neg).symm z.val) (neg_le_neg z.property)
           ((hf₁.manifoldMorseIndex_neg_eq_iff z.val.property (add_zero _)).mpr hz₀) hz'
-      · exact hX₀.morseDirectCochainCocycle_ν_eq_zero_of_manifoldMorseIndex_ne_zero φ hX₁ h₀ h₁ hf₀
+      · exact hX₀.morseDirectCochainCocycle_ν_eq_zero_of_lt φ hX₁ h₀ h₁ hf₀
           hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T
-          (hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax) hz₀
+          ((hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax).trans_lt
+            (Nat.pos_of_ne_zero hz₀))
     rw [hν₀, MulOpposite.op_zero, zero_smul]
   · -- `Set.equivOfEq` and its inverse do not move `z_max` (`Equiv.symm_apply_apply`); the
     -- coefficients agree by `Equiv.subtypeEquiv_apply`, reading `{z | f₁ z ≤ b}` as a subtype.

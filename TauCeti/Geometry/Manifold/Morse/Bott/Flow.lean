@@ -687,16 +687,12 @@ theorem mem_biUnion_unstableSet_iff {S : Set M} {y : M} :
 /-- `f` at the forward endpoint of `y` is at most `f y`, since `f` does not increase along
 orbits. -/
 theorem apply_stableEndpoint_le (y : M) : f (hX.stableEndpoint y) ≤ f y :=
-  le_of_tendsto (hX.mdifferentiable.continuous.tendsto _ |>.comp
-    (hX.tendsto_flow_stableEndpoint y)) <| (eventually_ge_atTop 0).mono fun t ht ↦ by
-      simpa using hX.antitone_flow y ht
+  hX.apply_le_of_mem_stableSet (hX.stableEndpoint_eq_iff_mem_stableSet.1 rfl)
 
 /-- `f` at the backward endpoint of `y` is at least `f y`, since `f` does not increase along
 orbits. -/
 theorem le_apply_unstableEndpoint (y : M) : f y ≤ f (hX.unstableEndpoint y) :=
-  ge_of_tendsto (hX.mdifferentiable.continuous.tendsto _ |>.comp
-    (hX.tendsto_flow_unstableEndpoint y)) <| (eventually_le_atBot 0).mono fun t ht ↦ by
-      simpa using hX.antitone_flow y ht
+  hX.apply_le_of_mem_unstableSet (hX.unstableEndpoint_eq_iff_mem_unstableSet.1 rfl)
 
 /-- **`f` drops along a trajectory leaving a critical point.** A point `z ≠ x` of the unstable set
 of `x` lies strictly below `x`. -/

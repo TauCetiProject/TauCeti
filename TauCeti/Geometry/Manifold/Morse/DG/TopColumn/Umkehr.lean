@@ -213,9 +213,10 @@ theorem coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom
       exact hν ((Set.equivOfEq criticalPoints_neg).symm z)
         ((hf₁.manifoldMorseIndex_neg_eq_iff z.property (add_zero _)).mpr hz₀)
         fun h ↦ hz ((Equiv.symm_apply_eq _).1 h)
-    · exact hX₀.morseDirectCochainCocycle_ν_eq_zero_of_manifoldMorseIndex_ne_zero φ hX₁ h₀ h₁ hf₀
+    · exact hX₀.morseDirectCochainCocycle_ν_eq_zero_of_lt φ hX₁ h₀ h₁ hf₀
         hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T
-        (hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax) hz₀
+        ((hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax).trans_lt
+          (Nat.pos_of_ne_zero hz₀))
   rw [hν₀, MulOpposite.op_zero, zero_smul]
 
 include hxmax hzmax in
