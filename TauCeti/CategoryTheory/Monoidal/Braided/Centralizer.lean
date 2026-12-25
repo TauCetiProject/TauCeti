@@ -30,9 +30,11 @@ preserves monomorphisms and epimorphisms (for instance in a rigid category).
 
 The centralizer `P.braidedCentralizer` of a property of objects `P`, written `D'` for a
 subcategory `D` in [EGNO], consists of the objects centralizing every object satisfying `P`. It
-inherits all of the closure properties above, so its full subcategory is braided monoidal,
-rigid when the ambient category is, and abelian when the ambient category is abelian, rigid and
-monoidal preadditive (through Mathlib's instances on full subcategories).
+inherits all of the closure properties above, so its full subcategory is braided monoidal and
+rigid when the ambient category is. It is also abelian, through Mathlib's instances on full
+subcategories, when the ambient category is abelian and monoidal preadditive and tensoring on the
+right preserves monomorphisms and epimorphisms; this holds in a rigid category, but these
+`PreservesMonomorphisms` and `PreservesEpimorphisms` instances must be supplied separately.
 Taking centralizers reverses inclusions and is symmetric: `P ≤ Q'` if and only if `Q ≤ P'`, so
 `P ≤ P''` and `P''' = P'`, and the centralizer of a union is the intersection of the
 centralizers. The centralizer of a property of a full monoidal subcategory, computed in that
@@ -201,7 +203,7 @@ theorem braidedCentralizer_iff {X : C} :
   exact ⟨fun h A hA ↦ h ⟨A, hA⟩, fun h A ↦ h A.obj A.property⟩
 
 /-- The centralizer of `P` is contained in the centralizer of each object satisfying `P`. -/
-theorem braidedCentralizer_le {A : C} (hA : P A) :
+theorem braidedCentralizer_le_of_prop {A : C} (hA : P A) :
     P.braidedCentralizer ≤ TauCeti.braidedCentralizer A :=
   fun _ hX ↦ braidedCentralizer_iff.1 hX A hA
 
@@ -217,8 +219,8 @@ instance : P.braidedCentralizer.IsMonoidal where
   prop_unit := braidedCentralizer_iff.2 fun A _ ↦ TauCeti.braidedCentralizer_iff.1 <|
     (TauCeti.braidedCentralizer A).prop_unit
   prop_tensor _ _ hX hY := braidedCentralizer_iff.2 fun A hA ↦ TauCeti.braidedCentralizer_iff.1 <|
-    (TauCeti.braidedCentralizer A).prop_tensor (braidedCentralizer_le hA _ hX)
-      (braidedCentralizer_le hA _ hY)
+    (TauCeti.braidedCentralizer A).prop_tensor (braidedCentralizer_le_of_prop hA _ hX)
+      (braidedCentralizer_le_of_prop hA _ hY)
 
 instance : P.braidedCentralizer.IsStableUnderRetracts := by
   unfold braidedCentralizer; infer_instance
@@ -226,12 +228,12 @@ instance : P.braidedCentralizer.IsStableUnderRetracts := by
 instance [∀ A : C, (tensorRight A).PreservesMonomorphisms] :
     P.braidedCentralizer.IsClosedUnderSubobjects where
   prop_of_mono f _ hY := braidedCentralizer_iff.2 fun A hA ↦
-    (TauCeti.braidedCentralizer A).prop_of_mono f (braidedCentralizer_le hA _ hY)
+    (TauCeti.braidedCentralizer A).prop_of_mono f (braidedCentralizer_le_of_prop hA _ hY)
 
 instance [∀ A : C, (tensorRight A).PreservesEpimorphisms] :
     P.braidedCentralizer.IsClosedUnderQuotients where
   prop_of_epi f _ hX := braidedCentralizer_iff.2 fun A hA ↦
-    (TauCeti.braidedCentralizer A).prop_of_epi f (braidedCentralizer_le hA _ hX)
+    (TauCeti.braidedCentralizer A).prop_of_epi f (braidedCentralizer_le_of_prop hA _ hX)
 
 instance [Preadditive C] [MonoidalPreadditive C] :
     P.braidedCentralizer.IsClosedUnderFiniteProducts where
@@ -240,9 +242,9 @@ instance [Preadditive C] [MonoidalPreadditive C] :
 /-- **Symmetry of centralizing**: `P ≤ Q'` if and only if `Q ≤ P'`. -/
 theorem le_braidedCentralizer_iff : P ≤ Q.braidedCentralizer ↔ Q ≤ P.braidedCentralizer :=
   ⟨fun h _ hX ↦ braidedCentralizer_iff.2 fun A hA ↦ TauCeti.braidedCentralizer_iff.1 <|
-      TauCeti.braidedCentralizer_comm.1 (braidedCentralizer_le hX _ (h A hA)),
+      TauCeti.braidedCentralizer_comm.1 (braidedCentralizer_le_of_prop hX _ (h A hA)),
     fun h _ hX ↦ braidedCentralizer_iff.2 fun A hA ↦ TauCeti.braidedCentralizer_iff.1 <|
-      TauCeti.braidedCentralizer_comm.1 (braidedCentralizer_le hX _ (h A hA))⟩
+      TauCeti.braidedCentralizer_comm.1 (braidedCentralizer_le_of_prop hX _ (h A hA))⟩
 
 /-- Taking centralizers forms a Galois connection between `ObjectProperty C` and its opposite
 order. -/
@@ -294,14 +296,14 @@ theorem braidedCentralizer_isoClosure : P.isoClosure.braidedCentralizer = P.brai
 theorem braidedCentralizer.of_exactPairing {X X' : C} [ExactPairing X X']
     (hX : P.braidedCentralizer X) : P.braidedCentralizer X' :=
   braidedCentralizer_iff.2 fun _ hA ↦ TauCeti.braidedCentralizer_iff.1 <|
-    TauCeti.braidedCentralizer_of_exactPairing (braidedCentralizer_le hA _ hX)
+    TauCeti.braidedCentralizer_of_exactPairing (braidedCentralizer_le_of_prop hA _ hX)
 
 /-- The two members of an exact pairing lie in the same centralizers. -/
 theorem braidedCentralizer_iff_of_exactPairing {X X' : C} [ExactPairing X X'] :
     P.braidedCentralizer X ↔ P.braidedCentralizer X' :=
   ⟨fun hX ↦ hX.of_exactPairing, fun hX' ↦ braidedCentralizer_iff.2 fun _ hA ↦
     TauCeti.braidedCentralizer_iff.1 <| TauCeti.braidedCentralizer_iff_of_exactPairing.2 <|
-      braidedCentralizer_le hA _ hX'⟩
+      braidedCentralizer_le_of_prop hA _ hX'⟩
 
 /-- The full subcategory of the centralizer of `P` in a rigid category is rigid, with the ambient
 duals. -/

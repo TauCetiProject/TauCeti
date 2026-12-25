@@ -16,7 +16,8 @@ The transparent center `C'` of a braided monoidal category `C`, also called its 
 the centralizer of the whole category: the objects whose double braiding with every object is
 the identity. As a centralizer it is closed under tensor products, retracts and duals, and, as
 appropriate, under finite products, subobjects and quotients, so its full subcategory inherits
-the monoidal, rigid and abelian structures of `C`
+the monoidal and rigid structures of `C`, and its abelian structure once tensoring on the right
+is known to preserve monomorphisms and epimorphisms
 (see `CategoryTheory.ObjectProperty.braidedCentralizer`). Its inherited braiding is symmetric,
 and in a symmetric category it is everything.
 
@@ -71,7 +72,7 @@ theorem transparentCenter_iff {X : C} :
 /-- A transparent object centralizes every object. -/
 theorem transparentCenter_le_braidedCentralizer (A : C) :
     transparentCenter C ≤ braidedCentralizer A :=
-  ObjectProperty.braidedCentralizer_le (P := ⊤) trivial
+  ObjectProperty.braidedCentralizer_le_of_prop (P := ⊤) trivial
 
 /-- The transparent center lies in the centralizer of every property of objects. -/
 theorem transparentCenter_le (P : ObjectProperty C) :
