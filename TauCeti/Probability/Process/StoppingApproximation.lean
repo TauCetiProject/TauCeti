@@ -46,7 +46,7 @@ finite-measure assumption.
 
 Finite stopping times for the right-continuation of the filtration are delayed a little before they
 are rounded, and so become stopping times for the filtration itself
-(`MeasureTheory.Filtration.exists_seq_monotone_forall_isStoppingTime_of_rightCont`).
+(`MeasureTheory.Filtration.exists_seq_forall_isStoppingTime_comp_of_rightCont`).
 
 Stopped-value convergence is asserted only at finite times: the native value at infinity
 is a fallback, not a terminal path limit.
@@ -435,7 +435,7 @@ namespace MeasureTheory
 `ρ k : ℝ≥0 → ℝ≥0` with countable range and `t < ρ k t < t + 2⁻ᵏ` which turn every finite stopping
 time `τ` for the right-continuation of a filtration `ℱ` into a stopping time `ρ k ∘ τ` for `ℱ`
 itself. As the same maps serve for all `τ`, inequalities between stopping times are kept. -/
-theorem Filtration.exists_seq_monotone_forall_isStoppingTime_of_rightCont
+theorem Filtration.exists_seq_forall_isStoppingTime_comp_of_rightCont
     {Ω : Type*} {mΩ : MeasurableSpace Ω} (ℱ : Filtration ℝ≥0 mΩ) : ∃ ρ : ℕ → ℝ≥0 → ℝ≥0,
       (∀ k, Monotone (ρ k)) ∧ (∀ k, (range (ρ k)).Countable) ∧
       (∀ k t, t < ρ k t ∧ ρ k t < t + (2 ^ k)⁻¹) ∧
