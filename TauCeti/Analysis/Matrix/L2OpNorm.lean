@@ -42,7 +42,9 @@ rather than restricting scalars, so that no algebra diamond arises.
   most the product of the operator norms of its factors.
 
 * `Matrix.opNorm_toEuclideanLin`: the operator-norm unitarily invariant seminorm of
-  `A.toEuclideanLin` equals the scoped `ℓ²` operator norm of `A`.
+  `A.toEuclideanLin` equals the scoped `ℓ²` operator norm of `A`, and
+  `Matrix.norm_toContinuousLinearMap_toEuclideanLin`: so does the operator norm of the continuous
+  linear map `A.toEuclideanLin`.
 * `Matrix.l2_opNorm_eq_singularValues_zero`: the scoped `ℓ²` operator norm is the largest
   singular value of `Matrix.toEuclideanLin A`.
 * `Matrix.l2_opNorm_le_of_forall_norm_mulVec_le`: an operator norm bound from a bound on every
@@ -58,7 +60,9 @@ rather than restricting scalars, so that no algebra diamond arises.
   `Matrix.l2_opNorm_mul_of_mul_conjTranspose_self_eq_one`: multiplication by a matrix with
   orthonormal columns on the left, or orthonormal rows on the right, preserves the operator norm.
 * `Matrix.l2_opNorm_add_sq_le_of_mul_conjTranspose_eq_zero`: for matrices with orthogonal rows,
-  `‖X + Y‖² ≤ ‖X‖² + ‖Y‖²`.
+  `‖X + Y‖² ≤ ‖X‖² + ‖Y‖²`, and
+  `Matrix.l2_opNorm_add_sq_le_of_conjTranspose_mul_add_conjTranspose_mul_eq_zero`: the same
+  bound when `Xᴴ * Y + Yᴴ * X = 0`.
 * `IsStarProjection.l2_opNorm_mul_le_left` and `IsStarProjection.l2_opNorm_mul_le_right`:
   multiplication by a star projection does not increase the operator norm.
 * `Matrix.l2_opNorm_diagonal_le` and `Matrix.l2_opNorm_pow_le`: bounds for diagonal matrices and
@@ -66,6 +70,9 @@ rather than restricting scalars, so that no algebra diamond arises.
 * `Matrix.l2_opNorm_submatrix_le` and `Matrix.l2_opNorm_submatrix_one_le`: restricting rows and
   columns along injective maps does not increase the operator norm; in particular, a submatrix of
   the identity along injective maps has operator norm at most one.
+* `Matrix.l2_opNorm_submatrix_equiv`: reindexing rows and columns along equivalences keeps the
+  operator norm.
+* `Matrix.l2_opNorm_submatrix_sub_one_le`: a principal submatrix is as close to `1` as the matrix.
 * `Matrix.l2_opNorm_fromBlocks_zero₁₁_zero₂₂_le`: a block matrix with zero diagonal blocks has
   operator norm at most the sum of the norms of its off-diagonal blocks;
   `Matrix.l2_opNorm_fromBlocks_zero₁₂_zero₂₁_zero₂₂`: zero-padding into the top-left block keeps
@@ -97,7 +104,9 @@ rather than restricting scalars, so that no algebra diamond arises.
   `Matrix.lipschitzWith_l2_opNNNorm_mulVec_add`: `‖A‖` is the least Lipschitz constant of the
   affine map `x ↦ A x + b` between Euclidean spaces.
 * `Matrix.l2_opNorm_sq_le_iff_posSemidef`: for `C ≥ 0`, `‖A‖² ≤ C` exactly when
-  `C • 1 - Aᴴ * A` is positive semidefinite. For a rational matrix and a rational `C`,
+  `C • 1 - Aᴴ * A` is positive semidefinite;
+  `Matrix.norm_toContinuousLinearMap_toEuclideanLin_sq_le_iff_posSemidef` is the same criterion
+  for the operator norm of `A.toEuclideanLin`. For a rational matrix and a rational `C`,
   `Matrix.l2_opNorm_map_ratCast_sq_le_iff_posSemidef` states the condition over `ℚ`, where a
   rational `LDLᵀ` factorization certifies it exactly.
 * `Matrix.forall_sum_norm_sq_mulVec_le_iff_conjTranspose` and
@@ -125,6 +134,13 @@ theorem opNorm_toEuclideanLin {m : Type*} [Fintype m] (A : Matrix m n 𝕜) :
       ‖A‖ := by
   rw [TauCeti.UnitarilyInvariantSeminorm.opNorm_apply, Matrix.l2_opNorm_def,
     LinearEquiv.trans_apply]
+
+/-- The operator norm of the continuous linear map `A.toEuclideanLin` equals the scoped `ℓ²`
+operator norm of `A`. Statements written through `Matrix.toEuclideanLin`, which open no matrix
+norm instance, reach the `ℓ²` operator-norm API through this equality. -/
+theorem norm_toContinuousLinearMap_toEuclideanLin {m : Type*} [Fintype m] (A : Matrix m n 𝕜) :
+    ‖(toEuclideanLin A).toContinuousLinearMap‖ = ‖A‖ := by
+  rw [l2_opNorm_def, LinearEquiv.trans_apply]
 
 /-- The scoped `ℓ²` operator norm of a rectangular matrix is its largest singular value,
 with singular values indexed from zero and extended by zero. This applies
@@ -257,6 +273,19 @@ theorem l2_opNorm_add_sq_le_of_mul_conjTranspose_eq_zero {m : Type*} [Fintype m]
       zero_add]
   simpa only [sq, ← l2_opNorm_mul_conjTranspose_self, h] using norm_add_le _ _
 
+/-- **Matrices with a skew-Hermitian cross Gram matrix.** If `Xᴴ * Y + Yᴴ * X = 0`, the Gram
+matrix of `X + Y` is `Xᴴ * X + Yᴴ * Y`, so `‖X + Y‖² ≤ ‖X‖² + ‖Y‖²` in the Euclidean operator norm.
+For real matrices this hypothesis is the tangency condition `Xᵀ Y + Yᵀ X = 0` of the Stiefel
+manifold at `X`; no condition on `Xᴴ * X` is needed. -/
+theorem l2_opNorm_add_sq_le_of_conjTranspose_mul_add_conjTranspose_mul_eq_zero {m : Type*}
+    [Fintype m] {X Y : Matrix m n 𝕜} (hXY : Xᴴ * Y + Yᴴ * X = 0) :
+    ‖X + Y‖ ^ 2 ≤ ‖X‖ ^ 2 + ‖Y‖ ^ 2 := by
+  have h : (X + Y)ᴴ * (X + Y) = Xᴴ * X + Yᴴ * Y := by
+    rw [conjTranspose_add, Matrix.add_mul, Matrix.mul_add, Matrix.mul_add,
+      eq_neg_of_add_eq_zero_left hXY]
+    abel
+  simpa only [sq, ← l2_opNorm_conjTranspose_mul_self, h] using norm_add_le _ _
+
 /-- Left multiplication by a star projection does not increase the Euclidean operator norm. -/
 theorem _root_.IsStarProjection.l2_opNorm_mul_le_left {m : Type*} [Fintype m]
     {P : Matrix m m 𝕜} (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖P * X‖ ≤ ‖X‖ := by
@@ -325,6 +354,22 @@ theorem l2_opNorm_submatrix_le {l m o : Type*} [Fintype l] [Fintype m] [Fintype 
       exacts [l2_opNorm_submatrix_one_le he Function.injective_id,
         l2_opNorm_submatrix_one_le hf Function.injective_id]
     _ = ‖A‖ := by ring
+
+/-- Reindexing the rows and columns of a matrix along equivalences keeps its `ℓ²` operator norm. -/
+@[simp]
+theorem l2_opNorm_submatrix_equiv {l m o : Type*} [Fintype l] [Fintype m] [Fintype o]
+    [DecidableEq o] (A : Matrix m n 𝕜) (e : l ≃ m) (f : o ≃ n) : ‖A.submatrix e f‖ = ‖A‖ :=
+  le_antisymm (l2_opNorm_submatrix_le A e.injective f.injective) <| by
+    simpa using l2_opNorm_submatrix_le (A.submatrix e f) e.symm.injective f.symm.injective
+
+/-- Restricting a square matrix to the same rows and columns along an injective map does not move
+it away from `1`: `‖M.submatrix e e - 1‖ ≤ ‖M - 1‖`. -/
+theorem l2_opNorm_submatrix_sub_one_le {l : Type*} [Fintype l] [DecidableEq l] (M : Matrix n n 𝕜)
+    {e : l → n} (he : Function.Injective e) : ‖M.submatrix e e - 1‖ ≤ ‖M - 1‖ := by
+  have heq : M.submatrix e e - 1 = (M - 1).submatrix e e := by
+    simp only [submatrix_sub, Pi.sub_apply, submatrix_one _ he]
+  rw [heq]
+  exact l2_opNorm_submatrix_le (M - 1) he he
 
 /-- A square block matrix with zero diagonal blocks has operator norm at most the sum of the
 norms of its off-diagonal blocks: it is the sum of the two blocks, each placed by partial
@@ -743,6 +788,16 @@ theorem l2_opNorm_sq_le_iff_posSemidef {m : Type*} [Fintype m] {A : Matrix m n �
     push_cast
     ring
   rw [q, RCLike.ofReal_nonneg, sub_nonneg]
+
+open scoped ComplexOrder in
+/-- **A semidefinite certificate for the operator norm of `A.toEuclideanLin`.** This is
+`Matrix.l2_opNorm_sq_le_iff_posSemidef` with the operator norm written through
+`Matrix.toEuclideanLin`, the form for statements that open no matrix norm instance: for `C ≥ 0`,
+`‖A‖_op² ≤ C` if and only if `C • 1 - Aᴴ * A` is positive semidefinite. -/
+theorem norm_toContinuousLinearMap_toEuclideanLin_sq_le_iff_posSemidef {m : Type*} [Fintype m]
+    {A : Matrix m n 𝕜} {C : ℝ} (hC : 0 ≤ C) :
+    ‖(toEuclideanLin A).toContinuousLinearMap‖ ^ 2 ≤ C ↔ (C • 1 - Aᴴ * A).PosSemidef := by
+  rw [norm_toContinuousLinearMap_toEuclideanLin, l2_opNorm_sq_le_iff_posSemidef hC]
 
 /-- **Rational certificates for the `ℓ²` operator norm.** For a rational matrix `A` and a rational
 `c ≥ 0`, the `ℓ²` operator norm of `A`, as a real matrix, satisfies `‖A‖ ^ 2 ≤ c` if and only if
