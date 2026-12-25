@@ -13,6 +13,8 @@ public import TauCeti.Data.ENNReal.Inv
 import TauCeti.Analysis.Sobolev.Homogeneous.H1.Besov
 import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
 import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
@@ -27,9 +29,9 @@ bilinear map `B : V₁ × V₂ → F` of the values gives a bounded product
 
 `TauCeti.VectorD1p.productL`, which is the pointwise product `x ↦ B (u x) (v x)`
 (`TauCeti.VectorD1p.toDistr_productL`). For `n = 4` and `r = 1` this is the estimate
-`‖B(u, v)‖_{ℓ¹L²} ≤ C ‖∇u‖₂ ‖∇v‖₂` (`TauCeti.VectorD1p.exists_norm_productL_le_of_finrank_eq_four`),
-which gains summability over the frequencies on the bound of `B(u, v)` in `L²` by Hölder's
-inequality.
+`‖B(u, v)‖_{ℓ¹L²} ≤ C ‖∇u‖₂ ‖∇v‖₂`
+(`TauCeti.VectorD1p.exists_toDistr_eq_holder_and_norm_le_of_finrank_eq_four`), which gains
+summability over the frequencies on the bound of `B(u, v)` in `L²` by Hölder's inequality.
 
 The Littlewood–Paley blocks are defined for functions with values in a complex Banach space, so the
 values of `B` are taken in such a space `F`. A product with values in a real space `W` is covered
@@ -133,20 +135,14 @@ theorem toDistr_toHomogeneousBesovSpace (hq : q ≠ ∞)
       (ContinuousLinearMap.toSpanSingleton ℂ (T (b i))).compLp
         (Complex.ofRealCLM.compLp ((b.coord i).toContinuousLinearMap.compLp
           (valueL volume V q 2 u))) := by
-    refine Lp.ext (.trans ?_ (Lp.coeFn_finsetSum _ _).symm)
-    have h₁ := ae_all_iff.2 fun i ↦ (ContinuousLinearMap.toSpanSingleton ℂ (T (b i))).coeFn_compLp
-      (Complex.ofRealCLM.compLp ((b.coord i).toContinuousLinearMap.compLp (valueL volume V q 2 u)))
-    have h₂ := ae_all_iff.2 fun i ↦ Complex.ofRealCLM.coeFn_compLp
-      ((b.coord i).toContinuousLinearMap.compLp (valueL volume V q 2 u))
-    have h₃ := ae_all_iff.2 fun i ↦ (b.coord i).toContinuousLinearMap.coeFn_compLp
-      (valueL volume V q 2 u)
-    filter_upwards [h₁, h₂, h₃, T.coeFn_compLp (valueL volume V q 2 u)] with x h₁ h₂ h₃ h₄
-    rw [h₄]
-    simp only [Finset.sum_apply, h₁, h₂, h₃, ContinuousLinearMap.toSpanSingleton_apply,
-      LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply, Complex.ofRealCLM_apply,
-      Complex.coe_smul]
-    conv_lhs => rw [← b.sum_repr (valueL volume V q 2 u x)]
-    simp only [map_sum, map_smul]
+    have h := congrArg (T.compLpL q volume) (eq_sum_basis_compLpL b (valueL volume V q 2 u))
+    rw [map_sum] at h
+    refine h.trans (Finset.sum_congr rfl fun i _ ↦ ?_)
+    rw [← (ContinuousLinearMap.toSpanSingleton ℂ (T (b i))).restrictScalars_compLp (𝕜 := ℝ)]
+    simp only [ContinuousLinearMap.compLpL_apply, ContinuousLinearMap.compLp_compLp]
+    congr 1
+    ext x
+    simp
   rw [hsum, ← HomogeneousBesovSpace.toDistrₗ_apply, toHomogeneousBesovSpace, sum_apply, map_sum,
     ← Lp.toTemperedDistributionCLM_apply, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -178,20 +174,6 @@ theorem toHomogeneousBesovSpace_smul (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank 
 
 /-! ### The product -/
 
-omit [Fact (1 ≤ q)] in
-/-- `\dot H^1 = \dot B^1_{2,2}` is below the critical order `n/2` when `n > 2`. -/
-private theorem one_lt_natCast_div_two {n : ℕ} (hq : q ≠ ∞)
-    (hexp : q⁻¹ + (n : ℝ≥0∞)⁻¹ = 2⁻¹) : (1 : ℝ) < (n : ℝ) / 2 := by
-  have h : (2 : ℝ) < n := by exact_mod_cast two_lt_of_inv_add_inv_eq_inv_two hq hexp
-  linarith
-
-/-- The Sobolev conjugate of `2` is greater than one. -/
-private theorem one_lt_of_inv_add_inv_eq_inv_two {n : ℕ} (hexp : q⁻¹ + (n : ℝ≥0∞)⁻¹ = 2⁻¹) :
-    1 < q := by
-  refine lt_of_le_of_ne Fact.out ?_
-  rintro rfl
-  exact absurd (hexp.symm ▸ le_self_add : (1 : ℝ≥0∞)⁻¹ ≤ 2⁻¹) (by norm_num)
-
 section Product
 
 variable {W : Type*} [SeminormedAddCommGroup W] [NormedSpace ℝ W] {s s₂ : ℝ}
@@ -202,8 +184,9 @@ private def coordProductL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ
     (hs : 1 + s₂ = s + (finrank ℝ E : ℝ) / 2) (h₂ : s₂ < (finrank ℝ E : ℝ) / 2) (h₀ : 0 < 1 + s₂)
     (r : ℝ≥0∞) [Fact (1 ≤ r)] (T : V₁ → W →L[ℝ] HomogeneousBesovSpace F φ s₂ 2 2) :
     VectorD1p (volume : Measure E) V₁ q 2 →L[ℝ] W →L[ℝ] HomogeneousBesovSpace F φ s 2 r :=
-  ∑ i, ((HomogeneousBesovSpace.smulL (F := F) (φ := φ) hs (one_lt_natCast_div_two hq hexp)
-    h₂ h₀ r).bilinearRestrictScalars ℝ ℝ).bilinearComp
+  ∑ i, ((HomogeneousBesovSpace.smulL (F := F) (φ := φ) hs
+    (one_lt_natCast_div_two_of_inv_add_inv_eq_inv_two hq hexp) h₂ h₀ r).bilinearRestrictScalars
+      ℝ ℝ).bilinearComp
       (toHomogeneousBesovSpace φ hq hexp (Complex.ofRealCLM.comp
         ((Module.finBasis ℝ V₁).coord i).toContinuousLinearMap))
       (T (Module.finBasis ℝ V₁ i))
@@ -213,7 +196,8 @@ private theorem coordProductL_apply (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank �
     (r : ℝ≥0∞) [Fact (1 ≤ r)] (T : V₁ → W →L[ℝ] HomogeneousBesovSpace F φ s₂ 2 2)
     (u : VectorD1p (volume : Measure E) V₁ q 2) (w : W) :
     coordProductL φ hq hexp hs h₂ h₀ r T u w =
-      ∑ i, HomogeneousBesovSpace.smulL hs (one_lt_natCast_div_two hq hexp) h₂ h₀ r
+      ∑ i, HomogeneousBesovSpace.smulL hs
+          (one_lt_natCast_div_two_of_inv_add_inv_eq_inv_two hq hexp) h₂ h₀ r
         (toHomogeneousBesovSpace φ hq hexp (Complex.ofRealCLM.comp
           ((Module.finBasis ℝ V₁).coord i).toContinuousLinearMap) u)
         (T (Module.finBasis ℝ V₁ i) w) := by
@@ -233,7 +217,7 @@ private theorem toDistr_coordProductL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank
       (B.holder m (valueL volume V₁ q 2 u) g : 𝓢'(E, F)) := by
   set b := Module.finBasis ℝ V₁
   set f := valueL volume V₁ q 2 u
-  have hq1 := one_lt_of_inv_add_inv_eq_inv_two hexp
+  have hq1 := one_lt_of_inv_add_inv_eq_inv one_le_two hexp
   have hp₂' : 1 < p₂ := by
     -- `1/p₂ < 1/q + 1/p₂ = 1/m ≤ 1`.
     refine ENNReal.inv_lt_one.1 (lt_of_lt_of_le ?_ (ENNReal.inv_le_one.2 (Fact.out : 1 ≤ m)))
@@ -242,20 +226,10 @@ private theorem toDistr_coordProductL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank
       (ENNReal.inv_ne_zero.2 hq)
   have hsum : B.holder m f g = ∑ i, ((((Complex.ofRealCLM.comp
       (b.coord i).toContinuousLinearMap).compLp f) • ((B (b i)).compLp g)) :
-        Lp F m (volume : Measure E)) := by
-    refine Lp.ext (Filter.EventuallyEq.trans ?_ (Lp.coeFn_finsetSum _ _).symm)
-    have h₁ := ae_all_iff.2 fun i ↦ Lp.coeFn_lpSMul (r := m)
-      ((Complex.ofRealCLM.comp (b.coord i).toContinuousLinearMap).compLp f) ((B (b i)).compLp g)
-    have h₂ := ae_all_iff.2 fun i ↦
-      (Complex.ofRealCLM.comp (b.coord i).toContinuousLinearMap).coeFn_compLp f
-    have h₃ := ae_all_iff.2 fun i ↦ (B (b i)).coeFn_compLp g
-    filter_upwards [h₁, h₂, h₃, B.coeFn_holder (r := m) f g] with x h₁ h₂ h₃ h₄
-    rw [h₄]
-    simp only [Finset.sum_apply, h₁, h₂, h₃, Pi.smul_apply', ContinuousLinearMap.comp_apply,
-      Complex.ofRealCLM_apply, LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply,
-      Complex.coe_smul]
-    conv_lhs => rw [← b.sum_repr (f x)]
-    simp only [map_sum, map_smul, sum_apply, smul_apply]
+        Lp F m (volume : Measure E)) :=
+    b.eq_sum_smul_of_ae_eq_apply (V := fun x ↦ B.flip (g x)) (B.coeFn_holder f g)
+      (fun i ↦ (Complex.ofRealCLM.comp (b.coord i).toContinuousLinearMap).coeFn_compLp f)
+      fun i ↦ (B (b i)).coeFn_compLp g
   rw [hsum, coordProductL_apply, ← HomogeneousBesovSpace.toDistrₗ_apply, map_sum,
     Lp.toTemperedDistribution_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -271,8 +245,8 @@ def productL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹
     (B : V₁ →L[ℝ] V₂ →L[ℝ] F) :
     VectorD1p (volume : Measure E) V₁ q 2 →L[ℝ] VectorD1p (volume : Measure E) V₂ q 2 →L[ℝ]
       HomogeneousBesovSpace F φ s 2 r :=
-  coordProductL φ hq hexp hs (one_lt_natCast_div_two hq hexp) (by norm_num) r
-    fun x ↦ toHomogeneousBesovSpace φ hq hexp (B x)
+  coordProductL φ hq hexp hs (one_lt_natCast_div_two_of_inv_add_inv_eq_inv_two hq hexp)
+    (by norm_num) r fun x ↦ toHomogeneousBesovSpace φ hq hexp (B x)
 
 /-- **The product is the pointwise product**: the distribution of `productL B u v` is the function
 `x ↦ B (u x) (v x)`, which lies in `L^m` for `1/m = 2/q` by Hölder's inequality. -/
@@ -307,15 +281,17 @@ def productBesovL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)
 `TauCeti.HomogeneousBesovSpace.smulL`. -/
 theorem productBesovL_apply {ι : Type*} [Fintype ι] (b : Module.Basis ι ℝ V₁) (hq : q ≠ ∞)
     (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (hs : 1 + s₂ = s + (finrank ℝ E : ℝ) / 2)
-    (h₁ : 1 < (finrank ℝ E : ℝ) / 2) (h₂ : s₂ < (finrank ℝ E : ℝ) / 2) (h₀ : 0 < 1 + s₂)
-    (r : ℝ≥0∞) [Fact (1 ≤ r)] (B : V₁ →L[ℝ] F₂ →L[ℂ] F)
+    (h₂ : s₂ < (finrank ℝ E : ℝ) / 2) (h₀ : 0 < 1 + s₂) (r : ℝ≥0∞) [Fact (1 ≤ r)]
+    (B : V₁ →L[ℝ] F₂ →L[ℂ] F)
     (u : VectorD1p (volume : Measure E) V₁ q 2) (v : HomogeneousBesovSpace F₂ φ s₂ 2 2) :
     productBesovL φ hq hexp hs h₂ h₀ r B u v =
-      ∑ i, HomogeneousBesovSpace.smulL hs h₁ h₂ h₀ r
+      ∑ i, HomogeneousBesovSpace.smulL hs
+          (one_lt_natCast_div_two_of_inv_add_inv_eq_inv_two hq hexp) h₂ h₀ r
         (toHomogeneousBesovSpace φ hq hexp
           (Complex.ofRealCLM.comp (b.coord i).toContinuousLinearMap) u)
         (HomogeneousBesovSpace.postcomp φ s₂ 2 2 (B (b i)) v) := by
-  set S := (HomogeneousBesovSpace.smulL (F := F) (φ := φ) hs h₁ h₂ h₀ r).bilinearRestrictScalars ℝ ℝ
+  set S := (HomogeneousBesovSpace.smulL (F := F) (φ := φ) hs
+    (one_lt_natCast_div_two_of_inv_add_inv_eq_inv_two hq hexp) h₂ h₀ r).bilinearRestrictScalars ℝ ℝ
   -- Both sides are the contraction of the bilinear map `(ℓ, x) ↦ (ℓ ∘ u) • B(x, v)`.
   let A : (V₁ →L[ℝ] ℝ) →ₗ[ℝ] HomogeneousBesovSpace ℂ φ 1 2 2 :=
     { toFun ℓ := toHomogeneousBesovSpace φ hq hexp (Complex.ofRealCLM.comp ℓ) u
@@ -365,9 +341,8 @@ theorem toDistr_productBesovL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E :
     (fun x ↦ ?_) u
   rw [ContinuousLinearMap.coe_restrictScalars', HomogeneousBesovSpace.toDistr_postcomp, hv]
   ext ψ
-  rw [PointwiseConvergenceCLM.postcomp_apply_apply, ← Lp.toTemperedDistribution_compLp_apply]
-  -- `(B x).compLp g` for the scalars `ℂ` and for the scalars `ℝ` are the same class.
-  rfl
+  rw [PointwiseConvergenceCLM.postcomp_apply_apply, ← Lp.toTemperedDistribution_compLp_apply,
+    ContinuousLinearMap.bilinearRestrictScalars_apply, ContinuousLinearMap.restrictScalars_compLp]
 
 /-- The operator norm bound for a bilinear map on `\dot H^1(E; V₁) × Y`, in terms of the weak
 derivative of the first factor. -/
@@ -413,22 +388,18 @@ end Product
 
 /-! ### Dimension four -/
 
-/-- In dimension four the Sobolev conjugate of `2` is `4`. -/
-private theorem four_inv_add_natCast_inv_eq_two_inv {n : ℕ} (hn : n = 4) :
-    (4 : ℝ≥0∞)⁻¹ + (n : ℝ≥0∞)⁻¹ = 2⁻¹ := by
-  rw [hn, Nat.cast_ofNat, ENNReal.HolderTriple.inv_add_inv_eq_inv 4 4 2]
-
 /-- **The estimate `‖B(u, v)‖_{ℓ¹L²} ≤ C ‖∇u‖₂ ‖∇v‖₂` in dimension four**, where
 `ℓ¹L² = \dot B^0_{2,1}`: for `u, v ∈ \dot H^1 = {u ∈ L⁴ : ∇u ∈ L²}` with values in `V₁` and `V₂`,
 the function `x ↦ B (u x) (v x)`, which is in `L²`, belongs to `\dot B^0_{2,1}(E; F)`. For the
 bracket of a Lie algebra it bounds the quadratic term `[A, A]` of the curvature of a connection. -/
-theorem exists_norm_productL_le_of_finrank_eq_four (hE : finrank ℝ E = 4)
+theorem exists_toDistr_eq_holder_and_norm_le_of_finrank_eq_four (hE : finrank ℝ E = 4)
     (B : V₁ →L[ℝ] V₂ →L[ℝ] F) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : VectorD1p (volume : Measure E) V₁ 4 2)
       (v : VectorD1p (volume : Measure E) V₂ 4 2), ∃ w : HomogeneousBesovSpace F φ 0 2 1,
         w.toDistr = (B.holder 2 (valueL volume V₁ 4 2 u) (valueL volume V₂ 4 2 v) : 𝓢'(E, F)) ∧
           ‖w‖ ≤ C * ‖weakFDerivL volume V₁ 4 2 u‖ * ‖weakFDerivL volume V₂ 4 2 v‖ := by
-  have hexp := four_inv_add_natCast_inv_eq_two_inv hE
+  have hexp : (4 : ℝ≥0∞)⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹ := by
+    rw [hE, Nat.cast_ofNat, ENNReal.inv_four_add_inv_four]
   have hs : (1 : ℝ) + 1 = 0 + (finrank ℝ E : ℝ) / 2 := by rw [hE]; norm_num
   obtain ⟨C, hC, h⟩ := exists_norm_productL_le φ ENNReal.ofNat_ne_top hexp hs 1 B
   exact ⟨C, hC, fun u v ↦ ⟨_, toDistr_productL φ ENNReal.ofNat_ne_top hexp hs 1 B u v, h u v⟩⟩

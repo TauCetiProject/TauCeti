@@ -14,6 +14,7 @@ import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.Sobolev.WeakDeriv.Closed
 import TauCeti.Analysis.Sobolev.WeakDeriv.Connected
 import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
 
 /-!
 # The homogeneous Sobolev space `D^{1,p}(E; V)` of vector-valued functions
@@ -237,16 +238,28 @@ theorem compVectorD1pL_id :
     (ContinuousLinearMap.id ℝ V).compVectorD1pL μ q p = ContinuousLinearMap.id ℝ _ := by
   ext u : 2
   rw [valueL_compVectorD1pL, ContinuousLinearMap.id_apply]
-  exact Lp.ext (ContinuousLinearMap.coeFn_compLp _ _)
+  exact ContinuousLinearMap.id_compLp _
 
+@[simp]
+theorem compVectorD1pL_zero : (0 : V →L[ℝ] W).compVectorD1pL μ q p = 0 := by
+  ext u : 2
+  rw [valueL_compVectorD1pL, ContinuousLinearMap.zero_compLp, zero_apply, map_zero]
+
+@[simp]
 theorem compVectorD1pL_compVectorD1pL {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     [CompleteSpace X] (M : W →L[ℝ] X) (L : V →L[ℝ] W) (u : VectorD1p μ V q p) :
     M.compVectorD1pL μ q p (L.compVectorD1pL μ q p u) = (M.comp L).compVectorD1pL μ q p u := by
-  refine ext (Lp.ext ?_)
+  refine ext ?_
   simp only [valueL_compVectorD1pL]
-  filter_upwards [M.coeFn_compLp (L.compLp (valueL μ V q p u)),
-    L.coeFn_compLp (valueL μ V q p u), (M.comp L).coeFn_compLp (valueL μ V q p u)] with x h₁ h₂ h₃
-  rw [h₁, h₂, h₃, ContinuousLinearMap.comp_apply]
+  exact M.compLp_compLp L _
+
+/-- Postcomposition with `M ∘ L` is postcomposition with `L` followed by postcomposition with
+`M`. -/
+theorem compVectorD1pL_comp {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    [CompleteSpace X] (M : W →L[ℝ] X) (L : V →L[ℝ] W) :
+    (M.comp L).compVectorD1pL μ q p =
+      (M.compVectorD1pL μ q p).comp (L.compVectorD1pL μ q p) :=
+  ContinuousLinearMap.ext fun u ↦ (compVectorD1pL_compVectorD1pL M L u).symm
 
 /-! ### Coordinates -/
 
@@ -261,15 +274,8 @@ theorem sum_compVectorD1pL_toSpanSingleton_coord (b : Module.Basis ι ℝ V)
     ∑ i, (ContinuousLinearMap.toSpanSingleton ℝ (b i)).compVectorD1pL μ q p
       ((b.coord i).toContinuousLinearMap.compVectorD1pL μ q p u) = u := by
   refine ext ?_
-  simp only [map_sum, compVectorD1pL_compVectorD1pL, valueL_compVectorD1pL]
-  refine Lp.ext ((Lp.coeFn_finsetSum _ _).trans ?_)
-  have h := ae_all_iff.2 fun i ↦ ((ContinuousLinearMap.toSpanSingleton ℝ (b i)).comp
-    (b.coord i).toContinuousLinearMap).coeFn_compLp (valueL μ V q p u)
-  filter_upwards [h] with x hx
-  simp only [Finset.sum_apply, hx, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.toSpanSingleton_apply, LinearMap.coe_toContinuousLinearMap',
-    Module.Basis.coord_apply]
-  exact b.sum_repr _
+  simp only [map_sum, valueL_compVectorD1pL]
+  exact (eq_sum_basis_compLpL b (valueL μ V q p u)).symm
 
 /-- **Coordinates.** A basis `b` of `V` identifies `D^{1,p}(E; V)` with the product of copies of
 the scalar space `D^{1,p}(E; ℝ)`: a function is sent to its coordinates, and `(uᵢ)` to
@@ -287,14 +293,11 @@ def _root_.Module.Basis.vectorD1pCoordinatesEquiv (b : Module.Basis ι ℝ V) :
             if i = j then ContinuousLinearMap.id ℝ ℝ else 0 := by
         ext
         by_cases hij : i = j <;> simp [hij]
-      have h0 (v : VectorD1p μ ℝ q p) : (0 : ℝ →L[ℝ] ℝ).compVectorD1pL μ q p v = 0 := by
-        rw [← norm_le_zero_iff]
-        simpa using ((0 : ℝ →L[ℝ] ℝ).compVectorD1pL μ q p).le_of_opNorm_le
-          (norm_compVectorD1pL_le (0 : ℝ →L[ℝ] ℝ)) v
       simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.pi_apply, sum_apply,
         ContinuousLinearMap.proj_apply, ContinuousLinearMap.id_apply, map_sum,
         compVectorD1pL_compVectorD1pL, h]
-      rw [Finset.sum_eq_single j (fun i _ hij ↦ by rw [ite_eq_right hij, h0]) (by simp),
+      rw [Finset.sum_eq_single j
+          (fun i _ hij ↦ by rw [ite_eq_right hij, compVectorD1pL_zero, zero_apply]) (by simp),
         ite_eq_left rfl, compVectorD1pL_id, ContinuousLinearMap.id_apply])
     (ContinuousLinearMap.ext fun u ↦ by
       simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.pi_apply, sum_apply,

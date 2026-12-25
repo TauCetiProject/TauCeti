@@ -66,7 +66,9 @@ is exactly what rules this out, and it is carried as an explicit hypothesis thro
   (`TauCeti.ne_top_of_inv_add_inv_eq_inv`). For finite `p⋆` it gives `p < n`
   (`TauCeti.lt_of_inv_add_inv_eq_inv`), hence `n ≥ 2` when `p ≥ 1`
   (`TauCeti.two_le_of_inv_add_inv_eq_inv`) and `n > 2` when `p = 2`
-  (`TauCeti.two_lt_of_inv_add_inv_eq_inv_two`).
+  (`TauCeti.two_lt_of_inv_add_inv_eq_inv_two`), which is also read as `1 < n / 2`
+  (`TauCeti.one_lt_natCast_div_two_of_inv_add_inv_eq_inv_two`). For `p ≥ 1` it gives `p⋆ > 1`
+  (`TauCeti.one_lt_of_inv_add_inv_eq_inv`).
   Multiplying by `n` gives `n/p⋆ + 1 = n/p`
   (`TauCeti.natCast_div_toReal_add_one_of_inv_add_inv_eq_inv`), so that the conditions
   `(s - 1) p > -n` and `s p⋆ > -n` agree when `p⋆` is finite
@@ -373,6 +375,23 @@ theorem lt_of_inv_add_inv_eq_inv {n : ℕ} (hp : p ≠ 0) (hpstar : pstar ≠ �
 theorem two_lt_of_inv_add_inv_eq_inv_two {n : ℕ} {pstar : ENNReal} (hpstar : pstar ≠ ∞)
     (hexp : pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = 2⁻¹) : 2 < n := by
   exact_mod_cast lt_of_inv_add_inv_eq_inv two_ne_zero hpstar hexp
+
+/-- A finite Sobolev conjugate of `2` exists only when `1 < n / 2`: the order `1` of `\dot H^1` is
+below the critical order `n / 2`. -/
+theorem one_lt_natCast_div_two_of_inv_add_inv_eq_inv_two {n : ℕ} {pstar : ENNReal}
+    (hpstar : pstar ≠ ∞) (hexp : pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = 2⁻¹) : (1 : ℝ) < (n : ℝ) / 2 := by
+  have h : (2 : ℝ) < n := by exact_mod_cast two_lt_of_inv_add_inv_eq_inv_two hpstar hexp
+  linarith
+
+variable {p pstar : ENNReal} in
+/-- The Sobolev conjugate `p⋆` of an exponent `p ≥ 1` is greater than one. -/
+theorem one_lt_of_inv_add_inv_eq_inv {n : ℕ} (hp : 1 ≤ p)
+    (hexp : pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹) : 1 < pstar := by
+  refine hp.trans_lt (ENNReal.inv_lt_inv.1 ?_)
+  rw [← hexp]
+  exact ENNReal.lt_add_right (ne_top_of_le_ne_top
+    (ENNReal.inv_ne_top.2 (zero_lt_one.trans_le hp).ne') (hexp ▸ le_self_add))
+    (ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top n))
 
 variable {p : ENNReal} [Fact (1 ≤ p)] {pstar : ENNReal} in
 /-- A finite Sobolev exponent `p⋆` with `1/p⋆ + 1/n = 1/p` and `p ≥ 1` exists only in dimension

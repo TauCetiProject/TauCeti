@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.Sobolev.D1p0.Range
 public import TauCeti.Analysis.Sobolev.VectorD1p.Basic
+public import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.MeasureTheory.Function.Lp.Basic
-import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
 # The Sobolev embedding of the vector-valued homogeneous space `\dot W^{1,p}(E; V)`
@@ -109,12 +109,23 @@ def ofD1p0 (hpstar : pstar ≠ ∞) (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥
       obtain ⟨u, hu⟩ := hv
       exact ⟨u, ext ((valueL_ofD1p0Aux hpstar hexp u).trans hu)⟩)
 
+-- The next three lemmas are not `simp` lemmas: `TopologicalSpace.Opens.coe_top` rewrites the
+-- measure `μ.restrict ↑⊤` in the types of their left-hand sides, which are therefore not in `simp`
+-- normal form.
 /-- The identification `D^{1,p}_0(E) = D^{1,p}(E; ℝ)` sends a gradient field to its Sobolev
 realisation. -/
 theorem valueL_ofD1p0 (hpstar : pstar ≠ ∞) (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹)
     (u : D1p0 μ ⊤ p) :
     valueL μ ℝ pstar p (ofD1p0 μ hpstar hexp u) = D1p0.sobolevEmbeddingTopL hexp u :=
   valueL_ofD1p0Aux hpstar hexp u
+
+/-- The weak derivative of the function with gradient field `u` is `x ↦ ⟪u x, ·⟫`. -/
+theorem weakFDerivL_ofD1p0 (hpstar : pstar ≠ ∞)
+    (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) (u : D1p0 μ ⊤ p) :
+    weakFDerivL μ ℝ pstar p (ofD1p0 μ hpstar hexp u) =
+      (innerSL ℝ : E →L⋆[ℝ] E →L[ℝ] ℝ).compLp
+        (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ) (u : Lp E p _)) :=
+  weakFDerivL_mk _ _ _
 
 theorem sobolevEmbeddingTopL_ofD1p0_symm (hpstar : pstar ≠ ∞)
     (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) (u : VectorD1p μ ℝ pstar p) :
@@ -151,6 +162,15 @@ theorem _root_.Module.Basis.vectorD1pEquivD1p0_apply {ι : Type*} [Fintype ι]
     b.vectorD1pEquivD1p0 hpstar hexp u i = (ofD1p0 μ hpstar hexp).symm
       ((b.coord i).toContinuousLinearMap.compVectorD1pL μ pstar p u) :=
   congrArg (ofD1p0 μ hpstar hexp).symm (b.vectorD1pCoordinatesEquiv_apply u i)
+
+@[simp]
+theorem _root_.Module.Basis.vectorD1pEquivD1p0_symm_apply {ι : Type*} [Fintype ι]
+    (b : Module.Basis ι ℝ V) (hpstar : pstar ≠ ∞)
+    (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) (u : ι → D1p0 μ ⊤ p) :
+    (b.vectorD1pEquivD1p0 hpstar hexp).symm u =
+      ∑ i, (ContinuousLinearMap.toSpanSingleton ℝ (b i)).compVectorD1pL μ pstar p
+        (ofD1p0 μ hpstar hexp (u i)) :=
+  b.vectorD1pCoordinatesEquiv_symm_apply fun i ↦ ofD1p0 μ hpstar hexp (u i)
 
 /-- **The test functions `C_c^∞(E; V)` are dense in `D^{1,p}(E; V)`.** -/
 theorem denseRange_ofTestFunctionₗ (hpstar : pstar ≠ ∞)
