@@ -175,8 +175,6 @@ theorem sum_letterTeich_inv_pow [IsDomain (PreTilt A p)] [Fintype (Letter A p f)
     ∑ i : Letter A p f, (c.letterTeich i⁻¹ : WittVector p (PreTilt A p)) ^ n =
       if Fintype.card (Letter A p f) ∣ n then
         (Fintype.card (Letter A p f) : WittVector p (PreTilt A p)) else 0 := by
-  -- `[i'] - [i]` is the image of the difference of the Teichmüller lifts over the field
-  -- `𝔽_{p^f}`, a unit as `i' - i ≠ 0`
   let := (isField_frobeniusFixedSubring (PreTilt A p) p c.f_ne_zero).toField
   have h := congrArg (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype)
     (WittVector.sum_teichmuller_units_inv_pow (p := p) n)
