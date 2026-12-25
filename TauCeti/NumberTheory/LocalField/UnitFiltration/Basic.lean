@@ -145,6 +145,11 @@ theorem mem_unitFiltration_zero (x : Kˣ) :
       (Valuation.integer.integers (valuation K)).isUnit_of_one' hx
     exact ⟨hu.unit, by simp, by rw [hu.unit_spec]⟩
 
+/-- Every unit of `𝒪[K]` lies in the depth-zero step of the unit filtration. -/
+theorem unitsMap_algebraMap_mem_unitFiltration_zero (u : 𝒪[K]ˣ) :
+    Units.map (algebraMap 𝒪[K] K : 𝒪[K] →* K) u ∈ unitFiltration K 0 :=
+  (mem_unitFiltration_zero _).2 ((Valuation.integer.integers (valuation K)).valuation_unit u)
+
 /-- The depth-zero step of the unit filtration is Mathlib's unit group of the valuation subring
 of `K`. -/
 @[simp]
