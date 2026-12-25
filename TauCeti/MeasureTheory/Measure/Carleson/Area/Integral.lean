@@ -92,9 +92,9 @@ theorem lintegral_setLIntegral_coneAt_div_measure_ball [OpensMeasurableSpace X]
   · -- `g ≤ f` is measurable with the same integral, and almost every ball has positive measure.
     obtain ⟨g, hg, hgf, hint⟩ := exists_measurable_le_lintegral_eq μ.upperHalfSpaceMeasure f
     have hball : Measurable fun p : X × ℝ => μ (ball p.1 (α * p.2)) := by
-      have hS : MeasurableSet {q : (X × ℝ) × X | dist q.2 q.1.1 < α * q.1.2} :=
-        measurableSet_lt (measurable_snd.dist measurable_fst.fst) (measurable_fst.snd.const_mul α)
-      simpa only [preimage_ofPred_eq, ball] using measurable_measure_prodMk_left (ν := μ) hS
+      have hS := measurableSet_setOf_snd_mem_coneAt (X := X) measurable_dist α
+      simpa only [preimage_ofPred_eq, mem_coneAt_iff_mem_ball, ofPred_mem_eq] using
+        measurable_measure_prodMk_right (μ := μ) hS
     have hsupp : ∀ᵐ p ∂μ.upperHalfSpaceMeasure, p.1 ∈ μ.support := by
       rw [Measure.upperHalfSpaceMeasure_def]
       exact Measure.quasiMeasurePreserving_fst.ae Measure.support_mem_ae
