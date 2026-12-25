@@ -292,10 +292,9 @@ theorem mem_highestWeights_iff (t : IsSl2Triple h e f) {n : ℕ} :
     n ∈ t.highestWeights K M ↔ ∃ m : M, t.HasPrimitiveVectorWith m (n : K) := by
   rw [← Multiset.count_ne_zero, count_highestWeights, Submodule.finrank_eq_zero.ne,
     Submodule.ne_bot_iff]
-  refine exists_congr fun m ↦ ⟨fun ⟨⟨he, hh⟩, h0⟩ ↦ ⟨h0, ?_, he⟩,
-    fun hm ↦ ⟨⟨hm.lie_e, ?_⟩, hm.ne_zero⟩⟩
-  · exact Module.End.mem_eigenspace_iff.1 hh
-  · exact Module.End.mem_eigenspace_iff.2 hm.lie_h
+  simp only [Submodule.mem_inf, LinearMap.mem_ker, Module.End.mem_eigenspace_iff, toEnd_apply_apply]
+  exact exists_congr fun m ↦ ⟨fun ⟨⟨he, hh⟩, h0⟩ ↦ ⟨h0, hh, he⟩,
+    fun hm ↦ ⟨⟨hm.lie_e, hm.lie_h⟩, hm.ne_zero⟩⟩
 
 omit [CharZero K] [FiniteDimensional K M] in
 /-- The neutral element preserves the kernel of the raising operator. -/
@@ -316,7 +315,8 @@ theorem map_univ_eq_highestWeights (t : IsSl2Triple h e f) {ι : Type*} [Fintype
   classical
   ext k
   rw [count_highestWeights, ← Module.End.finrank_eigenspace_restrict t.toEnd_h_mem_ker_toEnd_e,
-    p.finrank_eigenspace_eq_card (a := fun i ↦ (n i : K)) fun i ↦ Subtype.ext (hp i),
+    p.finrank_eigenspace_eq_card (a := fun i ↦ (n i : K)) fun i ↦ Subtype.ext <| by
+      rw [LinearMap.coe_restrict_apply, toEnd_apply_apply, hp, Submodule.coe_smul],
     Multiset.count_map]
   simp [← Finset.filter_val, Fintype.card_subtype, eq_comm]
 
@@ -337,9 +337,13 @@ theorem exists_basis_ker_toEnd_e (t : IsSl2Triple h e f) :
     rw [Submodule.inf_genEigenspace _ _ t.toEnd_h_mem_ker_toEnd_e]
     exact le_iSup (fun μ : K ↦ (g.eigenspace μ).map V.subtype) (n : K)
   obtain ⟨p, d, hp⟩ := Module.End.exists_basis_apply_eq_smul htop
-  have hp' (i) : ⁅h, (p i : M)⁆ = d i • (p i : M) := congrArg Subtype.val (hp i)
+  have hp' (i) : ⁅h, (p i : M)⁆ = d i • (p i : M) := by
+    simpa only [g, LinearMap.coe_restrict_apply, toEnd_apply_apply, Submodule.coe_smul] using
+      congrArg Subtype.val (hp i)
+  have he (i) : ⁅e, (p i : M)⁆ = 0 := by
+    simpa only [V, LinearMap.mem_ker, toEnd_apply_apply] using (p i).property
   have hd (i) : ∃ n : ℕ, d i = n :=
-    HasPrimitiveVectorWith.exists_nat (t := t) ⟨by simpa using p.ne_zero i, hp' i, (p i).property⟩
+    HasPrimitiveVectorWith.exists_nat (t := t) ⟨by simpa using p.ne_zero i, hp' i, he i⟩
   choose n hn using hd
   exact ⟨p, n, fun i ↦ by rw [hp', hn]⟩
 

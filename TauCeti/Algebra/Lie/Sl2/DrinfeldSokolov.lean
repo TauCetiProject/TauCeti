@@ -152,8 +152,10 @@ theorem map_ad_f_layer_two_sup_ker_ad_e (t : IsSl2Triple h e f) :
       (LieFiltration.ofEigenspaceAd K h).layer 0 := by
   refine le_antisymm (sup_le ?_ t.ker_ad_e_le_layer_zero) fun b hb ↦ ?_
   · rintro _ ⟨y, hy, rfl⟩
-    exact (LieFiltration.ofEigenspaceAd K h).lie_mem t.f_mem_ofEigenspaceAd_layer_neg_two hy
+    simpa only [ad_apply, neg_add_cancel] using
+      (LieFiltration.ofEigenspaceAd K h).lie_mem t.f_mem_ofEigenspaceAd_layer_neg_two hy
   · obtain ⟨y, hy, hby⟩ := t.exists_mem_layer_add_lie_mem_ker_ad_e hb
+    rw [zero_add] at hy
     refine Submodule.mem_sup.2 ⟨_, ⟨y, hy, rfl⟩, _, hby, ?_⟩
     rw [ad_apply, ← lie_skew y f, add_comm, neg_add_cancel_right]
 

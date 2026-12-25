@@ -176,7 +176,7 @@ theorem iSup_eigenspace_ad_twoWeylVector_flip_pos_eq_positiveNilradical :
     refine mem_positiveNilradical_of_mem_genWeightSpaceOf (n := j)
       (x := twoWeylVector (rootSystem H).flip b.flip)
       (fun i hi ↦ ⟨2, by simpa using root_apply_twoWeylVector_flip b hi⟩) (by omega) ?_
-    rwa [Int.cast_natCast, ← genWeightSpaceOf_eq_eigenspace_ad] at hy
+    rwa [Int.cast_natCast, ← genWeightSpaceOf_eq_eigenspace_ad, LieSubmodule.mem_toSubmodule] at hy
   · rw [LieSubalgebra.mem_toSubmodule, mem_positiveNilradical, rootSpaceSpan_eq_iSup] at hx
     refine LieSubmodule.iSup_induction _ (motive := (· ∈ _)) hx (fun α y hy ↦ ?_) (zero_mem _)
       fun _ _ ↦ add_mem
@@ -218,13 +218,15 @@ theorem _root_.RootPairing.Base.eigenspace_ad_twoWeylVector_flip_two_mul_eq_root
     (ad K L ((twoWeylVector (rootSystem H).flip b.flip : H) : L)).eigenspace ((2 * k : ℤ) : K) =
       (rootSpaceSpan H {γ : H.root | b.height γ = k}).toSubmodule := by
   refine le_antisymm (fun y hy ↦ ?_) fun y hy ↦ ?_
-  · rw [← genWeightSpaceOf_eq_eigenspace_ad, genWeightSpaceOf_eq_iSup_genWeightSpace] at hy
+  · rw [← genWeightSpaceOf_eq_eigenspace_ad, genWeightSpaceOf_eq_iSup_genWeightSpace,
+      LieSubmodule.mem_toSubmodule] at hy
+    rw [LieSubmodule.mem_toSubmodule]
     refine (iSup₂_le fun χ hχ ↦ ?_ : _ ≤ rootSpaceSpan H {γ : H.root | b.height γ = k}) hy
     -- a weight with the value `2k ≠ 0` at `2ρ^∨` is a root, of height `k`
     have hχ0 : ¬ χ.IsZero := fun h0 ↦ hk <| by simpa [h0.eq, eq_comm] using hχ
-    have h := root_apply_twoWeylVector_flip_eq_two_mul_height b
-      ⟨χ, by simpa [LieSubalgebra.root] using hχ0⟩
-    refine rootSpace_le_rootSpaceSpan (α := ⟨χ, by simpa [LieSubalgebra.root] using hχ0⟩) ?_
+    let α : H.root := ⟨χ, by simpa [LieSubalgebra.root] using hχ0⟩
+    have h := root_apply_twoWeylVector_flip_eq_two_mul_height b α
+    refine rootSpace_le_rootSpaceSpan (α := α) ?_
     rw [hχ] at h
     simpa using h.symm
   · rw [LieSubmodule.mem_toSubmodule, rootSpaceSpan_eq_iSup] at hy

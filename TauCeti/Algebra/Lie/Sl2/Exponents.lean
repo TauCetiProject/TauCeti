@@ -57,7 +57,7 @@ The exponents are also attached to a Dynkin type, as the explicit lists
 * `IsSl2Triple.natCard_height_eq_countP_exponents`: for `j ≥ 1` there are as many roots of height
   `j` as exponents `≥ j`.
 * `IsSl2Triple.exponents_eq`: independence of the triple and of the base.
-* `IsSl2Triple.card_exponents`, `IsSl2Triple.sum_exponents` and
+* `IsSl2Triple.card_exponents`, `IsSl2Triple.sum_exponents_eq_ncard_posRoots` and
   `IsSl2Triple.sum_map_two_mul_add_one_exponents`: there are `dim H` exponents, their sum is the
   number of positive roots, and `∑ᵢ (2 dᵢ + 1) = dim L`.
 * `IsSl2Triple.one_mem_exponents` and `IsSl2Triple.count_exponents_height_highestRoot`: `1` is an
@@ -123,7 +123,8 @@ theorem map_two_mul_exponents : t.exponents.map (2 * ·) = t.highestWeights K L 
     have : (n : ℤ) = 2 * m := by exact_mod_cast hm
     simp only [Function.comp_apply, id_eq] at hodd
     omega
-  exact hx.ne_zero ((Submodule.eq_bot_iff _).1 hbot x (Module.End.mem_eigenspace_iff.2 hx.lie_h))
+  exact hx.ne_zero <| (Submodule.eq_bot_iff _).1 hbot x <| by
+    rw [Module.End.mem_eigenspace_iff, ad_apply, hx.lie_h]
 
 /-- The exponent `k` has the multiplicity of the highest weight `2k`. -/
 theorem count_highestWeights_two_mul (k : ℕ) :
@@ -244,7 +245,8 @@ theorem card_exponents : t.exponents.card = finrank K H := by
     t.finrank_ker_ad_e_eq_finrank_cartan]
 
 /-- **The sum of the exponents is the number of positive roots.** -/
-theorem sum_exponents : t.exponents.sum = (TauCeti.posRoots (rootSystem H) b).ncard := by
+theorem sum_exponents_eq_ncard_posRoots :
+    t.exponents.sum = (TauCeti.posRoots (rootSystem H) b).ncard := by
   classical
   have := Fintype.ofFinite H.root
   obtain ⟨A, hA⟩ := (Set.finite_range b.height).bddAbove
@@ -271,8 +273,9 @@ theorem sum_exponents : t.exponents.sum = (TauCeti.posRoots (rootSystem H) b).nc
 `2 dᵢ + 1` is the dimension of the irreducible `sl₂`-module of highest weight `2 dᵢ`. -/
 theorem sum_map_two_mul_add_one_exponents :
     (t.exponents.map (2 * · + 1)).sum = finrank K L := by
-  rw [TauCeti.finrank_eq_finrank_cartan_add_two_mul_ncard_posRoots H b, ← t.sum_exponents,
-    ← t.card_exponents, Multiset.sum_map_add, Multiset.sum_map_mul_left, add_comm]
+  rw [TauCeti.finrank_eq_finrank_cartan_add_two_mul_ncard_posRoots H b,
+    ← t.sum_exponents_eq_ncard_posRoots, ← t.card_exponents, Multiset.sum_map_add,
+    Multiset.sum_map_mul_left, add_comm]
   simp
 
 /-! ### The smallest and the largest exponent -/
@@ -330,7 +333,7 @@ theorem map_univ_eq_exponents {ι : Type*} [Fintype ι]
   have h := t.map_univ_eq_highestWeights (K := K) (M := L) (ι := ι)
   rw [← ad_eq_toEnd] at h
   rw [t.map_two_mul_exponents, Multiset.map_map]
-  exact h p (n := fun i ↦ 2 * d i) fun i ↦ by rw [hp, Nat.cast_mul, Nat.cast_ofNat]
+  exact h p fun i ↦ by rw [hp, Function.comp_apply, Nat.cast_mul, Nat.cast_ofNat]
 
 /-- **Homogeneous basis of `ker (ad e)`.** The kernel of `ad e` has a basis `pᵢ` of eigenvectors
 of `ad (2ρ^∨)`, with eigenvalues `2 dᵢ` for the exponents `dᵢ`. -/
