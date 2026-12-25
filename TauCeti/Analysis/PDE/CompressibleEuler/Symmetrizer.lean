@@ -33,6 +33,8 @@ which lists the density, the components of the velocity, and the entropy.
 * `TauCeti.CompressibleEuler.EquationOfState.materialCoefficient`: the matrices `Mⁱ(U)`.
 * `TauCeti.CompressibleEuler.EquationOfState.symmetrizer`: the matrix `S(U)`.
 * `TauCeti.CompressibleEuler.EquationOfState.quasilinearSystem`: the symmetric hyperbolic system.
+* `TauCeti.CompressibleEuler.EquationOfState.isClassicalSolution_quasilinearSystem_iff_normalForm`:
+  its classical solutions are the `C¹` admissible fields solving the normal form.
 * `TauCeti.CompressibleEuler.EquationOfState.isClassicalSolution_quasilinearSystem_iff`: its
   classical solutions are the classical solutions of the compressible Euler system.
 
@@ -508,7 +510,7 @@ private theorem normalForm_eq_zero_iff {D : Set (ℝ × EuclideanSpace ℝ (Fin 
     (hd : DifferentiableWithinAt ℝ U D q) (hmem : ((U q).1, (U q).2.2) ∈ e.domain) :
     (fderivWithin ℝ (fun q ↦ stateEquiv n (U q)) D q (1, 0)).ofLp +
         ∑ i, e.materialCoefficient i (U q) *ᵥ (fderivWithin ℝ (fun q ↦ stateEquiv n (U q)) D q
-          (0, EuclideanSpace.single i 1)).ofLp = (0 : EuclideanSpace ℝ (Fin (n + 2))).ofLp ↔
+          (0, EuclideanSpace.single i 1)).ofLp = 0 ↔
       (fderivWithin ℝ U D q (1, (U q).2.1)).1 =
           -(U q).1 * ∑ i, (fderivWithin ℝ U D q (0, EuclideanSpace.single i 1)).2.1 i ∧
         (∀ w : EuclideanSpace ℝ (Fin n),
@@ -520,7 +522,7 @@ private theorem normalForm_eq_zero_iff {D : Set (ℝ × EuclideanSpace ℝ (Fin 
     congr($((stateEquiv n).comp_fderivWithin (f := U) hq) y)
   have hP := inner_sum_pressureVariation_smul hq hd hmem
   simp only [hT, normalForm_eq]
-  rw [(WithLp.ofLp_injective 2).eq_iff, ← map_zero (stateEquiv n),
+  rw [WithLp.ofLp_eq_zero, ← map_zero (stateEquiv n),
     (stateEquiv n).injective.eq_iff, Prod.ext_iff, Prod.ext_iff]
   simp only [Prod.fst_zero, Prod.snd_zero]
   refine and_congr ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩ (and_congr_left fun _ ↦ ?_)
@@ -529,13 +531,26 @@ private theorem normalForm_eq_zero_iff {D : Set (ℝ × EuclideanSpace ℝ (Fin 
     fun h ↦ ext_inner_right ℝ fun w ↦ ?_⟩
   rw [h w, inner_neg_left, hP w, neg_mul]
 
+/-- The classical solutions of the symmetric hyperbolic Euler system are the `C¹` fields of
+admissible states solving the normal form `∂ₜU + Σᵢ Mⁱ(U) ∂ᵢU = 0`, derivatives taken within
+`D`. -/
+theorem isClassicalSolution_quasilinearSystem_iff_normalForm
+    {D : Set (ℝ × EuclideanSpace ℝ (Fin n))}
+    {V : ℝ × EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin (n + 2))} :
+    (e.quasilinearSystem n).IsClassicalSolution D V ↔
+      UniqueDiffOn ℝ D ∧ ContDiffOn ℝ 1 V D ∧ MapsTo V D (e.stateDomain n) ∧
+        ∀ z ∈ D, (fderivWithin ℝ V D z (1, 0)).ofLp +
+          ∑ i, e.materialCoefficient i ((stateEquiv n).symm (V z)) *ᵥ
+            (fderivWithin ℝ V D z (0, EuclideanSpace.single i 1)).ofLp = 0 :=
+  QuasilinearSystem.ofSymmetrizer_isClassicalSolution_iff ..
+
 /-- The classical solutions of the symmetric hyperbolic Euler system are the classical solutions
 of the compressible Euler equations. -/
 theorem isClassicalSolution_quasilinearSystem_iff {D : Set (ℝ × EuclideanSpace ℝ (Fin n))}
     {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ} :
     (e.quasilinearSystem n).IsClassicalSolution D (fun q ↦ stateEquiv n (U q)) ↔
       e.IsSolution D U := by
-  rw [quasilinearSystem, QuasilinearSystem.ofSymmetrizer_isClassicalSolution_iff]
+  rw [isClassicalSolution_quasilinearSystem_iff_normalForm]
   simp only [ContinuousLinearEquiv.symm_apply_apply, MapsTo, mem_stateDomain]
   have hC : ContDiffOn ℝ 1 (fun q ↦ stateEquiv n (U q)) D ↔ ContDiffOn ℝ 1 U D :=
     (stateEquiv n).comp_contDiffOn_iff
