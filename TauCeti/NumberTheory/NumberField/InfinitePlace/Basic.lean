@@ -51,6 +51,8 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
 * `NumberField.IsTotallyReal.of_isUnramifiedAtInfinitePlaces`: an everywhere-unramified
   extension of a totally real field is totally real.
 * `NumberField.isUnramifiedAtInfinitePlaces_iff_isTotallyReal`: the resulting characterization.
+* `NumberField.InfinitePlace.isRamified_of_isTotallyComplex`: every infinite place of a totally
+  complex extension of a totally real field is ramified.
 * `NumberField.InfinitePlace.realEmbedding`: the real embedding at a place of a totally real
   field.
 * `NumberField.InfinitePlace.exists_embedding_of_isReal_eq`: every ring homomorphism to `ℝ` is the
@@ -97,6 +99,9 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
   one infinite place.
 * `NumberField.InfinitePlace.abs_norm_le_abs_norm_of_forall_le`: the absolute norm to `ℚ` is
   monotone in the values at the infinite places.
+* `NumberField.one_le_norm_of_card_infinitePlace_eq_one`: in a field with a single infinite place,
+  such as `ℚ` or an imaginary quadratic field, a nonzero algebraic integer has absolute value at
+  least one under every complex embedding.
 * `NumberField.InfinitePlace.embedding_of_isReal_comap`: the real embedding of a restricted real
   place.
 * `NumberField.InfinitePlace.embedding_of_isReal_comap_mk_apply`: the real embedding of a real
@@ -187,6 +192,12 @@ when it is totally real. -/
     [IsTotallyReal k] : IsUnramifiedAtInfinitePlaces k K ↔ IsTotallyReal K :=
   ⟨fun _ ↦ IsTotallyReal.of_isUnramifiedAtInfinitePlaces (k := k),
     fun _ ↦ IsTotallyReal.isUnramifiedAtInfinitePlaces⟩
+
+/-- **Every infinite place of a totally complex extension of a totally real field is ramified**: it
+is complex, and the place below it is real. -/
+theorem InfinitePlace.isRamified_of_isTotallyComplex (k : Type*) [Field k] [Algebra k K]
+    [IsTotallyReal k] [IsTotallyComplex K] (w : InfinitePlace K) : w.IsRamified k :=
+  isRamified_iff.mpr ⟨IsTotallyComplex.isComplex w, IsTotallyReal.isReal _⟩
 
 /-- A place ramifies over the maximal real subfield exactly when it is complex. Its restriction
 is real because every element of the maximal real subfield is real under every embedding of `K`.
@@ -412,6 +423,15 @@ theorem InfinitePlace.abs_norm_le_abs_norm_of_forall_le {x y : K}
   exact Finset.prod_le_prod₀ (fun w _ ↦ by positivity)
     fun w _ ↦ pow_le_pow_left₀ (apply_nonneg w x) (h w) _
 
+/-- If `K` has a single infinite place, a nonzero algebraic integer `x` of `K` has `1 ≤ ‖σ x‖` for
+every complex embedding `σ`, since the absolute norm `|N(x)| ≥ 1` is a power of the value of `x`
+at the only infinite place. -/
+theorem one_le_norm_of_card_infinitePlace_eq_one (hK : Fintype.card (InfinitePlace K) = 1)
+    (σ : K →+* ℂ) {x : 𝓞 K} (hx : x ≠ 0) : 1 ≤ ‖σ x‖ := by
+  have : Subsingleton (InfinitePlace K) := Fintype.card_le_one_iff_subsingleton.mp hK.le
+  simpa only [InfinitePlace.apply] using InfinitePlace.one_le_of_lt_one (w := InfinitePlace.mk σ)
+    hx fun w hw ↦ (hw (Subsingleton.elim w _)).elim
+
 end NumberField
 
 /-- If the restriction of the place `InfinitePlace.mk φ` along `f` is real, its real embedding is
@@ -581,6 +601,25 @@ theorem change_apply_embedding (x : K) : σ.change (w.embedding x) = σ.val x :=
     rw [setOf_mk_eq, Set.mem_insert_iff, Set.mem_singleton_iff] at hσ
     rw [σ.change_of_ne h, Complex.conjCAE_apply, hσ.resolve_left h,
       ComplexEmbedding.conjugate_coe_eq]
+
+/-- At a complex place the change of label to the conjugate embedding
+amounts to applying complex conjugation after the original change. -/
+theorem change_conjugate (hw : w.IsComplex) :
+    σ.conjugate.change = σ.change.trans Complex.conjCAE := by
+  by_cases h : σ.val = w.embedding
+  · have hn : σ.conjugate.val ≠ w.embedding := by
+      intro he
+      exact not_isReal_iff_isComplex.mpr hw
+        (σ.conjugate_eq_self_iff.mp (Subtype.ext (he.trans h.symm)))
+    rw [σ.conjugate.change_of_ne hn, σ.change_of_eq h]
+    rfl
+  · have he : σ.conjugate.val = w.embedding := by
+      ext x
+      rw [conjugate_val, ComplexEmbedding.conjugate_coe_eq, ← σ.change_apply_embedding,
+        σ.change_of_ne h, Complex.conjCAE_apply, starRingEnd_self_apply]
+    rw [σ.conjugate.change_of_eq he, σ.change_of_ne h]
+    ext z
+    simp
 
 end EmbeddingAt
 

@@ -50,6 +50,8 @@ and records that the embedded indices `Fin.castLE` form an initial segment.
   segments `{i | i < m}`.
 * `Fin.exists_forall_iff_val_lt`: a property of the elements of `Fin n` which passes to smaller
   elements holds exactly below some `k : Fin (n + 1)`.
+* `Fin.exists_lt_iff`: existential quantification over indices of `Fin n` strictly below `t`
+  coincides with existential quantification over natural numbers strictly below `t.val`.
 -/
 
 public section
@@ -204,6 +206,13 @@ theorem exists_forall_iff_val_lt {n : ℕ} {Q : Fin n → Prop}
   have := j.isLt
   simp only [mem_ofPred_eq]
   omega
+
+/-- Existential quantification over indices of `Fin n` strictly below `t` is equivalent to
+existential quantification over natural numbers strictly below `t.val`. -/
+theorem exists_lt_iff {n : ℕ} {t : Fin n} {P : ℕ → Prop} :
+    (∃ i : Fin n, i < t ∧ P i.val) ↔ ∃ i < t.val, P i :=
+  ⟨fun ⟨i, hlt, hp⟩ ↦ ⟨i.val, hlt, hp⟩,
+   fun ⟨i, hlt, hp⟩ ↦ ⟨⟨i, lt_trans hlt t.isLt⟩, hlt, hp⟩⟩
 
 end Fin
 

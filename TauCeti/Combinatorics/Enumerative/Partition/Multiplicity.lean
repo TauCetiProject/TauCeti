@@ -23,6 +23,8 @@ generators of degrees `1, 2, 3, …` gets a basis indexed by partitions.
 
 * `TauCeti.sigmaPartitionEquivFinsupp`: the equivalence `(Σ n, n.Partition) ≃ (ℕ →₀ ℕ)` sending a
   partition to the multiplicities of its parts, shifted down by one.
+* `TauCeti.boundedSigmaPartitionEquivFinsupp` restricts this correspondence to partitions with
+  parts at most `d` and multiplicity vectors on `Fin d`.
 
 ## Main results
 
@@ -83,5 +85,81 @@ theorem prod_sigmaPartitionEquivFinsupp {M : Type*} [CommMonoid M] (g : ℕ → 
   rw [Equiv.apply_symm_apply, parts_sigmaPartitionEquivFinsupp_symm, Multiset.map_map,
     Finsupp.prod_map_toMultiset]
   simp only [Function.comp_apply]
+
+/-! ### Partitions with bounded parts -/
+
+/-- A partition has all parts at most `d` precisely when its shifted multiplicity vector
+is the extension by zero of a vector on `Fin d`. -/
+theorem sigmaPartitionEquivFinsupp_mem_range_embDomain_iff (d : ℕ)
+    (μ : Σ n, Nat.Partition n) :
+    sigmaPartitionEquivFinsupp μ ∈ Set.range (Finsupp.embDomain (Fin.valEmbedding (n := d))) ↔
+      ∀ i ∈ μ.2.parts, i ≤ d := by
+  obtain ⟨s, rfl⟩ := sigmaPartitionEquivFinsupp.symm.surjective μ
+  rw [Equiv.apply_symm_apply, Finsupp.mem_range_embDomain_iff,
+    parts_sigmaPartitionEquivFinsupp_symm, Multiset.forall_mem_map_iff]
+  simp only [Fin.valEmbedding_apply, Fin.range_val, Set.subset_def, Finset.mem_coe, Set.mem_Iio,
+    Finsupp.mem_toMultiset, Nat.succ_le_iff]
+
+/-- Partitions with parts at most `d` correspond to vectors on `Fin d` recording the
+multiplicities of `1, …, d`. -/
+noncomputable def boundedSigmaPartitionEquivFinsupp (d : ℕ) :
+    {μ : Σ n, Nat.Partition n // ∀ i ∈ μ.2.parts, i ≤ d} ≃ (Fin d →₀ ℕ) :=
+  (sigmaPartitionEquivFinsupp.subtypeEquiv fun μ =>
+    (sigmaPartitionEquivFinsupp_mem_range_embDomain_iff d μ).symm).trans
+      (Equiv.ofInjective _ (Finsupp.embDomain_injective Fin.valEmbedding)).symm
+
+variable {d : ℕ}
+
+/-- Extending the finite vector by zero recovers the full multiplicity vector. -/
+@[simp]
+theorem embDomain_boundedSigmaPartitionEquivFinsupp
+    (μ : {μ : Σ n, Nat.Partition n // ∀ i ∈ μ.2.parts, i ≤ d}) :
+    (boundedSigmaPartitionEquivFinsupp d μ).embDomain Fin.valEmbedding =
+      sigmaPartitionEquivFinsupp μ.val := by
+  rw [boundedSigmaPartitionEquivFinsupp, Equiv.trans_apply,
+    Equiv.apply_ofInjective_symm (Finsupp.embDomain_injective Fin.valEmbedding)]
+  simp
+
+/-- Coordinate `r` counts parts equal to `r + 1`. -/
+@[simp]
+theorem boundedSigmaPartitionEquivFinsupp_apply
+    (μ : {μ : Σ n, Nat.Partition n // ∀ i ∈ μ.2.parts, i ≤ d}) (r : Fin d) :
+    boundedSigmaPartitionEquivFinsupp d μ r = μ.val.2.parts.count (r.val + 1) := by
+  rw [← Finsupp.embDomain_apply_self Fin.valEmbedding,
+    embDomain_boundedSigmaPartitionEquivFinsupp, sigmaPartitionEquivFinsupp_apply]
+  simp
+
+/-- The inverse equivalence forms the partition with `s r` copies of `r + 1` for each `r`. -/
+@[simp]
+theorem parts_boundedSigmaPartitionEquivFinsupp_symm (s : Fin d →₀ ℕ) :
+    ((boundedSigmaPartitionEquivFinsupp d).symm s).val.2.parts =
+      s.toMultiset.map (fun r => r.val + 1) := by
+  have h := embDomain_boundedSigmaPartitionEquivFinsupp
+    ((boundedSigmaPartitionEquivFinsupp d).symm s)
+  rw [Equiv.apply_symm_apply] at h
+  rw [← sigmaPartitionEquivFinsupp.symm_apply_apply
+    ((boundedSigmaPartitionEquivFinsupp d).symm s).val,
+    ← h, parts_sigmaPartitionEquivFinsupp_symm, Finsupp.embDomain_eq_mapDomain,
+    ← Finsupp.toMultiset_map, Multiset.map_map]
+  simp
+
+/-- The size of the partition with multiplicity vector `s` is its weight for degrees
+`1, …, d`. -/
+@[simp]
+theorem fst_boundedSigmaPartitionEquivFinsupp_symm (s : Fin d →₀ ℕ) :
+    ((boundedSigmaPartitionEquivFinsupp d).symm s).val.1 =
+      Finsupp.weight (fun r : Fin d => r.val + 1) s := by
+  rw [← ((boundedSigmaPartitionEquivFinsupp d).symm s).val.2.parts_sum,
+    parts_boundedSigmaPartitionEquivFinsupp_symm, Finsupp.sum_map_toMultiset, Finsupp.weight_apply]
+
+/-- Evaluating the monomial of the finite multiplicity vector at `g 1, …, g d` gives
+the product of `g` over the parts. -/
+theorem prod_boundedSigmaPartitionEquivFinsupp {M : Type*} [CommMonoid M] (g : ℕ → M)
+    (μ : {μ : Σ n, Nat.Partition n // ∀ i ∈ μ.2.parts, i ≤ d}) :
+    (boundedSigmaPartitionEquivFinsupp d μ).prod (fun r k => g (r + 1) ^ k) =
+      (μ.val.2.parts.map g).prod := by
+  rw [← prod_sigmaPartitionEquivFinsupp g μ.val, ← embDomain_boundedSigmaPartitionEquivFinsupp,
+    Finsupp.prod_embDomain]
+  simp
 
 end TauCeti

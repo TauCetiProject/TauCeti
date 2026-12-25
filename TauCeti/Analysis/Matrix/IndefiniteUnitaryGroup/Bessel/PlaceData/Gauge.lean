@@ -240,7 +240,7 @@ has a lift modulo the earlier ones and a dual vector, both of size `5` read at `
 theorem isBalanced_of_isFloorNear {g : unitaryGroupOf (splitGram ϱ T)}
     (h : IsFloorNear F.box j g) {a : Fin ϱ} (ha : (a : ℕ) < j) :
     Γ.IsBalanced (GramSize.splitFrameVec A ϱ κ) a (g : GL (BesselIndex ϱ κ) A) 5 :=
-  Γ.toGramSize.isBalanced_of_isFloorNear F.isUnit_gram
+  Γ.toGramSize.isBalanced_of_isFloorNear F.isUnit
     (fun _ hy ↦ Γ.mem_matsOfSize_of_mem_box hy) h ha
 
 /-- **Frame vectors at near points.** If `g` has size `i`, `σ` fixes the basis vectors of floor
@@ -248,7 +248,7 @@ below `b`, and `σ g` is near the box at `b + 1`, then `σ⁻¹ f_b` has size `i
 theorem frameOrbitPoint_mem_vecsOfSize {g σ : unitaryGroupOf (splitGram ϱ T)} {b : Fin (ϱ + 1)}
     (hσ : σ ∈ floorFixingSubgroup ϱ T b) (hg : ⟪g⟫ ∈ Γ.matsOfSize i)
     (h : IsFloorNear F.box (b + 1) (σ * g)) : frameOrbitPoint b σ ∈ Γ.vecsOfSize (i + 6) := by
-  have h' := Γ.toGramSize.inv_mulVec_single_besselFrame_mem_vecsOfSize F.isUnit_gram
+  have h' := Γ.toGramSize.inv_mulVec_single_besselFrame_mem_vecsOfSize F.isUnit
     (fun _ hy ↦ Γ.mem_matsOfSize_of_mem_box hy) hσ hg h
   rwa [frameOrbitPoint_def]
 
@@ -264,7 +264,7 @@ theorem exists_unit_mem_stableProducts (hM : ((F.level⁻¹ : Aˣ) : A) ∈ Γ.o
     {a : Fin ϱ} (ha : (a : ℕ) < j) :
     ∃ c : Aˣ, (c : A) ∈ stableProducts (splitGram ϱ T) (GramSize.splitFrameVec A ϱ κ) F.closePairs a
         (x : GL (BesselIndex ϱ κ) A) y ∧ ((c⁻¹ : Aˣ) : A) ∈ Γ.ofSize (10 * (ϱ + 1)) :=
-  GramSize.IsHead.exists_unit_mem_stableProducts_of_isFloorNear F.isUnit_gram
+  GramSize.IsHead.exists_unit_mem_stableProducts_of_isFloorNear F.isUnit
     (fun _ hy ↦ Γ.mem_matsOfSize_of_mem_box hy) hp hq hx hxy hxp hxyq ha
     fun i ↦ Γ.exists_unit_smul_mem_closePairs i hM
 

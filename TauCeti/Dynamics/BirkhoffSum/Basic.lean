@@ -26,6 +26,7 @@ and the Birkhoff sums of a coboundary `ψ ∘ T - ψ` telescope: at time `n` and
 
 * `TauCeti.birkhoffSum_mono` preserves the pointwise order of the summands, and
   `TauCeti.birkhoffSum_nonneg`: Birkhoff sums of a nonnegative observable are nonnegative.
+* `TauCeti.nsmul_le_birkhoffSum`: if `a ≤ g` then `n • a ≤ birkhoffSum f g n x`.
 * `TauCeti.birkhoffSum_iterate_birkhoffSum`:
   `birkhoffSum (f^[k]) (birkhoffSum f g k) n x = birkhoffSum f g (k * n) x`.
 * `TauCeti.birkhoffSum_smul_apply` and `TauCeti.birkhoffSum_smul`:
@@ -35,6 +36,7 @@ and the Birkhoff sums of a coboundary `ψ ∘ T - ψ` telescope: at time `n` and
   `∑ s ∈ Finset.Ico a b, g (f^[s] x) = birkhoffSum f g (b - a) (f^[a] x)`.
 * `TauCeti.abs_birkhoffSum_sub_le_sum`: two Birkhoff sums differ by at most the sum of bounds for
   the differences of their summands.
+* `TauCeti.abs_birkhoffSum_le_nsmul`: if `|φ| ≤ C`, then `|birkhoffSum f φ n x| ≤ n • C`.
 -/
 
 public section
@@ -55,6 +57,12 @@ theorem birkhoffSum_nonneg {T : α → α} [PartialOrder M] [IsOrderedAddMonoid 
     (h : 0 ≤ g) (n : ℕ) (x : α) : 0 ≤ birkhoffSum T g n x := by
   unfold birkhoffSum
   exact Finset.sum_nonneg fun i _ ↦ h (T^[i] x)
+
+/-- If `a ≤ g` pointwise, then the Birkhoff sum of `g` at time `n` is at least `n • a`. -/
+theorem nsmul_le_birkhoffSum {f : α → α} [PartialOrder M] [IsOrderedAddMonoid M] {g : α → M}
+    {a : M} (h : ∀ x, a ≤ g x) (n : ℕ) (x : α) : n • a ≤ birkhoffSum f g n x := by
+  simpa [birkhoffSum] using Finset.card_nsmul_le_sum (Finset.range n) (fun k ↦ g (f^[k] x)) a
+    fun _ _ ↦ h _
 
 /-- The Birkhoff sums of `birkhoffSum f g k` along `f^[k]` at time `n` are the Birkhoff sums of `g`
 along `f` at time `k * n`. -/
@@ -102,5 +110,14 @@ theorem abs_birkhoffSum_sub_le_sum {G : Type*} [AddCommGroup G] [LinearOrder G]
   rw [birkhoffSum, birkhoffSum, ← Finset.sum_sub_distrib]
   exact (Finset.abs_sum_le_sum_abs _ _).trans
     (Finset.sum_le_sum fun j hj ↦ h j (Finset.mem_range.mp hj))
+
+/-- If `|φ| ≤ C`, then the Birkhoff sums of `φ` over `n` steps are bounded by `n • C`. For a
+continuous `φ : C(X, ℝ)` on a compact space, `φ.norm_coe_le_norm` gives this with `C = ‖φ‖`. -/
+theorem abs_birkhoffSum_le_nsmul {G : Type*} [AddCommGroup G] [LinearOrder G]
+    [IsOrderedAddMonoid G] {φ : α → G} {C : G} (h : ∀ x, |φ x| ≤ C) (f : α → α) (n : ℕ) (x : α) :
+    |birkhoffSum f φ n x| ≤ n • C := by
+  rw [birkhoffSum]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  simpa using Finset.sum_le_card_nsmul (Finset.range n) (fun k ↦ |φ (f^[k] x)|) C fun k _ ↦ h _
 
 end TauCeti
