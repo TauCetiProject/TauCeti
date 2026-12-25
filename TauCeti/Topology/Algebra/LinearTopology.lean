@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Jacobson.Radical
-public import Mathlib.Topology.Algebra.LinearTopology
+public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 import TauCeti.RingTheory.Jacobson.Polynomial
 
 /-!
@@ -23,6 +23,8 @@ of open submodules are open submodules. This complements Mathlib's `IsLinearTopo
 For functions congruent to one modulo an ideal in the Jacobson radical, continuity of a power
 with unit exponent implies continuity of the function
 (`IsLinearTopology.continuous_of_continuous_pow_of_sub_one_mem`).
+Topological nilpotence lifts along an open ring homomorphism whose kernel has powers tending to
+zero (`IsLinearTopology.isTopologicallyNilpotent_of_map`).
 -/
 
 public section
@@ -88,3 +90,24 @@ theorem IsLinearTopology.continuous_of_continuous_pow_of_sub_one_mem
   have hyx : f y - f x ∈ Ring.jacobson R := by simpa using hI (I.sub_mem (hf y) (hf x))
   exact (J.pow_sub_pow_mem_iff_of_sub_mem_jacobson hn hyx
     (Ideal.isUnit_of_sub_one_mem_jacobson _ (hI (hf x)))).mp hy
+
+/-- Let `f` be an open homomorphism out of a linearly topologised commutative ring, and suppose
+that every neighbourhood of zero contains a power of the kernel of `f`. Then an element is
+topologically nilpotent as soon as its image is. -/
+theorem IsLinearTopology.isTopologicallyNilpotent_of_map {R S : Type*} [CommRing R]
+    [TopologicalSpace R] [IsLinearTopology R R] [Ring S] [TopologicalSpace S] {f : R →+* S}
+    (hf : IsOpenMap f)
+    (hker : ∀ U ∈ 𝓝 (0 : R), ∃ n : ℕ, ((RingHom.ker f ^ n : Ideal R) : Set R) ⊆ U) {a : R}
+    (ha : IsTopologicallyNilpotent (f a)) : IsTopologicallyNilpotent a := by
+  refine IsLinearTopology.hasBasis_ideal.tendsto_right_iff.mpr fun J hJ ↦ ?_
+  obtain ⟨k, hk⟩ := hker J hJ
+  -- Some power of `a` lies in `J + ker f`, whose `(1 + k)`-th power lies in `J + (ker f) ^ k = J`.
+  obtain ⟨N, y, hyJ, hy⟩ := ha.exists_pow_mem_of_mem_nhds
+    (map_zero f ▸ hf.image_mem_nhds hJ)
+  have hN : a ^ N ∈ J ⊔ RingHom.ker f := by
+    rw [← sub_add_cancel (a ^ N) y, add_comm]
+    exact Submodule.add_mem_sup hyJ (by simp [RingHom.mem_ker, hy])
+  have hJk : (J ⊔ RingHom.ker f) ^ (1 + k) ≤ J :=
+    Ideal.sup_pow_add_le_pow_sup_pow.trans (sup_le (pow_one J).le hk)
+  filter_upwards [Filter.eventually_ge_atTop (N * (1 + k))] with n hn
+  exact Ideal.mem_of_dvd J (pow_dvd_pow a hn) (pow_mul a N (1 + k) ▸ hJk (Ideal.pow_mem_pow hN _))

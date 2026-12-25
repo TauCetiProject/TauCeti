@@ -82,6 +82,8 @@ series follow from the corresponding identities of linear forms.
 * `TauCeti.IsLubinTateSeries.map_of_irreducible`: for a uniformizer of a DVR, a coefficient map
   carrying one Lubin–Tate series to a Lubin–Tate series carries all of them, without assuming
   that the map is local.
+* `TauCeti.IsLubinTateSeries.map_eq_X_pow`: a Lubin–Tate series becomes `X ^ q` along every ring
+  homomorphism that kills the maximal ideal.
 * `TauCeti.IsLubinTateInterpolant.subst`: substitution of solutions into a solution.
 * `TauCeti.IsLubinTateInterpolant.unique`: uniqueness of solutions.
 
@@ -160,6 +162,17 @@ theorem IsLubinTateSeries.map {π : O} {q : ℕ} {f : O⟦X⟧} (hf : IsLubinTat
   map_residue := by
     rw [← RingHom.comp_apply, ← PowerSeries.map_comp, ← ResidueField.map_comp_residue,
       PowerSeries.map_comp, RingHom.comp_apply, hf.map_residue, map_pow, map_X]
+
+/-- A Lubin–Tate series with exponent `q` becomes `X ^ q` along every ring homomorphism that kills
+the maximal ideal. -/
+theorem IsLubinTateSeries.map_eq_X_pow {π : O} {q : ℕ} {f : O⟦X⟧} (hf : IsLubinTateSeries π q f)
+    {S : Type*} [CommRing S] {φ : O →+* S} (hφ : maximalIdeal O ≤ RingHom.ker φ) :
+    f.map φ = X ^ q := by
+  -- The residue map is by definition the quotient map by the maximal ideal, so `φ` factors
+  -- through it.
+  obtain ⟨ψ, rfl⟩ : ∃ ψ : ResidueField O →+* S, ψ.comp (residue O) = φ :=
+    ⟨Ideal.Quotient.lift (maximalIdeal O) φ fun _ h ↦ hφ h, Ideal.Quotient.lift_comp_mk _ _ _⟩
+  rw [PowerSeries.map_comp, RingHom.comp_apply, hf.map_residue, map_pow, map_X]
 
 /-- A coefficient map from a DVR that carries one Lubin–Tate series for a uniformizer
 to a Lubin–Tate series also carries every series for that uniformizer and residue exponent. -/

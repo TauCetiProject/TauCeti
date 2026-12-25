@@ -69,6 +69,8 @@ topology; `PowerSeries.continuous_eval₂_of_continuous` specializes the multiva
 * `PowerSeries.exists_aeval_eq_mul_of_constantCoeff_eq_zero`,
   `PowerSeries.isTopologicallyNilpotent_aeval_of_constantCoeff_eq_zero`: a series without
   constant term evaluates at `a` to a multiple of `a`, hence to a topologically nilpotent element.
+* `PowerSeries.exists_aeval_eq_add_sq_mul_of_constantCoeff_eq_zero`: more precisely, it evaluates
+  at `a` to its linear term up to a multiple of `a ^ 2`.
 * `PowerSeries.aeval_mem_of_constantCoeff_eq_zero`: a series without constant term evaluates at a
   point of an ideal to an element of that ideal.
 * `PowerSeries.aeval_rescale`: the rescaled series `f(r X)` evaluates at `a` to `f(r • a)`.
@@ -236,6 +238,18 @@ theorem exists_aeval_eq_mul_of_constantCoeff_eq_zero (ha : HasEval a) {f : R⟦X
     (hf : constantCoeff f = 0) : ∃ c : S, aeval ha f = a * c := by
   obtain ⟨g, rfl⟩ := X_dvd_iff.2 hf
   exact ⟨_, by rw [map_mul, aeval_X]⟩
+
+/-- A power series without constant term and with linear coefficient `r` evaluates at `a` to
+`r a` up to a multiple of `a ^ 2`. -/
+theorem exists_aeval_eq_add_sq_mul_of_constantCoeff_eq_zero (ha : HasEval a) {f : R⟦X⟧}
+    (hf : constantCoeff f = 0) :
+    ∃ c : S, aeval ha f = algebraMap R S (coeff 1 f) * a + a ^ 2 * c := by
+  obtain ⟨g, hg⟩ : (X : R⟦X⟧) ^ 2 ∣ f - C (coeff 1 f) * X := by
+    refine X_pow_dvd_iff.2 fun m hm ↦ ?_
+    obtain rfl | rfl : m = 0 ∨ m = 1 := by omega
+    all_goals simp [hf]
+  refine ⟨aeval ha g, sub_eq_iff_eq_add'.1 ?_⟩
+  simpa using congrArg (aeval ha) hg
 
 /-- A power series without constant term evaluates at a point `a` of an ideal `I` to an element
 of `I`. -/

@@ -23,6 +23,8 @@ The submodule `ρ.idealPointSubmodule I` consists of the points with coordinate 
 In particular, if all elements of `I` are topologically nilpotent, its coordinates range
 over precisely `I`. Formal-module homomorphisms and continuous coefficient algebra maps
 sending the source ideal into the target ideal induce continuous linear maps on ideal points.
+A scalar mapping into `I` carries points with coordinate in `I ^ n` to points with coordinate in
+`I ^ (n + 1)` for `n ≥ 1` (`TauCeti.FormalModule.pow_smul_mem_idealPointSubmodule`).
 A formal-group isomorphism intertwining the scalar actions induces a continuous linear
 equivalence. For a change of coordinate `e`, use
 `ρ.idealPointContinuousLinearEquiv e (ρ.comp_act_conj e) I` with the transported action.
@@ -155,6 +157,24 @@ theorem idealPointSubmodule_top :
   let _ := ρ.topNilpotentPointModule S
   ext
   simp
+
+/-- If the scalar `a` maps into the ideal `K` of `S`, then `a ^ m` carries points with coordinate in
+`K + U` to points with coordinate in `K ^ (m + 1) + U`. -/
+theorem pow_smul_mem_idealPointSubmodule {a : A} {K : Ideal S}
+    (ha : algebraMap R S (algebraMap A R a) ∈ K) (U : Ideal S) (m : ℕ)
+    {x : F.TopNilpotentPoint S} (hx : x ∈ ρ.idealPointSubmodule (K ⊔ U)) :
+    letI := ρ.isComm
+    letI := ρ.topNilpotentPointModule S
+    a ^ m • x ∈ ρ.idealPointSubmodule (K ^ (m + 1) ⊔ U) := by
+  let _ := ρ.isComm
+  let _ := ρ.topNilpotentPointModule S
+  induction m with
+  | zero => simpa using hx
+  | succ m ih =>
+    rw [mem_idealPointSubmodule] at ih ⊢
+    rw [pow_succ' a, mul_smul, smul_topNilpotentPoint, pow_succ' K]
+    exact (ρ.act a).val_toTopNilpotentPointHom_mem_mul_sup (by rwa [coeff_one_act])
+      (Ideal.pow_le_self m.succ_ne_zero) ih
 
 section Coefficients
 
