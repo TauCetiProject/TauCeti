@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.Analysis.SpecialFunctions.Exp
+public import TauCeti.Algebra.BigOperators.Finset.NormalizeWeights
 public import TauCeti.Analysis.SpecialFunctions.Log.SumExp.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Calculus.Deriv.Inv
@@ -42,6 +43,8 @@ structure of that derivative.
   `softmaxJacobian p *ᵥ w` centres them at their `p`-weighted sum.
 * `TauCeti.hasFDerivAt_sum_softmax_smul`: the derivative of the softmax-weighted mean
   `z ↦ ∑ j, softmax z j • x j` of vectors of a normed space.
+* `TauCeti.sum_mul_ite_sub_mul_ite_sub_eq_softmaxJacobian`: for `∑ a, p a = 1`, the `p`-weighted
+  second moment of the centred coordinate indicators is `softmaxJacobian p`.
 * `TauCeti.sum_abs_softmaxJacobian_apply`: for a probability vector `p`, row `i` of
   `softmaxJacobian p` has absolute sum `2 p_i (1 - p_i)`.
 * `TauCeti.softmaxJacobian_mulVec_dotProduct`: the quadratic form of `softmaxJacobian p` is
@@ -132,6 +135,18 @@ theorem softmax_const (c : ℝ) : softmax (fun _ : ι ↦ c) = fun _ ↦ (Fintyp
   simp only [softmax_apply, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   field_simp
 
+/-- Reweighting a softmax vector by exponentials and normalizing adds the exponents to the
+scores: `normalizeWeights (fun i ↦ softmax z i * exp (v i)) = softmax (z + v)`. -/
+theorem normalizeWeights_softmax_mul_exp (z v : ι → ℝ) :
+    normalizeWeights (fun i ↦ softmax z i * Real.exp (v i)) = softmax (fun i ↦ z i + v i) := by
+  cases isEmpty_or_nonempty ι
+  · exact funext fun i ↦ isEmptyElim i
+  have hZ : (∑ j, Real.exp (z j))⁻¹ ≠ 0 :=
+    inv_ne_zero (Finset.univ.sum_exp_pos Finset.univ_nonempty z).ne'
+  simp_rw [softmax_apply, div_mul_eq_mul_div, div_eq_inv_mul _ (∑ j, Real.exp (z j)),
+    ← Real.exp_add, normalizeWeights_const_mul hZ]
+  exact funext fun i ↦ by rw [normalizeWeights_apply, softmax_apply]
+
 /-- The logarithm of a softmax coordinate: `log (softmax z i) = z i - log (∑ j, exp (z j))`. -/
 theorem log_softmax (z : ι → ℝ) (i : ι) :
     Real.log (softmax z i) = z i - Real.log (∑ j, Real.exp (z j)) := by
@@ -221,6 +236,20 @@ theorem sum_softmaxJacobian_mulVec_smul {M : Type*} [AddCommGroup M] [Module ℝ
   congr 1
   rw [← Finset.sum_smul, Finset.smul_sum]
   exact Finset.sum_congr rfl fun j _ ↦ by rw [smul_smul, mul_comm (p j)]
+
+/-- For weights `p` with sum one, the `p`-weighted second moment of the centred coordinate
+indicators `a ↦ 1[a = i] - p i` is the softmax Jacobian of `p`. -/
+theorem sum_mul_ite_sub_mul_ite_sub_eq_softmaxJacobian {p : ι → ℝ} (hp : ∑ a, p a = 1) (i j : ι) :
+    ∑ a, p a * (((if a = i then 1 else 0) - p i) * ((if a = j then 1 else 0) - p j)) =
+      softmaxJacobian p i j := by
+  have h := sum_softmaxJacobian_mulVec_smul p (fun a ↦ (if a = j then 1 else 0) - p j)
+    (fun a ↦ if a = i then (1 : ℝ) else 0)
+  have h0 : p ⬝ᵥ (fun a ↦ (if a = j then 1 else 0) - p j) = 0 := by
+    simp [dotProduct, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hp]
+  simp only [softmaxJacobian_mulVec, h0, sub_zero, smul_eq_mul, mul_ite, mul_one, mul_zero,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true] at h
+  rw [softmaxJacobian_apply, h]
+  exact Finset.sum_congr rfl fun a _ ↦ by ring
 
 /-- **The softmax Jacobian.** The derivative of the softmax map at `z` is the matrix
 `diagonal p - vecMulVec p p` with `p = softmax z`. -/

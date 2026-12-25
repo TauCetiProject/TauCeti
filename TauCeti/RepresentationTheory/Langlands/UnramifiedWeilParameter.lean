@@ -8,8 +8,8 @@ module
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.NumberTheory.GaloisRepresentation.Unramified.WeilCharacter
 public import TauCeti.Topology.Algebra.Group.Semidirect.Product
-import TauCeti.Algebra.Group.Action.TwistedConj
 import TauCeti.GroupTheory.CrossedCocycle.Inflation
+import TauCeti.GroupTheory.TwistedConjClasses
 
 /-!
 # The unramified parameter in the Galois form of the L-group
@@ -208,15 +208,11 @@ theorem isUnramifiedWeilMatch_twist_iff (y : H) :
   apply and_congr_right
   intro _
   let φ := (μ (weilToAbsolute K F)).toMonoidHom
-  let := φ.twistedConjAction
-  let := φ.twistedConjAction.toSMul
-  have ho (u : H) : u ∈ MulAction.orbit H (c (weilToAbsolute K F)) ↔
-      ∃ x : H, x * c (weilToAbsolute K F) * (μ (weilToAbsolute K F) x)⁻¹ = u := by
-    simp only [MulAction.mem_orbit_iff, MonoidHom.twistedConjAction_smul,
-      φ, MulEquiv.coe_toMonoidHom]
-  rw [← ho, ← ho, ← MulAction.orbit_eq_iff, ← MulAction.orbit_eq_iff]
-  have he : y • t = y * t * (μ (weilToAbsolute K F) y)⁻¹ :=
-    MonoidHom.twistedConjAction_smul φ y t
-  rw [← he, MulAction.orbit_smul]
+  -- View the action of Frobenius as the endomorphism defining the twisted classes.
+  change (∃ x, x * c (weilToAbsolute K F) * (φ x)⁻¹ = y * t * (φ y)⁻¹) ↔
+    ∃ x, x * c (weilToAbsolute K F) * (φ x)⁻¹ = t
+  rw [← MonoidHom.TwistedConjClasses.mk_eq_mk_iff (σ := φ),
+    ← MonoidHom.TwistedConjClasses.mk_eq_mk_iff (σ := φ),
+    MonoidHom.TwistedConjClasses.mk_mul_mul_inv (σ := φ) y t]
 
 end TauCeti.Langlands
