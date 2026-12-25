@@ -117,11 +117,11 @@ the intermediate and total degrees. -/
 lemma homMul_assoc {m n p mn np k : M} (hmn : m + n = mn) (hnp : n + p = np) (h : mn + p = k)
     (h' : m + np = k) (a : 𝟙_ C ⟶ φ.obj ⟨m⟩) (b : 𝟙_ C ⟶ φ.obj ⟨n⟩) (c : 𝟙_ C ⟶ φ.obj ⟨p⟩) :
     homMul φ h (homMul φ hmn a b) c = homMul φ h' a (homMul φ hnp b c) := by
-  simp only [homMul_eq_discreteμ_coyoneda]
-  -- In the category of types, the tensor product is `×`, and composition, whiskering and the
-  -- associator evaluate at `((a, b), c)` by definition.
-  exact congr(ConcreteCategory.hom $((φ ⋙ coyoneda.obj (op (𝟙_ C))).discreteμ_associativity
+  have := congr(ConcreteCategory.hom $((φ ⋙ coyoneda.obj (op (𝟙_ C))).discreteμ_associativity
     hmn hnp h h') (((a, b), c) : ((𝟙_ C ⟶ φ.obj ⟨m⟩) × (𝟙_ C ⟶ φ.obj ⟨n⟩)) × (𝟙_ C ⟶ φ.obj ⟨p⟩)))
+  rw [types_comp_apply, types_comp_apply, types_comp_apply, whiskerRight_apply,
+    associator_hom_apply, whiskerLeft_apply] at this
+  simpa only [homMul_eq_discreteμ_coyoneda] using this
 
 /-- Multiplying on the left by a scalar in degree zero is composition with the scalar. -/
 @[simp]

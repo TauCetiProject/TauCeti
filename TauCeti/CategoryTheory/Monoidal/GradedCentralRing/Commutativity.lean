@@ -40,6 +40,8 @@ The two agree when the sign is `1` or `-1`, but not in general:
 * `TauCeti.GradedCentralRing.braidingSign_add_left`,
   `TauCeti.GradedCentralRing.braidingSign_add_right`,
   `TauCeti.GradedCentralRing.braidingSign_mul_swap`: it is a sign function;
+* `TauCeti.GradedCentralRing.braidingSign_reverseBraiding`: reversing the braiding and exchanging
+  the degrees inverts the sign;
 * `TauCeti.GradedCentralRing.coe_braidingSign_self`: the sign of a degree with itself is the scalar
   of the self-braiding;
 * `TauCeti.GradedCentralRing.of_mul_of_eq_sign_mul`: homogeneous elements commute up to the sign;
@@ -130,30 +132,24 @@ theorem braidingSign_add_left (m m' n : M) :
     BraidedCategory.braiding_naturality_left_assoc, BraidedCategory.braiding_tensor_left_hom]
   rw [End.scalarRightHom_naturality]
 
+/-- For the reversed braiding, the sign of two degrees is the inverse of the sign of the exchanged
+degrees. -/
+theorem braidingSign_reverseBraiding (m n : M) :
+    (letI := reverseBraiding C; braidingSign φ n m) = (braidingSign φ m n)⁻¹ := by
+  symm
+  ext1
+  rw [@eq_braidingSign_iff _ _ _ _ _ (reverseBraiding C) φ _ _ n m _ rfl (add_comm m n)]
+  simp +instances only [reverseBraiding, Iso.symm_hom]
+  rw [Iso.inv_comp_eq, ← braiding_comp_discreteμ_comp_braidingSign φ (add_comm m n) rfl]
+  simp only [Category.assoc, ← End.mul_asHom, ← map_mul, Units.inv_mul, map_one, End.one_asHom,
+    Category.comp_id]
+
 /-- The sign is multiplicative in the second degree. -/
 theorem braidingSign_add_right (m n n' : M) :
     braidingSign φ m (n + n') = braidingSign φ m n * braidingSign φ m n' := by
-  symm
-  ext1
-  have h : m + n + n' = m + (n + n') := add_assoc m n n'
-  -- Moving `φ m` past `φ n'`, with `φ n` on the left.
-  have key : φ.discreteμ (add_comm n m) ▷ φ.obj ⟨n'⟩ ≫ φ.discreteμ h =
-      (α_ _ _ _).hom ≫ φ.obj ⟨n⟩ ◁ (β_ (φ.obj ⟨m⟩) (φ.obj ⟨n'⟩)).hom ≫ (α_ _ _ _).inv ≫
-        φ.discreteμ rfl ▷ φ.obj ⟨m⟩ ≫ φ.discreteμ (add_comm (n + n') m) ≫
-          (scalarRightHom (φ.obj ⟨m + (n + n')⟩) (braidingSign φ m n')).asHom := by
-    have h' : n + (m + n') = m + (n + n') := add_left_comm n m n'
-    rw [φ.discreteμ_associativity (add_comm n m) rfl h h',
-      ← braiding_comp_discreteμ_comp_braidingSign φ (n := n') rfl (add_comm n' m),
-      φ.discreteμ_associativity_assoc rfl (add_comm n' m) _ h', Iso.inv_hom_id_assoc]
-    simp only [MonoidalCategory.whiskerLeft_comp, Category.assoc,
-      End.whiskerLeft_scalarRightHom, End.scalarRightHom_naturality _ (φ.discreteμ _)]
-  rw [eq_braidingSign_iff φ rfl (add_comm (n + n') m), ← cancel_epi (φ.obj ⟨m⟩ ◁ φ.discreteμ rfl),
-    ← cancel_epi (α_ _ _ _).hom, ← φ.discreteμ_associativity rfl rfl h rfl,
-    ← braiding_comp_discreteμ_comp_braidingSign φ (n := n) rfl (add_comm n m)]
-  simp only [comp_whiskerRight, Category.assoc, End.scalarRightHom_whiskerRight,
-    End.scalarRightHom_naturality _ (φ.discreteμ _), reassoc_of% key, Units.val_mul,
-    map_mul, End.mul_asHom, BraidedCategory.braiding_naturality_right_assoc,
-    BraidedCategory.braiding_tensor_right_hom, Iso.hom_inv_id_assoc]
+  have h := @braidingSign_add_left _ _ _ _ _ (reverseBraiding C) φ _ _ n' n m
+  rwa [braidingSign_reverseBraiding, braidingSign_reverseBraiding, braidingSign_reverseBraiding,
+    ← mul_inv_rev, inv_inj, add_comm n' n] at h
 
 omit [BraidedCategory C] in
 /-- A scalar is trivial if it acts trivially after a structure map of `φ`. -/
@@ -193,21 +189,15 @@ section Symmetric
 variable [SymmetricCategory C] (φ : Discrete M ⥤ C) [φ.Monoidal]
   [∀ m : M, IsInvertible (φ.obj ⟨m⟩)]
 
+/-- In a symmetric monoidal category, exchanging the two degrees inverts the sign, as a formula for
+the exchanged sign. -/
+theorem braidingSign_swap (m n : M) : braidingSign φ n m = (braidingSign φ m n)⁻¹ := by
+  rw [← braidingSign_reverseBraiding, SymmetricCategory.reverseBraiding_eq]
+
 /-- In a symmetric monoidal category, the signs of two degrees in the two orders are inverse to each
 other. -/
 theorem braidingSign_mul_swap (m n : M) : braidingSign φ m n * braidingSign φ n m = 1 := by
-  ext1
-  refine eq_one_of_discreteμ_comp φ (add_comm n m) ?_
-  conv_rhs => rw [← braiding_comp_discreteμ_comp_braidingSign φ (add_comm n m) rfl,
-    ← braiding_comp_discreteμ_comp_braidingSign φ rfl (add_comm n m)]
-  simp only [Units.val_mul, map_mul, End.mul_asHom, SymmetricCategory.symmetry_assoc,
-    Category.assoc]
-  rw [End.scalarRightHom_naturality]
-
-/-- In a symmetric monoidal category, exchanging the two degrees inverts the sign, as a formula for
-the exchanged sign. -/
-theorem braidingSign_swap (m n : M) : braidingSign φ n m = (braidingSign φ m n)⁻¹ :=
-  eq_inv_of_mul_eq_one_right (braidingSign_mul_swap φ m n)
+  rw [braidingSign_swap φ m n, mul_inv_cancel]
 
 /-- In a symmetric monoidal category, the sign of a degree with itself is the scalar by which the
 self-braiding acts. -/

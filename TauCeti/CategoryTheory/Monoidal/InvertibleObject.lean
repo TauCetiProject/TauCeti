@@ -344,8 +344,9 @@ scalars. The priority is low, so that `simp` cancels the isomorphism with its in
 theorem endTensorUnitMulEquiv_apply (X : C) [IsInvertible X] (r : End (𝟙_ C)) :
     endTensorUnitMulEquiv X r = TauCeti.scalarRightHom X r := by
   ext
-  simp [endTensorUnitMulEquiv, TauCeti.scalarRightHom_apply_asHom,
-    Functor.FullyFaithful.mulEquivEnd, Functor.FullyFaithful.homEquiv]
+  rw [endTensorUnitMulEquiv, MulEquiv.trans_apply, Iso.conj_apply_asHom,
+    Functor.FullyFaithful.mulEquivEnd_apply_asHom, curriedTensor_obj_map,
+    TauCeti.scalarRightHom_apply_asHom]
 
 /-! ### The self-braiding of an invertible object -/
 
