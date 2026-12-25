@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.RCLike
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Geometry.Lie.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
 
 /-!
 # Convolution of adelic test functions
@@ -169,11 +170,10 @@ theorem tsupport_convolution_subset (F F' : AdelicTestFunction I G Gf) :
 
 section Product
 
-variable [MeasurableSpace Gf] [BorelSpace Gf] (m : Measure Gf)
-  [IsFiniteMeasureOnCompacts m]
+variable [MeasurableSpace Gf] (m : Measure Gf) [IsFiniteMeasureOnCompacts m]
 
 omit [LieGroup I ∞ G] [MeasurableSpace G] [OpensMeasurableSpace G] [IsTopologicalGroup Gf]
-  [T2Space Gf] [MeasurableSpace Gf] [BorelSpace Gf] in
+  [T2Space Gf] [MeasurableSpace Gf] in
 /-- The convolution integrand of two pure tensors on `G × Gf` is a product of functions of the two
 variables. -/
 private theorem toFunction_tmul_mul_toFunction_tmul (a b : LieTestFunction I G)
@@ -186,7 +186,8 @@ private theorem toFunction_tmul_mul_toFunction_tmul (a b : LieTestFunction I G)
 
 omit [T2Space Gf] in
 /-- The convolution integrand `q ↦ F q * F' (q⁻¹ * p)` is integrable on `G × Gf`. -/
-theorem integrable_toFunction_mul_toFunction (F F' : AdelicTestFunction I G Gf) (p : G × Gf) :
+theorem integrable_toFunction_mul_toFunction [OpensMeasurableSpace Gf]
+    (F F' : AdelicTestFunction I G Gf) (p : G × Gf) :
     Integrable (fun q ↦ toFunction I G Gf F q * toFunction I G Gf F' (q⁻¹ * p)) (μ.prod m) := by
   induction F using TensorProduct.inductionOn with
   | add F₁ F₂ h₁ h₂ =>
@@ -204,8 +205,8 @@ theorem integrable_toFunction_mul_toFunction (F F' : AdelicTestFunction I G Gf) 
 
 /-- **Convolution is convolution on the product group**: for the Haar measure on compact open sets
 defined by a measure `m` on `Gf`, `(F * F') p = ∫ q, F q * F' (q⁻¹ * p) ∂(μ.prod m)`. -/
-theorem toFunction_convolution_ofMeasureRCLike [SFinite μ] [SFinite m] [m.IsMulLeftInvariant]
-    (F F' : AdelicTestFunction I G Gf) (p : G × Gf) :
+theorem toFunction_convolution_ofMeasureRCLike [BorelSpace Gf] [SFinite μ] [SFinite m]
+    [m.IsMulLeftInvariant] (F F' : AdelicTestFunction I G Gf) (p : G × Gf) :
     toFunction I G Gf (convolution μ (.ofMeasureRCLike ℂ m) F F') p =
       ∫ q, toFunction I G Gf F q * toFunction I G Gf F' (q⁻¹ * p) ∂(μ.prod m) := by
   rw [integral_prod _ (integrable_toFunction_mul_toFunction μ m F F' p)]
