@@ -105,6 +105,7 @@ theorem isWeakHomotopyEquivalence_toMoorePathFrom (hf : f.IsWeakHomotopyEquivale
       simp [p, MoorePathFrom.endpoint_apply, eq_comm]
   convert h.comp e.isWeakHomotopyEquivalence using 1
   ext x : 1
+  -- the right-hand side is the second coordinate of `e x`, which is that of `x` by definition
   exact toMoorePathFrom_apply x
 
 end TauCeti.MoorePathPullback

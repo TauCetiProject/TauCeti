@@ -231,6 +231,7 @@ theorem range_paramMap : Set.range (paramMap (b := b) (f := f) g) = point ⁻¹'
 /-- The map induced by an embedding of parameter spaces is an embedding. -/
 theorem isEmbedding_paramMap (hg : Topology.IsEmbedding g) :
     Topology.IsEmbedding (paramMap (b := b) (f := f) g) :=
+  -- followed by the inclusion into `D × P_b X`, the map is by definition `g × id` on the pullback
   Topology.IsEmbedding.subtypeVal.of_comp_iff.1
     ((hg.prodMap Topology.IsEmbedding.id).comp Topology.IsEmbedding.subtypeVal)
 
@@ -449,15 +450,17 @@ variable {S : Set D} (τ : C(S, MoorePath X)) (h₀ : ∀ d, (τ d).source = b)
   (h₁ : ∀ d, (τ d).target = f.restrict S d)
 
 /-- A family of paths over a subset `S` of the parameter space trivializes the part of the pullback
-over `S` up to homotopy: `(d, ω)` goes to the path `ω ⋆ τ d` over `d`. -/
+over `S` up to homotopy: `(d, ω)` goes to the path `ω ⋆ τ d` over `d`, and the homotopy inverse
+sends a path `γ` over `d` to `(d, γ ⋆ (τ d)⁻¹)`. -/
 def preimageHomotopyEquiv : S × MooreLoopSpace X b ≃ₕ ↥(proj f b ⁻¹' S) :=
   (fiberHomotopyEquiv τ h₀ h₁).toHomotopyEquiv.trans
     (restrictHomeomorph f b S).toHomotopyEquiv
 
 theorem preimageHomotopyEquiv_apply (z : S × MooreLoopSpace X b) :
     preimageHomotopyEquiv τ h₀ h₁ z =
-      restrictHomeomorph f b S (trivializationMap τ h₀ h₁ z) :=
-  congrArg (restrictHomeomorph f b S) (FiberHomotopyEquiv.toHomotopyEquiv_apply _ z)
+      restrictHomeomorph f b S (trivializationMap τ h₀ h₁ z) := by
+  rw [preimageHomotopyEquiv, HomotopyEquiv.trans_apply, Homeomorph.coe_toHomotopyEquiv,
+    FiberHomotopyEquiv.toHomotopyEquiv_apply, fiberHomotopyEquiv_toFun]
 
 @[simp]
 theorem point_preimageHomotopyEquiv (z : S × MooreLoopSpace X b) :
@@ -470,6 +473,30 @@ theorem path_preimageHomotopyEquiv (z : S × MooreLoopSpace X b) :
       z.2.toMoorePath.trans (τ z.1) (by simp [h₀]) := by
   rw [preimageHomotopyEquiv_apply, path_restrictHomeomorph, path_trivializationMap]
 
+theorem preimageHomotopyEquiv_symm_apply (x : ↥(proj f b ⁻¹' S)) :
+    (preimageHomotopyEquiv τ h₀ h₁).symm x =
+      trivializationInverse τ h₀ h₁ ((restrictHomeomorph f b S).symm x) := by
+  rw [preimageHomotopyEquiv, HomotopyEquiv.symm_trans, HomotopyEquiv.trans_apply,
+    ← Homeomorph.symm_toHomotopyEquiv, Homeomorph.coe_toHomotopyEquiv,
+    FiberHomotopyEquiv.toHomotopyEquiv_symm_apply, fiberHomotopyEquiv_invFun]
+
+@[simp]
+theorem preimageHomotopyEquiv_symm_apply_fst (x : ↥(proj f b ⁻¹' S)) :
+    ((preimageHomotopyEquiv τ h₀ h₁).symm x).1 =
+      ⟨x.val.point, point_mem_of_preimage_proj x⟩ := by
+  rw [preimageHomotopyEquiv_symm_apply, trivializationInverse_fst]
+  exact Subtype.ext (point_restrictHomeomorph_symm S x)
+
+@[simp]
+theorem toMoorePath_preimageHomotopyEquiv_symm_apply_snd (x : ↥(proj f b ⁻¹' S)) :
+    ((preimageHomotopyEquiv τ h₀ h₁).symm x).2.toMoorePath =
+      x.val.path.trans (τ ⟨x.val.point, point_mem_of_preimage_proj x⟩).symm (by simp [h₁]) := by
+  have hx : ((restrictHomeomorph f b S).symm x).point =
+      ⟨x.val.point, point_mem_of_preimage_proj x⟩ :=
+    Subtype.ext (point_restrictHomeomorph_symm S x)
+  simp only [preimageHomotopyEquiv_symm_apply, toMoorePath_trivializationInverse_snd,
+    path_restrictHomeomorph_symm, hx]
+
 /-- Over a contractible subset `S` of the parameter space, the pulled-back path space is homotopy
 equivalent to the loop space: a path `γ` over `d ∈ S` goes to the loop `γ ⋆ (τ d)⁻¹`. -/
 def preimageLoopHomotopyEquiv [ContractibleSpace S] :
@@ -481,12 +508,9 @@ def preimageLoopHomotopyEquiv [ContractibleSpace S] :
 theorem toMoorePath_preimageLoopHomotopyEquiv [ContractibleSpace S] (x : ↥(proj f b ⁻¹' S)) :
     (preimageLoopHomotopyEquiv τ h₀ h₁ x).toMoorePath =
       x.val.path.trans (τ ⟨x.val.point, point_mem_of_preimage_proj x⟩).symm (by simp [h₁]) := by
-  have hx : ((restrictHomeomorph f b S).symm x).point =
-      ⟨x.val.point, point_mem_of_preimage_proj x⟩ :=
-    Subtype.ext (point_restrictHomeomorph_symm S x)
-  refine (congrArg MooreLoopSpace.toMoorePath (loopHomotopyEquiv_apply τ h₀ h₁
-    ((restrictHomeomorph f b S).symm x))).trans ?_
-  simp only [toMoorePath_trivializationInverse_snd, path_restrictHomeomorph_symm, hx]
+  rw [← toMoorePath_preimageHomotopyEquiv_symm_apply_snd τ h₀ h₁, preimageHomotopyEquiv_symm_apply,
+    preimageLoopHomotopyEquiv, HomotopyEquiv.trans_apply, Homeomorph.coe_toHomotopyEquiv,
+    loopHomotopyEquiv_apply]
 
 end Preimage
 

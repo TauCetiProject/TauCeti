@@ -98,8 +98,9 @@ lemma pontryaginRightMul_ι_tmul (p q : ℕ) (h : p + q = n)
           (b ⊗ₜ a)) =
       pontryaginMul k G p q n h b (((singularHomologyFunctor (ModuleCat.{w} k) q).obj (𝟙_ _)).map g
         ((TauCeti.reducedSingularHomologyι (𝟙_ (ModuleCat.{w} k)) q).app Y a)) := by
-  rw [pontryaginMul_apply]
-  exact ConcreteCategory.congr_hom (ι_pontryaginRightMul k g n p q h) (b ⊗ₜ a)
+  rw [pontryaginMul_apply, ← CategoryTheory.comp_apply, ι_pontryaginRightMul,
+    CategoryTheory.comp_apply, ModuleCat.MonoidalCategory.whiskerLeft_apply,
+    CategoryTheory.comp_apply]
 
 /-! ### The criterion -/
 

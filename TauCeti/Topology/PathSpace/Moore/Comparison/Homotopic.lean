@@ -28,7 +28,7 @@ path depends on the Moore path, which is what the fundamental groupoid sees of t
   (`Path.joined_iff_homotopic`).
 
 Families of Moore loops, that is maps into the Moore loop space, are likewise determined up to
-homotopy by their reparametrizations (`TauCeti.MooreLoopSpace.homotopic_iff_toPath`), so the
+homotopy by their reparametrizations (`TauCeti.MooreLoopSpace.homotopic_of_toPath_eq`), so the
 durations of the loops of a family do not matter.
 
 ## References
@@ -117,19 +117,12 @@ namespace TauCeti.MooreLoopSpace
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {x : X}
 
-/-- **Two families of Moore loops are homotopic exactly when their reparametrizations to the unit
-interval are**, since `TauCeti.MooreLoopSpace.toPath` is a homotopy equivalence. -/
-theorem homotopic_iff_toPath {g g' : C(Y, MooreLoopSpace X x)} :
-    g.Homotopic g' ↔
-      ((homotopyEquivPath x).toFun.comp g).Homotopic ((homotopyEquivPath x).toFun.comp g') :=
-  (homotopyEquivPath x).comp_homotopic_comp_iff.symm
-
-/-- Two families of Moore loops with the same reparametrizations to the unit interval are
-homotopic. -/
+/-- **Two families of Moore loops with the same reparametrizations to the unit interval are
+homotopic**, since `TauCeti.MooreLoopSpace.toPath` is a homotopy equivalence. -/
 theorem homotopic_of_toPath_eq {g g' : C(Y, MooreLoopSpace X x)}
     (h : ∀ y, (g y).toPath = (g' y).toPath) : g.Homotopic g' := by
   have key : (homotopyEquivPath x).toFun.comp g = (homotopyEquivPath x).toFun.comp g' :=
     ContinuousMap.ext fun y ↦ by simpa using h y
-  rw [homotopic_iff_toPath, key]
+  rw [← (homotopyEquivPath x).comp_homotopic_comp_iff, key]
 
 end TauCeti.MooreLoopSpace

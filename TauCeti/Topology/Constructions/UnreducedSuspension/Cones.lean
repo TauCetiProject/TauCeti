@@ -92,8 +92,8 @@ theorem coe_upperConeHomeomorph (z : upperCone X) :
 
 @[simp]
 theorem coe_upperConeHomeomorph_symm (z : lowerCone X) :
-    (upperConeHomeomorph.symm z : UnreducedSuspension X) = reverse X z :=
-  DFunLike.congr_fun (reverse_symm (X := X)) z.val
+    (upperConeHomeomorph.symm z : UnreducedSuspension X) = reverse X z := by
+  rw [upperConeHomeomorph, Homeomorph.subtype_symm_apply_coe, reverse_symm]
 
 /-! ### Maps out of the cones -/
 
@@ -189,12 +189,17 @@ instance [Nonempty X] : ContractibleSpace (upperCone X) :=
 
 /-! ### The intersection of the cones -/
 
+/-- A point `[x, t]` lies in both cones exactly when `0 < t < 1`. -/
+theorem mk_mem_lowerCone_inter_upperCone {p : X × I} :
+    mk X p ∈ lowerCone X ∩ upperCone X ↔ p.2 ∈ Ioo 0 1 := by
+  simp [unitInterval.pos_iff_ne_zero, unitInterval.lt_one_iff_ne_one, and_comm]
+
 variable (X) in
 /-- The part of the cylinder lying over the intersection of the two cones, as a product. -/
 private def cylinderHomeomorph :
-    X × {t : I // t ≠ 1 ∧ t ≠ 0} ≃ₜ mk X ⁻¹' (lowerCone X ∩ upperCone X) where
-  toFun p := ⟨(p.1, p.2.val), by simpa using p.2.property⟩
-  invFun p := (p.val.1, ⟨p.val.2, by simpa using p.property⟩)
+    X × Ioo (0 : I) 1 ≃ₜ mk X ⁻¹' (lowerCone X ∩ upperCone X) where
+  toFun p := ⟨(p.1, p.2.val), mk_mem_lowerCone_inter_upperCone.2 p.2.property⟩
+  invFun p := (p.val.1, ⟨p.val.2, mk_mem_lowerCone_inter_upperCone.1 p.property⟩)
   left_inv _ := rfl
   right_inv _ := rfl
   continuous_toFun := by fun_prop
@@ -213,33 +218,40 @@ variable (X) in
 /-- **The intersection of the two cones is an open cylinder**: `(x, t) ↦ [x, t]` is a homeomorphism
 from `X × (0, 1)`. -/
 def interConesHomeomorph :
-    X × {t : I // t ≠ 1 ∧ t ≠ 0} ≃ₜ ↥(lowerCone X ∩ upperCone X) :=
+    X × Ioo (0 : I) 1 ≃ₜ ↥(lowerCone X ∩ upperCone X) :=
   (cylinderHomeomorph X).trans isHomeomorph_restrictPreimage_mk.homeomorph
 
 @[simp]
-theorem coe_interConesHomeomorph (p : X × {t : I // t ≠ 1 ∧ t ≠ 0}) :
+theorem coe_interConesHomeomorph (p : X × Ioo (0 : I) 1) :
     (interConesHomeomorph X p : UnreducedSuspension X) = mk X (p.1, p.2) := (rfl)
 
 @[simp]
 theorem interConesHomeomorph_symm_mk (p : X × I) (hp : mk X p ∈ lowerCone X ∩ upperCone X) :
-    (interConesHomeomorph X).symm ⟨mk X p, hp⟩ = (p.1, ⟨p.2, by simpa using hp⟩) :=
+    (interConesHomeomorph X).symm ⟨mk X p, hp⟩ =
+      (p.1, ⟨p.2, mk_mem_lowerCone_inter_upperCone.1 hp⟩) :=
   (interConesHomeomorph X).symm_apply_eq.2 (Subtype.ext (by simp))
 
-private theorem half_ne : (⟨1 / 2, by norm_num, by norm_num⟩ : I) ≠ 1 ∧
-    (⟨1 / 2, by norm_num, by norm_num⟩ : I) ≠ 0 := by
-  constructor <;> simp [Subtype.ext_iff]
+private theorem half_mem_Ioo : half ∈ Ioo (0 : I) 1 := by
+  constructor <;> rw [← Subtype.coe_lt_coe] <;> norm_num
 
 variable (X) in
-/-- The intersection of the two cones is homotopy equivalent to `X`, by `x ↦ [x, 1 / 2]`. -/
+/-- The intersection of the two cones is homotopy equivalent to `X`, by `x ↦ [x, 1 / 2]`,
+with homotopy inverse the projection `[x, t] ↦ x`. -/
 def interConesHomotopyEquiv :
     ContinuousMap.HomotopyEquiv X ↥(lowerCone X ∩ upperCone X) :=
-  (ContinuousMap.HomotopyEquiv.prodContractibleAt X ⟨_, half_ne⟩).trans
+  (ContinuousMap.HomotopyEquiv.prodContractibleAt X ⟨_, half_mem_Ioo⟩).trans
     (interConesHomeomorph X).toHomotopyEquiv
 
 @[simp]
 theorem coe_interConesHomotopyEquiv (x : X) :
     (interConesHomotopyEquiv X x : UnreducedSuspension X) =
-      mk X (x, ⟨1 / 2, by norm_num, by norm_num⟩) := by
+      mk X (x, half) := by
   simp [interConesHomotopyEquiv, ContinuousMap.HomotopyEquiv.trans_apply]
+
+@[simp]
+theorem interConesHomotopyEquiv_symm_mk (p : X × I) (hp : mk X p ∈ lowerCone X ∩ upperCone X) :
+    (interConesHomotopyEquiv X).symm ⟨mk X p, hp⟩ = p.1 := by
+  simp [interConesHomotopyEquiv, ContinuousMap.HomotopyEquiv.symm_trans,
+    ContinuousMap.HomotopyEquiv.trans_apply, ← Homeomorph.symm_toHomotopyEquiv]
 
 end TauCeti.UnreducedSuspension

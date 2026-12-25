@@ -12,7 +12,7 @@ public import Mathlib.Topology.UnitInterval
 # The closed and the open unit interval are contractible
 
 The unit interval `[0, 1]` is a convex subset of `ℝ`, so it is contractible. So is the open interval
-`(0, 1)`, here as the points of the unit interval other than its two ends.
+`(0, 1)`, here as a subset of the unit interval.
 -/
 
 public section
@@ -23,21 +23,10 @@ namespace unitInterval
 instance contractibleSpace : ContractibleSpace unitInterval :=
   (convex_Icc (0 : ℝ) 1).contractibleSpace ⟨0, by simp⟩
 
-/-- The open unit interval, as the points of the unit interval other than its ends, is
-contractible. -/
-instance contractibleSpace_ne_one_ne_zero :
-    ContractibleSpace {t : unitInterval // t ≠ 1 ∧ t ≠ 0} := by
-  have e : {t : unitInterval // t ≠ 1 ∧ t ≠ 0} ≃ₜ Set.Ioo (0 : ℝ) 1 :=
-    { toFun t := ⟨t, unitInterval.pos_iff_ne_zero.2 t.property.2,
-        unitInterval.lt_one_iff_ne_one.2 t.property.1⟩
-      invFun t := ⟨⟨t, t.property.1.le, t.property.2.le⟩,
-        unitInterval.lt_one_iff_ne_one.1 t.property.2,
-        unitInterval.pos_iff_ne_zero.1 t.property.1⟩
-      left_inv _ := rfl
-      right_inv _ := rfl
-      continuous_toFun := by fun_prop
-      continuous_invFun := by fun_prop }
+/-- The open unit interval, as a subset of the unit interval, is contractible. -/
+instance contractibleSpace_Ioo : ContractibleSpace (Set.Ioo (0 : unitInterval) 1) := by
   have := (convex_Ioo (0 : ℝ) 1).contractibleSpace (Set.nonempty_Ioo.2 zero_lt_one)
-  exact e.contractibleSpace
+  exact ((Topology.IsEmbedding.subtypeVal.homeomorphImage (Set.Ioo (0 : unitInterval) 1)).trans
+    (.setCongr (by simp))).contractibleSpace (Y := Set.Ioo (0 : ℝ) 1)
 
 end unitInterval

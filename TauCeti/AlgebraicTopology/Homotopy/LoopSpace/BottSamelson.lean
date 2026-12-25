@@ -185,8 +185,8 @@ theorem bijective_singularHomologyMap_fst_prod_mul_meridian
     X).toHomotopyEquiv.trans ((UnreducedSuspension.interConesHomotopyEquiv X).prodCongr (.refl _))
   have hl (x : X) : interConesLoops x₀ (UnreducedSuspension.interConesHomotopyEquiv X x) =
       (meridian x).toMooreLoop := by
-    rw [← interConesLoops_mk (x, ⟨1 / 2, by norm_num, by norm_num⟩)
-      (by simp [Subtype.ext_iff])]
+    rw [← interConesLoops_mk (x, half)
+      (UnreducedSuspension.coe_interConesHomotopyEquiv x ▸ Subtype.property _)]
     congr 1
     exact Subtype.ext (UnreducedSuspension.coe_interConesHomotopyEquiv x)
   have hloops : (⟨fun x ↦ (meridian x).toMooreLoop, by fun_prop⟩ :

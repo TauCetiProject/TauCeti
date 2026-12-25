@@ -79,7 +79,8 @@ private theorem preimageLoopHomotopyEquiv_comp (l : C(S, MooreLoopSpace X b))
           (preimageHomotopyEquiv σ hσ₀ hσ₁).toFun) =
       ⟨fun z ↦ z.2 * l z.1, by fun_prop⟩ := by
   ext z : 1
-  refine MooreLoopSpace.ext ((toMoorePath_preimageLoopHomotopyEquiv τ hτ₀ hτ₁ _).trans ?_)
+  refine MooreLoopSpace.ext ?_
+  rw [ContinuousMap.comp_apply, toMoorePath_preimageLoopHomotopyEquiv]
   simpa [hl] using MoorePath.trans_assoc ..
 
 /-- Trivializing the pullback over `S`, and then reading it in the loop space, both with the same
@@ -95,7 +96,8 @@ private theorem preimageLoopHomotopyEquiv_comp_homotopic_snd
       ContinuousMap.snd.comp ((trivializationInverse σ hσ₀ hσ₁).comp
         (trivializationMap σ hσ₀ hσ₁)) := by
     ext z : 1
-    refine MooreLoopSpace.ext ((toMoorePath_preimageLoopHomotopyEquiv τ hτ₀ hτ₁ _).trans ?_)
+    refine MooreLoopSpace.ext ?_
+    rw [ContinuousMap.comp_apply, toMoorePath_preimageLoopHomotopyEquiv]
     simp [h]
   rw [key]
   exact (Homotopic.refl _).comp ⟨(trivializationLeftHomotopy σ hσ₀ hσ₁).toHomotopy.symm⟩
