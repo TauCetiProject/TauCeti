@@ -83,9 +83,17 @@ theorem coe_frobeniusOnInertiaInvariants_pow_apply (ρ : ArtinRep F V) {Q : Idea
     {σ : Field.absoluteGaloisGroup F} (hσ : IsArithFrobAtIntegralPrime σ Q) (m : ℕ)
     (x : ρ.inertiaInvariants Q) :
     ((ρ.frobeniusOnInertiaInvariants hσ ^ m) x : V) = ρ.toRepresentation (σ ^ m) x := by
-  have h := map_pow (Representation.toInvariants (ρ.toRepresentation.comp
-    (decompositionGroup F Q).subtype) (Q.inertia (decompositionGroup F Q))) ⟨σ, hσ.mem_stabilizer⟩ m
-  exact congr(($h x : V)).symm
+  let σ' : decompositionGroup F Q := ⟨σ, hσ.mem_stabilizer⟩
+  let μ := Representation.toInvariants (ρ.toRepresentation.comp (decompositionGroup F Q).subtype)
+    (Q.inertia (decompositionGroup F Q))
+  -- Unfold `frobeniusOnInertiaInvariants` to `μ σ'`, so `map_pow` can act on its argument.
+  change ((μ σ' ^ m) x : V) = _
+  rw [← map_pow]
+  simp only [μ, σ', Representation.subrepresentation_apply, MonoidHom.comp_apply,
+    Subgroup.coe_subtype, SubgroupClass.coe_pow]
+  -- `simp` does not rewrite with `LinearMap.coe_restrict_apply` here, as `x` is typed by
+  -- `inertiaInvariants` rather than by the `invariants` submodule it unfolds to.
+  exact LinearMap.coe_restrict_apply _ x
 
 /-- The Frobenius operator on inertia invariants is independent of the lift at a fixed prime. -/
 theorem frobeniusOnInertiaInvariants_eq (ρ : ArtinRep F V) {Q : Ideal O} [Q.IsPrime]
