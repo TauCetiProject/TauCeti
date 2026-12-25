@@ -8,39 +8,55 @@ module
 public import Mathlib.RingTheory.HopfAlgebra.GroupLike
 public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.Algebra.Category.RelativeHopfModuleCat.Monoidal
+public import TauCeti.CategoryTheory.Monoidal.Skeleton
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Transport
 
 /-!
 # The equivariant Picard group of a comodule algebra
 
 Let `H` be a commutative bialgebra over `R`, and let `A` be a commutative `H`-comodule algebra. The
 *equivariant Picard group* `TauCeti.EquivariantPic R H A` is the group of isomorphism classes of
-invertible objects in the monoidal category of relative Hopf modules. For the affine monoid scheme
-`G = Spec H` that acts on `X = Spec A`, these are the invertible `G`-equivariant quasi-coherent
-modules on `X`.
+invertible objects in the monoidal category of relative Hopf modules.
 
-If `H` is a Hopf algebra, a character of `G` is a group-like element `χ` of `H`. It gives the module
-`A` with the coaction `a ↦ ∑ a₀ ⊗ a₁ χ`. The class of this module is trivial in `Pic A`, but in the
-equivariant Picard group it is trivial if and only if a unit `a` of `A` satisfies
-`coact a = a ⊗ χ`.
+If `H` is a commutative Hopf algebra over a commutative ring `R`, then `G = Spec H` is an affine
+group scheme that acts on `X = Spec A`, and these objects are the invertible `G`-equivariant
+quasi-coherent modules on `X`. For a general bialgebra, the group contains only the classes of the
+modules that have an equivariant tensor inverse. An equivariant module with an invertible underlying
+`A`-module does not need to have one.
+
+A group-like element `χ` of `H` twists a relative Hopf module `N`: the new coaction is
+`n ↦ ∑ n₀ ⊗ n₁ χ`. In the twist of `A`, the generator `1` has weight `χ`. For a graded ring, where
+`χ = t ^ d`, this twist is `A(-d)`. If `H` is a Hopf algebra, `χ` is a character of `G`. Let `O(χ)`
+be the trivial line bundle on which `G` acts through `χ`. The twist of `A` by `χ` is the module of
+sections of `O(χ⁻¹)`, so its class is the inverse of the class of `O(χ)`. This class is trivial in
+`Pic A`, but in the equivariant Picard group it is trivial if and only if a unit `a` of `A`
+satisfies `coact a = a ⊗ χ`.
 
 ## Main definitions
 
-* `TauCeti.EquivariantPic R H A`: the equivariant Picard group.
-* `TauCeti.EquivariantPic.mk`: the class of an object with a tensor inverse.
+* `TauCeti.EquivariantPic R H A`: the equivariant Picard group. The class of an object with a tensor
+  inverse is `CategoryTheory.Skeleton.unitOfTensorIso`.
 * `TauCeti.EquivariantPic.toPic`: the homomorphism to `Pic A` that forgets the coaction.
-* `TauCeti.RelativeHopfModuleCat.twist`: the module `A` twisted by a group-like element.
-* `TauCeti.EquivariantPic.ofGroupLike`: the homomorphism from the group-like elements.
+* `TauCeti.RelativeHopfModuleCat.twist`: the twist of a relative Hopf module by a group-like
+  element.
+* `TauCeti.EquivariantPic.ofGroupLike`: for a Hopf algebra `H`, the homomorphism that sends a
+  group-like element `χ` to the class of the twist of `A` by `χ`.
 
 ## Main results
 
-* `TauCeti.EquivariantPic.toPic_ofGroupLike`: the class of a character is trivial in `Pic A`.
-* `TauCeti.EquivariantPic.ofGroupLike_eq_one_iff`: the class of a character `χ` is trivial if and
-  only if `χ` is the weight of a unit of `A`.
+* `TauCeti.RelativeHopfModuleCat.nonempty_twist_tensorUnit_iso_iff`: the twist of `A` by `χ` is
+  isomorphic to `A` if and only if `χ` is the weight of a unit of `A`.
+* `TauCeti.EquivariantPic.toPic_ofGroupLike`: for a Hopf algebra `H`, the class of the twist of `A`
+  by `χ` is trivial in `Pic A`.
+* `TauCeti.EquivariantPic.ofGroupLike_eq_one_iff`: for a Hopf algebra `H`, this class is trivial in
+  the equivariant Picard group if and only if `χ` is the weight of a unit of `A`.
 
 ## References
 
 * D. Mumford, J. Fogarty, F. Kirwan, *Geometric Invariant Theory*, 3rd ed., Springer, 1994,
   Chapter 1, §3.
+* The definition as the units of the skeleton of a monoidal category follows `CommRing.Pic` in
+  `Mathlib.RingTheory.PicardGroup`.
 -/
 
 public section
@@ -59,179 +75,248 @@ variable {R : Type u} {H : Type v} {A : Type w} [CommSemiring R] [CommSemiring H
 
 namespace RelativeHopfModuleCat
 
-/-- `isoMk` for two objects. The twists below have the underlying type `A`, so their coactions must
-come from the objects and not from instance search on that type. -/
-private noncomputable def isoOfCoact [Bialgebra R H] [ComoduleAlgebra R H A]
-    {X Y : RelativeHopfModuleCat.{w} R H A} (e : X ≃ₗ[A] Y)
+section Twist
+
+variable [Bialgebra R H] [ComoduleAlgebra R H A]
+
+/-- `isoMk` for two objects. The twists below have the underlying type of the given module, so their
+coactions must come from the objects and not from instance search on that type. -/
+private noncomputable def isoOfCoact {X Y : RelativeHopfModuleCat.{w} R H A} (e : X ≃ₗ[A] Y)
     (he : ∀ x : X, coact (R := R) (C := H) (e x) =
       (e.toLinearMap.restrictScalars R).rTensor H (coact x)) : X ≅ Y :=
   isoMk e he
 
 /-- The map of `isoOfCoact e he` is `e`. -/
-private theorem isoOfCoact_hom_apply [Bialgebra R H] [ComoduleAlgebra R H A]
-    {X Y : RelativeHopfModuleCat.{w} R H A} (e : X ≃ₗ[A] Y) (he) (x : X) :
-    (isoOfCoact (R := R) (H := H) e he).hom.hom x = e x :=
+private theorem isoOfCoact_hom_apply {X Y : RelativeHopfModuleCat.{w} R H A} (e : X ≃ₗ[A] Y) (he)
+    (x : X) : (isoOfCoact (R := R) (H := H) e he).hom.hom x = e x :=
   LinearMap.congr_fun (isoMk_hom_hom ..) x
 
-/-! ### The twist of `A` by a group-like element -/
+/-! ### The twist by a group-like element -/
 
-section Twist
+variable (N M : RelativeHopfModuleCat.{w} R H A)
 
-variable [Bialgebra R H] [ComoduleAlgebra R H A]
-
-/-- The comodule `A` with the coaction `a ↦ ∑ a₀ ⊗ a₁ χ`. -/
+-- The diagonal coaction is not a global instance; see `TauCeti.Comodule.tensor`.
+attribute [local instance] Comodule.tensor in
+/-- The comodule `N` with the coaction `n ↦ ∑ n₀ ⊗ n₁ χ`: the diagonal coaction on `N ⊗[R] R`, where
+`R` has weight `χ`. -/
 @[instance_reducible]
-private noncomputable def twistComodule (χ : GroupLike R H) : Comodule R H A where
-  coact := LinearMap.mulRight R ((1 : A) ⊗ₜ[R] χ.val) ∘ₗ coact
-  coassoc := by
-    have h₁ (y : A ⊗[R] H) (h : H) :
-        TensorProduct.assoc R A H H ((y * ((1 : A) ⊗ₜ[R] χ.val)) ⊗ₜ[R] (h * χ.val)) =
-          TensorProduct.assoc R A H H (y ⊗ₜ[R] h) * ((1 : A) ⊗ₜ[R] (χ.val ⊗ₜ[R] χ.val)) := by
-      induction y with
-      | add y z hy hz => simp only [add_mul, TensorProduct.add_tmul, map_add, hy, hz]
-      | tmul b k => simp
-    have h₂ (x : A ⊗[R] H) :
-        TensorProduct.assoc R A H H ((LinearMap.mulRight R ((1 : A) ⊗ₜ[R] χ.val) ∘ₗ coact).rTensor H
-            (x * ((1 : A) ⊗ₜ[R] χ.val))) =
-          TensorProduct.assoc R A H H ((coact (R := R) (C := H) (M := A)).rTensor H x) *
-            ((1 : A) ⊗ₜ[R] (χ.val ⊗ₜ[R] χ.val)) := by
-      induction x with
-      | add x y hx hy => simp only [add_mul, map_add, hx, hy]
-      | tmul a h => simpa using h₁ (coact a) h
-    have h₃ (x : A ⊗[R] H) :
-        Coalgebra.comul.lTensor A (x * ((1 : A) ⊗ₜ[R] χ.val)) =
-          Coalgebra.comul.lTensor A x * ((1 : A) ⊗ₜ[R] (χ.val ⊗ₜ[R] χ.val)) := by
-      have h := map_mul (Algebra.TensorProduct.map (AlgHom.id R A) (Bialgebra.comulAlgHom R H))
-        x ((1 : A) ⊗ₜ[R] χ.val)
-      rwa [Algebra.TensorProduct.map_tmul, map_one, Bialgebra.comulAlgHom_apply,
-        χ.isGroupLikeElem_val.comul_eq_tmul_self] at h
-    refine LinearMap.ext fun a ↦ ?_
-    have hc := LinearMap.congr_fun (Comodule.coassoc (R := R) (C := H) (M := A)) a
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hc
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.mulRight_apply]
-    rw [h₂, h₃, hc]
-  lTensor_counit_comp_coact := by
-    have h (x : A ⊗[R] H) : Coalgebra.counit.lTensor A (x * ((1 : A) ⊗ₜ[R] χ.val)) =
-        Coalgebra.counit.lTensor A x := by
-      induction x with
-      | add x y hx hy => simp only [add_mul, map_add, hx, hy]
-      | tmul a h => simp [χ.isGroupLikeElem_val.counit_eq_one]
-    refine LinearMap.ext fun a ↦ ?_
-    refine (h (coact a)).trans ?_
-    exact LinearMap.congr_fun (Comodule.lTensor_counit_comp_coact (R := R) (C := H) (M := A)) a
+private noncomputable def twistComodule (χ : GroupLike R H) : Comodule R H N :=
+  letI : Comodule R H R := Comodule.groupLike χ
+  Comodule.Transport ((TensorProduct.AlgebraTensorModule.rid R A N).restrictScalars R)
 
-/-- The twisted coaction makes `A` a relative Hopf module. -/
+attribute [local instance] Comodule.tensor in
+/-- The twisted coaction makes `N` a relative Hopf module. -/
 private theorem isRelativeHopfModule_twistComodule (χ : GroupLike R H) :
-    letI := twistComodule (A := A) χ
-    IsRelativeHopfModule R H A A := by
-  -- No local instance here: the coaction of `A` on `a` must stay the one of the comodule algebra.
-  refine @IsRelativeHopfModule.mk R H A A _ _ _ _ _ _ _ _ _ _ (twistComodule χ) fun a b ↦ ?_
-  have h (x y : A ⊗[R] H) : (TensorProduct.lift (Algebra.lsmul R R A).toLinearMap).rTensor H
-      (Comodule.tensorCombine (x ⊗ₜ[R] y)) = x * y := by
+    @IsRelativeHopfModule R H A N _ _ _ _ _ _ _ _ _ _ (twistComodule N χ) :=
+  letI : Comodule R H R := Comodule.groupLike χ
+  haveI := IsRelativeHopfModule.tensor R H A N R
+  IsRelativeHopfModule.transport (TensorProduct.AlgebraTensorModule.rid R A N)
+
+/-- The twisted coaction is `n ↦ ∑ n₀ ⊗ n₁ χ`. -/
+private theorem twistComodule_coact_apply (χ : GroupLike R H) (n : N) :
+    (twistComodule N χ).coact n = (LinearMap.mulRight R χ.val).lTensor N (coact n) := by
+  let _ : Comodule R H R := Comodule.groupLike χ
+  let _ := Comodule.tensor R H N R
+  have h (x : N ⊗[R] H) :
+      TensorProduct.map
+        ((TensorProduct.AlgebraTensorModule.rid R A N).restrictScalars R).toLinearMap LinearMap.id
+        (Comodule.tensorCombine (x ⊗ₜ[R] ((1 : R) ⊗ₜ[R] χ.val))) =
+      (LinearMap.mulRight R χ.val).lTensor N x := by
     induction x with
-    | add x x' hx hx' => simp only [TensorProduct.add_tmul, map_add, add_mul, hx, hx']
-    | tmul c h =>
-      induction y with
-      | add y y' hy hy' => simp only [TensorProduct.tmul_add, map_add, mul_add, hy, hy']
-      | tmul d h' => simp
-  -- The two factors of `A ⊗[R] A` carry different coactions, so the instances are given by hand.
-  have ht := @Comodule.tensorCoact_tmul R H A A _ _ _ _ _ (ComoduleAlgebra.toComodule) _ _
-    (twistComodule χ) a b
-  refine Eq.trans ?_ (congrArg _ ht).symm
-  rw [h, smul_eq_mul]
-  -- The coaction on the twist is the coaction of `A` times `1 ⊗ χ`, by definition.
-  change coact (R := R) (C := H) (a * b) * ((1 : A) ⊗ₜ[R] χ.val) =
-    coact a * (coact b * ((1 : A) ⊗ₜ[R] χ.val))
-  rw [ComoduleAlgebra.coact_mul, mul_assoc]
+    | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, hx, hy]
+    | tmul n k => simp
+  refine (Comodule.transport_coact_apply
+    ((TensorProduct.AlgebraTensorModule.rid R A N).restrictScalars R) n).trans ?_
+  -- The equivalence sends `n` to `n ⊗ 1`, and the coaction there is the diagonal one.
+  refine (congrArg _ ((Comodule.tensorCoact_tmul n (1 : R)).trans ?_)).trans (h (coact n))
+  rw [Comodule.groupLike_coact_apply]
 
-/-- The relative Hopf module `A` with the coaction `a ↦ ∑ a₀ ⊗ a₁ χ`, for a group-like element `χ`
-of `H`. For the action of `G = Spec H` on `X = Spec A`, this is the trivial line bundle on which `G`
-acts through `χ`. -/
+/-- The twist of a relative Hopf module `N` by a group-like element `χ` of `H`: the `A`-module `N`
+with the coaction `n ↦ ∑ n₀ ⊗ n₁ χ`. The twist of `A` is the free module with a generator of weight
+`χ`. -/
 noncomputable def twist (χ : GroupLike R H) : RelativeHopfModuleCat.{w} R H A where
-  carrier := A
-  comodule := twistComodule χ
-  isRelativeHopfModule := isRelativeHopfModule_twistComodule χ
+  carrier := N
+  comodule := twistComodule N χ
+  isRelativeHopfModule := isRelativeHopfModule_twistComodule N χ
 
-/-- The underlying module of the twist is `A`. -/
-noncomputable def twistEquiv (χ : GroupLike R H) : A ≃ₗ[A] twist (A := A) χ :=
-  .refl A A
+/-- The underlying module of the twist of `N` is `N`. -/
+noncomputable def twistEquiv (χ : GroupLike R H) : N ≃ₗ[A] twist N χ :=
+  .refl A N
 
-/-- The coaction on the twist is `a ↦ ∑ a₀ ⊗ a₁ χ`. -/
+/-- The coaction on the twist is `n ↦ ∑ n₀ ⊗ n₁ χ`. -/
 @[simp]
-theorem coact_twistEquiv (χ : GroupLike R H) (a : A) :
-    coact (R := R) (C := H) (twistEquiv χ a) =
-      ((twistEquiv χ).toLinearMap.restrictScalars R).rTensor H
-        (coact a * ((1 : A) ⊗ₜ[R] χ.val)) :=
-  -- `twistEquiv χ` is the identity of `A`.
-  (LinearMap.rTensor_id_apply H A _).symm
+theorem coact_twistEquiv (χ : GroupLike R H) (n : N) :
+    coact (R := R) (C := H) (twistEquiv N χ n) =
+      ((twistEquiv N χ).toLinearMap.restrictScalars R).rTensor H
+        ((LinearMap.mulRight R χ.val).lTensor N (coact n)) :=
+  -- `twistEquiv N χ` is the identity of `N`.
+  (twistComodule_coact_apply N χ n).trans (LinearMap.rTensor_id_apply H N _).symm
 
-/-- The twist by the trivial element is the unit. -/
-noncomputable def twistOne : 𝟙_ (RelativeHopfModuleCat.{w} R H A) ≅ twist 1 :=
-  isoOfCoact (twistEquiv 1) fun a ↦ by
-    refine (coact_twistEquiv 1 a).trans ?_
-    rw [GroupLike.val_one, ← Algebra.TensorProduct.one_def, mul_one]
+/-- The twist by the trivial element is the module itself. -/
+noncomputable def twistOneIso : N ≅ twist N 1 :=
+  isoOfCoact (twistEquiv N 1) fun n ↦ by
+    rw [coact_twistEquiv, GroupLike.val_one, LinearMap.mulRight_one, LinearMap.lTensor_id_apply]
 
-/-- The multiplication `a ⊗ b ↦ a b` as an equivalence from the tensor product of two twists. -/
+/-- `twistOneIso` is the identification of the underlying modules. -/
+@[simp]
+theorem twistOneIso_hom_hom_apply (n : N) : (twistOneIso N).hom.hom n = twistEquiv N 1 n :=
+  isoOfCoact_hom_apply ..
+
+variable {N M} in
+/-- An isomorphism of relative Hopf modules is also an isomorphism of their twists. -/
+noncomputable def twistMapIso (e : N ≅ M) (χ : GroupLike R H) : twist N χ ≅ twist M χ :=
+  isoOfCoact ((twistEquiv N χ).symm.trans ((isoToLinearEquiv e).trans (twistEquiv M χ))) fun n ↦ by
+    obtain ⟨n, rfl⟩ := (twistEquiv N χ).surjective n
+    rw [LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply, LinearEquiv.trans_apply,
+      coact_twistEquiv, coact_twistEquiv, isoToLinearEquiv_apply, e.hom.map_coact]
+    induction coact (R := R) (C := H) n with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul n h => simp [isoToLinearEquiv_apply]
+
+variable {N M} in
+/-- `twistMapIso e χ` acts as `e` on the underlying modules. -/
+@[simp]
+theorem twistMapIso_hom_hom_twistEquiv (e : N ≅ M) (χ : GroupLike R H) (n : N) :
+    (twistMapIso e χ).hom.hom (twistEquiv N χ n) = twistEquiv M χ (e.hom.hom n) := by
+  rw [twistMapIso, isoOfCoact_hom_apply]
+  simp [isoToLinearEquiv_apply]
+
+/-- The identity `m ⊗ n ↦ m ⊗ n` as an equivalence from the tensor product of two twists. -/
 private noncomputable def twistMulEquiv (χ ψ : GroupLike R H) :
-    twist (A := A) χ ⊗[A] twist (A := A) ψ ≃ₗ[A] twist (A := A) (χ * ψ) :=
-  (TensorProduct.congr (twistEquiv χ).symm (twistEquiv ψ).symm).trans
-    ((TensorProduct.lid A A).trans (twistEquiv (χ * ψ)))
+    twist N χ ⊗[A] twist M ψ ≃ₗ[A] twist (N ⊗ M) (χ * ψ) :=
+  (TensorProduct.congr (twistEquiv N χ).symm (twistEquiv M ψ).symm).trans
+    -- The underlying module of `N ⊗ M` is `N ⊗[A] M`; see `tensorObj_def`.
+    (twistEquiv (N ⊗ M) (χ * ψ))
 
-/-- `twistMulEquiv` multiplies the two factors. -/
-private theorem twistMulEquiv_tmul (χ ψ : GroupLike R H) (a b : A) :
-    twistMulEquiv χ ψ (twistEquiv χ a ⊗ₜ twistEquiv ψ b) = twistEquiv (χ * ψ) (a * b) := by
+/-- `twistMulEquiv` is the identity on pure tensors. -/
+private theorem twistMulEquiv_tmul (χ ψ : GroupLike R H) (n : N) (m : M) :
+    twistMulEquiv N M χ ψ (twistEquiv N χ n ⊗ₜ twistEquiv M ψ m) =
+      twistEquiv (N ⊗ M) (χ * ψ) (n ⊗ₜ[A] m) := by
   simp [twistMulEquiv]
 
-/-- `twistMulEquiv` takes the combined coaction terms to their product. -/
-private theorem rTensor_twistMulEquiv (χ ψ : GroupLike R H) (x y : A ⊗[R] H) :
-    ((twistMulEquiv (A := A) χ ψ).toLinearMap.restrictScalars R).rTensor H
-        ((TensorProduct.mapOfCompatibleSMul A R R (twist (A := A) χ) (twist (A := A) ψ)).rTensor H
-          (Comodule.tensorCombine (((twistEquiv χ).toLinearMap.restrictScalars R).rTensor H x ⊗ₜ[R]
-            ((twistEquiv ψ).toLinearMap.restrictScalars R).rTensor H y))) =
-      ((twistEquiv (χ * ψ)).toLinearMap.restrictScalars R).rTensor H (x * y) := by
+/-- `twistMulEquiv` takes the combination of two twisted coaction terms to the twist of their
+combination. -/
+private theorem rTensor_twistMulEquiv (χ ψ : GroupLike R H) (x : N ⊗[R] H) (y : M ⊗[R] H) :
+    ((twistMulEquiv N M χ ψ).toLinearMap.restrictScalars R).rTensor H
+        ((TensorProduct.mapOfCompatibleSMul A R R (twist N χ) (twist M ψ)).rTensor H
+          (Comodule.tensorCombine
+            (((twistEquiv N χ).toLinearMap.restrictScalars R).rTensor H
+                ((LinearMap.mulRight R χ.val).lTensor N x) ⊗ₜ[R]
+              ((twistEquiv M ψ).toLinearMap.restrictScalars R).rTensor H
+                ((LinearMap.mulRight R ψ.val).lTensor M y)))) =
+      ((twistEquiv (N ⊗ M) (χ * ψ)).toLinearMap.restrictScalars R).rTensor H
+        ((LinearMap.mulRight R (χ * ψ).val).lTensor (N ⊗[A] M)
+          ((TensorProduct.mapOfCompatibleSMul A R R N M).rTensor H
+            (Comodule.tensorCombine (x ⊗ₜ[R] y)))) := by
   induction x with
-  | add x x' hx hx' => simp only [map_add, add_mul, TensorProduct.add_tmul, hx, hx']
-  | tmul a h =>
+  | add x x' hx hx' => simp only [map_add, TensorProduct.add_tmul, hx, hx']
+  | tmul n h =>
     induction y with
-    | add y y' hy hy' => simp only [map_add, mul_add, TensorProduct.tmul_add, hy, hy']
-    | tmul b h' => simp [twistMulEquiv_tmul]
+    | add y y' hy hy' => simp only [map_add, TensorProduct.tmul_add, hy, hy']
+    | tmul m h' => simp [twistMulEquiv_tmul, mul_assoc, mul_left_comm]
 
 /-- `twistMulEquiv` commutes with the coactions. -/
-private theorem coact_twistMulEquiv (χ ψ : GroupLike R H)
-    (z : twist (A := A) χ ⊗[A] twist (A := A) ψ) :
-    coact (R := R) (C := H) (twistMulEquiv χ ψ z) =
-      ((twistMulEquiv χ ψ).toLinearMap.restrictScalars R).rTensor H
+private theorem coact_twistMulEquiv (χ ψ : GroupLike R H) (z : twist N χ ⊗[A] twist M ψ) :
+    coact (R := R) (C := H) (twistMulEquiv N M χ ψ z) =
+      ((twistMulEquiv N M χ ψ).toLinearMap.restrictScalars R).rTensor H
         (IsRelativeHopfModule.baseTensorCoact R H A _ _ z) := by
   induction z with
   | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul m n =>
-    obtain ⟨a, rfl⟩ := (twistEquiv χ).surjective m
-    obtain ⟨b, rfl⟩ := (twistEquiv ψ).surjective n
+  | tmul n m =>
+    obtain ⟨n, rfl⟩ := (twistEquiv N χ).surjective n
+    obtain ⟨m, rfl⟩ := (twistEquiv M ψ).surjective m
     rw [IsRelativeHopfModule.baseTensorCoact_tmul, coact_twistEquiv, coact_twistEquiv,
-      rTensor_twistMulEquiv, twistMulEquiv_tmul, coact_twistEquiv, mul_mul_mul_comm,
-      ComoduleAlgebra.coact_mul, Algebra.TensorProduct.tmul_mul_tmul, one_mul, GroupLike.val_mul]
+      rTensor_twistMulEquiv, twistMulEquiv_tmul, coact_twistEquiv, tensorObj_coact_apply,
+      IsRelativeHopfModule.baseTensorCoact_tmul]
+    -- The underlying module of `N ⊗ M` is `N ⊗[A] M`; see `tensorObj_def`.
+    rfl
 
-attribute [local instance] IsRelativeHopfModule.baseTensor
-  IsRelativeHopfModule.isRelativeHopfModule_baseTensor in
-/-- The tensor product of the twists by two group-like elements is the twist by their product. -/
-noncomputable def twistMul (χ ψ : GroupLike R H) :
-    twist (A := A) χ ⊗ twist ψ ≅ twist (χ * ψ) :=
-  isoOfCoact (twistMulEquiv χ ψ) (by exact coact_twistMulEquiv χ ψ)
+/-- The tensor product of the twists of `N` by `χ` and of `M` by `ψ` is the twist of `N ⊗ M` by
+`χ * ψ`. -/
+noncomputable def twistMulIso (χ ψ : GroupLike R H) :
+    twist N χ ⊗ twist M ψ ≅ twist (N ⊗ M) (χ * ψ) :=
+  -- The underlying module of the tensor product is `twist N χ ⊗[A] twist M ψ`; see `tensorObj_def`.
+  isoOfCoact (X := twist N χ ⊗ twist M ψ) (twistMulEquiv N M χ ψ) fun z ↦ by
+    rw [tensorObj_coact_apply]
+    exact coact_twistMulEquiv N M χ ψ z
 
-attribute [local instance] IsRelativeHopfModule.baseTensor
-  IsRelativeHopfModule.isRelativeHopfModule_baseTensor in
-/-- `twistMul` multiplies the two factors. -/
+/-- `twistMulIso` is the identity on pure tensors. -/
 @[simp]
-theorem twistMul_hom_hom_tmul (χ ψ : GroupLike R H) (a b : A) :
-    (twistMul χ ψ).hom.hom (twistEquiv χ a ⊗ₜ[A] twistEquiv ψ b) = twistEquiv (χ * ψ) (a * b) :=
-  (isoOfCoact_hom_apply ..).trans (twistMulEquiv_tmul χ ψ a b)
+theorem twistMulIso_hom_hom_tmul (χ ψ : GroupLike R H) (n : N) (m : M) :
+    (twistMulIso N M χ ψ).hom.hom (twistEquiv N χ n ⊗ₜ[A] twistEquiv M ψ m) =
+      twistEquiv (N ⊗ M) (χ * ψ) (n ⊗ₜ[A] m) :=
+  (isoOfCoact_hom_apply ..).trans (twistMulEquiv_tmul N M χ ψ n m)
+
+/-- The twist of `A` by `χ` is isomorphic to `A` if and only if `χ` is the weight of a unit
+of `A`. -/
+theorem nonempty_twist_tensorUnit_iso_iff (χ : GroupLike R H) :
+    Nonempty (twist (𝟙_ (RelativeHopfModuleCat.{w} R H A)) χ ≅ 𝟙_ _) ↔
+      ∃ a : Aˣ, coact (R := R) (C := H) (a : A) = (a : A) ⊗ₜ[R] χ.val := by
+  -- One proof for both directions, because they share `t` and `ht`.
+  -- The underlying module of `𝟙_` is `A` with its own coaction; see `tensorUnit_def` and
+  -- `tensorUnit_coact_apply`. So `t` has the domain `A`, and `ht` is `coact_twistEquiv` for `𝟙_`.
+  let t : A ≃ₗ[A] twist (𝟙_ (RelativeHopfModuleCat.{w} R H A)) χ := twistEquiv (𝟙_ _) χ
+  have ht (b : A) : coact (R := R) (C := H) (t b) = (t.toLinearMap.restrictScalars R).rTensor H
+      ((LinearMap.mulRight R χ.val).lTensor A (coact b)) :=
+    coact_twistEquiv (𝟙_ _) χ b
+  refine ⟨fun ⟨f⟩ ↦ ?_, fun ⟨a, ha⟩ ↦ ?_⟩
+  · let g : A ≃ₗ[A] A := t.trans (isoToLinearEquiv f)
+    have hg : g.symm 1 * g 1 = 1 := by
+      rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one, g.apply_symm_apply]
+    refine ⟨.mkOfMulEqOne (g 1) (g.symm 1) ((mul_comm _ _).trans hg), ?_⟩
+    have hf : g 1 = f.hom.hom (t 1) := isoToLinearEquiv_apply f _
+    have h := f.hom.map_coact (t 1)
+    rw [ht, ComoduleAlgebra.coact_one, Algebra.TensorProduct.one_def, LinearMap.lTensor_tmul,
+      LinearMap.mulRight_apply, one_mul, LinearMap.rTensor_tmul, LinearMap.rTensor_tmul,
+      LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
+      ← hf, tensorUnit_coact_apply] at h
+    rwa [Units.val_mkOfMulEqOne]
+  · let e : twist (𝟙_ (RelativeHopfModuleCat.{w} R H A)) χ ≃ₗ[A] A :=
+      t.symm.trans (LinearEquiv.smulOfUnit a)
+    have he (b : A) : e (t b) = a * b := by
+      rw [LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
+      exact Units.smul_def a b
+    have h (x : A ⊗[R] H) : ((a : A) ⊗ₜ[R] χ.val) * x = (e.toLinearMap.restrictScalars R).rTensor H
+        ((t.toLinearMap.restrictScalars R).rTensor H
+          ((LinearMap.mulRight R χ.val).lTensor A x)) := by
+      induction x with
+      | add x y hx hy => simp only [mul_add, map_add, hx, hy]
+      | tmul b h => simp [he, mul_comm χ.val]
+    refine ⟨isoOfCoact (Y := 𝟙_ _) e fun m ↦ ?_⟩
+    obtain ⟨b, rfl⟩ := t.surjective m
+    rw [he, tensorUnit_coact_apply, ComoduleAlgebra.coact_mul, ha, ht, h]
+
+/-- An object with a tensor inverse is an invertible `A`-module. -/
+theorem invertible_of_tensorIso {X Y : RelativeHopfModuleCat.{w} R H A} (e : X ⊗ Y ≅ 𝟙_ _) :
+    Module.Invertible A X :=
+  -- The underlying modules of `X ⊗ Y` and `𝟙_` are `X ⊗[A] Y` and `A`; see `tensorObj_def` and
+  -- `tensorUnit_def`.
+  .left (N := Y) (by exact isoToLinearEquiv e)
 
 end Twist
 
-/-- The twist by `χ⁻¹` is a tensor inverse of the twist by `χ`. -/
-noncomputable def twistInv [HopfAlgebra R H] [ComoduleAlgebra R H A] (χ : GroupLike R H) :
-    twist (A := A) χ ⊗ twist χ⁻¹ ≅ 𝟙_ (RelativeHopfModuleCat.{w} R H A) :=
-  twistMul χ χ⁻¹ ≪≫ eqToIso (by rw [mul_inv_cancel]) ≪≫ twistOne.symm
+section Inverse
+
+variable [HopfAlgebra R H] [ComoduleAlgebra R H A] (N M : RelativeHopfModuleCat.{w} R H A)
+
+/-- The twists of `N` by `χ` and of `M` by `χ⁻¹` cancel in the tensor product. -/
+noncomputable def twistTensorInvIso (χ : GroupLike R H) : twist N χ ⊗ twist M χ⁻¹ ≅ N ⊗ M :=
+  twistMulIso N M χ χ⁻¹ ≪≫ eqToIso (by rw [mul_inv_cancel]) ≪≫ (twistOneIso (N ⊗ M)).symm
+
+/-- `twistTensorInvIso` is the identity on pure tensors. -/
+@[simp]
+theorem twistTensorInvIso_hom_hom_tmul (χ : GroupLike R H) (n : N) (m : M) :
+    (twistTensorInvIso N M χ).hom.hom (twistEquiv N χ n ⊗ₜ[A] twistEquiv M χ⁻¹ m) = n ⊗ₜ[A] m := by
+  have h {ψ : GroupLike R H} (hψ : ψ = 1) (x : (N ⊗ M : RelativeHopfModuleCat.{w} R H A)) :
+      (eqToHom (congrArg (twist (N ⊗ M)) hψ)).hom (twistEquiv (N ⊗ M) ψ x) =
+        twistEquiv (N ⊗ M) 1 x := by
+    subst hψ
+    simp
+  rw [twistTensorInvIso, Iso.trans_hom, Iso.trans_hom, hom_comp_apply, hom_comp_apply,
+    twistMulIso_hom_hom_tmul, eqToIso.hom, h (mul_inv_cancel χ), Iso.symm_hom,
+    ← twistOneIso_hom_hom_apply, inv_hom_apply]
+
+end Inverse
 
 end RelativeHopfModuleCat
 
@@ -246,67 +331,42 @@ variable [Bialgebra R H] [ComoduleAlgebra R H A]
 variable (R H A) in
 /-- The **equivariant Picard group** of a commutative comodule algebra `A` over a commutative
 bialgebra `H`: the invertible objects of the monoidal category of relative Hopf modules, up to
-isomorphism. -/
+isomorphism. The class of an object with a tensor inverse is
+`CategoryTheory.Skeleton.unitOfTensorIso`. -/
 -- An `abbrev`, so that the group structure and the lemmas on units apply.
 abbrev EquivariantPic := (Skeleton (RelativeHopfModuleCat.{w} R H A))ˣ
 
 namespace EquivariantPic
 
-variable {X Y X' Y' : RelativeHopfModuleCat.{w} R H A}
-
-/-- The class of a relative Hopf module `X` with a tensor inverse `Y`. -/
-noncomputable def mk (e : X ⊗ Y ≅ 𝟙_ (RelativeHopfModuleCat.{w} R H A)) : EquivariantPic R H A :=
-  Units.mkOfMulEqOne (toSkeleton X) (toSkeleton Y) <| by
-    rw [← Skeleton.toSkeleton_tensorObj]
-    exact Quotient.sound ⟨e⟩
-
-/-- The underlying isomorphism class of `mk e` is the class of `X`. -/
-@[simp]
-theorem val_mk (e : X ⊗ Y ≅ 𝟙_ (RelativeHopfModuleCat.{w} R H A)) :
-    (mk e : Skeleton (RelativeHopfModuleCat.{w} R H A)) = toSkeleton X :=
-  (rfl)
-
-/-- Each element of the equivariant Picard group is the class of an object with a tensor inverse. -/
-theorem exists_mk_eq (L : EquivariantPic R H A) :
-    ∃ (X Y : RelativeHopfModuleCat.{w} R H A) (e : X ⊗ Y ≅ 𝟙_ _), mk e = L :=
-  ⟨_, _, (Quotient.eq.mp L.val_inv).some, Units.ext <| (val_mk _).trans (Quotient.out_eq _)⟩
-
-/-- Two classes are equal if and only if the objects are isomorphic. -/
-theorem mk_eq_mk_iff (e : X ⊗ Y ≅ 𝟙_ (RelativeHopfModuleCat.{w} R H A))
-    (e' : X' ⊗ Y' ≅ 𝟙_ (RelativeHopfModuleCat.{w} R H A)) :
-    mk e = mk e' ↔ Nonempty (X ≅ X') := by
-  rw [Units.ext_iff, val_mk, val_mk, toSkeleton_eq_toSkeleton_iff]
-
-/-- The class of `X` is trivial if and only if `X` is isomorphic to the unit. -/
-theorem mk_eq_one_iff (e : X ⊗ Y ≅ 𝟙_ (RelativeHopfModuleCat.{w} R H A)) :
-    mk e = 1 ↔ Nonempty (X ≅ 𝟙_ _) := by
-  rw [Units.ext_iff, val_mk, Units.val_one, Skeleton.one_eq, toSkeleton_eq_toSkeleton_iff]
-
 /-- The module under a representative of a class is an invertible `A`-module. -/
 instance invertible_out (L : EquivariantPic R H A) : Module.Invertible A L.val.out :=
-  .left (N := L.inv.out) (by exact isoToLinearEquiv (Quotient.eq.mp L.val_inv).some)
-
-/-- The class in `Pic A` does not depend on the representative. -/
-private theorem mk_out_eq (L : EquivariantPic R H A) {X : RelativeHopfModuleCat.{w} R H A}
-    [Module.Invertible A X] (h : L.val = toSkeleton X) :
-    CommRing.Pic.mk A L.val.out = CommRing.Pic.mk A X :=
-  CommRing.Pic.mk_eq_mk_iff.mpr
-    ⟨isoToLinearEquiv (toSkeleton_eq_toSkeleton_iff.mp ((Quotient.out_eq _).trans h)).some⟩
+  invertible_of_tensorIso (Skeleton.nonempty_out_tensor_out_inv_iso L).some
 
 /-- The homomorphism to the Picard group of `A` that forgets the coaction. -/
 noncomputable def toPic : EquivariantPic R H A →* CommRing.Pic A :=
-  .mk' (fun L ↦ CommRing.Pic.mk A L.val.out) fun L M ↦ by
-    have h : (L * M).val = toSkeleton (L.val.out ⊗ M.val.out) := by
-      rw [Skeleton.toSkeleton_tensorObj, Units.val_mul]
-      exact congrArg₂ (· * ·) (Quotient.out_eq _).symm (Quotient.out_eq _).symm
-    have : Module.Invertible A ↑(L.val.out ⊗ M.val.out) :=
-      inferInstanceAs (Module.Invertible A (L.val.out ⊗[A] M.val.out))
-    exact (mk_out_eq (L * M) h).trans CommRing.Pic.mk_tensor
+  -- `CommRing.Pic A` is a small model of the units of `Skeleton (SemimoduleCat A)`.
+  (Shrink.mulEquiv.symm.toMonoidHom.comp
+    (Units.mapEquiv (Skeleton.mulEquiv ModuleCat.equivalenceSemimoduleCat)).toMonoidHom).comp
+    (Units.map (Skeleton.monoidHom (forget₂ (RelativeHopfModuleCat.{w} R H A) (ModuleCat.{w} A))))
 
 /-- `toPic` sends a class to the class of each invertible `A`-module that represents it. -/
 theorem toPic_eq (L : EquivariantPic R H A) {X : RelativeHopfModuleCat.{w} R H A}
-    [Module.Invertible A X] (h : L.val = toSkeleton X) : toPic L = CommRing.Pic.mk A X :=
-  mk_out_eq L h
+    [Module.Invertible A X] (h : L.val = toSkeleton X) : toPic L = CommRing.Pic.mk A X := by
+  -- Both sides are images under `equivShrink`, by the definitions of `toPic` and `CommRing.Pic.mk`.
+  refine congrArg (equivShrink _) (Units.ext ?_)
+  -- `toPic` is a composite with coercions of `MulEquiv`s, which `rw` does not see through; this
+  -- step evaluates the composite at `L`.
+  change Skeleton.mulEquiv ModuleCat.equivalenceSemimoduleCat
+    (Skeleton.monoidHom (forget₂ (RelativeHopfModuleCat.{w} R H A) (ModuleCat.{w} A)) L.val) = _
+  rw [h, Skeleton.monoidHom_toSkeleton, Skeleton.mulEquiv_toSkeleton]
+  exact Quotient.sound ⟨(Module.Finite.reprEquivₛ A X).symm.toModuleIsoₛ⟩
+
+/-- `toPic` sends the class of an object with a tensor inverse to the class of its underlying
+module. -/
+@[simp]
+theorem toPic_unitOfTensorIso {X Y : RelativeHopfModuleCat.{w} R H A} (e : X ⊗ Y ≅ 𝟙_ _)
+    [Module.Invertible A X] : toPic (Skeleton.unitOfTensorIso e) = CommRing.Pic.mk A X :=
+  toPic_eq _ (Skeleton.val_unitOfTensorIso e)
 
 end EquivariantPic
 
@@ -316,53 +376,37 @@ namespace EquivariantPic
 
 variable [HopfAlgebra R H] [ComoduleAlgebra R H A]
 
-/-- The class of `A` with the coaction `a ↦ ∑ a₀ ⊗ a₁ χ`, as a homomorphism from the group-like
-elements `χ` of `H`. These are the characters of the affine group scheme `Spec H`. -/
+/-- The homomorphism that sends a group-like element `χ` of `H` to the class of the twist of `A`
+by `χ`, in which the generator `1` has weight `χ`. The group-like elements are the characters of the
+affine group scheme `Spec H`. The value at `χ` is the inverse of the class of the trivial line
+bundle on which `Spec H` acts through `χ`. -/
 noncomputable def ofGroupLike : GroupLike R H →* EquivariantPic R H A :=
-  .mk' (fun χ ↦ mk (twistInv χ)) fun χ ψ ↦ Units.ext <| by
-    rw [Units.val_mul, val_mk, val_mk, val_mk, ← Skeleton.toSkeleton_tensorObj]
-    exact (toSkeleton_eq_toSkeleton_iff.mpr ⟨twistMul χ ψ⟩).symm
+  .mk' (fun χ ↦ Skeleton.unitOfTensorIso (twistTensorInvIso (𝟙_ _) (𝟙_ _) χ ≪≫ λ_ (𝟙_ _)))
+    fun χ ψ ↦ Units.ext <| by
+      rw [Units.val_mul, Skeleton.val_unitOfTensorIso, Skeleton.val_unitOfTensorIso,
+        Skeleton.val_unitOfTensorIso, ← Skeleton.toSkeleton_tensorObj, toSkeleton_eq_toSkeleton_iff]
+      exact ⟨twistMapIso (λ_ (𝟙_ _)).symm _ ≪≫ (twistMulIso (𝟙_ _) (𝟙_ _) χ ψ).symm⟩
 
 /-- The class of a group-like element is the class of the twist of `A` by it. -/
-theorem ofGroupLike_apply (χ : GroupLike R H) : ofGroupLike (A := A) χ = mk (twistInv χ) :=
+theorem ofGroupLike_apply (χ : GroupLike R H) : ofGroupLike (A := A) χ =
+    Skeleton.unitOfTensorIso (twistTensorInvIso (𝟙_ _) (𝟙_ _) χ ≪≫ λ_ (𝟙_ _)) :=
   (rfl)
 
 /-- The class of a group-like element goes to the trivial class of the Picard group of `A`. -/
 @[simp]
 theorem toPic_ofGroupLike (χ : GroupLike R H) : toPic (ofGroupLike (A := A) χ) = 1 := by
-  have : Module.Invertible A (twist (A := A) χ) := .congr (twistEquiv χ)
-  exact (toPic_eq _ (val_mk (twistInv χ))).trans
-    (CommRing.Pic.mk_eq_one_iff.mpr ⟨(twistEquiv χ).symm⟩)
+  -- The underlying module of `𝟙_` is `A`; see `tensorUnit_def`.
+  let t : A ≃ₗ[A] twist (𝟙_ (RelativeHopfModuleCat.{w} R H A)) χ := twistEquiv (𝟙_ _) χ
+  have : Module.Invertible A (twist (𝟙_ (RelativeHopfModuleCat.{w} R H A)) χ) := .congr t
+  rw [ofGroupLike_apply, toPic_unitOfTensorIso, CommRing.Pic.mk_eq_one_iff]
+  exact ⟨t.symm⟩
 
-/-- The class of `χ` is trivial if and only if `χ` is the weight of a unit of `A`. -/
+/-- The class of the twist of `A` by `χ` is trivial if and only if `χ` is the weight of a unit
+of `A`. -/
 theorem ofGroupLike_eq_one_iff (χ : GroupLike R H) :
     ofGroupLike (A := A) χ = 1 ↔
-      ∃ a : Aˣ, coact (R := R) (C := H) (a : A) = (a : A) ⊗ₜ[R] χ.val := by
-  refine (mk_eq_one_iff (twistInv χ)).trans ⟨fun ⟨f⟩ ↦ ?_, fun ⟨a, ha⟩ ↦ ?_⟩
-  · let g : A ≃ₗ[A] A := (twistEquiv χ).trans (isoToLinearEquiv f)
-    have hg : g.symm 1 * g 1 = 1 := by
-      rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one, g.apply_symm_apply]
-    refine ⟨.mkOfMulEqOne (g 1) (g.symm 1) ((mul_comm _ _).trans hg), ?_⟩
-    have hf : g 1 = f.hom.hom (twistEquiv χ 1) := isoToLinearEquiv_apply f _
-    rw [Units.val_mkOfMulEqOne]
-    rw [hf]
-    refine (f.hom.map_coact (twistEquiv χ 1)).trans ?_
-    rw [coact_twistEquiv, ComoduleAlgebra.coact_one, one_mul, LinearMap.rTensor_tmul,
-      LinearMap.rTensor_tmul]
-    -- The module under the unit object is `A`, so both sides are `f (twistEquiv χ 1) ⊗ χ`.
-    rfl
-  · let e : twist (A := A) χ ≃ₗ[A] A := (twistEquiv χ).symm.trans (LinearEquiv.smulOfUnit a)
-    have he (b : A) : e (twistEquiv χ b) = a * b := by
-      rw [LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
-      exact Units.smul_def a b
-    have h (x : A ⊗[R] H) : ((a : A) ⊗ₜ[R] χ.val) * x = (e.toLinearMap.restrictScalars R).rTensor H
-        (((twistEquiv χ).toLinearMap.restrictScalars R).rTensor H (x * ((1 : A) ⊗ₜ[R] χ.val))) := by
-      induction x with
-      | add x y hx hy => simp only [mul_add, add_mul, map_add, hx, hy]
-      | tmul b h => simp [he, mul_comm χ.val]
-    refine ⟨isoOfCoact (Y := 𝟙_ _) e fun m ↦ ?_⟩
-    obtain ⟨b, rfl⟩ := (twistEquiv χ).surjective m
-    rw [he, ComoduleAlgebra.coact_mul, ha, coact_twistEquiv, h]
+      ∃ a : Aˣ, coact (R := R) (C := H) (a : A) = (a : A) ⊗ₜ[R] χ.val :=
+  (Skeleton.unitOfTensorIso_eq_one_iff _).trans (nonempty_twist_tensorUnit_iso_iff χ)
 
 end EquivariantPic
 
