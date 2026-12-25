@@ -67,6 +67,8 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
   iterate when `τ^m` fixes `c` and `twistedNorm τ m c ^ r = 1`.
 * `MonoidHom.twistedNorm_eq_prod_iterate`: in a commutative monoid, `twistedNorm τ p δ` equals
   `∏ i ∈ Finset.range p, τ^[i] δ`.
+* `MonoidHom.exists_mul_pow_mul_inv_apply_eq_twistedNorm`: in a commutative group, `δ ^ n` and
+  `N_n(δ)` are `τ`-conjugate.
 * `MonoidHom.twistedNorm_ringHom_eq_prod_pow`: for a ring endomorphism `σ : R →+* R` of a
   commutative semiring, `twistedNorm (σ : R →* R) p x` equals `∏ i ∈ Finset.range p, (σ ^ i) x`.
 * `MonoidHom.isCoprime_of_isCoprime_twistedNorm`: coprimality with a twisted norm of positive
@@ -322,6 +324,20 @@ theorem twistedNorm_eq_prod_iterate {C : Type*} [CommMonoid C] (τ : C →* C) (
   | succ p ih =>
     rw [twistedNorm_succ]
     simp [ih, map_prod, prod_range_succ', mul_comm, Function.iterate_succ_apply']
+
+/-- In a commutative group the power `δ ^ n` and the twisted norm `N_n(δ)` are `τ`-conjugate: they
+differ by an element of the form `y * (τ y)⁻¹`. -/
+theorem exists_mul_pow_mul_inv_apply_eq_twistedNorm {G : Type*} [CommGroup G] (τ : G →* G) (n : ℕ)
+    (δ : G) : ∃ y, y * δ ^ n * (τ y)⁻¹ = τ.twistedNorm n δ := by
+  induction n with
+  | zero => exact ⟨1, by simp⟩
+  | succ n ih =>
+    obtain ⟨y, hy⟩ := ih
+    refine ⟨y * (τ.twistedNorm n δ)⁻¹, ?_⟩
+    rw [twistedNorm_succ, pow_succ, map_mul, map_inv, mul_inv, inv_inv]
+    calc _ = y * δ ^ n * (τ y)⁻¹ * (τ.twistedNorm n δ)⁻¹ * (δ * τ (τ.twistedNorm n δ)) := by
+          simp only [mul_assoc, mul_comm, mul_left_comm]
+      _ = _ := by rw [hy, mul_inv_cancel, one_mul]
 
 /-- For a ring endomorphism `σ` of a commutative semiring, the twisted norm equals
 `∏ i ∈ range p, (σ ^ i) x`. -/
