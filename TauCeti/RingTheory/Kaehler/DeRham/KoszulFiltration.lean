@@ -35,6 +35,9 @@ We also prove that `koszulFiltration k R S 1` is the kernel of the canonical res
 
 * `TauCeti.KaehlerDeRham.koszulFiltration_def`: definitional unfolding of the de Rham Koszul
   filtration.
+* `TauCeti.KaehlerDeRham.koszulFiltration_zero`, `koszulFiltration_antitone`,
+  `mul_mem_koszulFiltration_left`, `mul_mem_koszulFiltration_right`, `koszulFiltration_mul`,
+  `mem_koszulFiltration_iff`: basic decreasing-ideal and degreewise membership API.
 * `TauCeti.KaehlerDeRham.koszulFiltration_inf_exteriorPower_eq_map`: comparison with
   `TauCeti.DeRham.koszulFiltration`.
 * `TauCeti.KaehlerDeRham.ι_D_algebraMap_mem_koszulFiltration_one`: every pullback differential
@@ -79,6 +82,37 @@ theorem koszulFiltration_def (p : ℕ) :
       TauCeti.ExteriorAlgebra.koszulFiltration
         (LinearMap.range (KaehlerDifferential.mapBaseChange k R S)) p :=
   (rfl)
+
+/-- Step `0` of the de Rham Koszul filtration is the whole exterior algebra. -/
+@[simp]
+theorem koszulFiltration_zero : koszulFiltration k R S 0 = ⊤ :=
+  TauCeti.ExteriorAlgebra.koszulFiltration_zero _
+
+/-- The de Rham Koszul filtration is decreasing. -/
+theorem koszulFiltration_antitone : Antitone (koszulFiltration k R S) :=
+  TauCeti.ExteriorAlgebra.koszulFiltration_antitone _
+
+/-- Each step of the de Rham Koszul filtration is closed under left multiplication. -/
+theorem mul_mem_koszulFiltration_left {p : ℕ} {x y : ExteriorAlgebra S Ω[S⁄k]}
+    (hy : y ∈ koszulFiltration k R S p) : x * y ∈ koszulFiltration k R S p :=
+  TauCeti.ExteriorAlgebra.mul_mem_koszulFiltration_left hy
+
+/-- Each step of the de Rham Koszul filtration is closed under right multiplication. -/
+theorem mul_mem_koszulFiltration_right {p : ℕ} {x y : ExteriorAlgebra S Ω[S⁄k]}
+    (hx : x ∈ koszulFiltration k R S p) : x * y ∈ koszulFiltration k R S p :=
+  TauCeti.ExteriorAlgebra.mul_mem_koszulFiltration_right hx
+
+/-- The de Rham Koszul filtration is multiplicative: `K^p · K^q = K^{p + q}`. -/
+theorem koszulFiltration_mul (p q : ℕ) :
+    koszulFiltration k R S p * koszulFiltration k R S q = koszulFiltration k R S (p + q) :=
+  TauCeti.ExteriorAlgebra.koszulFiltration_mul _ p q
+
+/-- Membership in `koszulFiltration k R S p` is equivalent to membership of every degree-`n`
+component in `DeRham.koszulFiltration k R S n p`. -/
+theorem mem_koszulFiltration_iff {p : ℕ} {x : ExteriorAlgebra S Ω[S⁄k]} :
+    x ∈ koszulFiltration k R S p ↔
+      ∀ n, homogeneousProj (fun j ↦ ⋀[S]^j Ω[S⁄k]) n x ∈ DeRham.koszulFiltration k R S n p :=
+  TauCeti.ExteriorAlgebra.mem_koszulFiltration_iff
 
 /-- **The degree pieces of the de Rham Koszul filtration.** The intersection of
 `koszulFiltration k R S p` with the `n`-forms is the Koszul filtration
