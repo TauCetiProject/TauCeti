@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Polynomial.Degree.Lemmas
+import TauCeti.Data.Fin.Basic
 import TauCeti.FieldTheory.RealClosure.AbstractRolle
 import TauCeti.FieldTheory.RealClosure.Basic
 import TauCeti.LinearAlgebra.HermiteInterpolation
+import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
 # Polynomial majorants and minorants of a step function
@@ -84,25 +86,13 @@ private theorem exists_interpolant [CharZero R] {n : ℕ} {x : Fin (n + 1) → R
       ↓reduceIte, Finset.sum_const, Finset.card_singleton, Finset.card_erase_of_mem,
       Finset.card_univ, Fintype.card_fin, add_tsub_cancel_right, smul_eq_mul, mul_one]
     omega
-  have hdeg : (p : R[X]).degree < ((2 * n + 1 : ℕ) : WithBot ℕ) :=
-    (mem_degreeLT.mp p.property).trans_le (WithBot.coe_le_coe.mpr hm.le)
   refine ⟨p, ?_, fun i => ?_, fun i hi => ?_⟩
-  · by_cases hz : (p : R[X]) = 0
-    · simp [hz]
-    · exact Nat.lt_succ_iff.mp ((natDegree_lt_iff_degree_lt hz).mpr hdeg)
+  · apply mem_degreeLT_succ_iff_natDegree_le.mp
+    simpa only [hm] using p.property
   · have hk : 0 < m i := by simp only [m]; split_ifs <;> decide
     simpa [ordinaryHermiteJet_apply, jet] using congrFun (congrFun hp i) ⟨0, hk⟩
   · have hk : 1 < m i := by simp [m, hi]
     simpa [ordinaryHermiteJet_apply, jet] using congrFun (congrFun hp i) ⟨1, hk⟩
-
-omit [Field R] [IsStrictOrderedRing R] [IsRealClosed R] in
-/-- A point strictly inside the gap `(x i, x (i + 1))` is not a node. -/
-private theorem gap_point_ne_node {n : ℕ} {x : Fin (n + 1) → R} (hx : Monotone x)
-    {i : Fin n} {z : R} (hz : z ∈ Ioo (x i.castSucc) (x i.succ)) (k : Fin (n + 1)) :
-    z ≠ x k := by
-  rcases le_or_gt k i.castSucc with hk | hk
-  · exact ((hx hk).trans_lt hz.1).ne'
-  · exact (hz.2.trans_le (hx (Fin.castSucc_lt_iff_succ_le.mp hk))).ne
 
 omit [Field R] [IsStrictOrderedRing R] [IsRealClosed R] in
 /-- Points in two different gaps are ordered as the gaps. -/
@@ -155,21 +145,18 @@ private theorem derivative_eval_eq_prod {n : ℕ} {x : Fin (n + 1) → R} (hx : 
     Fin.castSucc_injective _ (hx.injective h)
   have hm (i : Fin n) (hi : i ∈ I) : c i ∈ Ioo (x i.castSucc) (x i.succ) :=
     (hc i (Finset.mem_erase.mp hi).1).1
-  have hB : Set.InjOn c I := fun i hi k hk h => by
-    by_contra hik
-    rcases lt_or_gt_of_ne hik with hik | hik
-    · exact (gap_point_lt hx.monotone hik (hm i hi) (hm k hk)).ne h
-    · exact (gap_point_lt hx.monotone hik (hm k hk) (hm i hi)).ne' h
+  have hB : Set.InjOn c I :=
+    StrictMonoOn.injOn fun i hi k hk hik => gap_point_lt hx.monotone hik (hm i hi) (hm k hk)
   have hAB : Disjoint A B := Finset.disjoint_left.mpr fun z hzA hzB => by
     obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hzA
     obtain ⟨k, hk, hcz⟩ := Finset.mem_image.mp hzB
-    exact gap_point_ne_node hx.monotone (hm k hk) _ hcz
+    exact TauCeti.notMem_Ioo_castSucc_succ x hx.monotone k i.castSucc (hcz ▸ hm k hk)
   have hlast : x (Fin.last n) ∉ A ∪ B := fun h => by
     rcases Finset.mem_union.mp h with h | h
     · obtain ⟨i, _, hi⟩ := Finset.mem_image.mp h
       exact (hx (Fin.castSucc_lt_last i)).ne hi
     · obtain ⟨i, hi, hci⟩ := Finset.mem_image.mp h
-      exact gap_point_ne_node hx.monotone (hm i hi) _ hci
+      exact TauCeti.notMem_Ioo_castSucc_succ x hx.monotone i (Fin.last n) (hci ▸ hm i hi)
   set S := insert (x (Fin.last n)) (A ∪ B)
   have hcard : S.card = 2 * n - 1 := by
     have := j.pos
@@ -365,17 +352,8 @@ private theorem indicator_le_eval_castSucc {n : ℕ} {x : Fin (n + 1) → R} (hx
   rcases le_or_gt (x (Fin.last n)) t with hright | hright
   · rw [ite_eq_right ((hx (Fin.castSucc_lt_last j)).trans_le hright).not_ge]
     exact eval_nonneg_of_last_le hx.monotone hv hmem hfactor hlead hright
-  -- `t` lies in the gap after the last node `x k ≤ t`
-  set S := Finset.univ.filter fun i => x i ≤ t
-  have hS : S.Nonempty := ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hleft.le⟩⟩
-  set k := S.max' hS
-  have hk : x k ≤ t := (Finset.mem_filter.mp (S.max'_mem hS)).2
-  have hkn : k ≠ Fin.last n := fun h => hright.not_ge (h ▸ hk)
-  obtain ⟨i, hi⟩ := Fin.exists_castSucc_eq.mpr hkn
-  refine indicator_le_eval_of_mem_gap hx hv hmem hfactor hlead (i := i) ⟨hi ▸ hk, ?_⟩
-  by_contra! h
-  have hle : i.succ ≤ k := S.le_max' i.succ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h.le⟩)
-  exact Fin.castSucc_lt_succ.not_ge (hi ▸ hle)
+  obtain ⟨i, hi⟩ := TauCeti.exists_mem_Icc_castSucc_succ x j.pos.ne' ⟨hleft.le, hright.le⟩
+  exact indicator_le_eval_of_mem_gap hx hv hmem hfactor hlead hi
 
 end StepInterpolation
 

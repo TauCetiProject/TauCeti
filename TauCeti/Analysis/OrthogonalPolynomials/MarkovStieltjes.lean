@@ -6,20 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OrthogonalPolynomials.GaussQuadrature
+import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Analysis.Polynomial.StepInterpolation
-import TauCeti.NumericalAnalysis.Quadrature.Steklov
 
 /-!
-# The Markov–Stieltjes inequalities and the convergence of Gauss quadrature
+# The Markov–Stieltjes inequalities
 
 Let `μ` be an orthogonality measure with zeros `x_0 < ⋯ < x_{n-1}` of the monic orthogonal
-polynomial `p_n` and Christoffel numbers `w_i`. The Gauss rule `Σ_i w_i δ_{x_i}` approximates
-`μ` in two senses.
-
-* **Markov–Stieltjes inequalities.** For every node `x_j`,
-  `Σ_{i<j} w_i ≤ μ((-∞, x_j))` and `μ((-∞, x_j]) ≤ Σ_{i≤j} w_i`. No bounded support is needed.
-* **Convergence.** If `μ` is concentrated on a bounded interval `[a, b]` and `f` is continuous
-  on `[a, b]`, then `Σ_i w_i f(x_i) → ∫ f dμ` as `n → ∞`.
+polynomial `p_n` and Christoffel numbers `w_i`. For every node `x_j`, the inequalities give
+`Σ_{i<j} w_i ≤ μ((-∞, x_j))` and `μ((-∞, x_j]) ≤ Σ_{i≤j} w_i`. No bounded support is needed.
 
 ## Main results
 
@@ -27,30 +22,26 @@ polynomial `p_n` and Christoffel numbers `w_i`. The Gauss rule `Σ_i w_i δ_{x_i
   Gauss quadrature of a polynomial of degree less than `2n` whose values at the nodes are the
   indicator of a set of indices.
 * `TauCeti.OrthogonalPolynomials.markov_stieltjes`: the Markov–Stieltjes inequalities.
-* `TauCeti.OrthogonalPolynomials.tendsto_gauss_quadrature`: the convergence of Gauss quadrature.
 
 ## Implementation notes
 
 For the inequalities, the polynomials of degree at most `2n - 2` that interpolate the indicators
 of `(-∞, x_j)` and `(-∞, x_j]` at the nodes and lie below, respectively above, them on all of `ℝ`
 (`Polynomial.exists_step_minorant`, `Polynomial.exists_step_majorant`) are integrated exactly by
-the Gauss rule. Convergence follows from `TauCeti.tendsto_sum_of_nonneg_of_exact` since the
-nodes lie in the interval, the weights are positive and the rule is eventually exact for each
-polynomial.
+the Gauss rule.
 
 The argument follows B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>),
-`DLMF/OrthogonalPolynomials/QuadratureAndKernels.lean` (`markov_stieltjes_inequalities`,
-`tendsto_gauss_quadrature`).
+`DLMF/OrthogonalPolynomials/QuadratureAndKernels.lean` (`markov_stieltjes_inequalities`).
 
 ## References
 
 * G. E. Andrews, R. Askey, R. Roy, *Special Functions*, Cambridge University Press, 1999,
-  Theorem 5.3.3, p. 251, and Theorem 5.4.4, p. 254.
+  Theorem 5.4.4, p. 254.
 -/
 
 public section
 
-open MeasureTheory Polynomial Finset Filter Topology
+open MeasureTheory Polynomial Finset
 
 namespace TauCeti.OrthogonalPolynomials
 
@@ -88,19 +79,5 @@ theorem markov_stieltjes (hμ : IsOrthogonalityMeasure μ) (n : ℕ) (j : Fin n)
     refine integral_mono ((integrable_const 1).indicator measurableSet_Iic) (hμ.integrable_eval q)
       fun t => ?_
     simpa only [Set.indicator_apply, Set.mem_Iic, Pi.one_apply] using hq t
-
-/-- **Convergence of Gauss quadrature** (Andrews–Askey–Roy, Theorem 5.3.3). If the
-orthogonality measure `μ` is concentrated on `[a, b]` and `f` is continuous on `[a, b]`, then the
-Gauss sums `Σ_i w_i f(x_i)` at the zeros of `monic μ n` tend to `∫ f dμ`. -/
-theorem tendsto_gauss_quadrature (hμ : IsOrthogonalityMeasure μ) {a b : ℝ}
-    (hab : ∀ᵐ x ∂μ, x ∈ Set.Icc a b) {f : ℝ → ℝ} (hf : ContinuousOn f (Set.Icc a b)) :
-    Tendsto (fun n => ∑ i, christoffelNumber μ n i * f (zeros μ n i)) atTop
-      (𝓝 (∫ x, f x ∂μ)) := by
-  have := hμ.isFiniteMeasure
-  exact tendsto_sum_of_nonneg_of_exact hab
-    (.of_forall fun n i => Set.Ioo_subset_Icc_self (hμ.zeros_mem_Ioo hab n i))
-    (.of_forall fun n i => (hμ.christoffelNumber_pos n i).le)
-    (fun p => eventually_atTop.2 ⟨p.natDegree + 1, fun n hn =>
-      hμ.integral_eq_sum_christoffelNumber (by omega)⟩) hf
 
 end TauCeti.OrthogonalPolynomials
