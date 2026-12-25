@@ -329,7 +329,7 @@ private theorem exists_coe_eq_prod_mul_sum {D : Finset (Set α)} {S : Finset (Fi
   let A := (Polynomial.coeToPowerSeries.ringHom (R := LaurentPolynomial ℤ)).range
   have hA (f : PowerSeries (LaurentPolynomial ℤ)) :
       f ∈ A ↔ ∃ P : Polynomial (LaurentPolynomial ℤ), (P : PowerSeries _) = f := by
-    simp [A, RingHom.mem_range, Polynomial.coeToPowerSeries.ringHom_apply]
+    simp [A, Polynomial.coeToPowerSeries.ringHom_apply]
   have hC (x) : PowerSeries.C x ∈ A := (hA _).2 ⟨Polynomial.C x, Polynomial.coe_C x⟩
   have hX : PowerSeries.X ∈ A := (hA _).2 ⟨Polynomial.X, Polynomial.coe_X⟩
   have hu (F : Set α) : PowerSeries.C (LaurentPolynomial.T (-((M.eRk F).toNat : ℤ))) *

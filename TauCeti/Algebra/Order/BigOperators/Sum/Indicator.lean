@@ -8,10 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Pi
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Group.Indicator
-public import Mathlib.Algebra.Order.Sub.Defs
 public import Mathlib.Data.Set.Card
-public import Mathlib.Order.Preorder.Chain
-import Mathlib.Algebra.Order.Sub.Basic
 import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.Order.WellFoundedSet
 import TauCeti.Order.Chain
