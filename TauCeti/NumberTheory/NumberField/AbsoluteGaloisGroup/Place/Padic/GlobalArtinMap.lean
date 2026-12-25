@@ -84,10 +84,8 @@ theorem finiteIdeleArtinMap_unitsOfAdicCompletion_eq_of_geometricArtinMapAt_eq
         Field.absoluteGaloisGroupAbelianization K) := by
   obtain ⟨τ, rfl⟩ := (absoluteGaloisGroupEquivDecompositionSubgroup K e).surjective g
   have hτ : (τ : Field.absoluteGaloisGroupAbelianization Kᵥ) = artinMap Kᵥ x⁻¹ := by
-    apply (absoluteGaloisGroupEquivDecompositionSubgroup K e).topologicalAbelianizationCongr
-      |>.injective
-    rw [ContinuousMulEquiv.topologicalAbelianizationCongr_mk, map_inv, ← geometricArtinMap_apply,
-      ← geometricArtinMapAt_apply, hg]
+    rw [map_inv, ← geometricArtinMap_apply]
+    exact (geometricArtinMapAt_eq_mk_iff K e).1 hg
   -- `Kᵃˡᵍ → K_vᵃˡᵍ` as `ι⁻¹ ∘ e ∘ ψ⁻¹`, and the global symbol at `v` along it
   let f := (toAlgebraicClosureAdicCompletion K e).comp (ψ.symm : AlgebraicClosure K →ₐ[K] Ω)
   let := f.toRingHom.toAlgebra
