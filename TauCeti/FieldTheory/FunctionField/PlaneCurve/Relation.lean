@@ -62,10 +62,8 @@ theorem exists_aeval_eq_zero_degreeOf_le {x y : F} (hx : Transcendental k x)
   classical
   -- The relations form a prime ideal, so some irreducible factor `P` of `p` is a relation.
   let I := RingHom.ker (aeval (R := k) ![x, y] : MvPolynomial (Fin 2) k →+* F)
-  have hmem : (UniqueFactorizationMonoid.factors p).prod ∈ I := by
-    obtain ⟨u, hu⟩ := UniqueFactorizationMonoid.factors_prod hp
-    rw [← mul_one (UniqueFactorizationMonoid.factors p).prod, ← u.mul_inv, ← mul_assoc, hu]
-    exact I.mul_mem_right _ (RingHom.mem_ker.2 hpxy)
+  have hmem : (UniqueFactorizationMonoid.factors p).prod ∈ I :=
+    (I.mem_iff_of_associated (UniqueFactorizationMonoid.factors_prod hp)).2 (RingHom.mem_ker.2 hpxy)
   obtain ⟨P, hPf, hPI⟩ :=
     (Ideal.IsPrime.multiset_prod_mem_iff_exists_mem (RingHom.ker_isPrime _) _).1 hmem
   have hP := UniqueFactorizationMonoid.irreducible_of_factor P hPf

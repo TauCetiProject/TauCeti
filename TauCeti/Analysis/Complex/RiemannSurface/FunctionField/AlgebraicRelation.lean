@@ -14,15 +14,15 @@ import TauCeti.Algebra.Polynomial.Bivariate.Basic
 import TauCeti.Algebra.MvPolynomial.Fin.Two
 import TauCeti.FieldTheory.FunctionField.PlaneCurve.Relation
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Degree
+import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Divisor
 
 /-!
 # Algebraic relations between two meromorphic functions
 
 Let `X` be a compact connected Riemann surface and `f`, `g` meromorphic functions on `X`. If `f`
 takes two distinct values, then `f : X → OnePoint ℂ` is a finite holomorphic map of some degree
-`deg f`, and `g` is a root of a monic polynomial of degree `deg f` whose coefficients are
-rational functions of `f`
-(`TauCeti.RiemannSurface.MeromorphicFunction.exists_monic_natDegree_eq_degree_eval₂_eq_zero`).
+`deg f`, and the minimal polynomial of `g` over the field of rational functions of `f` has degree
+at most `deg f` (`TauCeti.RiemannSurface.MeromorphicFunction.natDegree_minpoly_ratFunc_le`).
 Clearing denominators gives a nonzero bivariate polynomial `P ∈ ℂ[X][Y]` with `P(f, g) = 0` whose
 degree in `Y` is at most `deg f`; for constant `f = c` the polynomial `X - c` will do
 (`TauCeti.RiemannSurface.MeromorphicFunction.exists_aevalAeval_eq_zero_natDegree_le_degree`).
@@ -82,29 +82,27 @@ theorem exists_aevalAeval_eq_zero_natDegree_le_degree (f g : MeromorphicFunction
     simp [aevalAeval, ← hc]
   let β := FiniteHolomorphicMap.ofMDifferentiable f.mdifferentiable hf
   have hβ : ⇑β = ⇑f := FiniteHolomorphicMap.coe_ofMDifferentiable _ _
-  obtain ⟨p, hpm, hpdeg, hpg, -⟩ := exists_monic_natDegree_eq_degree_eval₂_eq_zero β g
-  -- The coefficients of `p` are rational functions of the coordinate, pulled back along `β = f`.
+  -- Pulling back along `β = f` makes the field of `X` an algebra over `ℂ(t)`, with `t` acting as
+  -- `f`, and `g` is a root of its minimal polynomial `p` over `ℂ(t)`.
   let ψ : RatFunc ℂ →+* MeromorphicFunction X :=
     ((comap β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom).toRingHom
-  have hcoord : comap β β.holomorphic β.nonconstant coordinate = f :=
-    ext fun x ↦ by rw [comap_apply, coordinate_apply, hβ]
+  let := ψ.toAlgebra
+  have hcoord : comap β β.holomorphic β.nonconstant coordinate = f := by
+    simpa only [β, FiniteHolomorphicMap.coe_ofMDifferentiable] using comap_coordinate hf
   have hψ : ψ.comp (algebraMap ℂ[X] (RatFunc ℂ)) = (aeval f).toRingHom := RingHom.ext fun r ↦ by
     simp [ψ, ← aeval_algHom_apply, hcoord]
-  let p' : (RatFunc ℂ)[X] := p.map ratFuncEquiv.symm.toRingEquiv.toRingHom
-  have hp'g : eval₂ ψ g p' = 0 := by
-    rw [eval₂_map, ← hpg]
-    congr 1
-    exact RingHom.ext fun r ↦ by simp [ψ]
-  have hp' : p' ≠ 0 := (hpm.map _).ne_zero
-  -- Clearing the denominators of `p'` gives the relation.
-  refine ⟨IsLocalization.integerNormalization (nonZeroDivisors ℂ[X]) p',
-    IsFractionRing.integerNormalization_eq_zero_iff.not.2 hp', ?_, ?_⟩
+  let p := minpoly (RatFunc ℂ) g
+  have hp : p ≠ 0 := minpoly.ne_zero (isIntegral_ratFunc β g rfl)
+  have hpg : eval₂ ψ g p = 0 := minpoly.aeval (RatFunc ℂ) g
+  -- Clearing the denominators of `p` gives the relation.
+  refine ⟨IsLocalization.integerNormalization (nonZeroDivisors ℂ[X]) p,
+    IsFractionRing.integerNormalization_eq_zero_iff.not.2 hp, ?_, ?_⟩
   · rw [aevalAeval_eq_eval₂, ← hψ]
-    exact IsLocalization.integerNormalization_eval₂_eq_zero _ ψ p' hp'g
+    exact IsLocalization.integerNormalization_eval₂_eq_zero _ ψ p hpg
   · refine natDegree_le_iff_coeff_eq_zero.2 fun n hn ↦
-      (IsFractionRing.coeff_integerNormalization_eq_zero_iff p' n).2 <|
+      (IsFractionRing.coeff_integerNormalization_eq_zero_iff p n).2 <|
         coeff_eq_zero_of_natDegree_lt ?_
-    rwa [natDegree_map_eq_of_injective (RingHom.injective _), hpdeg, hβ]
+    exact (natDegree_minpoly_ratFunc_le β g rfl).trans_lt (hβ ▸ hn)
 
 /-- A meromorphic function `f` with two distinct values and a constant `c` satisfy the relation
 `X₁ - c`, of degree `1 ≤ deg f` in the second variable and `0` in the first. -/
