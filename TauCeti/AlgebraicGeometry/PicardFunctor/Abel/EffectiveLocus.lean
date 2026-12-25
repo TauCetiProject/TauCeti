@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Represented
 public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.Basic
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Over
 import Mathlib.AlgebraicGeometry.Noetherian
-import TauCeti.AlgebraicGeometry.Cohomology.BaseChange.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Hilbert.Curve.Geometry
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Surjective
@@ -136,14 +136,9 @@ theorem ker_effectivePicardLocusι :
   rw [effectivePicardLocusι, Over.Hom.imageιOver_left]
   exact Scheme.IdealSheafData.ker_subschemeι _
 
-omit [GeometricallyConnected f] [HasPicardComponent f d] in
-private theorem isNoetherian_reprX_hilbertFunctor : IsNoetherian (hilbertFunctor f d).reprX.left :=
-  have := Hilbert.isProper_reprX_hilbertFunctor_of_isProper f d
-  isNoetherian_of_finiteType (hilbertFunctor f d).reprX.hom
-
 private theorem quasiCompact_hilbertAbelMorphism :
     QuasiCompact (hilbertAbelMorphism f d).left :=
-  have := isNoetherian_reprX_hilbertFunctor f d
+  have := Hilbert.isNoetherian_reprX_hilbertFunctor_of_isProper f d
   quasiCompact_of_noetherianSpace_source _
 
 /-- **The locus of effective classes is geometrically integral.** In particular it is
@@ -256,13 +251,7 @@ theorem exists_comp_effectivePicardLocusι_eq_iff {q : Over.mk g ⟶ picardCompo
       Over.isPullback_pullback_map_left f j
     have : CompactSpace ↥(pullback g f) :=
       QuasiCompact.compactSpace_of_compactSpace (pullback g f ↘ Spec (.of K))
-    by_contra hL0
-    have : Subsingleton (Scheme.Modules.Cohomology L.obj 0) :=
-      have := not_nontrivial_iff_subsingleton.mp hL0
-      (Scheme.Modules.cohomologyZeroEquiv L.obj).toEquiv.subsingleton
-    have := (linearEquivTensorCohomologyZeroPullback (X := pullback g f) H L.obj).symm.subsingleton
-    exact not_subsingleton _ (Scheme.Modules.cohomologyZeroEquiv
-      ((Scheme.Modules.pullback h).obj L.obj)).symm.toEquiv.subsingleton
+    exact (nontrivial_globalSections_pullback_iff_of_isPullback (X := pullback g f) H L.obj).mp hΓ
   · intro hΓ
     rw [← mem_range_abelMapOfDegreeToPicardDegreeFppf_app_iff f g hL,
       ← exists_comp_abelMorphismOfDegree_eq_iff f
@@ -317,9 +306,9 @@ theorem isIso_effectivePicardLocusι_of_surjective
     SmoothOfRelativeDimension.smooth (X.genus k) _
   have : IsReduced (picardComponent (X ↘ Spec (.of k)) d).left :=
     (picardComponent (X ↘ Spec (.of k)) d).hom.isReduced_of_smooth
-  have : IsIso ((Over.forget _).map (effectivePicardLocusι (X ↘ Spec (.of k)) d)) :=
-    isIso_of_isClosedImmersion_of_surjective (effectivePicardLocusι (X ↘ Spec (.of k)) d).left
-  exact isIso_of_reflects_iso _ (Over.forget _)
+  have : IsIso (effectivePicardLocusι (X ↘ Spec (.of k)) d).left :=
+    isIso_of_isClosedImmersion_of_surjective _
+  exact Over.isIso_of_isIso_left _
 
 /-- **The locus `W_d` of effective classes is the whole Picard component exactly when `d` is at
 least the genus.** -/
@@ -328,9 +317,6 @@ theorem isIso_effectivePicardLocusι_iff :
   constructor
   · intro h
     have := smoothOfRelativeDimension_picardComponent_of_field k X d
-    have : IsIso (effectivePicardLocusι (X ↘ Spec (.of k)) d).left :=
-      inferInstanceAs
-        (IsIso ((Over.forget _).map (effectivePicardLocusι (X ↘ Spec (.of k)) d)))
     have : Nonempty (picardComponent (X ↘ Spec (.of k)) d).left :=
       Nonempty.map (effectivePicardLocusι (X ↘ Spec (.of k)) d).left inferInstance
     have hdim := topologicalKrullDim_effectivePicardLocus_le (X ↘ Spec (.of k)) d
