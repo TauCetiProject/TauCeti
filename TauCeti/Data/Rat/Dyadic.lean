@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Data.Rat.Lemmas
 public import TauCeti.Data.Real.Dyadic
 import Mathlib.Analysis.SpecialFunctions.Log.Base
+import TauCeti.Data.Rat.NumDenDvd
 
 /-!
 # Dyadic rationals and their heights
@@ -31,8 +32,6 @@ height at most `n * h`, and the height of a sum is at most the larger height plu
 
 * `Rat.isDyadic_cast_iff_exists_den_eq`: a rational number is dyadic exactly when its denominator
   is a power of `2`.
-* `Rat.den_add_dvd_two_pow_max`: if the denominators of `x` and `y` divide `2 ^ k` and `2 ^ l`, that
-  of `x + y` divides `2 ^ max k l`.
 * `Rat.isDyadic_cast_iff_exists_isDyadicOfHeight`: a rational number is dyadic exactly when it has
   some height.
 * `Rat.IsDyadicOfHeight.mul`, `Rat.IsDyadicOfHeight.prod`, `Rat.IsDyadicOfHeight.pow`: heights add
@@ -56,19 +55,9 @@ variable {x y : ℚ} {a b : ℝ}
 
 /-- A rational number is dyadic exactly when its denominator divides a power of `2`. -/
 theorem isDyadic_cast_iff_exists_den_dvd : (x : ℝ).IsDyadic ↔ ∃ k : ℕ, x.den ∣ 2 ^ k := by
-  rw [Real.isDyadic_iff]
-  constructor
-  · rintro ⟨n, k, hx⟩
-    refine ⟨k, ?_⟩
-    have hx' : x = n / 2 ^ k := by exact_mod_cast hx
-    have := Rat.den_dvd n (2 ^ k)
-    rw [divInt_eq_div, Int.cast_pow, Int.cast_ofNat, ← hx'] at this
-    exact_mod_cast this
-  · rintro ⟨k, hk⟩
-    obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow Nat.prime_two).1 hk
-    refine ⟨x.num, j, ?_⟩
-    rw [← Nat.cast_ofNat, ← Nat.cast_pow, ← hj]
-    exact_mod_cast (num_div_den x).symm
+  simp_rw [Real.isDyadic_iff, den_dvd_iff_exists_eq_intCast_div (pow_ne_zero _ two_ne_zero)]
+  rw [exists_comm]
+  norm_cast
 
 /-- A rational number is dyadic exactly when its denominator is a power of `2`. -/
 theorem isDyadic_cast_iff_exists_den_eq : (x : ℝ).IsDyadic ↔ ∃ k : ℕ, x.den = 2 ^ k := by
@@ -76,14 +65,6 @@ theorem isDyadic_cast_iff_exists_den_eq : (x : ℝ).IsDyadic ↔ ∃ k : ℕ, x.
   refine ⟨fun ⟨k, hk⟩ ↦ ?_, fun ⟨k, hk⟩ ↦ ⟨k, hk.dvd⟩⟩
   obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow Nat.prime_two).1 hk
   exact ⟨j, hj⟩
-
-/-- If the denominators of `x` and `y` divide `2 ^ k` and `2 ^ l`, then the denominator of `x + y`
-divides `2 ^ max k l`. -/
-theorem den_add_dvd_two_pow_max {k l : ℕ} (hx : x.den ∣ 2 ^ k) (hy : y.den ∣ 2 ^ l) :
-    (x + y).den ∣ 2 ^ max k l :=
-  (add_den_dvd_lcm x y).trans <| Nat.lcm_dvd
-    (hx.trans (Nat.pow_dvd_pow 2 (le_max_left k l)))
-    (hy.trans (Nat.pow_dvd_pow 2 (le_max_right k l)))
 
 /-! ### Heights -/
 
@@ -180,17 +161,18 @@ theorem IsDyadicOfHeight.add (hx : x.IsDyadicOfHeight a) (hy : y.IsDyadicOfHeigh
   replace hy := hy.mono (le_max_right a b)
   obtain ⟨k, hk⟩ := isDyadic_cast_iff_exists_den_eq.1 hx.isDyadic
   obtain ⟨l, hl⟩ := isDyadic_cast_iff_exists_den_eq.1 hy.isDyadic
-  have hmax : ((2 ^ max k l : ℕ) : ℝ) ≤ 2 ^ max a b := by
-    rcases le_total k l with hkl | hkl
-    · rw [max_eq_right hkl, ← hl]
-      exact hy.den_le
-    · rw [max_eq_left hkl, ← hk]
-      exact hx.den_le
+  -- Of two powers of `2` one divides the other, so the denominator of `x + y` divides the larger one.
+  have hdvd : x.den ∣ y.den ∨ y.den ∣ x.den := by
+    rw [hk, hl]
+    exact (le_total k l).imp (Nat.pow_dvd_pow 2) (Nat.pow_dvd_pow 2)
+  have hden : ((x + y).den : ℝ) ≤ 2 ^ max a b := by
+    rcases hdvd with h | h
+    · exact (Nat.cast_le.2 (Nat.le_of_dvd y.den_pos
+        ((add_den_dvd_lcm x y).trans (Nat.lcm_dvd h dvd_rfl)))).trans hy.den_le
+    · exact (Nat.cast_le.2 (Nat.le_of_dvd x.den_pos
+        ((add_den_dvd_lcm x y).trans (Nat.lcm_dvd dvd_rfl h)))).trans hx.den_le
   refine ⟨by simpa using hx.isDyadic.add hy.isDyadic, ?_, ?_⟩
-  · have hden : (x + y).den ≤ 2 ^ max k l :=
-      Nat.le_of_dvd (by positivity) (den_add_dvd_two_pow_max hk.dvd hl.dvd)
-    exact (Nat.cast_le.2 hden).trans <| hmax.trans <|
-      Real.rpow_le_rpow_of_exponent_le one_le_two (by linarith)
+  · exact hden.trans (Real.rpow_le_rpow_of_exponent_le one_le_two (by linarith))
   · rw [cast_add, Real.rpow_add_one two_ne_zero]
     linarith [abs_add_le (x : ℝ) y, hx.abs_le, hy.abs_le]
 
