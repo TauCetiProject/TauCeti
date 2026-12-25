@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.LocalRing.Basic
 public import TauCeti.LinearAlgebra.Matrix.WeightSupport.Submodule
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.LinearAlgebra.Matrix.Dual
+import TauCeti.Algebra.Algebra.Hom.CodRestrictOfInjective
 import TauCeti.Algebra.BigOperators.Ring.SquareZero
 import TauCeti.Algebra.Group.Indicator
 import TauCeti.Data.Matrix.ColumnRowPartitioned
@@ -428,27 +429,17 @@ private theorem HasLift.of_eval {M : Matrix J J k[X]}
     (h : HasLift π 𝔮 d β n (M.map (algebraMap k[X] (FractionRing k[X])))) :
     HasLift π 𝔮 d β n (M.map (eval 0)) := by
   obtain ⟨R, _, _, _, f, T', hf, hker, hT', hpow, hfT⟩ := h
-  let K := FractionRing k[X]
-  let i : k[X] →ₐ[A] K := IsScalarTower.toAlgHom A k[X] K
-  have hi : Function.Injective i := IsFractionRing.injective k[X] K
-  let S : Subalgebra A R := i.range.comap f
-  let e : i.range →ₐ[A] k := ((aeval (0 : k)).restrictScalars A).comp
-    (AlgEquiv.ofInjective i hi).symm.toAlgHom
-  let f' : S →ₐ[A] i.range := (f.comp S.val).codRestrict i.range fun x ↦ x.property
-  let g : S →ₐ[A] k := e.comp f'
-  have hg (x : S) (p : k[X]) (hx : f x = i p) : g x = p.eval 0 := by
-    have : f' x = AlgEquiv.ofInjective i hi p := Subtype.ext <| by
-      rw [AlgEquiv.ofInjective_apply, ← hx]
-      exact AlgHom.coe_codRestrict _ _ _ _
-    simp [g, e, this, coe_aeval_eq_eval]
+  let i : k[X] →ₐ[A] FractionRing k[X] := IsScalarTower.toAlgHom A k[X] _
+  obtain ⟨S, g, -, hg⟩ := f.exists_subalgebra_apply_eq (i := i) (IsFractionRing.injective _ _)
+    ((aeval (0 : k)).restrictScalars A)
   have hTM (a b : J) : f (T' a b) = i (M a b) := by simpa [i] using congr_fun₂ hfT a b
-  have hS' {x : R} {p : k[X]} (hx : f x = i p) : x ∈ S :=
-    (Subalgebra.mem_comap _ _ _).2 (i.mem_range.2 ⟨p, hx.symm⟩)
-  let T₀ : Matrix J J S := of fun a b ↦ ⟨T' a b, hS' (hTM a b)⟩
+  choose hS₀ hgT using fun a b ↦ hg _ _ (hTM a b)
+  let T₀ : Matrix J J S := of fun a b ↦ ⟨T' a b, hS₀ a b⟩
   have hS : Function.Injective S.val := Subtype.val_injective
   refine ⟨S, inferInstance, inferInstance, inferInstance, g, T₀, fun c ↦ ?_, ?_, ?_, ?_, ?_⟩
   · obtain ⟨x, hx⟩ := hf (i (C c))
-    exact ⟨⟨x, hS' hx⟩, by rw [hg _ (C c) hx, eval_C]⟩
+    obtain ⟨hxS, hgx⟩ := hg x (C c) hx
+    exact ⟨⟨x, hxS⟩, by simp [hgx]⟩
   · rw [← hker, ← S.val.comp_algebraMap]
     exact (RingHom.ker_comp_of_injective _ hS).symm
   · exact mem_weightSubmodule.2 fun a b hab ↦ Subtype.ext (mem_weightSubmodule.1 hT' a b hab)
@@ -461,7 +452,7 @@ private theorem HasLift.of_eval {M : Matrix J J k[X]}
       algebraMap_smul, map_smul, map_one]
   · ext a b
     rw [map_apply, map_apply]
-    exact hg _ _ (hTM a b)
+    exact (hgT a b).trans (by simp [coe_aeval_eq_eval])
 
 /-- The empty matrix lifts to every domain over `A` with kernel `𝔮` that surjects onto `k`. -/
 private theorem HasLift.of_isEmpty [IsEmpty J] [𝔮.IsPrime] (h𝔮 : 𝔮 ≤ RingHom.ker (algebraMap A k)) :

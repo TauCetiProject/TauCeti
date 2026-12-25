@@ -150,7 +150,7 @@ theorem prod_eq_and_eq_standardChainRow (hs : ∀ i k, k ∈ standardChainStep a
     | zero =>
       by_cases hik : i = s k
       · simp [← hik]
-      · exact absurd (Finset.card_eq_zero.1 hn) (Finset.ne_empty_of_mem (Grid.left_mem_cIco hik))
+      · exact absurd (Grid.cIco_eq_empty_iff.1 (Finset.card_eq_zero.1 hn)) hik
     | succ n ih =>
       have hik : i ≠ s k := by rintro rfl; simp at hn
       have hi : i ∉ Grid.cIco (finRotate r i) (s k) := by simp
