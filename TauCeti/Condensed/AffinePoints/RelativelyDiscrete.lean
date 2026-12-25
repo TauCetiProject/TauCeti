@@ -112,7 +112,7 @@ end Sections
 
 section Hom
 
-variable {X : Type u} [TopologicalSpace X]
+variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y]
 
 /-- The family of points of a morphism from the condensed set of `X`: its member at `t` is the value
 of the morphism at the point `t`, a section over the one-point space. -/
@@ -210,6 +210,16 @@ theorem familyOfHom_comp_map (f : A →ₐ[R] A')
       toConv (f.comp (familyOfHom F t).ofConv) := by
   rw [familyOfHom, familyOfHom, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
     CategoryTheory.comp_apply, sectionsEquiv_map_app]
+
+/-- The family of a morphism is natural in the space: the family of the composite with the morphism
+of condensed sets of a continuous map `f : Y → X` is the composite of the family with `f`. -/
+@[simp]
+theorem familyOfHom_toCondensedSetMap_comp (f : C(Y, X))
+    (F : (TopCat.of (ULift.{u + 1} X)).toCondensedSet ⟶ relativelyDiscretePoints R B A) (t : Y) :
+    familyOfHom (toCondensedSetMap f ≫ F) t = familyOfHom F (f t) := by
+  rw [familyOfHom, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+    CategoryTheory.comp_apply, toCondensedSetMap_app, sectionsEquiv_app, ContinuousMap.comp_apply,
+    ContinuousMap.const_apply]
 
 variable (R B A X) in
 /-- **Morphisms to the condensed points.** The morphisms from the condensed set of a Hausdorff space

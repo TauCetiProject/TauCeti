@@ -44,6 +44,8 @@ that the two definitions agree.
   descriptions of L-parameters as lifts and as splittings are natural in `A`.
 * `TauCeti.LParameter.semidirectHomEquiv_smul` and `TauCeti.LParameter.splittingEquiv_smul`: under
   these descriptions, gauge is conjugation by `G(A)`.
+* `TauCeti.LParameter.semidirectHomEquiv_comap`: restriction of an L-parameter is composition of its
+  lift.
 * `TauCeti.LParameter.isLocallyConstant`: if `H` is of finite type and each element of `A` has an
   open annihilator in `R`, every L-parameter of a locally compact group is locally constant.
 
@@ -235,6 +237,15 @@ theorem semidirectHomEquiv_map (f : A →ₐ[R] B) (φ : LParameter ρ η A) :
       (SemidirectProduct.map (AlgHom.mapValue f) (.id Q) fun q ↦
         MonoidHom.ext (mapValue_pointsAction ρ f q)).comp (semidirectHomEquiv φ).val := by
   ext γ : 2 <;> simp
+
+/-- The lift of `η.comp f` given by the restriction of an L-parameter along `f` is the composite of
+the lift of `η` with `f`. -/
+theorem semidirectHomEquiv_comap (f : Δ →ₜ* Γ) (φ : LParameter ρ η A) :
+    (semidirectHomEquiv (φ.comap f)).val = (semidirectHomEquiv φ).val.comp (f : Δ →* Γ) := by
+  rw [coe_semidirectHomEquiv_apply, coe_semidirectHomEquiv_apply, toCrossedCocycle_comap]
+  -- The homomorphism underlying `η.comp f` is the composite of those underlying `η` and `f` by
+  -- definition, but not syntactically, so the lemma is used as a term.
+  exact CrossedCocycle.toSemidirectHom_comap _ _
 
 /-- **L-parameters as sections.** The L-parameters are the splittings of `G(A) ⋊ Γ → Γ` whose first
 coordinate is a condensed family of points. An L-parameter `φ` corresponds to `γ ↦ (φ γ, γ)`. -/
