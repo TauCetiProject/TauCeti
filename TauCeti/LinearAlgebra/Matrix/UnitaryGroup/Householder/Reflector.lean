@@ -29,7 +29,8 @@ does not achieve over `ℂ`.
 * `Matrix.unitaryGroupOf.reflection_add_smul_single_mulVec`: the reflector in
   `x + ω ‖x‖₂ e_{i₀}` sends `x` to `-ω ‖x‖₂ e_{i₀}`.
 * `Matrix.unitaryGroupOf.exists_reflection_mulVec_eq_single`: some reflector maps `x` to a
-  multiple `γ` of the `i₀`-th coordinate vector, with `|γ|² = ‖x‖₂²`.
+  multiple `γ` of the `i₀`-th coordinate vector, with `|γ|² = ‖x‖₂²`, and its direction agrees
+  with `x` off `i₀`.
 
 ## References
 
@@ -91,16 +92,18 @@ theorem reflection_add_smul_single_mulVec {x : n → 𝕜} {i₀ : n} {ω : 𝕜
 
 /-- **Householder reflectors introduce zeros.** For every vector `x` and index `i₀`, some
 Householder reflector maps `x` to a multiple `γ` of the `i₀`-th coordinate vector, with
-`|γ|² = ‖x‖₂²`. -/
+`|γ|² = ‖x‖₂²`. Its direction `v` agrees with `x` off `i₀`, so it vanishes wherever `x` does,
+except possibly at `i₀`. -/
 theorem exists_reflection_mulVec_eq_single (x : n → 𝕜) (i₀ : n) :
     ∃ (v : n → 𝕜) (γ : 𝕜),
       ((reflection (isHermitian_one (α := 𝕜)) v : GL n 𝕜) : Matrix n n 𝕜) *ᵥ x = Pi.single i₀ γ ∧
-        ‖γ‖ ^ 2 = ∑ i, ‖x i‖ ^ 2 := by
+        ‖γ‖ ^ 2 = ∑ i, ‖x i‖ ^ 2 ∧ ∀ i, i ≠ i₀ → v i = x i := by
   obtain ⟨c, hc, hcx⟩ := RCLike.exists_norm_eq_mul_self (x i₀)
   have hω : star (star c) * star c = 1 := by
     simpa only [star_star] using
       Unitary.mul_star_self_of_mem (TauCeti.RCLike.mem_unitary_iff_norm_eq_one.2 hc)
-  refine ⟨_, _, reflection_add_smul_single_mulVec hω (by simpa using hcx.symm), ?_⟩
+  refine ⟨_, _, reflection_add_smul_single_mulVec hω (by simpa using hcx.symm), ?_,
+    fun i hi ↦ by simp [Pi.single_eq_of_ne hi]⟩
   rw [norm_neg, norm_mul, norm_star, hc, one_mul, RCLike.norm_ofReal,
     abs_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt (Finset.sum_nonneg fun i _ ↦ by positivity)]
 
