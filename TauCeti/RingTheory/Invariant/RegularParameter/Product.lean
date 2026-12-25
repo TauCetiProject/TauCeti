@@ -125,7 +125,7 @@ private theorem hasParameters_step (hG : ∀ (g : G) (a : A), residue A (g • a
   have := Module.Finite.of_surjective (Algebra.linearMap C' (ResidueField C)) hres
   have : IsAdicComplete (maximalIdeal C) C :=
     isAdicComplete_maximalIdeal C A K (IsNoetherian.noetherian _)
-  have : Module.Finite C' C := moduleFinite_of_finite_residueField C' C N
+  have : Module.Finite C' C := moduleFinite_of_moduleFinite_residueField C' C N
   let x (j : ι) : C := ⟨y j, fun g ↦ hy g g.property j⟩
   have hx : span (Set.range x) = maximalIdeal C := h x fun _ ↦ rfl
   have hfix (n : N) (j : ι) (hj : j ≠ i) : n • x j = x j :=

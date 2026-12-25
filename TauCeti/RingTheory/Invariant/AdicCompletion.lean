@@ -71,7 +71,7 @@ its residue field. Here neither finiteness of `S` nor Noetherianity of the invar
   a finitely generated ideal of the invariants are complete along it, and the invariants of a
   complete local ring are complete at their maximal ideal if that ideal is finitely generated.
 * `TauCeti.Algebra.IsInvariant.moduleFinite_of_isAdicComplete`,
-  `TauCeti.Algebra.IsInvariant.moduleFinite_of_finite_residueField` and
+  `TauCeti.Algebra.IsInvariant.moduleFinite_of_moduleFinite_residueField` and
   `TauCeti.Algebra.IsInvariant.moduleFinite_of_perfectField`: a ring complete along a finitely
   generated stable ideal is finite over its invariants if its quotient by that ideal is, and a
   complete Noetherian local ring if its residue field is, in particular if the residue field is
@@ -620,7 +620,7 @@ theorem moduleFinite_of_isAdicComplete (R G : Type*) {A : Type*} [CommRing R] [C
 
 /-- A complete Noetherian local ring `A` is finite over the ring of invariants `R` of a finite group
 if its residue field is. -/
-theorem moduleFinite_of_finite_residueField (R A G : Type*) [CommRing R] [CommRing A]
+theorem moduleFinite_of_moduleFinite_residueField (R A G : Type*) [CommRing R] [CommRing A]
     [IsLocalRing A] [IsNoetherianRing A] [IsAdicComplete (maximalIdeal A) A] [Algebra R A]
     [FaithfulSMul R A] [Group G] [Finite G] [MulSemiringAction G A] [SMulCommClass G R A]
     [Algebra.IsInvariant R A G] [hres : Module.Finite R (ResidueField A)] : Module.Finite R A :=
@@ -639,7 +639,7 @@ theorem moduleFinite_of_perfectField {R A G : Type*} [CommRing R] [CommRing A]
     (hG : ∀ (g : G) (a : A), residue A (g • a) = residue A a) : Module.Finite R A :=
   have := Module.Finite.of_surjective (Algebra.linearMap R (ResidueField A))
     (algebraMap_residueField_surjective_of_perfectField R A G hG)
-  moduleFinite_of_finite_residueField R A G
+  moduleFinite_of_moduleFinite_residueField R A G
 
 /-- The ring of invariants of a finite group acting on a complete local ring is complete at its
 maximal ideal, if that ideal is finitely generated. -/
