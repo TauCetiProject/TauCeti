@@ -16,7 +16,9 @@ An element of finite order of `Kˣ` has a power equal to `1`, so it is an `S`-un
 `Set.pow_mem_unit_iff`; in particular it is a unit of `R`.
 Consequently inverting the primes of `S` creates no new torsion: the torsion subgroup of the
 `S`-units, equivalently of the units of the ring of `S`-integers `S.integer K`, is the torsion
-subgroup of `Rˣ`, through the canonical map `TauCeti.SUnit.unitOfUnits`.
+subgroup of `Rˣ`, through the canonical map `TauCeti.SUnit.unitOfUnits`. For the units of
+`S.integer K` this is `TauCeti.torsionUnitsMulEquiv R (S.integer K)`, as `R` is integrally closed in
+`S.integer K`.
 
 For the ring of integers of a number field, the torsion of `Rˣ` is the group of roots of unity of
 the field, so the units of every ring of `S`-integers have that same torsion subgroup. Only the
@@ -27,8 +29,6 @@ free part of the unit group grows with `S`.
 * `Set.mem_unit_of_isOfFinOrder`: an element of finite order of `Kˣ` is an `S`-unit for every
   `S`, in particular an `∅`-unit.
 * `Set.unitTorsionEquiv`: the torsion of the `S`-units is the torsion of `Rˣ`.
-* `Set.unitsIntegerTorsionEquiv`: the torsion of the units of the `S`-integers is the torsion
-  of `Rˣ`.
 
 ## References
 
@@ -86,27 +86,5 @@ theorem algebraMap_unitTorsionEquiv_apply (x : CommGroup.torsion (S.unit K)) :
 theorem coe_unitTorsionEquiv_symm_apply (u : CommGroup.torsion Rˣ) :
     (((unitTorsionEquiv S K).symm u : S.unit K) : Kˣ) = Units.map (algebraMap R K) (u : Rˣ) :=
   TauCeti.SUnit.coe_unitOfUnits S K u
-
-/-- **The torsion of the units of the `S`-integers is the torsion of `Rˣ`.** -/
-noncomputable def unitsIntegerTorsionEquiv :
-    CommGroup.torsion (S.integer K)ˣ ≃* CommGroup.torsion Rˣ :=
-  ((unitEquivUnitsInteger S K).symm.subgroupMap (CommGroup.torsion (S.integer K)ˣ)).trans
-    ((MulEquiv.subgroupCongr ((unitEquivUnitsInteger S K).symm.map_torsion)).trans
-      (unitTorsionEquiv S K))
-
-/-- The unit of `R` attached to a torsion unit `x` of the `S`-integers maps to `x` in `K`. -/
-@[simp]
-theorem algebraMap_unitsIntegerTorsionEquiv_apply (x : CommGroup.torsion (S.integer K)ˣ) :
-    algebraMap R K ((unitsIntegerTorsionEquiv S K x : Rˣ) : R) =
-      (((x : (S.integer K)ˣ) : S.integer K) : K) := by
-  simp [unitsIntegerTorsionEquiv]
-
-/-- The torsion unit of the `S`-integers attached to a torsion unit `u` of `R` is the image of `u`
-in `K`. -/
-@[simp]
-theorem coe_unitsIntegerTorsionEquiv_symm_apply (u : CommGroup.torsion Rˣ) :
-    ((((unitsIntegerTorsionEquiv S K).symm u : (S.integer K)ˣ) : S.integer K) : K) =
-      algebraMap R K (u : Rˣ) := by
-  simp [unitsIntegerTorsionEquiv]
 
 end Set
