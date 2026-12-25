@@ -83,7 +83,7 @@ theorem mk_bot_notMem_of_hasContinuousLogOn (hj : (range j).OrdConnected)
     · exact .inl (by simpa using hKp q hq h)
     · exact .inr (by simpa [sub_eq_zero, eq_comm] using h)
   have h₁ := sub_eq_sub_of_exp_eq_mul_exp hK (hL.mono hKE)
-    ((hsm (-Complex.I)).clog hs)
+    ((hsm (-Complex.I)).clog hs) (c := Complex.I)
     (fun q hq ↦ by
       rw [hexp q (hKE hq), Complex.exp_log (Complex.slitPlane_ne_zero (hs q hq)), ← mul_assoc]
       simp) htK htK'
@@ -97,7 +97,7 @@ theorem mk_bot_notMem_of_hasContinuousLogOn (hj : (range j).OrdConnected)
     rintro ⟨x, y⟩ ⟨-, rfl⟩
     exact Complex.mem_slitPlane_iff.2 (.inl (by simpa using hp'))
   have h₂ := sub_eq_sub_of_exp_eq_mul_exp (isPreconnected_Icc.prod isPreconnected_singleton)
-    (hL.mono hE) ((hsm Complex.I).clog hs')
+    (hL.mono hE) ((hsm Complex.I).clog hs') (c := -Complex.I)
     (fun q hq ↦ by
       rw [hexp q (hE hq), Complex.exp_log (Complex.slitPlane_ne_zero (hs' q hq)), ← mul_assoc]
       simp) (z := (t, ⊥)) (w := (t', ⊥)) ⟨⟨le_rfl, (ht.trans ht').le⟩, rfl⟩

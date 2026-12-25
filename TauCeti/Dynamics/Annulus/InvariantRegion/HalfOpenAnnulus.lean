@@ -65,12 +65,13 @@ private theorem snd_symm_apply_zero_eq_bot (hj : (range j).OrdConnected) (hℓ :
   -- So a point of the unit circle is an interior point of the image of the half-open annulus.
   let g : polarMap ℓ j '' U ≃ₜ range P :=
     (hQ.homeomorphImage U).symm.trans (e.trans hP.toHomeomorph)
-  have hg : (g ⟨polarMap ℓ j u, mem_image_of_mem _ u.property⟩ : ℂ) =
-      P (θ, ⟨0, le_rfl, one_pos⟩) := by
-    have : (hQ.homeomorphImage U).symm ⟨polarMap ℓ j u, mem_image_of_mem _ u.property⟩ = u :=
-      (Homeomorph.symm_apply_eq _).2 (Subtype.ext rfl)
-    simp [g, this, hu]
-  have h := (g.coe_apply_mem_interior_iff (E := ℂ) (F := ℂ) rfl _).2 hint
+  let w : polarMap ℓ j '' U := ⟨polarMap ℓ j u, mem_image_of_mem _ u.property⟩
+  have hw : (hQ.homeomorphImage U).symm w = u :=
+    (Homeomorph.symm_apply_eq _).2 (Subtype.ext rfl)
+  have hg : (g w : ℂ) = P (θ, ⟨0, le_rfl, one_pos⟩) := by
+    simp only [g, Homeomorph.trans_apply, hw]
+    simp [hu]
+  have h := (g.coe_apply_mem_interior_iff (E := ℂ) (F := ℂ) rfl w).2 hint
   have hsub : range P ⊆ (Metric.ball (0 : ℂ) 1)ᶜ := by
     rintro _ ⟨v, rfl⟩
     simpa [P] using v.2.property.1
