@@ -97,23 +97,17 @@ def barraudCorneaCochainBasepointCocycle :
     (fun x ↦ (hθ₁ (Set.equivOfEq criticalPoints_neg x) : θ₁ x = y₁))
     (neg_apply_ne_of_forall_criticalPoints_ne hc) H T
   let σ := (Set.equivOfEq (criticalPoints_neg (I := 𝓘(ℝ, E)) (f := f))).symm
-  have hind (x : criticalPoints 𝓘(ℝ, E) f) : (manifoldMorseIndex 𝓘(ℝ, E) (-f) (σ x) : ℤ) =
-      -manifoldMorseIndex 𝓘(ℝ, E) f x + Module.finrank ℝ E := by
-    rw [hf.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank, Equiv.apply_symm_apply]
-  { ν := fun x y ↦ β.ν (σ x) (σ y)
-    mem_graded := fun x y ↦ by
-      convert β.mem_graded (σ x) (σ y) using 2
-      rw [hind, hind]
-      ring
-    continuation := fun x y ↦ by
-      refine (β.continuation (σ x) (σ y)).trans (congrArg₂ (· + ·) ?_ ?_)
-      · refine Fintype.sum_equiv (Set.equivOfEq criticalPoints_neg) _ _ fun z ↦ ?_
-        rw [hX.barraudCorneaCocycle_negMorseTwistingChainSystem_m hf hdense hθ₀ hc S]
-        rw [Equiv.apply_symm_apply, Equiv.symm_apply_apply]
-      · refine Fintype.sum_equiv (Set.equivOfEq criticalPoints_neg) _ _ fun z ↦ ?_
-        rw [hX.barraudCorneaCocycle_negMorseTwistingChainSystem_m hf hdense hθ₁ hc S,
-          Equiv.apply_symm_apply, Equiv.symm_apply_apply, hind,
-          hf.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank, add_sub_add_right_eq_sub] }
+  have hind (x : criticalPoints 𝓘(ℝ, E) f) : -(manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) =
+      manifoldMorseIndex 𝓘(ℝ, E) (-f) (σ x) + -(Module.finrank ℝ E : ℤ) := by
+    rw [hf.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank, Equiv.apply_symm_apply,
+      add_neg_cancel_right]
+  β.reindex σ σ (-(Module.finrank ℝ E : ℤ)) hind hind
+    (fun x x' ↦ by
+      rw [hX.barraudCorneaCocycle_negMorseTwistingChainSystem_m hf hdense hθ₀ hc S,
+        Equiv.apply_symm_apply, Equiv.apply_symm_apply])
+    (fun y y' ↦ by
+      rw [hX.barraudCorneaCocycle_negMorseTwistingChainSystem_m hf hdense hθ₁ hc S,
+        Equiv.apply_symm_apply, Equiv.apply_symm_apply])
 
 /-- **The entries of the continuation cocycle for DG Morse cochains** are those of the continuation
 cocycle of `-f`, at the same critical points. -/
@@ -128,7 +122,7 @@ theorem barraudCorneaCochainBasepointCocycle_ν (x y : criticalPoints 𝓘(ℝ, 
         (fun x ↦ (hθ₁ (Set.equivOfEq criticalPoints_neg x) : θ₁ x = y₁))
         (neg_apply_ne_of_forall_criticalPoints_ne hc) H T).ν
           ((Set.equivOfEq criticalPoints_neg).symm x) ((Set.equivOfEq criticalPoints_neg).symm y) :=
-  (rfl)
+  BimoduleContinuationCocycle.reindex_ν ..
 
 /-- **The augmentations of the entries of the continuation cocycle for DG Morse cochains are the
 identity matrix**, under the Morse–Smale condition. -/
