@@ -25,9 +25,9 @@ intervals of length `2^{-j}` and `φ` is the indicator of `[0, 1)`.
 
 ## Main results
 
-* `TauCeti.IsOrthonormalMRA.orthonormal_waveletAtom`,
-  `TauCeti.IsOrthonormalMRA.topologicalClosure_span_waveletAtom`: the atoms `φ_{j,k}`, `k ∈ ℤ`, are
-  an orthonormal basis of `V j`.
+* `TauCeti.IsOrthonormalMRA.topologicalClosure_span_waveletAtom`: the closed span of the atoms
+  `φ_{j,k}`, `k ∈ ℤ`, is `V j`. They are orthonormal by `TauCeti.orthonormal_waveletAtom`, so they
+  are an orthonormal basis of `V j`.
 
 ## References
 
@@ -81,11 +81,6 @@ theorem waveletAtom_zero_mem_iff (i j : ℤ) {f : L2R} :
   | pred i ih =>
     rw [← ih, hV.scale, waveletAtom_zero_waveletAtom]
     ring_nf
-
-/-- On every level `j`, the atoms `φ_{j,k}` of the scaling function are orthonormal. -/
-theorem orthonormal_waveletAtom (j : ℤ) : Orthonormal ℝ (fun k : ℤ ↦ waveletAtom j k φ) := by
-  simpa [Function.comp_def] using
-    hV.orthonormal.comp_linearIsometryEquiv (waveletAtom j 0)
 
 /-- The atoms `φ_{j,k}` of the scaling function lie in `V j`. -/
 theorem waveletAtom_mem (j k : ℤ) : waveletAtom j k φ ∈ V j := by

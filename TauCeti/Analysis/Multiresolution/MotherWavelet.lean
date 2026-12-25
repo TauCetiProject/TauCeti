@@ -31,7 +31,7 @@ one level is that of a two-channel filter bank.
 ## Main results
 
 * `TauCeti.hasSum_motherWavelet`: its series converges whenever the refinement series does.
-* `TauCeti.IsOrthonormalMRA.orthonormal_motherWavelet` and
+* `TauCeti.orthonormal_motherWavelet` and
   `TauCeti.IsOrthonormalMRA.topologicalClosure_span_motherWavelet`: the wavelet atoms of level `j`
   are an orthonormal basis of `V (j + 1) ⊓ (V j)ᗮ`.
 * `TauCeti.IsOrthonormalMRA.orthonormal_motherWavelet_prod`: the wavelet atoms of all levels are
@@ -68,13 +68,19 @@ theorem motherWavelet_def (h : ℤ → ℝ) (φ : L2R) :
 private theorem inner_waveletAtom_one_reflect (φ : L2R) (n m : ℤ) :
     ⟪waveletAtom 1 (1 - n) φ, waveletAtom 1 (1 - m) φ⟫_ℝ =
       ⟪waveletAtom 1 n φ, waveletAtom 1 m φ⟫_ℝ := by
-  have h (k l : ℤ) : waveletAtom 1 k φ = waveletAtom 1 0 (waveletAtom 0 k φ) ∧
-      waveletAtom 0 l (waveletAtom 0 k φ) = waveletAtom 0 (l + k) φ :=
-    ⟨by simp, by simpa using waveletAtom_waveletAtom 0 l k 0 φ⟩
-  rw [(h (1 - n) 0).1, (h (1 - m) 0).1, (h n 0).1, (h m 0).1, LinearIsometryEquiv.inner_map_map,
-    LinearIsometryEquiv.inner_map_map, real_inner_comm,
-    ← (waveletAtom 0 (1 - n - m)).inner_map_map (waveletAtom 0 n φ), (h n _).2, (h m _).2]
-  ring_nf
+  -- The Gram matrix does not depend on the level, and on level `0` it is translation invariant.
+  have hlevel (k l : ℤ) : ⟪waveletAtom 1 k φ, waveletAtom 1 l φ⟫_ℝ =
+      ⟪waveletAtom 0 k φ, waveletAtom 0 l φ⟫_ℝ := by
+    simpa using (waveletAtom 1 0).inner_map_map (waveletAtom 0 k φ) (waveletAtom 0 l φ)
+  have htranslate (a k l : ℤ) : ⟪waveletAtom 0 (a + k) φ, waveletAtom 0 (a + l) φ⟫_ℝ =
+      ⟪waveletAtom 0 k φ, waveletAtom 0 l φ⟫_ℝ := by
+    simpa using (waveletAtom 0 a).inner_map_map (waveletAtom 0 k φ) (waveletAtom 0 l φ)
+  calc ⟪waveletAtom 1 (1 - n) φ, waveletAtom 1 (1 - m) φ⟫_ℝ
+      = ⟪waveletAtom 0 (1 - n - m + m) φ, waveletAtom 0 (1 - n - m + n) φ⟫_ℝ := by
+        rw [hlevel]; congr 3 <;> ring
+    _ = ⟪waveletAtom 0 n φ, waveletAtom 0 m φ⟫_ℝ := by
+        rw [htranslate, real_inner_comm]
+    _ = ⟪waveletAtom 1 n φ, waveletAtom 1 m φ⟫_ℝ := (hlevel n m).symm
 
 /-- If the refinement series `∑ₙ hₙ φ(2 · - n)` converges, then so does the series of the mother
 wavelet. -/
@@ -103,9 +109,32 @@ theorem hasSum_motherWavelet {h : ℤ → ℝ}
 quadrature mirror filter. -/
 private theorem hasSum_waveletAtom_motherWavelet {h : ℤ → ℝ}
     (hφ : HasSum (fun n : ℤ ↦ (h n / √2) • waveletAtom 1 n φ) φ) (j k : ℤ) :
-    HasSum (fun n : ℤ ↦ ((-1) ^ n * (fun m ↦ h m / √2) (1 - n)) • waveletAtom (j + 1) (n + 2 * k) φ)
-      (waveletAtom j k (motherWavelet h φ)) := by
-  simpa only [mul_div_assoc] using hasSum_smul_waveletAtom (hasSum_motherWavelet hφ.summable) j k
+    HasSum (fun n : ℤ ↦ ((-1) ^ n * starRingEnd ℝ ((fun m ↦ h m / √2) (1 - n))) •
+      waveletAtom (j + 1) (n + 2 * k) φ) (waveletAtom j k (motherWavelet h φ)) := by
+  simpa only [mul_div_assoc, conj_trivial] using
+    hasSum_smul_waveletAtom (hasSum_motherWavelet hφ.summable) j k
+
+section Orthonormal
+
+variable (ho : Orthonormal ℝ fun k : ℤ ↦ waveletAtom 0 k φ) {h : ℤ → ℝ}
+  (hφ : HasSum (fun n : ℤ ↦ (h n / √2) • waveletAtom 1 n φ) φ)
+include ho hφ
+
+/-- If the integer translates of `φ` are orthonormal, then on every level `j` the scaling atoms
+`φ_{j,k}` and the wavelet atoms `ψ_{j,k}` together are orthonormal. -/
+theorem orthonormal_sumElim_motherWavelet (j : ℤ) :
+    Orthonormal ℝ (Sum.elim (fun k : ℤ ↦ waveletAtom j k φ)
+      fun k : ℤ ↦ waveletAtom j k (motherWavelet h φ)) :=
+  (orthonormal_waveletAtom ho (j + 1)).sumElim_quadratureMirror (orthonormal_waveletAtom ho j)
+    (hasSum_smul_waveletAtom hφ j) (hasSum_waveletAtom_motherWavelet hφ j)
+
+/-- If the integer translates of `φ` are orthonormal, then on every level `j` the wavelet atoms
+`ψ_{j,k}` are orthonormal. -/
+theorem orthonormal_motherWavelet (j : ℤ) :
+    Orthonormal ℝ fun k : ℤ ↦ waveletAtom j k (motherWavelet h φ) :=
+  (orthonormal_sumElim_iff.1 (orthonormal_sumElim_motherWavelet ho hφ j)).2.1
+
+end Orthonormal
 
 namespace IsOrthonormalMRA
 
@@ -113,27 +142,15 @@ variable (hV : IsOrthonormalMRA V φ) {h : ℤ → ℝ}
   (hφ : HasSum (fun n : ℤ ↦ (h n / √2) • waveletAtom 1 n φ) φ)
 include hV hφ
 
-/-- On every level `j`, the scaling atoms `φ_{j,k}` and the wavelet atoms `ψ_{j,k}` together are
-orthonormal. -/
-theorem orthonormal_sumElim_motherWavelet (j : ℤ) :
-    Orthonormal ℝ (Sum.elim (fun k : ℤ ↦ waveletAtom j k φ)
-      fun k : ℤ ↦ waveletAtom j k (motherWavelet h φ)) :=
-  (hV.orthonormal_waveletAtom (j + 1)).sumElim_quadratureMirror (hV.orthonormal_waveletAtom j)
-    (hasSum_smul_waveletAtom hφ j) (hasSum_waveletAtom_motherWavelet hφ j)
-
 /-- On every level `j`, the closed span of the scaling atoms `φ_{j,k}` and the wavelet atoms
 `ψ_{j,k}` is `V (j + 1)`. -/
 theorem topologicalClosure_span_sumElim_motherWavelet (j : ℤ) :
     (Submodule.span ℝ (range (Sum.elim (fun k : ℤ ↦ waveletAtom j k φ)
       fun k : ℤ ↦ waveletAtom j k (motherWavelet h φ)))).topologicalClosure = V (j + 1) := by
-  rw [(hV.orthonormal_waveletAtom (j + 1)).topologicalClosure_span_sumElim_quadratureMirror
-    (hV.orthonormal_waveletAtom j) (hasSum_smul_waveletAtom hφ j)
-    (hasSum_waveletAtom_motherWavelet hφ j), hV.topologicalClosure_span_waveletAtom]
-
-/-- On every level `j`, the wavelet atoms `ψ_{j,k}` are orthonormal. -/
-theorem orthonormal_motherWavelet (j : ℤ) :
-    Orthonormal ℝ fun k : ℤ ↦ waveletAtom j k (motherWavelet h φ) :=
-  (orthonormal_sumElim_iff.1 (hV.orthonormal_sumElim_motherWavelet hφ j)).2.1
+  have ho := orthonormal_waveletAtom hV.orthonormal
+  rw [(ho (j + 1)).topologicalClosure_span_sumElim_quadratureMirror (ho j)
+    (hasSum_smul_waveletAtom hφ j) (hasSum_waveletAtom_motherWavelet hφ j),
+    hV.topologicalClosure_span_waveletAtom]
 
 /-- **The detail spaces.** On every level `j`, the closed span of the wavelet atoms `ψ_{j,k}` is the
 orthogonal complement of `V j` in `V (j + 1)`. -/
@@ -146,7 +163,7 @@ theorem topologicalClosure_span_motherWavelet (j : ℤ) :
   refine (Submodule.IsOrtho.topologicalClosure_sup_inf_orthogonal ?_).symm
   rw [Submodule.isOrtho_span]
   rintro _ ⟨k, rfl⟩ _ ⟨l, rfl⟩
-  exact (orthonormal_sumElim_iff.1 (hV.orthonormal_sumElim_motherWavelet hφ j)).2.2 k l
+  exact (orthonormal_sumElim_iff.1 (orthonormal_sumElim_motherWavelet hV.orthonormal hφ j)).2.2 k l
 
 /-- The wavelet atoms `ψ_{j,k}` lie in the orthogonal complement of `V j` in `V (j + 1)`. -/
 theorem waveletAtom_motherWavelet_mem (j k : ℤ) :
@@ -162,7 +179,7 @@ theorem inner_waveletAtom_motherWavelet_of_mem {i j : ℤ} (hij : i ≤ j) {f : 
 /-- The wavelet atoms `ψ_{j,k}` of all levels `j` and positions `k` are orthonormal. -/
 theorem orthonormal_motherWavelet_prod :
     Orthonormal ℝ fun jk : ℤ × ℤ ↦ waveletAtom jk.1 jk.2 (motherWavelet h φ) := by
-  refine ⟨fun jk ↦ (hV.orthonormal_motherWavelet hφ jk.1).1 jk.2, ?_⟩
+  refine ⟨fun jk ↦ (orthonormal_motherWavelet hV.orthonormal hφ jk.1).1 jk.2, ?_⟩
   rintro ⟨i, k⟩ ⟨j, l⟩ hne
   have hlt {i j : ℤ} (hij : i < j) (k l : ℤ) : ⟪waveletAtom i k (motherWavelet h φ),
       waveletAtom j l (motherWavelet h φ)⟫_ℝ = 0 :=
@@ -170,7 +187,7 @@ theorem orthonormal_motherWavelet_prod :
       (hV.waveletAtom_motherWavelet_mem hφ i k).1 l
   rcases lt_trichotomy i j with hij | rfl | hij
   · exact hlt hij k l
-  · exact (hV.orthonormal_motherWavelet hφ i).2 (by simpa using hne)
+  · exact (orthonormal_motherWavelet hV.orthonormal hφ i).2 (by simpa using hne)
   · exact inner_eq_zero_symm.1 (hlt hij l k)
 
 /-- A function orthogonal to `V j` and to the wavelet atoms of level `j` is orthogonal to

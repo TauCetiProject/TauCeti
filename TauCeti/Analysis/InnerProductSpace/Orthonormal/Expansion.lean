@@ -56,9 +56,9 @@ when it lies in the closed span of `v`. -/
 theorem hasSum_inner_smul_iff_mem_topologicalClosure (hv : Orthonormal 𝕜 v) :
     HasSum (fun i ↦ ⟪v i, x⟫_𝕜 • v i) x ↔
       x ∈ (Submodule.span 𝕜 (Set.range v)).topologicalClosure := by
-  refine ⟨fun h ↦ (Submodule.isClosed_topologicalClosure _).mem_of_tendsto h <| .of_forall fun s ↦
-    Submodule.le_topologicalClosure _ <| sum_mem fun i _ ↦
-      Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩), fun h ↦ ?_⟩
+  refine ⟨fun h ↦ h.mem (Submodule.isClosed_topologicalClosure _) fun i ↦
+    Submodule.le_topologicalClosure _ (Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)),
+    fun h ↦ ?_⟩
   rw [HasSum, Metric.tendsto_nhds]
   intro ε hε
   obtain ⟨y, hy, hxy⟩ := Metric.mem_closure_iff.1 h ε hε

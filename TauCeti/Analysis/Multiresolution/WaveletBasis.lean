@@ -90,7 +90,7 @@ theorem exists_hilbertBasis_scaling_wavelet (hV : IsOrthonormalMRA V φ) {h : �
         ∀ (m : ℕ) (k : ℤ), b (.inr (m, k)) = waveletAtom (j₀ + m) k (motherWavelet h φ) := by
   have ho : Orthonormal ℝ (Sum.elim (fun k : ℤ ↦ waveletAtom j₀ k φ)
       fun mk : ℕ × ℤ ↦ waveletAtom (j₀ + mk.1) mk.2 (motherWavelet h φ)) := by
-    refine orthonormal_sumElim_iff.2 ⟨hV.orthonormal_waveletAtom j₀,
+    refine orthonormal_sumElim_iff.2 ⟨orthonormal_waveletAtom hV.orthonormal j₀,
       (hV.orthonormal_motherWavelet_prod hφ).comp
         (fun mk : ℕ × ℤ ↦ (j₀ + mk.1, mk.2)) fun a b hab ↦ ?_, fun k mk ↦ ?_⟩
     · simpa [Prod.ext_iff] using hab

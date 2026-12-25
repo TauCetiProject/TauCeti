@@ -18,14 +18,15 @@ sequence `h` is the *refinement mask*. In terms of atoms the equation reads
 `φ = ∑ₙ (hₙ / √2) φ_{1,n}`, and with this normalization the Haar mask is `h₀ = h₁ = 1`.
 
 Orthonormality of the integer translates of `φ` becomes `∑ₙ hₙ hₙ₊₂ₖ = 2 δ_{k,0}`. The mask is
-determined by `φ`, and it is finite when `φ` has compact support.
+determined by `φ`, and it is finite when `φ` has compact support. These three facts use only the
+refinement equation and the orthonormality of the translates, not the spaces `V j`.
 
 ## Main results
 
 * `TauCeti.exists_refinementMask`: existence and the orthogonality relations.
 * `TauCeti.exists_finite_refinementMask`: the finite mask of a compactly supported scaling
   function.
-* `TauCeti.IsOrthonormalMRA.mask_eq_inner`: `hₙ = √2 ⟪φ_{1,n}, φ⟫`.
+* `TauCeti.mask_eq_inner`: `hₙ = √2 ⟪φ_{1,n}, φ⟫`.
 
 ## References
 
@@ -66,13 +67,13 @@ theorem inner_waveletAtom_one_eq_zero {f : L2R} {R : ℝ}
 
 variable {V : ℤ → Submodule ℝ L2R} {φ : L2R}
 
-namespace IsOrthonormalMRA
+section Orthonormal
 
-variable (hV : IsOrthonormalMRA V φ)
-include hV
+variable (ho : Orthonormal ℝ fun k : ℤ ↦ waveletAtom 0 k φ)
+include ho
 
-/-- **Orthogonality relations of the refinement mask.** A mask `h` of the scaling function,
-`φ = ∑ₙ hₙ φ(2 · - n)`, satisfies `∑ₙ hₙ hₙ₊₂ₖ = 2 δ_{k,0}`. -/
+/-- **Orthogonality relations of the refinement mask.** If the integer translates of `φ` are
+orthonormal, then a mask `h` of `φ`, `φ = ∑ₙ hₙ φ(2 · - n)`, satisfies `∑ₙ hₙ hₙ₊₂ₖ = 2 δ_{k,0}`. -/
 theorem hasSum_mask_mul_mask {h : ℤ → ℝ}
     (hφ : HasSum (fun n : ℤ ↦ (h n / √2) • waveletAtom 1 n φ) φ) (k : ℤ) :
     HasSum (fun n : ℤ ↦ h n * h (n + 2 * k)) (if k = 0 then 2 else 0) := by
@@ -80,8 +81,8 @@ theorem hasSum_mask_mul_mask {h : ℤ → ℝ}
       (waveletAtom 0 (-k) φ) :=
     ((Equiv.addRight (2 * k)).hasSum_iff.2 (hasSum_smul_waveletAtom hφ 0 (-k))).congr_fun
       fun n ↦ by simp
-  have h3 := ((hV.orthonormal_waveletAtom 1).hasSum_conj_mul_of_hasSum hφ h2).mul_left 2
-  have h4 := orthonormal_iff_ite.1 hV.orthonormal 0 (-k)
+  have h3 := ((orthonormal_waveletAtom ho 1).hasSum_conj_mul_of_hasSum hφ h2).mul_left 2
+  have h4 := orthonormal_iff_ite.1 ho 0 (-k)
   simp only [waveletAtom_zero_zero, zero_eq_neg] at h4
   rw [h4] at h3
   convert h3.congr_fun fun n ↦ ?_ using 1
@@ -89,14 +90,16 @@ theorem hasSum_mask_mul_mask {h : ℤ → ℝ}
   · rw [conj_trivial, div_mul_div_comm, Real.mul_self_sqrt two_pos.le]
     ring
 
-/-- The refinement mask is determined by the scaling function: `hₙ = √2 ⟪φ_{1,n}, φ⟫`. -/
+/-- The refinement mask of a function `φ` with orthonormal integer translates is determined by `φ`:
+`hₙ = √2 ⟪φ_{1,n}, φ⟫`. -/
 theorem mask_eq_inner {h : ℤ → ℝ}
     (hφ : HasSum (fun n : ℤ ↦ (h n / √2) • waveletAtom 1 n φ) φ) (n : ℤ) :
     h n = √2 * ⟪waveletAtom 1 n φ, φ⟫_ℝ := by
-  rw [(hV.orthonormal_waveletAtom 1).inner_eq_of_hasSum hφ n]
+  rw [(orthonormal_waveletAtom ho 1).inner_eq_of_hasSum hφ n]
   field_simp
 
-/-- A compactly supported scaling function has a finite refinement mask. -/
+/-- A compactly supported function with orthonormal integer translates has only finite refinement
+masks. -/
 theorem finite_setOf_mask_ne_zero {h : ℤ → ℝ}
     (hφ : HasSum (fun n : ℤ ↦ (h n / √2) • waveletAtom 1 n φ) φ) {R : ℝ}
     (hR : ∀ᵐ y : ℝ, R < |y| → φ y = 0) : {n | h n ≠ 0}.Finite := by
@@ -104,10 +107,10 @@ theorem finite_setOf_mask_ne_zero {h : ℤ → ℝ}
   rw [mem_Icc, ← abs_le]
   by_contra! hlt
   refine hn ?_
-  rw [hV.mask_eq_inner hφ, inner_waveletAtom_one_eq_zero hR, mul_zero]
+  rw [mask_eq_inner ho hφ, inner_waveletAtom_one_eq_zero hR, mul_zero]
   exact (Int.le_ceil _).trans_lt (by exact_mod_cast hlt)
 
-end IsOrthonormalMRA
+end Orthonormal
 
 /-- **Refinement mask.** The scaling function of an orthonormal multiresolution analysis satisfies
 a refinement equation `φ = ∑ₙ hₙ φ(2 · - n)` in `L²(ℝ)`, with `∑ₙ hₙ hₙ₊₂ₖ = 2 δ_{k,0}`. -/
@@ -116,10 +119,10 @@ theorem exists_refinementMask (hV : IsOrthonormalMRA V φ) :
       ∀ k : ℤ, HasSum (fun n : ℤ ↦ h n * h (n + 2 * k)) (if k = 0 then 2 else 0) := by
   have hφ : φ ∈ V 1 := by simpa using hV.le_succ 0 (by simpa using hV.waveletAtom_mem 0 0)
   rw [← hV.topologicalClosure_span_waveletAtom 1,
-    ← (hV.orthonormal_waveletAtom 1).hasSum_inner_smul_iff_mem_topologicalClosure] at hφ
+    ← (orthonormal_waveletAtom hV.orthonormal 1).hasSum_inner_smul_iff_mem_topologicalClosure] at hφ
   have h : HasSum (fun n : ℤ ↦ (√2 * ⟪waveletAtom 1 n φ, φ⟫_ℝ / √2) • waveletAtom 1 n φ) φ := by
     simpa using hφ
-  exact ⟨_, h, hV.hasSum_mask_mul_mask h⟩
+  exact ⟨_, h, hasSum_mask_mul_mask hV.orthonormal h⟩
 
 /-- **Finite refinement mask.** The refinement equation of a compactly supported scaling function
 is a finite sum. -/
@@ -129,6 +132,6 @@ theorem exists_finite_refinementMask (hV : IsOrthonormalMRA V φ) {R : ℝ}
       HasSum (fun n : ℤ ↦ (h n / √2) • waveletAtom 1 n φ) φ ∧
       ∀ k : ℤ, HasSum (fun n : ℤ ↦ h n * h (n + 2 * k)) (if k = 0 then 2 else 0) := by
   obtain ⟨h, hφ, hh⟩ := exists_refinementMask hV
-  exact ⟨h, hV.finite_setOf_mask_ne_zero hφ hR, hφ, hh⟩
+  exact ⟨h, finite_setOf_mask_ne_zero hV.orthonormal hφ hR, hφ, hh⟩
 
 end TauCeti

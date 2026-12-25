@@ -33,7 +33,7 @@ coisometric contractions, and a Cauchy–Schwarz bound for Hilbert basis coordin
   norms at most `‖x‖ ‖y‖` (`HilbertBasis.tsum_norm_inner_mul_inner_le`).
 * The coefficients of a convergent expansion `∑ⱼ cⱼ vⱼ = x` along an orthonormal family are the
   inner products `⟪vᵢ, x⟫` (`Orthonormal.inner_eq_of_hasSum`), and the inner product of two such
-  expansions is the sum of the products of their coefficients
+  expansions `x = ∑ᵢ cᵢ vᵢ` and `y = ∑ᵢ dᵢ vᵢ` is `∑ᵢ conj cᵢ dᵢ`
   (`Orthonormal.hasSum_conj_mul_of_hasSum`).
 
 ## Main declarations

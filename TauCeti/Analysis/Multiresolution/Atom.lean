@@ -28,7 +28,10 @@ outer position is `0`.
 ## Main results
 
 * `TauCeti.coeFn_waveletAtom`: the pointwise formula, almost everywhere.
-* `TauCeti.waveletAtom_waveletAtom`, `TauCeti.waveletAtom_zero_waveletAtom`: atoms of atoms.
+* `TauCeti.waveletAtom_waveletAtom`, `TauCeti.waveletAtom_zero_waveletAtom`,
+  `TauCeti.waveletAtom_waveletAtom_zero`: atoms of atoms.
+* `TauCeti.orthonormal_waveletAtom`: if the integer translates of `f` are orthonormal, then so are
+  its atoms of any level.
 * `TauCeti.hasSum_smul_waveletAtom`: a two-scale relation passes to all levels.
 
 ## References
@@ -108,11 +111,30 @@ theorem waveletAtom_waveletAtom (i k n : ℤ) (m : ℕ) (f : L2R) :
     zpow_natCast, Int.cast_mul, Int.cast_pow, Int.cast_ofNat, ← mul_assoc]
   ring_nf
 
+/-- The atom of level `i` and position `k` of the translate of `f` by `n` is the atom of `f` of
+level `i` and position `k + n`. -/
+@[simp]
+theorem waveletAtom_waveletAtom_zero (i k n : ℤ) (f : L2R) :
+    waveletAtom i k (waveletAtom 0 n f) = waveletAtom i (k + n) f := by
+  simpa using waveletAtom_waveletAtom i k n 0 f
+
 /-- The inverse of the dilation by `2^{-j}` is the dilation by `2^j`. -/
 @[simp]
 theorem waveletAtom_symm (j : ℤ) : (waveletAtom j 0).symm = waveletAtom (-j) 0 :=
   LinearIsometryEquiv.ext fun f ↦ (LinearIsometryEquiv.symm_apply_eq _).2 <| by
     simp
+
+/-- The inverse of the translation by `k` is the translation by `-k`. -/
+@[simp]
+theorem waveletAtom_zero_symm (k : ℤ) : (waveletAtom 0 k).symm = waveletAtom 0 (-k) :=
+  LinearIsometryEquiv.ext fun f ↦ (LinearIsometryEquiv.symm_apply_eq _).2 <| by
+    simp
+
+/-- If the integer translates of `f` are orthonormal, then so are the atoms `f_{j,k}`, `k ∈ ℤ`, of
+every level `j`. -/
+theorem orthonormal_waveletAtom {f : L2R} (hf : Orthonormal ℝ fun k : ℤ ↦ waveletAtom 0 k f)
+    (j : ℤ) : Orthonormal ℝ fun k : ℤ ↦ waveletAtom j k f := by
+  simpa [Function.comp_def] using hf.comp_linearIsometryEquiv (waveletAtom j 0)
 
 /-- If `g = ∑ₙ cₙ f_{1,n}`, then `g_{j,k} = ∑ₙ cₙ f_{j+1,n+2k}` for every level `j` and position
 `k`: a two-scale relation passes to all levels. -/
