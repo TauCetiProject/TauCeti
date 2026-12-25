@@ -9,8 +9,7 @@ public import TauCeti.Combinatorics.AssociationScheme.Hamming.Basic
 public import TauCeti.InformationTheory.Coding.Binary.Golay.Basic
 public import TauCeti.InformationTheory.Coding.MinimumDistance.Operations
 public import TauCeti.InformationTheory.Coding.ParityExtension
-import Mathlib.Combinatorics.Enumerative.DoubleCounting
-import TauCeti.InformationTheory.Hamming.Ball
+import TauCeti.InformationTheory.Hamming.BallPartition
 
 /-!
 # The binary Golay code of length twenty-three
@@ -75,39 +74,23 @@ theorem isPerfect_punctureAt_code :
       ∃! c, c ∈ (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)) ∧
         hammingDist y c ≤ 3 := by
   classical
-  set C : Finset (({i}ᶜ : Set (Fin 24)) → ZMod 2) :=
-    (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)).toFinset with hCdef
-  have hmem (x) : x ∈ C ↔ x ∈ (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)) :=
-    Set.mem_toFinset
-  have hcardC : C.card = 4096 := by
-    rw [hCdef, Set.toFinset_card, ← Nat.card_eq_fintype_card]
-    exact natCard_punctureAt_code i
   have hlen : Fintype.card ({i}ᶜ : Set (Fin 24)) = 23 := by
     rw [Fintype.card_compl_set]; simp
-  -- Two codewords within distance three of `y` are at distance at most six, hence equal.
-  have hle (y) : (C.filter fun c ↦ hammingDist y c ≤ 3).card ≤ 1 := by
-    refine Finset.card_le_one.2 fun c hc c' hc' ↦ by_contra fun hne ↦ ?_
-    rw [Finset.mem_filter, hmem] at hc hc'
-    have h7 := Set.hammingMinDist_le hc.1 hc'.1 hne
-    rw [hammingMinDist_punctureAt_code] at h7
-    have := hammingDist_triangle_left c c' y
-    omega
-  -- The balls about the codewords have `4096 * 2048 = 2 ^ 23` words in total.
-  have hball (c : ({i}ᶜ : Set (Fin 24)) → ZMod 2) :
-      (Finset.univ.filter fun y ↦ hammingDist y c ≤ 3).card = 2048 := by
-    simp_rw [hammingDist_comm _ c]
-    rw [card_hammingBall, hlen, ZMod.card, Nat.hammingBallVolume_def]
-    decide
-  have hsum : ∑ y, (C.filter fun c ↦ hammingDist y c ≤ 3).card =
-      ∑ _y : ({i}ᶜ : Set (Fin 24)) → ZMod 2, 1 := by
-    refine (Finset.sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
-      fun y c ↦ hammingDist y c ≤ 3).trans ?_
-    simp only [Finset.bipartiteBelow, hball, Finset.sum_const, hcardC, Finset.card_univ,
-      Fintype.card_fun, hlen, ZMod.card]
-    norm_num
-  intro y
-  have hone := (Finset.sum_eq_sum_iff_of_le fun y _ ↦ hle y).1 hsum y (Finset.mem_univ y)
-  simpa only [Finset.card_eq_one_iff_existsUnique, Finset.mem_filter, hmem] using hone
+  have h := existsUnique_hammingDist_le_of_card_mul_hammingBallVolume_eq (t := 3)
+    (C := (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)).toFinset)
+    (fun x hx y hy hxy ↦ by
+      -- Distinct codewords are at distance at least seven.
+      have h7 := Set.hammingMinDist_le (Set.mem_toFinset.1 hx) (Set.mem_toFinset.1 hy) hxy
+      rw [hammingMinDist_punctureAt_code] at h7
+      omega)
+    (by
+      -- The balls have `2048` words, and `4096 * 2048 = 2 ^ 23`.
+      have hvol : Nat.hammingBallVolume 2 23 3 = 2048 := by
+        rw [Nat.hammingBallVolume_def]
+        decide
+      rw [Set.toFinset_card, ← Nat.card_eq_fintype_card, hlen, ZMod.card, hvol]
+      exact (congrArg (· * 2048) (natCard_punctureAt_code i)).trans (by norm_num))
+  simpa only [Set.mem_toFinset] using h
 
 /-- The punctured binary Golay code is a `{0, 1, 2, 3}`-perfect set of the binary Hamming
 scheme. -/
