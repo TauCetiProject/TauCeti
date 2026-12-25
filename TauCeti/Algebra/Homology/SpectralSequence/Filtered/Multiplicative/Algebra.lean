@@ -20,7 +20,7 @@ every page.
 
 * `CochainComplex.SubmoduleFiltration.pageProduct_unit_left`,
   `CochainComplex.SubmoduleFiltration.pageProduct_unit_right`: the class in `E_r^{0,0}` of a unit
-  `0`-cocycle of filtration `0` is a unit on page `r`.
+  `r`-almost cycle of degree and filtration `0` is a unit on page `r`.
 * `CochainComplex.SubmoduleFiltration.pageProduct_assoc`: products of cochains satisfying an
   associativity law induce products on page `r` satisfying it.
 
@@ -64,13 +64,14 @@ variable (ε : ∀ p q n : ℕ, p + q = n → K₁.X p →ₗ[R] K₂.X q →ₗ
   (hεF : ∀ (s t : ℤ) (p q n : ℕ) (h : p + q = n) {a : K₁.X p} {b : K₂.X q},
     a ∈ 𝓕₁.F s p → b ∈ 𝓕₂.F t q → ε p q n h a b ∈ 𝓕₂.F (s + t) n)
 
-/-- **Left unit on the pages.** If a `0`-cocycle `e` of filtration `0` is a left unit for a
+/-- **Left unit on the pages.** If an `r`-almost cycle `e` in degree and filtration
+`0` is a left unit for a
 multiplicative product `K₁ × K₂ → K₂` in degree `q`, then its class in `E_r^{0,0}` is a left unit
 for the product on page `r` in degree `q`. -/
-theorem pageProduct_unit_left (e : 𝓕₁.filtrationCycles 0 0) {q : ℕ}
-    (heε : ∀ b : K₂.X q, ε 0 q q (zero_add q) e b = b) (r t : ℤ) (y : 𝓕₂.page r t q) :
+theorem pageProduct_unit_left (r t : ℤ) (e : 𝓕₁.almostCycles r 0 0) {q : ℕ}
+    (heε : ∀ b : K₂.X q, ε 0 q q (zero_add q) e b = b) (y : 𝓕₂.page r t q) :
     pageProduct ε hε hεF r 0 t t (zero_add t) 0 q q (zero_add q)
-      (Submodule.Quotient.mk (Submodule.inclusion (𝓕₁.filtrationCycles_le_almostCycles r 0 0) e))
+      (Submodule.Quotient.mk e)
       y = y := by
   obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective _ y
   rw [Submodule.mkQ_apply, pageProduct_mk]
@@ -90,13 +91,14 @@ variable (ε : ∀ p q n : ℕ, p + q = n → K₁.X p →ₗ[R] K₂.X q →ₗ
   (hεF : ∀ (s t : ℤ) (p q n : ℕ) (h : p + q = n) {a : K₁.X p} {b : K₂.X q},
     a ∈ 𝓕₁.F s p → b ∈ 𝓕₂.F t q → ε p q n h a b ∈ 𝓕₁.F (s + t) n)
 
-/-- **Right unit on the pages.** If a `0`-cocycle `e` of filtration `0` is a right unit for a
+/-- **Right unit on the pages.** If an `r`-almost cycle `e` in degree and filtration
+`0` is a right unit for a
 multiplicative product `K₁ × K₂ → K₁` in degree `p`, then its class in `E_r^{0,0}` is a right unit
 for the product on page `r` in degree `p`. -/
-theorem pageProduct_unit_right (e : 𝓕₂.filtrationCycles 0 0) {p : ℕ}
-    (heε : ∀ a : K₁.X p, ε p 0 p (add_zero p) a e = a) (r s : ℤ) (x : 𝓕₁.page r s p) :
+theorem pageProduct_unit_right (r s : ℤ) (e : 𝓕₂.almostCycles r 0 0) {p : ℕ}
+    (heε : ∀ a : K₁.X p, ε p 0 p (add_zero p) a e = a) (x : 𝓕₁.page r s p) :
     pageProduct ε hε hεF r s 0 s (add_zero s) p 0 p (add_zero p) x
-      (Submodule.Quotient.mk (Submodule.inclusion (𝓕₂.filtrationCycles_le_almostCycles r 0 0) e)) =
+      (Submodule.Quotient.mk e) =
         x := by
   obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
   rw [Submodule.mkQ_apply, pageProduct_mk]
