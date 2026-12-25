@@ -8,8 +8,6 @@ module
 public import TauCeti.LowDimTopology.Heegaard.HandleSlide.Domain
 public import TauCeti.LowDimTopology.Heegaard.HandleSlide.Opposite
 public import TauCeti.LowDimTopology.Heegaard.HatDifferential
-import TauCeti.LowDimTopology.Heegaard.Reverse.Differential
-import all TauCeti.LowDimTopology.Heegaard.HandleSlide.Opposite
 
 /-!
 # The hat differential between old generators after a handle slide
@@ -206,8 +204,12 @@ theorem hatDomains_oppositeHandleSlide_oppositeHandleSlideGeneratorEquiv
     (g g' : ((H.reverseAlpha {H.alpha c}).handleSlide h).Generator) :
     (H.oppositeHandleSlide h).hatDomains χ' (H.oppositeHandleSlideGeneratorEquiv h g)
         (H.oppositeHandleSlideGeneratorEquiv h g') =
-      ((H.reverseAlpha {H.alpha c}).handleSlide h).hatDomains χ' g g' :=
-  ((H.reverseAlpha {H.alpha c}).handleSlide h).hatDomains_reverseAlpha _ χ' g g'
+      ((H.reverseAlpha {H.alpha c}).handleSlide h).hatDomains χ' g g' := by
+  ext D
+  simp only [mem_hatDomains_iff,
+    isDomainBetween_oppositeHandleSlide_oppositeHandleSlideGeneratorEquiv,
+    maslovIndex_oppositeHandleSlide_oppositeHandleSlideGeneratorEquiv,
+    oppositeHandleSlide_basepoint, handleSlide_basepoint, reverseAlpha_basepoint]
 
 /-- The coefficients of the hat differential of the new diagram are those of the handle slide of the
 diagram with `α₂` reversed. -/
