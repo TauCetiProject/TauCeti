@@ -347,14 +347,9 @@ theorem gammaAction_hom_comp_gammaToGammaNaive (g : (GL (Fin 2) (ZMod N))ᵐᵒ�
 
 /-- **Where `N` is invertible, `GL₂(ℤ/Nℤ)` acts freely on `[Γ(N)]` over a nonempty base.** -/
 theorem actsFreely_gammaAction (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
-    ActsFreely (gammaAction B N) := by
-  refine actsFreely_iff.mpr fun X hX g α h ↦ ?_
-  refine actsFreely_iff.mp actsFreely_gammaNaiveAction hX g
-    ((gammaToGammaNaive B N hN).app (op X) α) ?_
-  have h' := congrArg ((gammaToGammaNaive B N hN).app (op X)) h
-  have hcomp := congrArg (fun f : gamma B N ⟶ gammaNaive B N ↦ f.app (op X) α)
-    (gammaAction_hom_comp_gammaToGammaNaive (hN := hN) g)
-  exact hcomp.symm.trans h'
+    ActsFreely (gammaAction B N) :=
+  .of_hom (gammaToGammaNaive B N hN) gammaAction_hom_comp_gammaToGammaNaive
+    actsFreely_gammaNaiveAction
 
 variable (B N) in
 /-- **`[Γ(N)]` is rigid for `N ≥ 3` where `N` is invertible** (Katz–Mazur, 2.7.2). Over a base `B`

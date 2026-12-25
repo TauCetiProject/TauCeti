@@ -574,15 +574,12 @@ theorem naiveLevelEquiv_gammaNaiveAction_inv_app (g : (GL (Fin 2) (ZMod N))ᵐ�
 
 /-- **`GL₂(ℤ/Nℤ)` acts freely on naive full level-`N` structures**, by change of basis. -/
 theorem actsFreely_gammaNaiveAction : ActsFreely (gammaNaiveAction B N) := by
-  refine actsFreely_iff.mpr fun X hX g α h ↦ ?_
-  rw [gammaNaiveAction_apply] at h
-  -- the automorphisms of `(ℤ/Nℤ)²` act freely, so `adj(g)ᵀ = 1`
-  have hρ : adjugateTranspose g.unop = 1 :=
-    (zmodProdMulAutEquiv N).map_eq_one_iff.mp
-      ((MulOpposite.op_eq_one_iff _).mp (actsFreely_iff.mp actsFreely_naiveLevelAction hX _ α h))
-  -- and the adjugate transpose is an involution in size two
-  rw [← MulOpposite.unop_eq_one_iff,
-    ← adjugateTranspose_adjugateTranspose (Fintype.card_fin 2) g.unop, hρ, map_one]
+  -- the adjugate transpose is an involution in size two, hence injective
+  have hadj : Function.Injective (adjugateTranspose (n := Fin 2) (R := ZMod N)) :=
+    Function.LeftInverse.injective (adjugateTranspose_adjugateTranspose (Fintype.card_fin 2))
+  rw [gammaNaiveAction]
+  refine actsFreely_naiveLevelAction.comp fun g g' h ↦ MulOpposite.unop_injective (hadj ?_)
+  simpa using h
 
 variable (B) in
 /-- **The point projection is invariant under `Γ₁`.** A matrix `g = !![a, b; c, d]` of

@@ -47,7 +47,9 @@ and every problem representable by an object of `Ell/B` is rigid (`isRigid_of_re
 An action of a group `H` on `𝒫` is **free** (`ModuliProblem.ActsFreely`) when a `𝒫`-structure on an
 elliptic curve over a nonempty base is fixed only by the identity of `H`. The restriction to
 nonempty bases is necessary: over the empty base a moduli problem such as the full level problem
-`[Γ(N)]` has exactly one structure, which every element fixes.
+`[Γ(N)]` has exactly one structure, which every element fixes. Freeness passes to the restriction
+along an injective homomorphism (`ActsFreely.comp`), and to every problem with an equivariant
+morphism to one on which `H` acts freely (`ActsFreely.of_hom`).
 
 ## Main definitions
 
@@ -399,6 +401,13 @@ free. -/
 theorem ActsFreely.comp {ρ : H →* Aut P} (hρ : ActsFreely ρ) {K : Type*} [Monoid K]
     {f : K →* H} (hf : Function.Injective f) : ActsFreely (ρ.comp f) :=
   fun _ hX k α hk ↦ hf ((hρ hX (f k) α hk).trans (map_one f).symm)
+
+/-- An action on a moduli problem with an equivariant morphism to a problem on which the group acts
+freely is free. -/
+theorem ActsFreely.of_hom {ρ : H →* Aut P} {τ : H →* Aut Q} (φ : P ⟶ Q)
+    (hφ : ∀ h, (ρ h).asIso.hom ≫ φ = φ ≫ (τ h).asIso.hom) (hτ : ActsFreely τ) : ActsFreely ρ :=
+  fun X hX h α hα ↦ hτ hX h (φ.app _ α) (by
+    rw [← NatTrans.comp_app_apply, ← hφ, NatTrans.comp_app_apply, hα])
 
 end ActsFreely
 
