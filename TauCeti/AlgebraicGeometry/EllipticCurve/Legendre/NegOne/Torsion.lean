@@ -35,6 +35,8 @@ order two would be `4 • P` for a point `P` of order eight. Hence the number of
 * `TauCeti.exists_two_nsmul_eq_scaledLegendreRootPoint_neg_one_iff`: when `2` is a nonsquare, the
   only point of order two of `y² = x (x - 1) (x + 1)` that can be twice a point is `(0, 0)`, and
   it is one exactly when `-1` is a square.
+* `TauCeti.CurveX3SubX.two_nsmul_ne_pointOne`: when `2` is a nonsquare, the point `(1, 0)` of
+  `y² = x³ - x` is not twice a point.
 * `TauCeti.four_nsmul_eq_zero_of_eight_nsmul_eq_zero_legendre_neg_one`: when `2` is a nonsquare,
   every point of `y² = x³ - x` killed by `8` is killed by `4`.
 * `TauCeti.addOrderOf_ne_eight_legendre_neg_one`: when `2` is a nonsquare, `y² = x³ - x` has no
@@ -88,6 +90,19 @@ theorem exists_two_nsmul_eq_scaledLegendreRootPoint_neg_one_iff (h2 : ¬IsSquare
       Fin.reduceEq, false_and, iff_false, not_and]
     intro h₁ h₂
     exact h2 (by simpa [show (-1 - 1 : K) / -1 = 2 by ring] using h₂.div h₁)
+
+/-- Over a field in which `2` is not a square, the point `(1, 0)` of `y² = x³ - x` is not twice a
+point. -/
+theorem CurveX3SubX.two_nsmul_ne_pointOne [NeZero (2 : K)] (h2 : ¬IsSquare (2 : K))
+    (P : (CurveX3SubX.curve K).toAffine.Point) : 2 • P ≠ CurveX3SubX.pointOne K := by
+  have h : (CurveX3SubX.curve K).toAffine.Nonsingular 1 0 :=
+    equation_iff_nonsingular.1 ((CurveX3SubX.equation_iff 1 0).2 (by simp))
+  rw [CurveX3SubX.pointOne_eq_some h]
+  revert P h
+  rw [← legendre_neg_one, ← scaledLegendre_one]
+  intro P h hP
+  simpa using (exists_two_nsmul_eq_scaledLegendreRootPoint_neg_one_iff h2 1).1
+    ⟨P, by simpa [scaledLegendreRootPoint_eq_some] using hP⟩
 
 /-- Over a field in which `2` is not a square, no half of `(0, 0)` on `y² = x (x - 1) (x + 1)` is
 itself twice a point. -/
