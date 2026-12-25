@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Quasihereditary.GlobalDimension
-import Mathlib.Data.Fintype.EquivFin
+import TauCeti.Order.LTSeries
 
 /-!
 # Equality in the global dimension bounds
@@ -48,26 +48,6 @@ theorem globalDimension_eq_iff_exists_chains [HasExt.{t} (ModuleCat.{v} R)]
   · rintro ⟨p, q, -, -, -, x, hx⟩
     exact ⟨p.last, q.last, x, hx⟩
 
-private theorem surjective_of_length_succ_eq_card {α : Type*} [PartialOrder α] [Fintype α]
-    (c : LTSeries α) (hc : c.length + 1 = Fintype.card α) : Function.Surjective c :=
-  ((Fintype.bijective_iff_injective_and_card c).mpr
-    ⟨c.strictMono.injective, by simpa only [Fintype.card_fin] using hc⟩).surjective
-
-private theorem isGreatest_last_of_surjective {α : Type*} [PartialOrder α]
-    (c : LTSeries α) (hs : Function.Surjective c) : IsGreatest Set.univ c.last := by
-  refine ⟨Set.mem_univ _, ?_⟩
-  intro i _
-  obtain ⟨k, rfl⟩ := hs i
-  exact c.monotone (Fin.le_last k)
-
-private theorem total_of_surjective {α : Type*} [PartialOrder α]
-    (c : LTSeries α) (hs : Function.Surjective c) : Std.Total (α := α) (· ≤ ·) := by
-  constructor
-  intro i j
-  obtain ⟨k, rfl⟩ := hs i
-  obtain ⟨l, rfl⟩ := hs j
-  exact (le_total k l).imp (fun hkl ↦ c.monotone hkl) (fun hlk ↦ c.monotone hlk)
-
 /-- Attaining the cardinal bound forces a total order. In that case the
 top degree is detected by a self-extension of the simple at the greatest
 label. The converse needs only the indicated nonzero self-extension. -/
@@ -86,10 +66,10 @@ theorem globalDimension_eq_two_mul_natCard_sub_two_iff [HasExt.{t} (ModuleCat.{v
       (h.globalDimension_eq_iff_exists_chains.{t} (d := Fintype.card I - 1)
         (fun s ↦ Nat.le_sub_one_of_lt s.length_lt_card)).mp he
     have := p.length_lt_card
-    have hs := surjective_of_length_succ_eq_card p (by omega)
-    have gp := isGreatest_last_of_surjective p hs
-    have gq := isGreatest_last_of_surjective q (surjective_of_length_succ_eq_card q (by omega))
-    refine ⟨total_of_surjective p hs, p.last, gp, ?_⟩
+    have hs := p.surjective_of_length_succ_eq_card (by omega)
+    have gp := p.isGreatest_last_of_surjective hs
+    have gq := q.isGreatest_last_of_surjective (q.surjective_of_length_succ_eq_card (by omega))
+    refine ⟨p.total_of_surjective hs, p.last, gp, ?_⟩
     have hne : ∃ y : Ext.{t} (D.L p.last) (D.L q.last) (2 * (Fintype.card I - 1)), y ≠ 0 :=
       ⟨x, hx⟩
     rwa [← gp.unique gq] at hne
