@@ -22,7 +22,6 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Contractible
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.WeaklyExact
 import TauCeti.Geometry.Symplectic.Floer.Stationary
 import TauCeti.Geometry.Symplectic.Floer.Tameness
-import TauCeti.Topology.Instances.Real.Periodic
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
