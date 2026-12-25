@@ -160,19 +160,19 @@ end ClassSize
 
 section Burnside
 
-/-- A group whose order divides a product of two prime powers is finite, as `Nat.card` is zero on
-an infinite group. -/
-private theorem finite_of_card_dvd_prime_pow_mul_prime_pow {G : Type*} {p q : ℕ} (hp : p.Prime)
-    (hq : q.Prime) {a b : ℕ} (hdvd : Nat.card G ∣ p ^ a * q ^ b) : Finite G :=
+/-- A group whose order divides a product of powers of nonzero numbers is finite, as `Nat.card` is
+zero on an infinite group. -/
+private theorem finite_of_card_dvd_prime_pow_mul_prime_pow {G : Type*} {p q : ℕ} (hp : p ≠ 0)
+    (hq : q ≠ 0) {a b : ℕ} (hdvd : Nat.card G ∣ p ^ a * q ^ b) : Finite G :=
   Nat.finite_of_card_ne_zero <| ne_zero_of_dvd_ne_zero
-    (mul_ne_zero (pow_ne_zero a hp.ne_zero) (pow_ne_zero b hq.ne_zero)) hdvd
+    (mul_ne_zero (pow_ne_zero a hp) (pow_ne_zero b hq)) hdvd
 
 /-- The simple case of Burnside's `pᵃqᵇ` theorem: a finite simple group whose order divides
 `pᵃqᵇ`, for primes `p` and `q`, is solvable. -/
 private theorem isSolvable_of_isSimpleGroup {G : Type u} [Group G] [IsSimpleGroup G]
     {p q : ℕ} (hp : p.Prime) (hq : q.Prime) {a b : ℕ} (hdvd : Nat.card G ∣ p ^ a * q ^ b) :
     Group.IsSolvable G := by
-  have := finite_of_card_dvd_prime_pow_mul_prime_pow hp hq hdvd
+  have := finite_of_card_dvd_prime_pow_mul_prime_pow hp.ne_zero hq.ne_zero hdvd
   have : Fact p.Prime := ⟨hp⟩
   have : Fact q.Prime := ⟨hq⟩
   by_cases hqdvd : q ∣ Nat.card G
@@ -204,7 +204,7 @@ private theorem isSolvable_aux {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (a b : 
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     rintro G _ rfl hdvd
-    have := finite_of_card_dvd_prime_pow_mul_prime_pow hp hq hdvd
+    have := finite_of_card_dvd_prime_pow_mul_prime_pow hp.ne_zero hq.ne_zero hdvd
     rcases subsingleton_or_nontrivial G with hsub | hnt
     · exact inferInstance
     by_cases hN : IsSimpleGroup G
