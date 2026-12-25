@@ -9,6 +9,8 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.GroupScheme
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.GeometricallyReduced
+public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Smooth
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.Smooth.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
@@ -45,8 +47,9 @@ the reduced identity component of the stabilizer of a projective curve.
   finite-type Hopf algebra with connected spectrum has geometrically integral Hopf spectrum.
 * `TauCeti.FiniteTypeCommHopfAlgCat.geometricallyIrreducible_identityComponentSpec`: the identity
   component of a finite-type affine group over any field is geometrically irreducible.
-* `TauCeti.FiniteTypeCommHopfAlgCat.geometricallyIntegral_identityComponentSpec`: the identity
-  component of a smooth finite-type affine group over any field is geometrically integral.
+* `TauCeti.FiniteTypeCommHopfAlgCat.smooth_identityComponentSpec`: the identity component of a
+  smooth finite-type affine group over any field is smooth, hence geometrically integral by
+  `TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral`.
 * `TauCeti.FiniteTypeCommHopfAlgCat.geometricallyIntegral_identityComponentSpec_of_perfectField`:
   over a perfect field, the identity component of a reduced finite-type affine group is
   geometrically integral.
@@ -128,16 +131,17 @@ instance geometricallyIrreducible_identityComponentSpec {k : Type u} [Field k]
   exact (geometricallyConnectedCommHopfAlg_iff_geometricallyIrreducible_hopfSpec k
     (identityComponent H).obj).mp (geometricallyConnected_identityComponent H)
 
-/-- **The identity component of a smooth affine group of finite type over a field is
-geometrically integral.** -/
-instance geometricallyIntegral_identityComponentSpec {k : Type u} [Field k]
+/-- **The identity component of a smooth affine group of finite type over a field is smooth.**
+Together with `geometricallyConnected_identityComponentSpec`, the instance
+`TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral` then makes the identity component of a
+smooth affine group geometrically integral. -/
+instance smooth_identityComponentSpec {k : Type u} [Field k]
     (H : FiniteTypeCommHopfAlgCat.{u, u} k) [Algebra.Smooth k H] :
-    GeometricallyIntegral (identityComponentSpec H).X.hom := by
+    Smooth (identityComponentSpec H).X.hom := by
   rw [identityComponentSpec_eq_hopfSpec]
-  exact (geometricallyIntegral_hopfSpec_iff k (identityComponent H).obj).mpr
-    ⟨geometricallyConnected_identityComponent H,
-      geometricallyReducedCommHopfAlgProperty_of_smooth k (identityComponent H).obj
-        ((smoothCommHopfAlgProperty_iff _).mpr inferInstance)⟩
+  exact (smoothAffineGroupSchemeProperty_iff _ _).mp
+    ((algebraSmooth_iff_smooth_hopfSpec k (identityComponent H).obj).mp
+      ((smoothCommHopfAlgProperty_iff _).mpr inferInstance))
 
 /-- **The identity component of a reduced affine group of finite type over a perfect field is
 geometrically integral**, since such a group is smooth. Applied to the reduction of an arbitrary
@@ -147,7 +151,7 @@ instance geometricallyIntegral_identityComponentSpec_of_perfectField {k : Type u
     GeometricallyIntegral (identityComponentSpec H).X.hom :=
   have : Algebra.Smooth k H := (smoothCommHopfAlgProperty_iff _).mp
     (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k H.obj)
-  geometricallyIntegral_identityComponentSpec H
+  inferInstance
 
 end FiniteTypeCommHopfAlgCat
 
