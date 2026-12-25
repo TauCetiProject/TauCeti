@@ -54,8 +54,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`, over any coeffi
 * `nonempty_homotopy_dgMorseComplexTwistedUmkehrHom_comp_of_augment_eq`,
   `homologyMap_dgMorseComplexTwistedUmkehrHom_comp_of_augment_eq`: `(ψ ∘ φ)_! = φ_! ∘ ψ_!` for the
   twisted Umkehr maps, up to chain homotopy and in homology.
-* `homologyMap_dgMorseComplexTwistedUmkehrHom_comp_of_augmentationSign`: the same in homology, for
-  continuation chain systems signed at the minima.
+* `nonempty_homotopy_dgMorseComplexTwistedUmkehrHom_comp_of_augmentationSign`,
+  `homologyMap_dgMorseComplexTwistedUmkehrHom_comp_of_augmentationSign`: the same, up to chain
+  homotopy and in homology, for continuation chain systems signed at the minima.
 
 ## References
 
@@ -485,6 +486,73 @@ theorem homologyMap_dgMorseComplexTwistedUmkehrHom_comp_of_augment_eq
     Γ₁ Γ₂ hε₀ hε₁ hε₂ hN hN' hN'' hnorm hnorm' hnorm'' 𝓕).some.homologyMap_eq k
 
 include K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ in
+/-- **The twisted Umkehr map along a composite is homotopic to the composite of the twisted Umkehr
+maps, for continuation chain systems signed at the minima, over any ring.** Let the DG Morse
+complexes of `f₀`, `f₁` and `f₂` with coefficients in the loop chains be Brown models, through cell
+chain systems whose chains at the critical points of index `0` have the augmentation signs of the
+orientations `𝔬₀`, `𝔬₁` and `𝔬₂` of the unstable manifolds as augmentations. Let the `0`-chains of
+the continuation chain systems along the Morse–Smale maps `φ`, `ψ` and `ψ ∘ φ` from the critical
+points of index `0` give every configuration the product of the augmentation signs of its ends. Then
+the conclusion of `nonempty_homotopy_dgMorseComplexTwistedUmkehrHom_comp_of_augment_eq` holds: up to
+chain homotopy, `(ψ ∘ φ)_! = φ_! ∘ ψ_!` for the twisted Umkehr maps. None of the manifolds is
+assumed orientable. -/
+theorem nonempty_homotopy_dgMorseComplexTwistedUmkehrHom_comp_of_augmentationSign
+    (𝔬₀ : MorseOrientation f₀ X₀) (𝔬₁ : MorseOrientation f₁ X₁) (𝔬₂ : MorseOrientation f₂ X₂)
+    (hφ : IsMorseSmaleMap hX₀ hX₁ φ) (hψ : IsMorseSmaleMap hX₁ hX₂ ψ)
+    (hψφ : IsMorseSmaleMap hX₀ hX₂ (ψ.comp φ))
+    (hT : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      ∀ (y : criticalPoints 𝓘(ℝ, E') f₁) (v : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y),
+        NormalizedCubicalChain.zeroEquiv _ R (T.chain x y 0) v =
+          (𝔬₀.augmentationSign x * 𝔬₁.augmentationSign y : ℤ))
+    (hT' : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
+      ∀ (y : criticalPoints 𝓘(ℝ, E'') f₂) (v : hX₁.morseContinuationSpace ψ hX₂ hf₂ c₁ c₂ x y),
+        NormalizedCubicalChain.zeroEquiv _ R (T'.chain x y 0) v =
+          (𝔬₁.augmentationSign x * 𝔬₂.augmentationSign y : ℤ))
+    (hT'' : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      ∀ (y : criticalPoints 𝓘(ℝ, E'') f₂)
+        (v : hX₀.morseContinuationSpace (ψ.comp φ) hX₂ hf₂ c₀ c₂ x y),
+        NormalizedCubicalChain.zeroEquiv _ R (T''.chain x y 0) v =
+          (𝔬₀.augmentationSign x * 𝔬₂.augmentationSign y : ℤ))
+    (hΓ₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) = (𝔬₀.augmentationSign x : R))
+    (hΓ₁ : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₁.chain x 0) = (𝔬₁.augmentationSign x : R))
+    (hΓ₂ : ∀ x : criticalPoints 𝓘(ℝ, E'') f₂, manifoldMorseIndex 𝓘(ℝ, E'') f₂ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₂.chain x 0) = (𝔬₂.augmentationSign x : R))
+    (𝓕 : DGLocalSystem Y₂ z₀ R) :
+    Nonempty (Homotopy
+      (hX₀.dgMorseComplexTwistedUmkehrHom (ψ.comp φ) hX₂ h₀ h₂ hf₀ hf₂ hc₀ hc₂ hdense₀ hdense₂ hθ₀
+          hθψφ hθ₂ (g'.comp g) (by rw [ContinuousMap.comp_apply, hg, hg']) H'' Tm₀ T''
+          (RankOneLocalSystem.mul_eq_pullback_comp g' g hg' hg hN hN' hN'') 𝓕 ≫
+        (((hX₀.neg hf₀).dgMorseComplexFunctor hf₀.neg
+          (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₀
+            (Set.equivOfEq criticalPoints_neg x) y :
+            Ioo ((-f₀) y) ((-f₀) x) ⊆ closure (range (-c₀))))
+          (fun x ↦ (hθ₀ (Set.equivOfEq criticalPoints_neg x) : θ₀ x = x₀))
+          (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
+          (hX₀.negMorseRankOneTwist hf₀ hdense₀ hθ₀ hc₀ L₀ S₀)).map
+            ((RankOneLocalSystem.pullbackCompTensorIso g' g hg' hg hN'').hom.app 𝓕))⟦
+              (Module.finrank ℝ E'' : ℤ) - Module.finrank ℝ E⟧' ≫
+        (shiftFunctorAdd' (CochainComplex (ModuleCat R) ℤ)
+          ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E)
+          ((Module.finrank ℝ E'' : ℤ) - Module.finrank ℝ E')
+          ((Module.finrank ℝ E'' : ℤ) - Module.finrank ℝ E) (by abel)).hom.app _)
+      (hX₁.dgMorseComplexTwistedUmkehrHom ψ hX₂ h₁ h₂ hf₁ hf₂ hc₁ hc₂ hdense₁ hdense₂ hθ hθψ hθ₂ g'
+          hg' H' Tm₁ T' hN' 𝓕 ≫
+        (hX₀.dgMorseComplexTwistedUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g
+          hg H Tm₀ T hN (N'.tensor.obj ((DGLocalSystem.pullback R g' hg').obj 𝓕)))⟦
+            (Module.finrank ℝ E'' : ℤ) - Module.finrank ℝ E'⟧')) :=
+  nonempty_homotopy_dgMorseComplexTwistedUmkehrHom_comp_of_augment_eq h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀
+    hc₁ hc₂ hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H H' H'' Tm₀ Tm₁ T T' T'' K
+    Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ hN hN' hN''
+    (fun _ hx ↦ hφ.augment_chain_eq_sum_augment_mul_of_augmentationSign h₀ h₁ hf₀ T 𝔬₀ 𝔬₁ hT Γ₀ Γ₁
+      hΓ₀ hΓ₁ hx)
+    (fun _ hx ↦ hψ.augment_chain_eq_sum_augment_mul_of_augmentationSign h₁ h₂ hf₁ T' 𝔬₁ 𝔬₂ hT' Γ₁ Γ₂
+      hΓ₁ hΓ₂ hx)
+    (fun _ hx ↦ hψφ.augment_chain_eq_sum_augment_mul_of_augmentationSign h₀ h₂ hf₀ T'' 𝔬₀ 𝔬₂ hT''
+      Γ₀ Γ₂ hΓ₀ hΓ₂ hx) 𝓕
+
+include K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ in
 /-- **The composition law of twisted Umkehr maps, for continuation chain systems signed at the
 minima, over any ring.** Let the DG Morse complexes of `f₀`, `f₁` and `f₂` with coefficients in the
 loop chains be Brown models, through cell chain systems whose chains at the critical points of index
@@ -543,15 +611,10 @@ theorem homologyMap_dgMorseComplexTwistedUmkehrHom_comp_of_augmentationSign
       (hX₀.dgMorseComplexTwistedUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g
         hg H Tm₀ T hN (N'.tensor.obj ((DGLocalSystem.pullback R g' hg').obj 𝓕)))⟦
           (Module.finrank ℝ E'' : ℤ) - Module.finrank ℝ E'⟧') k :=
-  homologyMap_dgMorseComplexTwistedUmkehrHom_comp_of_augment_eq h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁
-    hc₂ hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H H' H'' Tm₀ Tm₁ T T' T'' K Γ₀
-    Γ₁ Γ₂ hε₀ hε₁ hε₂ hN hN' hN''
-    (fun _ hx ↦ hφ.augment_chain_eq_sum_augment_mul_of_augmentationSign h₀ h₁ hf₀ T 𝔬₀ 𝔬₁ hT Γ₀ Γ₁
-      hΓ₀ hΓ₁ hx)
-    (fun _ hx ↦ hψ.augment_chain_eq_sum_augment_mul_of_augmentationSign h₁ h₂ hf₁ T' 𝔬₁ 𝔬₂ hT' Γ₁ Γ₂
-      hΓ₁ hΓ₂ hx)
-    (fun _ hx ↦ hψφ.augment_chain_eq_sum_augment_mul_of_augmentationSign h₀ h₂ hf₀ T'' 𝔬₀ 𝔬₂ hT''
-      Γ₀ Γ₂ hΓ₀ hΓ₂ hx) 𝓕 k
+  (nonempty_homotopy_dgMorseComplexTwistedUmkehrHom_comp_of_augmentationSign h₀ h₁ h₂ hf₀ hf₁ hf₂
+    hc₀ hc₁ hc₂ hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H H' H'' Tm₀ Tm₁ T T'
+    T'' K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ hN hN' hN'' 𝔬₀ 𝔬₁ 𝔬₂ hφ hψ hψφ hT hT' hT'' hΓ₀ hΓ₁ hΓ₂
+    𝓕).some.homologyMap_eq k
 
 end IsMorseSmale
 

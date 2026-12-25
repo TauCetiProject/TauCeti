@@ -58,16 +58,6 @@ namespace TauCeti
 
 section Category
 
-/-- A conjugate by an isomorphism, followed by a shifted morphism, in any category with a shift. -/
-private theorem inv_comp_shiftFunctorZero'_comp_shift_eq {C A : Type*} [Category C] [AddGroup A]
-    [HasShift C A] {a : A} (h : a = 0) {X Y P Q Z : C} (i : Y ≅ X) (p : Y ⟶ P) (q : P ⟶ Q)
-    (j : Q ⟶ Z) (k : X ⟶ Z) (w : p ≫ q ≫ j = i.hom ≫ k) :
-    i.inv ≫ (p ≫ (shiftFunctorZero' C a h).inv.app P) ≫ (q ≫ j)⟦a⟧' =
-      k ≫ (shiftFunctorZero' C a h).inv.app Z := by
-  have := (shiftFunctorZero' C a h).inv.naturality (q ≫ j)
-  dsimp at this
-  rw [Category.assoc, ← this, Iso.inv_comp_eq, ← reassoc_of% w, Category.assoc]
-
 /-- A triangle of coefficients under a functor, followed by a commutative square. -/
 private theorem map_comp_map_comp_eq {C D : Type*} [Category C] [Category D] (F : D ⥤ C)
     {P Q W : D} {Z Z' : C} {p : P ⟶ Q} {q : Q ⟶ W} {r : P ⟶ W} (j : F.obj W ⟶ Z)
@@ -142,16 +132,15 @@ theorem homologyMap_dgMorseComplexTwistedUmkehrHom_id_of_homologyMap_eq
             ((Module.finrank ℝ E : ℤ) - Module.finrank ℝ E) (sub_self _)).inv.app _) n := by
   rw [dgMorseComplexTwistedUmkehrHom_def (hθφ := hθ)]
   -- The middle objects of the composites agree only up to unfolding the coefficient functors, so
-  -- the squares are pasted by lemmas applied as terms.
-  refine (homologyMap_comp _ _ n).trans ((congrArg _ ((homologyMap_comp _ _ n).trans
-    ((eq_whisker hU _).trans (homologyMap_comp _ _ n).symm))).trans
-      ((homologyMap_comp _ _ n).symm.trans (congrArg (homologyMap · n) ?_)))
-  refine inv_comp_shiftFunctorZero'_comp_shift_eq _ _ _ _ _ _ ?_
-  exact map_comp_map_comp_eq _ _
-    (RankOneLocalSystem.pullbackId_inv_app_comp_tensorPullbackMulIso_hom_app hN 𝓕)
-    ((hX.neg hf).dgMorseComplexTensorIso_hom_naturality hf.neg _ _ _
-      (hX.negMorseTwistingChainSystem hf hc S) L
-        ((RankOneLocalSystem.pullbackIdTensorIso hN).inv.app 𝓕))
+  -- the square of coefficients is pasted by a lemma applied as a term.
+  exact CochainComplex.homologyMap_conj_eq_of_shiftFunctorZero' _
+    ((Functor.mapIso _ ((RankOneLocalSystem.tensorPullbackMulIso _ _
+      (RankOneLocalSystem.mul_eq_pullback_id hN L)).app 𝓕)) ≪≫ _) (sub_self _) _ _ _
+    (map_comp_map_comp_eq _ _
+      (RankOneLocalSystem.pullbackId_inv_app_comp_tensorPullbackMulIso_hom_app hN 𝓕)
+      ((hX.neg hf).dgMorseComplexTensorIso_hom_naturality hf.neg _ _ _
+        (hX.negMorseTwistingChainSystem hf hc S) L
+          ((RankOneLocalSystem.pullbackIdTensorIso hN).inv.app 𝓕))).symm n hU
 
 end Transfer
 
