@@ -43,6 +43,9 @@ two computations below are the two halves of that dichotomy:
 antiderivative for such an `s`, while `TauCeti.lintegral_ofReal_rpow_Ioi` records that
 `∫⁻ t in (0, ∞), t ^ s` diverges — the latter for *every* exponent `s`, since a power that is
 integrable at the origin is not integrable at infinity and conversely.
+For a function `f` with an upper bound `C t ^ p` on `(0, a]` or on `(c, ∞)`,
+`TauCeti.setLIntegral_Ioc_ofReal_rpow_mul_le` and `TauCeti.setLIntegral_Ioi_ofReal_rpow_mul_le`
+bound the integral of `t ^ s f t` over `(0, a]` and over `(c, ∞)`.
 
 `TauCeti.lintegral_indicator_ofReal_rpow_Ioi` packages the two together as the single formula the
 real interpolation method uses: the integral over `(0, ∞)` of `t ^ s` cut off at the height where
@@ -232,6 +235,45 @@ theorem lintegral_ofReal_rpow_Ioi_of_lt (hs : s < -1) {c : ℝ} (hc : 0 < c) :
     exact Real.rpow_nonneg (hc.trans ht).le s
   rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_Ioi_rpow_of_lt hs hc) hnn,
     integral_Ioi_rpow_of_lt hs hc]
+
+/-- If `f t ≤ C t ^ p` on `(0, a]`, then `t ^ s f t` has lower integral at most
+`C a ^ (s + p + 1) / (s + p + 1)` over `(0, a]`, for `-1 < s + p`. The function `f` need be neither
+measurable nor nonnegative: `ENNReal.ofReal` replaces negative values by `0`. -/
+theorem setLIntegral_Ioc_ofReal_rpow_mul_le {p C a : ℝ} {f : ℝ → ℝ} (hsp : -1 < s + p)
+    (h : ∀ t ∈ Ioc 0 a, f t ≤ C * t ^ p) :
+    ∫⁻ t in Ioc 0 a, ENNReal.ofReal (t ^ s * f t) ≤
+      ENNReal.ofReal (C * (a ^ (s + p + 1) / (s + p + 1))) := by
+  rcases lt_or_ge a 0 with ha | ha
+  · simp [Ioc_eq_empty_of_le ha.le]
+  calc
+    _ ≤ ∫⁻ t in Ioc 0 a, ENNReal.ofReal C * ENNReal.ofReal (t ^ (s + p)) := by
+      refine setLIntegral_mono' measurableSet_Ioc fun t ht ↦ ?_
+      rw [← ENNReal.ofReal_mul' (Real.rpow_nonneg ht.1.le _), Real.rpow_add ht.1, mul_left_comm]
+      exact ENNReal.ofReal_le_ofReal
+        (mul_le_mul_of_nonneg_left (h t ht) (Real.rpow_nonneg ht.1.le _))
+    _ = _ := by
+      rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, setLIntegral_congr Ioo_ae_eq_Ioc.symm,
+        lintegral_ofReal_rpow_Ioo hsp ha, ← ENNReal.ofReal_mul'
+          (div_nonneg (Real.rpow_nonneg ha _) (by linarith))]
+
+/-- If `f t ≤ C t ^ p` on `(c, ∞)`, `c > 0`, then `t ^ s f t` has lower integral at most
+`-C c ^ (s + p + 1) / (s + p + 1)` over `(c, ∞)`, for `s + p < -1`. The function `f` need be neither
+measurable nor nonnegative. -/
+theorem setLIntegral_Ioi_ofReal_rpow_mul_le {p C c : ℝ} {f : ℝ → ℝ} (hsp : s + p < -1)
+    (hc : 0 < c) (h : ∀ t ∈ Ioi c, f t ≤ C * t ^ p) :
+    ∫⁻ t in Ioi c, ENNReal.ofReal (t ^ s * f t) ≤
+      ENNReal.ofReal (C * (-c ^ (s + p + 1) / (s + p + 1))) := by
+  calc
+    _ ≤ ∫⁻ t in Ioi c, ENNReal.ofReal C * ENNReal.ofReal (t ^ (s + p)) := by
+      refine setLIntegral_mono' measurableSet_Ioi fun t ht ↦ ?_
+      have ht0 : 0 < t := hc.trans ht
+      rw [← ENNReal.ofReal_mul' (Real.rpow_nonneg ht0.le _), Real.rpow_add ht0, mul_left_comm]
+      exact ENNReal.ofReal_le_ofReal
+        (mul_le_mul_of_nonneg_left (h t ht) (Real.rpow_nonneg ht0.le _))
+    _ = _ := by
+      rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_ofReal_rpow_Ioi_of_lt hsp hc,
+        ← ENNReal.ofReal_mul' (div_nonneg_of_nonpos
+          (neg_nonpos.2 (Real.rpow_nonneg hc.le _)) (by linarith))]
 
 /-- The `L^r` norm, for `0 < r`, of the power `t ^ a` on `(0, ∞)` restricted to a measurable set
 `S` is `(∫_{S ∩ (0, ∞)} t ^ (a r) dt) ^ (1 / r)`. -/
