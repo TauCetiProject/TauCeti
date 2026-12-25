@@ -66,8 +66,8 @@ variable {α β : Type*} [LinearOrder α] [TopologicalSpace α] [OrderClosedTopo
   [TopologicalSpace β] {a b : α} {f : α → β}
 
 /-- In a linear order with a topology in which the order relation is closed, a function continuous
-on a closed interval `[a, b]` agrees there with a continuous function: compose it with a retraction
-of the whole space onto `[a, b]` (when the interval is empty, take a constant). -/
+on a closed interval `[a, b]` agrees there with a function continuous on the whole space. The
+interval may be empty. -/
 theorem ContinuousOn.exists_continuous_eqOn_Icc (hf : ContinuousOn f (Icc a b)) :
     ∃ g : α → β, Continuous g ∧ EqOn g f (Icc a b) := by
   by_cases hab : a ≤ b
@@ -76,9 +76,8 @@ theorem ContinuousOn.exists_continuous_eqOn_Icc (hf : ContinuousOn f (Icc a b)) 
   · exact ⟨fun _ ↦ f a, continuous_const, by simp [Icc_eq_empty hab]⟩
 
 /-- A function on a product continuous on `univ ×ˢ [a, b]`, where `[a, b]` is an interval in a
-linear order with a topology in which the order relation is closed, agrees there with a continuous
-function, obtained by composing the second coordinate with a retraction onto `[a, b]` (when the
-interval is empty, a constant). -/
+linear order with a topology in which the order relation is closed, agrees there with a function
+continuous on the whole product. The interval may be empty. -/
 theorem ContinuousOn.exists_continuous_eqOn_univ_prod_Icc {γ : Type*} [TopologicalSpace γ]
     {f : γ × α → β} (hf : ContinuousOn f (univ ×ˢ Icc a b)) :
     ∃ g : γ × α → β, Continuous g ∧ EqOn g f (univ ×ˢ Icc a b) := by
