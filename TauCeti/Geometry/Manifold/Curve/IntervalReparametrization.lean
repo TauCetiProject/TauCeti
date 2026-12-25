@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.Deriv.LipschitzReparametrization
 public import TauCeti.Geometry.Manifold.PiecewisePath.Reparametrization
 import TauCeti.Geometry.Manifold.Curve.OrientedReparametrization
-import TauCeti.Geometry.Manifold.LipschitzCurve
+import TauCeti.Geometry.Manifold.Lipschitz.Curve
 
 /-!
 # Piecewise `C¹` changes of parameter of arbitrary intervals
