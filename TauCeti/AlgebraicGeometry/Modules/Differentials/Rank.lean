@@ -33,7 +33,7 @@ When `X` is smooth of relative dimension one over `Spec R`, as a smooth curve ov
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_relativeDifferentials_apply`: the
   finite locally free sheaf `FiniteLocallyFreeSheaf.relativeDifferentials R X` has rank `n`
   everywhere when `X` is smooth of relative dimension `n`;
-* `AlgebraicGeometry.Scheme.Hom.rank_relativeDifferentials_apply`: the same rank for
+* `AlgebraicGeometry.Scheme.Hom.rank_relativeDifferentialsBundle_apply`: the same rank for
   `f.relativeDifferentialsBundle`, the sheaf `Ω_{X/S}`, when `f : X ⟶ S` is smooth of relative
   dimension `n` over an arbitrary base `S`, and
   `AlgebraicGeometry.Scheme.Hom.isVectorBundleOfRank_relativeDifferentials`: `Ω_{X/S}` is then a
@@ -96,8 +96,8 @@ variable {X}
 
 /-- For a morphism `f : X ⟶ S` smooth of relative dimension `n`, over an arbitrary base `S`, the
 finite locally free sheaf `f.relativeDifferentialsBundle` has rank `n` at every point of `X`. -/
-theorem _root_.AlgebraicGeometry.Scheme.Hom.rank_relativeDifferentials_apply {X S : Scheme.{u}}
-    (f : X ⟶ S) (n : ℕ) [SmoothOfRelativeDimension n f] (x : X) :
+theorem _root_.AlgebraicGeometry.Scheme.Hom.rank_relativeDifferentialsBundle_apply
+    {X S : Scheme.{u}} (f : X ⟶ S) (n : ℕ) [SmoothOfRelativeDimension n f] (x : X) :
     haveI := SmoothOfRelativeDimension.smooth n f
     f.relativeDifferentialsBundle.rank x = n := by
   have := SmoothOfRelativeDimension.smooth n f
@@ -125,7 +125,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.isVectorBundleOfRank_relativeDiffere
   have := SmoothOfRelativeDimension.smooth n f
   rw [← f.relativeDifferentialsBundle_obj]
   exact Scheme.Modules.isVectorBundleOfRank_iff.mpr ⟨f.relativeDifferentialsBundle.property,
-    (FiniteLocallyFreeSheaf.isConstantRank_iff _ n).mpr (f.rank_relativeDifferentials_apply n)⟩
+    (FiniteLocallyFreeSheaf.isConstantRank_iff _ n).mpr
+      (f.rank_relativeDifferentialsBundle_apply n)⟩
 
 /-- On a scheme smooth of relative dimension `n` over `Spec R`, the sheaf of relative
 differentials has rank `n` at every point. -/
@@ -138,7 +139,7 @@ theorem FiniteLocallyFreeSheaf.rank_relativeDifferentials_apply (n : ℕ)
     (eqToIso (FiniteLocallyFreeSheaf.relativeDifferentials_obj R X) ≪≫
       (X.relativeDifferentialsOverSpecIso R).symm ≪≫
       eqToIso (X ↘ Spec (.of R)).relativeDifferentialsBundle_obj.symm))).trans
-    ((X ↘ Spec (.of R)).rank_relativeDifferentials_apply n x)
+    ((X ↘ Spec (.of R)).rank_relativeDifferentialsBundle_apply n x)
 
 /-- On a scheme smooth of relative dimension one over `Spec R`, the sheaf of relative
 differentials is invertible. -/

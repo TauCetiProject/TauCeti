@@ -19,9 +19,9 @@ The affine-base version follows by `Scheme.relativeDifferentialsOverSpecIso`.
 
 This produces the cotangent bundle of a smooth scheme without any Noetherian or field
 hypothesis, packaged as the finite locally free sheaves `Scheme.Hom.relativeDifferentialsBundle`,
-for a smooth morphism, and `FiniteLocallyFreeSheaf.relativeDifferentials`, over `Spec R`. For a
-smooth curve, identifying its rank as one is the further step needed to regard the differential
-sheaf as the canonical line bundle.
+for a smooth morphism, and `FiniteLocallyFreeSheaf.relativeDifferentials`, over `Spec R`. Their
+rank, and their invertibility in relative dimension one, are in
+`TauCeti.AlgebraicGeometry.Modules.Differentials.Rank`.
 
 ## References
 

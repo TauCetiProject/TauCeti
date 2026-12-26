@@ -64,12 +64,16 @@ theorem isInvertible_invariantDifferentials [SmoothOfRelativeDimension 1 G.hom] 
   rw [← Modules.isVectorBundleOfRank_one]
   exact isVectorBundleOfRank_invariantDifferentials G 1
 
--- An abbreviation, so that morphisms of invariant differentials are morphisms of the underlying
--- modules of this sheaf.
 /-- The module of invariant differentials `ω_{G/S}` of a smooth group scheme, as a finite locally
 free sheaf on `S`. -/
-abbrev invariantDifferentialsBundle [Smooth G.hom] : FiniteLocallyFreeSheaf S :=
+def invariantDifferentialsBundle [Smooth G.hom] : FiniteLocallyFreeSheaf S :=
   ⟨invariantDifferentials G, isFiniteLocallyFree_invariantDifferentials G⟩
+
+/-- The underlying sheaf of `invariantDifferentialsBundle G` is `ω_{G/S}`. -/
+@[simp]
+lemma invariantDifferentialsBundle_obj [Smooth G.hom] :
+    (invariantDifferentialsBundle G).obj = invariantDifferentials G :=
+  (rfl)
 
 /-- **The rank of the invariant differentials** of a group scheme which is smooth of relative
 dimension `n` is `n` at every point of the base. -/
