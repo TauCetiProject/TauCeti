@@ -127,7 +127,8 @@ end Measurability
 variable [MeasurableSpace Ω] {P : Measure Ω} {N : Ω → Measure (ℝ × E)}
   {ν : Measure E} {r : ℝ≥0} {g : ℝ × E → F}
 
-/-- Reflecting time about `t` preserves the product of Lebesgue measure and any mark measure. -/
+/-- The map `(s, m) ↦ (t - s, m)`, time reversal followed by translation by `t`, preserves the
+product of Lebesgue measure and any mark measure. -/
 theorem measurePreserving_sub_left_mark (ν : Measure E) (t : ℝ) :
     MeasurePreserving (fun p : ℝ × E ↦ (t - p.1, p.2)) (volume.prod ν) (volume.prod ν) :=
   (volume.measurePreserving_sub_left t).prodMap_of_sfinite_imp (.id ν) id
