@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Cyclotomic.PadicTower.Norm
 import Mathlib.RingTheory.Norm.Transitivity
-import TauCeti.Topology.Algebra.Algebra.Norm
+import TauCeti.Topology.Algebra.Algebra.Norm.Basic
 
 /-!
 # Relative norms between consecutive integer rings of the local cyclotomic tower
