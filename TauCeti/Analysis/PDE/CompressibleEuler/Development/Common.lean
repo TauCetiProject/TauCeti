@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.CompressibleEuler.Development.Maximal
 public import TauCeti.Analysis.PDE.CompressibleEuler.Development.Restriction
 public import TauCeti.Analysis.PDE.CompressibleEuler.Development.Uniqueness
+import TauCeti.Algebra.Group.Subgroup.Pointwise.Set
 import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.CausalPast
 import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Uniqueness
 
@@ -86,7 +87,9 @@ private theorem isDevelopment_common (h₁ : e.IsDevelopment t₀ Λ S Ubar D₁
       (q := q - (0, l)) (b := (0, l)) (fun r hr ↦ by
         have := h₁.apply_add l hl r hr
         simp only [acousticalCone_apply, Prod.add_def, add_zero, this])
-      (Set.ext_iff.1 (preimage_add_period_eq h₁.add_mem hl))).1
+      (Set.ext_iff.1 (AddSubgroup.preimage_add_right_eq (H := (⊥ : AddSubgroup ℝ).prod Λ)
+        (by rintro ⟨_, k⟩ ⟨rfl, hk⟩ r hr; simpa [Prod.add_def] using h₁.add_mem k hk r hr)
+        ⟨zero_mem _, hl⟩))).1
       (by simpa [Prod.add_def] using hq)
     simpa using h₂.add_mem l hl _ (hp.2 hq')
   · ext ⟨t, x⟩

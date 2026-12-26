@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Development.Basic
+import TauCeti.Algebra.Group.Subgroup.Pointwise.Set
 import TauCeti.Analysis.PDE.CompressibleEuler.CausalPast
 import TauCeti.Analysis.PDE.CompressibleEuler.Development.Uniqueness
 import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Monotone
@@ -88,9 +89,12 @@ private theorem add_period_mem_futureDomainOfDependence (hO : IsHalfSpaceDomain 
   have hadd (r : ℝ × EuclideanSpace ℝ (Fin n)) : r + (0, l) = (r.1, r.2 + l) := by
     simp [Prod.add_def]
   have hbot := isDevelopment_bot hO hU hS hSO hdata
-  have hOl := preimage_add_period_eq hOΛ hl
-  have hSl := preimage_add_period_eq (A := {t₀} ×ˢ S)
-    (fun l hl q hq ↦ ⟨hq.1, hSΛ l hl q.2 hq.2⟩) hl
+  have hpreimage {A : Set (ℝ × EuclideanSpace ℝ (Fin n))}
+      (hA : ∀ k ∈ Λ, ∀ r ∈ A, (r.1, r.2 + k) ∈ A) : (· + ((0 : ℝ), l)) ⁻¹' A = A :=
+    AddSubgroup.preimage_add_right_eq (H := (⊥ : AddSubgroup ℝ).prod Λ)
+      (by rintro ⟨_, k⟩ ⟨rfl, hk⟩ r hr; simpa [Prod.add_def] using hA k hk r hr) ⟨zero_mem _, hl⟩
+  have hOl := hpreimage hOΛ
+  have hSl := hpreimage (A := {t₀} ×ˢ S) fun k hk r hr ↦ ⟨hr.1, hSΛ k hk r.2 hr.2⟩
   have hUl : e.IsSolution O fun q ↦ U (q + (0, l)) := by
     simpa [hOl] using hU.comp_smul_add one_ne_zero ((0 : ℝ), l)
   have hdatal (x) (hx : x ∈ S) : U ((t₀, x) + (0, l)) = Ubar x := by

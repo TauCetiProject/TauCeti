@@ -35,8 +35,6 @@ Developments of the same data are ordered by extension: `(D₁, U₁) ≤ (D₂,
   development are initial data in the above sense.
 * `TauCeti.CompressibleEuler.EquationOfState.isDevelopment_empty_iff`: the only development of data
   on the empty set is the empty one; `IsDevelopment.eq_empty_iff`: only these data have it.
-* `TauCeti.CompressibleEuler.EquationOfState.preimage_add_period_eq`: sets invariant under `Λ` are
-  their own preimages under the translations by elements of `Λ`.
 * `TauCeti.CompressibleEuler.EquationOfState.IsDevelopment.comp_add`: spacetime translates of
   developments.
 * `TauCeti.CompressibleEuler.EquationOfState.Development`: the type of developments of given data,
@@ -57,15 +55,6 @@ public section
 open Set
 
 namespace TauCeti.CompressibleEuler.EquationOfState
-
-/-- A set of points `(t, x)` which is mapped into itself by the translations of `x` by the elements
-of a subgroup `Λ` is its own preimage under each of them. -/
-theorem preimage_add_period_eq {E : Type*} [AddGroup E] {Λ : AddSubgroup E} {A : Set (ℝ × E)}
-    (hA : ∀ l ∈ Λ, ∀ q ∈ A, (q.1, q.2 + l) ∈ A) {l : E} (hl : l ∈ Λ) :
-    (· + ((0 : ℝ), l)) ⁻¹' A = A := by
-  ext q
-  simp only [mem_preimage, Prod.add_def, add_zero]
-  exact ⟨fun hq ↦ by simpa using hA (-l) (Λ.neg_mem hl) _ hq, hA l hl q⟩
 
 variable {n : ℕ}
 
