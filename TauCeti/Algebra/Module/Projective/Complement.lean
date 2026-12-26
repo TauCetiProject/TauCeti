@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.Projection
@@ -34,6 +35,7 @@ by writing the module as a retract of `Rⁿ` and extending the `n` coordinate fo
   projective module is projective.
 * `Module.Projective.quotient_of_isCompl`: the quotient of a projective module by a submodule with
   a complement is projective.
+* `Module.Projective.of_exact`: an extension of projective modules is projective.
 * `LinearMap.isComplemented_ker_of_surjective`: the kernel of a surjection onto a projective
   module is a direct summand.
 * `Submodule.isComplemented_of_projective_quotient`: a submodule with projective quotient is a
@@ -71,6 +73,14 @@ theorem Module.Projective.quotient_of_isCompl {R M : Type*} [Ring R] [AddCommGro
     Module.Projective R (M ⧸ T) :=
   have := Module.Projective.of_isCompl hcompl.symm
   Module.Projective.of_equiv (T.quotientEquivOfIsCompl T' hcompl).symm
+
+/-- An extension of projective modules is projective. -/
+theorem Module.Projective.of_exact {R N M P : Type*} [Ring R] [AddCommGroup N] [Module R N]
+    [AddCommGroup M] [Module R M] [AddCommGroup P] [Module R P] [Module.Projective R N]
+    [Module.Projective R P] {f : N →ₗ[R] M} {g : M →ₗ[R] P} (hf : Function.Injective f)
+    (hg : Function.Surjective g) (h : Function.Exact f g) : Module.Projective R M :=
+  have ⟨s, hs⟩ := Module.projective_lifting_property g LinearMap.id hg
+  .of_equiv (h.splitSurjectiveEquiv hf ⟨s, hs⟩).val.symm
 
 namespace LinearMap
 
