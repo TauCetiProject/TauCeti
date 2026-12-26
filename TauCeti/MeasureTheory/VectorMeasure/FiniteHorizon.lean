@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 public import TauCeti.Topology.Order.ProjIcc
 public import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Gaps
 
 /-!
 # Finite-horizon Stieltjes vector measures
@@ -28,6 +29,9 @@ variation measure on a subinterval `(c,d]` with the variation of the path on `[c
 has a predecessor `y`, and `f x - f.leftLim x` otherwise. For a path right-continuous at the initial
 time the restriction loses no mass, so the measure is then the whole-line Stieltjes measure of the
 constant extension. These are the endpoint conventions for pathwise finite-variation integration.
+
+The measure of a difference of paths is the difference of their measures, and its total variation is
+at most the variation of the path on the horizon.
 
 An increasing-part decomposition identifies this signed measure with the difference of the
 parts' restricted Stieltjes measures, even if the parts have infinite mass on the whole line.
@@ -305,6 +309,26 @@ theorem vectorMeasureIcc_congr (hf : BoundedVariationOn f (Icc a b))
     funext fun x ↦ hfg (projIcc a b hab x).property
   simp only [vectorMeasureIcc_def]
   congr 2
+
+/-- The finite-horizon Stieltjes measure of a difference of BV paths is the difference of their
+measures. No right continuity is needed. -/
+theorem vectorMeasureIcc_sub (hf : BoundedVariationOn f (Icc a b))
+    (hg : BoundedVariationOn g (Icc a b)) (hab : a ≤ b) :
+    (hf.sub hg).vectorMeasureIcc hab = hf.vectorMeasureIcc hab - hg.vectorMeasureIcc hab := by
+  simp only [vectorMeasureIcc_def]
+  rw [← VectorMeasure.restrict_sub, ← stieltjesMeasure_sub]
+  -- The constant extension of `f - g` is by definition the difference of the extensions.
+  rfl
+
+/-- The total variation of the finite-horizon Stieltjes measure is at most the variation of the
+path on the horizon. No right continuity is needed. -/
+theorem variation_vectorMeasureIcc_univ_le (hf : BoundedVariationOn f (Icc a b)) (hab : a ≤ b) :
+    (hf.vectorMeasureIcc hab).variation univ ≤ eVariationOn f (Icc a b) := by
+  rw [vectorMeasureIcc_def, VectorMeasure.variation_restrict measurableSet_Ioc,
+    Measure.restrict_apply_univ, variation_stieltjesMeasure_Ioc,
+    ← TauCeti.eVariationOn_IccExtend f hab]
+  exact (eVariationOn.mono _ (subset_univ _)).trans
+    (eVariationOn.eVariationOn_rightLim_le isOpen_univ)
 
 /-- A decomposition of the path's increments into two increasing right-continuous parts
 identifies its finite-horizon signed measure with the difference of their Stieltjes measures

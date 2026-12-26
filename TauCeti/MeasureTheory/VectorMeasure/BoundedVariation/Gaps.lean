@@ -7,11 +7,13 @@ module
 
 public import Mathlib.MeasureTheory.VectorMeasure.BoundedVariation
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
+public import TauCeti.Topology.EMetricSpace.BoundedVariation
 import Mathlib.MeasureTheory.VectorMeasure.AddContent
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.Measure.Stieltjes.Variation
 import TauCeti.MeasureTheory.VectorMeasure.DistributionFunction
 import TauCeti.Topology.EMetricSpace.VariationOnFromTo
+import TauCeti.Topology.Order.LeftRightLim
 
 /-!
 # Stieltjes vector measures on linear orders with gaps
@@ -40,6 +42,8 @@ measure on `(a, b]` is the variation of `f.rightLim` on the closed interval `[a,
   a bottom element, which has a predecessor, or neither.
 * `BoundedVariationOn.eq_stieltjesMeasure_of_apply_Ioc`: the Stieltjes vector measure is the only
   vector measure with these masses on the intervals `(a, b]` and on a bottom element.
+* `BoundedVariationOn.stieltjesMeasure_sub`: the Stieltjes vector measure of a difference is the
+  difference of the measures.
 * `BoundedVariationOn.variation_stieltjesMeasure_Ioc`: the variation of the measure on `(a, b]`.
 * `BoundedVariationOn.variation_stieltjesMeasure_restrict_compl_botSet`: away from a bottom
   element, the variation of the measure is the Stieltjes measure of the cumulative variation of
@@ -215,6 +219,20 @@ theorem eq_stieltjesMeasure_of_apply_Ioc (hf : BoundedVariationOn f univ) {μ : 
   rcases (botSet : Set α).eq_empty_or_nonempty with h | ⟨a, ha⟩
   · simp [h]
   · rw [botSet_eq_singleton_of_isBot ha, hbot a ha, hf.stieltjesMeasure_singleton_of_isBot ha]
+
+/-- The Stieltjes vector measure of a difference of functions of bounded variation is the difference
+of their measures. No right continuity is needed. -/
+theorem stieltjesMeasure_sub {g : α → E} (hf : BoundedVariationOn f univ)
+    (hg : BoundedVariationOn g univ) :
+    (hf.sub hg).stieltjesMeasure = hf.stieltjesMeasure - hg.stieltjesMeasure := by
+  have hlim (x : α) : (f - g).rightLim x = f.rightLim x - g.rightLim x :=
+    rightLim_sub ⟨_, hf.tendsto_rightLim x⟩ ⟨_, hg.tendsto_rightLim x⟩
+  refine ((hf.sub hg).eq_stieltjesMeasure_of_apply_Ioc (fun a b hab ↦ ?_) fun a ha ↦ ?_).symm
+  · rw [sub_apply, hf.stieltjesMeasure_Ioc hab, hg.stieltjesMeasure_Ioc hab, hlim, hlim]
+    abel
+  · rw [sub_apply, hf.stieltjesMeasure_singleton_of_isBot ha,
+      hg.stieltjesMeasure_singleton_of_isBot ha, hlim, Pi.sub_apply]
+    abel
 
 /-- The variation of the Stieltjes vector measure of `f` is finite. -/
 instance isFiniteMeasure_variation_stieltjesMeasure (hf : BoundedVariationOn f univ) :
