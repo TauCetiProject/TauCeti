@@ -13,7 +13,7 @@ import TauCeti.MeasureTheory.Constructions.BorelSpace.Ultra
 /-!
 # Measures on an ultrametric ball for which balls of equal radius have equal measure
 
-Let `D` be a closed ball of positive radius `r` in a second-countable ultrametric space, and call a
+Let `D` be a closed ball of radius `r` in a second-countable ultrametric space, and call a
 measure *uniform on `D`* if the measure of a closed ball with centre in `D` and radius `t ≤ r`
 depends only on `t`. Two finite measures that are uniform on `D` are proportional on `D`
 (`MeasureTheory.Measure.smul_restrict_closedBall_eq_of_isUltrametricDist`).
@@ -70,10 +70,10 @@ private theorem measure_closedBall_mul_eq (hμr : μ (closedBall x r) ≠ ∞)
   rw [h₁, h₂] at h
   rw [mul_comm, ← h, mul_comm]
 
-/-- **Uniform measures on an ultrametric ball are proportional.** Let `D = closedBall x r` with
-`r > 0`, and let `μ` and `ν` be finite on `D`. If, for each of them, the closed balls with centre in
-`D` and the same radius `t ≤ r` have the same measure, then `ν D • μ = μ D • ν` on `D`. -/
-theorem smul_restrict_closedBall_eq_of_isUltrametricDist (hr : 0 < r)
+/-- **Uniform measures on an ultrametric ball are proportional.** Let `D = closedBall x r`,
+and let `μ` and `ν` be finite on `D`. If, for each of them, the closed balls with centre in `D` and
+the same positive radius `t ≤ r` have the same measure, then `ν D • μ = μ D • ν` on `D`. -/
+theorem smul_restrict_closedBall_eq_of_isUltrametricDist
     (hμr : μ (closedBall x r) ≠ ∞) (hνr : ν (closedBall x r) ≠ ∞)
     (hμ : ∀ y ∈ closedBall x r, ∀ t, 0 < t → t ≤ r → μ (closedBall y t) = μ (closedBall x t))
     (hν : ∀ y ∈ closedBall x r, ∀ t, 0 < t → t ≤ r → ν (closedBall y t) = ν (closedBall x t)) :
@@ -100,7 +100,9 @@ theorem smul_restrict_closedBall_eq_of_isUltrametricDist (hr : 0 < r)
       ext z
       simp [mem_closedBall, le_min_iff]
     rw [hinter]
-    exact hball y hy _ (lt_min ht hr) (min_le_right t r)
+    rcases lt_or_ge 0 r with hr | hr
+    · exact hball y hy _ (lt_min ht hr) (min_le_right t r)
+    · rw [min_eq_right (hr.trans ht.le), ← IsUltrametricDist.closedBall_eq_of_mem hy, mul_comm]
   rcases IsUltrametricDist.closedBall_subset_trichotomy (x := y) (y := x) (r := t) (s := r)
     with h | h | h
   · exact absurd (h (mem_closedBall_self ht.le)) hy
