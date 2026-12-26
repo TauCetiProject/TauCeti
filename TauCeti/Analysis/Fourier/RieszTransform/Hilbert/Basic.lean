@@ -131,6 +131,18 @@ theorem rieszSymbol_real (v ξ : ℝ) :
   · simp [Real.sign_of_pos h, abs_of_pos h]
     field_simp [h.ne']
 
+/-- Off the origin the indicator of the positive half-line, the symbol of the projection onto
+positive frequencies, is `(1 + i (-i sign ξ)) / 2`: half of one plus `i` times the symbol of the
+Hilbert transform. -/
+theorem indicator_Ioi_eq_inv_two_mul_one_add_I_mul_rieszSymbol {ξ : ℝ} (hξ : ξ ≠ 0) :
+    (Ioi (0 : ℝ)).indicator (fun _ ↦ (1 : ℂ)) ξ =
+      2⁻¹ * (1 + Complex.I * rieszSymbol (1 : ℝ) ξ) := by
+  rw [rieszSymbol_real]
+  rcases hξ.lt_or_gt with hξ | hξ
+  · simp [indicator_of_notMem (notMem_Ioi.2 hξ.le), Real.sign_of_neg hξ]
+  · simp [indicator_of_mem (mem_Ioi.2 hξ), Real.sign_of_pos hξ]
+    norm_num
+
 /-- On the real line the Riesz kernel in the direction `v` is `z ↦ v / (π z)`. For `v = 1` this is
 the kernel of the Hilbert transform. -/
 @[simp]

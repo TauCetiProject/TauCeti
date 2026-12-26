@@ -40,16 +40,20 @@ assembled from these blocks.
 * **Deleting the matching blocks.** The complementary part `∑_{a i ≠ b j} Pᵢ A Qⱼ` is the
   compression minus the pinching, so its gauge is at most `2 ‖A‖_p`
   (`TauCeti.schattenGauge_sum_sum_ite_ne_comp_comp_le`).
-* **Infinite families.** For arbitrary (not necessarily finite or countable) families of
-  pairwise orthogonal projections and `‖A‖_p < ∞`, the weighted pinchings `∑_{i ∈ s} cᵢ Pᵢ A Qᵢ`
-  over finite sets `s` converge in `‖·‖_p`, to an operator of gauge at most `M ‖A‖_p`
-  (`TauCeti.exists_schattenGauge_le_and_tendsto_schattenGauge_sum_smul_comp_comp_sub`). The
-  partial sums of `∑ᵢ Pᵢ` converge strongly and `A` is compact, so the compressions
-  `(∑_{i ∈ u} Pᵢ) A` form a Cauchy net in `‖·‖_p`
-  (`TauCeti.tendsto_schattenGauge_sum_sub_sum_comp`); the finite weighted pinching bounds each
-  block of the series by such a compression. Changing two-sided compressions
-  `(∑_{i ∈ s} Pᵢ) A (∑_{j ∈ t} Qⱼ)` is controlled by the left compression errors of `A` and of
-  `A†` (`TauCeti.schattenGauge_sum_comp_comp_sum_sub_le`).
+* **Infinite families.** Let the `Pᵢ` and the `Qⱼ` be arbitrary (not necessarily finite or
+  countable) families of pairwise orthogonal projections and let `‖A‖_p < ∞`. The partial sums of
+  `∑ᵢ Pᵢ` converge strongly and `A` is compact, so the compressions `(∑_{i ∈ u} Pᵢ) A` form a
+  Cauchy net in `‖·‖_p` (`TauCeti.tendsto_schattenGauge_sum_sub_sum_comp`). Changing two-sided
+  compressions `(∑_{i ∈ s} Pᵢ) A (∑_{j ∈ t} Qⱼ)` is controlled by the left compression errors of
+  `A` and of `A†` (`TauCeti.schattenGauge_sum_comp_comp_sum_sub_le`). Hence, if weights `wᵢⱼ`
+  satisfy `‖∑_{i ∈ s} ∑_{j ∈ t} wᵢⱼ Pᵢ X Qⱼ‖_p ≤ M ‖X‖_p` for every `X` with `‖X‖_p < ∞`,
+  uniformly in the finite sets `s` and `t`, then the finite Schur sums
+  `∑_{i ∈ s} ∑_{j ∈ t} wᵢⱼ Pᵢ A Qⱼ` converge in `‖·‖_p` as `s` and `t` increase independently, to
+  an operator of gauge at most `M ‖A‖_p`
+  (`TauCeti.exists_schattenGauge_le_and_tendsto_schattenGauge_sum_sum_smul_comp_comp_sub`). By the
+  weighted pinching, the diagonal weights `wᵢⱼ = [i = j] cᵢ` with `‖cᵢ‖ ≤ M` qualify, so the
+  weighted pinchings `∑_{i ∈ s} cᵢ Pᵢ A Qᵢ` converge
+  (`TauCeti.exists_schattenGauge_le_and_tendsto_schattenGauge_sum_smul_comp_comp_sub`).
 
 These estimates control the diagonal of a spectral Schur multiplier `A ↦ ∑ m(aᵢ - bⱼ) Pᵢ A Qⱼ`:
 transferring a Fourier multiplier uses the phase contraction, and deleting or reweighting the
@@ -225,11 +229,10 @@ theorem schattenGauge_sum_sum_ite_ne_comp_comp_le {γ : Type*} [DecidableEq γ] 
         ∑ i ∈ s, ∑ j ∈ t, if a i = b j then P i ∘L A ∘L Q j else 0 := by
     simp only [← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by split_ifs <;> simp_all
-  rw [hsplit, sub_eq_add_neg, two_mul]
-  refine (schattenGauge_add_le p _ _).trans (add_le_add ?_ ?_)
-  · exact schattenGauge_sum_sum_comp_comp_le p hP hPo hQ hQo A
-  · rw [← schattenOperatorGauge_apply, OperatorGauge.map_neg, schattenOperatorGauge_apply]
-    exact schattenGauge_sum_sum_ite_eq_comp_comp_le p hP hPo hQ hQo a b A
+  rw [hsplit, two_mul]
+  exact (schattenGauge_sub_le p _ _).trans (add_le_add
+    (schattenGauge_sum_sum_comp_comp_le p hP hPo hQ hQo A)
+    (schattenGauge_sum_sum_ite_eq_comp_comp_le p hP hPo hQ hQo a b A))
 
 end Finite
 
@@ -291,26 +294,6 @@ theorem schattenGauge_sum_smul_comp_comp_le {s : Finset ι}
     Finset.sum_congr rfl fun i hi ↦ by simp [Finset.sum_ite_eq, hi]
   rwa [hdiag] at h
 
-/-- The weighted diagonal pinching over `s` only sees the compression of `A` by `∑_{i ∈ s} Pᵢ`:
-`‖∑_{i ∈ s} cᵢ Pᵢ A Qᵢ‖_p ≤ M ‖(∑_{i ∈ s} Pᵢ) A‖_p`. -/
-private theorem schattenGauge_sum_smul_comp_comp_le_sum_comp {s : Finset ι}
-    (hP : ∀ i ∈ s, IsStarProjection (P i)) (hPo : (s : Set ι).Pairwise ((· ⋆⟂ ·) on P))
-    (hQ : ∀ i ∈ s, IsStarProjection (Q i)) (hQo : (s : Set ι).Pairwise ((· ⋆⟂ ·) on Q))
-    {c : ι → 𝕜} {M : ℝ≥0} (hc : ∀ i ∈ s, ‖c i‖ ≤ M) (A : K →L[𝕜] H) :
-    schattenGauge p (∑ i ∈ s, c i • P i ∘L A ∘L Q i) ≤
-      M * schattenGauge p ((∑ i ∈ s, P i) ∘L A) := by
-  have hblock : ∑ i ∈ s, c i • P i ∘L A ∘L Q i =
-      ∑ i ∈ s, c i • P i ∘L ((∑ k ∈ s, P k) ∘L A) ∘L Q i := by
-    refine Finset.sum_congr rfl fun i hi ↦ ?_
-    have hPR : P i ∘L ∑ k ∈ s, P k = P i := by
-      rw [← mul_def]
-      simpa using mul_sum_smul_eq_smul_of_pairwise_mul_eq_zero
-        (fun k hk l hl hkl ↦ (hPo hk hl hkl).mul_eq_zero' (hP l hl).isSelfAdjoint)
-        (hP i hi).isIdempotentElem (fun _ ↦ (1 : 𝕜)) hi
-    simp only [← comp_assoc, hPR]
-  rw [hblock]
-  exact schattenGauge_sum_smul_comp_comp_le p hP hPo hQ hQo hc _
-
 /-- **Compressions by partial sums of orthogonal projections are Cauchy in `S_p`.** If the `Pᵢ`
 are pairwise orthogonal projections, indexed by an arbitrary type, and `‖A‖_p < ∞`, then
 `‖(∑_{i ∈ u} Pᵢ - ∑_{i ∈ v} Pᵢ) A‖_p → 0` as the finite sets `u` and `v` increase: the partial
@@ -328,6 +311,103 @@ theorem tendsto_schattenGauge_sum_sub_sum_comp (hP : ∀ i, IsStarProjection (P 
     rw [HasSum, SummationFilter.unconditional_filter] at hsum
     simpa [sum_apply] using (hsum.comp tendsto_fst).sub (hsum.comp tendsto_snd)
 
+section Compression
+
+variable {P : ι → H →L[𝕜] H} {Q : κ → K →L[𝕜] K}
+
+/-- If weights `wᵢⱼ` bound the finite Schur sums by `M`, two finite Schur sums of `A` differ by at
+most `M` times the errors of the compressions of `A` and of `A†` by the partial sums of the
+projections. -/
+private theorem schattenGauge_sum_sum_smul_comp_comp_sub_le
+    (hP : ∀ i, IsStarProjection (P i)) (hPo : Pairwise ((· ⋆⟂ ·) on P))
+    (hQ : ∀ j, IsStarProjection (Q j)) (hQo : Pairwise ((· ⋆⟂ ·) on Q)) {w : ι → κ → 𝕜}
+    {M : ℝ≥0} (hM : ∀ (s : Finset ι) (t : Finset κ) (X : K →L[𝕜] H), schattenGauge p X < ∞ →
+      schattenGauge p (∑ i ∈ s, ∑ j ∈ t, w i j • P i ∘L X ∘L Q j) ≤ M * schattenGauge p X)
+    {A : K →L[𝕜] H} (hA : schattenGauge p A < ∞) (st st' : Finset ι × Finset κ) :
+    schattenGauge p ((∑ i ∈ st.1, ∑ j ∈ st.2, w i j • P i ∘L A ∘L Q j) -
+        ∑ i ∈ st'.1, ∑ j ∈ st'.2, w i j • P i ∘L A ∘L Q j) ≤
+      M * (schattenGauge p ((∑ i ∈ st.1, P i - ∑ i ∈ st'.1, P i) ∘L A) +
+        schattenGauge p ((∑ j ∈ st.2, Q j - ∑ j ∈ st'.2, Q j) ∘L A†)) := by
+  classical
+  let T (st : Finset ι × Finset κ) (X : K →L[𝕜] H) : K →L[𝕜] H :=
+    ∑ i ∈ st.1, ∑ j ∈ st.2, w i j • P i ∘L X ∘L Q j
+  -- Both sums are Schur sums, over the union of the index sets, of compressions of `A`.
+  have hres {uv : Finset ι × Finset κ} (hle : uv ≤ st ⊔ st') :
+      T (st ⊔ st') ((∑ k ∈ uv.1, P k) ∘L A ∘L ∑ l ∈ uv.2, Q l) = T uv A :=
+    sum_sum_smul_comp_sum_comp_comp_sum_comp hle.1 hle.2 (fun i _ ↦ hP i)
+      (hPo.set_pairwise _) (fun j _ ↦ hQ j) (hQo.set_pairwise _) w A
+  have hsub (X Y : K →L[𝕜] H) : T (st ⊔ st') X - T (st ⊔ st') Y = T (st ⊔ st') (X - Y) := by
+    simp only [T, ← Finset.sum_sub_distrib, comp_sub, sub_comp, smul_sub]
+  -- The difference of the two compressions of `A` lies in `S_p`.
+  have hmem : A ∈ (schattenOperatorGauge p K H).finiteSubmodule := by
+    rwa [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply]
+  have hD := Submodule.sub_mem _
+    (comp_comp_mem_finiteSubmodule_schattenOperatorGauge p (∑ k ∈ st.1, P k) hmem
+      (∑ l ∈ st.2, Q l))
+    (comp_comp_mem_finiteSubmodule_schattenOperatorGauge p (∑ k ∈ st'.1, P k) hmem
+      (∑ l ∈ st'.2, Q l))
+  rw [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply] at hD
+  change schattenGauge p (T st A - T st' A) ≤ _
+  rw [← hres le_sup_left, ← hres le_sup_right, hsub]
+  exact (hM _ _ _ hD).trans (mul_le_mul_right (schattenGauge_sum_comp_comp_sum_sub_le p
+    (fun i _ ↦ hP i) (hPo.set_pairwise _) (fun j _ ↦ hQ j) (hQo.set_pairwise _)
+    (fun j _ ↦ hQ j) (hQo.set_pairwise _) A) _)
+
+/-- **Schur multipliers of infinite families.** Let the `Pᵢ` and the `Qⱼ` be pairwise orthogonal
+projections indexed by arbitrary types, and let the weights `wᵢⱼ` bound the finite Schur sums
+`X ↦ ∑_{i ∈ s} ∑_{j ∈ t} wᵢⱼ Pᵢ X Qⱼ` by `M` in `‖·‖_p`, uniformly in the finite sets `s` and `t`.
+Then for `‖A‖_p < ∞` the finite Schur sums of `A` converge in `‖·‖_p`, as `s` and `t` increase
+independently, to an operator `B` with `‖B‖_p ≤ M ‖A‖_p`. -/
+theorem exists_schattenGauge_le_and_tendsto_schattenGauge_sum_sum_smul_comp_comp_sub
+    (hP : ∀ i, IsStarProjection (P i)) (hPo : Pairwise ((· ⋆⟂ ·) on P))
+    (hQ : ∀ j, IsStarProjection (Q j)) (hQo : Pairwise ((· ⋆⟂ ·) on Q)) {w : ι → κ → 𝕜}
+    {M : ℝ≥0} (hM : ∀ (s : Finset ι) (t : Finset κ) (X : K →L[𝕜] H), schattenGauge p X < ∞ →
+      schattenGauge p (∑ i ∈ s, ∑ j ∈ t, w i j • P i ∘L X ∘L Q j) ≤ M * schattenGauge p X)
+    {A : K →L[𝕜] H} (hA : schattenGauge p A < ∞) :
+    ∃ B : K →L[𝕜] H, schattenGauge p B ≤ M * schattenGauge p A ∧
+      Tendsto (fun st : Finset ι × Finset κ ↦
+        schattenGauge p ((∑ i ∈ st.1, ∑ j ∈ st.2, w i j • P i ∘L A ∘L Q j) - B)) atTop (𝓝 0) := by
+  classical
+  -- The finite Schur sums, as elements of `S_p`.
+  let T (st : Finset ι × Finset κ) : K →L[𝕜] H := ∑ i ∈ st.1, ∑ j ∈ st.2, w i j • P i ∘L A ∘L Q j
+  have hT (st : Finset ι × Finset κ) : schattenGauge p (T st) ≤ M * schattenGauge p A :=
+    hM st.1 st.2 A hA
+  let y (st : Finset ι × Finset κ) : SchattenClass 𝕜 p K H :=
+    ⟨T st, by
+      rw [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply]
+      exact (hT st).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hA)⟩
+  -- They form a Cauchy net, since the compression errors of `A` and of `A†` tend to zero.
+  have hA' : schattenGauge p (A†) < ∞ := by rwa [schattenGauge_adjoint]
+  have hg₁ := tendsto_schattenGauge_sum_sub_sum_comp p hP hPo hA
+  have hg₂ := tendsto_schattenGauge_sum_sub_sum_comp p hQ hQo hA'
+  have hfst : Tendsto (fun n : (Finset ι × Finset κ) × (Finset ι × Finset κ) ↦ (n.1.1, n.2.1))
+      atTop (atTop ×ˢ atTop) := by
+    simp only [← prod_atTop_atTop_eq]
+    exact tendsto_fst.prodMap tendsto_fst
+  have hsnd : Tendsto (fun n : (Finset ι × Finset κ) × (Finset ι × Finset κ) ↦ (n.1.2, n.2.2))
+      atTop (atTop ×ˢ atTop) := by
+    simp only [← prod_atTop_atTop_eq]
+    exact tendsto_snd.prodMap tendsto_snd
+  have hG := ENNReal.Tendsto.const_mul ((hg₁.comp hfst).add (hg₂.comp hsnd))
+    (Or.inr ENNReal.coe_ne_top) (a := M)
+  rw [add_zero, mul_zero] at hG
+  have hy : CauchySeq y := by
+    rw [cauchySeq_iff_tendsto, uniformity_basis_edist.tendsto_right_iff]
+    intro ε hε
+    filter_upwards [(tendsto_order.1 hG).2 ε hε] with n hn
+    rw [Prod.map_fst, Prod.map_snd, eDist_eq_eNorm_sub, SchattenClass.enorm_eq_schattenGauge,
+      OperatorGauge.Carrier.toContinuousLinearMap_sub]
+    exact (schattenGauge_sum_sum_smul_comp_comp_sub_le p hP hPo hQ hQo hM hA n.1 n.2).trans_lt hn
+  obtain ⟨B, hB⟩ := cauchySeq_tendsto_of_complete hy
+  -- Stating the limit with the Schur sums read through `y` before matching it with the
+  -- conclusion avoids an expensive unification when both are elaborated together.
+  have hlim : Tendsto (fun st : Finset ι × Finset κ ↦
+      schattenGauge p ((y st).toContinuousLinearMap - B.toContinuousLinearMap)) atTop (𝓝 0) :=
+    (SchattenClass.tendsto_iff_tendsto_schattenGauge_sub p).1 hB
+  exact ⟨B.toContinuousLinearMap, SchattenClass.schattenGauge_le_of_tendsto p hB hT, hlim⟩
+
+end Compression
+
 /-- **Weighted diagonal pinching for infinite families.** Let the `Pᵢ` and the `Qᵢ` be pairwise
 orthogonal projections indexed by an arbitrary type, let `‖cᵢ‖ ≤ M`, and let `‖A‖_p < ∞`. Then the
 finite partial sums of `∑ᵢ cᵢ Pᵢ A Qᵢ` converge in `‖·‖_p`, as the finite sets increase, to an
@@ -341,41 +421,20 @@ theorem exists_schattenGauge_le_and_tendsto_schattenGauge_sum_smul_comp_comp_sub
       Tendsto (fun s : Finset ι ↦ schattenGauge p (∑ i ∈ s, c i • P i ∘L A ∘L Q i - B))
         atTop (𝓝 0) := by
   classical
-  have hdiag (s : Finset ι) :=
-    schattenGauge_sum_smul_comp_comp_le p (fun i _ ↦ hP i) (hPo.set_pairwise s)
-      (fun i _ ↦ hQ i) (hQo.set_pairwise s) (fun i _ ↦ hc i) A
-  -- The terms of the series, as elements of `S_p`.
-  have hmem (i : ι) : c i • P i ∘L A ∘L Q i ∈ (schattenOperatorGauge p K H).finiteSubmodule := by
-    rw [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply]
-    simpa using (hdiag {i}).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hA)
-  let f : ι → SchattenClass 𝕜 p K H := fun i ↦ ⟨c i • P i ∘L A ∘L Q i, hmem i⟩
-  have hsumf (s : Finset ι) :
-      (∑ i ∈ s, f i).toContinuousLinearMap = ∑ i ∈ s, c i • P i ∘L A ∘L Q i := by
-    rw [← OperatorGauge.Carrier.toContinuousLinearMapL_apply, map_sum]
-    simp only [OperatorGauge.Carrier.toContinuousLinearMapL_apply, f]
-  have hf (s : Finset ι) :
-      ‖∑ i ∈ s, f i‖ₑ = schattenGauge p (∑ i ∈ s, c i • P i ∘L A ∘L Q i) := by
-    rw [SchattenClass.enorm_eq_schattenGauge, hsumf]
-  -- The series is Cauchy: a block `t` disjoint from `s₀` is controlled by the compression of
-  -- `A` by `∑_{i ∈ t} Pᵢ = ∑_{i ∈ t ∪ s₀} Pᵢ - ∑_{i ∈ s₀} Pᵢ`.
-  have hsum : Summable f := by
-    refine summable_iff_vanishing_norm.2 fun ε hε ↦ ?_
-    have hlim := ENNReal.Tendsto.const_mul (tendsto_schattenGauge_sum_sub_sum_comp p hP hPo hA)
-      (Or.inr ENNReal.coe_ne_top) (a := M)
-    rw [mul_zero, prod_atTop_atTop_eq] at hlim
-    obtain ⟨s₀, hs₀⟩ := eventually_atTop_prod_self.1
-      (hlim.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 hε)))
-    refine ⟨s₀, fun t ht ↦ ?_⟩
-    have hsmall := hs₀ (t ∪ s₀) s₀ Finset.subset_union_right le_rfl
-    rw [Finset.sum_union ht, add_sub_cancel_right] at hsmall
-    rw [← ENNReal.ofReal_lt_ofReal_iff hε, ofReal_norm, hf]
-    exact (schattenGauge_sum_smul_comp_comp_le_sum_comp p (fun i _ ↦ hP i) (hPo.set_pairwise t)
-      (fun i _ ↦ hQ i) (hQo.set_pairwise t) (fun i _ ↦ hc i) A).trans_lt hsmall
-  obtain ⟨B, hB⟩ := hsum
-  rw [HasSum, SummationFilter.unconditional_filter] at hB
-  refine ⟨B.toContinuousLinearMap, SchattenClass.schattenGauge_le_of_tendsto p hB fun s ↦ ?_, ?_⟩
-  · rw [hsumf]
-    exact hdiag s
-  · simpa only [hsumf] using (SchattenClass.tendsto_iff_tendsto_schattenGauge_sub p).1 hB
+  -- The diagonal weights `[i = j] cᵢ` are bounded by the weighted pinching.
+  have hM (s t : Finset ι) (X : K →L[𝕜] H) (_ : schattenGauge p X < ∞) :
+      schattenGauge p (∑ i ∈ s, ∑ j ∈ t, (if i = j then c i else 0) • P i ∘L X ∘L Q j) ≤
+        M * schattenGauge p X := by
+    simpa only [ite_smul, zero_smul, id_eq] using
+      schattenGauge_sum_sum_ite_eq_smul_comp_comp_le p (fun i _ ↦ hP i) (hPo.set_pairwise s)
+        (fun j _ ↦ hQ j) (hQo.set_pairwise t) id id (fun i _ ↦ hc i) X
+  obtain ⟨B, hB, hlim⟩ :=
+    exists_schattenGauge_le_and_tendsto_schattenGauge_sum_sum_smul_comp_comp_sub p hP hPo hQ hQo
+      hM hA
+  refine ⟨B, hB, (hlim.comp (tendsto_atTop_diagonal (α := Finset ι))).congr fun s ↦ ?_⟩
+  have hdiag : ∑ i ∈ s, ∑ j ∈ s, (if i = j then c i else 0) • P i ∘L A ∘L Q j =
+      ∑ i ∈ s, c i • P i ∘L A ∘L Q i :=
+    Finset.sum_congr rfl fun i hi ↦ by simp [ite_smul, Finset.sum_ite_eq, hi]
+  simp only [Function.comp_apply, hdiag]
 
 end TauCeti

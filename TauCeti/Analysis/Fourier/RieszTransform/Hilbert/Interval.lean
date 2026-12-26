@@ -18,7 +18,10 @@ for arbitrary complex Banach fibres. Norms take values in the extended nonnegati
 so the comparisons also apply when no bounded extension exists.
 
 These estimates relate sharp frequency localization to the Hilbert transform and allow a
-bound for even one interval projection to control the Hilbert transform.
+bound for even one interval projection to control the Hilbert transform. The projection onto
+positive frequencies (the Riesz projection), with symbol `1_{(0,∞)}`, is half of the identity
+plus `i / 2` times the Hilbert transform off the origin, so a Hilbert bound `C` gives it the
+bound `(1 + C) / 2`.
 
 ## References
 
@@ -302,6 +305,29 @@ theorem FourierMultiplierBound.intervalProjection_of_hilbert
   have hbound := (((ht a).sub (ht b) hp).smul (Complex.I / 2)).congr
     (intervalProjectionSymbol_ae_eq_smul_sub_rieszSymbol hab.le).symm
   simpa [nnNorm_div, ← two_mul, ← mul_assoc] using hbound
+
+/-- A Hilbert multiplier bound `C` gives the Riesz projection onto positive frequencies, with
+symbol `1_{(0,∞)}`, the bound `(1 + C) / 2`: off the origin this symbol is
+`(1 + i (-i sign ξ)) / 2`. -/
+theorem FourierMultiplierBound.indicator_Ioi_of_hilbert
+    (h : FourierMultiplierBound p
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
+    (hp : 1 ≤ p) :
+    FourierMultiplierBound p
+      (fun ξ ↦ (Ioi (0 : ℝ)).indicator (fun _ ↦ (1 : ℂ)) ξ • ContinuousLinearMap.id ℂ X)
+      ((1 + C) / 2) := by
+  have hsum := (fourierMultiplierBound_id (V := ℝ) (X := X) (p := p)).smul (1 / 2 : ℂ) |>.add
+    (h.smul (Complex.I / 2)) hp
+  have hC : ‖(1 / 2 : ℂ)‖₊ * 1 + ‖Complex.I / 2‖₊ * C = (1 + C) / 2 := by
+    ext
+    simp [nnNorm_div]
+    ring
+  rw [hC] at hsum
+  refine hsum.congr ?_
+  filter_upwards [Measure.ae_ne volume (0 : ℝ)] with ξ hξ
+  simp only [Pi.add_apply, Pi.smul_apply, smul_smul, ← add_smul,
+    indicator_Ioi_eq_inv_two_mul_one_add_I_mul_rieszSymbol hξ]
+  ring_nf
 
 /-- A bound for one nondegenerate interval projection controls the Hilbert transform with
 twice that constant. Expanding positive and negative intervals recover the Hilbert symbol. -/

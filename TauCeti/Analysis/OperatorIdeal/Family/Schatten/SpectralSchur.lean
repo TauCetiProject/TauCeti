@@ -9,7 +9,6 @@ public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Pinching
 public import TauCeti.Analysis.Fourier.Multiplier.Basic
 public import Mathlib.MeasureTheory.Integral.Average
 import TauCeti.Analysis.Fourier.Multiplier.TrigonometricSum
-import TauCeti.Analysis.InnerProductSpace.Operator.OrthogonalSum
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
 
 /-!
@@ -210,64 +209,6 @@ section Infinite
 
 variable {p} [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
 
-/-- Two finite off-diagonal Schur sums of `A` differ by at most `2 C` times the errors of the
-compressions of `A` and of `A†` by the partial sums of the projections. -/
-private theorem schattenGauge_sum_sum_ite_ne_smul_comp_comp_sub_le
-    [DecidableEq V] {q : ℝ≥0∞} {m : V → ℂ} {C : ℝ≥0}
-    (h : FourierMultiplierBound q
-      (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ (SchattenClass ℂ p K H)) C)
-    (hq : 1 ≤ q) (hm : ContinuousOn m {0}ᶜ) (hP : ∀ i, IsStarProjection (P i))
-    (hPo : Pairwise ((· ⋆⟂ ·) on P)) (hQ : ∀ j, IsStarProjection (Q j))
-    (hQo : Pairwise ((· ⋆⟂ ·) on Q)) (a : ι → V) (b : κ → V) {A : K →L[ℂ] H}
-    (hA : schattenGauge p A < ∞) (st st' : Finset ι × Finset κ) :
-    schattenGauge p
-        ((∑ i ∈ st.1, ∑ j ∈ st.2, if a i ≠ b j then m (a i - b j) • P i ∘L A ∘L Q j else 0) -
-          ∑ i ∈ st'.1, ∑ j ∈ st'.2, if a i ≠ b j then m (a i - b j) • P i ∘L A ∘L Q j else 0) ≤
-      2 * C * (schattenGauge p ((∑ i ∈ st.1, P i - ∑ i ∈ st'.1, P i) ∘L A) +
-        schattenGauge p ((∑ j ∈ st.2, Q j - ∑ j ∈ st'.2, Q j) ∘L A†)) := by
-  classical
-  -- The finite spectral Schur multipliers.
-  let T (st : Finset ι × Finset κ) (X : K →L[ℂ] H) : K →L[ℂ] H :=
-    ∑ i ∈ st.1, ∑ j ∈ st.2, if a i ≠ b j then m (a i - b j) • P i ∘L X ∘L Q j else 0
-  have hTsub (st : Finset ι × Finset κ) (X Y : K →L[ℂ] H) : T st X - T st Y = T st (X - Y) := by
-    simp only [T, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    split_ifs <;> simp [comp_sub, sub_comp, smul_sub]
-  -- Over larger index sets, `T` applied to a compression of `X` gives `T` of `X`.
-  have hTres {st uv : Finset ι × Finset κ} (hle : st ≤ uv) (X : K →L[ℂ] H) :
-      T uv ((∑ k ∈ st.1, P k) ∘L X ∘L ∑ l ∈ st.2, Q l) = T st X := by
-    have h := sum_sum_smul_comp_sum_comp_comp_sum_comp hle.1 hle.2 (fun i _ ↦ hP i)
-      (hPo.set_pairwise _) (fun j _ ↦ hQ j) (hQo.set_pairwise _)
-      (fun i j ↦ if a i ≠ b j then m (a i - b j) else 0) X
-    simp only [ite_smul, zero_smul] at h
-    exact h
-  -- The difference of the two compressions of `A` lies in `S_p`.
-  let D : K →L[ℂ] H := (∑ k ∈ st.1, P k) ∘L A ∘L (∑ l ∈ st.2, Q l) -
-    (∑ k ∈ st'.1, P k) ∘L A ∘L (∑ l ∈ st'.2, Q l)
-  have hmem : A ∈ (schattenOperatorGauge p K H).finiteSubmodule := by
-    rwa [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply]
-  have hD : schattenGauge p D < ∞ := by
-    have h := Submodule.sub_mem _
-      (comp_comp_mem_finiteSubmodule_schattenOperatorGauge p (∑ k ∈ st.1, P k) hmem
-        (∑ l ∈ st.2, Q l))
-      (comp_comp_mem_finiteSubmodule_schattenOperatorGauge p (∑ k ∈ st'.1, P k) hmem
-        (∑ l ∈ st'.2, Q l))
-    rwa [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply] at h
-  -- Both sums are Schur sums over `st ⊔ st'` of compressions of `A`.
-  have hdiff : T st A - T st' A = T (st ⊔ st') D := by
-    rw [← hTsub, hTres le_sup_left, hTres le_sup_right]
-  have hbound : schattenGauge p (T (st ⊔ st') D) ≤
-      2 * C * (schattenGauge p ((∑ i ∈ st.1, P i - ∑ i ∈ st'.1, P i) ∘L A) +
-        schattenGauge p ((∑ j ∈ st.2, Q j - ∑ j ∈ st'.2, Q j) ∘L A†)) :=
-    (h.schattenGauge_sum_sum_ite_ne_smul_comp_comp_le (fun i _ ↦ hP i) (hPo.set_pairwise _)
-      (fun j _ ↦ hQ j) (hQo.set_pairwise _) hq hm a b hD).trans
-      (mul_le_mul_of_nonneg_left (schattenGauge_sum_comp_comp_sum_sub_le p
-        (fun i _ ↦ hP i) (hPo.set_pairwise _) (fun j _ ↦ hQ j) (hQo.set_pairwise _)
-        (fun j _ ↦ hQ j) (hQo.set_pairwise _) A)
-        zero_le)
-  rw [← hdiff] at hbound
-  exact hbound
-
 namespace FourierMultiplierBound
 
 /-- **Spectral Schur multipliers of infinite families.** Let `m` be continuous off zero and satisfy
@@ -288,44 +229,16 @@ theorem exists_schattenGauge_le_and_tendsto_schattenGauge_sum_sum_ite_ne_smul_co
       Tendsto (fun st : Finset ι × Finset κ ↦ schattenGauge p
         ((∑ i ∈ st.1, ∑ j ∈ st.2, if a i ≠ b j then m (a i - b j) • P i ∘L A ∘L Q j else 0) - B))
         atTop (𝓝 0) := by
-  classical
-  let T (st : Finset ι × Finset κ) : K →L[ℂ] H :=
-    ∑ i ∈ st.1, ∑ j ∈ st.2, if a i ≠ b j then m (a i - b j) • P i ∘L A ∘L Q j else 0
-  have hT (st : Finset ι × Finset κ) : schattenGauge p (T st) ≤ 2 * C * schattenGauge p A :=
-    h.schattenGauge_sum_sum_ite_ne_smul_comp_comp_le (fun i _ ↦ hP i) (hPo.set_pairwise _)
-      (fun j _ ↦ hQ j) (hQo.set_pairwise _) hq hm a b hA
-  -- Compressions by partial sums of the projections are Cauchy, on both sides of `A`.
-  have hA' : schattenGauge p (A†) < ∞ := by rwa [schattenGauge_adjoint]
-  have hg₁ := tendsto_schattenGauge_sum_sub_sum_comp p hP hPo hA
-  have hg₂ := tendsto_schattenGauge_sum_sub_sum_comp p hQ hQo hA'
-  -- The finite Schur sums form a Cauchy net in `S_p`.
-  have hTlt (st : Finset ι × Finset κ) : schattenGauge p (T st) < ∞ :=
-    (hT st).trans_lt (ENNReal.mul_lt_top (by finiteness) hA)
-  let y (st : Finset ι × Finset κ) : SchattenClass ℂ p K H :=
-    ⟨T st, by rw [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply]; exact hTlt st⟩
-  have hfst : Tendsto (fun n : (Finset ι × Finset κ) × (Finset ι × Finset κ) ↦ (n.1.1, n.2.1))
-      atTop (atTop ×ˢ atTop) := by
-    simp only [← prod_atTop_atTop_eq]
-    exact tendsto_fst.prodMap tendsto_fst
-  have hsnd : Tendsto (fun n : (Finset ι × Finset κ) × (Finset ι × Finset κ) ↦ (n.1.2, n.2.2))
-      atTop (atTop ×ˢ atTop) := by
-    simp only [← prod_atTop_atTop_eq]
-    exact tendsto_snd.prodMap tendsto_snd
-  have hG := ENNReal.Tendsto.const_mul ((hg₁.comp hfst).add (hg₂.comp hsnd))
-    (Or.inr (by finiteness) : (0 + 0 : ℝ≥0∞) ≠ 0 ∨ 2 * (C : ℝ≥0∞) ≠ ∞)
-  rw [add_zero, mul_zero] at hG
-  have hy : CauchySeq y := by
-    rw [cauchySeq_iff_tendsto, uniformity_basis_edist.tendsto_right_iff]
-    intro ε hε
-    filter_upwards [(tendsto_order.1 hG).2 ε hε] with n hn
-    rw [Prod.map_fst, Prod.map_snd, eDist_eq_eNorm_sub, SchattenClass.enorm_eq_schattenGauge,
-      OperatorGauge.Carrier.toContinuousLinearMap_sub]
-    exact (schattenGauge_sum_sum_ite_ne_smul_comp_comp_sub_le h hq hm hP hPo hQ hQo a b hA
-      n.1 n.2).trans_lt hn
-  -- Its limit is the Schur multiplier of `A`.
-  obtain ⟨B, hB⟩ := cauchySeq_tendsto_of_complete hy
-  exact ⟨B.toContinuousLinearMap, SchattenClass.schattenGauge_le_of_tendsto p hB hT,
-    (SchattenClass.tendsto_iff_tendsto_schattenGauge_sub p).1 hB⟩
+  -- The finite bound holds uniformly in the finite sets of indices.
+  obtain ⟨B, hB, hlim⟩ :=
+    exists_schattenGauge_le_and_tendsto_schattenGauge_sum_sum_smul_comp_comp_sub p hP hPo hQ hQo
+      (w := fun i j ↦ if a i ≠ b j then m (a i - b j) else 0) (M := 2 * C)
+    (fun s t X hX ↦ by
+      simpa only [ite_smul, zero_smul, ENNReal.coe_mul, ENNReal.coe_ofNat] using
+        h.schattenGauge_sum_sum_ite_ne_smul_comp_comp_le (fun i _ ↦ hP i) (hPo.set_pairwise s)
+          (fun j _ ↦ hQ j) (hQo.set_pairwise t) hq hm a b hX) hA
+  exact ⟨B, by simpa only [ENNReal.coe_mul, ENNReal.coe_ofNat] using hB,
+    by simpa only [ite_smul, zero_smul] using hlim⟩
 
 end FourierMultiplierBound
 

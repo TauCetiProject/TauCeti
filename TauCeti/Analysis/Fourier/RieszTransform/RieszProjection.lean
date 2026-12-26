@@ -187,12 +187,8 @@ theorem rieszProjection_eq_smul_add :
       Lp.coeFn_add c (Complex.I • rieszSymbolLp (1 : ℝ)),
       Lp.coeFn_smul Complex.I (rieszSymbolLp (1 : ℝ)), hc, coeFn_rieszSymbolLp (1 : ℝ),
       Measure.ae_ne volume 0] with ξ h₁ h₂ h₃ h₄ h₅ h₆ hξ
-    simp only [h₁, h₂, Pi.smul_apply, h₃, Pi.add_apply, h₄, h₅, h₆, rieszSymbol_real, one_mul,
-      smul_eq_mul]
-    rcases hξ.lt_or_gt with hξ | hξ
-    · simp [indicator_of_notMem (notMem_Ioi.2 hξ.le), Real.sign_of_neg hξ]
-    · simp [indicator_of_mem (mem_Ioi.2 hξ), Real.sign_of_pos hξ]
-      norm_num
+    simp only [h₁, h₂, Pi.smul_apply, h₃, Pi.add_apply, h₄, h₅, h₆, smul_eq_mul]
+    exact indicator_Ioi_eq_inv_two_mul_one_add_I_mul_rieszSymbol hξ
   rw [rieszProjection_def, rieszTransform_def, hsymbol, Lp.fourierMultiplierCLM_smul,
     Lp.fourierMultiplierCLM_add, Lp.fourierMultiplierCLM_smul,
     Lp.fourierMultiplierCLM_of_ae_eq_const hc, one_smul]
