@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finsupp.Basic
+public import Mathlib.Data.Finsupp.Weight
 public import TauCeti.Combinatorics.Young.Diagram
 public import TauCeti.Combinatorics.Young.Durfee
 import TauCeti.Data.Finsupp.Weight
@@ -208,6 +208,9 @@ theorem numCols_zero : (0 : PlanePartition).numCols = 0 := numCols_eq_zero.2 rfl
 
 /-- The size `|π|` of a plane partition, the sum of its entries. -/
 noncomputable def size (π : PlanePartition) : ℕ := π.entries.degree
+
+/-- The size is the degree of the finitely supported function of entries. -/
+theorem size_def (π : PlanePartition) : π.size = π.entries.degree := (rfl)
 
 /-- The size is the sum of the entries over the cells of the shape. -/
 theorem size_eq_sum_shape (π : PlanePartition) : π.size = ∑ c ∈ π.shape.cells, π c :=
