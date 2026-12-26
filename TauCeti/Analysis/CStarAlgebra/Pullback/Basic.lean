@@ -372,9 +372,7 @@ variable (φ : A →⋆ₙₐ[ℂ] C) (ψ : B →⋆ₙₐ[ℂ] C)
 
 /-- The inclusion `b ↦ (0, b)` of `ker ψ` into the pullback. -/
 def inr : TwoSidedIdeal.ker ψ →⋆ₙₐ[ℂ] CStarPullback φ ψ :=
-  lift φ ψ 0 (TwoSidedIdeal.ker ψ).starAlgHom <| by
-    ext b
-    simpa using ((TwoSidedIdeal.mem_ker ψ).mp b.property).symm
+  lift φ ψ 0 (TwoSidedIdeal.ker ψ).starAlgHom (by ext; simp)
 
 @[simp] theorem fst_inr_apply (b : TwoSidedIdeal.ker ψ) : (inr φ ψ b).fst = 0 := (rfl)
 
@@ -429,6 +427,14 @@ def kerProd : TwoSidedIdeal.ker φ × TwoSidedIdeal.ker ψ →⋆ₙₐ[ℂ] CSt
 
 @[simp] theorem snd_kerProd_apply (x : TwoSidedIdeal.ker φ × TwoSidedIdeal.ker ψ) :
     (kerProd φ ψ x).snd = x.2 := by simp [kerProd]
+
+@[simp] theorem fstHom_comp_kerProd :
+    (fstHom φ ψ).comp (kerProd φ ψ) = (TwoSidedIdeal.ker φ).starAlgHom.comp (.fst ℂ _ _) :=
+  fstHom_comp_lift _ _ _
+
+@[simp] theorem sndHom_comp_kerProd :
+    (sndHom φ ψ).comp (kerProd φ ψ) = (TwoSidedIdeal.ker ψ).starAlgHom.comp (.snd ℂ _ _) :=
+  sndHom_comp_lift _ _ _
 
 theorem kerProd_injective : Function.Injective (kerProd φ ψ) := fun x y h ↦
   Prod.ext (Subtype.ext (by simpa using congrArg fst h))

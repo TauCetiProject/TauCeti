@@ -40,7 +40,8 @@ Davidson, *C*-Algebras by Example*, Theorem I.5.4 and Corollary I.5.5).
   C⋆-quotients. `mkStarAlgHom` and `liftStarAlgHom` have unital counterparts
   `TwoSidedIdeal.Quotient.mkUnitalStarAlgHom` and `TwoSidedIdeal.Quotient.liftUnitalStarAlgHom`.
 * `TwoSidedIdeal.Quotient.exact_starAlgHom_mkStarAlgHom`: the sequence `I → A → A ⧸ I` is exact.
-* `NonUnitalStarAlgHom.exact_starAlgHom_ker`: the sequence `ker φ → A → B` is exact.
+* `NonUnitalStarAlgHom.exact_starAlgHom_ker`: the sequence `ker φ → A → B` is exact. In particular
+  its composite is zero (`NonUnitalStarAlgHom.comp_starAlgHom_ker`).
 * `NonUnitalStarAlgHom.exists_starAlgHom_ker_comp_eq` and
   `NonUnitalStarAlgHom.exists_starAlgHom_ker_comp_eq_of_comp_eq`: a `⋆`-homomorphism `f` with
   `φ ∘ f = 0` factors through `ker φ`, and commuting squares induce maps of kernels.
@@ -462,14 +463,21 @@ variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B] (φ :
 theorem exact_starAlgHom_ker : Function.Exact (TwoSidedIdeal.ker φ).starAlgHom φ := fun a ↦ by
   simp [TwoSidedIdeal.mem_ker]
 
+/-- A `⋆`-homomorphism vanishes on its kernel. -/
+@[simp]
+theorem comp_starAlgHom_ker : φ.comp (TwoSidedIdeal.ker φ).starAlgHom = 0 :=
+  ext φ.exact_starAlgHom_ker.apply_apply_eq_zero
+
 /-- A `⋆`-homomorphism `f : D →⋆ₙₐ[ℂ] A` with `φ ∘ f = 0` factors through the inclusion of the
 kernel of `φ : A →⋆ₙₐ[ℂ] B`. -/
 theorem exists_starAlgHom_ker_comp_eq {D : Type*} [NonUnitalNonAssocSemiring D] [Module ℂ D]
     [StarAddMonoid D] {φ : A →⋆ₙₐ[ℂ] B} {f : D →⋆ₙₐ[ℂ] A} (h : φ.comp f = 0) :
     ∃ g : D →⋆ₙₐ[ℂ] TwoSidedIdeal.ker φ, (TwoSidedIdeal.ker φ).starAlgHom.comp g = f :=
-  ⟨(TwoSidedIdeal.ker φ).toNonUnitalStarSubalgebraEquiv.symm.toNonUnitalStarAlgHom.comp
-    (f.codRestrict _ fun x ↦ (TwoSidedIdeal.mem_toNonUnitalStarSubalgebra _).2 <|
-      (TwoSidedIdeal.mem_ker φ).2 (by simpa using DFunLike.congr_fun h x)), ext fun x ↦ by simp⟩
+  exists_comp_eq_of_range_le (TwoSidedIdeal.starAlgHom_injective _) <| by
+    rw [TwoSidedIdeal.range_starAlgHom]
+    intro a ha
+    obtain ⟨x, rfl⟩ := f.mem_range.1 ha
+    simpa [TwoSidedIdeal.mem_ker] using DFunLike.congr_fun h x
 
 /-- In a commuting square `φ' ∘ α = γ ∘ φ` of `⋆`-homomorphisms, `α` restricts to a
 `⋆`-homomorphism from the kernel of `φ` to the kernel of `φ'`. -/

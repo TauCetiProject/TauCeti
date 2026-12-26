@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Pullback.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitization
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 
 /-!
 # Matrices over the unitization of a pullback of C⋆-algebras
@@ -21,6 +23,11 @@ the same image over `C⁺`. These are the matrices which represent classes in th
   over `A⁺` and `B⁺`.
 * `TauCeti.CStarPullback.exists_matrix_unitization_map_eq`: matrices over `A⁺` and `B⁺` with the
   same image over `C⁺` come from a matrix over `D⁺`.
+* `TauCeti.CStarPullback.exists_units_matrix_unitization_map_eq`,
+  `TauCeti.CStarPullback.exists_isStarProjection_matrix_unitization_map_eq`: if the two matrices are
+  invertible, or star projections, then so is the matrix over `D⁺`.
+* `TauCeti.CStarPullback.isStarProjection_matrix_unitization_iff`: a matrix over `D⁺` is a star
+  projection exactly when its images over `A⁺` and `B⁺` are.
 * `TauCeti.CStarPullback.map_starMap_inl_eq`: recognizes the image over `D⁺` of a matrix over `J⁺`,
   for an ideal `J` of `A` contained in the kernel of `φ`.
 -/
@@ -67,6 +74,51 @@ theorem exists_matrix_unitization_map_eq {M : Matrix l m (Unitization ℂ A)}
     Matrix.ext fun i j ↦ ?_, Matrix.ext fun i j ↦ ?_⟩
   · ext <;> simp
   · ext <;> simp [hfst]
+
+/-- **Gluing invertible matrices.** Invertible matrices over `A⁺` and `B⁺` with the same image over
+`C⁺` are the images of an invertible matrix over the unitization of the pullback `A ×_C B`. -/
+theorem exists_units_matrix_unitization_map_eq [Fintype m] [DecidableEq m]
+    {u : GL m (Unitization ℂ A)} {v : GL m (Unitization ℂ B)}
+    (h : (u : Matrix m m (Unitization ℂ A)).map (starMap φ) =
+      (v : Matrix m m (Unitization ℂ B)).map (starMap ψ)) :
+    ∃ w : GL m (Unitization ℂ (CStarPullback φ ψ)),
+      (w : Matrix m m (Unitization ℂ (CStarPullback φ ψ))).map (starMap (fstHom φ ψ)) = u ∧
+        (w : Matrix m m (Unitization ℂ (CStarPullback φ ψ))).map (starMap (sndHom φ ψ)) = v := by
+  have h' : Units.map ((starMap φ : Unitization ℂ A →+* Unitization ℂ C).mapMatrix
+        (m := m)).toMonoidHom u =
+      Units.map ((starMap ψ : Unitization ℂ B →+* Unitization ℂ C).mapMatrix
+        (m := m)).toMonoidHom v := Units.ext (by simpa using h)
+  obtain ⟨P, hP₁, hP₂⟩ := exists_matrix_unitization_map_eq h
+  obtain ⟨Q, hQ₁, hQ₂⟩ := exists_matrix_unitization_map_eq
+    (M := (u⁻¹).val) (N := (v⁻¹).val) (φ := φ) (ψ := ψ)
+    (by simpa [← map_inv] using congrArg (fun w ↦ (w⁻¹).val) h')
+  refine ⟨⟨P, Q, matrix_unitization_ext ?_ ?_, matrix_unitization_ext ?_ ?_⟩, hP₁, hP₂⟩
+  all_goals simp only [Matrix.map_mul, hP₁, hP₂, hQ₁, hQ₂, Units.mul_inv, Units.inv_mul,
+    Matrix.map_one _ (map_zero _) (map_one _)]
+
+/-- A matrix over the unitization of the pullback `A ×_C B` is a star projection exactly when its
+images over `A⁺` and over `B⁺` are star projections. -/
+theorem isStarProjection_matrix_unitization_iff [Fintype m]
+    {P : Matrix m m (Unitization ℂ (CStarPullback φ ψ))} :
+    IsStarProjection P ↔ IsStarProjection (P.map (starMap (fstHom φ ψ))) ∧
+      IsStarProjection (P.map (starMap (sndHom φ ψ))) := by
+  refine ⟨fun h ↦ ⟨h.matrix_map _, h.matrix_map _⟩, fun ⟨h₁, h₂⟩ ↦
+    ⟨matrix_unitization_ext ?_ ?_, matrix_unitization_ext ?_ ?_⟩⟩
+  · rw [Matrix.map_mul, h₁.isIdempotentElem.eq]
+  · rw [Matrix.map_mul, h₂.isIdempotentElem.eq]
+  · rw [Matrix.star_map, h₁.isSelfAdjoint.star_eq]
+  · rw [Matrix.star_map, h₂.isSelfAdjoint.star_eq]
+
+/-- **Gluing projections.** Star projections over `A⁺` and `B⁺` with the same image over `C⁺` are
+the images of a star projection over the unitization of the pullback `A ×_C B`. -/
+theorem exists_isStarProjection_matrix_unitization_map_eq [Fintype m]
+    {p : Matrix m m (Unitization ℂ A)} {q : Matrix m m (Unitization ℂ B)}
+    (hp : IsStarProjection p) (hq : IsStarProjection q)
+    (h : p.map (starMap φ) = q.map (starMap ψ)) :
+    ∃ P : Matrix m m (Unitization ℂ (CStarPullback φ ψ)), IsStarProjection P ∧
+      P.map (starMap (fstHom φ ψ)) = p ∧ P.map (starMap (sndHom φ ψ)) = q := by
+  obtain ⟨P, rfl, rfl⟩ := exists_matrix_unitization_map_eq h
+  exact ⟨P, isStarProjection_matrix_unitization_iff.2 ⟨hp, hq⟩, rfl, rfl⟩
 
 /-- Let `ι : J → A` be a star homomorphism with `φ ∘ ι = 0`. If a matrix `P` over the unitization of
 the pullback `A ×_C B` has the same image over `A⁺` as a matrix `E` over `J⁺`, and its image over

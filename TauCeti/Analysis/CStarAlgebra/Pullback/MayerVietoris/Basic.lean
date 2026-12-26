@@ -83,8 +83,7 @@ variable (φ : A →⋆ₙₐ[ℂ] C) (ψ : B →⋆ₙₐ[ℂ] C) (hφ : Functi
 
 /-- The inclusion `a ↦ (a, 0)` of the kernel of `φ` into the pullback of `φ` and `ψ`. -/
 private abbrev inlKer : TwoSidedIdeal.ker φ →⋆ₙₐ[ℂ] CStarPullback φ ψ :=
-  inl ψ (TwoSidedIdeal.ker φ).starAlgHom
-    (NonUnitalStarAlgHom.ext φ.exact_starAlgHom_ker.apply_apply_eq_zero)
+  inl ψ (TwoSidedIdeal.ker φ).starAlgHom φ.comp_starAlgHom_ker
 
 private theorem inlKer_injective : Function.Injective (inlKer φ ψ) :=
   inl_injective ψ _ (TwoSidedIdeal.starAlgHom_injective _)
@@ -176,8 +175,7 @@ theorem exponentialBoundary_comp_map (hφs : Function.Surjective φ) (hφs' : Fu
     hδ.symm hφ
   -- The inclusions of the two kernels into the pullbacks are compatible with `δ`.
   have hi := DFunLike.congr_fun (congrArg UnitizationKOne.map
-    (map_comp_inl ψ _ (NonUnitalStarAlgHom.ext φ.exact_starAlgHom_ker.apply_apply_eq_zero)
-      α β γ hφ hψ (NonUnitalStarAlgHom.ext φ'.exact_starAlgHom_ker.apply_apply_eq_zero) hδ.symm))
+    (map_comp_inl ψ _ φ.comp_starAlgHom_ker α β γ hφ hψ φ'.comp_starAlgHom_ker hδ.symm))
   simp only [UnitizationKOne.map_comp, MonoidHom.comp_apply] at hi
   refine AddMonoidHom.ext fun x ↦ ?_
   have hx := DFunLike.congr_fun hn x
@@ -198,8 +196,7 @@ theorem indexBoundary_comp_map (hφs : Function.Surjective φ) (hφs' : Function
     hδ.symm hφ
   -- The inclusions of the two kernels into the pullbacks are compatible with `δ`.
   have hi := DFunLike.congr_fun (congrArg UnitizationKZero.map
-    (map_comp_inl ψ _ (NonUnitalStarAlgHom.ext φ.exact_starAlgHom_ker.apply_apply_eq_zero)
-      α β γ hφ hψ (NonUnitalStarAlgHom.ext φ'.exact_starAlgHom_ker.apply_apply_eq_zero) hδ.symm))
+    (map_comp_inl ψ _ φ.comp_starAlgHom_ker α β γ hφ hψ φ'.comp_starAlgHom_ker hδ.symm))
   simp only [UnitizationKZero.map_comp, AddMonoidHom.comp_apply] at hi
   refine AddMonoidHom.ext fun x ↦ ?_
   have hx := DFunLike.congr_fun hn x
@@ -361,13 +358,15 @@ theorem exponentialBoundary_map_right (y : UnitizationKZero ℂ B) :
 @[simp]
 theorem map_fstHom_toMul_exponentialBoundary (z : UnitizationKZero ℂ C) :
     UnitizationKOne.map (fstHom φ ψ) (exponentialBoundary φ ψ hφ z).toMul = 1 :=
-  congrArg Prod.fst ((exact_exponentialBoundary_prod ψ hφ).apply_apply_eq_zero z)
+  ofMul_eq_zero.1 <| by
+    simpa using congrArg Prod.fst ((exact_exponentialBoundary_prod ψ hφ).apply_apply_eq_zero z)
 
 /-- The values of the boundary map `∂₀` become trivial in `K₁(B)`. -/
 @[simp]
 theorem map_sndHom_toMul_exponentialBoundary (z : UnitizationKZero ℂ C) :
     UnitizationKOne.map (sndHom φ ψ) (exponentialBoundary φ ψ hφ z).toMul = 1 :=
-  congrArg Prod.snd ((exact_exponentialBoundary_prod ψ hφ).apply_apply_eq_zero z)
+  ofMul_eq_zero.1 <| by
+    simpa using congrArg Prod.snd ((exact_exponentialBoundary_prod ψ hφ).apply_apply_eq_zero z)
 
 /-- The boundary map `∂₁` vanishes on the classes which come from `K₁(A)`. -/
 @[simp]
@@ -384,14 +383,14 @@ theorem indexBoundary_ofMul_map_right (y : UnitizationKOne ℂ B) :
 /-- The values of the boundary map `∂₁` become trivial in `K₀(A)`. -/
 @[simp]
 theorem map_fstHom_indexBoundary (z : Additive (UnitizationKOne ℂ C)) :
-    UnitizationKZero.map (fstHom φ ψ) (indexBoundary φ ψ hφ z) = 0 :=
-  congrArg Prod.fst ((exact_indexBoundary_prod ψ hφ).apply_apply_eq_zero z)
+    UnitizationKZero.map (fstHom φ ψ) (indexBoundary φ ψ hφ z) = 0 := by
+  simpa using congrArg Prod.fst ((exact_indexBoundary_prod ψ hφ).apply_apply_eq_zero z)
 
 /-- The values of the boundary map `∂₁` become trivial in `K₀(B)`. -/
 @[simp]
 theorem map_sndHom_indexBoundary (z : Additive (UnitizationKOne ℂ C)) :
-    UnitizationKZero.map (sndHom φ ψ) (indexBoundary φ ψ hφ z) = 0 :=
-  congrArg Prod.snd ((exact_indexBoundary_prod ψ hφ).apply_apply_eq_zero z)
+    UnitizationKZero.map (sndHom φ ψ) (indexBoundary φ ψ hφ z) = 0 := by
+  simpa using congrArg Prod.snd ((exact_indexBoundary_prod ψ hφ).apply_apply_eq_zero z)
 
 end Exact
 

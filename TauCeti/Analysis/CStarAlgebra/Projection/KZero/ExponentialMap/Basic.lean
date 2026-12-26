@@ -86,7 +86,7 @@ section Lift
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- If `π⁺(x)` is idempotent, then `exp (2πi x)` lifts the identity matrix. -/
-private theorem map_exp_eq_one {x : Matrix n n (Unitization ℂ A)}
+theorem map_starMap_exp_eq_one {x : Matrix n n (Unitization ℂ A)}
     (hx : IsIdempotentElem (x.map (Unitization.starMap π))) :
     (exp ((2 * Real.pi * Complex.I) • x)).map (Unitization.starMap π) = 1 := by
   rw [← exp_smul_map (Unitization.starMap π) (Unitization.continuous_starMap π)]
@@ -116,7 +116,7 @@ theorem exists_units_map_starMap_eq_exp (hι : Function.Injective ι)
       exp ((2 * Real.pi * Complex.I) • x) := by
   obtain ⟨E, -, -, hE⟩ := exists_continuous_units_exp (A := A) (n := n)
   obtain ⟨u, hu⟩ := exists_units_map_starMap_eq_of_units_map_starMap_eq_one hι h
-    (g := E x) (Units.ext (by simpa [hE] using map_exp_eq_one hx))
+    (g := E x) (Units.ext (by simpa [hE] using map_starMap_exp_eq_one hx))
   exact ⟨u, by simpa [hE] using congrArg Units.val hu⟩
 
 /-- If the lift `x` is self-adjoint, the invertible matrix over `J⁺` with image `exp (2πi x)` is

@@ -37,22 +37,20 @@ namespace TauCeti.CStarPullback
 variable {A B C : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
   [NonUnitalCStarAlgebra C] {φ : A →⋆ₙₐ[ℂ] C} {ψ : B →⋆ₙₐ[ℂ] C}
 
+variable (φ ψ) in
 /-- After exchanging the coordinates, the inclusion of `ker φ × ker ψ` into the pullback is the sum
 of the inclusions of the two factors. -/
-private theorem swap_kerProd_apply (hφ : φ.comp (TwoSidedIdeal.ker φ).starAlgHom = 0)
-    (hψ : ψ.comp (TwoSidedIdeal.ker ψ).starAlgHom = 0)
-    (x : TwoSidedIdeal.ker φ × TwoSidedIdeal.ker ψ) :
+private theorem swap_kerProd_apply (x : TwoSidedIdeal.ker φ × TwoSidedIdeal.ker ψ) :
     (swap φ ψ).toNonUnitalStarAlgHom.comp (kerProd φ ψ) x =
-      ((swap φ ψ).toNonUnitalStarAlgHom.comp (inl ψ _ hφ)).comp (.fst ℂ _ _) x +
-        (inl φ _ hψ).comp (.snd ℂ _ _) x :=
+      ((swap φ ψ).toNonUnitalStarAlgHom.comp (inl ψ _ φ.comp_starAlgHom_ker)).comp (.fst ℂ _ _) x +
+        (inl φ _ ψ.comp_starAlgHom_ker).comp (.snd ℂ _ _) x :=
   ext (by simp) (by simp)
 
+variable (φ ψ) in
 /-- The inclusions of `ker φ` and `ker ψ` into the pullback have orthogonal images. -/
-private theorem swap_inl_mul_inl (hφ : φ.comp (TwoSidedIdeal.ker φ).starAlgHom = 0)
-    (hψ : ψ.comp (TwoSidedIdeal.ker ψ).starAlgHom = 0)
-    (x y : TwoSidedIdeal.ker φ × TwoSidedIdeal.ker ψ) :
-    ((swap φ ψ).toNonUnitalStarAlgHom.comp (inl ψ _ hφ)).comp (.fst ℂ _ _) x *
-      (inl φ _ hψ).comp (.snd ℂ _ _) y = 0 :=
+private theorem swap_inl_mul_inl (x y : TwoSidedIdeal.ker φ × TwoSidedIdeal.ker ψ) :
+    ((swap φ ψ).toNonUnitalStarAlgHom.comp (inl ψ _ φ.comp_starAlgHom_ker)).comp (.fst ℂ _ _) x *
+      (inl φ _ ψ.comp_starAlgHom_ker).comp (.snd ℂ _ _) y = 0 :=
   ext (by simp) (by simp)
 
 /-- **Exchanging the two legs negates `∂₀`.** If `φ : A → C` and `ψ : B → C` are both surjective,
@@ -66,10 +64,10 @@ theorem map_swap_comp_exponentialBoundary (hφ : Function.Surjective φ)
   have hπ : Function.Surjective (φ.comp (fstHom φ ψ)) := hφ.comp (fstHom_surjective φ hψ)
   have h₁ := UnitizationKZero.exponentialMap_map (kerProd_injective φ ψ) hπ (exact_kerProd φ ψ)
     (TwoSidedIdeal.starAlgHom_injective _) hφ φ.exact_starAlgHom_ker (α := .fst ℂ _ _)
-    (β := fstHom φ ψ) (γ := .id ℂ C) (NonUnitalStarAlgHom.ext fun _ ↦ by simp) rfl
+    (β := fstHom φ ψ) (γ := .id ℂ C) (by simp) rfl
   have h₂ := UnitizationKZero.exponentialMap_map (kerProd_injective φ ψ) hπ (exact_kerProd φ ψ)
     (TwoSidedIdeal.starAlgHom_injective _) hψ ψ.exact_starAlgHom_ker (α := .snd ℂ _ _)
-    (β := sndHom φ ψ) (γ := .id ℂ C) (NonUnitalStarAlgHom.ext fun _ ↦ by simp)
+    (β := sndHom φ ψ) (γ := .id ℂ C) (by simp)
     (comp_fstHom_eq φ ψ).symm
   simp only [UnitizationKZero.map_id, AddMonoidHom.id_apply] at h₁ h₂
   refine AddMonoidHom.ext fun x ↦ eq_neg_of_add_eq_zero_left (Additive.toMul.injective ?_)
@@ -78,12 +76,8 @@ theorem map_swap_comp_exponentialBoundary (hφ : Function.Surjective φ)
     (exact_kerProd φ ψ) x).toMul with hy
   have hy₀ : UnitizationKOne.map (kerProd φ ψ) y = 1 :=
     UnitizationKZero.map_toMul_exponentialMap_eq_one _ _ _ x
-  have hφ₀ : φ.comp (TwoSidedIdeal.ker φ).starAlgHom = 0 :=
-    NonUnitalStarAlgHom.ext φ.exact_starAlgHom_ker.apply_apply_eq_zero
-  have hψ₀ : ψ.comp (TwoSidedIdeal.ker ψ).starAlgHom = 0 :=
-    NonUnitalStarAlgHom.ext ψ.exact_starAlgHom_ker.apply_apply_eq_zero
   have key := DFunLike.congr_fun (UnitizationKOne.map_eq_mul_of_orthogonal
-    (swap_kerProd_apply hφ₀ hψ₀) (swap_inl_mul_inl hφ₀ hψ₀)) y
+    (swap_kerProd_apply φ ψ) (swap_inl_mul_inl φ ψ)) y
   rw [UnitizationKOne.map_comp, MonoidHom.comp_apply, hy₀, map_one] at key
   rw [exponentialBoundary_eq (TwoSidedIdeal.starAlgHom_injective _) hφ φ.exact_starAlgHom_ker,
     exponentialBoundary_eq (TwoSidedIdeal.starAlgHom_injective _) hψ ψ.exact_starAlgHom_ker]
@@ -99,15 +93,11 @@ theorem map_swap_comp_indexBoundary (hφ : Function.Surjective φ) (hψ : Functi
   have hπ : Function.Surjective (φ.comp (fstHom φ ψ)) := hφ.comp (fstHom_surjective φ hψ)
   have h₁ := UnitizationKOne.indexMap_comp_map (kerProd_injective φ ψ) hπ (exact_kerProd φ ψ)
     (TwoSidedIdeal.starAlgHom_injective _) hφ φ.exact_starAlgHom_ker (α := .fst ℂ _ _)
-    (β := fstHom φ ψ) (γ := .id ℂ C) (NonUnitalStarAlgHom.ext fun _ ↦ by simp) rfl
+    (β := fstHom φ ψ) (γ := .id ℂ C) (by simp) rfl
   have h₂ := UnitizationKOne.indexMap_comp_map (kerProd_injective φ ψ) hπ (exact_kerProd φ ψ)
     (TwoSidedIdeal.starAlgHom_injective _) hψ ψ.exact_starAlgHom_ker (α := .snd ℂ _ _)
-    (β := sndHom φ ψ) (γ := .id ℂ C) (NonUnitalStarAlgHom.ext fun _ ↦ by simp)
+    (β := sndHom φ ψ) (γ := .id ℂ C) (by simp)
     (comp_fstHom_eq φ ψ).symm
-  have hφ₀ : φ.comp (TwoSidedIdeal.ker φ).starAlgHom = 0 :=
-    NonUnitalStarAlgHom.ext φ.exact_starAlgHom_ker.apply_apply_eq_zero
-  have hψ₀ : ψ.comp (TwoSidedIdeal.ker ψ).starAlgHom = 0 :=
-    NonUnitalStarAlgHom.ext ψ.exact_starAlgHom_ker.apply_apply_eq_zero
   refine AddMonoidHom.ext fun x ↦ eq_neg_of_add_eq_zero_left ?_
   -- Let `y` be the image of `x` under the boundary map of `0 → ker φ × ker ψ → A ×_C B → C → 0`.
   set y := UnitizationKOne.indexMap _ _ (kerProd_injective φ ψ) hπ (exact_kerProd φ ψ) x with hy
@@ -118,7 +108,7 @@ theorem map_swap_comp_indexBoundary (hφ : Function.Surjective φ) (hψ : Functi
   simp only [UnitizationKOne.map_id, MonoidHom.toAdditive_id, AddMonoidHom.comp_id,
     AddMonoidHom.comp_apply, ← hy] at hx₁ hx₂
   have key := DFunLike.congr_fun (UnitizationKZero.map_eq_add_of_orthogonal
-    (swap_kerProd_apply hφ₀ hψ₀) (swap_inl_mul_inl hφ₀ hψ₀)) y
+    (swap_kerProd_apply φ ψ) (swap_inl_mul_inl φ ψ)) y
   rw [UnitizationKZero.map_comp, AddMonoidHom.comp_apply, hy₀, map_zero] at key
   rw [indexBoundary_eq (TwoSidedIdeal.starAlgHom_injective _) hφ φ.exact_starAlgHom_ker,
     indexBoundary_eq (TwoSidedIdeal.starAlgHom_injective _) hψ ψ.exact_starAlgHom_ker]
