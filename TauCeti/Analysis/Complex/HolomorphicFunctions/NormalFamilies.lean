@@ -7,14 +7,13 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Topology.MetricSpace.Lipschitz
 public import Mathlib.Topology.UniformSpace.Equicontinuity
 public import TauCeti.Analysis.Normed.Group.LocallyBounded
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Complex.Schwarz
 import Mathlib.Topology.MetricSpace.Equicontinuity
 import Mathlib.Topology.MetricSpace.Thickening
+import TauCeti.Analysis.Complex.UniformLimit
 import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
@@ -37,12 +36,9 @@ family, which is equicontinuity at `c`.
 The remaining estimates concern one complex variable.  They are stated for maps `ℂ → E` into a
 complex normed space, because nothing in a Cauchy estimate uses the multiplicative structure of
 the target: Mathlib's `Complex.norm_deriv_le_of_forall_mem_sphere_norm_le`, their sole analytic
-input, is itself `E`-valued.  It bounds `‖deriv f c‖` at the *centre* of a disc; halving the radius
-turns that pointwise bound into one that is uniform over a ball
-(`norm_deriv_le_of_forall_mem_closedBall_two_mul_norm_le`), and the mean value inequality on that
-ball then bounds `dist (f z) (f w)` by a multiple of `dist z w` with a constant depending only on
-the sup bound (`dist_le_of_forall_mem_closedBall_two_mul_norm_le`).  The same estimate bounds the
-derivatives of a locally bounded family on compact sets.  Only
+input, is itself `E`-valued.  The same estimate bounds the derivatives of a locally bounded family
+on compact sets.  The Lipschitz bound with a constant depending only on the sup bound holds on every
+complex normed space and is `TauCeti.norm_image_sub_le_of_forall_mem_ball_norm_le`.  Only
 `TauCeti.IsLocallyBoundedOn.equicontinuousOn_deriv` needs `E` complete, and that is because it
 differentiates twice.  Taking `E = ℂ` recovers the scalar statements.
 
@@ -51,13 +47,9 @@ Local boundedness and its general compact-open API are defined in
 
 ## Main results
 
-* `TauCeti.norm_deriv_le_of_forall_mem_closedBall_norm_le` and
-  `TauCeti.norm_deriv_le_of_forall_mem_closedBall_two_mul_norm_le`: Cauchy's estimate from a sup
-  bound on a closed ball, at the centre and then uniformly over the ball of half the radius.
-* `TauCeti.dist_le_of_forall_mem_closedBall_two_mul_norm_le` and
-  `TauCeti.lipschitzOnWith_of_forall_mem_closedBall_two_mul_norm_le`: a sup bound `M` on
-  `closedBall c (2 * r)` makes a holomorphic function `M / r`-Lipschitz on `ball c r`.
-* `TauCeti.norm_inv_smul_sub_inv_smul_le`: the same bound makes `z ↦ (w - z)⁻¹ • f z` Lipschitz
+* `TauCeti.norm_deriv_le_of_forall_mem_closedBall_norm_le`: Cauchy's estimate at the centre of a
+  closed ball from a sup bound on it.
+* `TauCeti.norm_inv_smul_sub_inv_smul_le`: such a sup bound makes `z ↦ (w - z)⁻¹ • f z` Lipschitz
   near `y`, uniformly in poles `w` at a fixed positive distance.
 * `TauCeti.IsLocallyBoundedOn.equicontinuousOn`: a locally bounded family of holomorphic
   maps on an open subset of a proper complex normed space is equicontinuous.  With
@@ -100,56 +92,14 @@ theorem norm_deriv_le_of_forall_mem_closedBall_norm_le (hf : DifferentiableOn �
   exact Complex.norm_deriv_le_of_forall_mem_sphere_norm_le hr hd fun w hw =>
     hM w (sphere_subset_closedBall hw)
 
-/-- **Cauchy's estimate, uniformly on a ball.** If `f` is holomorphic on an open set `U` containing
-`closedBall c (2 * r)` and `‖f‖ ≤ M` on that closed ball, then `‖deriv f z‖ ≤ M / r` at *every*
-point `z` of `ball c r`, not just at the centre.
-
-Halving the radius is what leaves room to recentre `norm_deriv_le_of_forall_mem_closedBall_norm_le`
-at an arbitrary `z ∈ ball c r`: the ball `closedBall z r` is still inside `closedBall c (2 * r)`. -/
-theorem norm_deriv_le_of_forall_mem_closedBall_two_mul_norm_le (hf : DifferentiableOn ℂ f U)
-    {c : ℂ} {r M : ℝ} (hr : 0 < r) (hsub : closedBall c (2 * r) ⊆ U)
-    (hM : ∀ w ∈ closedBall c (2 * r), ‖f w‖ ≤ M) {z : ℂ} (hz : z ∈ ball c r) :
-    ‖deriv f z‖ ≤ M / r := by
-  have hzc : closedBall z r ⊆ closedBall c (2 * r) :=
-    closedBall_subset_closedBall' (by have := (mem_ball.1 hz).le; linarith)
-  exact norm_deriv_le_of_forall_mem_closedBall_norm_le hf hr (hzc.trans hsub)
-    fun w hw => hM w (hzc hw)
-
-/-- **A sup bound makes a holomorphic function Lipschitz on half the ball.** If `f` is holomorphic
-on an open `U ⊇ closedBall c (2 * r)` and `‖f‖ ≤ M` there, then `f` moves points of `ball c r` by
-at most `M / r` times the distance between them.
-
-The constant `M / r` depends only on the sup bound and the radius, which is what makes this
-estimate usable uniformly across a family; see `norm_inv_smul_sub_inv_smul_le`. -/
-theorem dist_le_of_forall_mem_closedBall_two_mul_norm_le (hU : IsOpen U)
-    (hf : DifferentiableOn ℂ f U) {c : ℂ} {r M : ℝ} (hr : 0 < r) (hsub : closedBall c (2 * r) ⊆ U)
-    (hM : ∀ w ∈ closedBall c (2 * r), ‖f w‖ ≤ M) {z w : ℂ} (hz : z ∈ ball c r)
-    (hw : w ∈ ball c r) : dist (f z) (f w) ≤ M / r * dist z w := by
-  have hball : ball c r ⊆ U := fun x hx =>
-    hsub (closedBall_subset_closedBall (by linarith) (ball_subset_closedBall hx))
-  rw [dist_eq_norm, dist_eq_norm]
-  exact (convex_ball c r).norm_image_sub_le_of_norm_deriv_le
-    (fun x hx => (hf x (hball hx)).differentiableAt (hU.mem_nhds (hball hx)))
-    (fun x hx => norm_deriv_le_of_forall_mem_closedBall_two_mul_norm_le hf hr hsub hM hx)
-    hw hz
-
-/-- The `LipschitzOnWith` form of `dist_le_of_forall_mem_closedBall_two_mul_norm_le`. -/
-theorem lipschitzOnWith_of_forall_mem_closedBall_two_mul_norm_le (hU : IsOpen U)
-    (hf : DifferentiableOn ℂ f U) {c : ℂ} {r M : ℝ} (hr : 0 < r)
-    (hsub : closedBall c (2 * r) ⊆ U) (hM : ∀ w ∈ closedBall c (2 * r), ‖f w‖ ≤ M) :
-    LipschitzOnWith (Real.toNNReal (M / r)) f (ball c r) := by
-  refine LipschitzOnWith.of_dist_le_mul fun z hz w hw => ?_
-  refine (dist_le_of_forall_mem_closedBall_two_mul_norm_le hU hf hr hsub hM hz hw).trans ?_
-  exact mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal _) dist_nonneg
-
 /-- **A Lipschitz bound for the Cauchy kernel against a holomorphic function.** If `f` is
-holomorphic on an open `U ⊇ closedBall y (2 * r)` and `‖f‖ ≤ M` there, and `w` is at distance at
+holomorphic on a set `U ⊇ closedBall y (2 * r)` and `‖f‖ ≤ M` there, and `w` is at distance at
 least `d > 0` from `x ∈ ball y r` and from `y`, then the values of `z ↦ (w - z)⁻¹ • f z` at `x` and
 `y` differ by at most `M * (r⁻¹ * d⁻¹ + (d ^ 2)⁻¹) * dist x y`.
 
 The constant depends only on `M`, `r` and `d`, so the bound is uniform over a bounded family of
 holomorphic functions and over poles `w` kept at distance `d`. -/
-theorem norm_inv_smul_sub_inv_smul_le (hU : IsOpen U) (hf : DifferentiableOn ℂ f U) {y : ℂ}
+theorem norm_inv_smul_sub_inv_smul_le (hf : DifferentiableOn ℂ f U) {y : ℂ}
     {r M : ℝ} (hr : 0 < r) (hsub : closedBall y (2 * r) ⊆ U)
     (hM : ∀ z ∈ closedBall y (2 * r), ‖f z‖ ≤ M) {d : ℝ} (hd : 0 < d) {w x : ℂ}
     (hxy : dist x y < r) (hwx : d ≤ ‖w - x‖) (hwy : d ≤ ‖w - y‖) :
@@ -158,9 +108,12 @@ theorem norm_inv_smul_sub_inv_smul_le (hU : IsOpen U) (hf : DifferentiableOn ℂ
   have hy0 : w - y ≠ 0 := norm_pos_iff.1 (hd.trans_le hwy)
   have hfy : ‖f y‖ ≤ M := hM y (mem_closedBall_self (by positivity))
   -- Cauchy's estimate makes `f` `M / r`-Lipschitz on `ball y r`.
-  have hlip : dist (f x) (f y) ≤ M / r * dist x y :=
-    dist_le_of_forall_mem_closedBall_two_mul_norm_le hU hf hr hsub hM (mem_ball.2 hxy)
-      (mem_ball_self hr)
+  have hlip : dist (f x) (f y) ≤ M / r * dist x y := by
+    have h := norm_image_sub_le_of_forall_mem_ball_norm_le (r := r)
+      (hf.mono (ball_subset_closedBall.trans hsub)) (by linarith)
+      (fun z hz ↦ hM z (ball_subset_closedBall hz)) (mem_closedBall.2 hxy.le)
+      (mem_closedBall_self hr.le)
+    rwa [show 2 * r - r = r by ring, ← dist_eq_norm, ← dist_eq_norm] at h
   have hsplit : (w - x)⁻¹ • f x - (w - y)⁻¹ • f y =
       (w - x)⁻¹ • (f x - f y) + ((x - y) * ((w - x)⁻¹ * (w - y)⁻¹)) • f y := by
     have hinv : (w - x)⁻¹ - (w - y)⁻¹ = (x - y) * ((w - x)⁻¹ * (w - y)⁻¹) := by
