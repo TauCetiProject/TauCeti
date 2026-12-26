@@ -15,6 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Barnes.Holomorphy
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Barnes.Kernel
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Connection
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.LaplaceForm
