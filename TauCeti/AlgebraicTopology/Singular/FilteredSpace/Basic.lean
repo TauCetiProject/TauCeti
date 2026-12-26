@@ -1207,11 +1207,16 @@ theorem isZero_filteredSpaceSpectralSequence_page_X_of_isEmpty [IsEmpty Y] (r : 
     (pq : ℤ × ℤ) : IsZero (((filteredSpaceSpectralSequence R hX).page r).X pq) :=
   isZero_filteredSpaceSpectralSequence_page_X_of_eq R hX r hr pq (Subsingleton.elim _ _)
 
-/-- The abutment of the spectral sequence of a filtration of the empty space vanishes: in degree
-`-n` it is `Hₙ(∅; R)`. -/
-theorem isZero_filteredSpaceSpectralObject_abutment_of_isEmpty [IsEmpty Y] (n : ℕ) :
-    IsZero ((filteredSpaceSpectralObject R hX).abutment (-n)) :=
-  (isZero_singularHomology_of_isEmpty R Y n).of_iso
-    (chainFiltrationAbutmentIso ((AlgebraicTopology.singularChainComplexFunctor A).obj R) hX n)
+/-- The abutment of the spectral sequence of a filtration of the empty space vanishes
+in every integer degree. -/
+theorem isZero_filteredSpaceSpectralObject_abutment_of_isEmpty [IsEmpty Y] (m : ℤ) :
+    IsZero ((filteredSpaceSpectralObject R hX).abutment m) := by
+  have : (TopCat.toSSet.obj Y).HasDimensionLT 0 :=
+    (SSet.notNonempty_iff_hasDimensionLT_zero _).mp fun ⟨σ⟩ ↦
+      isEmptyElim (TopCat.toSSetObj₀Equiv σ)
+  refine IsZero.of_iso ?_ (CochainComplex.filtrationAbutmentIso _ _ m)
+  exact (HomologicalComplex.homologyFunctor A _ m).map_isZero
+    ((ComplexShape.embeddingDownNat.extendFunctor A).map_isZero
+      ((TopCat.toSSet.obj Y).isZero_chainComplex R))
 
 end TauCeti

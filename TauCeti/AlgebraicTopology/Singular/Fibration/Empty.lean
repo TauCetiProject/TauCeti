@@ -102,11 +102,11 @@ theorem isZero_serreSpectralSequence_page_X_of_isEmpty (r : ℤ) (hr : 2 ≤ r) 
     IsZero (((serreSpectralSequence C p R).page r).X pq) :=
   isZero_filteredSpaceSpectralSequence_page_X_of_isEmpty _ _ r hr pq
 
-/-- The abutment of the Serre spectral sequence of a map from the empty space vanishes: in degree
-`-n` it is `Hₙ(∅; R)`. -/
-theorem isZero_serreSpectralObject_abutment_of_isEmpty (n : ℕ) :
-    IsZero ((serreSpectralObject C p R).abutment (-n)) :=
-  isZero_filteredSpaceSpectralObject_abutment_of_isEmpty _ _ n
+/-- The abutment of the Serre spectral sequence of a map from the empty space vanishes
+in every integer degree. -/
+theorem isZero_serreSpectralObject_abutment_of_isEmpty (m : ℤ) :
+    IsZero ((serreSpectralObject C p R).abutment m) :=
+  isZero_filteredSpaceSpectralObject_abutment_of_isEmpty _ _ m
 
 end RelativeCWComplex
 
@@ -119,9 +119,10 @@ theorem isZero_arbitraryBaseSerreSpectralSequence_page_X_of_isEmpty (r : ℤ) (h
   TopCat.Hom.isZero_serreSpectralSequence_page_X_of_isEmpty _ R _ r hr pq
 
 /-- The abutment of the Serre spectral sequence over an arbitrary base of a map from the empty space
-vanishes: in degree `-n` it is `Hₙ(∅; R)`. -/
-theorem isZero_arbitraryBaseSerreSpectralObject_abutment_of_isEmpty (n : ℕ) :
-    IsZero ((p.arbitraryBaseSerreSpectralObject R).abutment (-n)) :=
-  TopCat.Hom.isZero_serreSpectralObject_abutment_of_isEmpty _ R _ n
+vanishes
+in every integer degree. -/
+theorem isZero_arbitraryBaseSerreSpectralObject_abutment_of_isEmpty (m : ℤ) :
+    IsZero ((p.arbitraryBaseSerreSpectralObject R).abutment m) :=
+  TopCat.Hom.isZero_serreSpectralObject_abutment_of_isEmpty _ R _ m
 
 end TopCat.Hom
