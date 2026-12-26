@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Basic.NNReal.Defs
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.Module.Basic
 import Mathlib.Basic.NNReal.Basic
+import Mathlib.Data.Int.Interval
 import Mathlib.Dynamics.FixedPoints.Basic
 import Mathlib.Logic.Equiv.List
 import TauCeti.Logic.Function.Iterate
@@ -47,8 +49,12 @@ the properties that make `n ↦ T(0, n e₀)` a subadditive process over the tra
 * `TauCeti.FirstPassage.passageTime_translate`: translating the weights by `z` translates the
   passage times by `z`.
 * `TauCeti.FirstPassage.passageTime_comp_equiv`: covariance under coordinate equivalences.
+* `TauCeti.FirstPassage.pathWeight_replicate_true`: the travel time of the straight path of `n`
+  positive steps along axis `i`.
 * `TauCeti.FirstPassage.passageTime_const_zero_nsmul_single`: for constant weights `c`,
   `T(0, n eᵢ) = n c`.
+* `TauCeti.FirstPassage.passageTime_zero_nsmul_single_of_subsingleton`: on a one-dimensional
+  lattice, `T(0, n eᵢ)` is the sum of the `n` edge weights between `0` and `n eᵢ`.
 
 ## References
 
@@ -276,6 +282,20 @@ theorem pathWeight_const (c : ℝ≥0) (x : ι → ℤ) (p : List (ι × Bool)) 
   | nil => simp
   | cons s p ih => simp [ih, add_one_mul, add_comm]
 
+/-- The travel time of the straight path of `n` positive steps in direction `i` starting at `x`. -/
+theorem pathWeight_replicate_true (x : ι → ℤ) (i : ι) (n : ℕ) :
+    pathWeight τ x (List.replicate n (i, true)) =
+      ∑ k ∈ Finset.range n, τ (i, x + k • Pi.single i 1) := by
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    simp only [List.replicate_succ, pathWeight_cons, ↓reduceIte, stepVec_true, ih,
+      Finset.sum_range_succ', zero_smul, add_zero]
+    rw [add_comm (τ (i, x))]
+    congr 1
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [add_assoc, ← succ_nsmul']
+
 /-- The first-passage time from `x` to `y`: the infimum of the travel times of the lattice paths
 from `x` to `y`. It is `0` if there is no such path, which can happen only for infinite `ι`. -/
 noncomputable def passageTime (x y : ι → ℤ) : ℝ≥0 :=
@@ -413,5 +433,60 @@ theorem passageTime_const_zero_nsmul_single (c : ℝ≥0) (i : ι) (n : ℕ) :
     rw [pathWeight_const]
     gcongr
     simpa using h
+
+private theorem sum_Ico_le_pathWeight [Subsingleton ι] (x : ι → ℤ) (i : ι)
+    (p : List (ι × Bool)) :
+    ∑ k ∈ Finset.Ico (x i) (pathEnd x p i), τ (i, k • Pi.single i 1) ≤ pathWeight τ x p := by
+  induction p generalizing x with
+  | nil => simp
+  | cons s p ih =>
+    rcases s with ⟨j, b⟩
+    have hji : j = i := Subsingleton.elim j i
+    rw [hji]
+    have hx : x = (x i) • Pi.single i (1 : ℤ) := by
+      ext r
+      rw [Subsingleton.elim r i]
+      simp
+    rw [pathEnd_cons, pathWeight_cons]
+    cases b
+    · have hsub : Finset.Ico (x i) (pathEnd (x + stepVec i false) p i) ⊆
+          Finset.Ico ((x + stepVec i false) i) (pathEnd (x + stepVec i false) p i) := by
+        intro k hk
+        simp only [Finset.mem_Ico, Pi.add_apply, stepVec_false, Pi.neg_apply,
+          Pi.single_eq_same] at hk ⊢
+        omega
+      exact (Finset.sum_le_sum_of_subset hsub).trans ((ih _).trans le_add_self)
+    · have hsub : Finset.Ico (x i) (pathEnd (x + stepVec i true) p i) ⊆
+          insert (x i) (Finset.Ico ((x + stepVec i true) i)
+            (pathEnd (x + stepVec i true) p i)) := by
+        intro k hk
+        simp only [Finset.mem_Ico, Finset.mem_insert, Pi.add_apply, stepVec_true,
+          Pi.single_eq_same] at hk ⊢
+        omega
+      have hnot : x i ∉ Finset.Ico ((x + stepVec i true) i)
+          (pathEnd (x + stepVec i true) p i) := by
+        simp [Pi.single_eq_same]
+      calc ∑ k ∈ Finset.Ico (x i) (pathEnd (x + stepVec i true) p i), τ (i, k • Pi.single i 1)
+            ≤ ∑ k ∈ insert (x i) (Finset.Ico ((x + stepVec i true) i)
+                (pathEnd (x + stepVec i true) p i)), τ (i, k • Pi.single i 1) :=
+              Finset.sum_le_sum_of_subset hsub
+        _ = τ (i, x) + ∑ k ∈ Finset.Ico ((x + stepVec i true) i)
+                (pathEnd (x + stepVec i true) p i), τ (i, k • Pi.single i 1) := by
+              rw [Finset.sum_insert hnot, ← hx]
+        _ ≤ τ (i, if true then x else x - Pi.single i 1) +
+              pathWeight τ (x + stepVec i true) p := by
+              simpa only [↓reduceIte] using add_le_add_right (ih _) (τ (i, x))
+
+/-- On a one-dimensional lattice, the passage time from `0` to `n eᵢ` equals the sum of the `n`
+edge weights between `0` and `n eᵢ`. -/
+theorem passageTime_zero_nsmul_single_of_subsingleton [Subsingleton ι] (i : ι) (n : ℕ) :
+    passageTime τ 0 (n • Pi.single i 1) = ∑ k ∈ Finset.range n, τ (i, k • Pi.single i 1) := by
+  have hstr : pathEnd 0 (List.replicate n (i, true)) = n • Pi.single i 1 := by simp [pathEnd_def]
+  refine le_antisymm ?_ (le_passageTime τ ⟨_, hstr⟩ fun p hp ↦ ?_)
+  · simpa [pathWeight_replicate_true] using passageTime_le_pathWeight (τ := τ) hstr
+  · have h := sum_Ico_le_pathWeight τ 0 i p
+    rw [hp, Pi.zero_apply, Pi.smul_apply, Pi.single_eq_same, nsmul_eq_mul, mul_one,
+      Int.Ico_eq_finset_map, Finset.sum_map] at h
+    simpa [natCast_zsmul] using h
 
 end TauCeti.FirstPassage
