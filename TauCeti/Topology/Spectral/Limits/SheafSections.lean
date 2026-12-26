@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 public import TauCeti.Topology.Sheaves.PushforwardPullback
 public import TauCeti.Topology.Spectral.Limits.Descent
+import TauCeti.Topology.Sheaves.Presheaf
 import TauCeti.Topology.Spectral.Limits.Detection
 import Mathlib.CategoryTheory.Filtered.Final
 import Mathlib.CategoryTheory.Limits.Types.Filtered
@@ -112,21 +113,18 @@ private theorem exists_stage_germ_eq {k : Over i} {M N : Opens (D.obj k.left)}
       (ht : D.map a.left y ∈ N),
       ((pullback A (D.map k.hom)).obj F).presheaf.germ M _ hs s =
         ((pullback A (D.map k.hom)).obj F).presheaf.germ N _ ht t := by
-  let E : Set (D.obj k.left) := {x | ∃ (hs : x ∈ M) (ht : x ∈ N),
-    ((pullback A (D.map k.hom)).obj F).presheaf.germ M x hs s =
-      ((pullback A (D.map k.hom)).obj F).presheaf.germ N x ht t}
-  have hE : IsOpen E := by
-    rw [isOpen_iff_forall_mem_open]
-    rintro x ⟨hs, ht, hst⟩
-    obtain ⟨W, hxW, iM, iN, hW⟩ := germ_eq _ x hs ht s t hst
-    exact ⟨W, fun y hy ↦ ⟨iM.le hy, iN.le hy, germ_ext _ W hy iM iN hW⟩, W.isOpen, hxW⟩
+  -- the points of `M ⊓ N` at which the restrictions of `s` and `t` have the same germ
+  have hE := isOpen_setOf_germ_eq ((pullback A (D.map k.hom)).obj F).presheaf
+    (((pullback A (D.map k.hom)).obj F).presheaf.map (homOfLE (inf_le_left : M ⊓ N ≤ M)).op s)
+    (((pullback A (D.map k.hom)).obj F).presheaf.map (homOfLE (inf_le_right : M ⊓ N ≤ N)).op t)
+  simp only [germ_res_apply] at hE
   obtain ⟨j, b, hb⟩ := exists_preimage_eq_empty_of_isProConstructible.{u, u} D hD c hc
     (((hM.isProConstructible M.isOpen).inter (hN.isProConstructible N.isOpen)).inter
       hE.isClosed_compl.isProConstructible)
-    (Set.eq_empty_iff_forall_notMem.2 fun x hx ↦ hx.2 ⟨hx.1.1, hx.1.2, h x hx.1.1 hx.1.2⟩)
+    (Set.eq_empty_iff_forall_notMem.2 fun x hx ↦ hx.2 ⟨hx.1, h x hx.1.1 hx.1.2⟩)
   refine ⟨Over.mk (b ≫ k.hom), Over.homMk b, fun y hs ht ↦ ?_⟩
   by_contra hne
-  exact Set.eq_empty_iff_forall_notMem.1 hb y ⟨⟨hs, ht⟩, fun ⟨_, _, h⟩ ↦ hne h⟩
+  exact Set.eq_empty_iff_forall_notMem.1 hb y ⟨⟨hs, ht⟩, fun ⟨_, h⟩ ↦ hne h⟩
 
 /-- If two sections over compact opens of a stage induce `s`, then a section over the union of
 their inverse images on a later stage induces `s`. -/
@@ -147,40 +145,25 @@ private theorem Induces.exists_sup {V : Opens (D.obj i)}
       rw [← c.w_apply k.hom x]; exact hMV hs
     exact (germ_pullbackToPushforwardOfCompEq_hom_app_eq_iff (c.w k.hom) F t t' hs ht).1
       ((h x hs hV).trans (h' x ht hV).symm)
-  let U₀ : Bool → Opens (D.obj k.left) := fun b ↦ b.rec N M
-  let r₀ : ∀ b, ToType (((pullback A (D.map k.hom)).obj F).presheaf.obj (op (U₀ b))) :=
-    fun b ↦ b.rec t' t
-  let U : Bool → Opens (D.obj l.left) := fun b ↦ (Opens.map (D.map a.left)).obj (U₀ b)
-  let r : ∀ b, ToType (((pullback A (D.map l.hom)).obj F).presheaf.obj (op (U b))) :=
-    fun b ↦ (mapStage A F a).hom.app (op (U₀ b)) (r₀ b)
-  have hr₀ : ∀ b, Induces A F s k (U₀ b) (r₀ b) := by
-    rintro (_ | _)
-    exacts [h', h]
-  have hr (b : Bool) : Induces A F s l (U b) (r b) := (hr₀ b).toStage A F a
-  have hcomp₀ : ∀ (b b' : Bool) (y : D.obj l.left) (hb : D.map a.left y ∈ U₀ b)
-      (hb' : D.map a.left y ∈ U₀ b'),
-      ((pullback A (D.map k.hom)).obj F).presheaf.germ _ _ hb (r₀ b) =
-        ((pullback A (D.map k.hom)).obj F).presheaf.germ _ _ hb' (r₀ b') := by
-    rintro (_ | _) (_ | _) y hb hb'
-    exacts [rfl, (hla y hb' hb).symm, hla y hb hb', rfl]
-  have hcomp (b b' : Bool) (y : D.obj l.left) (hb : y ∈ U b) (hb' : y ∈ U b') :
-      ((pullback A (D.map l.hom)).obj F).presheaf.germ _ y hb (r b) =
-        ((pullback A (D.map l.hom)).obj F).presheaf.germ _ y hb' (r b') :=
-    (germ_pullbackToPushforwardOfCompEq_hom_app_eq_iff _ F (r₀ b) (r₀ b') hb hb').2
-      (hcomp₀ b b' y hb hb')
-  have hle : ∀ b, U b ≤ (Opens.map (D.map a.left)).obj M ⊔ (Opens.map (D.map a.left)).obj N
-    | true => le_sup_left
-    | false => le_sup_right
-  obtain ⟨q, hq, -⟩ := ((pullback A (D.map l.hom)).obj F).existsUnique_gluing' U _
-    (fun b ↦ homOfLE (hle b)) (sup_le (le_iSup U true) (le_iSup U false)) r fun b b' ↦
-      section_ext _ _ _ _ fun y hy ↦ by
-        rw [germ_res_apply, germ_res_apply]
-        exact hcomp b b' y hy.1 hy.2
+  let r : ToType (((pullback A (D.map l.hom)).obj F).presheaf.obj
+    (op ((Opens.map (D.map a.left)).obj M))) := (mapStage A F a).hom.app (op M) t
+  let r' : ToType (((pullback A (D.map l.hom)).obj F).presheaf.obj
+    (op ((Opens.map (D.map a.left)).obj N))) := (mapStage A F a).hom.app (op N) t'
+  obtain ⟨q, ⟨hq, hq'⟩, -⟩ := IsSheaf.existsUnique_gluing_sup
+    (F := ((pullback A (D.map l.hom)).obj F).presheaf)
+    ((pullback A (D.map l.hom)).obj F).property r r'
+    (section_ext ((pullback A (D.map l.hom)).obj F) _ _ _ fun y hy ↦ by
+      rw [germ_res_apply, germ_res_apply]
+      exact (germ_pullbackToPushforwardOfCompEq_hom_app_eq_iff _ F t t' hy.1 hy.2).2
+        (hla y hy.1 hy.2))
   refine ⟨l, a, q, fun x hx hV ↦ ?_⟩
-  obtain ⟨b, hb⟩ : ∃ b, c.π.app l.left x ∈ U b := hx.elim (⟨true, ·⟩) (⟨false, ·⟩)
-  refine ((germ_pullbackToPushforwardOfCompEq_hom_app_eq_iff _ F q (r b) hx hb).2 ?_).trans
-    (hr b x hb hV)
-  rw [← hq b, germ_res_apply]
+  rcases Opens.mem_sup.1 hx with hxM | hxN
+  · refine ((germ_pullbackToPushforwardOfCompEq_hom_app_eq_iff _ F q r hx hxM).2 ?_).trans
+      (h.toStage A F a x hxM hV)
+    rw [← hq, germ_res_apply]
+  · refine ((germ_pullbackToPushforwardOfCompEq_hom_app_eq_iff _ F q r' hx hxN).2 ?_).trans
+      (h'.toStage A F a x hxN hV)
+    rw [← hq', germ_res_apply]
 
 private theorem IsInducedOn.union {V : Opens (D.obj i)}
     {s : ToType (((pullback A (c.π.app i)).obj F).presheaf.obj
@@ -203,13 +186,13 @@ private theorem IsInducedOn.union {V : Opens (D.obj i)}
     (hpre a hMV) (ht'.toStage A F a')
   refine ⟨l, _, r, (hcpt b (hcpt a hM)).union (hcpt b (hcpt a' hM')),
     sup_le (hpre b (hpre a hMV)) (hpre b (hpre a' hMV')), hr, ?_⟩
-  rintro x (hx | hx)
-  · refine Or.inl ?_
-    change D.map a.left (D.map b.left (c.π.app l.left x)) ∈ M
-    rw [c.w_apply, c.w_apply]; exact hle hx
-  · refine Or.inr ?_
-    change D.map a'.left (D.map b.left (c.π.app l.left x)) ∈ M'
-    rw [c.w_apply, c.w_apply]; exact hle' hx
+  rintro x (hx | hx) <;> rw [Set.mem_preimage, SetLike.mem_coe]
+  · refine Opens.mem_sup.2 (.inl ?_)
+    rw [Opens.mem_map, Opens.mem_map, c.w_apply, c.w_apply]
+    exact hle hx
+  · refine Opens.mem_sup.2 (.inr ?_)
+    rw [Opens.mem_map, Opens.mem_map, c.w_apply, c.w_apply]
+    exact hle' hx
 
 /-- Every point of the inverse image of `V` has a neighbourhood that comes from a compact open of a
 stage on which a section induces `s`. -/
@@ -241,7 +224,7 @@ private theorem exists_induces_of_mem {V : Opens (D.obj i)}
   let t := ((pullback A (D.map k.hom)).obj F).presheaf.map (homOfLE inf_le_right :
     M ⟶ (Opens.map (D.map k.hom)).obj W).op
       (((pullbackPushforwardAdjunction A (D.map k.hom)).unit.app F).hom.app (op W) σ)
-  refine ⟨k, M, t, ?_, fun y hy ↦ (hWV hy.2).2, fun y hy hV ↦ ?_, ?_, ?_⟩
+  refine ⟨k, M, t, ?_, fun y hy ↦ (hWV hy.2).2, fun y hy hV ↦ ?_, Opens.mem_inf.2 ⟨?_, ?_⟩⟩
   · exact ((hD b).isCompact_preimage_of_isOpen hM₀ hM₀c).inter_of_isOpen
       ((hD k.hom).isCompact_preimage_of_isOpen W.isOpen hWc) (hM₀.preimage (hD b).continuous)
       (W.isOpen.preimage (hD k.hom).continuous)
@@ -252,10 +235,10 @@ private theorem exists_induces_of_mem {V : Opens (D.obj i)}
         (pullbackPushforwardAdjunction_unit_app_hom_app_germ_apply A (D.map k.hom) F W _ hy.2 σ)
     · exact (pullbackPushforwardAdjunction_unit_app_hom_app_germ_apply A (c.π.app i) F W y hyW
         σ).symm.trans (germ_ext _ N hyN iV iW hN).symm
-  · change D.map b (c.π.app k.left x) ∈ M₀
-    rw [c.w_apply b x]; exact hxM₀
-  · change D.map k.hom (c.π.app k.left x) ∈ W
-    rw [c.w_apply k.hom x]; exact hxW
+  · rw [Opens.mem_map, c.w_apply b x]
+    exact hxM₀
+  · rw [Opens.mem_map, c.w_apply k.hom x]
+    exact hxW
 
 /-- Every section over the inverse image of a compact open `V` is induced by a section over the
 inverse image of `V` in a stage. -/
@@ -286,8 +269,8 @@ private theorem exists_induces {V : Opens (D.obj i)} (hV : IsCompact (V : Set (D
   let a : l ⟶ k := Over.homMk b
   have hVM : (Opens.map (D.map l.hom)).obj V ≤ (Opens.map (D.map a.left)).obj M := fun y hy ↦
     hb (by
-      change D.map (b ≫ k.hom) y ∈ V at hy
-      rwa [D.map_comp, ConcreteCategory.comp_apply] at hy)
+      simp only [l, Opens.mem_map, Over.mk_hom, D.map_comp, ConcreteCategory.comp_apply] at hy
+      exact hy)
   refine ⟨l, ((pullback A (D.map l.hom)).obj F).presheaf.map (homOfLE hVM).op
     ((mapStage A F a).hom.app (op M) t), fun x hx hxV ↦ ?_⟩
   refine ((germ_pullbackToPushforwardOfCompEq_hom_app_eq_iff _ F _ _ hx (hVM hx)).2 ?_).trans
