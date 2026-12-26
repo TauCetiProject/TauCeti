@@ -256,6 +256,14 @@ end RealProd
 
 section Plane
 
+/-- The Euclidean norm of a real pair is the modulus of the complex number with these
+coordinates. -/
+theorem norm_toLp_two_fin_two (b : Fin 2 → ℝ) :
+    ‖WithLp.toLp 2 b‖ = ‖(b 0 : ℂ) + b 1 * Complex.I‖ := by
+  rw [← Complex.orthonormalBasisOneI.repr.symm.norm_map]
+  simp
+
+
 universe w
 
 open Module

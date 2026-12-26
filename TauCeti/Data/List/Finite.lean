@@ -27,6 +27,8 @@ multiset of letters.
 * `TauCeti.finite_setOf_sum_map_le`: a finite cutoff alphabet gives finitely many words
   below the same positive integer-weight cutoff.
 * `TauCeti.finite_setOf_sum_map_le_nat`: the finite-cutoff theorem for positive natural weights.
+* `TauCeti.finite_setOf_length_eq_and_sum_le`: there are finitely many words of natural numbers of
+  a given length and bounded sum.
 * `List.finite_setOf_sum_map_snd_add_one_le`: words in pairs of a finite label and a
   natural number have finite cutoffs when each weight is the second entry plus one.
 * `List.Nodup.exists_append_forall_mem`: completes a duplicate-free list over a finite type to a
@@ -82,6 +84,14 @@ theorem finite_setOf_sum_map_le_nat {α : Type*} {s : Set α} (w : α → ℕ) (
   have hcast : ((l.map w).sum : ℤ) ≤ k := by exact_mod_cast hl
   rw [Nat.cast_list_sum, List.map_map] at hcast
   exact ⟨hs, hcast⟩
+
+/-- There are finitely many words of natural numbers of length `n` with sum at most `m`. -/
+theorem finite_setOf_length_eq_and_sum_le (n m : ℕ) :
+    {l : List ℕ | l.length = n ∧ l.sum ≤ m}.Finite := by
+  refine (finite_setOf_sum_map_le_nat (s := Set.univ) (· + 1) (m + n) (fun a _ ↦ a.succ_pos)
+    ((Set.finite_le_nat (m + n)).subset fun a ha ↦ (Nat.le_succ a).trans ha.2)).subset ?_
+  rintro l ⟨rfl, hl⟩
+  simpa [List.sum_map_add] using hl
 
 end TauCeti
 

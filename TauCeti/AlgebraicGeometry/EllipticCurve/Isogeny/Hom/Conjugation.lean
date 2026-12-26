@@ -41,10 +41,7 @@ def endRingEquiv (C : VariableChange F) (h : C • W = W') :
   have hgf : g.comp f = Hom.id W := by
     rw [Hom.ofIsogeny_comp_ofIsogeny, variableChangeIsogeny_inv_comp, ← Hom.id_def]
   have hfg : f.comp g = Hom.id W' := by
-    rw [Hom.ofIsogeny_comp_ofIsogeny, Hom.id_def]
-    apply congrArg Hom.ofIsogeny
-    simpa only [inv_inv] using variableChangeIsogeny_inv_comp C⁻¹
-      (by rw [← h, inv_smul_smul]) (by simpa using h)
+    rw [Hom.ofIsogeny_comp_ofIsogeny, variableChangeIsogeny_comp_inv, ← Hom.id_def]
   exact
     { toFun a := f.comp (a.comp g)
       invFun b := g.comp (b.comp f)

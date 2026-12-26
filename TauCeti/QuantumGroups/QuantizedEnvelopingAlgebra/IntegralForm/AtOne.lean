@@ -7,7 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 
-import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 import TauCeti.Algebra.Subalgebra.Center.BaseChange
 
@@ -73,8 +72,7 @@ theorem commute_specializedK (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y)
     (x : IntegralFormBaseChange D R) : Commute (specializedK D R y) x := by
   have hs : Algebra.adjoin ℤ[T;T⁻¹]
       ((integralForm D 𝕂).val ⁻¹' integralFormGenerators D 𝕂) = ⊤ := by
-    rw [← Algebra.comap_val_adjoin (integralForm_def D 𝕂).ge, ← integralForm_def]
-    exact eq_top_iff.mpr fun z _ => z.property
+    simpa only [Subalgebra.coe_val] using adjoin_preimage_integralFormGenerators D 𝕂
   have hgen : integralFormGenerators D 𝕂 ⊆
       {z | ∀ hz : z ∈ integralForm D 𝕂,
         Commute (specializedK D R y) ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] ⟨z, hz⟩)} := by

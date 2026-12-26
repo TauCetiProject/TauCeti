@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Projective.Point
 public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Framed
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.NormalForms
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
@@ -78,10 +79,12 @@ while it vanishes on `Λ` and nowhere else. A point `(x, y)` of the curve with `
 * `UpperHalfPlane.weierstrassCurve_Δ_periodPair`: the discriminant of the curve of `ℤ τ + ℤ` is
   `(2 π)¹² Δ(τ)`.
 * `UpperHalfPlane.weierstrassCurve_c₄_periodPair`,
+  `UpperHalfPlane.weierstrassCurve_c₆_periodPair`,
   `UpperHalfPlane.weierstrassCurve_c₄_two_pi_I_smul_periodPair`,
+  `UpperHalfPlane.weierstrassCurve_c₆_two_pi_I_smul_periodPair`,
   `UpperHalfPlane.weierstrassCurve_Δ_two_pi_I_smul_periodPair`: the curve of `ℤ τ + ℤ` has
-  `c₄ = 16 π⁴ E₄(τ)`, and the curve of `2 π i (ℤ τ + ℤ)`, the model adapted to `2 π i du`, has
-  `c₄ = E₄(τ)` and discriminant `Δ(τ)`, with no powers of `π`.
+  `c₄ = 16 π⁴ E₄(τ)` and `c₆ = 64 π⁶ E₆(τ)`, and the curve of `2 π i (ℤ τ + ℤ)`, the model adapted
+  to `2 π i du`, has `c₄ = E₄(τ)`, `c₆ = -E₆(τ)` and discriminant `Δ(τ)`, with no powers of `π`.
 * `PeriodPair.weierstrassCurve_Δ`, `PeriodPair.weierstrassCurve_Δ_ne_zero`: the discriminant is
   `g₂³ - 27 g₃²`, and it is nonzero.
 * `PeriodPair.weierstrassCurve_c₄`, `PeriodPair.weierstrassCurve_c₆`: the invariants
@@ -120,6 +123,8 @@ while it vanishes on `Λ` and nowhere else. A point `(x, y)` of the curve with `
 * `PeriodPair.smul_mk_weierstrassPoint`: the same rescaling as an isomorphism of pointed curves
   (`TauCeti.PointedWeierstrassCurve`), carrying `E_Λ` with the point of `z` to `E_{cΛ}` with the
   point of `c z`.
+* `PeriodPair.smul_mk_weierstrassPoint_weierstrassPoint`: the same for curves with an ordered pair
+  of points (`TauCeti.FramedWeierstrassCurve`).
 
 ## References
 
@@ -229,6 +234,25 @@ lemma weierstrassCurve_c₄_two_pi_I_smul_periodPair (τ : ℍ) :
     ring
   rw [PeriodPair.weierstrassCurve_smul, variableChange_c₄, weierstrassCurve_c₄_periodPair]
   simp only [Units.val_inv_eq_inv_val, Units.val_mk0, inv_pow, h4]
+  field_simp
+
+/-- The Weierstrass curve of `ℤ τ + ℤ`, the model of `E_τ` adapted to the differential `du`, has
+`c₆ = 216 g₃ = 64 π⁶ E₆(τ)`. -/
+lemma weierstrassCurve_c₆_periodPair (τ : ℍ) :
+    τ.periodPair.weierstrassCurve.c₆ = 64 * π ^ 6 * E₆ τ := by
+  rw [PeriodPair.weierstrassCurve_c₆, g₃_periodPair]
+  ring
+
+/-- The curve of `2 π i (ℤ τ + ℤ)`, the model of `E_τ` adapted to the differential `2 π i du`, is
+the curve of `ℤ τ + ℤ` changed by `u = 2 π i` (`PeriodPair.weierstrassCurve_smul`), so it has
+`c₆ = 64 π⁶ E₆(τ) / (2 π i)⁶ = -E₆(τ)`. -/
+lemma weierstrassCurve_c₆_two_pi_I_smul_periodPair (τ : ℍ) :
+    (Units.mk0 (2 * π * I) two_pi_I_ne_zero • τ.periodPair).weierstrassCurve.c₆ = -E₆ τ := by
+  have h6 : (2 * π * I : ℂ) ^ 6 = -(64 * π ^ 6) := by
+    rw [mul_pow, I_pow_eq_pow_mod 6, I_sq]
+    ring
+  rw [PeriodPair.weierstrassCurve_smul, variableChange_c₆, weierstrassCurve_c₆_periodPair]
+  simp only [Units.val_inv_eq_inv_val, Units.val_mk0, inv_pow, h6]
   field_simp
 
 /-- The curve of `2 π i (ℤ τ + ℤ)`, the model of `E_τ` adapted to the differential `2 π i du`, is
@@ -681,5 +705,19 @@ theorem smul_mk_weierstrassPoint (h : L'.lattice = (c • L).lattice) (z : ℂ) 
     (weierstrassCurve_eq_smul_of_lattice_eq h).symm ?_
   rw [← pointAddEquivOfLatticeEq_symm_weierstrassPoint h z]
   simp [pointAddEquivOfLatticeEq, TauCeti.PointedWeierstrassCurve.smul_point]
+
+/-- **Rescaling lattices is an isomorphism of framed curves.** If `Λ' = c Λ`, the change of
+variables with `u = c` and `r = s = t = 0` carries `E_Λ` with the points of `z` and `w` to `E_{Λ'}`
+with the points of `c z` and `c w`. -/
+theorem smul_mk_weierstrassPoint_weierstrassPoint (h : L'.lattice = (c • L).lattice) (z w : ℂ) :
+    (⟨c, 0, 0, 0⟩ : VariableChange ℂ) •
+        (⟨L.weierstrassCurve, L.weierstrassPoint z, L.weierstrassPoint w⟩ :
+          TauCeti.FramedWeierstrassCurve ℂ) =
+      ⟨L'.weierstrassCurve, L'.weierstrassPoint (c * z), L'.weierstrassPoint (c * w)⟩ :=
+  TauCeti.FramedWeierstrassCurve.ext_toPointed
+    (by simp only [TauCeti.FramedWeierstrassCurve.toPointedFst_smul,
+      TauCeti.FramedWeierstrassCurve.toPointedFst_mk, smul_mk_weierstrassPoint h])
+    (by simp only [TauCeti.FramedWeierstrassCurve.toPointedSnd_smul,
+      TauCeti.FramedWeierstrassCurve.toPointedSnd_mk, smul_mk_weierstrassPoint h])
 
 end PeriodPair

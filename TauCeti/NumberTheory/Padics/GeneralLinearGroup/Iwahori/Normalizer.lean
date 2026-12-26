@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.SemidirectProduct
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.NumberTheory.Padics.GeneralLinearGroup.Integral
+import TauCeti.Algebra.Group.Hom.Conj
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 
@@ -475,28 +476,8 @@ private theorem lift_compat {H : Type*} [Group H] (f : GL2Iwahori ℓ →* H) (M
         M * f u * M⁻¹)
     (n : Multiplicative ℤ) :
     f.comp (atkinLehnerConj ℓ n).toMonoidHom =
-      (MulAut.conj (zpowersHom H M n)).toMonoidHom.comp f := by
-  have h₁ (u : GL2Iwahori ℓ) : f (atkinLehnerConj ℓ (.ofAdd 1) u) = M * f u * M⁻¹ := by
-    rw [atkinLehnerConj_ofAdd_one_apply, hf]
-  -- Conjugation by `w_ℓ⁻¹` is inverse to conjugation by `w_ℓ`.
-  have h₂ (u : GL2Iwahori ℓ) : f (atkinLehnerConj ℓ (.ofAdd (-1)) u) = M⁻¹ * f u * M := by
-    have h := h₁ (atkinLehnerConj ℓ (.ofAdd (-1)) u)
-    rw [ofAdd_neg, map_inv, MulAut.apply_inv_self] at h
-    rw [ofAdd_neg, map_inv, h]
-    group
-  ext u
-  obtain ⟨m, rfl⟩ : ∃ m : ℤ, Multiplicative.ofAdd m = n := ⟨n.toAdd, rfl⟩
-  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply,
-    zpowersHom_apply, toAdd_ofAdd]
-  induction m using Int.induction_on generalizing u with
-  | zero => simp
-  | succ m ih =>
-    rw [ofAdd_add, map_mul, MulAut.mul_apply, ih, h₁, _root_.zpow_add_one]
-    group
-  | pred m ih =>
-    rw [sub_eq_add_neg, ofAdd_add, map_mul, MulAut.mul_apply, ih, h₂, _root_.zpow_add,
-      _root_.zpow_neg_one]
-    group
+      (MulAut.conj (zpowersHom H M n)).toMonoidHom.comp f :=
+  f.comp_mulAut_eq_conj_comp (fun u ↦ by rw [atkinLehnerConj_ofAdd_one_apply, hf]) n
 
 /-- **The universal property of `N(U₀(ℓ))`**: a homomorphism `f` out of `U₀(ℓ)` and an element `M`
 with `f (w_ℓ u w_ℓ⁻¹) = M f(u) M⁻¹` extend to a homomorphism out of `N(U₀(ℓ))` sending `w_ℓ` to `M`

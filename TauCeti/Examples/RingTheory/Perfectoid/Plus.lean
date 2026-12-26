@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.RingTheory.Perfectoid.FontaineTheta
+import TauCeti.RingTheory.Huber.Padic.Field
 import TauCeti.RingTheory.Perfectoid.Padic
 import TauCeti.RingTheory.Perfectoid.Plus
 
@@ -52,13 +53,13 @@ example {S : Subring ℂ_[p]} (hS : IsRingOfIntegralElements S) :
     letI : IsAdicComplete (Ideal.span {(p : S)}) S := by
       have := IsPerfectoidTateRing.isUniform p (R := ℂ_[p])
       exact hS.isAdicComplete_span_singleton _
-        (by simpa using isPseudoUniformizer_natCast_padicComplex p)
+        (by simpa using Padic.isPseudoUniformizer_natCast ℂ_[p])
     Function.Surjective (WittVector.fontaineTheta S p) := by
   have : Fact (¬ IsUnit (p : S)) := ⟨hS.not_isUnit_natCast⟩
   have : IsAdicComplete (Ideal.span {(p : S)}) S := by
     have := IsPerfectoidTateRing.isUniform p (R := ℂ_[p])
     exact hS.isAdicComplete_span_singleton _
-      (by simpa using isPseudoUniformizer_natCast_padicComplex p)
+      (by simpa using Padic.isPseudoUniformizer_natCast ℂ_[p])
   exact surjective_fontaineTheta hS.surjective_frobenius_modP
 
 -- No domain hypothesis is needed: the ambient product has nontrivial zero divisors.

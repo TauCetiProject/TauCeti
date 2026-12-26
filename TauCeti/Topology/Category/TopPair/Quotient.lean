@@ -7,7 +7,11 @@ module
 
 public import Mathlib.Topology.Category.TopPair
 public import Mathlib.Topology.Homeomorph.Lemmas
+public import Mathlib.Topology.Separation.Regular
 public import TauCeti.Topology.Category.TopCat.ClosedEmbedding
+
+import TauCeti.Topology.Category.TopCat.DisjointOpens
+import TauCeti.Topology.Category.TopPair
 
 /-!
 # The pointed quotient of a topological pair
@@ -29,6 +33,8 @@ When the ambient space is compact, so is the quotient
 exactly the subspace, is injective off it and reaches every point except possibly the image of the
 subspace induces a homeomorphism from the quotient (`TopPair.ordinaryPairQuotientHomeomorph`).
 This is how concrete quotients, such as spheres obtained by collapsing cubes, are recognized.
+The quotient of a regular Hausdorff space by a closed subspace is Hausdorff
+(`TopPair.t2Space_ordinaryPairQuotient`, `IsClosed.t2Space_ordinaryPairQuotient`).
 
 ## References
 
@@ -331,6 +337,33 @@ lemma ordinaryPairQuotientFunctor_obj (P : TopPair.{u}) :
 lemma ordinaryPairQuotientFunctor_map {P Q : TopPair.{u}} (f : P ⟶ Q) :
     ordinaryPairQuotientFunctor.map f = ordinaryPairQuotientMap f := (rfl)
 
+/-- The collapse map is a map of pairs from the ambient space with its subspace to the pointed
+quotient with its basepoint. -/
+lemma mapsTo_ordinaryPairQuotientπ (P : TopPair.{u}) :
+    Set.MapsTo P.ordinaryPairQuotientπ (Set.range P.map) {P.ordinaryPairQuotientBasepoint} :=
+  fun x ↦ (P.ordinaryPairQuotientπ_eq_basepoint_iff x).2
+
+/-- The collapse map is a bijection from the complement of the subspace onto the complement of the
+basepoint. -/
+lemma bijOn_ordinaryPairQuotientπ (P : TopPair.{u}) :
+    Set.BijOn P.ordinaryPairQuotientπ (Set.range P.map)ᶜ {P.ordinaryPairQuotientBasepoint}ᶜ := by
+  refine ⟨fun x hx h ↦ hx ((P.ordinaryPairQuotientπ_eq_basepoint_iff x).1 h), fun x hx y _ h ↦
+    ((P.ordinaryPairQuotientπ_eq_iff x y).1 h).resolve_right fun h ↦ hx h.1, fun z hz ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := (P.exists_ordinaryPairQuotientπ_or_eq_basepoint z).resolve_right hz
+  exact ⟨x, fun hx ↦ hz ((P.ordinaryPairQuotientπ_eq_basepoint_iff x).2 hx), rfl⟩
+
+/-- The collapse map of `(X, B)` is a map of pairs to `X / B` with its basepoint. -/
+lemma mapsTo_ordinaryPairQuotientπ_ofSubset {X : TopCat.{u}} (B : Set X) :
+    Set.MapsTo (ofSubset B).ordinaryPairQuotientπ B {(ofSubset B).ordinaryPairQuotientBasepoint} :=
+  (ofSubset B).mapsTo_ordinaryPairQuotientπ.mono_left range_ofSubset_map.superset
+
+/-- The collapse map of `(X, B)` is a bijection from the complement of `B` onto the complement of
+the basepoint of `X / B`. -/
+lemma bijOn_ordinaryPairQuotientπ_ofSubset {X : TopCat.{u}} (B : Set X) :
+    Set.BijOn (ofSubset B).ordinaryPairQuotientπ Bᶜ
+      {(ofSubset B).ordinaryPairQuotientBasepoint}ᶜ := by
+  simpa only [range_ofSubset_map] using (ofSubset B).bijOn_ordinaryPairQuotientπ
+
 section Homeomorph
 
 variable (P : TopPair.{u})
@@ -414,5 +447,23 @@ lemma ordinaryPairQuotientHomeomorph_basepoint (hy : ∀ x, f x = y ↔ x ∈ Se
   ordinaryPairQuotientDesc_basepoint _ _ _ _
 
 end Homeomorph
+
+/-- The pointed quotient of a pair of a regular Hausdorff space and a closed subspace is
+Hausdorff. -/
+theorem t2Space_ordinaryPairQuotient (P : TopPair.{u}) [T3Space P.fst]
+    (hP : IsClosed (Set.range P.map)) : T2Space P.ordinaryPairQuotient :=
+  -- The inclusion of the basepoint extends disjoint open sets, as a point has a retraction.
+  TauCeti.TopCat.t2Space_of_isPushout P.isPushout_ordinaryPairQuotient.flip
+    (TauCeti.TopCat.extendsDisjointOpens_of_continuousOn _ IsInducing.id isOpen_univ
+      (ρ := fun _ ↦ PUnit.unit) continuousOn_const (fun _ ↦ Set.mem_univ _)
+      (fun _ _ ↦ ⟨PUnit.unit, rfl⟩) fun _ ↦ rfl) hP
+
+/-- The pointed quotient of a regular Hausdorff space by a closed subset is Hausdorff. -/
+theorem _root_.IsClosed.t2Space_ordinaryPairQuotient {M : Type u} [TopologicalSpace M] [T3Space M]
+    {B : Set M} (hB : IsClosed B) :
+    T2Space (ofSubset (X := TopCat.of M) B).ordinaryPairQuotient :=
+  -- The ambient space of the pair is `M`, which instance search does not see.
+  have : T3Space (ofSubset (X := TopCat.of M) B).fst := ‹T3Space M›
+  (ofSubset (X := TopCat.of M) B).t2Space_ordinaryPairQuotient (range_ofSubset_map ▸ hB)
 
 end TopPair

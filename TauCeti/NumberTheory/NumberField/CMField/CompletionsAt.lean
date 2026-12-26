@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+public import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Data.Set.Image
 import TauCeti.NumberTheory.LocalField.Topology
@@ -75,6 +76,10 @@ Cayley coordinates (`Matrix.unitaryGroupOf.topologicalClosure_map_eq_of_exists_s
 
 * `NumberField.IsCMField.CompletionsAt.restrict_star`: restriction commutes with conjugation.
 * `NumberField.IsCMField.CompletionsAt.extendByZero_star`: so does extension by zero.
+* `NumberField.IsCMField.CompletionsAt.star_restrict_neg_mul`: the part `(-ϖz)_T` at `T` is skew for
+  a purely imaginary `ϖ ∈ E` and a self-adjoint finite adele `z`.
+* `NumberField.IsCMField.CompletionsAt.extendByZero_mul_restrict`: extension by zero is linear over
+  the finite adeles, `ext(y · a_T) = ext(y) · a`.
 * `NumberField.IsCMField.CompletionsAt.star_apply`: the components of a conjugate.
 * `NumberField.IsCMField.CompletionsAt.extendGL_map_restrict`: restricting to `T` and extending
   by the identity matrix is cutting along `e_T`.
@@ -135,6 +140,11 @@ theorem conjPlace_mem_conjClosure {S : Finset (HeightOneSpectrum (𝓞 E))}
     {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ conjClosure S) : w.conjPlace ∈ conjClosure S := by
   rw [← Set.mem_preimage, preimage_conjPlace_conjClosure]
   exact hw
+
+/-- `conjClosure` is monotone. -/
+theorem conjClosure_mono {W S : Finset (HeightOneSpectrum (𝓞 E))} (h : W ⊆ S) :
+    conjClosure W ⊆ conjClosure S :=
+  Set.union_subset_union (Finset.coe_subset.2 h) (Set.preimage_mono (Finset.coe_subset.2 h))
 
 variable (E) in
 /-- **The completions of `E` at `S ∪ conj S`**: for a finite set `S` of finite places of a CM
@@ -235,6 +245,15 @@ variable (S) in
 theorem continuous_equivPi_symm : Continuous (equivPi (E := E) S).symm :=
   continuous_id
 
+variable (S) in
+/-- Reading the components of an element of `E_T` is continuous. -/
+@[fun_prop]
+theorem continuous_toFun : Continuous (toFun (E := E) S) := by
+  have h_eq : toFun (E := E) S = ⇑(equivPi S) :=
+    funext fun y ↦ funext fun w ↦ (equivPi_apply y w).symm
+  rw [h_eq]
+  exact continuous_equivPi S
+
 variable (S)
 
 /-- `E_T` is the product of the completions at the places of `T`, as a topological additive
@@ -271,6 +290,10 @@ instance instLocallyCompactSpace : LocallyCompactSpace (CompletionsAt E S) :=
 /-- `E_T` is second countable, being a finite product of second countable fields. -/
 instance instSecondCountableTopology : SecondCountableTopology (CompletionsAt E S) :=
   (continuousAddEquivPi S).toHomeomorph.secondCountableTopology
+
+/-- `E_T` is Polish, being second countable, locally compact and Hausdorff. -/
+instance instPolishSpace : PolishSpace (CompletionsAt E S) :=
+  TauCeti.polishSpace_of_weaklyLocallyCompactSpace _
 
 variable {S}
 
@@ -345,6 +368,19 @@ theorem extendByZero_restrict (a : 𝔸ᶠ[E]) :
   ext w
   by_cases hw : w ∈ conjClosure S <;> simp [hw]
 
+/-- Extension by zero is linear over the finite adeles: `ext(y · a_T) = ext(y) · a`. -/
+theorem extendByZero_mul_restrict (y : CompletionsAt E S) (a : 𝔸ᶠ[E]) :
+    extendByZero S (y * restrict S a) = extendByZero S y * a := by
+  have h : FiniteAdeleRing.indicatorOne (conjClosure S) * extendByZero S y = extendByZero S y := by
+    rw [← extendByZero_restrict, restrict_extendByZero]
+  rw [← restrict_extendByZero y, ← map_mul, extendByZero_restrict, restrict_extendByZero,
+    ← mul_assoc, h]
+
+/-- Extension by zero is linear over the finite adeles: `ext(a_T · y) = a · ext(y)`. -/
+theorem extendByZero_restrict_mul (a : 𝔸ᶠ[E]) (y : CompletionsAt E S) :
+    extendByZero S (restrict S a * y) = a * extendByZero S y := by
+  rw [mul_comm, extendByZero_mul_restrict, mul_comm]
+
 variable (S) in
 /-- The extension by zero `E_T → 𝔸_f` is continuous. -/
 @[fun_prop]
@@ -392,6 +428,13 @@ instance instStarModule : StarModule E (CompletionsAt E S) where
   star_smul x y := by
     rw [Algebra.smul_def, Algebra.smul_def, star_mul, mul_comm, algebraMap_def, algebraMap_def,
       ← restrict_star, ← algebraMap_star_comm]
+
+/-- For a purely imaginary `ϖ ∈ E` and a self-adjoint `z ∈ 𝔸_f`, the part `(-ϖz)_T` of `-ϖz` at `T`
+is skew. -/
+theorem star_restrict_neg_mul {ϖ : E} (hϖ : star ϖ = -ϖ) {z : 𝔸ᶠ[E]} (hz : star z = z) :
+    star (restrict S (-algebraMap E 𝔸ᶠ[E] ϖ * z)) = -restrict S (-algebraMap E 𝔸ᶠ[E] ϖ * z) := by
+  rw [← restrict_star, ← map_neg (restrict S), star_mul', star_neg, ← algebraMap_star_comm, hϖ, hz,
+    map_neg, neg_mul]
 
 /-- **Components of a conjugate**: the component of `conj y` at a place `w` of `T` is the image
 of the component of `y` at `conj w` under the isomorphism `E_{conj w} ≃ E_w` extending the

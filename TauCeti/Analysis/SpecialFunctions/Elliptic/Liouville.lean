@@ -41,7 +41,9 @@ Whittaker–Watson §20.12 (III), p. 431; Lang, *Elliptic Functions*, Chapter 1,
 p. 6; Freitag–Busam Theorem V.1.4, p. 256). Residues are periodic, so the sum does not depend on
 the corner of the parallelogram; for a corner whose frontier avoids the poles, the residue theorem
 expresses the sum through the contour integral along the boundary, in which the integrals along
-opposite edges cancel by periodicity.
+opposite edges cancel by periodicity. The same holds for the sum over any finite subset of the
+parallelogram that contains its poles
+(`PeriodPair.IsEllipticFunction.sum_residue_eq_zero_of_forall_notMem`).
 
 Identities between meromorphic functions are stated on the filter `Filter.codiscrete ℂ`, that
 is, off a closed discrete set, since raw values at poles are junk.
@@ -161,5 +163,16 @@ theorem finsum_residue_eq_zero (hf : L.IsEllipticFunction f) (a : ℂ) :
   rcases L.im_ω₂_div_ω₁_ne_zero.lt_or_gt with h | h
   · simp [sign_neg h]
   · simp [sign_pos h]
+
+/-- The residues of an elliptic function at the points of a finite subset of a period parallelogram
+that contains all its poles there add up to `0`. -/
+theorem sum_residue_eq_zero_of_forall_notMem (hf : L.IsEllipticFunction f) {a : ℂ} {t : Finset ℂ}
+    (ht : ↑t ⊆ L.periodParallelogram a)
+    (hpole : ∀ z ∈ L.periodParallelogram a, z ∉ t → 0 ≤ meromorphicOrderAt f z) :
+    ∑ z ∈ t, TauCeti.Contour.residue f z = 0 := by
+  rw [← hf.finsum_residue_eq_zero a, finsum_mem_eq_sum_of_subset _ (fun z hz ↦ ?_) ht]
+  by_contra hzt
+  exact hz.2 (TauCeti.Contour.residue_eq_zero_of_meromorphicOrderAt_nonneg (hf.meromorphic z)
+    (hpole z hz.1 hzt))
 
 end PeriodPair.IsEllipticFunction

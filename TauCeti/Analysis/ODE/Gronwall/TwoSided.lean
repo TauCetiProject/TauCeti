@@ -6,6 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import Mathlib.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Discrete
 
 /-!
 # Grönwall bounds in both time directions
@@ -20,6 +21,8 @@ extension beyond its endpoints is required. There are no completeness or sign as
 * `TauCeti.norm_le_gronwallBound_of_norm_derivWithin_le`: a norm bound from any reference time.
 * `TauCeti.norm_sub_le_gronwallBound_of_linearODE`: comparison of two linear trajectories.
 * `TauCeti.gronwallBound_zero_le_mul_exp`: an explicit zero-initial-value estimate.
+* `TauCeti.gronwallBound_le_mul_exp_add_mul_exp`: the explicit estimate up to a horizon, for a
+  nonnegative initial value.
 
 Formalization references: https://github.com/frenzymath/lean-eval-submissions and
 https://github.com/frenzymath/PoincareConjecture.
@@ -120,5 +123,14 @@ lemma gronwallBound_zero_le_mul_exp {K ε x : ℝ} (hK : 0 ≤ K) (hε : 0 ≤ �
       ε / K * (exp (K * x) - 1) ≤ ε / K * ((K * x) * exp (K * x)) :=
         mul_le_mul_of_nonneg_left he' (div_nonneg hε h.le)
       _ = ε * x * exp (K * x) := by field_simp
+
+/-- For nonnegative initial value, growth rate and error, the Grönwall bound at any `x ≤ H` is at
+most `δ * exp (K * H) + ε * H * exp (K * H)`. This also includes growth rate zero. -/
+theorem gronwallBound_le_mul_exp_add_mul_exp {δ K ε x H : ℝ} (hδ : 0 ≤ δ) (hK : 0 ≤ K)
+    (hε : 0 ≤ ε) (hx : x ≤ H) :
+    gronwallBound δ K ε x ≤ δ * exp (K * H) + ε * H * exp (K * H) := by
+  have h := gronwallBound_add_δ 0 δ K ε H
+  rw [zero_add] at h
+  linarith [gronwallBound_mono hδ hε hK hx, gronwallBound_zero_le_mul_exp (x := H) hK hε]
 
 end TauCeti

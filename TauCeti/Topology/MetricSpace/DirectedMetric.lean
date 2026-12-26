@@ -9,9 +9,10 @@ public import Mathlib.Data.EReal.Operations
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 
 /-!
-# Negative directed metrics on space-time
+# Directed metrics and negative directed metrics on space-time
 
-A directed metric of negative sign satisfies the reverse triangle inequality. In space-time
+Negation exchanges the usual triangle inequality of a positive directed metric and the reverse
+triangle inequality of a negative directed metric. In space-time
 a journey to a distinct point that does not advance time has value `⊥`. We extend a real
 cost on increasing pairs by this convention and apply it to the Dirichlet metric.
 
@@ -34,6 +35,44 @@ structure IsNegativeDirectedMetric {X : Type*} (e : X → X → EReal) : Prop wh
   ne_top (x y : X) : e x y ≠ ⊤
   /-- Passing through an intermediate point cannot improve the value. -/
   triangle (x y z : X) : e x y + e y z ≤ e x z
+
+/-- A directed metric of positive sign may take value `⊤` but excludes `⊥`.
+Neither symmetry nor nonnegativity is required. -/
+structure IsPositiveDirectedMetric {X : Type*} (e : X → X → EReal) : Prop where
+  /-- Standing still costs zero. -/
+  self (x : X) : e x x = 0
+  /-- Negative infinity is excluded. -/
+  ne_bot (x y : X) : e x y ≠ ⊥
+  /-- The direct cost is at most the cost of passing through an intermediate point. -/
+  triangle (x y z : X) : e x z ≤ e x y + e y z
+
+/-- Negating a positive directed metric gives a negative directed metric and conversely.
+The bounds on the values rule out a sum of opposite infinities. -/
+@[simp]
+theorem isNegativeDirectedMetric_neg_iff {X : Type*} {e : X → X → EReal} :
+    IsNegativeDirectedMetric (fun x y ↦ -e x y) ↔ IsPositiveDirectedMetric e := by
+  constructor
+  · intro h
+    have hn (x y) : e x y ≠ ⊥ := mt EReal.neg_eq_top_iff.mpr (h.ne_top x y)
+    refine ⟨fun x ↦ ?_, hn, fun x y z ↦ ?_⟩
+    · simpa using h.self x
+    · rw [← EReal.neg_le_neg_iff, EReal.neg_add (.inl (hn x y)) (.inr (hn y z)),
+        sub_eq_add_neg]
+      exact h.triangle x y z
+  · intro h
+    refine ⟨fun x ↦ by simp [h.self], fun x y ↦ mt EReal.neg_eq_top_iff.mp (h.ne_bot x y),
+      fun x y z ↦ ?_⟩
+    have ht := EReal.neg_le_neg_iff.mpr (h.triangle x y z)
+    rw [EReal.neg_add (.inl (h.ne_bot x y)) (.inr (h.ne_bot y z)),
+      sub_eq_add_neg] at ht
+    exact ht
+
+/-- Negating a negative directed metric gives a positive directed metric and conversely. -/
+@[simp]
+theorem isPositiveDirectedMetric_neg_iff {X : Type*} {e : X → X → EReal} :
+    IsPositiveDirectedMetric (fun x y ↦ -e x y) ↔ IsNegativeDirectedMetric e := by
+  simpa only [neg_neg] using
+    (isNegativeDirectedMetric_neg_iff (e := fun x y ↦ -e x y)).symm
 
 /-- Extend a real cost on forward pairs by zero on the diagonal and minus infinity
 on all remaining pairs. Only values at strictly increasing times are used. -/

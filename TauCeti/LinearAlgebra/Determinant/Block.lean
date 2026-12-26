@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.LinearAlgebra.Determinant.Quotient
+import TauCeti.LinearAlgebra.Quotient.Lift
 
 /-!
 # Determinants of projected endomorphisms
@@ -17,6 +19,10 @@ determinant by the determinant of the restriction. The preservation hypothesis
 defines the restriction in each formula. The projected determinant itself is
 defined on all endomorphisms. The same formula holds for left
 composition if the endomorphism also commutes with the projection.
+For `LinearMap.blockDet_comp_left_of_mapsTo_sup`, the left factor preserves `D`
+and a second submodule `Z`, and the projection to `D` preserves `Z`. The right
+factor maps `D` into `D ⊔ Z` and preserves `D ⊓ Z`. The same determinant formula
+holds if `D ⊓ Z` and its quotient in `D` are free.
 Nonvanishing for every retraction detects invariance.
 -/
 
@@ -95,5 +101,40 @@ theorem mapsTo_of_forall_blockDet_ne_zero [FiniteDimensional K D] {A : Module.En
   exact hn (by rw [hz, map_zero]; exact D.zero_mem)
 
 end Detection
+
+section
+
+variable {Z : Submodule 𝕜 E}
+
+/-- Suppose that `A` preserves `D` and `Z` and `π` maps `Z` into `D ⊓ Z`.
+If `B` maps `D` into `D ⊔ Z` and preserves `D ⊓ Z`, left composition by `A` multiplies
+the block determinant of `B` by the determinant of the restriction of `A` to `D`.
+This assumes that `D ⊓ Z` and its quotient in `D` are free, as they are over a field. -/
+theorem blockDet_comp_left_of_mapsTo_sup
+    [Module.Free 𝕜 (Z.comap D.subtype)] [Module.Free 𝕜 (D ⧸ Z.comap D.subtype)]
+    (π : E →ₗ[𝕜] D) (hz : ∀ x ∈ Z, (π x).val ∈ Z)
+    {A B : Module.End 𝕜 E} (ha : ∀ v ∈ D, A v ∈ D) (ha' : ∀ v ∈ Z, A v ∈ Z)
+    (hb : ∀ v ∈ D, B v ∈ D ⊔ Z) (hb' : ∀ v ∈ D ⊓ Z, B v ∈ D ⊓ Z) :
+    π.blockDet (A.comp B) = (A.restrict ha).det * π.blockDet B := by
+  obtain ⟨F, hf, he⟩ := exists_sub_mem_of_mapsTo_sup (f := B.comp D.subtype)
+    (T := Z.comap D.subtype) (D := D) (Z := Z)
+    (fun x ↦ hb x x.property) (fun x hx ↦ (hb' x ⟨x.property, hx⟩).1)
+  have h (C : Module.End 𝕜 E) (hc : ∀ x ∈ Z, C x ∈ Z) :
+      π.blockDet (C.comp B) = π.blockDet C * F.det := by
+    rw [blockDet_def, blockDet_def, ← LinearMap.det_comp]
+    apply det_eq_of_eqOn_of_sub_mem (T := Z.comap D.subtype)
+    · intro v hv
+      exact hz _ (hc _ (hb' v ⟨v.property, hv⟩).2)
+    · intro v hv
+      exact congrArg (fun x ↦ π (C x)) (he v hv)
+    · intro v
+      simp only [Submodule.mem_comap, comp_apply, Submodule.subtype_apply, ← map_sub]
+      exact hz _ (hc _ (hf v))
+  have h₁ := h LinearMap.id (fun _ hx ↦ hx)
+  have h₂ := blockDet_comp π LinearMap.id ha
+  rw [LinearMap.id_comp] at h₁ h₂
+  rw [h A ha', h₁, h₂, mul_assoc]
+
+end
 
 end LinearMap
