@@ -116,24 +116,15 @@ theorem div_gcd_mul_div_lcm {n m d : ℕ} (hm : m ∣ n) (hd : d ∣ n) :
     mul_comm m d, Nat.mul_div_mul_left _ _ (Nat.pos_of_ne_zero hd0)]
 
 /-- For divisors `m` and `n` of `k`, the cofactors `k / m` and `k / n` have gcd `k / lcm (m, n)`;
-in particular they are coprime when `lcm (m, n) = k`. This is the gcd counterpart of Mathlib's
-`Nat.div_lcm_eq_div_gcd`. -/
+in particular they are coprime when `lcm (m, n) = k ≠ 0` (`Nat.coprime_div_div_of_lcm_eq`). This
+is the gcd counterpart of Mathlib's `Nat.div_lcm_eq_div_gcd`. -/
 theorem gcd_div_div_eq_div_lcm {k m n : ℕ} (hm : m ∣ k) (hn : n ∣ k) :
     (k / m).gcd (k / n) = k / m.lcm n := by
   rcases k.eq_zero_or_pos with rfl | hk
   · simp
-  have hd : (k / m).gcd (k / n) ∣ k := (Nat.gcd_dvd_left _ _).trans (Nat.div_dvd_of_dvd hm)
-  have hkd : k / (k / (k / m).gcd (k / n)) = (k / m).gcd (k / n) := Nat.div_div_self hd hk.ne'
-  have hd' : k / (k / m).gcd (k / n) ∣ k := Nat.div_dvd_of_dvd hd
-  refine Nat.dvd_antisymm ?_ (Nat.dvd_gcd ?_ ?_)
-  · rw [← hkd, Nat.div_dvd_div_iff_left hk hd' (Nat.lcm_dvd hm hn)]
-    refine Nat.lcm_dvd ?_ ?_
-    · rw [← Nat.div_dvd_div_iff_left hk hd' hm, hkd]
-      exact Nat.gcd_dvd_left _ _
-    · rw [← Nat.div_dvd_div_iff_left hk hd' hn, hkd]
-      exact Nat.gcd_dvd_right _ _
-  · exact (Nat.div_dvd_div_iff_left hk (Nat.lcm_dvd hm hn) hm).2 (Nat.dvd_lcm_left m n)
-  · exact (Nat.div_dvd_div_iff_left hk (Nat.lcm_dvd hm hn) hn).2 (Nat.dvd_lcm_right m n)
+  have h := Nat.div_lcm_eq_div_gcd (Nat.div_dvd_of_dvd hm) (Nat.div_dvd_of_dvd hn)
+  rw [Nat.div_div_self hm hk.ne', Nat.div_div_self hn hk.ne'] at h
+  rw [h, Nat.div_div_self ((Nat.gcd_dvd_left _ _).trans (Nat.div_dvd_of_dvd hm)) hk.ne']
 
 /-- If `lcm (m, n) = k ≠ 0`, the cofactors `k / m` and `k / n` are coprime. -/
 theorem coprime_div_div_of_lcm_eq {k m n : ℕ} (h : m.lcm n = k) (hk : k ≠ 0) :
