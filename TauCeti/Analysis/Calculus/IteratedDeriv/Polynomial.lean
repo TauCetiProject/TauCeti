@@ -12,10 +12,11 @@ public import Mathlib.RingTheory.Polynomial.DegreeLT
 import Mathlib.Algebra.Algebra.Rat
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
-# Functions with vanishing iterated derivative
+# Iterated derivatives and polynomials
 
 If the `k`-th iterated derivative of a `C^k` function of a real or complex variable vanishes on an
 open preconnected set, then the function agrees there with its Taylor polynomial of degree `< k`
@@ -26,6 +27,8 @@ the global and the local versions.
 
 ## Main results
 
+* `TauCeti.iteratedDeriv_sum_range_pow_sub_smul`: the iterated derivative of a finite sum of
+  powers about a centre, with arbitrary vector coefficients.
 * `ContDiffOn.eqOn_sum_of_iteratedDeriv_eqOn_zero`: a vector-valued function whose `k`-th iterated
   derivative vanishes on an open preconnected set is its Taylor polynomial of degree `< k` there.
 * `TauCeti.exists_mem_degreeLT_of_iteratedDeriv_eq_zero`: a function whose `k`-th iterated
@@ -42,6 +45,18 @@ open Filter Polynomial
 open scoped Nat Topology
 
 namespace TauCeti
+
+/-- Termwise differentiation of a finite sum of powers about `c` with vector coefficients. -/
+theorem iteratedDeriv_sum_range_pow_sub_smul {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] (a : ℕ → E) (N j : ℕ) (c q : 𝕜) :
+    iteratedDeriv j (fun z ↦ ∑ n ∈ Finset.range N, (z - c) ^ n • a n) q =
+      ∑ n ∈ Finset.range N, ((n.descFactorial j : 𝕜) * (q - c) ^ (n - j)) • a n := by
+  rw [iteratedDeriv_fun_sum]
+  · refine Finset.sum_congr rfl fun n _ ↦ ?_
+    rw [iteratedDeriv_smul_const (by fun_prop)]
+    simp only [iteratedDeriv_comp_sub_const j (fun z : 𝕜 ↦ z ^ n) c, iteratedDeriv_pow]
+  · intro n _
+    fun_prop
 
 /-- Let `f` be a function of a real or complex variable which is `C^k` on an open preconnected set
 `s` and whose `k`-th iterated derivative vanishes on `s`. Then `f` agrees on `s` with its Taylor

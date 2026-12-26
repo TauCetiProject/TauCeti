@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Algebra.Order.Floor.Div
+public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Data.ENat.Monoid
 import TauCeti.Algebra.Order.Floor.BigOperators
 
@@ -26,6 +27,8 @@ ceiling division after subtracting a residue smaller than the divisor, and Hermi
   quotient.
 * `Nat.ceilDiv_eq_iff`: characterization of `a ⌈/⌉ b = c` for `0 < b`.
 * `Nat.ceilDiv_mul_sub_lt`: `(a ⌈/⌉ b) * b - a < b` for `0 < b`.
+* `Nat.ceilDiv_sub_div_mem_Ico`: in an ordered field, `a ⌈/⌉ b` exceeds `a / b` by an amount in
+  `[0, 1)`.
 * `Nat.add_ceilDiv_le`: ceiling division is subadditive in the numerator.
 * `Nat.mul_add_one_ceilDiv`: `(m * s + 1) ⌈/⌉ m = s + 1` for `0 < m`.
 * `Nat.ceilDiv_mul_sub_of_lt` evaluates a ceiling division after subtracting a residue
@@ -78,6 +81,21 @@ theorem ceilDiv_eq_iff {a b c : ℕ} (hb : 0 < b) :
 theorem ceilDiv_mul_sub_lt {a b : ℕ} (hb : 0 < b) : (a ⌈/⌉ b) * b - a < b := by
   have := (le_ceilDiv_iff_mul_lt (a := a) hb).1 le_rfl
   omega
+
+/-- In an ordered field, the ceiling quotient `a ⌈/⌉ b` exceeds the quotient `a / b` by an amount
+in `[0, 1)`. For `b = 0` both quotients are `0`. -/
+theorem ceilDiv_sub_div_mem_Ico {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    (a b : ℕ) : ((a ⌈/⌉ b : ℕ) : K) - a / b ∈ Set.Ico 0 1 := by
+  rcases Nat.eq_zero_or_pos b with rfl | hb
+  · simp
+  have hb' : (0 : K) < b := by exact_mod_cast hb
+  have hle : (a : K) ≤ (a ⌈/⌉ b : ℕ) * b := by
+    exact_mod_cast (ceilDiv_le_iff_le_mul hb).1 le_rfl |>.trans_eq (Nat.mul_comm _ _)
+  have hlt : ((a ⌈/⌉ b : ℕ) : K) * b < a + b := by
+    exact_mod_cast (le_ceilDiv_iff_mul_lt hb).1 le_rfl
+  refine ⟨sub_nonneg.2 ((div_le_iff₀ hb').2 hle), ?_⟩
+  rw [sub_lt_comm, lt_div_iff₀ hb']
+  linarith
 
 /-- Rounded-up division by `m` is subadditive in the numerator. -/
 theorem add_ceilDiv_le (i j m : ℕ) : (i + j) ⌈/⌉ m ≤ i ⌈/⌉ m + j ⌈/⌉ m := by
