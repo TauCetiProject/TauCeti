@@ -210,15 +210,6 @@ theorem congrValue_functor (e : A ≃ₐ[R] B)
   (congr_functor _ _).trans <|
     map_congr (MonoidHom.ext e.mapValueMulEquiv_apply) _ _
 
--- `rw` cannot replace a functor `F` in `conjugator (F.map g)`, because the type of `F.map g`
--- depends on `F`.
-private theorem conjugator_map_of_eq_map {F : σ.TwistedConjGroupoid H ⥤ τ.TwistedConjGroupoid H}
-    {κ : WithConv (H →ₐ[R] A) →* WithConv (H →ₐ[R] B)} {hκ} (hF : F = map κ hκ)
-    {b c : σ.TwistedConjGroupoid H} (g : b ⟶ c) :
-    conjugator (F.map g) = κ (conjugator g) := by
-  subst hF
-  exact conjugator_map _ _ g
-
 /-- The equivalence induced by an isomorphism `e` of value algebras applies `e` to conjugators. -/
 @[simp]
 theorem conjugator_congrValue_functor_map (e : A ≃ₐ[R] B)

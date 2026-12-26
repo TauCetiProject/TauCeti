@@ -41,6 +41,7 @@ theorem map_apply_eq_map (f : A →ₐ[R] C) (g : B →ₐ[R] D) (z : A ⊗[R] B
 
 /-- The tensor product of an algebra map `f` over an `R`-algebra `S` with an algebra map over `R`
 does not depend on whether `f` is viewed as an algebra map over `S` or over `R`. -/
+@[simp]
 theorem map_restrictScalars_left_apply {S : Type*} [CommSemiring S] [Algebra R S] [Algebra S A]
     [IsScalarTower R S A] [Algebra S C] [IsScalarTower R S C] (f : A →ₐ[S] C) (g : B →ₐ[R] D)
     (z : A ⊗[R] B) : map (f.restrictScalars R) g z = map f g z := by

@@ -303,7 +303,7 @@ noncomputable def equivCofree (hβ : Function.Bijective (galoisMap B hB)) (s : A
 @[simp]
 theorem equivCofree_apply (hβ : Function.Bijective (galoisMap B hB)) (s : A →ₐ[B] B) (a : A) :
     equivCofree hβ s a = cofreeLift (s.restrictScalars R) a := by
-  simp [equivCofree, cofreeLift_apply, Algebra.TensorProduct.map_restrictScalars_left_apply]
+  simp [equivCofree, cofreeLift_apply]
 
 /-- As a map of algebras over `R`, the isomorphism given by a section `s` is `cofreeLift s`. -/
 theorem restrictScalars_equivCofree (hβ : Function.Bijective (galoisMap B hB)) (s : A →ₐ[B] B) :

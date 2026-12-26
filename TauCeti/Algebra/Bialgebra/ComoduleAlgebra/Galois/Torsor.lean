@@ -106,8 +106,7 @@ theorem bijective_of_coact_eq (hA' : IsTorsor R H B A')
   have he : e.toLinearMap =
       (galoisMap B hA'.algebraMap_mem).toLinearMap ∘ₗ f.toLinearMap.baseChange A' := by
     ext a
-    simp [e, hf, Algebra.TensorProduct.map_restrictScalars_left_apply,
-      ← Algebra.TensorProduct.one_def, -Algebra.TensorProduct.toLinearMap_map]
+    simp [e, hf, ← Algebra.TensorProduct.one_def, -Algebra.TensorProduct.toLinearMap_map]
   refine (Module.FaithfullyFlat.lTensor_bijective_iff_bijective B A' f.toLinearMap).1 <|
     (Function.Bijective.of_comp_iff' hA'.bijective_galoisMap _).1 ?_
   have := e.bijective

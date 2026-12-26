@@ -248,9 +248,11 @@ natural for left translations. -/
 theorem pullbackOfPoint_hom_naturality (θ : L →ₐ[k] L') (hθ : σ'.comp θ = θ.comp σ)
     {b₁ b₂ : WithConv (H →ₐ[k] L)} {c₁ c₂ : WithConv (H →ₐ[k] L')}
     (h₁ : AlgHom.mapValue θ b₁ = c₁) (h₂ : AlgHom.mapValue θ b₂ = c₂) (g : WithConv (H →ₐ[k] L))
-    (hg : g * b₁ * (AlgHom.mapValue σ g)⁻¹ = b₂)
-    (hg' : AlgHom.mapValue θ g * c₁ * (AlgHom.mapValue σ' (AlgHom.mapValue θ g))⁻¹ = c₂) :
-    ofPointMap (AlgHom.mapValue θ g) hg' ≫ (pullbackOfPoint θ hθ h₂).hom =
+    (hg : g * b₁ * (AlgHom.mapValue σ g)⁻¹ = b₂) :
+    ofPointMap (AlgHom.mapValue θ g) (by
+        rw [← h₁, ← h₂, ← hg, ← MonoidHom.comp_apply, ← AlgHom.mapValue_comp, hθ,
+          AlgHom.mapValue_comp, MonoidHom.comp_apply, map_mul, map_mul, map_inv]) ≫
+        (pullbackOfPoint θ hθ h₂).hom =
       (pullbackOfPoint θ hθ h₁).hom ≫ pullbackMap (ofPointMap g hg) θ hθ := by
   refine Hom.ext (SemilinearHom.pullback_ext ((ofPointEquiv σ b₂).surjective.forall.2 fun x ↦ ?_))
   have h : (translate (AlgHom.id k L') (AlgHom.mapValue θ g)).comp (translate θ 1) =
@@ -268,8 +270,8 @@ theorem ofPointMap_inj {b c g g' : WithConv (H →ₐ[k] L)}
 
 /-- The left translation by the unit point is the identity. -/
 @[simp]
-theorem ofPointMap_one {b : WithConv (H →ₐ[k] L)}
-    (h : 1 * b * (AlgHom.mapValue σ 1)⁻¹ = b) : ofPointMap 1 h = 𝟙 (ofPoint σ b) :=
+theorem ofPointMap_one (b : WithConv (H →ₐ[k] L)) :
+    ofPointMap 1 (by rw [map_one, one_mul, inv_one, mul_one]) = 𝟙 (ofPoint σ b) :=
   hom_ofPoint_ext fun x ↦ by simp
 
 /-- The composite of the left translations by `g` and by `g'` is the left translation by
@@ -285,10 +287,9 @@ theorem ofPointMap_comp {b c d g g' : WithConv (H →ₐ[k] L)}
 /-- Equal points define equal morphisms, up to the identifications of the torsors of equal
 points. -/
 theorem ofPointMap_congr {b b' c c' g g' : WithConv (H →ₐ[k] L)} (hb : b = b') (hc : c = c')
-    (hg : g = g') (h : g * b * (AlgHom.mapValue σ g)⁻¹ = c)
-    (h' : g' * b' * (AlgHom.mapValue σ g')⁻¹ = c') :
-    ofPointMap g h = eqToHom (congrArg (ofPoint σ) hb) ≫ ofPointMap g' h' ≫
-      eqToHom (congrArg (ofPoint σ) hc).symm := by
+    (hg : g = g') (h : g * b * (AlgHom.mapValue σ g)⁻¹ = c) :
+    ofPointMap g h = eqToHom (congrArg (ofPoint σ) hb) ≫
+      ofPointMap g' (by rw [← hb, ← hc, ← hg, h]) ≫ eqToHom (congrArg (ofPoint σ) hc).symm := by
   subst hb hc hg
   rw [eqToHom_refl, eqToHom_refl, Category.comp_id, Category.id_comp]
 
@@ -323,7 +324,7 @@ theorem ofPointFunctor_map {b c : σ.TwistedConjGroupoid H} (g : b ⟶ c) :
       ofPointMap (conjugator g) (conjugator_mul_mul_inv g) ≫
       eqToHom (ofPointFunctor_obj c).symm :=
   -- By definition the functor has the values `ofPoint` and `ofPointMap`.
-  ofPointMap_congr rfl rfl rfl (conjugator_mul_mul_inv g) _
+  ofPointMap_congr rfl rfl rfl (conjugator_mul_mul_inv g)
 
 instance : (ofPointFunctor (H := H) σ).Faithful where
   map_injective {_ _ g g'} h := MonoidHom.TwistedConjGroupoid.hom_ext <|
@@ -373,21 +374,20 @@ theorem ofPointFunctor_comp_pullbackFunctor_map (θ : L →ₐ[k] L') (hθ : σ'
 
 /-- **The torsors of points are compatible with pullback**: the pullback along `θ` of the torsor of
 `b` is the torsor of `θ(b)`, naturally in `b`. -/
-noncomputable def ofPointFunctorCompPullbackIso (θ : L →ₐ[k] L') (hθ : σ'.comp θ = θ.comp σ)
-    (h : (AlgHom.mapValue (H := H) θ).comp (AlgHom.mapValue σ) =
-      (AlgHom.mapValue σ').comp (AlgHom.mapValue θ)) :
-    MonoidHom.TwistedConjGroupoid.map (AlgHom.mapValue θ) h ⋙ ofPointFunctor σ' ≅
-      ofPointFunctor σ ⋙ pullbackFunctor θ hθ :=
+noncomputable def ofPointFunctorCompPullbackIso (θ : L →ₐ[k] L') (hθ : σ'.comp θ = θ.comp σ) :
+    MonoidHom.TwistedConjGroupoid.map (AlgHom.mapValue θ)
+        (by rw [← AlgHom.mapValue_comp, ← hθ, AlgHom.mapValue_comp]) ⋙ ofPointFunctor σ' ≅
+      ofPointFunctor (H := H) σ ⋙ pullbackFunctor θ hθ :=
   NatIso.ofComponents
     (fun b ↦ eqToIso (ofPointFunctor_obj _) ≪≫
-      pullbackOfPoint θ hθ (objEquiv_symm_map_obj (AlgHom.mapValue θ) h b).symm ≪≫
+      pullbackOfPoint θ hθ (objEquiv_symm_map_obj _ _ b).symm ≪≫
       eqToIso (ofPointFunctor_comp_pullbackFunctor_obj θ hθ b).symm)
     fun {b c} g ↦ by
-      have := pullbackOfPoint_hom_naturality θ hθ
-        (objEquiv_symm_map_obj (AlgHom.mapValue θ) h b).symm
-        (objEquiv_symm_map_obj (AlgHom.mapValue θ) h c).symm (conjugator g)
-        (conjugator_mul_mul_inv g) (by
-          rw [← conjugator_map _ h, conjugator_mul_mul_inv])
+      have h : (AlgHom.mapValue (H := H) θ).comp (AlgHom.mapValue σ) =
+          (AlgHom.mapValue σ').comp (AlgHom.mapValue θ) := by
+        rw [← AlgHom.mapValue_comp, ← hθ, AlgHom.mapValue_comp]
+      have := pullbackOfPoint_hom_naturality θ hθ (objEquiv_symm_map_obj _ h b).symm
+        (objEquiv_symm_map_obj _ h c).symm (conjugator g) (conjugator_mul_mul_inv g)
       rw [Functor.comp_map, ofPointFunctor_map, ofPointFunctor_comp_pullbackFunctor_map]
       simp only [conjugator_map, Iso.trans_hom, eqToIso.hom, Category.assoc, eqToHom_trans_assoc,
         eqToHom_refl, Category.id_comp, reassoc_of% this]
@@ -395,10 +395,9 @@ noncomputable def ofPointFunctorCompPullbackIso (θ : L →ₐ[k] L') (hθ : σ'
 /-- The component at `b` of the isomorphism `ofPointFunctorCompPullbackIso` is `pullbackOfPoint`. -/
 @[simp]
 theorem ofPointFunctorCompPullbackIso_hom_app (θ : L →ₐ[k] L') (hθ : σ'.comp θ = θ.comp σ)
-    (h : (AlgHom.mapValue (H := H) θ).comp (AlgHom.mapValue σ) =
-      (AlgHom.mapValue σ').comp (AlgHom.mapValue θ)) (b : σ.TwistedConjGroupoid H) :
-    (ofPointFunctorCompPullbackIso θ hθ h).hom.app b = eqToHom (ofPointFunctor_obj _) ≫
-      (pullbackOfPoint θ hθ (objEquiv_symm_map_obj (AlgHom.mapValue θ) h b).symm).hom ≫
+    (b : σ.TwistedConjGroupoid H) :
+    (ofPointFunctorCompPullbackIso θ hθ).hom.app b = eqToHom (ofPointFunctor_obj _) ≫
+      (pullbackOfPoint θ hθ (objEquiv_symm_map_obj _ _ b).symm).hom ≫
       eqToHom (ofPointFunctor_comp_pullbackFunctor_obj θ hθ b).symm := by
   simp [ofPointFunctorCompPullbackIso]
 
@@ -406,11 +405,10 @@ theorem ofPointFunctorCompPullbackIso_hom_app (θ : L →ₐ[k] L') (hθ : σ'.c
 `pullbackOfPoint`. -/
 @[simp]
 theorem ofPointFunctorCompPullbackIso_inv_app (θ : L →ₐ[k] L') (hθ : σ'.comp θ = θ.comp σ)
-    (h : (AlgHom.mapValue (H := H) θ).comp (AlgHom.mapValue σ) =
-      (AlgHom.mapValue σ').comp (AlgHom.mapValue θ)) (b : σ.TwistedConjGroupoid H) :
-    (ofPointFunctorCompPullbackIso θ hθ h).inv.app b =
+    (b : σ.TwistedConjGroupoid H) :
+    (ofPointFunctorCompPullbackIso θ hθ).inv.app b =
       eqToHom (ofPointFunctor_comp_pullbackFunctor_obj θ hθ b) ≫
-      (pullbackOfPoint θ hθ (objEquiv_symm_map_obj (AlgHom.mapValue θ) h b).symm).inv ≫
+      (pullbackOfPoint θ hθ (objEquiv_symm_map_obj _ _ b).symm).inv ≫
       eqToHom (ofPointFunctor_obj _).symm := by
   simp [ofPointFunctorCompPullbackIso]
 
