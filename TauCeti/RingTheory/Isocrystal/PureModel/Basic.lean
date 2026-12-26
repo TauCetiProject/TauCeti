@@ -92,10 +92,12 @@ homomorphism, and let `ϖ` be a unit of `A`. An `A₀`-submodule `M₀` of `M` i
 * `M` is the scalar extension `A ⊗[A₀] M₀`;
 * `ϖ ^ c Φ ^ d` restricts to a bijection of `M₀`.
 
-If `σ ^ d` restricts to an automorphism of `A₀`, the last condition says that `ϖ ^ c Φ ^ d` induces
-an isomorphism `(ϖ ^ c Φ ^ d)^* M₀ ≅ M₀` (`LinearMap.IsPureModel.frobeniusEquiv`). There is no
-condition on the image of `M₀` under `Φ`. A `(0, d)`-pure model is an *étale model*, and a free or
-locally free pure model is one for which `M₀` is finite free or finite locally free over `A₀`.
+If `σ ^ d` restricts to an automorphism `τ` of `A₀`, the last condition says that `ϖ ^ c Φ ^ d`
+restricts to a `τ`-semilinear automorphism of `M₀` (`LinearMap.IsPureModel.frobeniusEquiv`), or
+equivalently that its linearization `τ^* M₀ → M₀` is an isomorphism, where `τ^*` is the extension of
+scalars along `τ`. There is no condition on the image of `M₀` under `Φ`. A `(0, d)`-pure model is an
+*étale model*, and a free or locally free pure model is one for which `M₀` is finite free or finite
+locally free over `A₀`.
 
 The number `d` counts iterates of `Φ`. If `σ = φ ^ a` is a power of the Witt vector Frobenius `φ`,
 Kedlaya and Liu count powers of `φ` instead: their `(c, d)`-pure models, for `a ∣ d`, are the
@@ -240,7 +242,8 @@ section Automorphism
 
 /-- The twisted Frobenius `ϖ ^ c • Φ ^ d` of a pure model, as a bijective semilinear map of the
 model for the automorphism `τ` of `A₀` that `σ ^ d` restricts to. This is the semilinear form of the
-isomorphism `(ϖ ^ c Φ ^ d)^* M₀ ≅ M₀`. -/
+isomorphism `τ^* M₀ ≅ M₀` that `ϖ ^ c • Φ ^ d` induces, where `τ^*` is the extension of scalars
+along `τ`. -/
 noncomputable def frobeniusEquiv (h : Φ.IsPureModel ϖ c d M₀) {τ τ' : A₀ →+* A₀}
     [RingHomInvPair τ τ'] [RingHomInvPair τ' τ]
     (hτ : ∀ a, σ^[d] (algebraMap A₀ A a) = algebraMap A₀ A (τ a)) : M₀ ≃ₛₗ[τ] M₀ :=

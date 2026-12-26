@@ -35,8 +35,9 @@ endomorphism of `A₀`.
 * `LinearMap.IsPureModel.eq_zero_of_forall_zpow_smul_mem` and
   `LinearMap.IsPureModel.eq_zero_of_forall_zpow_smul_mem_of_field`: a pure model is separated for
   the powers of `ϖ`, over a Noetherian ring, or if the ambient module is over a field.
-* `LinearMap.IsPureModel.eq_zero_of_iterate_eq_zpow_smul`: an eigenvector `Φ ^ r x = ϖ ^ a x` with
-  `c r + a d ≠ 0` is `0`.
+* `LinearMap.IsPureModel.eq_zero_of_iterate_eq_zpow_smul_of_forall_zpow_smul_mem_eq_zero`: if the
+  model is separated for the powers of `ϖ`, an eigenvector `Φ ^ r x = ϖ ^ a x` with `c r + a d ≠ 0`
+  is `0`. `LinearMap.IsPureModel.eq_zero_of_iterate_eq_zpow_smul` is the case of a Noetherian ring.
 * `LinearMap.IsPureModel.eq_of_hasNewtonSlopes`: over a field, the Newton slopes of a module with a
   `(c, d)`-pure model are all `-c / d`.
 * `LinearMap.HasNewtonSlopes.exists_isPureModel`: conversely, if all the Newton slopes are `-c / d`,
@@ -89,12 +90,16 @@ theorem eq_zero_of_forall_zpow_smul_mem [IsNoetherianRing A₀] (h : Φ.IsPureMo
   rw [this]
   exact smul_mem_smul (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self π) n) mem_top
 
-/-- The common part of `eq_zero_of_iterate_eq_zpow_smul` and `eq_of_hasNewtonSlopes`: in a
-separated `(c, d)`-pure model, `Φ ^ r x = ϖ ^ a • x` implies `x = 0` unless `c * r + a * d = 0`. -/
-private theorem eq_zero_of_iterate_eq_zpow_smul_of_separated [IsLocalization.Away π A]
-    (h : Φ.IsPureModel ϖ c d M₀) (hπ : algebraMap A₀ A π = ϖ) (hσϖ : σ ϖ = ϖ)
-    (hsep : ∀ x : M, (∀ n : ℕ, ϖ ^ (-n : ℤ) • x ∈ M₀) → x = 0) {r : ℕ} {a : ℤ} {x : M}
-    (hx : Φ^[r] x = ϖ ^ a • x) (hne : c * r + a * d ≠ 0) : x = 0 := by
+/-- **A separated pure model determines the slopes of the eigenvectors.** Let `A` be the
+localization of `A₀` away from `π`, and let `σ` fix the image `ϖ` of `π`. Suppose that the module
+has a `(c, d)`-pure model that contains no nonzero vector `x` together with all the `ϖ ^ (-n) • x`.
+If `Φ ^ r x = ϖ ^ a • x`, then `x = 0` unless `c * r + a * d = 0`. The ring `A₀` need not be
+Noetherian; `eq_zero_of_iterate_eq_zpow_smul` is the case of a Noetherian ring, where the model is
+separated if `π` is in the Jacobson radical. -/
+theorem eq_zero_of_iterate_eq_zpow_smul_of_forall_zpow_smul_mem_eq_zero
+    [IsLocalization.Away π A] (h : Φ.IsPureModel ϖ c d M₀) (hπ : algebraMap A₀ A π = ϖ)
+    (hσϖ : σ ϖ = ϖ) (hsep : ∀ x : M, (∀ n : ℕ, ϖ ^ (-n : ℤ) • x ∈ M₀) → x = 0) {r : ℕ} {a : ℤ}
+    {x : M} (hx : Φ^[r] x = ϖ ^ a • x) (hne : c * r + a * d ≠ 0) : x = 0 := by
   -- Replace `x` by a multiple in `M₀`.
   wlog hxM : x ∈ M₀ generalizing x
   · obtain ⟨n, hn⟩ := h.exists_pow_smul_mem hπ x
@@ -143,7 +148,7 @@ theorem eq_zero_of_iterate_eq_zpow_smul [IsNoetherianRing A₀] [IsLocalization.
     (h : Φ.IsPureModel ϖ c d M₀) (hπ : algebraMap A₀ A π = ϖ) (hπj : π ∈ Ring.jacobson A₀)
     (hσϖ : σ ϖ = ϖ) {r : ℕ} {a : ℤ} {x : M} (hx : Φ^[r] x = ϖ ^ a • x)
     (hne : c * r + a * d ≠ 0) : x = 0 :=
-  h.eq_zero_of_iterate_eq_zpow_smul_of_separated hπ hσϖ
+  h.eq_zero_of_iterate_eq_zpow_smul_of_forall_zpow_smul_mem_eq_zero hπ hσϖ
     (fun _ ↦ h.eq_zero_of_forall_zpow_smul_mem hπ hπj) hx hne
 
 end IsPureModel
@@ -194,8 +199,8 @@ theorem IsPureModel.eq_of_hasNewtonSlopes {M₀ : Submodule O V}
   obtain ⟨e, r, a, hr, ha, he⟩ := hasNewtonSlopes_iff.1 hs
   have key : c * r + a i * d = 0 := by
     by_contra hne
-    exact e.ne_zero i (h.eq_zero_of_iterate_eq_zpow_smul_of_separated hπ hσϖ
-      (fun _ ↦ h.eq_zero_of_forall_zpow_smul_mem_of_field hπ hπj)
+    exact e.ne_zero i (h.eq_zero_of_iterate_eq_zpow_smul_of_forall_zpow_smul_mem_eq_zero
+      hπ hσϖ (fun _ ↦ h.eq_zero_of_forall_zpow_smul_mem_of_field hπ hπj)
       (by rw [he, Units.smul_def, Units.val_zpow_eq_zpow_val]) hne)
   have hd : (d : ℚ) ≠ 0 := by exact_mod_cast h.pos.ne'
   have hr' : (r : ℚ) ≠ 0 := by exact_mod_cast hr.ne'
