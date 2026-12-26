@@ -62,7 +62,7 @@ theorem _root_.IsIdempotentElem.mem_squareCone {J : Type*} [Mul J] {p : J}
   TauCeti.Jordan.mem_squareCone.mpr ⟨p, hp.eq.symm⟩
 
 /-- A square scalar acts on the set of squares whenever multiplication respects scalars. -/
-theorem smul_mem_squareCone_of_isSquare {R J : Type*} [Mul R] [Mul J] [SMul R J]
+theorem _root_.IsSquare.smul_mem_squareCone {R J : Type*} [Mul R] [Mul J] [SMul R J]
     [IsScalarTower R R J] [SMulCommClass R J J] [IsScalarTower R J J]
     {r : R} (hr : IsSquare r) {x : J} (hx : x ∈ squareCone J) : r • x ∈ squareCone J := by
   obtain ⟨s, rfl⟩ := hr
@@ -286,10 +286,11 @@ theorem squareConeLe.smul {R J : Type*} [Monoid R] [AddGroup J] [Mul J]
     [DistribMulAction R J] [SMulCommClass R J J] [IsScalarTower R J J] {x y : J}
     (h : squareConeLe x y) {r : R} (hr : IsSquare r) : squareConeLe (r • x) (r • y) := by
   rw [squareConeLe_iff, ← smul_sub]
-  exact smul_mem_squareCone_of_isSquare hr (squareConeLe_iff.mp h)
+  exact hr.smul_mem_squareCone (squareConeLe_iff.mp h)
 
 /-- Absorption of one idempotent by another makes their difference a square. -/
-theorem squareConeLe_of_mul_eq_right {J : Type*} [NonUnitalNonAssocCommRing J] {q c : J}
+theorem _root_.IsIdempotentElem.squareConeLe_of_mul_eq_right {J : Type*}
+    [NonUnitalNonAssocCommRing J] {q c : J}
     (hq : IsIdempotentElem q) (hc : IsIdempotentElem c) (hcq : c * q = q) :
     squareConeLe q c :=
   squareConeLe_iff.mpr (hq.sub hc ((mul_comm _ _).trans hcq) hcq).mem_squareCone
@@ -405,9 +406,9 @@ variable {J} in
 include K in
 omit [LinearOrder K] [IsStrictOrderedRing K] in
 /-- Idempotents are ordered exactly by absorption. -/
-theorem squareConeLe_iff_mul_eq_right {q c : J} (hq : IsIdempotentElem q)
+theorem _root_.IsIdempotentElem.squareConeLe_iff_mul_eq_right {q c : J} (hq : IsIdempotentElem q)
     (hc : IsIdempotentElem c) : squareConeLe q c ↔ c * q = q := by
-  refine ⟨fun h ↦ ?_, squareConeLe_of_mul_eq_right hq hc⟩
+  refine ⟨fun h ↦ ?_, hq.squareConeLe_of_mul_eq_right hc⟩
   obtain ⟨_, _⟩ := IsSemireal.exists_linearOrder (K := K)
   have hm : q + (c - q) ∈ peirceSpace K c 1 := by
     rw [add_sub_cancel, mem_peirceSpace, one_smul, hc.eq]
@@ -515,7 +516,7 @@ theorem IsCompleteSystem.isLeast_sum_filter_ne_zero (hp : IsCompleteSystem p) (a
     simp_rw [hp.mul_sum_smul]
     exact Finset.sum_filter_of_ne fun _ _ h ↦ left_ne_zero_of_smul h
   · rintro c ⟨hc, hcx⟩
-    rw [squareConePartialOrder_le_iff, squareConeLe_iff_mul_eq_right K hs hc]
+    rw [squareConePartialOrder_le_iff, hs.squareConeLe_iff_mul_eq_right K hc]
     -- Squaring puts even a signed expansion in the cone without changing its support.
     have hm : (∑ i, a i • p i) ∈ peirceSpace K c 1 := by
       rw [mem_peirceSpace, one_smul, hcx]
