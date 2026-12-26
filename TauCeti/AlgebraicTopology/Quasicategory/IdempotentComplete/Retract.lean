@@ -238,18 +238,18 @@ lemma eq_of_mem_retract {n : ℕ} {s t : ComposableArrows Split.{u} n}
   obtain ⟨c, hc⟩ := exists_splitObj_eq (s.obj j)
   cases b
   · rw [eq_idemHom_of_left hb.symm (s.map _),
-      eq_idemHom_of_left (hb.symm.trans (h i)).symm (t.map _)]
+      eq_idemHom_of_left ((h i).symm.trans hb.symm) (t.map _)]
     exact key _ _
   cases c
   · rw [eq_idemHom_of_right hc.symm (s.map _),
-      eq_idemHom_of_right (hc.symm.trans (h j)).symm (t.map _)]
+      eq_idemHom_of_right ((h j).symm.trans hc.symm) (t.map _)]
     exact key _ _
   obtain hm | ⟨e, he⟩ := eq_idemHom_or_eq_eqToHom (s.map f)
   · refine absurd ?_ (mem_retract_iff.1 hs i j (leOfHom f) hb.symm hc.symm)
     exact hm
   obtain hm | ⟨e', he'⟩ := eq_idemHom_or_eq_eqToHom (t.map f)
-  · refine absurd ?_ (mem_retract_iff.1 ht i j (leOfHom f) (hb.symm.trans (h i)).symm
-      (hc.symm.trans (h j)).symm)
+  · refine absurd ?_ (mem_retract_iff.1 ht i j (leOfHom f) ((h i).symm.trans hb.symm)
+      ((h j).symm.trans hc.symm))
     exact hm
   rw [he, he']
   simp
