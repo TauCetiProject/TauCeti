@@ -19,19 +19,21 @@ import Mathlib.Analysis.Normed.Module.Convex
 # Fréchet superdifferentials and subdifferentials
 
 For a real function `u` on a real seminormed space `V` and a point `x`, the *Fréchet
-superdifferential* `D⁺u(x)` is the set of continuous linear functionals `p` with
+superdifferential* `D⁺u(x)` is the set of continuous linear functionals `p` such that for
+every `ε > 0`, eventually near `x`,
 
-`u y ≤ u x + p (y - x) + o(‖y - x‖)` as `y → x`,
+`u y ≤ u x + p (y - x) + ε * ‖y - x‖`.
 
-that is, `limsup_{y → x, y ≠ x} (u y - u x - p (y - x)) / ‖y - x‖ ≤ 0`, and the *Fréchet
-subdifferential* `D⁻u(x)` is defined by the reverse inequality. Both are pointwise notions that
+The *Fréchet subdifferential* `D⁻u(x)` uses the reverse inequality with `-ε * ‖y - x‖` in
+place of `+ε * ‖y - x‖`. Both are pointwise notions that
 assume nothing about `u`. They are the one-sided derivatives in which the viscosity inequalities
 for first-order equations `F(x, u, Du) = 0` are written, and in which semiconcave functions are
 differentiated: by Crandall–Evans–Lions, `u` is a viscosity subsolution exactly when
 `F(x, u(x), p) ≤ 0` for every `p ∈ D⁺u(x)`.
 
-The defining condition is stated in the `ε`-form: for every `ε > 0`, eventually near `x`,
-`u y ≤ u x + p (y - x) + ε * ‖y - x‖`.
+When `V` is normed, the superdifferential condition is equivalent to
+`limsup_{y → x, y ≠ x} (u y - u x - p (y - x)) / ‖y - x‖ ≤ 0`.
+For the subdifferential the corresponding lower limit is nonnegative.
 
 ## Main definitions
 
@@ -75,8 +77,9 @@ The defining condition is stated in the `ε`-form: for every `ε > 0`, eventuall
   for the norm at `0` of a normed space, `D⁻` is the closed unit ball of the dual space and, if the
   space is nontrivial, `D⁺` is empty.
 
-The characterization by test functions that are `C¹` on all of a finite-dimensional space, with a
-strict maximum and `φ x = u x`, is `TauCeti.mem_frechetSuperdifferential_iff_exists_contDiff` in
+The characterization by test functions that are `C¹` on all of a finite-dimensional normed space,
+with `φ x = u x` and a strict local maximum of `u - φ` at `x`, is given by
+`TauCeti.mem_frechetSuperdifferential_iff_exists_contDiff` in
 `TauCeti.Analysis.Calculus.FrechetSubdifferential.ContDiff`.
 
 ## References

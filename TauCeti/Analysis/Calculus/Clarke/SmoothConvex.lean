@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import TauCeti.Analysis.Calculus.Clarke.Basic
 public import TauCeti.Analysis.Convex.DirectionalDerivative
 import Mathlib.Analysis.Convex.Continuous
+import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
@@ -103,12 +104,7 @@ variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {f : E → �
 Lipschitz hypothesis is needed. -/
 theorem HasFDerivAt.mem_clarkeSubdiff (hf : HasFDerivAt f f' x) :
     f' ∈ TauCeti.clarkeSubdiff f x :=
-  TauCeti.mem_clarkeSubdiff_of_forall_hasLineDerivAt fun v ↦ by
-    have hray : Tendsto (fun t : ℝ ↦ x + t • v) (𝓝 0) (𝓝 x) :=
-      (by fun_prop : Continuous fun t : ℝ ↦ x + t • v).tendsto' 0 x (by simp)
-    refine hasLineDerivAt_iff_isLittleO_nhds_zero.2 <|
-      ((hf.isLittleO.comp_tendsto hray).congr_left fun t ↦ by simp).trans_isBigO <|
-        Asymptotics.isBigO_of_le' (c := ‖v‖) _ fun t ↦ by simp [norm_smul, mul_comm]
+  TauCeti.mem_clarkeSubdiff_of_forall_hasLineDerivAt fun v ↦ hf.hasLineDerivAt' v
 
 /-- For `F` strictly differentiable at `x` with derivative `A`, the difference quotients
 `t⁻¹ • (F (y + t • v) - F y)` tend to `A v` as `y → x` and `t ↓ 0`. -/

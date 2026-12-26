@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Analysis.Calculus.Clarke.Basic
 public import TauCeti.Analysis.Calculus.FrechetSubdifferential
+import Mathlib.Topology.Algebra.SeparationQuotient.FiniteDimensional
 import TauCeti.Analysis.Calculus.Clarke.GradientFormula
 import TauCeti.Analysis.Calculus.Clarke.SmoothConvex
+import TauCeti.Topology.Algebra.Module.AddSMul
+import TauCeti.Topology.Instances.EReal
 
 /-!
 # Regular, limiting and horizon subdifferentials
@@ -217,9 +220,8 @@ theorem convex_regularSubdiff (f : E → EReal) (x : E) : Convex ℝ (regularSub
   refine mem_regularSubdiff_iff.2 ⟨hb₀, ht, fun ε hε ↦ ?_⟩
   filter_upwards [hp ε hε, (mem_regularSubdiff_iff.1 hq).2.2 ε hε] with y hy hz
   have hle : (a • p + b • q) (y - x) ≤ max (p (y - x)) (q (y - x)) := by
-    simp only [add_apply, smul_apply, smul_eq_mul]
-    exact (add_le_add (mul_le_mul_of_nonneg_left (le_max_left _ _) ha)
-      (mul_le_mul_of_nonneg_left (le_max_right _ _) hb)).trans_eq (by rw [← add_mul, hab, one_mul])
+    simpa only [add_apply, smul_apply] using
+      Convex.combo_le_max (p (y - x)) (q (y - x)) ha hb hab
   rcases le_max_iff.mp hle with h | h
   · exact (add_le_add_right (EReal.coe_le_coe_iff.2 (sub_le_sub_right h _)) _).trans hy
   · exact (add_le_add_right (EReal.coe_le_coe_iff.2 (sub_le_sub_right h _)) _).trans hz
@@ -235,8 +237,7 @@ theorem isClosed_regularSubdiff (f : E → EReal) (x : E) : IsClosed (regularSub
   filter_upwards [(mem_regularSubdiff_iff.1 hr).2.2 _ (half_pos hε)] with y hy
   have h : (p - r) (y - x) ≤ ε / 2 * ‖y - x‖ := by
     rw [dist_eq_norm] at hpr
-    exact (le_abs_self _).trans (((p - r).le_opNorm _).trans
-      (mul_le_mul_of_nonneg_right hpr.le (norm_nonneg _)))
+    exact (Real.le_norm_self _).trans ((p - r).le_of_opNorm_le hpr.le _)
   rw [sub_apply] at h
   refine le_trans (add_le_add_right (EReal.coe_le_coe_iff.2 ?_) _) hy
   linarith
@@ -317,9 +318,7 @@ theorem coe_apply_le_liminf_of_mem_regularSubdiff (hv : v ∈ regularSubdiff f x
     ((v d : ℝ) : EReal) ≤
       liminf (fun t : ℝ ↦ ((t⁻¹ : ℝ) : EReal) * (f (x + t • d) - f x)) (𝓝[>] 0) := by
   obtain ⟨hb, ht, h⟩ := mem_regularSubdiff_iff.1 hv
-  have hray : Tendsto (fun t : ℝ ↦ x + t • d) (𝓝[>] 0) (𝓝 x) :=
-    ((by fun_prop : Continuous fun t : ℝ ↦ x + t • d).tendsto' 0 x (by simp)).mono_left
-      nhdsWithin_le_nhds
+  have hray := tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) x d
   -- The lower limit is at least `v d - ε * ‖d‖` for every `ε > 0`; then `ε → 0`.
   have hlim : Tendsto (fun ε : ℝ ↦ ((v d - ε * ‖d‖ : ℝ) : EReal)) (𝓝[>] 0) (𝓝 (v d : ℝ)) :=
     (continuous_coe_real_ereal.tendsto _).comp <|
@@ -387,8 +386,7 @@ theorem _root_.Convex.limitingSubdiff_eq_subdifferential
     (continuous_coe_real_ereal.tendsto _).comp
       ((isBoundedBilinearMap_apply.continuous.tendsto (v, y - x)).comp
         (hwv.prodMk_nhds (hu.const_sub y)))
-  refine le_of_tendsto' ((EReal.continuousAt_add (p := (f x, ((v (y - x) : ℝ) : EReal)))
-    (.inl ht) (.inl hb)).tendsto.comp (hfu.prodMk_nhds hlin)) fun n ↦ ?_
+  refine le_of_tendsto' (EReal.Tendsto.add hfu hlin (.inl ht) (.inl hb)) fun n ↦ ?_
   have hn := hw n
   rw [hf.regularSubdiff_eq_subdifferential] at hn
   exact add_le_of_mem_subdifferential _ hn y
@@ -536,16 +534,11 @@ theorem clarkeSubdiff_eq_convexHull_limitingSubdiff [FiniteDimensional ℝ E]
   obtain ⟨K, U, hU, hK⟩ := hf
   have hfg : ∀ᶠ y in 𝓝 x, f (outCLM ℝ E (mk y)) = f y := by
     filter_upwards [eventually_mem_nhds_iff.2 hU] with y hy
-    have hy' : outCLM ℝ E (mk y) ∈ U := mem_of_mem_nhds ((hmk y).nhds_eq ▸ hy)
-    refine eq_of_edist_eq_zero <| nonpos_iff_eq_zero.1 <|
-      (hK hy' (mem_of_mem_nhds hy)).trans_eq ?_
-    rw [(hmk y).edist_eq_zero, mul_zero]
+    exact ((hmk y).specializes.map_of_continuousAt (hK.continuousOn.continuousAt hy)).eq
   have hg : ∃ K : ℝ≥0, ∃ U ∈ 𝓝 (mk x : SeparationQuotient E),
       LipschitzOnWith K (f ∘ outCLM ℝ E) U :=
     ⟨_, _, (outCLM ℝ E).continuous.continuousAt ((hmk x).nhds_eq ▸ hU),
       hK.comp (outCLM ℝ E).lipschitzWith.lipschitzOnWith (mapsTo_preimage _ _)⟩
-  have : FiniteDimensional ℝ (SeparationQuotient E) :=
-    .of_surjective (mkCLM ℝ E).toLinearMap surjective_mk
   have hζ' := clarkeSubdiff_subset_convexHull_limitingSubdiff_of_normed hg
     (comp_outCLM_mem_clarkeSubdiff hfg hζ)
   -- Pull back along the quotient map.
