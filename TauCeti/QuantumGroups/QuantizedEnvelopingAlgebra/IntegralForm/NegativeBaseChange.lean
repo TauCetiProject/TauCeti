@@ -14,7 +14,7 @@ import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 # The negative half of the specialized integral form
 
 For a commutative `ℤ[v, v⁻¹]`-algebra `R` this file studies the algebra `R ⊗ U_A⁻`, its generators
-`Fᵢ^(n)`, its map to the specialized integral form, and its base change maps. In particular it
+`Fᵢ^(n)`, and the maps from `R ⊗ U_A⁻` to `S ⊗ U_A` and `S ⊗ U_A⁻` for `R`-algebras `S`. The file
 gives three ways to construct homomorphisms from `R ⊗ U_A⁻` with given values on the `Fᵢ^(n)`: from
 the relations between the `Fᵢ^(n)`, from a homomorphism over an `R`-algebra, and by base change.
 
@@ -22,9 +22,12 @@ the relations between the `Fᵢ^(n)`, from a homomorphism over an `R`-algebra, a
 
 * `TauCeti.QuantizedEnvelopingAlgebra.NegativeBaseChange`: the algebra `R ⊗ U_A⁻`.
 * `TauCeti.QuantizedEnvelopingAlgebra.negativeDividedF`: the element `1 ⊗ Fᵢ^(n)`.
-* `TauCeti.QuantizedEnvelopingAlgebra.negativeToForm`: the map `R ⊗ U_A⁻ → S ⊗ U_A`.
-* `TauCeti.QuantizedEnvelopingAlgebra.negativeMap`: the map `R ⊗ U_A⁻ → S ⊗ U_A⁻`.
-* `TauCeti.QuantizedEnvelopingAlgebra.negativeWord`: the words in the `Fᵢ^(n)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.negativeToForm`: the map `R ⊗ U_A⁻ → S ⊗ U_A`, for an
+  `R`-algebra `S`.
+* `TauCeti.QuantizedEnvelopingAlgebra.negativeMap`: the map `R ⊗ U_A⁻ → S ⊗ U_A⁻`, for an
+  `R`-algebra `S`.
+* `TauCeti.QuantizedEnvelopingAlgebra.negativeWord`: the words in the `Fᵢ^(n)`, as a map from
+  a free algebra to `R ⊗ U_A⁻`.
 
 ## Main results
 
@@ -42,8 +45,9 @@ the relations between the `Fᵢ^(n)`, from a homomorphism over an `R`-algebra, a
   `R ⊗ U_A⁻(D) → R ⊗ U_A⁻(D')` that sends `Fᵢ^(n)` to `bᵢₙ`.
   `AlgHom.existsUnique_negative_algHom_of_map` is the case where `R` is contained in `S` and
   `U_A⁻(D')` is flat over `ℤ[v, v⁻¹]`.
-* `TauCeti.QuantizedEnvelopingAlgebra.negativeBaseChangeMap`: the base change of a homomorphism,
-  with its values on pure tensors in `AlgHom.negativeBaseChangeMap_tmul`.
+* `TauCeti.QuantizedEnvelopingAlgebra.negativeBaseChangeMap`: the base change to `S` of a
+  homomorphism `R ⊗ U_A⁻(D) → R ⊗ U_A⁻(D')`. `AlgHom.negativeBaseChangeMap_tmul` gives the values of
+  the base change on pure tensors.
 
 ## References
 

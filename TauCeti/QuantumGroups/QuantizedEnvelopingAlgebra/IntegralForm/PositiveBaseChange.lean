@@ -12,18 +12,21 @@ import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 /-!
 # The positive half of the specialized integral form
 
-For a commutative `ℤ[v, v⁻¹]`-algebra `R` this file studies the algebra `R ⊗ U_A⁺`, its generators
-`Eᵢ^(n)` and its map to the specialized integral form. The Chevalley involution, which sends
-`Eᵢ^(n)` to `Fᵢ^(n)`, identifies it with `R ⊗ U_A⁻`, so that homomorphisms from `R ⊗ U_A⁺` with
-given values on the `Eᵢ^(n)` can be constructed from the results on `R ⊗ U_A⁻`.
+Let `U_A⁺` and `U_A⁻` be the positive and negative halves of Lusztig's integral form `U_A`. For a
+commutative `ℤ[v, v⁻¹]`-algebra `R` this file studies the algebra `R ⊗ U_A⁺`, the generators
+`Eᵢ^(n)` of `R ⊗ U_A⁺`, and the maps from `R ⊗ U_A⁺` to `S ⊗ U_A` for `R`-algebras `S`. The
+Chevalley involution, which sends `Eᵢ^(n)` to `Fᵢ^(n)`, identifies `R ⊗ U_A⁺` with `R ⊗ U_A⁻`. So
+homomorphisms from `R ⊗ U_A⁺` with given values on the `Eᵢ^(n)` can be constructed from the results
+on `R ⊗ U_A⁻`.
 
 ## Main definitions
 
 * `TauCeti.QuantizedEnvelopingAlgebra.PositiveBaseChange`: the algebra `R ⊗ U_A⁺`.
 * `TauCeti.QuantizedEnvelopingAlgebra.positiveDividedE`: the element `1 ⊗ Eᵢ^(n)`.
-* `TauCeti.QuantizedEnvelopingAlgebra.positiveToForm`: the map `R ⊗ U_A⁺ → S ⊗ U_A`.
-* `TauCeti.QuantizedEnvelopingAlgebra.positiveEquivNegative`: its base change
-  `R ⊗ U_A⁺ ≃ R ⊗ U_A⁻`.
+* `TauCeti.QuantizedEnvelopingAlgebra.positiveToForm`: the map `R ⊗ U_A⁺ → S ⊗ U_A`, for an
+  `R`-algebra `S`.
+* `TauCeti.QuantizedEnvelopingAlgebra.positiveEquivNegative`: the Chevalley involution as an
+  isomorphism `R ⊗ U_A⁺ ≃ R ⊗ U_A⁻`, the base change of `integralFormPositiveEquivNegative`.
 
 ## Main results
 
@@ -31,8 +34,9 @@ given values on the `Eᵢ^(n)` can be constructed from the results on `R ⊗ U_A
   `R ⊗ U_A⁺`.
 * `TauCeti.QuantizedEnvelopingAlgebra.positive_algHom_ext`: homomorphisms from `R ⊗ U_A⁺` are
   determined by the images of the `Eᵢ^(n)`.
-* `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_positive_algHom_iff`: homomorphisms from
-  `R ⊗ U_A⁺` with given values on the `Eᵢ^(n)` correspond to homomorphisms from `R ⊗ U_A⁻`.
+* `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_positive_algHom_iff`: there is a unique
+  homomorphism from `R ⊗ U_A⁺` with given values on the `Eᵢ^(n)` exactly when there is a unique
+  homomorphism from `R ⊗ U_A⁻` with these values on the `Fᵢ^(n)`.
 
 ## References
 
@@ -70,7 +74,7 @@ section ToForm
 
 variable (S : Type*) [CommRing S] [Algebra ℤ[T;T⁻¹] S] [Algebra R S] [IsScalarTower ℤ[T;T⁻¹] R S]
 
-/-- The map `R ⊗ U_A⁺ → S ⊗ U_A`. -/
+/-- The map `R ⊗ U_A⁺ → S ⊗ U_A`, for an `R`-algebra `S`. -/
 noncomputable def positiveToForm : PositiveBaseChange D R →ₐ[R] IntegralFormBaseChange D S :=
   Algebra.TensorProduct.map (Algebra.ofId R S)
     (Subalgebra.inclusion (integralFormPositive_le_integralForm D (FractionRing ℤ[T;T⁻¹])))
@@ -91,7 +95,8 @@ end ToForm
 
 /-! ### The Chevalley involution -/
 
-/-- The Chevalley involution as an isomorphism `R ⊗ U_A⁺ ≃ R ⊗ U_A⁻`. -/
+/-- The Chevalley involution as an isomorphism `R ⊗ U_A⁺ ≃ R ⊗ U_A⁻`, the base change of
+`integralFormPositiveEquivNegative`. -/
 noncomputable def positiveEquivNegative : PositiveBaseChange D R ≃ₐ[R] NegativeBaseChange D R :=
   Algebra.TensorProduct.congr AlgEquiv.refl
     (integralFormPositiveEquivNegative D (FractionRing ℤ[T;T⁻¹]))
