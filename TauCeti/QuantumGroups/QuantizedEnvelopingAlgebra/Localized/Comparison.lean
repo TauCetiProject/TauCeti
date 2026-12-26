@@ -46,28 +46,28 @@ local notation "Qv" => FractionRing ℤ[T;T⁻¹]
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι]
   (D : CartanDatum ι X Y) (K : Type*) [Field K] [Algebra 𝓐 K]
 
+local notation "φ" => mapAlg (D := D) (K := K) (L := K)
+  (q := algebraMap 𝓡 K (parameter : 𝓡)) (algebraMap_parameter_eq_laurentParameter K)
+
 section Tower
 
 variable [Algebra 𝓡 K] [IsScalarTower 𝓐 𝓡 K]
 
 /-- The composite `K ⊗_A U_A ≃ K ⊗_R (R ⊗_A U_A) ≃ K ⊗_R U_R ≃ U_q`. -/
 private def viaLocalization :
-    IntegralFormBaseChange D K ≃ₐ[K] QuantizedEnvelopingAlgebra D (laurentParameter K) :=
-  (specializedBaseChangeEquiv D 𝓡 K).symm.trans <|
-    (Algebra.TensorProduct.congr AlgEquiv.refl (integralFormLocalizationEquiv D Qv)).trans <|
-    (localizedFormBaseChangeEquiv D Qv K).trans
-      (parameterCongr D (algebraMap_parameter_eq_laurentParameter K))
+    IntegralFormBaseChange D K →ₐ[K] QuantizedEnvelopingAlgebra D (laurentParameter K) :=
+  (φ).comp <| ((specializedBaseChangeEquiv D 𝓡 K).symm.trans <|
+    (Algebra.TensorProduct.congr AlgEquiv.refl (integralFormLocalizationEquiv D Qv)).trans
+      (localizedFormBaseChangeEquiv D Qv K)).toAlgHom
 
 private theorem viaLocalization_specializedMap (u : IntegralFormBaseChange D 𝓡) :
     viaLocalization D K (specializedMap D 𝓡 K u) =
-      parameterCongr D (algebraMap_parameter_eq_laurentParameter K)
-        (localizedFormSpecialize D Qv K (integralFormLocalizationEquiv D Qv u)) := by
+      φ (localizedFormSpecialize D Qv K (integralFormLocalizationEquiv D Qv u)) := by
   simp [viaLocalization]
 
 private theorem viaLocalization_one_tmul (x : integralForm D Qv) :
     viaLocalization D K (1 ⊗ₜ x) =
-      parameterCongr D (algebraMap_parameter_eq_laurentParameter K)
-        (localizedFormSpecialize D Qv K (integralFormToLocalizedForm D Qv x)) := by
+      φ (localizedFormSpecialize D Qv K (integralFormToLocalizedForm D Qv x)) := by
   have h : (1 ⊗ₜ[𝓐] x : IntegralFormBaseChange D K) =
       specializedMap D 𝓡 K (1 ⊗ₜ x) := by simp
   rw [h, viaLocalization_specializedMap]
@@ -75,7 +75,7 @@ private theorem viaLocalization_one_tmul (x : integralForm D Qv) :
 
 private theorem viaLocalization_comp_genericSpecialization
     (hq : IsGenericQuantumParameter (laurentParameter K)) :
-    (viaLocalization D K).toAlgHom.comp (genericSpecialization D K hq) = AlgHom.id K _ := by
+    (viaLocalization D K).comp (genericSpecialization D K hq) = AlgHom.id K _ := by
   apply hom_ext
   · intro i
     have h : integralFormToLocalizedForm D Qv
@@ -139,12 +139,21 @@ through the triangular decomposition. -/
 theorem genericSpecializationEquiv_symm_specializedMap [Algebra 𝓡 K] [IsScalarTower 𝓐 𝓡 K]
     (u : IntegralFormBaseChange D 𝓡) :
     (genericSpecializationEquiv D K hq).symm (specializedMap D 𝓡 K u) =
-      parameterCongr D (algebraMap_parameter_eq_laurentParameter K)
-        (localizedFormSpecialize D Qv K (integralFormLocalizationEquiv D Qv u)) := by
+      φ (localizedFormSpecialize D Qv K (integralFormLocalizationEquiv D Qv u)) := by
   rw [← viaLocalization_specializedMap]
   obtain ⟨x, hx⟩ := genericSpecialization_surjective D K hq (specializedMap D 𝓡 K u)
   rw [← hx, genericSpecializationEquiv_symm_genericSpecialization]
   exact (DFunLike.congr_fun (viaLocalization_comp_genericSpecialization D K hq) x).symm
+
+/-- On pure tensors, the inverse specializes the integral factor through the localized form. -/
+@[simp]
+theorem genericSpecializationEquiv_symm_tmul [Algebra 𝓡 K] [IsScalarTower 𝓐 𝓡 K]
+    (a : K) (x : integralForm D Qv) :
+    (genericSpecializationEquiv D K hq).symm (a ⊗ₜ x) =
+      a • φ (localizedFormSpecialize D Qv K (integralFormToLocalizedForm D Qv x)) := by
+  have h := genericSpecializationEquiv_symm_specializedMap D K hq (1 ⊗ₜ x)
+  rw [specializedMap_tmul, map_one, integralFormLocalizationEquiv_tmul, one_smul] at h
+  rw [← h, ← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
 @[simp]
 theorem genericSpecializationEquiv_symm_specializedK (y : Y) :
@@ -182,16 +191,6 @@ theorem genericSpecializationEquiv_symm_specializedToralBinomial (y : Y) (c : �
   simp
 
 /-! ### The Hopf comparison -/
-
-/-- At a generic parameter the Hopf operations descend to the specialized integral form.
-The intermediate localization is a principal ideal domain. -/
-theorem IsIntegralFormTensorSeparated.of_isGenericQuantumParameter
-    (h : IsGenericQuantumParameter (laurentParameter K)) : IsIntegralFormTensorSeparated D K := by
-  let := laurentAlgebra K h
-  have := isScalarTower_laurentAlgebra K h
-  have : IsIntegralFormTensorSeparated D 𝓡 := .of_isDedekindDomain D 𝓡
-    (Algebra.algebraMapSubmonoid 𝓐 serreCoefficientDenominators)
-  exact .of_isScalarTower (R := 𝓡) D K
 
 section Hopf
 

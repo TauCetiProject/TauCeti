@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.Algebra.HopfAlgebra.Form.BaseChange
+public import TauCeti.QuantumGroups.HalfAlgebra.Serre.CoefficientRing.Laurent
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Coproduct
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 import TauCeti.Algebra.MonoidAlgebra.Localization
@@ -33,6 +34,9 @@ cases, for every Cartan datum.
 * `R` is an algebra over a localization of `A` which is a Dedekind domain
   (`IsIntegralFormTensorSeparated.of_isDedekindDomain`,
   `IsIntegralFormTensorSeparated.of_isScalarTower`).
+* In particular, `R` is the Serre coefficient ring or a field of any characteristic in which
+  the Laurent parameter has infinite multiplicative order
+  (`IsIntegralFormTensorSeparated.of_isGenericQuantumParameter`).
 * `R` is arbitrary and `U_A` is flat over `A`. Flatness of `U_A` is not proved here.
 
 ## Main definitions
@@ -132,6 +136,20 @@ instance [Algebra ℚ R] : IsIntegralFormTensorSeparated D R := by
   have : IsIntegralFormTensorSeparated D ℚ[T;T⁻¹] := .of_isDedekindDomain D _
     (Algebra.algebraMapSubmonoid ℤ[T;T⁻¹] ℤ⁰)
   exact .of_isScalarTower (R := ℚ[T;T⁻¹]) D R
+
+/-- The Serre coefficient ring is a principal ideal domain obtained by localization. -/
+instance : IsIntegralFormTensorSeparated D SerreCoefficientRing :=
+  .of_isDedekindDomain D _ (Algebra.algebraMapSubmonoid ℤ[T;T⁻¹] serreCoefficientDenominators)
+
+open SerreCoefficientRing in
+/-- At a generic parameter the Hopf operations descend to the specialized integral form
+by base change from the Serre coefficient ring. -/
+theorem IsIntegralFormTensorSeparated.of_isGenericQuantumParameter
+    (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]
+    (h : IsGenericQuantumParameter (laurentParameter K)) : IsIntegralFormTensorSeparated D K := by
+  let := laurentAlgebra K h
+  have := isScalarTower_laurentAlgebra K h
+  exact .of_isScalarTower (R := SerreCoefficientRing) D K
 
 variable [IsIntegralFormTensorSeparated D R]
 

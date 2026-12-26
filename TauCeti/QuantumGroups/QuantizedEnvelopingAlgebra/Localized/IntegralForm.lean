@@ -8,9 +8,8 @@ module
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.CoefficientRing.Laurent
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Localized.Triangular
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Parameter
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ScalarExtension
 public import TauCeti.Algebra.TensorProduct.Subalgebra
-import TauCeti.QuantumGroups.HalfAlgebra.Serre.Localized
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Group.Units.Hom
 
@@ -54,14 +53,6 @@ section Denominators
 
 variable [Algebra 𝓡 K]
 
-/-- The localized form is closed under divided powers at each simple-root parameter. -/
-theorem quantumDividedPower_mem_localizedForm (i : ι)
-    {x : QuantizedEnvelopingAlgebra D v} (hx : x ∈ localizedForm D K) (n : ℕ) :
-    quantumDividedPower (v ^ D.symmetrizer i) x n ∈ localizedForm D K := by
-  rw [quantumDividedPower_def, ← serreCoefficients, ← algebraMap_serreCoefficients D,
-    algebraMap_smul]
-  exact Subalgebra.smul_mem _ (Subalgebra.pow_mem _ hx n) _
-
 /-- The toral part over the localized coefficient ring contains all binomials taken at
 positive powers of `v`, for every torus index and integral shift. -/
 theorem toralBinomial_mem_localizedFormTorus {d : ℕ} (hd : 0 < d) (y : Y) (c : ℤ) (n : ℕ) :
@@ -85,37 +76,39 @@ end Denominators
 
 variable [Algebra 𝓐 K] [Algebra 𝓡 K] [IsScalarTower 𝓐 𝓡 K]
 
-local notation "φ" => parameterCongr D (Eq.symm (algebraMap_parameter_eq_laurentParameter K))
+local notation "φ" => mapAlg (D := D) (K := K) (L := K) (q := laurentParameter K)
+  (Eq.symm (algebraMap_parameter_eq_laurentParameter K))
 
 /-- Every element of the integral form belongs to the localized form under the
 identification of the two parameters. -/
-theorem parameterCongr_mem_localizedForm {x : QuantizedEnvelopingAlgebra D (laurentParameter K)}
+theorem mapAlg_mem_localizedForm {x : QuantizedEnvelopingAlgebra D (laurentParameter K)}
     (hx : x ∈ integralForm D K) : φ x ∈ localizedForm D K := by
   have ht (d : ℕ) (hd : 0 < d) (y : Y) (c : ℤ) (m : ℕ) :
       φ (toralBinomial D (laurentParameter K) (laurentParameter K ^ d) y c m) ∈
         localizedForm D K := by
-    rw [← AlgEquiv.toAlgHom_apply, map_toralBinomial_of_map_k (φ).toAlgHom
-      (y := y) (y' := y) (D' := D) (q' := v) (by simp),
+    rw [mapAlg_apply, mapRingHom_toralBinomial, Algebra.algebraMap_self_apply,
       ← algebraMap_parameter_eq_laurentParameter K]
     exact localizedFormTorus_le_localizedForm D K
       (toralBinomial_mem_localizedFormTorus D K hd y c m)
   refine integralForm_induction (P := fun z => φ z ∈ localizedForm D K)
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ hx
   · intro i m
-    rw [map_quantumDividedPower, parameterCongr_e, ← algebraMap_parameter_eq_laurentParameter K]
-    exact quantumDividedPower_mem_localizedForm D K i
-      (e_mem_localizedForm D K i) m
+    rw [mapAlg_apply, mapRingHom_quantumDividedPower, Algebra.algebraMap_self_apply,
+      mapRingHom_e, ← algebraMap_parameter_eq_laurentParameter K]
+    exact ((localizedForm D K).toSubmodule.quantumDividedPower_mem_iff
+      (K := K) (D.symmetrizer_pos i) _ m).mpr (pow_mem (e_mem_localizedForm D K i) m)
   · intro i m
-    rw [map_quantumDividedPower, parameterCongr_f, ← algebraMap_parameter_eq_laurentParameter K]
-    exact quantumDividedPower_mem_localizedForm D K i
-      (f_mem_localizedForm D K i) m
+    rw [mapAlg_apply, mapRingHom_quantumDividedPower, Algebra.algebraMap_self_apply,
+      mapRingHom_f, ← algebraMap_parameter_eq_laurentParameter K]
+    exact ((localizedForm D K).toSubmodule.quantumDividedPower_mem_iff
+      (K := K) (D.symmetrizer_pos i) _ m).mpr (pow_mem (f_mem_localizedForm D K i) m)
   · intro y; simp
   · intro i m
     rw [simpleToralBinomial_def]
     exact ht _ (D.symmetrizer_pos i) _ _ _
   · intro y c m; simpa only [pow_one] using ht 1 one_pos y c m
   · intro a
-    rw [IsScalarTower.algebraMap_apply 𝓐 K, AlgEquiv.commutes,
+    rw [IsScalarTower.algebraMap_apply 𝓐 K, AlgHom.commutes,
       IsScalarTower.algebraMap_apply 𝓐 𝓡 K, ← IsScalarTower.algebraMap_apply 𝓡 K]
     exact Subalgebra.algebraMap_mem _ _
   · intro _ _ ha hb; rw [map_add]; exact add_mem ha hb
@@ -129,8 +122,8 @@ instance (q : K) : IsScalarTower 𝓐 𝓡 (QuantizedEnvelopingAlgebra D q) :=
 
 /-- The inclusion of Lusztig's integral form into the localized form, over the Laurent ring. -/
 def integralFormToLocalizedForm : integralForm D K →ₐ[𝓐] localizedForm D K :=
-  (((φ).toAlgHom.restrictScalars 𝓐).comp (integralForm D K).val).codRestrict
-    ((localizedForm D K).restrictScalars 𝓐) fun x => parameterCongr_mem_localizedForm D K x.property
+  (((φ).restrictScalars 𝓐).comp (integralForm D K).val).codRestrict
+    ((localizedForm D K).restrictScalars 𝓐) fun x => mapAlg_mem_localizedForm D K x.property
 
 @[simp]
 theorem coe_integralFormToLocalizedForm (x : integralForm D K) :
@@ -140,8 +133,9 @@ theorem integralFormToLocalizedForm_injective :
     Function.Injective (integralFormToLocalizedForm D K) := by
   intro x y h
   apply Subtype.ext
-  apply (φ).injective
-  simpa only [coe_integralFormToLocalizedForm] using congrArg Subtype.val h
+  apply (algebraMap K K).quantizedEnvelopingAlgebraMapRingHom_injective
+    (q := laurentParameter K) (algebraMap_parameter_eq_laurentParameter K).symm
+  simpa only [coe_integralFormToLocalizedForm, mapAlg_apply] using congrArg Subtype.val h
 
 /-- The ordinary generators of the localized form already lie in the integral form. -/
 theorem generator_mem_range_integralFormToLocalizedForm (g : Generator ι Y) :
@@ -161,7 +155,7 @@ theorem generator_mem_range_integralFormToLocalizedForm (g : Generator ι Y) :
     | k y =>
       rw [generator_k]
       exact k_mem_integralForm y
-  exact ⟨⟨_, hg⟩, Subtype.ext (by simp)⟩
+  exact ⟨⟨_, hg⟩, Subtype.ext (by cases g <;> simp)⟩
 
 /-- The localized form is the scalar extension of the actual integral subalgebra. -/
 theorem isBaseChange_integralFormToLocalizedForm :

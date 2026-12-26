@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.CoefficientRing
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
 public import Mathlib.RingTheory.Localization.LocalizationLocalization
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # The Serre coefficient ring over the Laurent polynomials
@@ -45,9 +46,14 @@ instance : IsLocalization (Algebra.algebraMapSubmonoid 𝓐 serreCoefficientDeno
     (Submonoid.powers_le.mpr X_mem_serreCoefficientDenominators)
 
 @[simp]
+theorem algebraMap_T (n : ℤ) : algebraMap 𝓐 𝓡 (T n) = ((parameter ^ n : 𝓡ˣ) : 𝓡) := by
+  rw [← RingHom.coe_toIntAlgHom' (algebraMap 𝓐 𝓡)]
+  apply AlgHom.apply_laurentPolynomial_T_of_apply_T_one
+  rw [RingHom.coe_toIntAlgHom', coe_parameter, IsScalarTower.algebraMap_apply ℤ[X] 𝓐 𝓡,
+    algebraMap_eq_toLaurent, toLaurent_X]
+
 theorem algebraMap_T_one : algebraMap 𝓐 𝓡 (T 1) = (parameter : 𝓡) := by
-  rw [coe_parameter, IsScalarTower.algebraMap_apply ℤ[X] 𝓐 𝓡, algebraMap_eq_toLaurent,
-    toLaurent_X]
+  rw [algebraMap_T, zpow_one]
 
 variable (K : Type*) [Field K] [Algebra 𝓐 K]
 
