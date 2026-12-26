@@ -147,6 +147,7 @@ theorem derivative_map (φ : R⟦X⟧) (f : R →+* S) : d⁄dX (map f φ) = map
   simp [coeff_derivative]
 
 /-- Iterated derivatives of power series commute with change of coefficients. -/
+@[simp]
 theorem iterate_derivative_map (φ : R⟦X⟧) (f : R →+* S) (m : ℕ) :
     (d⁄dX)^[m] (map f φ) = map f ((d⁄dX)^[m] φ) :=
   (Function.Semiconj.iterate_right (f := map f) (ga := d⁄dX) (gb := d⁄dX)

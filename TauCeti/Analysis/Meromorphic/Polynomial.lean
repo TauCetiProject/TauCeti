@@ -37,8 +37,8 @@ Taking `g` to be the identity, a polynomial defines a meromorphic germ at each p
   at `x`.
 * `TauCeti.meromorphicOrderAt_polynomial_eval`: if `g` has negative order `n` at `x`, a nonzero
   polynomial `P` in `g` has order `n · deg P` at `x`.
-* `TauCeti.meromorphicGerms.ofPolynomial_injective`: a polynomial is determined by its germ at any
-  point.
+* `TauCeti.meromorphicGerms.ofPolynomial_injective`: if the scalars embed in `𝕜`, then a polynomial
+  is determined by its germ at any point.
 -/
 
 public section

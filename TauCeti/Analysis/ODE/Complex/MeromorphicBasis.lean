@@ -33,11 +33,12 @@ subfield of `ℂ`, are the case `aᵢ = TauCeti.meromorphicGerms.ofPolynomial k 
   `α` that satisfy the equation on a punctured neighbourhood.
 * `TauCeti.hasMeromorphicSolutionBasisAt_mk_of_analyticAt`: the condition holds at every ordinary
   point, where the coefficients are analytic and the leading coefficient does not vanish.
-* `TauCeti.exists_eventuallyEq_sum_of_eventually_analyticAt`: such solutions form a basis of the
-  full local solution space. Every solution that is analytic on a punctured neighbourhood of `α` is
-  a linear combination of them.
-* `TauCeti.HasMeromorphicSolutionBasisAt.meromorphicAt`: in particular, every solution that is
-  analytic on a punctured neighbourhood of `α` is meromorphic at `α`.
+* `TauCeti.exists_eventuallyEq_sum_of_eventually_analyticAt`: if the coefficients do not all vanish
+  at any point near `α`, then such solutions form a basis of the full local solution space. Every
+  solution that is analytic on a punctured neighbourhood of `α` is a linear combination of them.
+* `TauCeti.HasMeromorphicSolutionBasisAt.meromorphicAt`: in particular, under the same assumption on
+  the coefficients, every solution that is analytic on a punctured neighbourhood of `α` is
+  meromorphic at `α`.
 * `TauCeti.hasMeromorphicSolutionBasisAt_ofPolynomial_iff`,
   `TauCeti.hasMeromorphicSolutionBasisAt_ofPolynomial_of_aeval_ne_zero`,
   `TauCeti.HasMeromorphicSolutionBasisAt.meromorphicAt_of_ofPolynomial`: the same for polynomial
@@ -237,9 +238,9 @@ theorem hasMeromorphicSolutionBasisAt_ofPolynomial_of_aeval_ne_zero
   exact hasMeromorphicSolutionBasisAt_mk_of_analyticAt
     (fun i ↦ (Polynomial.differentiable_aeval (p i)).analyticAt α) h
 
-/-- If an equation with polynomial coefficients, not all zero, has a full meromorphic solution basis
-at `α`, then every solution that is analytic on a punctured neighbourhood of `α` is meromorphic at
-`α`. -/
+/-- If the scalars embed in `ℂ` and an equation with polynomial coefficients, not all zero, has a
+full meromorphic solution basis at `α`, then every solution that is analytic on a punctured
+neighbourhood of `α` is meromorphic at `α`. -/
 theorem HasMeromorphicSolutionBasisAt.meromorphicAt_of_ofPolynomial [FaithfulSMul k ℂ]
     (h : HasMeromorphicSolutionBasisAt fun i ↦ ofPolynomial k α (p i)) (hp : p ≠ 0) {g : ℂ → ℂ}
     (hg : ∀ᶠ z in 𝓝[≠] α, AnalyticAt ℂ g z)

@@ -28,10 +28,11 @@ system is `Y' = q⁻¹ M Y`.
 Solutions of systems can be added and multiplied: the direct sum and the Kronecker product of two
 solution matrices solve the direct sum and the tensor product of the two systems. A scalar equation
 `∑ pⱼ y⁽ʲ⁾ = 0` is the system satisfied by the vector `(y, y', …, y⁽ⁿ⁻¹⁾)`. In the other
-direction, every linear form in the solutions of a system satisfies a scalar equation over `A`, and
-if the system has an invertible matrix of solutions in a differential field, then this scalar
-equation has as many independent solutions there as its order
-(`Derivation.exists_equation_linearForm`). The equation is the same for all the rings `B`. So a
+direction, if `A` is a domain and `q ≠ 0`, then every linear form in the solutions of a system
+satisfies a scalar equation over `A` with nonzero leading coefficient. If the system has an
+invertible matrix of solutions in a differential field containing `A`, then this scalar equation has
+as many independent solutions there as its order (`Derivation.exists_equation_linearForm`). The
+equation is the same for all the rings `B`. So a
 property such as "all solutions are meromorphic at a given point" passes from two equations to an
 equation satisfied by the sum, or by the product, of two of their solutions.
 
