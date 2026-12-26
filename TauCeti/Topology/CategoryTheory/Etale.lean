@@ -261,9 +261,9 @@ theorem isomorphismClasses_preimage_image_fixedPoints :
 form a closed subset of the coarse space: their preimage is the closed set of fixed objects. -/
 theorem isClosed_isomorphismClasses_image_fixedPoints :
     IsClosed (Quotient.mk (isIsomorphicSetoid C) '' fixedPoints G C) := by
-  refine isQuotientMap_quotient_mk'.isClosed_preimage.mp ?_
-  change IsClosed (Quotient.mk (isIsomorphicSetoid C) ⁻¹' _)
-  rw [isomorphismClasses_preimage_image_fixedPoints hs hiso]
+  -- `Quotient.mk'` unfolds to `Quotient.mk (isIsomorphicSetoid C)`, the form used in the statement.
+  have hq : IsQuotientMap (Quotient.mk (isIsomorphicSetoid C)) := isQuotientMap_quotient_mk'
+  rw [← hq.isClosed_preimage, isomorphismClasses_preimage_image_fixedPoints hs hiso]
   exact isClosed_fixedPoints_of_continuousConstSMul
 
 end FixedPoints
