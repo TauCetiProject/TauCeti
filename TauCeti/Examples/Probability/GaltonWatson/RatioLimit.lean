@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.Probability.GaltonWatson.ConditionedOffspring
-public import TauCeti.Examples.Probability.GaltonWatson.LocalLimit
+public import TauCeti.Examples.Probability.GaltonWatson.LocalLimit.Basic
 public import TauCeti.Probability.GaltonWatson.RatioLimit
 import TauCeti.Topology.UnitInterval.Half
 

@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Shrink
 public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Character
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
+import TauCeti.Algebra.MonoidAlgebra.ComapDomain
 import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
@@ -47,8 +49,10 @@ instance is the common kernel `D(X ⧸ S) → D(X)` of a subgroup
   the centralizer are the kernel of the normalizer action on characters.
 * `BialgHom.ker_normalizerCharacterHom`: the same statement as an equality of subgroups of the
   rational normalizer.
-* `BialgHom.centralizerHopfIdeal_mapDomainBialgHom_comp_eq_of_leftInverse`: a split injection
-  of character groups preserves the centralizer.
+* `BialgHom.centralizerHopfIdeal_mapDomainBialgHom_comp_eq_of_injective`: an injective map of
+  character groups preserves the centralizer.
+* `BialgHom.centralizerHopfIdeal_mapDomainBialgHom_shrink_comp`: the case of a small model of the
+  character group.
 * `BialgHom.centralizerHopfIdeal_mapDomainBialgHom_mk'_comp_anti`: the centralizer of the common
   kernel `D(X ⧸ S)` of a subgroup `S` of characters grows with `S`.
 
@@ -190,14 +194,24 @@ section Smaller
 
 variable {Y : Type*} [CommGroup Y]
 
-/-- A split injective map of character groups does not change the centralizer of a
-composite diagonalizable subgroup. -/
-theorem centralizerHopfIdeal_mapDomainBialgHom_comp_eq_of_leftInverse
-    (f : X →* Y) (g : Y →* X) (hgf : g.comp f = MonoidHom.id X) :
+/-- An injective map of character groups does not change the centralizer of a composite
+diagonalizable subgroup. -/
+theorem centralizerHopfIdeal_mapDomainBialgHom_comp_eq_of_injective (f : X →* Y)
+    (hf : Function.Injective f) :
     centralizerHopfIdeal ((MonoidAlgebra.mapDomainBialgHom R f).comp π) =
-      centralizerHopfIdeal π :=
-  centralizerHopfIdeal_comp_eq_of_leftInverse π _ (MonoidAlgebra.mapDomainBialgHom R g) <| by
-    rw [← MonoidAlgebra.mapDomainBialgHom_comp, hgf, MonoidAlgebra.mapDomainBialgHom_id]
+      centralizerHopfIdeal π := by
+  -- The restriction of coefficients along `f` is a linear left inverse.
+  refine centralizerHopfIdeal_comp_eq_of_leftInverse π _
+    (MonoidAlgebra.comapDomainLinearMap f hf) fun x ↦ ?_
+  ext χ
+  rw [MonoidAlgebra.coeff_comapDomainLinearMap]
+  simp [Finsupp.mapDomain_apply_of_injective hf]
+
+/-- Relabelling the characters by a small model of their group does not change the centralizer. -/
+theorem centralizerHopfIdeal_mapDomainBialgHom_shrink_comp [Small.{y} X] :
+    centralizerHopfIdeal ((MonoidAlgebra.mapDomainBialgHom R
+      (Shrink.mulEquiv.symm : X ≃* Shrink.{y} X).toMonoidHom).comp π) = centralizerHopfIdeal π :=
+  centralizerHopfIdeal_mapDomainBialgHom_comp_eq_of_injective π _ Shrink.mulEquiv.symm.injective
 
 /-- The centralizer of the diagonalizable subgroup `D(X ⧸ S)` of `D(X)`, the common kernel of the
 characters in `S`, grows with `S`. -/
