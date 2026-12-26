@@ -31,13 +31,15 @@ open set specializes from a minimal prime in that open set
 (`PrimeSpectrum.exists_mem_minimalPrimes_le_of_isOpen`). This is how
 generic properties, such as freeness of a module at the minimal primes of a reduced ring, are
 turned into dense subsets of the spectrum. In particular the basic open set `D(a)` of a
-nonzerodivisor `a` is dense, since minimal primes consist of zero divisors. An open map with reduced
-source therefore preserves nonzerodivisors on rings (`IsOpenMap.algebraMap_mem_nonZeroDivisors`).
-Conversely, in a Noetherian ring `A` with `A / (a)` reduced, `a` is a nonzerodivisor as soon as
-`D(a)` is dense
+nonzerodivisor `a` is dense, since minimal primes consist of zero divisors. Conversely, in a
+Noetherian ring `A` with `A / (a)` reduced, `a` is a nonzerodivisor as soon as `D(a)` is dense
 (`PrimeSpectrum.mem_nonZeroDivisors_iff_dense_basicOpen`). Over a discrete valuation ring this is
 the affine case of flatness of a scheme with reduced special fibre and dense generic fibre. A basic
 open set `D(f)` is the whole spectrum exactly when `f` is a unit.
+
+Since `D(a)` is dense for a nonzerodivisor `a`, its preimage under an open map of spectra is
+dense. If the source spectrum is reduced, the image of `a` under the corresponding ring map
+is therefore a nonzerodivisor (`IsOpenMap.algebraMap_mem_nonZeroDivisors`).
 
 An idempotent has empty basic open set exactly when it is zero
 (`PrimeSpectrum.basicOpen_eq_bot_iff_of_isIdempotentElem`), since an idempotent lying in every

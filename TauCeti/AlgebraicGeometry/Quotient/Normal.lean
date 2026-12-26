@@ -11,7 +11,12 @@ import TauCeti.RingTheory.Invariant.Normal
 import TauCeti.RingTheory.Localization.Reduced
 
 /-!
-# Normality of affine group quotients
+# Normality of invariant spectra
+
+Let a group `G` act on a reduced Noetherian ring `A` that is integrally closed in its total
+ring of fractions. The invariant spectrum `Spec (Aᴳ)` is normal, even if `G` is infinite or
+`Spec A` is reducible. This gives normality of coarse quotients described by such invariant
+spectra. For infinite groups, the fibres of the projection need not be individual orbits.
 -/
 
 public section
@@ -20,8 +25,8 @@ namespace TauCeti.AffineInvariantQuotient
 
 open TauCeti.AlgebraicGeometry
 
-/-- A group quotient of the spectrum of a reduced integrally closed Noetherian
-ring is normal, even when the ring has several components. -/
+/-- The invariant spectrum `Spec (Aᴳ)` of any group acting on a reduced Noetherian ring `A`
+that is integrally closed in its total ring of fractions is normal. -/
 instance isNormalScheme_quotient (A G : Type*) [CommRing A] [Group G] [MulSemiringAction G A]
     [IsNoetherianRing A] [IsReduced A] [IsIntegrallyClosed A] :
     IsNormalScheme (quotient A G) := by
