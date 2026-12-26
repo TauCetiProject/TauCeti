@@ -44,6 +44,8 @@ integer `D` has norm `√|D|` (`RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`
   `x ± y i` in coordinates, `x / (x² + y²) ∓ (y / (x² + y²)) i`.
 * `Complex.one_lt_norm_div_sub_one_iff`: the modulus of `z / (z - 1)` exceeds one precisely
   to the right of the line `re z = 1 / 2`, except at the pole.
+* `Complex.one_lt_norm_add_one_div_sub_one_iff`: the modulus of the Cayley transform
+  `(z + 1) / (z - 1)` exceeds one precisely on the open right half-plane, except at the pole.
 * `TauCeti.setOf_norm_lt_and_norm_div_sub_one_lt`: a disc intersected with a bound on
   `‖z / (z - 1)‖` is a disc intersected with an Apollonius region.
 * `Complex.norm_div_sub_one_lt_one_of_re_lt_half`: the corresponding bound in the left half-plane.

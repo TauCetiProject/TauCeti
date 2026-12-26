@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Analysis.ODE.LinearMultistep.AStability.Basic
 public import TauCeti.Analysis.ODE.LinearMultistep.Order
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.PhragmenLindelof
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Polynomial.MahlerMeasure
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Algebra.Polynomial.Homogenize.Substitution
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Polynomial.RootLocation
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
@@ -33,8 +35,9 @@ Both use that all roots of the stability polynomial `ρ - μ σ` are in the unit
 region of absolute stability, so that its coefficients are at most its leading coefficient times
 binomial coefficients
 (`TauCeti.LinearMultistepMethod.norm_sub_le_choose_mul_of_mem_stabilityRegion`). For an explicit
-method the leading coefficient does not depend on `μ`, and `μ → -∞` gives a contradiction. For any
-A-stable method with `ρ ≠ 0`, `μ → 0` gives `α k ≠ 0`
+method the leading coefficient does not depend on `μ`, and `μ → -∞` gives `β = 0`; if also
+`ρ(1) = 0`, then `1` is a root of the stability polynomial for every `μ`. For any A-stable method
+with `ρ ≠ 0`, `μ → 0` gives `α k ≠ 0`
 (`TauCeti.LinearMultistepMethod.IsAStable.α_last_ne_zero`).
 
 For the second barrier let `ψ(z) = σ(ζ) / ρ(ζ) - z / 2` with `ζ = (z + 1) / (z - 1)`, which maps
@@ -104,6 +107,17 @@ private theorem norm_mul_pow_le_of_mem_stabilityRegion {μ : ℂ} (hμ : μ ∈ 
   rwa [m.leadingCoeff_stabilityPolynomial_of_ne_zero hc,
     m.natDegree_stabilityPolynomial_of_ne_zero hc, eval_stabilityPolynomial] at h
 
+/-- If `ρ(1) = 0` for an A-stable method, then `σ(1) ≠ 0`: otherwise `1` is a root of the stability
+polynomial for every `μ`. -/
+private theorem IsAStable.sigma_eval_one_ne_zero (hA : m.IsAStable) (h₁ : m.rho.eval 1 = 0) :
+    m.sigma.eval 1 ≠ 0 := by
+  intro h₂
+  have h (p : ℝ[X]) (hp : p.eval 1 = 0) : aeval (1 : ℂ) p = 0 := by
+    rw [← map_one (algebraMap ℝ ℂ), aeval_algebraMap_apply_eq_algebraMap_eval, hp, map_zero]
+  have hroot := (m.mem_stabilityRegion_iff.1 (hA.neg_mem one_pos)).2 1
+    (by rw [h _ h₁, h _ h₂, mul_zero])
+  simp at hroot
+
 /-! ### Explicit methods -/
 
 /-- An explicit A-stable linear multistep method has no field coefficients: `β = 0`. -/
@@ -131,11 +145,7 @@ A-stable.** -/
 theorem not_isAStable_of_isExplicit (hm : m.IsExplicit) (h₁ : m.rho.eval 1 = 0) :
     ¬m.IsAStable := by
   intro hA
-  -- So `1` is a root of the stability polynomial for every `μ`.
-  have hroot := (m.mem_stabilityRegion_iff.1 (hA.neg_mem one_pos)).2 1 (by
-    rw [← map_one (algebraMap ℝ ℂ), aeval_algebraMap_apply_eq_algebraMap_eval, h₁, map_zero]
-    simp [aeval_sigma, hA.β_eq_zero_of_isExplicit hm])
-  simp at hroot
+  exact hA.sigma_eval_one_ne_zero h₁ (by simp [hA.β_eq_zero_of_isExplicit hm])
 
 /-! ### A-stable methods -/
 
@@ -172,65 +182,50 @@ private theorem IsAStable.aeval_rho_ne_zero (hA : m.IsAStable) (hk : m.α (Fin.l
 
 /-! ### The Cayley transform -/
 
-/-- The polynomial `(z - 1) ^ k p((z + 1) / (z - 1))` for `p = ∑ j, c j X ^ j`. -/
-private noncomputable def cayley (c : Fin (k + 1) → ℝ) (z : ℂ) : ℂ :=
-  ∑ j : Fin (k + 1), c j * (z + 1) ^ (j : ℕ) * (z - 1) ^ (k - j)
-
-private theorem cayley_one (c : Fin (k + 1) → ℝ) : cayley c 1 = c (Fin.last k) * 2 ^ k := by
-  rw [cayley, Finset.sum_eq_single (Fin.last k)]
-  · norm_num
-  · intro j _ hj
-    have : k - (j : ℕ) ≠ 0 := by
-      have := Fin.val_lt_last hj
-      lia
-    simp [this]
-  · simp
-
-private theorem cayley_eq {c : Fin (k + 1) → ℝ} {z : ℂ} (hz : z ≠ 1) :
-    cayley c z = (z - 1) ^ k * ∑ j : Fin (k + 1), c j • ((z + 1) / (z - 1)) ^ (j : ℕ) := by
-  have : z - 1 ≠ 0 := sub_ne_zero.2 hz
-  rw [cayley, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [← pow_sub_mul_pow (z - 1) j.is_le, div_pow, real_smul]
-  field_simp
-
-private theorem differentiable_cayley (c : Fin (k + 1) → ℝ) : Differentiable ℂ (cayley c) := by
-  unfold cayley
-  fun_prop
+/-- The matrix of the Cayley transform `z ↦ (z + 1) / (z - 1)`. -/
+local notation "𝒞" => (!![1, 1; 1, -1] : Matrix (Fin 2) (Fin 2) ℝ)
 
 private theorem cayley_rho_ne_zero (hA : m.IsAStable) (hk : m.α (Fin.last k) ≠ 0) {z : ℂ}
-    (hz : 0 < z.re) : cayley m.α z ≠ 0 := by
+    (hz : 0 < z.re) : aeval z (m.rho.homogSubst k 𝒞) ≠ 0 := by
   by_cases hz₁ : z = 1
-  · rw [hz₁, cayley_one]
+  · have hα := m.coeff_rho (Fin.last k)
+    rw [Fin.val_last] at hα
+    rw [hz₁, aeval_one_homogSubst_cayley, hα]
     exact mul_ne_zero (ofReal_ne_zero.2 hk) (by norm_num)
-  · rw [cayley_eq hz₁, ← aeval_rho]
+  · rw [aeval_homogSubst_cayley m.natDegree_rho_le hz₁]
     exact mul_ne_zero (pow_ne_zero _ (sub_ne_zero.2 hz₁))
       (hA.aeval_rho_ne_zero hk ((one_lt_norm_add_one_div_sub_one_iff z).2 ⟨hz₁, hz⟩))
 
 private theorem cayley_ne_mul (hA : m.IsAStable) {z μ : ℂ} (hz : 0 < z.re) (hμ : μ.re < 0) :
-    cayley m.α z ≠ μ * cayley m.β z := by
+    aeval z (m.rho.homogSubst k 𝒞) ≠ μ * aeval z (m.sigma.homogSubst k 𝒞) := by
   obtain ⟨h₁, h₂⟩ := m.mem_stabilityRegion_iff.1 (m.isAStable_iff.1 hA _ hμ)
   by_cases hz₁ : z = 1
-  · rw [hz₁, cayley_one, cayley_one, ← sub_ne_zero, ← mul_assoc, ← sub_mul]
+  · have hα := m.coeff_rho (Fin.last k)
+    have hβ := m.coeff_sigma (Fin.last k)
+    rw [Fin.val_last] at hα hβ
+    rw [hz₁, aeval_one_homogSubst_cayley, aeval_one_homogSubst_cayley, hα, hβ, ← sub_ne_zero,
+      ← mul_assoc, ← sub_mul]
     exact mul_ne_zero h₁ (by norm_num)
-  · rw [cayley_eq hz₁, cayley_eq hz₁, ← aeval_rho, ← aeval_sigma, mul_left_comm]
+  · rw [aeval_homogSubst_cayley m.natDegree_rho_le hz₁,
+      aeval_homogSubst_cayley m.natDegree_sigma_le hz₁, mul_left_comm]
     intro h
     exact (h₂ _ (mul_left_cancel₀ (pow_ne_zero _ (sub_ne_zero.2 hz₁)) h)).not_gt
       ((one_lt_norm_add_one_div_sub_one_iff z).2 ⟨hz₁, hz⟩)
 
 /-- The function `σ(ζ) / ρ(ζ) - z / 2` for `ζ = (z + 1) / (z - 1)`. -/
 private noncomputable def psi (m : LinearMultistepMethod k) (z : ℂ) : ℂ :=
-  cayley m.β z / cayley m.α z - z / 2
+  aeval z (m.sigma.homogSubst k 𝒞) / aeval z (m.rho.homogSubst k 𝒞) - z / 2
 
 private theorem neg_re_div_two_le_re_psi (hA : m.IsAStable) (hk : m.α (Fin.last k) ≠ 0) {z : ℂ}
     (hz : 0 < z.re) : -(z.re / 2) ≤ (psi m z).re := by
   have hρ := cayley_rho_ne_zero hA hk hz
-  have h : 0 ≤ (cayley m.β z / cayley m.α z).re := by
+  have h : 0 ≤ (aeval z (m.sigma.homogSubst k 𝒞) / aeval z (m.rho.homogSubst k 𝒞)).re := by
     by_contra! h
-    have hσ : cayley m.β z ≠ 0 := by
+    have hσ : aeval z (m.sigma.homogSubst k 𝒞) ≠ 0 := by
       intro h₀
       simp [h₀] at h
-    refine cayley_ne_mul hA hz (μ := (cayley m.β z / cayley m.α z)⁻¹) ?_ ?_
+    refine cayley_ne_mul hA hz
+      (μ := (aeval z (m.sigma.homogSubst k 𝒞) / aeval z (m.rho.homogSubst k 𝒞))⁻¹) ?_ ?_
     · rw [inv_re]
       exact div_neg_of_neg_of_pos h (normSq_pos.2 (div_ne_zero hσ hρ))
     · field_simp
@@ -258,9 +253,9 @@ private theorem re_psi_nonneg (hA : m.IsAStable) (hk : m.α (Fin.last k) ≠ 0)
   have hd : DiffContOnCl ℂ F {z | 0 < z.re} := by
     refine DifferentiableOn.diffContOnCl fun z hz ↦ ?_
     rw [closure_setOfPred_lt_re] at hz
-    have h₁ (c : Fin (k + 1) → ℝ) : DifferentiableAt ℂ (fun z ↦ cayley c (z + ε)) z :=
-      (differentiable_cayley c _).comp z (by fun_prop)
-    exact (((((h₁ m.β).fun_div (h₁ m.α) (cayley_rho_ne_zero hA hk (hre hz))).fun_sub
+    have h₁ (p : ℝ[X]) : DifferentiableAt ℂ (fun z : ℂ ↦ aeval (z + ε) p) z :=
+      (Polynomial.differentiable_aeval p _).comp z (by fun_prop)
+    exact (((((h₁ _).fun_div (h₁ _) (cayley_rho_ne_zero hA hk (hre hz))).fun_sub
       (by fun_prop)).fun_neg).cexp).differentiableWithinAt
   have h := PhragmenLindelof.right_half_plane_of_bounded_on_real hd (C := Real.exp (ε / 2))
     ⟨1, by norm_num, 1 / 2, ?_⟩ ?_ (fun y ↦ ?_) (z := ((x - ε : ℝ) : ℂ)) (by simpa using hε.2.le)
@@ -306,9 +301,7 @@ private theorem tendsto_div_sub_div (h₃ : m.OrderConditions 3) (hσ : m.sigma.
     field_simp
     ring
   have he : Tendsto (fun h : ℝ ↦ (Real.exp h - 1) / h) (𝓝[>] 0) (𝓝 1) := by
-    have h := (hasDerivAt_iff_tendsto_slope.1 (Real.hasDerivAt_exp 0)).mono_left
-      (nhdsGT_le_nhdsNE 0)
-    simpa [slope_fun_def_field] using h
+    simpa using (Real.tendsto_exp_mul_sub_one_div 1).mono_left (nhdsGT_le_nhdsNE 0)
   have h := ((hs.mul (Real.tendsto_two_mul_exp_sub_one_sub_mul_exp_add_one_div_pow_three.mono_left
     (nhdsGT_le_nhdsNE 0))).sub (hδ.mul (hexp.add_const 1))).div
     ((hr.const_mul 2).mul he) (by simpa using hσ)
@@ -339,8 +332,11 @@ private theorem psi_ofReal {x : ℝ} (hx : 1 < x) :
     rw [h₂]
     field_simp
     ring
-  rw [Real.exp_log (div_pos (by linarith) (sub_pos.2 hx)), hz, psi, cayley_eq hxC, cayley_eq hxC,
-    mul_div_mul_left _ _ (pow_ne_zero _ (sub_ne_zero.2 hxC)), rho_eval, sigma_eval]
+  rw [Real.exp_log (div_pos (by linarith) (sub_pos.2 hx)), hz, psi,
+    aeval_homogSubst_cayley m.natDegree_rho_le hxC,
+    aeval_homogSubst_cayley m.natDegree_sigma_le hxC,
+    mul_div_mul_left _ _ (pow_ne_zero _ (sub_ne_zero.2 hxC)), aeval_rho, aeval_sigma, rho_eval,
+    sigma_eval]
   push_cast
   simp only [real_smul]
 
@@ -350,14 +346,7 @@ theorem not_orderConditions_three_of_isAStable (hA : m.IsAStable) : ¬m.OrderCon
   intro h₃
   have hcons := m.isConsistent_iff.1
     (m.isConsistent_iff_orderConditions_one.2 (h₃.mono (by norm_num)))
-  -- `ρ(1) = σ(1) = 0` would make `1` a root of the stability polynomial for every `μ`.
-  have hσ : m.sigma.eval 1 ≠ 0 := by
-    intro h₀
-    have h := (m.mem_stabilityRegion_iff.1 (hA.neg_mem one_pos)).2 1 (by
-      have h₁ (p : ℝ[X]) (hp : p.eval 1 = 0) : aeval (1 : ℂ) p = 0 := by
-        rw [← map_one (algebraMap ℝ ℂ), aeval_algebraMap_apply_eq_algebraMap_eval, hp, map_zero]
-      rw [h₁ _ hcons.1, h₁ _ h₀, mul_zero])
-    simp at h
+  have hσ := hA.sigma_eval_one_ne_zero hcons.1
   have hk := hA.α_last_ne_zero fun h ↦ hσ (by rw [← hcons.2, h, derivative_zero, eval_zero])
   -- The parameter `h` of the point `x` of the real axis tends to `0` as `x → ∞`.
   have hlog : Tendsto (fun x : ℝ ↦ Real.log ((x + 1) / (x - 1))) atTop (𝓝[>] 0) := by

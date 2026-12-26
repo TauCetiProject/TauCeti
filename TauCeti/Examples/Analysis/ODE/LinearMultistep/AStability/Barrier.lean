@@ -7,18 +7,17 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.Analysis.ODE.LinearMultistep.AStability.Barrier
-public import TauCeti.Examples.Analysis.ODE.LinearMultistep.Convergence
+public import TauCeti.Analysis.ODE.LinearMultistep.Adams
 public import TauCeti.Examples.Analysis.ODE.LinearMultistep.GStability
 import Mathlib.Tactic.IntervalCases
 
 /-!
 # Checks for the second Dahlquist barrier
 
-* The barrier is attained: the trapezoidal rule is A-stable
-  (`TauCeti.Examples.LinearMultistepMethod.trapezoid_isAStable`) and satisfies the order conditions
-  up to `2` (`TauCeti.Examples.LinearMultistepMethod.trapezoid_orderConditions_two`).
-* The two-step Adams–Bashforth method `α = (0, -1, 1)`, `β = (-1/2, 3/2, 0)` is explicit and
-  satisfies `ρ(1) = 0`, so it is not A-stable.
+* The barrier is attained: the trapezoidal rule is A-stable and satisfies the order conditions up to
+  `2`.
+* The Adams–Bashforth methods with at least one step are explicit and satisfy `ρ(1) = 0`, so they
+  are not A-stable.
 * Simpson's method `α = (-1, 0, 1)`, `β = (1/3, 4/3, 1/3)` satisfies the order conditions up to `3`,
   so it is not A-stable.
 * `ρ(1) = 0` is needed for explicit methods: `α = (-1/2, 1)`, `β = 0` is explicit and A-stable,
@@ -33,11 +32,14 @@ open Polynomial TauCeti.LinearMultistepMethod
 
 namespace TauCeti.Examples.LinearMultistepMethod
 
-/-- The two-step Adams–Bashforth method is not A-stable. -/
-theorem not_isAStable_adamsBashforthTwo : ¬adamsBashforthTwo.IsAStable := by
-  refine not_isAStable_of_isExplicit (adamsBashforthTwo.isExplicit_iff.2 ?_) ?_
-  · simp [adamsBashforthTwo, Fin.last]
-  · norm_num [adamsBashforthTwo, Fin.sum_univ_succ]
+-- The trapezoidal rule attains the barrier.
+example : trapezoid.IsAStable ∧ trapezoid.OrderConditions 2 :=
+  ⟨trapezoid_isAStable, trapezoid_orderConditions_two⟩
+
+/-- The Adams–Bashforth methods with at least one step are not A-stable. -/
+theorem not_isAStable_adamsBashforth {k : ℕ} (hk : 0 < k) : ¬(adamsBashforth k).IsAStable :=
+  not_isAStable_of_isExplicit (adamsBashforth_isExplicit k)
+    (adamsBashforth_orderConditions hk).1.rho_eval_one
 
 /-- Simpson's method. -/
 noncomputable def simpson : LinearMultistepMethod 2 := ⟨![-1, 0, 1], ![1 / 3, 4 / 3, 1 / 3]⟩
@@ -62,7 +64,8 @@ theorem isExplicit_and_isAStable_dampedStep : dampedStep.IsExplicit ∧ dampedSt
 /-- The method with `ρ = 0` and `σ = X`. -/
 def fieldOnly : LinearMultistepMethod 1 := ⟨0, ![0, 1]⟩
 
-/-- An A-stable method with `ρ = 0` has a vanishing newest state coefficient. -/
+/-- The method `fieldOnly`, with `ρ = 0` and `σ = X`, is A-stable although its newest state
+coefficient vanishes. So `ρ ≠ 0` is needed in `IsAStable.α_last_ne_zero`. -/
 theorem isAStable_fieldOnly : fieldOnly.IsAStable ∧ fieldOnly.α (Fin.last 1) = 0 := by
   refine ⟨fieldOnly.isAStable_iff.2 fun μ hμ ↦ ?_, rfl⟩
   have hμ₀ : μ ≠ 0 := by

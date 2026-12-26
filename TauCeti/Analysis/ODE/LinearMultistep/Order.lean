@@ -466,48 +466,28 @@ theorem OrderConditions.isBigO_rho_exp_sub_mul_sigma_exp {p : ℕ} (hord : m.Ord
   -- the remainder of the exponential series of `e ^ (j h)` after `n` terms
   have hrem (n : ℕ) (j : Fin (k + 1)) :
       (fun h : ℝ ↦ Real.exp h ^ (j : ℕ) -
-        ∑ q ∈ Finset.range n, (((j : ℕ) : ℝ) * h) ^ q / q !) =O[𝓝 0] (fun h ↦ h ^ n) := by
+        ∑ q ∈ Finset.range n, (q ! : ℝ)⁻¹ * (((j : ℕ) : ℝ) * h) ^ q) =O[𝓝 0] (fun h ↦ h ^ n) := by
     have h₀ : Tendsto (fun h : ℝ ↦ ((j : ℕ) : ℝ) * h) (𝓝 0) (𝓝 0) :=
       Continuous.tendsto' (by fun_prop) _ _ (mul_zero _)
     have h₁ := (Real.exp_sub_sum_range_isBigO_pow n).comp_tendsto h₀
-    simp only [Function.comp_def, Real.exp_natCast_mul] at h₁
+    simp only [Function.comp_def, Real.exp_natCast_mul, div_eq_inv_mul] at h₁
     refine h₁.trans (IsBigO.of_bound (((j : ℕ) : ℝ) ^ n) (.of_forall fun h ↦ ?_))
     rw [mul_pow, norm_mul, Real.norm_of_nonneg (by positivity)]
   have hα : (fun h : ℝ ↦ ∑ j, m.α j * (Real.exp h ^ (j : ℕ) -
-      ∑ q ∈ Finset.range (p + 1), (((j : ℕ) : ℝ) * h) ^ q / q !)) =O[𝓝 0]
+      ∑ q ∈ Finset.range (p + 1), (q ! : ℝ)⁻¹ * (((j : ℕ) : ℝ) * h) ^ q)) =O[𝓝 0]
         (fun h ↦ h ^ (p + 1)) :=
     IsBigO.fun_sum fun j _ ↦ (hrem (p + 1) j).const_mul_left _
   have hβ : (fun h : ℝ ↦ h * ∑ j, m.β j * (Real.exp h ^ (j : ℕ) -
-      ∑ q ∈ Finset.range p, (((j : ℕ) : ℝ) * h) ^ q / q !)) =O[𝓝 0] (fun h ↦ h ^ (p + 1)) := by
+      ∑ q ∈ Finset.range p, (q ! : ℝ)⁻¹ * (((j : ℕ) : ℝ) * h) ^ q)) =O[𝓝 0]
+        (fun h ↦ h ^ (p + 1)) := by
     simp only [pow_succ']
     exact (isBigO_refl _ _).mul (IsBigO.fun_sum fun j _ ↦ (hrem p j).const_mul_left _)
   refine (hα.sub hβ).congr_left fun h ↦ ?_
   -- the partial sums cancel by the order conditions
-  have hcancel : ∑ j, m.α j * ∑ q ∈ Finset.range (p + 1), (((j : ℕ) : ℝ) * h) ^ q / q ! =
-      h * ∑ j, m.β j * ∑ q ∈ Finset.range p, (((j : ℕ) : ℝ) * h) ^ q / q ! := by
-    simp only [Finset.mul_sum]
-    rw [Finset.sum_comm, Finset.sum_comm (s := Finset.univ), Finset.sum_range_succ']
-    have h₀ : ∑ j : Fin (k + 1), m.α j * ((((j : ℕ) : ℝ) * h) ^ 0 / 0 !) = 0 := by
-      simpa using hord.rho_eval_one
-    rw [h₀, add_zero]
-    refine Finset.sum_congr rfl fun q hq ↦ ?_
-    have hq' := hord (q + 1) (Finset.mem_range.1 hq)
-    have hf : ((q + 1)! : ℝ) = (q + 1) * q ! := by rw [Nat.factorial_succ]; push_cast; ring
-    have hq₀ : (q ! : ℝ) ≠ 0 := Nat.cast_ne_zero.2 q.factorial_ne_zero
-    have hq₁ : (q + 1 : ℝ) ≠ 0 := by positivity
-    calc ∑ j, m.α j * ((((j : ℕ) : ℝ) * h) ^ (q + 1) / (q + 1)!)
-        = h ^ (q + 1) / (q + 1)! * ∑ j, m.α j * ((j : ℕ) : ℝ) ^ (q + 1) := by
-          rw [Finset.mul_sum]
-          exact Finset.sum_congr rfl fun j _ ↦ by rw [mul_pow]; ring
-      _ = h ^ (q + 1) / q ! * ∑ j, m.β j * ((j : ℕ) : ℝ) ^ q := by
-          rw [hq', hf, Nat.add_sub_cancel, Nat.cast_succ]
-          field_simp
-      _ = ∑ j, h * (m.β j * ((((j : ℕ) : ℝ) * h) ^ q / q !)) := by
-          rw [Finset.mul_sum]
-          exact Finset.sum_congr rfl fun j _ ↦ by rw [mul_pow]; ring
+  have hcancel := hord.sum_taylor_sub_smul_sum_taylor_eq_zero h fun _ ↦ (1 : ℝ)
+  simp only [smul_eq_mul, mul_one] at hcancel
   simp only [rho_eval, sigma_eval, mul_sub, Finset.sum_sub_distrib]
-  rw [hcancel]
-  ring
+  linear_combination -hcancel
 
 /-- A method of order at least `p` has order at least any `q ≤ p`. -/
 theorem HasOrder.mono {p q : ℕ} (h : m.HasOrder p) (hqp : q ≤ p) : m.HasOrder q :=
