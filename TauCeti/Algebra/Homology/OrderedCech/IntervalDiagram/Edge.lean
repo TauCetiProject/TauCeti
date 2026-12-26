@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.Homotopy
+public import TauCeti.Algebra.Homology.Homotopy
 public import TauCeti.Algebra.Homology.OrderedCech.IntervalDiagram
 public import TauCeti.Order.Interval.Basic
 
@@ -64,6 +64,7 @@ lemma card_edge {I : NonemptyInterval S} (h : I.fst < I.snd) :
   card_pair (strictMono_toLinearExtension h).ne
 
 /-- The flag of the two ends of an interval spans the interval. -/
+@[simp]
 lemma flagInterval_edge (I : NonemptyInterval S) : flagInterval (isFlag_edge I) = I := by
   have hle := toLinearExtension (α := S).monotone I.fst_le_snd
   ext
@@ -177,28 +178,6 @@ private lemma map_comp_vertexι_snd_eq_of_not_lt (A : IntervalDiagram S (ChainCo
 
 variable (A : IntervalDiagram S (ChainComplex D ℕ)) {I : NonemptyInterval S} (h : I.fst < I.snd)
 
-/-- The components of the homotopy along the flag of the two ends of `I`: the inclusion of
-`A[I]` as the summand of that flag, which raises the degree by one. -/
-private def edgeHom (i j : ℕ) (hij : (ComplexShape.down ℕ).Rel j i) :
-    (A.obj (op I)).X i ⟶ A.total.X j :=
-  (A.edgeι h).f i ≫ HomologicalComplex₂.ιTotal A.flagComplex (ComplexShape.down ℕ) 1 i j
-    (by simp only [ComplexShape.down_Rel] at hij; simp; omega)
-
-/-- The null-homotopic map given by the summand of the flag of the two ends of `I` is the
-difference of the two vertex maps. -/
-private lemma nullHomotopicMap'_edgeHom :
-    Homotopy.nullHomotopicMap' (A.edgeHom h) =
-      A.map (homOfLE I.pure_snd_le).op ≫ A.vertexι I.snd -
-        A.map (homOfLE I.pure_fst_le).op ≫ A.vertexι I.fst := by
-  ext (_ | k) : 1
-  · rw [Homotopy.nullHomotopicMap'_f_of_not_rel_left (ComplexShape.down_mk 1 0 rfl)
-      (fun l hl ↦ by simp at hl), edgeHom, Category.assoc, edgeι_ιTotal_d_zero,
-      HomologicalComplex.sub_f_apply]
-  · rw [Homotopy.nullHomotopicMap'_f (ComplexShape.down_mk (k + 2) (k + 1) rfl)
-      (ComplexShape.down_mk (k + 1) k rfl), edgeHom, edgeHom, Category.assoc,
-      edgeι_ιTotal_d_succ, HomologicalComplex.sub_f_apply]
-    abel
-
 variable (I) in
 /-- **The edge homotopy of the flag total.** Let `I` be an interval of `S`. If `I.fst < I.snd`,
 the inclusion of `A[I]` as the summand of the two-vertex flag `I.fst < I.snd` in the total of `A`
@@ -210,9 +189,12 @@ def edgeHomotopy :
       (A.map (homOfLE I.pure_fst_le).op ≫ A.vertexι I.fst) :=
   open scoped Classical in
   if h : I.fst < I.snd then
-    Homotopy.equivSubZero.symm
-      ((Homotopy.ofEq (A.nullHomotopicMap'_edgeHom h).symm).trans
-        (Homotopy.nullHomotopy' (A.edgeHom h)))
+    Homotopy.equivSubZero.symm <| Homotopy.mkChainComplex _
+      (fun n ↦ (A.edgeι h).f n ≫ HomologicalComplex₂.ιTotal A.flagComplex (ComplexShape.down ℕ) 1 n
+        (n + 1) (by simp; omega))
+      (by rw [Category.assoc, edgeι_ιTotal_d_zero, HomologicalComplex.sub_f_apply])
+      (fun n ↦ by
+        rw [Category.assoc, edgeι_ιTotal_d_succ, HomologicalComplex.sub_f_apply, add_sub_cancel])
   else Homotopy.ofEq (A.map_comp_vertexι_snd_eq_of_not_lt h)
 
 /-- If `I.fst < I.snd`, the component of the edge homotopy from degree `i` of `A[I]` to degree
@@ -225,11 +207,9 @@ lemma edgeHomotopy_hom_of_lt (h : I.fst < I.snd) {i j : ℕ} (hij : i + 1 = j) :
           A.flagComplexι (isFlag_edge I) (card_edge h)).f i ≫
         HomologicalComplex₂.ιTotal A.flagComplex (ComplexShape.down ℕ) 1 i j
           (by simp; omega) := by
-  have hij' : (ComplexShape.down ℕ).Rel j i := hij
-  simp only [edgeHomotopy, h, ↓reduceDIte]
-  -- the homotopy is the null homotopy of `edgeHom`, transported along an equation of chain maps
-  change 0 + (Homotopy.nullHomotopy' (A.edgeHom h)).hom i j = _
-  simp only [zero_add, Homotopy.nullHomotopy'_hom, hij', ↓reduceDIte, edgeHom, edgeι]
+  subst hij
+  rw [← Homotopy.equivSubZero_apply_hom, edgeHomotopy, dite_eq_left h, Equiv.apply_symm_apply,
+    Homotopy.mkChainComplex_hom_succ, edgeι]
 
 /-- On a one-point interval, the edge homotopy is zero. -/
 lemma edgeHomotopy_hom_of_not_lt (h : ¬I.fst < I.snd) (i j : ℕ) :

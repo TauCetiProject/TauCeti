@@ -17,7 +17,7 @@ import Mathlib.Topology.Sheaves.Forget
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 import TauCeti.Topology.Sets.Compacts
 import TauCeti.Topology.Sheaves.KSheaf.Basic
-import TauCeti.Topology.Sheaves.KSheaf.LocalHom
+import TauCeti.Topology.Sheaves.KSheaf.Gluing
 
 /-!
 # The presheaf of a K-presheaf
@@ -228,16 +228,6 @@ variable [T2Space X]
 
 variable {ι : Type*} (U : ι → Opens X)
 
-omit [T2Space X] in
-/-- Every point of a compact set covered by a family `U` of open sets has a neighbourhood all of
-whose compact subsets lie in a single member of `U`. -/
-private lemma forall_mem_nhds_of_subset_iUnion {K : Compacts X}
-    (hK : (K : Set X) ⊆ ⋃ i, (U i : Set X)) :
-    ∀ x ∈ K, ∃ N ∈ 𝓝 x, ∀ L : Compacts X, (L : Set X) ⊆ N → ∃ i, (L : Set X) ⊆ U i := by
-  intro x hx
-  obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (hK hx)
-  exact ⟨U i, (U i).isOpen.mem_nhds hi, fun _ hL ↦ ⟨i, hL⟩⟩
-
 /-- **Locality on compact sets.** Let `F` be a K-sheaf of types on a Hausdorff space and let `K` be
 a compact set covered by a family `U` of open sets. Two elements of `F(K)` are equal if their
 restrictions to every compact subset of `K` lying in a single member of `U` are. -/
@@ -247,7 +237,8 @@ theorem IsKSheaf.eq_of_forall_map_eq_types (hF : F.IsKSheaf) {K : Compacts X}
       F.map (opHomOfLE hLK) y = F.map (opHomOfLE hLK) y') :
     y = y' :=
   eq_of_forall_map_eq_of_forall_mem_nhds hF.nonempty_isTerminal hF.isPullback
-    (forall_mem_nhds_of_subset_iUnion U hK) h
+    (fun _ hx ↦ Compacts.exists_mem_nhds_forall_exists_subset <|
+      (Set.mem_iUnion.1 (hK hx)).imp fun i hi ↦ (U i).isOpen.mem_nhds hi) h
 
 /-- **Gluing on compact sets.** Let `F` be a K-sheaf of types on a Hausdorff space, let `U` be a
 family of open sets and let `K` be a compact set covered by `U`. A family of elements of the values
@@ -261,7 +252,8 @@ theorem IsKSheaf.existsUnique_forall_map_eq_types (hF : F.IsKSheaf)
     ∃! y : F.obj (op K), ∀ (L : Compacts X) (h : L ≤ K) (hL : ∃ i, (L : Set X) ⊆ U i),
       F.map (opHomOfLE h) y = x L hL :=
   existsUnique_forall_map_eq_of_forall_mem_nhds hF.nonempty_isTerminal hF.isPullback
-    (forall_mem_nhds_of_subset_iUnion U hK)
+    (fun _ hx ↦ Compacts.exists_mem_nhds_forall_exists_subset <|
+      (Set.mem_iUnion.1 (hK hx)).imp fun i hi ↦ (U i).isOpen.mem_nhds hi)
     (fun _ _ h ⟨i, hi⟩ ↦ ⟨i, (SetLike.coe_subset_coe.2 h).trans hi⟩) (fun L _ hL ↦ x L hL)
     fun L M _ hL h ↦ hx L M hL _ h
 

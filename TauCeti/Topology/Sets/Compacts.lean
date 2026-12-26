@@ -39,12 +39,15 @@ compact set has one, and a compact neighbourhood of `K` is one of every smaller 
 together contain their union (`TopologicalSpace.Compacts.coe_sup_subset_coe_sup`). In an R₁
 space, for instance a Hausdorff space, a compact set covered by two open sets is the union of two
 compact sets, one inside each of them (`TopologicalSpace.Compacts.exists_sup_eq_of_subset_union`),
-and a compact set covered by any family of open sets lies under the union of finitely many compact
-sets, each inside a member of the family
+and a compact set `K` covered by any family of open sets lies under the union of finitely many
+compact subsets of `K`, each inside a member of the family
 (`TopologicalSpace.Compacts.exists_finset_le_sup_of_subset_iUnion`). If a
 property of compact sets holds for every compact set inside some neighbourhood of each point of
 `K`, then `K` lies under the union of finitely many compact subsets of `K` all of whose compact
 subsets have the property (`TopologicalSpace.Compacts.exists_finset_le_sup_of_forall_mem_nhds`).
+Lying in a single member of a family of sets is such a property at every point which has a member
+of the family as a neighbourhood
+(`TopologicalSpace.Compacts.exists_mem_nhds_forall_exists_subset`).
 The coercion of compact sets to sets is a monotone map (`TopologicalSpace.Compacts.coeOrderHom`).
 In a Hausdorff space, viewing a compact set as a closed set is monotone, and so a functor
 (`TopologicalSpace.Compacts.toClosedsFunctor`). In a
@@ -217,16 +220,26 @@ lemma exists_sup_eq_of_subset_union [R1Space α] {K : Compacts α} {U V : Set α
   exact ⟨⟨K₁, hK₁⟩, ⟨K₂, hK₂⟩, h₁, h₂, Compacts.ext hK.symm⟩
 
 /-- In an `R₁` space, for instance a Hausdorff space, a compact set `K` covered by a family `U` of
-open sets lies under the union of finitely many compact sets, each inside a member of `U`. -/
+open sets lies under the union of finitely many compact subsets of `K`, each inside a member of
+`U`. -/
 lemma exists_finset_le_sup_of_subset_iUnion [R1Space α] {ι : Type*} {U : ι → Opens α}
     {K : Compacts α} (hK : (K : Set α) ⊆ ⋃ i, (U i : Set α)) :
-    ∃ (t : Finset ι) (L : ι → Compacts α), (∀ i, (L i : Set α) ⊆ U i) ∧ K ≤ t.sup L := by
+    ∃ (t : Finset ι) (L : ι → Compacts α),
+      (∀ i, L i ≤ K ∧ (L i : Set α) ⊆ U i) ∧ K ≤ t.sup L := by
+  classical
   obtain ⟨t, ht⟩ := K.isCompact.elim_finite_subcover (fun i ↦ (U i : Set α))
     (fun i ↦ (U i).isOpen) hK
   obtain ⟨L, hL, hLU, hKL⟩ := K.isCompact.finite_compact_cover t _ (fun i _ ↦ (U i).isOpen) ht
-  refine ⟨t, fun i ↦ ⟨L i, hL i⟩, hLU, ?_⟩
-  rw [← SetLike.coe_subset_coe, Compacts.coe_finset_sup, Finset.sup_set_eq_biUnion, hKL]
-  exact subset_rfl
+  -- the pieces indexed outside `t` are not needed, and are taken empty
+  refine ⟨t, fun i ↦ if i ∈ t then ⟨L i, hL i⟩ else ⊥, fun i ↦ ?_, ?_⟩
+  · dsimp only
+    split_ifs with hi
+    · refine ⟨?_, hLU i⟩
+      rw [← SetLike.coe_subset_coe, coe_mk, hKL]
+      exact subset_biUnion_of_mem (u := L) hi
+    · exact ⟨bot_le, by simp⟩
+  · rw [← SetLike.coe_subset_coe, coe_finset_sup, Finset.sup_set_eq_biUnion, hKL]
+    exact iUnion₂_mono fun i hi ↦ by simp [hi]
 
 /-- In an `R₁` space, for instance a Hausdorff space, let `p` be a property of compact sets which
 holds for every compact set inside some neighbourhood of each point of a compact set `K`. Then `K`
@@ -235,27 +248,22 @@ have property `p`. -/
 lemma exists_finset_le_sup_of_forall_mem_nhds [R1Space α] {p : Compacts α → Prop}
     {K : Compacts α} (hp : ∀ x ∈ K, ∃ N ∈ 𝓝 x, ∀ L : Compacts α, (L : Set α) ⊆ N → p L) :
     ∃ (t : Finset K) (L : K → Compacts α), (∀ x, L x ≤ K ∧ ∀ M ≤ L x, p M) ∧ K ≤ t.sup L := by
-  classical
   choose N hN hNp using hp
-  obtain ⟨t, ht⟩ := K.isCompact.elim_finite_subcover (fun x : K ↦ interior (N x x.property))
-    (fun _ ↦ isOpen_interior)
+  obtain ⟨t, L, hL, hKL⟩ := exists_finset_le_sup_of_subset_iUnion (K := K)
+    (U := fun x : K ↦ ⟨interior (N x x.property), isOpen_interior⟩)
     fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, mem_interior_iff_mem_nhds.2 (hN x hx)⟩
-  obtain ⟨L, hL, hLN, hKL⟩ := K.isCompact.finite_compact_cover t _ (fun _ _ ↦ isOpen_interior) ht
-  -- the pieces indexed outside `t` are not needed, and are taken empty
-  refine ⟨t, fun x ↦ if x ∈ t then ⟨L x, hL x⟩ else ⊥,
-    fun x ↦ ⟨?_, fun M hM ↦ hNp x x.property M ?_⟩, ?_⟩
-  · dsimp only
-    split_ifs with hx
-    · rw [← SetLike.coe_subset_coe, coe_mk, hKL]
-      exact subset_biUnion_of_mem (u := L) hx
-    · exact bot_le
-  · dsimp only at hM
-    split_ifs at hM with hx
-    · exact (SetLike.coe_subset_coe.2 hM).trans ((hLN x).trans interior_subset)
-    · rw [le_bot_iff.1 hM, coe_bot]
-      exact empty_subset _
-  · rw [← SetLike.coe_subset_coe, coe_finset_sup, Finset.sup_set_eq_biUnion, hKL]
-    exact iUnion₂_mono fun x hx ↦ by simp [hx]
+  exact ⟨t, L, fun x ↦ ⟨(hL x).1, fun M hM ↦ hNp x x.property M <|
+    (SetLike.coe_subset_coe.2 hM).trans ((hL x).2.trans interior_subset)⟩, hKL⟩
+
+/-- If a member of a family `U` of sets is a neighbourhood of `x`, then `x` has a neighbourhood
+all of whose compact subsets lie in a single member of `U`. This is the local hypothesis of
+`TopologicalSpace.Compacts.exists_finset_le_sup_of_forall_mem_nhds` for the property of lying in a
+member of `U`. -/
+lemma exists_mem_nhds_forall_exists_subset {ι : Type*} {U : ι → Set α} {x : α}
+    (h : ∃ i, U i ∈ 𝓝 x) :
+    ∃ N ∈ 𝓝 x, ∀ L : Compacts α, (L : Set α) ⊆ N → ∃ i, (L : Set α) ⊆ U i :=
+  let ⟨i, hi⟩ := h
+  ⟨U i, hi, fun _ hL ↦ ⟨i, hL⟩⟩
 
 variable (α) in
 /-- The coercion `K ↦ (K : Set α)` of compact sets to sets, as a monotone map. -/

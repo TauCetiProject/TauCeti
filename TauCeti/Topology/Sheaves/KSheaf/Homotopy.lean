@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.ShortComplex.Colimit
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 public import TauCeti.CategoryTheory.Thin
 public import TauCeti.Topology.Sheaves.KSheaf.Basic
+import TauCeti.Topology.Sets.Compacts
 
 /-!
 # Homotopy K-sheaves
@@ -356,25 +357,19 @@ theorem IsHomotopyKSheaf.exactAt_of_forall_mem_nhds (hF : F.IsHomotopyKSheaf) {n
       (F.obj (op K)).ExactAt i)
     (K : Compacts X) {i : ℤ} (hi : i ≤ n) : (F.obj (op K)).ExactAt i := by
   classical
-  choose U hU hUK using hloc
-  -- `K` is a finite union of compact sets `L x`, each inside the interior of `U x`
-  obtain ⟨t, -, hKt⟩ := K.isCompact.elim_nhds_subcover (fun x ↦ interior (U x))
-    (fun x _ ↦ interior_mem_nhds.2 (hU x))
-  obtain ⟨L, hL, hLU, hKL⟩ := K.isCompact.finite_compact_cover t _ (fun _ _ ↦ isOpen_interior) hKt
-  let L' (x : X) : Compacts X := ⟨L x, hL x⟩
-  have hL' (x : X) (K' : Compacts X) (hK' : K' ≤ L' x) {i : ℤ} (hi : i ≤ n) :
-      (F.obj (op K')).ExactAt i :=
-    hUK x K' ((SetLike.coe_subset_coe.2 hK').trans ((hLU x).trans interior_subset)) i hi
+  -- `K` is a finite union of compact sets `L x`, on whose compact subsets the cohomology vanishes
+  obtain ⟨t, L, hL, hKL⟩ := Compacts.exists_finset_le_sup_of_forall_mem_nhds
+    (p := fun L ↦ ∀ i ≤ n, (F.obj (op L)).ExactAt i) fun x (_ : x ∈ K) ↦ hloc x
   -- the cohomology vanishes on every finite union of the `L x`
-  have key (s : Finset X) : ∀ i ≤ n, (F.obj (op (s.sup L'))).ExactAt i := by
+  have key (s : Finset K) : ∀ i ≤ n, (F.obj (op (s.sup L))).ExactAt i := by
     induction s using Finset.induction_on with
     | empty => exact fun i _ ↦ hF.acyclic_bot i
     | insert a s _ ih =>
       intro i hi
       rw [Finset.sup_insert]
       exact hF.exactAt_of_bicartSq ⟨rfl, rfl⟩ (sub_add_cancel i 1)
-        (hL' a _ inf_le_left (by omega)) (hL' a _ le_rfl hi) (ih i hi)
-  have hK : K = t.sup L' := Compacts.ext <| by simp [Compacts.coe_finset_sup, L', hKL]
+        ((hL a).2 _ inf_le_left _ (by omega)) ((hL a).2 _ le_rfl i hi) (ih i hi)
+  have hK : K = t.sup L := le_antisymm hKL (Finset.sup_le fun x _ ↦ (hL x).1)
   exact hK ▸ key t i hi
 
 end Vanishing

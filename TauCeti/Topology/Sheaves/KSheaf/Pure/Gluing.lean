@@ -10,6 +10,7 @@ public import TauCeti.Topology.Sheaves.KSheaf.LocalHom
 public import TauCeti.Topology.Sheaves.KSheaf.QuasiIso
 import TauCeti.Algebra.Homology.OrderedCech.IntervalDiagram.Edge
 import TauCeti.Order.SupClosed
+import TauCeti.Topology.Sets.Compacts
 
 /-!
 # Pure gluing: the total glued along a family of subsets
@@ -397,14 +398,6 @@ private lemma localMap_naturality {K L : Compacts X} (hLK : L ≤ K) {s : S}
   simp only [localMap, Category.assoc, ← NatTrans.naturality, IsIso.eq_inv_comp]
   rw [← NatTrans.naturality_assoc, IsIso.hom_inv_id_assoc]
 
-omit [T2Space X] [WeaklyLocallyCompactSpace X] [SemilatticeSup S] [Finite S] in
-include hcov in
-/-- Every point has a neighbourhood whose compact subsets all lie in some `U s`. -/
-private lemma exists_mem_nhds_forall_subset (x : X) :
-    ∃ V ∈ nhds x, ∀ L : Compacts X, (L : Set X) ⊆ V → ∃ s, (L : Set X) ⊆ U s :=
-  let ⟨s, hs⟩ := hcov x
-  ⟨U s, hs, fun _ hL ↦ ⟨s, hL⟩⟩
-
 /-- The morphism `G ⟶ H^0(Tot F)` glued from the comparisons on the compact subsets of the
 `U s`. -/
 private noncomputable def pureGluingHom :
@@ -412,7 +405,7 @@ private noncomputable def pureGluingHom :
       HomologicalComplex.homologyFunctor _ (ComplexShape.up ℤ) 0 :=
   (isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_of_isIso_app F hF U hU hsup hA₀
     e he he_iso).isKSheaf_homology_zero.glueHom
-    (exists_mem_nhds_forall_subset U hcov)
+    (fun x ↦ Compacts.exists_mem_nhds_forall_exists_subset (hcov x))
     (fun _ _ hLK ⟨s, hs⟩ ↦ ⟨s, (SetLike.coe_subset_coe.2 hLK).trans hs⟩)
     (fun _ hK ↦ localMap F U e he_iso hK.choose_spec)
     fun _ _ hLK _ ↦ localMap_naturality F U hsup e he he_iso hLK _ _
@@ -491,7 +484,7 @@ theorem eq_pureGluingIso_hom {φ : G ⟶ (F ⋙ IntervalDiagram.totalFunctor S _
     φ = (pureGluingIso F hF U hcov hU hsup hA₀ hG e he he_iso).hom := by
   refine (isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_of_isIso_app F hF U hU hsup
     hA₀ e he he_iso).isKSheaf_homology_zero.hom_ext_of_forall_app_eq
-    (exists_mem_nhds_forall_subset U hcov) fun K ⟨s, hK⟩ ↦ ?_
+    (fun x ↦ Compacts.exists_mem_nhds_forall_exists_subset (hcov x)) fun K ⟨s, hK⟩ ↦ ?_
   have := he_iso (.pure s) K (Set.subset_inter hK hK)
   rw [← cancel_epi ((e (.pure s)).app (op K)), hφ s K hK,
     e_app_comp_pureGluingIso_hom_app F hF U hcov hU hsup hA₀ hG e he he_iso hK]
