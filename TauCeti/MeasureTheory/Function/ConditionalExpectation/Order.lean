@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.L1Projection
 
 /-!
 # Order properties of conditional expectations
@@ -80,23 +81,13 @@ theorem ae_le_condExp_of_forall_setIntegral_le {Ω : Type*} {m mΩ : MeasurableS
     (hg : Integrable g μ) (hf : ∀ s, MeasurableSet[m] s → μ s < ⊤ → IntegrableOn f s μ)
     (h : ∀ s, MeasurableSet[m] s → μ s < ⊤ → ∫ ω in s, f ω ∂μ ≤ ∫ ω in s, g ω ∂μ)
     (hfm : AEStronglyMeasurable[m] f μ) : f ≤ᵐ[μ] μ[g | m] := by
-  -- Compare `μ[g | m]` with an `m`-measurable version of `f`, for the restriction of `μ` to `m`.
-  have hmk : StronglyMeasurable[m] (μ[g | m] - hfm.mk f) :=
-    stronglyMeasurable_condExp.sub hfm.stronglyMeasurable_mk
-  have hint (s : Set Ω) (hs : MeasurableSet[m] s) (hμs : μ s < ⊤) :
-      IntegrableOn (hfm.mk f) s μ :=
-    (hf s hs hμs).congr (ae_restrict_of_ae hfm.ae_eq_mk)
-  have hle : 0 ≤ᵐ[μ.trim hm] μ[g | m] - hfm.mk f := by
-    refine ae_nonneg_of_forall_setIntegral_nonneg_of_sigmaFinite (fun s hs hμs ↦ ?_)
-      fun s hs hμs ↦ ?_ <;> rw [trim_measurableSet_eq hm hs] at hμs
-    · rw [IntegrableOn, restrict_trim hm _ hs]
-      exact (integrable_condExp.integrableOn.sub (hint s hs hμs)).trim hm hmk
-    · rw [← setIntegral_trim hm hmk hs,
-        integral_sub' integrable_condExp.integrableOn (hint s hs hμs), sub_nonneg,
-        setIntegral_condExp hm hg hs, ← integral_congr_ae (ae_restrict_of_ae hfm.ae_eq_mk)]
-      exact h s hs hμs
-  filter_upwards [ae_le_of_ae_le_trim hle, hfm.ae_eq_mk] with ω h₁ h₂
-  rw [h₂]
-  exact sub_nonneg.1 h₁
+  have hfin (n : ℕ) : μ (spanningSets (μ.trim hm) n) < ⊤ := by
+    rw [← trim_measurableSet_eq hm (measurableSet_spanningSets _ n)]
+    exact measure_spanningSets_lt_top _ n
+  exact TauCeti.ae_le_of_forall_subset_setIntegral_le hm hfm
+    stronglyMeasurable_condExp.aestronglyMeasurable (measurableSet_spanningSets (μ.trim hm))
+    (iUnion_spanningSets (μ.trim hm)) (fun n ↦ hf _ (measurableSet_spanningSets _ n) (hfin n))
+    (fun _ ↦ integrable_condExp.integrableOn) fun n s hs hsA ↦
+      (h s hs ((measure_mono hsA).trans_lt (hfin n))).trans_eq (setIntegral_condExp hm hg hs).symm
 
 end MeasureTheory

@@ -44,8 +44,8 @@ For a finite measure:
 
 * `MeasureTheory.Submartingale.setIntegral_stoppedValue_le_of_ae_isRightContinuous` and
   `MeasureTheory.Submartingale.expected_stoppedValue_mono_of_ae_isRightContinuous`: integrals of `X`
-  over an event known at `σ`, and expected values, do not decrease from `σ` to `τ ≥ σ`, if the
-  stopped values are integrable.
+  over an event known at `σ`, and expected values, do not decrease from `σ` to `τ ≥ σ`, if `τ` is
+  almost surely bounded and the stopped values are integrable.
 
 For a finite measure and a strongly progressive `X`:
 
