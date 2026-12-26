@@ -314,13 +314,10 @@ private theorem disjoint_radius_quarterArc : Disjoint (radiusRe ∪ radiusIm) qu
   · exact (mem_radiusRe_iff_norm.1 h).2.2.ne h3
   · exact (mem_radiusIm_iff_norm.1 h).2.2.ne h3
 
-private theorem two_le_finrank : 2 ≤ Module.finrank ℝ ℂ := by
-  rw [finrank_real_complex]
-
 /-- **The perimeter of the quarter disc** `(0, 1)² ∩ ball 0 (1/2)` is `1/2 + 1/2 + π/4`. -/
 theorem perimeter_quarterDisc : perimeter volume ⊤ quarterDisc = ENNReal.ofReal (1 + π / 4) := by
-  rw [convex_quarterDisc.perimeter_eq_euclideanHausdorffMeasure_frontier_of_two_le_finrank
-      two_le_finrank (by rw [isOpen_quarterDisc.interior_eq]; exact ⟨_, mem_quarterDisc_eighth⟩),
+  rw [convex_quarterDisc.perimeter_eq_euclideanHausdorffMeasure_frontier
+      (by rw [isOpen_quarterDisc.interior_eq]; exact ⟨_, mem_quarterDisc_eighth⟩),
     finrank_real_complex, frontier_quarterDisc,
     measure_union disjoint_radius_quarterArc measurableSet_quarterArc,
     measure_union disjoint_radiusRe_radiusIm measurableSet_radiusIm,
@@ -332,7 +329,7 @@ theorem perimeter_quarterDisc : perimeter volume ⊤ quarterDisc = ENNReal.ofRea
 /-- **The perimeter of the square in the ball** `ball 0 (1/2)` is `1`, the two edges of the
 square inside the ball. -/
 theorem perimeter_unitSquare_ball : perimeter volume halfBall unitSquare = 1 := by
-  rw [convex_unitSquare.perimeter_eq_euclideanHausdorffMeasure_frontier_inter two_le_finrank
+  rw [convex_unitSquare.perimeter_eq_euclideanHausdorffMeasure_frontier_inter
       (by
         rw [isOpen_unitSquare.interior_eq]
         exact ⟨_, inter_subset_left (quarterDisc_eq ▸ mem_quarterDisc_eighth)⟩) halfBall,

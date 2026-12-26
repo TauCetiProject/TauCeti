@@ -14,8 +14,8 @@ import TauCeti.Topology.Algebra.Module.Trace
 /-!
 # Boundary work and Lorentz reciprocity on bounded Lipschitz domains
 
-Let `Ω` be a bounded Lipschitz domain in a finite-dimensional real inner product space `F` of
-dimension at least two, with outer normal `ν = TauCeti.outerNormal volume ⊤ Ω` and surface measure
+Let `Ω` be a bounded Lipschitz domain in a finite-dimensional real inner product space `F`,
+with outer normal `ν = TauCeti.outerNormal volume ⊤ Ω` and surface measure
 `Hⁿ⁻¹ = μHE[finrank ℝ F - 1]` on its frontier. For a velocity `u`, a pressure `p` and a constant
 viscosity `μ`, let `σ(u,p) = -p I + μ (Du + Du†)` be the coordinate-free Newtonian stress
 `TauCeti.Stokes.stressOperator`, and write `e(u) = (Du + Du†) / 2` for the strain, spelled
@@ -140,14 +140,14 @@ theorem boundaryWork_add_left (μ : ℝ) {u₁ u₂ v : F → F} {p₁ p₂ : F 
   exact integral_add h₁ h₂
 
 /-- **General work identity on a bounded Lipschitz domain.** Let `Ω` be a bounded Lipschitz domain
-in a space of dimension at least two. If the velocity `u` is `C²` and the pressure `p` is `C¹` at
+in a space of any dimension. If the velocity `u` is `C²` and the pressure `p` is `C¹` at
 every point of `closure Ω`, and the momentum equation `Div σ(u,p) + f = 0` holds in `Ω`, then for
 every comparison velocity `v` that is `C¹` at every point of `closure Ω`,
 
 `B_Ω(v;u,p) + ∫_Ω v · f = ∫_Ω (2μ e(u) : e(v) - p div v)`.
 
 Neither field need be incompressible, and `v` need not satisfy any equation. -/
-theorem boundaryWork_add_setIntegral_inner (hn : 2 ≤ finrank ℝ F) (hΩ : Ω.IsLipschitzDomain E)
+theorem boundaryWork_add_setIntegral_inner (hΩ : Ω.IsLipschitzDomain E)
     (hb : Bornology.IsBounded Ω) (μ : ℝ) {u v f : F → F} {p : F → ℝ}
     (hu : ∀ x ∈ closure Ω, ContDiffAt ℝ 2 u x) (hp : ∀ x ∈ closure Ω, ContDiffAt ℝ 1 p x)
     (hv : ∀ x ∈ closure Ω, ContDiffAt ℝ 1 v x)
@@ -178,7 +178,7 @@ theorem boundaryWork_add_setIntegral_inner (hn : 2 ≤ finrank ℝ F) (hΩ : Ω.
       subset_closure).congr_fun (fun x _ ↦ ?_) hΩm
     rw [Function.comp_apply, stressOperator_def, trace_newtonianStressOperator_comp]
   -- The divergence theorem for the work flux `σ(u,p) v`.
-  have hdiv := hΩ.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal_of_isBounded hn hb
+  have hdiv := hΩ.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal_of_isBounded hb
     (φ := fun y ↦ stressOperator μ u p y (v y)) fun x hx ↦ (hσ x hx).clm_apply (hv x hx)
   have hB : boundaryWork Ω μ u p v = ∫ x in frontier Ω,
       ⟪stressOperator μ u p x (v x), outerNormal volume ⊤ Ω x⟫_ℝ ∂μHE[finrank ℝ F - 1] :=
@@ -203,7 +203,7 @@ theorem boundaryWork_add_setIntegral_inner (hn : 2 ≤ finrank ℝ F) (hΩ : Ω.
 in `Ω` and any comparison velocity `v` that is `C¹` near `closure Ω`,
 `B_Ω(v;u,p) = ∫_Ω (2μ e(u) : e(v) - p div v)`. -/
 theorem boundaryWork_eq_setIntegral_of_traceL_fderiv_stressOperator_eq_zero
-    (hn : 2 ≤ finrank ℝ F) (hΩ : Ω.IsLipschitzDomain E) (hb : Bornology.IsBounded Ω) (μ : ℝ)
+    (hΩ : Ω.IsLipschitzDomain E) (hb : Bornology.IsBounded Ω) (μ : ℝ)
     {u v : F → F} {p : F → ℝ}
     (hu : ∀ x ∈ closure Ω, ContDiffAt ℝ 2 u x) (hp : ∀ x ∈ closure Ω, ContDiffAt ℝ 1 p x)
     (hv : ∀ x ∈ closure Ω, ContDiffAt ℝ 1 v x)
@@ -212,7 +212,7 @@ theorem boundaryWork_eq_setIntegral_of_traceL_fderiv_stressOperator_eq_zero
       ∫ x in Ω, 2 * μ * LinearMap.trace ℝ F ((selfAdjointPart ℝ (fderiv ℝ u x) : F →L[ℝ] F) ∘L
           (selfAdjointPart ℝ (fderiv ℝ v x) : F →L[ℝ] F)) -
         p x * LinearMap.trace ℝ F (fderiv ℝ v x) := by
-  simpa using boundaryWork_add_setIntegral_inner hn hΩ hb μ hu hp hv (f := 0)
+  simpa using boundaryWork_add_setIntegral_inner hΩ hb μ hu hp hv (f := 0)
     fun x hx ↦ by simpa using hm x hx
 
 /-- **Lorentz reciprocity on a bounded Lipschitz domain.** For two incompressible solutions
@@ -221,7 +221,7 @@ theorem boundaryWork_eq_setIntegral_of_traceL_fderiv_stressOperator_eq_zero
 symmetric:
 
 `B_Ω(v;u,p) + ∫_Ω v · f = B_Ω(u;v,q) + ∫_Ω u · g`. -/
-theorem boundaryWork_reciprocity (hn : 2 ≤ finrank ℝ F) (hΩ : Ω.IsLipschitzDomain E)
+theorem boundaryWork_reciprocity (hΩ : Ω.IsLipschitzDomain E)
     (hb : Bornology.IsBounded Ω) (μ : ℝ) {u v f g : F → F} {p q : F → ℝ}
     (hu : ∀ x ∈ closure Ω, ContDiffAt ℝ 2 u x) (hp : ∀ x ∈ closure Ω, ContDiffAt ℝ 1 p x)
     (hv : ∀ x ∈ closure Ω, ContDiffAt ℝ 2 v x) (hq : ∀ x ∈ closure Ω, ContDiffAt ℝ 1 q x)
@@ -231,9 +231,9 @@ theorem boundaryWork_reciprocity (hn : 2 ≤ finrank ℝ F) (hΩ : Ω.IsLipschit
     (hdv : ∀ x ∈ Ω, LinearMap.trace ℝ F (fderiv ℝ v x) = 0) :
     boundaryWork Ω μ u p v + ∫ x in Ω, ⟪v x, f x⟫_ℝ =
       boundaryWork Ω μ v q u + ∫ x in Ω, ⟪u x, g x⟫_ℝ := by
-  rw [boundaryWork_add_setIntegral_inner hn hΩ hb μ hu hp
+  rw [boundaryWork_add_setIntegral_inner hΩ hb μ hu hp
       (fun x hx ↦ (hv x hx).of_le (by norm_num)) huf,
-    boundaryWork_add_setIntegral_inner hn hΩ hb μ hv hq
+    boundaryWork_add_setIntegral_inner hΩ hb μ hv hq
       (fun x hx ↦ (hu x hx).of_le (by norm_num)) hvg]
   refine setIntegral_congr_fun hΩ.isOpen.measurableSet fun x hx ↦ ?_
   rw [hdu x hx, hdv x hx, mul_zero, mul_zero, sub_zero, sub_zero, toLinearMap_comp,
@@ -241,7 +241,7 @@ theorem boundaryWork_reciprocity (hn : 2 ≤ finrank ℝ F) (hΩ : Ω.IsLipschit
 
 /-- **Lorentz reciprocity without body forces.** For two incompressible force-free solutions with
 the same real viscosity, `B_Ω(v;u,p) = B_Ω(u;v,q)`. -/
-theorem boundaryWork_reciprocity_of_force_eq_zero (hn : 2 ≤ finrank ℝ F)
+theorem boundaryWork_reciprocity_of_force_eq_zero
     (hΩ : Ω.IsLipschitzDomain E) (hb : Bornology.IsBounded Ω) (μ : ℝ) {u v : F → F}
     {p q : F → ℝ}
     (hu : ∀ x ∈ closure Ω, ContDiffAt ℝ 2 u x) (hp : ∀ x ∈ closure Ω, ContDiffAt ℝ 1 p x)
@@ -251,7 +251,7 @@ theorem boundaryWork_reciprocity_of_force_eq_zero (hn : 2 ≤ finrank ℝ F)
     (hdu : ∀ x ∈ Ω, LinearMap.trace ℝ F (fderiv ℝ u x) = 0)
     (hdv : ∀ x ∈ Ω, LinearMap.trace ℝ F (fderiv ℝ v x) = 0) :
     boundaryWork Ω μ u p v = boundaryWork Ω μ v q u := by
-  simpa using boundaryWork_reciprocity hn hΩ hb μ hu hp hv hq (f := 0) (g := 0)
+  simpa using boundaryWork_reciprocity hΩ hb μ hu hp hv hq (f := 0) (g := 0)
     (fun x hx ↦ by simpa using hum x hx) (fun x hx ↦ by simpa using hvm x hx) hdu hdv
 
 /-- **Work–dissipation identity on a bounded Lipschitz domain.** For an incompressible solution
@@ -261,7 +261,7 @@ boundary work plus the body-force work is the dissipation
 `B_Ω(u;u,p) + ∫_Ω u · f = 2μ ∫_Ω e(u) : e(u)`,
 
 for every real viscosity `μ`. -/
-theorem boundaryWork_dissipation (hn : 2 ≤ finrank ℝ F) (hΩ : Ω.IsLipschitzDomain E)
+theorem boundaryWork_dissipation (hΩ : Ω.IsLipschitzDomain E)
     (hb : Bornology.IsBounded Ω) (μ : ℝ) {u f : F → F} {p : F → ℝ}
     (hu : ∀ x ∈ closure Ω, ContDiffAt ℝ 2 u x) (hp : ∀ x ∈ closure Ω, ContDiffAt ℝ 1 p x)
     (huf : ∀ x ∈ Ω, traceL (fderiv ℝ (stressOperator μ u p) x) + f x = 0)
@@ -270,20 +270,20 @@ theorem boundaryWork_dissipation (hn : 2 ≤ finrank ℝ F) (hΩ : Ω.IsLipschit
       2 * μ * ∫ x in Ω, LinearMap.trace ℝ F
         ((selfAdjointPart ℝ (fderiv ℝ u x) : F →L[ℝ] F) ∘L
           (selfAdjointPart ℝ (fderiv ℝ u x) : F →L[ℝ] F)) := by
-  rw [boundaryWork_add_setIntegral_inner hn hΩ hb μ hu hp
+  rw [boundaryWork_add_setIntegral_inner hΩ hb μ hu hp
       (fun x hx ↦ (hu x hx).of_le (by norm_num)) huf, ← integral_const_mul]
   refine setIntegral_congr_fun hΩ.isOpen.measurableSet fun x hx ↦ ?_
   rw [hdu x hx, mul_zero, sub_zero]
 
 /-- For nonnegative viscosity, the boundary work plus the body-force work of an incompressible
 solution against its own velocity is nonnegative. -/
-theorem boundaryWork_dissipation_nonneg (hn : 2 ≤ finrank ℝ F) (hΩ : Ω.IsLipschitzDomain E)
+theorem boundaryWork_dissipation_nonneg (hΩ : Ω.IsLipschitzDomain E)
     (hb : Bornology.IsBounded Ω) {μ : ℝ} (hμ : 0 ≤ μ) {u f : F → F} {p : F → ℝ}
     (hu : ∀ x ∈ closure Ω, ContDiffAt ℝ 2 u x) (hp : ∀ x ∈ closure Ω, ContDiffAt ℝ 1 p x)
     (huf : ∀ x ∈ Ω, traceL (fderiv ℝ (stressOperator μ u p) x) + f x = 0)
     (hdu : ∀ x ∈ Ω, LinearMap.trace ℝ F (fderiv ℝ u x) = 0) :
     0 ≤ boundaryWork Ω μ u p u + ∫ x in Ω, ⟪u x, f x⟫_ℝ := by
-  rw [boundaryWork_dissipation hn hΩ hb μ hu hp huf hdu]
+  rw [boundaryWork_dissipation hΩ hb μ hu hp huf hdu]
   refine mul_nonneg (mul_nonneg zero_le_two hμ)
     (setIntegral_nonneg hΩ.isOpen.measurableSet fun x _ ↦ ?_)
   -- The strain `e = (Du + Du†) / 2` is self-adjoint, so `e ∘ e = e† ∘ e` is positive.

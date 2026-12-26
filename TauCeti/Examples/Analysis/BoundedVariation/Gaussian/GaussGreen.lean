@@ -14,7 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.HalfSpace
 /-!
 # Checks: the weighted Gauss–Green formula for the Gaussian weight
 
-Let `E` be a finite-dimensional real inner product space of dimension `n ≥ 2`, with standard
+Let `E` be a finite-dimensional real inner product space of dimension `n`, with standard
 Gaussian measure `γ`, Gaussian weight `W` (so `γ = e^{−W} · volume`), `φ = gaussianPDFReal 0 1`
 and `Φ = cdf (gaussianReal 0 1)`.
 
@@ -29,8 +29,6 @@ and `Φ = cdf (gaussianReal 0 1)`.
   formula `TauCeti.integral_weightedDivergence_eq_integral_reducedBoundary_of_bounded` therefore
   gives `∫ ⟨x, w⟩ dγ = 0`, matching the vanishing mean of `γ`
   (`ProbabilityTheory.integral_strongDual_stdGaussian`).
-
-The formulas need dimension `n ≥ 2`, so the case of the line is not covered here.
 -/
 
 public section
@@ -58,10 +56,9 @@ theorem hasDerivAt_measureReal_stdGaussian_smul_vadd_setOf_inner_lt {ν : E} (h�
   simp_rw [measureReal_stdGaussian_smul_vadd_setOf_inner_lt hν]
   simpa using (hasDerivAt_cdf_gaussianReal 0 one_ne_zero (s + 0)).comp_const_add s 0
 
-/-- **The flux through a half-space.** For `n ≥ 2` and a unit vector `ν`, the Gaussian-weighted
+/-- **The flux through a half-space.** For a unit vector `ν`, the Gaussian-weighted
 flux of `ν` through the reduced boundary of `{x | ⟪x, ν⟫ < s}` is `φ(s)`. -/
-theorem integral_reducedBoundary_setOf_inner_lt (hn : 2 ≤ finrank ℝ E) {ν : E} (hν : ‖ν‖ = 1)
-    (s : ℝ) :
+theorem integral_reducedBoundary_setOf_inner_lt {ν : E} (hν : ‖ν‖ = 1) (s : ℝ) :
     ∫ x in reducedBoundary volume ⊤ {x : E | ⟪x, ν⟫ < s},
         ⟪ν, outerNormal volume ⊤ {x : E | ⟪x, ν⟫ < s} x⟫ * Real.exp (-gaussianWeight E x)
           ∂μHE[finrank ℝ E - 1] = gaussianPDFReal 0 1 s := by
@@ -70,22 +67,22 @@ theorem integral_reducedBoundary_setOf_inner_lt (hn : 2 ≤ finrank ℝ E) {ν :
   have hP : gaussianPerimeter {x : E | ⟪x, ν⟫ < s} ≠ ∞ := by
     rw [gaussianPerimeter_setOf_inner_lt hν]
     exact ENNReal.ofReal_ne_top
-  exact (hasDerivAt_measureReal_stdGaussian_smul_vadd hn hs hP ν).unique
+  exact (hasDerivAt_measureReal_stdGaussian_smul_vadd hs hP ν).unique
     (hasDerivAt_measureReal_stdGaussian_smul_vadd_setOf_inner_lt hν s)
 
 /-- The flux of the outer normal direction through a half-space is positive; an inner normal
 would make it `−φ(s) < 0`. -/
-example (hn : 2 ≤ finrank ℝ E) {ν : E} (hν : ‖ν‖ = 1) (s : ℝ) :
+example {ν : E} (hν : ‖ν‖ = 1) (s : ℝ) :
     0 < ∫ x in reducedBoundary volume ⊤ {x : E | ⟪x, ν⟫ < s},
         ⟪ν, outerNormal volume ⊤ {x : E | ⟪x, ν⟫ < s} x⟫ * Real.exp (-gaussianWeight E x)
           ∂μHE[finrank ℝ E - 1] := by
-  rw [integral_reducedBoundary_setOf_inner_lt hn hν]
+  rw [integral_reducedBoundary_setOf_inner_lt hν]
   exact gaussianPDFReal_pos 0 1 s one_ne_zero
 
-/-- **The whole space.** For `n ≥ 2` and every `w`, `∫ ⟨x, w⟩ e^{−W(x)} dx = 0`: the
+/-- **The whole space.** For every `w`, `∫ ⟨x, w⟩ e^{−W(x)} dx = 0`: the
 Gauss–Green formula on `U = E` for the constant field `w`, whose Gaussian divergence is
 `−⟨x, w⟩`. -/
-theorem integral_inner_mul_exp_neg_gaussianWeight (hn : 2 ≤ finrank ℝ E) (w : E) :
+theorem integral_inner_mul_exp_neg_gaussianWeight (w : E) :
     ∫ x, ⟪x, w⟫ * Real.exp (-gaussianWeight E x) = 0 := by
   have hWX : Integrable fun x : E =>
       fderiv ℝ (gaussianWeight E) x w * Real.exp (-gaussianWeight E x) := by
@@ -94,7 +91,7 @@ theorem integral_inner_mul_exp_neg_gaussianWeight (hn : 2 ≤ finrank ℝ E) (w 
     rw [← gaussianPerimeter_def, gaussianPerimeter_univ]
     exact ENNReal.zero_ne_top
   have key := integral_weightedDivergence_eq_integral_reducedBoundary_of_bounded
-    (W := gaussianWeight E) (X := fun _ => w) contDiff_gaussianWeight hn
+    (W := gaussianWeight E) (X := fun _ => w) contDiff_gaussianWeight
     integrable_exp_neg_gaussianWeight nullMeasurableSet_univ hP contDiff_const (C := ‖w‖)
     (C' := 0) (fun _ => le_rfl) (fun x => by simp) hWX
   -- the whole space has empty reduced boundary, so the boundary integral vanishes

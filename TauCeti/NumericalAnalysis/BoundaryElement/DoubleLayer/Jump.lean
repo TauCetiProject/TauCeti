@@ -18,7 +18,7 @@ import TauCeti.Topology.MetricSpace.Bounded
 /-!
 # The jump relation of the double-layer potential
 
-Let `Ω ⊆ ℝ × E`, `dim E ≥ 1`, be a bounded `C²` domain with boundary `Γ`, surface measure `σ` and
+Let `Ω ⊆ ℝ × E` be a bounded `C²` domain with boundary `Γ`, surface measure `σ` and
 outer unit normal `ν`, and let `D φ z = ∫ k(z, y) φ y dσ(y)` be the double-layer potential
 (`TauCeti.doubleLayerPotential`) of a bounded measurable density `φ`. Its kernel is
 `k(z, y) = ⟪ν y, G(z - y)⟫`, where `G = TauCeti.divergenceKernel volume` is the radial field with
@@ -167,7 +167,7 @@ private theorem doubleLayerPotential_eq_sub_const_add (hΩ : Ω.IsC2Domain)
 `C²` domain and let `φ` be essentially bounded on its boundary. At a boundary point `x` at which `φ`
 is continuous along the boundary, the double-layer potential `D φ` for the outer unit normal has the
 limit `D φ x - φ x / 2` from the inside and `D φ x + φ x / 2` from the outside. -/
-theorem tendsto_doubleLayerPotential_of_memLp_top [Nontrivial E] (hΩ : Ω.IsC2Domain)
+theorem tendsto_doubleLayerPotential_of_memLp_top (hΩ : Ω.IsC2Domain)
     (hb : Bornology.IsBounded Ω) (hφ : MemLp φ ∞ (boundaryMeasure Ω)) (hx : x ∈ frontier Ω)
     (hφx : ContinuousWithinAt φ (frontier Ω) x) :
     Tendsto (doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ) (𝓝[Ω] x)
@@ -195,7 +195,7 @@ theorem tendsto_doubleLayerPotential_of_memLp_top [Nontrivial E] (hΩ : Ω.IsC2D
 `C²` domain and let `φ` be continuous on its boundary. At a boundary point `x`, the double-layer
 potential `D φ` for the outer unit normal has the limit `D φ x - φ x / 2` from the inside and
 `D φ x + φ x / 2` from the outside. -/
-theorem tendsto_doubleLayerPotential [Nontrivial E] (hΩ : Ω.IsC2Domain)
+theorem tendsto_doubleLayerPotential (hΩ : Ω.IsC2Domain)
     (hb : Bornology.IsBounded Ω) (hφ : ContinuousOn φ (frontier Ω)) (hx : x ∈ frontier Ω) :
     Tendsto (doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ) (𝓝[Ω] x)
         (𝓝 (doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ x - φ x / 2)) ∧
