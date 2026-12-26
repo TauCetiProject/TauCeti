@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Stirling
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Data.Nat.Choose.Multinomial
 import Mathlib.Analysis.MeanInequalities
+import TauCeti.Analysis.SpecialFunctions.Log.Factorial
 
 /-!
 # An upper bound for the multinomial coefficients
@@ -22,7 +23,6 @@ is the right one.
 
 * `Stirling.add_half_div_exp_one_pow_le_factorial_sq`: the lower bound
   `((m + 1/2) / e) ^ (2 m + 1) ≤ (m!) ^ 2`, valid for every `m`, including `m = 0`.
-* `Stirling.factorial_sq_le`: the upper bound `(n!) ^ 2 ≤ e ^ 2 n (n / e) ^ (2 n)` for `n ≠ 0`.
 * `Nat.multinomial_sq_le`: for `n = ∑ i ∈ s, m i ≠ 0` and `d = #s`,
   `multinomial s m ^ 2 ≤ e ^ 2 n (e d / n) ^ d (d ^ n) ^ 2`.
 * `Nat.sum_piAntidiag_multinomial_sq_le`: for `n ≠ 0`, the sum of the squares of all multinomial
@@ -77,22 +77,6 @@ theorem add_half_div_exp_one_pow_le_factorial_sq (m : ℕ) :
     _ ≤ (m ! : ℝ) ^ 2 := by
         gcongr
         exact le_factorial_stirling m
-
-/-- An upper bound for the squared factorial: `(n!) ^ 2 ≤ e ^ 2 n (n / e) ^ (2 n)` for `n ≠ 0`, with
-equality for `n = 1`. -/
-theorem factorial_sq_le {n : ℕ} (hn : n ≠ 0) :
-    (n ! : ℝ) ^ 2 ≤ exp 1 ^ 2 * n * (n / exp 1) ^ (2 * n) := by
-  -- The Stirling sequence decreases from its value `e / √2` at `1`.
-  obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  have h : stirlingSeq n ≤ exp 1 / √2 := by
-    rw [hk, ← stirlingSeq_one]
-    exact stirlingSeq'_antitone (Nat.zero_le k)
-  rw [stirlingSeq, div_le_div_iff₀ (by positivity) (by positivity),
-    sqrt_mul zero_le_two] at h
-  have h' : (n ! : ℝ) ≤ exp 1 * (√n * (n / exp 1) ^ n) :=
-    le_of_mul_le_mul_right (h.trans_eq (by ring)) (Real.sqrt_pos.2 zero_lt_two)
-  calc (n ! : ℝ) ^ 2 ≤ (exp 1 * (√n * (n / exp 1) ^ n)) ^ 2 := by gcongr
-    _ = _ := by rw [mul_pow, mul_pow, sq_sqrt n.cast_nonneg, ← pow_mul, mul_comm n 2]; ring
 
 end Stirling
 
@@ -167,7 +151,8 @@ theorem Nat.multinomial_sq_le {ι : Type*} {s : Finset ι} {m : ι → ℕ} (hm 
   have hprod : (n / (exp 1 * d) : ℝ) ^ (2 * n + d) ≤ (∏ i ∈ s, ((m i)! : ℝ)) ^ 2 :=
     div_exp_one_mul_card_pow_le_prod_factorial_sq hs
   have hfac : (n ! : ℝ) ^ 2 ≤ exp 1 ^ 2 * n * (n / exp 1) ^ (2 * n) :=
-    Stirling.factorial_sq_le hm
+    (pow_le_pow_left₀ (by positivity) (TauCeti.factorial_le_exp_one_mul_sqrt_mul_pow hm) 2).trans_eq
+      (by rw [mul_pow, mul_pow, sq_sqrt n.cast_nonneg, ← pow_mul, mul_comm n 2])
   have hspec : (∏ i ∈ s, ((m i)! : ℝ)) * Nat.multinomial s m = n ! := by
     exact_mod_cast Nat.multinomial_spec s m
   have hP : 0 < (n / (exp 1 * d) : ℝ) ^ (2 * n + d) := by positivity
