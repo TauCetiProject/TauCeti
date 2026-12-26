@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import Mathlib.AlgebraicGeometry.Properties
 public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
+import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
 # Cartesian charts of pushouts along open immersions
@@ -480,26 +481,6 @@ lemma isPullback_pushout_desc_comp_inr (h : IsPullback i₁ i₂ j₁ j₂)
     ext <;> simp
   simpa [hmap] using (isPullback_pushout_map_inr_of_isPullback i₁ i₂ k₁ k₂ f₁ f₂ f₁₂
     h₁.w.symm h₂.w.symm h₁.flip).paste_horiz (isPullback_pushout_desc_inr i₁ i₂ j₁ j₂ h)
-
-omit [IsOpenImmersion i₁] [IsOpenImmersion i₂] [IsOpenImmersion k₁] [IsOpenImmersion k₂] in
-/-- Let `W₁` and `W₂` be open subschemes covering `S`. A property local on the target holds for
-`g : X ⟶ S` if and only if it holds for its base changes `X₁ ⟶ W₁` and `X₂ ⟶ W₂`. -/
-lemma _root_.AlgebraicGeometry.IsZariskiLocalAtTarget.iff_of_isPullback_of_isPullback
-    {P : MorphismProperty Scheme.{u}} [IsZariskiLocalAtTarget P] {X : Scheme.{u}} {g : X ⟶ S}
-    {a₁ : X₁ ⟶ X} {a₂ : X₂ ⟶ X} (h₁ : IsPullback a₁ f₁ g j₁) (h₂ : IsPullback a₂ f₂ g j₂)
-    (hcover : j₁.opensRange ⊔ j₂.opensRange = ⊤) : P g ↔ P f₁ ∧ P f₂ := by
-  refine ⟨fun hg ↦ ⟨IsZariskiLocalAtTarget.of_isPullback h₁ hg,
-    IsZariskiLocalAtTarget.of_isPullback h₂ hg⟩, fun ⟨hf₁, hf₂⟩ ↦ ?_⟩
-  refine IsZariskiLocalAtTarget.of_iSup_eq_top (P := P)
-    (fun b ↦ cond b j₁.opensRange j₂.opensRange) (by rwa [iSup_bool_eq]) fun b ↦ ?_
-  -- Over each chart, `g` is the given morphism up to the isomorphism `isoPullback`.
-  cases b
-  · refine (P.arrow_mk_iso_iff (morphismRestrictOpensRange _ j₂)).mpr ?_
-    rw [← h₂.isoPullback_hom_snd] at hf₂
-    exact (P.cancel_left_of_respectsIso _ _).mp hf₂
-  · refine (P.arrow_mk_iso_iff (morphismRestrictOpensRange _ j₁)).mpr ?_
-    rw [← h₁.isoPullback_hom_snd] at hf₁
-    exact (P.cancel_left_of_respectsIso _ _).mp hf₁
 
 /-- Let `W₁ ← W₁₂ → W₂` be a cartesian square of open immersions covering `S`, and glue `X₁` over
 `W₁` and `X₂` over `W₂` along a common restriction `X₁₂` over `W₁₂`. A property local on the
