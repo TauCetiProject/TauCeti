@@ -78,7 +78,7 @@ theorem padicCompletionUnitsProdPow_primes_notMem_range (q : ℕ ↪ Nat.Primes)
       LinearMap.range (padicCompletionUnitsOfTensorProduct p ℚ) := by
   rintro ⟨z, hz⟩
   apply Set.infinite_range_of_injective q.injective
-  refine (finite_setOf_padicCompletionUnitsLiftInt_ofTensorProduct_ne_zero p ℚ
+  refine (finite_setOf_padicCompletionUnitsLiftInt_padicCompletionUnitsOfTensorProduct_ne_zero p ℚ
     Nat.Primes.padicValRatHom (fun u ↦ ?_) z).subset ?_
   · simpa using padicValRat.finite_setOf_ne_zero u.toMul
   rintro _ ⟨i, rfl⟩

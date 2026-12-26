@@ -76,17 +76,20 @@ theorem coeffMap_padicKummerOfTensorProduct_tmul (hp : IsUnit (p : K))
   apply coeffMap_padicKummerCohomologyEquiv_symm_of_eq p K hp
   rw [padicCompletionUnitsOfTensorProduct_tmul_apply, QuotientGroup.mk'_apply]
 
+/-- The Kummer tensor map is surjective exactly when the tensor map to the
+multiplicative completion is surjective. -/
+theorem padicKummerOfTensorProduct_surjective_iff (hp : IsUnit (p : K)) :
+    Function.Surjective (padicKummerOfTensorProduct p K hp) ↔
+      Function.Surjective (padicCompletionUnitsOfTensorProduct p K) :=
+  Equiv.comp_surjective (padicCompletionUnitsOfTensorProduct p K)
+    (padicKummerCohomologyEquiv p K hp).symm.toEquiv
+
 /-- Over `ℚ`, the algebraic tensor product of the multiplicative group with `ℤ_[p]`
 does not surject onto continuous `H¹(G_ℚ, ℤ_p(1))`. -/
 theorem padicKummerOfTensorProduct_not_surjective_rat :
     ¬ Function.Surjective (padicKummerOfTensorProduct p ℚ
       (isUnit_iff_ne_zero.mpr (NeZero.ne _))) := by
-  intro h
-  apply padicCompletionUnitsOfTensorProduct_not_surjective_rat p
-  intro x
-  have hp : IsUnit (p : ℚ) := isUnit_iff_ne_zero.mpr (NeZero.ne _)
-  obtain ⟨z, hz⟩ := h ((padicKummerCohomologyEquiv p ℚ hp).symm x)
-  exact ⟨z, by rw [← padicKummerCohomologyEquiv_padicKummerOfTensorProduct p ℚ hp, hz,
-    LinearEquiv.apply_symm_apply]⟩
+  rw [padicKummerOfTensorProduct_surjective_iff]
+  exact padicCompletionUnitsOfTensorProduct_not_surjective_rat p
 
 end TauCeti

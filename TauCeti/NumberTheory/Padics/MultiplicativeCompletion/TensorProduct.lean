@@ -67,7 +67,7 @@ theorem padicCompletionUnitsOfTensorProduct_tmul_apply
 
 /-- A family of integer-valued homomorphisms with finite support on each unit still has
 finite support on the image of each algebraic tensor in the completion. -/
-theorem finite_setOf_padicCompletionUnitsLiftInt_ofTensorProduct_ne_zero
+theorem finite_setOf_padicCompletionUnitsLiftInt_padicCompletionUnitsOfTensorProduct_ne_zero
     {ι : Type*} (v : ι → Additive Lˣ →+ ℤ) (hv : ∀ u, {i | v i u ≠ 0}.Finite)
     (z : ℤ_[p] ⊗[ℤ] Additive Lˣ) :
     {i | padicCompletionUnitsLiftInt p (v i)
