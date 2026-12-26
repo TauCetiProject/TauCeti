@@ -45,9 +45,9 @@ one.
   in the local spaces of an arbitrary open set.
 * `TauCeti.TendstoWkp.critical_of_le`, `TauCeti.MemWkp.critical_of_le`: the embeddings
   `W^{n, d/(n+a)} ⊆ W^{m, d/(m+a)}` on a bounded Lipschitz domain, for `m ≤ n`, `1 ≤ m + a` and
-  `n + a ≤ d`, for bounded functions if `a = 0`. `TauCeti.TendstoWkpLoc.critical_of_le` is the
-  continuity of the embedding in the local spaces of an arbitrary open set, and
-  `TauCeti.memWkp_critical_of_le_of_forall` is the embedding itself.
+  `n + a ≤ d`. For `a = 0` the functions need not be bounded.
+  `TauCeti.TendstoWkpLoc.critical_of_le` is the continuity of the embedding in the local spaces of
+  an arbitrary open set, and `TauCeti.memWkp_critical_of_le_of_forall` is the embedding itself.
 
 ## References
 
@@ -283,6 +283,21 @@ private theorem boundedTendstoLp_of_hasWeakLineDerivOn_basis [μ.IsAddHaarMeasur
   exact hC (hi.sub hf.memLp_lim) (fun j => (hDi j).sub (hD j).memLp_lim)
     fun j => (hfDi j).sub (hfD₀ j)
 
+omit [FiniteDimensional ℝ E] in
+/-- The directional weak derivatives of a family that converges in `W^{n+1,p}` converge in
+`W^{n,p}`. -/
+private theorem exists_hasWeakLineDerivOn_tendstoWkp {p : ℝ≥0∞} {f : ι → E → F} {f₀ : E → F}
+    (hf : ∀ᶠ i in l, MemWkp (n + 1) p Ω (f i) μ) (hf₀ : MemWkp (n + 1) p Ω f₀ μ)
+    (h : TendstoWkp (n + 1) p Ω f f₀ l μ) (e : E) :
+    ∃ (D : ι → E → F) (D₀ : E → F),
+      (∀ᶠ i in l, HasWeakLineDerivOn μ Ω (f i) (D i) e) ∧ HasWeakLineDerivOn μ Ω f₀ D₀ e ∧
+        (∀ᶠ i in l, MemWkp n p Ω (D i) μ) ∧ MemWkp n p Ω D₀ μ ∧ TendstoWkp n p Ω D D₀ l μ := by
+  obtain ⟨D, hD⟩ := skolem.1 <|
+    hf.mono fun _ hi => (memWkp_succ_iff_forall_hasWeakLineDerivOn.1 hi).2 e
+  obtain ⟨D₀, hD₀, hD₀n⟩ := (memWkp_succ_iff_forall_hasWeakLineDerivOn.1 hf₀).2 e
+  have hDw := hD.mono fun _ hi => hi.1
+  exact ⟨D, D₀, hDw, hD₀, hD.mono fun _ hi => hi.2, hD₀n, h.of_hasWeakLineDerivOn hDw hD₀⟩
+
 /-- The iterated Sobolev embedding: convergence in `W^{n, d/(n+a)}` on a bounded Lipschitz domain is
 convergence in the scale. For `a = 0` bounded convergence of the functions is an assumption. -/
 private theorem tendstoScale_of_tendstoWkp [μ.IsAddHaarMeasure] [FiniteDimensional ℝ F]
@@ -311,11 +326,8 @@ private theorem tendstoScale_of_tendstoWkp [μ.IsAddHaarMeasure] [FiniteDimensio
     have hD (e : E) : ∃ (D : ι → E → F) (D₀ : E → F),
         (∀ᶠ i in l, HasWeakLineDerivOn μ Ω (f i) (D i) e) ∧ HasWeakLineDerivOn μ Ω f₀ D₀ e ∧
           TendstoScale Ω l μ n (a + 1) D D₀ := by
-      obtain ⟨D, hD⟩ := skolem.1 <|
-        hf.mono fun _ hi => (memWkp_succ_iff_forall_hasWeakLineDerivOn.1 hi).2 e
-      obtain ⟨D₀, hD₀, hD₀n⟩ := (memWkp_succ_iff_forall_hasWeakLineDerivOn.1 hf₀).2 e
-      exact ⟨D, D₀, hD.mono fun _ hi => hi.1, hD₀, ih (by omega) (by simp)
-        (hD.mono fun _ hi => hi.2) hD₀n (h.of_hasWeakLineDerivOn (hD.mono fun _ hi => hi.1) hD₀)⟩
+      obtain ⟨D, D₀, hD, hD₀, hDn, hD₀n, hDt⟩ := exists_hasWeakLineDerivOn_tendstoWkp hf hf₀ h e
+      exact ⟨D, D₀, hD, hD₀, ih (by omega) (by simp) hDn hD₀n hDt⟩
     refine ⟨?_, hD⟩
     rcases Nat.eq_zero_or_pos a with rfl | ha
     · rw [htop]
@@ -396,36 +408,74 @@ theorem MemWkp.bilin_of_critical (B : F →L[ℝ] G →L[ℝ] H)
     (.of_forall fun _ => hf) hf (.of_forall fun _ => hg) hg
     (tendstoWkp_const f) (tendstoWkp_const g)).1
 
-/-- **The critical Sobolev embeddings.** On a bounded Lipschitz domain in dimension `d`, convergence
-in `W^{n, d/(n+a)}` implies convergence in `W^{m, d/(m+a)}` for `m ≤ n` with `1 ≤ m + a` and
-`n + a ≤ d`. For `a = 0` the family is assumed to converge boundedly in `L^∞`. -/
-theorem TendstoWkp.critical_of_le (hΩ : (Ω : Set E).IsLipschitzDomain E')
+end Product
+
+/-! ### The critical embeddings on bounded Lipschitz domains -/
+
+section Embedding
+
+variable [μ.IsAddHaarMeasure] [FiniteDimensional ℝ F]
+
+/-- The critical embeddings and their continuity. For `a ≥ 1` they are read off the scale. For
+`a = 0` the functions need not be bounded, but they and their first derivatives lie in spaces with
+`a = 1`. -/
+private theorem critical_of_le (hΩ : (Ω : Set E).IsLipschitzDomain E')
     (hb : IsBounded (Ω : Set E)) (hmn : m ≤ n) (hm : 1 ≤ m + a) (hna : n + a ≤ finrank ℝ E)
-    {f : ι → E → F} {f₀ : E → F} (hf0 : a = 0 → BoundedTendstoLp ∞ f f₀ l (μ.restrict Ω))
+    {f : ι → E → F} {f₀ : E → F}
     (hf : ∀ᶠ i in l, MemWkp n (finrank ℝ E / (n + a : ℕ)) Ω (f i) μ)
     (hf₀ : MemWkp n (finrank ℝ E / (n + a : ℕ)) Ω f₀ μ)
     (h : TendstoWkp n (finrank ℝ E / (n + a : ℕ)) Ω f f₀ l μ) :
-    TendstoWkp m (finrank ℝ E / (m + a : ℕ)) Ω f f₀ l μ := by
+    MemWkp m (finrank ℝ E / (m + a : ℕ)) Ω f₀ μ ∧
+      TendstoWkp m (finrank ℝ E / (m + a : ℕ)) Ω f f₀ l μ := by
   have : CompleteSpace F := FiniteDimensional.completeSpace ℝ F
   have : IsFiniteMeasure (μ.restrict (Ω : Set E)) := isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
-  exact (((tendstoScale_of_tendstoWkp hΩ hb hna (by omega) hf0 hf hf₀ h).of_le hmn).tendstoWkp hm
-    (by omega)).2
+  have hd : finrank ℝ E ≠ 0 := by omega
+  rcases Nat.eq_zero_or_pos a with rfl | ha
+  · obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.one_le_iff_ne_zero.1 hm)
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
+    have hfm := (tendstoScale_of_tendstoWkp (a := 1) hΩ hb hna hd (by simp)
+      (hf.mono fun _ hi => hi.of_le n.le_succ) (hf₀.of_le n.le_succ)
+      (h.of_le n.le_succ)).boundedTendstoLp.mono_exponent
+        (ENNReal.div_le_div_left (Nat.cast_le.2 hm) _)
+    have H (e : E) : ∃ (D : ι → E → F) (D₀ : E → F),
+        (∀ᶠ i in l, HasWeakLineDerivOn μ Ω (f i) (D i) e) ∧ HasWeakLineDerivOn μ Ω f₀ D₀ e ∧
+          MemWkp m (finrank ℝ E / (m + 1 : ℕ)) Ω D₀ μ ∧
+          TendstoWkp m (finrank ℝ E / (m + 1 : ℕ)) Ω D D₀ l μ := by
+      obtain ⟨D, D₀, hD, hD₀, hDn, hD₀n, hDt⟩ := exists_hasWeakLineDerivOn_tendstoWkp hf hf₀ h e
+      exact ⟨D, D₀, hD, hD₀, ((tendstoScale_of_tendstoWkp (a := 1) hΩ hb hna hd (by simp) hDn hD₀n
+        hDt).of_le (Nat.le_of_succ_le_succ hmn)).tendstoWkp (by omega) (by omega)⟩
+    refine ⟨memWkp_succ_iff_forall_hasWeakLineDerivOn.2 ⟨hfm.memLp_lim, fun e => ?_⟩,
+      tendstoWkp_succ (hfm.tendsto _ ((ENNReal.one_le_natCast_div_natCast_iff hd).2 (by omega))
+        le_rfl (ENNReal.natCast_div_natCast_ne_top (by omega))) fun e => ?_⟩ <;>
+      obtain ⟨D, D₀, hD, hD₀, hD₀m, hDt⟩ := H e
+    · exact ⟨D₀, hD₀, hD₀m⟩
+    · exact ⟨D, D₀, hD, hD₀, hDt⟩
+  · exact ((tendstoScale_of_tendstoWkp hΩ hb hna hd (fun h => absurd h ha.ne') hf hf₀ h).of_le
+      hmn).tendstoWkp hm (by omega)
+
+/-- **The critical Sobolev embeddings are continuous.** On a bounded Lipschitz domain in dimension
+`d`, convergence in `W^{n, d/(n+a)}` implies convergence in `W^{m, d/(m+a)}` for `m ≤ n` with
+`1 ≤ m + a` and `n + a ≤ d`. -/
+theorem TendstoWkp.critical_of_le (hΩ : (Ω : Set E).IsLipschitzDomain E')
+    (hb : IsBounded (Ω : Set E)) (hmn : m ≤ n) (hm : 1 ≤ m + a) (hna : n + a ≤ finrank ℝ E)
+    {f : ι → E → F} {f₀ : E → F}
+    (hf : ∀ᶠ i in l, MemWkp n (finrank ℝ E / (n + a : ℕ)) Ω (f i) μ)
+    (hf₀ : MemWkp n (finrank ℝ E / (n + a : ℕ)) Ω f₀ μ)
+    (h : TendstoWkp n (finrank ℝ E / (n + a : ℕ)) Ω f f₀ l μ) :
+    TendstoWkp m (finrank ℝ E / (m + a : ℕ)) Ω f f₀ l μ :=
+  (TauCeti.critical_of_le hΩ hb hmn hm hna hf hf₀ h).2
 
 /-- **The critical Sobolev embeddings.** On a bounded Lipschitz domain in dimension `d`,
 `W^{n, d/(n+a)} ⊆ W^{m, d/(m+a)}` for `m ≤ n` with `1 ≤ m + a` and `n + a ≤ d`. For `a = 0` this is
-asserted for bounded functions. -/
+`W^{n, d/n} ⊆ W^{m, d/m}`, whose elements need not be bounded. -/
 theorem MemWkp.critical_of_le (hΩ : (Ω : Set E).IsLipschitzDomain E')
     (hb : IsBounded (Ω : Set E)) (hmn : m ≤ n) (hm : 1 ≤ m + a) (hna : n + a ≤ finrank ℝ E)
-    {f : E → F} (hf0 : a = 0 → MemLp f ∞ (μ.restrict Ω))
-    (hf : MemWkp n (finrank ℝ E / (n + a : ℕ)) Ω f μ) :
-    MemWkp m (finrank ℝ E / (m + a : ℕ)) Ω f μ := by
-  have : CompleteSpace F := FiniteDimensional.completeSpace ℝ F
-  have : IsFiniteMeasure (μ.restrict (Ω : Set E)) := isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
-  exact (((tendstoScale_of_tendstoWkp (ι := Unit) (l := ⊤) hΩ hb hna (by omega)
-    (fun h => boundedTendstoLp_const (hf0 h)) (.of_forall fun _ => hf) hf
-      (tendstoWkp_const f)).of_le hmn).tendstoWkp hm (by omega)).1
+    {f : E → F} (hf : MemWkp n (finrank ℝ E / (n + a : ℕ)) Ω f μ) :
+    MemWkp m (finrank ℝ E / (m + a : ℕ)) Ω f μ :=
+  (TauCeti.critical_of_le (ι := Unit) (l := ⊤) hΩ hb hmn hm hna (.of_forall fun _ => hf) hf
+    (tendstoWkp_const f)).1
 
-end Product
+end Embedding
 
 /-! ### Products in the local spaces -/
 
@@ -498,12 +548,9 @@ theorem TendstoWkpLoc.bilin_of_critical (B : F →L[ℝ] G →L[ℝ] H)
 
 /-- **The critical Sobolev embeddings, locally.** Let `Ω` be an open set in dimension `d`, and let
 `m ≤ n` with `1 ≤ m + a` and `n + a ≤ d`. If `f` lies in `W^{n, d/(n+a)}` on every open `W` with
-compact closure in `Ω`, then it lies in `W^{m, d/(m+a)}` on every such `W`. For `a = 0` this is
-asserted for locally bounded functions. -/
+compact closure in `Ω`, then it lies in `W^{m, d/(m+a)}` on every such `W`. -/
 theorem memWkp_critical_of_le_of_forall (hmn : m ≤ n) (hm : 1 ≤ m + a)
     (hna : n + a ≤ finrank ℝ E) {f : E → F}
-    (hf0 : a = 0 → ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
-      MemLp f ∞ (μ.restrict W))
     (hf : ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
       MemWkp n (finrank ℝ E / (n + a : ℕ)) W f μ)
     {W : Opens E} (hW : IsCompact (closure (W : Set E))) (hWΩ : closure (W : Set E) ⊆ Ω) :
@@ -514,16 +561,13 @@ theorem memWkp_critical_of_le_of_forall (hmn : m ≤ n) (hm : 1 ≤ m + a)
   refine memWkp_of_forall_mem_closure hW fun x hx => ?_
   obtain ⟨V, hxV, hVL, hVb, hV, hVΩ⟩ :=
     exists_isLipschitzDomain_isCompact_closure_subset hν (hWΩ hx)
-  exact ⟨V, hxV, MemWkp.critical_of_le hVL hVb hmn hm hna (fun h => hf0 h V hV hVΩ) (hf V hV hVΩ)⟩
+  exact ⟨V, hxV, MemWkp.critical_of_le hVL hVb hmn hm hna (hf V hV hVΩ)⟩
 
 /-- **Continuity of the critical Sobolev embeddings, locally.** On an open set in dimension `d`,
 convergence in `W^{n, d/(n+a)}_loc` implies convergence in `W^{m, d/(m+a)}_loc` for `m ≤ n` with
-`1 ≤ m + a` and `n + a ≤ d`. For `a = 0` the family is assumed to converge boundedly in `L^∞` on
-every open `W` with compact closure in `Ω`. -/
+`1 ≤ m + a` and `n + a ≤ d`. -/
 theorem TendstoWkpLoc.critical_of_le (hmn : m ≤ n) (hm : 1 ≤ m + a) (hna : n + a ≤ finrank ℝ E)
     {f : ι → E → F} {f₀ : E → F}
-    (hf0 : a = 0 → ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
-      BoundedTendstoLp ∞ f f₀ l (μ.restrict W))
     (hf : ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
       ∀ᶠ i in l, MemWkp n (finrank ℝ E / (n + a : ℕ)) W (f i) μ)
     (hf₀ : ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
@@ -536,8 +580,8 @@ theorem TendstoWkpLoc.critical_of_le (hmn : m ≤ n) (hm : 1 ≤ m + a) (hna : n
   refine tendstoWkpLoc_of_forall_mem
     ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 (by omega)) fun x hx => ?_
   obtain ⟨V, hxV, hVL, hVb, hV, hVΩ⟩ := exists_isLipschitzDomain_isCompact_closure_subset hν hx
-  exact ⟨V, hxV, TendstoWkp.critical_of_le hVL hVb hmn hm hna (fun h => hf0 h V hV hVΩ)
-    (hf V hV hVΩ) (hf₀ V hV hVΩ) (h.tendstoWkp hV hVΩ)⟩
+  exact ⟨V, hxV, TendstoWkp.critical_of_le hVL hVb hmn hm hna (hf V hV hVΩ) (hf₀ V hV hVΩ)
+    (h.tendstoWkp hV hVΩ)⟩
 
 end Local
 

@@ -33,10 +33,11 @@ sets. Continuity is expressed for families along an arbitrary filter (`TauCeti.T
 `TauCeti.TendstoWkpLoc`).
 
 The matrix-valued maps `O` are bounded, since their values are unitary, and a family that converges
-in `Lᵖ` therefore converges boundedly in `L^∞` (`ClosedSubgroup.MemWkp.boundedTendstoLp_top`). All
-statements follow from this and from the products of Sobolev functions at critical exponents
-(`TauCeti.TendstoWkp.bilin_of_critical`). The Maurer–Cartan forms and the adjoint action are in
-`TauCeti.Analysis.PDE.YangMills.SobolevGauge.MaurerCartan`.
+in `Lᵖ` therefore converges boundedly in `L^∞` (`ClosedSubgroup.MemWkp.boundedTendstoLp_top`). The
+statements on products follow from this and from the products of Sobolev functions at critical
+exponents (`TauCeti.TendstoWkp.bilin_of_critical`), and the inclusions are the critical embeddings
+(`TauCeti.TendstoWkp.critical_of_le`), which need no boundedness. The Maurer–Cartan forms and the
+adjoint action are in `TauCeti.Analysis.PDE.YangMills.SobolevGauge.MaurerCartan`.
 
 ## Main results
 
@@ -142,7 +143,7 @@ theorem MemWkp.critical_of_le (hΩ : (Ω : Set E).IsLipschitzDomain E')
     (hO : G.MemWkp k (finrank ℝ E / k) Ω O₀ μ) : G.MemWkp j (finrank ℝ E / j) Ω O₀ μ :=
   memWkp_iff.2 ⟨by
     simpa only [Nat.add_zero] using TauCeti.MemWkp.critical_of_le (a := 0) hΩ hb hjk hj hkd
-      (fun _ => hO.memLp_top) (by simpa only [Nat.add_zero] using hO.memWkp), hO.ae_mem⟩
+      (by simpa only [Nat.add_zero] using hO.memWkp), hO.ae_mem⟩
 
 /-- **The critical embedding `G^{k,d/k}_loc ⊆ G^{j,d/j}_loc`**, `1 ≤ j ≤ k ≤ d`, in dimension
 `d`. -/
@@ -150,7 +151,6 @@ theorem MemWkpLoc.critical_of_le (hj : 1 ≤ j) (hjk : j ≤ k) (hkd : k ≤ fin
     (hO : G.MemWkpLoc k (finrank ℝ E / k) Ω O₀ μ) : G.MemWkpLoc j (finrank ℝ E / j) Ω O₀ μ := by
   refine memWkpLoc_iff.2 ⟨fun _ hW hWΩ => ?_, hO.ae_mem⟩
   simpa only [Nat.add_zero] using TauCeti.memWkp_critical_of_le_of_forall (a := 0) hjk hj hkd
-    (fun _ _ hV hVΩ => (hO.memWkp_of_isCompact_closure hV hVΩ).memLp_top)
     (by simpa only [Nat.add_zero] using fun W hW hWΩ => hO.memWkp (W := W) hW hWΩ) hW hWΩ
 
 /-- **The critical embedding `G^{k,d/k}_loc ⊆ G^{1,d}_loc`**, `1 ≤ k ≤ d`, in dimension `d`. This is
@@ -169,8 +169,6 @@ theorem MemWkp.tendstoWkp_critical_of_le (hΩ : (Ω : Set E).IsLipschitzDomain E
     TauCeti.TendstoWkp j (finrank ℝ E / j) Ω O O₀ l μ := by
   simpa only [Nat.add_zero] using
     TauCeti.TendstoWkp.critical_of_le (a := 0) hΩ hb hjk hj hkd
-      (fun _ => boundedTendstoLp_top hO hO₀
-        ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd) hb.measure_lt_top.ne h)
       (by simpa only [Nat.add_zero] using hO.mono fun _ hi => hi.memWkp)
       (by simpa only [Nat.add_zero] using hO₀.memWkp) (by simpa only [Nat.add_zero] using h)
 
@@ -183,8 +181,6 @@ theorem MemWkpLoc.tendstoWkpLoc_critical_of_le (hj : 1 ≤ j) (hjk : j ≤ k) (h
     TauCeti.TendstoWkpLoc j (finrank ℝ E / j) Ω O O₀ l μ := by
   simpa only [Nat.add_zero] using
     TauCeti.TendstoWkpLoc.critical_of_le (a := 0) hjk hj hkd
-      (fun _ _ hW hWΩ => boundedTendstoLp_top hO hO₀
-        ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd) h hW hWΩ)
       (by simpa only [Nat.add_zero] using fun W hW hWΩ =>
         hO.mono fun _ hi => hi.memWkp (W := W) hW hWΩ)
       (by simpa only [Nat.add_zero] using fun W hW hWΩ => hO₀.memWkp (W := W) hW hWΩ)
