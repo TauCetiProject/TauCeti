@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Scaling
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
 public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Norm.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Operator
+public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 public import TauCeti.Geometry.RicciFlow.Equation
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 import TauCeti.Geometry.Manifold.Riemannian.Curvature.Operator.Rescale
@@ -142,6 +143,19 @@ theorem einsteinFlow_zero : g₀.einsteinFlow c 0 = g₀ := by
 theorem einsteinFlow_zero_left : g₀.einsteinFlow 0 τ = g₀ := by
   ext y v w
   simp
+
+/-- Pulling back an Einstein metric family along a smooth immersion commutes with its scaling,
+including off the positive-scale interval. -/
+@[simp] theorem pullback_einsteinFlow {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [FiniteDimensional ℝ F]
+    {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace K N] [IsManifold J 1 N]
+    {f : N → M} (hf : ContMDiff J I ((∞ : ℕ∞ω) + 1) f)
+    (hinj : ∀ x, Function.Injective (mfderiv J I f x)) :
+    (g₀.einsteinFlow c τ).pullback f hf hinj = (g₀.pullback f hf hinj).einsteinFlow c τ := by
+  by_cases h : 2 * c * τ < 1
+  · simp only [einsteinFlow_of_lt h, pullback_rescale, Function.comp_def]
+  · rw [einsteinFlow_of_le (not_lt.mp h), einsteinFlow_of_le (not_lt.mp h)]
 
 end Bundle.ContMDiffRiemannianMetric
 

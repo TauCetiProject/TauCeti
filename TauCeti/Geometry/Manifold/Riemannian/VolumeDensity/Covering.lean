@@ -10,6 +10,8 @@ public import TauCeti.MeasureTheory.Function.Lp.QuotientCovering
 public import TauCeti.RepresentationTheory.Continuous.LpKoopman
 public import TauCeti.Topology.Covering.Quotient
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
+public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Covering
+import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
 # Riemannian volume under finite quotient coverings
@@ -79,6 +81,37 @@ open Bundle Function MeasureTheory Set TauCeti
 open scoped ENNReal InnerProductSpace Manifold Pointwise
 
 noncomputable section
+
+private theorem lintegral_map_of_open_cover {α β : Type*} [TopologicalSpace α] [LindelofSpace α]
+    [TopologicalSpace β] [MeasurableSpace α] [BorelSpace α] [MeasurableSpace β] [BorelSpace β]
+    {q : α → β} (hc : Continuous q) (ho : IsOpenMap q)
+    (hl : ∀ x, ∃ U, IsOpen U ∧ x ∈ U ∧ InjOn q U)
+    (μ : Measure α) (f : β → ℝ≥0∞) :
+    ∫⁻ y, f y ∂μ.map q = ∫⁻ x, f (q x) ∂μ := by
+  choose U hU hmem hinj using hl
+  obtain ⟨T, hT, hcover⟩ := LindelofSpace.elim_nhds_subcover U
+    fun x ↦ (hU x).mem_nhds (hmem x)
+  have hnonempty : ∃ A : Set α, IsOpen A ∧ InjOn q A := ⟨∅, isOpen_empty, injOn_empty q⟩
+  obtain ⟨V, hV, hv⟩ := (exists_seq_cover_iff_countable hnonempty).2
+    ⟨U '' T, hT.image U, forall_mem_image.2 fun x _ ↦ ⟨hU x, hinj x⟩, by
+      rw [sUnion_image, hcover]⟩
+  let W := disjointed V
+  have hw (n : ℕ) : MeasurableSet (W n) :=
+    MeasurableSet.disjointed (fun i ↦ (hV i).1.measurableSet) n
+  have hsum : Measure.sum (fun n ↦ μ.restrict (W n)) = μ := by
+    rw [← Measure.restrict_iUnion (disjoint_disjointed V) hw, iUnion_disjointed, hv,
+      Measure.restrict_univ]
+  have hlocal (n : ℕ) : MeasurableEmbedding ((W n).domRestrict q) := by
+    have he : Topology.IsOpenEmbedding ((V n).domRestrict q) :=
+      .of_continuous_injective_isOpenMap (hc.comp continuous_subtypeVal)
+        (fun a b e ↦ Subtype.ext ((hV n).2 a.property b.property e))
+        (ho.comp (hV n).1.isOpenMap_subtypeVal)
+    exact he.measurableEmbedding.comp ((hw n).measurableEmbedding_inclusion (disjointed_subset V n))
+  conv_lhs => rw [← hsum, Measure.map_sum hc.measurable.aemeasurable, lintegral_sum_measure]
+  conv_rhs => rw [← hsum, lintegral_sum_measure]
+  congr 1
+  funext n
+  exact lintegral_map_of_measurableEmbedding_domRestrict (ae_restrict_mem (hw n)) (hlocal n) f
 
 namespace IsQuotientCoveringMap
 
@@ -186,16 +219,19 @@ variable {I' : ModelWithCorners ℝ E H'} [IsManifold I' 1 N]
   [RiemannianBundle (fun y : N ↦ TangentSpace I' y)]
   [IsContinuousRiemannianBundle E (fun y : N ↦ TangentSpace I' y)]
 
-/-- Pulling a nonnegative function back along a finite quotient covering map which is a local
-isometry multiplies its integral by `|G|`. -/
+/-- Pulling any nonnegative function back along a finite quotient covering map which is a local
+isometry multiplies its integral by `|G|`. The function need not be measurable. -/
 theorem lintegral_comp_riemannianVolume (hq : IsQuotientCoveringMap q G)
     (hinner : ∀ x (v w : TangentSpace I x),
       ⟪mfderiv I I' q x v, mfderiv I I' q x w⟫_ℝ = ⟪v, w⟫_ℝ)
-    {f : N → ℝ≥0∞} (hf : AEMeasurable f (riemannianVolume I' N)) :
+    (f : N → ℝ≥0∞) :
     ∫⁻ x, f (q x) ∂riemannianVolume I M = Nat.card G * ∫⁻ y, f y ∂riemannianVolume I' N := by
-  have h := hq.map_riemannianVolume hinner rfl
-  rw [← lintegral_map' (by rw [h]; exact hf.smul_measure _) hq.continuous.aemeasurable, h,
-    lintegral_smul_measure, smul_eq_mul]
+  have hlocal (x : M) : ∃ U, IsOpen U ∧ x ∈ U ∧ InjOn q U := by
+    obtain ⟨U, hU, hdisj⟩ := hq.disjoint x
+    exact ⟨interior U, isOpen_interior, mem_of_mem_nhds (interior_mem_nhds.2 hU),
+      (hq.injOn_of_disjoint hdisj).mono interior_subset⟩
+  rw [← lintegral_map_of_open_cover hq.continuous hq.isOpenQuotientMap.isOpenMap hlocal,
+    hq.map_riemannianVolume hinner rfl, lintegral_smul_measure, smul_eq_mul]
 
 /-- Pulling a function back along a finite quotient covering map which is a local isometry
 multiplies its Bochner integral by `|G|`. -/
@@ -385,6 +421,35 @@ theorem compLp_normalizedPullbackLp {𝕜' : Type*} [NormedField 𝕜'] [NormedA
 end Lp
 
 end IsQuotientCoveringMap
+
+section PullbackVolume
+
+open scoped ContDiff
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H K : Type*} [TopologicalSpace H] [TopologicalSpace K]
+  {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ E K}
+  {M N : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [LindelofSpace M]
+  [TopologicalSpace N] [ChartedSpace K N] [IsManifold J ∞ N] [LindelofSpace N]
+  {G : Type*} [Group G] [Finite G] [MulAction G M] {q : M → N}
+
+/-- The pullback metric on a finite quotient covering has total volume equal to the degree times
+the total volume of the base metric. The volumes are taken on the metric copies. -/
+theorem IsQuotientCoveringMap.riemannianVolume_univ_withMetric_pullback
+    (hq : IsQuotientCoveringMap q G) (hf : IsLocalDiffeomorph I J ((∞ : ℕ∞ω) + 1) q)
+    (g : ContMDiffRiemannianMetric J ∞ E (fun y : N ↦ TangentSpace J y)) :
+    let g' := g.pullback q hf.contMDiff (fun x ↦ (hf.isInvertible_mfderiv (by simp) x).injective)
+    riemannianVolume I (WithMetric g') univ =
+      Nat.card G * riemannianVolume J (WithMetric g) univ := by
+  let g' := g.pullback q hf.contMDiff (fun x ↦ (hf.isInvertible_mfderiv (by simp) x).injective)
+  let q' : WithMetric g' → WithMetric g := fun x ↦ WithMetric.toWithMetric g (q x.ofWithMetric)
+  let _ := (WithMetric.homeomorph g').toEquiv.mulAction G
+  have hq' : IsQuotientCoveringMap q' G := hq.withMetric
+  simpa only [preimage_univ] using hq'.riemannianVolume_preimage
+    (WithMetric.inner_mfderiv_toWithMetric_comp_ofWithMetric_pullback g hf.contMDiff _)
+    rfl (B := univ) MeasurableSet.univ
+
+end PullbackVolume
 
 namespace IsQuotientCoveringMap
 
