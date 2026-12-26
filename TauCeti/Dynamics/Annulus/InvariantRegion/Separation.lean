@@ -13,17 +13,19 @@ import TauCeti.Topology.Order.OrderEmbedding
 # A logarithm criterion for separating verticals
 
 Let `U` be an open connected region of the strip `ℝ × Y` containing the bottom line, where `Y` is an
-interval of `ℝ` with a least element. If no whole vertical lies in `U`, and if for every point `p`
-outside `U` the function `z ↦ z - p` has a continuous logarithm on `U`, for instance because `U` is
-simply connected, then each column of the vertical part of `U` separates its two sides:
+interval of `ℝ` with a least element. If for every point `p` outside `U` the function `z ↦ z - p`
+has a continuous logarithm on `U`, for instance because `U` is simply connected, then each column of
+the vertical part of `U` separates its two sides:
 `TauCeti.hasSeparatingVerticals_of_hasContinuousLogOn`.
 
-The proof compares the logarithm with the two principal branches of the argument of `z - p`, where
-`p` is the lowest point outside `U` on the vertical at `x`. The branch cut along the vertical below
-`p` is continuous on every set that does not meet the column at `x`, and the branch cut along the
-vertical above `p` is continuous on the bottom line. A preconnected set joining the two sides would
-make the two branches differ by the same constant on both sides of `x`, but these constants differ
-by `2π` (`TauCeti.mk_bot_notMem_of_hasContinuousLogOn`).
+If the whole vertical at `x` lies in `U`, then it is the column at `x`, and no preconnected set that
+avoids it joins its two sides. Otherwise the proof compares the logarithm with the two principal
+branches of the argument of `z - p`, where `p` is the lowest point outside `U` on the vertical at
+`x`. The branch cut along the vertical below `p` is continuous on every set that does not meet the
+column at `x`, and the branch cut along the vertical above `p` is continuous on the bottom line. A
+preconnected set joining the two sides would make the two branches differ by the same constant on
+both sides of `x`, but these constants differ by `2π`
+(`TauCeti.mk_bot_notMem_of_hasContinuousLogOn`).
 
 ## Main definitions
 
@@ -114,11 +116,10 @@ theorem mk_bot_notMem_of_hasContinuousLogOn (hj : (range j).OrdConnected)
   linarith [Real.pi_pos]
 
 /-- **A criterion for separating verticals.** Let `U` be an open preconnected region of the strip
-containing the bottom line, such that no whole vertical lies in `U`. If for every `p ∉ U` the
-function `z ↦ z - p` has a continuous logarithm on `U`, then the columns of the vertical part of `U`
-separate their two sides. -/
+containing the bottom line. If for every `p ∉ U` the function `z ↦ z - p` has a continuous logarithm
+on `U`, then the columns of the vertical part of `U` separate their two sides. -/
 theorem hasSeparatingVerticals_of_hasContinuousLogOn (hj : (range j).OrdConnected) (hUo : IsOpen U)
-    (hU : IsPreconnected U) (hbot : ∀ x, (x, ⊥) ∈ U) (hne : ∀ x, ∃ y, (x, y) ∉ U)
+    (hU : IsPreconnected U) (hbot : ∀ x, (x, ⊥) ∈ U)
     (hlog : ∀ p ∉ U, HasContinuousLogOn (stripSub j p) U) : HasSeparatingVerticals U where
   isOpen := hUo
   isPreconnected := hU
@@ -127,8 +128,17 @@ theorem hasSeparatingVerticals_of_hasContinuousLogOn (hj : (range j).OrdConnecte
     refine disjoint_left.2 fun q hql hqr ↦ ?_
     obtain ⟨K, hKU, hKc, hqK, t, ht, htK⟩ := mem_leftSide_iff.1 hql
     obtain ⟨K', hKU', hKc', hqK', t', ht', htK'⟩ := mem_rightSide_iff.1 hqr
+    have hKK' := hKc.union q hqK hqK' hKc'
+    by_cases hne : ∃ y, (x, y) ∉ U
+    swap
+    · -- The whole vertical at `x` is the column at `x`, and `K ∪ K'` has to cross it.
+      push Not at hne
+      obtain ⟨r, hr, rfl⟩ := (hKK'.image Prod.fst continuous_fst.continuousOn).ordConnected.out
+        (mem_image_of_mem _ (.inl htK)) (mem_image_of_mem _ (.inr htK')) ⟨ht.le, ht'.le⟩
+      exact (union_subset hKU hKU' hr).2
+        (mem_verticalColumn_iff.2 ⟨mem_verticalPart_iff.2 fun z _ ↦ hne z, rfl⟩)
     -- The lowest point outside `U` on the vertical at `x`.
-    obtain ⟨y₀, hy₀, hmin⟩ := exists_mk_notMem_forall_lt_mem hj hUo (hne x)
+    obtain ⟨y₀, hy₀, hmin⟩ := exists_mk_notMem_forall_lt_mem hj hUo hne
     -- A set avoiding the column at `x` meets the vertical at `x` only above `y₀`.
     have hK : ∀ r ∈ K ∪ K', r.1 = x → y₀ < r.2 := by
       rintro ⟨_, y⟩ hr rfl
@@ -138,8 +148,8 @@ theorem hasSeparatingVerticals_of_hasContinuousLogOn (hj : (range j).OrdConnecte
       rintro rfl
       exact hy₀ hr'.1
     refine mk_bot_notMem_of_hasContinuousLogOn hj (p := (x, y₀)) (E := U)
-      (hKc.union q hqK hqK' hKc')
-      ((union_subset hKU hKU').trans sdiff_subset) hK (hlog _ hy₀) ht ht' ?_ (.inl htK) (.inr htK')
+      hKK' ((union_subset hKU hKU').trans sdiff_subset) hK (hlog _ hy₀) ht ht' ?_ (.inl htK)
+      (.inr htK')
     rintro ⟨s, _⟩ ⟨-, rfl⟩
     exact hbot s
 

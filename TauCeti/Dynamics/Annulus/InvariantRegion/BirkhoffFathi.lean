@@ -230,7 +230,7 @@ theorem exists_continuousMap_frontier_eq_graph (hj : (range j).OrdConnected) (h�
   have hbot (x : ℝ) : (F (x, ⊥)).2 = ⊥ := by
     have h := snd_apply_bot_of_homeomorph_halfOpenAnnulus hj hℓ hU e hHU x
     rwa [F.annulusHomeomorphOfLift_coe] at h
-  have hreg := hasSeparatingVerticals_of_homeomorph_halfOpenAnnulus hj hℓ hU e hne
+  have hreg := hasSeparatingVerticals_of_homeomorph_halfOpenAnnulus hj hℓ hU e
   have hHU' (z : AddCircle ℓ × Y) : F.annulusHomeomorphOfLift hd z ∈ U ↔ z ∈ U := by
     conv_lhs => rw [← hHU]
     exact (F.annulusHomeomorphOfLift hd).injective.mem_set_image

@@ -29,7 +29,7 @@ so `U` contains the boundary circle `y = ⊥`
 (`TauCeti.mk_bot_mem_of_homeomorph_halfOpenAnnulus`), by invariance of domain. It therefore has
 degree `±1` on the circle factor, and lifts to a homeomorphism of the strip `ℝ × [0, 1)` onto the
 preimage of `U` in `ℝ × Y` (`TauCeti.exists_isOpenEmbedding_lift_halfOpenAnnulus`). In particular
-this preimage is simply connected, and, if `U` contains no whole vertical, the verticals separate it
+this preimage is simply connected, and the verticals separate it
 (`TauCeti.hasSeparatingVerticals_of_homeomorph_halfOpenAnnulus`). This is how the topological
 hypothesis on `U` enters Birkhoff's theorem on invariant regions.
 -/
@@ -214,22 +214,19 @@ theorem exists_isOpenEmbedding_lift_halfOpenAnnulus (hj : (range j).OrdConnected
   exact ⟨g, (hcomp.of_comp hcoe hg).isOpenEmbedding_of_injective hinj, hrange, hlift⟩
 
 /-- **Verticals separate a half-open annulus.** Let `U` be an open subset of `AddCircle ℓ × Y`
-homeomorphic to `AddCircle ℓ × [0, 1)`, and suppose that no whole vertical lies in `U`. Then the
-preimage of `U` in the strip `ℝ × Y` is a region with separating verticals. -/
+homeomorphic to `AddCircle ℓ × [0, 1)`. Then the preimage of `U` in the strip `ℝ × Y` is a region
+with separating verticals. -/
 theorem hasSeparatingVerticals_of_homeomorph_halfOpenAnnulus (hj : (range j).OrdConnected)
-    (hℓ : ℓ ≠ 0) (hU : IsOpen U) (e : U ≃ₜ AddCircle ℓ × Ico (0 : ℝ) 1)
-    (hne : ∀ θ, ∃ y, (θ, y) ∉ U) :
+    (hℓ : ℓ ≠ 0) (hU : IsOpen U) (e : U ≃ₜ AddCircle ℓ × Ico (0 : ℝ) 1) :
     HasSeparatingVerticals (Prod.map ((↑) : ℝ → AddCircle ℓ) id ⁻¹' U) := by
   obtain ⟨g, hg, hrange, -⟩ := exists_isOpenEmbedding_lift_halfOpenAnnulus hj hℓ hU e
   have : ContractibleSpace (Ico (0 : ℝ) 1) := (convex_Ico 0 1).contractibleSpace ⟨0, by simp⟩
   have : LocallyPathConnectedSpace (Ico (0 : ℝ) 1) := (convex_Ico 0 1).locallyPathConnectedSpace
   rw [← hrange]
   refine hasSeparatingVerticals_of_hasContinuousLogOn hj hg.isOpen_range
-    (isPreconnected_range hg.continuous) (fun x ↦ ?_) (fun x ↦ ?_) fun p hp ↦ ?_
+    (isPreconnected_range hg.continuous) (fun x ↦ ?_) fun p hp ↦ ?_
   · rw [hrange]
     exact mk_bot_mem_of_homeomorph_halfOpenAnnulus hj hℓ hU e x
-  · rw [hrange]
-    exact hne x
   -- The strip `ℝ × [0, 1)` is simply connected.
   exact hasContinuousLogOn_range_of_isEmbedding hg.isEmbedding
     (continuous_stripSub hj p).continuousOn fun q hq h0 ↦ hp (stripSub_eq_zero_iff.1 h0 ▸ hq)

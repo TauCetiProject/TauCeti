@@ -16,14 +16,13 @@ Let `U` be an open connected region of the strip `ℝ × Y` containing the botto
 `Y` is an interval of `ℝ` with a least element. The *vertical part* of `U` (`TauCeti.verticalPart`)
 is the set of points reached from the bottom line by a vertical segment inside `U`. Suppose that
 each vertical column `{x} × [⊥, h)` of the vertical part separates its two sides in `U`
-(`TauCeti.HasSeparatingVerticals`), as happens when `U` is simply connected and no whole vertical
-lies in `U`. Then every point of `U` outside the vertical part hangs off exactly one column, from
-one of its two sides. This gives the decomposition of `U` in A. Fathi's proof of Birkhoff's theorem
-on invariant regions of twist maps (Appendice to Herman (1983)): `U` is the disjoint union of its
-vertical part, its *right part* `TauCeti.rightPart U` and its *left part* `TauCeti.leftPart U`. The
-right part consists of the components of `U` minus the closure of the vertical part which lie to the
-right of the vertical segment that cuts them off, together with these segments, and the left part is
-its mirror image.
+(`TauCeti.HasSeparatingVerticals`), as happens when `U` is simply connected. Then every point of `U`
+outside the vertical part hangs off exactly one column, from one of its two sides. This gives the
+decomposition of `U` in A. Fathi's proof of Birkhoff's theorem on invariant regions of twist maps
+(Appendice to Herman (1983)): `U` is the disjoint union of its vertical part, its *right part*
+`TauCeti.rightPart U` and its *left part* `TauCeti.leftPart U`. The right part consists of the
+components of `U` minus the closure of the vertical part which lie to the right of the vertical
+segment that cuts them off, together with these segments, and the left part is its mirror image.
 
 The components themselves are not used. For a point `p` and an abscissa `x`, the point is on the
 left or on the right of the column at `x`, according to the side of the bottom line to which it can
