@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology
 public import TauCeti.Geometry.Manifold.VectorBundle.IsometricAction
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Continuity
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Averages
-import TauCeti.Geometry.Diffeomorphism.Action
+import TauCeti.Geometry.Diffeomorphism.LieGroup
 import TauCeti.Geometry.Manifold.VectorBundle.FiberMap
 import TauCeti.Topology.VectorBundle.Dual
 
@@ -115,13 +115,8 @@ private theorem contMDiff_totalSpaceMk_moved_section (s : Cₛ^∞⟮𝓘(ℝ, C
     (f := Prod.snd) (h := fun p : G × M ↦ (ρ p.1).symm p.2)
     (fun t _ t' _ v ↦ (hΨ t t' v).mono fun p hp ↦ hp.symm) hρ (s := fun p ↦ s p.2)
     (s.contMDiff.comp contMDiff_snd)
-  -- `(g, x) ↦ ρ g x` is smooth, being `(g, x) ↦ (ρ g⁻¹)⁻¹ x`.
-  have hρ' : ContMDiff (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, CoordinateSpace n) ∞
-      fun p : G × M ↦ ρ p.1 p.2 :=
-    (hρ.comp (((contMDiff_inv IG ∞).comp contMDiff_fst).prodMk contMDiff_snd)).congr fun p ↦ by
-      simp only [Function.comp_apply, map_inv]
-      rfl
-  refine (h.comp (contMDiff_fst.prodMk hρ')).congr fun z ↦ ?_
+  refine (h.comp (contMDiff_fst.prodMk
+    (Diffeomorph.contMDiff_apply_of_contMDiff_symm_apply hρ))).congr fun z ↦ ?_
   simp only [Function.comp_apply, ← hσ]
   exact congrArg (fun y ↦ TotalSpace.mk' V y (σ z.1 s y)) ((ρ z.1).symm_apply_apply z.2).symm
 

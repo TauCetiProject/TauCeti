@@ -46,6 +46,11 @@ rotations: `L_{z x₀⁻¹}` is the rotation by the angle from `x₀` to `z`.
 * `TauCeti.Lie.diffeomorphHomeomorphProdStabilizer`: the trivialization
   `Diff(G) ≃ₜ G × Diff(G, x₀)` of evaluation at `x₀`.
 
+## Main statements
+
+* `Diffeomorph.contMDiff_apply_of_contMDiff_symm_apply`: a homomorphism `ρ` from a Lie group to a
+  diffeomorphism group is jointly smooth as `(g, x) ↦ ρ g x` once `(g, x) ↦ (ρ g)⁻¹ x` is.
+
 ## References
 
 * R. Palais, *Local triviality of the restriction map for embeddings*, Comment. Math. Helv. 34
@@ -124,6 +129,25 @@ theorem prodSMulContinuousMonoidHom_apply (g : G × G') :
 theorem prodSMulContinuousMonoidHom_apply_apply (g : G × G') (x : M × M') :
     prodSMulContinuousMonoidHom I I' n G M J J' G' M' g x = (g.1 • x.1, g.2 • x.2) :=
   (rfl)
+
+section ContMDiffApply
+
+variable {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E'']
+  {H'' : Type*} [TopologicalSpace H''] {J : ModelWithCorners 𝕜 E'' H''}
+  {G' : Type*} [TopologicalSpace G'] [ChartedSpace H'' G'] [Group G'] [LieGroup J n G']
+  {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M'] {m : ℕ∞ω}
+
+/-- **Smoothness of an action from smoothness of its inverses.** For a homomorphism `ρ` from a
+`C^n` Lie group `G'` to the diffeomorphism group of `M'`, if `(g, x) ↦ (ρ g)⁻¹ x` is jointly `C^n`
+then so is `(g, x) ↦ ρ g x`, since `ρ g = (ρ g⁻¹)⁻¹` and inversion on `G'` is `C^n`. -/
+theorem contMDiff_apply_of_contMDiff_symm_apply {ρ : G' →* (M' ≃ₘ^m⟮I', I'⟯ M')}
+    (hρ : ContMDiff (J.prod I') I' n fun p : G' × M' ↦ (ρ p.1).symm p.2) :
+    ContMDiff (J.prod I') I' n fun p : G' × M' ↦ ρ p.1 p.2 :=
+  (hρ.comp (((contMDiff_inv J n).comp contMDiff_fst).prodMk contMDiff_snd)).congr fun p ↦ by
+    simp only [Function.comp_apply, map_inv]
+    rw [← inv_def, inv_inv]
+
+end ContMDiffApply
 
 end Diffeomorph
 

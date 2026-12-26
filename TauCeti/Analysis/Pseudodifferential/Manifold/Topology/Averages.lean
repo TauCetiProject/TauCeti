@@ -24,7 +24,7 @@ is, in every coefficient and remainder seminorm of the symbols in all charts:
 
 * `TauCeti.classicalPseudodifferentialOperators.continuous_of_isVonNBounded_range`: it suffices
   that the family is bounded;
-* `TauCeti.classicalPseudodifferentialOperators.continuous_of_forall_exists_eq_integral`:
+* `TauCeti.classicalPseudodifferentialOperators.continuous_of_forall_exists_apply_eq_integral`:
   if the parameter space `Y` is compact, it suffices that for every finite measure `ν` on `Y` the
   average `f ↦ ∫ (P y) f dν(y)` is a classical pseudodifferential operator of order `m`.
 
@@ -170,7 +170,7 @@ pseudodifferential operators of order `m`, indexed by a compact space `Y`, such 
 finite measure `ν` on `Y` the average `f ↦ ∫ (P y) f dν(y)` is a classical pseudodifferential
 operator of order `m`, then `y ↦ P y` is continuous: the symbol of `P y` in every chart depends
 continuously on `y` in every coefficient and remainder seminorm. -/
-theorem continuous_of_forall_exists_eq_integral (hP : ∀ f x, Continuous fun y ↦ (P y).val f x)
+theorem continuous_of_forall_exists_apply_eq_integral (hP : ∀ f x, Continuous fun y ↦ (P y).val f x)
     (h : ∀ (ν : Measure Y) [IsFiniteMeasure ν],
       ∃ Q : classicalPseudodifferentialOperators (n := n) (M := M) m,
         ∀ f x, Q.val f x = ∫ y, (P y).val f x ∂ν) : Continuous P := by

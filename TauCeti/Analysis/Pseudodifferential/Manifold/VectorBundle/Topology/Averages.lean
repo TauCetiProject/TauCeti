@@ -103,8 +103,8 @@ theorem continuous_of_forall_exists_apply_eq_integral [CompactSpace Y] [Measurab
         (F := F) m, ∀ s x (φ : F x →L[ℂ] ℂ), φ (Q.val s x) = ∫ y, φ ((P y).val s x) ∂ν) :
     Continuous P := by
   refine continuous_iff.2 fun t _ ψ hψ v t' _ χ hχ ℓ ↦
-    classicalPseudodifferentialOperators.continuous_of_forall_exists_eq_integral (fun f x ↦ ?_)
-      fun ν _ ↦ ?_
+    classicalPseudodifferentialOperators.continuous_of_forall_exists_apply_eq_integral
+      (fun f x ↦ ?_) fun ν _ ↦ ?_
   · obtain ⟨s, φ, h⟩ := exists_forall_entry_apply_eq (m := m) t ψ hψ v t' χ hχ ℓ f x
     exact (hP s x φ).congr fun y ↦ (h (P y)).symm
   · obtain ⟨Q, hQ⟩ := h ν

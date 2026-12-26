@@ -12,13 +12,15 @@ import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 /-!
 # Families of fibre maps that are smooth in trivializations
 
-Let `E₁ → B₁` and `E₂ → B₂` be vector bundles over `𝕜 = ℝ` or `ℂ`, and let
-`A p : E₁ (f p) → E₂ (h p)` be continuous linear maps between their fibres, indexed by the points
-`p` of a manifold `N`. The family `A` is `C^n` in trivializations when for all trivializations `t`
-of `E₁` and `t'` of `E₂` in the atlases and every vector `v` of the model fibre of `E₁` the chart
-expression `p ↦ t' (A p (t⁻¹ v))` is `C^n` where it is defined. The base maps `f` and `h` may
-differ, so `A` need not be a section of a bundle of homomorphisms over one base. This is the form in
-which a group action on a vector bundle gives fibre maps `E (g⁻¹ x) → E x`.
+Let `E₁ → B₁` and `E₂ → B₂` be vector bundles over `𝕜 = ℝ` or `ℂ`, with `E₁` of finite rank, and
+let `A p : E₁ (f p) → E₂ (h p)` be continuous linear maps between their fibres, indexed by the
+points `p` of a manifold `N`. The family `A` is `C^n` in trivializations when for all
+trivializations `t` of `E₁` and `t'` of `E₂` in the atlases and every vector `v` of the model fibre
+of `E₁` the chart expression `p ↦ t' (A p (t⁻¹ v))` is `C^n` where it is defined. Because `E₁` has
+finite rank, smoothness at each fixed vector `v` gives smoothness of the operator-valued chart
+expression. The base maps `f` and `h` may differ, so `A` need not be a section of a bundle of
+homomorphisms over one base. This is the form in which a group action on a vector bundle gives
+fibre maps `E (g⁻¹ x) → E x`.
 
 * `TauCeti.contMDiff_totalSpaceMk_apply_of_forall_contMDiffOn`: if `A` is `C^n` in trivializations
   and `s p ∈ E₁ (f p)` depends `C^n` on `p`, then so does `A p (s p) ∈ E₂ (h p)`.
@@ -49,9 +51,10 @@ variable {𝕜 : Type*} [RCLike 𝕜]
   {n : ℕ∞ω} {f : N → B₁} {h : N → B₂}
 
 /-- **Fibre maps that are smooth in trivializations preserve smoothness.** Let the continuous linear
-maps `A p : E₁ (f p) → E₂ (h p)` between fibres of vector bundles over `𝕜 = ℝ` or `ℂ` be `C^n` in
-trivializations: `p ↦ t' (A p (t⁻¹ v))` is `C^n` where it is defined, for all trivializations `t` of
-`E₁` and `t'` of `E₂` and every vector `v`. If `p ↦ s p ∈ E₁ (f p)` is `C^n` as a map to the total
+maps `A p : E₁ (f p) → E₂ (h p)` between fibres of vector bundles over `𝕜 = ℝ` or `ℂ`, with `E₁` of
+finite rank, be `C^n` in trivializations: `p ↦ t' (A p (t⁻¹ v))` is `C^n` where it is defined, for
+all trivializations `t` of `E₁` and `t'` of `E₂` and every vector `v`. Finite rank is what lets
+smoothness at each fixed vector `v` suffice. If `p ↦ s p ∈ E₁ (f p)` is `C^n` as a map to the total
 space, and `h` is `C^n`, then `p ↦ A p (s p) ∈ E₂ (h p)` is `C^n` as a map to the total space. -/
 theorem contMDiff_totalSpaceMk_apply_of_forall_contMDiffOn {A : ∀ p, E₁ (f p) →L[𝕜] E₂ (h p)}
     (hA : ∀ (t : Trivialization F₁ (π F₁ E₁)) [MemTrivializationAtlas t]

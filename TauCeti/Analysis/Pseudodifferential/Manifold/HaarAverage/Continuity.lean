@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.HaarAverage
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Topology
 import TauCeti.Analysis.Pseudodifferential.Manifold.Continuity
 import TauCeti.Analysis.Pseudodifferential.Manifold.Topology.Averages
+import TauCeti.Geometry.Diffeomorphism.LieGroup
 
 /-!
 # Pushforwards of a pseudodifferential operator by a compact group depend continuously on the group
@@ -25,9 +26,9 @@ functions to continuous families
 (`TauCeti.continuous_apply_of_mem_classicalPseudodifferentialOperators`). The average of the
 pushforwards over any finite measure on `G` is a classical pseudodifferential operator of order `m`
 (`TauCeti.exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_pushforwardOperator`).
-By `TauCeti.classicalPseudodifferentialOperators.continuous_of_forall_exists_eq_integral` these two
-facts imply continuity in every seminorm. The version for operators between vector bundles is in
-`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Continuity`.
+By `TauCeti.classicalPseudodifferentialOperators.continuous_of_forall_exists_apply_eq_integral`
+these two facts imply continuity in every seminorm. The version for operators between vector
+bundles is in `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Continuity`.
 
 ## References
 
@@ -68,17 +69,11 @@ theorem continuous_pushforwardOperator_classicalPseudodifferentialOperators
       pushforwardOperator_mem_classicalPseudodifferentialOperators (ρ g) hP⟩ :
         classicalPseudodifferentialOperators (n := n) (M := M) m) := by
   borelize G
-  refine classicalPseudodifferentialOperators.continuous_of_forall_exists_eq_integral
+  refine classicalPseudodifferentialOperators.continuous_of_forall_exists_apply_eq_integral
     (fun u x ↦ ?_) fun ν _ ↦ ?_
-  · -- `(g, x) ↦ ρ g x` is smooth, being `(g, x) ↦ (ρ g⁻¹)⁻¹ x`.
-    have hρ' : ContMDiff (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, CoordinateSpace n) ∞
-        fun p : G × M ↦ ρ p.1 p.2 :=
-      (hρ.comp (((contMDiff_inv I ∞).comp contMDiff_fst).prodMk contMDiff_snd)).congr fun p ↦ by
-        simp only [Function.comp_apply, map_inv]
-        rfl
-    have h := continuous_apply_of_mem_classicalPseudodifferentialOperators hP (I := I)
+  · have h := continuous_apply_of_mem_classicalPseudodifferentialOperators hP (I := I)
       (u := fun g : G ↦ (ρ g).compRightComplexAlgEquiv u)
-      ((u.contMDiff.comp hρ').congr fun z ↦ by simp)
+      ((u.contMDiff.comp (contMDiff_apply_of_contMDiff_symm_apply hρ)).congr fun z ↦ by simp)
     simp only [pushforwardOperator_apply_apply]
     exact h.comp (continuous_id.prodMk
       (hρ.continuous.comp (continuous_id.prodMk continuous_const)))
