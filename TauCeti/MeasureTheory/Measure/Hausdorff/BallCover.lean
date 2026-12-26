@@ -19,10 +19,9 @@ definition of `μH[d]`, which vanish for singletons.
 In a metric space, a compact set `A` with `μH[d] A < c` is covered, for every `δ > 0`, by finitely
 many open balls of radii in `(0, δ]` whose radii have `d`-th powers summing to less than `c`
 (`TauCeti.exists_finset_ball_cover_sum_rpow_lt_of_isCompact`). No covering constant is lost
-in passing from the sets of small diameter in the definition of `μH[d]` to balls: a nonempty set
-of diameter below `δ` lies in a ball about any of its points whose radius `ρ ≤ δ` has `ρ ^ d`
-arbitrarily close to the `d`-th power of the diameter
-(`TauCeti.exists_ball_superset_rpow_le_ediam_rpow_add`).
+in passing from the sets of small diameter in the definition of `μH[d]` to balls: each set of the
+countable cover above has diameter less than its radius `r i`, so it lies in the open ball of
+radius `r i` about any of its points.
 
 ## References
 
@@ -35,27 +34,6 @@ namespace TauCeti
 
 open MeasureTheory Measure Set Filter Metric
 open scoped ENNReal NNReal Topology
-
-/-- A nonempty set `s` of extended diameter below `ofReal δ` lies in an open ball about any of its
-points, with radius `ρ ∈ (0, δ]` satisfying `ofReal ρ ^ d ≤ ediam s ^ d + ε`. -/
-theorem exists_ball_superset_rpow_le_ediam_rpow_add {Y : Type*} [PseudoMetricSpace Y]
-    {s : Set Y} {y : Y} (hy : y ∈ s) {δ : ℝ} (hsδ : ediam s < ENNReal.ofReal δ) {ε : ℝ≥0∞}
-    (hε : ε ≠ 0) (d : ℝ) :
-    ∃ ρ : ℝ, 0 < ρ ∧ ρ ≤ δ ∧ s ⊆ ball y ρ ∧ ENNReal.ofReal ρ ^ d ≤ ediam s ^ d + ε := by
-  have hδ : 0 < δ := ENNReal.ofReal_pos.1 (zero_le.trans_lt hsδ)
-  -- a radius just above the diameter, with `d`-th power close to that of the diameter
-  obtain ⟨η, hη0, hηδ, hηd⟩ := ENNReal.exists_pos_forall_mem_Icc_rpow_le_add hsδ hε d
-  have hρ : ENNReal.ofReal (ediam s + η).toReal = ediam s + η :=
-    ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hηδ)
-  have hlt : ediam s < ENNReal.ofReal (ediam s + η).toReal := by
-    rw [hρ]
-    exact ENNReal.lt_add_right hsδ.ne_top (by exact_mod_cast hη0.ne')
-  refine ⟨(ediam s + η).toReal, ENNReal.ofReal_pos.1 (zero_le.trans_lt hlt),
-    ENNReal.toReal_le_of_le_ofReal hδ.le hηδ, fun z hz => ?_, ?_⟩
-  · rw [mem_ball, ← edist_lt_ofReal]
-    exact (edist_le_ediam_of_mem hz hy).trans_lt hlt
-  · rw [hρ]
-    exact hηd _ ⟨le_self_add, le_rfl⟩
 
 /-- A set `A` with `μH[d] A < c` has, for every `δ > 0`, a countable cover by nonempty sets `t i`
 of diameter less than `r i`, for some radii `r i ≤ δ` with `∑ (r i) ^ d < c`. -/

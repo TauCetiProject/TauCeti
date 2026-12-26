@@ -23,9 +23,9 @@ distance, this file proves the two classical inequalities
 
 The upper bound holds for all sets. The lower bound, Marstrand's product theorem, is proved for
 nonempty σ-compact sets in finite-dimensional real normed spaces, in particular for compact and
-for closed ones. If `B` has equal Hausdorff and upper box-counting dimensions, as attractors of
-similarities satisfying the open set condition do, the dimension of the product is the sum of the
-dimensions. In general both inequalities can be strict.
+for closed ones. If one of the factors has equal Hausdorff and upper box-counting dimensions, as
+attractors of similarities satisfying the open set condition do, the dimension of the product is
+the sum of the dimensions. In general both inequalities can be strict.
 
 Both come from statements about Hausdorff measures.
 
@@ -47,7 +47,8 @@ Both come from statements about Hausdorff measures.
 * `IsSigmaCompact.hausdorffMeasure_prod_ne_zero`: products of σ-compact sets of positive measure
   have positive measure.
 * `IsSigmaCompact.add_dimH_le_dimH_prod`: **Marstrand's product theorem**.
-* `IsSigmaCompact.dimH_prod_eq_add`: equality when `dimH B = upperBoxDim B`.
+* `IsSigmaCompact.dimH_prod_eq_add`, `IsSigmaCompact.dimH_prod_eq_add'`: equality when
+  `upperBoxDim B = dimH B`, respectively `upperBoxDim A = dimH A`.
 
 ## References
 
@@ -253,6 +254,13 @@ theorem _root_.IsSigmaCompact.dimH_prod_eq_add (hA : IsSigmaCompact A) (hB : IsS
     (hAne : A.Nonempty) (hBne : B.Nonempty) (h : upperBoxDim B = dimH B) :
     dimH (A ×ˢ B) = dimH A + dimH B :=
   le_antisymm (h ▸ dimH_prod_le A B) (hA.add_dimH_le_dimH_prod hB hAne hBne)
+
+/-- The Hausdorff dimension of a product of nonempty σ-compact sets is the sum of the dimensions
+as soon as the Hausdorff and upper box-counting dimensions of the first one agree. -/
+theorem _root_.IsSigmaCompact.dimH_prod_eq_add' (hA : IsSigmaCompact A) (hB : IsSigmaCompact B)
+    (hAne : A.Nonempty) (hBne : B.Nonempty) (h : upperBoxDim A = dimH A) :
+    dimH (A ×ˢ B) = dimH A + dimH B :=
+  le_antisymm (h ▸ dimH_prod_le' A B) (hA.add_dimH_le_dimH_prod hB hAne hBne)
 
 end Lower
 
