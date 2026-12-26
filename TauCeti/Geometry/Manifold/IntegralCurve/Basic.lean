@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.ODE.Basic
+public import Mathlib.Geometry.Manifold.ImmersionDiff
 public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 import Mathlib.Analysis.ODE.ExistUnique
@@ -14,6 +15,7 @@ import Mathlib.Geometry.Manifold.IntegralCurve.Transform
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.OfCompLeft
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
@@ -30,6 +32,8 @@ the field.
 
 * `IsMIntegralCurveOn.map_of_mfderiv_eq`: a map differentiable along an integral curve whose
   derivative intertwines the vector fields there sends it to an integral curve of the second field.
+* `IsMIntegralCurveOn.of_comp`: a continuous lift through an immersion along which the fields
+  are related is an integral curve.
 * `IsMIntegralCurveAt.map_of_mfderiv_eq`: the corresponding result for local integral curves.
 * `IsMIntegralCurveAt.of_comp_of_injective_mfderiv`: a differentiable curve whose image under a
   map with injective differential is a local integral curve of a related field is itself a local
@@ -118,6 +122,22 @@ theorem map_of_mfderiv_eq {f : M → M'} {V : (x : M) → TangentSpace I x}
     ((1 : ℝ →L[ℝ] ℝ).smulRight (W (f (γ t))))
   rw [← hder]
   exact (hf t ht).hasMFDerivAt.comp_hasMFDerivWithinAt t (hγ t ht)
+
+/-- A continuous lift of an integral curve is an integral curve of the related field if the
+differential of the projection has a continuous linear left inverse along the lift. -/
+theorem of_comp {f : M → M'} {V : (x : M) → TangentSpace I x} {W : (x : M') → TangentSpace I' x}
+    {γ : ℝ → M} {s : Set ℝ} (hγ : IsMIntegralCurveOn (f ∘ γ) W s)
+    (hf : ∀ t ∈ s, IsDiffImmersionAt I I' f (γ t))
+    (hVW : ∀ t ∈ s, mfderiv I I' f (γ t) (V (γ t)) = W (f (γ t)))
+    (hc : ContinuousOn γ s) : IsMIntegralCurveOn γ V s := by
+  intro t ht
+  obtain ⟨L, hL⟩ := isDiffImmersionAt_iff.mp (hf t ht)
+  refine (HasMFDerivWithinAt.of_comp_of_leftInverse
+    (hf t ht).mdifferentiableAt.hasMFDerivAt (hc t ht) (hγ t ht) hL).congr_mfderiv ?_
+  -- Evaluate the two velocity maps on the unit vector of the parameter line.
+  ext
+  change L ((1 : ℝ) • W (f (γ t))) = (1 : ℝ) • V (γ t)
+  rw [one_smul, one_smul, ← hVW t ht, hL _]
 
 /-- **Being an integral curve on a set is a property of the values on that set.** The values of a
 curve outside its parameter set are junk, so a curve agreeing with an integral curve on the set is

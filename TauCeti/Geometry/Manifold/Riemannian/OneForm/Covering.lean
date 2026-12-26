@@ -11,14 +11,14 @@ public import TauCeti.Geometry.Manifold.Riemannian.OneForm.Pullback
 /-!
 # Metric-dual flows on Riemannian coverings
 
-Along a Riemannian covering, the pullback of a rough one-form has the same maximal metric-dual
-trajectory interval through a point as the original form has through its image.
-
-If the base is a Hausdorff `C²` manifold with a `C¹` metric and the one-form is `C¹`, the flows
-agree after projection at every time, taking their initial values outside the common interval.
-A constant real rescaling includes both the ascending and descending flows of a closed one-form.
-The descending comparison lets one study trajectories on a period cover using a primitive of the
-pulled-back form.
+Pullback along a Riemannian covering preserves the maximal metric-dual trajectory interval
+through each point, including on manifolds with boundary. Finite dimensionality of the base
+model transfers upstairs by injectivity of the differential. When the base is Hausdorff and the
+scaled metric dual is `C¹` at image points, the flows agree after projection at all times,
+fixing initial points off the domain. A `C¹` form and metric on a `C²` base suffice by
+`IsSmoothForm.contMDiff_metricDual`. Constant rescalings include both directions of the flow.
+The descending comparison lets one study trajectories on a period cover using a primitive
+of the pulled-back form.
 -/
 
 public section
@@ -28,45 +28,41 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.IsLocalRiemannianIsometry
 
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [BoundarylessManifold I M]
   {F G N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [TopologicalSpace G] {J : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N]
-  [RiemannianBundle (fun y : N ↦ TangentSpace J y)] {p : M → N}
+  [IsManifold J 1 N] [RiemannianBundle (fun y : N ↦ TangentSpace J y)] {p : M → N}
 
-variable [IsManifold J 1 N] in
 /-- A Riemannian covering preserves the maximal time interval of a metric-dual trajectory.
 The scalar `c` gives both signs of the flow and the stationary flow at `c = 0`. -/
 theorem maximalIntegralCurveInterval_smul_metricDual_mpullback
     (hp : IsLocalRiemannianIsometry I J p) (hcov : IsCoveringMap p)
     (α : RoughForm J N ℝ 1) (c : ℝ) (x : M) :
+    let _ : FiniteDimensional ℝ E :=
+      FiniteDimensional.of_injective (mfderiv I J p x).toLinearMap (hp.mfderiv_injective x)
     maximalIntegralCurveInterval (c • (mpullback I J p α).metricDual) x =
       maximalIntegralCurveInterval (c • α.metricDual) (p x) := by
-  let : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  exact hcov.maximalIntegralCurveInterval_eq_of_isLocalDiffeomorph
-    (hp.isLocalDiffeomorph (n := 1) le_rfl (by simp)) (by simp)
+  intro hE
+  exact hcov.maximalIntegralCurveInterval_eq
+    (fun y ↦ .of_mfderiv_isInvertible (hp.isInvertible_mfderiv y))
     (fun y ↦ by simp only [Pi.smul_apply, map_smul, hp.mfderiv_metricDual_mpullback]) x
 
-variable [T2Space N] [IsManifold J 2 N]
-  [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
-
 /-- The flow of the scaled metric dual upstairs projects to the corresponding base flow
-at every time, including outside their common interval of existence. -/
-theorem apply_flowOf_smul_metricDual_mpullback
+at every time. Outside the common interval both flows fix their initial points. -/
+theorem apply_flowOf_smul_metricDual_mpullback [T2Space N]
     (hp : IsLocalRiemannianIsometry I J p) (hcov : IsCoveringMap p)
-    {α : RoughForm J N ℝ 1} (hα : IsSmoothForm J 1 α) (c t : ℝ) (x : M) :
+    (α : RoughForm J N ℝ 1) (c : ℝ)
+    (hα : ∀ z, CMDiffAt 1 (fun y ↦ (⟨y, (c • α.metricDual) y⟩ : TangentBundle J N)) (p z))
+    (t : ℝ) (x : M) :
+    let _ : FiniteDimensional ℝ E :=
+      FiniteDimensional.of_injective (mfderiv I J p x).toLinearMap (hp.mfderiv_injective x)
     p (flowOf (c • (mpullback I J p α).metricDual) t x) =
       flowOf (c • α.metricDual) t (p x) := by
-  have : IsManifold J ((1 : ℕ∞ω) + 1) N := by
-    simpa only [one_add_one_eq_two] using (inferInstance : IsManifold J 2 N)
-  have hfield := (hα.smul c).contMDiff_metricDual
-  refine (hp.contMDiff.mdifferentiable (by simp)).apply_flowOf_of_mem_imp
-    (fun _ ↦ by simpa only [RoughForm.metricDual_smul] using hfield.contMDiffAt)
-    (fun y ↦ by simp only [Pi.smul_apply, map_smul, hp.mfderiv_metricDual_mpullback]) ?_
-  intro ht
-  rwa [mem_flowDomain, hp.maximalIntegralCurveInterval_smul_metricDual_mpullback hcov,
-    ← mem_flowDomain]
+  intro hE
+  exact hcov.apply_flowOf (fun y ↦ .of_mfderiv_isInvertible (hp.isInvertible_mfderiv y))
+    (fun y ↦ by simp only [Pi.smul_apply, map_smul, hp.mfderiv_metricDual_mpullback])
+    hα t x
 
 end TauCeti.IsLocalRiemannianIsometry
