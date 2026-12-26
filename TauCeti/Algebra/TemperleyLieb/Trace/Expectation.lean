@@ -338,9 +338,7 @@ variable [StarRing K] [Fact (IsSelfAdjoint δ)]
 adjoint. -/
 theorem quotientExpectation_star (n : ℕ) (a : htr.Quotient (n + 1)) :
     htr.quotientExpectation n (star a) = star (htr.quotientExpectation n a) := by
-  have := htr.isStar_traceRadical n
-  have := htr.isStar_traceRadical (n + 1)
-  refine LinearMap.traceExpectation_star _
+  refine LinearMap.traceExpectation_star (A := htr.Quotient (n + 1)) (B := htr.Quotient n) _
     (LinearMap.quotientTrace_mul_comm _ (htr.map_mul_comm n))
     (htr.smul_quotientTrace_mul_comm n) (fun x ↦ ?_) (fun x ↦ ?_) (fun x ↦ ?_) a
   · obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
