@@ -52,7 +52,7 @@ theorem laurentQExpansion_discriminant_mul_inv :
   have hne : laurentQExpansion N discriminant ≠ 0 := by
     intro h
     have hord := orderTop_laurentQExpansion_discriminant_pow (N := N) 1
-    simp only [pow_one, one_mul] at hord
+    simp only [pow_one] at hord
     rw [h, HahnSeries.orderTop_zero] at hord
     exact WithTop.top_ne_coe hord
   rw [laurentQExpansion_inv
@@ -61,10 +61,12 @@ theorem laurentQExpansion_discriminant_mul_inv :
 /-- **`Δ⁻¹` has a pole of order `N` at period `N`.** -/
 theorem orderTop_laurentQExpansion_inv_discriminant :
     (laurentQExpansion N discriminant⁻¹).orderTop = (-(N : ℤ) : ℤ) := by
+  have horder := orderTop_laurentQExpansion_discriminant_pow (N := N) 1
+  simp only [pow_one] at horder
   rw [laurentQExpansion_inv
     (analyticAt_cuspFunction_discriminant (N := N)).meromorphicAt,
     ← HahnSeries.addVal_apply, AddValuation.map_inv, HahnSeries.addVal_apply,
-    orderTop_laurentQExpansion_discriminant_pow (m := 1)]
+    horder]
   simp
 
 private theorem laurentQExpansion_discriminant_mem_lattice :
@@ -80,13 +82,16 @@ private theorem laurentQExpansion_inv_discriminant_mem_lattice :
 /-- **The expansion of `Δ⁻¹` begins with `q⁻ᴺ`**: its coefficient of `q⁻ᴺ` is `1`. -/
 theorem laurentQExpansion_inv_discriminant_coeff_neg :
     (laurentQExpansion N discriminant⁻¹).coeff (-(N : ℤ)) = 1 := by
+  have hcoeff :
+      (laurentQExpansion N discriminant).coeff (N : ℤ) =
+        (qExpansion N discriminant).coeff N := by
+    rw [laurentQExpansion_of_analyticAt (analyticAt_cuspFunction_discriminant (N := N))]
+    simp
   have h := TauCeti.LaurentSeries.coeff_mul_of_mem_lattice
     (laurentQExpansion_discriminant_mem_lattice (N := N))
     (laurentQExpansion_inv_discriminant_mem_lattice (N := N))
   rw [add_neg_cancel, laurentQExpansion_discriminant_mul_inv, HahnSeries.coeff_one,
-    laurentQExpansion_of_analyticAt (analyticAt_cuspFunction_discriminant (N := N)),
-    PowerSeries.coeff_coe, qExpansion_natCast_discriminant_coeff_self,
-    one_mul] at h
+    hcoeff, qExpansion_natCast_discriminant_coeff_self, one_mul] at h
   simpa using h.symm
 
 /-! ### The normalized discriminant and its inverse recurrence -/
