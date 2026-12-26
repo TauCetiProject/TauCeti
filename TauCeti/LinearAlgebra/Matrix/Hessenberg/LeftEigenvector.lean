@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
-import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 
 /-!
 # Left eigenvectors of unreduced upper Hessenberg matrices
 
-For a fixed eigenvalue the first coordinate determines a left eigenvector. Indeed, deleting
-the first row and last column of the shifted matrix gives a nonsingular triangular matrix.
+If the first coordinate vanishes, the left eigenvector equation forces each successive
+coordinate to vanish because the subdiagonal entries are nonzero. Over a ring without zero
+divisors, applying this to a difference shows that the eigenvalue and the first coordinate
+determine the vector.
 
 In a cometric association scheme the rows of the dual eigenmatrix are left eigenvectors of
 the matrix with entries `q^k_{1j}` in row `k`, column `j`. Their first coordinates are all one,
@@ -23,28 +24,34 @@ public section
 
 namespace Matrix.IsUnreducedHessenberg
 
-variable {K : Type*} [CommRing K] [IsDomain K] {n : ℕ}
-  {H : Matrix (Fin (n + 1)) (Fin (n + 1)) K}
+variable {K : Type*} {n : ℕ}
 
 /-- A left eigenvector of an unreduced upper Hessenberg matrix vanishing at the first
 coordinate is zero. -/
-theorem eq_zero_of_vecMul_eq_smul (hH : H.IsUnreducedHessenberg)
+theorem eq_zero_of_vecMul_eq_smul [NonUnitalNonAssocSemiring K] [NoZeroDivisors K]
+    {H : Matrix (Fin (n + 1)) (Fin (n + 1)) K} (hH : H.IsUnreducedHessenberg)
     {v : Fin (n + 1) → K} {μ : K} (hv : v ᵥ* H = μ • v) (h₀ : v 0 = 0) : v = 0 := by
-  let A := H - μ • 1
-  have hA : v ᵥ* A = 0 := by
-    rw [show A = H - μ • 1 from rfl, vecMul_sub, vecMul_smul, vecMul_one, hv, sub_self]
-  have ht : v ∘ Fin.succ = 0 := by
-    apply Matrix.eq_zero_of_vecMul_eq_zero
-      (hH.sub_smul_one μ).det_submatrix_succ_castSucc_ne_zero
-    ext j
-    have hj := congrFun hA j.castSucc
-    simpa only [vecMul, dotProduct, Fin.sum_univ_succ, h₀, zero_mul, zero_add, A,
-      submatrix_apply, Function.comp_apply, Pi.zero_apply] using hj
+  obtain ⟨hband, hsub⟩ := isUnreducedHessenberg_fin_iff.mp hH
   funext i
-  exact Fin.cases h₀ (fun j ↦ congrFun ht j) i
+  induction i using WellFoundedLT.induction with
+  | ind i ih =>
+    cases i using Fin.cases with
+    | zero => exact h₀
+    | succ k =>
+      have hk := congrFun hv k.castSucc
+      rw [vecMul, dotProduct, Pi.smul_apply, ih k.castSucc k.castSucc_lt_succ,
+        Pi.zero_apply, smul_zero, Finset.sum_eq_single k.succ] at hk
+      · exact (mul_eq_zero.mp hk).resolve_right (hsub k.succ k.castSucc rfl)
+      · intro j _ hj
+        rcases lt_or_gt_of_ne hj with hlt | hgt
+        · rw [ih j hlt, Pi.zero_apply, zero_mul]
+        · rw [hband j k.castSucc hgt, mul_zero]
+      · simp
 
-/-- Distinct left eigenvectors with a common first coordinate have distinct eigenvalues. -/
-theorem injective_of_vecMul_eq_smul (hH : H.IsUnreducedHessenberg) {ι : Type*}
+/-- For an unreduced upper Hessenberg matrix, distinct left eigenvectors with a common
+first coordinate have distinct eigenvalues. -/
+theorem injective_of_vecMul_eq_smul [NonUnitalNonAssocRing K] [NoZeroDivisors K]
+    {H : Matrix (Fin (n + 1)) (Fin (n + 1)) K} (hH : H.IsUnreducedHessenberg) {ι : Type*}
     {v : ι → Fin (n + 1) → K} {μ : ι → K} (hinj : Function.Injective v)
     (hv : ∀ i, v i ᵥ* H = μ i • v i) (h₀ : ∀ i j, v i 0 = v j 0) :
     Function.Injective μ := by
