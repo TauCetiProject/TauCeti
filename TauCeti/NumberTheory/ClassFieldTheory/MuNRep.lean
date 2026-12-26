@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Module.ZMod.Injective
 public import TauCeti.FieldTheory.GaloisCohomology.DiscreteGalRep
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialFp
-public import TauCeti.RingTheory.RootsOfUnity.ZMod
 
 /-!
 # The roots of unity as a coefficient object, and the transported Kummer isomorphism
@@ -298,13 +297,8 @@ of `i` (`coe_galRepOfModuleEquiv_symm_muNRepEquivTrivialFp_symm_natCast`). It is
 (`muNRepEquivTrivialFp_smul`) because `G_F` fixes `ζ` and hence acts trivially on `μₙ`. -/
 def muNRepEquivTrivialFp {ζ : F} (hζ : IsPrimitiveRoot ζ n) :
     (muNRep n F).V ≃+ (trivialFp n (Field.absoluteGaloisGroup F)).V :=
-  have hζu : IsPrimitiveRoot
-      (Units.map (algebraMap F (SeparableClosure F)).toMonoidHom
-        (Units.mk0 ζ (hζ.ne_zero (NeZero.ne n)))) n :=
-    (IsPrimitiveRoot.coe_units_iff.mp hζ).map_of_injective
-      (Units.map_injective (algebraMap F (SeparableClosure F)).injective)
   (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).symm.trans <|
-    hζu.zmodEquivRootsOfUnity.symm.trans (trivialFpEquiv n _).symm.toAddEquiv
+    hζ.kummerCoeffTrivialization.symm.toAddEquiv.trans (trivialFpEquiv n _).symm.toAddEquiv
 
 /-- The coefficient identification of a primitive root `ζ` sends `ζ ^ i` to the class of `i`:
 read back in `μₙ(Fˢ)`, the class of `i` is the image of `ζ ^ i`. -/

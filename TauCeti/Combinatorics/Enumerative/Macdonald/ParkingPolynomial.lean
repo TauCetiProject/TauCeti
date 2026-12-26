@@ -20,7 +20,8 @@ a corner of weight zero for each pair of successive north steps
 (`sum_wordParking_eq_attackCharacteristic`). It follows that the parking
 polynomial is symmetric (`parkingPolynomial_isSymmetric`), homogeneous
 (`parkingPolynomial_isHomogeneous`) and stable in the alphabet
-(`aeval_snoc_zero_parkingPolynomial`). The functions satisfying the
+(`aeval_snoc_zero_parkingPolynomial`), and that labels increasing in the columns
+give the same polynomials (`sum_increasing_eq_attackCharacteristic`). The functions satisfying the
 area-sequence predicate `DyckArea` are identified with the structure
 `TauCeti.DyckArea n` of area sequences by `dyckAreaEquiv`. The file also proves
 that the parking polynomial of size zero is `1`, and the size-one formula
@@ -392,6 +393,24 @@ theorem attackCharacteristic_attackSet_isSymmetric {R : Type*} [CommRing R]
   attackCharacteristic_isSymmetric (isAttackSet_attackSet a)
     (fun _ _ h ↦ congrArg Prod.snd (toLex.injective h))
     (fun _ ↦ isAttackSet_insert_attackSet a) (disjoint_columnSet_attackSet a) wt r
+
+/-- The words whose labels increase along each pair of successive rows in the same column, weighted
+by `r` to the number of attacks along which the labels increase, are counted by the characteristic
+function of the attacks, with a corner of weight zero for each such pair. For an area sequence this
+is the same polynomial as for labels decreasing in the columns
+(`sum_wordParking_eq_attackCharacteristic`). -/
+theorem sum_increasing_eq_attackCharacteristic {R : Type*} [CommRing R] (r : R) :
+    (∑ w : Fin n → Fin m with ∀ c ∈ columnSet a, w c.1 < w c.2,
+      MvPolynomial.C (r ^ ((attackSet a).filter fun e ↦ w e.1 < w e.2).card) *
+        ∏ i, MvPolynomial.X (w i)) =
+        attackCharacteristic m (attackSet a) (columnSet a) 0 r := by
+  -- Reversing the alphabet exchanges increasing and decreasing labels, both in the columns and
+  -- along the attacks, and fixes the characteristic function because it is symmetric.
+  rw [← attackCharacteristic_attackSet_isSymmetric (m := m) a 0 r Fin.revPerm,
+    attackCharacteristic_zero, map_sum]
+  refine Finset.sum_equiv ((Equiv.refl _).arrowCongr Fin.revPerm) (fun w ↦ ?_) fun w _ ↦ ?_
+  · simp
+  · simp [attackInv_def]
 
 end AttackSet
 

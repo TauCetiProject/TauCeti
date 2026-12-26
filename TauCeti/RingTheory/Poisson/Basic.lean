@@ -34,6 +34,7 @@ identity can be checked there. This gives the constructor
 * `TauCeti.PoissonBracket.ofAdjoinEqTop`: a Poisson bracket from a biderivation satisfying the
   axioms on a set of generators.
 * `TauCeti.PoissonBracket.IsPoissonHom π ρ f`: the algebra homomorphism `f` carries `π` to `ρ`.
+* `TauCeti.PoissonBracket.congr`: transport of Poisson brackets along an isomorphism of algebras.
 
 ## Main results
 
@@ -259,6 +260,56 @@ theorem IsPoissonHom.comp {g : B →ₐ[R] C} {f : A →ₐ[R] B} (hg : IsPoisso
 theorem IsPoissonHom.symm {e : A ≃ₐ[R] B} (he : IsPoissonHom π ρ e) :
     IsPoissonHom ρ π (e.symm : B →ₐ[R] A) := fun a b ↦ e.injective <| by
   simpa using (he.map_apply (e.symm a) (e.symm b)).symm
+
+/-- The bracket on `B` transported along an isomorphism `A ≃ B`. -/
+private def transport (e : A ≃ₐ[R] B) (π : PoissonBracket R A) : PoissonBracket R B :=
+  ofBilinear
+    (.mk₂ R (fun a b ↦ e (π (e.symm a) (e.symm b))) (by simp) (by simp) (by simp) (by simp))
+    (fun a ↦ by simp) (fun a b c ↦ by simp) fun a b c ↦ by
+      simpa using congrArg e (π.jacobi (e.symm a) (e.symm b) (e.symm c))
+
+private theorem transport_apply (e : A ≃ₐ[R] B) (π : PoissonBracket R A) (a b : B) :
+    transport e π a b = e (π (e.symm a) (e.symm b)) := (rfl)
+
+/-- The transport of Poisson brackets along an isomorphism of algebras: the bracket on `B` for which
+the isomorphism `A ≃ B` is a Poisson homomorphism. -/
+def congr (e : A ≃ₐ[R] B) : PoissonBracket R A ≃ PoissonBracket R B where
+  toFun := transport e
+  invFun := transport e.symm
+  left_inv π := by ext; simp [transport_apply]
+  right_inv ρ := by ext; simp [transport_apply]
+
+/-- The values of the transported bracket. -/
+@[simp]
+theorem congr_apply (e : A ≃ₐ[R] B) (π : PoissonBracket R A) (a b : B) :
+    congr e π a b = e (π (e.symm a) (e.symm b)) := transport_apply e π a b
+
+/-- The inverse of the transport along `e` is the transport along `e.symm`. -/
+@[simp]
+theorem congr_symm (e : A ≃ₐ[R] B) : (congr e).symm = congr e.symm := (rfl)
+
+/-- Transport along the identity. -/
+@[simp]
+theorem congr_refl : congr (.refl : A ≃ₐ[R] A) = .refl (PoissonBracket R A) := by
+  ext; simp
+
+/-- Transport along a composite. -/
+theorem congr_trans (e : A ≃ₐ[R] B) (e' : B ≃ₐ[R] C) :
+    congr (e.trans e') = (congr e).trans (congr e') := by
+  ext; simp
+
+/-- An isomorphism is a Poisson homomorphism exactly when it transports one bracket to the other. -/
+theorem isPoissonHom_iff_congr_eq {e : A ≃ₐ[R] B} : IsPoissonHom π ρ e ↔ congr e π = ρ := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · ext a b
+    simpa using h.map_apply (e.symm a) (e.symm b)
+  · rintro rfl a b
+    simp
+
+/-- An isomorphism is a Poisson homomorphism to the transported bracket. -/
+theorem isPoissonHom_congr (e : A ≃ₐ[R] B) (π : PoissonBracket R A) :
+    IsPoissonHom π (congr e π) e :=
+  isPoissonHom_iff_congr_eq.2 rfl
 
 /-- To be a Poisson homomorphism can be tested on algebra generators of the source. -/
 theorem isPoissonHom_of_adjoin_eq_top {f : A →ₐ[R] B} {s : Set A} (hs : adjoin R s = ⊤)
