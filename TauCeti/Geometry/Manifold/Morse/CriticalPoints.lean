@@ -60,6 +60,8 @@ Morse index see `TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count`.
   on boundaryless manifolds `TauCeti.mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero`,
   on a normed space `TauCeti.mem_criticalPoints_iff_fderiv_eq_zero`, and on the real line
   `TauCeti.mem_criticalPoints_iff_deriv_eq_zero`.
+* `TauCeti.criticalPointsIn I f W`: the critical points of `f` in a set `W`, as a set of critical
+  points of `f`.
 * `TauCeti.mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_mem_source` and
   `TauCeti.criticalPoints_inter_extChartAt_source_inter_preimage`: on a boundaryless `C¹`
   manifold, critical points anywhere in the source of a chart are read in that chart.
@@ -160,6 +162,16 @@ def criticalPoints (f : M → ℝ) : Set M := {x | mvfderiv I f x = 0}
 /-- A point is critical when the vector-valued manifold derivative vanishes there. -/
 @[simp]
 theorem mem_criticalPoints : x ∈ criticalPoints I f ↔ mvfderiv I f x = 0 := Iff.rfl
+
+variable (I) in
+/-- The critical points of `f` lying in a set `W`, as a set of critical points of `f`. -/
+abbrev criticalPointsIn (f : M → ℝ) (W : Set M) : Set (criticalPoints I f) :=
+  {x | (x : M) ∈ W}
+
+/-- A critical point of `f` belongs to `criticalPointsIn I f W` exactly when it lies in `W`. -/
+@[simp]
+theorem mem_criticalPointsIn {W : Set M} {x : criticalPoints I f} :
+    x ∈ criticalPointsIn I f W ↔ (x : M) ∈ W := Iff.rfl
 
 /-- Whether `x` is a critical point of `f` depends only on the germ of `f` at `x`. -/
 theorem _root_.Filter.EventuallyEq.mem_criticalPoints_iff {f₁ f₂ : M → ℝ}
