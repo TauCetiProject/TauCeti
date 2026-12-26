@@ -96,8 +96,8 @@ section SupNorm
 
 variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] {p : ℝ}
 
-/-- The uniform law on vectors having one negative entry and all other entries one
-gives a dimension-dependent lower bound, equal to two in dimension four. -/
+/-- At every positive finite exponent, the UMD constant of a real or complex supremum space
+of positive dimension `N` is at least `|3 - 4 / N|`. This lower bound is two when `N = 4`. -/
 theorem abs_three_sub_four_div_card_le_beta_pi [Nonempty ι] (hp : 0 < p) :
     ENNReal.ofReal |3 - 4 / (Fintype.card ι : ℝ)| ≤ beta 𝕜 (ι → 𝕜) (.ofReal p) := by
   classical
@@ -128,8 +128,8 @@ theorem abs_three_sub_four_div_card_le_beta_pi [Nonempty ι] (hp : 0 < p) :
   dsimp [N]
   ring
 
-/-- Two atoms of respective masses `(2 + √2) / 4` and `(2 - √2) / 4` give a gain
-of `√2` on both atoms, even though their input norms are different. -/
+/-- At every positive finite exponent, the UMD constant of a real or complex supremum space
+of finite dimension at least two is at least `√2`. -/
 theorem sqrt_two_le_beta_pi (hι : 2 ≤ Fintype.card ι) (hp : 0 < p) :
     ENNReal.ofReal (Real.sqrt 2) ≤ beta 𝕜 (ι → 𝕜) (.ofReal p) := by
   obtain ⟨T⟩ := nonempty_linearIsometry_pi_of_card_le (𝕜 := ℝ) (E := ℝ)
@@ -138,6 +138,7 @@ theorem sqrt_two_le_beta_pi (hι : 2 ≤ Fintype.card ι) (hp : 0 < p) :
   let s := Real.sqrt 2
   have hs : 0 < s := by unfold s; positivity
   have hs₂ : s ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  -- These masses make reflection multiply both norms by √2 despite their different initial values.
   let w : Fin 2 → ℝ := ![(2 + s) / 4, (2 - s) / 4]
   let x : Fin 2 → Fin 2 → ℝ := ![![1, 1], ![-(1 + s), 1 + s]]
   have hw (i : Fin 2) : 0 ≤ w i := by
