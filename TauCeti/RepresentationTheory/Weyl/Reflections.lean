@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
-public import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
 public import TauCeti.RepresentationTheory.ReflectingHyperplane
 import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Algebra.Module.Submodule.Union

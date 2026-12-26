@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.ConvexHull
 public import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 import TauCeti.Analysis.Convex.Orbit
-import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
 import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!

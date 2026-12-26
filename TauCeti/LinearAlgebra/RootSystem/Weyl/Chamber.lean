@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.RootSystem.Inversions.DominantChamber
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Algebra.Module.Submodule.Union
-import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
 
 /-!
 # The Weyl chambers of a base

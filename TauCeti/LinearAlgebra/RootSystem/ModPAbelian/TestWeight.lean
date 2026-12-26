@@ -115,7 +115,6 @@ theorem testGaps_nonempty_iff : (L.testGaps ω μ lam S).Nonempty ↔
 variable (L ω μ lam S) in
 /-- There are finitely many gaps, because the Weyl group is finite. -/
 theorem finite_testGaps [Finite ι] : (L.testGaps ω μ lam S).Finite := by
-  have := b.isReduced
   have := P.finite_weylGroup_of_isCrystallographic
   refine (Set.finite_range fun p : b.support × P.weylGroup ↦
     P.toLinearMap (ω p.1) μ - P.toLinearMap (p.2 • ω p.1) lam).subset ?_

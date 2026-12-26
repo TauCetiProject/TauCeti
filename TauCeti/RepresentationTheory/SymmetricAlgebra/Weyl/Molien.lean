@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.ActsBy
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Molien
 public import TauCeti.RepresentationTheory.Weyl.Reflections
 import TauCeti.LinearAlgebra.Charpoly.Dual
-import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Degrees
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 
