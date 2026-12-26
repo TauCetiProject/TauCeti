@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.Maps
 import TauCeti.RingTheory.TensorProduct.Compatible
-import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # The pushout of two algebra homomorphisms
@@ -123,7 +122,7 @@ def lift (u : A₁ →ₐ[k] R) (v : A₂ →ₐ[k] R) (h : u.comp f = v.comp g)
   haveI : IsScalarTower k B A₂ := .of_algebraMap_eq' g.comp_algebraMap.symm
   tensorProductLift (C := B) u v (AlgHom.ext fun b ↦ DFunLike.congr_fun h b)
 
-/-- The value of `lift u v h` on a pure tensor. This is the one place that unfolds `lift`. -/
+/-- The homomorphism `lift u v h` sends a pure tensor `a ⊗ₜ b` to `u a * v b`. -/
 theorem lift_tmul (u : A₁ →ₐ[k] R) (v : A₂ →ₐ[k] R) (h : u.comp f = v.comp g) (a : A₁) (b : A₂) :
     letI := f.toRingHom.toAlgebra
     letI := g.toRingHom.toAlgebra
