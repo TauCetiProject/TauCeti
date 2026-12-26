@@ -8,11 +8,11 @@ module
 public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.LinearAlgebra.AffineSpace.Midpoint
+public import Mathlib.LinearAlgebra.AffineSpace.Slope
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.Convex.Slope
-import Mathlib.LinearAlgebra.AffineSpace.Slope
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.BigOperators.Finset.ProductWeight
 import TauCeti.Algebra.BigOperators.Finset.Superset
@@ -36,6 +36,8 @@ affine minorant of a strictly convex function touches it at most once
 
 A strictly convex function of one variable takes each value at most twice
 (`StrictConvexOn.eq_or_eq_of_apply_eq`), since its slopes on adjacent intervals strictly increase.
+Secant slopes of a convex function increase when both endpoints increase
+(`ConvexOn.slope_le_slope`).
 The increments of a convex function of one variable over a fixed width `c ≥ 0` increase
 (`ConvexOn.sub_le_sub_of_le`). A convex function of one variable below a value `m` at `x` and
 above it at `x ± ε` stays above `m` at distance at least `ε` from `x`
@@ -179,6 +181,22 @@ theorem StrictConvexOn.eq_or_eq_of_apply_eq {𝕜 : Type*} [Field 𝕜] [LinearO
   · exact h.2 hzy
   · exact key hx hz hxy hyz hfx hfy hfz
 
+/-- Secant slopes of a convex function increase when both endpoints increase.
+The intervals may overlap; only the outer endpoints need to be assumed in the domain. -/
+theorem ConvexOn.slope_le_slope {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] {s : Set 𝕜} {f : 𝕜 → 𝕜} (hf : ConvexOn 𝕜 s f)
+    {a b c d : 𝕜} (ha : a ∈ s) (hd : d ∈ s)
+    (hab : a < b) (hcd : c < d) (hac : a ≤ c) (hbd : b ≤ d) :
+    slope f a b ≤ slope f c d := by
+  have had : a < d := hab.trans_le hbd
+  have hb : b ∈ s := hf.1.ordConnected.out ha hd ⟨hab.le, hbd⟩
+  have hc : c ∈ s := hf.1.ordConnected.out ha hd ⟨hac, hcd.le⟩
+  have h₁ := hf.secant_mono ha hb hd hab.ne' had.ne' hbd
+  have h₂ := hf.secant_mono hd ha hc had.ne hcd.ne hac
+  rw [← slope_def_field, ← slope_def_field, slope_comm _ d a, slope_comm _ d c] at h₂
+  rw [← slope_def_field, ← slope_def_field] at h₁
+  exact h₁.trans h₂
+
 /-- For a convex function on `D ⊆ 𝕜`, increments over a fixed width `c ≥ 0` increase: if `s ≤ t`
 with `s ∈ D` and `t + c ∈ D`, then `f (s + c) - f s ≤ f (t + c) - f t`. -/
 theorem ConvexOn.sub_le_sub_of_le {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
@@ -187,18 +205,8 @@ theorem ConvexOn.sub_le_sub_of_le {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
     f (s + c) - f s ≤ f (t + c) - f t := by
   rcases hc.eq_or_lt with rfl | hc
   · simp
-  have hsc : s + c ∈ D := hf.1.ordConnected.out hs htc ⟨by linarith, by linarith⟩
-  have ht : t ∈ D := hf.1.ordConnected.out hs htc ⟨hst, by linarith⟩
-  -- Both increments are compared with the common secant from `s` to `t + c`.
-  have key : slope f s (s + c) ≤ slope f t (t + c) := calc
-    slope f s (s + c) ≤ slope f s (t + c) := by
-      rw [slope_def_field, slope_def_field]
-      exact hf.secant_mono hs hsc htc (by linarith) (by linarith) (by linarith)
-    _ = slope f (t + c) s := slope_comm f s (t + c)
-    _ ≤ slope f (t + c) t := by
-      rw [slope_def_field, slope_def_field]
-      exact hf.secant_mono htc hs ht (by linarith) (by linarith) hst
-    _ = slope f t (t + c) := slope_comm f (t + c) t
+  have key := hf.slope_le_slope hs htc (lt_add_of_pos_right s hc) (lt_add_of_pos_right t hc)
+    hst (add_le_add hst (le_refl c))
   simp only [slope_def_field, add_sub_cancel_left] at key
   exact (div_le_div_iff_of_pos_right hc).1 key
 
