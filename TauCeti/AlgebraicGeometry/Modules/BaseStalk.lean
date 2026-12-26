@@ -9,6 +9,10 @@ public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.BaseStalk
+import Mathlib.RingTheory.Flat.Localization
+import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
+import TauCeti.AlgebraicGeometry.Modules.Restriction.Stalk
+import TauCeti.RingTheory.RingHom.Flat
 
 /-!
 # Base-ring actions on scheme-module stalks
@@ -70,6 +74,17 @@ end Base
 
 section Flat
 
+/-- For a flat morphism, a module stalk flat over the source stalk is also flat over the
+target stalk, with scalar action given by the stalk map. -/
+theorem flat_stalk_over_target {X S : Scheme.{u}} (f : X ⟶ S) [Flat f] (M : X.Modules) (x : X)
+    [Module.Flat (X.presheaf.stalk x) (M.presheaf.stalk x)] :
+    letI : Module (S.presheaf.stalk (f x)) (M.presheaf.stalk x) :=
+      Module.compHom _ (f.stalkMap x).hom
+    Module.Flat (S.presheaf.stalk (f x)) (M.presheaf.stalk x) := by
+  let : Module (S.presheaf.stalk (f x)) (M.presheaf.stalk x) :=
+    Module.compHom _ (f.stalkMap x).hom
+  exact Module.Flat.of_flat_of_smul_eq (f.stalkMap x).hom (Flat.stalkMap f x) fun _ _ ↦ rfl
+
 variable (R : Type u) [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))] (M : X.Modules)
 
 /-- On a scheme flat over an affine base, a stalk of a module flat over the local ring is
@@ -80,5 +95,60 @@ theorem flat_stalk_over_base [Flat (X ↘ Spec (.of R))] (x : X)
   Module.Flat.trans R (X.presheaf.stalk x) (M.presheaf.stalk x)
 
 end Flat
+
+variable {X S : Scheme.{u}}
+
+/-- A coefficient stalk over the inverse image of an affine open is flat over the chart ring
+exactly when the original stalk is flat over the corresponding base local ring. -/
+theorem flat_stalk_iff_flat_stalk_pullback_preimageOverAffineOpen (M : X.Modules) (f : X ⟶ S)
+    {U : S.Opens} (hU : IsAffineOpen U) (x : (f ⁻¹ᵁ U).toScheme) :
+    let W := f ⁻¹ᵁ U
+    let := f.preimageOverAffineOpen hU
+    let y := W.ι x
+    letI : Module (S.presheaf.stalk (f y)) (M.presheaf.stalk y) :=
+      Module.compHom _ (f.stalkMap y).hom
+    Module.Flat (S.presheaf.stalk (f y)) (M.presheaf.stalk y) ↔
+      Module.Flat Γ(S, U) (((Scheme.Modules.pullback W.ι).obj M).presheaf.stalk x) := by
+  intro W _
+  let R := Γ(S, U)
+  let y : U := ⟨f (W.ι x), x.property⟩
+  let A := S.presheaf.stalk (y : S)
+  let B := W.toScheme.presheaf.stalk x
+  let C := X.presheaf.stalk (W.ι x)
+  let P := M.presheaf.stalk (W.ι x)
+  let : Algebra R A := TopCat.Presheaf.algebra_section_stalk S.presheaf y
+  let : Module A P := Module.compHom _ (f.stalkMap (W.ι x)).hom
+  let : Module R P := Module.compHom _ ((f.stalkMap (W.ι x)).hom.comp (algebraMap R A))
+  have : IsScalarTower R A P := IsScalarTower.of_compHom _ _ _
+  have := hU.isLocalization_stalk y
+  have hflat : Module.Flat A P ↔ Module.Flat R P :=
+    Module.flat_iff_of_isLocalization A (hU.primeIdealOf y).asIdeal.primeCompl P
+  let ρ : B ⟶ C := inv (W.ι.stalkMap x)
+  have hρ := f.baseRingToStalk_comp_stalkIso_hom_eq_germ_comp_stalkMap hU x
+  have hι : ρ = (W.stalkIso x).hom := by
+    -- The inverse depends on its `IsIso` instance, so use `simp` to transport that proof.
+    simpa only [W.stalkIso_inv x, ρ, B, C] using! IsIso.Iso.inv_inv (W.stalkIso x)
+  let : Module B P := Module.compHom _ ρ.hom
+  let N := (M.restrict W.ι).presheaf.stalk x
+  let : Module R N := Module.compHom _ (W.toScheme.baseRingToStalk R x)
+  have : IsScalarTower R B N := IsScalarTower.of_compHom _ _ _
+  have : IsScalarTower R B P := by
+    refine IsScalarTower.of_algebraMap_smul fun r m ↦ ?_
+    have hR (r : R) (m : P) : r • m =
+        ((f.stalkMap (W.ι x)).hom ((algebraMap R A) r)) • m :=
+      MulAction.compHom_smul_def
+        (((f.stalkMap (W.ι x)).hom.comp (algebraMap R A)).toMonoidHom) r m
+    have hB (b : B) (m : P) : b • m = ρ b • m :=
+      MulAction.compHom_smul_def ρ.hom.toMonoidHom b m
+    rw [hB, hR, hι, Scheme.algebraMap_stalk_eq_baseRingToStalk,
+      TopCat.Presheaf.stalk_open_algebraMap]
+    have hpoint := ConcreteCategory.congr_hom hρ r
+    simp only [CommRingCat.comp_apply] at hpoint
+    exact congrArg (· • m) hpoint
+  let eRestrict := (restrictStalkLinearEquiv W.ι M x).restrictScalars R
+  let e : (((Scheme.Modules.pullback W.ι).obj M).presheaf.stalk x) ≃ₗ[B] N :=
+    _root_.PresheafOfModules.stalkLinearEquivCommRing x
+    ((toPresheafOfModules W.toScheme).mapIso ((restrictFunctorIsoPullback W.ι).app M).symm)
+  exact hflat.trans (Module.Flat.equiv_iff ((e.restrictScalars R).trans eRestrict).symm)
 
 end AlgebraicGeometry.Scheme.Modules

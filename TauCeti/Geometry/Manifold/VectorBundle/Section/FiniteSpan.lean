@@ -7,6 +7,11 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
+public import Mathlib.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
+import TauCeti.Geometry.Manifold.VectorBundle.Scalar
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
 # Finite differentiable spanning families
@@ -18,6 +23,13 @@ The construction cuts off local frames and takes a finite subcover. It does not 
 metric, orientability, connectedness, a nonempty base, or positive rank.
 
 This is the finite-dimensional perturbation space for generic differentiable sections.
+
+Finitely many `C^n` sections `t j` of any vector bundle `W` define the `C^n` bundle map
+`(x, c) ↦ ∑ j, c j • t j x` from a trivial bundle to `W`
+(`TauCeti.contMDiff_hom_sum_smulRight`, in `TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic`).
+This file adds its right inverse: for a spanning family it is surjective on every fibre, and over
+a σ-compact base a family spanning a finite-rank `C^k` real bundle admits `C^k` coefficient maps
+`d` with `∑ j, d x v j • t j x = v` (`TauCeti.exists_contMDiff_coeff_of_span`).
 
 ## References
 
@@ -76,5 +88,28 @@ theorem exists_fin_spanning_contMDiffSection [ENat.LEInfty n] :
   rintro _ ⟨i, rfl⟩
   refine ⟨q (⟨a, ha⟩, i), ?_⟩
   simp [f]
+
+omit [CompactSpace M] [IsManifold I n M] [ContMDiffVectorBundle n F V I] in
+/-- **Smooth coefficients for a spanning family.** If finitely many `C^k` sections `t j` span every
+fibre of a finite-rank `C^k` bundle `V` over a σ-compact manifold, then there is a `C^k` bundle map
+`d` from `V` to the trivial bundle with fibre `ℝᵐ` such that `∑ j, d x v j • t j x = v` for every
+`v : V x`. -/
+theorem exists_contMDiff_coeff_of_span [IsManifold I ∞ M] [SigmaCompactSpace M] {k : ℕ∞}
+    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+    [ContMDiffVectorBundle k F V I] {m : ℕ} {t : Fin m → ∀ x, V x}
+    (ht : ∀ j, ContMDiff I (I.prod 𝓘(ℝ, F)) k fun x ↦ TotalSpace.mk' F x (t j x))
+    (hspan : ∀ x v, ∃ a : Fin m → ℝ, ∑ j, a j • t j x = v) :
+    ∃ d : ∀ x, V x →L[ℝ] Trivial M (Fin m → ℝ) x,
+      ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] (Fin m → ℝ))) k (fun x ↦
+        TotalSpace.mk' (F →L[ℝ] (Fin m → ℝ))
+          (E := fun x ↦ V x →L[ℝ] Trivial M (Fin m → ℝ) x) x (d x)) ∧
+      ∀ x v, ∑ j, d x v j • t j x = v := by
+  have hT2 (x : M) : T2Space (V x) := FiberBundle.t2Space F V x
+  have := VectorBundle.finiteDimensional ℝ F V
+  obtain ⟨d, hd, hdR⟩ := ContMDiff.exists_contMDiff_clm_bundle_rightInverse
+    (contMDiff_hom_sum_smulRight ht) fun x ↦ .of_surjective_of_finiteDimensional fun v ↦ by
+      obtain ⟨a, ha⟩ := hspan x v
+      exact ⟨a, by simpa using ha⟩
+  exact ⟨d, hd, fun x v ↦ by simpa using DFunLike.congr_fun (hdR x) v⟩
 
 end TauCeti

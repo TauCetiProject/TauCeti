@@ -9,8 +9,6 @@ public import TauCeti.FieldTheory.FunctionField.Different.Divisor
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Eisenstein
--- Proof-only: the degree of a place in terms of its restriction and relative degree.
-import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
 -- Proof-only: the Hurwitz genus formula over `k(x)` and the conorm degree formula.
 import TauCeti.FieldTheory.FunctionField.Different.Hurwitz
 -- Proof-only: ramification index and different exponent of `y ^ n = u` for prime `n`.
@@ -21,8 +19,6 @@ import TauCeti.FieldTheory.FunctionField.Divisor.RatFunc
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 -- Proof-only: every place of `k(x)` has a place of `F` above it.
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
--- Proof-only: a rational place forces exact constants in every characteristic.
-import TauCeti.FieldTheory.FunctionField.Place.ConstantField
 -- Proof-only: a totally ramified finite separable extension has no new constants.
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Unramified
 -- Proof-only: the degree of a radical extension from the order of the radicand.
@@ -44,7 +40,10 @@ This file computes the invariants of `F / k` from the ramification of `F / k(x)`
 * for `m ≥ 5`, `F / k` is a hyperelliptic function field.
 
 For odd `m`, the place at infinity is totally ramified with a unique rational place above it
-in every characteristic, without squarefreeness; these models also have exact constants.
+in every characteristic, without squarefreeness, and these models have exact constants: this is
+the case `n = 2` of the corresponding facts for `y ^ n = f(x)` with `n` prime to `deg f`
+(`TauCeti.Place.existsUnique_restrict_eq_infty_of_pow_eq_of_coprime` and
+`TauCeti.isIntegrallyClosedIn_of_pow_eq_of_coprime`, applied with `Odd.coprime_two_left`).
 
 The local input is the ramification of the radical extension `y ^ 2 = f` at a place `P` of `k(x)`
 (`TauCeti.Place.ramificationIdx_eq_of_pow_eq_of_prime` and
@@ -67,14 +66,9 @@ a totally ramified place acquires no new constants
   of `F / k(x)` and exactness of the constant field `k`.
 * `TauCeti.finiteDimensional_and_isSeparable_of_sq_eq`: squarefree nonconstant models are
   finite and separable away from characteristic two.
-* `TauCeti.finrank_ratFunc_eq_two_of_sq_eq_of_odd`: odd-degree models have degree two.
-* `TauCeti.isIntegrallyClosedIn_of_sq_eq_of_odd`: odd-degree models have exact constants
-  without squarefreeness or characteristic assumptions.
-* `TauCeti.Place.isTotallyRamified_of_sq_eq_of_odd` and
-  `TauCeti.Place.existsUnique_restrict_eq_infty_of_sq_eq_of_odd`: total ramification at infinity
-  and the unique rational place above it for odd-degree models, without squarefreeness or
-  characteristic assumptions.
-* `TauCeti.Place.one_lt_ramificationIdx_iff_of_sq_eq`: the ramified places.
+* `TauCeti.Place.one_lt_ramificationIdx_iff_of_sq_eq`: the ramified places; for rational places,
+  `TauCeti.Place.one_lt_ramificationIdx_iff_of_sq_eq_of_degree_eq_one` locates them over infinity
+  or over the roots of `f` in `k`.
 * `TauCeti.degree_different_ratFunc_of_sq_eq`: `deg Diff(F / k(x)) = m + (m mod 2)`.
 * `TauCeti.genus_eq_of_sq_eq`: **the genus of `y ^ 2 = f(x)` is `⌊(m - 1) / 2⌋`**.
 * `TauCeti.isHyperellipticFunctionField_of_sq_eq`: for `m ≥ 5` the field is hyperelliptic.
@@ -153,79 +147,9 @@ theorem finiteDimensional_and_isSeparable_of_sq_eq (h2 : (2 : k) ≠ 0) {f : k[X
   refine ⟨Module.finite_of_finrank_pos (by omega), Algebra.isSeparable_of_finrank_eq_two ?_ hrank⟩
   rwa [← map_ofNat (algebraMap k (RatFunc k)) 2, ne_eq, map_eq_zero]
 
-/-- An odd-degree polynomial model has degree two over `k(x)`, in every characteristic
-and without squarefreeness. -/
-theorem finrank_ratFunc_eq_two_of_sq_eq_of_odd {f : k[X]}
-    (hodd : Odd f.natDegree) {y : F} (hgen : (RatFunc k)⟮y⟯ = ⊤)
-    (hy : y ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f)) :
-    Module.finrank (RatFunc k) F = 2 := by
-  refine (Place.infty k).valuation.finrank_eq_of_pow_eq_of_gcd_ord_eq_one hgen hy ?_
-  rw [Valuation.ord_def, ← Place.ord_def]
-  simp only [Place.ord_infty, RatFunc.intDegree_polynomial, Int.gcd_neg,
-    Int.gcd_natCast_natCast]
-  exact hodd.coprime_two_left.gcd_eq_one
-
 /-! ### Ramification and the different of `y ^ 2 = f` -/
 
 variable [Algebra k F] [IsScalarTower k (RatFunc k) F]
-
-section OddDegree
-
-/-- In a polynomial model of odd degree, every place above infinity is totally ramified.
-This also holds in characteristic two, without squarefreeness. -/
-theorem Place.isTotallyRamified_of_sq_eq_of_odd {f : k[X]}
-    (hodd : Odd f.natDegree) {y : F} (hgen : (RatFunc k)⟮y⟯ = ⊤)
-    (hy : y ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f))
-    {P : Place k F} :
-    letI : FiniteDimensional (RatFunc k) F := Module.finite_of_finrank_pos (by
-      rw [finrank_ratFunc_eq_two_of_sq_eq_of_odd hodd hgen hy]
-      exact Nat.zero_lt_two)
-    P.restrict k (RatFunc k) = Place.infty k → P.IsTotallyRamified (RatFunc k) := by
-  have hrank := finrank_ratFunc_eq_two_of_sq_eq_of_odd hodd hgen hy
-  have : FiniteDimensional (RatFunc k) F := Module.finite_of_finrank_pos (by omega)
-  intro hP
-  have hcoprime : Int.gcd (2 : ℕ) ((Place.infty k).ord (algebraMap k[X] (RatFunc k) f)) = 1 := by
-    simp only [Place.ord_infty, RatFunc.intDegree_polynomial, Int.gcd_neg,
-      Int.gcd_natCast_natCast]
-    exact hodd.coprime_two_left.gcd_eq_one
-  exact Place.isTotallyRamified_of_pow_eq_of_gcd_ord_eq_one k (RatFunc k)
-    hrank hy two_ne_zero (by simpa only [hP] using hcoprime)
-
-/-- An odd-degree polynomial model has a unique place above infinity; that place has degree
-one. No squarefreeness, separability, or characteristic assumption is needed. -/
-theorem Place.existsUnique_restrict_eq_infty_of_sq_eq_of_odd {f : k[X]}
-    (hodd : Odd f.natDegree) {y : F}
-    (hgen : (RatFunc k)⟮y⟯ = ⊤)
-    (hy : y ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f)) :
-    letI : FiniteDimensional (RatFunc k) F := Module.finite_of_finrank_pos (by
-      rw [finrank_ratFunc_eq_two_of_sq_eq_of_odd hodd hgen hy]
-      exact Nat.zero_lt_two)
-    ∃ P : Place k F, P.restrict k (RatFunc k) = Place.infty k ∧ P.degree = 1 ∧
-      ∀ Q : Place k F, Q.restrict k (RatFunc k) = Place.infty k → Q = P := by
-  have hrank := finrank_ratFunc_eq_two_of_sq_eq_of_odd hodd hgen hy
-  have : FiniteDimensional (RatFunc k) F := Module.finite_of_finrank_pos (by omega)
-  have hF : IsFunctionField k F := isFunctionField_iff_functionField.mpr inferInstance
-  obtain ⟨P, hP⟩ := Place.restrict_surjective_of_finiteDimensional
-    (IsFunctionField.ratFunc k) hF (Place.infty k)
-  -- Eliminate the lambda in the surjectivity statement before rewriting the restriction.
-  have hP : P.restrict k (RatFunc k) = Place.infty k := hP
-  have htot := P.isTotallyRamified_of_sq_eq_of_odd hodd hgen hy hP
-  refine ⟨P, hP, ?_, fun Q hQ ↦ Place.eq_of_isTotallyRamified k (RatFunc k) htot
-    (hQ.trans hP.symm)⟩
-  rw [Place.degree_eq_degree_restrict_mul_relativeDegree k (RatFunc k), hP,
-    Place.degree_infty, Place.relativeDegree_eq_one_of_isTotallyRamified k (RatFunc k) htot]
-
-/-- The constants of an odd-degree polynomial model are exactly `k`.
-No squarefreeness, separability, or characteristic assumption is needed. -/
-theorem isIntegrallyClosedIn_of_sq_eq_of_odd {f : k[X]} (hodd : Odd f.natDegree) {y : F}
-    (hgen : (RatFunc k)⟮y⟯ = ⊤)
-    (hy : y ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f)) :
-    IsIntegrallyClosedIn k F := by
-  obtain ⟨P, -, hdegree, -⟩ := Place.existsUnique_restrict_eq_infty_of_sq_eq_of_odd
-    hodd hgen hy
-  exact P.isIntegrallyClosedIn_of_degree_eq_one hdegree
-
-end OddDegree
 
 section Different
 
@@ -298,6 +222,30 @@ theorem Place.one_lt_ramificationIdx_iff_of_sq_eq (h2 : (2 : k) ≠ 0) {f : k[X]
     · rintro ⟨r, hr, hrf, hqr⟩
       have hqf := ((Place.adicOfIrreducible_eq_adicOfIrreducible_iff hq hr).mp hqr).dvd.trans hrf
       simp [hqf]
+
+/-- **The ramified rational places of `y ^ 2 = f`**: a rational place of `F` is ramified over
+`k(x)` exactly when it lies over the place at infinity with `deg f` odd, or over `x = a` for a
+root `a ∈ k` of `f`. The place of `k(x)` below a rational place is itself rational. -/
+theorem Place.one_lt_ramificationIdx_iff_of_sq_eq_of_degree_eq_one (h2 : (2 : k) ≠ 0)
+    {f : k[X]} (hf : Squarefree f) {y : F} (hgen : (RatFunc k)⟮y⟯ = ⊤)
+    (hy : y ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f)) {P' : Place k F}
+    (hP' : P'.degree = 1) :
+    1 < Place.ramificationIdx (RatFunc k) P' ↔
+      P'.restrict k (RatFunc k) = Place.infty k ∧ Odd f.natDegree ∨
+        ∃ a : k, f.IsRoot a ∧
+          P'.restrict k (RatFunc k) = Place.adicOfIrreducible (irreducible_X_sub_C a) := by
+  rw [Place.one_lt_ramificationIdx_iff_of_sq_eq h2 hf hgen hy P']
+  refine or_congr_right ⟨?_, fun ⟨a, ha, hR⟩ ↦
+    ⟨X - C a, irreducible_X_sub_C a, dvd_iff_isRoot.mpr ha, hR⟩⟩
+  rintro ⟨q, hq, hqf, hR⟩
+  -- the place below `P'` is rational, so it is the place at infinity or a place `x = a`
+  have hR1 : (P'.restrict k (RatFunc k)).degree = 1 :=
+    le_antisymm (hP' ▸ Place.degree_restrict_le k (RatFunc k) P')
+      ((P'.restrict k (RatFunc k)).one_le_degree_of_isFunctionField (IsFunctionField.ratFunc k))
+  rcases Place.eq_infty_or_exists_eq_adicOfIrreducible_X_sub_C hR1 with h | ⟨a, ha⟩
+  · exact absurd (hR.symm.trans h) (Place.adicOfIrreducible_ne_infty hq)
+  · have hassoc := (Place.adicOfIrreducible_eq_adicOfIrreducible_iff _ hq).mp (ha.symm.trans hR)
+    exact ⟨a, dvd_iff_isRoot.mp (hassoc.dvd.trans hqf), ha⟩
 
 /-- Away from the branch locus, a place over a finite place `q` of `k(x)` not dividing `f` is
 unramified over `k(x)`: it lies neither over infinity nor over a zero of `f`. -/

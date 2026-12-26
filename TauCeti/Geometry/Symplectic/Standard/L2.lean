@@ -40,7 +40,11 @@ open scoped RealInnerProductSpace
 
 namespace TauCeti
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+variable {V : Type*} [NormedAddCommGroup V]
+
+section
+
+variable [InnerProductSpace ℝ V]
 
 /-- The standard symplectic form `ω₀((x₁, y₁), (x₂, y₂)) = ⟪x₁, y₂⟫ - ⟪y₁, x₂⟫`, on the Euclidean
 product `WithLp 2 (V × V)`. -/
@@ -60,16 +64,22 @@ theorem stdSymplecticFormL2_apply (v w : WithLp 2 (V × V)) :
     stdSymplecticFormL2 v w = ⟪v.fst, w.snd⟫ - ⟪v.snd, w.fst⟫ := by
   simp [stdSymplecticFormL2]
 
+end
+
+section
+
+variable [NormedSpace ℝ V]
+
 variable (V) in
-/-- The standard complex structure `(x, y) ↦ (-y, x)`, on the Euclidean product
-`WithLp 2 (V × V)`. -/
+/-- The standard complex structure `(x, y) ↦ (-y, x)`, on the ℓ² product of a real
+normed space with itself. -/
 noncomputable def AlmostComplexStructure.productL2 :
     AlmostComplexStructure (WithLp 2 (V × V)) :=
   (AlmostComplexStructure.product V).transport
     (WithLp.prodContinuousLinearEquiv 2 ℝ V V).symm.toLinearEquiv
 
 variable (V) in
-/-- The standard complex structure on the Euclidean product is the transport of the product
+/-- The standard complex structure on the ℓ² product is the transport of the product
 structure on `V × V` along the identity map. -/
 theorem AlmostComplexStructure.productL2_eq_transport :
     AlmostComplexStructure.productL2 V = (AlmostComplexStructure.product V).transport
@@ -77,11 +87,15 @@ theorem AlmostComplexStructure.productL2_eq_transport :
   (rfl)
 
 /-- The coordinate formula `J₀ (x, y) = (-y, x)` for the standard complex structure on the
-Euclidean product. -/
+ℓ² product. -/
 @[simp]
 theorem AlmostComplexStructure.productL2_apply (a : WithLp 2 (V × V)) :
     AlmostComplexStructure.productL2 V a = WithLp.toLp 2 (-a.snd, a.fst) := by
   simp [AlmostComplexStructure.productL2]
+
+end
+
+variable [InnerProductSpace ℝ V]
 
 variable (V) in
 /-- The zero section `{(x, 0)}` of the Euclidean product `WithLp 2 (V × V)`. -/

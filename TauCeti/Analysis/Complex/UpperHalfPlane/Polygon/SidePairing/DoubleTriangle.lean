@@ -46,8 +46,8 @@ relations of the triangle group.
   itself, so the type of self-paired sides is empty.
 * `ConvexPolygon.doubleTriangleSidePairing_sameCycle_iff`: two vertices of the double lie on the
   same cycle exactly when they come from the same vertex of `P`.
-* `ConvexPolygon.doubleTriangleSidePairing_cycleMap_ne_one`: the cycle transformation at a finite
-  vertex is not the identity.
+* `ConvexPolygon.doubleTriangleSidePairing_cycleMap_ne_one`: no cycle transformation of the
+  double is the identity.
 * `ConvexPolygon.doubleTriangleSidePairing_cycleAngleSum` and its special cases
   `ConvexPolygon.doubleTriangleSidePairing_cycleAngleSum_zero` etc.: the cycle angle sums are
   twice the angles of `P`.
@@ -240,14 +240,13 @@ theorem doubleTriangleSidePairing_sameCycle_iff {j k : Fin 4} :
   revert j k
   decide
 
-/-- At a finite vertex of the double the cycle transformation is not the identity: its cycle angle
-sum is twice an angle of `P`, which is strictly between `0` and `2π`. -/
-theorem doubleTriangleSidePairing_cycleMap_ne_one {j : Fin 4}
-    (hj : ((P.doubleTriangle h₀ h₁).vertex j).isLeft) :
+/-- No cycle transformation of the double is the identity: at every vertex the cycle angle sum
+is twice an angle of `P`, which is strictly less than `2π`. -/
+theorem doubleTriangleSidePairing_cycleMap_ne_one (j : Fin 4) :
     (P.doubleTriangleSidePairing h₀ h₁).cycleMap j ≠ 1 := by
-  refine SidePairing.cycleMap_ne_one_of_cycleAngleSum_lt _ hj ?_
-  fin_cases j <;> simp <;> linarith [P.interiorAngle_lt_pi 0, P.interiorAngle_lt_pi 1,
-    P.interiorAngle_lt_pi 2]
+  refine SidePairing.cycleMap_ne_one_of_cycleAngleSum_lt _ ?_
+  rw [doubleTriangleSidePairing_cycleAngleSum]
+  exact mul_lt_mul_of_pos_left (P.interiorAngle_lt_pi _) two_pos
 
 /-! ### Orders of the cycle transformations -/
 

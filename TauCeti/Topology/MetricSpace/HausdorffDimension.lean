@@ -8,27 +8,43 @@ module
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
 
 /-!
-# Hausdorff dimension of images under maps Hölder of every exponent below a threshold
+# Hausdorff dimension
+
+This file complements Mathlib's API for the Hausdorff dimension `dimH`.
+
+The dimension of a set is the supremum of the exponents `d ≥ 0` at which its `d`-dimensional
+Hausdorff measure is infinite, which is Mathlib's definition, and also of those at which it is
+nonzero. For a nonempty set the second family of exponents is never empty, since it contains `0`.
 
 Mathlib's `dimH_image_le_of_locally_holder_on` says that a map which is locally Hölder of one
 exponent `γ > 0` on `s` satisfies `dimH (f '' s) ≤ dimH s / γ`. Many natural maps, such as the
 paths of Brownian motion, are Hölder of every exponent strictly below a threshold `r` but not of
-exponent `r` itself. This file shows that the bound `dimH s / r` still holds for them.
+exponent `r` itself. The bound `dimH s / r` still holds for them.
 
 ## Main results
 
+* `TauCeti.dimH_eq_iSup_hausdorffMeasure_ne_zero`: the dimension as the supremum of the exponents
+  of nonzero Hausdorff measure.
 * `TauCeti.dimH_image_le_of_locally_holder_on_of_lt`: if `f` is locally Hölder on `s` of every
   exponent `γ` with `0 < γ < r`, then `dimH (f '' s) ≤ dimH s / r`.
 -/
 
 public section
 
-open Filter Set Topology
+open Filter MeasureTheory Set Topology
 open scoped NNReal ENNReal
 
 namespace TauCeti
 
 variable {X Y : Type*} [EMetricSpace X] [EMetricSpace Y]
+
+/-- The Hausdorff dimension of a set is the supremum of the exponents `d ≥ 0` for which its
+`d`-dimensional Hausdorff measure is nonzero. -/
+theorem dimH_eq_iSup_hausdorffMeasure_ne_zero [MeasurableSpace X] [BorelSpace X] (s : Set X) :
+    dimH s = ⨆ (d : ℝ≥0) (_ : μH[d] s ≠ 0), (d : ℝ≥0∞) := by
+  refine le_antisymm ?_ (iSup₂_le fun d hd => le_dimH_of_hausdorffMeasure_ne_zero hd)
+  rw [dimH_def]
+  exact biSup_mono fun d hd => hd.trans_ne ENNReal.top_ne_zero
 
 /-- If `f : X → Y` is locally Hölder on `s` of every exponent `γ` with `0 < γ < r`, with
 coefficients that may depend on `γ` and on the point, then the Hausdorff dimension of `f '' s` is

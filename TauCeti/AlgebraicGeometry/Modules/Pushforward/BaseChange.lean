@@ -38,6 +38,8 @@ quasi-compact quasi-separated `f` and flat `g` is
   characterization through the units of the adjunctions, and
   `AlgebraicGeometry.Scheme.Modules.pushforwardBaseChange_app_app_pullbackSectionsLE`, its effect on
   pulled-back sections;
+* `CategoryTheory.CommSq.pullback_map_unitToPushforwardObjUnit_comp_pushforwardBaseChange`:
+  the comparison respects the maps from the structure sheaves.
 * `AlgebraicGeometry.Scheme.Modules.pullback_map_unit_comp_pushforwardBaseChange_app`: on a pullback
   `f^* N`, it turns the pullback of the unit of `f^* ⊣ f_*` into the unit of `f'^* ⊣ f'_*` followed
   by the identification `f'^* g^* N ≅ g'^* f^* N`. This is how it enters descent theory.
@@ -259,6 +261,26 @@ lemma homEquiv_pushforwardBaseChange_comp_pullbackObjUnitIso (w : CommSq g' f' f
     ((Adjunction.homEquiv_unit (pullbackPushforwardAdjunction g') _ _
       (pullbackObjUnitIso g').hom).symm.trans
       (pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitIso_hom g'))
+
+/-- The comparison of direct images under base change takes the pullback of the
+structure map to the structure map of the new direct image. -/
+@[reassoc (attr := simp↓), simp↓]
+lemma _root_.CategoryTheory.CommSq.pullback_map_unitToPushforwardObjUnit_comp_pushforwardBaseChange
+    (w : CommSq g' f' f g) :
+    (pullback g).map (Y := (pushforward f).obj (𝟙_ X.Modules))
+        (SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom) ≫
+      (pushforwardBaseChange w).app (𝟙_ X.Modules) ≫
+        (pushforward f').map (pullbackObjUnitIso g').hom = (pullbackObjUnitIso g).hom ≫
+          SheafOfModules.unitToPushforwardObjUnit f'.toRingCatSheafHom := by
+  apply ((pullbackPushforwardAdjunction g).homEquiv _ _).injective
+  -- The unit maps live in the underlying sheaf category of the scheme modules.
+  erw [Adjunction.homEquiv_naturality_left, homEquiv_pushforwardBaseChange_comp_pullbackObjUnitIso,
+    Adjunction.homEquiv_naturality_right,
+    pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitIso_hom]
+  have hu := NatTrans.IsMonoidal.unit (τ := (pushforwardComp g' f).hom ≫
+    (pushforwardCongr w.w).hom ≫ (pushforwardComp f' g).inv)
+  simp only [Functor.LaxMonoidal.comp_ε, pushforward_ε] at hu
+  exact (Category.assoc _ _ _).symm.trans hu
 
 /-- The base change morphism on a pullback `f^* N` of a module on `S`: the pullback along `g` of the
 unit `N ⟶ f_* f^* N`, followed by the base change morphism, is the unit `g^* N ⟶ f'_* f'^* g^* N`

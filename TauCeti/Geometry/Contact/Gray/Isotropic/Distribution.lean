@@ -74,7 +74,8 @@ is `A(u) = dφ_{1,1-u} ∘ P + (1 - P)`, as `dφ_{1,τ}` preserves `ξ_0 (i q)`
 
 ## Main results
 
-* `TauCeti.IsContactDistributionFamily.exists_partialDiffeomorph_map_mfderiv_eq_mfderiv_apply_eq_self`:
+* In the namespace `TauCeti.IsContactDistributionFamily`,
+  `exists_partialDiffeomorph_map_mfderiv_eq_mfderiv_apply_eq_self`:
   Gray's isotopy of a family of contact structures along an isotropic submanifold of stationary
   first-order data, corrected to have the identity as differential on the contact hyperplanes along
   the submanifold.

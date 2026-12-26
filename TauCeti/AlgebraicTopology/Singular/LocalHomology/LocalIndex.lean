@@ -9,7 +9,9 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Degree
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.OpenEmbedding
 import Mathlib.Analysis.Complex.Tietze
 import Mathlib.Topology.Homotopy.Affine
+import TauCeti.Data.Set.Image
 import TauCeti.Data.Set.Restrict
+import TauCeti.Topology.ContinuousMap.Basic
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 import TauCeti.Topology.MetricSpace.Pseudo.Defs
 import TauCeti.Topology.OpenPartialHomeomorph.Continuity
@@ -29,8 +31,9 @@ its image is an integer multiple of the local orientation `o' (f x)`. That integ
 isolated in its fibre. It is natural under open embeddings
 (`TauCeti.HomologicalOrientation.localIndex_comap`): the local index of a map between open
 subsets, oriented by restriction, is that of any map of the ambient manifolds extending it near
-the point. In particular an open embedding of `M` into itself pulling `o` back to `o` has local
-index `1` everywhere (`TauCeti.HomologicalOrientation.localIndex_eq_one_of_comap_eq`).
+the point. In the model dimension, an open embedding of manifolds with a common model space
+pulls the target orientation back to the source orientation exactly when the local index is
+`1` everywhere (`TauCeti.HomologicalOrientation.comap_eq_iff_localIndex_eq_one`).
 
 The local degree of `f` at a point `y` with finite fibre is the sum of the local indices at the
 points of the fibre (`TauCeti.HomologicalOrientation.localDegree_eq_sum_localIndex`): the
@@ -74,6 +77,9 @@ subsingleton or the local homology of `M` vanishes). If instead `‖g z - f z‖
   index at `x`.
 * `TauCeti.HomologicalOrientation.localIndex_comap`: the local index is natural under open
   embeddings of the source and target, with the pulled-back orientations.
+* `TauCeti.HomologicalOrientation.comap_eq_iff_localIndex_eq_one`: an open embedding pulls the
+  target orientation back to the source orientation if and only if it has local index `1`
+  everywhere in the model dimension.
 * `TauCeti.HomologicalOrientation.localDegree_eq_sum_localIndex`: the local degree at a point with
   finite fibre is the sum of the local indices over the fibre.
 * `TauCeti.HomologicalOrientation.localIndex_eq_localDegree_comp`: the local index is the local
@@ -140,7 +146,7 @@ private theorem localIndexClass_of_subset (f : C(M, N)) {x : M} {y : N} {U V : S
     o.localIndexClass f hVo hx (fun z hz ↦ hU z (hVU hz)) =
       o.localIndexClass f hUo (hVU hx) hU := by
   have hincl : ContinuousMap.inclusion hVU ⁻¹' {⟨x, hVU hx⟩} ⊆ {⟨x, hx⟩} :=
-    fun z hz ↦ Subtype.ext (by simpa [Subtype.ext_iff] using hz)
+    (ContinuousMap.preimage_inclusion_singleton hVU ⟨x, hx⟩).subset
   -- The inclusion `V → U` carries the local orientation of `V` at `x` to that of `U` at `x`.
   have hmap := hUo.localHomologyMap_inclusion_localOrientationEquiv_symm hVo hVU hx (o x) hincl
   have hcomp : (f.restrict U).comp (ContinuousMap.inclusion hVU) = f.restrict V :=
@@ -620,13 +626,26 @@ theorem localIndex_id (hE : finrank ℝ E = n) (x : M) :
     o.localIndex o (ContinuousMap.id M) x = 1 := by
   rw [← o.localDegree_eq_localIndex o hE hE _ (preimage_id (s := {x})), localDegree_id]
 
+/-- In the model dimension, an open embedding pulls the target orientation `q` back to the source
+orientation `o` if and only if the local index is `1` everywhere. -/
+theorem comap_eq_iff_localIndex_eq_one [ChartedSpace E N] (q : HomologicalOrientation N E n)
+    (hE : finrank ℝ E = n) {j : C(M, N)} (hj : IsOpenEmbedding j) :
+    q.comap hj = o ↔ ∀ x, o.localIndex q j x = 1 := by
+  have hpoint (x : M) : o.localIndex q j x = 1 ↔ o x = q.comap hj x := by
+    rw [o.localIndex_eq_iff_of_preimage_subset q hE j rfl
+      (hj.injective.preimage_singleton x).subset, one_zsmul,
+      ← (hj.localOrientationEquiv x n).injective.eq_iff,
+      q.localOrientationEquiv_comap_apply, ← Subtype.val_inj]
+    simp only [IsOpenEmbedding.coe_localOrientationEquiv, localHomologyIsoOfIsOpenEmbedding_hom,
+      localHomologyMap_congr _ (ContinuousMap.ext fun _ ↦ rfl : ⟨j, hj.continuous⟩ = j)]
+  exact ⟨fun h x ↦ (hpoint x).2 (DFunLike.congr_fun h x).symm,
+    fun h ↦ HomologicalOrientation.ext fun x ↦ ((hpoint x).1 (h x)).symm⟩
+
 /-- An open embedding `j : M → M` that pulls the orientation `o` back to itself has local index
 `1` at every point. -/
 theorem localIndex_eq_one_of_comap_eq (hE : finrank ℝ E = n) {j : C(M, M)}
-    (hj : IsOpenEmbedding j) (hoj : o.comap hj = o) (x : M) : o.localIndex o j x = 1 := by
-  have h := o.localIndex_comap o hE IsOpenEmbedding.id hj (f := ContinuousMap.id M) (g := j)
-    (x := x) (Eventually.of_forall fun _ ↦ rfl)
-  rwa [comap_id, hoj, localIndex_id _ hE, eq_comm] at h
+    (hj : IsOpenEmbedding j) (hoj : o.comap hj = o) (x : M) : o.localIndex o j x = 1 :=
+  (o.comap_eq_iff_localIndex_eq_one o hE hj).1 hoj x
 
 /-- **The degree is the sum of the local indices over any finite fibre**: for a proper map `f`
 onto a preconnected manifold and a point `y` whose fibre is finite, the degree of `f` is the sum

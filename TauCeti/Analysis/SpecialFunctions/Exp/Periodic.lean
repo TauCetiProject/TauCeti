@@ -41,6 +41,8 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
 * `Complex.exp_two_pi_mul_I_mul_add_intCast`: `exp (2 π i (z + k)) = exp (2 π i z)` for an
   integer `k`.
 * `Complex.exp_two_pi_mul_I_mul_eq_one_iff`: `exp (2 π i z) = 1` iff `z` is an integer.
+* `Complex.exp_two_pi_mul_I_mul_eq_exp_two_pi_mul_I_mul_iff`: `exp (2 π i z) = exp (2 π i w)` iff
+  `z - w` is an integer.
 * `Complex.exp_neg_two_pi_mul_I_mul_add_intCast`: `exp (-(2 π i (z + k))) = exp (-(2 π i z))` for
   an integer `k`.
 * `Complex.exp_neg_two_pi_mul_I_mul_intCast_add_mul_I`: `exp (-2 π i (k + y i)) = exp (2 π y)` for
@@ -59,9 +61,11 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
   `exp (2 π i τ) ^ k * exp (2 π i (x τ + y)) = exp (2 π i ((k + x) τ + y))` for an integer `k`
   and arbitrary complex `x`, `y` and `τ`.
 * `Complex.norm_exp_two_pi_mul_I_mul_ofReal`: `‖exp (2 π i x)‖ = 1` for real `x`.
-* `Complex.norm_exp_two_pi_mul_ofReal_mul_I`: the same with the factors ordered `2 π x i`.
+* `Complex.norm_exp_two_pi_mul_ofReal_mul_I`: the same with the factors ordered `2 π x i`;
+  `Complex.norm_exp_two_pi_mul_ofReal_mul_ofReal_mul_I`: `‖exp (2 π a t i)‖ = 1` for real `a`, `t`.
 * `Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq`: `exp (2 π i τ) = exp (π i τ) ^ 2`.
 * `Complex.norm_exp_two_pi_mul_I_mul`: `‖q‖ = exp (-2 π Im τ)` for `q = exp (2 π i τ)`.
+* `Complex.norm_exp_two_pi_mul_I_mul_eq_one_iff`: `‖exp (2 π i τ)‖ = 1` iff `τ` is real.
 * `Complex.norm_exp_two_pi_mul_I_mul_ofReal_mul_add`: for real `x` and complex `y`,
   `‖exp (2 π i (x τ + y))‖ = exp (-2 π Im y) ‖q‖ ^ x`;
   `Complex.norm_exp_two_pi_mul_I_mul_ofReal_mul_add_ofReal` is the case of real `y`, where the
@@ -140,6 +144,14 @@ theorem exp_two_pi_mul_I_mul_eq_one_iff {z : ℂ} :
   · obtain ⟨k, hk⟩ := exp_eq_one_iff.mp h
     exact ⟨k, mul_left_cancel₀ two_pi_I_ne_zero (by linear_combination hk)⟩
   · rw [hm, mul_comm (2 * π * I : ℂ), exp_int_mul_two_pi_mul_I]
+
+/-- `exp (2 π i z) = exp (2 π i w)` if and only if `z - w` is an integer: an exponent `r` with
+`exp (2 π i r)` a given nonzero number is determined exactly up to adding an integer. -/
+theorem exp_two_pi_mul_I_mul_eq_exp_two_pi_mul_I_mul_iff {z w : ℂ} :
+    cexp (2 * π * I * z) = cexp (2 * π * I * w) ↔ ∃ m : ℤ, z = w + m := by
+  rw [exp_eq_exp_iff_exists_int]
+  refine exists_congr fun m ↦ ⟨fun h ↦ ?_, fun h ↦ by rw [h]; ring⟩
+  exact mul_left_cancel₀ two_pi_I_ne_zero (by linear_combination h)
 
 /-- `exp (-(2 π i (z + k))) = exp (-(2 π i z))` for an integer `k`. -/
 @[simp]
@@ -220,6 +232,12 @@ the order of the holonomies `exp (2 π θ i)` of flat lines. -/
 theorem norm_exp_two_pi_mul_ofReal_mul_I (x : ℝ) : ‖cexp (2 * π * x * I)‖ = 1 := by
   rw [mul_right_comm, norm_exp_two_pi_mul_I_mul_ofReal]
 
+/-- `‖exp (2 π a t i)‖ = 1` for real `a` and `t`: the character `t ↦ exp (2 π a t i)` of `ℝ` with
+frequency `a` has values of norm `1`. -/
+theorem norm_exp_two_pi_mul_ofReal_mul_ofReal_mul_I (a t : ℝ) :
+    ‖cexp (2 * π * a * t * I)‖ = 1 := by
+  simpa [mul_assoc] using norm_exp_two_pi_mul_ofReal_mul_I (a * t)
+
 /-- `q = exp (2 π i τ)` is the square of `exp (π i τ)`, for every complex `τ`. -/
 theorem exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq (τ : ℂ) :
     cexp (2 * π * I * τ) = cexp (π * I * τ) ^ 2 := by
@@ -232,6 +250,20 @@ theorem exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq (τ : ℂ) :
 theorem norm_exp_two_pi_mul_I_mul (τ : ℂ) :
     ‖cexp (2 * π * I * τ)‖ = Real.exp (-(2 * π * τ.im)) := by
   simp [norm_exp]
+
+/-- The polar form of `q = exp (2 π i τ)`: `q = exp (2 π i Re τ) exp (-2 π Im τ)`. -/
+theorem exp_two_pi_mul_I_mul_eq_exp_re_mul_exp_im (τ : ℂ) :
+    cexp (2 * π * I * τ) = cexp (2 * π * I * τ.re) * (Real.exp (-(2 * π * τ.im)) : ℝ) := by
+  rw [ofReal_exp, ← exp_add]
+  congr 1
+  conv_lhs => rw [← re_add_im τ]
+  push_cast
+  linear_combination (2 * π * (τ.im : ℂ)) * I_sq
+
+/-- `exp (2 π i τ)` lies on the unit circle exactly when `τ` is real. -/
+theorem norm_exp_two_pi_mul_I_mul_eq_one_iff {τ : ℂ} : ‖cexp (2 * π * I * τ)‖ = 1 ↔ τ.im = 0 := by
+  rw [norm_exp_two_pi_mul_I_mul, Real.exp_eq_one_iff, neg_eq_zero,
+    mul_eq_zero_iff_left (by positivity)]
 
 /-- `‖exp (2 π i (x τ + y))‖ = exp (-2 π Im y) ‖q‖ ^ x` for `q = exp (2 π i τ)`, real `x` and
 complex `y` and `τ`. -/

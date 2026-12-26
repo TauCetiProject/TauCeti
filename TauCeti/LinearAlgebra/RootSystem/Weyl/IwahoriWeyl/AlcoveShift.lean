@@ -1,0 +1,251 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+public import TauCeti.LinearAlgebra.AffineSpace.BaseChange
+public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Hom
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Length
+
+/-!
+# The shift of the fundamental alcove along a root
+
+Let `b` be a base of a root datum `P` with cocharacter lattice `N`, and let `A` be the fundamental
+alcove, the set of the points of `ℝ ⊗ N` on which every positive root takes values in `(0, 1)`. An
+element `f` of the Iwahori–Weyl group `N ⋊ W` carries `A` to an alcove `f(A)`. For a positive root
+`αⱼ`, the shift `RootPairing.Base.alcoveShift f j` is the integer `s` for which `αⱼ` takes values in
+`(s, s + 1)` on `f(A)`. For a negative root the intervals are `(-1, 0)` and `(s - 1, s)`. So `|s|`
+is the number of hyperplanes `αⱼ = k` which separate `A` from `f(A)`.
+
+The shift refines the length. The sum of the positive shifts over all roots, which is the sum of the
+absolute values over the positive roots, is `ℓ(f)`. The advantage is that the shift is additive: it
+satisfies the cocycle relation
+
+`shift (f g) αⱼ = shift f αⱼ + shift g (w⁻¹ αⱼ)`, for the finite part `w` of `f`.
+
+If `σ` is conjugation by an automorphism `δ` which preserves the base, the shift of the twisted norm
+`w · σ w ⋯ σ^(n-1) w` along `αⱼ` is therefore the sum of the shifts of `w` along the `n` roots
+`(w δ)⁻ⁱ αⱼ`.
+
+For a split reductive group over a field of Laurent series in `ϖ`, on which `ϖ ^ x` acts by the
+translation by `x`, let `I` be the Iwahori subgroup of the alcove `A`. It meets the root group
+of `αⱼ` in `U_{αⱼ}(ϖ ^ k 𝒪)` with `k = 1` for a positive and `k = 0` for a negative root. The
+conjugate of `I` by a lift of `f` meets it in `U_{αⱼ}(ϖ ^ (k + s) 𝒪)` for the shift `s` of `f`
+along `αⱼ`. So the shift is nonnegative when this root group of `f I f⁻¹` lies in `I`, and it is
+then the codimension.
+
+## Main definitions
+
+* `RootPairing.Base.alcoveShift`: the shift of the fundamental alcove along a root.
+
+## Main results
+
+* `RootPairing.Base.root'_baseChange_apply_mem_Ioo`: the values of a positive root on `f(A)`.
+* `RootPairing.Base.alcoveShift_mul`: the cocycle relation.
+* `RootPairing.Base.alcoveShift_reflectionPerm_self`: the shifts along opposite roots are opposite.
+* `RootPairing.Base.iwahoriWeylLength_eq_sum_toNat_alcoveShift` and
+  `RootPairing.Base.iwahoriWeylLength_eq_sum_natAbs_alcoveShift`: the length as a sum of shifts.
+* `RootPairing.Base.iwahoriWeylLength_conjExtendedAffineWeylGroup`: an automorphism of `P`
+  preserving the base preserves the length.
+* `RootPairing.Base.alcoveShift_twistedNorm`: the shift of a twisted norm.
+
+## References
+
+* N. Iwahori and H. Matsumoto, *On some Bruhat decomposition and the structure of the Hecke rings
+  of p-adic Chevalley groups*, Publ. Math. IHÉS 25 (1965), §1.
+-/
+
+public section
+
+open Function Set TauCeti TensorProduct
+
+namespace RootPairing.Base
+
+variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι ℤ M N} (b : P.Base)
+
+open Classical in
+/-- **The shift of the fundamental alcove along the root `αⱼ`** by an element `f` of `N ⋊ W` with
+finite part `w`. Let `nᵢ` be `0` for a positive root `αᵢ` and `-1` for a negative one, so that `αᵢ`
+takes values in `(nᵢ, nᵢ + 1)` on the fundamental alcove. Since `αⱼ ∘ f = αᵢ + αⱼ(f 0)` for the root
+`αᵢ = w⁻¹ αⱼ`, the root `αⱼ` takes values in `(nⱼ + s, nⱼ + s + 1)` on the image of the alcove under
+`f`, for the shift `s = αⱼ(f 0) + nᵢ - nⱼ`. -/
+noncomputable def alcoveShift (f : P.extendedAffineWeylGroup) (j : ι) : ℤ :=
+  P.root' j (f.val 0) +
+    (if b.IsPos ((P.weylGroupToPerm (P.extendedAffineWeylGroupToWeylGroup f)).symm j)
+      then 0 else -1) - (if b.IsPos j then 0 else -1)
+
+/-- The defining formula of the shift, for any decision procedure for positivity. -/
+theorem alcoveShift_def [DecidablePred b.IsPos] (f : P.extendedAffineWeylGroup) (j : ι) :
+    b.alcoveShift f j = P.root' j (f.val 0) +
+      (if b.IsPos ((P.weylGroupToPerm (P.extendedAffineWeylGroupToWeylGroup f)).symm j)
+        then 0 else -1) - (if b.IsPos j then 0 else -1) := by
+  rw [alcoveShift]
+  congr!
+
+/-- The identity does not move the alcove. -/
+@[simp]
+theorem alcoveShift_one (j : ι) : b.alcoveShift 1 j = 0 := by
+  classical
+  simp [alcoveShift_def]
+
+/-- **The cocycle relation**: the product `f g` shifts the alcove along `αⱼ` by the shift of `f`
+along `αⱼ` and the shift of `g` along `w⁻¹ αⱼ`, for the finite part `w` of `f`. -/
+theorem alcoveShift_mul (f g : P.extendedAffineWeylGroup) (j : ι) :
+    b.alcoveShift (f * g) j = b.alcoveShift f j +
+      b.alcoveShift g ((P.weylGroupToPerm (P.extendedAffineWeylGroupToWeylGroup f)).symm j) := by
+  classical
+  have h : P.root' j ((f * g).val 0) = P.root' j (f.val 0) +
+      P.root' ((P.weylGroupToPerm (P.extendedAffineWeylGroupToWeylGroup f)).symm j) (g.val 0) := by
+    rw [← root'_linear_extendedAffineWeylGroup, ← map_add, add_comm,
+      ← AffineEquiv.apply_eq_linear_add f.val]
+    simp
+  simp only [alcoveShift_def, h, map_mul, Equiv.Perm.mul_def, _root_.Equiv.symm_trans_apply]
+  ring
+
+/-- The inverse of `f` shifts the alcove along `αⱼ` by the opposite of the shift of `f` along
+`w αⱼ`, for the finite part `w` of `f`. -/
+theorem alcoveShift_inv (f : P.extendedAffineWeylGroup) (j : ι) :
+    b.alcoveShift f⁻¹ j =
+      -b.alcoveShift f (P.weylGroupToPerm (P.extendedAffineWeylGroupToWeylGroup f) j) := by
+  have h := b.alcoveShift_mul f⁻¹ f j
+  rw [inv_mul_cancel, alcoveShift_one, map_inv, map_inv, Equiv.Perm.inv_def,
+    _root_.Equiv.symm_symm] at h
+  exact eq_neg_of_add_eq_zero_left h.symm
+
+/-- The translation by `x` shifts the alcove along `αⱼ` by `αⱼ(x)`. -/
+@[simp]
+theorem alcoveShift_cocharacterTranslation (x : Multiplicative N) (j : ι) :
+    b.alcoveShift (P.cocharacterTranslation x) j = P.root' j x.toAdd := by
+  classical
+  simp [alcoveShift_def]
+
+/-- A based automorphism `δ` carries the shift of `f` along `αⱼ` to the shift of `δ f δ⁻¹` along
+`α_{δ j}`. -/
+theorem alcoveShift_conjExtendedAffineWeylGroup {δ : P.Aut} (hδ : δ ∈ b.basedAut)
+    (f : P.extendedAffineWeylGroup) (j : ι) :
+    b.alcoveShift (P.conjExtendedAffineWeylGroup δ f) j =
+      b.alcoveShift f (δ.indexEquiv.symm j) := by
+  classical
+  obtain ⟨j, rfl⟩ := δ.indexEquiv.surjective j
+  have hpos := b.isPos_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp hδ)
+  have hperm (w : P.weylGroup) :
+      (P.weylGroupToPerm (b.conjWeylGroup ⟨δ, hδ⟩ w)).symm (δ.indexEquiv j) =
+        δ.indexEquiv ((P.weylGroupToPerm w).symm j) := by
+    rw [_root_.Equiv.symm_apply_eq]
+    simp
+  have hfin := extendedAffineWeylGroupToWeylGroup_conjExtendedAffineWeylGroup P ⟨δ, hδ⟩ f
+  dsimp only at hfin
+  simp only [alcoveShift_def, conjExtendedAffineWeylGroup_apply_zero, hfin, hperm, hpos,
+    Equiv.root'_coweightEquiv_symm_apply, _root_.Equiv.symm_apply_apply]
+
+/-- The shift along the opposite root is the opposite of the shift. -/
+@[simp]
+theorem alcoveShift_reflectionPerm_self (f : P.extendedAffineWeylGroup) (j : ι) :
+    b.alcoveShift f (P.reflectionPerm j j) = -b.alcoveShift f j := by
+  classical
+  let := P.indexNeg
+  have hneg (w : P.weylGroup) :
+      (P.weylGroupToPerm w).symm (-j) = -(P.weylGroupToPerm w).symm j := by
+    rw [_root_.Equiv.symm_apply_eq, weylGroupToPerm_neg, _root_.Equiv.apply_symm_apply]
+  rw [← P.indexNeg_neg]
+  simp only [alcoveShift_def, hneg, IsPos.neg_iff_not]
+  rw [P.indexNeg_neg, root'_reflectionPerm_self, LinearMap.neg_apply]
+  split_ifs <;> omega
+
+/-- **The image of the fundamental alcove.** If all positive roots take values in `(0, 1)` at `y`,
+that is `y` is in the fundamental alcove of `K ⊗ N`, the value at `f y` of a positive root `αⱼ` is
+in `(s, s + 1)`, for the shift `s` of the alcove by `f` along `αⱼ`. -/
+theorem root'_baseChange_apply_mem_Ioo [Module.Free ℤ N] [Module.Finite ℤ N]
+    {K : Type*} [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] {y : K ⊗[ℤ] N}
+    (hy : ∀ i, b.IsPos i → (P.baseChange K).root' i y ∈ Ioo 0 1) (f : P.extendedAffineWeylGroup)
+    {j : ι} (hj : b.IsPos j) :
+    (P.baseChange K).root' j (f.val.toAffineMap.baseChange K y) ∈
+      Ioo (b.alcoveShift f j : K) (b.alcoveShift f j + 1) := by
+  classical
+  let := P.indexNeg
+  set i := (P.weylGroupToPerm (P.extendedAffineWeylGroupToWeylGroup f)).symm j with hi
+  have hf : (P.baseChange K).root' j (f.val.toAffineMap.baseChange K y) =
+      (P.baseChange K).root' i y + P.root' j (f.val 0) := by
+    rw [AffineMap.baseChange_apply, map_add, baseChange_root'_tmul, one_mul, eq_intCast,
+      AffineEquiv.linear_toAffineMap, ← coweightEquiv_symm_extendedAffineWeylGroupToWeylGroup,
+      Equiv.root'_baseChange_coweightEquiv_symm_apply]
+    simp [hi]
+  rw [hf, alcoveShift_def, ← hi]
+  by_cases h : b.IsPos i
+  · obtain ⟨h0, h1⟩ := hy i h
+    simp only [h, hj, ite_true, mem_Ioo]
+    push_cast
+    constructor <;> linarith
+  · have h' := hy (-i) ((IsPos.neg_iff_not b i).mpr h)
+    rw [P.indexNeg_neg, root'_baseChange_reflectionPerm_self, LinearMap.neg_apply, mem_Ioo] at h'
+    simp only [h, hj, ite_true, ite_false, mem_Ioo]
+    push_cast
+    constructor <;> linarith [h'.1, h'.2]
+
+/-! ### The length -/
+
+section Length
+
+variable [Finite ι] [Module.Free ℤ N] [Module.Finite ℤ N] [P.IsReduced] [DecidableEq ι]
+  [Fintype P.rationalRootSystem.Component] [DecidableEq P.rationalRootSystem.Component]
+
+/-- **The length is the sum of the positive shifts** over all roots. -/
+theorem iwahoriWeylLength_eq_sum_toNat_alcoveShift [Fintype ι] (f : P.extendedAffineWeylGroup) :
+    b.iwahoriWeylLength f = ∑ j, (b.alcoveShift f j).toNat := by
+  classical
+  let := P.indexNeg
+  rw [b.iwahoriWeylLength_eq_sum_toNat f (P.root'_linear_extendedAffineWeylGroup f),
+    ← Equiv.sum_comp (_root_.Equiv.neg ι) fun j ↦ (b.alcoveShift f j).toNat]
+  refine Fintype.sum_congr _ _ fun j ↦ congrArg Int.toNat ?_
+  rw [_root_.Equiv.neg_apply, P.indexNeg_neg, alcoveShift_reflectionPerm_self, alcoveShift_def]
+  ring
+
+/-- **The length is the sum of the absolute values of the shifts** over the positive roots. -/
+theorem iwahoriWeylLength_eq_sum_natAbs_alcoveShift (f : P.extendedAffineWeylGroup) :
+    b.iwahoriWeylLength f = ∑ j ∈ posRootsFinset P b, (b.alcoveShift f j).natAbs := by
+  have := Fintype.ofFinite ι
+  rw [iwahoriWeylLength_eq_sum_toNat_alcoveShift,
+    sum_toNat_eq_sum_posRootsFinset_natAbs P b (b.alcoveShift_reflectionPerm_self f)]
+
+/-- The elements of length zero are those that do not shift the alcove along any root. -/
+theorem iwahoriWeylLength_eq_zero_iff_alcoveShift {f : P.extendedAffineWeylGroup} :
+    b.iwahoriWeylLength f = 0 ↔ ∀ j, b.alcoveShift f j = 0 := by
+  have := Fintype.ofFinite ι
+  rw [iwahoriWeylLength_eq_sum_toNat_alcoveShift, Finset.sum_eq_zero_iff]
+  simp only [Finset.mem_univ, true_imp_iff, Int.toNat_eq_zero]
+  refine ⟨fun h j ↦ (h j).antisymm ?_, fun h j ↦ (h j).le⟩
+  simpa using h (P.reflectionPerm j j)
+
+/-- Conjugation by a based automorphism preserves the length. -/
+@[simp]
+theorem iwahoriWeylLength_conjExtendedAffineWeylGroup {δ : P.Aut} (hδ : δ ∈ b.basedAut)
+    (f : P.extendedAffineWeylGroup) :
+    b.iwahoriWeylLength (P.conjExtendedAffineWeylGroup δ f) = b.iwahoriWeylLength f := by
+  have := Fintype.ofFinite ι
+  simp only [iwahoriWeylLength_eq_sum_toNat_alcoveShift,
+    b.alcoveShift_conjExtendedAffineWeylGroup hδ]
+  exact Equiv.sum_comp δ.indexEquiv.symm fun j ↦ (b.alcoveShift f j).toNat
+
+end Length
+
+/-! ### Twisted norms -/
+
+/-- **The shift of a twisted norm.** If `σ` is conjugation by the based automorphism `δ`, the shift
+of `w · σ w ⋯ σ^(n-1) w` along `αⱼ` is the sum of the shifts of `w` along the roots `(w δ)⁻ⁱ αⱼ` for
+`i < n`. Here the finite part of `w` acts on the roots. -/
+theorem alcoveShift_twistedNorm {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup}
+    {δ : P.Aut} (hδ : δ ∈ b.basedAut) (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f)
+    (w : P.extendedAffineWeylGroup) (n : ℕ) (j : ι) :
+    b.alcoveShift (σ.twistedNorm n w) j = ∑ i ∈ Finset.range n, b.alcoveShift w
+      ((P.extendedAffineWeylGroupToWeylGroup w * δ : P.Aut).indexEquiv.symm^[i] j) := by
+  induction n generalizing j with
+  | zero => simp
+  | succ n ih =>
+    rw [MonoidHom.twistedNorm_succ, alcoveShift_mul, hσ,
+      b.alcoveShift_conjExtendedAffineWeylGroup hδ, ih, Finset.sum_range_succ', add_comm]
+    simp [iterate_succ_apply]
+
+end RootPairing.Base

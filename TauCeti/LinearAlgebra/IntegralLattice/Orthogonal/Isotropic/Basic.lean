@@ -15,9 +15,10 @@ import TauCeti.LinearAlgebra.BilinearForm.Modular
 # Splitting a unimodular lattice at an isotropic vector
 
 Let `L` be a unimodular integral lattice whose rational form is isotropic. Clearing denominators
-and dividing by the content gives a primitive isotropic vector `v ∈ L`, and unimodularity gives a
-partner `w ∈ L` with `B(v, w) = 1`. The plane spanned by `v` and `w` has Gram matrix
-`!![0, 1; 1, B(w, w)]` of determinant `-1`, so it splits off orthogonally. From this:
+and dividing by the content gives a primitive isotropic vector `v ∈ L`. Replacing a nonzero
+isotropic vector by its primitive representative preserves its orthogonal complement.
+Unimodularity gives a partner with `B(v, w) = 1`, so the plane has Gram matrix
+`!![0, 1; 1, B(w, w)]` of determinant `-1` and splits off orthogonally. From this:
 
 * if `L` is even, `w` can be corrected to an isotropic vector, the plane is the hyperbolic plane
   `U`, and `L ≅ U ⊕ Y` with `Y` even and unimodular;
@@ -31,6 +32,8 @@ nondegeneracy beyond unimodularity nor any definiteness is assumed.
 
 ## Main results
 
+* `TauCeti.IntegralLattice.exists_isPrimitive_isotropic_orthogonal_eq`: a nonzero isotropic
+  vector has a primitive isotropic representative with the same orthogonal complement.
 * `TauCeti.IntegralLattice.exists_isPrimitive_integralNorm_eq_zero`: an isotropic rational form
   has a primitive isotropic lattice vector.
 * `TauCeti.IntegralLattice.bijective_restrict_span_pair`: perfectness on the plane spanned
@@ -85,6 +88,21 @@ theorem exists_isPrimitive_integralNorm_eq_zero (hiso : ¬ L.norm.Anisotropic) :
   have hnorm : L.norm ((d : ℚ) • (v : V)) = 0 := by
     rw [← hcoe, QuadraticMap.map_smul, hx, smul_zero]
   simpa [integralNorm_apply, integralForm_cast, ← norm_apply, hd.ne'] using hnorm
+
+/-- A nonzero isotropic vector has the same orthogonal complement as a primitive
+isotropic vector. -/
+theorem exists_isPrimitive_isotropic_orthogonal_eq (L : IntegralLattice V)
+    {δ : L} (hδ : δ ≠ 0) (h0 : L.integralForm δ δ = 0) :
+    ∃ p : L, IsPrimitive p ∧ L.integralForm p p = 0 ∧
+      L.integralForm.orthogonal (ℤ ∙ δ) = L.integralForm.orthogonal (ℤ ∙ p) := by
+  obtain ⟨d, p, hd, hp, rfl⟩ := exists_eq_zsmul_isPrimitive hδ
+  have hp0 : L.integralForm p p = 0 := by
+    simpa [map_zsmul, smul_eq_mul, hd.ne'] using h0
+  have hperp : L.integralForm.orthogonal (ℤ ∙ d • p) = L.integralForm.orthogonal (ℤ ∙ p) := by
+    ext x
+    simp only [LinearMap.BilinForm.mem_orthogonal_iff, Submodule.mem_span_singleton]
+    simp [hd.ne']
+  exact ⟨p, hp, hp0, hperp⟩
 
 /-! ### The plane of an isotropic vector and a partner -/
 

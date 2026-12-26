@@ -47,6 +47,8 @@ when endomorphisms are identified with tensors, without adding an instance on th
   `ContinuousLinearMap.norm_rTensor` and `ContinuousLinearMap.norm_lTensor` (`rTensorₗᵢ`,
   `lTensorₗᵢ`, `rTensor_inj`, `lTensor_inj`) are the cases `f ⊗ 1` and `1 ⊗ g` for a nonzero other
   factor (`rTensor_of_subsingleton`, `lTensor_of_subsingleton` on subsingletons).
+* `ContinuousLinearMap.norm_rTensor_apply_le` and `ContinuousLinearMap.norm_lTensor_apply_le`:
+  `‖(f ⊗ 1) z‖ ≤ ‖f‖ ‖z‖` and `‖(1 ⊗ g) z‖ ≤ ‖g‖ ‖z‖` on the algebraic tensor product.
 * `TensorProduct.inner_mapL_left`: if `f'` and `g'` are formal adjoints of `f` and `g`, then
   `mapL f' g'` is a formal adjoint of `mapL f g`.
 * `ContinuousLinearMap.rTensor_lTensor_apply_comm`: `f ⊗ 1` and `1 ⊗ g` commute.
@@ -277,6 +279,18 @@ Mathlib's `ContinuousLinearMap.norm_lTensor_le`. -/
 @[simp]
 theorem norm_lTensor [Nontrivial X₀] (g : Y₀ →L[𝕜] Y₁) : ‖g.lTensor X₀‖ = ‖g‖ := by
   rw [lTensor_eq_mapL, TensorProduct.norm_mapL, norm_id, one_mul]
+
+/-- `f ⊗ 1` satisfies `‖(f ⊗ 1) z‖ ≤ ‖f‖ ‖z‖`: the pointwise form of Mathlib's
+`ContinuousLinearMap.norm_rTensor_le`. -/
+theorem norm_rTensor_apply_le (f : X₀ →L[𝕜] X₁) (z : X₀ ⊗[𝕜] Y₀) :
+    ‖f.rTensor Y₀ z‖ ≤ ‖f‖ * ‖z‖ :=
+  (f.rTensor Y₀).le_of_opNorm_le (f.norm_rTensor_le Y₀) z
+
+/-- `1 ⊗ g` satisfies `‖(1 ⊗ g) z‖ ≤ ‖g‖ ‖z‖`: the pointwise form of Mathlib's
+`ContinuousLinearMap.norm_lTensor_le`. -/
+theorem norm_lTensor_apply_le (g : Y₀ →L[𝕜] Y₁) (z : X₀ ⊗[𝕜] Y₀) :
+    ‖g.lTensor X₀ z‖ ≤ ‖g‖ * ‖z‖ :=
+  (g.lTensor X₀).le_of_opNorm_le (g.norm_lTensor_le X₀) z
 
 variable (𝕜 X₀ X₁ Y₀) in
 /-- Tensoring on the right with the identity of a nontrivial space, as a linear isometry. -/

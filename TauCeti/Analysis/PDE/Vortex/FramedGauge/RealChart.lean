@@ -11,6 +11,7 @@ public import TauCeti.Analysis.PDE.Vortex.Gauge.Sobolev
 public import TauCeti.Analysis.Sobolev.BesselPotential.Real
 public import TauCeti.MeasureTheory.Function.Lp.PiLp
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
 
 /-!
@@ -120,6 +121,23 @@ theorem continuousRepField_apply {h : 0 ≤ s} (u : Fin 4 → realSubmodule ℂ 
     (j : Fin 4) : continuousRepField u z j = continuousRep (u j) z :=
   (rfl)
 
+/-- For `s ≤ 1`, the field of real coordinates is `0`, because `continuousRep` is then the junk
+value `0`. -/
+theorem continuousRepField_eq_zero_of_le_one (hs : s ≤ 1) {h : 0 ≤ s}
+    (u : Fin 4 → realSubmodule ℂ h) : continuousRepField u = 0 := by
+  have hd : ¬(finrank ℝ ℂ : ℝ) < 2 * s := by
+    rw [Complex.finrank_real_complex]
+    push_cast
+    linarith
+  ext z j
+  simp [continuousRep_eq_zero_of_not_lt hd]
+
+/-- The field of real coordinates `u ∈ (H^s_ℝ)⁴` is continuous. -/
+@[fun_prop]
+theorem continuous_continuousRepField {h : 0 ≤ s} (u : Fin 4 → realSubmodule ℂ h) :
+    Continuous (continuousRepField u) :=
+  (PiLp.continuous_toLp 2 _).comp (continuous_pi fun j ↦ continuous_continuousRep (u j))
+
 /-- For `s > 1`, the coordinates of `continuousRepField u` are almost everywhere the `L²`
 functions of the coordinates `u j`. -/
 theorem coeFn_inclusionLp_ae_eq_continuousRepField (hs : 1 < s) {h : 0 ≤ s}
@@ -171,11 +189,11 @@ private theorem finrank_real_complex_lt_two_mul_natCast (hk : 2 ≤ k) :
     (finrank ℝ ℂ : ℝ) < 2 * k :=
   finrank_real_complex_lt_two_mul ((Nat.one_lt_cast (α := ℝ)).2 hk)
 
-/-- For `s > 1`, the field of real coordinates `u ∈ (H^s_ℝ)⁴` lies in `H^s`. -/
-theorem continuousRepField_mem_sobolevFields (hs : 1 < s) {h : 0 ≤ s}
+/-- The field of real coordinates `u ∈ (H^s_ℝ)⁴` lies in `H^s`. -/
+theorem continuousRepField_mem_sobolevFields {h : 0 ≤ s}
     (u : Fin 4 → realSubmodule ℂ h) : continuousRepField u ∈ sobolevFields s :=
   mem_sobolevFields.2 fun j ↦
-    continuousRep_mem_realSobolevFunctions (finrank_real_complex_lt_two_mul hs) (u j)
+    continuousRep_mem_realSobolevFunctions (u j)
 
 section Bounded
 
@@ -300,35 +318,41 @@ theorem coeFn_inclusionLp_realSubRef (h : 0 ≤ s) (x : SobolevFieldSpace f m s)
   rw [coe_realSubRef]
   exact coeFn_inclusionLp_subRef h x j
 
-/-- **The field with real coordinates `u`**, for `s > 1`: the continuous field
-`x_m + (continuousRep (u j))ⱼ` of `A_m^s`, whose real coordinates are `u`
-(`realSubRef_ofRealSubRef`). -/
-def ofRealSubRef (hs : 1 < s) {h : 0 ≤ s} (u : Fin 4 → realSubmodule ℂ h) :
+/-- **The field with real coordinates `u`**: the continuous field `x_m + (continuousRep (u j))ⱼ`
+of `A_m^s`. For `s > 1` its real coordinates are `u` (`realSubRef_ofRealSubRef`); for `s ≤ 1` it is
+the reference field `x_m` (`ofRealSubRef_eq_reference_of_le_one`), because `continuousRep` is then
+the junk value `0`. -/
+def ofRealSubRef {h : 0 ≤ s} (u : Fin 4 → realSubmodule ℂ h) :
     SobolevFieldSpace f m s where
   toFun := referenceField f m + continuousRepField u
   mem_framedFieldSpace' := by
     rw [TauCeti.Vortex.mem_framedFieldSpace, add_sub_cancel_left]
-    exact continuousRepField_mem_sobolevFields hs u
-  continuous' := (contDiff_referenceField f m).continuous.add
-    (contDiff_continuousRepField (n := 0) (by simpa using hs) u).continuous
+    exact continuousRepField_mem_sobolevFields u
+  continuous' := (contDiff_referenceField f m).continuous.add (continuous_continuousRepField u)
 
 /-- The field with real coordinates `u` is `x_m` plus the field of continuous representatives of
 `u`. -/
-theorem coe_ofRealSubRef (hs : 1 < s) {h : 0 ≤ s} (u : Fin 4 → realSubmodule ℂ h) :
-    ⇑(ofRealSubRef (f := f) (m := m) hs u) = referenceField f m + continuousRepField u :=
+theorem coe_ofRealSubRef {h : 0 ≤ s} (u : Fin 4 → realSubmodule ℂ h) :
+    ⇑(ofRealSubRef (f := f) (m := m) u) = referenceField f m + continuousRepField u :=
   (rfl)
 
-/-- The `j`-th coordinate of `ofRealSubRef hs u` at `z` is `x_m(z)ⱼ` plus the continuous
+/-- For `s ≤ 1`, the field `ofRealSubRef u` is the reference field `x_m` for every `u`. -/
+theorem ofRealSubRef_eq_reference_of_le_one (hs : s ≤ 1) {h : 0 ≤ s}
+    (u : Fin 4 → realSubmodule ℂ h) : ofRealSubRef (f := f) (m := m) u = reference f m s := by
+  ext1
+  rw [coe_ofRealSubRef, continuousRepField_eq_zero_of_le_one hs, add_zero, coe_reference]
+
+/-- The `j`-th coordinate of `ofRealSubRef u` at `z` is `x_m(z)ⱼ` plus the continuous
 representative of `u j` at `z`. -/
 @[simp]
-theorem ofRealSubRef_apply (hs : 1 < s) {h : 0 ≤ s} (u : Fin 4 → realSubmodule ℂ h) (z : ℂ)
+theorem ofRealSubRef_apply {h : 0 ≤ s} (u : Fin 4 → realSubmodule ℂ h) (z : ℂ)
     (j : Fin 4) :
-    ofRealSubRef (f := f) (m := m) hs u z j = referenceField f m z j + continuousRep (u j) z :=
+    ofRealSubRef (f := f) (m := m) u z j = referenceField f m z j + continuousRep (u j) z :=
   (rfl)
 
 @[simp]
 theorem realSubRef_ofRealSubRef (hs : 1 < s) {h : 0 ≤ s} (u : Fin 4 → realSubmodule ℂ h) :
-    realSubRef h (ofRealSubRef (f := f) (m := m) hs u) = u := by
+    realSubRef h (ofRealSubRef (f := f) (m := m) u) = u := by
   funext j
   refine Subtype.ext ?_
   rw [coe_realSubRef, subRef_eq_toBesselPotentialSpace _ j (memSobolev_inclusionLp h _) ?_,
@@ -338,16 +362,16 @@ theorem realSubRef_ofRealSubRef (hs : 1 < s) {h : 0 ≤ s} (u : Fin 4 → realSu
 
 @[simp]
 theorem ofRealSubRef_realSubRef (hs : 1 < s) {h : 0 ≤ s} (x : SobolevFieldSpace f m s) :
-    ofRealSubRef hs (realSubRef h x) = x :=
+    ofRealSubRef (realSubRef h x) = x :=
   subRef_injective h <| funext fun j ↦ by
-    rw [← coe_realSubRef h, realSubRef_ofRealSubRef, coe_realSubRef]
+    rw [← coe_realSubRef h, realSubRef_ofRealSubRef hs, coe_realSubRef]
 
 /-- The complexified coordinates of the field with real coordinates `u` are the coordinates `u`
 included into `H^s(ℂ)⁴`. -/
 @[simp]
 theorem subRef_ofRealSubRef (hs : 1 < s) {h : 0 ≤ s} (u : Fin 4 → realSubmodule ℂ h) :
-    subRef (ofRealSubRef (f := f) (m := m) hs u) = coordInclusion ℂ h u :=
-  funext fun j ↦ by rw [← coe_realSubRef h, realSubRef_ofRealSubRef, coordInclusion_apply]
+    subRef (ofRealSubRef (f := f) (m := m) u) = coordInclusion ℂ h u :=
+  funext fun j ↦ by rw [← coe_realSubRef h, realSubRef_ofRealSubRef hs, coordInclusion_apply]
 
 /-- The field of real coordinates of a field `x` of `A_m^s`, `s > 1`, is `x - x_m`. -/
 theorem continuousRepField_realSubRef (hs : 1 < s) {h : 0 ≤ s} (x : SobolevFieldSpace f m s) :
@@ -355,11 +379,15 @@ theorem continuousRepField_realSubRef (hs : 1 < s) {h : 0 ≤ s} (x : SobolevFie
   conv_rhs => rw [← ofRealSubRef_realSubRef hs (h := h) x, coe_ofRealSubRef]
   exact (add_sub_cancel_left _ _).symm
 
-/-- The field with real coordinates `u` depends continuously on `u`, for `s > 1`. -/
-theorem continuous_ofRealSubRef (hs : 1 < s) {h : 0 ≤ s} :
-    Continuous (ofRealSubRef (f := f) (m := m) hs (h := h)) := by
+/-- The field with real coordinates `u` depends continuously on `u`. -/
+@[fun_prop]
+theorem continuous_ofRealSubRef {h : 0 ≤ s} :
+    Continuous (ofRealSubRef (f := f) (m := m) (h := h)) := by
+  rcases le_or_gt s 1 with hs | hs
+  · simp_rw [funext (ofRealSubRef_eq_reference_of_le_one hs)]
+    exact continuous_const
   refine (isEmbedding_subRef h).continuous_iff.2 ?_
-  simp_rw [Function.comp_def, subRef_ofRealSubRef]
+  simp_rw [Function.comp_def, subRef_ofRealSubRef hs]
   exact (coordInclusion ℂ h).continuous
 
 /-- **The real chart of `A_m^s`**, `s > 1`: the real coordinates of `x - x_m` identify the
@@ -367,11 +395,11 @@ continuous fields of `A_m^s` with the real Hilbert space `(H^s_ℝ)⁴`, as topo
 def realSubRefHomeomorph (hs : 1 < s) {h : 0 ≤ s} :
     SobolevFieldSpace f m s ≃ₜ (Fin 4 → realSubmodule ℂ h) where
   toFun := realSubRef h
-  invFun := ofRealSubRef hs
+  invFun := ofRealSubRef
   left_inv := ofRealSubRef_realSubRef hs
   right_inv := realSubRef_ofRealSubRef hs
   continuous_toFun := continuous_realSubRef h
-  continuous_invFun := continuous_ofRealSubRef hs
+  continuous_invFun := continuous_ofRealSubRef
 
 @[simp]
 theorem coe_realSubRefHomeomorph (hs : 1 < s) {h : 0 ≤ s} :
@@ -380,7 +408,7 @@ theorem coe_realSubRefHomeomorph (hs : 1 < s) {h : 0 ≤ s} :
 
 @[simp]
 theorem coe_realSubRefHomeomorph_symm (hs : 1 < s) {h : 0 ≤ s} :
-    ⇑(realSubRefHomeomorph (f := f) (m := m) hs (h := h)).symm = ofRealSubRef hs :=
+    ⇑(realSubRefHomeomorph (f := f) (m := m) hs (h := h)).symm = ofRealSubRef :=
   (rfl)
 
 /-- **Fields of `A_m^s` are `Cⁿ` above the threshold** `s > n + 1`. -/

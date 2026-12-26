@@ -8,9 +8,14 @@ module
 public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.LinearAlgebra.AffineSpace.Midpoint
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+import Mathlib.Algebra.Order.Group.Indicator
+import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.Convex.Slope
 import Mathlib.LinearAlgebra.AffineSpace.Slope
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.BigOperators.Finset.ProductWeight
+import TauCeti.Algebra.BigOperators.Finset.Superset
 import TauCeti.Algebra.Order.Interval.Set.Group
 
 /-!
@@ -23,7 +28,10 @@ this is used to restrict a strictly convex function to a line before applying th
 inequality.
 
 The contact set of an affine minorant of a convex function is convex
-(`ConvexOn.convex_contact`).
+(`ConvexOn.convex_contact`). A function with a strictly supporting plane at every point of a convex
+set is strictly convex there (`Convex.strictConvexOn_of_forall_exists_add_lt`), and conversely an
+affine minorant of a strictly convex function touches it at most once
+(`StrictConvexOn.add_lt_of_forall_add_le`).
 
 A strictly convex function of one variable takes each value at most twice
 (`StrictConvexOn.eq_or_eq_of_apply_eq`), since its slopes on adjacent intervals strictly increase.
@@ -37,9 +45,16 @@ A convex function lies below its chords at the midpoint (`ConvexOn.map_midpoint_
 values at two complementary points `lineMap p q t` and `lineMap q p t` of a segment add up to at
 most `f p + f q` (`ConvexOn.map_lineMap_add_map_lineMap_le`). On an interval `[a, b]` of an
 ordered field these give `2 φ ((a + b) / 2) ≤ φ x + φ (a + b - x) ≤ φ a + φ b`
-(`ConvexOn.two_mul_map_add_div_two_le`, `ConvexOn.map_add_map_add_sub_le`).
+(`ConvexOn.two_mul_map_add_div_two_le`, `ConvexOn.map_add_map_add_sub_le`). On the unit cube a
+convex function is at most the multilinear interpolation of its values at the vertices
+(`ConvexOn.map_le_sum_indicator_one`).
 
-A finite sum of convex functions is convex on a convex set (`TauCeti.convexOn_sum`).
+If a convex function `f` maps its domain into a set on which `g` is convex and monotone, then
+`g ∘ f` is convex (`ConvexOn.comp_of_mapsTo`).
+
+A finite sum of convex functions is convex on a convex set (`TauCeti.convexOn_sum`), and the
+positive part `x ↦ max (x - t) 0` of `x - t` is convex on a linearly ordered ring
+(`TauCeti.convexOn_max_sub_zero`).
 
 `StrictConvexOn.comp_affineMap_of_injective` is extracted from the tangent argument adapted
 from the [KLS formalization](https://github.com/human-ai-mathematics/kls-lean/blob/e60bc39b18ef691263c66e2dba8d64726f18060d/formalization/FunctionalInequalities/Analysis/Convex/ContactMeasure.lean#L993).
@@ -72,6 +87,54 @@ theorem ConvexOn.convex_contact {𝕜 E β : Type*} [Semiring 𝕜] [PartialOrde
     exact fun hy => ⟨Eq.le, fun h => h.antisymm (hℓ y hy)⟩
   rw [h]
   exact (hu.sub (ℓ.concaveOn hu.1)).convex_le c
+
+/-- **Strict convexity from strictly supporting planes.** If at every point `x` of a convex set `s`
+some affine function equal to `f x` at `x` lies strictly below `f` at the other points of `s`, then
+`f` is strictly convex on `s`. -/
+theorem Convex.strictConvexOn_of_forall_exists_add_lt {𝕜 E β : Type*} [Ring 𝕜]
+    [PartialOrder 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddCommGroup β] [PartialOrder β]
+    [IsOrderedAddMonoid β] [Module 𝕜 β] [PosSMulStrictMono 𝕜 β] {s : Set E} {f : E → β}
+    (hs : Convex 𝕜 s)
+    (h : ∀ x ∈ s, ∃ ℓ : E →ₗ[𝕜] β, ∀ y ∈ s, y ≠ x → f x + ℓ (y - x) < f y) :
+    StrictConvexOn 𝕜 s f := by
+  refine ⟨hs, fun x hx y hy hxy a b ha hb hab => ?_⟩
+  set z := a • x + b • y with hz
+  obtain ⟨ℓ, hℓ⟩ := h z (hs hx hy ha.le hb.le hab)
+  have hle (w : E) (hw : w ∈ s) : f z + ℓ (w - z) ≤ f w := by
+    rcases eq_or_ne w z with rfl | hne
+    · simp
+    · exact (hℓ w hw hne).le
+  -- The plane at `z = a x + b y` averages to `f z` over `x` and `y`, and one of them is not `z`.
+  have key : a • (f z + ℓ (x - z)) + b • (f z + ℓ (y - z)) = f z := by
+    let A : E →ᵃ[𝕜] β := .mk' (fun w => f z + ℓ (w - z)) ℓ z fun w => by simp [add_comm]
+    simpa [A, ← hz] using (Convex.combo_affine_apply (f := A) (x := x) (y := y) hab).symm
+  rw [← key]
+  rcases eq_or_ne x z with hxz | hxz
+  · exact add_lt_add_of_le_of_lt (smul_le_smul_of_nonneg_left (hle x hx) ha.le)
+      (smul_lt_smul_of_pos_left (hℓ y hy (hxz ▸ hxy.symm)) hb)
+  · exact add_lt_add_of_lt_of_le (smul_lt_smul_of_pos_left (hℓ x hx hxz) ha)
+      (smul_le_smul_of_nonneg_left (hle y hy) hb.le)
+
+/-- **An affine minorant of a strictly convex function touches it at most once.** If `f` is strictly
+convex on `s` and an affine function equal to `f x` at `x ∈ s` lies below `f` on `s`, then it lies
+strictly below `f` at the other points of `s`. -/
+theorem StrictConvexOn.add_lt_of_forall_add_le {𝕜 E β : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddCommGroup β] [PartialOrder β]
+    [IsOrderedAddMonoid β] [Module 𝕜 β] [PosSMulMono 𝕜 β] {s : Set E} {f : E → β}
+    (hf : StrictConvexOn 𝕜 s f) {ℓ : E →ₗ[𝕜] β} {x y : E} (hx : x ∈ s)
+    (hℓ : ∀ z ∈ s, f x + ℓ (z - x) ≤ f z) (hy : y ∈ s) (hne : y ≠ x) :
+    f x + ℓ (y - x) < f y := by
+  refine (hℓ y hy).lt_of_ne fun heq => hne ?_
+  -- Both `x` and `y` minimize the strictly convex function `f - ℓ` on `s`.
+  have hmin (z : E) (hz : z ∈ s) : (f - ℓ) x ≤ (f - ℓ) z := by
+    have h := hℓ z hz
+    rw [map_sub, add_sub_left_comm, ← le_sub_iff_add_le'] at h
+    simpa only [Pi.sub_apply] using h
+  have hxy : (f - ℓ) y = (f - ℓ) x := by
+    simp only [Pi.sub_apply, ← heq, map_sub]
+    abel
+  exact (hf.sub_concaveOn (ℓ.concaveOn hf.1)).eq_of_isMinOn
+    (fun z hz => hxy.trans_le (hmin z hz)) hmin hy hx
 
 /-- An injective affine change of variables preserves strict convexity on the preimage. -/
 theorem StrictConvexOn.comp_affineMap_of_injective
@@ -209,6 +272,43 @@ theorem ConvexOn.map_add_map_add_sub_le {𝕜 : Type*} [Field 𝕜] [LinearOrder
   convert h using 3
   ring
 
+/-- If `g` is convex and monotone on `t` and `f` is convex on `s` and maps `s` into `t`, then
+`g ∘ f` is convex on `s`. In contrast to `ConvexOn.comp`, the image `f '' s` need not be convex. -/
+theorem ConvexOn.comp_of_mapsTo {𝕜 E α β : Type*} [Semiring 𝕜] [PartialOrder 𝕜]
+    [AddCommMonoid E] [SMul 𝕜 E] [AddCommMonoid α] [PartialOrder α] [SMul 𝕜 α] [AddCommMonoid β]
+    [PartialOrder β] [SMul 𝕜 β] {s : Set E} {t : Set α} {f : E → α} {g : α → β}
+    (hg : ConvexOn 𝕜 t g) (hf : ConvexOn 𝕜 s f) (hmono : MonotoneOn g t) (hmaps : MapsTo f s t) :
+    ConvexOn 𝕜 s (g ∘ f) :=
+  ⟨hf.1, fun _ hx _ hy _ _ ha hb hab ↦
+    (hmono (hmaps (hf.1 hx hy ha hb hab)) (hg.1 (hmaps hx) (hmaps hy) ha hb hab)
+      (hf.2 hx hy ha hb hab)).trans (hg.2 (hmaps hx) (hmaps hy) ha hb hab)⟩
+
+/-- **A convex function on the unit cube is at most its multilinear interpolation.** For `φ` convex
+on `[0, 1]^ι` and `x` in the cube, `φ x` is at most the sum over the vertices `1_s`, `s ⊆ ι`, of
+the values `φ 1_s` with the product weights `∏_{i ∈ s} x i · ∏_{i ∉ s} (1 - x i)`. -/
+theorem ConvexOn.map_le_sum_indicator_one {ι 𝕜 β : Type*} [Fintype ι] [DecidableEq ι]
+    [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup β] [PartialOrder β]
+    [IsOrderedAddMonoid β] [Module 𝕜 β] [PosSMulMono 𝕜 β] {φ : (ι → 𝕜) → β}
+    (hφ : ConvexOn 𝕜 (Icc 0 1) φ) {x : ι → 𝕜} (hx : x ∈ Icc 0 1) :
+    φ x ≤ ∑ s : Finset ι, ((∏ i ∈ s, x i) * ∏ i ∈ sᶜ, (1 - x i)) •
+      φ ((s : Set ι).indicator 1) := by
+  have hbary : ∑ s : Finset ι, ((∏ i ∈ s, x i) * ∏ i ∈ sᶜ, (1 - x i)) •
+      (s : Set ι).indicator (1 : ι → 𝕜) = x := by
+    ext j
+    -- The weights of the sets containing `j` sum to `x j`.
+    simpa [Finset.prod_mul_prod_compl_eq_prod_ite, indicator_apply, Finset.sum_filter,
+      sub_eq_add_neg] using Fintype.sum_superset_prod_ite_neg_add (fun _ ↦ 1) (fun i ↦ -x i) {j}
+  have : PosSMulStrictMono 𝕜 β := PosSMulMono.toPosSMulStrictMono
+  have : IsStrictOrderedModule 𝕜 β := {}
+  have h := hφ.map_sum_le (t := Finset.univ)
+    (w := fun s : Finset ι ↦ (∏ i ∈ s, x i) * ∏ i ∈ sᶜ, (1 - x i))
+    (p := fun s : Finset ι ↦ (s : Set ι).indicator 1)
+    (fun s _ ↦ mul_nonneg (Finset.prod_nonneg fun i _ ↦ hx.1 i)
+      (Finset.prod_nonneg fun i _ ↦ sub_nonneg.2 (hx.2 i)))
+    (by simp [← Fintype.prod_add]) fun s _ ↦
+      ⟨indicator_nonneg fun _ _ ↦ zero_le_one, indicator_le_self' fun _ _ ↦ zero_le_one⟩
+  rwa [hbary] at h
+
 namespace TauCeti
 
 /-- **A finite sum of convex functions is convex.** If the functions `F i` for `i ∈ t` are convex
@@ -220,5 +320,11 @@ theorem convexOn_sum {𝕜 E β ι : Type*} [Semiring 𝕜] [PartialOrder 𝕜] 
   have h := Finset.sum_induction F (ConvexOn 𝕜 s) (fun _ _ => ConvexOn.add)
     (convexOn_const 0 hs) hF
   rwa [Finset.sum_fn] at h
+
+/-- The positive part `x ↦ max (x - t) 0` of `x - t` is convex. -/
+theorem convexOn_max_sub_zero {𝕜 : Type*} [Ring 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    (t : 𝕜) : ConvexOn 𝕜 univ fun x : 𝕜 ↦ max (x - t) 0 :=
+  ((convexOn_id convex_univ).sub (concaveOn_const t convex_univ)).sup
+    (convexOn_const 0 convex_univ)
 
 end TauCeti

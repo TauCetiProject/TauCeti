@@ -36,7 +36,9 @@ tensoring a `B`-linear map over `B` with the `B`-module `B ⊗[R] P` becomes ten
 underlying `R`-linear map with `P` (`TensorProduct.cancelBaseChangeLeft_lTensor`), so the two are
 injective together (`LinearMap.injective_lTensor_iff_injective_lTensor_restrictScalars`). When
 `P` is an `R`-algebra, the first is extension of scalars along `B → B ⊗[R] P`; for `P = κ(p)`,
-this compares base change to the fibre ring `B ⊗[R] κ(p)` with base change to `κ(p)`.
+this compares base change to the fibre ring `B ⊗[R] κ(p)` with base change to `κ(p)`. With the
+module `B ⊗[R] P` on the right, `TensorProduct.AlgebraTensorModule.cancelBaseChange` gives the
+same injectivity comparison (`LinearMap.injective_rTensor_iff_injective_rTensor_restrictScalars`).
 
 ## Main declarations
 
@@ -67,6 +69,8 @@ this compares base change to the fibre ring `B ⊗[R] κ(p)` with base change to
   two coefficients into a tensor distributes the scalar extension by their product.
 * `TensorProduct.AlgebraTensorModule.comm_distribBaseChange`: distributing a scalar extension over
   a tensor product commutes with swapping the factors.
+* `LinearEquiv.tensorProductCongrOfBaseChange`: the tensor product of equivalences of
+  scalar-extended modules, transported to scalar extensions of the coefficient tensor products.
 * `TensorProduct.congrIntModule`: `A`-linear equivalence between tensor products `A ⊗[ℤ] M`
   built from any two `ℤ`-module structures on a commutative ring `A`.
 * `LinearMap.baseChangeₛₗ`: a `σ`-semilinear map `M → M'` and a ring homomorphism `τ : A → B`
@@ -440,6 +444,17 @@ theorem injective_lTensor_iff_injective_lTensor_restrictScalars (f : N →ₗ[B]
     simp [cancelBaseChangeLeft_lTensor]
   rw [this, EquivLike.comp_injective, EquivLike.injective_comp]
 
+/-- Tensoring a `B`-linear map over `B` on the right with `B ⊗[R] P` gives an injective map
+exactly when tensoring its underlying `R`-linear map on the right with `P` does. -/
+theorem injective_rTensor_iff_injective_rTensor_restrictScalars (f : N →ₗ[B] N') :
+    Function.Injective (f.rTensor (B ⊗[R] P)) ↔
+      Function.Injective ((f.restrictScalars R).rTensor P) := by
+  have h : AlgebraTensorModule.cancelBaseChange R B B N' P ∘ f.rTensor (B ⊗[R] P) =
+      (f.restrictScalars R).rTensor P ∘ AlgebraTensorModule.cancelBaseChange R B B N P :=
+    funext (AlgebraTensorModule.cancelBaseChange_rTensor f)
+  rw [← EquivLike.comp_injective _ (AlgebraTensorModule.cancelBaseChange R B B N' P), h,
+    EquivLike.injective_comp]
+
 /-- If a surjective linear map has codomain flat over the base ring `R`, then extending scalars
 from `B` to `B ⊗[R] S` preserves injectivity of its kernel inclusion. -/
 theorem baseChange_ker_subtype_injective_of_surjective_of_flat
@@ -787,5 +802,31 @@ underlying semilinear map. -/
 theorem coe_baseChangeₛₗ :
     (baseChangeₛₗ f h : A ⊗[R] M →ₛₗ[τ] B ⊗[S] M') = (f : M →ₛₗ[σ] M').baseChangeₛₗ h :=
   (rfl)
+
+end LinearEquiv
+
+namespace LinearEquiv
+
+open TensorProduct.AlgebraTensorModule
+
+variable {R S M N M' N' : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+  [AddCommMonoid M'] [Module R M'] [AddCommMonoid N'] [Module R N']
+
+/-- The tensor product of two equivalences of scalar extensions, transported to the scalar
+extensions of the tensor products of the coefficient modules. -/
+def tensorProductCongrOfBaseChange (e : S ⊗[R] M ≃ₗ[S] S ⊗[R] N)
+    (f : S ⊗[R] M' ≃ₗ[S] S ⊗[R] N') : S ⊗[R] (M ⊗[R] M') ≃ₗ[S] S ⊗[R] (N ⊗[R] N') :=
+  ((distribBaseChange R S M M').trans (TensorProduct.congr e f)).trans
+    (distribBaseChange R S N N').symm
+
+/-- Under distributivity of scalar extension, the transported tensor comparison acts by
+the tensor product of the two equivalences. -/
+@[simp]
+theorem distribBaseChange_tensorProductCongrOfBaseChange_apply (e : S ⊗[R] M ≃ₗ[S] S ⊗[R] N)
+    (f : S ⊗[R] M' ≃ₗ[S] S ⊗[R] N') (x : S ⊗[R] (M ⊗[R] M')) :
+    distribBaseChange R S N N' (e.tensorProductCongrOfBaseChange f x) =
+      TensorProduct.congr e f (distribBaseChange R S M M' x) := by
+  simp [tensorProductCongrOfBaseChange]
 
 end LinearEquiv

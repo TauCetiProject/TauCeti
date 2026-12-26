@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
+public import TauCeti.Algebra.GroupWithZero.Divisibility
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.Translation
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Theta
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.WeilPairingFunction
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Compatibility
+import TauCeti.RingTheory.RootsOfUnity.ZMod
 
 /-!
 # The Weil pairing under complex uniformization
@@ -21,12 +24,18 @@ quasi-period map. In particular the ordered frame `(τ / N, 1 / N)` on the latti
 has pairing `exp(2π i / N)`. This fixes the root of unity for passing from a full level
 structure to a multiplicative marking.
 
+For positive `N = m * k`, multiplication by `k` sends the point of `u / N` to that of
+`u / m` for every period `u`. The pairing of two such points is raised to the `k`th
+power under this change of level (`PeriodPair.weilPairing_torsionEquivLatticeQuotient_symm_mk_pow`).
+
 For `N ≥ 1` and `Im(ω₂ / ω₁) > 0`, `PeriodPair.weilPairing_coordinates_of_im_pos`
 gives the pairing `exp(-2π i (a d - b c) / N)` for integer coordinate rows `(a, b)`
 and `(c, d)`. For `Im(ω₂ / ω₁) < 0`, `PeriodPair.weilPairing_coordinates_of_im_neg`
 gives the inverse value. For `τ` in the upper half-plane, the frame `(τ / N, 1 / N)`
 has rows `(0, 1)` and `(1, 0)` in the basis `(1, τ)`. In the basis `(τ, 1)` the rows
-are reversed, so the determinant and the orientation both change sign.
+are reversed, so the determinant and the orientation both change sign. In that basis the
+pairing is `exp(2π i / N)` exactly when the determinant is `1` modulo `N`
+(`UpperHalfPlane.weilPairing_periodPair_eq_exp_iff`).
 
 The function `PeriodPair.weilPairingFunction` constructed from Weierstrass sigma represents
 a rational function of divisor `[N]^*(P(l / N)) - [N]^*(O)`. The comparison of places with
@@ -118,6 +127,25 @@ theorem weilPairing_torsionEquivLatticeQuotient_symm_mk (m l : L.lattice) :
       cexp ((L.quasiPeriod l * m - L.quasiPeriod m * l) / N) :=
   L.weilPairing_eq_of_weilPairingFunction_add_div N m l _ (L.weilPairingFunction_add_div N l m)
 
+variable {N} in
+/-- For positive `N = m * k`, the points `P` and `Q` of `u / N` and `v / N` satisfy
+`e_N(P, Q)^k = e_m(kP, kQ)` in `ℂˣ`, with `kP` and `kQ` represented by `u / m` and `v / m`. -/
+theorem weilPairing_torsionEquivLatticeQuotient_symm_mk_pow {m k : ℕ} (hk : m * k = N)
+    (u v : L.lattice) :
+    letI : NeZero m := .of_dvd (Dvd.intro k hk)
+    ((weilPairing L.weierstrassCurve N (NeZero.ne _)
+      ((L.torsionEquivLatticeQuotient N).symm (Submodule.Quotient.mk u))
+      ((L.torsionEquivLatticeQuotient N).symm (Submodule.Quotient.mk v))).toMul : ℂˣ) ^ k =
+    ((weilPairing L.weierstrassCurve m (NeZero.ne _)
+      ((L.torsionEquivLatticeQuotient m).symm (Submodule.Quotient.mk u))
+      ((L.torsionEquivLatticeQuotient m).symm (Submodule.Quotient.mk v))).toMul : ℂˣ) := by
+  have : NeZero m := .of_dvd (Dvd.intro k hk)
+  have hk₀ : (k : ℂ) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (right_ne_zero_of_mul (hk.trans_ne (NeZero.ne N)))
+  apply coe_weilPairing_pow_eq_coe_weilPairing_nsmul _ (NeZero.ne _) (NeZero.ne _) hk <;>
+    simp only [coe_torsionEquivLatticeQuotient_symm_mk, nsmul_weierstrassPoint, ← hk,
+      Nat.cast_mul, div_mul_eq_div_div, mul_div_cancel₀ _ hk₀]
+
 /-- For `N ≥ 1` and `Im(ω₂ / ω₁) > 0`, the points represented by `(a ω₁ + b ω₂) / N`
 and `(c ω₁ + d ω₂) / N` have Weil pairing `exp(-2π i (a d - b c) / N)` for any
 integer lifts of their coordinates modulo `N`. -/
@@ -179,6 +207,18 @@ theorem weilPairing_periodPair (a b c d : ℤ) :
       cexp (2 * π * I * (a * d - b * c) / N) :=
   τ.periodPair.weilPairing_coordinates_of_im_neg N τ.periodPair_im_div_neg a b c d
 
+/-- In the ordered basis `(τ, 1)`, the pairing of the division points of `m = aτ + b` and
+`l = cτ + d` is the power of `ζ_N = exp(2π i / N)` with exponent the determinant `ad - bc`. -/
+theorem weilPairing_periodPair_eq_zpow (a b c d : ℤ) :
+    (((weilPairing τ.periodPair.weierstrassCurve N (NeZero.ne _)
+      ((τ.periodPair.torsionEquivCoordinates N).symm ![a, b])
+      ((τ.periodPair.torsionEquivCoordinates N).symm ![c, d])).toMul : ℂˣ) : ℂ) =
+      cexp (2 * π * I / N) ^ (a * d - b * c) := by
+  rw [weilPairing_periodPair, ← exp_intCast_mul]
+  congr 1
+  push_cast
+  ring
+
 /-- **The standard torsion frame** `(τ / N, 1 / N)` has Weil pairing `exp(2π i / N)`. -/
 @[simp]
 theorem weilPairing_periodPair_standard :
@@ -187,6 +227,18 @@ theorem weilPairing_periodPair_standard :
       ((τ.periodPair.torsionEquivCoordinates N).symm ![0, 1])).toMul : ℂˣ) : ℂ) =
       cexp (2 * π * I / N) := by
   simpa using τ.weilPairing_periodPair N 1 0 0 1
+
+/-- **The determinant criterion for the Weil pairing.** In the ordered basis `(τ, 1)`, the
+division points of `m = aτ + b` and `l = cτ + d` have Weil pairing `ζ_N = exp(2π i / N)` exactly
+when `ad - bc ≡ 1 mod N`. -/
+theorem weilPairing_periodPair_eq_exp_iff (a b c d : ℤ) :
+    (((weilPairing τ.periodPair.weierstrassCurve N (NeZero.ne _)
+      ((τ.periodPair.torsionEquivCoordinates N).symm ![a, b])
+      ((τ.periodPair.torsionEquivCoordinates N).symm ![c, d])).toMul : ℂˣ) : ℂ) =
+      cexp (2 * π * I / N) ↔ ((a * d - b * c : ℤ) : ZMod N) = 1 := by
+  simpa only [weilPairing_periodPair_eq_zpow, zpow_one, Int.cast_one] using
+    (isPrimitiveRoot_exp N (NeZero.ne N)).zpow_eq_zpow_iff_intCast_eq (NeZero.ne N)
+      (a * d - b * c) 1
 
 /-- Reversing the lattice frame inverts the distinguished root of unity. -/
 @[simp]

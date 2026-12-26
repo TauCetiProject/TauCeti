@@ -190,15 +190,9 @@ theorem isUnit_augment_of_span_singularHomologyMap_eq_top [Subsingleton X] {A : 
         ((singularCubicalHomologyIso k (ofSubset A) 0).inv.hom μ)) = ⊤) :
     IsUnit (augment X k a) := by
   have : DiscreteTopology X := Subsingleton.discreteTopology
-  -- On a space with at most one point, a `0`-chain is its coefficient at `r` times the point `r`,
+  -- On a space with at most one point, the augmentation of a `0`-chain is its coefficient at `r`,
   -- and that coefficient is a unit by `span_singularHomologyMap_eq_top_iff_isUnit_zeroEquiv_apply`.
-  have hs : zeroEquiv X k a = Finsupp.single r (zeroEquiv X k a r) := by
-    ext y
-    rw [Subsingleton.elim y r, Finsupp.single_eq_same]
-  have haug : augment X k a = zeroEquiv X k a r := by
-    conv_lhs => rw [← (zeroEquiv X k).symm_apply_apply a, hs, zeroEquiv_symm_single]
-    simp
-  rw [haug]
+  rw [augment_eq_zeroEquiv_apply k a r]
   exact (span_singularHomologyMap_eq_top_iff_isUnit_zeroEquiv_apply hr ha).1 hμ
 
 end TopPair

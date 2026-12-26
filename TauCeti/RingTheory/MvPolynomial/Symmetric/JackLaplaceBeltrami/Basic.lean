@@ -49,6 +49,7 @@ polynomials is intrinsic.
 
 * `TauCeti.Jack.laplaceBeltrami_monomial`, `TauCeti.Jack.coeff_laplaceBeltrami_monomial`: the
   value of `D(α)` on a monomial `r xᵃ`, and its coefficients.
+* `TauCeti.Jack.laplaceBeltrami_map`: `D(α)` commutes with coefficient ring maps.
 * `TauCeti.Jack.laplaceBeltrami_isSymmetric`: `D(α)` sends symmetric polynomials to symmetric
   polynomials.
 * `TauCeti.Jack.laplaceBeltrami_isHomogeneous`: `D(α)` preserves homogeneity and the degree.
@@ -147,13 +148,18 @@ theorem coeff_laplaceBeltrami_monomial (α r : R) (a e : σ →₀ ℕ) :
       fun h' ↦ hl fun l hi hj ↦ by rw [h' l hi hj, Finsupp.single_eq_of_ne hi, add_zero]
     simp [hl, hl']
 
-omit [Fintype σ] [LocallyFiniteOrderTop σ] in
-/-- For a symmetric polynomial `f`, the transposition of `xᵢ` and `xⱼ` carries `xᵢ² ∂ᵢ f` to
-`xⱼ² ∂ⱼ f`. -/
-private theorem rename_swap_X_sq_mul_pderiv {f : MvPolynomial σ R} (hf : f.IsSymmetric)
-    (i j : σ) :
-    rename (Equiv.swap i j) (X i ^ 2 * pderiv i f) = X j ^ 2 * pderiv j f := by
-  rw [map_mul, map_pow, rename_X, hf.rename_pderiv, Equiv.swap_apply_left]
+/-- **The Laplace–Beltrami operator commutes with coefficient ring maps**: a ring homomorphism `φ`
+applied to the coefficients carries `D(α) f` to `D(φ α)` of the image of `f`. -/
+@[simp]
+theorem laplaceBeltrami_map {S : Type*} [CommRing S] (φ : R →+* S) (α : R)
+    (f : MvPolynomial σ R) :
+    laplaceBeltrami (φ α) (map φ f) = map φ (laplaceBeltrami α f) := by
+  have hd (i : σ) : X i ^ 2 * pderiv i (map φ f) = map φ (X i ^ 2 * pderiv i f) := by
+    simp [pderiv_map]
+  rw [laplaceBeltrami_apply, laplaceBeltrami_apply, map_add]
+  congr 1
+  · simp [smul_eq_C_mul]
+  · simp only [hd, demazure_map, map_sum, apply_dite (map φ), map_zero]
 
 /-- **Symmetry is preserved**: the Laplace–Beltrami operator sends symmetric polynomials to
 symmetric polynomials. -/
@@ -167,9 +173,11 @@ theorem laplaceBeltrami_isSymmetric (α : R) {f : MvPolynomial σ R} (hf : f.IsS
     intro i j
     by_cases h : i = j
     · rw [h]
+    have hswap : X j ^ 2 * pderiv j f = rename (Equiv.swap i j) (X i ^ 2 * pderiv i f) := by
+      rw [hf.rename_X_pow_mul_pderiv, Equiv.swap_apply_left]
     simp only [T]
     rw [dite_eq_right h, dite_eq_right (Ne.symm h), demazure_reverse h, LinearMap.neg_apply,
-      ← rename_swap_X_sq_mul_pderiv hf i j, demazure_rename_swap, neg_neg]
+      hswap, demazure_rename_swap, neg_neg]
   -- renaming by `τ` permutes the pair terms
   have hren : ∀ i j, rename τ (T i j) = T (τ i) (τ j) := by
     intro i j
@@ -177,16 +185,11 @@ theorem laplaceBeltrami_isSymmetric (α : R) {f : MvPolynomial σ R} (hf : f.IsS
     · simp [T, h]
     simp only [T]
     rw [dite_eq_right h, dite_eq_right (τ.injective.ne h), rename_demazure h τ.injective,
-      map_mul, map_pow, rename_X, hf.rename_pderiv]
+      hf.rename_X_pow_mul_pderiv]
   have hpair : ∑ i, ∑ j ∈ Ioi i, rename τ (T i j) = ∑ i, ∑ j ∈ Ioi i, T i j := by
     simp only [hren]
     exact sum_sum_Ioi_comp_perm T τ hsymm
-  have hdiag : ∑ i, rename τ (X i ^ 2 * hasseDeriv (Finsupp.single i 2) f) =
-      ∑ i, X i ^ 2 * hasseDeriv (Finsupp.single i 2) f := by
-    simp only [map_mul, map_pow, rename_X, ← hasseDeriv_rename τ.injective,
-      Finsupp.mapDomain_single, hf τ]
-    exact Equiv.sum_comp τ fun i ↦ X i ^ 2 * hasseDeriv (Finsupp.single i 2) f
-  rw [laplaceBeltrami_apply, map_add, map_smul, map_sum, hdiag, map_sum]
+  rw [laplaceBeltrami_apply, map_add, map_smul, hf.sum_X_pow_mul_hasseDeriv_single 2 τ, map_sum]
   simp only [map_sum]
   rw [hpair]
 
@@ -241,6 +244,6 @@ theorem algebraMap_laplaceBeltrami {K : Type*} [DivisionRing K] [Algebra (MvPoly
   refine sum_congr rfl fun j hj ↦ ?_
   have h : i ≠ j := (mem_Ioi.1 hj).ne
   rw [dite_eq_right h, eq_div_iff (sub_ne_zero.2 (hX.ne h)), ← map_sub, ← map_sub, ← map_mul,
-    mul_comm, X_sub_X_mul_demazure, rename_swap_X_sq_mul_pderiv hf]
+    mul_comm, X_sub_X_mul_demazure, hf.rename_X_pow_mul_pderiv, Equiv.swap_apply_left]
 
 end TauCeti.Jack

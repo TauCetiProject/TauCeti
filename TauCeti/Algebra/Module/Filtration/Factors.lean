@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
 public import Mathlib.Algebra.Exact.Basic
-public import Mathlib.Data.Fintype.Basic
+public import Mathlib.Data.Fintype.BigOperators
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 
 /-!
@@ -38,6 +38,8 @@ For a module `M` itself, take the submodule `⊤` of `M`. The factors need not b
   surjective maps, and invariance under linear equivalences.
 * `Submodule.HasFiltrationFactors.add_of_exact`: in a short exact sequence, the factors of the two
   ends are together the factors of a filtration of the middle term.
+* `Submodule.HasFiltrationFactors.prod` and `Submodule.HasFiltrationFactors.pi`: filtrations of the
+  summands give a filtration of the finite direct sum with the combined factors.
 -/
 
 public section
@@ -136,6 +138,36 @@ theorem HasFiltrationFactors.add_of_exact {f : M' →ₗ[A] M} {g : M →ₗ[A] 
   refine ht.comap hg ?_
   rw [hfg.linearMap_ker_eq, ← map_top]
   exact hs.map hf
+
+/-- Filtrations of `M` with factors `s` and of `M'` with factors `t` give a filtration of `M × M'`
+with factors `s + t`. -/
+theorem HasFiltrationFactors.prod (hs : (⊤ : Submodule A M).HasFiltrationFactors V s)
+    (ht : (⊤ : Submodule A M').HasFiltrationFactors V t) :
+    (⊤ : Submodule A (M × M')).HasFiltrationFactors V (s + t) :=
+  .add_of_exact LinearMap.inl_injective LinearMap.snd_surjective .inl_snd hs ht
+
+/-- For a finite family of modules `M k` with filtrations with factors `s k`, the product of the
+`M k` has a filtration with factors `∑ k, s k`. -/
+theorem HasFiltrationFactors.pi {κ : Type*} [Fintype κ] {M : κ → Type*} [∀ k, AddCommGroup (M k)]
+    [∀ k, Module A (M k)] {s : κ → Multiset ι}
+    (h : ∀ k, (⊤ : Submodule A (M k)).HasFiltrationFactors V (s k)) :
+    (⊤ : Submodule A (∀ k, M k)).HasFiltrationFactors V (∑ k, s k) := by
+  refine Fintype.induction_empty_option (P := fun κ _ ↦ ∀ (M : κ → Type _)
+    [∀ k, AddCommGroup (M k)] [∀ k, Module A (M k)] (s : κ → Multiset ι),
+      (∀ k, (⊤ : Submodule A (M k)).HasFiltrationFactors V (s k)) →
+        (⊤ : Submodule A (∀ k, M k)).HasFiltrationFactors V (∑ k, s k)) ?_ ?_ ?_ κ M s h
+  · intro α β _ e ih M _ _ s h
+    let _ := Fintype.ofEquiv β e.symm
+    rw [← e.sum_comp s]
+    exact (LinearEquiv.piCongrLeft A M e).hasFiltrationFactors_top_iff.mp
+      (ih (fun a ↦ M (e a)) (fun a ↦ s (e a)) fun a ↦ h (e a))
+  · intro M _ _ s _
+    rw [Fintype.sum_empty, hasFiltrationFactors_zero_iff]
+    exact Subsingleton.elim _ _
+  · intro α _ ih M _ _ s h
+    rw [Fintype.sum_option]
+    exact (LinearEquiv.piOptionEquivProd A).symm.hasFiltrationFactors_top_iff.mp
+      ((h none).prod (ih (fun a ↦ M (some a)) (fun a ↦ s (some a)) fun a ↦ h (some a)))
 
 /-- A submodule `N` has a filtration with factors `s` if and only if there is a chain of submodules
 `0 = F 0 ≤ F 1 ≤ ⋯ ≤ F n = N` with `F (j + 1) / F j ≃ V (μ j)` for every `j`, where `s` consists of

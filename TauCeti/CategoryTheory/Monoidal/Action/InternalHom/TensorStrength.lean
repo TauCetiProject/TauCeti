@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Action.InternalHom.End
 public import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
+public import TauCeti.CategoryTheory.Monoidal.Action.RigidAdjunction
 
 /-!
 # The action tensor comparison for represented internal Homs
@@ -14,7 +15,8 @@ public import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
 The right adjoint of a fixed-object action functor has a canonical tensor comparison
 with the action. It transposes evaluation after the action associator. The comparison
 is natural in both variables, respects the action unit and associator, and intertwines
-the internal endomorphism right actions.
+the internal endomorphism right actions. It is invertible at an acting object with a right dual,
+because it is a lineator of a lax left-linear functor.
 
 ## References
 
@@ -50,7 +52,7 @@ noncomputable def internalHomTensorStrength (X : C) (n : M) :
 
 /-- The represented internal-Hom functor has the right-adjoint lax left-linear structure. -/
 @[instance_reducible] noncomputable def internalHomLaxLeftLinear : R.LaxLeftLinear C :=
-  letI := actionRightOplaxLeftLinear (C := C) m
+  letI := actionRightLeftLinear (C := C) m
   adj.rightAdjointLaxLeftLinear C
 
 /-- The lax internal-Hom lineator is the canonical transposed tensor comparison. -/
@@ -59,7 +61,7 @@ theorem internalHomLaxLeftLinear_μₗ (X : C) (n : M) :
     Functor.LaxLeftLinear.μₗ R X n = internalHomTensorStrength adj X n := by
   unfold internalHomLaxLeftLinear
   rw [Adjunction.rightAdjointLaxLeftLinear_μₗ]
-  rw [actionRightOplaxLeftLinear_δₗ]
+  rw [actionRightLeftLinear_δₗ]
   let e : ((X ⊗ R.obj n) ⊙ₗ m ⟶ X ⊙ₗ n) ≃
       (X ⊗ R.obj n ⟶ R.obj (X ⊙ₗ n)) := adj.homEquiv _ _
   -- Unfold the Hom equivalence of the represented action adjunction.
@@ -72,6 +74,18 @@ theorem internalHomLaxLeftLinear_μₗ (X : C) (n : M) :
     internalHomTensorStrength adj X n ⊵ₗ m ≫ adj.counit.app (X ⊙ₗ n)
   simpa only [internalHomEval_eq_counit_app] using
     (internalHomTensorStrength_eval adj X n).symm
+
+/-- The canonical comparison is invertible whenever its acting object has a paired dual. -/
+theorem internalHomTensorStrength_isIso_of_exactPairing (X Y : C) [ExactPairing X Y] (n : M) :
+    IsIso (internalHomTensorStrength adj X n) := by
+  let := internalHomLaxLeftLinear adj
+  rw [← internalHomLaxLeftLinear_μₗ]
+  exact Functor.LaxLeftLinear.isIso_μₗ_of_exactPairing R X Y n
+
+/-- A right dual makes the canonical internal-Hom tensor comparison invertible. -/
+instance internalHomTensorStrength_isIso (X : C) [HasRightDual X] (n : M) :
+    IsIso (internalHomTensorStrength adj X n) :=
+  internalHomTensorStrength_isIso_of_exactPairing adj X Xᘁ n
 
 /-- The tensor comparison is natural in the target of the internal Hom. -/
 @[reassoc] theorem internalHomTensorStrength_naturality (X : C) {n n' : M} (f : n ⟶ n') :
@@ -142,15 +156,23 @@ theorem internalHomLaxLeftLinear_μₗ (X : C) (n : M) :
         internalHomComp adj adj (X ⊙ₗ n) := by
   exact internalHomTensorStrength_comp adj adj X n
 
-/-- The internal endomorphism action is tensor comparison followed by the represented counit. -/
-theorem internalHomComp_self_eq_strength_counit (n : M) :
-    internalHomComp adj adj n =
-      internalHomTensorStrength adj (R.obj n) m ≫ R.map (adj.counit.app n) := by
-  rw [← internalHomEval_eq_counit_app]
+/-- Composition of internal Homs, starting from `f : X ⟶ S.obj p`, is tensor comparison followed by
+the transpose of `f`. -/
+@[reassoc] theorem whiskerRight_comp_internalHomComp {n : M} {S : M ⥤ C}
+    (adjS : actionRight C n ⊣ S) {X : C} {p : M} (f : X ⟶ S.obj p) :
+    f ▷ R.obj n ≫ internalHomComp adj adjS p =
+      internalHomTensorStrength adj X n ≫ R.map (f ⊵ₗ n ≫ internalHomEval adjS p) := by
   apply internalHom_hom_ext adj
-  simp only [comp_actionHomLeft, Category.assoc, internalHomEval_naturality]
-  rw [← Category.assoc, internalHomTensorStrength_eval, internalHomComp_eval]
-  simp only [Category.assoc]
+  simp only [comp_actionHomLeft, Category.assoc, internalHomEval_naturality, internalHomComp_eval,
+    whiskerRight_actionHomLeft, Iso.inv_hom_id_assoc]
+  rw [← action_exchange_assoc, ← Category.assoc (internalHomTensorStrength adj X n ⊵ₗ m),
+    internalHomTensorStrength_eval, Category.assoc]
+
+/-- Composition of internal Homs is tensor comparison followed by evaluation. -/
+theorem internalHomComp_eq_strength_eval {n : M} {S : M ⥤ C} (adjS : actionRight C n ⊣ S) (p : M) :
+    internalHomComp adj adjS p =
+      internalHomTensorStrength adj (S.obj p) n ≫ R.map (internalHomEval adjS p) := by
+  simpa using whiskerRight_comp_internalHomComp adj adjS (𝟙 (S.obj p))
 
 /-- The free generator followed by tensor comparison is the unit of the action adjunction. -/
 theorem internalHomTensorStrength_one (X : C) :

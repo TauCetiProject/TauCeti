@@ -13,6 +13,7 @@ import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.FieldTheory.FunctionField.Basic
 import TauCeti.FieldTheory.FunctionField.Place.OfValuationSubring
 import TauCeti.RingTheory.Valuation.Abhyankar
+import TauCeti.RingTheory.Valuation.Ramification.FundamentalInequality
 import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
@@ -49,6 +50,11 @@ has transcendence degree one over `E`. Thus `K` is an algebraic function field o
 finitely generated field, the geometric prime divisors are characterized by the residue
 characteristic and the Kronecker dimension alone.
 
+Along an algebraic extension `L / K` the residue field of a valuation subring `A` of `L` is
+algebraic over that of its restriction `A ∩ K`
+(`Valuation.HasExtension.isAlgebraic_residueField`), so the two residue fields have the same
+Kronecker dimension.
+
 ## Main results
 
 * `ValuationSubring.kroneckerDimension_residueField_add_one_le`: a proper valuation subring has a
@@ -63,6 +69,9 @@ characteristic and the Kronecker dimension alone.
 * `ValuationSubring.isGeometricPrimeDivisor_iff_of_fg`: hence the geometric prime divisors of a
   finitely generated field are the valuation subrings whose residue fields keep the
   characteristic and drop the Kronecker dimension by exactly one.
+* `ValuationSubring.lift_kroneckerDimension_residueField_comap` and
+  `ValuationSubring.kroneckerDimension_residueField_comap`: along an algebraic extension,
+  restricting a valuation subring does not change the Kronecker dimension of its residue field.
 
 ## References
 
@@ -76,7 +85,7 @@ characteristic and the Kronecker dimension alone.
 
 public section
 
-universe u
+universe u v
 
 open IsLocalRing TauCeti
 
@@ -275,5 +284,34 @@ theorem isGeometricPrimeDivisor_iff_of_fg [Field.FG K] :
   ⟨fun h ↦ ⟨h.ringChar_residueField, h.kroneckerDimension_residueField_add_one⟩,
     fun ⟨hchar, h⟩ ↦
       ⟨⟨isDiscreteValuationRing_of_kroneckerDimension_residueField_add_one_eq hchar h, h⟩, hchar⟩⟩
+
+/-! ### Restriction along algebraic extensions -/
+
+section Comap
+
+variable {L : Type v} [Field L] [Algebra K L] [Algebra.IsAlgebraic K L] (A : ValuationSubring L)
+
+/-- Along an algebraic extension `L / K`, the residue field of a valuation subring `A` of `L` and
+that of its restriction `A ∩ K` have the same Kronecker dimension, after lifting to a common
+cardinal universe. -/
+theorem lift_kroneckerDimension_residueField_comap :
+    Cardinal.lift.{v} (kroneckerDimension (ResidueField (A.comap (algebraMap K L)))) =
+      Cardinal.lift.{u} (kroneckerDimension (ResidueField A)) := by
+  have : (A.valuation.comap (algebraMap K L)).HasExtension A.valuation := ⟨.refl⟩
+  have := lift_kroneckerDimension_eq_of_isAlgebraic
+    (ResidueField (A.valuation.comap (algebraMap K L)).valuationSubring)
+    (ResidueField A.valuation.valuationSubring)
+  rwa [Valuation.valuationSubring_comap, valuationSubring_valuation] at this
+
+end Comap
+
+/-- Along an algebraic extension `L / K` of fields in the same universe, the residue field of a
+valuation subring `A` of `L` and that of its restriction `A ∩ K` have the same Kronecker
+dimension. -/
+theorem kroneckerDimension_residueField_comap {L : Type u} [Field L] [Algebra K L]
+    [Algebra.IsAlgebraic K L] (A : ValuationSubring L) :
+    kroneckerDimension (ResidueField (A.comap (algebraMap K L))) =
+      kroneckerDimension (ResidueField A) := by
+  simpa only [Cardinal.lift_id] using lift_kroneckerDimension_residueField_comap (K := K) A
 
 end ValuationSubring

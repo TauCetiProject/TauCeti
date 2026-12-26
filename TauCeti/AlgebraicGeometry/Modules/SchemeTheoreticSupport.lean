@@ -14,12 +14,11 @@ import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
-import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
+import TauCeti.AlgebraicGeometry.Modules.Pullback.ClosedImmersion
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 
 /-!
@@ -209,19 +208,12 @@ theorem isIso_unit_app_of_ker_ideal_le_annihilator (i : Z ⟶ X) [IsClosedImmers
     IsIso ((pullbackPushforwardAdjunction i).unit.app M) := by
   refine Hom.isIso_of_bijective_app (M := M) (N := (pushforward i).obj ((pullback i).obj M)) _
     (U := fun U : X.affineOpens ↦ U.val) (fun U ↦ U.property) (iSup_affineOpens_eq_top X) fun U ↦ ?_
-  have hU : IsAffineOpen U.val := U.property
-  have hV := hU.preimage i
-  let := (i.app U).hom.toAlgebra
-  -- `Γ(X, U) → Γ(Z, i⁻¹ U)` is surjective with kernel `i.ker(U)`, which annihilates `Γ(M, U)`.
-  have hb := TensorProduct.mk_one_bijective_of_ker_le_annihilator (R := Γ(X, U))
-    (S := Γ(Z, i ⁻¹ᵁ U)) (M := Γ(M, U)) (i.app_surjective U hU)
-    ((i.ker_apply U).ge.trans (h U))
-  -- Pulling back sections over `U` is `s ↦ 1 ⊗ s` followed by the affine base-change comparison.
-  let e := i.pullbackSectionsEquiv M hU hV
-  have key : e.symm ∘ i.pullbackSections M U = TensorProduct.mk Γ(X, U) Γ(Z, i ⁻¹ᵁ U) Γ(M, U) 1 :=
-    funext fun s ↦ i.pullbackSectionsEquiv_symm_pullbackSections M hU hV s
-  have hp : Function.Bijective (i.pullbackSections M U) :=
-    (e.symm.bijective.of_comp_iff' _).mp (key ▸ hb)
+  -- Pulling back sections over `U` is onto with kernel `i.ker(U) · Γ(M, U)`, and this kernel
+  -- vanishes since `i.ker(U)` annihilates `Γ(M, U)`.
+  have hp : Function.Bijective (i.pullbackSections M U) := by
+    refine ⟨?_, i.pullbackSections_surjective_of_isClosedImmersion M U.property⟩
+    rw [← LinearMap.ker_eq_bot, i.ker_pullbackSections_of_isClosedImmersion M U]
+    exact Submodule.le_annihilator_iff.mp ((h U).trans_eq Submodule.annihilator_top.symm)
   -- `Scheme.Hom.pullbackSections` is the unit on sections over `U`.
   rwa [show ⇑(i.pullbackSections M U) = _ from funext (i.pullbackSections_apply M U)] at hp
 

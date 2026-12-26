@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
+import TauCeti.Analysis.BoundedVariation.ReducedBoundary.ContinuousNormal
 import TauCeti.Analysis.BoundedVariation.BlowUp
 import TauCeti.Analysis.BoundedVariation.LevelSurface
 import TauCeti.Analysis.Calculus.Gradient
@@ -36,16 +37,12 @@ The proof has three steps.
 * *The normal.* By the blow-up theorem, at a point `x` of the reduced boundary the same blow-ups
   converge to `{y | ⟪y, ν⟫ < 0}`, where `ν` is the outer normal. A half-space through the origin
   determines its unit normal, so `ν = -∇u(x) / ‖∇u(x)‖` (`HasGradientAt.outerNormal_setOf_lt`).
-* *Every level point.* The reduced boundary lies in the level set, and the perimeter measure is
-  concentrated on it, so the polar density of `Dχ` is the continuous field `∇u / ‖∇u‖` almost
-  everywhere for the perimeter measure. The superlevel set has locally finite perimeter
-  (`ContDiffOn.forall_isCompact_exists_totalVariationOn_indicator_setOf_lt_ne_top`). At a level
-  point `x`, both `{u > t}` and its complement charge every ball around `x`, so by the Poincaré
-  inequality the perimeter measure charges every small closed ball around `x`
-  (`TauCeti.variationMeasure_closedBall_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero`).
-  The averages of the polar density over these balls are averages of a field continuous at `x`,
-  so they converge to the unit vector `∇u(x) / ‖∇u(x)‖`
-  (`TauCeti.tendsto_setAverage_polarDensity_of_ae_eq`), and `x` is in the reduced boundary.
+* *Every level point.* The reduced boundary lies in the level set, and at each of its points the
+  outer normal is the field `-∇u / ‖∇u‖`, which is continuous at every level point. The
+  superlevel set has locally finite perimeter
+  (`ContDiffOn.forall_isCompact_exists_totalVariationOn_indicator_setOf_lt_ne_top`), and every
+  level point is an essential boundary point of `{u > t}`, so every level point is in the reduced
+  boundary (`TauCeti.mem_reducedBoundary_and_outerNormal_eq_of_continuousAt`).
 
 ## Main results
 
@@ -134,39 +131,22 @@ theorem reducedBoundary_setOf_lt (hn : 2 ≤ finrank ℝ E) (hu : ContDiffOn ℝ
     (hreg : ∀ x ∈ Ω, u x = t → fderiv ℝ u x ≠ 0) :
     reducedBoundary volume Ω {x | t < u x} = {x | u x = t} ∩ Ω := by
   refine Subset.antisymm hu.continuousOn.reducedBoundary_setOf_lt_subset fun x ⟨hxt, hxΩ⟩ => ?_
-  set s := {y | t < u y}
-  have hloc := hu.continuousOn.locallyIntegrableOn_indicator_setOf_lt (μ := volume) Ω.isOpen t
-  have hfin := hu.forall_isCompact_exists_totalVariationOn_indicator_setOf_lt_ne_top hreg
-  set V := variationMeasure volume Ω (s.indicator 1)
-  set N : E → E := fun y => ‖∇ u y‖⁻¹ • ∇ u y
-  -- The polar density is `∇u / ‖∇u‖` almost everywhere for the perimeter measure.
-  have hpol : ∀ᵐ y ∂V, polarDensity volume Ω (s.indicator 1) y = N y := by
-    filter_upwards [ae_mem_reducedBoundary, ae_outerNormal_eq] with y hy h1
-    rw [← neg_neg (polarDensity _ _ _ _), ← h1, outerNormal_eq_of_mem_reducedBoundary hn hu hreg hy,
-      neg_neg]
-  -- The field `∇u / ‖∇u‖` is continuous at `x`, with norm one there.
+  -- The field `-∇u / ‖∇u‖` is continuous at `x`.
   have hg : ∇ u x ≠ 0 := gradient_eq_zero_iff.not.2 (hreg x hxΩ hxt)
   have hgc : ContinuousAt (∇ u) x :=
     ((hu.gradient_of_isOpen (m := 0) Ω.isOpen (by simp)).continuousOn).continuousAt
       (Ω.isOpen.mem_nhds hxΩ)
-  have hN : ‖N x‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) hg
-  -- `x` is an essential boundary point of `s`, so `s` and its complement charge every ball
-  -- around `x`; by the Poincaré inequality the perimeter measure charges every small closed ball
-  -- around `x`.
-  have hx : x ∈ essentialBoundary volume s :=
-    ((hu.continuousOn.essentialBoundary_setOf_lt_inter_eq_of_fderiv_ne_zero (μ := volume)
-      Ω.isOpen hreg).ge ⟨hxt, hxΩ⟩).1
-  have hpos : ∀ᶠ ρ in 𝓝[>] 0, V (((↑) : Ω → E) ⁻¹' closedBall x ρ) ≠ 0 := by
-    obtain ⟨η, hη, hηΩ⟩ := Metric.isOpen_iff.1 Ω.isOpen x hxΩ
-    filter_upwards [Ioo_mem_nhdsGT hη] with ρ hρ
-    exact variationMeasure_closedBall_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero
-      hloc hfin ((ball_subset_ball hρ.2.le).trans hηΩ)
-      (fun h => (mem_essentialBoundary.1 hx).2
-        (subset_essentialExterior_of_measure_inter_eq_zero isOpen_ball h (mem_ball_self hρ.1)))
-      (fun h => (mem_essentialBoundary.1 hx).1
-        (subset_essentialInterior_of_measure_sdiff_eq_zero isOpen_ball h (mem_ball_self hρ.1)))
-  exact mem_reducedBoundary.2 ⟨hxΩ, N x, hN, tendsto_setAverage_polarDensity_of_ae_eq hxΩ hpol
-    ((hgc.norm.inv₀ (norm_ne_zero_iff.2 hg)).smul hgc) hpos⟩
+  -- It is the outer normal at every reduced-boundary point, and `x` is an essential boundary
+  -- point of `{u > t}`.
+  exact (mem_reducedBoundary_and_outerNormal_eq_of_continuousAt
+    (N := fun y => -(‖∇ u y‖⁻¹ • ∇ u y))
+    (hu.continuousOn.locallyIntegrableOn_indicator_setOf_lt Ω.isOpen t)
+    (hu.forall_isCompact_exists_totalVariationOn_indicator_setOf_lt_ne_top hreg) hxΩ
+    ((hu.continuousOn.essentialBoundary_setOf_lt_inter_eq_of_fderiv_ne_zero Ω.isOpen hreg).ge
+      ⟨hxt, hxΩ⟩).1
+    ((hgc.norm.inv₀ (norm_ne_zero_iff.2 hg)).smul hgc).neg
+    ⟨univ, univ_mem, ae_mem_reducedBoundary.mono fun _ hy _ =>
+      outerNormal_eq_of_mem_reducedBoundary hn hu hreg hy⟩).1
 
 /-- **The outer normal of a regular superlevel set.** In dimension `n ≥ 2`, if `u` is `C¹` on an
 open set `Ω` and `t` is a regular level of `u` on `Ω`, then at every point `x ∈ Ω` with `u x = t`

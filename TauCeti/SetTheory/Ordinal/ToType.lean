@@ -6,12 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.SetTheory.Ordinal.Basic
+import Mathlib.Order.Interval.Set.InitialSeg
 
 /-!
-# Inclusions between the canonical well-orders of ordinals
+# Canonical well-orders of ordinals
 
 For ordinals `o₁ ≤ o₂`, every ordinal below `o₁` is below `o₂`, which gives an order embedding
-`o₁.ToType ↪o o₂.ToType` of the canonical well-orders.
+`o₁.ToType ↪o o₂.ToType` of the canonical well-orders. We also characterize when `α.ToType` is in
+bijection with a type `V` in an arbitrary universe: precisely when `α` lies between the initial
+ordinal of `#V` and that of `Order.succ #V`. Finally, the ordinal represented by an element of
+`o.ToType` is the order type of the elements below it.
 
 ## Main definitions
 
@@ -21,11 +25,16 @@ For ordinals `o₁ ≤ o₂`, every ordinal below `o₁` is below `o₂`, which 
 
 * `TauCeti.toOrd_toTypeOrderEmbeddingOfLE`: the embedding preserves the ordinal represented by
   each element.
+* `TauCeti.nonempty_toType_equiv_iff_ord_le_and_lt_ord_succ`: `α.ToType ≃ V` exists iff `α` lies
+  in `[#V.ord, (Order.succ #V).ord)` after universe lifting.
+* `Ordinal.ToType.typein_lt_eq_toOrd`: `typein` on `o.ToType` is the ordinal represented by an
+  element.
+* `Ordinal.ToType.cardinalMk_Iio`: the number of elements below an element of `o.ToType`.
 -/
 
 public section
 
-universe u
+universe u w
 
 open Ordinal
 
@@ -46,4 +55,34 @@ theorem toOrd_toTypeOrderEmbeddingOfLE (h : o₁ ≤ o₂) (a : o₁.ToType) :
     (ToType.toOrd (toTypeOrderEmbeddingOfLE h a) : Ordinal) = ToType.toOrd a :=
   congrArg Subtype.val (ToType.mk.symm_apply_apply _)
 
+/-- **Ordinals of a given cardinality.** The canonical well-order `α.ToType` is in bijection with a
+type `V`, in any universe, if and only if `α` lies in `[#V.ord, (Order.succ #V).ord)` after
+lifting to a common universe. -/
+theorem nonempty_toType_equiv_iff_ord_le_and_lt_ord_succ {V : Type u} {α : Ordinal.{w}} :
+    Nonempty (α.ToType ≃ V) ↔
+      Ordinal.lift.{w} (Cardinal.mk V).ord ≤ Ordinal.lift.{u} α ∧
+        Ordinal.lift.{u} α < Ordinal.lift.{w} (Order.succ (Cardinal.mk V)).ord := by
+  rw [← Cardinal.lift_mk_eq', Cardinal.mk_toType, le_antisymm_iff]
+  simp only [Ordinal.lift_card, Cardinal.lift_ord, Cardinal.lift_succ, Cardinal.ord_le,
+    Cardinal.lt_ord, Order.lt_succ_iff]
+  exact and_comm
+
 end TauCeti
+
+namespace Ordinal.ToType
+
+variable {o : Ordinal.{u}}
+
+/-- The order type of the elements of `o.ToType` below `a` is the ordinal represented by `a`. -/
+@[simp]
+theorem typein_lt_eq_toOrd (a : o.ToType) :
+    typein (α := o.ToType) (· < ·) a = (toOrd a : Ordinal) :=
+  PrincipalSeg.eq _ (.relIsoTrans mk.symm.toRelIsoLT (Set.principalSegIio o)) a
+
+/-- The number of elements of `o.ToType` below `a` is the cardinality of the ordinal represented
+by `a`. -/
+@[simp]
+theorem cardinalMk_Iio (a : o.ToType) : Cardinal.mk (Set.Iio a) = (toOrd a : Ordinal).card := by
+  rw [← typein_lt_eq_toOrd, ← type_Iio_lt, card_type]
+
+end Ordinal.ToType

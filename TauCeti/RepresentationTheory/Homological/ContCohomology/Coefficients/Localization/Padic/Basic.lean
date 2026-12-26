@@ -148,7 +148,8 @@ include hι
 and `ι : T ⟶ V` with `ℚ_p ⊗ T → V` bijective. Then the map `Hⁿ(G, T) → Hⁿ(G, V)` induced by `ι`
 is a localization at the nonzero divisors of `ℤ_p`. -/
 theorem isLocalizedModule_coeffMap_of_bijective (n : ℕ) :
-    IsLocalizedModule (nonZeroDivisors ℤ_[p]) (coeffMap ι n).hom.toLinearMap := by
+    IsLocalizedModule (nonZeroDivisors ℤ_[p])
+      ((continuousCohomologyFunctor _ _ n).map ι).hom.toLinearMap := by
   have := isLocalizedModule_of_bijective hι
   obtain ⟨s, hs, hker⟩ :=
     IsLocalizedModule.exists_mem_smul_eq_zero_of_mem_ker (nonZeroDivisors ℤ_[p]) ι.hom.toLinearMap
@@ -165,12 +166,13 @@ noncomputable def rationalizationEquiv (n : ℕ) :
     ℚ_[p] ⊗[ℤ_[p]] continuousCohomology n T ≃ₗ[ℤ_[p]] continuousCohomology n V :=
   haveI := isLocalizedModule_coeffMap_of_bijective hι n
   IsLocalizedModule.linearEquiv (nonZeroDivisors ℤ_[p])
-    (TensorProduct.mk ℤ_[p] ℚ_[p] (continuousCohomology n T) 1) (coeffMap ι n).hom.toLinearMap
+    (TensorProduct.mk ℤ_[p] ℚ_[p] (continuousCohomology n T) 1)
+      ((continuousCohomologyFunctor _ _ n).map ι).hom.toLinearMap
 
 /-- `rationalizationEquiv` sends `1 ⊗ x` to the image of `x` under the map induced by `ι`. -/
 @[simp]
 theorem rationalizationEquiv_one_tmul (n : ℕ) (x : continuousCohomology n T) :
-    rationalizationEquiv hι n (1 ⊗ₜ x) = (coeffMap ι n).hom x :=
+    rationalizationEquiv hι n (1 ⊗ₜ x) = ((continuousCohomologyFunctor _ _ n).map ι).hom x :=
   haveI := isLocalizedModule_coeffMap_of_bijective hι n
   IsLocalizedModule.linearEquiv_apply (nonZeroDivisors ℤ_[p])
     (TensorProduct.mk ℤ_[p] ℚ_[p] (continuousCohomology n T) 1) _ x
@@ -179,27 +181,30 @@ theorem rationalizationEquiv_one_tmul (n : ℕ) (x : continuousCohomology n T) :
 localization at the powers of `p`, so `Hⁿ(G, V)` is the colimit of
 `Hⁿ(G, T) →p Hⁿ(G, T) →p ⋯`. -/
 theorem isLocalizedModule_powers_coeffMap_of_bijective (n : ℕ) :
-    IsLocalizedModule (Submonoid.powers (p : ℤ_[p])) (coeffMap ι n).hom.toLinearMap :=
+    IsLocalizedModule (Submonoid.powers (p : ℤ_[p]))
+      ((continuousCohomologyFunctor _ _ n).map ι).hom.toLinearMap :=
   haveI := isLocalizedModule_coeffMap_of_bijective hι n
   isLocalizedModule_powers_of_nonZeroDivisors_padicInt _
 
 /-- Every class in `Hⁿ(G, V)` becomes the image of a class in `Hⁿ(G, T)` after multiplication by a
 power of `p`. -/
 theorem exists_pow_smul_eq_coeffMap (n : ℕ) (y : continuousCohomology n V) :
-    ∃ (k : ℕ) (x : continuousCohomology n T), (p : ℤ_[p]) ^ k • y = (coeffMap ι n).hom x :=
+    ∃ (k : ℕ) (x : continuousCohomology n T), (p : ℤ_[p]) ^ k • y =
+      ((continuousCohomologyFunctor _ _ n).map ι).hom x :=
   haveI := isLocalizedModule_powers_coeffMap_of_bijective hι n
-  IsLocalizedModule.Away.surj (coeffMap ι n).hom.toLinearMap (p : ℤ_[p]) y
+  IsLocalizedModule.Away.surj ((continuousCohomologyFunctor _ _ n).map ι).hom.toLinearMap
+    (p : ℤ_[p]) y
 
 /-- A class in `Hⁿ(G, T)` maps to zero in `Hⁿ(G, V)` exactly when a power of `p` kills it. -/
 theorem coeffMap_eq_zero_iff (n : ℕ) (x : continuousCohomology n T) :
-    (coeffMap ι n).hom x = 0 ↔ ∃ k : ℕ, (p : ℤ_[p]) ^ k • x = 0 :=
+    ((continuousCohomologyFunctor _ _ n).map ι).hom x = 0 ↔ ∃ k : ℕ, (p : ℤ_[p]) ^ k • x = 0 :=
   haveI := isLocalizedModule_powers_coeffMap_of_bijective hι n
-  IsLocalizedModule.Away.eq_zero_iff (coeffMap ι n).hom.toLinearMap
+  IsLocalizedModule.Away.eq_zero_iff ((continuousCohomologyFunctor _ _ n).map ι).hom.toLinearMap
 
 /-- **The kernel of rationalisation is the torsion.** The kernel of `Hⁿ(G, T) → Hⁿ(G, V)` is the
 torsion submodule of `Hⁿ(G, T)`. -/
 theorem ker_coeffMap_eq_torsion (n : ℕ) :
-    LinearMap.ker (coeffMap ι n).hom.toLinearMap =
+    LinearMap.ker ((continuousCohomologyFunctor _ _ n).map ι).hom.toLinearMap =
       Submodule.torsion ℤ_[p] (continuousCohomology n T) :=
   haveI := isLocalizedModule_coeffMap_of_bijective hι n
   IsLocalizedModule.ker_eq_torsion' (nonZeroDivisors ℤ_[p]) _

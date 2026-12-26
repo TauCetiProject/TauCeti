@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.VonNeumannAlgebra.Basic
 public import Mathlib.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 
 /-!
 # Normal linear functionals and matrix-coefficient functionals on von Neumann algebras
@@ -85,8 +86,9 @@ theorem innerLinearMap_apply (M : VonNeumannAlgebra H) (ξ η : H) (x : M.toStar
 product. -/
 theorem innerLinearMap_star_mul (M : VonNeumannAlgebra H) (ξ η : H) (x y : M.toStarSubalgebra) :
     M.innerLinearMap ξ η (star x * y) = ⟪(x : H →L[ℂ] H) ξ, (y : H →L[ℂ] H) η⟫_ℂ := by
-  rw [innerLinearMap_apply, Subalgebra.coe_mul, StarMemClass.coe_star, mul_apply_eq_comp,
-    ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
+  rw [innerLinearMap_apply, ← StarSubalgebra.coe_subtype,
+    TauCeti.inner_star_mul_right M.toStarSubalgebra.subtype ξ η x y,
+    StarSubalgebra.coe_subtype]
 
 /-- Every matrix-coefficient functional `x ↦ ⟪ξ, x η⟫_ℂ` on `M` is normal. -/
 theorem isNormalFunctional_innerLinearMap (M : VonNeumannAlgebra H) (ξ η : H) :

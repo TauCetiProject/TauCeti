@@ -9,7 +9,9 @@ public import Mathlib.Analysis.Convolution
 
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Integral
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # Jensen's inequality for convolution with a probability kernel
@@ -61,15 +63,13 @@ private lemma ofReal_posExt_norm (v : F) :
   rw [posExt, max_eq_left (norm_nonneg v), ENNReal.ofReal_max, ENNReal.ofReal_zero, max_zero]
 
 private lemma monotone_posExt (hΦm : MonotoneOn Φ (Ici 0)) : Monotone (posExt Φ) :=
-  fun _ _ h => max_le_max (hΦm (le_max_right _ _) (le_max_right _ _) (max_le_max h le_rfl)) le_rfl
+  hΦm.comp_sup_right.max monotone_const
 
 private lemma convexOn_posExt (hΦ : ConvexOn ℝ (Ici 0) Φ) (hΦm : MonotoneOn Φ (Ici 0)) :
     ConvexOn ℝ univ (posExt Φ) := by
-  have himage : (fun t : ℝ => max t 0) '' univ = Ici 0 :=
-    ext fun s => ⟨fun ⟨_, _, h⟩ => h ▸ le_max_right _ _, fun h => ⟨s, trivial, max_eq_left h⟩⟩
   have hmax : ConvexOn ℝ univ fun t : ℝ => max t 0 :=
     convexOn_id convex_univ |>.sup (convexOn_const 0 convex_univ)
-  exact (ConvexOn.comp (himage ▸ hΦ) hmax (himage ▸ hΦm)).sup (convexOn_const 0 convex_univ)
+  exact (hΦ.comp_of_mapsTo hmax hΦm fun t _ => le_max_right t 0).sup (convexOn_const 0 convex_univ)
 
 private lemma continuous_posExt (hΦ : ConvexOn ℝ (Ici 0) Φ) (hΦm : MonotoneOn Φ (Ici 0)) :
     Continuous (posExt Φ) := by

@@ -31,12 +31,19 @@ With `F = ℚ` this applies to integral representations that become isomorphic o
 for instance over `ℝ`: their rationalizations are then isomorphic, which is the algebraic content of
 Tate's lemma on lattices in a real representation.
 
+The same polynomial argument works inside the matrices over `K`, for a domain `K` that contains an
+infinite semiring `F`: if the `K`-span of an `F`-submodule of square matrices over `K` contains a
+nonsingular matrix, so does the submodule itself (`Matrix.exists_mem_det_ne_zero_of_mem_span`).
+Here `K` need not be projective over `F`, and the matrices need not come from `F`.
+
 ## Main results
 
 * `Matrix.exists_linearMap_det_map_ne_zero`: a nonsingular matrix over `K` has a nonsingular image
   under some `F`-linear functional `K → F`.
 * `Matrix.exists_det_ne_zero_forall_mul_eq_mul_of_algebraMap`: a nonsingular matrix over `K`
   intertwining two families of matrices over `F` can be replaced by one over `F`.
+* `Matrix.exists_mem_det_ne_zero_of_mem_span`: an `F`-submodule of matrices over `K` whose
+  `K`-span contains a nonsingular matrix contains one itself.
 * `Matrix.map_algebraMap_mul`, `Matrix.map_mul_algebraMap`: an `F`-linear functional applied
   entrywise commutes with multiplication by a matrix over `F`.
 
@@ -106,5 +113,35 @@ theorem exists_det_ne_zero_forall_mul_eq_mul_of_algebraMap [DecidableEq n] {ι F
     ∃ Y : Matrix n n F, Y.det ≠ 0 ∧ ∀ s, B s * Y = Y * A s := by
   obtain ⟨f, hf⟩ := exists_linearMap_det_map_ne_zero (F := F) hX
   exact ⟨X.map f, hf, fun s ↦ by simpa using congrArg (Matrix.map · f) (hAB s)⟩
+
+/-- **A nonsingular matrix in the span of a submodule over an infinite subsemiring.** Let `K`
+be a domain and `F` an infinite commutative semiring that acts faithfully on it, such as an
+infinite subfield. If an `F`-submodule `S` of the square matrices over `K` has a matrix with nonzero
+determinant in its `K`-span, then `S` itself contains a matrix with nonzero determinant. -/
+theorem exists_mem_det_ne_zero_of_mem_span [DecidableEq n] {F K : Type*} [CommSemiring F]
+    [Infinite F] [CommRing K] [IsDomain K] [Algebra F K] [FaithfulSMul F K]
+    (S : Submodule F (Matrix n n K)) {X : Matrix n n K}
+    (hX : X ∈ Submodule.span K (S : Set (Matrix n n K))) (hdet : X.det ≠ 0) :
+    ∃ Y ∈ S, Y.det ≠ 0 := by
+  obtain ⟨m, c, A, rfl⟩ := Submodule.mem_span_set'.1 hX
+  -- `P` is the determinant of the generic linear combination of the matrices `A i ∈ S`
+  let P : MvPolynomial (Fin m) K :=
+    (∑ i, (MvPolynomial.X i : MvPolynomial (Fin m) K) • (A i : Matrix n n K).map MvPolynomial.C).det
+  have hP (x : Fin m → K) : MvPolynomial.eval x P = (∑ i, x i • (A i : Matrix n n K)).det := by
+    rw [RingHom.map_det]
+    congr 1
+    ext i j
+    simp [Matrix.sum_apply]
+  by_contra! h
+  -- if `S` had no nonsingular matrix, `P` would vanish at all points with coordinates in `F`
+  refine hdet ?_
+  rw [← hP, MvPolynomial.funext_set (p := P) (q := 0) (fun _ ↦ Set.range (algebraMap F K))
+    (fun _ ↦ Set.infinite_range_of_injective (FaithfulSMul.algebraMap_injective F K)) ?_, map_zero]
+  intro x hx
+  choose y hy using fun i ↦ hx i (Set.mem_univ i)
+  rw [hP, map_zero]
+  refine h _ (sum_mem fun i _ ↦ ?_)
+  rw [← hy, algebraMap_smul]
+  exact S.smul_mem _ (A i).property
 
 end Matrix

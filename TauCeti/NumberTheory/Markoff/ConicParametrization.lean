@@ -96,11 +96,8 @@ theorem mem_markoffHurwitzSet_three_iff_norm_eq {c k a : R} {i : Fin 3} {x : Fin
     x ∈ markoffHurwitzSet 3 c k ↔
       norm (⟨x (i + 1), -x (i + 2)⟩ : QuadraticAlgebra R (-1) (c * a)) = k - a ^ 2 := by
   subst hx
-  rw [mem_markoffHurwitzSet, norm_def]
-  fin_cases i <;>
-    simp only [Fin.sum_univ_three, Fin.prod_univ_three, Fin.zero_eta, Fin.mk_one,
-      Fin.reduceFinMk, Fin.isValue, Fin.reduceAdd] <;>
-    exact ⟨fun h ↦ by linear_combination h, fun h ↦ by linear_combination h⟩
+  rw [mem_markoffHurwitzSet_three_iff i, norm_def]
+  exact ⟨fun h ↦ by linear_combination h, fun h ↦ by linear_combination h⟩
 
 /-- **The conic section as a norm level set.** The nonzero points of the Markoff–Hurwitz surface
 of coefficient `c` and level `k` with `x i = a` correspond to the elements of norm `k - a²` of
@@ -204,8 +201,8 @@ private theorem isUnit_sub_sub (hl : l ^ 2 - c * a * l + 1 = 0) (hs : (c * a) ^ 
 `c * a - l` of `X² - c a X + 1`. -/
 private noncomputable def splitByRoot (hl : l ^ 2 - c * a * l + 1 = 0)
     (hs : (c * a) ^ 2 ≠ 4) : QuadraticAlgebra K (-1) (c * a) ≃ₐ[K] K × K :=
-  algEquivProdOfRoots l (c * a - l) (isUnit_sub_sub hl hs) (by linear_combination -hl)
-    (by ring)
+  algEquivProdOfRoots l (c * a - l) (isUnit_sub_sub hl hs).unit (isUnit_sub_sub hl hs).unit_spec
+    (by linear_combination -hl) (by ring)
 
 private theorem splitByRoot_apply (hl : l ^ 2 - c * a * l + 1 = 0) (hs : (c * a) ^ 2 ≠ 4)
     (z : QuadraticAlgebra K (-1) (c * a)) :
@@ -215,7 +212,7 @@ private theorem splitByRoot_apply (hl : l ^ 2 - c * a * l + 1 = 0) (hs : (c * a)
 private theorem norm_eq_splitByRoot (hl : l ^ 2 - c * a * l + 1 = 0) (hs : (c * a) ^ 2 ≠ 4)
     (z : QuadraticAlgebra K (-1) (c * a)) :
     norm z = (splitByRoot hl hs z).1 * (splitByRoot hl hs z).2 :=
-  norm_eq_fst_mul_snd_algEquivProdOfRoots ..
+  norm_eq_fst_mul_snd_of_algHom_prod (splitByRoot hl hs) (splitByRoot hl hs).injective z
 
 /-- **The split conic section as `Kˣ`.** If `l` is a root of `X² - c a X + 1` with `(c a)² ≠ 4`,
 so that the rotation about `i` has the two distinct eigenvalues `l` and `l⁻¹` in `K`, and

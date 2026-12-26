@@ -40,7 +40,8 @@ the equality of homogeneous cochain complexes it packages the canonical chain is
 (`TauCeti.ContinuousCohomology.cocyclesUniverseCast`) and on continuous cohomology
 (`TauCeti.ContinuousCohomology.universeCast`), and shows that `universeCast` preserves classes of
 cocycles, commutes with `ContinuousCohomology.zeroIso` and `degreeZeroClass`, and is natural with
-respect to compatible-pair maps (`ContinuousCohomology.resMap`, `coeffMap`, `res`, and `infl`).
+respect to compatible-pair maps (`ContinuousCohomology.resMap`, `continuousCohomologyFunctor`,
+`res`, and `infl`).
 
 Universe parameters are ordered `w u v` so that `u` and `v` are inferred from `X : TopRep R G` when
 instantiating the extra universe `w` explicitly (for example, `universeCast.{0} X n`).
@@ -676,16 +677,16 @@ theorem map_comp_universeCast_inv (φ : H →ₜ* G)
 /-- Coefficient maps commute with `universeCast`. -/
 @[reassoc]
 theorem coeffMap_comp_universeCast_hom {X Y : TopRep.{max v w} R G} (f : X ⟶ Y) (n : ℕ) :
-    coeffMap.{u, v, max v w} f n ≫ (universeCast.{w} Y n).hom =
-      (universeCast.{w} X n).hom ≫ coeffMap.{u, v, w} f n := by
-  rw [coeffMap_def, coeffMap_def]
+    (continuousCohomologyFunctor.{u, v, max v w} _ _ n).map f ≫ (universeCast.{w} Y n).hom =
+      (universeCast.{w} X n).hom ≫ (continuousCohomologyFunctor.{u, v, w} _ _ n).map f := by
+  rw [continuousCohomologyFunctor_map, continuousCohomologyFunctor_map]
   exact map_comp_universeCast_hom.{w} (ContinuousMonoidHom.id G) f n
 
 /-- Coefficient maps commute with the inverse of `universeCast`. -/
 @[reassoc]
 theorem coeffMap_comp_universeCast_inv {X Y : TopRep.{max v w} R G} (f : X ⟶ Y) (n : ℕ) :
-    coeffMap.{u, v, w} f n ≫ (universeCast.{w} Y n).inv =
-      (universeCast.{w} X n).inv ≫ coeffMap.{u, v, max v w} f n := by
+    (continuousCohomologyFunctor.{u, v, w} _ _ n).map f ≫ (universeCast.{w} Y n).inv =
+      (universeCast.{w} X n).inv ≫ (continuousCohomologyFunctor.{u, v, max v w} _ _ n).map f := by
   rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp, coeffMap_comp_universeCast_hom]
 
 /-- Restriction commutes with `universeCast`. -/

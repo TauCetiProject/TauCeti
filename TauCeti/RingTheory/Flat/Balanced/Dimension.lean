@@ -405,13 +405,8 @@ theorem flatDimension_mulOpposite_eq_smallModelOp (N : ModuleCat.{v} Aᵐᵒᵖ)
       ((moduleCatMulOppositeEquivModCatSmallModelOp A).functor.obj N).flatDimension := by
   let E₁ := moduleCatEquivModCatSmallModel.{v} Aᵐᵒᵖ
   let E₂ := moduleCatMulOppositeEquivModCatSmallModelOp.{v} A
-  -- Pass from the left `Aᵐᵒᵖ`-module model to the right `A`-module model, preserving flatness.
-  let E := E₁.symm.trans E₂
-  have hE (F : ModCat.{v} (SmallModel.{v} (SingleObj Aᵐᵒᵖᵐᵒᵖ))) :
-      (E.functor.obj F).Flat ↔ F.Flat :=
-    (balancedFlat_mulOpposite_iff_flat_smallModelOp _).symm.trans
-      ((balancedFlat_iff_flat_smallModel _).trans (ModCat.flat_iff_of_iso (E₁.counitIso.app F)))
-  rw [flatDimension_eq_smallModel, ← E.flatDimension_functor_obj hE]
+  -- Pass from the left `Aᵐᵒᵖ`-module model to the right `A`-module model.
+  rw [flatDimension_eq_smallModel, ← (E₁.symm.trans E₂).flatDimension_functor_obj]
   exact ModCat.flatDimension_eq_of_iso (E₂.functor.mapIso (E₁.unitIso.app N).symm)
 
 /-- A right module `N` has flat dimension `≤ n` exactly when `Tor_{n+1}^A(N, M)` vanishes for

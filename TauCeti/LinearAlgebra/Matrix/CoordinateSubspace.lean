@@ -29,6 +29,9 @@ has determinant `det C`.
 ## Main results
 
 * `Matrix.submatrix_one_subtype_mul_apply`: the entries of `K B`.
+* `Matrix.submatrix_one_subtype_mulVec_apply`: the entries of `K b` for a vector `b`.
+* `Matrix.range_mulVecLin_submatrix_one_subtype`: the range of `K` consists of the vectors that
+  vanish outside `p`.
 * `Matrix.mul_submatrix_one_subtype`: `M K = K M₊` when `M` preserves the coordinate subspace.
 * `Matrix.submatrix_one_subtype_mul_submatrix`: a matrix whose rows outside `p` vanish is `K`
   times its rows in `p`.
@@ -72,6 +75,15 @@ theorem submatrix_one_subtype_mul_apply {B : Matrix {i // p i} m R} (i : n) (j :
     simp
   · exact Finset.sum_eq_zero fun k _ ↦ ite_eq_right fun h : i = k.val ↦ hi (h ▸ k.property)
 
+/-- The entry `i` of `K b`, for the inclusion `K` of the coordinates `{i // p i}`, is the entry `i`
+of the vector `b` if `p i` and `0` otherwise. -/
+theorem submatrix_one_subtype_mulVec_apply (b : {i // p i} → R) (i : n) :
+    ((1 : Matrix n n R).submatrix id (Subtype.val : {i // p i} → n) *ᵥ b) i =
+      if h : p i then b ⟨i, h⟩ else 0 := by
+  -- This is the previous lemma for the matrix with the single column `b`.
+  have h := submatrix_one_subtype_mul_apply (B := replicateCol Unit b) i ()
+  simpa only [← replicateCol_mulVec, replicateCol_apply] using h
+
 /-- If `M` preserves the coordinates `{i // p i}`, that is `M i l = 0` whenever `¬p i` and `p l`,
 then `M K = K M₊` for the inclusion `K` of these coordinates and the block `M₊` of `M` on them. -/
 theorem mul_submatrix_one_subtype {M : Matrix n n R}
@@ -100,6 +112,29 @@ theorem submatrix_one_subtype_mul_submatrix {B : Matrix n m R} (hB : ∀ i j, ¬
   · exact (hB i j hi).symm
 
 end Semiring
+
+section CommSemiring
+
+variable [CommSemiring R]
+
+/-- The span of the coordinate vectors with index in `p` consists of the vectors that vanish outside
+`p`. -/
+theorem range_mulVecLin_submatrix_one_subtype :
+    LinearMap.range ((1 : Matrix n n R).submatrix id (Subtype.val : {i // p i} → n)).mulVecLin =
+      Submodule.pi {i | ¬p i} fun _ ↦ ⊥ := by
+  ext v
+  simp only [LinearMap.mem_range, mulVecLin_apply, Submodule.mem_pi, Set.mem_ofPred_eq,
+    Submodule.mem_bot]
+  constructor
+  · rintro ⟨b, rfl⟩ i hi
+    rw [submatrix_one_subtype_mulVec_apply, dite_eq_right hi]
+  · refine fun h ↦ ⟨fun i ↦ v i, funext fun i ↦ ?_⟩
+    rw [submatrix_one_subtype_mulVec_apply]
+    split_ifs with hi
+    · rfl
+    · exact (h i hi).symm
+
+end CommSemiring
 
 section CommRing
 

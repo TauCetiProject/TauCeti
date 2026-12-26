@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.FieldTheory.KummerExtension
+import TauCeti.FieldTheory.Kummer.Character
 import TauCeti.RingTheory.RootsOfUnity.PowFiber
 import TauCeti.Algebra.Polynomial.XPow.SubC
 import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
@@ -47,6 +48,7 @@ base field here need not be, so the pairing below takes its values in the top fi
 
 ## Main definitions
 
+* `TauCeti.kummerCharacterOfPowEq`: the character `σ ↦ σ y / y` for a nonzero radical `y`.
 * `TauCeti.kummerField`: the subfield `K(Δ^{1/n})` of `E`.
 
 ## Main results
@@ -138,6 +140,24 @@ theorem _root_.AlgEquiv.mul_apply_div_self_of_pow_eq (σ τ : F ≃ₐ[K] F) {y 
   rw [AlgEquiv.mul_apply, hz, map_mul, AlgEquiv.commutes,
     mul_div_cancel_right₀ _ hy0, mul_div_assoc, mul_comm]
 
+/-- The Kummer character of a nonzero `n`-th root `y` of an element of `K`, with values in
+the `n`-th roots of unity of the extension field `F`. -/
+noncomputable def kummerCharacterOfPowEq {y : F} {a : K} (hy0 : y ≠ 0)
+    (hy : y ^ n = algebraMap K F a) : (F ≃ₐ[K] F) →* rootsOfUnity n F :=
+  MonoidHom.mk' (fun σ ↦ rootsOfUnity.mkOfPowEq (σ y / y)
+    (apply_div_pow_eq_one hy0 (by rw [hy, AlgEquiv.commutes]))) (by
+      intro σ τ
+      ext
+      simp only [rootsOfUnity.coe_mkOfPowEq, Subgroup.coe_mul, Units.val_mul]
+      exact σ.mul_apply_div_self_of_pow_eq τ hy)
+
+/-- The Kummer character records the ratio by which an automorphism moves the radical. -/
+@[simp]
+theorem coe_kummerCharacterOfPowEq_apply {y : F} {a : K} (hy0 : y ≠ 0)
+    (hy : y ^ n = algebraMap K F a) (σ : F ≃ₐ[K] F) :
+    ((kummerCharacterOfPowEq hy0 hy σ : Fˣ) : F) = σ y / y :=
+  rootsOfUnity.coe_mkOfPowEq _
+
 end RootsOfUnity
 
 /-- An `n`-th root of a unit of `K` in a nontrivial `K`-algebra is nonzero. -/
@@ -157,11 +177,11 @@ theorem _root_.AlgEquiv.apply_eq_of_abelianization_of_eq {K F : Type*} [CommRing
     (h : Group.Abelianization.of σ = Group.Abelianization.of σ') : σ y = σ' y := by
   by_cases hy0 : y = 0
   · simp [hy0]
-  let χ : (F ≃ₐ[K] F) →* Fˣ :=
-    MonoidHom.mk' (fun g ↦ Units.mk0 (g y / y) (div_ne_zero (by simpa using hy0) hy0))
-      (fun g g' ↦ Units.ext (g.mul_apply_div_self_of_pow_eq g' hy))
-  have hχ : χ σ = χ σ' := congrArg (Group.Abelianization.lift χ) h
-  exact (div_left_inj₀ hy0).mp (congrArg Units.val hχ)
+  have hχ := congrArg (Group.Abelianization.lift (kummerCharacterOfPowEq hy0 hy)) h
+  rw [Group.Abelianization.lift_apply_of, Group.Abelianization.lift_apply_of] at hχ
+  apply (div_left_inj₀ hy0).mp
+  simpa only [coe_kummerCharacterOfPowEq_apply] using
+    congrArg (fun ζ : rootsOfUnity n F ↦ ((ζ : Fˣ) : F)) hχ
 
 /-- If the base field contains the `n`-th roots of unity, an intermediate field contains
 an `n`-th root of `a` exactly when it contains any chosen `n`-th root of `a`. -/
