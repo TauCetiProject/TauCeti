@@ -16,6 +16,7 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.FreeYoneda
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Functor
 import TauCeti.CategoryTheory.Sites.SheafCohomology.DisjointSections
 import TauCeti.CategoryTheory.Sites.SheafCohomology.LocalVanishing
+import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # Detecting cohomology classes with universe-lifted coefficients
@@ -102,24 +103,8 @@ def corep (X : C) :
 `X`. -/
 def freeIso (X : C) :
     (sheafEquiv J).inverse.obj ((freeYonedaSheafFunctor (topology J)).obj (ULiftHom.objUp X)) ≅
-      (uliftFreeYonedaSheafFunctor.{w} J).obj X where
-  hom := (corep J X).homEquiv.symm (uliftFreeYonedaSheafSectionsEquiv J _ _ (𝟙 _))
-  inv := (uliftFreeYonedaSheafSectionsEquiv J _ _).symm ((corep J X).homEquiv (𝟙 _))
-  hom_inv_id := by
-    apply (corep J X).homEquiv.injective
-    rw [(corep J X).homEquiv_comp, Equiv.apply_symm_apply]
-    have h := uliftFreeYonedaSheafSectionsEquiv_naturality_right J
-      (𝟙 ((uliftFreeYonedaSheafFunctor.{w} J).obj X))
-      ((uliftFreeYonedaSheafSectionsEquiv J _ _).symm ((corep J X).homEquiv (𝟙 _)))
-    rw [Category.id_comp, AddEquiv.apply_symm_apply] at h
-    exact h.symm
-  inv_hom_id := by
-    apply (uliftFreeYonedaSheafSectionsEquiv J _ _).injective
-    rw [uliftFreeYonedaSheafSectionsEquiv_naturality_right, AddEquiv.apply_symm_apply]
-    have h := (corep J X).homEquiv_comp
-      ((corep J X).homEquiv.symm (uliftFreeYonedaSheafSectionsEquiv J _ _ (𝟙 _))) (𝟙 _)
-    rw [Category.id_comp, Equiv.apply_symm_apply] at h
-    exact h.symm
+      (uliftFreeYonedaSheafFunctor.{w} J).obj X :=
+  (corep J X).uniqueUpToIso (uliftFreeYonedaSheafCorepresentableBy J X)
 
 /-- Under `corep`, composition with `freeIso` reads a morphism out of `ℤ[ULift (yoneda.obj X)]`
 as a section over `X`. -/
@@ -127,11 +112,9 @@ lemma corep_homEquiv_freeIso_hom_comp {X : C} {H : Sheaf J AddCommGrpCat.{max w 
     (k : (uliftFreeYonedaSheafFunctor.{w} J).obj X ⟶ H) :
     (corep J X).homEquiv ((freeIso J X).hom ≫ k) =
       uliftFreeYonedaSheafSectionsEquiv J _ H k := by
-  rw [(corep J X).homEquiv_comp]
-  dsimp only [freeIso]
-  rw [Equiv.apply_symm_apply]
-  exact (uliftFreeYonedaSheafSectionsEquiv_naturality_right J _ k).symm.trans
-    (congrArg _ (Category.id_comp k))
+  rw [(corep J X).homEquiv_comp, freeIso, Functor.CorepresentableBy.homEquiv_uniqueUpToIso_hom,
+    ← Functor.CorepresentableBy.homEquiv_comp, Category.id_comp,
+    uliftFreeYonedaSheafCorepresentableBy_homEquiv]
 
 /-- `freeIso` is natural in `X`. -/
 lemma freeIso_hom_naturality {X Y : C} (f : X ⟶ Y) :
@@ -205,6 +188,31 @@ lemma extEquiv_restrict (F : Sheaf J AddCommGrpCat.{max w v}) {X Y : C} (f : X �
   congr 3
   exact (freeIso_hom_naturality J f).symm
 
+/-- Under `extEquiv` and `Sheaf.H'AddEquivExt`, restriction of cohomology classes on `ULiftHom C`
+along `ULiftHom.up.map f` is restriction of `Ext` classes along
+`ℤ[ULift (yoneda.obj X)] ⟶ ℤ[ULift (yoneda.obj Y)]`. -/
+private lemma cohomologyPresheaf_map_extEquiv (F : Sheaf J AddCommGrpCat.{max w v}) {X Y : C}
+    (f : X ⟶ Y) {n : ℕ} (x : Ext.{max w v} ((uliftFreeYonedaSheafFunctor.{w} J).obj Y) F n) :
+    (((sheafEquiv J).functor.obj F).cohomologyPresheaf n).map
+        (ULiftHom.up.map f : ULiftHom.objUp X ⟶ ULiftHom.objUp Y).op
+        ((((sheafEquiv J).functor.obj F).H'AddEquivExt n (ULiftHom.objUp Y)).symm
+          (extEquiv F Y n x)) =
+      (((sheafEquiv J).functor.obj F).H'AddEquivExt n (ULiftHom.objUp X)).symm
+        (extEquiv F X n
+          ((Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{w} J).map f)).comp x (zero_add n))) :=
+  (map_H'AddEquivExt_symm _ _ _).trans (congrArg
+    (((sheafEquiv J).functor.obj F).H'AddEquivExt n (ULiftHom.objUp X)).symm
+    (extEquiv_restrict F f x).symm)
+
+/-- A class of `Extⁿ(ℤ[ULift (yoneda.obj X)], F)` vanishes if and only if the corresponding
+cohomology class of `X` on `ULiftHom C` does. -/
+private lemma eq_zero_iff_H'AddEquivExt_symm_extEquiv_eq_zero
+    (F : Sheaf J AddCommGrpCat.{max w v}) {X : C} {n : ℕ}
+    (x : Ext.{max w v} ((uliftFreeYonedaSheafFunctor.{w} J).obj X) F n) :
+    x = 0 ↔ (((sheafEquiv J).functor.obj F).H'AddEquivExt n (ULiftHom.objUp X)).symm
+      (extEquiv F X n x) = 0 := by
+  rw [AddEquiv.map_eq_zero_iff, AddEquiv.map_eq_zero_iff]
+
 end ULiftHomSite
 
 open ULiftHomSite
@@ -254,12 +262,10 @@ theorem ext_uliftFreeYonedaSheaf_eq_zero_of_cechExactAt [HasFiniteProducts C]
   let F' := (sheafEquiv J).functor.obj F
   have hx' (i : ι) : (F'.cohomologyPresheaf (n + 1)).map (hT'.from (U' i)).op
       ((F'.H'AddEquivExt (n + 1) _).symm (extEquiv F T (n + 1) x)) = 0 := by
-    rw [map_H'AddEquivExt_symm,
-      hT'.hom_ext (hT'.from (U' i)) (ULiftHom.up.map (hT.from (U i))), ← extEquiv_restrict,
-      hx i, map_zero, map_zero]
-  exact (extEquiv F T (n + 1)).injective ((F'.H'AddEquivExt (n + 1) _).symm.injective
-    ((cohomologyPresheaf_eq_zero_of_cechExactAt U' hT' hU' n hF' h' _ hx').trans
-      (map_zero _).symm) |>.trans (map_zero _).symm)
+    rw [hT'.hom_ext (hT'.from (U' i)) (ULiftHom.up.map (hT.from (U i))),
+      cohomologyPresheaf_map_extEquiv, hx i, map_zero, map_zero]
+  exact (eq_zero_iff_H'AddEquivExt_symm_extEquiv_eq_zero F x).2
+    (cohomologyPresheaf_eq_zero_of_cechExactAt U' hT' hU' n hF' h' _ hx')
 
 /-- **Local vanishing with lifted coefficients.** Every positive-degree cohomology class of an
 object `X` vanishes on the members of some covering sieve of `X`. -/
@@ -277,11 +283,10 @@ theorem exists_mem_ext_uliftFreeYonedaSheaf_restrict_eq_zero
       (uliftFreeYonedaSheafFunctor.{w} J).map h ≫ (uliftFreeYonedaSheafFunctor.{w} J).map g' := by
     rw [← Functor.map_comp]
     exact congrArg _ hf
-  have key : extEquiv F (ULiftHom.objDown Z) (n + 1)
-      ((Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{w} J).map g')).comp x (zero_add _)) = 0 := by
-    rw [extEquiv_restrict]
-    exact (map_H'AddEquivExt_symm _ g _).symm.trans (Eq.trans hg (map_zero _))
-  rw [e, ← Ext.mk₀_comp_mk₀_assoc, (extEquiv F _ (n + 1)).injective (key.trans (map_zero _).symm)]
+  have key : (Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{w} J).map g')).comp x (zero_add _) = 0 :=
+    (eq_zero_iff_H'AddEquivExt_symm_extEquiv_eq_zero F _).2
+      ((cohomologyPresheaf_map_extEquiv F g' x).symm.trans (hg.trans (map_zero _)))
+  rw [e, ← Ext.mk₀_comp_mk₀_assoc, key]
   exact Ext.comp_zero _ _ _ _ _
 
 /-- **Disjoint detection with lifted coefficients.** Let `f i : V i ⟶ X` be a family along which
@@ -296,13 +301,10 @@ theorem ext_uliftFreeYonedaSheaf_eq_zero_of_isLimit_restrictions
       (zero_add _) = 0) :
     x = 0 := by
   let F' := (sheafEquiv J).functor.obj F
-  refine (extEquiv F X (n + 1)).injective
-    ((F'.H'AddEquivExt (n + 1) (ULiftHom.objUp X)).symm.injective
-    (((injectiveResolution F').cohomologyPresheaf_eq_zero_of_isLimit_restrictions n
-    (fun i ↦ (ULiftHom.up.map (f i) : ULiftHom.objUp (V i) ⟶ ULiftHom.objUp X))
-    (fun G ↦ t ((sheafEquiv J).inverse.obj G)) _
-    fun i ↦ ?_).trans (map_zero _).symm) |>.trans (map_zero _).symm)
-  refine (map_H'AddEquivExt_symm _ _ _).trans ?_
-  rw [← extEquiv_restrict, hx i, map_zero, map_zero]
+  refine (eq_zero_iff_H'AddEquivExt_symm_extEquiv_eq_zero F x).2
+    ((injectiveResolution F').cohomologyPresheaf_eq_zero_of_isLimit_restrictions n
+      (fun i ↦ (ULiftHom.up.map (f i) : ULiftHom.objUp (V i) ⟶ ULiftHom.objUp X))
+      (fun G ↦ t ((sheafEquiv J).inverse.obj G)) _ fun i ↦ ?_)
+  rw [cohomologyPresheaf_map_extEquiv, hx i, map_zero, map_zero]
 
 end TauCeti.CategoryTheory

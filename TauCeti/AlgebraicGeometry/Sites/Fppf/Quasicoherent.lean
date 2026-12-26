@@ -93,6 +93,12 @@ fppf sheaf `F^a` to the big fppf site of `S'` is the fppf sheaf of `g^* F`. -/
 def fppfSheafPullbackIso {S' : Scheme.{u}} (g : S' ⟶ S) (F : S.Modules) [F.IsQuasicoherent] :
     (fppfTopology.overMapPullback AddCommGrpCat.{u + 1} g).obj (fppfSheaf F) ≅
       fppfSheaf ((pullback g).obj F) :=
+  -- Both underlying presheaves are, by definition, `F.bigPresheaf.presheaf` precomposed with
+  -- `(Over.map g).op` and followed by `AddCommGrpCat.uliftFunctor`: `overMapPullback` is
+  -- `sheafPushforwardContinuous` along `Over.map g`, which precomposes; `fppfSheafLift` composes
+  -- with the universe lift (`fppfSheaf_obj`); and `PresheafOfModules.pushforward` precomposes the
+  -- underlying presheaf and only restricts scalars, as in Mathlib's `Iso.refl`
+  -- `PresheafOfModules.pushforward₀CompToPresheaf`. So the first step is `Iso.refl`.
   (fullyFaithfulSheafToPresheaf _ _).preimageIso
     ((Iso.refl _ : ((fppfTopology.overMapPullback AddCommGrpCat.{u + 1} g).obj
         (fppfSheaf F)).obj ≅
@@ -103,11 +109,12 @@ def fppfSheafPullbackIso {S' : Scheme.{u}} (g : S' ⟶ S) (F : S.Modules) [F.IsQ
 
 /-- Over an `S'`-scheme `T`, the restriction isomorphism is the composition isomorphism
 `(T.hom ≫ g)^* F ≅ T.hom^* g^* F` on global sections, lifted to `ULift`. -/
+@[simp]
 lemma fppfSheafPullbackIso_hom_hom_app_apply {S' : Scheme.{u}} (g : S' ⟶ S) (F : S.Modules)
     [F.IsQuasicoherent] (T : Over S')
     (s : ((fppfTopology.overMapPullback AddCommGrpCat.{u + 1} g).obj (fppfSheaf F)).obj.obj
       (op T)) :
-    (fppfSheafPullbackIso g F).hom.hom.app (op T) s =
+    dsimp% (fppfSheafPullbackIso g F).hom.hom.app (op T) s =
       ULift.up (((pullbackComp T.hom g).inv.app F).app ⊤ s.down) :=
   -- By the identification in `fppfSheafPullbackIso`, sections over `T` are lifts of sections of
   -- `bigPresheaf F` over `(Over.map g).obj T`, so this is the component of
@@ -116,9 +123,10 @@ lemma fppfSheafPullbackIso_hom_hom_app_apply {S' : Scheme.{u}} (g : S' ⟶ S) (F
 
 /-- Over an `S'`-scheme `T`, the inverse restriction isomorphism is the composition isomorphism
 `T.hom^* g^* F ≅ (T.hom ≫ g)^* F` on global sections, lifted to `ULift`. -/
+@[simp]
 lemma fppfSheafPullbackIso_inv_hom_app_apply {S' : Scheme.{u}} (g : S' ⟶ S) (F : S.Modules)
     [F.IsQuasicoherent] (T : Over S') (s : (fppfSheaf ((pullback g).obj F)).obj.obj (op T)) :
-    (fppfSheafPullbackIso g F).inv.hom.app (op T) s =
+    dsimp% (fppfSheafPullbackIso g F).inv.hom.app (op T) s =
       ULift.up (((pullbackComp T.hom g).hom.app F).app ⊤ s.down) :=
   congrArg ULift.up (bigPresheafPullbackIso_inv_app_apply g F T s.down)
 
@@ -189,7 +197,7 @@ theorem subsingleton_fppfCohomology_fppfSheaf_succ_of_isAffine (n : ℕ) (F : S.
   let U := (algSpec R).obj B
   have hU : U.hom = eB.hom.left ≫ f.left := by
     rw [← Over.w eB.hom, ← Over.w f]
-    exact Category.comp_id (eB.hom.left ≫ f.left)
+    simp
   have : Flat U.hom := by rw [hU]; infer_instance
   have : Surjective U.hom := by rw [hU]; infer_instance
   have : LocallyOfFinitePresentation U.hom := by rw [hU]; infer_instance
