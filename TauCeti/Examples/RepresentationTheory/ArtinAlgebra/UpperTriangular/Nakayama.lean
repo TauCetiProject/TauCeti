@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.Length
 public import TauCeti.Algebra.Module.Injective.Envelope.Basic
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 public import TauCeti.RingTheory.MatlisDuality.Basic
 import TauCeti.Algebra.Module.Injective.DivisionRing
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
+import TauCeti.RingTheory.Idempotents.Matrix
 import TauCeti.RingTheory.Idempotents.Projective
 
 /-!
@@ -60,6 +62,12 @@ theorem coe_diagonalUnit (i : Fin 2) :
 /-- The diagonal matrix units are idempotent. -/
 theorem isIdempotentElem_diagonalUnit (i : Fin 2) : IsIdempotentElem (diagonalUnit k i) :=
   Subtype.ext (by simp [Matrix.single_mul_single_same])
+
+/-- The diagonal matrix units `E₀₀` and `E₁₁` are orthogonal idempotents with sum `1`. -/
+theorem completeOrthogonalIdempotents_diagonalUnit :
+    CompleteOrthogonalIdempotents (diagonalUnit k) :=
+  (CompleteOrthogonalIdempotents.map_injective_iff (Subalgebra.val T₂[k]).toRingHom
+    Subtype.val_injective).1 Matrix.completeOrthogonalIdempotents_single_one
 
 /-- Each column ideal is a projective module over the upper triangular algebra. -/
 instance instProjectiveColumn (i : Fin 2) :

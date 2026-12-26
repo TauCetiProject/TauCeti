@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.IsTensorProduct
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.Etale.Descent
 import Mathlib.RingTheory.Finiteness.Descent
-import TauCeti.FieldTheory.IsAlgClosed.FrobeniusFixedPoints
+import TauCeti.FieldTheory.Frobenius.FixedPoints
 import TauCeti.RingTheory.Etale.PartialFrobenius.LocallyFinite
 import TauCeti.RingTheory.IsTensorProduct.Pushout
 
@@ -41,6 +41,8 @@ but not étale over `R = Ω[t]`, the injective endomorphism with `ε ↦ t ε` f
   `Ω`.
 * `TauCeti.PartialFrobenius.isPushout_equalizer_base`: `B` is the base change of `B ^ φ` from `A` to
   `R`.
+* `TauCeti.PartialFrobenius.isPushout_of_forall_mem_range_iff`: the same for any `A`-algebra
+  identified with `B ^ φ`.
 * `TauCeti.PartialFrobenius.etale_equalizer`, `TauCeti.PartialFrobenius.finite_equalizer`: `B ^ φ`
   is finite étale over `A`.
 * `TauCeti.PartialFrobenius.existsUnique_algHom`: a homomorphism between fixed subalgebras extends
@@ -109,6 +111,28 @@ theorem isPushout_equalizer_base
   have hK := (isPushout_equalizer (K := K) R hφ hinj).symm
   have : Algebra.IsPushout K A Ω R := .symm inferInstance
   exact .symm ((Algebra.IsPushout.comp_iff K A Ω R).1 hK)
+
+/-- **Drinfeld's lemma, descent to an algebra of fixed elements.** Let `B` be a finite étale algebra
+over `R = Ω ⊗[K] A` with a partial Frobenius `φ`, and `E` an `A`-algebra which `B` identifies with
+the elements of `B` fixed by `φ`. Then `B` is the base change `R ⊗[A] E`. -/
+theorem isPushout_of_forall_mem_range_iff {E : Type*} [CommRing E] [Algebra A E] [Algebra E B]
+    [IsScalarTower A E B]
+    (hφ : ∀ c : Ω, φ (algebraMap Ω B c) = algebraMap Ω B (c ^ Nat.card K))
+    (hinj : Function.Injective φ) (hE : Function.Injective (algebraMap E B))
+    (h : ∀ b, b ∈ Set.range (algebraMap E B) ↔ φ b = b) : Algebra.IsPushout A R E B := by
+  let i := IsScalarTower.toAlgHom A E B
+  have hi : i.range = AlgHom.equalizer φ (.id A B) := by
+    ext b
+    simpa [i] using h b
+  let e : E ≃ₐ[A] AlgHom.equalizer φ (.id A B) :=
+    (AlgEquiv.ofInjective i hE).trans (Subalgebra.equivOfEq _ _ hi)
+  have he (x : E) : (e x : B) = algebraMap E B x :=
+    AlgEquiv.ofInjective_apply i hE x
+  have hB := (isPushout_equalizer_base K Ω R hφ hinj).out.comp_equiv e.toLinearEquiv
+  constructor
+  convert hB using 1
+  ext x
+  simp [he]
 
 /-- The fixed subalgebra of a partial Frobenius on a finite étale `R`-algebra is finite étale over
 `A`, by faithfully flat descent along `A → R`. -/

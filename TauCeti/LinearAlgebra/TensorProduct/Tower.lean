@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 import Mathlib.LinearAlgebra.TensorProduct.Associator
+import TauCeti.Algebra.Ring.Invertible
 
 /-!
 # Scalar extension along algebra maps
@@ -79,6 +80,8 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
 * `TensorProduct.inv_natCast_mul_tmul_nsmul`, `TensorProduct.inv_natCast_tmul_nsmul`: a natural
   number `n` invertible in a division semiring `A` cancels across the tensor sign of `A ⊗[R] M`,
   as in `n⁻¹ ⊗ n • x = 1 ⊗ x`.
+* `TensorProduct.tmul_inv_ofNat_smul`: `b ⊗ n⁻¹ • x = ⅟n • (b ⊗ x)` in `B ⊗[K] V`, for an algebra
+  `B` over a semifield `K` and a numeral `n` invertible in `B`.
 * `Submodule.one_tmul_mem_baseChange_of_smul_mem`: if `a • x ∈ N` and `a` becomes a unit in `A`,
   then `1 ⊗ₜ x` lies in the base change of `N` to `A`.
 * `LinearMap.map_mem_of_mem_baseChange`: a map out of `S ⊗[R] M` sends the base change of a
@@ -98,6 +101,8 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
   `algebraMap S K s • id`, so `lTensor K N f` is a `K`-linear equivalence once `algebraMap S K s`
   is a unit.
 * `LinearMap.baseChange_sum`: base change commutes with finite sums of linear maps.
+* `LinearMap.toSpanSingleton_comp_rid_eq_zero_iff`: the `A`-linear map `A ⊗[R] R → M` that sends
+  `1 ⊗ 1` to `x` is zero exactly when `x` is.
 * `LinearMap.liftBaseChangeSemilinear`, `AddMonoidHom.liftBaseChangeSemilinear`,
   `LinearMap.ext_one_tmul`, `LinearMap.ext_one_tmul_tmul`, `LinearMap.ext_one_tmul₂`,
   `LinearMap.eq_liftBaseChangeSemilinear_iff`, `AddMonoidHom.eq_liftBaseChangeSemilinear_iff`,
@@ -437,6 +442,13 @@ theorem inv_natCast_tmul_nsmul {n : ℕ} (hn : (n : A) ≠ 0) (x : T) :
   simpa using inv_natCast_mul_tmul_nsmul (R := R) hn 1 x
 
 end DivisionSemiring
+
+/-- **Division by a numeral moves across a pure tensor**: `b ⊗ₜ n⁻¹x = ⅟n • (b ⊗ₜ x)` in
+`B ⊗[K] V`, for an algebra `B` over a semifield `K` in which `n` is invertible. -/
+theorem tmul_inv_ofNat_smul {K B V : Type*} [Semifield K] [Semiring B] [Algebra K B] (n : ℕ)
+    [n.AtLeastTwo] [Invertible (ofNat(n) : B)] [AddCommMonoid V] [Module K V] (b : B) (x : V) :
+    b ⊗ₜ[K] ((ofNat(n) : K)⁻¹ • x) = ⅟(ofNat(n) : B) • b ⊗ₜ[K] x := by
+  rw [tmul_smul, ← algebraMap_smul B (ofNat(n) : K)⁻¹, TauCeti.map_inv_ofNat]
 
 end TensorProduct
 
@@ -787,6 +799,15 @@ theorem LinearMap.injective_liftBaseChange_restrictScalars_iff {F K E D W : Type
       (LinearMap.liftBaseChange_tmul ..)
   rw [← he, LinearMap.coe_comp]
   exact (Function.Injective.of_comp_iff' i e.bijective).symm
+
+/-- The `A`-linear map `A ⊗[R] R → M` that sends `1 ⊗ 1` to `x` is zero exactly when `x` is. -/
+@[simp]
+theorem LinearMap.toSpanSingleton_comp_rid_eq_zero_iff {R A M : Type*} [CommSemiring R]
+    [Semiring A] [Algebra R A] [AddCommMonoid M] [Module A M] {x : M} :
+    LinearMap.toSpanSingleton A M x ∘ₗ (AlgebraTensorModule.rid R A A).toLinearMap = 0 ↔
+      x = 0 := by
+  refine ⟨fun h ↦ by simpa using LinearMap.congr_fun h (1 ⊗ₜ 1), fun h ↦ ?_⟩
+  rw [(LinearMap.toSpanSingleton_eq_zero_iff A M).2 h, LinearMap.zero_comp]
 
 namespace TauCeti
 

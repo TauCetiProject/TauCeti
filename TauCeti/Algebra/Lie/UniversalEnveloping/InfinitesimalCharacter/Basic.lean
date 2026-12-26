@@ -485,6 +485,13 @@ theorem of_surjective {χ : Subalgebra.center R U →ₐ[R] R}
     obtain ⟨m, rfl⟩ := hf n
     rw [← map_centralAction, h.apply, map_smul]
 
+/-- Isomorphic Lie modules have the same infinitesimal characters. -/
+theorem _root_.LieModuleEquiv.hasInfinitesimalCharacter_iff (e : M ≃ₗ⁅R,L⁆ N)
+    {χ : Subalgebra.center R U →ₐ[R] R} :
+    HasInfinitesimalCharacter R L M χ ↔ HasInfinitesimalCharacter R L N χ :=
+  ⟨fun h ↦ h.of_surjective e.toLieModuleHom e.surjective,
+    fun h ↦ h.of_injective e.toLieModuleHom e.injective⟩
+
 /-- A Lie submodule has the infinitesimal character of the module. -/
 theorem lieSubmodule {χ : Subalgebra.center R U →ₐ[R] R}
     (h : HasInfinitesimalCharacter R L M χ) (N' : LieSubmodule R L M) :

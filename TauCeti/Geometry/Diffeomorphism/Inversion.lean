@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Group.GroupTopology
 public import TauCeti.Geometry.Diffeomorphism.InverseJet
 public import TauCeti.Geometry.Diffeomorphism.Composition
 public import TauCeti.Analysis.Calculus.ContDiff.TaylorInverse
@@ -37,6 +38,10 @@ continuity of inverse jets into openness of the defining chart tests.
   continuous inverse evaluation.
 * `Diffeomorph.continuous_symm`, `Diffeomorph.isTopologicalGroup`: inversion is continuous, and
   the self-diffeomorphisms form a topological group, for compact manifolds.
+* `Diffeomorph.weakWhitneyGroupTopology`: the group topology on the self-diffeomorphisms of a
+  manifold which need not be compact, for which `f` and `f⁻¹` both depend continuously on `f` in the
+  weak Whitney topology. For compact Hausdorff manifolds it is the weak Whitney topology
+  (`Diffeomorph.toTopologicalSpace_weakWhitneyGroupTopology`).
 
 The topology convention follows M. Hirsch, *Differential Topology*, GTM 33, Chapter 2, §1.
 -/
@@ -221,6 +226,8 @@ end TauCeti
 
 namespace Diffeomorph
 
+section
+
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
@@ -266,5 +273,65 @@ theorem isTopologicalGroup : IsTopologicalGroup (M ≃ₘ^n⟮I, I⟯ M) where
   continuous_inv := continuous_symm
 
 scoped[TauCeti.DiffeomorphWeakWhitney] attribute [instance] Diffeomorph.isTopologicalGroup
+
+end
+
+/-! ### The weak Whitney group topology without compactness -/
+
+section GroupTopology
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [LocallyCompactSpace E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω} [IsManifold I n M]
+
+/-- The **weak Whitney group topology** on the self-diffeomorphisms of a manifold `M` which need not
+be compact: the topology induced by `f ↦ (f, f⁻¹)` from the weak Whitney topology on
+`C^n⟮I, M; I, M⟯`. For compact Hausdorff `M` it is `Diffeomorph.weakWhitneyTopology`
+(`Diffeomorph.toTopologicalSpace_weakWhitneyGroupTopology`). -/
+noncomputable def weakWhitneyGroupTopology : GroupTopology (M ≃ₘ^n⟮I, I⟯ M) where
+  toTopologicalSpace := .induced (fun f ↦ (f.toContMDiffMap, f.symm.toContMDiffMap)) inferInstance
+  toIsTopologicalGroup := by
+    let pair (f : M ≃ₘ^n⟮I, I⟯ M) := (f.toContMDiffMap, f.symm.toContMDiffMap)
+    let _ : TopologicalSpace (M ≃ₘ^n⟮I, I⟯ M) := .induced pair inferInstance
+    have hc : Continuous fun f : M ≃ₘ^n⟮I, I⟯ M ↦ f.toContMDiffMap :=
+      continuous_fst.comp (continuous_induced_dom (f := pair))
+    have hs : Continuous fun f : M ≃ₘ^n⟮I, I⟯ M ↦ f.symm.toContMDiffMap :=
+      continuous_snd.comp (continuous_induced_dom (f := pair))
+    have hcomp := ContMDiffMap.continuous_comp_manifoldWeakWhitney (I := I) (J := I) (I' := I)
+      (M := M) (N := M) (P := M) (n := n)
+    exact
+      { continuous_mul := continuous_induced_rng.2 <|
+          (hcomp.comp ((hc.comp continuous_fst).prodMk (hc.comp continuous_snd))).prodMk
+            (hcomp.comp ((hs.comp continuous_snd).prodMk (hs.comp continuous_fst)))
+        continuous_inv := continuous_induced_rng.2 (hs.prodMk hc) }
+
+/-- A family of diffeomorphisms is continuous for the weak Whitney group topology exactly when the
+diffeomorphisms and their inverses are continuous families of `C^n` maps. -/
+theorem continuous_weakWhitneyGroupTopology_iff {Q : Type*} [TopologicalSpace Q]
+    {f : Q → M ≃ₘ^n⟮I, I⟯ M} :
+    Continuous[_, weakWhitneyGroupTopology.toTopologicalSpace] f ↔
+      (Continuous fun q ↦ (f q).toContMDiffMap) ∧ Continuous fun q ↦ (f q).symm.toContMDiffMap :=
+  continuous_induced_rng.trans continuous_prodMk
+
+/-- The underlying `C^n` map depends continuously on the diffeomorphism for the weak Whitney group
+topology. -/
+theorem continuous_weakWhitneyGroupTopology_toContMDiffMap :
+    Continuous[weakWhitneyGroupTopology.toTopologicalSpace, _]
+      (toContMDiffMap : (M ≃ₘ^n⟮I, I⟯ M) → C^n⟮I, M; I, M⟯) := by
+  let := (weakWhitneyGroupTopology (I := I) (M := M) (n := n)).toTopologicalSpace
+  exact (continuous_weakWhitneyGroupTopology_iff.1 continuous_id).1
+
+/-- On a compact Hausdorff manifold the weak Whitney group topology is the weak Whitney topology,
+because inversion is continuous for the latter. -/
+theorem toTopologicalSpace_weakWhitneyGroupTopology [CompactSpace M] [T2Space M] :
+    (weakWhitneyGroupTopology (I := I) (M := M) (n := n)).toTopologicalSpace =
+      weakWhitneyTopology := by
+  refine le_antisymm ?_ (continuous_id_iff_le.1 (continuous_weakWhitneyGroupTopology_iff.2
+    ⟨continuous_toContMDiffMap, continuous_toContMDiffMap.comp continuous_symm⟩))
+  rw [isEmbedding_toContMDiffMap.eq_induced]
+  exact continuous_iff_le_induced.1 continuous_weakWhitneyGroupTopology_toContMDiffMap
+
+end GroupTopology
 
 end Diffeomorph

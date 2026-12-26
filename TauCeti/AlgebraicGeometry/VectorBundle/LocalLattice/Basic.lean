@@ -7,7 +7,7 @@ module
 
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.AlgebraicGeometry.Modules.GenericSections
-import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
+public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 import TauCeti.Algebra.Module.LinearMap.CompHom
 public import Mathlib.Algebra.Module.Lattice.Full
 public import TauCeti.Algebra.Category.ModuleCat.FullSubcategory
@@ -27,6 +27,12 @@ For an integral scheme `X` and finite locally free sheaf `E`, `stalkToGenericFib
 `localLattice E x`. Generic-fiber morphisms and isomorphisms extend uniquely iff they map local
 lattices into/onto target ones (codimension-one points suffice in dimension `≤ 1`), and dominant
 pullbacks push local lattices forward (isomorphisms preserve them).
+
+For a generic isomorphism `g : E_η ≅ F_η`, the inverse image `modifiedLattice g x` of the
+target lattice is full in `E_η`. The comparison `g.symm ≪≫ k` of two modifications extends
+uniquely to a regular isomorphism exactly when their modified lattices agree at every point.
+In dimension at most one it suffices to check codimension-one points. In particular,
+modifications with disjoint supports commute up to this unique isomorphism.
 -/
 
 public section
@@ -224,6 +230,64 @@ theorem exists_basis_localLattice_eq_span (x : X)
     ∃ c : Basis ι X.functionField ((genericFiber X).obj E).obj,
       E.localLattice x = Submodule.span (X.stalkSubring x) (Set.range c) := by
   exact (E.localLattice x).exists_basis_eq_span b
+
+end
+
+section
+variable (E : FiniteLocallyFreeSheaf X)
+
+private def genericStalkLinear :
+    E.obj.presheaf.stalk (genericPoint X) →ₗ[X.functionField] ((genericFiber X).obj E).obj :=
+  (E.stalkToGenericFiber (genericPoint X)).toLinearMapOfCompHom fun a v ↦ by
+    rw [RingHom.coe_coe, Subring.smul_def, Scheme.coe_stalkSubringEquiv_genericPoint]
+
+/-- The generic stalk as a vector space over the function field identifies with
+the generic fiber defined by pullback. -/
+def genericStalkEquiv :
+    E.obj.presheaf.stalk (genericPoint X) ≃ₗ[X.functionField] ((genericFiber X).obj E).obj :=
+  LinearEquiv.ofBijective (genericStalkLinear E) (by
+    rw [genericStalkLinear, LinearMap.coe_toLinearMapOfCompHom]
+    refine ⟨E.stalkToGenericFiber_injective _, ?_⟩
+    apply LinearMap.range_eq_top.mp
+    rw [← localLattice_def]
+    exact E.localLattice_eq_top_of_coheight_eq_zero (Order.coheight_eq_zero.mpr
+      TauCeti.AlgebraicGeometry.Scheme.isMax_genericPoint))
+
+@[simp] theorem genericStalkEquiv_apply (v : E.obj.presheaf.stalk (genericPoint X)) :
+    E.genericStalkEquiv v = E.stalkToGenericFiber (genericPoint X) v := by
+  rw [genericStalkEquiv, LinearEquiv.ofBijective_apply, genericStalkLinear,
+    LinearMap.coe_toLinearMapOfCompHom]
+
+@[simp] theorem genericStalkEquiv_symm_stalkToGenericFiber
+    (v : E.obj.presheaf.stalk (genericPoint X)) :
+    E.genericStalkEquiv.symm (E.stalkToGenericFiber (genericPoint X) v) = v :=
+  by rw [← E.genericStalkEquiv_apply, LinearEquiv.symm_apply_apply]
+
+theorem genericStalkEquiv_germ (U : X.Opens) [Nonempty U]
+    (s : Γ(E.obj, U)) :
+    E.genericStalkEquiv (E.obj.presheaf.germ U _ (Scheme.genericPoint_mem U) s) =
+      E.sectionsToGenericFiber U s :=
+  by rw [genericStalkEquiv_apply, stalkToGenericFiber_germ]
+
+@[simp] theorem genericStalkEquiv_symm_sectionsToGenericFiber (U : X.Opens) [Nonempty U]
+    (s : Γ(E.obj, U)) :
+    E.genericStalkEquiv.symm (E.sectionsToGenericFiber U s) =
+      E.obj.presheaf.germ U _ (Scheme.genericPoint_mem U) s := by
+  rw [← E.genericStalkEquiv_germ, LinearEquiv.symm_apply_apply]
+
+/-- The generic stalk identification intertwines the stalk and generic fiber maps. -/
+theorem genericStalkEquiv_naturality {A B : FiniteLocallyFreeSheaf X} (g : A ⟶ B) :
+    ((genericFiber X).map g).hom.hom ∘ₗ A.genericStalkEquiv.toLinearMap =
+      B.genericStalkEquiv.toLinearMap ∘ₗ
+        PresheafOfModules.stalkMapCommRing (S := X.presheaf) (genericPoint X) g.hom.val := by
+  ext x
+  rw [← Scheme.Modules.Hom.stalkₗ_eq_stalkMapCommRing]
+  -- The second composite is over the stalk at the generic point, definitionally the
+  -- function field. This identification keeps comp_apply from rewriting both sides.
+  change ((genericFiber X).map g).hom.hom (A.genericStalkEquiv x) =
+    B.genericStalkEquiv (g.hom.stalkₗ (genericPoint X) x)
+  rw [genericStalkEquiv_apply, genericStalkEquiv_apply]
+  exact (stalkToGenericFiber_naturality g (genericPoint X) x).symm
 
 end
 
@@ -426,6 +490,115 @@ theorem mem_localLattice_pullback_iff_of_iso {Y : Scheme.{u}} [IsIntegral Y] (e 
       ∃ v ∈ localLattice E (e.hom y), pullbackGenericSemilinear e.hom E v = w := by
   simp only [localLattice_pullback_of_iso, Submodule.mem_map,
     pullbackGenericSemilinearStalkOfIso_apply]
+
+section Modification
+
+variable {E F H : FiniteLocallyFreeSheaf X}
+    (g : (genericFiber X).obj E ≅ (genericFiber X).obj F)
+
+/-- The target lattice `F.localLattice x` transported by `g.inv` to the source generic fiber.
+It consists of the vectors whose images under `g.hom` belong to `F.localLattice x`. -/
+def modifiedLattice (x : X) :
+    Submodule (X.stalkSubring x) ((genericFiber X).obj E).obj :=
+  (F.localLattice x).map (g.inv.hom.hom.restrictScalars (X.stalkSubring x))
+
+theorem modifiedLattice_def (x : X) :
+    modifiedLattice g x =
+      (F.localLattice x).map (g.inv.hom.hom.restrictScalars (X.stalkSubring x)) := (rfl)
+
+private theorem restrictScalars_inv_eq (x : X) :
+    g.inv.hom.hom.restrictScalars (X.stalkSubring x) =
+      (((finiteProjectiveModules _).ι.mapIso g.symm).toLinearEquiv.restrictScalars
+        (X.stalkSubring x)).toLinearMap := by
+  simp only [LinearEquiv.restrictScalars_toLinearMap, Iso.toLinearMap_toLinearEquiv,
+    Functor.mapIso_hom, Iso.symm_hom, ObjectProperty.ι_map]
+
+/-- The modified lattice remains full in the original generic fiber. -/
+instance isFullLattice_modifiedLattice (x : X) :
+    (modifiedLattice g x).IsFullLattice X.functionField := by
+  rw [modifiedLattice_def, restrictScalars_inv_eq, LinearEquiv.restrictScalars_toLinearMap]
+  exact Submodule.IsFullLattice.map _ _
+
+@[simp] theorem mem_modifiedLattice_iff (x : X) (v : ((genericFiber X).obj E).obj) :
+    v ∈ modifiedLattice g x ↔ g.hom.hom v ∈ F.localLattice x := by
+  rw [modifiedLattice_def, restrictScalars_inv_eq, Submodule.mem_map_equiv]
+  simp only [LinearEquiv.restrictScalars_symm_apply, Iso.toLinearEquiv_symm,
+    Iso.toLinearEquiv_apply, Iso.symm_hom, Functor.mapIso_inv, Iso.symm_inv,
+    ObjectProperty.ι_map]
+
+@[simp] theorem modifiedLattice_mapIso (φ : E ≅ F) (x : X) :
+    modifiedLattice ((genericFiber X).mapIso φ) x = E.localLattice x := by
+  rw [modifiedLattice_def, Functor.mapIso_inv]
+  exact map_localLattice_eq_of_iso φ.symm x
+
+theorem modifiedLattice_symm (x : X) :
+    modifiedLattice g.symm x =
+      (E.localLattice x).map (g.hom.hom.hom.restrictScalars (X.stalkSubring x)) := by
+  rw [modifiedLattice_def, Iso.symm_inv]
+
+@[simp] theorem modifiedLattice_refl (E : FiniteLocallyFreeSheaf X) (x : X) :
+    modifiedLattice (Iso.refl ((genericFiber X).obj E)) x = E.localLattice x := by
+  ext
+  simp
+
+variable (h : (genericFiber X).obj F ≅ (genericFiber X).obj H)
+
+theorem modifiedLattice_trans (x : X) :
+    modifiedLattice (g ≪≫ h) x =
+      (modifiedLattice h x).map (g.inv.hom.hom.restrictScalars (X.stalkSubring x)) := by
+  simp [modifiedLattice_def, LinearMap.restrictScalars_comp, Submodule.map_comp]
+
+variable (k : (genericFiber X).obj E ≅ (genericFiber X).obj H)
+
+theorem map_localLattice_eq_iff_modifiedLattice_eq (x : X) :
+    (F.localLattice x).map ((g.inv ≫ k.hom).hom.hom.restrictScalars (X.stalkSubring x)) =
+      H.localLattice x ↔ modifiedLattice g x = modifiedLattice k x := by
+  have hi : Function.Injective (k.inv.hom.hom.restrictScalars (X.stalkSubring x)) := by
+    rw [restrictScalars_inv_eq]
+    exact LinearEquiv.injective _
+  refine (Submodule.map_injective_of_injective hi).eq_iff.symm.trans ?_
+  have he := modifiedLattice_trans k (k.symm ≪≫ g) x
+  simp only [Iso.self_symm_id_assoc] at he
+  rw [he, modifiedLattice_def (k.symm ≪≫ g), Iso.trans_inv, Iso.symm_inv,
+    modifiedLattice_def k]
+
+/-- Two modifications are regularly isomorphic via the rational comparison exactly
+when they prescribe the same lattices in the source generic fiber. -/
+theorem existsUnique_genericFiber_mapIso_eq_iff_forall_modifiedLattice_eq :
+    (∃! φ : F ≅ H, (genericFiber X).mapIso φ = g.symm ≪≫ k) ↔
+      ∀ x : X, modifiedLattice g x = modifiedLattice k x := by
+  rw [existsUnique_genericFiber_mapIso_eq_iff_forall_point]
+  exact forall_congr' (map_localLattice_eq_iff_modifiedLattice_eq g k)
+
+/-- In dimension at most one the comparison extends uniquely if and only if the
+modified lattices agree at every codimension-one point. -/
+theorem existsUnique_genericFiber_mapIso_eq_iff_forall_codimensionOnePoint_modifiedLattice_eq
+    (hX : ∀ y : X, Order.coheight y ≤ 1) :
+    (∃! φ : F ≅ H, (genericFiber X).mapIso φ = g.symm ≪≫ k) ↔
+      ∀ p : CodimensionOnePoint X, modifiedLattice g p = modifiedLattice k p := by
+  rw [existsUnique_genericFiber_mapIso_eq_iff_forall_codimensionOnePoint hX]
+  exact forall_congr' fun p ↦ map_localLattice_eq_iff_modifiedLattice_eq g k p
+
+/-- Changes supported on disjoint sets commute up to the unique regular isomorphism
+inducing the rational comparison. The hypotheses describe the two orders of replacement
+in the fixed generic fiber, for any choices of bundles realizing those replacements. -/
+theorem existsUnique_genericFiber_mapIso_eq_of_disjoint
+    (h : (genericFiber X).obj E ≅ (genericFiber X).obj H)
+    {S T : Set X} [DecidablePred (· ∈ S)] [DecidablePred (· ∈ T)] (hd : Disjoint S T)
+    (L M : ∀ x : X, Submodule (X.stalkSubring x) ((genericFiber X).obj E).obj)
+    (hg : ∀ x, modifiedLattice g x =
+      if x ∈ T then M x else if x ∈ S then L x else E.localLattice x)
+    (hh : ∀ x, modifiedLattice h x =
+      if x ∈ S then L x else if x ∈ T then M x else E.localLattice x) :
+    ∃! φ : F ≅ H,
+      (genericFiber X).mapIso φ = g.symm ≪≫ h := by
+  apply (existsUnique_genericFiber_mapIso_eq_iff_forall_modifiedLattice_eq g h).mpr
+  intro x
+  rw [hg, hh]
+  apply ite_ite_comm
+  exact fun hx ↦ Set.disjoint_right.mp hd hx
+
+end Modification
 
 end
 

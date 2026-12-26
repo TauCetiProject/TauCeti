@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.ModularForms.LevelOne.GradedRing
 public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
 public import TauCeti.NumberTheory.ModularForms.WeakForm.PrincipalPart
 
@@ -35,36 +34,14 @@ theorem isWeakForm_j : IsWeakForm ⊤ 0 j := by
     rw [j_apply]
     simp [div_eq_mul_inv]
 
-end TauCeti.ModularForm
-
-namespace Polynomial
-
-open TauCeti TauCeti.ModularForm
-
-/-- A polynomial in `j` is a level-one weak form of weight zero. -/
-theorem isWeakForm_aeval_j (P : ℂ[X]) : IsWeakForm ⊤ 0 (fun τ ↦ aeval (j τ) P) := by
-  induction P using Polynomial.induction_on' with
-  | add p q hp hq =>
-      convert hp.add hq using 1
-      funext τ
-      simp only [map_add, Pi.add_apply]
-  | monomial n a =>
-      convert (isWeakForm_j.pow n).smul a using 1
-      · ring
-      · ext τ
-        simp
-
-end Polynomial
-
-namespace TauCeti.ModularForm
-
 /-- Polynomials act on weak forms by multiplication with their evaluations at `j`. -/
 instance : SMul ℂ[X] (weakFormCarrier ⊤ k) where
   smul P f := ⟨(fun τ ↦ aeval (j τ) P) * (f : ℍ → ℂ),
     (mem_weakFormCarrier_iff ⊤ k _).mpr (show IsWeakForm ⊤ k
       ((fun τ ↦ aeval (j τ) P) * (f : ℍ → ℂ)) from by
       have hf := (mem_weakFormCarrier_iff ⊤ k _).mp f.property
-      convert (Polynomial.isWeakForm_aeval_j P).mul hf using 1
+      rw [← aeval_pi_apply j P]
+      convert (isWeakForm_j.aeval P).mul hf using 1
       ring)⟩
 
 /-- Evaluation formula for the polynomial action on level-one weak forms. -/
@@ -93,5 +70,11 @@ instance : Module ℂ[X] (weakFormCarrier ⊤ k) where
   zero_smul f := by
     ext τ
     simp
+
+/-- Restricting the polynomial action along constant polynomials gives the complex scalar action. -/
+instance : IsScalarTower ℂ ℂ[X] (weakFormCarrier ⊤ k) where
+  smul_assoc c P f := by
+    ext τ
+    simp [Polynomial.smul_eq_C_mul, mul_assoc]
 
 end TauCeti.ModularForm

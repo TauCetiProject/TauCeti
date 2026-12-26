@@ -11,6 +11,7 @@ public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Topology.Algebra.Module.Cardinality
 import Mathlib.Topology.Metrizable.Uniformity
 import TauCeti.Topology.Order.Cadlag.Jumps
+import TauCeti.Topology.Order.LeftRight
 import TauCeti.Topology.Order.LeftRightLim
 
 /-!
@@ -19,7 +20,8 @@ import TauCeti.Topology.Order.LeftRightLim
 We bundle paths on `ℝ≥0` satisfying `IsCadlag` as `TauCeti.Cadlag` and define their
 jump size using `Function.leftLim`. The rules `TauCeti.Cadlag.coe_const`,
 `TauCeti.Cadlag.const_apply` and `TauCeti.Cadlag.jumpSize_const` compute the underlying functions,
-values and jump sizes of constant paths.
+values and jump sizes of constant paths. Two paths in a Hausdorff space that agree on a dense set of
+times are equal (`Dense.cadlag_eq`).
 
 `TauCeti.Cadlag.ofFun` turns an arbitrary function into a path, returning the function itself when
 it is càdlàg and the constant path at its initial value otherwise.
@@ -83,6 +85,18 @@ protected theorem isCadlag [TopologicalSpace E] (x : Cadlag E) : IsCadlag ⇑x :
 @[ext] theorem ext [TopologicalSpace E] {x y : Cadlag E} (h : ∀ t, x t = y t) : x = y :=
   DFunLike.ext x y h
 
+/-- Two càdlàg paths in a Hausdorff space are equal when they agree on a dense set of times. -/
+theorem _root_.Dense.cadlag_eq [TopologicalSpace E] [T2Space E] {S : Set ℝ≥0} (hS : Dense S)
+    {x y : Cadlag E} (h : ∀ t ∈ S, x t = y t) : x = y := by
+  ext t
+  by_contra hne
+  -- The pair `(x, y)` lies off the diagonal at `t`, hence at a later time of `S`.
+  obtain ⟨s, hs, -, hxy⟩ := hS.exists_mem_Ici_apply_mem
+    (fun ht ↦ (NeBot.ne inferInstance ht).elim)
+    ((x.isCadlag.isRightContinuous t).prodMk (y.isCadlag.isRightContinuous t))
+    (isClosed_diagonal.isOpen_compl.mem_nhds hne)
+  exact hxy (h s hs)
+
 /-- The constant càdlàg path with value `e`. -/
 def const [TopologicalSpace E] (e : E) : Cadlag E :=
   ⟨fun _ ↦ e, IsCadlag.const⟩
@@ -94,6 +108,10 @@ def const [TopologicalSpace E] (e : E) : Cadlag E :=
 /-- The constant path at `e` takes the value `e` at each time. -/
 @[simp] theorem const_apply [TopologicalSpace E] (e : E) (t : ℝ≥0) : const e t = e := by
   rfl
+
+/-- Every càdlàg path is continuous at time `0`, where right-continuity is continuity. -/
+@[simp] theorem continuousAt_zero [TopologicalSpace E] (x : Cadlag E) : ContinuousAt x 0 :=
+  (x.isCadlag.isRightContinuous 0).continuousAt_of_isBot isBot_zero
 
 section OfFun
 

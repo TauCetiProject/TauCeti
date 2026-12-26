@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Monoidal
+public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Horn
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.CategoryTheory.Limits.Preserves.Ulift
@@ -25,7 +26,8 @@ Horn-filling conditions only involve finitely many simplices and their faces, so
 the universe: the lift of a map `p` has the right lifting property with respect to a horn inclusion
 exactly when `p` has it (`SSet.hasLiftingProperty_horn_ι_uliftFunctor_map_iff`). Consequently the
 universe lift preserves and reflects Kan fibrations, inner fibrations, Kan complexes and
-quasicategories.
+quasicategories. Compatibility of a family of faces on a simplex boundary does not see the universe
+either (`SSet.boundary.isCompatible_uliftFunctorHomEquiv_iff`).
 
 This is the universe control needed whenever a construction forces a simplicial set into a
 larger universe than its simplices require. For instance, the differential graded nerve of a dg
@@ -354,6 +356,17 @@ theorem horn.isCompatible_uliftFunctorHomEquiv_iff {n : ℕ} {i : Fin (n + 2)}
   obtain _ | n := n
   · simp
   · simp only [horn.isCompatible_iff, ← uliftFunctorHomEquiv_δ_comp,
+      (uliftFunctorHomEquiv X _).apply_eq_iff_eq]
+
+/-- A family of maps from standard simplices into the universe lift of `X` is compatible on a
+simplex boundary exactly when the corresponding family of maps into `X` is. -/
+theorem boundary.isCompatible_uliftFunctorHomEquiv_iff {n : ℕ}
+    (f : Fin (n + 2) → ((Δ[n] : SSet.{max u v}) ⟶ uliftFunctor.{v}.obj X)) :
+    boundary.IsCompatible (fun j ↦ uliftFunctorHomEquiv X ⦋n⦌ (f j)) ↔
+      boundary.IsCompatible f := by
+  obtain _ | n := n
+  · simp
+  · simp only [boundary.isCompatible_iff, ← uliftFunctorHomEquiv_δ_comp,
       (uliftFunctorHomEquiv X _).apply_eq_iff_eq]
 
 /-- The universe lift of a map has the right lifting property with respect to a horn inclusion

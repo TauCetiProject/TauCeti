@@ -27,7 +27,11 @@ Every functional on `A ⊗ Y` is the functional `T ▷ Y ≫ ε` of a morphism `
 functional on `X ⊗ Z` is `X ◁ U ≫ ε` for a morphism `U : Z ⟶ Y`
 (`TauCeti.ExactPairing.exists_eq_whiskerRight_comp_evaluation`,
 `TauCeti.ExactPairing.exists_eq_whiskerLeft_comp_evaluation`): these are the transposes of
-`CategoryTheory.tensorRightHomEquiv` and `CategoryTheory.tensorLeftHomEquiv`.
+`CategoryTheory.tensorRightHomEquiv` and `CategoryTheory.tensorLeftHomEquiv`. Dually, every
+morphism `𝟙 ⟶ A ⊗ X` is `η ≫ T ▷ X` for a morphism `T : Y ⟶ A`, and every morphism `𝟙 ⟶ Y ⊗ Z` is
+`η ≫ Y ◁ h` for a morphism `h : X ⟶ Z`
+(`TauCeti.ExactPairing.exists_eq_coevaluation_comp_whiskerRight`,
+`TauCeti.ExactPairing.exists_eq_coevaluation_comp_whiskerLeft`).
 
 **Sewing into an input.** A functional `F` on `(X ⊗ W) ⊗ Z` records an operation with the two
 inputs `X` and `W` and with `Z` in the place of the dual of its output, as the count of a pair of
@@ -66,6 +70,9 @@ functional `sewing G' G` into an input is sewing `G` and then `G'` into that inp
 * `TauCeti.ExactPairing.exists_eq_whiskerRight_comp_evaluation` and
   `TauCeti.ExactPairing.exists_eq_whiskerLeft_comp_evaluation`: every functional is the functional
   of a morphism.
+* `TauCeti.ExactPairing.exists_eq_coevaluation_comp_whiskerRight` and
+  `TauCeti.ExactPairing.exists_eq_coevaluation_comp_whiskerLeft`: every morphism from the unit to
+  `A ⊗ X` or to `Y ⊗ Z` is the coevaluation followed by a morphism on its left or right factor.
 * `TauCeti.ExactPairing.sewingFst_whiskerRight_comp_evaluation` and
   `TauCeti.ExactPairing.sewingSnd_whiskerRight_comp_evaluation`: sewing the functional of a
   morphism into an input composes with that morphism on that input.
@@ -201,6 +208,26 @@ theorem exists_eq_whiskerLeft_comp_evaluation (H : X ⊗ Z ⟶ 𝟙_ C) :
   refine ⟨tensorLeftHomEquiv Z Y X (𝟙_ C) H ≫ (ρ_ Y).hom, ?_⟩
   conv_lhs => rw [← (tensorLeftHomEquiv Z Y X (𝟙_ C)).symm_apply_apply H]
   dsimp only [tensorLeftHomEquiv, Equiv.coe_fn_symm_mk]
+  monoidal
+
+/-- **Every morphism from the unit factors through the coevaluation.** A morphism
+`f : 𝟙 ⟶ A ⊗ X` is `η ≫ T ▷ X` for a morphism `T : Y ⟶ A`, the transpose of `f` along the
+pairing (`CategoryTheory.tensorRightHomEquiv`). -/
+theorem exists_eq_coevaluation_comp_whiskerRight (f : 𝟙_ C ⟶ A ⊗ X) :
+    ∃ T : Y ⟶ A, f = η_ Y X ≫ T ▷ X := by
+  refine ⟨(λ_ Y).inv ≫ (tensorRightHomEquiv (𝟙_ C) Y X A).symm f, ?_⟩
+  conv_lhs => rw [← (tensorRightHomEquiv (𝟙_ C) Y X A).apply_symm_apply f]
+  dsimp only [tensorRightHomEquiv, Equiv.coe_fn_mk]
+  monoidal
+
+/-- **Every morphism from the unit factors through the coevaluation, on the right.** A morphism
+`f : 𝟙 ⟶ Y ⊗ Z` is `η ≫ Y ◁ h` for a morphism `h : X ⟶ Z`, the transpose of `f` along the
+pairing (`CategoryTheory.tensorLeftHomEquiv`). -/
+theorem exists_eq_coevaluation_comp_whiskerLeft (f : 𝟙_ C ⟶ Y ⊗ Z) :
+    ∃ h : X ⟶ Z, f = η_ Y X ≫ Y ◁ h := by
+  refine ⟨(ρ_ X).inv ≫ (tensorLeftHomEquiv (𝟙_ C) Y X Z).symm f, ?_⟩
+  conv_lhs => rw [← (tensorLeftHomEquiv (𝟙_ C) Y X Z).apply_symm_apply f]
+  dsimp only [tensorLeftHomEquiv, Equiv.coe_fn_mk]
   monoidal
 
 /-! ### Sewing into an input -/

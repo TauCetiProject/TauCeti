@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Cyclotomic.PlaceFrobenius
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
+public import TauCeti.NumberTheory.Cyclotomic.Place.Frobenius
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.TameGenerator.Basic
 
+import TauCeti.Data.ZMod.Pow
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
 
 /-!
@@ -31,6 +34,9 @@ number field, see `TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Inertia/
   `N`, is a unit at `A`.
 * `ValuationSubring.IsTameGeneratorAt.cyclotomicCharacter_eq_one`: the cyclotomic character of a
   prime `ℓ` is trivial at a tame generator of inertia at a place not above `ℓ`.
+* `TauCeti.GaloisRep.localModularCyclotomicCharacter_mul_eq_one_of_mem_inertiaGroup`: at a place `A`
+  of the algebraic closure of a field, an element of inertia with trivial cyclotomic character mod
+  `m` has trivial cyclotomic character mod `m a` for every unit `a` at `A`.
 
 ## Provenance
 
@@ -40,6 +46,11 @@ of `New.Selmer.IsTameGeneratorFamily.cyclotomicInv_withConjInv_eq_one_and_dvd`
 leanprover-community/riemann-hypothesis at bc0e48a9c6. Here it is stated for the tame generators
 of any extension of the fraction field of a Dedekind domain, and is proved through the comparison
 of the two inertia groups.
+
+`TauCeti.GaloisRep.localModularCyclotomicCharacter_mul_eq_one_of_mem_inertiaGroup` is adapted from
+`src/Lib/Cyclotomic/Kolyvagin/DerivativeCocycles.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -106,3 +117,29 @@ theorem IsTameGeneratorAt.cyclotomicCharacter_eq_one (hγ : A.IsTameGeneratorAt 
 end Tame
 
 end ValuationSubring
+
+namespace TauCeti.GaloisRep
+
+variable {K : Type*} [Field K] {A : ValuationSubring (AlgebraicClosure K)}
+  {g : Gal(AlgebraicClosure K/K)}
+
+/-- **Inertia and the roots of unity.** Let `g` lie in the inertia group of `A` and fix the
+`m`-th roots of unity, and let `a` be a unit at `A`. Then `g` fixes the `(m a)`-th roots of
+unity. -/
+theorem localModularCyclotomicCharacter_mul_eq_one_of_mem_inertiaGroup
+    (hg : g ∈ A.inertiaGroup Gal(AlgebraicClosure K/K)) {m a : ℕ} [NeZero (m : K)]
+    [NeZero ((m * a : ℕ) : K)] (ha : A.valuation (a : AlgebraicClosure K) = 1)
+    (hgm : localModularCyclotomicCharacter K m g = 1) :
+    localModularCyclotomicCharacter K (m * a) g = 1 := by
+  have : NeZero m := .of_neZero_natCast K
+  have : NeZero (m * a) := .of_neZero_natCast K
+  refine Units.ext <| .symm <| localModularCyclotomicCharacter_unique K (m * a) g fun ζ hζ ↦ ?_
+  have hζ' : (ζ : AlgebraicClosure K) ^ (m * a) = 1 := (mem_rootsOfUnity' _ _).mp hζ
+  rw [Units.val_one, pow_val_one hζ']
+  -- the values `g.toRingEquiv ζ` and `g • ζ` agree by definition
+  refine ValuationSubring.smul_eq_of_mem_inertiaGroup_of_pow_mul_eq_one _ A hg (NeZero.ne _) ha
+    (fun η hη ↦ ?_) hζ'
+  have h := localModularCyclotomicCharacter_spec K m g (rootsOfUnity.mkOfPowEq η hη).property
+  rwa [hgm, Units.val_one, rootsOfUnity.coe_mkOfPowEq, pow_val_one hη] at h
+
+end TauCeti.GaloisRep

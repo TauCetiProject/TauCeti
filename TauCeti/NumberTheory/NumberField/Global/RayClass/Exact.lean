@@ -79,6 +79,9 @@ the input to the ray class number formula.
   ideal with a generator positive at the real places of `𝔪` is the class of its residue.
 * `TauCeti.GlobalNumberFields.classMap_eq_one_iff`: the kernel of `classMap : Cl_𝔫 → Cl_𝔪`
   consists of the classes of the residue units and sign patterns of `𝔫` that are trivial for `𝔪`.
+* `TauCeti.GlobalNumberFields.map_ker_finiteUnitsMap_residueRayClass`: when `𝔪 ∣ 𝔫` have the same
+  real places, the kernel of `classMap : Cl_𝔫 → Cl_𝔪` consists of the residue ray classes of the
+  residue units congruent to one modulo `𝔪.finitePart`.
 * `TauCeti.GlobalNumberFields.classMap_eq_one_iff_of_finitePart_eq`: the kernel of a transition
   map between moduli with the same finite part consists of the classes of sign patterns trivial at
   the real places of the smaller modulus.
@@ -541,6 +544,23 @@ theorem classMap_eq_one_iff {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫) (c : Ray
     have hsign : (fun w : 𝔪.infinitePart ↦ a.2 ⟨w.val, (Modulus.dvd_iff.mp h).2 w.property⟩) = 1 :=
       funext fun w ↦ ha₂ _ w.property
     rw [classMap_residueSignRayClass, ha₁, hsign, Prod.mk_one_one, map_one]
+
+/-- **The relative ray classes are residue classes of units congruent to one.** For `𝔪 ∣ 𝔫` with
+the same real places, the kernel of the transition map `classMap h : Cl_𝔫 → Cl_𝔪` is the image under
+`residueRayClass 𝔫` of the residue units modulo `𝔫.finitePart` that reduce to one modulo
+`𝔪.finitePart`. -/
+theorem map_ker_finiteUnitsMap_residueRayClass {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫)
+    (hinf : 𝔫.infinitePart ⊆ 𝔪.infinitePart) :
+    (finiteUnitsMap (Modulus.dvd_iff.mp h).1).ker.map (residueRayClass 𝔫) =
+      (classMap h).ker := by
+  ext c
+  rw [MonoidHom.mem_ker, classMap_eq_one_iff, Subgroup.mem_map]
+  refine ⟨fun ⟨u, hu, huc⟩ ↦ ⟨(u, 1), hu, fun _ _ ↦ rfl, ?_⟩,
+    fun ⟨a, ha₁, ha₂, hac⟩ ↦ ⟨a.1, ha₁, ?_⟩⟩
+  · rw [← residueRayClass_apply, huc]
+  · -- Every real place of `𝔫` is one of `𝔪`, so the sign pattern is trivial.
+    have ha : a.2 = 1 := funext fun w ↦ ha₂ w (hinf w.property)
+    rw [residueRayClass_apply, ← hac, ← ha]
 
 /-- **The kernel of a transition map between moduli with the same finite part consists of sign
 classes.**  When `𝔪 ∣ 𝔫` have the same finite part, a ray class of `𝔫` is killed by
