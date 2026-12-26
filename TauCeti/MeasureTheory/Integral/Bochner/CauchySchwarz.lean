@@ -188,7 +188,7 @@ theorem integral_norm_pow_le_sqrt_integral_norm_pow_two_mul {Ω E : Type*} [Meas
 
 /-- **Log-convexity of absolute moments.** If the moments of `‖f‖` of orders `n` and `n + 2` are
 finite, then `(∫ ‖f‖ ^ (n + 1)) ^ 2 ≤ (∫ ‖f‖ ^ n) * ∫ ‖f‖ ^ (n + 2)`. -/
-theorem sq_integral_norm_pow_succ_le {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
+theorem sq_integral_norm_pow_succ_le {α E : Type*} [MeasurableSpace α] [SeminormedAddGroup E]
     {μ : Measure α} {f : α → E} {n : ℕ} (hn : Integrable (fun x ↦ ‖f x‖ ^ n) μ)
     (hn2 : Integrable (fun x ↦ ‖f x‖ ^ (n + 2)) μ) :
     (∫ x, ‖f x‖ ^ (n + 1) ∂μ) ^ 2 ≤ (∫ x, ‖f x‖ ^ n ∂μ) * ∫ x, ‖f x‖ ^ (n + 2) ∂μ := by

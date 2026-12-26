@@ -283,7 +283,6 @@ instance (μ : Measure ℝ) [IsProbabilityMeasure μ] : IsProbabilityMeasure μ.
   ⟨by rw [sqrtSymmetrization_univ, measure_univ]⟩
 
 /-- The square-root symmetrization is invariant under the reflection `x ↦ -x`. -/
-@[simp]
 theorem map_neg_sqrtSymmetrization (μ : Measure ℝ) :
     μ.sqrtSymmetrization.map (fun x ↦ -x) = μ.sqrtSymmetrization := by
   rw [sqrtSymmetrization_def, Measure.map_smul _ (by fun_prop), Measure.map_add _ _ (by fun_prop),
@@ -291,8 +290,12 @@ theorem map_neg_sqrtSymmetrization (μ : Measure ℝ) :
     add_comm]
   simp [Function.comp_def]
 
+instance (μ : Measure ℝ) : IsNegInvariant μ.sqrtSymmetrization :=
+  ⟨map_neg_sqrtSymmetrization μ⟩
+
 /-- A measure carried by `[0, ∞)` is the image of its square-root symmetrization under
 `x ↦ x ^ 2`. -/
+@[simp]
 theorem map_sq_sqrtSymmetrization (μ : Measure ℝ) (hμ : ∀ᵐ t ∂μ, 0 ≤ t) :
     μ.sqrtSymmetrization.map (fun x ↦ x ^ 2) = μ := by
   have hneg : (μ.map fun x ↦ -√x).map (fun x : ℝ ↦ x ^ 2) = μ := by
@@ -305,6 +308,7 @@ theorem map_sq_sqrtSymmetrization (μ : Measure ℝ) (hμ : ∀ᵐ t ∂μ, 0 �
   simp [← two_smul ℝ≥0∞ μ, smul_smul, ENNReal.inv_mul_cancel]
 
 /-- Square-root symmetrization recovers a reflection-invariant measure from its squared image. -/
+@[simp]
 theorem sqrtSymmetrization_map_sq (μ : Measure ℝ) (hμ : μ.map (fun x ↦ -x) = μ) :
     (μ.map fun x ↦ x ^ 2).sqrtSymmetrization = μ := by
   refine eq_of_map_sq_eq_of_map_neg_eq_self _ _ (map_neg_sqrtSymmetrization _) hμ
