@@ -24,6 +24,10 @@ and which meets `t` in finitely many points: then every point of `t ∩ u` is is
 the indicator vanishes near every other point of `t`. For a spectrum `t`, this covers the
 indicator of `[0, c]` when only finitely many spectral values lie in `[-c, c]`.
 
+Along any filter, the indicators of varying sets `S u` at a point `p` tend to the indicator of
+`S₀` at `p` as soon as `p` eventually lies in `S u` exactly when it lies in `S₀`
+(`tendsto_indicator_apply_of_eventually_mem_iff`).
+
 ## Main results
 
 * `ContinuousAt.eventually_mulIndicator_neg_eq`: the multiplicative indicator of a constant on
@@ -40,6 +44,9 @@ indicator of `[0, c]` when only finitely many spectral values lie in `[-c, c]`.
   finite.
 * `ContinuousOn.continuousOn_indicator_of_continuousOn_indicator_one`: if `s.indicator 1` is
   continuous on `t`, then so is `s.indicator f` for every `f` continuous within `t` on `s ∩ t`.
+* `tendsto_mulIndicator_apply_of_eventually_mem_iff`,
+  `tendsto_indicator_apply_of_eventually_mem_iff`: pointwise convergence of the indicators of
+  varying sets.
 -/
 
 public section
@@ -143,3 +150,13 @@ theorem ContinuousAt.eventually_mulIndicator_neg_eq {V G R : Type*}
     rw [Set.mulIndicator_of_mem hφ, Set.mulIndicator_of_mem hlt]
   · filter_upwards [hf.eventually (eventually_gt_nhds hgt)] with φ hφ
     rw [Set.mulIndicator_of_notMem hφ.le.not_gt, Set.mulIndicator_of_notMem hgt.le.not_gt]
+
+/-- If `p` eventually lies in `S u` exactly when it lies in `S₀`, the multiplicative indicators of
+`S u` at `p` tend to that of `S₀`. -/
+@[to_additive /-- If `p` eventually lies in `S u` exactly when it lies in `S₀`, the indicators of
+`S u` at `p` tend to that of `S₀`. -/]
+theorem tendsto_mulIndicator_apply_of_eventually_mem_iff {ι X M : Type*} [One M]
+    [TopologicalSpace M] {l : Filter ι} {S : ι → Set X} {S₀ : Set X} {g : X → M} {p : X}
+    (h : ∀ᶠ u in l, (p ∈ S u ↔ p ∈ S₀)) :
+    Tendsto (fun u ↦ (S u).mulIndicator g p) l (𝓝 (S₀.mulIndicator g p)) :=
+  tendsto_const_nhds.congr' (h.mono fun _ hu ↦ Set.mulIndicator_eq_mulIndicator hu.symm rfl)
