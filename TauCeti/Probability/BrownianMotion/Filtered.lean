@@ -10,6 +10,7 @@ public import Mathlib.Probability.Process.Adapted
 public import TauCeti.Probability.Process.Filtration.Comp
 import Mathlib.Probability.Process.FiniteDimensionalLaws
 import TauCeti.Probability.Independence.Filtration
+import TauCeti.Probability.Independence.WithDensity
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
@@ -35,6 +36,8 @@ produce a new Brownian motion.
   `TauCeti.Probability.IsFilteredPreBrownianReal.shift`: deterministic time shifts share the full
   path-space law of `W`, have full future increment path independent of `ℱ s`, and remain filtered
   pre-Brownian relative to `ℱ.comp (monotone_id.const_add s)`.
+* `TauCeti.Probability.IsFilteredPreBrownianReal.withDensity`: a filtered
+  pre-Brownian motion remains one under a probability density measurable at time `0`.
 * `ProbabilityTheory.IsPreBrownianReal.isFilteredPreBrownianReal_natural`: the natural
   filtration.
 * `ProbabilityTheory.IsPreBrownianReal.hasLaw_sub_of_le`: for `s ≤ t`, the increment
@@ -293,3 +296,25 @@ theorem isFilteredPreBrownianReal (hX : Adapted ℱ X)
   exact ⟨(hX.hasIndepIncrements hindep).isPreBrownianReal_of_hasLaw hlaw, hX, hindep⟩
 
 end MeasureTheory.Adapted
+
+namespace TauCeti.Probability
+
+/-- A pre-Brownian motion relative to `ℱ` remains one under every probability density which is
+measurable at time `0`: such a density is independent of all increments. -/
+theorem IsFilteredPreBrownianReal.withDensity {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+    {ℱ : Filtration ℝ≥0 mΩ} {W : ℝ≥0 → Ω → ℝ} (hW : IsFilteredPreBrownianReal ℱ W P)
+    {f : Ω → ℝ≥0∞} (hf : Measurable[ℱ 0] f) [IsProbabilityMeasure (P.withDensity f)] :
+    IsFilteredPreBrownianReal ℱ W (P.withDensity f) := by
+  have hf' (s : ℝ≥0) : Measurable[ℱ s] f := hf.mono (ℱ.mono zero_le) le_rfl
+  have hle (s t : ℝ≥0) : MeasurableSpace.comap (W t - W s) inferInstance ≤ mΩ :=
+    (hW.adapted.measurable.sub hW.adapted.measurable).comap_le
+  refine hW.adapted.isFilteredPreBrownianReal (fun t ↦ ⟨hW.adapted.measurable.aemeasurable, ?_⟩)
+    fun s t hst ↦ (hW.indep_sub hst).withDensity (hle s t) (ℱ.le s) (hf' s)
+  have hind := (IndepFun_iff_Indep _ _ _).1 (hW.indepFun_eval_of_measurable_zero hf t)
+  rw [← (hW.hasLaw_eval t).map_eq]
+  ext S hS
+  rw [Measure.map_apply hW.adapted.measurable hS, Measure.map_apply hW.adapted.measurable hS]
+  exact hind.withDensity_apply hW.adapted.measurable.comap_le (hf.mono (ℱ.le 0) le_rfl).comap_le
+    (comap_measurable f) ⟨S, hS, rfl⟩
+
+end TauCeti.Probability
