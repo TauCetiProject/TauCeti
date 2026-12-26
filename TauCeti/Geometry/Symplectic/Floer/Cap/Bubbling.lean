@@ -42,7 +42,9 @@ For caps, the class bookkeeping is the following.
   (`TauCeti.Floer.RawCap.insertSphere_comp_eq_vadd`, `TauCeti.Floer.RawCap.pantsGlue_insertSphere`),
   and the same holds for cap classes, with the class of the sphere in the spherical period group
   (`TauCeti.Floer.SphericalCapClass.glue_insertSphere`,
-  `TauCeti.Floer.SphericalCapClass.pantsGlue_insertSphere`).
+  `TauCeti.Floer.SphericalCapClass.pantsGlue_insertSphere`). For the cap classes of periodic orbits,
+  whose caps have the opposite orientation, the glued cap is recapped by `-a`
+  (`TauCeti.Floer.OrbitCapClass.pantsGlue_insertSphere`).
 * Consequently the product class `productClass (pantsGlue P) q₁ q₂ q₀ = q₀ -ᵥ pantsGlue P q₁ q₂`
   of the pair of pants `P` relative to cap classes `q₁`, `q₂` of its inputs and `q₀` of its output
   decreases by the class of the sphere glued to `P`
@@ -205,9 +207,10 @@ theorem pantsGlue_insertSphere (a : Additive (π_ 2 X x))
 
 /-- **Classes split off with sphere bubbles.** The product class `q₀ -ᵥ pantsGlue P q₁ q₂` of a
 pair of pants `P : γ₀ ⟶ γ₁ ⬝ γ₂` relative to cap classes `q₁`, `q₂` of its inputs and `q₀` of its
-output, the class `A = D₀ + u - D₁ - D₂` of the pair of pants, decreases by the class of a sphere
-`a` glued to `P` in the spherical period group: caps, and so classes, are oriented here from the
-loop to the centre, and `TauCeti.Floer.OrbitCapClass.productClass_pantsGlue` changes the sign. -/
+output, the class `D₀ - u - D₁ - D₂` of the pair of pants `u = P` for caps oriented from the loop to
+the centre, decreases by the class of a sphere `a` glued to `P` in the spherical period group. It is
+minus the class `D₀ + u - D₁ - D₂` formed with the caps of `TauCeti.Floer.OrbitCapClass`, oriented
+from the centre to the loop (`TauCeti.Floer.OrbitCapClass.productClass_pantsGlue`). -/
 @[simp]
 theorem productClass_pantsGlue_insertSphere [Nonempty (RawCap γ₀)] (a : Additive (π_ 2 X x))
     (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ₁.trans γ₂⟩) (q₁ : SphericalCapClass ω c γ₁)
@@ -235,6 +238,19 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   {x₀ : contractiblePeriodicSolutions X₀ 1} {x₁ : contractiblePeriodicSolutions X₁ 1}
   {x₂ : contractiblePeriodicSolutions X₂ 1}
 
+/-- **A sphere glued to a seamed pair of pants recaps the glued orbit cap class** by minus the class
+of the sphere: orbit cap classes glue classes of the period group to discs oriented from the centre
+to the loop, against the orientation of the pair of pants. -/
+@[simp]
+theorem OrbitCapClass.pantsGlue_insertSphere (p₁ : Path (x₁.val 0) (x₀.val 0))
+    (p₂ : Path (x₂.val 0) (x₀.val 0)) (a : Additive (π_ 2 M (x₀.val 0)))
+    (P : (⟨orbitLoop x₀⟩ : FundamentalGroupoid (Ω M (x₀.val 0))) ⟶
+      ⟨(p₁.conjLoop (orbitLoop x₁)).trans (p₂.conjLoop (orbitLoop x₂))⟩)
+    (q₁ : OrbitCapClass ω c x₁) (q₂ : OrbitCapClass ω c x₂) :
+    pantsGlue p₁ p₂ (insertSphere a P) q₁ q₂ =
+      -SphericalPeriodGroup.ofHomotopyGroup ω c (x₀.val 0) a +ᵥ pantsGlue p₁ p₂ P q₁ q₂ :=
+  toSphericalCapClass.injective (by simp)
+
 /-- **Sphere bubbles add their class to the class of a pair of pants.** The class
 `A = D₀ + u - D₁ - D₂` of a seamed pair of pants relative to cap classes `q₁`, `q₂` of its input
 orbits and `q₀` of its output orbit, the class that enters the topological energy
@@ -249,8 +265,7 @@ theorem OrbitCapClass.productClass_pantsGlue_insertSphere (p₁ : Path (x₁.val
     productClass (pantsGlue p₁ p₂ (insertSphere a P)) q₁ q₂ q₀ =
       productClass (pantsGlue p₁ p₂ P) q₁ q₂ q₀ +
         SphericalPeriodGroup.ofHomotopyGroup ω c (x₀.val 0) a := by
-  rw [productClass_pantsGlue, productClass_pantsGlue,
-    SphericalCapClass.productClass_pantsGlue_insertSphere, neg_sub, sub_eq_neg_add]
+  rw [productClass_eq_sub_of_eq_vadd (pantsGlue_insertSphere p₁ p₂ a P q₁ q₂) q₀, sub_neg_eq_add]
 
 end Orbit
 
