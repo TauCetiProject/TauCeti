@@ -31,6 +31,9 @@ Moving two points by at most `a` and `b` increases their distance by at most `a 
 The bounded transform `dist x y / (1 + dist x y)` satisfies the triangle inequality
 (`Metric.dist_div_one_add_dist_le`).
 
+The complement of a closed ball is the open exterior of that ball
+(`TauCeti.compl_closedBall`).
+
 On the real line, the extended distance from `b` to `a ≤ b` is `b - a`
 (`Real.edist_eq_ofReal_sub_of_le`).
 
@@ -133,3 +136,10 @@ theorem Metric.monotone_ofPred_dist_lt {X : Type*} [PseudoMetricSpace X] :
 theorem Metric.monotone_ofPred_dist_le {X : Type*} [PseudoMetricSpace X] :
     Monotone fun ε : ℝ ↦ {p : X × X | dist p.1 p.2 ≤ ε} :=
   fun _ _ h _ hp ↦ le_trans hp h
+
+/-- The complement of the closed ball of radius `r` about `c` is the open exterior of that ball:
+the set of points at distance greater than `r` from `c`. -/
+theorem TauCeti.compl_closedBall {α : Type*} [PseudoMetricSpace α] (c : α) (r : ℝ) :
+    (Metric.closedBall c r)ᶜ = {z : α | r < dist z c} := by
+  ext z
+  simp [Metric.mem_closedBall]

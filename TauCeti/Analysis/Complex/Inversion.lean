@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Homeomorph.Defs
 import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.ZPow
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Topology.Bornology.BoundedOperation
@@ -26,6 +27,9 @@ Riemann map of a domain `W` and the Riemann map of the exterior of the inverted 
 
 ## Main results
 
+* `TauCeti.differentiableOn_zpow_smul_comp_inv`: for `g` holomorphic outside the closed disc of
+  radius `ρ ≥ 0`, the map `w ↦ w ^ m • g w⁻¹` is holomorphic on the punctured disc
+  `{w | ρ < ‖w⁻¹‖}` for every integer `m`.
 * `TauCeti.differentiableOn_add_inv_comp_inv`: the map is holomorphic off the closed unit disc if
   `G` is holomorphic on the punctured open disc.
 * `TauCeti.tendsto_add_inv_comp_inv`: the map tends to infinity at infinity if `G` is continuous at
@@ -40,6 +44,26 @@ public section
 open Bornology Filter Function Metric Set Topology
 
 namespace TauCeti
+
+/-- If `g` is holomorphic outside the closed disc of radius `ρ ≥ 0` about `0`, then for every
+integer `m` the function `w ↦ w ^ m • g w⁻¹` is holomorphic on the punctured disc where
+`ρ < ‖w⁻¹‖`. -/
+theorem differentiableOn_zpow_smul_comp_inv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {g : ℂ → E} {ρ : ℝ} (hρ : 0 ≤ ρ) (hg : DifferentiableOn ℂ g {z : ℂ | ρ < ‖z‖}) (m : ℤ) :
+    DifferentiableOn ℂ (fun w : ℂ => w ^ m • g w⁻¹) {w : ℂ | ρ < ‖w⁻¹‖} := by
+  intro w hw
+  have hwne : w ≠ 0 := by
+    rintro rfl
+    simp at hw
+    linarith
+  have hwinv : ρ < ‖w⁻¹‖ := hw
+  have hgat : DifferentiableAt ℂ g w⁻¹ :=
+    hg.differentiableAt ((isOpen_lt continuous_const continuous_norm).mem_nhds hwinv)
+  have hinvat : DifferentiableAt ℂ (fun z : ℂ => z⁻¹) w := differentiableAt_inv hwne
+  have hcomp : DifferentiableAt ℂ (fun z : ℂ => g z⁻¹) w := hgat.comp w hinvat
+  have hpow : DifferentiableAt ℂ (fun z : ℂ => z ^ m) w :=
+    differentiableAt_zpow.mpr (Or.inl hwne)
+  exact (hpow.smul hcomp).differentiableWithinAt
 
 /-- The map `w ↦ p + (G w⁻¹)⁻¹` is holomorphic off the closed unit disc when `G` is holomorphic on
 the punctured open disc and does not vanish there. -/

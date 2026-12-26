@@ -10,6 +10,7 @@ import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import TauCeti.Analysis.Complex.RootsOfUnity.Branches
 import TauCeti.Analysis.Polynomial.Puiseux.Monic
+import TauCeti.Analysis.Normed.Field.Basic
 import TauCeti.Geometry.Manifold.SymmetricPower.Diagonal
 import TauCeti.Geometry.Manifold.SymmetricPower.Incidence
 import TauCeti.Topology.Covering.PowerSubstitution

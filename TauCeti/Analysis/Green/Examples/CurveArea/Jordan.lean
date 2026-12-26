@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Basic
 public import TauCeti.Analysis.Green.Examples.CurveArea.RectifiableSignedArea
 public import TauCeti.Analysis.Green.Examples.CurveArea.Winding
+import TauCeti.Analysis.Complex.PlaneSeparation.Area
+import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.JordanCurve
 
 /-!
 # Signed area of simple closed curves
@@ -37,6 +39,8 @@ absolutely continuous case applies to it.
   `AbsolutelyContinuousOnInterval.abs_signedArea_eq_volume_real`: the signed area of a simple
   closed absolutely continuous curve is `σ` times the area of its inside, so its absolute value is
   that area.
+* `AbsolutelyContinuousOnInterval.signedArea_ne_zero`: the signed area of a simple closed
+  absolutely continuous curve is nonzero.
 * `BoundedVariationOn.rectifiableSignedArea_eq_jordanSign_mul_volume_real` and
   `BoundedVariationOn.abs_rectifiableSignedArea_eq_volume_real`: the same for the geometric signed
   area of a rectifiable simple closed curve.
@@ -77,6 +81,19 @@ theorem abs_signedArea_eq_volume_real (hab : a < b) (hγ : AbsolutelyContinuousO
   rw [hγ.signedArea_eq_jordanSign_mul_volume_real hab hclosed hinj, abs_mul,
     abs_of_nonneg measureReal_nonneg]
   rcases hγ.jordanSign_eq_one_or_neg_one hab hclosed hinj with h | h <;> simp [h]
+
+/-- **Nonvanishing of the signed area of a simple closed absolutely continuous curve.** For a
+simple closed absolutely continuous curve on `[a, b]` (`a < b`), the signed area
+`½ ∫ₐᵇ (x y' - y x')` is nonzero: its absolute value is the positive area of the inside. -/
+theorem signedArea_ne_zero (hab : a < b) (hγ : AbsolutelyContinuousOnInterval γ a b)
+    (hclosed : γ a = γ b) (hinj : InjOn γ (Ico a b)) :
+    TauCeti.signedArea γ a b ≠ 0 := by
+  have hjordan : TauCeti.IsJordanCurve (γ '' uIcc a b) :=
+    AbsolutelyContinuousOnInterval.isJordanCurve_image_uIcc hab hγ hclosed hinj
+  have hpos : 0 < |TauCeti.signedArea γ a b| := by
+    rw [AbsolutelyContinuousOnInterval.abs_signedArea_eq_volume_real hab hγ hclosed hinj]
+    exact hjordan.measureReal_filledHull_sdiff_pos
+  exact abs_pos.mp hpos
 
 end AbsolutelyContinuousOnInterval
 

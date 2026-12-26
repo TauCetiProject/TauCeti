@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Inv
 
 /-!
 # Leibniz's rule at a zero of a power, and for continuous bilinear maps
@@ -48,6 +49,9 @@ set with unique derivatives), Leibniz's rule
   `(f g)'' = f'' g + 2 f' g' + f g''` for `f`, `g` that are `C²` at `x`.
 * `TauCeti.iteratedDeriv_three_fun_mul`, `TauCeti.iteratedDeriv_four_fun_mul`: the third- and
   fourth-order cases.
+* `TauCeti.iteratedDeriv_two_fun_inv`: the second derivative of a reciprocal,
+  `(1 / s)'' x = 2 * s' x ^ 2 / s x ^ 3 - s'' x / s x ^ 2`; at a critical point of the
+  denominator (`s' x = 0`) this reduces to `- s'' x / s x ^ 2`.
 * `TauCeti.iteratedDeriv_succ_id_smul`: Leibniz's rule for `z ↦ z • h z`,
   `(z • h z)⁽ⁿ⁺¹⁾ = x • h⁽ⁿ⁺¹⁾ + (n + 1) • h⁽ⁿ⁾`.
 * `TauCeti.inv_factorial_smul_iteratedDeriv_succ_pow_smul`: Leibniz's rule for `z ↦ zⁿ • h z`
@@ -61,6 +65,9 @@ set with unique derivatives), Leibniz's rule
 public section
 
 namespace TauCeti
+
+open Filter
+open scoped Topology
 
 variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {a : 𝕜}
@@ -204,6 +211,41 @@ theorem iteratedDeriv_two_fun_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜
     Nat.choose_one_right, Nat.choose_self, Nat.cast_one, Nat.cast_ofNat, iteratedDeriv_zero,
     iteratedDeriv_one, Nat.sub_zero, Nat.reduceSub, Nat.sub_self, zero_add, one_mul, mul_assoc]
   abel
+
+/-- **Second derivative of a reciprocal.** If `s` is `C²` at `x` and `s x ≠ 0`, then
+`(1 / s)'' x = 2 * s' x ^ 2 / s x ^ 3 - s'' x / s x ^ 2`. -/
+theorem iteratedDeriv_two_fun_inv {𝕜' : Type*} [NontriviallyNormedField 𝕜'] [NormedAlgebra 𝕜 𝕜']
+    {s : 𝕜 → 𝕜'} {x : 𝕜}
+    (hs : ContDiffAt 𝕜 2 s x) (hsx : s x ≠ 0) :
+    iteratedDeriv 2 (fun w => (s w)⁻¹) x =
+      2 * deriv s x ^ 2 / (s x) ^ 3 - iteratedDeriv 2 s x / (s x) ^ 2 := by
+  have hh : ContDiffAt 𝕜 2 (fun w => (s w)⁻¹) x := hs.inv hsx
+  have hconst : (fun w => (s w)⁻¹ * s w) =ᶠ[𝓝 x] fun _ => (1 : 𝕜') := by
+    filter_upwards [hs.continuousAt.eventually_ne hsx] with w hw
+    exact inv_mul_cancel₀ hw
+  have h1 : iteratedDeriv 2 (fun w => (s w)⁻¹ * s w) x = 0 := by
+    rw [hconst.iteratedDeriv_eq 2, iteratedDeriv_const]
+    simp
+  have h2 : iteratedDeriv 2 (fun w => (s w)⁻¹ * s w) x =
+      iteratedDeriv 2 (fun w => (s w)⁻¹) x * s x +
+        2 * (deriv (fun w => (s w)⁻¹) x * deriv s x) +
+        (s x)⁻¹ * iteratedDeriv 2 s x :=
+    iteratedDeriv_two_fun_mul hh hs
+  have hh_deriv : deriv (fun w => (s w)⁻¹) x = -deriv s x / (s x) ^ 2 :=
+    (hs.differentiableAt two_ne_zero).hasDerivAt.inv hsx |>.deriv
+  have h1' : iteratedDeriv 2 (fun w => (s w)⁻¹) x * (s x) ^ 3 =
+      2 * deriv s x ^ 2 - iteratedDeriv 2 s x * s x := by
+    have h := h1
+    rw [h2, hh_deriv] at h
+    -- Abstract the iterated derivative so that `field_simp` only clears the denominators.
+    set A := iteratedDeriv 2 (fun w => (s w)⁻¹) x
+    field_simp [hsx] at h
+    linear_combination h
+  have hcalc : 2 * deriv s x ^ 2 / (s x) ^ 3 - iteratedDeriv 2 s x / (s x) ^ 2 =
+      (2 * deriv s x ^ 2 - iteratedDeriv 2 s x * s x) / (s x) ^ 3 := by
+    field_simp [hsx]
+  rw [hcalc, eq_div_iff (pow_ne_zero 3 hsx)]
+  exact h1'
 
 /-- **The third-order product rule**: for `f`, `g` that are `C³` at `x`,
 `(f g)''' = f''' g + 3 f'' g' + 3 f' g'' + f g'''` at `x`. -/

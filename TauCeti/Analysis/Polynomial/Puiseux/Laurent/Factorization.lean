@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Polynomial.Puiseux.Nonmonic.Basic
 public import TauCeti.Analysis.Polynomial.Puiseux.Laurent.Basic
 import TauCeti.Analysis.Analytic.Laurent.Global
+import TauCeti.Analysis.Normed.Field.Basic
 
 /-!
 # Construction of nonmonic Puiseux Laurent factorizations

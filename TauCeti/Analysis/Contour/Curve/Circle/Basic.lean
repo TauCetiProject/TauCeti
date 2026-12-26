@@ -19,9 +19,10 @@ The trace of a circular parametrization over `[0,2π]` is the sphere, for arbitr
 Consequently the exponential `t ↦ exp (2π i t / L)` and its conjugate cover the unit circle over
 `[0, L]` (`Complex.image_exp_two_pi_I_div_Icc`, `Complex.image_exp_neg_two_pi_I_div_Icc`).
 
-Substituting `w = 1/z` in a circle integral reverses the orientation of the circle:
-`∮_{|w| = r} -g(1/w)/w² dw = -∮_{|z| = 1/r} g(z) dz`
-(`TauCeti.Contour.circleIntegral_neg_inv_sq_smul_comp_inv`).
+For any integer weight `m`, substituting `w = 1/z` gives
+`∮_{|w| = r} w^m g(1/w) dw = ∮_{|z| = 1/r} z^(-m - 2) g(z) dz`
+(`TauCeti.Contour.circleIntegral_zpow_smul_comp_inv`); the `m = -2` case is the sign-free
+square-weighted form `∮_{|w| = r} g(1/w)/w² dw = ∮_{|z| = 1/r} g(z) dz`.
 -/
 
 public section
@@ -90,26 +91,45 @@ open Complex Function
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-/-- **Inversion of a circle integral.** Substituting `w = 1/z` turns the circle `|w| = r` into the
-circle `|z| = 1/r` traversed in the opposite direction, and `dw = -dz / z²`. So if
-`h(w) = -g(1/w) / w²`, then `∮_{|w| = r} h(w) dw = -∮_{|z| = 1/r} g(z) dz`. -/
-theorem circleIntegral_neg_inv_sq_smul_comp_inv (g : ℂ → E) (r : ℝ) :
-    (∮ w in C(0, r), (-(w ^ 2)⁻¹) • g w⁻¹) = -∮ z in C(0, r⁻¹), g z := by
-  set F : ℝ → E := fun θ ↦ (circleMap 0 r⁻¹ θ * I) • g (circleMap 0 r⁻¹ θ) with hF
-  have hpt : ∀ θ : ℝ, (circleMap 0 r θ * I) • ((-(circleMap 0 r θ ^ 2)⁻¹) •
-      g (circleMap 0 r θ)⁻¹) = -F (-θ) := by
+/-- **Inversion of a circle integral in every integer weight.** Substituting `w = 1 / z` turns
+the circle of radius `r` into the circle of radius `r⁻¹` traversed in the opposite direction,
+and `dw = -z⁻² dz`; the two sign changes cancel:
+`∮ w in C(0, r), w ^ m • g w⁻¹ = ∮ z in C(0, r⁻¹), z ^ (-m - 2) • g z`. -/
+theorem circleIntegral_zpow_smul_comp_inv (g : ℂ → E) (r : ℝ) (m : ℤ) :
+    (∮ w in C(0, r), w ^ m • g w⁻¹) = ∮ z in C(0, r⁻¹), z ^ (-m - 2) • g z := by
+  set F : ℝ → E := fun θ ↦
+    (circleMap 0 r⁻¹ θ * I) • (circleMap 0 r⁻¹ θ ^ (-m - 2) • g (circleMap 0 r⁻¹ θ)) with hF
+  have hpt : ∀ θ : ℝ,
+      (circleMap 0 r θ * I) • (circleMap 0 r θ ^ m • g (circleMap 0 r θ)⁻¹) = F (-θ) := by
     intro θ
-    simp only [hF]
-    rw [← circleMap_zero_inv, smul_smul, ← neg_smul]
-    congr 1
     rcases eq_or_ne (circleMap 0 r θ) 0 with h | h
-    · simp [h]
-    · field_simp
+    · have hr : r = 0 := circleMap_eq_center_iff.mp h
+      subst hr
+      simp [hF, circleMap]
+    · set z : ℂ := circleMap 0 r θ
+      have hz : z ≠ 0 := h
+      have hzpow : z⁻¹ ^ (-m - 2) = z ^ (m + 2) := by
+        rw [inv_zpow', show -(-m - 2) = m + 2 by ring]
+      have hL : z * I * z ^ m = I * z ^ (m + 1) := by
+        calc
+          z * I * z ^ m = I * (z * z ^ m) := by ring
+          _ = I * (z ^ (1 : ℤ) * z ^ m) := by rw [zpow_one]
+          _ = I * z ^ ((1 : ℤ) + m) := by rw [← zpow_add₀ hz]
+          _ = I * z ^ (m + 1) := by rw [show (1 : ℤ) + m = m + 1 by ring]
+      have hR : z⁻¹ * I * z ^ (m + 2) = I * z ^ (m + 1) := by
+        calc
+          z⁻¹ * I * z ^ (m + 2) = I * (z⁻¹ * z ^ (m + 2)) := by ring
+          _ = I * (z ^ (-1 : ℤ) * z ^ (m + 2)) := by rw [zpow_neg_one]
+          _ = I * z ^ ((-1 : ℤ) + (m + 2)) := by rw [← zpow_add₀ hz]
+          _ = I * z ^ (m + 1) := by rw [show (-1 : ℤ) + (m + 2) = m + 1 by ring]
+      simp only [hF]
+      rw [← circleMap_zero_inv, smul_smul, smul_smul]
+      congr 1
+      rw [hzpow]
+      exact hL.trans hR.symm
   have hper : Periodic F (2 * π) := fun θ ↦ by
     simp only [hF, periodic_circleMap 0 r⁻¹ θ]
-  simp only [circleIntegral, deriv_circleMap, hpt, intervalIntegral.integral_neg,
-    intervalIntegral.integral_comp_neg, neg_zero]
-  congr 1
+  simp only [circleIntegral, deriv_circleMap, hpt, intervalIntegral.integral_comp_neg, neg_zero]
   simpa using hper.intervalIntegral_add_eq (-(2 * π)) 0
 
 end TauCeti.Contour

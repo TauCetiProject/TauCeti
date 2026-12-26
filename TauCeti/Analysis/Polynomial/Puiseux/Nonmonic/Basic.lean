@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Polynomial.Puiseux.Branches
 public import TauCeti.Analysis.Polynomial.Puiseux.Extension
 public import TauCeti.Analysis.Polynomial.Monic.Normalization
 public import TauCeti.RingTheory.Polynomial.Resultant.Normalization
+import TauCeti.Analysis.Normed.Field.Basic
 
 /-!
 # Nonmonic Puiseux branches and pole removal
