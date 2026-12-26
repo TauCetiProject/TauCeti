@@ -67,6 +67,12 @@ variable [CompactSpace G]
   [ContinuousSMul G B]
   {C : Type u} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
 
+/-- A commutative square of topological modules, on elements. Stated for general objects: applying
+`ConcreteCategory.congr_hom` to the cohomology groups themselves exceeds the heartbeat limit. -/
+private theorem hom_apply_of_comp_eq {W X Y Z : TopModuleCat ℤ} {f : W ⟶ X} {g : X ⟶ Z}
+    {f' : W ⟶ Y} {g' : Y ⟶ Z} (h : f ≫ g = f' ≫ g') (x : W) :
+    g.hom (f.hom x) = g'.hom (f'.hom x) := ConcreteCategory.congr_hom h x
+
 omit [CompactSpace G] [ContinuousSMul G B] in
 /-- Inflation from the invariants is natural in the projection of a short exact sequence. -/
 private theorem coeffMap_proj_comp_fixedPointsInfl (S : DiscreteShortExact G A B C)
@@ -108,7 +114,7 @@ private theorem bijective_fixedPointsInfl_succ (S : DiscreteShortExact G A B C)
       (ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N C))) :
       (fixedPointsInfl N A (n + 1)).hom ((SN.delta n).hom x) =
         (S.delta n).hom ((fixedPointsInfl N C n).hom x) :=
-    ConcreteCategory.congr_hom hδ x
+    hom_apply_of_comp_eq hδ x
   have sq₂ (x : continuousCohomology n
       (ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N B))) :
       (fixedPointsInfl N C n).hom (((continuousCohomologyFunctor ℤ (G ⧸ N) n).map
@@ -116,7 +122,7 @@ private theorem bijective_fixedPointsInfl_succ (S : DiscreteShortExact G A B C)
       ((continuousCohomologyFunctor ℤ G n).map
         (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant)).hom
           ((fixedPointsInfl N B n).hom x) :=
-    ConcreteCategory.congr_hom (coeffMap_proj_comp_fixedPointsInfl N S SN hproj n) x
+    hom_apply_of_comp_eq (coeffMap_proj_comp_fixedPointsInfl N S SN hproj n) x
   refine ⟨(injective_iff_map_eq_zero (fixedPointsInfl N A (n + 1)).hom).2 fun x hx ↦ ?_,
     fun x ↦ ?_⟩
   · obtain ⟨y, rfl⟩ := (SN.longExact_exact₁ n x).1 (Subsingleton.elim (α := continuousCohomology
