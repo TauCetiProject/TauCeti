@@ -196,6 +196,38 @@ private theorem eLpNorm_neg_sub_sum_le {p : ℝ≥0∞} (hp : 1 ≤ p) (a : Lp �
   · rw [eLpNorm_congr_ae (Lp.coeFn_finsetSum _ _)]
     exact eLpNorm_sum_le hp
 
+/-- The `Lᵖ` norm of a sum of elements of `L²` with entries `ℓ (U x (bₖ) (bₖ))` is bounded by
+`‖ℓ‖` times that of the divergence `∑ₖ U (bₖ) (bₖ)`. -/
+private theorem eLpNorm_sum_le_mul_eLpNorm_sum {p : ℝ≥0∞} (ℓ : V →L[ℝ] ℝ) (b : ι → E)
+    {a : ι → Lp ℂ 2 (volume : Measure E)}
+    (ha : ∀ k, ∀ᵐ x ∂volume, a k x = (ℓ (U x (b k) (b k)) : ℂ)) :
+    eLpNorm (∑ k, a k : Lp ℂ 2 (volume : Measure E)) p volume ≤
+      ‖ℓ‖₊ * eLpNorm (fun x ↦ ∑ k, U x (b k) (b k)) p volume := by
+  rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm]
+  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul (Lp.aestronglyMeasurable _) ?_ p
+  filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ a, ae_all_iff.2 ha] with x h₁ h₂
+  rw [h₁]
+  simp_rw [h₂]
+  rw [← Complex.ofReal_sum, Complex.norm_real, ← map_sum]
+  exact ℓ.le_opNorm _
+
+/-- The `Lᵖ` norm of a difference of elements of `L²` with entries `ℓ (U x y w)` and
+`ℓ (U x w y)`, for unit vectors `y` and `w`, is bounded by `‖ℓ‖` times that of the exterior
+derivative `U - U.flip`. -/
+private theorem eLpNorm_sub_le_mul_eLpNorm_sub_flip {p : ℝ≥0∞} (ℓ : V →L[ℝ] ℝ) {y w : E}
+    (hy : ‖y‖ = 1) (hw : ‖w‖ = 1) {a c : Lp ℂ 2 (volume : Measure E)}
+    (ha : ∀ᵐ x ∂volume, a x = (ℓ (U x y w) : ℂ)) (hc : ∀ᵐ x ∂volume, c x = (ℓ (U x w y) : ℂ)) :
+    eLpNorm (a - c : Lp ℂ 2 (volume : Measure E)) p volume ≤
+      ‖ℓ‖₊ * eLpNorm (fun x ↦ U x - (U x).flip) p volume := by
+  rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm]
+  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul (G := E →L[ℝ] E →L[ℝ] V)
+    (Lp.aestronglyMeasurable (a - c)) ?_ p
+  filter_upwards [Lp.coeFn_sub a c, ha, hc] with x h₁ h₂ h₃
+  rw [h₁, Pi.sub_apply, h₂, h₃, ← Complex.ofReal_sub, Complex.norm_real, ← map_sub]
+  refine (ℓ.le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
+  calc ‖U x y w - U x w y‖ = ‖(U x - (U x).flip) y w‖ := by simp
+    _ ≤ _ := ((U x - (U x).flip).le_opNorm₂ y w).trans_eq (by simp [hy, hw])
+
 /-- The `Lᵖ` bound for one scalar entry `ℓ (U v e)` of the derivative, from the Riesz-transform
 identity, for unit vectors `v` and `e`. -/
 private theorem eLpNorm_apply_apply_le {p : ℝ≥0∞} (hp : 1 ≤ p) {C : ℝ≥0}
@@ -215,27 +247,11 @@ private theorem eLpNorm_apply_apply_le {p : ℝ≥0∞} (hp : 1 ≤ p) {C : ℝ�
   -- The divergence term `S` and the terms `D k` of the exterior derivative.
   set S : Lp ℂ 2 (volume : Measure E) := ∑ k, g (b k) (b k)
   set D : ι → Lp ℂ 2 (volume : Measure E) := fun k ↦ g (b k) e - g e (b k)
-  have hℓ : ENNReal.ofReal ‖ℓ‖ = ‖ℓ‖₊ := by rw [← coe_nnNorm, ENNReal.ofReal_coe_nnreal]
-  have hS : eLpNorm S p volume ≤ ‖ℓ‖₊ * eLpNorm (fun x ↦ ∑ k, U x (b k) (b k)) p volume := by
-    rw [← hℓ]
-    refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul (Lp.aestronglyMeasurable _) ?_ p
-    filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ fun k ↦ g (b k) (b k),
-      ae_all_iff.2 fun k ↦ hg (b k) (b k)] with x h₁ h₂
-    rw [h₁]
-    simp_rw [h₂]
-    rw [← Complex.ofReal_sum, Complex.norm_real, ← map_sum]
-    exact ℓ.le_opNorm _
+  have hS : eLpNorm S p volume ≤ ‖ℓ‖₊ * eLpNorm (fun x ↦ ∑ k, U x (b k) (b k)) p volume :=
+    eLpNorm_sum_le_mul_eLpNorm_sum ℓ b fun k ↦ hg (b k) (b k)
   have hD (k : ι) :
-      eLpNorm (D k) p volume ≤ ‖ℓ‖₊ * eLpNorm (fun x ↦ U x - (U x).flip) p volume := by
-    rw [← hℓ]
-    refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul (G := E →L[ℝ] E →L[ℝ] V)
-      (Lp.aestronglyMeasurable (D k)) ?_ p
-    filter_upwards [Lp.coeFn_sub (g (b k) e) (g e (b k)), hg (b k) e, hg e (b k)]
-      with x h₁ h₂ h₃
-    rw [h₁, Pi.sub_apply, h₂, h₃, ← Complex.ofReal_sub, Complex.norm_real, ← map_sub]
-    refine (ℓ.le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
-    calc ‖U x (b k) e - U x e (b k)‖ = ‖(U x - (U x).flip) (b k) e‖ := by simp
-      _ ≤ _ := ((U x - (U x).flip).le_opNorm₂ (b k) e).trans_eq (by simp [b.norm_eq_one, he])
+      eLpNorm (D k) p volume ≤ ‖ℓ‖₊ * eLpNorm (fun x ↦ U x - (U x).flip) p volume :=
+    eLpNorm_sub_le_mul_eLpNorm_sub_flip ℓ (b.norm_eq_one k) he (hg (b k) e) (hg e (b k))
   calc eLpNorm (fun x ↦ ℓ (U x v e)) p volume = eLpNorm (g v e) p volume := by
         refine eLpNorm_congr_norm_ae ((ℓ ∘L apply ℝ V e ∘L apply ℝ (E →L[ℝ] V) v).continuous
           |>.comp_aestronglyMeasurable hU₂.aestronglyMeasurable) (Lp.aestronglyMeasurable _) ?_
