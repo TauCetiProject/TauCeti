@@ -47,7 +47,7 @@ open scoped IntermediateField
 
 namespace TauCeti
 
-open KaehlerDifferential
+open _root_.KaehlerDifferential
 
 variable {k F F' : Type*} [Field k] [Field F] [Field F'] [Algebra k F] [Algebra k F']
   [Algebra F F'] [IsScalarTower k F F'] [FiniteDimensional F F'] [Algebra.IsSeparable F F']
