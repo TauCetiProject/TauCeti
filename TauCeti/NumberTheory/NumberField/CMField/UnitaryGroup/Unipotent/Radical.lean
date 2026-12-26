@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Unipotent.Radical
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -18,7 +19,10 @@ an adelic matrix `a`, the subgroup `TauCeti.adelicUnipotentRadical s a` of `G(s)
 `g` that fix the columns of `a` and leave unchanged the pairing of any two vectors of their
 `J`-orthogonal when `g` acts on the second vector alone: componentwise, the subgroup
 `Matrix.unipotentRadical` of `diag(s)` and of the infinite components of `a`, times that of `1_n`
-and of the finite components. It is closed (`TauCeti.isClosed_adelicUnipotentRadical`).
+and of the finite components. It is closed (`TauCeti.isClosed_adelicUnipotentRadical`). A real
+point `r ∈ G_∞(s)` lies in it, as `(r, 1)`, as soon as its component at every infinite place `w`
+lies in the unipotent radical of `diag(s)` and of the infinite components of `a` read in `ℂ` at
+`w` (`TauCeti.ofInfinite_mem_adelicUnipotentRadical`).
 
 Locally it is the product of its archimedean factors and the restricted product of its finite
 factors with respect to their integral subgroups, over the places `v` of the maximal totally real
@@ -81,5 +85,20 @@ theorem isClosed_adelicUnipotentRadical :
     rw [Subgroup.coe_prod]
     exact isClosed_unipotentRadical.prod isClosed_unipotentRadical
   exact Subgroup.isClosed_subgroupOf _ _
+
+open infiniteAdelicUnitaryGroup in
+/-- A real point `r ∈ G_∞(s)` lies in `adelicUnipotentRadical s a`, as `(r, 1)`, if its component
+at every infinite place `w` lies in the unipotent radical of `diag(s)` and of the infinite
+components of `a` read in `ℂ` at `w`. -/
+theorem ofInfinite_mem_adelicUnipotentRadical {r : infiniteAdelicUnitaryGroup E s}
+    (hr : ∀ w, (proj s w r : GL ι ℂ) ∈ unipotentRadical (diagonal fun i ↦ ((s i : ℤ) : ℂ))
+      ((a.map Prod.fst).map (infiniteAdeleToComplex E w))) :
+    adelicUnitaryGroup.ofInfinite E s r ∈ adelicUnipotentRadical s a := by
+  rw [mem_adelicUnipotentRadical_iff, adelicUnitaryGroup.coe_ofInfinite]
+  refine ⟨mem_unipotentRadical_of_forall_map (fun w ↦ infiniteAdeleToComplex E w)
+    (fun w ↦ infiniteAdeleToComplex_star w)
+    (fun x y h ↦ funext fun w ↦ (InfinitePlace.Completion.isometry_extensionEmbedding w).injective
+      (by simpa using h w)) fun w ↦
+      ⟨proj s w r, by simpa [diagonal_map] using hr w, coe_proj w r⟩, one_mem _⟩
 
 end TauCeti

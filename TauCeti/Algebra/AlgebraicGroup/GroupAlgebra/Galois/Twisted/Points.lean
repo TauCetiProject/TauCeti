@@ -30,6 +30,8 @@ An automorphism `σ ∈ Γ` sends the point of `t ∈ T(L)` to the point of
 
 * `TauCeti.GaloisDescent.groupAlgebraTwistedInvariantsPointsEquiv`: the points of the torsor over an
   `L`-algebra.
+* `TauCeti.GaloisDescent.comp_groupAlgebraTwistedInvariantsPointsEquiv`: they are natural in the
+  algebra.
 * `TauCeti.GaloisDescent.lift_coact_groupAlgebraTwistedInvariantsPointsEquiv`: the right action of
   the group on the points.
 * `TauCeti.GaloisDescent.smul_groupAlgebraTwistedInvariantsPointsEquiv`: the action of `Γ` on the
@@ -71,6 +73,15 @@ theorem groupAlgebraTwistedInvariantsPointsEquiv_apply (t : Multiplicative M →
     groupAlgebraTwistedInvariantsPointsEquiv c t x =
       DiagonalizableGroup.point (R := L) t x.val := by
   simp [groupAlgebraTwistedInvariantsPointsEquiv]
+
+/-- **The points are natural in the value algebra.** Composition with a map `φ` of `L`-algebras
+sends the point of `t` to the point of the image of `t` under `φ`. -/
+theorem comp_groupAlgebraTwistedInvariantsPointsEquiv {B : Type*} [CommSemiring B] [Algebra k B]
+    [Algebra L B] [IsScalarTower k L B] (φ : A →ₐ[L] B) (t : Multiplicative M →* Aˣ) :
+    (φ.restrictScalars k).comp (groupAlgebraTwistedInvariantsPointsEquiv c t) =
+      groupAlgebraTwistedInvariantsPointsEquiv c ((Units.map (φ : A →* B)).comp t) := by
+  ext x
+  simp [← DiagonalizableGroup.comp_point]
 
 /-- The character of a point `f` is the restriction to `Multiplicative M` of the extension of `f` to
 `L[Multiplicative M]`. -/
@@ -145,15 +156,11 @@ cocycle. -/
 theorem nonempty_algHom_groupAlgebraTwistedInvariants_iff :
     Nonempty (groupAlgebraTwistedInvariants c →ₐ[k] k) ↔
       ∃ t : Multiplicative M →* Lˣ, c = t • 1 := by
-  refine ⟨fun ⟨f⟩ ↦ ?_, fun ⟨t, ht⟩ ↦ ?_⟩
-  · refine ⟨(groupAlgebraTwistedInvariantsPointsEquiv c).symm ((Algebra.ofId k L).comp f),
-      (forall_smul_groupAlgebraTwistedInvariantsPointsEquiv_eq_iff c _).1 fun σ ↦ ?_⟩
-    rw [Equiv.apply_symm_apply]
-    ext x
-    simp [Algebra.ofId_apply]
-  · have hfix := (forall_smul_groupAlgebraTwistedInvariantsPointsEquiv_eq_iff c t).2 ht
-    refine ⟨(groupAlgebraTwistedInvariantsPointsEquiv c t).codRestrictBase fun x ↦ ?_⟩
-    exact Algebra.mem_bot.2 <| IntermediateField.mem_bot.1 <|
-      (IsGalois.mem_bot_iff_fixed _).2 fun σ ↦ AlgEquiv.smul_algHom_eq_self_iff.1 (hfix σ) x
+  have : Algebra.IsInvariant k L (L ≃ₐ[k] L) := ⟨fun x hx ↦ IntermediateField.mem_bot.1 <|
+    (IsGalois.mem_bot_iff_fixed x).2 hx⟩
+  simp only [← forall_smul_groupAlgebraTwistedInvariantsPointsEquiv_eq_iff,
+    ← AlgHom.exists_ofId_comp_eq_iff]
+  exact ⟨fun ⟨f⟩ ↦ ⟨_, f, (Equiv.apply_symm_apply (groupAlgebraTwistedInvariantsPointsEquiv c)
+    ((Algebra.ofId k L).comp f)).symm⟩, fun ⟨_, f, _⟩ ↦ ⟨f⟩⟩
 
 end TauCeti.GaloisDescent

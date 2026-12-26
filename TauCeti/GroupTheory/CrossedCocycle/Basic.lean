@@ -199,11 +199,17 @@ theorem mul_inv_smul_apply (h : H) (c : CrossedCocycle α) (γ : Γ) :
     h * (h⁻¹ • c) γ = c γ * α γ h := by
   simp [mul_assoc]
 
+/-- **The pointwise criterion for gauge equivalence**: `c'` is the gauge transform of `c` by `h` if
+and only if `c' γ * α γ h = h * c γ` for all `γ`. -/
+theorem eq_smul_iff {c c' : CrossedCocycle α} {h : H} :
+    c' = h • c ↔ ∀ γ, c' γ * α γ h = h * c γ := by
+  simp only [CrossedCocycle.ext_iff, smul_apply, eq_mul_inv_iff_mul_eq]
+
 /-- **The pointwise criterion for a coboundary**: `c` is the gauge transform of the unit cocycle by
 `h` if and only if `c γ * α γ h = h` for all `γ`. -/
 theorem eq_smul_one_iff {c : CrossedCocycle α} {h : H} :
     c = h • (1 : CrossedCocycle α) ↔ ∀ γ, c γ * α γ h = h := by
-  simp only [CrossedCocycle.ext_iff, smul_apply, one_apply, mul_one, eq_mul_inv_iff_mul_eq]
+  simp only [eq_smul_iff, one_apply, mul_one]
 
 /-- Gauge is an action of `H` on crossed cocycles. -/
 instance instMulAction : MulAction H (CrossedCocycle α) where

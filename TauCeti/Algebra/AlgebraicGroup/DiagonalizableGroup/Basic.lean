@@ -143,6 +143,12 @@ theorem charOfPoint_convMul (f g : WithConv (MonoidAlgebra R G →ₐ[R] A)) :
 
 variable {B : Type*} [CommSemiring B] [Algebra R B]
 
+/-- The point of a character is natural in the value algebra: composition with an `R`-algebra map
+sends the point of `χ` to the point of the image of `χ` on the units. -/
+theorem comp_point (φ : A →ₐ[R] B) (χ : G →* Aˣ) :
+    φ.comp (point (R := R) χ) = point ((Units.map (φ : A →* B)).comp χ) :=
+  MonoidAlgebra.algHom_ext (fun g ↦ by simp) (by ext)
+
 /-- Reading off characters is natural in the value algebra: post-composing a point with an
 `R`-algebra map sends the associated character through the induced map on units. -/
 theorem charOfPoint_mapValue (φ : A →ₐ[R] B)
