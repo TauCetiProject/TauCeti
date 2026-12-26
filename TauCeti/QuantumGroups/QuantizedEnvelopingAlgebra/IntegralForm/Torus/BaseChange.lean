@@ -7,6 +7,8 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Specialization
 
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+
 /-!
 # The base change of the toral part of the integral form
 
@@ -76,9 +78,13 @@ theorem torusK_zero : torusK D R 0 = 1 := by
   rw [torusK_def, Algebra.TensorProduct.one_def]
   exact congrArg _ (Subtype.ext (by simp))
 
-theorem torusK_add (y z : Y) : torusK D R (y + z) = torusK D R y * torusK D R z := by
+@[simp]
+theorem torusK_mul_torusK (y z : Y) : torusK D R y * torusK D R z = torusK D R (y + z) := by
   rw [torusK_def, torusK_def, torusK_def, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
   exact congrArg _ (Subtype.ext (by simp))
+
+theorem torusK_add (y z : Y) : torusK D R (y + z) = torusK D R y * torusK D R z :=
+  (torusK_mul_torusK D R y z).symm
 
 @[simp]
 theorem torusBinomial_zero (y : Y) (c : ℤ) : torusBinomial D R y c 0 = 1 := by
@@ -138,16 +144,19 @@ end ToForm
 theorem adjoin_range_torusK_union_range_torusBinomial :
     Algebra.adjoin R (Set.range (torusK D R) ∪
       Set.range fun p : Y × ℤ × ℕ => torusBinomial D R p.1 p.2.1 p.2.2) = ⊤ := by
-  have h {U : Subalgebra ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D (laurentParameter K₀))} {s}
-      (hU : U = Algebra.adjoin _ s) :
-      Algebra.adjoin ℤ[T;T⁻¹] (((↑) : U → _) ⁻¹' s) = ⊤ := by
-    subst hU
-    exact Algebra.adjoin_adjoin_coe_preimage
-  refine top_le_iff.1 ((Algebra.TensorProduct.adjoin_one_tmul_image_eq_top _
-    (h (integralFormTorus_def D K₀))).ge.trans (Algebra.adjoin_mono ?_))
-  rintro _ ⟨⟨_, _⟩, ⟨y, rfl⟩ | ⟨p, rfl⟩, rfl⟩
-  · exact .inl ⟨y, torusK_def D R y⟩
-  · exact .inr ⟨p, torusBinomial_def D R _ _ _⟩
+  have h := Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (A := R) _
+    (Algebra.adjoin_range_eq_top_of_adjoin_range_coe_eq (S := integralFormTorus D K₀)
+      (Sum.elim (fun y => ⟨_, k_mem_integralFormTorus D y⟩)
+        fun p : Y × ℤ × ℕ => ⟨_, toralBinomial_mem_integralFormTorus D p.1 p.2.1 p.2.2⟩)
+      (by
+        refine Eq.trans ?_ (integralFormTorus_def D K₀).symm
+        rw [← Set.Sum.elim_range]
+        congr 2
+        funext a
+        cases a <;> simp only [Sum.elim_inl, Sum.elim_inr]))
+  rw [Set.Sum.elim_range, Set.image_union, ← Set.range_comp, ← Set.range_comp] at h
+  have hK : torusK D R = fun y => 1 ⊗ₜ ⟨_, k_mem_integralFormTorus D y⟩ := funext (torusK_def D R)
+  simpa only [hK, torusBinomial_def, Function.comp_def] using h
 
 /-- Algebra homomorphisms from `R ⊗ U_A⁰` are determined by the images of the `K_y` and the
 `[K_y; c choose m]`. -/

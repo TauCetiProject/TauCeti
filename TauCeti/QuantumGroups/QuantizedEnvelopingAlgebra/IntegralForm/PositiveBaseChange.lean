@@ -7,6 +7,8 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.NegativeBaseChange
 
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+
 /-!
 # The positive half of the specialized integral form
 
@@ -20,8 +22,6 @@ given values on the `Eᵢ^(n)` can be constructed from the results on `R ⊗ U_A
 * `TauCeti.QuantizedEnvelopingAlgebra.PositiveBaseChange`: the algebra `R ⊗ U_A⁺`.
 * `TauCeti.QuantizedEnvelopingAlgebra.positiveDividedE`: the element `1 ⊗ Eᵢ^(n)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.positiveToForm`: the map `R ⊗ U_A⁺ → S ⊗ U_A`.
-* `TauCeti.QuantizedEnvelopingAlgebra.integralFormPositiveEquivNegative`: the Chevalley involution
-  `U_A⁺ ≃ U_A⁻`.
 * `TauCeti.QuantizedEnvelopingAlgebra.positiveEquivNegative`: its base change
   `R ⊗ U_A⁺ ≃ R ⊗ U_A⁻`.
 
@@ -47,8 +47,7 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι]
 
-variable (D : CartanDatum ι X Y) (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K] (R : Type*) [CommRing R]
-  [Algebra ℤ[T;T⁻¹] R]
+variable (D : CartanDatum ι X Y) (R : Type*) [CommRing R] [Algebra ℤ[T;T⁻¹] R]
 
 /-- The positive half `R ⊗ U_A⁺` of the specialized integral form. -/
 abbrev PositiveBaseChange : Type _ :=
@@ -92,18 +91,6 @@ end ToForm
 
 /-! ### The Chevalley involution -/
 
-/-- The Chevalley involution as an isomorphism `U_A⁺ ≃ U_A⁻`. -/
-noncomputable def integralFormPositiveEquivNegative :
-    integralFormPositive D K ≃ₐ[ℤ[T;T⁻¹]] integralFormNegative D K :=
-  (((chevalleyInvolution D (laurentParameter K)).restrictScalars ℤ[T;T⁻¹]).subalgebraMap _).trans
-    (Subalgebra.equivOfEq _ _ (map_chevalleyInvolution_integralFormPositive D K))
-
-@[simp]
-theorem coe_integralFormPositiveEquivNegative (x : integralFormPositive D K) :
-    (integralFormPositiveEquivNegative D K x : QuantizedEnvelopingAlgebra D (laurentParameter K)) =
-      chevalleyInvolution D (laurentParameter K) x :=
-  (rfl)
-
 /-- The Chevalley involution as an isomorphism `R ⊗ U_A⁺ ≃ R ⊗ U_A⁻`. -/
 noncomputable def positiveEquivNegative : PositiveBaseChange D R ≃ₐ[R] NegativeBaseChange D R :=
   Algebra.TensorProduct.congr AlgEquiv.refl
@@ -115,6 +102,13 @@ theorem positiveEquivNegative_tmul (r : R)
     positiveEquivNegative D R (r ⊗ₜ x) =
       r ⊗ₜ integralFormPositiveEquivNegative D (FractionRing ℤ[T;T⁻¹]) x := by
   simp [positiveEquivNegative]
+
+@[simp]
+theorem positiveEquivNegative_symm_tmul (r : R)
+    (x : integralFormNegative D (FractionRing ℤ[T;T⁻¹])) :
+    (positiveEquivNegative D R).symm (r ⊗ₜ x) =
+      r ⊗ₜ (integralFormPositiveEquivNegative D (FractionRing ℤ[T;T⁻¹])).symm x := by
+  rw [AlgEquiv.symm_apply_eq, positiveEquivNegative_tmul, AlgEquiv.apply_symm_apply]
 
 @[simp]
 theorem positiveEquivNegative_positiveDividedE (i : ι) (n : ℕ) :
@@ -133,9 +127,9 @@ theorem positiveEquivNegative_symm_negativeDividedF (i : ι) (n : ℕ) :
 theorem adjoin_range_positiveDividedE :
     Algebra.adjoin R (Set.range fun p : ι × ℕ => positiveDividedE D R p.1 p.2) = ⊤ := by
   let φ : NegativeBaseChange D R →ₐ[R] PositiveBaseChange D R := (positiveEquivNegative D R).symm
-  have hφ : φ.range = ⊤ := (AlgHom.range_eq_top φ).2 (positiveEquivNegative D R).symm.surjective
-  have h := congrArg (Subalgebra.map φ) (adjoin_range_negativeDividedF D R)
-  rw [AlgHom.map_adjoin, ← Set.range_comp, Algebra.map_top, hφ] at h
+  have h := (Algebra.adjoin_image_eq_range φ (adjoin_range_negativeDividedF D R)).trans
+    ((AlgHom.range_eq_top φ).2 (positiveEquivNegative D R).symm.surjective)
+  rw [← Set.range_comp] at h
   simpa [φ, Function.comp_def] using h
 
 variable {D R}
@@ -143,23 +137,15 @@ variable {D R}
 /-- Homomorphisms from `R ⊗ U_A⁺` that agree on the `Eᵢ^(n)` are equal. -/
 theorem positive_algHom_ext {B : Type*} [Semiring B] [Algebra R B]
     {f g : PositiveBaseChange D R →ₐ[R] B}
-    (h : ∀ i n, f (positiveDividedE D R i n) = g (positiveDividedE D R i n)) : f = g := by
-  have h' : f.comp (positiveEquivNegative D R).symm.toAlgHom =
-      g.comp (positiveEquivNegative D R).symm.toAlgHom :=
-    negative_algHom_ext D R fun i n => by simpa using h i n
-  ext x
-  simpa using DFunLike.congr_fun h' (positiveEquivNegative D R x)
+    (h : ∀ i n, f (positiveDividedE D R i n) = g (positiveDividedE D R i n)) : f = g :=
+  AlgHom.ext_of_adjoin_eq_top (adjoin_range_positiveDividedE D R)
+    (by rintro _ ⟨p, rfl⟩; exact h _ _)
 
 /-- There is a unique homomorphism from `R ⊗ U_A⁺` with given values on the `Eᵢ^(n)` exactly when
 there is a unique homomorphism from `R ⊗ U_A⁻` with these values on the `Fᵢ^(n)`. -/
 theorem existsUnique_positive_algHom_iff {B : Type*} [Semiring B] [Algebra R B] {b : ι → ℕ → B} :
     (∃! f : PositiveBaseChange D R →ₐ[R] B, ∀ i n, f (positiveDividedE D R i n) = b i n) ↔
-      ∃! f : NegativeBaseChange D R →ₐ[R] B, ∀ i n, f (negativeDividedF D R i n) = b i n := by
-  refine ⟨fun ⟨f, hf, _⟩ => ⟨f.comp (positiveEquivNegative D R).symm.toAlgHom, ?_, ?_⟩,
-    fun ⟨f, hf, _⟩ => ⟨f.comp (positiveEquivNegative D R).toAlgHom, ?_, ?_⟩⟩
-  · simpa using hf
-  · exact fun g hg => negative_algHom_ext D R fun i n => by simpa [hf] using hg i n
-  · simpa using hf
-  · exact fun g hg => positive_algHom_ext fun i n => by simpa [hf] using hg i n
+      ∃! f : NegativeBaseChange D R →ₐ[R] B, ∀ i n, f (negativeDividedF D R i n) = b i n :=
+  ((positiveEquivNegative D R).arrowCongr AlgEquiv.refl).existsUnique_congr fun f => by simp
 
 end TauCeti.QuantizedEnvelopingAlgebra

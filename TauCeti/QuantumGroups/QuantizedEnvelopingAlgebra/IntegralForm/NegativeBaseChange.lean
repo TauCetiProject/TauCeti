@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # The negative half of the specialized integral form
@@ -128,15 +129,12 @@ theorem negativeMap_injective [FaithfulSMul R S]
 /-- The `Fᵢ^(n)` generate `R ⊗ U_A⁻`. -/
 theorem adjoin_range_negativeDividedF :
     Algebra.adjoin R (Set.range fun p : ι × ℕ => negativeDividedF D R p.1 p.2) = ⊤ := by
-  have h {U : Subalgebra ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D
-      (laurentParameter (FractionRing ℤ[T;T⁻¹])))} {s} (hU : U = Algebra.adjoin _ s) :
-      Algebra.adjoin ℤ[T;T⁻¹] (((↑) : U → _) ⁻¹' s) = ⊤ := by
-    subst hU
-    exact Algebra.adjoin_adjoin_coe_preimage
-  refine top_le_iff.1 ((Algebra.TensorProduct.adjoin_one_tmul_image_eq_top _
-    (h (integralFormNegative_def D _))).ge.trans (Algebra.adjoin_mono ?_))
-  rintro _ ⟨⟨_, _⟩, ⟨p, rfl⟩, rfl⟩
-  exact ⟨p, negativeDividedF_def D R p.1 p.2⟩
+  have h := Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (A := R) _
+    (Algebra.adjoin_range_eq_top_of_adjoin_range_coe_eq
+      (fun p : ι × ℕ => ⟨_, quantumDividedPower_f_mem_integralFormNegative p.1 p.2⟩)
+      (integralFormNegative_def D (FractionRing ℤ[T;T⁻¹])).symm)
+  rw [← Set.range_comp] at h
+  simpa only [negativeDividedF_def, Function.comp_def] using h
 
 /-- The words in the divided powers `Fᵢ^(n)`, as a map from a free algebra. -/
 noncomputable def negativeWord : FreeAlgebra R (ι × ℕ) →ₐ[R] NegativeBaseChange D R :=
