@@ -13,6 +13,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum.GCD
 import TauCeti.Data.Nat.GCD
 import TauCeti.GroupTheory.OrderOfElement.Basic
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 
 /-!
 # The Wiman bound
@@ -91,27 +92,25 @@ private theorem two_mul_add_add_lt_or {u v w : ℕ} (hw : 1 ≤ w) (hwv : w ≤ 
     nlinarith [Nat.zero_le (x * y * z), Nat.zero_le (x * y), Nat.zero_le (y * z),
       Nat.zero_le (x * z)]
 
-/-- The cofactors of `n = p x = q y` are coprime when `lcm (p, q) = n > 0`
-(`Nat.gcd_div_div_eq_div_lcm`). -/
-private theorem coprime_of_lcm_eq {p q x y : ℕ} (hn : 0 < n) (hpq : Nat.lcm p q = n)
-    (hx : n = p * x) (hy : n = q * y) : x.Coprime y := by
-  have h := Nat.gcd_div_div_eq_div_lcm (Dvd.intro x hx.symm) (Dvd.intro y hy.symm)
-  rwa [hpq, Nat.div_self hn, hx, Nat.mul_div_cancel_left _
-    (Nat.pos_of_ne_zero (left_ne_zero_of_mul (hx ▸ hn.ne'))), ← hx, hy,
-    Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero (left_ne_zero_of_mul (hy ▸ hn.ne')))] at h
-
 /-- **Three periods.** If `2 ≤ a ≤ b ≤ c` and any two of `a, b, c` have `lcm` equal to `n > 0`,
 then `1/a + 1/b + 1/c < 1/2 + 3/n` unless `(a, b, c) = (2, 2g + 1, 4g + 2)` for some `g`. -/
 private theorem inv_add_inv_add_inv_lt_or {a b c : ℕ} (hn : 0 < n) (ha : 2 ≤ a) (hab : a ≤ b)
     (hbc : b ≤ c) (hlbc : Nat.lcm b c = n) (hlac : Nat.lcm a c = n) (hlab : Nat.lcm a b = n) :
     (a : ℚ)⁻¹ + (b : ℚ)⁻¹ + (c : ℚ)⁻¹ < 1 / 2 + 3 / n ∨
       ∃ g, a = 2 ∧ b = 2 * g + 1 ∧ c = 4 * g + 2 := by
-  obtain ⟨u, hu⟩ : a ∣ n := hlab ▸ Nat.dvd_lcm_left a b
-  obtain ⟨v, hv⟩ : b ∣ n := hlab ▸ Nat.dvd_lcm_right a b
-  obtain ⟨w, hw⟩ : c ∣ n := hlac ▸ Nat.dvd_lcm_right a c
-  have huv := coprime_of_lcm_eq hn hlab hu hv
-  have huw := coprime_of_lcm_eq hn hlac hu hw
-  have hvw := coprime_of_lcm_eq hn hlbc hv hw
+  have had : a ∣ n := hlab ▸ Nat.dvd_lcm_left a b
+  have hbd : b ∣ n := hlab ▸ Nat.dvd_lcm_right a b
+  have hcd : c ∣ n := hlac ▸ Nat.dvd_lcm_right a c
+  have huv := Nat.coprime_div_div_of_lcm_eq hlab hn.ne'
+  have huw := Nat.coprime_div_div_of_lcm_eq hlac hn.ne'
+  have hvw := Nat.coprime_div_div_of_lcm_eq hlbc hn.ne'
+  have hu := (Nat.mul_div_cancel' had).symm
+  have hv := (Nat.mul_div_cancel' hbd).symm
+  have hw := (Nat.mul_div_cancel' hcd).symm
+  -- The cofactors `u = n / a`, `v = n / b` and `w = n / c`.
+  generalize n / a = u at huv huw hu
+  generalize n / b = v at huv hvw hv
+  generalize n / c = w at huw hvw hw
   have huvw : u * v * w ∣ n := Nat.Coprime.mul_dvd_of_dvd_of_dvd (Nat.Coprime.mul_left huw hvw)
     (Nat.Coprime.mul_dvd_of_dvd_of_dvd huv (Dvd.intro_left a hu.symm) (Dvd.intro_left b hv.symm))
     (Dvd.intro_left c hw.symm)
@@ -131,8 +130,8 @@ private theorem inv_add_inv_add_inv_lt_or {a b c : ℕ} (hn : 0 < n) (ha : 2 ≤
       obtain ⟨hx, hy⟩ := Nat.mul_ne_zero_iff.1 (hxy ▸ hn.ne')
       rw [hxy, Nat.cast_mul]
       field_simp
-    rw [hinv hu, hinv hv, hinv hw, ← add_div, ← add_div, div_lt_iff₀ hnq, add_mul,
-      div_mul_cancel₀ _ hnq.ne']
+    rw [hinv hu, hinv hv, hinv hw]
+    field_simp
     linarith
   · right
     obtain ⟨g, rfl⟩ := Nat.coprime_two_right.1 huv
@@ -283,18 +282,11 @@ private theorem natCard_lt_or (v : GenVector G σ) (hσ : σ.IsHyperbolic) :
   obtain ⟨-, h0, h2, -⟩ := nonempty_iff_of_isCyclic.1 ⟨v⟩
   refine (Signature.one_half_sub_three_div_lt_mu_or Nat.card_pos hσ h0 h2).imp_left fun hlt => ?_
   have hnq : (0 : ℚ) < Nat.card G := by exact_mod_cast Nat.card_pos
-  have h := mul_lt_mul_of_pos_left hlt hnq
-  rw [mul_sub, mul_div_assoc', mul_div_assoc', mul_div_cancel_left₀ _ hnq.ne'] at h
+  field_simp at hlt
   rw [Signature.genusOfOrder_def]
   linarith
 
 end GenVector
-
-/-- An infinite cyclic group is torsion-free: its only element of finite order is `1`. -/
-private theorem eq_one_of_isOfFinOrder {G : Type*} [Group G] [IsCyclic G] [Infinite G] {x : G}
-    (hx : IsOfFinOrder x) : x = 1 := by
-  by_contra h
-  exact infinite_zpowers.1 (IsCyclic.infinite_of_ne_bot (mt Subgroup.zpowers_eq_bot.1 h)) hx
 
 open GenVector in
 /-- **Wiman's bound.** A cyclic group of order `n` with a generating vector of hyperbolic
@@ -323,11 +315,14 @@ theorem wiman_eq_iff {G : Type*} [Group G] [IsCyclic G] {σ : Signature}
   -- An infinite cyclic group has no element of order `2`, so it has no such generating vector.
   · rw [Nat.card_eq_zero_of_infinite, Signature.genusOfOrder_zero]
     refine ⟨fun h => by norm_num at h, fun ⟨_, _, hp⟩ => ?_⟩
-    have ho : orderOf (v.c (Fin.cast (σ.r_eq_three_of_periods_eq hp).symm 0)) = 2 := by
-      rw [v.orderOf_c, σ.m_cast_eq_of_periods_eq hp]
-      rfl
-    have h1 := eq_one_of_isOfFinOrder (orderOf_pos_iff.1 (ho.symm ▸ Nat.two_pos : 0 < orderOf _))
-    rw [h1, orderOf_one] at ho
+    obtain ⟨x, hx⟩ : ∃ x : G, orderOf x = 2 :=
+      ⟨v.c (Fin.cast (σ.r_eq_three_of_periods_eq hp).symm 0), by
+        rw [v.orderOf_c, σ.m_cast_eq_of_periods_eq hp]
+        rfl⟩
+    have hx1 : x ≠ 1 := by
+      rintro rfl
+      simp at hx
+    rw [orderOf_eq_zero (not_isOfFinOrder_of_isMulTorsionFree hx1)] at hx
     omega
 
 /-! ### Examples -/
