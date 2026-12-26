@@ -42,6 +42,9 @@ reconstruction specialize `CommGroup.sum_inv_mul_monoidHom_apply_eq_ite` and
   `walsh S` for exactly one `S`.
 * `TauCeti.expect_walsh`, `TauCeti.expect_walsh_mul_walsh`: the average of `walsh S` is `1` or
   `0` according as `S` is empty or not, and the Walsh characters are orthonormal.
+* `TauCeti.walsh_signCubeEquiv`, `TauCeti.sum_prod_units_mul_prod_units`: on the sign vectors
+  `ι → ℤˣ` the Walsh characters are the products of signs over the finite sets of coordinates, and
+  their orthogonality as a sum over the sign vectors.
 * `TauCeti.sum_walsh_mul_walsh`: the character kernel is the cube cardinality on the
   diagonal and zero off it.
 * `TauCeti.sum_walsh_smul_walshCoeff`: the Walsh expansion
@@ -86,11 +89,18 @@ lemma walsh_singleton (i : ι) (x : ι → ZMod 2) : walsh {i} x = (-1) ^ (x i).
   simp [walsh_def]
 
 /-- A singleton Walsh character is the corresponding coordinate sign. -/
-@[simp] theorem walsh_singleton_signCubeEquiv (ε : ι → ℤˣ) (i : ι) :
+theorem walsh_singleton_signCubeEquiv (ε : ι → ℤˣ) (i : ι) :
     walsh {i} (signCubeEquiv ι ε) = ((ε i : ℤ) : ℝ) := by
   rw [walsh_singleton, signCubeEquiv_apply]
   rcases Int.units_eq_one_or (ε i) with h | h <;>
     simp [h, additiveIntUnitsAddEquiv_apply, ZMod.val_one]
+
+/-- On the sign vectors, a Walsh character is the product of the signs over its set of
+coordinates. -/
+@[simp] theorem walsh_signCubeEquiv (S : Finset ι) (ε : ι → ℤˣ) :
+    walsh S (signCubeEquiv ι ε) = ∏ i ∈ S, ((ε i : ℤ) : ℝ) := by
+  rw [walsh_def]
+  exact prod_congr rfl fun i _ ↦ by rw [← walsh_singleton, walsh_singleton_signCubeEquiv]
 
 /-- A coordinate function takes the same value at two points exactly when the points agree at
 that coordinate. -/
@@ -232,6 +242,16 @@ lemma expect_walsh (S : Finset ι) : 𝔼 x, walsh S x = if S = ∅ then 1 else 
 lemma expect_walsh_mul_walsh (S T : Finset ι) :
     𝔼 x, walsh S x * walsh T x = if S = T then 1 else 0 := by
   simp_rw [walsh_mul_walsh, expect_walsh, symmDiff_eq_empty]
+
+/-- **Orthogonality of products of signs.** The sum over all sign vectors `ε : ι → ℤˣ` of the
+product of `ε` over `S` and of `ε` over `T` is `2 ^ |ι|` if `S = T` and `0` otherwise. -/
+theorem sum_prod_units_mul_prod_units (S T : Finset ι) :
+    ∑ ε : ι → ℤˣ, (∏ i ∈ S, ((ε i : ℤ) : ℝ)) * ∏ i ∈ T, ((ε i : ℤ) : ℝ) =
+      if S = T then 2 ^ Fintype.card ι else 0 := by
+  have h := expect_walsh_mul_walsh S T
+  rw [Fintype.expect_eq_sum_div_card, div_eq_iff (by positivity),
+    ← (signCubeEquiv ι).sum_comp] at h
+  simpa using h
 
 omit [DecidableEq ι] in
 /-- The sum of all Walsh characters at `x` is `2 ^ n` at `x = 0` and vanishes elsewhere, where

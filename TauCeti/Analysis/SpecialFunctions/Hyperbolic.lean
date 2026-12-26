@@ -83,6 +83,9 @@ derivative. These facts support changes of variable in hypergeometric differenti
   `x → ∞`.
 * `Real.tendsto_cosh_mul_div_cosh_mul_atTop` — `cosh (a * x) / cosh (b * x)` tends to infinity
   as `x → ∞` when `|b| < |a|`.
+* `Real.tendsto_two_mul_cosh_div_exp_sub_one_atTop` — `2 cosh x / (exp x - 1) → 1` as `x → ∞`,
+  the limiting ratio in the sharpness example for the trapezoidal rule (Trefethen and Weideman,
+  *The exponentially convergent trapezoidal rule*, example following Theorem 2.2).
 * `Complex.norm_inv_ofReal_cosh_sq_lt_one` and `Complex.hasDerivAt_inv_ofReal_cosh_sq` —
   `cosh⁻² s` lies in the complex unit disc for real `s ≠ 0`, and its derivative is
   `-2 cosh⁻² s tanh s`.
@@ -572,6 +575,19 @@ theorem tendsto_cosh_mul_div_cosh_mul_atTop {a b : ℝ} (h : |b| < |a|) :
   exact le_add_of_nonneg_right (mul_nonneg
     (sinh_nonneg_iff.mpr (mul_nonneg (sub_nonneg.mpr h.le) hx))
     (sinh_nonneg_iff.mpr (mul_nonneg (abs_nonneg _) hx)))
+
+open Filter Topology in
+/-- The ratio `2 cosh a / (exp a - 1)` tends to one as `a` tends to infinity. -/
+theorem tendsto_two_mul_cosh_div_exp_sub_one_atTop :
+    Tendsto (fun a ↦ 2 * Real.cosh a / (Real.exp a - 1)) atTop (𝓝 1) := by
+  have hden : Tendsto (fun a ↦ Real.exp a - 1) atTop atTop := by
+    simpa only [sub_eq_add_neg] using tendsto_atTop_add_const_right atTop (-1) tendsto_exp_atTop
+  have h := ((tendsto_exp_neg_atTop_nhds_zero.add_const 1).div_atTop hden).const_add 1
+  rw [add_zero] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with a ha
+  rw [one_add_div (sub_pos.mpr (one_lt_exp_iff.mpr ha)).ne', cosh_eq]
+  ring
 
 end Real
 

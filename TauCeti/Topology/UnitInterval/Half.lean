@@ -13,12 +13,14 @@ public import Mathlib.Topology.UnitInterval
 Mathlib's `unitInterval.half` is the point `1 / 2` of the unit interval
 `I = Set.Icc (0 : ℝ) 1`, for instance the parameter of a fair coin in Mathlib's
 `ProbabilityTheory.bernoulliMeasure` and `ProbabilityTheory.binomial`. This file records that it is
-not `0` and that the inclusion `unitInterval.toNNReal` sends it to `2⁻¹`, and makes Mathlib's
-`unitInterval.symm_half` (the reversal `σ` fixes it) a simp lemma.
+not `0`, that it lies in the open interval `(0, 1)` and that the inclusion `unitInterval.toNNReal`
+sends it to `2⁻¹`, and makes Mathlib's `unitInterval.symm_half` (the reversal `σ` fixes it) a simp
+lemma.
 
 ## Main declarations
 
 * `unitInterval.half_ne_zero`: `unitInterval.half` is not `0`.
+* `unitInterval.half_mem_Ioo`: `unitInterval.half` lies strictly between `0` and `1`.
 * `unitInterval.toNNReal_half`: the value of `unitInterval.half` in `ℝ≥0`.
 -/
 
@@ -31,6 +33,10 @@ namespace unitInterval
 /-- The midpoint of the unit interval is not `0`. -/
 @[simp]
 theorem half_ne_zero : half ≠ 0 := fun h ↦ by simpa using congrArg Subtype.val h
+
+/-- The midpoint of the unit interval lies strictly between its ends. -/
+theorem half_mem_Ioo : half ∈ Set.Ioo (0 : I) 1 := by
+  constructor <;> rw [← Subtype.coe_lt_coe] <;> norm_num
 
 /-- The inclusion of the unit interval into `ℝ≥0` sends `unitInterval.half` to `2⁻¹`. -/
 @[simp]

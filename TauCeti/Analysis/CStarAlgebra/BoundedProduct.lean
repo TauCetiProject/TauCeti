@@ -44,6 +44,7 @@ the norm, the star and the `ℂ`-algebra structure, are its projections.
 * `lp.piNonUnitalStarAlgHom`, `lp.liftNonUnitalStarAlgHom`: the star homomorphism into `lp A ∞`
   given by a bounded family of star homomorphisms into the factors.
 * `lp.QuotientC0`: the quotient `lp A ∞ ⧸ lp.c0Ideal A`, a unital C⋆-algebra.
+* `lp.QuotientC0.instCommCStarAlgebra`: this C⋆-algebra is commutative if the factors are.
 * `lp.QuotientC0.mk`: the quotient map, a unital `⋆`-algebra homomorphism.
 * `lp.QuotientC0.lift`: the unital `⋆`-homomorphism out of `lp.QuotientC0 A` induced by one
   vanishing on the `c₀` ideal.
@@ -203,8 +204,10 @@ variable [∀ i, Nontrivial (A i)]
 
 /-- The quotient of the bounded product of nonzero unital C⋆-algebras by its `c₀` ideal is a
 unital C⋆-algebra. -/
+-- `inferInstanceAs` states the fields for the type `QuotientC0 A` instead of the quotient it
+-- unfolds to. Otherwise instance search does not find an assumed `StarOrderedRing (QuotientC0 A)`.
 noncomputable instance instCStarAlgebra : CStarAlgebra (QuotientC0 A) :=
-  TwoSidedIdeal.Quotient.cstarAlgebra (c0Ideal A)
+  inferInstanceAs (CStarAlgebra (lp A ∞ ⧸ c0Ideal A))
 
 /-- The quotient map `lp A ∞ →⋆ₐ[ℂ] lp.QuotientC0 A`. -/
 noncomputable def mk : lp A ∞ →⋆ₐ[ℂ] QuotientC0 A :=
@@ -218,6 +221,11 @@ theorem mk_apply (a : lp A ∞) :
 
 theorem mk_surjective : Function.Surjective (mk A) :=
   TwoSidedIdeal.Quotient.mkUnitalStarAlgHom_surjective (c0Ideal A)
+
+/-- For commutative factors, `lp.QuotientC0 A` is a commutative unital C⋆-algebra. -/
+noncomputable instance instCommCStarAlgebra {ι : Type*} (A : ι → Type*)
+    [∀ i, CommCStarAlgebra (A i)] [∀ i, Nontrivial (A i)] : CommCStarAlgebra (QuotientC0 A) :=
+  inferInstanceAs (CommCStarAlgebra (lp A ∞ ⧸ c0Ideal A))
 
 variable {A}
 
