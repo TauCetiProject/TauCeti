@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.InvariantForm.Basic
 public import TauCeti.Algebra.Lie.Pi.Basic
 public import TauCeti.Algebra.Lie.BaseChange.Perfect
 import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.LinearAlgebra.BilinearMap.Sum
 
 /-!
 # Invariant forms on finite products of perfect Lie algebras
@@ -45,15 +46,13 @@ theorem apply_pi_single_eq_zero (hΦ : Φ.lieInvariant (∀ i, L i)) {i j : ι}
     Φ (Pi.single i x) (Pi.single j y) = 0 := by
   let f : L i →ₗ[R] R := (Φ.compl₁₂ (LinearMap.single R L i)
     (LinearMap.single R L j)).flip y
-  have hf : Submodule.span R {⁅a, b⁆ | (a : L i) (b : L i)} ≤ f.ker := by
-    refine Submodule.span_le.mpr ?_
-    rintro _ ⟨a, b, rfl⟩
+  have hf (a b : L i) : f ⁅a, b⁆ = 0 := by
     have h := hΦ (Pi.single i a) (Pi.single i b) (Pi.single j y)
     rw [LieAlgebra.Pi.lie_single_single_of_ne hij, map_zero, neg_zero] at h
     have hs := (LieHom.single R L i).map_lie a b
     simp only [LieHom.single_apply] at hs
     simpa [f, hs] using h
-  exact hf (TauCeti.LieAlgebra.mem_span_lie_of_derivedSeries_one_eq_top hi x)
+  simpa [f] using f.apply_eq_zero_of_lie_eq_zero hi hf x
 
 end LinearMap.BilinForm.lieInvariant
 
@@ -123,12 +122,9 @@ theorem invariantForms_apply_eq_sum
     (hL : ∀ i, derivedSeries R (L i) 1 = ⊤)
     (Φ : invariantForms R (∀ i, L i) (∀ i, L i)) (x y : ∀ i, L i) :
     (Φ : LinearMap.BilinForm R _) x y =
-      ∑ i, (Φ : LinearMap.BilinForm R _) (Pi.single i (x i)) (Pi.single i (y i)) := by
-  conv_lhs => rw [← Finset.univ_sum_single x, ← Finset.univ_sum_single y]
-  simp only [map_sum, LinearMap.sum_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  exact Fintype.sum_eq_single i fun j hji ↦
-    (mem_invariantForms_iff.mp Φ.property).1.apply_pi_single_eq_zero (hL j) hji _ _
+      ∑ i, (Φ : LinearMap.BilinForm R _) (Pi.single i (x i)) (Pi.single i (y i)) :=
+  (Φ : LinearMap.BilinForm R _).apply_eq_sum_single_of_ne
+    (fun i _ hij ↦ (mem_invariantForms_iff.mp Φ.property).1.apply_pi_single_eq_zero (hL i) hij) x y
 
 /-- Summing the restrictions reconstructs a form on a finite product of perfect Lie algebras. -/
 -- State perfectness in bracket form because it is the simp normal form of `derivedSeries` at one.

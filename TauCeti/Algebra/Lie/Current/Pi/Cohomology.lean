@@ -42,11 +42,11 @@ namespace TauCeti.CurrentAlgebra
 
 open TauCeti.LieModule.Cohomology _root_.LieModule.Cohomology
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {ι : Type*}
 
 section Projection
 
-variable {R : Type*} [CommRing R] {L : ι → Type*} [∀ i, LieRing (L i)]
+variable [Finite ι] {R : Type*} [CommRing R] {L : ι → Type*} [∀ i, LieRing (L i)]
   [∀ i, LieAlgebra R (L i)] {Z : Type*} [AddCommGroup Z] [Module R Z]
 
 /-- Transporting a class inflated from one factor to currents in the product gives the
@@ -66,15 +66,37 @@ theorem continuousSecondCohomologyMap_piEquiv_inflate_residueClassMap (i : ι)
   congr 1
   apply Subtype.ext
   apply Subtype.ext
-  ext f j x g k y
+  ext f x g y
+  simp
+
+variable [DecidableEq ι] in
+/-- Restricting a transported residue class to a factor pulls the form back along the
+inclusion of that factor. -/
+theorem continuousSecondCohomologyPiRestrict_map_piEquiv_symm_residueClassMap (i : ι)
+    {Ψ : LinearMap.BilinForm R (∀ i, L i)} (hΨ : Ψ.lieInvariant (∀ i, L i))
+    (hs : Ψ.IsSymm) (z : Z) :
+    continuousSecondCohomologyPiRestrict R (fun j ↦ currentAlgebra R (L j)) Z i
+      (continuousSecondCohomologyMap
+        ((TrivialLieModule.equiv R (currentAlgebra R (∀ i, L i)) Z).trans
+          (TrivialLieModule.equiv R (∀ i, currentAlgebra R (L i)) Z).symm).toLinearMap
+        (piEquiv R L).symm.toLieHom (continuous_piEquiv_symm R L)
+        (residueClassMap R (∀ j, L j) Ψ hΨ hs z)) =
+      residueClassMap R (L i) _ (hΨ.compl₁₂ (LieHom.single R L i))
+        (hs.compl₁₂ (LieHom.single R L i).toLinearMap) z := by
+  rw [residueClassMap_apply, continuousSecondCohomologyMap_mk,
+    continuousSecondCohomologyPiRestrict_mk, residueClassMap_apply]
+  congr 1
+  apply Subtype.ext
+  apply Subtype.ext
+  ext f x g y
   simp
 
 end Projection
 
 section Classification
 
-variable {K : Type*} [Field K] [CharZero K] {L : ι → Type*} [∀ i, LieRing (L i)]
-  [∀ i, LieAlgebra K (L i)] [∀ i, _root_.LieAlgebra.IsKilling K (L i)]
+variable [Fintype ι] [DecidableEq ι] {K : Type*} [Field K] [CharZero K] {L : ι → Type*}
+  [∀ i, LieRing (L i)] [∀ i, LieAlgebra K (L i)] [∀ i, _root_.LieAlgebra.IsKilling K (L i)]
   {Z : Type*} [AddCommGroup Z] [Module K Z]
 
 variable {Φ : ∀ i, LinearMap.BilinForm K (L i)}

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Cohomology.Continuous.Map
 public import TauCeti.Algebra.Lie.Cohomology.Pi
+public import TauCeti.Algebra.Lie.Pi.Topology
 
 /-!
 # Continuous second cohomology of finite products
@@ -38,7 +39,15 @@ def continuousSecondCohomologyPiInflate (i : ι) :
   continuousSecondCohomologyMap
     ((TrivialLieModule.equiv R (L i) Z).trans
       (TrivialLieModule.equiv R (∀ j, L j) Z).symm).toLinearMap
-    (LieHom.proj i) ((continuous_apply i).congr fun x ↦ (LieHom.proj_apply i x).symm)
+    (LieHom.proj i) (LieHom.continuous_proj i)
+
+/-- Inflation is pullback along the projection with the canonical change of trivial module. -/
+theorem continuousSecondCohomologyPiInflate_eq_map (i : ι) :
+    continuousSecondCohomologyPiInflate R L Z i =
+      continuousSecondCohomologyMap
+        ((TrivialLieModule.equiv R (L i) Z).trans
+          (TrivialLieModule.equiv R (∀ j, L j) Z).symm).toLinearMap
+        (LieHom.proj i) (LieHom.continuous_proj i) := (rfl)
 
 @[simp]
 theorem continuousSecondCohomologyPiInflate_mk (i : ι)
@@ -47,7 +56,7 @@ theorem continuousSecondCohomologyPiInflate_mk (i : ι)
       continuousSecondCohomologyMk _ _ _ (continuousTwoCocycleMap
         ((TrivialLieModule.equiv R (L i) Z).trans
           (TrivialLieModule.equiv R (∀ j, L j) Z).symm).toLinearMap
-        (LieHom.proj i) ((continuous_apply i).congr fun x ↦ (LieHom.proj_apply i x).symm) c) :=
+        (LieHom.proj i) (LieHom.continuous_proj i) c) :=
   continuousSecondCohomologyMap_mk ..
 
 variable [DecidableEq ι]
@@ -60,7 +69,15 @@ def continuousSecondCohomologyPiRestrict (i : ι) :
   continuousSecondCohomologyMap
     ((TrivialLieModule.equiv R (∀ j, L j) Z).trans
       (TrivialLieModule.equiv R (L i) Z).symm).toLinearMap
-    (LieHom.single R L i) ((continuous_single i).congr fun x ↦ (LieHom.single_apply i x).symm)
+    (LieHom.single R L i) (LieHom.continuous_single i)
+
+/-- Restriction is pullback along the inclusion with the canonical change of trivial module. -/
+theorem continuousSecondCohomologyPiRestrict_eq_map (i : ι) :
+    continuousSecondCohomologyPiRestrict R L Z i =
+      continuousSecondCohomologyMap
+        ((TrivialLieModule.equiv R (∀ j, L j) Z).trans
+          (TrivialLieModule.equiv R (L i) Z).symm).toLinearMap
+        (LieHom.single R L i) (LieHom.continuous_single i) := (rfl)
 
 @[simp]
 theorem continuousSecondCohomologyPiRestrict_mk (i : ι)
@@ -69,8 +86,7 @@ theorem continuousSecondCohomologyPiRestrict_mk (i : ι)
       continuousSecondCohomologyMk _ _ _ (continuousTwoCocycleMap
         ((TrivialLieModule.equiv R (∀ j, L j) Z).trans
           (TrivialLieModule.equiv R (L i) Z).symm).toLinearMap
-        (LieHom.single R L i)
-          ((continuous_single i).congr fun x ↦ (LieHom.single_apply i x).symm) c) :=
+        (LieHom.single R L i) (LieHom.continuous_single i) c) :=
   continuousSecondCohomologyMap_mk ..
 
 /-- Restriction to the original factor recovers the inflated class. -/
