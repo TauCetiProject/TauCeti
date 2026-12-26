@@ -135,8 +135,8 @@ theorem image_simplicialManifoldMap (σ : Face K₁) :
   rw [← s.image_realizationMap_range_faceInclusion σ, image_image, image_image]
   simp only [simplicialManifoldMap_apply_apply]
 
-/-- A simplicial map of triangulated spaces which is injective on the vertices of `σ` maps the closed
-simplex on `σ` bijectively onto the closed simplex on the image vertices. -/
+/-- A simplicial map of triangulated spaces which is injective on the vertices of `σ` maps the
+closed simplex on `σ` bijectively onto the closed simplex on the image vertices. -/
 theorem bijOn_simplicialManifoldMap (σ : Face K₁) (hs : InjOn s (σ.val : Set α)) :
     BijOn (simplicialManifoldMap κ₁ κ₂ s) (κ₁ '' range (faceInclusion K₁ σ))
       (κ₂ '' range (faceInclusion K₂ ⟨σ.val.image s, s.map_face σ.property⟩)) := by
