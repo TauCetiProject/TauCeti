@@ -273,13 +273,15 @@ theorem invariantDifferential_of_isPrimitiveElem {x : H}
   simp [invariantDifferential, hx.comul_eq_tmul_add_tmul]
 
 /-- The differential of a primitive element vanishes if and only if it vanishes at the identity. -/
-theorem D_eq_zero_iff_cotangentMap_eq_zero_of_isPrimitiveElem [Module.FaithfullyFlat R H] {x : H}
+theorem D_eq_zero_iff_cotangentMap_eq_zero_of_isPrimitiveElem {x : H}
     (hx : _root_.Bialgebra.IsPrimitiveElem R x) :
     KaehlerDifferential.D R H x = 0 ↔ cotangentMap R H x = 0 := by
   rw [← invariantDifferential_of_isPrimitiveElem hx,
     ← (kaehlerDifferentialEquivTensorCotangentSpace R H).map_eq_zero_iff,
-    kaehlerDifferentialEquivTensorCotangentSpace_invariantDifferential,
-    Module.FaithfullyFlat.one_tmul_eq_zero_iff]
+    kaehlerDifferentialEquivTensorCotangentSpace_invariantDifferential]
+  -- The counit sends `1 ⊗ [x]` back to `[x]`.
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, tmul_zero]⟩
+  simpa using congrArg (TensorProduct.lid R _) (congrArg ((counit (R := R) (A := H)).rTensor _) h)
 
 /-- If the cotangent space at the identity is finite over `R`, the Kähler differentials are
 finite over `H`. -/

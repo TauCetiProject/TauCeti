@@ -145,8 +145,6 @@ private theorem isUnipotentRadicalCandidate_identityComponent_ker [IsAlgClosed k
     subst hK
     have := hI.isDomain
     have := hI.smooth
-    have : Algebra.FiniteType k (CommHopfAlgCat.quotient G.obj I) :=
-      (FiniteTypeCommHopfAlgCat.quotient G I).property
     have := hprim.smooth_quotient_ofPrimitive hcot
     let e := _root_.CommHopfAlgCat.ofIso
       ((CommHopfAlgCat.mkQuotient G.obj I).quotientIsoOfSurjective

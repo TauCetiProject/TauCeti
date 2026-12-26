@@ -28,8 +28,8 @@ import TauCeti.RingTheory.Kaehler.Transcendental
 /-!
 # Homomorphisms to the additive group given by primitive elements
 
-A primitive element `f` of the coordinate algebra of an affine group `N` is a homomorphism `f : N →
-𝔾ₐ`. Let `N` be integral, over a field, and let `f ≠ 0`. Then `f` is transcendental
+A primitive element `f` of the coordinate algebra of an affine group `N` is a homomorphism
+`f : N → 𝔾ₐ`. Let `N` be integral, over a field, and let `f ≠ 0`. Then `f` is transcendental
 (`Bialgebra.IsPrimitiveElem.transcendental`), so the homomorphism is dominant. If `N` is of finite
 type and the ground field is algebraically closed, it is surjective on rational points. If `N` is
 smooth and the differential of `f` at the identity is nonzero, then the kernel of `f` is smooth. In
@@ -150,12 +150,12 @@ theorem cotangentMap_ne_zero [CharZero k] {A : Type*} [CommRing A] [IsDomain A] 
 end Field
 
 variable {k : Type u} [Field k]
-  {H : Type u} [CommRing H] [IsDomain H] [HopfAlgebra k H] [Algebra.FiniteType k H]
+  {H : Type u} [CommRing H] [IsDomain H] [HopfAlgebra k H]
 
 /-- A nonzero homomorphism to `𝔾ₐ` from an integral affine group of finite type over an
 algebraically closed field is surjective on points. -/
-theorem exists_ofConv_eq [IsAlgClosed k] {f : H} (hf : IsPrimitiveElem k f) (h0 : f ≠ 0) (c : k) :
-    ∃ y : WithConv (H →ₐ[k] k), y.ofConv f = c := by
+theorem exists_ofConv_eq [IsAlgClosed k] [Algebra.FiniteType k H] {f : H}
+    (hf : IsPrimitiveElem k f) (h0 : f ≠ 0) (c : k) : ∃ y : WithConv (H →ₐ[k] k), y.ofConv f = c := by
   have : Algebra.FiniteType k (_root_.CommHopfAlgCat.of k (SymmetricAlgebra k k)) :=
     SymmetricAlgebra.instFiniteType k k
   obtain ⟨y, hy⟩ := CommHopfAlgCat.mapDomain_surjective_of_injective k
