@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Isogeny
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.JInvariant
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SubgroupQuotient.Group
 import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
-import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionOne
+import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.One
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Chart
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Hom.Pointed
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SubgroupQuotient.AbelianScheme
@@ -20,8 +20,8 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SubgroupQuotient.Abel
 Let `Q` be the quotient of an elliptic curve `E` over a scheme `S` by translations along a closed
 subscheme `C`, pointed by the image of the origin of `E`. It is always an abelian scheme of relative
 dimension one (`SubgroupQuotient.toAbelianScheme`). A pointed Weierstrass atlas on `Q` makes it an
-elliptic curve `E/C` (`SubgroupQuotient.toEllipticCurve`), with a `j`-invariant `j(E/C)`. No atlas
-is chosen: the results below only assume that one exists.
+elliptic curve `E/C` (`SubgroupQuotient.toEllipticCurveGeom`), with a `j`-invariant `j(E/C)`.
+The results below assume only that an atlas exists.
 
 * An atlas exists over every field (`SubgroupQuotient.nonempty_pointedWeierstrassAtlas_of_field`),
   and over any base if the projection is an isomorphism
@@ -29,12 +29,14 @@ is chosen: the results below only assume that one exists.
   quotient of every base change of `E`
   (`SubgroupQuotient.nonempty_pointedWeierstrassAtlas_of_isPullback`).
 * The group law of the elliptic curve `E/C` is the one descended from `E`
-  (`SubgroupQuotient.grpObj_toEllipticCurve`). The projection `E ⟶ E/C` is an isogeny of elliptic
-  curves (`SubgroupQuotient.isIsogeny_ellipticProjectionHom`) with scheme-theoretic kernel `C`
+  (`SubgroupQuotient.grpObj_toEllipticCurveGeom`). The projection `E ⟶ E/C` is an isogeny of
+  elliptic curves (`SubgroupQuotient.isIsogeny_ellipticProjectionHom`) with scheme-theoretic
+  kernel `C`
   (`SubgroupQuotient.isPullback_subschemeι_ellipticProjectionHom`), and its degree at a point of the
   base is the rank of `C` there (`SubgroupQuotient.degree_ellipticProjectionHom`).
-* The `j`-invariant of `E/C` commutes with every base change
-  (`SubgroupQuotient.appTop_j_toEllipticCurve`).
+* The `j`-invariant of `E/C` is independent of the quotient presentation
+  (`SubgroupQuotient.j_toEllipticCurveGeom_eq`) and commutes with every base change
+  (`SubgroupQuotient.appTop_j_toEllipticCurveGeom`).
 
 ## References
 
@@ -58,7 +60,7 @@ variable {S : Scheme.{u}} {E : EllipticCurveGeom S} {I : E.carrier.IdealSheafDat
 /-- The quotient of an elliptic curve, pointed by the image of the origin, as an elliptic curve, if
 it has a pointed Weierstrass atlas. -/
 @[expose, simps]
-def toEllipticCurve (a : Nonempty (PointedWeierstrassAtlas Q.structureMap Q.zero)) :
+def toEllipticCurveGeom (a : Nonempty (PointedWeierstrassAtlas Q.structureMap Q.zero)) :
     EllipticCurveGeom S where
   carrier := Q.carrier
   structureMap := Q.structureMap
@@ -96,11 +98,11 @@ section Isogeny
 variable (a : Nonempty (PointedWeierstrassAtlas Q.structureMap Q.zero))
 
 /-- The group law of the quotient as an elliptic curve is the group law descended from `E`. -/
-theorem grpObj_toEllipticCurve : (Q.toEllipticCurve a).grpObj = Q.toCommGrp.grp :=
-  ((Q.toEllipticCurve a).grpObj_eq_of_one_left_eq _ Q.toCommGrp_one_left).symm
+theorem grpObj_toEllipticCurveGeom : (Q.toEllipticCurveGeom a).grpObj = Q.toCommGrp.grp :=
+  ((Q.toEllipticCurveGeom a).grpObj_eq_of_one_left_eq _ Q.toCommGrp_one_left).symm
 
 /-- The quotient projection as a homomorphism of elliptic curves. -/
-noncomputable def ellipticProjectionHom : E.toCommGrp ⟶ (Q.toEllipticCurve a).toCommGrp :=
+noncomputable def ellipticProjectionHom : E.toCommGrp ⟶ (Q.toEllipticCurveGeom a).toCommGrp :=
   homOfMapsZero Q.π Q.π_structureMap Q.zero_π
 
 /-- The morphism of schemes underlying the projection homomorphism is the quotient projection. -/
@@ -111,7 +113,7 @@ theorem ellipticProjectionHom_left : (Q.ellipticProjectionHom a).hom.hom.hom.lef
 /-- The subgroup is the scheme-theoretic kernel of the projection to the elliptic curve. -/
 theorem isPullback_subschemeι_ellipticProjectionHom :
     IsPullback I.subschemeι (I.subschemeι ≫ E.structureMap)
-      (Q.ellipticProjectionHom a).hom.hom.hom.left (Q.toEllipticCurve a).zero := by
+      (Q.ellipticProjectionHom a).hom.hom.hom.left (Q.toEllipticCurveGeom a).zero := by
   rw [ellipticProjectionHom_left]
   exact Q.isPullback_subschemeι_π
 
@@ -133,14 +135,28 @@ end Isogeny
 
 /-! ### The `j`-invariant -/
 
+/-- The `j`-invariant of the quotient depends only on the subgroup, independently of the
+quotient presentation and the pointed Weierstrass atlases. -/
+theorem j_toEllipticCurveGeom_eq (Q' : E.SubgroupQuotient I)
+    (a : Nonempty (PointedWeierstrassAtlas Q.structureMap Q.zero))
+    (a' : Nonempty (PointedWeierstrassAtlas Q'.structureMap Q'.zero)) :
+    (Q.toEllipticCurveGeom a).j = (Q'.toEllipticCurveGeom a').j := by
+  obtain ⟨e, he, _⟩ := Q.existsUnique_iso Q'
+  have hs : e.hom ≫ Q'.structureMap = Q.structureMap := by
+    apply (cancel_epi Q.π).mp
+    rw [← Category.assoc, he, Q'.π_structureMap, Q.π_structureMap]
+  have hz : Q.zero ≫ e.hom = Q'.zero := by
+    rw [← Q.zero_π, Category.assoc, he, Q'.zero_π]
+  exact j_eq_of_iso (E' := Q.toEllipticCurveGeom a) (E := Q'.toEllipticCurveGeom a') e hs hz
+
 /-- If the projection is an isomorphism, for instance if the subgroup is trivial
 (`isIso_π_of_subschemeι_comp_mulBy_one`), the quotient has the `j`-invariant of the original
 curve. -/
-theorem j_toEllipticCurve_of_isIso_π [IsIso Q.π]
+theorem j_toEllipticCurveGeom_of_isIso_π [IsIso Q.π]
     (a : Nonempty (PointedWeierstrassAtlas Q.structureMap Q.zero)) :
-    (Q.toEllipticCurve a).j = E.j :=
+    (Q.toEllipticCurveGeom a).j = E.j :=
   let e : E.carrier ≅ Q.carrier := asIso Q.π
-  (j_eq_of_iso (E := Q.toEllipticCurve a) e Q.π_structureMap Q.zero_π).symm
+  (j_eq_of_iso (E := Q.toEllipticCurveGeom a) e Q.π_structureMap Q.zero_π).symm
 
 section BaseChange
 
@@ -160,11 +176,11 @@ theorem nonempty_pointedWeierstrassAtlas_of_isPullback
 /-- **The `j`-invariant of the quotient commutes with base change.** If `E'` over `S'` is the base
 change of `E` along `f : S' ⟶ S`, then `f` pulls back the `j`-invariant of the quotient of `E` by a
 subgroup to that of the quotient of `E'` by the pulled-back subgroup. -/
-theorem appTop_j_toEllipticCurve (a : Nonempty (PointedWeierstrassAtlas Q.structureMap Q.zero))
+theorem appTop_j_toEllipticCurveGeom (a : Nonempty (PointedWeierstrassAtlas Q.structureMap Q.zero))
     (a' : Nonempty (PointedWeierstrassAtlas Q'.structureMap Q'.zero)) :
-    f.appTop (Q.toEllipticCurve a).j = (Q'.toEllipticCurve a').j :=
+    f.appTop (Q.toEllipticCurveGeom a).j = (Q'.toEllipticCurveGeom a').j :=
   have hz : Q'.zero ≫ (Q.baseChangeIso hg h₀ Q').hom ≫ pullback.fst _ _ = f ≫ Q.zero := by simp
-  appTop_j_of_isPullback (E := Q.toEllipticCurve a) (E' := Q'.toEllipticCurve a')
+  appTop_j_of_isPullback (E := Q.toEllipticCurveGeom a) (E' := Q'.toEllipticCurveGeom a')
     (Q.isPullback_baseChangeIso_hom_fst hg h₀ Q') hz
 
 end BaseChange
