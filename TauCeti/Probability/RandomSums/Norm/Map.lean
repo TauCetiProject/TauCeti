@@ -22,6 +22,20 @@ public section
 open MeasureTheory MeasureTheory.Measure
 open scoped ENNReal
 
+/-- A measure-preserving change of coefficients preserves every random norm when the
+new coefficients act on the vectors in the same way as the original ones. -/
+theorem MeasureTheory.MeasurePreserving.lawNorm_eq_of_smul
+    {𝕜 𝕜' E ι : Type*} [NormedField 𝕜] [NormedField 𝕜'] [MeasurableSpace 𝕜]
+    [MeasurableSpace 𝕜'] [OpensMeasurableSpace 𝕜'] [SecondCountableTopology 𝕜']
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace 𝕜' E] [Fintype ι]
+    {μ : Measure 𝕜} {ν : Measure 𝕜'} [SigmaFinite ν] {e : 𝕜 → 𝕜'}
+    (he : MeasurePreserving e μ ν) (h : ∀ a (v : E), e a • v = a • v) (s : ℝ≥0∞) (x : ι → E) :
+    lawNorm ν s x = lawNorm μ s x := by
+  have hm : Continuous (fun z : ι → 𝕜' ↦ ∑ i, z i • x i) := by fun_prop
+  have hp := measurePreserving_pi (fun _ : ι ↦ μ) (fun _ ↦ ν) (f := fun _ ↦ e) fun _ ↦ he
+  rw [lawNorm_def, lawNorm_def, ← eLpNorm_comp_measurePreserving hm.aestronglyMeasurable hp]
+  simp only [Function.comp_def, h]
+
 namespace LinearMap
 
 variable {𝕜 E F ι : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
