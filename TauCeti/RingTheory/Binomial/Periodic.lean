@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.Int.Parity
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.RingTheory.Binomial
+public import TauCeti.Data.Nat.Bit.Reverse
 import Mathlib.Algebra.Ring.Periodic
 import Mathlib.Data.Nat.Multiplicity
 import Mathlib.Data.ZMod.Basic
@@ -27,6 +28,8 @@ For a prime `p` and `k < p ^ n`, the function `x ↦ binom(x, k)` on the integer
 * `TauCeti.Ring.choose_pow_mul_sub_one_modEq`, `TauCeti.Ring.odd_choose_two_pow_mul_sub_one`:
   `binom(p ^ n * m - 1, k) ≡ (-1) ^ k` modulo `p` for `k < p ^ n` and every integer `m`, and so it
   is odd for `p = 2`.
+* `TauCeti.Ring.bitReverse_add_lt_of_odd_choose`: if `binom(r, s)` is odd for some `0 < s < 2 ^ n`,
+  then adding `s` to the integer `r` lowers the reversal of the `n` lowest binary digits.
 -/
 
 public section
@@ -66,5 +69,21 @@ theorem odd_choose_two_pow_mul_sub_one {n k : ℕ} (hk : k < 2 ^ n) (m : ℤ) :
     exact_mod_cast choose_pow_mul_sub_one_modEq (p := 2) hk m
   rw [Int.odd_iff, h.eq, ← Int.odd_iff]
   exact Odd.pow (by decide)
+
+/-- If `binom(r, s)` is odd for an integer `r` and some `0 < s < 2 ^ n`, then adding `s` to `r`
+lowers the reversal of the residue modulo `2 ^ n`, regarded as a number with `n` binary digits. -/
+theorem bitReverse_add_lt_of_odd_choose {n s : ℕ} {r : ℤ} (hs : s < 2 ^ n) (hs₀ : s ≠ 0)
+    (h : Odd (_root_.Ring.choose r s)) :
+    Nat.bitReverse n ((r + s) % 2 ^ n).toNat < Nat.bitReverse n (r % 2 ^ n).toNat := by
+  obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (Int.emod_nonneg r (b := 2 ^ n) (by positivity))
+  have h₁ : Odd (m.choose s) := by
+    have h₂ : _root_.Ring.choose r s ≡ _root_.Ring.choose (m : ℤ) s [ZMOD 2] := by
+      exact_mod_cast choose_modEq_of_modEq (p := 2) hs (by simp [← hm, Int.ModEq])
+    rwa [Int.odd_iff, h₂.eq, ← Int.odd_iff, _root_.Ring.choose_natCast, Int.odd_natCast] at h
+  have h₃ : (r + s) % 2 ^ n = ((m + s) % 2 ^ n : ℕ) := by
+    push_cast
+    rw [← hm, Int.emod_add_emod]
+  simp only [h₃, hm, Int.toNat_natCast, Nat.bitReverse_mod]
+  exact Nat.bitReverse_add_lt_of_odd_choose hs hs₀ h₁
 
 end TauCeti.Ring

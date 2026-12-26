@@ -61,23 +61,6 @@ namespace TauCeti
 
 open Finset ModTwoSteenrodAlgebra
 
-/-- There is a bounded function on the integers which drops from `r` to `r + s` whenever
-`0 < s < 2^n` and `binom(r, s)` is odd. -/
-private theorem exists_forall_add_lt (n : ℕ) : ∃ f : ℤ → ℕ, (∀ r, f r ≤ 2 ^ n) ∧
-    ∀ (r : ℤ) (s : ℕ), s < 2 ^ n → s ≠ 0 → Odd (Ring.choose r s) → f (r + s) < f r := by
-  refine ⟨fun r ↦ Nat.bitReverse n (r % 2 ^ n).toNat, fun r ↦ (Nat.bitReverse_lt _ _).le,
-    fun r s hs hs₀ h ↦ ?_⟩
-  obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (Int.emod_nonneg r (b := 2 ^ n) (by positivity))
-  have h₁ : Odd (m.choose s) := by
-    have h₂ : Ring.choose r s ≡ Ring.choose (m : ℤ) s [ZMOD 2] := by
-      exact_mod_cast TauCeti.Ring.choose_modEq_of_modEq (p := 2) hs (by simp [← hm, Int.ModEq])
-    rwa [Int.odd_iff, h₂.eq, ← Int.odd_iff, Ring.choose_natCast, Int.odd_natCast] at h
-  have h₃ : (r + s) % 2 ^ n = ((m + s) % 2 ^ n : ℕ) := by
-    push_cast
-    rw [← hm, Int.emod_add_emod]
-  simp only [h₃, hm, Int.toNat_natCast, Nat.bitReverse_mod]
-  exact Nat.bitReverse_add_lt_of_odd_choose hs hs₀ h₁
-
 namespace SingerModule.ModTwo
 
 variable {M : Type*} [AddCommGroup M] [Module ModTwoSteenrodAlgebra M]
@@ -165,7 +148,10 @@ theorem exists_forall_prod_map_steenrodSq_eq_zero (n : ℕ) : ∃ K, ∀ l : Lis
     lia
   | succ n ih =>
     obtain ⟨K, hK⟩ := ih
-    obtain ⟨f, hB, hf⟩ := exists_forall_add_lt (n + 1)
+    let f (r : ℤ) : ℕ := Nat.bitReverse (n + 1) (r % 2 ^ (n + 1)).toNat
+    have hB (r : ℤ) : f r ≤ 2 ^ (n + 1) := (Nat.bitReverse_lt _ _).le
+    have hf (r : ℤ) (s : ℕ) (hs : s < 2 ^ (n + 1)) (hs₀ : s ≠ 0) (h : Odd (Ring.choose r s)) :
+        f (r + s) < f r := TauCeti.Ring.bitReverse_add_lt_of_odd_choose hs hs₀ h
     refine ⟨K * (2 ^ (n + 1) + 1) + f (-1), fun l hl hlen ↦ ?_⟩
     have h := SingerModule.ModTwo.prod_map_steenrodSq_smul_single_eq_zero hB hf l hl K (-1)
       (1 : ModTwoSteenrodAlgebra) (fun l' hl' hlen' ↦ by rw [hK l' hl' hlen', zero_smul]) hlen
